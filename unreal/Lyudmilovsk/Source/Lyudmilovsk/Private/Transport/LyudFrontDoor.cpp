@@ -273,7 +273,13 @@ bool ULyudFrontDoor::BuyUsual(const FString& Counter, FName Item, int32 Price, A
 			Food->HandOver(Item, Where);
 		}
 	}
-	if (UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this))
+	// (through the counter service: a hall's barista is drawn by the hall, and the life's ReactManner on its own hidden body
+	// for them showed nothing; the town's own bodies still go to the life)
+	if (Service)
+	{
+		Service->React(ServerPid, ServerBody, TEXT("point"), 1.5f);
+	}
+	else if (UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this))
 	{
 		Life->ReactManner(ServerPid, TEXT("point"), 1.5f);
 	}
@@ -576,7 +582,12 @@ void ULyudFrontDoor::Tick(float DeltaTime)
 				Inv->Add(Gift);
 			}
 			Say(Body, TEXT("line.frontdoor.thanks"), 4, OfferPid);
-			if (UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this))
+			// (a hall rider is drawn by the hall: the wave goes through the counter service, which shows it on that body)
+			if (ULyudCounterService* WaveBy = ULyudCounterService::Get(this))
+			{
+				WaveBy->React(OfferPid, Body, TEXT("wave"), 2.f);
+			}
+			else if (UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this))
 			{
 				People->ReactManner(OfferPid, TEXT("wave"), 2.f);
 			}

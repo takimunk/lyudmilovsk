@@ -91,6 +91,8 @@ namespace LyudPeople
 		KeepTime,       // a musician of the band keeping the beat: a sway, the head nodding, a hand patting the thigh (no
 		                // instrument mesh yet: nothing is mimed in the air)
 		Serve,          // a vendor: a mug held under the tap, filled, handed over the counter (prop cup)
+		// asked for by a feature only (ReactManner), never picked from manners.json (no row): a one-shot of ~0.9 s
+		Throw,          // an overarm throw (a snowball): the hand back behind the shoulder, whipped forward, the follow-through
 		Num
 	};
 	const char* MannerName(EManner M);

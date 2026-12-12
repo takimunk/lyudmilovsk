@@ -477,6 +477,60 @@ namespace
 		Anim->SetBikeRider(Pose);
 	}
 
+	/** Where a townsperson holds the hero's kite up for a long launch (cm): over their head and a little out in front,
+	 *  toward the flyer (Face, flat), the height by their size (a child's arms don't reach two metres). The kite's frame
+	 *  has its bridle point at the origin, the tail 40 cm under it. */
+	FVector KiteHelperHoldAt(const AActor* Body, const FVector& Face)
+	{
+		const ANpcBody* Npc = Cast<ANpcBody>(Body);
+		const float BodyS = Npc ? Npc->GetBodyScale() : 1.f;
+		return Body->GetActorLocation() + (Face * 28.f + FVector(0.f, 0.f, 195.f)) * BodyS;
+	}
+
+	/** The kite helper's two hands up on the hero's kite (the sail's sides a hand under the bridle point, palms on it, the
+	 *  fingers round its edge), instead of the life's clip with the arms down and the kite over their head. Face: the
+	 *  way the kite faces (toward the flyer, flat). W 0 lets go. */
+	void KiteHelperArms(ANpcBody& Npc, const FVector& KiteAt, const FVector& Face, float W)
+	{
+		USkeletalMeshComponent* Mesh = Npc.Mesh;
+		ULyudBodyAnimInstance* Anim = Mesh ? Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()) : nullptr;
+		if (!Anim)
+		{
+			return;
+		}
+		if (W <= 0.f)
+		{
+			Anim->SetBikeRider(FBikeRiderPose());
+			return;
+		}
+		const FTransform CS = Mesh->GetComponentTransform();
+		const FVector BodyRight = FVector::CrossProduct(FVector::UpVector,
+			CS.TransformVectorNoScale(FVector::YAxisVector).GetSafeNormal2D(UE_SMALL_NUMBER, FVector::ForwardVector));
+		// across the sail, signed so that +Across is on the body's right (the left hand takes the sail's left side)
+		FVector Across = FVector::CrossProduct(FVector::UpVector, Face).GetSafeNormal(UE_SMALL_NUMBER, BodyRight);
+		if (FVector::DotProduct(Across, BodyRight) < 0.f)
+		{
+			Across = -Across;
+		}
+		FBikeRiderPose Pose;
+		Pose.Weight = FMath::Clamp(W, 0.f, 1.f);
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			FBikeRiderPose::FHand& HandPose = Pose.Hands[Side];
+			const float Sg = Side == 0 ? -1.f : 1.f;
+			// a diamond is ~18 cm either side of its keel 8 cm under the bridle point (the kite isn't scaled by the body)
+			const FVector Grip = KiteAt + Across * (Sg * 18.f) - FVector(0.f, 0.f, 8.f);
+			HandPose.Weight = 1.f;
+			HandPose.Grip = CS.InverseTransformPosition(Grip);
+			HandPose.Axis = CS.InverseTransformVectorNoScale(FVector::UpVector);
+			HandPose.Radius = 1.f;
+			HandPose.PalmNormal = CS.InverseTransformVectorNoScale(-Across * Sg);
+			HandPose.FingerDir = CS.InverseTransformVectorNoScale(Face);
+			HandPose.Close = 0.7f;
+		}
+		Anim->SetBikeRider(Pose);
+	}
+
 	/** The end of a snagged kite's line taken in the right fist: held low in front, thumb up, the line running up through it. */
 	FHeroHoldPose LinePose()
 	{
@@ -1154,6 +1208,7 @@ void ULyudKiteFlying::Tick(float DeltaTime)
 	TickRescue(DeltaTime);
 	TickHero(DeltaTime);
 	TickTown(DeltaTime);
+	TickHelperArms(DeltaTime);
 	TickTests(DeltaTime);
 }
 
@@ -1639,7 +1694,9 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 			{
 				Helper = NearHelper;
 				HelperAt = Body->GetActorLocation();
-				LyudKite::LongLaunch(Sim, KiteToM(Hero.Hand), KiteToM(HelperAt + FVector(0, 0, 200.f)), W);
+				// the kite faces him: held up over their head and a little out toward him, in both hands (TickHelperArms)
+				HelperFace = (Hero.Hand - HelperAt).GetSafeNormal2D(UE_SMALL_NUMBER, -Down);
+				LyudKite::LongLaunch(Sim, KiteToM(Hero.Hand), KiteToM(KiteHelperHoldAt(Body, HelperFace)), W);
 				Bark(Helper, TEXT("kite_hold_yes"));
 				Say(TEXT("ui.kite.helper_holds"), 4.f);
 			}
@@ -1713,7 +1770,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 				}
 				else
 				{
-					Sim.HeldAt = KiteToM(Body->GetActorLocation() + FVector(0, 0, 200.f));
+					Sim.HeldAt = KiteToM(KiteHelperHoldAt(Body, HelperFace));
 					if (ANpcBody* Npc = Cast<ANpcBody>(Body))
 					{
 						Npc->LookAtPoint(H->EyeLocation(), 1.f);
@@ -2192,7 +2249,14 @@ void ULyudKiteFlying::TickTown(float DeltaTime)
 				F.ArmW = 0.f;
 				F.ArmWVel = 0.f;
 			}
-			if (F.ArmW > 0.f || F.bArms)
+			if (F.Person == HelperArms)
+			{
+				// their hands are up on the hero's kite (TickHelperArms has the body's pose); their own line is wound in
+				F.ArmW = 0.f;
+				F.ArmWVel = 0.f;
+				F.bArms = false;
+			}
+			else if (F.ArmW > 0.f || F.bArms)
 			{
 				KiteFlyerArms(*Npc, KiteActor ? KiteActor->GetActorLocation() : Npc->GetActorLocation(), F.Shape == ShapeStunt, F.ArmSteer, F.ArmW);
 				F.bArms = F.ArmW > 0.f;
@@ -2321,6 +2385,67 @@ void ULyudKiteFlying::SpawnTestKites(int32 N, int32 Shape)
 		F.Want = float(FMath::Min(F.Sim->Def.FlyLine, F.Sim->Def.LineMax)) + 1.5f * float(I % 4);
 		F.RelaunchIn = 0.2f * float(I);
 		Tests.Add(MoveTemp(F));
+	}
+}
+
+void ULyudKiteFlying::TickHelperArms(float DeltaTime)
+{
+	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
+	const bool bHolding = Helper >= 0 && Hero.Sim.IsValid() && Hero.Sim->State == LyudKite::EState::Held;
+	if (HelperArms >= 0 && bHolding && HelperArms != Helper)
+	{
+		// somebody else holds it now: the last one's arms are let go at once
+		if (ANpcBody* Was = People ? Cast<ANpcBody>(People->GetShownBody(HelperArms)) : nullptr)
+		{
+			KiteHelperArms(*Was, HelperArmsAt, HelperFace, 0.f);
+		}
+		HelperArms = -1;
+	}
+	if (bHolding && HelperArms < 0)
+	{
+		HelperArms = Helper;
+		HelperArmW = 0.f;
+		HelperArmWVel = 0.f;
+		for (const FFlight& F : Town)
+		{
+			if (F.Person == Helper)
+			{
+				HelperArmW = F.ArmW;    // a flyer's arms were up on their own line: from there, not from down
+			}
+		}
+	}
+	if (HelperArms < 0)
+	{
+		return;
+	}
+	ANpcBody* Npc = People ? Cast<ANpcBody>(People->GetShownBody(HelperArms)) : nullptr;
+	if (!Npc)
+	{
+		HelperArms = -1;    // gone from view: the body was put back in the pool, its pose with it
+		return;
+	}
+	if (bHolding)
+	{
+		HelperArmsAt = KiteHelperHoldAt(Npc, HelperFace);
+	}
+	const float Want = bHolding ? 1.f : 0.f;
+	if (LyudMotion::Smooth())
+	{
+		HelperArmW = FMath::Clamp(LyudMotion::Damp(HelperArmW, Want, HelperArmWVel, 0.3f, DeltaTime), 0.f, 1.f);
+	}
+	else
+	{
+		HelperArmW = Want;
+		HelperArmWVel = 0.f;
+	}
+	if (!bHolding && HelperArmW < 0.01f)
+	{
+		HelperArmW = 0.f;
+	}
+	KiteHelperArms(*Npc, HelperArmsAt, HelperFace, HelperArmW);
+	if (HelperArmW <= 0.f)
+	{
+		HelperArms = -1;    // let go (the empty pose was given): the body's own clip again
 	}
 }
 

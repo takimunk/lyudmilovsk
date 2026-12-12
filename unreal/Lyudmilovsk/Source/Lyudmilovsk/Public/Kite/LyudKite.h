@@ -223,6 +223,8 @@ private:
 	/** A flight nobody steers by hand (the town's, the bench's): launched, reeled or steered as a practised flyer would. */
 	void FlyItself(FFlight& F, float DeltaTime, const AActor* Ignore, bool bHoldWound);
 	void TickTown(float DeltaTime);
+	/** The helper's hands up on the hero's kite while they hold it (eased in, and out once it has gone). */
+	void TickHelperArms(float DeltaTime);
 	void TickTests(float DeltaTime);
 	/** The caught kites: drawn hanging, tugged by the hero, fluttering down, given back. */
 	void TickRescue(float DeltaTime);
@@ -260,6 +262,13 @@ private:
 	bool bHelperLaunch = false;
 	int32 NearHelper = -1;
 	float HelperScanIn = 0.f;
+	/** The way the held kite faces (toward the hero when they took it, flat), and whose arms are posed on it (-1 none):
+	 *  how far (0..1, eased), and where the kite was last held, cm (the hands ease down from there once it has gone). */
+	FVector HelperFace = FVector::ForwardVector;
+	int32 HelperArms = -1;
+	float HelperArmW = 0.f;
+	float HelperArmWVel = 0.f;
+	FVector HelperArmsAt = FVector::ZeroVector;
 	float HoldTime = 0.f;
 	float WheelReel = 0.f;
 	float SayLeft = 0.f;

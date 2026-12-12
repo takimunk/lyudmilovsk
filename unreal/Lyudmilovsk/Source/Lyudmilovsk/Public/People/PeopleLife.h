@@ -474,6 +474,9 @@ private:
 	 *  and the frame count that spreads them over the three frames. */
 	TArray<float> DriveOwed;
 	uint32 PresentFrame = 0;
+	/** Per activity: 1 if it is flying a kite (fly_kite, _delta, _stunt, _dragon): Present turns them downwind. Built once
+	 *  (again only if the number of activities changes). */
+	TArray<uint8> KiteFlyActs;
 	/** Placed human actors that are a second copy of somebody (their model, not at that person's station): hidden while the life runs. */
 	UPROPERTY(Transient) TArray<TObjectPtr<AActor>> StrayActors;
 	/** The one registry of who is shown by what: the model per person id ("" none) and the person per model. */
@@ -566,6 +569,9 @@ public:
 	void SetManner(uint8 Manner, uint8 Prop, float Since, float Left, bool bLeftHanded, class UStaticMesh* PropMesh, class UStaticMesh* StandMesh);
 	/** What they look at for the next Seconds (somebody passing, the player running by), then nothing in particular again. */
 	void LookAtPoint(const FVector& Where, float Seconds);
+	/** Drops a look given and not yet seen by the body's anim update. Seldom needed: a look lasts one anim update, so one not
+	 *  given again is gone by itself (give LookAtPoint every frame it should hold). The life itself never calls it: it would
+	 *  wipe other features' looks given the same frame. */
 	void LookAtNothing();
 	/** What the life's own clips hold (the subsystem with SetManner): the book of Read, the spoon of Eat (null: none
 	 *  loaded; the hands stay empty). */

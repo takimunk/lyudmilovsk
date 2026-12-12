@@ -78,6 +78,9 @@ public:
 	float SecondsEmpty() const { return EmptyFor; }
 	/** The cup's rest over the table: the saucer's height (cm). */
 	float SaucerZ() const { return Def.SaucerZ; }
+	/** A townsperson's cup about to be lifted (LyudRestaurantGuests.cpp, defined there): its saucer is left standing on the
+	 *  table for good (as StartEating does for the hero's; EndPlay takes it away with the cup). */
+	void LeaveSaucerOnTable();
 	/** The order it was cooked for (ALyudRestaurant's stable order id), -1 for none. */
 	int32 OrderId = -1;
 	bool StartEating();
@@ -395,6 +398,12 @@ private:
 		float HandWVel = 0.f;
 		bool bHandsSet = false;
 		bool bHandsOn = false;
+		/** TickGuests: a sip of their drink now and then (the right hand, when the card and the fork aren't in it, to the cup,
+		 *  up to the lips and back): seconds to the next (< 0 not yet drawn), how far through the one now (0..1; < 0 none),
+		 *  and how many they have had (their own spacing). */
+		float SipIn = -1.f;
+		float SipT = -1.f;
+		int32 Sips = 0;
 	};
 	TArray<FProp> Props;
 	/** TickProps: the indices of the eating-out activities, looked up once per run of the people's life (EatActsRun: its sim). */

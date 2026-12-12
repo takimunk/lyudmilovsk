@@ -58,6 +58,26 @@ namespace LyudSailKit
 	};
 	const FClassDef& ClassDef(int32 BoatClass);
 
+	/** The cadet crew's hands on the jib sheet (blender/humans/sail_grips.json, Sail_Crew_Jib_Port's first frame; the PORT
+	 *  clip's space like FClassDef::SheetGrip: cm, +X the body's left, +Y the bow): the forward hand, and the tail's behind
+	 *  it; the palms' and fingers' ways the same. */
+	inline FVector CrewJibGrip(bool bTail) { return bTail ? FVector(63.3f, 18.79f, 105.09f) : FVector(44.95f, 23.71f, 96.95f); }
+	inline FVector CrewJibPalm(bool bTail) { return bTail ? FVector(0.21f, 0.92f, -0.33f) : FVector(-0.31f, -0.83f, 0.47f); }
+	inline FVector CrewJibFingers(bool bTail) { return bTail ? FVector(-0.51f, 0.39f, 0.77f) : FVector(-0.46f, 0.56f, 0.69f); }
+	/** That hand in the hull's frame for a crew on Side (-1 port, +1 starboard): the crew's origin is CrewAhead forward. */
+	inline FVector CrewJibHand(const FClassDef& Def, int32 Side, bool bTail)
+	{
+		const FVector G = CrewJibGrip(bTail) * Def.ClipScale;
+		return Def.BodyOrigin + FVector(Def.CrewAhead + G.Y, float(Side) * G.X, G.Z);
+	}
+	/** The jib sheet's fairlead on the Lee side deck (-1 port, +1 starboard), hull frame, cm; and the jib's clew in the
+	 *  jib's own frame (LyudDinghyBuild.cpp: the sail's foot ends 100 cm aft of the tack, 14 up). */
+	inline FVector CrewJibLead(const FClassDef& Def, int32 Lee)
+	{
+		return FVector(Def.Jib.X - 120.f, float(Lee) * (Def.Beam * 0.5f - 9.f), Def.HelmSeat.Z - 6.f);
+	}
+	inline FVector JibClew() { return FVector(-100.f, 0.f, 14.f); }
+
 	/** /Game/Sailing/SM_Sail_<Name>: loaded once, rooted; null when it is not imported yet (said once in the log). */
 	UStaticMesh* Asset(const FString& Name);
 	/** Any static mesh by its full object path, the same way. */
@@ -180,7 +200,7 @@ struct ALyudDinghy::FImpl
 	UStaticMeshComponent* Far = nullptr;
 	UStaticMeshComponent* Trolley = nullptr;
 	UStaticMeshComponent* Cover = nullptr;
-	UStaticMeshComponent* Rope[2] = { nullptr, nullptr };
+	UStaticMeshComponent* Rope[4] = { nullptr, nullptr, nullptr, nullptr };   // the mainsheet's two pieces, the cadet's jib sheet's two
 	UStaticMeshComponent* Tell[4] = { nullptr, nullptr, nullptr, nullptr };
 	UStaticMeshComponent* Vane = nullptr;
 	LyudSailKit::FWake Wake;

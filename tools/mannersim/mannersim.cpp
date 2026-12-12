@@ -707,10 +707,14 @@ static void Personas()
 		std::printf("  warning: %s\n", Wn.c_str());
 	}
 	CHECK(M.Warnings.empty(), "manners.json reads clean (%zu rows)", M.Defs.size());
-	// every manner but None has a row
+	// every manner but None has a row (but those only a feature asks for, ReactManner's one-shots: PeopleManners.h, after Serve)
 	std::string Missing;
 	for (int I = 1; I < NumManners; I++)
 	{
+		if ((EManner)I == EManner::Throw)
+		{
+			continue;
+		}
 		bool bRow = false;
 		for (const FMannerDef& D : M.Defs)
 		{
@@ -973,6 +977,12 @@ static void Noticing()
 	Now.Clock = 1303.f;
 	M.Update(W, Who, Now);
 	CHECK(M.StateOf(Who)->Cur != EManner::Wave, "... and runs out by itself");
+	// a one-shot that has no row (the snowball fight's throw): it runs with no row behind it, nothing in the hands
+	CHECK(M.React(Who, EManner::Throw, 1303.f, 0.9f, true) && M.StateOf(Who)->Cur == EManner::Throw && M.DefOf(*M.StateOf(Who)) == nullptr,
+		"a throw can be asked for, with no row of its own");
+	Now.Clock = 1304.5f;
+	M.Update(W, Who, Now);
+	CHECK(M.StateOf(Who)->Cur != EManner::Throw, "... and is over within the second");
 }
 
 
@@ -1379,6 +1389,11 @@ int main(int Argc, char** Argv)
 		const char* Name = MannerName((EManner)I);
 		// the yacht school's are seen only at its places (place kind sail_school, docs/yacht_school.md part F)
 		if (std::string(Name).rfind("sail_", 0) == 0)
+		{
+			continue;
+		}
+		// a feature's one-shots (the snowball fight's throw): asked for, never picked from manners.json, not in this day
+		if ((EManner)I == EManner::Throw)
 		{
 			continue;
 		}

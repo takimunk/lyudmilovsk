@@ -1229,6 +1229,17 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 	}
 	PresentFrame++;
 	bool bOwnerHere = false;
+	if (KiteFlyActs.Num() != (int32)S.Activities.size())
+	{
+		KiteFlyActs.SetNumZeroed((int32)S.Activities.size());
+		for (int32 KiteAct = 0; KiteAct < KiteFlyActs.Num(); KiteAct++)
+		{
+			KiteFlyActs[KiteAct] = S.Activities[(size_t)KiteAct].Id.rfind("fly_kite", 0) == 0 ? 1 : 0;
+		}
+	}
+	// the way the wind blows (where a kite flies), asked once a frame and only if somebody shown is flying one
+	bool bDownwindAsked = false, bDownwind = false;
+	float DownwindYaw = 0.f;
 	// looked up once a frame, not for every person drawn
 	ULyudBikeSubsystem* BikeSys = ULyudBikeSubsystem::Get(this);
 	for (const LP::FPerson& P : S.People)
@@ -1415,6 +1426,25 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		else
 		{
 			float Yaw = P.Yaw;
+			// flying a kite: they face downwind, where the kite is (ULyudKiteFlying holds the line out toward it with the arms
+			// turned at most 60 degrees from the body), not the way the activity's spot happens to face
+			if (P.State == LP::EState::Doing && Transit == 0 && (P.Pose == LP::EPose::Stand || P.Pose == LP::EPose::Look)
+				&& KiteFlyActs.IsValidIndex(P.Activity) && KiteFlyActs[P.Activity] != 0)
+			{
+				if (!bDownwindAsked)
+				{
+					bDownwindAsked = true;
+					// (the area's mean wind, its slow swing in: steady, where the local wind's gusts would jiggle the facing)
+					const ULyudWindSubsystem* KiteWind = ULyudWindSubsystem::Get(World);
+					const FVector Down = KiteWind ? KiteWind->GetMeanWind().GetSafeNormal2D() : FVector::ZeroVector;
+					bDownwind = !Down.IsNearlyZero();
+					DownwindYaw = bDownwind ? (float)Down.Rotation().Yaw : 0.f;
+				}
+				if (bDownwind)
+				{
+					Yaw = DownwindYaw;
+				}
+			}
 			if (Mn)
 			{
 				ShownIds.Add(P.Id);
@@ -1479,10 +1509,11 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 						}
 					}
 				}
-				else
-				{
-					Body->LookAtNothing();
-				}
+				// (no LookAtNothing when there is none: a look candidate lasts one anim update (LyudBodyAnim consumes
+				// bCandidateGiven), and this runs after every body's update (a tickable subsystem ticks after the tick
+				// groups), so the life's own look is gone by itself the frame it stops being given. Clearing here wiped
+				// the look another feature gave this frame after the body's update (TownTalk, the friends, the kite
+				// flyers, the snowball children, a counter's server watching the hero) before it was ever seen.)
 			}
 			Yaw = PresentChess(P, Body, At, SeatH, Yaw);
 			// Past 50 m a body is driven every third frame (a third of the people each frame, by their id), with the time it is
@@ -4123,7 +4154,10 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	static const FName RealRead(TEXT("A_Human_Read")), RealEat(TEXT("A_Human_Eat"));
 	const UAnimSequence* PoseClip = Pose == EPersonPose::Read ? Clip(PeopleClip::Read) : (Pose == EPersonPose::Eat ? Clip(PeopleClip::Eat) : nullptr);
 	const bool bRealPoseClip = PoseClip && PoseClip->GetFName() == (Pose == EPersonPose::Read ? RealRead : RealEat);
-	PlacePoseProp(Transit != 0 || MannerProp->IsVisible() || !bRealPoseClip ? 0 : (Pose == EPersonPose::Read ? 1 : 2));
+	// (nor while a feature poses the hands, a restaurant guest's card, fork or table rest: theirs is the thing in the hand)
+	const ULyudBodyAnimInstance* PosedBy = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance());
+	const bool bHandsPosed = PosedBy && PosedBy->HandsPosed();
+	PlacePoseProp(Transit != 0 || MannerProp->IsVisible() || !bRealPoseClip || bHandsPosed ? 0 : (Pose == EPersonPose::Read ? 1 : 2));
 	switch (Transit)
 	{
 	case 1: Play(PeopleClip::SitDown, false); return;

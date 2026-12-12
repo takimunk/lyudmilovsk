@@ -602,8 +602,9 @@ void ALyudDinghy::FImpl::CrewTick(ALyudDinghy& D, float DeltaTime)
 		Body->SetActorRelativeLocation(C.Rel);
 		Body->SetActorRelativeRotation(FRotator(0.f, Yaw, 0.f));
 
-		// the hands on the gear while they sit (the crossing and the capsize clips carry the hands themselves)
-		const bool bHands = bNear && Slot == 0 && C.bSailClips && C.Play == EPlay::Sit && C.Level != 3 && C.Level != 4;
+		// the hands on the gear while they sit (the crossing and the capsize clips carry the hands themselves): the helm's on
+		// the extension and the mainsheet, the cadet crew's on the jib sheet
+		const bool bHands = bNear && (Slot == 0 || BuiltClass == 1) && C.bSailClips && C.Play == EPlay::Sit && C.Level != 3 && C.Level != 4;
 		C.HandWeight = FMath::FInterpConstantTo(C.HandWeight, bHands ? 1.f : 0.f, DeltaTime, 4.f);
 		if (bNear && C.HandWeight > 0.001f)
 		{
@@ -653,6 +654,29 @@ void ALyudDinghy::FImpl::CrewHands(ALyudDinghy& D, int32 Slot, ULyudBodyAnimInst
 	P.HeadUp = 0.f;
 	P.Feet[0].Weight = 0.f;
 	P.Feet[1].Weight = 0.f;
+	if (Slot == 1)
+	{
+		// the cadet's crew: both hands on the jib sheet where the Crew_Jib clip has them at its first frame (port: the
+		// forward hand the left, the tail in the right; mirrored to starboard), the rope running to them from the lee
+		// fairlead as MoveParts draws it
+		const int32 ForeIdx = C.Side < 0 ? 0 : 1;
+		const FVector Fore = LyudSailKit::CrewJibHand(Def, C.Side, false);
+		const FVector Along = (Fore - LyudSailKit::CrewJibLead(Def, -C.Side)).GetSafeNormal(1e-3f, FVector::UpVector);
+		for (int32 Tail = 0; Tail < 2; ++Tail)
+		{
+			const bool bTail = Tail == 1;
+			FBikeRiderPose::FHand& H = P.Hands[bTail ? 1 - ForeIdx : ForeIdx];
+			H.Grip = Point(LyudSailKit::CrewJibHand(Def, C.Side, bTail));
+			H.Axis = Way(Along);
+			H.Radius = 0.5f;
+			H.PalmNormal = Way(FromClip(LyudSailKit::CrewJibPalm(bTail)));
+			H.FingerDir = Way(FromClip(LyudSailKit::CrewJibFingers(bTail)));
+			H.Weight = C.HandWeight;
+			H.Close = 1.f;
+		}
+		Anim->SetBikeRider(P);
+		return;
+	}
 	// on the port deck the tiller is in the right hand (the aft one) and the sheet in the left; mirrored to starboard
 	const int32 TillerIdx = C.Side < 0 ? 1 : 0;
 	const int32 SheetIdx = 1 - TillerIdx;

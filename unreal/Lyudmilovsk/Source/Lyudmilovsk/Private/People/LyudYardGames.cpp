@@ -122,7 +122,8 @@ namespace LyudYardDraw
 			// the turning hand goes round a circle in front of the shoulder, holding the rope's end; the other hangs easy
 			const float A = K.Phase;
 			Hand(G, M, E, Chest, { 16.f + 12.f * FMath::Sin(A), 32.f, -4.f + 12.f * FMath::Cos(A) }, { 0.2f, 1.f, 0.f }, { -1.f, 0.f, 0.f }, 0.85f);
-			G.SpineRoll = -2.f * E;
+			// a little lean toward the turning hand's side (SpineRoll + = toward the left): whichever hand M is
+			G.SpineRoll = (M == 1 ? -2.f : 2.f) * E;
 			break;
 		}
 		case LyudYard::EAct::Count:

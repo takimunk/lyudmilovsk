@@ -613,6 +613,33 @@ namespace LyudGesture
 			G.HeadPitch = (-6.f - 16.f * Pour + 4.f * Hand) * E;
 			break;
 		}
+		case EManner::Throw:
+		{
+			// an overarm throw, a one-shot (ReactManner, ~0.9 s; the snowball fight launches the ball ~0.5 s in, as the hand comes
+			// past the head): the ball held in front of the chest, the hand taken back up behind the shoulder (the palm to the
+			// target, the other arm out toward it), whipped forward over the shoulder to the release, the follow-through down
+			// across the body. All on the head's anchor (a change of anchor sends the hand back to the clip first); the steps
+			// are ~45 cm apart, so the body's hand pace (LyudBodyAnim, 180 cm/s) crosses each in ~0.25 s
+			const float W = Envelope(T, Left, 0.15f, 0.2f);
+			const float Wind = FMath::SmoothStep(0.f, 0.28f, T);
+			const float Whip = FMath::SmoothStep(0.32f, 0.5f, T);
+			const float Follow = FMath::SmoothStep(0.52f, 0.75f, T);
+			const FV Hold{ 14.f, 18.f, -24.f }, Back{ 22.f, -14.f, 2.f }, Release{ 16.f, 30.f, 0.f }, Through{ -4.f, 30.f, -40.f };
+			const FV At = BodyGesturesMix(BodyGesturesMix(BodyGesturesMix(Hold, Back, Wind), Release, Whip), Through, Follow);
+			const FV Fingers = BodyGesturesMix(BodyGesturesMix(BodyGesturesMix({ 0.f, 1.f, 0.f }, { 0.2f, -0.4f, 0.9f }, Wind), { 0.f, 0.8f, 0.6f }, Whip),
+				{ -0.4f, 0.5f, -0.77f }, Follow);
+			const FV Palm = BodyGesturesMix(BodyGesturesMix(BodyGesturesMix({ 0.f, 0.f, 1.f }, { 0.f, 0.92f, 0.4f }, Wind), { 0.f, 0.6f, -0.8f }, Whip),
+				{ 0.f, -0.84f, -0.55f }, Follow);
+			// the fingers round the ball until it has gone, open after it
+			BodyGesturesHand(G, M, W, BodyGesturesHead, At, Fingers, Palm, 0.55f * (1.f - Whip));
+			// the other arm out ahead at the target, pulled in to the chest as the throwing arm comes through
+			BodyGesturesHand(G, O, 0.7f * W * Wind, BodyGesturesHead, BodyGesturesMix({ 16.f, 34.f, -10.f }, { 12.f, 16.f, -32.f }, Whip), { 0.f, 1.f, 0.1f }, { 0.f, 0.f, -1.f }, 0.3f);
+			G.SpinePitch = (-4.f * Wind * (1.f - Whip) + 12.f * Follow) * W;
+			// the throwing shoulder dropped back in the wind-up, over the top in the follow-through (roll toward MainSide: that side down)
+			G.SpineRoll = MainSide * (6.f * Wind * (1.f - Whip) - 4.f * Follow) * W;
+			G.HeadPitch = -3.f * Follow * W;
+			break;
+		}
 		default:
 			break;
 		}

@@ -1940,6 +1940,18 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 		F.End();
 		return;
 	}
+	// the throw (BodyGestures' overarm throw, ~0.9 s) starts half a second before the ball leaves, the hand then coming past
+	// the head; before, the ball flew from a still body and the "point" manner came after it. Asked for in a short window
+	// ahead of each throw: once it is going the life refuses another reaction, and one that couldn't start in time (busy
+	// with another) is left out rather than winding up after the ball has gone
+	for (const LyudWinterPlay::FFight::FKid& Kid : F.Kids)
+	{
+		const double ToGo = Kid.NextThrow - WorldTime;
+		if (ToGo <= 0.5 && ToGo > 0.3 && !bInSteam && Pending == 0)
+		{
+			People->ReactManner(Kid.Id, TEXT("throw"), 0.9f);
+		}
+	}
 	for (int32 Id : F.Due(P, WorldTime))
 	{
 		int32 Act = -1;
@@ -1957,7 +1969,6 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 		LyudWinterPlay::V3 Vel;
 		Aim(From, Target, Metres(HeroVel), P.KidSpeed, P.Gravity, FFight::ErrorFor(P, Dist), &F.Rng, Vel);
 		Throw(Cm(From), Cm(Vel), Id);
-		People->ReactManner(Id, TEXT("point"), 0.7f);
 		PlaySfx(TEXT("snowball_throw"), Cm(From), 0.6f);
 	}
 }

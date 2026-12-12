@@ -212,6 +212,9 @@ public:
 	/** On a bicycle or leading one (ULyudBikeSubsystem every frame; Weight 0 = off): the targets of the saddle, the
 	 *  pedals and the bars in this mesh's component space. */
 	void SetBikeRider(const FBikeRiderPose& Pose) { BikePose = Pose; }
+	/** A feature has the hands on its own targets (SetBikeRider with a hand's weight: a restaurant guest's card or fork, a
+	 *  cook's pan, a rider's bars): the life shows no book or spoon of its own in them (ANpcBody::Drive). */
+	bool HandsPosed() const { return BikePose.IsActive() && (BikePose.Hands[0].Weight > 0.f || BikePose.Hands[1].Weight > 0.f); }
 
 	/** A manner's gesture (ANpcBody every frame; a default pose = none): eased toward, so one gesture melts into the next. */
 	void SetGesture(const FLyudGesturePose& Pose) { GestureWant = Pose; }
