@@ -1773,12 +1773,6 @@ void ULyudBeach::UpdatePrompt()
 		}
 		return;
 	}
-	// the same line in a new language (a switch in the menu) is not put over another line that holds the slot (it took the
-	// slot from it): it is written once the slot is free
-	if (Sig == LastSig && !LastPrompt.IsEmpty() && UI->GetPromptOwner() && UI->GetPromptOwner() != this)
-	{
-		return;
-	}
 	LastSig = Sig;
 	LastSigLanguage = LyudText::Language();
 	FText Text;
