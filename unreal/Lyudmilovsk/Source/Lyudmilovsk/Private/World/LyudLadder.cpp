@@ -646,9 +646,11 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 		}
 	}
 	const bool bShow = Best != nullptr;
-	if (bShow != bPrompt)
+	// (written again when the language was switched while it is up: the menu's Settings page, shut with the ladder still in view)
+	if (bShow != bPrompt || (bShow && PromptLanguage != LyudText::Language()))
 	{
 		bPrompt = bShow;
+		PromptLanguage = LyudText::Language();
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 		{
 			UI->SetPrompt(this, bShow ? LyudText::Get(TEXT("ui.ladder.climb")) : FText::GetEmpty());

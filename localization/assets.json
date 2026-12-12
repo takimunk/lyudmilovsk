@@ -1800,6 +1800,90 @@
    "aspect": "1:1",
    "prompt": "A green shard of sea glass, rolled frosted and smooth.",
    "source": "rendered, not generated: blender/props/corvid_items.py + blender/props/corvid_items_sheet.py (the corvids' finds, 3D models of our own)"
+  },
+  "icon_sail_card": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A little blue book with a golden ray on the cover. Its pages take the stamps for lessons, ranks and races. Smells of varnish and, faintly, of the sea.",
+   "source": "tools/sailing/icon_grids.json: icons_sailing, cell 1 (row 1, column 1), one 4x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_life_jacket": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "Orange, three buckles, the boathouse's number on the back. They won't let you afloat without it — and quite right too.",
+   "source": "tools/sailing/icon_grids.json: icons_sailing, cell 2 (row 1, column 2), one 4x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_sail_gloves": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "Leather palms, cut-off fingers. The sheet doesn't burn your hands in them when a gust tries to tear it from your fist.",
+   "source": "tools/sailing/icon_grids.json: icons_sailing, cell 3 (row 1, column 3), one 4x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_knot_cord": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A metre of braided cord with melted ends. Keep it in your pocket and tie bowlines until your hands do it by themselves.",
+   "source": "tools/sailing/icon_grids.json: icons_sailing, cell 4 (row 1, column 4), one 4x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_bailer": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A scoop with a handle, cut from a plastic jerrycan. The most useful thing in a boat after a capsize.",
+   "source": "tools/sailing/icon_grids.json: icons_sailing, cell 5 (row 2, column 1), one 4x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_sail_pennant": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A triangular pennant: a white field, a golden ray out of the corner. They're given for a season lived on the water.",
+   "source": "tools/sailing/icon_grids.json: icons_sailing, cell 6 (row 2, column 2), one 4x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_sail_book": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A pocket book in an oilcloth cover: points of sail, knots, right of way and what to do when the boat lies down. With drawings in the margins.",
+   "source": "tools/sailing/icon_grids.json: icons_sailing, cell 7 (row 2, column 3), one 4x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_brass_screws": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A paper twist of brass screws. Brass doesn't rust in sea water, which is why boats get it.",
+   "source": "tools/sailing/icon_grids.json: icons_sailing, cell 8 (row 2, column 4), one 4x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_yacht_varnish": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A tin of varnish the colour of buckwheat honey. Three coats and the wood will outlast any of us.",
+   "source": "tools/sailing/icon_grids.json: icons_sailing, cell 9 (row 3, column 1), one 4x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_lucky_whistle": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A yellow plastic whistle on a string, chewed at one corner. Somebody very small believes in it very much.",
+   "source": "tools/sailing/icon_grids.json: icons_sailing, cell 10 (row 3, column 2), one 4x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_bottle_letter": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "A green bottle, crusted with barnacles and sealed with wax. Inside, a sheet of squared paper rolled into a tube.",
+   "source": "tools/sailing/icon_grids.json: icons_sailing, cell 11 (row 3, column 3), one 4x3 Higgsfield grid (the game-assets rule)"
+  },
+  "icon_race_mark": {
+   "kind": "icon",
+   "style": "icon",
+   "aspect": "1:1",
+   "prompt": "An orange inflatable buoy with a “3” on it, gone limp, all sand and weed. The storm took it; without it the school can't lay its triangle.",
+   "source": "tools/sailing/icon_grids.json: icons_sailing, cell 12 (row 3, column 4), one 4x3 Higgsfield grid (the game-assets rule)"
   }
  }
 }

@@ -1,5 +1,6 @@
 #include "NpcDialogue.h"
 #include "LyudSlate.h"
+#include "Audio/LyudSoundscape.h"
 #include "UI/LyudQuests.h"
 
 #include "Birds/BirdPawn.h"
@@ -1014,7 +1015,10 @@ void ANpcTalkDirector::ShowLine()
 	UE_LOG(LogTemp, Log, TEXT("NpcDialogue: line %d/%d %s"), LineIndex + 1, Lines.Num(), *Lines[LineIndex].Key);
 	if (USoundBase* Sound = LyudText::LoadVoice(Lines[LineIndex].Key))
 	{
-		Voice = UGameplayStatics::SpawnSound2D(this, Sound);
+		// at the player's volume sliders, as the soundscape plays a voice (PlayVoiceAt): spawned straight, the line was
+		// spoken at full level with the volume turned down
+		const ULyudSoundscapeSubsystem* VoiceScape = ULyudSoundscapeSubsystem::Get(this);
+		Voice = UGameplayStatics::SpawnSound2D(this, Sound, VoiceScape ? VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f);
 		// warmed when the talk began: the sound component holds it from here
 		LyudText::CoolVoice(this, Lines[LineIndex].Key);
 		// the person's lips move with the line (tools/lipsync.py curves, People/LyudBodyAnim.h)
