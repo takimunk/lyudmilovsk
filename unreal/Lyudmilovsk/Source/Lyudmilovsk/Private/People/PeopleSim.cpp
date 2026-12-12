@@ -3951,6 +3951,7 @@ namespace LyudPeople
 		int Best = -1, BestSlot = -1;
 		float BestScore = -1e8f;
 		int Urgent = -1;
+		bool bRestAtHome = false;
 		if (bBreakNow)
 		{
 			// the need that called them off the duty (hungry and only a little more tired, a rest at home was picked: it
@@ -3963,9 +3964,12 @@ namespace LyudPeople
 		{
 			Urgent = (int)ENeed::Hunger;    // past what Interrupt calls them away for: not back to something that doesn't meet it
 		}
-		else if (P.N[(int)ENeed::Tired] > 0.96f && FreeHoursLeft(P) < 3.f)
+		else if (P.N[(int)ENeed::Tired] > 0.96f)
 		{
-			Urgent = (int)ENeed::Tired;     // the evening's tiredness (bed, or the next duty, near): rest at home (below)
+			// worn out, past what Interrupt calls them away for: something restful (they were called off their game and
+			// went back to it every couple of minutes); the evening's tiredness (bed, or the next duty, near): rest at home
+			Urgent = (int)ENeed::Tired;
+			bRestAtHome = FreeHoursLeft(P) < 3.f;
 		}
 		// a break from work is taken at the work's own place when it has what's needed (the owner eats in the club, not
 		// at home); otherwise anywhere
@@ -3984,6 +3988,7 @@ namespace LyudPeople
 				// hungry with nothing open, and worn out too: a rest at home (the hunger had the tiredness forgotten, and they
 				// went on with a night walk, called off it by the tiredness every few minutes to choose it again)
 				Urgent = Urgent == (int)ENeed::Hunger && P.N[(int)ENeed::Tired] > 0.96f ? (int)ENeed::Tired : -1;
+				bRestAtHome = true;
 			}
 			for (int I = 0; I < (int)Activities.size(); I++)
 			{
@@ -4006,7 +4011,7 @@ namespace LyudPeople
 				}
 				// worn out (not on a break): rest at home, not a long way off to something restful (the North's hot spring);
 				// nothing at home: the usual pick (Pass 2)
-				if (Urgent == (int)ENeed::Tired && !bBreakNow && (S < 0 || Slots[(size_t)S].Place != P.Home))
+				if (Urgent == (int)ENeed::Tired && !bBreakNow && bRestAtHome && (S < 0 || Slots[(size_t)S].Place != P.Home))
 				{
 					continue;
 				}
