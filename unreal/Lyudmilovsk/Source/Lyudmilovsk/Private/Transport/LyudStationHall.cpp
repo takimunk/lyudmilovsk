@@ -1176,7 +1176,8 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 	{
 		Prompted = -2;      // differs from any Shown (-1 included): set again below, or cleared
 	}
-	if (Shown != Prompted && UI)
+	// (and once more when another prompt took the slot meanwhile and has let it go: the line stayed gone till he looked away)
+	if (UI && (Shown != Prompted || (Shown >= 0 && !UI->GetPromptOwner())))
 	{
 		Prompted = Shown;
 		PromptLangSeen = LyudText::Language();
