@@ -1243,6 +1243,7 @@ bool ULyudInventoryUI::BuyShopGood(int32 Index)
 		return false;
 	}
 	Inv->Add(ShopGoods[Index].Item, ShopGoods[Index].Count);
+	LastBoughtPrice = ShopGoods[Index].Price;
 	OnShopBought.Broadcast(ShopGoods[Index].Item, ShopGoods[Index].Count);
 	return true;
 }

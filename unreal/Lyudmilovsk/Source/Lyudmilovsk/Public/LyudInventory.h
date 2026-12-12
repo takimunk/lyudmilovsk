@@ -216,6 +216,9 @@ public:
 	/** A good was bought at the trade screen (ULyudFoodSubsystem hands it over across the counter when the screen shuts). */
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FShopBought, FName /*Id*/, int32 /*Count*/);
 	FShopBought OnShopBought;
+	/** What the good OnShopBought is telling of cost, all its units together (set just before the broadcast; a refund gives back
+	 *  this, not the item's usual price). */
+	int32 LastBoughtPrice = 0;
 
 	/** One line near the bottom of the screen for Key's interactable; an empty line takes it away. */
 	void SetPrompt(const UObject* Key, const FText& Text);

@@ -59,6 +59,9 @@ public:
 	void SetReady(bool bIn) { bReady = bIn; }
 	/** The fill shows (coffee being poured): 0..1 of the vessel. */
 	void SetPoured(float Share);
+	/** The roubles the hero paid for it (-1: not known, the item's usual price is given back for it untouched on a save). */
+	int32 PaidRoubles = -1;
+
 	/** Starts eating it (the left button went down while the hero looks at it). */
 	bool StartEating();
 	float HalfHeight() const;
@@ -188,6 +191,7 @@ private:
 		FName Item;
 		int32 Spot = -1;
 		float Due = 0.f;
+		int32 Paid = -1;        // roubles paid for it (-1: not known)
 	};
 	enum class EPour : uint8 { None, ToTray, Carry, Lever, Pour, Back };
 

@@ -492,6 +492,7 @@ bool ULyudFishingState::Cook(const UObject* WorldContext, FName Item, int32 Fee)
 	// the plate goes the way of anything ordered at the diner: into the pocket for a moment, then ALyudDiner takes it back out
 	// and the waitress brings it to the counter in front of the hero
 	Inv->Add(DinerFishId);
+	UI->LastBoughtPrice = Fee;
 	UI->OnShopBought.Broadcast(DinerFishId, 1);
 	Cooked++;
 	UE_LOG(LogTemp, Display, TEXT("FISHING cooked %s (%.0f g) for %d roubles"), *Item.ToString(), Grams, Fee);

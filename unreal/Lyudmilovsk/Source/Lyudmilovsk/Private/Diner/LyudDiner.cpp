@@ -818,10 +818,15 @@ void ALyudDiner::DishGone(ALyudDinerDish* Dish)
 
 void ALyudDiner::OnGameSaving_Implementation()
 {
-	// what the hero paid for (the counter's prices are the goods' usual ones, the fried fish's the cook's fee, the coffee's
-	// CoffeePrice) and hasn't had yet: on order, or on the counter untouched (a mug being poured too)
-	auto PriceOf = [](FName Item)
+	// what the hero paid for (what the counter charged, the fried fish's the cook's fee, the coffee's CoffeePrice) and hasn't
+	// had yet: on order, or on the counter untouched (a mug being poured too). The price is the one paid, kept with the order;
+	// the item's usual one only for a dish that came without (the console's)
+	auto PriceOf = [](FName Item, int32 Paid)
 	{
+		if (Paid >= 0)
+		{
+			return Paid;
+		}
 		if (Item == TEXT("diner_coffee"))
 		{
 			return CoffeePrice;
@@ -832,13 +837,13 @@ void ALyudDiner::OnGameSaving_Implementation()
 	SavedRefund = 0;
 	for (const FPending& P : Pending)
 	{
-		SavedRefund += PriceOf(P.Item);
+		SavedRefund += PriceOf(P.Item, P.Paid);
 	}
 	for (const ALyudDinerDish* D : Dishes)
 	{
 		if (IsValid(D) && D->GetLeft() >= 1.f)
 		{
-			SavedRefund += PriceOf(D->GetItem());
+			SavedRefund += PriceOf(D->GetItem(), D->PaidRoubles);
 		}
 	}
 }
@@ -878,10 +883,14 @@ void ALyudDiner::OnBought(FName Item, int32 Count)
 	{
 		Inv->Remove(Item, Count, false);
 	}
+	// what was paid, all the units together: shared out among them (the odd roubles on the first)
+	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const int32 PaidAll = UI ? FMath::Max(UI->LastBoughtPrice, 0) : -1;
 	for (int32 I = 0; I < Count; ++I)
 	{
 		FPending P;
 		P.Item = Item;
+		P.Paid = PaidAll < 0 ? -1 : PaidAll / Count + (I == 0 ? PaidAll % Count : 0);
 		P.Spot = SpotForHero();
 		P.Due = GetWorld()->GetTimeSeconds() + FMath::FRandRange(5.f, 9.f) + 3.f * Pending.Num();
 		Pending.Add(P);
@@ -922,6 +931,7 @@ void ALyudDiner::Tick(float DeltaTime)
 		if (D)
 		{
 			Serving[Spot].Dish = D;
+			D->PaidRoubles = P.Paid;
 			if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 			{
 				Screen->Toast(LyudText::Get(TEXT("ui.diner.served"), { FStringFormatArg(ULyudInventory::ItemName(P.Item).ToString()) }));
