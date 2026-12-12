@@ -855,10 +855,11 @@ namespace LyudWinterPlay
 			Ends = std::max(Ends, Now + P.FightS);
 			return true;
 		}
-		/** The kids whose turn it is now (each then waits a new while). */
-		std::vector<int> Due(const FParams& P, double Now)
+		/** The kids whose turn it is now, into Out (cleared first; reuse it across frames: no allocation once it has grown).
+		 *  Each then waits a new while. */
+		void Due(const FParams& P, double Now, std::vector<int>& Out)
 		{
-			std::vector<int> Out;
+			Out.clear();
 			for (FKid& K : Kids)
 			{
 				if (Now >= K.NextThrow)
@@ -868,7 +869,6 @@ namespace LyudWinterPlay
 					K.NextThrow = Now + Rng.Range(P.ThrowEvery[0], P.ThrowEvery[1]);
 				}
 			}
-			return Out;
 		}
 		void Drop(int Id)
 		{

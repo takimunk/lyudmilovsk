@@ -390,7 +390,8 @@ static void TestSnow(const FParams& P)
 		for (int Id = 8; Id < 20; Id++) F.Join(P, Id, 0.0);
 		CHECK((int)F.Kids.size() == P.MaxKids, "at most %d children", P.MaxKids);
 		int Throws = 0;
-		for (double T = 0.0; T < 30.0; T += 0.1) Throws += (int)F.Due(P, T).size();
+		std::vector<int> Due;
+		for (double T = 0.0; T < 30.0; T += 0.1) { F.Due(P, T, Due); Throws += (int)Due.size(); }
 		CHECK(Throws > (int)(30.0 / P.ThrowEvery[1]) * P.MaxKids / 2 && Throws < (int)(30.0 / P.ThrowEvery[0] + 2) * P.MaxKids, "%d throws in 30 s", Throws);
 		CHECK(!F.Over(P.FightS - 1.0) && F.Over(P.FightS + 1.0), "the fight lasts %.0f s", P.FightS);
 		for (int Id = 7; Id < 20; Id++) F.Drop(Id);

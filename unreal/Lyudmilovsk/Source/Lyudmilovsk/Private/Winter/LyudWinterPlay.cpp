@@ -2005,7 +2005,8 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 		F.End();
 		return;
 	}
-	for (int32 Id : F.Due(P, WorldTime))
+	F.Due(P, WorldTime, M->FightDue);
+	for (const int Id : M->FightDue)
 	{
 		int32 Act = -1;
 		bool bDoing = false;
