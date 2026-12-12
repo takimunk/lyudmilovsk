@@ -4234,23 +4234,32 @@ namespace LyudPeople
 		}
 		const bool bFreshWay = !P.bIndoors && P.State == EState::Going;
 		const bool bPartner = P.Partner >= 0;
+		// (the same operations in the same order for each need as one loop with the tests inside, so the same floats; split
+		// into plain loops without a branch in them)
+		float V[NumNeeds];
 		for (int N = 0; N < NumNeeds; N++)
 		{
-			float V = P.N[N] + G[N] * H;
-			if (A)
+			V[N] = P.N[N] + G[N] * H;
+		}
+		if (A)
+		{
+			for (int N = 0; N < NumNeeds; N++)
 			{
-				V -= A->Need[N] * H;
-				V += A->Cost[N] * H;
+				V[N] -= A->Need[N] * H;
+				V[N] += A->Cost[N] * H;
 			}
-			if (N == (int)ENeed::Nature && bFreshWay)
-			{
-				V -= 0.15f * H;     // the way there is fresh air too
-			}
-			if (N == (int)ENeed::Social && bPartner)
-			{
-				V -= 0.9f * H;
-			}
-			P.N[N] = Clamp01(V);
+		}
+		if (bFreshWay)
+		{
+			V[(int)ENeed::Nature] -= 0.15f * H;     // the way there is fresh air too
+		}
+		if (bPartner)
+		{
+			V[(int)ENeed::Social] -= 0.9f * H;
+		}
+		for (int N = 0; N < NumNeeds; N++)
+		{
+			P.N[N] = Clamp01(V[N]);
 		}
 	}
 
