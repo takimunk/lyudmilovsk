@@ -1,0 +1,11 @@
+{
+ "id": "wfair_rings",
+ "kind": "sfx",
+ "file": "audio/sfx/funfair/wfair_rings_01.wav",
+ "generator": "tools/funfair_sounds.py",
+ "seed": 7361,
+ "seconds": 1.5,
+ "sha256": "0c9211973e9af12152591d5b8b44e70fb034663c2657b2fea41ff6f90f1c57be",
+ "loop": false,
+ "license": "Procedural (tools/funfair_sounds.py); released by the project under CC BY 4.0."
+}

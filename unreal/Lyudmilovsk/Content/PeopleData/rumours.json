@@ -138,6 +138,20 @@
    "pass": 0.6,
    "once": 1,
    "rank": 6
+  },
+  "ride": {
+   "hops": 2,
+   "life": 3,
+   "pass": 0.55,
+   "once": 1,
+   "rank": 3
+  },
+  "prize": {
+   "hops": 2,
+   "life": 3,
+   "pass": 0.5,
+   "once": 1,
+   "rank": 3
   }
  },
  "rules": [
@@ -266,6 +280,24 @@
    "target": "certificate",
    "kind": "skipper",
    "detail": ""
+  },
+  {
+   "event": "stamp",
+   "target": "wfair_rides/*",
+   "kind": "ride",
+   "detail": "rumour.ride.{p}"
+  },
+  {
+   "event": "stamp",
+   "target": "wfair/rings",
+   "kind": "prize",
+   "detail": "rumour.prize.rings"
+  },
+  {
+   "event": "stamp",
+   "target": "wfair/cans",
+   "kind": "prize",
+   "detail": "rumour.prize.cans"
   }
  ],
  "far_m": 200,
@@ -298,6 +330,8 @@
   "tow": 1,
   "skipper": 1,
   "film": 1,
+  "ride": 2,
+  "prize": 1,
   "dance": 1
  },
  "ps": [
@@ -314,8 +348,10 @@
   "garden",
   "job",
   "kite",
+  "prize",
   "radio",
   "regatta",
+  "ride",
   "sail",
   "sing",
   "skipper",
@@ -337,8 +373,10 @@
   "garden",
   "job",
   "kite",
+  "prize",
   "radio",
   "regatta",
+  "ride",
   "sail",
   "sing",
   "skipper",

@@ -13,5 +13,8 @@
  "dev.tp.wfair.wheel": "The fair square: the Ferris wheel",
  "dev.action.wfair.open": "Fair: put it up and open it (on/off)",
  "dev.action.wfair.evening": "Fair: evening with the lights on (on/off)",
- "dev.action.wfair.ticket": "Fair: 3 tickets and 30 rub."
+ "dev.action.wfair.ticket": "Fair: 3 tickets and 30 rub.",
+ "dev.tp.wfair.photo": "Fair: the photo board",
+ "dev.tp.wfair.fireworks": "Fair: Sunday's fireworks (20:44)",
+ "dev.action.wfair.fireworks": "Fair: the closing fireworks now (toggle)"
 }

@@ -19,7 +19,7 @@ namespace LyudPeople
 		const char* PropNames[(int)EProp::Num] = { "none", "phone", "cigarette", "camera", "umbrella", "rod", "brush", "binoculars",
 			"newspaper", "book", "knitting", "ice_cream", "cup", "bag", "spade", "watering_can", "mop", "torch", "suitcase",
 			"broom", "rake", "cake_box", "flowers", "megaphone", "whistle",
-			"stopwatch", "clipboard", "start_flag", "hose_nozzle", "knot_cord", "bailer" };
+			"stopwatch", "clipboard", "start_flag", "hose_nozzle", "knot_cord", "bailer", "candy_apple" };
 		const char* HabitNames[] = { "smoker", "phone", "reader", "feeder", "photographer", "knitter", "umbrella", "sweet", "dozer",
 			"hands_back" };
 		constexpr int NumHabits = (int)(sizeof(HabitNames) / sizeof(HabitNames[0]));
@@ -903,7 +903,8 @@ namespace LyudPeople
 		if (!D.At.empty())
 		{
 			const int Place = P.State == EState::Doing ? P.Place : -1;
-			if (Place < 0 || Place >= (int)W.Places.size() || !Among(D.At, W.Places[Place].Kind))
+			// a place's kind or the place itself (one tent of the fair's lane: "P-WFAIR-APPLE")
+			if (Place < 0 || Place >= (int)W.Places.size() || (!Among(D.At, W.Places[Place].Kind) && !Among(D.At, W.Places[Place].Id)))
 			{
 				return 0.f;
 			}

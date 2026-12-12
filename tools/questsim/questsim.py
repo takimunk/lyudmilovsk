@@ -126,8 +126,9 @@ class Tree:
         for f in ('people.json', 'townsfolk.json', 'ship_people.json'):   # the motor ship's people when she is in the tree
             d = self.opt_json('PeopleData', f) or {}
             self.people |= {p['key'] for p in d.get('people', []) if 'key' in p}
-        # what a photo may be of besides a map place: the dog Maru, a resident's key
-        self.photo_subjects = {'maru'} | {low(k) for k in self.people}
+        # what a photo may be of besides a map place: the dog Maru, the weekend fair's sights (tools/city/interiors.py
+        # PHOTO_FAIR), a resident's key
+        self.photo_subjects = {'maru', 'wfair_lights', 'wfair_chain', 'wfair_boats', 'wfair_board'} | {low(k) for k in self.people}
         # the townsfolk one can talk to on the town's page (talk <resident key>)
         d = self.opt_json('PeopleData', 'townsfolk.json') or {}
         self.residents = {low(p['key']) for p in d.get('people', []) if 'key' in p}

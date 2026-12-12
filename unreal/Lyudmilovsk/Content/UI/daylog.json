@@ -401,6 +401,60 @@
    "topic": "fined"
   },
   {
+   "event": "stamp",
+   "target": "wfair_rides/chain",
+   "topic": "fair_chain"
+  },
+  {
+   "event": "stamp",
+   "target": "wfair_rides/boats",
+   "topic": "fair_boats"
+  },
+  {
+   "event": "stamp",
+   "target": "wfair_rides/carousel",
+   "topic": "fair_carousel"
+  },
+  {
+   "event": "stamp",
+   "target": "wfair_rides/wheel",
+   "topic": "fair_wheel"
+  },
+  {
+   "event": "stamp",
+   "target": "wfair/rings",
+   "topic": "fair_prize"
+  },
+  {
+   "event": "stamp",
+   "target": "wfair/cans",
+   "topic": "fair_prize"
+  },
+  {
+   "event": "stamp",
+   "target": "wfair/lights",
+   "topic": "fair_lights"
+  },
+  {
+   "event": "stamp",
+   "target": "wfair/fireworks",
+   "topic": "fair_fireworks"
+  },
+  {
+   "event": "do",
+   "target": "wf_*",
+   "topic": "fair",
+   "except": [
+    "wf_view",
+    "wf_poster"
+   ]
+  },
+  {
+   "event": "do",
+   "target": "buy_wfair_*",
+   "topic": "fair"
+  },
+  {
    "event": "stamp_set",
    "target": "",
    "topic": "collection"
@@ -1223,6 +1277,94 @@
    "one": 0,
    "many": 0,
    "plain": 4
+  },
+  {
+   "id": "fair",
+   "rank": 50,
+   "slot": "",
+   "doodle": "",
+   "once": true,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "fair_chain",
+   "rank": 62,
+   "slot": "",
+   "doodle": "",
+   "once": true,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "fair_boats",
+   "rank": 62,
+   "slot": "",
+   "doodle": "",
+   "once": true,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "fair_carousel",
+   "rank": 58,
+   "slot": "",
+   "doodle": "",
+   "once": true,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "fair_wheel",
+   "rank": 60,
+   "slot": "",
+   "doodle": "",
+   "once": true,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "fair_prize",
+   "rank": 55,
+   "slot": "",
+   "doodle": "",
+   "once": true,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "fair_lights",
+   "rank": 52,
+   "slot": "",
+   "doodle": "",
+   "once": true,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "fair_fireworks",
+   "rank": 64,
+   "slot": "",
+   "doodle": "",
+   "once": true,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
   },
   {
    "id": "eat",

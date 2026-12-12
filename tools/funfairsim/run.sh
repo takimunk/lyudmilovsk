@@ -38,7 +38,8 @@ all)
 	"$ROOT/Saved/Funfair/funfairtest" calendar; C=$?
 	python3 "$ROOT/tools/funfairsim/check_fair_data.py"; D=$?
 	python3 "$ROOT/tools/town/weekend_fair.py" --check && echo "weekend_fair.py: up to date"; E=$?
-	[ $A -eq 0 ] && [ $B -eq 0 ] && [ $C -eq 0 ] && [ $D -eq 0 ] && [ $E -eq 0 ]
+	python3 "$ROOT/tools/town/wfair_check.py" --check; F=$?
+	[ $A -eq 0 ] && [ $B -eq 0 ] && [ $C -eq 0 ] && [ $D -eq 0 ] && [ $E -eq 0 ] && [ $F -eq 0 ]
 	exit $? ;;
 *) echo "unknown mode $MODE (model, clock, calendar, data)"; exit 2 ;;
 esac

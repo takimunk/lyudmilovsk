@@ -276,6 +276,11 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("Rounds"), TEXT("door_bell") }, { TEXT("Rounds"), TEXT("paper_land") },
 		// nature (tools/nature_sounds.py): the orchard's hives, the reed's frogs (sound_points.json), leaves raked (act street_rake)
 		{ TEXT("Nature"), TEXT("bees_hive") }, { TEXT("Nature"), TEXT("frogs_reed") }, { TEXT("Nature"), TEXT("leaves_rustle") },
+		// ... the lane's crowd, the caramel pan and the floss drum (its "emitters"), the chain swing's drive and chains, the
+		// boats' creaks; the hoopla's and the tin cans' acts (tools/city/content/x_wfair.json)
+		{ TEXT("Funfair"), TEXT("wfair_crowd") }, { TEXT("Funfair"), TEXT("wfair_sizzle") }, { TEXT("Funfair"), TEXT("wfair_floss") },
+		{ TEXT("Funfair"), TEXT("wfair_motor") }, { TEXT("Funfair"), TEXT("wfair_chains") }, { TEXT("Funfair"), TEXT("wfair_creak") },
+		{ TEXT("Funfair"), TEXT("wfair_rings") }, { TEXT("Funfair"), TEXT("wfair_cans") },
 		// the cable car (ULyudTransportSubsystem plays them through PlayEffect / AttachLoop)
 		{ TEXT("Transport"), TEXT("cabin_motor") }, { TEXT("Transport"), TEXT("cabin_sheave") }, { TEXT("Transport"), TEXT("cabin_door") },
 		{ TEXT("Transport"), TEXT("station_chime") }, { TEXT("Transport"), TEXT("station_wheel") }, { TEXT("Transport"), TEXT("lift_start") },
@@ -613,7 +618,7 @@ void ULyudSoundscapeSubsystem::PlayEffect(FName Pool, const FVector& Where, floa
 	PlayAt(Pool, Where, Volume, NearAttenuation, 0.03f);
 }
 
-UAudioComponent* ULyudSoundscapeSubsystem::AttachLoop(FName Pool, USceneComponent* Parent, float Volume)
+UAudioComponent* ULyudSoundscapeSubsystem::AttachLoop(FName Pool, USceneComponent* Parent, float Volume, bool bClose)
 {
 	USoundBase* S = Pick(Pool);
 	if (!S || !Parent)
@@ -623,7 +628,7 @@ UAudioComponent* ULyudSoundscapeSubsystem::AttachLoop(FName Pool, USceneComponen
 	// (never quite zero: a loop started with the sliders at nothing would not be there to turn up when they are moved)
 	const float Given = FMath::Max(Volume * MasterVolume * EffectsVolume, 0.001f);
 	UAudioComponent* A = UGameplayStatics::SpawnSoundAttached(S, Parent, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset,
-		true, Given, 1.f, 0.f, NearAttenuation, nullptr, false);
+		true, Given, 1.f, 0.f, bClose ? RoomAttenuation.Get() : NearAttenuation.Get(), nullptr, false);
 	if (A)
 	{
 		// kept, so that a slider moved in the menu reaches a loop that is already playing (FollowLoopSliders): the projector's

@@ -13,5 +13,8 @@
  "dev.tp.wfair.wheel": "市場広場：観覧車",
  "dev.action.wfair.open": "縁日：設営して開く（切替）",
  "dev.action.wfair.evening": "縁日：電飾の夜（切替）",
- "dev.action.wfair.ticket": "縁日：切符3枚と30ルーブル"
+ "dev.action.wfair.ticket": "縁日：切符3枚と30ルーブル",
+ "dev.tp.wfair.photo": "縁日：顔出しパネル",
+ "dev.tp.wfair.fireworks": "縁日：日曜の花火（20:44）",
+ "dev.action.wfair.fireworks": "縁日：閉場の花火をいま（切替）"
 }

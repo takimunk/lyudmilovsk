@@ -46,6 +46,19 @@ enum class ELyudItemLook : uint8
 	Bottle,
 	/** A cone with a scoop (ice cream). */
 	Cone,
+	/** The weekend fair's things with a handle (City/LyudFairGoods, docs/weekend_fair.md "In the hand"): held by it in the fist,
+	 *  thumb up. A ball on a stick (a candy apple; Size X its width), and a big soft one (candy floss, Size X over 12 cm). */
+	Stick,
+	/** A flat sweet on a stick: the rooster lollipop, a round one. */
+	Lolly,
+	/** A paper cone twisted from a sheet, point down, a heap on top (sugared nuts). */
+	PaperCone,
+	/** A balloon on a string: floats over the hand, trails in the air and the wind. */
+	Balloon,
+	/** A pinwheel on a stick: turns in the air of the walk and the wind, fast when blown on. */
+	Pinwheel,
+	/** A paper lantern hung from its bail: swings, glows after sunset. */
+	Lantern,
 };
 
 /** Where a worn thing goes (the inventory's figure, top to bottom). Hand is ULyudInventory::Equipped. */
