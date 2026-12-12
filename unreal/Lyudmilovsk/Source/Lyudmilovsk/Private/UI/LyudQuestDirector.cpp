@@ -557,23 +557,29 @@ void ULyudQuestDirector::TickRemarks(const APawn* Pawn)
 			ArmedRemarks.Remove(R.Id);
 			continue;
 		}
+		// the body and the pose alone, each second for every remark whose stage holds: GetPerson made a dozen strings and the
+		// needs' map for each of them
 		const int32 Id = People->FindPerson(R.Person);
-		FPersonInfo Info;
-		if (Id < 0 || !People->GetPerson(Id, Info))
+		int32 RemarkActivity = -1;
+		bool bRemarkDoing = false;
+		EPersonPose RemarkPose = EPersonPose::Stand;
+		FVector RemarkAt;
+		if (Id < 0 || !People->GetActivityState(Id, RemarkActivity, bRemarkDoing, RemarkPose, RemarkAt))
 		{
 			continue;
 		}
+		AActor* const RemarkBody = People->GetPersonActor(Id);
 		// not drawn (far off: bodies are drawn only near the camera): the hero is out of their reach, so the remark arms
-		if (!IsValid(Info.Actor) || Info.Actor->IsHidden())
+		if (!IsValid(RemarkBody) || RemarkBody->IsHidden())
 		{
 			ArmedRemarks.Add(R.Id);
 			continue;
 		}
-		if (Info.Pose == EPersonPose::Sleep || Info.Pose == EPersonPose::Hidden)
+		if (RemarkPose == EPersonPose::Sleep || RemarkPose == EPersonPose::Hidden)
 		{
 			continue;
 		}
-		const float D = FVector::Dist(HeroAt, Info.Actor->GetActorLocation());
+		const float D = FVector::Dist(HeroAt, RemarkBody->GetActorLocation());
 		if (D < R.WithinCm * 3.f)
 		{
 			// coming up to them: the voice is ready by the time they speak
@@ -596,9 +602,9 @@ void ULyudQuestDirector::TickRemarks(const APawn* Pawn)
 		// (people at home are drawn from 40 m, walls or not; their head, standing or seated, over a counter or a screen)
 		const FVector Eyes = Hero->GetPawnViewLocation();
 		// (the body itself: the owner's actor is his call zone, his body sits behind the window)
-		const USkeletalMeshComponent* Shown = Info.Actor->FindComponentByClass<USkeletalMeshComponent>();
-		const FVector Feet = Shown ? Shown->GetComponentLocation() : Info.Actor->GetActorLocation();
-		if (TalkDirector.IsValid() && !TalkDirector->InSight(Eyes, Feet + FVector(0.0, 0.0, 150.0), Info.Actor) && !TalkDirector->InSight(Eyes, Feet + FVector(0.0, 0.0, 110.0), Info.Actor))
+		const USkeletalMeshComponent* Shown = RemarkBody->FindComponentByClass<USkeletalMeshComponent>();
+		const FVector Feet = Shown ? Shown->GetComponentLocation() : RemarkBody->GetActorLocation();
+		if (TalkDirector.IsValid() && !TalkDirector->InSight(Eyes, Feet + FVector(0.0, 0.0, 150.0), RemarkBody) && !TalkDirector->InSight(Eyes, Feet + FVector(0.0, 0.0, 110.0), RemarkBody))
 		{
 			continue;
 		}
