@@ -327,8 +327,11 @@ void ULyudSailing::Tick(float DeltaTime)
 		ConditionsIn = 10.f;
 		PushConditions();
 	}
+	// (the eye is whoever the player is: as a bird over the beach the cast to the hero failed, the eye was "nowhere", and
+	// the boathouse, the slip and every boat on the water were put away under him, a race being watched dropped)
+	const APawn* EyePawn = UGameplayStatics::GetPlayerPawn(World, 0);
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
-	const FVector Eye = Hero ? Hero->GetActorLocation() : FVector(1.0e9, 1.0e9, 0.0);
+	const FVector Eye = EyePawn ? EyePawn->GetActorLocation() : FVector(1.0e9, 1.0e9, 0.0);
 	TickSite(Eye, Dt);
 	// the water is the school's while the hero is within a mile of the slip, or aboard his boat (wherever that takes him), or
 	// within a mile of her where he left her; a loaded game's boat is put back wherever he is

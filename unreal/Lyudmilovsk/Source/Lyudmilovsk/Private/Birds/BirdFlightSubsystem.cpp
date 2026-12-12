@@ -609,14 +609,17 @@ bool UBirdFlightSubsystem::BecomeBird(APlayerController* PC, int32 BirdId)
 	// standing (on the palm), it turns round after eating and faces the way the hero looks
 	const float Yaw = bStanding ? PC->GetControlRotation().Yaw : Info.Velocity.Rotation().Yaw;
 	// bird life keeps a claimed bird's own body hidden (it draws nothing for it): the pawn spawns its own
+	// the sex first: BecomeSpecies notes the bird in the book with it
+	const bool bWasFemale = S->bOurFemale;
+	S->bOurFemale = Info.bFemale;
 	if (!S->BecomeSpecies(PC, Info.SpeciesId, Info.Location, Yaw, Info.Velocity, bStanding, nullptr))
 	{
+		S->bOurFemale = bWasFemale;
 		Life->ReleaseBird(BirdId);
 		return false;
 	}
 	S->ClaimedId = BirdId;
 	S->LastClaimId = BirdId;
-	S->bOurFemale = Info.bFemale;
 	(void)Actor;
 	if (ABirdPawn* BP = S->Bird.Get(); BP && BP->GetOutsideBody())
 	{
@@ -1162,10 +1165,14 @@ void UBirdFlightSubsystem::TickHero(float Dt)
 	// the hero again, with a befriended bird somewhere: in the water, swim ashore; ashore, hold R to call it
 	HintShowT = FMath::Max(0.f, HintShowT - Dt);
 	const bool bWater = IsHeroInWater();
-	if (ACharacter* HC = Cast<ACharacter>(Hero.Get()); HC && HC->GetCharacterMovement() && HC->GetCharacterMovement()->IsSwimming())
+	// (not while he dives: ULyudSwimComponent tells the sea so, and the sea's own float steps aside the same way; lifted
+	// here regardless, once a bird had ever been flown he could not dive at all, nor reach the hatch on the sea bed)
+	const ALyudSea* DiveSea = ALyudSea::Get(this);
+	if (ACharacter* HC = Cast<ACharacter>(Hero.Get()); HC && HC->GetCharacterMovement() && HC->GetCharacterMovement()->IsSwimming()
+		&& !(DiveSea && DiveSea->IsSwimmerDiving()))
 	{
 		// swimming, the head stays out of the water (the waves lift and drop him with them)
-		const ALyudSea* Sea = ALyudSea::Get(this);
+		const ALyudSea* Sea = DiveSea;
 		const float Surface = Sea ? Sea->SurfaceZ(HC->GetActorLocation()) : FBirdAir::SeaZ;
 		const FVector L = HC->GetActorLocation();
 		if (L.Z < Surface - HeroFloatDepth)

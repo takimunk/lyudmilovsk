@@ -360,6 +360,8 @@ private:
 	int32 GullMorsel = -1;
 	float GullMorselLeft = 0.f;
 	FName GullFish, GullSpecies;
+	int32 GullCatch = -1;
+	float GullGrams = 0.f;
 	void UpdateGullMorsel(float DeltaTime);
 	float FishWriggle = 0.f;
 	FVector EndPos = FVector::ZeroVector;

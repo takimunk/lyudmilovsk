@@ -646,9 +646,16 @@ void ALyudDinghy::HeroGone(bool bStandHim)
 	AHeroCharacter* H = I.Hero.Get();
 	if (ULyudSailCamera* Cam = I.Cam.Get())
 	{
-		if (APlayerController* PC = H ? Cast<APlayerController>(H->GetController()) : nullptr; PC && PC->PlayerCameraManager)
+		// (the modifier sits on the player's camera: when the player flies as a bird the hero has no controller, nothing
+		// was removed and the boat's last heel stayed on the view for the rest of the session)
+		APlayerController* CamPC = H ? Cast<APlayerController>(H->GetController()) : nullptr;
+		if (!CamPC && GetWorld())
 		{
-			PC->PlayerCameraManager->RemoveCameraModifier(Cam);
+			CamPC = GetWorld()->GetFirstPlayerController();
+		}
+		if (CamPC && CamPC->PlayerCameraManager)
+		{
+			CamPC->PlayerCameraManager->RemoveCameraModifier(Cam);
 		}
 	}
 	I.Cam.Reset();

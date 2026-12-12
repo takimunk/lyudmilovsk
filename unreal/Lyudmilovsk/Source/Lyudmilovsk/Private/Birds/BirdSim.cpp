@@ -834,10 +834,17 @@ namespace LyudBirds
 		{
 			const FSpecies& S = T[Sp];
 			// a migrant away this month is created but gone; a few late stragglers may stay on (and leave one by one)
-			const bool bStragglers = Opt.bMigration && S.bMigrant && S.Stragglers > 0 && DayOfYear < S.LeaveUntil;
+			// (stragglers only in their autumn: with no lower bound every day of the year before the leaving date counted,
+			// and the swallows wintered in town from January to March)
+			const bool bStragglers = Opt.bMigration && S.bMigrant && S.Stragglers > 0 && DayOfYear < S.LeaveUntil && DayOfYear >= S.LeaveFrom - 45.f;
 			const bool bAway = Opt.bMigration && S.bMigrant && !bStragglers;
-			int Count = bStragglers ? S.Stragglers : (int)std::lround(S.Population * Opt.PopulationScale);
-			const int Created = Count;
+			// The whole species is always created, whatever the date: a bird's id is its place in Birds, the save keeps
+			// friends, trust and the corvids' feelings by id, and a count that changed with the straggler season moved every
+			// later species' ids (a befriended jay called from the diary was another bird after early November). In the
+			// straggler season the first Stragglers of them are the late ones, the rest are created gone, as an away species is.
+			int Count = (int)std::lround(S.Population * Opt.PopulationScale);
+			const int Created = bStragglers ? std::min(S.Stragglers, Count) : Count;
+			int LateLeft = bStragglers ? Created : 0;
 			if (S.bPredator)
 			{
 				Count = Opt.bPredators ? S.Population : 0;          // never scaled away
@@ -869,13 +876,17 @@ namespace LyudBirds
 				G.Species = Sp;
 				const float Season = IsWinter() ? S.WinterFlock : 1.f;
 				const int FMin = (int)std::lround(S.FlockMin * Season), FMax = (int)std::lround(S.FlockMax * Season);
-				const int Size = std::min(Count, FMin + (int)(Rand(R) * (FMax - FMin + 1)));
+				// (the late ones in groups of their own, then the gone rest)
+				const bool bLate = bStragglers && LateLeft > 0;
+				const bool bGoneRest = bStragglers && !bLate;
+				const int Size = std::min(bLate ? LateLeft : Count, FMin + (int)(Rand(R) * (FMax - FMin + 1)));
 				Count -= Size;
+				LateLeft -= bLate ? Size : 0;
 				// home: of 10 weighted picks the one farthest from this species' other homes (spreads them out);
 				// some groups near the place the player is most
 				// (a migrant's late stragglers too: the few swallows and martins of late October keep to the town's wires and
 				// reed, docs/bird_life.md "Late swallows", not to the far North's coast, where the reed roost is out of reach)
-				const bool bFocus = ((Opt.FocusShare > 0.f && Rand(R) < Opt.FocusShare) || bStragglers) && !S.bPredator;
+				const bool bFocus = ((Opt.FocusShare > 0.f && Rand(R) < Opt.FocusShare) || bLate) && !S.bPredator;
 				float BestD = -1.f;
 				for (int K = 0; K < (bFocus ? 40 : 10); K++)
 				{
@@ -918,11 +929,11 @@ namespace LyudBirds
 					B.Phase = Rand(B.Rng) * 10.f;
 					B.CallTimer = 2.f + Rand(B.Rng) * 30.f;
 					B.ThinkTimer = Rand(B.Rng);
-					B.bGone = bAway;
-					if (bStragglers)
+					B.bGone = bAway || bGoneRest;
+					if (bLate)
 					{
 						// the stragglers leave one by one over their days
-						const float K = ((float)(Created - Count - Size + M) + 0.5f + (Rand(B.Rng) - 0.5f) * 0.8f) / (float)std::max(Created, 1);
+						const float K = ((float)(Created - LateLeft - Size + M) + 0.5f + (Rand(B.Rng) - 0.5f) * 0.8f) / (float)std::max(Created, 1);
 						B.LeaveDay = S.LeaveFrom + (S.LeaveUntil - S.LeaveFrom) * Clamp(K, 0.f, 1.f);
 					}
 					B.Trust = S.Tameness > 0.7f && S.Population > 60 ? 0.1f : 0.f;   // town pigeons and sparrows know people

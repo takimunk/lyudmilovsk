@@ -570,7 +570,9 @@ void ALyudKite::Repaint(int32 Colours)
 	const FColours& Col = Colourways[((Colours % NumColourways) + NumColourways) % NumColourways];
 	if (Sail)
 	{
-		PaintSlots(Sail, (Shape == 1 ? BoxMesh() : DiamondMesh()).Slots, Col);
+		// (by the sail's own slots, as Build paints it: the delta, the stunt kite and the dragon took the diamond's list,
+		// some panels the wrong tint and the rest the last flyer's colours)
+		PaintSlots(Sail, SailMesh(Shape).Slots, Col);
 	}
 	if (Line)
 	{
@@ -578,7 +580,7 @@ void ALyudKite::Repaint(int32 Colours)
 	}
 	if (Tail)
 	{
-		PaintSlots(Tail, BowMesh().Slots, Col);
+		PaintSlots(Tail, (Shape == ShapeDragon ? RibbonMesh() : BowMesh()).Slots, Col);
 	}
 	if (Reel)
 	{

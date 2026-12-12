@@ -553,7 +553,8 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 	const FLyudItemDef* Def = ULyudInventory::FindDef(Held);
 	const bool bFeed = Def && Def->Kind == ELyudItemKind::Feed;
 	const bool bHas = !S.Feed.IsNone() && S.Handfuls > 0.01f;
-	const bool bFull = S.Handfuls >= Capacity - 0.01f && S.Feed == Held;
+	// (full as Fill counts it: no whole handful fits; between 4 and 5 left the line offered to fill and E did nothing)
+	const bool bFull = FMath::FloorToInt(Capacity - S.Handfuls + 0.01f) <= 0 && S.Feed == Held;
 	const int32 Handfuls = FMath::CeilToInt(S.Handfuls);
 	const int32 Case = (bFeed ? 1 : 0) | (bHas ? 2 : 0) | (bFull ? 4 : 0);
 	// formatted only when what it says changes (standing at a feeder it was every frame)

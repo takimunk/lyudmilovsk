@@ -1316,6 +1316,8 @@ void ULyudFishing::Caught()
 			GullMorsel = ++NextMorsel;
 			GullMorselLeft = 25.f;
 			GullFish = FishItem(F.Species);
+			GullCatch = F.Species;
+			GullGrams = F.Grams;
 			GullSpecies = Species;
 			const APawn* Hero = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 			const FVector At = Hero ? Hero->GetActorLocation() + Hero->GetActorForwardVector() * 60.f - FVector(0.f, 0.f, Hero->GetSimpleCollisionHalfHeight() - 10.f) : HookPos;
@@ -1647,8 +1649,19 @@ void ULyudFishing::UpdateGullMorsel(float DeltaTime)
 	{
 		// the gull got it: the fish is gone from the pocket (it is still in the log: it was caught)
 		// only if it is still in the pocket (eaten, sold or let go meanwhile: nothing else of the bag goes)
+		// out of the bag's weights too (TakeFish takes the item with its own grams): a snatched fish was still weighed at the sale
 		ULyudInventory* GullInv = ULyudInventory::Get(this);
-		if (GullInv && GullInv->Remove(GullFish))
+		ULyudFishingState* GullState = ULyudFishingState::Get(this);
+		const bool bGullHeld = GullInv && GullInv->Count(GullFish) > 0;
+		if (bGullHeld && GullState && GullCatch >= 0)
+		{
+			GullState->TakeFish(this, GullCatch, GullGrams);
+		}
+		else if (bGullHeld)
+		{
+			GullInv->Remove(GullFish);
+		}
+		if (bGullHeld)
 		{
 			UE_LOG(LogTemp, Display, TEXT("FISHING gull snatched %s"), *GullFish.ToString());
 			if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
