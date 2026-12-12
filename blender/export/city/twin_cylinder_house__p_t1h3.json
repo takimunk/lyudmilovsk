@@ -372,6 +372,28 @@
    "colour": "#FFE2B8",
    "kind": "public",
    "radius": 6.0
+  },
+  {
+   "pos": [
+    -3.515,
+    14.667,
+    5.9
+   ],
+   "lumens": 500,
+   "colour": "#FFE2B8",
+   "kind": "public",
+   "radius": 6.0
+  },
+  {
+   "pos": [
+    -0.911,
+    10.575,
+    6.0
+   ],
+   "lumens": 450,
+   "colour": "#FFE2B8",
+   "kind": "public",
+   "radius": 6.0
   }
  ],
  "things": [
@@ -535,11 +557,11 @@
    "id": "kit_clock_2",
    "kind": "board",
    "pos": [
-    -5.633,
-    16.351,
-    2.55
+    -0.097,
+    9.295,
+    2.62
    ],
-   "yaw": 42.5,
+   "yaw": 212.5,
    "props": {
     "what": "clock"
    }
@@ -561,11 +583,11 @@
    "id": "studio_kitchen_chair",
    "kind": "seat",
    "pos": [
-    -2.068,
-    15.597,
+    -3.999,
+    15.426,
     0.45
    ],
-   "yaw": 177.5,
+   "yaw": 32.5,
    "props": {
     "height": 0.45
    }
@@ -587,11 +609,11 @@
    "id": "studio_daybed",
    "kind": "bed",
    "pos": [
-    0.336,
-    15.674,
+    -2.372,
+    16.581,
     0.5
    ],
-   "yaw": 320.5,
+   "yaw": 2.5,
    "props": {
     "height": 0.5,
     "rest": "private"
@@ -627,11 +649,11 @@
    "id": "studio_drafting_table",
    "kind": "craft",
    "pos": [
-    -2.37,
-    8.746,
+    -4.415,
+    9.38,
     0.95
    ],
-   "yaw": 177.5,
+   "yaw": 145.5,
    "props": {
     "what": "easel"
    }
@@ -640,11 +662,11 @@
    "id": "studio_art_shelf",
    "kind": "shelf",
    "pos": [
-    0.169,
-    8.231,
+    -6.884,
+    14.261,
     1.3
    ],
-   "yaw": 208.5,
+   "yaw": 70.5,
    "props": {
     "topic": "art"
    }
@@ -653,11 +675,11 @@
    "id": "studio_board_exhibit",
    "kind": "board",
    "pos": [
-    -4.243,
-    7.908,
+    -2.188,
+    7.925,
     1.6
    ],
-   "yaw": 156.5,
+   "yaw": 212.5,
    "props": {
     "topic": "exhibit"
    }
@@ -666,11 +688,11 @@
    "id": "studio_picture_portrait",
    "kind": "board",
    "pos": [
-    -3.05,
-    7.536,
+    -1.293,
+    8.474,
     1.8
    ],
-   "yaw": 170.5,
+   "yaw": 212.5,
    "props": {
     "topic": "painting"
    }
@@ -679,11 +701,11 @@
    "id": "studio_picture_pines",
    "kind": "board",
    "pos": [
-    -6.532,
-    9.843,
+    1.238,
+    10.085,
     1.7
    ],
-   "yaw": 122.5,
+   "yaw": 212.5,
    "props": {
     "topic": "painting"
    }
@@ -692,11 +714,11 @@
    "id": "studio_picture_abstract",
    "kind": "board",
    "pos": [
-    -7.011,
-    10.804,
+    2.166,
+    10.675,
     1.8
    ],
-   "yaw": 110.5,
+   "yaw": 212.5,
    "props": {
     "topic": "painting"
    }
@@ -715,16 +737,265 @@
    }
   },
   {
+   "id": "studio_brushes",
+   "kind": "craft",
+   "pos": [
+    -5.087,
+    10.901,
+    0.85
+   ],
+   "yaw": 120.5,
+   "props": {
+    "what": "brushes"
+   }
+  },
+  {
    "id": "studio_aquarium",
    "kind": "screen",
    "pos": [
-    1.401,
-    14.096,
+    0.527,
+    13.848,
     1.0
    ],
    "yaw": 212.5,
    "props": {
     "what": "aquarium"
+   }
+  },
+  {
+   "id": "studio_pigments",
+   "kind": "shelf",
+   "pos": [
+    -0.153,
+    17.085,
+    1.2
+   ],
+   "yaw": 335.5,
+   "props": {
+    "topic": "pigments"
+   }
+  },
+  {
+   "id": "studio_hex_light",
+   "kind": "board",
+   "pos": [
+    -3.494,
+    7.941,
+    1.0
+   ],
+   "yaw": 164.5,
+   "props": {
+    "what": "hexlight"
+   }
+  },
+  {
+   "id": "living_switch",
+   "kind": "machine",
+   "pos": [
+    0.839,
+    16.702,
+    4.6
+   ],
+   "yaw": 323.5,
+   "props": {
+    "what": "switch",
+    "switch": "room"
+   }
+  },
+  {
+   "id": "living_wardrobe",
+   "kind": "board",
+   "pos": [
+    -0.864,
+    16.829,
+    4.5
+   ],
+   "yaw": 342.5,
+   "props": {
+    "what": "wardrobe"
+   }
+  },
+  {
+   "id": "living_kettle",
+   "kind": "machine",
+   "pos": [
+    -4.783,
+    15.858,
+    4.35
+   ],
+   "yaw": 32.5,
+   "props": {
+    "what": "kettle"
+   }
+  },
+  {
+   "id": "living_cupboard",
+   "kind": "board",
+   "pos": [
+    -5.206,
+    15.648,
+    3.9
+   ],
+   "yaw": 32.5,
+   "props": {
+    "what": "cupboard"
+   }
+  },
+  {
+   "id": "living_tap",
+   "kind": "machine",
+   "pos": [
+    -4.435,
+    16.671,
+    4.25
+   ],
+   "yaw": 32.5,
+   "props": {
+    "what": "tap"
+   }
+  },
+  {
+   "id": "living_note",
+   "kind": "take",
+   "pos": [
+    -3.498,
+    14.323,
+    4.1
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "note"
+   }
+  },
+  {
+   "id": "living_photo",
+   "kind": "take",
+   "pos": [
+    -6.564,
+    11.435,
+    3.95
+   ],
+   "yaw": 106.5,
+   "props": {
+    "what": "photo"
+   }
+  },
+  {
+   "id": "living_rods",
+   "kind": "board",
+   "pos": [
+    -6.483,
+    9.768,
+    4.6
+   ],
+   "yaw": 123.5,
+   "props": {
+    "what": "rods"
+   }
+  },
+  {
+   "id": "living_radio",
+   "kind": "machine",
+   "pos": [
+    -3.391,
+    8.312,
+    4.1
+   ],
+   "yaw": 164.5,
+   "props": {
+    "what": "radio"
+   }
+  },
+  {
+   "id": "living_picture",
+   "kind": "board",
+   "pos": [
+    -0.07,
+    9.253,
+    5.05
+   ],
+   "yaw": 212.5,
+   "props": {
+    "topic": "painting"
+   }
+  },
+  {
+   "id": "kit_clock_3",
+   "kind": "board",
+   "pos": [
+    1.844,
+    10.53,
+    5.5
+   ],
+   "yaw": 212.5,
+   "props": {
+    "what": "clock"
+   }
+  },
+  {
+   "id": "living_sofa",
+   "kind": "seat",
+   "pos": [
+    -0.38,
+    9.74,
+    3.73
+   ],
+   "yaw": 212.5,
+   "props": {
+    "height": 0.43
+   }
+  },
+  {
+   "id": "living_armchair",
+   "kind": "seat",
+   "pos": [
+    -4.187,
+    9.361,
+    3.74
+   ],
+   "yaw": 148.5,
+   "props": {
+    "height": 0.44
+   }
+  },
+  {
+   "id": "living_chair",
+   "kind": "seat",
+   "pos": [
+    -4.038,
+    14.334,
+    3.75
+   ],
+   "yaw": 122.5,
+   "props": {
+    "height": 0.45
+   }
+  },
+  {
+   "id": "living_bed",
+   "kind": "bed",
+   "pos": [
+    -6.081,
+    12.771,
+    3.8
+   ],
+   "yaw": 87.5,
+   "props": {
+    "height": 0.5,
+    "rest": "private"
+   }
+  },
+  {
+   "id": "living_window",
+   "kind": "board",
+   "pos": [
+    -4.049,
+    8.135,
+    4.8
+   ],
+   "yaw": 157.5,
+   "props": {
+    "what": "window"
    }
   },
   {
@@ -4681,6 +4952,57 @@
  ],
  "dress": [
   {
+   "id": "living_breakfast",
+   "when": {
+    "weekdays": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "hours": [
+     7.0,
+     10.0
+    ]
+   },
+   "tris": 372,
+   "bounds": [
+    [
+     -3.6,
+     14.5,
+     4.05
+    ],
+    [
+     -3.165,
+     15.05,
+     4.085
+    ]
+   ]
+  },
+  {
+   "id": "living_supper",
+   "when": {
+    "hours": [
+     18.5,
+     21.5
+    ]
+   },
+   "tris": 116,
+   "bounds": [
+    [
+     -3.72,
+     14.631,
+     4.05
+    ],
+    [
+     -3.269,
+     15.063,
+     4.16
+    ]
+   ]
+  },
+  {
    "id": "studio_breakfast",
    "when": {
     "weekdays": [
@@ -4698,13 +5020,13 @@
    "tris": 196,
    "bounds": [
     [
-     -2.403,
-     14.668,
+     -3.9,
+     14.564,
      0.75
     ],
     [
-     -1.922,
-     15.384,
+     -3.419,
+     15.28,
      0.785
     ]
    ]
@@ -4724,14 +5046,80 @@
    "tris": 202,
    "bounds": [
     [
-     -2.409,
-     14.666,
+     -3.906,
+     14.562,
      0.75
     ],
     [
-     -1.917,
-     14.988,
+     -3.414,
+     14.884,
      0.86
+    ]
+   ]
+  },
+  {
+   "id": "studio_sun_sea",
+   "when": {
+    "weekdays": [
+     1,
+     2
+    ]
+   },
+   "tris": 2,
+   "bounds": [
+    [
+     -3.405,
+     10.374,
+     0.842
+    ],
+    [
+     -3.254,
+     10.85,
+     1.172
+    ]
+   ]
+  },
+  {
+   "id": "studio_sun_pale",
+   "when": {
+    "weekdays": [
+     3,
+     4
+    ]
+   },
+   "tris": 2,
+   "bounds": [
+    [
+     -3.445,
+     10.366,
+     0.842
+    ],
+    [
+     -3.254,
+     10.85,
+     1.462
+    ]
+   ]
+  },
+  {
+   "id": "studio_sun_red",
+   "when": {
+    "weekdays": [
+     5,
+     6
+    ]
+   },
+   "tris": 2,
+   "bounds": [
+    [
+     -3.445,
+     10.366,
+     0.842
+    ],
+    [
+     -3.254,
+     10.85,
+     1.462
     ]
    ]
   },
@@ -4944,9 +5332,9 @@
   }
  ],
  "tris": {
-  "shell": 5056,
-  "detail": 18627,
+  "shell": 5478,
+  "detail": 23756,
   "windows": 696,
-  "dress": 1886
+  "dress": 2380
  }
 }

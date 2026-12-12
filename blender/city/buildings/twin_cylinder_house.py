@@ -175,8 +175,9 @@ def _hex(uc, zc, k=1.0):
     return [(uc - a, zc), (uc - b, zc - c), (uc + b, zc - c), (uc + a, zc), (uc + b, zc + c), (uc - b, zc + c)]
 
 
-def _panel(B, p0, p1, z0, z1, centres, mat="CT_Plaster", flat_of=None, kind="flat"):
-    """A cylinder facet with hexagonal holes at the heights `centres` (centred in the facet) and cards behind."""
+def _panel(B, p0, p1, z0, z1, centres, mat="CT_Plaster", flat_of=None, kind="flat", glow=((-1.0, None),)):
+    """A cylinder facet with hexagonal holes at the heights `centres` (centred in the facet) and cards behind. glow: the
+    floors (z from, z to; None = the ground floor's ceiling) inside which a hexagon shines into a furnished room."""
     W = _Wall(p0, p1)
     L = W.L
     m = B.m
@@ -201,7 +202,8 @@ def _panel(B, p0, p1, z0, z1, centres, mat="CT_Plaster", flat_of=None, kind="fla
             a2, b2 = Hi[i], Hi[(i + 1) % 6]
             B.detail.face("CT_FrameWhite", [W.w(a[0], a[1], 0.17), W.w(b[0], b[1], 0.17),
                                             W.w(b2[0], b2[1], 0.17), W.w(a2[0], a2[1], 0.17)])
-        if zc + HC <= CEIL:      # ground floor: the hexagon shines into the room (frame ring + opal pane)
+        if any(lo <= zc - HC and zc + HC <= (CEIL if hi is None else hi) for lo, hi in glow):
+            # a furnished floor: the hexagon shines into the room (frame ring + opal pane)
             Ho, Hg = _hex(uc, zc, 1.12), _hex(uc, zc, 0.97)
             dd = INNER + 0.006
             for i in range(6):
@@ -258,7 +260,8 @@ def build(B):
                     elif e["tag"] == "c1" and e["k"] % 2 == 0 and r % 2 == 0:
                         cen.append(zc)
             fo = flat_c2 if e["tag"] == "c2" else flat_c1
-            _panel(B, p0, p1, 0.0, ZW, cen, mat=DRUM2 if e["tag"] == "c2" else "CT_Plaster", flat_of=fo)
+            glow = ((-1.0, None), (ST, 2 * ST - 0.15)) if e["tag"] == "c2" else ((-1.0, None),)   # the living drum
+            _panel(B, p0, p1, 0.0, ZW, cen, mat=DRUM2 if e["tag"] == "c2" else "CT_Plaster", flat_of=fo, glow=glow)
         elif e["tag"] == "chord":
             _chord(B, p0, p1)
         else:   # returns: plain, thick
@@ -384,6 +387,204 @@ def _clip(poly, p, n):
     return out
 
 
+# ---- the curved stair from the studio up to the living drum (2026-12-12): it climbs the studio's wall counter-clockwise
+# (seen from above) inside a plastered parapet; from the seventh step on the parapet becomes a curved wall that rises
+# through the ceiling's slot and ends as the upper floor's railing round the well. Angles are the studio frame's polar
+# angles (degrees about C2, 0 along the waist chord to the east, 90 away from the lobby).
+STAIR_A0 = -40.0          # the first riser
+STAIR_DA = 3.36           # degrees per tread (0.27 m on the walking line at r 4.6, 0.24 at the inner edge)
+STAIR_N = 18              # risers up to the upper floor (rise 3.3 / 18 = 0.183)
+STAIR_RI = 3.95           # the parapet's inner face (radius about C2)
+STAIR_PT = 0.08           # the parapet's thickness: treads from STAIR_RI + STAIR_PT to the wall
+STAIR_HOLE = 6            # the slot in the ceiling begins over this tread (headroom 1.87 m there)
+RAIL_H = 0.95             # the parapet's height over the upper floor
+
+
+def _face_to(m, mat, pts, want):
+    """A planar face whose normal points along `want` (x, y, z): the corners are reversed when they wind the other way."""
+    n = [0.0, 0.0, 0.0]
+    for i in range(len(pts)):
+        a, b = pts[i], pts[(i + 1) % len(pts)]
+        n[0] += (a[1] - b[1]) * (a[2] + b[2])
+        n[1] += (a[2] - b[2]) * (a[0] + b[0])
+        n[2] += (a[0] - b[0]) * (a[1] + b[1])
+    if n[0] * want[0] + n[1] * want[1] + n[2] * want[2] < 0:
+        pts = pts[::-1]
+    m.face(mat, pts)
+
+
+def _stair_angles():
+    a = [STAIR_A0 + k * STAIR_DA for k in range(STAIR_N)]          # a[k]..a[k+1]: tread k (k = 0..N-2)
+    return a, a[STAIR_HOLE], a[-1]
+
+
+def _curved_stair(B, P, centre, ceil, floor_up):
+    """The stair in the shell (collision): treads, risers, the parapet (a sloped plaster wall with a timber cap) and the
+    end wall. P(phi, r) -> (x, y) in the building's plan."""
+    m = B.m
+    a, ah, ae = _stair_angles()
+    rise = floor_up / STAIR_N
+    ri, rt, ro = STAIR_RI, STAIR_RI + STAIR_PT, R2 - INNER + 0.01
+
+    def tang(phi, r, s=1.0):                    # the plan direction of growing phi (s=-1: falling)
+        p0, p1 = P(phi, r), P(phi + 0.5 * s, r)
+        return (p1[0] - p0[0], p1[1] - p0[1], 0.0)
+
+    def rad(phi, s=1.0):
+        p0, p1 = P(phi, 1.0), P(phi, 2.0)
+        return ((p1[0] - p0[0]) * s, (p1[1] - p0[1]) * s, 0.0)
+
+    def V3(phi, r, z):
+        x, y = P(phi, r)
+        return (x, y, z)
+
+    def slope(phi):                             # the parapet's top over the flight: 0.9 m over the nose line
+        return rise * ((phi - STAIR_A0) / STAIR_DA + 1.0) + 0.9
+
+    top_up = floor_up + RAIL_H
+    for k in range(STAIR_N - 1):
+        p0, p1 = a[k], a[k + 1]
+        zt = (k + 1) * rise
+        zb = k * rise
+        # tread and riser
+        _face_to(m, "CT_Wood", [V3(p0, rt, zt), V3(p1, rt, zt), V3(p1, ro, zt), V3(p0, ro, zt)], (0, 0, 1))
+        _face_to(m, "CT_Plaster", [V3(p0, rt, zb), V3(p0, ro, zb), V3(p0, ro, zt), V3(p0, rt, zt)], tang(p0, rt, -1))
+        # the parapet: inner face (to the room), outer face (to the treads), the cap
+        hole = p0 >= ah - 1e-6
+        if not hole:
+            t0, t1 = slope(p0), slope(p1)
+            _face_to(m, "CT_Plaster", [V3(p0, ri, 0.0), V3(p1, ri, 0.0), V3(p1, ri, t1), V3(p0, ri, t0)], rad(p0, -1))
+            _face_to(m, "CT_Plaster", [V3(p0, rt, zt), V3(p1, rt, zt), V3(p1, rt, t1), V3(p0, rt, t0)], rad(p0, 1))
+            _face_to(m, "CT_Wood", [V3(p0, ri, t0), V3(p1, ri, t1), V3(p1, rt, t1), V3(p0, rt, t0)], (0, 0, 1))
+        else:
+            # under the ceiling: inner face to the slab's underside, outer face to the slab's edge (the slab's own
+            # notch faces close ceil..floor_up); over the upper floor: the railing's faces and cap
+            _face_to(m, "CT_Plaster", [V3(p0, ri, 0.0), V3(p1, ri, 0.0), V3(p1, ri, ceil), V3(p0, ri, ceil)], rad(p0, -1))
+            _face_to(m, "CT_Plaster", [V3(p0, rt, zt), V3(p1, rt, zt), V3(p1, rt, ceil), V3(p0, rt, ceil)], rad(p0, 1))
+            _face_to(m, "CT_Plaster", [V3(p0, ri, floor_up), V3(p1, ri, floor_up), V3(p1, ri, top_up), V3(p0, ri, top_up)],
+                     rad(p0, -1))
+            _face_to(m, "CT_Plaster", [V3(p0, rt, floor_up), V3(p1, rt, floor_up), V3(p1, rt, top_up), V3(p0, rt, top_up)],
+                     rad(p0, 1))
+            _face_to(m, "CT_Wood", [V3(p0, ri, top_up), V3(p1, ri, top_up), V3(p1, rt, top_up), V3(p0, rt, top_up)], (0, 0, 1))
+    # the parapet's start (a newel of plaster) and its step up into a wall at the slot
+    _face_to(m, "CT_Plaster", [V3(a[0], ri, 0.0), V3(a[0], rt, 0.0), V3(a[0], rt, slope(a[0])), V3(a[0], ri, slope(a[0]))],
+             tang(a[0], ri, -1))
+    _face_to(m, "CT_Plaster", [V3(ah, ri, slope(ah)), V3(ah, rt, slope(ah)), V3(ah, rt, ceil), V3(ah, ri, ceil)],
+             tang(ah, ri, -1))
+    _face_to(m, "CT_Plaster", [V3(ah, ri, floor_up), V3(ah, rt, floor_up), V3(ah, rt, top_up), V3(ah, ri, top_up)],
+             tang(ah, ri, -1))
+    # the last riser up to the slab, the railing's end over the landing, the stair's end wall to the studio
+    zl = (STAIR_N - 1) * rise
+    _face_to(m, "CT_Plaster", [V3(ae, rt, zl), V3(ae, ro, zl), V3(ae, ro, ceil), V3(ae, rt, ceil)], tang(ae, rt, -1))
+    _face_to(m, "CT_Plaster", [V3(ae, ri, floor_up), V3(ae, rt, floor_up), V3(ae, rt, top_up), V3(ae, ri, top_up)],
+             tang(ae, ri, 1))
+    _face_to(m, "CT_Plaster", [V3(ae, ri, 0.0), V3(ae, ro, 0.0), V3(ae, ro, ceil), V3(ae, ri, ceil)], tang(ae, ri, 1))
+    # the railing across the well's low end on the upper floor (a short plaster wall from the parapet to the drum wall)
+    dd = 1.3
+    rl = [P(ah - dd, rt), P(ah, rt), P(ah, ro), P(ah - dd, ro)]
+    if _area(rl) < 0:
+        rl = rl[::-1]
+    prism(m, "CT_Plaster", rl, floor_up, top_up, top=False, bottom=False)
+    _face_to(B.detail, "CT_Wood", [V3(ah - dd, rt, top_up + 0.006), V3(ah, rt, top_up + 0.006), V3(ah, ro - 0.02, top_up + 0.006),
+                                  V3(ah - dd, ro - 0.02, top_up + 0.006)], (0, 0, 1))
+
+
+def _notched(poly, P, polar, phi0, phi1, rn, step):
+    """The polygon `poly` (CCW, about the studio's centre on its outer part) with the sector phi0..phi1 beyond radius rn
+    cut away (the stair's slot in the ceiling): the arc at rn follows the treads (`step` degrees)."""
+    n = len(poly)
+
+    def cross_at(phi):
+        """(edge index, point) where the ray from the centre at phi leaves the polygon."""
+        best = None
+        cx, cy = P(phi, 0.0)
+        dx, dy = P(phi, 1.0)
+        dx, dy = dx - cx, dy - cy
+        for i in range(n):
+            (ax, ay), (bx, by) = poly[i], poly[(i + 1) % n]
+            ex, ey = bx - ax, by - ay
+            den = dx * ey - dy * ex
+            if abs(den) < 1e-12:
+                continue
+            t = ((ax - cx) * ey - (ay - cy) * ex) / den
+            s = ((ax - cx) * dy - (ay - cy) * dx) / den
+            if t > 0 and -1e-9 <= s <= 1 + 1e-9 and (best is None or t > best[0]):
+                best = (t, i, (cx + dx * t, cy + dy * t))
+        return best[1], best[2]
+
+    i0, pa = cross_at(phi0)
+    i1, pb = cross_at(phi1)
+    arc = []
+    k = 0
+    while phi0 + k * step < phi1 - 1e-6:
+        arc.append(P(phi0 + k * step, rn))
+        k += 1
+    arc.append(P(phi1, rn))
+    out = []
+    i = (i1 + 1) % n
+    while True:                                   # from the vertex after the slot's far edge round to the near edge
+        out.append(poly[i])
+        if i == i0:
+            break
+        i = (i + 1) % n
+    return out + [pa] + arc + [pb]
+
+
+def _sun_card(B, x, y, z, yaw, corners, cell, rect, kind="prop"):
+    """An atlas card (a painted canvas) given by four local corners (bl, br, tr, tl seen from the front) of a piece at
+    (x, y, z, yaw); rect crops the cell (fractions)."""
+    p = kit._P(B, x, y, z, yaw, "canvas_card")
+    p.kind = kind
+    p.card(cell, *corners, rect=rect)
+    return p.done()
+
+
+# the week of Valentina's sun on the easel (P-T1H3): Monday the canvas is primed again, then the sea, a pale sun, the red one
+SUN_WEEK = (("sea", (1, 2), "painting_sea_calm", (0.42, 0.0, 0.97, 0.55)),       # crops keep the canvas' aspect
+            ("pale", (3, 4), "painting_sea_calm", (0.42, 0.0, 0.97, 1.0)),
+            ("red", (5, 6), "poster_sun_1", (0.13, 0.15, 0.87, 0.84)))
+
+
+def _easel_canvas(B, x, y, z, yaw, cell, rect, part=1.0):
+    """A painted layer on the canvas of a kit.easel placed at (x, y, z, yaw): `part` of its height from the bottom."""
+    a = math.radians(8)
+    w, hh, z0, y0 = 0.5, 0.65 * part, 0.83, -0.2 - 0.006
+    yt, zt = y0 + hh * math.sin(a), z0 + hh * math.cos(a)
+    c = [(-w / 2 + 0.012, y0 + 0.016, z0 + 0.012), (w / 2 - 0.012, y0 + 0.016, z0 + 0.012),
+         (w / 2 - 0.012, yt + 0.016, zt - 0.012), (-w / 2 + 0.012, yt + 0.016, zt - 0.012)]
+    return _sun_card(B, x, y, z, yaw, c, cell, rect)
+
+
+def _framed(B, x, y, z, yaw, cell, rect, w, h, zc):
+    """[wall] A framed canvas on the wall (x, y the wall point, facing yaw), cropped from an atlas cell."""
+    p = kit._P(B, x, y, z, yaw, "framed_canvas")
+    p.kind = "wall"
+    f = 0.04
+    p.box("CT_Wood", -w / 2 - f, w / 2 + f, -0.035, 0.0, zc - h / 2 - f, zc - h / 2, f="xXyZz")
+    p.box("CT_Wood", -w / 2 - f, w / 2 + f, -0.035, 0.0, zc + h / 2, zc + h / 2 + f, f="xXyZz")
+    p.box("CT_Wood", -w / 2 - f, -w / 2, -0.035, 0.0, zc - h / 2, zc + h / 2, f="xXy")
+    p.box("CT_Wood", w / 2, w / 2 + f, -0.035, 0.0, zc - h / 2, zc + h / 2, f="xXy")
+    p.box("CT_Paper", -w / 2, w / 2, -0.02, 0.0, zc - h / 2, zc + h / 2, f="")
+    p.card_front(cell, -w / 2, w / 2, zc - h / 2, zc + h / 2, -0.021, rect=rect)
+    return p.done()
+
+
+def _brush_jars(B, x, y, z, yaw, n=4, seed=0):
+    """Brushes standing in jars of water and turps (a table top at z): glass jars, handles fanning out, a rag."""
+    p = kit._P(B, x, y, z, yaw, "brush_jars")
+    p.kind = "prop"
+    rnd = __import__("random").Random(seed * 31 + 7)
+    for k in range(n):
+        u = -0.09 * (n - 1) / 2 + k * 0.09
+        p.cyl("CT_Glass", u, 0.0, 0.0, 0.12, 0.035, 6)
+        for j in range(3):
+            ang = rnd.uniform(-0.35, 0.35)
+            tip = (u + 0.17 * math.sin(ang), rnd.uniform(-0.04, 0.04), 0.27 + rnd.uniform(-0.03, 0.03))
+            p.rod("CT_Wood" if j else "CT_PlasterRed", (u, 0.0, 0.03), tip, 0.006, 3)
+    p.box("CT_PlasterYellow", 0.2, 0.34, -0.06, 0.06, 0.0, 0.015, f="xXyYZ")
+    return p.done(top=0.12)
+
+
 def _interior(B, outline_cut):
     """Ground floor: the loggia door leads into a round lobby (mailboxes, boards, concierge, a waiting corner, a pram
     and a bike); a plaster partition along the waist of the two drums has a doorway into the painter's studio that
@@ -444,8 +645,12 @@ def _interior(B, outline_cut):
     _flat(B.detail, "CT_Stone", lobby_poly, 0.004, True)
     _flat(B.detail, "CT_Floor", studio_poly, 0.004, True)
     big = _offset_ring(outline_cut, -0.2)
-    prism(B.m, "CT_Plaster", big, CEIL, CEIL + 0.15, top=True, bottom=False)
-    _flat(B.m, "CT_Interior", big, CEIL, False)
+    # the ground floor's ceiling is the living drum's floor; the curved stair rises through a slot in it
+    sa, sah, sae = _stair_angles()
+    P = lambda phi, rr: S(cu + rr * math.cos(math.radians(phi)), cv + rr * math.sin(math.radians(phi)))
+    slab = _notched(big, P, None, sah, sae, STAIR_RI + STAIR_PT, STAIR_DA)
+    prism(B.m, "CT_Plaster", slab, CEIL, ST, top=True, bottom=False)
+    _flat(B.m, "CT_Interior", slab, CEIL, False)
     L = 2 * h
     TP = 0.16
     dw = 0.55                                         # half width of the doorway
@@ -527,59 +732,71 @@ def _interior(B, outline_cut):
     B.thing("lobby_paper", "take", (-0.85, 5.6, 0.45), 0.0, item="daily_paper")
 
     # ================================================================ STUDIO
-    # kitchenette on the far wall
+    # The studio fills the back drum: the light comes through the hexagons all round. 2026-12-12: a real workshop that
+    # answers the touch (the sun on the easel that grows through the week, the brushes, the model's stool, the sink, the
+    # light of the hexagons; in the potter's house the wheel to try, the kiln and its firing days, the clay shelves) and
+    # a curved stair up the east wall to the living drum. Polar angles below: 0 east along the waist, 90 the far wall.
+    # kitchenette on the far wall (the studio's sink and samovar), a tea table before it
     x, y, yw = wall_s(90, back=0.2)
     ku = f(kit.kitchen_unit, x, y, yw, modules="cupboard,sink,stove,fridge")
     f(kit.samovar, *S(cu - 0.9, cv + SR - 0.55)[:2], 0.0, z=0.9)
-    tb = free_s(55, 2.3, 235)
+    tb = free_s(90, 2.6, 0)
     kt = f(kit.table, tb[0], tb[1], tb[2], w=0.9, d=0.7)
-    ch1 = f(kit.chair, *free_s(55, 2.3 + 0.7, 235 + 180)[:2], free_s(55, 2.3 + 0.7, 235 + 180)[2], kind="wood", mat="CT_PlasterBlue")
+    cp = free_s(90, 3.35, 270)
+    ch1 = f(kit.chair, cp[0], cp[1], cp[2], kind="wood", mat="CT_PlasterBlue")
     f(kit.teapot, tb[0], tb[1], 0.0, z=0.75)
     f(kit.cup, tb[0] + 0.2, tb[1] + 0.1, 0.0, z=0.75)
-    # easels in the light of the hexagons, a posing chair and a still life
+    # easels in the light of the hexagons, the model's stool and its rug
     e1 = free_s(150, 2.1, -60)
     ea = f(kit.easel, e1[0], e1[1], Yphi(-60), canvas="painting_dunes")
     e2 = free_s(205, 2.4, -20)
     eb = f(kit.easel, e2[0], e2[1], Yphi(-20), canvas="canvas_blank")
-    pj = free_s(190, 3.0, 0)
-    f(kit.paint_jars, pj[0], pj[1], 0.0, z=0.0, n=5, seed=3)
     st = free_s(130, 1.5, 0)
     stool = f(kit.stool, st[0], st[1], 0.0, h=0.5)
-    # drafting table and the art shelf
-    dtp = free_s(235, 3.9, 235 + 180)
-    dt = f(kit.drafting_table, dtp[0], dtp[1], Yphi(235 + 180))
-    x, y, yw = wall_s(266)
+    # the brushes' table: jars of colour, brushes in water and turps
+    bp = free_s(178, 3.35, -2)
+    btab = f(kit.table, bp[0], bp[1], bp[2], w=0.8, d=0.5, h=0.72)
+    f(kit.paint_jars, *free_s(178, 3.2, 0)[:2], bp[2], z=0.72, n=5, seed=3)
+    bj = free_s(178, 3.52, 0)
+    f(_brush_jars, bj[0], bj[1], bp[2] + 90.0, z=0.72, n=3, seed=SEED)
+    # drafting table, the art shelf, the house's pictures
+    dtp = free_s(203, 3.95, 23)
+    dt = f(kit.drafting_table, dtp[0], dtp[1], Yphi(23))
+    x, y, yw = wall_s(128)
     sh2 = f(kit.bookshelf, x, y, yw, w=1.0, h=1.9, levels=5, topic="art", seed=SEED + 3)
-    x, y, yw = wall_s(214)
-    ex = f(kit.notice_board, x, y, yw, w=1.0, zc=1.6, seed=SEED + 30)
-    f(kit.picture, *wall_s(228)[:2], wall_s(228)[2], name="painting_portrait", w=0.7, zc=1.8)
-    x, y, yw = wall_s(180)
-    f(kit.picture, x, y, yw, name="painting_pines", w=0.9, zc=1.7)
-    f(kit.picture, *wall_s(168)[:2], wall_s(168)[2], name="painting_abstract", w=0.7, zc=1.8)
-    # day bed with a screen (east), wardrobe, record corner
-    bx, by, byw = wall_s(18, back=1.15)
+    # the pictures and the exhibitions' board hang on the waist wall: the drum is all hexagons (nothing over the glass)
+    def wall_w(u):
+        return S(u, TP / 2 + 0.002) + (Y(0.0, 1.0),)
+    ex = f(kit.notice_board, *wall_w(-2.5), w=1.0, zc=1.6, seed=SEED + 30)
+    f(kit.picture, *wall_w(-1.45), name="painting_portrait", w=0.7, zc=1.8)
+    f(kit.picture, *wall_w(1.55), name="painting_pines", w=0.9, zc=1.7)
+    f(kit.picture, *wall_w(2.65), name="painting_abstract", w=0.7, zc=1.8)
+    # the day bed behind a screen (north-east), the record corner
+    bx, by, byw = wall_s(60, back=1.15)
     bed = f(kit.bed, bx, by, byw, size="single", blanket="CT_PlasterYellow")
-    sd = free_s(2, 3.0, 180)
-    f(kit.screen_divider, sd[0], sd[1], Yphi(180 - 90))
-    bt = free_s(34, 3.8, 214)
-    f(kit.bedside_table, bt[0], bt[1], Yphi(214), lamp=True)
-    x, y, yw = wall_s(48)
-    f(kit.wardrobe, x, y, yw, w=1.0)
-    x, y, yw = wall_s(112)
+    sd = free_s(44, 3.25, 0)
+    f(kit.screen_divider, sd[0], sd[1], Yphi(44 + 90))
+    bt = free_s(72, 4.6, 252)
+    f(kit.bedside_table, bt[0], bt[1], Yphi(252), lamp=True)
     rs = f(kit.table, *free_s(116, SR - 0.3, 296)[:2], Yphi(296), w=0.9, d=0.4, h=0.6)
     rp = f(kit.record_player, rs["pos"][0], rs["pos"][1], Yphi(296), z=0.6)
     arm2 = f(kit.armchair, *free_s(116, SR - 1.3, 296 + 180)[:2], Yphi(296 + 180), mat="CT_PlasterRed")
     f(kit.rug, *S(cu, cv)[:2], 0.0, w=2.6, d=2.6, name="rug_round_0", round=True)
-    f(kit.floor_lamp, *free_s(130, SR - 0.6, 0)[:2], 0.0, shade="CT_PlasterYellow")
-    f(kit.plant, *free_s(262, SR - 0.9, 0)[:2], 0.0, kind="ficus", pot="CT_PlasterRed", h=1.1, seed=8)
-    f(kit.wall_clock, *wall_s(100)[:2], wall_s(100)[2], zc=2.55, face="clock_3")
-    # hobby corner by the door (west side): variant
+    f(kit.floor_lamp, *free_s(158, 4.3, 0)[:2], 0.0, shade="CT_PlasterYellow")
+    f(kit.plant, *free_s(-31, 3.45, 0)[:2], 0.0, kind="ficus", pot="CT_PlasterRed", h=1.1, seed=8)
+    f(kit.wall_clock, *wall_w(0.0), zc=2.62, face="clock_3")
+    # the hobby corner by the stair's foot: the potter's wheel, or the aquarium; the potter's kiln and clay shelves, or
+    # the painter's shelf of pigments
     if ALT == "wheel":
-        w0 = free_s(-10, 3.6, 90)
+        w0 = free_s(-8, 3.0, 90)
         wh = f(kit.potters_wheel, w0[0], w0[1], Yphi(90))
+        kp = free_s(27, 3.05, 207)
+        kl = f(kit.kiln, kp[0], kp[1], Yphi(207))
     else:
-        w0 = free_s(-10, 3.9, 90)
+        w0 = free_s(-8, 3.0, 90)
         wh = f(kit.aquarium, w0[0], w0[1], Yphi(90), w=1.0)
+    x, y, yw = wall_s(33)
+    cs = f(kit.shop_shelf, x, y, yw, w=1.0, h=1.8, d=0.4, levels=4, goods="jars", seed=SEED + 11)
     kit.pendant(B, *S(cu, cv)[:2], CEIL, drop=0.6, light=True, lumens=700, colour="#FFE2B8")
     kit.pendant(B, *free_s(150, 2.6, 0)[:2], CEIL, drop=0.5, light=True, lumens=500, colour="#FFE2B8")
     kit.pendant(B, *free_s(35, 2.6, 0)[:2], CEIL, drop=0.5, light=True, lumens=400, colour="#FFE2B8")
@@ -593,15 +810,26 @@ def _interior(B, outline_cut):
     B.thing("studio_drafting_table", "craft", dt["pos"][:2] + (0.95,), dt["yaw"], what="easel")
     B.thing("studio_art_shelf", "shelf", sh2["pos"][:2] + (1.3,), sh2["yaw"], topic="art")
     B.thing("studio_board_exhibit", "board", ex["pos"][:2] + (1.6,), ex["yaw"], topic="exhibit")
-    B.thing("studio_picture_portrait", "board", wall_s(228)[:2] + (1.8,), wall_s(228)[2], topic="painting")
-    B.thing("studio_picture_pines", "board", wall_s(180)[:2] + (1.7,), wall_s(180)[2], topic="painting")
-    B.thing("studio_picture_abstract", "board", wall_s(168)[:2] + (1.8,), wall_s(168)[2], topic="painting")
+    B.thing("studio_picture_portrait", "board", wall_w(-1.45)[:2] + (1.8,), wall_w(-1.45)[2], topic="painting")
+    B.thing("studio_picture_pines", "board", wall_w(1.55)[:2] + (1.7,), wall_w(1.55)[2], topic="painting")
+    B.thing("studio_picture_abstract", "board", wall_w(2.65)[:2] + (1.8,), wall_w(2.65)[2], topic="painting")
     B.thing("studio_record_player", "machine", rp["pos"][:2] + (0.65,), rp["yaw"], what="record_player")
+    B.thing("studio_brushes", "craft", btab["pos"][:2] + (0.85,), btab["yaw"], what="brushes")
     if ALT == "wheel":
         B.thing("studio_potters_wheel", "craft", wh["pos"][:2] + (0.6,), wh["yaw"], what="potters_wheel")
+        ws = hk._local(w0[0], w0[1], Yphi(90), 0.0, 0.55)          # the wheel's own stool, facing the wheel head
+        B.thing("studio_wheel_try", "craft", (ws[0], ws[1], 0.45), Yphi(90), what="potters_wheel", height=0.45)
+        B.thing("studio_kiln", "machine", kl["pos"][:2] + (1.0,), kl["yaw"], what="kiln")
+        B.thing("studio_clay_shelf", "shelf", cs["pos"][:2] + (1.2,), cs["yaw"], topic="clay")
     else:
         B.thing("studio_aquarium", "screen", wh["pos"][:2] + (1.0,), wh["yaw"], what="aquarium")
+        B.thing("studio_pigments", "shelf", cs["pos"][:2] + (1.2,), cs["yaw"], topic="pigments")
+    hl = free_s(222, SR - 0.3, 42)
+    B.thing("studio_hex_light", "board", (hl[0], hl[1], 1.0), hl[2], what="hexlight")
     B.spot("studio_easel", "work", ea["front"][:2] + (0.0,), (ea["yaw"] + 0.0) % 360)
+    # ---- the curved stair (collision in the shell) and the living drum over the studio
+    _curved_stair(B, P, (cu, cv), CEIL, ST)
+    _living_drum(B, f, H, S, Y, Yphi, wall_s, free_s, cu, cv, SR, L, TP, _clip(big, M, V), _clip(slab, M, V), inside)
     # ---- small things that answer a touch (backlog item 31): the mailboxes, a switch either side of the doorway, the
     # kitchenette's tap, a hexagon's vent that opens
     hk.mailbox_thing(B, "lobby_mailboxes", *wall_l(-12), rows=3)
@@ -617,6 +845,105 @@ def _interior(B, outline_cut):
     H.check("twin")
 
 
+
+def _living_drum(B, f, H, S, Y, Yphi, wall_s, free_s, cu, cv, SR, L, TP, up_poly, floor_poly, inside):
+    """The living drum over the studio (2026-12-12; floor at ST, ceiling at 2 ST - 0.15), up the curved stair: the
+    kitchen with its kettle, cupboard and tap, the dining table with the day's note, the double bed with a photo on the
+    bedside table, the wardrobe, the sofa against the waist wall under a painting, an armchair by a hexagon with the
+    radio. In P-T1H3 it is Valentina and Hamish Tadesse's flat 1-02 (his fishing rods, her Sunday sun over the sofa); in
+    P-T3H1 the Okonkwos' rooms over their studio (Emiliano's shelf and drawings, a calm sea over the sofa)."""
+    Z = ST
+    UC = 2 * ST - 0.15
+    # ---- shell: the waist wall on this floor, the ceiling; the floor is the studio ceiling's slab
+    wall = [S(-L / 2 + 0.1, -TP / 2), S(L / 2 - 0.1, -TP / 2), S(L / 2 - 0.1, TP / 2), S(-L / 2 + 0.1, TP / 2)]
+    prism(B.m, "CT_Plaster", wall if _area(wall) > 0 else wall[::-1], Z, UC, top=False, bottom=False)
+    _flat(B.m, "CT_Interior", up_poly, UC, False)
+    _flat(B.detail, "CT_Floor", floor_poly, Z + 0.004, True)
+
+    def g(fn, x, y, yaw=0.0, **kw):
+        return f(fn, x, y, yaw, z=Z, **kw)
+
+    # ---- by the stair's head: the light switch, the wardrobe
+    x, y, yw = wall_s(21)
+    hk.switch(B, "living_switch", x, y, yw, z=Z)
+    x, y, yw = wall_s(40)
+    g(kit.wardrobe, x, y, yw, w=1.0)
+    hk.wardrobe_thing(B, "living_wardrobe", x, y, yw, z=Z)
+    # ---- the kitchen on the far wall: kettle on the hob, the cupboard, the sink's tap; the dining table
+    mods = "cupboard,stove,sink,fridge"
+    kx, ky, kyw = wall_s(90, back=0.2)
+    g(kit.kitchen_unit, kx, ky, kyw, modules=mods)
+    hk.kettle(B, "living_kettle", kx, ky, kyw, z=Z, modules=mods)
+    hk.cupboard_thing(B, "living_cupboard", kx, ky, kyw, z=Z, modules=mods, k=0)
+    tx, ty = hk._local(kx, ky, kyw, 0.3, 0.0)
+    hk.tap_thing(B, "living_tap", tx, ty, kyw, z=Z)
+    dx_, dy_, dyw = free_s(90, 2.45, 0)
+    dt = g(kit.table, dx_, dy_, dyw, w=1.0, d=0.7)
+    chs = kit.around_table(B, dx_, dy_, 1.0, 0.7, dyw, z=Z, per_side=(1, 1, 0, 0), kind="wood", mat="CT_PlasterYellow")
+    ttop = Z + 0.75
+    hk.note_left(B, "living_note", *hk._local(dx_, dy_, dyw, -0.3, 0.17), ttop)
+    kit.teapot(B, *hk._local(dx_, dy_, dyw, 0.05, 0.2), ttop, 0.0)
+    kit.cup(B, *hk._local(dx_, dy_, dyw, 0.4, 0.22), ttop, 0.0)
+    kit.cup(B, *hk._local(dx_, dy_, dyw, -0.42, -0.25), ttop, 0.0)
+    # ---- the bed (theirs: looked at, not lain on), bedside tables, the photo
+    bx, by, byw = wall_s(145, back=1.25)
+    bd = g(kit.bed, bx, by, byw, size="double", blanket="CT_PlasterBlue" if ALT == "tank" else "CT_PlasterYellow")
+    for phi, ph in ((126, False), (164, True)):
+        x, y, yw = free_s(phi, SR - 0.32, phi + 180)
+        g(kit.bedside_table, x, y, yw, lamp=True)
+        if ph:
+            hk.photo_frame(B, "living_photo", x, y, yw, z=Z)
+    # ---- Hamish's fishing rods, or Emiliano's shelf
+    x, y, yw = wall_s(181)
+    if ALT == "tank":
+        g(kit.rod_rack, x, y, yw, w=1.0, n=4)
+        B.thing("living_rods", "board", (x, y, Z + 1.3), yw, what="rods")
+    else:
+        ksh = g(kit.bookshelf, x, y, yw, w=0.9, h=1.4, levels=3, topic="kids", seed=SEED + 21)
+        B.thing("living_kids_shelf", "shelf", ksh["pos"][:2] + (Z + 1.0,), ksh["yaw"], topic="kids")
+    # ---- an armchair by a hexagon, the radio on its table
+    ax_, ay_, ayw = free_s(206, 3.85, 26)
+    arm = g(kit.armchair, ax_, ay_, ayw, mat="CT_PlasterGreen" if ALT == "tank" else "CT_PlasterRed")
+    rx, ry, ryw = free_s(222, 4.45, 42)
+    rt = g(kit.table, rx, ry, ryw, w=0.5, d=0.4, h=0.6)
+    kit.radio(B, rx, ry, Z + 0.6, ryw)
+    B.thing("living_radio", "machine", (rx, ry, Z + 0.8), ryw, what="radio")
+    # ---- the sofa against the waist wall, the painting over it, a clock, the lamp, the rug, a plant
+    sx_, sy_ = S(0.0, TP / 2 + 0.5)
+    sofa = g(kit.sofa, sx_, sy_, Y(0.0, 1.0), seats=3, mat="CT_PlasterBlue" if ALT == "tank" else "CT_PlasterGreen")
+    ctx, cty = S(0.0, TP / 2 + 2.0)
+    g(kit.coffee_table, ctx, cty, Y(0.0, 1.0), w=1.0, d=0.5)
+    px, py = S(0.0, TP / 2 + 0.002)
+    if ALT == "tank":
+        _framed(B, px, py, Z, Y(0.0, 1.0), "poster_sun_1", SUN_WEEK[-1][3], 0.62, 0.8, 1.75)
+    else:
+        g(kit.picture, px, py, Y(0.0, 1.0), name="painting_sea_calm", w=1.0, zc=1.75)
+    B.thing("living_picture", "board", (px, py, Z + 1.75), Y(0.0, 1.0), topic="painting")
+    cx_, cy_ = S(2.3, TP / 2 + 0.002)
+    g(kit.wall_clock, cx_, cy_, Y(0.0, 1.0), zc=2.2, face="clock_1")
+    if ALT == "wheel":
+        k1x, k1y = S(-2.2, TP / 2 + 0.002)
+        g(kit.poster, k1x, k1y, Y(0.0, 1.0), name="kids_2", w=0.5, zc=1.5)
+    g(kit.floor_lamp, *S(-1.55, TP / 2 + 0.35), 0.0, shade="CT_PlasterYellow")
+    g(kit.rug, *free_s(0, 0.6, 0)[:2], Y(0.0, 1.0), w=2.4, d=1.8, name="rug_6")
+    g(kit.plant, *free_s(-28, 3.45, 0)[:2], 0.0, kind="monstera", pot="CT_PlasterBlue", h=1.0, seed=12)
+    kit.pendant(B, dx_, dy_, UC, z=0.0, drop=0.55, light=True, lumens=500, colour="#FFE2B8")
+    kit.pendant(B, *free_s(-90, 2.4, 0)[:2], UC, drop=0.45, light=True, lumens=450, colour="#FFE2B8")
+    # ---- dressing: breakfast for two on weekday mornings, supper's plates in the evening
+    with B.dress("living_breakfast", weekdays=(0, 1, 2, 3, 4), hours=(7.0, 10.0)):
+        dk.plate_crumbs(B, *hk._local(dx_, dy_, dyw, -0.18, -0.17), ttop, dyw, seed=5)
+        dk.plate_crumbs(B, *hk._local(dx_, dy_, dyw, 0.22, -0.17), ttop, dyw + 180.0, seed=6)
+    with B.dress("living_supper", hours=(18.5, 21.5)):
+        kit.plates(B, *hk._local(dx_, dy_, dyw, 0.0, -0.15), ttop, dyw, n=2)
+        kit.glass(B, *hk._local(dx_, dy_, dyw, 0.4, -0.05), ttop, 0.0)
+    # ---- things: seats, the bed, the picture, the window
+    H.seat("living_sofa", sofa, 1)
+    H.seat("living_armchair", arm)
+    H.seat("living_chair", chs[1])
+    B.thing("living_bed", "bed", bd["pos"][:2] + (Z + 0.5,), bd["yaw"], height=0.5, rest="private")
+    hk.window_latch(B, "living_window", free_s(214, SR, 0)[:2], z=Z, what="window",
+                    room=lambda x_, y_: inside(x_, y_, 0.02))
+
 def _dress(B, L):
     """Swappable sets (docs/city_dress.md): the painter's breakfast, flowers and a book on the lobby coffee table, mittens
     on the lobby radiator, a wet day by the door, boots by the season. Positions come from _interior's own frame."""
@@ -628,6 +955,21 @@ def _dress(B, L):
     with B.dress("studio_weekend", weekdays=(5, 6), hours=(9.0, 12.5)):
         dk.plate_crumbs(B, tb[0] - 0.2, tb[1] - 0.12, ttop, 90.0, seed=2)
         kit.glass(B, tb[0] + 0.15, tb[1] - 0.2, ttop, 0.0)
+    if ALT == "tank":
+        # Valentina's sun (P-T1H3): primed on Monday, the sea on Tuesday, a pale sun by Thursday, the red one at the
+        # weekend; on Monday it is scraped down again (the easel's lines follow the same days: x_twin_cylinder.json)
+        e2, yv = L["e2"], L["Yphi"](-20)
+        for nm, days, cell, rect in SUN_WEEK:
+            with B.dress("studio_sun_" + nm, weekdays=days):
+                _easel_canvas(B, e2[0], e2[1], 0.0, yv, cell, rect, part=0.55 if nm == "sea" else 1.0)
+    else:
+        # the potter's kiln fires on Saturday (its schedule on the board and in its lines): the peephole glows
+        kp = L["kp"]
+        with B.dress("studio_kiln_firing", weekdays=(5,), hours=(10.0, 23.5)):
+            p = kit._P(B, kp[0], kp[1], 0.0, L["Yphi"](207), "kiln_glow")
+            p.kind = "prop"
+            p.box("CT_Opal", -0.032, 0.032, -0.517, -0.513, 0.908, 0.962, f="y")
+            p.done()
     per = 7 if ALT == "tank" else 9              # a different flower week in each variant's home
     for nm, (a, b) in (("fresh", (0, per - 3)), ("wilt", (per - 3, per - 1)), ("empty", (per - 1, per))):
         with B.dress("lobby_flowers_" + nm, phase=(per, a, b)):
