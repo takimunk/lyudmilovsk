@@ -135,11 +135,13 @@ void ALyudSouthSpot::SetAwake(bool bInAwake, bool bInNear)
 
 void ALyudSouthSpot::SetPrompt(int32 Mode)
 {
-	if (Mode == Prompted)
+	// (written again when the language was switched while it is up: it stayed in the old one)
+	if (Mode == Prompted && (Mode == 0 || PromptedLanguage == LyudText::Language()))
 	{
 		return;
 	}
 	Prompted = Mode;
+	PromptedLanguage = LyudText::Language();
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		const TCHAR* Key = IsSeat() ? (Mode == 1 ? TEXT("ui.south.sit") : TEXT("ui.south.stand"))

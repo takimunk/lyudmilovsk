@@ -12,6 +12,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
+#include "HeroCharacter.h"
 #include "InputCoreTypes.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
@@ -289,7 +290,9 @@ void ALyudCampfire::UpdatePrompt()
 	const ACharacter* Hero = PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	bool bShow = false;
-	if (Hero && !(UI && UI->IsOpen()))
+	// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off or on and lit the fire)
+	const AHeroCharacter* Stoker = Cast<AHeroCharacter>(Hero);
+	if (Hero && !(UI && UI->IsOpen()) && !(Stoker && (Stoker->IsOnBike() || Stoker->IsLeadingBike())))
 	{
 		const FVector Me = GetActorLocation();
 		const FVector Feet = Hero->GetActorLocation();

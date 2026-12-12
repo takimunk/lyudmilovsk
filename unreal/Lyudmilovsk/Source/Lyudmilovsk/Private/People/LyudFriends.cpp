@@ -1102,10 +1102,12 @@ void ULyudFriends::TickOffer(AHeroCharacter* Hero, APlayerController* PC)
 void ULyudFriends::SetPrompt(int32 PersonId, bool bTalk, bool bSoft)
 {
 	bOfferSoft = PersonId >= 0 && bSoft;
-	if (PersonId == OfferedPerson && (PersonId < 0 || bTalk == bOfferTalk))
+	// (written again when the language was switched while it is up: it stayed in the old one)
+	if (PersonId == OfferedPerson && (PersonId < 0 || (bTalk == bOfferTalk && OfferedLanguage == LyudText::Language())))
 	{
 		return;
 	}
+	OfferedLanguage = LyudText::Language();
 	OfferedPerson = PersonId;
 	bOfferTalk = PersonId >= 0 && bTalk;
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);

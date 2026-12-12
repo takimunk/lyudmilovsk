@@ -1704,7 +1704,9 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	PromptRefresh -= DeltaTime;
 	// a language switch rewrites the text too (the key alone doesn't change)
 	const bool bLangChanged = PromptLang != LyudText::Language();
-	if (Want != PromptShown || bLangChanged || (Want.X != PNone && PromptRefresh <= 0.f))
+	// (the refresh puts the line back only once the slot is free: taking it back from another prompt that is up
+	// made the two trade the slot four times a second)
+	if (Want != PromptShown || bLangChanged || (Want.X != PNone && PromptRefresh <= 0.f && !UI->GetPromptOwner()))
 	{
 		if (Want != PromptShown || bLangChanged)
 		{

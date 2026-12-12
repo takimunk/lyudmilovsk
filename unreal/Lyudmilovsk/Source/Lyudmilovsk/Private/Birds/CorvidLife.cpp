@@ -288,7 +288,10 @@ void UCorvidLifeSubsystem::UpdatePlayer()
 	{
 		// a door in view takes E: the find beside it is not offered (one press opened the door and took the find)
 		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(GetWorld());
-		Best = Doors && Doors->DoorInView() ? -1 : Pickable();
+		// nor from the saddle or with a bicycle led by hand, a ladder's rungs or in the water: E there is the bike's (one press
+		// got him off and took the find too)
+		const AHeroCharacter* Picker = Cast<AHeroCharacter>(Hero);
+		Best = (Doors && Doors->DoorInView()) || (Picker && Picker->IsHandTaken()) ? -1 : Pickable();
 		if (Best >= 0 && ANpcTalkDirector::UsePressed(PC))
 		{
 			Take(Best);

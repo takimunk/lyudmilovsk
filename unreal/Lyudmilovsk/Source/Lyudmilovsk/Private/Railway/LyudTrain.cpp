@@ -1102,8 +1102,21 @@ void ALyudTrain::UpdateSeatPrompt(float DeltaSeconds)
 	{
 		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 		{
-			UI->SetPrompt(this, bSeated ? LyudText::Get(TEXT("ui.train.stand")) : (bCan ? LyudText::Get(TEXT("ui.train.sit")) : FText::GetEmpty()));
-			bPromptShown = bSeated || bCan;
+			// written on a change (sit / stand / none, or the language), and again once the line is free after another
+			// prompt took it: not taken back from a line that is up, or the two traded the slot every refresh
+			const int32 Kind = bSeated ? 2 : (bCan ? 1 : 0);
+			const UObject* LineOwner = UI->GetPromptOwner();
+			if (Kind == 0)
+			{
+				UI->SetPrompt(this, FText::GetEmpty());
+			}
+			else if (Kind != SeatPromptKind || !LineOwner || (LineOwner == this && SeatPromptLanguage != LyudText::Language()))
+			{
+				UI->SetPrompt(this, LyudText::Get(Kind == 2 ? TEXT("ui.train.stand") : TEXT("ui.train.sit")));
+				SeatPromptLanguage = LyudText::Language();
+			}
+			SeatPromptKind = Kind;
+			bPromptShown = Kind != 0;
 		}
 	}
 }

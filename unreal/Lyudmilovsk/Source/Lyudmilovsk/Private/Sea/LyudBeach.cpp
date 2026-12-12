@@ -645,6 +645,7 @@ void ULyudBeach::Tick(float DeltaTime)
 		if (!LastPrompt.IsEmpty())
 		{
 			LastPrompt = FText::GetEmpty();
+			LastSig = FPromptSig();
 			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this)) { UI->SetPrompt(this, FText::GetEmpty()); }
 		}
 		return;
@@ -1732,7 +1733,9 @@ void ULyudBeach::UpdatePrompt()
 	{
 		return;
 	}
-	FText Text;
+	// which line, and the numbers in it: the text is made only when one of them (or the language) changed,
+	// not formatted anew every frame
+	FPromptSig Sig;
 	if (Shore.bOnSand && !bFlying && !bSwinging && SearchLeft < 0.f)
 	{
 		const int32 Stones = Book->Stones.Num();
@@ -1740,37 +1743,77 @@ void ULyudBeach::UpdatePrompt()
 			&& FVector::Dist(Book->CastleAt, Shore.Feet) < LyudBeachImpl::CastleReachCm;
 		if (NearFind >= 0 && Finds.IsValidIndex(NearFind))
 		{
-			const FString Id = UTF8_TO_TCHAR(LyudBeach::FindId(static_cast<LyudBeach::EFind>(Finds[NearFind].Kind)));
-			Text = LyudText::Get(TEXT("beach.prompt.find"), { FStringFormatArg(LyudText::Get(TEXT("beach.find.") + Id).ToString()) });
+			Sig = { 1, int32(Finds[NearFind].Kind) };
 		}
 		else if (NearPost >= 0 && RaceState == static_cast<uint8>(LyudBeach::ERace::Idle))
 		{
-			Text = LyudText::Get(TEXT("beach.prompt.post"));
-			if (Book->BestSkips > 0 || Book->BestSwim > 0.f)
-			{
-				// the sign carries his own records under the beach's
-				const FText Swim = Book->BestSwim > 0.f ? LyudText::Get(TEXT("beach.board.seconds"), { FStringFormatArg(LyudBeachImpl::Seconds(Book->BestSwim).ToString()) })
-					: LyudText::Get(TEXT("beach.board.none"));
-				Text = LyudText::Get(TEXT("beach.prompt.post_mine"), { FStringFormatArg(Text.ToString()), FStringFormatArg(Book->BestSkips),
-					FStringFormatArg(Swim.ToString()), FStringFormatArg(Book->SwimWins) });
-			}
+			Sig = { 2, Book->BestSkips, Book->SwimWins, Book->BestSwim };
 		}
 		else if (bAtCastle)
 		{
-			Text = LyudText::Get(TEXT("beach.prompt.castle"));
+			Sig = { 3 };
 		}
 		else if (Shore.bDamp)
 		{
-			Text = Stones > 0 && Shore.bWaterAhead ? LyudText::Get(TEXT("beach.prompt.sand_throw"), { FStringFormatArg(Stones) }) : LyudText::Get(TEXT("beach.prompt.sand"));
+			Sig = Stones > 0 && Shore.bWaterAhead ? FPromptSig{ 4, Stones } : FPromptSig{ 5 };
 		}
 		else if (Stones > 0 && Shore.bWaterAhead)
 		{
-			Text = LyudText::Get(TEXT("beach.prompt.throw"), { FStringFormatArg(Stones) });
+			Sig = { 6, Stones };
 		}
 	}
-	if (Text.IsEmpty() && NearSouvenir >= 0 && Offer > 0)
+	if (Sig.Kind == 0 && NearSouvenir >= 0 && Offer > 0)
 	{
-		Text = LyudText::Get(TEXT("beach.prompt.sell"), { FStringFormatArg(Offer) });
+		Sig = { 7, Offer };
+	}
+	if (Sig == LastSig && LastSigLanguage == LyudText::Language())
+	{
+		// the same line: put back only once the one slot came free after another prompt took it
+		if (!LastPrompt.IsEmpty() && !UI->GetPromptOwner())
+		{
+			UI->SetPrompt(this, LastPrompt);
+		}
+		return;
+	}
+	LastSig = Sig;
+	LastSigLanguage = LyudText::Language();
+	FText Text;
+	switch (Sig.Kind)
+	{
+	case 1:
+	{
+		const FString Id = UTF8_TO_TCHAR(LyudBeach::FindId(static_cast<LyudBeach::EFind>(Finds[NearFind].Kind)));
+		Text = LyudText::Get(TEXT("beach.prompt.find"), { FStringFormatArg(LyudText::Get(TEXT("beach.find.") + Id).ToString()) });
+		break;
+	}
+	case 2:
+		Text = LyudText::Get(TEXT("beach.prompt.post"));
+		if (Book->BestSkips > 0 || Book->BestSwim > 0.f)
+		{
+			// the sign carries his own records under the beach's
+			const FText Swim = Book->BestSwim > 0.f ? LyudText::Get(TEXT("beach.board.seconds"), { FStringFormatArg(LyudBeachImpl::Seconds(Book->BestSwim).ToString()) })
+				: LyudText::Get(TEXT("beach.board.none"));
+			Text = LyudText::Get(TEXT("beach.prompt.post_mine"), { FStringFormatArg(Text.ToString()), FStringFormatArg(Book->BestSkips),
+				FStringFormatArg(Swim.ToString()), FStringFormatArg(Book->SwimWins) });
+		}
+		break;
+	case 3:
+		Text = LyudText::Get(TEXT("beach.prompt.castle"));
+		break;
+	case 4:
+		Text = LyudText::Get(TEXT("beach.prompt.sand_throw"), { FStringFormatArg(Sig.A) });
+		break;
+	case 5:
+		Text = LyudText::Get(TEXT("beach.prompt.sand"));
+		break;
+	case 6:
+		Text = LyudText::Get(TEXT("beach.prompt.throw"), { FStringFormatArg(Sig.A) });
+		break;
+	case 7:
+		Text = LyudText::Get(TEXT("beach.prompt.sell"), { FStringFormatArg(Sig.A) });
+		break;
+	default:
+		break;
 	}
 	if (!Text.EqualTo(LastPrompt))
 	{

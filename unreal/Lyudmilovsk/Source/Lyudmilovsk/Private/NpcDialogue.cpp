@@ -906,7 +906,11 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 	// walked away mid-sentence
 	if (TalkingIndex != INDEX_NONE)
 	{
-		UpdateLineText();
+		// (a language switch shows at once; the same line's words are not looked up again every frame)
+		if (LineTextLanguage != LyudText::Language())
+		{
+			UpdateLineText();
+		}
 		const FNpc& Npc = People[TalkingIndex];
 		const bool bOwner = Cast<ABoothOwner>(Npc.Actor.Get()) != nullptr;
 		const APawn* Pawn = PC->GetPawn();
@@ -998,9 +1002,10 @@ bool ANpcTalkDirector::UsePressed(const APlayerController* PC, bool bOverTarget)
 
 void ANpcTalkDirector::UpdateLineText()
 {
-	// every frame, so a language switch shows at once
+	// on each new line, and again when the language was switched (Tick)
 	const FNpcLines* Info = Dialogue()->Find(People[TalkingIndex].Id);
 	const FNpcLine& Line = Lines[LineIndex];
+	LineTextLanguage = LyudText::Language();
 	View->bHeroSpeaks = Line.bHero;
 	View->Speaker = LyudText::Get(Line.bHero ? FString(TEXT("ui.talk.you")) : Info->NameKey);
 	View->Text = LyudText::Get(Line.Key);

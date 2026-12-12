@@ -214,6 +214,8 @@ private:
 	bool bTookPress = false;
 	TArray<FNpcLine> Lines;
 	int32 LineIndex = 0;
+	/** The language the talk box's words were last looked up in (empty: look them up again). */
+	FString LineTextLanguage;
 
 	TSharedPtr<FNpcTalkView> View;
 	TSharedPtr<SWidget> Overlay;
