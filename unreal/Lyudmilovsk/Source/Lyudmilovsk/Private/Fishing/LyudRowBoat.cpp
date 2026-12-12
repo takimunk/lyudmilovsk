@@ -642,10 +642,10 @@ void ALyudRowBoat::Prompt(AHeroCharacter* Hero)
 	const ULyudSwimComponent* Swim = Hero ? Hero->GetSwim() : nullptr;
 	const bool bNear = !bAboard && Hero && !Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike() && !(Swim && Swim->IsSwimming())
 		&& FVector::Dist2D(Hero->GetActorLocation(), GetActorLocation()) < 280.f && !BoatUseBlocked(this);
-	const bool bRent = bNear && NearMooring() && PaidDay != BoatDay(GetWorld()) && !HiredAtCounter(GetWorld());
 	uint64 Key = 0;
 	if (NoteLeft > 0.f) Key = 1;
-	else if (bNear) Key = bRent ? 2 : 3;
+	// (the rent's day and the rental's stay are asked only when the line by the boat is the one shown)
+	else if (bNear) Key = NearMooring() && PaidDay != BoatDay(GetWorld()) && !HiredAtCounter(GetWorld()) ? 2 : 3;
 	else if (bAboard && HintLeft > 0.f) Key = 4;
 	// the language in the key's high half: a switch puts the line up again in the new one
 	if (Key != 0) Key |= uint64(GetTypeHash(LyudText::Language())) << 32;
