@@ -66,7 +66,8 @@ and altitude go in as the moon; the weather's cloud cover):
   `tools/city/content/x_sky_events.json`, words in `tools/city/content/strings/sky_events.json` (regenerate with
   `python3 tools/city/interiors.py`).
 - Console: `lyud.SkyEvents.Debug 1`, `lyud.SkyEvents.Rate <per hour>` (forces a dark clear sky too),
-  `lyud.SkyEvents.Satellite [mir|meteor|zarya] [seconds]`, `lyud.SkyEvents.Report`.
+  `lyud.SkyEvents.Satellite [mir|meteor|zarya] [seconds]`, `lyud.SkyEvents.Report`. Developer mode (group `scope`): `sky.meteors`
+  (ten a minute in a dark clear sky / the model's rate again) and `sky.satellite` (Mir over the top now, 90 s).
 
 ## Next (not done)
 

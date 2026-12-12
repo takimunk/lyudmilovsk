@@ -10895,6 +10895,8 @@
  "dev.action.look.outer": "Look: put on the next outerwear",
  "dev.action.scope.best": "Telescope: aim at a planet that is up now",
  "dev.action.scope.look": "Telescope: look from here / step back",
+ "dev.action.sky.meteors": "Sky: meteors ten a minute / the sky model's rate",
+ "dev.action.sky.satellite": "Sky: a satellite passes now",
  "dev.group.home": "My room",
  "dev.group.kitchen": "Kitchen",
  "dev.group.look": "The hero's look",

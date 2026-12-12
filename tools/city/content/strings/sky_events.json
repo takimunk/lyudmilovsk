@@ -154,5 +154,15 @@
   "ru": "Десять падающих звёзд и один спутник. Небо по ночам, оказывается, совсем не неподвижное.",
   "en": "Ten shooting stars and one satellite. The night sky, it turns out, is not still at all.",
   "ja": "流れ星十個と人工衛星ひとつ。夜空は、ちっとも止まっていなかった。"
+ },
+ "dev.action.sky.meteors": {
+  "ru": "Небо: метеоры десять в минуту / как по модели неба",
+  "en": "Sky: meteors ten a minute / the sky model's rate",
+  "ja": "空：流星を一分に十個／空のモデルどおり"
+ },
+ "dev.action.sky.satellite": {
+  "ru": "Небо: спутник пролетает сейчас",
+  "en": "Sky: a satellite passes now",
+  "ja": "空：いま人工衛星が通る"
  }
 }

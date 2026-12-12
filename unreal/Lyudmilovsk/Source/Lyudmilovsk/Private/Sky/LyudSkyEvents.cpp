@@ -3,6 +3,7 @@
 #include "../Transport/LyudMeshKit.h"
 #include "Camera/PlayerCameraManager.h"
 #include "City/LyudCityThings.h"
+#include "Dev/LyudDev.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -82,6 +83,27 @@ namespace
 				UE_LOG(LogLyudSkyEvents, Display, TEXT("%s"), *E->DebugReport());
 			}
 		}));
+
+	// developer mode: the night's meteors ten a minute (a dark clear sky forced too), again: the model's rate; and a
+	// satellite pass now over the top (Mir, 90 s)
+	LyudDev::FAutoAction SEDevMeteors(TEXT("sky.meteors"), TEXT("scope"), TEXT("dev.action.sky.meteors"),
+		[](UWorld* World)
+		{
+			SECVarRate->Set(SECVarRate.GetValueOnGameThread() >= 0.f ? -1.f : 600.f, ECVF_SetByConsole);
+			if (ALyudSkyEvents* E = SEFindEvents(World))
+			{
+				E->LookAgain();
+			}
+		},
+		[](UWorld* World) { return SECVarRate.GetValueOnGameThread() >= 0.f; });
+	LyudDev::FAutoAction SEDevSatellite(TEXT("sky.satellite"), TEXT("scope"), TEXT("dev.action.sky.satellite"),
+		[](UWorld* World)
+		{
+			if (ALyudSkyEvents* E = SEFindEvents(World))
+			{
+				E->StageSatellite(0, 90.f);
+			}
+		});
 }
 
 

@@ -10895,6 +10895,8 @@
  "dev.action.look.outer": "見た目：次の上着を着る",
  "dev.action.scope.best": "望遠鏡：いま見える惑星に向ける",
  "dev.action.scope.look": "望遠鏡：ここから覗く／離れる",
+ "dev.action.sky.meteors": "空：流星を一分に十個／空のモデルどおり",
+ "dev.action.sky.satellite": "空：いま人工衛星が通る",
  "dev.group.home": "自分の部屋",
  "dev.group.kitchen": "台所",
  "dev.group.look": "主人公の見た目",

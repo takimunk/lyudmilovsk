@@ -10895,6 +10895,8 @@
  "dev.action.look.outer": "Вид: надеть следующую верхнюю одежду",
  "dev.action.scope.best": "Телескоп: навести на планету, что сейчас видна",
  "dev.action.scope.look": "Телескоп: смотреть отсюда / отойти",
+ "dev.action.sky.meteors": "Небо: метеоры десять в минуту / как по модели неба",
+ "dev.action.sky.satellite": "Небо: спутник пролетает сейчас",
  "dev.group.home": "Своя комната",
  "dev.group.kitchen": "Кухня",
  "dev.group.look": "Вид героя",
