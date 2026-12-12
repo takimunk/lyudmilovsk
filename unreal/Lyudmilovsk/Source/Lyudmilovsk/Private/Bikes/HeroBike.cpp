@@ -324,7 +324,9 @@ void UHeroBikeComponent::UpdateKeys()
 				if (!(Doors && Doors->DoorInView()))
 				{
 					Prompt = TEXT("ui.bike.prompt");
-					if (bE)
+					// (on foot only while the bike's line is the one showing: a talk offer or a bench line up over it has the
+					// press, or one E opened that and put him in the saddle unseen; on the bike its E comes first by design)
+					if (bE && (!UI || UI->PromptAllows(this)))
 					{
 						Mount(B);
 					}

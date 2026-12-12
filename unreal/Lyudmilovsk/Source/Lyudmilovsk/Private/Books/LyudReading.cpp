@@ -242,7 +242,7 @@ void ULyudReading::TickSeated(AHeroCharacter* Hero, APlayerController* PC)
 	const ULyudBenchSit* Bench = ULyudBenchSit::Get(World);
 	const ULyudBookScreen* Screen = ULyudBookScreen::Get(World);
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
-	const bool bSeated = (Hero->IsSeated() && !Hero->IsOnBike()) || (Things && Things->IsSittingOnThing());
+	const bool bSeated = (Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike()) || (Things && Things->IsSittingOnThing());
 	const bool bBusy = (UI && UI->IsOpen()) || (Screen && Screen->IsOpen()) || (Bench && Bench->IsOnBench()) || (Things && Things->HasModeUp());
 	// the line is free (or ours): another seat's own prompt (the restaurant's menu, the train's ticket) comes first
 	const UObject* Owner = UI ? UI->GetPromptOwner() : nullptr;
@@ -458,11 +458,14 @@ void ULyudReading::TickClub(AHeroCharacter* Hero, APlayerController* PC, float D
 	const ULyudBookScreen* Screen = ULyudBookScreen::Get(World);
 	// a door in view takes the E: the club's offer steps aside (else one press opened the door and joined the talk)
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
-	const bool bFree = !(UI && UI->IsOpen()) && !(Screen && Screen->IsOpen()) && !(Doors && Doors->DoorInView());
+	// (nor from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and joined the talk)
+	const bool bFree = !(UI && UI->IsOpen()) && !(Screen && Screen->IsOpen()) && !(Doors && Doors->DoorInView())
+		&& !Hero->IsOnBike() && !Hero->IsLeadingBike();
 	if (Books && bFree && HeroLine < 0 && bMayJoin)
 	{
 		SetPrompt(2);
-		if (ANpcTalkDirector::UsePressed(PC))
+		// (only while the club's line is the one showing: a line up over it, a bench's or a talk offer's, has that press)
+		if ((!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 		{
 			SetPrompt(0);
 			Books->ClubMonths.Add(ClubMonth);

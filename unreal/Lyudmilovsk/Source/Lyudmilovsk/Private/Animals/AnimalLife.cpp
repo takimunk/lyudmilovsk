@@ -425,7 +425,7 @@ void UAnimalLifeSubsystem::UpdatePlayer()
 	P.bOffer = bHandSet && bHandOffer;
 	P.Palm = bHandSet ? LyudSimUnits::FromUE<LyudAnimals::V3>(HandPalm) : P.Feet + LyudAnimals::V3(P.Facing.X, P.Facing.Y, 0.f).Norm() * 0.45f + LyudAnimals::V3(0.f, 0.f, P.bCrouched ? 0.35f : 0.8f);
 	const AHeroCharacter* Hero = Cast<AHeroCharacter>(Pawn);
-	P.bSeated = Hero && Hero->IsSeated() && !Hero->IsOnBike();
+	P.bSeated = Hero && Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike();
 	if (P.bSeated)
 	{
 		// the seat's frame: origin on the floor under the cushion's front edge, X the way the sitter faces
