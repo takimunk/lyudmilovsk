@@ -779,7 +779,6 @@ void ULyudPhoto::Tick(float DeltaTime)
 			const int32 Step = (PC->WasInputKeyJustPressed(EKeys::D) || PC->WasInputKeyJustPressed(EKeys::Right) ? 1 : 0)
 				- (PC->WasInputKeyJustPressed(EKeys::A) || PC->WasInputKeyJustPressed(EKeys::Left) ? 1 : 0);
 			// the page's words are baked in when it is built: a change of the language builds it again
-			static FString AlbumLang;
 			const bool bLangChanged = AlbumLang != LyudText::Language();
 			if (bLangChanged)
 			{

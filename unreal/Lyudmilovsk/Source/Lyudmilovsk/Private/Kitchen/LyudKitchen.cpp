@@ -544,7 +544,6 @@ void ULyudKitchen::TickPage(APlayerController* PC)
 	}
 	// the page's words are baked in when it is built: a change of the language (from the menu, under it) builds it again;
 	// OpenPage keeps the widget, the move block and the screen hold it already has
-	static FString PageLang;
 	const bool bLangChanged = !PageLang.IsEmpty() && PageLang != LyudText::Language();
 	PageLang = LyudText::Language();
 	if (bLangChanged)
@@ -748,9 +747,6 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	// out of the hero (Tick without a hero), comes back right instead of staying stale until the pot's next event. Its words
 	// are looked up (and the dish's name formatted into them) only when the state, the step, the dish or the language change,
 	// not every frame the pot is on
-	static int32 WantKey = MIN_int32;
-	static FString WantLang;
-	static FText WantText;
 	const int32 Key = (static_cast<int32>(Pot->State) * 256 + Pot->OpenStep + 1) * 256 + Pot->Recipe;
 	// (a language switch rewrites the line only while it is ours or the slot is free: another prompt up meanwhile keeps it)
 	const ULyudInventoryUI* PotUI = ULyudInventoryUI::Get(this);

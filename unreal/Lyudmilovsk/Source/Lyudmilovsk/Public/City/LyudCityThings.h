@@ -572,6 +572,10 @@ private:
 	int32 PromptedAct = -1;
 	/** The language the prompt line was last written in (a switch writes it again). */
 	FString PromptedLang;
+	/** The languages the game, procedure and book pages were last written in. */
+	FString GameLang;
+	FString ProcLang;
+	FString BookLang;
 	int32 Picked = -1;
 	float PickClock = 0.f;
 	/** Past the town box: nothing is picked until the hero comes back. */

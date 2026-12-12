@@ -2777,7 +2777,6 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: game beat %s %d:%d round %d"), UTF8_TO_TCHAR(LyudCity::GameBeatName(G.Beat)), G.Score, G.OppScore, G.Round);
 	}
 	// the language switched mid-game: the keys and the texts again in the new words (no beat, so no sound)
-	static FString GameLang;
 	const bool bRelang = LyudText::Language() != GameLang;
 	if (bRelang)
 	{
@@ -3310,7 +3309,6 @@ void ULyudCityThings::TickProcedure(AHeroCharacter* Hero, APlayerController* PC,
 		UE_LOG(LogLyudCity, Verbose, TEXT("CityThings: procedure step %d beat %d score %.2f/%d"), G.Step, (int32)G.Beat, G.Score, G.Scored);
 	}
 	// the language switched mid-procedure: the title and the texts again in the new words (no beat, so no fade or jump)
-	static FString ProcLang;
 	const bool bRelang = LyudText::Language() != ProcLang;
 	if (bRelang)
 	{
@@ -4273,7 +4271,6 @@ void ULyudCityThings::TickBook(AHeroCharacter* Hero, APlayerController* PC, bool
 		return;
 	}
 	// the language switched under an open text: the page again in the new words (the title, the page line, the keys)
-	static FString BookLang;
 	if (LyudText::Language() != BookLang)
 	{
 		BookLang = LyudText::Language();
