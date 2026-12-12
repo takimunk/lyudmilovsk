@@ -233,7 +233,13 @@ private:
 	bool Bark(int32 Person, const TCHAR* InEvent);
 	/** The prompt while a kite is out: what the keys do now, and under it what the air is like where the hero stands. */
 	void RefreshPrompt(const AHeroCharacter* H);
-	FText WindLine(const AHeroCharacter* H) const;
+	/** What WindLine says: its key and its number (seconds, turns) or Beaufort force (-1 where it has none). */
+	struct FKiteWindSay { const TCHAR* Key = nullptr; int32 Num = -1; int32 Force = -1; };
+	void WindSay(const AHeroCharacter* H, FKiteWindSay& Out) const;
+	FText WindLine(const FKiteWindSay& In) const;
+	/** The last prompt RefreshPrompt made and what it was made from (kept while the same). */
+	struct FKitePromptMemo { const TCHAR* Keys = nullptr; int32 AskHelper = -1; FKiteWindSay Wind; FString Lang; FText Line; };
+	FKitePromptMemo PromptMemo;
 	void ShowPrompt(const FText& Text);
 	ALyudKite* MakeActor(int32 Shape, int32 Colours, bool bReel);
 	void Park(ALyudKite* Kite);
