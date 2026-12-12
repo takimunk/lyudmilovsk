@@ -1581,12 +1581,15 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 	{
 		// (only the hero picks: a bird the player has become gets no "pick up" line it cannot use)
 		const bool bAimed = bAllowPick && !GetSpecies().FruitItem.IsNone() && UHeroReachComponent::GetForPlayer(this) && AimedFruit() != nullptr;
-		if (bAimed != bPickPrompt)
+		// (written again when the language was switched with the line up, or another prompt took the screen's one slot)
+		ULyudInventoryUI* PickUI = ULyudInventoryUI::Get(this);
+		if (bAimed != bPickPrompt || (bAimed && PickPromptMemo.Lost(PickUI, this)))
 		{
-			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+			if (PickUI)
 			{
 				const FLyudItemDef* Def = ULyudInventory::FindDef(GetSpecies().FruitItem);
-				UI->SetPrompt(this, bAimed && Def ? LyudText::Get(TEXT("ui.pick"), { FStringFormatArg(ULyudInventory::ItemName(Def->Id).ToString()) }) : FText::GetEmpty());
+				PickUI->SetPrompt(this, bAimed && Def ? LyudText::Get(TEXT("ui.pick"), { FStringFormatArg(ULyudInventory::ItemName(Def->Id).ToString()) }) : FText::GetEmpty());
+				PickPromptMemo.Wrote();
 			}
 			bPickPrompt = bAimed;
 		}

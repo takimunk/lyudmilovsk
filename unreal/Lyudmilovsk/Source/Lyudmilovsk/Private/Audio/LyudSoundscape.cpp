@@ -145,6 +145,8 @@ void ULyudSoundscapeSubsystem::SetVolumes(float Master, float Ambience, float Mu
 	AmbienceVolume = FMath::Clamp(Ambience, 0.f, 1.f);
 	MusicVolume = FMath::Clamp(Music, 0.f, 1.f);
 	EffectsVolume = FMath::Clamp(Effects, 0.f, 1.f);
+	// (at once: the menu that moves the sliders may hold the world's tick)
+	FollowLoopSliders();
 }
 
 void ULyudSoundscapeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
@@ -559,9 +561,52 @@ UAudioComponent* ULyudSoundscapeSubsystem::AttachLoop(FName Pool, USceneComponen
 	{
 		return nullptr;
 	}
+	// (never quite zero: a loop started with the sliders at nothing would not be there to turn up when they are moved)
+	const float Given = FMath::Max(Volume * MasterVolume * EffectsVolume, 0.001f);
 	UAudioComponent* A = UGameplayStatics::SpawnSoundAttached(S, Parent, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset,
-		true, Volume * MasterVolume * EffectsVolume, 1.f, 0.f, NearAttenuation, nullptr, false);
+		true, Given, 1.f, 0.f, NearAttenuation, nullptr, false);
+	if (A)
+	{
+		// kept, so that a slider moved in the menu reaches a loop that is already playing (FollowLoopSliders): the projector's
+		// whirr, a campfire, a lift's hum stayed at the level of the moment they started
+		if (HeldLoops.Num() == HeldLoops.Max())
+		{
+			// before the array grows: the loops released since go (so it stays as long as the loops alive, not as all ever started)
+			HeldLoops.RemoveAllSwap([](const FHeldLoop& H) { return !H.Loop.IsValid(); }, EAllowShrinking::No);
+		}
+		FHeldLoop& Held = HeldLoops.AddDefaulted_GetRef();
+		Held.Loop = A;
+		Held.Asked = Volume;
+		Held.Given = Given;
+	}
 	return A;
+}
+
+void ULyudSoundscapeSubsystem::FollowLoopSliders()
+{
+	const float Sliders = MasterVolume * EffectsVolume;
+	if (Sliders == HeldLoopSliders)
+	{
+		return;
+	}
+	HeldLoopSliders = Sliders;
+	for (int32 I = HeldLoops.Num() - 1; I >= 0; --I)
+	{
+		FHeldLoop& Held = HeldLoops[I];
+		UAudioComponent* A = Held.Loop.Get();
+		if (!A)
+		{
+			HeldLoops.RemoveAtSwap(I, EAllowShrinking::No);
+			continue;
+		}
+		// still at the multiplier it was given here: nobody else drives it (the flight home's loops, the dunes' heartbeat and
+		// the boats' motors set theirs every frame with the sliders in it, and are left to it)
+		if (FMath::IsNearlyEqual(A->VolumeMultiplier, Held.Given, 1.e-4f))
+		{
+			Held.Given = FMath::Max(Held.Asked * Sliders, 0.001f);
+			A->SetVolumeMultiplier(Held.Given);
+		}
+	}
 }
 
 void ULyudSoundscapeSubsystem::ReleaseLoop(UAudioComponent* Loop, float FadeSeconds)
@@ -1485,6 +1530,8 @@ void ULyudSoundscapeSubsystem::Tick(float DeltaTime)
 		return;
 	}
 	PlayTime += DeltaTime;
+	// (the sliders are public properties: one compare a tick catches a write that did not come through SetVolumes)
+	FollowLoopSliders();
 	UpdateListener();
 	TreeTimer -= DeltaTime;
 	if (TreeTimer <= 0.f)

@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "LyudSave.h"
 #include "Plants/PlantModel.h"
+#include "UI/LyudPromptMemo.h"
 #include "ProceduralPlant.generated.h"
 
 class AFallenFruit;
@@ -177,6 +178,8 @@ private:
 	/** The fallen fruit of this tree the player looks at, within PickDistance; null if none. */
 	AFallenFruit* AimedFruit() const;
 	bool bPickPrompt = false;
+	/** The line's language and slot: written again after a language switch, or when another prompt took the one slot. */
+	FLyudPromptMemo PickPromptMemo;
 
 	/** Everything that grows, raised to the pot's soil when it has one. */
 	UPROPERTY(VisibleAnywhere, Category = "Plant") TObjectPtr<USceneComponent> Body;

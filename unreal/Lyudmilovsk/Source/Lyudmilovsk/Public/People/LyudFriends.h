@@ -6,6 +6,7 @@
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
 #include "World/LyudFrontEnd.h"
+#include "UI/LyudPromptMemo.h"
 #include "LyudFriends.generated.h"
 
 class AActor;
@@ -200,6 +201,8 @@ private:
 	 *  softly (see IsOffering). */
 	int32 OfferedPerson = -1;
 	bool bOfferTalk = false;
+	/** The offer line's language and slot: written again after a language switch, or when another prompt took the one slot. */
+	FLyudPromptMemo OfferMemo;
 	bool bOfferSoft = false;
 	double RefusedUntil = 0.0;
 

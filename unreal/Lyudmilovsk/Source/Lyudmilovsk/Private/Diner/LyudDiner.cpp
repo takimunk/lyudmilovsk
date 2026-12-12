@@ -277,15 +277,18 @@ void ALyudDinerDish::SetPoured(float Share)
 
 void ALyudDinerDish::ShowPrompt(bool bOn)
 {
-	if (bOn == bPrompted)
+	// (written again when the language was switched with the line up, or the slot fell empty after another prompt took it)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (bOn == bPrompted && !(bOn && PromptMemo.Lost(UI, this)))
 	{
 		return;
 	}
 	bPrompted = bOn;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, bOn ? LyudText::Get(IsCup() ? TEXT("ui.diner.drink_prompt") : TEXT("ui.diner.eat_prompt"),
 			{ FStringFormatArg(ULyudInventory::ItemName(Def.Item).ToString()) }) : FText::GetEmpty());
+		PromptMemo.Wrote();
 	}
 }
 
@@ -1055,9 +1058,11 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			&& FVector::DotProduct(PC->GetControlRotation().Vector(), (Urn - Eye).GetSafeNormal()) > 0.75f
 			// a door in view takes E (ULyudDoorSubsystem polls it): or one press would open it and pour a paid coffee too
 			&& !(ULyudDoorSubsystem::Get(this) && ULyudDoorSubsystem::Get(this)->DoorInView());
-		if (bAt != bCoffeePrompt && UI)
+		// (written again when the language was switched with the line up, or the slot fell empty after another prompt took it)
+		if ((bAt != bCoffeePrompt || (bAt && CoffeeMemo.Lost(UI, this))) && UI)
 		{
 			UI->SetPrompt(this, bAt ? LyudText::Get(TEXT("ui.diner.coffee_prompt"), { FStringFormatArg(CoffeePrice) }) : FText::GetEmpty());
+			CoffeeMemo.Wrote();
 		}
 		bCoffeePrompt = bAt;
 		if (bAt && ANpcTalkDirector::UsePressed(PC))
@@ -1452,9 +1457,11 @@ void ALyudDiner::TickSeats(float DeltaTime)
 		{
 			SeatLooked = -1;
 		}
-		if ((SeatLooked >= 0) != (Was >= 0) && UI)
+		// (written again when the language was switched with the line up, or the slot fell empty after another prompt took it)
+		if (((SeatLooked >= 0) != (Was >= 0) || (SeatLooked >= 0 && SeatMemo.Lost(UI, SeatPromptKey))) && UI)
 		{
 			UI->SetPrompt(SeatPromptKey, SeatLooked >= 0 ? LyudText::Get(TEXT("ui.diner.sit")) : FText::GetEmpty());
+			SeatMemo.Wrote();
 		}
 	}
 	if (SeatLooked >= 0 && !bBusy && ANpcTalkDirector::UsePressed(PC))

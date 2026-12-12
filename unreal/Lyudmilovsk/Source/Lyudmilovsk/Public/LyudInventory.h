@@ -219,6 +219,9 @@ public:
 	void SetPrompt(const UObject* Key, const FText& Text);
 	/** Whose line the prompt is now (null: none shown). */
 	const UObject* GetPromptOwner() const { return Prompt ? PromptKey.Get() : nullptr; }
+	/** No line is up although there is a screen to show one on: an owner that believes its line up (another owner's replaced it
+	 *  and went away since) writes it again. False without a game viewport (a headless run): nothing to take back there. */
+	bool IsPromptFree() const;
 
 	/** The icon picture of an item for the world (the label on goods), null when it has none. */
 	UTexture2D* IconTexture(FName Id);

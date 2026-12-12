@@ -137,6 +137,17 @@ private:
 	bool bSoundAliasesRead = false;
 	void LoadAliases();
 
+	/** The loops AttachLoop started that are still alive, each with the volume its caller asked for and the multiplier it
+	 *  was last given (asked volume x Master x Effects): when the sliders' product changes, every loop still at that
+	 *  multiplier gets the new one (a caller that sets its loop's multiplier itself has moved it and is left alone). Weak:
+	 *  the callers own and release their loops; dead entries are dropped when the sliders change and before the array grows. */
+	struct FHeldLoop { TWeakObjectPtr<UAudioComponent> Loop; float Asked = 1.f; float Given = 0.f; };
+	TArray<FHeldLoop> HeldLoops;
+	/** Master x Effects as HeldLoops were last given it (-1: none yet). */
+	float HeldLoopSliders = -1.f;
+	/** Tick, SetVolumes: gives the held loops the sliders' product if it changed since the last time. */
+	void FollowLoopSliders();
+
 	// what the bed hears, refreshed at a few Hz
 	FVector Listener = FVector::ZeroVector;
 	FVector ListenerRight = FVector::RightVector;

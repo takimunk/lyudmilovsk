@@ -682,7 +682,8 @@ void ULyudLetters::SetPrompt(ALyudPostbox* Box)
 	// ...and when the language was switched in the menu with the box in view (the line stayed in the old one)
 	static FString OfferedLang;
 	const bool bLangChanged = OfferedLang != LyudText::Language();
-	if (Box == OfferedWeak.Get() && Unread == OfferedUnread && !bLangChanged)
+	// ...and when the slot fell empty: another prompt took the screen's one line and went, the box is still in view
+	if (Box == OfferedWeak.Get() && Unread == OfferedUnread && !bLangChanged && !(Box && UI && UI->IsPromptFree()))
 	{
 		return;
 	}

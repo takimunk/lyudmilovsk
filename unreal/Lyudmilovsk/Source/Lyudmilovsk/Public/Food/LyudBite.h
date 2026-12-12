@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "World/LyudFrontEnd.h"
+#include "UI/LyudPromptMemo.h"
 #include "LyudBite.generated.h"
 
 class AActor;
@@ -134,6 +135,8 @@ private:
 
 	FLyudMeal Meal;
 	bool bActive = false;
+	/** The line's language and slot: written again after a language switch, or when another prompt took the one slot. */
+	FLyudPromptMemo PromptMemo;
 	/** The hero who eats (BeginMeal): Finish takes the hand's hold off him even when he is not the player's pawn any more. */
 	TWeakObjectPtr<class AHeroCharacter> MealHero;
 	EPhase Phase = EPhase::Rest;

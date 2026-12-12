@@ -1418,13 +1418,15 @@ void ULyudEuropaSubsystem::UpdateAction(ACharacter& Hero, APlayerController& PC)
 	}
 	Action = Now;
 	// (and again in the new language when the settings change it under the same prompt)
-	if (Action != ShownPrompt || (!Action.IsEmpty() && PromptLanguage != LyudText::Language()))
+	// (and again when the slot fell empty: another prompt took the screen's one line and went)
+	ULyudInventoryUI* PromptUI = ULyudInventoryUI::Get(this);
+	if (Action != ShownPrompt || (!Action.IsEmpty() && (PromptLanguage != LyudText::Language() || (PromptUI && PromptUI->IsPromptFree()))))
 	{
 		ShownPrompt = Action;
 		PromptLanguage = LyudText::Language();
-		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		if (PromptUI)
 		{
-			UI->SetPrompt(this, Action.IsEmpty() ? FText::GetEmpty() : LyudText::Get(TEXT("ui.europa.") + Action));
+			PromptUI->SetPrompt(this, Action.IsEmpty() ? FText::GetEmpty() : LyudText::Get(TEXT("ui.europa.") + Action));
 		}
 	}
 }

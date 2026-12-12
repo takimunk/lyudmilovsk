@@ -1532,11 +1532,13 @@ void ULyudSpaceflightSubsystem::FImpl::UpdateAction(ULyudSpaceflightSubsystem& O
 		O.Action = Now;
 	}
 	// (and again in the new language when the settings change it under the same prompt)
-	if (Key != O.ShownPrompt || (!Key.IsEmpty() && PromptLanguage != LyudText::Language()))
+	// (and again when the slot fell empty: another prompt took the screen's one line and went)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(&O);
+	if (Key != O.ShownPrompt || (!Key.IsEmpty() && (PromptLanguage != LyudText::Language() || (UI && UI->IsPromptFree()))))
 	{
 		O.ShownPrompt = Key;
 		PromptLanguage = LyudText::Language();
-		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(&O))
+		if (UI)
 		{
 			UI->SetPrompt(&O, Key.IsEmpty() ? FText::GetEmpty() : LyudText::Get(TEXT("ui.flight.") + Key));
 		}

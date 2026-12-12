@@ -4,6 +4,7 @@
 #include "HeroReachComponent.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "World/LyudFrontEnd.h"
+#include "UI/LyudPromptMemo.h"
 #include "LyudHandUse.generated.h"
 
 /** How a thing in the hand was taken to the lips: a click (a small bite, a short puff), a hold (a big bite, a long drag), held on (eating
@@ -156,6 +157,8 @@ private:
 	bool bAttached = false;
 	bool bHidden = false;
 	bool bPrompted = false;
+	/** The line's language and slot: written again after a language switch, or when another prompt took the one slot. */
+	FLyudPromptMemo PromptMemo;
 	/** Interrupt(): the button is ignored until it goes up. */
 	bool bWaitUp = false;
 	bool bReachedLips = false;

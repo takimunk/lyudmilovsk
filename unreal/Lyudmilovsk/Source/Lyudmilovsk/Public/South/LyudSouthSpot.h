@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "North/LyudNorth.h"
+#include "UI/LyudPromptMemo.h"
 #include "LyudSouthSpot.generated.h"
 
 class AHeroCharacter;
@@ -53,4 +54,6 @@ private:
 	TWeakObjectPtr<AHeroCharacter> User;
 	bool bUsing = false;
 	int32 Prompted = 0;
+	/** The line's language and slot: written again after a language switch, or when another prompt took the one slot. */
+	FLyudPromptMemo PromptMemo;
 };

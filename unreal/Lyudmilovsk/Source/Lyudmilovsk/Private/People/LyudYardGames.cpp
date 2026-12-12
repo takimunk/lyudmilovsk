@@ -596,14 +596,17 @@ void ULyudYardGames::OfferChildren()
 
 void ULyudYardGames::Prompt(const FText& Text)
 {
-	if (Text.EqualTo(LastPrompt))
+	// (the same line again when the slot fell empty: another prompt took the screen's one line and went)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld());
+	if (Text.EqualTo(LastPrompt) && !(!Text.IsEmpty() && PromptMemo.Lost(UI, this)))
 	{
 		return;
 	}
 	LastPrompt = Text;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld()))
+	if (UI)
 	{
 		UI->SetPrompt(this, Text);
+		PromptMemo.Wrote();
 	}
 }
 
@@ -612,7 +615,8 @@ void ULyudYardGames::PromptByKey(const TCHAR* Key, int32 Arg)
 	// a held prompt is asked for every frame: its words are looked up (and formatted) only when the key or its number changes
 	// ... or when the language was switched in the menu while the line was up
 	static FString YardPromptLang;
-	const bool bYardLang = Key && YardPromptLang != LyudText::Language();
+	// ... or when the slot fell empty (another prompt took the screen's one line and went)
+	const bool bYardLang = Key && (YardPromptLang != LyudText::Language() || PromptMemo.Lost(ULyudInventoryUI::Get(GetWorld()), this));
 	if (PromptKey == Key && PromptArg == Arg && !bYardLang)
 	{
 		return;

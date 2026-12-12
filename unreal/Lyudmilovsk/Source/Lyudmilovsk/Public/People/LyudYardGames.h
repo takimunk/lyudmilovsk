@@ -9,6 +9,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "World/LyudFrontEnd.h"
+#include "UI/LyudPromptMemo.h"
 #include "LyudYardGames.generated.h"
 
 namespace LyudYard { class FYard; struct FGame; struct FKid; struct FEvent; struct FCandidate; }
@@ -106,6 +107,8 @@ private:
 	float HeroCountShown = -1.f;
 	bool bHeroWasCounting = false;
 	FText LastPrompt;
+	/** The line's language and slot: written again after a language switch, or when another prompt took the one slot. */
+	FLyudPromptMemo PromptMemo;
 	/** PromptByKey's last key (a literal's address: compared, never read) and number. */
 	const TCHAR* PromptKey = nullptr;
 	int32 PromptArg = MIN_int32;

@@ -8,6 +8,7 @@
 #include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "World/LyudFrontEnd.h"
+#include "UI/LyudPromptMemo.h"
 #include "LyudKite.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -261,6 +262,8 @@ private:
 	float ClickIn = 0.f;
 	float PromptIn = 0.f;
 	FString LastPrompt;
+	/** The line's language and slot: written again after a language switch, or when another prompt took the one slot. */
+	FLyudPromptMemo PromptMemo;
 	int32 PrevState = 0;
 	bool bWasSpinning = false;
 	/** These stamps were asked for with this kite out (asked once, not every frame it is up). */

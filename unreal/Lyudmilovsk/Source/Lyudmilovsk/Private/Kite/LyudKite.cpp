@@ -1114,14 +1114,17 @@ void ULyudKiteFlying::Say(const TCHAR* Key, float Seconds)
 void ULyudKiteFlying::ShowPrompt(const FText& Text)
 {
 	const FString& S = Text.ToString();
-	if (!S.IsEmpty() && S == LastPrompt)
+	// (the text is compared, so a language switch shows by itself; the slot is asked: another prompt may have taken it and gone)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld());
+	if (!S.IsEmpty() && S == LastPrompt && !PromptMemo.Lost(UI, this))
 	{
 		return;     // it is on the screen already
 	}
 	LastPrompt = S;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld()))
+	if (UI)
 	{
 		UI->SetPrompt(this, Text);
+		PromptMemo.Wrote();
 	}
 }
 

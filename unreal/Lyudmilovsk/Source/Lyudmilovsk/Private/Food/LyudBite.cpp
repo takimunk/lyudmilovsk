@@ -85,6 +85,7 @@ bool ULyudBiteSubsystem::BeginMeal(const FLyudMeal& InMeal)
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(this, LyudText::Get(Meal.Utensil == ELyudUtensil::Cup ? TEXT("ui.eat.prompt_drink") : TEXT("ui.eat.prompt")));
+		PromptMemo.Wrote();
 	}
 	return true;
 }
@@ -211,6 +212,13 @@ void ULyudBiteSubsystem::Tick(float DeltaTime)
 	{
 		Finish(false);
 		return;
+	}
+	// the meal's line stays up from BeginMeal to Finish: written again when the language was switched meanwhile, or another
+	// prompt took the screen's one slot (the seat's, a thing on the table)
+	if (ULyudInventoryUI* MealUI = ULyudInventoryUI::Get(this); PromptMemo.Lost(MealUI, this))
+	{
+		MealUI->SetPrompt(this, LyudText::Get(Meal.Utensil == ELyudUtensil::Cup ? TEXT("ui.eat.prompt_drink") : TEXT("ui.eat.prompt")));
+		PromptMemo.Wrote();
 	}
 	// the button, polled (never consumed); no eating while a screen is up
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);

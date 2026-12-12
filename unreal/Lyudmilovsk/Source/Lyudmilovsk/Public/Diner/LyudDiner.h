@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "LyudSave.h"
+#include "UI/LyudPromptMemo.h"
 #include "LyudDiner.generated.h"
 
 class ALyudDiner;
@@ -87,6 +88,8 @@ private:
 	bool bEating = false;
 	bool bReady = true;
 	bool bPrompted = false;
+	/** The line's language and slot: written again after a language switch, or when another prompt took the one slot. */
+	FLyudPromptMemo PromptMemo;
 	float EmptyFor = 0.f;
 	/** Seconds it has stood unfinished with the hero far from it (cleared away after a while, as an empty one is). */
 	float LeftAloneFor = 0.f;
@@ -224,6 +227,10 @@ private:
 	float StateEvery = 0.f;
 	FString SignLanguage;
 	bool bCoffeePrompt = false;
+	/** The line's language and slot: written again after a language switch, or when another prompt took the one slot. */
+	FLyudPromptMemo CoffeeMemo;
+	/** The line's language and slot: written again after a language switch, or when another prompt took the one slot. */
+	FLyudPromptMemo SeatMemo;
 
 	EPour Pour = EPour::None;
 	float PourT = 0.f;

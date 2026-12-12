@@ -19,6 +19,7 @@
 #include "LyudGameMenu.h"
 #include "LyudSave.h"
 #include "LyudText.h"
+#include "UI/LyudPromptMemo.h"
 #include "Birds/BirdFeeder.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
@@ -1320,6 +1321,28 @@ void ULyudInventoryUI::SetPrompt(const UObject* Key, const FText& Text)
 	}
 	PromptKey = Key;
 	Prompt->SetText(Text);
+}
+
+bool FLyudPromptMemo::Lost(const ULyudInventoryUI* UI, const UObject* Owner) const
+{
+	if (!UI)
+	{
+		return false;
+	}
+	const UObject* SlotOwner = UI->GetPromptOwner();
+	return SlotOwner && SlotOwner == Owner ? WroteLanguage != LyudText::Language() : UI->IsPromptFree();
+}
+
+void FLyudPromptMemo::Wrote()
+{
+	WroteLanguage = LyudText::Language();
+}
+
+bool ULyudInventoryUI::IsPromptFree() const
+{
+	const UWorld* World = GetWorld();
+	// (a line whose owner was destroyed without clearing it counts as none: SetPrompt replaces it the same way)
+	return World && World->GetGameViewport() && (!Prompt.IsValid() || !PromptKey.IsValid());
 }
 
 UTexture2D* ULyudInventoryUI::IconTexture(FName Id)

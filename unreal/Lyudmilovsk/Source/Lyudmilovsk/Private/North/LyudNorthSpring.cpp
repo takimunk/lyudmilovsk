@@ -439,13 +439,15 @@ void ALyudNorthSpring::Tick(float DeltaTime)
 void ALyudNorthSpring::SetPrompt(int32 Mode)
 {
 	// the same words in the same language: nothing to do (a language switch while it is up puts them up again)
-	if (Mode == Prompted && (Mode == 0 || PromptLanguage == LyudText::Language()))
+	// (nor when the slot fell empty, another prompt having taken the screen's one line and gone: the words are put up again)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (Mode == Prompted && (Mode == 0 || (PromptLanguage == LyudText::Language() && !(UI && UI->IsPromptFree()))))
 	{
 		return;
 	}
 	Prompted = Mode;
 	PromptLanguage = LyudText::Language();
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Mode == 1 ? LyudText::Get(TEXT("ui.north.spring_sit"))
 			: Mode == 2 ? LyudText::Get(TEXT("ui.north.spring_out")) : FText::GetEmpty());

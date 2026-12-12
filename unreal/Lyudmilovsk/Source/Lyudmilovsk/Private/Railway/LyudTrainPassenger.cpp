@@ -253,7 +253,8 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 		}
 	}
 	const int32 Fare = Model ? Model->Fare : 5;
-	if ((Near != PromptBox || (Near >= 0 && PromptBoxLanguage != LyudText::Language())) && UI)
+	// (written again when the slot fell empty: another prompt took the screen's one line and went)
+	if (UI && (Near != PromptBox || (Near >= 0 && (PromptBoxLanguage != LyudText::Language() || UI->IsPromptFree()))))
 	{
 		PromptBox = Near;
 		PromptBoxLanguage = LyudText::Language();

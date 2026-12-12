@@ -185,12 +185,13 @@ void ULyudBenchSit::SetPrompt(int32 What)
 	static FString BenchPromptLang;
 	const bool bLangChanged = BenchPromptLang != LyudText::Language();
 	BenchPromptLang = LyudText::Language();
-	if (What == PromptShown && !bLangChanged)
+	// (and so does a slot fallen empty: another prompt took the screen's one line and went, the bench's is still meant)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (What == PromptShown && !bLangChanged && !(What != 0 && UI && UI->IsPromptFree()))
 	{
 		return;
 	}
 	PromptShown = What;
-	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (!UI)
 	{
 		return;

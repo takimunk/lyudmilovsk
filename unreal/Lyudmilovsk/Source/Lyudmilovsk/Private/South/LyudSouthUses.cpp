@@ -163,14 +163,17 @@ void ALyudSouthUse::SetAwake(bool bInAwake, bool bInNear)
 
 void ALyudSouthUse::SetPrompt(const TCHAR* Key)
 {
-	if (Key == Prompted)
+	// (written again when the language was switched with the line up, or the slot fell empty after another prompt took it)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (Key == Prompted && !(Key && PromptMemo.Lost(UI, this)))
 	{
 		return;
 	}
 	Prompted = Key;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Key ? LyudText::Get(Key) : FText::GetEmpty());
+		PromptMemo.Wrote();
 	}
 }
 
