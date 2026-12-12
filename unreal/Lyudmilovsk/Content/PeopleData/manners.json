@@ -121,6 +121,7 @@
     {"id": "sway", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_organ"], "seconds": [15, 40], "weight": 6.0, "cooldown": 6, "from": "weekend_fair"},
     {"id": "wave", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_organ"], "seconds": [3, 5], "weight": 1.0, "cooldown": 80, "from": "weekend_fair"},
     {"id": "point", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_organ"], "seconds": [2, 3], "weight": 0.5, "cooldown": 180, "from": "weekend_fair"},
+    {"id": "ice_cream", "poses": ["sit"], "doing": ["wfair_with_table"], "force": 1, "prop": "candy_apple", "from": "weekend_fair"},
     {"id": "check_watch", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_chain", "wfair_boats"], "seconds": [3, 4], "weight": 1.5, "cooldown": 45, "from": "weekend_fair"},
     {"id": "hands_back", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_chain", "wfair_boats"], "seconds": [15, 40], "weight": 2.0, "cooldown": 30, "from": "weekend_fair"},
     {"id": "fold_arms", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_chain", "wfair_boats"], "seconds": [10, 25], "weight": 1.5, "cooldown": 40, "from": "weekend_fair"},

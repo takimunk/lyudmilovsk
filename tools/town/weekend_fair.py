@@ -119,6 +119,13 @@ ACTIVITIES_ROWS = [
     '{"id": "wfair_ride_boats", "places": ["wfair_boats"], "slots": ["ride_seat"], "pose": "sit", "minutes": [3, 3], "hours": [10.2, 21.6], "ages": [8, 50], "meets": {"fun": 1.0, "social": 0.4}, "costs": {"tired": 0.05}, "base": 0.25, "trait": "active", "when": "wfair_open", "cycle": [100, 50, 60]}',
     '{"id": "wfair_game", "places": ["wfair_game"], "slots": ["game_spot"], "pose": "stand", "minutes": [4, 10], "hours": [10.2, 21.6], "ages": [6, 200], "meets": {"fun": 0.9, "social": 0.3}, "base": 0.1, "trait": "gamer", "when": "wfair_open"}',
     '{"id": "wfair_listen", "places": ["wfair_organ"], "slots": ["listen_spot"], "pose": "look", "minutes": [6, 20], "hours": [10.2, 21.7], "ages": [3, 200], "meets": {"fun": 0.7, "social": 0.4, "mind": 0.2}, "base": 0.1, "trait": "studious", "when": "wfair_open"}',
+    # a friend at the fair with the hero (docs/weekend_fair.md "With a friend", ULyudFriends::TickFair): never chosen by
+    # anybody ("free": 0), only ordered by the game: walk the lane at the hero's side, take the seat next to his on the chain
+    # swing (seat 1) or the place across his boat (seat 1), sit beside him at the long table
+    '{"id": "wfair_with", "places": ["wfair"], "slots": ["friend_spot"], "pose": "stand", "minutes": [4, 6], "ages": [5, 200], "meets": {"fun": 0.8, "social": 0.8}, "free": 0, "when": "wfair_open"}',
+    '{"id": "wfair_with_chain", "places": ["wfair_chain"], "slots": ["friend_seat"], "pose": "sit", "minutes": [3, 3], "ages": [5, 200], "meets": {"fun": 1.0, "social": 0.6}, "free": 0, "when": "wfair_open", "cycle": [110, 70, 30]}',
+    '{"id": "wfair_with_boats", "places": ["wfair_boats"], "slots": ["friend_seat"], "pose": "sit", "minutes": [3, 3], "ages": [5, 200], "meets": {"fun": 1.0, "social": 0.6}, "free": 0, "when": "wfair_open", "cycle": [100, 50, 60]}',
+    '{"id": "wfair_with_table", "places": ["wfair_table"], "slots": ["table_seat"], "pose": "sit", "minutes": [10, 10], "ages": [5, 200], "meets": {"hunger": 0.6, "social": 0.8}, "free": 0, "when": "wfair_open"}',
     '{"id": "fair_ride_carousel", "places": ["fair_carousel"], "slots": ["ride_seat"], "pose": "sit", "minutes": [4, 4], "hours": [10.2, 20.6], "ages": [3, 70], "meets": {"fun": 1.0, "social": 0.3}, "base": 0.1, "trait": "active", "when": "fair_rides", "cycle": [150, 90, 0]}',
     '{"id": "fair_ride_wheel", "places": ["fair_wheel"], "slots": ["ride_seat"], "pose": "sit", "minutes": [4, 4], "hours": [10.2, 20.6], "ages": [5, 200], "meets": {"fun": 0.9, "nature": 0.5, "social": 0.3}, "base": 0.1, "trait": "nature", "when": "fair_rides", "cycle": [150, 90, 120]}',
 ]
@@ -158,6 +165,7 @@ MANNER_ROWS = [
     '{"id": "wave", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_organ"], "seconds": [3, 5], "weight": 1.0, "cooldown": 80}',
     '{"id": "point", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_organ"], "seconds": [2, 3], "weight": 0.5, "cooldown": 180}',
     # the ride operators between goes (the go's start and end are ALyudFunfair's React): timing, watching the riders
+    '{"id": "ice_cream", "poses": ["sit"], "doing": ["wfair_with_table"], "force": 1, "prop": "candy_apple"}',
     '{"id": "check_watch", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_chain", "wfair_boats"], "seconds": [3, 4], "weight": 1.5, "cooldown": 45}',
     '{"id": "hands_back", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_chain", "wfair_boats"], "seconds": [15, 40], "weight": 2.0, "cooldown": 30}',
     '{"id": "fold_arms", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_chain", "wfair_boats"], "seconds": [10, 25], "weight": 1.5, "cooldown": 40}',
@@ -165,7 +173,8 @@ MANNER_ROWS = [
 ]
 MANNER_MARK = ', "from": "weekend_fair"}'
 PLACE_IDS = (["P-WFAIR"] + ["P-WFAIR-" + t.upper() for t, _ in STALLS]
-             + ["P-WFAIR-CASH", "P-WFAIR-CANS", "P-WFAIR-LUCK", "P-WFAIR-RINGS", "P-WFAIR-ORGAN", "P-WFAIR-CHAIN", "P-WFAIR-BOATS", "P-RIDE-CAROUSEL", "P-RIDE-WHEEL"])
+             + ["P-WFAIR-CASH", "P-WFAIR-CANS", "P-WFAIR-LUCK", "P-WFAIR-RINGS", "P-WFAIR-ORGAN", "P-WFAIR-CHAIN", "P-WFAIR-BOATS", "P-WFAIR-TABLE",
+                "P-RIDE-CAROUSEL", "P-RIDE-WHEEL"])
 EXTRA_IDS = (["P-WFAIR-" + t.upper() for t, _ in STALLS]
              + ["P-WFAIR-CASH", "P-WFAIR-CANS", "P-WFAIR-LUCK", "P-WFAIR-RINGS", "P-WFAIR-TABLE", "P-WFAIR-ORGAN", "P-WFAIR-CHAIN",
                 "P-WFAIR-BOATS", "P-WFAIR-LOOK", "P-RIDE-WHEEL"])
@@ -271,15 +280,16 @@ def wheel_seats(ride):
     return out
 
 
-def ride_place(pid, kind, at, seats, gate, seat_h, staff=None, first=1):
-    """A ride's seats (seat 0 is the hero's: the town takes the others), everyone's way on through the gate."""
+def ride_place(pid, kind, at, seats, gate, seat_h, staff=None, first=1, friend=None):
+    """A ride's seats (seat 0 is the hero's: the town takes the others), everyone's way on through the gate. Seat `friend` is
+    kept for a friend who came with the hero (kind friend_seat: only the game's order sends anybody there)."""
     slots = []
     if staff:
         slots.append(slot("staff", staff[0], staff[1], tag="ride_operator"))
     for n, (p, yaw) in enumerate(seats):
-        if n < first:
+        if n < first and n != friend:
             continue
-        s = slot("ride_seat", p, yaw)
+        s = slot("friend_seat" if n == friend else "ride_seat", p, yaw)
         s["height"] = seat_h
         s["seat"] = n
         s["approach"] = r2(gate)
@@ -296,6 +306,12 @@ def lane_place(taken):
         s = slot("stand", W(a, i), NORTH_YAW if k % 2 else NORTH_YAW + 180.0)
         s["capacity"] = 3
         slots.append(s)
+    # a friend who came with the hero keeps to his side at spots of their own (the town's crowd fills the stand spots), one
+    # beside each stand spot and one by the cash booth where they wait for him
+    for k in range(17):
+        s = slot("friend_spot", W(-64.0 + k * 8.0, LANE_I + (1.9 if k % 2 else -1.9)), NORTH_YAW if k % 2 else NORTH_YAW + 180.0)
+        slots.append(s)
+    slots.append(slot("friend_spot", W(CASH[0] + 3.2, CASH[1] - 2.7), IN_YAW + 30.0))
     watch = [(CHAIN_AT[0] + d, CHAIN_AT[1] - 7.0, IN_YAW) for d in (-5.2, -3.6, 3.6, 5.2)] + [(BOATS_AT[0] + d, 17.4, IN_YAW) for d in (-4.6, -3.2, 3.2, 4.6)]
     for a, i, yaw in watch:
         slots.append(slot("watch_spot", W(a, i), yaw))
@@ -306,6 +322,22 @@ def lane_place(taken):
         if s["kind"] != "stand" and min(math.hypot(s["pos"][0] - q[0], s["pos"][1] - q[1]) for q in taken) < 0.7:
             sys.exit("weekend_fair: a %s at %s stands on a prop" % (s["kind"], s["pos"]))
     return place("P-WFAIR", "wfair", W(0.0, LANE_I), NORTH_YAW, slots)
+
+
+def table_place():
+    """The long table for the people's life: only a friend who came with the hero sits there (wfair_with_table, by the game's
+    order beside him: UPeopleLifeSubsystem::SitBeside). Each bench has a seat either side of its middle, where the hero sits
+    (the city thing's seats table_town and table_sea)."""
+    at = W(*TABLE)
+    slots = []
+    for face, side in ((SEA_YAW, 0.62), (IN_YAW, -0.62)):
+        mid = off(at, IN_YAW, side)
+        for d in (-0.62, 0.62):
+            s = slot("table_seat", off(mid, NORTH_YAW, d), face)
+            s["height"] = 0.45
+            s["approach"] = r2(off(off(mid, NORTH_YAW, d), IN_YAW, 0.55 if side > 0 else -0.55))     # behind the bench, away from the table
+            slots.append(s)
+    return place("P-WFAIR-TABLE", "wfair_table", at, NORTH_YAW, slots)
 
 
 # --- the game's file ---------------------------------------------------------------------------------------------
@@ -597,10 +629,12 @@ def build():
     listen = [s for s in listen if min(math.hypot(s["pos"][0] - q[0], s["pos"][1] - q[1]) for q in taken_xy) >= 0.8]
     new.append(place("P-WFAIR-ORGAN", "wfair_organ", c, SEA_YAW, [slot("staff", off(c, SEA_YAW, 0.45, 0.95), SEA_YAW - 20.0, tag="organ_grinder")] + listen, ["organ_grinder"]))
     cc, cs = chain_seats()
-    new.append(ride_place("P-WFAIR-CHAIN", "wfair_chain", cc, cs, chain_gate(), CHAIN["seat_h"], (off(cc, SEA_YAW, 6.0, 3.2), IN_YAW + 60.0)))
+    # seat 1, the chair next to the hero's, is a friend's who came with him
+    new.append(ride_place("P-WFAIR-CHAIN", "wfair_chain", cc, cs, chain_gate(), CHAIN["seat_h"], (off(cc, SEA_YAW, 6.0, 3.2), IN_YAW + 60.0), friend=1))
     bc, bs = boat_seats()
-    # boat 0 is the hero's (both its seats): the town takes boats 1 and 2
-    new.append(ride_place("P-WFAIR-BOATS", "wfair_boats", bc, bs, boats_gate(), BOATS["seat_h"], (off(bc, SEA_YAW, 5.0, -3.9), IN_YAW - 60.0), first=2))
+    # boat 0 is the hero's (both its seats; the one across from him, seat 1, a friend's who came with him): the town takes boats 1 and 2
+    new.append(ride_place("P-WFAIR-BOATS", "wfair_boats", bc, bs, boats_gate(), BOATS["seat_h"], (off(bc, SEA_YAW, 5.0, -3.9), IN_YAW - 60.0), first=2, friend=1))
+    new.append(table_place())
     new.append(ride_place("P-RIDE-CAROUSEL", "fair_carousel", car["at"], carousel_seats(car), carousel_gate(car), CAROUSEL["seat_h"]))
     new.append(ride_place("P-RIDE-WHEEL", "fair_wheel", whl["at"], wheel_seats(whl), wheel_gate(whl), WHEEL["seat_h"]))
     assert [p["id"] for p in new] == PLACE_IDS, [p["id"] for p in new]

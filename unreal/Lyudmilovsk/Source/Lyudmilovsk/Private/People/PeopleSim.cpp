@@ -6043,7 +6043,7 @@ namespace LyudPeople
 		}
 	}
 
-	bool FWorld::Order(int Person, const std::string& Activity, const std::string& PlaceId)
+	bool FWorld::Order(int Person, const std::string& Activity, const std::string& PlaceId, const V3* Near)
 	{
 		if (Person < 0 || Person >= (int)People.size())
 		{
@@ -6067,7 +6067,7 @@ namespace LyudPeople
 			{
 				continue;
 			}
-			const float D = (Slots[S].Approach - Where(P)).Len2D() - (Slots[S].Tag == P.ClubSeat ? 1000.f : 0.f);
+			const float D = (Slots[S].Approach - (Near ? *Near : Where(P))).Len2D() - (Slots[S].Tag == P.ClubSeat ? 1000.f : 0.f);
 			if (D < BestD)
 			{
 				BestD = D;

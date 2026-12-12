@@ -799,8 +799,9 @@ namespace LyudPeople
 		std::string Describe(int Id) const;
 		/** What each activity would score for them now (debug). */
 		std::string Scores(int Id) const;
-		/** Forces an activity now (tests, console): goes there and does it. */
-		bool Order(int Person, const std::string& Activity, const std::string& PlaceId = std::string());
+		/** Forces an activity now (tests, console): goes there and does it, at the fitting slot nearest them (or nearest Near:
+		 *  a friend at the fair keeping to the hero's side, docs/weekend_fair.md "With a friend"). */
+		bool Order(int Person, const std::string& Activity, const std::string& PlaceId = std::string(), const V3* Near = nullptr);
 		/** A friend comes to sit beside the player (docs/friends.md): the free seat nearest Pos (metres) within MaxDist that
 		 *  some sitting activity of theirs fits, for Minutes; false if there is none. The seat the player is on is left out
 		 *  (nearer than 0.35 m to Pos). */
