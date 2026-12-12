@@ -821,6 +821,7 @@ void ULyudBodyAnimInstance::ResetForNewPerson()
 	Lean = FVector2D::ZeroVector;
 	Exertion = 0.f;
 	bCandidateGiven = false;
+	CandidateUntil = -1.f;
 	bAttending = false;
 	SpeakStart = -1.f;
 	bChatter = false;
@@ -859,7 +860,7 @@ void ULyudBodyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		return;
 	}
 	Clock += DeltaSeconds;
-	if (!bCandidateGiven)
+	if (!bCandidateGiven && Clock >= CandidateUntil)
 	{
 		// nobody said what to look at: the player, when near (6 m)
 		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);

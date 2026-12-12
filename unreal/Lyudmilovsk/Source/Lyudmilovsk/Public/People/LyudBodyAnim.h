@@ -176,8 +176,11 @@ public:
 	/** Something worth a look (world cm), instead of the player's eyes when within 6 m (the default). Call every frame;
 	 *  bValid false = nothing. */
 	void SetLookCandidate(const FVector& Where, bool bValid);
+	/** The candidate last given stays the one looked at for Seconds without being given again each frame (ANpcBody::LookAtPoint:
+	 *  a kite's owner looking up at it, given every 2.5 s; it held for one update, then the look went back to the player). */
+	void HoldLookCandidate(float Seconds) { CandidateUntil = Clock + Seconds; }
 	/** Back to looking at the player now and then by itself. */
-	void ClearLookCandidate() { bCandidateGiven = false; }
+	void ClearLookCandidate() { bCandidateGiven = false; CandidateUntil = -1.f; }
 	/** Asleep or lying with closed eyes. */
 	void SetEyesShut(bool bShut) { bEyesShut = bShut; }
 	/** Talking with someone without a voice line: the mouth moves on its own. */
@@ -263,6 +266,7 @@ private:
 	FVector Candidate = FVector::ZeroVector;
 	bool bCandidate = false;
 	bool bCandidateGiven = false;
+	float CandidateUntil = -1.f;
 	bool bAttending = false;
 	float AttendUntil = 0.f;
 	float WanderAt = 0.f;

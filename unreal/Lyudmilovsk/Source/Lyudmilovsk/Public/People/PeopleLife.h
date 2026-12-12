@@ -670,6 +670,8 @@ private:
 	float MannerSince = 0.f, MannerLeft = -1.f;
 	bool bMannerLeft = false;
 	bool bLookGiven = false;
+	/** LookAtPoint's look lasts until then (Clock). */
+	float LookGivenUntil = -1.f;
 	bool bStandPlaced = false;
 	/** The gesture of the manner for this pose (none in a transition, asleep, at a computer, on a bike); true if a clip of
 	 *  its own was played for it. Then the prop into the hands. */

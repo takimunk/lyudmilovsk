@@ -3026,14 +3026,18 @@ void ANpcBody::LookAtPoint(const FVector& Where, float Seconds)
 	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 	{
 		Anim->SetLookCandidate(Where, true);
+		Anim->HoldLookCandidate(Seconds);
 		Anim->Attend(Seconds);
 		bLookGiven = true;
+		LookGivenUntil = Clock + Seconds;
 	}
 }
 
 void ANpcBody::LookAtNothing()
 {
-	if (bLookGiven)
+	// (a look given for some seconds by somebody else, the kite's owner up at it, a friend's host at the hero, is not
+	// taken back by the town's every frame for whoever has no look of their manner's)
+	if (bLookGiven && Clock >= LookGivenUntil)
 	{
 		bLookGiven = false;
 		if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
@@ -3466,6 +3470,7 @@ void ANpcBody::ResetForNewPerson()
 	SetPutDown(nullptr, FVector::ZeroVector, FRotator::ZeroRotator);
 	bShownValid = false;
 	bLookGiven = false;
+	LookGivenUntil = -1.f;
 	ChatterUntil = 0.f;
 	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 	{
