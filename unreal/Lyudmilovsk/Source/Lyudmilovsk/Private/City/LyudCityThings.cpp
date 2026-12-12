@@ -1290,7 +1290,9 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	{
 		return;
 	}
-	const LyudCity::FWhen Now = LyudCityThingsImpl::When(World);
+	// after a procedure the act is asked at the time the scene began: one that ran past closing time (or a time boundary)
+	// was scored, its result page given, and then the act refused
+	const LyudCity::FWhen Now = bRunAfterProc ? Model->ProcBegan() : LyudCityThingsImpl::When(World);
 	const LyudCity::FThing& T = Model->Things[Thing];
 	const bool bShutWords = Model->ActIndexNow(Thing, Now, bOpenAllHours) != T.Act;
 	// a film, a play or the TV from a sofa: sit down first (not from the console, which runs things from anywhere)
