@@ -1145,11 +1145,20 @@ void ULyudKiteFlying::ShowPrompt(const FText& Text)
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld());
 	// on the screen already, unless another prompt (a door, a bench) took the slot meanwhile and let it go: then it is put
 	// back, else the kite's line stayed gone until it changed
-	if (!S.IsEmpty() && S == LastPrompt && !(UI && !UI->GetPromptOwner()))
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (!S.IsEmpty() && S == LastPrompt && !(UI && !LineOwner))
+	{
+		return;
+	}
+	// the same line in a new language (a switch in the menu) is not put over another line that holds the slot (it took the
+	// slot from it): it is said once the slot is free
+	const FString& Lang = LyudText::Language();
+	if (!S.IsEmpty() && !LastPrompt.IsEmpty() && Lang != LastPromptLang && LineOwner && LineOwner != this)
 	{
 		return;
 	}
 	LastPrompt = S;
+	LastPromptLang = Lang;
 	if (UI)
 	{
 		UI->SetPrompt(this, Text);

@@ -271,6 +271,7 @@ private:
 	float ClickIn = 0.f;
 	float PromptIn = 0.f;
 	FString LastPrompt;
+	FString LastPromptLang;             // the language LastPrompt was in
 	int32 PrevState = 0;
 	bool bWasSpinning = false;
 	/** These stamps were asked for with this kite out (asked once, not every frame it is up). */
