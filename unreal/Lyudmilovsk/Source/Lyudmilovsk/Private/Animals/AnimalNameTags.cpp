@@ -18,6 +18,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "HeroCharacter.h"
 #include "HeroSeat.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
@@ -168,6 +169,11 @@ bool AAnimalNameTags::PlayerBusy() const
 		return true;
 	}
 	if (UBirdFlightSubsystem::IsBird(this))     // as a bird E is the peck
+	{
+		return true;
+	}
+	// from the saddle or with a bicycle led by hand E is the bike's (one press got him off or on and called her too)
+	if (const AHeroCharacter* Rider = Cast<AHeroCharacter>(Pawn); Rider && (Rider->IsOnBike() || Rider->IsLeadingBike()))
 	{
 		return true;
 	}
