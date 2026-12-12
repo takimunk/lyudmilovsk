@@ -100,6 +100,10 @@ namespace LyudSailKit
 	 *  model is spawned; null when there is no such person or they have no model. InOutId: their people-life id (-1 =
 	 *  look it up by the key). */
 	ANpcBody* SpawnBody(AActor* Boat, FName PersonKey, int32& InOutId);
+	/** Whether SpawnBody may be called now: the person's model (and the shared clips) are in memory, else their loading is
+	 *  started in the background and it says no (ask again next frame: Setup's load of a model would stall the frame).
+	 *  True too when SpawnBody would fail at once (no such person, no model). */
+	bool BodyReady(AActor* Boat, FName PersonKey, int32& InOutId);
 	/** Gives the person back to the life and destroys the boat's body. */
 	void ReleaseBody(AActor* Boat, TWeakObjectPtr<ANpcBody>& Body, int32& Id);
 	/** The life jacket on a body's chest (the clips part's worn prop, else part C's mesh), kept by the body's actor. */
