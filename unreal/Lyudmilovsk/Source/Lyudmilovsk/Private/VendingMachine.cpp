@@ -522,14 +522,20 @@ void AVendingMachine::Tick(float DeltaSeconds)
 		const ULyudInventory* Inv = ULyudInventory::Get(this);
 		// the prompt's words change only with the choice, the money or the language: format them only then
 		const int32 Rubles = Inv ? Inv->Rubles : -1;
-		if (!bPromptShown || Flavor != PromptSel || Rubles != PromptRubles || PromptLanguage != LyudText::Language())
+		const bool bChanged = !bPromptShown || Flavor != PromptSel || Rubles != PromptRubles || PromptLanguage != LyudText::Language();
+		if (bChanged)
 		{
 			PromptCache = PromptFor(Flavor);
 			PromptSel = Flavor;
 			PromptRubles = Rubles;
 			PromptLanguage = LyudText::Language();
 		}
-		UI->SetPrompt(this, PromptCache);
+		// put up on a change, and again once the line is free after another prompt took it: not every frame, or the
+		// machine and that prompt (a bird feeder beside it) traded the one slot every frame
+		if (bChanged || !UI->GetPromptOwner())
+		{
+			UI->SetPrompt(this, PromptCache);
+		}
 		bPromptShown = true;
 		// one press buys at one machine (two side by side may both be looked at)
 		static uint64 LastBuyFrame = 0;
