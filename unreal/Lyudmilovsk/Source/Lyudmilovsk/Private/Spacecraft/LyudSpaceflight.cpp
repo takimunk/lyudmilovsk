@@ -1321,7 +1321,10 @@ void ULyudSpaceflightSubsystem::FImpl::SetWheel(ULyudSpaceflightSubsystem& O, bo
 void ULyudSpaceflightSubsystem::FImpl::UpdateAction(ULyudSpaceflightSubsystem& O, ACharacter& Hero, APlayerController& PC)
 {
 	const bool bNearHatch = bBuilt && FVector::DistSquared(Hero.GetActorLocation(), O.Cabin->HatchExit()) < FMath::Square(500.0);
-	if (bBuilt && !Move.bOn && (O.bAboard || bNearHatch))
+	// (not from the saddle or with a bicycle led by hand at the hatch: E there is the bike's, one press got him off and in)
+	const AHeroCharacter* Rider = Cast<AHeroCharacter>(&Hero);
+	const bool bBike = Rider && (Rider->IsOnBike() || Rider->IsLeadingBike());
+	if (bBuilt && !Move.bOn && (O.bAboard || (bNearHatch && !bBike)))
 	{
 		const AHeroCharacter* H = Cast<AHeroCharacter>(&Hero);
 		const FVector Eye = PC.PlayerCameraManager ? PC.PlayerCameraManager->GetCameraLocation() : (H ? H->EyeLocation() : Hero.GetPawnViewLocation());
