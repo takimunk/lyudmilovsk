@@ -70,6 +70,8 @@ private:
 	bool bRunning = false;
 	bool bStateKnown = false;
 	bool bSoundPlaying = false;
+	/** The player's camera, found once (UpdateSound runs every tick). */
+	TWeakObjectPtr<class APlayerCameraManager> PlayerCam;
 	float CheckTimer = 0.f;
 	/** The sound's fade before it stops when the fountain is drained (s). */
 	float SoundFadeLeft = 0.f;
