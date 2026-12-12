@@ -1,0 +1,588 @@
+{
+ "_doc": "Capsule towers round 3 words (keys city.cap3.*, quest.capsule_qsl.*).",
+ "city.cap3.p.porthole": {
+  "ru": "Открыть круглое окно",
+  "en": "Open the round window",
+  "ja": "丸窓を開ける"
+ },
+ "city.cap3.p.rack.tune": {
+  "ru": "Покрутить настройку",
+  "en": "Turn the tuning dial",
+  "ja": "同調ダイヤルを回す"
+ },
+ "city.cap3.p.rack.tape": {
+  "ru": "Выбрать кассету",
+  "en": "Choose a cassette",
+  "ja": "カセットを選ぶ"
+ },
+ "city.cap3.p.drawer": {
+  "ru": "Выдвинуть ящик под кроватью",
+  "en": "Pull out the drawer under the bed",
+  "ja": "ベッド下の引き出しを開ける"
+ },
+ "city.cap3.p.qsl": {
+  "ru": "Рассмотреть карточки QSL",
+  "en": "Look at the QSL cards",
+  "ja": "QSLカードを眺める"
+ },
+ "city.cap3.p.lecture": {
+  "ru": "Заглянуть в конспект",
+  "en": "Look at the lecture notes",
+  "ja": "講義ノートをのぞく"
+ },
+ "city.cap3.p.log": {
+  "ru": "Открыть радиожурнал",
+  "en": "Open the radio log",
+  "ja": "無線日誌を開く"
+ },
+ "city.cap3.p.listen": {
+  "ru": "Прислушаться у двери",
+  "en": "Listen at the door",
+  "ja": "ドアの前で耳をすます"
+ },
+ "city.cap3.port.singh.m": {
+  "ru": "Окно поворачивается на оси, как иллюминатор. Внутрь входит утро: дворник шуршит метлой, где-то стучит молоток по рельсу трамвая.",
+  "en": "The window turns on its pivot like a ship's porthole. The morning comes in: a broom rasping on the pavement, somewhere a hammer on a rail.",
+  "ja": "窓は舷窓のように軸で回る。朝が入ってくる。ほうきが歩道をこする音、どこかでレールを叩く槌の音。"
+ },
+ "city.cap3.port.singh.d": {
+  "ru": "В круглом окне улица как в видоискателе: велосипед, зонт, собака, снова велосипед. Ильмар говорит, что так смотреть честнее, чем в большое окно.",
+  "en": "In the round window the street is framed like a viewfinder: a bicycle, an umbrella, a dog, another bicycle. Ilmar says it's a more honest way to look than a big window.",
+  "ja": "丸窓の中の通りはファインダーのよう。自転車、傘、犬、また自転車。大きな窓より正直な見え方だ、とイルマルは言う。"
+ },
+ "city.cap3.port.singh.e": {
+  "ru": "Вечером в окно тянет жареной рыбой и морем. Наверху, на крыше дальнего дома, зажглась красная лампочка антенны.",
+  "en": "In the evening the window lets in fried fish and the sea. Up on the roof of the far building, the aerial's red light has come on.",
+  "ja": "夕方、窓から焼き魚と海のにおいが入る。遠い建物の屋上でアンテナの赤いランプがともった。"
+ },
+ "city.cap3.port.singh.n": {
+  "ru": "Ночью улица пустая, слышно, как гудят провода. Ильмар в такие часы ловит дальние станции: ночью эфир длиннее.",
+  "en": "At night the street is empty and you can hear the wires hum. These are Ilmar's hours for far stations: at night the air reaches further.",
+  "ja": "夜の通りは空っぽで、電線のうなりが聞こえる。イルマルが遠い局を探すのはこの時間だ。夜は電波が遠くまで届く。"
+ },
+ "city.cap3.port.singh.rain": {
+  "ru": "Капли бьют в стекло по кругу, как по барабану. Окно лучше закрыть: подоконник уже мокрый.",
+  "en": "Raindrops drum around the glass in a circle. Better shut it: the sill is wet already.",
+  "ja": "雨粒が丸いガラスの縁を太鼓のように叩く。閉めたほうがいい。窓台がもう濡れている。"
+ },
+ "city.cap3.port.nora.m": {
+  "ru": "Окно открывается с тугим щелчком. Утром оно смотрит прямо на остановку: студенты с тубусами, автобус, который Нора всегда догоняет бегом.",
+  "en": "The window opens with a stiff click. In the morning it looks straight at the bus stop: students with drawing tubes, the bus Nora always runs to catch.",
+  "ja": "窓は固いカチッという音で開く。朝はちょうどバス停が見える。図面筒を持った学生たち、ノーラがいつも走って追いかけるバス。"
+ },
+ "city.cap3.port.nora.d": {
+  "ru": "Днём в окне кусок неба и чайка, которая повадилась сидеть на капсуле этажом выше. Нора зовёт её «доцент».",
+  "en": "By day the window holds a piece of sky and a gull that has taken to sitting on the capsule above. Nora calls it \"the Associate Professor\".",
+  "ja": "昼の窓には空のかけらと、上の階のカプセルに居つくようになったカモメ。ノーラはそれを「准教授」と呼んでいる。"
+ },
+ "city.cap3.port.nora.e": {
+  "ru": "Вечером снизу слышны голоса из вестибюля и звонок вахты. На стекле карандашом: «прилив 19:40?» и знак вопроса обведён.",
+  "en": "In the evening you can hear the lobby voices below and the front desk bell. Pencilled on the glass: \"high tide 7:40 pm?\", the question mark circled.",
+  "ja": "夕方は下のロビーの声と受付のベルが聞こえる。ガラスに鉛筆で「満潮 19:40？」、疑問符は丸で囲んである。"
+ },
+ "city.cap3.port.nora.n": {
+  "ru": "Ночью окно круглое и чёрное, в нём отражается настольная лампа. Если прижаться лбом, видно маяк: три вспышки и пауза.",
+  "en": "At night the window is round and black, with the desk lamp reflected in it. Press your forehead to it and you see the lighthouse: three flashes and a pause.",
+  "ja": "夜の窓は丸くて黒く、机のランプが映っている。額を押しつけると灯台が見える。三回光って、間。"
+ },
+ "city.cap3.port.nora.rain": {
+  "ru": "Дождь: Нора подставила под окно банку и подписала её «осадки, мм».",
+  "en": "Rain: Nora has put a jar under the window and labelled it \"precipitation, mm\".",
+  "ja": "雨。ノーラは窓の下に瓶を置き、「降水量 mm」とラベルを貼っている。"
+ },
+ "city.cap3.tune.title": {
+  "ru": "Приёмник Ильмара",
+  "en": "Ilmar's transceiver",
+  "ja": "イルマルの無線機"
+ },
+ "city.cap3.tune.intro": {
+  "ru": "Шкала светится тёплым, в наушниках шипит эфир. Ручка настройки ходит туго, как у старого сейфа.",
+  "en": "The dial glows warm, the air hisses in the headphones. The tuning knob turns stiffly, like an old safe's.",
+  "ja": "目盛りが暖かく光り、ヘッドホンの中で空電がざわめく。同調つまみは古い金庫のように重い。"
+ },
+ "city.cap3.tune.pick": {
+  "ru": "Какой диапазон?",
+  "en": "Which band?",
+  "ja": "どのバンドにする？"
+ },
+ "city.cap3.tune.o.80": {
+  "ru": "80 метров: соседи",
+  "en": "80 metres: the neighbours",
+  "ja": "80メートル：近所"
+ },
+ "city.cap3.tune.a.80": {
+  "ru": "На восьмидесяти болтают свои: рыбак с маяка спрашивает про погоду, кто-то с холма отвечает, что барометр падает. Ильмар записал бы: «местные, 5 и 9».",
+  "en": "On eighty it's the locals chatting: a fisherman at the lighthouse asks about the weather, someone up the hill answers that the barometer is falling. Ilmar would log it: \"locals, 5 and 9\".",
+  "ja": "80メートルは地元の雑談。灯台の漁師が天気を尋ね、丘の誰かが気圧計が下がっていると答える。イルマルなら「地元、5と9」と記すだろう。"
+ },
+ "city.cap3.tune.o.40": {
+  "ru": "40 метров: морзянка",
+  "en": "40 metres: morse",
+  "ja": "40メートル：モールス"
+ },
+ "city.cap3.tune.a.40": {
+  "ru": "Сорок метров пищит морзянкой. Медленно, для учеников: «CQ CQ DE...» позывной не разобрать, но кто-то зовёт всех, кто слышит.",
+  "en": "Forty metres is beeping morse. Slowly, for learners: \"CQ CQ DE...\" The call sign is lost, but someone is calling anyone who can hear.",
+  "ja": "40メートルはモールスの電子音。初心者向けにゆっくりと「CQ CQ DE…」。コールサインは聞き取れないが、誰かが聞こえる人みんなを呼んでいる。"
+ },
+ "city.cap3.tune.o.20": {
+  "ru": "20 метров: дальние",
+  "en": "20 metres: far away",
+  "ja": "20メートル：遠く"
+ },
+ "city.cap3.tune.a.20": {
+  "ru": "На двадцати сквозь треск пробивается далёкий голос на чужом языке, потом смех и слово «Лю-дми-ловск», произнесённое по слогам. Кто-то на том краю моря знает этот город.",
+  "en": "On twenty, through the crackle, a distant voice in another language, then a laugh and the word \"Lyud-mi-lovsk\", spelled out. Someone across the sea knows this town.",
+  "ja": "20メートルではパチパチ音の向こうに外国語の遠い声、それから笑い声と、区切って発音された「リュ・ド・ミ・ロフスク」。海の向こうの誰かがこの町を知っている。"
+ },
+ "city.cap3.tune.after.1": {
+  "ru": "Ильмар оставил на полке записку: «Крутить медленно. Эфир не любит спешки».",
+  "en": "Ilmar left a note on the shelf: \"Turn it slowly. The air doesn't like haste.\"",
+  "ja": "棚にイルマルのメモ。「ゆっくり回すこと。電波は急ぐのが嫌いだ」。"
+ },
+ "city.cap3.tune.after.2": {
+  "ru": "Наушники ещё тёплые. Шкала гаснет не сразу, как будто дослушивает.",
+  "en": "The headphones are still warm. The dial dims slowly, as if still listening.",
+  "ja": "ヘッドホンはまだ温かい。目盛りはすぐには消えず、まだ聞いているかのようだ。"
+ },
+ "city.cap3.tape.title": {
+  "ru": "Кассеты Норы",
+  "en": "Nora's cassettes",
+  "ja": "ノーラのカセット"
+ },
+ "city.cap3.tape.intro": {
+  "ru": "Двенадцать кассет в ряд, подписи её почерком. Магнитофон щёлкает крышкой, ждёт.",
+  "en": "Twelve cassettes in a row, labelled in her hand. The recorder clicks its lid open and waits.",
+  "ja": "十二本のカセットが並び、ラベルは彼女の字。レコーダーがふたをカチリと開けて待っている。"
+ },
+ "city.cap3.tape.pick": {
+  "ru": "Какую поставить?",
+  "en": "Which one?",
+  "ja": "どれをかける？"
+ },
+ "city.cap3.tape.o.songs": {
+  "ru": "«Горы, сторона А»",
+  "en": "\"Mountains, side A\"",
+  "ja": "「山、A面」"
+ },
+ "city.cap3.tape.a.songs": {
+  "ru": "Песни с гор, записанные с радио: слышно, как кто-то в комнате подпевает и сбивается. Наверное, сама Нора, лет в двенадцать.",
+  "en": "Mountain songs taped off the radio: you can hear someone in the room singing along and losing the tune. Probably Nora herself, at about twelve.",
+  "ja": "ラジオから録った山の歌。部屋で誰かが一緒に歌って音を外しているのが聞こえる。たぶん十二歳くらいのノーラ自身だ。"
+ },
+ "city.cap3.tape.o.lecture": {
+  "ru": "«Лекция 7. Приливы»",
+  "en": "\"Lecture 7. Tides\"",
+  "ja": "「第七講 潮汐」"
+ },
+ "city.cap3.tape.a.lecture": {
+  "ru": "Голос профессора, кашель, мел по доске: «Луна, коллеги, не спрашивает нашего разрешения». На полях кассеты: «перемотать на 12-ю минуту, тут главное».",
+  "en": "A professor's voice, a cough, chalk on a board: \"The moon, colleagues, does not ask our permission.\" On the cassette's label: \"wind to minute 12, the main bit is here\".",
+  "ja": "教授の声、咳、黒板のチョーク。「諸君、月は我々の許可を求めない」。ラベルに「12分まで早送り、ここが大事」。"
+ },
+ "city.cap3.tape.o.gran": {
+  "ru": "«От бабушки»",
+  "en": "\"From Gran\"",
+  "ja": "「おばあちゃんから」"
+ },
+ "city.cap3.tape.a.gran": {
+  "ru": "Бабушка говорит в микрофон, слишком близко: «Норочка, ешь суп. Тут у нас снег». Потом долго молчит, и слышно, как тикают часы у неё на кухне.",
+  "en": "Gran speaks into the microphone, too close: \"Norochka, eat your soup. We've got snow here.\" Then a long silence, and you can hear the clock ticking in her kitchen.",
+  "ja": "おばあちゃんがマイクに近すぎる声で話す。「ノーラちゃん、スープを食べなさい。こっちは雪よ」。それから長い沈黙。台所の時計の音が聞こえる。"
+ },
+ "city.cap3.tape.after.1": {
+  "ru": "Кассета вернулась на место. Нора их ставит не по алфавиту, а по настроению: слева весёлые.",
+  "en": "The cassette goes back in its place. Nora shelves them by mood, not alphabet: the cheerful ones on the left.",
+  "ja": "カセットを元の場所に戻す。ノーラはアルファベット順ではなく気分順に並べている。左が明るいもの。"
+ },
+ "city.cap3.tape.after.2": {
+  "ru": "Карандаш в стакане явно для перемотки: на нём следы зубов и плёнки.",
+  "en": "The pencil in the cup is clearly for rewinding: tooth marks and tape marks on it.",
+  "ja": "コップの鉛筆は明らかに巻き戻し用だ。歯の跡とテープの跡がある。"
+ },
+ "city.cap3.drawer.singh.1": {
+  "ru": "В ящике запасные лампы в газетах, моток провода, коробка из-под чая с резисторами и пара шерстяных носков.",
+  "en": "In the drawer: spare valves wrapped in newspaper, a coil of wire, a tea tin of resistors and a pair of wool socks.",
+  "ja": "引き出しには新聞にくるんだ予備の真空管、電線の束、抵抗器の入った紅茶缶、毛糸の靴下が一足。"
+ },
+ "city.cap3.drawer.singh.2": {
+  "ru": "Под носками конверт с марками разных стран. Марки отклеены аккуратно, над паром.",
+  "en": "Under the socks, an envelope of stamps from many countries. Steamed off carefully.",
+  "ja": "靴下の下に各国の切手の封筒。湯気で丁寧にはがしてある。"
+ },
+ "city.cap3.photo.singh.1": {
+  "ru": "На фото молодой Ильмар на крыше с антенной в руках, ветер треплет волосы. Он смеётся.",
+  "en": "In the photo a young Ilmar on a roof, an aerial in his hands, the wind in his hair. He is laughing.",
+  "ja": "写真には屋上でアンテナを抱えた若いイルマル。風に髪が乱れ、笑っている。"
+ },
+ "city.cap3.photo.singh.2": {
+  "ru": "На обороте: «Первая связь. 1500 км. Мама сказала: опять на крыше».",
+  "en": "On the back: \"First contact. 1500 km. Mum said: on the roof again.\"",
+  "ja": "裏に「初交信。1500キロ。母いわく、また屋根の上」。"
+ },
+ "city.cap3.note.singh.1": {
+  "ru": "Записка: «Ушёл на обход. Чайник горячий, если что.»",
+  "en": "A note: \"Gone on my round. The kettle's hot if you need it.\"",
+  "ja": "メモ：「見回り中。やかんは熱いよ。」"
+ },
+ "city.cap3.note.singh.2": {
+  "ru": "Записка: «Чердак: проверить кабель антенны после ветра.»",
+  "en": "A note: \"Attic: check the aerial cable after the wind.\"",
+  "ja": "メモ：「屋根裏：風のあとアンテナ線を点検。」"
+ },
+ "city.cap3.note.singh.3": {
+  "ru": "Записка: «Дворнику — ключ от подвала на доске.»",
+  "en": "A note: \"For the janitor: the cellar key is on the board.\"",
+  "ja": "メモ：「用務員へ：地下室の鍵は板に。」"
+ },
+ "city.cap3.note.singh.4": {
+  "ru": "Записка: «Если позвонит Ли из дома 2: в 21:00 на 80 м.»",
+  "en": "A note: \"If Li from house 2 calls: 9 pm on 80 m.\"",
+  "ja": "メモ：「二号棟のリーから電話があれば：21時に80メートルで。」"
+ },
+ "city.cap3.note.singh.5": {
+  "ru": "Записка: «Купить батарейки. И хлеб. И батарейки.»",
+  "en": "A note: \"Buy batteries. And bread. And batteries.\"",
+  "ja": "メモ：「電池を買う。パンも。それと電池。」"
+ },
+ "city.cap3.drawer.nora.1": {
+  "ru": "В ящике свитера, сложенные валиком, атлас звёздного неба и коробка печенья, спрятанная от самой себя.",
+  "en": "In the drawer: sweaters rolled up, a star atlas, and a box of biscuits hidden from herself.",
+  "ja": "引き出しには丸めたセーター、星図、そして自分から隠したビスケットの箱。"
+ },
+ "city.cap3.drawer.nora.2": {
+  "ru": "На дне ящика старые зачётки с пятёрками и одной тройкой, обведённой красным: «никогда больше».",
+  "en": "At the bottom, old record books full of top marks and one C circled in red: \"never again\".",
+  "ja": "底には優ばかりの古い成績表と、赤で囲んだ一つの可。「二度と」。"
+ },
+ "city.cap3.photo.nora.1": {
+  "ru": "На фото Нора с бабушкой на перевале, обе в одинаковых красных шапках, за ними облака ниже гор.",
+  "en": "In the photo Nora and her gran on a mountain pass, both in the same red hats, clouds below the peaks behind them.",
+  "ja": "写真には峠に立つノーラとおばあちゃん。おそろいの赤い帽子、後ろに山より低い雲。"
+ },
+ "city.cap3.photo.nora.2": {
+  "ru": "На обороте бабушкиным почерком: «Море большое, но ты не маленькая».",
+  "en": "On the back, in Gran's hand: \"The sea is big, but you're not small.\"",
+  "ja": "裏におばあちゃんの字で「海は大きいけど、あなたは小さくない」。"
+ },
+ "city.cap3.note.nora.1": {
+  "ru": "Записка: «Не забыть: таблицы приливов в библиотеке до пятницы!»",
+  "en": "A note: \"Don't forget: tide tables back to the library by Friday!\"",
+  "ja": "メモ：「忘れないこと：潮汐表を金曜までに図書館へ！」"
+ },
+ "city.cap3.note.nora.2": {
+  "ru": "Записка: «Купить плёнку для магнитофона. Две.»",
+  "en": "A note: \"Buy tape for the recorder. Two.\"",
+  "ja": "メモ：「レコーダーのテープを買う。二本。」"
+ },
+ "city.cap3.note.nora.3": {
+  "ru": "Записка: «Позвонить бабушке в воскресенье в 18:00.»",
+  "en": "A note: \"Call Gran on Sunday at 6 pm.\"",
+  "ja": "メモ：「日曜18時におばあちゃんに電話。」"
+ },
+ "city.cap3.note.nora.4": {
+  "ru": "Записка: «Доцент (чайка) опять стучал в окно. Хлеба не давать.»",
+  "en": "A note: \"The Associate Professor (the gull) knocked on the window again. No bread.\"",
+  "ja": "メモ：「准教授（カモメ）がまた窓を叩いた。パンはあげない。」"
+ },
+ "city.cap3.note.nora.5": {
+  "ru": "Записка: «Экзамен через N дней. N уменьшается.»",
+  "en": "A note: \"Exam in N days. N is getting smaller.\"",
+  "ja": "メモ：「試験まであとN日。Nが減っていく。」"
+ },
+ "city.cap3.qsl.1": {
+  "ru": "Карточки QSL приколоты рядами: позывные, даты, «73!» в углу. Каждая значит, что кто-то далеко услышал Ильмара и ответил по почте.",
+  "en": "The QSL cards are pinned in rows: call signs, dates, \"73!\" in the corner. Each one means someone far away heard Ilmar and wrote back.",
+  "ja": "QSLカードが列になって留めてある。コールサイン、日付、隅に「73!」。一枚一枚が、遠くの誰かがイルマルを聞いて郵便で返事をくれた証だ。"
+ },
+ "city.cap3.qsl.2": {
+  "ru": "Одна карточка с маяком, одна с верблюдом, одна от школьного кружка: тридцать подписей детским почерком.",
+  "en": "One card with a lighthouse, one with a camel, one from a school radio club: thirty signatures in children's handwriting.",
+  "ja": "灯台のカード、ラクダのカード、学校の無線クラブからの一枚には子どもの字で三十人の署名。"
+ },
+ "city.cap3.qsl.3": {
+  "ru": "В нижнем ряду пустое место и булавка наготове. Ильмар ждёт ответа от кого-то особенного.",
+  "en": "In the bottom row, an empty space and a pin ready. Ilmar is waiting for an answer from someone special.",
+  "ja": "一番下の列に空いた場所と、待機中のピン。イルマルは誰か特別な相手からの返事を待っている。"
+ },
+ "city.cap3.qsl.new": {
+  "ru": "В нижнем ряду теперь новая карточка: «Людмиловск — 20 м, слышно на 5 и 7». Это та самая связь, что ты поймал на двадцати.",
+  "en": "In the bottom row now, a new card: \"Lyudmilovsk, 20 m, heard 5 and 7.\" The very contact you caught on twenty.",
+  "ja": "一番下の列に新しいカード。「リュドミロフスク、20m、5と7で受信」。君が20メートルでとらえた、あの交信だ。"
+ },
+ "city.cap3.lect.mon": {
+  "ru": "Понедельник, «Физика моря»: волны, длина, период. На полях нарисована волна с глазами.",
+  "en": "Monday, \"Physics of the Sea\": waves, length, period. A wave with eyes doodled in the margin.",
+  "ja": "月曜、「海洋物理学」：波、波長、周期。余白に目のある波の落書き。"
+ },
+ "city.cap3.lect.tue": {
+  "ru": "Вторник, «Гидрохимия»: солёность в промилле. Внизу: «почему море солёное, а дождь нет — спросить!»",
+  "en": "Tuesday, \"Hydrochemistry\": salinity per mille. At the bottom: \"why is the sea salty and rain isn't, ask!\"",
+  "ja": "火曜、「水化学」：塩分パーミル。下に「なぜ海は塩辛くて雨はそうでないのか、質問する！」"
+ },
+ "city.cap3.lect.wed": {
+  "ru": "Среда, «Приливы»: Луна, Солнце, полная вода. Половина страницы зачёркнута, вторая половина обведена.",
+  "en": "Wednesday, \"Tides\": the moon, the sun, high water. Half the page crossed out, the other half boxed.",
+  "ja": "水曜、「潮汐」：月、太陽、満潮。ページの半分は消され、残り半分は枠で囲まれている。"
+ },
+ "city.cap3.lect.thu": {
+  "ru": "Четверг, практикум на пирсе: таблица замеров уровня воды, мокрая с одного угла.",
+  "en": "Thursday, the practical on the pier: a table of water-level readings, wet at one corner.",
+  "ja": "木曜、桟橋での実習：水位の測定表。角が一つ濡れている。"
+ },
+ "city.cap3.lect.fri": {
+  "ru": "Пятница, «Морская биология»: рисунок медузы, аккуратный, с подписями всех частей.",
+  "en": "Friday, \"Marine Biology\": a jellyfish drawing, neat, every part labelled.",
+  "ja": "金曜、「海洋生物学」：クラゲの丁寧な絵。全部の部位に名前が書いてある。"
+ },
+ "city.cap3.lect.wk": {
+  "ru": "Выходные: тетради сложены стопкой, сверху записка «отдыхать тоже работа».",
+  "en": "The weekend: the notebooks stacked, a note on top: \"resting is work too\".",
+  "ja": "週末：ノートは積み重ねられ、上に「休むのも仕事」のメモ。"
+ },
+ "city.cap3.log.1": {
+  "ru": "Радиожурнал вахты, почерк Ильмара: «06:10, 80 м, маяк, слышимость 5. Ветер северо-западный».",
+  "en": "The front desk's radio log, in Ilmar's hand: \"06:10, 80 m, lighthouse, readability 5. Wind north-west.\"",
+  "ja": "受付の無線日誌、イルマルの字で「06:10、80m、灯台、了解度5。北西の風」。"
+ },
+ "city.cap3.log.2": {
+  "ru": "«21:00, дом 2, связь с Ли. Лифт работает, у вас как?» Ответ: «у нас тоже, спокойной ночи».",
+  "en": "\"21:00, house 2, contact with Li. Lift working, how's yours?\" Answer: \"ours too, good night.\"",
+  "ja": "「21:00、二号棟、リーと交信。エレベーター正常、そちらは？」返答「こちらも。おやすみ」。"
+ },
+ "city.cap3.log.3": {
+  "ru": "«Ночь. 20 м. Голос с той стороны моря, позывной не разобрал. Попробую завтра в то же время».",
+  "en": "\"Night. 20 m. A voice from across the sea, couldn't make out the call sign. Will try tomorrow, same time.\"",
+  "ja": "「夜。20m。海の向こうの声、コールサイン不明。明日同じ時刻に再挑戦」。"
+ },
+ "city.cap3.log.4": {
+  "ru": "На полях журнала: «Студентка из дома 2 спрашивала про приливы. Дал таблицу из лоции».",
+  "en": "In the margin: \"The student from house 2 asked about the tides. Gave her the table from the pilot book.\"",
+  "ja": "余白に「二号棟の学生が潮汐について質問。水路誌の表を渡した」。"
+ },
+ "city.cap3.log.5": {
+  "ru": "«Гроза. Антенну заземлил, эфир закрыт до утра». Подчёркнуто дважды.",
+  "en": "\"Thunderstorm. Aerial earthed, air closed till morning.\" Underlined twice.",
+  "ja": "「雷雨。アンテナ接地、朝まで交信中止」。二重下線。"
+ },
+ "city.cap3.log5.1": {
+  "ru": "Журнал вахты дома 2, аккуратные печатные буквы: «21:00, связь с домом 1, Ильмар. Лифт в норме. Слышимость 5».",
+  "en": "House 2's front desk log, in neat block letters: \"21:00, contact with house 1, Ilmar. Lift fine. Readability 5.\"",
+  "ja": "二号棟受付の日誌、丁寧な活字体で「21:00、一号棟イルマルと交信。エレベーター正常。了解度5」。"
+ },
+ "city.cap3.log5.2": {
+  "ru": "«Студентка из капсулы у входа просила разбудить в 6:30. Разбудил звонком вахты. Сказала спасибо сквозь сон».",
+  "en": "\"The student in the capsule by the door asked to be woken at 6:30. Woke her with the desk bell. She said thanks in her sleep.\"",
+  "ja": "「入口のカプセルの学生が6時半に起こしてくれと。受付のベルで起こした。寝ぼけ声で礼を言われた」。"
+ },
+ "city.cap3.log5.3": {
+  "ru": "«Рыбачка с 15-го оставила улов для вахты. Две ставриды. Ильмару по рации: завидуй».",
+  "en": "\"The fisherwoman from the 15th left part of her catch for the desk. Two mackerel. Radioed Ilmar: be jealous.\"",
+  "ja": "「15階の漁師さんが受付に魚を置いていった。アジ二匹。イルマルに無線で：うらやましいだろう」。"
+ },
+ "city.cap3.log5.4": {
+  "ru": "«Ночью ветер. Антенну на крыше дома 1 видно, мигает. Значит, Ильмар не спит».",
+  "en": "\"Wind at night. You can see house 1's roof aerial blinking. So Ilmar is awake.\"",
+  "ja": "「夜、風。一号棟の屋上アンテナが点滅して見える。イルマルは起きているということだ」。"
+ },
+ "city.cap3.door.hargreaves.plate": {
+  "ru": "Латунная табличка: «7-07. А. Харгривс». Ниже приклеено: «Посылки — на вахту, пожалуйста».",
+  "en": "A brass plate: \"7-07. A. Hargreaves.\" Taped below: \"Parcels to the front desk, please.\"",
+  "ja": "真鍮の表札「7-07 A・ハーグリーヴス」。下に貼り紙「小包は受付へお願いします」。"
+ },
+ "city.cap3.door.hargreaves.m": {
+  "ru": "За дверью мелет кофемолка, потом быстро щёлкает портфель. Хозяин собирается на работу.",
+  "en": "Behind the door a coffee grinder whirs, then a briefcase snaps shut. Someone is getting ready for work.",
+  "ja": "ドアの向こうでコーヒーミルが回り、カバンがパチンと閉まる。出勤の支度だ。"
+ },
+ "city.cap3.door.hargreaves.w": {
+  "ru": "Тихо. В щели под дверью темно: Алеш в институте до вечера.",
+  "en": "Silence. Dark under the door: Ales is at the institute till evening.",
+  "ja": "静か。ドアの下の隙間は暗い。アレシュは夕方まで研究所だ。"
+ },
+ "city.cap3.door.hargreaves.h": {
+  "ru": "За дверью шуршат бумаги и бормочет радио: выходной, а он всё равно что-то считает.",
+  "en": "Papers rustling behind the door, a radio murmuring: a day off, and he's still working something out.",
+  "ja": "ドアの向こうで紙がこすれ、ラジオがつぶやいている。休日なのに、何か計算している。"
+ },
+ "city.cap3.door.hargreaves.e": {
+  "ru": "Стучит пишущая машинка, с перерывами на вздох. Иногда слышно: «нет, не так».",
+  "en": "A typewriter clacks, pausing for a sigh. Now and then: \"no, not like that.\"",
+  "ja": "タイプライターがカタカタ鳴り、ため息で止まる。ときどき「いや、違う」。"
+ },
+ "city.cap3.door.hargreaves.n": {
+  "ru": "Тишина и ровный храп. Капсула спит.",
+  "en": "Silence and an even snore. The capsule is asleep.",
+  "ja": "静けさと規則正しいいびき。カプセルは眠っている。"
+ },
+ "city.cap3.door.schneider.plate": {
+  "ru": "Табличка: «13-09. П. Шнайдер». Рядом наклейка со скрипичным ключом.",
+  "en": "A plate: \"13-09. P. Schneider.\" Beside it a treble-clef sticker.",
+  "ja": "表札「13-09 P・シュナイダー」。横にト音記号のシール。"
+ },
+ "city.cap3.door.schneider.m": {
+  "ru": "Свистит чайник, потом пробная гамма на виолончели, ещё сонная.",
+  "en": "A kettle whistles, then a trial scale on a cello, still sleepy.",
+  "ja": "やかんが鳴り、それからチェロの音階。まだ眠そうだ。"
+ },
+ "city.cap3.door.schneider.d": {
+  "ru": "Один и тот же такт, снова и снова, под метроном. На двадцатый раз получилось, и за дверью кто-то тихо сказал «да!».",
+  "en": "The same bar over and over to a metronome. On the twentieth time it comes out right, and someone behind the door says a quiet \"yes!\"",
+  "ja": "メトロノームに合わせて同じ小節を何度も。二十回目でうまくいき、ドアの向こうで小さく「よし！」。"
+ },
+ "city.cap3.door.schneider.e": {
+  "ru": "Виолончель с сурдиной, совсем тихо: Прия играет для соседей, а не для себя.",
+  "en": "The cello with a mute on, very softly: Priya plays for the neighbours now, not for herself.",
+  "ja": "弱音器をつけたチェロ、ごく静かに。プリヤは今、自分のためでなく隣人のために弾いている。"
+ },
+ "city.cap3.door.schneider.n": {
+  "ru": "Тихо. Под дверью полоска света от пюпитра погасла.",
+  "en": "Quiet. The strip of light from the music stand under the door has gone out.",
+  "ja": "静か。ドアの下の譜面台の明かりの筋が消えた。"
+ },
+ "city.cap3.door.lomidze.plate": {
+  "ru": "Табличка: «7-06. В. Ломидзе». На ручке висит пакет с хлебом из магазина.",
+  "en": "A plate: \"7-06. V. Lomidze.\" A bag of shop bread hangs on the handle.",
+  "ja": "表札「7-06 V・ロミゼ」。ドアノブに店のパンの袋がかかっている。"
+ },
+ "city.cap3.door.lomidze.m": {
+  "ru": "Утреннее радио и шипение утюга: Валентина гладит форму кассира.",
+  "en": "Morning radio and the hiss of an iron: Valentina is pressing her cashier's uniform.",
+  "ja": "朝のラジオとアイロンのシュー音。ヴァレンティーナがレジ係の制服にアイロンをかけている。"
+ },
+ "city.cap3.door.lomidze.w1": {
+  "ru": "Тишина. Валентина на кассе до восьми вечера.",
+  "en": "Silence. Valentina is on the till until eight.",
+  "ja": "静か。ヴァレンティーナは夜八時までレジだ。"
+ },
+ "city.cap3.door.lomidze.h1": {
+  "ru": "Выходной: за дверью гремит таз, пахнет стиркой и мятой.",
+  "en": "Her day off: a washtub clanks behind the door, a smell of laundry and mint.",
+  "ja": "休みの日。ドアの向こうでたらいが鳴り、洗濯とミントのにおい。"
+ },
+ "city.cap3.door.lomidze.h2": {
+  "ru": "За дверью сериал и звон ложки в чашке. Смена у неё с обеда.",
+  "en": "A TV serial and a spoon in a cup behind the door. Her shift starts after lunch.",
+  "ja": "ドアの向こうでドラマとカップのスプーンの音。シフトは昼からだ。"
+ },
+ "city.cap3.door.lomidze.w2": {
+  "ru": "Тихо: смена. На коврике сохнут резиновые сапоги.",
+  "en": "Quiet: she's on shift. Rubber boots are drying on the mat.",
+  "ja": "静か。勤務中だ。マットでゴム長靴が乾いている。"
+ },
+ "city.cap3.door.lomidze.e": {
+  "ru": "Щёлкают счёты: Валентина пересчитывает что-то своё, домашнее, и напевает.",
+  "en": "An abacus clicks: Valentina is counting something of her own, at home, humming.",
+  "ja": "そろばんがパチパチ鳴る。ヴァレンティーナが家計の何かを数えながら鼻歌を歌っている。"
+ },
+ "city.cap3.door.lomidze.n": {
+  "ru": "Тихо. Будильник тикает так громко, что слышно сквозь дверь.",
+  "en": "Quiet. An alarm clock ticks so loudly you can hear it through the door.",
+  "ja": "静か。目覚まし時計の音が大きくて、ドア越しに聞こえる。"
+ },
+ "city.cap3.door.rousseau.plate": {
+  "ru": "Табличка: «15-08. А. Руссо». На гвоздике у двери сушится сетка-авоська с ракушками.",
+  "en": "A plate: \"15-08. A. Rousseau.\" A string bag of shells dries on a nail by the door.",
+  "ja": "表札「15-08 A・ルソー」。ドア横の釘に貝殻入りの網袋が干してある。"
+ },
+ "city.cap3.door.rousseau.m": {
+  "ru": "Ещё темно, а за дверью уже топают сапоги и булькает термос. Астрид уходит в море.",
+  "en": "Still dark, but boots are stamping behind the door and a flask gurgles. Astrid is off to sea.",
+  "ja": "まだ暗いのに、ドアの向こうで長靴が鳴り、水筒がごぼごぼいう。アストリッドが海に出る。"
+ },
+ "city.cap3.door.rousseau.s1": {
+  "ru": "Тишина: Астрид в море. Под дверью тянет солью.",
+  "en": "Silence: Astrid is at sea. A breath of salt under the door.",
+  "ja": "静か。アストリッドは海の上。ドアの下から潮の香り。"
+ },
+ "city.cap3.door.rousseau.s2": {
+  "ru": "Тишина: Астрид в море. Под дверью тянет солью.",
+  "en": "Silence: Astrid is at sea. A breath of salt under the door.",
+  "ja": "静か。アストリッドは海の上。ドアの下から潮の香り。"
+ },
+ "city.cap3.door.rousseau.h": {
+  "ru": "Шуршит бечёвка: Астрид дома, чинит сеть и слушает прогноз для рыбаков.",
+  "en": "Twine rustles: Astrid is home, mending a net and listening to the fishermen's forecast.",
+  "ja": "麻ひもがこすれる音。アストリッドは家で網を繕い、漁業向けの予報を聞いている。"
+ },
+ "city.cap3.door.rousseau.e": {
+  "ru": "Пахнет ухой, по радио сводка погоды. Иногда Астрид повторяет вслух: «Ветер пять, волна два».",
+  "en": "A smell of fish soup, a weather report on the radio. Now and then Astrid repeats aloud: \"Wind five, waves two.\"",
+  "ja": "魚のスープのにおい、ラジオの天気予報。アストリッドがときどき声に出す。「風5、波2」。"
+ },
+ "city.cap3.door.rousseau.n": {
+  "ru": "Тихо. Рыбаки ложатся рано.",
+  "en": "Quiet. Fishermen go to bed early.",
+  "ja": "静か。漁師は早く寝る。"
+ },
+ "city.coll.capsule_towers.singh_qsl": {
+  "ru": "Дальняя станция",
+  "en": "A far station",
+  "ja": "遠い局"
+ },
+ "city.coll.capsule_towers.kravets_cassettes": {
+  "ru": "Кассета Норы",
+  "en": "Nora's cassette",
+  "ja": "ノーラのカセット"
+ },
+ "quest.capsule_qsl.title": {
+  "ru": "Карточка с того берега",
+  "en": "A Card from the Far Shore",
+  "ja": "向こう岸からのカード"
+ },
+ "quest.capsule_qsl.desc": {
+  "ru": "Ильмар ждёт ответа от далёкой станции. Поймать её на двадцати метрах, записать в журнал вахты и приколоть новую карточку QSL на стену.",
+  "en": "Ilmar is waiting to hear from a far station. Catch it on twenty metres, enter it in the front desk's log and pin a new QSL card on the wall.",
+  "ja": "イルマルは遠い局からの返事を待っている。20メートルでとらえ、受付の日誌に記録し、新しいQSLカードを壁に留めよう。"
+ },
+ "quest.capsule_qsl.tune.log": {
+  "ru": "В капсуле Ильмара есть приёмник. Ночью эфир длиннее, но дальних слышно и днём.",
+  "en": "There's a transceiver in Ilmar's capsule. The air reaches further at night, but far stations come through by day too.",
+  "ja": "イルマルのカプセルに無線機がある。夜のほうが遠くまで届くが、昼でも遠い局は聞こえる。"
+ },
+ "quest.capsule_qsl.tune.obj": {
+  "ru": "Покрутить настройку приёмника Ильмара",
+  "en": "Turn the dial of Ilmar's transceiver",
+  "ja": "イルマルの無線機のダイヤルを回す"
+ },
+ "quest.capsule_qsl.log.log": {
+  "ru": "Каждую связь Ильмар записывает в журнал на вахте.",
+  "en": "Ilmar enters every contact in the log on the front desk.",
+  "ja": "イルマルは交信のたびに受付の日誌に記録している。"
+ },
+ "quest.capsule_qsl.log.obj": {
+  "ru": "Открыть радиожурнал на вахте",
+  "en": "Open the radio log on the front desk",
+  "ja": "受付の無線日誌を開く"
+ },
+ "quest.capsule_qsl.pin.log": {
+  "ru": "Ответная карточка ждёт своего места на стене, в нижнем ряду.",
+  "en": "The answering card is waiting for its place on the wall, in the bottom row.",
+  "ja": "返信のカードが壁の一番下の列で居場所を待っている。"
+ },
+ "quest.capsule_qsl.pin.obj": {
+  "ru": "Посмотреть на стену с карточками QSL",
+  "en": "Look at the wall of QSL cards",
+  "ja": "QSLカードの壁を見る"
+ },
+ "quest.capsule_qsl.done": {
+  "ru": "Новая карточка на стене. Ильмар сказал бы: «73», что у радистов значит «всего доброго».",
+  "en": "A new card on the wall. Ilmar would say \"73\", which among radio hams means \"best wishes\".",
+  "ja": "壁に新しいカード。イルマルなら「73」と言うだろう。無線家の言葉で「ごきげんよう」。"
+ },
+ "city.cap3.dev.nora": {
+  "ru": "Капсула Норы: кассеты",
+  "en": "Nora's capsule: cassettes",
+  "ja": "ノーラのカプセル：カセット"
+ },
+ "city.cap3.dev.ilmar": {
+  "ru": "Капсула Ильмара: QSL",
+  "en": "Ilmar's capsule: QSL cards",
+  "ja": "イルマルのカプセル：QSL"
+ },
+ "city.cap3.dev.door": {
+  "ru": "Капсулы: дверь соседа, 7 этаж",
+  "en": "Capsules: a neighbour's door, floor 7",
+  "ja": "カプセル：隣人のドア、七階"
+ }
+}
