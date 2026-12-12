@@ -33,6 +33,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "Audio/LyudSoundscape.h"
 #include "LyudSave.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Dom/JsonObject.h"
@@ -96,10 +97,29 @@ namespace
 
 	EBirdActivity ToActivity(LyudBirds::EAct A) { return (EBirdActivity)(uint8)A; }
 
+	/** The sim's species ids as FNames, by species index: made once per Start (FillSpeciesFromTable), so the row and the
+	 *  info of a bird are not an FName hashed from a std::string on every ask. Only read after that (game thread). */
+	TArray<FName> BirdLifeSpeciesNames;
+
+	void BirdLifeCacheSpeciesNames()
+	{
+		const std::vector<FSpecies>& Table = SpeciesTable();
+		BirdLifeSpeciesNames.Reset((int32)Table.size());
+		for (const FSpecies& Sp : Table)
+		{
+			BirdLifeSpeciesNames.Add(FName(Sp.Id.c_str()));
+		}
+	}
+
+	FName BirdLifeSpeciesName(int32 Species)
+	{
+		return BirdLifeSpeciesNames.IsValidIndex(Species) ? BirdLifeSpeciesNames[Species] : FName(SpeciesTable()[Species].Id.c_str());
+	}
+
 	/** Our species row (the ecology), and the species thread's (size, wingbeat, months). */
 	const FBirdSpecies* BirdLifeRow(int32 Species)
 	{
-		return UBirdSpeciesLibrary::Find(FName(SpeciesTable()[Species].Id.c_str()));
+		return UBirdSpeciesLibrary::Find(BirdLifeSpeciesName(Species));
 	}
 
 	bool BirdLifeIsConifer(FName Species)
@@ -380,6 +400,7 @@ bool UBirdLifeSubsystem::Start()
 /** The species thread's table: real sizes and wingbeats; who is away this month (lyud.Birds.Migration). */
 void UBirdLifeSubsystem::FillSpeciesFromTable()
 {
+	BirdLifeCacheSpeciesNames();
 	const FDateTime Now = UGameCalendar::NowIn(GetWorld());
 	for (int32 I = 0; I < (int32)SpeciesTable().size(); I++)
 	{
@@ -949,8 +970,18 @@ void UBirdLifeSubsystem::Tick(float DeltaTime)
 	// a roof or wall perch checked earlier whose thing has since gone (a festival stall taken down, a prop moved): every
 	// 2 s the sitting birds near the camera look under their feet, and one with nothing there is checked again (Step:
 	// onto what is under it, or off elsewhere) instead of sitting on air for good
-	if (S.Perch && FMath::FloorToInt(GetWorld()->GetTimeSeconds() * 0.5) != FMath::FloorToInt((GetWorld()->GetTimeSeconds() - DeltaTime) * 0.5))
+	// (not all of them in one frame: by its id a bird has one of the 16 eighths of a second of the 2 s, and looks in the
+	// frame its eighth begins; still once every 2 s each. After a hitch every eighth that began meanwhile is due.)
+	const double PerchNow = GetWorld()->GetTimeSeconds();
+	const int64 PerchSlot = FMath::FloorToInt64(PerchNow * 8.0);
+	const int64 PerchSlotWas = FMath::FloorToInt64((PerchNow - (double)DeltaTime) * 8.0);
+	if (S.Perch && PerchSlot != PerchSlotWas)
 	{
+		uint32 PerchDue = 0;
+		for (int64 Eighth = FMath::Max(PerchSlotWas + 1, PerchSlot - 15); Eighth <= PerchSlot; Eighth++)
+		{
+			PerchDue |= 1u << (uint32)(Eighth & 15);
+		}
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdPerchGone), false);
 		if (APawn* Pawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
 		{
@@ -963,7 +994,7 @@ void UBirdLifeSubsystem::Tick(float DeltaTime)
 		}
 		for (FBird& B : S.Birds)
 		{
-			if (!B.bSpotChecked || B.Tier != 0 || B.bGone || B.Site < 0 || B.Site >= (int)S.Sites.size() || IsAirborne(B.Act) || B.Act == LyudBirds::EAct::Claimed
+			if (!(PerchDue & (1u << ((uint32)B.Id & 15u))) || !B.bSpotChecked || B.Tier != 0 || B.bGone || B.Site < 0 || B.Site >= (int)S.Sites.size() || IsAirborne(B.Act) || B.Act == LyudBirds::EAct::Claimed
 				|| B.Act == LyudBirds::EAct::Eat || B.Act == LyudBirds::EAct::Swim || SpeciesTable()[B.Species].bClings)
 			{
 				continue;
@@ -1494,7 +1525,9 @@ void UBirdLifeSubsystem::PlayCall(int32 Id, uint8 Voice)
 	case LyudBirds::EVoice::Chatter: Loud *= 0.7f; PitchLo = 0.9f; PitchHi = 1.15f; break;    // a jumble
 	default: break;
 	}
-	UGameplayStatics::PlaySoundAtLocation(this, Sound, LyudSimUnits::ToUE(B.Pos), Loud, FMath::FRandRange(PitchLo, PitchHi), 0.f, Attenuation);
+	// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
+	const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+	UGameplayStatics::PlaySoundAtLocation(this, Sound, LyudSimUnits::ToUE(B.Pos), Loud * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f), FMath::FRandRange(PitchLo, PitchHi), 0.f, Attenuation);
 	SoundsThisSecond++;
 	CallsPlayed++;
 }
@@ -1815,7 +1848,7 @@ bool UBirdLifeSubsystem::GetBird(int32 Id, FBirdLifeInfo& Out) const
 	}
 	const FBird& B = Sim->Birds[Id];
 	Out.Id = Id;
-	Out.SpeciesId = FName(SpeciesTable()[B.Species].Id.c_str());
+	Out.SpeciesId = BirdLifeSpeciesName(B.Species);
 	Out.Location = LyudSimUnits::ToUE(Sim->RenderPos(B));
 	Out.Velocity = LyudSimUnits::ToUE(B.Vel);
 	Out.HeadDirection = B.bLook ? (LyudSimUnits::ToUE(B.Look) - Out.Location).GetSafeNormal() : FVector(FMath::Cos(B.Yaw), FMath::Sin(B.Yaw), 0.0);
@@ -2095,7 +2128,7 @@ void ABirdLifeRenderer::Setup(const LyudBirds::FWorld& World)
 	for (int32 I = 0; I < NumSpecies; I++)
 	{
 		FSpeciesDraw& D = Species[I];
-		const FName Id(SpeciesTable()[I].Id.c_str());
+		const FName Id = BirdLifeSpeciesName(I);
 		const FBirdSpecies* R = UBirdSpeciesLibrary::Find(Id);
 		const float Length = R ? R->LengthM() : SpeciesTable()[I].Length;
 		UMaterialInstanceDynamic* Mat = UMaterialInstanceDynamic::Create(Base, this);
@@ -2764,7 +2797,7 @@ AActor* ABirdLifeRenderer::EnsureBody(const LyudBirds::FWorld& World, int32 Id)
 	ABirdActor* Body = GetWorld()->SpawnActorDeferred<ABirdActor>(ABirdActor::StaticClass(), At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 	if (Body)
 	{
-		Body->Species = FName(SpeciesTable()[B.Species].Id.c_str());
+		Body->Species = BirdLifeSpeciesName(B.Species);
 		Body->Seed = Id;
 		Body->InitialState = BodyState(B, SpeciesTable()[B.Species]);
 		Body->SetFlags(RF_Transient);
@@ -3063,7 +3096,7 @@ namespace
 	{
 		const FBreedKind& K = BreedTable()[Nest.Kind];
 		Out.Id = Nest.Id;
-		Out.SpeciesId = FName(SpeciesTable()[Nest.Species].Id.c_str());
+		Out.SpeciesId = BirdLifeSpeciesName(Nest.Species);
 		Out.Kind = FName(NestName(K.Nest));
 		Out.Stage = FName(StageName(Nest.State.Stage));
 		Out.Location = LyudSimUnits::ToUE(Nest.Pos);
@@ -3118,7 +3151,7 @@ int32 UBirdLifeSubsystem::FindNest(FName Species, FVector Location) const
 		for (const FNest& Nest : N->Nests)
 		{
 			const double D = FVector::DistSquared(LyudSimUnits::ToUE(Nest.Pos), Location);
-			if (FName(SpeciesTable()[Nest.Species].Id.c_str()) == Species && D < BestD)
+			if (BirdLifeSpeciesName(Nest.Species) == Species && D < BestD)
 			{
 				BestD = D;
 				Best = Nest.Id;

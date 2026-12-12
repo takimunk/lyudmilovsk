@@ -21,6 +21,7 @@
 #include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "Audio/LyudSoundscape.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -801,7 +802,9 @@ ALyudDinerDish* ALyudDiner::Serve(FName Item)
 		}
 		if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_plate_01")))
 		{
-			UGameplayStatics::PlaySoundAtLocation(this, S, D->GetActorLocation(), 0.6f);
+			// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
+			const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+			UGameplayStatics::PlaySoundAtLocation(this, S, D->GetActorLocation(), 0.6f * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
 		}
 		UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *Item.ToString(), Spot);
 	}
@@ -1123,7 +1126,9 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			PourT = 0.f;
 			if (USoundBase* S = LyudDiner::Sound(TEXT("S_clink_01")))
 			{
-				UGameplayStatics::PlaySoundAtLocation(this, S, TapC, 0.4f);
+				// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
+				const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+				UGameplayStatics::PlaySoundAtLocation(this, S, TapC, 0.4f * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
 			}
 		}
 		break;
@@ -1140,7 +1145,9 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			PourT = 0.f;
 			if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_pour_01")))
 			{
-				UGameplayStatics::PlaySoundAtLocation(this, S, TapC, 0.7f);
+				// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
+				const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+				UGameplayStatics::PlaySoundAtLocation(this, S, TapC, 0.7f * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
 			}
 		}
 		if (Pour == EPour::Pour)

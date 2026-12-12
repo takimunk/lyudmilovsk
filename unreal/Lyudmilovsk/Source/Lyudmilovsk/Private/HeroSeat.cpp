@@ -17,6 +17,9 @@
 #include "World/LyudPrefetch.h"
 #include "Birds/BirdFlightSubsystem.h"
 #include "Doors/LyudDoor.h"
+#include "EngineUtils.h"
+#include "HeroCharacter.h"
+#include "NpcDialogue.h"
 
 AHeroSeat::AHeroSeat()
 {
@@ -84,10 +87,20 @@ void AHeroSeat::OnInteract()
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	// a door in view takes E (the door listens for the same key): the chair steps aside
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
-	if (bInRange && !bSitting && !(UI && UI->IsOpen()) && !(Doors && Doors->DoorInView()))
+	if (!bInRange || bSitting || (UI && UI->IsOpen()) || (Doors && Doors->DoorInView()))
 	{
-		StartSit(GetWorld()->GetFirstPlayerController());
+		return;
 	}
+	// a talk has the press (somebody in front of the hero offers one, or one goes on): the same E would both move the
+	// talk on and sit him down. (As ANpcTalkDirector::UsePressed, asked here from the key's event.)
+	for (TActorIterator<ANpcTalkDirector> It(GetWorld()); It; ++It)
+	{
+		if (It->IsEngaged())
+		{
+			return;
+		}
+	}
+	StartSit(GetWorld()->GetFirstPlayerController());
 }
 
 void AHeroSeat::Tick(float DeltaSeconds)
@@ -98,7 +111,10 @@ void AHeroSeat::Tick(float DeltaSeconds)
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
 	// a bird flying through the box is not the hero: no sit offer (and the prompt clears)
-	bInRange = Pawn && !UBirdFlightSubsystem::IsBird(this) && Trigger->Bounds.GetBox().IsInside(Pawn->GetActorLocation());
+	// nor is a hero on a bicycle or wheeling one (E there is the bicycle's own key: he would sit down with it under him)
+	const AHeroCharacter* Hero = Cast<AHeroCharacter>(Pawn);
+	const bool bBike = Hero && (Hero->IsOnBike() || Hero->IsLeadingBike());
+	bInRange = Pawn && !bBike && !UBirdFlightSubsystem::IsBird(this) && Trigger->Bounds.GetBox().IsInside(Pawn->GetActorLocation());
 	// the prompt line the other interactables use (it goes under the game screen and the menu)
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
 	const bool bPrompt = bInRange && !bSitting && !(Doors && Doors->DoorInView());

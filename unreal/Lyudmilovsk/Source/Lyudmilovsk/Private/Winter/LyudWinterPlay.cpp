@@ -1073,6 +1073,9 @@ void ULyudWinterPlay::TickRink(AHeroCharacter* Hero, float Dt)
 	const double V = K.Speed();
 	Hero->SetAnimSpeedScale(!bWorn ? 0.8f : (K.bDown ? 0.f : (K.bStroking ? 0.32f : (V > 0.6 ? 0.f : 1.f))));
 	// the blades' hiss on the ice
+	// (at the player's volume sliders: its own component, so nothing else applies them)
+	const ULyudSoundscapeSubsystem* GlideScape = ULyudSoundscapeSubsystem::Get(this);
+	const float GlideSliders = GlideScape ? GlideScape->MasterVolume * GlideScape->EffectsVolume : 1.f;
 	if (bWorn && !K.bDown && V > 0.4)
 	{
 		if (!Glide && Holder)
@@ -1091,14 +1094,14 @@ void ULyudWinterPlay::TickRink(AHeroCharacter* Hero, float Dt)
 			{
 				Glide->Play();
 			}
-			Glide->SetVolumeMultiplier(GlideVolume);
+			Glide->SetVolumeMultiplier(GlideVolume * GlideSliders);
 			Glide->SetPitchMultiplier(0.85f + 0.06f * (float)V);
 		}
 	}
 	else if (Glide && Glide->IsPlaying())
 	{
 		GlideVolume = FMath::FInterpTo(GlideVolume, 0.f, Dt, 8.f);
-		Glide->SetVolumeMultiplier(GlideVolume);
+		Glide->SetVolumeMultiplier(GlideVolume * GlideSliders);
 		if (GlideVolume < 0.02f)
 		{
 			Glide->Stop();

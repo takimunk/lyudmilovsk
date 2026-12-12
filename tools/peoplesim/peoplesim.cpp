@@ -10,6 +10,7 @@
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/People/PeopleManners.h"
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Railway/RailRun.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -2023,6 +2024,7 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 #include "dance_people.h"
 #include "promenade_people.h"
 #include "sailing_people.h"
+#include "bench_people.h"
 
 int main(int Argc, char** Argv)
 {
@@ -2030,6 +2032,10 @@ int main(int Argc, char** Argv)
 	if (Mode == "test")
 	{
 		return Test();
+	}
+	if (Mode == "bench")
+	{
+		return BenchTown(Argc, Argv);
 	}
 	if (Mode == "town")
 	{

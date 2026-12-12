@@ -7,6 +7,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Dom/JsonObject.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -387,6 +388,14 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 			}
 		}
 	}
+	// a door in view takes E (it toggles on the same press): the offer steps aside, as the other E offers do
+	if (At)
+	{
+		if (const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this); DoorSys && DoorSys->DoorInView())
+		{
+			At = nullptr;
+		}
+	}
 	if (!At)
 	{
 		if (bPrompt && UI)
@@ -397,7 +406,8 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 		return;
 	}
 	// (again when the language was switched with the thing still looked at: the menu stops this tick, so the line stayed up)
-	if (!bPrompt || PromptFor != At->Id || PromptLanguage != LyudText::Language())
+	// (and again if another prompt took the one slot while this one was up)
+	if (!bPrompt || PromptFor != At->Id || PromptLanguage != LyudText::Language() || UI->GetPromptOwner() != this)
 	{
 		UI->SetPrompt(this, LyudText::Get(TEXT("ui.quest.take"), { FStringFormatArg(ULyudInventory::ItemName(At->Item).ToString()) }));
 		PromptFor = At->Id;

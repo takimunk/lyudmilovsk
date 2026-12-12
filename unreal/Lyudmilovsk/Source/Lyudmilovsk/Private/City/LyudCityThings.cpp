@@ -527,7 +527,12 @@ void ULyudCityThings::OnGameSaving_Implementation()
 	// the save keeps the money as spent and the use as counted, but a load brings back neither the bed's hour chooser nor
 	// a game nobody has played yet: what the load must give back goes into the save with them
 	SavedSleepPaid = SleepHour >= 0 && !bSleeping ? FMath::Max(SleepPaid, 0) : 0;
-	SavedSleepPaidAct = SavedSleepPaid > 0 ? SleepPaidAct : -1;
+	// the hour confirmed, the screen still going black and the clock not yet moved on: the load brings back no sleep either
+	if (bSleeping && FadeMinutes > 0 && SleepFadePaid > 0)
+	{
+		SavedSleepPaid = SleepFadePaid;
+	}
+	SavedSleepPaidAct = SavedSleepPaid > 0 ? (bSleeping ? SleepFadePaidAct : SleepPaidAct) : -1;
 	SavedGamePaid = Playing.IsValid() && Playing->Def >= 0 && Playing->BeatSerial == 0 && !Playing->bOver ? FMath::Max(GamePaid, 0) : 0;
 	SavedGamePaidAct = SavedGamePaid > 0 ? GamePaidAct : -1;
 	if (Loading.IsValid() || !Model)
@@ -3955,6 +3960,9 @@ void ULyudCityThings::EndSleepChoice(bool bSleep)
 	{
 		Minutes = 1;     // the clock reached the hour while he chose: he only closes his eyes
 	}
+	// (kept aside until the clock has jumped: a save made during the fade to black gives them back on its load, OnGameSaving)
+	SleepFadePaidAct = SleepPaidAct;
+	SleepFadePaid = FMath::Max(SleepPaid, 0);
 	SleepPaidAct = -1;     // slept: the night is paid for
 	SleepPaid = 0;
 	bSleeping = true;

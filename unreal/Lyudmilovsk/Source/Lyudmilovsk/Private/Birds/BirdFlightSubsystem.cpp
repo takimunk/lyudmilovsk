@@ -23,6 +23,7 @@
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Audio/LyudSoundscape.h"
 #include "LyudText.h"
 #include "Photo/LyudPhoto.h"
 #include "Sea/LyudSea.h"
@@ -1393,7 +1394,8 @@ void UBirdFlightSubsystem::TickEncounter(float Dt)
 			// cached in BirdLife: not a LoadObject per call
 			if (USoundBase* Snd = Life ? Life->CallSound(Meet.Species, Row->Calls[0]) : nullptr)
 			{
-				UGameplayStatics::PlaySoundAtLocation(this, Snd, Where);
+				const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+				UGameplayStatics::PlaySoundAtLocation(this, Snd, Where, Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f);
 			}
 		}
 	};
