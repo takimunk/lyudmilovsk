@@ -570,6 +570,8 @@ private:
 	 *  last (re-picked every PickEvery seconds). */
 	int32 Prompted = -1;
 	int32 PromptedAct = -1;
+	/** The language the prompt line was last written in (a switch writes it again). */
+	FString PromptedLang;
 	int32 Picked = -1;
 	float PickClock = 0.f;
 	/** Past the town box: nothing is picked until the hero comes back. */

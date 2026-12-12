@@ -707,10 +707,10 @@ void ULyudCityThings::SetPrompted(int32 Thing)
 	// the act offered: the thing's own, or the words of its closed act while its plot is shut (only the clock is asked)
 	const int32 Act = Model && Thing >= 0 ? Model->ActIndexNow(Thing, LyudCityThingsImpl::When(GetWorld(), false), bOpenAllHours) : -1;
 	// a language switched in the menu while a thing is in view: its line is written again in the new one (it stayed in the
-	// old one until he looked at something else)
-	static FString PromptedLang;
-	const bool bLangChanged = PromptedLang != LyudText::Language();
+	// old one until he looked at something else); only while the slot is still ours (another line up keeps it: ours comes
+	// back, in the new words, once it is free). The language seen is this world's own, not one shared by every world
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const bool bLangChanged = PromptedLang != LyudText::Language() && UI && UI->GetPromptOwner() == this;
 	// the same line: written again only when another prompt (a door, a bench) took the slot meanwhile and has let it go,
 	// else the thing's line stayed gone until he looked at something else
 	const bool bSlotFree = Act >= 0 && UI && !UI->GetPromptOwner();
