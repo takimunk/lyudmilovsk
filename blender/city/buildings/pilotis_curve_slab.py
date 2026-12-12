@@ -637,9 +637,9 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
         B.thing("garden_bench_mid_%d" % (k + 1), "seat", (x, y, 0.45 + Z), G.yaw(0, -1), height=0.45)
     _planter(B, G, -3.2, 1.6, seed=3, z=Z)
     _planter(B, G, 3.2, 1.6, kind="ficus", seed=4, z=Z)
-    x, y = G.p(-3.4, 7.3)
+    x, y = G.p(-3.6, 6.3)
     _pram(B, x, y, G.yaw(1, 0), mat="CT_PlasterGreen")
-    B.thing("garden_pram", "board", (*G.p(-2.8, 7.3), 0.8), G.yaw(1, 0), what="pram")
+    B.thing("garden_pram", "board", (*G.p(-3.0, 6.3), 0.8), G.yaw(1, 0), what="pram")
     # bay 4: second chess table, bicycles, planters
     G = bay_fr(4)
     x, y = G.p(0.8, 4.0)
@@ -652,7 +652,7 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
     for k in range(3):
         bx_, by_ = G.p(-3.1 + 0.0, 2.0 + 1.0 * k)
         _bike(B, bx_, by_, math.degrees(math.atan2(G.eu[1], G.eu[0])) + (0 if k % 2 else 180), mat=("CT_PlasterRed", "CT_PlasterBlue", "CT_PlasterYellow")[k])
-    B.thing("garden_bikes", "board", (*G.p(-2.4, 3.0), 0.8), G.yaw(-1, 0), what="bikes")
+    B.thing("garden_bikes", "board", (*G.p(-2.0, 3.0), 0.8), G.yaw(-1, 0), what="bikes")
     x, y = G.p(1.8, 7.5)
     kit.bench(B, x, y, Z, G.yaw(0, -1), w=1.8, kind="park")
     B.thing("garden_bench_east", "seat", (x, y, 0.45 + Z), G.yaw(0, -1), height=0.45)
@@ -755,7 +755,7 @@ def _caretaker_room(B, th, Z):
     B.thing("caretaker_desk_counter", "counter", (x, y, 1.0), st, role="caretaker", service="reception")
     lx, ly = M.p(-0.05, 4.45)                                    # the repair book, open on the visitor's side
     kit.books_stack(B, lx, ly, d["top"] + Z, st + 15.0, n=1, seed=12)
-    B.thing("caretaker_logbook", "board", (*M.p(-0.05, 3.95), d["top"] + 0.1), M.yaw(0, 1), what="logbook")
+    B.thing("caretaker_logbook", "board", (*M.p(-0.05, 3.95), d["top"] + 0.1), st, what="logbook")
     B.thing("caretaker_visitor_chair", "seat", (vx, vy, 0.45 + Z), M.yaw(0, 1), height=0.45)
     # left wall: kitchenette, radio shelf, picture
     x, y = Lw.p(0.2, 2.9)
