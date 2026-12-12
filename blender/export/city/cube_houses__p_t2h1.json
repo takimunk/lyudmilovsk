@@ -160,29 +160,19 @@
    "id": "cu_hall",
    "kind": "stand",
    "pos": [
-    -15.967,
-    8.423,
+    -15.977,
+    8.274,
     0.0
    ],
    "yaw": 176.2501984214511
   },
   {
-   "id": "cu_sofa",
-   "kind": "seat",
-   "pos": [
-    -16.963,
-    6.985,
-    8.1
-   ],
-   "yaw": 86.2501984214511
-  },
-  {
    "id": "cu_window",
    "kind": "view",
    "pos": [
-    -16.118,
-    6.128,
-    8.1
+    -16.105,
+    6.328,
+    7.95
    ],
    "yaw": -3.749801578548904
   },
@@ -190,9 +180,9 @@
    "id": "cu_kitchen",
    "kind": "work",
    "pos": [
-    -15.432,
-    8.188,
-    8.1
+    -15.808,
+    8.563,
+    7.95
    ],
    "yaw": 86.2501984214511
   },
@@ -200,29 +190,29 @@
    "id": "cu_table",
    "kind": "seat",
    "pos": [
-    -16.029,
-    7.475,
-    8.1
+    -16.098,
+    6.428,
+    7.95
    ],
    "yaw": 176.2501984214511
   },
   {
-   "id": "cu_tip_beanbag_spot",
+   "id": "cu_sofa",
    "kind": "seat",
    "pos": [
-    -16.111,
-    6.228,
-    10.4
+    -16.864,
+    6.979,
+    7.95
    ],
-   "yaw": -3.749801578548904
+   "yaw": 86.2501984214511
   },
   {
    "id": "cu_tip_plants",
    "kind": "work",
    "pos": [
-    -16.829,
-    8.279,
-    10.4
+    -16.933,
+    6.683,
+    10.1
    ],
    "yaw": 266.2501984214511
   },
@@ -277,7 +267,7 @@
    "yaw": 179.0615447008953
   },
   {
-   "id": "sbench_c1_12",
+   "id": "sbench_c1_11",
    "kind": "bench",
    "pos": [
     -20.522,
@@ -287,7 +277,7 @@
    "yaw": 0
   },
   {
-   "id": "sbench_c3_13",
+   "id": "sbench_c3_12",
    "kind": "bench",
    "pos": [
     -11.649,
@@ -297,7 +287,7 @@
    "yaw": 0
   },
   {
-   "id": "sbench_c4_14",
+   "id": "sbench_c4_13",
    "kind": "bench",
    "pos": [
     3.6,
@@ -307,7 +297,7 @@
    "yaw": 0
   },
   {
-   "id": "sbench_c7_15",
+   "id": "sbench_c7_14",
    "kind": "bench",
    "pos": [
     20.522,
@@ -320,8 +310,8 @@
  "lamps": [
   {
    "pos": [
-    -15.971,
-    8.373,
+    -16.276,
+    8.293,
     2.35
    ],
    "lumens": 240,
@@ -333,18 +323,18 @@
    "pos": [
     -16.065,
     6.926,
-    10.05
+    9.75
    ],
    "lumens": 420,
    "colour": "#FFD9A8",
    "kind": "public",
-   "radius": 6.5
+   "radius": 6.0
   },
   {
    "pos": [
-    -15.742,
-    8.809,
-    10.05
+    -15.835,
+    8.916,
+    9.75
    ],
    "lumens": 360,
    "colour": "#FFE0B0",
@@ -353,14 +343,25 @@
   },
   {
    "pos": [
-    -16.0,
-    7.924,
-    12.7
+    -15.879,
+    6.714,
+    12.5
    ],
    "lumens": 380,
    "colour": "#FFE4B8",
    "kind": "public",
    "radius": 6.0
+  },
+  {
+   "pos": [
+    -15.889,
+    9.621,
+    13.02
+   ],
+   "lumens": 160,
+   "colour": "#FFD0A0",
+   "kind": "public",
+   "radius": 3.5
   },
   {
    "pos": [
@@ -424,16 +425,16 @@
    }
   },
   {
-   "id": "lift_g",
+   "id": "stair_g",
    "kind": "door",
    "pos": [
-    -15.919,
-    9.162,
+    -15.835,
+    8.916,
     1.1
    ],
    "yaw": -3.7,
    "props": {
-    "to": "lift"
+    "to": "stair_living"
    }
   },
   {
@@ -464,19 +465,6 @@
    }
   },
   {
-   "id": "cu_hall_note",
-   "kind": "board",
-   "pos": [
-    -15.02,
-    9.123,
-    1.5
-   ],
-   "yaw": -3.7,
-   "props": {
-    "topic": "note"
-   }
-  },
-  {
    "id": "cu_hall_shoes",
    "kind": "board",
    "pos": [
@@ -490,11 +478,24 @@
    }
   },
   {
+   "id": "cu_hall_note",
+   "kind": "board",
+   "pos": [
+    -17.085,
+    8.346,
+    1.6
+   ],
+   "yaw": 86.3,
+   "props": {
+    "topic": "note"
+   }
+  },
+  {
    "id": "cu_hall_hooks",
    "kind": "board",
    "pos": [
-    -16.75,
-    9.026,
+    -16.829,
+    9.031,
     1.3
    ],
    "yaw": -3.7,
@@ -506,8 +507,8 @@
    "id": "cu_hall_bench",
    "kind": "seat",
    "pos": [
-    -15.049,
-    8.213,
+    -15.045,
+    8.283,
     0.45
    ],
    "yaw": 266.3,
@@ -519,8 +520,8 @@
    "id": "cu_hall_mirror",
    "kind": "board",
    "pos": [
-    -14.86,
-    8.2,
+    -14.855,
+    8.27,
     1.5
    ],
    "yaw": 266.3,
@@ -532,26 +533,13 @@
    "id": "cu_hall_plant",
    "kind": "board",
    "pos": [
-    -15.049,
-    8.984,
+    -15.078,
+    7.924,
     0.6
    ],
-   "yaw": -3.7,
+   "yaw": 266.3,
    "props": {
     "topic": "hall_plant"
-   }
-  },
-  {
-   "id": "lift_living",
-   "kind": "door",
-   "pos": [
-    -15.906,
-    9.361,
-    9.2
-   ],
-   "yaw": -3.7,
-   "props": {
-    "to": "lift"
    }
   },
   {
@@ -560,7 +548,7 @@
    "pos": [
     -15.692,
     5.749,
-    8.62
+    8.47
    ],
    "yaw": -3.7,
    "props": {
@@ -568,12 +556,23 @@
    }
   },
   {
+   "id": "cu_d_binoculars",
+   "kind": "take",
+   "pos": [
+    -16.887,
+    5.858,
+    8.55
+   ],
+   "yaw": 176.3,
+   "props": {}
+  },
+  {
    "id": "cu_liv_view_front",
    "kind": "board",
    "pos": [
-    -16.154,
-    5.579,
-    9.6
+    -16.902,
+    5.628,
+    9.35
    ],
    "yaw": 176.3,
    "props": {
@@ -584,9 +583,9 @@
    "id": "cu_liv_view_back",
    "kind": "board",
    "pos": [
-    -15.098,
-    10.22,
-    9.6
+    -16.146,
+    10.289,
+    9.45
    ],
    "yaw": -3.7,
    "props": {
@@ -594,12 +593,25 @@
    }
   },
   {
+   "id": "cu_d_window",
+   "kind": "board",
+   "pos": [
+    -16.138,
+    5.829,
+    9.45
+   ],
+   "yaw": 176.3,
+   "props": {
+    "what": "window"
+   }
+  },
+  {
    "id": "cu_liv_sofa_a",
    "kind": "seat",
    "pos": [
-    -17.489,
-    6.619,
-    8.64
+    -17.389,
+    6.612,
+    8.49
    ],
    "yaw": 86.3,
    "props": {
@@ -610,9 +622,9 @@
    "id": "cu_liv_sofa_b",
    "kind": "seat",
    "pos": [
-    -17.436,
-    7.417,
-    8.64
+    -17.346,
+    7.261,
+    8.49
    ],
    "yaw": 86.3,
    "props": {
@@ -620,12 +632,25 @@
    }
   },
   {
+   "id": "cu_liv_table",
+   "kind": "play",
+   "pos": [
+    -16.288,
+    5.819,
+    8.53
+   ],
+   "yaw": 176.3,
+   "props": {
+    "what": "dominoes"
+   }
+  },
+  {
    "id": "cu_liv_shelf",
    "kind": "shelf",
    "pos": [
-    -14.775,
-    6.742,
-    8.65
+    -14.924,
+    6.751,
+    8.45
    ],
    "yaw": 266.3,
    "props": {
@@ -633,12 +658,12 @@
    }
   },
   {
-   "id": "cu_liv_radio",
+   "id": "cu_d_radio",
    "kind": "machine",
    "pos": [
-    -14.246,
-    6.406,
-    9.2
+    -14.651,
+    6.333,
+    9.0
    ],
    "yaw": 266.3,
    "props": {
@@ -646,12 +671,25 @@
    }
   },
   {
+   "id": "cu_d_records",
+   "kind": "machine",
+   "pos": [
+    -14.605,
+    7.031,
+    8.95
+   ],
+   "yaw": 266.3,
+   "props": {
+    "what": "record_player"
+   }
+  },
+  {
    "id": "cu_liv_photos",
    "kind": "board",
    "pos": [
-    -14.366,
-    6.865,
-    9.15
+    -14.379,
+    6.666,
+    9.0
    ],
    "yaw": 266.3,
    "props": {
@@ -659,90 +697,90 @@
    }
   },
   {
-   "id": "cu_liv_stove",
+   "id": "cu_d_kettle",
    "kind": "machine",
    "pos": [
-    -14.803,
-    7.846,
-    9.05
+    -15.42,
+    8.668,
+    9.0
    ],
    "yaw": 266.3,
    "props": {
-    "what": "stove"
+    "what": "kettle"
    }
   },
   {
-   "id": "cu_liv_sink",
-   "kind": "machine",
+   "id": "cu_d_cupboard",
+   "kind": "board",
    "pos": [
-    -14.763,
-    8.445,
-    9.05
+    -15.418,
+    7.936,
+    8.55
    ],
    "yaw": 266.3,
    "props": {
-    "what": "sink"
+    "what": "cupboard"
+   }
+  },
+  {
+   "id": "cu_d_tap",
+   "kind": "machine",
+   "pos": [
+    -14.89,
+    9.104,
+    8.9
+   ],
+   "yaw": 266.3,
+   "props": {
+    "what": "tap"
+   }
+  },
+  {
+   "id": "cu_d_note",
+   "kind": "take",
+   "pos": [
+    -14.746,
+    7.942,
+    8.9
+   ],
+   "yaw": 266.3,
+   "props": {
+    "what": "note"
    }
   },
   {
    "id": "cu_liv_fridge",
    "kind": "board",
    "pos": [
-    -16.727,
-    9.976,
-    9.4
+    -15.24,
+    9.729,
+    9.25
    ],
-   "yaw": 86.3,
+   "yaw": 266.3,
    "props": {
     "topic": "fridge"
    }
   },
   {
-   "id": "cu_liv_play",
-   "kind": "board",
+   "id": "stair_living",
+   "kind": "door",
    "pos": [
-    -17.105,
-    8.197,
-    8.5
+    -15.603,
+    10.153,
+    8.85
    ],
-   "yaw": 86.3,
+   "yaw": -3.7,
    "props": {
-    "topic": "toys"
-   }
-  },
-  {
-   "id": "cu_liv_easel",
-   "kind": "craft",
-   "pos": [
-    -17.036,
-    8.944,
-    9.1
-   ],
-   "yaw": 86.3,
-   "props": {
-    "what": "easel"
-   }
-  },
-  {
-   "id": "cu_liv_table",
-   "kind": "play",
-   "pos": [
-    -16.069,
-    6.877,
-    8.57
-   ],
-   "yaw": 86.3,
-   "props": {
-    "what": "dominoes"
+    "to": "stair_g"
    }
   },
   {
    "id": "cu_liv_switch",
    "kind": "machine",
    "pos": [
-    -15.153,
-    9.693,
-    9.4
+    -16.345,
+    10.152,
+    9.1
    ],
    "yaw": 86.3,
    "props": {
@@ -751,105 +789,25 @@
    }
   },
   {
-   "id": "lift_tip",
-   "kind": "door",
-   "pos": [
-    -15.906,
-    9.361,
-    11.5
-   ],
-   "yaw": -3.7,
-   "props": {
-    "to": "lift"
-   }
-  },
-  {
-   "id": "cu_tip_clock",
+   "id": "cu_d_understair",
    "kind": "board",
    "pos": [
-    -15.905,
-    9.381,
-    12.92
-   ],
-   "yaw": -3.7,
-   "props": {
-    "topic": "clock"
-   }
-  },
-  {
-   "id": "cu_tip_switch",
-   "kind": "machine",
-   "pos": [
-    -16.609,
-    9.788,
-    11.7
-   ],
-   "yaw": 266.3,
-   "props": {
-    "what": "switch",
-    "switch": "room"
-   }
-  },
-  {
-   "id": "cu_tip_bed",
-   "kind": "bed",
-   "pos": [
-    -14.518,
-    9.13,
-    10.9
-   ],
-   "yaw": -3.7,
-   "props": {
-    "rest": "private",
-    "height": 0.5
-   }
-  },
-  {
-   "id": "cu_tip_sky",
-   "kind": "board",
-   "pos": [
-    -14.324,
-    7.814,
-    11.65
-   ],
-   "yaw": 266.3,
-   "props": {
-    "topic": "view"
-   }
-  },
-  {
-   "id": "cu_tip_sky_l",
-   "kind": "board",
-   "pos": [
-    -17.676,
-    8.034,
-    11.65
+    -16.554,
+    7.88,
+    8.65
    ],
    "yaw": 86.3,
    "props": {
-    "topic": "view"
-   }
-  },
-  {
-   "id": "cu_tip_view_floor",
-   "kind": "board",
-   "pos": [
-    -16.154,
-    5.579,
-    10.8
-   ],
-   "yaw": 176.3,
-   "props": {
-    "topic": "view"
+    "topic": "understair"
    }
   },
   {
    "id": "cu_tip_trays",
    "kind": "board",
    "pos": [
-    -17.659,
-    7.081,
-    11.05
+    -17.711,
+    6.283,
+    10.75
    ],
    "yaw": 86.3,
    "props": {
@@ -857,25 +815,12 @@
    }
   },
   {
-   "id": "cu_tip_garden",
-   "kind": "shelf",
-   "pos": [
-    -17.488,
-    8.924,
-    11.05
-   ],
-   "yaw": 86.3,
-   "props": {
-    "topic": "garden"
-   }
-  },
-  {
    "id": "cu_tip_can",
    "kind": "machine",
    "pos": [
-    -17.494,
-    8.072,
-    11.0
+    -17.565,
+    6.985,
+    10.7
    ],
    "yaw": 86.3,
    "props": {
@@ -883,68 +828,201 @@
    }
   },
   {
-   "id": "cu_tip_seeds",
-   "kind": "take",
+   "id": "cu_tip_garden",
+   "kind": "shelf",
    "pos": [
-    -17.364,
-    8.515,
-    11.0
+    -17.687,
+    6.652,
+    10.7
    ],
    "yaw": 86.3,
    "props": {
-    "item": "seeds"
+    "topic": "garden"
    }
   },
   {
-   "id": "cu_tip_beanbag",
-   "kind": "seat",
+   "id": "cu_d_snail",
+   "kind": "board",
    "pos": [
-    -16.111,
-    6.228,
-    10.8
+    -17.495,
+    7.281,
+    10.75
    ],
-   "yaw": -3.7,
+   "yaw": 86.3,
    "props": {
-    "height": 0.4
+    "topic": "snail"
    }
   },
   {
-   "id": "cu_tip_cushion_l",
-   "kind": "seat",
+   "id": "cu_tip_sky_l",
+   "kind": "board",
    "pos": [
-    -16.979,
-    5.984,
-    10.47
+    -17.748,
+    6.937,
+    11.7
    ],
-   "yaw": -3.7,
+   "yaw": 86.3,
    "props": {
-    "height": 0.07
+    "topic": "view"
    }
   },
   {
-   "id": "cu_tip_cushion_r",
-   "kind": "seat",
+   "id": "cu_tip_bed",
+   "kind": "bed",
    "pos": [
-    -15.283,
-    5.873,
-    10.47
+    -14.724,
+    9.043,
+    10.55
    ],
-   "yaw": -3.7,
+   "yaw": 266.3,
    "props": {
-    "height": 0.07
+    "rest": "private",
+    "height": 0.45
+   }
+  },
+  {
+   "id": "cu_d_mette_bed",
+   "kind": "bed",
+   "pos": [
+    -14.738,
+    6.539,
+    10.55
+   ],
+   "yaw": 266.3,
+   "props": {
+    "rest": "private",
+    "height": 0.45
+   }
+  },
+  {
+   "id": "cu_d_photo",
+   "kind": "take",
+   "pos": [
+    -14.561,
+    7.71,
+    10.75
+   ],
+   "yaw": 266.3,
+   "props": {
+    "what": "photo"
+   }
+  },
+  {
+   "id": "cu_tip_sky",
+   "kind": "board",
+   "pos": [
+    -14.396,
+    6.717,
+    11.7
+   ],
+   "yaw": 266.3,
+   "props": {
+    "topic": "view"
+   }
+  },
+  {
+   "id": "cu_liv_play",
+   "kind": "board",
+   "pos": [
+    -15.925,
+    6.015,
+    10.5
+   ],
+   "yaw": 176.3,
+   "props": {
+    "topic": "toys"
+   }
+  },
+  {
+   "id": "cu_tip_switch",
+   "kind": "machine",
+   "pos": [
+    -16.653,
+    5.612,
+    11.4
+   ],
+   "yaw": 176.3,
+   "props": {
+    "what": "switch",
+    "switch": "room"
+   }
+  },
+  {
+   "id": "cu_tip_view_floor",
+   "kind": "board",
+   "pos": [
+    -16.403,
+    5.596,
+    10.6
+   ],
+   "yaw": 176.3,
+   "props": {
+    "topic": "view"
    }
   },
   {
    "id": "cu_tip_shelf",
    "kind": "shelf",
    "pos": [
-    -14.495,
-    6.423,
-    11.1
+    -16.799,
+    8.728,
+    12.52
    ],
-   "yaw": 266.3,
+   "yaw": -3.7,
    "props": {
-    "topic": "kids"
+    "topic": "sun"
+   }
+  },
+  {
+   "id": "cu_d_scope",
+   "kind": "machine",
+   "pos": [
+    -15.61,
+    8.52,
+    12.37
+   ],
+   "yaw": -3.7,
+   "props": {
+    "what": "telescope"
+   }
+  },
+  {
+   "id": "cu_tip_seeds",
+   "kind": "take",
+   "pos": [
+    -16.159,
+    8.556,
+    12.27
+   ],
+   "yaw": -3.7,
+   "props": {
+    "item": "seeds"
+   }
+  },
+  {
+   "id": "cu_d_nook_plants",
+   "kind": "board",
+   "pos": [
+    -15.161,
+    8.491,
+    12.37
+   ],
+   "yaw": -3.7,
+   "props": {
+    "topic": "nook_plants"
+   }
+  },
+  {
+   "id": "cu_d_nook_sky",
+   "kind": "board",
+   "pos": [
+    -15.895,
+    9.521,
+    13.12
+   ],
+   "yaw": -3.7,
+   "props": {
+    "topic": "view"
    }
   },
   {
@@ -1221,6 +1299,110 @@
    }
   },
   {
+   "id": "deck_mail_c1",
+   "kind": "board",
+   "pos": [
+    -24.68,
+    7.01,
+    4.3
+   ],
+   "yaw": -4.7,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_mail_c2",
+   "kind": "board",
+   "pos": [
+    -16.655,
+    6.344,
+    4.3
+   ],
+   "yaw": -3.7,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_mail_c3",
+   "kind": "board",
+   "pos": [
+    -8.603,
+    5.93,
+    4.3
+   ],
+   "yaw": -1.9,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_mail_c4",
+   "kind": "board",
+   "pos": [
+    -0.55,
+    5.78,
+    4.3
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_mail_c5",
+   "kind": "board",
+   "pos": [
+    7.503,
+    5.894,
+    4.3
+   ],
+   "yaw": 1.9,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_mail_c6",
+   "kind": "board",
+   "pos": [
+    15.557,
+    6.272,
+    4.3
+   ],
+   "yaw": 3.7,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_mail_c7",
+   "kind": "board",
+   "pos": [
+    23.584,
+    6.92,
+    4.3
+   ],
+   "yaw": 4.7,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_bikes",
+   "kind": "board",
+   "pos": [
+    26.453,
+    10.486,
+    3.9
+   ],
+   "yaw": 4.7,
+   "props": {
+    "topic": "bikes"
+   }
+  },
+  {
    "id": "deck_telescope",
    "kind": "machine",
    "pos": [
@@ -1272,7 +1454,9 @@
     "0-02/w4",
     "0-02/w5",
     "0-02/w6",
-    "0-02/w7"
+    "0-02/w7",
+    "0-02/w8",
+    "0-02/w9"
    ]
   },
   {
@@ -1635,8 +1819,8 @@
    "flat": "0-02",
    "kind": "flat",
    "centre": [
-    -14.095,
-    7.799,
+    -14.167,
+    6.702,
     11.878
    ],
    "normal": [
@@ -1645,7 +1829,7 @@
     0.707
    ],
    "size": [
-    2.0,
+    1.8,
     2.0
    ],
    "shape": "rect"
@@ -1656,8 +1840,29 @@
    "flat": "0-02",
    "kind": "flat",
    "centre": [
-    -17.905,
-    8.049,
+    -15.294,
+    9.231,
+    13.168
+   ],
+   "normal": [
+    0.706,
+    -0.046,
+    0.707
+   ],
+   "size": [
+    1.7,
+    0.85
+   ],
+   "shape": "rect"
+  },
+  {
+   "slot": 14,
+   "id": "0-02/w8",
+   "flat": "0-02",
+   "kind": "flat",
+   "centre": [
+    -17.977,
+    6.952,
     11.878
    ],
    "normal": [
@@ -1666,13 +1871,34 @@
     0.707
    ],
    "size": [
-    2.0,
+    1.8,
     2.0
    ],
    "shape": "rect"
   },
   {
-   "slot": 14,
+   "slot": 15,
+   "id": "0-02/w9",
+   "flat": "0-02",
+   "kind": "flat",
+   "centre": [
+    -16.529,
+    9.312,
+    13.168
+   ],
+   "normal": [
+    -0.706,
+    0.046,
+    0.707
+   ],
+   "size": [
+    1.7,
+    0.85
+   ],
+   "shape": "rect"
+  },
+  {
+   "slot": 16,
    "id": "0-03/w1",
    "flat": "0-03",
    "kind": "flat",
@@ -1693,7 +1919,7 @@
    "shape": "rect"
   },
   {
-   "slot": 15,
+   "slot": 17,
    "id": "0-03/w2",
    "flat": "0-03",
    "kind": "flat",
@@ -1714,7 +1940,7 @@
    "shape": "rect"
   },
   {
-   "slot": 16,
+   "slot": 18,
    "id": "0-03/w3",
    "flat": "0-03",
    "kind": "flat",
@@ -1735,7 +1961,7 @@
    "shape": "rect"
   },
   {
-   "slot": 17,
+   "slot": 19,
    "id": "0-03/w4",
    "flat": "0-03",
    "kind": "flat",
@@ -1756,7 +1982,7 @@
    "shape": "rect"
   },
   {
-   "slot": 18,
+   "slot": 20,
    "id": "0-03/w5",
    "flat": "0-03",
    "kind": "flat",
@@ -1777,7 +2003,7 @@
    "shape": "rect"
   },
   {
-   "slot": 19,
+   "slot": 21,
    "id": "0-03/w6",
    "flat": "0-03",
    "kind": "flat",
@@ -1798,7 +2024,7 @@
    "shape": "rect"
   },
   {
-   "slot": 20,
+   "slot": 22,
    "id": "0-03/w7",
    "flat": "0-03",
    "kind": "flat",
@@ -1819,7 +2045,7 @@
    "shape": "rect"
   },
   {
-   "slot": 21,
+   "slot": 23,
    "id": "0-04/w1",
    "flat": "0-04",
    "kind": "flat",
@@ -1840,7 +2066,7 @@
    "shape": "rect"
   },
   {
-   "slot": 22,
+   "slot": 24,
    "id": "0-04/w2",
    "flat": "0-04",
    "kind": "flat",
@@ -1861,7 +2087,7 @@
    "shape": "rect"
   },
   {
-   "slot": 23,
+   "slot": 25,
    "id": "0-04/w3",
    "flat": "0-04",
    "kind": "flat",
@@ -1882,7 +2108,7 @@
    "shape": "rect"
   },
   {
-   "slot": 24,
+   "slot": 26,
    "id": "0-04/w4",
    "flat": "0-04",
    "kind": "flat",
@@ -1903,7 +2129,7 @@
    "shape": "rect"
   },
   {
-   "slot": 25,
+   "slot": 27,
    "id": "0-04/w5",
    "flat": "0-04",
    "kind": "flat",
@@ -1924,7 +2150,7 @@
    "shape": "rect"
   },
   {
-   "slot": 26,
+   "slot": 28,
    "id": "0-04/w6",
    "flat": "0-04",
    "kind": "flat",
@@ -1945,7 +2171,7 @@
    "shape": "rect"
   },
   {
-   "slot": 27,
+   "slot": 29,
    "id": "0-04/w7",
    "flat": "0-04",
    "kind": "flat",
@@ -1966,7 +2192,7 @@
    "shape": "rect"
   },
   {
-   "slot": 28,
+   "slot": 30,
    "id": "0-05/w1",
    "flat": "0-05",
    "kind": "flat",
@@ -1987,7 +2213,7 @@
    "shape": "rect"
   },
   {
-   "slot": 29,
+   "slot": 31,
    "id": "0-05/w2",
    "flat": "0-05",
    "kind": "flat",
@@ -2008,7 +2234,7 @@
    "shape": "rect"
   },
   {
-   "slot": 30,
+   "slot": 32,
    "id": "0-05/w3",
    "flat": "0-05",
    "kind": "flat",
@@ -2029,7 +2255,7 @@
    "shape": "rect"
   },
   {
-   "slot": 31,
+   "slot": 33,
    "id": "0-05/w4",
    "flat": "0-05",
    "kind": "flat",
@@ -2050,7 +2276,7 @@
    "shape": "rect"
   },
   {
-   "slot": 32,
+   "slot": 34,
    "id": "0-05/w5",
    "flat": "0-05",
    "kind": "flat",
@@ -2071,7 +2297,7 @@
    "shape": "rect"
   },
   {
-   "slot": 33,
+   "slot": 35,
    "id": "0-05/w6",
    "flat": "0-05",
    "kind": "flat",
@@ -2092,7 +2318,7 @@
    "shape": "rect"
   },
   {
-   "slot": 34,
+   "slot": 36,
    "id": "0-05/w7",
    "flat": "0-05",
    "kind": "flat",
@@ -2113,7 +2339,7 @@
    "shape": "rect"
   },
   {
-   "slot": 35,
+   "slot": 37,
    "id": "0-06/w1",
    "flat": "0-06",
    "kind": "flat",
@@ -2134,7 +2360,7 @@
    "shape": "rect"
   },
   {
-   "slot": 36,
+   "slot": 38,
    "id": "0-06/w2",
    "flat": "0-06",
    "kind": "flat",
@@ -2155,7 +2381,7 @@
    "shape": "rect"
   },
   {
-   "slot": 37,
+   "slot": 39,
    "id": "0-06/w3",
    "flat": "0-06",
    "kind": "flat",
@@ -2176,7 +2402,7 @@
    "shape": "rect"
   },
   {
-   "slot": 38,
+   "slot": 40,
    "id": "0-06/w4",
    "flat": "0-06",
    "kind": "flat",
@@ -2197,7 +2423,7 @@
    "shape": "rect"
   },
   {
-   "slot": 39,
+   "slot": 41,
    "id": "0-06/w5",
    "flat": "0-06",
    "kind": "flat",
@@ -2218,7 +2444,7 @@
    "shape": "rect"
   },
   {
-   "slot": 40,
+   "slot": 42,
    "id": "0-06/w6",
    "flat": "0-06",
    "kind": "flat",
@@ -2239,7 +2465,7 @@
    "shape": "rect"
   },
   {
-   "slot": 41,
+   "slot": 43,
    "id": "0-06/w7",
    "flat": "0-06",
    "kind": "flat",
@@ -2260,7 +2486,7 @@
    "shape": "rect"
   },
   {
-   "slot": 42,
+   "slot": 44,
    "id": "0-07/w1",
    "flat": "0-07",
    "kind": "flat",
@@ -2281,7 +2507,7 @@
    "shape": "rect"
   },
   {
-   "slot": 43,
+   "slot": 45,
    "id": "0-07/w2",
    "flat": "0-07",
    "kind": "flat",
@@ -2302,7 +2528,7 @@
    "shape": "rect"
   },
   {
-   "slot": 44,
+   "slot": 46,
    "id": "0-07/w3",
    "flat": "0-07",
    "kind": "flat",
@@ -2323,7 +2549,7 @@
    "shape": "rect"
   },
   {
-   "slot": 45,
+   "slot": 47,
    "id": "0-07/w4",
    "flat": "0-07",
    "kind": "flat",
@@ -2344,7 +2570,7 @@
    "shape": "rect"
   },
   {
-   "slot": 46,
+   "slot": 48,
    "id": "0-07/w5",
    "flat": "0-07",
    "kind": "flat",
@@ -2365,7 +2591,7 @@
    "shape": "rect"
   },
   {
-   "slot": 47,
+   "slot": 49,
    "id": "0-07/w6",
    "flat": "0-07",
    "kind": "flat",
@@ -2386,7 +2612,7 @@
    "shape": "rect"
   },
   {
-   "slot": 48,
+   "slot": 50,
    "id": "0-07/w7",
    "flat": "0-07",
    "kind": "flat",
@@ -2411,9 +2637,11 @@
  "notes": [
   "7 cube houses on hexagonal pillars, deck at z 3.0, max height 13.8 m"
  ],
+ "dress": [],
  "tris": {
-  "shell": 1945,
-  "detail": 15171,
-  "windows": 196
+  "shell": 2320,
+  "detail": 18429,
+  "windows": 204,
+  "dress": 0
  }
 }
