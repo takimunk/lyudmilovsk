@@ -583,7 +583,7 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsRight()
 			// mark or a closing bracket, in a smaller hand until both lines fit (Slate's own breaking left a lone ツ or
 			// a third line, clipped)
 			// a break where the script changes (干し|ナナカマド, 穀物ミックス|「ハト」) is taken over an even one when both lines fit
-			auto NoStart = [](TCHAR C) { return FString(TEXT("ーッャュョァィゥェォっゃゅょぁぃぅぇぉ」』）。、・")).Contains(FString(1, &C)); };
+			auto NoStart = [](TCHAR C) { return FString(TEXT("ーッャュョァィゥェォっゃゅょぁぃぅぇぉ」』）。、・")).Contains(FString(1, &C)); }; // lyud:not-text
 			auto Script = [](TCHAR C) { return (C >= 0x30A0 && C <= 0x30FF) ? 1 : (C >= 0x3040 && C <= 0x309F) ? 2 : (C >= 0x4E00 && C <= 0x9FFF) ? 3 : 0; };
 			int32 Best = -1;
 			float BestW = W;

@@ -47,7 +47,7 @@ namespace LyudRest
 	void ApplyShown(IConsoleVariable* Var);
 
 	TAutoConsoleVariable<int32> CVarRestaurant(TEXT("lyud.Restaurant"), 1,
-		TEXT("The restaurant «Янтарь»: shown (1) or hidden with no collision (0): the benchmark's A/B."),
+		TEXT("The restaurant «Янтарь»: shown (1) or hidden with no collision (0): the benchmark's A/B."), // lyud:not-text
 		FConsoleVariableDelegate::CreateStatic(&ApplyShown), ECVF_Default);
 	TAutoConsoleVariable<int32> CVarFestival(TEXT("lyud.Restaurant.Festival"), -1,
 		TEXT("-1 the holidays' own calendar, 0 an ordinary day, 1 a festival day (the festival menu)."), ECVF_Default);

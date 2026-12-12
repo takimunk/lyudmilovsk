@@ -75,12 +75,12 @@ namespace LyudDayLogImpl
 
 	FAutoConsoleCommandWithWorld CmdReport(TEXT("lyud.DayLog.Report"), TEXT("The diary's day entries (docs/diary.md, Days) in the log."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* W) { if (ULyudDayLog* L = FromWorld(W)) L->Report(); }));
-	FAutoConsoleCommandWithWorldAndArgs CmdFill(TEXT("lyud.DayLog.Fill"), TEXT("lyud.DayLog.Fill [days=14]: made-up days before today, to look at the diary's «Дни» pages."),
+	FAutoConsoleCommandWithWorldAndArgs CmdFill(TEXT("lyud.DayLog.Fill"), TEXT("lyud.DayLog.Fill [days=14]: made-up days before today, to look at the diary's «Дни» pages."), // lyud:not-text
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* W)
 		{
 			if (ULyudDayLog* L = FromWorld(W)) L->Fill(Args.Num() ? FMath::Clamp(FCString::Atoi(*Args[0]), 1, 120) : 14);
 		}));
-	FAutoConsoleCommandWithWorld CmdForget(TEXT("lyud.DayLog.Forget"), TEXT("Forgets every day of the diary's «Дни»."),
+	FAutoConsoleCommandWithWorld CmdForget(TEXT("lyud.DayLog.Forget"), TEXT("Forgets every day of the diary's «Дни»."), // lyud:not-text
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* W) { if (ULyudDayLog* L = FromWorld(W)) L->Forget(); }));
 
 	LyudDev::FAutoAction DevFill(TEXT("days.fill"), TEXT("days"), TEXT("dev.action.days.fill"), [](UWorld* W) { if (ULyudDayLog* L = FromWorld(W)) L->Fill(14); });
