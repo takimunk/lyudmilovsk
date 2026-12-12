@@ -3888,6 +3888,9 @@ namespace LyudPeople
 	void FWorld::Think(FPerson& P, bool bSnap)
 	{
 		P.Think = Opt.ThinkEvery * (0.7f + 0.6f * Rand(P.Rng));
+		// (on a break only for what this choice starts: a break whose way was not found left it set, and they went back to
+		// their duty with it, never called to the next duty while at that one)
+		P.bOnBreak = false;
 		bool bSleep = false;
 		int Duty = DutyNow(P, bSleep);
 		const bool bBreakNow = P.bBreak && !bSleep;
