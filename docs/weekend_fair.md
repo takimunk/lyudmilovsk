@@ -210,6 +210,50 @@ Thursday, a new wording each week), `tools/musicsim/run.sh` (every news segment 
 Saturdays × 3, Sundays × 2, nothing else), `tools/barksim/run.sh` (the rumour kinds have greetings and details; the `wf_*`
 sets are left out of its Wednesday's count, like the cruise's), `tools/daylog/run.sh` (where the fair's events land).
 
+## Checking on the Mac
+
+Nothing of the fair has been seen in Unreal yet. On the Mac, in this order (each import waits for a UE slot or runs
+headless; close the editor on the project first):
+
+1. Build the editor: `tools/wait_ubt_queue.sh` (LyudmilovskEditor Mac Development).
+2. The bulbs' colours (UV2.y of `M_CityProp`, `FSkin::GlowTint`): `UnrealEditor-Cmd unreal/Lyudmilovsk/Lyudmilovsk.uproject
+   -run=pythonscript -script=unreal/scripts/make_city_materials.py -unattended`.
+3. The organ's two loops and the keeper's bell (`audio/sfx/funfair`): `IMPORT_ONLY=funfair UnrealEditor-Cmd
+   unreal/Lyudmilovsk/Lyudmilovsk.uproject -run=pythonscript -script=unreal/scripts/import_audio.py -unattended -nosplash`
+   (`S_wfair_organ_eve_01` is the one not yet imported).
+4. The residents' candy apple: `Blender -b -P blender/humans/props.py -- --only candy_apple`, then
+   `unreal/scripts/import_props.sh candy_apple`.
+5. `unreal/scripts/build_scene01.sh` only if the Mac's Lvl_Scene01 is missing or older than its terrain and world map
+   (the fair is not in the level: `ULyudFunfairSubsystem` spawns it at play from `Content/City/funfair.json`).
+
+Then one command (builds nothing; about 10 minutes of game plus the waits for a slot and for the machine alone):
+
+```sh
+( nohup unreal/scripts/weekend_fair_verify.sh > unreal/Lyudmilovsk/Saved/Logs/wfair_verify.txt 2>&1 & )
+```
+
+It writes `Saved/WeekendFair/report.md` with the pictures as jpgs beside it (exit 1 if a check failed):
+
+- a preflight of the imports above (what is missing or looks stale);
+- one offscreen `-game` run (`weekend_fair_verify.py`, `WFV_PART=shots`, `tools/wait_ue_queue.sh`, no window, no mouse
+  capture, no sound): `lyud.City.Weekday sat`, `lyud.Street.Force wfair_out/wfair_open/fair_rides 1`, the teleports
+  `Dev.Tp wfair.*` and cameras placed from funfair.json; pictures `day_overview` (from the look-out), `day_lane`,
+  `tents`, `tent_apples`, `cash`, `chain_running`, `chain_gate`, `boats`, `boats_lane`, `cans`, `luck`, `organ`,
+  `hoopla`, `table`, then `wfair_eve 1` at the day's sunset: `evening_overview`, `evening_lane`, `evening_close`,
+  `evening_chain`, at 21:30 `night_overview`, `night_lane`, `night_table`, a Wednesday `wed_overview`, `wed_lane`, and
+  last the hero aboard (`Inventory.Give fair_ticket`, `lyud.Funfair.Ride P-WFAIR-CHAIN/chain_gate`): `chain_aboard`,
+  `chain_aboard2`. A ride's angle is the calendar's, so each ride shot sets the clock a few seconds before a go and
+  waits for it. Dumps: `lyud.Funfair.Info` before every picture, `lyud.Street.Report`, `lyud.City.Things`,
+  `lyud.People.Report` (the fair's people kept). Checks: out and open by day, the evening on with the bulbs up, nothing
+  on Wednesday, `hero ride` set aboard, every picture written;
+- the log's ensures, errors and warnings that name Funfair, FairRides, wfair, FairGoods, FairToys or PeopleLife;
+- a bench alone on the machine (`--exclusive`, `-ueexclusive`, `WFV_PART=bench`): the look-out at noon, Saturday with
+  the fair open and the chain swing turning vs Wednesday, twice each in one process; `stat unit` and a `csvprofile` for
+  30 s each (game, render, RHI and GPU ms from the CSV), frame times from the Slate tick, RSS and physical footprint;
+  the difference is in the report.
+
+`WFV_SHOTS=day_overview,chain_aboard` takes some pictures only; `WFV_SKIP_BENCH=1` / `WFV_SKIP_SHOTS=1` leave a part out.
+
 ## Open
 
 - Residents waiting for a ride all stand on the gate's one spot, and step from the gate straight onto their seats.
