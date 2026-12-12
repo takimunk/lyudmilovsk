@@ -685,7 +685,6 @@ void ULyudLetters::SetPrompt(ALyudPostbox* Box)
 	// eight times a second while a box is in view)
 	const int32 Unread = Box && Box->IsMailbox() && Model ? Model->NumUnread() : 0;
 	// ...and when the language was switched in the menu with the box in view (the line stayed in the old one)
-	static FString OfferedLang;
 	// (only while the line is still ours: another prompt up meanwhile keeps the slot, ours comes back once it is free)
 	const bool bLangChanged = OfferedLang != LyudText::Language() && UI && UI->GetPromptOwner() == this;
 	// ...and when another prompt (a door, a bench) took the slot meanwhile and has let it go (the box's line stayed gone
@@ -1610,7 +1609,6 @@ void ULyudLetters::TickMode(AHeroCharacter* Hero, APlayerController* PC)
 		return;
 	}
 	// a language switched in the menu redraws the open page in the new one (a letter is cut into pages again, kept at its page)
-	static FString LettersPageLang;
 	if (LettersPageLang != LyudText::Language())
 	{
 		const bool bFirst = LettersPageLang.IsEmpty();
