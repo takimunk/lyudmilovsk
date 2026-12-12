@@ -30,9 +30,12 @@ class UStaticMeshComponent;
  * ride stands); in his boat W and S pump the swing, and the bell rings at 58 degrees. A whole go gives the stamp
  * "wfair_rides/<ride>".
  *
- * Cost: props are static instances; the bulbs are instances that never move (two materials take turns to glow at 1.4 Hz
- * in the evening: two scalar sets, no mesh work); the moving parts are out of Lumen and shadowless and only their
+ * Cost: props are static instances; the bulbs are instances that never move (two materials breathe in turn in the
+ * evening, a quick chase when a ride's bell rings, a fade at dusk and at closing: a few scalar sets ~7 times a second while
+ * the camera is within 350 m, none farther; no mesh work); the moving parts are out of Lumen and shadowless and only their
  * transforms change; the actor ticks every frame only while a ride turns within 350 m of the camera or the hero is aboard.
+ * The barrel organ plays the day's waltz, and its evening tune once the bulbs are lit (a cross-fade; the day's loop
+ * while the evening's sound is not imported).
  *
  * Console: lyud.Funfair.Info; dev actions wfair.open, wfair.evening, wfair.ticket (docs/dev_mode.md).
  */
@@ -88,7 +91,8 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<USceneComponent>> Parts;
 	UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> Lights;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> PropMaterial;
-	/** The bulbs' two materials (odd and even bulbs take turns), and the props' own (their lamps glow steadily). */
+	/** The bulbs' two materials (odd and even bulbs breathe in turn), and the props' own (their lamps, the rides' rows of
+	 *  bulbs: a steady glow that fades up at dusk). */
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GlowA;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GlowB;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GlowProps;
@@ -96,12 +100,16 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> MusicLoop;
 	UPROPERTY(Transient) TObjectPtr<USceneComponent> HeroSeat;
 	TWeakObjectPtr<ALyudFairRides> Old;
-	FName MusicPool;
+	FName MusicPool, MusicPoolEve;
 	float MusicRadius = 5500.f;
+	/** The evening's tune asked for (decided once per change of bEve), and whether the loop playing is it. */
+	bool bMusicEve = false, bMusicPlaysEve = false;
 
 	bool bOut = false, bOpen = false, bEve = false, bStateKnown = false, bNear = true, bCarriers = false;
-	float StateCheck = 0.f, Blink = 0.f, OldSearch = 0.f;
-	bool bBlinkA = false;
+	float StateCheck = 0.f, OldSearch = 0.f;
+	/** The bulbs: the dusk fade 0..1, the breath's clock, seconds since the last scalar set, a chase's seconds left. */
+	float GlowFade = 0.f, GlowPhase = 0.f, GlowClock = 0.f, GlowChase = 0.f;
+	bool bChaseA = false, bGlowSteady = false;
 
 	// the hero's go
 	int32 HeroRide = INDEX_NONE;
@@ -115,7 +123,11 @@ private:
 	double ClockSeconds() const;
 	bool CondOn(const FString& Cond) const;
 	void UpdateState(bool bForce);
-	void SetGlow();
+	/** The bulbs' glow, the rides' lamps and the warm lights after GlowFade; Dt real seconds; bSnap: at once (a build, far). */
+	void StepGlow(float Dt, bool bSnap);
+	/** A quick chase along the strings (a ride's bell), in the evening only. */
+	void ChaseBulbs();
+	void SetMusic(bool bPlay);
 	ALyudFairRides* OldRides();
 	int32 OldIndex(const FRide& R);
 	void RegisterCarriers();

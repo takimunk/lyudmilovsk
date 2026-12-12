@@ -302,7 +302,12 @@ def funfair_doc(old_rides):
             string(W(a0, POLE_I[0], POLE_H), W(a1, POLE_I[1], POLE_H), 0.9)
         else:
             string(W(a0, POLE_I[1], POLE_H), W(a1, POLE_I[0], POLE_H), 0.9)
-    lights = [OD([("at", r2(W(a, LANE_I, 3.4))), ("radius", 14.0)]) for a in POLE_A[1:-1]]
+    # six warm lights (shadowless; the town's lamp budget is the city's): one before each tent's counter, where the queue
+    # stands and the goods are, and one before the cash booth at the lane's south end, which no other pool reaches. (On the
+    # lane's middle between the tents they lit the counters from 11 m, at a third of their strength; the bulbs and the
+    # booths' own lamps carry the lane between the pools.)
+    lights = [OD([("at", r2(W(a, STALL_I + 3.0, 3.3))), ("radius", 12.0)]) for _, a in STALLS]
+    lights.append(OD([("at", r2(W(CASH[0], CASH[1] - 2.6, 3.3))), ("radius", 12.0)]))
     c_chain, _ = chain_seats()
     c_boats, _ = boat_seats()
     car = next(r for r in old_rides if r["kind"] == "carousel")
@@ -323,11 +328,11 @@ def funfair_doc(old_rides):
                         "promenade: props (CityKitFair meshes; shown while wfair_out), rides (ALyudFunfairRides and the old fair's "
                         "ALyudFairRides: cycle = [run, stand, offset] game seconds, the seats' geometry in metres; the town's seats in "
                         "PeopleData/town_places.json are made from the same numbers), garlands (catenaries of bulbs: from, to, sag m, a "
-                        "bulb every step m), lights (pooled warm lights at dusk), music. Unreal metres, yaw Unreal degrees."),
+                        "bulb every step m), lights (warm lights at dusk), music (the organ's loop, its evening tune loop_eve). Unreal metres, yaw Unreal degrees."),
                ("version", 1), ("when", "wfair_out"), ("open", "wfair_open"), ("evening", "wfair_eve"),
                ("frame", OD([("kerb", [K0[0], K0[1], Z]), ("sea_yaw", SEA_YAW), ("lane", LANE_I)])),
                ("props", props), ("rides", rides), ("garlands", garlands), ("lights", lights),
-               ("music", OD([("at", r2(W(ORGAN[0], ORGAN[1], 1.2))), ("loop", "wfair_organ"), ("radius", 55.0)]))]), poles
+               ("music", OD([("at", r2(W(ORGAN[0], ORGAN[1], 1.2))), ("loop", "wfair_organ"), ("loop_eve", "wfair_organ_eve"), ("radius", 55.0)]))]), poles
 
 
 def chain_gate():
