@@ -158,7 +158,8 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 				{
 					continue;
 				}
-				Inv->Add(PotBackItems[I], 1);
+				// (given back, not found: no "get" told to the quests again at every load of this save)
+				Inv->Add(PotBackItems[I], 1, false);
 				const FName Species = PotBackSpecies.IsValidIndex(I) ? PotBackSpecies[I] : NAME_None;
 				if (Fish && !Species.IsNone() && PotBackGrams.IsValidIndex(I) && PotBackGrams[I] > 0.f)
 				{

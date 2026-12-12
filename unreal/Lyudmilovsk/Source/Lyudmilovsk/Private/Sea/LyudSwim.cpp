@@ -11,6 +11,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "Home/LyudHeroRoom.h"
 #include "InputCoreTypes.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
@@ -604,7 +605,9 @@ void ULyudSwimComponent::UpdateAir(ACharacter& C, float DeltaTime)
 		// the sanatorium's diploma for a full course of cure (docs/city_interiors.md "Stays"): a quarter more air while carried
 		static const FName DiplomaId(TEXT("san_diploma"));
 		const ULyudInventory* Pocket = ULyudInventory::Get(this);
-		if (Pocket && Pocket->Count(DiplomaId) > 0)
+		// (or hung on a nail of his room, where docs/hero_room.md sends it: the pocket alone was asked, the bonus went)
+		const ULyudHeroRoom* DiplomaRoom = ULyudHeroRoom::Get(this);
+		if ((Pocket && Pocket->Count(DiplomaId) > 0) || (DiplomaRoom && DiplomaRoom->Holds(DiplomaId)))
 		{
 			Seconds *= 1.25f;
 		}

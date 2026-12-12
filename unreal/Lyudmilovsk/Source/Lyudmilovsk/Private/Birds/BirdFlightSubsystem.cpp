@@ -609,14 +609,17 @@ bool UBirdFlightSubsystem::BecomeBird(APlayerController* PC, int32 BirdId)
 	// standing (on the palm), it turns round after eating and faces the way the hero looks
 	const float Yaw = bStanding ? PC->GetControlRotation().Yaw : Info.Velocity.Rotation().Yaw;
 	// bird life keeps a claimed bird's own body hidden (it draws nothing for it): the pawn spawns its own
+	// the sex first: BecomeSpecies notes the bird in the book with it
+	const bool bWasFemale = S->bOurFemale;
+	S->bOurFemale = Info.bFemale;
 	if (!S->BecomeSpecies(PC, Info.SpeciesId, Info.Location, Yaw, Info.Velocity, bStanding, nullptr))
 	{
+		S->bOurFemale = bWasFemale;
 		Life->ReleaseBird(BirdId);
 		return false;
 	}
 	S->ClaimedId = BirdId;
 	S->LastClaimId = BirdId;
-	S->bOurFemale = Info.bFemale;
 	(void)Actor;
 	if (ABirdPawn* BP = S->Bird.Get(); BP && BP->GetOutsideBody())
 	{

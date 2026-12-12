@@ -2983,9 +2983,10 @@ void ULyudCityThings::EndGame(bool bFinished)
 		{
 			UE_LOG(LogLyudCity, Display, TEXT("CityThings: game left unfinished"));
 			// left before a single throw, point or turn (Esc at once, a screen came up over it): the coin and today's try back
-			if (GamePaid > 0 && Playing->BeatSerial == 0 && !Playing->bOver)
+			// (a free game too, a job's shift: its try of the day was counted at the start and went for nothing)
+			if (GamePaidAct >= 0 && Playing->BeatSerial == 0 && !Playing->bOver)
 			{
-				if (ULyudInventory* Inv = ULyudInventory::Get(this))
+				if (ULyudInventory* Inv = GamePaid > 0 ? ULyudInventory::Get(this) : nullptr)
 				{
 					Inv->Earn(GamePaid);
 				}
