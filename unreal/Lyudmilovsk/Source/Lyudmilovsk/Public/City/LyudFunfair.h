@@ -90,9 +90,26 @@ private:
 		bool bSwaying = false;
 		/** It stood at the last tick (a stand begun after a go: its operator waves the next riders in). */
 		bool bStood = true;
+		/** The chain swing's drive and chains: loops on the crown while it turns within earshot, pitched and faded by the
+		 *  speed every SoundStep (owned by the actor). */
+		TWeakObjectPtr<UAudioComponent> Motor, Jingle;
+		/** The boats: each one's angle and way at its last pose (a creak where a swing turns back); sized at the build. */
+		TArray<float> CreakDeg;
+		TArray<int8> CreakDir;
 	};
 	TArray<FRide> Rides;
 	FString CondOut, CondOpen, CondEve;
+	/** A loop of the lane's while it is open and within earshot (funfair.json "emitters": the crowd, the caramel pan, the
+	 *  floss drum): its pool, its gain by day and in the evening, a stall's small reach (bClose). */
+	struct FEmitter
+	{
+		FName Pool;
+		float Gain = 0.5f, GainEve = 0.5f;
+		bool bClose = false;
+		TWeakObjectPtr<USceneComponent> At;
+		TWeakObjectPtr<UAudioComponent> Loop;
+	};
+	TArray<FEmitter> Emitters;
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> Meshes;
 	UPROPERTY(Transient) TArray<TObjectPtr<USceneComponent>> Parts;
@@ -113,7 +130,12 @@ private:
 	bool bMusicEve = false, bMusicPlaysEve = false;
 
 	bool bOut = false, bOpen = false, bEve = false, bStateKnown = false, bNear = true, bCarriers = false;
+	/** The camera is near enough to hear the lane's loops and the machines (decided with the state, once a second); the
+	 *  evening's level the emitters were last set to. */
+	bool bEarshot = false, bLaneEve = false;
 	float StateCheck = 0.f, OldSearch = 0.f;
+	/** Seconds to the next set of the machines' pitch and volume (SoundStep apart, however fast the actor ticks). */
+	float SoundClock = 0.f;
 	/** The bulbs: the dusk fade 0..1, the breath's clock, seconds since the last scalar set, a chase's seconds left. */
 	float GlowFade = 0.f, GlowPhase = 0.f, GlowClock = 0.f, GlowChase = 0.f;
 	bool bChaseA = false, bGlowSteady = false;
@@ -135,6 +157,12 @@ private:
 	/** A quick chase along the strings (a ride's bell), in the evening only. */
 	void ChaseBulbs();
 	void SetMusic(bool bPlay);
+	/** The lane's emitters on (fading in, the evening's level once lit) or off. */
+	void SetLaneSounds(bool bPlay);
+	/** The chain swing's drive and chains: on while it turns within earshot, off (faded) when it stands or is out of it. */
+	void SetMachines();
+	/** Lets every loop but the organ's go (the fade in seconds; 0: at once). */
+	void ReleaseSounds(float Fade);
 	ALyudFairRides* OldRides();
 	int32 OldIndex(const FRide& R);
 	void RegisterCarriers();

@@ -73,6 +73,30 @@ namespace LyudFunfairImpl
 	const float OrganGain = 0.8f;
 	const float OrganGainEve = 0.75f;
 	const float OrganCrossfade = 4.f;
+	/** The lane's own sounds (docs/weekend_fair.md "Sounds"): the camera's distance from the middle within which the
+	 *  emitters and the machines play (the near fall-off reaches ~80 m from each), cm; the emitters' fades (on, off, the
+	 *  evening's swell), s; the machines' sets of pitch and volume, s. */
+	const double EarshotCm = 13000.0;
+	const float LaneFadeIn = 2.f;
+	const float LaneFadeOut = 3.f;
+	const float LaneEveFade = 10.f;
+	const float SoundStep = 0.1f;
+	/** The chain swing's drive and chains: their gains, the drive's pitch standing and at full speed, its least level
+	 *  while it turns (it hums from the first metre), the chains' pitch at full speed. */
+	const TCHAR* MotorPool = TEXT("wfair_motor");
+	const TCHAR* ChainsPool = TEXT("wfair_chains");
+	const float MotorGain = 0.6f;
+	const float ChainsGain = 0.7f;
+	const float MotorPitchLo = 0.55f;
+	const float MotorPitchHi = 1.05f;
+	const float MotorFloor = 0.3f;
+	const float ChainsPitchHi = 1.08f;
+	/** The swing boats' creak where a swing turns back: the pool, the least swing (degrees) that creaks, the gain, the
+	 *  share of turns that do (two a swing for every boat would be a chorus). */
+	const TCHAR* CreakPool = TEXT("wfair_creak");
+	const float CreakMinDeg = 10.f;
+	const float CreakGain = 0.55f;
+	const float CreakChance = 0.6f;
 
 	FVector Vec(const TSharedPtr<FJsonObject>& O, const TCHAR* K, double Scale = 100.0)
 	{
@@ -338,6 +362,31 @@ bool ALyudFunfair::Build(const TSharedPtr<FJsonObject>& Doc)
 		}
 	}
 
+	// the lane's loops (the crowd, the caramel pan, the floss drum)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Es = nullptr;
+		if (Doc->TryGetArrayField(TEXT("emitters"), Es))
+		{
+			for (const TSharedPtr<FJsonValue>& V : *Es)
+			{
+				const TSharedPtr<FJsonObject> O = V->AsObject();
+				FEmitter E;
+				E.Pool = FName(*O->GetStringField(TEXT("loop")));
+				E.Gain = (float)Num(O, TEXT("gain"), 0.5);
+				E.GainEve = (float)Num(O, TEXT("gain_eve"), E.Gain);
+				O->TryGetBoolField(TEXT("close"), E.bClose);
+				USceneComponent* At = NewObject<USceneComponent>(this, *FString::Printf(TEXT("FairSound%d"), Emitters.Num()));
+				At->SetMobility(EComponentMobility::Movable);
+				At->SetWorldLocation(Vec(O, TEXT("at")));
+				At->SetupAttachment(RootComponent);
+				At->RegisterComponent();
+				AddInstanceComponent(At);
+				E.At = At;
+				Emitters.Add(MoveTemp(E));
+			}
+		}
+	}
+
 	// the rides
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Rs = nullptr;
@@ -411,6 +460,8 @@ bool ALyudFunfair::Build(const TSharedPtr<FJsonObject>& Doc)
 					R.Hang = (float)Num(O, TEXT("hang"), 3.15) * 100.f;
 					R.SeatOff = (float)Num(O, TEXT("seat_off"), 0.62) * 100.f;
 					R.Swing = (float)Num(O, TEXT("swing"), 34.0);
+					R.CreakDeg.Init(0.f, R.Boats);
+					R.CreakDir.Init(0, R.Boats);
 					CityKit::FMesh Frame;
 					CityKit::BuildBoatsFrame(Frame, R.Boats, R.Gap / 100.f, R.Beam / 100.f);
 					UStaticMeshComponent* F = NewObject<UStaticMeshComponent>(this, TEXT("SwingBoatsFrame"));
@@ -464,6 +515,7 @@ void ALyudFunfair::EndPlay(const EEndPlayReason::Type Reason)
 		ULyudSoundscapeSubsystem::ReleaseLoop(MusicLoop, 0.f);
 		MusicLoop = nullptr;
 	}
+	ReleaseSounds(0.f);
 	Super::EndPlay(Reason);
 }
 
@@ -605,6 +657,103 @@ void ALyudFunfair::SetMusic(bool bPlay)
 	bMusicPlaysEve = bGotEve;
 }
 
+void ALyudFunfair::SetLaneSounds(bool bPlay)
+{
+	using namespace LyudFunfairImpl;
+	if (!bPlay)
+	{
+		for (FEmitter& E : Emitters)
+		{
+			ULyudSoundscapeSubsystem::ReleaseLoop(E.Loop.Get(), LaneFadeOut);
+			E.Loop = nullptr;
+		}
+		return;
+	}
+	const bool bSwell = bEve != bLaneEve;
+	bLaneEve = bEve;
+	ULyudSoundscapeSubsystem* Sound = nullptr;
+	for (FEmitter& E : Emitters)
+	{
+		// made at the louder of its two gains, the day's level a share of it: the evening swells by the fader, no restart
+		const float Top = FMath::Max3(E.Gain, E.GainEve, 0.01f);
+		const float Level = (bEve ? E.GainEve : E.Gain) / Top;
+		if (UAudioComponent* L = E.Loop.Get())
+		{
+			if (bSwell)
+			{
+				L->AdjustVolume(LaneEveFade, Level);
+			}
+			continue;
+		}
+		if (!Sound && !(Sound = ULyudSoundscapeSubsystem::Get(this)))
+		{
+			return;
+		}
+		// (a pool not imported yet gives nothing: asked again at the next check, a map lookup)
+		if (UAudioComponent* L = E.At.IsValid() ? Sound->AttachLoop(E.Pool, E.At.Get(), Top, E.bClose) : nullptr)
+		{
+			// each from its own place in the loop (every loop is 4 s or longer), so the crowd's two takes over three
+			// points never speak in step
+			L->FadeIn(LaneFadeIn, Level, FMath::FRandRange(0.f, 3.5f));
+			E.Loop = L;
+		}
+	}
+}
+
+void ALyudFunfair::SetMachines()
+{
+	using namespace LyudFunfairImpl;
+	ULyudSoundscapeSubsystem* Sound = nullptr;
+	for (FRide& R : Rides)
+	{
+		if (R.Kind != TEXT("chain"))
+		{
+			continue;
+		}
+		if (!(bEarshot && R.bGo && R.V > 0.0) || !R.Crown.IsValid())
+		{
+			ULyudSoundscapeSubsystem::ReleaseLoop(R.Motor.Get(), 1.5f);
+			ULyudSoundscapeSubsystem::ReleaseLoop(R.Jingle.Get(), 1.5f);
+			R.Motor = nullptr;
+			R.Jingle = nullptr;
+			continue;
+		}
+		if (R.Motor.IsValid() && R.Jingle.IsValid())
+		{
+			continue;
+		}
+		if (!Sound && !(Sound = ULyudSoundscapeSubsystem::Get(this)))
+		{
+			return;
+		}
+		// the levels and the pitch follow at the next SoundStep (Tick)
+		if (!R.Motor.IsValid())
+		{
+			R.Motor = Sound->AttachLoop(FName(MotorPool), R.Crown.Get(), MotorGain);
+		}
+		if (!R.Jingle.IsValid())
+		{
+			R.Jingle = Sound->AttachLoop(FName(ChainsPool), R.Crown.Get(), ChainsGain);
+		}
+	}
+}
+
+void ALyudFunfair::ReleaseSounds(float Fade)
+{
+	for (FEmitter& E : Emitters)
+	{
+		ULyudSoundscapeSubsystem::ReleaseLoop(E.Loop.Get(), Fade);
+		E.Loop = nullptr;
+	}
+	for (FRide& R : Rides)
+	{
+		ULyudSoundscapeSubsystem::ReleaseLoop(R.Motor.Get(), Fade);
+		ULyudSoundscapeSubsystem::ReleaseLoop(R.Jingle.Get(), Fade);
+		R.Motor = nullptr;
+		R.Jingle = nullptr;
+	}
+}
+
 void ALyudFunfair::UpdateState(bool bForce)
 {
 	const bool bWasOut = bOut, bWasEve = bEve;
@@ -632,6 +781,11 @@ void ALyudFunfair::UpdateState(bool bForce)
 
 	// the barrel organ plays while the fair is open and the hero is within earshot
 	SetMusic(bOpen && !MusicPool.IsNone() && MusicAt && FVector::DistSquared(Cam, Middle) < FMath::Square(double(MusicRadius) * 2.0));
+
+	// the lane's own sounds: its crowd and stalls while open, the chain swing's machinery while it turns
+	bEarshot = bOut && FVector::DistSquared(Cam, Middle) < FMath::Square(LyudFunfairImpl::EarshotCm);
+	SetLaneSounds(bOpen && bEarshot);
+	SetMachines();
 }
 
 ALyudFairRides* ALyudFunfair::OldRides()
@@ -775,6 +929,26 @@ void ALyudFunfair::PoseRide(FRide& R, double Now, float Dt)
 				const double Deg = B == 0 ? double(R.HeroBoatDeg) : (bMoving ? LyudFunfair::BoatGoSwingDeg(Cyc, Now, R.Hang / 100.0, R.Swing, B) : 0.0);
 				const FVector Pivot = R.At + Base.RotateVector(FVector(0.0, (B - (R.Boats - 1) * 0.5) * R.Gap, R.Beam));
 				C->SetWorldLocationAndRotation(Pivot, Base * FQuat(FVector::YAxisVector, -FMath::DegreesToRadians(Deg)));
+				if (bEarshot && R.CreakDeg.IsValidIndex(B))
+				{
+					// the beam creaks where the swing turns back (not every time), louder the higher it went
+					const float D = (float)Deg;
+					const int8 Way = D > R.CreakDeg[B] ? 1 : (D < R.CreakDeg[B] ? -1 : 0);
+					if (Way != 0)
+					{
+						if (R.CreakDir[B] != 0 && Way != R.CreakDir[B] && FMath::Abs(D) > LyudFunfairImpl::CreakMinDeg
+							&& FMath::FRand() < LyudFunfairImpl::CreakChance)
+						{
+							if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+							{
+								Sound->PlayEffect(FName(LyudFunfairImpl::CreakPool), Pivot,
+									LyudFunfairImpl::CreakGain * FMath::Clamp(FMath::Abs(D) / FMath::Max(1.f, R.Swing), 0.4f, 1.f));
+							}
+						}
+						R.CreakDir[B] = Way;
+					}
+					R.CreakDeg[B] = D;
+				}
 			}
 		}
 	}
@@ -1132,6 +1306,13 @@ void ALyudFunfair::Tick(float DeltaSeconds)
 	StepGlow(DeltaSeconds, false);
 	const double Now = ClockSeconds();
 	bool bMoving = false;
+	// the machines' pitch and volume: SoundStep apart while the actor ticks every frame, at each tick when slower
+	SoundClock -= DeltaSeconds;
+	const bool bSoundStep = SoundClock <= 0.f;
+	if (bSoundStep)
+	{
+		SoundClock = LyudFunfairImpl::SoundStep;
+	}
 	for (FRide& R : Rides)
 	{
 		if (R.Kind != TEXT("chain") && R.Kind != TEXT("boats"))
@@ -1164,6 +1345,21 @@ void ALyudFunfair::Tick(float DeltaSeconds)
 		{
 			PoseRide(R, Now, DeltaSeconds);
 		}
+		if (bSoundStep && (R.Motor.IsValid() || R.Jingle.IsValid()))
+		{
+			using namespace LyudFunfairImpl;
+			const double U = FMath::Clamp(R.V / FMath::Max(1e-3, LyudFunfair::CruiseDeg(TurningOf(R.Run, R.Stand, R.Offset, R.Turns, R.Ramp))), 0.0, 1.0);
+			if (UAudioComponent* M = R.Motor.Get())
+			{
+				M->SetPitchMultiplier(FMath::Lerp(MotorPitchLo, MotorPitchHi, (float)U));
+				M->AdjustVolume(SoundStep, U > 0.0 ? FMath::Lerp(MotorFloor, 1.f, (float)U) : 0.f);
+			}
+			if (UAudioComponent* J = R.Jingle.Get())
+			{
+				J->SetPitchMultiplier(FMath::Lerp(0.9f, ChainsPitchHi, (float)U));
+				J->AdjustVolume(SoundStep, (float)(U * U));
+			}
+		}
 		bMoving |= (R.bGo && !bStands) || R.bSwaying;      // (the chairs' last swing settling: smooth, not twice a second)
 	}
 	TickHero(Now, DeltaSeconds);
@@ -1188,14 +1384,21 @@ void ALyudFunfair::CueOperator(const FRide& R, FName Gesture, float Secs)
 
 FString ALyudFunfair::DebugReport() const
 {
-	FString S = FString::Printf(TEXT("FUNFAIR out %d open %d eve %d near %d, parts %d, lights %d, glow %.2f, music %d (evening tune %d), hero ride %d"),
-		bOut ? 1 : 0, bOpen ? 1 : 0, bEve ? 1 : 0, bNear ? 1 : 0, Parts.Num(), Lights.Num(), GlowFade, MusicLoop ? 1 : 0, bMusicPlaysEve ? 1 : 0, HeroRide);
+	int32 LaneLoops = 0;
+	for (const FEmitter& E : Emitters)
+	{
+		LaneLoops += E.Loop.IsValid() ? 1 : 0;
+	}
+	FString S = FString::Printf(TEXT("FUNFAIR out %d open %d eve %d near %d, parts %d, lights %d, glow %.2f, music %d (evening tune %d), lane loops %d/%d (earshot %d), hero ride %d"),
+		bOut ? 1 : 0, bOpen ? 1 : 0, bEve ? 1 : 0, bNear ? 1 : 0, Parts.Num(), Lights.Num(), GlowFade, MusicLoop ? 1 : 0, bMusicPlaysEve ? 1 : 0,
+		LaneLoops, Emitters.Num(), bEarshot ? 1 : 0, HeroRide);
 	const double Now = ClockSeconds();
 	for (const FRide& R : Rides)
 	{
 		const LyudFunfair::FCycle C = LyudFunfairImpl::CycleOf(R.Run, R.Stand, R.Offset);
-		S += FString::Printf(TEXT("\n  %s: go %d, stands %d (%.0f s left), till stand %.0f s, angle %.1f, v %.1f"), *R.Id, R.bGo ? 1 : 0,
-			LyudFunfair::Stands(C, Now) ? 1 : 0, LyudFunfair::StandLeft(C, Now), LyudFunfair::UntilStand(C, Now), FMath::Fmod(R.Angle, 360.0), R.V);
+		S += FString::Printf(TEXT("\n  %s: go %d, stands %d (%.0f s left), till stand %.0f s, angle %.1f, v %.1f, machine sound %d"), *R.Id, R.bGo ? 1 : 0,
+			LyudFunfair::Stands(C, Now) ? 1 : 0, LyudFunfair::StandLeft(C, Now), LyudFunfair::UntilStand(C, Now), FMath::Fmod(R.Angle, 360.0), R.V,
+			(R.Motor.IsValid() || R.Jingle.IsValid()) ? 1 : 0);
 	}
 	return S;
 }

@@ -77,7 +77,7 @@
    "minutes": 4,
    "needs_staff": "barker",
    "pose": "stand",
-   "sound": "ring_clink",
+   "sound": "wfair_cans",
    "lines": [
     {
      "k": "city.wf.cans.after.*"
@@ -100,6 +100,7 @@
     "win": "city.wf.cans.win",
     "lose": "city.wf.cans.lose",
     "draw": "city.wf.cans.draw",
+    "sounds": {"hit": "wfair_cans"},
     "collect": "wfair/cans",
     "daily": 4
    }
@@ -143,7 +144,7 @@
    "minutes": 4,
    "needs_staff": "barker",
    "pose": "stand",
-   "sound": "ring_clink",
+   "sound": "wfair_rings",
    "lines": [
     {
      "k": "city.wf.rings.after.*"
@@ -166,6 +167,7 @@
     "win": "city.wf.rings.win",
     "lose": "city.wf.rings.lose",
     "draw": "city.wf.rings.draw",
+    "sounds": {"hit": "wfair_rings"},
     "collect": "wfair/rings",
     "daily": 3
    }

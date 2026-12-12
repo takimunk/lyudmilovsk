@@ -64,8 +64,9 @@ public:
 	/** A one-shot of a pool (audio/sounds.json id) at Where, at the effects volume (the cable car, doors, lifts). */
 	UFUNCTION(BlueprintCallable, Category = "Sound") void PlayEffect(FName Pool, const FVector& Where, float Volume = 1.f);
 	/** A looping sound of a pool attached to Parent at the effects volume (a cabin's motor); null if the pool is empty.
+	 *  bClose: heard only a few metres round (a room's thing, a stall's pan: gone at ~16 m), not across a street.
 	 *  The caller keeps it and stops it. */
-	UAudioComponent* AttachLoop(FName Pool, USceneComponent* Parent, float Volume = 1.f);
+	UAudioComponent* AttachLoop(FName Pool, USceneComponent* Parent, float Volume = 1.f, bool bClose = false);
 	/** Lets go of a loop from AttachLoop: it fades over FadeSeconds (0: stops now) and its component is destroyed, not left
 	 *  attached to its parent as a stopped one. The caller clears its own pointer. */
 	static void ReleaseLoop(UAudioComponent* Loop, float FadeSeconds = 0.f);

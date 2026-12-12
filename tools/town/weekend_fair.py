@@ -358,6 +358,14 @@ def funfair_doc(old_rides):
     # booths' own lamps carry the lane between the pools.)
     lights = [OD([("at", r2(W(a, STALL_I + 3.0, 3.3))), ("radius", 12.0)]) for _, a in STALLS]
     lights.append(OD([("at", r2(W(CASH[0], CASH[1] - 2.6, 3.3))), ("radius", 12.0)]))
+    # the lane's sounds while it is open (ALyudFunfair's emitters: a loop of the soundscape pool at each point, at gain by
+    # day and gain_eve once the bulbs are lit; close: heard only round the stall): the crowd's murmur along the lane's
+    # middle, the caramel pan and the floss drum at their counters (WATCH)
+    emitters = [OD([("loop", "wfair_crowd"), ("at", r2(W(a, LANE_I, 1.6))), ("gain", 0.4), ("gain_eve", 0.65)]) for a in (-40.0, 0.0, 40.0)]
+    for tag, loop, gain in (("apple", "wfair_sizzle", 0.55), ("cotton", "wfair_floss", 0.45)):
+        a = dict(STALLS)[tag]
+        fwd, left, z = WATCH[tag]
+        emitters.append(OD([("loop", loop), ("at", r2(off(W(a, STALL_I), IN_YAW, fwd, left, z))), ("gain", gain), ("gain_eve", gain), ("close", True)]))
     c_chain, _ = chain_seats()
     c_boats, _ = boat_seats()
     car = next(r for r in old_rides if r["kind"] == "carousel")
@@ -378,11 +386,14 @@ def funfair_doc(old_rides):
                         "promenade: props (CityKitFair meshes; shown while wfair_out), rides (ALyudFunfairRides and the old fair's "
                         "ALyudFairRides: cycle = [run, stand, offset] game seconds, the seats' geometry in metres; the town's seats in "
                         "PeopleData/town_places.json are made from the same numbers), garlands (catenaries of bulbs: from, to, sag m, a "
-                        "bulb every step m), lights (warm lights at dusk), music (the organ's loop, its evening tune loop_eve). Unreal metres, yaw Unreal degrees."),
+                        "bulb every step m), lights (warm lights at dusk), music (the organ's loop, its evening tune loop_eve), emitters (the lane's loops while open: "
+                        "the crowd, the caramel pan, the floss drum; gain by day, gain_eve in the evening, close: a stall's "
+                        "small reach). Unreal metres, yaw Unreal degrees."),
                ("version", 1), ("when", "wfair_out"), ("open", "wfair_open"), ("evening", "wfair_eve"),
                ("frame", OD([("kerb", [K0[0], K0[1], Z]), ("sea_yaw", SEA_YAW), ("lane", LANE_I)])),
                ("props", props), ("rides", rides), ("garlands", garlands), ("lights", lights),
-               ("music", OD([("at", r2(W(ORGAN[0], ORGAN[1], 1.2))), ("loop", "wfair_organ"), ("loop_eve", "wfair_organ_eve"), ("radius", 55.0)]))]), poles
+               ("music", OD([("at", r2(W(ORGAN[0], ORGAN[1], 1.2))), ("loop", "wfair_organ"), ("loop_eve", "wfair_organ_eve"), ("radius", 55.0)])),
+               ("emitters", emitters)]), poles
 
 
 def chain_gate():
