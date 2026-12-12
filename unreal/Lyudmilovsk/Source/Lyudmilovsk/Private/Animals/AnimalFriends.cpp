@@ -631,9 +631,17 @@ void UAnimalFriendSubsystem::UpdatePrompt()
 		return;
 	}
 	const FName ShowTreat = FAction == EKeyAction::Treat ? Treat : FName();
-	// (and again when the language was switched while a line is up: it stayed in the old one)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (!UI)
+	{
+		return;
+	}
+	// (and again when the language was switched while the line is up and still ours: it stayed in the old one; and once the
+	// one slot came free after a door or another prompt took it: the line was gone for good while the same animal was in
+	// reach. Not taken back while the other line is up, or the two would trade the slot every frame)
+	const UObject* LineOwner = UI->GetPromptOwner();
 	if (ShownTarget == Target && ShownE == EAction && ShownF == FAction && ShownTreat == ShowTreat
-		&& (!bPromptUp || ShownLanguage == LyudText::Language()))
+		&& (!bPromptUp || (LineOwner == this ? ShownLanguage == LyudText::Language() : LineOwner != nullptr)))
 	{
 		return;
 	}
@@ -642,11 +650,6 @@ void UAnimalFriendSubsystem::UpdatePrompt()
 	ShownE = EAction;
 	ShownF = FAction;
 	ShownTreat = ShowTreat;
-	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
-	if (!UI)
-	{
-		return;
-	}
 	FString Line;
 	auto Add = [&Line](const FText& T)
 	{
