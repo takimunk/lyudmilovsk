@@ -660,9 +660,10 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 			PromptUI->SetPrompt(this, bShow ? LyudText::Get(TEXT("ui.ladder.climb")) : FText::GetEmpty());
 		}
 	}
-	// not while a trade or game screen is up (E there belongs to the screen), as the doors
+	// not while a trade or game screen is up (E there belongs to the screen), as the doors; nor while another line is up over
+	// the climb line (a talk offer, a fruit tree's pick-up): one E did that and put him on the rungs unseen
 	const ULyudInventoryUI* OpenUI = ULyudInventoryUI::Get(this);
-	if (Best && ANpcTalkDirector::UsePressed(PC) && !(OpenUI && OpenUI->IsOpen()))
+	if (Best && ANpcTalkDirector::UsePressed(PC) && !(OpenUI && (OpenUI->IsOpen() || !OpenUI->PromptAllows(this))))
 	{
 		ULyudLadderClimber::Get(Hero)->GrabByPlayer(Best);
 	}
