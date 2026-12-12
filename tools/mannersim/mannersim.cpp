@@ -1407,6 +1407,90 @@ static void FairCrew()
 		100.0 * Share(AtWork["P-WFAIR-BOATS"], { "check_watch" }));
 }
 
+/** The weekend fair's closing firework (docs/weekend_fair.md "The closing firework"): a Sunday 20:15-21:05, the street's
+ *  conditions as ULyudStreetLife sets them, the lane's gathering facing the sea and the shells' sky show (ALyudFireworks::Fire
+ *  -> SetSkyShow) from 20:45 for seven minutes. The people at the fair's places look up, point and photograph while it
+ *  lasts, far more than the odd glance up before it. */
+static void FairFireworks()
+{
+	FWorld W;
+	FManners M;
+	if (!LoadAll(W, M))
+	{
+		Failures++;
+		return;
+	}
+	const float ShowFrom = 20.75f, ShowTo = 20.75f + 7.f / 60.f;
+	FClock C;
+	C.Seconds = (6 * 24.0 + 20.25) * 3600.0;
+	C.Set(W);
+	W.TempC = 16.f;
+	for (const char* K : { "wfair_out", "wfair_open", "wfair_eve" })
+	{
+		W.SetCondition(K, true);
+	}
+	W.SetCondition("wfair_fireworks", false);
+	W.Resettle();
+	FMannerNow Now;
+	Now.TempC = 16.f;
+	Now.Cloud = 0.3f;
+	double Before = 0.0, BeforeUp = 0.0, During = 0.0, DuringUp = 0.0;
+	bool bGathered = false;
+	for (int I = 0; I < 50 * 60; I++)
+	{
+		C.Seconds += 1.0;
+		C.Set(W);
+		const bool bShow = W.Hour >= ShowFrom && W.Hour < ShowTo;
+		W.SetCondition("wfair_open", W.Hour < 21.f);
+		W.SetCondition("wfair_fireworks", bShow);
+		if (bShow && !bGathered)
+		{
+			W.SetGathering("wfair_fireworks", "P-WFAIR", ShowFrom, ShowTo, 0.6f, EGatherMode::Watch, false, V3());
+			bGathered = true;
+		}
+		else if (!bShow && bGathered)
+		{
+			W.ClearGathering("wfair_fireworks");
+			bGathered = false;
+		}
+		W.Step(1.f);
+		W.Events.clear();
+		Now.Clock += 1.f;
+		Now.SunAlt = C.SunAlt(W);
+		Now.SkyShow = bShow ? 0.8f : 0.f;
+		for (const FPerson& P : W.People)
+		{
+			if (!Drawn(W, P))
+			{
+				M.Release(P.Id, Now.Clock);
+				continue;
+			}
+			M.Update(W, P.Id, Now);
+			if (P.Place < 0 || W.Places[(size_t)P.Place].Id.rfind("P-WFAIR", 0) != 0 || P.State != EState::Doing)
+			{
+				continue;
+			}
+			const std::string Name = MannerName(M.StateOf(P.Id)->Cur);
+			const bool bUp = Name == "look_sky" || Name == "point_sky" || Name == "photo";
+			if (bShow)
+			{
+				During += 1.0;
+				DuringUp += bUp ? 1.0 : 0.0;
+			}
+			else if (W.Hour < ShowFrom)
+			{
+				Before += 1.0;
+				BeforeUp += bUp ? 1.0 : 0.0;
+			}
+		}
+	}
+	std::printf("  the closing firework: %.0f person-minutes at the fair before it, %.0f during it\n", Before / 60.0, During / 60.0);
+	CHECK(During > 60.0 && DuringUp > 0.25 * During, "the people at the fair look up at the closing firework, point, photograph (%.0f%% of their time in it)",
+		100.0 * DuringUp / std::max(1.0, During));
+	CHECK(Before > 60.0 && DuringUp / std::max(1.0, During) > 5.0 * BeforeUp / Before,
+		"far more than the odd glance at the sky in the half hour before it (%.1f%%)", 100.0 * BeforeUp / std::max(1.0, Before));
+}
+
 int main(int Argc, char** Argv)
 {
 	const std::string Mode = Argc > 1 ? Argv[1] : "test";
@@ -1455,6 +1539,7 @@ int main(int Argc, char** Argv)
 	if (Mode == "fair")
 	{
 		FairCrew();
+		FairFireworks();
 		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 		return Failures ? 1 : 0;
 	}
@@ -1596,6 +1681,7 @@ int main(int Argc, char** Argv)
 	CHECK(Ns < 400.0, "an update of one person costs %.0f ns (48 drawn: %.4f ms a frame)", Ns, Ns * 48.0 / 1e6);
 	std::printf("the weekend fair's crew:\n");
 	FairCrew();
+	FairFireworks();
 	Friends();
 	std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 	return Failures ? 1 : 0;

@@ -282,7 +282,10 @@ captions and lines, the club's summer screen on festival nights (docs/cinema.md)
   `fest_sail_closing` (carry the boats into the boathouse, the farewell bonfire).
 
 API for other systems: `IsFestivalToday()`, `ActiveFestival()`, `ActivePhase()`, `ActiveFestivals()`, `IsDayOff()`,
-`Upcoming(days)`, `FestivalName(id)`, `FindVenue(name)`. `IsFestivalToday()` is a holiday's day or its night still running
+`Upcoming(days)`, `FestivalName(id)`, `FindVenue(name)`, `LaunchFireworks(watchers, seconds)` (a short show of the
+festival fireworks outside any program: the barge 120 m out to sea from the given spot, the finale in its last 45 s, the
+people's sky show with every shell; the caller keeps the actor and may `StopShow()` it. The weekend fair's closing
+firework on Sunday at 20:45 uses it, and gives way on any holiday's day: docs/weekend_fair.md "The closing firework"). `IsFestivalToday()` is a holiday's day or its night still running
 past midnight; the weekly market does not count.
 
 Console: `lyud.Festival.List [days]`, `lyud.Festival.Report`, `lyud.Festival.Go <id> [phase]` (moves the calendar:

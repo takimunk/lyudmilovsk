@@ -94,7 +94,7 @@ curious and the children point (`point_sky`), photographers lift the camera. A s
 their hands were at (not from a forced manner: the angler keeps the rod). `UPeopleLifeSubsystem::RefreshSkyShow`
 reads `ALyudRareSky::GetNow()` once a second (the lights by night through the gaps in the clouds, a rainbow by day);
 people get used to a long one (full for 2.5 minutes, down to 0.3 by the seventh). `ALyudFireworks::Fire` calls
-`SetSkyShow("fireworks", ...)` with every shell. Town talk gets `weather = aurora | rainbow | fireworks` while it lasts
+`SetSkyShow("fireworks", ...)` with every shell (the holidays' shows and the weekend fair's Sunday firework alike). Town talk gets `weather = aurora | rainbow | fireworks` while it lasts
 (sets `sky_*` in `10_manners.txt`). `lyud.People.SkyShow [seconds] [aurora|rainbow|fireworks]` stages one.
 
 ## At the counter

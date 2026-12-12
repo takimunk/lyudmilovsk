@@ -105,6 +105,12 @@ PHOTO_HOLES = (-0.45, 0.45)     # the holes' middles along the board (its +Y, th
 PHOTO_BEHIND = 0.32             # where the poser stands behind the board's face
 PHOTO_LENS = 3.2                # where a friend with a camera stands before it
 ARCH_A = (-70.0, 70.0)
+# Sunday's closing firework (docs/weekend_fair.md "The closing firework"; its hours and weather: StreetLifeModel.h
+# wfair_fireworks): the festival fireworks' barge 120 m out to sea from SKY_WATCH, the townsfolk gathered on the lane (P-WFAIR)
+# facing it; the hero anywhere on the lane (a, i within LANE_BOX: kerb to the rides, arch to arch) gets the stamp
+SKY_WATCH = (0.0, 4.6)
+LANE_BOX = ((-72.0, 72.0), (-3.0, 36.0))
+SKY_WATCH_PULL = 0.6
 
 # the rides' cycles and geometry (Private/City/FunfairModel.h turns them by these numbers; metres, seconds)
 CHAIN = OD([("seats", 12), ("arm", 3.0), ("chain", 3.3), ("top", 3.95), ("lift", 1.5), ("turns", 16), ("ramp", 15.0),
@@ -399,12 +405,16 @@ def funfair_doc(old_rides):
                         "PeopleData/town_places.json are made from the same numbers), garlands (catenaries of bulbs: from, to, sag m, a "
                         "bulb every step m), lights (warm lights at dusk), music (the organ's loop, its evening tune loop_eve), emitters (the lane's loops while open: "
                         "the crowd, the caramel pan, the floss drum; gain by day, gain_eve in the evening, close: a stall's "
-                        "small reach). Unreal metres, yaw Unreal degrees."),
+                        "small reach), fireworks (Sunday's closing firework: its condition, where the "
+                        "watchers stand on the kerb, the gathering's place and pull, the lane's box in the frame's a and i for the stamp). Unreal metres, yaw Unreal degrees."),
                ("version", 1), ("when", "wfair_out"), ("open", "wfair_open"), ("evening", "wfair_eve"),
                ("frame", OD([("kerb", [K0[0], K0[1], Z]), ("sea_yaw", SEA_YAW), ("lane", LANE_I)])),
                ("props", props), ("rides", rides), ("garlands", garlands), ("lights", lights),
                ("music", OD([("at", r2(W(ORGAN[0], ORGAN[1], 1.2))), ("loop", "wfair_organ"), ("loop_eve", "wfair_organ_eve"), ("radius", 55.0)])),
-               ("emitters", emitters)]), poles
+               ("emitters", emitters),
+
+               ("fireworks", OD([("when", "wfair_fireworks"), ("watch", r2(W(*SKY_WATCH))), ("place", "P-WFAIR"), ("pull", SKY_WATCH_PULL),
+                                 ("a", list(LANE_BOX[0])), ("i", list(LANE_BOX[1])), ("stamp", "wfair/fireworks")]))]), poles
 
 
 def chain_gate():
@@ -726,6 +736,7 @@ def build():
         tp("boats", W(BOATS_AT[0] + 2.0, 16.6), IN_YAW, "12:00"),
         tp("organ", W(ORGAN[0], 16.0), IN_YAW, "18:00"),
         tp("photo", off(W(*PHOTO), PHOTO_FACE, PHOTO_LENS + 1.0), PHOTO_FACE + 180.0, "12:00"),
+        tp("fireworks", W(SKY_WATCH[0] + 3.0, SKY_WATCH[1]), SEA_YAW, "20:44"),
         tp("carousel", [car["at"][0] + 7.0, car["at"][1]], 180.0, "12:00"),
         tp("wheel", off(whl["at"], whl["yaw"] - 90.0, 5.0), whl["yaw"] + 90.0, "12:00"),
     ])]))

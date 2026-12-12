@@ -1320,6 +1320,28 @@ void ULyudFestivalSubsystem::StartMusic(FName Key, const FLyudVenue& V)
 	Music.Add(Key, A);
 }
 
+ALyudFireworks* ULyudFestivalSubsystem::LaunchFireworks(const FVector& Watchers, float Seconds)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return nullptr;
+	}
+	// the barge as for a festival's venue (StartShow): 120 m out to sea, just over the water
+	const FVector SeaDir = SeaDirAt(Watchers);
+	FVector At = Watchers + SeaDir * 12000.f;
+	const ALyudSea* Sea = ALyudSea::Get(World);
+	At.Z = (Sea ? Sea->SeaLevel() : Watchers.Z) + 150.f;
+	FActorSpawnParameters SP;
+	SP.ObjectFlags |= RF_Transient;
+	ALyudFireworks* F = World->SpawnActor<ALyudFireworks>(At, FRotator::ZeroRotator, SP);
+	if (F)
+	{
+		F->Setup(At, SeaDir, CalSeconds(World) + FMath::Max(Seconds, 5.f));
+	}
+	return F;
+}
+
 void ULyudFestivalSubsystem::StartShow(FName Key, const FString& Show, const FLyudVenue& V, double EndsAt)
 {
 	UWorld* World = GetWorld();

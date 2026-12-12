@@ -416,6 +416,11 @@
    "topic": "fair_lights"
   },
   {
+   "event": "stamp",
+   "target": "wfair/fireworks",
+   "topic": "fair_fireworks"
+  },
+  {
    "event": "do",
    "target": "wf_*",
    "topic": "fair",
@@ -1289,6 +1294,17 @@
   {
    "id": "fair_lights",
    "rank": 52,
+   "slot": "",
+   "doodle": "",
+   "once": true,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "fair_fireworks",
+   "rank": 64,
    "slot": "",
    "doodle": "",
    "once": true,

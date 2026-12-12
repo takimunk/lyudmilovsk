@@ -37,15 +37,17 @@ namespace LyudStreet
 		WfairOut = 1u << 17,    // wfair_out: the weekend fair stands on the promenade (Friday 17:00 to Sunday 22:30; the things only)
 		WfairOpen = 1u << 18,   // wfair_open: it is open (Saturday 10-22, Sunday 10-21, a day fit for it, not while a shower lasts)
 		WfairEve = 1u << 19,    // wfair_eve: open after dusk: the garlands are the light, the town comes for the evening
+		WfairFireworks = 1u << 20, // wfair_fireworks: Sunday 20:45, the fair's small closing firework over the sea (dry, clear-ish, not windy, no holiday)
 	};
-	constexpr int NumConds = 20;
+	constexpr int NumConds = 21;
 
 	inline const char* CondName(int I)
 	{
 		static const char* Names[NumConds] = { "street_hot", "street_sweep", "laundry_hang", "laundry_out", "laundry_take", "yard_grannies",
 											   "yard_dominoes", "leaf_raking", "leaf_piles", "subbotnik", "trunks_white",
 											   "prom_evening", "prom_dances", "prom_band", "hall_dances",
-											   "fair_rides", "wfair_setup", "wfair_out", "wfair_open", "wfair_eve" };
+											   "fair_rides", "wfair_setup", "wfair_out", "wfair_open", "wfair_eve",
+											   "wfair_fireworks" };
 		return I >= 0 && I < NumConds ? Names[I] : "";
 	}
 
@@ -61,13 +63,15 @@ namespace LyudStreet
 		return -1;
 	}
 
-	/** The weather at a moment (the game's FLyudWeatherState / FLyudSkyWeather): air C, rain mm/h, cloud 0..1, snow share 0..1. */
+	/** The weather at a moment (the game's FLyudWeatherState / FLyudSkyWeather): air C, rain mm/h, cloud 0..1, snow share 0..1,
+	 *  the wind m/s (FLyudWeatherState::WindSpeed). */
 	struct FSky
 	{
 		float TempC = 12.f;
 		float Rain = 0.f;
 		float Cloud = 0.5f;
 		float Snow = 0.f;
+		float Wind = 4.f;
 	};
 
 	/** Monday = 0 for a Gregorian date (Sakamoto's rule). */
@@ -118,6 +122,13 @@ namespace LyudStreet
 	inline bool WfairStands(int Weekday, float H) { return (Weekday == 4 && H >= WfairComes) || Weekday == 5 || (Weekday == 6 && H < WfairGone); }
 	inline bool WfairHours(int Weekday, float H) { return (Weekday == 5 && InHours(H, 10.f, 22.f)) || (Weekday == 6 && InHours(H, 10.f, 21.f)); }
 
+	/** The fair's closing firework on Sunday (docs/weekend_fair.md "The closing firework"): seven minutes from 20:45, a quarter
+	 *  of an hour before it shuts. Only in a sky fit for it: dry, not overcast (cloud under FireworksCloud by the forecast,
+	 *  under FireworksCloudNow when it comes), the wind under FireworksWind m/s (sparks over the promenade). */
+	constexpr float WfairFireworksAt = 20.75f, WfairFireworksEnd = 20.75f + 7.f / 60.f;
+	constexpr float FireworksCloud = 0.8f, FireworksCloudNow = 0.9f, FireworksWind = 9.f;
+	inline bool FireworksSky(const FSky& S, float CloudMax) { return S.Rain < 0.1f && S.Cloud < CloudMax && S.Wind < FireworksWind; }
+
 	/** A wash day: Monday, Thursday and Saturday from April to October. */
 	inline bool WashDay(int M, int Weekday) { return M >= 4 && M <= 10 && (Weekday == 0 || Weekday == 3 || Weekday == 5); }
 
@@ -132,6 +143,7 @@ namespace LyudStreet
 		bool bDanceEve = false;     // a dance evening on the square (its season, Fri or Sat) the forecast keeps dry: else it is called off
 		bool bBandDay = false;      // a band Sunday whose afternoon the forecast keeps dry: else the concert is called off
 		bool bFairDay = false;      // a Saturday or Sunday fit for the weekend fair: not a hard frost, not rain all day long
+		bool bFireworks = false;    // a Sunday whose forecast at 20:45 and at the show's end is fit for the closing firework
 	};
 
 	/** The plan of a day. At(hour) is the forecast for that hour of the day (the game: ULyudWeatherSubsystem::GetStateAt). */
@@ -187,6 +199,11 @@ namespace LyudStreet
 			const bool bPours = A.Rain >= 1.f && B.Rain >= 1.f && C.Rain >= 1.f;
 			P.bFairDay = Warmest >= -6.f && !bPours;
 		}
+		// the fair's closing firework: Sunday's forecast for its start and its end dry, clear-ish and not windy
+		if (Weekday == 6)
+		{
+			P.bFireworks = FireworksSky(At(WfairFireworksAt), FireworksCloud) && FireworksSky(At(WfairFireworksEnd), FireworksCloud);
+		}
 		// the brass band: a Sunday of its season, dry at 15 and 16
 		if (BandSeason(M) && Weekday == 6)
 		{
@@ -202,6 +219,7 @@ namespace LyudStreet
 		float Hour = 12.f;
 		FSky Sky;
 		float Sunset = 19.f;        // today's sunset, hours (the game: LyudEphemeris::TownSunTimes): the weekend fair's evening
+		bool bFestival = false;     // a holiday is on today (ULyudFestivalSubsystem::IsFestivalToday): its own program, no fair firework
 	};
 
 	/** The conditions now (ECond bits). */
@@ -292,6 +310,13 @@ namespace LyudStreet
 			{
 				B |= WfairEve;
 			}
+		}
+		// its closing firework on Sunday: a day the fair was open and the forecast fit for it, the sky still fit now (no rain
+		// at all, not overcast, not windy); not on a holiday's day, whose program has the sky (a festival's own fireworks)
+		if (N.Weekday == 6 && InHours(H, WfairFireworksAt, WfairFireworksEnd) && P.bFairDay && P.bFireworks && !N.bFestival
+			&& (B & WfairOut) && FireworksSky(N.Sky, FireworksCloudNow))
+		{
+			B |= WfairFireworks;
 		}
 		return B;
 	}
