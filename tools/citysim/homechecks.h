@@ -144,3 +144,67 @@ inline void RoomTouchChecks(const std::string& Path)
 	const int RK = M.FindThing("P-CLUB2/radio_kettle");
 	CHECK(RK >= 0 && M.NextLine(RK, Night) == "city.room_kettle.radio.night.1", "at night the radio club's kettle is still warm");
 }
+
+// The unite block's third pass (P-UNITE, docs/city_backlog.md P2): the lap on the roof tells the clock, the paddling pool is
+// shut out of its season with its own winter words, the loungers lie, the laundry's folding gives a sweet once a day, the post
+// window sells stamps and is shut on Sundays, Priya's desk shows her parcel notice first and her letters after, and the quest's
+// three steps (desk, post window, the red napkin) are each made by a thing of the block.
+inline void UniteChecks(const std::string& Path)
+{
+	std::string Text, Error, Ru;
+	if (!ReadFile(Path, Text))
+	{
+		return;
+	}
+	std::printf("the unite block's laundry, post window, duplex and roof (real data)\n");
+	FModel M;
+	CHECK(M.Load(Text, Error), "it loads (%s)", Error.c_str());
+	ReadFile("unreal/Lyudmilovsk/Content/Localization/city/strings_ru.json", Ru);
+	auto Has = [&Ru](const std::string& Key) { return !Key.empty() && Ru.find("\"" + Key + "\"") != std::string::npos; };
+	FWhen W;
+	W.Day = 1000;
+	W.Since = 3;
+	W.Hour = 8.f;
+	W.Weekday = 2;
+	W.MonthDay = 715;
+	W.Weather = WeatherClear;
+	// the lap: in the morning the clock's lap is among the lines, at night the night lap; every one is a string
+	const int Track = M.FindThing("P-UNITE/roof_track");
+	const std::string L1 = M.NextLine(Track, W), L2 = M.NextLine(Track, W);
+	FWhen Night = W;
+	Night.Hour = 23.f;
+	const std::string N1 = M.NextLine(Track, Night), N2 = M.NextLine(Track, Night);
+	CHECK(Track >= 0 && Has(L1) && Has(L2) && (L1 == "city.un.lap.1" || L2 == "city.un.lap.1") && (N1 == "city.un.lap.4" || N2 == "city.un.lap.4"),
+		"the roof lap tells the time by the clock, morning and night (%s, %s / %s, %s)", L1.c_str(), L2.c_str(), N1.c_str(), N2.c_str());
+	// the paddling pool: open in July, out of season in January with the winter words
+	const int Pool = M.FindThing("P-UNITE/roof_pool");
+	FWhen Jan = W;
+	Jan.Hour = 12.f;
+	Jan.MonthDay = 115;
+	FWhen Jul = Jan;
+	Jul.MonthDay = 715;
+	CHECK(Pool >= 0 && !M.IsShut(Pool, Jul, false) && M.IsShut(Pool, Jan, false) && M.NextLine(Pool, Jan) == "city.un.pool.winter",
+		"the paddling pool splashes in July and is drained in January with its own words");
+	// the loungers lie down, the folding gives a sweet once a day, the post window sells stamps and is shut on Sunday
+	const int Lounger = M.FindThing("P-UNITE/roof_lounger_2");
+	const FAct* LA = Lounger >= 0 ? M.ActOf(Lounger) : nullptr;
+	const int Fold = M.FindThing("P-UNITE/laundry_fold");
+	const FAct* FA = Fold >= 0 ? M.ActOf(Fold) : nullptr;
+	CHECK(LA && LA->Pose == "lie" && FA && FA->Daily == 1 && FA->Give.size() == 1 && FA->Give[0].first == "candy",
+		"the sun deck's loungers lie down, the laundry's folding gives a sweet once a day");
+	const int Post = M.FindThing("P-UNITE/post_parcels");
+	const int Window = M.FindThing("P-UNITE/post_window");
+	const FAct* WA = Window >= 0 ? M.ActOf(Window) : nullptr;
+	FWhen Sun = Jan;
+	Sun.Weekday = 6;
+	CHECK(WA && WA->Shop == "un_post" && Post >= 0 && !M.IsShut(Post, Jan, false) && M.IsShut(Post, Sun, false)
+		&& M.NextLine(Post, Sun) == "city.un.closed.post", "the post window sells, its parcel shelf is shut on Sunday with its sign");
+	// Priya's desk: the parcel notice first (once), then her letters; the napkin where the parcel goes has its words
+	const int Desk = M.FindThing("P-UNITE/tul_desk");
+	FWhen Day = Jan;
+	Day.Hour = 11.f;
+	const std::string D1 = M.NextLine(Desk, Day), D2 = M.NextLine(Desk, Day);
+	const int Napkin = M.FindThing("P-UNITE/tul_parcel");
+	CHECK(Desk >= 0 && D1 == "city.un.desk.1" && D2 == "city.un.desk.2" && Napkin >= 0 && Has(M.NextLine(Napkin, Day)),
+		"Priya's desk shows the parcel notice first, then her letters (%s, %s); the red napkin has its words", D1.c_str(), D2.c_str());
+}
