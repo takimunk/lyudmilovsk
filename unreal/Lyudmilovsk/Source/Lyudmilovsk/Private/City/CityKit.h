@@ -13,7 +13,8 @@ class FJsonObject;
  *
  * Vertex data the material reads: colour RGB (linear) and A = roughness; UV0 = metres on the surface (unused by the
  * kit's own faces); UV1.x = pattern (0 none, 1 paving slabs, 2 setts, 3 boards, 4 masonry courses, 5 gravel,
- * 6 rubber), UV1.y = slab size m; UV2.x = glow (lamp glass: lit at night by the material's Glow parameter).
+ * 6 rubber), UV1.y = slab size m; UV2.x = glow (lamp glass: lit at night by the material's Glow parameter), UV2.y = how
+ * much the glow takes the glass's own colour (0: the lamps' warm white, 1: a coloured bulb glows its colour).
  */
 namespace CityKit
 {
@@ -26,6 +27,7 @@ namespace CityKit
 		EPattern Pattern = EPattern::None;
 		float Tile = 0.f;
 		float Glow = 0.f;
+		float GlowTint = 0.f;
 	};
 
 	struct FMesh

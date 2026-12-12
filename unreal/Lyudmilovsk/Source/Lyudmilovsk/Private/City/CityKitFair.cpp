@@ -31,12 +31,14 @@ namespace LyudFairKit
 		return Canvas(C[I][0], C[I][1], C[I][2]);
 	}
 
-	/** One of the bulbs' four colours. */
+	/** One of the bulbs' four colours; at night it glows its own colour (UV2.y, M_CityProp), not the lamps' warm white. */
 	FSkin Bulb(int32 V)
 	{
 		static const uint8 C[4][3] = { { 255, 214, 150 }, { 255, 120, 90 }, { 255, 226, 110 }, { 150, 220, 255 } };
 		const int32 I = ((V % 4) + 4) % 4;
-		return Lamp(C[I][0], C[I][1], C[I][2]);
+		FSkin S = Lamp(C[I][0], C[I][1], C[I][2]);
+		S.GlowTint = 1.f;
+		return S;
 	}
 
 	/** A striped roof over a rectangle: a ridge along Y at RidgeZ, eaves at EaveZ, the stripes running down the slopes. */
@@ -538,6 +540,26 @@ namespace CityKit
 		M.Lathe(FVector::ZeroVector, Canopy, Seats * 2, [&](int32, int32 S) { return (S / 2) % 2 ? Red : Wh; });
 		TArray<FVector2D> Under = { { 0.0, 1.47 }, { Rim - 0.02, 0.32 } };
 		M.Lathe(FVector::ZeroVector, Under, Seats * 2, [&](int32, int32 S) { FSkin K = (S / 2) % 2 ? Red : Wh; K.Color *= 0.55f; return K; });
+		// the evening's lamps: a row up every seam of the canopy to the top (over each spoke) and a ring round its rim, all
+		// in this mesh, so they turn with the crown (no light of their own: the glass glows)
+		const FVector2D Foot(Rim, 0.34), Along = FVector2D(0.0, 1.5) - Foot;      // the canopy's slope (r, z)
+		const FVector2D Normal = FVector2D(Along.Y, -Along.X).GetSafeNormal();        // off it: away from the mast, up
+		const int32 PerSeam = FMath::Max(3, FMath::RoundToInt32(Along.Size() * 0.85 / 0.5));
+		for (int32 I = 0; I < Seats; I++)
+		{
+			const float A = 2 * PI * I / Seats;
+			const FVector Out(FMath::Cos(A), FMath::Sin(A), 0);
+			for (int32 K = 0; K < PerSeam; K++)
+			{
+				const FVector2D P = Foot + Along * (0.04 + 0.84 * K / (PerSeam - 1)) + Normal * 0.04;
+				M.Sphere(Out * P.X + FVector(0, 0, P.Y), 0.04f, 5, Bulb(I + K));
+			}
+			for (int32 B = 0; B < 2; B++)
+			{
+				const float Ab = A + 2 * PI * (B + 1) / (Seats * 3);
+				M.Sphere(FVector(FMath::Cos(Ab) * (Rim + 0.04f), FMath::Sin(Ab) * (Rim + 0.04f), 0.37f), 0.04f, 5, Bulb(I * 2 + B + 2));
+			}
+		}
 		M.Sphere(FVector(0, 0, 1.58f), 0.14f, 8, LyudFairKit::Lamp(255, 220, 130));
 	}
 
@@ -581,6 +603,22 @@ namespace CityKit
 			M.Sphere(FVector(0, Y, Beam + 0.22f), 0.1f, 8, LyudFairKit::Lamp(255, 220, 150));
 		}
 		for (int32 I = 0; I < Boats * 6; I++) M.Sphere(FVector(0.0f, -Half + 2 * Half * (I + 0.5f) / (Boats * 6), Beam + 0.13f), 0.045f, 5, Bulb(I));
+		// the evening's lamps: a row down the outer face of every leg of the A-frames, from the beam to a man's height
+		for (int32 I = 0; I <= Boats; I++)
+		{
+			const float Y = -Half + 2 * Half * I / Boats;
+			for (float X : { -2.3f, 2.3f })
+			{
+				const FVector Low(X, Y, 0.0f), Top(0, Y, Beam + 0.1f);
+				const FVector Face = FVector(X > 0.f ? Top.Z - Low.Z : Low.Z - Top.Z, 0.f, FMath::Abs(X)).GetSafeNormal();    // off the leg: outward, up
+				const int32 N = 9;
+				for (int32 K = 0; K < N; K++)
+				{
+					const float T = 0.3f + 0.65f * K / (N - 1);
+					M.Sphere(FMath::Lerp(Low, Top, T) + Face * 0.11f, 0.04f, 5, Bulb(I * 2 + K));
+				}
+			}
+		}
 		// the deck between the frames: boarding boards either side of the boats' way
 		for (float X : { -1.9f, 1.9f }) M.Box(FVector(X, 0, 0.12f), FVector(0.55f, Half - 0.2f, 0.12f), Wood());
 		M.Collide(FVector(0, -Half, 1.0f), FVector(2.3f, 0.12f, 1.0f));
