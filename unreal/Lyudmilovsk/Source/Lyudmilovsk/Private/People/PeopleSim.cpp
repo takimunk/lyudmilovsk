@@ -6132,7 +6132,15 @@ namespace LyudPeople
 			}
 			for (int A = 0; A < (int)Activities.size(); A++)
 			{
-				if (Activities[A].Id != "sleep" && SlotFits(P, Activities[A], S))
+				// something they sit at there (ULyudFriends waits for them to sit): a walk fitted a bench first (no slot kinds
+				// of its own), and they came up, stood, and walked on to its next spot; nor one off now (out of its season), a
+				// gathering's, a plan's (the chess board) or one that goes away
+				const FActivity& Act = Activities[A];
+				if (Act.Id == "sleep" || PoseAt(Act, S) != EPose::Sit || Act.bWander || Act.bGather || Act.bPlan || Act.bAway || !ConditionOk(Act))
+				{
+					continue;
+				}
+				if (SlotFits(P, Act, S))
 				{
 					BestSlot = S;
 					BestAct = A;
