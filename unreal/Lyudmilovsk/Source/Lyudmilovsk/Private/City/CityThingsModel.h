@@ -3166,9 +3166,11 @@ namespace LyudCity
 		}
 
 		/** A game of Thing's act from this seed (the opponent and every die come from it); false when its act has no game. */
-		bool StartGameSeeded(int Thing, uint64_t Seed, FGameState& G) const
+		bool StartGameSeeded(int Thing, uint64_t Seed, FGameState& G, int ActNow = -1) const
 		{
-			const FAct* A = ActOf(Thing);
+			// (ActNow: the act the thing runs now when it is not its own: a stay's real "no_stay" act with a game of its own)
+			const bool bOther = Thing >= 0 && Thing < (int)Things.size() && ActNow >= 0 && ActNow < (int)Acts.size();
+			const FAct* A = bOther ? &Acts[(size_t)ActNow] : ActOf(Thing);
 			const FGameDef* D = A ? GameDef(A->Game) : nullptr;
 			G = FGameState();
 			if (!D)
@@ -3176,7 +3178,7 @@ namespace LyudCity
 				return false;
 			}
 			G.Thing = Thing;
-			G.Act = Things[(size_t)Thing].Act;
+			G.Act = bOther ? ActNow : Things[(size_t)Thing].Act;
 			G.Def = A->Game;
 			G.Seed = Seed;
 			G.Rng.State = Seed;
@@ -3188,9 +3190,9 @@ namespace LyudCity
 		}
 
 		/** A game of Thing's act now: the seed from the thing, the day and how often its act has run (every game its own). */
-		bool StartGame(int Thing, const FWhen& When, FGameState& G) const
+		bool StartGame(int Thing, const FWhen& When, FGameState& G, int ActNow = -1) const
 		{
-			const FAct* A = ActOf(Thing);
+			const FAct* A = Thing >= 0 && Thing < (int)Things.size() && ActNow >= 0 && ActNow < (int)Acts.size() ? &Acts[(size_t)ActNow] : ActOf(Thing);
 			if (!A)
 			{
 				G = FGameState();
@@ -3198,7 +3200,7 @@ namespace LyudCity
 			}
 			const uint64_t Seed = HashText(Things[(size_t)Thing].Id) ^ ((uint64_t)When.Day * 0x9E3779B97F4A7C15ull)
 				^ ((uint64_t)TotalUses(A->Id) * 0xC2B2AE3D27D4EB4Full);
-			return StartGameSeeded(Thing, Seed, G);
+			return StartGameSeeded(Thing, Seed, G, ActNow);
 		}
 
 		/** The game's clock moves on Dt seconds: the aim marker runs (a throw not made in time is a miss), a rally's ball flies

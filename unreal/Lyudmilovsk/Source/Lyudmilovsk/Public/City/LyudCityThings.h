@@ -353,6 +353,10 @@ public:
 	 *  page shows (true + Line set; an empty Line shows no page). One listener (ULyudMusic), bound with a weak object. */
 	DECLARE_DELEGATE_RetVal_TwoParams(bool, FActHook, const FCityActInfo& /*Info*/, FText& /*Line*/);
 	FActHook ActHook;
+	/** Asked before an act's minutes pass: true for an act that is only a switch for its listener (a radio turned on or off:
+	 *  the clock does not move 10 minutes at every press). The act id with its "@role". One listener (ULyudMusic). */
+	DECLARE_DELEGATE_RetVal_OneParam(bool, FActInstant, const FString& /*Act*/);
+	FActInstant ActInstant;
 	/** More listeners asked after ActHook (when it didn't take the act): the instruments' sheet music (docs/instruments.md). */
 	void AddActHook(FActHook Hook) { MoreActHooks.Add(MoveTemp(Hook)); }
 	void RemoveActHooks(const void* Object) { MoreActHooks.RemoveAll([Object](const FActHook& H) { return H.IsBoundToObject(Object); }); }
@@ -391,11 +395,14 @@ protected:
 	UPROPERTY(SaveGame) int32 SavedSleepPaidAct = -1;
 	UPROPERTY(SaveGame) int32 SavedGamePaid = 0;
 	UPROPERTY(SaveGame) int32 SavedGamePaidAct = -1;
+	/** Saved during a paid session's newsreel (the feature not begun): its price, given back by the load (no hall, no feature). */
+	UPROPERTY(SaveGame) int32 SavedShowPaid = 0;
 	/** The same, taken from a load: given back on the first tick with the model and the hero there. */
 	int32 LoadedSleepPaid = 0;
 	int32 LoadedSleepPaidAct = -1;
 	int32 LoadedGamePaid = 0;
 	int32 LoadedGamePaidAct = -1;
+	int32 LoadedShowPaid = 0;
 
 	TArray<FActHook> MoreActHooks;
 
@@ -457,7 +464,7 @@ private:
 	void Note(const FText& What);
 
 	// --- mini-games
-	void BeginGame(int32 Thing, int32 Minutes, bool bSeated);
+	void BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 ActNow = -1);
 	void TickGame(AHeroCharacter* Hero, APlayerController* PC, bool bTalk, float DeltaTime);
 	/** The panel's texts (only when a beat, a round or the score changed) and its bar (every frame). */
 	void UpdateGamePanel(bool bTexts);
@@ -637,6 +644,8 @@ private:
 	FText HeldTitle;
 	FText HeldLine;
 	int32 HeldMinutes = 0;
+	/** What the held session cost (its act's price). */
+	int32 HeldPaid = 0;
 	bool bHeldSeated = false;
 
 	bool bShowLabels = false;

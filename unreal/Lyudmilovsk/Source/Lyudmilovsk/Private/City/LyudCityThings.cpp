@@ -511,6 +511,10 @@ void ULyudCityThings::StartOver()
 	}
 	CupMatchCup = -1;
 	Saved.Reset();
+	// (a load's refund still waiting for the hero must not be paid into the new game)
+	LoadedSleepPaid = LoadedGamePaid = SavedSleepPaid = SavedGamePaid = 0;
+	LoadedSleepPaidAct = LoadedGamePaidAct = SavedSleepPaidAct = SavedGamePaidAct = -1;
+	LoadedShowPaid = SavedShowPaid = 0;
 	GreetedPlot = NAME_None;
 	PlotThing = -1;
 	ResetHeroState();
@@ -533,8 +537,12 @@ void ULyudCityThings::OnGameSaving_Implementation()
 		SavedSleepPaid = SleepFadePaid;
 	}
 	SavedSleepPaidAct = SavedSleepPaid > 0 ? (bSleeping ? SleepFadePaidAct : SleepPaidAct) : -1;
-	SavedGamePaid = Playing.IsValid() && Playing->Def >= 0 && Playing->BeatSerial == 0 && !Playing->bOver ? FMath::Max(GamePaid, 0) : 0;
-	SavedGamePaidAct = SavedGamePaid > 0 ? GamePaidAct : -1;
+	// (a free game too: a small job's one shift a day, the morning exercises; its act with 0 roubles)
+	const bool bGameUnplayed = Playing.IsValid() && Playing->Def >= 0 && Playing->BeatSerial == 0 && !Playing->bOver;
+	SavedGamePaid = bGameUnplayed ? FMath::Max(GamePaid, 0) : 0;
+	SavedGamePaidAct = bGameUnplayed ? GamePaidAct : -1;
+	// in the cinema's newsreel before the session's feature: the load has neither, the ticket's money comes back
+	SavedShowPaid = bShowHeld ? FMath::Max(HeldPaid, 0) : 0;
 	if (Loading.IsValid() || !Model)
 	{
 		// still parsing: what was restored (or nothing) is what there is
@@ -562,6 +570,8 @@ void ULyudCityThings::OnGameLoaded_Implementation()
 	LoadedSleepPaidAct = SavedSleepPaidAct;
 	LoadedGamePaid = SavedGamePaid;
 	LoadedGamePaidAct = SavedGamePaidAct;
+	LoadedShowPaid = SavedShowPaid;
+	SavedShowPaid = 0;
 	SavedSleepPaid = 0;
 	SavedSleepPaidAct = -1;
 	SavedGamePaid = 0;
@@ -1176,6 +1186,7 @@ void ULyudCityThings::ReleaseHeldShow(bool bGoOn)
 		return;
 	}
 	bShowHeld = false;
+	HeldPaid = 0;
 	const int32 Thing = HeldThing;
 	HeldThing = -1;
 	if (!bGoOn)
@@ -1357,6 +1368,11 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		}
 		return;
 	}
+	// a radio's switch takes no time (its act's minutes were for the page of words the music now replaces)
+	if (O.Minutes > 0 && !O.bClosed && O.Act >= 0 && ActInstant.IsBound() && ActInstant.Execute(LyudCityThingsImpl::Str(Model->Acts[(size_t)O.Act].Id)))
+	{
+		O.Minutes = 0;
+	}
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	if (O.Price > 0 && (!Inv || !Inv->Spend(O.Price)))
 	{
@@ -1377,7 +1393,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	}
 	// what the staff give him (a ticket, a book) is handed across: the one on shift at the counter puts a hand out toward
 	// him (it went into his bag while their hands hung at their sides)
-	const LyudCity::FAct* GiveAct = bGiven ? Model->ActOf(Thing) : nullptr;
+	// (the act that ran and gave it: a stay's act has its own staff, or none)
+	const LyudCity::FAct* GiveAct = !bGiven ? nullptr : O.Act >= 0 && O.Act < (int32)Model->Acts.size() ? &Model->Acts[(size_t)O.Act] : Model->ActOf(Thing);
 	const UPeopleLifeSubsystem* GiveLife = GiveAct && !GiveAct->NeedsStaff.empty() ? UPeopleLifeSubsystem::Get(this) : nullptr;
 	const APawn* GiveTo = GiveLife ? UGameplayStatics::GetPlayerPawn(this, 0) : nullptr;
 	if (GiveLife && GiveTo)
@@ -1489,7 +1506,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 				GameSeat = -1;
 			}
 		}
-		BeginGame(Thing, O.Minutes, Hero && Hero->IsSeated() && SeatedOn >= 0 && (SeatedOn == Thing || SeatedOn == GameSeat));
+		// (O.Act: the act that ran, a stay's "no_stay" act with its own game instead of the thing's own)
+		BeginGame(Thing, O.Minutes, Hero && Hero->IsSeated() && SeatedOn >= 0 && (SeatedOn == Thing || SeatedOn == GameSeat), O.Act);
 		if (IsPlayingGame())
 		{
 			GamePaid = O.Price;
@@ -1564,7 +1582,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		ClosePage();
 		const FText ShowLine = O.Line.empty() ? FText::GetEmpty() : LineText(LyudCityThingsImpl::Str(O.Line));
 		// a cinema's session: the day's real films first (docs/cinema.md); the session's show waits for them
-		const LyudCity::FAct* SessionAct = Model->ActOf(Thing);
+		// (the act that ran: a stay's or the closed hall's act is not the thing's own session, and has no films)
+		const LyudCity::FAct* SessionAct = O.Act >= 0 && O.Act < (int32)Model->Acts.size() ? &Model->Acts[(size_t)O.Act] : Model->ActOf(Thing);
 		ULyudCinema* Cinema = ULyudCinema::Get(this);
 		if (SessionAct && Cinema && Cinema->Begin(LyudCityThingsImpl::Name(T.Plot), LyudCityThingsImpl::Name(SessionAct->Id), bSeated))
 		{
@@ -1573,6 +1592,7 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 			HeldTitle = Title;
 			HeldLine = ShowLine;
 			HeldMinutes = O.Minutes;
+			HeldPaid = O.Price;
 			bHeldSeated = bSeated;
 			SetPrompted(-1);
 			return;
@@ -1792,7 +1812,7 @@ void ULyudCityThings::Tick(float DeltaTime)
 	}
 	// saved with a paid bed's chooser up or a paid game not begun: the load has no chooser and no game, the money and the
 	// day's use come back (as EndLie and EndGame give them back when he leaves)
-	if (LoadedSleepPaid > 0 || LoadedGamePaid > 0)
+	if (LoadedSleepPaid > 0 || LoadedGamePaid > 0 || LoadedGamePaidAct >= 0 || LoadedShowPaid > 0)
 	{
 		if (ULyudInventory* LoadedInv = ULyudInventory::Get(this); LoadedInv && UGameplayStatics::GetPlayerPawn(World, 0))
 		{
@@ -1804,13 +1824,22 @@ void ULyudCityThings::Tick(float DeltaTime)
 			if (LoadedGamePaid > 0)
 			{
 				LoadedInv->Earn(LoadedGamePaid);
+			}
+			if (LoadedGamePaidAct >= 0)
+			{
 				Model->UncountGame(LoadedGamePaidAct, LyudCityThingsImpl::When(World, false).Day);
+			}
+			if (LoadedShowPaid > 0)
+			{
+				LoadedInv->Earn(LoadedShowPaid);
+				UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded in a session's newsreel: %d for the ticket back"), LoadedShowPaid);
 			}
 			UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded mid-choice: %d for the bed, %d for the game back"), LoadedSleepPaid, LoadedGamePaid);
 			LoadedSleepPaid = 0;
 			LoadedSleepPaidAct = -1;
 			LoadedGamePaid = 0;
 			LoadedGamePaidAct = -1;
+			LoadedShowPaid = 0;
 		}
 	}
 	const double Now = World->GetTimeSeconds();
@@ -2608,7 +2637,7 @@ bool ULyudCityThings::HasModeUp() const
 	return Page.IsValid() || ShowThing >= 0 || bShowHeld || IsPlayingGame() || IsInProc() || IsReading() || IsTalking() || IsUsingLift() || IsChoosingSleep() || LyingOn >= 0;
 }
 
-void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated)
+void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 ActNow)
 {
 	UWorld* World = GetWorld();
 	if (!World || !Model || Thing < 0 || Thing >= NumThings())
@@ -2620,7 +2649,7 @@ void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated)
 		Playing = MakePimpl<LyudCity::FGameState>();
 	}
 	const LyudCity::FWhen GameWhen = LyudCityThingsImpl::When(World, false);
-	if (!Model->StartGame(Thing, GameWhen, *Playing))
+	if (!Model->StartGame(Thing, GameWhen, *Playing, ActNow))
 	{
 		UE_LOG(LogLyudCity, Warning, TEXT("CityThings: %s has no game"), *LyudCityThingsImpl::Str(Model->Things[(size_t)Thing].Id));
 		return;
