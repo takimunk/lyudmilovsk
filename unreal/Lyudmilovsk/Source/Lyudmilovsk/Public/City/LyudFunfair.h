@@ -60,6 +60,9 @@ public:
 	/** What a save made now gives back on loading: the hero is aboard and his go has not begun, so the load (which finds him
 	 *  ashore by the gate) owes him the ticket (Ticket) or the coins (Rubles). False otherwise. */
 	bool HeroFareOwed(FName& Ticket, int32& Rubles) const;
+	/** A load is about to replace the game: the hero's go (if any) ends without the fare back (the pocket the load
+	 *  restores never paid it; EndGo's refund after the load put the live game's fare into it, on top of the save's own). */
+	void DropHeroGoForLoad();
 	FString DebugReport() const;
 
 private:

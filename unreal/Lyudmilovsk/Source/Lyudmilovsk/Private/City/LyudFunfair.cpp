@@ -852,6 +852,15 @@ bool ALyudFunfair::HeroFareOwed(FName& Ticket, int32& Rubles) const
 	return !Ticket.IsNone() || Rubles > 0;
 }
 
+void ALyudFunfair::DropHeroGoForLoad()
+{
+	if (Rides.IsValidIndex(HeroRide))
+	{
+		bHeroRan = true;     // (no fare back: EndGo refunds only a go that has not run)
+		EndGo(false);
+	}
+}
+
 void ALyudFunfair::PlaceHeroSeat()
 {
 	if (!Rides.IsValidIndex(HeroRide) || !HeroSeat)
@@ -1247,6 +1256,15 @@ void ULyudFunfairSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			}
 			FareTicket = NAME_None;
 			FareRubles = 0;
+		});
+		// the live game's go ends first, its fare not given back: the load's pocket never paid it (else the "stood up by a
+		// load" check in TickHero refunded it into the loaded pocket, on top of the save's own fare below)
+		Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			if (Actor)
+			{
+				Actor->DropHeroGoForLoad();
+			}
 		});
 		// (after the save's objects, the pocket among them, are restored)
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
