@@ -334,5 +334,12 @@
  "music.radio.sail.event.sunday": "the Sunday regatta",
  "music.radio.sail.class.optimist": "Optimist",
  "music.radio.sail.class.cadet": "Cadet",
- "music.radio.sail.class.luch": "Luch"
+ "music.radio.sail.class.luch": "Luch",
+ "music.radio.wfair.fri.1": "This evening the weekend fair goes up on the promenade. Tomorrow and Sunday it opens at ten: the chain swing, the swing boats, the hoopla and the barrel organ.",
+ "music.radio.wfair.fri.2": "The weekend promises to be lively: the fair is coming to the promenade. This season the hoopla has a barker of its own, and in the evenings the organ grinder plays a slow waltz.",
+ "music.radio.wfair.sat.1": "The fair on the promenade is open till ten tonight. A ride ticket is four roubles at the booth by the entrance.",
+ "music.radio.wfair.sat.2": "For those heading to the fair: the candy apples have been dipped since morning, and the garlands go on at sunset. In a downpour the rides stand still, but the tea is hot in any weather.",
+ "music.radio.wfair.sat_eve.1": "Tonight at the fair, once it's dark, the garlands come on and the organ grinder turns to his evening waltz. The fair is open till ten.",
+ "music.radio.wfair.sat_eve.2": "An evening at the fair: lights over the promenade, boats swung up to the bell and a long table by the tea tent. Open till ten tonight, till nine tomorrow.",
+ "music.radio.wfair.sun.1": "Today is the fair's last day on the promenade: it is open till nine tonight and back on Friday."
 }
