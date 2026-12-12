@@ -392,6 +392,7 @@ namespace LyudPeople
 		int Activity = -1;
 		int Place = -1, Slot = -1;
 		double Until = 0.0;         // sim seconds the activity lasts till
+		double DutyEnd = -1.0;      // a duty (or bed) set out for: when it ends (sim seconds), however long the way there; -1 none
 		float Minutes = 0.f;        // how long it will do it once there
 		double WanderAt = 0.0;      // a walk: when to go on to the next spot
 		double StateStart = 0.0;

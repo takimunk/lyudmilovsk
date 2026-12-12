@@ -3588,6 +3588,7 @@ namespace LyudPeople
 		P.Place = Sl.Place;
 		P.Slot = Slot;
 		P.Program = -1;     // (Think sets it again for a programme's part)
+		P.DutyEnd = -1.0;   // (and the duty's end for a duty)
 		P.Minutes = (float)Minutes;
 		P.Why = Why;
 		P.Choices++;
@@ -3989,7 +3990,10 @@ namespace LyudPeople
 			}
 			else if (S >= 0)
 			{
-				Start(P, Duty, S, Left * 60.f + 1.f, bSnap, bSleep ? "bedtime" : "duty");
+				if (Start(P, Duty, S, Left * 60.f + 1.f, bSnap, bSleep ? "bedtime" : "duty"))
+				{
+					P.DutyEnd = Time + (Left * 60.0 + 1.0) * 60.0;
+				}
 				return;
 			}
 			// nowhere for the duty now (its places full or cut off): free time for a while, not called back every step
@@ -4494,6 +4498,12 @@ namespace LyudPeople
 		const FSlot& Sl = Slots[P.Slot];
 		P.bIndoors = Roofed(Sl.Place);
 		P.Until = Time + P.Minutes * 60.0;
+		if (P.DutyEnd >= 0.0)
+		{
+			// a duty is over at its end, not as long after it as the way there took (an hour's walk to the station: an hour
+			// past the shift; there late, a minute and they go)
+			P.Until = std::min(P.Until, std::max(P.DutyEnd, Time + 60.0));
+		}
 		if (A.OnceBit >= 0)
 		{
 			P.OnceDone |= 1u << A.OnceBit;      // done for today (the pension is not fetched twice)
