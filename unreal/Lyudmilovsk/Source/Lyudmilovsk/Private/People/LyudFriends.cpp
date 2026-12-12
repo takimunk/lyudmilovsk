@@ -1082,7 +1082,10 @@ void ULyudFriends::TickOffer(AHeroCharacter* Hero, APlayerController* PC)
 		}
 		SetPrompt(Offer, Offer >= 0 && bOffTalk, Offer >= 0 && bOffTalk && bOffSoft);
 	}
-	if (OfferedPerson >= 0 && ANpcTalkDirector::UsePressed(PC))
+	// only while the gift / talk line is the one showing: another line up over it (a bench, a vending machine, a bicycle by
+	// him) has that press, or one E sat him down and opened a talk he was never offered
+	const ULyudInventoryUI* LineUI = ULyudInventoryUI::Get(World);
+	if (OfferedPerson >= 0 && (!LineUI || LineUI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		if (!bOfferTalk)
 		{
