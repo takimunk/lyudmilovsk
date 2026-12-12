@@ -6243,6 +6243,11 @@ say = town.pev_after.1..2
 # the queues (wfair_buy, wfair_ticket), a toffee apple eaten on the spot (wfair_snack), the chain swing and the swing
 # boats (wfair_ride_chain, wfair_ride_boats, wfair_watch by the fence), tin can alley and the wheel of luck
 # (wfair_game), the barrel organ (wfair_listen). Russian: the speaker's own words never agree in gender.
+# --- the town talks of the fair through the week (docs/weekend_fair.md "In the town"): Thursday and Friday it is coming,
+# at the weekend it is on (said away from the lane), Sunday evening it is closing, on Monday it has gone. Away from the
+# lane only: benches, yards, kiosks, shops' fronts, the market, the square. (tools/barksim leaves the wf_* sets out of its
+# Wednesday's count: nobody is at the fair on a Wednesday, and nobody talks of it.)
+# --- the talk about the hero at the fair (heard_of = ride, prize: docs/town_rumours.md; {1} the ride or the game)
 
 [wf_set_up]
 doing = wfair_set_up
@@ -6317,3 +6322,82 @@ say = town.wf_game.1..3
 doing = wfair_listen
 weight = 4
 say = town.wf_listen.1..3
+
+[wf_week_thu]
+weekday = thu
+hours = 8-21
+at = bench domino_table laundry_line kiosk shop_front market square fountain
+age = adult elder
+weight = 3
+say = town.wf_week_thu.1..3
+
+[wf_week_fri]
+weekday = fri
+hours = 7-17
+at = bench domino_table laundry_line kiosk shop_front market square fountain
+age = adult elder
+weight = 3
+say = town.wf_week_fri.1..3
+
+[wf_week_fri_kid]
+weekday = fri
+age = kid teen
+weight = 4
+say = town.wf_week_fri_kid.1..3
+
+[wf_week_weekend]
+weekday = sat sun
+hours = 9-20
+at = bench domino_table laundry_line kiosk shop_front market square fountain
+age = adult elder
+weight = 3
+say = town.wf_week_weekend.1..3
+
+[wf_week_sun_eve]
+weekday = sun
+hours = 18-22
+at = bench domino_table laundry_line kiosk shop_front market square fountain promenade
+weight = 3
+say = town.wf_week_sun_eve.1..2
+
+[wf_week_mon]
+weekday = mon
+hours = 7-20
+at = bench domino_table laundry_line kiosk shop_front market square fountain promenade
+age = adult elder
+weight = 3
+say = town.wf_week_mon.1..3
+
+[wf_week_mon_kid]
+weekday = mon
+age = kid teen
+weight = 4
+say = town.wf_week_mon_kid.1..2
+
+[wf_week_talk]
+weekday = thu fri
+at = bench
+age = elder
+age2 = elder
+weight = 5
+talk = town.wf_week_talk.1 | town.wf_week_talk.2 | town.wf_week_talk.3
+
+[rumour_ride_greet]
+to = hero
+heard_of = ride
+age = adult elder
+weight = 7
+say = town.rumour_ride_greet.1..2
+
+[rumour_ride_greet_young]
+to = hero
+heard_of = ride
+age = kid teen
+weight = 7
+say = town.rumour_ride_greet_young.1..2
+
+[rumour_prize_greet]
+to = hero
+heard_of = prize
+weight = 7
+say = town.rumour_prize_greet.1..2

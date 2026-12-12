@@ -107,3 +107,107 @@ weight = 4
 say town.wf_listen.1 | Ручку крутит ровно, как часы заводит. | Turns the crank evenly, like winding a clock. | ハンドルを時計のねじみたいにむらなく回す。
 say town.wf_listen.2 | Под шарманку и чайки тише кричат. | Even the gulls cry softer when the organ plays. | オルガンが鳴るとカモメの声も小さくなる。
 say town.wf_listen.3 | Монетку в шляпу. За такой вальс не жалко. | A coin in the hat. A waltz like that is worth it. | 帽子にコインを。このワルツなら惜しくない。
+
+## --- the town talks of the fair through the week (docs/weekend_fair.md "In the town"): Thursday and Friday it is coming,
+## at the weekend it is on (said away from the lane), Sunday evening it is closing, on Monday it has gone. Away from the
+## lane only: benches, yards, kiosks, shops' fronts, the market, the square. (tools/barksim leaves the wf_* sets out of its
+## Wednesday's count: nobody is at the fair on a Wednesday, and nobody talks of it.)
+
+[wf_week_thu]
+weekday = thu
+hours = 8-21
+at = bench domino_table laundry_line kiosk shop_front market square fountain
+age = adult elder
+weight = 3
+say town.wf_week_thu.1 | В пятницу на набережной опять ярмарку ставят. Шумные будут выходные. | They're putting the fair up on the promenade again on Friday. A noisy weekend, then. | 金曜にまた遊歩道に縁日が立つって。にぎやかな週末になるね。
+say town.wf_week_thu.2 | Внуки с понедельника считают дни до ярмарки. Сегодня осталось два. | The grandchildren have counted the days to the fair since Monday. Two left today. | 孫たちは月曜から縁日まで指折り数えてる。今日であと二日。
+say town.wf_week_thu.3 | Надо мелочь на ярмарку отложить. Билет на карусель — четыре рубля. | Must put some change aside for the fair. A ride ticket is four roubles. | 縁日用に小銭をとっておかなきゃ。乗り物の切符は四ルーブル。
+
+[wf_week_fri]
+weekday = fri
+hours = 7-17
+at = bench domino_table laundry_line kiosk shop_front market square fountain
+age = adult elder
+weight = 3
+say town.wf_week_fri.1 | Вечером на набережной ярмарку ставят. Завтра с десяти. | They're putting the fair up on the promenade this evening. Open tomorrow from ten. | 今晩、遊歩道に縁日を組み立てるって。あしたは十時から。
+say town.wf_week_fri.2 | Говорят, на ярмарке колечки есть. Пять колец — и, если повезёт, вертушка твоя. | They say the fair has a hoopla. Five rings and, with luck, the pinwheel's yours. | 縁日に輪投げがあるって。輪が五つ、運がよければかざぐるまがもらえる。
+say town.wf_week_fri.3 | Шарманщик, говорят, для вечера свой вальс играет. Медленный, как прилив. | They say the organ grinder has a waltz of his own for the evenings. Slow as the tide. | オルガン弾きは夜には自分のワルツを弾くって。潮みたいにゆっくりな。
+
+[wf_week_fri_kid]
+weekday = fri
+age = kid teen
+weight = 4
+say town.wf_week_fri_kid.1 | Завтра ярмарка! Мне обещали цепочную карусель. | The fair's tomorrow! I've been promised the chain swing. | あしたは縁日！回転ブランコに乗せてもらう約束なんだ。
+say town.wf_week_fri_kid.2 | Коплю на яблоко в карамели. Осталось совсем чуть-чуть. | I'm saving for a candy apple. Nearly there. | りんご飴のために貯金してる。あと少し。
+say town.wf_week_fri_kid.3 | Кто выше всех раскачает лодочку, тот главный. Договорились? | Whoever swings the boat highest is the boss. Deal? | 舟ブランコをいちばん高くこげた人がリーダー。いい？
+
+[wf_week_weekend]
+weekday = sat sun
+hours = 9-20
+at = bench domino_table laundry_line kiosk shop_front market square fountain
+age = adult elder
+weight = 3
+say town.wf_week_weekend.1 | К вечеру схожу на ярмарку. Когда гирлянды горят, там совсем другое дело. | I'll go to the fair towards evening. With the garlands lit it's another place. | 夕方になったら縁日に行こう。電飾がつくと別の場所みたいだから。
+say town.wf_week_weekend.2 | С утра с набережной шарманку слышно. Ветер в нашу сторону. | You can hear the organ from the promenade since morning. The wind's our way. | 朝から遊歩道のオルガンが聞こえる。風がこっちに吹いてるんだ。
+say town.wf_week_weekend.3 | Соседский мальчишка вернулся с ярмарки весь в карамели. До ушей. | The neighbours' boy came back from the fair covered in toffee. Up to his ears. | 近所の子が縁日から帰ってきたら、耳まで飴だらけ。
+
+[wf_week_sun_eve]
+weekday = sun
+hours = 18-22
+at = bench domino_table laundry_line kiosk shop_front market square fountain promenade
+weight = 3
+say town.wf_week_sun_eve.1 | Сегодня ярмарка до девяти. Потом разбирают до пятницы. | The fair's on till nine tonight. Then they pack it up till Friday. | 今夜の縁日は九時まで。そのあとは金曜まで片づけ。
+say town.wf_week_sun_eve.2 | Слышно, как на набережной последний вальс играют. | You can hear the last waltz playing on the promenade. | 遊歩道で最後のワルツが鳴ってるのが聞こえる。
+
+[wf_week_mon]
+weekday = mon
+hours = 7-20
+at = bench domino_table laundry_line kiosk shop_front market square fountain promenade
+age = adult elder
+weight = 3
+say town.wf_week_mon.1 | Набережную уже подмели. Будто и не было никакой ярмарки. | The promenade's swept already. As if there'd never been a fair. | 遊歩道はもう掃除ずみ。縁日なんてなかったみたい。
+say town.wf_week_mon.2 | В выходные на ярмарке было не протолкнуться. | At the weekend you couldn't move for people at the fair. | 週末の縁日は、人で身動きがとれないほどだった。
+say town.wf_week_mon.3 | До сих пор в голове шарманочный вальс. Привязался. | That organ waltz is still in my head. It's stuck. | オルガンのワルツがまだ頭のなかで鳴ってる。離れない。
+
+[wf_week_mon_kid]
+weekday = mon
+age = kid teen
+weight = 4
+say town.wf_week_mon_kid.1 | С цепочной карусели сверху школу видно. Честно-честно. | From the top of the chain swing you can see the school. Honestly. | 回転ブランコのてっぺんから学校が見えるんだよ。ほんとに。
+say town.wf_week_mon_kid.2 | До пятницы ещё целых четыре дня. Это несправедливо. | Four whole days till Friday. It's not fair. | 金曜までまだ四日もある。ずるいよ。
+
+[wf_week_talk]
+weekday = thu fri
+at = bench
+age = elder
+age2 = elder
+weight = 5
+talk
+- town.wf_week_talk.1 | В субботу на ярмарку пойдёте? | Going to the fair on Saturday? | 土曜は縁日に行く？
+- town.wf_week_talk.2 | А как же. Яблоко в карамели раз в неделю можно. | Of course. A candy apple once a week is allowed. | もちろん。りんご飴は週に一度ならいいでしょう。
+- town.wf_week_talk.3 | Тогда и я. Только в лодочку уже не полезу. | Then me too. Only I won't climb into a boat any more. | じゃあ私も。でも舟ブランコにはもう乗らないよ。
+
+## --- the talk about the hero at the fair (heard_of = ride, prize: docs/town_rumours.md; {1} the ride or the game)
+
+[rumour_ride_greet]
+to = hero
+heard_of = ride
+age = adult elder
+weight = 7
+say town.rumour_ride_greet.1 | Говорят, ты катался {1}. Голова не кружится? | They say you rode {1}. Head not spinning? | {1}に乗ったんだって？目は回ってない？
+say town.rumour_ride_greet.2 | Видели тебя на ярмарке. Улыбка, говорят, была до ушей. | Somebody saw you at the fair. A grin from ear to ear, they say. | 縁日で君を見かけたって。耳まで届くような笑顔だったってさ。
+
+[rumour_ride_greet_young]
+to = hero
+heard_of = ride
+age = kid teen
+weight = 7
+say town.rumour_ride_greet_young.1 | Ты правда катался {1}? И не страшно было? | Did you really ride {1}? Weren't you scared? | ほんとに{1}に乗ったの？こわくなかった？
+say town.rumour_ride_greet_young.2 | В субботу я тоже на ярмарку! Мама обещала. | I'm going to the fair on Saturday too! Mum promised. | 土曜はうちも縁日に行くんだ！ママが約束してくれた。
+
+[rumour_prize_greet]
+to = hero
+heard_of = prize
+weight = 7
+say town.rumour_prize_greet.1 | А вот и меткий стрелок! Говорят, ты приз взял {1}. | Here's our sharpshooter! They say you took a prize {1}. | 名射手のお出ましだ！{1}で景品を取ったって？
+say town.rumour_prize_greet.2 | Говорят, ты выиграл приз {1}. Раньше там столько очков никто не набирал. | They say you won a prize {1}. Nobody used to score that much there. | {1}で景品を取ったんだって？昔はあそこでそんなに点を取る人はいなかったよ。
