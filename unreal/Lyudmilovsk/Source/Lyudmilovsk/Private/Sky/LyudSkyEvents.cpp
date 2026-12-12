@@ -243,11 +243,14 @@ void ALyudSkyEvents::UpdateModel()
 	const bool bOn = bDark && bClear && PerHour >= 0.5f;
 	if (bOn)
 	{
-		// calendar seconds: three looks of the model ahead at the calendar's own speed (at a fast clock, developer mode, a
-		// minute of the calendar was over in a moment and the meteors stopped between two looks)
+		// both in the calendar's time: the end three looks of the model ahead at the calendar's own speed (at a fast clock,
+		// developer mode, a minute of the calendar was over in a moment and the meteors stopped between two looks), and
+		// the gaps (the actor counts them in real seconds) so many an hour of the calendar, as the model says, not so many
+		// an hour of the player's (a fast night had a few meteors while its hours flew by; ALyudMeteors keeps 2 s apart)
 		const UGameCalendar* SkyCal = World->GetSubsystem<UGameCalendar>();
-		const double Until = SECalSeconds(World) + SEModelEvery * 3.0 * FMath::Max(1.f, SkyCal ? SkyCal->TimeScale : 1.f);
-		const float Gap = 3600.f / FMath::Max(PerHour, 0.5f);
+		const float SkySpeed = FMath::Max(1.f, SkyCal ? SkyCal->TimeScale : 1.f);
+		const double Until = SECalSeconds(World) + SEModelEvery * 3.0 * SkySpeed;
+		const float Gap = 3600.f / FMath::Max(PerHour, 0.5f) / SkySpeed;
 		if (!IsValid(Meteors))
 		{
 			FActorSpawnParameters P;
