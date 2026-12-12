@@ -80,6 +80,9 @@ private:
 	int32 Offer = 0;
 	uint64 UseFrame = 0;
 	double NextLook = 0.0;
+	/** IsHired as last asked (Tick asks it twice a second: the stay's id is made into a UTF-8 string for the model each time). */
+	bool bHiredNow = false;
+	double HiredCheckAt = -1.0;
 	double StillSince = -1.0;
 	/** Seated in the sun since (world seconds; < 0: not), and the game day the sunbath was last counted (saved, "BeachHire":
 	 *  a load the same day does not count it, its note and quest event, a second time). */
