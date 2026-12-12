@@ -130,6 +130,73 @@ namespace LyudFunfair
 		return A;
 	}
 
+	/** A damped pendulum's answer to a unit step of its rest angle at t = 0 (0 before it; overshoots, rings and settles on
+	 *  1). W0: its own angular frequency (sqrt(g / L)), Zeta: its damping ratio (0 < Zeta < 1). */
+	inline double PendulumStep(double T, double W0, double Zeta)
+	{
+		if (T <= 0.0)
+		{
+			return 0.0;
+		}
+		const double Wd = W0 * std::sqrt(1.0 - Zeta * Zeta);
+		return 1.0 - std::exp(-Zeta * W0 * T) * (std::cos(Wd * T) + Zeta / std::sqrt(1.0 - Zeta * Zeta) * std::sin(Wd * T));
+	}
+
+	/** Seconds after a run's end in which what is left of the chairs' trailing swing dies away (it is nothing again before
+	 *  anybody needs the seat still). */
+	constexpr double ChainSettle = 4.0;
+	/** The chains' damping ratio: a swing or two and it has settled. */
+	constexpr double ChainZeta = 0.22;
+
+	/** ChainTrailRad's radius, metres: the chair's at half the cruise (a ride's constant; whoever poses many chairs a frame
+	 *  works it out once and asks ChainTrailRadAt). */
+	inline double ChainTrailRadius(const FTurning& R, double Arm, double Chain)
+	{
+		return Arm + Chain * std::sin(FlyOutRad(CruiseDeg(R) * 0.5, Arm, Chain));
+	}
+
+	/** ChainTrailRad with its radius given (ChainTrailRadius). */
+	inline double ChainTrailRadAt(const FTurning& R, double T, double Radius, double Chain, int Chair, double SwayDeg = 1.2)
+	{
+		const double Run = R.Cycle.Run;
+		const double P = Phase(R.Cycle, T);
+		if (!(Run > 0.0) || P >= Run + ChainSettle)
+		{
+			return 0.0;
+		}
+		const double Ramp = std::max(1e-3, std::min(R.Ramp, Run * 0.5));
+		const double W = CruiseDeg(R) * Pi / 180.0;
+		// the tangential acceleration at the radius it has half way up the ramp (Radius)
+		const double Lean = std::atan(W / Ramp * Radius / Gravity);
+		const double W0 = std::sqrt(Gravity / std::max(0.1, Chain));
+		double A = Lean * (PendulumStep(P, W0, ChainZeta) - PendulumStep(P - Ramp, W0, ChainZeta)
+			- PendulumStep(P - (Run - Ramp), W0, ChainZeta) + PendulumStep(P - Run, W0, ChainZeta));
+		if (P < Run)
+		{
+			const double Own = 2.0 * Pi / W0 * (1.0 + 0.03 * ((Chair * 7) % 5));
+			A += SwayDeg * Pi / 180.0 * Speed01(P, Run, Ramp) * std::sin(2.0 * Pi * P / Own + 2.1 * Chair);
+		}
+		else
+		{
+			double E = (P - Run) / ChainSettle;
+			E = E * E * (3.0 - 2.0 * E);
+			A *= 1.0 - E;
+		}
+		return A;
+	}
+
+	/** How far a chain swing's chair Chair hangs back from its flown-out line at game second T, radians: + trails behind the
+	 *  turning (as it speeds up), - swings ahead (as it slows down). A chair pulled round by its chain leans back by
+	 *  atan(a_t / g) while the crown speeds up (a_t: the tangential acceleration at the chair's radius) and forward while it
+	 *  slows down; it gets there as a pendulum would (each of the trapezoid's four corners is a damped pendulum's step), and
+	 *  what swing is left at the run's end dies within ChainSettle. At cruise each chair also sways a little (SwayDeg) at
+	 *  about its own period, out of step with its neighbours. A pure function of the second (the meshes and the residents
+	 *  in the chairs agree). Arm, Chain: metres. */
+	inline double ChainTrailRad(const FTurning& R, double T, double Arm, double Chain, int Chair, double SwayDeg = 1.2)
+	{
+		return ChainTrailRadAt(R, T, ChainTrailRadius(R, Arm, Chain), Chain, Chair, SwayDeg);
+	}
+
 	// --- the swing boats ---------------------------------------------------------------------------------------------
 
 	/** A pendulum boat's own period, seconds (small swings), for a hanger of Length metres. */
@@ -149,6 +216,33 @@ namespace LyudFunfair
 		E = E * E * (3.0 - 2.0 * E);
 		const double Tp = BoatPeriod(Length) * (1.0 + 0.04 * (Boat % 3));
 		return MaxDeg * E * std::sin(2.0 * Pi * P / Tp + 1.7 * Boat);
+	}
+
+	/** Which go of its cycle game second T falls in (counted from the offset; negative before it). */
+	inline long long GoIndex(const FCycle& C, double T)
+	{
+		const double P = Period(C);
+		return P > 0.0 ? (long long)std::floor((T - C.Offset) / P) : 0;
+	}
+
+	/** 0..1 from a go and a boat, the same every time (a small integer hash). */
+	inline double GoDice(long long Go, int Boat)
+	{
+		unsigned long long X = (unsigned long long)Go * 0x9E3779B97F4A7C15ull + (unsigned long long)(Boat + 1) * 0xBF58476D1CE4E5B9ull;
+		X ^= X >> 31;
+		X *= 0x94D049BB133111EBull;
+		X ^= X >> 29;
+		return double(X >> 11) * (1.0 / 9007199254740992.0);
+	}
+
+	/** The share of MaxDeg a boat swings to in the go that game second T falls in: every go its riders pump a little
+	 *  differently (0.62..1, drawn from the go's number and the boat, so every machine and every load agrees). */
+	inline double BoatGoShare(const FCycle& C, double T, int Boat) { return 0.62 + 0.38 * GoDice(GoIndex(C, T), Boat); }
+
+	/** BoatSwingDeg for the go game second T falls in, its height that go's (BoatGoShare). */
+	inline double BoatGoSwingDeg(const FCycle& C, double T, double Length, double MaxDeg, int Boat)
+	{
+		return BoatSwingDeg(Phase(C, T), C.Run, Length, MaxDeg * BoatGoShare(C, T, Boat), Boat);
 	}
 
 	/** The hero's boat: a pendulum he pumps (W leans forward, S back). */

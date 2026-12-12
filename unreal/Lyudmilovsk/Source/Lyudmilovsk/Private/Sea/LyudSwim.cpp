@@ -606,6 +606,7 @@ void ULyudSwimComponent::UpdateAir(ACharacter& C, float DeltaTime)
 	{
 		Air = 1.f;
 		bChoking = false;
+		DiplomaLookIn = 0.f;     // (the next dive looks again at once)
 		MeterAlpha = FMath::FInterpConstantTo(MeterAlpha, 0.f, DeltaTime, 1.f);
 		return;
 	}
@@ -618,10 +619,17 @@ void ULyudSwimComponent::UpdateAir(ACharacter& C, float DeltaTime)
 		float Seconds = CVarSwimBreath.GetValueOnGameThread() > 0.f ? CVarSwimBreath.GetValueOnGameThread() : BreathSeconds;
 		// the sanatorium's diploma for a full course of cure (docs/city_interiors.md "Stays"): a quarter more air while carried
 		static const FName DiplomaId(TEXT("san_diploma"));
-		const ULyudInventory* Pocket = ULyudInventory::Get(this);
-		// (or hung on a nail of his room, where docs/hero_room.md sends it: the pocket alone was asked, the bonus went)
-		const ULyudHeroRoom* DiplomaRoom = ULyudHeroRoom::Get(this);
-		if ((Pocket && Pocket->Count(DiplomaId) > 0) || (DiplomaRoom && DiplomaRoom->Holds(DiplomaId)))
+		DiplomaLookIn -= DeltaTime;
+		if (DiplomaLookIn <= 0.f)
+		{
+			// (the room's ask builds strings: once a second, not on every frame he is under)
+			DiplomaLookIn = 1.f;
+			const ULyudInventory* Pocket = ULyudInventory::Get(this);
+			// (or hung on a nail of his room, where docs/hero_room.md sends it: the pocket alone was asked, the bonus went)
+			const ULyudHeroRoom* DiplomaRoom = ULyudHeroRoom::Get(this);
+			bDiplomaAir = (Pocket && Pocket->Count(DiplomaId) > 0) || (DiplomaRoom && DiplomaRoom->Holds(DiplomaId));
+		}
+		if (bDiplomaAir)
 		{
 			Seconds *= 1.25f;
 		}

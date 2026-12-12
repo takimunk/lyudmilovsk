@@ -100,6 +100,10 @@ namespace LyudSailKit
 	 *  model is spawned; null when there is no such person or they have no model. InOutId: their people-life id (-1 =
 	 *  look it up by the key). */
 	ANpcBody* SpawnBody(AActor* Boat, FName PersonKey, int32& InOutId);
+	/** Whether SpawnBody may be called now: the person's model (and the shared clips) are in memory, else their loading is
+	 *  started in the background and it says no (ask again next frame: Setup's load of a model would stall the frame).
+	 *  True too when SpawnBody would fail at once (no such person, no model). */
+	bool BodyReady(AActor* Boat, FName PersonKey, int32& InOutId);
 	/** Gives the person back to the life and destroys the boat's body. */
 	void ReleaseBody(AActor* Boat, TWeakObjectPtr<ANpcBody>& Body, int32& Id);
 	/** The life jacket on a body's chest (the clips part's worn prop, else part C's mesh), kept by the body's actor. */
@@ -239,6 +243,9 @@ struct ALyudDinghy::FImpl
 	LyudSail::Sound::FEventState SoundState;
 	float LoopGain[LyudSail::Sound::NumLoops] = {};
 	float LoopQuiet[LyudSail::Sound::NumLoops] = {};
+	/** The volume and pitch last sent to each loop (-1: none yet): an audio-thread command only when it has moved. */
+	float LoopSentVol[LyudSail::Sound::NumLoops] = {};
+	float LoopSentPitch[LyudSail::Sound::NumLoops] = {};
 	float HitWaterIn = -1.f, BailIn = 0.f, ClickRun = 0.f, RunQuiet = 0.f;
 	float SheetSeen = 0.5f, BoardSeen = 1.f;
 
@@ -295,6 +302,8 @@ struct ALyudSailLaunch::FImpl
 	float WakeRun = 0.f;
 	float LoopGain[4] = {};
 	float LoopQuiet[4] = {};
+	float LoopSentVol[4] = {};
+	float LoopSentPitch[4] = {};
 	float SurfaceZ = 0.f;
 	float SlapIn = 1.f;
 	float FlagYaw = 180.f;

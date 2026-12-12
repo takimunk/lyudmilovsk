@@ -307,7 +307,7 @@ void UHeroBikeComponent::UpdateKeys()
 	const UHeroReachComponent* Reach = UHeroReachComponent::Get(H);
 	// (nor with the film camera at the eye: R there winds the film on, ULyudPhoto)
 	// (on a ladder too: E at a bicycle standing by its foot put him in the saddle with the hands and boots still on the rungs)
-	const ULyudLadderClimber* OnLadder = H->FindComponentByClass<ULyudLadderClimber>();
+	const ULyudLadderClimber* OnLadder = H->FindClimber();
 	const bool bBusy = (Reach && Reach->IsBusy()) || H->IsSeated() || H->IsHidden() || ULyudPhoto::IsUp(PC) || (OnLadder && OnLadder->IsOnLadder());
 	// on his feet a person in front of him holds E (only a talk going on does once he rides), and a door in view takes it
 	const bool bE = bFree && ANpcTalkDirector::UsePressed(PC, IsOnBike());

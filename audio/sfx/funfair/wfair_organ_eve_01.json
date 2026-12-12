@@ -1,0 +1,11 @@
+{
+ "id": "wfair_organ_eve",
+ "kind": "sfx",
+ "file": "audio/sfx/funfair/wfair_organ_eve_01.wav",
+ "generator": "tools/funfair_sounds.py",
+ "seed": 7111,
+ "seconds": 62.609,
+ "sha256": "d673abc7fcc13d0e5c9173c7a66c8b585e2ccab7efc2b6aa433f1d881608c190",
+ "loop": true,
+ "license": "Procedural (tools/funfair_sounds.py); released by the project under CC BY 4.0."
+}
