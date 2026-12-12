@@ -238,6 +238,19 @@ void ALyudSkyEvents::UpdateModel()
 				break;
 			}
 		}
+		// the comet's return (docs/telescopes.md "The comet"): bright enough for the telescope and out of the sun's glare,
+		// once a return, where to look for it (the west in the evening, the east before dawn)
+		const LyudScope::FBody& Comet = S.Of(LyudScope::EBody::Comet);
+		if (Comet.Magnitude < 9.0 && Comet.ElongationDeg > 22.0
+			&& Once(TEXT("eye_comet_") + FString::FromInt(UGameCalendar::NowIn(World).GetYear())))
+		{
+			if (ULyudQuests* Q = ULyudQuests::Get(this))
+			{
+				// east of the sun in the sky: it follows the sun down in the evening; west of it: it rises before the sun
+				const bool bEvening = FMath::Fmod(Comet.RaDeg - S.SunRaDeg + 720.0, 360.0) < 180.0;
+				Q->AddNote(bEvening ? TEXT("journal.sky.eye_comet_west") : TEXT("journal.sky.eye_comet_east"));
+			}
+		}
 	}
 	// the meteors: an actor of our own while there are any to see (the festival's Perseids keep theirs)
 	const bool bOn = bDark && bClear && PerHour >= 0.5f;

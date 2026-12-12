@@ -92,7 +92,7 @@ struct FLyudEyepieceView
 
 	FSlateBrush Mask;
 	FSlateBrush Dot;
-	FSlateBrush Body[5];
+	FSlateBrush Body[6];     // a brush per LyudScope::EBody
 
 	FText Caption;
 	FText Hint;
@@ -299,7 +299,7 @@ namespace LyudScopeImpl
 		}));
 
 	FAutoConsoleCommandWithWorldAndArgs CmdAim(TEXT("lyud.Scope.Aim"),
-		TEXT("Aims the telescope: lyud.Scope.Aim <moon|sun|venus|mars|jupiter|saturn> or <altitude> <azimuth>."),
+		TEXT("Aims the telescope: lyud.Scope.Aim <moon|sun|venus|mars|jupiter|saturn|comet> or <altitude> <azimuth>."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			ULyudTelescope* Scope = ULyudTelescope::Get(World);
@@ -892,6 +892,7 @@ void ULyudTelescope::UpdateCamera(float DeltaTime)
 
 void ULyudTelescope::UpdateTextures()
 {
+	static_assert(static_cast<int32>(LyudScope::EBody::Num) == 6, "a picture, a key and a brush per body (Pictures, PictureKeys, FLyudEyepieceView::Body)");
 	ALyudSky* S = Sky.Get();
 	if (!S || !View.IsValid())
 	{
@@ -1125,14 +1126,16 @@ void ULyudTelescope::UpdateSkyView()
 			FLyudEyepieceView::FPicture Picture;
 			Picture.At = FVector2f(static_cast<float>(X), static_cast<float>(Y));
 			Picture.DiskTan = static_cast<float>(FMath::Tan(FMath::DegreesToRadians(B.DiameterArcsec / 3600.0)));
-			Picture.PictureOverDisk = Body == Sc::EBody::Saturn ? 2.45f : 1.15f;
+			Picture.PictureOverDisk = Body == Sc::EBody::Saturn ? 2.45f : (Body == Sc::EBody::Comet ? static_cast<float>(Sc::CometPictureOverDisk(B)) : 1.15f);
 			const float North = static_cast<float>(FMath::DegreesToRadians(B.ParallacticDeg));
-			// Venus and Mars are drawn with the sun on the right: turned to the bright limb (from north through east)
-			Picture.Turn = (Body == Sc::EBody::Venus || Body == Sc::EBody::Mars) ? North + static_cast<float>(FMath::DegreesToRadians(B.BrightLimbDeg + 90.0)) : North;
+			// Venus and Mars (and the comet, its tail away from the sun) are drawn with the sun on the right: turned to the
+			// bright limb (from north through east)
+			Picture.Turn = (Body == Sc::EBody::Venus || Body == Sc::EBody::Mars || Body == Sc::EBody::Comet) ? North + static_cast<float>(FMath::DegreesToRadians(B.BrightLimbDeg + 90.0)) : North;
 			Picture.Brush = I;
 			Picture.Alpha = static_cast<float>(FMath::Clamp(Vis, 0.0, 1.0));
 			Picture.DotSize = FMath::Clamp(5.f - 1.3f * static_cast<float>(B.Magnitude), 3.5f, 12.f);
-			Picture.Color = Body == Sc::EBody::Mars ? FLinearColor(1.f, 0.62f, 0.4f) : (Body == Sc::EBody::Saturn ? FLinearColor(1.f, 0.9f, 0.68f) : FLinearColor(1.f, 0.96f, 0.86f));
+			Picture.Color = Body == Sc::EBody::Mars ? FLinearColor(1.f, 0.62f, 0.4f) : (Body == Sc::EBody::Saturn ? FLinearColor(1.f, 0.9f, 0.68f)
+				: (Body == Sc::EBody::Comet ? FLinearColor(0.8f, 1.f, 0.88f) : FLinearColor(1.f, 0.96f, 0.86f)));
 			View->Pictures.Add(Picture);
 			// Jupiter's moons: X toward west (the right, north up), Y toward north, in Jupiter's radii
 			if (Body == Sc::EBody::Jupiter && EyepieceIndex >= 1)

@@ -535,6 +535,11 @@
   "en": "the north glows at night: turn the tube there",
   "ja": "夜に北が光ったら筒を向けて"
  },
+ "city.coll.sky.comet.hint": {
+  "ru": "раз в три с лишним года она возвращается к Солнцу — ищи её в сумерках",
+  "en": "every three years or so it comes back to the sun: look for it at dusk",
+  "ja": "三年あまりごとに太陽へ戻ってくる。夕暮れに探して"
+ },
  "city.coll.night_sky.meteor.hint": {
   "ru": "ясная тёмная ночь: черта по небу, смотри вверх",
   "en": "a clear dark night: a streak across the sky, look up",
@@ -614,6 +619,11 @@
   "ru": "минута в небе змеем с длинным хвостом",
   "en": "a minute up with a long-tailed kite",
   "ja": "長い尾の凧で一分間"
+ },
+ "city.coll.kites.theirs.hint": {
+  "ru": "сними с дерева чужого змея и верни хозяину",
+  "en": "get somebody's kite down from a tree and give it back",
+  "ja": "木に引っかかった人の凧を下ろして返す"
  },
  "city.coll.winter.first_glide.hint": {
   "ru": "на коньках по замёрзшему пруду в парке",
