@@ -3852,6 +3852,17 @@ namespace LyudPeople
 		{
 			Urgent = -1;
 		}
+		// and resting because worn out, eating because hungry: not called off it for what doesn't meet that need till the need
+		// is well down (off the rest the moment the tiredness dipped under what calls them away, and back to it as it rose
+		// over again: their guests, the rest, their guests, every couple of minutes)
+		if (Urgent < 0 && Cur.Need[(int)ENeed::Tired] > 0.f && P.N[(int)ENeed::Tired] > 0.88f)
+		{
+			Urgent = (int)ENeed::Tired;
+		}
+		else if (Urgent < 0 && Cur.Need[(int)ENeed::Hunger] > 0.f && P.N[(int)ENeed::Hunger] > 0.7f)
+		{
+			Urgent = (int)ENeed::Hunger;
+		}
 		const bool bHomeOnly = Urgent == (int)ENeed::Tired && FreeHoursLeft(P) < 3.f;
 		const auto Choosable = [&](const FActivity& X, int AtSlot)
 		{
