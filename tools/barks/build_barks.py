@@ -36,6 +36,9 @@ EVENTS = {"rest_sit", "rest_carry", "rest_serve", "rest_bill", "rest_bye",
           "counter_give", "queue_next", "queue_join",
           # a friend of his (docs/friends.md, ULyudFriends): waves first, sits with him on a bench, his card came, his gift, their outing
           "friend_wave", "friend_bench", "friend_card", "friend_gift", "friend_outing", "friend_festival",
+          # the weekend fair with a friend (docs/weekend_fair.md "With a friend", ULyudFriends::TickFair)
+          "friend_fair_meet", "friend_fair_walk", "friend_fair_lights", "friend_fair_chain", "friend_fair_boats", "friend_fair_rode",
+          "friend_fair_win", "friend_fair_table", "friend_fair_bye",
           # the hero plays a piano or his guitar (docs/instruments.md)
           "hero_plays", "hero_played", "hero_sing_twinkle", "hero_sing_happy_birthday", "hero_sing_korobeiniki",
           "hero_sing_jingle_bells", "hero_sing_sakura",

@@ -8,6 +8,9 @@
 //     lane walked, queues at the tents and the cash booth, riders on the chain swing and the boats who sit only while the
 //     ride stands for boarding or turns with them (never walking on in mid-run), more people under the bulbs in the evening
 //     than at noon, everybody gone after closing;
+//   a Saturday with a friend who came with the hero (ULyudFriends::TickFair's orders): nobody else ever at wfair_with*; the
+//     friend waits by the cash booth, keeps to the hero's side down the lane, takes seat 1 of the chain swing (next to his
+//     seat 0) and seat 1 of the boats (across his boat) only while the ride stands, and sits beside him at the long table;
 //   a Wednesday: nobody at any of the fair's activities;
 //   no slot of the fair's places overbooked.
 
@@ -183,6 +186,101 @@ static int WeekendFair()
 		CHECK(PeakSeated >= 4, "Saturday: riders in the seats, up to %d at once (at least 4)", PeakSeated);
 		CHECK(MidRun == 0, "Saturday: nobody takes a seat while a ride turns (%d)", MidRun);
 		CHECK(Late.All == 0, "Saturday: half an hour after closing nobody is left (%d)", Late.All);
+	}
+
+	// ---- a Saturday with a friend (docs/weekend_fair.md "With a friend"): the game's orders, as ULyudFriends::TickFair gives them
+	{
+		Begin(5, 11.5f);
+		W.SetCondition("wfair_out", true);
+		W.SetCondition("wfair_open", true);
+		const int With = W.FindActivity("wfair_with"), WithChain = W.FindActivity("wfair_with_chain"), WithBoats = W.FindActivity("wfair_with_boats"),
+			WithTable = W.FindActivity("wfair_with_table");
+		CHECK(With >= 0 && WithChain >= 0 && WithBoats >= 0 && WithTable >= 0, "the four activities of a friend at the fair with the hero");
+		auto AtWith = [&]()
+		{
+			int N = 0;
+			for (const FPerson& P : W.People)
+			{
+				N += P.Activity >= 0 && (P.Activity == With || P.Activity == WithChain || P.Activity == WithBoats || P.Activity == WithTable) ? 1 : 0;
+			}
+			return N;
+		};
+		int Chose = 0;
+		for (int I = 0; I < 3600; I++)
+		{
+			Step(1.f);
+			Chose = std::max(Chose, AtWith());
+		}
+		CHECK(Chose == 0, "a Saturday hour at the fair: nobody takes up a friend's activities by themselves (%d)", Chose);
+		// the friend: a grown-up of the town who has no duty at the fair
+		FPerson* F = nullptr;
+		for (FPerson& P : W.People)
+		{
+			if (P.bTown && P.Age >= 20 && P.Age <= 50 && P.Duties.empty() && P.Occupation != "away" && P.Home >= 0)
+			{
+				F = &P;
+				break;
+			}
+		}
+		CHECK(F != nullptr, "a townsperson to come with the hero");
+		const int Cash = W.FindPlace("P-WFAIR-CASH"), Lane = W.FindPlace("P-WFAIR"), Chain = W.FindPlace("P-WFAIR-CHAIN"), Boats = W.FindPlace("P-WFAIR-BOATS"),
+			Table = W.FindPlace("P-WFAIR-TABLE");
+		if (F && Cash >= 0 && Lane >= 0 && Chain >= 0 && Boats >= 0 && Table >= 0 && With >= 0 && WithChain >= 0 && WithBoats >= 0 && WithTable >= 0)
+		{
+			const int Id = F->Id;
+			auto Until = [&](int Secs, const std::function<bool()>& Done)
+			{
+				for (int I = 0; I < Secs; I++)
+				{
+					Step(1.f);
+					if (Done())
+					{
+						return true;
+					}
+				}
+				return false;
+			};
+			auto DoingAt = [&](int A) { const FPerson& P = W.People[(size_t)Id]; return P.Activity == A && P.State == EState::Doing && P.Slot >= 0; };
+			// they wait by the cash booth
+			const V3 Booth = W.Places[(size_t)Cash].Portal;
+			const bool bOrdered = W.Order(Id, "wfair_with", "P-WFAIR", &Booth);
+			const bool bThere = bOrdered && Until(900, [&]() { return DoingAt(With); });
+			const float ToBooth = bThere ? (W.Slots[(size_t)W.People[(size_t)Id].Slot].Pos - Booth).Len2D() : 99.f;
+			CHECK(bThere && ToBooth < 8.f, "the friend waits on the lane by the cash booth (%.1f m from it)", ToBooth);
+			// and keeps to the hero's side: wherever he stops, the lane's spot nearest him
+			const V3 Down = W.Slots[(size_t)W.Places[(size_t)Lane].Slots[12]].Pos + V3(0.6f, 0.4f, 0.f);
+			const bool bWalked = W.Order(Id, "wfair_with", "P-WFAIR", &Down) && Until(600, [&]() { return DoingAt(With); });
+			const float ToHero = bWalked ? (W.Slots[(size_t)W.People[(size_t)Id].Slot].Pos - Down).Len2D() : 99.f;
+			CHECK(bWalked && ToHero < 4.f, "the friend walks down the lane to the hero's side (%.1f m from him)", ToHero);
+			// the rides: the seat next to his (seat 1), boarded only while the ride stands
+			auto Ride = [&](int Act, int Place, const char* Name)
+			{
+				const FActivity& A = W.Activities[(size_t)Act];
+				Until(600, [&]() { return W.CycleStands(A); });
+				const bool bGo = W.Order(Id, A.Id, W.Places[(size_t)Place].Id);
+				bool bMid = false;
+				const bool bSat = bGo && Until(600, [&]()
+				{
+					const FPerson& P = W.People[(size_t)Id];
+					const bool bOn = P.Activity == Act && P.State == EState::Doing && !P.bCycleWait;
+					bMid = bMid || (bOn && !W.CycleStands(A) && std::fmod(W.Time - A.CycleOffset, A.CycleRun + A.CycleStand) > 2.0);
+					return bOn;
+				});
+				const int Seat = bSat && W.People[(size_t)Id].Slot >= 0 ? W.Slots[(size_t)W.People[(size_t)Id].Slot].Seat : -1;
+				CHECK(bSat && Seat == 1 && W.Slots[(size_t)W.People[(size_t)Id].Slot].Place == Place && !bMid,
+					"with the hero on the %s: the friend sits on seat %d (1: next to his seat 0), not boarding in mid-run", Name, Seat);
+			};
+			Ride(WithChain, Chain, "chain swing");
+			Until(400, [&]() { return W.People[(size_t)Id].Activity != WithChain; });
+			Ride(WithBoats, Boats, "swing boats");
+			Until(400, [&]() { return W.People[(size_t)Id].Activity != WithBoats; });
+			// the long table: he sits in the middle of the town-side bench, the friend beside him
+			const FPlace& T = W.Places[(size_t)Table];
+			const V3 Mid = (W.Slots[(size_t)T.Slots[0]].Pos + W.Slots[(size_t)T.Slots[1]].Pos) * 0.5f;
+			const bool bBeside = W.OrderBeside(Id, Mid, 2.5f, 10.0) && Until(600, [&]() { return DoingAt(WithTable); });
+			const float Off = bBeside ? (W.Slots[(size_t)W.People[(size_t)Id].Slot].Pos - Mid).Len() : 99.f;
+			CHECK(bBeside && Off < 0.8f && W.People[(size_t)Id].Pose == EPose::Sit, "at the long table the friend sits beside him (%.2f m along the bench)", Off);
+		}
 	}
 
 	// ---- a Wednesday: nothing

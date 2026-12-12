@@ -2054,7 +2054,8 @@ say = town.notice_dog_walk_kid.1..4
 # bond = friendly | friend | close: how close the speaker is to the hero (absent: anyone). {0} is the nickname the
 # friend gave him (friends.nick.*), only in sets with bond = friend close. Greetings (to = hero), a wave from afar
 # (on = friend_wave), the friend's day told on a bench (on = friend_bench), at their family's weekend outing
-# (on = friend_outing), his postcard came (on = friend_card), his present remembered (on = friend_gift).
+# (on = friend_outing), his postcard came (on = friend_card), his present remembered (on = friend_gift), the weekend fair
+# together (on = friend_fair_*).
 # Russian: the speaker's own words never agree in gender (no past tense about themselves); the hero is a boy.
 # --- greetings ---
 # --- a friend waves first, from across the street ---
@@ -2062,6 +2063,9 @@ say = town.notice_dog_walk_kid.1..4
 # --- the hero joins their family's weekend outing ---
 # --- his postcard came ---
 # --- his present remembered ---
+# --- the weekend fair together (docs/weekend_fair.md "With a friend", ULyudFriends::TickFair): met at the cash booth,
+# along the lane, the garlands coming on, the next seat on the chain swing or across his boat, off again, a prize of his
+# at the hoopla or the cans, a candy apple at the long table, goodbye ---
 
 [friend_greet_friendly]
 to = hero
@@ -2417,6 +2421,79 @@ say = town.friend_gift.1..2
 on = friend_gift
 bond = friend close
 say = town.friend_gift_named.1..2
+
+[friend_fair_meet]
+on = friend_fair_meet
+bond = friend close
+sun = day cloudy
+say = town.friend_fair_meet.1..3
+
+[friend_fair_meet_eve]
+on = friend_fair_meet
+bond = friend close
+sun = low night
+say = town.friend_fair_meet_eve.1..3
+
+[friend_fair_meet_kid]
+on = friend_fair_meet
+bond = friend close
+age = kid
+weight = 2
+say = town.friend_fair_meet_kid.1..2
+
+[friend_fair_walk]
+on = friend_fair_walk
+bond = friend close
+say = town.friend_fair_walk.1..6
+
+[friend_fair_walk_eve]
+on = friend_fair_walk
+bond = friend close
+sun = low night
+weight = 2
+say = town.friend_fair_walk_eve.1..3
+
+[friend_fair_lights]
+on = friend_fair_lights
+bond = friend close
+say = town.friend_fair_lights.1..3
+
+[friend_fair_chain]
+on = friend_fair_chain
+bond = friend close
+say = town.friend_fair_chain.1..3
+
+[friend_fair_boats]
+on = friend_fair_boats
+bond = friend close
+say = town.friend_fair_boats.1..3
+
+[friend_fair_rode]
+on = friend_fair_rode
+bond = friend close
+say = town.friend_fair_rode.1..4
+
+[friend_fair_win]
+on = friend_fair_win
+bond = friend close
+say = town.friend_fair_win.1..3
+
+[friend_fair_table]
+on = friend_fair_table
+bond = friend close
+say = town.friend_fair_table.1..3
+
+[friend_fair_table_eve]
+on = friend_fair_table
+bond = friend close
+sun = low night
+weight = 2
+say = town.friend_fair_table_eve.1..2
+
+[friend_fair_bye]
+on = friend_fair_bye
+bond = friend close
+say = town.friend_fair_bye.1..3
 
 # Kites (docs/kites.md): the children flying kites on windy afternoons (town life's fly_kite), the grown-ups who watch
 # them on the beach, a kite flier noticing the player's own kite

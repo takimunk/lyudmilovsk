@@ -2403,6 +2403,12 @@ bool UPeopleLifeSubsystem::Order(int32 Id, const FString& Activity, const FStrin
 	return Sim && Sim->Order(Id, TCHAR_TO_UTF8(*Activity), TCHAR_TO_UTF8(*PlaceId));
 }
 
+bool UPeopleLifeSubsystem::OrderNear(int32 Id, const FString& Activity, const FString& PlaceId, const FVector& Near)
+{
+	const LyudPeople::V3 At = LyudSimUnits::FromUE<LyudPeople::V3>(Near);
+	return Sim && Sim->Order(Id, TCHAR_TO_UTF8(*Activity), TCHAR_TO_UTF8(*PlaceId), &At);
+}
+
 bool UPeopleLifeSubsystem::SitBeside(int32 Id, const FVector& Where, float MaxCm, float Minutes)
 {
 	return Sim && Sim->OrderBeside(Id, LyudSimUnits::FromUE<LyudPeople::V3>(Where), MaxCm * 0.01f, Minutes);

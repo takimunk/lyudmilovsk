@@ -61,6 +61,10 @@ public:
 	bool AskRide(const FString& ThingId);
 	/** Is the hero on one of the rides now. */
 	bool HeroAboard() const { return HeroRide != INDEX_NONE; }
+	/** The people's place of the ride he is on (P-WFAIR-CHAIN, ...; empty ashore): a friend with him takes the next seat. */
+	FString HeroRidePlace() const { return Rides.IsValidIndex(HeroRide) ? Rides[HeroRide].Place : FString(); }
+	/** The people's place of the chain swing or the boats whose gate is within MaxCm of At (empty: none). */
+	FString RideGateNear(const FVector& At, double MaxCm) const;
 	/** Where a save puts a hero who is aboard: on the ground by his ride's gate (the rides are not saved). False ashore. */
 	bool HeroAshore(FTransform& Out) const;
 	/** What a save made now gives back on loading: the hero is aboard and his go has not begun, so the load (which finds him

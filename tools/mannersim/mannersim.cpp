@@ -1207,6 +1207,54 @@ static void Friends()
 		CHECK(OutingsOnly(F.Step(Wed + 7, 9.f, 2, Outings)) == 0 && OutingsOnly(F.Step(Wed + 21, 9.f, 2, Outings)) == 1, "the next outing invitation three weeks later");
 	}
 
+	// the weekend fair with a friend (docs/weekend_fair.md "With a friend"): on Wednesday or Thursday morning one friend
+	// who can come asks him for Saturday or Sunday, by day or in the evening; a fortnight later the next
+	{
+		const int Wed = Day0 + 60 - ((Day0 + 60 + 3) % 7 + 7) % 7 + 2;      // a Wednesday (day 0 = 1970-01-01, a Thursday)
+		const std::map<std::string, LyudFriends::FOutingInfo> None;
+		const std::set<std::string> Ok = { Gran->Key, "t_hello_only" };
+		auto Fairs = [](const std::vector<LyudFriends::FInvite>& V, std::string* Key = nullptr)
+		{
+			int N = 0;
+			for (const LyudFriends::FInvite& I : V)
+			{
+				if (I.Kind == "fair")
+				{
+					N++;
+					if (Key)
+					{
+						*Key = I.Key;
+					}
+				}
+			}
+			return N;
+		};
+		CHECK(Fairs(F.Step(Wed, 9.f, 2, None)) == 0 && Fairs(F.Step(Wed, 9.f, 2, None, std::set<std::string>{ "t_hello_only" })) == 0,
+			"no fair invitation from somebody who can't come, nor from somebody only friendly");
+		std::string Who;
+		const std::vector<LyudFriends::FInvite> Inv = F.Step(Wed, 9.f, 2, None, Ok);
+		const LyudFriends::FBond* FB = F.Find(Gran->Key);
+		const bool bOne = Fairs(Inv, &Who) == 1 && Who == Gran->Key && FB && FB->FairDay >= Wed + 3 && FB->FairDay <= Wed + 4;
+		const int FairWeekday = FB ? 2 + (FB->FairDay - Wed) : -1;
+		const bool bHour = FB && (FairWeekday == 5 ? (FB->FairHour == 20 || (FB->FairHour >= 12 && FB->FairHour <= 15))
+			: (FB->FairHour == 19 || (FB->FairHour >= 12 && FB->FairHour <= 15)));
+		CHECK(bOne && bHour, "a friend asks him to the weekend fair on Wednesday: %s at %d:00", FairWeekday == 5 ? "Saturday" : "Sunday", FB ? FB->FairHour : -1);
+		if (bOne && bHour)
+		{
+			const int FD = FB->FairDay, FH = FB->FairHour;
+			CHECK(Fairs(F.Step(Wed + 1, 9.f, 3, None, Ok)) == 0, "one fair invitation at a time");
+			CHECK(F.FairNow(Gran->Key, FD, FH - 0.4f) && F.FairNow(Gran->Key, FD, FH + 2.4f) && !F.FairNow(Gran->Key, FD, FH + 2.6f)
+				&& !F.FairNow(Gran->Key, FD - 1, (float)FH), "the fair is on that day from half an hour before the hour to two and a half after");
+			const int Was = F.Find(Gran->Key)->Points;
+			CHECK(F.Fair(Gran->Key, FD) == F.Data.R.Fair && F.Fair(Gran->Key, FD) == 0 && F.Find(Gran->Key)->Points == Was + F.Data.R.Fair
+				&& F.Find(Gran->Key)->Fairs == 1, "meeting at the cash booth counts %d, once, like an outing", F.Data.R.Fair);
+			CHECK(Fairs(F.Step(Wed + 7, 9.f, 2, None, Ok)) == 0 && Fairs(F.Step(Wed + 14, 9.f, 2, None, Ok)) == 1,
+				"the next fair invitation a fortnight later");
+			F.Step(Wed + 30, 9.f, 6, None, Ok);
+			CHECK(F.Find(Gran->Key)->FairDay < 0, "a fair invitation whose day has gone by is forgotten");
+		}
+	}
+
 	// the save
 	std::map<std::string, std::string> Saved, Again;
 	F.Save(Saved);
@@ -1214,7 +1262,8 @@ static void Friends()
 	G.Data = F.Data;
 	G.LoadState(Saved);
 	G.Save(Again);
-	CHECK(Saved == Again && G.Level(Gran->Key) == F.Level(Gran->Key) && G.Find(Gran->Key)->Nick == GB->Nick, "save and load give the same friends (%zu bonds)", G.Bonds.size());
+	CHECK(Saved == Again && G.Level(Gran->Key) == F.Level(Gran->Key) && G.Find(Gran->Key)->Nick == GB->Nick && G.Find(Gran->Key)->Fairs == F.Find(Gran->Key)->Fairs
+		&& G.Find(Gran->Key)->FairLast == F.Find(Gran->Key)->FairLast, "save and load give the same friends (%zu bonds, the fair's days too)", G.Bonds.size());
 
 	// a friend comes to sit with him: a seat of a bench next to the one he is on
 	int Bench = -1, Next = -1;

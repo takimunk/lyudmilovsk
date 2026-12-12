@@ -173,6 +173,7 @@ void ULyudFriends::OnGameLoaded_Implementation()
 	Model->LoadState(In);
 	// (WavedToday, CardSaid, GiftSaid and NearDay are the save's own: read with Saved before this)
 	BenchFriend = -1;
+	EndFair(false);
 }
 
 // --- who is who ----------------------------------------------------------------------------------------------------------
@@ -399,6 +400,12 @@ void ULyudFriends::Tick(float DeltaTime)
 			BenchClock = 1.f;
 			TickBench(Hero);
 		}
+		FairClock -= DeltaTime;
+		if (FairClock <= 0.f)
+		{
+			FairClock = 1.f;
+			TickFair(Hero);
+		}
 	}
 	if (Mode != EMode::None)
 	{
@@ -447,8 +454,16 @@ void ULyudFriends::StepInvites()
 			}
 		}
 	}
+	// the friends who can come to the weekend fair with him
+	TArray<FString> FairOk;
+	FairFriends(FairOk);
+	std::set<std::string> FairKeys;
+	for (const FString& K : FairOk)
+	{
+		FairKeys.insert(LyudStr::Std(K));
+	}
 	ULyudLetters* Letters = ULyudLetters::Get(this);
-	for (const LyudFriends::FInvite& I : Model->Step(Day, Hour, Weekday, Outings))
+	for (const LyudFriends::FInvite& I : Model->Step(Day, Hour, Weekday, Outings, FairKeys))
 	{
 		const FString Key = LyudStr::Str(I.Key);
 		const int32 Ahead = I.Day - Day;
@@ -457,7 +472,7 @@ void ULyudFriends::StepInvites()
 		const FString Time = FString::Printf(TEXT("%d:%02d"), I.Hour, I.Minute);
 		TArray<FString> Args = { DayKey, Time };
 		FString From = LyudStr::Str(I.From);
-		if (I.Kind == "outing")
+		if (I.Kind == "outing" || I.Kind == "fair")
 		{
 			Args.Add(TEXT("@npc.") + Key + TEXT(".name"));
 			From = Key;
@@ -589,7 +604,8 @@ void ULyudFriends::TickBench(AHeroCharacter* Hero)
 	UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
 	const ULyudCityThings* City = ULyudCityThings::Get(this);
 	const bool bSeated = Hero->IsSeated() || (City && City->IsSittingOnThing());
-	if (!Life || !Life->IsRunning() || !bSeated || Mode == EMode::Tea)
+	// (at the fair with a friend the friend is the one who sits with him: TickFair)
+	if (!Life || !Life->IsRunning() || !bSeated || Mode == EMode::Tea || (FairPerson >= 0 && bFairMet))
 	{
 		BenchFriend = -1;
 		bBenchSat = false;
@@ -1560,6 +1576,10 @@ void ULyudFriends::DiaryFriends(TArray<FDiaryFriend>& Out) const
 		{
 			F.Facts.Add(Fact(TEXT("friends.fact.teas"), FString::FromInt(B.Teas)));
 		}
+		if (B.Fairs > 0)
+		{
+			F.Facts.Add(Fact(TEXT("friends.fact.fair"), FString::FromInt(B.Fairs)));
+		}
 		if (B.FirstDay >= 0)
 		{
 			const FDateTime When = FDateTime(1970, 1, 1) + FTimespan::FromDays(B.FirstDay);
@@ -1625,6 +1645,7 @@ void ULyudFriends::DevInvites()
 	{
 		KV.second.TeaLast = -1000;
 		KV.second.OutingLast = -1000;
+		KV.second.FairLast = -1000;
 	}
 	StepInvites();
 }
@@ -1677,6 +1698,13 @@ namespace LyudFriendsConsole
 		{
 			if (ULyudFriends* F = Of(World)) { UE_LOG(LogLyudFriends, Display, TEXT("%s"), *F->DevTalkReport()); }
 		}));
+	FAutoConsoleCommandWithWorldAndArgs GFair(TEXT("lyud.Friends.Fair"), TEXT("lyud.Friends.Fair [key]: a friend's weekend fair for now (the closest friend, or key): they wait by the cash booth while it is open."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			ULyudFriends* F = Of(World);
+			const bool bOk = F && F->DevFairNow(Args.Num() > 0 ? Args[0] : FString());
+			UE_LOG(LogLyudFriends, Display, TEXT("Friends: the fair %s"), bOk ? TEXT("is on: go to the cash booth (the fair must be open: wfair.open)") : TEXT("refused: no friend the life has"));
+		}));
 	FAutoConsoleCommandWithWorldAndArgs GInvites(TEXT("lyud.Friends.Invites"), TEXT("Every invitation that is due now (the waits forgotten)."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World)
 		{
@@ -1696,6 +1724,8 @@ namespace LyudFriendsDev
 		[](UWorld* W) { if (ULyudFriends* F = LyudFriendsConsole::Of(W)) { UE_LOG(LogLyudFriends, Display, TEXT("%s"), *F->DevTalkReport()); } });
 	FAutoAction GTeaAction(TEXT("friends.tea_now"), TEXT("friends"), TEXT("dev.action.friends.tea_now"),
 		[](UWorld* W) { if (ULyudFriends* F = LyudFriendsConsole::Of(W)) { F->DevTeaNow(TEXT("tadesse")); } });
+	FAutoAction GFairAction(TEXT("friends.fair_now"), TEXT("friends"), TEXT("dev.action.friends.fair_now"),
+		[](UWorld* W) { if (ULyudFriends* F = LyudFriendsConsole::Of(W)) { F->DevFairNow(FString()); } });
 	FAutoAction GInvitesAction(TEXT("friends.invite_all"), TEXT("friends"), TEXT("dev.action.friends.invite_all"),
 		[](UWorld* W) { if (ULyudFriends* F = LyudFriendsConsole::Of(W)) { F->DevInvites(); } });
 	FAutoAction GReportAction(TEXT("friends.report"), TEXT("friends"), TEXT("dev.action.friends.report"),

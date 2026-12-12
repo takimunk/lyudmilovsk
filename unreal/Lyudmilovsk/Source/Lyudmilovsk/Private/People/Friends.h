@@ -43,6 +43,9 @@ namespace LyudFriends
 		int BenchLevel = 3;     // a friend comes to sit with him
 		int WaveLevel = 2;      // waves first from across the street
 		int NickLevel = 3;      // gives him a nickname and calls him by it
+		int Fair = 12;          // the weekend fair with him (docs/weekend_fair.md "With a friend"): met at the cash booth
+		int FairLevel = 3;      // a friend asks him to the fair
+		int FairEvery = 14;     // days between the fair's invitations (one friend at a time)
 	};
 
 	struct FGift
@@ -131,12 +134,16 @@ namespace LyudFriends
 		int ChatDay = -1, ChatToday = 0;    // the last day they talked (E on them), the points the talks of that day gave
 		int Chats = 0;              // days they talked on
 		int LevelShown = 0;         // the highest level already told (the game's toast once each)
+		int FairDay = -1;           // an invitation to the weekend fair: on this day (-1 none)
+		int FairHour = 13;          // at this hour, at the cash booth (an evening one under the bulbs: 19 or 20)
+		int FairLast = -1;          // the day of the last fair invitation
+		int Fairs = 0;              // times at the fair together
 	};
 
 	/** Something to post as a letter (ULyudLetters) or to tell: a host's invitation to tea, a family's to their outing. */
 	struct FInvite
 	{
-		std::string Kind;           // tea, outing
+		std::string Kind;           // tea, outing, fair
 		std::string Key;            // the bond's key
 		std::string Body;           // the letter's string key
 		std::string From;           // the sender's name: a string key (a host's) or "" (the caller names a townsperson)
@@ -176,6 +183,8 @@ namespace LyudFriends
 		/** Tea at a host's: the invitation is used up. */
 		int Tea(const std::string& Key, int Day);
 		int Outing(const std::string& Key, int Day);
+		/** The weekend fair with a friend: he met them at the cash booth on the day (the invitation is used up). */
+		int Fair(const std::string& Key, int Day);
 		/** They met at a holiday's gathering (docs/festivals.md "The new toys"): counts once a day, from a friend up. */
 		int Festival(const std::string& Key, int Day);
 		/** A talk with him (docs/town_talk.md "A talk"): a topic heard (the day's first counts), his answer to their question;
@@ -194,17 +203,24 @@ namespace LyudFriends
 		bool TeaNow(const std::string& Key, int Day, float Hour) const;
 		/** A family's outing he is invited to now: within [Hour - 0.5, Hour + 1.5). */
 		bool OutingNow(const std::string& Key, int Day, float Hour, const FOutingInfo& O) const;
+		/** A friend's fair he is invited to now: on its day within [Hour - 0.5, Hour + 2.5). */
+		bool FairNow(const std::string& Key, int Day, float Hour) const;
 
 		/**
 		 * Once a game hour or so: the invitations due (each once), and invitations whose day has gone by forgotten. Outing:
 		 * the outing of a townsperson's family (empty Act: none), by their key; Weekday(Day) is the caller's calendar.
+		 * FairOk: the friends who can come to the weekend fair (a body in the town's life); one of them a fortnight asks him,
+		 * on Wednesday or Thursday, for Saturday or Sunday, by day or in the evening, not in a week of their family's outing.
 		 */
-		std::vector<FInvite> Step(int Day, float Hour, int Weekday, const std::map<std::string, FOutingInfo>& Outings);
+		std::vector<FInvite> Step(int Day, float Hour, int Weekday, const std::map<std::string, FOutingInfo>& Outings,
+			const std::set<std::string>& FairOk = std::set<std::string>());
 
 		/** Developer mode: Key becomes a close friend (points to the top level). */
 		void DevBefriend(const std::string& Key, int Day);
 		/** Developer mode: a host's invitation for today, now. */
 		bool DevTeaNow(const std::string& HostKey, int Day, int Hour);
+		/** Developer mode: a friend's fair invitation for today at Hour. */
+		void DevFairNow(const std::string& Key, int Day, int Hour);
 
 		void Reset() { Bonds.clear(); }
 		void Save(std::map<std::string, std::string>& Out) const;
