@@ -1397,6 +1397,36 @@
     54.9
    ],
    "yaw": 180.0
+  },
+  {
+   "id": "lift_5_wait",
+   "kind": "stand",
+   "pos": [
+    1.45,
+    15.303,
+    15.6
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "lift_7_wait",
+   "kind": "stand",
+   "pos": [
+    1.45,
+    15.303,
+    21.6
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "lift_9_wait",
+   "kind": "stand",
+   "pos": [
+    1.45,
+    15.303,
+    27.6
+   ],
+   "yaw": 0.0
   }
  ],
  "lamps": [
@@ -1597,6 +1627,61 @@
    "colour": "#FFE2B8",
    "kind": "public",
    "radius": 7.0
+  },
+  {
+   "pos": [
+    0.0,
+    11.945,
+    18.1
+   ],
+   "lumens": 420,
+   "colour": "#FFE0B0",
+   "kind": "stair",
+   "radius": 6.0
+  },
+  {
+   "pos": [
+    0.0,
+    11.945,
+    24.1
+   ],
+   "lumens": 420,
+   "colour": "#FFE0B0",
+   "kind": "stair",
+   "radius": 6.0
+  },
+  {
+   "pos": [
+    0.0,
+    11.945,
+    30.1
+   ],
+   "lumens": 420,
+   "colour": "#FFE0B0",
+   "kind": "stair",
+   "radius": 6.0
+  },
+  {
+   "pos": [
+    4.6,
+    10.928,
+    23.7
+   ],
+   "lumens": 600,
+   "colour": "#FFD9A8",
+   "kind": "lobby",
+   "radius": 6.0
+  },
+  {
+   "pos": [
+    5.0,
+    15.813,
+    24.0
+   ],
+   "lumens": 450,
+   "colour": "#FFE0B0",
+   "kind": "lobby",
+   "radius": 5.0
   }
  ],
  "things": [
@@ -2763,7 +2848,24 @@
    ],
    "yaw": 0.0,
    "props": {
-    "to": "lift_roof"
+    "floors": [
+     {
+      "k": "city.lift.wave.s5",
+      "to": "lift_5"
+     },
+     {
+      "k": "city.lift.wave.s7",
+      "to": "lift_7"
+     },
+     {
+      "k": "city.lift.wave.s9",
+      "to": "lift_9"
+     },
+     {
+      "k": "city.lift.wave.roof",
+      "to": "lift_roof"
+     }
+    ]
    }
   },
   {
@@ -4010,7 +4112,24 @@
    ],
    "yaw": 180.0,
    "props": {
-    "to": "lift_g"
+    "floors": [
+     {
+      "k": "city.lift.wave.ground",
+      "to": "lift_g"
+     },
+     {
+      "k": "city.lift.wave.s5",
+      "to": "lift_5"
+     },
+     {
+      "k": "city.lift.wave.s7",
+      "to": "lift_7"
+     },
+     {
+      "k": "city.lift.wave.s9",
+      "to": "lift_9"
+     }
+    ]
    }
   },
   {
@@ -4076,6 +4195,526 @@
    "yaw": 0.0,
    "props": {
     "height": 0.6
+   }
+  },
+  {
+   "id": "core2_pram",
+   "kind": "board",
+   "pos": [
+    1.4,
+    12.35,
+    0.8
+   ],
+   "yaw": 270.0,
+   "props": {
+    "topic": "pram"
+   }
+  },
+  {
+   "id": "core2_bike",
+   "kind": "board",
+   "pos": [
+    -1.5,
+    11.3,
+    0.9
+   ],
+   "yaw": 90.0,
+   "props": {
+    "topic": "bike"
+   }
+  },
+  {
+   "id": "landing5_stair",
+   "kind": "door",
+   "pos": [
+    -0.5,
+    8.25,
+    17.0
+   ],
+   "yaw": 180.0,
+   "props": {
+    "to": "staff"
+   }
+  },
+  {
+   "id": "door_5_04",
+   "kind": "door",
+   "pos": [
+    -2.1,
+    9.776,
+    17.05
+   ],
+   "yaw": 90.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "door_5_05",
+   "kind": "door",
+   "pos": [
+    2.1,
+    11.024,
+    17.05
+   ],
+   "yaw": 270.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "lift_5",
+   "kind": "door",
+   "pos": [
+    1.45,
+    16.163,
+    16.7
+   ],
+   "yaw": 0.0,
+   "props": {
+    "floors": [
+     {
+      "k": "city.lift.wave.ground",
+      "to": "lift_g"
+     },
+     {
+      "k": "city.lift.wave.s7",
+      "to": "lift_7"
+     },
+     {
+      "k": "city.lift.wave.s9",
+      "to": "lift_9"
+     },
+     {
+      "k": "city.lift.wave.roof",
+      "to": "lift_roof"
+     }
+    ]
+   }
+  },
+  {
+   "id": "landing5_dominoes",
+   "kind": "board",
+   "pos": [
+    -0.7,
+    12.545,
+    16.45
+   ],
+   "yaw": 90.0,
+   "props": {
+    "topic": "dominoes"
+   }
+  },
+  {
+   "id": "landing5_crate",
+   "kind": "board",
+   "pos": [
+    1.5,
+    11.345,
+    16.1
+   ],
+   "yaw": 270.0,
+   "props": {
+    "topic": "fair"
+   }
+  },
+  {
+   "id": "landing7_stair",
+   "kind": "door",
+   "pos": [
+    -0.5,
+    8.25,
+    23.0
+   ],
+   "yaw": 180.0,
+   "props": {
+    "to": "staff"
+   }
+  },
+  {
+   "id": "door_7_04",
+   "kind": "door",
+   "pos": [
+    -2.1,
+    9.776,
+    23.05
+   ],
+   "yaw": 90.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "lift_7",
+   "kind": "door",
+   "pos": [
+    1.45,
+    16.163,
+    22.7
+   ],
+   "yaw": 0.0,
+   "props": {
+    "floors": [
+     {
+      "k": "city.lift.wave.ground",
+      "to": "lift_g"
+     },
+     {
+      "k": "city.lift.wave.s5",
+      "to": "lift_5"
+     },
+     {
+      "k": "city.lift.wave.s9",
+      "to": "lift_9"
+     },
+     {
+      "k": "city.lift.wave.roof",
+      "to": "lift_roof"
+     }
+    ]
+   }
+  },
+  {
+   "id": "landing7_shoes",
+   "kind": "board",
+   "pos": [
+    -1.6,
+    10.876,
+    22.2
+   ],
+   "yaw": 90.0,
+   "props": {
+    "topic": "shoes"
+   }
+  },
+  {
+   "id": "landing7_bench",
+   "kind": "seat",
+   "pos": [
+    2.02,
+    12.874,
+    22.05
+   ],
+   "yaw": 270.0,
+   "props": {
+    "height": 0.45
+   }
+  },
+  {
+   "id": "landing9_stair",
+   "kind": "door",
+   "pos": [
+    -0.5,
+    8.25,
+    29.0
+   ],
+   "yaw": 180.0,
+   "props": {
+    "to": "staff"
+   }
+  },
+  {
+   "id": "door_9_05",
+   "kind": "door",
+   "pos": [
+    -2.1,
+    9.776,
+    29.05
+   ],
+   "yaw": 90.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "door_9_06",
+   "kind": "door",
+   "pos": [
+    2.1,
+    11.024,
+    29.05
+   ],
+   "yaw": 270.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "lift_9",
+   "kind": "door",
+   "pos": [
+    1.45,
+    16.163,
+    28.7
+   ],
+   "yaw": 0.0,
+   "props": {
+    "floors": [
+     {
+      "k": "city.lift.wave.ground",
+      "to": "lift_g"
+     },
+     {
+      "k": "city.lift.wave.s5",
+      "to": "lift_5"
+     },
+     {
+      "k": "city.lift.wave.s7",
+      "to": "lift_7"
+     },
+     {
+      "k": "city.lift.wave.roof",
+      "to": "lift_roof"
+     }
+    ]
+   }
+  },
+  {
+   "id": "landing9_chair",
+   "kind": "seat",
+   "pos": [
+    -1.9,
+    10.976,
+    28.05
+   ],
+   "yaw": 90.0,
+   "props": {
+    "height": 0.45
+   }
+  },
+  {
+   "id": "landing9_cello",
+   "kind": "board",
+   "pos": [
+    1.6,
+    9.824,
+    28.5
+   ],
+   "yaw": 270.0,
+   "props": {
+    "topic": "cello"
+   }
+  },
+  {
+   "id": "mv_door",
+   "kind": "door",
+   "pos": [
+    2.05,
+    11.024,
+    23.05
+   ],
+   "yaw": 90.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "mv_switch",
+   "kind": "machine",
+   "pos": [
+    2.63,
+    11.724,
+    22.9
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "switch",
+    "switch": 4.5
+   }
+  },
+  {
+   "id": "mv_armchair",
+   "kind": "seat",
+   "pos": [
+    3.6,
+    6.49,
+    22.04
+   ],
+   "yaw": 180.0,
+   "props": {
+    "height": 0.44
+   }
+  },
+  {
+   "id": "mv_net",
+   "kind": "craft",
+   "pos": [
+    4.9,
+    6.727,
+    22.6
+   ],
+   "yaw": 160.0,
+   "props": {
+    "what": "net"
+   }
+  },
+  {
+   "id": "mv_radio",
+   "kind": "machine",
+   "pos": [
+    6.7,
+    7.547,
+    22.5
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "radio"
+   }
+  },
+  {
+   "id": "mv_window",
+   "kind": "board",
+   "pos": [
+    3.622,
+    5.857,
+    23.1
+   ],
+   "yaw": 193.4,
+   "props": {
+    "what": "window"
+   }
+  },
+  {
+   "id": "mv_note",
+   "kind": "take",
+   "pos": [
+    4.8,
+    10.748,
+    22.4
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "note"
+   }
+  },
+  {
+   "id": "mv_homework",
+   "kind": "board",
+   "pos": [
+    4.45,
+    10.178,
+    22.4
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "homework"
+   }
+  },
+  {
+   "id": "mv_tea_chair",
+   "kind": "seat",
+   "pos": [
+    5.3,
+    10.928,
+    22.05
+   ],
+   "yaw": 270.0,
+   "props": {
+    "height": 0.45
+   }
+  },
+  {
+   "id": "mv_bed",
+   "kind": "bed",
+   "pos": [
+    6.4,
+    12.543,
+    22.1
+   ],
+   "yaw": 270.0,
+   "props": {
+    "height": 0.5
+   }
+  },
+  {
+   "id": "mv_photo",
+   "kind": "take",
+   "pos": [
+    6.85,
+    13.223,
+    22.25
+   ],
+   "yaw": 270.0,
+   "props": {
+    "what": "photo"
+   }
+  },
+  {
+   "id": "mv_wardrobe",
+   "kind": "board",
+   "pos": [
+    6.7,
+    14.643,
+    22.8
+   ],
+   "yaw": 270.0,
+   "props": {
+    "what": "wardrobe"
+   }
+  },
+  {
+   "id": "mv_kettle",
+   "kind": "machine",
+   "pos": [
+    4.451,
+    16.358,
+    22.65
+   ],
+   "yaw": 13.4,
+   "props": {
+    "what": "kettle"
+   }
+  },
+  {
+   "id": "mv_cupboard",
+   "kind": "board",
+   "pos": [
+    5.149,
+    16.576,
+    22.2
+   ],
+   "yaw": 13.4,
+   "props": {
+    "what": "cupboard"
+   }
+  },
+  {
+   "id": "mv_tap",
+   "kind": "machine",
+   "pos": [
+    3.878,
+    16.736,
+    22.55
+   ],
+   "yaw": 13.4,
+   "props": {
+    "what": "tap"
+   }
+  },
+  {
+   "id": "mv_pipe",
+   "kind": "machine",
+   "pos": [
+    2.95,
+    16.393,
+    22.9
+   ],
+   "yaw": 45.0,
+   "props": {
+    "what": "pipe"
+   }
+  },
+  {
+   "id": "mv_jars",
+   "kind": "board",
+   "pos": [
+    6.4,
+    16.517,
+    22.5
+   ],
+   "yaw": 12.3,
+   "props": {
+    "topic": "jars"
    }
   }
  ],
@@ -26704,9 +27343,11 @@
  "notes": [
   "142 flats on 16 storeys, S-curved slab with undulating brise-soleil bands"
  ],
+ "dress": [],
  "tris": {
-  "shell": 49792,
-  "detail": 80809,
-  "windows": 3804
+  "shell": 50220,
+  "detail": 89108,
+  "windows": 3804,
+  "dress": 0
  }
 }
