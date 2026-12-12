@@ -3923,8 +3923,10 @@ namespace LyudPeople
 				if (Duty == P.Activity)
 				{
 					// just back from a break for this very need that did not settle it (a cup of tea when worn out): not off
-					// again at once, up and down every few minutes; the duty has them for half an hour first
-					if (P.PrevActivity >= 0 && Time - P.PrevActivityEnd < 0.5 * HourS && Activities[(size_t)P.PrevActivity].Need[(int)N] > 0.f)
+					// again at once, up and down every few minutes; the duty has them for half an hour first (the break kept
+					// in mind across a change of duty too: the radio's hour, then the evening round, off again at once)
+					if ((P.PrevActivity >= 0 && Time - P.PrevActivityEnd < 0.5 * HourS && Activities[(size_t)P.PrevActivity].Need[(int)N] > 0.f)
+						|| (P.BreakAct >= 0 && Time - P.BreakEnd < 0.5 * HourS && Activities[(size_t)P.BreakAct].Need[(int)N] > 0.f))
 					{
 						continue;
 					}
@@ -4128,6 +4130,15 @@ namespace LyudPeople
 				int S = -1;
 				int Lack = -1;
 				const float Sc = Score(P, Activities[I], S, bWantOk ? &Lack : nullptr);
+				// a meal out in their own time (lunch at a cafe) is not had again straight after the last while they are still
+				// full: whoever likes eating out had one after another at the same cafe from noon to its closing, ten hours
+				// (peoplesim week; a break's bite, a hunger that can't wait and the table at home are what they are)
+				if (!bBreakNow && Urgent < 0 && I == P.PrevActivity && S >= 0 && Slots[(size_t)S].Place != P.Home
+					&& Time - P.PrevActivityEnd < 2.0 * HourS && P.N[(int)ENeed::Hunger] < 0.3f && Activities[I].Pose == EPose::Eat
+					&& *std::max_element(Activities[I].Need, Activities[I].Need + NumNeeds) == Activities[I].Need[(int)ENeed::Hunger])
+				{
+					continue;
+				}
 				// a break is not spent in a counter's line: a turn there is a minute or two (StepQueues), the need as urgent
 				// after it as before, and back at the duty they were off to the line again at once (Score keeps whoever
 				// was just served out of the line for half an hour by what they last did: here that is the duty)
@@ -4814,6 +4825,11 @@ namespace LyudPeople
 		}
 		P.PrevActivity = P.Activity;
 		P.PrevActivityEnd = Time;
+		if (P.bOnBreak)
+		{
+			P.BreakAct = P.Activity;
+			P.BreakEnd = Time;
+		}
 		// called away half way along a stretch of snow: somebody else will finish it
 		DropSweep(P);
 		if (P.Partner >= 0)
@@ -6189,6 +6205,11 @@ namespace LyudPeople
 				// back at once they left and came back every couple of minutes, never fed)
 				if (P.Activity == GoneAct ? !Gone(P) : Time >= P.Until || (Duty >= 0 && Duty != P.Activity && !(P.bOnBreak && !bSleep)))
 				{
+					if (P.bOnBreak)
+					{
+						P.BreakAct = P.Activity;
+						P.BreakEnd = Time;
+					}
 					P.bOnBreak = false;
 					if (P.Activity == GoneAct)
 					{
@@ -6267,6 +6288,8 @@ namespace LyudPeople
 			P.DutyBlockedUntil = -1e18;
 			P.PrevActivity = -1;
 			P.PrevActivityEnd = -1e18;
+			P.BreakAct = -1;
+			P.BreakEnd = -1e18;
 			// how tired and hungry they'd be at this hour
 			float Awake = Hour - WakeOf(P);
 			if (Awake < 0.f)

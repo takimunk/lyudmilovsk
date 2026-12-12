@@ -483,6 +483,8 @@ namespace LyudPeople
 		bool bCycleWait = false;    // at a ride's gate (an activity with "cycle"), waiting for it to stop: not on its seat yet
 		int PrevActivity = -1;      // what they did before this (the manners: a bag carried from the shop), -1 nothing yet
 		double PrevActivityEnd = -1e18;     // and when they left it (sim seconds)
+		int BreakAct = -1;                  // their last break from a duty (the activity), and when it ended (sim seconds)
+		double BreakEnd = -1e18;
 		float HoldFor = 0.f;        // stopped on their way for a word with the hero (FWorld::HoldWalk): s left to stand
 		std::string Why;            // a short reason for the last choice (debug)
 		// a member of a group with a programme (FMembership, in their order: the first group with one set wins), their
