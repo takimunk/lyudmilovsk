@@ -1142,12 +1142,15 @@ void ULyudKiteFlying::Say(const TCHAR* Key, float Seconds)
 void ULyudKiteFlying::ShowPrompt(const FText& Text)
 {
 	const FString& S = Text.ToString();
-	if (!S.IsEmpty() && S == LastPrompt)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld());
+	// on the screen already, unless another prompt (a door, a bench) took the slot meanwhile and let it go: then it is put
+	// back, else the kite's line stayed gone until it changed
+	if (!S.IsEmpty() && S == LastPrompt && !(UI && !UI->GetPromptOwner()))
 	{
-		return;     // it is on the screen already
+		return;
 	}
 	LastPrompt = S;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld()))
+	if (UI)
 	{
 		UI->SetPrompt(this, Text);
 	}
