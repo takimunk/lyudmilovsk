@@ -3095,7 +3095,7 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 	const LyudGesture::EHold Hold = bPropHeld ? LyudGesture::HoldOf((LyudPeople::EProp)MannerPropKind) : LyudGesture::EHold::Upright;
 	const bool bBothHands = bPropHeld && (Hold == LyudGesture::EHold::TwoHands || Hold == LyudGesture::EHold::Shaft || Hold == LyudGesture::EHold::Pointing);
 	if (Clock < ReachUntil && !bBothHands && Transit == 0 && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sleep && Pose != EPersonPose::Walk
-		&& Pose != EPersonPose::Read && Pose != EPersonPose::Eat && Pose != EPersonPose::Computer)
+		&& Pose != EPersonPose::Read && Pose != EPersonPose::Eat && Pose != EPersonPose::Computer && Pose != EPersonPose::Work)
 	{
 		static const FName PelvisName(TEXT("pelvis"));
 		const bool bPropRight = bPropHeld && !bMannerLeft;
@@ -3814,8 +3814,10 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		bShownValid = false;                // from where the bike left them
 	}
 	const bool bBed = Pose == EPersonPose::Sleep || Transit == 3 || Transit == 4;
+	// (Work is the clerk's typing at a desk, as seated as Computer: on its feet the body stood 30 cm into the desk with the
+	// seat's height left off, and slid off the chair it had just sat down on)
 	const bool bSeat = !bBed && (Transit == 1 || Transit == 2 || Pose == EPersonPose::Sit || Pose == EPersonPose::Computer
-		|| Pose == EPersonPose::Eat || Pose == EPersonPose::Read);
+		|| Pose == EPersonPose::Eat || Pose == EPersonPose::Read || Pose == EPersonPose::Work);
 	const bool bFeet = Transit == 0 && !bBed && !bSeat && Pose != EPersonPose::Hidden;
 	const float S = BodyScale;
 	// where they are shown: on their life's point through a spring (a jump of more than a few steps is a jump)
