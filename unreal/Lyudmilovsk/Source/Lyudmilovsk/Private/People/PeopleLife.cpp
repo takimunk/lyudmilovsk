@@ -4069,7 +4069,11 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		// pushing the scraper (UAL Push_Loop's legs, blender/humans/push_clip.py's arms): 0.36 m/s at rate 1
 		if (Clip(PeopleClip::Push))
 		{
-			Play(PeopleClip::Push, true, FMath::Clamp(Speed / (36.f * S), 0.5f, 1.6f));
+			// at the ground really covered: stopped at a stretch's start or end (the life's speed 0 until its next step) the
+			// clip holds still, not half-speed steps on the spot (the rate's floor of 0.5 walked them on the spot and slid
+			// the feet whenever they went slower than 18 cm/s)
+			const float PushSpeed = bSmooth ? GaitSpeed : Speed;
+			Play(PeopleClip::Push, true, FMath::Clamp(PushSpeed / (36.f * S), 0.f, 1.6f));
 		}
 		else
 		{
