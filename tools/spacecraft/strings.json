@@ -954,21 +954,6 @@
   "en": "Left the ice aboard Lastochka and came down in the sea off my own beach.",
   "ja": "ツバメ号で氷の上を飛び立って、いつもの浜の沖に降りた。"
  },
- "diary.day.flight.plain.0": {
-  "ru": "Летел домой с Европы. Пятнадцать минут, а как будто целая жизнь.",
-  "en": "Flew home from Europa. Fifteen minutes, and it felt like a whole life.",
-  "ja": "エウロパから飛んで帰ってきた。十五分なのに、一生ぶんみたいだった。"
- },
- "diary.day.flight.plain.1": {
-  "ru": "Видел наш остров сверху. Он один на всю планету.",
-  "en": "Saw our island from above. It's the only one on the whole planet.",
-  "ja": "上から僕らの島を見た。星ぜんたいで、あれひとつだけ。"
- },
- "diary.day.flight.plain.2": {
-  "ru": "За стеклом был огонь, потом купол, потом море. Руки до сих пор дрожат.",
-  "en": "Fire outside the glass, then the canopy, then the sea. My hands are still shaking.",
-  "ja": "窓の外は火で、それから傘、それから海。手がまだ震えてる。"
- },
  "dev.group.flight": {
   "ru": "Перелёт с Европы",
   "en": "The flight from Europa",
