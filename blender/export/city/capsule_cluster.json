@@ -26,7 +26,7 @@
    21.573
   ]
  ],
- "height": 17.4,
+ "height": 17.85,
  "entrances": [
   {
    "id": "A",
@@ -3015,7 +3015,7 @@
  "dress": [],
  "tris": {
   "shell": 6372,
-  "detail": 20965,
+  "detail": 21153,
   "windows": 232,
   "dress": 0
  }

@@ -131,6 +131,28 @@ def _quad_out(m, mat, pts, out):
     m.face(mat, list(pts))
 
 
+def _yagi(B, x, y, z):
+    """The radio amateur's antenna on the roof of core A over his studio: a guyed mast, the rotator drum, a boom with five
+    elements (pointing north-east, as his log says at night), the coax running down to the parapet. Top 1.35 m over z."""
+    d = B.detail
+    fu.cyl(d, "CT_ConcreteDark", x, y, z, z + 0.08, 0.16, 8)
+    fu.rod(d, "CT_Steel", (x, y, z + 0.08), (x, y, z + 1.05), 0.03)
+    fu.cyl(d, "CT_SteelWhite", x, y, z + 1.05, z + 1.2, 0.07, 8)
+    fu.rod(d, "CT_Steel", (x, y, z + 1.2), (x, y, z + 1.3), 0.02)
+    ang = math.radians(45.0)
+    ux, uy = math.cos(ang), math.sin(ang)
+    vx, vy = -uy, ux
+    zt = z + 1.3
+    fu.rod(d, "CT_Aluminium", (x - ux * 0.8, y - uy * 0.8, zt), (x + ux * 0.8, y + uy * 0.8, zt), 0.015)
+    for k, half in enumerate((0.42, 0.38, 0.35, 0.33, 0.31)):
+        t = -0.75 + 0.375 * k
+        px, py = x + ux * t, y + uy * t
+        fu.rod(d, "CT_Aluminium", (px - vx * half, py - vy * half, zt), (px + vx * half, py + vy * half, zt), 0.007)
+    for gx, gy in ((0.9, 0.0), (-0.45, 0.78), (-0.45, -0.78)):
+        fu.rod(d, "CT_Rubber", (x, y, z + 0.95), (x + gx, y + gy, z + 0.02), 0.004)
+    fu.rod(d, "CT_Rubber", (x + 0.04, y, z + 1.1), (x + 0.04, y, z + 0.08), 0.008)
+
+
 # ------------------------------------------------------------------ cores
 def _core_shell(B, core, holes_by_edge, wins_by_edge):
     poly = _poly(core)
@@ -169,6 +191,8 @@ def _core_shell(B, core, holes_by_edge, wins_by_edge):
     box(B.m, "CT_ConcreteDark", cx - 1.3, cx + 1.3, cy + 0.2, cy + 2.0, top, top + 0.9)           # stair head house
     box(B.detail, "CT_Steel", cx + 1.4, cx + 1.8, cy - 1.8, cy - 1.4, top, top + 0.7)
     fu.cyl(B.detail, "CT_Steel", cx + 1.6, cy - 1.6, top + 0.7, top + 1.0, 0.2, 8)
+    if core["id"] == "A":                                   # Gunnar's beam: a rotator on a short mast, a five-element Yagi
+        _yagi(B, cx - 1.7, cy - 1.7, top)
     return inner
 
 
@@ -973,7 +997,7 @@ def build(B):
     x0, x1 = max(-20.0, min(xs) - 0.1), min(20.0, max(xs) + 0.1)
     y0, y1 = 0.0, min(30.0, max(ys) + 0.1)
     B.footprint = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-    B.height = z_top + 0.9
+    B.height = z_top + 1.35                             # (the Yagi on core A)
     B.note("%d flats (%d paired); cores A/C 5 storeys, B 4; bridges at levels 1 and 3" % (
         n_flat, sum(1 for p in plan if len(p[4]) == 2)))
     add_surrounds(B, seed=11, bounds=(x0, x1, 0.3, 12.0))
