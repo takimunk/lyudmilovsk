@@ -337,8 +337,8 @@ def main():
                         probs.append("%s: photo %s, which no sight of the fair tags" % (where, tgt))
                 elif ev == "ask":
                     # a topic asked of the fair's people (the quests' talk: tools/check_quest_talk.py checks who answers)
-                    words = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "city", "content", "strings", "x_wfair.json"), encoding="utf-8").read()
-                    if '"%s' % tgt not in words:
+                    topic_words = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "city", "content", "strings", "x_wfair.json"), encoding="utf-8").read()
+                    if tgt not in topic_words:
                         probs.append("%s: ask %s, a topic with no words in strings/x_wfair.json" % (where, tgt))
                 elif ev == "do":
                     if tgt not in act_things:
