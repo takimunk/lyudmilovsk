@@ -788,7 +788,8 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 	}
 	// under an open page or screen E joins no game and finds nobody
 	const ULyudInventoryUI* Screens = ULyudInventoryUI::Get(GetWorld());
-	const bool bScreen = Screens && Screens->IsOpen();
+	// ... nor while another line is up over the join / find line (a bench, a talk offer): one E did that and joined unseen
+	const bool bScreen = Screens && (Screens->IsOpen() || !Screens->PromptAllows(this));
 	// from the saddle or with a bicycle led by hand E is the bike's: no join or find offered (one press got him off and
 	// joined the game too)
 	const AHeroCharacter* YardHero = Cast<AHeroCharacter>(PC->GetPawn());
