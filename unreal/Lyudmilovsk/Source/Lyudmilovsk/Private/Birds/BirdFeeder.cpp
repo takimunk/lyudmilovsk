@@ -537,8 +537,11 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 	const ULyudGameMenuSubsystem* Menu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
 	// a door in view takes E: the feeder beside it steps aside (else one press opened the door and filled or took the feeder)
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(GetWorld());
+	// nor from the saddle or with a bicycle led by hand: E there is the bike's (one press got him off or on and filled or
+	// emptied the feeder too)
+	const AHeroCharacter* Filler = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
 	const int32 At = PC && UI && Inv && !UI->IsOpen() && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored()
-		&& !(Doors && Doors->DoorInView()) ? FeederInReach() : -1;
+		&& !(Doors && Doors->DoorInView()) && !(Filler && (Filler->IsOnBike() || Filler->IsLeadingBike())) ? FeederInReach() : -1;
 	if (At < 0)
 	{
 		if (bPrompt && UI)

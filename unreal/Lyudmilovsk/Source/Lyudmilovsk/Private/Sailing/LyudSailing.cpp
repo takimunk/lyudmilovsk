@@ -1072,7 +1072,8 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 	{
 		// E by the boat puts him aboard
 		const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
-		const bool bReach = Hero && PC && !bTowedNow && !Hero->IsSeated() && FVector::DistSquared2D(Hero->GetActorLocation(), Boat->GetActorLocation()) < FMath::Square(330.0);
+		// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and aboard too)
+		const bool bReach = Hero && PC && !bTowedNow && !Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike() && FVector::DistSquared2D(Hero->GetActorLocation(), Boat->GetActorLocation()) < FMath::Square(330.0);
 		ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 		// a door in view takes E (the boathouse's, the slip's gate): one press would open it and board too
 		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);

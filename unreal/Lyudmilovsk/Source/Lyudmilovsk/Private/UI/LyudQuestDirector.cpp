@@ -368,7 +368,9 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 	FPickup* At = nullptr;
 	const ULyudGameMenuSubsystem* Menu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
 	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
-	if (Hero && UI && Reach && !Hero->IsHidden() && !UI->IsOpen() && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored() && !Reach->IsBusy() && !bTalk)
+	// (nor with the hands on a bicycle's bars, a ladder's rungs or in the water: the reach refuses there, so the line offered
+	// what E would not do, and on the bike the press only got him off)
+	if (Hero && UI && Reach && !Hero->IsHidden() && !Hero->IsHandTaken() && !UI->IsOpen() && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored() && !Reach->IsBusy() && !bTalk)
 	{
 		const FVector Eye = Hero->EyeLocation();
 		const FVector Look = PC->GetControlRotation().Vector();
