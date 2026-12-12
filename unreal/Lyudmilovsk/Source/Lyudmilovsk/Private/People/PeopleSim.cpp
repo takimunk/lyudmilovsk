@@ -3906,9 +3906,11 @@ namespace LyudPeople
 		{
 			return false;
 		}
+		// a circle's meeting (the anglers' dawn on the pier) holds them till it ends: breakfast after, not halfway through it
+		const float HungerOff = P.Activity >= 0 && P.Activity == P.CircleAct ? 0.97f : 0.85f;
 		for (const ENeed N : { ENeed::Hunger, ENeed::Tired })
 		{
-			if (P.N[(int)N] > (N == ENeed::Hunger ? 0.85f : 0.96f) && Cur.Need[(int)N] <= 0.f)
+			if (P.N[(int)N] > (N == ENeed::Hunger ? HungerOff : 0.96f) && Cur.Need[(int)N] <= 0.f)
 			{
 				// whoever works where food is (the restaurant's, the café's, the fair's people) eats there, in the kitchen
 				if (N == ENeed::Hunger && Duty == P.Activity && P.bTown && P.Place >= 0)
