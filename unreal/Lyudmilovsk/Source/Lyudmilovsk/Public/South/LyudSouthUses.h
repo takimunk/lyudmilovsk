@@ -59,6 +59,7 @@ private:
 	TSharedPtr<SLyudCityPage> Page;
 	int32 PageIndex = -1;
 	const TCHAR* Prompted = nullptr;
+	FString PromptLanguage;
 	/** The crouch of a drink: when he straightens up again (world seconds; 0 none). */
 	double StandAt = 0.0;
 	TWeakObjectPtr<AHeroCharacter> Drinker;

@@ -53,4 +53,5 @@ private:
 	TWeakObjectPtr<AHeroCharacter> User;
 	bool bUsing = false;
 	int32 Prompted = 0;
+	FString PromptLanguage;
 };

@@ -135,12 +135,16 @@ void ALyudSouthSpot::SetAwake(bool bInAwake, bool bInNear)
 
 void ALyudSouthSpot::SetPrompt(int32 Mode)
 {
-	if (Mode == Prompted)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// up already: put up again only after a language switch, or when another thing took the screen's one line and let it
+	// go (the line was gone for good while E still worked here)
+	if (Mode == Prompted && (Mode == 0 || (PromptLanguage == LyudText::Language() && !(UI && !UI->GetPromptOwner()))))
 	{
 		return;
 	}
 	Prompted = Mode;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	PromptLanguage = LyudText::Language();
+	if (UI)
 	{
 		const TCHAR* Key = IsSeat() ? (Mode == 1 ? TEXT("ui.south.sit") : TEXT("ui.south.stand"))
 			: (Mode == 1 ? TEXT("ui.south.view") : TEXT("ui.south.view_stop"));

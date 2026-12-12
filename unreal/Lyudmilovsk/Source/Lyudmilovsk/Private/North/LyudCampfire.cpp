@@ -270,14 +270,16 @@ void ALyudCampfire::ShowFire(bool bOn)
 
 void ALyudCampfire::SetPrompt(bool bOn)
 {
-	if (bOn == bPrompt)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// up already: again only when another thing took the screen's one line and let it go (the line was gone for good)
+	if (bOn == bPrompt && !(bOn && UI && !UI->GetPromptOwner()))
 	{
 		return;
 	}
 	bPrompt = bOn;
 	bPromptLit = bLit;
 	PromptLanguage = LyudText::Language();
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, bOn ? LyudText::Get(bLit ? TEXT("ui.north.fire_out") : TEXT("ui.north.fire_light")) : FText::GetEmpty());
 	}

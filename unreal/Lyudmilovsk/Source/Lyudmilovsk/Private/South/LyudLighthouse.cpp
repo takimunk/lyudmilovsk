@@ -484,12 +484,16 @@ void ALyudLighthouseStair::SetAwake(bool bInAwake, bool bInNear)
 
 void ALyudLighthouseStair::SetPrompt(const TCHAR* Key)
 {
-	if (Key == Prompted)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// up already: put up again only after a language switch, or when another thing took the screen's one line and let it
+	// go (the line was gone for good while E still worked here)
+	if (Key == Prompted && (!Key || (PromptLanguage == LyudText::Language() && !(UI && !UI->GetPromptOwner()))))
 	{
 		return;
 	}
 	Prompted = Key;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	PromptLanguage = LyudText::Language();
+	if (UI)
 	{
 		UI->SetPrompt(this, Key ? LyudText::Get(Key) : FText::GetEmpty());
 	}
@@ -632,12 +636,16 @@ void ALyudLighthouseLog::SetAwake(bool bInAwake, bool bInNear)
 
 void ALyudLighthouseLog::SetPrompt(const TCHAR* Key)
 {
-	if (Key == Prompted)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// up already: put up again only after a language switch, or when another thing took the screen's one line and let it
+	// go (the line was gone for good while E still worked here)
+	if (Key == Prompted && (!Key || (PromptLanguage == LyudText::Language() && !(UI && !UI->GetPromptOwner()))))
 	{
 		return;
 	}
 	Prompted = Key;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	PromptLanguage = LyudText::Language();
+	if (UI)
 	{
 		UI->SetPrompt(this, Key ? LyudText::Get(Key) : FText::GetEmpty());
 	}
