@@ -1029,5 +1029,40 @@
   "ru": "Кобого: хронометр Хольма",
   "en": "Cobogo: Holm's chronometer",
   "ja": "コボゴ：ホルムのクロノメーター"
+ },
+ "city.t1h2.lbox.1": {
+  "ru": "Ящик 0-01, «Хольм В. С.»: из щели торчит вырезка из газеты — прогноз погоды, подчёркнутый карандашом.",
+  "en": "Box 0-01, \"Holm V. S.\": a newspaper clipping sticks out of the slot, the weather forecast, underlined in pencil.",
+  "ja": "0-01の箱「ホルム V・S」。投入口から新聞の切り抜きがのぞく。鉛筆で線を引いた天気予報。"
+ },
+ "city.t1h2.lbox.2": {
+  "ru": "Ящик 0-03 набит до отказа: афиши ярмарки, программки, ноты. Айко Богданович не разбирает почту, она её коллекционирует.",
+  "en": "Box 0-03 is stuffed full: fair posters, programmes, sheet music. Aiko Bogdanovich doesn't sort her post, she collects it.",
+  "ja": "0-03の箱はぎゅうぎゅう。市のポスター、プログラム、楽譜。アイコ・ボグダノヴィチは郵便を整理しない。集めているのだ。"
+ },
+ "city.t1h2.lbox.3": {
+  "ru": "На ящике 1-02 детской рукой нарисован почтальон с усами. Почтальон, говорят, обиделся, но рисунок не стёр.",
+  "en": "On box 1-02 a child has drawn a postman with a moustache. The postman, they say, took offence, but didn't rub it off.",
+  "ja": "1-02の箱に、子どもが口ひげの郵便屋さんを描いている。郵便屋は気を悪くしたそうだが、消さなかった。"
+ },
+ "city.t1h2.lbox.m": {
+  "ru": "Почта только что пришла: в щелях белеют конверты, а на полу лежит чья-то квитанция за свет. Ты кладёшь её на скамейку.",
+  "en": "The post has just come: envelopes show white in the slots, and someone's electricity bill lies on the floor. You put it on the bench.",
+  "ja": "郵便が来たばかり。投入口に白い封筒がのぞき、床に誰かの電気代の領収書。ベンチの上に置いておく。"
+ },
+ "city.t1h2.lbox.rain": {
+  "ru": "В дождь газеты в ящиках пахнут мокрой бумагой. Консьержка раскладывает самые сырые сушиться на батарее.",
+  "en": "In the rain the newspapers in the boxes smell of wet paper. The concierge lays the dampest out to dry on the radiator.",
+  "ja": "雨の日、箱の新聞は濡れた紙の匂いがする。管理人がいちばん湿ったのをラジエーターに広げて乾かす。"
+ },
+ "city.t1h2.pram.1": {
+  "ru": "Синяя коляска без хозяина. Младенцев в доме давно нет: в ней возят арбузы с рынка и бельё к верёвкам.",
+  "en": "A blue pram with no owner. There have been no babies in the house for years: it carries watermelons from the market and washing to the lines.",
+  "ja": "持ち主のいない青い乳母車。この家にはもう長いこと赤ん坊はいない。市場からスイカを、物干しへ洗濯物を運ぶのに使う。"
+ },
+ "city.t1h2.pram.2": {
+  "ru": "В корзине коляски забытая сетка и записка: «Вернуть к почтовым ящикам! Консьерж».",
+  "en": "In the pram's basket, a forgotten string bag and a note: \"Return to the post boxes! The concierge.\"",
+  "ja": "乳母車のかごに置き忘れの網袋とメモ。「郵便受けのところに戻すこと! 管理人」"
  }
 }

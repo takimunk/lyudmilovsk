@@ -1055,6 +1055,49 @@
    ],
    "any_hour": true,
    "collect": "t1h2_holm/ship"
+  },
+  "t1h2_lboxes": {
+   "like": "look_misc",
+   "prompt": "city.act.mailbox.prompt",
+   "minutes": 1,
+   "sound": "paper_rustle",
+   "lines": [
+    {
+     "k": "city.t1h2.lbox.1"
+    },
+    {
+     "k": "city.t1h2.lbox.2"
+    },
+    {
+     "k": "city.t1h2.lbox.3"
+    },
+    {
+     "k": "city.t1h2.lbox.m",
+     "h": [
+      9,
+      12
+     ]
+    },
+    {
+     "k": "city.t1h2.lbox.rain",
+     "weather": "rain"
+    }
+   ],
+   "any_hour": true
+  },
+  "t1h2_pram": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.t1h2.pram.1"
+    },
+    {
+     "k": "city.t1h2.pram.2"
+    }
+   ],
+   "any_hour": true
   }
  },
  "rules": {
@@ -1174,6 +1217,12 @@
   },
   "P-T1H2/flat_ship_bottle": {
    "act": "t1h2_ship"
+  },
+  "P-T1H2/lobby_mailboxes": {
+   "act": "t1h2_lboxes"
+  },
+  "P-T1H2/lobby_pram": {
+   "act": "t1h2_pram"
   }
  },
  "texts": {

@@ -913,6 +913,9 @@ def _third_pass(B):
     T("flat_chronometer", "machine", (-13.4, 7.45, 0.9), 90.0, what="clock")
     _ship_bottle(B, -13.42, 6.98, 0.8)
     T("flat_ship_bottle", "board", (-13.42, 6.98, 0.88), 90.0, topic="travel")
+    # ------------------------------------------------------------ the lobby: the house's own post boxes, the shared pram
+    T("lobby_mailboxes", "board", (bx(2) + 0.22, 7.0, 1.3), 90.0, topic="local")
+    T("lobby_pram", "board", (bx(2) + 0.6, 4.8, 0.7), 90.0, topic="local")
 
 
 # ====================================================================== lived-in dressing (docs/city_dress.md)
