@@ -537,6 +537,9 @@ void ULyudCityThings::OnGameSaving_Implementation()
 	SavedGamePaid = bGameNotBegun ? FMath::Max(GamePaid, 0) : 0;
 	// a free game (a job's shift) too: its try of the day was counted at the start, the load gives it back
 	SavedGamePaidAct = bGameNotBegun ? GamePaidAct : -1;
+	// the cinema's newsreel with the session held behind it: the load has neither, the ticket and the day's use come back
+	SavedShowPaid = bShowHeld ? FMath::Max(HeldPaid, 0) : 0;
+	SavedShowPaidAct = bShowHeld && HeldPaid > 0 ? HeldPaidAct : -1;
 	if (Loading.IsValid() || !Model)
 	{
 		// still parsing: what was restored (or nothing) is what there is
@@ -566,6 +569,10 @@ void ULyudCityThings::OnGameLoaded_Implementation()
 	LoadedSleepPaidAct = SavedSleepPaidAct;
 	LoadedGamePaid = SavedGamePaid;
 	LoadedGamePaidAct = SavedGamePaidAct;
+	LoadedShowPaid = SavedShowPaid;
+	LoadedShowPaidAct = SavedShowPaidAct;
+	SavedShowPaid = 0;
+	SavedShowPaidAct = -1;
 	SavedSleepPaid = 0;
 	SavedSleepPaidAct = -1;
 	SavedGamePaid = 0;
@@ -1186,6 +1193,8 @@ void ULyudCityThings::ReleaseHeldShow(bool bGoOn)
 	bShowHeld = false;
 	const int32 Thing = HeldThing;
 	HeldThing = -1;
+	HeldPaid = 0;
+	HeldPaidAct = -1;
 	if (!bGoOn)
 	{
 		// left with E (the cinema may tick before this in the frame): that press must not run the hall seat's session again
@@ -1604,6 +1613,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 			HeldLine = ShowLine;
 			HeldMinutes = O.Minutes;
 			bHeldSeated = bSeated;
+			HeldPaid = O.Price;
+			HeldPaidAct = O.Act;
 			SetPrompted(-1);
 			return;
 		}
@@ -1822,7 +1833,7 @@ void ULyudCityThings::Tick(float DeltaTime)
 	}
 	// saved with a paid bed's chooser up or a paid game not begun: the load has no chooser and no game, the money and the
 	// day's use come back (as EndLie and EndGame give them back when he leaves)
-	if (LoadedSleepPaid > 0 || LoadedGamePaid > 0 || LoadedGamePaidAct >= 0)
+	if (LoadedSleepPaid > 0 || LoadedGamePaid > 0 || LoadedGamePaidAct >= 0 || LoadedShowPaid > 0)
 	{
 		if (ULyudInventory* LoadedInv = ULyudInventory::Get(this); LoadedInv && UGameplayStatics::GetPlayerPawn(World, 0))
 		{
@@ -1839,7 +1850,18 @@ void ULyudCityThings::Tick(float DeltaTime)
 			{
 				Model->UncountGame(LoadedGamePaidAct, LyudCityThingsImpl::When(World, false).Day);
 			}
-			UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded mid-choice: %d for the bed, %d for the game back"), LoadedSleepPaid, LoadedGamePaid);
+			if (LoadedShowPaid > 0)
+			{
+				LoadedInv->Earn(LoadedShowPaid);
+				if (LoadedShowPaidAct >= 0)
+				{
+					Model->Uncount(LoadedShowPaidAct, LyudCityThingsImpl::When(World).Day);
+				}
+			}
+			UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded mid-choice: %d for the bed, %d for the game, %d for the cinema back"), LoadedSleepPaid,
+				LoadedGamePaid, LoadedShowPaid);
+			LoadedShowPaid = 0;
+			LoadedShowPaidAct = -1;
 			LoadedSleepPaid = 0;
 			LoadedSleepPaidAct = -1;
 			LoadedGamePaid = 0;
@@ -3871,6 +3893,15 @@ void ULyudCityThings::ResetHeroState()
 	bProcLying = false;
 	EndProcedure(false);
 	EndShow();
+	// the cinema's newsreel goes with the rest (a held session's ticket comes back from the save, OnGameLoaded)
+	if (bShowHeld)
+	{
+		if (ULyudCinema* HeldCinema = ULyudCinema::Get(this))
+		{
+			HeldCinema->Stop(false);
+		}
+		ReleaseHeldShow(false);
+	}
 	ClosePage();
 	if (FadeMinutes > 0 || bFadingIn)
 	{

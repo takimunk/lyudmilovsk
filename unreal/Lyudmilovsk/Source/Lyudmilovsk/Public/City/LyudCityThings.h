@@ -398,11 +398,17 @@ protected:
 	UPROPERTY(SaveGame) int32 SavedSleepPaidAct = -1;
 	UPROPERTY(SaveGame) int32 SavedGamePaid = 0;
 	UPROPERTY(SaveGame) int32 SavedGamePaidAct = -1;
+	/** Saved during a cinema session's newsreel (the feature still held): the ticket and its act, given back by the load (which
+	 *  brings back neither the newsreel nor the feature). */
+	UPROPERTY(SaveGame) int32 SavedShowPaid = 0;
+	UPROPERTY(SaveGame) int32 SavedShowPaidAct = -1;
 	/** The same, taken from a load: given back on the first tick with the model and the hero there. */
 	int32 LoadedSleepPaid = 0;
 	int32 LoadedSleepPaidAct = -1;
 	int32 LoadedGamePaid = 0;
 	int32 LoadedGamePaidAct = -1;
+	int32 LoadedShowPaid = 0;
+	int32 LoadedShowPaidAct = -1;
 
 	TArray<FActHook> MoreActHooks;
 
@@ -651,6 +657,9 @@ private:
 	FText HeldLine;
 	int32 HeldMinutes = 0;
 	bool bHeldSeated = false;
+	/** The held session's ticket and act (a save during the newsreel gives them back on load). */
+	int32 HeldPaid = 0;
+	int32 HeldPaidAct = -1;
 
 	bool bShowLabels = false;
 	float LabelClock = 0.f;
