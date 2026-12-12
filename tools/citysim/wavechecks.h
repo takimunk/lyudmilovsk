@@ -14,13 +14,13 @@ inline void WaveHouseChecks(const std::string& Path)
 	FModel M;
 	CHECK(M.Load(Text, Error), "it loads (%s)", Error.c_str());
 	int Lifts = 0, Choosers = 0;
-	for (const char* Id : { "lift_g", "lift_5", "lift_7", "lift_9", "lift_roof" })
+	for (const char* Id : { "lift_g", "lift_5", "lift_7", "lift_8", "lift_9", "lift_roof" })
 	{
 		const int L = M.FindThing(std::string("P-WAVE/") + Id);
 		Lifts += L >= 0 && M.IsLift(L) ? 1 : 0;
-		Choosers += L >= 0 && M.Things[(size_t)L].Floors.size() == 4 ? 1 : 0;
+		Choosers += L >= 0 && M.Things[(size_t)L].Floors.size() == 5 ? 1 : 0;
 	}
-	CHECK(Lifts == 5 && Choosers == 5, "five lift stops, each a chooser of the other four (%d, %d)", Lifts, Choosers);
+	CHECK(Lifts == 6 && Choosers == 6, "six lift stops, each a chooser of the other five (%d, %d)", Lifts, Choosers);
 	auto Day = [](int Since, float Hour) { return AtDate((int)(Since - 10) % 7, Hour, 3000 + Since, 0, Since); };
 	int Doors = 0, Good = 0;
 	for (const char* Fid : { "5_04", "5_05", "7_04", "9_05", "9_06" })
@@ -52,4 +52,20 @@ inline void WaveHouseChecks(const std::string& Path)
 		"the pipe answers only after two; words of their own while Ruta is at school, asleep at weekends and at night (%s, %s, %s, %s)",
 		School.Line.c_str(), After.Line.c_str(), Night.Line.c_str(), Sat.Line.c_str());
 	CHECK(!M.NextLine(Net, Day(12, 10.f)).empty(), "the net on the frame has words");
+	// flat 8-04 above: the same riser answers by day and keeps quiet at night; the oilskins are wet after a sea day
+	// and dry on Sunday; the smoker only in the evening
+	const int Up = M.FindThing("P-WAVE/rh_pipe"), Oil = M.FindThing("P-WAVE/rh_oilskins"), Smoke = M.FindThing("P-WAVE/rh_smoker");
+	if (Up < 0 || Oil < 0 || Smoke < 0)
+	{
+		CHECK(false, "Rohan's pipe, oilskins and smoker are there");
+		return;
+	}
+	const FOutcome UpDay = M.Run(Up, Day(12, 15.f), Ask), UpNight = M.Run(Up, Day(12, 23.f), Ask);
+	CHECK(!UpDay.bClosed && UpDay.Line.rfind("city.wave.rh.pipe.", 0) == 0 && UpDay.Line != "city.wave.rh.pipe.m" && UpNight.bClosed && UpNight.Line == "city.wave.rh.pipe.n",
+		"the riser in 8-04 answers three knocks by day, silence at night (%s, %s)", UpDay.Line.c_str(), UpNight.Line.c_str());
+	const FOutcome Wet = M.Run(Oil, Day(12, 17.f), Ask), Dry = M.Run(Oil, Day(16, 17.f), Ask);
+	CHECK(Wet.Line == "city.wave.rh.oil.wet" && Dry.Line == "city.wave.rh.oil.sun",
+		"the oilskins are wet after a sea day and dry on Sunday (%s, %s)", Wet.Line.c_str(), Dry.Line.c_str());
+	const FOutcome Noon = M.Run(Smoke, Day(12, 11.f), Ask), Eve = M.Run(Smoke, Day(12, 18.f), Ask);
+	CHECK(Noon.bClosed && !Eve.bClosed, "the smoker is lit only in the evening (%s, %s)", Noon.Line.c_str(), Eve.Line.c_str());
 }

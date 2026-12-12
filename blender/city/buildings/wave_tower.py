@@ -1737,7 +1737,7 @@ def build(B):
 
 # ==================================================================================================== round 4 (P2): the house
 # The lived-in house (docs/city_backlog.md P2, 2026-12-12). The lift of the middle core (core2) now stops at three
-# landings as well as the roof: storeys 5, 7 and 9, each a lift hall in the core (x -2.5..2.5) behind the stair door,
+# landings as well as the roof: storeys 5, 7, 8 and 9, each a lift hall in the core (x -2.5..2.5) behind the stair door,
 # with the doors of the flats either side (west: <s>-04/05, east: <s>-05/06 of the flats data). Every door is shut and
 # has a number card; the doors of residents of townsfolk.json have brass plates and a thing door_<s>_<nn> (a sound of the
 # hour): 5-04 Eitan Ozols, 5-05 Daisuke Berzins, 7-04 the Okonkwos, 9-05 Femke Sharma, 9-06 Zhanar and Solveig MacLeod.
@@ -1745,8 +1745,9 @@ def build(B):
 # granddaughter Ruta live right above her in 8-04. Ruta comes down after school; grandmother mends her son's net and knocks
 # on the heating pipe when the soup is ready. Ids: landing<s>_*, door_<s>_<nn>, lift_<s>, mv_*. Content
 # tools/city/content/x_p_wave.json (acts wave_l*, wave_d*, wave_mv_*; quest wave_net).
-LANDINGS = (5, 7, 9)
+LANDINGS = (5, 7, 8, 9)
 OPEN_FLAT = "7-05"
+OPEN_FLATS = (7, 8)                                         # 7-05 Vinogradova, 8-04 her son's above
 NAMED_DOORS = {"5-04": "w", "5-05": "e", "7-04": "w", "9-05": "w", "9-06": "e"}
 
 
@@ -1887,22 +1888,23 @@ def _landing(B, s):
     its door at the front, the lift at the back, a lamp; what lies about on it differs by storey."""
     T = B.thing
     z = _zs(s) + 0.1
-    open_ = s == 7
+    open_ = s in OPEN_FLATS
+    under = (s - 1) in LANDINGS                             # the storey below draws the ceiling's underside
     xw, xe = XS[14], XS[16]                                 # -2.5, 2.5
-    _slab(B, xw - 0.1, xe + (5.1 if open_ else 0.1), z - 0.3, z)
+    _slab(B, xw - 0.1, xe + (5.1 if open_ else 0.1), z - 0.3, z, bottom=not under)
     _slab(B, xw - 0.1, xe + (5.1 if open_ else 0.1), z + 2.7, z + 2.9, top=False, mat="CT_Plaster")
     yw_, ye_ = yc(xw), yc(xe)                                # the flats' doors (B.flat door points)
     _xwall(B, xw, z, mat="CT_Plaster")
     _xwall(B, xe, z, holes=[(ye_ - 0.5, ye_ + 0.5)] if open_ else (), mat="CT_Plaster")
     ys = yf(0.0) + 3.4                                       # the stair wall across the core's front
-    _ywall(B, xw + 0.1, xe - 0.1, ys, z, mat="CT_Tile")
+    _ywall(B, xw + 0.1, xe - 0.1, ys, z, mat="CT_TileWhite" if s == 8 else "CT_Tile")
     # the stair door (shut, steel), the landing number painted beside it
     box(B.detail, "CT_SteelWhite", -1.0, 0.0, ys + 0.1, ys + 0.13, z, z + 2.1, faces="yYxXZ")
     box(B.detail, "CT_Steel", -0.15, -0.05, ys + 0.13, ys + 0.17, z + 1.0, z + 1.04, faces="xXyYzZ")
     T("landing%d_stair" % s, "door", (-0.5, ys + 0.45, z + 1.4), 180.0, to="staff")
     # the flats' doors: the west one, the east one (shut, or the open flat)
-    fw, fe = "%d-%02d" % (s, {5: 4, 7: 4, 9: 5}[s]), "%d-%02d" % (s, {5: 5, 7: 5, 9: 6}[s])
-    mats = {5: ("CT_Wood", "CT_PlasterBlue"), 7: ("CT_PlasterGreen", None), 9: ("CT_WoodLight", "CT_PlasterRed")}[s]
+    fw, fe = "%d-%02d" % (s, {5: 4, 7: 4, 8: 3, 9: 5}[s]), "%d-%02d" % (s, {5: 5, 7: 5, 8: 4, 9: 6}[s])
+    mats = {5: ("CT_Wood", "CT_PlasterBlue"), 7: ("CT_PlasterGreen", None), 8: ("CT_PlasterGrey", None), 9: ("CT_WoodLight", "CT_PlasterRed")}[s]
     _shut_leaf(B, xw, yw_, z, "w", mats[0], plate=fw in NAMED_DOORS)
     if fw in NAMED_DOORS:
         T("door_%s" % fw.replace("-", "_"), "door", (xw + 0.4, yw_, z + 1.45), 90.0, to="flat")
@@ -1913,7 +1915,7 @@ def _landing(B, s):
     for x, y, yaw in ((xw + 0.4, yw_, 270.0), (xe - 0.4, ye_, 90.0)):
         kit.rug(B, x + (0.1 if yaw == 270.0 else -0.1), y, z, 90.0, w=1.0, d=0.55, name="rug", seed=s * 3 + int(yaw))
     # the lift
-    st = {5: "s5", 7: "s7", 9: "s9"}
+    st = {5: "s5", 7: "s7", 8: "s8", 9: "s9"}
     floors = [{"k": "city.lift.wave.ground", "to": "lift_g"}] + \
              [{"k": "city.lift.wave.%s" % st[o], "to": "lift_%d" % o} for o in LANDINGS if o != s] + \
              [{"k": "city.lift.wave.roof", "to": "lift_roof"}]
@@ -1944,6 +1946,17 @@ def _landing(B, s):
         T("landing7_bench", "seat", (sb[0], sb[1], z + 0.45), 270.0, height=0.45)
         kit.plant(B, 1.9, ys + 0.5, z, 0.0, kind="fern", pot="CT_PlasterRed", h=1.0)
         kit.plant(B, -1.9, ys + 0.5, z, 0.0, kind="monstera", pot="CT_TileWhite", h=1.2)
+    elif s == 8:
+        # the fisherman's landing (white tiles, no plants): Rohan's rods racked on the east wall by his open door, a coil
+        # of line and a fish crate drying upside down, Ruta's chalk hopscotch on the floor, a wet-floor smell of the sea
+        kit.rod_rack(B, xe - 0.105, ye_ + 1.5, z, 270.0, w=0.9, n=4)
+        T("landing8_rods", "board", (xe - 0.6, ye_ + 1.5, z + 1.2), 270.0, topic="rods")
+        kit.rope_coil(B, 1.8, ym - 0.6, z, 30.0, mat="CT_PlasterYellow")
+        kit.crate(B, -1.95, ym + 0.2, z, 90.0, w=0.55, d=0.38, h=0.28, fill="CT_WoodLight", seed=88)
+        for k in range(4):                                  # the hopscotch squares in chalk (flat tiles 2 mm proud)
+            hy = ys + 0.75 + k * 0.55
+            box(B.detail, "CT_ConcreteWhite", -0.75, -0.25, hy - 0.24, hy + 0.24, z, z + 0.002, faces="Z")
+        T("landing8_hopscotch", "board", (-0.5, ys + 1.6, z + 0.3), 0.0, topic="hopscotch")
     else:
         # Femke Sharma's chair by her door (85: she rests between the lift and her key), Zhanar MacLeod's cello case
         kit.chair(B, -1.9, yw_ + 1.2, z, 90.0, kind="wood", seed=9)
@@ -2027,6 +2040,149 @@ def _flat_vinogradova(B):
     kit.pendant(B, 5.0, ybi(5.0) - 1.5, z + 2.7, drop=0.3, kind="opal")
 
 
+# Flat 8-04, right above 7-05 (round 5, 2026-12-12): Rohan, 34, a fisherman, and his daughter Ruta, 11 (townsfolk.json
+# P-WAVE/8-04). The same riser runs up through both flats: grandmother knocks three, Ruta answers two. Ids rh_*; acts
+# wave_rh_*; quest wave_catch (the oilskins, the tide calendar, the smoker, the knock down the pipe).
+def _oilskins(B, x, y, z, yaw):
+    """[wall] Rohan's sea things by the door: a peg rail with two yellow oilskins and a sou'wester, under them a rubber
+    tray with two pairs of sea boots standing in a puddle."""
+    p = kit._P(B, x, y, z, yaw, "oilskins")
+    p.kind = "wall"
+    p.box(kit.WOOD, -0.5, 0.5, -0.05, 0.0, 1.68, 1.76, f="xXyYzZ")
+    for u in (-0.24, 0.22):
+        p.box("CT_PlasterYellow", u - 0.19, u + 0.19, -0.17, -0.05, 0.82, 1.62, f="xXyYzZ")
+        p.box("CT_PlasterYellow", u - 0.12, u + 0.12, -0.15, -0.05, 1.62, 1.7, f="xXyYZ")
+    p.cyl("CT_PlasterYellow", 0.02, -0.11, 1.5, 1.6, 0.11, 8, r1=0.07)
+    p.box("CT_Rubber", -0.46, 0.46, -0.42, -0.04, 0.0, 0.02, f="xXyYZ")
+    p.box("CT_Wet", -0.42, 0.42, -0.39, -0.07, 0.02, 0.023, f="Z")
+    for u in (-0.3, -0.16, 0.12, 0.26):
+        p.cyl("CT_Rubber", u, -0.2, 0.023, 0.44, 0.055, 8)
+        p.box("CT_Rubber", u - 0.05, u + 0.05, -0.34, -0.2, 0.023, 0.1, f="xXyYZ")
+    return p.done(solid=False, footprint=(-0.5, 0.5, -0.42, 0.0), front=0.6)
+
+
+def _smoker(B, x, y, z, yaw):
+    """[prop] A home fish smoker on the balcony tiles: a steel cabinet on legs, a door with a latch, a chimney."""
+    p = kit._P(B, x, y, z, yaw, "fish_smoker")
+    p.kind = "prop"
+    for u in (-0.19, 0.19):
+        for v in (-0.17, 0.17):
+            p.box("CT_Steel", u - 0.02, u + 0.02, v - 0.02, v + 0.02, 0.0, 0.3, f="xXyY")
+    p.box("CT_Steel", -0.22, 0.22, -0.2, 0.2, 0.3, 0.95, f="xXyYzZ")
+    p.box("CT_ConcreteDark", -0.18, 0.18, -0.205, -0.2, 0.36, 0.9, f="y")
+    p.box("CT_Brass", 0.12, 0.16, -0.22, -0.205, 0.6, 0.66, f="xXyzZ")
+    p.cyl("CT_Steel", 0.1, 0.08, 0.95, 1.45, 0.04, 8)
+    p.core(-0.22, 0.22, -0.2, 0.2, 0.3, 0.95)
+    return p.done(top=0.95)
+
+
+def _gutting_board(B, x, y, z, yaw):
+    """[prop] The gutting board on a trestle: a scrubbed plank with a fish and a knife, a bucket under it."""
+    p = kit._P(B, x, y, z, yaw, "gutting_board")
+    p.kind = "prop"
+    for u in (-0.32, 0.32):
+        p.box(kit.WOOD, u - 0.025, u + 0.025, -0.18, 0.18, 0.0, 0.82, f="xXyY")
+    p.bev("CT_WoodLight", -0.42, 0.42, -0.21, 0.21, 0.82, 0.86, 0.008)
+    kit._fish(p, -0.08, 0.0, 0.86, 0.15, 0.34, "CT_Aluminium")
+    p.box("CT_Steel", 0.18, 0.36, -0.12, -0.1, 0.86, 0.865, f="Z")
+    p.cyl("CT_SteelWhite", 0.0, 0.0, 0.0, 0.3, 0.13, 10, r1=0.15, top=False)
+    return p.done(top=0.86)
+
+
+def _tide_calendar(B, x, y, z, yaw):
+    """[wall] The tide calendar from the harbour office: a paper sheet on a batten, today ringed in red."""
+    p = kit._P(B, x, y, z, yaw, "tide_calendar")
+    p.kind = "wall"
+    p.box("CT_Paper", -0.22, 0.22, -0.006, 0.0, 1.1, 1.72, f="xXyzZ")
+    p.box(kit.WOOD, -0.24, 0.24, -0.02, 0.0, 1.72, 1.76, f="xXyzZ")
+    p.box("CT_PlasterBlue", -0.18, 0.18, -0.008, -0.006, 1.58, 1.68, f="y")
+    p.box("CT_PlasterRed", 0.02, 0.08, -0.009, -0.006, 1.3, 1.36, f="y")
+    return p.done()
+
+
+def _drawings(B, x, y, z, yaw):
+    """[wall] Ruta's drawings pinned over her desk: three sheets (a boat, the sun on the sea, grandmother's net)."""
+    p = kit._P(B, x, y, z, yaw, "drawings")
+    p.kind = "wall"
+    for k, (u, zc, a, b) in enumerate(((-0.32, 1.45, "CT_PlasterBlue", "CT_PlasterRed"),
+                                       (0.02, 1.62, "CT_PlasterBlue", "CT_PlasterYellow"),
+                                       (0.34, 1.4, "CT_PlasterGreen", "CT_PlasterRed"))):
+        p.box("CT_Paper", u - 0.14, u + 0.14, -0.004, 0.0, zc - 0.1, zc + 0.1, f="xXyzZ")
+        p.box(a, u - 0.12, u + 0.12, -0.006, -0.004, zc - 0.08, zc - 0.02, f="y")
+        p.box(b, u - 0.04, u + 0.04, -0.006, -0.004, zc + 0.0, zc + 0.07, f="y")
+    return p.done()
+
+
+def _flat_rohan(B):
+    """Flat 8-04 (x 2.5..7.5 at storey 8): Rohan's and Ruta's. By the door his oilskins and sea boots and the tide
+    calendar; at the sea window the balcony corner on tiles with the smoker and the gutting board; his sofa (he sleeps on
+    it) and the table in the middle; Ruta's corner on the east wall (bed, desk, drawings, wardrobe, the photo of her
+    mother); the kitchen on the back wall like grandmother's, the same riser in the back corner."""
+    T = B.thing
+    z = _zs(8) + 0.1
+    xw, xe = XS[16] + 0.1, XS[18] - 0.1
+    _xwall(B, XS[18], z, mat="CT_Plaster")
+    inside = lambda x, y: xw < x < xe and yfi(x) < y < ybi(x)
+    ydoor = yc(XS[16])
+    box(B.detail, "CT_PlasterGrey", xw, xw + 0.04, ydoor - 1.45, ydoor - 0.52, z, z + 2.1, faces="xXyYZ")
+    box(B.detail, "CT_Steel", xw + 0.04, xw + 0.09, ydoor - 1.4, ydoor - 1.37, z + 1.0, z + 1.03, faces="xXyYzZ")
+    T("rh_door", "door", (XS[16] - 0.45, ydoor, z + 1.45), 90.0, to="flat")
+    hk.switch(B, "rh_switch", xw, ydoor + 0.6, 90.0, z=z, scope=4.5)
+    # by the door: the oilskins and boots, the tide calendar further along the wall
+    _oilskins(B, xw + 0.005, ydoor + 1.55, z, 90.0)
+    T("rh_oilskins", "board", (xw + 0.8, ydoor + 1.55, z + 1.2), 90.0, topic="oilskins")
+    _tide_calendar(B, xw + 0.005, ydoor + 3.0, z, 90.0)
+    T("rh_tide", "board", (xw + 0.6, ydoor + 3.0, z + 1.4), 90.0, topic="tide")
+    # the balcony corner at the sea window: tiles, the smoker, the gutting board, the balcony door's latch
+    xs_ = [xw, 3.5, 4.8]
+    poly = [(x, yfi(x) + 0.02) for x in xs_] + [(x, yfi(x) + 1.3) for x in reversed(xs_)]
+    prism(B.detail, "CT_Tile", poly, z, z + 0.012, top=True, bottom=False, side_mat="CT_Tile")
+    _smoker(B, 3.15, yfi(3.15) + 0.45, z + 0.012, 180.0)
+    T("rh_smoker", "machine", (3.15, yfi(3.15) + 1.15, z + 0.8), 180.0, what="smoker")
+    _gutting_board(B, 4.2, yfi(4.2) + 0.45, z + 0.012, 180.0)
+    T("rh_board", "craft", (4.2, yfi(4.2) + 1.1, z + 0.9), 180.0, what="board")
+    hk.window_latch(B, "rh_window", (3.7, yfi(3.7)), z=z, what="window", room=inside)
+    # the middle: his sofa facing the sea, the table with the day's note
+    sx, sy = 5.2, yc(5.2) + 1.0
+    so = kit.sofa(B, sx, sy, z, 0.0, seats=3, mat="CT_PlasterGreen")
+    T("rh_sofa", "bed", (sx, sy - 0.1, z + 0.45), 0.0, height=0.45)
+    kit.rug(B, sx, sy - 1.3, z, 0.0, w=1.8, d=1.2, name="rug", seed=84)
+    ct = kit.coffee_table(B, sx, sy - 1.25, z, 0.0, w=1.0, d=0.55)
+    hk.note_left(B, "rh_note", sx + 0.25, sy - 1.25, ct["top"], 0.0)
+    kit.cup(B, sx - 0.25, sy - 1.2, ct["top"], 0.0)
+    kit.pendant(B, sx, sy - 1.0, z + 2.7, drop=0.6, kind="cone", light=True, lumens=600, colour="#FFD9A8",
+                lamp_kind="lobby", radius=6.0)
+    # Ruta's corner on the east wall: desk with drawings over it, bed, bedside table with the photo, wardrobe
+    dy = yc(7.4) + 1.3
+    kit.table(B, xe - 0.26, dy, z, 270.0, w=0.9, d=0.5, h=0.7)
+    kit.chair(B, xe - 0.8, dy, z, 270.0, kind="wood", seed=84)
+    kit.books_stack(B, xe - 0.25, dy - 0.25, z + 0.7, 10.0, n=3, seed=84)
+    kit.paint_jars(B, xe - 0.25, dy + 0.25, z + 0.7, 0.0, n=4, seed=84)
+    _drawings(B, xe - 0.005, dy, z, 270.0)
+    T("rh_drawings", "board", (xe - 0.8, dy - 0.5, z + 1.2), 270.0, topic="drawings")
+    T("rh_desk", "board", (xe - 0.8, dy + 0.5, z + 0.9), 270.0, topic="school")
+    by = dy + 1.6
+    kit.bed(B, xe - 1.03, by, z, 270.0, size="single", blanket="CT_PlasterBlue")
+    T("rh_bed", "bed", (xe - 1.0, by, z + 0.5), 270.0, height=0.5)
+    kit.bedside_table(B, xe - 0.25, by + 0.8, z, 270.0)
+    hk.photo_frame(B, "rh_photo", xe - 0.25, by + 0.8, 270.0, z=z)
+    kit.wardrobe(B, xe, by + 2.0, z, 270.0, w=1.0, d=0.58)
+    hk.wardrobe_thing(B, "rh_wardrobe", xe, by + 2.0, 270.0, z=z)
+    # the kitchen and the riser, as downstairs
+    kx = 4.1
+    ky = ybi(kx)
+    mods = "fridge,sink,stove,cupboard"
+    kit.kitchen_unit(B, kx, ky, z, _bay_yaw(kx), modules=mods)
+    hk.kettle(B, "rh_kettle", kx, ky, _bay_yaw(kx), z=z, modules=mods)
+    hk.cupboard_thing(B, "rh_cupboard", kx, ky, _bay_yaw(kx), z=z, modules=mods, k=3)
+    hk.tap_thing(B, "rh_tap", *hk._local(kx, ky, _bay_yaw(kx), -0.3, 0.0), _bay_yaw(kx), z=z)
+    px, py = xw + 0.1, ybi(xw + 0.1) - 0.12
+    _pipe(B, px, py, z, z + 2.7)
+    T("rh_pipe", "machine", (px + 0.25, py - 0.25, z + 1.3), 45.0, what="pipe")
+    B.lamp((5.0, ybi(5.0) - 1.5, z + 2.4), lumens=450, colour="#FFE0B0", kind="lobby", radius=5.0, fixture=False)
+    kit.pendant(B, 5.0, ybi(5.0) - 1.5, z + 2.7, drop=0.3, kind="opal")
+
+
 def _lobby3(B):
     """The middle lobby (the lift's) lived in: the house pram for parcels by the porter's desk, a bike against the west
     wall; the letter boxes of all three lobbies answer a peek (rules in x_p_wave.json)."""
@@ -2043,3 +2199,4 @@ def _house(B):
     for s in LANDINGS:
         _landing(B, s)
     _flat_vinogradova(B)
+    _flat_rohan(B)

@@ -837,9 +837,12 @@ built where the lift stops, not whole storeys: per landing a floor slab and a ce
 inner faces of the facades, `yfi`/`ybi`: each bay's chord moved 0.3 m in), the core's side walls with the flats' doors at
 the `B.flat` door points, a wall across the front with the stair's steel door (a `door` thing `to=staff` with words, the
 stair is not walkable), the lift's tiled surround on the back wall. The ground lift and every landing's lift are one ring of
-stops (`floors` with captions `city.lift.wave.*`, each a chooser of the other four). Landings two storeys apart (5, 7, 9)
+stops (`floors` with captions `city.lift.wave.*`, each a chooser of the others). Landings two storeys apart (5, 7, 9)
 so no slab is shared. The open flat is built next to its landing the same way (slab extended, its far partition), and its
 door is the hole in the core's wall. Citysim `WaveHouseChecks` (`tools/citysim/wavechecks.h`).
+Two landings on adjacent storeys (7 and 8, for flats 7-05 and 8-04 one above the other) share a plane: the upper floor
+slab's underside and the lower ceiling's underside coincide, so the upper slab is drawn without a bottom when the storey
+below is a landing too (`under` in `_landing`). A riser pipe at the same (x, y) in both flats carries a telegraph act each.
 
 ### Lifts and storey links
 

@@ -96,6 +96,10 @@ furniture tells their story, and they have something small for the hero to do.
   shut doors with plates and sounds by the hour (5-04 Ozols, 5-05 Berzins, 7-04 Okonkwo, 9-05 Sharma, 9-06 MacLeod), dominoes,
   fair crate, shoes, bench, cello case; the lobby's house pram and bike; Malgorzata Vinogradova's open flat 7-05 (son's net on
   the mending frame, the pipe telegraph to Ruta in 8-04, homework, note, photo); quest `wave_net`. Thin: no walkable stair
+  2026-12-12 (branch interiors-1212-wave2): lift stop 8 (six stops, each a chooser of the other five), the fisherman's
+  landing (white tiles, rods, chalk hopscotch) and the open flat 8-04 of Rohan and Ruta right above 7-05: oilskins wet after a
+  sea day, tide table by weekday, smoker and gutting board on the balcony tiles, Ruta's desk, drawings and bed, Rohan's sofa,
+  the same riser answering Malgorzata's knock (two up, three down; silent at night); quest `wave_catch` (smoked fish).
 - [ ] P-BRIDGEHOUSE stacked_beam_tower: lobby, the gallery view room at 32 m
 - [~] P-RISER1, P-RISER2 terrace_riser_housing: the Girmas (`home_girma`), Rimma Aoki (`home_aoki`, story-only). 2026-12-12:
   gardens on every step (beds: set `riser_beds`, samovar, chimes, cat), landing benches, rota; Rimma's workroom (dress that grows

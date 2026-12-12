@@ -1,5 +1,5 @@
 {
- "_doc": "Wave Tower arcade, depth pass: a notice board with a running story, a weighing machine, a listening post, bond board, queue tickets, seasonal feeder advice, hood driers, a pattern album and a model railway. Things are declared in blender/city/buildings/wave_tower.py; words in strings/x_p_wave.json. Round 2b: the through passage as an amusement alley (three cabinets with their own games, pinball, change machine, prize counter and shelf, score board, a broken cabinet with a repair note over eight days, closed lines 9-22), a lift pair lift_g / lift_roof to the roof terrace with sea and town views by hour and weather, lobby switches; quests wave_record, wave_roof. Round 3 (the shops): savings bank (coin-counting game, bond-draw calendar over eight days, clock), hairdresser (style album, stylist's trolley, radio, waiting sofa by the hour), fabrics (cutting table measuring game, remnant basket, clock), bakery (bread of the day by weekday, order ledger text that grows by day, clock); collection wave_shops; quest wave_shops. Round 4 (P2, the house): the lift of core2 stops at landings 5, 7 and 9 (lift_5/7/9, a chooser everywhere), shut doors with plates of real residents (5-04 Ozols, 5-05 Berzins, 7-04 Okonkwo, 9-05 Sharma, 9-06 MacLeod) and a sound of the hour, landing things (dominoes, the fair crate, shoes, bench, Femke's chair, the cello case); the open flat 7-05 of Malgorzata Vinogradova (acts wave_mv_*: net frame, the pipe telegraph to 8-04, note, homework, photo, radio, window); quest wave_net.",
+ "_doc": "Wave Tower arcade, depth pass: a notice board with a running story, a weighing machine, a listening post, bond board, queue tickets, seasonal feeder advice, hood driers, a pattern album and a model railway. Things are declared in blender/city/buildings/wave_tower.py; words in strings/x_p_wave.json. Round 2b: the through passage as an amusement alley (three cabinets with their own games, pinball, change machine, prize counter and shelf, score board, a broken cabinet with a repair note over eight days, closed lines 9-22), a lift pair lift_g / lift_roof to the roof terrace with sea and town views by hour and weather, lobby switches; quests wave_record, wave_roof. Round 3 (the shops): savings bank (coin-counting game, bond-draw calendar over eight days, clock), hairdresser (style album, stylist's trolley, radio, waiting sofa by the hour), fabrics (cutting table measuring game, remnant basket, clock), bakery (bread of the day by weekday, order ledger text that grows by day, clock); collection wave_shops; quest wave_shops. Round 4 (P2, the house): the lift of core2 stops at landings 5, 7 and 9 (lift_5/7/9, a chooser everywhere), shut doors with plates of real residents (5-04 Ozols, 5-05 Berzins, 7-04 Okonkwo, 9-05 Sharma, 9-06 MacLeod) and a sound of the hour, landing things (dominoes, the fair crate, shoes, bench, Femke's chair, the cello case); the open flat 7-05 of Malgorzata Vinogradova (acts wave_mv_*: net frame, the pipe telegraph to 8-04, note, homework, photo, radio, window); quest wave_net. Round 5: lift stop 8 (lift_8, every stop a chooser of the other five), the fisherman's landing (rods, hopscotch) and the open flat 8-04 of Rohan and Ruta right above (acts wave_rh_*: oilskins wet after a sea day, the tide calendar by weekday, the smoker and gutting board on the balcony tiles, Ruta's drawings and desk, the same riser answering Malgorzata's knock; homekit kettle, cupboard, tap, wardrobe, photo, note, switch); quest wave_catch.",
  "acts": {
   "look_arcade_board": {
    "like": "look_misc",
@@ -1791,6 +1791,340 @@
      ]
     }
    ]
+  },
+  "wave_rh_door": {
+   "prompt": "city.wave.rh.p.door",
+   "minutes": 1,
+   "sound": "rest_door",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.rh.door.m",
+     "h": [
+      5,
+      13
+     ]
+    },
+    {
+     "k": "city.wave.rh.door.a",
+     "h": [
+      13,
+      20
+     ]
+    },
+    {
+     "k": "city.wave.rh.door.n",
+     "h": [
+      20,
+      5
+     ]
+    }
+   ]
+  },
+  "wave_rh_oilskins": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.rh.oil.wet",
+     "h": [
+      12,
+      24
+     ],
+     "d": "mon-sat"
+    },
+    {
+     "k": "city.wave.rh.oil.out",
+     "h": [
+      0,
+      12
+     ],
+     "d": "mon-sat"
+    },
+    {
+     "k": "city.wave.rh.oil.sun",
+     "d": "sun"
+    },
+    {
+     "k": "city.wave.rh.oil.rain",
+     "weather": "rain"
+    }
+   ]
+  },
+  "wave_rh_tide": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.rh.tide.mon",
+     "d": "mon"
+    },
+    {
+     "k": "city.wave.rh.tide.tue",
+     "d": "tue"
+    },
+    {
+     "k": "city.wave.rh.tide.wed",
+     "d": "wed"
+    },
+    {
+     "k": "city.wave.rh.tide.thu",
+     "d": "thu"
+    },
+    {
+     "k": "city.wave.rh.tide.fri",
+     "d": "fri"
+    },
+    {
+     "k": "city.wave.rh.tide.sat",
+     "d": "sat"
+    },
+    {
+     "k": "city.wave.rh.tide.sun",
+     "d": "sun"
+    }
+   ]
+  },
+  "wave_rh_smoker": {
+   "prompt": "city.wave.rh.p.smoker",
+   "minutes": 20,
+   "sound": "sack_rustle",
+   "any_hour": true,
+   "daily": 1,
+   "lines": [
+    {
+     "k": "city.wave.rh.smoke.1"
+    },
+    {
+     "k": "city.wave.rh.smoke.2"
+    },
+    {
+     "k": "city.wave.rh.smoke.3",
+     "did": "wave_mv_net"
+    }
+   ]
+  },
+  "wave_rh_smoker_closed": {
+   "like": "look_misc",
+   "prompt": "city.wave.rh.p.smoker",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.rh.smoke.cold"
+    }
+   ]
+  },
+  "wave_rh_board": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.rh.board.a",
+     "h": [
+      13,
+      21
+     ],
+     "d": "mon-sat"
+    },
+    {
+     "k": "city.wave.rh.board.o"
+    }
+   ]
+  },
+  "wave_rh_window": {
+   "like": "look_misc",
+   "prompt": "city.act.window_look.prompt",
+   "window": 0.5,
+   "minutes": 3,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.rh.win.d",
+     "h": [
+      6,
+      20
+     ]
+    },
+    {
+     "k": "city.wave.rh.win.n",
+     "h": [
+      20,
+      6
+     ]
+    },
+    {
+     "k": "city.wave.rh.win.r",
+     "weather": "rain"
+    }
+   ]
+  },
+  "wave_rh_sofa": {
+   "like": "bed_private",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.rh.sofa.1"
+    }
+   ]
+  },
+  "wave_rh_bed": {
+   "like": "bed_private",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.rh.bed.1"
+    }
+   ]
+  },
+  "wave_rh_note": {
+   "prompt": "city.act.note.prompt",
+   "minutes": 0,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    {
+     "k": "city.wave.rh.note.1"
+    },
+    {
+     "k": "city.wave.rh.note.2"
+    },
+    {
+     "k": "city.wave.rh.note.3"
+    },
+    {
+     "k": "city.wave.rh.note.4"
+    }
+   ]
+  },
+  "wave_rh_drawings": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    {
+     "k": "city.wave.rh.draw.1"
+    },
+    {
+     "k": "city.wave.rh.draw.2"
+    },
+    {
+     "k": "city.wave.rh.draw.3"
+    }
+   ]
+  },
+  "wave_rh_desk": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.rh.desk.s",
+     "h": [
+      8,
+      14
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.wave.rh.desk.o"
+    }
+   ]
+  },
+  "wave_rh_photo": {
+   "prompt": "city.act.photo.prompt",
+   "minutes": 1,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.rh.photo.1"
+    },
+    {
+     "k": "city.wave.rh.photo.2"
+    }
+   ]
+  },
+  "wave_rh_pipe": {
+   "prompt": "city.wave.rh.p.pipe",
+   "minutes": 1,
+   "sound": "ring_clink",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.rh.pipe.m",
+     "h": [
+      6,
+      12
+     ]
+    },
+    {
+     "k": "city.wave.rh.pipe.both",
+     "did": "wave_mv_pipe"
+    },
+    {
+     "k": "city.wave.rh.pipe.a"
+    }
+   ]
+  },
+  "wave_rh_pipe_closed": {
+   "like": "look_misc",
+   "prompt": "city.wave.rh.p.pipe",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.rh.pipe.n"
+    }
+   ]
+  },
+  "wave_h_rods": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.h.rods.1"
+    },
+    {
+     "k": "city.wave.h.rods.sun",
+     "d": "sun"
+    }
+   ]
+  },
+  "wave_h_hopscotch": {
+   "like": "look_misc",
+   "prompt": "city.wave.h.p.hop",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.wave.h.hop.1"
+    },
+    {
+     "k": "city.wave.h.hop.a",
+     "h": [
+      14,
+      20
+     ],
+     "d": "mon-fri"
+    }
+   ]
   }
  },
  "rules": {
@@ -2052,6 +2386,61 @@
   },
   "wave_tower/core3_mailboxes": {
    "act": "peek_mailbox"
+  },
+  "wave_tower/rh_door": {
+   "act": "wave_rh_door"
+  },
+  "wave_tower/rh_oilskins": {
+   "act": "wave_rh_oilskins"
+  },
+  "wave_tower/rh_tide": {
+   "act": "wave_rh_tide"
+  },
+  "wave_tower/rh_board": {
+   "act": "wave_rh_board"
+  },
+  "wave_tower/rh_window": {
+   "act": "wave_rh_window"
+  },
+  "wave_tower/rh_sofa": {
+   "act": "wave_rh_sofa"
+  },
+  "wave_tower/rh_bed": {
+   "act": "wave_rh_bed"
+  },
+  "wave_tower/rh_note": {
+   "act": "wave_rh_note"
+  },
+  "wave_tower/rh_drawings": {
+   "act": "wave_rh_drawings"
+  },
+  "wave_tower/rh_desk": {
+   "act": "wave_rh_desk"
+  },
+  "wave_tower/rh_photo": {
+   "act": "wave_rh_photo"
+  },
+  "wave_tower/landing8_rods": {
+   "act": "wave_h_rods"
+  },
+  "wave_tower/landing8_hopscotch": {
+   "act": "wave_h_hopscotch"
+  },
+  "wave_tower/rh_smoker": {
+   "act": "wave_rh_smoker",
+   "hours": [
+    16,
+    22
+   ],
+   "closed": "wave_rh_smoker_closed"
+  },
+  "wave_tower/rh_pipe": {
+   "act": "wave_rh_pipe",
+   "hours": [
+    6,
+    21
+   ],
+   "closed": "wave_rh_pipe_closed"
   }
  },
  "quests": [
@@ -2340,6 +2729,56 @@
      }
     }
    ]
+  },
+  {
+   "id": "wave_catch",
+   "kind": "side",
+   "start_on": {
+    "event": "do",
+    "target": "wave_rh_door"
+   },
+   "stages": [
+    {
+     "id": "sea",
+     "objectives": [
+      {
+       "id": "oilskins",
+       "event": "do",
+       "target": "wave_rh_oilskins"
+      },
+      {
+       "id": "tide",
+       "event": "do",
+       "target": "wave_rh_tide"
+      }
+     ]
+    },
+    {
+     "id": "smoke",
+     "objectives": [
+      {
+       "id": "smoker",
+       "event": "do",
+       "target": "wave_rh_smoker"
+      }
+     ]
+    },
+    {
+     "id": "knock",
+     "objectives": [
+      {
+       "id": "pipe",
+       "event": "do",
+       "target": "wave_rh_pipe"
+      }
+     ],
+     "reward": {
+      "items": {
+       "smoked_fish": 1
+      }
+     }
+    }
+   ]
   }
  ],
  "shops": {
@@ -2473,6 +2912,14 @@
   "wave_flat": {
    "thing": "P-WAVE/mv_door",
    "name": "city.wave.dev.flat"
+  },
+  "wave_landing8": {
+   "thing": "P-WAVE/landing8_rods",
+   "name": "city.wave.dev.l8"
+  },
+  "wave_flat8": {
+   "thing": "P-WAVE/rh_door",
+   "name": "city.wave.dev.flat8"
   }
  }
 }
