@@ -90,7 +90,8 @@ def main():
             if pl:
                 person_places[key].add(pl)
 
-    map_ids = {p["id"] for p in mp["places"]}
+    # a place with no radius is a label on the map (a land or the sea), not somewhere a quest could send the player
+    map_ids = {p["id"] for p in mp["places"] if p.get("r", 0) > 0}
     covered = collections.defaultdict(list)    # place -> ["quest/stage: event target"]
 
     def cover(place, how):
