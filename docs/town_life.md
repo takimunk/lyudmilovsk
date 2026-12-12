@@ -100,14 +100,25 @@ the dominoes and at the pump room, a piece by the days of the week (Saturday and
 and Thursday, Friday); lines for the reception, the platform, the promenade and the kiosk; a goodbye to the hero on the
 platform from those who knew him (`bond`).
 
+**The hero's tables.** The hero's own stories at the two tables (`san_table_window`, `san_table_chess`,
+`tools/city/content/x_p_sanatorium.json`) and the words of the guests' chairs (`san_seat_*`) are told only by whoever sits
+there now: the life sets the city things' flags `guest_<name>` (the person key's second part, `t_gromov_pyotr`:
+`guest_gromov`) while a guest is in the town and `guest_<name>_last` on the day they leave
+(`UPeopleLifeSubsystem::UpdateGuestFlags`, once a second; resent every half minute, the flags are not saved). Gromov and
+Sonya's story (`city.san.tg.1..9`, a part a day) and Tamm and Sazonov's (`tf.*`) need both of the pair; their last part
+(they leave this morning) only on the day they go, an everyday line (`tg.here`, `tf.here`) when the told parts run out;
+a story not finished goes on at their next stay. The other pairs have words of their own at the table (`city.san.tw.levin.*`,
+`tw.kovalchuk.*`, `tc.krylova.*`, `tc.beketov.*`) and at each chair (`city.san.sl.<name>`); with nobody of the table here
+(the hour between the Saturday trains, or the life off) the table is as its guests left it (`tg.after`, `tf.after`) and a
+chair is a free place (`city.san.seat.free`). citysim's `CourseChecks` plays it.
+
 `tools/peoplesim/run.sh guests` runs three weeks (four here at any time, the Saturdays' platform, train, reception and
 first night, no room or chair with two, lunch at their chairs, the regime); `run.sh town` checks whoever is here at lunch
 on Wednesday; `check_town_data.py` checks the stays against each other.
 
 Not done: the trains are fixed hours (10:45 out, 11:00 in), not the timetable's, and the guests appear on and vanish
 from the platform instead of riding the carriage; the Aton coast's belvedere and spring are not places of the life yet,
-so nobody goes there; letters home are a line at the kiosk, not the post office; the hero's table stories
-(`city.san.tg.*`, `tf.*`) are still told at the two tables whoever sits there now; `SM_Prop_suitcase` is not built or
+so nobody goes there; letters home are a line at the kiosk, not the post office; `SM_Prop_suitcase` is not built or
 imported (Mac).
 
 ## The commune canteens' cooks

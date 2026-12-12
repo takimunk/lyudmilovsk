@@ -354,6 +354,9 @@ bool UPeopleLifeSubsystem::Start()
 		}
 	}
 	ThingHoldTimer = 0.f;
+	GuestFlags.Reset();
+	bGuestFlagsListed = false;
+	GuestFlagResend = 0.f;
 	bLightSinksBound = false;
 	LightSinks.Reset();
 	LightTimer = 0.f;
@@ -463,6 +466,9 @@ void UPeopleLifeSubsystem::Stop()
 	}
 	UpdateThingHolds(true);
 	ThingHolds.Reset();
+	UpdateGuestFlags(0.f, true);
+	GuestFlags.Reset();
+	bGuestFlagsListed = false;
 	Sim.Reset();
 	bStarted = false;
 }
@@ -626,6 +632,7 @@ void UPeopleLifeSubsystem::PresentTrainRider(int32 Id, const FVector& Cam, float
 void UPeopleLifeSubsystem::ApplySaved()
 {
 	LP::FWorld& S = *Sim;
+	bGuestFlagsListed = false;      // the homes are assigned again: the guests listed again by them
 	for (LP::FPlace& P : S.Places)
 	{
 		P.Residents.clear();
@@ -1715,6 +1722,76 @@ void UPeopleLifeSubsystem::Tick(float DeltaTime)
 	{
 		ThingHoldTimer = 1.f;
 		UpdateThingHolds(false);
+		UpdateGuestFlags(1.f, false);
+	}
+}
+
+void UPeopleLifeSubsystem::UpdateGuestFlags(float Dt, bool bClearAll)
+{
+	ULyudCityThings* Things = ULyudCityThings::Get(this);
+	if (!Sim || !Things)
+	{
+		return;
+	}
+	const LP::FWorld& S = *Sim;
+	if (bClearAll)
+	{
+		// the life goes (lyud.People 0): nobody of it sits at the tables
+		for (const FGuestFlag& F : GuestFlags)
+		{
+			Things->SetFlag(F.Here, false);
+			Things->SetFlag(F.Last, false);
+		}
+		return;
+	}
+	if (!bGuestFlagsListed)
+	{
+		bGuestFlagsListed = true;
+		GuestFlags.Reset();
+		for (const LP::FPerson& P : S.People)
+		{
+			// (a stay with a season, "when", is the motor ship's people's)
+			if (P.StayCycle <= 0 || P.StayWhenId >= 0 || P.Home < 0 || P.Home >= (int)S.Places.size()
+				|| S.Places[(size_t)P.Home].Id.rfind("P-SANATORIUM/", 0) != 0)
+			{
+				continue;
+			}
+			// t_gromov_pyotr -> "gromov", as the procedures' guest lines have it (ULyudCityThings::FindProcCompanions)
+			const size_t Cut1 = P.Key.find('_');
+			const size_t Cut2 = Cut1 == std::string::npos ? std::string::npos : P.Key.find('_', Cut1 + 1);
+			const std::string GuestName = Cut1 == std::string::npos ? P.Key
+				: P.Key.substr(Cut1 + 1, Cut2 == std::string::npos ? std::string::npos : Cut2 - Cut1 - 1);
+			FGuestFlag& F = GuestFlags.AddDefaulted_GetRef();
+			F.Person = P.Id;
+			F.Here = FName(*FString::Printf(TEXT("guest_%hs"), GuestName.c_str()));
+			F.Last = FName(*FString::Printf(TEXT("guest_%hs_last"), GuestName.c_str()));
+		}
+		GuestFlagResend = 0.f;
+	}
+	GuestFlagResend -= Dt;
+	const bool bAll = GuestFlagResend <= 0.f;
+	if (bAll)
+	{
+		GuestFlagResend = 30.f;
+	}
+	for (FGuestFlag& F : GuestFlags)
+	{
+		if (F.Person < 0 || F.Person >= (int32)S.People.size())
+		{
+			continue;
+		}
+		const LP::FPerson& P = S.People[(size_t)F.Person];
+		const bool bHere = !S.Gone(P);
+		const bool bLast = bHere && S.StayDayOf(P) == P.StayDays;
+		// (Lidia and Asya Kovalchuk share a name: they come and go together, so they set it alike)
+		if (bAll || F.SentHere != (int8)bHere)
+		{
+			F.SentHere = Things->SetFlag(F.Here, bHere) ? (int8)bHere : (int8)-1;
+		}
+		if (bAll || F.SentLast != (int8)bLast)
+		{
+			F.SentLast = Things->SetFlag(F.Last, bLast) ? (int8)bLast : (int8)-1;
+		}
 	}
 }
 

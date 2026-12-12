@@ -1669,16 +1669,44 @@ static void CourseChecks(const std::string& Path)
 	CHECK(!M.Run(Bell, Day(11, 23.5f), Ask).bClosed, "the night bell still answers");
 	const FOutcome Bed = M.Run(Night, Day(11, 23.5f), Ask);
 	CHECK(Bed.Verdict == EVerdict::Ok && Bed.Price == 0 && Bed.bSleep, "on the voucher the couch's night is free and he chooses the hour");
-	// the stories at the window table: one a day, in order
+	// the stories at the window table, told by those who sit there now: the life says who of the guests is in the town by the
+	// flags guest_<name> and guest_<name>_last (UPeopleLifeSubsystem::UpdateGuestFlags; docs/town_life.md "The sanatorium's guests")
+	const FOutcome T0 = M.Run(Table, Day(10, 13.f), Ask);
+	CHECK(T0.Line == "city.san.tg.after", "nobody at the window table: no story, the table as its guests left it (%s)", T0.Line.c_str());
+	M.SetFlag("guest_gromov", true);
+	M.SetFlag("guest_mironova", true);
 	const FOutcome T1 = M.Run(Table, Day(11, 9.f), Ask), T1b = M.Run(Table, Day(11, 13.f), Ask), T2 = M.Run(Table, Day(12, 9.f), Ask);
-	CHECK(T1.Line == "city.san.tg.1" && T1b.Line == "city.san.tg.1" && T2.Line == "city.san.tg.2", "the window table's story: a day a part (%s %s %s)",
+	CHECK(T1.Line == "city.san.tg.1" && T1b.Line == "city.san.tg.1" && T2.Line == "city.san.tg.2", "Gromov and Sonya here: their story, a day a part (%s %s %s)",
 		T1.Line.c_str(), T1b.Line.c_str(), T2.Line.c_str());
 	std::string Last;
-	for (int D = 13; D < 22; ++D)
+	for (int D = 13; D < 21; ++D)
 	{
 		Last = M.Run(Table, Day(D, 13.f), Ask).Line;
 	}
-	CHECK(Last == "city.san.tg.after", "after the nine parts the table stays as they left it (%s)", Last.c_str());
+	CHECK(Last == "city.san.tg.here", "after the eighth part the table's everyday line: the last part waits for their last day (%s)", Last.c_str());
+	M.SetFlag("guest_gromov_last", true);
+	const FOutcome T9 = M.Run(Table, Day(21, 8.6f), Ask);
+	CHECK(T9.Line == "city.san.tg.9", "on the morning they leave, the last part (%s)", T9.Line.c_str());
+	M.SetFlag("guest_gromov", false);
+	M.SetFlag("guest_mironova", false);
+	M.SetFlag("guest_gromov_last", false);
+	M.SetFlag("guest_levin", true);
+	M.SetFlag("guest_levina", true);
+	const FOutcome TL = M.Run(Table, Day(22, 13.f), Ask);
+	const int SeatA = M.FindThing("P-SANATORIUM/dining_table_1"), Chess = M.FindThing("P-SANATORIUM/dining_2_b");
+	const std::string SeatL = SeatA >= 0 ? M.Run(SeatA, Day(22, 13.f), Ask).Line : std::string();
+	CHECK(TL.Line.rfind("city.san.tw.levin.", 0) == 0 && SeatL == "city.san.sl.levin",
+		"the Levins at the window table now: their words, not Gromov's, and Gromov's chair is Levin's (%s, %s)", TL.Line.c_str(), SeatL.c_str());
+	M.SetFlag("guest_levin", false);
+	M.SetFlag("guest_levina", false);
+	const std::string SeatF = SeatA >= 0 ? M.Run(SeatA, Day(22, 14.f), Ask).Line : std::string();
+	M.SetFlag("guest_krylova", true);
+	M.SetFlag("guest_abdullina", true);
+	const std::string TC = Chess >= 0 ? M.Run(Chess, Day(22, 13.f), Ask).Line : std::string();
+	CHECK(SeatF == "city.san.seat.free" && TC.rfind("city.san.tc.krylova.", 0) == 0,
+		"nobody's chair is a free place; at the chess table Krylova and Abdullina, no chess story without Tamm and Sazonov (%s, %s)", SeatF.c_str(), TC.c_str());
+	M.SetFlag("guest_krylova", false);
+	M.SetFlag("guest_abdullina", false);
 	// the voucher ends on day 17 (10 + 7)
 	CHECK(M.OnStay("san", 16) && !M.OnStay("san", 17) && !M.Run(Board, Day(17, 23.5f), Ask).bClosed, "a week later the voucher is over: no curfew");
 	(void)Desk;

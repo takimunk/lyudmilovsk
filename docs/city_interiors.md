@@ -372,6 +372,7 @@ id not in `Content/PeopleData/festivals.json`, a weather word not in the list, a
 | `pay` | no condition: roubles (1..500) the hero earns when a run shows the line (a small job, below): only an act's own lines (the act needs a `daily` limit) and a game's result lines; never a closed thing's words, a page turned with "next", a topic or a text (`--check` refuses those) |
 | `read` | `"<text id>"`: the hero has read that text of the reading view to its end (`--check` fails on an unknown text) |
 | `stay` | `"<stay id>"`: the hero is on that stay today; `"!<id>"`: he is not (see "Stays"). A treatment's old lines carry `"!san"`, its course lines (with their stamps) `"san"` |
+| `flag` | `"name"`, `"!name"` or a list (all must hold): a flag the game's code sets (`ULyudCityThings::SetFlag`, not saved: its owner sets it again): the cruise's `cruise_*`; the sanatorium's guests in the town now, `guest_<name>` and on their day of leaving `guest_<name>_last` (`UPeopleLifeSubsystem::UpdateGuestFlags`; the tables' stories and the guests' chairs, docs/town_life.md "The sanatorium's guests") |
 
 Content tables (`tools/city/content/*.json`, each with any of `acts`, `shops`, `rules`, `defaults`,
 `defaults_by_plot_kind`, `quests`, `collections`, `closed_by`, `texts`; any other section is an error, and so is a key defined in two
