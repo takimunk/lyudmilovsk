@@ -110,7 +110,8 @@
     "gives": {
      "collect": "staff/news"
     }
-   }
+   },
+   "@cart_soda"
   ],
   "buy_kiosk_icecream": [
    {
