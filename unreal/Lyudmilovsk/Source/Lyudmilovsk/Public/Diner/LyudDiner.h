@@ -212,6 +212,7 @@ private:
 	float SeatPollIn = 0.f;
 	float StandPromptFor = 0.f;
 	int32 SeatLooked = -1;
+	FString SeatPromptLanguage;         // the language the "sit" line was written in
 	/** The prompt key of the seats (the coffee's is the actor itself). */
 	UPROPERTY(Transient)
 	TObjectPtr<USceneComponent> SeatPromptKey;

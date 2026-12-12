@@ -1499,8 +1499,14 @@ void ALyudDiner::TickSeats(float DeltaTime)
 		{
 			SeatLooked = -1;
 		}
-		if ((SeatLooked >= 0) != (Was >= 0) && UI)
+		// (said again once the one slot came free after the coffee, a dish or another prompt took it: the line was gone for
+		// good, E still sitting him down; not taken back while the other line is up, or the two would trade the slot; and
+		// written again after a language switch while it is still ours)
+		const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+		if (UI && ((SeatLooked >= 0) != (Was >= 0)
+			|| (SeatLooked >= 0 && (!LineOwner || (LineOwner == SeatPromptKey.Get() && SeatPromptLanguage != LyudText::Language())))))
 		{
+			SeatPromptLanguage = LyudText::Language();
 			UI->SetPrompt(SeatPromptKey, SeatLooked >= 0 ? LyudText::Get(TEXT("ui.diner.sit")) : FText::GetEmpty());
 		}
 	}
