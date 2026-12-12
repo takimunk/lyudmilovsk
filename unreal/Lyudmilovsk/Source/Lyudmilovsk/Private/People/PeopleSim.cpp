@@ -5367,15 +5367,29 @@ namespace LyudPeople
 
 	bool FWorld::QueueOpenFor(int S) const
 	{
-		// a line fills from the front: a spot is open only when every spot before it is taken (by somebody or the hero)
+		// a line fills from the front: a spot is open only when every spot before it is taken (by somebody or the hero).
+		// The hero holds his place in order: wherever he stands, even at the back of an empty line, nobody new takes a
+		// spot in front of him; the line fills from just behind him
 		const FSlot& Sl = Slots[(size_t)S];
 		if (Sl.bHeld)
 		{
 			return false;
 		}
-		if (Sl.Queue < 0 || Sl.QueueN <= 0)
+		if (Sl.Queue < 0)
 		{
 			return true;
+		}
+		int HeroN = -1;
+		for (const int T : Queues[(size_t)Sl.Queue])
+		{
+			if (Slots[(size_t)T].bHeld)
+			{
+				HeroN = std::max(HeroN, Slots[(size_t)T].QueueN);
+			}
+		}
+		if (Sl.QueueN < HeroN)
+		{
+			return false;
 		}
 		for (const int T : Queues[(size_t)Sl.Queue])
 		{
@@ -5384,7 +5398,7 @@ namespace LyudPeople
 			{
 				break;
 			}
-			if (Before.Users.empty() && !Before.bHeld)
+			if (Before.QueueN > HeroN && Before.Users.empty())
 			{
 				return false;
 			}

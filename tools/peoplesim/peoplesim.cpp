@@ -1326,6 +1326,7 @@ static int Town()
 	// counters' queues (docs/counters.md): the longest line seen, minutes somebody stood behind a gap, market shoppers served,
 	// and the hero holding a front spot (nobody else takes it meanwhile)
 	int LongestLine = 0, CrowdSent = 0, GapMinutes = 0, MarketServed = 0, HeroLine = -1, HeroSpotTaken = 0, BehindHero = 0;
+	int BackLine = -1, BackN = -1, BackSent = 0, AheadOfBack = 0, BehindBack = 0;
 	std::vector<int> Line;
 	int Waiters12 = -1, Sellers10 = -1, Pupils10 = -1, PupilsOff = -1, AtSquare = -1, Overbooked = 0;
 	// the sanatorium's guests who are here now (tools/town/sanatorium_guests.py: four at a time): at their table's chairs at lunch, not there before it
@@ -1444,6 +1445,43 @@ static int Town()
 			if (Day == 2 && Sec == 11 * 3600 + 20 * 60)
 			{
 				W.SetHeroAt(V3(), false);
+			}
+			// ... and at 15:00 he stands at the back of another empty line (its next-to-last spot) for twenty minutes:
+			// nobody takes a spot in front of him, the newcomers line up behind
+			if (Day == 2 && Sec == 15 * 3600)
+			{
+				for (int Q = 0; Q < (int)W.Queues.size() && BackLine < 0; Q++)
+				{
+					const std::vector<int>& L = W.Queues[(size_t)Q];
+					bool bEmpty = L.size() >= 3 && Q != HeroLine;
+					for (const int S : L)
+					{
+						bEmpty = bEmpty && W.Slots[(size_t)S].Users.empty();
+					}
+					if (bEmpty)
+					{
+						BackLine = Q;
+						BackN = (int)L.size() - 2;
+						W.SetHeroAt(W.Slots[(size_t)L[(size_t)BackN]].Pos, true);
+						BackSent = W.SendToQueue(Q, 3);
+					}
+				}
+			}
+			if (Day == 2 && Sec == 15 * 3600 + 20 * 60)
+			{
+				W.SetHeroAt(V3(), false);
+			}
+			if (BackLine >= 0 && Day == 2 && Sec > 15 * 3600 && Sec < 15 * 3600 + 20 * 60)
+			{
+				const std::vector<int>& L = W.Queues[(size_t)BackLine];
+				int Behind = 0;
+				for (int N = 0; N < (int)L.size(); N++)
+				{
+					const bool bTaken = !W.Slots[(size_t)L[(size_t)N]].Users.empty();
+					AheadOfBack += N < BackN && bTaken ? 1 : 0;
+					Behind += N > BackN && bTaken ? 1 : 0;
+				}
+				BehindBack = std::max(BehindBack, Behind);
 			}
 			for (int Q = 0; Q < (int)W.Queues.size(); Q++)
 			{
@@ -1687,6 +1725,9 @@ static int Town()
 	CHECK(HeroLine >= 0 && HeroSpotTaken == 0, "the hero at a kiosk's window: nobody takes his spot (%d minutes; %d in the line behind him)",
 		HeroSpotTaken, BehindHero);
 	CHECK(CrowdSent == 3 && BehindHero >= 2, "a crowd sent to his line stands behind him (%d sent, %d behind)", CrowdSent, BehindHero);
+	CHECK(BackLine >= 0 && AheadOfBack == 0 && BackSent >= 1 && BehindBack >= 1,
+		"the hero at the back of an empty line holds his place: nobody steps in front of him (%d person-minutes), newcomers join behind (%d sent, %d behind)",
+		AheadOfBack, BackSent, BehindBack);
 	CHECK(Pupils10 > 10, "Wednesday 10:00: pupils at school (%d)", Pupils10);
 	CHECK(PupilsOff == 0, "Thursday (a day off) 10:00: nobody at school (%d)", PupilsOff);
 	CHECK(AtSquare > 40, "a holiday on the square at 20:00 draws the town (%d there)", AtSquare);
