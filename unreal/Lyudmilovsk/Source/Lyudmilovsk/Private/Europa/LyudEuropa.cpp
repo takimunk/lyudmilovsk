@@ -1355,7 +1355,9 @@ void ULyudEuropaSubsystem::Tick(float DeltaTime)
 void ULyudEuropaSubsystem::UpdateAction(ACharacter& Hero, APlayerController& PC)
 {
 	FString Now;
-	if (Climb.Num() == 0)
+	// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and opened the hatch)
+	const AHeroCharacter* Rider = Cast<AHeroCharacter>(&Hero);
+	if (Climb.Num() == 0 && !(Rider && (Rider->IsOnBike() || Rider->IsLeadingBike())))
 	{
 		const AHeroCharacter* H = Cast<AHeroCharacter>(&Hero);
 		const FVector Eye = H ? H->EyeLocation() : Hero.GetPawnViewLocation();
