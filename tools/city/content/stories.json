@@ -224,7 +224,7 @@
   "P-T1H3/studio_picture_pines": {"act": "tadesse_pines"},
   "P-T1H3/studio_picture_abstract": {"act": "tadesse_abstract"},
   "P-T1H3/studio_board_exhibit": {"act": "tadesse_exhibit"},
-  "P-T1H3/studio_easel_blank": {"act": "tadesse_blank"},
+  "P-T1H3/studio_easel_blank": {"act": "twin_sun_canvas"},
   "P-T1H3/studio_easel_dunes": {"act": "tadesse_dunes"},
   "P-T1H3/studio_drafting_table": {"act": "tadesse_drafting"},
   "P-T1H3/studio_art_shelf": {"act": "tadesse_art"},
