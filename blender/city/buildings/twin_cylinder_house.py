@@ -829,6 +829,12 @@ def _interior(B, outline_cut):
     B.spot("studio_easel", "work", ea["front"][:2] + (0.0,), (ea["yaw"] + 0.0) % 360)
     # ---- the curved stair (collision in the shell) and the living drum over the studio
     _curved_stair(B, P, (cu, cv), CEIL, ST)
+    # the seventh step creaks (a thing on its tread, facing down the flight: looked at from the steps below)
+    a7 = (sa[6] + sa[7]) / 2
+    rm = (STAIR_RI + STAIR_PT + R2 - INNER) / 2
+    s7, lo = P(a7, rm), P(a7 - 1.0, rm)
+    B.thing("stair_step_7", "board", (s7[0], s7[1], 7 * ST / STAIR_N + 0.3), hk.yaw_facing(lo[0] - s7[0], lo[1] - s7[1]),
+            what="step")
     _living_drum(B, f, H, S, Y, Yphi, wall_s, free_s, cu, cv, SR, L, TP, _clip(big, M, V), _clip(slab, M, V), inside)
     # ---- small things that answer a touch (backlog item 31): the mailboxes, a switch either side of the doorway, the
     # kitchenette's tap, a hexagon's vent that opens

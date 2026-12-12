@@ -645,6 +645,36 @@
   "en": "Hamish took his cup and lowered his voice: \"Sunday nights I swap her sun for a primed canvas. On Monday she thinks she scraped it off herself. At fifty-two I'll hang the lot in the lobby.\" He gave me forty roubles \"for keeping quiet\" and asked me to tread on the edge of the seventh step.",
   "ja": "ハミッシュはカップを手に取り、声を落とした。「日曜の夜に、あいつの太陽を下塗りのキャンバスとすり替えるんだ。月曜にあいつは自分で削ったと思ってる。五十二枚になったら全部ロビーに掛ける」。彼は「口止め料」に四十ルーブルくれて、七段目は端を踏んでくれと頼んだ。"
  },
+ "city.twin.p.step": {
+  "ru": "E — наступить на седьмую ступеньку",
+  "en": "E — step on the seventh step",
+  "ja": "E：七段目を踏む"
+ },
+ "city.twin.step.1": {
+  "ru": "Седьмая ступенька скрипит: долго, виновато, на весь дом.",
+  "en": "The seventh step creaks: a long, guilty note that carries through the whole house.",
+  "ja": "七段目がきしむ。長く、申し訳なさそうな音が家じゅうに響く。"
+ },
+ "city.twin.step.2": {
+  "ru": "Если наступить с краю, у самой стены, она молчит. Кто-то давно это выяснил: краска там стёрта до дерева.",
+  "en": "Tread on the edge by the wall and it keeps quiet. Somebody worked that out long ago: the paint there is worn down to the wood.",
+  "ja": "壁ぎわの端を踏むと鳴らない。誰かがずっと前にそれを見つけたらしい。そこだけ塗装がすり減って木が出ている。"
+ },
+ "city.twin.step.night": {
+  "ru": "Ночью скрип седьмой ступеньки звучит как целый оркестр. Наверху кто-то кашлянул. Я замер.",
+  "en": "At night the seventh step's creak sounds like a whole orchestra. Upstairs someone coughed. I froze.",
+  "ja": "夜、七段目のきしみはオーケストラのように響く。上で誰かが咳払いした。わたしは固まった。"
+ },
+ "city.twin.step.t": {
+  "ru": "На подступенке карандашом, мелко: столбик воскресных дат. Тот же почерк, что на записке за рамой наверху.",
+  "en": "On the riser, small, in pencil: a column of Sunday dates. The same hand as the note behind the frame upstairs.",
+  "ja": "けこみ板に鉛筆で小さく、日曜日の日付が縦に並んでいる。上の額の裏のメモと同じ筆跡だ。"
+ },
+ "city.twin.step.o": {
+  "ru": "На ступеньке нарисована карандашом мышь с подписью «Господин Скрип». Рисовал Эмилиано: у мыши два хвоста.",
+  "en": "A mouse drawn in pencil on the step, labelled \"Mr Creak\". Emiliano's work: the mouse has two tails.",
+  "ja": "段に鉛筆でねずみの絵、「きしみさん」と書いてある。エミリアーノの作だ。ねずみには尻尾が二本ある。"
+ },
  "city.twin.pt.sun": {
   "ru": "Дом-цилиндры (P-T1H3): мольберт с солнцем",
   "en": "Twin cylinders (P-T1H3): the sun easel",

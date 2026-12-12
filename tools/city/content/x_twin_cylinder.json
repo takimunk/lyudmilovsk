@@ -505,6 +505,54 @@
      ]
     }
    ]
+  },
+  "twin_step_tadesse": {
+   "prompt": "city.twin.p.step",
+   "minutes": 0,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.twin.step.night",
+     "h": [
+      22,
+      6
+     ]
+    },
+    {
+     "k": "city.twin.step.1",
+     "h": [
+      6,
+      22
+     ]
+    },
+    "city.twin.step.2",
+    "city.twin.step.t"
+   ],
+   "sound": "wood_creak"
+  },
+  "twin_step_okonkwo": {
+   "prompt": "city.twin.p.step",
+   "minutes": 0,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.twin.step.night",
+     "h": [
+      22,
+      6
+     ]
+    },
+    {
+     "k": "city.twin.step.1",
+     "h": [
+      6,
+      22
+     ]
+    },
+    "city.twin.step.2",
+    "city.twin.step.o"
+   ],
+   "sound": "wood_creak"
   }
  },
  "rules": {
@@ -513,6 +561,12 @@
   },
   "twin_cylinder_house/studio_stool": {
    "act": "twin_model_stool"
+  },
+  "P-T1H3/stair_step_7": {
+   "act": "twin_step_tadesse"
+  },
+  "P-T3H1/stair_step_7": {
+   "act": "twin_step_okonkwo"
   },
   "P-T1H3/studio_tap": {
    "act": "twin_rinse_brushes"

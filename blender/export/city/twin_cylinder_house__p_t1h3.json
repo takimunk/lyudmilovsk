@@ -809,6 +809,19 @@
    }
   },
   {
+   "id": "stair_step_7",
+   "kind": "board",
+   "pos": [
+    2.248,
+    13.735,
+    1.583
+   ],
+   "yaw": 13.8,
+   "props": {
+    "what": "step"
+   }
+  },
+  {
    "id": "living_switch",
    "kind": "machine",
    "pos": [
