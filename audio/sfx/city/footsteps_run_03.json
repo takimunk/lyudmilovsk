@@ -1,0 +1,11 @@
+{
+ "id": "footsteps_run",
+ "kind": "sfx",
+ "file": "audio/sfx/city/footsteps_run_03.wav",
+ "generator": "tools/acts_sounds.py",
+ "seed": 7363,
+ "seconds": 2.4,
+ "sha256": "62a0febf8ce847997c8eae83a5233638aa0c353ce33cb86e650335fa482e817d",
+ "loop": false,
+ "license": "Procedural (tools/acts_sounds.py); released by the project under CC BY 4.0."
+}

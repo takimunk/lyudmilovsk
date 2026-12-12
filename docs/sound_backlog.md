@@ -35,6 +35,27 @@ from `Content/City/sound_alias.json` (the audit says which have a sound of their
   twinkle"), `sewing_rattle` (3). Their prompts in `audio/sounds.json` stay for a better take later; `gen_sounds.py --sfx
   <id>` would overwrite the procedural files.
 
+- Town acts, the gym's and the workshop's (`/Game/Audio/City`, sections 1 and 4; `tools/acts_sounds.py`): `bag_punch`
+  (3), `weights_clank` (3: the bar on its rack, a plate knocked home, dumbbells on rubber), `foosball_rattle` (3, 02
+  ends in a goal), `plane_wood` (3: two, three, one stroke), `brush_strokes` (3), `pool_splash` (3: a dive, a jump, a
+  swimmer slipping in), `footsteps_run` (3, 03 on a cinder track). Unlike the groups above, **these wavs are not
+  committed yet**: the cloud committed only the recipe and the sidecars (seed, sha256); Dima listens and approves first.
+  `bag_punch` and `pool_splash` got their `City` pool rows in `LyudSoundscape.cpp` and prompts in `audio/sounds.json`.
+  None of the seven has a stand-in to drop: they play nothing until imported. On the Mac, from the repo root:
+
+```
+python3 tools/acts_sounds.py --out /tmp/snd    # listen in /tmp/snd/city/ first
+python3 tools/acts_sounds.py                   # writes audio/sfx/city/<id>_0N.wav (the sidecars' sha256 should match)
+UE="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.8}/Engine/Binaries/Mac/UnrealEditor-Cmd"
+for id in bag_punch weights_clank foosball_rattle plane_wood brush_strokes pool_splash footsteps_run; do
+  IMPORT_ONLY=audio/sfx/city/$id "$UE" "$PWD/unreal/Lyudmilovsk/Lyudmilovsk.uproject" -run=pythonscript -script="$PWD/unreal/scripts/import_audio.py" -unattended -nosplash
+done
+python3 tools/city/silent_sounds_audit.py
+```
+
+  then commit the wavs (LFS) and `Content/Audio/City/S_<id>_0N.uasset`. To change one: edit its recipe (`--only
+  <id>` remakes just that id).
+
 Why the festival's were silent: the generator was written but never run, so there were no wavs to import; its drum loop
 also cut the last bar's ring off at the seam (now folded back onto the start) and the noise loops dipped at the seam
 (now an equal-power crossfade).
@@ -50,17 +71,17 @@ Interactions people use; each plays nothing now (the **Made** ones until the Mac
 
 **Sport and games**
 - `pingpong_ball`: a celluloid ball ticking on a table and a bat, two or three hits (table tennis, 5 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
-- `foosball_rattle`: rods spun, the little ball cracking against the plastic men and the goal (2 acts).
-- `weights_clank`: iron plates knocking on a barbell set down on its rack (4 acts).
+- `foosball_rattle`: rods spun, the little ball cracking against the plastic men and the goal (2 acts). **Made** (`tools/acts_sounds.py`, wav not committed yet; plays once made and imported on the Mac, see the top).
+- `weights_clank`: iron plates knocking on a barbell set down on its rack (4 acts). **Made** (`tools/acts_sounds.py`, wav not committed yet; plays once made and imported on the Mac, see the top).
 - `footsteps_run`: trainers running a few strides on a gym floor or a cinder track (3 acts; the procedural steps are
-  the hero's own, not a pool).
+  the hero's own, not a pool). **Made** (`tools/acts_sounds.py`, wav not committed yet; plays once made and imported on the Mac, see the top).
 
 **School, office, art**
 - `chalk`: a stick of chalk writing a short word on a blackboard, the tap at the end (5 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
 - `pencil_scratch`: a pencil writing a line in a notebook (10 acts: logs, desks, letters). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
-- `brush_strokes`: a soft brush laying paint on canvas, two or three strokes (easels, glazing: 4 acts).
+- `brush_strokes`: a soft brush laying paint on canvas, two or three strokes (easels, glazing: 4 acts). **Made** (`tools/acts_sounds.py`, wav not committed yet; plays once made and imported on the Mac, see the top).
 - `scissors`: a pair of scissors cutting hair or cloth, three snips (3 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
-- `plane_wood`: a hand plane shaving a board, a long curling hiss (workbenches, boats: 4 acts).
+- `plane_wood`: a hand plane shaving a board, a long curling hiss (workbenches, boats: 4 acts). **Made** (`tools/acts_sounds.py`, wav not committed yet; plays once made and imported on the Mac, see the top).
 
 **Home and machines**
 - `kettle_whistle`: a stovetop kettle coming to the boil, the whistle rising (10 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
@@ -166,5 +187,5 @@ in order of how often they are heard:
 
 ## 4. Named but not used anywhere now
 
-- `bag_punch` (act `punching_bag`), `pool_splash` (act `pool`): acts no thing in town does yet.
+- `bag_punch` (act `punching_bag`), `pool_splash` (act `pool`): acts no thing in town does yet. Their sounds are **Made** (`tools/acts_sounds.py`, pooled as `City`), see the top.
 - `bees_hive`, `frogs_reed`: `Content/Audio/sound_points.json`, data only (docs/sound.md "Sound points").
