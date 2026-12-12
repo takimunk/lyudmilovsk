@@ -88,6 +88,8 @@ private:
 		bool bPosed = false;
 		/** The chain swing's chairs were still swinging at the last pose (one more brings them to rest). */
 		bool bSwaying = false;
+		/** It stood at the last tick (a stand begun after a go: its operator waves the next riders in). */
+		bool bStood = true;
 	};
 	TArray<FRide> Rides;
 	FString CondOut, CondOpen, CondEve;
@@ -137,6 +139,9 @@ private:
 	int32 OldIndex(const FRide& R);
 	void RegisterCarriers();
 	void PoseRide(FRide& R, double Now, float Dt);
+	/** The ride's operator on shift (town_places.json staff "ride_operator") does a manner for Secs, over whatever they
+	 *  were doing: a wave as a go starts with the bell, a point at the gate when it is over (UPeopleLifeSubsystem::ReactManner). */
+	void CueOperator(const FRide& R, FName Gesture, float Secs);
 	/** A seat's place now: world cm on the seat's top, X the way the sitter faces (tilted with the chain or the boat). */
 	bool SeatOf(const FRide& R, int32 Seat, FTransform& Out) const;
 	bool RideStands(FRide& R, double Now);
