@@ -163,11 +163,13 @@ void ALyudSouthUse::SetAwake(bool bInAwake, bool bInNear)
 
 void ALyudSouthUse::SetPrompt(const TCHAR* Key)
 {
-	if (Key == Prompted)
+	// (written again when the language was switched while it is up: it stayed in the old one)
+	if (Key == Prompted && (!Key || PromptedLanguage == LyudText::Language()))
 	{
 		return;
 	}
 	Prompted = Key;
+	PromptedLanguage = LyudText::Language();
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(this, Key ? LyudText::Get(Key) : FText::GetEmpty());
