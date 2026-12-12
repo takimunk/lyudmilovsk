@@ -297,12 +297,15 @@ bool ULyudKitchen::KnowsRecipe(int32 Recipe) const
 
 void ULyudKitchen::SetPrompt(const FText& Text)
 {
-	if (Text.EqualTo(PromptText))
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// the same line again: written only when the slot has come free (another prompt, a door, the vending machine, took it
+	// meanwhile and let go), else the pot's line stayed gone until its next event
+	if (Text.EqualTo(PromptText) && (Text.IsEmpty() || !UI || UI->GetPromptOwner()))
 	{
 		return;
 	}
 	PromptText = Text;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Text);
 	}
