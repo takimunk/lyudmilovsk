@@ -239,6 +239,9 @@ struct ALyudDinghy::FImpl
 	LyudSail::Sound::FEventState SoundState;
 	float LoopGain[LyudSail::Sound::NumLoops] = {};
 	float LoopQuiet[LyudSail::Sound::NumLoops] = {};
+	/** The volume and pitch last sent to each loop (-1: none yet): an audio-thread command only when it has moved. */
+	float LoopSentVol[LyudSail::Sound::NumLoops] = {};
+	float LoopSentPitch[LyudSail::Sound::NumLoops] = {};
 	float HitWaterIn = -1.f, BailIn = 0.f, ClickRun = 0.f, RunQuiet = 0.f;
 	float SheetSeen = 0.5f, BoardSeen = 1.f;
 
@@ -295,6 +298,8 @@ struct ALyudSailLaunch::FImpl
 	float WakeRun = 0.f;
 	float LoopGain[4] = {};
 	float LoopQuiet[4] = {};
+	float LoopSentVol[4] = {};
+	float LoopSentPitch[4] = {};
 	float SurfaceZ = 0.f;
 	float SlapIn = 1.f;
 	float FlagYaw = 180.f;
