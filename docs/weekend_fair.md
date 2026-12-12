@@ -127,6 +127,27 @@ comes on and back if it goes off while open; while the evening's sound is not im
 
 Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday).
 
+## In the town
+
+The fair lives outside the lane too, through the town's own systems (data, plus two small data hooks in plain-C++ models):
+
+| Where | When | What |
+|---|---|---|
+| The paper, holidays page (`tools/paper/strings_src.py` WEEKLY, `town_paper.json` "weekly", `LyudPaper::FWeeklyEntry`) | Fri, Sat, Sun, Mon | Friday: it goes up tonight, open Sat/Sun from ten, the hoopla's barker, the evening waltz, tickets 4 ₽; Saturday: today till ten, lights at sunset; Sunday: the last day till nine; Monday: it has gone (swept, the weekend's tally). 3/3/2/3 wordings, the next each week |
+| The paper's «Говорят в городе», letters' P.S., the staff's «Что говорят в городе?», greetings (`tools/rumours/rumours.py` kinds `ride`, `prize`) | the days after | a ride's first whole go (stamp `wfair_rides/*`: «катался на цепочной карусели») and a win at the hoopla or the cans (`wfair/rings`, `wfair/cans`); so Saturday's ride is in Sunday's paper and Sunday's in Monday's |
+| Barks (`tools/barks/lines/21_weekend_fair.txt`, sets `wf_week_*`, `rumour_ride_*`, `rumour_prize_greet`) | Thu to Mon | residents on benches, by kiosks, at the market: it's coming (Thu, Fri; children on Friday), it's on (Sat, Sun away from the lane), the last evening (Sun 18-22), it's gone (Mon); two elders on a bench talk it over (Thu, Fri) |
+| «Волна Людмиловска» (`tools/music/content.json` station `news_days`, `MusicModel.h` FDayNews) | Fri all bulletins, Sat 07:00/12:00 and 18:00, Sun 07:00/12:00 | the fair in the news: going up tonight; open till ten; the garlands and the evening waltz once it's dark; the last day |
+| The diary's days (`tools/daylog/content.py` topics `fair`, `fair_chain`, `fair_boats`, `fair_carousel`, `fair_wheel`, `fair_prize`, `fair_lights`) | that evening | the first time at each tent, game or the organ (not the poster or the look-out), each ride's first go, a prize, the lights at sunset |
+
+Pen-friend Tonya's letters ask about birds, places, fish and bird friends only (her topics are C++), so the fair reaches the
+post through the P.S. of the townsfolk's replies and home letters. The boat's bell at 58 degrees fires no game event (only a
+toast in `LyudFunfair.cpp`), so the town cannot talk of it yet.
+
+Tests: `tools/papersim/run.sh` (the line on every Friday to Monday of 800 days, on the holidays page, never Tuesday to
+Thursday, a new wording each week), `tools/musicsim/run.sh` (every news segment of 120 days laid out: 17 Fridays × 3,
+Saturdays × 3, Sundays × 2, nothing else), `tools/barksim/run.sh` (the rumour kinds have greetings and details; the `wf_*`
+sets are left out of its Wednesday's count, like the cruise's), `tools/daylog/run.sh` (where the fair's events land).
+
 ## Open
 
 - Residents waiting for a ride all stand on the gate's one spot, and step from the gate straight onto their seats.
