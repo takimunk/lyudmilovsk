@@ -489,6 +489,8 @@ bool ULyudFishingState::Cook(const UObject* WorldContext, FName Item, int32 Fee)
 		return false;
 	}
 	const float Grams = TakeOne(WorldContext, Item);
+	CookedItem = Item;
+	CookedGrams = Grams;
 	// the plate goes the way of anything ordered at the diner: into the pocket for a moment, then ALyudDiner takes it back out
 	// and the waitress brings it to the counter in front of the hero
 	Inv->Add(DinerFishId);
@@ -497,6 +499,21 @@ bool ULyudFishingState::Cook(const UObject* WorldContext, FName Item, int32 Fee)
 	Cooked++;
 	UE_LOG(LogTemp, Display, TEXT("FISHING cooked %s (%.0f g) for %d roubles"), *Item.ToString(), Grams, Fee);
 	return true;
+}
+
+void ULyudFishingState::GiveBackFish(const UObject* WorldContext, FName Item, float Grams)
+{
+	ULyudInventory* Inv = ULyudInventory::Get(WorldContext);
+	const int32 C = FishNames().Items.IndexOfByKey(Item);
+	if (!Inv || C == INDEX_NONE)
+	{
+		return;
+	}
+	Inv->Add(Item, 1, false);
+	if (Grams > 0.f)
+	{
+		Pocket(FishSpeciesName(C), Grams);
+	}
 }
 
 FLyudCatchRecord* ULyudFishingState::Find(FName Species)

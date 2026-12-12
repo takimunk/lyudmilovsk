@@ -61,6 +61,9 @@ public:
 	void SetPoured(float Share);
 	/** The roubles the hero paid for it (-1: not known, the item's usual price is given back for it untouched on a save). */
 	int32 PaidRoubles = -1;
+	/** The hero's own fish the cook fried for it (none: not a fried fish) and its grams: a save gives the fish back with the fee. */
+	FName FriedFrom;
+	float FriedGrams = 0.f;
 
 	/** Starts eating it (the left button went down while the hero looks at it). */
 	bool StartEating();
@@ -167,6 +170,11 @@ public:
 	virtual void OnGameLoaded_Implementation() override;
 	UPROPERTY(SaveGame)
 	int32 SavedRefund = 0;
+	/** The fish the cook took for plates not eaten yet (fish items, and each one's grams): back into the pocket on loading. */
+	UPROPERTY(SaveGame)
+	TArray<FName> SavedFish;
+	UPROPERTY(SaveGame)
+	TArray<float> SavedFishGrams;
 
 private:
 	struct FServing
@@ -192,6 +200,8 @@ private:
 		int32 Spot = -1;
 		float Due = 0.f;
 		int32 Paid = -1;        // roubles paid for it (-1: not known)
+		FName FriedFrom;        // the hero's fish the cook took for it (the fried fish), and its grams
+		float FriedGrams = 0.f;
 	};
 	enum class EPour : uint8 { None, ToTray, Carry, Lever, Pour, Back };
 
