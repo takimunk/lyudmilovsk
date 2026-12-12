@@ -88,7 +88,12 @@ furniture tells their story, and they have something small for the hero to do.
   retired painter (quest `home_okada`), the caretaker Toivo Asanov
 - [ ] P-BRIDGEHOUSE stacked_beam_tower: lobby, the gallery view room at 32 m
 - [~] P-RISER1, P-RISER2 terrace_riser_housing: terrace gardens, one maisonette. Stories 2026-11-13: the Girmas' sunspots
-  (quest `home_girma`), the seamstress Rimma Aoki (quest `home_aoki`)
+  (quest `home_girma`), the seamstress Rimma Aoki (quest `home_aoki`). (2026-12-12, branch interiors-1212-riser) Gardens on
+  every step answer a touch (beds to water: set `riser_beds`; washing lines, samovar with a daily tea, mangal, wind chimes,
+  the house cat, views), landing benches and each house's cleaning rota; the maisonette's kettle, cupboard, wardrobe, photo,
+  note, mirror; Tomo's drawing table; Rimma's workroom (button tin: set `aoki_buttons`; a dress that grows over the week; a
+  paid seam on the Chaika) and quest `riser_sun_button` (`tools/city/content/x_p_riser.json`). Rimma Aoki is not in
+  townsfolk.json (P-RISER2/4-01 has nobody): she lives only in the stories
 - [ ] Wall dwellings W2..W5 (520 doors): ten "open door" interiors spread along the walls
 
 ## P3: the promenade and its 32 units
