@@ -31,10 +31,11 @@ The street's conditions (`Private/People/StreetLifeModel.h`, `tools/streetsim`):
 | `wfair_out` | Friday 17:00 to Sunday 22:30: the fair stands (the actor is shown, its plots exist) |
 | `wfair_open` | Saturday 10-22, Sunday 10-21, not while a shower lasts: tents trade, rides run, the organ plays |
 | `wfair_eve` | open and later than 45 minutes before sunset: the bulbs and the rides' lamps fade up, warm lights before the tents, the evening tune |
+| `wfair_fireworks` | Sunday 20:45-20:52, the fair open that day, no holiday on, the sky fit for it (below): the closing firework |
 | `fair_rides` | the old fair's carousel and wheel (their own hours; residents ride by the same condition) |
 
 Try it: `lyud.City.Weekday sat`, or `lyud.Street.Force wfair_out 1` + `wfair_open 1` (+ `wfair_eve 1`), or developer
-mode's actions `wfair.open`, `wfair.evening`, `wfair.ticket` and the teleports of group `wfair`.
+mode's actions `wfair.open`, `wfair.evening`, `wfair.fireworks`, `wfair.ticket` and the teleports of group `wfair`.
 `lyud.Funfair.Info` prints the state; `lyud.Funfair.Ride P-WFAIR-CHAIN/chain_gate` asks for a go; `lyud.Funfair 0`
 before the level opens leaves the fair out.
 
@@ -132,7 +133,8 @@ The hero boards with E at a gate while the ride stands (otherwise a toast says h
 (Space lets him off only while it stands; off before the start gives the fare back; a game saved aboard loads with him
 ashore by the gate and, when his go had not begun yet, the fare given back: the save's record `Funfair`, read after the
 pocket is restored, while the running game is left as it was) and gets the stamp
-`wfair_rides/<ride>` for a whole go. Collections `wfair` (the tents, the games, the caramel and the floss watched, the lights: 12 pieces) and `wfair_rides`; quest `wfair_weekend`.
+`wfair_rides/<ride>` for a whole go. Collections `wfair` (the tents, the games, the caramel and the floss watched, the lights,
+the closing firework: 13 pieces) and `wfair_rides`; quest `wfair_weekend`.
 
 Engine: `ALyudFunfair` (the lane's actor: props as static instances, bulbs as instances in two materials, moving parts out
 of Lumen and shadowless, a frame-rate tick only while a ride turns within 350 m or the hero is aboard),
@@ -151,6 +153,41 @@ their own) and glow steadily. Cost: three scalar sets every 0.15 s while the cam
 warm lights' intensity changes only during the fade. The six warm lights (2600 lm, 12 m, shadowless) stand before the
 five tents' counters, where the queues and the goods are, and before the cash booth; they used to hang over the lane's
 middle between the tents and lit the counters from 11 m at a third of their strength.
+
+## The closing firework
+
+On Sunday at 20:45, a quarter of an hour before the fair shuts, a small firework goes up over the sea for seven minutes.
+
+- **When** (`StreetLifeModel.h`, condition `wfair_fireworks`, tested by `tools/streetsim`): Sunday 20:45-20:52, on a day
+  the fair was open (`bFairDay`), when the morning's forecast for 20:45 and for 20:52 is fit for it (`FDayPlan::bFireworks`:
+  under 0.1 mm/h, cloud under 0.8, wind under 9 m/s, `FireworksSky`) and the sky still is as it starts (no rain, cloud
+  under 0.9, wind under 9 m/s: a shower or a squall mid-show ends it, the shells in the air burst and fade). Never on a
+  holiday's day (`FNow::bFestival`, `ULyudFestivalSubsystem::IsFestivalToday`; the weekly market does not count): a
+  festival's program has the sky then, and its own fireworks are on the pier. Only this bit gives way to a holiday; the
+  fair itself stands and opens as on any weekend. `lyud.Street.Report` prints "Sunday's firework".
+- **The show** is the festivals' own (`ALyudFireworks`, docs/festivals.md "Shows"), launched by the fair
+  (`ALyudFunfair::SetFireworks` → `ULyudFestivalSubsystem::LaunchFireworks(watch, seconds)`): a barge 120 m out to sea
+  from the kerb in front of the tea tent (funfair.json `fireworks.watch`, a 0 / i 4.6), for what is left of the seven
+  minutes (four when forced at another hour), the last 45 s the finale, the boom late by the distance, a cheer at the
+  end. No lights of its own beyond the show's three flash lights; nothing is allocated per frame.
+- **The town** looks up: every shell sets the people's sky show (`SetSkyShow("fireworks")`), so out of doors heads go
+  back (`look_sky`), the curious and the children point, photographers lift the camera (docs/town_manners.md "The
+  sky's shows"), town talk gets `weather = fireworks` (the `sky_fireworks*` sets). The people on the lane are a gathering
+  for it (`SetGathering("wfair_fireworks", "P-WFAIR", ..., Watch, the barge)`), so strollers stop and face the sea.
+  `tools/mannersim/run.sh fair`: the people at the fair spend about 42% of the show looking up, pointing or
+  photographing, against under 2% in the half hour before.
+- **The organ** falls silent with the first shell (a 3 s fade) and stays silent until the fair shuts at 21:00.
+- **Words**: bark sets `wf_fireworks` (anyone at the fair's places on Sunday while fireworks are up), `wf_fireworks_kid`,
+  `wf_fireworks_crew` (the tents' and games' people), `wf_fireworks_organ` (the organ grinder) in `21_weekend_fair.txt`;
+  the look-out (`wf_view`) has its own lines of it while the data's flag `wfair_fireworks` is set (the evening lines step
+  aside: `"flag": "!wfair_fireworks"`), and they give the stamp too.
+- **The stamp** `wfair/fireworks` (collection `wfair`, hint `city.coll.wfair.fireworks.hint`): 20 s on the lane during it
+  (the frame's box a -72..72, i -3..36: from the kerb to the rides, arch to arch; funfair.json `fireworks.a`, `.i`).
+  The diary writes `fair_fireworks` that evening (`tools/daylog/content.py`).
+- **Try it**: developer mode's `wfair.fireworks` (forces the fair out, open, lit and the firework on; again: back to the
+  date and the weather), teleport `wfair.fireworks` (the kerb, 20:44), or `lyud.Street.Force wfair_fireworks 1` with the
+  fair out. `lyud.Funfair.Info` prints the firework's state, the show, the organ's silence and whether the hero is on the
+  lane.
 
 ## The crew at work
 
@@ -187,7 +224,7 @@ waltz while `wfair_open` lasts and the hero is within 110 m, and cross-fades (4 
 comes on and back if it goes off while open; while the evening's sound is not imported the waltz plays on. Barks:
 `tools/barks/lines/21_weekend_fair.txt` (sets `wf_*` by activity). The boards carry a year-round notice (`tools/paper/strings_src.py`, `lost/wfair`).
 
-Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday), `tools/mannersim/run.sh fair` (the crew's manners; also part of the full run).
+Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday), `tools/mannersim/run.sh fair` (the crew's manners and the closing firework; also part of the full run), `tools/streetsim/run.sh` (the conditions, the firework's hours, weather and holidays).
 
 ## In the town
 
@@ -199,7 +236,7 @@ The fair lives outside the lane too, through the town's own systems (data, plus 
 | The paper's «Говорят в городе», letters' P.S., the staff's «Что говорят в городе?», greetings (`tools/rumours/rumours.py` kinds `ride`, `prize`) | the days after | a ride's first whole go (stamp `wfair_rides/*`: «катался на цепочной карусели») and a win at the hoopla or the cans (`wfair/rings`, `wfair/cans`); so Saturday's ride is in Sunday's paper and Sunday's in Monday's |
 | Barks (`tools/barks/lines/21_weekend_fair.txt`, sets `wf_week_*`, `rumour_ride_*`, `rumour_prize_greet`) | Thu to Mon | residents on benches, by kiosks, at the market: it's coming (Thu, Fri; children on Friday), it's on (Sat, Sun away from the lane), the last evening (Sun 18-22), it's gone (Mon); two elders on a bench talk it over (Thu, Fri) |
 | «Волна Людмиловска» (`tools/music/content.json` station `news_days`, `MusicModel.h` FDayNews) | Fri all bulletins, Sat 07:00/12:00 and 18:00, Sun 07:00/12:00 | the fair in the news: going up tonight; open till ten; the garlands and the evening waltz once it's dark; the last day |
-| The diary's days (`tools/daylog/content.py` topics `fair`, `fair_chain`, `fair_boats`, `fair_carousel`, `fair_wheel`, `fair_prize`, `fair_lights`) | that evening | the first time at each tent, game or the organ (not the poster or the look-out), each ride's first go, a prize, the lights at sunset |
+| The diary's days (`tools/daylog/content.py` topics `fair`, `fair_chain`, `fair_boats`, `fair_carousel`, `fair_wheel`, `fair_prize`, `fair_lights`, `fair_fireworks`) | that evening | the first time at each tent, game or the organ (not the poster or the look-out), each ride's first go, a prize, the lights at sunset, the closing firework |
 
 Pen-friend Tonya's letters ask about birds, places, fish and bird friends only (her topics are C++), so the fair reaches the
 post through the P.S. of the townsfolk's replies and home letters. The boat's bell at 58 degrees fires no game event (only a
@@ -224,3 +261,10 @@ sets are left out of its Wednesday's count, like the cruise's), `tools/daylog/ru
 - Every tent's buyer carries a candy apple (the tents are one place kind, `wfair_stall`: the tea and the balloon tents' too);
   residents never carry a balloon, a pinwheel or a lantern (no free prop bit, and the props are one mesh each).
 - The balloon on a hero-room shelf floats over it on its string; a balloon let go of does not fly away.
+- The closing firework keeps its 20:45 all the year: from May to July the sun is still up or just down then (a show in
+  the dusk). Its hours could follow the sunset as `wfair_eve` does, within the fair's last hour.
+- The organ falls silent rather than playing a last tune: there is no closing tune among the generated sounds yet
+  (`tools/funfair_sounds.py` would make one; a pool `wfair_organ_last` would play once before the first shell).
+- Nothing of the town's paper, radio or rumours knows of the firework yet; the hero's quest `wfair_weekend` does not ask
+  for it.
+- Not seen in the engine (written in the cloud on 2026-12-12).
