@@ -58,6 +58,7 @@ namespace LyudStreetImpl
 		{ TEXT("P-WFAIR-ORGAN"), LyudStreet::WfairOpen },
 		{ TEXT("P-WFAIR-CHAIN"), LyudStreet::WfairOpen },
 		{ TEXT("P-WFAIR-BOATS"), LyudStreet::WfairOpen },
+		{ TEXT("P-WFAIR-PHOTO"), LyudStreet::WfairOpen },
 	};
 
 	LyudStreet::FSky SkyOf(const FLyudWeatherState& S)

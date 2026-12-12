@@ -557,7 +557,8 @@ def extras(whl):
     at = W(*PHOTO)
     # the board's painted face: E before it, and a passer-by takes the hero with his own camera, his face in a hole (ULyudPhoto)
     out.append(extra("P-WFAIR-PHOTO", "wfair_photo", at, "Фотостенд «Привет с моря»", "The seaside photo board", [
-        ("photo_board", "machine", off(at, PHOTO_FACE, 0.4), 1.2, PHOTO_FACE, OD([("what", "photo_board")]))]))
+        ("photo_board", "machine", off(at, PHOTO_FACE, 0.4), 1.2, PHOTO_FACE, OD([("what", "photo_board")]))],
+        stand=(off(at, PHOTO_FACE, 0.4 + STAND), PHOTO_FACE + 180.0)))
     g = wheel_gate(whl)
     out.append(extra("P-RIDE-WHEEL", "ride_wheel", g, "Колесо обозрения", "The Ferris wheel", [
         ("wheel_gate", "machine", g, 1.0, whl["yaw"] - 90.0, OD([("what", "ride")]))], stand=(off(g, whl["yaw"] - 90.0, STAND), whl["yaw"] + 90.0)))

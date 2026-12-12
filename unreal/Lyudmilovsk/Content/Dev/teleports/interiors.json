@@ -92,7 +92,7 @@
   {"id": "city.p_wfair_chain", "group": "interiors", "name": "dev.tp.city.p_wfair_chain", "x": 146.19, "y": 1196.5, "z": -3950.0, "yaw": 173.9},
   {"id": "city.p_wfair_boats", "group": "interiors", "name": "dev.tp.city.p_wfair_boats", "x": 154.01, "y": 1219.8, "z": -3950.0, "yaw": 173.9},
   {"id": "city.p_wfair_look", "group": "interiors", "name": "dev.tp.city.p_wfair_look", "x": 175.23, "y": 1267.82, "z": -3950.0, "yaw": 173.9},
-  {"id": "city.p_wfair_photo", "group": "interiors", "name": "dev.tp.city.p_wfair_photo", "x": 167.2, "y": 1272.67, "z": -3950.0, "yaw": 180.0},
+  {"id": "city.p_wfair_photo", "group": "interiors", "name": "dev.tp.city.p_wfair_photo", "x": 165.91, "y": 1272.84, "z": -3950.0, "yaw": -6.1},
   {"id": "city.p_ride_wheel", "group": "interiors", "name": "dev.tp.city.p_ride_wheel", "x": 43.86, "y": 1260.58, "z": -3616.0, "yaw": 173.4},
   {"id": "city.p_prom_dance", "group": "interiors", "name": "dev.tp.city.p_prom_dance", "x": -21.55, "y": 905.0, "z": -3616.0, "yaw": 180.0},
   {"id": "city.p_prom_band", "group": "interiors", "name": "dev.tp.city.p_prom_band", "x": -30.7, "y": 905.0, "z": -3616.0, "yaw": 180.0},
