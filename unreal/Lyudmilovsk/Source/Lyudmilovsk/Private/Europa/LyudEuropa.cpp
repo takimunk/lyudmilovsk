@@ -1420,7 +1420,12 @@ void ULyudEuropaSubsystem::UpdateAction(ACharacter& Hero, APlayerController& PC)
 	}
 	Action = Now;
 	// (and again in the new language when the settings change it under the same prompt)
-	if (Action != ShownPrompt || (!Action.IsEmpty() && PromptLanguage != LyudText::Language()))
+	// (and once the one slot came free after a door or another prompt took it: the line was gone for good while E still
+	// worked; not taken back while the other line is up, or the two would trade the slot every frame. A language switch
+	// rewrites it only while it is still ours)
+	const ULyudInventoryUI* OwnerUI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = OwnerUI ? OwnerUI->GetPromptOwner() : nullptr;
+	if (Action != ShownPrompt || (!Action.IsEmpty() && (!LineOwner || (LineOwner == this && PromptLanguage != LyudText::Language()))))
 	{
 		ShownPrompt = Action;
 		PromptLanguage = LyudText::Language();
