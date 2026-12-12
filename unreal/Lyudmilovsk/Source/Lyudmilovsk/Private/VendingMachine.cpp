@@ -522,7 +522,10 @@ void AVendingMachine::Tick(float DeltaSeconds)
 		const ULyudInventory* Inv = ULyudInventory::Get(this);
 		// the prompt's words change only with the choice, the money or the language: format them only then
 		const int32 Rubles = Inv ? Inv->Rubles : -1;
-		const bool bChanged = !bPromptShown || Flavor != PromptSel || Rubles != PromptRubles || PromptLanguage != LyudText::Language();
+		// (the language only while the line is ours or the slot is free: another prompt up meanwhile keeps it)
+		const UObject* VendLineOwner = UI->GetPromptOwner();
+		const bool bChanged = !bPromptShown || Flavor != PromptSel || Rubles != PromptRubles
+			|| (PromptLanguage != LyudText::Language() && (VendLineOwner == this || !VendLineOwner));
 		if (bChanged)
 		{
 			PromptCache = PromptFor(Flavor);
