@@ -166,8 +166,9 @@ namespace LyudGesture
 		static const FName Sail[] = { TEXT("Sail_Rig_Mast"), TEXT("Sail_Rig_Knot"), TEXT("Sail_Hose"), TEXT("Sail_Knots_Sit"),
 			TEXT("Sail_Listen_Class"), TEXT("Sail_Coach_Point"), TEXT("Sail_Coach_Megaphone"), TEXT("Sail_Whistle"), TEXT("Sail_Flag_Hoist"),
 			TEXT("Sail_Watch_Sea"), TEXT("Sail_Cheer") };
-		static_assert(sizeof(Sail) / sizeof(Sail[0]) == (int)EManner::Num - (int)EManner::SailRig, "a clip per sail manner");
-		if (Manner >= EManner::SailRig && Manner < EManner::Num)
+		// (the sail manners run from SailRig to SailCheer; the guitar after them has no clip of its own)
+		static_assert(sizeof(Sail) / sizeof(Sail[0]) == (int)EManner::SailCheer + 1 - (int)EManner::SailRig, "a clip per sail manner");
+		if (Manner >= EManner::SailRig && Manner <= EManner::SailCheer)
 		{
 			return Sail[(int)Manner - (int)EManner::SailRig];
 		}
