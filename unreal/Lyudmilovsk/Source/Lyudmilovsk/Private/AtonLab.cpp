@@ -491,16 +491,16 @@ void ULyudAtonLab::SpawnTerminals(UWorld& World)
 
 void ULyudAtonLab::SetPrompt(bool bShow)
 {
-	// set every frame while up (as the hero's chair does), so a language switch shows at once
-	if (!bShow && !bPrompt)
+	// written when it comes up or goes, after a language switch, and again once the screen's one slot is free (as the
+	// hero's chair does); not looked up and set every frame while a terminal is aimed at
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (!UI || (bShow == bPrompt && !(bShow && (PromptLanguage != LyudText::Language() || !UI->GetPromptOwner()))))
 	{
 		return;
 	}
 	bPrompt = bShow;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
-	{
-		UI->SetPrompt(this, bShow ? LyudText::Get(TEXT("ui.aton.lab.prompt")) : FText::GetEmpty());
-	}
+	PromptLanguage = LyudText::Language();
+	UI->SetPrompt(this, bShow ? LyudText::Get(TEXT("ui.aton.lab.prompt")) : FText::GetEmpty());
 }
 
 void ULyudAtonLab::Tick(float DeltaTime)

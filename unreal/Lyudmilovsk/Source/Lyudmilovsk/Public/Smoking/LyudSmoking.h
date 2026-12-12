@@ -168,5 +168,6 @@ private:
 	TWeakObjectPtr<ACigarettePack> TerracePack;
 	TWeakObjectPtr<ALighterItem> TerraceLighter;
 	bool bTerracePrompt = false;
+	FString TerracePromptLanguage;
 	bool bForcePick = false;
 };

@@ -120,11 +120,14 @@ void AHeroSeat::Tick(float DeltaSeconds)
 	const bool bPrompt = bInRange && !bSitting && !(Doors && Doors->DoorInView());
 	if (bPrompt || bPromptShown)
 	{
-		// set every frame while up, so a language switch shows at once
-		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		// written when it comes up or goes, after a language switch, and again once the screen's one slot is free (another
+		// prompt had it). Not every frame: that looked the line up each frame and took the slot from whatever else was up.
+		ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+		if (UI && (bPrompt != bPromptShown || (bPrompt && (PromptLanguage != LyudText::Language() || !UI->GetPromptOwner()))))
 		{
 			UI->SetPrompt(this, bPrompt ? LyudText::Get(PromptKey) : FText::GetEmpty());
 			bPromptShown = bPrompt;
+			PromptLanguage = LyudText::Language();
 		}
 	}
 	// Far from the seat nothing here can change: the box test stays false and there is no prompt to keep up. Look in four

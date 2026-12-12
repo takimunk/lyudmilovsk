@@ -406,8 +406,9 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 		return;
 	}
 	// (again when the language was switched with the thing still looked at: the menu stops this tick, so the line stayed up)
-	// (and again if another prompt took the one slot while this one was up)
-	if (!bPrompt || PromptFor != At->Id || PromptLanguage != LyudText::Language() || UI->GetPromptOwner() != this)
+	// (and again once the one slot is free, if another prompt took it while this one was up: not while the other still
+	// holds it, or the two wrote over each other every frame)
+	if (!bPrompt || PromptFor != At->Id || PromptLanguage != LyudText::Language() || !UI->GetPromptOwner())
 	{
 		UI->SetPrompt(this, LyudText::Get(TEXT("ui.quest.take"), { FStringFormatArg(ULyudInventory::ItemName(At->Item).ToString()) }));
 		PromptFor = At->Id;
