@@ -612,6 +612,78 @@
    }
   },
   {
+   "id": "P-WFAIR-RINGS",
+   "kind": "stall",
+   "building": "wfair_rings",
+   "front": [
+    154.86,
+    1162.24,
+    -39.5
+   ],
+   "yaw": 0.0,
+   "w": 3.0,
+   "d": 3.0,
+   "name_ru": "Колечки",
+   "name_en": "Hoopla",
+   "staff": [
+    [
+     "barker",
+     1,
+     [
+      10,
+      22
+     ],
+     "sat-sun"
+    ]
+   ],
+   "export": {
+    "footprint": [
+     [
+      -1.6,
+      -1.5
+     ],
+     [
+      1.5,
+      -1.5
+     ],
+     [
+      1.5,
+      2.44
+     ],
+     [
+      -1.6,
+      2.44
+     ]
+    ],
+    "entrances": [
+     {
+      "id": "front",
+      "pos": [
+       0.0,
+       -1.2,
+       0.0
+      ],
+      "kind": "street"
+     }
+    ],
+    "things": [
+     {
+      "id": "rings_counter",
+      "kind": "play",
+      "pos": [
+       -0.101,
+       0.945,
+       0.98
+      ],
+      "yaw": 186.1,
+      "props": {
+       "what": "rings"
+      }
+     }
+    ]
+   }
+  },
+  {
    "id": "P-WFAIR-ORGAN",
    "kind": "stall",
    "building": "wfair_organ",

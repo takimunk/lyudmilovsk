@@ -1,5 +1,5 @@
 {
- "_doc": "The weekend fair on the promenade (docs/weekend_fair.md): five tents (candy apples, candy floss, tea and doughnuts, sweets, balloons), the ticket booth (a ticket is a go on the chain swing or the swing boats), tin can alley, the wheel of luck, the barrel organ, the fair's lights seen from the kerb, and the old fair's Ferris wheel. The rides' gates open another system (\"open\": \"ride\": ULyudFunfair seats the hero while the ride stands, takes the ticket or the fare then, and gives the stamps wfair_rides/chain, boats, carousel, wheel after a whole go). Places: tools/town/weekend_fair.py (extra_places.json P-WFAIR-*, P-RIDE-WHEEL); ULyudStreetLife shows P-WFAIR-* while wfair_open holds. Words: strings/x_wfair.json (city.wf.*).",
+ "_doc": "The weekend fair on the promenade (docs/weekend_fair.md): five tents (candy apples, candy floss, tea and doughnuts, sweets, balloons), the ticket booth (a ticket is a go on the chain swing or the swing boats), tin can alley, the wheel of luck, the hoopla, the barrel organ, the fair's lights seen from the kerb, and the old fair's Ferris wheel. The rides' gates open another system (\"open\": \"ride\": ULyudFunfair seats the hero while the ride stands, takes the ticket or the fare then, and gives the stamps wfair_rides/chain, boats, carousel, wheel after a whole go). Places: tools/town/weekend_fair.py (extra_places.json P-WFAIR-*, P-RIDE-WHEEL); ULyudStreetLife shows P-WFAIR-* while wfair_open holds. Words: strings/x_wfair.json (city.wf.*).",
  "acts": {
   "buy_wfair_apple": {
    "like": "_buy",
@@ -134,6 +134,39 @@
     "lose": "city.wf.luck.lose",
     "draw": "city.wf.luck.lose",
     "collect": "wfair/luck",
+    "daily": 3
+   }
+  },
+  "wf_rings": {
+   "prompt": "city.wf.rings.prompt",
+   "price": 3,
+   "minutes": 4,
+   "needs_staff": "barker",
+   "pose": "stand",
+   "sound": "ring_clink",
+   "lines": [
+    {
+     "k": "city.wf.rings.after.*"
+    }
+   ],
+   "game": {
+    "type": "aim",
+    "title": "city.wf.rings.title",
+    "keys": "city.wf.rings.keys",
+    "rounds": 5,
+    "need": 6,
+    "speed": 0.92,
+    "zone": 0.14,
+    "prize": [
+     [
+      "toy_pinwheel",
+      1
+     ]
+    ],
+    "win": "city.wf.rings.win",
+    "lose": "city.wf.rings.lose",
+    "draw": "city.wf.rings.draw",
+    "collect": "wfair/rings",
     "daily": 3
    }
   },
@@ -425,6 +458,14 @@
    "days": "sat-sun",
    "act": "wf_luck"
   },
+  "P-WFAIR-RINGS/rings_counter": {
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun",
+   "act": "wf_rings"
+  },
   "P-WFAIR-ORGAN/organ_box": {
    "hours": [
     10,
@@ -605,6 +646,7 @@
     "balloon",
     "cans",
     "luck",
+    "rings",
     "organ",
     "lights"
    ]
@@ -657,6 +699,11 @@
   "wf_luck": {
    "thing": "P-WFAIR-LUCK/luck_wheel",
    "name": "city.wf.pt.luck",
+   "time": "12:00"
+  },
+  "wf_rings": {
+   "thing": "P-WFAIR-RINGS/rings_counter",
+   "name": "city.wf.pt.rings",
    "time": "12:00"
   },
   "wf_organ": {

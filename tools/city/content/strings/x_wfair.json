@@ -39,6 +39,11 @@
   "en": "The wheel of luck",
   "ja": "運試しの輪"
  },
+ "city.plot.p_wfair_rings.name": {
+  "ru": "Колечки",
+  "en": "Hoopla",
+  "ja": "輪投げ"
+ },
  "city.plot.p_wfair_organ.name": {
   "ru": "Шарманка",
   "en": "The barrel organ",
@@ -148,6 +153,11 @@
   "ru": "Звезда на колесе удачи",
   "en": "The star on the wheel of luck",
   "ja": "運試しの輪の星"
+ },
+ "city.coll.wfair.rings": {
+  "ru": "Колечко на горлышке",
+  "en": "A ring on a bottle neck",
+  "ja": "瓶の首にかかった輪"
  },
  "city.coll.wfair.organ": {
   "ru": "Вальс шарманки",
@@ -368,6 +378,56 @@
   "ru": "Колесо раскрашено от руки: звёзды, якоря и одно солнце с лицом.",
   "en": "The wheel is painted by hand: stars, anchors and one sun with a face.",
   "ja": "輪は手描きだ。星、いかり、そして顔のある太陽がひとつ。"
+ },
+ "city.wf.rings.prompt": {
+  "ru": "E — бросить колечки",
+  "en": "E — throw the hoops",
+  "ja": "E：輪を投げる"
+ },
+ "city.wf.rings.title": {
+  "ru": "Колечки",
+  "en": "Hoopla",
+  "ja": "輪投げ"
+ },
+ "city.wf.rings.keys": {
+  "ru": "E — бросить, когда кольцо над горлышком",
+  "en": "E — throw when the ring is over a neck",
+  "ja": "E：輪が瓶の首の上に来たら投げる"
+ },
+ "city.wf.rings.win.1": {
+  "ru": "Три кольца подряд садятся на горлышки, звякая. Зазывала снимает с гвоздя вертушку: «Заслужил, держи».",
+  "en": "Three rings in a row drop onto the necks with a clink. The barker takes a pinwheel off its nail: \"Earned it, here.\"",
+  "ja": "輪が三つ続けて瓶の首にカランとはまる。呼び込みが釘から風車を外す。「お見事、ほら」"
+ },
+ "city.wf.rings.win.2": {
+  "ru": "Последнее кольцо крутится вокруг горлышка и ложится ровно. Вокруг хлопают. Вертушка моя.",
+  "en": "The last ring spins round the neck and settles flat. People around clap. The pinwheel is mine.",
+  "ja": "最後の輪が首のまわりをくるくる回って、ぴたりと落ちる。まわりで拍手。風車はぼくのものだ。"
+ },
+ "city.wf.rings.lose.1": {
+  "ru": "Кольца отскакивают от бутылок, как от заколдованных. «Кисть мягче, — советует зазывала. — Не бросай, а отпускай».",
+  "en": "The rings bounce off the bottles as if they were bewitched. \"Softer wrist,\" the barker advises. \"Don't throw it, let it go.\"",
+  "ja": "輪は魔法がかかったみたいに瓶からはね返る。「手首はやわらかく」と呼び込み。「投げるんじゃなくて、放すんだ」"
+ },
+ "city.wf.rings.lose.2": {
+  "ru": "Одно кольцо укатилось под прилавок. Зазывала достаёт его без единого слова и подаёт обратно.",
+  "en": "One ring rolled away under the counter. The barker fishes it out without a word and hands it back.",
+  "ja": "輪がひとつ台の下に転がっていった。呼び込みは黙って拾って、手渡してくれる。"
+ },
+ "city.wf.rings.draw.1": {
+  "ru": "Два кольца на горлышках, остальные на полу. «Почти, — говорит зазывала. — В следующий раз точно».",
+  "en": "Two rings on the necks, the rest on the floor. \"Nearly,\" says the barker. \"Next time for sure.\"",
+  "ja": "首にかかった輪が二つ、残りは床の上。「惜しい」と呼び込み。「次はきっと」"
+ },
+ "city.wf.rings.after.1": {
+  "ru": "Кольца деревянные, крашеные, тёплые от чужих рук. Бутылки стоят ступеньками, ближние ниже.",
+  "en": "The rings are wooden, painted, warm from other hands. The bottles stand in steps, the near ones lower.",
+  "ja": "輪は木でできていて色が塗ってあり、ほかの人の手で温まっている。瓶は段になって並び、手前ほど低い。"
+ },
+ "city.wf.rings.after.2": {
+  "ru": "Зазывала надевает кольца на руку, как браслеты, и зовёт следующего: «Пять колец — три рубля!»",
+  "en": "The barker slips the rings onto an arm like bracelets and calls the next one: \"Five rings, three roubles!\"",
+  "ja": "呼び込みは輪を腕輪みたいに腕にはめて、次の人を呼ぶ。「輪っか五つで三ルーブル！」"
  },
  "city.wf.organ.prompt": {
   "ru": "E — послушать шарманку",
@@ -593,6 +653,11 @@
   "ru": "Ярмарка: колесо удачи",
   "en": "Fair: the wheel of luck",
   "ja": "縁日：運試しの輪"
+ },
+ "city.wf.pt.rings": {
+  "ru": "Ярмарка: колечки",
+  "en": "Fair: the hoopla",
+  "ja": "縁日：輪投げ"
  },
  "city.wf.pt.organ": {
   "ru": "Ярмарка: шарманка",
