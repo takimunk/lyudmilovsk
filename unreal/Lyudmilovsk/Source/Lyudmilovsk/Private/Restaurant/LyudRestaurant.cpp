@@ -1356,6 +1356,12 @@ void ALyudRestaurant::SetPrompt(const TCHAR* Key)
 	if (KeyLen > 0 && Prompted.Len() == Lang.Len() + 1 + KeyLen && Prompted.StartsWith(Lang, ESearchCase::CaseSensitive)
 		&& Prompted[Lang.Len()] == TEXT('|') && Prompted.EndsWith(Key, ESearchCase::CaseSensitive))
 	{
+		// the same line: put back only when another prompt took the slot meanwhile and has let it go
+		ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+		if (UI && !UI->GetPromptOwner())
+		{
+			UI->SetPrompt(this, LyudText::Get(Key));
+		}
 		return;
 	}
 	SetPrompt(FString(Key));
@@ -1373,7 +1379,9 @@ void ALyudRestaurant::SetPrompt(const FString& Key, const TArray<FStringFormatAr
 	{
 		Full += TEXT("|") + (A.Type == FStringFormatArg::String ? A.StringValue : FString::FromInt((int32)A.IntValue));
 	}
-	if (Full == Prompted)
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// the same line: put back only when another prompt took the slot meanwhile and has let it go
+	if (Full == Prompted && (Full.IsEmpty() || !UI || UI->GetPromptOwner()))
 	{
 		return;
 	}
@@ -1381,7 +1389,7 @@ void ALyudRestaurant::SetPrompt(const FString& Key, const TArray<FStringFormatAr
 	// another line is up now: what TickHero remembered of the last one no longer holds
 	PromptDish = nullptr;
 	PromptTab = -1;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Key.IsEmpty() ? FText::GetEmpty() : LyudText::Get(Key, Args));
 	}
@@ -1976,10 +1984,12 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 		PromptDish = nullptr;
 		PromptTab = -1;
 	}
+	// another prompt took the slot meanwhile and has let it go: the dish's or the bill's line is said again
+	const bool bSlotFree = !Prompted.IsEmpty() && UI && !UI->GetPromptOwner();
 	if (Dish)
 	{
 		// the line is built only when another dish comes under the look (not its name and arguments every frame)
-		if (PromptDish.Get() != Dish)
+		if (PromptDish.Get() != Dish || bSlotFree)
 		{
 			const FLyudRestDishDef& D = Dish->GetDef();
 			SetPrompt(D.IsCup() ? TEXT("ui.rest.drink_prompt") : TEXT("ui.rest.eat_prompt"), { FStringFormatArg(ULyudInventory::ItemName(D.Id).ToString()) });
@@ -2001,7 +2011,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	}
 	else if (bBill)
 	{
-		if (PromptTab != Tab)
+		if (PromptTab != Tab || bSlotFree)
 		{
 			SetPrompt(TEXT("ui.rest.bill_prompt"), { FStringFormatArg(Tab) });
 			PromptTab = Tab;
