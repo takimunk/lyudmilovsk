@@ -261,6 +261,19 @@ void ULyudSwimComponent::BeginPlay()
 			// a fall before the load is not a plunge into the water the save put him in (he went under with a dive)
 			bWasFalling = false;
 			FallSpeed = 0.f;
+			// saved on a dive: he is under still. Left to the sea, a body that is not diving has its eyes lifted over the
+			// waves at once, and a save made on the bottom loaded at the surface above it.
+			const ACharacter* Body = Cast<ACharacter>(GetOwner());
+			const ALyudSea* LoadSea = ALyudSea::Get(this);
+			if (Body && LoadSea && Cast<APlayerController>(Body->GetController()) && !LoadSea->IsInDryZone(Body->GetActorLocation()))
+			{
+				const FVector LoadEye = Body->GetActorLocation() + FVector(0.0, 0.0, double(Body->BaseEyeHeight));
+				const FLyudSeaSample S = LoadSea->SampleSurface(LoadEye);
+				if (S.bIsSea && LoadEye.Z < S.SurfaceZ - 30.f && LoadEye.Z > LoadSea->SeaLevel() - S.Depth)
+				{
+					EnterUnder();
+				}
+			}
 		});
 	}
 }
