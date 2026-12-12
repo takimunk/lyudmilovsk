@@ -325,6 +325,7 @@ namespace LyudBirds
 		float Food = 0.f;                 // handfuls left
 		float Like[64] = {};              // how much each species wants it, 0..1
 		double Until = 0.0;               // gone (blown about, trodden in) by then, if not eaten
+		bool bOther = false;              // somebody else threw it (a resident's crumbs): eating it earns the player no trust
 	};
 
 	/** Something standing birds fly round, not through: the player, a person, a cat (a vertical capsule). */
@@ -427,8 +428,9 @@ namespace LyudBirds
 		std::vector<FBody> Bodies;
 		/** Thrown feed (index = pile id; an eaten one goes inactive and is reused). */
 		std::vector<FPile> Piles;
-		/** Throws a handful at P (m) that each species wants by Like (64 entries); returns its id. */
-		int AddPile(const V3& P, float Handfuls, const float* Like);
+		/** Throws a handful at P (m) that each species wants by Like (64 entries); returns its id (bOther: somebody else's, topped up
+		 *  where their last one still lies, at most a handful). */
+		int AddPile(const V3& P, float Handfuls, const float* Like, bool bOther = false);
 		/** Handfuls of thrown feed the birds ate since the last call (all piles). */
 		float TakePileEaten() { const float E = PileEaten; PileEaten = 0.f; return E; }
 		/**

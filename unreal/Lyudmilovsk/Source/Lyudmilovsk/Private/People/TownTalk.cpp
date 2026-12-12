@@ -415,6 +415,20 @@ void ULyudTownTalkSubsystem::OnLifeEvent(int32 PersonId, FName Event, int32 Othe
 		}
 		return;
 	}
+	// somebody stops on the way to watch somebody at something (docs/town_pursuits.md): a word from the onlooker now and then
+	static const FName WatchName(TEXT("Watch")), WatchMoment(TEXT("watch"));
+	if (bStarted && Event == WatchName)
+	{
+		if (Clock >= NextStreetAt && !Busy(PersonId))
+		{
+			AActor* Onlooker = ActorOf(PersonId);
+			if (Onlooker && SayMoment(Onlooker, WatchMoment, PersonId, NAME_None))
+			{
+				NextStreetAt = Clock + 30.f;
+			}
+		}
+		return;
+	}
 	// somebody noticed the player: a word about it now and then (never a chorus)
 	if (!bStarted || Clock < NextNoticeAt || !(Event.ToString().StartsWith(TEXT("hero_")) || Event == ThunderName) || Busy(PersonId))
 	{
@@ -774,6 +788,21 @@ bool ULyudTownTalkSubsystem::Show(AActor* Actor, int32 Person, const FString& Ke
 		const FString Nick = Friends && Person >= 0 ? Friends->NickOf(Person) : FString();
 		Text = LyudText::Get(Full, { FStringFormatArg(Nick.IsEmpty() ? LyudText::Get(TEXT("friends.nick.neighbour")).ToString() : Nick),
 			FStringFormatArg(PendingDetail) }).ToString();
+	}
+	// a line about the library book in their hands names it ({8}: its title, docs/town_pursuits.md; {2}-{7} are the
+	// friends' talk's names, LyudFriendsTalk.cpp)
+	if (Text.Contains(TEXT("{8}")))
+	{
+		const UPeopleLifeSubsystem* LifeNow = UPeopleLifeSubsystem::Get(this);
+		const LyudPeople::FWorld* Sim = LifeNow ? LifeNow->GetSim() : nullptr;
+		const std::string TitleKey = Sim ? Sim->ThingTitle(Person, "book") : std::string();
+		const FString TitleKeyStr = UTF8_TO_TCHAR(TitleKey.c_str());
+		const FString BookTitle = TitleKey.empty() ? FString() : LyudText::Get(TitleKeyStr).ToString();
+		if (BookTitle.IsEmpty() || BookTitle == TitleKeyStr)
+		{
+			return false;   // the book went back since the line was picked, or its title has no words
+		}
+		Text.ReplaceInline(TEXT("{8}"), *BookTitle);
 	}
 	// the speaker's own place on screen if they have one up, else a free one
 	int32 Slot = INDEX_NONE;

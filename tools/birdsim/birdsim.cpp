@@ -1565,34 +1565,68 @@ namespace
 			Check(R, Diverted >= 4, "feed: starlings flying past divert to the feed and land by it");
 		}
 
-		// --- a thrown handful: pigeons come and peck it up ---
+		// --- a thrown handful: pigeons come and peck it up; somebody else's handful (a resident's crumbs) brings them
+		// down as well, but earns the player no trust ---
 		{
-			FWorld W;
-			V3 P(100.f, 100.f, 0.f);
-			Lone(W, "FeralPigeon", P);
-			W.Birds.clear();
-			W.Groups.clear();
-			const V3 Feet = Ground(W, P);
-			const int First = W.AddFlock(Pigeon, Ground(W, P + V3(45.f, -10.f, 0.f)), 10, 4.f);
-			const int Pile = W.AddPile(Ground(W, P + V3(6.f, 0.f, 0.f)), 1.f, Like);
-			int Pecking = 0;
-			for (int K = 0; K < 90 * 30; K++)
+			float Earned[2] = { 0.f, 0.f };
+			int Came[2] = { 0, 0 };
+			for (int Whose = 0; Whose < 2; Whose++)
 			{
-				Stand(W, Feet, false, false);
-				W.Step(1.f / 30.f);
-				W.Events.clear();
-				if (K == 40 * 30)
+				FWorld W;
+				V3 P(100.f, 100.f, 0.f);
+				Lone(W, "FeralPigeon", P);
+				W.Birds.clear();
+				W.Groups.clear();
+				const V3 Feet = Ground(W, P);
+				const int First = W.AddFlock(Pigeon, Ground(W, P + V3(45.f, -10.f, 0.f)), 10, 4.f);
+				const int Pile = W.AddPile(Ground(W, P + V3(6.f, 0.f, 0.f)), 1.f, Like, Whose == 1);
+				float Before = 0.f;
+				for (int I = First; I < First + 10; I++)
 				{
-					for (int I = First; I < First + 10; I++)
+					Before += W.Birds[I].Trust;
+				}
+				int Pecking = 0;
+				for (int K = 0; K < 90 * 30; K++)
+				{
+					Stand(W, Feet, false, false);
+					W.Step(1.f / 30.f);
+					W.Events.clear();
+					if (K == 40 * 30)
 					{
-						const FBird& B = W.Birds[I];
-						Pecking += B.Lure == Pile && (B.Pos - W.Piles[Pile].Pos).Len2D() < 1.f && !IsAirborne(B.Act);
+						for (int I = First; I < First + 10; I++)
+						{
+							const FBird& B = W.Birds[I];
+							Pecking += B.Lure == Pile && (B.Pos - W.Piles[Pile].Pos).Len2D() < 1.f && !IsAirborne(B.Act);
+						}
 					}
 				}
+				for (int I = First; I < First + 10; I++)
+				{
+					Earned[Whose] += W.Birds[I].Trust;
+				}
+				Earned[Whose] -= Before;
+				Came[Whose] = Pecking;
+				if (Whose == 0)
+				{
+					std::printf("feed: thrown handful: %d pigeons at it after 40 s, %.2f of the handful left after 90 s\n", Pecking, W.Piles[Pile].Food);
+					Check(R, Pecking >= 4, "feed: pigeons come to a thrown handful and peck at it");
+					Check(R, W.Piles[Pile].Food < 0.6f, "feed: they eat it up");
+				}
 			}
-			std::printf("feed: thrown handful: %d pigeons at it after 40 s, %.2f of the handful left after 90 s\n", Pecking, W.Piles[Pile].Food);
-			Check(R, Pecking >= 4, "feed: pigeons come to a thrown handful and peck at it");
-			Check(R, W.Piles[Pile].Food < 0.6f, "feed: they eat it up");
+			std::printf("feed: trust earned by ten pigeons at the player's handful %.3f, at somebody else's %.3f (%d came to it)\n", Earned[0], Earned[1], Came[1]);
+			// (a calm player near by is got used to either way: what the pecking itself adds is the player's handful's alone)
+			Check(R, Came[1] >= 4 && Earned[0] > Earned[1] + 0.5f, "feed: somebody else's crumbs bring the pigeons, but the pecking tames none for the player");
+			// a resident's pinch a minute from the same bench tops up the pile there, never a pile a pinch (at most a handful)
+			FWorld W2;
+			const V3 Spot(100.f, 100.f, 0.f);
+			const int First = W2.AddPile(Spot, 0.2f, Like, true);
+			bool bOne = true;
+			for (int K = 0; K < 15; K++)
+			{
+				bOne &= W2.AddPile(Spot + V3(0.3f, 0.f, 0.f), 0.2f, Like, true) == First;
+			}
+			const int Mine = W2.AddPile(Spot, 1.f, Like);
+			Check(R, bOne && W2.Piles[First].Food <= 1.f && Mine != First, "feed: a resident's pinches at one spot are one pile, the player's handful one of its own");
 		}
 
 		// --- flying round the player, never through ---
