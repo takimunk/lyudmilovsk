@@ -615,6 +615,15 @@ void ULyudYardGames::PromptByKey(const TCHAR* Key, int32 Arg)
 	const bool bYardLang = Key && YardPromptLang != LyudText::Language();
 	if (PromptKey == Key && PromptArg == Arg && !bYardLang)
 	{
+		// the same line: put back only when another prompt (a door, a bench) took the slot meanwhile and has let it go
+		if (Key && !LastPrompt.IsEmpty())
+		{
+			ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld());
+			if (UI && !UI->GetPromptOwner())
+			{
+				UI->SetPrompt(this, LastPrompt);
+			}
+		}
 		return;
 	}
 	if (bYardLang)
