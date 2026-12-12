@@ -1614,6 +1614,17 @@ float ULyudWinterPlay::PacksAt(const FVector& Feet) const
 void ULyudWinterPlay::TickSnow(AHeroCharacter* Hero, float Dt)
 {
 	ThrowCooldown = FMath::Max(0.f, ThrowCooldown - Dt);
+	// no snow in the town and nothing of it left (no ball in the air or in his hands, no crumbs, no fight, no snowman): the
+	// rest of the year this was a dozen lookups a frame for nothing. Its prompt line is let go once, as TickSnowman does.
+	if (SnowCm <= 0.f && ScoopT < 0.f && Rolling < 0 && M->Balls.empty() && Puffs.Num() == 0 && !M->Fight.bOn
+		&& M->Save.Snowmen.empty())
+	{
+		if (!bInSteam && !bNearDoor && bPrompt)
+		{
+			SetPrompt(FText());
+		}
+		return;
+	}
 	APlayerController* PC = Cast<APlayerController>(Hero->GetController());
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudInventory* Inv = ULyudInventory::Get(this);
@@ -1765,6 +1776,28 @@ void ULyudWinterPlay::TickBalls(AHeroCharacter* Hero, float Dt)
 	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
 	const FVector HeroAt = Hero->GetActorLocation();
 	const LyudWinterPlay::FParams& P = M->P;
+	// where the children are: asked of the life once a frame while a ball of his is in the air (each ball used to ask it
+	// of every child in the town)
+	KidSpots.Reset();
+	bool bHisBall = false;
+	for (const FBall& HisB : M->Balls)
+	{
+		bHisBall = bHisBall || HisB.Owner < 0;
+	}
+	if (bHisBall && People)
+	{
+		for (int32 Kid : Kids)
+		{
+			int32 Act = -1;
+			bool bDoing = false;
+			EPersonPose Pose = EPersonPose::Hidden;
+			FVector At;
+			if (People->GetActivityState(Kid, Act, bDoing, Pose, At) && Pose != EPersonPose::Hidden)
+			{
+				KidSpots.Add(MakeTuple(Kid, At, Pose != EPersonPose::Sit && Pose != EPersonPose::Sleep));
+			}
+		}
+	}
 	// the hit tests on him and on the children come before the world's: a wall or a fence between the ball and its mark
 	// keeps it off (it bursts on the wall below)
 	auto Clear = [this, Hero](const FVector& From, const FVector& To)
@@ -1796,13 +1829,11 @@ void ULyudWinterPlay::TickBalls(AHeroCharacter* Hero, float Dt)
 		}
 		else if (People)
 		{
-			for (int32 Kid : Kids)
+			for (const TTuple<int32, FVector, bool>& Spot : KidSpots)
 			{
-				int32 Act = -1;
-				bool bDoing = false;
-				EPersonPose Pose = EPersonPose::Hidden;
-				FVector At;
-				if (!People->GetActivityState(Kid, Act, bDoing, Pose, At) || Pose == EPersonPose::Hidden || FVector::DistSquared(At, Bc) > 9.0e4)
+				const int32 Kid = Spot.Get<0>();
+				const FVector& At = Spot.Get<1>();
+				if (FVector::DistSquared(At, Bc) > 9.0e4)
 				{
 					continue;
 				}
@@ -1849,14 +1880,10 @@ void ULyudWinterPlay::TickBalls(AHeroCharacter* Hero, float Dt)
 			// a ball of his landing near children at play draws them in
 			if (B.Owner < 0 && People)
 			{
-				for (int32 Kid : Kids)
+				for (const TTuple<int32, FVector, bool>& Spot : KidSpots)
 				{
-					int32 Act = -1;
-					bool bDoing = false;
-					EPersonPose Pose = EPersonPose::Hidden;
-					FVector At;
-					if (People->GetActivityState(Kid, Act, bDoing, Pose, At) && Pose != EPersonPose::Hidden && Pose != EPersonPose::Sit
-						&& Pose != EPersonPose::Sleep && FVector::Dist(At, Hit.ImpactPoint) < P.JoinM * 100.0 * 0.5)
+					const int32 Kid = Spot.Get<0>();
+					if (Spot.Get<2>() && FVector::Dist(Spot.Get<1>(), Hit.ImpactPoint) < P.JoinM * 100.0 * 0.5)
 					{
 						if (M->Fight.Join(P, Kid, WorldTime))
 						{

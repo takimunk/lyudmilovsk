@@ -107,7 +107,7 @@ Found on the first Mac run (2026-11-21) and fixed:
 * Saturn at x60 (a 4 px ball) was a dot: a picture is drawn when the whole picture (ring included) is over 6 px.
 
 Known limits: the moon is Europa, 14 degrees across, so from x12 its surface fills the field and the phase shows only
-at x3; at x60 its 4096 px map is blocky. The tube's horizon at x12 by day is mostly haze.
+at x3; at x60 its 4096 px map is blocky. Its face turns through the month by the real moon's libration (docs/sky_events.md). The tube's horizon at x12 by day is mostly haze.
 
 ## Not done yet
 

@@ -457,7 +457,7 @@ private:
 	void Note(const FText& What);
 
 	// --- mini-games
-	void BeginGame(int32 Thing, int32 Minutes, bool bSeated);
+	void BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 GameAct = -1);
 	void TickGame(AHeroCharacter* Hero, APlayerController* PC, bool bTalk, float DeltaTime);
 	/** The panel's texts (only when a beat, a round or the score changed) and its bar (every frame). */
 	void UpdateGamePanel(bool bTexts);

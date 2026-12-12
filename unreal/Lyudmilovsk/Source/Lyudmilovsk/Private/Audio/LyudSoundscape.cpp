@@ -390,9 +390,28 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("Ship"), TEXT("ship_rigging") }, { TEXT("Ship"), TEXT("ship_creak") }, { TEXT("Ship"), TEXT("ship_engine") },
 		{ TEXT("Ship"), TEXT("ship_telegraph") }, { TEXT("Ship"), TEXT("gulls_feed") },
 	};
+	// the groups of a place or a pastime (a few hundred takes the player may never hear in a game): only named here, each
+	// pool loaded by the first Pick that asks for it (LoadLazyPool). The town's own (animals, far sounds, the club, the
+	// cable car, the interiors, the radio, the fair, the diary, food, swimming...) load now, as before, so their first take
+	// never waits on a load; a lazy pool's first take waits for its load (a few small sounds) once.
+	static const TCHAR* const LazyGroups[] = { TEXT("Sailing"), TEXT("Ship"), TEXT("Europa"), TEXT("Winter"), TEXT("North"),
+		TEXT("Topi"), TEXT("Restaurant"), TEXT("Fishing") };
 	for (const auto& G : Groups)
 	{
 		FPool& P = Pools.FindOrAdd(FName(G[1]));
+		bool bLazy = false;
+		for (const TCHAR* L : LazyGroups)
+		{
+			bLazy |= FCString::Strcmp(L, G[0]) == 0;
+		}
+		if (bLazy)
+		{
+			if (P.Sounds.Num() == 0)
+			{
+				P.LazyGroup = G[0];
+			}
+			continue;
+		}
 		for (int32 N = 1; N <= 12; N++)
 		{
 			USoundBase* S = Load(FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d.S_%s_%02d"), G[0], G[1], N, G[1], N));
@@ -517,14 +536,44 @@ void ULyudSoundscapeSubsystem::UnloadPool(FName Id)
 	}
 }
 
+void ULyudSoundscapeSubsystem::LoadLazyPool(FName Id, FPool& P)
+{
+	const TCHAR* Group = P.LazyGroup;
+	// tried once: a pool whose sounds are not imported yet is not looked for again at every Pick
+	P.LazyGroup = nullptr;
+	if (!Group || P.Sounds.Num() > 0)
+	{
+		return;
+	}
+	const FString Name = Id.ToString();
+	for (int32 N = 1; N <= 12; N++)
+	{
+		USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d.S_%s_%02d"), Group, *Name, N, *Name, N), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!S)
+		{
+			break;
+		}
+		P.Sounds.Add(S);
+		CueRefs.Add(S);
+	}
+}
+
 USoundBase* ULyudSoundscapeSubsystem::Pick(FName Pool)
 {
 	FPool* P = Pools.Find(Pool);
+	if (P && P->LazyGroup)
+	{
+		LoadLazyPool(Pool, *P);
+	}
 	if (!P || P->Sounds.Num() == 0)
 	{
 		// a sound not made yet: the pool that stands in for it (Content/City/sound_alias.json; one step, never a chain)
 		const FName* StandIn = SoundAliases.Find(Pool);
 		P = StandIn ? Pools.Find(*StandIn) : nullptr;
+		if (P && P->LazyGroup)
+		{
+			LoadLazyPool(*StandIn, *P);
+		}
 		if (!P || P->Sounds.Num() == 0)
 		{
 			return nullptr;

@@ -50,7 +50,8 @@ world with an `ALyudSky`. Every 20 s it asks the model for tonight's sky (the ga
 and altitude go in as the moon; the weather's cloud cover):
 
 - **Meteors**: while the sun is 12° down and the cloud cover under 0.6, an `ALyudMeteors` of its own runs at
-  `ShowerPerHour + SporadicPerHour` (exponential gaps about the mean), streaking away from the shower's real radiant
+  `ShowerPerHour + SporadicPerHour` an hour of the calendar (at a fast clock the gaps shrink with it, never under 2 s;
+  the actor's end is in calendar seconds too) (exponential gaps about the mean), streaking away from the shower's real radiant
   (`ALyudMeteors::Configure`; the festival's Perseids keep their own actor). A meteor counts when the hero is outdoors
   and its middle is within 50° of the view: `observe meteor`; the first ever gives `night_sky/meteor` and the diary line,
   five of one shower in a night `night_sky/shower` and `observe shower`, `observe shower_<id>`.
@@ -69,5 +70,9 @@ and altitude go in as the moon; the weather's cloud cover):
 
 ## Next (not done)
 
-1. The eyepiece (`LyudScope::Draw` for the moon) takes the libration and the real phase.
+1. Done: the libration. Europa (the game's moon, drawn by the dome, which is what the eyepiece shows) already takes
+   its phase from the real sun and moon directions; its face now also turns by the real moon's libration
+   (`ALyudSky::UpdateSkyMaterial` puts `Moon(day)`'s longitude and latitude libration in `MoonLook.x`/`.w`, worked out
+   again every quarter hour of shown time; `tools/sky/sky_hlsl.py` MOON_HLSL turns the map by them). Seen once
+   `unreal/scripts/import_sky.py` rebuilds M_LyudSky on the Mac.
 2. The paper: tomorrow's shower, tonight's conjunction (`tools/paper/strings_src.py`).

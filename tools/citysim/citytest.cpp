@@ -1234,6 +1234,15 @@ static void GameChecks()
 	M.StartGameSeeded(Darts, 99999, A3);
 	CHECK(A1.Opponent == A2.Opponent && A1.ZoneAt == A2.ZoneAt && A1.Phase == A2.Phase && (A1.ZoneAt != A3.ZoneAt || A1.Phase != A3.Phase),
 		"a seed fixes the opponent and the zone; another seed moves them");
+	{
+		// the game is the act's Run chose, not always the thing's own (an alternative act with a game of its own)
+		FGameState Own, Chosen;
+		const int ChessAct = M.Things[(size_t)Chess].Act;
+		M.StartGameSeeded(Darts, 12345, Own, M.Things[(size_t)Darts].Act);
+		M.StartGameSeeded(Darts, 12345, Chosen, ChessAct);
+		CHECK(Own.Def == A1.Def && Own.Act == M.Things[(size_t)Darts].Act && Chosen.Def == M.Acts[(size_t)ChessAct].Game && Chosen.Act == ChessAct
+			&& Chosen.Thing == Darts, "a game started under a chosen act plays that act's game and counts under it");
+	}
 	Play(M, A1, true);
 	Play(M, A2, true);
 	CHECK(A1.bOver && A2.bOver && A1.Score == A2.Score && A1.OppScore == A2.OppScore && A1.Result == A2.Result, "played the same way, the same result (%d:%d %s)",

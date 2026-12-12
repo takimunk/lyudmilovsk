@@ -175,7 +175,9 @@ void AStarlingMurmuration::StartFlock()
 	PoseTransforms.SetNum(NumPoses);
 	Flock = MakePimpl<FStarlingFlock>(BirdCount, Params, FVector2f(AreaHalfSize), (uint32)FMath::Rand() | 1u);
 	Flock->GroundProbe = [this](float X, float Z) { return ProbeGround(X, Z); };
-	SampleGround();
+	GroundLand = SampleGround();
+	GroundRecheckIn = 2.f;
+	GroundRechecks = 3;
 	Accumulator = 0.f;
 	PeregrineClock = 0.f;
 	PeregrineUntil = -1.f;
@@ -186,12 +188,12 @@ void AStarlingMurmuration::StartFlock()
 }
 
 /** Heights of the ground under and around the roaming area, from line traces (sea level = the actor's Z). */
-void AStarlingMurmuration::SampleGround()
+int32 AStarlingMurmuration::SampleGround(bool bOnlyIfChanged)
 {
 	UWorld* World = GetWorld();
 	if (!World || !Flock)
 	{
-		return;
+		return 0;
 	}
 	// a wide margin, so the roost can be found on land beyond the area
 	const float Cell = 6.f, Margin = 150.f;
@@ -210,8 +212,13 @@ void AStarlingMurmuration::SampleGround()
 			Land += H > 0.5f;
 		}
 	}
+	if (bOnlyIfChanged && Land == GroundLand)
+	{
+		return Land;
+	}
 	Flock->SetGround(X0, Z0, Cell, NX, NZ, MoveTemp(Heights));
 	UE_LOG(LogTemp, Display, TEXT("StarlingMurmuration %s: %d birds, ground %dx%d, %d land cells"), *GetName(), BirdCount, NX, NZ, Land);
+	return Land;
 }
 
 /** The ground (or sea, 0) under sim (x, z), sim metres; the player is not ground. */
@@ -266,6 +273,14 @@ void AStarlingMurmuration::Tick(float DeltaSeconds)
 		StartFlock();
 	}
 	Flock->P = Params;
+	// the ground again at 2, 10 and 30 s: what streamed in after the start is land too (stops once a look finds the same land again)
+	if (GroundRechecks > 0 && (GroundRecheckIn -= DeltaSeconds) <= 0.f)
+	{
+		const int32 Was = GroundLand;
+		GroundLand = SampleGround(true);
+		GroundRechecks = GroundLand == Was && GroundLand > 0 ? 0 : GroundRechecks - 1;
+		GroundRecheckIn = GroundRechecks == 2 ? 8.f : 20.f;
+	}
 
 	if (bPeregrine)
 	{

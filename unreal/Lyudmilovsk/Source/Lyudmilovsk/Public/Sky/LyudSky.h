@@ -342,6 +342,10 @@ private:
 	float MoonLight01 = 0.f;
 	/** The ephemeris' own (geocentric) lit fraction, for the report. */
 	double MoonPhaseEphemeris = 0.0;
+	/** The real moon's optical libration (LyudSkyEvents::Moon, radians: longitude, latitude) that turns Europa's face on
+	 *  the dome (MoonLook.x, .w), worked out again only when the shown day has moved by a quarter hour. */
+	double LibrationDay = -1e9;
+	float LibrationLonRad = 0.f, LibrationLatRad = 0.f;
 	/** The ephemeris worked out at two times EphemerisStepSeconds of game time apart and interpolated between them
 	 *  (UpdateEphemeris): the sun and the moon move a few thousandths of a degree a second, and a straight line over
 	 *  the step is off by millionths of a degree. A jump of the clock or of the place works them out anew. */
