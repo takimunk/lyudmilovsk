@@ -1362,6 +1362,11 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		}
 		return;
 	}
+	// a radio's switch takes no time (its act's minutes were for the page of words the music now replaces)
+	if (O.Minutes > 0 && !O.bClosed && O.Act >= 0 && ActInstant.IsBound() && ActInstant.Execute(LyudCityThingsImpl::Str(Model->Acts[(size_t)O.Act].Id)))
+	{
+		O.Minutes = 0;
+	}
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	if (O.Price > 0 && (!Inv || !Inv->Spend(O.Price)))
 	{

@@ -354,7 +354,8 @@
    "radio_short",
    "singh_radio",
    "kettle_radio",
-   "note_radio"
+   "note_radio",
+   "farlight_radio"
   ],
   "request": [
    "look_records_hits"

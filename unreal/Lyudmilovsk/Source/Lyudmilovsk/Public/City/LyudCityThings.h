@@ -353,6 +353,10 @@ public:
 	 *  page shows (true + Line set; an empty Line shows no page). One listener (ULyudMusic), bound with a weak object. */
 	DECLARE_DELEGATE_RetVal_TwoParams(bool, FActHook, const FCityActInfo& /*Info*/, FText& /*Line*/);
 	FActHook ActHook;
+	/** Asked before an act's minutes pass: true for an act that is only a switch for its listener (a radio turned on or off:
+	 *  the clock does not move 10 minutes at every press). The act id with its "@role". One listener (ULyudMusic). */
+	DECLARE_DELEGATE_RetVal_OneParam(bool, FActInstant, const FString& /*Act*/);
+	FActInstant ActInstant;
 	/** More listeners asked after ActHook (when it didn't take the act): the instruments' sheet music (docs/instruments.md). */
 	void AddActHook(FActHook Hook) { MoreActHooks.Add(MoveTemp(Hook)); }
 	void RemoveActHooks(const void* Object) { MoreActHooks.RemoveAll([Object](const FActHook& H) { return H.IsBoundToObject(Object); }); }
