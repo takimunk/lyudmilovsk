@@ -1146,6 +1146,8 @@ def guitar():
         p.rod(top, (cx, 0.0, zt - 0.006), (cx, 0.0, zt + 0.002), r - 0.006, seg=seg)
     # the sound hole (a dark plug a little proud of the lid, under the strings) and the bridge with its saddle
     p.rod(dark, (-0.21, 0.0, -0.02), (-0.21, 0.0, 0.0045), 0.043, seg=12)
+    # its rosette: a pale ring round the hole, so the hole doesn't read as the fingerboard's rounded end
+    p.rod(bone, (-0.21, 0.0, -0.019), (-0.21, 0.0, 0.0035), 0.051, seg=14)
     p.box(dark, (-0.44, -0.075, -0.01), (-0.415, 0.075, 0.009))
     p.box(bone, (-0.431, -0.04, 0.0), (-0.425, 0.04, 0.013))
     # the neck out of the upper bout, the fingerboard over it and on over the lid to the hole, the nut
