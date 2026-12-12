@@ -936,6 +936,9 @@ def _living_drum(B, f, H, S, Y, Yphi, wall_s, free_s, cu, cv, SR, L, TP, up_poly
     with B.dress("living_supper", hours=(18.5, 21.5)):
         kit.plates(B, *hk._local(dx_, dy_, dyw, 0.0, -0.15), ttop, dyw, n=2)
         kit.glass(B, *hk._local(dx_, dy_, dyw, 0.4, -0.05), ttop, 0.0)
+    # ---- spots on this floor (a standing place by the table, one at the stair's head): the floor under the things here
+    B.spot("living_table", "stand", free_s(90, 1.5, 0)[:2] + (Z,), Yphi(90))
+    B.spot("living_stair_head", "stand", free_s(28, 4.3, 0)[:2] + (Z,), Yphi(208))
     # ---- things: seats, the bed, the picture, the window
     H.seat("living_sofa", sofa, 1)
     H.seat("living_armchair", arm)

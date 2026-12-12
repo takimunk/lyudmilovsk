@@ -307,7 +307,27 @@
    "yaw": 62.47119229084849
   },
   {
-   "id": "sbench_main_3",
+   "id": "living_table",
+   "kind": "stand",
+   "pos": [
+    -3.005,
+    13.865,
+    3.3
+   ],
+   "yaw": 212.47119229084848
+  },
+  {
+   "id": "living_stair_head",
+   "kind": "stand",
+   "pos": [
+    -0.081,
+    16.341,
+    3.3
+   ],
+   "yaw": 330.4711922908485
+  },
+  {
+   "id": "sbench_main_5",
    "kind": "bench",
    "pos": [
     -4.8,
