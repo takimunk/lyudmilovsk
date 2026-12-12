@@ -93,6 +93,7 @@ namespace LyudFriends
 		R.Tea = Ru["tea"].I(R.Tea);
 		R.Outing = Ru["outing"].I(R.Outing);
 		R.Festival = Ru["festival"].I(R.Festival);
+		R.Circle = Ru["circle"].I(R.Circle);
 		R.FestivalLevel = Ru["festival_level"].I(R.FestivalLevel);
 		R.Chat = Ru["chat"].I(R.Chat);
 		R.ChatAnswer = Ru["chat_answer"].I(R.ChatAnswer);
@@ -508,6 +509,21 @@ namespace LyudFriends
 		return Add(Key, Day, Data.R.Festival);
 	}
 
+	int FModel::Circle(const std::string& Key, int Day)
+	{
+		if (Key.empty())
+		{
+			return 0;
+		}
+		FBond& B = At(Key, Day);
+		if (B.CircleDay == Day)
+		{
+			return 0;
+		}
+		B.CircleDay = Day;
+		return Add(Key, Day, Data.R.Circle);
+	}
+
 	int FModel::Chatted(const std::string& Key, int Day)
 	{
 		FBond& B = At(Key, Day);
@@ -632,9 +648,9 @@ namespace LyudFriends
 		{
 			const FBond& B = KV.second;
 			char Buf[512];
-			std::snprintf(Buf, sizeof Buf, "%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d", B.Points, B.FirstDay, B.LastDay,
+			std::snprintf(Buf, sizeof Buf, "%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d", B.Points, B.FirstDay, B.LastDay,
 				B.GreetDay, B.HeardDay, B.HeardToday, B.VisitDay, B.GiftDay, B.BenchDay, B.Cards, B.Teas, B.Outings, B.Benches, B.Gifts,
-				B.CardDay, B.TeaDay, B.TeaHour, B.TeaLast, B.OutingDay, B.OutingLast, B.LevelShown, B.FestDay, B.ChatDay, B.ChatToday, B.Chats);
+				B.CardDay, B.TeaDay, B.TeaHour, B.TeaLast, B.OutingDay, B.OutingLast, B.LevelShown, B.FestDay, B.ChatDay, B.ChatToday, B.Chats, B.CircleDay);
 			Out["b." + KV.first] = std::string(Buf) + "|" + B.Nick + "|" + Join(B.Quests, ',') + "|" + Join(B.Loves, ',');
 		}
 	}
@@ -671,6 +687,7 @@ namespace LyudFriends
 				B.ChatToday = std::atoi(N[23].c_str());
 				B.Chats = std::atoi(N[24].c_str());
 			}
+			B.CircleDay = N.size() > 25 ? std::atoi(N[25].c_str()) : -1;    // (and from before the circles have 25)
 			if (Parts.size() > 1)
 			{
 				B.Nick = Parts[1];

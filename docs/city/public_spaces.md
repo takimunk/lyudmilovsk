@@ -45,7 +45,7 @@ only up close: Maple, Rowan, SilverBirch, WeepingBirch, BlackAlder, Apple), the 
   flowerbed kerb, pond kerb, stage, stall, carousel, swings, slide, climbing dome, seesaw, sand pit, the fountain's
   stone). Colours are vertex colours, roughness in their alpha; one material for all: `/Game/City/M_CityProp`
   (`unreal/scripts/make_city_materials.py`: slab, sett, board, masonry, gravel and rubber patterns drawn from UV0
-  metres, lamp glass glowing from UV2 x `Glow`).
+  metres, lamp glass glowing from UV2.x x `Glow`, warm white or, by UV2.y, the glass's own colour).
 - **Props** are instanced (one set per kind and variant); the beach's summer things are their own sets, hidden out
   of season. Small props cast no distance-field or GI; nothing is updated per frame.
 - **Paving and steps** (the layout's `boxes`) are merged into one mesh per skin and 100 m cell at their true sizes (so

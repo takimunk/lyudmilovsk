@@ -62,6 +62,10 @@
       "rumour": "sing"
      },
      {
+      "k": "city.ask.town_talk.circle",
+      "rumour": "circle"
+     },
+     {
       "k": "city.ask.town_talk.film",
       "rumour": "film"
      },

@@ -17,8 +17,10 @@
 # Without them (a checkout without LFS has only pointer files) the rows that need the animals' grid (animalsim, barksim,
 # mannersim) are SKIP "needs LFS", not run: some of them would exit 0 having checked nothing.
 # Known on main: birdsim test ~6 failures; instrumentsim's cost check (< 60 ms) can fail on a loaded machine;
-# gen.town_life does not give the committed town back here (not even at the commit that wrote it: another shuffle of
-# jobs and friends), so do not commit its output from this row; check_data and check_localization list data problems.
+# check_data and check_localization list data problems. gen.town_life runs town_life.py --addons: the post-steps over the
+# committed town, which must leave it as it is. The seeded town under them is not made again (a full town_life.py run
+# gives another shuffle of homes, jobs and friends, not even the committed one at the commit that wrote it): never
+# commit a full run's output.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT" || exit 1
@@ -195,6 +197,8 @@ suite peoplesim.town              - bash tools/peoplesim/run.sh town
 suite peoplesim.weather           - bash tools/peoplesim/run.sh weather
 suite peoplesim.bookclub          - bash tools/peoplesim/run.sh bookclub
 suite peoplesim.sailing           slow bash tools/peoplesim/run.sh sailing
+suite peoplesim.wfair             - bash tools/peoplesim/run.sh wfair
+suite peoplesim.festcrowd         - bash tools/peoplesim/run.sh festcrowd
 suite peoplesim.cruise            - bash tools/peoplesim/run.sh cruise
 suite peoplesim.day               - bash tools/peoplesim/run.sh day 6 2
 suite peoplesim.summary           slow bash tools/peoplesim/run.sh summary
@@ -244,6 +248,7 @@ suite cityplan.test               - bash tools/cityplan/run.sh
 suite citysim.test                - bash tools/citysim/run.sh
 suite countersim.test             - bash tools/countersim/run.sh
 suite daylog.test                 - bash tools/daylog/run.sh
+suite funfairsim.test             - bash tools/funfairsim/run.sh
 suite instrumentsim.test          - bash tools/instrumentsim/run.sh
 suite kitesim.test                - bash tools/kitesim/run.sh
 suite lighthousesim.test          - bash tools/lighthousesim/run.sh test
@@ -263,9 +268,10 @@ generator gen.city_plan       "$CONTENT/City/city_plan.json"                    
 generator gen.academ_fountain "$CONTENT/Academgorodok/fountain.json"             python3 tools/academ_fountain.py
 generator gen.academ_wires    "$CONTENT/BirdsData/wires.json"                    python3 tools/academ_wires.py
 generator gen.restaurant_seats "$CONTENT/Restaurant/seats.json"                  python3 tools/restaurant/seats.py
-# (town_life.py also runs its add-ons and build_reading.py: the pets' and the book club's files are its output too, and
-# the sailing school's members in City/sailing.json, which sailing_people.py binds to the town it is given)
-generator gen.town_life       "$CONTENT/PeopleData $CONTENT/Localization/town $CONTENT/AnimalsData/pets.json $CONTENT/Localization/pets $CONTENT/Reading/reading.json $CONTENT/City/sailing.json" python3 tools/town/town_life.py
+# (the town's post-steps, build_reading.py and sailing_people.py among them, over the committed town: the pets' and the
+# book club's files are their output too, and the sailing school's members in City/sailing.json, which sailing_people.py
+# binds to the town it is given. Not the seeded town itself: see "Known on main" at the top)
+generator gen.town_life       "$CONTENT/PeopleData $CONTENT/Localization/town $CONTENT/AnimalsData/pets.json $CONTENT/Localization/pets $CONTENT/Reading/reading.json $CONTENT/Localization/reading $CONTENT/City/sailing.json" python3 tools/town/town_life.py --addons
 generator gen.barks           "$CONTENT/Dialogue/town_barks.txt $CONTENT/Localization/barks" python3 tools/barks/build_barks.py
 generator gen.letters         "$CONTENT/Letters/letters.json $CONTENT/Localization/letters" python3 tools/letters/build_letters.py
 generator gen.friends         "$CONTENT/PeopleData/friends.json $CONTENT/Localization/friends" python3 tools/friends/build_friends.py
@@ -286,6 +292,7 @@ suite railway.check           - python3 tools/railway.py --check
 suite transport.check         - python3 tools/transport.py --check
 suite sailing.check           - python3 tools/sailing/sailing.py --check
 suite sailing_people.check    - python3 tools/sailing/sailing_people.py --check
+suite weekend_fair.check      - python3 tools/town/weekend_fair.py --check
 
 # --- 3. the data's cross-checks and the string tables -----------------------------------------------------------------
 suite check_data              - python3 tools/check_data.py

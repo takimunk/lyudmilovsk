@@ -109,7 +109,13 @@ public:
 
 private:
 	struct FTreeCell { float Leafy = 0.f, Conifer = 0.f; };
-	struct FPool { TArray<TObjectPtr<USoundBase>> Sounds; int32 Last = -1; };
+	/**
+	 * A pool's takes. A pool of a place or a pastime the player may never reach (the yacht school, the ship, Europa, winter
+	 * play...) is only named at the start (LazyGroup) and loaded by the first Pick that asks for it.
+	 */
+	struct FPool { TArray<TObjectPtr<USoundBase>> Sounds; int32 Last = -1; const TCHAR* LazyGroup = nullptr; };
+	/** Loads a pool named at the start but not loaded yet (its takes kept by CueRefs, as the start's are). */
+	void LoadLazyPool(FName Id, FPool& P);
 
 	UPROPERTY(Transient) TObjectPtr<AActor> Holder;
 	UPROPERTY(Transient) TObjectPtr<ULyudAmbienceSynth> Bed;
@@ -136,6 +142,17 @@ private:
 	TMap<FName, FName> SoundAliases;
 	bool bSoundAliasesRead = false;
 	void LoadAliases();
+
+	/** The loops AttachLoop started that are still alive, each with the volume its caller asked for and the multiplier it
+	 *  was last given (asked volume x Master x Effects): when the sliders' product changes, every loop still at that
+	 *  multiplier gets the new one (a caller that sets its loop's multiplier itself has moved it and is left alone). Weak:
+	 *  the callers own and release their loops; dead entries are dropped when the sliders change and before the array grows. */
+	struct FHeldLoop { TWeakObjectPtr<UAudioComponent> Loop; float Asked = 1.f; float Given = 0.f; };
+	TArray<FHeldLoop> HeldLoops;
+	/** Master x Effects as HeldLoops were last given it (-1: none yet). */
+	float HeldLoopSliders = -1.f;
+	/** Tick, SetVolumes: gives the held loops the sliders' product if it changed since the last time. */
+	void FollowLoopSliders();
 
 	// what the bed hears, refreshed at a few Hz
 	FVector Listener = FVector::ZeroVector;

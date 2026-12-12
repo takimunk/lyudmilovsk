@@ -2,7 +2,9 @@
 tools/railsim/rail_sounds.py:
 
   python3 tools/ship/ship_sounds.py            -> audio/sfx/ship/<id>_01.wav (+ .json sidecar, loop flag)
-  python3 tools/ship/ship_sounds.py --check    also checks every file: level, no clipping, the loops' seams
+  python3 tools/ship/ship_sounds.py --check    writes nothing: builds every sound in memory, checks it (level, no
+                                               clipping, the loops' seams) and compares it with the committed file
+                                               (the bytes, or the LFS pointer's oid when the wav is not fetched)
 
 then unreal/scripts/import_cruise.sh imports them (IMPORT_ONLY=sfx/ship/ import_audio.py) into /Game/Audio/Ship, the
 pools of ULyudSoundscapeSubsystem's group "Ship" (ULyudCruiseScenery and the ship's acts play them).
@@ -18,6 +20,8 @@ pools of ULyudSoundscapeSubsystem's group "Ship" (ULyudCruiseScenery and the shi
   ship_telegraph  the engine telegraph: the ratchet and its two bells
   gulls_feed    gulls squabbling over thrown food (6 s)
 """
+import hashlib
+import io
 import json
 import math
 import os
@@ -34,16 +38,45 @@ OUT = os.path.join(REPO, "audio", "sfx", "ship")
 SR = 44100
 RNG = np.random.default_rng(1962)
 MADE = []
+CHECK = "--check" in sys.argv
+STALE = []
+
+
+def committed_sha256(path):
+    """sha256 of the committed file: its LFS pointer's oid when only the pointer is checked out, else of its bytes;
+    None when it is missing."""
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError:
+        return None
+    if data.startswith(b"version https://git-lfs.github.com/spec/v1"):
+        for line in data.decode("ascii", "replace").splitlines():
+            if line.startswith("oid sha256:"):
+                return line.split(":", 1)[1].strip()
+    return hashlib.sha256(data).hexdigest()
+
+
+def put(path, data):
+    """Writes data, or under --check only compares it with the committed file."""
+    if CHECK:
+        if committed_sha256(path) != hashlib.sha256(data).hexdigest():
+            STALE.append(os.path.relpath(path, REPO))
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
 
 
 def write(name, x, loop=False, gain=0.85):
-    os.makedirs(OUT, exist_ok=True)
     x = np.asarray(x, dtype=np.float64)
     peak = np.max(np.abs(x)) or 1.0
     x = x / peak * gain
-    write_pcm16(os.path.join(OUT, name + ".wav"), x, SR)
-    with open(os.path.join(OUT, name + ".json"), "w") as f:
-        json.dump({"id": name, "source": "tools/ship/ship_sounds.py", "loop": loop, "seconds": round(len(x) / SR, 3)}, f)
+    buf = io.BytesIO()
+    write_pcm16(buf, x, SR)
+    put(os.path.join(OUT, name + ".wav"), buf.getvalue())
+    put(os.path.join(OUT, name + ".json"), json.dumps(
+        {"id": name, "source": "tools/ship/ship_sounds.py", "loop": loop, "seconds": round(len(x) / SR, 3)}).encode("utf-8"))
     MADE.append((name, x, loop))
     print("SHIPSOUND %s %.2f s%s" % (name, len(x) / SR, " loop" if loop else ""))
 
@@ -296,8 +329,10 @@ def check():
         ok = peak <= 0.86 and rms > 0.02 and (not loop or seam <= max(step, 0.02))
         print("SHIPSOUNDCHECK %-18s peak %.2f rms %.3f%s %s" % (name, peak, rms, " seam %.3f (largest step inside %.3f)" % (seam, step) if loop else "", "ok" if ok else "FAIL"))
         bad += 0 if ok else 1
-    if bad:
-        raise SystemExit("SHIPSOUNDCHECK: %d failed" % bad)
+    for path in STALE:
+        print("SHIPSOUNDCHECK %s differs from this run (rerun without --check)" % path)
+    if bad or STALE:
+        raise SystemExit("SHIPSOUNDCHECK: %d failed, %d stale" % (bad, len(STALE)))
 
 
 def main():
@@ -311,7 +346,7 @@ def main():
     rigging()
     creak()
     gulls()
-    if "--check" in sys.argv:
+    if CHECK:
         check()
 
 

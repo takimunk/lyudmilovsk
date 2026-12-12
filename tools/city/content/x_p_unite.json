@@ -1,5 +1,5 @@
 {
- "_doc": "Unite block (P-UNITE), second pass: the lobbies lived in (mail, boards, concierge talk, hats, bicycle, pram, plants), the shopping street at mid-height (bakery, haberdashery, news, grocery, toys, barber, a games room with five games), the roof terrace (paddling pool, deck chairs by day and night sky, running track and lap board, badminton, kindergarten sandbox), and Priya Tulegenova's duplex flat 5-12 (entered by a stair down from the street): the postcard album story on the lobby and street boards over game days 0-8+; regulars Gennady Sorokin and Rafael Benitez; quests home_tulegenova and un_pingpong.",
+ "_doc": "Unite block (P-UNITE), second pass: the lobbies lived in (mail, boards, concierge talk, hats, bicycle, pram, plants), the shopping street at mid-height (bakery, haberdashery, news, grocery, toys, barber, a games room with five games), the roof terrace (paddling pool, deck chairs by day and night sky, running track and lap board, badminton, kindergarten sandbox), and Priya Tulegenova's duplex flat 5-12 (entered by a stair down from the street): the postcard album story on the lobby and street boards over game days 0-8+; regulars Gennady Sorokin and Rafael Benitez; quests home_tulegenova and un_pingpong. Third pass (2026-12-12): Priya's flat made a true duplex (the living room double-height at a two-storey window, a gallery with her letter desk over it, the bedroom moved to the back, a china cabinet), the house services behind the barber's (a self-service laundry with a folding job for a sweet, a drying rail, notices; the post window with a shop, parcels, P.O. boxes, forms), the barber's shelf and waiting bench, and on the roof a sun deck with loungers and parasols, a clock for the lap (the lap tells the time), the splash in the paddling pool in May-September, the sculpted stack and an hourglass air intake, the panorama's own words; quest un_parcel (the desk's notice, the post window, the red napkin).",
  "acts": {
   "un_mail": {
    "prompt": "city.un.p.mail",
@@ -296,7 +296,8 @@
     "city.un.hours.1",
     "city.un.hours.2",
     "city.un.hours.3",
-    "city.un.hours.4"
+    "city.un.hours.4",
+    "city.un.hours.5"
    ],
    "minutes": 2
   },
@@ -745,7 +746,7 @@
    ]
   },
   "un_pool": {
-   "prompt": "city.un.p.pool",
+   "prompt": "city.un.p.splash",
    "lines": [
     {
      "k": "city.un.pool.1",
@@ -770,6 +771,21 @@
      "h": [
       12,
       15
+     ]
+    },
+    {
+     "k": "city.un.splash.1",
+     "h": [
+      10,
+      18
+     ],
+     "weather": "warm"
+    },
+    {
+     "k": "city.un.splash.2",
+     "h": [
+      8,
+      21
      ]
     }
    ],
@@ -839,6 +855,34 @@
    "target": "un_track",
    "lines": [
     {
+     "k": "city.un.lap.1",
+     "h": [
+      6,
+      12
+     ]
+    },
+    {
+     "k": "city.un.lap.2",
+     "h": [
+      12,
+      18
+     ]
+    },
+    {
+     "k": "city.un.lap.3",
+     "h": [
+      18,
+      22
+     ]
+    },
+    {
+     "k": "city.un.lap.4",
+     "h": [
+      22,
+      6
+     ]
+    },
+    {
      "k": "city.un.track.1",
      "h": [
       6,
@@ -867,7 +911,9 @@
       6
      ]
     }
-   ]
+   ],
+   "prompt": "city.un.p.lap",
+   "minutes": 6
   },
   "un_laps": {
    "prompt": "city.act.look.prompt",
@@ -1005,6 +1051,366 @@
     },
     {
      "k": "city.un.closed.flat"
+    }
+   ]
+  },
+  "un_wash": {
+   "prompt": "city.un.p.wash",
+   "minutes": 40,
+   "price": 5,
+   "sound": "washer_hum",
+   "lines": [
+    {
+     "k": "city.un.wash.1",
+     "h": [
+      6,
+      10
+     ]
+    },
+    {
+     "k": "city.un.wash.2",
+     "h": [
+      10,
+      18
+     ]
+    },
+    {
+     "k": "city.un.wash.3",
+     "h": [
+      18,
+      6
+     ]
+    },
+    {
+     "k": "city.un.wash.4",
+     "d": "sat"
+    },
+    {
+     "k": "city.un.wash.5",
+     "weather": "rain"
+    }
+   ]
+  },
+  "un_fold": {
+   "prompt": "city.un.p.fold",
+   "minutes": 15,
+   "sound": "sheets_rustle",
+   "give": [
+    [
+     "candy",
+     1
+    ]
+   ],
+   "daily": 1,
+   "lines": [
+    "city.un.fold.1",
+    "city.un.fold.2",
+    "city.un.fold.3"
+   ]
+  },
+  "un_rail": {
+   "prompt": "city.un.p.rail",
+   "minutes": 2,
+   "sound": "hanger_clink",
+   "lines": [
+    "city.un.rail.1",
+    "city.un.rail.2",
+    "city.un.rail.3"
+   ]
+  },
+  "un_lbench": {
+   "prompt": "city.act.sit.prompt",
+   "pose": "sit",
+   "minutes": 10,
+   "any_hour": true,
+   "lines": [
+    "city.un.lbench.1",
+    "city.un.lbench.2"
+   ]
+  },
+  "un_lboard": {
+   "prompt": "city.act.look.prompt",
+   "rotate": "daily",
+   "minutes": 2,
+   "lines": [
+    {
+     "k": "city.un.lboard.1",
+     "before": 3
+    },
+    {
+     "k": "city.un.lboard.2",
+     "after": 3,
+     "before": 6
+    },
+    {
+     "k": "city.un.lboard.3",
+     "after": 6
+    },
+    "city.un.lboard.4"
+   ]
+  },
+  "un_post_parcel": {
+   "prompt": "city.un.p.parcel_ask",
+   "minutes": 3,
+   "sound": "stamp_thump",
+   "lines": [
+    {
+     "k": "city.un.parcel.1",
+     "once": true
+    },
+    "city.un.parcel.2",
+    "city.un.parcel.3"
+   ]
+  },
+  "un_poboxes": {
+   "prompt": "city.un.p.poboxes",
+   "minutes": 1,
+   "sound": "drawer_slide",
+   "lines": [
+    "city.un.pob.1",
+    "city.un.pob.2",
+    "city.un.pob.3"
+   ]
+  },
+  "un_forms": {
+   "prompt": "city.un.p.forms",
+   "minutes": 5,
+   "sound": "pencil_scratch",
+   "lines": [
+    "city.un.forms.1",
+    "city.un.forms.2",
+    "city.un.forms.3"
+   ]
+  },
+  "un_barber_shelf": {
+   "prompt": "city.un.p.barber_shelf",
+   "minutes": 2,
+   "lines": [
+    "city.un.bshelf.1",
+    "city.un.bshelf.2",
+    "city.un.bshelf.3"
+   ]
+  },
+  "un_barber_wait": {
+   "prompt": "city.act.sit.prompt",
+   "pose": "sit",
+   "minutes": 10,
+   "any_hour": true,
+   "lines": [
+    "city.un.bwait.1",
+    "city.un.bwait.2"
+   ]
+  },
+  "un_t_desk": {
+   "prompt": "city.un.p.desk",
+   "minutes": 3,
+   "sound": "drawer_slide",
+   "lines": [
+    {
+     "k": "city.un.desk.1",
+     "once": true
+    },
+    "city.un.desk.2",
+    "city.un.desk.3",
+    "city.un.desk.4"
+   ]
+  },
+  "un_t_china": {
+   "prompt": "city.un.p.china",
+   "minutes": 2,
+   "sound": "cup_clink",
+   "lines": [
+    "city.un.china.1",
+    "city.un.china.2",
+    "city.un.china.3"
+   ]
+  },
+  "un_t_parcel": {
+   "prompt": "city.un.p.parcel_put",
+   "minutes": 2,
+   "sound": "paper_rustle",
+   "lines": [
+    "city.un.tparcel.1",
+    "city.un.tparcel.2",
+    "city.un.tparcel.3"
+   ]
+  },
+  "un_pool_closed": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.un.closed.pool",
+     "date": [
+      "05-01",
+      "09-30"
+     ]
+    },
+    {
+     "k": "city.un.pool.winter",
+     "date": [
+      "10-01",
+      "04-30"
+     ]
+    }
+   ]
+  },
+  "un_lounger": {
+   "prompt": "city.un.p.lounger",
+   "pose": "lie",
+   "fade": true,
+   "minutes": 30,
+   "any_hour": true,
+   "sound": "wind_soft",
+   "lines": [
+    {
+     "k": "city.un.lounger.1",
+     "h": [
+      5,
+      11
+     ]
+    },
+    {
+     "k": "city.un.lounger.2",
+     "h": [
+      11,
+      17
+     ]
+    },
+    {
+     "k": "city.un.lounger.3",
+     "h": [
+      17,
+      21
+     ]
+    },
+    {
+     "k": "city.un.lounger.4",
+     "h": [
+      21,
+      5
+     ]
+    },
+    {
+     "k": "city.un.lounger.5",
+     "weather": "rain"
+    },
+    {
+     "k": "city.un.lounger.6",
+     "h": [
+      10,
+      18
+     ],
+     "weather": "warm"
+    }
+   ]
+  },
+  "un_stack": {
+   "prompt": "city.un.p.stack",
+   "minutes": 2,
+   "sound": "wind_soft",
+   "lines": [
+    "city.un.stack.1",
+    {
+     "k": "city.un.stack.2",
+     "h": [
+      6,
+      11
+     ]
+    },
+    {
+     "k": "city.un.stack.3",
+     "h": [
+      17,
+      21
+     ]
+    },
+    {
+     "k": "city.un.stack.4",
+     "h": [
+      21,
+      6
+     ]
+    }
+   ]
+  },
+  "un_intake": {
+   "prompt": "city.un.p.intake",
+   "minutes": 2,
+   "sound": "wind_soft",
+   "lines": [
+    "city.un.intake.1",
+    {
+     "k": "city.un.intake.2",
+     "h": [
+      7,
+      9
+     ]
+    },
+    {
+     "k": "city.un.intake.3",
+     "h": [
+      19,
+      23
+     ]
+    }
+   ]
+  },
+  "un_panorama": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 3,
+   "sound": "wind_soft",
+   "lines": [
+    {
+     "k": "city.un.pan.1",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.un.pan.2",
+     "h": [
+      21,
+      6
+     ]
+    },
+    {
+     "k": "city.un.pan.3",
+     "weather": "fog"
+    }
+   ]
+  }
+ },
+ "shops": {
+  "un_post": {
+   "role": "seller",
+   "goods": [
+    {
+     "item": "postcard",
+     "price": 4,
+     "count": 12
+    },
+    {
+     "item": "postcard_set",
+     "price": 30,
+     "count": 3
+    },
+    {
+     "item": "stamp_packet",
+     "price": 10,
+     "count": 6
+    },
+    {
+     "item": "notebook",
+     "price": 14,
+     "count": 4
+    },
+    {
+     "item": "daily_paper",
+     "price": 5,
+     "count": 8
     }
    ]
   }
@@ -1255,7 +1661,14 @@
     8,
     21
    ],
-   "closed": "city.un.closed.pool"
+   "months": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "closed": "un_pool_closed"
   },
   "P-UNITE/roof_deck_1": {
    "act": "un_deck"
@@ -1355,6 +1768,110 @@
      }
     ]
    }
+  },
+  "P-UNITE/laundry_wash": {
+   "act": "un_wash",
+   "hours": [
+    7,
+    22
+   ],
+   "closed": "city.un.closed.laundry"
+  },
+  "P-UNITE/laundry_wash_2": {
+   "act": "un_wash",
+   "hours": [
+    7,
+    22
+   ],
+   "closed": "city.un.closed.laundry"
+  },
+  "P-UNITE/laundry_fold": {
+   "act": "un_fold",
+   "hours": [
+    7,
+    22
+   ],
+   "closed": "city.un.closed.laundry"
+  },
+  "P-UNITE/laundry_rail": {
+   "act": "un_rail"
+  },
+  "P-UNITE/laundry_bench": {
+   "act": "un_lbench"
+  },
+  "P-UNITE/laundry_board": {
+   "act": "un_lboard"
+  },
+  "P-UNITE/post_window": {
+   "hours": [
+    9,
+    20
+   ],
+   "days": "mon-sat",
+   "closed": "city.un.closed.post"
+  },
+  "P-UNITE/post_parcels": {
+   "act": "un_post_parcel",
+   "hours": [
+    9,
+    20
+   ],
+   "days": "mon-sat",
+   "closed": "city.un.closed.post"
+  },
+  "P-UNITE/post_boxes": {
+   "act": "un_poboxes"
+  },
+  "P-UNITE/post_forms": {
+   "act": "un_forms"
+  },
+  "P-UNITE/barber_shelf": {
+   "act": "un_barber_shelf"
+  },
+  "P-UNITE/barber_bench": {
+   "act": "un_barber_wait"
+  },
+  "P-UNITE/tul_desk": {
+   "act": "un_t_desk",
+   "hours": [
+    9,
+    22
+   ],
+   "closed": "city.un.closed.flat"
+  },
+  "P-UNITE/tul_china": {
+   "act": "un_t_china",
+   "hours": [
+    9,
+    22
+   ],
+   "closed": "city.un.closed.flat"
+  },
+  "P-UNITE/tul_parcel": {
+   "act": "un_t_parcel",
+   "hours": [
+    9,
+    22
+   ],
+   "closed": "city.un.closed.flat"
+  },
+  "P-UNITE/roof_lounger_1": {
+   "act": "un_lounger"
+  },
+  "P-UNITE/roof_lounger_2": {
+   "act": "un_lounger"
+  },
+  "P-UNITE/roof_lounger_3": {
+   "act": "un_lounger"
+  },
+  "P-UNITE/roof_stack": {
+   "act": "un_stack"
+  },
+  "P-UNITE/roof_intake": {
+   "act": "un_intake"
+  },
+  "P-UNITE/roof_panorama": {
+   "act": "un_panorama"
   }
  },
  "regulars": {
@@ -1463,6 +1980,66 @@
      }
     }
    ]
+  },
+  {
+   "id": "un_parcel",
+   "kind": "side",
+   "start_on": {
+    "event": "visit",
+    "target": "P-UNITE"
+   },
+   "stages": [
+    {
+     "id": "slip",
+     "objectives": [
+      {
+       "id": "slip",
+       "event": "do",
+       "target": "un_t_desk"
+      }
+     ]
+    },
+    {
+     "id": "post",
+     "objectives": [
+      {
+       "id": "post",
+       "event": "do",
+       "target": "un_post_parcel"
+      }
+     ]
+    },
+    {
+     "id": "home",
+     "objectives": [
+      {
+       "id": "home",
+       "event": "do",
+       "target": "un_t_parcel"
+      }
+     ],
+     "reward": {
+      "items": {
+       "apple": 2
+      },
+      "rubles": 30
+     }
+    }
+   ]
   }
- ]
+ ],
+ "dev_points": {
+  "un_post": {
+   "thing": "P-UNITE/post_parcels",
+   "name": "city.un.dev.post"
+  },
+  "un_gallery": {
+   "thing": "P-UNITE/tul_desk",
+   "name": "city.un.dev.gallery"
+  },
+  "un_sundeck": {
+   "thing": "P-UNITE/roof_lounger_2",
+   "name": "city.un.dev.sundeck"
+  }
+ }
 }

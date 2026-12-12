@@ -22,6 +22,7 @@
 #include "HeroSeat.h"
 #include "HeroShadowMesh.h"
 #include "LyudInventory.h"
+#include "Sailing/LyudDinghy.h"
 #include "Sea/LyudSwim.h"
 #include "UI/LyudGraphics.h"
 #include "World/LyudLadder.h"
@@ -49,6 +50,11 @@ namespace
 	{
 		return FRotator::NormalizeAxis(A);
 	}
+}
+
+ULyudSwimComponent* AHeroCharacter::GetSwim() const
+{
+	return Swim;
 }
 
 AHeroCharacter::AHeroCharacter()
@@ -211,6 +217,11 @@ UHeroReachComponent* AHeroCharacter::FindReach() const
 	return FindCachedComponent(this, ReachCache, ReachScanCount);
 }
 
+ULyudLadderClimber* AHeroCharacter::FindClimber() const
+{
+	return FindCachedComponent(this, ClimberCache, ClimberScanCount);
+}
+
 bool AHeroCharacter::IsOnBike() const
 {
 	const UHeroBikeComponent* B = FindBike();
@@ -225,11 +236,12 @@ bool AHeroCharacter::IsLeadingBike() const
 
 bool AHeroCharacter::IsHandTaken() const
 {
-	if (IsOnBike() || IsLeadingBike() || (Swim && Swim->IsSwimming()))
+	// (at a dinghy's helm: the tiller and the sheet; the left button there lets the sheet fly, Q and E move his weight)
+	if (IsOnBike() || IsLeadingBike() || (Swim && Swim->IsSwimming()) || ALyudDinghy::HeroBoat(this))
 	{
 		return true;
 	}
-	const ULyudLadderClimber* Climber = FindCachedComponent(this, ClimberCache, ClimberScanCount);
+	const ULyudLadderClimber* Climber = FindClimber();
 	return Climber && Climber->IsOnLadder();
 }
 
@@ -253,7 +265,7 @@ void AHeroCharacter::OnJumpPressed()
 		return;
 	}
 	// on a ladder Space lets go (ULyudLadderSubsystem); a scripted climb ignores it
-	if (const ULyudLadderClimber* Climber = FindComponentByClass<ULyudLadderClimber>(); Climber && Climber->IsOnLadder())
+	if (const ULyudLadderClimber* Climber = FindClimber(); Climber && Climber->IsOnLadder())
 	{
 		return;
 	}
@@ -264,16 +276,27 @@ void AHeroCharacter::OnMove(const FInputActionValue& Value)
 {
 	// as the template, but along the look (the body turns on its own)
 	const FVector2D V = Value.Get<FVector2D>();
+	// a page is up or something else holds the walk (the controller ignores the move input, but this action still fires):
+	// the keys pressed there are the page's (A / D turn the diary's leaves, W / S pick a row in a shop), not the bars and
+	// pedals of the bicycle under him nor a climb up the rungs. The walk and the strokes below are held by the controller.
+	const APlayerController* HeldPC = Cast<APlayerController>(GetController());
+	const bool bMoveHeld = HeldPC && HeldPC->IsMoveInputIgnored();
 	if (UHeroBikeComponent* Bike = FindBike(); Bike && Bike->IsOnBike())
 	{
 		// pedals, brakes and bars
-		Bike->SetMoveInput(V);
+		if (!bMoveHeld)
+		{
+			Bike->SetMoveInput(V);
+		}
 		return;
 	}
-	if (ULyudLadderClimber* Climber = FindComponentByClass<ULyudLadderClimber>(); Climber && Climber->IsPlayerClimbing())
+	if (ULyudLadderClimber* Climber = FindClimber(); Climber && Climber->IsPlayerClimbing())
 	{
 		// W and S climb
-		Climber->SetClimbInput(V.Y);
+		if (!bMoveHeld)
+		{
+			Climber->SetClimbInput(V.Y);
+		}
 		return;
 	}
 	if (IsSeated() && SeatMove)
@@ -284,8 +307,7 @@ void AHeroCharacter::OnMove(const FInputActionValue& Value)
 	if (IsSeated())
 	{
 		// a step gets you up (not a key typed into a screen, nor while a reach holds the hero still)
-		const APlayerController* PC = Cast<APlayerController>(GetController());
-		if (V.Size() > 0.5f && !(PC && PC->IsMoveInputIgnored()))
+		if (V.Size() > 0.5f && !bMoveHeld)
 		{
 			StandUp();
 		}
@@ -402,7 +424,7 @@ void AHeroCharacter::ReadInput(float DeltaSeconds)
 	}
 	// on a ladder the rungs hold the body: taken crouched (the movement is off there, so the crouch could not end) he climbed
 	// folded on his haunches, the trunk tipped into the rungs
-	if (const ULyudLadderClimber* OnLadder = FindComponentByClass<ULyudLadderClimber>(); OnLadder && OnLadder->IsOnLadder())
+	if (const ULyudLadderClimber* OnLadder = FindClimber(); OnLadder && OnLadder->IsOnLadder())
 	{
 		bCrouchToggled = false;
 		CrouchAlpha = FMath::FInterpConstantTo(CrouchAlpha, 0.f, DeltaSeconds, 2.2f);
@@ -511,7 +533,7 @@ void AHeroCharacter::SitOn(USceneComponent* Base, const FTransform& InSeatLocal,
 	// a ladder lets go of him first (a seat taken from the rungs: the climb went on placing the body, and its end dropped him
 	// through the seat with the movement handed back)
 	// (LetGo does nothing unless the climb is his own; the step over the top is still the climb's)
-	if (ULyudLadderClimber* Rungs = FindComponentByClass<ULyudLadderClimber>())
+	if (ULyudLadderClimber* Rungs = FindClimber())
 	{
 		Rungs->LetGo();
 	}
@@ -523,6 +545,7 @@ void AHeroCharacter::SitOn(USceneComponent* Base, const FTransform& InSeatLocal,
 	// from one seat straight onto another: the first seat's keys do not follow him
 	SeatMove = nullptr;
 	SeatLeave = nullptr;
+	SeatTiltView = -1.f;
 	SeatBase = Base;
 	StandOffset = FVector(38.f, 0.f, 0.f);
 	SeatExit.Reset();
@@ -549,6 +572,8 @@ void AHeroCharacter::LeaveLostSeat()
 	SeatExit.Reset();
 	SeatMove = nullptr;
 	SeatLeave = nullptr;
+	SeatTiltView = -1.f;
+	SetActorRotation(FRotator(0.f, BodyYaw, 0.f));      // (upright again after a leaning seat)
 	GetCapsuleComponent()->SetCollisionEnabled(SeatedCollision);
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	if (Move->MovementMode == MOVE_None)
@@ -579,8 +604,10 @@ void AHeroCharacter::StandUp()
 	SeatMove = nullptr;
 	SeatLeave = nullptr;
 	SeatExit.Reset();
+	SeatTiltView = -1.f;
 	GetCapsuleComponent()->SetCollisionEnabled(SeatedCollision);
-	SetActorLocation(At, false, nullptr, ETeleportType::TeleportPhysics);
+	// (upright on his feet, whatever the seat leaned)
+	SetActorLocationAndRotation(At, FRotator(0.f, BodyYaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 }
 
@@ -634,7 +661,19 @@ void AHeroCharacter::KeepSeated()
 	const FTransform W = SeatWorld();
 	const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	BodyYaw = W.Rotator().Yaw;
+	if (SeatTiltView >= 0.f)
+	{
+		// a leaning seat (SetSeatTilt): the body rigid in the seat's frame, so it leans with the chair about the cushion
+		SetActorLocationAndRotation(W.TransformPosition(FVector(0.f, 0.f, Half)), W.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+		return;
+	}
 	SetActorLocationAndRotation(W.GetLocation() + FVector(0.f, 0.f, Half), FRotator(0.f, BodyYaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+}
+
+FQuat AHeroCharacter::SeatTilt() const
+{
+	const FTransform W = SeatWorld();
+	return W.GetRotation() * FRotator(0.f, W.Rotator().Yaw, 0.f).Quaternion().Inverse();
 }
 
 FVector AHeroCharacter::EyeLocation() const
@@ -682,6 +721,11 @@ void AHeroCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	{
 		bHeadShown = Behind > 0.f;
 		bHeadShown ? GetMesh()->UnHideBoneByName(HeroCharacterHeadBone) : GetMesh()->HideBoneByName(HeroCharacterHeadBone, PBO_None);
+	}
+	if (SeatTiltView > 0.f && IsSeated())
+	{
+		// on a leaning seat the view tips with it, but only SeatTiltView of the way (the look stays the player's own)
+		OutResult.Rotation = (FQuat::Slerp(FQuat::Identity, SeatTilt(), SeatTiltView) * OutResult.Rotation.Quaternion()).Rotator();
 	}
 	if (Behind > 0.f)
 	{

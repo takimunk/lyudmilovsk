@@ -94,6 +94,8 @@ private:
 	double LastProgress = 0.0;
 	float PlayedShare = 0.f;
 	int32 Caption = -2;          // the lecturer's line shown (-1 none, -2 the card)
+	/** The language the caption was last written in. */
+	FString CaptionLang;
 	bool bSeatedRun = false;
 	bool bLooseRun = false;
 	uint64 StartFrame = 0;

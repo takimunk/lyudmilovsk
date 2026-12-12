@@ -39,6 +39,8 @@ public:
 
 	/** The shadow's full body (head and all): the look's hair and cap sit on its head (ULyudLook). */
 	UHeroShadowMesh* GetShadowBody() const { return ShadowBody.Get(); }
+	/** The swimming component (no component search for callers asking every frame). */
+	ULyudSwimComponent* GetSwim() const;
 
 	UPROPERTY(EditAnywhere, Category = "Hero")
 	TSoftObjectPtr<USkeletalMesh> BodyMesh;
@@ -83,9 +85,17 @@ public:
 	/** The same, getting up onto ExitLocal (a floor point in Base's frame, cm) instead of a step forward: a booth's seat
 	 *  has its table in front, the way out is to the aisle. */
 	void SitOn(USceneComponent* Base, const FTransform& SeatLocal, float SeatZ, const FVector& ExitLocal);
+	/** The seat leans and rocks (a fair ride's swing chair or boat): set after SitOn, the body takes the seat frame's whole
+	 *  rotation (it leans with the chair, the hips stay on the cushion) and the view ViewShare (0..1) of that lean, so the
+	 *  horizon tips a little with the ride but not the whole way (a camera rolled with the chair is hard on the stomach).
+	 *  Cleared when he gets up; without it a seat keeps him upright, turned only by its yaw. */
+	void SetSeatTilt(float ViewShare) { SeatTiltView = FMath::Clamp(ViewShare, 0.f, 1.f); }
 	/** Gets up and steps off the seat, forward (or onto the seat's exit). */
 	void StandUp();
 	bool IsSeated() const { return SeatBase.IsValid(); }
+	/** Puts the body on the seat's frame as it is now. A seat that something moves after the hero's own tick (a dinghy:
+	 *  the yacht school ticks after the actors) calls this when it has moved it, so that he does not trail it by a frame. */
+	void SyncSeat() { if (IsSeated()) { KeepSeated(); } }
 	/** The cushion's height over the seat frame's floor (cm; a bed's surface when lying on one). */
 	float GetSeatZ() const { return SeatZ; }
 	/** Where his body (the capsule's middle) would stand if he got up now: off the seat as StandUp puts him, beside the
@@ -104,6 +114,8 @@ public:
 	/** The bike / reach component if the hero has one (FindComponentByClass, remembered: the hero asks several times a frame). */
 	UHeroBikeComponent* FindBike() const;
 	UHeroReachComponent* FindReach() const;
+	/** The ladder climber if the hero has one (remembered as FindBike: read on every frame of input). */
+	class ULyudLadderClimber* FindClimber() const;
 	/** The way the body faces (a bike turns it). */
 	void SetBodyYaw(float Yaw) { BodyYaw = Yaw; }
 	/** Keep the body at its yaw whatever the look (on a ladder: ULyudLadderClimber). */
@@ -207,6 +219,10 @@ private:
 	FTransform SeatLocal;
 	float SeatZ = 42.f;
 	TOptional<FVector> SeatExit;
+	/** SetSeatTilt's share of the seat's lean the view takes; negative: the seat keeps him upright. */
+	float SeatTiltView = -1.f;
+	/** The seat's lean now: its rotation against the upright one of its yaw (identity on an upright seat). */
+	FQuat SeatTilt() const;
 	float SitAlpha = 0.f;
 	FVector StandOffset = FVector(38.f, 0.f, 0.f);
 	TEnumAsByte<ECollisionEnabled::Type> SeatedCollision = ECollisionEnabled::QueryAndPhysics;

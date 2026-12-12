@@ -99,6 +99,18 @@ namespace
 		return LoadObject<USoundBase>(nullptr, *FestPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	}
 
+	/** The player's volume sliders for a show's own sounds: they play straight, not through the soundscape, so nothing
+	 *  else applies them. The effects', or (a tune) the music's as ULyudMusic plays a record. */
+	float LyudFestVolume(const UObject* FestCtx, bool bFestTune = false)
+	{
+		const ULyudSoundscapeSubsystem* FestScape = ULyudSoundscapeSubsystem::Get(FestCtx);
+		if (!FestScape)
+		{
+			return 1.f;
+		}
+		return FestScape->MasterVolume * (bFestTune ? FMath::Clamp(FestScape->MusicVolume * 1.8f, 0.2f, 1.f) : FestScape->EffectsVolume);
+	}
+
 	/** A one-shot's attenuation (import_audio.py sets none, so a sound without it plays at full volume map-wide). */
 	USoundAttenuation* MakeAttenuation(UObject* Outer, float Inner, float Falloff)
 	{
@@ -406,8 +418,15 @@ void ULyudFestivalSubsystem::Deinitialize()
 void ULyudFestivalSubsystem::Tick(float DeltaTime)
 {
 	TickHero(DeltaTime);
+	// the calendar moved since the last frame (a sleep, a developer's jump, a load): the new hour's phases and day off go to
+	// the people's life at once, not up to two seconds later, so the townsfolk it re-places over the next frames after a jump
+	// already see the gatherings (at noon of the Big Sun the square had a handful of people for a game half-hour: they had all
+	// been given other things to do before the zenith's gathering came; tools/peoplesim/run.sh festcrowd)
+	const double CalNowTick = CalSeconds(GetWorld());
+	const bool bCalJumped = TickCal > 0.0 && (CalNowTick < TickCal - 1.0 || CalNowTick - TickCal > 900.0);
+	TickCal = CalNowTick;
 	Timer -= DeltaTime;
-	if (Timer > 0.f)
+	if (Timer > 0.f && !bCalJumped)
 	{
 		return;
 	}
@@ -507,12 +526,25 @@ void ULyudFestivalSubsystem::CheckAfterStorm(const FDateTime& Now)
 	Fire(TEXT("after_storm"));
 }
 
+ALyudSky* ULyudFestivalSubsystem::FindSky() const
+{
+	ALyudSky* Sky = SkyCache.Get();
+	if (!Sky)
+	{
+		if (TActorIterator<ALyudSky> It(GetWorld()); It)
+		{
+			Sky = *It;
+			SkyCache = Sky;
+		}
+	}
+	return Sky;
+}
+
 float ULyudFestivalSubsystem::Night() const
 {
-	TActorIterator<ALyudSky> It(GetWorld());
-	if (It)
+	if (const ALyudSky* Sky = FindSky())
 	{
-		return FMath::Clamp((3.f - It->SunAltitude()) / 9.f, 0.f, 1.f);
+		return FMath::Clamp((3.f - Sky->SunAltitude()) / 9.f, 0.f, 1.f);
 	}
 	const float H = UGameCalendar::NowIn(GetWorld()).GetTimeOfDay().GetTotalHours();
 	return (H < 7.f || H > 18.f) ? 1.f : 0.f;
@@ -541,9 +573,9 @@ void ULyudFestivalSubsystem::Update()
 		const LyudFest::FSky Sky = CVarFestivalSky.GetValueOnGameThread() != 0 ? Calendar->SkyAt(Today, Hour) : LyudFest::FSky();
 		SkySun = Sky.SunApproach;
 		SkyClear = Sky.Clear;
-		if (TActorIterator<ALyudSky> SkyIt(World); SkyIt)
+		if (ALyudSky* SkyActor = FindSky())
 		{
-			SkyIt->SetSunApproach(1.f + SkySun, 1.f + 0.25f * SkySun);
+			SkyActor->SetSunApproach(1.f + SkySun, 1.f + 0.25f * SkySun);
 		}
 		if (ULyudWeatherSubsystem* Weather = ULyudWeatherSubsystem::Get(World))
 		{
@@ -565,6 +597,14 @@ void ULyudFestivalSubsystem::Update()
 		bDayOffSent = false;
 		bStayUpSent = false;
 	}
+	// three lanterns a night, also while a market or a fair of many days keeps a festival on: the night turns at noon, not
+	// at midnight, or an evening that runs past 0:00 would give three more
+	const int32 LanternNightNow = (int32)((Now - FTimespan::FromHours(12.0)).GetTicks() / ETimespan::TicksPerDay);
+	if (LanternNightNow != LanternNight)
+	{
+		LanternNight = LanternNightNow;
+		HeroLanternsTonight = 0;
+	}
 	const FString DayKeyNow = FestivalDateKey(Today);
 	if (DayKeyNow != HeroDay)
 	{
@@ -573,7 +613,6 @@ void ULyudFestivalSubsystem::Update()
 		HeroWatched.Reset();
 		Watched.Reset();
 		HeroWished = false;
-		HeroLanternsTonight = 0;       // three a night, also while a market or a fair of many days keeps a festival on
 		QuestStarted.Reset();
 		SavedHeroEvents.RemoveAll([this](const FString& M) { return !M.StartsWith(HeroDay); });
 		// every mark of HeroEvents begins with a day's key: the day before's can never match again, and keeping them would
@@ -1045,6 +1084,8 @@ void ULyudFestivalSubsystem::Update()
 		}
 		if (const TObjectPtr<UAudioComponent>* M = Music.Find(W.Key))
 		{
+			// the volume sliders, looked at with every update (the fade's own level multiplies with it)
+			(*M)->SetVolumeMultiplier(LyudFestVolume(this, W.Value == TEXT("music")));
 			// the tunes are about two minutes and not looped: the next one starts when one ends
 			if (!(*M)->IsPlaying())
 			{
@@ -1294,6 +1335,7 @@ void ULyudFestivalSubsystem::StartMusic(FName Key, const FLyudVenue& V)
 	A->AttenuationOverrides.FalloffDistance = 14000.f;
 	A->bIsUISound = false;
 	A->RegisterComponent();
+	A->SetVolumeMultiplier(LyudFestVolume(this, true));
 	A->FadeIn(4.f, 0.8f);
 	Music.Add(Key, A);
 }
@@ -1428,6 +1470,7 @@ void ULyudFestivalSubsystem::StartSound(FName Key, const TCHAR* Asset, const FVe
 	A->AttenuationOverrides.AttenuationShapeExtents = FVector(Size, 0.f, 0.f);
 	A->AttenuationOverrides.FalloffDistance = 6000.f;
 	A->RegisterComponent();
+	A->SetVolumeMultiplier(LyudFestVolume(this));
 	A->FadeIn(2.f, Volume);
 	Music.Add(Key, A);      // stops with its phase and starts again when it ends, like the music
 }
@@ -1454,7 +1497,9 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	auto Prompt = [&](int32 Kind)
 	{
 		// built again on a change, or when the language was switched while it shows
-		if (UI && (Kind != PromptKind || (Kind != 0 && PromptLanguage != LyudText::Language())))
+		// (and once the slot came free after another prompt took it; the language only while the line is still ours)
+		const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+		if (UI && (Kind != PromptKind || (Kind != 0 && (!LineOwner || (LineOwner == this && PromptLanguage != LyudText::Language())))))
 		{
 			PromptLanguage = LyudText::Language();
 			FText Text;
@@ -1471,7 +1516,7 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 		if (Active.Num() == 0)
 		{
 			HeroLanternsTonight = 0;       // (not while the player is a bird for a while: the night's three stay counted)
-			if (!HeroDay.IsEmpty() && SavedHeroDay == HeroDay)
+			if (LanternNight >= 0 && SavedLanternNight == LanternNight)
 			{
 				SavedLanterns = 0;
 			}
@@ -1552,13 +1597,16 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	}
 	const bool bTalk = TalkDirector.IsValid() && TalkDirector->IsEngaged();
 	// seated, E is the seat's (getting up), on a bicycle the bike's (getting off): the same press must not buy a lantern too
-	const bool bFree = !(UI && UI->IsOpen()) && Inv && !bTalk && !Hero->IsSeated() && !Hero->IsOnBike();
+	const bool bFree = !(UI && UI->IsOpen()) && Inv && !bTalk && !Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike();
 	const bool bWaterLantern = Lanterns && Lanterns->IsOnWater();
 	const int32 Price = bWaterLantern ? 20 : 30;
 	if (!HeroDay.IsEmpty() && SavedHeroDay == HeroDay)
 	{
 		// what a loaded save says he did tonight (restored after Update may already have begun the day)
 		HeroWished = HeroWished || bSavedWished;
+	}
+	if (LanternNight >= 0 && SavedLanternNight == LanternNight)
+	{
 		HeroLanternsTonight = FMath::Max(HeroLanternsTonight, SavedLanterns);
 	}
 	int32 Kind = (Lanterns && bLanternHere && HeroLanternsTonight < 3 && bFree && Lanterns->HasFree()) ? (bWaterLantern ? 2 : 1) : 0;
@@ -1592,8 +1640,8 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	if (Kind == 1)
 	{
 		// a sky lantern goes up from under the open sky only (not inside a café by the beach, up through its ceiling)
-		TActorIterator<ALyudSky> SkyIt(World);
-		if (SkyIt && !SkyIt->IsPlayerOutdoors())
+		const ALyudSky* SkyActor = FindSky();
+		if (SkyActor && !SkyActor->IsPlayerOutdoors())
 		{
 			Kind = 0;
 		}
@@ -1604,7 +1652,8 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 		return;
 	}
 	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
-	if (!PC || !ANpcTalkDirector::UsePressed(PC))
+	// only while the lantern's / wish's line is the one showing: another line up over it (a talk offer, a stall) has that press
+	if (!PC || (UI && !UI->PromptAllows(this)) || !ANpcTalkDirector::UsePressed(PC))
 	{
 		return;
 	}
@@ -1613,11 +1662,7 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	{
 		// a strip of paper with his wish on it, tied on a branch (once a festival day)
 		HeroWished = true;
-		if (SavedHeroDay != HeroDay)
-		{
-			SavedHeroDay = HeroDay;
-			SavedLanterns = 0;
-		}
+		SavedHeroDay = HeroDay;
 		bSavedWished = true;
 		HeroEvent(HeroDay, TEXT("festival_wish"), TEXT("tanabata"));
 		if (Screen) Screen->Toast(LyudText::Get(TEXT("ui.festival.wish_tied")));
@@ -1632,11 +1677,7 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	else if (Lanterns->Release(Hero->EyeLocation() + Hero->GetActorForwardVector() * 90.f - FVector(0.f, 0.f, 60.f), true))
 	{
 		HeroLanternsTonight++;
-		if (SavedHeroDay != HeroDay)
-		{
-			SavedHeroDay = HeroDay;
-			bSavedWished = false;
-		}
+		SavedLanternNight = LanternNight;
 		SavedLanterns = HeroLanternsTonight;
 		HeroEvent(HeroDay + FString::FromInt(HeroLanternsTonight), TEXT("festival_lantern"), bWaterLantern ? TEXT("water_lantern") : TEXT("sky_lantern"));
 		if (Screen) Screen->Toast(LyudText::Get(bWaterLantern ? TEXT("ui.festival.water_lantern_up") : TEXT("ui.festival.lantern_up")));
@@ -3033,7 +3074,7 @@ void ALyudFireworks::Fire(bool bFinale)
 	BurstMats[Free]->SetVectorParameterValue(TEXT("Color"), Shells.Last().Color);
 	if (LaunchSound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, LaunchSound, S.From, 0.6f, 0.9f + Rand() * 0.2f, 0.f, LaunchAtt);
+		UGameplayStatics::PlaySoundAtLocation(this, LaunchSound, S.From, 0.6f * LyudFestVolume(this), 0.9f + Rand() * 0.2f, 0.f, LaunchAtt);
 	}
 }
 
@@ -3042,7 +3083,7 @@ void ALyudFireworks::Boom(float Vol)
 	if (BoomSounds.Num() > 0)
 	{
 		USoundBase* B = BoomSounds[FMath::Min((int32)(Rand() * BoomSounds.Num()), BoomSounds.Num() - 1)];
-		UGameplayStatics::PlaySound2D(this, B, Vol, 0.85f + Rand() * 0.3f);
+		UGameplayStatics::PlaySound2D(this, B, Vol * LyudFestVolume(this), 0.85f + Rand() * 0.3f);
 	}
 }
 
@@ -3147,7 +3188,7 @@ void ALyudFireworks::Tick(float DeltaTime)
 		bCheered = true;
 		if (CheerSound)
 		{
-			UGameplayStatics::PlaySoundAtLocation(this, CheerSound, Launch - Sea * 12000.f + FVector(0.f, 0.f, 200.f), 1.f, 1.f, 0.f, CheerAtt);
+			UGameplayStatics::PlaySoundAtLocation(this, CheerSound, Launch - Sea * 12000.f + FVector(0.f, 0.f, 200.f), LyudFestVolume(this), 1.f, 0.f, CheerAtt);
 		}
 	}
 	if (!bOn && Shells.Num() == 0 && PendingBooms.Num() == 0)
@@ -3437,8 +3478,9 @@ void ALyudBonfire::Setup(const FVector& At, bool bEffigy, double InEndsAt)
 	if (USoundBase* Crackle = LyudFestLoadSound(this, TEXT("/Game/Audio/Festival/S_bonfire_loop_01.S_bonfire_loop_01")))
 	{
 		// with an attenuation of its own (the imported sound has none and would be heard all over the map)
-		UGameplayStatics::SpawnSoundAttached(Crackle, RootComponent, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset,
-			true, 1.f, 1.f, 0.f, MakeAttenuation(this, 400.f, 5000.f));
+		CrackleLevel = LyudFestVolume(this);
+		CrackleLoop = UGameplayStatics::SpawnSoundAttached(Crackle, RootComponent, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset,
+			true, CrackleLevel, 1.f, 0.f, MakeAttenuation(this, 400.f, 5000.f));
 	}
 }
 
@@ -3457,6 +3499,12 @@ void ALyudBonfire::Tick(float DeltaTime)
 	const float Flick = 0.75f + 0.25f * FMath::Sin(Clock * 11.f) * FMath::Sin(Clock * 4.3f);
 	Light->SetIntensity(5000.f * Flick * Life);
 	FlameMat->SetScalarParameterValue(TEXT("Intensity"), 22.f * (0.8f + 0.2f * Flick));
+	// the crackle follows the volume sliders while it burns
+	if (const float CrackleNow = LyudFestVolume(this); CrackleLoop && !FMath::IsNearlyEqual(CrackleNow, CrackleLevel, 0.005f))
+	{
+		CrackleLevel = CrackleNow;
+		CrackleLoop->SetVolumeMultiplier(CrackleNow);
+	}
 	// the doll goes up in a third of the burn
 	if (Effigy && Now - StartsAt > (EndsAt - StartsAt) * 0.33)
 	{
@@ -3679,7 +3727,7 @@ void ALyudFirecrackers::Tick(float DeltaTime)
 		if (Sounds.Num() > 0)
 		{
 			USoundBase* Snd = Sounds[FMath::Min((int32)(Rand() * Sounds.Num()), Sounds.Num() - 1)];
-			UGameplayStatics::PlaySoundAtLocation(this, Snd, Base + FVector(0.f, 0.f, 150.f), 1.f, 0.9f + Rand() * 0.2f, 0.f, Att);
+			UGameplayStatics::PlaySoundAtLocation(this, Snd, Base + FVector(0.f, 0.f, 150.f), LyudFestVolume(this), 0.9f + Rand() * 0.2f, 0.f, Att);
 		}
 	}
 	float Flash = 0.f;

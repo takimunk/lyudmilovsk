@@ -49,6 +49,9 @@ public:
 
 	/** The level's mask, or null if the terrain has not been built. */
 	UFUNCTION(BlueprintPure, Category = "Terrain") static ULyudTerrainMask* Get();
+	/** Starts loading the mask in the background (a game world's start), so the first Get() from the grass, the forest floor,
+	 *  the sea bed or the wind's relief finds it in memory instead of reading the package on the game thread. Once a run. */
+	static void PreloadAsync();
 
 private:
 	float Sample(const TArray<uint8>& Data, const FVector& WorldLocation) const;

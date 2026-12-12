@@ -70,6 +70,8 @@ public:
 	/** They greeted him / he heard a line of theirs near him: the bond grows a little (once a day / a few a day). */
 	void OnGreeted(int32 PersonId);
 	void OnHeard(int32 PersonId);
+	/** He took part in their circle's meeting (ULyudCircles): the bond grows, once a day a member. */
+	void OnCircle(int32 PersonId);
 	/** A postcard of his reached them (ULyudLetters: the addressee's id, a person's key or a correspondent's). */
 	void OnCardDelivered(const FString& To);
 
@@ -185,11 +187,12 @@ private:
 	float TeaChairClock = 0.f;
 	/** Person ids by key, looked up once (the life's ids don't change in a session). */
 	mutable TMap<FString, int32> PersonIds;
-	/** Who waved first today / mentioned his card / remembered his present (keys; refreshed each day). */
-	TSet<FString> WavedToday;
-	TSet<FString> CardSaid;
-	TSet<FString> GiftSaid;
-	int32 NearDay = -1;
+	/** Who waved first today (keys; emptied when the day NearDay changes) / mentioned his card / remembered his present (until
+	 *  the next card or present). Saved: a load on the same day does not have every friend wave and say it all again. */
+	UPROPERTY(SaveGame) TSet<FString> WavedToday;
+	UPROPERTY(SaveGame) TSet<FString> CardSaid;
+	UPROPERTY(SaveGame) TSet<FString> GiftSaid;
+	UPROPERTY(SaveGame) int32 NearDay = -1;
 	/** The friend on the bench beside him (-1 none), when they sat down, how many lines since. */
 	int32 BenchFriend = -1;
 	bool bBenchSat = false;
@@ -198,6 +201,8 @@ private:
 	/** The townsperson a gift or a talk is offered to (-1 none); a talk (a townsperson) or a gift (the story's people);
 	 *  softly (see IsOffering). */
 	int32 OfferedPerson = -1;
+	/** The language the offer's line was written in. */
+	FString OfferedLanguage;
 	bool bOfferTalk = false;
 	bool bOfferSoft = false;
 	double RefusedUntil = 0.0;

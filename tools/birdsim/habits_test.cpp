@@ -777,6 +777,24 @@ namespace HabitTest
 			Step(W, 6.f, 0.02f, EHabit::GullLongCall, &Seen);
 			Check(Seen.Starts == 1 && bOn && Seen.Ends == 1, "a herring gull's long call comes with its posture");
 		}
+		{
+			// as the game steps: the events taken away after every step (UBirdLifeSubsystem::DispatchEvents), one call a step
+			FWorld W;
+			Flat(W);
+			const int First = Perched(W, "HerringGull", V3(8.f, 0.f, 0.f), 0.f, EHabitat::Beach);
+			const int Second = Perched(W, "HerringGull", V3(14.f, 0.f, 0.f), 0.f, EHabitat::Beach);
+			W.Step(0.02f);
+			W.Events.clear();
+			W.Habits()->EventsTaken();
+			W.Events.push_back({ EEvent::Call, First, W.Birds[First].Pos, EVoice::LongCall });
+			W.Step(0.02f);
+			W.Events.clear();
+			W.Habits()->EventsTaken();
+			W.Events.push_back({ EEvent::Call, Second, W.Birds[Second].Pos, EVoice::LongCall });
+			W.Step(0.02f);
+			Check(W.Birds[First].Habit == (uint8_t)EHabit::GullLongCall && W.Birds[Second].Habit == (uint8_t)EHabit::GullLongCall,
+				"two long calls in two steps running, the events taken away between: both gulls take the posture");
+		}
 	}
 
 	std::string Dir()

@@ -108,6 +108,8 @@ namespace LyudPeople
 		int Queue = -1;
 		int QueueN = -1;
 		bool bHeld = false;
+		int Seat = -1;              // "seat": a ride's seat number (a carousel's horse, a gondola's bench): whoever sits there is carried
+		                            // by the ride (UPeopleLifeSubsystem::SetSeatCarrier); -1 an ordinary slot
 		int FrontWho = -1;          // q0: who is being served, since when (sim seconds)
 		double FrontSince = 0.0;
 		V3 SnowTo;                  // and its far end
@@ -216,6 +218,10 @@ namespace LyudPeople
 		                                    // slots for wander_pause s; 0 none
 		float DipMin = 0.f, DipMax = 0.f;   // "dip": [min, max] s at a slot of the first slot kind (the water), then out to one of
 		                                    // the others (the deck) for a few minutes, and maybe in once more; 0 none
+		// "cycle": [run, stand, offset] s: a fair ride's go (Private/City/FunfairModel.h; the game turns the ride by the same
+		// seconds): whoever comes while it turns waits at the slot's approach (the gate) and sits down when it stops, has one
+		// whole go at least, and gets off only while it stands; 0 none
+		double CycleRun = 0.0, CycleStand = 0.0, CycleOffset = 0.0;
 		float Regulars = 0.f;               // "regulars": only a fixed handful do it (this share of whoever could, more of those with
 		                                    // its trait; anybody with a like for it too); 0 everybody
 		float TempMin = -99.f, TempMax = 99.f;  // "temp": [min, max] C: chosen only in such weather (the allotment: not in the frost)
@@ -367,6 +373,9 @@ namespace LyudPeople
 		// they are gone (the activity stay_gone: away by the railway's platform), needing nothing. Cycle 0: always here.
 		int StayCycle = 0, StayFrom = 0, StayDays = 0;
 		float StayArrive = 11.f, StayLeave = 10.75f;
+		// "ride_in", "ride_out": the hours before Arrive and after Leave they ride the train that brings and takes them (the
+		// sea railway's, seen in its seats while it is drawn: FWorld::OnGuestTrain); 0 none
+		float StayRideIn = 0.f, StayRideOut = 0.f;
 		int StayWhenId = -1;        // "stay": {"when": ...}: the condition (FWorld::ConditionId) the stay is kept under, -1 always
 		bool bStayOffHere = false;  // "off": "here": while that condition is off they are here all the time (else gone)
 		int DateAct = -1, DateDay = -1, DatePlace = -1, DateWith = -1;
@@ -471,6 +480,7 @@ namespace LyudPeople
 		bool bLoopStop = false;
 		int SkateWith = -1;
 		int Dips = 0;               // in the water how many times on this visit (an activity with "dip")
+		bool bCycleWait = false;    // at a ride's gate (an activity with "cycle"), waiting for it to stop: not on its seat yet
 		int PrevActivity = -1;      // what they did before this (the manners: a bag carried from the shop), -1 nothing yet
 		double PrevActivityEnd = -1e18;     // and when they left it (sim seconds)
 		float HoldFor = 0.f;        // stopped on their way for a word with the hero (FWorld::HoldWalk): s left to stand
@@ -567,6 +577,9 @@ namespace LyudPeople
 		/** A condition's id (interned on first sight). */
 		int ConditionId(const std::string& Name);
 		bool ConditionOk(const FActivity& A) const { return A.WhenId < 0 || (A.WhenId < (int)CondOn.size() && CondOn[(size_t)A.WhenId] != 0); }
+		/** A ride's cycle (FActivity::CycleRun...): does it stand for boarding now, and the seconds of standing left. */
+		bool CycleStands(const FActivity& A) const;
+		double CycleStandLeft(const FActivity& A) const;
 		std::vector<std::string> CondNames;
 		std::vector<uint8_t> CondOn;
 
@@ -862,6 +875,9 @@ namespace LyudPeople
 		float StayAt(const FPerson& P) const;
 		/** Somebody with a stay who is not in the town now. */
 		bool Gone(const FPerson& P) const;
+		/** Somebody gone on their stay who is on the train that brings them or takes them now (FPerson::StayRideIn/Out): the
+		 *  game seats them in the train while it is drawn; the life keeps them away. */
+		bool OnGuestTrain(const FPerson& P) const;
 		/** The day of their stay today (0 the day they come), -1 with no stay. */
 		int StayDayOf(const FPerson& P) const { return P.StayCycle > 0 ? (int)StayAt(P) : -1; }
 		int MindAct = -1, PlayActs[2] = { -1, -1 };     // mind_child; playground, play_run (Index())

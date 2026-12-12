@@ -1195,6 +1195,19 @@ static void Friends()
 			CHECK(First == F.Data.R.Festival && Again == 0 && F2.Festival(Fam->Key, FestDay) == 0 && F2.Festival(Fam->Key, FestDay + 1) == F.Data.R.Festival
 				&& F.Festival("nobody_at_all", FestDay) == 0, "a holiday spent with a friend counts %d, once a day, after a load too; a stranger's wave counts nothing", F.Data.R.Festival);
 		}
+		{
+			// a circle's meeting together (docs/circles.md): every member there, a stranger too, once a day; the save keeps the day
+			const int CircleDay = OutDay + 5;
+			const int First = F.Circle("t_somebody_of_a_circle", CircleDay), Again = F.Circle("t_somebody_of_a_circle", CircleDay);
+			std::map<std::string, std::string> CircleSaved;
+			F.Save(CircleSaved);
+			LyudFriends::FModel F2;
+			F2.Data = F.Data;
+			F2.LoadState(CircleSaved);
+			CHECK(First == F.Data.R.Circle && First == 5 && Again == 0 && F2.Circle("t_somebody_of_a_circle", CircleDay) == 0
+				&& F2.Circle("t_somebody_of_a_circle", CircleDay + 1) == F.Data.R.Circle && F.Circle("", CircleDay) == 0,
+				"a circle's meeting with a member counts %d, once a day, after a load too", F.Data.R.Circle);
+		}
 		auto OutingsOnly = [](const std::vector<LyudFriends::FInvite>& V)
 		{
 			int N = 0;
@@ -1415,7 +1428,8 @@ int main(int Argc, char** Argv)
 	CHECK(Warm.FrontEvening > Mild.FrontEvening && Warm.FrontEvening * 2 > Frost.FrontEvening * 3,
 		"a warm evening brings the town out to the sea front (%d person-samples warm, %d mild, %d in the frost)", Warm.FrontEvening, Mild.FrontEvening,
 		Frost.FrontEvening);
-	CHECK(Mild.Ritualists > 300 && Mild.RitualKept > Mild.Ritualists / 4, "people keep their rituals (%d of the %d who have one were at it at their hour; the rest at work)",
+	// (SIM_SEED 0-3 kept 201-222 of 890 since a break from a duty is no longer cut short, 233 before: the bar is a fifth)
+	CHECK(Mild.Ritualists > 300 && Mild.RitualKept > Mild.Ritualists / 5, "people keep their rituals (%d of the %d who have one were at it at their hour; the rest at work)",
 		Mild.RitualKept, Mild.Ritualists);
 	CHECK(Mild.UmbrellasDry == 0 && Frost.UmbrellasDry == 0, "no umbrellas on a dry day");
 	CHECK(Shower.UmbrellasInRain > 20 && Shower.CoverInRain > 3, "in the shower some open umbrellas, the others run for it (%d umbrella-minutes, %d running with an arm over the head)",

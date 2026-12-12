@@ -394,6 +394,26 @@ static EPersonPose PersonPose(LyudTransport::EHallPose P)
 	}
 }
 
+// Read, Eat, Work (and Computer) are seated clips: somebody on a standing place (the staff behind the counter, a rail, a
+// standing table) reads, eats or works on their feet as one who looks about or simply stands
+static EPersonPose HallShownPose(uint8 Pose, float SeatHeight)
+{
+	const EPersonPose P = (EPersonPose)Pose;
+	if (SeatHeight > 0.f)
+	{
+		return P;
+	}
+	switch (P)
+	{
+	case EPersonPose::Read: return EPersonPose::Look;
+	case EPersonPose::Sit:
+	case EPersonPose::Eat:
+	case EPersonPose::Work:
+	case EPersonPose::Computer: return EPersonPose::Stand;
+	default: return P;
+	}
+}
+
 uint8 ALyudStationHall::PoseAt(int32 K, int32 Age, float Roll) const
 {
 	if (!Slots.IsValidIndex(K))
@@ -406,9 +426,11 @@ uint8 ALyudStationHall::PoseAt(int32 K, int32 Age, float Roll) const
 	{
 		P = EPersonPose::Sit;
 	}
-	else if (Slots[K].SeatHeight <= 0.f && P == EPersonPose::Sit)
+	else if (Slots[K].SeatHeight <= 0.f && (P == EPersonPose::Sit || P == EPersonPose::Read || P == EPersonPose::Eat))
 	{
-		P = EPersonPose::Stand;
+		// (the reading and eating clips are seated ones too, ANpcBody::Drive: at the paper rack, a standing table or the
+		// railing they sat on the air; there they look at the papers, or stand)
+		P = P == EPersonPose::Read ? EPersonPose::Look : EPersonPose::Stand;
 	}
 	// in the counter's line (the counter place too) they stand and wait their turn; the barista does the talking
 	if (Slots[K].Line >= 0 && P == EPersonPose::Talk)
@@ -453,6 +475,11 @@ void ALyudStationHall::TickStaff()
 		P.NextRoutine = Clock + 20.f + 25.f * Roll;
 		const LyudTransport::EHallPose HP = bBarista ? LyudTransport::BaristaPose(Customers, M, Roll) : LyudTransport::AttendantPose(Waiting, M, Roll);
 		P.BasePose = (uint8)PersonPose(HP);
+		// the staff stand: the logbook and the late quiet read are a look down, not the seated reading clip (it sat them on the air)
+		if (P.SeatHeight <= 0.f && (P.BasePose == (uint8)EPersonPose::Read || P.BasePose == (uint8)EPersonPose::Sit || P.BasePose == (uint8)EPersonPose::Eat))
+		{
+			P.BasePose = (uint8)EPersonPose::Look;
+		}
 		if (P.TalkLeft <= 0.f)
 		{
 			P.Pose = P.BasePose;
@@ -535,7 +562,7 @@ bool ALyudStationHall::SpawnPerson(FPerson& P)
 	// its people stand until the camera is 50 m off (PeopleOff), seen across the hall and through its glass: posed every
 	// frame within ~20 m, as the townsfolk are
 	B->UseCrowdUpdateRate();
-	B->Drive(P.At, P.Yaw, (EPersonPose)P.Pose, 0, 0.f, P.SeatHeight, 0.f, true);
+	B->Drive(P.At, P.Yaw, HallShownPose(P.Pose, P.SeatHeight), 0, 0.f, P.SeatHeight, 0.f, true);
 	P.Body = B;
 	Bodies.Add(B);
 	// the counter service knows them (who serves, who is whom): the barista sells through it, owners are found by it
@@ -1033,7 +1060,10 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 	int32 Best = -1;
 	FPerson* BestP = nullptr;
 	FPerson* Attendant = nullptr;
-	if (PC && UI && !UI->IsOpen() && Pawn->IsA<AHeroCharacter>() && !Pawn->IsHidden())
+	// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off or on and opened the
+	// map, stamped the card or rang the bell too)
+	const AHeroCharacter* HallHero = Cast<AHeroCharacter>(Pawn);
+	if (PC && UI && !UI->IsOpen() && HallHero && !Pawn->IsHidden() && !HallHero->IsOnBike() && !HallHero->IsLeadingBike())
 	{
 		const FVector Eye = Pawn->GetPawnViewLocation();
 		const FVector Look = PC->GetControlRotation().Vector();
@@ -1120,30 +1150,39 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		Usual = FrontDoor->UsualAt(CounterKey);
 		if (Usual != NAME_None)
 		{
-			bool bSold = false;
-			for (const FLyudShopGood& G : StockOf(Shop))
+			// the stock is lobby.json read from the disk and parsed (StockOf): asked once per usual, not on every frame
+			// he stands at the counter
+			if (Usual != UsualLooked)
 			{
-				if (G.Item == Usual)
+				UsualLooked = Usual;
+				UsualLookedPrice = -1;
+				for (const FLyudShopGood& G : StockOf(Shop))
 				{
-					UsualPrice = G.Price;
-					bSold = true;
+					if (G.Item == Usual)
+					{
+						UsualLookedPrice = FMath::Max(G.Price, 0);
+					}
 				}
 			}
-			Usual = bSold ? Usual : NAME_None;
+			UsualPrice = FMath::Max(UsualLookedPrice, 0);
+			Usual = UsualLookedPrice >= 0 ? Usual : NAME_None;
 		}
 	}
 	const bool bCardFirst = Best == 1 && bFront && FrontDoor && !FrontDoor->HasCard();
 	const int32 Shown = Best == 0 && Usual != NAME_None ? 10 : Best == 1 && bCardFirst ? 11 : Best;
 	// a language switch (the menu) rewrites the prompt too: the shown key alone doesn't change
-	static FString PromptLangSeen;
-	if (Prompted >= 0 && PromptLangSeen != LyudText::Language())
+	// (the language only while the line is still ours: another prompt up meanwhile keeps the slot, and ours comes back in
+	// the new words once it is free, below)
+	if (Prompted >= 0 && ((PromptLangSeen != LyudText::Language() && UI && UI->GetPromptOwner() == this) || (Shown == 10 && Usual != PromptedUsual)))
 	{
 		Prompted = -2;      // differs from any Shown (-1 included): set again below, or cleared
 	}
-	if (Shown != Prompted && UI)
+	// (and once more when another prompt took the slot meanwhile and has let it go: the line stayed gone till he looked away)
+	if (UI && (Shown != Prompted || (Shown >= 0 && !UI->GetPromptOwner())))
 	{
 		Prompted = Shown;
 		PromptLangSeen = LyudText::Language();
+		PromptedUsual = Usual;
 		FText Text = FText::GetEmpty();
 		switch (Shown)
 		{
@@ -1165,13 +1204,18 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 	{
 		return;
 	}
+	// E below only while the hall's line is the one showing: another line up over it (a talk offer, a bench) has that press,
+	// or one E bought the usual, stamped the card or rang the bell unseen as well
+	const bool bLineOurs = UI->PromptAllows(this);
 	// E below as the talk's asks (only a talk going on holds it: the staff in front of him must not hold every press)
 	auto Done = [&]()
 	{
 		Prompted = -1;
 		UI->SetPrompt(this, FText::GetEmpty());
 	};
-	if (Best == 0 && PC->WasInputKeyJustPressed(EKeys::T))
+	// (only when the trade screen can open: with the hand busy, a drink at the lips, it stays shut, and she took the order,
+	// said her word and turned to the machine for nothing)
+	if (Best == 0 && PC->WasInputKeyJustPressed(EKeys::T) && UI->CanOpen())
 	{
 		const TArray<FLyudShopGood> Goods = StockOf(Shop);
 		if (Goods.Num())
@@ -1197,7 +1241,7 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 			BestP->Pose = (uint8)EPersonPose::Work;
 		}
 	}
-	else if (Best == 0 && Usual != NAME_None && ANpcTalkDirector::UsePressed(PC, true))
+	else if (Best == 0 && Usual != NAME_None && bLineOurs && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		FrontDoor->BuyUsual(CounterKey, Usual, UsualPrice, BestP->Body.Get(), BestP->Pid);
 		if (BestP->Body.IsValid())
@@ -1208,7 +1252,7 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		}
 		Done();
 	}
-	else if (Best == 1 && ANpcTalkDirector::UsePressed(PC, true))
+	else if (Best == 1 && bLineOurs && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		if (bCardFirst)
 		{
@@ -1227,19 +1271,19 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		}
 		Done();
 	}
-	else if (Best == 2 && ANpcTalkDirector::UsePressed(PC, true))
+	else if (Best == 2 && bLineOurs && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		FrontDoor->Punch(Station, PunchAt);
 		Done();
 	}
-	else if (Best == 3 && ANpcTalkDirector::UsePressed(PC, true))
+	else if (Best == 3 && bLineOurs && ANpcTalkDirector::UsePressed(PC, true))
 	{
 		// the attendant (when on shift) says whose it is; without them he takes it all the same
 		FrontDoor->TakeFromShelf(Attendant ? Attendant->Body.Get() : nullptr, Attendant ? Attendant->Pid : -1);
 		ShelfShown = -1;
 		Done();
 	}
-	else if (Best == 4 && ANpcTalkDirector::UsePressed(PC, true) && Clock > BellQuiet)
+	else if (Best == 4 && bLineOurs && ANpcTalkDirector::UsePressed(PC, true) && Clock > BellQuiet)
 	{
 		// nobody comes: the hall opens in the morning
 		BellQuiet = Clock + 2.5f;
@@ -1337,7 +1381,7 @@ void ALyudStationHall::Tick(float DeltaTime)
 		{
 			if (B->WasRecentlyRendered(0.5f))
 			{
-				B->Drive(P.At, P.Yaw, (EPersonPose)P.Pose, 0, 0.f, P.SeatHeight, DeltaTime, false);
+				B->Drive(P.At, P.Yaw, HallShownPose(P.Pose, P.SeatHeight), 0, 0.f, P.SeatHeight, DeltaTime, false);
 			}
 		}
 	}
@@ -1677,7 +1721,7 @@ void ALyudStationHall::TickWalks(float DeltaTime)
 			P.bWalking = false;
 			P.Pose = P.WalkPose;
 			P.SeatHeight = Slots.IsValidIndex(P.Slot) ? Slots[P.Slot].SeatHeight : 0.f;
-			B->Drive(P.At, P.Yaw, (EPersonPose)P.Pose, 0, 0.f, P.SeatHeight, DeltaTime, false);
+			B->Drive(P.At, P.Yaw, HallShownPose(P.Pose, P.SeatHeight), 0, 0.f, P.SeatHeight, DeltaTime, false);
 			continue;
 		}
 		const FVector Now = FMath::Lerp(P.WalkFrom, P.At, P.WalkT);

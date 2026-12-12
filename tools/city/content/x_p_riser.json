@@ -1,0 +1,943 @@
+{
+ "_doc": "Terrace riser housing (P-RISER1, P-RISER2) second pass, 2026-12-12: the gardens on the steps (a bed to water on each step: collection riser_beds; the washing lines; the samovar corner of the top step, tea once a day; the mangal; the wind chimes; the house cat; the view to the sea), the public stair (landing benches, the view from the top, each house's cleaning rota by the mailboxes), the maisonette's things to open and pick up (photo with a back, note of the day, mirror), Tomo Girma's drawing table (a new sun every day of the week) and Rimma Aoki's workroom (patterns, the button tin: collection aoki_buttons; the dress form whose dress grows over a 7-day round, the dress sets rimma_dress_0..3 on the same days; the seam on the Chaika, a scene that pays 15 roubles once a day). Quest riser_sun_button. Things: blender/city/buildings/terrace_riser_housing.py.",
+ "acts": {
+  "riser_water": {
+   "prompt": "city.riser.p.water",
+   "minutes": 3,
+   "sound": "water_pour",
+   "any_hour": true,
+   "lines": [
+    "city.riser.water.1",
+    "city.riser.water.2",
+    "city.riser.water.3",
+    {
+     "k": "city.riser.water.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.riser.water.cold",
+     "weather": "cold"
+    },
+    {
+     "k": "city.riser.water.warm",
+     "weather": "warm"
+    },
+    {
+     "k": "city.riser.water.night",
+     "h": [
+      22,
+      6
+     ]
+    }
+   ]
+  },
+  "riser_laundry": {
+   "like": "look_misc",
+   "prompt": "city.riser.p.laundry",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    "city.riser.laundry.1",
+    "city.riser.laundry.2",
+    "city.riser.laundry.3",
+    {
+     "k": "city.riser.laundry.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.riser.laundry.cold",
+     "weather": "cold"
+    },
+    {
+     "k": "city.riser.laundry.warm",
+     "weather": "warm"
+    },
+    {
+     "k": "city.riser.laundry.night",
+     "h": [
+      22,
+      6
+     ]
+    }
+   ]
+  },
+  "riser_view": {
+   "like": "look_view",
+   "lines": [
+    {
+     "k": "city.riser.view.1",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.riser.view.2",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.riser.view.3",
+     "h": [
+      6,
+      21
+     ]
+    },
+    {
+     "k": "city.riser.view.n1",
+     "h": [
+      21,
+      6
+     ]
+    },
+    {
+     "k": "city.riser.view.n2",
+     "h": [
+      21,
+      6
+     ]
+    },
+    {
+     "k": "city.riser.view.fog",
+     "weather": "fog"
+    },
+    {
+     "k": "city.riser.view.rain",
+     "weather": "rain"
+    }
+   ]
+  },
+  "riser_samovar": {
+   "prompt": "city.riser.p.samovar",
+   "minutes": 10,
+   "sound": "water_pour",
+   "any_hour": true,
+   "give": [
+    [
+     "tea",
+     1
+    ]
+   ],
+   "daily": 1,
+   "lines": [
+    {
+     "k": "city.riser.samovar.1",
+     "h": [
+      6,
+      23
+     ]
+    },
+    {
+     "k": "city.riser.samovar.2",
+     "h": [
+      6,
+      23
+     ]
+    },
+    {
+     "k": "city.riser.samovar.3",
+     "h": [
+      6,
+      23
+     ]
+    },
+    {
+     "k": "city.riser.samovar.eve",
+     "h": [
+      18,
+      23
+     ]
+    },
+    {
+     "k": "city.riser.samovar.morning",
+     "h": [
+      6,
+      10
+     ]
+    },
+    {
+     "k": "city.riser.samovar.cold",
+     "weather": "cold"
+    },
+    {
+     "k": "city.riser.samovar.night",
+     "h": [
+      23,
+      6
+     ]
+    }
+   ]
+  },
+  "riser_samovar_stool": {
+   "like": "sit",
+   "minutes": 10,
+   "lines": [
+    "city.riser.stool.1",
+    "city.riser.stool.2",
+    {
+     "k": "city.riser.stool.n",
+     "h": [
+      21,
+      6
+     ]
+    }
+   ]
+  },
+  "riser_mangal": {
+   "like": "look_misc",
+   "prompt": "city.riser.p.mangal",
+   "minutes": 2,
+   "any_hour": true,
+   "lines": [
+    "city.riser.mangal.1",
+    "city.riser.mangal.2",
+    "city.riser.mangal.3",
+    {
+     "k": "city.riser.mangal.summer",
+     "date": [
+      "06-01",
+      "09-15"
+     ],
+     "d": "sat,sun",
+     "h": [
+      16,
+      22
+     ],
+     "weather": "dry"
+    },
+    {
+     "k": "city.riser.mangal.cold",
+     "weather": "snow"
+    },
+    {
+     "k": "city.riser.mangal.rain",
+     "weather": "rain"
+    }
+   ]
+  },
+  "riser_chimes": {
+   "prompt": "city.riser.p.chimes",
+   "minutes": 1,
+   "sound": "wind_soft",
+   "any_hour": true,
+   "lines": [
+    "city.riser.chimes.1",
+    "city.riser.chimes.2",
+    "city.riser.chimes.3",
+    {
+     "k": "city.riser.chimes.fog",
+     "weather": "fog"
+    },
+    {
+     "k": "city.riser.chimes.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.riser.chimes.cold",
+     "weather": "cold"
+    },
+    {
+     "k": "city.riser.chimes.night",
+     "h": [
+      22,
+      6
+     ]
+    }
+   ]
+  },
+  "riser_landing": {
+   "like": "sit",
+   "minutes": 10,
+   "lines": [
+    {
+     "k": "city.riser.landing.1",
+     "h": [
+      6,
+      22
+     ]
+    },
+    {
+     "k": "city.riser.landing.2",
+     "h": [
+      7,
+      21
+     ]
+    },
+    "city.riser.landing.3",
+    {
+     "k": "city.riser.landing.n",
+     "h": [
+      22,
+      6
+     ]
+    },
+    {
+     "k": "city.riser.landing.rain",
+     "weather": "rain"
+    }
+   ]
+  },
+  "riser1_cat": {
+   "prompt": "city.riser.p.cat",
+   "minutes": 2,
+   "sound": "purr",
+   "any_hour": true,
+   "lines": [
+    "city.riser.cat1.1",
+    "city.riser.cat1.2",
+    "city.riser.cat1.3",
+    {
+     "k": "city.riser.cat1.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.riser.cat1.cold",
+     "weather": "cold"
+    },
+    {
+     "k": "city.riser.cat1.night",
+     "h": [
+      22,
+      6
+     ]
+    }
+   ]
+  },
+  "riser1_rota": {
+   "like": "look_misc",
+   "prompt": "city.riser.p.rota",
+   "minutes": 2,
+   "any_hour": true,
+   "rotate": "daily",
+   "sound": "paper_rustle",
+   "lines": [
+    {
+     "k": "city.riser.rota1.0",
+     "every": [
+      5,
+      0
+     ]
+    },
+    {
+     "k": "city.riser.rota1.1",
+     "every": [
+      5,
+      1
+     ]
+    },
+    {
+     "k": "city.riser.rota1.2",
+     "every": [
+      5,
+      2
+     ]
+    },
+    {
+     "k": "city.riser.rota1.3",
+     "every": [
+      5,
+      3
+     ]
+    },
+    {
+     "k": "city.riser.rota1.4",
+     "every": [
+      5,
+      4
+     ]
+    }
+   ]
+  },
+  "riser2_cat": {
+   "prompt": "city.riser.p.cat",
+   "minutes": 2,
+   "sound": "purr",
+   "any_hour": true,
+   "lines": [
+    "city.riser.cat2.1",
+    "city.riser.cat2.2",
+    "city.riser.cat2.3",
+    {
+     "k": "city.riser.cat2.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.riser.cat2.cold",
+     "weather": "cold"
+    },
+    {
+     "k": "city.riser.cat2.night",
+     "h": [
+      22,
+      6
+     ]
+    }
+   ]
+  },
+  "riser2_rota": {
+   "like": "look_misc",
+   "prompt": "city.riser.p.rota",
+   "minutes": 2,
+   "any_hour": true,
+   "rotate": "daily",
+   "sound": "paper_rustle",
+   "lines": [
+    {
+     "k": "city.riser.rota2.0",
+     "every": [
+      5,
+      0
+     ]
+    },
+    {
+     "k": "city.riser.rota2.1",
+     "every": [
+      5,
+      1
+     ]
+    },
+    {
+     "k": "city.riser.rota2.2",
+     "every": [
+      5,
+      2
+     ]
+    },
+    {
+     "k": "city.riser.rota2.3",
+     "every": [
+      5,
+      3
+     ]
+    },
+    {
+     "k": "city.riser.rota2.4",
+     "every": [
+      5,
+      4
+     ]
+    }
+   ]
+  },
+  "photo_girma": {
+   "prompt": "city.act.photo.prompt",
+   "minutes": 1,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    "city.riser.photo.girma.1",
+    "city.riser.photo.girma.2"
+   ]
+  },
+  "note_girma": {
+   "prompt": "city.act.note.prompt",
+   "minutes": 0,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    "city.riser.note.girma.1",
+    "city.riser.note.girma.2",
+    "city.riser.note.girma.3",
+    "city.riser.note.girma.4",
+    "city.riser.note.girma.5"
+   ]
+  },
+  "girma_mirror": {
+   "like": "_home_look",
+   "prompt": "city.riser.p.mirror",
+   "lines": "city.riser.mirror.girma"
+  },
+  "photo_aoki": {
+   "prompt": "city.act.photo.prompt",
+   "minutes": 1,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    "city.riser.photo.aoki.1",
+    "city.riser.photo.aoki.2"
+   ]
+  },
+  "note_aoki": {
+   "prompt": "city.act.note.prompt",
+   "minutes": 0,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    "city.riser.note.aoki.1",
+    "city.riser.note.aoki.2",
+    "city.riser.note.aoki.3",
+    "city.riser.note.aoki.4",
+    "city.riser.note.aoki.5"
+   ]
+  },
+  "aoki_mirror": {
+   "like": "_home_look",
+   "prompt": "city.riser.p.mirror",
+   "lines": "city.riser.mirror.aoki"
+  },
+  "aoki_wardrobe": {
+   "like": "open_wardrobe",
+   "lines": [
+    "city.riser.wardrobe.aoki.1",
+    "city.riser.wardrobe.aoki.2",
+    {
+     "k": "city.riser.wardrobe.aoki.cold",
+     "weather": "cold"
+    }
+   ]
+  },
+  "girma_drawings": {
+   "like": "_home_look",
+   "prompt": "city.riser.p.drawings",
+   "minutes": 2,
+   "lines": [
+    {
+     "k": "city.riser.drawings.0",
+     "every": [
+      7,
+      0
+     ]
+    },
+    {
+     "k": "city.riser.drawings.1",
+     "every": [
+      7,
+      1
+     ]
+    },
+    {
+     "k": "city.riser.drawings.2",
+     "every": [
+      7,
+      2
+     ]
+    },
+    {
+     "k": "city.riser.drawings.3",
+     "every": [
+      7,
+      3
+     ]
+    },
+    {
+     "k": "city.riser.drawings.4",
+     "every": [
+      7,
+      4
+     ]
+    },
+    {
+     "k": "city.riser.drawings.5",
+     "every": [
+      7,
+      5
+     ]
+    },
+    {
+     "k": "city.riser.drawings.6",
+     "every": [
+      7,
+      6
+     ]
+    },
+    "city.riser.drawings.c"
+   ]
+  },
+  "aoki_cutting": {
+   "like": "_home_look",
+   "prompt": "city.riser.p.patterns",
+   "sound": "paper_rustle",
+   "lines": "city.riser.cut"
+  },
+  "aoki_buttons": {
+   "like": "_home_look",
+   "prompt": "city.riser.p.buttons",
+   "sound": "coin",
+   "lines": [
+    {
+     "k": "city.riser.btn.sun",
+     "collect": "aoki_buttons/sun"
+    },
+    {
+     "k": "city.riser.btn.anchor",
+     "collect": "aoki_buttons/anchor"
+    },
+    {
+     "k": "city.riser.btn.pearl",
+     "collect": "aoki_buttons/pearl"
+    },
+    {
+     "k": "city.riser.btn.toggle",
+     "collect": "aoki_buttons/toggle"
+    },
+    {
+     "k": "city.riser.btn.cherry",
+     "collect": "aoki_buttons/cherry"
+    },
+    {
+     "k": "city.riser.btn.star",
+     "collect": "aoki_buttons/star"
+    }
+   ]
+  },
+  "aoki_dressform": {
+   "like": "_home_look",
+   "prompt": "city.riser.p.form",
+   "minutes": 2,
+   "lines": [
+    {
+     "k": "city.riser.form.0",
+     "every": [
+      7,
+      0
+     ]
+    },
+    {
+     "k": "city.riser.form.1",
+     "every": [
+      7,
+      1
+     ]
+    },
+    {
+     "k": "city.riser.form.2",
+     "every": [
+      7,
+      2
+     ]
+    },
+    {
+     "k": "city.riser.form.3",
+     "every": [
+      7,
+      3
+     ]
+    },
+    {
+     "k": "city.riser.form.4",
+     "every": [
+      7,
+      4
+     ]
+    },
+    {
+     "k": "city.riser.form.5",
+     "every": [
+      7,
+      5
+     ]
+    },
+    {
+     "k": "city.riser.form.6",
+     "every": [
+      7,
+      6
+     ]
+    },
+    "city.riser.form.c"
+   ]
+  },
+  "aoki_sew": {
+   "prompt": "city.riser.p.sew",
+   "minutes": 20,
+   "sound": "sewing_rattle",
+   "any_hour": true,
+   "daily": 1,
+   "lines": [
+    {
+     "k": "city.riser.sew.after.1",
+     "pay": 15
+    },
+    {
+     "k": "city.riser.sew.after.2",
+     "pay": 15
+    }
+   ],
+   "proc": {
+    "id": "aoki_sew",
+    "scene": true,
+    "title": "city.riser.sew.title",
+    "steps": [
+     {
+      "do": "say",
+      "secs": 3,
+      "lines": [
+       "city.riser.sew.thread.1",
+       "city.riser.sew.thread.2",
+       {
+        "k": "city.riser.sew.thread.night",
+        "h": [
+         22,
+         6
+        ]
+       }
+      ]
+     },
+     {
+      "do": "pick",
+      "lines": [
+       "city.riser.sew.pick",
+       "city.riser.sew.opt.lemon",
+       "city.riser.sew.opt.honey",
+       "city.riser.sew.opt.seven"
+      ]
+     },
+     {
+      "do": "say",
+      "by_pick": true,
+      "secs": 3.5,
+      "lines": [
+       "city.riser.sew.ans.lemon",
+       "city.riser.sew.ans.honey",
+       "city.riser.sew.ans.seven"
+      ]
+     },
+     {
+      "do": "sip",
+      "lines": [
+       "city.riser.sew.treadle"
+      ],
+      "count": 8,
+      "every": 0.9,
+      "window": 0.35
+     }
+    ],
+    "good": [
+     "city.riser.sew.good.1",
+     "city.riser.sew.good.2"
+    ],
+    "fair": [
+     "city.riser.sew.fair"
+    ],
+    "poor": [
+     "city.riser.sew.poor"
+    ]
+   }
+  }
+ },
+ "rules": {
+  "terrace_riser_housing/garden_bed_t0e": {
+   "act": "riser_water",
+   "collect": "riser_beds/t0e"
+  },
+  "terrace_riser_housing/garden_bed_t0w": {
+   "act": "riser_water",
+   "collect": "riser_beds/t0w"
+  },
+  "terrace_riser_housing/garden_bed_t1e": {
+   "act": "riser_water",
+   "collect": "riser_beds/t1e"
+  },
+  "terrace_riser_housing/garden_bed_t1w": {
+   "act": "riser_water",
+   "collect": "riser_beds/t1w"
+  },
+  "terrace_riser_housing/garden_bed_t2e": {
+   "act": "riser_water",
+   "collect": "riser_beds/t2e"
+  },
+  "terrace_riser_housing/garden_bed_t2w": {
+   "act": "riser_water",
+   "collect": "riser_beds/t2w"
+  },
+  "terrace_riser_housing/garden_line_t0e": {
+   "act": "riser_laundry"
+  },
+  "terrace_riser_housing/garden_line_t0w": {
+   "act": "riser_laundry"
+  },
+  "terrace_riser_housing/garden_line_t1w": {
+   "act": "riser_laundry"
+  },
+  "terrace_riser_housing/garden_line_t2w": {
+   "act": "riser_laundry"
+  },
+  "terrace_riser_housing/garden_view_t2e": {
+   "act": "riser_view"
+  },
+  "terrace_riser_housing/garden_view_t2w": {
+   "act": "riser_view"
+  },
+  "terrace_riser_housing/stair_view_top": {
+   "act": "riser_view"
+  },
+  "terrace_riser_housing/garden_samovar": {
+   "act": "riser_samovar"
+  },
+  "terrace_riser_housing/garden_samovar_stool0": {
+   "act": "riser_samovar_stool"
+  },
+  "terrace_riser_housing/garden_samovar_stool1": {
+   "act": "riser_samovar_stool"
+  },
+  "terrace_riser_housing/garden_mangal": {
+   "act": "riser_mangal"
+  },
+  "terrace_riser_housing/garden_chimes": {
+   "act": "riser_chimes"
+  },
+  "terrace_riser_housing/stair_bench_24": {
+   "act": "riser_landing"
+  },
+  "terrace_riser_housing/stair_bench_47": {
+   "act": "riser_landing"
+  },
+  "terrace_riser_housing/stair_bench_70": {
+   "act": "riser_landing"
+  },
+  "P-RISER1/garden_cat": {
+   "act": "riser1_cat"
+  },
+  "P-RISER2/garden_cat": {
+   "act": "riser2_cat"
+  },
+  "P-RISER1/stair_rota": {
+   "act": "riser1_rota"
+  },
+  "P-RISER2/stair_rota": {
+   "act": "riser2_rota"
+  },
+  "P-RISER1/home_photo": {
+   "act": "photo_girma"
+  },
+  "P-RISER1/home_note": {
+   "act": "note_girma"
+  },
+  "P-RISER1/home_mirror": {
+   "act": "girma_mirror"
+  },
+  "P-RISER1/home_tomo_table": {
+   "act": "girma_drawings"
+  },
+  "P-RISER2/home_photo": {
+   "act": "photo_aoki"
+  },
+  "P-RISER2/home_note": {
+   "act": "note_aoki"
+  },
+  "P-RISER2/home_mirror": {
+   "act": "aoki_mirror"
+  },
+  "P-RISER2/home_wardrobe": {
+   "act": "aoki_wardrobe"
+  },
+  "P-RISER2/home_patterns": {
+   "act": "aoki_cutting"
+  },
+  "P-RISER2/home_button_tin": {
+   "act": "aoki_buttons"
+  },
+  "P-RISER2/home_dress_form": {
+   "act": "aoki_dressform"
+  },
+  "P-RISER2/home_sewing_try": {
+   "act": "aoki_sew"
+  }
+ },
+ "collections": {
+  "riser_beds": {
+   "title": "city.coll.riser_beds.title",
+   "pieces": [
+    "t0e",
+    "t0w",
+    "t1e",
+    "t1w",
+    "t2e",
+    "t2w"
+   ]
+  },
+  "aoki_buttons": {
+   "title": "city.coll.aoki_buttons.title",
+   "pieces": [
+    "sun",
+    "anchor",
+    "pearl",
+    "toggle",
+    "cherry",
+    "star"
+   ]
+  }
+ },
+ "rewards": {
+  "riser_beds": {
+   "pay": 20
+  },
+  "aoki_buttons": {
+   "pay": 25
+  }
+ },
+ "quests": [
+  {
+   "id": "riser_sun_button",
+   "kind": "side",
+   "start_on": {
+    "event": "visit",
+    "target": "P-RISER2"
+   },
+   "stages": [
+    {
+     "id": "form",
+     "objectives": [
+      {
+       "id": "look",
+       "event": "do",
+       "target": "aoki_dressform"
+      }
+     ]
+    },
+    {
+     "id": "tin",
+     "objectives": [
+      {
+       "id": "find",
+       "event": "do",
+       "target": "aoki_buttons"
+      }
+     ]
+    },
+    {
+     "id": "sew",
+     "objectives": [
+      {
+       "id": "seam",
+       "event": "do",
+       "target": "aoki_sew"
+      }
+     ],
+     "reward": {
+      "rubles": 20,
+      "items": {
+       "tea": 1
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "dev_points": {
+  "riser_workroom": {
+   "thing": "P-RISER2/home_dress_form",
+   "name": "city.riser.dev.workroom"
+  },
+  "riser_samovar": {
+   "thing": "P-RISER2/garden_samovar",
+   "name": "city.riser.dev.samovar"
+  },
+  "riser_tomo": {
+   "thing": "P-RISER1/home_tomo_table",
+   "name": "city.riser.dev.tomo"
+  },
+  "riser_rota": {
+   "thing": "P-RISER1/stair_rota",
+   "name": "city.riser.dev.rota"
+  },
+  "riser_cat": {
+   "thing": "P-RISER1/garden_cat",
+   "name": "city.riser.dev.cat"
+  }
+ }
+}

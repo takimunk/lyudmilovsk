@@ -327,7 +327,8 @@ counter (`needs_staff`: the barber, the cook, the bartender, the seller). Dev bl
 
 The `no_skip` stages stop the last step (the haircut, the cook, the bartender, the seller) from jumping over the errand.
 Still uncovered after them: the hero's room (`P-HOME`, its own mechanics), the promenade board and light, the soda
-machines, the street carts, and the map places with no quest yet (`alley`, `europa_hatch`, `mayak_station`, ...).
+machines, the street carts. The map places that had no quest got one: `alley` and `mayak_station` ("The map-place
+quests" below), `topi` and `europa_hatch` (the edge quests below).
 
 ### The small quests
 
@@ -341,6 +342,48 @@ quest_coverage counts them as generic and the machines stay "uncovered"; the sod
 | `soda_round` «Сироп по расписанию» | `do soda_plain` (an old man at the machine: the syrup changes daily) | `do pev_poster` (`no_skip`: the pencilled syrup days); `do soda_syrup` ×3 (`no_skip`); `do pev_light` | the promenade poster, any soda machines, the evening light | 10 rubles |
 | `street_hot_day` «Жаркий день» | `do buy_street_kvass` (the barrel's vendor: take her friend at the cart a mug) | `do buy_street_kvass` + `have kvass` (`no_skip`); `have kvass` + `do buy_street_icecream` (`no_skip`); `do street_dominoes` | the kvass barrel, the ice-cream cart (hot days), the yard's domino table (evenings) | 6 rubles, an eskimo |
 
+### The cart quests
+
+Two content-file quests (`tools/city/content/x_cart_quests.json`, words in `strings/x_cart_quests.json`) for the soda
+machines and the street carts, given as staff topics like the edge quests: the topic sets `cart_soda` (named from
+talk.json's list of the newspaper kiosk, `buy_kiosk_news`) and `cart_float` (named from x_street.json's list of the kvass
+barrel, `buy_street_kvass`); the second topic is offered only on the last stage.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `soda_three_kopecks` «Три копейки с сиропом» | `ask news.soda` (the newspaper kiosk's clerk never gets the twenty steps to the soda machine; she wants the syrup of the day for the corner of the paper) | `do soda_syrup` (`no_skip`); `ask news.soda.done` | any soda machine (May-October), a newspaper kiosk | 5 rubles, a daily paper |
+| `kvass_plombir` «Квас с пломбиром» | `ask street_kvass.float` (the kvass seller has argued twenty years with Nina at the ice-cream cart: is kvass good with a plombir in it?) | `have kvass` + `have ice_cream` (`no_skip`); `ask street_kvass.float.done` | the kvass barrel and the ice-cream cart (hot days) | 6 rubles, a kvass |
+
+The citysim count of topics offered on a fresh save allows for the two answers (`citytest.cpp`).
+
+### The evening card
+
+One content-file quest (`tools/city/content/x_card_quests.json`, words in `strings/x_card_quests.json`) that gives the
+promenade's board and evening light (`P-PROM-BOARD`, `P-PROM-LIGHT`) a second, quieter use and ends in the hero's room
+(`P-HOME`). It is a staff topic like the edge quests: the topic set `card_evening` is listed on the souvenir counter's
+act (`buy_souvenirs`) in talk.json. The seller says the evening postcards sell out in summer, and that one is worth
+having only after seeing that evening yourself. It is offered on a fresh save, so the citysim topic allowance is unchanged.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `prom_evening_card` «Вечерняя открытка» | `ask souvenir.evening` (a souvenir seller: see the evening first, then pin the card up at home) | `do pev_poster` (`no_skip`); `do pev_light` (`no_skip`); `have postcard` + `do myroom_place` | the board by the dance floor, the evening light, the hero's pin board | 10 rubles, a badge |
+
+### The edge quests
+
+Two content-file quests (`tools/city/content/x_edge_quests.json`, words in `strings/x_edge_quests.json`) for the map's two
+strange places, Topi (docs/topi.md) and the hatch on the sea bed (docs/europa.md). Each is a staff topic, like the photo
+quests: a librarian or a lifeguard is curious about a rumour and asks the hero only to look; the second topic ("I have seen
+it") is offered on the last stage. The topic sets `edge_topi` and `edge_hatch` are named from talk.json's lists of the
+lending desk (`buy_library_desk`) and the towers' tea (`lg1_tea`, `lg2_tea`). The words never say what lies past the dunes
+or under the hatch (the river of light, Europa): the game shows that itself, and the story's ending is not touched.
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `topi_plates` «Таблички у песка» | `ask library.topi` (the librarian: nobody knows who put up the "Do not go further" plates; the local history folder has no photo of them) | `photo topi` (`no_skip`); `ask library.topi.done` | the plates at Topi's edge, the library (Tue-Sun 10-20) | 30 rubles, a film |
+| `sea_hatch` «Круглый люк» | `ask lifeguard.hatch` (a lifeguard: the boys swear there is a round hatch on the bottom past the buoys; he rowed out and saw nothing) | `reach europa_hatch` (`no_skip`; the map's reach is flat, so swimming over it counts); `ask lifeguard.hatch.done` | the sea off the club, a lifeguard tower (10-19) | 20 rubles, a shell |
+
+The citysim count of topics offered on a fresh save allows for the two answers (`citytest.cpp`).
+
 ### The season quest
 
 One content-file quest (`tools/city/content/x_season_quests.json`, words in `strings/x_season_quests.json`) for the
@@ -349,6 +392,22 @@ seasonal places: each stage waits for its season (`no_skip`, so the year goes in
 | Quest | Begun by | Steps (events) | Places | Reward |
 |---|---|---|---|---|
 | `yard_seasons` «Круглый год во дворе» | `do take_daily_paper` (the front page announces the subbotnik) | `do street_whitewash` (the third Saturday of April, 9-13); `do pev_band_listen` (a summer Sunday, 15-17); `do street_rake` (20 September to 15 November, mornings) | the subbotnik, the brass band, the leaf piles | 10 rubles |
+
+### The map-place quests
+
+Two content-file quests (`tools/city/content/x_place_quests.json`, words in `strings/x_place_quests.json`) for map places
+no stage sent the player to. Each is begun and ended at a staff counter by a talk topic (`ask`): the topic sets
+`place_alley` and `place_mayak` are listed on the acts in `talk.json`, and the thanks topic (`<topic>.done`) is offered
+only on the quest's last stage. The feeder's events (`feeder_fill_at`, `feeder_visit`) are allowed in content quests now
+(`interiors.py` `QUEST_EVENTS`).
+
+| Quest | Begun by | Steps (events) | Places | Reward |
+|---|---|---|---|---|
+| `alley_feeder` «Синицы на аллее» | `ask alley.feeder` at the department store's garden counter: Artūrs Ferrari (`t_ferrari_arturs`), a retired cable-car electrician, bought a tit cake there every Monday and kept a feeder under the alley's rowan; his knees no longer take the hill | `have feeder` + `have feed_suet` (`no_skip`); `feeder_fill_at feed_suet@alley` (`no_skip`); `feeder_visit *` ×3 (`no_skip`); `ask alley.feeder.done` | the garden counter (9-20, Mon-Sat), the alley | 10 rubles, 2 tit cakes |
+| `mayak_sunset` «Закат с Маяка» | `ask cable.sunset` at kiosk 5: the clerk keeps a dawn photo under her glass (6:04) and has never seen the sunset from the Lighthouse, whose last cabin leaves by the sun | `reach mayak_station` (`no_skip`); `photo mayak_station` (`no_skip`: the print cannot be shown before it exists); `ask cable.sunset.done` | Mayak Station, the photo studio or a darkroom, kiosk 5 | 15 rubles, a film |
+
+Not checked in the engine: proven with `quest_audit.py`, `quest_coverage.py`, questsim, `check_quest_talk.py`,
+`check_devdata.py` and citysim. The sunset is the story's, not a condition: any frame taken at the station counts.
 
 ## Townsfolk as quest people
 

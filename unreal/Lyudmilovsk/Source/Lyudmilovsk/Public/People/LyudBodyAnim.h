@@ -7,6 +7,8 @@
 #include "Bikes/LyudBikeRider.h"
 #include "World/LyudFrontEnd.h"
 #include "People/LyudBodyBones.h"
+class APlayerCameraManager;
+
 #include "LyudBodyAnim.generated.h"
 
 class UAnimSequence;
@@ -258,6 +260,9 @@ private:
 	FVector Candidate = FVector::ZeroVector;
 	bool bCandidate = false;
 	bool bCandidateGiven = false;
+	/** The player's camera manager, found once and kept (the look, the feet and the eyes ask for it every frame). */
+	TWeakObjectPtr<APlayerCameraManager> PlayerCam;
+	const APlayerCameraManager* PlayerCamera();
 	bool bAttending = false;
 	float AttendUntil = 0.f;
 	float WanderAt = 0.f;

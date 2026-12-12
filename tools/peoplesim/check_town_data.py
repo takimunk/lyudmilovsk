@@ -171,7 +171,9 @@ for p in folk:
             for i in range(int(span * 2)):
                 t = day * 24 + h0 + i * 0.5
                 if not p.get("stay"):       # guests in turn share a chair one after another (checked with the stays)
-                    on_shift[(d["place"], d.get("role"))][(int(t // 24) % 7, round(t % 24 * 2))] += 1
+                    on_shift[(d["place"], d.get("role"))][(int(t // 24) % 7, int(t % 24 * 2 + 1e-6))] += 1
+                    # (floor, not round: a quarter-hour start, the fair's 9:45, put 10:15 and 10:45 both at 10:30 by
+                    # round-half-to-even, one person counted twice)
 check(not bad_duty, "every duty is a known duty activity at a place that exists, of a kind it goes to (%d not)" % len(bad_duty), *bad_duty)
 check(not no_slot, "every job has a staff slot at its workplace (%d not)" % len(no_slot), *no_slot)
 crowded = []
@@ -187,9 +189,11 @@ for (pid, role), slots in on_shift.items():
         crowded.append("%s %s: %d on shift at once, %d staff places" % (pid, role, peak, cap))
 check(not crowded, "every workplace has a staff place for everybody on shift at once (%d short)" % len(crowded), *crowded)
 unstaffed = []
+# a story person's job at a town place counts too (people.json: Ivan Korneev runs the sanatorium's film nights)
+story_jobs = {(d.get("place"), d.get("role")) for p in story for d in p.get("duties", []) if d.get("role")}
 for pl in places:
     for role in pl.get("roles", []):
-        if (pl["id"], role) not in on_shift:
+        if (pl["id"], role) not in on_shift and (pl["id"], role) not in story_jobs:
             unstaffed.append("%s %s" % (pl["id"], role))
 check(not unstaffed, "every job a workplace lists has somebody doing it (%d without)" % len(unstaffed), *unstaffed)
 
@@ -313,6 +317,14 @@ if os.path.exists(SHIP_PEOPLE):
     off = [p["key"] for p in aboard if p.get("home") not in ship_pl or p["home"] in town_side or not p.get("stay")]
     off += ["%s duty at %s" % (p["key"], du["place"]) for p in aboard for du in p.get("duties", []) if du.get("place") and du["place"] not in ship_pl]
     check(not off, "everybody of the ship lives aboard on a stay and has every duty at her places (%d people; %d don't)" % (len(aboard), len(off)), *off)
+    # (f_<key>: a lander's twin on the Far Light's rock for an hour and a half on Saturday: a twin of somebody aboard)
+    landers = [p for p in aboard if p["key"].startswith("f_")]
+    aboard_by = {p["key"]: p for p in aboard}
+    bad = ["%s: twin of %s, not of somebody aboard with the same body and cabin" % (p["key"], p.get("twin_of")) for p in landers
+           if p.get("twin_of") not in aboard_by or aboard_by[p["twin_of"]].get("body") != p.get("body")
+           or aboard_by[p["twin_of"]].get("home") != p.get("home") or p["twin_of"].startswith("f_")]
+    check(not bad, "the Far Light's landers are twins of passengers aboard (%d; %d wrong)" % (len(landers), len(bad)), *bad)
+    aboard = [p for p in aboard if not p["key"].startswith("f_")]
     twins = [p for p in aboard if p.get("twin_of")]
     wrong = []
     for t in twins:

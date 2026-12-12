@@ -23,9 +23,12 @@ class LYUDMILOVSK_API ULyudSmokingState : public UGameInstanceSubsystem
 public:
 	static ULyudSmokingState* Get(const UObject* WorldContext);
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
-	void Reset() { bTerraceTaken = false; }
+	void Reset() { bTerraceTaken = false; bUnlitOut = false; }
 
 	UPROPERTY(SaveGame) bool bTerraceTaken = false;
+	/** An unlit cigarette was out of the pack (the lips, the fingers) when the game was saved: the pack is already one short,
+	 *  and a load has no hand to hold it, so it goes back into the pack after the load (ULyudSmoking). */
+	UPROPERTY(SaveGame) bool bUnlitOut = false;
 	/** How many the terrace's pack still has. */
 	static constexpr int32 TerraceLeft = 7;
 };
@@ -165,5 +168,6 @@ private:
 	TWeakObjectPtr<ACigarettePack> TerracePack;
 	TWeakObjectPtr<ALighterItem> TerraceLighter;
 	bool bTerracePrompt = false;
+	FString TerracePromptLang;          // the language the take-the-pack line was written in
 	bool bForcePick = false;
 };

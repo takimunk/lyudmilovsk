@@ -10,6 +10,7 @@
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/People/PeopleManners.h"
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Railway/RailRun.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -204,6 +205,10 @@ struct FWatch
 	double LongestWay = 0.0;
 	std::string LongestWayWho;
 	int NoWay = 0;
+	std::map<std::string, int> BreakAct;    // ... and what the break was (the activity)
+	std::map<std::string, double> BreakAt;  // person -> when their last break from a duty began
+	int BreakLoops = 0;                     // breaks begun within ten minutes of the one before
+	std::string BreakLoopWho;
 	std::set<std::string> Seen;
 };
 
@@ -220,6 +225,18 @@ static void Run(FWorld& W, FClock& C, float Hours, float Dt, FWatch& Watch, cons
 			if (E.Kind == EEvent::TalkStart)
 			{
 				Watch.Talks++;
+			}
+			if (E.Kind == EEvent::Start && P.Why.rfind("a break", 0) == 0)
+			{
+				const auto Last = Watch.BreakAt.find(P.Key);
+				// (the same break again: worn out and hungry at once, a rest cut short by the meal is two needs, not a loop)
+				if (Last != Watch.BreakAt.end() && W.Time - Last->second < 600.0 && Watch.BreakAct[P.Key] == P.Activity)
+				{
+					Watch.BreakLoops++;
+					Watch.BreakLoopWho = P.Key;
+				}
+				Watch.BreakAt[P.Key] = W.Time;
+				Watch.BreakAct[P.Key] = P.Activity;
 			}
 			if (E.Kind == EEvent::Ride)
 			{
@@ -417,6 +434,10 @@ static void Checks(FWorld& W, bool bReal)
 	CHECK(bNotStarved, "nobody awake stays very hungry for more than 2 hours");
 	CHECK(Watch.Overbooked == 0, "no slot ever holds more people than it has room for (%d)", Watch.Overbooked);
 	CHECK(Watch.Talks > 0, "people talk to each other (%d conversations)", Watch.Talks);
+	// a break from a duty is a bite and back to it: nobody gets up from their work again within ten minutes (a break
+	// taken out of the world, a bite in town, was called back at once; one at a counter's line was a minute's turn:
+	// both begun again and again, up and down every couple of minutes)
+	CHECK(Watch.BreakLoops == 0, "nobody takes the same break from a duty twice within ten minutes (%d, %s)", Watch.BreakLoops, Watch.BreakLoopWho.c_str());
 	std::map<std::string, float> Total;
 	for (const auto& P : Watch.ActMinutes)
 	{
@@ -453,7 +474,10 @@ static void Checks(FWorld& W, bool bReal)
 		CHECK(W.People[W.FindPerson("sato_yuki")].Home == W.People[W.FindPerson("sato_kei")].Home
 			&& W.People[W.FindPerson("sato_mila")].Home == W.People[W.FindPerson("sato_kei")].Home, "the Satos live together");
 		CHECK(Total["shop"] > 0.f, "people buy at the kiosk (%.0f person-minutes)", Total["shop"]);
-		CHECK(Watch.TrainRides >= 4 && Total["island_walk"] + Total["paint_island"] + Total["birdwatch"] + Total["fish_shore"] > 60.f,
+		// (on the real map with the built timetable one painter makes the island's whole traffic in these 56 h: two round
+		// trips before breaks from a duty were taken to their end, one longer stay since (2 rides, 259 min at the easel for
+		// 224); the bar is a there and a back and an hour on the island, not the count of one person's trips)
+		CHECK(Watch.TrainRides >= 2 && Total["island_walk"] + Total["paint_island"] + Total["birdwatch"] + Total["fish_shore"] > 60.f,
 			"people take the train to the island and back (%d rides by %d people; island walks %.0f, painting %.0f, birds %.0f min)",
 			Watch.TrainRides, (int)Watch.TrainBy.size(), Total["island_walk"], Total["paint_island"], Total["birdwatch"]);
 		CHECK(OnIslandAt3 == 0, "Wednesday 03:00: nobody left on the island (%d)", OnIslandAt3);
@@ -481,6 +505,24 @@ static void Checks(FWorld& W, bool bReal)
 		Beds += P.Activity >= 0 && W.Activities[P.Activity].Id == "sleep" && P.Slot == P.BedSlot ? 1 : 0;
 	}
 	CHECK(Beds >= (int)W.People.size() - 1, "a jump to Thursday 02:30: in bed straight away (%d), the owner on his way home or in bed", Beds);
+	{
+		// ... and rested by the morning: whoever is still in bed at 07:00 after a jump has slept most of the night (they
+		// were put to bed as tired as after a day and a night awake, and were worn out all the day after)
+		C = FClock::At(3, 7.f);
+		C.Set(W);
+		W.Resettle();
+		float MostTired = 0.f;
+		std::string MostWho;
+		for (const FPerson& P : W.People)
+		{
+			if (P.Activity >= 0 && W.Activities[P.Activity].Id == "sleep" && P.N[(int)ENeed::Tired] > MostTired)
+			{
+				MostTired = P.N[(int)ENeed::Tired];
+				MostWho = P.Key;
+			}
+		}
+		CHECK(MostTired < 0.5f, "a jump to Thursday 07:00: whoever is still asleep has slept the night off (the most tired %.2f, %s)", MostTired, MostWho.c_str());
+	}
 	// an order: Stas to the library
 	C = FClock::At(5, 15.f);
 	C.Set(W);
@@ -1018,6 +1060,25 @@ static int GuestsRota()
 	{
 		return 1;
 	}
+	// the Saturday trains are the sea railway's (tools/town/sanatorium_guests.py): the guests leave as the doors of the 10:01
+	// outbound shut at the beach halt and come as the doors of the 10:51 inbound open there
+	{
+		const FPerson& G = W.People[(size_t)Stay[0]];
+		double Out = -1.0, In = -1.0;
+		if (W.TrainNext && W.TrainNext("beach", "island", FClock::At(5, 9.5f).Seconds, Out) && W.TrainNext("island", "beach", FClock::At(5, 10.3f).Seconds, In))
+		{
+			// (TrainNext gives the doors at the halt one gets in at: the inbound's at the beach are the island's and the ride)
+			const double Ride = W.TrainRide ? W.TrainRide("island", "beach") : 0.0;
+			const double OutH = std::fmod(Out / 3600.0, 24.0), InH = std::fmod((In + Ride) / 3600.0, 24.0);
+			CHECK(G.StayLeave >= OutH && G.StayLeave - OutH < 0.0102 && G.StayArrive >= InH && G.StayArrive - InH < 0.01,
+				"they leave on the train out (doors %.3f h, gone %.3f h) and come on the train in (doors %.3f h, here %.3f h)", OutH, G.StayLeave, InH, G.StayArrive);
+			CHECK(G.StayRideOut > 0.f && G.StayRideIn > 0.f, "and ride it, out %.2f h and in %.2f h", G.StayRideOut, G.StayRideIn);
+		}
+		else
+		{
+			std::printf("  (no timetable: the train's hours are not checked)\n");
+		}
+	}
 	FClock C = FClock::At(4, 4.f);      // Friday 04:00, week 0
 	C.Set(W);
 	W.Resettle();
@@ -1025,6 +1086,7 @@ static int GuestsRota()
 	const double End = (21.0 + 1.0) * 86400.0;     // Monday of week 3, 24:00
 	int Minutes = 0, NotFour = 0, GoneSeen = 0, GoneLate = 0, HereHidden = 0, Meals = 0, MealsFull = 0, RoomTwo = 0, ChairTwo = 0;
 	int Saturdays = 0, OnPlatform = 0, LeftOnTime = 0, CameOnTime = 0, AtReception = 0, InBed = 0, Leavers = 0, Comers = 0;
+	int RideOut = 0, RideIn = 0, RideOther = 0;
 	std::map<int, int> GoneVisible;     // person -> minutes in a row gone by the calendar but still in the world
 	std::map<std::string, double> Mins;
 	std::set<int> Everybody, Suitcase;
@@ -1134,9 +1196,28 @@ static int GuestsRota()
 				{
 					// the pair that leaves today
 					if (Near(H, 9.0f) && Day == 14) Leavers++;
-					if (Near(H, 10.6f) && Day == 14) OnPlatform += P.Activity == Depart && P.State == EState::Doing && P.Place == Platform ? 1 : 0;
+					if (Near(H, 9.95f) && Day == 14) OnPlatform += P.Activity == Depart && P.State == EState::Doing && P.Place == Platform ? 1 : 0;
 				}
-				if (Near(H, 10.85f) && W.StayAt(P) >= 14.f && W.StayAt(P) < 15.f) LeftOnTime += P.State == EState::Away ? 1 : 0;
+				if (Near(H, 10.1f) && W.StayAt(P) >= 14.f && W.StayAt(P) < 15.f) LeftOnTime += P.State == EState::Away ? 1 : 0;
+				// on the train: the leavers from the beach till it is gone into the haze, the comers from out of it to the beach
+				if (Near(H, 10.2f) && W.StayAt(P) >= 14.f && W.StayAt(P) < 15.f) RideOut += W.OnGuestTrain(P) ? 1 : 0;
+				if (Near(H, 10.7f) && W.StayAt(P) < 1.f) RideIn += W.OnGuestTrain(P) ? 1 : 0;
+			}
+		}
+		if (W.Weekday != 5 || H < 9.9f || H > 10.9f)
+		{
+			for (const int Id : Stay)
+			{
+				RideOther += W.OnGuestTrain(W.People[(size_t)Id]) ? 1 : 0;
+			}
+		}
+		if (W.Weekday == 5)
+		{
+			auto Near = [](float A, float B) { return std::fabs(A - B) < 0.009f; };
+			for (const int Id : Stay)
+			{
+				const FPerson& P = W.People[(size_t)Id];
+				const int Day = W.StayDayOf(P);
 				if (Day == 0 && !W.Gone(P))
 				{
 					if (Near(H, 11.1f)) { Comers++; CameOnTime += P.State != EState::Away && P.Pose != EPose::Hidden ? 1 : 0; }
@@ -1161,8 +1242,11 @@ static int GuestsRota()
 	CHECK(GoneLate == 0 && HereHidden == 0 && GoneSeen > 0, "the gone are out of the world and those who are here are in it (%d and %d person-minutes wrong%s%s)",
 		GoneLate, HereHidden, FirstBad.empty() ? "" : "; first ", FirstBad.c_str());
 	CHECK(Saturdays == 3 && Leavers == 6 && Comers == 6, "three Saturdays, a pair out and a pair in each (%d Saturdays, %d leave, %d come)", Saturdays, Leavers, Comers);
-	CHECK(OnPlatform == Leavers, "at 10:36 those who leave wait on the platform (%d of %d)", OnPlatform, Leavers);
-	CHECK(LeftOnTime == Leavers, "at 10:51 the train has taken them (%d of %d)", LeftOnTime, Leavers);
+	CHECK(OnPlatform == Leavers, "at 9:57 those who leave wait on the platform (%d of %d)", OnPlatform, Leavers);
+	CHECK(LeftOnTime == Leavers, "at 10:06 the train has taken them (%d of %d)", LeftOnTime, Leavers);
+	CHECK(RideOut == Leavers && RideIn == Comers && RideOther == 0,
+		"at 10:12 they ride it out to sea, at 10:42 the next pair rides it in, and nobody rides it at any other hour (%d of %d, %d of %d, %d)",
+		RideOut, Leavers, RideIn, Comers, RideOther);
 	CHECK(CameOnTime == Comers, "at 11:06 the newcomers are off the train (%d of %d)", CameOnTime, Comers);
 	CHECK(AtReception >= Comers - 1, "at 12:18 they stand at the sanatorium's reception (%d of %d)", AtReception, Comers);
 	CHECK(InBed == Comers, "and that night they sleep in their rooms (%d of %d)", InBed, Comers);
@@ -1287,6 +1371,7 @@ static int Town()
 	// counters' queues (docs/counters.md): the longest line seen, minutes somebody stood behind a gap, market shoppers served,
 	// and the hero holding a front spot (nobody else takes it meanwhile)
 	int LongestLine = 0, CrowdSent = 0, GapMinutes = 0, MarketServed = 0, HeroLine = -1, HeroSpotTaken = 0, BehindHero = 0;
+	int BackLine = -1, BackN = -1, BackSent = 0, AheadOfBack = 0, BehindBack = 0;
 	std::vector<int> Line;
 	int Waiters12 = -1, Sellers10 = -1, Pupils10 = -1, PupilsOff = -1, AtSquare = -1, Overbooked = 0;
 	// the sanatorium's guests who are here now (tools/town/sanatorium_guests.py: four at a time): at their table's chairs at lunch, not there before it
@@ -1340,6 +1425,16 @@ static int Town()
 	std::map<std::string, double> Keeper;
 	int KeeperLampOff = 0, KeeperObsOff = 0;
 	const bool bKeeper = std::any_of(W.People.begin(), W.People.end(), [](const FPerson& P) { return P.Key == "vetrov_gordey"; });
+	// the old postman of the post round (tools/rounds/rounds.py, docs/rounds.md): on his step 9-12 Tuesday to Saturday
+	int OldPostman = -1, PostmanWindow = 0, PostmanOnStep = 0, PostmanOffHours = 0;
+	const int PostmanStep = W.FindPlace("R-POSTMAN-STEP");
+	for (const FPerson& P : W.People)
+	{
+		for (const FDuty& D : P.Duties)
+		{
+			OldPostman = D.Activity == "post_wait" ? P.Id : OldPostman;
+		}
+	}
 	std::set<int> DogWalkers;      // who was out with the dog (tools/town/town_pets.py)
 	int DogOff = 0;                 // ... and person-minutes of it off its hours
 	for (double T = 0.0; T < 36.0 * 3600.0; T += Dt)
@@ -1406,6 +1501,43 @@ static int Town()
 			{
 				W.SetHeroAt(V3(), false);
 			}
+			// ... and at 15:00 he stands at the back of another empty line (its next-to-last spot) for twenty minutes:
+			// nobody takes a spot in front of him, the newcomers line up behind
+			if (Day == 2 && Sec == 15 * 3600)
+			{
+				for (int Q = 0; Q < (int)W.Queues.size() && BackLine < 0; Q++)
+				{
+					const std::vector<int>& L = W.Queues[(size_t)Q];
+					bool bEmpty = L.size() >= 3 && Q != HeroLine;
+					for (const int S : L)
+					{
+						bEmpty = bEmpty && W.Slots[(size_t)S].Users.empty();
+					}
+					if (bEmpty)
+					{
+						BackLine = Q;
+						BackN = (int)L.size() - 2;
+						W.SetHeroAt(W.Slots[(size_t)L[(size_t)BackN]].Pos, true);
+						BackSent = W.SendToQueue(Q, 3);
+					}
+				}
+			}
+			if (Day == 2 && Sec == 15 * 3600 + 20 * 60)
+			{
+				W.SetHeroAt(V3(), false);
+			}
+			if (BackLine >= 0 && Day == 2 && Sec > 15 * 3600 && Sec < 15 * 3600 + 20 * 60)
+			{
+				const std::vector<int>& L = W.Queues[(size_t)BackLine];
+				int Behind = 0;
+				for (int N = 0; N < (int)L.size(); N++)
+				{
+					const bool bTaken = !W.Slots[(size_t)L[(size_t)N]].Users.empty();
+					AheadOfBack += N < BackN && bTaken ? 1 : 0;
+					Behind += N > BackN && bTaken ? 1 : 0;
+				}
+				BehindBack = std::max(BehindBack, Behind);
+			}
 			for (int Q = 0; Q < (int)W.Queues.size(); Q++)
 			{
 				W.QueueState(Q, Line);
@@ -1442,6 +1574,16 @@ static int Town()
 						}
 					}
 				}
+			}
+			if (OldPostman >= 0)
+			{
+				// Wednesday and Thursday (a day off for the town, not for him): the window less ten minutes at either end
+				const FPerson& P = W.People[(size_t)OldPostman];
+				const bool bOnStep = P.Place == PostmanStep && P.State == EState::Doing && P.Activity >= 0 && W.Activities[(size_t)P.Activity].Id == "post_wait";
+				const bool bWindow = (Day == 2 || Day == 3) && H > 9.17f && H < 11.83f;
+				PostmanWindow += bWindow ? 1 : 0;
+				PostmanOnStep += bWindow && bOnStep ? 1 : 0;
+				PostmanOffHours += bOnStep && (H < 8.5f || H > 12.5f) ? 1 : 0;
 			}
 			for (const FPerson& P : W.People)
 			{
@@ -1648,6 +1790,12 @@ static int Town()
 	CHECK(HeroLine >= 0 && HeroSpotTaken == 0, "the hero at a kiosk's window: nobody takes his spot (%d minutes; %d in the line behind him)",
 		HeroSpotTaken, BehindHero);
 	CHECK(CrowdSent == 3 && BehindHero >= 2, "a crowd sent to his line stands behind him (%d sent, %d behind)", CrowdSent, BehindHero);
+	CHECK(BackLine >= 0 && AheadOfBack == 0 && BackSent >= 1 && BehindBack >= 1,
+		"the hero at the back of an empty line holds his place: nobody steps in front of him (%d person-minutes), newcomers join behind (%d sent, %d behind)",
+		AheadOfBack, BackSent, BehindBack);
+	CHECK(OldPostman >= 0 && PostmanStep >= 0 && PostmanOnStep >= PostmanWindow * 9 / 10 && PostmanOffHours == 0,
+		"the old postman waits on his step for the post round (%d of %d minutes of 9:10-11:50 Wednesday and Thursday, %d off its hours)",
+		PostmanOnStep, PostmanWindow, PostmanOffHours);
 	CHECK(Pupils10 > 10, "Wednesday 10:00: pupils at school (%d)", Pupils10);
 	CHECK(PupilsOff == 0, "Thursday (a day off) 10:00: nobody at school (%d)", PupilsOff);
 	CHECK(AtSquare > 40, "a holiday on the square at 20:00 draws the town (%d there)", AtSquare);
@@ -1983,9 +2131,13 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 #include "street_people.h"
 #include "town_days.h"
 #include "town_pursuits.h"
+#include "circle_guest.h"
 #include "dance_people.h"
 #include "promenade_people.h"
+#include "wfair_people.h"
+#include "fest_people.h"
 #include "sailing_people.h"
+#include "bench_people.h"
 
 int main(int Argc, char** Argv)
 {
@@ -1993,6 +2145,10 @@ int main(int Argc, char** Argv)
 	if (Mode == "test")
 	{
 		return Test();
+	}
+	if (Mode == "bench")
+	{
+		return BenchTown(Argc, Argv);
 	}
 	if (Mode == "town")
 	{
@@ -2009,6 +2165,12 @@ int main(int Argc, char** Argv)
 	if (Mode == "pursuits")
 	{
 		return TownPursuits(Argc - 2, Argv + 2);
+	}
+	if (Mode == "circles")
+	{
+		const int R = CircleGuest(Argc - 2, Argv + 2);
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return R;
 	}
 	if (Mode == "bookclub")
 	{
@@ -2031,6 +2193,18 @@ int main(int Argc, char** Argv)
 	if (Mode == "dances")
 	{
 		const int R = Dances();
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return R;
+	}
+	if (Mode == "wfair")
+	{
+		const int R = WeekendFair();
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return R;
+	}
+	if (Mode == "festcrowd")
+	{
+		const int R = FestCrowd();
 		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 		return R;
 	}

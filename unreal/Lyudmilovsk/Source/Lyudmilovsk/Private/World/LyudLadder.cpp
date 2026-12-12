@@ -646,17 +646,24 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 		}
 	}
 	const bool bShow = Best != nullptr;
-	if (bShow != bPrompt)
+	// (written again when the language was switched while it is up: the menu's Settings page, shut with the ladder still in view)
+	// (and again once the one slot came free after another prompt took it: the line was gone for good, E still climbing;
+	// not taken back while the other line is up, or the two would trade the slot every frame)
+	ULyudInventoryUI* PromptUI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = PromptUI ? PromptUI->GetPromptOwner() : nullptr;
+	if (bShow != bPrompt || (bShow && PromptUI && (!LineOwner || (LineOwner == this && PromptLanguage != LyudText::Language()))))
 	{
 		bPrompt = bShow;
-		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		PromptLanguage = LyudText::Language();
+		if (PromptUI)
 		{
-			UI->SetPrompt(this, bShow ? LyudText::Get(TEXT("ui.ladder.climb")) : FText::GetEmpty());
+			PromptUI->SetPrompt(this, bShow ? LyudText::Get(TEXT("ui.ladder.climb")) : FText::GetEmpty());
 		}
 	}
-	// not while a trade or game screen is up (E there belongs to the screen), as the doors
+	// not while a trade or game screen is up (E there belongs to the screen), as the doors; nor while another line is up over
+	// the climb line (a talk offer, a fruit tree's pick-up): one E did that and put him on the rungs unseen
 	const ULyudInventoryUI* OpenUI = ULyudInventoryUI::Get(this);
-	if (Best && ANpcTalkDirector::UsePressed(PC) && !(OpenUI && OpenUI->IsOpen()))
+	if (Best && ANpcTalkDirector::UsePressed(PC) && !(OpenUI && (OpenUI->IsOpen() || !OpenUI->PromptAllows(this))))
 	{
 		ULyudLadderClimber::Get(Hero)->GrabByPlayer(Best);
 	}

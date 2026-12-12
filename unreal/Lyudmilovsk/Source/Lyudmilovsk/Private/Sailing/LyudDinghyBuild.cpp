@@ -137,7 +137,8 @@ namespace LyudSailKit
 			{
 				UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(Glass, GetTransientPackage());
 				D->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.9f, 0.94f, 0.94f));
-				D->SetScalarParameterValue(TEXT("Opacity"), 0.5f);
+				// (thin: the puffs overlap along the track, and at a half they read as white paint on the water)
+				D->SetScalarParameterValue(TEXT("Opacity"), 0.2f);
 				D->AddToRoot();
 				Foam = D;
 			}
@@ -534,7 +535,7 @@ namespace LyudSailKit
 			}
 			++Alive;
 			// it spreads as it ages and thins away (no per-instance opacity: it shrinks to nothing at the end)
-			const float Spread = P.Size * 0.01f * (0.55f + 1.1f * T) * (1.f - T * T * T);
+			const float Spread = P.Size * 0.01f * (0.45f + 0.75f * T) * (1.f - T * T * T);
 			const float Up = P.Rise * 4.f * T * (1.f - T);
 			Xf[I] = FTransform(FRotator(0.f, P.Yaw, 0.f), P.At + FVector(0.f, 0.f, Up), FVector(Spread * 1.5f, Spread, P.Rise > 0.f ? Spread * 0.5f : 0.012f));
 		}

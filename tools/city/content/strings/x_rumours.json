@@ -75,6 +75,11 @@
   "en": "\"They say people sang to your guitar by the bonfire. A pity I was on shift.\"",
   "ja": "「たき火で君のギターに合わせて歌ったんだって？仕事で行けなくて残念。」"
  },
+ "city.ask.town_talk.circle": {
+  "ru": "— Говорят, тебя видели на встрече кружка. Наши туда годами ходят, просто так не зовут.",
+  "en": "\"They say you were seen at a circle's meeting. Our lot have gone for years; they don't ask just anybody.\"",
+  "ja": "「サークルの集まりにいたんだって？うちの連中は何年も通ってる。誰でも誘うわけじゃないよ。」"
+ },
  "city.ask.town_talk.film": {
   "ru": "— Говорят, ты ходил в «Рассвет» на старую хронику. Ну и как поезд, не страшно?",
   "en": "\"They say you went to the old newsreel at the Rassvet. Well, the train: was it scary?\"",

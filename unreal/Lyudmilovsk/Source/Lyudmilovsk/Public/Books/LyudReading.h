@@ -102,11 +102,25 @@ private:
 	int32 Turn = 0;
 	FString TalkBook;
 	int32 PromptShown = 0;
+	FString PromptLang;                 // the language the line up was written in
 	bool bConditionSent = false;
 	bool bConditionOn = false;
 	/** He was near the circle at the last look; while he is not, the circle is looked for only twice a second. */
 	bool bClubNear = false;
 	float ClubScanClock = 0.f;
+	/** Does the club sit now: asked of the calendar and the festivals twice a second (at once when the developer forces it). */
+	bool bSitsNow = false;
+	float SitsClock = 0.f;
+	int32 SitsForced = -2;
+	/** The members' people (by FClubData::Members index) and the club's place, looked up by key once per people's world. */
+	TArray<int32> MemberIds;
+	int32 ClubPlaceId = -1;
+	const void* MemberIdsOf = nullptr;
+	int32 MemberIdsPeople = -1;
+	/** Near the circle: the month and whether he may join now, asked twice a second (not every frame). */
+	float JoinClock = 0.f;
+	FString ClubMonth;
+	bool bMayJoin = false;
 	/** The hero's lines being said after he joined (index of the next; -1 none). */
 	int32 HeroLine = -1;
 	float HeroClock = 0.f;

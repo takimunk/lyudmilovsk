@@ -1,0 +1,109 @@
+
+## ---------------------------------------------------------------------------------------------------------------
+## The weekend fair on the promenade (docs/weekend_fair.md): put up on Friday evening (wfair_set_up), open on Saturday
+## and Sunday: the tents' people (wfair_vend), the lane (wfair_stroll, wfair_eve_stroll under the strings of bulbs),
+## the queues (wfair_buy, wfair_ticket), a toffee apple eaten on the spot (wfair_snack), the chain swing and the swing
+## boats (wfair_ride_chain, wfair_ride_boats, wfair_watch by the fence), tin can alley and the wheel of luck
+## (wfair_game), the barrel organ (wfair_listen). Russian: the speaker's own words never agree in gender.
+## ---------------------------------------------------------------------------------------------------------------
+
+[wf_set_up]
+doing = wfair_set_up
+weight = 5
+say town.wf_set_up.1 | Держи шест ровнее. Палатка косая, как в прошлую пятницу. | Hold the pole straighter. The tent's crooked, same as last Friday. | 柱をまっすぐ持って。先週の金曜みたいに曲がってるよ。
+say town.wf_set_up.2 | Лампочки сначала проверить, потом вешать. Не наоборот. | Test the bulbs first, then hang them. Not the other way round. | 電球は先に試して、それから吊るす。逆はだめ。
+say town.wf_set_up.3 | К утру всё будет стоять. А пока не споткнись о верёвки. | It'll all be standing by morning. Mind the ropes till then. | 朝には全部立ってるよ。それまでロープに気をつけて。
+
+[wf_vend]
+doing = wfair_vend
+weight = 4
+say town.wf_vend.1 | Карамель только что с огня. Ещё тянется. | The toffee's just off the fire. It still pulls. | 飴はいま火からおろしたばかり。まだ伸びるよ。
+say town.wf_vend.2 | С утра ветер с моря, к вечеру народ. У ярмарки свой прогноз. | Sea wind in the morning, crowds by evening. The fair has its own forecast. | 朝は海風、夕方は人出。縁日には縁日の予報がある。
+say town.wf_vend.3 | До воскресенья стоим. В понедельник тут опять одни чайки. | We stand till Sunday. On Monday it's only gulls here again. | 日曜までやってるよ。月曜にはまたカモメだけ。
+
+[wf_vend_hero]
+to = hero
+doing = wfair_vend
+weight = 5
+say town.wf_vend_hero.1 | Подходи, не стесняйся. На ярмарке смотреть можно бесплатно. | Come closer, don't be shy. Looking is free at a fair. | 寄っておいで。縁日は見るだけならただだよ。
+say town.wf_vend_hero.2 | Вечером приходи ещё. Когда зажгут гирлянды, тут совсем другое дело. | Come again in the evening. With the lights on it's another place. | 夜もおいで。電飾がつくと別の場所みたいだから。
+
+[wf_vend_eve]
+doing = wfair_vend
+hours = 19-22
+weight = 5
+say town.wf_vend_eve.1 | Зажгли. Теперь и с маяка видно, что у нас праздник. | They're lit. Now even the lighthouse can see we're having a fair. | ついた。これで灯台からも縁日だってわかる。
+say town.wf_vend_eve.2 | Под лампочками и яблоки краснее. Проверено. | Under the bulbs even the apples look redder. Tested. | 電球の下だとりんごも赤く見える。確かめたよ。
+
+[wf_stroll]
+doing = wfair_stroll
+weight = 4
+say town.wf_stroll.1 | Пахнет жжёным сахаром. Значит, суббота. | It smells of burnt sugar. So it's Saturday. | 焦がし砂糖のにおい。つまり土曜日だ。
+say town.wf_stroll.2 | Сначала лодочки, потом вата. Наоборот не советую. | Boats first, candy floss after. I don't advise the other order. | 先に舟ブランコ、綿あめはあと。逆はおすすめしない。
+say town.wf_stroll.3 | Всю неделю тут пусто, а в выходные не протолкнуться. | Empty all week, and at the weekend you can't get through. | 平日はがらがら、週末は通れないくらい。
+say town.wf_stroll.4 | Шарик только не отпускай. Улетит к самому маяку. | Just don't let go of the balloon. It'll fly off to the lighthouse. | 風船を放さないで。灯台まで飛んでっちゃう。
+
+[wf_stroll_kid]
+doing = wfair_stroll wfair_snack
+age = kid
+weight = 5
+say town.wf_stroll_kid.1 | Хочу на цепочки! Там ноги выше деревьев! | I want the chain swing! Your feet go higher than the trees! | チェーンブランコがいい！足が木より高くなるの！
+say town.wf_stroll_kid.2 | Петушок на палочке лучше яблока. Его дольше хватает. | A rooster lollipop beats an apple. It lasts longer. | りんごよりニワトリ飴。長持ちするから。
+say town.wf_stroll_kid.3 | А можно ярмарку оставить до понедельника? Ну пожалуйста. | Can the fair stay till Monday? Please. | 縁日、月曜までやってくれない？おねがい。
+
+[wf_eve]
+doing = wfair_eve_stroll
+weight = 5
+say town.wf_eve.1 | Лампочки отражаются в мокрых плитах. Два праздника по цене одного. | The bulbs shine in the wet slabs. Two fairs for the price of one. | 電球がぬれた石畳に映る。縁日がふたつ分だ。
+say town.wf_eve.2 | Шарманка, гирлянды и море шумит. Постоим ещё минуту. | The organ, the lights, the sea. Let's stand one more minute. | オルガンと電飾と波の音。もう一分だけここに。
+say town.wf_eve.3 | Вечером тут все добрее. Даже очередь за ватой. | Everyone's kinder here in the evening. Even the candy floss queue. | 夜はみんなやさしい。綿あめの列までも。
+say town.wf_eve.4 | Смотри, красная, жёлтая, голубая. И опять красная. | Look: red, yellow, blue. And red again. | ほら、赤、黄、青。それからまた赤。
+
+[wf_eve_elder]
+doing = wfair_eve_stroll wfair_listen
+age = elder
+weight = 5
+say town.wf_eve_elder.1 | Раньше гирлянды красили сами. Лак, кисточка и терпение. | We used to paint the bulbs ourselves. Lacquer, a brush and patience. | 昔は電球を自分で塗ったものさ。ニスと筆と根気でね。
+say town.wf_eve_elder.2 | Этот вальс шарманка играла ещё при старой пристани. | The organ played this waltz back when the old pier stood. | このワルツは古い桟橋のころからオルガンが弾いていた。
+
+[wf_queue]
+doing = wfair_buy wfair_ticket
+weight = 4
+say town.wf_queue.1 | За яблоками очередь длиннее, чем на карусель. Вот и думай. | The apple queue is longer than the one for the swing. Think about that. | りんご飴の列のほうが乗り物より長い。考えちゃうね。
+say town.wf_queue.2 | Мне два билета. Нет, три. Один про запас. | Two tickets for me. No, three. One to spare. | 切符を二枚。いや三枚。一枚は予備。
+say town.wf_queue.3 | Пряник возьму домой. Если донесу. | I'll take a gingerbread home. If it makes it. | プリャーニクは持って帰る。途中で食べなければね。
+
+[wf_snack]
+doing = wfair_snack
+weight = 4
+say town.wf_snack.1 | Карамель прилипла к зубам. Счастье выглядит так. | Toffee's stuck to my teeth. This is what happiness looks like. | 飴が歯にくっついた。幸せってこういうこと。
+say town.wf_snack.2 | Орехи в сахаре ещё тёплые. Кулёк долго не проживёт. | The sugared nuts are still warm. The bag won't last long. | 砂糖がけのナッツがまだあったかい。袋はすぐ空になる。
+say town.wf_snack.3 | Яблоко кислое, карамель сладкая. Кто-то умный придумал. | Sour apple, sweet toffee. Somebody clever thought of that. | りんごはすっぱく、飴は甘い。考えた人はかしこい。
+
+[wf_watch]
+doing = wfair_watch
+weight = 4
+say town.wf_watch.1 | Вон как разлетелись! Цепи почти горизонтально. | Look at them fly out! The chains are nearly level. | あんなに広がって！鎖がほとんど水平だよ。
+say town.wf_watch.2 | До колокольчика лодочку раскачать может не каждый. | Not everyone can swing a boat up to the bell. | 鐘まで舟をこげる人はそういない。
+say town.wf_watch.3 | Я лучше отсюда посмотрю. У меня от одного вида кружится. | I'd rather watch from here. Just looking makes my head spin. | ここから見てるよ。見てるだけで目が回る。
+
+[wf_ride]
+doing = wfair_ride_chain wfair_ride_boats
+weight = 4
+say town.wf_ride.1 | Держись крепче! Сейчас поедем! | Hold on tight! Here we go! | しっかりつかまって！動くよ！
+say town.wf_ride.2 | Отсюда море видно до самого края. | You can see the sea right to the edge from here. | ここからは海が果てまで見える。
+say town.wf_ride.3 | Ещё круг! Ну ещё один! | One more turn! Just one more! | もう一周！あと一回だけ！
+
+[wf_game]
+doing = wfair_game
+weight = 4
+say town.wf_game.1 | Нижнюю банку надо сбивать. Тогда упадут все. | Go for the bottom can. Then they all come down. | 下の缶を狙うんだ。そうすれば全部倒れる。
+say town.wf_game.2 | Колесо опять встало на «попробуй ещё». Оно так умеет. | The wheel stopped on "try again" again. It's good at that. | ルーレットはまた「もう一回」。そういうのがうまい。
+say town.wf_game.3 | Мимо. Это ветер с моря, честное слово. | Missed. That was the sea wind, honestly. | はずれ。いまのは海風のせい、ほんとに。
+
+[wf_listen]
+doing = wfair_listen
+weight = 4
+say town.wf_listen.1 | Ручку крутит ровно, как часы заводит. | Turns the crank evenly, like winding a clock. | ハンドルを時計のねじみたいにむらなく回す。
+say town.wf_listen.2 | Под шарманку и чайки тише кричат. | Even the gulls cry softer when the organ plays. | オルガンが鳴るとカモメの声も小さくなる。
+say town.wf_listen.3 | Монетку в шляпу. За такой вальс не жалко. | A coin in the hat. A waltz like that is worth it. | 帽子にコインを。このワルツなら惜しくない。

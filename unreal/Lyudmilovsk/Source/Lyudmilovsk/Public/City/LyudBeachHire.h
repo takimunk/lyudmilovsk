@@ -77,6 +77,7 @@ private:
 	TWeakObjectPtr<AHeroCharacter> SeatedHero;
 	/** What the prompt says now (0 none, 1 set up, 2 sit, 3 move here): set only when it changes. */
 	int32 PromptShown = 0;
+	FString PromptLang;                 // the language the offer up was written in
 	int32 Offer = 0;
 	uint64 UseFrame = 0;
 	double NextLook = 0.0;

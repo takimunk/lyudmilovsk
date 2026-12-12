@@ -243,6 +243,17 @@ static void CupChecks(const std::string& Path)
 	const FBracket L1 = C.Bracket(M, Chess, Sat3, Day(Sat3, 23.f)), L2 = C2.Bracket(M2, Chess, Sat3, Day(Sat3, 23.f));
 	CHECK(C2.IsSigned(Chess, Sat) && C2.IsSigned(Chess, Sat2) && C2.Record(Chess, Sat) == "WWW" && C2.Record(Chess, Sat3) == "L" && C2.CupsWon() == 1 && M2.HasStamp(CD.Collect)
 		&& std::equal(std::begin(L1.Winner), std::end(L1.Winner), std::begin(L2.Winner)), "the save keeps the sheets, the results and the cup");
+	{
+		// the saved lists do not grow for good: old days go, the won finals stay (the cup case's count)
+		FCups C3 = C2;
+		C3.Compact(Sat3 + 30);
+		const bool bKeptRecent = C3.IsSigned(Chess, Sat) && C3.IsSigned(Chess, Sat3) && C3.Record(Chess, Sat3) == "L";
+		C3.Compact(Sat3 + FCups::KeepDays + 1);
+		std::map<std::string, std::string> Kept;
+		C3.SaveState(Kept);
+		CHECK(bKeptRecent && !C3.IsSigned(Chess, Sat) && !C3.IsSigned(Chess, Sat3) && C3.Record(Chess, Sat3).empty() && C3.Record(Chess, Sat) == "WWW"
+			&& C3.CupsWon() == 1 && Kept.size() == 1, "old tournament days are let go, the hero's won final kept (%d saved)", (int)Kept.size());
+	}
 	C2.Reset();
 	CHECK(!C2.IsSigned(Chess, Sat) && C2.CupsWon() == 0, "a new game forgets them");
 

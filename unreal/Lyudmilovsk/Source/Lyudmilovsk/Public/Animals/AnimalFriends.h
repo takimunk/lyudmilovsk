@@ -141,6 +141,8 @@ private:
 	int32 ShownTarget = -2;
 	EKeyAction ShownE = EKeyAction::None, ShownF = EKeyAction::None;
 	FName ShownTreat;
+	/** The language the line was written in. */
+	FString ShownLanguage;
 	bool bPromptUp = false;
 	float SayLeft = 0.f;
 

@@ -357,6 +357,11 @@ struct ULyudSpaceflightSubsystem::FImpl
 	bool bLampsKnown = false;
 	double MusicPos = 0.0;
 	FString PromptLanguage;
+	// UpdateAction's last answer and what it was built from
+	bool bActionKnown = false;
+	uint32 ActionSig = 0;
+	FName ActionLook;
+	FString ActionRaw, ActionNow, ActionKey;
 
 	void LoadData(ULyudSpaceflightSubsystem& O);
 	void GiveRecords();
@@ -1315,183 +1320,227 @@ void ULyudSpaceflightSubsystem::FImpl::SetWheel(ULyudSpaceflightSubsystem& O, bo
 
 void ULyudSpaceflightSubsystem::FImpl::UpdateAction(ULyudSpaceflightSubsystem& O, ACharacter& Hero, APlayerController& PC)
 {
-	FString Now, Key;
 	const bool bNearHatch = bBuilt && FVector::DistSquared(Hero.GetActorLocation(), O.Cabin->HatchExit()) < FMath::Square(500.0);
-	if (bBuilt && !Move.bOn && (O.bAboard || bNearHatch))
+	// (not from the saddle or with a bicycle led by hand at the hatch: E there is the bike's, one press got him off and in)
+	const AHeroCharacter* Rider = Cast<AHeroCharacter>(&Hero);
+	const bool bBike = Rider && (Rider->IsOnBike() || Rider->IsLeadingBike());
+	if (bBuilt && !Move.bOn && (O.bAboard || (bNearHatch && !bBike)))
 	{
 		const AHeroCharacter* H = Cast<AHeroCharacter>(&Hero);
 		const FVector Eye = PC.PlayerCameraManager ? PC.PlayerCameraManager->GetCameraLocation() : (H ? H->EyeLocation() : Hero.GetPawnViewLocation());
 		const FVector Dir = PC.GetControlRotation().Vector();
-		const FString Raw = O.Cabin->ActionAt(Eye, Dir, &O.ActionWhere);
+		const FString& Raw = O.Cabin->ActionAt(Eye, Dir, &O.ActionWhere);
 		const bool bAfloat = Flight.CapsuleAfloat();
-		if (Flight.Napping())
+		const bool bLap = PC.GetControlRotation().GetNormalized().Pitch < -50.f;
+		// everything the choice below reads, in one word: the strings are built again only when the point looked at or
+		// one of these changes, not every frame aboard
+		uint32 Sig = 0;
 		{
-			// asleep: E wakes him, whatever he would be looking at
-			Now = Key = TEXT("wake");
-		}
-		else if (Raw == TEXT("hatch") || Raw == TEXT("wheel"))
-		{
-			if (O.bSeated)
+			const bool Bits[] = { Flight.Napping(), O.bSeated, O.bHatchOpen, O.bAboard, bAfloat, O.bWheelSealed, O.bBuckled, St.I.bCabinLight,
+				St.I.bRadio, O.bCoverUp, St.Record.Index < 0, St.Record.bPlaying, O.bChuteCoverUp, O.bBookOpen, bLap };
+			for (const bool bBit : Bits)
 			{
-				// out of reach from the couch
+				Sig = (Sig << 1) | (bBit ? 1u : 0u);
 			}
-			else if (O.bHatchOpen)
-			{
-				if (Raw == TEXT("wheel"))
-				{
-					Now = TEXT("hatch");
-					Key = TEXT("hatch_close");
-				}
-				else if (!O.bAboard)
-				{
-					Now = Key = TEXT("enter");
-				}
-				else if (bAfloat)
-				{
-					Now = Key = TEXT("swim_out");
-				}
-				else
-				{
-					Now = Key = TEXT("exit");
-				}
-			}
-			else if (O.bWheelSealed)
-			{
-				Now = TEXT("wheel");
-				Key = TEXT("wheel_unseal");
-			}
-			else if (Raw == TEXT("wheel"))
-			{
-				Now = TEXT("wheel");
-				Key = TEXT("wheel_seal");
-			}
-			else
-			{
-				Now = TEXT("hatch");
-				Key = bAfloat ? TEXT("hatch_open_sea") : TEXT("hatch_open");
-			}
-		}
-		else if (!O.bAboard || Raw.IsEmpty())
-		{
-			// from outside only the hatch answers
-		}
-		else if (Raw == TEXT("sit"))
-		{
-			if (!O.bSeated)
-			{
-				Now = Key = TEXT("sit");
-			}
-		}
-		else if (Raw == TEXT("buckle"))
-		{
-			if (O.bSeated)
-			{
-				Now = TEXT("buckle");
-				Key = O.bBuckled ? TEXT("unbuckle") : TEXT("buckle");
-			}
-		}
-		else if (Raw == TEXT("sw_light"))
-		{
-			Now = Raw;
-			Key = St.I.bCabinLight ? TEXT("light_off") : TEXT("light_on");
-		}
-		else if (Raw == TEXT("sw_radio"))
-		{
-			Now = Raw;
-			Key = St.I.bRadio ? TEXT("radio_off") : TEXT("radio_on");
-		}
-		else if (Raw == TEXT("sw_crt"))
-		{
-			Now = Raw;
-			Key = TEXT("crt_mode");
-		}
-		else if (Raw.StartsWith(TEXT("sw_")))
-		{
 			for (int32 i = 0; i < LyudFlight::SwitchCount; ++i)
 			{
-				const FString Name(UTF8_TO_TCHAR(LyudFlight::SwitchName(i)));
-				if (Raw.Mid(3) == Name)
-				{
-					Now = Raw;
-					Key = TEXT("sw.") + Name + (St.Switches[i] ? TEXT("_off") : TEXT("_on"));
-					break;
-				}
+				Sig = (Sig << 1) | (St.Switches[i] ? 1u : 0u);
 			}
 		}
-		else if (Raw == TEXT("cover") || (Raw == TEXT("launch") && !O.bCoverUp))
+		if (!bActionKnown || Sig != ActionSig || Look != ActionLook || Raw != ActionRaw)
 		{
-			Now = TEXT("cover");
-			Key = O.bCoverUp ? TEXT("cover_down") : TEXT("cover_up");
-		}
-		else if (Raw == TEXT("launch"))
-		{
-			Now = Key = TEXT("launch");
-		}
-		else if (Raw.StartsWith(TEXT("port_")))
-		{
-			if (O.bSeated)
+			bActionKnown = true;
+			ActionSig = Sig;
+			ActionLook = Look;
+			ActionRaw = Raw;
+			FString Now, Key;
+			if (Flight.Napping())
 			{
-				if (Look == FName(*Raw.Mid(5)))
+				// asleep: E wakes him, whatever he would be looking at
+				Now = Key = TEXT("wake");
+			}
+			else if (Raw == TEXT("hatch") || Raw == TEXT("wheel"))
+			{
+				if (O.bSeated)
 				{
-					Now = Key = TEXT("look_back");
+					// out of reach from the couch
+				}
+				else if (O.bHatchOpen)
+				{
+					if (Raw == TEXT("wheel"))
+					{
+						Now = TEXT("hatch");
+						Key = TEXT("hatch_close");
+					}
+					else if (!O.bAboard)
+					{
+						Now = Key = TEXT("enter");
+					}
+					else if (bAfloat)
+					{
+						Now = Key = TEXT("swim_out");
+					}
+					else
+					{
+						Now = Key = TEXT("exit");
+					}
+				}
+				else if (O.bWheelSealed)
+				{
+					Now = TEXT("wheel");
+					Key = TEXT("wheel_unseal");
+				}
+				else if (Raw == TEXT("wheel"))
+				{
+					Now = TEXT("wheel");
+					Key = TEXT("wheel_seal");
 				}
 				else
 				{
-					Now = Raw;
-					Key = TEXT("look_") + Raw.Mid(5);
+					Now = TEXT("hatch");
+					Key = bAfloat ? TEXT("hatch_open_sea") : TEXT("hatch_open");
 				}
 			}
-		}
-		else if (Raw == TEXT("player"))
-		{
-			Now = Raw;
-			Key = St.Record.Index < 0 ? TEXT("record_put") : TEXT("record_next");
-		}
-		else if (Raw == TEXT("needle"))
-		{
-			Now = Raw;
-			Key = St.Record.bPlaying ? TEXT("needle_up") : TEXT("record_put");
-		}
-		else if (Raw == TEXT("thermos") || Raw == TEXT("book"))
-		{
-			Now = Key = Raw;
-		}
-		else if (Raw == TEXT("nap"))
-		{
-			if (O.bSeated)
+			else if (!O.bAboard || Raw.IsEmpty())
+			{
+				// from outside only the hatch answers
+			}
+			else if (Raw == TEXT("sit"))
+			{
+				if (!O.bSeated)
+				{
+					Now = Key = TEXT("sit");
+				}
+			}
+			else if (Raw == TEXT("buckle"))
+			{
+				if (O.bSeated)
+				{
+					Now = TEXT("buckle");
+					Key = O.bBuckled ? TEXT("unbuckle") : TEXT("buckle");
+				}
+			}
+			else if (Raw == TEXT("sw_light"))
+			{
+				Now = Raw;
+				Key = St.I.bCabinLight ? TEXT("light_off") : TEXT("light_on");
+			}
+			else if (Raw == TEXT("sw_radio"))
+			{
+				Now = Raw;
+				Key = St.I.bRadio ? TEXT("radio_off") : TEXT("radio_on");
+			}
+			else if (Raw == TEXT("sw_crt"))
+			{
+				Now = Raw;
+				Key = TEXT("crt_mode");
+			}
+			else if (Raw.StartsWith(TEXT("sw_")))
+			{
+				for (int32 i = 0; i < LyudFlight::SwitchCount; ++i)
+				{
+					const FString Name(UTF8_TO_TCHAR(LyudFlight::SwitchName(i)));
+					if (Raw.Mid(3) == Name)
+					{
+						Now = Raw;
+						Key = TEXT("sw.") + Name + (St.Switches[i] ? TEXT("_off") : TEXT("_on"));
+						break;
+					}
+				}
+			}
+			else if (Raw == TEXT("cover") || (Raw == TEXT("launch") && !O.bCoverUp))
+			{
+				Now = TEXT("cover");
+				Key = O.bCoverUp ? TEXT("cover_down") : TEXT("cover_up");
+			}
+			else if (Raw == TEXT("launch"))
+			{
+				Now = Key = TEXT("launch");
+			}
+			else if (Raw.StartsWith(TEXT("port_")))
+			{
+				if (O.bSeated)
+				{
+					if (Look == FName(*Raw.Mid(5)))
+					{
+						Now = Key = TEXT("look_back");
+					}
+					else
+					{
+						Now = Raw;
+						Key = TEXT("look_") + Raw.Mid(5);
+					}
+				}
+			}
+			else if (Raw == TEXT("player"))
+			{
+				Now = Raw;
+				Key = St.Record.Index < 0 ? TEXT("record_put") : TEXT("record_next");
+			}
+			else if (Raw == TEXT("needle"))
+			{
+				Now = Raw;
+				Key = St.Record.bPlaying ? TEXT("needle_up") : TEXT("record_put");
+			}
+			else if (Raw == TEXT("thermos") || Raw == TEXT("book"))
 			{
 				Now = Key = Raw;
 			}
-		}
-		else if (Raw == TEXT("chute_cover") || (Raw == TEXT("chute_handle") && !O.bChuteCoverUp))
-		{
-			Now = Key = TEXT("chute_cover");
-		}
-		else if (Raw == TEXT("chute_handle"))
-		{
-			Now = Key = Raw;
-		}
-		// looking at nothing of the cabin's: what the director adds by itself
-		if (Now.IsEmpty() && O.bAboard)
-		{
-			if (O.bBookOpen)
+			else if (Raw == TEXT("nap"))
 			{
-				Now = Key = TEXT("book_close");
+				if (O.bSeated)
+				{
+					Now = Key = Raw;
+				}
 			}
-			else if (O.bSeated && !Look.IsNone())
+			else if (Raw == TEXT("chute_cover") || (Raw == TEXT("chute_handle") && !O.bChuteCoverUp))
 			{
-				Now = Key = TEXT("look_back");
+				Now = Key = TEXT("chute_cover");
 			}
-			else if (O.bSeated && PC.GetControlRotation().GetNormalized().Pitch < -50.f)
+			else if (Raw == TEXT("chute_handle"))
 			{
-				// down at his own lap: the belt, then getting up
-				Now = Key = O.bBuckled ? TEXT("unbuckle") : TEXT("stand");
+				Now = Key = Raw;
 			}
+			// looking at nothing of the cabin's: what the director adds by itself
+			if (Now.IsEmpty() && O.bAboard)
+			{
+				if (O.bBookOpen)
+				{
+					Now = Key = TEXT("book_close");
+				}
+				else if (O.bSeated && !Look.IsNone())
+				{
+					Now = Key = TEXT("look_back");
+				}
+				else if (O.bSeated && bLap)
+				{
+					// down at his own lap: the belt, then getting up
+					Now = Key = O.bBuckled ? TEXT("unbuckle") : TEXT("stand");
+				}
+			}
+			ActionNow = MoveTemp(Now);
+			ActionKey = MoveTemp(Key);
 		}
 	}
-	O.Action = Now;
+	else if (bActionKnown)
+	{
+		bActionKnown = false;
+		ActionNow.Reset();
+		ActionKey.Reset();
+	}
+	const FString& Now = ActionNow;
+	const FString& Key = ActionKey;
+	if (O.Action != Now)
+	{
+		O.Action = Now;
+	}
 	// (and again in the new language when the settings change it under the same prompt)
-	if (Key != O.ShownPrompt || (!Key.IsEmpty() && PromptLanguage != LyudText::Language()))
+	// (and once the one slot came free after a door or another prompt took it: the line was gone for good while E still
+	// worked; not taken back while the other line is up, or the two would trade the slot every frame. A language switch
+	// rewrites it only while it is still ours)
+	const ULyudInventoryUI* OwnerUI = ULyudInventoryUI::Get(&O);
+	const UObject* LineOwner = OwnerUI ? OwnerUI->GetPromptOwner() : nullptr;
+	if (Key != O.ShownPrompt || (!Key.IsEmpty() && (!LineOwner || (LineOwner == &O && PromptLanguage != LyudText::Language()))))
 	{
 		O.ShownPrompt = Key;
 		PromptLanguage = LyudText::Language();

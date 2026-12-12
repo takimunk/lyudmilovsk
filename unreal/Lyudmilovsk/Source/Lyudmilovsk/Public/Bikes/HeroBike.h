@@ -60,6 +60,10 @@ public:
 	void SetAutopilot(float Throttle, float SteerIn, float Seconds) { AutoThrottle = Throttle; AutoSteer = SteerIn; AutoUntil = Seconds; }
 
 private:
+	/** The bike's E line (its text key) asked for last frame, and the language it was written in. */
+	const TCHAR* WantedPrompt = nullptr;
+	FString WantedLanguage;
+
 	AHeroCharacter* Hero() const;
 	ALyudBike* BikeInView() const;
 	void UpdateKeys();

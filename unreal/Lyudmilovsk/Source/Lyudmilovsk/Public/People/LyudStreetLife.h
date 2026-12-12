@@ -72,12 +72,15 @@ private:
 	bool bHotDay = false, bHang = false;
 	/** The square's evenings (docs/promenade.md): tonight's dance and this Sunday's band not called off by the forecast. */
 	bool bDanceEve = false, bBandDay = false;
+	/** The weekend fair on the promenade (docs/weekend_fair.md): a Saturday or Sunday fit for it; today's sunset, hours. */
+	bool bFairDay = false;
+	float SunsetHour = 19.f;
 	float TakeAt = 18.f, HotMax = 0.f;
 	/** The conditions handed out last (all off before the first). */
 	uint32 Sent = 0;
 	bool bSentOnce = false;
 	/** Developer forces: -1 none, 0 off, 1 on, by LyudStreet's index. */
-	int8 Forced[16];
+	int8 Forced[32];
 	bool bForcesInit = false;
 	uint32 Now = 0;
 

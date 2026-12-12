@@ -1489,8 +1489,11 @@ namespace LyudSail
 
 			if (H.Mode == 1)
 			{
-				// Side > 0: the mark lies over on the other tack's side of the wind
-				const double Side = -Rel * H.Tack;
+				// Side > 0: the mark lies over on the other tack's side of the wind. This tack points at From - Tack * Up, so the
+				// other tack's heading is at Rel = +Tack * Up: the mark is laid once Rel * Tack passes it (with the sign the
+				// other way round the boat never saw her layline, sailed past it till the mark was 7 degrees free and
+				// reached in from there; on the run, Mode 2, the gybe's side is -C * Tack, as its heading is From - Tack * Dn)
+				const double Side = Rel * H.Tack;
 				const bool bLay = Side > UpCog + H.Overstand;
 				const bool bLane = Side > 0.0 && Dist * std::sin(std::min(AbsRel, 0.5 * Pi)) > H.Order.Lane;
 				const double Shift = WrapAngle(From - SlowFrom);

@@ -120,6 +120,10 @@ public:
 	UPROPERTY(SaveGame) FString Saved;
 	/** The day key (Year*1000+Month*40+Day) of the stoker's last free coal: saved, so a reload does not give it again. */
 	UPROPERTY(SaveGame) int32 CoalDay = -1;
+	/** Saved in the dark half of the fade at the banya's door: the fee was taken, the steam not begun. A load has no fade
+	 *  going, so it gives the fee back (bLoadedBanyaPaid: on the first tick after it, when the purse is the save's). */
+	UPROPERTY(SaveGame) bool bSavedBanyaPaid = false;
+	bool bLoadedBanyaPaid = false;
 
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override
@@ -241,6 +245,7 @@ private:
 	bool bPrompt = false;
 	const TCHAR* PromptKey = nullptr;   // SetPromptKey's last key (a literal's address: compared, never read) and number
 	int32 PromptArg = 0;
+	FString PromptLanguage;             // the language the line up was written in
 
 	UPROPERTY(Transient) TObjectPtr<AActor> Holder;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> PropMaterial;
@@ -272,6 +277,8 @@ private:
 	/** The snowmen's parts: per snowman, the first part index and how many (rebuilt only when one changes). */
 	TArray<TPair<int32, int32>> ManSlices;
 	TArray<int32> Kids;            // people ids of the town's children (ages from the params), read once
+	/** TickBalls' children this frame (id, where, up on their feet): read once a frame while a ball of his flies, not once a ball. */
+	TArray<TTuple<int32, FVector, bool>> KidSpots;
 	bool bKidsRead = false;
 	TSharedPtr<SWidget> HudWidget;
 };

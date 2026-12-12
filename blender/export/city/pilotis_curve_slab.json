@@ -396,6 +396,71 @@
  ],
  "things": [
   {
+   "id": "door_4_01",
+   "kind": "door",
+   "pos": [
+    -26.299,
+    11.099,
+    13.15
+   ],
+   "yaw": 192.5,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "door_1_02",
+   "kind": "door",
+   "pos": [
+    -17.171,
+    12.831,
+    4.75
+   ],
+   "yaw": 188.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "door_3_02",
+   "kind": "door",
+   "pos": [
+    -17.171,
+    12.831,
+    10.35
+   ],
+   "yaw": 188.0,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "door_1_03",
+   "kind": "door",
+   "pos": [
+    -7.935,
+    13.831,
+    4.75
+   ],
+   "yaw": 183.4,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
+   "id": "door_2_05",
+   "kind": "door",
+   "pos": [
+    19.841,
+    12.402,
+    7.55
+   ],
+   "yaw": 169.7,
+   "props": {
+    "to": "flat"
+   }
+  },
+  {
    "id": "lobby_mailboxes",
    "kind": "board",
    "pos": [
@@ -435,6 +500,19 @@
    }
   },
   {
+   "id": "lobby_ficus",
+   "kind": "board",
+   "pos": [
+    0.95,
+    13.0,
+    1.0
+   ],
+   "yaw": 45.0,
+   "props": {
+    "what": "plant"
+   }
+  },
+  {
    "id": "club_notices",
    "kind": "board",
    "pos": [
@@ -458,6 +536,19 @@
    "yaw": 265.4,
    "props": {
     "height": 0.45
+   }
+  },
+  {
+   "id": "lobby_azulejo",
+   "kind": "board",
+   "pos": [
+    8.646,
+    9.518,
+    1.65
+   ],
+   "yaw": 265.4,
+   "props": {
+    "what": "azulejo"
    }
   },
   {
@@ -593,6 +684,19 @@
    }
   },
   {
+   "id": "garden_pram",
+   "kind": "board",
+   "pos": [
+    -7.547,
+    11.49,
+    0.8
+   ],
+   "yaw": 92.3,
+   "props": {
+    "what": "pram"
+   }
+  },
+  {
    "id": "garden_chess_east_stool0",
    "kind": "seat",
    "pos": [
@@ -629,6 +733,19 @@
    "yaw": 353.2,
    "props": {
     "what": "chess"
+   }
+  },
+  {
+   "id": "garden_bikes",
+   "kind": "board",
+   "pos": [
+    11.241,
+    7.847,
+    0.8
+   ],
+   "yaw": 263.2,
+   "props": {
+    "what": "bikes"
    }
   },
   {
@@ -803,6 +920,19 @@
    }
   },
   {
+   "id": "caretaker_logbook",
+   "kind": "board",
+   "pos": [
+    22.09,
+    7.149,
+    0.86
+   ],
+   "yaw": 348.6,
+   "props": {
+    "what": "logbook"
+   }
+  },
+  {
    "id": "caretaker_visitor_chair",
    "kind": "seat",
    "pos": [
@@ -843,6 +973,19 @@
    }
   },
   {
+   "id": "caretaker_kettle",
+   "kind": "machine",
+   "pos": [
+    18.554,
+    6.61,
+    1.06
+   ],
+   "yaw": 80.9,
+   "props": {
+    "what": "kettle"
+   }
+  },
+  {
    "id": "caretaker_radio",
    "kind": "machine",
    "pos": [
@@ -853,6 +996,45 @@
    "yaw": 80.9,
    "props": {
     "what": "jukebox"
+   }
+  },
+  {
+   "id": "caretaker_tools",
+   "kind": "board",
+   "pos": [
+    18.83,
+    10.85,
+    1.5
+   ],
+   "yaw": 80.9,
+   "props": {
+    "what": "tools"
+   }
+  },
+  {
+   "id": "caretaker_vice",
+   "kind": "craft",
+   "pos": [
+    19.097,
+    11.566,
+    0.95
+   ],
+   "yaw": 80.9,
+   "props": {
+    "what": "vice"
+   }
+  },
+  {
+   "id": "caretaker_mop",
+   "kind": "board",
+   "pos": [
+    21.038,
+    11.289,
+    0.5
+   ],
+   "yaw": 348.6,
+   "props": {
+    "what": "mop"
    }
   },
   {
@@ -896,6 +1078,19 @@
    }
   },
   {
+   "id": "caretaker_keys",
+   "kind": "board",
+   "pos": [
+    25.667,
+    3.85,
+    1.6
+   ],
+   "yaw": 256.3,
+   "props": {
+    "what": "keys"
+   }
+  },
+  {
    "id": "flat_easel",
    "kind": "craft",
    "pos": [
@@ -906,6 +1101,32 @@
    "yaw": 191.4,
    "props": {
     "what": "easel"
+   }
+  },
+  {
+   "id": "flat_paints",
+   "kind": "board",
+   "pos": [
+    -22.587,
+    4.804,
+    4.255
+   ],
+   "yaw": 191.4,
+   "props": {
+    "what": "paints"
+   }
+  },
+  {
+   "id": "flat_view",
+   "kind": "board",
+   "pos": [
+    -20.585,
+    3.984,
+    4.9
+   ],
+   "yaw": 191.4,
+   "props": {
+    "what": "view"
    }
   },
   {
@@ -3352,6 +3573,93 @@
    ]
   },
   {
+   "id": "okada_canvas_mon",
+   "when": {
+    "weekdays": [
+     0
+    ]
+   },
+   "tris": 87,
+   "bounds": [
+    [
+     -24.254,
+     4.138,
+     3.4
+    ],
+    [
+     -23.583,
+     5.003,
+     5.158
+    ]
+   ]
+  },
+  {
+   "id": "okada_canvas_tue",
+   "when": {
+    "weekdays": [
+     1,
+     2
+    ]
+   },
+   "tris": 87,
+   "bounds": [
+    [
+     -24.254,
+     4.138,
+     3.4
+    ],
+    [
+     -23.583,
+     5.003,
+     5.158
+    ]
+   ]
+  },
+  {
+   "id": "okada_canvas_thu",
+   "when": {
+    "weekdays": [
+     3,
+     4,
+     5
+    ]
+   },
+   "tris": 87,
+   "bounds": [
+    [
+     -24.254,
+     4.138,
+     3.4
+    ],
+    [
+     -23.583,
+     5.003,
+     5.158
+    ]
+   ]
+  },
+  {
+   "id": "okada_canvas_sun",
+   "when": {
+    "weekdays": [
+     6
+    ]
+   },
+   "tris": 87,
+   "bounds": [
+    [
+     -24.254,
+     4.138,
+     3.4
+    ],
+    [
+     -23.583,
+     5.003,
+     5.158
+    ]
+   ]
+  },
+  {
    "id": "okada_breakfast",
    "when": {
     "weekdays": [
@@ -3569,8 +3877,8 @@
  ],
  "tris": {
   "shell": 8886,
-  "detail": 27467,
+  "detail": 28817,
   "windows": 344,
-  "dress": 2781
+  "dress": 3129
  }
 }

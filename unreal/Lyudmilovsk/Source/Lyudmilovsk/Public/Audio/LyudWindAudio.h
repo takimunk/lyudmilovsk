@@ -36,7 +36,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Audio|Wind")
 	void SetWind(float WindSpeed, float Gustiness, float YawToWindDeg, float AirSpeed);
 
-	/** Overall level (1 = the soundscape's own mix). */
+	/** Overall level (1 = the soundscape's own mix). The player's volume sliders are not part of it: SetWind takes them
+	 *  from the soundscape (Master x Ambience, as the ground's wind bed) every time it is called. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Audio|Wind") float Gain = 1.f;
 
 protected:
@@ -48,4 +49,6 @@ private:
 	TArray<float> Left, Right;
 	// written on the game thread, read on the audio thread
 	std::atomic<float> Speed{ 0.f }, Gust{ 0.25f }, Pan{ 0.f }, Air{ 0.f };
+	// Master x Ambience of the menu's sliders (SetWind), 1 where there is no soundscape
+	std::atomic<float> SliderLevel{ 1.f };
 };

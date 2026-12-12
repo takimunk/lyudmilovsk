@@ -249,6 +249,8 @@ namespace LyudBirds
 		float RidgeYaw = 0.f;       // riding a cliff's updraft: the way along the rim it beats up and down
 		float GustHeld = 0.f;       // s it has sat crouched through gusts without a lull (GustHolds lets go at 20 s)
 		double SightUntil = -1.0;   // the sight line to the player is taken as it was until then (a trace per bird per frame was too many)
+		double OutOfTheWayUntil = -1.0;   // a town bird walking out of someone's way: it doesn't stop to watch until there (or this passes)
+		double NervousStepAt = -1e9;     // when it last took a nervous step back from the player (one per 12 s; the next rise in alarm flies)
 		bool bSightClear = true;
 		// food it spotted (the feed in the player's hand, a handful thrown): it comes and waits or pecks (FWorld::LureThink)
 		int Lure = -2;              // -2 none, -1 the player's hand, k >= 0 the thrown pile Piles[k]
@@ -428,7 +430,8 @@ namespace LyudBirds
 		std::vector<FBody> Bodies;
 		/** Thrown feed (index = pile id; an eaten one goes inactive and is reused). */
 		std::vector<FPile> Piles;
-		/** Throws a handful at P (m) that each species wants by Like (64 entries); returns its id. */
+		/** Throws a handful at P (m) that each species wants by Like (64 entries); returns its id (bOther: somebody else's, topped up
+		 *  where their last one still lies, at most a handful). */
 		int AddPile(const V3& P, float Handfuls, const float* Like, bool bOther = false);
 		/** Handfuls of thrown feed the birds ate since the last call (all piles). */
 		float TakePileEaten() { const float E = PileEaten; PileEaten = 0.f; return E; }
