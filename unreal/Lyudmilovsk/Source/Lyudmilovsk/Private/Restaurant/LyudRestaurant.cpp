@@ -1956,7 +1956,15 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 		{
 			Seat = -1;
 		}
-		SetPrompt(Seat >= 0 ? TEXT("ui.rest.sit_prompt") : FString());
+		// (not one ternary: it made an FString of the key every frame and took the overload that builds the full line to compare)
+		if (Seat >= 0)
+		{
+			SetPrompt(TEXT("ui.rest.sit_prompt"));
+		}
+		else
+		{
+			SetPrompt(FString());
+		}
 		// standing: a person in front of him has the press (bOverTarget is for getting up); so has another line up over the
 		// chair's (a talk offer with a waiter or guest): one E did that and sat him down unseen
 		if (Seat >= 0 && (!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
@@ -2141,6 +2149,16 @@ void ALyudRestaurant::Tick(float DeltaTime)
 	{
 		PropsEvery = 2.f;
 		TickProps();
+	}
+	else if (!bNear && !bOpen && Props.Num() > 0)
+	{
+		// the guests' cards and plates are looked after only near the camera: closed with the hero away, the last guests'
+		// things are cleared here (else Props never emptied, and the doors stayed unlocked all night until he came back)
+		for (FProp& Pr : Props)
+		{
+			GuestLeft(Pr, false);
+		}
+		Props.Reset();
 	}
 	// the kitchen: what is cooked is ready at the pass
 	const float Now = GetWorld()->GetTimeSeconds();

@@ -870,6 +870,12 @@ bool ULyudQuests::SetStage(FName Quest, const FString& Stage)
 	}
 	UE_LOG(LogTemp, Log, TEXT("LyudQuests: %s set to stage %s"), *Quest.ToString(), *Stage);
 	OnChanged.Broadcast();
+	// a stage set by hand that what the hero has already meets (BeginStage queued a "settle"): finished now, as Start does,
+	// not left "done but open" until some unrelated event comes
+	if (!bHandling && Queue.Num() > 0)
+	{
+		HandleEvent(TEXT("settle"), FString(), 0);
+	}
 	return true;
 }
 
@@ -974,6 +980,11 @@ void ULyudQuests::DevJump(FName Quest, int32 Stage)
 	OnNews.Broadcast(bWasActive ? ELyudQuestNews::Stage : ELyudQuestNews::Started, Quest);
 	BeginStage(P, *Def);
 	OnChanged.Broadcast();
+	// (P is not used from here on) a stage jumped to that the pocket or the place already meets finishes now, as after Start
+	if (!bHandling && Queue.Num() > 0)
+	{
+		HandleEvent(TEXT("settle"), FString(), 0);
+	}
 }
 
 void ULyudQuests::DevForget(FName Quest)

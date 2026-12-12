@@ -369,8 +369,14 @@ bool ULyudFoodSubsystem::HoldFromPocket(FName Id)
 	T.Left = Left;
 	const FName Texture = F.Texture;
 	const float Chew = F.ChewSeconds;
-	T.OnUse = [Self, Weak, Scale0, Texture, Chew](ELyudMouthUse Kind, float Took, float Rest)
+	T.OnUse = [Self, Weak, Scale0, Texture, Chew, Id](ELyudMouthUse Kind, float Took, float Rest)
 	{
+		// the pocket knows how much is left after every bite, not only when it is put away: a game saved with it in the
+		// hand half eaten loaded it whole again
+		if (ULyudInventory* Pocket = Self.IsValid() ? ULyudInventory::Get(Self.Get()) : nullptr; Pocket && Rest > 0.f && Rest < 0.999f && Pocket->Count(Id) > 0)
+		{
+			Pocket->Started.Add(Id, Rest);
+		}
 		if (ALyudFoodItem* Food = Cast<ALyudFoodItem>(Weak.Get()))
 		{
 			Food->SetLeft(Rest);
