@@ -53,7 +53,7 @@ Each tent has a seller (a resident with a weekend job), a counter with a queue o
 | `P-WFAIR-<tent>/<tent>_counter` | `buy_wfair_*` | the tent's shop while its seller is there |
 | `P-WFAIR-APPLE/apple_watch`, `P-WFAIR-COTTON/cotton_watch` | `wf_apple_watch`, `wf_cotton_watch` | free, 3 min, the seller on shift: apples dipped in the caramel pan, floss spun on the drum; lines by day, under the bulbs, in the rain, on wet ground; stamps `wfair/caramel`, `wfair/floss` |
 | `P-WFAIR-CANS/cans_shelf` | `wf_cans` | 3 ₽, aim: 3 balls, 4 points, a rooster lollipop, 4 a day |
-| `P-WFAIR-LUCK/luck_wheel` | `wf_luck` | 2 ₽, aim: one spin, two sweets, 3 a day |
+| `P-WFAIR-LUCK/luck_wheel` | `wf_luck` | 2 ₽, aim: one spin, a bag of fruit drops (`candy`), 3 a day |
 | `P-WFAIR-RINGS/rings_counter` | `wf_rings` | 3 ₽, aim: 5 rings, 6 points (faster, narrower than the cans), a pinwheel, 3 a day; its own barker |
 | `P-WFAIR-TABLE/table_town`, `table_sea` | `wf_table` | sit 10 min at the long table (eat what you bought from the pocket); lines by day, evening, Sunday's last evening, wet benches. Residents do not use it |
 | `P-WFAIR-ORGAN/organ_box` | `wf_organ` | 1 ₽ in the hat, 4 min |

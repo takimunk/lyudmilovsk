@@ -375,9 +375,9 @@
   "ja": "E：星のところで止める"
  },
  "city.wf.luck.win.1": {
-  "ru": "Стрелка замирает на звезде. Две конфеты и поклон от хозяйки колеса.",
-  "en": "The pointer stops on the star. Two sweets and a bow from the wheel's keeper.",
-  "ja": "針が星で止まる。飴を二つ、係の人のおじぎ付きで。"
+  "ru": "Стрелка замирает на звезде. Кулёк леденцов и поклон от хозяйки колеса.",
+  "en": "The pointer stops on the star. A bag of fruit drops and a bow from the wheel's keeper.",
+  "ja": "針が星で止まる。フルーツキャンディを一袋、係の人のおじぎ付きで。"
  },
  "city.wf.luck.lose.1": {
   "ru": "Стрелка проскочила звезду и встала на «приходи завтра».",

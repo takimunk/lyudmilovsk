@@ -127,7 +127,7 @@
     "prize": [
      [
       "candy",
-      2
+      1
      ]
     ],
     "win": "city.wf.luck.win",
@@ -488,11 +488,6 @@
     {
      "item": "sugar_nuts",
      "price": 10,
-     "count": 20
-    },
-    {
-     "item": "lollipop",
-     "price": 5,
      "count": 20
     },
     {
