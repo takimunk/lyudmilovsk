@@ -75,4 +75,6 @@ and altitude go in as the moon; the weather's cloud cover):
    (`ALyudSky::UpdateSkyMaterial` puts `Moon(day)`'s longitude and latitude libration in `MoonLook.x`/`.w`, worked out
    again every quarter hour of shown time; `tools/sky/sky_hlsl.py` MOON_HLSL turns the map by them). Seen once
    `unreal/scripts/import_sky.py` rebuilds M_LyudSky on the Mac.
-2. The paper: tomorrow's shower, tonight's conjunction (`tools/paper/strings_src.py`).
+2. The paper: tomorrow's shower, tonight's conjunction (`tools/paper/strings_src.py`). The club boards already have the
+   astronomy circle's notices: the five showers before their maxima (`sky_*`) and the satellites of the dusk in the
+   hero's first weeks (`sky_satellites`, days 5 to 20).

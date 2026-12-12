@@ -1235,4 +1235,10 @@ NOTICES += [
      "Астрокружок: 22 апреля — Лириды. Звездопад скромный, зато первый тёплый. Встречаемся на смотровой у маяка в полночь.",
      "The astronomy circle: 22 April, the Lyrids. A modest shower, but the first warm one. We meet at the lighthouse lookout at midnight.",
      "天文サークルより：4月22日はこと座流星群。控えめですが、最初の暖かい流星群です。真夜中に灯台の展望台で集合。"),
+    # the satellites of the dusk (ALyudSkyEvents shows Mir, Meteor and Zarya while the model has one sunlit in a dark sky),
+    # in the hero's first weeks
+    ("club", "sky_satellites", None, (5, 20),
+     "Астрокружок сообщает: в сумерках, через час после заката, по небу идёт медленная звёздочка и не мигает. Это спутник. Летит несколько минут и гаснет, не дойдя до горизонта: ушёл в тень Земли.",
+     "The astronomy circle reports: at dusk, an hour after sunset, a slow little star crosses the sky and does not blink. It is a satellite. It flies for a few minutes and goes out before it reaches the horizon: it has entered the earth's shadow.",
+     "天文サークルより：日没の一時間ほどあと、またたかない小さな星がゆっくり空を横切ります。人工衛星です。数分飛んで、地平線に届く前に消えます。地球の影に入ったのです。"),
 ]
