@@ -261,10 +261,6 @@ bool ULyudTransportSubsystem::Start(UWorld& World)
 	N->bReuseRiders = true;
 	Net = MoveTemp(N);
 	LyudTransit::SetActive(this);
-	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&World))
-	{
-		Saves->OnBeforeSave.AddUObject(this, &ULyudTransportSubsystem::OnBeforeSave);
-	}
 	// a level built before the network had world_mesh's placeholder cable car: hide it
 	for (TActorIterator<AStaticMeshActor> It(&World); It; ++It)
 	{
@@ -300,9 +296,8 @@ void ULyudTransportSubsystem::SaveRiderAshore(ULyudSaveGame* Save)
 {
 	// The cabins are not saved (a loaded game starts them at their stands), so a hero saved aboard was put back in the
 	// air where the cabin had been and fell off the rope. He is saved on the platform his cabin stands at or goes to next.
-	const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-	const AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
-	if (!Save || !Hero || !Net || !Cableway || RidingCabin < 0 || RidingCabin >= SimNum(Net->Cabins))
+	// (The one hook that moves him: the save holds a player whatever pawn he plays now, a bird flown from the cabin too.)
+	if (!Save || !Save->bHasPlayer || !Net || !Cableway || RidingCabin < 0 || RidingCabin >= SimNum(Net->Cabins))
 	{
 		return;
 	}
@@ -332,6 +327,10 @@ void ULyudTransportSubsystem::SaveRiderAshore(ULyudSaveGame* Save)
 		return;
 	}
 	const FTransform Spot = Cableway->WaitSpot(Station, C.Line, 0);
+	if (Spot.GetLocation().IsNearlyZero())
+	{
+		return;     // the station not built
+	}
 	Save->PlayerTransform = FTransform(Spot.GetRotation(), Spot.GetLocation() + FVector(0.f, 0.f, 100.f));
 	Save->ControlRotation = Spot.Rotator();
 }
@@ -1769,47 +1768,6 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	{
 		OpenDiagram(PanelStation);
 	}
-}
-
-void ULyudTransportSubsystem::OnBeforeSave(ULyudSaveGame* Save)
-{
-	if (!Save || !Save->bHasPlayer || !Net || !Cableway || RidingCabin < 0 || RidingCabin >= SimNum(Net->Cabins))
-	{
-		return;
-	}
-	const LT::FCabin& C = Net->Cabins[RidingCabin];
-	if (C.Line < 0 || C.Line >= SimNum(Net->Lines) || Net->Lines[C.Line].Stops.empty())
-	{
-		return;
-	}
-	const LT::FLine& L = Net->Lines[C.Line];
-	// the stop it stands at, else the nearest along the rope (round the loop either way)
-	int32 Station = C.AtStop >= 0 && C.AtStop < (int32)L.Stops.size() ? L.Stops[C.AtStop].Station : -1;
-	if (Station < 0)
-	{
-		float BestD = 1e30f;
-		for (const LT::FStop& St : L.Stops)
-		{
-			const float Along = FMath::Abs(St.S - C.S);
-			const float D = L.Length > 0.f ? FMath::Min(Along, L.Length - Along) : Along;
-			if (D < BestD)
-			{
-				BestD = D;
-				Station = St.Station;
-			}
-		}
-	}
-	if (Station < 0)
-	{
-		return;
-	}
-	const FTransform Spot = Cableway->WaitSpot(Station, C.Line, 0);
-	if (Spot.GetLocation().IsNearlyZero())
-	{
-		return;     // the station not built
-	}
-	Save->PlayerTransform = FTransform(Save->PlayerTransform.GetRotation(), Spot.GetLocation() + FVector(0, 0, 100.f), Save->PlayerTransform.GetScale3D());
-	Save->ControlRotation = Spot.Rotator();
 }
 
 bool ULyudTransportSubsystem::TestRide(FName From, FName To)
