@@ -31,6 +31,7 @@ namespace LyudFriends
 		int Tea = 12;
 		int Outing = 12;
 		int Festival = 8;       // a holiday spent together: met at the festival (once a day a friend)
+		int Circle = 5;         // a circle's meeting he took part in: every member there (once a day; docs/circles.md)
 		int FestivalLevel = 3;  // from a friend up
 		int Chat = 1;           // a talk with him (E on them, docs/town_talk.md "A talk"): the first topic of a day
 		int ChatAnswer = 1;     // he answered their question
@@ -128,6 +129,7 @@ namespace LyudFriends
 		int OutingDay = -1;         // an invitation to their outing: on this day (-1 none)
 		int OutingLast = -1;        // the day of the last outing he was invited to
 		int FestDay = -1;           // the last holiday they met at (once a day)
+		int CircleDay = -1;         // the last circle's meeting they were at together (once a day)
 		int ChatDay = -1, ChatToday = 0;    // the last day they talked (E on them), the points the talks of that day gave
 		int Chats = 0;              // days they talked on
 		int LevelShown = 0;         // the highest level already told (the game's toast once each)
@@ -178,6 +180,8 @@ namespace LyudFriends
 		int Outing(const std::string& Key, int Day);
 		/** They met at a holiday's gathering (docs/festivals.md "The new toys"): counts once a day, from a friend up. */
 		int Festival(const std::string& Key, int Day);
+		/** He took part in their circle's meeting (docs/circles.md): counts once a day, a stranger's too (it is how they meet). */
+		int Circle(const std::string& Key, int Day);
 		/** A talk with him (docs/town_talk.md "A talk"): a topic heard (the day's first counts), his answer to their question;
 		 *  a day's talks give at most FRules::ChatCap. */
 		int Chatted(const std::string& Key, int Day);

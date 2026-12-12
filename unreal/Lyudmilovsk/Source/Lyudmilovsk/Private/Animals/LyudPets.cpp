@@ -242,13 +242,19 @@ bool ULyudPets::Load()
 			const int32 Person = O ? People->FindPerson(O->GetStringField(TEXT("person"))) : -1;
 			if (Person < 0 || !LyudPetsImpl::ReadV3(O, TEXT("door"), Door))
 			{
+				UE_LOG(LogLyudPets, Warning, TEXT("PETS cat friend %s: %s"), O ? *O->GetStringField(TEXT("person")) : TEXT("?"), Person < 0 ? TEXT("no such person") : TEXT("no door"));
 				continue;
 			}
 			int32 Best = -1;
 			float BestD = 120.f;
+			float NearestFree = TNumericLimits<float>::Max();
 			for (const LyudAnimals::FAnimal& A : Sim->Animals)
 			{
 				const float D = (A.Pos - Door).Len2D();
+				if (A.Kind == LyudAnimals::EKind::Cat && A.Pet == LyudAnimals::EPet::None && A.Favourite < 0)
+				{
+					NearestFree = FMath::Min(NearestFree, D);
+				}
 				if (A.Kind == LyudAnimals::EKind::Cat && A.Pet == LyudAnimals::EPet::None && A.Favourite < 0 && D < BestD)
 				{
 					Best = A.Id;
@@ -263,6 +269,10 @@ bool ULyudPets::Load()
 				F.Animal = Best;
 				F.Door = LyudSimUnits::ToUE(Door);
 				CatFriends.Add(F);
+			}
+			else
+			{
+				UE_LOG(LogLyudPets, Display, TEXT("PETS cat friend %s: no free yard cat within 120 m of the door (the nearest is %.0f m away)"), *O->GetStringField(TEXT("person")), NearestFree);
 			}
 		}
 	}
@@ -903,6 +913,98 @@ bool ULyudPets::SendOut(int32 Index)
 	return People && Dogs.IsValidIndex(Index) && People->Order(Dogs[Index].Person, TEXT("walk_dog"));
 }
 
+void ULyudPets::Where(int32 Index, bool bGo)
+{
+	const UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
+	const LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
+	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
+	if (!Sim || !People || !Dogs.IsValidIndex(Index))
+	{
+		UE_LOG(LogLyudPets, Display, TEXT("PETS where %d: no such dog"), Index);
+		return;
+	}
+	const FDog& D = Dogs[Index];
+	const FVector DogAt = LyudSimUnits::ToUE(Sim->Animals[D.Animal].Pos);
+	int32 Act = -1;
+	bool bDoing = false;
+	EPersonPose Pose = EPersonPose::Hidden;
+	FVector At = FVector::ZeroVector;
+	People->GetActivityState(D.Person, Act, bDoing, Pose, At);
+	UE_LOG(LogLyudPets, Display, TEXT("PETS where %d: dog (%.0f %.0f %.0f), owner (%.0f %.0f %.0f) activity %d doing %d pose %d, out %d"), Index,
+		DogAt.X, DogAt.Y, DogAt.Z, At.X, At.Y, At.Z, Act, bDoing ? 1 : 0, (int32)Pose, D.bOut ? 1 : 0);
+	if (bGo)
+	{
+		const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+		if (APawn* Pawn = PC ? PC->GetPawn() : nullptr)
+		{
+			const FVector To = D.bOut ? At : DogAt;
+			Pawn->SetActorLocation(To + FVector(300.0, 0.0, 120.0), false, nullptr, ETeleportType::TeleportPhysics);
+		}
+	}
+}
+
+void ULyudPets::Try(const FString& What)
+{
+	UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
+	LyudAnimals::FWorld* Sim = Life ? Life->GetSim() : nullptr;
+	if (!Sim)
+	{
+		return;
+	}
+	if (What == TEXT("gift"))
+	{
+		if (Sim->HeroDog >= 0 && Sim->HeroDog < (int32)Sim->Animals.size())
+		{
+			LyudAnimals::FAnimal& A = Sim->Animals[Sim->HeroDog];
+			A.Bond = 1.f;
+			A.NoGift = 0.f;
+			const FVector At = LyudSimUnits::ToUE(A.Pos);
+			UE_LOG(LogLyudPets, Display, TEXT("PETS try gift: the hero's dog %d at (%.0f %.0f %.0f) is ready"), A.Id, At.X, At.Y, At.Z);
+		}
+		else
+		{
+			UE_LOG(LogLyudPets, Display, TEXT("PETS try gift: no hero's dog"));
+		}
+		return;
+	}
+	if (What == TEXT("beg"))
+	{
+		for (LyudAnimals::FStall& S : Sim->Stalls)
+		{
+			if (!S.bOpen)
+			{
+				continue;
+			}
+			LyudAnimals::FAnimal* Best = nullptr;
+			float BestD = TNumericLimits<float>::Max();
+			for (LyudAnimals::FAnimal& A : Sim->Animals)
+			{
+				const float D = (A.Pos - S.Pos).Len2D();
+				if (A.Kind == LyudAnimals::EKind::Cat && A.Pet == LyudAnimals::EPet::None && D < BestD)
+				{
+					Best = &A;
+					BestD = D;
+				}
+			}
+			if (Best)
+			{
+				Best->Pos = S.Pos + LyudAnimals::V3(FMath::Cos(S.Yaw), FMath::Sin(S.Yaw), 0.f) * (S.Front + 6.f);
+				Best->Vel = LyudAnimals::V3();
+				Best->Path.clear();
+				Best->Hunger = 0.8f;
+				Best->Bold = 0.8f;
+				Best->NoStall = 0.f;
+				Best->Fear = 0.f;
+				S.Next = 0.f;
+				const FVector At = LyudSimUnits::ToUE(Best->Pos);
+				UE_LOG(LogLyudPets, Display, TEXT("PETS try beg: cat %d (was %.0f m away) put at (%.0f %.0f %.0f) before stall %d"), Best->Id, BestD, At.X, At.Y, At.Z, S.Id);
+			}
+			return;
+		}
+		UE_LOG(LogLyudPets, Display, TEXT("PETS try beg: no fish stall is open"));
+	}
+}
+
 FString ULyudPets::Report() const
 {
 	const UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
@@ -957,6 +1059,24 @@ static FAutoConsoleCommandWithWorldAndArgs GPetsWalk(TEXT("lyud.Pets.Walk"), TEX
 		{
 			const int32 N = Args.Num() > 0 ? FCString::Atoi(*Args[0]) : 0;
 			UE_LOG(LogLyudPets, Display, TEXT("PETS walk %d: %d"), N, P->SendOut(N) ? 1 : 0);
+		}
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GPetsWhere(TEXT("lyud.Pets.Where"), TEXT("lyud.Pets.Where [n] [go]: where the n-th dog and its owner are; go puts the hero 3 m from them."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (ULyudPets* P = ULyudPets::Get(World))
+		{
+			P->Where(Args.Num() > 0 ? FCString::Atoi(*Args[0]) : 0, Args.Num() > 1 && Args[1] == TEXT("go"));
+		}
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GPetsTry(TEXT("lyud.Pets.Try"), TEXT("lyud.Pets.Try gift|beg: Maru is ready to bring a gift now (stand within 12 m of her by day); the nearest yard cat is put 8 m before the first open fish stall, hungry and bold."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (ULyudPets* P = ULyudPets::Get(World))
+		{
+			P->Try(Args.Num() > 0 ? Args[0] : FString());
 		}
 	}));
 

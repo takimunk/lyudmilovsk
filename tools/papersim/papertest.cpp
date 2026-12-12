@@ -281,7 +281,9 @@ int main(int Argc, char** Argv)
 	for (int L = 0; L < 3; ++L)
 	{
 		const std::string Lang = Langs[L];
-		for (const char* Sub : { "", "city/", "town/", "quests/", "paper/", "films/", "rumours/", "instruments/", "lighthouse/" })
+		// (the game merges every subfolder's table, LyudText.cpp RunTableJob; here: the ones the paper's keys and '@'
+		// arguments come from. shiptalk/ has the cruise quests' titles, tools/ship/cruise_talk.py: they are in UI/quests.json)
+		for (const char* Sub : { "", "city/", "town/", "quests/", "paper/", "films/", "rumours/", "instruments/", "lighthouse/", "shiptalk/" })
 		{
 			LoadTable(Content + "Localization/" + Sub + "strings_" + Lang + ".json", L);
 		}

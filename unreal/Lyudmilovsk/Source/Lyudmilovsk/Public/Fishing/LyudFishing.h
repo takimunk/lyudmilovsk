@@ -325,7 +325,6 @@ private:
 	/** Whose hand the rod is in (the hero stops being the player's pawn while a bird is flown: the rod is put away then,
 	 *  and his hand let go). */
 	TWeakObjectPtr<AHeroCharacter> HeldBy;
-	UPROPERTY(Transient) TObjectPtr<UAudioComponent> ReelLoop;
 
 	bool bAttached = false;
 	bool bHidden = true;

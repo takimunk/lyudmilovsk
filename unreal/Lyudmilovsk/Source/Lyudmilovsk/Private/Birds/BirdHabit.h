@@ -203,6 +203,10 @@ namespace LyudBirds
 		bool Moves(const FBird& B) const { return B.Habit != 0 && B.bHabitMoves; }
 		/** The clock jumped: every habit ends where it is. */
 		void Resettle(FWorld& W);
+		/** The caller took FWorld::Events away (cleared or swapped them out, as it does after every step): the next step's
+		 *  are read from the first. Without it a step with as many events as the one before had its first ones passed over
+		 *  (the count read so far was only reset by a shorter list), and a long call or an attack went unannounced. */
+		void EventsTaken() { Processed = 0; }
 
 		// --- the game and the tests ---
 		/** The habit running on a bird (null = none). */

@@ -131,6 +131,7 @@ private:
 		float Yaw = 0.f;
 		bool bMailbox = false;
 		bool bTried = false;
+		int32 Misses = 0;
 		TWeakObjectPtr<ALyudPostbox> Actor;
 	};
 
@@ -190,6 +191,9 @@ private:
 	/** The unread count the mailbox's prompt was last said with (0 for a street box or none). */
 	int32 OfferedUnread = 0;
 	float StepClock = 0.f;
+	/** The calendar day and minute the post was last stepped at (the model works in minutes: Tick steps it when they change). */
+	int32 SteppedDay = -1;
+	int32 SteppedMinute = -1;
 	/** The calendar day the model was last compacted (LyudLetters::FModel::Compact: once a day, with no letter open). */
 	int32 CompactedDay = -1;
 	float PickClock = 0.f;

@@ -43,6 +43,8 @@ KINDS = collections.OrderedDict([
     ("kite",   {"hops": 2, "life": 3, "pass": 0.5, "rank": 3}),
     ("tune",   {"hops": 2, "life": 3, "pass": 0.5, "rank": 3}),
     ("sing",   {"hops": 2, "life": 2, "pass": 0.5, "rank": 2}),
+    # a circle's meeting he took part in (docs/circles.md)
+    ("circle", {"hops": 2, "life": 3, "pass": 0.5, "rank": 3}),
     ("film",   {"hops": 1, "life": 2, "pass": 0.5, "rank": 1}),
     ("dance",  {"hops": 2, "life": 3, "pass": 0.55, "rank": 4}),
     # the yacht school (docs/yacht_school.md "Town"): joined, capsized in front of the pier, won a race, towed home, the certificate
@@ -69,6 +71,7 @@ RULES = [
     {"event": "stamp", "target": "kites/*", "kind": "kite", "detail": ""},
     {"event": "play_tune", "target": "bonfire", "kind": "sing", "detail": ""},
     {"event": "play_tune", "target": "*", "kind": "tune", "detail": "music.tune.{t}"},
+    {"event": "circle", "target": "*", "kind": "circle", "detail": ""},
     {"event": "stamp", "target": "films/*", "kind": "film", "detail": ""},
     # a dance at the Vaults (docs/dances.md): the partners are regulars under names of their own (city.dnc.p.*), so their
     # "beat" is a dance, not a game won
@@ -159,6 +162,11 @@ PAPER = {
          "They sang to a guitar by the bonfire on the beach. A boy from the club played, they say.",
          "浜のたき火でギターに合わせて歌った。弾いていたのはクラブの少年だそうだ。"),
     ],
+    "circle": [
+        ("В городских кружках новое лицо: мальчик из клуба пришёл на встречу, и его не отпустили, пока не приставили к делу. Говорят, справился.",
+         "There's a new face in the town's circles: a boy from the club came to a meeting and wasn't let go until he was given a job. He managed, they say.",
+         "町のサークルに新顔。クラブの少年が集まりに来て、役目をもらうまで帰してもらえなかった。うまくやったそうだ。"),
+    ],
     "sail": [
         ("В яхт-школе «Луч» новый ученик: школьник, говорят, сразу спросил, где у лодки руль, а где тормоз. Тормоза у лодки нет.",
          "The Luch sailing school has a new pupil: a schoolboy who, they say, asked straight away where the boat's rudder was and where its brakes were. A boat has no brakes.",
@@ -235,6 +243,8 @@ PS = {
              "「{0}」が弾けるんだって？来たとき弾いてくれる？"),
     "sing": ("Слышали, как вы пели у костра. Жаль, нас там не было.", "We heard about the singing by the bonfire. A pity we weren't there.",
              "たき火のそばで歌ったんだって？行けなくて残念。"),
+    "circle": ("Говорят, ты теперь ходишь в кружок. Правильно: одному в городе скучно.", "They say you go to a circle now. Quite right: the town is dull on your own.",
+               "サークルに通ってるんだって？それがいい、町は一人じゃ退屈だから。"),
     "film": ("Видели тебя в «Рассвете». Как тебе старое кино?", "We saw you at the Rassvet. How did you like the old films?",
              "『ラスヴェート』で君を見かけたよ。古い映画はどうだった？"),
     "dance": ("Говорят, ты танцуешь в «Сводах», и партнёрша — {0}. Смотри, весь двор теперь знает.",
@@ -296,6 +306,9 @@ STAFF = {
     "sing": ("Говорят, вчера у костра пели под твою гитару. Жаль, у меня была смена.",
              "They say people sang to your guitar by the bonfire. A pity I was on shift.",
              "たき火で君のギターに合わせて歌ったんだって？仕事で行けなくて残念。"),
+    "circle": ("Говорят, тебя видели на встрече кружка. Наши туда годами ходят, просто так не зовут.",
+               "They say you were seen at a circle's meeting. Our lot have gone for years; they don't ask just anybody.",
+               "サークルの集まりにいたんだって？うちの連中は何年も通ってる。誰でも誘うわけじゃないよ。"),
     "film": ("Говорят, ты ходил в «Рассвет» на старую хронику. Ну и как поезд, не страшно?",
              "They say you went to the old newsreel at the Rassvet. Well, the train: was it scary?",
              "『ラスヴェート』の古いニュース映画を見たんだって？で、列車は怖かった？"),

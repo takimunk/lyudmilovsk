@@ -257,6 +257,8 @@ void ULyudLetters::StartOver()
 	{
 		Model->Reset();
 	}
+	SteppedDay = -1;
+	SteppedMinute = -1;
 	Saved.Reset();
 	for (TObjectPtr<ALyudGoodsItem>& Card : ShelfCards)
 	{
@@ -302,6 +304,8 @@ void ULyudLetters::ApplySaved()
 		In[LyudStr::Std(KV.Key)] = LyudStr::Std(KV.Value);
 	}
 	Model->LoadState(In);
+	SteppedDay = -1;     // the loaded post is stepped at the next tick, whatever minute it is
+	SteppedMinute = -1;
 	// the shelves are set up again from the counts of this save
 	for (TObjectPtr<ALyudGoodsItem>& Card : ShelfCards)
 	{
@@ -385,6 +389,8 @@ void ULyudLetters::StepPost()
 {
 	// what grows with play time is let go once a day, while no chooser or letter holds an index into the model
 	const LyudLetters::FTime T = Now();
+	SteppedDay = T.Day;
+	SteppedMinute = T.Minute;
 	if (Mode == EMode::None && T.Day != CompactedDay)
 	{
 		CompactedDay = T.Day;
@@ -443,7 +449,13 @@ void ULyudLetters::Tick(float DeltaTime)
 	if (StepClock <= 0.f)
 	{
 		StepClock = 1.f;
-		StepPost();
+		// the post works in calendar minutes: nothing to carry or deliver (and no lists of every bird, fish and place seen to
+		// build for it) until the minute changes; a jump of the clock or a load changes it at once
+		const LyudLetters::FTime StepNow = Now();
+		if (StepNow.Day != SteppedDay || StepNow.Minute != SteppedMinute)
+		{
+			StepPost();
+		}
 	}
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
@@ -509,9 +521,14 @@ void ULyudLetters::PlaceNear(const FVector& Hero)
 		{
 			continue;
 		}
-		S.bTried = true;
+		// the first look may come before the ground and the walls round the anchor are there to be traced: a miss is
+		// tried again on the next looks (every 2 s), eight times, before the box is given up
 		const bool bOk = S.bMailbox ? PlaceMailbox(S) : PlaceStreetBox(S);
-		UE_LOG(LogLyudLetters, Display, TEXT("Letters: box %s %s"), *S.Id, bOk ? TEXT("placed") : TEXT("found no spot"));
+		S.bTried = bOk || ++S.Misses >= 8;
+		if (S.bTried)
+		{
+			UE_LOG(LogLyudLetters, Display, TEXT("Letters: box %s %s (look %d)"), *S.Id, bOk ? TEXT("placed") : TEXT("found no spot"), S.Misses + (bOk ? 1 : 0));
+		}
 	}
 }
 
@@ -917,7 +934,23 @@ void ULyudLetters::DiaryLetter(int32 Letter)
 	{
 		Quests->AddNote(LyudStr::Str(L.Ack), Args(L.AckArgs));
 	}
-	Quests->AddNote(LyudStr::Str(L.Body), Args(L.Args));
+	// a pen friend's letter is long: the diary keeps its own short line about it (letters.pen.N.diary) where there is one
+	const FString Body = LyudStr::Str(L.Body);
+	FString Short;
+	if (L.Kind == "pen" && Body.EndsWith(TEXT(".body")))
+	{
+		Short = Body.LeftChop(5) + TEXT(".diary");
+		if (LyudText::Get(Short).ToString() == Short)
+		{
+			Short.Reset();
+		}
+	}
+	if (!Short.IsEmpty())
+	{
+		Quests->AddNote(Short);
+		return;
+	}
+	Quests->AddNote(Body, Args(L.Args));
 	if (!L.Ps.empty())
 	{
 		Quests->AddNote(LyudStr::Str(L.Ps), Args(L.PsArgs));

@@ -58,6 +58,10 @@ public:
 	/** Person said a line about one of Kinds (the bark set's heard_of): the rumour it was about is told by them, the town's
 	 *  pause starts again. Its detail in the game's language for the line's {1} (empty: none). */
 	FString Remarked(int32 Person, const TArray<FString>& Kinds);
+	/** The same in two steps, for a line that may yet not get onto the screen: RemarkOf finds the rumour (OutRumour, -1: none)
+	 *  and gives its detail, spending nothing; RemarkTold spends it once the line is shown. */
+	FString RemarkOf(int32 Person, const TArray<FString>& Kinds, int32& OutRumour) const;
+	void RemarkTold(int32 Rumour, int32 Person);
 
 	// --- the paper, the letters, the staff
 

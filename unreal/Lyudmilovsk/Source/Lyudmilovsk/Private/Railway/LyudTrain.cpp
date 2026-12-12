@@ -613,9 +613,12 @@ void ALyudTrain::UpdateDoors(float DeltaSeconds)
 		const bool bOpening = DoorOpen > Was;
 		if (USoundBase* S = Sounds.FindRef(bOpening ? TEXT("door_01") : TEXT("door_02")))
 		{
+			// at the player's volume sliders (played straight, not through the soundscape)
+			const ULyudSoundscapeSubsystem* DoorScape = ULyudSoundscapeSubsystem::Get(this);
+			const float DoorVolume = 0.7f * (DoorScape ? DoorScape->MasterVolume * DoorScape->EffectsVolume : 1.f);
 			for (int32 C = 0; C < Cars.Num(); C++)
 			{
-				UGameplayStatics::PlaySoundAtLocation(this, S, Cars[C].Root->GetComponentLocation() + FVector(0, -100.0, 200.0), 0.7f, 1.f, 0.f, JointAtten);
+				UGameplayStatics::PlaySoundAtLocation(this, S, Cars[C].Root->GetComponentLocation() + FVector(0, -100.0, 200.0), DoorVolume, 1.f, 0.f, JointAtten);
 			}
 		}
 	}
@@ -707,13 +710,14 @@ void ALyudTrain::UpdateSound(float DeltaSeconds, const FLyudTrainInfo& Prev)
 {
 	const float Speed = FMath::Abs(Info.Speed);
 	// a listener indoors (the club, a flat) hears the train faintly through the walls, aboard it fully
-	float Through = 1.f;
-	if (!Rider.IsValid())
+	// (and at the player's volume sliders: the train's sounds play straight, not through the soundscape, so nothing else
+	// applies the master and effects levels to them)
+	const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+	const float Sliders = Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f;
+	float Through = Sliders;
+	if (!Rider.IsValid() && Scape)
 	{
-		if (const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-		{
-			Through = FMath::Lerp(0.06f, 1.f, Scape->GetOutdoors());
-		}
+		Through *= FMath::Lerp(0.06f, 1.f, Scape->GetOutdoors());
 	}
 	// each setter sends a command to the audio thread: only when the value moved enough to be heard (standing at a
 	// halt or running at line speed, nothing moves)
@@ -795,7 +799,7 @@ void ALyudTrain::UpdateSound(float DeltaSeconds, const FLyudTrainInfo& Prev)
 	{
 		const int32 Lead = Info.Dir >= 0 ? 0 : Cars.Num() - 1;
 		UGameplayStatics::PlaySoundAtLocation(this, Sounds.FindRef(TEXT("horn_01")), Cars[Lead].Root->GetComponentLocation() + FVector(0, 0, 350.0),
-			FMath::Max(Through, 0.15f), 1.f, 0.f, HornAtten);
+			FMath::Max(Through, 0.15f * Sliders), 1.f, 0.f, HornAtten);
 	}
 }
 
@@ -918,7 +922,10 @@ void ALyudTrain::UpdateGulls(float DeltaSeconds)
 			}
 			if (USoundBase* Snd = Known->Get())
 			{
-				UGameplayStatics::PlaySoundAtLocation(this, Snd, NewP, 1.f, FMath::FRandRange(0.92f, 1.08f), 0.f, JointAtten);
+				// at the player's volume sliders (played straight, not through the soundscape)
+				const ULyudSoundscapeSubsystem* CallScape = ULyudSoundscapeSubsystem::Get(this);
+				const float CallVolume = CallScape ? CallScape->MasterVolume * CallScape->EffectsVolume : 1.f;
+				UGameplayStatics::PlaySoundAtLocation(this, Snd, NewP, CallVolume, FMath::FRandRange(0.92f, 1.08f), 0.f, JointAtten);
 			}
 		}
 		if (GullAway < 20.f)

@@ -2475,8 +2475,11 @@ namespace LyudPeople
 		{
 			return true;
 		}
-		From = Wrap24(From + 48.f);
-		To = Wrap24(To + 48.f);
+		// Wrap24(X + 48) with the range the callers' hours (0..24) put it in tested first: the same float, fewer compares
+		// (this runs for everybody every step, through DutyNow)
+		const float From48 = From + 48.f, To48 = To + 48.f;
+		From = From48 >= 48.f && From48 < 72.f ? From48 - 48.f : Wrap24(From48);
+		To = To48 >= 48.f && To48 < 72.f ? To48 - 48.f : Wrap24(To48);
 		if (From <= To)
 		{
 			return H >= From && H < To;
@@ -3879,6 +3882,12 @@ namespace LyudPeople
 				}
 				if (Duty == P.Activity)
 				{
+					// just back from a break for this very need that did not settle it (a cup of tea when worn out): not off
+					// again at once, up and down every few minutes; the duty has them for half an hour first
+					if (P.PrevActivity >= 0 && Time - P.PrevActivityEnd < 0.5 * HourS && Activities[(size_t)P.PrevActivity].Need[(int)N] > 0.f)
+					{
+						continue;
+					}
 					P.bBreak = true;    // a break from work to eat; back to it after
 				}
 				return true;
@@ -3989,11 +3998,14 @@ namespace LyudPeople
 			const int S = PickSlot(P, Activities[Duty], Minutes);
 			// it lasts till the duty's end (sleep: till they wake)
 			float End = bSleep ? WakeOf(P) : 0.f;
+			bool bEndNow = false;
 			for (const FDuty& D : P.Duties)
 			{
-				if (D.Activity == Activities[Duty].Id)
+				// (two duties of one activity, a morning and an afternoon watch: the one on now, not the day's last)
+				if (D.Activity == Activities[Duty].Id && !bEndNow)
 				{
 					End = D.To;
+					bEndNow = InHours(D.From - 0.3f, D.To, Hour);
 				}
 			}
 			float Left = End - Hour;
@@ -4075,6 +4087,13 @@ namespace LyudPeople
 				int S = -1;
 				int Lack = -1;
 				const float Sc = Score(P, Activities[I], S, bWantOk ? &Lack : nullptr);
+				// a break is not spent in a counter's line: a turn there is a minute or two (StepQueues), the need as urgent
+				// after it as before, and back at the duty they were off to the line again at once (Score keeps whoever
+				// was just served out of the line for half an hour by what they last did: here that is the duty)
+				if (bBreakNow && S >= 0 && Slots[(size_t)S].Queue >= 0)
+				{
+					continue;
+				}
 				// worn out (not on a break): rest at home, not a long way off to something restful (the North's hot spring);
 				// nothing at home: the usual pick (Pass 2)
 				if (Urgent == (int)ENeed::Tired && !bBreakNow && (S < 0 || Slots[(size_t)S].Place != P.Home))
@@ -4215,23 +4234,32 @@ namespace LyudPeople
 		}
 		const bool bFreshWay = !P.bIndoors && P.State == EState::Going;
 		const bool bPartner = P.Partner >= 0;
+		// (the same operations in the same order for each need as one loop with the tests inside, so the same floats; split
+		// into plain loops without a branch in them)
+		float V[NumNeeds];
 		for (int N = 0; N < NumNeeds; N++)
 		{
-			float V = P.N[N] + G[N] * H;
-			if (A)
+			V[N] = P.N[N] + G[N] * H;
+		}
+		if (A)
+		{
+			for (int N = 0; N < NumNeeds; N++)
 			{
-				V -= A->Need[N] * H;
-				V += A->Cost[N] * H;
+				V[N] -= A->Need[N] * H;
+				V[N] += A->Cost[N] * H;
 			}
-			if (N == (int)ENeed::Nature && bFreshWay)
-			{
-				V -= 0.15f * H;     // the way there is fresh air too
-			}
-			if (N == (int)ENeed::Social && bPartner)
-			{
-				V -= 0.9f * H;
-			}
-			P.N[N] = Clamp01(V);
+		}
+		if (bFreshWay)
+		{
+			V[(int)ENeed::Nature] -= 0.15f * H;     // the way there is fresh air too
+		}
+		if (bPartner)
+		{
+			V[(int)ENeed::Social] -= 0.9f * H;
+		}
+		for (int N = 0; N < NumNeeds; N++)
+		{
+			P.N[N] = Clamp01(V[N]);
 		}
 	}
 
@@ -5984,8 +6012,11 @@ namespace LyudPeople
 			{
 				bool bSleep = false;
 				const int Duty = DutyNow(P, bSleep);
-				if (P.Activity == GoneAct ? !Gone(P) : Time >= P.Until || (Duty >= 0 && Duty != P.Activity))
+				// (a break from a duty taken out of the world, a bite in town: the duty waits till it ends, as in Doing; called
+				// back at once they left and came back every couple of minutes, never fed)
+				if (P.Activity == GoneAct ? !Gone(P) : Time >= P.Until || (Duty >= 0 && Duty != P.Activity && !(P.bOnBreak && !bSleep)))
 				{
+					P.bOnBreak = false;
 					if (P.Activity == GoneAct)
 					{
 						// off the train after the journey: a little hungry, a little tired, nothing worse
@@ -6070,6 +6101,16 @@ namespace LyudPeople
 				Awake += 24.f;
 			}
 			P.N[(int)ENeed::Tired] = Clamp01(Awake * 0.055f);
+			if (InHours(BedOf(P), WakeOf(P), Hour))
+			{
+				// in bed at this hour: as tired as they went to bed, less what they have slept off since (counted as awake
+				// since yesterday's waking they were all worn out an hour before getting up, and stayed so the whole day:
+				// off their work again and again to rest)
+				float Day = BedOf(P) - WakeOf(P), Slept = Hour - BedOf(P);
+				Day += Day < 0.f ? 24.f : 0.f;
+				Slept += Slept < 0.f ? 24.f : 0.f;
+				P.N[(int)ENeed::Tired] = Clamp01(Clamp01(Day * 0.055f) - Slept * 0.16f);
+			}
 			const float SinceMeal = std::fmod(Awake + 24.f, 5.f);
 			P.N[(int)ENeed::Hunger] = Clamp01(0.1f + SinceMeal * 0.15f);
 			if (P.Home >= 0)

@@ -15267,41 +15267,6 @@
    "season": "summer"
   },
   {
-   "id": "S-TOWEL-07",
-   "kind": "beach",
-   "pos": [
-    155.715,
-    892.9,
-    -42.652
-   ],
-   "yaw": -4.5,
-   "seats": 2,
-   "slots": [
-    {
-     "pos": [
-      155.668,
-      892.3,
-      -42.632
-     ],
-     "yaw": -4.5,
-     "height": 0.0,
-     "kind": "lie"
-    },
-    {
-     "pos": [
-      155.763,
-      893.5,
-      -42.632
-     ],
-     "yaw": -4.5,
-     "height": 0.0,
-     "kind": "lie"
-    }
-   ],
-   "sub": "towel",
-   "season": "summer"
-  },
-  {
    "id": "S-TOWEL-08",
    "kind": "beach",
    "pos": [

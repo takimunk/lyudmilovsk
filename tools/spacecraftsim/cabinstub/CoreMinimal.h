@@ -190,7 +190,15 @@ struct FMath
 	template <typename T> static T RadiansToDegrees(T A) { return A; }
 	static float SmoothStep(float A, float, float X) { return X < A ? 0.f : X; }
 };
-struct FDateTime { int32 GetHour() const { return 0; } int32 GetMinute() const { return 0; } int32 GetSecond() const { return 0; } };
+struct FTimespan { double GetTotalDays() const { return 0.0; } };
+struct FDateTime
+{
+	FDateTime() {}
+	FDateTime(int32, int32, int32) {}
+	int32 GetHour() const { return 0; } int32 GetMinute() const { return 0; } int32 GetSecond() const { return 0; }
+	FDateTime GetDate() const { return FDateTime(); }
+	FTimespan operator-(const FDateTime&) const { return FTimespan(); }
+};
 // ---- objects
 struct UClass {};
 struct UObject { FString GetName() const { return FString(); } };
@@ -274,9 +282,13 @@ struct AActor : UObject
 struct ACharacter; struct APlayerController; struct UWorld;
 struct UCameraModifier : UObject { virtual ~UCameraModifier() {} virtual bool ModifyCamera(float, struct FMinimalViewInfo&) { return false; } };
 namespace EWorldType { enum Type { Game }; }
-struct UTickableWorldSubsystem : UObject
+struct UWorldSubsystem : UObject
 {
-	virtual ~UTickableWorldSubsystem() {}
+	virtual ~UWorldSubsystem() {}
+	virtual bool ShouldCreateSubsystem(UObject*) const { return true; }
+};
+struct UTickableWorldSubsystem : UWorldSubsystem
+{
 	virtual void OnWorldBeginPlay(UWorld&) {} virtual void Deinitialize() {} virtual void Tick(float) {} virtual TStatId GetStatId() const { return TStatId(); }
 	virtual bool DoesSupportWorldType(const EWorldType::Type) const { return true; }
 };

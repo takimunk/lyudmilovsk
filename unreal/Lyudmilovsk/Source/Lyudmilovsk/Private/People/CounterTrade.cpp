@@ -181,9 +181,16 @@ void ULyudCounterTradeSubsystem::SetPrompted(int32 Counter)
 			Key.Biggest = NAME_None;
 		}
 	}
-	if (Key == PromptedKey)
+	// a switch of the language in the menu rebuilds a line that is up as well
+	static FString TradePromptLang;
+	const bool bTradeLang = Counter >= 0 && TradePromptLang != LyudText::Language();
+	if (Key == PromptedKey && !bTradeLang)
 	{
 		return;
+	}
+	if (bTradeLang)
+	{
+		TradePromptLang = LyudText::Language();
 	}
 	PromptedKey = Key;
 	Prompted = Counter;

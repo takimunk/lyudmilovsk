@@ -2645,5 +2645,19 @@
  "line.town.pursuit_watch.2": "Ловко. Мне бы так.",
  "line.town.pursuit_watch.3": "Ну-ка, ну-ка, что тут у нас.",
  "line.town.pursuit_watch_kid.1": "Ух ты! А можно посмотреть?",
- "line.town.pursuit_watch_kid.2": "А что это вы делаете? А зачем?"
+ "line.town.pursuit_watch_kid.2": "А что это вы делаете? А зачем?",
+ "line.town.rumour_circle_greet.1": "Говорят, тебя в кружок приняли. Там просто так не зовут!",
+ "line.town.rumour_circle_greet.2": "Слышно, ты теперь живёшь по расписанию: кружок, встреча. Молодец.",
+ "line.town.pursuit_wish_anglers.1": "Червей опять в обрез. Хоть бы кто банку принёс.",
+ "line.town.pursuit_wish_anglers.2": "Кто с червями пришёл, тому лучшее место. Закон пирса.",
+ "line.town.pursuit_wish_knit.1": "Кофта готова, а пуговиц нет. Хоть карточку бы кто принёс.",
+ "line.town.pursuit_wish_knit.2": "За пуговицы у нас кормят ватрушками. Так и передайте.",
+ "line.town.pursuit_wish_paint.1": "Натюрморт без яблока — просто табурет. Яблоко бы сюда.",
+ "line.town.pursuit_wish_paint.2": "Прошлое яблоко съели, не дописав. Нужно новое.",
+ "line.town.pursuit_wish_naturalists.1": "Зерно в кормушках кончается. Кто принесёт, тому арахис!",
+ "line.town.pursuit_wish_naturalists.2": "Пустая кормушка — пустой список. Без зерна считать некого.",
+ "line.town.pursuit_wish_guitar.1": "Угли хорошие, а печь нечего. Картошки бы.",
+ "line.town.pursuit_wish_guitar.2": "Кто с картошкой, тому песня на заказ и рыбы с собой.",
+ "line.town.pursuit_wish_choir.1": "Самовар есть, а к чаю ничего. Пряников бы кто принёс.",
+ "line.town.pursuit_wish_choir.2": "С пряниками хор поёт на полтона выше. Проверено."
 }

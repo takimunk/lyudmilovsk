@@ -2645,5 +2645,19 @@
  "line.town.pursuit_watch.2": "うまいもんだ。ああはできないな。",
  "line.town.pursuit_watch.3": "どれどれ、何をやってるのかな。",
  "line.town.pursuit_watch_kid.1": "わあ！見ててもいい？",
- "line.town.pursuit_watch_kid.2": "なにしてるの？どうして？"
+ "line.town.pursuit_watch_kid.2": "なにしてるの？どうして？",
+ "line.town.rumour_circle_greet.1": "サークルに入れてもらったって？誰でも誘われるわけじゃないよ！",
+ "line.town.rumour_circle_greet.2": "このごろは予定どおりに暮らしてるって？サークルに集まり。えらいね。",
+ "line.town.pursuit_wish_anglers.1": "またミミズが足りない。誰か一缶持ってきてくれたらな。",
+ "line.town.pursuit_wish_anglers.2": "ミミズ持参の人にいちばんいい場所。桟橋の掟だ。",
+ "line.town.pursuit_wish_knit.1": "カーディガンは編めたのにボタンがないの。誰か一枚持ってきて。",
+ "line.town.pursuit_wish_knit.2": "ボタンのお礼はヴァトルーシカ。そう伝えてね。",
+ "line.town.pursuit_wish_paint.1": "りんごのない静物は、ただの腰掛け。りんごが欲しいな。",
+ "line.town.pursuit_wish_paint.2": "前のりんごは描き終わる前に食べられた。新しいのが要る。",
+ "line.town.pursuit_wish_naturalists.1": "えさ台の穀物がなくなりそう。持ってきた人にはピーナッツ！",
+ "line.town.pursuit_wish_naturalists.2": "えさ台が空だと記録も空。穀物がないと数える鳥がいない。",
+ "line.town.pursuit_wish_guitar.1": "いい熾火なのに焼く物がない。じゃがいもがあればな。",
+ "line.town.pursuit_wish_guitar.2": "じゃがいも持参なら、リクエスト一曲と魚のお土産つき。",
+ "line.town.pursuit_wish_choir.1": "サモワールはあるのにお茶うけがない。誰かプリャーニクを。",
+ "line.town.pursuit_wish_choir.2": "プリャーニクがあると合唱団は半音高く歌う。実証済み。"
 }

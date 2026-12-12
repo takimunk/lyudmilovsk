@@ -406,9 +406,11 @@ uint8 ALyudStationHall::PoseAt(int32 K, int32 Age, float Roll) const
 	{
 		P = EPersonPose::Sit;
 	}
-	else if (Slots[K].SeatHeight <= 0.f && P == EPersonPose::Sit)
+	else if (Slots[K].SeatHeight <= 0.f && (P == EPersonPose::Sit || P == EPersonPose::Read || P == EPersonPose::Eat))
 	{
-		P = EPersonPose::Stand;
+		// (the reading and eating clips are seated ones too, ANpcBody::Drive: at the paper rack, a standing table or the
+		// railing they sat on the air; there they look at the papers, or stand)
+		P = P == EPersonPose::Read ? EPersonPose::Look : EPersonPose::Stand;
 	}
 	// in the counter's line (the counter place too) they stand and wait their turn; the barista does the talking
 	if (Slots[K].Line >= 0 && P == EPersonPose::Talk)
@@ -453,6 +455,11 @@ void ALyudStationHall::TickStaff()
 		P.NextRoutine = Clock + 20.f + 25.f * Roll;
 		const LyudTransport::EHallPose HP = bBarista ? LyudTransport::BaristaPose(Customers, M, Roll) : LyudTransport::AttendantPose(Waiting, M, Roll);
 		P.BasePose = (uint8)PersonPose(HP);
+		// the staff stand: the logbook and the late quiet read are a look down, not the seated reading clip (it sat them on the air)
+		if (P.SeatHeight <= 0.f && (P.BasePose == (uint8)EPersonPose::Read || P.BasePose == (uint8)EPersonPose::Sit || P.BasePose == (uint8)EPersonPose::Eat))
+		{
+			P.BasePose = (uint8)EPersonPose::Look;
+		}
 		if (P.TalkLeft <= 0.f)
 		{
 			P.Pose = P.BasePose;
@@ -1120,23 +1127,29 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		Usual = FrontDoor->UsualAt(CounterKey);
 		if (Usual != NAME_None)
 		{
-			bool bSold = false;
-			for (const FLyudShopGood& G : StockOf(Shop))
+			// the stock is lobby.json read from the disk and parsed (StockOf): asked once per usual, not on every frame
+			// he stands at the counter
+			if (Usual != UsualLooked)
 			{
-				if (G.Item == Usual)
+				UsualLooked = Usual;
+				UsualLookedPrice = -1;
+				for (const FLyudShopGood& G : StockOf(Shop))
 				{
-					UsualPrice = G.Price;
-					bSold = true;
+					if (G.Item == Usual)
+					{
+						UsualLookedPrice = FMath::Max(G.Price, 0);
+					}
 				}
 			}
-			Usual = bSold ? Usual : NAME_None;
+			UsualPrice = FMath::Max(UsualLookedPrice, 0);
+			Usual = UsualLookedPrice >= 0 ? Usual : NAME_None;
 		}
 	}
 	const bool bCardFirst = Best == 1 && bFront && FrontDoor && !FrontDoor->HasCard();
 	const int32 Shown = Best == 0 && Usual != NAME_None ? 10 : Best == 1 && bCardFirst ? 11 : Best;
 	// a language switch (the menu) rewrites the prompt too: the shown key alone doesn't change
 	static FString PromptLangSeen;
-	if (Prompted >= 0 && PromptLangSeen != LyudText::Language())
+	if (Prompted >= 0 && (PromptLangSeen != LyudText::Language() || (Shown == 10 && Usual != PromptedUsual)))
 	{
 		Prompted = -2;      // differs from any Shown (-1 included): set again below, or cleared
 	}
@@ -1144,6 +1157,7 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 	{
 		Prompted = Shown;
 		PromptLangSeen = LyudText::Language();
+		PromptedUsual = Usual;
 		FText Text = FText::GetEmpty();
 		switch (Shown)
 		{
@@ -1171,7 +1185,9 @@ void ALyudStationHall::TickPrompt(float DeltaTime)
 		Prompted = -1;
 		UI->SetPrompt(this, FText::GetEmpty());
 	};
-	if (Best == 0 && PC->WasInputKeyJustPressed(EKeys::T))
+	// (only when the trade screen can open: with the hand busy, a drink at the lips, it stays shut, and she took the order,
+	// said her word and turned to the machine for nothing)
+	if (Best == 0 && PC->WasInputKeyJustPressed(EKeys::T) && UI->CanOpen())
 	{
 		const TArray<FLyudShopGood> Goods = StockOf(Shop);
 		if (Goods.Num())
@@ -1337,7 +1353,10 @@ void ALyudStationHall::Tick(float DeltaTime)
 		{
 			if (B->WasRecentlyRendered(0.5f))
 			{
-				B->Drive(P.At, P.Yaw, (EPersonPose)P.Pose, 0, 0.f, P.SeatHeight, DeltaTime, false);
+				// (ANpcBody's Work is the town's clerk typing, seated at a desk: the barista working the counter sat down on
+				// the air behind it. She stands while she works, until there is a standing clip for it)
+				const EPersonPose DrawnPose = P.Pose == (uint8)EPersonPose::Work ? EPersonPose::Stand : (EPersonPose)P.Pose;
+				B->Drive(P.At, P.Yaw, DrawnPose, 0, 0.f, P.SeatHeight, DeltaTime, false);
 			}
 		}
 	}

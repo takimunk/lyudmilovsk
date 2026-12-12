@@ -1,4 +1,5 @@
 #include "People/LyudFriends.h"
+#include "People/LyudCircles.h"
 #include "LyudMath.h"
 #include "LyudStr.h"
 
@@ -94,6 +95,10 @@ void ULyudFriends::OnWorldBeginPlay(UWorld& InWorld)
 				Model->Reset();
 			}
 			Saved.Reset();
+			WavedToday.Reset();
+			CardSaid.Reset();
+			GiftSaid.Reset();
+			NearDay = -1;
 		});
 	}
 }
@@ -167,9 +172,7 @@ void ULyudFriends::OnGameLoaded_Implementation()
 		In[LyudStr::Std(KV.Key)] = LyudStr::Std(KV.Value);
 	}
 	Model->LoadState(In);
-	WavedToday.Reset();
-	CardSaid.Reset();
-	GiftSaid.Reset();
+	// (WavedToday, CardSaid, GiftSaid and NearDay are the save's own: read with Saved before this)
 	BenchFriend = -1;
 }
 
@@ -317,6 +320,18 @@ void ULyudFriends::OnHeard(int32 PersonId)
 			return;
 		}
 		Grew(Key, Model->Heard(LyudStr::Std(Key), Today()));
+	}
+}
+
+void ULyudFriends::OnCircle(int32 PersonId)
+{
+	if (bLoaded && PersonId >= 0)
+	{
+		const FString Key = KeyOf(PersonId);
+		if (!Key.IsEmpty())
+		{
+			Grew(Key, Model->Circle(LyudStr::Std(Key), Today()));
+		}
 	}
 }
 
@@ -1043,8 +1058,11 @@ void ULyudFriends::TickOffer(AHeroCharacter* Hero, APlayerController* PC)
 		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 		const ULyudCityThings* City = ULyudCityThings::Get(World);
 		const ULyudLetters* Letters = ULyudLetters::Get(World);
+		const ULyudCircles* Circles = ULyudCircles::Get(World);
 		const bool bCalm = UI && UI->CanOpen(true) && !Hero->IsOnBike() && !Hero->IsLeadingBike() && !(City && City->HasModeUp())
-			&& !(Letters && (Letters->IsOffering() || Letters->HasModeUp()));
+			&& !(Letters && (Letters->IsOffering() || Letters->HasModeUp()))
+			// a circle's meeting offers its own E (join, a round's doing): the talk with whoever of them he faces waits
+			&& !(Circles && Circles->IsOffering());
 		const ULyudGarden* Garden = ULyudGarden::Get(World);
 		const bool bGardenBusy = Garden && Garden->IsPrompting();
 		const ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(World);

@@ -380,7 +380,8 @@ namespace
 		Wear(TEXT("winter_coat"), ELyudEquipSlot::Outer);
 		Wear(TEXT("cap"), ELyudEquipSlot::Head);
 		// the yacht school's life jacket (docs/yacht_school.md): taken from the rail in the changing room, worn over everything
-		Wear(TEXT("life_jacket"), ELyudEquipSlot::Outer);
+		// (a slot of its own: the coat stays on under it, and what residents say about the hero's clothes does not change)
+		Wear(TEXT("life_jacket"), ELyudEquipSlot::Vest);
 		// fishing (docs/fishing.md): the rods (taken in the hand), their baits (a bait taken in the hand goes on the rig; each unit is
 		// one on the hook), the spoon (cast and wound in, lost only with the line), and every fish one can catch (fish_<species>)
 		FLyudItemDef Rod;
@@ -657,14 +658,14 @@ ELyudEquipSlot ULyudInventory::SlotOf(FName Id)
 
 const TArray<ELyudEquipSlot>& ULyudInventory::Slots()
 {
-	static const TArray<ELyudEquipSlot> All = { ELyudEquipSlot::Head, ELyudEquipSlot::Neck, ELyudEquipSlot::Outer, ELyudEquipSlot::Body,
+	static const TArray<ELyudEquipSlot> All = { ELyudEquipSlot::Head, ELyudEquipSlot::Neck, ELyudEquipSlot::Vest, ELyudEquipSlot::Outer, ELyudEquipSlot::Body,
 		ELyudEquipSlot::Legs, ELyudEquipSlot::Feet, ELyudEquipSlot::Hand };
 	return All;
 }
 
 FText ULyudInventory::SlotName(ELyudEquipSlot Slot)
 {
-	static const TCHAR* Keys[] = { TEXT("none"), TEXT("head"), TEXT("neck"), TEXT("outer"), TEXT("body"), TEXT("legs"), TEXT("feet"), TEXT("hand") };
+	static const TCHAR* Keys[] = { TEXT("none"), TEXT("head"), TEXT("neck"), TEXT("outer"), TEXT("body"), TEXT("legs"), TEXT("feet"), TEXT("hand"), TEXT("vest") };
 	return LyudText::Get(FString(TEXT("ui.slot.")) + Keys[(int32)Slot]);
 }
 

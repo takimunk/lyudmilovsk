@@ -796,6 +796,7 @@
  "ui.inventory.slot_empty": "nothing",
  "ui.slot.head": "Head",
  "ui.slot.neck": "Neck",
+ "ui.slot.vest": "Vest",
  "ui.slot.outer": "Outerwear",
  "ui.slot.body": "Body",
  "ui.slot.legs": "Legs",

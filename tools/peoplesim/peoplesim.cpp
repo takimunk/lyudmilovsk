@@ -10,6 +10,7 @@
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/People/PeopleManners.h"
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Railway/RailRun.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -204,6 +205,10 @@ struct FWatch
 	double LongestWay = 0.0;
 	std::string LongestWayWho;
 	int NoWay = 0;
+	std::map<std::string, int> BreakAct;    // ... and what the break was (the activity)
+	std::map<std::string, double> BreakAt;  // person -> when their last break from a duty began
+	int BreakLoops = 0;                     // breaks begun within ten minutes of the one before
+	std::string BreakLoopWho;
 	std::set<std::string> Seen;
 };
 
@@ -220,6 +225,18 @@ static void Run(FWorld& W, FClock& C, float Hours, float Dt, FWatch& Watch, cons
 			if (E.Kind == EEvent::TalkStart)
 			{
 				Watch.Talks++;
+			}
+			if (E.Kind == EEvent::Start && P.Why.rfind("a break", 0) == 0)
+			{
+				const auto Last = Watch.BreakAt.find(P.Key);
+				// (the same break again: worn out and hungry at once, a rest cut short by the meal is two needs, not a loop)
+				if (Last != Watch.BreakAt.end() && W.Time - Last->second < 600.0 && Watch.BreakAct[P.Key] == P.Activity)
+				{
+					Watch.BreakLoops++;
+					Watch.BreakLoopWho = P.Key;
+				}
+				Watch.BreakAt[P.Key] = W.Time;
+				Watch.BreakAct[P.Key] = P.Activity;
 			}
 			if (E.Kind == EEvent::Ride)
 			{
@@ -417,6 +434,10 @@ static void Checks(FWorld& W, bool bReal)
 	CHECK(bNotStarved, "nobody awake stays very hungry for more than 2 hours");
 	CHECK(Watch.Overbooked == 0, "no slot ever holds more people than it has room for (%d)", Watch.Overbooked);
 	CHECK(Watch.Talks > 0, "people talk to each other (%d conversations)", Watch.Talks);
+	// a break from a duty is a bite and back to it: nobody gets up from their work again within ten minutes (a break
+	// taken out of the world, a bite in town, was called back at once; one at a counter's line was a minute's turn:
+	// both begun again and again, up and down every couple of minutes)
+	CHECK(Watch.BreakLoops == 0, "nobody takes the same break from a duty twice within ten minutes (%d, %s)", Watch.BreakLoops, Watch.BreakLoopWho.c_str());
 	std::map<std::string, float> Total;
 	for (const auto& P : Watch.ActMinutes)
 	{
@@ -481,6 +502,24 @@ static void Checks(FWorld& W, bool bReal)
 		Beds += P.Activity >= 0 && W.Activities[P.Activity].Id == "sleep" && P.Slot == P.BedSlot ? 1 : 0;
 	}
 	CHECK(Beds >= (int)W.People.size() - 1, "a jump to Thursday 02:30: in bed straight away (%d), the owner on his way home or in bed", Beds);
+	{
+		// ... and rested by the morning: whoever is still in bed at 07:00 after a jump has slept most of the night (they
+		// were put to bed as tired as after a day and a night awake, and were worn out all the day after)
+		C = FClock::At(3, 7.f);
+		C.Set(W);
+		W.Resettle();
+		float MostTired = 0.f;
+		std::string MostWho;
+		for (const FPerson& P : W.People)
+		{
+			if (P.Activity >= 0 && W.Activities[P.Activity].Id == "sleep" && P.N[(int)ENeed::Tired] > MostTired)
+			{
+				MostTired = P.N[(int)ENeed::Tired];
+				MostWho = P.Key;
+			}
+		}
+		CHECK(MostTired < 0.5f, "a jump to Thursday 07:00: whoever is still asleep has slept the night off (the most tired %.2f, %s)", MostTired, MostWho.c_str());
+	}
 	// an order: Stas to the library
 	C = FClock::At(5, 15.f);
 	C.Set(W);
@@ -1983,9 +2022,11 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 #include "street_people.h"
 #include "town_days.h"
 #include "town_pursuits.h"
+#include "circle_guest.h"
 #include "dance_people.h"
 #include "promenade_people.h"
 #include "sailing_people.h"
+#include "bench_people.h"
 
 int main(int Argc, char** Argv)
 {
@@ -1993,6 +2034,10 @@ int main(int Argc, char** Argv)
 	if (Mode == "test")
 	{
 		return Test();
+	}
+	if (Mode == "bench")
+	{
+		return BenchTown(Argc, Argv);
 	}
 	if (Mode == "town")
 	{
@@ -2009,6 +2054,12 @@ int main(int Argc, char** Argv)
 	if (Mode == "pursuits")
 	{
 		return TownPursuits(Argc - 2, Argv + 2);
+	}
+	if (Mode == "circles")
+	{
+		const int R = CircleGuest(Argc - 2, Argv + 2);
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return R;
 	}
 	if (Mode == "bookclub")
 	{
