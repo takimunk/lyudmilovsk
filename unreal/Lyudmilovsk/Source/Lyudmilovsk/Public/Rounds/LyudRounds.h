@@ -132,6 +132,8 @@ private:
 	float RingWait = 0.f;
 	int32 Prompted = -2;
 	FText PromptText;
+	/** The language the prompt line was last said in (a switch says it again). */
+	FString PromptLang;
 	void TickDoors();
 	void Answer(int32 Entry);
 	void SetPrompt(int32 What, const FText& Text);

@@ -536,12 +536,13 @@ void ULyudRounds::TickDoors()
 	APlayerController* PC = World->GetFirstPlayerController();
 	AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
-	// a language switch: the line showing is said again in the new language (the codes alone never changed)
-	static FString PromptLang;
+	// a language switch: the line showing is said again in the new language (the codes alone never changed); only while the
+	// slot is still the round's (another line up keeps it: the round's comes back, in the new words, once it is free). The
+	// language seen is the round's own, not one shared by every world (a second PIE window never said it again)
 	if (PromptLang != LyudText::Language())
 	{
 		PromptLang = LyudText::Language();
-		if (Prompted != -2)
+		if (Prompted != -2 && UI && UI->GetPromptOwner() == this)
 		{
 			Prompted = -1;
 		}
