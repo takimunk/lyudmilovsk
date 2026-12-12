@@ -74,6 +74,8 @@ private:
 	bool bDanceEve = false, bBandDay = false;
 	/** The weekend fair on the promenade (docs/weekend_fair.md): a Saturday or Sunday fit for it; today's sunset, hours. */
 	bool bFairDay = false;
+	/** Its Sunday's closing firework: the forecast for 20:45 fit for it (dry, clear-ish, not windy). */
+	bool bFireworks = false;
 	float SunsetHour = 19.f;
 	float TakeAt = 18.f, HotMax = 0.f;
 	/** The conditions handed out last (all off before the first). */

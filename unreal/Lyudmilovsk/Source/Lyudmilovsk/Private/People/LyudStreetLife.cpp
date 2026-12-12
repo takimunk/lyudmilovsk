@@ -11,6 +11,7 @@
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Festival/LyudFestival.h"
 #include "HAL/IConsoleManager.h"
 #include "LyudSave.h"
 #include "Misc/FileHelper.h"
@@ -66,6 +67,7 @@ namespace LyudStreetImpl
 		K.Rain = S.PrecipRate;
 		K.Cloud = S.CloudCover;
 		K.Snow = S.SnowFraction;
+		K.Wind = S.WindSpeed;
 		return K;
 	}
 
@@ -173,6 +175,7 @@ void ULyudStreetLife::Update()
 		bDanceEve = P.bDanceEve;
 		bBandDay = P.bBandDay;
 		bFairDay = P.bFairDay;
+		bFireworks = P.bFireworks;
 		TakeAt = P.TakeAt;
 		HotMax = P.HotMax;
 		float Rise = 7.f;
@@ -192,6 +195,13 @@ void ULyudStreetLife::Update()
 		N.Sky.Rain = Sky.Rain;
 		N.Sky.Cloud = Sky.Cloud;
 		N.Sky.Snow = Sky.Snow;
+		// the wind is not in the short summary: the whole state's (every few seconds, as the summary)
+		N.Sky.Wind = Wx->GetState().WindSpeed;
+	}
+	// a holiday's day has its own program (the fair's closing firework gives way to it)
+	if (const ULyudFestivalSubsystem* Fest = ULyudFestivalSubsystem::Get(World))
+	{
+		N.bFestival = Fest->IsFestivalToday();
 	}
 	LyudStreet::FDayPlan P;
 	P.Key = PlanKey;
@@ -201,6 +211,7 @@ void ULyudStreetLife::Update()
 	P.bDanceEve = bDanceEve;
 	P.bBandDay = bBandDay;
 	P.bFairDay = bFairDay;
+	P.bFireworks = bFireworks;
 	uint32 Bits = LyudStreet::Conditions(N, P);
 	for (int32 I = 0; I < LyudStreet::NumConds; I++)
 	{
@@ -426,8 +437,8 @@ bool ULyudStreetLife::MoveToDate(int32 Month, int32 Day)
 
 FString ULyudStreetLife::Report() const
 {
-	FString Out = FString::Printf(TEXT("STREET plan %d: hot day %d (%.1f C), washing %d (in at %.2f), dance evening %d, band Sunday %d, fair day %d (sunset %.2f); things %d sets"), PlanKey,
-		bHotDay ? 1 : 0, HotMax, bHang ? 1 : 0, TakeAt, bDanceEve ? 1 : 0, bBandDay ? 1 : 0, bFairDay ? 1 : 0, SunsetHour, Things.IsValid() ? Things->Sets.Num() : 0);
+	FString Out = FString::Printf(TEXT("STREET plan %d: hot day %d (%.1f C), washing %d (in at %.2f), dance evening %d, band Sunday %d, fair day %d (sunset %.2f, Sunday's firework %d); things %d sets"), PlanKey,
+		bHotDay ? 1 : 0, HotMax, bHang ? 1 : 0, TakeAt, bDanceEve ? 1 : 0, bBandDay ? 1 : 0, bFairDay ? 1 : 0, SunsetHour, bFireworks ? 1 : 0, Things.IsValid() ? Things->Sets.Num() : 0);
 	for (int32 I = 0; I < LyudStreet::NumConds; I++)
 	{
 		Out += FString::Printf(TEXT("\n  %s: %s%s"), UTF8_TO_TCHAR(LyudStreet::CondName(I)), (Now & (1u << I)) ? TEXT("on") : TEXT("off"),
@@ -439,7 +450,7 @@ FString ULyudStreetLife::Report() const
 namespace
 {
 	FAutoConsoleCommandWithWorldAndArgs GStreetForce(TEXT("lyud.Street.Force"),
-		TEXT("lyud.Street.Force <street_hot|street_sweep|laundry_hang|laundry_out|laundry_take|yard_grannies|yard_dominoes|leaf_raking|leaf_piles|subbotnik|trunks_white|prom_evening|prom_dances|prom_band|hall_dances|fair_rides|wfair_setup|wfair_out|wfair_open|wfair_eve> <1|0|-1>"),
+		TEXT("lyud.Street.Force <street_hot|street_sweep|laundry_hang|laundry_out|laundry_take|yard_grannies|yard_dominoes|leaf_raking|leaf_piles|subbotnik|trunks_white|prom_evening|prom_dances|prom_band|hall_dances|fair_rides|wfair_setup|wfair_out|wfair_open|wfair_eve|wfair_fireworks> <1|0|-1>"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* W)
 		{
 			ULyudStreetLife* S = ULyudStreetLife::Get(W);
