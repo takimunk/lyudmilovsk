@@ -162,6 +162,9 @@ EXTRA_PLACES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra_p
 # the places of the hero's room are his own screen too (Private/Home/LyudHeroRoom.cpp); kept apart from the list above
 # so that the two do not collide in merges
 OPEN_SCREENS += ("home",)
+# the fair's rides (ULyudFunfairSubsystem, docs/weekend_fair.md): a ride's gate seats the hero while the ride stands (the ticket or
+# the fare is taken then, not by the act), a whole go gives the stamp wfair/<ride>
+OPEN_SCREENS += ("ride",)
 UNIT_TYPE = "promenade_unit"   # the promenade units' rooms (exports promenade_unit__<variant>.json)
 FOOTPRINT_SLACK = 3.0
 

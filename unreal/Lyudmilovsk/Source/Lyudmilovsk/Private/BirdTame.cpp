@@ -911,7 +911,8 @@ void UBirdTameSubsystem::UpdateHud(AHeroCharacter* Hero)
 	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
 	const ULyudInventory* Inv = ULyudInventory::Get(this);
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
-	const bool bShow = Hero && Inv && UI && !UI->IsOpen() && !Inv->EquippedItem().IsNone() && Phase != EPhase::Bird;
+	// (not while his hand is on something else: bars, rungs, a dinghy's tiller; the keys of the hint do nothing then)
+	const bool bShow = Hero && Inv && UI && !UI->IsOpen() && !Inv->EquippedItem().IsNone() && Phase != EPhase::Bird && !Hero->IsHandTaken();
 	if (!Viewport)
 	{
 		return;

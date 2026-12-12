@@ -245,6 +245,15 @@ public:
 	UFUNCTION(BlueprintPure, Category = "People|Town")
 	bool IsCondition(FName Name) const;
 
+	/**
+	 * A fair ride carries whoever sits on its seats (docs/weekend_fair.md): the seats are the slots of a place with "seat"
+	 * (town_places.json: P-WFAIR-CHAIN, P-RIDE-CAROUSEL...). The ride gives a seat's place now: world cm, the yaw the sitter
+	 * faces; false while it cannot (not built). Whoever waits at the gate (the ride turns) stands where the life put them.
+	 */
+	using FSeatCarrier = TFunction<bool(int32 Seat, FTransform& OutSeat)>;
+	void SetSeatCarrier(const FString& PlaceId, FSeatCarrier Carrier);
+	void ClearSeatCarrier(const FString& PlaceId);
+
 	/** Who is at work at a place now (town_places.json id: restaurant, P-MARKET, W1-U01, ...), in a role (waiter, cook; None any). */
 	UFUNCTION(BlueprintCallable, Category = "People|Town")
 	TArray<int32> StaffOnShift(FName PlaceId, FName Role) const;
@@ -407,6 +416,9 @@ private:
 	bool bWantedDayOff = false;
 	/** The conditions the game set (SetCondition), given to every life that starts. */
 	TMap<FName, bool> WantedConditions;
+	/** The fair rides' seat carriers by place id (SetSeatCarrier), and by the life's place index (found on first use). */
+	TMap<FString, FSeatCarrier> SeatCarriers;
+	TMap<int32, const FSeatCarrier*> SeatCarrierOfPlace;
 	/** The sea (ALyudSea::SeaLevel: the walruses' water line), looked for now and then till found. */
 	TWeakObjectPtr<class ALyudSea> SeaActor;
 	int32 SeaSeek = 0;

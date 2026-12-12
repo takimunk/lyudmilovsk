@@ -139083,6 +139083,1387 @@
    ],
    "building": "P-T3H3",
    "shell": 1
+  },
+  {
+   "id": "P-WFAIR",
+   "kind": "wfair",
+   "pos": [
+    155.94,
+    1219.45,
+    -39.5
+   ],
+   "yaw": 83.9,
+   "island": 0,
+   "slots": [
+    {
+     "kind": "stand",
+     "pos": [
+      150.24,
+      1155.7,
+      -39.5
+     ],
+     "yaw": 263.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      148.9,
+      1163.89,
+      -39.5
+     ],
+     "yaw": 83.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      151.94,
+      1171.61,
+      -39.5
+     ],
+     "yaw": 263.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      150.6,
+      1179.79,
+      -39.5
+     ],
+     "yaw": 83.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      153.64,
+      1187.52,
+      -39.5
+     ],
+     "yaw": 263.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      152.3,
+      1195.7,
+      -39.5
+     ],
+     "yaw": 83.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      155.34,
+      1203.43,
+      -39.5
+     ],
+     "yaw": 263.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      154.0,
+      1211.61,
+      -39.5
+     ],
+     "yaw": 83.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      157.04,
+      1219.33,
+      -39.5
+     ],
+     "yaw": 263.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      155.7,
+      1227.52,
+      -39.5
+     ],
+     "yaw": 83.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      158.74,
+      1235.24,
+      -39.5
+     ],
+     "yaw": 263.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      157.4,
+      1243.43,
+      -39.5
+     ],
+     "yaw": 83.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      160.44,
+      1251.15,
+      -39.5
+     ],
+     "yaw": 263.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      159.1,
+      1259.34,
+      -39.5
+     ],
+     "yaw": 83.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      162.14,
+      1267.06,
+      -39.5
+     ],
+     "yaw": 263.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      160.8,
+      1275.25,
+      -39.5
+     ],
+     "yaw": 83.9,
+     "capacity": 3
+    },
+    {
+     "kind": "stand",
+     "pos": [
+      163.84,
+      1282.97,
+      -39.5
+     ],
+     "yaw": 263.9,
+     "capacity": 3
+    },
+    {
+     "kind": "watch_spot",
+     "pos": [
+      145.34,
+      1199.26,
+      -39.5
+     ],
+     "yaw": 173.9
+    },
+    {
+     "kind": "watch_spot",
+     "pos": [
+      145.51,
+      1200.86,
+      -39.5
+     ],
+     "yaw": 173.9
+    },
+    {
+     "kind": "watch_spot",
+     "pos": [
+      146.27,
+      1208.01,
+      -39.5
+     ],
+     "yaw": 173.9
+    },
+    {
+     "kind": "watch_spot",
+     "pos": [
+      146.44,
+      1209.61,
+      -39.5
+     ],
+     "yaw": 173.9
+    },
+    {
+     "kind": "watch_spot",
+     "pos": [
+      153.52,
+      1223.13,
+      -39.5
+     ],
+     "yaw": 173.9
+    },
+    {
+     "kind": "watch_spot",
+     "pos": [
+      153.67,
+      1224.52,
+      -39.5
+     ],
+     "yaw": 173.9
+    },
+    {
+     "kind": "watch_spot",
+     "pos": [
+      154.35,
+      1230.89,
+      -39.5
+     ],
+     "yaw": 173.9
+    },
+    {
+     "kind": "watch_spot",
+     "pos": [
+      154.5,
+      1232.28,
+      -39.5
+     ],
+     "yaw": 173.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      153.6,
+      1176.86,
+      -39.5
+     ],
+     "yaw": 318.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      154.16,
+      1182.03,
+      -39.5
+     ],
+     "yaw": 28.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      153.51,
+      1175.96,
+      -39.5
+     ],
+     "yaw": 293.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      155.73,
+      1196.75,
+      -39.5
+     ],
+     "yaw": 318.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      156.28,
+      1201.92,
+      -39.5
+     ],
+     "yaw": 28.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      155.63,
+      1195.85,
+      -39.5
+     ],
+     "yaw": 293.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      157.85,
+      1216.63,
+      -39.5
+     ],
+     "yaw": 318.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      158.41,
+      1221.8,
+      -39.5
+     ],
+     "yaw": 28.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      157.76,
+      1215.74,
+      -39.5
+     ],
+     "yaw": 293.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      159.98,
+      1236.52,
+      -39.5
+     ],
+     "yaw": 318.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      160.53,
+      1241.69,
+      -39.5
+     ],
+     "yaw": 28.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      159.88,
+      1235.62,
+      -39.5
+     ],
+     "yaw": 293.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      162.1,
+      1256.41,
+      -39.5
+     ],
+     "yaw": 318.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      162.66,
+      1261.58,
+      -39.5
+     ],
+     "yaw": 28.9
+    },
+    {
+     "kind": "snack_spot",
+     "pos": [
+      162.01,
+      1255.51,
+      -39.5
+     ],
+     "yaw": 293.9
+    }
+   ]
+  },
+  {
+   "id": "P-WFAIR-APPLE",
+   "kind": "wfair_stall",
+   "pos": [
+    156.66,
+    1179.15,
+    -39.5
+   ],
+   "yaw": 173.9,
+   "island": 0,
+   "roles": [
+    "vendor"
+   ],
+   "slots": [
+    {
+     "kind": "staff",
+     "pos": [
+      156.91,
+      1179.12,
+      -39.5
+     ],
+     "yaw": 173.9,
+     "tag": "vendor"
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      154.92,
+      1179.33,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-APPLE",
+     "q": 0
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      154.08,
+      1179.42,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-APPLE",
+     "q": 1
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      153.23,
+      1179.51,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-APPLE",
+     "q": 2
+    }
+   ]
+  },
+  {
+   "id": "P-WFAIR-COTTON",
+   "kind": "wfair_stall",
+   "pos": [
+    158.79,
+    1199.03,
+    -39.5
+   ],
+   "yaw": 173.9,
+   "island": 0,
+   "roles": [
+    "vendor"
+   ],
+   "slots": [
+    {
+     "kind": "staff",
+     "pos": [
+      159.04,
+      1199.01,
+      -39.5
+     ],
+     "yaw": 173.9,
+     "tag": "vendor"
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      157.05,
+      1199.22,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-COTTON",
+     "q": 0
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      156.2,
+      1199.31,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-COTTON",
+     "q": 1
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      155.36,
+      1199.4,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-COTTON",
+     "q": 2
+    }
+   ]
+  },
+  {
+   "id": "P-WFAIR-TEA",
+   "kind": "wfair_stall",
+   "pos": [
+    160.91,
+    1218.92,
+    -39.5
+   ],
+   "yaw": 173.9,
+   "island": 0,
+   "roles": [
+    "vendor"
+   ],
+   "slots": [
+    {
+     "kind": "staff",
+     "pos": [
+      161.16,
+      1218.89,
+      -39.5
+     ],
+     "yaw": 173.9,
+     "tag": "vendor"
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      159.17,
+      1219.11,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-TEA",
+     "q": 0
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      158.33,
+      1219.2,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-TEA",
+     "q": 1
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      157.48,
+      1219.29,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-TEA",
+     "q": 2
+    }
+   ]
+  },
+  {
+   "id": "P-WFAIR-SWEETS",
+   "kind": "wfair_stall",
+   "pos": [
+    163.04,
+    1238.81,
+    -39.5
+   ],
+   "yaw": 173.9,
+   "island": 0,
+   "roles": [
+    "vendor"
+   ],
+   "slots": [
+    {
+     "kind": "staff",
+     "pos": [
+      163.29,
+      1238.78,
+      -39.5
+     ],
+     "yaw": 173.9,
+     "tag": "vendor"
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      161.3,
+      1238.99,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-SWEETS",
+     "q": 0
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      160.45,
+      1239.08,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-SWEETS",
+     "q": 1
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      159.61,
+      1239.17,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-SWEETS",
+     "q": 2
+    }
+   ]
+  },
+  {
+   "id": "P-WFAIR-BALLOON",
+   "kind": "wfair_stall",
+   "pos": [
+    165.16,
+    1258.69,
+    -39.5
+   ],
+   "yaw": 173.9,
+   "island": 0,
+   "roles": [
+    "vendor"
+   ],
+   "slots": [
+    {
+     "kind": "staff",
+     "pos": [
+      165.41,
+      1258.67,
+      -39.5
+     ],
+     "yaw": 173.9,
+     "tag": "vendor"
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      163.42,
+      1258.88,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-BALLOON",
+     "q": 0
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      162.58,
+      1258.97,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-BALLOON",
+     "q": 1
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      161.73,
+      1259.06,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "queue": "P-WFAIR-BALLOON",
+     "q": 2
+    }
+   ]
+  },
+  {
+   "id": "P-WFAIR-CASH",
+   "kind": "wfair_cash",
+   "pos": [
+    145.74,
+    1168.25,
+    -39.5
+   ],
+   "yaw": -6.1,
+   "island": 0,
+   "roles": [
+    "cashier"
+   ],
+   "slots": [
+    {
+     "kind": "staff",
+     "pos": [
+      145.54,
+      1168.27,
+      -39.5
+     ],
+     "yaw": 353.9,
+     "tag": "cashier"
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      147.43,
+      1168.06,
+      -39.5
+     ],
+     "yaw": 173.9,
+     "queue": "P-WFAIR-CASH",
+     "q": 0
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      148.28,
+      1167.97,
+      -39.5
+     ],
+     "yaw": 173.9,
+     "queue": "P-WFAIR-CASH",
+     "q": 1
+    },
+    {
+     "kind": "visit",
+     "pos": [
+      149.12,
+      1167.88,
+      -39.5
+     ],
+     "yaw": 173.9,
+     "queue": "P-WFAIR-CASH",
+     "q": 2
+    }
+   ]
+  },
+  {
+   "id": "P-WFAIR-CANS",
+   "kind": "wfair_game",
+   "pos": [
+    149.7,
+    1208.05,
+    -39.5
+   ],
+   "yaw": -6.1,
+   "island": 0,
+   "roles": [
+    "barker"
+   ],
+   "slots": [
+    {
+     "kind": "staff",
+     "pos": [
+      150.35,
+      1209.49,
+      -39.5
+     ],
+     "yaw": 318.9,
+     "tag": "barker"
+    },
+    {
+     "kind": "game_spot",
+     "pos": [
+      151.51,
+      1207.15,
+      -39.5
+     ],
+     "yaw": 173.9
+    },
+    {
+     "kind": "game_spot",
+     "pos": [
+      151.62,
+      1206.34,
+      -39.5
+     ],
+     "yaw": 173.9
+    }
+   ]
+  },
+  {
+   "id": "P-WFAIR-LUCK",
+   "kind": "wfair_game",
+   "pos": [
+    156.07,
+    1267.71,
+    -39.5
+   ],
+   "yaw": -6.1,
+   "island": 0,
+   "roles": [
+    "barker"
+   ],
+   "slots": [
+    {
+     "kind": "staff",
+     "pos": [
+      156.73,
+      1269.15,
+      -39.5
+     ],
+     "yaw": 318.9,
+     "tag": "barker"
+    },
+    {
+     "kind": "game_spot",
+     "pos": [
+      157.89,
+      1266.81,
+      -39.5
+     ],
+     "yaw": 173.9
+    },
+    {
+     "kind": "game_spot",
+     "pos": [
+      158.0,
+      1266.0,
+      -39.5
+     ],
+     "yaw": 173.9
+    }
+   ]
+  },
+  {
+   "id": "P-WFAIR-ORGAN",
+   "kind": "wfair_organ",
+   "pos": [
+    153.55,
+    1247.87,
+    -39.5
+   ],
+   "yaw": -6.1,
+   "island": 0,
+   "roles": [
+    "organ_grinder"
+   ],
+   "slots": [
+    {
+     "kind": "staff",
+     "pos": [
+      154.1,
+      1248.76,
+      -39.5
+     ],
+     "yaw": 333.9,
+     "tag": "organ_grinder"
+    },
+    {
+     "kind": "listen_spot",
+     "pos": [
+      155.39,
+      1245.13,
+      -39.5
+     ],
+     "yaw": 123.9
+    },
+    {
+     "kind": "listen_spot",
+     "pos": [
+      156.62,
+      1245.63,
+      -39.5
+     ],
+     "yaw": 143.9
+    },
+    {
+     "kind": "listen_spot",
+     "pos": [
+      156.72,
+      1246.95,
+      -39.5
+     ],
+     "yaw": 163.9
+    },
+    {
+     "kind": "listen_spot",
+     "pos": [
+      157.34,
+      1248.13,
+      -39.5
+     ],
+     "yaw": 183.9
+    },
+    {
+     "kind": "listen_spot",
+     "pos": [
+      156.29,
+      1250.5,
+      -39.5
+     ],
+     "yaw": 223.9
+    }
+   ]
+  },
+  {
+   "id": "P-WFAIR-CHAIN",
+   "kind": "wfair_chain",
+   "pos": [
+    138.93,
+    1205.18,
+    -39.5
+   ],
+   "yaw": 0.0,
+   "island": 0,
+   "roles": [
+    "ride_operator"
+   ],
+   "slots": [
+    {
+     "kind": "staff",
+     "pos": [
+      145.24,
+      1207.72,
+      -39.5
+     ],
+     "yaw": 233.9,
+     "tag": "ride_operator"
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      141.67,
+      1206.39,
+      -38.85
+     ],
+     "yaw": 113.9,
+     "height": 0.45,
+     "seat": 1,
+     "approach": [
+      145.0,
+      1204.53,
+      -39.5
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      140.7,
+      1207.6,
+      -38.85
+     ],
+     "yaw": 143.9,
+     "height": 0.45,
+     "seat": 2,
+     "approach": [
+      145.0,
+      1204.53,
+      -39.5
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      139.25,
+      1208.16,
+      -38.85
+     ],
+     "yaw": 173.9,
+     "height": 0.45,
+     "seat": 3,
+     "approach": [
+      145.0,
+      1204.53,
+      -39.5
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      137.71,
+      1207.92,
+      -38.85
+     ],
+     "yaw": 203.9,
+     "height": 0.45,
+     "seat": 4,
+     "approach": [
+      145.0,
+      1204.53,
+      -39.5
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      136.51,
+      1206.95,
+      -38.85
+     ],
+     "yaw": 233.9,
+     "height": 0.45,
+     "seat": 5,
+     "approach": [
+      145.0,
+      1204.53,
+      -39.5
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      135.95,
+      1205.5,
+      -38.85
+     ],
+     "yaw": 263.9,
+     "height": 0.45,
+     "seat": 6,
+     "approach": [
+      145.0,
+      1204.53,
+      -39.5
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      136.19,
+      1203.96,
+      -38.85
+     ],
+     "yaw": 293.9,
+     "height": 0.45,
+     "seat": 7,
+     "approach": [
+      145.0,
+      1204.53,
+      -39.5
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      137.16,
+      1202.75,
+      -38.85
+     ],
+     "yaw": 323.9,
+     "height": 0.45,
+     "seat": 8,
+     "approach": [
+      145.0,
+      1204.53,
+      -39.5
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      138.61,
+      1202.2,
+      -38.85
+     ],
+     "yaw": 353.9,
+     "height": 0.45,
+     "seat": 9,
+     "approach": [
+      145.0,
+      1204.53,
+      -39.5
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      140.15,
+      1202.44,
+      -38.85
+     ],
+     "yaw": 23.9,
+     "height": 0.45,
+     "seat": 10,
+     "approach": [
+      145.0,
+      1204.53,
+      -39.5
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      141.35,
+      1203.41,
+      -38.85
+     ],
+     "yaw": 53.9,
+     "height": 0.45,
+     "seat": 11,
+     "approach": [
+      145.0,
+      1204.53,
+      -39.5
+     ]
+    }
+   ]
+  },
+  {
+   "id": "P-WFAIR-BOATS",
+   "kind": "wfair_boats",
+   "pos": [
+    147.84,
+    1228.36,
+    -39.5
+   ],
+   "yaw": 0.0,
+   "island": 0,
+   "roles": [
+    "ride_operator"
+   ],
+   "slots": [
+    {
+     "kind": "staff",
+     "pos": [
+      152.4,
+      1223.95,
+      -39.5
+     ],
+     "yaw": 113.9,
+     "tag": "ride_operator"
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      147.23,
+      1228.43,
+      -38.75
+     ],
+     "yaw": 353.9,
+     "height": 0.4,
+     "seat": 2,
+     "approach": [
+      152.82,
+      1227.83,
+      -39.5
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      148.46,
+      1228.3,
+      -38.75
+     ],
+     "yaw": 173.9,
+     "height": 0.4,
+     "seat": 3,
+     "approach": [
+      152.82,
+      1227.83,
+      -39.5
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      147.48,
+      1230.81,
+      -38.75
+     ],
+     "yaw": 353.9,
+     "height": 0.4,
+     "seat": 4,
+     "approach": [
+      152.82,
+      1227.83,
+      -39.5
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      148.72,
+      1230.68,
+      -38.75
+     ],
+     "yaw": 173.9,
+     "height": 0.4,
+     "seat": 5,
+     "approach": [
+      152.82,
+      1227.83,
+      -39.5
+     ]
+    }
+   ]
+  },
+  {
+   "id": "P-RIDE-CAROUSEL",
+   "kind": "fair_carousel",
+   "pos": [
+    32.68,
+    1217.9,
+    -36.16
+   ],
+   "yaw": 0.0,
+   "island": 0,
+   "slots": [
+    {
+     "kind": "ride_seat",
+     "pos": [
+      34.94,
+      1220.16,
+      -34.98
+     ],
+     "yaw": 135.0,
+     "height": 0.45,
+     "seat": 1,
+     "approach": [
+      37.98,
+      1217.9,
+      -36.16
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      32.68,
+      1221.1,
+      -34.98
+     ],
+     "yaw": 180.0,
+     "height": 0.45,
+     "seat": 2,
+     "approach": [
+      37.98,
+      1217.9,
+      -36.16
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      30.42,
+      1220.16,
+      -34.98
+     ],
+     "yaw": 225.0,
+     "height": 0.45,
+     "seat": 3,
+     "approach": [
+      37.98,
+      1217.9,
+      -36.16
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      29.48,
+      1217.9,
+      -34.98
+     ],
+     "yaw": 270.0,
+     "height": 0.45,
+     "seat": 4,
+     "approach": [
+      37.98,
+      1217.9,
+      -36.16
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      30.42,
+      1215.64,
+      -34.98
+     ],
+     "yaw": 315.0,
+     "height": 0.45,
+     "seat": 5,
+     "approach": [
+      37.98,
+      1217.9,
+      -36.16
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      32.68,
+      1214.7,
+      -34.98
+     ],
+     "yaw": 0.0,
+     "height": 0.45,
+     "seat": 6,
+     "approach": [
+      37.98,
+      1217.9,
+      -36.16
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      34.94,
+      1215.64,
+      -34.98
+     ],
+     "yaw": 45.0,
+     "height": 0.45,
+     "seat": 7,
+     "approach": [
+      37.98,
+      1217.9,
+      -36.16
+     ]
+    }
+   ]
+  },
+  {
+   "id": "P-RIDE-WHEEL",
+   "kind": "fair_wheel",
+   "pos": [
+    40.29,
+    1268.9,
+    -36.16
+   ],
+   "yaw": 0.0,
+   "island": 0,
+   "slots": [
+    {
+     "kind": "ride_seat",
+     "pos": [
+      39.99,
+      1268.53,
+      -35.4
+     ],
+     "yaw": 83.4,
+     "height": 0.36,
+     "seat": 1,
+     "approach": [
+      42.67,
+      1268.62,
+      -36.16
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      40.58,
+      1269.27,
+      -35.4
+     ],
+     "yaw": 263.4,
+     "height": 0.36,
+     "seat": 2,
+     "approach": [
+      42.67,
+      1268.62,
+      -36.16
+     ]
+    },
+    {
+     "kind": "ride_seat",
+     "pos": [
+      40.09,
+      1269.33,
+      -35.4
+     ],
+     "yaw": 263.4,
+     "height": 0.36,
+     "seat": 3,
+     "approach": [
+      42.67,
+      1268.62,
+      -36.16
+     ]
+    }
+   ]
   }
  ],
  "ground_patches": [

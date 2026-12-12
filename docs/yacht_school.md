@@ -92,9 +92,32 @@ this is the order.
 8. Bench against main with the fleet afloat (`lyud.Sail.Fleet 22`) and with `lyud.Sail 0`, alone, per docs/benchmark.md.
 
 Known and left: `SailModel.cpp` `Heading()` mode 1 `Side = -Rel * H.Tack` may be sign-inverted (the fleet brain works round it;
-all suites pass); NPCs run dead downwind (no gybing angles); the people's walk grid does not know the boathouse; towel spot
-`S-TOWEL-07` still lies inside the boat park in `public_spaces.json` (fix in `tools/public_spaces.py`, which needs the terrain);
-`life_jacket` shares the Outer wear slot with coats (wind jacket, raincoat, winter coat), so putting it on takes the coat off and changes what residents say about the hero's clothes: give it a slot of its own; the school flies its own windsock next to the wind system's tell-tales on the beach (drop one); the fleet still samples `GetWindAt` per boat (main now has batched `GetWindsAt`); 133 spoken lines are unvoiced; the wind thread's new calls (shifts, gust fronts, batched queries) are not used yet.
+all suites pass); NPCs run dead downwind (no gybing angles); the people's walk grid does not know the boathouse;
+the fleet still samples `GetWindAt` per boat (main now has batched `GetWindsAt`); 133 spoken lines are unvoiced; the wind thread's new calls (shifts, gust fronts, batched queries) are not used yet.
+
+## First run in the engine (2026-12-11)
+
+Built and run offscreen on the Mac (shots in `Saved/EngineCheck/sail*`, not committed). Seen working: the site (the
+boathouse, the park, the slip to the water, the sign, the flags, the roof's sock), a children's morning in July through
+gather, rig, launch and the water with the clips and the jackets, the coach's launch with its driver, a race day held
+ashore at low water, the winter lay-up under snow, the hero aboard the Luch with her HUD, the first lesson's lines,
+the race's course, a capsize with the hero in the water by the board.
+
+What the run taught:
+
+- `lyud.Sail.Fleet 22` only counts at the next going-out, and the boats are pushed off the slip one by one: the fleet
+  is all afloat some minutes later. Wait for it before measuring or shooting.
+- The first lesson keeps the boat from going over (the assist): try `lyud.Sail.Capsize` outside the lesson.
+- A race day by the calendar depends on the tide: at low water it is held ashore (`race shore: ashore (low_water)`).
+- The town's wind system puts a windsock on the beach 12 m from the school's own: the site takes the town's one down
+  (`TickSite`, once the wind's tell-tales are up).
+- The rooms follow the hero's eye: with a free camera and the hero outdoors they come out black. Look at them with the
+  hero standing inside. The lamps are on only when it is dark within the school's hours (8 to 22).
+- `Turned` (Blender's XYZ Euler into the site's frame) is right as written: Rz(-rz) Ry(ry) Rx(-rx).
+- The wake's foam puffs were thick white ellipses: thinner and smaller now (`FoamPaint` opacity 0.2, `FWake::Tick`).
+- At the helm the "in hand" hint is hidden with the hand taken.
+- `Heading()` mode 1's sign was left as it is: the fleet tacks and reaches its marks in the engine.
+- The fleet suite's `--built` bed is not committed (it needs the terrain of the machine).
 
 ## Sounds
 
@@ -1113,10 +1136,8 @@ and `sailing_people.check`. `check_town_data.py` and `check_data.py` know `saili
 
 ### Open issues
 
-- `S-TOWEL-07` (a summer towel spot with two lie slots at about (155.7, 892.9)) is still inside the park in
-  `City/public_spaces.json`. The life does not load summer spots, but whatever draws the towels does.
-  `tools/public_spaces.py` should keep its towels and sit_ground slots out of `school.boathouse/park/slip`. When it does,
-  rerun `sailing_people.py` and the `moved` record empties.
+- `S-TOWEL-07` used to lie inside the park: `tools/public_spaces.py` now keeps towel spots out of the school's
+  boathouse, park and slip (`in_sail_school`, the numbering of the other spots unchanged).
 - The walk grid (`animal_world.bin`) does not know the boathouse. People get in by the slots' reaches. Once the grid is
   rebuilt with the building, the reaches still work.
 
@@ -1444,9 +1465,10 @@ rest (`lyud.Sail.Fleet`, `Board`, `Lesson`, `Race`, `Capsize`, ...).
 
 ### Open issues
 
-- **The hero's seat may lag one frame**: the boat moves the seat in the school's tick, the hero re-seats himself in
-  his own. If it shows at speed, give `AHeroCharacter` a public `SyncSeat()` and call it from `HeroFrame`, or tick the
-  school before the hero.
+- The school ticks after the actors, so the boat calls `AHeroCharacter::SyncSeat()` once it has moved the seat
+  (`HeroFrame`): the hero does not trail her by a frame.
+- At the helm the hero's hand is taken (`AHeroCharacter::IsHandTaken`): the thing he held is put away, so the left
+  button (the sheet), Q and E (his weight) no longer use, throw or put away what was in his hand.
 - The hero keeps his own animation at the helm (HeroAnimInstance cannot play the sailing clips): first person, so only
   his shadow tells. No first-person hands on the extension.
 - Crew positions were not seen in the engine: the body origin, the capsized frame's origin (the board's root, the
@@ -1711,7 +1733,7 @@ the page's line); the data act already shows a sensible line by itself, so a thi
 | `lesson_plan` | classroom wall by the blackboard | **`sail_lesson`** | needs a coach; shows the plan | `Act("lesson")`: the next lesson or a `sail.lesson.gate.*` line |
 | `hire_sheet` | boat hall, the sea wall | **`sail_hire`** | needs the bosun; shows the sheet | `Act("hire")` |
 | `entry_list` | classroom, hall wall by the door | **`sail_enter`** | any hour; shows the list | `Act("enter")`: enters today's race |
-| `life_jackets` | changing room, the rail | **`sail_jacket`** | any hour; a line (gives nothing itself) | `Act("jacket")`: takes / returns the jacket (item `life_jacket`, worn in the outer slot) |
+| `life_jackets` | changing room, the rail | **`sail_jacket`** | any hour; a line (gives nothing itself) | `Act("jacket")`: takes / returns the jacket (item `life_jacket`, worn in its own `Vest` slot, over a coat) |
 | `knot_board` | classroom, hall wall | **`sail_knot`** | the aim game (3 rounds); a win names one of five knots | `Act("knot")` -> shore lesson step 1 (count wins or just visits, the engine's choice) |
 | `parts_boat` | the boat park (point `park_luch`) | **`sail_parts`** | 3 min, a line naming a part of the boat | `Act("parts")` -> shore lesson step 2 |
 | `rig_boat` | the rigging lawn (point `rigging`) | **`sail_rig`** | 15 min with a fade, a line about rigging | `Act("rig")` -> shore lesson step 3 |
@@ -1764,7 +1786,7 @@ Twelve, all in `LyudInventory.cpp` (block "the yacht school"), words `item.<id>.
 | Id | What | Kind | Comes from |
 |---|---|---|---|
 | `sail_card` | the member's card | keepsake | given by the engine on joining |
-| `life_jacket` | life jacket | wear, outer slot | the rail (`Act("jacket")`), returned there |
+| `life_jacket` | life jacket | wear, the `Vest` slot (over a coat) | the rail (`Act("jacket")`), returned there |
 | `sail_gloves` | sailing gloves | misc | the bosun's bench, the sports shop (quest `sail_dry_kit`) |
 | `knot_cord` | a metre of cord | misc | the bosun's bench (quest `sail_knots_town`) |
 | `bailer` | bailer | misc | the bosun's bench (quest `sail_dry_kit`) |

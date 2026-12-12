@@ -113,7 +113,7 @@ int main()
 
 	// the promenade's summer evenings (docs/promenade.md): 2027-07-16 is a Friday, 07-18 a Sunday, 07-14 a Wednesday
 	CHECK(WeekdayOf(2027, 7, 16) == 4 && WeekdayOf(2027, 7, 18) == 6, "16 July 2027 is a Friday, the 18th a Sunday");
-	CHECK(CondIndex("prom_evening") == 11 && CondIndex("hall_dances") == 14 && NumConds <= 16, "the promenade's conditions fit the game's forces (16)");
+	CHECK(CondIndex("prom_evening") == 11 && CondIndex("hall_dances") == 14 && NumConds <= 32, "the promenade's conditions fit the game's forces (32)");
 	CHECK(On(At(Fine, 2027, 7, 14, 20.f), PromEvening) && !On(At(Fine, 2027, 7, 14, 17.f), PromEvening) && !On(At(Fine, 2027, 7, 14, 23.f), PromEvening),
 		"a fine July evening: the promenade from half past six to half past ten");
 	CHECK(!On(At(Fine, 2027, 10, 6, 20.f), PromEvening) && !On(At(Fine, 2027, 5, 10, 20.f), PromEvening) && On(At(Fine, 2027, 9, 10, 19.f), PromEvening),
@@ -147,6 +147,39 @@ int main()
 		"the band: Sundays of June to August, three to five");
 	CHECK(On(At(Fine, 2027, 5, 28, 20.f), HallDances) && !On(At(Fine, 2027, 7, 16, 20.f), HallDances) && On(At(Fine, 2027, 9, 3, 20.f), HallDances)
 		&& On(At(Fine, 2027, 1, 15, 20.f), HallDances), "the hall's dances: all the year but June to August (both floors at the season's turns)");
+
+	// the fair's rides and the weekend fair on the promenade (docs/weekend_fair.md): 2027-07-16 is a Friday, 2027-01-15 too
+	CHECK(CondIndex("fair_rides") == 15 && CondIndex("wfair_setup") == 16 && CondIndex("wfair_out") == 17 && CondIndex("wfair_open") == 18
+		&& CondIndex("wfair_eve") == 19 && NumConds == 20, "the fair's conditions have their places");
+	CHECK(On(At(Fine, 2027, 7, 14, 12.f), FairRides) && On(At(Fine, 2027, 7, 14, 20.5f), FairRides) && !On(At(Fine, 2027, 7, 14, 21.2f), FairRides),
+		"the fair's own rides: a July Wednesday from ten to nine");
+	CHECK(!On(At(Fine, 2027, 10, 6, 12.f), FairRides) && On(At(Fine, 2027, 10, 9, 12.f), FairRides) && !On(At(Fine, 2027, 10, 9, 19.5f), FairRides),
+		"in October only on Saturday and Sunday, till seven");
+	CHECK(!On(At(Fine, 2027, 7, 16, 16.5f), WfairOut) && On(At(Fine, 2027, 7, 16, 17.5f), WfairOut) && On(At(Fine, 2027, 7, 16, 17.5f), WfairSetup)
+		&& !On(At(Fine, 2027, 7, 16, 20.5f), WfairSetup) && On(At(Fine, 2027, 7, 16, 23.5f), WfairOut) && !On(At(Fine, 2027, 7, 16, 19.f), WfairOpen),
+		"the weekend fair comes on Friday at five, is put up by eight, stands through the night, is not open yet");
+	CHECK(On(At(Fine, 2027, 7, 17, 3.f), WfairOut) && !On(At(Fine, 2027, 7, 17, 9.5f), WfairOpen) && On(At(Fine, 2027, 7, 17, 10.5f), WfairOpen)
+		&& On(At(Fine, 2027, 7, 17, 21.5f), WfairOpen) && !On(At(Fine, 2027, 7, 17, 22.2f), WfairOpen), "open on Saturday from ten to ten");
+	CHECK(On(At(Fine, 2027, 7, 18, 20.5f), WfairOpen) && !On(At(Fine, 2027, 7, 18, 21.2f), WfairOpen) && On(At(Fine, 2027, 7, 18, 22.f), WfairOut)
+		&& !On(At(Fine, 2027, 7, 18, 22.7f), WfairOut) && !On(At(Fine, 2027, 7, 19, 12.f), WfairOut), "on Sunday till nine, gone by half past ten, no fair on Monday");
+	CHECK(!On(At(Fine, 2027, 7, 17, 15.f), WfairEve) && On(At(Fine, 2027, 7, 17, 18.5f), WfairEve) && !On(At(Fine, 2027, 7, 17, 22.2f), WfairEve),
+		"its evening: from three quarters of an hour before sunset to the closing");
+	{
+		FClimate Wet = Fine;
+		Wet.RainFrom = 15.f; Wet.RainTo = 15.5f;
+		CHECK(On(At(Wet, 2027, 7, 17, 14.f), WfairOpen) && !On(At(Wet, 2027, 7, 17, 15.2f), WfairOpen) && On(At(Wet, 2027, 7, 17, 15.2f), WfairOut)
+			&& On(At(Wet, 2027, 7, 17, 16.f), WfairOpen), "a shower: the rides stop while it lasts, the tents stay");
+		FClimate Pour = Fine;
+		Pour.RainFrom = 9.f; Pour.RainTo = 20.f;
+		At(Pour, 2027, 7, 17, 12.f, &P);
+		CHECK(!P.bFairDay && !On(At(Pour, 2027, 7, 17, 20.5f), WfairOpen) && On(At(Pour, 2027, 7, 17, 20.5f), WfairOut), "rain all day long: it stands shut");
+		FClimate Frost = Fine;
+		Frost.Mean = -14.f; Frost.Swing = 6.f;
+		At(Frost, 2027, 1, 16, 12.f, &P);
+		CHECK(!P.bFairDay, "a hard frost (a January Saturday at its warmest under -6): shut");
+		At(Fine, 2027, 1, 16, 12.f, &P);
+		CHECK(P.bFairDay && On(At(Fine, 2027, 1, 16, 13.f), WfairOpen), "a mild January Saturday: open");
+	}
 
 	// a year of days: every scene comes and goes (none always on, none never)
 	std::printf("a year (a fair climate, a shower every fifth afternoon, a wet morning every seventh):\n");

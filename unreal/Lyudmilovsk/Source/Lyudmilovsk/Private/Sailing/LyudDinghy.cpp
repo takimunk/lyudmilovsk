@@ -787,6 +787,11 @@ void ALyudDinghy::FImpl::HeroFrame(ALyudDinghy& D, float DeltaTime)
 	}
 	const float BoatYawDeg = FMath::RadiansToDegrees(DrawYaw);
 	HeroSeat->SetWorldLocationAndRotation(Seat, FRotator(0.f, BoatYawDeg + SeatYaw, 0.f));
+	// the school ticks after the actors: the hero already re-seated himself this frame on the seat's last place
+	if (AHeroCharacter* Seated = Hero.Get(); Seated && D.bHeroAboard)
+	{
+		Seated->SyncSeat();
+	}
 
 	// the view: a third of the heel, capped, turned to wherever he looks (looking abeam it is a pitch); the tumble of a capsize
 	if (ULyudSailCamera* View = Cam.Get())

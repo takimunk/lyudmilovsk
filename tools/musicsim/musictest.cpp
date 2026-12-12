@@ -378,6 +378,7 @@ int main(int Argc, char** Argv)
 	CHECK(M.RoleOf("record_player@open") == ERole::Player, "a staff variant of a player");
 	CHECK(M.RoleOf("radio") == ERole::Radio && M.RoleOf("pu_bakery_radio") == ERole::Radio, "radios");
 	CHECK(M.RoleOf("okafor_radio") == ERole::None && M.RoleOf("radio_short") == ERole::None, "a radio amateur's set is not a broadcast radio");
+	CHECK(M.RoleOf("kettle_radio") == ERole::None && M.RoleOf("note_radio") == ERole::None, "the radio club's kettle and its note are not radios");
 	CHECK(M.RoleOf("look_records_hits") == ERole::Request, "the request box");
 	CHECK(M.RoleOf("holm_record") == ERole::None, "a resident's own record player stays his story");
 	CHECK(M.IsAutoOn("pu_bakery_radio") && !M.IsAutoOn("radio"), "auto radios");

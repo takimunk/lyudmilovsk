@@ -31,14 +31,21 @@ namespace LyudStreet
 		PromDances = 1u << 12,  // prom_dances: the summer dances on the square (25 May to 5 September, Fri and Sat 19-23, a dry evening)
 		PromBand = 1u << 13,    // prom_band: the brass band at the stage (June to August, Sunday 15-17, a dry afternoon)
 		HallDances = 1u << 14,  // hall_dances: the hall «Своды»'s dances are on (all the year but June to August: then they are outdoors)
+		// the fair's rides and the weekend fair on the promenade (docs/weekend_fair.md)
+		FairRides = 1u << 15,   // fair_rides: the fair's own carousel and Ferris wheel run (June to August every day 10-21, else Sat and Sun 10-19; not in a shower)
+		WfairSetup = 1u << 16,  // wfair_setup: Friday 17-20, the weekend fair's people put it up on the promenade
+		WfairOut = 1u << 17,    // wfair_out: the weekend fair stands on the promenade (Friday 17:00 to Sunday 22:30; the things only)
+		WfairOpen = 1u << 18,   // wfair_open: it is open (Saturday 10-22, Sunday 10-21, a day fit for it, not while a shower lasts)
+		WfairEve = 1u << 19,    // wfair_eve: open after dusk: the garlands are the light, the town comes for the evening
 	};
-	constexpr int NumConds = 15;
+	constexpr int NumConds = 20;
 
 	inline const char* CondName(int I)
 	{
 		static const char* Names[NumConds] = { "street_hot", "street_sweep", "laundry_hang", "laundry_out", "laundry_take", "yard_grannies",
 											   "yard_dominoes", "leaf_raking", "leaf_piles", "subbotnik", "trunks_white",
-											   "prom_evening", "prom_dances", "prom_band", "hall_dances" };
+											   "prom_evening", "prom_dances", "prom_band", "hall_dances",
+											   "fair_rides", "wfair_setup", "wfair_out", "wfair_open", "wfair_eve" };
 		return I >= 0 && I < NumConds ? Names[I] : "";
 	}
 
@@ -97,6 +104,20 @@ namespace LyudStreet
 	/** The hall's dance room is used for the dances: not in June, July and August. */
 	inline bool HallSeason(int M) { return M < 6 || M > 8; }
 
+	/** The fair's own rides' hours (the carousel and the wheel of P-FAIR): every day 10-21 in June, July and August, Saturday
+	 *  and Sunday 10-19 in the other months. */
+	inline bool FairRideHours(int M, int Weekday, float H)
+	{
+		if (M >= 6 && M <= 8) return InHours(H, 10.f, 21.f);
+		return (Weekday == 5 || Weekday == 6) && InHours(H, 10.f, 19.f);
+	}
+
+	/** The weekend fair's hours on the promenade: it comes on Friday at 17 and is put up by 20, is open on Saturday 10-22 and on
+	 *  Sunday 10-21, and is gone by 22:30 on Sunday. */
+	constexpr float WfairComes = 17.f, WfairUp = 20.f, WfairGone = 22.5f;
+	inline bool WfairStands(int Weekday, float H) { return (Weekday == 4 && H >= WfairComes) || Weekday == 5 || (Weekday == 6 && H < WfairGone); }
+	inline bool WfairHours(int Weekday, float H) { return (Weekday == 5 && InHours(H, 10.f, 22.f)) || (Weekday == 6 && InHours(H, 10.f, 21.f)); }
+
 	/** A wash day: Monday, Thursday and Saturday from April to October. */
 	inline bool WashDay(int M, int Weekday) { return M >= 4 && M <= 10 && (Weekday == 0 || Weekday == 3 || Weekday == 5); }
 
@@ -110,6 +131,7 @@ namespace LyudStreet
 		float HotMax = 0.f;         // the afternoon's warmest of the samples (C), for the report
 		bool bDanceEve = false;     // a dance evening on the square (its season, Fri or Sat) the forecast keeps dry: else it is called off
 		bool bBandDay = false;      // a band Sunday whose afternoon the forecast keeps dry: else the concert is called off
+		bool bFairDay = false;      // a Saturday or Sunday fit for the weekend fair: not a hard frost, not rain all day long
 	};
 
 	/** The plan of a day. At(hour) is the forecast for that hour of the day (the game: ULyudWeatherSubsystem::GetStateAt). */
@@ -156,6 +178,15 @@ namespace LyudStreet
 			}
 			P.bDanceEve = bDry;
 		}
+		// the weekend fair: a Saturday or Sunday that is not a hard frost at its warmest and not pouring at noon, at three and at
+		// six alike (a shower only stops the rides while it lasts)
+		if (Weekday == 5 || Weekday == 6)
+		{
+			const FSky A = At(12.f), B = At(15.f), C = At(18.f);
+			const float Warmest = std::fmax(A.TempC, std::fmax(B.TempC, C.TempC));
+			const bool bPours = A.Rain >= 1.f && B.Rain >= 1.f && C.Rain >= 1.f;
+			P.bFairDay = Warmest >= -6.f && !bPours;
+		}
 		// the brass band: a Sunday of its season, dry at 15 and 16
 		if (BandSeason(M) && Weekday == 6)
 		{
@@ -170,6 +201,7 @@ namespace LyudStreet
 		int Year = 2026, Month = 6, Day = 1, Weekday = 0;
 		float Hour = 12.f;
 		FSky Sky;
+		float Sunset = 19.f;        // today's sunset, hours (the game: LyudEphemeris::TownSunTimes): the weekend fair's evening
 	};
 
 	/** The conditions now (ECond bits). */
@@ -238,6 +270,28 @@ namespace LyudStreet
 		if (HallSeason(M))
 		{
 			B |= HallDances;
+		}
+		// the fair's own rides: their hours, stopped while a shower lasts
+		if (FairRideHours(M, N.Weekday, H) && !bShower)
+		{
+			B |= FairRides;
+		}
+		// the weekend fair on the promenade: put up on Friday evening, standing till Sunday night, open on a day fit for it
+		if (N.Weekday == 4 && InHours(H, WfairComes, WfairUp))
+		{
+			B |= WfairSetup;
+		}
+		if (WfairStands(N.Weekday, H))
+		{
+			B |= WfairOut;
+		}
+		if (P.bFairDay && WfairHours(N.Weekday, H) && !bShower)
+		{
+			B |= WfairOpen;
+			if (H >= N.Sunset - 0.75f)
+			{
+				B |= WfairEve;
+			}
 		}
 		return B;
 	}

@@ -60,6 +60,8 @@ enum class ELyudEquipSlot : uint8
 	Legs,
 	Feet,
 	Hand,
+	/** Over everything, coat included (the yacht school's life jacket): a slot of its own so a coat stays on under it. Last, so saved slot numbers keep. */
+	Vest,
 };
 
 /** One kind of item (the table is in LyudInventory.cpp): its icon (/Game/Inventory/Localized/<lang>/T_Icon_<Id>) and what it leaves behind. The words are in the string tables (item.<Id>.name / .desc). */

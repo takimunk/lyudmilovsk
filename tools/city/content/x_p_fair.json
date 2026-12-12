@@ -714,8 +714,7 @@
   "fx_carousel": {
    "prompt": "city.xf.car.prompt",
    "needs_staff": "carousel_operator",
-   "price": 3,
-   "minutes": 6,
+   "open": "ride",
    "pose": "stand",
    "sound": "music_box",
    "lines": [

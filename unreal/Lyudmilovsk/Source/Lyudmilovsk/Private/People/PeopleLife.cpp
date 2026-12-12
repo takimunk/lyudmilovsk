@@ -1296,6 +1296,41 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			}
 			continue;
 		}
+		// on a fair ride's seat (docs/weekend_fair.md): the ride carries them (it turns by the game's clock, as the life's
+		// "cycle" counts it); whoever waits at its gate is drawn where they stand
+		if (Sl && Sl->Seat >= 0 && bAtSlot && !P.bCycleWait && SeatCarriers.Num() > 0)
+		{
+			const FSeatCarrier** Known = SeatCarrierOfPlace.Find(Sl->Place);
+			if (!Known)
+			{
+				const FSeatCarrier* Found = S.Places.size() > (size_t)Sl->Place ? SeatCarriers.Find(UTF8_TO_TCHAR(S.Places[(size_t)Sl->Place].Id.c_str())) : nullptr;
+				Known = &SeatCarrierOfPlace.Add(Sl->Place, Found);
+			}
+			FTransform SeatNow;
+			if (*Known && (**Known)(Sl->Seat, SeatNow))
+			{
+				const FVector SeatAt = SeatNow.GetLocation();
+				const bool bShowRider = !(P.bTown && !TownAllowed[P.Id]) && FVector::Dist(SeatAt, Cam) < Draw;
+				if (P.bTown && !bShowRider)
+				{
+					ReleaseBody(P.Id);
+					continue;
+				}
+				ANpcBody* Body = bShowRider ? BodyFor(P.Id) : (P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr);
+				if (Body)
+				{
+					Body->SetShown(bShowRider);
+					if (bShowRider)
+					{
+						const float SeatCm = Sl->Height * 100.f;
+						Body->SetManner(0, 0, 0.f, -1.f, false, nullptr, nullptr);
+						// (what carries them moves: no spring behind it)
+						Body->Drive(SeatAt - FVector(0.0, 0.0, SeatCm), SeatNow.Rotator().Yaw, EPersonPose::Sit, 0, 0.f, SeatCm, DeltaTime, true);
+					}
+				}
+				continue;
+			}
+		}
 		const FVector Loc = LyudSimUnits::ToUE(P.Pos);
 		const float Dist = FVector::Dist(Loc, Cam);
 		// inside a town building (a shell: no rooms to walk), drawn by somebody else's actor (a waiter at the restaurant),
@@ -2089,6 +2124,18 @@ void UPeopleLifeSubsystem::SetCondition(FName Name, bool bOn)
 	{
 		UE_LOG(LogTemp, Display, TEXT("PeopleLife: condition %s %s"), *Name.ToString(), bOn ? TEXT("on") : TEXT("off"));
 	}
+}
+
+void UPeopleLifeSubsystem::SetSeatCarrier(const FString& PlaceId, FSeatCarrier Carrier)
+{
+	SeatCarriers.Add(PlaceId, MoveTemp(Carrier));
+	SeatCarrierOfPlace.Reset();     // (the map's values moved)
+}
+
+void UPeopleLifeSubsystem::ClearSeatCarrier(const FString& PlaceId)
+{
+	SeatCarriers.Remove(PlaceId);
+	SeatCarrierOfPlace.Reset();
 }
 
 bool UPeopleLifeSubsystem::IsCondition(FName Name) const
