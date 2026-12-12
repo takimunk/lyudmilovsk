@@ -920,7 +920,8 @@ void ULyudSmoking::TickTerrace()
 			&& !(Doors && Doors->DoorInView());
 		const bool bPick = bForcePick;
 		bForcePick = false;
-		if ((bNear || bPick) && (ANpcTalkDirector::UsePressed(PC) || bPick) && UHeroReachComponent::Get(Hero) && !UHeroReachComponent::Get(Hero)->IsBusy())
+		// E only while the pack's line (keyed by the pack) is the one showing: another line up over it has that press
+		if ((bNear || bPick) && ((UI->PromptAllows(P) && ANpcTalkDirector::UsePressed(PC)) || bPick) && UHeroReachComponent::Get(Hero) && !UHeroReachComponent::Get(Hero)->IsBusy())
 		{
 			FReachItem Item;
 			Item.Actor = P;
