@@ -614,7 +614,6 @@ void ULyudYardGames::PromptByKey(const TCHAR* Key, int32 Arg)
 	// ... or when the language was switched in the menu while the line was up
 	// (only while the line is ours or the slot is free: another prompt up meanwhile keeps it, ours comes back in the new
 	// words once it lets go)
-	static FString YardPromptLang;
 	const ULyudInventoryUI* LangUI = ULyudInventoryUI::Get(GetWorld());
 	const UObject* YardLineOwner = LangUI ? LangUI->GetPromptOwner() : nullptr;
 	const bool bYardLang = Key && YardPromptLang != LyudText::Language() && (YardLineOwner == this || !YardLineOwner);
