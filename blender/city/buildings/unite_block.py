@@ -17,8 +17,9 @@ on 6 m high tapering board-marked pilotis (two rows of 7 piers, octagonal, narro
   * Back: raw concrete with a window per storey per bay and horizontal ledges at the duplex levels.
   * Roof (z 51.5): parapet with railing, a stadium-shaped red running track with a lawn, a kindergarten box (yellow,
     windows, fenced yard), a tapered ventilation stack, stepped machine rooms over the cores and a concrete pergola.
-Enterable: the two lobbies (and the open pilotis space). Spots: lobby benches, a roof viewpoint.
-Ideas for later: enterable shopping street, rooftop swimming pool, murals on the gables, actual brise-soleil tiles.
+Enterable: the two lobbies (and the open pilotis space), the shopping street with its shops and the house services behind
+the barber's (laundry, post window), flat 5-12 (a duplex: double-height living room at a two-storey window, a gallery over
+it), the roof terrace. Ideas for later: murals on the gables, actual brise-soleil tiles.
 Loggia panels use CT_PlasterGreen for green.
 """
 import math
@@ -50,6 +51,7 @@ CORES = [(8, 10, "lobby1", "CT_PlasterRed"), (22, 24, "lobby2", "CT_PlasterYello
 PIERS = [2, 6, 12, 16, 20, 26, 30]
 PAIRS = [(1, 2), (3, 4), (5, 6), (7, 8), (9, 10), (11, 12), (13, 14), (15, 15)]
 SHOP = (7, 8)
+DUPLEX = (5, 13)                  # (first storey, bay) of flat 5-12, Priya's: its living room is double-height
 COLORS = ["CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterBlue", "CT_PlasterGreen", "CT_PlasterRed", "CT_PlasterYellow",
           "CT_PlasterBlue", "CT_PlasterGreen", "CT_Tile"]
 
@@ -156,6 +158,12 @@ def build(B):
                     zz = zf(lvl)
                     holes.append((0.25, L - 0.25, zz + 0.4, zz + 2.6))
                     wins.append((0.25, L - 0.25, zz + 0.4, zz + 2.6, lvl))
+            elif (a, i) == DUPLEX:
+                # flat 5-12: the double-height living room's big window, one hole over both storeys, a card per storey
+                zz = zf(a)
+                holes.append((0.5, L - 0.5, zz + 0.5, zz + ST + 2.5))
+                wins.append((0.5, L - 0.5, zz + 0.5, zz + ST, a))
+                wins.append((0.5, L - 0.5, zz + ST, zz + ST + 2.5, b))
             else:
                 for lvl in range(a, b + 1):
                     zz = zf(lvl)
@@ -336,6 +344,8 @@ def build(B):
     _flat(B)
     _roof2(B, zr)
     _lobby2(B)
+    _services(B)
+    _roof3(B, zr)
 
     B.footprint = [(X0, 1.0), (XE, 1.0), (XE, Y_B + 0.3), (X0, Y_B + 0.3)]
     B.height = zr + 4.0
@@ -541,6 +551,9 @@ FX0, FX1 = xb(13) + 0.2, xb(14) - 0.2         # flat 5-12 between its party wall
 FL1, FL2 = zf(5), zf(6)                       # its two levels, 18.0 and 21.0
 INNER_HOLE = (FX0, FX0 + 1.0, 14.4, 18.7)     # the inner stair down to level 1, west wall
 STEP_H, STEP_D = 3.0 / 16.0, 0.27
+SV_X0 = xb(18)                                # the house services behind the toy shop and the barber: x 7.2 .. 21.6
+SV_DOOR = (19.3, 20.3)                        # its door in the barber's back wall
+VOID_Y = 7.6                                  # level 2 of flat 5-12 begins here: the gallery; in front, the double height
 
 
 def _slab(B, x0, x1, y0, y1, zb, zt, hole=None, top="CT_Floor", body="CT_Concrete"):
@@ -610,7 +623,13 @@ def _street_shell(B):
         ye = u["yend"]
         _wallx(B, mat, x0, x0 + 0.1, YW + 0.2, ye, ZS, Z_SH, faces="xXyY")
         _wallx(B, mat, x1 - 0.1, x1, YW + 0.2, ye, ZS, Z_SH, faces="xXyY")
-        if ye < YE:
+        if ye < YE and key == "barb":
+            # the barber's back wall has a door to the house services behind: the laundry and the post window
+            d0, d1 = SV_DOOR
+            _wallx(B, mat, x0, d0, ye, ye + 0.2, ZS, Z_SH, faces="xXyY")
+            _wallx(B, mat, d1, x1, ye, ye + 0.2, ZS, Z_SH, faces="xXyY")
+            _wallx(B, mat, d0, d1, ye, ye + 0.2, ZS + 2.2, Z_SH, faces="yYz")
+        elif ye < YE:
             _wallx(B, mat, x0, x1, ye, ye + 0.2, ZS, Z_SH, faces="xXyY")
         _wallx(B, "CT_Interior", x0, x1, YW + 0.2, ye, Z_SH, Z_SH + 0.2)
     # a threshold strip in every opening so the floor reads as a doorsill
@@ -624,7 +643,11 @@ def _flat_shell(B):
     for xa, xz in ((FX0 - 0.2, FX0), (FX1, FX1 + 0.2)):
         _wallx(B, "CT_Interior", xa, xz, Y_L + 0.3, YE, FL1 - 0.3, ZS - 0.3, faces="xXyY")
     _slab(B, FX0 - 0.2, FX1 + 0.2, Y_L + 0.3, YE, FL1 - 0.3, FL1, top="CT_Floor")
-    _slab(B, FX0 - 0.2, FX1 + 0.2, Y_L + 0.3, YE, FL2 - 0.3, FL2, hole=INNER_HOLE, top="CT_Floor")
+    # level 2 stops at the gallery's edge: in front of it the living room below is double-height, up to the big window
+    _slab(B, FX0 - 0.2, FX1 + 0.2, VOID_Y, YE, FL2 - 0.3, FL2, hole=INNER_HOLE, top="CT_Floor")
+    # the gallery's parapet: solid (collision), plastered, a wooden handrail on top
+    _wallx(B, "CT_Interior", FX0, FX1, VOID_Y, VOID_Y + 0.12, FL2, FL2 + 0.95, faces="yYZ")
+    box(B.detail, "CT_WoodLight", FX0, FX1, VOID_Y - 0.03, VOID_Y + 0.15, FL2 + 0.95, FL2 + 1.0, faces="yYZz")
     # the entry stair: from the hall's landing (z 24) down along +y to level 2's floor, in the middle of the hole
     _stairs(B, HALL_HOLE[0], HALL_HOLE[1], HALL_HOLE[2], ZS, FL2, dy=1.0)
     # the inner stair, west wall: from level 2 down toward +y to level 1
@@ -846,6 +869,7 @@ def _u_barber(B, u):
         B.thing("barber_chair_%d" % (k + 1), "machine", (16.2, cy, Z + 0.7), 270.0, what="haircut")
         _stand(B, "barber_chair_%d" % (k + 1), "seat", 16.2, cy, Z, 270.0)
     kit.wall_shelf(B, u["x0"] + 0.1, 11.55, Z, 90.0, w=1.2, zt=1.0)
+    B.thing("barber_shelf", "board", (u["x0"] + 0.3, 11.55, Z + 1.15), 90.0, what="barber_shelf")
     kit.menu_board(B, 18.0, YU, Z, 0.0, name="sign_barber", w=1.0)
     kit.picture(B, 16.8, YU, Z, 0.0, name="painting_portrait", w=0.6, zc=1.7)
     kit.rug(B, 17.4, 11.6, Z + 0.01, 0.0, w=2.2, d=3.0, name="rug_3", seed=8)
@@ -862,31 +886,65 @@ def _u_barber(B, u):
 
 def _flat(B):
     """Flat 5-12, the home of Priya Tulegenova (75, a pensioner, who likes her bench, the sunrise and the shops of the street
-    she lives over): level 2 (z 21) is the living room at the glass, the stair hall, the kitchen at the back; level 1 (z 18)
-    the bedroom with her sewing corner, the postcard shelf and a reading chair by the back window."""
+    she lives over), a true duplex of the house: you come down from the street hall to level 2 (z 21): the gallery at the
+    front with her letter desk over the void, the stair hall, the kitchen at the back. Level 1 (z 18) is the double-height
+    living room at the big window (two storeys of glass, the sea at dawn), then her sewing corner, the postcard shelf and the
+    wardrobe, and at the back the bedroom with the reading chair by the back window; the inner stair joins them."""
     A, Zb = FL2, FL1
     xm = (FX0 + FX1) / 2
-    # ---------------------------------------------------------------- level 2: living room
-    kit.curtains(B, xm, YC0, A, 180.0, w=2.6, h=2.3, mat="CT_PlasterYellow")
-    kit.tv_set(B, FX0 + 0.3, 7.3, A, 90.0)
-    B.thing("tul_tv", "screen", (FX0 + 0.3, 7.3, A + 0.85), 90.0, what="tv")
-    kit.sofa(B, FX1 - 0.45, 7.2, A, 270.0, seats=2, mat="CT_PlasterRed")
-    B.thing("tul_sofa", "seat", (FX1 - 0.45, 7.2, A + 0.47), 270.0, height=0.45)
-    kit.armchair(B, -8.45, 5.7, A, 0.0, mat="CT_PlasterGreen")
-    B.thing("tul_armchair", "seat", (-8.45, 5.7, A + 0.47), 0.0, height=0.45)
-    ct = kit.coffee_table(B, -9.15, 7.2, A, 90.0)
-    kit.teapot(B, -9.15, 7.0, ct["top"], 0.0)
-    kit.cup(B, -9.1, 7.4, ct["top"], 0.0)
-    kit.newspaper(B, -9.2, 7.55, ct["top"], 15.0, seed=5)
-    kit.rug(B, -9.0, 7.0, A + 0.01, 0.0, w=1.7, d=2.3, name="rug_4", seed=4)
-    kit.floor_lamp(B, FX0 + 0.3, 5.3, A, 0.0)
-    kit.plant(B, FX1 - 0.3, 5.3, A, 0.0, kind="fern", pot="CT_PlasterBlue", h=0.9, seed=12)
-    kit.picture(B, FX1, 7.2, A, 270.0, name="painting_lighthouse", w=0.7, zc=1.7)
-    kit.notice_board(B, FX0, 5.55, A, 90.0, w=0.8, zc=1.6, seed=62)
+    # ---------------------------------------------------------------- level 1: the double-height living room
+    kit.curtains(B, xm, YC0, Zb, 180.0, w=2.6, h=5.5, mat="CT_PlasterYellow")
+    kit.tv_set(B, FX0 + 0.3, 7.6, Zb, 90.0)
+    B.thing("tul_tv", "screen", (FX0 + 0.3, 7.6, Zb + 0.85), 90.0, what="tv")
+    kit.sofa(B, FX1 - 0.45, 7.5, Zb, 270.0, seats=2, mat="CT_PlasterRed")
+    B.thing("tul_sofa", "seat", (FX1 - 0.45, 7.5, Zb + 0.47), 270.0, height=0.45)
+    kit.armchair(B, -8.15, 5.6, Zb, 0.0, mat="CT_PlasterGreen")             # her chair faces the glass: the sea at dawn
+    B.thing("tul_armchair", "seat", (-8.15, 5.6, Zb + 0.47), 0.0, height=0.45)
+    ct = kit.coffee_table(B, -9.15, 7.5, Zb, 90.0)
+    kit.teapot(B, -9.15, 7.3, ct["top"], 0.0)
+    kit.cup(B, -9.1, 7.7, ct["top"], 0.0)
+    kit.newspaper(B, -9.2, 7.85, ct["top"], 15.0, seed=5)
+    kit.rug(B, -9.0, 7.0, Zb + 0.01, 0.0, w=1.7, d=2.4, name="rug_4", seed=4)
+    kit.floor_lamp(B, FX0 + 0.3, 6.3, Zb, 0.0)
+    kit.plant(B, FX0 + 0.4, 5.15, Zb, 0.0, kind="ficus", pot="CT_PlasterBlue", h=2.3, seed=12)
+    kit.picture(B, FX1, 5.6, Zb, 270.0, name="painting_lighthouse", w=0.8, zc=3.3)      # high on the double-height wall
+    kit.notice_board(B, FX0, 9.3, Zb, 90.0, w=0.8, zc=1.6, seed=62)
     for k, nm in enumerate(("travel_0", "travel_2", "travel_3", "travel_4")):
-        kit.poster(B, FX0 + 0.04, 5.3 + 0.22 * (k % 2) + 0.0, A + 0.18 * (k // 2) - 0.1, 90.0, name=nm, w=0.2, zc=1.62 + 0.0)
-    B.thing("tul_postcards", "board", (FX0 + 0.08, 5.55, A + 1.6), 90.0, topic="travel")
-    B.thing("tul_window", "board", (xm, YC0 + 0.05, A + 1.6), 180.0, topic="view")
+        kit.poster(B, FX0 + 0.04, 9.05 + 0.22 * (k % 2), Zb + 0.18 * (k // 2) - 0.1, 90.0, name=nm, w=0.2, zc=1.62)
+    B.thing("tul_postcards", "board", (FX0 + 0.08, 9.3, Zb + 1.6), 90.0, topic="travel")
+    B.thing("tul_window_low", "board", (xm, YC0 + 0.05, Zb + 1.5), 180.0, topic="view")
+    # her good china in a glass cabinet by the sofa: opens (the cups from Alma-Ata)
+    kit.display_case(B, FX1 - 0.3, 9.2, Zb, 270.0, w=0.9, d=0.45, goods="jars", seed=21)
+    B.thing("tul_china", "board", (FX1 - 0.4, 9.2, Zb + 0.9), 270.0, what="cabinet")
+    # ---------------------------------------------------------------- level 1: sewing corner, postcard album, wardrobe
+    kit.picture(B, FX0, 10.2, Zb, 90.0, name="painting_sea_night", w=0.6, zc=1.7)
+    kit.sewing_table(B, -9.9, 11.3, Zb, 0.0)
+    B.thing("tul_sewing", "craft", (-9.9, 11.3, Zb + 0.95), 180.0, what="sewing_machine")
+    kit.stool(B, -9.9, 12.05, Zb, 180.0)
+    B.thing("tul_sewing_stool", "seat", (-9.9, 12.05, Zb + 0.45), 0.0, height=0.45)
+    kit.bookshelf(B, FX1, 11.9, Zb, 270.0, w=1.2, topic="travel", seed=6)
+    B.thing("tul_album", "shelf", (FX1 - 0.3, 11.9, Zb + 1.0), 270.0, topic="travel")
+    kit.wardrobe(B, FX0, 13.5, Zb, 90.0, w=1.0)
+    B.thing("tul_wardrobe", "board", (FX0 + 0.3, 13.5, Zb + 1.2), 90.0, topic="store")
+    kit.rug(B, -9.0, 12.0, Zb + 0.01, 0.0, w=1.4, d=1.8, name="rug_5", seed=5)
+    # ---------------------------------------------------------------- level 1: the bedroom at the back, the reading chair
+    kit.bed(B, FX1 - 0.55, 15.5, Zb, 0.0, size="single", blanket="CT_PlasterGreen")
+    B.thing("tul_bed", "bed", (FX1 - 0.55, 15.5, Zb + 0.5), 0.0, rest="private", height=0.5)
+    kit.bedside_table(B, FX1 - 0.3, 16.85, Zb, 0.0, lamp=True)
+    hk.photo_frame(B, "tul_photo", FX1 - 0.3, 16.85, 0.0, z=Zb)
+    kit.armchair(B, -8.3, 18.8, Zb, 180.0, mat="CT_PlasterYellow")
+    B.thing("tul_nook", "seat", (-8.3, 18.8, Zb + 0.47), 180.0, height=0.45)
+    kit.floor_lamp(B, FX1 - 0.3, 17.6, Zb, 0.0, light=True)
+    kit.books_stack(B, -8.3, 18.0, Zb, 0.0, n=3, seed=2)
+    kit.curtains(B, -9.0, YE, Zb + 0.6, 0.0, w=1.6, h=1.85, mat="CT_PlasterBlue")
+    # ---------------------------------------------------------------- level 2: the gallery over the living room
+    tb = kit.table(B, -9.3, 7.95, A, 0.0, w=1.0, d=0.5)
+    kit.table_lamp(B, -9.65, 7.9, tb["top"], 0.0)
+    kit.newspaper(B, -9.15, 7.95, tb["top"], 80.0, seed=8)
+    kit.chair(B, -9.3, 8.55, A, 0.0, kind="wood")
+    B.thing("tul_desk", "board", (-9.3, 7.95, A + 0.8), 180.0, what="desk")
+    B.thing("tul_window", "board", (-7.95, 7.75, A + 1.1), 180.0, topic="view")
+    kit.plant(B, FX0 + 0.3, 8.0, A, 0.0, kind="fern", pot="CT_PlasterBlue", h=0.9, seed=11)
     # the stair hall of level 2: pictures on the lanes' walls
     kit.picture(B, FX0, 10.6, A, 90.0, name="painting_dunes", w=0.6, zc=1.7)
     kit.picture(B, FX1, 11.2, A, 270.0, name="painting_pines", w=0.6, zc=1.7)
@@ -902,6 +960,9 @@ def _flat(B):
     kit.samovar(B, -9.3, 16.8, tb["top"], 0.0)
     hk.note_left(B, "tul_note", -9.45, 17.07, tb["top"])
     B.thing("tul_samovar", "machine", (-9.3, 16.8, A + 1.05), 0.0, what="samovar")
+    # the corner of the table where a parcel for Priya is put down (quest un_parcel)
+    box(B.detail, "CT_PlasterRed", -9.2, -9.02, 16.48, 16.62, tb["top"], tb["top"] + 0.006, faces="Z")
+    B.thing("tul_parcel", "board", (-9.1, 16.55, A + 0.8), 0.0, what="parcel")
     kit.chair(B, -9.3, 16.05, A, 180.0, kind="wood")
     B.thing("tul_kitchen_seat", "seat", (-9.3, 16.05, A + 0.45), 180.0, height=0.45)
     kit.chair(B, -9.3, 17.55, A, 0.0, kind="wood")
@@ -910,42 +971,21 @@ def _flat(B):
     B.thing("tul_radio", "machine", (-8.0, 19.3, A + 0.7), 0.0, what="radio")
     kit.wall_clock(B, FX1, 14.8, A, 270.0, zc=2.0, r=0.17, face="clock_0")
     kit.plant(B, FX0 + 0.35, 19.3, A, 0.0, kind="ficus", pot="CT_PlasterRed", h=1.2, seed=13)
-    # ---------------------------------------------------------------- level 1: bedroom, sewing corner, shelf, reading chair
-    kit.curtains(B, xm, YC0, Zb, 180.0, w=2.6, h=2.3, mat="CT_PlasterBlue")
-    kit.bed(B, FX0 + 0.55, 7.6, Zb, 0.0, size="single", blanket="CT_PlasterGreen")
-    B.thing("tul_bed", "bed", (FX0 + 0.55, 7.6, Zb + 0.5), 0.0, rest="private", height=0.5)
-    kit.bedside_table(B, FX0 + 0.3, 8.95, Zb, 0.0, lamp=True)
-    hk.photo_frame(B, "tul_photo", FX0 + 0.3, 8.95, 0.0, z=Zb)
-    kit.wardrobe(B, FX1 - 0.0, 8.2, Zb, 270.0, w=1.0)
-    B.thing("tul_wardrobe", "board", (FX1 - 0.3, 8.2, Zb + 1.2), 270.0, topic="store")
-    kit.sewing_table(B, -8.7, 5.5, Zb, 0.0)
-    B.thing("tul_sewing", "craft", (-8.7, 5.5, Zb + 0.95), 180.0, what="sewing_machine")
-    kit.stool(B, -8.7, 6.25, Zb, 180.0)
-    B.thing("tul_sewing_stool", "seat", (-8.7, 6.25, Zb + 0.45), 0.0, height=0.45)
-    kit.rug(B, -9.0, 7.0, Zb + 0.01, 0.0, w=1.5, d=2.4, name="rug_5", seed=5)
-    kit.bookshelf(B, FX1, 11.6, Zb, 270.0, w=1.2, topic="travel", seed=6)
-    B.thing("tul_album", "shelf", (FX1 - 0.3, 11.6, Zb + 1.0), 270.0, topic="travel")
-    kit.picture(B, FX0, 12.4, Zb, 90.0, name="painting_sea_night", w=0.7, zc=1.7)
-    B.thing("tul_window_low", "board", (xm, YC0 + 0.05, Zb + 1.5), 180.0, topic="view")
-    kit.armchair(B, -8.3, 18.8, Zb, 180.0, mat="CT_PlasterYellow")
-    B.thing("tul_nook", "seat", (-8.3, 18.8, Zb + 0.47), 180.0, height=0.45)
-    kit.floor_lamp(B, FX1 - 0.3, 17.3, Zb, 0.0, light=True)
-    kit.plant(B, FX1 - 0.3, 14.6, Zb, 0.0, kind="fern", pot="CT_PlasterGreen", h=0.9, seed=14)
-    kit.books_stack(B, -8.3, 18.0, Zb, 0.0, n=3, seed=2)
-    # lamps: one per room of the flat (level 2 living room, stair hall, kitchen; level 1 bedroom, reading nook)
+    # lamps: a long-drop pendant in the double height, the stair hall and the kitchen on level 2, the sewing corner and the
+    # bedroom on level 1 (and the reading lamp)
     FP = dict(light=True, lumens=300, colour="#FFD9A8", lamp_kind="public", radius=4.0)
-    kit.pendant(B, -9.0, 6.4, ZS - 0.3, drop=0.4, kind="opal", **FP)
+    kit.pendant(B, -9.0, 6.0, ZS - 0.3, drop=2.0, kind="opal", **dict(FP, lumens=420, radius=5.5))
     kit.pendant(B, -7.9, 11.3, ZS - 0.3, drop=0.3, kind="opal", **FP)
     kit.pendant(B, -9.0, 16.8, ZS - 0.3, drop=0.5, kind="cone", **FP)
-    kit.pendant(B, -9.0, 7.2, FL2 - 0.3, drop=0.4, kind="opal", **FP)
-    kit.pendant(B, -8.4, 12.4, FL2 - 0.3, drop=0.3, kind="opal", **FP)
+    kit.pendant(B, -8.6, 11.6, FL2 - 0.3, drop=0.3, kind="opal", **FP)
+    kit.pendant(B, -8.4, 15.6, FL2 - 0.3, drop=0.3, kind="opal", **FP)
     # ---------------------------------------------------------------- townsfolk: Priya's places
-    B.spot("tul_sofa_spot", "bench", (FX1 - 0.9, 7.2, A), 270.0)
-    B.spot("tul_window_spot", "view", (xm, 5.7, A), 180.0)
+    B.spot("tul_sofa_spot", "bench", (FX1 - 0.9, 7.5, Zb), 270.0)
+    B.spot("tul_window_spot", "view", (-9.0, 5.5, Zb), 180.0)
     B.spot("tul_table_spot", "table", (-9.0, 15.95, A), 180.0)
-    B.spot("tul_sewing_spot", "table", (-8.7, 6.25, Zb), 0.0)
+    B.spot("tul_sewing_spot", "table", (-9.9, 12.05, Zb), 0.0)
     B.spot("tul_nook_spot", "bench", (-8.3, 18.2, Zb), 180.0)
-
+    B.spot("tul_desk_spot", "table", (-9.3, 8.55, A), 0.0)
 
 
 def _circle(cx, cy, r, n=16):
@@ -1039,6 +1079,148 @@ def _lobby2(B):
             kit.planter(B, xm - 1.6, 1.75, Z, 0.0, w=1.2, d=0.45, h=0.5, seed=77)
             B.thing(pre + "plants", "machine", (xm - 1.6, 1.75, 0.75), 180.0, what="watering_can")
 
+
+
+def _services(B):
+    """Round 3: the house services behind the toy shop and the barber (x 7.2 .. 21.6, y 14.2 .. 19.7, the street's storey),
+    through a door at the back of the barber's: a self-service laundry (six machines under the back windows, a folding
+    table, a drying rail, a bench, the laundry's notices, a clock) and the post window (a counter with a grille, parcels on
+    the shelf behind, the house's P.O. boxes on the core's wall, a desk for the forms)."""
+    Z = ZS
+    d = B.detail
+    x0, x1, y0 = SV_X0, SX1, YU + 0.2
+    # shell: the west wall (the dead space behind the news stand and the grocery stays shut), the ceiling; a door frame
+    _wallx(B, "CT_Interior", x0, x0 + 0.2, y0, YE, ZS, Z_SH, faces="Xy")
+    _wallx(B, "CT_Interior", x0 + 0.2, x1, y0, YE, Z_SH, Z_SH + 0.2, faces="z")
+    d0, d1 = SV_DOOR
+    for xx in (d0, d1 - 0.06):
+        box(d, "CT_WoodLight", xx, xx + 0.06, YU - 0.03, y0 + 0.03, Z, Z + 2.2, faces="xXyY")
+    box(d, "CT_WoodLight", d0, d1, YU - 0.03, y0 + 0.03, Z + 2.2, Z + 2.26, faces="yYz")
+    kit.rug(B, (d0 + d1) / 2, y0 + 0.5, Z + 0.01, 0.0, w=1.0, d=0.6, name="rug_2", seed=31)
+    # ---- the laundry: machines along the back wall under the windows (the sills are at 0.9 m)
+    for k, mx in enumerate((8.1, 8.75, 9.4, 11.9, 12.55, 13.2)):
+        kit.washing_machine(B, mx, YE - 0.31, Z, 0.0, kind="top" if k in (2, 5) else "front")
+    B.thing("laundry_wash", "machine", (8.75, YE - 0.65, Z + 0.9), 0.0, what="washer")
+    B.thing("laundry_wash_2", "machine", (12.55, YE - 0.65, Z + 0.9), 0.0, what="washer")
+    kit.crate(B, 10.6, YE - 0.3, Z, 0.0, w=0.5, d=0.38, h=0.3, fill="CT_FrameWhite", seed=44)
+    kit.crate(B, 10.6, YE - 0.3, Z + 0.3, 8.0, w=0.5, d=0.38, h=0.28, fill="CT_PlasterBlue", seed=45)
+    # the folding table with a stack of sheets and a basket
+    tb = kit.table(B, 9.4, 15.6, Z, 0.0, w=1.4, d=0.7)
+    for k in range(4):
+        box(d, "CT_TileWhite", 9.0 - 0.22, 9.0 + 0.22, 15.45 - 0.16, 15.45 + 0.16, tb["top"] + 0.035 * k, tb["top"] + 0.035 * k + 0.03, faces="xXyYZ")
+    kit.crate(B, 9.85, 15.65, tb["top"], 12.0, w=0.45, d=0.34, h=0.22, fill="CT_FrameWhite", seed=46)
+    B.thing("laundry_fold", "craft", (9.4, 15.6, tb["top"]), 0.0, what="fold")
+    B.spot("laundry_fold_spot", "stand", (9.4, 14.85, Z), 180.0)
+    # the drying rail of shirts and sheets
+    kit.clothes_rail(B, 12.4, 16.4, Z, 0.0, w=1.6, seed=7)
+    B.thing("laundry_rail", "board", (12.4, 16.15, Z + 1.3), 0.0, what="drying_rail")
+    # the bench on the west wall, the laundry's notices over it, a clock on the shops' back wall
+    kit.bench(B, x0 + 0.5, 17.0, Z, 90.0, w=1.6, kind="park")
+    B.thing("laundry_bench", "seat", (x0 + 0.5, 17.0, Z + 0.47), 90.0, height=0.45)
+    B.spot("laundry_bench_spot", "bench", (x0 + 1.1, 17.0, Z), 90.0)
+    kit.notice_board(B, x0 + 0.2, 15.2, Z, 90.0, w=0.9, zc=1.6, seed=71)
+    B.thing("laundry_board", "board", (x0 + 0.25, 15.2, Z + 1.6), 90.0, topic="local")
+    kit.wall_clock(B, 11.2, y0, Z, 180.0, zc=2.3, r=0.2, face="clock_1")
+    kit.plant(B, 14.3, y0 + 0.35, Z, 0.0, kind="fern", pot="CT_PlasterGreen", h=0.9, seed=72)
+    kit.poster(B, 13.4, y0, Z, 180.0, name="poster_health", w=0.5, zc=1.7)
+    kit.pendant(B, 11.0, 16.8, Z_SH, drop=0.5, kind="opal", light=True, lumens=600, colour="#FFE8C8", lamp_kind="public", radius=7.0)
+    # ---- the post window: a counter with a grille, the clerk's side toward the back wall
+    pc = kit.teller_grille(B, 18.6, 17.55, Z, 0.0, w=1.6, d=0.7)
+    B.thing("post_window", "counter", (18.6, 17.55, Z + 1.1), 0.0, role="seller", service="shop", shop="un_post")
+    _stand(B, "post_staff", "work", 18.6, 18.45, Z, 0.0)
+    _stand(B, "post_customer", "counter", 18.6, 16.7, Z, 180.0)
+    kit.kitchen_scales(B, 19.15, 17.5, Z + 1.05, 0.0)
+    kit.cardboard_box(B, 19.25, 17.65, Z + 1.05 + 0.11, 0.0, w=0.3, d=0.22, h=0.16, seed=3)
+    # parcels on a shelf between the back windows (x 17.0 .. 19.0), boxes on the floor beside it
+    kit.wall_shelf(B, 18.0, YE, Z, 0.0, w=1.4, zt=1.6, props=False)
+    for k, (bx_, bz_) in enumerate(((17.6, 1.62), (18.05, 1.62), (18.45, 1.62), (17.8, 1.12), (18.3, 1.12))):
+        kit.cardboard_box(B, bx_, YE - 0.17, Z + bz_, 0.0, w=0.34, d=0.24, h=0.2 + 0.04 * (k % 2), seed=10 + k)
+    B.thing("post_parcels", "board", (18.0, YE - 0.3, Z + 1.4), 0.0, what="parcels")
+    for k, (bx_, by_) in enumerate(((20.9, 18.9), (21.1, 18.4))):
+        kit.cardboard_box(B, bx_, by_, Z, 20.0 * k, w=0.38, d=0.3, h=0.26, seed=20 + k)
+    # the house's post office boxes on the core's wall, a desk for the forms
+    kit.mailboxes(B, x1, 15.9, Z, 270.0, cols=6, rows=5, zc=1.45, seed=9)
+    B.thing("post_boxes", "board", (x1 - 0.15, 15.9, Z + 1.4), 270.0, topic="mail")
+    kit.high_table(B, 16.1, 15.4, Z, 0.0)
+    kit.newspaper(B, 16.1, 15.4, Z + 1.08, 30.0, seed=12)
+    fu.rod(d, "CT_Steel", (16.25, 15.35, Z + 1.09), (16.42, 15.5, Z + 1.1), 0.008)
+    B.thing("post_forms", "board", (16.1, 15.4, Z + 1.1), 0.0, what="forms")
+    kit.pendant(B, 18.4, 16.2, Z_SH, drop=0.5, kind="cone", light=True, lumens=500, colour="#FFE0B0", lamp_kind="public", radius=6.0)
+    return pc
+
+
+def _parasol(B, x, y, z, r=1.1, h=2.2, mats=("CT_PlasterRed", "CT_TileWhite")):
+    """A beach parasol: a pole and an eight-panel cone in alternating colours (both faces)."""
+    d = B.detail
+    fu.rod(d, "CT_FrameWhite", (x, y, z), (x, y, z + h + 0.25), 0.04)
+    n = 8
+    top = (x, y, z + h + 0.25)
+    for k in range(n):
+        a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+        p0 = (x + r * math.cos(a0), y + r * math.sin(a0), z + h - 0.1)
+        p1 = (x + r * math.cos(a1), y + r * math.sin(a1), z + h - 0.1)
+        m_ = mats[k % 2]
+        d.face(m_, [p0, p1, top])
+        d.face(m_, [(p1[0], p1[1], p1[2] - 0.004), (p0[0], p0[1], p0[2] - 0.004), (top[0], top[1], top[2] - 0.004)])
+
+
+def _lounger(B, x, y, z=0.0, yaw=0.0, mat="CT_PlasterBlue", mat2="CT_FrameWhite"):
+    """A long sun lounger of timber and canvas (as the ribbon corner block's): feet toward -y, the back rises toward +y."""
+    p = kit._P(B, x, y, z, yaw, "lounger")
+    for s_ in (-0.3, 0.3):
+        p.rod(kit.WOOD, (s_, -0.95, 0.15), (s_, 0.15, 0.3), 0.04, 4)
+        p.rod(kit.WOOD, (s_, 0.15, 0.3), (s_, 0.95, 0.72), 0.04, 4)
+        p.rod(kit.WOOD, (s_, -0.8, 0.0), (s_, -0.8, 0.2), 0.04, 4)
+        p.rod(kit.WOOD, (s_, 0.3, 0.0), (s_, 0.3, 0.33), 0.04, 4)
+    for k in range(4):
+        y0 = -0.95 + k * 0.275
+        z0 = 0.16 + (y0 + 0.95) * (0.14 / 1.1)
+        z1 = 0.16 + (y0 + 0.275 + 0.95) * (0.14 / 1.1)
+        m_ = mat if k % 2 == 0 else mat2
+        bot = [(-0.28, y0, z0 + 0.012), (0.28, y0, z0 + 0.012), (0.28, y0 + 0.275, z1 + 0.012), (-0.28, y0 + 0.275, z1 + 0.012)]
+        p.hexa(m_, bot, [(a, b, c + 0.012) for (a, b, c) in bot])
+    for k in range(3):
+        y0 = 0.15 + k * 0.267
+        z0 = 0.31 + (y0 - 0.15) * (0.41 / 0.8)
+        z1 = 0.31 + (y0 + 0.267 - 0.15) * (0.41 / 0.8)
+        m_ = mat if k % 2 == 0 else mat2
+        bot = [(-0.28, y0, z0 + 0.012), (0.28, y0, z0 + 0.012), (0.28, y0 + 0.267, z1 + 0.012), (-0.28, y0 + 0.267, z1 + 0.012)]
+        p.hexa(m_, bot, [(a, b, c + 0.012) for (a, b, c) in bot])
+    p.box("CT_FrameWhite", -0.2, 0.2, 0.62, 0.9, 0.62, 0.69)
+    return p.done()
+
+
+def _roof3(B, zr):
+    """Round 3 on the roof: a timber sun deck with three loungers and a parasol by the paddling pool, a clock on the west
+    machine room for the runners, a second sculpted vent (an hourglass air intake) by the big stack, and things for both."""
+    d = B.detail
+    # ---- the sun deck: a low timber platform (collision) facing the sea side
+    dx0, dx1, dy0, dy1 = -35.6, -29.4, 4.0, 8.6
+    box(B.m, "CT_Wood", dx0, dx1, dy0, dy1, zr, zr + 0.1, faces="xXyYZ")
+    for k in range(1, 12):
+        yy = dy0 + k * (dy1 - dy0) / 12
+        box(d, "CT_WoodLight", dx0 + 0.02, dx1 - 0.02, yy - 0.008, yy + 0.008, zr + 0.1, zr + 0.104, faces="Z")
+    zd = zr + 0.1
+    for k, lx in enumerate((-34.4, -32.5, -30.6)):
+        _lounger(B, lx, 6.5, zd, 0.0, mat=("CT_PlasterBlue", "CT_PlasterYellow", "CT_PlasterRed")[k])
+        B.thing("roof_lounger_%d" % (k + 1), "bed", (lx, 6.5, zd + 0.35), 0.0, height=0.35)
+        B.spot("roof_lounger_%d" % (k + 1), "bench", (lx, 6.3, zd), 0.0)
+    _parasol(B, -33.45, 7.9, zd)
+    _parasol(B, -31.55, 7.9, zd, mats=("CT_PlasterBlue", "CT_TileWhite"))
+    # ---- a clock for the runners on the west machine room's face toward the track's bend
+    kit.wall_clock(B, -21.8, 12.0, zr, 90.0, zc=2.6, r=0.32, face="clock_2")
+    # ---- the sculpted vents: the big stack gets its thing; an hourglass intake beside it
+    hx, hy = 43.4, 16.8
+    loft(B.m, "CT_Concrete", octo(hx, hy, 1.0, 1.0, 0.38), zr, octo(hx, hy, 0.45, 0.45, 0.17), zr + 1.3, caps=False)
+    loft(B.m, "CT_Concrete", octo(hx, hy, 0.45, 0.45, 0.17), zr + 1.3, octo(hx, hy, 1.05, 1.05, 0.4), zr + 2.7, caps=False)
+    B.m.face("CT_ConcreteDark", [(x, y, zr + 2.7) for x, y in octo(hx, hy, 1.05, 1.05, 0.4)])
+    for k in range(5):
+        zz = zr + 2.0 + k * 0.12
+        rr = 0.45 + (zz - zr - 1.3) / 1.4 * 0.6 + 0.01        # the cone's front face at this height: a slat just outside it
+        box(d, "CT_Steel", hx - 0.3, hx + 0.3, hy - rr - 0.03, hy - rr, zz, zz + 0.05, faces="yZ")
+    B.thing("roof_intake", "machine", (hx, hy - 1.15, zr + 1.3), 0.0, what="air_intake")
+    B.thing("roof_stack", "machine", (40.0, 8.9, zr + 1.5), 0.0, what="vent_stack")
+    B.spot("roof_stack_spot", "view", (40.0, 7.9, zr), 180.0)
 
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)

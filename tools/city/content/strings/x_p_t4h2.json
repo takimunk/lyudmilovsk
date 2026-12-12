@@ -1098,5 +1098,805 @@
   "ru": "Простыня легла в стопку ровно, как в магазине. Нина Павловна, зайдя за мылом, заметила: «Ну вот, а говорили, без сушилки нельзя». И дала мне печенья.",
   "en": "The sheet lay in the pile as straight as in a shop. Nina Pavlovna, who had come in for soap, remarked: \"There, and they said you can't manage without the dryer.\" And she gave me some biscuits.",
   "ja": "シーツは店のようにきちんと山に収まった。石けんを買いに来たニーナ・パヴロヴナが言った。「ほらね、乾燥機なしじゃ無理だなんて言っていたのに」。そしてビスケットをくれた。"
+ },
+ "city.rcb.p.listen": {
+  "ru": "E — прислушаться к двери",
+  "en": "E — listen at the door",
+  "ja": "E：ドアに耳を澄ます"
+ },
+ "city.rcb.p.flatdoor": {
+  "ru": "E — постучать в открытую дверь",
+  "en": "E — knock on the open door",
+  "ja": "E：開いたドアをノックする"
+ },
+ "city.rcb.p.winseat": {
+  "ru": "E — сесть в угол у окон",
+  "en": "E — sit in the window corner",
+  "ja": "E：窓際の角に座る"
+ },
+ "city.rcb.p.typewriter": {
+  "ru": "E — сесть за машинку",
+  "en": "E — sit at the typewriter",
+  "ja": "E：タイプライターに向かう"
+ },
+ "city.rcb.p.draft": {
+  "ru": "E — прочесть черновик",
+  "en": "E — read the draft",
+  "ja": "E：草稿を読む"
+ },
+ "city.rcb.p.terminal": {
+  "ru": "E — взглянуть на терминал",
+  "en": "E — look at the terminal",
+  "ja": "E：端末を見る"
+ },
+ "city.rcb.p.printout": {
+  "ru": "E — полистать распечатку",
+  "en": "E — leaf through the printout",
+  "ja": "E：プリントアウトをめくる"
+ },
+ "city.rcb.p.pages": {
+  "ru": "E — читать листы на верёвке",
+  "en": "E — read the pages on the string",
+  "ja": "E：ひもに干した原稿を読む"
+ },
+ "city.rcb.p.books": {
+  "ru": "E — посмотреть книги",
+  "en": "E — look at the books",
+  "ja": "E：本を眺める"
+ },
+ "city.rcb.p.teachair": {
+  "ru": "E — присесть к чаю",
+  "en": "E — sit down to tea",
+  "ja": "E：お茶の席に座る"
+ },
+ "city.rcb.p.pram": {
+  "ru": "E — заглянуть в коляску",
+  "en": "E — look into the pram",
+  "ja": "E：乳母車をのぞく"
+ },
+ "city.rcb.p.mittens": {
+  "ru": "E — посмотреть варежки",
+  "en": "E — look at the mittens",
+  "ja": "E：手袋を見る"
+ },
+ "city.rcb.p.bench3": {
+  "ru": "E — сесть на скамью у стекла",
+  "en": "E — sit on the bench by the glass",
+  "ja": "E：ガラス際のベンチに座る"
+ },
+ "city.rcb.p.geraniums": {
+  "ru": "E — полить герань",
+  "en": "E — water the geraniums",
+  "ja": "E：ゼラニウムに水をやる"
+ },
+ "city.rcb.p.notice": {
+  "ru": "E — читать записки",
+  "en": "E — read the notes",
+  "ja": "E：貼り紙を読む"
+ },
+ "city.rcb.p.duty": {
+  "ru": "E — сесть в кресло дежурной",
+  "en": "E — sit in the duty chair",
+  "ja": "E：当番の椅子に座る"
+ },
+ "city.rcb.p.dutybook": {
+  "ru": "E — полистать журнал дежурств",
+  "en": "E — leaf through the duty book",
+  "ja": "E：当番日誌をめくる"
+ },
+ "city.rcb.p.radio": {
+  "ru": "E — покрутить ручку радио",
+  "en": "E — turn the radio's knob",
+  "ja": "E：ラジオのつまみを回す"
+ },
+ "city.rcb.duty.m": {
+  "ru": "Кресло ещё тёплое: с шести утра здесь сидела Алмаз Жаксыбекова с вязанием. Отсюда видно и улицу, и лестницу — ни один почтальон не проскочит.",
+  "en": "The chair is still warm: Almaz Zhaksybekova sat here with her knitting from six. From here you see both the street and the stair; no postman slips past.",
+  "ja": "椅子はまだ温かい。朝六時から、アルマズ・ジャクスイベコワが編み物をしながらここに座っていた。通りも階段も見渡せて、郵便配達はひとりも見逃さない。"
+ },
+ "city.rcb.duty.d": {
+  "ru": "После обеда кресло — Агнешки Моро. На подлокотнике её очки и кроссворд, где не хватает одного слова: «маяк», пять букв по горизонтали.",
+  "en": "After lunch the chair is Agnieszka Moreau's. On the armrest her glasses and a crossword missing one word: \"lighthouse\", across.",
+  "ja": "昼過ぎ、この椅子はアグニェシュカ・モローのもの。肘掛けに眼鏡と、一語だけ埋まらないクロスワード。横のカギ、「灯台」。"
+ },
+ "city.rcb.duty.e": {
+  "ru": "Вечером в кресле сидит Нино Фонтен и смотрит, как зажигается стеклянный барабан лестницы: этаж за этажом, будто кто-то поднимается со свечой.",
+  "en": "In the evening Nino Fontaine sits here and watches the glass stair drum light up floor by floor, as if someone were climbing with a candle.",
+  "ja": "夕方はニノ・フォンテーヌが座り、ガラスの階段塔に明かりが灯るのを眺める。一階ずつ、まるで誰かがろうそくを持って上っていくように。"
+ },
+ "city.rcb.duty.n": {
+  "ru": "Ночью кресло пустое, на спинке шаль. Барабан светится над тёмной улицей, как маяк. Тихо, только радио шепчет само себе.",
+  "en": "At night the chair is empty, a shawl over its back. The drum glows above the dark street like a lighthouse. Quiet, only the radio whispering to itself.",
+  "ja": "夜、椅子は空っぽで、背にショールが掛かっている。階段塔は暗い通りの上で灯台のように光る。静かで、ラジオだけが独り言を囁いている。"
+ },
+ "city.rcb.radio.m": {
+  "ru": "«Маяк» передаёт прогноз: ветер с моря, к обеду прояснится. Алмаз всегда делает погромче на прогнозе.",
+  "en": "The radio gives the forecast: wind off the sea, clearing by lunchtime. Almaz always turns it up for the forecast.",
+  "ja": "ラジオの天気予報。海からの風、昼までには晴れる。アルマズは予報のときだけ必ず音を大きくする。"
+ },
+ "city.rcb.radio.d": {
+  "ru": "Концерт по заявкам. Кто-то из дома заказал вальс «для соседки с четвёртого, которая поливает всем цветы».",
+  "en": "A request concert. Someone in the house has asked for a waltz \"for the neighbour on the fourth who waters everyone's flowers\".",
+  "ja": "リクエスト番組。この家の誰かがワルツを頼んでいた。「みんなの花に水をやってくれる四階のお隣さんへ」。"
+ },
+ "city.rcb.radio.e": {
+  "ru": "Вечерние новости, потом джаз. Ручка громкости обмотана изолентой — чтобы никто не крутил дальше половины.",
+  "en": "The evening news, then jazz. The volume knob is wrapped in tape so that nobody turns it past halfway.",
+  "ja": "夜のニュース、それからジャズ。音量のつまみには絶縁テープが巻いてあって、半分より先へは回せない。"
+ },
+ "city.rcb.radio.n": {
+  "ru": "Ночью радио еле слышно шипит между станциями. Дежурные выключать его не велят: «Так дому не страшно».",
+  "en": "At night the radio hisses faintly between stations. The ladies on duty won't have it switched off: \"That way the house isn't scared.\"",
+  "ja": "夜、ラジオは局と局のあいだでかすかにざあざあ鳴っている。当番の女性たちは消させない。「こうしていれば家が怖がらないから」。"
+ },
+ "city.rcb.dutybook.1": {
+  "ru": "Журнал дежурств: «7:05 — Алехандро с собакой на прогулку. 7:40 — обратно, собака в грязи по уши. Пол помыла. А. Ж.»",
+  "en": "The duty book: \"7:05 Alejandro and the dog out. 7:40 back, the dog muddy to the ears. Mopped the floor. A. Zh.\"",
+  "ja": "当番日誌。「七時五分、アレハンドロと犬が散歩へ。七時四十分、帰宅。犬は耳まで泥だらけ。床を拭いた。A・Zh」"
+ },
+ "city.rcb.dutybook.2": {
+  "ru": "«Почтальон в 10:20. Квартире 3-01 бандероль из редакции, тяжёлая. Отдала лично Илзе. А. М.»",
+  "en": "\"Postman at 10:20. A parcel for flat 3-01 from the editors, heavy. Handed to Ilze in person. A. M.\"",
+  "ja": "「十時二十分、郵便。三〇一号室に編集部から重い小包。イルゼ本人に手渡し。A・M」"
+ },
+ "city.rcb.dutybook.3": {
+  "ru": "«В 3:50 через холл прошёл Хироси с удочками. В 0:40 вернулась Река со смены. Дом не спал ни минуты. Н. Ф.»",
+  "en": "\"3:50 Hiroshi through the hall with his rods. 0:40 Réka back from her shift. The house did not sleep a minute. N. F.\"",
+  "ja": "「三時五十分、ヒロシが釣り竿を持ってホールを通過。零時四十分、レーカが勤務から帰宅。家は一分も眠らなかった。N・F」"
+ },
+ "city.rcb.dutybook.4": {
+  "ru": "«Мальчишки катались по перилам барабана. Сделано внушение. Перила протёрты. А. Ж.»",
+  "en": "\"Boys sliding down the drum's banister. Spoken to. Banister wiped. A. Zh.\"",
+  "ja": "「男の子たちが階段塔の手すりを滑っていた。注意済み。手すりは拭いた。A・Zh」"
+ },
+ "city.rcb.dutybook.5": {
+  "ru": "«В холле опять чья-то варежка. Красная, левая. Положила на батарею на втором. А. М.»",
+  "en": "\"Another mitten in the hall. Red, a left one. Put it on the radiator on the second. A. M.\"",
+  "ja": "「ホールにまた誰かの手袋。赤、左手。二階の暖房の上に置いた。A・M」"
+ },
+ "city.rcb.house.1": {
+  "ru": "«Мытьё стекла барабана — в субботу. Кто боится высоты, приносите вёдра и пироги». Подпись: совет дома.",
+  "en": "\"Washing the drum's glass on Saturday. Those afraid of heights, bring buckets and pies.\" Signed: the house committee.",
+  "ja": "「土曜日は階段塔のガラス拭き。高いところが怖い人はバケツとピロシキを持ってきてください」。署名、住宅委員会。"
+ },
+ "city.rcb.house.2": {
+  "ru": "«Горячей воды не будет во вторник с 9 до 15. Просим не обижаться на трубы — они старые, как мы».",
+  "en": "\"No hot water on Tuesday from 9 to 15. Please don't be cross with the pipes: they are old, like us.\"",
+  "ja": "「火曜日の九時から十五時までお湯が出ません。配管を責めないでください。私たちと同じで年寄りなのです」"
+ },
+ "city.rcb.house.3": {
+  "ru": "«Кто взял стремянку из велосипедной — верните, пожалуйста. Её ждут на четвёртом, у герани».",
+  "en": "\"Whoever took the stepladder from the bike room, please bring it back. It is wanted on the fourth, by the geraniums.\"",
+  "ja": "「自転車置き場の脚立を持っていった方、返してください。四階のゼラニウムのところで待っています」"
+ },
+ "city.rcb.house.4": {
+  "ru": "«Тише после 23:00! И до 11:00 у квартиры 3-01 — там спит программист». Ниже приписка: «Спасибо. С.»",
+  "en": "\"Quiet after 23:00! And before 11:00 by flat 3-01: a programmer sleeps there.\" Added below: \"Thank you. S.\"",
+  "ja": "「二十三時以降はお静かに！ 三〇一号室の前は十一時まで。プログラマーが寝ています」。下に書き足し。「ありがとう。S」"
+ },
+ "city.rcb.house.5": {
+  "ru": "Объявление фломастером, детским почерком: «Меняю два вкладыша на один синий мелок. Норико, 2-02».",
+  "en": "A notice in felt-tip, in a child's hand: \"Will swap two gum wrappers for one blue crayon. Noriko, 2-02.\"",
+  "ja": "子どもの字でフェルトペンの貼り紙。「ガムのおまけ二枚と青いクレヨン一本を交換します。典子、二〇二」"
+ },
+ "city.rcb.pram.1": {
+  "ru": "Зелёная коляска, старше половины дома. Ребёнка в ней не возят лет сорок: внутри мешок картошки и сумка с бельём. Это тележка Алмаз Жаксыбековой из 1-09.",
+  "en": "A green pram older than half the house. No baby has ridden in it for forty years: inside, a sack of potatoes and a bag of washing. It is Almaz Zhaksybekova's cart, from 1-09.",
+  "ja": "家の半分より古い緑の乳母車。もう四十年、赤ん坊は乗っていない。中にはじゃがいもの袋と洗濯物の包み。一〇九号室のアルマズ・ジャクスイベコワの荷車だ。"
+ },
+ "city.rcb.pram.2": {
+  "ru": "На ручке записка: «Не трогать! Не брошено — стоит. А. Ж.» Колёса смазаны, не скрипят. За коляской явно следят.",
+  "en": "A note on the handle: \"Do not touch! Not abandoned, parked. A. Zh.\" The wheels are oiled and silent. Someone clearly looks after it.",
+  "ja": "取っ手にメモ。「さわらないで！ 捨てたのではなく、置いてあるのです。A・Zh」。車輪は油が差してあって、きしまない。ちゃんと手入れされている。"
+ },
+ "city.rcb.pram.rain": {
+  "ru": "Под капюшоном коляски сохнет чей-то зонт. Алмаз пускает его туда только в дождь.",
+  "en": "Someone's umbrella is drying under the pram's hood. Almaz only lets it in there when it rains.",
+  "ja": "乳母車の幌の下で誰かの傘が乾かしてある。雨の日だけ、アルマズはそこを貸してくれる。"
+ },
+ "city.rcb.mittens.1": {
+  "ru": "На батарее сохнут варежки: синие, жёлтые, зелёные, белые — все парами, большим пальцем вверх. Девочки Коваленко со второго этажа вернулись с горки.",
+  "en": "Mittens drying on the radiator: blue, yellow, green, white, all in pairs, thumbs up. The Kovalenko girls from the second floor are back from sledging.",
+  "ja": "暖房の上で手袋が乾いている。青、黄、緑、白、どれも対になって、親指を上に。二階のコヴァレンコ家の娘たちがそり遊びから帰ってきたのだ。"
+ },
+ "city.rcb.mittens.2": {
+  "ru": "Одна варежка красная, без пары. Под ней бумажка: «Чья? Нашла в холле. А. М.» Никто не признаётся уже неделю.",
+  "en": "One mitten is red and has no partner. Under it a slip: \"Whose? Found in the hall. A. M.\" Nobody has owned up for a week.",
+  "ja": "一つだけ赤い手袋があって、相方がいない。下に紙切れ。「誰の？ ホールで拾いました。A・M」。もう一週間、名乗り出る人はいない。"
+ },
+ "city.rcb.mittens.cold": {
+  "ru": "Батарея горячая, варежки пахнут снегом и железом. От стекла тянет холодом, а здесь — как у печки.",
+  "en": "The radiator is hot and the mittens smell of snow and iron. Cold comes off the glass, but here it is like sitting by a stove.",
+  "ja": "暖房は熱く、手袋は雪と鉄のにおいがする。ガラスからは冷気が来るのに、ここだけはストーブのそばのようだ。"
+ },
+ "city.rcb.bike.1": {
+  "ru": "Синий велосипед Кофи Коваленко с детским сиденьем сзади. Сиденье давно мало обеим дочкам, но снимать его Кофи не хочет.",
+  "en": "Kofi Kovalenko's blue bicycle with a child seat on the back. Both his daughters outgrew the seat long ago, but Kofi won't take it off.",
+  "ja": "コフィ・コヴァレンコの青い自転車。後ろに子ども用の座席。娘たちはふたりとももう座れないのに、コフィは外そうとしない。"
+ },
+ "city.rcb.bike.2": {
+  "ru": "К раме бечёвкой привязана тетрадка «Пробег». Последняя запись: «До маяка и обратно — 14 км, ветер в лицо оба раза».",
+  "en": "A notebook marked \"Mileage\" is tied to the frame with string. The last entry: \"To the lighthouse and back, 14 km, headwind both ways.\"",
+  "ja": "フレームにひもで「走行記録」のノートが結んである。最後の記録。「灯台まで往復十四キロ。行きも帰りも向かい風」"
+ },
+ "city.rcb.bench3.m": {
+  "ru": "Скамья у стекла. По утрам здесь пишет Илзе Мансур: дома спит Сёрен, а машинка стучит громче будильника. На скамье её карандаш и две книжки.",
+  "en": "The bench by the glass. In the mornings Ilze Mansour writes here: Søren is asleep at home and the typewriter is louder than an alarm clock. Her pencil and two books lie on the bench.",
+  "ja": "ガラス際のベンチ。朝はイルゼ・マンスールがここで書く。家ではセーレンが寝ていて、タイプライターは目覚まし時計よりうるさいからだ。ベンチには彼女の鉛筆と本が二冊。"
+ },
+ "city.rcb.bench3.d": {
+  "ru": "Отсюда барабан — как стеклянная банка с городом внутри: внизу улица, вверху чайки. На стекле детская ладошка — на уровне колена.",
+  "en": "From here the drum is like a glass jar with the town inside: the street below, gulls above. A child's handprint on the glass, at knee height.",
+  "ja": "ここから見ると階段塔は町の入ったガラス瓶のようだ。下に通り、上にカモメ。ガラスには膝の高さに子どもの手形。"
+ },
+ "city.rcb.bench3.e": {
+  "ru": "Вечером на скамью приходят соседи с чаем. Кто-то оставил на сиденье фантик, сложенный корабликом.",
+  "en": "In the evening neighbours come to the bench with their tea. Someone has left a sweet wrapper folded into a little boat on the seat.",
+  "ja": "夕方には近所の人がお茶を持ってこのベンチに来る。誰かが座面に、舟の形に折った飴の包み紙を置いていった。"
+ },
+ "city.rcb.bench3.n": {
+  "ru": "Ночью скамья холодная, зато видно всё море огней. С улицы барабан светится — с моря его, говорят, принимают за маяк.",
+  "en": "At night the bench is cold, but you see the whole sea of lights. The drum glows over the street; from the sea, they say, it is taken for a lighthouse.",
+  "ja": "夜のベンチは冷たいが、光の海がまるごと見える。階段塔は通りの上で光り、海からは灯台と間違えられるという。"
+ },
+ "city.rcb.gera.1": {
+  "ru": "Полил герань Нино Фонтен: девять горшков на подоконнике барабана, красные и розовые. На каждом бумажка с именем — «Сонечка», «Капитан», «Вредина»…",
+  "en": "Watered Nino Fontaine's geraniums: nine pots on the drum's sill, red and pink. Each has a slip with a name: \"Sunny\", \"Captain\", \"Little Pest\"...",
+  "ja": "ニノ・フォンテーヌのゼラニウムに水をやった。階段塔の窓台に鉢が九つ、赤とピンク。どの鉢にも名札がある。「おひさま」「船長」「いじわるさん」……"
+ },
+ "city.rcb.gera.2": {
+  "ru": "Монстера тянется к свету через всю площадку. Под лейкой записка: «Кто полил — спасибо. Не больше полстакана! Н. Ф., 4-05».",
+  "en": "The monstera reaches for the light across the whole landing. Under the watering can a note: \"Thank you, whoever watered. No more than half a glass! N. F., 4-05.\"",
+  "ja": "モンステラが踊り場いっぱいに光へ伸びている。じょうろの下にメモ。「水をくれた方、ありがとう。コップ半分まで！ N・F、四〇五」"
+ },
+ "city.rcb.gera.warm": {
+  "ru": "Земля пересохла, листья повисли. Вода уходит в горшки с тихим шипением, и герань благодарно выпрямляется.",
+  "en": "The soil has dried out and the leaves droop. The water sinks into the pots with a soft hiss and the geraniums straighten up gratefully.",
+  "ja": "土が乾いて葉がしおれていた。水がしゅっと小さな音を立てて鉢に染みこみ、ゼラニウムはありがたそうに背を伸ばす。"
+ },
+ "city.rcb.note1.1": {
+  "ru": "«Коляску на площадке не трогать! А. Ж., 1-09»",
+  "en": "\"Do not touch the pram on the landing! A. Zh., 1-09\"",
+  "ja": "「踊り場の乳母車にさわらないで！ A・Zh、一〇九」"
+ },
+ "city.rcb.note1.2": {
+  "ru": "«Кто потерял ключ с брелоком-рыбкой — он у меня. Г. Шнайдер, 1-08»",
+  "en": "\"Whoever lost a key with a little fish on the ring, I have it. G. Schneider, 1-08\"",
+  "ja": "「魚のキーホルダーの鍵を落とした方、私が預かっています。G・シュナイダー、一〇八」"
+ },
+ "city.rcb.note2.1": {
+  "ru": "Детским почерком: «Варежки сушить можно. Носки нельзя! Лусия и Норико»",
+  "en": "In a child's hand: \"Mittens may be dried here. Socks may not! Lucía and Noriko\"",
+  "ja": "子どもの字で。「手袋は乾かしてよし。靴下はだめ！ ルシアと典子」"
+ },
+ "city.rcb.note2.2": {
+  "ru": "«Продаю детское велосиденье. Почти новое». Зачёркнуто. Ниже: «Не продаю. К. К.»",
+  "en": "\"For sale: a bicycle child seat, nearly new.\" Crossed out. Below: \"Not for sale. K. K.\"",
+  "ja": "「子ども用自転車座席売ります。ほぼ新品」。線で消してある。その下に。「売りません。K・K」"
+ },
+ "city.rcb.note3.1": {
+  "ru": "Напечатано на машинке: «Пожалуйста, не звоните в 3-01 до полудня. Стучите тихо. Илзе». Ниже от руки: «И после полуночи не стучите громко — работаю. Сёрен».",
+  "en": "Typed: \"Please don't ring at 3-01 before noon. Knock softly. Ilze.\" Below, by hand: \"And don't knock loudly after midnight either: I'm working. Søren.\"",
+  "ja": "タイプで。「正午までは三〇一のベルを鳴らさないでください。ノックはそっと。イルゼ」。下に手書きで。「真夜中過ぎも大きくノックしないで。仕事中。セーレン」"
+ },
+ "city.rcb.note3.2": {
+  "ru": "«В субботу на рыбалку с Тиагу. Кто хочет — в 4 утра у почтовых ящиков. Санне, 3-02»",
+  "en": "\"Fishing with Tiago on Saturday. Anyone who wants to come: 4 a.m. by the letter boxes. Sanne, 3-02\"",
+  "ja": "「土曜日はティアゴと釣りへ。来たい人は朝四時に郵便受けの前へ。サンネ、三〇二」"
+ },
+ "city.rcb.note4.1": {
+  "ru": "«График полива: пн — Нино, вт — Нино, ср — Нино…» и так до воскресенья. Внизу: «Если меня не будет — полейте! 4-05»",
+  "en": "\"Watering rota: Mon, Nino; Tue, Nino; Wed, Nino...\" and so on to Sunday. Below: \"If I'm away, water them! 4-05\"",
+  "ja": "「水やり当番。月、ニノ。火、ニノ。水、ニノ……」と日曜まで続く。下に。「留守のときは水をやってね！ 四〇五」"
+ },
+ "city.rcb.note4.2": {
+  "ru": "«У скамьи на третьей площадке — обмен книгами. Берите, читайте, приносите свои. Н. Ф.»",
+  "en": "\"By the bench on the third landing: a book swap. Take one, read it, bring your own. N. F.\"",
+  "ja": "「三階の踊り場のベンチで本の交換会。持っていって、読んで、自分の本も置いていってね。N・F」"
+ },
+ "city.rcb.d302.1": {
+  "ru": "Латунная табличка: «Т. Тот · С. Бондаренко». Под звонком бумажка: «Звонок не работает. Стучите в ритме вальса».",
+  "en": "A brass plate: \"T. Toth · S. Bondarenko\". Under the bell a slip: \"The bell is broken. Knock in waltz time.\"",
+  "ja": "真鍮の表札。「T・トート ・ S・ボンダレンコ」。呼び鈴の下に紙切れ。「ベルは壊れています。ワルツのリズムでノックを」"
+ },
+ "city.rcb.d302.m": {
+  "ru": "За дверью шёпот и звяканье термоса: Тиагу собирается в море. Санне что-то диктует ему вслед — то ли список покупок, то ли стихи.",
+  "en": "Whispers and the clink of a thermos behind the door: Tiago is getting ready for the sea. Sanne dictates something after him, a shopping list or a poem.",
+  "ja": "ドアの向こうでささやき声と魔法瓶の音。ティアゴが海へ出る支度をしている。サンネが後ろから何か読み上げている。買い物の一覧か、詩か。"
+ },
+ "city.rcb.d302.w": {
+  "ru": "За дверью тихо, только закипает чайник. По выходным Тиагу в море не ходит, но встаёт всё равно в четыре.",
+  "en": "Quiet behind the door, only a kettle coming to the boil. At weekends Tiago doesn't go to sea, but he still gets up at four.",
+  "ja": "ドアの向こうは静かで、やかんが沸きかけているだけ。週末はティアゴも海に出ないが、それでも四時に起きる。"
+ },
+ "city.rcb.d302.d": {
+  "ru": "Слышно, как Санне стучит на машинке. Иногда стук замолкает, и за стеной, в 3-01, начинает стучать другая машинка — будто отвечает.",
+  "en": "You hear Sanne at her typewriter. Now and then it stops, and through the wall in 3-01 another typewriter starts up, as if answering.",
+  "ja": "サンネのタイプライターの音が聞こえる。ときどき音がやむと、壁の向こうの三〇一で別のタイプライターが鳴りだす。返事をするように。"
+ },
+ "city.rcb.d302.a": {
+  "ru": "Кто-то разучивает гаммы на старом пианино: Тиагу вернулся с моря. Одна клавиша западает, и гамма каждый раз спотыкается на «фа».",
+  "en": "Someone practises scales on an old piano: Tiago is back from the sea. One key sticks, and every time the scale trips on F.",
+  "ja": "誰かが古いピアノで音階を練習している。ティアゴが海から帰ったのだ。鍵盤が一つ戻らず、音階は毎回「ファ」でつまずく。"
+ },
+ "city.rcb.d302.n": {
+  "ru": "За дверью темно и тихо: оба жаворонка спят с девяти. Только часы с кукушкой отсчитывают четверти.",
+  "en": "Dark and quiet behind the door: both larks have been asleep since nine. Only a cuckoo clock counts the quarters.",
+  "ja": "ドアの向こうは暗く静か。早起きのふたりは九時から眠っている。鳩時計だけが十五分ごとに時を数える。"
+ },
+ "city.rcb.d308.1": {
+  "ru": "Табличка: «Х. Руссо · Р. Хендерсон». На ручке висит ведёрко для наживки, на коврике — песок.",
+  "en": "A plate: \"H. Rousseau · R. Henderson\". A bait bucket hangs on the handle; there is sand on the mat.",
+  "ja": "表札。「H・ルソー ・ R・ヘンダーソン」。取っ手に餌のバケツ、マットには砂。"
+ },
+ "city.rcb.d308.m": {
+  "ru": "Звенит будильник и тут же глохнет под ладонью. Шаги на цыпочках, шёпот: «Спи, спи». Хироси уходит в море.",
+  "en": "An alarm rings and is smothered at once under a palm. Steps on tiptoe, a whisper: \"Sleep, sleep.\" Hiroshi is off to sea.",
+  "ja": "目覚ましが鳴り、すぐに手のひらで止められる。つま先立ちの足音、ささやき声。「寝てて、寝てて」。ヒロシが海へ出ていく。"
+ },
+ "city.rcb.d308.d": {
+  "ru": "Тишина. На двери записка карандашом: «Река спит после смены. Не стучать!»",
+  "en": "Silence. A pencilled note on the door: \"Réka is asleep after her shift. Do not knock!\"",
+  "ja": "しんとしている。ドアに鉛筆のメモ。「レーカは夜勤明けで寝ています。ノック禁止！」"
+ },
+ "city.rcb.d308.a": {
+  "ru": "Из-под двери тянет жареной рыбой. Хироси вернулся с уловом, Река только проснулась: у них сейчас и завтрак, и ужин.",
+  "en": "The smell of fried fish under the door. Hiroshi is back with his catch and Réka has just woken: it is breakfast and supper for them at once.",
+  "ja": "ドアの下から焼き魚のにおい。ヒロシが釣果を持って帰り、レーカは起きたばかり。ふたりにとっては朝ごはんで夕ごはんだ。"
+ },
+ "city.rcb.d308.e": {
+  "ru": "За дверью один голос: Хироси спорит с радио о завтрашней погоде. Река на смене до полуночи.",
+  "en": "One voice behind the door: Hiroshi arguing with the radio about tomorrow's weather. Réka is on shift till midnight.",
+  "ja": "ドアの向こうに声がひとつ。ヒロシがラジオと明日の天気について言い合っている。レーカは真夜中まで勤務だ。"
+ },
+ "city.rcb.d308.n": {
+  "ru": "Поворот ключа, сумка на пол, шёпотом: «Я дома». Река вернулась со станции. Скоро здесь снова зазвенит будильник.",
+  "en": "A key turns, a bag hits the floor, a whisper: \"I'm home.\" Réka is back from the station. Soon the alarm will ring here again.",
+  "ja": "鍵の回る音、床に置かれる鞄、ささやき声。「ただいま」。レーカが駅から帰ってきた。もうすぐここでまた目覚ましが鳴る。"
+ },
+ "city.rcb.d310.1": {
+  "ru": "Табличка: «А. Гелашвили · А. Моро». Под ней вторая, поменьше, нарисованная ребёнком: «И СОБАКА».",
+  "en": "A plate: \"A. Gelashvili · A. Moreau\". Under it a second, smaller one drawn by a child: \"AND THE DOG\".",
+  "ja": "表札。「A・ゲラシュヴィリ ・ A・モロー」。その下に子どもが描いた小さな札。「と、いぬ」"
+ },
+ "city.rcb.d310.m": {
+  "ru": "Когти стучат по полу, поводок звякает о дверь. Собака уже ждёт, а Алехандро ещё ищет вторую калошу.",
+  "en": "Claws tap on the floor, the lead jingles against the door. The dog is ready; Alejandro is still looking for his other galosh.",
+  "ja": "爪が床を打ち、引き綱がドアに当たってちゃりんと鳴る。犬はもう待っているのに、アレハンドロはまだ片方のオーバーシューズを探している。"
+ },
+ "city.rcb.d310.w1": {
+  "ru": "Тихо. Алехандро с собакой на утренней прогулке. Агнешка ставит чайник к их возвращению.",
+  "en": "Quiet. Alejandro and the dog are out on the morning walk. Agnieszka puts the kettle on for their return.",
+  "ja": "静か。アレハンドロと犬は朝の散歩中。アグニェシュカがふたりの帰りに合わせてやかんを火にかける。"
+ },
+ "city.rcb.d310.d": {
+  "ru": "Два старых голоса читают вслух шахматную задачу: «Конь на е5… Нет, это не мат». Собака вздыхает под дверью.",
+  "en": "Two old voices read a chess problem aloud: \"Knight to e5... No, that's not mate.\" The dog sighs by the door.",
+  "ja": "年老いた声がふたつ、チェスの詰め問題を読み上げている。「ナイトをe5へ……いや、詰みじゃない」。犬がドアの内側でため息をつく。"
+ },
+ "city.rcb.d310.w2": {
+  "ru": "Квартира пустая и тёмная: вечерняя прогулка с собакой. Агнешка ходит с ними, когда сухо.",
+  "en": "The flat is empty and dark: the evening walk with the dog. Agnieszka goes along when it is dry.",
+  "ja": "部屋は空っぽで暗い。犬の夕方の散歩だ。乾いた日にはアグニェシュカも一緒に行く。"
+ },
+ "city.rcb.d310.n": {
+  "ru": "За дверью мерное сопение: собака спит на коврике у самой двери, носом к щели.",
+  "en": "Steady snuffling behind the door: the dog sleeps on the mat right by it, nose to the crack.",
+  "ja": "ドアの向こうで規則正しい寝息。犬がドアのすぐ内側のマットで、すき間に鼻を向けて眠っている。"
+ },
+ "city.rcb.d201.1": {
+  "ru": "Табличка: «Л. Кан · К. Соколов». На двери наклейка с гитарой и маркером: «Репетиции до 22:00. Честно».",
+  "en": "A plate: \"L. Kang · K. Sokolov\". A guitar sticker on the door and, in marker: \"Rehearsals until 22:00. Honest.\"",
+  "ja": "表札。「L・カン ・ K・ソコロフ」。ドアにギターのステッカーと、マーカーで。「練習は二十二時まで。ほんとに」"
+ },
+ "city.rcb.d201.m": {
+  "ru": "За дверью сонная тишина. Здесь живут совы: Лихуа ложится под утро, Кваме — когда она начинает зевать.",
+  "en": "Sleepy silence behind the door. Owls live here: Lihua goes to bed towards morning, Kwame when she starts yawning.",
+  "ja": "ドアの向こうは眠たげな静けさ。ここは夜型のふたりの家。リーホアは明け方に寝て、クワメは彼女があくびを始めたら寝る。"
+ },
+ "city.rcb.d201.d": {
+  "ru": "Кваме повторяет одну и ту же фразу на бас-гитаре, раз двадцать, пока она не начинает звучать как дождь по крыше.",
+  "en": "Kwame plays the same phrase on the bass twenty times over, until it starts to sound like rain on a roof.",
+  "ja": "クワメがベースで同じフレーズを二十回も繰り返す。やがてそれは屋根を打つ雨のように聞こえてくる。"
+ },
+ "city.rcb.d201.e": {
+  "ru": "Двое смеются, звякают тарелки, гитара отложена. Кто-то вслух выбирает, какую пластинку поставить.",
+  "en": "Two people laughing, plates clinking, the guitar put away. Someone is deciding out loud which record to put on.",
+  "ja": "ふたりの笑い声、皿の触れ合う音。ギターは置かれている。どのレコードをかけるか、誰かが声に出して選んでいる。"
+ },
+ "city.rcb.d201.n": {
+  "ru": "Тихо-тихо играет пластинка. Лихуа не спит: слышно, как она переворачивает страницы и подпевает без слов.",
+  "en": "A record plays very softly. Lihua is awake: you hear her turn pages and hum along without words.",
+  "ja": "レコードがごく小さく鳴っている。リーホアは起きている。ページをめくる音と、言葉のない鼻歌が聞こえる。"
+ },
+ "city.rcb.m.door.m": {
+  "ru": "Дверь приоткрыта, к ней кнопкой приколот листок: «Открыто. Стучите тихо — Сёрен спит. Я пишу. И.»",
+  "en": "The door is ajar, a sheet pinned to it: \"Open. Knock softly: Søren is asleep. I'm writing. I.\"",
+  "ja": "ドアは少し開いていて、画びょうで紙が留めてある。「開いています。そっとノックを。セーレンが寝ています。私は書いています。I」"
+ },
+ "city.rcb.m.door.d": {
+  "ru": "Дверь распахнута, из квартиры пахнет чаем и копиркой. Где-то внутри стрекочет машинка и замолкает.",
+  "en": "The door stands wide open; the flat smells of tea and carbon paper. Somewhere inside a typewriter chatters and falls silent.",
+  "ja": "ドアは開け放たれ、部屋からお茶とカーボン紙のにおい。奥のどこかでタイプライターがかたかた鳴り、ふっと止む。"
+ },
+ "city.rcb.m.door.e": {
+  "ru": "Дверь открыта: Илзе любит, когда из коридора слышно дом. Сёрен только теперь проснулся по-настоящему — он сова.",
+  "en": "The door is open: Ilze likes to hear the house from the corridor. Only now is Søren properly awake; he is an owl.",
+  "ja": "ドアは開いている。イルゼは廊下から家の音が聞こえるのが好きなのだ。夜型のセーレンは、今ようやくちゃんと目を覚ました。"
+ },
+ "city.rcb.m.door.n": {
+  "ru": "Дверь открыта на ширину ладони. Внутри горит одна лампа и тихо щёлкают клавиши: Сёрен работает по ночам.",
+  "en": "The door is open a hand's width. Inside one lamp burns and keys click softly: Søren works at night.",
+  "ja": "ドアは手のひらひとつ分だけ開いている。中でランプがひとつ灯り、キーがそっと鳴る。セーレンは夜に働く。"
+ },
+ "city.rcb.m.seat.m": {
+  "ru": "Угол, где лента окон заворачивает за дом. Отсюда видны сразу две улицы: на одной разгружают хлеб, на другой открывают киоск.",
+  "en": "The corner where the ribbon of windows turns round the house. Two streets at once from here: on one they unload bread, on the other a kiosk opens.",
+  "ja": "帯のような窓が家の角を曲がるところ。ここから通りが二本同時に見える。一本ではパンを降ろし、もう一本ではキオスクが店を開ける。"
+ },
+ "city.rcb.m.seat.d": {
+  "ru": "Солнце идёт вдоль ленты окон, и тень рамы ползёт по подушкам. Илзе говорит, что по этой тени можно писать без часов.",
+  "en": "The sun travels along the ribbon of windows and the frame's shadow creeps over the cushions. Ilze says you can write by that shadow without a clock.",
+  "ja": "日差しが帯窓に沿って進み、窓枠の影がクッションの上を這う。この影があれば時計なしで書ける、とイルゼは言う。"
+ },
+ "city.rcb.m.seat.e": {
+  "ru": "Вечером угол красный от заката. Окна напротив зажигаются по одному, будто кто-то печатает их на машинке.",
+  "en": "In the evening the corner is red with the sunset. The windows opposite light up one by one, as if someone were typing them.",
+  "ja": "夕方、角は夕焼けで赤い。向かいの窓が一つずつ灯っていく。誰かがタイプで打ち出しているように。"
+ },
+ "city.rcb.m.seat.n": {
+  "ru": "Ночью в угловом окне две улицы фонарей сходятся в одну точку — прямо здесь. Сёрен называет это место «перекрёстком».",
+  "en": "At night, in the corner window, two streets of lamps meet in one point, right here. Søren calls this seat \"the crossroads\".",
+  "ja": "夜、角の窓では街灯の並ぶ二本の通りが一点で交わる。まさにここで。セーレンはこの場所を「交差点」と呼ぶ。"
+ },
+ "city.rcb.m.seat.rain": {
+  "ru": "Дождь бежит по ленте окон вбок, от ветра. Сидишь, как в рубке корабля.",
+  "en": "The rain runs sideways along the ribbon of windows in the wind. You sit as if on a ship's bridge.",
+  "ja": "雨が風に流されて帯窓を横に走る。船の操舵室に座っているようだ。"
+ },
+ "city.rcb.m.seat.cold": {
+  "ru": "Из угла чуть дует: Илзе заткнула щель шарфом. На стекле изнутри морозные папоротники.",
+  "en": "A slight draught from the corner: Ilze has stuffed the gap with a scarf. Frost ferns on the inside of the glass.",
+  "ja": "角からすきま風。イルゼがすき間にマフラーを詰めている。ガラスの内側に霜のシダ模様。"
+ },
+ "city.rcb.m.win.m": {
+  "ru": "Торцевое окно открывается со скрипом. Внизу угол улицы: дворник метёт, пахнет хлебом из магазина под домом.",
+  "en": "The end window opens with a creak. Below is the street corner: the yardman sweeping, the smell of bread from the shop downstairs.",
+  "ja": "妻側の窓がきしんで開く。下は通りの角。管理人が掃いていて、一階の店からパンのにおい。"
+ },
+ "city.rcb.m.win.d": {
+  "ru": "За окном угол дома, и лента соседских окон бежит дальше, за поворот. С моря тянет солью.",
+  "en": "Outside, the corner of the house; the neighbours' ribbon of windows runs on round the bend. Salt comes in off the sea.",
+  "ja": "窓の外は家の角。隣の帯窓が曲がり角の先へと続いていく。海から潮の香り。"
+ },
+ "city.rcb.m.win.n": {
+  "ru": "Ночью из окна слышно, как внизу запирают магазин и как далеко-далеко гудит корабль.",
+  "en": "At night you hear the shop being locked below and a ship's horn far, far away.",
+  "ja": "夜、窓から、下で店に鍵をかける音と、はるか遠くの船の汽笛が聞こえる。"
+ },
+ "city.rcb.m.type.1": {
+  "ru": "Машинка «Москва», зелёная. В каретке лист: «Глава шестая. Маяк на лестнице». Дальше пусто, только поля в карандашных пометках.",
+  "en": "A green \"Moskva\" typewriter. A sheet in the carriage: \"Chapter Six. The lighthouse on the stair.\" Below that, nothing; just margins full of pencil notes.",
+  "ja": "緑色の「モスクワ」タイプライター。紙が一枚挟まっている。「第六章　階段の灯台」。その先は白紙で、余白に鉛筆の書きこみだけ。"
+ },
+ "city.rcb.m.type.2": {
+  "ru": "Клавиша «ё» отломана и приклеена изолентой. Рядом карандашом: «Сёрен, не трогай — она так лучше печатает».",
+  "en": "One key has broken off and is taped back on. Beside it in pencil: \"Søren, leave it alone: it types better like that.\"",
+  "ja": "キーが一つ折れて、絶縁テープで留めてある。横に鉛筆で。「セーレン、さわらないで。このほうがよく打てるの」"
+ },
+ "city.rcb.m.type.3": {
+  "ru": "Перечитал пометки Илзе на полях: «Что стоит на площадках ночью? Я хожу мимо тысячу раз и уже ничего не вижу».",
+  "en": "I read Ilze's notes in the margin again: \"What stands on the landings at night? I've walked past a thousand times and see nothing any more.\"",
+  "ja": "余白のイルゼの書きこみを読み返した。「夜、踊り場には何がある？ 千回も通り過ぎて、もう何も見えなくなった」"
+ },
+ "city.rcb.m.type.4": {
+  "ru": "Отстучал для Илзе три строчки: коляска с картошкой, варежки на батарее, герань с именами. Машинка звенит в конце строки, как маленький маяк.",
+  "en": "I typed three lines for Ilze: the pram full of potatoes, the mittens on the radiator, the geraniums with names. The bell rings at each line's end like a little lighthouse.",
+  "ja": "イルゼのために三行打った。じゃがいもの乳母車、暖房の上の手袋、名前のついたゼラニウム。行の終わりでベルが鳴る。小さな灯台のように。"
+ },
+ "city.rcb.m.term.m": {
+  "ru": "Терминал выключен, экран тёмный. На нём бумажка: «НЕ ВЫКЛЮЧАТЬ ИЗ СЕТИ — СЧИТАЕТ». Сёрен спит до полудня.",
+  "en": "The terminal is off, its screen dark. A slip on it: \"DO NOT UNPLUG: COUNTING.\" Søren sleeps till noon.",
+  "ja": "端末は消えていて、画面は暗い。紙が貼ってある。「コンセントを抜くな　計算中」。セーレンは昼まで寝ている。"
+ },
+ "city.rcb.m.term.d": {
+  "ru": "На экране зелёные строчки бегут вверх. Сёрен пишет программу, которая по расписанию дома угадывает, кто сейчас идёт по лестнице.",
+  "en": "Green lines run up the screen. Søren is writing a program that guesses from the house's habits who is on the stair right now.",
+  "ja": "画面を緑の行が流れ上がっていく。家の暮らしの時刻表から、今誰が階段を上っているかを当てるプログラムを、セーレンは書いている。"
+ },
+ "city.rcb.m.term.e": {
+  "ru": "Экран светится, рядом остывший чай. Программа печатает: «ЭТАЖ 4. ШАГИ МЕДЛЕННЫЕ. ВЕРОЯТНО: Н. ФОНТЕН С ЛЕЙКОЙ».",
+  "en": "The screen glows beside a cold cup of tea. The program prints: \"FLOOR 4. SLOW STEPS. PROBABLY: N. FONTAINE WITH WATERING CAN.\"",
+  "ja": "画面が光り、そばに冷めたお茶。プログラムが打ち出す。「四階。ゆっくりした足音。推定、N・フォンテーヌ、じょうろを持って」"
+ },
+ "city.rcb.m.term.n": {
+  "ru": "Ночью терминал гудит громче холодильника. Сёрен печатает быстро и почти беззвучно, иногда смеётся сам с собой.",
+  "en": "At night the terminal hums louder than the fridge. Søren types fast and almost silently, laughing to himself now and then.",
+  "ja": "夜、端末は冷蔵庫よりうるさくうなる。セーレンは速く、ほとんど音を立てずに打ち、ときどきひとりで笑う。"
+ },
+ "city.rcb.m.term.l": {
+  "ru": "Экран погас на полуслове: Сёрен уснул, не дописав строку. Курсор мигает в темноте, как огонёк на воде.",
+  "en": "The screen went dark mid-word: Søren fell asleep before finishing the line. The cursor blinks in the dark like a light on the water.",
+  "ja": "言葉の途中で画面が暗くなった。セーレンは行を書き終えないまま眠ってしまった。暗がりでカーソルが水面の灯りのように点滅している。"
+ },
+ "city.rcb.m.print.1": {
+  "ru": "Распечатка на бумаге в зелёную полоску. Сверху: «ПРОГРАММА „ДОМ“. ВЫВОД ЗА НОЧЬ». Дальше колонки: время, этаж, «кто».",
+  "en": "A printout on green-barred paper. At the top: \"PROGRAM HOUSE. OUTPUT FOR THE NIGHT.\" Then columns: time, floor, \"who\".",
+  "ja": "緑の縞の用紙のプリントアウト。一番上に「プログラム〈家〉　夜間の出力」。その下に列。時刻、階、「誰」。"
+ },
+ "city.rcb.m.print.2": {
+  "ru": "«03:52 — ЭТАЖ 3 — ХИРОСИ (УДОЧКИ). 07:05 — ХОЛЛ — СОБАКА (И АЛЕХАНДРО)». Собаку программа явно уважает больше.",
+  "en": "\"03:52, FLOOR 3, HIROSHI (RODS). 07:05, HALL, DOG (AND ALEJANDRO).\" The program clearly thinks more of the dog.",
+  "ja": "「03:52　三階　ヒロシ（釣り竿）。07:05　ホール　犬（とアレハンドロ）」。プログラムは明らかに犬のほうを重んじている。"
+ },
+ "city.rcb.m.print.3": {
+  "ru": "Между колонками Сёрен вписал от руки: «Илзе пишет по утрам — 9:10, 9:40, 10:15 — третья площадка». Рядом сердце из нулей и единиц.",
+  "en": "Between the columns Søren has written by hand: \"Ilze writes in the mornings: 9:10, 9:40, 10:15, third landing.\" Beside it a heart made of zeros and ones.",
+  "ja": "列のあいだにセーレンの手書き。「イルゼは朝に書く。9:10、9:40、10:15、三階の踊り場」。横に0と1でできたハート。"
+ },
+ "city.rcb.m.print.4": {
+  "ru": "Последняя строка: «ОШИБКА: ЛЮДИ НЕ ХОДЯТ ПО РАСПИСАНИЮ». Сёрен подчеркнул её дважды и приписал: «И хорошо».",
+  "en": "The last line: \"ERROR: PEOPLE DO NOT KEEP TO SCHEDULE.\" Søren has underlined it twice and added: \"Good.\"",
+  "ja": "最後の行。「エラー　人は時刻表どおりに歩かない」。セーレンが二重線を引いて書き足している。「それでいい」"
+ },
+ "city.rcb.m.kettle.d": {
+  "ru": "Чайник на плите, над ним график двумя почерками: «Утро — моё. Ночь — твоя. Чай — общий». Налил себе чашку.",
+  "en": "The kettle on the stove, and above it a timetable in two hands: \"Mornings mine. Nights yours. Tea ours.\" I poured myself a cup.",
+  "ja": "コンロの上のやかん。その上に二人の筆跡の時間割。「朝は私の。夜はあなたの。お茶はふたりの」。一杯注いだ。"
+ },
+ "city.rcb.m.kettle.n": {
+  "ru": "Ночью чайник ставят тихо, чтобы не разбудить Илзе: свисток снят и висит на гвоздике. Чай крепкий, для сов.",
+  "en": "At night the kettle goes on quietly so as not to wake Ilze: the whistle is off and hangs on a nail. Strong tea, for owls.",
+  "ja": "夜はイルゼを起こさないよう、そっとやかんをかける。笛は外して釘に掛けてある。濃いお茶、夜型のための。"
+ },
+ "city.rcb.m.photo.1": {
+  "ru": "Фотография: Илзе и Сёрен на ступенях стеклянной лестницы, она в белом, он в свитере. Оба смеются над кем-то за кадром.",
+  "en": "A photograph: Ilze and Søren on the steps of the glass stair, she in white, he in a jumper. Both are laughing at someone out of the frame.",
+  "ja": "写真。ガラスの階段に立つイルゼとセーレン。彼女は白い服、彼はセーター。ふたりとも写真の外の誰かに笑っている。"
+ },
+ "city.rcb.m.photo.2": {
+  "ru": "На обороте: «3 сентября 2024. Свидетели — вся лестница. Собака Алехандро съела букет».",
+  "en": "On the back: \"3 September 2024. Witnesses: the whole stair. Alejandro's dog ate the bouquet.\"",
+  "ja": "裏に。「二〇二四年九月三日。証人は階段じゅうの人。アレハンドロの犬がブーケを食べた」"
+ },
+ "city.rcb.m.note.1": {
+  "ru": "Записка почерком Илзе: «Суп в холодильнике. Не ешь его холодным в три часа ночи. Ешь в два».",
+  "en": "A note in Ilze's hand: \"Soup in the fridge. Don't eat it cold at three in the morning. Eat it at two.\"",
+  "ja": "イルゼの字のメモ。「スープは冷蔵庫。夜中の三時に冷たいまま食べないで。二時に食べて」"
+ },
+ "city.rcb.m.note.2": {
+  "ru": "Печатными буквами Сёрена: «ЧАЙНИК ПОЧИНИЛ. СВИСТОК НА ГВОЗДЕ. ТЫ ОПЯТЬ ПИСАЛА НА ЛЕСТНИЦЕ, Я ВИДЕЛ В ПРОГРАММЕ».",
+  "en": "In Søren's capitals: \"FIXED THE KETTLE. WHISTLE ON THE NAIL. YOU WROTE ON THE STAIR AGAIN, I SAW IT IN THE PROGRAM.\"",
+  "ja": "セーレンの大文字で。「やかん直した。笛は釘に。また階段で書いてたね。プログラムで見たよ」"
+ },
+ "city.rcb.m.note.3": {
+  "ru": "«Сёрен, у Санне через стену новая глава. Она стучит быстрее меня. Разбуди меня в семь, срочно. И.»",
+  "en": "\"Søren, Sanne next door has a new chapter. She types faster than me. Wake me at seven, it's urgent. I.\"",
+  "ja": "「セーレン、壁の向こうのサンネが新しい章を書いてる。私より打つのが速い。七時に起こして、至急。I」"
+ },
+ "city.rcb.m.note.4": {
+  "ru": "«Илзе, я не допишу роман. Честно пробовал: получился бесконечный цикл. С.» Ниже: «Знаю. Спи».",
+  "en": "\"Ilze, I can't finish the novel. I honestly tried: it came out as an endless loop. S.\" Below: \"I know. Sleep.\"",
+  "ja": "「イルゼ、小説は書き上げられない。本気でやってみたけど、無限ループになった。S」。その下に。「知ってる。寝て」"
+ },
+ "city.rcb.m.note.5": {
+  "ru": "«Купи хлеба внизу. И спроси у Алмаз, чья красная варежка, — мне для главы».",
+  "en": "\"Get bread downstairs. And ask Almaz whose red mitten that is: I need it for the chapter.\"",
+  "ja": "「下でパンを買ってきて。それからアルマズに、赤い手袋が誰のか聞いて。章に要るの」"
+ },
+ "city.rcb.m.sofa.1": {
+  "ru": "Диван-кровать, на нём два пледа: аккуратно сложенный и скомканный. Легко угадать, кто встаёт в семь, а кто в полдень.",
+  "en": "A sofa bed with two blankets on it, one neatly folded and one in a heap. Easy to guess who gets up at seven and who at noon.",
+  "ja": "ソファベッドに毛布が二枚。きちんと畳んだのと、くしゃくしゃのと。七時に起きるのは誰で、昼に起きるのは誰か、すぐわかる。"
+ },
+ "city.rcb.m.sofa.2": {
+  "ru": "На подушке книжка обложкой вверх и наушники. Здесь спят по очереди, и чужую постель не трогают.",
+  "en": "On the pillow a book face down and a pair of headphones. They sleep here in turns, and nobody else lies down on it.",
+  "ja": "枕の上に伏せた本とヘッドホン。ここは交代で眠る場所で、他人が横になる寝床ではない。"
+ },
+ "city.rcb.m.books.1": {
+  "ru": "Полка Илзе: стихи, морские романы, три словаря и подшивка «Огонька». На корешке одного номера её пометка: «главы 1–5, без конца».",
+  "en": "Ilze's shelf: poetry, sea novels, three dictionaries and a bound run of the magazine. On the spine of one issue her note: \"chapters 1-5, no ending\".",
+  "ja": "イルゼの棚。詩集、海の小説、辞書が三冊、雑誌の合本。一冊の背に彼女の書きこみ。「第一〜五章、結末なし」"
+ },
+ "city.rcb.m.books.2": {
+  "ru": "Нижний ряд — Сёрена: справочники по программированию с закладками из фантиков. Между ними, неожиданно, «Маяки Балтики».",
+  "en": "The bottom row is Søren's: programming manuals bookmarked with sweet wrappers. Among them, unexpectedly, \"Lighthouses of the Baltic\".",
+  "ja": "下の段はセーレンのもの。飴の包み紙をしおりにしたプログラミングの手引き書。その間に、意外にも『バルト海の灯台』。"
+ },
+ "city.rcb.m.books.3": {
+  "ru": "За книгами коробка с письмами из редакции. Сверху одно распечатанное: «Ваш рассказ принят. Гонорар — в следующем квартале».",
+  "en": "Behind the books, a box of letters from editors. On top an opened one: \"Your story has been accepted. Fee next quarter.\"",
+  "ja": "本の奥に編集部からの手紙の箱。一番上に開封済みの一通。「あなたの短編を採用します。原稿料は来四半期に」"
+ },
+ "city.rcb.m.pages.1": {
+  "ru": "На верёвке над диваном сохнут отпечатанные листы, как бельё. Илзе вешает так каждую главу: «Пусть провисит ночь. Если утром не стыдно — оставляю».",
+  "en": "Typed sheets dry on a string over the sofa like washing. Ilze hangs up every chapter this way: \"Let it hang overnight. If I'm not ashamed in the morning, it stays.\"",
+  "ja": "ソファの上のひもに、打った原稿が洗濯物のように干してある。イルゼは章ごとにこうする。「一晩つるしておく。朝になって恥ずかしくなければ残す」"
+ },
+ "city.rcb.m.pages.2": {
+  "ru": "На одном листе вычеркнуто всё, кроме фразы: «Дом светится, как маяк, только наоборот: свет внутри, а смотрят на него с моря».",
+  "en": "On one sheet everything is crossed out but a single line: \"The house shines like a lighthouse, only the other way round: the light is inside, and the sea looks at it.\"",
+  "ja": "一枚だけ、一文を残して全部消してある。「家は灯台のように光る。ただし逆向きに。光は内にあって、海のほうがそれを見る」"
+ },
+ "city.rcb.m.tea.d": {
+  "ru": "За круглым столом две чашки: одна с остывшим чаем, другая перевёрнута на блюдце. Илзе пьёт чай, когда Сёрен просыпается: это их общий час.",
+  "en": "Two cups on the round table, one of cold tea, the other upside down on its saucer. Ilze has her tea when Søren wakes: it is their shared hour.",
+  "ja": "丸テーブルにカップが二つ。一つは冷めたお茶、もう一つは受け皿に伏せてある。セーレンが起きるとイルゼはお茶を飲む。それがふたりの共通の一時間だ。"
+ },
+ "city.rcb.m.tea.n": {
+  "ru": "Ночью у стола уютно: абажур опущен низко, на скатерти крошки печенья. Отсюда видны и дверь, и угол окон.",
+  "en": "At night the table is cosy: the shade hangs low, biscuit crumbs on the cloth. From here you see both the door and the corner of the windows.",
+  "ja": "夜のテーブルは居心地がいい。傘は低く下がり、テーブルクロスにビスケットのくず。ここからドアも角の窓も見える。"
+ },
+ "city.rcb.m.tx.title": {
+  "ru": "Черновик: «Маяк на лестнице»",
+  "en": "Draft: \"The Lighthouse on the Stair\"",
+  "ja": "草稿『階段の灯台』"
+ },
+ "city.rcb.m.tx.1": {
+  "ru": "На первом листе, синим карандашом: «Сёрен нашёл в прачечной журнал с романом без конца и написал на полях: „Я сам допишу“. Прозу он писать не умеет. Значит, допишу я — к его дню рождения. Пусть думает, что это он». И подпись: «И.»",
+  "en": "On the first sheet, in blue pencil: \"Søren found a magazine in the laundry with a serial that has no ending and wrote in the margin: 'I will finish it myself.' He can't write prose. So I'll finish it, for his birthday. Let him think it was him.\" Signed: \"I.\"",
+  "ja": "一枚目に青鉛筆で。「セーレンが洗濯室で結末のない連載小説の雑誌を見つけて、余白に『自分で書き上げる』と書いた。彼には散文は書けない。だから私が書く。彼の誕生日に。彼が書いたことにしておけばいい」。署名「I」。"
+ },
+ "city.rcb.m.tx.2": {
+  "ru": "«Глава шестая. Анна понимает: тот, кто отвечает маяку, живёт не в море, а в городе — в доме со стеклянной лестницей, которая ночью светится, как фонарь». На полях: «Что стоит на площадках ночью? Я хожу мимо тысячу раз и уже не вижу. Спросить того, кто идёт впервые».",
+  "en": "\"Chapter Six. Anna understands: whoever answers the lighthouse lives not at sea but in the town, in a house with a glass stair that glows at night like a lantern.\" In the margin: \"What stands on the landings at night? I've walked past a thousand times and no longer see. Ask someone walking it for the first time.\"",
+  "ja": "「第六章。アンナは気づく。灯台に答えているのは海ではなく町に住む誰か。夜にランタンのように光るガラスの階段のある家に」。余白に。「夜、踊り場には何がある？ 千回通り過ぎて、もう見えない。初めて歩く人に聞くこと」"
+ },
+ "city.rcb.m.tx.3": {
+  "ru": "Вписано новой строкой: «На первой площадке — коляска без ребёнка, полная картошки. Её сторожит записка: „Не брошено — стоит“».",
+  "en": "Added in a new line: \"On the first landing, a pram with no baby, full of potatoes. A note guards it: 'Not abandoned, parked.'\"",
+  "ja": "新しい行に書き足してある。「一階の踊り場には赤ん坊のいない乳母車。じゃがいもでいっぱい。メモが見張っている。『捨てたのではなく、置いてあるのです』」"
+ },
+ "city.rcb.m.tx.4": {
+  "ru": "«На второй — батарея, а на ней варежки парами, большим пальцем вверх. И одна красная, без пары: её ищут уже неделю».",
+  "en": "\"On the second, a radiator with mittens in pairs on it, thumbs up. And one red one with no partner: they've been looking for its owner for a week.\"",
+  "ja": "「二階には暖房、その上に手袋が対になって、親指を上に。そして相方のいない赤い手袋がひとつ。持ち主を探してもう一週間」"
+ },
+ "city.rcb.m.tx.5": {
+  "ru": "«На четвёртой — девять гераней с именами. Кто полил — тому спасибо, но не больше полстакана».",
+  "en": "\"On the fourth, nine geraniums with names. Thanks to whoever waters them, but no more than half a glass.\"",
+  "ja": "「四階には名前のついたゼラニウムが九つ。水をくれた人にはお礼を。ただしコップ半分まで」"
+ },
+ "city.rcb.m.tx.6": {
+  "ru": "Последний лист отпечатан начисто: «…И Анна видит: старик с парусника светил не маяку, а лестнице. По ней он узнавал, что в доме все живы: коляска, варежки, герань. Конец». Внизу от руки: «Спасибо тому, кто посмотрел за меня. И.»",
+  "en": "The last sheet is typed clean: \"...And Anna sees: the old man on the sailing ship was signalling not to the lighthouse but to the stair. By it he knew everyone in the house was alive: the pram, the mittens, the geraniums. The End.\" Below, by hand: \"Thank you to whoever looked for me. I.\"",
+  "ja": "最後の一枚はきれいに打ち直してある。「……そしてアンナは知る。帆船の老人が合図を送っていたのは灯台ではなく階段だった。それを見て、家のみんなが無事だとわかったのだ。乳母車、手袋、ゼラニウム。おわり」。下に手書きで。「私の代わりに見てくれた人へ、ありがとう。I」"
+ },
+ "city.rcb.serial.7": {
+  "ru": "Между страницами журнала вложен отпечатанный лист: «Глава шестая, как было на самом деле». Внизу знакомые инициалы: «И. М., 3-01». Карандашная приписка «Я сам допишу» обведена в кружок.",
+  "en": "A typed sheet has been slipped between the magazine's pages: \"Chapter Six, as it really was.\" At the bottom, familiar initials: \"I. M., 3-01.\" The pencilled \"I will finish it myself\" has been circled.",
+  "ja": "雑誌のページの間に、タイプ打ちの紙が一枚挟まっている。「第六章、ほんとうはこうだった」。下に見覚えのある頭文字。「I・M、三〇一」。鉛筆の「自分で書き上げる」が丸で囲んである。"
+ },
+ "quest.home_mansour.title": {
+  "ru": "Маяк на лестнице",
+  "en": "The Lighthouse on the Stair",
+  "ja": "階段の灯台"
+ },
+ "quest.home_mansour.desc": {
+  "ru": "Писательница Илзе Мансур из квартиры 3-01 дописывает за мужа последнюю главу романа из старого журнала. Ей нужен свежий взгляд на стеклянную лестницу дома.",
+  "en": "The writer Ilze Mansour of flat 3-01 is finishing, on her husband's behalf, the last chapter of a serial from an old magazine. She needs fresh eyes on the house's glass stair.",
+  "ja": "三〇一号室の作家イルゼ・マンスールは、夫の代わりに古い雑誌の連載小説の最終章を書いている。家のガラスの階段を新しい目で見てくれる人が必要だ。"
+ },
+ "quest.home_mansour.draft.log": {
+  "ru": "Дверь в 3-01 открыта, на столе у ленточного окна лежит черновик. Прочту, что там.",
+  "en": "The door of 3-01 stands open and a draft lies on the desk by the ribbon window. I'll read it.",
+  "ja": "三〇一のドアが開いていて、帯窓のそばの机に草稿がある。読んでみよう。"
+ },
+ "quest.home_mansour.read.obj": {
+  "ru": "Прочесть черновик Илзе в квартире 3-01",
+  "en": "Read Ilze's draft in flat 3-01",
+  "ja": "三〇一号室でイルゼの草稿を読む"
+ },
+ "quest.home_mansour.landings.log": {
+  "ru": "Илзе спрашивает, что стоит на площадках стеклянной лестницы. Пройдусь по ним и посмотрю внимательно.",
+  "en": "Ilze asks what stands on the landings of the glass stair. I'll walk them and look carefully.",
+  "ja": "イルゼは、ガラスの階段の踊り場に何があるのかと問うている。歩いて、よく見てこよう。"
+ },
+ "quest.home_mansour.pram.obj": {
+  "ru": "Заглянуть в коляску на первой площадке",
+  "en": "Look into the pram on the first landing",
+  "ja": "一階の踊り場の乳母車をのぞく"
+ },
+ "quest.home_mansour.mittens.obj": {
+  "ru": "Посмотреть варежки на второй площадке",
+  "en": "Look at the mittens on the second landing",
+  "ja": "二階の踊り場の手袋を見る"
+ },
+ "quest.home_mansour.geraniums.obj": {
+  "ru": "Полить герань на четвёртой площадке",
+  "en": "Water the geraniums on the fourth landing",
+  "ja": "四階の踊り場のゼラニウムに水をやる"
+ },
+ "quest.home_mansour.type.log": {
+  "ru": "Всё увидел. Теперь отстучу это на машинке Илзе, прямо в её главу.",
+  "en": "I've seen it all. Now I'll type it on Ilze's typewriter, straight into her chapter.",
+  "ja": "全部見た。イルゼのタイプライターで、そのまま彼女の章に打ちこもう。"
+ },
+ "quest.home_mansour.typewriter.obj": {
+  "ru": "Отпечатать увиденное на машинке Илзе",
+  "en": "Type what you saw on Ilze's typewriter",
+  "ja": "見たものをイルゼのタイプライターで打つ"
+ },
+ "quest.home_mansour.done": {
+  "ru": "Глава дописана. Утром на столе нашлась записка: «Спасибо! Возьмите тетрадь — пишите, что видите. И печенье от Сёрена: он думает, что это он всё придумал. И.»",
+  "en": "The chapter is finished. In the morning a note was on the table: \"Thank you! Take a notebook and write down what you see. And biscuits from Søren: he thinks he made it all up. I.\"",
+  "ja": "章は書き上がった。朝、テーブルにメモがあった。「ありがとう！ ノートをどうぞ。見たものを書きとめて。それからセーレンからビスケット。全部自分で考えたと思っているの。I」"
+ },
+ "city.rcb.dev.flat": {
+  "ru": "Дом с лентой: квартира 3-01 (Мансуры)",
+  "en": "Ribbon block: flat 3-01 (the Mansours)",
+  "ja": "リボンの家：三〇一号室（マンスール家）"
+ },
+ "city.rcb.dev.landing": {
+  "ru": "Дом с лентой: площадки барабана (3-я)",
+  "en": "Ribbon block: the drum's landings (3rd)",
+  "ja": "リボンの家：階段塔の踊り場（三階）"
+ },
+ "city.rcb.dev.lobby": {
+  "ru": "Дом с лентой: холл, кресло дежурной",
+  "en": "Ribbon block: the lobby's duty chair",
+  "ja": "リボンの家：ホールの当番の椅子"
+ },
+ "city.rcb.dev.doors": {
+  "ru": "Дом с лентой: двери соседей (3-й этаж)",
+  "en": "Ribbon block: the neighbours' doors (3rd floor)",
+  "ja": "リボンの家：隣人のドア（三階）"
+ },
+ "city.rcb.p.slip": {
+  "ru": "E — прочесть бумажку «Чья?»",
+  "en": "E — read the \"Whose?\" slip",
+  "ja": "E：「誰の？」の紙を読む"
+ },
+ "city.rcb.slip.1": {
+  "ru": "К батарее приклеена бумажка: «Чья красная варежка? Нашла в холле. А. М.» Ниже приписка: «На станции, в бюро находок, варежек целая корзина. И вороны таскают их по всему берегу».",
+  "en": "A slip taped to the radiator: \"Whose is the red mitten? Found in the hall. A. M.\" Added below: \"The station's lost and found has a whole basket of mittens. And the crows carry them all along the shore.\"",
+  "ja": "暖房に紙が貼ってある。「赤い手袋は誰の？ ホールで拾いました。A・M」。下に書き足し。「駅の遺失物係には手袋がかごいっぱい。それにカラスが浜じゅうに運んでいく」"
+ },
+ "city.rcb.slip.2": {
+  "ru": "Детским почерком: «Красные — у Норико!» И другим, сердитым: «Не мои. Мои синие. Н.»",
+  "en": "In a child's hand: \"Noriko's are red!\" And in another, cross one: \"Not mine. Mine are blue. N.\"",
+  "ja": "子どもの字で。「赤いのは典子の！」。そして別の、怒った字で。「私のじゃない。私のは青。N」"
+ },
+ "quest.rcb_mitten.title": {
+  "ru": "Варежка без пары",
+  "en": "The mitten without a partner",
+  "ja": "相方のいない手袋"
+ },
+ "quest.rcb_mitten.desc": {
+  "ru": "На батарее во второй площадке стеклянной лестницы сохнет красная варежка без пары. Её хозяйку ищут уже неделю.",
+  "en": "On the radiator of the glass stair's second landing a red mitten without a partner is drying. They have been looking for its owner for a week.",
+  "ja": "ガラスの階段の二階の踊り場、暖房の上で、相方のいない赤い手袋が乾いている。持ち主を探してもう一週間になる。"
+ },
+ "quest.rcb_mitten.whose.log": {
+  "ru": "На батарее на второй площадке сохнут варежки. Одна красная — без пары. Посмотрю поближе.",
+  "en": "Mittens are drying on the radiator on the second landing. One red one has no partner. I'll take a closer look.",
+  "ja": "二階の踊り場の暖房の上で手袋が乾いている。赤いのが一つ、相方がいない。近くで見てみよう。"
+ },
+ "quest.rcb_mitten.slip.obj": {
+  "ru": "Посмотреть варежки на второй площадке",
+  "en": "Look at the mittens on the second landing",
+  "ja": "二階の踊り場の手袋を見る"
+ },
+ "quest.rcb_mitten.pair.log": {
+  "ru": "Вторую красную варежку можно поискать в бюро находок на станции или у ворон на берегу. Найду — принесу к батарее.",
+  "en": "A second red mitten might turn up in the station's lost and found, or with the crows on the shore. If I find one, I'll bring it to the radiator.",
+  "ja": "もう片方の赤い手袋は、駅の遺失物係か、浜のカラスのところで見つかるかもしれない。見つけたら暖房のところへ持っていこう。"
+ },
+ "quest.rcb_mitten.mitten.obj": {
+  "ru": "Найти красную варежку",
+  "en": "Find a red mitten",
+  "ja": "赤い手袋を見つける"
+ },
+ "quest.rcb_mitten.bring.obj": {
+  "ru": "Принести её к бумажке «Чья?» у батареи",
+  "en": "Bring it to the \"Whose?\" slip by the radiator",
+  "ja": "暖房のそばの「誰の？」の紙のところへ持っていく"
+ },
+ "quest.rcb_mitten.done": {
+  "ru": "Положил красную варежку рядом с найдёнышем — правая и левая, одна вязка. Вечером на бумажке появилось: «Пара нашлась! Это бабушкины, Лусия. Спасибо!» и леденец, приклеенный скотчем.",
+  "en": "I laid the red mitten beside the foundling: a right and a left, the same knitting. In the evening the slip said: \"The pair is found! They're Granny's. Lucía. Thank you!\" with a sweet stuck on with tape.",
+  "ja": "赤い手袋を拾われた片方の隣に置いた。右と左、同じ編み目。夕方、紙に書き足してあった。「対が見つかった！ おばあちゃんのなの。ルシア。ありがとう！」。テープで飴が貼りつけてある。"
  }
 }
