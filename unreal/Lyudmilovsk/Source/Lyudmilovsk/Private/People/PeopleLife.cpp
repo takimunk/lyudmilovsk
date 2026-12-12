@@ -1353,6 +1353,8 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			continue;
 		}
 		const bool bWasHidden = Body->IsHidden();
+		// within 50 m and drawn lately (it or its shadow): driven every frame below, its ground traced at every step
+		const bool bNearSeen = bShow && Dist < 5000.f && Body->Mesh->WasRecentlyRendered(0.1f);
 		Body->SetShown(bShow);
 		if (!bShow)
 		{
@@ -1403,7 +1405,8 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			// have gone 15 cm from where it was traced (a walker's few frames): a kerb's edge there is met a moment late, and
 			// the body's own height spring (Drive) smooths it in the same way, where a few centimetres are under a pixel. A
 			// street of walkers traced every frame each was most of this loop's cost.
-			const float Moved = Dist < 2500.f ? 0.5f : 15.f;
+			// (out of sight nearer, as further off: it is driven every third frame then, and nobody sees the kerb)
+			const float Moved = Dist < 2500.f && (bNearSeen || bWasHidden || bNewBody) ? 0.5f : 15.f;
 			if (!G.At.Equals(Loc, Moved) || G.Age > (bOnSeat ? 3.f : 0.25f))
 			{
 				FHitResult Hit;
@@ -1501,7 +1504,6 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			}
 			float& Owed = DriveOwed[P.Id];
 			Owed = bWasHidden || bNewBody ? DeltaTime : Owed + DeltaTime;
-			const bool bNearSeen = Dist < 5000.f && Body->Mesh->WasRecentlyRendered(0.1f);
 			if (bWasHidden || bNewBody || bNearSeen || (PresentFrame + (uint32)P.Id) % 3u == 0u || Owed > 0.25f)
 			{
 				Body->Drive(At, Yaw, (EPersonPose)(uint8)P.Pose, Transit, P.Speed * 100.f, SeatH, Owed, bWasHidden);
