@@ -1,0 +1,664 @@
+{
+ "_doc": "Curved slab on V-pilotis (P-T4H1), round 3 (2026-12-12): the caretaker Toivo Asanov's working room (key board, repair book by the day, tool wall with the repair round: a small job, 15 roubles once a day, Sat 20, rain 20; bench vice, mop, kettle), the azulejo lobby, the yard under the pilotis, five shut doors of real neighbours (townsfolk homes P-T4H1/1-02, 1-03, 2-05, 3-02, 4-01), Okada's paints, window and canvas of the week (stories.json okada_easel). Strings: strings/x_p_t4h1.json. Quest t4_toivo: the repair book, a round with Toivo, then the azulejo panel and Zinaida's door.",
+ "acts": {
+  "t4_d102": {
+   "like": "look_misc",
+   "prompt": "city.t4h1.p.listen",
+   "minutes": 1,
+   "sound": "rest_door",
+   "lines": [
+    {
+     "k": "city.t4h1.d102.1"
+    },
+    {
+     "k": "city.t4h1.d102.m",
+     "h": [
+      1,
+      9
+     ]
+    },
+    {
+     "k": "city.t4h1.d102.d",
+     "h": [
+      13,
+      19
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.t4h1.d102.w",
+     "h": [
+      10,
+      19
+     ],
+     "d": "sat,sun"
+    },
+    {
+     "k": "city.t4h1.d102.e",
+     "h": [
+      19,
+      1
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t4_d103": {
+   "like": "look_misc",
+   "prompt": "city.t4h1.p.listen",
+   "minutes": 1,
+   "sound": "rest_door",
+   "lines": [
+    {
+     "k": "city.t4h1.d103.1"
+    },
+    {
+     "k": "city.t4h1.d103.m",
+     "h": [
+      5,
+      9
+     ]
+    },
+    {
+     "k": "city.t4h1.d103.d",
+     "h": [
+      9,
+      18
+     ]
+    },
+    {
+     "k": "city.t4h1.d103.e",
+     "h": [
+      18,
+      22
+     ]
+    },
+    {
+     "k": "city.t4h1.d103.n",
+     "h": [
+      22,
+      5
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t4_d205": {
+   "like": "look_misc",
+   "prompt": "city.t4h1.p.listen",
+   "minutes": 1,
+   "sound": "rest_door",
+   "lines": [
+    {
+     "k": "city.t4h1.d205.1"
+    },
+    {
+     "k": "city.t4h1.d205.m",
+     "h": [
+      6,
+      7
+     ]
+    },
+    {
+     "k": "city.t4h1.d205.walk",
+     "h": [
+      7,
+      8
+     ]
+    },
+    {
+     "k": "city.t4h1.d205.d",
+     "h": [
+      8,
+      19
+     ]
+    },
+    {
+     "k": "city.t4h1.d205.walk",
+     "h": [
+      19,
+      20
+     ]
+    },
+    {
+     "k": "city.t4h1.d205.e",
+     "h": [
+      20,
+      23
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t4_d302": {
+   "like": "look_misc",
+   "prompt": "city.t4h1.p.listen",
+   "minutes": 1,
+   "sound": "rest_door",
+   "lines": [
+    {
+     "k": "city.t4h1.d302.1"
+    },
+    {
+     "k": "city.t4h1.d302.w",
+     "h": [
+      8,
+      17
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.t4h1.d302.e",
+     "h": [
+      17,
+      24
+     ]
+    },
+    {
+     "k": "city.t4h1.d302.n",
+     "h": [
+      0,
+      3
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t4_d401": {
+   "like": "look_misc",
+   "prompt": "city.t4h1.p.listen",
+   "minutes": 1,
+   "sound": "rest_door",
+   "lines": [
+    {
+     "k": "city.t4h1.d401.1"
+    },
+    {
+     "k": "city.t4h1.d401.m",
+     "h": [
+      4,
+      7
+     ]
+    },
+    {
+     "k": "city.t4h1.d401.d",
+     "h": [
+      8,
+      16
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.t4h1.d401.e",
+     "h": [
+      16,
+      21
+     ]
+    },
+    {
+     "k": "city.t4h1.d401.n",
+     "h": [
+      21,
+      4
+     ]
+    }
+   ],
+   "any_hour": true
+  },
+  "t4_azulejo": {
+   "like": "look_misc",
+   "prompt": "city.t4h1.p.azulejo",
+   "minutes": 2,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t4h1.azulejo.1"
+    },
+    {
+     "k": "city.t4h1.azulejo.2"
+    },
+    {
+     "k": "city.t4h1.azulejo.3"
+    },
+    {
+     "k": "city.t4h1.azulejo.4"
+    },
+    {
+     "k": "city.t4h1.azulejo.5"
+    },
+    {
+     "k": "city.t4h1.azulejo.6"
+    }
+   ]
+  },
+  "t4_ficus": {
+   "like": "look_misc",
+   "prompt": "city.t4h1.p.water",
+   "minutes": 2,
+   "any_hour": true,
+   "rotate": "daily",
+   "sound": "water_pour",
+   "lines": [
+    {
+     "k": "city.t4h1.ficus.1",
+     "d": "wed"
+    },
+    {
+     "k": "city.t4h1.ficus.2",
+     "d": "mon,tue,thu-sun"
+    },
+    {
+     "k": "city.t4h1.ficus.3"
+    }
+   ]
+  },
+  "t4_pram": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t4h1.pram.1"
+    },
+    {
+     "k": "city.t4h1.pram.2"
+    }
+   ]
+  },
+  "t4_bikes": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t4h1.bikes.1"
+    },
+    {
+     "k": "city.t4h1.bikes.2",
+     "d": "mon-thu"
+    },
+    {
+     "k": "city.t4h1.bikes.3"
+    }
+   ]
+  },
+  "t4_keys": {
+   "like": "look_misc",
+   "prompt": "city.t4h1.p.keys",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t4h1.keys.1"
+    },
+    {
+     "k": "city.t4h1.keys.2"
+    },
+    {
+     "k": "city.t4h1.keys.3"
+    }
+   ]
+  },
+  "t4_log": {
+   "like": "look_misc",
+   "prompt": "city.t4h1.p.log",
+   "minutes": 3,
+   "any_hour": true,
+   "sound": "page_turn",
+   "lines": [
+    {
+     "k": "city.t4h1.log.mon",
+     "d": "mon"
+    },
+    {
+     "k": "city.t4h1.log.tue",
+     "d": "tue"
+    },
+    {
+     "k": "city.t4h1.log.wed",
+     "d": "wed"
+    },
+    {
+     "k": "city.t4h1.log.thu",
+     "d": "thu"
+    },
+    {
+     "k": "city.t4h1.log.fri",
+     "d": "fri"
+    },
+    {
+     "k": "city.t4h1.log.sat",
+     "d": "sat"
+    },
+    {
+     "k": "city.t4h1.log.sun",
+     "d": "sun"
+    }
+   ]
+  },
+  "t4_round": {
+   "prompt": "city.t4h1.p.round",
+   "minutes": 40,
+   "fade": true,
+   "daily": 1,
+   "sound": "tools_clank",
+   "closed": "city.t4h1.round.closed.*",
+   "lines": [
+    {
+     "k": "city.t4h1.round.mon",
+     "d": "mon",
+     "weather": [
+      "!rain",
+      "!snow"
+     ],
+     "pay": 15
+    },
+    {
+     "k": "city.t4h1.round.tue",
+     "d": "tue",
+     "weather": [
+      "!rain",
+      "!snow"
+     ],
+     "pay": 15
+    },
+    {
+     "k": "city.t4h1.round.wed",
+     "d": "wed",
+     "weather": [
+      "!rain",
+      "!snow"
+     ],
+     "pay": 15
+    },
+    {
+     "k": "city.t4h1.round.thu",
+     "d": "thu",
+     "weather": [
+      "!rain",
+      "!snow"
+     ],
+     "pay": 15
+    },
+    {
+     "k": "city.t4h1.round.fri",
+     "d": "fri",
+     "weather": [
+      "!rain",
+      "!snow"
+     ],
+     "pay": 15
+    },
+    {
+     "k": "city.t4h1.round.sat",
+     "d": "sat",
+     "weather": [
+      "!rain",
+      "!snow"
+     ],
+     "pay": 20
+    },
+    {
+     "k": "city.t4h1.round.rain",
+     "weather": [
+      "rain",
+      "snow"
+     ],
+     "pay": 20
+    },
+    {
+     "k": "city.t4h1.round.sun",
+     "d": "sun",
+     "weather": [
+      "!rain",
+      "!snow"
+     ]
+    }
+   ]
+  },
+  "t4_vice": {
+   "prompt": "city.t4h1.p.vice",
+   "minutes": 10,
+   "any_hour": true,
+   "sound": "file_rasp",
+   "pose": "stand",
+   "lines": [
+    {
+     "k": "city.t4h1.vice.1"
+    },
+    {
+     "k": "city.t4h1.vice.2"
+    },
+    {
+     "k": "city.t4h1.vice.3"
+    }
+   ]
+  },
+  "t4_mop": {
+   "like": "look_misc",
+   "prompt": "city.t4h1.p.mop",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t4h1.mop.1",
+     "weather": "!rain"
+    },
+    {
+     "k": "city.t4h1.mop.rain",
+     "weather": "rain"
+    }
+   ]
+  },
+  "t4_notices": {
+   "like": "look_misc",
+   "prompt": "city.t4h1.p.notice",
+   "minutes": 2,
+   "any_hour": true,
+   "rotate": "daily",
+   "sound": "page_turn",
+   "lines": [
+    {
+     "k": "city.t4h1.notice.1"
+    },
+    {
+     "k": "city.t4h1.notice.2"
+    },
+    {
+     "k": "city.t4h1.notice.3"
+    },
+    {
+     "k": "city.t4h1.notice.4"
+    },
+    {
+     "k": "city.t4h1.notice.5"
+    },
+    {
+     "k": "city.t4h1.notice.6"
+    },
+    {
+     "k": "city.t4h1.notice.rain",
+     "weather": "rain"
+    }
+   ]
+  },
+  "t4_paints": {
+   "like": "look_misc",
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t4h1.paints.1"
+    },
+    {
+     "k": "city.t4h1.paints.2"
+    },
+    {
+     "k": "city.t4h1.paints.3"
+    }
+   ]
+  },
+  "t4_view": {
+   "like": "look_misc",
+   "prompt": "city.t4h1.p.view",
+   "minutes": 3,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t4h1.view.m",
+     "h": [
+      6,
+      11
+     ],
+     "weather": "!rain"
+    },
+    {
+     "k": "city.t4h1.view.d",
+     "h": [
+      11,
+      18
+     ],
+     "weather": "!rain"
+    },
+    {
+     "k": "city.t4h1.view.e",
+     "h": [
+      18,
+      22
+     ],
+     "weather": "!rain"
+    },
+    {
+     "k": "city.t4h1.view.n",
+     "h": [
+      22,
+      6
+     ],
+     "weather": "!rain"
+    },
+    {
+     "k": "city.t4h1.view.rain",
+     "weather": "rain"
+    }
+   ]
+  }
+ },
+ "rules": {
+  "P-T4H1/door_1_02": {
+   "act": "t4_d102"
+  },
+  "P-T4H1/door_1_03": {
+   "act": "t4_d103"
+  },
+  "P-T4H1/door_2_05": {
+   "act": "t4_d205"
+  },
+  "P-T4H1/door_3_02": {
+   "act": "t4_d302"
+  },
+  "P-T4H1/door_4_01": {
+   "act": "t4_d401"
+  },
+  "P-T4H1/lobby_azulejo": {
+   "act": "t4_azulejo"
+  },
+  "P-T4H1/lobby_ficus": {
+   "act": "t4_ficus"
+  },
+  "P-T4H1/house_notices": {
+   "act": "t4_notices"
+  },
+  "P-T4H1/garden_pram": {
+   "act": "t4_pram"
+  },
+  "P-T4H1/garden_bikes": {
+   "act": "t4_bikes"
+  },
+  "P-T4H1/caretaker_keys": {
+   "act": "t4_keys"
+  },
+  "P-T4H1/caretaker_logbook": {
+   "act": "t4_log"
+  },
+  "P-T4H1/caretaker_tools": {
+   "act": "t4_round",
+   "hours": [
+    9,
+    13
+   ],
+   "days": "mon-sat"
+  },
+  "P-T4H1/caretaker_vice": {
+   "act": "t4_vice"
+  },
+  "P-T4H1/caretaker_mop": {
+   "act": "t4_mop"
+  },
+  "P-T4H1/flat_paints": {
+   "act": "t4_paints"
+  },
+  "P-T4H1/flat_view": {
+   "act": "t4_view"
+  }
+ },
+ "quests": [
+  {
+   "id": "t4_toivo",
+   "kind": "side",
+   "start_on": {
+    "event": "visit",
+    "target": "P-T4H1"
+   },
+   "stages": [
+    {
+     "id": "book",
+     "objectives": [
+      {
+       "id": "book",
+       "event": "do",
+       "target": "t4_log"
+      }
+     ]
+    },
+    {
+     "id": "round",
+     "objectives": [
+      {
+       "id": "round",
+       "event": "do",
+       "target": "t4_round"
+      }
+     ],
+     "reward": {
+      "items": {
+       "tea": 1
+      }
+     }
+    },
+    {
+     "id": "tiles",
+     "objectives": [
+      {
+       "id": "gull",
+       "event": "do",
+       "target": "t4_azulejo"
+      },
+      {
+       "id": "zina",
+       "event": "do",
+       "target": "t4_d103"
+      }
+     ],
+     "reward": {
+      "items": {
+       "postcard": 1
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

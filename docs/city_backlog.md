@@ -106,6 +106,11 @@ furniture tells their story, and they have something small for the hero to do.
   window, typewriter and draft, terminal, kettle, photo; quest `home_mansour`: the landings for her chapter; `rcb_mitten`: a pair
   for the red mitten on the landing's radiator), the glass drum's
   four different landings, the lobby's duty corner, closed leaves in every flat door, four real neighbours sounding by the hour
+  retired painter (quest `home_okada`), the caretaker Toivo Asanov. (2026-12-12, branch interiors-1212-pilotis) Toivo's
+  working room answers the touch (key board, repair book by the weekday, tool wall with a paid morning round: 15 roubles once
+  a day, Sat and rain 20, closed Sun; bench vice, mop, kettle), a six-picture azulejo panel and the house notices in the lobby,
+  a pram and bikes under the pilotis, five shut doors of real neighbours heard by the hour, Okada's paints, window and a
+  canvas that changes over the week (dress sets); quest `t4_toivo`; content `x_p_t4h1.json`, citysim `pilotischecks.h`
 - [ ] P-BRIDGEHOUSE stacked_beam_tower: lobby, the gallery view room at 32 m
 - [~] P-RISER1, P-RISER2 terrace_riser_housing: terrace gardens, one maisonette. Stories 2026-11-13: the Girmas' sunspots
   (quest `home_girma`), the seamstress Rimma Aoki (quest `home_aoki`). (2026-12-12, branch interiors-1212-riser) Gardens on

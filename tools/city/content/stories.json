@@ -49,7 +49,7 @@
   "holm_radio": {"prompt": "city.do.radio.prompt", "minutes": 10, "sound": "radio_tune", "any_hour": true, "lines": "city.home.holm.radio"},
   "holm_concierge": {"prompt": "city.act.ask.prompt", "lines": "city.home.holm.concierge"},
 
-  "okada_easel": {"like": "_home_canvas", "lines": "city.home.okada.easel"},
+  "okada_easel": {"like": "_home_canvas", "lines": [{"k": "city.t4h1.canvas.mon", "d": "mon"}, {"k": "city.t4h1.canvas.tue", "d": "tue,wed"}, {"k": "city.t4h1.canvas.thu", "d": "thu-sat"}, {"k": "city.t4h1.canvas.sun", "d": "sun"}, {"k": "city.home.okada.easel.*"}]},
   "okada_paintings": {"like": "_home_look", "lines": "city.home.okada.paintings", "minutes": 5},
   "okada_record": {"like": "_home_record", "lines": "city.home.okada.record"},
   "okada_art": {"like": "_home_read", "lines": "city.home.okada.art"},
