@@ -2130,6 +2130,7 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 #include "dance_people.h"
 #include "promenade_people.h"
 #include "wfair_people.h"
+#include "fest_people.h"
 #include "sailing_people.h"
 #include "bench_people.h"
 
@@ -2183,6 +2184,12 @@ int main(int Argc, char** Argv)
 	if (Mode == "wfair")
 	{
 		const int R = WeekendFair();
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return R;
+	}
+	if (Mode == "festcrowd")
+	{
+		const int R = FestCrowd();
 		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 		return R;
 	}
