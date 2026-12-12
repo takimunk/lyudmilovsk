@@ -533,8 +533,10 @@ void ULyudCityThings::OnGameSaving_Implementation()
 		SavedSleepPaid = SleepFadePaid;
 	}
 	SavedSleepPaidAct = SavedSleepPaid > 0 ? (bSleeping ? SleepFadePaidAct : SleepPaidAct) : -1;
-	SavedGamePaid = Playing.IsValid() && Playing->Def >= 0 && Playing->BeatSerial == 0 && !Playing->bOver ? FMath::Max(GamePaid, 0) : 0;
-	SavedGamePaidAct = SavedGamePaid > 0 ? GamePaidAct : -1;
+	const bool bGameUnplayed = Playing.IsValid() && Playing->Def >= 0 && Playing->BeatSerial == 0 && !Playing->bOver;
+	SavedGamePaid = bGameUnplayed ? FMath::Max(GamePaid, 0) : 0;
+	// (a free game's try too, as EndGame gives it back: a small job's one shift a day, the morning exercises)
+	SavedGamePaidAct = bGameUnplayed ? GamePaidAct : -1;
 	if (Loading.IsValid() || !Model)
 	{
 		// still parsing: what was restored (or nothing) is what there is
@@ -1792,7 +1794,7 @@ void ULyudCityThings::Tick(float DeltaTime)
 	}
 	// saved with a paid bed's chooser up or a paid game not begun: the load has no chooser and no game, the money and the
 	// day's use come back (as EndLie and EndGame give them back when he leaves)
-	if (LoadedSleepPaid > 0 || LoadedGamePaid > 0)
+	if (LoadedSleepPaid > 0 || LoadedGamePaid > 0 || LoadedGamePaidAct >= 0)
 	{
 		if (ULyudInventory* LoadedInv = ULyudInventory::Get(this); LoadedInv && UGameplayStatics::GetPlayerPawn(World, 0))
 		{
@@ -1804,6 +1806,9 @@ void ULyudCityThings::Tick(float DeltaTime)
 			if (LoadedGamePaid > 0)
 			{
 				LoadedInv->Earn(LoadedGamePaid);
+			}
+			if (LoadedGamePaidAct >= 0)
+			{
 				Model->UncountGame(LoadedGamePaidAct, LyudCityThingsImpl::When(World, false).Day);
 			}
 			UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded mid-choice: %d for the bed, %d for the game back"), LoadedSleepPaid, LoadedGamePaid);

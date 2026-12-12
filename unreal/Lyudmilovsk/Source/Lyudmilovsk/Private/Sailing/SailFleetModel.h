@@ -340,7 +340,8 @@ namespace LyudSail
 		FLaunch* Launch = nullptr;              // the caller's, stepped by the caller toward LaunchTarget
 		FDepthFn DepthFn = nullptr;
 		void* DepthUser = nullptr;
-		std::vector<FFleetObstacle> Obstacles;  // the pier and whatever else is fixed (the caller adds the moored rowing boat)
+		std::vector<FFleetObstacle> Obstacles;  // the pier first, the line of moored rowing boats, whatever else the caller adds
+		static constexpr double MooringHalfW = 1.2;    // a moored rowing boat's half beam and its swing on the mooring
 
 		// what is going on
 		EFleetMode Mode = EFleetMode::Idle;
@@ -410,6 +411,12 @@ namespace LyudSail
 				const bool bSeaB = (Pier.B - Pier.A).Dot(InP.LaunchDir) >= 0.0;
 				const FSchoolV2 End = bSeaB ? Pier.B : Pier.A, Root = bSeaB ? Pier.A : Pier.B;
 				PierVia = End + (End - Root).Norm() * (Pier.R + 32.0);
+				// the rowing boats moored in a line off the pier's south side (water.keep_clear.mooring): a second fixed
+				// thing, after the pier (Obstacles[0] stays the pier). Without it a boat slid to leeward along the shore
+				// went through them and on to the pier
+				FFleetObstacle Moored;
+				Moored.A = InP.MooringA; Moored.B = InP.MooringB; Moored.R = MooringHalfW;
+				if ((Moored.A - Moored.B).Len() > 1.0) Obstacles.push_back(Moored);
 			}
 			States.reserve(32);
 			Results.reserve(32);
@@ -738,10 +745,17 @@ namespace LyudSail
 					}
 				}
 				// landed
-				// (aground along the beach on the way in: the crew is over the side and walks her home through the shallows)
-				U.AgroundS = B.State == EState::Aground || (U.Env.Depth < 0.7 && std::hypot(B.VX, B.VY) < 0.25) ? U.AgroundS + Dt : 0.0;
+				// (aground along the beach on the way in: the crew is over the side and walks her home through the shallows; so
+				// too in the shallows with the board up when she makes nothing toward the beach: she only slides off to leeward,
+				// onto the moorings and the pier in a wind along the shore)
 				const double FromBeach = (FSchoolV2(B.X, B.Y) - U.Beach).Len();
-				const bool bWalk = (U.Stage == EFleetStage::Home1 || U.Stage == EFleetStage::Home2) && U.AgroundS > 12.0 && FromBeach < 130.0;
+				const FSchoolV2 ToBeach = (U.Beach - FSchoolV2(B.X, B.Y)).Norm();
+				const double Closing = FromBeach > 1.0 ? B.VX * ToBeach.X + B.VY * ToBeach.Y : 0.0;
+				U.AgroundS = B.State == EState::Aground || (U.Env.Depth < 0.7 && (std::hypot(B.VX, B.VY) < 0.25 || Closing < 0.25)) ? U.AgroundS + Dt : 0.0;
+				// (in to the beach and already in wading water by the trolleys: over the side, rather than run on past the slip
+				// down the shore before the wind)
+				const bool bWade = U.Stage == EFleetStage::Home2 && U.Env.Depth < 0.6 && FromBeach < 30.0;
+				const bool bWalk = ((U.Stage == EFleetStage::Home1 || U.Stage == EFleetStage::Home2) && U.AgroundS > 12.0 && FromBeach < 130.0) || bWade;
 				if (!U.bHero && ((U.Stage == EFleetStage::Home2 && (U.Helm.bArrived || B.State == EState::Aground) && FromBeach < 60.0) || bWalk))
 				{
 					Place(B, B.X, B.Y, B.Yaw, EState::Ashore);
