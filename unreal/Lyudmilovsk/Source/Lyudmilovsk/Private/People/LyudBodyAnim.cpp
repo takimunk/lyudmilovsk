@@ -738,7 +738,8 @@ void ULyudBodyAnimInstance::PlayClip(UAnimSequence* Seq, bool bLoop, float Rate,
 		P.Cur.bLoop = bLoop;
 		// a one-off asked for again after it played out (or "at once": a pooled body's next wearer sitting down as the last
 		// one did) starts again: it used to stay on its last frame, and StartTime was dropped
-		const bool bAgain = Seq && !bLoop && (BlendTime <= 0.f || P.Cur.Time >= Seq->GetPlayLength() - 0.05f);
+		// (only once it has played out: asked "at once" every frame, a one-off restarted each frame and froze on its first)
+		const bool bAgain = Seq && !bLoop && P.Cur.Time >= Seq->GetPlayLength() - 0.05f;
 		if (!bAgain)
 		{
 			return;
