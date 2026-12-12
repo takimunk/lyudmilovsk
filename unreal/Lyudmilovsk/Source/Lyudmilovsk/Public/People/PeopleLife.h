@@ -454,6 +454,16 @@ private:
 	TArray<FThingHold> ThingHolds;
 	float ThingHoldTimer = 0.f;
 	void UpdateThingHolds(bool bReleaseAll);
+	/** The sanatorium's guests (a stay, a room at P-SANATORIUM/...) and the city things' flags that say which of them are in the
+	 *  town now: "guest_<name>" (t_gromov_pyotr: guest_gromov) while here, "guest_<name>_last" on the day they leave too, so the
+	 *  hero's table stories are told only by those who sit there (docs/town_life.md "The sanatorium's guests"). Listed at
+	 *  the first update after a start or a load, pushed once a second on a change and every half minute anyway (the flags
+	 *  are not saved; ULyudCityThings::SetFlag is false till its data is read: sent again next time). */
+	struct FGuestFlag { int32 Person = -1; FName Here, Last; int8 SentHere = -1, SentLast = -1; };
+	TArray<FGuestFlag> GuestFlags;
+	bool bGuestFlagsListed = false;
+	float GuestFlagResend = 0.f;
+	void UpdateGuestFlags(float Dt, bool bClearAll);
 	/** The railway's timetable clock minus the life's (both seconds; the railway's counts whole days of the calendar). */
 	double RailOffset = 0.0;
 	bool bRailSynced = false;
