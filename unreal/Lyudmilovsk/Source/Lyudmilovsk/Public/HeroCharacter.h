@@ -92,7 +92,8 @@ public:
 	/** The cushion's height over the seat frame's floor (cm; a bed's surface when lying on one). */
 	float GetSeatZ() const { return SeatZ; }
 	/** Where his body (the capsule's middle) would stand if he got up now: off the seat as StandUp puts him, beside the
-	 *  bike as getting off it does, else where he is. The save keeps this, not the cushion or the saddle. */
+	 *  bike as getting off it does, at the foot or over the top of a ladder he climbs, else where he is. The save keeps this,
+	 *  not the cushion, the saddle or the rungs. */
 	FVector GetStandUpSpot() const;
 	/** While seated, the seat's own use of the move keys (a rowing boat's oars: W/S row, A/D turn) instead of a step getting up,
 	 *  and its say on Space getting up (false: not here, the hero stays seated). Cleared when the hero gets up. */
