@@ -108,6 +108,11 @@ def queues(place):
         for extra in ("capacity",):
             if extra in s:
                 line[0][extra] = s[extra]
+        # a room's own way in (tools/town/town_rooms.py): the whole line comes by the front's
+        for way in ("path", "via"):
+            if way in s:
+                for q in line:
+                    q[way] = s[way]
         out += line
         k += 1
     place["slots"] = out

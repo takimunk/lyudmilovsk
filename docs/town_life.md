@@ -383,6 +383,8 @@ their models' in `town_looks.json`).
   merge.
 - Townsfolk share models (Dima: use the current ones for now).
 - On merge with perfhunt keep its GroundCache and its door fix (hidden pooled bodies don't hold doors open).
-- People inside shells are invisible; only buildings with interiors show them indoors.
+- People inside shells are invisible; only buildings with interiors show them indoors. Nine big public rooms
+  (library, café, store, clubs, clinic, sports hall, commune hall, sanatorium) are walked since 2026-12-11, with staff
+  posts and chores: docs/town_rooms.md.
 
 How they do it (characters, habits, gestures, things in the hands, noticing the player, the weather in their choices): docs/town_manners.md.

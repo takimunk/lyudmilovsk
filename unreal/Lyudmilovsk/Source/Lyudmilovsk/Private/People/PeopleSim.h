@@ -119,6 +119,14 @@ namespace LyudPeople
 		std::string OwnerKey;       // "owner" in town_places.json: that person's key (ReserveOwnSlots looks it up: an allotment bed's keeper)
 		std::vector<int> Users;     // who is using or going to it now
 		int K = -1;                 // Kind interned (FWorld::Index; -1 not yet: compared by name)
+		// a public building's room (tools/town/town_rooms.py, docs/town_rooms.md). bBack ("back": 1): out of sight, in the
+		// back room or the hall beyond: whoever is at it is not drawn (FWorld::InsideShell), as in a shell. bPost: a staff
+		// slot. bChore (kind chore, "chore": the word for what is done there; Tag: the roles it is for, comma separated):
+		// where the staff go for a few minutes of their shift (FWorld::Shift, PeopleShift.cpp)
+		bool bBack = false;
+		bool bPost = false;
+		bool bChore = false;
+		std::string Chore;
 		int SeatRegulars = 0;       // a club seat: how many people have its tag as their usual station (FWorld::Index)
 		bool Free(int Person) const;
 	};
@@ -163,6 +171,8 @@ namespace LyudPeople
 		std::vector<float> LoopS;
 		float LoopLen = 0.f;
 		int K = -1;                 // Kind interned
+		bool bChores = false;       // it has chore slots (FSlot::bChore): its staff move about (FWorld::Shift)
+		bool bWays = false;         // a walked room: it has a tree of ways ("ways"; tools/town/town_rooms.py): its visitors browse (FWorld::Browse)
 		int Pull = -1;              // its row of weather_pull.json (docs/indoor_weather.md), -1 none
 	};
 
@@ -499,6 +509,27 @@ namespace LyudPeople
 		std::string StaffRole;
 		int Program = -1;
 		int Choices = 0;
+		// a chore of their shift (FWorld::Shift, PeopleShift.cpp; a room with chore slots only). Chore: 0 at their post, 1 on
+		// the way to a chore's spot, 2 at it, 3 on the way back to a post. Post: the post they left (taken again if still
+		// free). ChoreAt: at the post, when they next think of a chore; at a chore, when it is done. ChoreLook: when they
+		// next look whether somebody waits at a counter. ChoreFor: the StateStart these belong to (another: forgotten).
+		// LastChore: the chore slot they were at last (not the same twice running)
+		uint8_t Chore = 0;
+		int Post = -1;
+		int LastChore = -1;
+		double ChoreAt = 0.0;
+		double ChoreLook = 0.0;
+		double ChoreFor = -1e18;
+		// a visitor browsing in a room (FWorld::Browse, PeopleBrowse.cpp). BrowseLeg: 0 standing at a spot, 1 walking to the
+		// next. BrowseN: the moves made this visit. BrowseSeen: the spots they have left (the newest over the oldest).
+		// BrowseAt: when they next think of moving on. BrowseFor: the StateStart these belong to (another: forgotten).
+		// BrowseRng: the visit's own dice (seeded from the world's seed, the person and the visit)
+		uint8_t BrowseLeg = 0;
+		uint8_t BrowseN = 0;
+		uint32_t BrowseRng = 1;
+		int BrowseSeen[4] = { -1, -1, -1, -1 };
+		double BrowseAt = 0.0;
+		double BrowseFor = -1e18;
 	};
 
 	// StreetMeet: two who know each other stop on the way for a word (Other: whom; once, by the one with the lower id);
@@ -522,6 +553,8 @@ namespace LyudPeople
 		float Jitter = 0.15f;
 		float OwnSpots = 110.f;         // m: how far out of their way people go for a spot of their own (their bench, their cafe); 0 none
 		float PullMeters = 160.f;       // m: how far out of their way a weather pull of 1 takes people (the cafe in the rain)
+		float Chores = 1.f;             // how often the staff of a room leave their post for a chore (1 as written, 2 twice as often; 0 never)
+		float Browse = 1.f;             // how often a room's standing visitors move on to another spot (1 every 1.5 to 5 min, 2 twice as often; 0 never)
 	};
 
 	class FWorld
@@ -635,8 +668,27 @@ namespace LyudPeople
 		void Index();
 		/** A place under a roof: indoors and not an open yard (FPlace::bOpen). */
 		bool Roofed(int Place) const { return Places[(size_t)Place].bIndoor && !Places[(size_t)Place].bOpen; }
-		/** Somebody inside a shell (a town building): not drawn. */
+		/** Somebody inside a shell (a town building), or at a back slot of a room (FSlot::bBack): not drawn. */
 		bool InsideShell(const FPerson& P) const;
+		// --- the staff's shift in a room with chores (PeopleShift.cpp, docs/town_rooms.md "Chores") ---
+		/** A step of somebody at work (Doing, standing still): off to a chore now and then, back to a post when it is done or
+		 *  when somebody waits at a counter nobody stands behind. */
+		void Shift(FPerson& P);
+		/** They have come to the end of a way within their shift (a chore's spot, a post): what they look like there. False:
+		 *  it was no way of the shift's. */
+		bool ShiftArrive(FPerson& P);
+		/** The chore somebody is at now ("" none): shelve, wipe, tea... (the slot's "chore"). */
+		const std::string& ChoreOf(const FPerson& P) const;
+		/** Their role at the work they are at now (their duty's: librarian, seller), "" none. */
+		const std::string& RoleNow(const FPerson& P) const;
+		/** A free post of theirs by which somebody waits (the hero, the front of a line) with nobody behind the counter; -1 none. */
+		int WantedPost(const FPerson& P) const;
+		// --- visitors browsing in a walked room (PeopleBrowse.cpp, docs/town_rooms.md "Visitors browse") ---
+		/** Walking from one spot of their visit to the next (not standing at one, not on the way in or out). */
+		bool Browsing(const FPerson& P) const;
+		/** Where the hero stands (SetHeroAt tells it), for WantedPost. */
+		V3 HeroAt;
+		bool bHeroAt = false;
 		/** Who works at a place now (in their role, "" any), on their shift and there. */
 		void StaffOnShift(const std::string& PlaceId, const std::string& Role, std::vector<int>& Out) const;
 		/** Window lights: whether each flat with windows is lit (somebody home and awake after dusk); the flats that changed
@@ -1069,6 +1121,12 @@ namespace LyudPeople
 		/** On the sea island: ends the activity in time for a train back (the walk to the halt and a minute to spare). */
 		void CatchTrainBack(FPerson& P);
 		void BoardTrain(FPerson& P);
+		/** A step of a visitor standing at a spot of a walked room: on to another free spot now and then. */
+		void Browse(FPerson& P);
+		/** They have come to the next spot of their browsing: what they look like there. False: it was no way of that. */
+		bool BrowseArrive(FPerson& P);
+		/** When they next think of moving on (never, once they have moved their few times). */
+		void BrowseWait(FPerson& P);
 		V3 SpotOf(const FPerson& P, int Slot) const;
 		float YawAt(const FPerson& P, int Slot, EPose Pose) const;
 		void Unreserve(FPerson& P);

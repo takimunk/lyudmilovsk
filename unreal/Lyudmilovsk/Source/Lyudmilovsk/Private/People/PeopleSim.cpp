@@ -1497,6 +1497,14 @@ namespace LyudPeople
 				Pl.Roles.push_back(R.S());
 			}
 			const int PlaceIdx = (int)Places.size();
+			std::vector<V3> Ways;
+			std::vector<int> WayUp;
+			for (const LyudJson::FValue& W : V["ways"].Items)
+			{
+				Ways.push_back(Vec(W));
+				WayUp.push_back(W.Size() > 3 ? W[3].I(-1) : -1);
+			}
+			Pl.bWays = !Pl.bShell && !Ways.empty();
 			for (const LyudJson::FValue& S : V["slots"].Items)
 			{
 				FSlot Sl;
@@ -1513,6 +1521,12 @@ namespace LyudPeople
 				Sl.Thing = S["thing"].S();
 				Sl.Seat = S["seat"].I(-1);
 				Sl.OwnerKey = S["owner"].S();
+				// a room's slots (tools/town/town_rooms.py): out of sight, a staff post, a chore's spot
+				Sl.bBack = !Pl.bShell && S["back"].F() > 0.f;
+				Sl.bPost = Sl.Kind == "staff";
+				Sl.bChore = Sl.Kind == "chore";
+				Sl.Chore = S["chore"].S();
+				Pl.bChores |= Sl.bChore;
 				if (S.Find("queue") && S.Find("q"))
 				{
 					// a counter's line: interned, its spots put in order once everything is loaded
@@ -1530,6 +1544,22 @@ namespace LyudPeople
 				if (!Prefix.empty())
 				{
 					Sl.Inside = Prefix;
+					// a room's tree of ways ("ways": [x, y, z, parent]): down it to the slot's point ("via")
+					if (S.Find("via") && !Ways.empty())
+					{
+						std::vector<V3> Down;
+						for (int N = S["via"].I(-1), Guard = 0; N >= 0 && N < (int)Ways.size() && Guard < 4096; N = WayUp[(size_t)N], Guard++)
+						{
+							Down.push_back(Ways[(size_t)N]);
+						}
+						for (size_t I = Down.size(); I-- > 0;)
+						{
+							if (!Same(Sl.Inside.back(), Down[I]))
+							{
+								Sl.Inside.push_back(Down[I]);
+							}
+						}
+					}
 					// its own way on from the place's (an aisle of the cinema, a doorway further in)
 					for (const V3& Pt : Line(S["path"]))
 					{
@@ -2066,7 +2096,7 @@ namespace LyudPeople
 
 	bool FWorld::InsideShell(const FPerson& P) const
 	{
-		return P.Place >= 0 && P.Slot >= 0 && Places[P.Place].bShell
+		return P.Place >= 0 && P.Slot >= 0 && (Places[P.Place].bShell || Slots[P.Slot].bBack)
 			&& (P.State == EState::Doing || P.State == EState::Settling || P.State == EState::Leaving);
 	}
 
@@ -2968,6 +2998,10 @@ namespace LyudPeople
 				if (Pl.Island != Island)
 				{
 					Score += 600.f;     // the cable car
+				}
+				if (Sl.bBack)
+				{
+					Score += 60.f;      // a room's places in sight first, then the hall beyond
 				}
 				// their usual seat in the club; others' usual seats only if they're free
 				if (Sl.Kind == "club_seat")
@@ -5795,6 +5829,8 @@ namespace LyudPeople
 
 	void FWorld::SetHeroAt(const V3& P, bool bOn)
 	{
+		HeroAt = P;
+		bHeroAt = bOn;
 		for (const std::vector<int>& L : Queues)
 		{
 			for (const int S : L)
@@ -6145,6 +6181,9 @@ namespace LyudPeople
 				}
 				// a stretch of snow half cleared is finished first
 				const bool bMidSweep = P.SweepT >= 0.f;
+				// ... and so are the few steps between two spots of a visit (PeopleBrowse.cpp): nobody turns for the door
+				// in the middle of the room, off the slot's way out
+				const bool bMidBrowse = Browsing(P);
 				// a fair ride (an activity with "cycle"): from its gate onto the seat when it stops; nobody gets off while it turns
 				const FActivity& Ride = Activities[(size_t)P.Activity];
 				if (Ride.CycleRun > 0.0)
@@ -6175,7 +6214,7 @@ namespace LyudPeople
 						P.Until = std::min(P.Until, Time + 3.0);
 					}
 				}
-				if ((Time >= P.Until && !bMidSweep) || bDutyCalls || (P.Path.empty() && !bMidSweep && Interrupt(P, Dt)))
+				if ((Time >= P.Until && !bMidSweep && !bMidBrowse) || (bDutyCalls && !bMidBrowse) || (P.Path.empty() && !bMidSweep && Interrupt(P, Dt)))
 				{
 					Leave(P);
 					break;
@@ -6249,6 +6288,14 @@ namespace LyudPeople
 							P.Pose = EPose::Talk;
 							P.Yaw = PeopleSimYawTo(P.Pos, People[P.Partner].Pos);
 						}
+						else if (A.bStaff && ShiftArrive(P))
+						{
+							// at a chore's spot, or back at a post (PeopleShift.cpp)
+						}
+						else if (BrowseArrive(P))
+						{
+							// at the next spot of a visit (PeopleBrowse.cpp)
+						}
 						else
 						{
 							P.Pose = PoseAt(A, P.Slot);
@@ -6276,6 +6323,10 @@ namespace LyudPeople
 				{
 					Wander(P);
 				}
+				else if (Activities[P.Activity].bStaff && Opt.Chores > 0.f && P.Slot >= 0 && Places[(size_t)Slots[(size_t)P.Slot].Place].bChores)
+				{
+					Shift(P);       // a room's staff: a chore now and then (PeopleShift.cpp)
+				}
 				else if (P.Activity == MindAct)
 				{
 					// their eyes on the child: turned to wherever the child has run to
@@ -6284,6 +6335,10 @@ namespace LyudPeople
 					{
 						P.Yaw = PeopleSimYawTo(P.Pos, People[(size_t)Kid].Pos);
 					}
+				}
+				else if (Opt.Browse > 0.f && P.Slot >= 0 && Places[(size_t)Slots[(size_t)P.Slot].Place].bWays)
+				{
+					Browse(P);      // a room's visitor: on to another spot now and then (PeopleBrowse.cpp)
 				}
 				break;
 			}

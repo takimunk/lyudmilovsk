@@ -3328,7 +3328,7 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 		&& Pose != EPersonPose::Work && Pose != EPersonPose::Shovel && Pose != EPersonPose::Skate && Pose != EPersonPose::Walrus;
 	// the yacht school's hold their prop in the right hand (their clips are made so): always, not only once their own clip
 	// plays, or a left-handed one's prop jumps from hand to hand as they stop and set off, and the gesture works the other hand
-	if (M >= EManner::SailRig)
+	if (M >= EManner::SailRig && M <= EManner::SailCheer)
 	{
 		bMannerLeft = false;
 	}

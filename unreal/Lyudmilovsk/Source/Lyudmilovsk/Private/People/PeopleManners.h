@@ -86,6 +86,10 @@ namespace LyudPeople
 		SailFlag,       // a flag hoisted on the signal mast, hand over hand
 		SailWatch,      // a hand shading the eyes, the sea scanned
 		SailCheer,      // fists up, a bounce, clapping (the finish)
+		// the staff's chores in the public buildings' rooms (docs/town_rooms.md "Chores"; FMannerDef::Chore)
+		Shelve,         // a book from the crook of the arm up onto the shelf, pushed in between the others (prop book)
+		Wipe,           // bent over a table, the hand going round on its top
+		Sort,           // both hands at the chest going through cards, goods, keys: one thing after another put in its place
 		Num
 	};
 	const char* MannerName(EManner M);
@@ -176,6 +180,7 @@ namespace LyudPeople
 		uint32_t Poses = 0;             // bit per EPose it goes with
 		std::vector<std::string> Doing, NotDoing;   // activities.json ids (empty: any)
 		std::vector<std::string> At;    // place kinds (empty: anywhere)
+		std::vector<std::string> Chore; // "chore": only at one of these chores of a room's staff (FWorld::ChoreOf: shelve, wipe, tea...)
 		std::vector<uint8_t> DoingOk;   // per activity, built by Bind (empty: any)
 		std::vector<std::string> After; // only for a while after one of these activities (a bag after the shop)
 		std::vector<uint8_t> AfterOk;

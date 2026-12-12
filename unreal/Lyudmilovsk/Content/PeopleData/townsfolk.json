@@ -14991,6 +14991,21 @@
    "spread": 0.94,
    "duties": [
     {
+     "activity": "open_shutters",
+     "place": "S-FRONT-P-STORE",
+     "hours": [
+      8.75,
+      9.0
+     ],
+     "days": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
      "activity": "work_town",
      "place": "P-STORE",
      "role": "cashier",
@@ -36914,6 +36929,18 @@
    "bed": 21.43,
    "spread": 0.31,
    "duties": [
+    {
+     "activity": "open_shutters",
+     "place": "S-FRONT-P-STORE",
+     "hours": [
+      8.75,
+      9.0
+     ],
+     "days": [
+      0,
+      1
+     ]
+    },
     {
      "activity": "work_town",
      "place": "P-STORE",

@@ -1011,6 +1011,11 @@ def run_addons():
     subprocess.run([sys.executable, os.path.join(here, "..", "sailing", "sailing_people.py")], check=True)
     # the bicycle rounds (docs/rounds.md): rounds.json, and the old postman's step and duty in the round's hours
     subprocess.run([sys.executable, os.path.join(here, "..", "rounds", "rounds.py")], check=True)
+    # the big public buildings stop being shells: staff posts, chores and visitors' seats on walked ways inside
+    # (docs/town_rooms.md; after the scripts above, as it rebuilds those places' slots from the roles they gave; its ways
+    # come from town_rooms.py --ways), then the street's life once more: the shutters of a shop that is a room now
+    subprocess.run([sys.executable, os.path.join(here, "town_rooms.py")], check=True)
+    subprocess.run([sys.executable, os.path.join(here, "street_life.py")], check=True)
 
 
 def main():
