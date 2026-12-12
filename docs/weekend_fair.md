@@ -184,7 +184,22 @@ celesta, a seamless 63 s loop) and the keeper's bell; the files are the same byt
 imported on the Mac (`IMPORT_ONLY=funfair unreal/scripts/import_audio.py`; pools `wfair_organ`, `wfair_organ_eve`,
 `wfair_bell` in `LyudSoundscape.cpp`). funfair.json's `music` names both loops (`loop`, `loop_eve`): the organ plays the
 waltz while `wfair_open` lasts and the hero is within 110 m, and cross-fades (4 s) to the evening tune when `wfair_eve`
-comes on and back if it goes off while open; while the evening's sound is not imported the waltz plays on. Barks:
+comes on and back if it goes off while open; while the evening's sound is not imported the waltz plays on.
+
+The lane's life is procedural too (same script, numpy, seeded; peaks -4 to -8 dBFS; every loop built on a circle, so it
+has no seam), pools in `LyudSoundscape.cpp` group Funfair:
+
+| Pool | What | How it plays (`LyudFunfair.cpp`) |
+|---|---|---|
+| `wfair_crowd` (2 loops, 24 s and 27 s) | the murmur: two dozen voices near and far talking in turns (formant babble, no words), a laugh now and then, feet | funfair.json `emitters`: three points along the lane's middle, while `wfair_open` and the camera is within 130 m of the middle; gain 0.4 by day, swelling to 0.65 over 10 s once `wfair_eve` |
+| `wfair_sizzle`, `wfair_floss` (4-5 s loops) | the caramel pan bubbling; the floss drum's whirr | emitters at the pan and the drum (`WATCH`), `close`: `AttachLoop(..., bClose)`, the room attenuation (gone at ~16 m) |
+| `wfair_motor`, `wfair_chains` (4 s, 6 s loops) | the chain swing's drive under the crown; its chains jingling | on the crown while it turns within earshot; every 0.1 s (not every frame) the drive's pitch 0.55..1.05 and level 0.3..1 follow `R.V` / cruise, the chains' level its square; released (1.5 s) when it stands |
+| `wfair_creak` (3 one-shots) | a boat's beam creaking | where a boat's swing turns back above 10 degrees (six times in ten), louder the higher it went |
+| `wfair_rings`, `wfair_cans` (3 one-shots each) | a wooden ring on the bottles' necks; a rag ball and the cans clattering down | the acts' `sound` and their games' `hit` (`tools/city/content/x_wfair.json`), in place of the restaurant's clink |
+
+Mac: `git lfs pull`, then `IMPORT_ONLY=funfair unreal/scripts/import_audio.py` (the loops come in looping by their
+sidecars). Until then the new pools are empty and play nothing. `lyud.Funfair.Info` shows the lane's loops and each
+ride's machine sound. Barks:
 `tools/barks/lines/21_weekend_fair.txt` (sets `wf_*` by activity). The boards carry a year-round notice (`tools/paper/strings_src.py`, `lost/wfair`).
 
 Tests: `tools/funfairsim` (the rides' model), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday and a Wednesday), `tools/mannersim/run.sh fair` (the crew's manners; also part of the full run).
