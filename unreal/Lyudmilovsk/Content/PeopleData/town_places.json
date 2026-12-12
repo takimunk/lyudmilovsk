@@ -140324,6 +140324,55 @@
    ]
   },
   {
+   "id": "P-WFAIR-PHOTO",
+   "kind": "wfair_photo",
+   "pos": [
+    167.5,
+    1280.57,
+    -39.5
+   ],
+   "yaw": 173.9,
+   "island": 0,
+   "slots": [
+    {
+     "kind": "pose_spot",
+     "pos": [
+      167.87,
+      1280.98,
+      -39.5
+     ],
+     "yaw": 173.9
+    },
+    {
+     "kind": "pose_spot",
+     "pos": [
+      167.77,
+      1280.09,
+      -39.5
+     ],
+     "yaw": 173.9
+    },
+    {
+     "kind": "photo_spot",
+     "pos": [
+      164.4,
+      1281.61,
+      -39.5
+     ],
+     "yaw": 353.9
+    },
+    {
+     "kind": "photo_spot",
+     "pos": [
+      164.25,
+      1280.21,
+      -39.5
+     ],
+     "yaw": 353.9
+    }
+   ]
+  },
+  {
    "id": "P-RIDE-CAROUSEL",
    "kind": "fair_carousel",
    "pos": [

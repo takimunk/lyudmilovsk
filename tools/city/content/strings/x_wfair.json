@@ -74,6 +74,11 @@
   "en": "The Ferris wheel",
   "ja": "観覧車"
  },
+ "city.plot.p_wfair_photo.name": {
+  "ru": "Фотостенд «Привет с моря»",
+  "en": "The «Greetings from the sea» photo board",
+  "ja": "「海からこんにちは」の顔出しパネル"
+ },
  "city.shop.wfair_apple.title": {
   "ru": "Карамельные яблоки",
   "en": "Candy apples",

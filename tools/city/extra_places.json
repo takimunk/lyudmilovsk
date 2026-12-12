@@ -1063,6 +1063,67 @@
    }
   },
   {
+   "id": "P-WFAIR-PHOTO",
+   "kind": "yard",
+   "building": "wfair_photo",
+   "front": [
+    167.5,
+    1280.57,
+    -39.5
+   ],
+   "yaw": 0.0,
+   "w": 3.0,
+   "d": 3.0,
+   "name_ru": "Фотостенд «Привет с моря»",
+   "name_en": "The seaside photo board",
+   "export": {
+    "footprint": [
+     [
+      -1.54,
+      -1.5
+     ],
+     [
+      1.5,
+      -1.5
+     ],
+     [
+      1.5,
+      1.9
+     ],
+     [
+      -1.54,
+      1.9
+     ]
+    ],
+    "entrances": [
+     {
+      "id": "front",
+      "pos": [
+       0.0,
+       -1.2,
+       0.0
+      ],
+      "kind": "street"
+     }
+    ],
+    "things": [
+     {
+      "id": "photo_board",
+      "kind": "machine",
+      "pos": [
+       -0.043,
+       0.398,
+       1.2
+      ],
+      "yaw": 186.1,
+      "props": {
+       "what": "photo_board"
+      }
+     }
+    ]
+   }
+  },
+  {
    "id": "P-RIDE-WHEEL",
    "kind": "yard",
    "building": "ride_wheel",

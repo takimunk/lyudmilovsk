@@ -2848,6 +2848,7 @@
   {"id": "P-WFAIR-LOOK/wfair_view", "plot": "P-WFAIR-LOOK", "kind": "board", "ue": [17533.0, 127571.0, -3800.0], "yaw": 173.9, "props": {"topic": "view"}, "act": "wf_view", "hours": [0, 24], "days": "mon-sun"},
   {"id": "P-WFAIR-LUCK/luck_wheel", "plot": "P-WFAIR-LUCK", "kind": "play", "ue": [15696.5, 126761.4, -3820.0], "yaw": -6.1, "props": {"what": "luck"}, "act": "wf_luck", "hours": [10, 22], "days": "sat-sun"},
   {"id": "P-WFAIR-ORGAN/organ_box", "plot": "P-WFAIR-ORGAN", "kind": "machine", "ue": [15424.6, 124779.6, -3850.0], "yaw": -6.1, "props": {"what": "organ"}, "act": "wf_organ", "hours": [10, 22], "days": "sat-sun"},
+  {"id": "P-WFAIR-PHOTO/photo_board", "plot": "P-WFAIR-PHOTO", "kind": "machine", "ue": [16710.2, 128061.3, -3830.0], "yaw": 173.9, "props": {"what": "photo_board"}, "act": "use_misc", "hours": [0, 24], "days": "mon-sun"},
   {"id": "P-WFAIR-RINGS/rings_counter", "plot": "P-WFAIR-RINGS", "kind": "play", "ue": [15391.5, 116234.1, -3852.0], "yaw": 173.9, "props": {"what": "rings"}, "act": "wf_rings", "hours": [10, 22], "days": "sat-sun"},
   {"id": "P-WFAIR-SWEETS/sweets_counter", "plot": "P-WFAIR-SWEETS", "kind": "counter", "ue": [16229.4, 123889.0, -3852.0], "yaw": 173.9, "props": {"role": "vendor", "shop": "wfair_sweets"}, "act": "buy_wfair_sweets", "hours": [10, 22], "days": "sat-sun"},
   {"id": "P-WFAIR-TABLE/table_sea", "plot": "P-WFAIR-TABLE", "kind": "seat", "ue": [16245.6, 122378.4, -3905.0], "yaw": 173.9, "props": {"height": 0.45, "what": "fair_table"}, "act": "wf_table", "hours": [10, 22], "days": "sat-sun"},
