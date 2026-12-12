@@ -547,7 +547,9 @@ void ALyudDinghy::FImpl::CrewTick(ALyudDinghy& D, float DeltaTime)
 				bLoop = true;
 				Blend = bFamily ? 0.6f : (C.Play == EPlay::Sit ? 0.7f : 0.25f);
 				StartAt = bFamily ? Anim->CurrentClipPhase() * 8.f : 0.f;
-				bOwnPhase = !bFamily;
+				// (not out of a crossing: the tacks end as the new side's loop starts, sail_clips_boat.py, the hand-over they
+				// were made for; a boat tacks on its own time anyway)
+				bOwnPhase = !bFamily && C.Play != EPlay::Cross;
 			}
 			UAnimSequence* Seq = LyudSailKit::Clip(Name);
 			C.bSailClips = Seq != nullptr;
@@ -660,8 +662,9 @@ void ALyudDinghy::FImpl::CrewHands(ALyudDinghy& D, int32 Slot, ULyudBodyAnimInst
 		// forward hand the left, the tail in the right; mirrored to starboard), the rope running to them from the lee
 		// fairlead as MoveParts draws it
 		const int32 ForeIdx = C.Side < 0 ? 0 : 1;
-		const FVector Fore = LyudSailKit::CrewJibHand(Def, C.Side, false);
-		const FVector Along = (Fore - LyudSailKit::CrewJibLead(Def, -C.Side)).GetSafeNormal(1e-3f, FVector::UpVector);
+		// (the rope's way as drawn: from the lead through both fists, MoveParts)
+		const FVector TailAt = LyudSailKit::CrewJibHand(Def, C.Side, true);
+		const FVector Along = (TailAt - LyudSailKit::CrewJibLead(Def, -C.Side)).GetSafeNormal(1e-3f, FVector::UpVector);
 		for (int32 Tail = 0; Tail < 2; ++Tail)
 		{
 			const bool bTail = Tail == 1;

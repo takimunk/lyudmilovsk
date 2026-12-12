@@ -99,7 +99,6 @@ private:
 	double Now() const;
 
 	float HoldClock = 0.f;
-	float LookClock = 0.f;
 	float LineClock = 0.f;
 	bool bHeldOn = false;
 

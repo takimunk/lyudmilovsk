@@ -43,7 +43,7 @@ namespace LyudCounterServiceImpl
 	}
 
 	constexpr float HoldEvery = 0.25f;      // s between two SetHeroAt
-	constexpr float LookEvery = 0.5f;       // s: the one serving him looks at him again
+	constexpr float LookHold = 0.5f;        // s: the server's look at him, given every frame while the shop is open
 	constexpr float LineEvery = 0.5f;       // s between two looks at the lines near him
 	constexpr double LinesNearCm = 1500.0;  // the lines' barks are heard within this of their front
 	constexpr float ServerCm = 350.f;       // whoever serves him stands within this of him
@@ -112,6 +112,7 @@ void ULyudCounterService::RegisterBody(AActor* Body, int32 PersonId, bool bServe
 		{
 			E.Pid = PersonId;
 			E.bServer = bServer;
+			E.ReactManner = 0;      // somebody else in it now: no nod of the last one's carried over
 			return;
 		}
 	}
@@ -272,7 +273,7 @@ int32 ULyudCounterService::FindServer(const FVector& Near, float MaxCm, AActor*&
 	return Best;
 }
 
-void ULyudCounterService::TickShop(AHeroCharacter* Hero, float DeltaTime)
+void ULyudCounterService::TickShop(AHeroCharacter* Hero, float /*DeltaTime*/)
 {
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudInventory* Inv = ULyudInventory::Get(this);
@@ -300,7 +301,6 @@ void ULyudCounterService::TickShop(AHeroCharacter* Hero, float DeltaTime)
 		PendingAt = -100.0;
 		ServerBody = Body;
 		RublesAtOpen = Inv->Rubles;
-		LookClock = CounterSvc::LookEvery;
 		if (Body)
 		{
 			React(Server, Body, TEXT("nod"), 1.5f);
@@ -312,16 +312,13 @@ void ULyudCounterService::TickShop(AHeroCharacter* Hero, float DeltaTime)
 			}
 		}
 	}
-	if (bShop && ServerBody.IsValid())
+	// the one serving watches him while he chooses: given every frame (a look lasts one anim update of the body; given twice
+	// a second it held only by luck, the camera being the default look near them)
+	if (bShop)
 	{
-		LookClock += DeltaTime;
-		if (LookClock >= CounterSvc::LookEvery)
+		if (ANpcBody* Body = Cast<ANpcBody>(ServerBody.Get()))
 		{
-			LookClock = 0.f;
-			if (ANpcBody* Body = Cast<ANpcBody>(ServerBody.Get()))
-			{
-				Body->LookAtPoint(Hero->EyeLocation(), CounterSvc::LookEvery * 2.f);
-			}
+			Body->LookAtPoint(Hero->EyeLocation(), CounterSvc::LookHold);
 		}
 	}
 	if (!bShop && bShopWas)

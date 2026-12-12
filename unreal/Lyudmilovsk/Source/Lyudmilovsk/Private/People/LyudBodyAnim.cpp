@@ -1423,6 +1423,9 @@ void ULyudBodyAnimInstance::UpdateGesture(float Dt)
 	// clap's hands meet, a wave waves, a nod nods: the old ease, ~0.14 s, left a third of them), while a goal that jumps
 	// under a hand already at it is crossed at that pace instead of throwing the arm across
 	const float K = FMath::Min(1.f, Dt * 5.f);
+	// the gesture's own pace (FLyudGesturePose::HandPace: a throw's whip ~450 cm/s; at 180 it came through late and short)
+	const float HandPace = FMath::Clamp(GestureWant.HandPace, 60.f, 600.f);
+	const float TurnPace = 12.f * HandPace / 180.f;
 	for (int32 S = 0; S < 2; S++)
 	{
 		FLyudArmGoal& N = GestureNow.Arm[S];
@@ -1443,10 +1446,10 @@ void ULyudBodyAnimInstance::UpdateGesture(float Dt)
 				GestureOffVel[S] = FVector::ZeroVector;
 				continue;
 			}
-			// 180 cm/s: a clap peaks at ~75, a wave at ~80; a 30 cm jump takes ~0.2 s
-			N.Offset = BodyAnimFollow(N.Offset, W.Offset, GestureOffVel[S], 0.04f, 180.f, Dt);
-			N.Fingers = BodyAnimTurnDir(N.Fingers, W.Fingers, 12.f, Dt);
-			N.Palm = BodyAnimTurnDir(N.Palm, W.Palm, 12.f, Dt);
+			// 180 cm/s by default: a clap peaks at ~75, a wave at ~80; a 30 cm jump takes ~0.2 s
+			N.Offset = BodyAnimFollow(N.Offset, W.Offset, GestureOffVel[S], 0.04f, HandPace, Dt);
+			N.Fingers = BodyAnimTurnDir(N.Fingers, W.Fingers, TurnPace, Dt);
+			N.Palm = BodyAnimTurnDir(N.Palm, W.Palm, TurnPace, Dt);
 			N.Curl += (W.Curl - N.Curl) * FMath::Min(1.f, Dt * 14.f);
 		}
 		N.Weight += (W.Weight - N.Weight) * K;

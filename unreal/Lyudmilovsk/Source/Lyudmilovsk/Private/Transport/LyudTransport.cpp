@@ -945,8 +945,9 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				Body->Tags.Add(TEXT("StationLife"));
 				// the book in the hands of those who read on the way (the Read clip held its two hands round nothing: only the
 				// town's life gives its bodies their book)
-				if (!RiderBook)
+				if (!bRiderBookLooked)
 				{
+					bRiderBookLooked = true;
 					RiderBook = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"));
 					if (!RiderBook)
 					{

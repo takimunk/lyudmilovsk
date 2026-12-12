@@ -295,6 +295,18 @@ private:
 	bool bTugQueued = false;
 
 	TArray<FFlight> Town;
+	/** A flier gone on to something else, their kite put away: the arms eased down from where the line was (KiteFlyerArms
+	 *  toward KiteAt), then let go, not dropped in one frame. */
+	struct FKiteArmsDown
+	{
+		int32 Person = -1;
+		FVector KiteAt = FVector::ZeroVector;
+		float W = 0.f;
+		float WVel = 0.f;
+		float Steer = 0.f;
+		bool bTwo = false;
+	};
+	TArray<FKiteArmsDown> ArmsDown;
 	float TownScanIn = 0.f;
 	/** Town life's activities: fly_kite, fly_kite_delta, fly_kite_stunt, fly_kite_dragon, and watch_kites (-2 not looked up, -1 none). */
 	int32 KiteActs[4] = { -2, -2, -2, -2 };

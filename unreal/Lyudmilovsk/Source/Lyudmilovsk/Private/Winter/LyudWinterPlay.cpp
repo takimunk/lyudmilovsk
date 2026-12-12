@@ -1949,7 +1949,16 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 		const double ToGo = Kid.NextThrow - WorldTime;
 		if (ToGo <= 0.5 && ToGo > 0.3 && !bInSteam && Pending == 0)
 		{
-			People->ReactManner(Kid.Id, TEXT("throw"), 0.9f);
+			// (only within the throwing range, as the throw below: out of it no ball leaves, and the arm wound up and whipped
+			// at nothing)
+			int32 KidAct = -1;
+			bool bKidDoing = false;
+			EPersonPose KidPose = EPersonPose::Hidden;
+			FVector KidAt;
+			if (People->GetActivityState(Kid.Id, KidAct, bKidDoing, KidPose, KidAt) && FVector::Dist(KidAt, HeroAt) <= P.FightRadius * 100.0)
+			{
+				People->ReactManner(Kid.Id, TEXT("throw"), 0.9f);
+			}
 		}
 	}
 	for (int32 Id : F.Due(P, WorldTime))

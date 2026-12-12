@@ -1085,6 +1085,31 @@ void ULyudTownTalkSubsystem::TickExchange()
 		Exchange.bActive = false;
 		return;
 	}
+	// the two look at each other the whole exchange (side by side on a bench, a customer and the one at the counter, two of a
+	// household out together were each looking ahead): each head to the other's, given every frame (a look lasts one anim
+	// update of the body: given once a line, it held a single frame)
+	{
+		ANpcBody* FirstBody = Cast<ANpcBody>(First);
+		ANpcBody* SecondBody = Cast<ANpcBody>(Second);
+		if (FirstBody || SecondBody)
+		{
+			static const FName TownTalkHeadBone(TEXT("head"));
+			auto TalkHeadAt = [](const AActor* Who, const ANpcBody* Body) -> FVector
+			{
+				const int32 HeadIndex = Body && Body->Mesh ? Body->Mesh->GetBoneIndex(TownTalkHeadBone) : INDEX_NONE;
+				return HeadIndex != INDEX_NONE ? Body->Mesh->GetBoneTransform(HeadIndex).GetLocation()
+					: Who->GetActorLocation() + FVector(0.0, 0.0, 150.0);
+			};
+			if (FirstBody)
+			{
+				FirstBody->LookAtPoint(TalkHeadAt(Second, SecondBody), 0.5f);
+			}
+			if (SecondBody)
+			{
+				SecondBody->LookAtPoint(TalkHeadAt(First, FirstBody), 0.5f);
+			}
+		}
+	}
 	if (Clock < Exchange.NextAt)
 	{
 		return;
@@ -1125,33 +1150,6 @@ void ULyudTownTalkSubsystem::TickExchange()
 		if (B.bActive && B.Actor.Get() == Speaker)
 		{
 			Read = B.Life;
-		}
-	}
-	// the two look at each other while it is said (side by side on a bench, a customer and the one at the counter, two of a
-	// household out together were each looking ahead the whole exchange): each head turns to the other's
-	AActor* Listener = Turn == 0 ? Second : First;
-	ANpcBody* SpeakerBody = Cast<ANpcBody>(Speaker);
-	ANpcBody* ListenerBody = Cast<ANpcBody>(Listener);
-	if (SpeakerBody || ListenerBody)
-	{
-		static const FName TownTalkHeadBone(TEXT("head"));
-		auto TalkHeadAt = [](AActor* Who, ANpcBody* Body) -> FVector
-		{
-			if (Body && Body->Mesh && Body->Mesh->GetBoneIndex(TownTalkHeadBone) != INDEX_NONE)
-			{
-				return Body->Mesh->GetBoneLocation(TownTalkHeadBone);
-			}
-			return Who->GetActorLocation() + FVector(0.0, 0.0, 150.0);
-		};
-		const FVector SpeakerHead = TalkHeadAt(Speaker, SpeakerBody);
-		const FVector ListenerHead = TalkHeadAt(Listener, ListenerBody);
-		if (SpeakerBody)
-		{
-			SpeakerBody->LookAtPoint(ListenerHead, Read);
-		}
-		if (ListenerBody)
-		{
-			ListenerBody->LookAtPoint(SpeakerHead, Read + 0.4f);
 		}
 	}
 	// the answer comes once the line has been read

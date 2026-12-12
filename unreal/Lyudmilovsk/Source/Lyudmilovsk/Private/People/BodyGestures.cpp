@@ -593,7 +593,9 @@ namespace LyudGesture
 			}
 			G.SpineRoll = (3.f - 1.5f * Rest) * FMath::Sin(Beat * 0.5f) * E;
 			G.HeadRoll = 2.5f * FMath::Sin(Beat * 0.5f + 0.5f) * E;
-			G.HeadPitch = -4.f * FMath::Max(0.f, FMath::Sin(Beat)) * (1.f - Rest) * E;
+			// (the nod's bottom on the pat: the hand is up while Sin(Beat) > 0 and lands at Beat = pi, where -Cos peaks; with
+			// Sin the head went down as the hand went up, a nod against the beat)
+			G.HeadPitch = -4.f * FMath::Max(0.f, -FMath::Cos(Beat)) * (1.f - Rest) * E;
 			break;
 		}
 		case EManner::Serve:
@@ -619,7 +621,9 @@ namespace LyudGesture
 			// past the head): the ball held in front of the chest, the hand taken back up behind the shoulder (the palm to the
 			// target, the other arm out toward it), whipped forward over the shoulder to the release, the follow-through down
 			// across the body. All on the head's anchor (a change of anchor sends the hand back to the clip first); the steps
-			// are ~45 cm apart, so the body's hand pace (LyudBodyAnim, 180 cm/s) crosses each in ~0.25 s
+			// are ~45 cm apart; the hands move at 450 cm/s here (FLyudGesturePose::HandPace, the default 180 cm/s softened the whip),
+			// so each step is crossed in ~0.1 s
+			G.HandPace = 450.f;
 			const float W = Envelope(T, Left, 0.15f, 0.2f);
 			const float Wind = FMath::SmoothStep(0.f, 0.28f, T);
 			const float Whip = FMath::SmoothStep(0.32f, 0.5f, T);

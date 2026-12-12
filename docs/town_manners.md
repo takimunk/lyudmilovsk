@@ -55,6 +55,14 @@ what it puts in the hands. The file's `_doc` lists every key.
     handed out over the counter at arm's length (~1.4 s), back to the chest.
   Both count as busy in Passing: a musician or a vendor at work doesn't wave back.
 - **react** rows are never picked: the game starts them (`ReactManner`): a wave, a nod.
+- one-shots with no row at all, only ever asked for by a feature (`ReactManner`; `FManners::React` runs them with no row
+  behind them, nothing in the hands; mannersim leaves them out of "every manner has a row" and "every manner is seen"):
+  - `throw` (the snowball fight, `ULyudWinterPlay::TickFight`): an overarm throw of ~0.9 s, asked for 0.5-0.3 s before a
+    child's ball leaves (only within the throwing range): the snowball held at the chest, the hand back behind the
+    shoulder (~0.3 s, the other arm out at the target), whipped forward past the head to the release (~0.4-0.5 s, the
+    fingers opening), the follow-through down across the body; the throwing shoulder drops in the wind-up and comes over
+    after it. Left-handers throw with the left. While it runs, nothing else is started on them (another reaction is
+    refused), and it counts as busy in Passing.
 
 Only people who have a body now are updated (a few dozen); between picks an update is a couple of comparisons
 (~0.1 µs a person in mannersim). Nothing allocates after `Bind`.

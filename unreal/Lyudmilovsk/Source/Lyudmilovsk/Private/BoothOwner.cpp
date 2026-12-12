@@ -91,7 +91,13 @@ void ABoothOwner::Play(UAnimSequence* Anim, bool bLoop)
 	Body2->SetOnFeet(State == EState::ToWindow || State == EState::ToSeat || State == EState::AtWindow);
 	const TCHAR* Shared = Name.Contains(TEXT("StandUp")) ? TEXT("StandUp") : Name.Contains(TEXT("SitDown")) ? TEXT("SitDown")
 		: Name.Contains(TEXT("Walk")) ? TEXT("Walk") : TEXT("StandIdle");
-	UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Characters/Humans/Anims/A_Human_%s.A_Human_%s"), Shared, Shared));
+	// (looked up once each: Play runs at every start and stop of his steps now, not only at a state's change)
+	TObjectPtr<UAnimSequence>& Cached = SharedClipCache.FindOrAdd(FName(Shared));
+	if (!Cached)
+	{
+		Cached = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Characters/Humans/Anims/A_Human_%s.A_Human_%s"), Shared, Shared));
+	}
+	UAnimSequence* Clip = Cached.Get();
 	UAnimSequence* Played = Clip ? Clip : Anim;
 	// the shared walk covers ~93 cm/s at rate 1 (ANpcBody::Drive): played at his pace (at rate 1 the feet slid ahead of the
 	// 75 cm/s he moves at)
@@ -130,8 +136,9 @@ void ABoothOwner::Enter(EState NewState)
 		// he walked to): the body goes there for it, not seated a step in front of the chair and moved back after
 		if (SharedClips())
 		{
-			// (eased back under the chair as the sit-down's first frame, a step ahead of its point, blends in: no pop back)
-			const FVector Was = Pos;
+			// (eased back under the chair as the sit-down's first frame, a step ahead of its point, blends in: no pop back;
+			// from where he is shown, a stand-up's slide maybe not over yet: his hour ended as he got up)
+			const FVector Was = Pos + SlideNow();
 			SetPose(SeatLocation, SeatYaw);
 			StartSlide(Was, 0.3f);
 			SetPose(Pos, Facing);
@@ -211,7 +218,11 @@ void ABoothOwner::SetAway(bool bInAway)
 		return;
 	}
 	bAway = bInAway;
-	bHourOver = false;
+	if (bAway)
+	{
+		// (not on the way in: the life tells the hour every frame before it tells him he is here, and that frame's word stood)
+		bHourOver = false;
+	}
 	Body->SetVisibility(!bAway, true);
 	if (bAway && bTradePrompt)
 	{
@@ -282,6 +293,15 @@ void ABoothOwner::Tick(float DeltaSeconds)
 		return;
 	}
 	StateTime += DeltaSeconds;
+	// the hour is told every frame he is at the booth: untold for a while (the life stopped with him up, its Stop only
+	// SetAway(false)), it is not over, or he never came to the window again
+	// (seconds and frames both: one long frame of a hitch is no silence)
+	HourToldAgo += DeltaSeconds;
+	HourUntoldTicks = FMath::Min(HourUntoldTicks + 1, 100);
+	if (HourToldAgo > 1.f && HourUntoldTicks > 3)
+	{
+		bHourOver = false;
+	}
 	if (SlideAge < SlideFor)
 	{
 		SlideAge += DeltaSeconds;
@@ -306,7 +326,7 @@ void ABoothOwner::Tick(float DeltaSeconds)
 		{
 			// (the stand-up's last frame stands a step ahead of the chair: the body is eased there as the walk blends in,
 			// not put there at once with that step still in the pose, 30 cm too far for a moment)
-			const FVector Was = Pos;
+			const FVector Was = Pos + SlideNow();
 			SetPose(StandSpot(), Facing);
 			if (SharedClips())
 			{

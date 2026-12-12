@@ -174,7 +174,16 @@ void ALyudRestaurant::TickProps()
 				ANpcBody* NowBody = Cast<ANpcBody>(P.Actor);
 				if (Known->Body.Get() != NowBody)
 				{
-					// another body drawn for them now: its hands start from where its own clip has them
+					// another body drawn for them now: its hands start from where its own clip has them. The one before lets go of
+					// the pose (it goes back to the town's pool and to somebody else: it walked on with its arms out to a card)
+					if (Known->bHandsOn)
+					{
+						const ANpcBody* OldBody = Known->Body.Get();
+						if (ULyudBodyAnimInstance* OldAnim = OldBody && OldBody->Mesh ? Cast<ULyudBodyAnimInstance>(OldBody->Mesh->GetAnimInstance()) : nullptr)
+						{
+							OldAnim->SetBikeRider(FBikeRiderPose());
+						}
+					}
 					Known->bHandsSet = false;
 					Known->bHandsOn = false;
 					Known->HandW = 0.f;
@@ -342,6 +351,23 @@ void ALyudRestaurant::TickGuests(float DeltaTime)
 			{
 				Anim->SetBikeRider(FBikeRiderPose());
 				Pr.bHandsOn = false;
+				// what was in the hands is put down on the table, not left hanging in the air where the hands let go (the
+				// card flat at their place as it was dealt, the fork beside the plate, its handle toward them)
+				if (AStaticMeshActor* DownCard = Pr.Card.Get())
+				{
+					DownCard->SetActorTransform(FTransform(ToWorld(S.Place)));
+				}
+				AStaticMeshActor* DownFork = Pr.Fork.Get();
+				const ALyudRestDish* DownDish = Pr.Dish.Get();
+				if (DownFork && DownDish)
+				{
+					const float DownA = FMath::DegreesToRadians(S.Yaw);
+					const FVector DownFwd = (ToWorld(S.At + FVector(FMath::Cos(DownA), FMath::Sin(DownA), 0.f)) - ToWorld(S.At)).GetSafeNormal2D();
+					const FVector DownRight = FVector::CrossProduct(FVector::UpVector, DownFwd).GetSafeNormal();
+					const FVector DishAt = DownDish->RestTransform().GetLocation();
+					DownFork->SetActorLocationAndRotation(FVector(DishAt.X, DishAt.Y, ToWorld(S.Place).Z + 0.5f) + DownRight * 16.f - DownFwd * 9.f,
+						FRotationMatrix::MakeFromXZ(DownFwd, FVector::UpVector).ToQuat());
+				}
 			}
 			Pr.HandW = 0.f;
 			Pr.HandWVel = 0.f;
@@ -397,7 +423,9 @@ void ALyudRestaurant::TickGuests(float DeltaTime)
 		}
 		else if (Dish && !Dish->IsEmpty())
 		{
-			if (!Fork)
+			// (not while the right hand is at the cup: the food set down mid-sip waits for it, else a fork spawned now lay
+			// in the middle of the plate, unheld, till the sip was done)
+			if (!Fork && Pr.SipT < 0.f)
 			{
 				const FName U = Dish->GetDef().Utensil;
 				const FName M = Dish->GetDef().IsCup() ? NAME_None : U == TEXT("spoon") || U == TEXT("teaspoon") ? FName(TEXT("SM_RT_Spoon"))
@@ -454,6 +482,7 @@ void ALyudRestaurant::TickGuests(float DeltaTime)
 		// back to the table's edge. The drink goes down a little each time. Before, an ordered drink was never touched
 		FQuat CupTilt = FQuat::Identity;
 		bool bCupInHand = false;
+		float Carry = 0.f;
 		if (Pr.SipIn < 0.f)
 		{
 			Pr.SipIn = 5.f + 12.f * FMath::Frac(float(Pr.Person) * 0.754877f);
@@ -477,10 +506,14 @@ void ALyudRestaurant::TickGuests(float DeltaTime)
 			const FTransform& CupRest = Cup->RestTransform();
 			const float CupR = FMath::Clamp(Cup->Radius(), 2.f, 5.f);
 			const FVector AtLips = Head + Fwd * (10.f + CupR) - FVector(0, 0, 9.f);
-			const float Reach = SipEase(0.f, 0.22f) * (1.f - SipEase(0.86f, 1.f));     // the hand from the table's edge and back
-			const float Lift = SipEase(0.30f, 0.50f) * (1.f - SipEase(0.66f, 0.80f));    // the cup off the table to the lips
+			const float Reach = SipEase(0.f, 0.22f) * (1.f - SipEase(0.88f, 1.f));     // the hand from the table's edge and back
+			const float Lift = SipEase(0.30f, 0.50f) * (1.f - SipEase(0.64f, 0.78f));    // the cup off the table to the lips
 			const float Tipped = SipEase(0.42f, 0.52f) * (1.f - SipEase(0.60f, 0.68f));   // tipped toward the face there
-			const float Grab = SipEase(0.18f, 0.26f) * (1.f - SipEase(0.82f, 0.88f));
+			const float Grab = SipEase(0.18f, 0.26f) * (1.f - SipEase(0.84f, 0.90f));
+			// how far the cup goes with the sprung hand rather than standing at its rest: taken over while the hand is
+			// still on it (0.24..0.30) and handed back after it is down again (0.78..0.84). Snapped to the hand at once, the
+			// cup jumped the spring's lag (a few cm) as it was taken and set down
+			Carry = SipEase(0.24f, 0.30f) * (1.f - SipEase(0.78f, 0.84f));
 			CupTilt = FQuat(Right, -FMath::DegreesToRadians(35.f) * Tipped);
 			const FVector CupGrip = FMath::Lerp(CupRest.GetLocation(), AtLips, Lift);
 			WantGrip[1] = FMath::Lerp(WantGrip[1], CupGrip, Reach);
@@ -489,12 +522,12 @@ void ALyudRestaurant::TickGuests(float DeltaTime)
 			WantFinger[1] = FMath::Lerp(WantFinger[1], CupTilt.RotateVector(Fwd), Reach).GetSafeNormal(UE_SMALL_NUMBER, Fwd);
 			WantRadius[1] = FMath::Lerp(WantRadius[1], CupR, Reach);
 			WantClose[1] = FMath::Lerp(WantClose[1], 1.f, Grab);
-			bCupInHand = St >= 0.26f && St < 0.82f;
+			bCupInHand = St > 0.24f && St < 0.84f;
 			if (Was < 0.58f && Pr.SipT >= 0.58f)
 			{
 				Cup->SetLeft(Cup->GetLeft() - Cup->GetDef().SmallBite);
 			}
-			if (Was < 0.82f && Pr.SipT >= 0.82f)
+			if (Was < 0.84f && Pr.SipT >= 0.84f)
 			{
 				Cup->SetActorTransform(CupRest);     // set down: let go of it where it stood
 			}
@@ -552,7 +585,7 @@ void ALyudRestaurant::TickGuests(float DeltaTime)
 		if (bCupInHand && Cup)
 		{
 			// the cup's middle is its root and the grip's axis: it goes with the sprung hand
-			Cup->SetActorLocationAndRotation(Pr.HandAt[1], CupTilt * Cup->RestTransform().GetRotation());
+			Cup->SetActorLocationAndRotation(FMath::Lerp(Cup->RestTransform().GetLocation(), Pr.HandAt[1], Carry), CupTilt * Cup->RestTransform().GetRotation());
 		}
 		Anim->SetBikeRider(Pose);
 		Pr.bHandsOn = true;

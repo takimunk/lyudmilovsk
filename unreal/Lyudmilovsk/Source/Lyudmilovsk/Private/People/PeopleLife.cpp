@@ -51,6 +51,7 @@
 #include "Weather/LyudWind.h"
 #include "Sky/Ephemeris.h"
 #include "Sky/LyudRareSky.h"
+#include "Sky/RareSkyModel.h"
 #include "Sky/LyudSky.h"
 #include "Fishing/LyudFishing.h"
 #include "Sea/LyudSwim.h"
@@ -1250,7 +1251,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		const bool bAtSlot = P.State == LP::EState::Doing;
 		// the owner at his booth: the scene's ABoothOwner (window, trade)
 		// (the cheap tests first: the strings are compared for the few at a slot, not for each of the town's people every frame)
-		if (Owner && Sl && bAtSlot && P.Key == "owner" && Sl->Kind == "booth")
+		if (IsValid(Owner) && Sl && bAtSlot && P.Key == "owner" && Sl->Kind == "booth")
 		{
 			bOwnerHere = true;
 			// up from his chair (at the window for the hero, on his way to or from it): his hour waits till he has sat down
@@ -2426,7 +2427,7 @@ AActor* UPeopleLifeSubsystem::GetPersonActor(int32 Id) const
 	}
 	const LP::FWorld& S = *Sim;
 	const LP::FPerson& P = S.People[Id];
-	if (P.Key == "owner" && Owner && !Owner->IsAway())
+	if (P.Key == "owner" && IsValid(Owner) && !Owner->IsAway())
 	{
 		return Owner;
 	}
@@ -2844,13 +2845,14 @@ void UPeopleLifeSubsystem::RefreshSkyShow(float Cloud, bool bSunUp)
 	}
 	SkyShowWhat = What;
 	SkyShow = Much;
-	// where to look: the northern lights stand over the north, a rainbow opposite the sun (horizontal; zero: anywhere)
+	// where to look: the northern lights stand over the magnetic north (the bearing ALyudRareSky draws the oval round, 344
+	// degrees, not true north), a rainbow opposite the sun (horizontal; zero: anywhere)
 	const ALyudSky* SkyNow = ShowSky.Get();
 	SkyShowAt = FVector::ZeroVector;
 	SkyShowDir = FVector::ZeroVector;
 	if (SkyNow && What == Aurora)
 	{
-		SkyShowDir = SkyNow->BearingDirection(0.0).GetSafeNormal2D();
+		SkyShowDir = SkyNow->BearingDirection(LyudRareSky::FSite().PoleBearingDeg).GetSafeNormal2D();
 	}
 	else if (SkyNow && What == Rainbow)
 	{
@@ -3597,6 +3599,13 @@ bool ANpcBody::HandsFull() const
 	// as DriveManner's bBothHands, on what is shown now; the Read clip's book (both hands) and the Eat clip's spoon (the
 	// hand ReachHandBone would give) as well: no reach is made in those poses either
 	if (PoseProp && PoseProp->IsVisible())
+	{
+		return true;
+	}
+	// (a feature has the hands on its own targets: a kite's line, the bike's bars, a restaurant guest's card or fork - a
+	// thing put on that palm would ride on the bars or the card, and the reach can't move a hand the feature holds)
+	const ULyudBodyAnimInstance* PosedBy = Mesh ? Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()) : nullptr;
+	if (PosedBy && PosedBy->HandsPosed())
 	{
 		return true;
 	}

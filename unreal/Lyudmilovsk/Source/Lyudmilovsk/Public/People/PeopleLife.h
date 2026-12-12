@@ -601,7 +601,7 @@ public:
 	/** A pooled body handed to somebody with another computer clip (their own seated loop): the clip and its styles again. */
 	void SetComputerClip(const FString& InComputerClip);
 	/** Both hands on the manner's prop (a newspaper, a spade, a rod), or the Read clip's book / the Eat clip's spoon in hand:
-	 *  no free hand to take or give a thing (ULyudHandOff). */
+	 *  no free hand to take or give a thing (ULyudHandOff). So too while a feature poses the hands (HandsPosed). */
 	bool HandsFull() const;
 	/** Counts the people this body has been handed to (ResetForNewPerson): a hand-off started with one wearer is dropped
 	 *  once the body is somebody else's, even if that happened within one frame (ULyudHandOff). */

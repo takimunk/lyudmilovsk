@@ -789,10 +789,12 @@ void ALyudDinghy::FImpl::ApplyLod(ALyudDinghy& D)
 	{
 		DinghyShow(T, bNear);
 	}
-	for (UStaticMeshComponent* R : Rope)
-	{
-		DinghyShow(R, bNear);
-	}
+	// (the jib sheet only on the cadet, its tail only once MoveParts has a crew's hand on it: shown here with whatever
+	// transform it had, a metre of rope stood at the hull's origin until the next MoveParts)
+	DinghyShow(Rope[0], bNear);
+	DinghyShow(Rope[1], bNear);
+	DinghyShow(Rope[2], bNear && BuiltClass == 1);
+	DinghyShow(Rope[3], false);
 	DinghyShow(Trolley, false);
 	DinghyShow(Cover, false);
 	if (Wake.Ism)
@@ -972,7 +974,7 @@ void ALyudDinghy::FImpl::MoveParts(ALyudDinghy& D, float DeltaTime)
 		}
 	}
 
-	// the cadet's jib sheet: the clew -> the fairlead on the lee side deck -> the crew's forward hand while it is on it
+	// the cadet's jib sheet: the clew -> the fairlead on the lee side deck -> the crew's hands while they are on it
 	// (CrewHands puts the hand there; before, the crew's fists trimmed a sheet that wasn't drawn)
 	{
 		const bool bJib = BuiltClass == 1;
@@ -991,7 +993,9 @@ void ALyudDinghy::FImpl::MoveParts(ALyudDinghy& D, float DeltaTime)
 			Rope[2]->SetRelativeScale3D(FVector(FMath::Max(float(ToLead.Size()), 1.f) * Unit, 1.f, 1.f));
 			if (bTail)
 			{
-				const FVector ToHand = LyudSailKit::CrewJibHand(Def, JibCrew.Side, false) - Lead;
+				// on through the forward fist to the tail's (the two grips and the lead are in a line to ~2 cm): the tail
+				// hand closes round rope, not air
+				const FVector ToHand = LyudSailKit::CrewJibHand(Def, JibCrew.Side, true) - Lead;
 				Rope[3]->SetRelativeLocationAndRotation(Lead, FRotationMatrix::MakeFromX(ToHand.GetSafeNormal(1e-3f, FVector::UpVector)).Rotator());
 				Rope[3]->SetRelativeScale3D(FVector(FMath::Max(float(ToHand.Size()), 1.f) * Unit, 1.f, 1.f));
 			}

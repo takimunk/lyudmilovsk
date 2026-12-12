@@ -11,6 +11,7 @@
 
 class UAnimSequence;
 class UMaterialInstanceDynamic;
+class USkeletalMesh;
 class USkeletalMeshComponent;
 
 /** One clip playing: where in it, how fast, whether it loops. */
@@ -50,6 +51,9 @@ struct FLyudGesturePose
 	/** 0..1 per hand (0 left, 1 right): the fingers closed round something held in the clip's own hand (a dog's leash),
 	 *  the arm left where the clip has it. */
 	float Fist[2] = { 0.f, 0.f };
+	/** The most a hand's goal moves (cm/s) as ULyudBodyAnimInstance follows it: a hand's pace (180) for most gestures,
+	 *  quicker for a whip (BodyGestures' Throw, ~450). The fingers and the palm turn quicker by the same share. */
+	float HandPace = 180.f;
 	bool IsActive() const
 	{
 		return Arm[0].Weight > 0.002f || Arm[1].Weight > 0.002f || Fist[0] > 0.02f || Fist[1] > 0.02f || FMath::Abs(HeadPitch) + FMath::Abs(HeadYaw) + FMath::Abs(HeadRoll)

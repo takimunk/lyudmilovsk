@@ -1556,16 +1556,9 @@ void ULyudGarden::TickNeighbour(float DeltaTime)
 		Life->SetPresentedExternally(NeighbourId, true);
 		// (standing at her bed, placed there: her work's gesture and tool come with TickNeighbourWork)
 		NeighbourBody->Drive(NeighbourStand, NeighbourYaw, EPersonPose::Stand, 0, 0.f, 0.f, DeltaTime, true);
-		NeighbourSpade = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_spade.SM_Prop_spade"));
-		NeighbourCan = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_watering_can.SM_Prop_watering_can"));
-		if (!NeighbourSpade)
-		{
-			NeighbourSpade = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_spade.SM_Prop_spade"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-		}
-		if (!NeighbourCan)
-		{
-			NeighbourCan = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_watering_can.SM_Prop_watering_can"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-		}
+		// (her tools as the people's life loaded them in the background for its manners: found, never loaded here, a
+		// LoadObject stalled the frame she appeared in; not there yet, they are looked for again at her next task)
+		FindNeighbourTools();
 		NeighbourWorkClock = 0.f;
 		NeighbourTask = 0;
 		NeighbourTaskStart = 0.f;
@@ -1580,6 +1573,18 @@ void ULyudGarden::TickNeighbour(float DeltaTime)
 		NeighbourBody->Destroy();
 		NeighbourBody = nullptr;
 		Life->SetPresentedExternally(NeighbourId, false);
+	}
+}
+
+void ULyudGarden::FindNeighbourTools()
+{
+	if (!NeighbourSpade)
+	{
+		NeighbourSpade = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_spade.SM_Prop_spade"));
+	}
+	if (!NeighbourCan)
+	{
+		NeighbourCan = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_watering_can.SM_Prop_watering_can"));
 	}
 }
 
@@ -1612,6 +1617,10 @@ void ULyudGarden::TickNeighbourWork(const FVector& HeroAt, bool bHero, float Del
 			static const int32 Order[] = { 1, 2, 3, 2 };
 			NeighbourTask = Order[NeighbourTaskCount % 4];
 			NeighbourTaskCount++;
+			if (!NeighbourSpade || !NeighbourCan)
+			{
+				FindNeighbourTools();
+			}
 			NeighbourTaskEnd = Now + 30.f + (float)(H % 31u);
 		}
 		NeighbourTaskStart = Now;

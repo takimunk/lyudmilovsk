@@ -423,6 +423,7 @@ void ALyudStationHall::DriveBody(FPerson& P, ANpcBody* B, const FVector& At, flo
 {
 	using LyudPeople::EManner;
 	using LyudPeople::EProp;
+	static const FName HallPassengerRole(TEXT("passenger"));      // (found once, not looked up in the name table each frame)
 	const ULyudCounterService* CounterService = ULyudCounterService::Get(this);
 	EPersonPose Want = InPose;
 	// serving him now (the buffet open at this hall's counter, or its goods still being put down after): at work with a
@@ -475,7 +476,7 @@ void ALyudStationHall::DriveBody(FPerson& P, ANpcBody* B, const FVector& At, flo
 				PropMesh = HallCup;
 			}
 		}
-		else if (P.bServed && HallCup && P.Role == TEXT("passenger") && (Want == EPersonPose::Stand || Want == EPersonPose::Walk || Want == EPersonPose::Look))
+		else if (P.bServed && HallCup && P.Role == HallPassengerRole && (Want == EPersonPose::Stand || Want == EPersonPose::Walk || Want == EPersonPose::Look))
 		{
 			// served at the counter: the cup goes with them to their place, and is drunk from there
 			M = EManner::Drink;

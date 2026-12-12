@@ -10,12 +10,14 @@ namespace LyudPeople
 {
 	namespace
 	{
-		const char* MannerNames[NumManners] = { "none", "fold_arms", "hands_hips", "hands_back", "stretch", "yawn", "scratch_head",
+		const char* MannerNames[] = { "none", "fold_arms", "hands_hips", "hands_back", "stretch", "yawn", "scratch_head",
 			"check_watch", "look_sky", "shade_eyes", "rub_hands", "hug_self", "wave", "nod", "point", "clap", "sway", "doze",
 			"cover_head", "phone_call", "phone_scroll", "smoke", "photo", "feed_birds", "umbrella", "fish", "paint", "binoculars",
 			"newspaper", "book", "knit", "ice_cream", "drink", "carry_bag", "point_sky", "skip_stone", "dominoes", "piano", "dig",
 			"water", "weed", "mop", "torch", "sail_rig", "sail_knot", "sail_hose", "sail_knots", "sail_listen", "sail_point", "sail_megaphone",
 			"sail_whistle", "sail_flag", "sail_watch", "sail_cheer", "keep_time", "serve", "throw" };
+		// (unsized: a manner added to EManner without its name here fails to build, not a null name at MannerFromName)
+		static_assert(sizeof(MannerNames) / sizeof(MannerNames[0]) == NumManners, "a name per manner (EManner's order)");
 		const char* PropNames[(int)EProp::Num] = { "none", "phone", "cigarette", "camera", "umbrella", "rod", "brush", "binoculars",
 			"newspaper", "book", "knitting", "ice_cream", "cup", "bag", "spade", "watering_can", "mop", "torch", "suitcase",
 			"broom", "rake", "cake_box", "flowers", "megaphone", "whistle",

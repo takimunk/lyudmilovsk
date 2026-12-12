@@ -2191,6 +2191,9 @@ void ULyudKiteFlying::TickTown(float DeltaTime)
 			{
 				continue;
 			}
+			// (where the kite was, for the arms coming down from its line)
+			const ALyudKite* GoneKite = Town[I].Actor.Get();
+			const FVector GoneKiteAt = GoneKite ? GoneKite->GetActorLocation() : FVector::ZeroVector;
 			if (Town[I].bCaught)
 			{
 				// gone home with their kite still in the tree: nobody's now, and not there for long
@@ -2207,10 +2210,19 @@ void ULyudKiteFlying::TickTown(float DeltaTime)
 			{
 				Park(Town[I].Actor.Get());
 			}
-			// their arms are their own again (they go on to something else)
+			// their arms are their own again (they go on to something else): eased down (ArmsDown), not dropped at once
 			if (Town[I].bArms)
 			{
-				if (ANpcBody* Was = Cast<ANpcBody>(People->GetShownBody(Town[I].Person)))
+				if (GoneKite && Town[I].ArmW > 0.f && Town[I].Person != HelperArms)
+				{
+					FKiteArmsDown& Down = ArmsDown.AddDefaulted_GetRef();
+					Down.Person = Town[I].Person;
+					Down.KiteAt = GoneKiteAt;
+					Down.W = Town[I].ArmW;
+					Down.Steer = Town[I].ArmSteer;
+					Down.bTwo = Town[I].Shape == ShapeStunt;
+				}
+				else if (ANpcBody* Was = Cast<ANpcBody>(People->GetShownBody(Town[I].Person)))
 				{
 					KiteFlyerArms(*Was, Was->GetActorLocation(), false, 0.f, 0.f);
 				}
@@ -2220,6 +2232,30 @@ void ULyudKiteFlying::TickTown(float DeltaTime)
 	}
 	const APawn* HeroPawn = PC->GetPawn();
 	const bool bArmsSmooth = LyudMotion::Smooth();
+	// the arms of those gone off with their kites, coming down
+	for (int32 I = ArmsDown.Num() - 1; I >= 0; --I)
+	{
+		FKiteArmsDown& Down = ArmsDown[I];
+		const int32 Whose = Down.Person;
+		ANpcBody* Npc = Cast<ANpcBody>(People->GetShownBody(Whose));
+		// (gone from view: the body went back to the pool, its pose with it; holding the hero's kite, or flying one again:
+		// those have the arms now)
+		if (!Npc || Whose == HelperArms || Town.ContainsByPredicate([Whose](const FFlight& F) { return F.Person == Whose; }))
+		{
+			ArmsDown.RemoveAtSwap(I);
+			continue;
+		}
+		Down.W = bArmsSmooth ? FMath::Clamp(LyudMotion::Damp(Down.W, 0.f, Down.WVel, 0.25f, DeltaTime), 0.f, 1.f) : 0.f;
+		if (Down.W < 0.01f)
+		{
+			Down.W = 0.f;
+		}
+		KiteFlyerArms(*Npc, Down.KiteAt, Down.bTwo, Down.Steer, Down.W);
+		if (Down.W <= 0.f)
+		{
+			ArmsDown.RemoveAtSwap(I);
+		}
+	}
 	for (FFlight& F : Town)
 	{
 		LyudKite::FKite& K = *F.Sim;

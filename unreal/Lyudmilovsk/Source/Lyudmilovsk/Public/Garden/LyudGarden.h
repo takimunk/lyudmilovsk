@@ -122,6 +122,8 @@ private:
 	/** Drives her body this frame: at work over the bed (a manner's gesture and its tool), a breather between tasks, the
 	 *  work put by while the hero stands by her. */
 	void TickNeighbourWork(const FVector& HeroAt, bool bHero, float DeltaTime);
+	/** Her spade and can, if the people's life has them loaded (FindObject only, no load). */
+	void FindNeighbourTools();
 	void Advise();
 	void TickJam();
 	void TickContest();

@@ -92,7 +92,7 @@ public:
 	/** The people's life, every frame he is at the booth: his hour there is over (or something calls him off it). He no
 	 *  longer comes to the window, and from it (or on his way) he goes back to his chair and sits down; the life hands him
 	 *  back to its own body only once he is seated (IsUp), so its StandUp starts where he sits. */
-	void SetHourOver(bool bOver) { bHourOver = bOver; }
+	void SetHourOver(bool bOver) { bHourOver = bOver; HourToldAgo = 0.f; HourUntoldTicks = 0; }
 	/** Up from his chair: standing up, on his way, at the window or sitting down (the life holds his hour meanwhile). */
 	bool IsUp() const { return State != EState::Seated; }
 
@@ -133,6 +133,10 @@ private:
 	FString PromptLanguage;
 	bool bAway = false;
 	bool bHourOver = false;
+	/** Seconds and ticks since the life last told the hour (SetHourOver): untold for over a second (and a few frames), it
+	 *  is not over. */
+	float HourToldAgo = 0.f;
+	int32 HourUntoldTicks = 0;
 	/** On his way (ToWindow, ToSeat): the walk plays only while he steps; turning on the spot first, and once there, he
 	 *  stands (not walking in place). */
 	bool bStepping = false;
@@ -156,4 +160,7 @@ private:
 	FVector SlideOffset = FVector::ZeroVector;
 	float SlideFor = 0.f;
 	float SlideAge = 0.f;
+	/** The people's shared clips Play has looked up (StandUp, SitDown, Walk, StandIdle): found once, kept. */
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UAnimSequence>> SharedClipCache;
 };

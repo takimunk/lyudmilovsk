@@ -3569,6 +3569,10 @@ namespace LyudPeople
 		P.bLoopStop = false;
 		P.SkateWith = -1;
 		P.Dips = 0;
+		// nor a hold on the last (HoldStay): Leave lets it go, but a load or a clock jump (Resettle) starts them anew without
+		// a Leave, and a hold left standing would call them off this one ~10 min in (the owner's bed, say)
+		P.StayFor = 0.f;
+		P.bStayHeld = false;
 		if (bSnap)
 		{
 			P.Path.clear();
