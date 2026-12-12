@@ -68,5 +68,17 @@
  "npc.c_bakker_ursula.name": "Урсула Баккер",
  "npc.c_bakker_ursula.role": "пассажирка теплохода",
  "npc.c_wisniewski_jihoon.name": "Джихун Вишневский",
- "npc.c_wisniewski_jihoon.role": "пассажир теплохода"
+ "npc.c_wisniewski_jihoon.role": "пассажир теплохода",
+ "npc.f_ship_haruto.name": "Харуто Мори",
+ "npc.f_ship_haruto.role": "турист",
+ "npc.f_ship_inga.name": "Инга",
+ "npc.f_ship_inga.role": "туристка",
+ "npc.f_c_novotny_dmitry.name": "Дмитрий Новотный",
+ "npc.f_c_novotny_dmitry.role": "пассажир теплохода",
+ "npc.f_c_obrien_ananya.name": "Ананья О’Брайен",
+ "npc.f_c_obrien_ananya.role": "пассажирка теплохода",
+ "npc.f_c_zielinski_ines.name": "Инеш Зелинская",
+ "npc.f_c_zielinski_ines.role": "пассажирка теплохода",
+ "npc.f_c_grabowski_akosua.name": "Акосуа Грабовская",
+ "npc.f_c_grabowski_akosua.role": "пассажирка теплохода"
 }
