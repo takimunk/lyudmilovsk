@@ -55,7 +55,7 @@ say town.pursuit_anglers.3 | Клюёт у всех, кроме того, кто
 [pursuit_knit]
 doing = circle_knit
 say town.pursuit_knit.1 | Две лицевые, две изнаночные — и все новости города. | Knit two, purl two, and all the news of the town. | 表二目、裏二目。それで町のうわさは全部わかる。
-say town.pursuit_knit.2 | По вторникам и пятницам мы тут. В дождь — у кого-нибудь на кухне. | Tuesdays and Fridays we're here. In the rain, in somebody's kitchen. | 火曜と金曜はここ。雨なら誰かの台所でね。
+say town.pursuit_knit.2 | По вторникам и пятницам мы тут. В дождь — в «Сводах», в зале. | Tuesdays and Fridays we're here. In the rain, in the hall at the Vaults. | 火曜と金曜はここ。雨なら「スヴォーディ」のホールでね。
 say town.pursuit_knit.3 | Носки внуку. Третья пара, а он опять вырос. | Socks for my grandson. The third pair, and he's grown again. | 孫の靴下。三足目なのに、また大きくなって。
 
 [pursuit_paint]
@@ -87,6 +87,29 @@ say town.pursuit_guitar.3 | Давай ту, про маяк. Её все пом
 doing = circle_choir
 say town.pursuit_choir.1 | Хор «Прибой», четверг, семь вечера. Басов вечно не хватает. | The Surf choir, Thursday, seven in the evening. Never enough basses. | 合唱団「寄せ波」、木曜の夜七時。バスがいつも足りない。
 say town.pursuit_choir.2 | Распеваемся. Ми-мэ-ма-мо-му. | Warming up. Mi-meh-ma-mo-moo. | 発声練習中。ミ、メ、マ、モ、ム。
+
+## The circles in bad weather (docs/town_pursuits.md "The circles over the weeks"): under a roof instead
+## (the naturalists' school is not drawn: no lines for it).
+[pursuit_anglers_tackle]
+doing = circle_anglers_tackle
+say town.pursuit_anglers_tackle.1 | Шторм — значит, чиним снасти. Рыбе сегодня тоже не до клёва. | A storm means mending tackle. The fish aren't in the mood today either. | 嵐の日は道具の手入れ。魚だって今日は食う気がない。
+say town.pursuit_anglers_tackle.2 | Узел «восьмёрка», и затягивать мокрым. Учись, пока море шумит. | A figure-eight knot, and pull it tight wet. Learn while the sea's roaring. | 八の字結び、濡らして締める。海が荒れてるうちに覚えな。
+say town.pursuit_anglers_tackle.3 | Кто в такую погоду на пирс пойдёт, того рыба и поймает. | Whoever goes out on the pier in this gets caught by the fish. | こんな日に桟橋に出たら、釣られるのはこっちだ。
+
+[pursuit_knit_in]
+doing = circle_knit_in
+say town.pursuit_knit_in.1 | В такую погоду у пруда одни утки. А мы в тепле. | In this weather there's nobody at the pond but ducks. We're in the warm. | こんな天気じゃ池には鴨しかいない。私たちは暖かい所。
+say town.pursuit_knit_in.2 | Тут хоть пряжа не мокнет. Подай-ка синий клубок. | At least the yarn stays dry in here. Pass me the blue ball. | ここなら毛糸が濡れない。青い玉を取ってちょうだい。
+
+[pursuit_paint_in]
+doing = circle_paint_in
+say town.pursuit_paint_in.1 | Море в дождь не напишешь. Сегодня натюрморт: яблоко, кувшин, терпение. | You can't paint the sea in the rain. Today a still life: an apple, a jug, patience. | 雨の海は描けない。今日は静物画。りんご、水差し、忍耐。
+say town.pursuit_paint_in.2 | Свет из окна — тоже свет. Не хуже пирса, просто тише. | Light from a window is light too. No worse than the pier, just quieter. | 窓の光も光だ。桟橋に負けない、ただ静かなだけ。
+
+[pursuit_guitar_in]
+doing = circle_guitar_in
+say town.pursuit_guitar_in.1 | Костёр сегодня не разжечь. Зато какая тут акустика, послушай! | No lighting a fire tonight. But listen to the acoustics in here! | 今夜は火がおこせない。でもここの響き、聞いてみて！
+say town.pursuit_guitar_in.2 | Под крышей поём потише. Сторож просил. | Under a roof we sing a bit quieter. The caretaker asked. | 屋根の下では少し静かに歌う。管理人さんに頼まれた。
 
 ## The library book in their hands, by its title ({8}: FWorld::ThingTitle, one of the library's own classics).
 [pursuit_read_title]

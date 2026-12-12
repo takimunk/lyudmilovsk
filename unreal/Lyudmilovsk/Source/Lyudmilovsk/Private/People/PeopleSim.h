@@ -758,6 +758,8 @@ namespace LyudPeople
 		float WatchTimer = 0.f;
 		/** The circles: a handful of people who meet every week at the same place for the same thing (the anglers on the
 		 *  pier at Saturday's dawn, the knitters at the pond). circles.json (tools/town/town_pursuits.py). */
+		/** Why a circle meets where it meets today (FCircle::NowWhy). */
+		enum class ECircleWhy : uint8_t { Own, Weather };
 		struct FCircle
 		{
 			std::string Id, Activity, PlaceId;
@@ -765,9 +767,35 @@ namespace LyudPeople
 			float Hour = 0.f;
 			std::vector<std::string> Members;
 			std::vector<int> People;
+			// the circles over the weeks (docs/town_pursuits.md "The circles over the weeks"; circles.json, CirclesNow)
+			/** A place of the weather's ("weather"): in rain of Rain mm/h or more, a wind of Wind m/s or more, or colder than
+			 *  Below C the circle meets at Activity in PlaceId instead (the anglers mend their tackle at the Vaults in a storm). */
+			struct FAlt
+			{
+				float Rain = 1e9f, Wind = 1e9f, Below = -1e9f;
+				std::string Activity, PlaceId;
+				int Act = -1, Place = -1;
+			};
+			std::vector<FAlt> Alts;
+			int Act = -1, Place = -1;           // its own activity and place (IndexPursuits)
+			// today (CirclesNow): the day it was worked out for, whether it meets, at what and where, from what hour, how many
+			// minutes longer than usual, and why; bFixed once its members are about to set out (from then on the weather only
+			// ever sends it under a roof, never back out)
+			int NowDay = INT_MIN;
+			bool bNow = false, bFixed = false;
+			int NowAct = -1, NowPlace = -1;
+			float NowHour = 0.f, NowMore = 0.f;
+			ECircleWhy NowWhy = ECircleWhy::Own;
 		};
 		std::vector<FCircle> Circles;
 		bool LoadCircles(const std::string& Text);
+		/** The circles' day (every step; cheap): whether each meets today, where (the weather may send it under a roof), and
+		 *  its members told (FPerson::CircleAct, CirclePlace, CircleHour, CircleDays: today's bit only, or none). */
+		void CirclesNow();
+		/** The first of the circle's weather places that the weather now calls for, -1 none. */
+		int CircleAltNow(const FCircle& C) const;
+		/** Its members told what CirclesNow decided. */
+		void TellCircle(int Circle);
 		/** Binds things' names in the activities and the circles' people and places (Index calls it). */
 		void IndexPursuits();
 		int Gots = 0, Useds = 0, Wants = 0, Watches = 0;   // counts for the tests

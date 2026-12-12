@@ -23,7 +23,9 @@ the player is there or not. This is his side of them: he is asked in, takes part
 - at the meeting: standing within nine metres of it for four seconds, he is called over (`...come`).
 
 **The meeting.** A meeting is on while two or more of the circle's members are at it (the life decides: the weekday,
-the hour, the weather; nothing here moves them). Invited and near, he gets "E" to join. Then three rounds: a member's
+the hour, the weather; nothing here moves them). In bad weather a circle meets under a roof (docs/town_pursuits.md "The
+circles over the weeks": the anglers' tackle, the knitters, the painters' still life in the hall of the Vaults, the guitar
+on its stage): he finds them there as at their own place, and the rounds are the same. Invited and near, he gets "E" to join. Then three rounds: a member's
 line, an "E" of his own (hold the skein, mix the paint, clap on one and three), his own line; then the goodbye.
 About a minute if he presses at once; the rounds wait for him. Sixteen metres away for twenty seconds, or the meeting
 over, and he has left: two rounds of three still count, fewer do not, and he may come back the same day and go on from
@@ -90,6 +92,10 @@ town over two weeks with a hero who comes to every meeting twenty minutes in:
 | joined and counted | 15 of 15 |
 | members who met him at a meeting | 43 of 44 |
 | after two weeks | a regular of the knitters and the guitar (twice a week), a guest of the other four |
+
+Then the weather's places on the same town: a cold wet Friday (the knitters and the guitar at the Vaults), a stormy
+Saturday (the anglers at the Vaults, the naturalists at school), a dry Friday at the fire with rain blowing up
+mid-meeting (to the Vaults, and not back out).
 
 ## Adding a circle
 

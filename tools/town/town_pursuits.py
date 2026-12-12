@@ -62,6 +62,39 @@ ROWS = [
 ]
 IDS = [json.loads(r)["id"] for r in ROWS]
 
+# ======================================================================================================================
+# circles-deeper: the circles over the weeks (docs/town_pursuits.md "The circles over the weeks"). Rows of their own,
+# kept just after the last row of ROWS (circle_choir) in this order; and what each circle does in bad weather, on its
+# day of the month, and with members who stop coming (CIRCLE_LIFE, written into circles.json by build_circles).
+# ======================================================================================================================
+CIRCLE_LIFE_ROWS = [
+    # the weather's places ("weather" in CIRCLE_LIFE): under a roof, rain or no rain
+    '{"id": "circle_anglers_tackle", "places": ["dance_floor"], "slots": ["watch_seat"], "pose": "sit", "minutes": [70, 110], "hours": [5.5, 10], "meets": {"social": 0.7, "mind": 0.3, "nature": 0.2}, "base": 0.2, "trait": "nature", "circle": 1, "rain": "ok"}',
+    '{"id": "circle_knit_in", "places": ["dance_floor"], "slots": ["watch_seat"], "pose": "sit", "minutes": [60, 100], "hours": [10, 13.5], "meets": {"social": 0.9, "fun": 0.4}, "base": 0.2, "trait": "social", "circle": 1, "rain": "ok"}',
+    '{"id": "circle_paint_in", "places": ["dance_floor"], "slots": ["watch_seat"], "pose": "sit", "minutes": [80, 120], "hours": [9.5, 13.5], "meets": {"mind": 0.5, "fun": 0.3, "social": 0.2}, "base": 0.2, "trait": "nature", "circle": 1, "rain": "ok"}',
+    '{"id": "circle_naturalists_in", "places": ["school"], "slots": ["visit"], "pose": "stand", "minutes": [50, 80], "hours": [10, 13], "meets": {"mind": 0.7, "nature": 0.3, "fun": 0.4}, "base": 0.2, "trait": "nature", "circle": 1, "rain": "ok"}',
+    '{"id": "circle_guitar_in", "places": ["choir_stand"], "slots": ["choir_seat"], "pose": "sit", "minutes": [70, 110], "hours": [19, 22.5], "meets": {"social": 1.0, "fun": 0.8}, "base": 0.2, "trait": "social", "circle": 1, "talk": 1, "rain": "ok"}',
+]
+CIRCLE_LIFE_IDS = [json.loads(r)["id"] for r in CIRCLE_LIFE_ROWS]
+
+# keys of ROWS' circle rows changed for the circles' life (the guitar keeps to the fire down to 2 C: the fire warms)
+CIRCLE_LIFE_PATCH = {
+    "circle_guitar": {"temp": [2, 40]},
+}
+
+# per circle (CIRCLE_DEFS' ids): "weather": where it meets instead when it rains at least "rain" mm/h, the wind blows
+# at least "wind" m/s, or it is colder than "below" C (the first that fits; FWorld::CirclesNow decides it once its
+# members are about to set out, and only ever sends a meeting under way indoors, never back out)
+CIRCLE_LIFE = {
+    "anglers": {"weather": [{"rain": 4.0, "wind": 13.0, "below": -8.0, "activity": "circle_anglers_tackle", "place": "P-HALL-DANCE"}]},
+    "knitters": {"weather": [{"rain": 0.25, "below": 8.0, "activity": "circle_knit_in", "place": "P-HALL-DANCE"}]},
+    "painters": {"weather": [{"rain": 0.25, "wind": 14.0, "below": 6.0, "activity": "circle_paint_in", "place": "P-HALL-DANCE"}]},
+    "naturalists": {"weather": [{"rain": 1.0, "wind": 15.0, "below": 0.0, "activity": "circle_naturalists_in", "place": "P-SCHOOL"}]},
+    "guitar": {"weather": [{"rain": 0.1, "wind": 14.0, "below": 2.0, "activity": "circle_guitar_in", "place": "P-HALL-CHOIR"}]},
+    "choir": {},
+}
+# ================================================================================================ end of circles-deeper
+
 # keys put on rows written by hand (never on another add-on's rows: it would write them back)
 PATCH = {
     "feed_birds": {"needs": "bread", "uses": "bread", "draws": 0.5},
@@ -131,13 +164,27 @@ def build_activities(text):
         if not lines[at].rstrip().endswith(","):
             raise SystemExit("town_pursuits: buy_cake is the file's last row (run tools/town/town_days.py first)")
         lines[at + 1:at + 1] = ["    " + r + "," for r in ROWS]
+    # circles-deeper: the circles' own rows, each where it stands, else all of them at the end of the list (so no row
+    # already there changes its index: the life hashes some choices by it)
+    have = {i: next((n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "%s"' % i)), -1) for i in CIRCLE_LIFE_IDS}
+    if all(n >= 0 for n in have.values()):
+        for i, r in zip(CIRCLE_LIFE_IDS, CIRCLE_LIFE_ROWS):
+            lines[have[i]] = "    " + r + ("," if lines[have[i]].rstrip().endswith(",") else "")
+    else:
+        lines = [l for l in lines if not any(l.lstrip().startswith('{"id": "%s"' % i) for i in CIRCLE_LIFE_IDS)]
+        start = next(n for n, l in enumerate(lines) if l.startswith('  "activities": ['))
+        end = next(n for n in range(start, len(lines)) if lines[n].startswith("  ]"))
+        last = end - 1
+        if not lines[last].rstrip().endswith(","):
+            lines[last] = lines[last].rstrip() + ","
+        lines[end:end] = ["    " + r + ("," if k + 1 < len(CIRCLE_LIFE_ROWS) else "") for k, r in enumerate(CIRCLE_LIFE_ROWS)]
     for n, l in enumerate(lines):
         s = l.strip()
         if not s.startswith('{"id": '):
             continue
         comma = s.endswith(",")
         row = json.loads(s[:-1] if comma else s, object_pairs_hook=OD)
-        patch = PATCH.get(row["id"])
+        patch = PATCH.get(row["id"], CIRCLE_LIFE_PATCH.get(row["id"]))
         if patch:
             row.update(patch)
             lines[n] = "    " + json.dumps(row, ensure_ascii=False) + ("," if comma else "")
@@ -203,6 +250,14 @@ def build_circles(folk, places, old):
                 members.append(p["key"])
         taken.update(members)
         out.append(OD([("id", cid), ("activity", act), ("place", place), ("days", days), ("hour", hour), ("members", members)]))
+    # circles-deeper: what each circle does over the weeks (CIRCLE_LIFE)
+    life_ids = set(IDS) | set(CIRCLE_LIFE_IDS)
+    for c in out:
+        for k, v in CIRCLE_LIFE.get(c["id"], {}).items():
+            for alt in v if k == "weather" else []:
+                if alt["place"] not in ids or alt["activity"] not in life_ids:
+                    raise SystemExit("town_pursuits: %s: no place %s or activity %s" % (c["id"], alt["place"], alt["activity"]))
+            c[k] = v
     return out
 
 

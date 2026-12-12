@@ -5747,6 +5747,11 @@ namespace LyudPeople
 		{
 			RollThings();
 		}
+		// the circles' day: whether each meets, and where in this weather
+		if (bPursuits && !Circles.empty())
+		{
+			CirclesNow();
+		}
 		for (int N = 0; N < Opt.SettleBatch && SettleI < SettleQueue.size(); N++)
 		{
 			FPerson& P = People[SettleQueue[SettleI++]];
@@ -6046,6 +6051,14 @@ namespace LyudPeople
 		if (bDays)
 		{
 			RollToday(true);    // (a load, a clock jump: the same day gives the same day)
+		}
+		if (bPursuits && !Circles.empty())
+		{
+			for (FCircle& Ci : Circles)
+			{
+				Ci.NowDay = INT_MIN;    // (the circles' day again, as at this hour)
+			}
+			CirclesNow();
 		}
 		for (FSlot& S : Slots)
 		{

@@ -76,6 +76,30 @@ To add a circle: a row in `ROWS` with `"circle": 1`, a line in `CIRCLE_DEFS`, li
 for the boards in `tools/paper/strings_src.py` (the anglers, the knitters, the painters and the guitar hang on the club
 boards ten days a month in their season, the naturalists on the school's; the choir's notice was there already).
 
+## The circles over the weeks
+
+A circle's week is not always the same (`FWorld::CirclesNow`, every step and cheap; `CIRCLE_LIFE` and `CIRCLE_LIFE_ROWS`
+in the marked block of `town_pursuits.py`, written into circles.json and activities.json). Each day it is worked out
+whether a circle meets, at what, where and from what hour, and its members are told (`FPerson::CircleAct`, `CirclePlace`,
+`CircleHour`; `CircleDays` holds today's bit only, or none).
+
+**The weather** (`"weather"` in circles.json: the first place whose rain in mm/h, wind in m/s or cold fits; the
+weather model's own `Rain`, `Wind`, `TempC` that people already choose by):
+
+| circle | when | instead |
+|---|---|---|
+| anglers | a storm: wind 13 m/s, rain 4 mm/h, or below -8 C | mend their tackle in the hall of the Vaults (`circle_anglers_tackle`, `P-HALL-DANCE`, its seats by the wall) |
+| knitters | rain (0.25 mm/h) or below 8 C | knit in the hall of the Vaults (`circle_knit_in`) |
+| painters | rain, a gale (14 m/s) or below 6 C | a still life in the hall of the Vaults (`circle_paint_in`) |
+| naturalists | heavy rain (1 mm/h), a gale (15 m/s) or frost | indoors at school (`circle_naturalists_in`, `P-SCHOOL`: not drawn) |
+| guitar | any rain (0.1 mm/h), a gale or below 2 C (the fire keeps them warm down to 2 C) | on the stage of the Vaults, on the choir's chairs (`circle_guitar_in`) |
+
+The weather may send a meeting under a roof and back out again until three quarters of an hour before it, when its
+members set out; from then on it is fixed, except that rain or a gale blowing up mid-meeting still sends it indoors
+(the members get up and go), and it never goes back out the same day. ULyudCircles finds its people wherever they are
+(`P.CirclePlace`): the hero can join them at the Vaults as at the pier. Lines: `pursuit_*_tackle`, `_in` in
+`21_pursuits.txt`.
+
 ## Onlookers
 
 `FWorld::Onlookers` (every three seconds, over those out walking only): whoever passes within nine metres of somebody

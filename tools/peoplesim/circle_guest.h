@@ -422,5 +422,81 @@ static int CircleGuest(int Argc, char** Argv)
 		CHECK(Asked == 0, "one meeting skipped is not asked about (%d)", Asked);
 		CHECK(Reminders >= 6 && Eves == 1, "reminders from the second week on, the anglers' the evening before (%d, %d)", Reminders, Eves);
 	}
+
+	// -------------------------------------------------------------------- the circles over the weeks: the weather
+	// (docs/town_pursuits.md "The circles over the weeks"; FWorld::CirclesNow): the week after, in the weather given
+	std::printf("the weather's places:\n");
+	const auto CircleOf = [&W](const char* Id) { int I = -1; for (int K = 0; K < (int)W.Circles.size(); K++) { I = W.Circles[(size_t)K].Id == Id ? K : I; } return I; };
+	// who of a circle is at its meeting now, and where
+	const auto AtMeeting = [&W](int Ci, const char* PlaceId)
+	{
+		if (Ci < 0)
+		{
+			return 0;
+		}
+		const int Pl = W.FindPlace(PlaceId);
+		int N = 0;
+		for (const int Who : W.Circles[(size_t)Ci].People)
+		{
+			const FPerson& P = W.People[(size_t)Who];
+			N += P.Place == Pl && P.Activity == P.CircleAct && (P.State == EState::Doing || P.State == EState::Settling) ? 1 : 0;
+		}
+		return N;
+	};
+	struct FSky { float Rain, Wind, TempC; };
+	// the clock run on to Day at Hour in the weather Sky gives for the hour; the most of each circle at the place given
+	const auto RunTo = [&](int ToDay, float ToHour, const std::function<FSky(int, float)>& Sky, int Ci, const char* PlaceId, int* Most)
+	{
+		const double To = (ToDay * 24.0 + ToHour) * 3600.0;
+		if (To - C.Seconds > 8.0 * 3600.0)
+		{
+			// (a long way: the clock jumps to six hours before, as a load does, and the town is settled there)
+			C.Seconds = To - 6.0 * 3600.0;
+			C.Set(W);
+			W.Resettle();
+		}
+		for (; C.Seconds < To; C.Seconds += Dt)
+		{
+			C.Set(W);
+			const FSky S = Sky((int)std::floor(C.Seconds / 86400.0), W.Hour);
+			W.Rain = S.Rain;
+			W.bRain = S.Rain > 0.25f;
+			W.Wind = S.Wind;
+			W.TempC = S.TempC;
+			W.Step(Dt);
+			W.Events.clear();
+			if (Most)
+			{
+				*Most = std::max(*Most, AtMeeting(Ci, PlaceId));
+			}
+		}
+	};
+	const int CAnglers = CircleOf("anglers"), CKnit = CircleOf("knitters"), CNat = CircleOf("naturalists"), CGuitar = CircleOf("guitar");
+	const auto Mild = [](int, float) { return FSky{ 0.f, 5.f, 12.f }; };
+	// a cold wet Friday (day 18): the knitters at the library's round table, the guitar on the stage of the Vaults
+	RunTo(18, 9.f, Mild, -1, "", nullptr);
+	int KnitIn = 0, KnitOut = 0, GuitarIn = 0, GuitarOut = 0;
+	const auto ColdWet = [](int, float) { return FSky{ 0.8f, 6.f, 5.f }; };
+	RunTo(18, 12.f, ColdWet, CKnit, "P-HALL-DANCE", &KnitIn);
+	CHECK(KnitIn >= 2 && W.Circles[(size_t)CKnit].NowPlace == W.FindPlace("P-HALL-DANCE"), "cold rain on a Friday: the knitters sit in the hall of the Vaults, not by the pond (%d there)", KnitIn);
+	RunTo(18, 21.f, ColdWet, CGuitar, "P-HALL-CHOIR", &GuitarIn);
+	CHECK(GuitarIn >= 2, "... and the guitar plays on the stage of the Vaults, not at a wet fire (%d there)", GuitarIn);
+	// a storm on Saturday (day 19): the anglers mend their tackle at the Vaults, the naturalists go to school
+	int AnglersIn = 0, NatIn = 0;
+	const auto Storm = [](int, float) { return FSky{ 2.f, 16.f, 9.f }; };
+	RunTo(19, 8.f, Storm, CAnglers, "P-HALL-DANCE", &AnglersIn);
+	CHECK(AnglersIn >= 2, "a storm on Saturday: the anglers mend their tackle in the hall of the Vaults (%d there)", AnglersIn);
+	RunTo(19, 12.5f, Storm, CNat, "P-SCHOOL", &NatIn);
+	CHECK(NatIn >= 2, "... and the naturalists move indoors, to the school (%d there)", NatIn);
+	// a mild dry Friday (day 25): the fire on the beach; then rain at twenty to nine sends the meeting under way to the
+	// Vaults, and it does not go back out when the rain stops
+	RunTo(25, 20.f, Mild, -1, "", nullptr);
+	RunTo(25, 20.6f, Mild, CGuitar, "S-BONFIRE", &GuitarOut);
+	CHECK(GuitarOut >= 2 && W.Circles[(size_t)CGuitar].NowWhy == FWorld::ECircleWhy::Own, "a mild dry Friday: the guitar is at the fire (%d there)", GuitarOut);
+	int GuitarMoved = 0;
+	RunTo(25, 21.f, [](int, float H) { return H < 20.85f ? FSky{ 1.5f, 6.f, 10.f } : FSky{ 0.f, 5.f, 10.f }; }, CGuitar, "P-HALL-CHOIR", &GuitarMoved);
+	CHECK(GuitarMoved >= 1 && W.Circles[(size_t)CGuitar].NowPlace == W.FindPlace("P-HALL-CHOIR"), "rain blowing up mid-meeting sends it to the Vaults, and it stays there when the rain stops (%d there)",
+		GuitarMoved);
+	(void)KnitOut;
 	return Failures > Fails0 ? 1 : 0;
 }

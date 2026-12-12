@@ -394,6 +394,17 @@ namespace LyudPeople
 			{
 				C.Members.push_back(M.S());
 			}
+			// where it meets in bad weather (the first that fits)
+			for (const LyudJson::FValue& A : V["weather"].Items)
+			{
+				FCircle::FAlt Alt;
+				Alt.Rain = A.Find("rain") ? A["rain"].F() : 1e9f;
+				Alt.Wind = A.Find("wind") ? A["wind"].F() : 1e9f;
+				Alt.Below = A.Find("below") ? A["below"].F() : -1e9f;
+				Alt.Activity = A["activity"].S();
+				Alt.PlaceId = A["place"].S();
+				C.Alts.push_back(Alt);
+			}
 			if (!C.Id.empty() && !C.Activity.empty() && C.Days)
 			{
 				Circles.push_back(C);
@@ -452,6 +463,14 @@ namespace LyudPeople
 			Ci.People.clear();
 			const int Act = FindActivity(Ci.Activity);
 			const int Place = FindPlace(Ci.PlaceId);
+			Ci.Act = Act;
+			Ci.Place = Place;
+			Ci.NowDay = INT_MIN;        // (worked out again at the next step)
+			for (FCircle::FAlt& Alt : Ci.Alts)
+			{
+				Alt.Act = FindActivity(Alt.Activity);
+				Alt.Place = FindPlace(Alt.PlaceId);
+			}
 			if (Act < 0 || Place < 0)
 			{
 				continue;
@@ -470,6 +489,82 @@ namespace LyudPeople
 					P.CircleHour = Ci.Hour;
 					Ci.People.push_back(Who);
 				}
+			}
+		}
+	}
+
+	int FWorld::CircleAltNow(const FCircle& C) const
+	{
+		for (int I = 0; I < (int)C.Alts.size(); I++)
+		{
+			const FCircle::FAlt& A = C.Alts[(size_t)I];
+			if (A.Act >= 0 && A.Place >= 0 && (Rain >= A.Rain || Wind >= A.Wind || TempC < A.Below))
+			{
+				return I;
+			}
+		}
+		return -1;
+	}
+
+	void FWorld::TellCircle(int Circle)
+	{
+		const FCircle& Ci = Circles[(size_t)Circle];
+		for (const int Who : Ci.People)
+		{
+			FPerson& P = People[(size_t)Who];
+			P.CircleAct = Ci.NowAct;
+			P.CirclePlace = Ci.NowPlace;
+			P.CircleHour = Ci.NowHour;
+			P.CircleDays = Ci.bNow ? 1 << Weekday : 0;
+		}
+	}
+
+	void FWorld::CirclesNow()
+	{
+		const int Day = DayIndex();
+		for (int C = 0; C < (int)Circles.size(); C++)
+		{
+			FCircle& Ci = Circles[(size_t)C];
+			if (Ci.Act < 0 || Ci.Place < 0)
+			{
+				continue;
+			}
+			bool bTell = false;
+			if (Ci.NowDay != Day)
+			{
+				// a new day: its own weekday, its own place and hour
+				Ci.NowDay = Day;
+				Ci.bFixed = false;
+				Ci.bNow = ((Ci.Days >> Weekday) & 1) != 0;
+				Ci.NowAct = Ci.Act;
+				Ci.NowPlace = Ci.Place;
+				Ci.NowHour = Ci.Hour;
+				Ci.NowMore = 0.f;
+				Ci.NowWhy = ECircleWhy::Own;
+				bTell = true;
+			}
+			if (Ci.bNow && Hour < Ci.NowHour + 1.25f)
+			{
+				// the weather: before its members set out it may send the meeting under a roof and back out again; once they
+				// are about to (three quarters of an hour before), it is fixed, and only a storm blowing up sends it indoors
+				const int Alt = Ci.Alts.empty() ? -1 : CircleAltNow(Ci);
+				if (!Ci.bFixed || (Alt >= 0 && Ci.NowWhy != ECircleWhy::Weather))
+				{
+					const int Act = Alt >= 0 ? Ci.Alts[(size_t)Alt].Act : Ci.Act;
+					const int Place = Alt >= 0 ? Ci.Alts[(size_t)Alt].Place : Ci.Place;
+					if (Act != Ci.NowAct || Place != Ci.NowPlace)
+					{
+						Ci.NowAct = Act;
+						Ci.NowPlace = Place;
+						Ci.NowWhy = Alt >= 0 ? ECircleWhy::Weather : ECircleWhy::Own;
+						bTell = true;
+					}
+				}
+				Ci.bFixed |= Hour >= Ci.NowHour - 0.75f;
+			}
+			if (bTell)
+			{
+				TellCircle(C);
 			}
 		}
 	}
