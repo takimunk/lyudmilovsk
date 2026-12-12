@@ -3,6 +3,7 @@
 #include "Animation/AnimSequence.h"
 #include "Components/BoxComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "InputCoreTypes.h"
@@ -78,6 +79,29 @@ void ABoothOwner::Play(UAnimSequence* Anim, bool bLoop)
 	// the shared walk covers ~93 cm/s at rate 1 (ANpcBody::Drive), he walks at WalkSpeed (his old clip's 75): played at
 	// rate 1 his feet slid back a fifth of every step
 	const bool bSharedWalk = Clip && Name.Contains(TEXT("Walk"));
+	if (Clip && SharedSeatLead <= 0.f && (Name.Contains(TEXT("StandUp")) || Name.Contains(TEXT("SitDown"))))
+	{
+		// the shared seat clips stand 30 cm in front of the chair point (ANpcBody::Drive), baked on a pelvis 93.7 cm up
+		// (ANpcBody::Setup): he stood up there and was moved back to StandOffset after it, and sat down from StandOffset
+		// with the clip's first frame a step further on, then was put back on the chair (a jump each way)
+		float Scale = 1.f;
+		if (const USkeletalMesh* Asset = Body->GetSkeletalMeshAsset())
+		{
+			const FReferenceSkeleton& Ref = Asset->GetRefSkeleton();
+			int32 Bone = Ref.FindBoneIndex(TEXT("pelvis"));
+			FTransform T = FTransform::Identity;
+			while (Bone != INDEX_NONE)
+			{
+				T = T * Ref.GetRefBonePose()[Bone];
+				Bone = Ref.GetParentIndex(Bone);
+			}
+			if (T.GetLocation().Z > 1.0)
+			{
+				Scale = FMath::Clamp((float)T.GetLocation().Z / 93.7f, 0.5f, 1.3f);
+			}
+		}
+		SharedSeatLead = 30.f * Scale;
+	}
 	const float Rate = bSharedWalk ? FMath::Clamp(WalkSpeed / 93.f, 0.5f, 1.6f) : 1.f;
 	// (the shared clip is not as long as his own it stands in for: he was moved on before it ended, or stood waiting after)
 	ClipSeconds = (Clip ? Clip : Anim)->GetPlayLength();
@@ -106,13 +130,18 @@ void ABoothOwner::Enter(EState NewState)
 		break;
 	case EState::SittingDown:
 		Play(SitDownAnim, false);
+		if (SharedSeatLead > 0.f)
+		{
+			// the shared clip sits him down from its first frame's standing point (StandSpot) onto the chair point itself
+			SetPose(SeatLocation, SeatYaw);
+		}
 		break;
 	}
 }
 
 FVector ABoothOwner::StandSpot() const
 {
-	return SeatLocation + FRotator(0.f, SeatYaw, 0.f).Vector() * StandOffset;
+	return SeatLocation + FRotator(0.f, SeatYaw, 0.f).Vector() * (SharedSeatLead > 0.f ? SharedSeatLead : StandOffset);
 }
 
 bool ABoothOwner::PlayerAtWindow() const
