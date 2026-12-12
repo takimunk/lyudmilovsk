@@ -1652,7 +1652,8 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 		return;
 	}
 	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
-	if (!PC || !ANpcTalkDirector::UsePressed(PC))
+	// only while the lantern's / wish's line is the one showing: another line up over it (a talk offer, a stall) has that press
+	if (!PC || (UI && !UI->PromptAllows(this)) || !ANpcTalkDirector::UsePressed(PC))
 	{
 		return;
 	}
