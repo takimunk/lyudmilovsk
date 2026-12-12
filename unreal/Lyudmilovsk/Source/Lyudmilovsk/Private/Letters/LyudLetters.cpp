@@ -542,7 +542,9 @@ bool ULyudLetters::PlaceStreetBox(FBoxSlot& Slot)
 	// offsets in the anchor's frame (forward along its yaw, to its left), the first that stands on believable ground with
 	// room for the box and nothing between it and the anchor
 	static const FVector2D Offsets[] = { { 110, 170 }, { 110, -170 }, { 170, 120 }, { 170, -120 }, { 210, 0 }, { 110, 260 }, { 110, -260 },
-		{ 260, 160 }, { 260, -160 }, { -60, 200 }, { -60, -200 } };
+		{ 260, 160 }, { 260, -160 }, { -60, 200 }, { -60, -200 },
+		// (the square's box found none of the near ones in the engine: a wider ring before it is given up)
+		{ 340, 0 }, { 320, 240 }, { 320, -240 }, { 110, 380 }, { 110, -380 }, { -160, 300 }, { -160, -300 }, { 440, 120 }, { 440, -120 } };
 	const FRotator Frame(0.f, Slot.Yaw, 0.f);
 	const FVector Fwd = Frame.Vector();
 	const FVector Left = FRotator(0.f, Slot.Yaw - 90.f, 0.f).Vector();

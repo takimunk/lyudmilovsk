@@ -137,8 +137,7 @@ namespace LyudSailKit
 			{
 				UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(Glass, GetTransientPackage());
 				D->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.9f, 0.94f, 0.94f));
-				// (thin: the puffs overlap along the track, and at a half they read as white paint on the water)
-				D->SetScalarParameterValue(TEXT("Opacity"), 0.2f);
+					D->SetScalarParameterValue(TEXT("Opacity"), 0.5f);
 				D->AddToRoot();
 				Foam = D;
 			}
@@ -455,7 +454,38 @@ namespace LyudSailKit
 
 	UInstancedStaticMeshComponent* FoamPool(AActor* Actor, USceneComponent* Parent, int32 Count, TArray<TObjectPtr<UObject>>& Keep)
 	{
-		UStaticMesh* Disc = AssetAt(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+		// foam is lace, not a sheet (seen in the engine: a solid disc reads as white plates on the water even when thin):
+		// little five-sided flecks over a disc 1 m across, dense in the middle and sparse at the rim, both faces; one mesh
+		// for every boat, built again if it was let go
+		static TWeakObjectPtr<UStaticMesh> Lace;
+		if (!Lace.IsValid())
+		{
+			FRandomStream R(11);
+			FLyudMeshKit K;
+			for (int32 Made = 0; Made < 90; Made++)
+			{
+				const float A = R.FRandRange(0.f, 2.f * PI);
+				const float Rad = 50.f * FMath::Sqrt(R.FRand()) * (0.5f + 0.5f * R.FRand());
+				const FVector C(Rad * FMath::Cos(A), Rad * FMath::Sin(A), 0.f);
+				const float S = R.FRandRange(1.6f, 4.4f) * (1.f - 0.5f * Rad / 50.f);
+				const float A0 = R.FRandRange(0.f, 2.f * PI);
+				FVector P[5];
+				for (int32 I = 0; I < 5; I++)
+				{
+					const float B = A0 + 2.f * PI * I / 5;
+					const float L = S * R.FRandRange(0.6f, 1.3f);
+					P[I] = C + FVector(FMath::Cos(B) * L, FMath::Sin(B) * L * 0.6f, 0.f);
+				}
+				for (int32 I = 1; I + 1 < 5; I++)
+				{
+					K.Tri(TEXT("foam"), P[0], P[I], P[I + 1]);
+					K.Tri(TEXT("foam"), P[0] + FVector(0, 0, 0.1f), P[I + 1] + FVector(0, 0, 0.1f), P[I] + FVector(0, 0, 0.1f));
+				}
+			}
+			TArray<FName> Slots;
+			Lace = K.Build(GetTransientPackage(), TEXT("SM_SailWakeLace"), Slots);
+		}
+		UStaticMesh* Disc = Lace.IsValid() ? Lace.Get() : AssetAt(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 		if (!Disc)
 		{
 			return nullptr;
