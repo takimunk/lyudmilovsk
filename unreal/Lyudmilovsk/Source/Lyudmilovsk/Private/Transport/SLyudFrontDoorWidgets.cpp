@@ -16,7 +16,7 @@
 namespace LyudFlapImpl
 {
 	// letters a flap shows on its way to the right one
-	const TCHAR* const Scramble = TEXT("АБВГДЕЖЗИКЛМНОПРСТУФ0123456789:ABCDEFGHKMNPRSTUVXYZ");
+	const TCHAR* const Scramble = TEXT("АБВГДЕЖЗИКЛМНОПРСТУФ0123456789:ABCDEFGHKMNPRSTUVXYZ"); // lyud:not-text
 
 	FString StationWord(const LyudTransport::FNetwork& N, int32 S)
 	{

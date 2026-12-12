@@ -28,7 +28,7 @@ static TAutoConsoleVariable<int32> CVarMainMenuOnStart(
 
 static TAutoConsoleVariable<int32> CVarMenuButton(
 	TEXT("lyud.MenuButton"), -1,
-	TEXT("On-screen \"Меню\" button: 1 always, 0 never, -1 only on phones and tablets."));
+	TEXT("On-screen \"Меню\" button: 1 always, 0 never, -1 only on phones and tablets.")); // lyud:not-text
 
 /** Sees keys before the game and the widgets do, so the menu opens from the game, the ATON OS or a cutscene alike. */
 class FLyudMenuInput : public IInputProcessor
