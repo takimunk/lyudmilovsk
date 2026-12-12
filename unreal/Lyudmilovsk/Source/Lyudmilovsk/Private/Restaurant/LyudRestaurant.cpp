@@ -1957,8 +1957,9 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 			Seat = -1;
 		}
 		SetPrompt(Seat >= 0 ? TEXT("ui.rest.sit_prompt") : FString());
-		// standing: a person in front of him has the press (bOverTarget is for getting up)
-		if (Seat >= 0 && ANpcTalkDirector::UsePressed(PC))
+		// standing: a person in front of him has the press (bOverTarget is for getting up); so has another line up over the
+		// chair's (a talk offer with a waiter or guest): one E did that and sat him down unseen
+		if (Seat >= 0 && (!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 		{
 			SitHero(Seat);
 		}
