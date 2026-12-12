@@ -953,7 +953,7 @@ void ULyudWinterPlay::TickRink(AHeroCharacter* Hero, float Dt)
 	const ULyudInventory* Inv = ULyudInventory::Get(this);
 	const bool bWorn = Inv && Inv->IsWorn(TEXT("skates"));
 	ShowBlades(Hero, bWorn);
-	const ULyudSwimComponent* Swim = Hero->FindComponentByClass<ULyudSwimComponent>();
+	const ULyudSwimComponent* Swim = Hero->GetSwim();
 	const bool bSwimming = Swim && Swim->IsSwimming();
 	const bool bOn = HeroOnPondIce(Hero);
 	if (bOn && !bOnIce)
@@ -1417,7 +1417,7 @@ void ULyudWinterPlay::TickBody(AHeroCharacter* Hero, float Dt)
 {
 	LyudWinterPlay::FBody& B = M->Body;
 	const LyudWinterPlay::FParams& P = M->P;
-	const ULyudSwimComponent* Swim = Hero->FindComponentByClass<ULyudSwimComponent>();
+	const ULyudSwimComponent* Swim = Hero->GetSwim();
 	const bool bSwimming = Swim && Swim->IsSwimming();
 	const FVector L = Hero->GetActorLocation();
 	ECool Cool = ECool::Air;

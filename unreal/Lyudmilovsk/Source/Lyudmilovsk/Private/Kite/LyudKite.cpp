@@ -1917,36 +1917,54 @@ void ULyudKiteFlying::RefreshPrompt(const AHeroCharacter* H)
 			Keys = bLaid ? TEXT("ui.kite.keys_laid") : TEXT("ui.kite.keys_down");
 		}
 	}
-	FString Text = LyudText::Get(Keys).ToString();
-	if (Sim.State == LyudKite::EState::Wound && NearHelper >= 0)
+	// what the air is like, as a key and its numbers: the line is formatted only when one of them (or the language) changed
+	// since the last pass, not twice a second while he stands flying in the same air
+	const int32 AskHelper = Sim.State == LyudKite::EState::Wound ? NearHelper : -1;
+	FKiteWindSay WindNow;
+	WindSay(H, WindNow);
+	const FString& Lang = LyudText::Language();
+	if (!(PromptMemo.Keys == Keys && PromptMemo.AskHelper == AskHelper && PromptMemo.Wind.Key == WindNow.Key && PromptMemo.Wind.Num == WindNow.Num
+		&& PromptMemo.Wind.Force == WindNow.Force && PromptMemo.Lang == Lang))
 	{
-		if (const UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this))
+		PromptMemo.Keys = Keys;
+		PromptMemo.AskHelper = AskHelper;
+		PromptMemo.Wind = WindNow;
+		PromptMemo.Lang = Lang;
+		FString Text = LyudText::Get(Keys).ToString();
+		if (AskHelper >= 0)
+		{
+			if (const UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this))
+			{
+				Text += TEXT("\n");
+				Text += LyudText::Get(TEXT("ui.kite.ask_helper"), { FStringFormatArg(People->GetDisplayName(AskHelper).ToString()) }).ToString();
+			}
+		}
+		const FText Air = WindLine(WindNow);
+		if (!Air.IsEmpty())
 		{
 			Text += TEXT("\n");
-			Text += LyudText::Get(TEXT("ui.kite.ask_helper"), { FStringFormatArg(People->GetDisplayName(NearHelper).ToString()) }).ToString();
+			Text += Air.ToString();
 		}
+		PromptMemo.Line = FText::FromString(Text);
 	}
-	const FText Air = WindLine(H);
-	if (!Air.IsEmpty())
-	{
-		Text += TEXT("\n");
-		Text += Air.ToString();
-	}
-	ShowPrompt(FText::FromString(Text));
+	ShowPrompt(PromptMemo.Line);
 }
 
-FText ULyudKiteFlying::WindLine(const AHeroCharacter* H) const
+void ULyudKiteFlying::WindSay(const AHeroCharacter* H, FKiteWindSay& Out) const
 {
+	Out = FKiteWindSay();
 	const ULyudWindSubsystem* WindSys = ULyudWindSubsystem::Get(this);
 	if (!WindSys || !Hero.Sim || !H)
 	{
-		return FText::GetEmpty();
+		return;
 	}
 	const LyudKite::FKite& Sim = *Hero.Sim;
 	// twisted lines first: that is in the hands, not in the air
 	if (Hero.Shape == ShapeStunt && LyudKite::IsUp(Sim) && FMath::Abs(Sim.Twist) > 3.0)
 	{
-		return LyudText::Get(TEXT("ui.kite.twisted"), { FStringFormatArg(FMath::RoundToInt(float(FMath::Abs(Sim.Twist)))) });
+		Out.Key = TEXT("ui.kite.twisted");
+		Out.Num = FMath::RoundToInt(float(FMath::Abs(Sim.Twist)));
+		return;
 	}
 	// the air a kite meets over where he stands (ten metres up: the Beaufort scale's height)
 	const FVector Feet = H->GetActorLocation() - FVector(0, 0, 90.f);
@@ -1955,28 +1973,35 @@ FText ULyudKiteFlying::WindLine(const AHeroCharacter* H) const
 	bool bLull = false;
 	if (WindSys->GetNextGust(Feet, 8.f, InSeconds, Factor, bLull))
 	{
-		return LyudText::Get(bLull ? TEXT("ui.kite.wind_lull") : TEXT("ui.kite.wind_gust"), { FStringFormatArg(FMath::Max(1, FMath::CeilToInt(InSeconds))) });
+		Out.Key = bLull ? TEXT("ui.kite.wind_lull") : TEXT("ui.kite.wind_gust");
+		Out.Num = FMath::Max(1, FMath::CeilToInt(InSeconds));
+		return;
 	}
 	if (Air.Shelter > 0.5f)
 	{
-		return LyudText::Get(TEXT("ui.kite.wind_lee"));
+		Out.Key = TEXT("ui.kite.wind_lee");
+		return;
 	}
 	if (Air.Turbulence > 1.5f)
 	{
-		return LyudText::Get(TEXT("ui.kite.wind_rough"));
+		Out.Key = TEXT("ui.kite.wind_rough");
+		return;
 	}
 	if (Air.Updraft > 0.6f)
 	{
-		return LyudText::Get(TEXT("ui.kite.wind_lift"));
+		Out.Key = TEXT("ui.kite.wind_lift");
+		return;
 	}
-	const FString Force = LyudText::Get(ULyudWindSubsystem::BeaufortKey(ULyudWindSubsystem::BeaufortOf(Air.Speed))).ToString();
+	Out.Force = ULyudWindSubsystem::BeaufortOf(Air.Speed);
 	if (Air.Speed < 0.8f * float(Sim.Def.FlyFrom))
 	{
-		return LyudText::Get(TEXT("ui.kite.wind_light"), { FStringFormatArg(Force) });
+		Out.Key = TEXT("ui.kite.wind_light");
+		return;
 	}
 	if (Air.Speed > float(Sim.Def.SpinSpeed))
 	{
-		return LyudText::Get(TEXT("ui.kite.wind_strong"), { FStringFormatArg(Force) });
+		Out.Key = TEXT("ui.kite.wind_strong");
+		return;
 	}
 	// where it comes from as he looks: 0 into his face, 2 from his right, 4 at his back, 6 from his left
 	const float Yaw = FMath::DegreesToRadians(H->GetControlRotation().Yaw);
@@ -1986,7 +2011,24 @@ FText ULyudKiteFlying::WindLine(const AHeroCharacter* H) const
 	const int32 Dir = ((FMath::RoundToInt(Angle / 45.f) % 8) + 8) % 8;
 	static const TCHAR* const DirKeys[8] = { TEXT("ui.kite.wind_0"), TEXT("ui.kite.wind_1"), TEXT("ui.kite.wind_2"), TEXT("ui.kite.wind_3"),
 		TEXT("ui.kite.wind_4"), TEXT("ui.kite.wind_5"), TEXT("ui.kite.wind_6"), TEXT("ui.kite.wind_7") };
-	return LyudText::Get(DirKeys[Dir], { FStringFormatArg(Force) });
+	Out.Key = DirKeys[Dir];
+}
+
+FText ULyudKiteFlying::WindLine(const FKiteWindSay& In) const
+{
+	if (!In.Key)
+	{
+		return FText::GetEmpty();
+	}
+	if (In.Num >= 0)
+	{
+		return LyudText::Get(In.Key, { FStringFormatArg(In.Num) });
+	}
+	if (In.Force >= 0)
+	{
+		return LyudText::Get(In.Key, { FStringFormatArg(LyudText::Get(ULyudWindSubsystem::BeaufortKey(In.Force)).ToString()) });
+	}
+	return LyudText::Get(In.Key);
 }
 
 FString ULyudKiteFlying::DebugState() const

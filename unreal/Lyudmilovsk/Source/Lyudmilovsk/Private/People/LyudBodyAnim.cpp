@@ -848,6 +848,15 @@ void ULyudBodyAnimInstance::StopLine(USkeletalMeshComponent* Mesh)
 	}
 }
 
+const APlayerCameraManager* ULyudBodyAnimInstance::PlayerCamera()
+{
+	if (!PlayerCam.IsValid())
+	{
+		PlayerCam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+	}
+	return PlayerCam.Get();
+}
+
 void ULyudBodyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
 	Super::NativeUpdateAnimation(DeltaSeconds);
@@ -861,7 +870,7 @@ void ULyudBodyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	if (!bCandidateGiven)
 	{
 		// nobody said what to look at: the player, when near (6 m)
-		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+		const APlayerCameraManager* Cam = PlayerCamera();
 		Candidate = Cam ? Cam->GetCameraLocation() : FVector::ZeroVector;
 		bCandidate = Cam && FVector::DistSquared(Candidate, Mesh->GetComponentLocation()) < 600.f * 600.f;
 	}
@@ -1120,7 +1129,7 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 	{
 		// near the camera (25 m) the feet are traced every frame; further off a few times a second (the smoothing below
 		// carries them between), where a foot's few cm can't be told
-		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+		const APlayerCameraManager* Cam = PlayerCamera();
 		const bool bNear = !Cam || FVector::DistSquared(Cam->GetCameraLocation(), Pos) < 2500.f * 2500.f;
 		const bool bTrace = bNear || FootTraceAge >= 0.2f;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(LyudFeet), false, Mesh->GetOwner());
@@ -1377,7 +1386,7 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 	bool bBalls = true;
 	if (EyeCm > 0.f)
 	{
-		if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+		if (const APlayerCameraManager* Cam = PlayerCamera())
 		{
 			// binoculars and the camera's zoom narrow the view: the eyes stay out to that much farther
 			const float Zoom = 90.f / FMath::Clamp(Cam->GetFOVAngle(), 5.f, 90.f);
