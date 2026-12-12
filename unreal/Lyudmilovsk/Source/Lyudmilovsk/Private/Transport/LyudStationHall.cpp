@@ -426,9 +426,10 @@ void ALyudStationHall::DriveBody(FPerson& P, ANpcBody* B, const FVector& At, flo
 	const ULyudCounterService* CounterService = ULyudCounterService::Get(this);
 	EPersonPose Want = InPose;
 	// serving him now (the buffet open at this hall's counter, or its goods still being put down after): at work with a
-	// hand free for the counter (ULyudFoodSubsystem's ReachTo), not reading the paper with both hands or idling
+	// hand free for the counter (ULyudFoodSubsystem's ReachTo), not reading the paper with both hands or idling. Only on
+	// their feet: Work at a seat is the seated desk (ANpcBody's computer loops), typing at a hall table
 	if (CounterService && CounterService->GetServerBody() == B && !CounterKey.IsEmpty() && CounterService->OpenCounter() == CounterKey
-		&& (Want == EPersonPose::Read || Want == EPersonPose::Stand || Want == EPersonPose::Look))
+		&& InSeatHeight <= 0.f && (Want == EPersonPose::Read || Want == EPersonPose::Stand || Want == EPersonPose::Look))
 	{
 		Want = EPersonPose::Work;
 	}
