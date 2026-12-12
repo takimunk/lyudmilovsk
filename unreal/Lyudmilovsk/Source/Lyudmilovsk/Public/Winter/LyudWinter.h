@@ -8,6 +8,7 @@
 #include "LyudWinter.generated.h"
 
 class ALyudSea;
+class ALyudSky;
 class UBoxComponent;
 class UDecalComponent;
 class UMaterialInterface;
@@ -147,7 +148,7 @@ private:
 	/** Seconds the ground has had no snow to press with the near snow hidden: past NearReleaseSeconds it is let go. */
 	float NearIdle = 0.f;
 	/** The sky (is it the space view?), found once: not an actor iteration every snowy frame. */
-	TWeakObjectPtr<class ALyudSky> SkyRef;
+	TWeakObjectPtr<ALyudSky> SkyRef;
 	UPROPERTY(Transient) TObjectPtr<class ALyudSnowFx> Flakes;
 	TWeakObjectPtr<ALyudSea> Sea;
 	float SeaWindScale = -1.f;
