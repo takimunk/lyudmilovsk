@@ -129,6 +129,8 @@ private:
 
 	EState State = EState::Seated;
 	float StateTime = 0.f;
+	/** The length of the clip Play last started (the shared one's when it stands in for his own). */
+	float ClipSeconds = 0.f;
 	float AwayTime = 0.f;
 	FVector Pos = FVector::ZeroVector;
 	FVector StandSpot() const;

@@ -54,6 +54,8 @@ void ABoothOwner::Play(UAnimSequence* Anim, bool bLoop)
 		return;
 	}
 	ULyudBodyAnimInstance* Body2 = Cast<ULyudBodyAnimInstance>(Body->GetAnimInstance());
+	// how long the clip really played lasts (Tick waits for the standing up and the sitting down by it)
+	ClipSeconds = Anim->GetPlayLength();
 	if (!Body2)
 	{
 		Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
@@ -73,7 +75,13 @@ void ABoothOwner::Play(UAnimSequence* Anim, bool bLoop)
 	const TCHAR* Shared = Name.Contains(TEXT("StandUp")) ? TEXT("StandUp") : Name.Contains(TEXT("SitDown")) ? TEXT("SitDown")
 		: Name.Contains(TEXT("Walk")) ? TEXT("Walk") : TEXT("StandIdle");
 	UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Characters/Humans/Anims/A_Human_%s.A_Human_%s"), Shared, Shared));
-	Body2->PlayClip(Clip ? Clip : Anim, bLoop, 1.f, 0.3f);
+	// the shared walk covers ~93 cm/s at rate 1 (ANpcBody::Drive), he walks at WalkSpeed (his old clip's 75): played at
+	// rate 1 his feet slid back a fifth of every step
+	const bool bSharedWalk = Clip && Name.Contains(TEXT("Walk"));
+	const float Rate = bSharedWalk ? FMath::Clamp(WalkSpeed / 93.f, 0.5f, 1.6f) : 1.f;
+	// (the shared clip is not as long as his own it stands in for: he was moved on before it ended, or stood waiting after)
+	ClipSeconds = (Clip ? Clip : Anim)->GetPlayLength();
+	Body2->PlayClip(Clip ? Clip : Anim, bLoop, Rate, 0.3f);
 }
 
 void ABoothOwner::Enter(EState NewState)
@@ -222,7 +230,7 @@ void ABoothOwner::Tick(float DeltaSeconds)
 	AwayTime = bCalled ? 0.f : AwayTime + DeltaSeconds;
 	// without walking animations he just stays at his computer
 	const bool bCanGetUp = WalkAnim && StandAnim;
-	auto AnimDone = [this](UAnimSequence* Anim) { return !Anim || StateTime >= Anim->GetPlayLength(); };
+	auto AnimDone = [this](UAnimSequence* Anim) { return !Anim || StateTime >= (ClipSeconds > 0.f ? ClipSeconds : Anim->GetPlayLength()); };
 
 	switch (State)
 	{
