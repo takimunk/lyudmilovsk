@@ -1349,7 +1349,6 @@ def _deep_bedroom(B, fr, th, zb):
     p.box(kit.WOODL, 0.97, 1.0, -2.3, -0.45, 0.25, 0.55, f="xXyYZ")         # a low guard board on the room side
     p.done(solid=True, top=0.45)
     h.thing("cu_d_mette_bed", "bed", 1.35, -1.3, F + 0.45, 270.0, rest="private", height=0.45)
-    h.kp(kit.zabuton, 1.45, -0.7, F + 0.4, 0.0, mat="CT_PlasterBlue")
     bx, by = h.xy(1.75, 0.0)
     kit.bedside_table(B, bx, by, zb + F, h.a + 270.0)
     hk.photo_frame(B, "cu_d_photo", bx, by, h.a + 270.0, zb + F)
@@ -1385,19 +1384,19 @@ def _deep_nook(B, fr, th, zb):
     p.done()
     # the low shelf under the left slope with the night books, the star guide and a lamp
     p = h.piece(F, "nook_shelf", "floor")
-    _wedge(p, -1, 0.55, 1.2, wl, 0.75, 0.35, "CT_Wood", "CT_WoodLight", upper=True, core=False)
+    _wedge(p, -1, 0.55, 1.2, wl, 0.7, 0.25, "CT_Wood", "CT_WoodLight", upper=True, core=False)
     p.done()
-    h.kp(kit.books_stack, -0.95, 0.7, F + 0.35, 90.0, n=3, seed=17)
-    h.kp(kit.books_stack, -0.9, 1.05, F + 0.35, 0.0, n=2, seed=18)
+    h.kp(kit.books_stack, -0.8, 0.72, F + 0.25, 90.0, n=2, seed=17)
+    h.kp(kit.books_stack, -0.78, 1.05, F + 0.25, 0.0, n=2, seed=18)
     h.thing("cu_tip_shelf", "shelf", -0.85, 0.75, F + 0.45, 0.0, topic="sun")
     # Ananya's little telescope on a short tripod, aimed up at the ridge glass
     p = h.piece(F, "nook_scope")
     for k in range(3):
         a = 2 * math.pi * k / 3 + math.pi / 2
-        p.rod(kit.WOODL, (0.35 + 0.2 * math.cos(a), 1.0 + 0.2 * math.sin(a), 0.0), (0.35, 1.0, 0.5), 0.022, 3)
-    p.cyl(kit.STEEL, 0.35, 1.0, 0.48, 0.54, 0.035, 6)
-    p.rod("CT_SteelWhite", (0.35, 0.85, 0.47), (0.35, 1.3, 0.85), 0.055, 8, caps=True)
-    p.rod(kit.BRASS, (0.35, 1.3, 0.85), (0.35, 1.34, 0.885), 0.07, 8, caps=True)
+        p.rod(kit.WOODL, (0.1 + 0.2 * math.cos(a), 1.0 + 0.2 * math.sin(a), 0.0), (0.1, 1.0, 0.5), 0.022, 3)
+    p.cyl(kit.STEEL, 0.1, 1.0, 0.48, 0.54, 0.035, 6)
+    p.rod("CT_SteelWhite", (0.1, 0.85, 0.47), (0.1, 1.3, 0.85), 0.055, 8, caps=True)        # under the ridge: 1.1 m of room
+    p.rod(kit.BRASS, (0.1, 1.3, 0.85), (0.1, 1.34, 0.885), 0.07, 8, caps=True)
     p.done()
     h.thing("cu_d_scope", "machine", 0.35, 0.62, F + 0.3, 0.0, what="telescope")
     # Mette's biscuit-tin chest at the loft's edge
@@ -1407,9 +1406,9 @@ def _deep_nook(B, fr, th, zb):
     p.done()
     h.thing("cu_tip_seeds", "take", -0.2, 0.62, F + 0.2, 0.0, item="seeds")
     # the plant corner on the right: pots under the slope
-    for k, (uu, vv, kind, pot, hh) in enumerate(((0.85, 0.65, "fern", "CT_PlasterGreen", 0.3),
-                                                 (0.75, 1.05, "cactus", "CT_PlasterRed", 0.22),
-                                                 (0.9, 1.3, "monstera", "CT_PlasterYellow", 0.32))):
+    for k, (uu, vv, kind, pot, hh) in enumerate(((0.72, 0.62, "fern", "CT_PlasterGreen", 0.26),
+                                                 (0.62, 1.05, "cactus", "CT_PlasterRed", 0.22),
+                                                 (0.7, 1.45, "monstera", "CT_PlasterYellow", 0.26))):
         h.kp(kit.plant, uu, vv, F, 0.0, kind=kind, pot=pot, h=hh, seed=50 + k)
     h.thing("cu_d_nook_plants", "board", 0.8, 0.62, F + 0.3, 0.0, topic="nook_plants")
     h.thing("cu_d_nook_sky", "board", 0.0, 1.6, F + 1.05, 0.0, topic="view")
