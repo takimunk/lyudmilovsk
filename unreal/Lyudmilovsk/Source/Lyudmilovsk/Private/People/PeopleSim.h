@@ -405,6 +405,7 @@ namespace LyudPeople
 		int Circle = -1, CircleAct = -1, CirclePlace = -1, CircleDays = 0;
 		float CircleHour = 0.f;
 		float CircleLonger = 0.f;   // hours today's meeting keeps them past the usual (an occasion, a long rehearsal: MeetNow)
+		int CircleMissed = 0;       // their circle's meetings they have missed in a row, today's among them (CircleRoster)
 		float DoorFor = 0.f;
 		bool bHeld = false;         // held a door on this way already
 		std::string OwnSlot;        // "club:9": a slot only they use
@@ -808,6 +809,19 @@ namespace LyudPeople
 			float NowHour = 0.f, NowMore = 0.f;     // NowMore: minutes added to each one's stay (the choir rehearsing)
 			float NowLonger = 0.f;                  // hours the meeting's window is longer (MeetNow: an occasion, a rehearsal)
 			ECircleWhy NowWhy = ECircleWhy::Own;
+			// who comes (docs/town_pursuits.md "Absent members"; CircleRoster): from CircleEpoch a member now and then stays
+			// away from a meeting, or from several running; one who has missed CircleDropAfter in a row drops out and the
+			// first of Reserves ("reserves") takes the place, the one who left going to the end of the line. All of it from
+			// the date alone (CircleAway), so the game and the tests agree and a save needs nothing of it.
+			std::vector<std::string> Reserves;
+			std::vector<int> Founders, Pool;        // Members' and Reserves' people (IndexPursuits)
+			std::vector<int> Streak;                // as People: meetings missed in a row up to today (today's counted when away)
+			std::vector<int> Since;                 // as People: the day they came in (INT_MIN one of the first)
+			std::vector<uint8_t> Away;              // as People: away from today's meeting
+			int RosterDay = INT_MIN;
+			int Missing = -1;                       // today: who of them has missed the most in a row (two or more, today too), -1 none
+			int Newcomer = -1;                      // the newest member in their first four weeks, -1 none
+			int Dropped = 0;                        // how many have dropped out since CircleEpoch (the tests)
 		};
 		std::vector<FCircle> Circles;
 		bool LoadCircles(const std::string& Text);
@@ -828,6 +842,17 @@ namespace LyudPeople
 		static void DateOfDay(int Day, int& Y, int& M, int& D);
 		/** Its members told what CirclesNow decided. */
 		void TellCircle(int Circle);
+		/** The day absences begin (Monday 19 October 2026, the eve of the game's first day): before it every member comes. */
+		static constexpr int CircleEpoch = 9422;
+		static constexpr int CircleDropAfter = 4;
+		/** Whether Who stays away from circle C's meeting on Day: a spell away now and then (a few weeks running: a cold, the
+		 *  grandchildren, a quarrel), else a meeting missed here and there. From the circle's id, the person's key, the date. */
+		bool CircleAway(const FCircle& C, int Who, int Day) const;
+		/** Who is in circle Circle on Day, and who of them is away today (FCircle::People, Streak, Since, Away, Missing,
+		 *  Newcomer): its meetings from CircleEpoch played over, once a day. The people who leave or come in are told. */
+		void CircleRoster(int Circle, int Day);
+		/** Someone at their circle's meeting now: the circle, else -1 (the barks: today = circle_missing, circle_new). */
+		int AtCircleMeeting(int Person) const;
 		/** Binds things' names in the activities and the circles' people and places (Index calls it). */
 		void IndexPursuits();
 		int Gots = 0, Useds = 0, Wants = 0, Watches = 0;   // counts for the tests

@@ -729,5 +729,137 @@ static int CircleGuest(int Argc, char** Argv)
 		}
 		CHECK(M.OccToday(Ang, (Nov23 + 33)) && Won == 1 && M.S(Ang).Won == 1, "the hero, one of the anglers, lands four at their contest in the town and wins it (outcome %d)", Won);
 	}
+
+	// ---------------------------------------------------------------- who comes and who stays away (docs/town_pursuits.md
+	// "Absent members"): the roster from the date alone, over the game's first year
+	std::printf("absent members (from %d, the eve of the game's first day):\n", FWorld::CircleEpoch);
+	{
+		const int NC = (int)W.Circles.size();
+		// the roster of circle K on day D as if it met that day (the test's own look: today's meeting is CirclesNow's)
+		const auto RosterOn = [&W](int K, int D)
+		{
+			FWorld::FCircle& Ci = W.Circles[(size_t)K];
+			const bool bWas = Ci.bNow;
+			Ci.bNow = ((Ci.Days >> (D % 7)) & 1) != 0;
+			Ci.RosterDay = INT_MIN;
+			W.CircleRoster(K, D);
+			Ci.bNow = bWas;
+			Ci.RosterDay = INT_MIN;     // (CirclesNow works it out again for the clock's own day)
+		};
+		bool bFirst = true;
+		size_t Sizes = 0;
+		for (int K = 0; K < NC; K++)
+		{
+			RosterOn(K, FWorld::CircleEpoch - 1);
+			const FWorld::FCircle& Ci = W.Circles[(size_t)K];
+			bFirst &= Ci.People == Ci.Founders && Ci.Missing < 0 && std::find(Ci.Away.begin(), Ci.Away.end(), 1) == Ci.Away.end();
+			Sizes += Ci.People.size();
+		}
+		CHECK(bFirst, "before the game's first day every member comes and nobody has left (%zu members)", Sizes);
+		bool bReserves = true;
+		for (const FWorld::FCircle& Ci : W.Circles)
+		{
+			bReserves &= Ci.Pool.size() == Ci.Reserves.size() && !Ci.Pool.empty();
+		}
+		CHECK(bReserves, "every circle has its line of reserves, people of the town in no circle (circles.json \"reserves\")");
+		// the same day twice, another between: the same people, the same misses
+		const int Probe = FWorld::CircleEpoch + 200;
+		RosterOn(CKnit, Probe);
+		const std::vector<int> People1 = W.Circles[(size_t)CKnit].People, Streak1 = W.Circles[(size_t)CKnit].Streak;
+		RosterOn(CKnit, Probe + 90);
+		RosterOn(CKnit, Probe);
+		CHECK(People1 == W.Circles[(size_t)CKnit].People && Streak1 == W.Circles[(size_t)CKnit].Streak, "the roster is the date's alone: the same day worked out twice is the same");
+		// a year of meetings: who is asked after, who drops out, who comes in
+		int AskedDays = 0, Dropped = 0, MaxRun = 0, Strangers = 0, Twice = 0, Grown = 0;
+		int MissDay = INT_MIN, MissC = -1, NewDay = INT_MIN, NewC = -1;
+		const int Start = Nov23 + 34;      // (after the clock: the runs below go on from here)
+		for (int D = FWorld::CircleEpoch; D < FWorld::CircleEpoch + 365; D++)
+		{
+			std::vector<int> Seen;
+			for (int K = 0; K < NC; K++)
+			{
+				const FWorld::FCircle& Ci = W.Circles[(size_t)K];
+				if (((Ci.Days >> (D % 7)) & 1) == 0)
+				{
+					continue;
+				}
+				RosterOn(K, D);
+				AskedDays += Ci.Missing >= 0 ? 1 : 0;
+				Grown += Ci.People.size() != Ci.Founders.size() ? 1 : 0;
+				for (size_t I = 0; I < Ci.People.size(); I++)
+				{
+					const int Who = Ci.People[I];
+					MaxRun = std::max(MaxRun, Ci.Streak[I] - (int)Ci.Away[I]);
+					const bool bKnown = std::find(Ci.Founders.begin(), Ci.Founders.end(), Who) != Ci.Founders.end() ||
+						std::find(Ci.Pool.begin(), Ci.Pool.end(), Who) != Ci.Pool.end();
+					Strangers += bKnown ? 0 : 1;
+					Twice += std::find(Seen.begin(), Seen.end(), Who) != Seen.end() ? 1 : 0;
+					Seen.push_back(Who);
+				}
+				// a day for the runs below: one of the knitters or the guitar asked after (two or three in a row, still
+				// a member), a newcomer at a meeting he comes to
+				const bool bLate = D >= Start + 1 && D < Start + 120 && (K == CKnit || K == CGuitar || K == CChoir);
+				if (bLate && MissDay == INT_MIN && Ci.Missing >= 0)
+				{
+					MissDay = D;
+					MissC = K;
+				}
+				if (bLate && NewDay == INT_MIN && Ci.Newcomer >= 0 && D != MissDay)
+				{
+					for (size_t I = 0; I < Ci.People.size(); I++)
+					{
+						if (Ci.People[I] == Ci.Newcomer && !Ci.Away[I])
+						{
+							NewDay = D;
+							NewC = K;
+						}
+					}
+				}
+			}
+		}
+		for (int K = 0; K < NC; K++)
+		{
+			RosterOn(K, FWorld::CircleEpoch + 365);
+			Dropped += W.Circles[(size_t)K].Dropped;
+		}
+		CHECK(AskedDays >= 10, "over the year a member is missed at many a meeting, two or more running (%d meetings)", AskedDays);
+		CHECK(Dropped >= 3 && Dropped <= (int)Sizes, "some drop out over the year after %d missed in a row (%d of %zu)", FWorld::CircleDropAfter, Dropped, Sizes);
+		CHECK(MaxRun < FWorld::CircleDropAfter && Strangers == 0 && Twice == 0 && Grown == 0,
+			"... and are replaced by a reserve: nobody keeps a place after %d missed, only members and reserves, nobody in two circles, no circle grows (%d, %d, %d, %d)",
+			FWorld::CircleDropAfter, MaxRun, Strangers, Twice, Grown);
+		// in the town: the day one of them is asked after, they stay home and the others meet
+		CHECK(MissDay != INT_MIN && NewDay != INT_MIN, "a day with one missed and a day with a newcomer within the four months after (days %d, %d)", MissDay - Start, NewDay - Start);
+		if (MissDay != INT_MIN)
+		{
+			const FWorld::FCircle& Ci = W.Circles[(size_t)MissC];
+			RunOcc(MissDay, 1.f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+			const float H = Ci.NowHour;
+			RunOcc(MissDay, H - 2.f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+			RunOcc(MissDay, H + 0.6f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+			const int Gone = Ci.Missing;
+			int There = 0, Asking = 0;
+			for (const int Who : Ci.People)
+			{
+				const bool bAt = W.AtCircleMeeting(Who) == MissC;
+				There += bAt ? 1 : 0;
+				Asking += bAt && Who != Gone ? 1 : 0;
+			}
+			const FPerson* G = Gone >= 0 ? &W.People[(size_t)Gone] : nullptr;
+			CHECK(G && G->CircleDays == 0 && W.AtCircleMeeting(Gone) < 0 && G->CircleMissed >= 2 && There >= 2 && Asking >= 1,
+				"%s: %s stays away (%d in a row) while %d meet, who ask after them (today = circle_missing)", Ci.Id.c_str(), G ? G->Key.c_str() : "nobody",
+				G ? G->CircleMissed : 0, There);
+		}
+		if (NewDay != INT_MIN)
+		{
+			const FWorld::FCircle& Ci = W.Circles[(size_t)NewC];
+			RunOcc(NewDay, 1.f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+			const float H = Ci.NowHour;
+			RunOcc(NewDay, H - 2.f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+			RunOcc(NewDay, H + 0.6f, nullptr, "", nullptr, nullptr, "", Dummy, Dummy);
+			const int New = Ci.Newcomer;
+			CHECK(New >= 0 && W.People[(size_t)New].Circle == NewC && W.AtCircleMeeting(New) == NewC, "%s: the newcomer %s comes to the meeting (one of them now)", Ci.Id.c_str(),
+				New >= 0 ? W.People[(size_t)New].Key.c_str() : "nobody");
+		}
+	}
 	return Failures > Fails0 ? 1 : 0;
 }

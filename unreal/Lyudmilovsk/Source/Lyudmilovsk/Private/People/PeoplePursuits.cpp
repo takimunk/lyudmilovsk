@@ -394,6 +394,10 @@ namespace LyudPeople
 			{
 				C.Members.push_back(M.S());
 			}
+			for (const LyudJson::FValue& M : V["reserves"].Items)
+			{
+				C.Reserves.push_back(M.S());
+			}
 			// where it meets in bad weather (the first that fits)
 			for (const LyudJson::FValue& A : V["weather"].Items)
 			{
@@ -521,6 +525,174 @@ namespace LyudPeople
 				}
 			}
 		}
+		// who would come in (docs/town_pursuits.md "Absent members"): those of a circle's reserves who are in no circle
+		for (FCircle& Ci : Circles)
+		{
+			Ci.Founders = Ci.People;
+			Ci.Pool.clear();
+			Ci.Streak.assign(Ci.People.size(), 0);
+			Ci.Since.assign(Ci.People.size(), INT_MIN);
+			Ci.Away.assign(Ci.People.size(), 0);
+			Ci.RosterDay = INT_MIN;
+			Ci.Missing = Ci.Newcomer = -1;
+			Ci.Dropped = 0;
+			for (const std::string& Key : Ci.Reserves)
+			{
+				const int Who = FindPerson(Key);
+				if (Who >= 0 && People[(size_t)Who].Circle < 0 && std::find(Ci.Pool.begin(), Ci.Pool.end(), Who) == Ci.Pool.end())
+				{
+					Ci.Pool.push_back(Who);
+				}
+			}
+		}
+	}
+
+	namespace
+	{
+		uint32_t CircleRosterHash(const std::string& A, const std::string& B, int N)
+		{
+			uint32_t H = 2166136261u;
+			for (const char Ch : A)
+			{
+				H = (H ^ (uint8_t)Ch) * 16777619u;
+			}
+			H = (H ^ 0x2Fu) * 16777619u;
+			for (const char Ch : B)
+			{
+				H = (H ^ (uint8_t)Ch) * 16777619u;
+			}
+			H ^= (uint32_t)N * 0x9E3779B1u;
+			H ^= H >> 15;
+			H *= 0x85EBCA6Bu;
+			H ^= H >> 13;
+			return H;
+		}
+	}
+
+	bool FWorld::CircleAway(const FCircle& C, int Who, int Day) const
+	{
+		if (Day < CircleEpoch || Who < 0 || Who >= (int)People.size())
+		{
+			return false;
+		}
+		const std::string& Key = People[(size_t)Who].Key;
+		// a spell away: in one six-week stretch in twenty-five, from a day of its first three weeks for ten days to four and a half weeks
+		const int Block = (Day - CircleEpoch) / 42;
+		for (int B = Block - 1; B <= Block; B++)
+		{
+			if (B < 0)
+			{
+				continue;
+			}
+			const uint32_t H = CircleRosterHash(C.Id, Key, B);
+			const int From = CircleEpoch + B * 42 + (int)((H >> 8) % 21u);
+			const int Len = 10 + (int)((H >> 16) % 22u);
+			if (H % 100u < 4u && Day >= From && Day < From + Len)
+			{
+				return true;
+			}
+		}
+		// a meeting missed here and there
+		return CircleRosterHash(C.Id, Key, Day + 1000000) % 100u < 7u;
+	}
+
+	void FWorld::CircleRoster(int Circle, int Day)
+	{
+		FCircle& Ci = Circles[(size_t)Circle];
+		if (Ci.RosterDay == Day)
+		{
+			return;
+		}
+		Ci.RosterDay = Day;
+		// the meetings from the epoch played over: who holds each place, how many they have missed running, since when
+		std::vector<int> Hold = Ci.Founders, Line = Ci.Pool;
+		std::vector<int> Run(Hold.size(), 0), From(Hold.size(), INT_MIN);
+		int Dropped = 0;
+		for (int D = CircleEpoch; D < Day; D++)
+		{
+			if (((Ci.Days >> (D % 7)) & 1) == 0)
+			{
+				continue;
+			}
+			for (size_t I = 0; I < Hold.size(); I++)
+			{
+				if (!CircleAway(Ci, Hold[I], D))
+				{
+					Run[I] = 0;
+					continue;
+				}
+				if (++Run[I] >= CircleDropAfter && !Line.empty())
+				{
+					// dropped out: the first in line comes in from the next meeting, and the one who left joins the line's end
+					const int In = Line.front();
+					Line.erase(Line.begin());
+					Line.push_back(Hold[I]);
+					Hold[I] = In;
+					Run[I] = 0;
+					From[I] = D + 1;
+					Dropped++;
+				}
+			}
+		}
+		// the people who left are told, then those who came in
+		for (const int Who : Ci.People)
+		{
+			if (std::find(Hold.begin(), Hold.end(), Who) == Hold.end())
+			{
+				FPerson& P = People[(size_t)Who];
+				P.Circle = P.CircleAct = P.CirclePlace = -1;
+				P.CircleDays = 0;
+				P.CircleLonger = 0.f;
+				P.CircleMissed = 0;
+			}
+		}
+		for (const int Who : Hold)
+		{
+			FPerson& P = People[(size_t)Who];
+			P.Circle = Circle;
+			P.CircleAct = Ci.Act;
+			P.CirclePlace = Ci.Place;
+			P.CircleHour = Ci.Hour;
+		}
+		Ci.People = Hold;
+		Ci.Since = From;
+		Ci.Dropped = Dropped;
+		Ci.Streak.assign(Hold.size(), 0);
+		Ci.Away.assign(Hold.size(), 0);
+		Ci.Missing = Ci.Newcomer = -1;
+		int Most = 1, NewFrom = Day - 28;
+		for (size_t I = 0; I < Hold.size(); I++)
+		{
+			const bool bAway = Ci.bNow && CircleAway(Ci, Hold[I], Day);
+			Ci.Away[I] = bAway ? 1 : 0;
+			Ci.Streak[I] = Run[I] + (bAway ? 1 : 0);
+			People[(size_t)Hold[I]].CircleMissed = Ci.Streak[I];
+			if (bAway && Ci.Streak[I] > Most)
+			{
+				Most = Ci.Streak[I];
+				Ci.Missing = Hold[I];
+			}
+			if (From[I] != INT_MIN && From[I] > NewFrom)
+			{
+				NewFrom = From[I];
+				Ci.Newcomer = Hold[I];
+			}
+		}
+	}
+
+	int FWorld::AtCircleMeeting(int Person) const
+	{
+		if (Person < 0 || Person >= (int)People.size())
+		{
+			return -1;
+		}
+		const FPerson& P = People[(size_t)Person];
+		if (P.Circle < 0 || P.Circle >= (int)Circles.size())
+		{
+			return -1;
+		}
+		const FCircle& Ci = Circles[(size_t)P.Circle];
+		return Ci.bNow && Ci.NowAct >= 0 && P.Activity == Ci.NowAct && P.Place == Ci.NowPlace ? P.Circle : -1;
 	}
 
 	void FWorld::DateOfDay(int Day, int& Y, int& M, int& D)
@@ -616,7 +788,13 @@ namespace LyudPeople
 			P.CirclePlace = Ci.NowPlace;
 			P.CircleHour = Ci.NowHour;
 			P.CircleLonger = Ci.NowLonger;
-			P.CircleDays = Ci.bNow ? 1 << Weekday : 0;
+			P.CircleDays = 0;
+		}
+		for (size_t I = 0; I < Ci.People.size(); I++)
+		{
+			// (a member away today is told there is no meeting)
+			const bool bAway = I < Ci.Away.size() && Ci.Away[I] != 0;
+			People[(size_t)Ci.People[I]].CircleDays = Ci.bNow && !bAway ? 1 << Weekday : 0;
 		}
 	}
 
@@ -651,6 +829,7 @@ namespace LyudPeople
 					Ci.NowMore = Soon != FestivalDays.end() && *Soon <= Day + 7 ? Ci.FestivalMore : 0.f;
 				}
 				Ci.NowLonger = (Ci.NowMore + (bOcc ? Ci.Occ.Longer : 0.f)) / 60.f;
+				CircleRoster(C, Day);
 				bTell = true;
 			}
 			if (Ci.bNow && Hour < Ci.NowHour + 1.25f)

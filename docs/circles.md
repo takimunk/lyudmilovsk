@@ -72,6 +72,10 @@ fishes out of the contest (`occ.guest`).
 **Remembering.** On a meeting's day, within two hours of it, a toast reminds him of a circle that asked him (the dawn
 anglers: the evening before, from eight). After two meetings missed in a row the welcome is "where have you been".
 
+**Who is there.** Members miss a meeting now and then, and one who misses four running is replaced by a newcomer
+(docs/town_pursuits.md "Absent members"): the circle he knows changes slowly over the months, and its members are
+whoever `FWorld::Circles[..].People` holds today.
+
 **Who speaks.** Whoever of the circle is there, in turn. The naturalists have a leader (`"lead": "old"`: the eldest there
 says the rounds) and children's lines (`"young"`: the youngest there says them).
 
@@ -112,8 +116,8 @@ mid-meeting (to the Vaults, and not back out). Then the month's occasions on the
 festivals.json: September 2026 (the long evening by the fire on the last Saturday, the painters' show on the last
 Sunday, each with people who come to look) and November 2026 (the choir's concert on Loy Krathong with an audience, the
 knitters' scarves at the playground, the anglers' contest with a crowd, the naturalists' outing, no long evening and no
-show out of season, the choir 40 minutes longer the week before a festival), and the hero, one of the anglers, winning
-the contest with four fish.
+show out of season, the choir 40 minutes longer the week before a festival), the hero, one of the anglers, winning
+the contest with four fish, and the absent members over the game's first year.
 
 ## Adding a circle
 

@@ -126,6 +126,32 @@ CIRCLE_LIFE = {
     "choir": {"occasion": {"id": "concert", "day": "festival", "longer": 45, "activity": "circle_choir_concert", "place": "P-HALL-CHOIR", "hour": 18.0, "crowd": "circle_concert", "crowd_hours": [-0.25, 1.75]},
               "festival_more": 40},
 }
+# Who takes a place in a circle that falls free (PeopleSim's roster, docs/town_pursuits.md "Absent members"): so many
+# of the town who fit the circle and are in none, in turn; a member who drops out goes to the end of the line.
+CIRCLE_RESERVES = 3
+
+
+def circle_reserves(circles, folk, old):
+    """Each circle's "reserves": who would come in, those of the town made before first while they still fit."""
+    people = [p for p in folk if p.get("town") and "stay" not in p and not p.get("night_job") and p.get("home")]
+    by_key = {p["key"]: p for p in people}
+    taken = set(k for c in circles for k in c["members"])
+    old_res = {c["id"]: c.get("reserves", []) for c in old}
+    acts = {json.loads(r)["id"]: json.loads(r) for r in ROWS}
+    for c, (cid, act, place, days, hour, count, who, more) in zip(circles, CIRCLE_DEFS):
+        length = acts[act]["minutes"][1] / 60.0
+        fits = lambda p: p["key"] not in taken and who(p) and not busy(p, days, hour, length) and (cid != "naturalists" or p["age"] <= 14)
+        res = [k for k in old_res.get(cid, []) if k in by_key and fits(by_key[k])][:CIRCLE_RESERVES]
+        taken.update(res)
+        for p in sorted((p for p in people if fits(p)), key=lambda p: (-(more(p) + 0.8 * rank(cid, p["key"])), p["key"])):
+            if len(res) >= CIRCLE_RESERVES:
+                break
+            res.append(p["key"])
+            taken.add(p["key"])
+        c["reserves"] = res
+    return circles
+
+
 # ================================================================================================ end of circles-deeper
 
 # keys put on rows written by hand (never on another add-on's rows: it would write them back)
@@ -291,7 +317,7 @@ def build_circles(folk, places, old):
                 if alt["place"] not in ids or alt["activity"] not in life_ids:
                     raise SystemExit("town_pursuits: %s: no place %s or activity %s" % (c["id"], alt["place"], alt["activity"]))
             c[k] = v
-    return out
+    return circle_reserves(out, folk, old)
 
 
 def book_titles():

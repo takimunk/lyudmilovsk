@@ -914,6 +914,22 @@ namespace LyudBarks
 		{
 			Who.Today.push_back("street_meet");
 		}
+		// at their circle's meeting (docs/town_pursuits.md "Absent members"): somebody of theirs has stayed away two meetings
+		// running or more (circle_missing: the line may name them, {9}), a newcomer is among them (circle_new), or they are
+		// the newcomer (circle_newcomer)
+		const int AtCircle = W.AtCircleMeeting(P.Id);
+		if (AtCircle >= 0)
+		{
+			const LyudPeople::FWorld::FCircle& Ci = W.Circles[(size_t)AtCircle];
+			if (Ci.Missing >= 0 && Ci.Missing != P.Id)
+			{
+				Who.Today.push_back("circle_missing");
+			}
+			if (Ci.Newcomer >= 0)
+			{
+				Who.Today.push_back(Ci.Newcomer == P.Id ? "circle_newcomer" : "circle_new");
+			}
+		}
 		for (int N = 0; N < NumNeeds; N++)
 		{
 			if (P.N[N] > 0.75f)

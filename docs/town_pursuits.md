@@ -120,6 +120,29 @@ occasions from the 20th (one notice a month, `circle_occ_*` in `tools/paper/stri
 newspaper the naturalists' outing. Lines: `pursuit_anglers_contest`, `crowd_contest`, `knit_scarves`, `crowd_scarves`,
 `paint_show`, `crowd_show`, `naturalists_trip`, `guitar_long`, `crowd_bonfire`, `choir_concert`, `crowd_concert`.
 
+## Absent members
+
+Who comes to a circle is worked out from the date alone (`FWorld::CircleRoster`, once a day a circle; nothing in the save).
+From Monday 19 October 2026 (`FWorld::CircleEpoch`, the eve of the game's first day; before it everybody comes, so the
+tests' weeks of 2001 are as they were) a member now and then misses a meeting (one in fourteen), and now and then is away
+for a spell of ten days to four and a half weeks (in one six-week stretch in twenty-five): `FWorld::CircleAway`, from the
+circle's id, the person's key and the day. A member away today is told there is no meeting (`CircleDays` 0) and lives
+their day.
+
+- **Asked after.** At a meeting where one of them has missed two running or more (today's among them), the others
+  there have `today = circle_missing` for the barks and may name the one away (`{9}`: the given name,
+  `townchat.fn.<name>.nom`; `ULyudTownTalkSubsystem::Show`): `pursuit_circle_missing` in `21_pursuits.txt`.
+- **Dropping out.** Four missed in a row (`CircleDropAfter`) and the place goes to the first of the circle's reserves
+  (`"reserves"` in circles.json: three of the town in no circle who fit it, written by `town_pursuits.py`'s marked
+  block, `circle_reserves`); the one who left goes to the end of that line and may come back one day. The circle never
+  grows or shrinks. The newcomer is told the circle's day like the rest (`P.Circle`, `CircleAct`, ...; the hero's side
+  finds them as members at once), and for four weeks has `today = circle_newcomer`, the others `circle_new`
+  (`pursuit_circle_new`, `pursuit_circle_newcomer`).
+
+The tests (`run.sh circles`): over the game's first year 68 meetings have one of them missed two running or more, 13
+of 44 drop out and are replaced, nobody keeps a place after four missed, nobody is in two circles; then in the town, a
+choir member stays home while the rest meet and ask after them, and a newcomer comes to the knitters.
+
 ## Onlookers
 
 `FWorld::Onlookers` (every three seconds, over those out walking only): whoever passes within nine metres of somebody

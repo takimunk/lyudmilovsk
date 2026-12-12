@@ -804,6 +804,26 @@ bool ULyudTownTalkSubsystem::Show(AActor* Actor, int32 Person, const FString& Ke
 		}
 		Text.ReplaceInline(TEXT("{8}"), *BookTitle);
 	}
+	// a line asking after a member of their circle who has stayed away names them ({9}: their given name, docs/town_pursuits.md
+	// "Absent members")
+	if (Text.Contains(TEXT("{9}")))
+	{
+		const UPeopleLifeSubsystem* LifeNow = UPeopleLifeSubsystem::Get(this);
+		const LyudPeople::FWorld* Sim = LifeNow ? LifeNow->GetSim() : nullptr;
+		const int AtCircle = Sim ? Sim->AtCircleMeeting(Person) : -1;
+		const int Gone = AtCircle >= 0 ? Sim->Circles[(size_t)AtCircle].Missing : -1;
+		if (Gone < 0 || Gone >= (int)Sim->People.size())
+		{
+			return false;   // they have left the meeting since the line was picked, or the one missed has come back
+		}
+		const FString NameKey = FString::Printf(TEXT("townchat.fn.%s.nom"), *LyudStr::Str(LyudTownChat::NameId(Sim->People[(size_t)Gone].Key)));
+		const FString GoneName = LyudText::Get(NameKey).ToString();
+		if (GoneName.IsEmpty() || GoneName == NameKey)
+		{
+			return false;   // a name without its words
+		}
+		Text.ReplaceInline(TEXT("{9}"), *GoneName);
+	}
 	// the speaker's own place on screen if they have one up, else a free one
 	int32 Slot = INDEX_NONE;
 	for (int32 I = 0; I < MaxBubbles && Slot == INDEX_NONE; ++I)

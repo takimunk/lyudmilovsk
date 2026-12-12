@@ -206,3 +206,24 @@ on = watch
 age = kid
 say town.pursuit_watch_kid.1 | Ух ты! А можно посмотреть? | Wow! Can I watch? | わあ！見ててもいい？
 say town.pursuit_watch_kid.2 | А что это вы делаете? А зачем? | What are you doing? And what for? | なにしてるの？どうして？
+
+## Who comes and who stays away (docs/town_pursuits.md "Absent members"): at their meeting, the members ask after one of
+## theirs who has missed two meetings running or more ({9}: the given name), welcome a newcomer who took a place that
+## fell free, and the newcomer finds their feet.
+[pursuit_circle_missing]
+today = circle_missing
+say town.pursuit_circle_missing.1 | А где {9}? Второй раз пустой стул. | Where's {9}? That's the second empty chair running. | {9}はどこ？二回続けて席が空いてる。
+say town.pursuit_circle_missing.2 | {9} опять не с нами. Надо бы зайти, проведать. | {9} isn't with us again. Someone should drop by and see how things are. | {9}がまた来てない。誰か様子を見に行かないと。
+say town.pursuit_circle_missing.3 | Всё-таки {9} — душа кружка. Куда же пропадает? | {9} is the soul of this circle, you know. Where can they be? | {9}はこの会の要なのに。どこにいるんだろう。
+say town.pursuit_circle_missing.4 | Надо спросить соседей, как там {9}. | Someone ask the neighbours how {9} is doing. | 近所の人に{9}の様子を聞いてみよう。
+
+[pursuit_circle_new]
+today = circle_new
+say town.pursuit_circle_new.1 | У нас новенькие! Не стесняйтесь, тут все свои. | We've someone new! Don't be shy, we're all friends here. | 新しい人が来たよ！遠慮しないで、みんな仲間だから。
+say town.pursuit_circle_new.2 | Место освободилось — и вот, уже занято. Так у нас и живём. | A place came free, and now it's taken. That's how it goes with us. | 席が空いて、また埋まった。うちはいつもそう。
+say town.pursuit_circle_new.3 | Покажите новенькому, где что лежит. | Show the new one where everything is. | 新しい人にどこに何があるか教えてあげて。
+
+[pursuit_circle_newcomer]
+today = circle_newcomer
+say town.pursuit_circle_newcomer.1 | Давно хотелось к вам. Наконец-то. | I'd long wanted to join you. At last. | ずっと入りたかったの。やっと来られた。
+say town.pursuit_circle_newcomer.2 | Я тут пока учусь. Подскажете, если что? | I'm still learning here. You'll tell me if I get it wrong? | まだ勉強中です。何かあったら教えてね。
