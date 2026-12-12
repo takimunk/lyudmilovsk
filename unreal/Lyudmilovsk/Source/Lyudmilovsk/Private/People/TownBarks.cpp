@@ -197,6 +197,7 @@ namespace LyudBarks
 		Heard.clear();
 		Temper.clear();
 		Needs.clear();
+		Has.clear();
 		bHeroNear = false;
 	}
 
@@ -386,6 +387,7 @@ namespace LyudBarks
 		else if (!bSecond && Key == "bond") { SplitValues(Value, S.A.Bond); }
 		else if (!bSecond && Key == "heard_of") { SplitValues(Value, S.A.Heard); }
 		else if (!bSecond && Key == "temper") { SplitValues(Value, S.A.Temper); }
+		else if (!bSecond && Key == "has") { SplitValues(Value, S.A.Has); }
 		else if (!bSecond && Key == "need") { SplitValues(Value, S.A.Need); }
 		else if (Key == "hours" || Key == "months")
 		{
@@ -556,6 +558,7 @@ namespace LyudBarks
 			&& C.Bond.Match(W.Bond)
 			&& C.Heard.Match(W.Heard)
 			&& C.Temper.Match(W.Temper)
+			&& C.Has.Match(W.Has)
 			&& C.Need.Match(W.Needs);
 	}
 
@@ -843,6 +846,13 @@ namespace LyudBarks
 		}
 		Who.Age = P.Age;
 		Who.bFemale = P.bFemale;
+		for (int T = 0; T < (int)W.Things.size() && T < FPerson::MaxThings; T++)
+		{
+			if (P.Things[T])
+			{
+				Who.Has.push_back(W.Things[(size_t)T].Id);
+			}
+		}
 		// at the place of what they do (walking there doesn't count; a walk is at the spot it goes to next)
 		const bool bThere = P.State == LyudPeople::EState::Doing || P.State == LyudPeople::EState::Settling || P.State == LyudPeople::EState::Leaving;
 		bool bWork = false;

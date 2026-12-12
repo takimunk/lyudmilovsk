@@ -1,3 +1,4 @@
+#include <set>
 // tools/peoplesim/run.sh pursuits [days] [off]: the town over several days, looked at for what people set out to do by
 // themselves (docs/town_pursuits.md, Private/People/PeoplePursuits.cpp): the things they carry (bread for the birds, a
 // library book, flowers, a catch), the errands they run for them, the circles' weekly meetings and whoever stops to
@@ -292,6 +293,22 @@ static int TownPursuits(int Argc, char** Argv)
 		CHECK(WantsMade > 10 && WantsKept * 2 >= WantsMade, "whoever wants to feed the birds and has no bread buys it first, and then does (%d of %d)", WantsKept, WantsMade);
 		CHECK(Used[(size_t)Bread] > 0 && Got[(size_t)Bread] > 0, "bread is bought and used up (%d, %d)", Got[(size_t)Bread], Used[(size_t)Bread]);
 		CHECK(NumDays < 5 || (Got[(size_t)Book] > 20 && Used[(size_t)Book] > 10), "books are borrowed and taken back (%d, %d)", Got[(size_t)Book], Used[(size_t)Book]);
+		{
+			// every library book somebody holds is one of the library's works, and they are not all the same one
+			int Titled = 0, Held = 0;
+			std::set<std::string> Different;
+			for (const FPerson& P : W.People)
+			{
+				if (P.Things[Book])
+				{
+					Held++;
+					const std::string Key = W.ThingTitle(P.Id, "book");
+					Titled += Key.rfind("book.title.", 0) == 0 && Key.size() > 11 ? 1 : 0;
+					Different.insert(Key);
+				}
+			}
+			CHECK(Held > 40 && Titled == Held && (int)Different.size() * 2 > Held, "every book held has a title (%d of %d, %d different)", Titled, Held, (int)Different.size());
+		}
 		CHECK(ReturnNotDue == 0 && GetWithFill == 0, "no book goes back before it is due, nobody borrows a second (%d, %d)", ReturnNotDue, GetWithFill);
 		CHECK(ReadWithBook > 1000.0 && Minutes["read_bench"] > 500.0, "library books are read on benches and at home (%.0f person-minutes with a book; the benches %.0f)", ReadWithBook, Minutes["read_bench"]);
 		CHECK(NumDays < 5 || (FlowersBought > 0 && FlowerVisits * 2 >= FlowersBought), "a birthday's guests buy flowers and carry them to the visit (%d; %d)", FlowersBought, FlowerVisits);

@@ -113,9 +113,17 @@ A week of the same town and seed (cloud Linux, 984 people):
 | circle meetings with half or more of the members there | 8 of 8, all 6 circles |
 | a step of 2 s: with the pursuits, without | 0.637 ms, 0.635 ms |
 
+## The book's title
+
+Every library book a resident holds is one of the library's own classics (`"titles"` in circles.json: 342 works of
+tools/books/catalog.json whose title is short in all three languages; `FWorld::ThingTitle` picks by the book's tag, so the
+same person holds the same book until it goes back). A bark set may ask `has = book` (any thing: `has = bread`) and its
+lines may hold `{8}`, the title in the player's language (`book.title.<work>`): "Читаю «Грозовой перевал». Не спрашивай,
+чем кончится." Sets `pursuit_read_title`, `pursuit_return_title`, `pursuit_carry_title` in 21_pursuits.txt.
+`lyud.People.Things <key>` prints the title's key.
+
 ## Not done
 
-- A library book has a number, not yet a title shown to the player (the catalogue of docs/books.md could name it).
 - The choir is silent and inside a shell; the guitar at the bonfire has no guitar in anybody's hands.
 - `sweet` waits for the weekend fair's stalls.
 - A catch has no prop: it is carried unseen.

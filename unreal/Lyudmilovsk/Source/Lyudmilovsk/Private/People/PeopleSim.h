@@ -723,6 +723,10 @@ namespace LyudPeople
 		/** A kind of thing people carry (activities.json "things"): bread for the birds, a library book, flowers, a catch. */
 		struct FThing
 		{
+			// what each one is (a library book's title): "titles" in circles.json. TitleKey + Titles[its tag % the count] is
+			// the text key of the one somebody holds (FWorld::ThingTitle; "book.title." + the work's id)
+			std::string TitleKey;
+			std::vector<std::string> Titles;
 			bool bErrand = false;      // some "get" errand gives it (IndexPursuits): only then is lacking it a want
 			std::string Id;
 			int Max = 1;                // how many of it somebody has at most
@@ -767,6 +771,8 @@ namespace LyudPeople
 		/** Binds things' names in the activities and the circles' people and places (Index calls it). */
 		void IndexPursuits();
 		int Gots = 0, Useds = 0, Wants = 0, Watches = 0;   // counts for the tests
+		/** The text key of what Person's thing of this kind is (their library book's title), "" if they have none or it has no titles. */
+		std::string ThingTitle(int Person, const std::string& Thing) const;
 		std::string DescribeThings(int Person) const;
 
 		// --- the days (PeopleDays.cpp, docs/town_life.md "The days") ---

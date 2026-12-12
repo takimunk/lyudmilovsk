@@ -206,12 +206,26 @@ def build_circles(folk, places, old):
     return out
 
 
+def book_titles():
+    """The library's works a resident may be seen with (tools/books/catalog.json): those whose title is short enough to be
+    said in a line in every language, and has its words (book.title.<work>, tools/reading/build_reading.py)."""
+    works = json.load(open(os.path.join(ROOT, "tools", "books", "catalog.json"), encoding="utf-8"))["works"]
+    words = json.load(open(os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content", "Localization", "reading", "strings_ru.json"), encoding="utf-8"))
+    out = []
+    for w in sorted(works):
+        t = works[w]["canon"]["title"]
+        if all(t.get(l) for l in ("ru", "en", "ja")) and len(t["ru"]) <= 26 and len(t["en"]) <= 28 and len(t["ja"]) <= 13 and "book.title." + w in words:
+            out.append(w)
+    return out
+
+
 def circles_text(circles):
     doc = ("The circles (docs/town_pursuits.md; written by tools/town/town_pursuits.py): people who meet every week at the same "
-           "place for the same thing. days: weekdays (0 Monday); hour: when they meet; members: townsfolk.json keys.")
+           "place for the same thing. days: weekdays (0 Monday); hour: when they meet; members: townsfolk.json keys. "
+           "titles: what a thing somebody carries is (a library book: one of these works, its title the text book.title.<id>).")
     lines = ["{", '  "_doc": %s,' % json.dumps(doc), '  "circles": [']
     lines += ["    " + json.dumps(c, ensure_ascii=False) + ("," if n + 1 < len(circles) else "") for n, c in enumerate(circles)]
-    lines += ["  ]", "}", ""]
+    lines += ["  ],", '  "titles": {"book": {"key": "book.title.", "ids": %s}}' % json.dumps(book_titles()), "}", ""]
     return "\n".join(lines)
 
 

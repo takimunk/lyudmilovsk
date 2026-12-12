@@ -25,7 +25,7 @@ if not os.path.exists(FEST):
     FEST = None
 
 LANGS = ["ru", "en", "ja"]
-COND_KEYS = ["to", "on", "near", "job", "age", "sex", "doing", "at", "pose", "manner", "met", "bond", "heard_of", "temper", "gather", "chrono", "today", "need", "hours", "months",
+COND_KEYS = ["to", "on", "near", "job", "age", "sex", "doing", "at", "pose", "manner", "met", "bond", "heard_of", "temper", "has", "gather", "chrono", "today", "need", "hours", "months",
              "weekday", "sun", "weather", "festival", "phase", "job2", "age2", "sex2", "doing2", "weight"]
 EVENTS = {"rest_sit", "rest_carry", "rest_serve", "rest_bill", "rest_bye",
           # somebody noticed the player (PeopleManners.h ENoticeEvent, docs/town_manners.md)
@@ -162,6 +162,7 @@ VALID = {
     "met": {"new", "seen", "known"},
     "bond": {"friendly", "friend", "close"},
     "heard_of": set(json.load(open(os.path.join(D, "PeopleData", "rumours.json"), encoding="utf-8"))["kinds"]),
+    "has": {t["id"] for t in json.load(open(os.path.join(D, "PeopleData", "activities.json"), encoding="utf-8")).get("things", [])},
     "gather": {"mingle", "watch", "sit", "fair"},
     "chrono": {"lark", "owl", "night", "usual"},
     "need": {"hunger", "tired", "social", "fun", "nature", "mind", "sun"},
@@ -197,6 +198,11 @@ for s in sets:
             for t in v.split():
                 if t.lstrip("!") not in VALID[k]:
                     problems.append("[%s] %s: unknown value %s" % (s["name"], k, t))
+    # {8} (the title of the library book in their hands) only where the set asks for the book
+    if not any(k == "has" and "book" in v.split() for k, v in s["conds"]):
+        for key in s["say"]:
+            if key in strings and any("{8}" in p for p in strings[key]):
+                problems.append("[%s] %s holds {8} but the set has no has = book" % (s["name"], key))
     if not s["say"] and not s["talk"]:
         problems.append("[%s] has no lines" % s["name"])
     if s["say"] and s["talk"]:
@@ -230,6 +236,8 @@ HEADER = """# What the townsfolk say on their own (docs/town_talk.md): a greetin
 #             bond = friend or close may hold {0}: the nickname the friend gave him
 # heard_of =  a rumour about the player the speaker would bring up now (docs/town_rumours.md: cup, beat, job, tamed, ...);
 #             lines may hold {1}: the rumour's detail (the cup, the regular beaten, the bird, the fish, the tune, the job)
+# has =       a thing they carry now (docs/town_pursuits.md: bread, book, flowers, catch); lines of a set with
+#             has = book may hold {8}: the title of the library book they hold
 # gather =    at a holiday's gathering of this mode now: mingle, watch, sit, fair
 # today =     what today is for them (docs/town_life.md "The days"): cold, sleepy, birthday, payday, pension, guest (asked
 #             to a birthday); today's plan while they go to it or are at it: tea, stroll, chess, family (and host: at

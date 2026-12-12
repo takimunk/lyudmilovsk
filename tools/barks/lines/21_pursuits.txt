@@ -88,6 +88,31 @@ doing = circle_choir
 say town.pursuit_choir.1 | Хор «Прибой», четверг, семь вечера. Басов вечно не хватает. | The Surf choir, Thursday, seven in the evening. Never enough basses. | 合唱団「寄せ波」、木曜の夜七時。バスがいつも足りない。
 say town.pursuit_choir.2 | Распеваемся. Ми-мэ-ма-мо-му. | Warming up. Mi-meh-ma-mo-moo. | 発声練習中。ミ、メ、マ、モ、ム。
 
+## The library book in their hands, by its title ({8}: FWorld::ThingTitle, one of the library's own classics).
+[pursuit_read_title]
+doing = read_bench
+has = book
+weight = 3
+say town.pursuit_read_title.1 | «{8}». Третий раз беру, и всё как впервые. | "{8}". Third time I've borrowed it, and it reads like the first. | 『{8}』。借りるのは三度目、なのに初めてみたいだ。
+say town.pursuit_read_title.2 | Читаю «{8}». Не спрашивай, чем кончится. | I'm reading "{8}". Don't ask how it ends. | 『{8}』を読んでる。結末は聞かないで。
+say town.pursuit_read_title.3 | «{8}». В библиотеке на неё очередь, между прочим. | "{8}". There's a waiting list for it at the library, you know. | 『{8}』。図書館じゃ順番待ちなんだよ。
+say town.pursuit_read_title.4 | Ещё главу «{8}» — и домой. Ну, две. | One more chapter of "{8}" and home. Well, two. | 『{8}』をあと一章読んだら帰る。…いや、二章。
+
+[pursuit_return_title]
+doing = library_return
+has = book
+weight = 3
+say town.pursuit_return_title.1 | Сдаю «{8}». Жалко расставаться. | Returning "{8}". Sorry to part with it. | 『{8}』を返しに。別れるのが惜しい。
+say town.pursuit_return_title.2 | «{8}» дочитана. Что бы взять следом? | "{8}" is finished. What shall I take next? | 『{8}』は読み終えた。次は何を借りよう。
+
+[pursuit_carry_title]
+has = book
+pose = walk
+at = outdoors
+weight = 0.4
+say town.pursuit_carry_title.1 | В сумке «{8}». Найду скамейку — почитаю. | I've got "{8}" in my bag. I'll find a bench and read. | かばんに『{8}』。ベンチを見つけたら読もう。
+say town.pursuit_carry_title.2 | Зонта нет, зато с собой «{8}». | No umbrella, but I do have "{8}" with me. | 傘はないけど、『{8}』なら持ってる。
+
 [pursuit_watch]
 on = watch
 age = teen adult elder
