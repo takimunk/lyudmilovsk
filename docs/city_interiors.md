@@ -669,6 +669,15 @@ resident's life data: Akosua Virtanen's kettle at dawn (a lark), the empty flat 
 (`d: mon-fri`), the bosun's snoring after 22. Use only people who live in that flat, never invented ones. The open flat
 next to them is the one whose resident lives there too (Solveig Pham, 3-03); a quest may send the hero to knock at a shut
 door (`t3_tomato`: `have tomatoes` + `do t3_d304` in one stage). Checked in citysim `StackedBoxesChecks`.
+### A thing that grows over the week
+
+The terrace risers (`tools/city/content/x_p_riser.json`, 2026-12-12) show how to make one object change by the day, in both
+the mesh and the words: Rimma Aoki's dress form (P-RISER2) wears four dress sets with complementary phases over a 7-day
+round (`rimma_dress_0..3`: `phase=(7, 0, 2)`, `(7, 2, 4)`, `(7, 4, 6)`, `(7, 6, 7)`: pattern paper, the toile, the linen dress
+with three suns, finished with seven), and its act's lines carry `"every": [7, r]`, one per day, plus one line that always
+holds; both count days since the game began, so the words always describe what is drawn. Tomo Girma's drawing table
+(P-RISER1) does the same in words only. A home's paid repeatable act is a `scene` proc whose act lines `pay` with `daily: 1`
+(the seam on the Chaika, `aoki_sew`). Checks: citysim `RiserChecks` (`tools/citysim/riserchecks.h`).
 
 ### Sitting and lying
 
