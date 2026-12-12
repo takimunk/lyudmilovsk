@@ -2,6 +2,7 @@
 pictures (tools/spacecraft/textures.json pins the seed and the SHA-1 of every output; `--check` compares).
 
     python3 tools/spacecraft/textures.py [name ...] [--check]     -> textures/spacecraft/T_SC_*.png
+                                                    (--check: builds in memory, compares with the pins, writes nothing)
 
   T_SC_<surface>_C.png  the kit's tiling surfaces (tx_sc_* slots, metre UVs): RGB colour (sRGB), A roughness
   T_SC_<surface>_N.png  their tangent normals (DirectX style, as Unreal wants them: on a bump red is brighter on its
@@ -75,6 +76,7 @@ ZONES = {"gmeter": [(0, 2, GREEN), (4, 5, AMBER), (5, 6, RED)], "press": [(700, 
          "volts": [(26, 30, GREEN), (20, 23, RED)], "fuel": [(0, 10, RED), (10, 25, AMBER)]}
 smooth = ET.smooth
 _written = {}
+CHECK = "--check" in sys.argv       # build in memory and compare with textures.json's pins: nothing is written
 
 
 srgb = ET.srgb
@@ -82,12 +84,13 @@ srgb = ET.srgb
 
 def save(name, arr):
     """arr float 0..1, HxW, HxWx3 or HxWx4."""
-    os.makedirs(OUT, exist_ok=True)
     img = (np.clip(arr, 0, 1) * 255 + 0.5).astype(np.uint8)
-    Image.fromarray(img).save(os.path.join(OUT, name), optimize=False, compress_level=6)
+    if not CHECK:
+        os.makedirs(OUT, exist_ok=True)
+        Image.fromarray(img).save(os.path.join(OUT, name), optimize=False, compress_level=6)
     _written[name] = {"sha1": hashlib.sha1(img.tobytes()).hexdigest(), "size": [int(img.shape[1]), int(img.shape[0])],
                       "channels": 1 if img.ndim == 2 else int(img.shape[2])}
-    print("wrote", name, img.shape)
+    print("built" if CHECK else "wrote", name, img.shape)
 
 
 def save_ca(name, rgb, rough):
@@ -642,7 +645,7 @@ def gpu_bytes(name, info):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    check = "--check" in sys.argv
+    check = CHECK
     pins = {}
     if os.path.isfile(PINS):
         with open(PINS) as f:
@@ -650,16 +653,21 @@ def main():
     for f in ALL:
         if not args or f.__name__ in args:
             f()
-    tex = pins.get("textures", {})
-    bad = [k for k, v in _written.items() if check and tex.get(k, {}).get("sha1") not in (None, v["sha1"])]
+    old = json.loads(json.dumps(pins))
+    tex = pins.setdefault("textures", {})
+    bad = [k for k, v in _written.items() if check and tex.get(k, {}).get("sha1") != v["sha1"]]
     for k, v in _written.items():
         v["gpu_bytes"] = gpu_bytes(k, v)
         tex[k] = v
     pins.update({"seed": SEED, "tile_m": tile_m(), "metal": METAL, "textures": dict(sorted(tex.items()))})
     pins["gpu_bytes_total"] = sum(v.get("gpu_bytes", 0) for v in pins["textures"].values())
-    with open(PINS, "w") as f:
-        json.dump(pins, f, indent=1, sort_keys=True)
-        f.write("\n")
+    if check:
+        if not bad and pins != old:
+            bad.append(os.path.basename(PINS) + " (seed, tile_m, metal or sizes)")
+    else:
+        with open(PINS, "w") as f:
+            json.dump(pins, f, indent=1, sort_keys=True)
+            f.write("\n")
     print("%d textures, %.2f MB on the GPU (compressed, with mips)" % (len(pins["textures"]), pins["gpu_bytes_total"] / 1048576.0))
     if bad:
         raise SystemExit("changed against textures.json: %s" % ", ".join(bad))
