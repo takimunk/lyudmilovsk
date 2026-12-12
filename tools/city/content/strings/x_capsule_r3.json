@@ -584,5 +584,30 @@
   "ru": "Капсулы: дверь соседа, 7 этаж",
   "en": "Capsules: a neighbour's door, floor 7",
   "ja": "カプセル：隣人のドア、七階"
+ },
+ "city.cap3.thermo.1": {
+  "ru": "Градусник на верхнем мосту, под ним карандашом: «не трогать, Ильмар сверяет с приёмником погоды».",
+  "en": "A thermometer on the top bridge, pencilled under it: \"don't touch, Ilmar checks it against the weather receiver\".",
+  "ja": "最上階の橋の温度計。下に鉛筆で「触らないで。イルマルが気象受信機と照合中」。"
+ },
+ "city.cap3.thermo.cold": {
+  "ru": "Красный столбик спрятался почти в шарик. На стекле иней, и на перилах тоже.",
+  "en": "The red column has nearly hidden in the bulb. Frost on the glass, and on the railings too.",
+  "ja": "赤い柱はほとんど球の中に隠れている。ガラスにも手すりにも霜。"
+ },
+ "city.cap3.thermo.warm": {
+  "ru": "Столбик высоко. Снизу пахнет нагретым асфальтом и морем.",
+  "en": "The column is high. From below comes a smell of warm asphalt and the sea.",
+  "ja": "柱は高い。下から温まったアスファルトと海のにおい。"
+ },
+ "city.cap3.thermo.rain": {
+  "ru": "По градуснику стекают капли. Внизу на улице раскрылись зонты, сверху они как пуговицы.",
+  "en": "Drops run down the thermometer. Down in the street the umbrellas have opened; from up here they look like buttons.",
+  "ja": "温度計を雨粒が流れる。下の通りで傘が開き、ここからはボタンのように見える。"
+ },
+ "city.cap3.thermo.fog": {
+  "ru": "Туман: градусник ещё видно, а соседнюю башню уже нет.",
+  "en": "Fog: you can still see the thermometer, but not the other tower.",
+  "ja": "霧。温度計はまだ見えるが、隣の塔はもう見えない。"
  }
 }

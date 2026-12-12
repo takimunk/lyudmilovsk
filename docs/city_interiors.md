@@ -1185,3 +1185,12 @@ For the people's life (a townsperson who sits down in the café, reads at a libr
 27. The barber (`lyud.City.Go P-UNITE/barber_chair_1`, `interiors.open_all_hours`, E): he sits on the chair's spot facing
     the mirror (`sits on P-UNITE/barber_chair_1` in the log), not in the chair's middle; a garden chess table with no chair
     (`P-T1H1/deck_chess` has one; a garden board has none): the game is played standing.
+
+### A choice among a resident's things (pick scenes at home)
+
+The capsule towers (2026-12-12, `tools/city/content/x_capsule_r3.json`) reuse the payphone's `pick` step for a home's own
+choice: Nora's cassette rack (`cap3_cassette`: three tapes, each with its own answer) and Ilmar's transceiver
+(`cap3_tune`: three bands). A `scene` proc, `rotate: use`, an act-level `collect` stamp (`capsule_towers/kravets_cassettes`,
+`singh_qsl`), so a later line elsewhere can say what the hero heard (`have`: the QSL wall's new card). The neighbours'
+shut doors on the lift landings follow "Shut doors of real neighbours" (townsfolk.json residents of storeys 7, 13, 15).
+Checked in citysim `CapsuleChecks` (tools/citysim/capsulechecks.h).

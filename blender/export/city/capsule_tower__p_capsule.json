@@ -1127,6 +1127,19 @@
    "props": {
     "to": "flat"
    }
+  },
+  {
+   "id": "top_thermo",
+   "kind": "board",
+   "pos": [
+    -1.0,
+    9.0,
+    37.9
+   ],
+   "yaw": 90.0,
+   "props": {
+    "topic": "weather"
+   }
   }
  ],
  "flats": [
@@ -6459,7 +6472,7 @@
  ],
  "tris": {
   "shell": 2110,
-  "detail": 20794,
+  "detail": 20848,
   "windows": 632,
   "dress": 1264
  }

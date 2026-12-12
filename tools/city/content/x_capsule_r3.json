@@ -528,6 +528,32 @@
      ]
     }
    ]
+  },
+  "cap3_thermo": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "sound": "wind_soft",
+   "any_hour": true,
+   "rotate": "use",
+   "lines": [
+    "city.cap3.thermo.1",
+    {
+     "k": "city.cap3.thermo.cold",
+     "weather": "cold"
+    },
+    {
+     "k": "city.cap3.thermo.warm",
+     "weather": "warm"
+    },
+    {
+     "k": "city.cap3.thermo.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.cap3.thermo.fog",
+     "weather": "fog"
+    }
+   ]
   }
  },
  "rules": {
@@ -584,6 +610,9 @@
   },
   "P-T5H1/top_door": {
    "act": "cap3_door_rousseau"
+  },
+  "capsule_tower/top_thermo": {
+   "act": "cap3_thermo"
   }
  },
  "quests": [

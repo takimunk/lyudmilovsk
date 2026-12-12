@@ -811,7 +811,7 @@ def _round3(B, lob):
     ix0, ix1, iy0, iy1 = 4.80, 6.92, 2.49, 5.41
     wx, wz = 5.35, 1.45
     # the round window's latch: a lever on the bezel's right; the thing before it
-    p = kit._P(B, wx + 0.5, iy0, 0.0, 180.0, "porthole_latch")
+    p = kit._P(B, wx + 0.6, iy0, 0.0, 180.0, "porthole_latch")
     p.kind = "prop"
     p.box("CT_SteelWhite", -0.02, 0.02, -0.03, 0.0, wz - 0.05, wz + 0.05, f="xXyzZ")
     p.box("CT_SteelWhite", -0.015, 0.015, -0.06, -0.03, wz - 0.14, wz - 0.03, f="xXyzZ")
@@ -822,7 +822,7 @@ def _round3(B, lob):
     B.thing("capsule_rack", "machine", (6.45, iy0 + 0.45, 1.45), 180.0, what="radio_set" if radio else "cassettes")
     hk.table_kettle(B, "capsule_kettle", 6.74, 2.64, 0.75, 180.0, reach=0.4)
     # the drawer in the bed's side
-    _bed_drawer(B, 5.97, 3.9, 4.7)
+    _bed_drawer(B, 5.955, 3.9, 4.7)
     B.thing("capsule_drawer", "board", (5.8, 4.3, 0.35), 270.0, topic="drawer")
     # the photo on the bookshelf's top, the note of the day on the fold-down table
     hk.photo_frame(B, "capsule_photo", ix0 + 0.16, 3.2, 90.0, top=1.9, side=0.0)
@@ -846,3 +846,17 @@ def _round3(B, lob):
             drs.boots(B, bx1 - 0.32, 8.05, z0 + 0.02, 85.0, kind="rubber", seed=9)
         else:
             _umbrella_stand(B, bx1 - 0.25, 7.25, z0)
+            _thermometer(B, cores_x0 + CORE, 9.0, z0, 90.0)
+            B.thing("top_thermo", "board", (cores_x0 + CORE + 0.2, 9.0, z0 + 1.5), 90.0, topic="weather")
+
+
+def _thermometer(B, x, y, z, yaw):
+    """[wall] A window thermometer on a wooden board: a glass tube with a red column, a brass scale."""
+    p = kit._P(B, x, y, z, yaw, "thermometer")
+    p.kind = "wall"
+    p.box("CT_Wood", -0.05, 0.05, -0.015, 0.0, 1.3, 1.72, f="xXyZz")
+    p.box("CT_Brass", -0.035, -0.02, -0.018, -0.015, 1.36, 1.66, f="xXyZz")
+    p.rod("CT_Glass", (0.0, -0.025, 1.34), (0.0, -0.025, 1.68), 0.008, 5)
+    p.cyl("CT_SteelRed", 0.0, -0.025, 1.33, 1.35, 0.012, 6)
+    p.rod("CT_SteelRed", (0.0, -0.025, 1.35), (0.0, -0.025, 1.5), 0.004, 4)
+    return p.done()

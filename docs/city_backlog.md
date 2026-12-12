@@ -69,6 +69,9 @@ furniture tells their story, and they have something small for the hero to do.
 - [ ] P-UNITE unite_block: the shopping street at mid-height, the roof terrace (paddling pool, running track), a duplex flat
 - [~] P-CAPSULE, P-T5H1 capsule_tower: lobby, one capsule (bed, round window, tape recorder). Stories 2026-11-13: Ilmar Singh, radio
   amateur caretaker (quest `home_singh`, answered from the cluster); Nora Kravets, a student (quest `home_kravets`, tides from the lighthouse log)
+  [~] Round 3 (2026-12-12, branch interiors-1212-capsule): both capsules answer the touch (round window by the hour, Ilmar's
+  transceiver to tune / Nora's cassettes to choose as pick scenes, bed drawer, photo with a back, note of the day, kettle, QSL wall,
+  lecture notes by weekday), radio logs on both front desks, four shut doors of real neighbours on the lift landings, quest `capsule_qsl`.
 - [~] P-T1H4 capsule_cluster: bridges, a paired capsule studio of a radio amateur. Stories 2026-11-13: Gunnar Okafor (quest
   `home_okafor`: a tune off the air found on the Saucer's jukebox)
 - [ ] P-T1H1, P-T2H1 cube_houses: one tilted cube house inside (three levels, sloping walls)
