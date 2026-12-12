@@ -61,6 +61,16 @@ public:
 	 *  ashore by the gate) owes him the ticket (Ticket) or the coins (Rubles). False otherwise. */
 	bool HeroFareOwed(FName& Ticket, int32& Rubles) const;
 	FString DebugReport() const;
+	/**
+	 * What the film camera may find of the fair now (ULyudPhoto, docs/weekend_fair.md "Photographs"), as (tag, world cm):
+	 * "wfair_lights" at each warm light while the bulbs are lit, "wfair_chain" at the crown while the chain swing turns at
+	 * three quarters of its cruise or more, "wfair_boats" at a boat near the top of its swing (a town boat past four fifths of
+	 * that go's height, the hero's own past 40 degrees). Nothing while the fair is away. Reads the rides, moves nothing.
+	 */
+	void PhotoSights(TArray<TPair<FName, FVector>>& Out) const;
+	/** The photo board while the fair stands (funfair.json's prop photo_board: origin on the ground, X the way its painted face
+	 *  looks); false when it is away or there is none. */
+	bool PhotoBoard(FTransform& Out) const;
 
 private:
 	/** A ride as the json describes it; the chain swing and the boats are ours, the carousel and the wheel ALyudFairRides'. */
@@ -93,6 +103,9 @@ private:
 	};
 	TArray<FRide> Rides;
 	FString CondOut, CondOpen, CondEve;
+	/** The photo board's place (PhotoBoard). */
+	FTransform PhotoBoardAt;
+	bool bPhotoBoard = false;
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> Meshes;
 	UPROPERTY(Transient) TArray<TObjectPtr<USceneComponent>> Parts;

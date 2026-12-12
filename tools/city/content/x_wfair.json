@@ -1,5 +1,5 @@
 {
- "_doc": "The weekend fair on the promenade (docs/weekend_fair.md): five tents (candy apples, candy floss, tea and doughnuts, sweets, balloons), the ticket booth (a ticket is a go on the chain swing or the swing boats), tin can alley, the wheel of luck, the hoopla, the seller at work to watch at the candy apple and candy floss tents, the long table by the tea tent, the barrel organ, the fair's lights seen from the kerb, and the old fair's Ferris wheel. The rides' gates open another system (\"open\": \"ride\": ULyudFunfair seats the hero while the ride stands, takes the ticket or the fare then, and gives the stamps wfair_rides/chain, boats, carousel, wheel after a whole go). Places: tools/town/weekend_fair.py (extra_places.json P-WFAIR-*, P-RIDE-WHEEL); ULyudStreetLife shows P-WFAIR-* while wfair_open holds. Words: strings/x_wfair.json (city.wf.*).",
+ "_doc": "The weekend fair on the promenade (docs/weekend_fair.md): five tents (candy apples, candy floss, tea and doughnuts, sweets, balloons), the ticket booth (a ticket is a go on the chain swing or the swing boats), tin can alley, the wheel of luck, the hoopla, the seller at work to watch at the candy apple and candy floss tents, the long table by the tea tent, the barrel organ, the fair's lights seen from the kerb, and the old fair's Ferris wheel. The rides' gates open another system (\"open\": \"ride\": ULyudFunfair seats the hero while the ride stands, takes the ticket or the fare then, and gives the stamps wfair_rides/chain, boats, carousel, wheel after a whole go). Places: tools/town/weekend_fair.py (extra_places.json P-WFAIR-*, P-RIDE-WHEEL); ULyudStreetLife shows P-WFAIR-* while wfair_open holds. Words: strings/x_wfair.json (city.wf.*). The photo board (P-WFAIR-PHOTO/photo_board, act wf_photo_board, \"open\": \"photo_pose\"): ULyudPhoto puts the hero behind it, his face in a hole, and a passer-by takes a frame of him with his own camera. The quest wfair_photos («Огни ярмарки», asked of the cashier: topic wfair.cash.photos) wants three frames of the fair (photo wfair_lights, wfair_chain, wfair_boats: ALyudFunfair::PhotoSights) and the prints shown at the cash window (docs/weekend_fair.md \"Photographs\").",
  "acts": {
   "buy_wfair_apple": {
    "like": "_buy",
@@ -394,6 +394,11 @@
      ]
     }
    ]
+  },
+  "wf_photo_board": {
+   "prompt": "city.wf.photo_board.prompt",
+   "open": "photo_pose",
+   "sound": ""
   }
  },
  "shops": {
@@ -636,6 +641,14 @@
     24
    ],
    "days": "mon-sun"
+  },
+  "P-WFAIR-PHOTO/photo_board": {
+   "act": "wf_photo_board",
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun"
   }
  },
  "topics": {
@@ -661,6 +674,24 @@
     "id": "wfair.cash.week",
     "k": "city.ask.wfair.cash.week",
     "lines": "city.ask.wfair.cash.week"
+   },
+   {
+    "id": "wfair.cash.photos",
+    "k": "city.ask.wfair.cash.photos",
+    "lines": [
+     "city.ask.wfair.cash.photos.1",
+     "city.ask.wfair.cash.photos.2",
+     "city.ask.wfair.cash.photos.3"
+    ],
+    "quest": "!wfair_photos.done"
+   },
+   {
+    "id": "wfair.cash.photos.done",
+    "k": "city.ask.wfair.cash.photos.done",
+    "lines": [
+     "city.ask.wfair.cash.photos.done.1"
+    ],
+    "quest": "wfair_photos.show"
    }
   ],
   "buy_wfair_tea": [
@@ -764,6 +795,81 @@
      }
     }
    ]
+  },
+  {
+   "id": "wfair_photos",
+   "kind": "side",
+   "start_on": {
+    "event": "ask",
+    "target": "wfair.cash.photos"
+   },
+   "stages": [
+    {
+     "id": "shots",
+     "no_skip": true,
+     "objectives": [
+      {
+       "id": "lights",
+       "event": "photo",
+       "target": "wfair_lights",
+       "place": "wfair"
+      },
+      {
+       "id": "chain",
+       "event": "photo",
+       "target": "wfair_chain",
+       "place": "wfair"
+      },
+      {
+       "id": "boats",
+       "event": "photo",
+       "target": "wfair_boats",
+       "place": "wfair"
+      }
+     ],
+     "dev": {
+      "tp": "wfair.evening",
+      "time": "20:30",
+      "give": {
+       "camera": 1,
+       "photo_film": 1
+      },
+      "exec": [
+       "lyud.City.Weekday sat",
+       "lyud.Street.Force wfair_out 1",
+       "lyud.Street.Force wfair_open 1",
+       "lyud.Street.Force wfair_eve 1"
+      ]
+     }
+    },
+    {
+     "id": "show",
+     "objectives": [
+      {
+       "id": "show_prints",
+       "event": "ask",
+       "target": "wfair.cash.photos.done",
+       "place": "wfair"
+      }
+     ],
+     "reward": {
+      "rubles": 40,
+      "items": {
+       "fair_ticket": 2,
+       "photo_film": 1
+      }
+     },
+     "dev": {
+      "tp": "city.pt.wf_cash",
+      "time": "12:00",
+      "exec": [
+       "lyud.City.Weekday sat",
+       "lyud.Street.Force wfair_out 1",
+       "lyud.Street.Force wfair_open 1"
+      ]
+     }
+    }
+   ]
   }
  ],
  "collections": {
@@ -862,6 +968,11 @@
   "wf_wheel": {
    "thing": "P-RIDE-WHEEL/wheel_gate",
    "name": "city.wf.pt.wheel",
+   "time": "12:00"
+  },
+  "wf_photo": {
+   "thing": "P-WFAIR-PHOTO/photo_board",
+   "name": "city.wf.pt.photo",
    "time": "12:00"
   }
  }

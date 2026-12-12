@@ -361,6 +361,11 @@ namespace PhotoModel
 		{
 			return "photo_life/" + Tag;
 		}
+		// the weekend fair (docs/weekend_fair.md "Photographs"): its lights, the chain swing, the boats, a face in its board
+		if (Tag == "wfair_lights" || Tag == "wfair_chain" || Tag == "wfair_boats" || Tag == "wfair_board")
+		{
+			return "photo_life/" + Tag;
+		}
 		return std::string();
 	}
 

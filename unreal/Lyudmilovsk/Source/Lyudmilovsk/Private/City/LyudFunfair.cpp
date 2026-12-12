@@ -230,6 +230,11 @@ bool ALyudFunfair::Build(const TSharedPtr<FJsonObject>& Doc)
 					Sets.Add(Key, Set);
 				}
 				Set->AddInstance(FTransform(FRotator(0.f, (float)Num(P, TEXT("yaw"), 0.0), 0.f), Vec(P, TEXT("at"))), true);
+				if (Kind == TEXT("photo_board"))
+				{
+					PhotoBoardAt = FTransform(FRotator(0.f, (float)Num(P, TEXT("yaw"), 0.0), 0.f), Vec(P, TEXT("at")));
+					bPhotoBoard = true;
+				}
 			}
 		}
 	}
@@ -778,6 +783,76 @@ void ALyudFunfair::PoseRide(FRide& R, double Now, float Dt)
 			}
 		}
 	}
+}
+
+void ALyudFunfair::PhotoSights(TArray<TPair<FName, FVector>>& Out) const
+{
+	if (!bOut)
+	{
+		return;
+	}
+	// the lit lane: the warm lights fade up with the bulbs
+	if (GlowFade > 0.5f)
+	{
+		for (const TObjectPtr<UPointLightComponent>& L : Lights)
+		{
+			if (L)
+			{
+				Out.Emplace(FName(TEXT("wfair_lights")), L->GetComponentLocation());
+			}
+		}
+	}
+	const double Now = ClockSeconds();
+	for (const FRide& R : Rides)
+	{
+		if (!R.bGo)
+		{
+			continue;
+		}
+		const LyudFunfair::FCycle Cyc = LyudFunfairImpl::CycleOf(R.Run, R.Stand, R.Offset);
+		if (R.Kind == TEXT("chain"))
+		{
+			const LyudFunfair::FTurning T = LyudFunfairImpl::TurningOf(R.Run, R.Stand, R.Offset, R.Turns, R.Ramp);
+			const UStaticMeshComponent* Crown = R.Crown.Get();
+			if (Crown && !LyudFunfair::Stands(Cyc, Now) && LyudFunfair::SpeedDeg(T, Now) >= 0.75 * LyudFunfair::CruiseDeg(T))
+			{
+				Out.Emplace(FName(TEXT("wfair_chain")), Crown->GetComponentLocation());
+			}
+		}
+		else if (R.Kind == TEXT("boats"))
+		{
+			const FQuat Base = FRotator(0.f, R.Yaw, 0.f).Quaternion();
+			for (int32 B = 0; B < R.Boats; B++)
+			{
+				bool bHigh = false;
+				if (B == 0)
+				{
+					bHigh = FMath::Abs(R.HeroBoatDeg) >= 40.f;
+				}
+				else if (!LyudFunfair::Stands(Cyc, Now))
+				{
+					const double Top = R.Swing * LyudFunfair::BoatGoShare(Cyc, Now, B);
+					bHigh = FMath::Abs(LyudFunfair::BoatGoSwingDeg(Cyc, Now, R.Hang / 100.0, R.Swing, B)) >= 0.8 * Top;
+				}
+				if (bHigh)
+				{
+					// the boat itself, under its pivot on the beam
+					const FVector Pivot = R.At + Base.RotateVector(FVector(0.0, (B - (R.Boats - 1) * 0.5) * R.Gap, R.Beam));
+					Out.Emplace(FName(TEXT("wfair_boats")), Pivot - FVector(0.0, 0.0, R.Hang * 0.8));
+				}
+			}
+		}
+	}
+}
+
+bool ALyudFunfair::PhotoBoard(FTransform& Out) const
+{
+	if (!bOut || !bPhotoBoard)
+	{
+		return false;
+	}
+	Out = PhotoBoardAt;
+	return true;
 }
 
 bool ALyudFunfair::RideOpen(FRide& R)
