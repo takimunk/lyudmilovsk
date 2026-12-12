@@ -140309,6 +140309,29 @@
    ]
   },
   {
+   "id": "S-FRONT-P-STORE",
+   "kind": "shop_front",
+   "pos": [
+    -63.38,
+    976.31,
+    -36.2
+   ],
+   "yaw": 213.3,
+   "island": 0,
+   "of": "P-STORE",
+   "slots": [
+    {
+     "kind": "staff",
+     "pos": [
+      -63.38,
+      976.31,
+      -36.2
+     ],
+     "yaw": 213.3
+    }
+   ]
+  },
+  {
    "id": "S-FRONT-W1-U02",
    "kind": "shop_front",
    "pos": [

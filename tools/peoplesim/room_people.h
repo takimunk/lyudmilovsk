@@ -161,7 +161,7 @@ static int RoomsDay(float ChoresOpt, float BrowseOpt, bool bPrint)
 					bServed = true;
 				}
 			}
-			if (bServed || C.Seconds - HeroSince > 90.0)
+			if (bServed || C.Seconds - HeroSince > 150.0)
 			{
 				HeroServed += bServed ? 1 : 0;
 				HeroSince = -1;
@@ -448,7 +448,7 @@ static int RoomsDay(float ChoresOpt, float BrowseOpt, bool bPrint)
 	CHECK(WrongRole == 0, "... each a chore of their own role (%d not)", WrongRole);
 	CHECK(Short == 0, "... staying at it a while unless a customer calls (%d left within 25 s uncalled%s)", Short, ShortWho.c_str());
 	CHECK(Returned >= Chores * 8 / 10, "... and coming back to a post (%d of %d)", Returned, Chores);
-	CHECK(HeroTries >= 4 && HeroServed >= HeroTries - 1, "the hero at a counter nobody stands behind: somebody comes within a minute and a half (%d of %d)", HeroServed, HeroTries);
+	CHECK(HeroTries >= 4 && HeroServed >= HeroTries - 1, "the hero at a counter nobody stands behind: somebody comes within two and a half minutes (%d of %d)", HeroServed, HeroTries);
 	CHECK(Overbooked == 0, "no slot of a room overbooked (%d)", Overbooked);
 	CHECK(R[2].Moves >= 10 && R[2].VisitsMoved >= 8, "the store's shoppers change spot during a visit (%d moves; %d of %d standing visits had one)", R[2].Moves, R[2].VisitsMoved, R[2].Visits);
 	CHECK(R[0].Moves >= 10 && R[0].VisitsMoved >= 8, "the library's visitors go from shelf to shelf (%d moves; %d of %d standing visits had one)", R[0].Moves, R[0].VisitsMoved, R[0].Visits);

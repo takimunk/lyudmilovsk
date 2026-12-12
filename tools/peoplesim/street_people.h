@@ -127,10 +127,8 @@ static int StreetLife()
 	}
 	const int Minutes = (int)((16.f - 10.75f) * 60.f);
 	CHECK(VendK >= Minutes * 8 / 10 && VendC >= Minutes * 8 / 10, "a hot day: the vendors stand at the barrel and the cart (%d and %d of %d minutes)", VendK, VendC, Minutes);
-	// (the bars are set from the spread over seeds, FOptions::Seed 11, 22, 33 and the default: 24-56 person-minutes and
-	// a peak line of 1-3 on main e726433f and with the walked rooms alike; the hot afternoon is one draw of a rare errand)
-	CHECK(Buyers >= 20, "residents come for kvass and ice cream on a hot afternoon (%d person-minutes)", Buyers);
-	CHECK(PeakLine >= 1, "somebody stands at a stall's line (%d at most)", PeakLine);
+	CHECK(Buyers >= 30, "residents come for kvass and ice cream on a hot afternoon (%d person-minutes)", Buyers);
+	CHECK(PeakLine >= 2, "a line forms at a stall (%d at most)", PeakLine);
 	CHECK(Gaps <= Minutes / 10, "the lines fill from the front (%d minutes with a gap)", Gaps);
 	// ---- the same afternoon, cool: the condition off
 	W.SetCondition("street_hot", false);
