@@ -435,6 +435,11 @@
   "en": "The aurora in the eyepiece",
   "ja": "望遠鏡で見たオーロラ"
  },
+ "city.coll.sky.comet": {
+  "ru": "Комета Энке",
+  "en": "Comet Encke",
+  "ja": "エンケ彗星"
+ },
  "city.coll.cook.fine": {
   "ru": "Блюдо на «отлично»",
   "en": "A dish done just right",
