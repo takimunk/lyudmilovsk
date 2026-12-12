@@ -827,20 +827,31 @@ namespace LyudBirds
 		{
 			BuildOffshore();
 		}
-		uint32_t R = Opt.Seed | 1u;
 		const std::vector<FSpecies>& T = SpeciesTable();
 		// near-uniform candidate sites for homes: one list per species of sites it likes at all
 		for (int Sp = 0; Sp < (int)T.size(); Sp++)
 		{
 			const FSpecies& S = T[Sp];
-			// a migrant away this month is created but gone; a few late stragglers may stay on (and leave one by one)
+			// each species draws from its own stream: a season's different flocks (or the stragglers' groups) of one species
+			// never move another species' homes and roosts
+			uint32_t R = ((Opt.Seed | 1u) ^ ((uint32_t)(Sp + 1) * 0x165667B1u)) | 1u;
+			Rand(R);
+			// a migrant away this month is created but gone; a few late stragglers may stay on (and leave one by one).
+			// Every species makes the same number of birds on any date (the gone ones too), so a bird's id is the same bird
+			// in every season: the saved trust (befriended birds) and the corvids' bonds point to it by id.
 			const bool bStragglers = Opt.bMigration && S.bMigrant && S.Stragglers > 0 && DayOfYear < S.LeaveUntil;
-			const bool bAway = Opt.bMigration && S.bMigrant && !bStragglers;
-			int Count = bStragglers ? S.Stragglers : (int)std::lround(S.Population * Opt.PopulationScale);
-			const int Created = Count;
+			const bool bAway = Opt.bMigration && S.bMigrant;
+			int Count = (int)std::lround(S.Population * Opt.PopulationScale);
+			if (S.Stragglers > 0)
+			{
+				Count = std::max(Count, S.Stragglers);
+			}
+			// the stragglers come first (their own groups, round the town); the rest of the species is away
+			int LateLeft = bStragglers ? S.Stragglers : 0;
 			if (S.bPredator)
 			{
 				Count = Opt.bPredators ? S.Population : 0;          // never scaled away
+				LateLeft = 0;
 			}
 			std::vector<int> Candidates;
 			std::vector<float> Weights;
@@ -869,13 +880,19 @@ namespace LyudBirds
 				G.Species = Sp;
 				const float Season = IsWinter() ? S.WinterFlock : 1.f;
 				const int FMin = (int)std::lround(S.FlockMin * Season), FMax = (int)std::lround(S.FlockMax * Season);
-				const int Size = std::min(Count, FMin + (int)(Rand(R) * (FMax - FMin + 1)));
+				const bool bLate = LateLeft > 0;
+				const int Size = std::min(bLate ? LateLeft : Count, FMin + (int)(Rand(R) * (FMax - FMin + 1)));
 				Count -= Size;
+				const int LateBefore = S.Stragglers - LateLeft;      // stragglers made before this group
+				if (bLate)
+				{
+					LateLeft -= Size;
+				}
 				// home: of 10 weighted picks the one farthest from this species' other homes (spreads them out);
 				// some groups near the place the player is most
 				// (a migrant's late stragglers too: the few swallows and martins of late October keep to the town's wires and
 				// reed, docs/bird_life.md "Late swallows", not to the far North's coast, where the reed roost is out of reach)
-				const bool bFocus = ((Opt.FocusShare > 0.f && Rand(R) < Opt.FocusShare) || bStragglers) && !S.bPredator;
+				const bool bFocus = ((Opt.FocusShare > 0.f && Rand(R) < Opt.FocusShare) || bLate) && !S.bPredator;
 				float BestD = -1.f;
 				for (int K = 0; K < (bFocus ? 40 : 10); K++)
 				{
@@ -910,7 +927,8 @@ namespace LyudBirds
 					B.Id = (int)Birds.size();
 					B.Species = Sp;
 					B.Group = (int)Groups.size();
-					B.Rng = (R ^ (uint32_t)(B.Id * 0x9E3779B9u)) | 1u;
+					// (from the seed and the id alone: the same bird is the same sex and as bold on any date)
+					B.Rng = ((Opt.Seed | 1u) ^ (uint32_t)(B.Id * 0x9E3779B9u)) | 1u;
 					Rand(B.Rng);
 					B.Boldness = 0.6f + 0.8f * Rand(B.Rng);
 					B.bFemale = Rand(B.Rng) < 0.5f;
@@ -918,11 +936,11 @@ namespace LyudBirds
 					B.Phase = Rand(B.Rng) * 10.f;
 					B.CallTimer = 2.f + Rand(B.Rng) * 30.f;
 					B.ThinkTimer = Rand(B.Rng);
-					B.bGone = bAway;
-					if (bStragglers)
+					B.bGone = bAway && !bLate;
+					if (bLate)
 					{
 						// the stragglers leave one by one over their days
-						const float K = ((float)(Created - Count - Size + M) + 0.5f + (Rand(B.Rng) - 0.5f) * 0.8f) / (float)std::max(Created, 1);
+						const float K = ((float)(LateBefore + M) + 0.5f + (Rand(B.Rng) - 0.5f) * 0.8f) / (float)std::max(S.Stragglers, 1);
 						B.LeaveDay = S.LeaveFrom + (S.LeaveUntil - S.LeaveFrom) * Clamp(K, 0.f, 1.f);
 					}
 					B.Trust = S.Tameness > 0.7f && S.Population > 60 ? 0.1f : 0.f;   // town pigeons and sparrows know people

@@ -109,16 +109,25 @@ namespace
 			{
 				continue;
 			}
-			bool bHere = false;
+			bool bIn[13] = {};
 			for (const char* P = T.c_str() + T.find('[', M); *P && *P != ']'; P++)
 			{
 				if (*P >= '0' && *P <= '9')
 				{
 					char* E;
-					bHere |= std::strtol(P, &E, 10) == Month;
+					const long Mo = std::strtol(P, &E, 10);
+					if (Mo >= 1 && Mo <= 12)
+					{
+						bIn[Mo] = true;
+					}
 					P = E - 1;
 				}
 			}
+			if (std::find(bIn + 1, bIn + 13, true) == bIn + 13)
+			{
+				std::fill(bIn + 1, bIn + 13, true);     // no months: here all year, as the game reads it
+			}
+			const bool bHere = bIn[Month];
 			S.bMigrant = !bHere;
 			const size_t L = T.find("\"stragglers\":", At);
 			if (L != std::string::npos && L < End)
@@ -128,6 +137,17 @@ namespace
 				S.Stragglers = Count;
 				S.LeaveFrom = Doy(M0, D0);
 				S.LeaveUntil = Doy(M1, D1);
+				// as the game: late birds only from the end of the species' months to their last day
+				int Last = Month, Since = 0;
+				while (Since < 12 && !bIn[Last])
+				{
+					Last = Last == 1 ? 12 : Last - 1;
+					Since++;
+				}
+				if (Since > (M1 - Last + 12) % 12)
+				{
+					S.LeaveUntil = 0.f;
+				}
 			}
 		}
 	}
@@ -574,6 +594,49 @@ namespace
 		if (std::getenv("BIRD_ONLY") && std::string(std::getenv("BIRD_ONLY")) == "murm")
 		{
 			return;
+		}
+		// --- a bird's id is the same bird on any date (saved trust and corvid bonds point to birds by id) ---
+		{
+			struct FWho { int Species; bool bFemale; float Boldness; };
+			std::vector<std::vector<FWho>> Days;
+			int Swallows[3] = {};
+			const float Dates[3] = { Doy(7, 15), Doy(10, 29), Doy(1, 20) };
+			for (int Di = 0; Di < 3; Di++)
+			{
+				FWorld W;
+				W.Opt.bMigration = true;
+				ApplyMonths(Dates[Di]);
+				if (!W.LoadHabitats(Dir()))
+				{
+					return;
+				}
+				W.DayOfYear = Dates[Di];
+				SunTimes(W.DayOfYear, W.Sunrise, W.Sunset);
+				W.Hour = 11.f;
+				W.Camera = Door;
+				W.Populate();
+				Days.emplace_back();
+				for (const FBird& B : W.Birds)
+				{
+					Days.back().push_back({ B.Species, B.bFemale, B.Boldness });
+					Swallows[Di] += B.Species == FindSpecies("BarnSwallow") && !B.bGone;
+				}
+			}
+			ApplyMonths(Doy(10, 29));
+			int Same = 0;
+			for (size_t I = 0; I < Days[0].size() && Days[0].size() == Days[1].size() && Days[1].size() == Days[2].size(); I++)
+			{
+				bool bSame = true;
+				for (int Di = 1; Di < 3; Di++)
+				{
+					bSame &= Days[Di][I].Species == Days[0][I].Species && Days[Di][I].bFemale == Days[0][I].bFemale && Days[Di][I].Boldness == Days[0][I].Boldness;
+				}
+				Same += bSame;
+			}
+			std::printf("ids over the year: %zu / %zu / %zu birds on 15 July, 29 October, 20 January, %d the same bird in all three; swallows %d / %d / %d\n",
+				Days[0].size(), Days[1].size(), Days[2].size(), Same, Swallows[0], Swallows[1], Swallows[2]);
+			Check(R, Same == (int)Days[0].size() && Days[0].size() == Days[2].size(), "every bird keeps its id across the seasons (the same species, sex and boldness)");
+			Check(R, Swallows[0] > 14 && Swallows[1] > 0 && Swallows[1] <= 14 && Swallows[2] == 0, "swallows in July, a few stragglers in late October, none in January");
 		}
 		// --- the swallows: October stragglers on the Academgorodok's wires, the reed at night, gone in November ---
 		{

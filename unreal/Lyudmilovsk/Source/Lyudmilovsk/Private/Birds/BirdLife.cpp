@@ -418,6 +418,18 @@ void UBirdLifeSubsystem::FillSpeciesFromTable()
 				auto Doy = [&Now](int32 MonthDay) { return (float)FDateTime(Now.GetYear(), MonthDay / 100, MonthDay % 100).GetDayOfYear(); };
 				Sp.LeaveFrom = Doy(R->StragglersFrom);
 				Sp.LeaveUntil = Doy(R->StragglersUntil);
+				// they are late birds: only from the end of the species' months to their last day (a swallow away in
+				// January is not a straggler of last October; the day of year alone can't tell the two apart)
+				int32 Last = Now.GetMonth(), Since = 0;
+				while (Since < 12 && !R->IsPresentIn(Last))
+				{
+					Last = Last == 1 ? 12 : Last - 1;
+					Since++;
+				}
+				if (Since > (R->StragglersUntil / 100 - Last + 12) % 12)
+				{
+					Sp.LeaveUntil = 0.f;     // none this season (the bird count stays the same: they are made, but gone)
+				}
 			}
 			// a rare species kept to one corner of the map (species.json "range", map metres)
 			if (R->RangeR > 0.f)
