@@ -4145,6 +4145,16 @@ namespace LyudPeople
 					bEndNow = InHours(D.From - 0.3f, D.To, Hour);
 				}
 			}
+			// (and of today: the fair's crew vends till 22:12 on Saturday and 21:12 on Sunday; Saturday's row, first, held
+			// them at their tents on Sunday an hour past their shift)
+			for (const FDuty& D : P.Duties)
+			{
+				if (D.Activity == Activities[Duty].Id && ((D.Days >> Weekday) & 1) && InHours(D.From - 0.3f, D.To, Hour))
+				{
+					End = D.To;
+					break;
+				}
+			}
 			float Left = End - Hour;
 			if (Left < 0.f)
 			{

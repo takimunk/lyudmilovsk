@@ -146,8 +146,9 @@ for r in fair["rides"]:
     else:
         check(run > 0 and stand > 0 and r["kind"] == "boats", "%s: a run of %g s, a stand of %g s (the boats rock under an envelope)" % (rid, run, stand))
     # the people's activity on this place
+    # (a friend who came with the hero rides on rows of their own, wfair_with_*: the same cycle too)
     rows = [a for a in acts.values() if a.get("cycle") and any(pl["kind"] == k for k in a.get("places", []))]
-    check(len(rows) == 1 and [float(x) for x in rows[0]["cycle"]] == [float(run), float(stand), float(off)],
+    check(len(rows) >= 1 and all([float(x) for x in a["cycle"]] == [float(run), float(stand), float(off)] for a in rows),
           "%s: the people's activity %s turns with the same cycle %s" % (rid, rows[0]["id"] if rows else "-", r["cycle"]))
     if rows:
         check(rows[0].get("when") == r["when"], "%s: the people ride by the ride's condition (%s)" % (rid, rows[0].get("when")))
@@ -216,11 +217,13 @@ for q in xw.get("quests", []):
         for o in st.get("objectives", []):
             ev, tg = o["event"], o["target"]
             ok = (ev == "do" and tg in iacts) or (ev == "have" and tg in items) or \
-                 (ev == "stamp" and tg.split("/")[0] in colls and tg.split("/")[1] in colls[tg.split("/")[0]]["pieces"])
+                 (ev == "stamp" and tg.split("/")[0] in colls and tg.split("/")[1] in colls[tg.split("/")[0]]["pieces"]) or \
+                 (ev == "photo" and tg in colls.get("photo_life", {}).get("pieces", [])) or (ev == "ask" and tg in inter["topics"])
             check(ok, "quest %s stage %s: %s %s exists" % (q["id"], st["id"], ev, tg))
     se = q.get("start_on", {})
     if se:
-        check(se.get("target") in iacts, "quest %s starts on %s %s, an act" % (q["id"], se.get("event"), se.get("target")))
+        check(se.get("target") in (inter["topics"] if se.get("event") == "ask" else iacts),
+              "quest %s starts on %s %s, %s" % (q["id"], se.get("event"), se.get("target"), "a topic" if se.get("event") == "ask" else "an act"))
 tps = load(CONTENT, "Dev", "teleports", "wfair.json")["teleports"]
 check(len(tps) >= 5 and all(t.get("group") == "wfair" for t in tps), "the developer's teleports of group wfair (%d)" % len(tps))
 
@@ -248,7 +251,8 @@ kinds = {p["kind"] for p in places.values()}
 for k, a in acts.items():
     if not (k.startswith("wfair_") or k.startswith("fair_ride_")):
         continue
-    check(a.get("when") in cond_names and all(pk in kinds for pk in a.get("places", [])),
+    # (the crew's own duties, set-up and vending, have no condition: they are at their tents rain or shine)
+    check((a.get("when") in cond_names or (a.get("when") is None and k in ("wfair_set_up", "wfair_vend"))) and all(pk in kinds for pk in a.get("places", [])),
           "activity %s: its condition %s and its places %s exist" % (k, a.get("when"), a.get("places")))
 
 # the music

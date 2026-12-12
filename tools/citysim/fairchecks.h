@@ -29,7 +29,7 @@ static void FairChecks(const std::string& Path)
 			Fair.push_back(I);
 		}
 	}
-	CHECK(Fair.size() == 19, "nineteen things of the fair (%zu)", Fair.size());
+	CHECK(Fair.size() == 20, "twenty things of the fair, the photo board too (%zu)", Fair.size());
 	int Tickets = 1;
 	FAsk Ask;
 	Ask.Money = 100;
