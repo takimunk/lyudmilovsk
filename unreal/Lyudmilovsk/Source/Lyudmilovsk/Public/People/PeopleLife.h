@@ -468,6 +468,8 @@ private:
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<AActor>> ClubActors;
 	/** The same actors by slot index (null where a slot has none): Present looks them up without building strings. */
 	UPROPERTY(Transient) TArray<TObjectPtr<AActor>> ClubSlotActors;
+	/** The person whose key is "owner" (the booth's ABoothOwner stands in for him), found once in BindClub. */
+	int32 OwnerPersonId = INDEX_NONE;
 	/** Present's scratch: the placed actors shown this frame (kept to reuse its memory). */
 	TSet<AActor*> PlacedShown;
 	/** Present's ground trace under each outdoor person: the spot traced (cm) and the ground's height found there; reused

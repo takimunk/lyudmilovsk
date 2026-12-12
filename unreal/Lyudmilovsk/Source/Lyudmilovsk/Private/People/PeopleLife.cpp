@@ -436,6 +436,7 @@ void UPeopleLifeSubsystem::Stop()
 	}
 	ClubActors.Reset();
 	ClubSlotActors.Reset();
+	OwnerPersonId = INDEX_NONE;
 	GroundCache.Reset();
 	DriveOwed.Reset();
 	for (AActor* Stray : StrayActors)
@@ -803,6 +804,16 @@ void UPeopleLifeSubsystem::BindClub()
 	for (TActorIterator<ABoothOwner> It(World); It; ++It)
 	{
 		Owner = *It;
+	}
+	// the booth's owner by id, for Present (no string compare of everybody's key every frame)
+	OwnerPersonId = INDEX_NONE;
+	for (const LP::FPerson& P : S.People)
+	{
+		if (P.Key == "owner")
+		{
+			OwnerPersonId = P.Id;
+			break;
+		}
 	}
 	// the scene's people: every placed actor with somebody's model (people.json's people, ResolveModels)
 	struct FPlacedPerson
@@ -1235,7 +1246,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		const bool bAtSlot = P.State == LP::EState::Doing || P.State == LP::EState::Settling;
 		// the owner at his booth: the scene's ABoothOwner (window, trade)
 		// (the cheap tests first: the strings are compared for the few at a slot, not for each of the town's people every frame)
-		if (Owner && Sl && bAtSlot && P.Key == "owner" && Sl->Kind == "booth")
+		if (Owner && Sl && bAtSlot && P.Id == OwnerPersonId && Sl->Kind == "booth")
 		{
 			bOwnerHere = true;
 			if (P.Id < Bodies.Num() && Bodies[P.Id])
@@ -1245,9 +1256,11 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			continue;
 		}
 		// at their own station: the scene's own actor of them sits there
-		if (Sl && P.State == LP::EState::Doing && Sl->Kind == "club_seat" && Sl->Tag == P.ClubSeat)
+		// (ClubSlotActors holds an actor only at a club seat: that test first, the tag's string compare for those few alone)
+		if (Sl && P.State == LP::EState::Doing && ClubSlotActors.IsValidIndex(P.Slot) && ClubSlotActors[P.Slot]
+			&& Sl->Kind == "club_seat" && Sl->Tag == P.ClubSeat)
 		{
-			if (AActor* Club = ClubSlotActors.IsValidIndex(P.Slot) ? ClubSlotActors[P.Slot].Get() : nullptr)
+			if (AActor* Club = ClubSlotActors[P.Slot].Get())
 			{
 				PlacedShown.Add(Club);
 				if (P.Id < Bodies.Num() && Bodies[P.Id])
