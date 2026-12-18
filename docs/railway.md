@@ -87,8 +87,10 @@ repainted in code (`ALyudTrain::ApplyLivery`: the kit's slots `RL_cream` and `RL
 leaves take glossy signal yellow `arrow_yellow`, the belt `RL_orange` a deep blue band `arrow_band`, palette in
 `RailMaterials.cpp`); every other run keeps the everyday cream and green. The paint changes only when the flag does,
 while the train lies in the tunnel. Outbound it opens its doors at the beach halt at ~07:01.
+A random encounter besides: any other run is the Yellow Arrow by `train.yellow_arrow_chance` (0.02: about one run in
+fifty, ~0.45 a day), decided by a hash of the run's departure, so a run is the same colour on every machine and load.
 
-- Timetable: `FTrainState::bYellowArrow`, `RunStart`, `FRun::IsYellowArrow(runStart)`, `FRun::NextYellowArrow(t)`;
+- Timetable: `FTrainState::bYellowArrow`, `RunStart`, `FRun::IsYellowArrow(runStart)`, `IsYellowArrowHour(runStart)`, `FRun::NextYellowArrow(t)`;
   `FLyudTrainInfo::bYellowArrow`; `ULyudRailwaySubsystem::NextYellowArrow()` / `NextYellowArrowText()` ("07:00");
   `ALyudTrain::IsYellowArrow()`. `lyud.Railway.Report` marks it and prints the next departure.
 - Console `lyud.Railway.YellowArrow 0|1|-1`: by the timetable, every run (trailer shots, screenshots), never.
@@ -98,7 +100,7 @@ while the train lies in the tunnel. Outbound it opens its doors at the beach hal
   `yellow_arrow` (quests.json; reward 10 roubles and a train ticket; dev jump: teleport `yellow_arrow_halt` at 06:56) and
   write the diary's day pages (topics `yellow_arrow_seen` once ever, `yellow_arrow_ride`; tools/daylog/content.py).
 - Aboard, the announcer names it: `rail.announce.next_arrow` (tools/rail_passenger/passenger.py).
-- Test: `tools/railsim/run.sh test` (one run a day, leaves at 07:00, the whole run yellow, the beach stop).
+- Test: `tools/railsim/run.sh test` (the 07:00 run every day, the rare others at about the chance over a year, NextYellowArrow, the beach stop).
 - Not yet: its own quest line (Dima: a unique quest later), a name board on the cars, residents talking about it.
 
 ## The water and the gulls
