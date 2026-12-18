@@ -34,10 +34,12 @@
 #include "Engine/PointLight.h"
 #include "Engine/RectLight.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -322,6 +324,137 @@ namespace
 	};
 	TArray<FSwapped> GSwapped;
 
+	// ---- little games drawn on the Macs' screens (a 1-bit Pong on the compact Mac, a colour Breakout on the iMac) ----
+	struct FScreenGame
+	{
+		TWeakObjectPtr<UTexture2D> Tex;
+		bool bColour = false;
+		TArray<FColor> Pixels;
+	};
+	TArray<FScreenGame> GGames;
+	FTSTicker::FDelegateHandle GGameTick;
+	TWeakObjectPtr<UWorld> GGameWorld;
+	constexpr int32 GameW = 128, GameH = 96;
+
+	UTexture2D* GameTexture(bool bColour)
+	{
+		for (const FScreenGame& G : GGames)
+		{
+			if (G.bColour == bColour && G.Tex.IsValid())
+			{
+				return G.Tex.Get();
+			}
+		}
+		UTexture2D* T = UTexture2D::CreateTransient(GameW, GameH, PF_B8G8R8A8);
+		if (!T)
+		{
+			return nullptr;
+		}
+		T->Filter = TF_Nearest;
+		T->SRGB = true;
+		T->AddToRoot();
+		T->UpdateResource();
+		FScreenGame G;
+		G.Tex = T;
+		G.bColour = bColour;
+		G.Pixels.SetNumZeroed(GameW * GameH);
+		GGames.Add(MoveTemp(G));
+		return T;
+	}
+
+	void DrawGame(FScreenGame& G, double Time)
+	{
+		TArray<FColor>& P = G.Pixels;
+		auto Rect = [&P](int32 X0, int32 Y0, int32 W, int32 H, FColor C)
+		{
+			for (int32 Y = FMath::Max(0, Y0); Y < FMath::Min(GameH, Y0 + H); ++Y)
+			{
+				for (int32 X = FMath::Max(0, X0); X < FMath::Min(GameW, X0 + W); ++X)
+				{
+					P[Y * GameW + X] = C;
+				}
+			}
+		};
+		// a bouncing ball: a triangle wave on each axis
+		auto Tri = [](double T, double Period) { const double F = FMath::Fmod(T / Period, 1.0); return F < 0.5 ? F * 2.0 : 2.0 - F * 2.0; };
+		if (!G.bColour)
+		{
+			const FColor Ink(0, 0, 0), Paper(235, 235, 225);
+			Rect(0, 0, GameW, GameH, Paper);
+			for (int32 Y = 2; Y < GameH; Y += 8)
+			{
+				Rect(GameW / 2 - 1, Y, 2, 4, Ink);
+			}
+			const int32 BX = 8 + (int32)(Tri(Time, 2.4) * (GameW - 20));
+			const int32 BY = 6 + (int32)(Tri(Time, 1.7) * (GameH - 16));
+			Rect(BX, BY, 4, 4, Ink);
+			const int32 LY = FMath::Clamp(BY - 8 + (int32)(4 * FMath::Sin(Time * 1.3)), 2, GameH - 22);
+			const int32 RY = FMath::Clamp(BY - 10 + (int32)(6 * FMath::Sin(Time * 0.9 + 1.0)), 2, GameH - 22);
+			Rect(4, LY, 3, 20, Ink);
+			Rect(GameW - 7, RY, 3, 20, Ink);
+			// scores as blocks
+			const int32 A = ((int32)(Time / 9.0)) % 5, B = ((int32)(Time / 7.0 + 2)) % 5;
+			for (int32 I = 0; I <= A; ++I) Rect(GameW / 2 - 14 - I * 5, 4, 3, 6, Ink);
+			for (int32 I = 0; I <= B; ++I) Rect(GameW / 2 + 11 + I * 5, 4, 3, 6, Ink);
+		}
+		else
+		{
+			Rect(0, 0, GameW, GameH, FColor(14, 18, 70));
+			static const FColor Row[6] = { FColor(240, 70, 70), FColor(250, 150, 40), FColor(250, 225, 60), FColor(80, 210, 90), FColor(60, 170, 250), FColor(190, 90, 240) };
+			const int32 BX = 6 + (int32)(Tri(Time, 2.0) * (GameW - 16));
+			const int32 BY = 34 + (int32)(Tri(Time, 1.4) * (GameH - 46));
+			const int32 Gone = ((int32)(Time * 3.0)) % 60;   // bricks knocked out as time goes on
+			for (int32 R = 0; R < 6; ++R)
+			{
+				for (int32 C = 0; C < 10; ++C)
+				{
+					const int32 K = R * 10 + C;
+					if (((K * 37) % 60) < Gone && R > 1)
+					{
+						continue;
+					}
+					Rect(4 + C * 12, 8 + R * 5, 11, 4, Row[R]);
+				}
+			}
+			Rect(BX, BY, 4, 4, FColor(255, 255, 255));
+			Rect(FMath::Clamp(BX - 10, 2, GameW - 26), GameH - 6, 24, 3, FColor(230, 230, 240));
+		}
+		if (UTexture2D* T = G.Tex.Get())
+		{
+			uint8* Copy = new uint8[GameW * GameH * 4];
+			FMemory::Memcpy(Copy, P.GetData(), GameW * GameH * 4);
+			FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, GameW, GameH);
+			T->UpdateTextureRegions(0, 1, Region, GameW * 4, 4, Copy, [](uint8* Data, const FUpdateTextureRegion2D* R) { delete[] Data; delete R; });
+		}
+	}
+
+	void GamesTick()
+	{
+		if (GGameTick.IsValid())
+		{
+			return;
+		}
+		GGameTick = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
+		{
+			UWorld* W = GGameWorld.Get();
+			const double T = W ? W->GetTimeSeconds() : FPlatformTime::Seconds();
+			for (FScreenGame& G : GGames)
+			{
+				DrawGame(G, T);
+			}
+			return true;
+		}));
+	}
+
+	void GamesOff()
+	{
+		if (GGameTick.IsValid())
+		{
+			FTSTicker::GetCoreTicker().RemoveTicker(GGameTick);
+			GGameTick.Reset();
+		}
+	}
+
 	UMaterialInterface* Mat(const TCHAR* Name)
 	{
 		return LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Scene01/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
@@ -352,6 +485,7 @@ namespace
 			}
 		}
 		GSwapped.Reset();
+		GamesOff();
 	}
 
 	int32 ScreensOn(UWorld* World, int32 Seed)
@@ -385,6 +519,24 @@ namespace
 					continue;
 				}
 				const FStation* S = StationAtY(At.Y);
+				if (S && (S->Kind == TEXT("mac") || S->Kind == TEXT("imac")))
+				{
+					static const TCHAR* FilmPath = TEXT("/Game/Cinema/M_FilmScreen.M_FilmScreen");
+					UMaterialInterface* Film = LoadObject<UMaterialInterface>(nullptr, FilmPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+					UTexture2D* Tex = Film ? GameTexture(S->Kind == TEXT("imac")) : nullptr;
+					if (Tex)
+					{
+						UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Film, C);
+						MID->SetTextureParameterValue(TEXT("Film"), Tex);
+						MID->SetScalarParameterValue(TEXT("Brightness"), 1.f);
+						GSwapped.Add({ C, Slot, M });
+						C->SetMaterial(Slot, MID);
+						GGameWorld = World;
+						GamesTick();
+						N++;
+						continue;
+					}
+				}
 				const TArray<const TCHAR*> Options = ScreensFor(S ? S->Kind : FString());
 				// the same machine's screens agree (a gaming PC's two monitors), different machines vary
 				FRandomStream Pick(Seed * 7919 + (S ? S->Index * 31 + S->Chunk * 1009 : R.RandHelper(1000)));
@@ -865,7 +1017,8 @@ namespace
 			const TCHAR* Style = Mode == TEXT("keys") || Mode == TEXT("plain") ? TEXT("KeyboardMouse") : Mode == TEXT("idle") ? TEXT("Idle")
 				: Mode == TEXT("gamepad") ? TEXT("Gamepad") : TEXT("Browse");
 			const FString Path = FString::Printf(TEXT("/Game/Characters/Humans/Zoomer/Anims/A_Zoomer_Sit_%s.A_Zoomer_Sit_%s"), Style, Style);
-			UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+			const bool bClipPath = Args.Num() > 1 && Args[1].StartsWith(TEXT("/"));
+			UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, bClipPath ? *Args[1] : *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
 			if (!Clip)
 			{
 				Clip = SeatClip(Style);
@@ -884,7 +1037,7 @@ namespace
 				return;
 			}
 			A->Tags.Add(TagClub);
-			MakeSeated(A, Body, Clip, Mode != TEXT("plain"));
+			MakeSeated(A, Body, Clip, Mode != TEXT("plain") && !bClipPath);
 			GHero = A;
 			UE_LOG(LogTemp, Display, TEXT("TRAILER club: hero seated (%s, %s)"), *Mode, *Clip->GetName());
 		}));
