@@ -433,7 +433,7 @@ def hall_a(B, F):
     cl, cr = v["cl"], v["cr"]
     # cloak room: a counter facing east, the coat rail behind it by the west wall
     kit.shop_counter(B, -14.9, 9.8, yaw=90.0, w=3.2, d=0.65, front="CT_PlasterGreen")
-    kit.coat_rack(B, -16.25, 9.8, yaw=90.0, w=2.4, coats=0.8, seed=2)
+    kit.coat_rack(B, -16.25, 9.8, yaw=90.0, w=2.4, coats=0, seed=2)        # the coats come with the season (_dress)
     kit.cash_register(B, -14.9, 10.8, 1.05, 90.0) if False else None
     kit.books_stack(B, -14.95, 8.7, 1.05, 90.0, n=2, seed=2)
     kit.sign_plate(B, cl, 9.8, yaw=90.0, name="sign_cloakroom", w=1.3, zc=2.55)
@@ -784,7 +784,7 @@ def deepen(B, F):
     # ---- the lobby: the weekly programme of the evenings, a pennant over the doors
     kit.notice_stand(B, xc + 2.1, 4.95, yaw=0.0, w=1.2, h=0.85, front="notice_0", back="poster_cons_4", seed=2)
     T("programme_wall", "board", (xc + 2.1, 4.95, 1.4), 0.0, topic="programme")
-    kit.banner(B, cr, 3.6, yaw=270.0, name="poster_cons_2", w=0.55, zc=2.4)
+    kit.banner(B, cr, 3.6, yaw=270.0, name="poster_sun_2", w=0.75, zc=2.4)
     kit.notice_board(B, cr, 6.45, yaw=270.0, w=0.55, zc=1.45, seed=12)
     T("rehearsal_board", "board", (cr - 0.2, 6.45, 1.45), 270.0, topic="rehearsal")
     # ---- the foyer: exhibition lights and plaques, a case, a statue, the guest book
@@ -1048,12 +1048,38 @@ def build(B):
     hall_d(B, F)
     deepen(B, F)
     deepen2(B, F)
+    _dress(B)
     if os.environ.get("KITCHECK"):
         print("KITCHECK", kit.check(B))
     B.footprint = [(-16.9, 0.4), (16.9, 0.4), (16.9, 24.5), (-16.9, 24.5)]
     B.height = max(v["Hr"] for v in VAULTS) + ZW
     add_surrounds(B, bounds=(-16.9, 16.9, 0.35, 3.0), entrances=["main"], kinds=("street",), seed=3, max_lamps=3, hedges=False)
     B.note("4 parabolic vaults; hall B with stage, C dance room + bar, A foyer, D kitchen")
+
+
+def _dress(B):
+    """The season at the doors (docs/city_dress.md): the cloak room's rail by the months, wet umbrellas, a damp floor and
+    a mat inside the main doors on rain days, felt boots, a sledge and skis by the lobby benches in winter, the cook's
+    wellingtons by the staff door, a fan on the cloak counter in the July heat."""
+    for nm, months, share in (("winter", (12, 1, 2), 0.6), ("autumn", (3, 4, 10, 11), 0.45), ("summer", (5, 6, 7, 8, 9), 0.12)):
+        with B.dress("cloak_" + nm, months=months):
+            dk.coats_on_rail(B, -16.25, 9.8, 0.0, 90.0, w=2.4, share=share, season=nm, seed=2)
+    with B.dress("door_rain", weather=("rain", "wet")):
+        dk.doormat_wet(B, -3.75, 3.45, 0.0, 0.0, w=1.2)
+        dk.floor_wet(B, -3.75, 4.3, 0.0, 0.0, w=1.4, d=1.0, seed=1)
+        dk.umbrella_open(B, -8.4, 5.6, 0.0, 30, seed=1)
+        dk.umbrella_open(B, 0.5, 6.3, 0.0, 200, seed=2)
+        dk.boots(B, -6.3, 3.62, 0.0, 180.0, kind="galoshes", seed=4)
+    with B.dress("door_winter", months=(12, 1, 2), weather_not=("rain",)):
+        dk.boots(B, -6.3, 3.62, 0.0, 180.0, kind="felt", seed=5)
+        dk.boots(B, -1.2, 3.62, 0.0, 170.0, kind="felt", seed=6)
+        dk.sledge(B, -8.0, 3.4, 0.0, 180.0)
+        dk.skis(B, 0.6, 3.4, 0.0, 180.0, seed=7)
+    with B.dress("staff_rain", weather=("rain", "wet")):
+        dk.umbrella_closed(B, 16.6, 11.4, 0.0, 270.0, seed=8)
+        dk.boots(B, 16.4, 11.1, 0.0, 270.0, kind="rubber", seed=9)
+    with B.dress("cloak_fan", months=(6, 7, 8), weather=("warm",), open=True):
+        dk.desk_fan(B, -14.9, 10.75, 1.05, 90.0)
 
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)

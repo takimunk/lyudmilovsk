@@ -1,0 +1,20 @@
+{
+ "id": "clock_tick",
+ "kind": "sfx",
+ "file": "audio/sfx/city/clock_tick_01.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "clock_tick",
+ "seed": 8421,
+ "seconds": 8.0,
+ "sha256": "ec0fd5e5fb3ace5fdb2e5fa534de52005b97817fc18e0e82a1f91f7492ad7833",
+ "loop": true,
+ "levels": {
+  "peak_db": -9.0,
+  "rms_db": -45.44,
+  "active_rms_db": -34.24,
+  "dc": 0.0,
+  "seam": 0.001
+ },
+ "replaces": "stand-in sail_stopwatch (the clock_room tone's loop)",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

@@ -154,6 +154,14 @@
    "known": false
   },
   {
+   "id": "wfair",
+   "x": 155.9,
+   "y": 1211.6,
+   "r": 75.0,
+   "kind": "building",
+   "known": false
+  },
+  {
    "id": "square",
    "x": 16.3,
    "y": 905.0,

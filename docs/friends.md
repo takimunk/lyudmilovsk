@@ -18,6 +18,7 @@ grows, is saved, and changes what they do. Nothing is shown as a number or a bar
 | they sat with him on a bench | 6 | once a day |
 | tea at a host's (at least one topic talked about) | 12 | each tea |
 | he joined their family's weekend outing | 12 | each invitation |
+| he met them at the weekend fair's cash booth (their invitation) | 12 | each invitation |
 
 Levels start at 10 (acquainted), 30 (friendly), 70 (a friend), 130 (a close friend). A hello every day for a month makes
 somebody friendly, not a friend; hellos, a chat now and then, a gift they love every few days and a card a week make a friend
@@ -41,6 +42,9 @@ somebody loves, the diary says so. Flowers and records aren't items yet: they go
   outing (`FPerson::Outing*`: the sea front, a stroll, the fair, crumbs for the birds, the cafe, a table at the restaurant);
   when he comes within 30 m of them there at their hour, they wave, say a line (`on = friend_outing`), the diary notes it.
   The next invitation three weeks later.
+- **the weekend fair (3 and up):** one friend a fortnight asks him by letter to the weekend fair, Saturday or Sunday, by day
+  or in the evening; they wait at the cash booth, walk the lane with him, take the next seat on the rides, share a candy
+  apple at the long table (docs/weekend_fair.md "With a friend", `LyudFriendsFair.cpp`, `on = friend_fair_*`).
 - His postcard on their shelf is mentioned the day it came or the next when he passes close (`on = friend_card`).
 
 The hero has no name in the story: "calls him by name" is the nickname each friend gives him. If he gets a name one day, it can be one more row of
@@ -62,7 +66,7 @@ Esc says goodbye, Esc (or E) again closes the page; getting up from the chair en
 
 After the diary's entries (the J tab still opens on the newest entries; turn on for the people): everybody of level 1 and up,
 the closest first, four to a page: name, the word for how close (знакомство... близкая дружба), what they do, where they live
-(the postal address, docs/letters.md), their family, the nickname, what they love, postcards and teas, their weekend outing
+(the postal address, docs/letters.md), their family, the nickname, what they love, postcards, teas and fairs together, their weekend outing
 once he has been, and since when they know each other.
 
 ## Files
@@ -84,8 +88,9 @@ Regenerate with `python3 tools/friends/build_friends.py` (`--check` fails on sta
 ## Console and developer mode
 
 `lyud.Friends.Report`, `lyud.Friends.Befriend [key]` (the nearest townsperson or key becomes a close friend),
-`lyud.Friends.Tea <host>` (an invitation for now: sit on their chair), `lyud.Friends.Invites` (every invitation due now).
-F7 group "Друзья": befriend the nearest, tea at Тадессе's now, all invitations, report; teleport to Тадессе's table.
+`lyud.Friends.Tea <host>` (an invitation for now: sit on their chair), `lyud.Friends.Fair [key]` (a friend's fair for now:
+they wait at the cash booth while it is open), `lyud.Friends.Invites` (every invitation due now).
+F7 group "Друзья": befriend the nearest, tea at Тадессе's now, to the fair with a friend now, all invitations, report; teleport to Тадессе's table.
 
 ## Known gaps
 

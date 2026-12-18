@@ -224,6 +224,21 @@
   "ja": "カメラにフィルムがない。",
   "ru": "В аппарате нет плёнки."
  },
+ "ui.photo.pose.no_camera": {
+  "en": "Anyone will take you in the board with your own camera. You have none.",
+  "ja": "自分のカメラがあれば、通りがかりの人が撮ってくれる。カメラがない。",
+  "ru": "Сняться в стенде можно своим аппаратом: прохожий щёлкнет. Аппарата нет."
+ },
+ "ui.photo.pose.smile": {
+  "en": "A passer-by takes your camera: \"Smile!\"",
+  "ja": "通りがかりの人がカメラを受け取った。「はい、笑って！」",
+  "ru": "Прохожий берёт твой аппарат: «Улыбочку!»"
+ },
+ "ui.photo.pose.taken": {
+  "en": "Click! The frame is on the film, {0} left. The passer-by hands the camera back.",
+  "ja": "カシャ！フィルムに一枚。残り{0}枚。カメラが返ってきた。",
+  "ru": "Щёлк! Кадр в аппарате, осталось {0}. Прохожий возвращает аппарат."
+ },
  "ui.photo.rewind.nothing": {
   "en": "Nothing to rewind.",
   "ja": "巻き戻すものがない。",

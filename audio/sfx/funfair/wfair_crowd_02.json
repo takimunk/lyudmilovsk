@@ -1,0 +1,11 @@
+{
+ "id": "wfair_crowd",
+ "kind": "sfx",
+ "file": "audio/sfx/funfair/wfair_crowd_02.wav",
+ "generator": "tools/funfair_sounds.py",
+ "seed": 7302,
+ "seconds": 27.0,
+ "sha256": "a130eda37c4ff152a25461bafcf0d38029f369d6773bd83fd5f37bf4844d4a9d",
+ "loop": true,
+ "license": "Procedural (tools/funfair_sounds.py); released by the project under CC BY 4.0."
+}

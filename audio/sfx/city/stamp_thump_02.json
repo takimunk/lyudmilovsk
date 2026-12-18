@@ -1,0 +1,19 @@
+{
+ "id": "stamp_thump",
+ "kind": "sfx",
+ "file": "audio/sfx/city/stamp_thump_02.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "stamp",
+ "seed": 8232,
+ "seconds": 1.4,
+ "sha256": "1c833113992a15d2fb454801792b0ac1273bda4b68fb3ebda8adebffccddb335",
+ "loop": false,
+ "levels": {
+  "peak_db": -5.0,
+  "rms_db": -30.88,
+  "active_rms_db": -22.47,
+  "dc": 1e-05
+ },
+ "replaces": "stand-in sail_rudder_knock",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

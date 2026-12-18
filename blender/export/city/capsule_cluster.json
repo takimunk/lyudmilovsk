@@ -3012,11 +3012,156 @@
  "notes": [
   "24 flats (3 paired); cores A/C 5 storeys, B 4; bridges at levels 1 and 3"
  ],
- "dress": [],
+ "dress": [
+  {
+   "id": "hall_a_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 186,
+   "bounds": [
+    [
+     -12.04,
+     11.58,
+     0.0
+    ],
+    [
+     -9.485,
+     13.589,
+     0.34
+    ]
+   ]
+  },
+  {
+   "id": "hall_a_winter",
+   "when": {
+    "weather_not": [
+     "rain"
+    ],
+    "months": [
+     1,
+     2,
+     12
+    ]
+   },
+   "tris": 340,
+   "bounds": [
+    [
+     -9.74,
+     13.18,
+     0.0
+    ],
+    [
+     -9.48,
+     13.574,
+     0.477
+    ]
+   ]
+  },
+  {
+   "id": "hall_b_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 186,
+   "bounds": [
+    [
+     -0.259,
+     10.98,
+     0.0
+    ],
+    [
+     2.915,
+     13.884,
+     0.34
+    ]
+   ]
+  },
+  {
+   "id": "hall_b_winter",
+   "when": {
+    "weather_not": [
+     "rain"
+    ],
+    "months": [
+     1,
+     2,
+     12
+    ]
+   },
+   "tris": 340,
+   "bounds": [
+    [
+     2.66,
+     13.48,
+     0.0
+    ],
+    [
+     2.92,
+     13.876,
+     0.477
+    ]
+   ]
+  },
+  {
+   "id": "hall_c_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 186,
+   "bounds": [
+    [
+     11.353,
+     11.48,
+     0.0
+    ],
+    [
+     14.215,
+     12.522,
+     0.34
+    ]
+   ]
+  },
+  {
+   "id": "hall_c_winter",
+   "when": {
+    "weather_not": [
+     "rain"
+    ],
+    "months": [
+     1,
+     2,
+     12
+    ]
+   },
+   "tris": 340,
+   "bounds": [
+    [
+     13.96,
+     12.13,
+     0.0
+    ],
+    [
+     14.22,
+     12.538,
+     0.477
+    ]
+   ]
+  }
+ ],
  "tris": {
   "shell": 6372,
   "detail": 21153,
   "windows": 232,
-  "dress": 0
+  "dress": 1578
  }
 }

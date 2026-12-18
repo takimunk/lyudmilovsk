@@ -5,7 +5,7 @@ the yard keeper's broom and rake; the days' things (docs/town_life.md "The days"
 bench between two players, the birthday cake in its tied box carried home and the cake itself for a table, the guest's
 carnations;
 the yacht school's megaphone, whistle, bailer, knot cord, hose nozzle, stopwatch, start flag, clipboard and the worn
-life jacket (docs/yacht_school.md "Clips (part D)").
+life jacket (docs/yacht_school.md "Clips (part D)"); the weekend fair's candy apple (docs/weekend_fair.md).
 
     Blender -b -P blender/humans/props.py [-- --preview] [--only chess,cake_box,megaphone,life_jacket]
         -> Saved/ClipSources/props/<name>.glb (unreal/scripts/import_props.py -> /Game/Characters/Humans/Props/SM_Prop_<name>)
@@ -20,7 +20,7 @@ or lifted 12 mm, never laid on it); a prop that fails is not written, and the ru
 covered by faces turned against them (a stack of bars' end caps) are never seen and are dropped first.
 Metres. How each lies in its own frame is what ANpcBody::PlaceMannerProp expects (LyudGesture::HoldOf):
 
-    umbrella, ice_cream, cup   origin at the grip, +Z up
+    umbrella, ice_cream, cup   origin at the grip, +Z up (candy_apple too)
     bag                        origin at the handles' top, hangs along -Z, its flat side along X
     phone                      origin in the middle, long axis X, the screen +Z
     cigarette, brush           along +X from the fingers (origin where they hold it)
@@ -547,6 +547,21 @@ def ice_cream():
     p.rod(waffle, (0, 0, 0.045), (0, 0, 0.05), 0.029, seg=12)
     p.ball(cream, (0, 0, 0.066), 0.031, seg=12)
     p.ball(cream, (0, 0, 0.094), 0.019, scale=(1, 1, 1.15), seg=10)
+    return p
+
+
+def candy_apple():
+    """The weekend fair's candy apple (docs/weekend_fair.md): an apple in red caramel on a birch stick, a pool of caramel set
+    round its foot; held by the stick like the ice cream (origin at the grip, +Z up)."""
+    p = Prop("candy_apple")
+    wood = p.mat("stick", (0.8, 0.66, 0.44), 0.8)
+    glaze = p.mat("caramel", (0.62, 0.05, 0.04), 0.25)
+    foot = p.mat("foot", (0.5, 0.06, 0.03), 0.3)
+    stem = p.mat("stem", (0.22, 0.13, 0.06), 0.8)
+    p.rod(wood, (0, 0, -0.045), (0, 0, 0.085), 0.0035, seg=8)
+    p.ball(glaze, (0, 0, 0.104), 0.037, scale=(1, 1, 0.92), seg=14)
+    p.ball(foot, (0, 0, 0.074), 0.041, scale=(1, 1, 0.16), seg=14)
+    p.rod(stem, (0, 0, 0.134), (0, 0, 0.143), 0.002, seg=6)
     return p
 
 
@@ -1129,7 +1144,7 @@ def life_jacket():
 SAIL_MAKERS = [megaphone, whistle, bailer, knot_cord, hose_nozzle, stopwatch, start_flag, clipboard, life_jacket]
 
 MAKERS = [phone, cigarette, camera, umbrella, rod, brush, binoculars, newspaper, book, knitting, ice_cream, cup, bag, easel,
-          spade, watering_can, mop, torch, bucket, suitcase, broom, rake, chess, cake_box, cake, flowers] + SAIL_MAKERS
+          spade, watering_can, mop, torch, bucket, suitcase, broom, rake, chess, cake_box, cake, flowers] + SAIL_MAKERS + [candy_apple]
 
 
 def preview(o, name):

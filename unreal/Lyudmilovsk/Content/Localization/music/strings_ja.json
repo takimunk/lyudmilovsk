@@ -334,5 +334,12 @@
  "music.radio.sail.event.sunday": "日曜レガッタ",
  "music.radio.sail.class.optimist": "オプティミスト",
  "music.radio.sail.class.cadet": "カデット",
- "music.radio.sail.class.luch": "ルーチ"
+ "music.radio.sail.class.luch": "ルーチ",
+ "music.radio.wfair.fri.1": "今晩、遊歩道に週末の縁日が組み立てられます。あすとあさっては朝十時から。回転ブランコ、舟ブランコ、輪投げに手回しオルガンです。",
+ "music.radio.wfair.fri.2": "にぎやかな週末になりそうです。遊歩道に縁日がやって来ます。今季は輪投げに専属の呼びこみがつき、夕方にはオルガン弾きがゆっくりしたワルツを弾きます。",
+ "music.radio.wfair.sat.1": "遊歩道の縁日は夜十時まで開いています。乗り物の切符は入口の売り場で四ルーブルです。",
+ "music.radio.wfair.sat.2": "縁日へお出かけの方へ。りんご飴は朝からつくっています。電飾は日没に点灯。どしゃ降りの間は乗り物はお休みですが、お茶はどんな天気でも熱いままです。",
+ "music.radio.wfair.sat_eve.1": "今夜の縁日は、暗くなると電飾がともり、オルガン弾きは夕べのワルツに切りかえます。縁日は十時までです。",
+ "music.radio.wfair.sat_eve.2": "縁日の夜。遊歩道の上の明かり、鐘まで揺れる舟ブランコ、お茶の屋台のそばの長いテーブル。今夜は十時まで、あすは九時までです。",
+ "music.radio.wfair.sun.1": "今日は遊歩道の縁日の最終日です。夜九時まで開いていて、金曜にまた戻ってきます。"
 }

@@ -233,8 +233,10 @@ def build_manners(text):
     lines = [l for l in text.split("\n") if not l.rstrip().rstrip(",").endswith(MANNER_MARK)]
     first = next(n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "carry_bag"'))
     lines[first:first] = ["    " + r + "," for r in MANNERS_FIRST]
-    # (before the ship's rows, which tools/ship/cruise_people.py keeps just before the reactions at the end)
-    last = next(n for n, l in enumerate(lines) if '"from": "cruise_people"' in l or l.lstrip().startswith('{"id": "wave", "react": 1'))
+    # (before the weekend fair's rows, which tools/town/weekend_fair.py keeps just before the ship's, which
+    # tools/ship/cruise_people.py keeps just before the reactions at the end: so neither moves the other's)
+    last = next(n for n, l in enumerate(lines) if '"from": "weekend_fair"' in l or '"from": "cruise_people"' in l
+                or l.lstrip().startswith('{"id": "wave", "react": 1'))
     lines[last:last] = ["    " + r + "," for r in MANNERS_LAST]
     # the habit feeder on a bench throws crumbs only with bread in the pocket
     for n, l in enumerate(lines):

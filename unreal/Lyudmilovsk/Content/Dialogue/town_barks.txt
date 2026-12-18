@@ -2056,7 +2056,8 @@ say = town.notice_dog_walk_kid.1..4
 # bond = friendly | friend | close: how close the speaker is to the hero (absent: anyone). {0} is the nickname the
 # friend gave him (friends.nick.*), only in sets with bond = friend close. Greetings (to = hero), a wave from afar
 # (on = friend_wave), the friend's day told on a bench (on = friend_bench), at their family's weekend outing
-# (on = friend_outing), his postcard came (on = friend_card), his present remembered (on = friend_gift).
+# (on = friend_outing), his postcard came (on = friend_card), his present remembered (on = friend_gift), the weekend fair
+# together (on = friend_fair_*).
 # Russian: the speaker's own words never agree in gender (no past tense about themselves); the hero is a boy.
 # --- greetings ---
 # --- a friend waves first, from across the street ---
@@ -2064,6 +2065,9 @@ say = town.notice_dog_walk_kid.1..4
 # --- the hero joins their family's weekend outing ---
 # --- his postcard came ---
 # --- his present remembered ---
+# --- the weekend fair together (docs/weekend_fair.md "With a friend", ULyudFriends::TickFair): met at the cash booth,
+# along the lane, the garlands coming on, the next seat on the chain swing or across his boat, off again, a prize of his
+# at the hoopla or the cans, a candy apple at the long table, goodbye ---
 
 [friend_greet_friendly]
 to = hero
@@ -2419,6 +2423,79 @@ say = town.friend_gift.1..2
 on = friend_gift
 bond = friend close
 say = town.friend_gift_named.1..2
+
+[friend_fair_meet]
+on = friend_fair_meet
+bond = friend close
+sun = day cloudy
+say = town.friend_fair_meet.1..3
+
+[friend_fair_meet_eve]
+on = friend_fair_meet
+bond = friend close
+sun = low night
+say = town.friend_fair_meet_eve.1..3
+
+[friend_fair_meet_kid]
+on = friend_fair_meet
+bond = friend close
+age = kid
+weight = 2
+say = town.friend_fair_meet_kid.1..2
+
+[friend_fair_walk]
+on = friend_fair_walk
+bond = friend close
+say = town.friend_fair_walk.1..6
+
+[friend_fair_walk_eve]
+on = friend_fair_walk
+bond = friend close
+sun = low night
+weight = 2
+say = town.friend_fair_walk_eve.1..3
+
+[friend_fair_lights]
+on = friend_fair_lights
+bond = friend close
+say = town.friend_fair_lights.1..3
+
+[friend_fair_chain]
+on = friend_fair_chain
+bond = friend close
+say = town.friend_fair_chain.1..3
+
+[friend_fair_boats]
+on = friend_fair_boats
+bond = friend close
+say = town.friend_fair_boats.1..3
+
+[friend_fair_rode]
+on = friend_fair_rode
+bond = friend close
+say = town.friend_fair_rode.1..4
+
+[friend_fair_win]
+on = friend_fair_win
+bond = friend close
+say = town.friend_fair_win.1..3
+
+[friend_fair_table]
+on = friend_fair_table
+bond = friend close
+say = town.friend_fair_table.1..3
+
+[friend_fair_table_eve]
+on = friend_fair_table
+bond = friend close
+sun = low night
+weight = 2
+say = town.friend_fair_table_eve.1..2
+
+[friend_fair_bye]
+on = friend_fair_bye
+bond = friend close
+say = town.friend_fair_bye.1..3
 
 # Kites (docs/kites.md): the children flying kites on windy afternoons (town life's fly_kite), the grown-ups who watch
 # them on the beach, a kite flier noticing the player's own kite
@@ -6349,6 +6426,13 @@ say = town.pursuit_watch_kid.1..2
 # the queues (wfair_buy, wfair_ticket), a candy apple eaten on the spot (wfair_snack), the chain swing and the swing
 # boats (wfair_ride_chain, wfair_ride_boats, wfair_watch by the fence), tin can alley and the wheel of luck
 # (wfair_game), the barrel organ (wfair_listen). Russian: the speaker's own words never agree in gender.
+# The crew at work: each of the twelve calls out what their own stall, game or ride is (at = the place's id), greets
+# the player in their own way, and has a short exchange with a customer at the counter (LyudBarks::AtCounter).
+# --- the town talks of the fair through the week (docs/weekend_fair.md "In the town"): Thursday and Friday it is coming,
+# at the weekend it is on (said away from the lane), Sunday evening it is closing, on Monday it has gone. Away from the
+# lane only: benches, yards, kiosks, shops' fronts, the market, the square. (tools/barksim leaves the wf_* sets out of its
+# Wednesday's count: nobody is at the fair on a Wednesday, and nobody talks of it.)
+# --- the talk about the hero at the fair (heard_of = ride, prize: docs/town_rumours.md; {1} the ride or the game)
 
 [wf_set_up]
 doing = wfair_set_up
@@ -6423,6 +6507,235 @@ say = town.wf_game.1..3
 doing = wfair_listen
 weight = 4
 say = town.wf_listen.1..3
+
+[wf_apple]
+doing = wfair_vend
+at = P-WFAIR-APPLE
+weight = 6
+say = town.wf_apple.1..2
+
+[wf_cotton]
+doing = wfair_vend
+at = P-WFAIR-COTTON
+weight = 6
+say = town.wf_cotton.1..2
+
+[wf_tea]
+doing = wfair_vend
+at = P-WFAIR-TEA
+weight = 6
+say = town.wf_tea.1..2
+
+[wf_sweets]
+doing = wfair_vend
+at = P-WFAIR-SWEETS
+weight = 6
+say = town.wf_sweets.1..2
+
+[wf_balloon]
+doing = wfair_vend
+at = P-WFAIR-BALLOON
+weight = 6
+say = town.wf_balloon.1..2
+
+[wf_cash]
+doing = wfair_vend
+at = P-WFAIR-CASH
+weight = 6
+say = town.wf_cash.1..2
+
+[wf_cans]
+doing = wfair_vend
+at = P-WFAIR-CANS
+weight = 6
+say = town.wf_cans.1..3
+
+[wf_luck]
+doing = wfair_vend
+at = P-WFAIR-LUCK
+weight = 6
+say = town.wf_luck.1..3
+
+[wf_rings]
+doing = wfair_vend
+at = P-WFAIR-RINGS
+weight = 6
+say = town.wf_rings.1..2
+
+[wf_game_hero]
+to = hero
+doing = wfair_vend
+at = wfair_game
+weight = 6
+say = town.wf_game_hero.1..2
+
+[wf_organ]
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+weight = 6
+say = town.wf_organ.1..3
+
+[wf_organ_eve]
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+hours = 19-22
+weight = 7
+say = town.wf_organ_eve.1
+
+[wf_organ_hero]
+to = hero
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+weight = 6
+say = town.wf_organ_hero.1
+
+[wf_chain_op]
+doing = wfair_vend
+at = P-WFAIR-CHAIN
+weight = 6
+say = town.wf_chain_op.1..3
+
+[wf_boats_op]
+doing = wfair_vend
+at = P-WFAIR-BOATS
+weight = 6
+say = town.wf_boats_op.1..2
+
+[wf_fireworks]
+at = wfair wfair_stall wfair_cash wfair_game wfair_organ wfair_chain wfair_boats
+weather = fireworks
+weekday = sun
+weight = 7
+say = town.wf_fireworks.1..4
+
+[wf_fireworks_kid]
+at = wfair wfair_stall wfair_cash wfair_game wfair_organ wfair_chain wfair_boats
+weather = fireworks
+weekday = sun
+age = kid
+weight = 8
+say = town.wf_fireworks_kid.1..2
+
+[wf_fireworks_crew]
+doing = wfair_vend
+weather = fireworks
+weight = 8
+say = town.wf_fireworks_crew.1..2
+
+[wf_fireworks_organ]
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+weather = fireworks
+weight = 9
+say = town.wf_fireworks_organ.1
+
+[wf_counter_talk]
+doing = wfair_buy
+doing2 = wfair_vend
+at = wfair_stall
+weight = 5
+talk = town.wf_counter_talk1.1 | town.wf_counter_talk1.2 | town.wf_counter_talk1.3
+talk = town.wf_counter_talk2.1 | town.wf_counter_talk2.2 | town.wf_counter_talk2.3
+
+[wf_ticket_talk]
+doing = wfair_ticket
+doing2 = wfair_vend
+at = wfair_cash
+weight = 5
+talk = town.wf_ticket_talk1.1 | town.wf_ticket_talk1.2 | town.wf_ticket_talk1.3
+
+[wf_game_talk]
+doing = wfair_game
+doing2 = wfair_vend
+at = wfair_game
+weight = 5
+talk = town.wf_game_talk1.1 | town.wf_game_talk1.2 | town.wf_game_talk1.3
+
+[wf_organ_talk]
+doing = wfair_listen
+doing2 = wfair_vend
+at = P-WFAIR-ORGAN
+weight = 5
+talk = town.wf_organ_talk1.1 | town.wf_organ_talk1.2 | town.wf_organ_talk1.3
+
+[wf_week_thu]
+weekday = thu
+hours = 8-21
+at = bench domino_table laundry_line kiosk shop_front market square fountain
+age = adult elder
+weight = 3
+say = town.wf_week_thu.1..3
+
+[wf_week_fri]
+weekday = fri
+hours = 7-17
+at = bench domino_table laundry_line kiosk shop_front market square fountain
+age = adult elder
+weight = 3
+say = town.wf_week_fri.1..3
+
+[wf_week_fri_kid]
+weekday = fri
+age = kid teen
+weight = 4
+say = town.wf_week_fri_kid.1..3
+
+[wf_week_weekend]
+weekday = sat sun
+hours = 9-20
+at = bench domino_table laundry_line kiosk shop_front market square fountain
+age = adult elder
+weight = 3
+say = town.wf_week_weekend.1..3
+
+[wf_week_sun_eve]
+weekday = sun
+hours = 18-22
+at = bench domino_table laundry_line kiosk shop_front market square fountain promenade
+weight = 3
+say = town.wf_week_sun_eve.1..2
+
+[wf_week_mon]
+weekday = mon
+hours = 7-20
+at = bench domino_table laundry_line kiosk shop_front market square fountain promenade
+age = adult elder
+weight = 3
+say = town.wf_week_mon.1..3
+
+[wf_week_mon_kid]
+weekday = mon
+age = kid teen
+weight = 4
+say = town.wf_week_mon_kid.1..2
+
+[wf_week_talk]
+weekday = thu fri
+at = bench
+age = elder
+age2 = elder
+weight = 5
+talk = town.wf_week_talk.1 | town.wf_week_talk.2 | town.wf_week_talk.3
+
+[rumour_ride_greet]
+to = hero
+heard_of = ride
+age = adult elder
+weight = 7
+say = town.rumour_ride_greet.1..2
+
+[rumour_ride_greet_young]
+to = hero
+heard_of = ride
+age = kid teen
+weight = 7
+say = town.rumour_ride_greet_young.1..2
+
+[rumour_prize_greet]
+to = hero
+heard_of = prize
+weight = 7
+say = town.rumour_prize_greet.1..2
 
 # The hero at the circles' meetings (docs/circles.md, ULyudCircles): what the town says once it has heard he goes
 # to one (the rumour kind "circle", tools/rumours/rumours.py). The circles' own lines to him (the invitation, the

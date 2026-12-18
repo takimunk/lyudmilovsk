@@ -42,6 +42,10 @@ namespace PhotoContest
  * contest box is a city act with "open": "photo_contest" (hand in one print of the album by the 25th, hear the result from
  * the 26th), the wall of winners one with "open": "photo_wall".
  *
+ * The weekend fair (docs/weekend_fair.md "Photographs"): its lit lane in the evening, the chain swing running and the swing
+ * boats at the top of their swing are subjects (ALyudFunfair::PhotoSights), and so is a face in the photo board's hole (a
+ * resident posing there, or the hero, taken by a passer-by: the act "open": "photo_pose").
+ *
  * Console: lyud.Photo.Contest, lyud.Photo.Wall, lyud.Photo.Raise 0|1, lyud.Photo.Shoot, lyud.Photo.Develop (every film, at once), lyud.Photo.Album, lyud.Photo.State.
  */
 UCLASS()
@@ -101,6 +105,12 @@ public:
 	void UseContest();
 	/** The club's wall: the hero's prints that took a prize. */
 	void ShowWall();
+	/**
+	 * The weekend fair's photo board (a city act with "open": "photo_pose", docs/weekend_fair.md "Photographs"): the hero
+	 * stands behind it with his face in the hole nearer to him, and a passer-by takes a frame of him with his own camera
+	 * from the lane. Needs the camera and a frame on its film (a film in the pocket goes in).
+	 */
+	void PoseAtBoard();
 	PhotoContest::FState& Contest();
 	/**
 	 * For the paper: true when the hero entered the contest of that month; the place the print took, 1..6 (worked out from
@@ -128,8 +138,10 @@ private:
 	FString PhotoFile(int32 Roll, int32 Frame) const;
 	/** What stands in the frame now, into the shot; the whole frame's sharpness. */
 	void LookThrough(const AHeroCharacter& Hero, const FVector& Eye, const FRotator& Look, PhotoModel::FShot& Shot);
-	/** The picture itself: one capture of the view, to a jpg. */
-	void TakePicture(const FVector& Eye, const FRotator& Look, float Sharp, const FString& File);
+	/** The passer-by's frame of the hero in the fair's photo board (PoseAtBoard's second step): HoleY the hole's side, cm. */
+	void ShootBoard(const FTransform& Board, float HoleY);
+	/** The picture itself: one capture of the view, to a jpg. bWithHero: the hero is in it (his head shown for the capture). */
+	void TakePicture(const FVector& Eye, const FRotator& Look, float Sharp, const FString& File, bool bWithHero = false);
 	void HandOut(const PhotoModel::FDeveloped& Got);
 	/** The quest event "photo <place>" for every place the album has a print of. */
 	void TellPlaces();

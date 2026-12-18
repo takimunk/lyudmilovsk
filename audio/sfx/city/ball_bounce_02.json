@@ -1,0 +1,19 @@
+{
+ "id": "ball_bounce",
+ "kind": "sfx",
+ "file": "audio/sfx/city/ball_bounce_02.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "ball_bounce",
+ "seed": 8152,
+ "seconds": 2.0,
+ "sha256": "95439536e163e1ac047f2e690c80f2f53280d5dfdba48f9c66bdc34b4f5b7346",
+ "loop": false,
+ "levels": {
+  "peak_db": -4.0,
+  "rms_db": -29.56,
+  "active_rms_db": -27.73,
+  "dc": 0.0
+ },
+ "replaces": "stand-in sail_bump_plastic",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

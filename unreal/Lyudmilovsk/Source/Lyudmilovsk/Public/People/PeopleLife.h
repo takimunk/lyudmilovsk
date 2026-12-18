@@ -161,6 +161,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "People")
 	bool Order(int32 Id, const FString& Activity, const FString& PlaceId = TEXT(""));
 
+	/** Order at the fitting slot nearest Near (world cm), not nearest them: a friend at the fair keeps to the hero's side. */
+	bool OrderNear(int32 Id, const FString& Activity, const FString& PlaceId, const FVector& Near);
+
 	/** A friend comes to sit beside the player (docs/friends.md): the free seat nearest Where (world cm) within MaxCm that a
 	 *  sitting activity of theirs fits, for Minutes of game time; false if there is none. */
 	bool SitBeside(int32 Id, const FVector& Where, float MaxCm = 250.f, float Minutes = 15.f);

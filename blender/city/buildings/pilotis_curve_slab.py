@@ -593,7 +593,7 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
     kit.plant(B, x, y, Z, 0.0, kind="fern", pot="CT_PlasterRed", h=1.0, seed=4)
     with B.dress("lobby_rain", weather=("rain", "wet")):
         dk.doormat_wet(B, *C.p(mid, 0.8), Z, C.yaw(0, -1))
-        dk.umbrella_open(B, *C.p(mid - 1.3, 1.5), Z, 40, seed=1)
+        dk.umbrella_open(B, *C.p(mid - 1.5, 1.15), Z, 40, seed=1)      # clear of the cross wall (dress audit)
         dk.umbrella_stand(B, *C.p(mid - 2.0, 0.6), Z, 0, n=3, seed=2)
     with B.dress("lobby_paper", weekdays=(0, 1, 2, 3, 4), hours=(8.0, 18.0), chance=0.5):
         kit.newspaper(B, x2, y2, 0.46, Rw.yaw(-1, 0), seed=6)
@@ -606,6 +606,14 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
     # front wall: hat stand beside the door, mirror
     x, y = C.p(mid + 2.0, 0.7)
     kit.hat_stand(B, x, y, Z, 0.0)
+    # 2026-12-11: the season at the door (docs/city_dress.md): coats on the hat stand by the months, a sledge on the
+    # front wall and felt boots by the stand in winter
+    for nm, months, n in (("winter", (12, 1, 2), 2), ("autumn", (3, 4, 10, 11), 1)):
+        with B.dress("stand_" + nm, months=months):
+            dk.coats_on_stand(B, x, y, Z, 0.0, season=nm, n=n, seed=7)
+    with B.dress("lobby_winter", months=(12, 1, 2), weather_not=("rain",)):
+        dk.sledge(B, *C.p(mid - 2.8, 0.3), Z, C.yaw(0, 1))
+        dk.boots(B, *C.p(mid + 1.4, 0.55), Z, C.yaw(0, 1), kind="felt", seed=8)
     x, y = C.p(0.75, 0.3)
 
     # ------------------------------------------------------------ the open bays under the slab (pilotis garden)

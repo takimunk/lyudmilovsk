@@ -8,6 +8,7 @@
 #include "LyudFestival.generated.h"
 
 namespace LyudFest { class FCalendar; }
+class ALyudFireworks;
 class UAudioComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
@@ -109,6 +110,12 @@ public:
 
 	/** Developer: moves the calendar to festival Id's day, at the start of Phase (or 1 hour before its first phase). */
 	UFUNCTION(BlueprintCallable, Category = "Festival") bool GoTo(FName Id, FName Phase = NAME_None);
+	/** A short show of the festival fireworks outside any festival's program (the weekend fair's closing firework,
+	 *  docs/weekend_fair.md): shells from a barge 120 m out to sea from Watchers (the way to the sea found as for a venue)
+	 *  for Seconds of the calendar, the last 45 s of them the finale; the townsfolk look up as at any fireworks. The caller
+	 *  keeps it: StopShow ends it early (the shells in the air burst and fade), it goes by itself when the last is out.
+	 *  Null without a world. */
+	ALyudFireworks* LaunchFireworks(const FVector& Watchers, float Seconds);
 	/** A trigger festival happens (first_snow: the day after). */
 	UFUNCTION(BlueprintCallable, Category = "Festival") void Fire(FName Trigger);
 	UFUNCTION(BlueprintCallable, Category = "Festival") FString Report() const;

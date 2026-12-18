@@ -1,0 +1,19 @@
+{
+ "id": "drawer_slide",
+ "kind": "sfx",
+ "file": "audio/sfx/city/drawer_slide_02.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "drawer",
+ "seed": 8242,
+ "seconds": 1.8,
+ "sha256": "4e5338d866000cd4dc9b69b50f3d7b204a235f79f4c8f8285b0e9e30e8c84a78",
+ "loop": false,
+ "levels": {
+  "peak_db": -6.0,
+  "rms_db": -32.53,
+  "active_rms_db": -28.12,
+  "dc": 1e-05
+ },
+ "replaces": "stand-in lift_doors",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

@@ -281,6 +281,7 @@ generator gen.city_plan       "$CONTENT/City/city_plan.json"                    
 generator gen.academ_fountain "$CONTENT/Academgorodok/fountain.json"             python3 tools/academ_fountain.py
 generator gen.academ_wires    "$CONTENT/BirdsData/wires.json"                    python3 tools/academ_wires.py
 generator gen.restaurant_seats "$CONTENT/Restaurant/seats.json"                  python3 tools/restaurant/seats.py
+generator gen.plot_perf       "docs/audits/plot_perf.md"                         python3 tools/city/plot_perf_audit.py --check
 # (the town's post-steps, build_reading.py and sailing_people.py among them, over the committed town: the pets' and the
 # book club's files are their output too, and the sailing school's members in City/sailing.json, which sailing_people.py
 # binds to the town it is given. Not the seeded town itself: see "Known on main" at the top)

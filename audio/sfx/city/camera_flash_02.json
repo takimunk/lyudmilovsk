@@ -1,0 +1,19 @@
+{
+ "id": "camera_flash",
+ "kind": "sfx",
+ "file": "audio/sfx/city/camera_flash_02.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "camera_flash",
+ "seed": 8352,
+ "seconds": 2.0,
+ "sha256": "0a1803d0118ed07f89e3311b0ae4c081bd01f3a0c48633bb30ffc42ca43f0b98",
+ "loop": false,
+ "levels": {
+  "peak_db": -8.0,
+  "rms_db": -41.69,
+  "active_rms_db": -40.3,
+  "dc": 0.0
+ },
+ "replaces": "C++ stand-in sail_megaphone_click",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

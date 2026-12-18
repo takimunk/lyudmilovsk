@@ -2990,9 +2990,13 @@ namespace LyudPeople
 				{
 					Score -= Pull * Opt.PullMeters;
 				}
-				// a little variety among equal spots
-				uint32_t H = (uint32_t)(S * 2654435761u) ^ (uint32_t)(P.Id * 40503u) ^ HalfHour;
-				Score += Rand(H) * 25.f;
+				// a little variety among equal spots (not by whoever they meet: up to 25 m of it outweighed the seat beside
+				// them, and the chess partner sat down at the next bench)
+				if (!(bOuting && PiIdx == MeetAt && MeetBy))
+				{
+					uint32_t H = (uint32_t)(S * 2654435761u) ^ (uint32_t)(P.Id * 40503u) ^ HalfHour;
+					Score += Rand(H) * 25.f;
+				}
 				// and spots of their own: everybody has a few places out of the many (their bench, their cafe, their stretch of
 				// the promenade) they go a little out of their way for, the same ones every day (Fondness, above)
 				if (bFond)
@@ -3947,18 +3951,31 @@ namespace LyudPeople
 		{
 			return false;
 		}
+		// a circle's meeting (the anglers' dawn on the pier) holds them till it ends: breakfast after, not halfway through it
+		const float HungerOff = P.Activity >= 0 && P.Activity == P.CircleAct ? 0.97f : 0.85f;
 		for (const ENeed N : { ENeed::Hunger, ENeed::Tired })
 		{
 			// (nothing open met it a moment ago: they were up from what they chose instead every couple of minutes, to
 			// choose it again, all night)
-			if (P.N[(int)N] > (N == ENeed::Hunger ? 0.85f : 0.96f) && Cur.Need[(int)N] <= 0.f
+			if (P.N[(int)N] > (N == ENeed::Hunger ? HungerOff : 0.96f) && Cur.Need[(int)N] <= 0.f
 				&& !(P.UnmetNeed == (int8_t)N && Time < P.UnmetUntil))
 			{
 				// whoever works where food is (the restaurant's, the café's, the fair's people) eats there, in the kitchen
 				if (N == ENeed::Hunger && Duty == P.Activity && P.bTown && P.Place >= 0)
 				{
-					const std::string& K = Places[P.Place].Kind;
-					if (K == "restaurant" || K == "cafe" || K == "fair_stall" || K == "kiosk" || K == "market")
+					auto FoodKind = [](const std::string& K)
+					{
+						return K == "restaurant" || K == "cafe" || K == "fair_stall" || K == "kiosk" || K == "market";
+					};
+					bool bFoodAhead = FoodKind(Places[P.Place].Kind);
+					// (and whoever is at a little duty before their shift there, the shutters before the kiosk opens: they
+					// eat at the counter in a moment, not off home and late for the shift)
+					for (const FDuty& D : P.Duties)
+					{
+						const float In = D.From - Hour;
+						bFoodAhead = bFoodAhead || (D.Place >= 0 && ((D.Days >> Weekday) & 1) && In >= 0.f && In < 0.75f && FoodKind(Places[(size_t)D.Place].Kind));
+					}
+					if (bFoodAhead)
 					{
 						P.N[(int)ENeed::Hunger] = 0.15f;
 						return false;
@@ -4126,6 +4143,16 @@ namespace LyudPeople
 				{
 					End = D.To;
 					bEndNow = InHours(D.From - 0.3f, D.To, Hour);
+				}
+			}
+			// (and of today: the fair's crew vends till 22:12 on Saturday and 21:12 on Sunday; Saturday's row, first, held
+			// them at their tents on Sunday an hour past their shift)
+			for (const FDuty& D : P.Duties)
+			{
+				if (D.Activity == Activities[Duty].Id && ((D.Days >> Weekday) & 1) && InHours(D.From - 0.3f, D.To, Hour))
+				{
+					End = D.To;
+					break;
 				}
 			}
 			float Left = End - Hour;
@@ -4859,8 +4886,17 @@ namespace LyudPeople
 				P.bCycleWait = true;
 				P.State = EState::Doing;
 				P.Pose = EPose::Stand;
-				P.Pos = Sl.Approach;
-				P.Yaw = PeopleSimYawTo(Sl.Approach, Sl.Pos);
+				// not all on the gate's one spot: a loose line outside it, three abreast, each seat's rider at their own place in it
+				{
+					V3 Out = Sl.Approach - Places[(size_t)P.Place].Portal;
+					Out.Z = 0.f;
+					const float OutLen = Out.Len2D();
+					Out = OutLen > 0.1f ? Out * (1.f / OutLen) : V3(1.f, 0.f, 0.f);
+					const int N = std::max(0, Sl.Seat);
+					const float Back = 0.5f + 0.75f * (float)(N / 3), Lat = 0.7f * (float)(N % 3 - 1);
+					P.Pos = Sl.Approach + Out * Back + V3(-Out.Y * Lat, Out.X * Lat, 0.f);
+				}
+				P.Yaw = PeopleSimYawTo(P.Pos, Places[(size_t)P.Place].Portal);
 				// the wait is not the go: time for the stop to come and one whole go after it
 				P.Until = std::max(P.Until, Time + A.CycleRun + A.CycleStand + A.CycleRun + 2.0);
 				return;
@@ -5059,7 +5095,8 @@ namespace LyudPeople
 			for (const int SI : Pl.Slots)
 			{
 				const FSlot& Sl = Slots[SI];
-				if (SI == P.Slot || !Sl.Free(P.Id) || (Pl.Kind == "snow" && Sl.SnowJob < 0))
+				// (a friend's spot at the weekend fair is kept for the friend the game orders there: nobody wanders onto it)
+				if (SI == P.Slot || !Sl.Free(P.Id) || (Pl.Kind == "snow" && Sl.SnowJob < 0) || (Pl.Kind.size() == 5 && Pl.Kind == "wfair" && Sl.Kind == "friend_spot"))
 				{
 					continue;
 				}
@@ -6467,7 +6504,7 @@ namespace LyudPeople
 		}
 	}
 
-	bool FWorld::Order(int Person, const std::string& Activity, const std::string& PlaceId)
+	bool FWorld::Order(int Person, const std::string& Activity, const std::string& PlaceId, const V3* Near)
 	{
 		if (Person < 0 || Person >= (int)People.size())
 		{
@@ -6491,7 +6528,7 @@ namespace LyudPeople
 			{
 				continue;
 			}
-			const float D = (Slots[S].Approach - Where(P)).Len2D() - (Slots[S].Tag == P.ClubSeat ? 1000.f : 0.f);
+			const float D = (Slots[S].Approach - (Near ? *Near : Where(P))).Len2D() - (Slots[S].Tag == P.ClubSeat ? 1000.f : 0.f);
 			if (D < BestD)
 			{
 				BestD = D;

@@ -26,6 +26,14 @@ from `Content/City/sound_alias.json` (the audit says which have a sound of their
 - Festival (`/Game/Audio/Festival`): `firework_launch` (2), `firework_boom` (3), `firecrackers` (2), `cheer`,
   `bonfire_loop` (loop), `drums_loop` (loop), `bells`, `crowd_loop` (loop). Section 2's stand-ins for these go once
   imported. (`MU_festival` is music and still wants the paid generator.)
+- Town stand-ins, `tools/town_sounds.py` (2026-12-11; 23 ids, recipes and sidecars committed, **the wavs are not**: make
+  them on the Mac with `python3 tools/town_sounds.py`, listen, then commit and import with `IMPORT_ONLY=audio/sfx/city/`).
+  Replaces unrelated stand-ins: `stamp_thump`, `drawer_slide`, `chess_piece`, `ball_bounce`, `hanger_clink`, `mat_thud`,
+  `dart_thud`, `billiard_click`, `air_rifle`, `slide_click`, `scale_clunk`, `paper_tear`, `sheets_rustle`, `board_flap`,
+  `morse_beep` (3 takes each), `tv_hiss`, `camera_flash`, `wind_soft` (2), `washer_hum`, `dryer_hum` (1), `clock_tick`
+  (an 8 s loop). New: `tannoy_chime` (2; the store's tone `store_floor`) and `radio_wall` (a 30 s loop; the flats' tone
+  `flat_radio`, `tone_by` "residential"). `--check` re-measures level, DC, clicks and loop seams. Their old stand-ins
+  stay in `Content/City/sound_alias.json` until the import; then drop the lines `silent_sounds_audit.py` names.
 - The bicycle rounds (`/Game/Audio/Rounds`, `tools/rounds_sounds.py`; import with `IMPORT_ONLY=audio/sfx/rounds/`):
   `door_bell` (2: a flat's trembler bell heard from the landing), `paper_land` (3: a folded paper on concrete, on a mat,
   off the door's panel). Played by `ULyudRounds`; their stand-ins (`lift_ding`, `food_wrap`) go from

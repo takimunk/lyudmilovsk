@@ -1,6 +1,7 @@
 #include "UI/LyudQuests.h"
 #include "People/LyudCircles.h"
 #include "People/LyudTownRumours.h"
+#include "People/LyudFriends.h"
 #include "People/LyudHandOff.h"
 #include "UI/LyudDayLog.h"
 
@@ -354,6 +355,8 @@ void ULyudQuests::Notify(const UObject* WorldContext, FName Event, const FString
 	ULyudTownRumours::OnGameEvent(WorldContext, Event, Target);
 	// a deed of a circle's kind done beside its meeting (docs/circles.md)
 	ULyudCircles::OnGameEvent(WorldContext, Event, Target);
+	// a friend with him at the fair cheers his prize (docs/weekend_fair.md "With a friend")
+	ULyudFriends::OnGameEvent(WorldContext, Event, Target);
 }
 
 void ULyudQuests::Initialize(FSubsystemCollectionBase& Collection)

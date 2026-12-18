@@ -576,6 +576,46 @@
     "music.radio.news.autumn.3"
    ]
   },
+  "news_days": [
+   {
+    "days": "fri",
+    "keys": [
+     "music.radio.wfair.fri.1",
+     "music.radio.wfair.fri.2"
+    ]
+   },
+   {
+    "days": "sat",
+    "bulletins": [
+     0,
+     1
+    ],
+    "keys": [
+     "music.radio.wfair.sat.1",
+     "music.radio.wfair.sat.2"
+    ]
+   },
+   {
+    "days": "sat",
+    "bulletins": [
+     2
+    ],
+    "keys": [
+     "music.radio.wfair.sat_eve.1",
+     "music.radio.wfair.sat_eve.2"
+    ]
+   },
+   {
+    "days": "sun",
+    "bulletins": [
+     0,
+     1
+    ],
+    "keys": [
+     "music.radio.wfair.sun.1"
+    ]
+   }
+  ],
   "requests": [
    "music.radio.req.1",
    "music.radio.req.2",

@@ -1,0 +1,19 @@
+{
+ "id": "air_rifle",
+ "kind": "sfx",
+ "file": "audio/sfx/city/air_rifle_02.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "air_rifle",
+ "seed": 8192,
+ "seconds": 1.5,
+ "sha256": "55363957bc86ee883fbd4d5e78be3ff0dec482691defea70f9e0ee2c6aada574",
+ "loop": false,
+ "levels": {
+  "peak_db": -4.5,
+  "rms_db": -23.73,
+  "active_rms_db": -20.45,
+  "dc": 0.0
+ },
+ "replaces": "stand-in sail_start_clap",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

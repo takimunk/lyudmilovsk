@@ -46,6 +46,9 @@ MAP = os.path.join(CONTENT, "UI", "map.json")
 PEOPLE_FILES = (os.path.join(CONTENT, "PeopleData", "people.json"), os.path.join(CONTENT, "PeopleData", "townsfolk.json"))
 # what a quest's `photo <target>` may be besides a map place: the dog Maru, a resident's key (photo_subjects)
 PHOTO_ANIMALS = ("maru",)
+# the weekend fair's sights a sharp frame tells of (ULyudPhoto::TellPlaces, ALyudFunfair::PhotoSights; docs/weekend_fair.md
+# "Photographs"): the lit lane in the evening, the chain swing running, a swing boat at the top, a face in the photo board
+PHOTO_FAIR = ("wfair_lights", "wfair_chain", "wfair_boats", "wfair_board")
 FESTIVALS = os.path.join(CONTENT, "PeopleData", "festivals.json")
 RUMOURS = os.path.join(CONTENT, "PeopleData", "rumours.json")   # the talk of the town's kinds (tools/rumours/rumours.py)
 LANGS = ("ru", "en", "ja")
@@ -72,6 +75,8 @@ QUEST_EVENTS = ("do", "win", "visit", "get", "use", "have", "wear", "reach", "ta
 # (photo <map place | maru | resident key>: a sharp developed frame taken there, or of the dog, or of that resident)
 # the telescopes' own quest event (ULyudTelescope, docs/telescopes.md): observe <sight> | jupiter_night
 QUEST_EVENTS += ("observe",)
+# bring <item>@<resident key>: the item handed to a resident in a talk (docs/town_talk.md; the open wall flats' errands)
+QUEST_EVENTS += ("bring",)
 # the motor ship's cruise (ULyudCruise, docs/ship.md): cruise_event aboard | ashore | overboard | <programme event id> (it began
 # while the hero is aboard: cruise_event concert1, cruise_event isl_birds...)
 QUEST_EVENTS += ("cruise_event",)
@@ -88,8 +93,9 @@ ACT_FIELDS = ("prompt", "minutes", "price", "lines", "pose", "sound", "event", "
 UNTIL_NAMES = ("cruise_event",)
 # screens of other systems an act may open instead of its page ("open"; ULyudCityThings::OnOpen): the library's classics, the
 # photo studio's counter service, the darkroom where the hero develops his own film, the photo club's monthly contest (its
-# table: hand a print in, hear the result) and the wall of its winners (Private/Photo/LyudPhoto.cpp, docs/photo.md)
-OPEN_SCREENS = ("books", "piano", "photo_lab", "photo_darkroom", "photo_contest", "photo_wall",
+# table: hand a print in, hear the result) and the wall of its winners (Private/Photo/LyudPhoto.cpp, docs/photo.md), the
+# weekend fair's photo board, where a passer-by takes the hero with his own camera (photo_pose, docs/weekend_fair.md)
+OPEN_SCREENS = ("books", "piano", "photo_lab", "photo_darkroom", "photo_contest", "photo_wall", "photo_pose",
                 "poker")   # the ship's card table (ULyudShipPoker, docs/ship.md "Poker")
 # the beach's own quest event (ULyudBeach, docs/beach.md): beach shell | amber | skip3 | skip5 | skip_record | castle | swim ...
 QUEST_EVENTS += ("beach",)
@@ -169,6 +175,7 @@ OPEN_SCREENS += ("home",)
 # the fare is taken then, not by the act), a whole go gives the stamp wfair/<ride>
 OPEN_SCREENS += ("ride",)
 UNIT_TYPE = "promenade_unit"   # the promenade units' rooms (exports promenade_unit__<variant>.json)
+FLAT_TYPE = "wall_flat"        # the open wall flats' rooms (exports wall_flat__<variant>.json, docs/wall_flats.md)
 FOOTPRINT_SLACK = 3.0
 
 errors = []
@@ -472,8 +479,8 @@ def prop_rule(rules, kind, props):
 
 def photo_subjects():
     """The subjects a quest's `photo <target>` may name besides a place of map.json (Private/Photo/LyudPhoto.cpp sends the
-    event for a sharp developed frame of them): the dog Maru and every resident's key."""
-    out = set(PHOTO_ANIMALS)
+    event for a sharp developed frame of them): the dog Maru, the weekend fair's sights and every resident's key."""
+    out = set(PHOTO_ANIMALS) | set(PHOTO_FAIR)
     for path in PEOPLE_FILES:
         if os.path.exists(path):
             out |= {p["key"] for p in load(path).get("people", []) if p.get("key")}
@@ -1499,6 +1506,13 @@ def places(plan):
         out.append({"id": u["id"], "kind": u["kind"], "building": "unit_" + u["kind"], "front": ue_m(plan, u["door"]), "yaw": u["yaw"],
                     "staff": u.get("staff") or [], "name_ru": u.get("name_ru", ""), "name_en": u.get("name_en", ""),
                     "export": export, "w": w, "d": 6.0, "unit": 1})
+    for d in plan.get("wall_dwellings", []):
+        # an open wall flat (docs/wall_flats.md): wall_flat__<variant> (blender/city/buildings/wall_flat.py) behind the
+        # dwelling's bay, its origin at the dwelling's "front"; rules name its things as wall_flat/<thing id>
+        export = building_export(FLAT_TYPE, d["variant"]) if d.get("variant") and d.get("front") else None
+        if export:
+            out.append({"id": d["id"], "kind": "wall_flat", "building": FLAT_TYPE, "front": ue_m(plan, d["front"]), "yaw": d["yaw"],
+                        "staff": [], "name_ru": "", "name_en": "", "export": export, "w": 7.5, "d": 5.2})
     for m in plan.get("street_machines", []):
         # a street machine (the soda-water automats, docs/soda_machines.md): a building type of its own on no plot, its
         # origin at the plan's "front" (the paving in front of it); rules name its things <type>/<thing id>
@@ -1527,6 +1541,7 @@ def extra_places():
 
 def all_plot_ids(plan):
     return {p["id"] for p in plan["plots"]} | {u["id"] for u in plan.get("promenade_units", [])} | {e["id"] for e in extra_places()} | \
+        {d["id"] for d in plan.get("wall_dwellings", []) if d.get("variant")} | \
         {m["id"] for m in plan.get("street_machines", [])} | set(CONTENT_EXTRA["places"])
 
 
@@ -2483,6 +2498,8 @@ def check_quests(quests, acts, strings, items, plot_ids, map_places, existing_id
                     err("quest %s: visit %s: no such plot" % (qid, tgt))
                 if ev in ("get", "use", "have", "wear") and not (any(i.startswith(pref) for i in items) if pref is not None else tgt in items):
                     err("quest %s: %s %s: unknown item" % (qid, ev, tgt))
+                if ev == "bring" and (tgt.count("@") != 1 or tgt.split("@")[0] not in items or tgt.split("@")[1] not in photo_subjects()):
+                    err("quest %s: bring %s: wants <item>@<resident key of townsfolk.json>" % (qid, tgt))
                 if ev == "reach" and tgt not in map_places:
                     err("quest %s: reach %s: not a map place" % (qid, tgt))
                 if ev == "photo" and tgt not in map_places and tgt not in photo_of:
@@ -2497,8 +2514,8 @@ def check_quests(quests, acts, strings, items, plot_ids, map_places, existing_id
 
 def dev_points(points, things, plan, strings, gen_strings):
     """Developer mode: a teleport in front of a thing a content file names ("dev_points": {"<id>": {"thing": "<plot>/<id>",
-    "name": "<string key>"[, "time": "HH:MM"]}}), "city.pt.<id>" in the interiors group, the clock an hour after the thing
-    opens (or its "time"). For a small
+    "name": "<string key>"[, "time": "HH:MM"][, "behind": true]}}), "city.pt.<id>" in the interiors group, the clock an hour after
+    the thing opens (or its "time"); "behind": behind the thing facing its way (a bench at a table). For a small
     mechanic on one thing that no quest stage reaches (docs/city_interiors.md "Coins, scales and strips")."""
     pf = plan["portal_face_y"] / 100.0
     by_id = {t["id"]: t for t in things}
@@ -2516,8 +2533,14 @@ def dev_points(points, things, plan, strings, gen_strings):
             err("dev point %s: string %s is missing" % (pid, pt["name"]))
             continue
         floor = thing_floor(t, floors_of.get(t["plot"], []))
-        p = step([t["ue"][0] / 100.0, t["ue"][1] / 100.0, floor / 100.0], t["yaw"], 1.2 if t["kind"] not in ("seat", "bed") else 0.9)
-        yaw = (t["yaw"] + 180.0) % 360.0
+        d = 1.2 if t["kind"] not in ("seat", "bed") else 0.9
+        if pt.get("behind"):
+            # behind the thing, facing the way it faces: a bench at a table (in front of it is the table's top)
+            p = step([t["ue"][0] / 100.0, t["ue"][1] / 100.0, floor / 100.0], t["yaw"], -d)
+            yaw = t["yaw"] % 360.0
+        else:
+            p = step([t["ue"][0] / 100.0, t["ue"][1] / 100.0, floor / 100.0], t["yaw"], d)
+            yaw = (t["yaw"] + 180.0) % 360.0
         tid = "city.pt." + pid
         tp = {"id": tid, "group": "interiors", "name": "dev.tp." + tid, "x": round(p[0], 2), "y": round(p[1] - pf, 2),
               "z": round(floor, 1), "yaw": round(yaw - 360.0 if yaw > 180.0 else yaw, 1)}

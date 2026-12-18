@@ -112,6 +112,8 @@ static std::string TalkDetail(const std::string& Kind)
 	if (Kind == "job") return "@rumour.job.kiosk";
 	if (Kind == "tune") return "@music.tune.fur_elise";
 	if (Kind == "dance") return "@city.dnc.p.lan";      // a partner at the Vaults' dances (docs/dances.md)
+	if (Kind == "ride") return "@rumour.ride.chain";    // the weekend fair's rides and games (docs/weekend_fair.md "In the town")
+	if (Kind == "prize") return "@rumour.prize.rings";
 	return std::string();
 }
 
@@ -403,6 +405,44 @@ int main(int Argc, char** Argv)
 	CHECK(BadArgs == 0, "every template's placeholders have arguments (%d short, first %s)", BadArgs, FirstBadArgs.c_str());
 	CHECK(Unfilled == 0, "every line renders with nothing left over (%d)", Unfilled);
 	CHECK(RoundTrip == 0, "every issue survives Pack/Unpack for the save (%d do not)", RoundTrip);
+	// the weekend fair (docs/weekend_fair.md "In the town"): the holidays page carries the day's fair line on Friday (it goes up),
+	// Saturday and Sunday (open) and Monday (gone), none from Tuesday to Thursday, and the next wording each week
+	{
+		static const char* const Dow[7] = { "mon", "tue", "wed", "thu", "fri", "sat", "sun" };
+		int Right = 0, Wrong = 0, Stray = 0, Repeat = 0, Due = 0;
+		std::map<int, std::string> LastOf;
+		for (const FIssue& I : All)
+		{
+			const int Wd = LyudFest::Weekday(I.Date);
+			const bool bDue = Wd == 0 || Wd >= 4;
+			Due += bDue ? 1 : 0;
+			int N = 0;
+			std::string Got;
+			for (const FPage& P : I.Pages)
+			{
+				for (const FLine& L : P)
+				{
+					if (L.Key.rfind("paper.wfair.", 0) == 0)
+					{
+						N++;
+						Got = L.Key;
+					}
+				}
+			}
+			if (!bDue)
+			{
+				Stray += N;
+				continue;
+			}
+			if (N == 1 && I.Pages.size() == 4 && Got.rfind(std::string("paper.wfair.") + Dow[Wd] + ".", 0) == 0 && std::count_if(I.Pages[3].begin(), I.Pages[3].end(), [&](const FLine& L) { return L.Key == Got; }) == 1) Right++;
+			else Wrong++;
+			if (LastOf.count(Wd) && LastOf[Wd] == Got) Repeat++;
+			LastOf[Wd] = Got;
+		}
+		CHECK(Due > 400 && Right == Due && Stray == 0, "the weekend fair's line of the day on Fridays to Mondays, on the holidays page, never Tuesday to Thursday (%d of %d, %d wrong, %d stray)",
+			Right, Due, Wrong, Stray);
+		CHECK(Repeat == 0, "the fair's line of a weekday changes from week to week (%d repeats)", Repeat);
+	}
 	int Fest = 0;
 	for (const auto& K : FrontKinds) Fest += (K.first.find("fest") != std::string::npos) ? K.second : 0;
 	CHECK(Fest >= 20, "festivals make the front page through the year (%d days)", Fest);

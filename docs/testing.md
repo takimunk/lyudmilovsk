@@ -25,7 +25,8 @@ Setup: `clang++`, `python3` (PIL for `underwater.bed`), and the two LFS worlds t
    treats as errors, so a shadowed local in a model source fails here before it costs a Mac build. Every `run.sh` takes
    extra flags from `EXTRA_CXXFLAGS` (`EXTRA_CXXFLAGS=-g tools/peoplesim/run.sh test`); `--no-werror` drops `-Werror`.
 2. **The generators** whose output is committed and reproducible here: `city_plan.py`, `academ_fountain.py`,
-   `academ_wires.py`, `restaurant/seats.py`, `town/town_life.py --addons` (the post-steps over the committed town; the seeded town itself is never made again), `barks/build_barks.py` (and its PROBLEM lines: a
+   `academ_wires.py`, `restaurant/seats.py`, `city/plot_perf_audit.py --check` (the perf audit per plot,
+   `docs/audits/plot_perf.md`: fails on a hard budget too), `town/town_life.py --addons` (the post-steps over the committed town; the seeded town itself is never made again), `barks/build_barks.py` (and its PROBLEM lines: a
    condition no townsperson can meet), the string scripts (`restaurant/strings.py`, `lobby_strings.py`,
    `smoking_strings.py`, `characters/nao_strings.py`). Each is run and its committed output must not change; a changed
    output means the committed file is stale (or the generator changed and the data was not regenerated). The tree is put

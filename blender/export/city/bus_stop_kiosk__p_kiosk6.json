@@ -428,9 +428,85 @@
  ],
  "light_tex": 64,
  "notes": [],
+ "dress": [
+  {
+   "id": "stop_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 202,
+   "bounds": [
+    [
+     -1.895,
+     2.48,
+     -0.001
+    ],
+    [
+     0.04,
+     4.2,
+     0.95
+    ]
+   ]
+  },
+  {
+   "id": "stop_mittens",
+   "when": {
+    "months": [
+     1,
+     2,
+     12
+    ],
+    "chance": 0.5
+   },
+   "tris": 172,
+   "bounds": [
+    [
+     -2.103,
+     3.85,
+     0.45
+    ],
+    [
+     -1.81,
+     4.042,
+     0.477
+    ]
+   ]
+  },
+  {
+   "id": "seller_fan",
+   "when": {
+    "weather": [
+     "warm"
+    ],
+    "months": [
+     6,
+     7,
+     8
+    ],
+    "open": true
+   },
+   "tris": 386,
+   "bounds": [
+    [
+     0.8,
+     2.587,
+     0.96
+    ],
+    [
+     1.033,
+     2.816,
+     1.296
+    ]
+   ]
+  }
+ ],
  "tris": {
   "shell": 612,
   "detail": 3138,
-  "windows": 8
+  "windows": 8,
+  "dress": 760
  }
 }

@@ -161,6 +161,8 @@ def check_targets(data, plan, places):
                 note("targets", "%s: its lift names %s, which is no thing" % (t["id"], to))
     map_ids = {p["id"] for p in load(I.MAP)["places"]}
     plot_ids = set(places) | {p["id"] for p in plan["plots"]}
+    # the people's own places (the weekend fair's lane P-WFAIR: a place of the town's life, no plot of the plan)
+    plot_ids |= {p["id"] for p in load(os.path.join(I.CONTENT, "PeopleData", "town_places.json")).get("places", [])}
     dw = {d["id"] for d in plan["wall_dwellings"]}
     # teleports and quest objectives naming a plot or a thing
     for p in glob.glob(os.path.join(I.CONTENT, "Dev", "teleports", "*.json")):

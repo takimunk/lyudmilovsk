@@ -1,0 +1,19 @@
+{
+ "id": "tv_hiss",
+ "kind": "sfx",
+ "file": "audio/sfx/city/tv_hiss_01.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "tv_hiss",
+ "seed": 8301,
+ "seconds": 4.0,
+ "sha256": "9d05898ce0f06c9a024dee29bc3179e93db1a64ba773cd1cc1bf49414dc204c5",
+ "loop": false,
+ "levels": {
+  "peak_db": -11.0,
+  "rms_db": -25.13,
+  "active_rms_db": -25.02,
+  "dc": 0.0
+ },
+ "replaces": "stand-in radio_static",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

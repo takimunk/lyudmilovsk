@@ -23,7 +23,9 @@ namespace LyudTownChat { struct FData; struct FTalk; }
  * and their family's outing. Nothing is shown as a number: a friend waves first from across the street, calls him by the
  * nickname they gave him, comes to sit with him when he sits on a bench and tells him about their day; the ten open-home hosts
  * invite him to tea by letter (he sits at their table: three things to talk about, the tea served, a gift if he brought one);
- * a close friend's family invites him to their weekend outing. The diary's «Люди» pages say what he knows of each.
+ * a close friend's family invites him to their weekend outing; a friend asks him to the weekend fair (docs/weekend_fair.md
+ * "With a friend": met at the cash booth, the lane side by side, the next seat on the rides, a candy apple at the long table;
+ * LyudFriendsFair.cpp). The diary's «Люди» pages say what he knows of each.
  *
  * The rules are the engine-free LyudFriends::FModel (Private/People/Friends.*, tests in tools/mannersim/run.sh friends); the
  * data is Content/PeopleData/friends.json and the words Content/Localization/friends (tools/friends/build_friends.py); the
@@ -102,6 +104,10 @@ public:
 	/** What the nearest townsperson would say now: whether they'd talk, the greeting, the topics, the question back. */
 	FString DevTalkReport();
 	void DevInvites();
+	/** A friend's weekend fair for now (Key empty: the closest friend the life has): they wait by the cash booth. */
+	bool DevFairNow(const FString& Key);
+	/** A game event (ULyudQuests::Notify passes each): a prize of his at the fair is cheered by the friend with him. */
+	static void OnGameEvent(const UObject* WorldContext, FName Event, const FString& Target);
 	/** Where to stand for a host's tea: in front of the chair at their table (false: no such host). */
 	bool TeaStand(const FString& HostId, FTransform& Out) const;
 
@@ -136,6 +142,11 @@ private:
 	/** A holiday's gathering: a friend near him there waves and they keep the holiday together (once a day each). */
 	void TickFestival(AHeroCharacter* Hero);
 	void TickVisits(AHeroCharacter* Hero);
+	/** The weekend fair with a friend (LyudFriendsFair.cpp): once a second while one is due or on. */
+	void TickFair(AHeroCharacter* Hero);
+	void EndFair(bool bBye);
+	/** The friends who can come to the fair (a body in the life, no weekend duty), for the invitations. */
+	void FairFriends(TArray<FString>& Out) const;
 	void TickTeaChair(AHeroCharacter* Hero);
 	void TickOffer(AHeroCharacter* Hero, APlayerController* PC);
 	void TickMode(APlayerController* PC, float DeltaTime);
@@ -183,6 +194,21 @@ private:
 	float NearClock = 0.f;
 	float OfferClock = 0.f;
 	float BenchClock = 0.f;
+	/** The weekend fair with a friend: whose (key, person id; empty none), met at the cash booth yet, the hour it ends, where
+	 *  the friend was last sent to keep by him, the lines' clock, what was said once, whether he rides / sits at the table. */
+	FString FairKey;
+	int32 FairPerson = -1;
+	bool bFairMet = false;
+	bool bFairEve = false;
+	float FairUntil = 0.f;
+	float FairClock = 0.f;
+	FVector FairAskedAt = FVector(FLT_MAX);
+	float FairNextLine = 0.f;
+	bool bFairLights = false;
+	bool bFairApple = false;
+	bool bFairTable = false;
+	bool bFairRode = false;
+	FString FairRide;
 	/** Seated on a city thing: the chair is matched to the hosts' twice a second (strings are built for it), not every frame. */
 	float TeaChairClock = 0.f;
 	/** Person ids by key, looked up once (the life's ids don't change in a session). */
