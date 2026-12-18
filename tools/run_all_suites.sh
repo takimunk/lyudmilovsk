@@ -154,6 +154,8 @@ printf '%-34s %-4s %6s  %s\n' "row" "" "time" "result"
 # --- 1. the host suites (tools/*/run.sh), every mode -----------------------------------------------------------------
 grid_suite animalsim.test           - bash tools/animalsim/run.sh test
 grid_suite animalsim.day            - bash tools/animalsim/run.sh day 6 2
+suite wolfsim.test                 - bash tools/wolfsim/run.sh test
+suite wolves_map.check            - python3 tools/wolves/wolves_map.py --check
 suite atonsim.test                - bash tools/atonsim/run.sh test
 suite photosim.test               - bash tools/photosim/run.sh test
 suite audiosim.test               - bash tools/audiosim/run.sh test

@@ -188,6 +188,7 @@ namespace
 		FName Sleep = TEXT("Sleep"), Groom = TEXT("Groom"), Crouch = TEXT("Crouch"), Pounce = TEXT("Pounce"), Hiss = TEXT("Hiss");
 		FName Climb = TEXT("Climb"), Perch = TEXT("Perch"), Rub = TEXT("Rub"), Bark = TEXT("Bark"), PlayBow = TEXT("PlayBow");
 		FName Play = TEXT("Play"), Beg = TEXT("Beg"), SniffHand = TEXT("SniffHand"), Petted = TEXT("Petted"), RollOver = TEXT("RollOver");
+		FName Howl = TEXT("Howl"), HowlStand = TEXT("HowlStand");
 	};
 
 	const FClipNames& ClipNames()
@@ -691,6 +692,9 @@ FName AAnimalActor::ClipFor(EAnimalActivity A) const
 	case EAnimalActivity::Petted: return Clip(N.Petted) ? N.Petted : N.Sit;
 	case EAnimalActivity::RollOver: return Clip(N.RollOver) ? N.RollOver : N.Rest;
 	case EAnimalActivity::Lap: return N.Sleep;
+	// a wolf (blender/animals/gaits.py: Wolf only); another breed made to howl sits up or watches
+	case EAnimalActivity::Howl: return Clip(N.Howl) ? N.Howl : N.Sit;
+	case EAnimalActivity::HowlStand: return Clip(N.HowlStand) ? N.HowlStand : (Clip(N.Howl) ? N.Howl : N.Watch);
 	default: return N.Idle;
 	}
 }

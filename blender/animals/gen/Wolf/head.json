@@ -1,0 +1,17 @@
+{
+ "note": "the laika's hand-read eye and mouth line (gen/Laika/head.json) through wolf_from_laika.py's warp; read it anew by hand if a generated model.glb takes the body's place",
+ "eye": [
+  0.5662,
+  0.9743
+ ],
+ "mouth": [
+  [
+   0.5701,
+   0.8681
+  ],
+  [
+   0.6574,
+   0.8565
+  ]
+ ]
+}

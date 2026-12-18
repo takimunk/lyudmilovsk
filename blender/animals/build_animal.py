@@ -1107,6 +1107,8 @@ def main():
     for ci in range(ncoats):
         if gen_px is not None and ci == 0:
             rgb = gen_px.copy()
+        elif gen_px is not None and CO.regrade(BREED, ci, gen_px) is not None:
+            rgb = CO.regrade(BREED, ci, gen_px)
         else:
             rgb = np.zeros((TEX, TEX, 3))
             rgb[m] = CO.paint(BREED, ci, At, scale)

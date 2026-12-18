@@ -1,0 +1,23 @@
+{
+ "id": "wolf_chorus",
+ "variant": 3,
+ "kind": "sfx",
+ "file": "audio/sfx/wolves/wolf_chorus_03.wav",
+ "endpoint": "fal-ai/elevenlabs/sound-effects/v2",
+ "request": {
+  "output_format": "mp3_44100_192",
+  "prompt_influence": 0.45,
+  "text": "A wolf pack chorus howling together at night: several wolves of different pitches join one after another, long overlapping harmonious howls, a few short yips of young wolves, outdoors in open hills under the moon, natural reverb, beautiful and eerie, no music, no wind",
+  "duration_seconds": 15.0
+ },
+ "hash": "cfbf3ffc2bd7",
+ "fal_request_id": "01a28a93-e93c-7950-93b3-ecaf8a83d3d1",
+ "seed": null,
+ "source_url": "https://v3b.fal.media/files/b/0ab6f3d0/MbQ6PPl7P2-illkiJ6xBA_sound_effect.mp3",
+ "created": "2026-12-18T19:14:34Z",
+ "postprocess": "afconvert -> 48 kHz mono; silence trimmed (-45 dB), 5/40 ms fades; peak -6 dBFS",
+ "sha256": "77bad14394cc969fa53c0db6cc343cca795b09e2497dd59a0104c0b123504e09",
+ "seconds": 14.09,
+ "license": "Generated with ElevenLabs Sound Effects v2 through fal.ai on a paid account (commercial use granted to the requester); released by the project under CC BY 4.0.",
+ "group": "wolves"
+}

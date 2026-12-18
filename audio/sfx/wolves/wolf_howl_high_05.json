@@ -1,0 +1,23 @@
+{
+ "id": "wolf_howl_high",
+ "variant": 5,
+ "kind": "sfx",
+ "file": "audio/sfx/wolves/wolf_howl_high_05.wav",
+ "endpoint": "fal-ai/elevenlabs/sound-effects/v2",
+ "request": {
+  "output_format": "mp3_44100_192",
+  "prompt_influence": 0.45,
+  "text": "A single young female grey wolf howling at night: one long high, clear, haunting howl gliding up and down in pitch, pure tone, outdoors over a moonlit valley, natural open-air reverb, no wind, no other animals, no music",
+  "duration_seconds": 7.0
+ },
+ "hash": "f814ed7ec95e",
+ "fal_request_id": "01a28a93-621a-76f3-9c52-a49344672714",
+ "seed": null,
+ "source_url": "https://v3b.fal.media/files/b/0ab6f3cc/oDm5EDR6U_IwIqSxoZ7UA_sound_effect.mp3",
+ "created": "2026-12-18T19:13:58Z",
+ "postprocess": "afconvert -> 48 kHz mono; silence trimmed (-45 dB), 5/40 ms fades; peak -6 dBFS",
+ "sha256": "bd4893fea297f9262a2f842200e7f670da07504a5ef2038a5a679bd52583bc7d",
+ "seconds": 5.25,
+ "license": "Generated with ElevenLabs Sound Effects v2 through fal.ai on a paid account (commercial use granted to the requester); released by the project under CC BY 4.0.",
+ "group": "wolves"
+}

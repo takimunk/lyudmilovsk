@@ -794,6 +794,40 @@ class Library:
                 return p
             loop("Beg", 3.0, beg)
 
+            if self.r.b.get("name") == "Wolf":
+                # Howl: sitting, the neck stretched up and the muzzle ~55 degrees over the horizon, the lips rounded
+                # (the jaw a little open), the ears half back, the throat working (a slow vibrato in the jaw and the
+                # neck). The game holds it for as long as the howl's sound lasts and goes back to Sit between howls,
+                # so the loop is short and even (no breath in it).
+                def howl_head(p, t, base_neck, base_head):
+                    w = 2 * math.pi * t / 2.0
+                    p["neck_pitch"] = base_neck + 0.03 * math.sin(w)
+                    p["head_pitch"] = base_head + 0.02 * math.sin(w * 2.0)
+                    p["head_yaw"] = 0.04 * math.sin(w * 0.5)
+                    p["jaw"] = 0.26 + 0.05 * math.sin(w * 3.0)
+                    p["ears"] = dict(l=[0.3, 0.05, 0.0], r=[0.3, 0.05, 0.0])
+                    p["spine_flex"] = p.get("spine_flex", 0.0) + 0.01 * math.sin(w)
+                    return p
+
+                def howl(t):
+                    p = copy_pose(sit)
+                    p["pitch"] = sit["pitch"] - 0.08            # the chest lifted a little more
+                    howl_head(p, t, 0.66, 0.46)
+                    p["tail_lift"], p["tail_curl"], p["tail_wave"] = -0.35, 0.1, 0.0
+                    return p
+                loop("Howl", 2.0, howl)
+
+                # HowlStand: the same standing square, the front feet a little forward, the tail down
+                def howl_stand(t):
+                    p = copy_pose(stand)
+                    p["offset"] = (-0.01 * size, 0.0, 0.0)
+                    for leg in ("LF", "RF"):
+                        p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([0.03 * size, 0, 0])
+                    howl_head(p, t, 0.92, 0.84)
+                    p["tail_lift"], p["tail_curl"], p["tail_wave"] = -0.15, 0.0, 0.0
+                    return p
+                loop("HowlStand", 2.0, howl_stand)
+
     def sample(self, name, fps=30):
         T, looped, fn = self.clips[name]
         n = int(round(T * fps))

@@ -147,6 +147,10 @@ for them).
 `lyud.Animals.DumpDay [hour hours csv]`, `lyud.Animals.Scare [m]`; `Animal.Spawn <Breed> [coat] [activity] [x y z [yaw]]`
 (a body alone, for looking at the models).
 
+## Wolves
+
+The North's wolf pack (breed Wolf, the same bodies and clips, its own life and voices): [wolves.md](wolves.md).
+
 ## Maru, the club's dog
 
 Dima's own dog (2026-10-26; his sheet and the photo of her collar in `blender/animals/gen/Maru/ref/`). She is the

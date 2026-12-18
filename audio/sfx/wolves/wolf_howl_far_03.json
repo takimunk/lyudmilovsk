@@ -1,0 +1,23 @@
+{
+ "id": "wolf_howl_far",
+ "variant": 3,
+ "kind": "sfx",
+ "file": "audio/sfx/wolves/wolf_howl_far_03.wav",
+ "endpoint": "fal-ai/elevenlabs/sound-effects/v2",
+ "request": {
+  "output_format": "mp3_44100_192",
+  "prompt_influence": 0.45,
+  "text": "A lone wolf howling far away across forested hills on a still night, long melancholy howl, faint and distant, echoing softly off the hills, quiet night air, no other sounds, no music",
+  "duration_seconds": 9.0
+ },
+ "hash": "4faa45222a7d",
+ "fal_request_id": "01a28a93-a3ef-7063-aa83-62fc3f28130d",
+ "seed": null,
+ "source_url": "https://v3b.fal.media/files/b/0ab6f3ce/d8k5YDqJkoGZD8E3GAZSF_sound_effect.mp3",
+ "created": "2026-12-18T19:14:15Z",
+ "postprocess": "afconvert -> 48 kHz mono; silence trimmed (-45 dB), 5/40 ms fades; peak -6 dBFS",
+ "sha256": "cdb508e15cc1cc31d2982dc458cda162d34cc56b573257eb8d31df1bcf324105",
+ "seconds": 7.05,
+ "license": "Generated with ElevenLabs Sound Effects v2 through fal.ai on a paid account (commercial use granted to the requester); released by the project under CC BY 4.0.",
+ "group": "wolves"
+}
