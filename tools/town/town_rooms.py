@@ -645,6 +645,8 @@ class Room:
                     more = {}
                     if seated:
                         tid, h = self.seat_thing(key)
+                        if h < 0.2:
+                            continue        # a floor cushion (the library's top pods): the hero's, no chair for a seated pose
                         more["height"] = h
                         if tid:
                             more["thing"] = tid

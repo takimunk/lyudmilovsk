@@ -169,7 +169,7 @@ MANNER_ROWS = [
     '{"id": "wave", "poses": ["stand"], "doing": ["wfair_vend"], "at": %s, "seconds": [3, 5], "weight": 1.5, "cooldown": 50}' % json.dumps(TENTS_GOODS),
     '{"id": "point_sky", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["P-WFAIR-BALLOON"], "outdoors": 1, "seconds": [3, 5], "weight": 0.4, "cooldown": 900}',
     # the cash booth: tickets torn off and put down, the way to the rides pointed out, an eye on the clock
-    '{"id": "dominoes", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_cash"], "seconds": [2.4, 3.2], "weight": 4.0, "cooldown": 8}',
+    '{"id": "dominoes", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_cash"], "seconds": [3.2, 4.4], "weight": 4.0, "cooldown": 8}',
     '{"id": "point", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_cash"], "seconds": [2, 4], "weight": 1.5, "cooldown": 30}',
     '{"id": "check_watch", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_cash"], "seconds": [3, 4], "weight": 0.8, "cooldown": 240}',
     # the games' barkers: calling people over, pointing at the cans and the wheel, a clap for whoever won

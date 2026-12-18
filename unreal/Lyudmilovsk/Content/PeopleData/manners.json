@@ -44,7 +44,7 @@
     {"id": "point", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_stall"], "seconds": [2, 4], "weight": 1.5, "cooldown": 40, "from": "weekend_fair"},
     {"id": "wave", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["P-WFAIR-SWEETS", "P-WFAIR-BALLOON"], "seconds": [3, 5], "weight": 1.5, "cooldown": 50, "from": "weekend_fair"},
     {"id": "point_sky", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["P-WFAIR-BALLOON"], "outdoors": 1, "seconds": [3, 5], "weight": 0.4, "cooldown": 900, "from": "weekend_fair"},
-    {"id": "dominoes", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_cash"], "seconds": [2.4, 3.2], "weight": 4.0, "cooldown": 8, "from": "weekend_fair"},
+    {"id": "dominoes", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_cash"], "seconds": [3.2, 4.4], "weight": 4.0, "cooldown": 8, "from": "weekend_fair"},
     {"id": "point", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_cash"], "seconds": [2, 4], "weight": 1.5, "cooldown": 30, "from": "weekend_fair"},
     {"id": "check_watch", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_cash"], "seconds": [3, 4], "weight": 0.8, "cooldown": 240, "from": "weekend_fair"},
     {"id": "wave", "poses": ["stand"], "doing": ["wfair_vend"], "at": ["wfair_game"], "seconds": [3, 6], "weight": 3.0, "cooldown": 20, "from": "weekend_fair"},

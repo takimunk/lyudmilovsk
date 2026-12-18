@@ -1700,6 +1700,11 @@ namespace LyudPeople
 		{
 			return false;
 		}
+		// (not aboard the motor ship: its decks are off the walk grid and the ship has its own company, tools/ship)
+		if (OffWalkGrid(A.Pos) || OffWalkGrid(J.Pos))
+		{
+			return false;
+		}
 		const float Yaw = N > 0 ? A.HuddleYaw : (IsSeated(A.Pose) ? A.Yaw : PursuitYawTo(A.Pos, J.Pos));
 		const V3 F = PursuitFwd(Yaw), R = PursuitSide(Yaw);
 		const double Minutes = 5.0 + 13.0 * PursuitUnit(PursuitMix((uint32_t)J.Id, (uint32_t)A.Id, (uint32_t)(int64_t)Time));
