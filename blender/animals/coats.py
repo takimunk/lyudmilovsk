@@ -112,6 +112,22 @@ def white_mask(A, chest=1.0, paws=1.0, muzzle=1.0, belly=1.0, tail_tip=0.0, extr
     return np.clip(m, 0, 1)
 
 
+def regrade(breed, coat, rgb):
+    """A wolf's other coats out of its generated one (linear RGB): pale silver, or dusky with the saddle near black. The
+    painted coats need clean UV islands, and a body taken back out of Unreal has a few faces stretched across them.
+    Saturated amber (the irises) keeps its colour. None: the breed's coats are painted."""
+    if breed != "Wolf":
+        return None
+    lum = rgb[..., :1] * 0.2126 + rgb[..., 1:2] * 0.7152 + rgb[..., 2:3] * 0.0722
+    if COATS[breed][coat] == "pale":
+        out = (lum + (rgb - lum) * 0.55) ** 0.72 * 0.92
+    else:
+        out = (lum + (rgb - lum) * 0.6) ** 1.25 * 0.42
+    sat = (rgb.max(-1, keepdims=True) - rgb.min(-1, keepdims=True)) / np.maximum(rgb.max(-1, keepdims=True), 1e-4)
+    eye = smooth(0.80, 0.92, sat) * smooth(0.02, 0.06, lum)
+    return out * (1 - eye) + rgb * eye
+
+
 def paint(breed, coat, A, scale):
     """RGB (N x 3) of the coat at the points of A; scale = the animal's size (withers height / 0.25 m)."""
     name = COATS[breed][coat]

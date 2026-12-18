@@ -164,6 +164,8 @@ _derive("Laika", "Maru", scale=0.92, body=0.98, legs=1.04, head=0.96, muzzle=1.0
 # coat, this the skeleton and the clips (Howl, HowlStand in gaits.py)
 _derive("Shepherd", "Wolf", scale=1.14, body=1.02, legs=1.12, head=1.06, muzzle=1.04,
         ear=dict(w=0.066, kind="prick"), fur=dict(body=5.2, neck=8.0, tail=8.0, belly=3.6, cheek=3.4, leg=2.0), shells=15)
+# shells from a finer copy: the coarse one's big triangles stood off the cheeks and the ruff in plates
+BREEDS["Wolf"].update(painted_eyes=True, face_tris=6000, strand_scale=10.0)
 # her generated head's own painted eyes (iris, pupil, the dark lid rims) are better than any ball set into them
 # (2026-10-28: "no lids, scary"): build_animal keeps the paint, the face denser, the fur on it short and bare
 # further round the eyes (the shells hid half of each), the strands finer

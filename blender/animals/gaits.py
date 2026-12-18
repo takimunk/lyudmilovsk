@@ -812,8 +812,8 @@ class Library:
                 def howl(t):
                     p = copy_pose(sit)
                     p["pitch"] = sit["pitch"] - 0.08            # the chest lifted a little more
-                    howl_head(p, t, 0.42, 0.08)
-                    p["tail_lift"], p["tail_curl"], p["tail_wave"] = -1.15, -0.1, 0.0
+                    howl_head(p, t, 0.66, 0.46)
+                    p["tail_lift"], p["tail_curl"], p["tail_wave"] = -0.35, 0.1, 0.0
                     return p
                 loop("Howl", 2.0, howl)
 
@@ -823,8 +823,8 @@ class Library:
                     p["offset"] = (-0.01 * size, 0.0, 0.0)
                     for leg in ("LF", "RF"):
                         p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([0.03 * size, 0, 0])
-                    howl_head(p, t, 0.62, 0.34)
-                    p["tail_lift"], p["tail_curl"], p["tail_wave"] = -0.7, -0.3, 0.0
+                    howl_head(p, t, 0.92, 0.84)
+                    p["tail_lift"], p["tail_curl"], p["tail_wave"] = -0.15, 0.0, 0.0
                     return p
                 loop("HowlStand", 2.0, howl_stand)
 
