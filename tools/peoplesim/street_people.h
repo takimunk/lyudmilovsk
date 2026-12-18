@@ -25,6 +25,8 @@ static int StreetLife()
 	std::printf("the street's life (docs/street_life.md):\n");
 	const char* Conds[] = { "street_hot", "street_sweep", "laundry_hang", "laundry_take", "yard_grannies", "yard_dominoes", "leaf_raking", "subbotnik" };
 	auto AllOff = [&]() { for (const char* C : Conds) W.SetCondition(C, false); };
+	// (the weekend fair is its own test, run.sh wfair: here it stays away, or a hot Saturday's town walks past the barrel to it)
+	for (const char* C : { "wfair_setup", "wfair_out", "wfair_open", "wfair_eve", "fair_rides" }) W.SetCondition(C, false);
 	const int Kvass = W.FindPlace("P-STREET-KVASS"), Cart = W.FindPlace("P-STREET-ICECART");
 	CHECK(Kvass >= 0 && Cart >= 0, "the stalls are places of the town (P-STREET-KVASS %d, P-STREET-ICECART %d)", Kvass, Cart);
 	if (Kvass < 0 || Cart < 0)

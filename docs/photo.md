@@ -38,7 +38,8 @@ album; sharp frames of the right subjects earn stamps, bird sightings and the vi
   under 0.25 the film is ruined. A pale film prints grey in the album. Free and immediate, one film at a time.
 - **The album.** Four prints a page with a handwritten date and place, newest page first.
 - **Goals.** Collections filled by code (`"by": "code"` in tools/city/content/photo.json): `photo_birds` (39 species),
-  `photo_sky` (the sunset of each of the 8 weather regimes, the aurora), `photo_life` (a fish, Maru, each festival). A
+  `photo_sky` (the sunset of each of the 8 weather regimes, the aurora), `photo_life` (a fish, Maru, each festival, the
+  weekend fair's four sights). A
   sharp bird frame is also noted in the bird book (`NoteSeen`, how "camera").
 - **Quest `city_portrait`.** Asked at a studio counter (topic `photo.city`): get a camera, photograph the club, the upper
   cable station, Academgorodok, the promenade and the beach, show the prints. Reward 60 roubles and two films. The event
@@ -79,10 +80,19 @@ Backlog item 33, branch `photo-contest`. The photo club at «Шестерня» 
   shots). Saved with the camera (key "Photo", field SavedContest).
 - Console: `lyud.Photo.Contest`, `lyud.Photo.Wall`; the same two as developer actions.
 
+## The weekend fair
+
+Branch `wf4-photo` (docs/weekend_fair.md "Photographs"). `ALyudFunfair::PhotoSights` hands `LookThrough` the fair's sights:
+the lit lane in the evening (`wfair_lights`), the chain swing running (`wfair_chain`), a swing boat at the top of its swing
+(`wfair_boats`); a resident posing in the painted photo board is `wfair_board`, and the board's act (`"open": "photo_pose"`,
+`PoseAtBoard`) has a passer-by take the hero there with his own camera (the head shown for that capture). A sharp print
+sends `photo <tag>` and earns `photo_life/<tag>`; the quest `wfair_photos` «Огни ярмарки» (the fair's cashier) wants three
+of them. The map place `wfair` «Ярмарочная аллея» names prints taken on the lane.
+
 ## Files
 
 - `Source/Lyudmilovsk/Private/Photo/PhotoModel.h/.cpp`: the rules in plain C++ (film, sharpness, studio clock, darkroom,
-  album, stamps, the save line). Host suite `tools/photosim/run.sh` (514 checks; in tools/run_all_suites.sh).
+  album, stamps, the save line). Host suite `tools/photosim/run.sh` (516 checks; in tools/run_all_suites.sh).
 - `Source/Lyudmilovsk/Public/Photo/LyudPhoto.h`, `Private/Photo/LyudPhoto.cpp`: `ULyudPhoto`, the world subsystem: keys,
   the viewfinder, what is in the frame, the capture, the studio and darkroom hooks (`ULyudCityThings::OnOpen`, screens
   `photo_lab` and `photo_darkroom`), the album, the save (key "Photo").

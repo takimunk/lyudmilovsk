@@ -6,6 +6,7 @@
 #   tools/mannersim/run.sh day        the mild day hour by hour: how many do what
 #   tools/mannersim/run.sh who [key]  personas: everybody's (a summary) or one person's
 #   tools/mannersim/run.sh friends    the friends among the residents (docs/friends.md)
+#   tools/mannersim/run.sh fair       the weekend fair's crew at work: Friday's set-up and a Saturday (docs/weekend_fair.md)
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$ROOT/unreal/Lyudmilovsk/Source/Lyudmilovsk/Private"

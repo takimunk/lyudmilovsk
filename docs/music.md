@@ -32,7 +32,8 @@ thunderstorm half come from that weather's pool). Each record is announced as it
 (6.5 s each) over a quiet bed record: news (three items a bulletin from 36 town items + 3 per season, a different window
 every day; the morning bulletin reads the town paper's front page when `ULyudTownPaper` is compiled in, `__has_include`),
 weather (sky, temperature, wind, the tide's next turn from `LyudTide`, one piece of advice), the shipping forecast, the
-request show's sixteen listeners' requests. The announcer has no voice yet: TTS through fal costs money (the brief says ask
+request show's sixteen listeners' requests. Items of a weekday (`station.news_days`: days, bulletins 0 morning / 1 noon / 2
+evening, keys) are read after the holiday's word: the weekend fair on Friday, Saturday and Sunday (docs/weekend_fair.md "In the town"). The announcer has no voice yet: TTS through fal costs money (the brief says ask
 Dima first); the words come as subtitles, the call sign and pips are procedural sounds.
 
 ### The programme in the paper

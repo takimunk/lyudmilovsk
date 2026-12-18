@@ -1,5 +1,5 @@
 {
- "_doc": "The weekend fair on the promenade (docs/weekend_fair.md): five tents (candy apples, candy floss, tea and doughnuts, sweets, balloons), the ticket booth (a ticket is a go on the chain swing or the swing boats), tin can alley, the wheel of luck, the hoopla, the seller at work to watch at the candy apple and candy floss tents, the long table by the tea tent, the barrel organ, the fair's lights seen from the kerb, and the old fair's Ferris wheel. The rides' gates open another system (\"open\": \"ride\": ULyudFunfair seats the hero while the ride stands, takes the ticket or the fare then, and gives the stamps wfair_rides/chain, boats, carousel, wheel after a whole go). Places: tools/town/weekend_fair.py (extra_places.json P-WFAIR-*, P-RIDE-WHEEL); ULyudStreetLife shows P-WFAIR-* while wfair_open holds. Words: strings/x_wfair.json (city.wf.*).",
+ "_doc": "The weekend fair on the promenade (docs/weekend_fair.md): five tents (candy apples, candy floss, tea and doughnuts, sweets, balloons), the ticket booth (a ticket is a go on the chain swing or the swing boats), tin can alley, the wheel of luck, the hoopla, the seller at work to watch at the candy apple and candy floss tents, the long table by the tea tent, the barrel organ, the fair's lights seen from the kerb, and the old fair's Ferris wheel. The rides' gates open another system (\"open\": \"ride\": ULyudFunfair seats the hero while the ride stands, takes the ticket or the fare then, and gives the stamps wfair_rides/chain, boats, carousel, wheel after a whole go). Places: tools/town/weekend_fair.py (extra_places.json P-WFAIR-*, P-RIDE-WHEEL); ULyudStreetLife shows P-WFAIR-* while wfair_open holds. Sunday's closing firework (docs/weekend_fair.md): ULyudFunfair sets the flag wfair_fireworks while it lasts and gives the stamp wfair/fireworks to the hero on the lane; the look-out's own line of it gives it too. Words: strings/x_wfair.json (city.wf.*). The photo board (P-WFAIR-PHOTO/photo_board, act wf_photo_board, \"open\": \"photo_pose\"): ULyudPhoto puts the hero behind it, his face in a hole, and a passer-by takes a frame of him with his own camera. The quest wfair_photos («Огни ярмарки», asked of the cashier: topic wfair.cash.photos) wants three frames of the fair (photo wfair_lights, wfair_chain, wfair_boats: ALyudFunfair::PhotoSights) and the prints shown at the cash window (docs/weekend_fair.md \"Photographs\").",
  "acts": {
   "buy_wfair_apple": {
    "like": "_buy",
@@ -77,7 +77,7 @@
    "minutes": 4,
    "needs_staff": "barker",
    "pose": "stand",
-   "sound": "ring_clink",
+   "sound": "wfair_cans",
    "lines": [
     {
      "k": "city.wf.cans.after.*"
@@ -100,6 +100,7 @@
     "win": "city.wf.cans.win",
     "lose": "city.wf.cans.lose",
     "draw": "city.wf.cans.draw",
+    "sounds": {"hit": "wfair_cans"},
     "collect": "wfair/cans",
     "daily": 4
    }
@@ -127,7 +128,7 @@
     "prize": [
      [
       "candy",
-      2
+      1
      ]
     ],
     "win": "city.wf.luck.win",
@@ -143,7 +144,7 @@
    "minutes": 4,
    "needs_staff": "barker",
    "pose": "stand",
-   "sound": "ring_clink",
+   "sound": "wfair_rings",
    "lines": [
     {
      "k": "city.wf.rings.after.*"
@@ -166,6 +167,7 @@
     "win": "city.wf.rings.win",
     "lose": "city.wf.rings.lose",
     "draw": "city.wf.rings.draw",
+    "sounds": {"hit": "wfair_rings"},
     "collect": "wfair/rings",
     "daily": 3
    }
@@ -345,14 +347,35 @@
      ]
     },
     {
+     "k": "city.wf.view.fireworks.*",
+     "d": "sun",
+     "h": [
+      20.5,
+      21.5
+     ],
+     "flag": "wfair_fireworks",
+     "collect": "wfair/fireworks"
+    },
+    {
      "k": "city.wf.view.eve.*",
-     "d": "sat-sun",
+     "d": "sat",
      "h": [
       17,
-      22.5
+      22
      ],
      "weather": "!rain",
      "collect": "wfair/lights"
+    },
+    {
+     "k": "city.wf.view.eve.*",
+     "d": "sun",
+     "h": [
+      17,
+      21
+     ],
+     "weather": "!rain",
+     "collect": "wfair/lights",
+     "flag": "!wfair_fireworks"
     },
     {
      "k": "city.wf.view.fri.*",
@@ -364,10 +387,19 @@
     },
     {
      "k": "city.wf.view.rain.*",
-     "d": "sat-sun",
+     "d": "sat",
      "h": [
       17,
-      22.5
+      22
+     ],
+     "weather": "rain"
+    },
+    {
+     "k": "city.wf.view.rain.*",
+     "d": "sun",
+     "h": [
+      17,
+      21
      ],
      "weather": "rain"
     },
@@ -377,6 +409,22 @@
      "h": [
       17,
       24
+     ]
+    },
+    {
+     "k": "city.wf.view.shut.*",
+     "d": "sat",
+     "h": [
+      22,
+      22.5
+     ]
+    },
+    {
+     "k": "city.wf.view.shut.*",
+     "d": "sun",
+     "h": [
+      21,
+      22.5
      ]
     },
     {
@@ -394,6 +442,11 @@
      ]
     }
    ]
+  },
+  "wf_photo_board": {
+   "prompt": "city.wf.photo_board.prompt",
+   "open": "photo_pose",
+   "sound": ""
   }
  },
  "shops": {
@@ -453,11 +506,6 @@
     {
      "item": "sugar_nuts",
      "price": 10,
-     "count": 20
-    },
-    {
-     "item": "lollipop",
-     "price": 5,
      "count": 20
     },
     {
@@ -636,6 +684,14 @@
     24
    ],
    "days": "mon-sun"
+  },
+  "P-WFAIR-PHOTO/photo_board": {
+   "act": "wf_photo_board",
+   "hours": [
+    10,
+    22
+   ],
+   "days": "sat-sun"
   }
  },
  "topics": {
@@ -661,6 +717,24 @@
     "id": "wfair.cash.week",
     "k": "city.ask.wfair.cash.week",
     "lines": "city.ask.wfair.cash.week"
+   },
+   {
+    "id": "wfair.cash.photos",
+    "k": "city.ask.wfair.cash.photos",
+    "lines": [
+     "city.ask.wfair.cash.photos.1",
+     "city.ask.wfair.cash.photos.2",
+     "city.ask.wfair.cash.photos.3"
+    ],
+    "quest": "!wfair_photos.done"
+   },
+   {
+    "id": "wfair.cash.photos.done",
+    "k": "city.ask.wfair.cash.photos.done",
+    "lines": [
+     "city.ask.wfair.cash.photos.done.1"
+    ],
+    "quest": "wfair_photos.show"
    }
   ],
   "buy_wfair_tea": [
@@ -715,7 +789,10 @@
        "lyud.City.Weekday sat",
        "lyud.Street.Force wfair_out 1",
        "lyud.Street.Force wfair_open 1"
-      ]
+      ],
+      "give": {
+       "fair_ticket": 1
+      }
      }
     },
     {
@@ -759,7 +836,83 @@
        "lyud.City.Weekday sat",
        "lyud.Street.Force wfair_out 1",
        "lyud.Street.Force wfair_open 1",
+       "lyud.Street.Force wfair_eve 1",
+       "lyud.Weather.Preset clear"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "wfair_photos",
+   "kind": "side",
+   "start_on": {
+    "event": "ask",
+    "target": "wfair.cash.photos"
+   },
+   "stages": [
+    {
+     "id": "shots",
+     "no_skip": true,
+     "objectives": [
+      {
+       "id": "lights",
+       "event": "photo",
+       "target": "wfair_lights",
+       "place": "wfair"
+      },
+      {
+       "id": "chain",
+       "event": "photo",
+       "target": "wfair_chain",
+       "place": "wfair"
+      },
+      {
+       "id": "boats",
+       "event": "photo",
+       "target": "wfair_boats",
+       "place": "wfair"
+      }
+     ],
+     "dev": {
+      "tp": "wfair.evening",
+      "time": "20:30",
+      "give": {
+       "camera": 1,
+       "photo_film": 1
+      },
+      "exec": [
+       "lyud.City.Weekday sat",
+       "lyud.Street.Force wfair_out 1",
+       "lyud.Street.Force wfair_open 1",
        "lyud.Street.Force wfair_eve 1"
+      ]
+     }
+    },
+    {
+     "id": "show",
+     "objectives": [
+      {
+       "id": "show_prints",
+       "event": "ask",
+       "target": "wfair.cash.photos.done",
+       "place": "wfair"
+      }
+     ],
+     "reward": {
+      "rubles": 40,
+      "items": {
+       "fair_ticket": 2,
+       "photo_film": 1
+      }
+     },
+     "dev": {
+      "tp": "city.pt.wf_cash",
+      "time": "12:00",
+      "exec": [
+       "lyud.City.Weekday sat",
+       "lyud.Street.Force wfair_out 1",
+       "lyud.Street.Force wfair_open 1"
       ]
      }
     }
@@ -781,7 +934,8 @@
     "luck",
     "rings",
     "organ",
-    "lights"
+    "lights",
+    "fireworks"
    ]
   },
   "wfair_rides": {
@@ -822,7 +976,8 @@
   "wf_table": {
    "thing": "P-WFAIR-TABLE/table_town",
    "name": "city.wf.pt.table",
-   "time": "12:00"
+   "time": "12:00",
+   "behind": true
   },
   "wf_chain": {
    "thing": "P-WFAIR-CHAIN/chain_gate",
@@ -862,6 +1017,11 @@
   "wf_wheel": {
    "thing": "P-RIDE-WHEEL/wheel_gate",
    "name": "city.wf.pt.wheel",
+   "time": "12:00"
+  },
+  "wf_photo": {
+   "thing": "P-WFAIR-PHOTO/photo_board",
+   "name": "city.wf.pt.photo",
    "time": "12:00"
   }
  }

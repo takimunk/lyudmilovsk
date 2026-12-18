@@ -1073,7 +1073,8 @@ static void RealChecks(const std::string& Path)
 	{
 		Festive += M.Topics[(size_t)I].When.IsFestive() && !Reached.count(I) ? 1 : 0;
 	}
-	CHECK((int)Reached.size() + 6 + 5 + 2 + 1 + 2 + 2 + 2 + 2 + Festive >= (int)M.Topics.size(), "%d of %d topics are offered on a fresh save at some hour (the rest wait for heard, did, read or count; %d for their holiday)",
+	// (the last 1: the weekend fair's "wfair.cash.photos.done", offered at the quest wfair_photos' stage show)
+	CHECK((int)Reached.size() + 6 + 5 + 2 + 1 + 2 + 2 + 2 + 2 + 1 + Festive >= (int)M.Topics.size(), "%d of %d topics are offered on a fresh save at some hour (the rest wait for heard, did, read or count; %d for their holiday)",
 		(int)Reached.size(), (int)M.Topics.size(), Festive);
 	// the room tones: every tone a plot names is there, a closed tone is a tone, volumes in 0..1, every min <= max
 	int BadTone = 0, Loud = 0;

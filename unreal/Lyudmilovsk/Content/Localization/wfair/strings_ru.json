@@ -9,9 +9,12 @@
  "dev.tp.wfair.chain": "Ярмарка: цепочная карусель",
  "dev.tp.wfair.boats": "Ярмарка: качели-лодочки",
  "dev.tp.wfair.organ": "Ярмарка: шарманщик (18:00)",
+ "dev.tp.wfair.photo": "Ярмарка: фотостенд",
+ "dev.tp.wfair.fireworks": "Ярмарка: воскресный салют (20:44)",
  "dev.tp.wfair.carousel": "Старая ярмарка: карусель",
  "dev.tp.wfair.wheel": "Старая ярмарка: колесо обозрения",
  "dev.action.wfair.open": "Ярмарка: поставить и открыть (вкл./выкл.)",
  "dev.action.wfair.evening": "Ярмарка: вечер с гирляндами (вкл./выкл.)",
- "dev.action.wfair.ticket": "Ярмарка: 3 билета и 30 руб."
+ "dev.action.wfair.ticket": "Ярмарка: 3 билета и 30 руб.",
+ "dev.action.wfair.fireworks": "Ярмарка: салют под закрытие сейчас (вкл./выкл.)"
 }

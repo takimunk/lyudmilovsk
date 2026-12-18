@@ -92,6 +92,14 @@
      {
       "k": "city.ask.town_talk.skipper",
       "rumour": "skipper"
+     },
+     {
+      "k": "city.ask.town_talk.ride",
+      "rumour": "ride"
+     },
+     {
+      "k": "city.ask.town_talk.prize",
+      "rumour": "prize"
      }
     ]
    }

@@ -102,7 +102,9 @@ namespace LyudPeople
 		// the days (docs/town_life.md "The days"): the birthday's cake box carried home, a birthday guest's carnations
 		CakeBox, Flowers,
 		// the yacht school's (props.py); EProp::Num stays <= 32 (FManners::PropsReady is a bit per prop)
-		Megaphone, Whistle, Stopwatch, Clipboard, StartFlag, HoseNozzle, KnotCord, Bailer, Num
+		Megaphone, Whistle, Stopwatch, Clipboard, StartFlag, HoseNozzle, KnotCord, Bailer,
+		// the weekend fair's candy apple on its stick (docs/weekend_fair.md "In the hand"): the last free bit
+		CandyApple, Num
 	};
 	static_assert((int)EProp::Num <= 32, "FManners::PropsReady holds a bit per prop");
 	const char* PropName(EProp P);
@@ -175,7 +177,7 @@ namespace LyudPeople
 		EProp Prop = EProp::None;
 		uint32_t Poses = 0;             // bit per EPose it goes with
 		std::vector<std::string> Doing, NotDoing;   // activities.json ids (empty: any)
-		std::vector<std::string> At;    // place kinds (empty: anywhere)
+		std::vector<std::string> At;    // place kinds or place ids (empty: anywhere)
 		std::vector<uint8_t> DoingOk;   // per activity, built by Bind (empty: any)
 		std::vector<std::string> After; // only for a while after one of these activities (a bag after the shop)
 		std::vector<uint8_t> AfterOk;

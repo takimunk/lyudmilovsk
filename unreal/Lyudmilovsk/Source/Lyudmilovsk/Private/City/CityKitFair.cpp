@@ -1,5 +1,5 @@
 // The weekend fair's kit (docs/weekend_fair.md): striped tents with their goods, the ticket booth, tin can alley, the wheel
-// of luck, the hoopla, the long table, the barrel organ, the garland poles and arches, and the two rides' parts (the chain swing's foot, crown and seat,
+// of luck, the hoopla, the long table, the barrel organ, the painted photo board, the garland poles and arches, and the two rides' parts (the chain swing's foot, crown and seat,
 // the swing boats' frame and boat). Built in code like the rest of the kit (CityKit.h): metres, front +X, origin on the ground,
 // colours in the vertex colour, glowing glass in UV2.x.
 #include "CityKit.h"
@@ -536,6 +536,166 @@ namespace LyudFairKit
 		}
 	}
 
+	/** The face-in-hole photo board's holes (tools/town/weekend_fair.py PHOTO_HOLES, the pose spots stand behind them): their
+	 *  middles along Y, their height, half width and half height, metres. */
+	constexpr float BoardHoleY = 0.45f, BoardHoleZ = 1.62f, BoardHoleRy = 0.11f, BoardHoleRz = 0.14f;
+
+	/** One cell of the board's painting: its colour, or nothing (a hole, above the cut-out top). */
+	struct FBoardInk
+	{
+		uint8 R = 0, G = 0, B = 0;
+		bool bSolid = false;
+		bool operator==(const FBoardInk& O) const { return R == O.R && G == O.G && B == O.B && bSolid == O.bSolid; }
+	};
+
+	/** What is painted at (Y, Z) of the board's face: a sailor (left, -Y) and a mermaid (right, +Y) at the seaside under a sun,
+	 *  in flat fairground colours; the faces are holes. Painted in code, a cell at a time (no picture, no words). */
+	FBoardInk BoardInkAt(float Y, float Z)
+	{
+		auto Ink = [](uint8 R, uint8 G, uint8 B) { FBoardInk K; K.R = R; K.G = G; K.B = B; K.bSolid = true; return K; };
+		auto Sq = [](float V) { return V * V; };
+		const float HalfW = 1.1f, Bottom = 0.15f;
+		// the cut-out top: a wave crest in the middle, a scroll at each shoulder
+		const float Top = 2.12f + 0.1f * FMath::Cos(Y * 2.6f) + 0.05f * FMath::Cos(Y * 9.f);
+		if (Z > Top || Z < Bottom || FMath::Abs(Y) > HalfW)
+		{
+			return FBoardInk();
+		}
+		const float Ys = Y + BoardHoleY, Ym = Y - BoardHoleY;      // across the sailor and across the mermaid
+		const float HoleS = Sq(Ys / BoardHoleRy) + Sq((Z - BoardHoleZ) / BoardHoleRz), HoleM = Sq(Ym / BoardHoleRy) + Sq((Z - BoardHoleZ) / BoardHoleRz);
+		if (HoleS < 1.f || HoleM < 1.f)
+		{
+			return FBoardInk();
+		}
+		// the frame: red with a cream line inside, along the edges and the top
+		const float Edge = FMath::Min(FMath::Min(HalfW - FMath::Abs(Y), Z - Bottom), Top - Z);
+		if (Edge < 0.045f) return Ink(196, 44, 40);
+		if (Edge < 0.065f) return Ink(240, 228, 200);
+		// a dark painted rim round each face
+		if (HoleS < 1.35f || HoleM < 1.35f) return Ink(70, 44, 34);
+		const FBoardInk Skin = Ink(236, 182, 140);
+
+		// --- the sailor: a white cap with a navy band, a striped vest under a square collar, the arms of a strongman, white bell-bottoms
+		{
+			const float A = FMath::Abs(Ys);
+			if (A < 0.16f && Z > 1.77f && Z < 1.9f && Sq(Ys / 0.16f) + Sq((Z - 1.77f) / 0.12f) < 1.f) return Z < 1.8f ? Ink(30, 40, 80) : Ink(246, 246, 240);
+			// the cap's two ribbons down the back of the head
+			if (Ys > 0.1f && Ys < 0.16f && Z > 1.62f && Z < 1.78f) return Ink(30, 40, 80);
+			if (A < 0.05f && Z > 1.44f && Z < 1.5f) return Skin;          // the neck
+			if (A < 0.24f && Z > 1.32f && Z < 1.46f)
+			{
+				// the collar: navy with two white lines, a red knot in the middle
+				if (A < 0.035f && Z < 1.4f) return Ink(196, 44, 40);
+				return (A > 0.19f && A < 0.21f) || (Z > 1.34f && Z < 1.355f) ? Ink(246, 246, 240) : Ink(30, 40, 80);
+			}
+			const float Waist = 0.18f + 0.06f * FMath::Clamp((Z - 0.95f) / 0.4f, 0.f, 1.f);
+			if (A < Waist && Z >= 0.95f && Z <= 1.32f)
+			{
+				return FMath::FloorToInt(Z / 0.05f) % 2 ? Ink(30, 40, 80) : Ink(246, 246, 240);
+			}
+			// the arms of a strongman: the upper arm out level in a striped sleeve, the forearm up, a fist by the cap
+			const bool bStripe = FMath::FloorToInt(Z / 0.05f) % 2 != 0;
+			if (A >= Waist && A < 0.34f && Z > 1.2f && Z < 1.31f) return A < 0.29f ? (bStripe ? Ink(30, 40, 80) : Ink(246, 246, 240)) : Skin;
+			if (Sq(A - 0.27f) + Sq(Z - 1.33f) < Sq(0.045f)) return Skin;                     // the biceps
+			if (A > 0.29f && A < 0.36f && Z >= 1.31f && Z < 1.5f) return Skin;               // the forearm
+			if (A > 0.28f && A < 0.37f && Z >= 1.5f && Z < 1.58f) return Ink(214, 160, 120);   // the fist
+			if (A > 0.025f && A < 0.17f + 0.05f * FMath::Clamp((0.7f - Z) / 0.3f, 0.f, 1.f) && Z > 0.4f && Z < 0.95f) return Ink(246, 246, 240);
+			if (A < 0.2f && A > 0.02f && Z > 0.31f && Z <= 0.4f) return Ink(34, 30, 30);     // the boots
+		}
+		// --- the mermaid: long copper hair, a shell top, a green tail curling to its fin
+		{
+			const float A = FMath::Abs(Ym);
+			if (Sq(Ym / 0.21f) + Sq((Z - 1.6f) / 0.27f) < 1.f && Z > 1.38f) return Ink(184, 74, 40);
+			if (A > 0.13f && A < 0.23f && Z > 1.12f && Z <= 1.45f) return Ink(184, 74, 40);   // the hair down to the waist
+			if (A < 0.05f && Z > 1.42f && Z < 1.49f) return Skin;
+			if (A < 0.13f && Z > 1.05f && Z <= 1.45f)
+			{
+				for (float S : { -0.065f, 0.065f })
+				{
+					if (Sq(Ym - S) + Sq(Z - 1.3f) < Sq(0.055f)) return Ink(250, 160, 176);
+				}
+				return Skin;
+			}
+			if (A >= 0.13f && A < 0.18f && Z > 1.05f && Z <= 1.12f) return Skin;             // a hand on the hip
+			// the tail: narrowing as it goes down, swinging a little to the right, its scales in two greens
+			const float Down = FMath::Clamp((1.05f - Z) / 0.7f, 0.f, 1.f);
+			const float Mid = 0.09f * FMath::Sin(Down * PI), Half = 0.13f * (1.f - 0.75f * Down);
+			if (Z > 0.35f && Z <= 1.05f && FMath::Abs(Ym - Mid) < Half)
+			{
+				return (FMath::FloorToInt((Ym - Mid) / 0.05f) + FMath::FloorToInt(Z / 0.05f)) % 2 ? Ink(40, 150, 112) : Ink(28, 120, 92);
+			}
+			if (Z > 0.22f && Z <= 0.35f && FMath::Abs(Ym - 0.02f) < 0.05f + (0.35f - Z) * 1.4f) return Ink(70, 190, 150);   // the fin
+		}
+		// --- the seaside: the sun, a gull, the sky, a life ring on the sailor's side, the waves, the sand
+		if (Sq(Y + 0.88f) + Sq(Z - 1.9f) < Sq(0.13f)) return Ink(250, 208, 70);
+		if (FMath::Abs(Y - 0.02f) < 0.1f && FMath::Abs(Z - 1.96f - 0.4f * FMath::Abs(Y - 0.02f)) < 0.012f) return Ink(50, 50, 60);
+		const float RingD = FMath::Sqrt(Sq(Y + 0.9f) + Sq(Z - 0.8f));
+		if (RingD > 0.075f && RingD < 0.13f)
+		{
+			// red and white in eight sectors
+			const int32 Sector = FMath::FloorToInt((FMath::Atan2(Z - 0.8f, Y + 0.9f) + PI) / (PI * 0.25f));
+			return Sector % 2 ? Ink(246, 246, 240) : Ink(214, 40, 36);
+		}
+		const float Sea = 0.98f + 0.04f * FMath::Sin(Y * 11.f);
+		if (Z > Sea) return Z > 1.7f ? Ink(120, 186, 228) : Ink(150, 204, 236);
+		if (Z > Sea - 0.035f) return Ink(240, 246, 250);                                  // the crest's foam
+		if (Z > 0.38f + 0.03f * FMath::Sin(Y * 5.f)) return Z > 0.7f ? Ink(40, 112, 172) : Ink(32, 92, 150);
+		return Ink(226, 196, 140);
+	}
+
+	/** The fair's photo board (weekend_fair.py PHOTO): a painted plywood cut-out, 2.2 m wide, with two holes for faces at 1.62 m,
+	 *  on two posts and braces behind. The painted face to +X; whoever poses stands behind it (-X). */
+	void PhotoBoard(FMesh& M)
+	{
+		const float Cell = 0.025f, Front = 0.02f;
+		const FSkin Back = Paint(150, 120, 86, 0.8f);
+		const int32 NY = 88, NZ = 88;
+		for (int32 Row = 0; Row < NZ; Row++)
+		{
+			const float Z0 = 0.15f + Row * Cell, Z1 = Z0 + Cell;
+			// a run of cells of one colour along the row is one quad (the face and the plain back)
+			int32 Start = 0;
+			FBoardInk Run = BoardInkAt(-1.1f + 0.5f * Cell, Z0 + 0.5f * Cell);
+			for (int32 Col = 1; Col <= NY; Col++)
+			{
+				const FBoardInk Next = Col < NY ? BoardInkAt(-1.1f + (Col + 0.5f) * Cell, Z0 + 0.5f * Cell) : FBoardInk();
+				if (Col < NY && Next == Run)
+				{
+					continue;
+				}
+				if (Run.bSolid)
+				{
+					const float Y0 = -1.1f + Start * Cell, Y1 = -1.1f + Col * Cell;
+					M.Quad(FVector(Front, Y0, Z0), FVector(Front, Y1, Z0), FVector(Front, Y1, Z1), FVector(Front, Y0, Z1), Paint(Run.R, Run.G, Run.B, 0.7f));
+					M.Quad(FVector(-Front, Y0, Z0), FVector(-Front, Y0, Z1), FVector(-Front, Y1, Z1), FVector(-Front, Y1, Z0), Back);
+				}
+				Start = Col;
+				Run = Next;
+			}
+		}
+		// the holes' edges: the plywood's thickness seen round a face
+		for (float Hy : { -BoardHoleY, BoardHoleY })
+		{
+			const int32 N = 16;
+			for (int32 I = 0; I < N; I++)
+			{
+				const float A0 = 2.f * PI * I / N, A1 = 2.f * PI * (I + 1) / N;
+				const FVector P0(0, Hy + BoardHoleRy * FMath::Cos(A0), BoardHoleZ + BoardHoleRz * FMath::Sin(A0));
+				const FVector P1(0, Hy + BoardHoleRy * FMath::Cos(A1), BoardHoleZ + BoardHoleRz * FMath::Sin(A1));
+				// facing in, toward the hole's middle
+				M.Quad(P0 + FVector(Front, 0, 0), P1 + FVector(Front, 0, 0), P1 - FVector(Front, 0, 0), P0 - FVector(Front, 0, 0), Paint(186, 150, 104, 0.8f));
+			}
+		}
+		// two posts behind and a brace from each to the ground further back
+		for (float Y : { -0.85f, 0.85f })
+		{
+			M.Bar(FVector(-0.06f, Y, 0), FVector(-0.06f, Y, 1.95f), 0.07f, 0.07f, DarkWood());
+			M.Bar(FVector(-0.08f, Y, 1.4f), FVector(-0.75f, Y, 0.0f), 0.05f, 0.05f, DarkWood());
+			M.Box(FVector(-0.4f, Y, 0.03f), FVector(0.42f, 0.06f, 0.03f), DarkWood());
+		}
+		M.Collide(FVector(-0.03f, 0, 1.1f), FVector(0.05f, 1.1f, 1.1f));
+	}
+
 	/** A low round fence of posts and two rails, radius R, with a gap of GapDeg about +X (the gate); it blocks the player. */
 	void RingFence(FMesh& M, float R, float GapDeg, int32 N)
 	{
@@ -574,6 +734,7 @@ namespace CityKit
 		else if (Kind == TEXT("ride_hut")) LyudFairKit::RideHut(M, Variant);
 		else if (Kind == TEXT("pole")) LyudFairKit::Pole(M);
 		else if (Kind == TEXT("arch")) LyudFairKit::Arch(M);
+		else if (Kind == TEXT("photo_board")) LyudFairKit::PhotoBoard(M);
 		else return false;
 		return true;
 	}

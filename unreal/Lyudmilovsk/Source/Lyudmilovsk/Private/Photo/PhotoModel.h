@@ -31,7 +31,7 @@ namespace PhotoModel
 	float Sharpness(float FocusM, float SubjectM, float HeroSpeed, float SubjectSpeed);
 
 	/** One thing in the frame when the shutter fell. Tag: "bird:<Species>", "sunset:<regime>", "aurora", "festival:<id>",
-	 *  "fish", "maru", "person:<key>", "place:<id>". */
+	 *  "fish", "maru", "person:<key>", "place:<id>", the weekend fair's "wfair_lights", "wfair_chain", "wfair_boats", "wfair_board". */
 	struct FSubject
 	{
 		std::string Tag;
@@ -83,7 +83,8 @@ namespace PhotoModel
 	};
 
 	/** The stamp a sharp subject earns, "" for none: "bird:X" -> "photo_birds/X", "sunset:r" -> "photo_sky/sunset_r",
-	 *  "aurora" -> "photo_sky/aurora", "festival:f" -> "photo_life/fest_f", "fish" -> "photo_life/fish", "maru" -> "photo_life/maru". */
+	 *  "aurora" -> "photo_sky/aurora", "festival:f" -> "photo_life/fest_f", "fish" -> "photo_life/fish", "maru" -> "photo_life/maru",
+	 *  the weekend fair's "wfair_lights", "wfair_chain", "wfair_boats", "wfair_board" -> "photo_life/<the same>". */
 	std::string StampFor(const std::string& Tag);
 
 	/** The darkroom: three baths, each stopped by hand. Error of each is |t - ideal| / ideal; quality 1 within 10 %, falling to 0 at 100 %; the film's quality is the worst bath's. */

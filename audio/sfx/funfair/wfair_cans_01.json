@@ -1,0 +1,11 @@
+{
+ "id": "wfair_cans",
+ "kind": "sfx",
+ "file": "audio/sfx/funfair/wfair_cans_01.wav",
+ "generator": "tools/funfair_sounds.py",
+ "seed": 7371,
+ "seconds": 2.0,
+ "sha256": "10daae0f803a8d25249cff53b14b40196c120b33ea29d0cac7aa7c4636691419",
+ "loop": false,
+ "license": "Procedural (tools/funfair_sounds.py); released by the project under CC BY 4.0."
+}

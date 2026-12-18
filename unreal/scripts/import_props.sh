@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PROJ="$ROOT/unreal/Lyudmilovsk/Lyudmilovsk.uproject"
 LOGS="$ROOT/unreal/Lyudmilovsk/Saved/Logs"
 mkdir -p "$LOGS"
-NAMES="${*:-phone cigarette camera umbrella rod brush binoculars newspaper book knitting ice_cream cup bag easel spade watering_can mop torch bucket suitcase broom rake chess cake_box cake flowers megaphone whistle bailer knot_cord hose_nozzle stopwatch start_flag clipboard life_jacket}"
+NAMES="${*:-phone cigarette camera umbrella rod brush binoculars newspaper book knitting ice_cream cup bag easel spade watering_can mop torch bucket suitcase broom rake chess cake_box cake flowers megaphone whistle bailer knot_cord hose_nozzle stopwatch start_flag clipboard life_jacket candy_apple}"
 for N in $NAMES; do
     sh "$ROOT/tools/wait_ue_queue.sh"
     PROPS="$N" nice -n 19 taskpolicy -b "$UE/Engine/Binaries/Mac/UnrealEditor-Cmd" "$PROJ" -run=pythonscript \

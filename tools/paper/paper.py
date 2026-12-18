@@ -79,6 +79,8 @@ def strings_tables():
         put(key, ru, en, ja)
     for key, ru, en, ja in src.SAIL:
         put(key, ru, en, ja)
+    for _day, key, ru, en, ja in src.WEEKLY:
+        put(key, ru, en, ja)
     for i, (ru, en, ja) in enumerate(src.MONTHS, 1):
         put("paper.month.gen.%d" % i, ru, en, ja)
     for i, (ru, en, ja) in enumerate(src.DOWS):
@@ -261,6 +263,8 @@ def main():
     data["fronts"] = pool("paper.story", src.FRONTS)
     data["town"] = pool("paper.town", src.TOWN)
     data["ads"] = pool("paper.ad", src.ADS)
+    # the lines of the weekday (the weekend fair, docs/weekend_fair.md "In the town"): LyudPaper::FWeeklyEntry
+    data["weekly"] = [{"k": key, "days": [day]} for day, key, _ru, _en, _ja in src.WEEKLY]
     data["market"] = market()
     data["birthdays"] = births
     data["anniversaries"] = anniv

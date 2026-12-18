@@ -317,6 +317,10 @@ def places(out_json):
         # (x 306..317; tools/city_plan.py P-PIER, S-PIER-HEAD); the circle takes in the whole deck and the sand by its root
         # (the photo quest "old_pier", docs/photo.md)
         ("pier", 224.0, 905.0, 85.0, "building", False),
+        # the weekend fair's lane on the promenade's north stretch (tools/town/weekend_fair.py: the lane's middle W(0, 14.6) at
+        # Unreal (155.9, 1219.5), less the portal's face_y; the lane runs 70 m each way): the prints taken there are named by
+        # it, and the photo quest "wfair_photos" points at it (docs/weekend_fair.md "Photographs")
+        ("wfair", 155.9, 1211.6, 75.0, "building", False),
     ]
     # the town's first places on foot: the square and the market hall beside it (the quest "town_road" ends there;
     # Content/City/city_plan.json S-SQUARE, the market's bakery stalls P-MARKET/counter4)

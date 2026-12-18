@@ -40,6 +40,8 @@ Four pages, keys and arguments only (so a save shows it in the language of the m
    `LyudFest::FCalendar`, weekly and trigger ones left out), the Rassvet's poster of the weekday (`city.rassvet.poster.<day>`, the
    festival one on a holiday), the library's «Книга месяца» (`FFacts::Club`, from `ULyudReading::PaperLines`: the book, "tonight"
    on a club Thursday, next month's book in the month's last week; docs/books.md "The book club"), three small ads of the season.
+   A line of the weekday from `town_paper.json` "weekly" (`strings_src.py` WEEKLY, `FWeeklyEntry`: the weekend fair on
+   Friday to Monday, one wording a week in turn; docs/weekend_fair.md "In the town").
    On the 1st of a month also the photo club's contest
    (`paper.contest.open`: the month's theme, prints until the 25th, the jury on the 26th; see "The photo contest").
 

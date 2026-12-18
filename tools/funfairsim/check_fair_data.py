@@ -147,7 +147,8 @@ for r in fair["rides"]:
         check(run > 0 and stand > 0 and r["kind"] == "boats", "%s: a run of %g s, a stand of %g s (the boats rock under an envelope)" % (rid, run, stand))
     # the people's activity on this place
     rows = [a for a in acts.values() if a.get("cycle") and any(pl["kind"] == k for k in a.get("places", []))]
-    check(len(rows) == 1 and [float(x) for x in rows[0]["cycle"]] == [float(run), float(stand), float(off)],
+    # (the town's riders, and a friend's seat beside the hero: wfair_with_*; all on the ride's own cycle)
+    check(len(rows) >= 1 and all([float(x) for x in a["cycle"]] == [float(run), float(stand), float(off)] for a in rows),
           "%s: the people's activity %s turns with the same cycle %s" % (rid, rows[0]["id"] if rows else "-", r["cycle"]))
     if rows:
         check(rows[0].get("when") == r["when"], "%s: the people ride by the ride's condition (%s)" % (rid, rows[0].get("when")))
@@ -211,16 +212,21 @@ check(sorted(colls["wfair_rides"]["pieces"]) == sorted(ride_ids) and colls["wfai
       "wfair_rides' pieces are the rides' stamps the code gives (%s)" % ", ".join(colls["wfair_rides"]["pieces"]))
 
 # the quest and the developer's points
+# (photographs: the fair's subjects of PhotoModel.cpp; asks: the topics' ids and their ".done" stages, tools/city/content/x_wfair.json)
+PHOTO_FAIR = ("wfair_lights", "wfair_chain", "wfair_boats", "wfair_board")
+ask_ids = {tp["id"] for rows in xw.get("topics", {}).values() for tp in rows}
 for q in xw.get("quests", []):
     for st in q["stages"]:
         for o in st.get("objectives", []):
             ev, tg = o["event"], o["target"]
-            ok = (ev == "do" and tg in iacts) or (ev == "have" and tg in items) or \
+            ok = (ev == "do" and tg in iacts) or (ev == "have" and tg in items) or (ev == "photo" and tg in PHOTO_FAIR) or \
+                 (ev == "ask" and tg in ask_ids) or \
                  (ev == "stamp" and tg.split("/")[0] in colls and tg.split("/")[1] in colls[tg.split("/")[0]]["pieces"])
             check(ok, "quest %s stage %s: %s %s exists" % (q["id"], st["id"], ev, tg))
     se = q.get("start_on", {})
     if se:
-        check(se.get("target") in iacts, "quest %s starts on %s %s, an act" % (q["id"], se.get("event"), se.get("target")))
+        check(se.get("target") in (ask_ids if se.get("event") == "ask" else iacts),
+              "quest %s starts on %s %s, an act or a topic" % (q["id"], se.get("event"), se.get("target")))
 tps = load(CONTENT, "Dev", "teleports", "wfair.json")["teleports"]
 check(len(tps) >= 5 and all(t.get("group") == "wfair" for t in tps), "the developer's teleports of group wfair (%d)" % len(tps))
 
@@ -248,7 +254,8 @@ kinds = {p["kind"] for p in places.values()}
 for k, a in acts.items():
     if not (k.startswith("wfair_") or k.startswith("fair_ride_")):
         continue
-    check(a.get("when") in cond_names and all(pk in kinds for pk in a.get("places", [])),
+    # (the crew's two activities have no condition: their duty runs by the clock, rain or shine)
+    check((a.get("when") in cond_names or (a.get("when") is None and a.get("staff"))) and all(pk in kinds for pk in a.get("places", [])),
           "activity %s: its condition %s and its places %s exist" % (k, a.get("when"), a.get("places")))
 
 # the music

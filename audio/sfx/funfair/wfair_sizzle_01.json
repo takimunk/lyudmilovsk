@@ -1,0 +1,11 @@
+{
+ "id": "wfair_sizzle",
+ "kind": "sfx",
+ "file": "audio/sfx/funfair/wfair_sizzle_01.wav",
+ "generator": "tools/funfair_sounds.py",
+ "seed": 7341,
+ "seconds": 5.0,
+ "sha256": "62e4721cf9d3ce08899836df1773717664a113a626c21037ebfb85c0623d182c",
+ "loop": true,
+ "license": "Procedural (tools/funfair_sounds.py); released by the project under CC BY 4.0."
+}
