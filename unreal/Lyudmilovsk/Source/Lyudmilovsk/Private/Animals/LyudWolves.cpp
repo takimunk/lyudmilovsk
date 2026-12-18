@@ -40,6 +40,7 @@ namespace LyudWolvesGame
 	TAutoConsoleVariable<float> CVarShotTurn(TEXT("lyud.Wolves.ShotTurn"), 0.f, TEXT("During lyud.Wolves.Shot: degrees the wolves stand turned off the moon (70: in profile against its disc)."));
 	TAutoConsoleVariable<float> CVarShotMoon(TEXT("lyud.Wolves.ShotMoon"), 14.5f, TEXT("The moon's height (deg) lyud.Wolves.Shot looks for, within lyud.Wolves.ShotMoonSpan of it."));
 	TAutoConsoleVariable<float> CVarShotMoonSpan(TEXT("lyud.Wolves.ShotMoonSpan"), 5.5f, TEXT("See lyud.Wolves.ShotMoon."));
+	TAutoConsoleVariable<float> CVarShotMoonLit(TEXT("lyud.Wolves.ShotMoonLit"), 0.8f, TEXT("The least lit part of the moon (0-1) lyud.Wolves.Shot takes; 0.97: a full disc."));
 	TAutoConsoleVariable<int32> CVarDebug(TEXT("lyud.Wolves.Debug"), 0, TEXT("1: the pack's state on the log every few seconds."));
 
 	EAnimalActivity ActivityOf(LyudWolves::EPose P)
@@ -545,6 +546,7 @@ void ULyudWolvesSubsystem::UpdateBodies(float Dt, const FVector& Camera)
 		const LyudWolves::FWolf& W = P.Wolves[I];
 		const LyudWolves::FWolfSpec& S = P.Specs[I];
 		// the ground under it: every frame near the camera, a few times a second further off
+		const float YawDeg = FMath::RadiansToDegrees(W.Yaw) + (P.bShot ? LyudWolvesGame::CVarShotTurn.GetValueOnGameThread() : 0.f);
 		const float WolfDistM = (float)FVector::Dist2D(Camera, ToWorld(W.Pos.X, W.Pos.Y, 0.f)) / 100.f;
 		if (!bHaveGround[I] || Now - TracedAt[I] > (WolfDistM < 150.f ? 0.0 : 0.3))
 		{
@@ -555,15 +557,15 @@ void ULyudWolvesSubsystem::UpdateBodies(float Dt, const FVector& Camera)
 			GroundPitch[I] = 0.f;
 			if (WolfDistM < 120.f)
 			{
-				// the body along the slope (a third less than the ground: it holds itself level a little)
-				const float L = 0.6f * S.Size, C = FMath::Cos(W.Yaw), Sn = FMath::Sin(W.Yaw);
+				// the body along the slope under its paws (no foot IK: anything less than the whole slope leaves the
+				// hind paws in the air on a cone's top)
+				const float L = 0.4f * S.Size, C = FMath::Cos(FMath::DegreesToRadians(YawDeg)), Sn = FMath::Sin(FMath::DegreesToRadians(YawDeg));
 				const float Zf = TraceGround(W.Pos.X + C * L, W.Pos.Y + Sn * L, GroundZ[I]);
 				const float Zb = TraceGround(W.Pos.X - C * L, W.Pos.Y - Sn * L, GroundZ[I]);
-				GroundPitch[I] = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2((Zf - Zb) / 100.f, 2.f * L)) * 0.7f, -25.f, 25.f);
+				GroundPitch[I] = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2((Zf - Zb) / 100.f, 2.f * L)), -30.f, 30.f);
 			}
 		}
 		const FVector At = ToWorld(W.Pos.X, W.Pos.Y, GroundZ[I]);
-		const float YawDeg = FMath::RadiansToDegrees(W.Yaw) + (P.bShot ? LyudWolvesGame::CVarShotTurn.GetValueOnGameThread() : 0.f);
 		const EAnimalActivity Act = LyudWolvesGame::ActivityOf(W.Pose);
 		AAnimalActor* Body = Bodies[I];
 		if (!Body)
@@ -762,7 +764,7 @@ bool ULyudWolvesSubsystem::SetUpShot(FName Rock, float DistanceM, float HeightM,
 		}
 		double Ph = 0.0;
 		const FSkyPosition M = LyudEphemeris::Moon(Utc, S->LatitudeDeg, S->LongitudeDeg, &Ph);
-		if (FMath::Abs(M.AltitudeDeg - MoonWant) <= MoonSpan && Ph >= 0.8)
+		if (FMath::Abs(M.AltitudeDeg - MoonWant) <= MoonSpan && Ph >= LyudWolvesGame::CVarShotMoonLit.GetValueOnGameThread())
 		{
 			Found = Local;
 			MoonAt = M;
