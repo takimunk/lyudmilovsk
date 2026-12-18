@@ -3855,6 +3855,10 @@ namespace LyudPeople
 		P.SkateWith = -1;
 		P.Dips = 0;
 		P.bCycleWait = false;       // (a ride's gate is waited at only from Arrive on: no flag of the last ride snapped onto this one)
+		// nor a hold on the last (HoldStay): Leave lets it go, but a load or a clock jump (Resettle) starts them anew without
+		// a Leave, and a hold left standing would call them off this one ~10 min in (the owner's bed, say)
+		P.StayFor = 0.f;
+		P.bStayHeld = false;
 		if (bSnap)
 		{
 			P.Path.clear();
@@ -5038,7 +5042,8 @@ namespace LyudPeople
 		if (IsSeated(ArrivePose) || ArrivePose == EPose::Sleep || ArrivePose == EPose::Work)
 		{
 			P.State = EState::Settling;
-			P.Transit = ArrivePose == EPose::Sleep ? LieSeconds : (ArrivePose == EPose::Work ? 0.5f : SitSeconds);
+			// (Work is the owner's seat at his booth: a seat like any other, sat down on with the whole SitDown clip)
+			P.Transit = ArrivePose == EPose::Sleep ? LieSeconds : SitSeconds;
 			P.Pos = SpotOf(P, P.Slot);
 			P.Yaw = YawAt(P, P.Slot, ArrivePose);
 			P.Pose = ArrivePose;
@@ -5082,6 +5087,8 @@ namespace LyudPeople
 			ThingsOnLeave(P);
 		}
 		DropCompany(P, true);
+		P.StayFor = 0.f;
+		P.bStayHeld = false;
 		P.PrevActivity = P.Activity;
 		P.PrevActivityEnd = Time;
 		if (P.bOnBreak)
@@ -5106,7 +5113,8 @@ namespace LyudPeople
 			P.Partner = -1;
 		}
 		Emit(EEvent::Leave, P);
-		if (IsSeated(Was) || Was == EPose::Sleep)
+		// (Work is seated too, the owner at his booth: he gets up out of the chair before walking off)
+		if (IsSeated(Was) || Was == EPose::Sleep || Was == EPose::Work)
 		{
 			P.State = EState::Leaving;
 			P.Transit = Was == EPose::Sleep ? LieSeconds : SitSeconds;
@@ -6382,10 +6390,20 @@ namespace LyudPeople
 						P.Until = std::min(P.Until, Time + 3.0);
 					}
 				}
-				if ((Time >= P.Until && !bMidSweep && !bMidBrowse) || (bDutyCalls && !bMidBrowse) || (P.Path.empty() && !bMidSweep && Interrupt(P, Dt)))
+				const bool bGo = (Time >= P.Until && !bMidSweep && !bMidBrowse) || (bDutyCalls && !bMidBrowse) || (P.Path.empty() && !bMidSweep && Interrupt(P, Dt));
+				if (bGo || P.bStayHeld)
 				{
-					Leave(P);
-					break;
+					// (held there a while more, HoldStay: they go once it is let go, even if what called them is over)
+					if (P.StayFor > 0.f)
+					{
+						P.StayFor = std::max(0.f, P.StayFor - Dt);
+						P.bStayHeld = true;
+					}
+					else
+					{
+						Leave(P);
+						break;
+					}
 				}
 				if (P.WalkWith >= 0)
 				{
@@ -6768,6 +6786,14 @@ namespace LyudPeople
 		if (Person >= 0 && Person < (int)People.size())
 		{
 			People[(size_t)Person].HoldFor = Seconds > 0.f ? Seconds : 0.f;
+		}
+	}
+
+	void FWorld::HoldStay(int Person, float Seconds)
+	{
+		if (Person >= 0 && Person < (int)People.size())
+		{
+			People[(size_t)Person].StayFor = Seconds > 0.f ? Seconds : 0.f;
 		}
 	}
 

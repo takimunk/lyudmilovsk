@@ -2113,6 +2113,16 @@ void ALyudRestaurant::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	if (!bLayout || LyudRest::CVarRestaurant.GetValueOnGameThread() == 0)
 	{
+		// (dev: `lyud.Restaurant 0` with a guest posed: nothing below runs any more, so the hands are let go here, once, as
+		// when the camera leaves; bNear off, so the next frames return at once and it is worked out afresh when turned on)
+		if (bNear)
+		{
+			bNear = false;
+			for (FProp& OffProp : Props)
+			{
+				ReleaseGuestHands(OffProp);
+			}
+		}
 		return;
 	}
 	StaffEvery -= DeltaTime;
@@ -2134,7 +2144,17 @@ void ALyudRestaurant::Tick(float DeltaTime)
 		FRotator R;
 		PC0->GetPlayerViewPoint(Cam, R);
 	}
+	const bool bRestWasNear = bNear;
 	bNear = FVector::Dist(Cam, GetActorLocation()) < 8000.f;
+	if (bRestWasNear && !bNear)
+	{
+		// TickGuests stops while far: a teleport out from among the tables skipped the hands' let-go, and an arm stayed
+		// posed (a cup at the lips) till the camera came back
+		for (FProp& FarProp : Props)
+		{
+			ReleaseGuestHands(FarProp);
+		}
+	}
 	// far and nothing in hand (no visit, no order, the waiter at rest): the hours, the lights and the locks need no more than
 	// twice a second. Everything below goes by DeltaTime or the world's seconds, so a long step is safe.
 	const bool bQuiet = !bNear && HeroSeatIx < 0 && HeroTableIx < 0 && !Menu_.IsValid() && !Knife && Job == EJob::None

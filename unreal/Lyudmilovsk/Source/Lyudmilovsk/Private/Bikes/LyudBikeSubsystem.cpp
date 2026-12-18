@@ -462,12 +462,29 @@ void ULyudBikeSubsystem::PresentPerson(int32 PersonId, ANpcBody* Body, float Del
 	const LPB::FPerson& P = S->People[PersonId];
 	const int32 I = SimIndex.IndexOfByKey(P.Bike);
 	ALyudBike* B = P.Bike >= 0 && I != INDEX_NONE ? Bikes[I].Get() : nullptr;
-	if (!B)
+	// no bike to show with them (not made here), or on their way to it: on foot as the life has them. The life gave this
+	// frame's body to us instead of driving it: let go of the bike and nothing else left the body standing frozen in its last
+	// clip where it was while the person went on, then a jump
+	auto OnFoot = [this, &P, Body, DeltaTime, PersonId]()
 	{
 		// (its eased heading goes too: kept, the next ride started from the last one's and the bike swung round under
 		// them at 90 degrees a second as they got on)
 		RideTurn.Remove(PersonId);
 		Body->DriveBike(nullptr, FLyudBikeRide(), FVector::ZeroVector, 0.f, 0.f, DeltaTime);
+		FVector Foot = LyudSimUnits::ToUE(P.Pos);
+		float GroundZ = 0.f;
+		if (!P.bIndoors && TraceGround(Foot, GroundZ))
+		{
+			Foot.Z = GroundZ;
+		}
+		const bool bGoing = P.Speed > 0.05f;
+		// (the life tells no manner to a body it gives us: a stale one would hold its gesture frozen at the time last told)
+		Body->SetManner(0, 0, 0.f, -1.f, false, nullptr, nullptr);
+		Body->Drive(Foot, P.Yaw, bGoing ? EPersonPose::Walk : EPersonPose::Stand, 0, bGoing ? P.Speed * 100.f : 0.f, 0.f, DeltaTime, false);
+	};
+	if (!B)
+	{
+		OnFoot();
 		return;
 	}
 	Presented.Add(PersonId);
@@ -494,8 +511,7 @@ void ULyudBikeSubsystem::PresentPerson(int32 PersonId, ANpcBody* Body, float Del
 	if (Ride.Act == ELyudBikeAct::None)
 	{
 		// on their way to it: it stands where it is
-		RideTurn.Remove(PersonId);
-		Body->DriveBike(nullptr, FLyudBikeRide(), FVector::ZeroVector, 0.f, 0.f, DeltaTime);
+		OnFoot();
 		return;
 	}
 	// the body's ground point (PeopleLife traced it) and heading, eased; the lean from the turn
@@ -580,6 +596,9 @@ void ANpcBody::DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVect
 	bOnBike = true;
 	bPlaced = true;
 	Facing = Yaw;
+	// the body's own clock runs on the bike too (Drive's does it on foot): a line said from the saddle (Chatter) moves the
+	// mouth for its seconds, and a reach or a variant timed before it got on runs out
+	Clock += DeltaTime;
 	Blanket->SetVisibility(false);
 	PlacePusher(false);
 	// both hands on the bars: no manner
@@ -620,7 +639,7 @@ void ANpcBody::DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVect
 	if (Anim)
 	{
 		Anim->SetEyesShut(false);
-		Anim->SetChatter(false);
+		Anim->SetChatter(Clock < ChatterUntil);
 		Anim->SetComputer(NAME_None);
 		Anim->SetOnFeet(!bOnIt);
 		Anim->SetOwnSpeed(-1.f);       // (the bike's motion is theirs: pedalled or walked)

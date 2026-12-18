@@ -10,12 +10,15 @@ namespace LyudPeople
 {
 	namespace
 	{
-		const char* MannerNames[NumManners] = { "none", "fold_arms", "hands_hips", "hands_back", "stretch", "yawn", "scratch_head",
+		const char* MannerNames[] = { "none", "fold_arms", "hands_hips", "hands_back", "stretch", "yawn", "scratch_head",
 			"check_watch", "look_sky", "shade_eyes", "rub_hands", "hug_self", "wave", "nod", "point", "clap", "sway", "doze",
 			"cover_head", "phone_call", "phone_scroll", "smoke", "photo", "feed_birds", "umbrella", "fish", "paint", "binoculars",
 			"newspaper", "book", "knit", "ice_cream", "drink", "carry_bag", "point_sky", "skip_stone", "dominoes", "piano", "dig",
 			"water", "weed", "mop", "torch", "sail_rig", "sail_knot", "sail_hose", "sail_knots", "sail_listen", "sail_point", "sail_megaphone",
-			"sail_whistle", "sail_flag", "sail_watch", "sail_cheer", "shelve", "wipe", "sort", "guitar" };
+			"sail_whistle", "sail_flag", "sail_watch", "sail_cheer", "shelve", "wipe", "sort", "guitar",
+			"keep_time", "serve", "throw" };
+		// (unsized: a manner added to EManner without its name here fails to build, not a null name at MannerFromName)
+		static_assert(sizeof(MannerNames) / sizeof(MannerNames[0]) == NumManners, "a name per manner (EManner's order)");
 		const char* PropNames[(int)EProp::Num] = { "none", "phone", "cigarette", "camera", "umbrella", "rod", "brush", "binoculars",
 			"newspaper", "book", "knitting", "ice_cream", "cup", "bag", "spade", "watering_can", "mop", "torch", "suitcase",
 			"broom", "rake", "cake_box", "flowers", "megaphone", "whistle",
@@ -1320,16 +1323,27 @@ namespace LyudPeople
 						SA.LookCool = SA.LookUntil + 4.f;
 						Goodbyes++;
 					}
-					if (SB.LookAt == -2)
+					// the answer: only from somebody awake whose hands are free, who can see them (the head turns 70 degrees at
+					// most; standing, they turn round to them), a beat after the greeting, not in the same frame
+					// (from SailRig on: the sail's clips, then a musician's beat and a vendor's mug: all at work)
+					const FMannerDef* DefB = DefOf(SB);
+					const bool bBusyB = SB.Cur == EManner::Doze || SB.Cur == EManner::Piano || SB.Cur == EManner::Dominoes
+						|| SB.Cur == EManner::SkipStone || SB.Cur == EManner::Weed || SB.Cur >= EManner::SailRig || (DefB && DefB->bForce);
+					const float OffB = OffFacing(PB, PA.Pos);
+					const bool bCanTurnB = PB.Pose == EPose::Stand || PB.Pose == EPose::Look;
+					if (SB.LookAt == -2 && SB.Cur != EManner::Doze && (OffB <= 70.f || bCanTurnB))
 					{
 						SB.LookAt = A;
 						SB.LookUntil = Now.Clock + 2.5f;
 						SB.LookCool = SB.LookUntil + 4.f;
+						SB.bTurn = bCanTurnB && OffB > 60.f;
 					}
-					if (PB.Pose != EPose::Read && PB.Pose != EPose::Eat && PB.Pose != EPose::Computer && PB.Pose != EPose::Work)
+					if (SB.LookAt == A && !bBusyB && PB.Pose != EPose::Read && PB.Pose != EPose::Eat && PB.Pose != EPose::Computer
+						&& PB.Pose != EPose::Work)
 					{
 						const EManner Theirs = Personas[B].Warmth > 0.5f && !bNeighbour ? EManner::Wave : EManner::Nod;
-						React(B, Theirs, Now.Clock, Theirs == EManner::Wave ? 2.6f : 1.8f);
+						const float Beat = 0.35f + 0.5f * Rand(SB.Rng);
+						React(B, Theirs, Now.Clock + Beat, Theirs == EManner::Wave ? 2.6f : 1.8f);
 					}
 				}
 				else

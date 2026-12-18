@@ -642,6 +642,7 @@ void ALyudDinghy::FImpl::CrewTick(ALyudDinghy& D, float DeltaTime)
 			default:
 				break;
 			}
+			bool bOwnPhase = false;
 			if (Next == EPlay::Sit)
 			{
 				// the three hiking loops share an 8 s phase: one melts into the next where it is
@@ -650,6 +651,9 @@ void ALyudDinghy::FImpl::CrewTick(ALyudDinghy& D, float DeltaTime)
 				bLoop = true;
 				Blend = bFamily ? 0.6f : (C.Play == EPlay::Sit ? 0.7f : 0.25f);
 				StartAt = bFamily ? Anim->CurrentClipPhase() * 8.f : 0.f;
+				// (not out of a crossing: the tacks end as the new side's loop starts, sail_clips_boat.py, the hand-over they
+				// were made for; a boat tacks on its own time anyway)
+				bOwnPhase = !bFamily && C.Play != EPlay::Cross;
 			}
 			UAnimSequence* Seq = LyudSailKit::Clip(Name);
 			C.bSailClips = Seq != nullptr;
@@ -658,6 +662,12 @@ void ALyudDinghy::FImpl::CrewTick(ALyudDinghy& D, float DeltaTime)
 				Seq = DinghySeatedStandIn();
 				bLoop = true;
 				StartAt = 0.f;
+			}
+			if (Seq && bOwnPhase && Seq->GetPlayLength() > 0.f)
+			{
+				// a seated loop taken up afresh starts at this sailor's own point in it, not its first frame: a fleet's
+				// boats put out together (a race start, the school's line) sat, trimmed and bailed in step, frame for frame
+				StartAt = FMath::Frac(float(GetTypeHash(C.Key) % 997u) * 0.618034f + 0.37f * float(Slot)) * Seq->GetPlayLength();
 			}
 			if (Seq)
 			{
@@ -698,8 +708,9 @@ void ALyudDinghy::FImpl::CrewTick(ALyudDinghy& D, float DeltaTime)
 		Body->SetActorRelativeLocation(C.Rel);
 		Body->SetActorRelativeRotation(FRotator(0.f, Yaw, 0.f));
 
-		// the hands on the gear while they sit (the crossing and the capsize clips carry the hands themselves)
-		const bool bHands = bNear && Slot == 0 && C.bSailClips && C.Play == EPlay::Sit && C.Level != 3 && C.Level != 4;
+		// the hands on the gear while they sit (the crossing and the capsize clips carry the hands themselves): the helm's on
+		// the extension and the mainsheet, the cadet crew's on the jib sheet
+		const bool bHands = bNear && (Slot == 0 || BuiltClass == 1) && C.bSailClips && C.Play == EPlay::Sit && C.Level != 3 && C.Level != 4;
 		C.HandWeight = FMath::FInterpConstantTo(C.HandWeight, bHands ? 1.f : 0.f, DeltaTime, 4.f);
 		if (bNear && C.HandWeight > 0.001f)
 		{
@@ -749,6 +760,30 @@ void ALyudDinghy::FImpl::CrewHands(ALyudDinghy& D, int32 Slot, ULyudBodyAnimInst
 	P.HeadUp = 0.f;
 	P.Feet[0].Weight = 0.f;
 	P.Feet[1].Weight = 0.f;
+	if (Slot == 1)
+	{
+		// the cadet's crew: both hands on the jib sheet where the Crew_Jib clip has them at its first frame (port: the
+		// forward hand the left, the tail in the right; mirrored to starboard), the rope running to them from the lee
+		// fairlead as MoveParts draws it
+		const int32 ForeIdx = C.Side < 0 ? 0 : 1;
+		// (the rope's way as drawn: from the lead through both fists, MoveParts)
+		const FVector TailAt = LyudSailKit::CrewJibHand(Def, C.Side, true);
+		const FVector Along = (TailAt - LyudSailKit::CrewJibLead(Def, -C.Side)).GetSafeNormal(1e-3f, FVector::UpVector);
+		for (int32 Tail = 0; Tail < 2; ++Tail)
+		{
+			const bool bTail = Tail == 1;
+			FBikeRiderPose::FHand& H = P.Hands[bTail ? 1 - ForeIdx : ForeIdx];
+			H.Grip = Point(LyudSailKit::CrewJibHand(Def, C.Side, bTail));
+			H.Axis = Way(Along);
+			H.Radius = 0.5f;
+			H.PalmNormal = Way(FromClip(LyudSailKit::CrewJibPalm(bTail)));
+			H.FingerDir = Way(FromClip(LyudSailKit::CrewJibFingers(bTail)));
+			H.Weight = C.HandWeight;
+			H.Close = 1.f;
+		}
+		Anim->SetBikeRider(P);
+		return;
+	}
 	// on the port deck the tiller is in the right hand (the aft one) and the sheet in the left; mirrored to starboard
 	const int32 TillerIdx = C.Side < 0 ? 1 : 0;
 	const int32 SheetIdx = 1 - TillerIdx;

@@ -2011,6 +2011,12 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 		{
 			F.Drop(Id);
 		}
+		else if (ANpcBody* KidBody = Cast<ANpcBody>(People->GetShownBody(Id)))
+		{
+			// in the fight they keep an eye on him (a look lasts one update of the body: given every frame); before, they
+			// threw and pointed at him while looking wherever their own idle look wandered
+			KidBody->LookAtPoint(Hero->GetPawnViewLocation(), 0.5f);
+		}
 	}
 	const bool bSnow = PacksAt(HeroAt - FVector(0.0, 0.0, 90.0)) > 0.02f || SnowCm >= (float)P.PackCm;
 	if (F.Over(WorldTime) || !bSnow)
@@ -2024,6 +2030,27 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 		Event(TEXT("snowball_fight"));
 		F.End();
 		return;
+	}
+	// the throw (BodyGestures' overarm throw, ~0.9 s) starts half a second before the ball leaves, the hand then coming past
+	// the head; before, the ball flew from a still body and the "point" manner came after it. Asked for in a short window
+	// ahead of each throw: once it is going the life refuses another reaction, and one that couldn't start in time (busy
+	// with another) is left out rather than winding up after the ball has gone
+	for (const LyudWinterPlay::FFight::FKid& Kid : F.Kids)
+	{
+		const double ToGo = Kid.NextThrow - WorldTime;
+		if (ToGo <= 0.5 && ToGo > 0.3 && !bInSteam && Pending == 0)
+		{
+			// (only within the throwing range, as the throw below: out of it no ball leaves, and the arm wound up and whipped
+			// at nothing)
+			int32 KidAct = -1;
+			bool bKidDoing = false;
+			EPersonPose KidPose = EPersonPose::Hidden;
+			FVector KidAt;
+			if (People->GetActivityState(Kid.Id, KidAct, bKidDoing, KidPose, KidAt) && FVector::Dist(KidAt, HeroAt) <= P.FightRadius * 100.0)
+			{
+				People->ReactManner(Kid.Id, TEXT("throw"), 0.9f);
+			}
+		}
 	}
 	F.Due(P, WorldTime, M->FightDue);
 	for (const int Id : M->FightDue)
@@ -2043,7 +2070,6 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 		LyudWinterPlay::V3 Vel;
 		Aim(From, Target, Metres(HeroVel), P.KidSpeed, P.Gravity, FFight::ErrorFor(P, Dist), &F.Rng, Vel);
 		Throw(Cm(From), Cm(Vel), Id);
-		People->ReactManner(Id, TEXT("point"), 0.7f);
 		PlaySfx(TEXT("snowball_throw"), Cm(From), 0.6f);
 	}
 }

@@ -92,6 +92,13 @@ namespace LyudPeople
 		Sort,           // both hands at the chest going through cards, goods, keys: one thing after another put in its place
 		// the pursuits (docs/town_pursuits.md): the guitar at the circle's bonfire, strummed (prop guitar; the circle's first member)
 		Guitar,
+		// the promenade's people at work (docs/promenade.md, docs/street_life.md); after the sail's: the numbers stay (the
+		// sail's run SailRig..SailCheer is a clip each, LyudGesture::ClipFor)
+		KeepTime,       // a musician of the band keeping the beat: a sway, the head nodding, a hand patting the thigh (no
+		                // instrument mesh yet: nothing is mimed in the air)
+		Serve,          // a vendor: a mug held under the tap, filled, handed over the counter (prop cup)
+		// asked for by a feature only (ReactManner), never picked from manners.json (no row): a one-shot of ~0.9 s
+		Throw,          // an overarm throw (a snowball): the hand back behind the shoulder, whipped forward, the follow-through
 		Num
 	};
 	const char* MannerName(EManner M);
