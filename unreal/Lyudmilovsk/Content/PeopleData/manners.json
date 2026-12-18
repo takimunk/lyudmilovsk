@@ -12,6 +12,7 @@
     {"id": "newspaper", "poses": ["sit"], "doing": ["read_paper"], "force": 1, "prop": "newspaper"},
     {"id": "piano", "poses": ["sit"], "doing": ["play_piano"], "force": 1},
     {"id": "carry_bag", "poses": ["walk", "stand", "look"], "has": "flowers", "going": ["visit_home"], "ages": [14, 200], "force": 1, "prop": "flowers", "from": "town_pursuits"},
+    {"id": "feed_birds", "poses": ["stand", "look", "sit"], "doing": ["feed_pigeons", "seeds_bench", "feed_swans", "toss_scraps"], "force": 1, "from": "town_pursuits"},
     {"id": "carry_bag", "poses": ["walk", "stand", "look"], "doing": ["post_round"], "force": 1, "prop": "bag"},
     {"id": "mop", "poses": ["stand", "walk", "look"], "doing": ["mop_floor", "mop_floor_late"], "force": 1, "prop": "mop"},
     {"id": "torch", "poses": ["stand", "walk", "look"], "doing": ["night_watch"], "force": 1, "prop": "torch"},

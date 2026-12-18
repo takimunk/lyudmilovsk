@@ -516,7 +516,7 @@ static int Week()
 				if (Dist > WorstArrive)
 				{
 					WorstArrive = Dist;
-					WorstArriveWho = P.Key + " at " + S.Places[P.Place].Id;
+					WorstArriveWho = P.Key + " at " + S.Places[P.Place].Id + " (" + P.Why + ")";
 				}
 			}
 			BadArrivals += !bOk || Dist > 4.f ? 1 : 0;
@@ -584,11 +584,17 @@ static int Week()
 				OutsideWho = Buf;
 			}
 			if (InSlots[P.Id] > 1 && TwoSlots++ == 0) TwoWho = P.Key;
-			// where they are agrees with what they do: at the slot's place, the slot held (away: none held)
-			const bool bAt = P.State == EState::Doing || P.State == EState::Settling;
-			if (bAt && (P.Slot < 0 || P.Activity < 0 || S.Slots[P.Slot].Place != P.Place || (!S.Activities[P.Activity].bAway && P.Reserved != P.Slot)))
+			// where they are agrees with what they do: at the slot's place, the slot held (away: none held; walking beside one of
+			// theirs or stood in a gathering's chat: the other's slot, not held, docs/town_pursuits.md; just left by the one they
+			// walked beside with no room at that spot: off at their next step, FWorld::DropCompany)
+			const bool bAt = (P.State == EState::Doing || P.State == EState::Settling) && P.Until > S.Time;
+			if (bAt && (P.Slot < 0 || P.Activity < 0 || S.Slots[P.Slot].Place != P.Place
+				|| (!S.Activities[P.Activity].bAway && P.Reserved != P.Slot && P.WalkWith < 0 && !S.Activities[P.Activity].bHuddle)))
 			{
-				if (Incoherent++ == 0) IncoherentWho = P.Key;
+				if (Incoherent++ == 0)
+				{
+					IncoherentWho = P.Key + " (" + (P.Activity >= 0 ? S.Activities[P.Activity].Id : std::string("-")) + ", " + P.Why + ")";
+				}
 			}
 			if (P.Activity >= 0 && S.Activities[P.Activity].WhenId >= 0 && P.State == EState::Doing)
 			{
