@@ -40,6 +40,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
@@ -521,7 +522,14 @@ namespace
 				}
 				const FStation* S = StationAtY(At.Y);
 				// the Macs of the first chunk already show live text pages: games go over those too
-				const bool bMacPage = S && (S->Kind == TEXT("mac") || S->Kind == TEXT("imac")) && M->GetName().StartsWith(TEXT("M_LiveScreen_"));
+				const UMaterial* Base = M->GetMaterial();
+				const bool bMacPage = S && (S->Kind == TEXT("mac") || S->Kind == TEXT("imac"))
+					&& (M->GetName().StartsWith(TEXT("M_LiveScreen_")) || (Base && Base->GetName().StartsWith(TEXT("M_LiveScreen_"))));
+				if (S && (S->Kind == TEXT("mac") || S->Kind == TEXT("imac")))
+				{
+					UE_LOG(LogTemp, Display, TEXT("TRAILER club: %s station %d.%d slot %d material %s (base %s)%s"), *S->Kind, S->Chunk, S->Index, Slot,
+						*M->GetName(), Base ? *Base->GetName() : TEXT("-"), bMacPage || M->GetName() == TEXT("Screen_Off") ? TEXT(" -> game") : TEXT(""));
+				}
 				if (M->GetName() != TEXT("Screen_Off") && !bMacPage)
 				{
 					continue;
