@@ -319,10 +319,9 @@ ALyudSky* ULyudWolvesSubsystem::FindSky()
 {
 	if (!Sky.IsValid())
 	{
-		for (TActorIterator<ALyudSky> It(GetWorld()); It; ++It)
+		if (TActorIterator<ALyudSky> It(GetWorld()); It)
 		{
 			Sky = *It;
-			break;
 		}
 	}
 	return Sky.Get();
