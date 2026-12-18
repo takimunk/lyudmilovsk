@@ -9,6 +9,8 @@
 //   lyud.Trailer.E.Planet <diameter deg|0> [spin deg] [spin deg/s] [tilt deg] [air 0|1] [elevation deg] [yaw deg] | off    the planet over Europa
 //   lyud.Trailer.E.Murmur <x> <y> <z sea> <birds> [half x m] [half y m] [yaw] [clock h] [gather] [min px] [altitude m] | off
 //                                              a big murmuration of starlings over the sea (the old AStarlingMurmuration)
+//   lyud.Trailer.E.PlanetTex <albedo png|-> [clouds png|-] | off     the planet's surface and clouds from files
+//   lyud.Trailer.E.Light <tag> <x> <y> <z> <radius> <cd> [r g b] | off <tag|all>
 //   lyud.Trailer.E.Path clear | add <x> <y> <z> [speed m/s]  the flight's way (cm), a smooth curve through the points
 //   lyud.Trailer.E.Lead <Species> [hero body 0|1]
 //   lyud.Trailer.E.Flock <n> <Species[,Species...]> [spread] [seed]
@@ -23,7 +25,13 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/PointLight.h"
+#include "Components/PointLightComponent.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "ImageUtils.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/StrongObjectPtr.h"
 #include "Europa/LyudEuropa.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -370,6 +378,107 @@ namespace LyudTrailerE
 		}
 	}
 
+	// ---- the planet's pictures and loose lights ---------------------------------------------------------------------
+	TStrongObjectPtr<UTexture2D> GPlanetAlbedo, GPlanetClouds;
+
+	FAutoConsoleCommandWithWorldAndArgs GEPlanetTex(TEXT("lyud.Trailer.E.PlanetTex"),
+		TEXT("lyud.Trailer.E.PlanetTex <albedo png|-> [clouds png|-] | off: the planet over Europa takes its surface and clouds from these files (equirectangular, as T_EU_planet_C / T_EU_clouds)."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			ULyudEuropaSubsystem* Eu = World ? ULyudEuropaSubsystem::Get(World) : nullptr;
+			ALyudEuropaSite* Site = Eu ? Eu->GetSite() : nullptr;
+			UMaterialInstanceDynamic* MID = Site && Site->Planet ? Cast<UMaterialInstanceDynamic>(Site->Planet->GetMaterial(0)) : nullptr;
+			if (!MID || Args.Num() < 1)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("TRAILER E planettex: no planet here"));
+				return;
+			}
+			if (Args[0] == TEXT("off"))
+			{
+				MID->ClearParameterValues();
+				GPlanetAlbedo.Reset();
+				GPlanetClouds.Reset();
+				return;
+			}
+			if (Args[0] != TEXT("-"))
+			{
+				if (UTexture2D* T = FImageUtils::ImportFileAsTexture2D(Args[0]))
+				{
+					T->SRGB = true;
+					T->AddressX = TA_Wrap;
+					T->UpdateResource();
+					GPlanetAlbedo.Reset(T);
+					MID->SetTextureParameterValue(TEXT("Albedo"), T);
+				}
+			}
+			if (Args.Num() > 1 && Args[1] != TEXT("-"))
+			{
+				if (UTexture2D* T = FImageUtils::ImportFileAsTexture2D(Args[1]))
+				{
+					T->SRGB = false;
+					T->AddressX = TA_Wrap;
+					T->UpdateResource();
+					GPlanetClouds.Reset(T);
+					MID->SetTextureParameterValue(TEXT("Clouds"), T);
+				}
+			}
+			UE_LOG(LogTemp, Display, TEXT("TRAILER E planettex albedo %d clouds %d"), GPlanetAlbedo.IsValid() ? 1 : 0, GPlanetClouds.IsValid() ? 1 : 0);
+		}));
+
+	TMap<FString, TWeakObjectPtr<APointLight>> GLights;
+
+	FAutoConsoleCommandWithWorldAndArgs GELight(TEXT("lyud.Trailer.E.Light"),
+		TEXT("lyud.Trailer.E.Light <tag> <x> <y> <z> <radius cm> <intensity cd> [r g b] | off <tag|all>: a shadowless point light (cm)."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (!World || Args.Num() < 2)
+			{
+				return;
+			}
+			if (Args[0] == TEXT("off"))
+			{
+				for (auto It = GLights.CreateIterator(); It; ++It)
+				{
+					if (Args[1] == TEXT("all") || It.Key() == Args[1])
+					{
+						if (It.Value().IsValid())
+						{
+							It.Value()->Destroy();
+						}
+						It.RemoveCurrent();
+					}
+				}
+				return;
+			}
+			if (Args.Num() < 6)
+			{
+				return;
+			}
+			const FVector At(NumE(Args, 1, 0), NumE(Args, 2, 0), NumE(Args, 3, 0));
+			APointLight* L = GLights.FindRef(Args[0]).Get();
+			if (!L)
+			{
+				FActorSpawnParameters P;
+				P.ObjectFlags |= RF_Transient;
+				L = World->SpawnActor<APointLight>(APointLight::StaticClass(), FTransform(At), P);
+				GLights.Add(Args[0], L);
+			}
+			UPointLightComponent* C = L ? Cast<UPointLightComponent>(L->GetLightComponent()) : nullptr;
+			if (!C)
+			{
+				return;
+			}
+			C->SetMobility(EComponentMobility::Movable);
+			L->SetActorLocation(At);
+			C->SetIntensityUnits(ELightUnits::Candelas);
+			C->SetAttenuationRadius(float(NumE(Args, 4, 3000.0)));
+			C->SetIntensity(float(NumE(Args, 5, 100.0)));
+			C->SetLightColor(FLinearColor(float(NumE(Args, 6, 0.3)), float(NumE(Args, 7, 1.0)), float(NumE(Args, 8, 0.9))));
+			C->SetCastShadows(false);
+			C->SetSourceRadius(200.f);
+			C->SetLightingChannels(true, true, false);
+		}));
+
 	// ---- a big murmuration ----------------------------------------------------------------------------------------
 	TWeakObjectPtr<AStarlingMurmuration> GMurmur;
 
@@ -409,6 +518,11 @@ namespace LyudTrailerE
 				M->bPeregrine = NumE(Args, 11, 1.0) != 0.0;
 				M->FinishSpawning(Xf);
 				GMurmur = M;
+				const float Warm = float(NumE(Args, 12, 0.0));
+				if (Warm > 0.f)
+				{
+					M->DebugRun(FMath::Min(Warm, 600.f), -1.f, 0.f, 100000.f);      // the flocks find each other before the take
+				}
 				UE_LOG(LogTemp, Display, TEXT("TRAILER E murmuration of %d at %s"), M->BirdCount, *Xf.GetLocation().ToString());
 			}
 			if (Legacy)
