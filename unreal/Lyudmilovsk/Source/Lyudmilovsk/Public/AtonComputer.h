@@ -97,6 +97,10 @@ public:
 	/** The OS start menu is open, so Esc belongs to the OS. */
 	bool IsOSMenuOpen() const;
 
+	/** Opens (or brings forward) a program on the desktop / closes it, as a click would (trailer and tests). */
+	void OpenApp(FName AppId, const FString& Arg = FString());
+	void CloseApp(FName AppId);
+
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
