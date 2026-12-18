@@ -203,6 +203,8 @@ namespace
 			USkeletalMesh* M = LoadObject<USkeletalMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
 			if (M && M->GetSkeleton() && M->GetSkeleton()->GetName() == TEXT("SK_Human_Skeleton"))
 			{
+				// kept for the session: a cached raw pointer would dangle once nobody wears the body and GC runs
+				M->AddToRoot();
 				GBodies.Add(M);
 				GBodyNames.Add(Name);
 			}
