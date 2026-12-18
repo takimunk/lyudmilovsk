@@ -62,6 +62,7 @@ namespace
 	};
 
 	TArray<FStation> GStations;   // every chunk
+	TSet<int32> GVisitorSeats;    // stations of the real chunk where the level's own people sit (the clerk's 9 too)
 	FVector GHeroChair(47.5, -1685.0, 0.0);
 	double GChunkLength = 9000.0;
 	int32 GChunks = 5;
@@ -97,6 +98,18 @@ namespace
 			if ((*Hero)->TryGetArrayField(TEXT("chair"), C))
 			{
 				GHeroChair = Vec(*C);
+			}
+		}
+		GVisitorSeats.Add(9);
+		const TArray<TSharedPtr<FJsonValue>>* Visitors = nullptr;
+		if (Root->TryGetArrayField(TEXT("visitors"), Visitors))
+		{
+			for (const TSharedPtr<FJsonValue>& V : *Visitors)
+			{
+				if (V->AsObject().IsValid())
+				{
+					GVisitorSeats.Add((int32)V->AsObject()->GetNumberField(TEXT("index")));
+				}
 			}
 		}
 		const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
@@ -693,7 +706,7 @@ namespace
 				{
 					break;
 				}
-				if (S.Chunk >= Chunks || Occupied(World, S.Chair))
+				if (S.Chunk >= Chunks || (S.Chunk == 0 && GVisitorSeats.Contains(S.Index)) || Occupied(World, S.Chair))
 				{
 					continue;
 				}
