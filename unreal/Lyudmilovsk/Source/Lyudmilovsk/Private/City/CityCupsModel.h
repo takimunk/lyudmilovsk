@@ -20,6 +20,7 @@
 // Only a holiday that is not a public day off: on a day off (IsHoliday) the town is at the festival and there is no cup at all.
 
 #include "CityThingsModel.h"
+#include <iterator>
 
 namespace LyudCity
 {
