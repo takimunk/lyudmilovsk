@@ -34,6 +34,7 @@
 #include "Engine/PointLight.h"
 #include "Engine/RectLight.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -514,11 +515,17 @@ namespace
 			for (int32 Slot = 0; Slot < C->GetNumMaterials(); ++Slot)
 			{
 				UMaterialInterface* M = C->GetMaterial(Slot);
-				if (!M || M->GetName() != TEXT("Screen_Off"))
+				if (!M)
 				{
 					continue;
 				}
 				const FStation* S = StationAtY(At.Y);
+				// the Macs of the first chunk already show live text pages: games go over those too
+				const bool bMacPage = S && (S->Kind == TEXT("mac") || S->Kind == TEXT("imac")) && M->GetName().StartsWith(TEXT("M_LiveScreen_"));
+				if (M->GetName() != TEXT("Screen_Off") && !bMacPage)
+				{
+					continue;
+				}
 				if (S && (S->Kind == TEXT("mac") || S->Kind == TEXT("imac")))
 				{
 					static const TCHAR* FilmPath = TEXT("/Game/Cinema/M_FilmScreen.M_FilmScreen");
@@ -1040,6 +1047,53 @@ namespace
 			MakeSeated(A, Body, Clip, Mode != TEXT("plain") && !bClipPath);
 			GHero = A;
 			UE_LOG(LogTemp, Display, TEXT("TRAILER club: hero seated (%s, %s)"), *Mode, *Clip->GetName());
+		}));
+
+	TArray<TWeakObjectPtr<UPrimitiveComponent>> GHidden;
+
+	FAutoConsoleCommandWithWorldAndArgs GHideCmd(TEXT("lyud.Trailer.Club.Hide"),
+		TEXT("lyud.Trailer.Club.Hide <x0 y0 z0 x1 y1 z1> [word ...] | off: hide static meshes whose bounds centre is in the box (only names with a word); logs what is there."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (Args.Num() >= 1 && Args[0] == TEXT("off"))
+			{
+				for (const TWeakObjectPtr<UPrimitiveComponent>& C : GHidden)
+				{
+					if (C.IsValid())
+					{
+						C->SetVisibility(true);
+					}
+				}
+				GHidden.Reset();
+				return;
+			}
+			if (!World || Args.Num() < 6)
+			{
+				return;
+			}
+			const FBox Box(FVector(FCString::Atod(*Args[0]), FCString::Atod(*Args[1]), FCString::Atod(*Args[2])),
+				FVector(FCString::Atod(*Args[3]), FCString::Atod(*Args[4]), FCString::Atod(*Args[5])));
+			for (TObjectIterator<UStaticMeshComponent> It; It; ++It)
+			{
+				UStaticMeshComponent* C = *It;
+				if (C->GetWorld() != World || !C->IsRegistered() || !C->IsVisible() || !Box.IsInside(C->Bounds.Origin))
+				{
+					continue;
+				}
+				const FString Name = FString::Printf(TEXT("%s %s %s"), C->GetStaticMesh() ? *C->GetStaticMesh()->GetName() : TEXT("-"),
+					C->GetOwner() ? *C->GetOwner()->GetName() : TEXT("-"), *C->GetName());
+				bool bHit = Args.Num() == 6;
+				for (int32 I = 6; I < Args.Num(); ++I)
+				{
+					bHit |= Name.Contains(Args[I]);
+				}
+				UE_LOG(LogTemp, Display, TEXT("TRAILER club: near %s at %s%s"), *Name, *C->Bounds.Origin.ToString(), bHit ? TEXT("  HIDE") : TEXT(""));
+				if (bHit)
+				{
+					C->SetVisibility(false);
+					GHidden.Add(C);
+				}
+			}
 		}));
 
 	FAutoConsoleCommandWithWorldAndArgs GAtonCmd(TEXT("lyud.Trailer.Club.Aton"),
