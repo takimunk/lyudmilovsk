@@ -26731,6 +26731,105 @@
       -42.0
      ],
      "capacity": 3
+    },
+    {
+     "kind": "fire_ring",
+     "yaw": -160.0,
+     "height": 0.0,
+     "pos": [
+      183.895,
+      1128.721,
+      -42.0
+     ],
+     "capacity": 1
+    },
+    {
+     "kind": "fire_ring",
+     "yaw": -120.0,
+     "height": 0.0,
+     "pos": [
+      182.84,
+      1129.978,
+      -42.0
+     ],
+     "capacity": 1
+    },
+    {
+     "kind": "fire_ring",
+     "yaw": -80.0,
+     "height": 0.0,
+     "pos": [
+      181.223,
+      1130.264,
+      -42.0
+     ],
+     "capacity": 1
+    },
+    {
+     "kind": "fire_ring",
+     "yaw": -40.0,
+     "height": 0.0,
+     "pos": [
+      179.801,
+      1129.443,
+      -42.0
+     ],
+     "capacity": 1
+    },
+    {
+     "kind": "fire_ring",
+     "yaw": 0.0,
+     "height": 0.0,
+     "pos": [
+      179.24,
+      1127.9,
+      -42.0
+     ],
+     "capacity": 1
+    },
+    {
+     "kind": "fire_ring",
+     "yaw": 40.0,
+     "height": 0.0,
+     "pos": [
+      179.801,
+      1126.357,
+      -42.0
+     ],
+     "capacity": 1
+    },
+    {
+     "kind": "fire_ring",
+     "yaw": 80.0,
+     "height": 0.0,
+     "pos": [
+      181.223,
+      1125.536,
+      -42.0
+     ],
+     "capacity": 1
+    },
+    {
+     "kind": "fire_ring",
+     "yaw": 120.0,
+     "height": 0.0,
+     "pos": [
+      182.84,
+      1125.822,
+      -42.0
+     ],
+     "capacity": 1
+    },
+    {
+     "kind": "fire_ring",
+     "yaw": 160.0,
+     "height": 0.0,
+     "pos": [
+      183.895,
+      1127.079,
+      -42.0
+     ],
+     "capacity": 1
     }
    ]
   },

@@ -11,6 +11,18 @@ say town.pursuit_buy_bread.1 | Мне батон, вчерашний. Это н�
 say town.pursuit_buy_bread.2 | Полбуханки серого. Воробьи на бульваре уже ждут. | Half a grey loaf. The sparrows on the boulevard are waiting. | 黒パンを半分。並木道で雀が待ってるんでね。
 say town.pursuit_buy_bread.3 | Без хлеба к пруду идти — только птиц дразнить. | Going to the pond without bread is just teasing the birds. | パンなしで池に行っても、鳥をからかうだけだ。
 
+[pursuit_buy_paper]
+doing = buy_paper
+say town.pursuit_buy_paper.1 | «Правду», пожалуйста. И сдачу мелочью. | The Pravda, please. And the change in small coins. | 「プラウダ」を一部。お釣りは小銭で。
+say town.pursuit_buy_paper.2 | Свежая? Вчерашнюю мне уже соседи пересказали. | Is it today's? The neighbours already told me yesterday's. | 今日の？昨日のはもう近所から聞いたよ。
+say town.pursuit_buy_paper.3 | Мне газету. Сперва погоду, потом всё остальное. | A paper for me. The weather first, then the rest. | 新聞を。まず天気、それから残り全部。
+
+[pursuit_read_paper]
+doing = read_paper
+has = paper
+say town.pursuit_read_paper.1 | Пишут, на променаде опять что-то затевают. | Says here they're up to something on the promenade again. | 遊歩道でまた何か始めるって書いてある。
+say town.pursuit_read_paper.2 | Кроссворд не трогать. Я на седьмом слове. | Hands off the crossword. I'm on the seventh word. | クロスワードには触らないで。七つ目なんだ。
+
 [pursuit_feed]
 doing = feed_birds
 say town.pursuit_feed.1 | Не толкайтесь, всем хватит. Целый батон на вас. | Don't push, there's enough for all. A whole loaf, just for you. | 押さないの。みんなの分あるから。一本まるごとだよ。
