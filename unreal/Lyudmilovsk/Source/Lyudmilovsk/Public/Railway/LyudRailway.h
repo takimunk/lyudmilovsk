@@ -28,6 +28,9 @@ struct LYUDMILOVSK_API FLyudTrainInfo
 	UPROPERTY(BlueprintReadOnly, Category = "Railway") bool bDoorsOpen = false;
 	UPROPERTY(BlueprintReadOnly, Category = "Railway") bool bVisible = false;
 	UPROPERTY(BlueprintReadOnly, Category = "Railway") bool bInService = false;
+	/** This run is the day's Yellow Arrow «Жёлтая стрела» (docs/railway.md "The Yellow Arrow"): the bright-yellow branded
+	 *  train that leaves the tunnel at 07:00 instead of the everyday cream-and-green one. */
+	UPROPERTY(BlueprintReadOnly, Category = "Railway") bool bYellowArrow = false;
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FLyudTrainEvent, FName, Event, int32, Train, int32, Stop);
@@ -103,6 +106,10 @@ public:
 	/** Depart, Arrive, DoorsOpen, DoorsClose, Appear (out of the tunnel's dark or the haze), Vanish. */
 	UPROPERTY(BlueprintAssignable, Category = "Railway") FLyudTrainEvent OnTrainEvent;
 
+	/** The next Yellow Arrow departure from the tunnel (NowSeconds' clock), -1 none; and as a game time of day ("07:00"). */
+	UFUNCTION(BlueprintPure, Category = "Railway") double NextYellowArrow() const;
+	UFUNCTION(BlueprintPure, Category = "Railway") FString NextYellowArrowText() const;
+
 	/** One line per train: where, how fast, next stop (console lyud.Railway.Report). */
 	UFUNCTION(BlueprintCallable, Category = "Railway") FString Report() const;
 	/** Tests: pushes the timetable's clock by Seconds (only the railway's; the calendar is untouched). */
@@ -133,6 +140,10 @@ private:
 	UPROPERTY(Transient) TObjectPtr<ALyudRailTrack> Track;
 	UPROPERTY(Transient) TObjectPtr<ALyudLevelCrossing> Crossing;
 	TArray<FLyudTrainInfo> LastInfo;
+	/** The Yellow Arrow's quest events, once a run per train: the run (its departure) last reported seen / ridden. */
+	TArray<double> ArrowSeenRun, ArrowRideRun;
+	float ArrowLook = 0.f;
+	void WatchYellowArrow(int32 Index, const FLyudTrainInfo& Info, double RunStart, float DeltaTime);
 	friend class ALyudTrain;
 	friend class ALyudRailTrack;
 	friend class ALyudLevelCrossing;

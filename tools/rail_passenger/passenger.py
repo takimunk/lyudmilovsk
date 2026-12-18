@@ -91,6 +91,10 @@ S = [
     ("rail.announce.last", "Поезд дальше не идёт. Просьба освободить вагоны.", "This train terminates here. Please leave the carriages.",
      "この電車は当駅止まりです。どなたさまもお降りください。"),
     ("rail.announce.title", "Объявление в вагоне", "Train announcement", "車内放送"),
+    # the Yellow Arrow «Жёлтая стрела», the branded yellow train of the 07:00 run (docs/railway.md "The Yellow Arrow")
+    ("rail.yellow_arrow.name", "Жёлтая стрела", "Yellow Arrow", "黄色い矢"),
+    ("rail.announce.next_arrow", "Фирменный поезд «Жёлтая стрела». Следующая остановка — «{0}».",
+     "This is the Yellow Arrow express. The next stop is {0}.", "特急「黄色い矢」号です。次は{0}です。"),
     # the item
     ("item.rail_ticket.name", "Билет на поезд", "Train ticket", "電車の切符"),
     ("item.rail_ticket.desc", "Картонный билетик морской железной дороги, одна поездка. Кондуктор пробьёт его в вагоне.",

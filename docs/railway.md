@@ -79,6 +79,30 @@ player is aboard the train stays drawn even out in the haze.
 Sounds: the motors' whine pitched with the speed, the rumble of the wheels, *ta-tan* over every rail joint (25 m), the
 horn coming out of the tunnel and leaving a halt, the doors.
 
+## The Yellow Arrow
+
+«Жёлтая стрела» / Yellow Arrow / 黄色い矢: the line's rare branded train. Each game day the first departure at or after
+`train.yellow_arrow_departure` (railway.json, 25200 s = **07:00**; < 0 never) is the Yellow Arrow: the same two cars,
+repainted in code (`ALyudTrain::ApplyLivery`: the kit's slots `RL_cream` and `RL_green` on the body, the trim and the door
+leaves take glossy signal yellow `arrow_yellow`, the belt `RL_orange` a deep blue band `arrow_band`, palette in
+`RailMaterials.cpp`); every other run keeps the everyday cream and green. The paint changes only when the flag does,
+while the train lies in the tunnel. Outbound it opens its doors at the beach halt at ~07:01.
+A random encounter besides: any other run is the Yellow Arrow by `train.yellow_arrow_chance` (0.02: about one run in
+fifty, ~0.45 a day), decided by a hash of the run's departure, so a run is the same colour on every machine and load.
+
+- Timetable: `FTrainState::bYellowArrow`, `RunStart`, `FRun::IsYellowArrow(runStart)`, `IsYellowArrowHour(runStart)`, `FRun::NextYellowArrow(t)`;
+  `FLyudTrainInfo::bYellowArrow`; `ULyudRailwaySubsystem::NextYellowArrow()` / `NextYellowArrowText()` ("07:00");
+  `ALyudTrain::IsYellowArrow()`. `lyud.Railway.Report` marks it and prints the next departure.
+- Console `lyud.Railway.YellowArrow 0|1|-1`: by the timetable, every run (trailer shots, screenshots), never.
+- Quest events (`ULyudRailwaySubsystem::WatchYellowArrow`, four looks a second while it runs): `yellow_arrow seen` once a
+  run (out of the tunnel within 700 m of the camera and in front of it, or the hero aboard; as a bird too) and
+  `yellow_arrow ride` once a run (seated on it while it runs between halts). They start and finish the side quest
+  `yellow_arrow` (quests.json; reward 10 roubles and a train ticket; dev jump: teleport `yellow_arrow_halt` at 06:56) and
+  write the diary's day pages (topics `yellow_arrow_seen` once ever, `yellow_arrow_ride`; tools/daylog/content.py).
+- Aboard, the announcer names it: `rail.announce.next_arrow` (tools/rail_passenger/passenger.py).
+- Test: `tools/railsim/run.sh test` (the 07:00 run every day, the rare others at about the chance over a year, NextYellowArrow, the beach stop).
+- Not yet: its own quest line (Dima: a unique quest later), a name board on the cars, residents talking about it.
+
 ## The water and the gulls
 
 `ULyudTrainWake`: at each wheel the sea is sampled; where the surface stands over the rail head (`bIsSea`, still-water

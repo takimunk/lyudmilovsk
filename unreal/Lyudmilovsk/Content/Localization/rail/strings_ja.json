@@ -10,6 +10,8 @@
  "rail.announce.doors": "ドアが閉まります。ご注意ください。",
  "rail.announce.last": "この電車は当駅止まりです。どなたさまもお降りください。",
  "rail.announce.title": "車内放送",
+ "rail.yellow_arrow.name": "黄色い矢",
+ "rail.announce.next_arrow": "特急「黄色い矢」号です。次は{0}です。",
  "item.rail_ticket.name": "電車の切符",
  "item.rail_ticket.desc": "海の鉄道の硬券。一回乗車用。車内で車掌が鋏を入れる。",
  "item.rail_ticket_punched.name": "鋏を入れた切符",

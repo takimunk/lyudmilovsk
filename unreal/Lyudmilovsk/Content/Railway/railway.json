@@ -71,6 +71,8 @@
     "period": 3600.0,
     "trains": 1,
     "first_departure": 0.0,
+    "yellow_arrow_departure": 25200.0,
+    "yellow_arrow_chance": 0.02,
     "layover": 240.0,
     "hidden_beyond_x": 18500.0
   }

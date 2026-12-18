@@ -50,6 +50,8 @@ RULES = [
     # the hatch on the sea bed and the flight home (docs/europa.md, docs/spacecraft.md): ULyudEuropaSubsystem::SetOnEuropa,
     # ULyudSpaceflightSubsystem's splashdown
     ("flight", "landed", "flight"), ("europa", "", "europa"),
+    # the Yellow Arrow, the bright-yellow train of the 07:00 run (docs/railway.md): ULyudRailwaySubsystem::WatchYellowArrow
+    ("yellow_arrow", "ride", "yellow_arrow_ride"), ("yellow_arrow", "seen", "yellow_arrow_seen"),
     ("bird_habit", "", "bird_habit"),
     ("cup_won", "", "cup"), ("beat", "", "win"),
     ("quote", "", "quote"), ("book_club", "", "book_club"),
@@ -104,6 +106,14 @@ TOPICS = [
          plain=[("Был на Европе. Написал это и сам не верю.", "I was on Europa. I wrote that and I don't believe it myself.", "エウロパに行ってきた。書いてみても、自分で信じられない。"),
                 ("Стоял на льду и смотрел на нашу планету. Она висит над головой и не двигается.", "Stood on the ice and looked at our planet. It hangs overhead and doesn't move.", "氷の上に立って、ぼくらの星を見た。頭の上にかかったまま、動かない。"),
                 ("На Европе прыгаешь на три метра и долго падаешь. Тихо так, что слышно своё дыхание.", "On Europa you jump three metres and take a long time coming down. So quiet you hear your own breathing.", "エウロパでは三メートルも跳べて、落ちるのに時間がかかる。静かすぎて、自分の息が聞こえる。")]),
+    dict(id="yellow_arrow_ride", rank=92,
+         plain=[("Встал в семь и успел на «Жёлтую стрелу». Ехал и улыбался как дурак.", "Got up at seven and caught the Yellow Arrow. Rode it grinning like a fool.", "七時に起きて「黄色い矢」に間に合った。ずっとにやにやしながら乗ってた。"),
+                ("Прокатился на «Жёлтой стреле». Утреннее море из её окна совсем другое.", "Rode the Yellow Arrow. The morning sea looks completely different from its window.", "「黄色い矢」に乗った。あの窓から見る朝の海は、まるで別物だ。"),
+                ("Сегодня ехал жёлтым поездом. Кроме меня в вагоне почти никого.", "Took the yellow train today. Hardly anyone in the carriage but me.", "今日は黄色い電車に乗った。車両には僕のほかにほとんど誰もいなかった。")]),
+    dict(id="yellow_arrow_seen", rank=88, once=True,
+         plain=[("Утром из тоннеля вышел ярко-жёлтый поезд. «Жёлтая стрела», так на нём написано.", "This morning a bright yellow train came out of the tunnel. Yellow Arrow, it says on the side.", "今朝、トンネルから真っ黄色の電車が出てきた。「黄色い矢」と書いてあった。"),
+                ("Видел жёлтый поезд. Обычный зелёный, а этот как будто из другого мира.", "Saw the yellow train. The usual one is green, and this one is like it came from another world.", "黄色い電車を見た。いつものは緑なのに、こっちは別の世界から来たみたいだ。"),
+                ("Ровно в семь по морю прошла «Жёлтая стрела». Надо будет на ней прокатиться.", "At seven sharp the Yellow Arrow crossed the sea. I'll have to ride it.", "七時ちょうど、「黄色い矢」が海の上を走っていった。いつか乗らなきゃ。")]),
     dict(id="festival", rank=90, slot="festival",
          one=[("Сегодня был {0}. Весь город высыпал на улицу.", "Today was {0}. The whole town came out.", "今日は{0}。町じゅうが外に出てきた。"),
               ("Праздник — {0}. Даже взрослые вели себя как дети.", "A holiday: {0}. Even the grown-ups acted like kids.", "{0}だった。大人まで子どもみたいだった。"),

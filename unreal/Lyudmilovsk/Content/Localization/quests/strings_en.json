@@ -1993,5 +1993,12 @@
  "line.hero.mouth_tell.1": "Caught one at the mouth. The water's cloudy by the shore, and the fish sit right on the edge.",
  "line.lange_pyotr.mouth_tell.2": "What did I tell you. Made it back up the stair?",
  "line.lange_pyotr.mouth_tell.3": "The stair's half the fishing. Here, that's for worms.",
- "line.lange_pyotr.mouth_after.1": "They say a cormorant was at the mouth yesterday. So there are fish there: he's no fool."
+ "line.lange_pyotr.mouth_after.1": "They say a cormorant was at the mouth yesterday. So there are fish there: he's no fool.",
+ "dev.group.yellow_arrow": "Yellow Arrow",
+ "dev.tp.yellow_arrow_halt": "Yellow Arrow: the Beach halt",
+ "quest.yellow_arrow.title": "The Yellow Arrow",
+ "quest.yellow_arrow.desc": "This morning it wasn't our usual train that came out of the tunnel, but a bright yellow one. Looks like it only runs at seven in the morning.",
+ "quest.yellow_arrow.catch.log": "I saw the Yellow Arrow: a train as yellow as an egg yolk that comes out of the tunnel at seven sharp. The usual one runs every hour; this one, once a day. I need to get up early, buy a ticket at the Beach halt and ride it.",
+ "quest.yellow_arrow.ride.obj": "Ride the Yellow Arrow (7:00 from the Beach halt)",
+ "quest.yellow_arrow.done": "I rode the Yellow Arrow. Inside it's just like the usual carriage, only the sea outside the window looks warmer. I have a feeling that's not the whole story."
 }

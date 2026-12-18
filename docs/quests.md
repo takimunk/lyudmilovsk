@@ -69,6 +69,7 @@ rest (the speakers are in `localization/voice.json`); `tools/check_localization.
 | `feeder_fill <feed>`, `feeder_fill_at <feed>@<place>` | a handful went into a feeder (and in which places the hero stood) | `UBirdFeederSubsystem::Fill` |
 | `feeder_visit <Species>` | a bird came down onto a feeder while the hero was within 60 m | `ULyudQuestDirector` |
 | `bird_call <Species>.<Npc>` | the hero, as that bird, sat within reach of a listener and called (F) | `ULyudQuestDirector` |
+| `yellow_arrow seen\|ride` | the 07:00 Yellow Arrow train seen (once a run), ridden seated (docs/railway.md "The Yellow Arrow") | `ULyudRailwaySubsystem` |
 | `festival*`, `corvid_*` | the holidays, the corvids' gifts | their subsystems |
 
 A new kind of event is one line where it happens: `ULyudQuests::Notify(this, TEXT("event"), Target)`. Targets ending in

@@ -35,6 +35,12 @@ struct FRunParams
 	double First = 0.0;        // the first departure, seconds after midnight
 	int Trains = 1;
 	std::vector<FStop> Stops;  // in order along the line
+	/** The Yellow Arrow (docs/railway.md "The Yellow Arrow"): each day the first departure at or after this second of the
+	 *  day is the branded bright-yellow train instead of the everyday cream-and-green one. < 0: never. */
+	double YellowArrowAt = 25200.0;
+	/** Besides that run, any other run is the Yellow Arrow by this chance: a random encounter, the same for a given run on
+	 *  every machine and every load (a hash of the run's departure). 0: only the 07:00 run. */
+	double YellowArrowChance = 0.02;
 };
 
 struct FTrainState
@@ -47,6 +53,8 @@ struct FTrainState
 	bool bVisible = true;    // false in the tunnel's dark and past HiddenS
 	bool bInService = true;  // false while it lies over at either end
 	double Phase = 0.0;      // seconds since this run's departure
+	double RunStart = 0.0;   // the clock time this run departed (Time - Phase)
+	bool bYellowArrow = false;   // this run is the day's Yellow Arrow
 };
 
 /** Reads the run's parameters from Content/Railway/railway_built.json's text (tools/railway.py). */
@@ -72,6 +80,13 @@ public:
 	/** Seconds until the train next passes S (its middle) at or after Time, either way; for the crossing's warning. */
 	double NextPass(double S, double Time, int* OutDir = nullptr) const;
 	int FindStop(const std::string& Id) const;
+	/** Is the run that departed at RunStart (the timetable's clock) a Yellow Arrow: the day's 07:00 run, or a rare other one? */
+	bool IsYellowArrow(double RunStart) const;
+	/** Is it the day's guaranteed one (the first departure at or after YellowArrowAt)? */
+	bool IsYellowArrowHour(double RunStart) const;
+	/** The next Yellow Arrow departure (the clock time it leaves the tunnel) at or after Time, the 07:00 run or a rare
+	 *  other one; -1 if there is none within two days. */
+	double NextYellowArrow(double Time) const;
 
 private:
 	FRunParams P;
