@@ -55,12 +55,13 @@ namespace
 	std::atomic<int32> GPending{0};
 	std::atomic<int32> GFailed{0};
 	int32 GCaptured = 0;
-	int32 GCapturedVar = 0, GPendingVar = 0, GFailedVar = 0, GLastW = 0, GLastH = 0;
-	FAutoConsoleVariableRef CVarCaptured(TEXT("lyud.Trailer.Captured"), GCapturedVar, TEXT("Frames captured by lyud.Trailer.Shot so far (read only)."));
-	FAutoConsoleVariableRef CVarPending(TEXT("lyud.Trailer.Pending"), GPendingVar, TEXT("PNG writes still in flight (read only)."));
-	FAutoConsoleVariableRef CVarFailed(TEXT("lyud.Trailer.Failed"), GFailedVar, TEXT("PNG writes that failed (read only)."));
-	FAutoConsoleVariableRef CVarLastW(TEXT("lyud.Trailer.LastW"), GLastW, TEXT("Width of the last captured frame (read only)."));
-	FAutoConsoleVariableRef CVarLastH(TEXT("lyud.Trailer.LastH"), GLastH, TEXT("Height of the last captured frame (read only)."));
+	int32 GLastW = 0, GLastH = 0;
+	// (plain cvars set through Set(): a variable *reference* written directly is not seen by a console read)
+	TAutoConsoleVariable<int32> CVarCaptured(TEXT("lyud.Trailer.Captured"), 0, TEXT("Frames captured by lyud.Trailer.Shot so far (read only)."));
+	TAutoConsoleVariable<int32> CVarPending(TEXT("lyud.Trailer.Pending"), 0, TEXT("PNG writes still in flight (read only)."));
+	TAutoConsoleVariable<int32> CVarFailed(TEXT("lyud.Trailer.Failed"), 0, TEXT("PNG writes that failed (read only)."));
+	TAutoConsoleVariable<int32> CVarLastW(TEXT("lyud.Trailer.LastW"), 0, TEXT("Width of the last captured frame (read only)."));
+	TAutoConsoleVariable<int32> CVarLastH(TEXT("lyud.Trailer.LastH"), 0, TEXT("Height of the last captured frame (read only)."));
 	int32 GMaxPending = 6;
 	FAutoConsoleVariableRef CVarMaxPending(TEXT("lyud.Trailer.MaxPending"), GMaxPending, TEXT("The game waits while more PNG writes than this are in flight."));
 
@@ -71,9 +72,18 @@ namespace
 
 	void SyncVars()
 	{
-		GCapturedVar = GCaptured;
-		GPendingVar = GPending.load();
-		GFailedVar = GFailed.load();
+		auto Put = [](TAutoConsoleVariable<int32>& V, int32 Value)
+		{
+			if (V.GetValueOnGameThread() != Value)
+			{
+				V->Set(Value, ECVF_SetByCode);
+			}
+		};
+		Put(CVarCaptured, GCaptured);
+		Put(CVarPending, GPending.load());
+		Put(CVarFailed, GFailed.load());
+		Put(CVarLastW, GLastW);
+		Put(CVarLastH, GLastH);
 	}
 
 	void OnCaptured(int32 W, int32 H, const TArray<FColor>& Colors)
