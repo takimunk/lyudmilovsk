@@ -35,6 +35,9 @@ struct FRunParams
 	double First = 0.0;        // the first departure, seconds after midnight
 	int Trains = 1;
 	std::vector<FStop> Stops;  // in order along the line
+	/** The Yellow Arrow (docs/railway.md "The Yellow Arrow"): each day the first departure at or after this second of the
+	 *  day is the branded bright-yellow train instead of the everyday cream-and-green one. < 0: never. */
+	double YellowArrowAt = 25200.0;
 };
 
 struct FTrainState
@@ -47,6 +50,8 @@ struct FTrainState
 	bool bVisible = true;    // false in the tunnel's dark and past HiddenS
 	bool bInService = true;  // false while it lies over at either end
 	double Phase = 0.0;      // seconds since this run's departure
+	double RunStart = 0.0;   // the clock time this run departed (Time - Phase)
+	bool bYellowArrow = false;   // this run is the day's Yellow Arrow
 };
 
 /** Reads the run's parameters from Content/Railway/railway_built.json's text (tools/railway.py). */
@@ -72,6 +77,10 @@ public:
 	/** Seconds until the train next passes S (its middle) at or after Time, either way; for the crossing's warning. */
 	double NextPass(double S, double Time, int* OutDir = nullptr) const;
 	int FindStop(const std::string& Id) const;
+	/** Is the run that departed at RunStart (the timetable's clock) the day's Yellow Arrow? */
+	bool IsYellowArrow(double RunStart) const;
+	/** The next Yellow Arrow departure (the clock time it leaves the tunnel) at or after Time; -1 if there is none. */
+	double NextYellowArrow(double Time) const;
 
 private:
 	FRunParams P;

@@ -63,6 +63,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Train") ULyudTrainWake* GetWake() const { return Wake; }
 	UFUNCTION(BlueprintPure, Category = "Train") int32 NumGulls() const { return Gulls.Num(); }
 
+	/** Wears the Yellow Arrow's livery now (bright yellow with a dark band) instead of the everyday cream and green. */
+	UFUNCTION(BlueprintPure, Category = "Train") bool IsYellowArrow() const { return bYellowLivery; }
+
 	/** cm over the floor. */
 	static constexpr float SeatHeight = 42.f;
 
@@ -87,6 +90,11 @@ public:
 
 private:
 	void BuildCar(int32 C);
+	/** Repaints the cars' outside: the kit's slots RL_cream / RL_green take the Yellow Arrow's yellow, RL_orange its band;
+	 *  false gives the kit's own paint back. Only on a change (a material set re-creates the render state). */
+	void ApplyLivery(bool bYellow);
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> LiveryParts;
+	bool bYellowLivery = false;
 	void CarryPlayer(const TArray<FTransform>& Old);
 	void OnUse();
 	void UpdateSeatPrompt(float DeltaSeconds);

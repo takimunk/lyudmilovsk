@@ -84,5 +84,33 @@ int main(int Argc, char** Argv)
 	const double Pass = Run.NextPass(Q.PortalS + 6.0, 0.0, &Dir);
 	Check(Pass > 0 && Dir == 1, "the crossing sees an outbound train first");
 	Check(Run.At(Pass).bVisible, "seen at the crossing");
+	// the Yellow Arrow: one run a day, the first departure at or after 07:00 (docs/railway.md "The Yellow Arrow")
+	{
+		const double Day0 = 321.0 * 86400.0;     // 2026-11-18 on the timetable's clock (any whole day)
+		int Runs = 0;
+		double Dep = -1.0;
+		for (double t = Day0; t < Day0 + 86400.0; t += 60.0)
+		{
+			const FTrainState S = Run.At(t);
+			if (S.bYellowArrow && S.Phase < 60.0)
+			{
+				Runs++;
+				Dep = S.RunStart;
+			}
+		}
+		std::printf("  yellow arrow: %d run(s) a day, leaves the tunnel at %02d:%02d\n", Runs, int(std::fmod(Dep, 86400.0) / 3600),
+			int(std::fmod(Dep, 3600.0) / 60));
+		Check(Runs == 1, "the Yellow Arrow runs once a day");
+		Check(Q.YellowArrowAt < 0 || std::fabs((Dep - Day0) - Q.YellowArrowAt) < Q.Period, "it leaves the tunnel at its hour");
+		Check(Run.At(Dep + 600.0).bYellowArrow && !Run.At(Dep - 600.0).bYellowArrow && !Run.At(Dep + Q.Period + 60.0).bYellowArrow,
+			"the whole run is yellow, the runs on either side are not");
+		Check(std::fabs(Run.NextYellowArrow(Day0) - Dep) < 1.0 && std::fabs(Run.NextYellowArrow(Dep + 1.0) - (Dep + 86400.0)) < 1.0,
+			"NextYellowArrow finds today's and then tomorrow's");
+		// its outbound doors open at the beach halt minutes after it leaves: the ride the hero catches at ~7
+		const double Doors = Run.NextDoorsOpen(B, 1, Dep);
+		Check(Doors > Dep && Doors - Dep < 600.0 && Run.At(Doors + 1.0).bYellowArrow, "it stops at the beach halt on the way out");
+		std::printf("  yellow arrow doors at the beach halt: %02d:%02d:%02d\n", int(std::fmod(Doors, 86400.0) / 3600),
+			int(std::fmod(Doors, 3600.0) / 60), int(std::fmod(Doors, 60.0)));
+	}
 	return Fails ? 1 : 0;
 }

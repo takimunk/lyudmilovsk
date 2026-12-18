@@ -10,6 +10,8 @@
  "rail.announce.doors": "Осторожно, двери закрываются.",
  "rail.announce.last": "Поезд дальше не идёт. Просьба освободить вагоны.",
  "rail.announce.title": "Объявление в вагоне",
+ "rail.yellow_arrow.name": "Жёлтая стрела",
+ "rail.announce.next_arrow": "Фирменный поезд «Жёлтая стрела». Следующая остановка — «{0}».",
  "item.rail_ticket.name": "Билет на поезд",
  "item.rail_ticket.desc": "Картонный билетик морской железной дороги, одна поездка. Кондуктор пробьёт его в вагоне.",
  "item.rail_ticket_punched.name": "Пробитый билет",

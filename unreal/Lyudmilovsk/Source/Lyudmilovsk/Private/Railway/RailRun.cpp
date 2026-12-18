@@ -155,6 +155,8 @@ FTrainState FRun::At(double Time, int Index) const
 	const double Offset = P.First + double(Index) * P.Period / double(P.Trains);
 	const double Ph = PosMod(Time - Offset, P.Period);
 	St.Phase = Ph;
+	St.RunStart = Time - Ph;
+	St.bYellowArrow = IsYellowArrow(St.RunStart);
 	const double OutDur = OutT.empty() ? 0.0 : OutT.back();
 	const double InDur = InT.empty() ? 0.0 : InT.back();
 	auto AtStop = [&](const std::vector<double>& Open, const std::vector<double>& Close, double t, double Dwell)
@@ -293,6 +295,44 @@ int FRun::FindStop(const std::string& Id) const
 	return -1;
 }
 
+bool FRun::IsYellowArrow(double RunStart) const
+{
+	if (P.YellowArrowAt < 0.0 || P.Period <= 0.0)
+	{
+		return false;
+	}
+	// the departures of one train come every Period: the first one at or after YellowArrowAt that day is the one (several
+	// trains would each have a run in that window, so the window is a train's share of the period)
+	const double Window = P.Period / double(std::max(1, P.Trains));
+	const double OfDay = PosMod(RunStart + 0.5, 86400.0) - 0.5;
+	return OfDay >= P.YellowArrowAt - 0.5 && OfDay < P.YellowArrowAt - 0.5 + Window;
+}
+
+double FRun::NextYellowArrow(double Time) const
+{
+	if (P.YellowArrowAt < 0.0 || P.Period <= 0.0)
+	{
+		return -1.0;
+	}
+	const double Day = std::floor(Time / 86400.0) * 86400.0;
+	for (int d = 0; d < 3; d++)
+	{
+		for (int i = 0; i < std::max(1, P.Trains); i++)
+		{
+			const double Offset = P.First + double(i) * P.Period / double(P.Trains);
+			const double From = Day + d * 86400.0 + P.YellowArrowAt;
+			// the first departure of train i at or after From
+			const double K = std::ceil((From - Offset - 0.5) / P.Period);
+			const double Dep = Offset + K * P.Period;
+			if (Dep >= Time - 0.5 && IsYellowArrow(Dep))
+			{
+				return Dep;
+			}
+		}
+	}
+	return -1.0;
+}
+
 bool LoadParams(const std::string& BuiltJson, FRunParams& Out, std::string& Error)
 {
 	LyudJson::FValue J;
@@ -322,6 +362,7 @@ bool LoadParams(const std::string& BuiltJson, FRunParams& Out, std::string& Erro
 	P.Period = Tr["period"].F(3600.f);
 	P.First = Tr["first_departure"].F(0.f);
 	P.Trains = Tr["trains"].I(1);
+	P.YellowArrowAt = Tr["yellow_arrow_departure"].F(25200.f);
 	const LyudJson::FValue& St = J["stops"];
 	double LastStop = P.PortalS;
 	for (size_t i = 0; i < St.Size(); i++)

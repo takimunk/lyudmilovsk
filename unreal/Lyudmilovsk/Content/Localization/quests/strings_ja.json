@@ -1993,5 +1993,12 @@
  "line.hero.mouth_tell.1": "河口で釣れました。岸の水が濁っていて、魚はちょうど境目にいました。",
  "line.lange_pyotr.mouth_tell.2": "言ったとおりだろう。階段はちゃんと上がって帰れたか",
  "line.lange_pyotr.mouth_tell.3": "階段は釣りの半分だ。ほら、ミミズ代だ",
- "line.lange_pyotr.mouth_after.1": "きのう河口に鵜がいたそうだ。なら魚はいる。あいつはばかじゃない"
+ "line.lange_pyotr.mouth_after.1": "きのう河口に鵜がいたそうだ。なら魚はいる。あいつはばかじゃない",
+ "dev.group.yellow_arrow": "黄色い矢",
+ "dev.tp.yellow_arrow_halt": "黄色い矢：「浜辺」駅",
+ "quest.yellow_arrow.title": "「黄色い矢」",
+ "quest.yellow_arrow.desc": "今朝トンネルから出てきたのは、いつもの電車じゃなくて真っ黄色の電車だった。朝七時にしか走らないみたいだ。",
+ "quest.yellow_arrow.catch.log": "「黄色い矢」を見た。卵の黄身みたいに黄色い電車で、七時ちょうどにトンネルから出てくる。いつもの電車は毎時走るけど、こっちは一日一本。早起きして「浜辺」駅で切符を買って、乗ってみよう。",
+ "quest.yellow_arrow.ride.obj": "「黄色い矢」に乗る（7:00、「浜辺」駅から）",
+ "quest.yellow_arrow.done": "「黄色い矢」に乗った。中はいつもの車両と同じなのに、窓の外の海がいつもより暖かく見えた。これで終わりじゃない気がする。"
 }
