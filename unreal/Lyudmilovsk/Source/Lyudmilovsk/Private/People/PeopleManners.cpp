@@ -15,7 +15,7 @@ namespace LyudPeople
 			"cover_head", "phone_call", "phone_scroll", "smoke", "photo", "feed_birds", "umbrella", "fish", "paint", "binoculars",
 			"newspaper", "book", "knit", "ice_cream", "drink", "carry_bag", "point_sky", "skip_stone", "dominoes", "piano", "dig",
 			"water", "weed", "mop", "torch", "sail_rig", "sail_knot", "sail_hose", "sail_knots", "sail_listen", "sail_point", "sail_megaphone",
-			"sail_whistle", "sail_flag", "sail_watch", "sail_cheer" };
+			"sail_whistle", "sail_flag", "sail_watch", "sail_cheer", "shelve", "wipe", "sort" };
 		const char* PropNames[(int)EProp::Num] = { "none", "phone", "cigarette", "camera", "umbrella", "rod", "brush", "binoculars",
 			"newspaper", "book", "knitting", "ice_cream", "cup", "bag", "spade", "watering_can", "mop", "torch", "suitcase",
 			"broom", "rake", "cake_box", "flowers", "megaphone", "whistle",
@@ -281,6 +281,7 @@ namespace LyudPeople
 			}
 			Strings(J["doing"], D.Doing, &D.NotDoing);
 			Strings(J["at"], D.At, nullptr);
+			Strings(J["chore"], D.Chore, nullptr);
 			Strings(J["after"], D.After, nullptr);
 			Strings(J["going"], D.Going, nullptr);
 			D.AfterSeconds = J["after_s"].F(900.f);
@@ -872,6 +873,11 @@ namespace LyudPeople
 		}
 		const int Act = P.State == EState::Doing ? P.Activity : -1;
 		if (!D.DoingOk.empty() && (Act < 0 || Act >= (int)D.DoingOk.size() || !D.DoingOk[Act]))
+		{
+			return 0.f;
+		}
+		// a chore of a room's staff: only while they stand at it
+		if (!D.Chore.empty() && !Among(D.Chore, W.ChoreOf(P)))
 		{
 			return 0.f;
 		}
