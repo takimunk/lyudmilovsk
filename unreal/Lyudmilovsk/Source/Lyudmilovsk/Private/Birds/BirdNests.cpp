@@ -129,6 +129,7 @@ ABirdNestRenderer::FDrawSet* ABirdNestRenderer::SetFor(FName Mesh, bool bMover)
 	// small things give no bounce light worth having; out of the Lumen scene they cost no card captures when they change
 	ISM->bAffectDynamicIndirectLighting = false;
 	ISM->bAffectDistanceFieldLighting = false;
+	ISM->bVisibleInRayTracing = false;
 	ISM->SetCastShadow(true);
 	ISM->SetStaticMesh(SM);
 	ISM->RegisterComponent();

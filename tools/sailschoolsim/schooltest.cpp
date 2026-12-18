@@ -1361,6 +1361,448 @@ static void PrintWeek(const FSchoolParams& P, const FSchoolDate& From)
 	}
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Scenarios (tools/sailschoolsim/run.sh scenario): the rules driven the way the engine drives them (LyudSailing.cpp's
+// tick: the session decided once when it begins, the recall checked every step while the boats are out) over three whole
+// years of made-up weather, and the cross-cutting promises of docs/yacht_school.md checked at every step.
+
+/** A made-up but plausible weather at a moment: the day's own wind drifting through the day, ice in a cold winter's
+ *  first weeks, thunder and fog now and then, the tide and the water's warmth by the season. */
+static FSchoolWeather ScenarioWeather(const FSchoolParams& P, const FSchoolDate& D, double Hour)
+{
+	const uint32_t H = SchoolHash((uint32_t)SchoolDayNumber(D), 9001u);
+	const double Base = (H % 1300) / 100.0;                 // 0 .. 13 m/s
+	FSchoolWeather W;
+	W.Wind = std::max(0.0, Base + 2.5 * std::sin((Hour - 6.0) / 24.0 * 2.0 * SchoolPi + (H >> 8) % 7) + ((H >> 4) % 5 == 0 ? (Hour - 12.0) * 0.4 : 0.0));
+	W.Gust = W.Wind * (1.2 + ((H >> 12) % 4) * 0.1);
+	W.TideM = -2.6 * (0.5 + 0.5 * std::sin(Hour / 12.42 * 2.0 * SchoolPi + (H >> 16) % 13));
+	const double Season = std::cos((SchoolDayNumber(D) - SchoolDayNumber(FSchoolDate(D.Y, 8, 1))) / 365.25 * 2.0 * SchoolPi);
+	W.WaterC = 10.0 + 9.0 * Season;
+	W.bSeaIce = D.M <= 2 && (H >> 20) % 3 == 0;
+	W.bThunder = (H >> 22) % 17 == 0 && Hour >= 14.0 && Hour < 17.0;
+	W.VisibilityM = (H >> 24) % 19 == 0 && Hour < 11.0 ? 250.0 : 20000.0;
+	const FSchoolDaylight L = SchoolDaylight(P, D);
+	W.bDaylight = Hour >= L.Sunrise && Hour < L.Sunset;
+	return W;
+}
+
+static bool InList(const std::vector<std::string>& V, const std::string& S) { return std::find(V.begin(), V.end(), S) != V.end(); }
+
+static void ScenarioYears(const FSchoolParams& P)
+{
+	std::printf("three years of days as the engine ticks them (every 15 minutes, 6:00 to 24:00)\n");
+	int Steps = 0, AfloatSteps = 0, Decided = 0, Ashore = 0, Recalls = 0, HireSteps = 0, LessonSteps = 0;
+	int BadSeason = 0, BadWeather = 0, BadLight = 0, BadWind = 0, BadArea = 0, BadDrill = 0, BadCapsize = 0, BadTow = 0, BadPlace = 0;
+	int BadSignal = 0, BadHire = 0, BadLesson = 0, BadOffSeason = 0, BadRecallLeft = 0, BadKidsBoat = 0, LaidUpWater = 0;
+	std::map<std::string, int> Firsts;
+	FSchoolLog Cert;
+	Cert.bMember = true;
+	for (size_t I = 0; I < P.Lessons.size(); I++) Cert.LessonsDone |= 1u << I;
+	Cert.Rank = 2;
+	for (FSchoolDate D(2026, 1, 1); SchoolDayNumber(D) <= SchoolDayNumber(FSchoolDate(2028, 12, 31)); D = SchoolAddDays(D, 1))
+	{
+		std::vector<FSchoolSessionState> States;
+		std::map<long long, FSchoolGo> Decisions;
+		const ESeasonState Season = SeasonStateOn(P, D);
+		const FSchoolDaylight Light = SchoolDaylight(P, D);
+		const bool bDayOff = (SchoolHash((uint32_t)SchoolDayNumber(D), 77u) % 40) == 0;
+		for (double Hour = 6.0; Hour < 24.0; Hour += 0.25)
+		{
+			Steps++;
+			const FSchoolWeather W = ScenarioWeather(P, D, Hour);
+			FSchoolNow Now = SchoolSessionAt(P, D, Hour, bDayOff, &States, &W);
+			// LyudSailing.cpp: a session on the water is decided once, as it begins
+			if (Now.bOn && Now.Session.bAfloat && Now.Session.Classes != 0)
+			{
+				bool bKnown = false;
+				for (const FSchoolSessionState& St : States) bKnown = bKnown || St.Key == Now.Key;
+				if (!bKnown)
+				{
+					const FSchoolGo Go = SchoolDecide(P, D, W, Now.Session.Classes);
+					FSchoolSessionState St;
+					St.Key = Now.Key; St.Go = Go.Go; St.Reason = Go.Reason;
+					States.push_back(St);
+					Decisions[St.Key] = Go;
+					Decided++;
+					Ashore += Go.Go != ESchoolGo::Sail;
+					Now = SchoolSessionAt(P, D, Hour, bDayOff, &States, &W);
+				}
+			}
+			// afloat: the recall
+			for (FSchoolSessionState& St : States)
+			{
+				if (St.Key != Now.Key || St.Go != ESchoolGo::Sail || St.RecallHour >= 0.0 || !Now.bAfloat) continue;
+				const ESchoolReason Why = SchoolMustRecall(P, W, Decisions[St.Key]);
+				if (Why != ESchoolReason::None)
+				{
+					St.RecallHour = Hour; St.Reason = Why;
+					Recalls++;
+					Now = SchoolSessionAt(P, D, Hour, bDayOff, &States, &W);
+				}
+			}
+			// a place on land is one of the school's
+			if (Now.bOn && !Now.bAfloat && !Now.Place.empty() && !P.Place(Now.Place) && Firsts["place " + Now.Place]++ == 0)
+			{
+				BadPlace++;
+				std::printf("    %d-%02d-%02d %.2f %s %s: place %s is not in the data\n", D.Y, D.M, D.D, Hour, Now.Group.c_str(), Now.Phase.c_str(), Now.Place.c_str());
+			}
+			const FSchoolSignal Sig = SchoolSignalAt(P, D, Hour, W, bDayOff, &States);
+			if (Now.bAfloat)
+			{
+				AfloatSteps++;
+				const FSchoolSessionState* St = nullptr;
+				for (const FSchoolSessionState& X : States) if (X.Key == Now.Key) St = &X;
+				const auto Dec = Decisions.find(Now.Key);
+				if (Season != ESeasonState::Open) BadSeason++;
+				if (W.bSeaIce || W.bThunder || W.VisibilityM < P.FogVisibility || !W.bDaylight) BadWeather++;
+				if (Now.Session.WaterFrom < Light.Sunrise - 1e-6 || Now.Session.WaterTo > Light.Sunset - P.DaylightMargin + 1e-6) BadLight++;
+				if (!St || St->Go != ESchoolGo::Sail || Dec == Decisions.end()) { BadWind++; continue; }
+				// at least one class out is inside its limit and the margin (a class over its own goes in alone)
+				bool bAnyIn = false;
+				for (int C = 0; C < SchoolBoats; C++)
+				{
+					if (!Dec->second.ClassOk[C]) continue;
+					bAnyIn = bAnyIn || (W.Wind <= P.Wind[C][1] + P.RecallMargin && W.Gust <= P.Wind[C][1] + P.GustOver + P.RecallMargin);
+					if (!(Now.Session.Classes >> C & 1)) BadKidsBoat++;
+				}
+				if (!bAnyIn || W.Wind >= P.StormWind) BadWind++;
+				if (!P.Area(Now.Area) || Now.Place != "water:" + Now.Area) BadArea++;
+				if (Now.Group == "kids" && !Dec->second.ClassArea[SchoolOptimist].empty() && Dec->second.ClassArea[SchoolOptimist] != "kids" && !Dec->second.bTowOut) BadArea++;
+				if (Dec->second.bTowOut && Dec->second.ClassArea[SchoolOptimist] != "kids" && W.Wind > P.KidsDeepWind + P.RecallMargin + 3.0) BadTow++;
+				if (Now.Group == "kids" && Dec->second.ClassOk[SchoolCadet] + Dec->second.ClassOk[SchoolLuch] > 0) BadKidsBoat++;
+				if (Now.Kind != "race")
+				{
+					const FSchoolGroup* G = P.Group(Now.Group);
+					if (!G || (!InList(G->Drills, Now.Drill) && Now.Drill != "free")) BadDrill++;
+					const FSchoolDrill* Dr = P.Drill(Now.Drill);
+					if (Dr && Dr->bWarmOnly && (W.WaterC < P.CapsizeWaterC || W.Wind > P.CapsizeWind))
+					{
+						if (Firsts["capsize"]++ < 3) std::printf("    %d-%02d-%02d %.2f %s: drill %s in water of %.1f C, wind %.1f\n", D.Y, D.M, D.D, Hour, Now.Group.c_str(), Now.Drill.c_str(), W.WaterC, W.Wind);
+						BadCapsize++;
+					}
+				}
+				if (Sig.State != "sail" && Sig.State != "race" && Firsts["sig " + Sig.State]++ < 3)
+				{
+					std::printf("    %d-%02d-%02d %.2f %s afloat (%s) but the mast says %s (%s)\n", D.Y, D.M, D.D, Hour, Now.Group.c_str(), Now.Kind.c_str(), Sig.State.c_str(), SchoolReasonId(Sig.Reason));
+					BadSignal++;
+				}
+			}
+			// a recall leaves nobody out: after the recall hour the session's water is over
+			for (const FSchoolSessionState& St : States) if (St.Key == Now.Key && St.RecallHour >= 0.0 && Hour > St.RecallHour && Now.bAfloat) BadRecallLeft++;
+			// out of season the water is shut
+			if (Season == ESeasonState::LaidUp || Season == ESeasonState::LayUp || Season == ESeasonState::FitOut)
+			{
+				if (Now.bAfloat) LaidUpWater++;
+				if (SchoolHireOpen(P, D, Hour, W, bDayOff) || LessonAvailable(P, Cert, 1, D, Hour, W, bDayOff).bOk) BadOffSeason++;
+				if (Sig.State == "sail" || Sig.State == "race" || Sig.State == "recall") BadOffSeason++;
+			}
+			// the hire: only when luches may sail and no luch is out with a group, in the hours
+			if (SchoolHireOpen(P, D, Hour, W, bDayOff))
+			{
+				HireSteps++;
+				const bool bLuchOut = Now.bOn && Now.bAfloat && (Now.Session.Classes >> SchoolLuch & 1);
+				if (Season != ESeasonState::Open || SchoolWindVerdict(P, SchoolLuch, W) != ESchoolReason::None || W.bSeaIce || W.bThunder || !W.bDaylight || bLuchOut || (Now.bOn && Now.Kind == "race")
+					|| Hour > Light.Sunset - P.HireBeforeSunset + 1e-9 || Hour < P.HireFrom)
+				{
+					if (Firsts["hire"]++ < 3) std::printf("    %d-%02d-%02d %.2f hire open: wind %.1f, %s\n", D.Y, D.M, D.D, Hour, W.Wind, Now.bOn ? Now.Kind.c_str() : "-");
+					BadHire++;
+				}
+			}
+			// the hero's afloat lessons: in season, inside the lesson's wind, in the light
+			for (int L = 1; L < (int)P.Lessons.size(); L++)
+			{
+				FSchoolLog Before = Cert;
+				Before.LessonsDone = (1u << L) - 1u;
+				Before.Rank = L >= 9 ? 2 : 1;
+				const FLessonGate G = LessonAvailable(P, Before, L, D, Hour, W, bDayOff);
+				if (!G.bOk) continue;
+				LessonSteps++;
+				const FLessonDef& Def = P.Lessons[(size_t)L];
+				if (Season != ESeasonState::Open || W.Wind < Def.Wind[0] || W.Wind > Def.Wind[1] || W.bSeaIce || W.bThunder || !W.bDaylight || Hour > Light.Sunset - P.LessonBeforeSunset + 1e-9
+					|| (Def.bWarmOnly && W.WaterC < P.CapsizeWaterC) || (Now.bOn && Now.Kind == "race"))
+				{
+					if (Firsts["lesson"]++ < 3) std::printf("    %d-%02d-%02d %.2f lesson %s open in wind %.1f\n", D.Y, D.M, D.D, Hour, Def.Id.c_str(), W.Wind);
+					BadLesson++;
+				}
+			}
+		}
+	}
+	CHECK(Steps > 70000 && Decided > 500 && Ashore > 50 && Recalls > 10 && AfloatSteps > 3000 && HireSteps > 1000 && LessonSteps > 1000,
+		"the years were lived: %d steps, %d sessions decided (%d ashore), %d recalls, %d steps afloat, %d hire, %d lesson", Steps, Decided, Ashore, Recalls, AfloatSteps, HireSteps, LessonSteps);
+	CHECK(BadSeason == 0 && LaidUpWater == 0, "boats on the water only in the open season (%d, %d)", BadSeason, LaidUpWater);
+	CHECK(BadWeather == 0, "never afloat in ice, thunder, fog or the dark (%d)", BadWeather);
+	CHECK(BadLight == 0, "the time on the water inside the daylight, ashore half an hour before sunset (%d)", BadLight);
+	CHECK(BadWind == 0, "afloat only with a decision to sail, a class out inside its limit, never in a storm (%d)", BadWind);
+	CHECK(BadRecallLeft == 0, "after a recall nobody is still on the water (%d)", BadRecallLeft);
+	CHECK(BadArea == 0 && BadPlace == 0, "afloat in a real area, the children in their own unless towed out; every place ashore is the school's (%d, %d)", BadArea, BadPlace);
+	CHECK(BadTow == 0, "the children are not towed out to the deep area in a fresh wind (%d)", BadTow);
+	CHECK(BadKidsBoat == 0, "the children sail optimists only; no class goes out that the session does not have (%d)", BadKidsBoat);
+	CHECK(BadDrill == 0 && BadCapsize == 0, "each drill is the group's own; the capsize drill only in warm water and a light wind (%d, %d)", BadDrill, BadCapsize);
+	CHECK(BadSignal == 0, "while the boats are out the mast shows sail or race (%d)", BadSignal);
+	CHECK(BadOffSeason == 0, "out of season: no hire, no lesson afloat, no sailing flags (%d)", BadOffSeason);
+	CHECK(BadHire == 0, "the hire opens only in season, in the hours, in the luches' wind, with no luch out and no regatta (%d)", BadHire);
+	CHECK(BadLesson == 0, "an afloat lesson opens only in season, in its wind, in the light, not during a regatta (%d)", BadLesson);
+}
+
+/** Wind limits close the school: a sweep of the wind and the gusts against the class table. */
+static void ScenarioWindLimits(const FSchoolParams& P)
+{
+	std::printf("the wind limits close the school\n");
+	const FSchoolDate Day(2026, 7, 8);
+	int Wrong = 0, NotMono = 0, Reef = 0, RecallUnder = 0, RecallOver = 0;
+	for (int Cls = 0; Cls < SchoolBoats; Cls++)
+	{
+		bool bWasOk = false, bClosedAbove = false;
+		for (double Wind = 0.0; Wind <= 20.0; Wind += 0.25)
+		{
+			FSchoolWeather W = Fair(Wind, -0.3);
+			W.Gust = Wind * 1.2;
+			const FSchoolGo G = SchoolDecide(P, Day, W, 1 << Cls);
+			const bool bWant = Wind >= P.Wind[Cls][0] && Wind <= P.Wind[Cls][1] && W.Gust <= P.Wind[Cls][1] + P.GustOver && Wind < P.StormWind;
+			if (G.ClassOk[Cls] != bWant)
+			{
+				if (Wrong++ < 3) std::printf("    %s at %.2f gusting %.2f: decided %d, the table says %d\n", SchoolBoatId(Cls), Wind, W.Gust, (int)G.ClassOk[Cls], (int)bWant);
+			}
+			if (G.ClassOk[Cls] && bClosedAbove) NotMono++;
+			if (bWasOk && !G.ClassOk[Cls]) bClosedAbove = true;
+			bWasOk = bWasOk || G.ClassOk[Cls];
+			if (Cls == SchoolLuch && G.ClassOk[Cls] && G.bReef != (Wind >= P.ReefWind)) Reef++;
+			// afloat: the recall comes past the limit and its margin, not before
+			FSchoolGo Out;
+			Out.Go = ESchoolGo::Sail;
+			Out.ClassOk[Cls] = true;
+			W.Gust = Wind;
+			const ESchoolReason R = SchoolMustRecall(P, W, Out);
+			if (Wind <= P.Wind[Cls][1] + P.RecallMargin - 1e-9 && R != ESchoolReason::None) RecallUnder++;
+			if (Wind > P.Wind[Cls][1] + P.RecallMargin + 1e-9 && R == ESchoolReason::None) RecallOver++;
+		}
+	}
+	CHECK(Wrong == 0, "each class sails exactly inside its mean wind and gust limits (%d wrong)", Wrong);
+	CHECK(NotMono == 0, "once too windy, more wind never opens the water again (%d)", NotMono);
+	CHECK(Reef == 0, "the luches reef from %.0f m/s (%d)", P.ReefWind, Reef);
+	CHECK(RecallUnder == 0 && RecallOver == 0, "afloat, a class is recalled past its limit + %.1f, not before (%d early, %d missed)", P.RecallMargin, RecallUnder, RecallOver);
+	// a whole gale shuts everything: the mast shows the cone, nobody may hire, no afloat lesson
+	FSchoolWeather Gale = Fair(15.0);
+	Gale.Gust = 20.0;
+	FSchoolLog Cert;
+	Cert.bMember = true; Cert.LessonsDone = 0x1FFu; Cert.Rank = 2;
+	CHECK(SchoolSignalAt(P, Day, 13.0, Gale).State == "storm" && !SchoolHireOpen(P, Day, 13.0, Gale) && !LessonAvailable(P, Cert, 9, Day, 13.0, Gale).bOk, "a gale: the storm cone, no hire, no lesson");
+	CHECK(SchoolDecide(P, Day, Gale, 7).Go == ESchoolGo::Storm, "a gale: every group stays ashore");
+	// the mast follows the start's decision while the boats are out: a lull or a breeze under the recall is not a no-go
+	{
+		const FSchoolNow Kids = SchoolSessionAt(P, Day, 11.0, false, nullptr, nullptr);
+		std::vector<FSchoolSessionState> St(1);
+		St[0].Key = Kids.Key; St[0].Go = ESchoolGo::Sail;
+		const FSchoolSignal Lull = SchoolSignalAt(P, Day, 11.0, Fair(0.8), false, &St), Breeze = SchoolSignalAt(P, Day, 11.0, Fair(9.0), false, &St);
+		CHECK(Kids.bAfloat && Kids.Group == "kids" && Lull.State == "sail" && Has(Lull.Flags, "flag_optimist"), "the children out, the wind dies: the mast still says sail (%s)", Lull.State.c_str());
+		CHECK(Breeze.State == "sail" && Has(Breeze.Flags, "flag_optimist"), "the children out in 9 m/s, under the recall: still sail, not the shore flag (%s)", Breeze.State.c_str());
+		St[0].RecallHour = 10.9;
+		CHECK(SchoolSignalAt(P, Day, 11.0, Fair(9.0), false, &St).State == "recall", "once recalled: the recall flag");
+	}
+}
+
+/** The dinghy classes' rules as the data has them: who sails what, where, in what. */
+static void ScenarioClasses(const FSchoolParams& P)
+{
+	std::printf("the dinghy classes\n");
+	CHECK(P.Wind[SchoolOptimist][1] < P.Wind[SchoolCadet][1] && P.Wind[SchoolCadet][1] < P.Wind[SchoolLuch][1], "the bigger the boat, the more wind she may sail in (%.0f < %.0f < %.0f)",
+		P.Wind[SchoolOptimist][1], P.Wind[SchoolCadet][1], P.Wind[SchoolLuch][1]);
+	CHECK(P.Loa[SchoolOptimist] < P.Loa[SchoolCadet] && P.Loa[SchoolCadet] < P.Loa[SchoolLuch] && P.SpeedMs[SchoolOptimist] < P.SpeedMs[SchoolLuch], "and the longer and faster");
+	CHECK(P.KidsDeepWind <= P.Wind[SchoolOptimist][1] && P.CapsizeWind <= P.Wind[SchoolOptimist][1], "the children's deep water and capsize drill winds are inside the optimist's limit");
+	CHECK(!P.ClassArea[SchoolOptimist].empty() && P.ClassArea[SchoolOptimist][0] == "kids" && P.ClassArea[SchoolLuch][0] == "race", "optimists sail in the children's area first, luches in the race area");
+	int PerClass[SchoolBoats] = { 0, 0, 0 }, Wrong = 0, Crew = 0;
+	for (const FSchoolSailor& S : P.Sailors)
+	{
+		PerClass[S.Class]++;
+		const FSchoolGroup* G = P.Group(S.Group);
+		if (!G || std::find(G->Boats.begin(), G->Boats.end(), S.Class) == G->Boats.end()) Wrong++;
+		// the cadet is the two-handed boat: a helm and a crew; the optimist and the luch are single-handed
+		if ((S.Class == SchoolCadet) != !S.Crew.empty()) Crew++;
+	}
+	CHECK(Wrong == 0, "every sailor sails a boat of the group's class (%d)", Wrong);
+	CHECK(Crew == 0, "cadets have a crew, optimists and luches are single-handed (%d)", Crew);
+	int HeroSlot = 0;
+	for (const FSchoolBoatSlot& B : P.BoatSlots) HeroSlot += B.Id == P.HeroBoat;
+	CHECK(PerClass[SchoolOptimist] <= P.BoatCount[SchoolOptimist] && PerClass[SchoolCadet] <= P.BoatCount[SchoolCadet] && PerClass[SchoolLuch] < P.BoatCount[SchoolLuch] && HeroSlot == 1,
+		"a boat for every member of each class and the hire luch spare (%d/%d %d/%d %d/%d)", PerClass[0], P.BoatCount[0], PerClass[1], P.BoatCount[1], PerClass[2], P.BoatCount[2]);
+	const FSchoolGroup* Kids = P.Group("kids");
+	CHECK(Kids && Kids->Boats.size() == 1 && Kids->Boats[0] == SchoolOptimist, "the children's group sails optimists only");
+	for (int C = 0; C < SchoolBoats; C++)
+	{
+		bool bOk = true;
+		for (const FRaceEntry& E : RaceEntries(P, C))
+		{
+			for (const FSchoolSailor& S : P.Sailors) if (S.Slot == E.Slot && S.Class != C) bOk = false;
+		}
+		CHECK(bOk && (int)RaceEntries(P, C).size() == PerClass[C], "a %s race has only %ss in it (%zu)", SchoolBoatId(C), SchoolBoatId(C), RaceEntries(P, C).size());
+	}
+	const int OptDay = P.Event("optimist_day");
+	CHECK(OptDay >= 0 && P.Events[(size_t)OptDay].Classes[SchoolOptimist] && !P.Events[(size_t)OptDay].Classes[SchoolLuch], "June 1 is the optimists' own regatta");
+	const int Wed = P.Event("wednesday");
+	CHECK(Wed >= 0 && P.Events[(size_t)Wed].Classes[SchoolLuch] && !P.Events[(size_t)Wed].Classes[SchoolOptimist], "the Wednesday evening races are the luches'");
+}
+
+/** Races nobody watches: the finishing order is sane whatever the seed. */
+static void ScenarioRaceOrder(const FSchoolParams& P)
+{
+	std::printf("race order\n");
+	int Races = 0, BadOrder = 0, BadPoints = 0, BadSlots = 0, Wins[SchoolBoats][2] = { { 0, 0 }, { 0, 0 }, { 0, 0 } };
+	for (int C = 0; C < SchoolBoats; C++)
+	{
+		const std::vector<FRaceEntry> En = RaceEntries(P, C);
+		size_t Best = 0, Worst = 0;
+		for (size_t I = 0; I < En.size(); I++) { if (En[I].Skill > En[Best].Skill) Best = I; if (En[I].Skill < En[Worst].Skill) Worst = I; }
+		for (uint32_t Seed = 1; Seed <= 400; Seed++)
+		{
+			const double Wind = 1.5 + (Seed % 9) * (P.Wind[C][1] - 1.5) / 8.0;
+			const std::vector<FRaceFinish> R = RaceResolve(P, Seed * 2654435761u, C, En, Wind, Wind * 1.3, 600.0);
+			Races++;
+			std::vector<std::string> Seen;
+			int Fin = 0;
+			for (size_t I = 0; I < R.size(); I++)
+			{
+				Seen.push_back(R[I].Slot);
+				if (R[I].Status == ERaceStatus::Finished)
+				{
+					Fin++;
+					if (I != (size_t)Fin - 1) BadOrder++;      // the finishers first
+					if (I > 0 && R[I - 1].Status == ERaceStatus::Finished && R[I].TimeS < R[I - 1].TimeS) BadOrder++;
+					if (R[I].Place < 1 || R[I].Place > Fin || R[I].Points < R[I].Place - 1e-9) BadPoints++;
+				}
+				else if (R[I].Points != (double)En.size() + 1.0 || R[I].Place != 0) BadPoints++;
+			}
+			for (const FRaceFinish& F : R) if (F.Status == ERaceStatus::Finished && F.Points > Fin + 1e-9) BadPoints++;
+			std::sort(Seen.begin(), Seen.end());
+			if (Seen.size() != En.size() || std::unique(Seen.begin(), Seen.end()) != Seen.end()) BadSlots++;
+			if (!R.empty() && R[0].Status == ERaceStatus::Finished)
+			{
+				Wins[C][0] += R[0].Slot == En[Best].Slot;
+				Wins[C][1] += R[0].Slot == En[Worst].Slot;
+			}
+		}
+	}
+	CHECK(BadOrder == 0, "finishers first, in the order of their times (%d of %d races wrong)", BadOrder, Races);
+	CHECK(BadPoints == 0, "a finisher scores its place, the rest the entries + 1 (%d)", BadPoints);
+	CHECK(BadSlots == 0, "every entry once in the results (%d)", BadSlots);
+	for (int C = 0; C < SchoolBoats; C++)
+	{
+		CHECK(Wins[C][0] > Wins[C][1] && Wins[C][0] < 400, "%s: the best sailor wins more often than the weakest, not always (%d to %d of 400)", SchoolBoatId(C), Wins[C][0], Wins[C][1]);
+	}
+}
+
+/** The school never sends a boat onto the beach, the pier or the moorings: every mark it lays, in every wind and tide. */
+static void ScenarioWaterClear(const FSchoolParams& P)
+{
+	std::printf("marks clear of the land, the pier, the moorings, the bathers\n");
+	int Sets = 0, Land = 0, Pier = 0, PierHead = 0, Moor = 0, Swim = 0, Ice = 0, Shallow = 0;
+	const ERaceCourse Kinds[5] = { ERaceCourse::WindwardLeeward, ERaceCourse::Triangle, ERaceCourse::KidsTriangle, ERaceCourse::Figure8, ERaceCourse::StartLine };
+	const bool bSeaB = (P.PierB - P.PierA).Dot(P.LaunchDir) >= 0.0;
+	const FSchoolV2 Head = bSeaB ? P.PierB : P.PierA;
+	auto Look = [&](const FRaceCourse& C, double Tide, const char* What)
+	{
+		std::vector<FSchoolV2> Pts;
+		for (const FRaceMark& M : C.Marks) Pts.push_back(M.At);
+		if (C.bLine) { Pts.push_back(C.LineBoat); Pts.push_back(C.LinePin); }
+		for (const FSchoolV2& Q : Pts)
+		{
+			const int Before = Land + Pier + PierHead + Moor + Swim + Ice + Shallow;
+			if (SchoolOffshore(P, Q) <= 0.0 || !SchoolInsideWater(P, Q)) Land++;
+			if (SchoolSegDist(Q, P.PierA, P.PierB) - P.PierHalfW < P.PierClear - 1e-6) Pier++;
+			if ((Q - Head).Len() < P.PierHeadClear - 1e-6) PierHead++;
+			if (SchoolSegDist(Q, P.MooringA, P.MooringB) < P.MooringClear - 1e-6) Moor++;
+			if (SchoolOffshore(P, Q) < P.SwimLineM - 1e-6) Swim++;
+			if ((Q - P.IceHole).Len() < P.IceHoleClear - 1e-6) Ice++;
+			if (SchoolDepthAt(P, Q, Tide) < P.LaunchDepth) Shallow++;
+			if (Land + Pier + PierHead + Moor + Swim + Ice + Shallow != Before && Before < 4)
+				std::printf("    %s %s area %s: a mark at %.1f,%.1f (offshore %.1f, pier %.1f, moorings %.1f, depth %.2f)\n", What, SchoolBoatId(C.Class), C.Area.c_str(), Q.X, Q.Y, SchoolOffshore(P, Q),
+					SchoolSegDist(Q, P.PierA, P.PierB) - P.PierHalfW, SchoolSegDist(Q, P.MooringA, P.MooringB), SchoolDepthAt(P, Q, Tide));
+		}
+	};
+	for (int Dir = 0; Dir < 36; Dir++)
+	{
+		const FSchoolV2 WindTo = SchoolWindTo(Dir * 10.0 + 3.0);
+		for (const double Wind : { 1.5, 4.0, 7.0, 10.0, 12.0 })
+		{
+			for (const double Tide : { 0.3, -1.0, -2.0, -3.0 })
+			{
+				for (int Cls = 0; Cls < SchoolBoats; Cls++)
+				{
+					if (Wind > P.Wind[Cls][1]) continue;
+					for (const ERaceCourse Kind : Kinds)
+					{
+						for (const std::string& Area : { std::string(), std::string("kids"), std::string("race") })
+						{
+							const FRaceCourse C = RaceSetCourse(P, Kind, Cls, WindTo, Wind, 9, RaceSeed(FSchoolDate(2027, 7, 1 + Dir % 28), 1, Dir, Cls), Tide, Area);
+							Sets++;
+							if (C.bOk) Look(C, Tide, "course");
+						}
+					}
+				}
+				// the hero's lesson courses, as FLessonRun lays them
+				for (const FLessonDef& L : P.Lessons)
+				{
+					for (const FLessonObjective& O : L.Objectives)
+					{
+						if (O.Course.empty()) continue;
+						const FRaceCourse C = RaceSetCourse(P, RaceCourseKind(O.Course), P.HeroClass, WindTo, Wind, 1, 7u + (uint32_t)Dir, Tide, L.Area, O.Laps);
+						Sets++;
+						if (C.bOk) Look(C, Tide, L.Id.c_str());
+					}
+				}
+			}
+		}
+	}
+	CHECK(Sets > 10000, "%d courses laid", Sets);
+	CHECK(Land == 0 && Shallow == 0, "no mark on the beach or outside the school's water, none where a boat would ground (%d, %d)", Land, Shallow);
+	CHECK(Pier == 0 && PierHead == 0, "none within %.0f m of the pier or %.0f m of its head (%d, %d)", P.PierClear, P.PierHeadClear, Pier, PierHead);
+	CHECK(Moor == 0 && Ice == 0, "none among the rowing boats' moorings or by the ice hole (%d, %d)", Moor, Ice);
+	CHECK(Swim == 0, "none inside the bathers' %.0f m (%d)", P.SwimLineM, Swim);
+	// the areas themselves: wholly in the sea, south of the pier
+	int AreaLand = 0;
+	for (const FSchoolArea& A : P.Areas)
+	{
+		for (const FSchoolV2& Q : A.Poly) if (A.Id != "corridor" && SchoolOffshore(P, Q) < P.SwimLineM - 1.0) AreaLand++;
+	}
+	CHECK(AreaLand == 0, "the kids and race areas lie wholly past the bathers' strip (%d corners)", AreaLand);
+}
+
+/** The logbook saved in the middle of the lessons comes back where it was, and the next lesson is the same. */
+static void ScenarioSaveMidway(const FSchoolParams& P)
+{
+	std::printf("the log saved at every step of the way\n");
+	FSchoolLog Log;
+	const FSchoolDate Day(2026, 7, 6);
+	SchoolJoin(P, Log, Day);
+	int Bad = 0;
+	for (int L = 0; L < (int)P.Lessons.size(); L++)
+	{
+		FSchoolLog Back;
+		if (!Back.Load(Log.Save()) || Back.Save() != Log.Save() || SchoolNextLesson(P, Back) != SchoolNextLesson(P, Log) || SchoolNextLesson(P, Log) != L || Back.Rank != Log.Rank) Bad++;
+		SchoolCompleteLesson(P, Log, L);
+		SchoolAddSailing(P, Log, 1852.0 * 0.7, 0.8, L == 5 ? 2 : 0);
+	}
+	FSchoolLog Back;
+	CHECK(Bad == 0 && Back.Load(Log.Save()) && SchoolNextLesson(P, Back) == -1 && SchoolHasCertificate(P, Back) && Back.Capsizes == 2, "saved before each of the %zu lessons and loaded: the same log, the same next lesson (%d differ)", P.Lessons.size(), Bad);
+	// a new season clears the series, not the rank
+	FSchoolLog Old = Log;
+	std::vector<FRaceFinish> R(3);
+	R[0].Slot = "hero"; R[0].TimeS = 500.0; R[1].Slot = "adult_1"; R[1].TimeS = 510.0; R[2].Slot = "adult_2"; R[2].TimeS = 520.0;
+	RaceScore(R);
+	SchoolRecordRace(P, Old, FSchoolDate(2026, 7, 12), P.Event("sunday"), SchoolLuch, R, 5.0);
+	SchoolRollSeason(Old, 2027);
+	CHECK(Old.Series.empty() && Old.Rank == Log.Rank && Old.Races == 1 && SchoolHasCertificate(P, Old), "a new year clears the series, keeps the rank, the races and the certificate");
+}
+
+static void RunScenarios(const FSchoolParams& P)
+{
+	ScenarioClasses(P);
+	ScenarioWindLimits(P);
+	ScenarioRaceOrder(P);
+	ScenarioWaterClear(P);
+	ScenarioSaveMidway(P);
+	ScenarioYears(P);
+}
+
 int main(int Argc, char** Argv)
 {
 	std::string Text, Error;
@@ -1374,6 +1816,12 @@ int main(int Argc, char** Argv)
 	{
 		PrintWeek(P, FSchoolDate(std::atoi(Argv[2]), std::atoi(Argv[3]), std::atoi(Argv[4])));
 		return 0;
+	}
+	if (Argc >= 2 && std::strcmp(Argv[1], "scenario") == 0)
+	{
+		RunScenarios(P);
+		std::printf("%d scenario checks passed, %d failed\n", Passed, Failures);
+		return Failures ? 1 : 0;
 	}
 	const bool bSeason = Argc >= 2 && std::strcmp(Argv[1], "season") == 0;
 	TestData(P);

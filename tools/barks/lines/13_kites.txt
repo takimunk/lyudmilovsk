@@ -156,6 +156,20 @@ say town.kite_rescue_thanks.2 | Ура! Он целый! Только хвост
 say town.kite_rescue_thanks.3 | Спасибо! Папе не скажем, ладно? | Thanks! We won't tell Dad, all right? | ありがとう！お父さんにはないしょね？
 say town.kite_rescue_thanks.4 | Ты его снял, как кошку с дерева. Только это змей. Спасибо! | You got it down like a cat from a tree. Only it's a kite. Thanks! | 木から猫を下ろすみたいだった。凧だけど。ありがとう！
 
+[kite_snag_ask]
+on = kite_snag_ask
+age = kid
+say town.kite_snag_ask.1 | Дяденька! Снимите змея, пожалуйста! Он на дереве застрял! | Mister! Please get my kite down! It's stuck in the tree! | お兄さん！凧を取ってください！木に引っかかっちゃった！
+say town.kite_snag_ask.2 | Помогите! Я дёргаю, а он только глубже залезает. | Help! I pull and it just goes in deeper. | 助けて！引っぱると、もっと奥に入っちゃうの。
+say town.kite_snag_ask.3 | Он там висит... Вы же высокий, вы достанете? | It's hanging up there... You're tall, can you reach it? | あそこにぶら下がってるの……背が高いから届くよね？
+say town.kite_snag_ask.4 | Только не порвите! Его папа клеил. | Just don't tear it! Dad glued it. | やぶかないでね！お父さんが作ったんだから。
+
+[kite_snag_ask_grown]
+on = kite_snag_ask
+age = teen adult elder
+say town.kite_snag_ask_grown.1 | Не поможете? Леска внизу, а я с той стороны тяну — без толку. | Could you help? The line's down there, and pulling from my side does nothing. | 手を貸してもらえる？糸は下にあるんだけど、こっちから引いても無駄で。
+say town.kite_snag_ask_grown.2 | Засел в ветках. Может, у вас рука легче. | It's stuck in the branches. Maybe your hand's lighter. | 枝に食い込んじゃった。君の方が手が軽いかも。
+
 [kite_loop_cheer]
 on = kite_loop_cheer
 say town.kite_loop_cheer.1 | Ого! Ещё раз! | Whoa! Again! | おおっ！もう一回！

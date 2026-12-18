@@ -1,0 +1,29 @@
+{
+ "_doc": "Two small curiosity quests for the map's two strange places no quest stage sent the player to (tools/city/quest_coverage.py; docs/quests.md \"The edge quests\"): Topi, the dunes east of the town (map place topi, docs/topi.md), and the round hatch on the sea bed (map place europa_hatch, docs/europa.md). Each is given by a counter's staff as a topic (the librarian at the lending desk, a lifeguard at the tower's flask of tea; the topic sets are named from talk.json's lists of buy_library_desk, lg1_tea and lg2_tea) and ends with a second topic offered only on the last stage, like the photo quests (photo.json). They only send the hero to look: what lies past the dunes or under the hatch is the game's own to show, the words never name it. Words: strings/x_edge_quests.json.",
+ "topic_sets": {
+  "edge_topi": [
+   {"id": "library.topi", "k": "city.ask.library.topi", "lines": ["city.ask.library.topi.1", "city.ask.library.topi.2", "city.ask.library.topi.3"], "quest": "!topi_plates.done", "gives": {"collect": "staff/library"}},
+   {"id": "library.topi.done", "k": "city.ask.library.topi.done", "lines": ["city.ask.library.topi.done.1"], "quest": "topi_plates.show", "gives": {"collect": "staff/library"}}
+  ],
+  "edge_hatch": [
+   {"id": "lifeguard.hatch", "k": "city.ask.lifeguard.hatch", "lines": ["city.ask.lifeguard.hatch.1", "city.ask.lifeguard.hatch.2", "city.ask.lifeguard.hatch.3"], "quest": "!sea_hatch.done", "gives": {"collect": "staff/lifeguard"}},
+   {"id": "lifeguard.hatch.done", "k": "city.ask.lifeguard.hatch.done", "lines": ["city.ask.lifeguard.hatch.done.1"], "quest": "sea_hatch.tell", "gives": {"collect": "staff/lifeguard"}}
+  ]
+ },
+ "quests": [
+  {"id": "topi_plates", "kind": "side", "start_on": {"event": "ask", "target": "library.topi"}, "stages": [
+   {"id": "shot", "no_skip": true, "objectives": [{"id": "shot_plates", "event": "photo", "target": "topi", "place": "topi"}],
+    "dev": {"tp": "topi_edge", "time": "14:00", "give": {"camera": 1, "photo_film": 1}}},
+   {"id": "show", "objectives": [{"id": "show_print", "event": "ask", "target": "library.topi.done"}],
+    "dev": {"tp": "city.p_library", "time": "11:00", "exec": ["lyud.City.Weekday wed"]},
+    "reward": {"rubles": 30, "items": {"photo_film": 1}}}
+  ]},
+  {"id": "sea_hatch", "kind": "side", "start_on": {"event": "ask", "target": "lifeguard.hatch"}, "stages": [
+   {"id": "swim", "no_skip": true, "objectives": [{"id": "over_hatch", "event": "reach", "target": "europa_hatch", "place": "europa_hatch"}],
+    "dev": {"tp": "beach_under_club", "time": "12:00"}},
+   {"id": "tell", "objectives": [{"id": "tell_lifeguard", "event": "ask", "target": "lifeguard.hatch.done"}],
+    "dev": {"tp": "city.p_lifeguard1", "time": "11:00"},
+    "reward": {"rubles": 20, "items": {"seashell": 1}}}
+  ]}
+ ]
+}

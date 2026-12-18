@@ -260,6 +260,16 @@ private:
 	float PeregrineClock = 0.f;
 	float PeregrineNext = 0.f;
 	float PeregrineUntil = -1.f;
+	/** The ground is looked at again a few seconds after the start (a level streamed in after BeginPlay was sea to the
+	 *  first look: no land, the roost on the water): seconds to the next look, looks left, the land cells last found. */
+	float GroundRecheckIn = -1.f;
+	int32 GroundRechecks = 0;
+	int32 GroundLand = -1;
+	/** A look spread over frames (SampleGround with Rows): the next row of the grid to trace (0: none under way), the
+	 *  heights so far and the land cells among them. */
+	int32 GroundRow = 0;
+	int32 GroundRowLand = 0;
+	TArray<float> GroundHeights;
 	TArray<TArray<FTransform>> PoseTransforms;
 	TArray<FTransform> PerchedTransforms;
 	/** How many instances each pose component (then the perched one) showed last frame: the parked ones past it are
@@ -287,7 +297,9 @@ private:
 
 	void SyncInstances(UInstancedStaticMeshComponent* ISM, TArray<FTransform>& Arr, int32& Shown);
 	void StartFlock();
-	void SampleGround();
+	/** bOnlyIfChanged: the flock's ground is kept as it is when the look finds the same number of land cells. Returns them.
+	 *  Rows > 0: only that many rows of the grid this call, carried on from the last (GroundRow); -1 until the last is in. */
+	int32 SampleGround(bool bOnlyIfChanged = false, int32 Rows = 0);
 	void UpdateInstances(float Ahead);
 	void LogStats() const;
 };

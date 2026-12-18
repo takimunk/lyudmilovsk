@@ -102,6 +102,7 @@ private:
 	int32 Turn = 0;
 	FString TalkBook;
 	int32 PromptShown = 0;
+	FString PromptLang;                 // the language the line up was written in
 	bool bConditionSent = false;
 	bool bConditionOn = false;
 	/** He was near the circle at the last look; while he is not, the circle is looked for only twice a second. */

@@ -153,12 +153,12 @@ private:
 	/** The body the tube follows as the sky turns (-1: none). */
 	int32 FollowBody = -1;
 	double FollowAlt = 0.0, FollowAz = 0.0;
-	uint32 PictureKeys[5] = { ~0u, ~0u, ~0u, ~0u, ~0u };
+	uint32 PictureKeys[6] = { ~0u, ~0u, ~0u, ~0u, ~0u, ~0u };   // a picture per LyudScope::EBody
 
 	UPROPERTY(Transient) TObjectPtr<ACameraActor> Camera;
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> MaskTexture;
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> DotTexture;
-	UPROPERTY(Transient) TObjectPtr<UTexture2D> Pictures[5];
+	UPROPERTY(Transient) TObjectPtr<UTexture2D> Pictures[6];
 	TWeakObjectPtr<ALyudSky> Sky;
 	/** The rare sky actor, found once and kept: UpdateSkyView runs every frame while the hero looks through the eyepiece. */
 	TWeakObjectPtr<ALyudRareSky> RareSky;

@@ -174,6 +174,8 @@ private:
 	TArray<TWeakObjectPtr<ULyudLadderComponent>> Ladders;
 	TWeakObjectPtr<ULyudLadderComponent> Shown;
 	bool bPrompt = false;
+	/** The language the prompt was written in: said again when it changes. */
+	FString PromptLanguage;
 };
 
 /** A free-standing ladder that draws itself (two rails and RungCount rungs, the engine's basic shapes, built once). */

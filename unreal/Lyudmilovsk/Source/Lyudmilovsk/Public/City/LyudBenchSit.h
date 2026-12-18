@@ -59,6 +59,8 @@ private:
 	TObjectPtr<USceneComponent> AnchorRoot;
 	/** What the prompt says now (0 none, 1 sit, 2 read): the prompt is set only when it changes. */
 	int32 PromptShown = 0;
+	/** The language the prompt was last written in (a switch writes it again). */
+	FString BenchPromptLang;
 
 	void ReadSeats();
 	int32 FindSeat(const AHeroCharacter* Hero, const FVector& ViewDir, float MaxCm, bool bInFront) const;

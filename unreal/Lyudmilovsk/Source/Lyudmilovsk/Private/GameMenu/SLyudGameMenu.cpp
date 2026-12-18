@@ -371,7 +371,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 		.OnClicked_Lambda([] { LyudSettings::SetHeadSteerOn(!LyudSettings::HeadSteerOn()); return FReply::Handled(); })
 		[
 			SNew(STextBlock).Font(LyudUI::Font(18)).ColorAndOpacity(LyudMenuStyle::Text)
-			.Text_Lambda([] { return LyudText::Get(LyudSettings::HeadSteerOn() ? TEXT("ui.settings.head_steer_on") : TEXT("ui.settings.head_steer_off")); })
+			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::HeadSteerOn() ? TEXT("ui.settings.head_steer_on") : TEXT("ui.settings.head_steer_off")); })
 		]
 	];
 #endif
@@ -916,6 +916,12 @@ void SLyudGameMenu::Activate(EScreen NewScreen)
 {
 	Screen = NewScreen;
 	ArmedDelete.Reset();
+	if (NewScreen == EScreen::Main)
+	{
+		// Continue is offered by the saves there are now: the first save made from this pause menu, or the last one deleted
+		// on the Load page, was not seen (the count was taken once, when the menu opened)
+		bHasSaves = Saves() && Saves()->GetSlots().Num() > 0;
+	}
 	if (NewScreen == EScreen::Save || NewScreen == EScreen::Load)
 	{
 		RebuildSlots();
@@ -939,7 +945,7 @@ void SLyudGameMenu::ShowRoot(EScreen Root, bool bInStartup)
 	{
 		BuildContent();
 	}
-	bHasSaves = Saves() && Saves()->GetSlots().Num() > 0;
+	// (bHasSaves: Activate counts the saves whenever the main page comes up)
 	Status = FText::GetEmpty();
 	History.Reset();
 	Show(Root);

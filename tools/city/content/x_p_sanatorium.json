@@ -1397,41 +1397,65 @@
    "lines": [
     {
      "k": "city.san.tg.1",
-     "once": true
+     "once": true,
+     "flag": ["guest_gromov", "guest_mironova"]
     },
     {
      "k": "city.san.tg.2",
-     "once": true
+     "once": true,
+     "flag": ["guest_gromov", "guest_mironova"]
     },
     {
      "k": "city.san.tg.3",
-     "once": true
+     "once": true,
+     "flag": ["guest_gromov", "guest_mironova"]
     },
     {
      "k": "city.san.tg.4",
-     "once": true
+     "once": true,
+     "flag": ["guest_gromov", "guest_mironova"]
     },
     {
      "k": "city.san.tg.5",
-     "once": true
+     "once": true,
+     "flag": ["guest_gromov", "guest_mironova"]
     },
     {
      "k": "city.san.tg.6",
-     "once": true
+     "once": true,
+     "flag": ["guest_gromov", "guest_mironova"]
     },
     {
      "k": "city.san.tg.7",
-     "once": true
+     "once": true,
+     "flag": ["guest_gromov", "guest_mironova"]
     },
     {
      "k": "city.san.tg.8",
-     "once": true
+     "once": true,
+     "flag": ["guest_gromov", "guest_mironova"]
     },
     {
      "k": "city.san.tg.9",
-     "once": true
+     "once": true,
+     "flag": ["guest_gromov", "guest_mironova", "guest_gromov_last"]
     },
-    "city.san.tg.after"
+    {
+     "k": "city.san.tg.here",
+     "flag": ["guest_gromov", "guest_mironova"]
+    },
+    {
+     "k": "city.san.tw.levin.*",
+     "flag": ["guest_levin", "guest_levina"]
+    },
+    {
+     "k": "city.san.tw.kovalchuk.*",
+     "flag": "guest_kovalchuk"
+    },
+    {
+     "k": "city.san.tg.after",
+     "flag": ["!guest_gromov", "!guest_levin", "!guest_kovalchuk"]
+    }
    ]
   },
   "san_table_chess": {
@@ -1444,41 +1468,65 @@
    "lines": [
     {
      "k": "city.san.tf.1",
-     "once": true
+     "once": true,
+     "flag": ["guest_tamm", "guest_sazonov"]
     },
     {
      "k": "city.san.tf.2",
-     "once": true
+     "once": true,
+     "flag": ["guest_tamm", "guest_sazonov"]
     },
     {
      "k": "city.san.tf.3",
-     "once": true
+     "once": true,
+     "flag": ["guest_tamm", "guest_sazonov"]
     },
     {
      "k": "city.san.tf.4",
-     "once": true
+     "once": true,
+     "flag": ["guest_tamm", "guest_sazonov"]
     },
     {
      "k": "city.san.tf.5",
-     "once": true
+     "once": true,
+     "flag": ["guest_tamm", "guest_sazonov"]
     },
     {
      "k": "city.san.tf.6",
-     "once": true
+     "once": true,
+     "flag": ["guest_tamm", "guest_sazonov"]
     },
     {
      "k": "city.san.tf.7",
-     "once": true
+     "once": true,
+     "flag": ["guest_tamm", "guest_sazonov"]
     },
     {
      "k": "city.san.tf.8",
-     "once": true
+     "once": true,
+     "flag": ["guest_tamm", "guest_sazonov"]
     },
     {
      "k": "city.san.tf.9",
-     "once": true
+     "once": true,
+     "flag": ["guest_tamm", "guest_sazonov", "guest_tamm_last"]
     },
-    "city.san.tf.after"
+    {
+     "k": "city.san.tf.here",
+     "flag": ["guest_tamm", "guest_sazonov"]
+    },
+    {
+     "k": "city.san.tc.krylova.*",
+     "flag": ["guest_krylova", "guest_abdullina"]
+    },
+    {
+     "k": "city.san.tc.beketov.*",
+     "flag": ["guest_beketov", "guest_matsumoto"]
+    },
+    {
+     "k": "city.san.tf.after",
+     "flag": ["!guest_tamm", "!guest_krylova", "!guest_beketov"]
+    }
    ]
   },
   "san_seat_gromov": {
@@ -1486,28 +1534,96 @@
    "minutes": 2,
    "pose": "sit",
    "any_hour": true,
-   "lines": "city.san.sg"
+   "lines": [
+    {
+     "k": "city.san.sg.*",
+     "flag": "guest_gromov"
+    },
+    {
+     "k": "city.san.sl.levin",
+     "flag": "guest_levin"
+    },
+    {
+     "k": "city.san.sl.lidia",
+     "flag": "guest_kovalchuk"
+    },
+    {
+     "k": "city.san.seat.free",
+     "flag": ["!guest_gromov", "!guest_levin", "!guest_kovalchuk"]
+    }
+   ]
   },
   "san_seat_sonya": {
    "prompt": "city.san.seat.prompt",
    "minutes": 2,
    "pose": "sit",
    "any_hour": true,
-   "lines": "city.san.ss"
+   "lines": [
+    {
+     "k": "city.san.ss.*",
+     "flag": "guest_mironova"
+    },
+    {
+     "k": "city.san.sl.levina",
+     "flag": "guest_levina"
+    },
+    {
+     "k": "city.san.sl.asya",
+     "flag": "guest_kovalchuk"
+    },
+    {
+     "k": "city.san.seat.free",
+     "flag": ["!guest_mironova", "!guest_levina", "!guest_kovalchuk"]
+    }
+   ]
   },
   "san_seat_tamm": {
    "prompt": "city.san.seat.prompt",
    "minutes": 2,
    "pose": "sit",
    "any_hour": true,
-   "lines": "city.san.st"
+   "lines": [
+    {
+     "k": "city.san.st.*",
+     "flag": "guest_tamm"
+    },
+    {
+     "k": "city.san.sl.krylova",
+     "flag": "guest_krylova"
+    },
+    {
+     "k": "city.san.sl.beketov",
+     "flag": "guest_beketov"
+    },
+    {
+     "k": "city.san.seat.free",
+     "flag": ["!guest_tamm", "!guest_krylova", "!guest_beketov"]
+    }
+   ]
   },
   "san_seat_sazonov": {
    "prompt": "city.san.seat.prompt",
    "minutes": 2,
    "pose": "sit",
    "any_hour": true,
-   "lines": "city.san.sz"
+   "lines": [
+    {
+     "k": "city.san.sz.*",
+     "flag": "guest_sazonov"
+    },
+    {
+     "k": "city.san.sl.abdullina",
+     "flag": "guest_abdullina"
+    },
+    {
+     "k": "city.san.sl.matsumoto",
+     "flag": "guest_matsumoto"
+    },
+    {
+     "k": "city.san.seat.free",
+     "flag": ["!guest_sazonov", "!guest_abdullina", "!guest_matsumoto"]
+    }
+   ]
   },
   "san_inhale": {
    "prompt": "city.san.p.inh.prompt",

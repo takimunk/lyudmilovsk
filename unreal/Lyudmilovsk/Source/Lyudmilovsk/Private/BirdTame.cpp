@@ -581,6 +581,17 @@ void UBirdTameSubsystem::HandleFlee(int32 BirdId)
 		Say(TEXT("ui.tame.flee"), BirdId);
 		Focus = -1;
 	}
+	// scared off the palm while it ate (a fast turn of the view): the meal is over, nothing eaten, nobody befriended
+	// (the eating ran on by its clock alone: the feed went, the journal wrote it tamed and the view jumped into a bird
+	// already twenty metres away)
+	else if (Focus == BirdId && Phase == EPhase::Eating && !bCalled)
+	{
+		Phase = EPhase::Idle;
+		PhaseTime = 0.f;
+		EatFeed = NAME_None;
+		Focus = -1;
+		Say(TEXT("ui.tame.flee"), BirdId);
+	}
 }
 
 void UBirdTameSubsystem::HandleReturnedToHero(APawn* Pawn)
@@ -900,7 +911,8 @@ void UBirdTameSubsystem::UpdateHud(AHeroCharacter* Hero)
 	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
 	const ULyudInventory* Inv = ULyudInventory::Get(this);
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
-	const bool bShow = Hero && Inv && UI && !UI->IsOpen() && !Inv->EquippedItem().IsNone() && Phase != EPhase::Bird;
+	// (not while his hand is on something else: bars, rungs, a dinghy's tiller; the keys of the hint do nothing then)
+	const bool bShow = Hero && Inv && UI && !UI->IsOpen() && !Inv->EquippedItem().IsNone() && Phase != EPhase::Bird && !Hero->IsHandTaken();
 	if (!Viewport)
 	{
 		return;
@@ -1000,7 +1012,10 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 			Reset();
 			if (AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
 			{
-				UHeroReachComponent::Get(Hero)->ClearHold(this);
+				if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
+				{
+					Reach->ClearHold(this);
+				}
 			}
 		}
 		UpdateHud(nullptr);
@@ -1069,6 +1084,18 @@ bool UBirdTameSubsystem::Summon(int32 BirdId)
 	{
 		Say(TEXT("ui.tame.summon_cant"), -1);
 		return false;
+	}
+	// a friend from a save made before the ids stopped moving with the date (the autumn stragglers): its id may now be a
+	// bird of another species, which must not come to the hand in its place
+	// (the id's new bird, palm-fed since, is a friend of its own under the same id: that one may come)
+	if (const ULyudBirdBook* Book = ULyudBirdBook::Get(this); Book && Book->FindFriend(BirdId))
+	{
+		const FName CalledSpecies = Info.SpeciesId;
+		if (!Book->Friends.ContainsByPredicate([BirdId, CalledSpecies](const FLyudBirdFriend& F) { return F.BirdId == BirdId && F.Species == CalledSpecies; }))
+		{
+			Say(TEXT("ui.tame.summon_cant"), -1);
+			return false;
+		}
 	}
 	if (Life->IsBirdAway(BirdId))
 	{

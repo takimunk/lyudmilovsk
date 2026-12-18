@@ -1,0 +1,677 @@
+{
+ "_doc": "Capsule towers, round 3 (2026-12-12): the capsules answer the touch: the round window that opens (lines by hour), the rack over the fold-down table (Ilmar's transceiver to tune / Nora's cassettes to choose: a pick scene), the bed's drawer, the photo with a back, the note of the day, Ilmar's QSL wall, Nora's lecture notes by weekday, the front desk's radio log, the shut doors of real neighbours on the lift landings (townsfolk.json: Hargreaves 7-07, Schneider 13-09, Lomidze 7-06, Rousseau 15-08). Quest capsule_qsl. Strings: strings/x_capsule_r3.json.",
+ "acts": {
+  "cap3_porthole_singh": {
+   "prompt": "city.cap3.p.porthole",
+   "minutes": 2,
+   "sound": "wind_soft",
+   "any_hour": true,
+   "rotate": "use",
+   "lines": [
+    {
+     "k": "city.cap3.port.singh.m",
+     "h": [
+      5,
+      10
+     ]
+    },
+    {
+     "k": "city.cap3.port.singh.d",
+     "h": [
+      10,
+      17
+     ]
+    },
+    {
+     "k": "city.cap3.port.singh.e",
+     "h": [
+      17,
+      22
+     ]
+    },
+    {
+     "k": "city.cap3.port.singh.n",
+     "h": [
+      22,
+      5
+     ]
+    },
+    {
+     "k": "city.cap3.port.singh.rain",
+     "weather": "rain"
+    }
+   ]
+  },
+  "cap3_porthole_nora": {
+   "prompt": "city.cap3.p.porthole",
+   "minutes": 2,
+   "sound": "wind_soft",
+   "any_hour": true,
+   "rotate": "use",
+   "lines": [
+    {
+     "k": "city.cap3.port.nora.m",
+     "h": [
+      5,
+      10
+     ]
+    },
+    {
+     "k": "city.cap3.port.nora.d",
+     "h": [
+      10,
+      17
+     ]
+    },
+    {
+     "k": "city.cap3.port.nora.e",
+     "h": [
+      17,
+      22
+     ]
+    },
+    {
+     "k": "city.cap3.port.nora.n",
+     "h": [
+      22,
+      5
+     ]
+    },
+    {
+     "k": "city.cap3.port.nora.rain",
+     "weather": "rain"
+    }
+   ]
+  },
+  "cap3_tune": {
+   "collect": "capsule_towers/singh_qsl",
+   "prompt": "city.cap3.p.rack.tune",
+   "minutes": 10,
+   "sound": "radio_tune",
+   "any_hour": true,
+   "rotate": "use",
+   "lines": [
+    "city.cap3.tune.after.1",
+    "city.cap3.tune.after.2"
+   ],
+   "proc": {
+    "id": "cap3_tune",
+    "scene": true,
+    "title": "city.cap3.tune.title",
+    "steps": [
+     {
+      "do": "say",
+      "secs": 3,
+      "lines": [
+       "city.cap3.tune.intro"
+      ]
+     },
+     {
+      "do": "pick",
+      "lines": [
+       "city.cap3.tune.pick",
+       "city.cap3.tune.o.80",
+       "city.cap3.tune.o.40",
+       "city.cap3.tune.o.20"
+      ]
+     },
+     {
+      "do": "say",
+      "by_pick": true,
+      "lines": [
+       "city.cap3.tune.a.80",
+       "city.cap3.tune.a.40",
+       "city.cap3.tune.a.20"
+      ]
+     }
+    ],
+    "good": [
+     "city.cap3.tune.after.1",
+     "city.cap3.tune.after.2"
+    ],
+    "fair": [
+     "city.cap3.tune.after.1"
+    ]
+   }
+  },
+  "cap3_cassette": {
+   "collect": "capsule_towers/kravets_cassettes",
+   "prompt": "city.cap3.p.rack.tape",
+   "minutes": 10,
+   "sound": "tape_hiss",
+   "any_hour": true,
+   "rotate": "use",
+   "lines": [
+    "city.cap3.tape.after.1",
+    "city.cap3.tape.after.2"
+   ],
+   "proc": {
+    "id": "cap3_cassette",
+    "scene": true,
+    "title": "city.cap3.tape.title",
+    "steps": [
+     {
+      "do": "say",
+      "secs": 3,
+      "lines": [
+       "city.cap3.tape.intro"
+      ]
+     },
+     {
+      "do": "pick",
+      "lines": [
+       "city.cap3.tape.pick",
+       "city.cap3.tape.o.songs",
+       "city.cap3.tape.o.lecture",
+       "city.cap3.tape.o.gran"
+      ]
+     },
+     {
+      "do": "say",
+      "by_pick": true,
+      "lines": [
+       "city.cap3.tape.a.songs",
+       "city.cap3.tape.a.lecture",
+       "city.cap3.tape.a.gran"
+      ]
+     }
+    ],
+    "good": [
+     "city.cap3.tape.after.1",
+     "city.cap3.tape.after.2"
+    ],
+    "fair": [
+     "city.cap3.tape.after.1"
+    ]
+   }
+  },
+  "cap3_drawer_singh": {
+   "prompt": "city.cap3.p.drawer",
+   "minutes": 1,
+   "sound": "drawer_slide",
+   "any_hour": true,
+   "rotate": "use",
+   "lines": [
+    "city.cap3.drawer.singh.1",
+    "city.cap3.drawer.singh.2"
+   ]
+  },
+  "cap3_photo_singh": {
+   "prompt": "city.act.photo.prompt",
+   "minutes": 1,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    "city.cap3.photo.singh.1",
+    "city.cap3.photo.singh.2"
+   ]
+  },
+  "cap3_note_singh": {
+   "prompt": "city.act.note.prompt",
+   "minutes": 0,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    "city.cap3.note.singh.1",
+    "city.cap3.note.singh.2",
+    "city.cap3.note.singh.3",
+    "city.cap3.note.singh.4",
+    "city.cap3.note.singh.5"
+   ]
+  },
+  "cap3_drawer_nora": {
+   "prompt": "city.cap3.p.drawer",
+   "minutes": 1,
+   "sound": "drawer_slide",
+   "any_hour": true,
+   "rotate": "use",
+   "lines": [
+    "city.cap3.drawer.nora.1",
+    "city.cap3.drawer.nora.2"
+   ]
+  },
+  "cap3_photo_nora": {
+   "prompt": "city.act.photo.prompt",
+   "minutes": 1,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    "city.cap3.photo.nora.1",
+    "city.cap3.photo.nora.2"
+   ]
+  },
+  "cap3_note_nora": {
+   "prompt": "city.act.note.prompt",
+   "minutes": 0,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    "city.cap3.note.nora.1",
+    "city.cap3.note.nora.2",
+    "city.cap3.note.nora.3",
+    "city.cap3.note.nora.4",
+    "city.cap3.note.nora.5"
+   ]
+  },
+  "cap3_qsl": {
+   "prompt": "city.cap3.p.qsl",
+   "minutes": 3,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "rotate": "use",
+   "lines": [
+    "city.cap3.qsl.1",
+    "city.cap3.qsl.2",
+    "city.cap3.qsl.3",
+    {
+     "k": "city.cap3.qsl.new",
+     "have": "capsule_towers/singh_qsl"
+    }
+   ]
+  },
+  "cap3_lecture": {
+   "prompt": "city.cap3.p.lecture",
+   "minutes": 4,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.cap3.lect.mon",
+     "d": "mon"
+    },
+    {
+     "k": "city.cap3.lect.tue",
+     "d": "tue"
+    },
+    {
+     "k": "city.cap3.lect.wed",
+     "d": "wed"
+    },
+    {
+     "k": "city.cap3.lect.thu",
+     "d": "thu"
+    },
+    {
+     "k": "city.cap3.lect.fri",
+     "d": "fri"
+    },
+    {
+     "k": "city.cap3.lect.wk",
+     "d": "sat,sun"
+    }
+   ]
+  },
+  "cap3_radiolog": {
+   "prompt": "city.cap3.p.log",
+   "minutes": 2,
+   "sound": "page_turn",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    "city.cap3.log.1",
+    "city.cap3.log.2",
+    "city.cap3.log.3",
+    "city.cap3.log.4",
+    "city.cap3.log.5"
+   ]
+  },
+  "cap3_radiolog_t5": {
+   "prompt": "city.cap3.p.log",
+   "minutes": 2,
+   "sound": "page_turn",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    "city.cap3.log5.1",
+    "city.cap3.log5.2",
+    "city.cap3.log5.3",
+    "city.cap3.log5.4"
+   ]
+  },
+  "cap3_door_hargreaves": {
+   "like": "look_misc",
+   "prompt": "city.cap3.p.listen",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    "city.cap3.door.hargreaves.plate",
+    {
+     "k": "city.cap3.door.hargreaves.m",
+     "h": [
+      6,
+      8
+     ]
+    },
+    {
+     "k": "city.cap3.door.hargreaves.w",
+     "h": [
+      8,
+      18
+     ],
+     "d": "mon-fri"
+    },
+    {
+     "k": "city.cap3.door.hargreaves.h",
+     "h": [
+      8,
+      18
+     ],
+     "d": "sat,sun"
+    },
+    {
+     "k": "city.cap3.door.hargreaves.e",
+     "h": [
+      18,
+      23
+     ]
+    },
+    {
+     "k": "city.cap3.door.hargreaves.n",
+     "h": [
+      23,
+      6
+     ]
+    }
+   ]
+  },
+  "cap3_door_schneider": {
+   "like": "look_misc",
+   "prompt": "city.cap3.p.listen",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    "city.cap3.door.schneider.plate",
+    {
+     "k": "city.cap3.door.schneider.m",
+     "h": [
+      7,
+      10
+     ]
+    },
+    {
+     "k": "city.cap3.door.schneider.d",
+     "h": [
+      10,
+      18
+     ]
+    },
+    {
+     "k": "city.cap3.door.schneider.e",
+     "h": [
+      18,
+      23
+     ]
+    },
+    {
+     "k": "city.cap3.door.schneider.n",
+     "h": [
+      23,
+      7
+     ]
+    }
+   ]
+  },
+  "cap3_door_lomidze": {
+   "like": "look_misc",
+   "prompt": "city.cap3.p.listen",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    "city.cap3.door.lomidze.plate",
+    {
+     "k": "city.cap3.door.lomidze.m",
+     "h": [
+      5,
+      9
+     ]
+    },
+    {
+     "k": "city.cap3.door.lomidze.w1",
+     "h": [
+      9,
+      20
+     ],
+     "d": "mon,tue"
+    },
+    {
+     "k": "city.cap3.door.lomidze.h1",
+     "h": [
+      9,
+      20
+     ],
+     "d": "wed,thu"
+    },
+    {
+     "k": "city.cap3.door.lomidze.h2",
+     "h": [
+      9,
+      14
+     ],
+     "d": "fri-sun"
+    },
+    {
+     "k": "city.cap3.door.lomidze.w2",
+     "h": [
+      14,
+      20
+     ],
+     "d": "fri-sun"
+    },
+    {
+     "k": "city.cap3.door.lomidze.e",
+     "h": [
+      20,
+      22
+     ]
+    },
+    {
+     "k": "city.cap3.door.lomidze.n",
+     "h": [
+      22,
+      5
+     ]
+    }
+   ]
+  },
+  "cap3_door_rousseau": {
+   "like": "look_misc",
+   "prompt": "city.cap3.p.listen",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    "city.cap3.door.rousseau.plate",
+    {
+     "k": "city.cap3.door.rousseau.m",
+     "h": [
+      3,
+      5
+     ]
+    },
+    {
+     "k": "city.cap3.door.rousseau.s1",
+     "h": [
+      5,
+      13
+     ],
+     "d": "mon"
+    },
+    {
+     "k": "city.cap3.door.rousseau.s2",
+     "h": [
+      5,
+      13
+     ],
+     "d": "wed-sat"
+    },
+    {
+     "k": "city.cap3.door.rousseau.h",
+     "h": [
+      5,
+      13
+     ],
+     "d": "tue,sun"
+    },
+    {
+     "k": "city.cap3.door.rousseau.e",
+     "h": [
+      13,
+      20
+     ]
+    },
+    {
+     "k": "city.cap3.door.rousseau.n",
+     "h": [
+      20,
+      3
+     ]
+    }
+   ]
+  },
+  "cap3_thermo": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "sound": "wind_soft",
+   "any_hour": true,
+   "rotate": "use",
+   "lines": [
+    "city.cap3.thermo.1",
+    {
+     "k": "city.cap3.thermo.cold",
+     "weather": "cold"
+    },
+    {
+     "k": "city.cap3.thermo.warm",
+     "weather": "warm"
+    },
+    {
+     "k": "city.cap3.thermo.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.cap3.thermo.fog",
+     "weather": "fog"
+    }
+   ]
+  }
+ },
+ "rules": {
+  "P-CAPSULE/capsule_porthole": {
+   "act": "cap3_porthole_singh"
+  },
+  "P-T5H1/capsule_porthole": {
+   "act": "cap3_porthole_nora"
+  },
+  "P-CAPSULE/capsule_rack": {
+   "act": "cap3_tune"
+  },
+  "P-T5H1/capsule_rack": {
+   "act": "cap3_cassette"
+  },
+  "P-CAPSULE/capsule_drawer": {
+   "act": "cap3_drawer_singh"
+  },
+  "P-CAPSULE/capsule_photo": {
+   "act": "cap3_photo_singh"
+  },
+  "P-CAPSULE/capsule_note": {
+   "act": "cap3_note_singh"
+  },
+  "P-T5H1/capsule_drawer": {
+   "act": "cap3_drawer_nora"
+  },
+  "P-T5H1/capsule_photo": {
+   "act": "cap3_photo_nora"
+  },
+  "P-T5H1/capsule_note": {
+   "act": "cap3_note_nora"
+  },
+  "P-CAPSULE/capsule_qsl": {
+   "act": "cap3_qsl"
+  },
+  "P-T5H1/capsule_lecture": {
+   "act": "cap3_lecture"
+  },
+  "P-CAPSULE/lobby_radio_log": {
+   "act": "cap3_radiolog"
+  },
+  "P-T5H1/lobby_radio_log": {
+   "act": "cap3_radiolog_t5"
+  },
+  "P-CAPSULE/s7_door": {
+   "act": "cap3_door_hargreaves"
+  },
+  "P-CAPSULE/top_door": {
+   "act": "cap3_door_schneider"
+  },
+  "P-T5H1/s7_door": {
+   "act": "cap3_door_lomidze"
+  },
+  "P-T5H1/top_door": {
+   "act": "cap3_door_rousseau"
+  },
+  "capsule_tower/top_thermo": {
+   "act": "cap3_thermo"
+  }
+ },
+ "quests": [
+  {
+   "id": "capsule_qsl",
+   "kind": "side",
+   "start_on": {
+    "event": "visit",
+    "target": "P-CAPSULE"
+   },
+   "stages": [
+    {
+     "id": "tune",
+     "objectives": [
+      {
+       "id": "tune",
+       "event": "do",
+       "target": "cap3_tune"
+      }
+     ]
+    },
+    {
+     "id": "log",
+     "objectives": [
+      {
+       "id": "log",
+       "event": "do",
+       "target": "cap3_radiolog"
+      }
+     ]
+    },
+    {
+     "id": "pin",
+     "objectives": [
+      {
+       "id": "pin",
+       "event": "do",
+       "target": "cap3_qsl"
+      }
+     ],
+     "reward": {
+      "rubles": 15
+     }
+    }
+   ]
+  }
+ ],
+ "dev_points": {
+  "cap3_nora": {
+   "thing": "P-T5H1/capsule_rack",
+   "name": "city.cap3.dev.nora"
+  },
+  "cap3_ilmar": {
+   "thing": "P-CAPSULE/capsule_qsl",
+   "name": "city.cap3.dev.ilmar"
+  },
+  "cap3_door": {
+   "thing": "P-CAPSULE/s7_door",
+   "name": "city.cap3.dev.door"
+  }
+ }
+}

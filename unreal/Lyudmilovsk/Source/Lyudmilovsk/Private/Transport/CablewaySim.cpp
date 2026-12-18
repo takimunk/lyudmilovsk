@@ -778,14 +778,11 @@ namespace LyudTransport
 		}
 		else if (C.State == ECabinState::Idle)
 		{
+			// (called to another stop it stays Idle with its target: Step's Idle case shuts the doors, waits out a wind
+			// stop and whoever stands in the doorway, for a clear rope, and says Depart; set Moving here it did none of it)
 			if (C.AtStop == G.BoardStop)
 			{
 				ArriveAt(Best, G.BoardStop);
-			}
-			else
-			{
-				C.State = ECabinState::Moving;
-				C.AtStop = -1;
 			}
 		}
 		else if (C.State == ECabinState::Dwelling && C.AtStop == G.BoardStop)
@@ -971,12 +968,20 @@ namespace LyudTransport
 		{
 			C.State = ECabinState::Depot;
 			C.bToDepot = false;
+			// the lowest free slot (the highest taken plus one only climbed: with the first slots empty and a far one
+			// held, cabins were parked past the depot's end wall, which has a slot per cabin of the line)
 			int Slot = 0;
-			for (const FCabin& O : Cabins)
+			for (bool bTaken = true; bTaken;)
 			{
-				if (&O != &C && O.Line == C.Line && O.State == ECabinState::Depot)
+				bTaken = false;
+				for (const FCabin& O : Cabins)
 				{
-					Slot = std::max(Slot, O.DepotSlot + 1);
+					if (&O != &C && O.Line == C.Line && O.State == ECabinState::Depot && O.DepotSlot == Slot)
+					{
+						bTaken = true;
+						++Slot;
+						break;
+					}
 				}
 			}
 			C.DepotSlot = Slot;

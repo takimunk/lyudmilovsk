@@ -42,6 +42,8 @@ public:
 	void Setup(ULyudRailwaySubsystem* InRailway, int32 InIndex);
 	/** Puts it where the timetable says (called by the subsystem every frame). */
 	void Place(const FLyudTrainInfo& Info, float DeltaSeconds);
+	/** A game was loaded: the next Place puts the cars straight on their spots (as when the train shows) and carries nobody. */
+	void PlaceAfresh() { bPlaceAfresh = true; }
 
 	UFUNCTION(BlueprintPure, Category = "Train") int32 GetIndex() const { return Index; }
 	UFUNCTION(BlueprintPure, Category = "Train") FLyudTrainInfo GetInfo() const { return Info; }
@@ -92,6 +94,9 @@ private:
 	int32 PlayerSeat = -1;
 	float PromptTimer = 0.f;
 	bool bPromptShown = false;
+	/** The seat line last asked for (0 none, 1 sit, 2 stand) and the language it was written in. */
+	int32 SeatPromptKind = 0;
+	FString SeatPromptLanguage;
 	void UpdateLights();
 	/** What the lamps were last set for: twilight's dusk and dark (0..1), the lead car and how many cars had them.
 	 *  Every glow written re-uploads its material instance on the render thread, so they are set again only after a
@@ -144,6 +149,13 @@ private:
 	bool bWasVisible = true;
 	/** The cars were put on the line once (Place skips a car whose S has not moved since only after that). */
 	bool bCarsPlaced = false;
+	/** PlaceAfresh: the clock went back to the save's (ULyudSaveSubsystem::ApplyPending), the cars must not carry the player
+	 *  put at his saved spot by the step back from where they were a frame before the load. */
+	bool bPlaceAfresh = false;
+	/** Seconds since a far train's cars were last moved (Place moves them 20 or 10 times a second from 300 m or 1.5 km). */
+	float CarsUnplaced = 0.f;
+	/** A far frame left some car short of its S: the next placing frame moves every car, standing or not. */
+	bool bCarsBehind = false;
 	// Place's per-frame scratch (Reset, not reallocated): the cars' transforms before the move, the wheels for the wake
 	TArray<FTransform> OldCars;
 	TArray<FVector> WakeWheels;

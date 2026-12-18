@@ -189,6 +189,9 @@ private:
 	float ChokeTime = 0.f;
 	float NextChoke = 0.f;
 	float NextBubbles = 0.f;
+	/** The sanatorium diploma's extra air: looked for in the pocket and the room once a second under water, not every frame. */
+	float DiplomaLookIn = 0.f;
+	bool bDiplomaAir = false;
 	float SinceStroke = 0.f;
 	float FullFor = 0.f;
 	float MeterAlpha = 0.f;

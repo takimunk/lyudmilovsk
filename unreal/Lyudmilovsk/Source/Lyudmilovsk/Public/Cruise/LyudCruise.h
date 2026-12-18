@@ -138,6 +138,10 @@ public:
 	/** The wheelhouse opens to him for today (the city's stay "cruise_bridge": the bridge tour, the captain's invitation). */
 	void GiveBridgePass();
 
+	/** For the M-map's labels (cruise.ui.map.roads, cruise.ui.map.farlight): the ship's place on the roads between voyages and
+	 *  the Far Light's island, chart metres (the map's frame carried out to sea). False while the cruise does not run. */
+	bool GetMapMarks(FVector2D& OutRoads, FVector2D& OutFarLight) const;
+
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
@@ -176,6 +180,10 @@ private:
 	void TickMove();
 	void TickSubtitle();
 	void Unsay();
+	/** The status line aboard (cruise.ui.phase.*, what comes next): a few times a second, the text rebuilt only when the phase,
+	 *  the next event, its whole minutes or the language change; removed ashore. */
+	void TickStatus();
+	void RemoveStatus();
 	LyudCruise::FHero HeroState() const;
 	void TakeHeroState(const LyudCruise::FHero& H);
 	void SetClock(double Seconds);
@@ -201,6 +209,9 @@ private:
 	FVector JettyFallback = FVector::ZeroVector;
 	float JettyFallbackYaw = 0.f;
 	bool bHeroOnRock = false;
+	/** GetMapMarks: chart metres, read once at the start. */
+	FVector2D RoadsChartM = FVector2D::ZeroVector;
+	FVector2D FarLightChartM = FVector2D::ZeroVector;
 
 	float PollClock = 0.f;
 	TSharedPtr<SLyudCityPage> Page;

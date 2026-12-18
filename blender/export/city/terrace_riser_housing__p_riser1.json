@@ -672,6 +672,19 @@
    }
   },
   {
+   "id": "garden_line_t0e",
+   "kind": "board",
+   "pos": [
+    17.0,
+    2.4,
+    3.8
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "laundry"
+   }
+  },
+  {
    "id": "garden_bench_t0w4",
    "kind": "seat",
    "pos": [
@@ -721,6 +734,19 @@
    "yaw": 0.0,
    "props": {
     "height": 0.45
+   }
+  },
+  {
+   "id": "garden_line_t0w",
+   "kind": "board",
+   "pos": [
+    -17.5,
+    2.4,
+    3.8
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "laundry"
    }
   },
   {
@@ -799,6 +825,19 @@
    "yaw": 0.0,
    "props": {
     "height": 0.45
+   }
+  },
+  {
+   "id": "garden_line_t1w",
+   "kind": "board",
+   "pos": [
+    -17.5,
+    7.6,
+    6.1
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "laundry"
    }
   },
   {
@@ -890,6 +929,19 @@
    "yaw": 90.0,
    "props": {
     "height": 0.45
+   }
+  },
+  {
+   "id": "garden_line_t2w",
+   "kind": "board",
+   "pos": [
+    -17.0,
+    12.52,
+    8.4
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "laundry"
    }
   },
   {
@@ -1119,13 +1171,104 @@
    "id": "home_window",
    "kind": "board",
    "pos": [
-    7.738,
+    7.737,
     13.4,
     10.53
    ],
    "yaw": 180.0,
    "props": {
     "what": "window"
+   }
+  },
+  {
+   "id": "home_kettle",
+   "kind": "machine",
+   "pos": [
+    16.57,
+    16.88,
+    10.38
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "kettle"
+   }
+  },
+  {
+   "id": "home_cupboard",
+   "kind": "board",
+   "pos": [
+    15.5,
+    16.93,
+    9.93
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "cupboard"
+   }
+  },
+  {
+   "id": "home_wardrobe",
+   "kind": "board",
+   "pos": [
+    4.0,
+    13.8,
+    10.53
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "wardrobe"
+   }
+  },
+  {
+   "id": "home_photo",
+   "kind": "take",
+   "pos": [
+    2.8,
+    16.85,
+    9.98
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "photo"
+   }
+  },
+  {
+   "id": "home_note",
+   "kind": "take",
+   "pos": [
+    15.68,
+    15.9,
+    10.13
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "note"
+   }
+  },
+  {
+   "id": "home_mirror",
+   "kind": "board",
+   "pos": [
+    2.45,
+    17.4,
+    10.53
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "mirror"
+   }
+  },
+  {
+   "id": "home_tomo_table",
+   "kind": "board",
+   "pos": [
+    8.55,
+    14.1,
+    9.93
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "drawings"
    }
   },
   {
@@ -1178,6 +1321,253 @@
    "yaw": 270.0,
    "props": {
     "what": "mailbox"
+   }
+  },
+  {
+   "id": "garden_bed_t0e",
+   "kind": "board",
+   "pos": [
+    3.3,
+    1.2,
+    3.1
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "planter"
+   }
+  },
+  {
+   "id": "garden_bed_t0w",
+   "kind": "board",
+   "pos": [
+    -3.6,
+    1.2,
+    3.1
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "planter"
+   }
+  },
+  {
+   "id": "garden_bed_t1e",
+   "kind": "board",
+   "pos": [
+    3.8,
+    6.4,
+    5.4
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "planter"
+   }
+  },
+  {
+   "id": "garden_bed_t1w",
+   "kind": "board",
+   "pos": [
+    -3.6,
+    6.4,
+    5.4
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "planter"
+   }
+  },
+  {
+   "id": "garden_bed_t2e",
+   "kind": "board",
+   "pos": [
+    3.3,
+    11.32,
+    7.7
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "planter"
+   }
+  },
+  {
+   "id": "garden_bed_t2w",
+   "kind": "board",
+   "pos": [
+    -3.5,
+    11.32,
+    7.7
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "planter"
+   }
+  },
+  {
+   "id": "garden_view_t2e",
+   "kind": "board",
+   "pos": [
+    15.5,
+    10.87,
+    8.3
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "view"
+   }
+  },
+  {
+   "id": "garden_view_t2w",
+   "kind": "board",
+   "pos": [
+    -15.0,
+    10.87,
+    8.3
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "view"
+   }
+  },
+  {
+   "id": "garden_samovar",
+   "kind": "machine",
+   "pos": [
+    11.75,
+    12.1,
+    7.98
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "samovar"
+   }
+  },
+  {
+   "id": "garden_samovar_stool0",
+   "kind": "seat",
+   "pos": [
+    11.0,
+    12.0,
+    7.45
+   ],
+   "yaw": 90.0,
+   "props": {
+    "height": 0.45
+   }
+  },
+  {
+   "id": "garden_samovar_stool1",
+   "kind": "seat",
+   "pos": [
+    12.4,
+    12.0,
+    7.45
+   ],
+   "yaw": 270.0,
+   "props": {
+    "height": 0.45
+   }
+  },
+  {
+   "id": "garden_mangal",
+   "kind": "machine",
+   "pos": [
+    12.0,
+    2.0,
+    3.15
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "mangal"
+   }
+  },
+  {
+   "id": "garden_chimes",
+   "kind": "board",
+   "pos": [
+    4.6,
+    6.45,
+    6.25
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "chimes"
+   }
+  },
+  {
+   "id": "garden_cat",
+   "kind": "board",
+   "pos": [
+    -8.8,
+    7.3,
+    4.9
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "cat"
+   }
+  },
+  {
+   "id": "stair_bench_24",
+   "kind": "seat",
+   "pos": [
+    -1.45,
+    4.7,
+    2.86
+   ],
+   "yaw": 90.0,
+   "props": {
+    "height": 0.46
+   }
+  },
+  {
+   "id": "stair_bench_47",
+   "kind": "seat",
+   "pos": [
+    -1.45,
+    9.62,
+    5.16
+   ],
+   "yaw": 90.0,
+   "props": {
+    "height": 0.46
+   }
+  },
+  {
+   "id": "stair_bench_70",
+   "kind": "seat",
+   "pos": [
+    -1.45,
+    14.5,
+    7.46
+   ],
+   "yaw": 90.0,
+   "props": {
+    "height": 0.46
+   }
+  },
+  {
+   "id": "stair_view_top",
+   "kind": "board",
+   "pos": [
+    0.9,
+    14.7,
+    8.4
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "view"
+   }
+  },
+  {
+   "id": "stair_rota",
+   "kind": "board",
+   "pos": [
+    -1.9,
+    0.75,
+    1.93
+   ],
+   "yaw": 90.0,
+   "props": {
+    "topic": "rota"
    }
   }
  ],
@@ -2635,7 +3025,7 @@
    "flat": "4-01",
    "kind": "flat",
    "centre": [
-    7.738,
+    7.737,
     12.8,
     10.53
    ],
@@ -3167,8 +3557,8 @@
   }
  ],
  "tris": {
-  "shell": 3788,
-  "detail": 37918,
+  "shell": 3824,
+  "detail": 40139,
   "windows": 248,
   "dress": 3264
  }

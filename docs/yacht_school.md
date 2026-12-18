@@ -91,10 +91,35 @@ this is the order.
    seat positions, the hero's seat lag, the cadet's board swing, key clashes at the helm (E/Q lean, Z/X board, Left Alt bail).
 8. Bench against main with the fleet afloat (`lyud.Sail.Fleet 22`) and with `lyud.Sail 0`, alone, per docs/benchmark.md.
 
-Known and left: `SailModel.cpp` `Heading()` mode 1 `Side = -Rel * H.Tack` may be sign-inverted (the fleet brain works round it;
-all suites pass); NPCs run dead downwind (no gybing angles); the people's walk grid does not know the boathouse; towel spot
-`S-TOWEL-07` still lies inside the boat park in `public_spaces.json` (fix in `tools/public_spaces.py`, which needs the terrain);
-`life_jacket` shares the Outer wear slot with coats (wind jacket, raincoat, winter coat), so putting it on takes the coat off and changes what residents say about the hero's clothes: give it a slot of its own; the school flies its own windsock next to the wind system's tell-tales on the beach (drop one); the fleet still samples `GetWindAt` per boat (main now has batched `GetWindsAt`); 133 spoken lines are unvoiced; the wind thread's new calls (shifts, gust fronts, batched queries) are not used yet.
+Known and left: NPCs run dead downwind: the polars put a dead run within 3 % of the best downwind VMG for all three classes
+in every wind, so `RunAngle` is 180 and `Heading()` mode 2 (gybing down the angles, its side sign checked) never starts; the
+people's walk grid does not know the boathouse;
+the fleet still samples `GetWindAt` per boat (main now has batched `GetWindsAt`); 133 spoken lines are unvoiced; the wind thread's new calls (shifts, gust fronts, batched queries) are not used yet.
+
+## First run in the engine (2026-12-11)
+
+Built and run offscreen on the Mac (shots in `Saved/EngineCheck/sail*`, not committed). Seen working: the site (the
+boathouse, the park, the slip to the water, the sign, the flags, the roof's sock), a children's morning in July through
+gather, rig, launch and the water with the clips and the jackets, the coach's launch with its driver, a race day held
+ashore at low water, the winter lay-up under snow, the hero aboard the Luch with her HUD, the first lesson's lines,
+the race's course, a capsize with the hero in the water by the board.
+
+What the run taught:
+
+- `lyud.Sail.Fleet 22` only counts at the next going-out, and the boats are pushed off the slip one by one: the fleet
+  is all afloat some minutes later. Wait for it before measuring or shooting.
+- The first lesson keeps the boat from going over (the assist): try `lyud.Sail.Capsize` outside the lesson.
+- A race day by the calendar depends on the tide: at low water it is held ashore (`race shore: ashore (low_water)`).
+- The town's wind system puts a windsock on the beach 12 m from the school's own: the site takes the town's one down
+  (`TickSite`, once the wind's tell-tales are up).
+- The rooms follow the hero's eye: with a free camera and the hero outdoors they come out black. Look at them with the
+  hero standing inside. The rooms' lamps are on all through the school's hours (8 to 22: the rooms have small windows and were black by day
+  in the engine); the lamps outside only when it is also dark.
+- `Turned` (Blender's XYZ Euler into the site's frame) is right as written: Rz(-rz) Ry(ry) Rx(-rx).
+- The wake's foam puffs were thick white ellipses: thinner and smaller now (`FoamPaint` opacity 0.2, `FWake::Tick`).
+- At the helm the "in hand" hint is hidden with the hand taken.
+- `Heading()` mode 1's sign was left as it is: the fleet tacks and reaches its marks in the engine.
+- The fleet suite's `--built` bed is not committed (it needs the terrain of the machine).
 
 ## Sounds
 
@@ -238,7 +263,9 @@ stale or a footprint collides. The rules are `Private/Sailing/SailSchoolModel.h`
 FLesson* / FSeason* / FTimetable*` and `School* / Race* / Season* / Lesson*` so they cannot meet part A's `SailModel`.
 Boat classes are the ints `SchoolOptimist = 0, SchoolCadet = 1, SchoolLuch = 2` in `EBoat`'s order (a class set is a
 bit per class, 7 = all). Tests: `tools/sailschoolsim/run.sh` (451 checks on the real data; `week Y M D` prints a week's
-timetable, `season 2026` a resolved season's table).
+timetable, `season 2026` a resolved season's table; `scenario`: three years ticked as the engine ticks them, the wind
+limits, the classes, race order, marks clear of the beach, the pier, the moorings and the bathers, the log saved before
+each lesson).
 
 Frame everywhere: Unreal world metres, +X to sea (compass west), +Y north. A wind is given as the vector it blows
 **to**: `SchoolWindTo(fromCompassDeg)`. The frame is mirrored, so "left" of V is `(V.Y, -V.X)` and a mark left to port
@@ -277,7 +304,8 @@ towed out to the race area if the wind is under 6 m/s (`bTowOut`), else they sta
 
 Mast states (`SchoolSignalAt`, flags top first, horn blasts on entering): `closed` (bare), `fitout` (flag_school),
 `shore` (flag_school, flag_shore), `wait` (flag_school, flag_ap; 2), `sail` (flag_school + the class flags afloat:
-flag_optimist / flag_cadet / flag_luch; 1), `race` (flag_school, flag_race + class flags; 1), `recall` (flag_school,
+flag_optimist / flag_cadet / flag_luch; 1; kept while a session that was decided to sail is on and not recalled, whatever
+the wind has done since short of the recall), `race` (flag_school, flag_race + class flags; 1), `recall` (flag_school,
 flag_recall; 3), `storm` (storm_cone). The coach launch's errand: `SchoolLaunchTask` (keep station; right a boat capsized
 over 60 s, a child's over 20 s, children first; shepherd a boat more than 40 m out of the water's bounds; on a recall tow
 the children home).
@@ -1113,10 +1141,8 @@ and `sailing_people.check`. `check_town_data.py` and `check_data.py` know `saili
 
 ### Open issues
 
-- `S-TOWEL-07` (a summer towel spot with two lie slots at about (155.7, 892.9)) is still inside the park in
-  `City/public_spaces.json`. The life does not load summer spots, but whatever draws the towels does.
-  `tools/public_spaces.py` should keep its towels and sit_ground slots out of `school.boathouse/park/slip`. When it does,
-  rerun `sailing_people.py` and the `moved` record empties.
+- `S-TOWEL-07` used to lie inside the park: `tools/public_spaces.py` now keeps towel spots out of the school's
+  boathouse, park and slip (`in_sail_school`, the numbering of the other spots unchanged).
 - The walk grid (`animal_world.bin`) does not know the boathouse. People get in by the slots' reaches. Once the grid is
   rebuilt with the building, the reaches still work.
 
@@ -1444,9 +1470,10 @@ rest (`lyud.Sail.Fleet`, `Board`, `Lesson`, `Race`, `Capsize`, ...).
 
 ### Open issues
 
-- **The hero's seat may lag one frame**: the boat moves the seat in the school's tick, the hero re-seats himself in
-  his own. If it shows at speed, give `AHeroCharacter` a public `SyncSeat()` and call it from `HeroFrame`, or tick the
-  school before the hero.
+- The school ticks after the actors, so the boat calls `AHeroCharacter::SyncSeat()` once it has moved the seat
+  (`HeroFrame`): the hero does not trail her by a frame.
+- At the helm the hero's hand is taken (`AHeroCharacter::IsHandTaken`): the thing he held is put away, so the left
+  button (the sheet), Q and E (his weight) no longer use, throw or put away what was in his hand.
 - The hero keeps his own animation at the helm (HeroAnimInstance cannot play the sailing clips): first person, so only
   his shadow tells. No first-person hands on the extension.
 - Crew positions were not seen in the engine: the body origin, the capsized frame's origin (the board's root, the
@@ -1601,7 +1628,7 @@ nothing to the pocket and tells no quest; every boat goes back to the park, and 
 
 ### Host test
 
-`tools/sailfleetsim/run.sh [test]` (a few minutes; `quick` 45 s, 95 checks): 201 checks, 0 failed. Skills by group and
+`tools/sailfleetsim/run.sh [test]` (a minute and a half; `quick` 45 s): 285 checks, 0 failed. Skills by group and
 their growth; LOD buckets and the budget; hull contacts and the pier; unwatched sessions (deterministic, more capsizes
 near the limit); seventeen two-hour sessions, each group with two drills (kids 3 to 5 m/s, juniors 4 and 6.5, adults 6
 and 8.5, from two or three directions: all ashore within 22 minutes of the recall, nobody over 15 m outside the area,
@@ -1609,7 +1636,11 @@ buoys laid, at most 10 contacts a boat, laps sailed); twenty-four races of the t
 and triangle, at 3, 6 and 9 m/s from eight directions, and four of the optimists at 4.5 m/s (everybody finishes, but for
 one boat at most from 8 m/s up and among the optimists; the first inside the time limit, the last inside the finish
 window, the worst start under 200 s late, nobody over 15 m outside the area, at most 30 contacts, all ashore within 30
-minutes). The winds given are the school's: means at 10 m (the sail feels the
+minutes). Every session and race also proves that no hull comes within a metre of the pier or half a metre of the
+moored rowing boats' line, nobody is out in the bathers' strip but in the corridor, and nobody sticks on the bottom
+away from the beach, and every capsized boat is upright again within 3 minutes (2026-12-12: boats coming home with the board up slid to leeward along the shore through the
+moorings onto the pier; now the crews wade her in once in wading water within 30 m of the trolleys, or when she makes
+nothing toward the beach in the shallows, and the moorings are the brain's second obstacle). The winds given are the school's: means at 10 m (the sail feels the
 wind at 2 m, about 0.8 of it, in the game's own gust field).
 
 ### Mac checklist
@@ -1711,7 +1742,7 @@ the page's line); the data act already shows a sensible line by itself, so a thi
 | `lesson_plan` | classroom wall by the blackboard | **`sail_lesson`** | needs a coach; shows the plan | `Act("lesson")`: the next lesson or a `sail.lesson.gate.*` line |
 | `hire_sheet` | boat hall, the sea wall | **`sail_hire`** | needs the bosun; shows the sheet | `Act("hire")` |
 | `entry_list` | classroom, hall wall by the door | **`sail_enter`** | any hour; shows the list | `Act("enter")`: enters today's race |
-| `life_jackets` | changing room, the rail | **`sail_jacket`** | any hour; a line (gives nothing itself) | `Act("jacket")`: takes / returns the jacket (item `life_jacket`, worn in the outer slot) |
+| `life_jackets` | changing room, the rail | **`sail_jacket`** | any hour; a line (gives nothing itself) | `Act("jacket")`: takes / returns the jacket (item `life_jacket`, worn in its own `Vest` slot, over a coat) |
 | `knot_board` | classroom, hall wall | **`sail_knot`** | the aim game (3 rounds); a win names one of five knots | `Act("knot")` -> shore lesson step 1 (count wins or just visits, the engine's choice) |
 | `parts_boat` | the boat park (point `park_luch`) | **`sail_parts`** | 3 min, a line naming a part of the boat | `Act("parts")` -> shore lesson step 2 |
 | `rig_boat` | the rigging lawn (point `rigging`) | **`sail_rig`** | 15 min with a fade, a line about rigging | `Act("rig")` -> shore lesson step 3 |
@@ -1764,7 +1795,7 @@ Twelve, all in `LyudInventory.cpp` (block "the yacht school"), words `item.<id>.
 | Id | What | Kind | Comes from |
 |---|---|---|---|
 | `sail_card` | the member's card | keepsake | given by the engine on joining |
-| `life_jacket` | life jacket | wear, outer slot | the rail (`Act("jacket")`), returned there |
+| `life_jacket` | life jacket | wear, the `Vest` slot (over a coat) | the rail (`Act("jacket")`), returned there |
 | `sail_gloves` | sailing gloves | misc | the bosun's bench, the sports shop (quest `sail_dry_kit`) |
 | `knot_cord` | a metre of cord | misc | the bosun's bench (quest `sail_knots_town`) |
 | `bailer` | bailer | misc | the bosun's bench (quest `sail_dry_kit`) |
@@ -1810,3 +1841,8 @@ command of the engine):
 | `easy` | `lyud.Sail.Easy 1` |
 | `night` | `lyud.Sail.Night 1` (the head coach's leave for a night sail; quest event `sail night`) |
 | `off` | `lyud.Sail.Off` |
+
+Fixed 2026-12-12: `Heading()` mode 1 read the tack's side the wrong way round (`Side = -Rel * Tack`; this tack points at
+`From - Tack * Up`, so the mark is laid at `Rel * Tack > UpCog`): nobody ever tacked on a layline; boats sailed past it until
+the mark lay 7 degrees free and reached in. `tools/sailsim` "the beat" checks it (24 beats: all tack, at most 0.62 of the room
+to the layline out, was 0.88 and no tacks).

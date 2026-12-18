@@ -12,7 +12,7 @@ The red dwarf and Europa are drawn here, per pixel of the dome, not by the atmos
               (radii); foot axis xyz + half length (rad); brightness, kind (0 loop, 1 hedgerow, 2 surge), lift (radii), seed
   SunFlare = the activity's flare in the rare sky's format (rare_hlsl.FLARE_HLSL draws it)
   MoonDisk = (angular radius rad, luminance of full sunlit ice, ashen light share, night 0..1)
-  MoonLook = (unused, the night halo's strength, 0, 0)
+  MoonLook = (the real moon's libration in longitude rad, the night halo's strength, Europa's phase law, libration in latitude rad)
   EuropaAlbedo, EuropaRelief = Europa's baked maps (tools/sky/europa_bake.py; equirectangular, east longitude 0..360
              left to right): albedo; relief normal (east, north) and height
 V = the view direction (camera to pixel), T = time s.
@@ -357,7 +357,7 @@ _RELIEF = "const float HG = %g, RS = %g;\nconst float2 MAPSZ = float2(%d.0, %d.0
 # two maps (albedo; relief normal + height): Lommel-Seeliger over the sphere, the relief's normals shading its ridges,
 # bands and chaos blocks, and their shadows (a short march toward the sun over the height map) long near the
 # terminator; ashen light on the night side, a faint halo by night. Inputs: V, M (MoonDir), S (SunDir), P (Pole),
-# D (MoonDisk), C (MoonLook: halo in y, phase law in z), Tr, Europa (albedo), Relief.
+# D (MoonDisk), C (MoonLook: libration in x and w, halo in y, phase law in z), Tr, Europa (albedo), Relief.
 MOON_HLSL = _RELIEF + r"""
 float3 v = normalize(V);
 float3 m = normalize(M.xyz);
@@ -376,8 +376,16 @@ float2 uc = u / max(r, 1.0);
 float3 n = ee * uc.x + nn * uc.y - m * mu;
 // the body frame: x toward us (the face it always turns to us), z north
 float3 bx = -m, bz = nn, by = cross(bz, bx);
-float lon = atan2(dot(n, by), dot(n, bx)) + 4.9742;          // 285 E faces us
-float lat = asin(clamp(dot(n, bz), -1.0, 1.0));
+// the real moon's libration (C.x in longitude, C.w in latitude, rad; ALyudSky from LyudSkyEvents::Moon): the point
+// facing us sits at (285 E + C.x, C.w), so the face turns east and west and nods north and south through the month
+float lbc = cos(C.w), lbs = sin(C.w), llc = cos(C.x), lls = sin(C.x);
+float3 no = float3(dot(n, bx), dot(n, by), dot(n, bz));
+float3 nt = float3(no.x * lbc - no.z * lbs, no.y, no.x * lbs + no.z * lbc);
+float3 nbd = float3(nt.x * llc - nt.y * lls, nt.x * lls + nt.y * llc, nt.z);
+// the body's own north, tilted toward us by the latitude's libration (the relief's east and north hang on it)
+float3 pz = bx * lbs + bz * lbc;
+float lon = atan2(nbd.y, nbd.x) + 4.9742;          // 285 E faces us
+float lat = asin(clamp(nbd.z, -1.0, 1.0));
 float2 uv = float2(frac(lon / 6.2831853), 0.5 - lat / 3.14159265);   // the maps run 0..360 E
 float2 dx = ddx(uv), dy = ddy(uv);
 dx.x -= round(dx.x); dy.x -= round(dy.x);
@@ -389,7 +397,7 @@ if (r < 1.0)
     float3 alb = Europa.SampleGrad(EuropaSampler, uv, dx, dy).rgb;
     float4 rl = Relief.SampleGrad(ReliefSampler, uv, dx, dy);
     // the relief's normal in the surface's frame (east, north, up)
-    float3 E = cross(bz, n);
+    float3 E = cross(pz, n);
     E = dot(E, E) > 1e-8 ? normalize(E) : ee;
     float3 N = cross(n, E);
     float2 sl = rl.xy * 2.0 - 1.0;

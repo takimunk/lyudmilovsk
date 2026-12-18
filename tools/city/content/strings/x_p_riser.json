@@ -1,0 +1,918 @@
+{
+ "_doc": "Words of the terrace riser housing's second pass (tools/city/content/x_p_riser.json).",
+ "city.riser.p.water": {
+  "ru": "E — полить грядку",
+  "en": "E — water the bed",
+  "ja": "E：花壇に水をやる"
+ },
+ "city.riser.p.laundry": {
+  "ru": "E — потрогать бельё",
+  "en": "E — feel the washing",
+  "ja": "E：洗濯物にさわる"
+ },
+ "city.riser.p.samovar": {
+  "ru": "E — налить чаю из самовара",
+  "en": "E — pour tea from the samovar",
+  "ja": "E：サモワールからお茶をつぐ"
+ },
+ "city.riser.p.mangal": {
+  "ru": "E — заглянуть в мангал",
+  "en": "E — look into the brazier",
+  "ja": "E：バーベキューコンロをのぞく"
+ },
+ "city.riser.p.chimes": {
+  "ru": "E — тронуть колокольчики",
+  "en": "E — touch the wind chimes",
+  "ja": "E：風鈴にふれる"
+ },
+ "city.riser.p.cat": {
+  "ru": "E — погладить кошку",
+  "en": "E — stroke the cat",
+  "ja": "E：猫をなでる"
+ },
+ "city.riser.p.rota": {
+  "ru": "E — прочесть график дежурств",
+  "en": "E — read the cleaning rota",
+  "ja": "E：当番表を読む"
+ },
+ "city.riser.p.patterns": {
+  "ru": "E — разглядеть выкройки",
+  "en": "E — look at the patterns",
+  "ja": "E：型紙を見る"
+ },
+ "city.riser.p.buttons": {
+  "ru": "E — перебрать пуговицы",
+  "en": "E — sort through the buttons",
+  "ja": "E：ボタンをより分ける"
+ },
+ "city.riser.p.form": {
+  "ru": "E — посмотреть платье",
+  "en": "E — look at the dress",
+  "ja": "E：ワンピースを見る"
+ },
+ "city.riser.p.sew": {
+  "ru": "E — прострочить подол",
+  "en": "E — sew the hem",
+  "ja": "E：すそを縫ってみる"
+ },
+ "city.riser.p.mirror": {
+  "ru": "E — посмотреть в зеркало",
+  "en": "E — look in the mirror",
+  "ja": "E：鏡を見る"
+ },
+ "city.riser.p.drawings": {
+  "ru": "E — посмотреть рисунки",
+  "en": "E — look at the drawings",
+  "ja": "E：絵を見る"
+ },
+ "city.riser.water.1": {
+  "ru": "Полил грядку из зелёной лейки. Земля потемнела и запахла, как после дождя. Бархатцы подняли головы.",
+  "en": "I watered the bed from the green can. The earth darkened and smelt like after rain. The marigolds lifted their heads.",
+  "ja": "緑のじょうろで花壇に水をやった。土が黒っぽくなって、雨上がりのにおいがした。マリーゴールドが顔を上げた。"
+ },
+ "city.riser.water.2": {
+  "ru": "На ручке лейки бумажка: «Поливает тот, кто проходит. Спасибо проходящим». Я проходил — полил.",
+  "en": "A slip on the can's handle: \"Whoever passes, waters. Thank you, passers-by.\" I was passing, so I watered.",
+  "ja": "じょうろの取っ手に紙。「通る人が水をやる。通る人、ありがとう」。通りかかったので、水をやった。"
+ },
+ "city.riser.water.3": {
+  "ru": "Под кустом спрятана табличка, написанная детской рукой: «Тут растёт клубника. Наверное». Полил и её — на всякий случай.",
+  "en": "Tucked under a bush, a sign in a child's hand: \"Strawberries grow here. Probably.\" I watered that spot too, just in case.",
+  "ja": "茂みの下に、子どもの字の札がかくれている。「ここにいちごがはえる。たぶん」。念のため、そこにも水をやった。"
+ },
+ "city.riser.water.rain": {
+  "ru": "Лейка полна дождевой воды, грядка и так блестит. Сегодня дождь полил за всех.",
+  "en": "The can is full of rainwater and the bed is shining already. Today the rain has watered for everyone.",
+  "ja": "じょうろは雨水でいっぱい、花壇はもうつやつやだ。今日は雨がみんなの分の水をやってくれた。"
+ },
+ "city.riser.water.cold": {
+  "ru": "Земля в грядке твёрдая, как камень, лейка примёрзла к бортику. Цветы укрыты еловым лапником. Поливать нечего — только смотреть, как они спят.",
+  "en": "The earth in the bed is hard as stone and the can is frozen to the edge. The flowers are tucked under fir branches. Nothing to water: I just watched them sleep.",
+  "ja": "花壇の土は石みたいにかたく、じょうろは縁に凍りついている。花はモミの枝をかけられて眠っている。水はやらず、眠るのを見ていた。"
+ },
+ "city.riser.water.warm": {
+  "ru": "Жара. Земля выпила лейку одним глотком и ждёт ещё. Сходил к крану у двери и налил вторую.",
+  "en": "Heat. The earth drank the can in one gulp and is waiting for more. I went to the tap by the door and filled a second.",
+  "ja": "暑い。土はじょうろ一杯をひと口で飲みほして、まだ待っている。戸口の蛇口まで行って、もう一杯くんだ。"
+ },
+ "city.riser.water.night": {
+  "ru": "Полил в темноте, почти на ощупь. Из окна над грядкой кто-то шепнул: «Спасибо» — и задёрнул штору.",
+  "en": "I watered in the dark, almost by touch. From the window above the bed someone whispered \"Thank you\" and drew the curtain.",
+  "ja": "暗がりで、ほとんど手さぐりで水をやった。花壇の上の窓から誰かが「ありがとう」とささやいて、カーテンを閉めた。"
+ },
+ "city.riser.laundry.1": {
+  "ru": "Бельё на верёвке: наволочки, детская футболка с ракетой, синие рабочие брюки. Прищепки разноцветные, ни одной одинаковой пары.",
+  "en": "Washing on the line: pillowcases, a child's T-shirt with a rocket, blue work trousers. The pegs are all colours, not one matching pair.",
+  "ja": "ロープに洗濯物。枕カバー、ロケットの子どもTシャツ、青い作業ズボン。洗濯ばさみは色とりどりで、そろいのは一組もない。"
+ },
+ "city.riser.laundry.2": {
+  "ru": "Простыня надулась от ветра, как парус. За ней на секунду исчезло всё море.",
+  "en": "A sheet billows in the wind like a sail. For a second the whole sea vanishes behind it.",
+  "ja": "シーツが風で帆みたいにふくらむ。一瞬、その向こうの海がまるごと消えた。"
+ },
+ "city.riser.laundry.3": {
+  "ru": "На столбе мелом: «Пн — первый этаж, Вт — второй, Ср — третий. Остальные дни — кто раньше встал».",
+  "en": "Chalked on the post: \"Mon: ground floor. Tue: first. Wed: second. Other days: whoever's up first.\"",
+  "ja": "柱にチョークで。「月：一階、火：二階、水：三階。ほかの日は早起きした人」。"
+ },
+ "city.riser.laundry.rain": {
+  "ru": "Верёвка пустая, качаются одни прищепки. Кто-то успел снять бельё до дождя — бегом, судя по прищепке, оброненной на плитку.",
+  "en": "The line is empty, only the pegs swinging. Someone got the washing in before the rain: at a run, judging by the peg dropped on the paving.",
+  "ja": "ロープは空っぽで、洗濯ばさみだけが揺れている。誰かが雨の前に取りこんだ。走って、だろう。タイルに洗濯ばさみが一つ落ちている。"
+ },
+ "city.riser.laundry.cold": {
+  "ru": "Простыни замёрзли и стоят на верёвке колом. Если постучать — звенят, как жесть.",
+  "en": "The sheets have frozen stiff on the line. Knock on them and they ring like tin.",
+  "ja": "シーツが凍って、ロープの上で板みたいに立っている。たたくと、ブリキみたいに鳴る。"
+ },
+ "city.riser.laundry.warm": {
+  "ru": "Бельё сухое и тёплое, пахнет солнцем. Одна майка уже выгорела до цвета неба.",
+  "en": "The washing is dry and warm and smells of the sun. One vest has already faded to the colour of the sky.",
+  "ja": "洗濯物は乾いてあたたかく、お日さまのにおいがする。ランニングシャツが一枚、もう空の色にあせている。"
+ },
+ "city.riser.laundry.night": {
+  "ru": "Ночью на верёвке забытое полотенце. Светлое пятно в темноте, будто кто-то стоит и ждёт.",
+  "en": "At night, a towel forgotten on the line. A pale shape in the dark, as if someone were standing there, waiting.",
+  "ja": "夜、ロープに取りこみ忘れたタオル。暗がりの白い影が、誰かが立って待っているみたいに見える。"
+ },
+ "city.riser.view.1": {
+  "ru": "Сады ступенями сбегают вниз, за ними крыши, набережная и море — сине-серое, в белых точках лодок.",
+  "en": "The gardens run down in steps; beyond them roofs, the promenade and the sea, blue-grey and dotted with white boats.",
+  "ja": "段々の庭が下へ下へとつづき、その先に屋根、海岸通り、そして青灰色の海。ボートの白い点がいくつも。"
+ },
+ "city.riser.view.2": {
+  "ru": "Отсюда видно, как по канатной дороге ползёт кабинка. Над ней кружат чайки, будто проверяют, всё ли в порядке.",
+  "en": "From here you can see a cabin crawling along the cable car. Gulls circle over it as if checking that all is well.",
+  "ja": "ここからロープウェイのゴンドラがゆっくり動くのが見える。その上をカモメがまわっている。異常なしか確かめているみたいに。"
+ },
+ "city.riser.view.3": {
+  "ru": "На нижних ступенях кто-то вешает бельё, кто-то играет в шахматы. Сверху дом похож на этажерку, где на каждой полке своя жизнь.",
+  "en": "On the lower steps someone is hanging out washing, someone is playing chess. From above the house looks like a whatnot with a different life on every shelf.",
+  "ja": "下の段では洗濯物を干す人、チェスをする人。上から見ると、この家は棚ごとに違う暮らしがのった飾り棚みたいだ。"
+ },
+ "city.riser.view.n1": {
+  "ru": "Ночью море чёрное, а набережная — цепочка жёлтых огней. На каждой ступени садов светится чьё-то окно.",
+  "en": "At night the sea is black and the promenade a chain of yellow lights. On every step of the gardens someone's window glows.",
+  "ja": "夜の海は黒く、海岸通りは黄色い灯りの鎖。段々の庭の一段ごとに、誰かの窓が灯っている。"
+ },
+ "city.riser.view.n2": {
+  "ru": "Вдали мигает маяк, ровно, без спешки. Я считал до десяти между вспышками и сбился, потому что засмотрелся.",
+  "en": "The lighthouse blinks in the distance, steady and unhurried. I counted to ten between the flashes and lost count because I was staring.",
+  "ja": "遠くで灯台がゆっくり、規則正しく光る。光と光のあいだを十まで数えて、見とれて数をまちがえた。"
+ },
+ "city.riser.view.fog": {
+  "ru": "Туман съел море и половину города. Видны только ближние сады: ступени уходят вниз и пропадают в молоке.",
+  "en": "The fog has eaten the sea and half the town. Only the nearest gardens show: the steps run down and vanish into milk.",
+  "ja": "霧が海と町の半分をのみこんだ。見えるのは近くの庭だけ。段々が下へつづき、ミルクの中へ消えていく。"
+ },
+ "city.riser.view.rain": {
+  "ru": "Дождь гонит по морю серые полосы. Снизу, со ступеней, хлопают двери: все разом снимают бельё.",
+  "en": "The rain drives grey streaks across the sea. From the steps below, doors bang: everyone is taking in the washing at once.",
+  "ja": "雨が海に灰色の筋を走らせる。下の段からドアの音。みんな一斉に洗濯物を取りこんでいる。"
+ },
+ "city.riser.samovar.1": {
+  "ru": "Самовар ещё тёплый. Налил чаю в чистую чашку с полки под столом. Чай крепкий, с чабрецом.",
+  "en": "The samovar is still warm. I poured tea into a clean cup from the shelf under the table. Strong, with thyme.",
+  "ja": "サモワールはまだあたたかい。テーブルの下の棚のきれいなカップにお茶をついだ。濃くて、タイムの香り。"
+ },
+ "city.riser.samovar.2": {
+  "ru": "На самоваре бирка на верёвочке: «Общий. Воду доливать. Медали на боку не трогать — это прадедовы».",
+  "en": "A tag on a string round the samovar: \"Everyone's. Top up the water. Don't touch the medals on the side, they were great-grandpa's.\"",
+  "ja": "サモワールにひもで札。「みんなの。水はつぎ足すこと。横のメダルにはさわらないで、ひいおじいさんのだから」。"
+ },
+ "city.riser.samovar.3": {
+  "ru": "Сел с чашкой. Внизу море, над головой нависает верхняя квартира, и чай здесь, кажется, остывает медленнее, чем где-нибудь ещё.",
+  "en": "I sat down with the cup. The sea below, the top flat leaning out overhead, and tea here seems to cool more slowly than anywhere else.",
+  "ja": "カップを持って座った。下には海、頭の上には最上階の部屋がせり出している。ここのお茶は、どこよりもゆっくり冷める気がする。"
+ },
+ "city.riser.samovar.eve": {
+  "ru": "Вечером у самовара соседи: кто с вареньем, кто с баранками. Мне подвинули табурет и налили, не спрашивая.",
+  "en": "In the evening the neighbours gather at the samovar, one with jam, one with bread rings. They pushed a stool my way and poured me a cup without asking.",
+  "ja": "夕方、サモワールのまわりに近所の人たち。ジャムを持ってくる人、輪っかパンを持ってくる人。何も聞かずに椅子をすすめて、お茶をついでくれた。"
+ },
+ "city.riser.samovar.morning": {
+  "ru": "Утром самовар раздувают сапогом — старым кирзовым, он стоит тут же. Дым пахнет шишками.",
+  "en": "In the morning they fan the samovar with a boot, an old army boot that stands right here. The smoke smells of pine cones.",
+  "ja": "朝はサモワールを長靴であおぐ。古い軍隊の長靴が、すぐそこに置いてある。煙が松ぼっくりのにおい。"
+ },
+ "city.riser.samovar.cold": {
+  "ru": "На морозе самовар дышит паром, как живой. Чай обжигает пальцы прямо через чашку — то, что надо.",
+  "en": "In the frost the samovar breathes steam as if alive. The tea burns your fingers right through the cup. Just what you need.",
+  "ja": "寒さの中で、サモワールが生き物みたいに湯気を吐いている。カップ越しにお茶が指を焼く。これがいい。"
+ },
+ "city.riser.samovar.night": {
+  "ru": "Ночью самовар остыл, но чай в нём ещё есть — чуть тёплый, горьковатый. Выпил стоя, глядя на огни внизу.",
+  "en": "At night the samovar has gone cold, but there's still tea in it, barely warm, a little bitter. I drank it standing, looking at the lights below.",
+  "ja": "夜、サモワールは冷めていたが、お茶はまだ残っていた。ぬるくて少し苦い。下の灯りを見ながら、立ったまま飲んだ。"
+ },
+ "city.riser.stool.1": {
+  "ru": "Сел на табурет у самовара. Он качается: одна ножка короче, под неё подложена газета, сложенная вчетверо.",
+  "en": "I sat on the stool by the samovar. It wobbles: one leg is short, with a newspaper folded in four wedged under it.",
+  "ja": "サモワールのそばの丸椅子に座った。ぐらつく。脚が一本短くて、四つ折りの新聞がはさんである。"
+ },
+ "city.riser.stool.2": {
+  "ru": "Отсюда видна вся лестница: кто поднимается, кто спускается, кто остановился на площадке отдышаться.",
+  "en": "From here you can see the whole stair: who's coming up, who's going down, who has stopped on a landing to catch their breath.",
+  "ja": "ここから階段がぜんぶ見える。上る人、下りる人、踊り場で息をととのえる人。"
+ },
+ "city.riser.stool.n": {
+  "ru": "Ночью сидеть у остывшего самовара — как у погасшего костра. Тихо, и в меди ещё держится тепло.",
+  "en": "Sitting by the cold samovar at night is like sitting by a dead campfire. Quiet, and a little warmth still in the brass.",
+  "ja": "夜、冷めたサモワールのそばに座るのは、消えたたき火のそばにいるみたいだ。静かで、銅にまだ少しぬくもりがある。"
+ },
+ "city.riser.mangal.1": {
+  "ru": "Мангал из листового железа, сваренный кем-то из жильцов. На боку выбито: «Дом у лестницы. Общий».",
+  "en": "A brazier of sheet iron, welded by one of the residents. Punched into its side: \"The House by the Stair. Everyone's.\"",
+  "ja": "住人の誰かが溶接した鉄板のバーベキューコンロ。横に打ち出し文字。「階段の家。みんなの」。"
+ },
+ "city.riser.mangal.2": {
+  "ru": "В мангале холодная зола. Шампуры отмыты и сложены поперёк — ждут выходных.",
+  "en": "Cold ash in the brazier. The skewers are scrubbed and laid across it, waiting for the weekend.",
+  "ja": "コンロの中は冷えた灰。串はきれいに洗って横にわたしてある。週末を待っている。"
+ },
+ "city.riser.mangal.3": {
+  "ru": "К мангалу прислонён фанерный щит: «Жарим по очереди. Дым — в сторону моря, не в окна!»",
+  "en": "A plywood board leans against the brazier: \"Take turns at the grill. Smoke goes toward the sea, not into the windows!\"",
+  "ja": "コンロにベニヤ板が立てかけてある。「焼くのは順番に。煙は海のほうへ、窓のほうへはダメ！」"
+ },
+ "city.riser.mangal.summer": {
+  "ru": "Угли рдеют, шашлык шипит. Сосед с первого этажа машет мне шампуром: «Подходи, пока горячее!» Пахнет так, что вся лестница выстроилась в очередь.",
+  "en": "The coals glow, the shashlik sizzles. A neighbour from the ground floor waves a skewer at me: \"Come on, while it's hot!\" It smells so good the whole stair is queuing.",
+  "ja": "炭が赤く光り、シャシリクがじゅうじゅう鳴る。一階の人が串をふって「熱いうちにおいで！」。においにつられて階段じゅうが列をつくっている。"
+ },
+ "city.riser.mangal.cold": {
+  "ru": "В мангале снег ровной подушкой. Кто-то вылепил на нём маленького снеговика с шампуром вместо руки.",
+  "en": "Snow lies in the brazier like a neat pillow. Someone has built a little snowman on it, with a skewer for an arm.",
+  "ja": "コンロに雪がまくらみたいにつもっている。誰かが小さな雪だるまをつくって、串を腕にしてある。"
+ },
+ "city.riser.mangal.rain": {
+  "ru": "Дождь барабанит по железу мангала. Зола раскисла. Шашлык сегодня отменяется.",
+  "en": "Rain drums on the brazier's iron. The ash has turned to mush. No shashlik today.",
+  "ja": "雨がコンロの鉄板を太鼓みたいにたたく。灰はどろどろ。今日のシャシリクは中止だ。"
+ },
+ "city.riser.chimes.1": {
+  "ru": "Тронул трубки. Пять нот, и ни одна не похожа на другую. Звук повис над садом и медленно сполз вниз по ступеням.",
+  "en": "I touched the tubes. Five notes, none like another. The sound hung over the garden and slid slowly down the steps.",
+  "ja": "管にふれた。五つの音、どれも違う。音は庭の上にしばらく浮かんで、ゆっくり段を下りていった。"
+ },
+ "city.riser.chimes.2": {
+  "ru": "На диске выжжено: «Чтобы ветер было слышно, даже когда его не видно».",
+  "en": "Burnt into the disc: \"So the wind can be heard even when it can't be seen.\"",
+  "ja": "円板に焼き文字。「見えない風も、聞こえるように」。"
+ },
+ "city.riser.chimes.3": {
+  "ru": "Проходивший мимо жилец тоже щёлкнул по трубкам — не глядя, по привычке, как здороваются с собакой.",
+  "en": "A resident passing by flicked the tubes too, without looking, out of habit, the way you'd greet a dog.",
+  "ja": "通りがかりの住人も、見もせずに管をはじいていった。いつものことらしい。犬にあいさつするみたいに。"
+ },
+ "city.riser.chimes.fog": {
+  "ru": "В тумане колокольчики звучат глухо, будто издалека. Закроешь глаза — и кажется, что звонят где-то в море.",
+  "en": "In the fog the chimes sound muffled, as if from far away. Close your eyes and they seem to be ringing somewhere out at sea.",
+  "ja": "霧の中では、風鈴の音がこもって遠く聞こえる。目を閉じると、海のどこかで鳴っているようだ。"
+ },
+ "city.riser.chimes.rain": {
+  "ru": "Капли стучат по трубкам сами, без ветра. Колокольчики играют что-то своё, мелкое и быстрое.",
+  "en": "The raindrops strike the tubes on their own, no wind needed. The chimes play something of their own, small and quick.",
+  "ja": "雨粒がひとりでに管をたたく。風がなくても、風鈴は自分の小さくて速い曲を鳴らしている。"
+ },
+ "city.riser.chimes.cold": {
+  "ru": "На морозе трубки звенят высоко и тонко, как стекло. Пальцы на секунду прилипли к металлу.",
+  "en": "In the frost the tubes ring high and thin, like glass. My fingers stuck to the metal for a second.",
+  "ja": "寒さの中、管はガラスみたいに高く細く鳴る。一瞬、指が金属にくっついた。"
+ },
+ "city.riser.chimes.night": {
+  "ru": "Ночью колокольчики звенят тихо. Где-то наверху открылось окно — послушать. Потом закрылось.",
+  "en": "At night the chimes ring softly. Somewhere above a window opened to listen. Then it closed.",
+  "ja": "夜の風鈴は小さく鳴る。上のほうで窓がひとつ開いて、耳をすまし、また閉まった。"
+ },
+ "city.riser.cat1.1": {
+  "ru": "Рыжая кошка спит на синем одеяльце. На ошейнике жетон: «Солнышко. Кормят все, но не больше одного раза».",
+  "en": "A ginger cat asleep on a little blue blanket. A tag on her collar: \"Sunny. Everyone feeds her, but only once.\"",
+  "ja": "茶トラの猫が青い小さな毛布で眠っている。首輪の札に「おひさま。みんながエサをやる。ただし一回まで」。"
+ },
+ "city.riser.cat1.2": {
+  "ru": "Погладил. Солнышко потянулась, не открывая глаз, и замурлыкала, как маленький мотор. Нагрета насквозь.",
+  "en": "I stroked her. Sunny stretched without opening her eyes and purred like a little motor. Warm right through.",
+  "ja": "なでた。おひさまは目を開けずにのびをして、小さなエンジンみたいにのどを鳴らした。体のしんまであたたかい。"
+ },
+ "city.riser.cat1.3": {
+  "ru": "Говорят, мальчик с верхнего этажа зарисовывает её пятна в тетрадь, как папа — пятна на солнце. У кошки их три, и они не меняются.",
+  "en": "They say the boy from the top floor draws her spots in a notebook, the way his papa draws sunspots. The cat has three, and they never change.",
+  "ja": "最上階の男の子は、パパが太陽の黒点を描くみたいに、この猫のぶちをノートに描いているそうだ。猫のぶちは三つ。ずっと変わらない。"
+ },
+ "city.riser.cat1.rain": {
+  "ru": "Дождь. Кто-то соорудил над Солнышком шалашик из прозрачного пакета. Она спит под ним, как в теплице.",
+  "en": "Rain. Someone has made Sunny a little tent out of a clear plastic bag. She sleeps under it as if in a greenhouse.",
+  "ja": "雨。誰かがビニール袋でおひさまに小さなテントをつくってやった。おひさまはその下で、温室にいるみたいに眠っている。"
+ },
+ "city.riser.cat1.cold": {
+  "ru": "Холодно, и Солнышко свернулась в тугой рыжий клубок. Кто-то подсунул ей под одеяло грелку.",
+  "en": "It's cold, and Sunny is curled into a tight ginger ball. Someone has slipped a hot-water bottle under her blanket.",
+  "ja": "寒いので、おひさまはかたく丸まった茶トラの毛玉になっている。誰かが毛布の下に湯たんぽを入れてやっていた。"
+ },
+ "city.riser.cat1.night": {
+  "ru": "Ночью Солнышко приоткрывает один глаз, когда я подхожу, и снова закрывает. Пропуск выдан.",
+  "en": "At night Sunny opens one eye as I come near and shuts it again. Pass granted.",
+  "ja": "夜、近づくとおひさまは片目をあけて、また閉じた。通ってよし。"
+ },
+ "city.riser.cat2.1": {
+  "ru": "Серый кот спит на синем одеяльце, уткнув нос в лапы. На ошейнике вышито нитками: «Напёрсток».",
+  "en": "A grey cat asleep on a little blue blanket, nose in his paws. Embroidered on his collar in thread: \"Thimble\".",
+  "ja": "灰色の猫が青い小さな毛布で、前足に鼻をうずめて眠っている。首輪に糸で「ユビヌキ」と刺繍してある。"
+ },
+ "city.riser.cat2.2": {
+  "ru": "Погладил. Напёрсток заурчал и выпустил когти в одеяло — ровной строчкой, как на машинке.",
+  "en": "I stroked him. Thimble rumbled and worked his claws into the blanket in a neat row, like a machine stitch.",
+  "ja": "なでた。ユビヌキはのどを鳴らし、毛布にツメを立てた。ミシンみたいに、きれいな一列の縫い目。"
+ },
+ "city.riser.cat2.3": {
+  "ru": "Одеяльце под котом сшито из лоскутов, и к одному приколота булавкой записка: «Это его. Не перешивать».",
+  "en": "The blanket under the cat is patchwork, and a note is pinned to one patch: \"This is his. Don't re-sew.\"",
+  "ja": "猫の下の毛布はパッチワークで、一枚にまち針でメモ。「これは彼の。縫い直し禁止」。"
+ },
+ "city.riser.cat2.rain": {
+  "ru": "Дождь. Над Напёрстком кто-то растянул старый зонтик без ручки. Кот спит под ним и не думает просыпаться.",
+  "en": "Rain. Someone has propped an old umbrella with no handle over Thimble. The cat sleeps under it and has no intention of waking.",
+  "ja": "雨。誰かが柄のない古い傘をユビヌキの上に立てかけてやった。猫はその下で眠り、起きる気はまるでない。"
+ },
+ "city.riser.cat2.cold": {
+  "ru": "Холодно, и Напёрсток свернулся так туго, что стал похож на клубок серой шерсти. Рядом блюдце с тёплым молоком.",
+  "en": "It's cold, and Thimble is curled up so tight he looks like a ball of grey wool. Beside him, a saucer of warm milk.",
+  "ja": "寒いので、ユビヌキは灰色の毛糸玉みたいにかたく丸まっている。そばにあたたかいミルクの小皿。"
+ },
+ "city.riser.cat2.night": {
+  "ru": "Ночью Напёрсток открывает один жёлтый глаз, смотрит, как я подхожу, и закрывает. Проверку я прошёл.",
+  "en": "At night Thimble opens one yellow eye, watches me come near, and closes it. I've passed inspection.",
+  "ja": "夜、ユビヌキは黄色い片目をあけて近づくぼくを見て、また閉じた。検査合格。"
+ },
+ "city.riser.landing.1": {
+  "ru": "Сел на скамью на площадке. Ступени вверх, ступени вниз, а я посередине — как запятая в длинном предложении.",
+  "en": "I sat on the landing bench. Steps going up, steps going down, and me in the middle like a comma in a long sentence.",
+  "ja": "踊り場のベンチに座った。上へ段、下へ段、そのまんなかにぼく。長い文の読点みたいに。"
+ },
+ "city.riser.landing.2": {
+  "ru": "Мимо прошла женщина с сумками и кивнула: «Отдыхайте, отдыхайте. Я тут тоже всегда сижу».",
+  "en": "A woman with shopping bags went past and nodded: \"Rest, rest. I always sit here too.\"",
+  "ja": "買い物袋をさげた女の人が通りすぎて、うなずいた。「休んで、休んで。わたしもいつもここに座るの」"
+ },
+ "city.riser.landing.3": {
+  "ru": "На доске скамьи вырезано: «Ступенек — 43. Пересчитано три раза».",
+  "en": "Carved into the bench seat: \"43 steps. Counted three times.\"",
+  "ja": "ベンチの板に彫ってある。「段は43。三回かぞえた」。"
+ },
+ "city.riser.landing.n": {
+  "ru": "Ночью на площадке тихо. Сверху и снизу светятся окна, а здесь темно, как в паузе между двумя песнями.",
+  "en": "At night the landing is quiet. Windows glow above and below, and here it's dark, like the pause between two songs.",
+  "ja": "夜の踊り場は静かだ。上にも下にも窓の灯り、ここだけ暗い。二つの歌のあいだの間みたいに。"
+ },
+ "city.riser.landing.rain": {
+  "ru": "Скамья мокрая, но кто-то оставил на ней сложенную клеёнку: садись, мол. Сел.",
+  "en": "The bench is wet, but someone has left a folded oilcloth on it, as if to say: sit. I sat.",
+  "ja": "ベンチはぬれていたが、誰かがたたんだビニールクロスを置いていた。座れ、ということらしい。座った。"
+ },
+ "city.riser.rota1.0": {
+  "ru": "График уборки лестницы. На этой неделе — кв. 2-01, Сёрен Нильсен и Эгле Моралес. Приписка: «Метём с песней. Соседи, не пугайтесь».",
+  "en": "The stair cleaning rota. This week: flat 2-01, Søren Nielsen and Eglė Morales. Added below: \"We sweep with a song. Neighbours, don't be alarmed.\"",
+  "ja": "階段掃除の当番表。今週は2-01号室、セーレン・ニールセンとエグレ・モラレス。書き足し。「歌いながら掃きます。驚かないでね」。"
+ },
+ "city.riser.rota1.1": {
+  "ru": "График уборки лестницы. На этой неделе — кв. 2-03, Дмитрий Новотный и Ананья О’Брайен. Приписка: «Метла у нас, совок у 2-05. Иван, верни совок».",
+  "en": "The stair cleaning rota. This week: flat 2-03, Dmitry Novotný and Ananya O'Brien. Added below: \"We have the broom, 2-05 has the dustpan. Ivan, give the dustpan back.\"",
+  "ja": "階段掃除の当番表。今週は2-03号室、ドミトリー・ノヴォトニーとアナニャ・オブライエン。書き足し。「ほうきはうち、ちりとりは2-05。イワン、ちりとりを返して」。"
+ },
+ "city.riser.rota1.2": {
+  "ru": "График уборки лестницы. На этой неделе — кв. 1-01, Сантьяго Рахими и Рохан Черный. Приписка: «Рыбак метёт до рассвета. Кто наступит на мокрое — сам виноват».",
+  "en": "The stair cleaning rota. This week: flat 1-01, Santiago Rahimi and Rohan Černý. Added below: \"The fisherman sweeps before dawn. Step on the wet bit and it's your own fault.\"",
+  "ja": "階段掃除の当番表。今週は1-01号室、サンティアゴ・ラヒミとロハン・チェルニー。書き足し。「漁師は夜明け前に掃く。ぬれたところをふんだら自己責任」。"
+ },
+ "city.riser.rota1.3": {
+  "ru": "График уборки лестницы. На этой неделе — кв. 0-05, Милагрос Мендоса и Кшиштоф Чэнь. Приписка: «Ступени вымыты. Не бегать! (Это детям. И Кшиштофу)».",
+  "en": "The stair cleaning rota. This week: flat 0-05, Milagros Mendoza and Krzysztof Chen. Added below: \"Steps washed. No running! (That's for the children. And Krzysztof.)\"",
+  "ja": "階段掃除の当番表。今週は0-05号室、ミラグロス・メンドーサとクシシュトフ・チェン。書き足し。「階段はふいたばかり。走らないで！（子どもたちへ。それとクシシュトフへ）」。"
+ },
+ "city.riser.rota1.4": {
+  "ru": "График уборки лестницы. На этой неделе — кв. 4-01, Гирма. Детским почерком: «Метут Томо и папа. Папа держит совок, Томо — всё остальное».",
+  "en": "The stair cleaning rota. This week: flat 4-01, the Girmas. In a child's hand: \"Sweeping: Tomo and Papa. Papa holds the dustpan, Tomo does everything else.\"",
+  "ja": "階段掃除の当番表。今週は4-01号室、ギルマ家。子どもの字で。「そうじはトモとパパ。パパはちりとりをもつ、トモはそれ以外ぜんぶ」。"
+ },
+ "city.riser.rota2.0": {
+  "ru": "График уборки лестницы. На этой неделе — кв. 0-03, Айгерим Боатенг. Ниже другой рукой: «Айгерим-апа, мы подметём за вас. Кв. 1-02».",
+  "en": "The stair cleaning rota. This week: flat 0-03, Aigerim Boateng. Below, in another hand: \"Aigerim-apa, we'll sweep for you. Flat 1-02.\"",
+  "ja": "階段掃除の当番表。今週は0-03号室、アイゲリム・ボアテング。その下に別の字で。「アイゲリムおばあちゃん、代わりに掃きます。1-02号室」。"
+ },
+ "city.riser.rota2.1": {
+  "ru": "График уборки лестницы. На этой неделе — кв. 0-04, Ширин Дюбуа. Приписка: «Подметаю в шесть утра. Кто не спит — заходите на кофе».",
+  "en": "The stair cleaning rota. This week: flat 0-04, Shirin Dubois. Added below: \"I sweep at six in the morning. Anyone awake, come in for coffee.\"",
+  "ja": "階段掃除の当番表。今週は0-04号室、シーリーン・デュボワ。書き足し。「朝六時に掃きます。起きている人はコーヒーをどうぞ」。"
+ },
+ "city.riser.rota2.2": {
+  "ru": "График уборки лестницы. На этой неделе — кв. 3-01, Тунде и Тамар Чжоу. Приписка: «Метёт Брэндон, мы проверяем. Брэндон, площадки — это тоже лестница».",
+  "en": "The stair cleaning rota. This week: flat 3-01, Tunde and Tamar Zhou. Added below: \"Brandon sweeps, we inspect. Brandon, the landings are part of the stair too.\"",
+  "ja": "階段掃除の当番表。今週は3-01号室、トゥンデとタマル・チョウ。書き足し。「掃くのはブランドン、私たちは点検係。ブランドン、踊り場も階段のうちよ」。"
+ },
+ "city.riser.rota2.3": {
+  "ru": "График уборки лестницы. На этой неделе — кв. 1-02, Жуан и Айла Феррейра. Приписка: «Метём всей семьёй после смены на станции. Если поздно — простите».",
+  "en": "The stair cleaning rota. This week: flat 1-02, João and Isla Ferreira. Added below: \"The whole family sweeps after our shift at the station. Sorry if it's late.\"",
+  "ja": "階段掃除の当番表。今週は1-02号室、ジョアンとアイラ・フェレイラ。書き足し。「駅の勤務のあと、家族みんなで掃きます。遅くなったらごめんなさい」。"
+ },
+ "city.riser.rota2.4": {
+  "ru": "График уборки лестницы. На этой неделе — кв. 0-02, Вэй Фридман и Марисел де Врис. Сбоку нарисована метла с кистью вместо прутьев: «Подметаем и рисуем».",
+  "en": "The stair cleaning rota. This week: flat 0-02, Wei Friedman and Maricel de Vries. In the margin, a drawing of a broom with a paintbrush for bristles: \"We sweep and we paint.\"",
+  "ja": "階段掃除の当番表。今週は0-02号室、ウェイ・フリードマンとマリセル・デフリース。余白に、穂のかわりに絵筆のついたほうきの絵。「掃いて、描きます」。"
+ },
+ "city.riser.photo.girma.1": {
+  "ru": "Фотография на тумбочке: женщина в форме проводницы машет из окна вагона. На перроне мужчина держит мальчика на плечах.",
+  "en": "A photo on the bedside table: a woman in a train conductor's uniform waving from a carriage window. On the platform a man holds a boy on his shoulders.",
+  "ja": "ベッド脇の写真。車掌の制服の女性が客車の窓から手をふっている。ホームでは男の人が男の子を肩車している。"
+ },
+ "city.riser.photo.girma.2": {
+  "ru": "На обороте: «Нино, первый рейс. Томо решил, что мама теперь будет жить в поезде. Почти угадал».",
+  "en": "On the back: \"Nino, her first run. Tomo decided Mama would live on the train from now on. He nearly guessed right.\"",
+  "ja": "裏に。「ニノ、初乗務。トモはママがこれから列車に住むんだと思った。ほぼ正解」。"
+ },
+ "city.riser.photo.aoki.1": {
+  "ru": "Фотография в рамке: молодая женщина за швейной машинкой «Чайка», полон рот булавок, а глаза смеются.",
+  "en": "A framed photo: a young woman at a Chaika sewing machine, a mouthful of pins and laughing eyes.",
+  "ja": "額の写真。チャイカのミシンの前の若い女性。口いっぱいにまち針をくわえて、目が笑っている。"
+ },
+ "city.riser.photo.aoki.2": {
+  "ru": "На обороте: «Римма, первое платье на заказ. Заказчица так и не пришла. Ношу его сама до сих пор».",
+  "en": "On the back: \"Rimma, my first dress made to order. The customer never came for it. I still wear it myself.\"",
+  "ja": "裏に。「リンマ、はじめての注文服。注文した人は取りに来なかった。今も私が着ている」。"
+ },
+ "city.riser.note.girma.1": {
+  "ru": "«Томо! Обед в холодильнике, суп греть, не кипятить. Пятна зарисую вечером, без меня не смотри. Папа».",
+  "en": "\"Tomo! Lunch is in the fridge. Warm the soup, don't boil it. I'll draw the spots this evening, don't look without me. Papa.\"",
+  "ja": "「トモへ。お昼は冷蔵庫。スープはあたためるだけ、ふっとうさせないこと。黒点は夕方パパが描く。ひとりで見ないこと。パパ」"
+ },
+ "city.riser.note.girma.2": {
+  "ru": "«Купить: яблоки не надо (свои), хлеб, нитки для воздушного змея, батарейки в фонарик».",
+  "en": "\"To buy: no apples (we have our own), bread, kite string, torch batteries.\"",
+  "ja": "「買うもの：りんごはいらない（うちのがある）、パン、たこ糸、懐中電灯の電池」"
+ },
+ "city.riser.note.girma.3": {
+  "ru": "Детским почерком: «Папа, я сам посчитал пятна через фильтр. Их два. Не ругайся».",
+  "en": "In a child's hand: \"Papa, I counted the spots myself, through the filter. There are two. Don't be cross.\"",
+  "ja": "子どもの字で。「パパ、フィルターでひとりで黒点をかぞえた。二つ。おこらないで」"
+ },
+ "city.riser.note.girma.4": {
+  "ru": "«Звонила Нино. В пятницу будет к ужину. Томо — постричься. Мне — тоже».",
+  "en": "\"Nino rang. She'll be home for supper on Friday. Tomo: haircut. Me too.\"",
+  "ja": "「ニノから電話。金曜の夕飯に帰る。トモは散髪。パパも」"
+ },
+ "city.riser.note.girma.5": {
+  "ru": "«Ушёл на рынок к семи. Если кто постучит — я на месте 14, третий ряд, где яблоки с жёлтым боком».",
+  "en": "\"Off to the market for seven. If anyone knocks: I'm at stall 14, third row, where the apples have a yellow side.\"",
+  "ja": "「七時に市場へ。誰か来たら、三列目の14番、片側が黄色いりんごのところにいます」"
+ },
+ "city.riser.note.aoki.1": {
+  "ru": "«Ушла на примерку в „Рассвет“. Если вы за заказом — он в шкафу, с вашей фамилией на булавке».",
+  "en": "\"Gone to a fitting at the Rassvet. If you've come for your order, it's in the wardrobe with your name on a pin.\"",
+  "ja": "「『ラスヴェート』へ仮縫いに行っています。ご注文の品はたんすの中、お名前のまち針つき」"
+ },
+ "city.riser.note.aoki.2": {
+  "ru": "«Кто зайдёт — прострочите, пожалуйста, подол на машинке. Педаль тугая, но добрая. Плата за строчку — в жестянке».",
+  "en": "\"Whoever drops in: please run the hem through the machine. The treadle is stiff but kind. Payment for the seam is in the tin.\"",
+  "ja": "「寄った方へ。ミシンですそをひと縫いお願いします。ペダルはかたいけど、やさしい子です。お代は缶の中」"
+ },
+ "city.riser.note.aoki.3": {
+  "ru": "«Ищу жёлтую пуговицу — круглую, как солнце, с ободком. Была в жестянке. Найдёте — положите на манекен».",
+  "en": "\"Looking for a yellow button, round as the sun, with a rim. It was in the tin. If you find it, leave it on the dress form.\"",
+  "ja": "「黄色いボタンを探しています。太陽みたいに丸くて、ふちのあるもの。缶の中にあったはず。見つけたらトルソーに置いてください」"
+ },
+ "city.riser.note.aoki.4": {
+  "ru": "«Платье с солнцами — к субботе. Зое — к четвергу. Себе — когда-нибудь».",
+  "en": "\"The dress with suns: by Saturday. Zoya's: by Thursday. My own: some day.\"",
+  "ja": "「太陽のワンピースは土曜まで。ゾーヤのは木曜まで。自分のは、いつか」"
+ },
+ "city.riser.note.aoki.5": {
+  "ru": "«Чайник на плите, чай в банке с маками. Не стесняйтесь. Я у вас тоже не стесняюсь».",
+  "en": "\"The kettle's on the stove, the tea's in the jar with poppies. Don't be shy. I'm not, when I drop in on you.\"",
+  "ja": "「やかんはコンロの上、お茶はケシの缶の中。遠慮しないで。私もあなたの家では遠慮しないから」"
+ },
+ "city.riser.mirror.girma.1": {
+  "ru": "На раме зеркала карандашные чёрточки с датами: рост Томо. Последняя — на палец выше предпоследней, и рядом восклицательный знак.",
+  "en": "Pencil marks with dates on the mirror's frame: Tomo's height. The latest is a finger's width above the one before, with an exclamation mark beside it.",
+  "ja": "鏡の枠に、日付つきの鉛筆の線。トモの背丈だ。いちばん新しい線は前のより指一本ぶん高くて、横にびっくりマーク。"
+ },
+ "city.riser.mirror.girma.2": {
+  "ru": "Выше всех — чёрточка с подписью «Мама». Ещё выше, у самого края: «Папа (на цыпочках не считается)».",
+  "en": "Highest of all, a mark labelled \"Mama\". Higher still, at the very edge: \"Papa (tiptoes don't count)\".",
+  "ja": "いちばん上に「ママ」の線。さらに上の、枠のはしに「パパ（つまさき立ちはなし）」。"
+ },
+ "city.riser.mirror.girma.3": {
+  "ru": "Посмотрел в зеркало. Отражение тоже прикинуло, где бы стояла его чёрточка.",
+  "en": "I looked in the mirror. My reflection was working out where its own mark would go.",
+  "ja": "鏡をのぞいた。鏡の中のぼくも、自分の線がどこに来るか見積もっていた。"
+ },
+ "city.riser.mirror.aoki.1": {
+  "ru": "Зеркало для примерок, перед ним низкая розовая скамеечка. На раме мелом: «Встаньте ровно. Живот не втягивать — я всё равно вижу».",
+  "en": "The fitting mirror, with a low pink footstool before it. Chalked on the frame: \"Stand straight. Don't hold your stomach in: I can see anyway.\"",
+  "ja": "仮縫い用の鏡、前に低いピンクの踏み台。枠にチョークで「まっすぐ立って。おなかはへこませないで、どうせ見えるから」。"
+ },
+ "city.riser.mirror.aoki.2": {
+  "ru": "Встал на скамеечку, посмотрел на себя. Захотелось, чтобы кто-нибудь подколол мне рукав.",
+  "en": "I stood on the footstool and looked at myself. I found myself wishing someone would pin up my sleeve.",
+  "ja": "踏み台に立って自分を見た。誰かに袖をまち針でとめてほしくなった。"
+ },
+ "city.riser.mirror.aoki.3": {
+  "ru": "За раму засунуты записки заказчиц: «Подол на 2 см короче, муж против, но подол-то мой». «Карман побольше, для семечек».",
+  "en": "Customers' notes are tucked into the frame: \"Hem 2 cm shorter. My husband objects, but it's my hem.\" \"A bigger pocket, for sunflower seeds.\"",
+  "ja": "枠にお客さんのメモがはさんである。「すそを2センチ短く。夫は反対だけど、私のすそだから」「ポケットは大きめに。ひまわりの種用」。"
+ },
+ "city.riser.wardrobe.aoki.1": {
+  "ru": "В шкафу ни одной вещи хозяйки: только чужие платья и пиджаки на плечиках, у каждого на булавке фамилия и дата.",
+  "en": "Not one thing of her own in the wardrobe: only other people's dresses and jackets on hangers, each with a name and a date on a pin.",
+  "ja": "たんすの中に彼女自身の服は一枚もない。ハンガーにかかったよその人のドレスと上着だけ。どれにも名前と日付のまち針。"
+ },
+ "city.riser.wardrobe.aoki.2": {
+  "ru": "В самом углу — одно её собственное платье. На плечиках бирка: «Моё. Не продаётся. Не перешивается».",
+  "en": "In the very corner, one dress of her own. On its hanger, a tag: \"Mine. Not for sale. Not for alteration.\"",
+  "ja": "いちばん奥に、ただ一枚の彼女自身のワンピース。ハンガーに札。「私の。売り物ではありません。直しもしません」。"
+ },
+ "city.riser.wardrobe.aoki.cold": {
+  "ru": "Холодно, и первым в шкафу висит чьё-то зимнее пальто с новыми пуговицами — ждёт хозяина.",
+  "en": "It's cold, and at the front of the wardrobe hangs someone's winter coat with new buttons, waiting for its owner.",
+  "ja": "寒い日。たんすの手前には、新しいボタンをつけた誰かの冬のコートが持ち主を待っている。"
+ },
+ "city.riser.drawings.0": {
+  "ru": "Рисунок дня: солнце с двумя точками. Подпись: «Как у папы в тетради. Только моё жёлтое».",
+  "en": "Today's drawing: a sun with two dots. Caption: \"Like in Papa's notebook. Only mine is yellow.\"",
+  "ja": "今日の絵：点が二つある太陽。「パパのノートとおなじ。でもぼくのは黄色」。"
+ },
+ "city.riser.drawings.1": {
+  "ru": "Рисунок дня: солнце с тремя точками, а под ним рыжая кошка с тремя пятнами. Подпись: «Мы похожи».",
+  "en": "Today's drawing: a sun with three dots, and under it a ginger cat with three spots. Caption: \"We look alike.\"",
+  "ja": "今日の絵：点が三つの太陽と、その下にぶちが三つの茶トラ猫。「ぼくたち、にてる」。"
+ },
+ "city.riser.drawings.2": {
+  "ru": "Рисунок дня: солнце в полосатом шарфе. Подпись: «Сегодня холодно даже ему».",
+  "en": "Today's drawing: the sun in a striped scarf. Caption: \"Even he's cold today.\"",
+  "ja": "今日の絵：しましまのマフラーをした太陽。「きょうは太陽もさむい」。"
+ },
+ "city.riser.drawings.3": {
+  "ru": "Рисунок дня: поезд, а в окне мама. Подпись: «Мама едет к нам, солнце светит ей в окно».",
+  "en": "Today's drawing: a train with Mama in the window. Caption: \"Mama is coming to us, the sun is shining in her window.\"",
+  "ja": "今日の絵：列車の窓にママ。「ママがこっちにくる。太陽がママのまどをてらしてる」。"
+ },
+ "city.riser.drawings.4": {
+  "ru": "Рисунок дня: солнце совсем без точек. Подпись: «Пятна ушли гулять».",
+  "en": "Today's drawing: a sun with no dots at all. Caption: \"The spots have gone for a walk.\"",
+  "ja": "今日の絵：点がひとつもない太陽。「黒点はさんぽにいった」。"
+ },
+ "city.riser.drawings.5": {
+  "ru": "Рисунок дня: солнце и луна держатся за руки. Подпись: «Скоро пятница».",
+  "en": "Today's drawing: the sun and the moon holding hands. Caption: \"Friday soon.\"",
+  "ja": "今日の絵：手をつなぐ太陽と月。「もうすぐ金曜日」。"
+ },
+ "city.riser.drawings.6": {
+  "ru": "Рисунок дня: дом ступеньками, и на каждой ступеньке маленькое солнце. Подпись: «Наш дом. Тут всем тепло».",
+  "en": "Today's drawing: a house in steps with a little sun on every step. Caption: \"Our house. Everyone's warm here.\"",
+  "ja": "今日の絵：段々の家。一段ごとに小さな太陽。「ぼくらの家。みんなあったかい」。"
+ },
+ "city.riser.drawings.c": {
+  "ru": "Столик низкий, как раз для восьмилетнего. Под стеклом список: «Рисовать каждый день одно солнце. Пропустил — рисуешь два».",
+  "en": "The table is low, just right for an eight-year-old. Under the glass, a list: \"Draw one sun every day. Miss a day, draw two.\"",
+  "ja": "八歳にちょうどいい低いテーブル。ガラスの下にきまりが書いてある。「毎日太陽をひとつ描く。一日休んだら二つ描く」。"
+ },
+ "city.riser.cut.1": {
+  "ru": "На раскройном столе выкройки из старых газет: по краю одной детали можно прочесть, что в 1986-м рыбаки перевыполнили план.",
+  "en": "Patterns cut from old newspapers on the cutting table: along the edge of one piece you can read that in 1986 the fishermen beat the plan.",
+  "ja": "裁断台に古新聞の型紙。ひとつの端に、1986年に漁師たちが計画を上回ったと読める。"
+ },
+ "city.riser.cut.2": {
+  "ru": "Большие портновские ножницы, тяжёлые, как утюг. На ручке изолентой: «Только для ткани. Бумагу режь другими, Римма!» Сама себе.",
+  "en": "Big tailor's shears, heavy as an iron. Taped to the handle: \"Fabric only. Cut paper with the others, Rimma!\" A note to herself.",
+  "ja": "大きな裁ちばさみ、アイロンみたいに重い。持ち手にビニールテープで「布専用。紙はほかので切ること、リンマ！」。自分あてだ。"
+ },
+ "city.riser.cut.3": {
+  "ru": "Сантиметровая лента свернулась улиткой. На отметке 58 — точка ручкой и маленькое сердечко.",
+  "en": "The tape measure is coiled like a snail. At the 58 mark, a dot in pen and a tiny heart.",
+  "ja": "巻き尺がカタツムリみたいに丸まっている。58センチのところに、ペンの点と小さなハート。"
+ },
+ "city.riser.cut.4": {
+  "ru": "Обмылок портновского мела, стёртый почти до прозрачности. Им, наверное, обведены все платья в доме у лестницы.",
+  "en": "A sliver of tailor's chalk worn almost see-through. It has probably drawn round every dress in the house by the stair.",
+  "ja": "すりへって透けそうな、ちびたチャコ。階段の家のドレスはたぶん全部、これでなぞられた。"
+ },
+ "city.riser.btn.sun": {
+  "ru": "На самом дне — жёлтая пуговица, круглая, с ободком, как маленькое солнце. Вот она! Положил её на манекен, к подолу, чтобы не потерялась снова.",
+  "en": "Right at the bottom, a yellow button, round, with a rim, like a little sun. There it is! I laid it on the dress form by the hem, so it won't get lost again.",
+  "ja": "いちばん底に、ふちのある丸い黄色いボタン。小さな太陽みたいだ。あった！ またなくならないように、トルソーのすそのところに置いた。"
+ },
+ "city.riser.btn.anchor": {
+  "ru": "Тёмно-синяя пуговица с якорем. Бирочка: «С бушлата Виктора Сергеевича. Пришита в 1999-м, оторвана снова в 2003-м».",
+  "en": "A navy button with an anchor. A tiny tag: \"From Viktor Sergeyevich's pea coat. Sewn back on in 1999, torn off again in 2003.\"",
+  "ja": "錨のついた紺色のボタン。小さな札。「ヴィクトル・セルゲーエヴィチのピーコートから。1999年につけ直し、2003年にまた取れた」。"
+ },
+ "city.riser.btn.pearl": {
+  "ru": "Перламутровая, крошечная, со свадебного платья. Бирочка: «Зоя. Запасная. Вдруг понадобится через двадцать лет».",
+  "en": "Mother-of-pearl, tiny, from a wedding dress. A tag: \"Zoya. A spare. In case it's needed in twenty years.\"",
+  "ja": "結婚式のドレスの、小さな真珠貝のボタン。札に「ゾーヤ。予備。二十年後に要るかもしれないから」。"
+ },
+ "city.riser.btn.toggle": {
+  "ru": "Деревянная палочка-клёвант с рыбацкой куртки. Пахнет морем даже в жестянке.",
+  "en": "A wooden toggle from a fisherman's jacket. It smells of the sea even in the tin.",
+  "ja": "漁師の上着の木のトグルボタン。缶の中でも海のにおいがする。"
+ },
+ "city.riser.btn.cherry": {
+  "ru": "Красная стеклянная пуговица-вишенка с детского пальто. «Тимо из третьего дома. Отгрыз. Вернул. Пришить заново».",
+  "en": "A red glass cherry button from a child's coat. \"Timo from house three. Bit it off. Gave it back. Sew it on again.\"",
+  "ja": "子どものコートの、さくらんぼの形の赤いガラスボタン。「三号棟のティモ。かじり取った。返してくれた。つけ直すこと」。"
+ },
+ "city.riser.btn.star": {
+  "ru": "Медная пуговица со звездой, тусклая от времени. Без подписи, только завёрнута в бумажку отдельно от всех.",
+  "en": "A brass button with a star, dull with age. No label, just wrapped in a scrap of paper, apart from all the others.",
+  "ja": "時がたってくすんだ、星のついた真鍮のボタン。札はなく、ほかとは別に紙に包んである。"
+ },
+ "city.riser.form.0": {
+  "ru": "На манекене приколоты бумажные выкройки: лиф, спинка, полочка. Под ними видно, что манекен старый, кожа на плечах протёрлась.",
+  "en": "Paper patterns are pinned to the form: bodice, back, front. Underneath you can see the form is old, the leather worn through at the shoulders.",
+  "ja": "トルソーに型紙がまち針でとめてある。身ごろ、後ろ、前。その下のトルソーは古くて、肩の革がすり切れている。"
+ },
+ "city.riser.form.1": {
+  "ru": "Выкройки ещё на манекене, а на столе уже разложен светлый лён, и мелом обведены детали. Завтра — кроить.",
+  "en": "The patterns are still on the form, but pale linen is already spread on the table with the pieces chalked out. Cutting tomorrow.",
+  "ja": "型紙はまだトルソーの上。でも台にはもう白っぽい麻が広げられ、チョークで線が引いてある。明日は裁断だ。"
+ },
+ "city.riser.form.2": {
+  "ru": "На манекене белый макет из бязи, сметанный красной ниткой. Красные стежки бегут вниз, как пунктир на карте.",
+  "en": "On the form, a white calico toile tacked with red thread. The red stitches run down like a dotted line on a map.",
+  "ja": "トルソーに白い木綿の仮縫い見本。赤い糸のしつけ。赤い縫い目が地図の点線みたいに下へのびている。"
+ },
+ "city.riser.form.3": {
+  "ru": "Макет весь в меловых пометках: «убрать 1 см», «здесь свободнее — она любит танцевать».",
+  "en": "The toile is covered in chalk marks: \"take in 1 cm\", \"looser here, she likes to dance\".",
+  "ja": "見本はチョークの書きこみだらけ。「1センチつめる」「ここはゆったり、あの子は踊るのが好き」。"
+ },
+ "city.riser.form.4": {
+  "ru": "Платье уже льняное, настоящее. По подолу вышиты три солнца, остальные только намечены мелом.",
+  "en": "The dress is real linen now. Three suns are embroidered round the hem; the rest are only marked out in chalk.",
+  "ja": "ワンピースはもう本物の麻だ。すそに太陽が三つ刺繍され、残りはチョークで印があるだけ。"
+ },
+ "city.riser.form.5": {
+  "ru": "Солнц на подоле всё ещё три, но рядом на булавке висит моток жёлтой нитки «как в семь вечера».",
+  "en": "Still three suns on the hem, but a skein of yellow thread, \"like seven in the evening\", hangs on a pin beside them.",
+  "ja": "すその太陽はまだ三つ。でもそばのまち針に「夕方七時の色」の黄色い糸がかかっている。"
+ },
+ "city.riser.form.6": {
+  "ru": "Платье готово: семь солнц по подолу, жёлтый бант, бирка «Выпускной. Забрать в субботу». Завтра его здесь уже не будет — будет новое.",
+  "en": "The dress is done: seven suns round the hem, a yellow bow, a tag: \"Graduation. Collect on Saturday.\" Tomorrow it won't be here; there'll be a new one.",
+  "ja": "ワンピースの完成。すそに太陽が七つ、黄色いリボン、札に「卒業式。土曜受け取り」。明日にはもうここにはなく、新しい服が来る。"
+ },
+ "city.riser.form.c": {
+  "ru": "Манекен зовут Зоя — так написано на бирке у горловины. И приписка: «Не та Зоя, что с овощного ряда. Та живая».",
+  "en": "The dress form is called Zoya, it says on the tag at the neck. And below: \"Not the Zoya from the vegetable row. That one's alive.\"",
+  "ja": "トルソーの名前はゾーヤ。首元の札にそう書いてある。その下に「野菜売り場のゾーヤとは別。あちらは生きてる」。"
+ },
+ "city.riser.sew.title": {
+  "ru": "Строчка на «Чайке»",
+  "en": "A seam on the Chaika",
+  "ja": "チャイカでひと縫い"
+ },
+ "city.riser.sew.thread.1": {
+  "ru": "Нитка не хочет в ушко. Послюнил, прищурился — пролезла с третьего раза.",
+  "en": "The thread won't go through the eye. I licked it and squinted: through on the third try.",
+  "ja": "糸が針穴に通らない。なめて、目を細めて、三度目で通った。"
+ },
+ "city.riser.sew.thread.2": {
+  "ru": "Поднял лапку и подложил подол под иглу, как на картинке в инструкции, приклеенной к столу.",
+  "en": "I raised the presser foot and slid the hem under the needle, like the picture in the instructions taped to the table.",
+  "ja": "押さえを上げて、机に貼ってある説明書の絵のとおりに、すそを針の下に入れた。"
+ },
+ "city.riser.sew.thread.night": {
+  "ru": "Включил лампу над машинкой. В тишине слышно, как тикают часы и шуршит ткань.",
+  "en": "I switched on the lamp over the machine. In the quiet you can hear the clock ticking and the fabric rustling.",
+  "ja": "ミシンの上のランプをつけた。静けさの中、時計の音と布のこすれる音。"
+ },
+ "city.riser.sew.pick": {
+  "ru": "Какой ниткой шить?",
+  "en": "Which thread?",
+  "ja": "どの糸で縫う？"
+ },
+ "city.riser.sew.opt.lemon": {
+  "ru": "Лимонной",
+  "en": "Lemon",
+  "ja": "レモン色"
+ },
+ "city.riser.sew.opt.honey": {
+  "ru": "Медовой",
+  "en": "Honey",
+  "ja": "はちみつ色"
+ },
+ "city.riser.sew.opt.seven": {
+  "ru": "«Как в семь вечера»",
+  "en": "\"Like seven in the evening\"",
+  "ja": "「夕方七時の色」"
+ },
+ "city.riser.sew.ans.lemon": {
+  "ru": "Лимонная слишком бойкая для светлого льна — строчка будет кричать. Ну и пусть, это же подол.",
+  "en": "The lemon one is too loud for pale linen; the seam will shout. Never mind, it's only the hem.",
+  "ja": "レモン色は白っぽい麻には元気すぎる。縫い目が叫びそう。まあいい、すそだから。"
+ },
+ "city.riser.sew.ans.honey": {
+  "ru": "Медовая ложится мягко, её почти не видно. Римма, кажется, выбрала бы её.",
+  "en": "The honey one lies soft and is barely visible. I think Rimma would have chosen it.",
+  "ja": "はちみつ色はやわらかくなじんで、ほとんど見えない。リンマならこれを選びそうだ。"
+ },
+ "city.riser.sew.ans.seven": {
+  "ru": "«Как в семь вечера» — тёплая, с рыжинкой. Рядом с ней лён сразу стал похож на закат.",
+  "en": "\"Like seven in the evening\": warm, with a touch of ginger. Next to it the linen looks like a sunset at once.",
+  "ja": "「夕方七時の色」は、赤みのあるあたたかい黄色。合わせたとたん、麻が夕焼けみたいに見えた。"
+ },
+ "city.riser.sew.treadle": {
+  "ru": "Качай педаль в такт: E на каждый стук машинки.",
+  "en": "Work the treadle in time: E on every clack of the machine.",
+  "ja": "リズムにあわせてペダルを踏む。ミシンがカタンと鳴るたびにE。"
+ },
+ "city.riser.sew.good.1": {
+  "ru": "Строчка ровная, как по линейке. Перевернул подол — и изнанка аккуратная. «Чайка» довольно стрекочет.",
+  "en": "The seam is straight as a ruler. I turned the hem over: neat on the inside too. The Chaika chatters contentedly.",
+  "ja": "縫い目は定規で引いたようにまっすぐ。すそを裏返すと裏もきれいだ。チャイカが満足そうにカタカタいう。"
+ },
+ "city.riser.sew.good.2": {
+  "ru": "Довёл строчку до конца, закрепил, обрезал нитку. Кажется, я понял, почему машинка просит её не торопить.",
+  "en": "I ran the seam to the end, backstitched and snipped the thread. I think I see why the machine asks not to be rushed.",
+  "ja": "最後まで縫って、返し縫いして、糸を切った。ミシンが「せかさないで」と言うわけがわかった気がする。"
+ },
+ "city.riser.sew.fair": {
+  "ru": "Строчка немного петляет, как тропинка в саду. Но держит. Римма, наверное, распорет и улыбнётся.",
+  "en": "The seam wanders a little, like a garden path. But it holds. Rimma will probably unpick it and smile.",
+  "ja": "縫い目は庭の小道みたいに少しくねっている。でもちゃんともつ。リンマはたぶん、ほどいて笑うだろう。"
+ },
+ "city.riser.sew.poor": {
+  "ru": "Педаль убежала вперёд, и нитка сбилась под тканью в комок. Распорол сам, честно. Машинка, кажется, вздохнула.",
+  "en": "The treadle ran away from me and the thread balled up under the fabric. I unpicked it myself, honestly. The machine seemed to sigh.",
+  "ja": "ペダルが先走って、布の下で糸がからまった。正直に自分でほどいた。ミシンがため息をついた気がする。"
+ },
+ "city.riser.sew.after.1": {
+  "ru": "В жестянке у машинки конверт: «За строчку — 15 ₽. Спасибо, добрый человек».",
+  "en": "In the tin by the machine, an envelope: \"For the seam: 15 roubles. Thank you, kind person.\"",
+  "ja": "ミシンのそばの缶に封筒。「ひと縫いのお代、15ルーブル。ありがとう、親切な人」。"
+ },
+ "city.riser.sew.after.2": {
+  "ru": "Под пятнадцатью рублями записка: «Завтра будет новый подол. Подолы не кончаются, как и дни».",
+  "en": "Under the fifteen roubles, a note: \"There'll be a new hem tomorrow. Hems never run out, like days.\"",
+  "ja": "15ルーブルの下にメモ。「明日はまた新しいすそ。すそは日々と同じで、なくならない」。"
+ },
+ "quest.riser_sun_button.title": {
+  "ru": "Пуговица-солнце",
+  "en": "The sun button",
+  "ja": "太陽のボタン"
+ },
+ "quest.riser_sun_button.desc": {
+  "ru": "Портниха Римма Аоки оставила записку: она ищет жёлтую пуговицу, круглую, как солнце. Платье на манекене ждёт её к субботе.",
+  "en": "The seamstress Rimma Aoki has left a note: she is looking for a yellow button, round as the sun. The dress on the form needs it by Saturday.",
+  "ja": "仕立て屋のリンマ・アオキがメモを残していた。太陽みたいに丸い黄色いボタンを探しているという。トルソーのワンピースが土曜までそれを待っている。"
+ },
+ "quest.riser_sun_button.form.log": {
+  "ru": "Сначала посмотрю на платье: куда нужна пуговица и как оно сегодня.",
+  "en": "First I'll look at the dress: where the button goes, and how far it's got today.",
+  "ja": "まずワンピースを見よう。ボタンはどこにつくのか、今日はどこまでできているか。"
+ },
+ "quest.riser_sun_button.look.obj": {
+  "ru": "Посмотреть платье на манекене",
+  "en": "Look at the dress on the form",
+  "ja": "トルソーのワンピースを見る"
+ },
+ "quest.riser_sun_button.tin.log": {
+  "ru": "Пуговица была в жестянке. Переберу — вдруг завалилась на дно.",
+  "en": "The button was in the tin. I'll sort through it; maybe it slipped to the bottom.",
+  "ja": "ボタンは缶の中にあったはず。より分けてみよう。底に落ちているかもしれない。"
+ },
+ "quest.riser_sun_button.find.obj": {
+  "ru": "Найти пуговицу в жестянке на раскройном столе",
+  "en": "Find the button in the tin on the cutting table",
+  "ja": "裁断台の缶でボタンを見つける"
+ },
+ "quest.riser_sun_button.sew.log": {
+  "ru": "Пуговица нашлась. А на машинке ждёт недошитый подол: Римма просила прострочить.",
+  "en": "Found the button. And an unfinished hem is waiting at the machine: Rimma asked for it to be run through.",
+  "ja": "ボタンは見つかった。ミシンにはぬいかけのすそが待っている。リンマが縫ってほしいと書いていた。"
+ },
+ "quest.riser_sun_button.seam.obj": {
+  "ru": "Прострочить подол на «Чайке»",
+  "en": "Sew the hem on the Chaika",
+  "ja": "チャイカですそを縫う"
+ },
+ "quest.riser_sun_button.done": {
+  "ru": "На следующий день на двери мастерской висела бирка от платья: «Пуговица на месте. Подол — тоже. Спасибо! Чай за мной. Р. А.»",
+  "en": "The next day the dress's tag was hanging on the workroom door: \"Button in place. Hem too. Thank you! The tea's on me. R. A.\"",
+  "ja": "次の日、仕事場のドアにワンピースの札がさがっていた。「ボタン、つきました。すそも。ありがとう！ お茶はごちそうします。R.A.」"
+ },
+ "city.coll.riser_beds.title": {
+  "ru": "Грядки на ступенях",
+  "en": "The beds on the steps",
+  "ja": "段々の花壇"
+ },
+ "city.coll.riser_beds.t0e": {
+  "ru": "Нижний сад, восток",
+  "en": "Bottom garden, east",
+  "ja": "下の庭・東"
+ },
+ "city.coll.riser_beds.t0w": {
+  "ru": "Нижний сад, запад",
+  "en": "Bottom garden, west",
+  "ja": "下の庭・西"
+ },
+ "city.coll.riser_beds.t1e": {
+  "ru": "Средний сад, восток",
+  "en": "Middle garden, east",
+  "ja": "中の庭・東"
+ },
+ "city.coll.riser_beds.t1w": {
+  "ru": "Средний сад, запад",
+  "en": "Middle garden, west",
+  "ja": "中の庭・西"
+ },
+ "city.coll.riser_beds.t2e": {
+  "ru": "Верхний сад, восток",
+  "en": "Top garden, east",
+  "ja": "上の庭・東"
+ },
+ "city.coll.riser_beds.t2w": {
+  "ru": "Верхний сад, запад",
+  "en": "Top garden, west",
+  "ja": "上の庭・西"
+ },
+ "city.coll.aoki_buttons.title": {
+  "ru": "Пуговицы из жестянки",
+  "en": "Buttons from the tin",
+  "ja": "缶のボタン"
+ },
+ "city.coll.aoki_buttons.sun": {
+  "ru": "Пуговица-солнце",
+  "en": "The sun button",
+  "ja": "太陽のボタン"
+ },
+ "city.coll.aoki_buttons.anchor": {
+  "ru": "Пуговица с якорем",
+  "en": "The anchor button",
+  "ja": "錨のボタン"
+ },
+ "city.coll.aoki_buttons.pearl": {
+  "ru": "Перламутровая пуговица",
+  "en": "The mother-of-pearl button",
+  "ja": "真珠貝のボタン"
+ },
+ "city.coll.aoki_buttons.toggle": {
+  "ru": "Деревянный клёвант",
+  "en": "The wooden toggle",
+  "ja": "木のトグル"
+ },
+ "city.coll.aoki_buttons.cherry": {
+  "ru": "Стеклянная вишенка",
+  "en": "The glass cherry",
+  "ja": "ガラスのさくらんぼ"
+ },
+ "city.coll.aoki_buttons.star": {
+  "ru": "Медная пуговица со звездой",
+  "en": "The brass star button",
+  "ja": "星の真鍮ボタン"
+ },
+ "city.coll.reward.riser_beds.name": {
+  "ru": "Ключ от садового крана",
+  "en": "The garden tap key",
+  "ja": "庭の蛇口の鍵"
+ },
+ "city.coll.reward.riser_beds.note": {
+  "ru": "Жильцы ступенчатого дома отдали мне ключ от общего крана: «Раз уж ты поливаешь за всех».",
+  "en": "The residents of the stepped house gave me the key to the shared tap: \"Since you water for everyone anyway.\"",
+  "ja": "段々の家の住人たちが、共用の蛇口の鍵をくれた。「どうせみんなの分まで水をやってくれるんだから」。"
+ },
+ "city.coll.reward.aoki_buttons.name": {
+  "ru": "Пуговица на счастье",
+  "en": "A lucky button",
+  "ja": "お守りのボタン"
+ },
+ "city.coll.reward.aoki_buttons.note": {
+  "ru": "Римма пришила мне на память пуговицу из жестянки. Какую — не сказала: «Найдёшь сам, ты умеешь».",
+  "en": "Rimma sewed a button from the tin onto my jacket as a keepsake. She wouldn't say which: \"You'll find it yourself, you're good at that.\"",
+  "ja": "リンマが記念に缶のボタンをひとつ縫いつけてくれた。どれかは教えてくれない。「自分で見つけて。得意でしょう」。"
+ },
+ "city.riser.dev.workroom": {
+  "ru": "Ступенчатый дом 2: мастерская Риммы (манекен)",
+  "en": "Stepped house 2: Rimma's workroom (dress form)",
+  "ja": "段々の家2：リンマの仕事場（トルソー）"
+ },
+ "city.riser.dev.samovar": {
+  "ru": "Ступенчатый дом 2: самовар на верхней ступени",
+  "en": "Stepped house 2: the samovar on the top step",
+  "ja": "段々の家2：上の段のサモワール"
+ },
+ "city.riser.dev.tomo": {
+  "ru": "Ступенчатый дом 1: столик Томо",
+  "en": "Stepped house 1: Tomo's table",
+  "ja": "段々の家1：トモのテーブル"
+ },
+ "city.riser.dev.rota": {
+  "ru": "Ступенчатый дом 1: лестница и график дежурств",
+  "en": "Stepped house 1: the stair and the rota",
+  "ja": "段々の家1：階段と当番表"
+ },
+ "city.riser.dev.cat": {
+  "ru": "Ступенчатый дом 1: кошка Солнышко",
+  "en": "Stepped house 1: Sunny the cat",
+  "ja": "段々の家1：猫のおひさま"
+ }
+}

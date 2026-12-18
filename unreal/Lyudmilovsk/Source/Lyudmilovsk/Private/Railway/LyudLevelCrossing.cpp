@@ -269,7 +269,8 @@ void ALyudLevelCrossing::UpdateFrom(const LyudRail::FRun& Run, double Now, float
 	if (Bell && bWarning)
 	{
 		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-		const float Volume = Scape ? FMath::Lerp(0.06f, 1.f, Scape->GetOutdoors()) : 1.f;
+		// (at the player's volume sliders: the bell plays straight, not through the soundscape)
+		const float Volume = Scape ? FMath::Lerp(0.06f, 1.f, Scape->GetOutdoors()) * Scape->MasterVolume * Scape->EffectsVolume : 1.f;
 		// a command to the audio thread: only when it moved (the listener going in or out), not every frame of the warning
 		if (FMath::Abs(Volume - BellVolume) > 0.004f)
 		{

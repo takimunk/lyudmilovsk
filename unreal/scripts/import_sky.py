@@ -268,7 +268,7 @@ def sky_material():
     moon_disk = vparam("MoonDisk", (0.061, 0.14, 0.012, 0.0))
     glow = vparam("NightGlow", (0.0, 0.0, 0.0, 0.0))
     spots = vparam("SunSpots", (0.0, 0.08, 1.0, 0.8))
-    moon_look = vparam("MoonLook", (1.6, 0.004, 0.0, 0.0))
+    moon_look = vparam("MoonLook", (0.0, 0.004, 0.0, 0.0))
     t = g.node(X.MaterialExpressionTime)
     europa = g.node(X.MaterialExpressionTextureObjectParameter, -900, parameter_name="EuropaAlbedo",
                     texture=europa_texture(EUROPA_ALBEDO, "T_EuropaAlbedo", True))

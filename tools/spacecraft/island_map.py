@@ -351,16 +351,21 @@ def reduce(a, size):
     return a.reshape(sh).mean(axis=(1, 3))
 
 
+CHECK = "--check" in sys.argv      # build in memory and compare with textures.json's pins: nothing is written
+
+
 def write(name, arr):
     img = (np.clip(arr, 0, 1) * 255 + 0.5).astype(np.uint8)
-    Image.fromarray(img).save(os.path.join(OUT, name))
-    print("wrote", name, img.shape)
+    if not CHECK:
+        Image.fromarray(img).save(os.path.join(OUT, name))
+    print("built" if CHECK else "wrote", name, img.shape)
     return {"sha1": hashlib.sha1(img.tobytes()).hexdigest(), "size": [img.shape[1], img.shape[0]], "channels": int(img.shape[2])}
 
 
 def main():
     size = int(sys.argv[sys.argv.index("--size") + 1]) if "--size" in sys.argv else 1024
-    os.makedirs(OUT, exist_ok=True)
+    if not CHECK:
+        os.makedirs(OUT, exist_ok=True)
     col, alpha, lights, landf, shallow = bake()
     # the lights keep their sparkle when reduced: the brightest of each block, not the mean
     f = G // size
@@ -373,11 +378,9 @@ def main():
     if os.path.isfile(PINS):
         with open(PINS) as fh:
             pins = json.load(fh)
+    old = json.loads(json.dumps(pins))
     tex = pins.setdefault("textures", {})
-    if "--check" in sys.argv:
-        bad = [k for k, v in (("T_SC_island.png", a), ("T_SC_island_M.png", m)) if tex.get(k, {}).get("sha1") not in (None, v["sha1"])]
-        if bad:
-            raise SystemExit("changed against textures.json: %s" % ", ".join(bad))
+    bad = [k for k, v in (("T_SC_island.png", a), ("T_SC_island_M.png", m)) if tex.get(k, {}).get("sha1") != v["sha1"]]
     tex["T_SC_island.png"], tex["T_SC_island_M.png"] = a, m
     tx, ty = W.TOWN_CENTER
     lat0 = ET.ISLAND_LAT + (CENTRE[1] - ty) / 111320.0
@@ -398,6 +401,13 @@ def main():
     }
     pins["gpu_bytes_total"] = sum(v.get("gpu_bytes", 0) for v in tex.values())
     pins["textures"] = dict(sorted(tex.items()))
+    if CHECK:
+        if not bad and pins != old:
+            bad.append("textures.json (island)")
+        if bad:
+            raise SystemExit("changed against textures.json: %s" % ", ".join(bad))
+        print("island: as pinned")
+        return
     with open(PINS, "w") as fh:
         json.dump(pins, fh, indent=1, sort_keys=True)
         fh.write("\n")

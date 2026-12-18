@@ -104,7 +104,7 @@ namespace LyudBooks
 	/** Japanese line rules (kinsoku): these never start a line... */
 	inline bool NoLineStart(char16_t C)
 	{
-		static const char16_t* const Set = u"、。，．・：；？！ー」』）】〉》〕｝］ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ…‥゛゜ゝゞヽヾ々,.;:!?)]}»”’";
+		static const char16_t* const Set = u"、。，．・：；？！ー」』）】〉》〕｝］ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ…‥゛゜ゝゞヽヾ々,.;:!?)]}»”’"; // lyud:not-text
 		for (const char16_t* P = Set; *P; ++P)
 		{
 			if (*P == C)

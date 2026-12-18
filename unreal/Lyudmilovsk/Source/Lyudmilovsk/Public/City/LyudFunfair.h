@@ -70,6 +70,9 @@ public:
 	/** What a save made now gives back on loading: the hero is aboard and his go has not begun, so the load (which finds him
 	 *  ashore by the gate) owes him the ticket (Ticket) or the coins (Rubles). False otherwise. */
 	bool HeroFareOwed(FName& Ticket, int32& Rubles) const;
+	/** A load is about to replace the game: the hero's go (if any) ends without the fare back (the pocket the load
+	 *  restores never paid it; EndGo's refund after the load put the live game's fare into it, on top of the save's own). */
+	void DropHeroGoForLoad();
 	FString DebugReport() const;
 	/**
 	 * What the film camera may find of the fair now (ULyudPhoto, docs/weekend_fair.md "Photographs"), as (tag, world cm):
@@ -116,6 +119,10 @@ private:
 		/** The boats: each one's angle and way at its last pose (a creak where a swing turns back); sized at the build. */
 		TArray<float> CreakDeg;
 		TArray<int8> CreakDir;
+		/** The chain swing's sums that hold for every chair: the trail's radius (m, a constant of the ride) and the fly-out
+		 *  angle at the speed FlyV (asked for each chair of a pose and each rider: worked out once per speed). */
+		double TrailRadius = 0.0;
+		mutable double FlyV = -1.0, FlyRad = 0.0;
 	};
 	TArray<FRide> Rides;
 	FString CondOut, CondOpen, CondEve;

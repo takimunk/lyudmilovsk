@@ -30,7 +30,7 @@
 namespace
 {
 	TAutoConsoleVariable<int32> CVarGlare(TEXT("lyud.Sun.Glare"), 1,
-		TEXT("The sun blinds until the eye adapts: glare, squint, blinks, \"ай\", afterimages (0: the star as drawn, none of it; the Settings page stores it)."));
+		TEXT("The sun blinds until the eye adapts: glare, squint, blinks, \"ай\", afterimages (0: the star as drawn, none of it; the Settings page stores it).")); // lyud:not-text
 	TAutoConsoleVariable<float> CVarGain(TEXT("lyud.Sun.Glare.Gain"), 14.f,
 		TEXT("The photosphere this many times brighter for the unadapted eye (1 = the adapted, detailed star)."));
 	TAutoConsoleVariable<float> CVarHorizonGain(TEXT("lyud.Sun.Glare.HorizonGain"), 0.f,
@@ -43,11 +43,11 @@ namespace
 	TAutoConsoleVariable<float> CVarSunGlareHalo(TEXT("lyud.Sun.Glare.Halo"), 1.f, TEXT("The glow in the eye round the unadapted star and the veil over the view (0 = none)."));
 	TAutoConsoleVariable<float> CVarAfter(TEXT("lyud.Sun.Glare.Afterimage"), 1.f, TEXT("The afterimages' strength (0 = none)."));
 	TAutoConsoleVariable<int32> CVarBlink(TEXT("lyud.Sun.Glare.Blink"), 1, TEXT("The hero squints and blinks at the sun (0: never)."));
-	TAutoConsoleVariable<int32> CVarVoice(TEXT("lyud.Sun.Glare.Voice"), 1, TEXT("The hero says \"ай\" when the sun blinds him (0: silent)."));
-	TAutoConsoleVariable<float> CVarStare(TEXT("lyud.Sun.Glare.StareSeconds"), 3.f, TEXT("Seconds of the star in the middle of the view before the hero blinks and says \"ай\"."));
+	TAutoConsoleVariable<int32> CVarVoice(TEXT("lyud.Sun.Glare.Voice"), 1, TEXT("The hero says \"ай\" when the sun blinds him (0: silent).")); // lyud:not-text
+	TAutoConsoleVariable<float> CVarStare(TEXT("lyud.Sun.Glare.StareSeconds"), 3.f, TEXT("Seconds of the star in the middle of the view before the hero blinks and says \"ай\".")); // lyud:not-text
 	TAutoConsoleVariable<float> CVarAdaptSec(TEXT("lyud.Sun.Glare.AdaptSeconds"), 6.f, TEXT("Seconds of staring on after that until the eye has adapted (the star as drawn)."));
 	TAutoConsoleVariable<float> CVarRecoverSec(TEXT("lyud.Sun.Glare.RecoverSeconds"), 2.f, TEXT("Seconds looking away until the adaptation is (nearly) gone and the star blinds again."));
-	TAutoConsoleVariable<float> CVarOwEvery(TEXT("lyud.Sun.Glare.OwEvery"), 20.f, TEXT("At most one \"ай\" in this many seconds."));
+	TAutoConsoleVariable<float> CVarOwEvery(TEXT("lyud.Sun.Glare.OwEvery"), 20.f, TEXT("At most one \"ай\" in this many seconds.")); // lyud:not-text
 	TAutoConsoleVariable<float> CVarTraceKm(TEXT("lyud.Sun.Glare.TraceKm"), 30.f, TEXT("How far the traces toward the star look for land, trees and buildings in front of it, km."));
 	TAutoConsoleVariable<float> CVarForceAdapt(TEXT("lyud.Sun.Glare.Adapt"), -1.f, TEXT("Holds the adaptation at this 0..1 when >= 0 (tests, tuning)."));
 	TAutoConsoleVariable<int32> CVarSunGlareFreeze(TEXT("lyud.Sun.Glare.Freeze"), 0, TEXT("1: the eye's state and the retina stop changing (screenshots of a blink or an afterimage)."));

@@ -123,16 +123,21 @@ bool ULyudBeachHire::IsSunny() const
 
 void ULyudBeachHire::SetPrompt(int32 What)
 {
-	// a language switch puts the prompt up again in the new one (the offer alone never changed)
-	static FString HirePromptLang;
-	const bool bLangChanged = HirePromptLang != LyudText::Language();
-	HirePromptLang = LyudText::Language();
-	if (What == PromptShown && !bLangChanged)
+	// a language switch puts the offer up again in the new one while the line is the beach's (not over another line that
+	// is up: it took the slot from it), and once the one slot is free after a door or another line borrowed it the offer
+	// is put back (it stayed gone while he stood there)
+	if (What == 0 && PromptShown == 0)
+	{
+		return;
+	}
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (What == PromptShown && !(UI && (!LineOwner || (LineOwner == this && PromptLang != LyudText::Language()))))
 	{
 		return;
 	}
 	PromptShown = What;
-	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	PromptLang = LyudText::Language();
 	if (!UI)
 	{
 		return;
@@ -287,7 +292,16 @@ void ULyudBeachHire::Tick(float DeltaTime)
 	APlayerController* PC = World->GetFirstPlayerController();
 	AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
 	const double Now = World->GetTimeSeconds();
-	const bool bHired = IsHired();
+	if (Now >= HiredCheckAt || Now < HiredCheckAt - 1.0)     // (a new world's clock starts again from zero)
+	{
+		HiredCheckAt = Now + 0.5;
+		bHiredNow = IsHired();
+	}
+	if (!bHiredNow && IsValid(Set))
+	{
+		bHiredNow = IsHired();     // a set just put up with a hire just made (developer mode): not taken back on a stale answer
+	}
+	const bool bHired = bHiredNow;
 	// up from the chair (a step, Space, a load, the pawn gone)
 	if (SeatedHero.IsValid() && (SeatedHero.Get() != Hero || !Hero->IsSeated()))
 	{
@@ -307,7 +321,7 @@ void ULyudBeachHire::Tick(float DeltaTime)
 			}
 		}
 	}
-	if (!bHired || !Hero || Hero->IsHidden() || Hero->IsOnBike() || UGameplayStatics::IsGamePaused(World))
+	if (!bHired || !Hero || Hero->IsHidden() || Hero->IsOnBike() || Hero->IsLeadingBike() || UGameplayStatics::IsGamePaused(World))
 	{
 		SetPrompt(0);
 		return;
@@ -378,7 +392,8 @@ void ULyudBeachHire::Tick(float DeltaTime)
 		}
 	}
 	SetPrompt(Offer);
-	if (Offer != 0 && ANpcTalkDirector::UsePressed(PC))
+	// only while the hire's line is the one showing: another line up over it (a talk offer, a pick-up) has that press
+	if (Offer != 0 && (!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		const int32 Do = Offer;
 		Offer = 0;

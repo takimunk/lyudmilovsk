@@ -299,6 +299,8 @@ private:
 	 *  SetPrompt clears both whenever the line changes. */
 	TWeakObjectPtr<ALyudRestDish> PromptDish;
 	int32 PromptTab = -1;
+	// the language the dish / tab line above was built in (a switch builds it again)
+	FString PromptLanguage;
 	TArray<FOrder> Orders;
 	int32 NextOrderId = 0;
 	FOrder& AddOrder(FName Item, int32 Seat, float Due, bool bGuest);

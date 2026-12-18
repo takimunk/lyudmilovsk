@@ -200,4 +200,6 @@ the bond's cap, old saves, and that a held walker stands and then walks on.
 
 Lines by what the hands are doing (`manner = smoke`) and for noticing the player (`on = hero_runs`, `hero_close`, `hero_lamp`): docs/town_manners.md, tools/barks/lines/10_manners.txt.
 
+A thing in the speaker's hands (`has = book`, `has = bread`; `{8}` the library book's title): docs/town_pursuits.md, tools/barks/lines/21_pursuits.txt.
+
 Remarks about the hero's day (`heard_of = cup`, `heard_of = any`, `{1}` the rumour's detail): docs/town_rumours.md, tools/barks/lines/15_rumours.txt.

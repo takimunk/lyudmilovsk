@@ -131,6 +131,7 @@ private:
 		float Yaw = 0.f;
 		bool bMailbox = false;
 		bool bTried = false;
+		int32 Misses = 0;
 		TWeakObjectPtr<ALyudPostbox> Actor;
 	};
 
@@ -208,6 +209,9 @@ private:
 
 	// the mode up
 	EMode Mode = EMode::None;
+	/** The languages the postbox prompt and the letters page were last written in (a switch writes them again). */
+	FString OfferedLang;
+	FString LettersPageLang;
 	TSharedPtr<SLyudCityPage> Page;
 	uint64 ModeFrame = 0;
 	int32 Sel = 0;

@@ -56,6 +56,11 @@ Setup: `clang++`, `python3` (PIL for `underwater.bed`), and the two LFS worlds t
    Add a check here when you add a data file that names ids of another.
 4. **`tools/check_localization.py`**: the string tables (same keys and placeholders in ru/en/ja, every item's icon
    source picture).
+5. **`tools/check_engine_data.py`**: rules of engine code and data that guard bugs the Mac found (the engine cannot be
+   built here): no `ANpcBody::Drive` with a seated clip (Sit, Read, Eat, Computer, Work) at a literal seat height of 0
+   (the cook sat on the air at the range), the station halls' seats have a seat's height and the stands none, an
+   interior act taken for a radio only by a `*_radio` wildcard is a machine (the radio club's note), the life jacket's
+   own Vest slot and every slot's name key.
 
 ## Tonight's features together (tools/togethersim)
 

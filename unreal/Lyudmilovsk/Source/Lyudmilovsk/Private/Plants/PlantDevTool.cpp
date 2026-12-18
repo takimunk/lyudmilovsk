@@ -177,7 +177,7 @@ void APlantDevTool::ToggleHelp()
 	TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
 		[SNew(STextBlock).Text(LyudText::Get(TEXT("ui.help.title"))).Font(PlantDevUI::Font(13)).ColorAndOpacity(PlantDevUI::Heading)];
-	for (const TCHAR* Key : { TEXT("ui.help.move"), TEXT("ui.help.use"), TEXT("ui.help.palm"), TEXT("ui.help.throw"), TEXT("ui.help.screen"), TEXT("ui.help.guide"), TEXT("ui.help.fishing"), TEXT("ui.help.wear"), TEXT("ui.help.camera"),
+	for (const TCHAR* Key : { TEXT("ui.help.move"), TEXT("ui.help.use"), TEXT("ui.help.palm"), TEXT("ui.help.throw"), TEXT("ui.help.screen"), TEXT("ui.help.guide"), TEXT("ui.help.fishing"), TEXT("ui.help.wear"), TEXT("ui.help.camera"), TEXT("ui.help.swim"), TEXT("ui.help.winter"),
 		TEXT("ui.help.menu"), TEXT("ui.help.dev"), TEXT("ui.help.help") })
 	{
 		Lines->AddSlot().AutoHeight().Padding(0, 2)[SNew(STextBlock).AutoWrapText(true).Text(LyudText::Get(Key)).Font(PlantDevUI::Font(11)).ColorAndOpacity(FLinearColor::White)];

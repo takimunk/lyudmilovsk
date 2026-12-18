@@ -72,6 +72,9 @@
     {"id": "ship_bar", "places": ["ship_saloon"], "slots": ["bar_stool"], "pose": "sit", "minutes": [20, 45], "meets": {"fun": 0.6, "social": 0.7, "hunger": 0.3}, "base": -0.2, "trait": "social", "hours": [10.2, 24.8], "ages": [18, 200]},
     {"id": "ship_saloon_sit", "places": ["ship_saloon"], "slots": ["saloon_seat"], "pose": "sit", "minutes": [20, 50], "meets": {"social": 0.6, "fun": 0.3, "tired": 0.15}, "base": 0.0, "trait": "social", "hours": [9, 23.5], "talk": 1},
     {"id": "ship_library_read", "places": ["ship_library"], "slots": ["read_seat"], "pose": "read", "minutes": [30, 80], "meets": {"mind": 0.8, "tired": 0.05}, "base": -0.1, "trait": "studious", "hours": [8, 23]},
-    {"id": "cruise_board", "places": ["guest_platform"], "slots": ["stand"], "pose": "stand", "minutes": [30, 30], "meets": {"social": 0.2}, "free": 0, "rain": "ok", "staff": 1, "when": "cruise_season"}
+    {"id": "cruise_board", "places": ["guest_platform"], "slots": ["stand"], "pose": "stand", "minutes": [30, 30], "meets": {"social": 0.2}, "free": 0, "rain": "ok", "staff": 1, "when": "cruise_season"},
+    {"id": "cruise_ashore", "places": ["ship_launch"], "slots": ["staff"], "pose": "hidden", "minutes": [30, 30], "meets": {"hunger": 0.05, "tired": 0.03}, "free": 0, "rain": "ok", "staff": 1, "away": 1},
+    {"id": "farlight_ashore", "places": ["farlight_ashore"], "slots": ["staff"], "pose": "look", "minutes": [30, 30], "meets": {"hunger": 0.05, "tired": 0.03, "nature": 0.9, "sun": 0.3, "fun": 0.3}, "free": 0, "rain": "ok", "staff": 1},
+    {"id": "farlight_ashore_2", "places": ["farlight_ashore"], "slots": ["staff"], "pose": "look", "minutes": [30, 30], "meets": {"hunger": 0.05, "tired": 0.03, "nature": 0.9, "sun": 0.3, "fun": 0.3}, "free": 0, "rain": "ok", "staff": 1}
   ]
 }

@@ -287,6 +287,23 @@ int main(int Argc, char** Argv)
 				for (const auto& A : L.AckArgs) AckFacts.insert(A);
 			}
 		}
+		// the diary keeps a pen friend's long letter as its own short line (LyudLetters.cpp DiaryLetter: <body key minus
+		// ".body"> + ".diary"; without it the whole letter went into the diary)
+		for (const char* Lang : { "ru", "en", "ja" })
+		{
+			const std::map<std::string, std::string> T = Table(Lang);
+			int Pen = 0, Short = 0;
+			for (const FLetter& L : R.M.Letters)
+			{
+				if (L.Kind != "pen") continue;
+				Pen++;
+				const size_t N = L.Body.size();
+				if (N <= 5 || L.Body.compare(N - 5, 5, ".body") != 0) continue;
+				const auto Body = T.find(L.Body), Diary = T.find(L.Body.substr(0, N - 5) + ".diary");
+				Short += Body != T.end() && Diary != T.end() && !Diary->second.empty() && Diary->second.size() * 2 < Body->second.size() ? 1 : 0;
+			}
+			Check(Pen > 0 && Short == Pen, std::string("every pen friend's letter has its short diary line (") + Lang + ": " + std::to_string(Short) + " of " + std::to_string(Pen) + ")");
+		}
 		Check(Kinds["home"] == 2, "Holm answered both cards (" + std::to_string(Kinds["home"]) + ")");
 		Check(Kinds["thanks"] == 2, "two quests, two thank-you letters");
 		Check(Kinds["reply"] >= 3 && Kinds["reply"] <= 10, "some townsfolk answer, not all (" + std::to_string(Kinds["reply"]) + " of 10)");

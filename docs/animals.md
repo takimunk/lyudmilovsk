@@ -286,6 +286,11 @@ that heel instead of circling him; beside a walking one it keeps his pace (`ULyu
 | **Words** | `tools/barks/lines/16_pets.txt`: owners talk to the dog on the walk, about it to the hero, the lady calls the cats, people remark on a sill cat and on a hedgehog (events `pet_talk`, `cat_call`, `cat_sill`, `hedgehog`). The pets' names are `animal.pet.<id>.name` in `Localization/pets/`. |
 | **"Можно погладить?"** | A dog on the leash takes the hero's hand only after its owner said yes: the prompt is `ui.pets.ask`, E asks (`ULyudPets::AskToStroke`), the owner answers (`pet_stroke_yes` / `pet_stroke_no`, one owner in four says no that day), a yes is `FWorld::AllowStroke(Dog)` for 40 s and the stroke is item 1's. A household's pet never follows the hero (`StartWalk` refuses). |
 
+Cat friends in the engine (2026-12-12): a resident's cat is the nearest free yard cat within 120 m of the door; the
+town's cats live far from most flats (the first run paired none of 12), so when there is none the nearest free grown
+cat moves house to a cat's place within 80 m of the door (a doorstep, the bins, a warm hatch, a bench, a sunny wall, a
+basement). The log says how many moved and who has no cat's place by the door.
+
 Console: `lyud.Pets.Report`, `lyud.Pets.Walk [n]` (sends an owner out with the dog now), `lyud.Pets.Hedgehogs` (forces
 the hedgehogs' month to July; they still wait for dusk).
 
@@ -326,8 +331,12 @@ him once she is his friend (`FAnimal::Moment`, `EMoment`, in `AnimalPetsSim.cpp`
 
 Each writes a line into the journal (`FWorld::MomentNotes`, keys `journal.maru.*`, each kind once a day). A fright,
 his hand held out or a walk begun ends a moment at once. Checked by `ANIM_ONLY=pets tools/animalsim/run.sh test`.
-Not there yet: the thing she carries is not drawn and is not an item, thunder is taken from a downpour
-(`PrecipRate` over 4), and none of the engine side has been compiled.
+Seen in the engine (2026-12-12): she comes to the hero, sits by him, brings the thing and lays it at his feet. What
+she carries is drawn (`AAnimalLifeRenderer::DrawGift`: a stick and a cone as the corvids' item meshes, the shell, ball
+and mitten in the item table's own look) but is not yet an item to pick up; thunder is taken from a downpour
+(`PrecipRate` over 4). `lyud.Pets.Try gift` makes the next moment a gift (bond to 1, the wait cleared, the hand's
+business with her over); `lyud.Pets.Try beg` puts a free cat before the first fish stall; `lyud.Pets.Where <n> [go]`
+prints (and goes to) a dog and its owner.
 
 ## Checks
 

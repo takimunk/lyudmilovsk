@@ -13,6 +13,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "HeroCharacter.h"
 #include "HeroReachComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
@@ -1309,15 +1310,19 @@ void AProceduralPlant::OnInteract()
 	{
 		return;
 	}
-	// not while a trade or game screen is up: E there belongs to the screen
-	if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); UI && UI->IsOpen())
+	// not while a trade or game screen is up: E there belongs to the screen; nor while another line (a bench, a bicycle
+	// standing by, a talk offer) is up over the "pick up" line: that press is its, not an unseen hand for the fruit
+	if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); UI && (UI->IsOpen() || !UI->PromptAllows(this)))
 	{
 		return;
 	}
 	const FName Item = GetSpecies().FruitItem;
 	AFallenFruit* Fruit = Item.IsNone() ? nullptr : AimedFruit();
 	UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(this);
-	if (!Fruit || !Reach || Reach->IsBusy())
+	// (nor with the hands on a bicycle's bars, a ladder's rungs or in the water: the reach refuses there, and the fruit was
+	// lifted out of the tree's list and dropped back into physics for nothing, a press that only got him off the bike)
+	const AHeroCharacter* Picker = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (!Fruit || !Reach || Reach->IsBusy() || (Picker && Picker->IsHandTaken()))
 	{
 		return;
 	}
@@ -1376,6 +1381,14 @@ void AProceduralPlant::ShowAt(float Age, float DayOfYear, bool bSummary)
 void AProceduralPlant::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
+	// a plant spawned in play is shaped by its BeginPlay, which follows (in the same SpawnActor or FinishSpawning, or when
+	// the world begins play): shaped here too, a far tree evaluated its whole skeleton and built its wood mesh in full
+	// detail, then BeginPlay swapped it to its bake at once (the editor and its previews still shape here)
+	const UWorld* World = GetWorld();
+	if (World && World->IsGameWorld() && !HasActorBegunPlay())
+	{
+		return;
+	}
 	Apply(GetAge(), CurrentDay(), bForceSummary);
 }
 

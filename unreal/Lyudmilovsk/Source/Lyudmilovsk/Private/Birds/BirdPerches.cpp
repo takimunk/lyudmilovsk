@@ -35,6 +35,12 @@ namespace
 	}
 }
 
+bool FBirdPerches::IsMover(const AActor* A)
+{
+	return A && (A->IsA<APawn>() || A->IsA<ANpcBody>() || A->IsA<ALyudCabin>() || A->IsA<ALyudStationLift>() || A->IsA<ALyudTrain>()
+		|| A->IsA<ALyudMotorShip>() || A->IsA<ALyudRowBoat>() || A->IsA<ALyudBike>() || A->IsA<ALyudKite>());
+}
+
 bool FBirdPerches::TraceStill(UWorld* World, FHitResult& Hit, const FVector& From, const FVector& To, FCollisionQueryParams Q)
 {
 	// up to a few movers in the way (a cabin over a roof, a person on it): through them to what stays
@@ -45,9 +51,7 @@ bool FBirdPerches::TraceStill(UWorld* World, FHitResult& Hit, const FVector& Fro
 			return false;
 		}
 		const AActor* A = Hit.GetActor();
-		const bool bMover = A && (A->IsA<APawn>() || A->IsA<ANpcBody>() || A->IsA<ALyudCabin>() || A->IsA<ALyudStationLift>() || A->IsA<ALyudTrain>()
-			|| A->IsA<ALyudMotorShip>() || A->IsA<ALyudRowBoat>() || A->IsA<ALyudBike>() || A->IsA<ALyudKite>());
-		if (!bMover)
+		if (!IsMover(A))
 		{
 			return true;
 		}

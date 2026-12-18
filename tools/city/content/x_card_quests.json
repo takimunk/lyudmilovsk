@@ -1,0 +1,97 @@
+{
+ "_doc": "A small evening quest for the promenade's board and light (P-PROM-BOARD, P-PROM-LIGHT) that ends in the hero's room (P-HOME; docs/quests.md \"The evening card\"). Begun by a staff topic at a souvenir shop's counter (buy_souvenirs; the topic set is listed on that act in talk.json): the seller says the postcards sell out on summer evenings, when the lights come on along the sea, and that a card is only worth buying after you have seen that evening yourself. The hero reads the evening's programme on the board, watches the light by the sea, then pins a postcard up at home (do myroom_place while holding one). The stages are no_skip so the pin board alone does not jump over the evening. Content quests have no bring, so it ends at home, not at the counter. Words: strings/x_card_quests.json.",
+ "topic_sets": {
+  "card_evening": [
+   {
+    "id": "souvenir.evening",
+    "k": "city.ask.souvenir.evening",
+    "lines": [
+     "city.ask.souvenir.evening.1",
+     "city.ask.souvenir.evening.2",
+     "city.ask.souvenir.evening.3"
+    ],
+    "quest": "!prom_evening_card.done",
+    "gives": {
+     "collect": "staff/souvenir"
+    }
+   }
+  ]
+ },
+ "quests": [
+  {
+   "id": "prom_evening_card",
+   "kind": "side",
+   "start_on": {
+    "event": "ask",
+    "target": "souvenir.evening"
+   },
+   "stages": [
+    {
+     "id": "board",
+     "no_skip": true,
+     "dev": {
+      "tp": "city.p_prom_board",
+      "time": "18:00",
+      "exec": [
+       "lyud.Street.Date 07-15"
+      ]
+     },
+     "objectives": [
+      {
+       "id": "programme",
+       "event": "do",
+       "target": "pev_poster"
+      }
+     ]
+    },
+    {
+     "id": "light",
+     "no_skip": true,
+     "dev": {
+      "tp": "city.p_prom_light",
+      "time": "21:00",
+      "exec": [
+       "lyud.Street.Date 07-15",
+       "lyud.Street.Force prom_evening 1"
+      ]
+     },
+     "objectives": [
+      {
+       "id": "sea",
+       "event": "do",
+       "target": "pev_light"
+      }
+     ]
+    },
+    {
+     "id": "pin",
+     "dev": {
+      "tp": "city.p_home",
+      "time": "22:30",
+      "give": {
+       "postcard": 1
+      }
+     },
+     "objectives": [
+      {
+       "id": "card",
+       "event": "have",
+       "target": "postcard"
+      },
+      {
+       "id": "pinned",
+       "event": "do",
+       "target": "myroom_place"
+      }
+     ],
+     "reward": {
+      "rubles": 10,
+      "items": {
+       "badge": 1
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

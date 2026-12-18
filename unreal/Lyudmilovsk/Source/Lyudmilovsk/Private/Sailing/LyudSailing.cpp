@@ -327,8 +327,11 @@ void ULyudSailing::Tick(float DeltaTime)
 		ConditionsIn = 10.f;
 		PushConditions();
 	}
+	// (the eye is whoever the player is: as a bird over the beach the cast to the hero failed, the eye was "nowhere", and
+	// the boathouse, the slip and every boat on the water were put away under him, a race being watched dropped)
+	const APawn* EyePawn = UGameplayStatics::GetPlayerPawn(World, 0);
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
-	const FVector Eye = Hero ? Hero->GetActorLocation() : FVector(1.0e9, 1.0e9, 0.0);
+	const FVector Eye = EyePawn ? EyePawn->GetActorLocation() : FVector(1.0e9, 1.0e9, 0.0);
 	TickSite(Eye, Dt);
 	// the water is the school's while the hero is within a mile of the slip, or aboard his boat (wherever that takes him), or
 	// within a mile of her where he left her; a loaded game's boat is put back wherever he is
@@ -1065,27 +1068,55 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 		}
 	}
 	H.bTowed = H.bTowed || bTowedNow;
+	// the recall, the hire's hours: home, or the launch comes
+	// (a lesson's or a race's boat too: thunder, a gale or the dark called only the hired one in before)
+	bool bHome = S.Brain.bRecall && S.WaterKey != 0;
+	if (!H.bNightOut)
+	{
+		const FSchoolDaylight Light = SchoolDaylight(S.P, S.Date);
+		bHome = bHome || S.Hour > Light.Sunset - 0.25 || S.W.bThunder || S.W.Wind > S.P.Wind[S.P.HeroClass][1] + S.P.RecallMargin;
+	}
+	else
+	{
+		// in by 23:30, and nobody out again till sunrise (the old 23:30-24:00 and 3:00-4:00 windows let him sail on all night)
+		bHome = bHome || S.W.bThunder || S.W.Wind > 8.0 || S.Hour > 23.5 || S.Hour < SchoolDaylight(S.P, S.Date).Sunrise;
+	}
+	for (const FSchoolSessionState& St : S.States)
+	{
+		bHome = bHome || (St.RecallHour >= 0.0 && S.Hour - St.RecallHour < 0.75);
+	}
 	if (!bAboard)
 	{
+		// never boarded, still by the slip: the hours over (or he walked off) and she goes back up the slip,
+		// else she waited there for good and the desk would not hire another
+		if (!bTowedNow && !H.bLeftElsewhere && (At - S.Lp.At).Len() < 70.0
+			&& (bHome || (Hero && FVector::DistSquared2D(Hero->GetActorLocation(), Boat->GetActorLocation()) > FMath::Square(25000.0))))
+		{
+			HeroAshore(false);
+			return;
+		}
 		// E by the boat puts him aboard
 		const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
-		const bool bReach = Hero && PC && !bTowedNow && !Hero->IsSeated() && FVector::DistSquared2D(Hero->GetActorLocation(), Boat->GetActorLocation()) < FMath::Square(330.0);
+		// (not from the saddle or with a bicycle led by hand: E there is the bike's, one press got him off and aboard too)
+		const bool bReach = Hero && PC && !bTowedNow && !Hero->IsSeated() && !Hero->IsOnBike() && !Hero->IsLeadingBike() && FVector::DistSquared2D(Hero->GetActorLocation(), Boat->GetActorLocation()) < FMath::Square(330.0);
 		ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 		// a door in view takes E (the boathouse's, the slip's gate): one press would open it and board too
 		const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
 		const ULyudGameScreen* Page = ULyudGameScreen::Get(this);
 		if (bReach && UI && !UI->IsOpen() && !(Page && Page->IsOpen()) && !(Doors && Doors->DoorInView()))
 		{
-			// put up once (and again when another thing took the line): not a new text every frame
+			// put up once (and again when the line came free after another thing took it): not a new text every frame,
+			// and not taken back while the other line is up (the two would trade the slot every frame)
 			// (and again after a language switch: the line stayed in the old language)
-			static FString BoardLang;
-			if (!H.bPrompt || UI->GetPromptOwner() != this || BoardLang != LyudText::Language())
+			const UObject* LineOwner = UI->GetPromptOwner();
+			if (!H.bPrompt || !LineOwner || (LineOwner == this && BoardLang != LyudText::Language()))
 			{
 				H.bPrompt = true;
 				BoardLang = LyudText::Language();
 				UI->SetPrompt(this, LyudText::Get(TEXT("ui.sail.board")));
 			}
-			if (ANpcTalkDirector::UsePressed(PC))
+			// only while the boarding line is the one showing: another line up over it (a talk offer, a pick-up) has that press
+			if (UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 			{
 				if (!HeroHasJacket())
 				{
@@ -1106,22 +1137,6 @@ void ULyudSailing::TickHero(AHeroCharacter* Hero, float Dt)
 	ClearPrompt();
 	H.AfloatS += Dt;
 
-	// the recall, the hire's hours: home, or the launch comes
-	bool bHome = S.Brain.bRecall && S.WaterKey != 0;
-	if (H.bHired && !H.bNightOut)
-	{
-		const FSchoolDaylight Light = SchoolDaylight(S.P, S.Date);
-		bHome = bHome || S.Hour > Light.Sunset - 0.25 || S.W.bThunder || S.W.Wind > S.P.Wind[S.P.HeroClass][1] + S.P.RecallMargin;
-	}
-	else if (H.bNightOut)
-	{
-		// in by 23:30, and nobody out again till sunrise (the old 23:30-24:00 and 3:00-4:00 windows let him sail on all night)
-		bHome = bHome || S.W.bThunder || S.W.Wind > 8.0 || S.Hour > 23.5 || S.Hour < SchoolDaylight(S.P, S.Date).Sunrise;
-	}
-	for (const FSchoolSessionState& St : S.States)
-	{
-		bHome = bHome || (St.RecallHour >= 0.0 && S.Hour - St.RecallHour < 0.75);
-	}
 	const double FromHome = (At - S.Brain.Home).Len();
 	if (bHome && !bTowedNow)
 	{

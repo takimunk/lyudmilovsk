@@ -1,4 +1,5 @@
 #include "Railway/LyudTrainWake.h"
+#include "Audio/LyudSoundscape.h"
 
 #include "Components/AudioComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -353,7 +354,9 @@ void ULyudTrainWake::Feed(const TArray<FVector>& Wheels, const FVector& Velocity
 			{
 				Hiss->Play();
 			}
-			Hiss->SetVolumeMultiplier(Vol);
+			// at the player's volume sliders (played straight, not through the soundscape)
+			const ULyudSoundscapeSubsystem* HissScape = ULyudSoundscapeSubsystem::Get(this);
+			Hiss->SetVolumeMultiplier(Vol * (HissScape ? HissScape->MasterVolume * HissScape->EffectsVolume : 1.f));
 			Hiss->SetWorldLocation(Wheels.Num() ? Wheels[0] : GetComponentLocation());
 		}
 		else if (Hiss->IsPlaying())

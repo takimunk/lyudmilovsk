@@ -1,0 +1,11 @@
+{
+ "id": "bag_punch",
+ "kind": "sfx",
+ "file": "audio/sfx/city/bag_punch_03.wav",
+ "generator": "tools/acts_sounds.py",
+ "seed": 7303,
+ "seconds": 1.6,
+ "sha256": "dfc433f268908f542c4b7cf2f7231b2ea7f253093fee7ff9f37016e23cd8098a",
+ "loop": false,
+ "license": "Procedural (tools/acts_sounds.py); released by the project under CC BY 4.0."
+}

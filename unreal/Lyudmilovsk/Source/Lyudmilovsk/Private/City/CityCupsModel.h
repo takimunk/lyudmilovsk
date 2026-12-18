@@ -689,6 +689,45 @@ namespace LyudCity
 			FestDays.clear();
 		}
 
+		/** How long a tournament day's sheet, results and holiday mark are kept: the cup case looks back six champions
+		 *  (about six weeks), the bracket board one week. */
+		static constexpr long long KeepDays = 120;
+		/** Lets go of the days older than KeepDays before Today (Since), but for the hero's won finals: CupsWon counts them
+		 *  all. Without it the saved lists grew by a few entries every week he signed up, for good. */
+		void Compact(long long Today)
+		{
+			const auto Old = [Today](const std::string& K)
+			{
+				const size_t At = K.rfind('@');
+				if (At == std::string::npos || At + 1 >= K.size())
+				{
+					return false;
+				}
+				long long D = 0;
+				for (size_t I = At + 1; I < K.size(); ++I)
+				{
+					if (K[I] < '0' || K[I] > '9')
+					{
+						return false;   // not a day: kept
+					}
+					D = D * 10 + (K[I] - '0');
+				}
+				return D + KeepDays < Today;
+			};
+			for (auto It = Signed.begin(); It != Signed.end();)
+			{
+				It = Old(*It) ? Signed.erase(It) : std::next(It);
+			}
+			for (auto It = FestDays.begin(); It != FestDays.end();)
+			{
+				It = Old(*It) ? FestDays.erase(It) : std::next(It);
+			}
+			for (auto It = Results.begin(); It != Results.end();)
+			{
+				It = Old(It->first) && It->second != "WWW" ? Results.erase(It) : std::next(It);
+			}
+		}
+
 	private:
 		std::set<std::string> Signed;
 		std::map<std::string, std::string> Results;

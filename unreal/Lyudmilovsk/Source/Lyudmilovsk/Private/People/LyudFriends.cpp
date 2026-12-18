@@ -1,4 +1,5 @@
 #include "People/LyudFriends.h"
+#include "People/LyudCircles.h"
 #include "LyudMath.h"
 #include "LyudStr.h"
 
@@ -320,6 +321,18 @@ void ULyudFriends::OnHeard(int32 PersonId)
 			return;
 		}
 		Grew(Key, Model->Heard(LyudStr::Std(Key), Today()));
+	}
+}
+
+void ULyudFriends::OnCircle(int32 PersonId)
+{
+	if (bLoaded && PersonId >= 0)
+	{
+		const FString Key = KeyOf(PersonId);
+		if (!Key.IsEmpty())
+		{
+			Grew(Key, Model->Circle(LyudStr::Std(Key), Today()));
+		}
 	}
 }
 
@@ -1032,7 +1045,9 @@ void ULyudFriends::DriveHostBody(float DeltaTime)
 		}
 		ANpcBody::ReleaseModel(this, ModelName);      // the body holds it now
 		Life->SetPresentedExternally(TeaPerson, true);
-		HostBody->Drive(At, Yaw, EPersonPose::Sit, 1, 0.f, H->HostChairHeight * 100.f, DeltaTime, true);
+		// already in the chair when the hero comes in (transit 1 is the sit-down clip's first, standing frame: the next frame's
+		// seated loop sank them into the chair before his eyes)
+		HostBody->Drive(At, Yaw, EPersonPose::Sit, 0, 0.f, H->HostChairHeight * 100.f, DeltaTime, true);
 		return;
 	}
 	HostBody->Drive(At, Yaw, EPersonPose::Sit, 0, 0.f, H->HostChairHeight * 100.f, DeltaTime, false);
@@ -1061,8 +1076,11 @@ void ULyudFriends::TickOffer(AHeroCharacter* Hero, APlayerController* PC)
 		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 		const ULyudCityThings* City = ULyudCityThings::Get(World);
 		const ULyudLetters* Letters = ULyudLetters::Get(World);
+		const ULyudCircles* Circles = ULyudCircles::Get(World);
 		const bool bCalm = UI && UI->CanOpen(true) && !Hero->IsOnBike() && !Hero->IsLeadingBike() && !(City && City->HasModeUp())
-			&& !(Letters && (Letters->IsOffering() || Letters->HasModeUp()));
+			&& !(Letters && (Letters->IsOffering() || Letters->HasModeUp()))
+			// a circle's meeting offers its own E (join, a round's doing): the talk with whoever of them he faces waits
+			&& !(Circles && Circles->IsOffering());
 		const ULyudGarden* Garden = ULyudGarden::Get(World);
 		const bool bGardenBusy = Garden && Garden->IsPrompting();
 		const ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(World);
@@ -1098,7 +1116,10 @@ void ULyudFriends::TickOffer(AHeroCharacter* Hero, APlayerController* PC)
 		}
 		SetPrompt(Offer, Offer >= 0 && bOffTalk, Offer >= 0 && bOffTalk && bOffSoft);
 	}
-	if (OfferedPerson >= 0 && ANpcTalkDirector::UsePressed(PC))
+	// only while the gift / talk line is the one showing: another line up over it (a bench, a vending machine, a bicycle by
+	// him) has that press, or one E sat him down and opened a talk he was never offered
+	const ULyudInventoryUI* LineUI = ULyudInventoryUI::Get(World);
+	if (OfferedPerson >= 0 && (!LineUI || LineUI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		if (!bOfferTalk)
 		{
@@ -1118,13 +1139,23 @@ void ULyudFriends::TickOffer(AHeroCharacter* Hero, APlayerController* PC)
 void ULyudFriends::SetPrompt(int32 PersonId, bool bTalk, bool bSoft)
 {
 	bOfferSoft = PersonId >= 0 && bSoft;
-	if (PersonId == OfferedPerson && (PersonId < 0 || bTalk == bOfferTalk))
+	// (written again when the language was switched while it is this one's line: it stayed in the old one; not over another
+	// line that is up, it took the slot from it. And put back once the one slot is free after a door or another line
+	// borrowed it: the talk / gift line stayed gone while he stood by the same person)
+	if (PersonId < 0 && OfferedPerson < 0)
 	{
 		return;
 	}
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = UI ? UI->GetPromptOwner() : nullptr;
+	if (PersonId == OfferedPerson && (PersonId < 0 || (bTalk == bOfferTalk
+		&& !(UI && (!LineOwner || (LineOwner == this && OfferedLanguage != LyudText::Language()))))))
+	{
+		return;
+	}
+	OfferedLanguage = LyudText::Language();
 	OfferedPerson = PersonId;
 	bOfferTalk = PersonId >= 0 && bTalk;
-	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (!UI)
 	{
 		return;

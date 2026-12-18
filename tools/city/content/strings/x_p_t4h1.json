@@ -1,0 +1,513 @@
+{
+ "_doc": "Curved slab on V-pilotis (P-T4H1), round 3 (2026-12-12): the caretaker Toivo Asanov's working room and his repair round, the azulejo lobby, the yard under the pilotis, shut doors of real neighbours, Okada's canvas of the week. Russian is the source.",
+ "city.t4h1.p.listen": {
+  "ru": "E — прочитать табличку и прислушаться",
+  "en": "E — read the name plate and listen",
+  "ja": "E：表札を読んで耳をすます"
+ },
+ "city.t4h1.p.azulejo": {
+  "ru": "E — рассмотреть изразцы",
+  "en": "E — look at the tiles",
+  "ja": "E：タイル画を見る"
+ },
+ "city.t4h1.p.water": {
+  "ru": "E — полить фикус",
+  "en": "E — water the ficus",
+  "ja": "E：ゴムの木に水をやる"
+ },
+ "city.t4h1.p.keys": {
+  "ru": "E — посмотреть на ключи",
+  "en": "E — look at the keys",
+  "ja": "E：鍵を見る"
+ },
+ "city.t4h1.p.log": {
+  "ru": "E — полистать журнал заявок",
+  "en": "E — leaf through the repair book",
+  "ja": "E：修理受付簿をめくる"
+ },
+ "city.t4h1.p.round": {
+  "ru": "E — пойти с Тойво на обход",
+  "en": "E — go on the repair round with Toivo",
+  "ja": "E：トイヴォと修理の見回りに行く"
+ },
+ "city.t4h1.p.vice": {
+  "ru": "E — зажать в тисках и подпилить",
+  "en": "E — clamp it in the vice and file",
+  "ja": "E：万力にはさんでやすりをかける"
+ },
+ "city.t4h1.p.mop": {
+  "ru": "E — посмотреть",
+  "en": "E — look",
+  "ja": "E：見る"
+ },
+ "city.t4h1.p.notice": {
+  "ru": "E — прочесть объявления",
+  "en": "E — read the notices",
+  "ja": "E：掲示を読む"
+ },
+ "city.t4h1.p.view": {
+  "ru": "E — посмотреть в окно",
+  "en": "E — look out of the window",
+  "ja": "E：窓の外を見る"
+ },
+ "city.t4h1.d102.1": {
+  "ru": "Табличка: «О’Брайен. Арджун и Лилит». Ниже приписка карандашом: «Звонок не работает. Стучите в ритм — откроем».",
+  "en": "The plate: \"O'Brien. Arjun and Lilit\". Below, in pencil: \"The bell's broken. Knock in a rhythm and we'll open.\"",
+  "ja": "表札に「オブライエン　アルジュンとリリト」。下に鉛筆で「呼び鈴は壊れています。リズムでノックしてくれたら開けます」。"
+ },
+ "city.t4h1.d102.m": {
+  "ru": "За дверью тихо. Оба спят: они ложатся за полночь.",
+  "en": "Quiet behind the door. They are both asleep: they go to bed after midnight.",
+  "ja": "扉の向こうは静か。二人とも寝ている。いつも夜中過ぎに寝るのだ。"
+ },
+ "city.t4h1.d102.d": {
+  "ru": "Тихо. Арджун на кухне столовой до вечера, Лилит, похоже, одна: щёлкает что-то, будто фишки по доске.",
+  "en": "Quiet. Arjun is at the canteen's stove till evening; Lilit seems alone in there: something clicks, like counters on a board.",
+  "ja": "静か。アルジュンは夕方まで食堂の厨房。リリトは一人らしい。盤の上の駒みたいに、カチカチ音がする。"
+ },
+ "city.t4h1.d102.w": {
+  "ru": "Пусто. По выходным Лилит стоит на ярмарке за прилавком, а Арджун по субботам в столовой, по воскресеньям — у неё на ярмарке.",
+  "en": "Empty. At weekends Lilit stands behind a stall at the fair; Arjun is at the canteen on Saturdays and at her stall on Sundays.",
+  "ja": "留守。週末、リリトは市の屋台に立つ。アルジュンは土曜は食堂、日曜は彼女の屋台にいる。"
+ },
+ "city.t4h1.d102.e": {
+  "ru": "Смех и шлепки карт по столу. Кто-то проигрывает и громко этому радуется.",
+  "en": "Laughter and cards slapped on a table. Someone is losing and loudly delighted about it.",
+  "ja": "笑い声とテーブルに叩きつけるカードの音。誰かが負けていて、それを大声で喜んでいる。"
+ },
+ "city.t4h1.d103.1": {
+  "ru": "Табличка: «З. Редди». На коврике у двери вытерто до основы: здесь давно и много ходят.",
+  "en": "The plate: \"Z. Reddy\". The doormat is worn to the threads: someone has walked here a lot, for a long time.",
+  "ja": "表札に「Z・レッディ」。玄関マットはすり切れて糸が見えている。長いこと、よく人が行き来している。"
+ },
+ "city.t4h1.d103.m": {
+  "ru": "Свистит чайник, бормочет радио: утренние новости. Зинаида встаёт с рассветом.",
+  "en": "A kettle whistles, a radio murmurs the morning news. Zinaida gets up with the dawn.",
+  "ja": "やかんが鳴り、ラジオが朝のニュースをつぶやいている。ジナイーダは夜明けと共に起きる。"
+ },
+ "city.t4h1.d103.d": {
+  "ru": "Тихо. Днём Зинаида внизу, на скамейке под домом: её место у шахматного столика.",
+  "en": "Quiet. In the day Zinaida is downstairs, on the bench under the house: her place is by the chess table.",
+  "ja": "静か。昼間、ジナイーダは下の、建物の下のベンチにいる。チェス台のそばが彼女の場所だ。"
+ },
+ "city.t4h1.d103.e": {
+  "ru": "Говорит по телефону, долго: «Айко, ну ты слушай...» Подруга с третьего этажа, могли бы и через лестницу.",
+  "en": "She is on the phone, for a long time: \"Aiko, now you listen...\" Her friend on the third floor; they could have used the stairs.",
+  "ja": "長電話をしている。「愛子、ちょっと聞いてよ……」。三階の友だちだ。階段を上がれば会えるのに。"
+ },
+ "city.t4h1.d103.n": {
+  "ru": "Тишина. Из-под двери полоска ночника.",
+  "en": "Silence. A strip of night light under the door.",
+  "ja": "静まりかえっている。扉の下から常夜灯の細い光。"
+ },
+ "city.t4h1.d205.1": {
+  "ru": "Табличка: «Т. Островская». И картонка: «Осторожно, очень добрая собака».",
+  "en": "The plate: \"T. Ostrovskaya\". And a card: \"Beware of a very kind dog.\"",
+  "ja": "表札に「T・オストロフスカヤ」。それにボール紙。「注意：とても人なつこい犬がいます」。"
+ },
+ "city.t4h1.d205.m": {
+  "ru": "За дверью цокают когти и тихонько поскуливают: скоро гулять.",
+  "en": "Claws tap behind the door, a soft whine: walk time soon.",
+  "ja": "扉の向こうで爪の音と、小さく鼻を鳴らす声。もうすぐ散歩だ。"
+ },
+ "city.t4h1.d205.walk": {
+  "ru": "Тихо, крючок для поводка у двери пуст: Татьяна с собакой на прогулке.",
+  "en": "Quiet; the leash hook by the door is empty: Tatiana is out walking the dog.",
+  "ja": "静か。扉の横のリード掛けが空だ。タチアナは犬の散歩に出ている。"
+ },
+ "city.t4h1.d205.d": {
+  "ru": "Глубокий собачий вздох у самой двери. Кто-то ждёт, положив морду на лапы.",
+  "en": "A deep dog's sigh right at the door. Someone is waiting with his chin on his paws.",
+  "ja": "扉のすぐ向こうで犬の深いため息。誰かが前足にあごをのせて待っている。"
+ },
+ "city.t4h1.d205.e": {
+  "ru": "Работает телевизор, собака похрапывает. Дома все.",
+  "en": "The television is on and the dog snores. Everyone's home.",
+  "ja": "テレビがついていて、犬がいびきをかいている。みんな家にいる。"
+ },
+ "city.t4h1.d302.1": {
+  "ru": "Табличка: «А. Леви». Под ней записка: «Врач. Ночью — только если очень надо. Стучать громко».",
+  "en": "The plate: \"A. Levi\". Under it a note: \"Doctor. At night only if you really must. Knock loudly.\"",
+  "ja": "表札に「A・レヴィ」。その下にメモ。「医師。夜は本当に必要なときだけ。強くノックしてください」。"
+ },
+ "city.t4h1.d302.w": {
+  "ru": "Тихо. Айко в поликлинике до пяти.",
+  "en": "Quiet. Aiko is at the clinic till five.",
+  "ja": "静か。愛子は五時まで診療所。"
+ },
+ "city.t4h1.d302.e": {
+  "ru": "Пианино, одна и та же фраза, снова и снова. Потом смех в телефон: «Зина, я же тебе говорила!»",
+  "en": "A piano, the same phrase again and again. Then a laugh into the phone: \"Zina, I told you so!\"",
+  "ja": "ピアノで同じフレーズを何度も。それから電話に向かって笑い声。「ジーナ、だから言ったでしょ！」"
+ },
+ "city.t4h1.d302.n": {
+  "ru": "Под дверью свет: Айко не спит, шуршат страницы.",
+  "en": "Light under the door: Aiko is awake, pages rustle.",
+  "ja": "扉の下から明かり。愛子は起きていて、ページをめくる音がする。"
+ },
+ "city.t4h1.d401.1": {
+  "ru": "Табличка: «К. Хайле». На ручке висит бинокль на ремешке: видно, забыл повесить на место.",
+  "en": "The plate: \"K. Haile\". A pair of binoculars hangs on the handle by its strap: he must have forgotten to put it away.",
+  "ja": "表札に「K・ハイレ」。ドアノブに双眼鏡がストラップで掛かっている。しまい忘れたらしい。"
+ },
+ "city.t4h1.d401.m": {
+  "ru": "Скрип балконной двери с той стороны: Кавех встал затемно, смотреть, как встаёт солнце над морем.",
+  "en": "The balcony door creaks on the far side: Kaveh got up in the dark to watch the sun rise over the sea.",
+  "ja": "向こう側でバルコニーの戸がきしむ。カヴェーは暗いうちに起きて、海から昇る朝日を見ている。"
+ },
+ "city.t4h1.d401.d": {
+  "ru": "Пусто. Кавех работает за городом, вернётся к четырём.",
+  "en": "Empty. Kaveh works out of town and is back by four.",
+  "ja": "留守。カヴェーは町の外で働いていて、四時ごろに戻る。"
+ },
+ "city.t4h1.d401.e": {
+  "ru": "Пахнет жареным луком, тихо играет радио.",
+  "en": "A smell of frying onions, a radio playing softly.",
+  "ja": "玉ねぎを炒める匂い。ラジオが小さく鳴っている。"
+ },
+ "city.t4h1.d401.n": {
+  "ru": "Ровный храп. Кавех ложится рано: рассвет не ждёт.",
+  "en": "Steady snoring. Kaveh goes to bed early: the dawn won't wait.",
+  "ja": "規則正しいいびき。カヴェーは早く寝る。夜明けは待ってくれないから。"
+ },
+ "city.t4h1.azulejo.1": {
+  "ru": "Первый изразец: рыбаки тянут сеть, в сети рыба с человеческим лицом и очень недовольным видом.",
+  "en": "The first tile: fishermen haul a net, and in it a fish with a human face and a very displeased look.",
+  "ja": "一枚目のタイル。漁師が網を引いていて、網の中に人の顔をした、ひどく不機嫌そうな魚。"
+ },
+ "city.t4h1.azulejo.2": {
+  "ru": "Второй: дом на ногах, этот самый, и под ним дети гоняют мяч. У одного ребёнка синие очки, как у коменданта.",
+  "en": "The second: a house on legs, this very one, with children kicking a ball under it. One child wears blue glasses like the caretaker's.",
+  "ja": "二枚目。脚の上に立つ家、まさにこの建物で、その下で子どもたちがボールを蹴っている。一人は管理人みたいな青い眼鏡。"
+ },
+ "city.t4h1.azulejo.3": {
+  "ru": "Третий: чайка несёт в клюве ключ. Тойво уверяет, что это про него.",
+  "en": "The third: a gull carrying a key in its beak. Toivo insists it's about him.",
+  "ja": "三枚目。かもめがくちばしに鍵をくわえている。トイヴォは自分のことだと言い張る。"
+ },
+ "city.t4h1.azulejo.4": {
+  "ru": "Четвёртый: женщина развешивает бельё между двумя пальмами, бельё превращается в паруса.",
+  "en": "The fourth: a woman hangs washing between two palms, and the washing turns into sails.",
+  "ja": "四枚目。女の人が二本のヤシの間に洗濯物を干していて、洗濯物が帆に変わっていく。"
+ },
+ "city.t4h1.azulejo.5": {
+  "ru": "Пятый: солнце в виде апельсина, и кто-то его чистит. Один изразец в углу заменён на чисто белый: разбили, а такого больше не нашли.",
+  "en": "The fifth: the sun as an orange, and someone peeling it. One tile in the corner was replaced with plain white: broken, and no match was ever found.",
+  "ja": "五枚目。オレンジの形の太陽を誰かがむいている。隅の一枚は真っ白に替えてある。割れて、同じものが見つからなかったのだ。"
+ },
+ "city.t4h1.azulejo.6": {
+  "ru": "Шестой: маленькая подпись синим, «О. 1957». Говорят, художник с первого этажа помнит, кто клал эти плитки.",
+  "en": "The sixth: a small signature in blue, \"O. 1957\". They say the painter on the first floor remembers who laid these tiles.",
+  "ja": "六枚目。青で小さく署名「O. 1957」。一階の画家が、このタイルを貼った人を覚えているという。"
+ },
+ "city.t4h1.ficus.1": {
+  "ru": "Земля сухая, фикус жадно пьёт. На горшке бумажка: «Поливать по средам. Т.А.»",
+  "en": "The soil is dry and the ficus drinks greedily. A slip on the pot: \"Water on Wednesdays. T.A.\"",
+  "ja": "土が乾いていて、ゴムの木はごくごく飲む。鉢に紙切れ。「水やりは水曜日。T.A.」"
+ },
+ "city.t4h1.ficus.2": {
+  "ru": "Земля ещё влажная: кто-то уже полил сегодня. Ты добавляешь чуть-чуть, для порядка.",
+  "en": "The soil is still damp: someone has watered it today already. You add a little, for form's sake.",
+  "ja": "土はまだ湿っている。今日はもう誰かが水をやったらしい。念のため少しだけ足す。"
+ },
+ "city.t4h1.ficus.3": {
+  "ru": "Новый лист разворачивается, светлый, почти прозрачный. Жильцы спорят, чей это фикус. Ничей, решили в итоге: дома.",
+  "en": "A new leaf is unrolling, pale, almost see-through. The residents argue over whose ficus it is. Nobody's, they decided in the end: the house's.",
+  "ja": "新しい葉が開きかけている。淡くて、透けそうな緑。住人たちはこの木が誰のものか言い争った末、誰のでもない、建物のものだと決めた。"
+ },
+ "city.t4h1.pram.1": {
+  "ru": "Зелёная коляска, пустая. В корзинке снизу погремушка и пакет сухарей.",
+  "en": "A green pram, empty. In the basket underneath, a rattle and a bag of rusks.",
+  "ja": "緑の乳母車、空っぽ。下のかごにガラガラと乾パンの袋。"
+ },
+ "city.t4h1.pram.2": {
+  "ru": "На ручке ленточка с надписью «Не трогать, мы сейчас». Судя по пыли, «сейчас» было на прошлой неделе.",
+  "en": "A ribbon on the handle: \"Don't touch, back in a minute.\" Judging by the dust, the minute was last week.",
+  "ja": "ハンドルにリボン。「さわらないで、すぐ戻ります」。ほこりからすると、「すぐ」は先週のことだ。"
+ },
+ "city.t4h1.bikes.1": {
+  "ru": "Три велосипеда, красный, синий, жёлтый. Ни один не пристёгнут: в этом доме не воруют.",
+  "en": "Three bicycles, red, blue and yellow. Not one is locked: nobody steals in this house.",
+  "ja": "自転車が三台。赤、青、黄色。どれも鍵をかけていない。この建物で盗む人はいない。"
+ },
+ "city.t4h1.bikes.2": {
+  "ru": "У синего спущено заднее колесо. На седле записка: «Тойво, когда будет минутка». Минутки, видимо, ещё не было.",
+  "en": "The blue one has a flat back tyre. A note on the saddle: \"Toivo, when you have a minute.\" Apparently the minute hasn't come yet.",
+  "ja": "青い自転車は後輪がぺしゃんこ。サドルにメモ。「トイヴォさん、時間があるときに」。その時間はまだ来ていないらしい。"
+ },
+ "city.t4h1.bikes.3": {
+  "ru": "Под жёлтым велосипедом лужица масла и тряпка. Кто-то чинил цепь и ушёл обедать.",
+  "en": "A puddle of oil and a rag under the yellow bike. Someone was fixing the chain and went off to lunch.",
+  "ja": "黄色い自転車の下に油の水たまりとぼろ布。誰かがチェーンを直していて、昼ごはんに行ってしまった。"
+ },
+ "city.t4h1.keys.1": {
+  "ru": "Двадцать крючков, по одному на квартиру, и на каждом латунная бирка с номером. Пусто только на «1-01».",
+  "en": "Twenty hooks, one for each flat, and on each a brass tag with a number. Only \"1-01\" is empty.",
+  "ja": "フックが二十、一戸に一つずつ。それぞれに番号の真鍮の札。空いているのは「1-01」だけ。"
+ },
+ "city.t4h1.keys.2": {
+  "ru": "«1-01 у Маркыча, — поясняет Тойво. — Он не запирает. Говорит, свет должен входить без стука».",
+  "en": "\"Markovich has 1-01,\" Toivo explains. \"He doesn't lock up. Says the light should come in without knocking.\"",
+  "ja": "「1-01はマルクイチが持ってる」とトイヴォ。「あの人は鍵をかけない。光はノックなしで入るべきだってさ」"
+ },
+ "city.t4h1.keys.3": {
+  "ru": "Отдельно, на гвозде, связка без бирки: подвал, крыша, щиток и что-то, что Тойво и сам уже не помнит.",
+  "en": "On a nail of its own, an untagged bunch: the cellar, the roof, the fuse box, and one Toivo himself no longer remembers.",
+  "ja": "別の釘に札のない鍵束。地下室、屋上、配電盤、それにトイヴォ自身ももう思い出せない一本。"
+ },
+ "city.t4h1.log.mon": {
+  "ru": "Понедельник. «2-04: капает кран. 3-05: перегорела пробка. 4-03: скрипит балконная дверь (это ветер, сказали, но проверить)».",
+  "en": "Monday. \"2-04: dripping tap. 3-05: blown fuse. 4-03: creaking balcony door (they say it's the wind, but check).\"",
+  "ja": "月曜。「2-04：蛇口から水漏れ。3-05：ヒューズ切れ。4-03：バルコニーの戸がきしむ（風だと言うが要確認）」"
+ },
+ "city.t4h1.log.tue": {
+  "ru": "Вторник. «Лампа на галерее третьего этажа. Опять. Купить три запасных, а лучше пять».",
+  "en": "Tuesday. \"The lamp on the third-floor gallery. Again. Buy three spares, better five.\"",
+  "ja": "火曜。「三階の廊下の電球。またか。予備を三つ、いや五つ買うこと」"
+ },
+ "city.t4h1.log.wed": {
+  "ru": "Среда. «Полить фикус. Проверить водосток над входом. Зинаида просит посмотреть радио: шипит».",
+  "en": "Wednesday. \"Water the ficus. Check the drainpipe over the entrance. Zinaida asks me to look at her radio: it hisses.\"",
+  "ja": "水曜。「ゴムの木に水やり。入口の上の雨どいを点検。ジナイーダがラジオを見てほしいと。ザーザー鳴るそうだ」"
+ },
+ "city.t4h1.log.thu": {
+  "ru": "Четверг. «Сетка для пинг-понга: порвана с краю. Зашить. Кто опять играл ракеткой по сетке?»",
+  "en": "Thursday. \"The ping-pong net is torn at the edge. Sew it. Who's been hitting the net with a bat again?\"",
+  "ja": "木曜。「卓球のネットの端が破れている。縫うこと。またラケットでネットを叩いたのは誰だ？」"
+ },
+ "city.t4h1.log.fri": {
+  "ru": "Пятница. «Синий велосипед, колесо. Обещал ещё в понедельник. Стыдно».",
+  "en": "Friday. \"Blue bicycle, the tyre. Promised on Monday. Shameful.\"",
+  "ja": "金曜。「青い自転車のタイヤ。月曜に約束した。恥ずかしい」"
+ },
+ "city.t4h1.log.sat": {
+  "ru": "Суббота. «Подтянуть петли на почтовых ящиках. Маркыч просит гвоздь для новой картины, побольше».",
+  "en": "Saturday. \"Tighten the hinges on the letter boxes. Markovich asks for a nail for a new picture, a big one.\"",
+  "ja": "土曜。「郵便受けの蝶番を締める。マルクイチが新しい絵のために釘をくれと。大きいのを」"
+ },
+ "city.t4h1.log.sun": {
+  "ru": "Воскресенье. Страница пустая, только наискось: «Выходной. Не стучать. Т.А.» Ниже чужим почерком: «Простите, кран 2-04 опять».",
+  "en": "Sunday. The page is empty, only across it: \"Day off. Don't knock. T.A.\" Below, in another hand: \"Sorry, tap in 2-04 again.\"",
+  "ja": "日曜。ページは空白で、斜めに一行。「休日。ノック不可。T.A.」その下に別の筆跡で「すみません、2-04の蛇口がまた」"
+ },
+ "city.t4h1.round.mon": {
+  "ru": "Вы с Тойво меняете прокладку в 2-04. Ты держишь фонарь, он ругается на трубы по-фински. Кран больше не капает. Тойво суёт тебе пятнадцать рублей: «За фонарь».",
+  "en": "You and Toivo change the washer in 2-04. You hold the torch, he swears at the pipes in Finnish. The tap stops dripping. Toivo pushes fifteen roubles at you: \"For the torch.\"",
+  "ja": "トイヴォと2-04のパッキンを交換する。君が懐中電灯を持ち、彼はフィンランド語で配管をののしる。蛇口の水漏れが止まった。トイヴォが十五ルーブルを押しつける。「懐中電灯代だ」"
+ },
+ "city.t4h1.round.tue": {
+  "ru": "Лестница, галерея третьего этажа, новая лампа. Ты держишь стремянку, Тойво вкручивает. Загорается. «Пять минут славы», — говорит он и отсчитывает пятнадцать рублей.",
+  "en": "A ladder, the third-floor gallery, a new bulb. You steady the stepladder, Toivo screws it in. It lights. \"Five minutes of glory,\" he says, and counts out fifteen roubles.",
+  "ja": "脚立、三階の廊下、新しい電球。君が脚立を押さえ、トイヴォがねじ込む。点いた。「五分間の栄光だ」と言って十五ルーブルを数えて渡す。"
+ },
+ "city.t4h1.round.wed": {
+  "ru": "Водосток над входом забит листьями и теннисным мячиком. Мячик ты отдаёшь детям под домом, листья — в ведро. Тойво платит пятнадцать рублей.",
+  "en": "The drainpipe over the entrance is choked with leaves and a tennis ball. The ball goes back to the children under the house, the leaves into the bucket. Toivo pays fifteen roubles.",
+  "ja": "入口の上の雨どいに落ち葉とテニスボールが詰まっていた。ボールは建物の下の子どもたちに返し、落ち葉はバケツへ。トイヴォが十五ルーブル払う。"
+ },
+ "city.t4h1.round.thu": {
+  "ru": "Вы зашиваете сетку на теннисном столе. Тойво шьёт, ты натягиваешь. Получается почти ровно. Пятнадцать рублей и одна партия: он выигрывает.",
+  "en": "You mend the net on the ping-pong table. Toivo sews, you pull it taut. It comes out almost straight. Fifteen roubles and one game: he wins.",
+  "ja": "卓球台のネットを繕う。トイヴォが縫い、君が引っぱる。ほぼまっすぐに仕上がった。十五ルーブルと一ゲーム。彼の勝ち。"
+ },
+ "city.t4h1.round.fri": {
+  "ru": "Синий велосипед наконец получает новую камеру. Ты качаешь насос, Тойво проверяет ладонью. «Записка снята», — довольно говорит он. Пятнадцать рублей.",
+  "en": "The blue bicycle finally gets a new inner tube. You work the pump, Toivo tests it with his palm. \"Note removed,\" he says, pleased. Fifteen roubles.",
+  "ja": "青い自転車にやっと新しいチューブが入った。君が空気入れを押し、トイヴォが手のひらで確かめる。「メモ、撤去」と満足げ。十五ルーブル。"
+ },
+ "city.t4h1.round.sat": {
+  "ru": "Петли на почтовых ящиках, двадцать штук. Потом самый большой гвоздь в доме — к Маркычу, для новой картины. Он угощает вас чаем. Тойво платит двадцать: суббота.",
+  "en": "The letter-box hinges, twenty of them. Then the biggest nail in the house up to Markovich, for a new picture. He gives you both tea. Toivo pays twenty: it's Saturday.",
+  "ja": "郵便受けの蝶番を二十個。それから建物で一番大きな釘をマルクイチのところへ、新しい絵のために。彼がお茶をふるまう。土曜だからとトイヴォは二十払う。"
+ },
+ "city.t4h1.round.rain": {
+  "ru": "Под дождём вы с Тойво бегаете по галереям с вёдрами: где-то течёт, где-то только кажется. Мокрые, вы пьёте чай у него в комнате. Двадцать рублей «за сырость».",
+  "en": "In the rain you and Toivo run along the galleries with buckets: a leak here, only a seeming one there. Soaked, you drink tea in his room. Twenty roubles \"for the damp\".",
+  "ja": "雨の中、トイヴォとバケツを持って廊下を走り回る。こっちは本当に漏れていて、あっちは気のせい。ずぶ濡れで彼の部屋でお茶を飲む。「湿気手当」で二十ルーブル。"
+ },
+ "city.t4h1.round.closed.1": {
+  "ru": "Тойво сейчас не до обхода. «Приходи утром, с девяти до часу, — говорит он. — Тогда и посмотрим, что сломалось».",
+  "en": "Toivo isn't doing a round now. \"Come in the morning, nine to one,\" he says. \"We'll see what's broken then.\"",
+  "ja": "トイヴォは今、見回りどころじゃない。「朝来な、九時から一時まで」と言う。「何が壊れたかはそのとき見よう」"
+ },
+ "city.t4h1.round.closed.2": {
+  "ru": "На стене инструменты, каждый на своём контуре, обведённом мелом. Пустых контуров нет: обход сегодня закончен.",
+  "en": "The tools hang on the wall, each on its own chalk outline. No outline is empty: today's round is done.",
+  "ja": "壁の工具は一つずつチョークの輪郭の上に掛かっている。空いた輪郭はない。今日の見回りは終わりだ。"
+ },
+ "city.t4h1.vice.1": {
+  "ru": "Ты зажимаешь в тисках заготовку ключа и подпиливаешь бородку. Тойво смотрит через плечо: «Не дави. Пусть напильник сам».",
+  "en": "You clamp a key blank in the vice and file the bit. Toivo watches over your shoulder: \"Don't press. Let the file do it.\"",
+  "ja": "鍵の素材を万力にはさんで、歯をやすりで削る。トイヴォが肩越しに見ている。「押しつけるな。やすりにまかせろ」"
+ },
+ "city.t4h1.vice.2": {
+  "ru": "Ты выправляешь в тисках погнутую петлю от почтового ящика. Почти как новая. Почти.",
+  "en": "You straighten a bent letter-box hinge in the vice. Almost as good as new. Almost.",
+  "ja": "曲がった郵便受けの蝶番を万力で直す。ほとんど新品同様。ほとんど。"
+ },
+ "city.t4h1.vice.3": {
+  "ru": "На верстаке стружка и забытый карандаш с надписью «Тойво — не брать». Ты кладёшь его на место.",
+  "en": "Shavings on the bench and a forgotten pencil marked \"Toivo's, don't take\". You put it back.",
+  "ja": "作業台に削りくずと、「トイヴォの、持っていくな」と書かれた忘れ物の鉛筆。元の場所に戻す。"
+ },
+ "city.t4h1.mop.1": {
+  "ru": "Ведро, швабра и тряпка, сложенная по-армейски. Над ними на стене график: «Лестница — пн, чт. Галереи — вт, пт. Лобби — всегда».",
+  "en": "A bucket, a mop and a rag folded army-style. On the wall above, a rota: \"Stairs: Mon, Thu. Galleries: Tue, Fri. Lobby: always.\"",
+  "ja": "バケツとモップ、軍隊式にたたんだ雑巾。上の壁に当番表。「階段：月・木。廊下：火・金。ロビー：常時」"
+ },
+ "city.t4h1.mop.rain": {
+  "ru": "Ведро полное, швабра мокрая: в дождь Тойво моет лобби каждый час и ворчит на каждый зонтик.",
+  "en": "The bucket is full and the mop wet: in the rain Toivo mops the lobby every hour and grumbles at every umbrella.",
+  "ja": "バケツはいっぱいでモップは濡れている。雨の日、トイヴォは一時間ごとにロビーを拭き、傘一本ごとに文句を言う。"
+ },
+ "city.t4h1.notice.1": {
+  "ru": "«Уважаемые жильцы! В четверг с 10 до 12 не будет воды. Наберите заранее. Комендант».",
+  "en": "\"Dear residents! On Thursday there will be no water from 10 to 12. Fill up in advance. The caretaker.\"",
+  "ja": "「住民の皆さまへ。木曜十時から十二時まで断水します。前もって水をためてください。管理人」"
+ },
+ "city.t4h1.notice.2": {
+  "ru": "«Ракетки для настольного тенниса — у коменданта под залог честного слова».",
+  "en": "\"Ping-pong bats are with the caretaker, on deposit of your word of honour.\"",
+  "ja": "「卓球のラケットは管理人室にあります。保証金は誠意ある一言」"
+ },
+ "city.t4h1.notice.3": {
+  "ru": "«Кто кормит кошек у входа — кормите, но миски потом уносите! Т.А.» Ниже чужой рукой: «Кошки не против».",
+  "en": "\"Whoever feeds the cats by the door: feed them, but take the bowls away afterwards! T.A.\" Below, another hand: \"The cats don't mind.\"",
+  "ja": "「入口で猫にえさをやる人へ。やっていいけど、皿は片づけて！T.A.」その下に別の筆跡で「猫は気にしてません」"
+ },
+ "city.t4h1.notice.4": {
+  "ru": "«Л. М. Окада приглашает соседей на чай и маленькую выставку. Без повода. Дверь 1-01 открыта».",
+  "en": "\"L. M. Okada invites the neighbours to tea and a small exhibition. No occasion. Door 1-01 is open.\"",
+  "ja": "「L・M・オカダより。お茶と小さな展覧会にご近所の皆さまをお招きします。特に理由はありません。1-01の扉は開いています」"
+ },
+ "city.t4h1.notice.5": {
+  "ru": "«Найдены очки в синей оправе. Спросить у коменданта». Ниже: «Это мои. Т.А.»",
+  "en": "\"Found: glasses in blue frames. Ask the caretaker.\" Below: \"They're mine. T.A.\"",
+  "ja": "「青いふちの眼鏡の落とし物。管理人まで」その下に「私のです。T.A.」"
+ },
+ "city.t4h1.notice.6": {
+  "ru": "«Субботник во дворе под домом. Грабли выдаёт комендант. Чай — Зинаида Редди». Внизу крестики: девять человек записались.",
+  "en": "\"Clean-up day in the yard under the house. Rakes from the caretaker. Tea from Zinaida Reddy.\" At the bottom, crosses: nine people signed up.",
+  "ja": "「建物の下の庭の清掃日。熊手は管理人から。お茶はジナイーダ・レッディが用意します」下に×印、九人が名前を書いた。"
+ },
+ "city.t4h1.notice.rain": {
+  "ru": "Объявление сверху, свежее: «Галереи мокрые и скользкие. Ходите медленно. Тойво».",
+  "en": "A fresh notice on top: \"The galleries are wet and slippery. Walk slowly. Toivo.\"",
+  "ja": "上に新しい貼り紙。「廊下は濡れて滑りやすい。ゆっくり歩くこと。トイヴォ」"
+ },
+ "city.t4h1.paints.1": {
+  "ru": "Тюбики выдавлены с хвоста, аккуратно, до последнего. Самый плоский — синий ультрамарин.",
+  "en": "The tubes are squeezed from the tail, neatly, to the last. The flattest is ultramarine.",
+  "ja": "チューブは尻からきちんと最後まで絞ってある。一番ぺしゃんこなのはウルトラマリン。"
+ },
+ "city.t4h1.paints.2": {
+  "ru": "В банке с водой три кисти, вода цвета мокрого песка. На краю стола палитра: старая тарелка с отбитым краем.",
+  "en": "Three brushes in the water jar, the water the colour of wet sand. On the table edge a palette: an old plate with a chipped rim.",
+  "ja": "水入れに筆が三本。水は濡れた砂の色。机の端にパレット代わりの、ふちの欠けた古い皿。"
+ },
+ "city.t4h1.paints.3": {
+  "ru": "Под банками газета, вся в цветных пятнах. Сквозь краску читается заголовок о шторме прошлой осени.",
+  "en": "Under the jars, a newspaper all over coloured spots. Through the paint you can read a headline about last autumn's storm.",
+  "ja": "瓶の下に色の染みだらけの新聞。絵の具越しに、去年の秋の嵐の見出しが読める。"
+ },
+ "city.t4h1.view.m": {
+  "ru": "Утреннее море, светлое, без горизонта: небо и вода одного цвета. Внизу Тойво метёт двор.",
+  "en": "The morning sea, pale, no horizon: sky and water the same colour. Below, Toivo is sweeping the yard.",
+  "ja": "朝の海。白っぽくて水平線がない。空と海が同じ色。下でトイヴォが庭を掃いている。"
+ },
+ "city.t4h1.view.d": {
+  "ru": "Улица перед домом изгибается вместе с ним. Под ногами-опорами тени, как на холстах у Маркыча.",
+  "en": "The street in front bends along with the house. Under the legs, shadows like the ones on Markovich's canvases.",
+  "ja": "前の通りは建物と一緒に弧を描いている。脚柱の下の影は、マルクイチのキャンバスの影にそっくり。"
+ },
+ "city.t4h1.view.e": {
+  "ru": "Вечер: зажигаются окна напротив, одно за другим, как будто кто-то ставит точки.",
+  "en": "Evening: the windows opposite light up one by one, as if someone were putting down dots.",
+  "ja": "夕方。向かいの窓が一つずつ灯っていく。誰かが点を打っているみたいに。"
+ },
+ "city.t4h1.view.n": {
+  "ru": "Ночь. Темно, только маяк вдали. Тот самый, что на холсте под номером один.",
+  "en": "Night. Dark, only the lighthouse far off. The same one as on canvas number one.",
+  "ja": "夜。暗くて、遠くに灯台だけ。一番のキャンバスに描かれていたのと同じ灯台だ。"
+ },
+ "city.t4h1.view.rain": {
+  "ru": "Стекло в дождевых дорожках. Маркыч говорит, в дождь окно само рисует, а он только смотрит.",
+  "en": "The glass is streaked with rain. Markovich says in the rain the window paints by itself, and he only watches.",
+  "ja": "ガラスに雨の筋。雨の日は窓が自分で絵を描き、自分は見ているだけだとマルクイチは言う。"
+ },
+ "city.t4h1.canvas.mon": {
+  "ru": "Понедельник: холст чистый, только загрунтован. Рядом мелом на полу: «№ 1113. Начать с неба».",
+  "en": "Monday: the canvas is blank, just primed. Beside it, in chalk on the floor: \"No. 1113. Start with the sky.\"",
+  "ja": "月曜。キャンバスは下地を塗っただけで真っ白。その横の床にチョークで「No.1113。空から始める」。"
+ },
+ "city.t4h1.canvas.tue": {
+  "ru": "Холст ожил: спокойное море, светлое, ещё жидкое. Небо уже есть, на воде пока только первые мазки.",
+  "en": "The canvas has come alive: a calm sea, pale, still wet. The sky is there; on the water only the first strokes so far.",
+  "ja": "キャンバスが生き返った。穏やかな海、淡くて、まだ濡れている。空はもうできていて、水面には最初のひと筆だけ。"
+ },
+ "city.t4h1.canvas.thu": {
+  "ru": "К концу недели море на холсте потемнело и поднялось: шторм. Наверное, Маркыч передумал. Или море передумало.",
+  "en": "By the end of the week the sea on the canvas has darkened and risen: a storm. Markovich must have changed his mind. Or the sea did.",
+  "ja": "週の終わりには、キャンバスの海は暗くなって盛り上がった。嵐だ。マルクイチの気が変わったんだろう。それとも海の気が。"
+ },
+ "city.t4h1.canvas.sun": {
+  "ru": "Воскресенье: ночное море, закончено. В углу подпись и номер. Завтра он поставит его к остальным и начнёт новый.",
+  "en": "Sunday: the night sea, finished. Signature and number in the corner. Tomorrow he will stand it with the others and start a new one.",
+  "ja": "日曜。夜の海、完成。隅に署名と番号。明日これをほかのキャンバスと並べて、新しいのを始める。"
+ },
+ "city.t4h1.round.sun": {
+  "ru": "Воскресенье, у Тойво выходной. Он всё равно обходит дом, «просто посмотреть», и денег за это не берёт и не даёт.",
+  "en": "Sunday, Toivo's day off. He walks round the house anyway, \"just to look\", and neither takes nor gives money for it.",
+  "ja": "日曜、トイヴォは休み。それでも「ちょっと見るだけ」と建物を見て回る。お金は取らないし、払いもしない。"
+ },
+ "quest.t4_toivo.title": {
+  "ru": "Дом на ногах",
+  "en": "The House on Legs",
+  "ja": "脚の上の家"
+ },
+ "quest.t4_toivo.desc": {
+  "ru": "Комендант изогнутого дома, Тойво Асанов, знает в нём каждый кран и каждую дверь. Если ему помочь, он покажет дом изнутри.",
+  "en": "The curved house's caretaker, Toivo Asanov, knows every tap and every door in it. Help him, and he'll show you the house from the inside.",
+  "ja": "湾曲した建物の管理人トイヴォ・アサノフは、すべての蛇口とすべての扉を知っている。手伝えば、建物の内側を見せてくれる。"
+ },
+ "quest.t4_toivo.book.log": {
+  "ru": "В комнате коменданта под опорами лежит журнал заявок. Посмотреть, что сегодня сломалось.",
+  "en": "In the caretaker's room under the pilotis lies the repair book. See what's broken today.",
+  "ja": "建物の下の管理人室に修理受付簿がある。今日は何が壊れたか見てみよう。"
+ },
+ "quest.t4_toivo.book.obj": {
+  "ru": "Полистать журнал заявок у Тойво",
+  "en": "Leaf through Toivo's repair book",
+  "ja": "トイヴォの修理受付簿をめくる"
+ },
+ "quest.t4_toivo.round.log": {
+  "ru": "Тойво ходит на обход по утрам, с девяти до часу, кроме воскресенья. Инструменты висят на стене над верстаком.",
+  "en": "Toivo does his round in the mornings, nine to one, except Sundays. The tools hang on the wall over the workbench.",
+  "ja": "トイヴォは日曜以外の朝九時から一時まで見回りをする。工具は作業台の上の壁に掛かっている。"
+ },
+ "quest.t4_toivo.round.obj": {
+  "ru": "Сходить с Тойво на обход",
+  "en": "Go on the round with Toivo",
+  "ja": "トイヴォと見回りに行く"
+ },
+ "quest.t4_toivo.tiles.log": {
+  "ru": "«Ты на изразцы в лобби посмотри, — сказал Тойво. — Там чайка с ключом. Это про меня. А потом загляни к Зинаиде на первом: она тут дольше всех».",
+  "en": "\"Have a look at the tiles in the lobby,\" Toivo said. \"There's a gull with a key. That's me. Then knock at Zinaida's on the first floor: she's been here longest.\"",
+  "ja": "「ロビーのタイルを見てみな」とトイヴォ。「鍵をくわえたかもめがいる。あれは俺だ。それから一階のジナイーダのところに寄ってみな。ここに一番長く住んでる」"
+ },
+ "quest.t4_toivo.gull.obj": {
+  "ru": "Рассмотреть изразцы в лобби",
+  "en": "Look at the tiles in the lobby",
+  "ja": "ロビーのタイル画を見る"
+ },
+ "quest.t4_toivo.zina.obj": {
+  "ru": "Прислушаться у двери 1-03",
+  "en": "Listen at door 1-03",
+  "ja": "1-03の扉の前で耳をすます"
+ },
+ "quest.t4_toivo.done": {
+  "ru": "Дом на ногах стал немного своим: ключ на крючке, лампа на галерее, соседи за дверями.",
+  "en": "The house on legs feels a little like yours now: a key on its hook, a lamp on the gallery, neighbours behind their doors.",
+  "ja": "脚の上の家が少し自分の家みたいになった。フックの鍵、廊下の電球、扉の向こうの隣人たち。"
+ }
+}

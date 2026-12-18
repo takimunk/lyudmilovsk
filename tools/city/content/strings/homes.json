@@ -358,6 +358,7 @@
  "quest.home_okafor.tape.log": {"ru": "На магнитофоне катушка с какой-то записью. Включу, только послушаю.", "en": "There's a reel on the tape recorder. I'll switch it on, just to listen.", "ja": "テープレコーダーにリールが掛かっている。つけてみよう、聴くだけ。"},
  "quest.home_okafor.tape.obj": {"ru": "Послушать катушку на магнитофоне Гуннара", "en": "Listen to the reel on Gunnar's tape recorder", "ja": "グンナルのテープレコーダーのリールを聴く"},
  "quest.home_okafor.cafe.log": {"ru": "Мелодия обрывается на третьей минуте. На катушке чья-то свежая приписка: кафе «Тарелка», автомат, третья кнопка. Проверю.", "en": "The tune breaks off at three minutes. Someone has added a fresh note on the reel: the Saucer café, the jukebox, third button. I'll check.", "ja": "曲は三分目で途切れる。リールに誰かの新しい書きこみ。カフェ「ソーサー」、ジュークボックス、三番目のボタン。確かめよう。"},
+ "quest.home_okafor.go_cafe.obj": {"ru": "Подняться в кафе «Тарелка»", "en": "Go up to the Saucer café", "ja": "カフェ「ソーサー」に上がる"},
  "quest.home_okafor.cafe.obj": {"ru": "Послушать музыкальный автомат в кафе «Тарелка»", "en": "Play the jukebox at the Saucer café", "ja": "カフェ「ソーサー」のジュークボックスを聴く"},
  "quest.home_okafor.record.log": {"ru": "Она самая, до конца, без помех! Теперь найти пластинку у Гуннара на полке и вписать на катушку название.", "en": "That's the one, right to the end, no static! Now to find the record on Gunnar's shelf and write the title on the reel.", "ja": "まさにあの曲が、最後まで、雑音なしで！グンナルの棚でレコードを見つけて、リールに曲名を書こう。"},
  "quest.home_okafor.record.obj": {"ru": "Найти пластинку на полке с музыкой", "en": "Find the record on the music shelf", "ja": "音楽の棚でレコードを見つける"},

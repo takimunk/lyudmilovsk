@@ -106,6 +106,8 @@ private:
 	bool bHelp = false;
 	bool bLocked = false;
 	uint64 OpenedFrame = 0;
+	/** The language the panel's rules and dealer's word were last built in. */
+	FString PanelLanguage;
 	/** The cruise day of the evening (1 Friday, 2 Saturday) and the evening's day number. */
 	int32 CruiseDay = 1;
 	int64 Evening = 0;

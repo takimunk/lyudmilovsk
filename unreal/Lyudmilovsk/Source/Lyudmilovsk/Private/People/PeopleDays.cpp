@@ -269,6 +269,9 @@ namespace LyudPeople
 		{
 			return;
 		}
+		// (worked out again for the same day after a clock jump, a load: the errands done today stay done; the pension
+		// office and the library saw everybody who had been already come again after the hero slept an hour at noon)
+		const bool bSameDay = TodayDay == DayIndex();
 		TodayDay = DayIndex();
 		const uint32_t Day = (uint32_t)TodayDay;
 		const uint32_t Seed = Opt.Seed;
@@ -281,7 +284,10 @@ namespace LyudPeople
 			ClearPlan(P);
 			P.Today = 0;
 			P.LateH = 0.f;
-			P.OnceDone = 0;
+			if (!bSameDay)
+			{
+				P.OnceDone = 0;
+			}
 			// the townsfolk only: the story's people keep their days (quests count on them), a sanatorium's guest the regime
 			if (!P.bTown || P.StayCycle > 0 || P.Home < 0)
 			{

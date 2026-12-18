@@ -1,0 +1,29 @@
+{
+ "_doc": "Two small warm quests for the street soda automats and the street carts (docs/quests.md \"The cart quests\"). Each is a staff topic, like the edge quests (x_edge_quests.json): the newspaper kiosk's clerk (buy_kiosk_news) asks what the soda machine's syrup of the day is, and the kvass barrel's vendor (buy_street_kvass, hot days only) wants a dispute settled with the ice-cream cart over kvass with a plombir in it. The second topic (\"I have done it\") is offered only on the last stage. Words: strings/x_cart_quests.json.",
+ "topic_sets": {
+  "cart_soda": [
+   {"id": "news.soda", "k": "city.ask.news.soda", "lines": ["city.ask.news.soda.1", "city.ask.news.soda.2", "city.ask.news.soda.3"], "quest": "!soda_three_kopecks.done", "gives": {"collect": "staff/news"}},
+   {"id": "news.soda.done", "k": "city.ask.news.soda.done", "lines": ["city.ask.news.soda.done.1"], "quest": "soda_three_kopecks.tell", "gives": {"collect": "staff/news"}}
+  ],
+  "cart_float": [
+   {"id": "street_kvass.float", "k": "city.ask.street_kvass.float", "lines": ["city.ask.street_kvass.float.1", "city.ask.street_kvass.float.2", "city.ask.street_kvass.float.3"], "quest": "!kvass_plombir.done"},
+   {"id": "street_kvass.float.done", "k": "city.ask.street_kvass.float.done", "lines": ["city.ask.street_kvass.float.done.1"], "quest": "kvass_plombir.verdict"}
+  ]
+ },
+ "quests": [
+  {"id": "soda_three_kopecks", "kind": "side", "start_on": {"event": "ask", "target": "news.soda"}, "stages": [
+   {"id": "glass", "no_skip": true, "objectives": [{"id": "syrup", "event": "do", "target": "soda_syrup"}],
+    "dev": {"tp": "city.sm_soda1", "time": "12:00", "exec": ["lyud.Street.Date 07-15", "Inventory.Earn 3"]}},
+   {"id": "tell", "objectives": [{"id": "tell_clerk", "event": "ask", "target": "news.soda.done"}],
+    "dev": {"tp": "city.p_kiosk1", "time": "12:00"},
+    "reward": {"rubles": 5, "items": {"daily_paper": 1}}}
+  ]},
+  {"id": "kvass_plombir", "kind": "side", "start_on": {"event": "ask", "target": "street_kvass.float"}, "stages": [
+   {"id": "both", "no_skip": true, "objectives": [{"id": "mug", "event": "have", "target": "kvass"}, {"id": "cone", "event": "have", "target": "ice_cream"}],
+    "dev": {"tp": "street.icecart", "time": "12:00", "exec": ["lyud.Street.Date 07-15", "lyud.Street.Force street_hot 1", "Inventory.Earn 34"]}},
+   {"id": "verdict", "objectives": [{"id": "tell_vendor", "event": "ask", "target": "street_kvass.float.done"}],
+    "dev": {"tp": "street.kvass", "time": "12:00", "exec": ["lyud.Street.Date 07-15", "lyud.Street.Force street_hot 1"], "give": {"kvass": 1, "ice_cream": 1}},
+    "reward": {"rubles": 6, "items": {"kvass": 1}}}
+  ]}
+ ]
+}

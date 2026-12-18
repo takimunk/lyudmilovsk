@@ -77,6 +77,11 @@ LY -775, Topi toward -LY): `FModel::ToLocal` / `FromLocal`, map X = LY - 400, ma
   ~9 s of light, then he wakes at `PlayerStart_WakeUp` at 07:30 the next morning (`line.hero.topi.wake.1`), event
   `ural_dissolved`, `TimesDissolved` saved.
 
+## Quest
+
+`topi_plates` (docs/quests.md "The edge quests"): the librarian asks for a photograph of the plates for the local
+history folder, and not to go past them. It names neither the river nor the light's source.
+
 ## Console and dev mode
 
 `lyud.Topi 0` (hide, for A/B benchmarks), `lyud.Topi.Night 1` (the river now; -1 = by the sun), `lyud.Topi.Calm 1`

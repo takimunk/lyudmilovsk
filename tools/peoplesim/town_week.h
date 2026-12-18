@@ -646,13 +646,21 @@ static int Week()
 			// at work outside their shift (half an hour's grace each side)
 			if (P.Activity >= 0 && (bAt || P.State == EState::Away) && P.Activity != S.SleepAct)
 			{
+				// (out of every shift of that work: a waiter's 11-17 on some days and 11-23 on others is two duties of one
+				// activity, and his evenings were counted against the shorter one)
+				bool bDutyAct = false, bInAny = false;
 				for (const FDuty& D : P.Duties)
 				{
-					if (S.ActOf(D) == P.Activity && !InShift(S, D, Wd, Hr, 0.8f, 0.5f, S.bDayOff))
+					if (S.ActOf(D) == P.Activity)
 					{
-						OffShift[P.Id]++;
-						break;
+						bDutyAct = true;
+						bInAny |= InShift(S, D, Wd, Hr, 0.8f, 0.5f, S.bDayOff);
 					}
+				}
+				// (a free choice of the same activity is no work: the starlings watched on the holiday their watch was off)
+				if (bDutyAct && !bInAny && !S.Activities[(size_t)P.Activity].bFree)
+				{
+					OffShift[P.Id]++;
 				}
 			}
 		}

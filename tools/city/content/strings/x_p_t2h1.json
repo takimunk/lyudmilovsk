@@ -1,8 +1,8 @@
 {
  "city.t2.p.slate": {
-  "ru": "E — прочесть дощечку у лифта",
-  "en": "E — read the slate by the lift",
-  "ja": "E：エレベーター脇の黒板を読む"
+  "ru": "E — прочесть дощечку над обувью",
+  "en": "E — read the slate over the shoes",
+  "ja": "E：靴の上の黒板を読む"
  },
  "city.t2.slate.work": {
   "ru": "Дощечка: «Тибо и Ананья на работе, Метте в школе. Ключ у соседей. Рыбу не кормить — она нарисована».",
@@ -60,9 +60,9 @@
   "ja": "掛け金はどれも埋まっている。ティボーのベストから銀色の魚形のルアーがぶら下がっている。メッテが「さわらないで」と言っていた。"
  },
  "city.t2.fridge.0": {
-  "ru": "На холодильнике карта, нарисованная фломастером: прихожая — «вход», лифт — «пещера», верхушка — «вершина мира». Крестик стоит возле верхушки.",
-  "en": "On the fridge a felt-tip map: the hall is \"entrance\", the lift is \"the cave\", the tip is \"top of the world\". An X is marked near the tip.",
-  "ja": "冷蔵庫にフェルトペンの地図。玄関は「入口」、エレベーターは「洞窟」、てっぺんは「世界の頂上」。その近くに×印がある。"
+  "ru": "На холодильнике карта, нарисованная фломастером: прихожая — «вход», лестница в ножке — «пещера», закуток под стеклянным коньком — «вершина мира». Крестик стоит на самой вершине.",
+  "en": "On the fridge a felt-tip map: the hall is \"entrance\", the stair in the pillar is \"the cave\", the nook under the glass ridge is \"top of the world\". An X sits right at the top.",
+  "ja": "冷蔵庫にフェルトペンの地図。玄関は「入口」、柱の中の階段は「洞窟」、ガラスの棟の下の小部屋は「世界の頂上」。×印はそのいちばん上にある。"
  },
  "city.t2.fridge.1": {
   "ru": "Список Ананьи: «молоко, кофе (много), красные нитки, лампочка». Приписка Тибо: «наживка». Приписка Метте: «конфеты».",
@@ -85,14 +85,14 @@
   "ja": "メッテの絵。キューブの中に三人の人、いちばん上の一人は釣りざおを持っている。「パパは雲を釣ってる」。"
  },
  "city.t2.fridge.5": {
-  "ru": "Лист от Ананьи: «Ночью лифт не вызывать без нужды. Он скрипит, а Метте после этого полчаса пересказывает сны». Сбоку: «Сны были хорошие».",
-  "en": "A sheet from Ananya: \"Do not call the lift at night without need. It creaks, and Mette then spends half an hour retelling dreams.\" At the side: \"The dreams were good.\"",
-  "ja": "アナニャのメモ。「夜は用もなくエレベーターを呼ばないこと。きしむと、メッテが夢の話を三十分する」。脇に「いい夢だった」。"
+  "ru": "Лист от Ананьи: «Ночью по лестнице не топать. Она гудит, как труба, и Метте потом полчаса пересказывает сны». Сбоку: «Сны были хорошие».",
+  "en": "A sheet from Ananya: \"No stomping on the stair at night. It booms like a pipe, and Mette then spends half an hour retelling dreams.\" At the side: \"The dreams were good.\"",
+  "ja": "アナニャのメモ。「夜は階段をどたどた上らないこと。パイプみたいに響いて、メッテが夢の話を三十分する」。脇に「いい夢だった」。"
  },
  "city.t2.fridge.f": {
-  "ru": "Магнит-рыбка держит талон на ремонт лампочки в лифте. Лампочка, судя по всему, всё ещё горит назло.",
-  "en": "A fish magnet holds a repair slip for the lift's lightbulb. The bulb, apparently, still burns out of spite.",
-  "ja": "魚のマグネットがエレベーターの電球の修理票を押さえている。電球はどうやら意地でまだ点いている。"
+  "ru": "Магнит-рыбка держит талон на ремонт лампочки в ножке, над лестницей. Лампочка, судя по всему, всё ещё горит назло.",
+  "en": "A fish magnet holds a repair slip for the bulb over the stair in the pillar. The bulb, apparently, still burns out of spite.",
+  "ja": "魚のマグネットが、柱の階段の上の電球の修理票を押さえている。電球はどうやら意地でまだ点いている。"
  },
  "city.t2.p.toys": {
   "ru": "E — порыться в ящике с игрушками",
@@ -210,9 +210,9 @@
   "ja": "これを読んでいるなら、わたしの温室を見たということ。だったら仲間。そばの箱を見て、あめが入ってる。ぜんぶはだめ！M"
  },
  "city.t2.p.sky": {
-  "ru": "E — посмотреть в стекло над подушкой",
-  "en": "E — look up through the glass over the cushion",
-  "ja": "E：クッションの上のガラスを見上げる"
+  "ru": "E — посмотреть в стекло",
+  "en": "E — look up through the glass",
+  "ja": "E：ガラス越しに見上げる"
  },
  "city.t2.sky.1": {
   "ru": "На подушке под стеклом оставлен атлас с закладкой и детский рисунок: Луна с лицом, очень довольным.",
@@ -245,14 +245,14 @@
   "ja": "「メッテ」のシールが貼られたじょうろ。エンドウとキュウリと、カタツムリのエレベーターが住む隅に水をやる。隅には霧吹き程度。"
  },
  "city.t2.p.tipshelf": {
-  "ru": "E — просмотреть полочку",
-  "en": "E — look over the little shelf",
-  "ja": "E：小さな棚を見る"
+  "ru": "E — дотянуться до полочки в закутке",
+  "en": "E — reach up to the nook's shelf",
+  "ja": "E：小部屋の棚に手を伸ばす"
  },
  "city.t2.tipshelf.1": {
-  "ru": "Полочка: определитель рыб, определитель звёзд и определитель «всего остального» — тетрадка в клеточку с рисунками.",
-  "en": "The little shelf: a fish guide, a star guide and a guide to \"everything else\", a squared notebook of drawings.",
-  "ja": "小さな棚。魚図鑑、星図鑑、そして「それ以外ぜんぶ」の図鑑、絵の入った方眼ノート。"
+  "ru": "Полочка под скатом: определитель звёзд, тетрадь наблюдений Ананьи и определитель «всего остального» — тетрадка Метте в клеточку.",
+  "en": "The little shelf under the slope: a star guide, Ananya's observation notebook and a guide to \"everything else\", Mette's squared notebook.",
+  "ja": "斜めの壁の下の小さな棚。星図鑑、アナニャの観測ノート、そして「それ以外ぜんぶ」の図鑑、メッテの方眼ノート。"
  },
  "city.t2.tipshelf.2": {
   "ru": "Между книг — оловянная блесна и открытка с телескопом. Это уже непонятно чья коллекция.",
@@ -260,19 +260,19 @@
   "ja": "本のあいだにスズのルアーと望遠鏡の絵はがき。誰のコレクションなのか、もうよく分からない。"
  },
  "city.t2.p.bed": {
-  "ru": "E — глянуть на лежанку под стеклом",
-  "en": "E — look at the bunk under the glass",
-  "ja": "E：ガラスの下の寝床を見る"
+  "ru": "E — глянуть на родительскую кровать",
+  "en": "E — look at the parents' bed",
+  "ja": "E：両親のベッドを見る"
  },
  "city.t2.bed.1": {
-  "ru": "Лежанка застелена клетчатым пледом. На подушке записка: «Лежать можно, спать — только Метте». Приписка: «Это шутка. Но не совсем».",
-  "en": "The bunk is made with a checked blanket. A note on the pillow: \"Lying down allowed, sleeping only for Mette.\" Added: \"A joke. But not quite.\"",
-  "ja": "寝床には格子柄の毛布。枕にメモ。「横になるのはいいけど、寝ていいのはメッテだけ」。「冗談。でも半分だけ」と書き足してある。"
+  "ru": "Низкая кровать под скатом: изголовья нет, есть подушки, привалившиеся к стене. С одной стороны лежит книга о звёздах, с другой — коробка с блёснами. Кто где спит, понятно без слов.",
+  "en": "A low bed under the slope: no headboard, just pillows leaning on the wall. On one side lies a book about the stars, on the other a box of lures. Who sleeps where needs no words.",
+  "ja": "斜めの壁の下の低いベッド。ヘッドボードはなく、枕が壁にもたれている。片側には星の本、もう片側にはルアーの箱。どちらが誰の側かは言うまでもない。"
  },
  "city.t2.p.treasure": {
-  "ru": "E — открыть сундучок Метте",
-  "en": "E — open Mette's little chest",
-  "ja": "E：メッテの宝箱を開ける"
+  "ru": "E — дотянуться до сундучка Метте",
+  "en": "E — reach up to Mette's chest",
+  "ja": "E：メッテの宝箱に手を伸ばす"
  },
  "city.t2.treasure.1": {
   "ru": "Сундучок из-под печенья. Внутри: ракушка, пять конфет, зуб (молочный, не акулий) и записка «Гостям — по две».",
@@ -320,14 +320,14 @@
   "ja": "てっぺんの宝箱"
  },
  "quest.home_cube_b.desc": {
-  "ru": "На холодильнике в третьем кубе висит карта Метте. Крестик возле верхушки. Лифт — в нише у ножки куба.",
-  "en": "Mette's map hangs on the fridge of the third cube. An X sits near the tip. The lift is in the niche at the cube's foot.",
-  "ja": "三番目のキューブの冷蔵庫にメッテの地図が貼ってある。てっぺんの近くに×印。エレベーターはキューブの足元のくぼみにある。"
+  "ru": "На холодильнике в третьем кубе висит карта Метте. Крестик — на самой верхушке. Крутая лестница начинается в нише у ножки куба.",
+  "en": "Mette's map hangs on the fridge of the third cube. The X sits at the very top. The steep stair starts in the niche at the cube's foot.",
+  "ja": "三番目のキューブの冷蔵庫にメッテの地図が貼ってある。×印はいちばん上。急な階段はキューブの足元のくぼみから始まる。"
  },
  "quest.home_cube_b.done": {
-  "ru": "Метте торжественно вручила мне две конфеты и печенье. «Теперь ты в команде, — сказала она. — Лифт тебя уже знает».",
-  "en": "Mette solemnly handed me two sweets and a cookie. \"Now you are on the team,\" she said. \"The lift already knows you.\"",
-  "ja": "メッテはおごそかに僕にあめを二個とクッキーを一枚くれた。「これでチームの一員。エレベーターはもう君のことを知ってる」。"
+  "ru": "Метте торжественно вручила мне две конфеты и печенье. «Теперь ты в команде, — сказала она. — Лестница тебя уже знает: она скрипит по-доброму».",
+  "en": "Mette solemnly handed me two sweets and a cookie. \"Now you are on the team,\" she said. \"The stair already knows you: it creaks kindly.\"",
+  "ja": "メッテはおごそかに僕にあめを二個とクッキーを一枚くれた。「これでチームの一員。階段ももう君を知ってる。やさしくきしむから」。"
  },
  "quest.home_cube_b.map.log": {
   "ru": "Карту Метте нарисовала на холодильнике. Сначала надо её прочесть.",
@@ -340,9 +340,9 @@
   "ja": "冷蔵庫の地図を読む"
  },
  "quest.home_cube_b.stars.log": {
-  "ru": "По карте надо найти три приметы: обувь у входа, ящик с игрушками и рассаду на верхушке.",
-  "en": "The map names three landmarks: the shoes at the entrance, the toy bin and the seed trays in the tip.",
-  "ja": "地図によれば目印は三つ。玄関の靴、おもちゃ箱、てっぺんの苗の箱。"
+  "ru": "По карте надо найти три приметы: обувь у входа, ящик с игрушками и рассаду в теплице у спальни.",
+  "en": "The map names three landmarks: the shoes at the entrance, the toy bin and the seed trays in the greenhouse by the bedrooms.",
+  "ja": "地図によれば目印は三つ。玄関の靴、おもちゃ箱、寝室のそばの温室の苗の箱。"
  },
  "quest.home_cube_b.shoes.obj": {
   "ru": "Заглянуть на обувь в прихожей",
@@ -355,18 +355,288 @@
   "ja": "おもちゃ箱をあさる"
  },
  "quest.home_cube_b.trays.obj": {
-  "ru": "Заглянуть в лотки на верхушке",
-  "en": "Look at the seed trays in the tip",
-  "ja": "てっぺんの苗の箱をのぞく"
+  "ru": "Заглянуть в лотки с рассадой",
+  "en": "Look at the seed trays",
+  "ja": "苗の箱をのぞく"
  },
  "quest.home_cube_b.box.log": {
-  "ru": "Крестик — сундучок в углу у теплицы. Открыть можно: Метте разрешила.",
-  "en": "The X is the chest in the greenhouse corner. You may open it: Mette allowed it.",
-  "ja": "×印は温室の隅の宝箱。開けてもいい、メッテが許した。"
+  "ru": "Крестик — сундучок на краю закутка под коньком. Достать можно снизу, с пола спальни: Метте разрешила.",
+  "en": "The X is the chest at the edge of the nook under the ridge. You can reach it from the bedroom floor below: Mette allowed it.",
+  "ja": "×印は棟の下の小部屋のふちにある宝箱。寝室の床から手が届く。メッテが許した。"
  },
  "quest.home_cube_b.box.obj": {
   "ru": "Открыть сундучок Метте",
   "en": "Open Mette's chest",
   "ja": "メッテの宝箱を開ける"
+ },
+ "city.t2.p.stair_up": {
+  "ru": "E — подняться по крутой лестнице",
+  "en": "E — climb the steep stair",
+  "ja": "E：急な階段を上る"
+ },
+ "city.t2.stair_up.1": {
+  "ru": "Лестница крутая, как корабельный трап, и закручивается в ножке куба. На двадцатой ступеньке кто-то нарисовал мелом звезду: «половина».",
+  "en": "The stair is steep as a ship's ladder and winds up inside the cube's pillar. On the twentieth step someone has chalked a star: \"halfway\".",
+  "ja": "階段は船のはしごのように急で、キューブの柱の中を巻いて上る。二十段目にチョークで星が描いてある。「半分」。"
+ },
+ "city.t2.stair_up.2": {
+  "ru": "Наверху лестница упирается в люк. Его открывают головой и плечом — так здесь ходят все, даже гости.",
+  "en": "At the top the stair ends at a hatch. You open it with head and shoulder: that is how everyone comes in here, guests too.",
+  "ja": "上で階段はハッチに突き当たる。頭と肩で押し開ける。ここでは皆そうやって入る。お客さんも。"
+ },
+ "city.t2.p.stair_down": {
+  "ru": "E — спуститься через люк",
+  "en": "E — go down through the hatch",
+  "ja": "E：ハッチから下りる"
+ },
+ "city.t2.stair_down.1": {
+  "ru": "Вниз по крутой лестнице лицом к ступенькам, как по трапу. Внизу пахнет резиновыми сапогами.",
+  "en": "Down the steep stair facing the steps, as on a ladder. At the bottom it smells of rubber boots.",
+  "ja": "はしごのように段のほうを向いて急な階段を下りる。下はゴム長靴のにおいがする。"
+ },
+ "city.t2.stair_down.2": {
+  "ru": "Люк закрывается мягко: на краю прибита полоска войлока. Подпись карандашом: «чтобы не будить Метте».",
+  "en": "The hatch closes softly: a strip of felt is nailed along its edge. A pencil note: \"so as not to wake Mette\".",
+  "ja": "ハッチは静かに閉まる。ふちにフェルトが打ちつけてある。鉛筆で「メッテを起こさないように」。"
+ },
+ "city.t2.p.starlings": {
+  "ru": "E — взять бинокль Тибо",
+  "en": "E — pick up Thibault's binoculars",
+  "ja": "E：ティボーの双眼鏡を手に取る"
+ },
+ "city.t2.starlings.eve": {
+  "ru": "В бинокль видно, как над крышами собираются скворцы: сначала горсть, потом облако, которое переливается, как ртуть. Тибо записал бы это в тетрадь — ты просто смотришь.",
+  "en": "Through the binoculars the starlings gather over the roofs: first a handful, then a cloud that ripples like mercury. Thibault would write it down; you just watch.",
+  "ja": "双眼鏡で見ると、屋根の上にムクドリが集まってくる。最初はひとつかみ、やがて水銀のように揺れる雲になる。ティボーならノートに書くところ。君はただ見ている。"
+ },
+ "city.t2.starlings.day": {
+  "ru": "Бинокль наведён на антенну через улицу: на ней сидит скворец и, кажется, тоже смотрит сюда. На ремешке бирка: «не крутить резкость, она моя. Т.».",
+  "en": "The binoculars are trained on an aerial across the street: a starling sits on it and seems to look back. A tag on the strap: \"Don't touch the focus, it's mine. T.\"",
+  "ja": "双眼鏡は通りの向こうのアンテナに向けてある。ムクドリがとまっていて、こちらを見返しているようだ。ストラップに札。「ピントはいじらないで。僕のだから。T」。"
+ },
+ "city.t2.starlings.night": {
+  "ru": "Ночью в бинокль видны только огни настила и чей-то балкон с гирляндой. Скворцы спят где-то в ивах у озера.",
+  "en": "At night the binoculars show only the deck's lights and someone's balcony with a garland. The starlings sleep somewhere in the willows by the lake.",
+  "ja": "夜の双眼鏡に映るのはデッキの明かりと、誰かの電飾つきのバルコニーだけ。ムクドリは湖のほとりの柳のどこかで眠っている。"
+ },
+ "city.t2.starlings.fog": {
+  "ru": "В тумане бинокль бесполезен, но слышно, как скворцы перекликаются где-то над улицей.",
+  "en": "In the fog the binoculars are no use, but you can hear starlings calling to each other somewhere over the street.",
+  "ja": "霧の中では双眼鏡は役に立たないが、通りの上のどこかでムクドリが呼び合うのが聞こえる。"
+ },
+ "city.t2.starlings.rain": {
+  "ru": "По стеклу течёт дождь, и в бинокль видно только капли — крупные, как линзы.",
+  "en": "Rain runs down the glass, and the binoculars show only drops, big as lenses.",
+  "ja": "ガラスを雨が流れ、双眼鏡にはレンズほどの大きな雨粒しか見えない。"
+ },
+ "city.t2.note.1": {
+  "ru": "Записка на столике: «Т., рыба в морозилке — это не ужин, это экспонат. А.»",
+  "en": "A note on the table: \"T., the fish in the freezer is not dinner, it is an exhibit. A.\"",
+  "ja": "テーブルのメモ。「T、冷凍庫の魚は夕食じゃなくて標本よ。A」"
+ },
+ "city.t2.note.2": {
+  "ru": "«Метте, домино не убирать: партия не окончена. Счёт 3:2 в пользу улитки». Почерк Тибо.",
+  "en": "\"Mette, don't put the dominoes away: the game isn't over. 3:2 to the snail.\" Thibault's hand.",
+  "ja": "「メッテ、ドミノは片づけないで。勝負はまだ。カタツムリが3対2でリード」。ティボーの字。"
+ },
+ "city.t2.note.3": {
+  "ru": "«Кто взял мою чашку с луной — верните на место. Луна на ней моя. А.»",
+  "en": "\"Whoever took my cup with the moon on it, put it back. The moon on it is mine. A.\"",
+  "ja": "「月の絵のカップを持っていった人、戻して。その月は私の。A」"
+ },
+ "city.t2.note.4": {
+  "ru": "«Сегодня Метте ведёт экскурсию по теплице. Гостям — не трогать Лифта. Лифт — это улитка».",
+  "en": "\"Today Mette gives a tour of the greenhouse. Guests: do not touch Lift. Lift is the snail.\"",
+  "ja": "「今日はメッテの温室ツアー。お客さんはリフトにさわらないこと。リフトはカタツムリです」"
+ },
+ "city.t2.note.5": {
+  "ru": "«Чайник свистит, как скворец. Если услышишь скворца на кухне — выключи чайник». Ниже: «Или скворца».",
+  "en": "\"The kettle whistles like a starling. If you hear a starling in the kitchen, turn off the kettle.\" Below: \"Or the starling.\"",
+  "ja": "「やかんはムクドリみたいに鳴る。台所でムクドリが鳴いたら、やかんを止めて」。下に「またはムクドリを」"
+ },
+ "city.t2.note.6": {
+  "ru": "Список Метте: «1. Полить. 2. Посмотреть в телескоп. 3. Не спать». Третий пункт зачёркнут рукой Ананьи.",
+  "en": "Mette's list: \"1. Water. 2. Look through the telescope. 3. Don't sleep.\" The third point is crossed out in Ananya's hand.",
+  "ja": "メッテのリスト。「1．水やり　2．望遠鏡をのぞく　3．寝ない」。三つ目はアナニャの字で消してある。"
+ },
+ "city.t2.note.7": {
+  "ru": "«Сегодня рыбы нет. Есть суп. Суп — тоже немного рыба». Т.",
+  "en": "\"No fish today. There is soup. Soup is a bit of fish too.\" T.",
+  "ja": "「今日は魚なし。スープあり。スープもちょっと魚」。T"
+ },
+ "city.t2.p.tea": {
+  "ru": "E — поставить чайник со свистком",
+  "en": "E — put the whistling kettle on",
+  "ja": "E：笛吹きやかんを火にかける"
+ },
+ "city.t2.tea.1": {
+  "ru": "Чайник свистит тонко, как скворец. Ты наливаешь чай в чашку с луной — другая, с рыбой, явно занята.",
+  "en": "The kettle whistles thin as a starling. You pour tea into the cup with the moon; the other one, with the fish, is clearly taken.",
+  "ja": "やかんはムクドリのように細く鳴る。月の絵のカップにお茶を注ぐ。魚の絵のほうは明らかに誰かのものだ。"
+ },
+ "city.t2.tea.2": {
+  "ru": "Пока закипает, читаешь наклейку на банке: «Чай ночной. Для наблюдений. Метте — только с молоком».",
+  "en": "While it boils you read the label on the tin: \"Night tea. For observations. Mette: with milk only.\"",
+  "ja": "沸くあいだに缶のラベルを読む。「夜のお茶。観測用。メッテはミルク入りだけ」。"
+ },
+ "city.t2.tea.night": {
+  "ru": "Ночью чайник ставят без свистка: свисток снят и лежит рядом. Чай для Ананьи, которая ещё смотрит в небо наверху.",
+  "en": "At night the kettle goes on without its whistle: the whistle lies beside it. The tea is for Ananya, still watching the sky up top.",
+  "ja": "夜は笛を外してやかんをかける。笛はそばに置いてある。上でまだ空を見ているアナニャのためのお茶だ。"
+ },
+ "city.t2.tea.cold": {
+  "ru": "В холод чай пьют, прижавшись спиной к тёплому скату над плитой: другого тёплого места в кубе нет.",
+  "en": "In the cold you drink your tea with your back to the warm slope over the stove: there is no other warm spot in the cube.",
+  "ja": "寒い日は、こんろの上の暖かい斜めの壁に背中をつけてお茶を飲む。キューブにほかに暖かい場所はない。"
+ },
+ "city.t2.p.understair": {
+  "ru": "E — открыть шкафчик под лестницей",
+  "en": "E — open the cupboard under the stair",
+  "ja": "E：階段下の戸棚を開ける"
+ },
+ "city.t2.understair.1": {
+  "ru": "Под лестницей хозяйство Тибо: коробки с блёснами, подписанные по месяцам, катушка лески и термос с вмятиной «от щуки».",
+  "en": "Under the stair is Thibault's tackle: boxes of lures labelled by month, a spool of line and a thermos with a dent \"from the pike\".",
+  "ja": "階段の下はティボーの釣り道具。月ごとにラベルを貼ったルアーの箱、釣り糸の巻き、そして「カワカマスにやられた」へこみのある魔法瓶。"
+ },
+ "city.t2.understair.2": {
+  "ru": "На дверце изнутри — таблица восходов и заходов, а сверху приписано рукой Ананьи: «и звёзд».",
+  "en": "Inside the door is a table of sunrise and sunset, and above it Ananya has added: \"and stars\".",
+  "ja": "扉の内側に日の出と日の入りの表。上にアナニャの字で「と星も」と書き足してある。"
+ },
+ "city.t2.understair.wet": {
+  "ru": "Внизу шкафчика сохнет мокрая сеть-подсачек. Пахнет озером.",
+  "en": "At the bottom of the cupboard a wet landing net is drying. It smells of the lake.",
+  "ja": "戸棚の下で濡れたたも網が乾かしてある。湖のにおいがする。"
+ },
+ "city.t2.p.snail": {
+  "ru": "E — заглянуть к улитке Лифту",
+  "en": "E — look in on Lift the snail",
+  "ja": "E：カタツムリのリフトをのぞく"
+ },
+ "city.t2.snail.1": {
+  "ru": "В стеклянной банке на мху сидит улитка Лифт и медленно поднимается по стеклу. На банке табличка: «Лифт. Ходит вверх. Вниз — по настроению».",
+  "en": "In a glass jar on the moss sits Lift the snail, slowly climbing the glass. A label on the jar: \"Lift. Goes up. Down when he feels like it.\"",
+  "ja": "ガラス瓶の苔の上でカタツムリのリフトがゆっくりガラスを上っている。札に「リフト。上に行く。下はきぶんしだい」。"
+ },
+ "city.t2.snail.2": {
+  "ru": "Рядом блюдце с кружком огурца и запиской: «Лифт обедает в два. Не мешать». Огурец надкушен ровно наполовину.",
+  "en": "Beside it a saucer with a slice of cucumber and a note: \"Lift lunches at two. Do not disturb.\" The cucumber is eaten exactly halfway.",
+  "ja": "そばにキュウリの輪切りをのせた小皿とメモ。「リフトのお昼は二時。じゃましないで」。キュウリはちょうど半分かじってある。"
+ },
+ "city.t2.snail.rain": {
+  "ru": "В дождь Лифт оживает: высунул рожки и ползёт к самой крышке, туда, где по стеклу над теплицей стучат капли.",
+  "en": "In the rain Lift comes alive: horns out, he crawls up to the very lid, toward the drops drumming on the glass over the greenhouse.",
+  "ja": "雨の日のリフトは元気だ。角を出して、温室の上のガラスを雨がたたくほうへ、ふたのところまで這っていく。"
+ },
+ "city.t2.snail.night": {
+  "ru": "Ночью Лифт спит, приклеившись к стеклу. Метте говорит, что он видит сны про огурцы.",
+  "en": "At night Lift sleeps, stuck to the glass. Mette says he dreams of cucumbers.",
+  "ja": "夜のリフトはガラスにくっついて眠っている。メッテによればキュウリの夢を見ているそうだ。"
+ },
+ "city.t2.p.mette_bed": {
+  "ru": "E — глянуть на кроватку Метте",
+  "en": "E — look at Mette's bed",
+  "ja": "E：メッテのベッドを見る"
+ },
+ "city.t2.mbed.1": {
+  "ru": "Кроватка стоит прямо под окном в скате: Метте засыпает, глядя на облака. На подушке плюшевая рыба с пуговицами вместо глаз.",
+  "en": "The bed stands right under the window in the slope: Mette falls asleep looking at the clouds. On the pillow a plush fish with buttons for eyes.",
+  "ja": "ベッドは斜めの窓のすぐ下。メッテは雲を見ながら眠る。枕の上にボタンの目のぬいぐるみの魚。"
+ },
+ "city.t2.mbed.2": {
+  "ru": "К бортику приклеена бумажка: «Будильник — скворец. Если не поёт — значит, выходной».",
+  "en": "A slip is stuck to the guard board: \"Alarm clock: the starling. If he doesn't sing, it's a day off.\"",
+  "ja": "ベッドの柵に紙が貼ってある。「目ざましはムクドリ。鳴かなかったらお休みの日」。"
+ },
+ "city.t2.mbed.night": {
+  "ru": "Метте спит, раскинув руки, одеяло на полу. Ты тихо возвращаешь его на место. Плюшевая рыба смотрит одобрительно.",
+  "en": "Mette sleeps with her arms flung wide, the blanket on the floor. You quietly put it back. The plush fish looks on approvingly.",
+  "ja": "メッテは両手を広げて眠り、毛布は床に落ちている。そっと掛けなおす。ぬいぐるみの魚が満足そうに見ている。"
+ },
+ "city.t2.photo_b.1": {
+  "ru": "Фотография в рамке: молодые Тибо и Ананья на крыше обсерватории, оба в шапках, у Тибо удочка. Подпись: «Первая ночь. Ничего не поймали, всё увидели».",
+  "en": "A framed photo: young Thibault and Ananya on an observatory roof, both in hats, Thibault holding a rod. Caption: \"First night. Caught nothing, saw everything.\"",
+  "ja": "額入りの写真。若いティボーとアナニャが天文台の屋根の上に、二人とも帽子をかぶって。ティボーは釣り竿を持っている。「最初の夜。何も釣れず、すべてを見た」。"
+ },
+ "city.t2.photo_b.2": {
+  "ru": "На обороте: «Куб 0-02. Въехали в марте. Метте сказала: дом стоит на углу, и мы будем жить наискосок». Ты ставишь рамку на место.",
+  "en": "On the back: \"Cube 0-02. Moved in March. Mette said: the house stands on its corner, so we'll live slantwise.\" You put the frame back.",
+  "ja": "裏に「キューブ0-02。三月に入居。メッテいわく、家が角で立ってるから、わたしたちはななめに暮らすの」。額を元に戻す。"
+ },
+ "city.t2.p.scope": {
+  "ru": "E — заглянуть в телескоп Ананьи",
+  "en": "E — look through Ananya's telescope",
+  "ja": "E：アナニャの望遠鏡をのぞく"
+ },
+ "city.t2.scope.stars": {
+  "ru": "Телескоп смотрит в стеклянный конёк, прямо в зенит. В окуляре — Плеяды, семь искр в кучке. На треноге бумажка: «Не сбивать! Ждём комету. А.»",
+  "en": "The telescope looks up through the glass ridge, straight to the zenith. In the eyepiece the Pleiades, seven sparks in a cluster. A slip on the tripod: \"Don't knock it! Waiting for a comet. A.\"",
+  "ja": "望遠鏡はガラスの棟越しに真上を向いている。接眼レンズにはすばる、七つの火花のかたまり。三脚に紙。「動かさないで！彗星待ち。A」。"
+ },
+ "city.t2.scope.cloud": {
+  "ru": "В окуляре только облако, подсвеченное городом. Ананья пометила в тетради: «Облачно. Слушала дождь». Ты тоже немного слушаешь.",
+  "en": "The eyepiece shows only a cloud lit by the town. Ananya has noted in her book: \"Cloudy. Listened to the rain.\" You listen a little too.",
+  "ja": "接眼レンズには町の明かりに照らされた雲だけ。アナニャのノートに「曇り。雨を聞いた」。君も少し耳をすます。"
+ },
+ "city.t2.scope.day": {
+  "ru": "Днём телескоп закрыт крышкой с наклейкой-солнцем и надписью: «В солнце не смотреть! Совсем! Метте, это тебе».",
+  "en": "By day the telescope has its cap on, with a sun sticker and the words: \"Never look at the sun! Never! Mette, that means you.\"",
+  "ja": "昼の望遠鏡にはふたがしてある。太陽のシールと「太陽は絶対に見ないこと！絶対！メッテ、あなたのことよ」。"
+ },
+ "city.t2.scope.night": {
+  "ru": "Ночь, но небо мутное. В окуляре дрожит одна яркая точка — Юпитер, и рядом, если очень постараться, две луны.",
+  "en": "Night, but the sky is hazy. One bright point trembles in the eyepiece, Jupiter, and beside it, if you try very hard, two moons.",
+  "ja": "夜だが空はかすんでいる。接眼レンズに明るい点がひとつ揺れている。木星だ。よく見ると、そばに衛星が二つ。"
+ },
+ "city.t2.p.nookplants": {
+  "ru": "E — посмотреть на горшки в закутке",
+  "en": "E — look at the pots in the nook",
+  "ja": "E：小部屋の鉢を見る"
+ },
+ "city.t2.nookplants.1": {
+  "ru": "Под самым стеклом живут горшки, которым нужно больше всех солнца: кактус Ананьи, папоротник Тибо и монстера, которую Метте считает своей сестрой.",
+  "en": "Right under the glass live the pots that want the most sun: Ananya's cactus, Thibault's fern and the monstera that Mette counts as her sister.",
+  "ja": "ガラスのすぐ下には日差しがいちばん要る鉢が住んでいる。アナニャのサボテン、ティボーのシダ、メッテが妹だと思っているモンステラ。"
+ },
+ "city.t2.nookplants.snow": {
+  "ru": "Стекло над горшками засыпано снегом, и в закутке стоит синий полумрак. Монстера терпит.",
+  "en": "The glass over the pots is buried in snow, and the nook sits in blue half-light. The monstera bears it.",
+  "ja": "鉢の上のガラスは雪に埋もれ、小部屋は青い薄明かり。モンステラはじっと耐えている。"
+ },
+ "city.t2.pt.living": {
+  "ru": "Кубические дома: жилой этаж Дубовиков",
+  "en": "Cube Houses: the Duboviks' living level",
+  "ja": "キューブハウス：ドゥボヴィク家のリビング階"
+ },
+ "city.t2.pt.bedroom": {
+  "ru": "Кубические дома: спальни Дубовиков",
+  "en": "Cube Houses: the Duboviks' bedrooms",
+  "ja": "キューブハウス：ドゥボヴィク家の寝室"
+ },
+ "city.t2.pt.nook": {
+  "ru": "Кубические дома: закуток под коньком",
+  "en": "Cube Houses: the nook under the ridge",
+  "ja": "キューブハウス：棟の下の小部屋"
+ },
+ "city.coll.cube_homes.b_starlings": {
+  "ru": "Скворцы над крышами (Б)",
+  "en": "Starlings over the roofs, flat B",
+  "ja": "屋根の上のムクドリ(B)"
+ },
+ "city.coll.cube_homes.b_starlings.hint": {
+  "ru": "куб Дубовиков: бинокль на скамье у окна",
+  "en": "the Duboviks' cube: the binoculars on the window bench",
+  "ja": "ドゥボヴィク家の立方体：窓辺のベンチの双眼鏡"
+ },
+ "city.coll.cube_homes.b_scope": {
+  "ru": "Телескоп под коньком (Б)",
+  "en": "The telescope under the ridge, flat B",
+  "ja": "棟の下の望遠鏡(B)"
+ },
+ "city.coll.cube_homes.b_scope.hint": {
+  "ru": "куб Дубовиков: закуток под стеклянным коньком",
+  "en": "the Duboviks' cube: the nook under the glass ridge",
+  "ja": "ドゥボヴィク家の立方体：ガラスの棟の下の小部屋"
  }
 }

@@ -35,6 +35,16 @@
   "en": "{0} and {1} stand side by side in the sky, nearly touching. In truth hundreds of millions of kilometres lie between them.",
   "ja": "{0}と{1}が空で並んでいる。ほとんど触れそうだ。ほんとうは何億キロも離れているのに。"
  },
+ "journal.sky.eye_comet_west": {
+  "ru": "Говорят, к Солнцу вернулась комета Энке. Глазом её не увидеть, но в телескоп — можно: вечером, как стемнеет, низко на западе.",
+  "en": "They say Comet Encke has come back to the sun. Too faint for the eye, but a telescope will show it: in the evening once it is dark, low in the west.",
+  "ja": "エンケ彗星が太陽のそばに戻ってきたらしい。目では見えないけれど、望遠鏡なら見える。夜、暗くなったら西の低いところ。"
+ },
+ "journal.sky.eye_comet_east": {
+  "ru": "Говорят, к Солнцу вернулась комета Энке. Глазом её не увидеть, но в телескоп — можно: под утро, перед рассветом, низко на востоке.",
+  "en": "They say Comet Encke has come back to the sun. Too faint for the eye, but a telescope will show it: before dawn, low in the east.",
+  "ja": "エンケ彗星が太陽のそばに戻ってきたらしい。目では見えないけれど、望遠鏡なら見える。明け方、東の低いところ。"
+ },
  "sky.eye.say.meteor": {
   "ru": "Падающая звезда!",
   "en": "A shooting star!",
@@ -154,5 +164,15 @@
   "ru": "Десять падающих звёзд и один спутник. Небо по ночам, оказывается, совсем не неподвижное.",
   "en": "Ten shooting stars and one satellite. The night sky, it turns out, is not still at all.",
   "ja": "流れ星十個と人工衛星ひとつ。夜空は、ちっとも止まっていなかった。"
+ },
+ "dev.action.sky.meteors": {
+  "ru": "Небо: метеоры десять в минуту / как по модели неба",
+  "en": "Sky: meteors ten a minute / the sky model's rate",
+  "ja": "空：流星を一分に十個／空のモデルどおり"
+ },
+ "dev.action.sky.satellite": {
+  "ru": "Небо: спутник пролетает сейчас",
+  "en": "Sky: a satellite passes now",
+  "ja": "空：いま人工衛星が通る"
  }
 }

@@ -49,6 +49,8 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudCinema, STATGROUP_Tickables); }
 	virtual bool IsTickable() const override { return Running >= 0; }
+	/** Ticks through the pause menu too: the film is paused with the game and goes on with it. */
+	virtual bool IsTickableWhenPaused() const override { return Running >= 0; }
 
 	/**
 	 * A session of Act at Plot starts for the hero (seated: on a hall seat). True: the newsreel runs now and the caller holds its
@@ -94,8 +96,12 @@ private:
 	double LastProgress = 0.0;
 	float PlayedShare = 0.f;
 	int32 Caption = -2;          // the lecturer's line shown (-1 none, -2 the card)
+	/** The language the caption was last written in. */
+	FString CaptionLang;
 	bool bSeatedRun = false;
 	bool bLooseRun = false;
+	/** The film was paused because the game is (the pause menu): played on when the game is. */
+	bool bPausedWithGame = false;
 	uint64 StartFrame = 0;
 	FVector StartAt = FVector::ZeroVector;
 

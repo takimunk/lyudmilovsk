@@ -115,5 +115,7 @@ private:
 	TPimplPtr<AtonLab::FLabState> Lab;
 	TWeakObjectPtr<ALyudLabTerminal> Aimed;
 	bool bPrompt = false;
+	/** The language the prompt was written in. */
+	FString PromptLanguage;
 	float ScopeTimer = 0.f;
 };

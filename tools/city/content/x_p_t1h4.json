@@ -1,5 +1,5 @@
 {
- "_doc": "Capsule cluster, plot P-T1H4, second pass (blender/city/buildings/capsule_cluster.py): the four bridges (benches, planters, a lantern with its switch, views by hour and weather, a wind chime, a weather vane), the house boards and post boxes of the cores, and the radio amateur's studio (station log text that grows by game day, QSL cards, Morse key mini-game, antenna tuner, headphones, kettle with tea). Quest home_okafor_cq builds on home_okafor. Strings: strings/x_p_t1h4.json.",
+ "_doc": "Capsule cluster, plot P-T1H4, second pass (blender/city/buildings/capsule_cluster.py): the four bridges (benches, planters, a lantern with its switch, views by hour and weather, a wind chime, a weather vane), the house boards and post boxes of the cores, and the radio amateur's studio (station log text that grows by game day, QSL cards, Morse key mini-game, antenna tuner, headphones, kettle with tea). Quest home_okafor_cq builds on home_okafor. Strings: strings/x_p_t1h4.json. Round 3: the second set tuned by the hour (t1h4_dial), the night DX at the rotator box (t1h4_dx: three far stations only after 22), soldering iron, cupboard, Gunnar's photo and note of the day, the cat on bridge A-B 1, the washing on bridge B-C 1, four shut doors of real neighbours (door_1_03 Acosta, 2_03 Zhuravleva, 3_05 Tadesse, 4_03 Tehrani); quest home_okafor_dx.",
  "acts": {
   "t1h4_view1": {
    "like": "look_view",
@@ -419,6 +419,377 @@
      ]
     }
    ]
+  },
+  "t1h4_dial": {
+   "prompt": "city.t1h4.p.dial",
+   "minutes": 3,
+   "pose": "sit",
+   "any_hour": true,
+   "sound": "radio_tune",
+   "collect": "okafor_radio/dial",
+   "lines": [
+    {
+     "k": "city.t1h4.dial.dawn",
+     "h": [
+      5,
+      8
+     ]
+    },
+    {
+     "k": "city.t1h4.dial.morn",
+     "h": [
+      8,
+      12
+     ]
+    },
+    {
+     "k": "city.t1h4.dial.noon",
+     "h": [
+      12,
+      17
+     ]
+    },
+    {
+     "k": "city.t1h4.dial.eve",
+     "h": [
+      17,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h4.dial.late",
+     "h": [
+      21,
+      24
+     ]
+    },
+    {
+     "k": "city.t1h4.dial.night",
+     "h": [
+      0,
+      5
+     ]
+    },
+    {
+     "k": "city.t1h4.dial.sun",
+     "d": "sun",
+     "h": [
+      9,
+      13
+     ]
+    },
+    {
+     "k": "city.t1h4.dial.storm",
+     "weather": "rain"
+    }
+   ]
+  },
+  "t1h4_dx": {
+   "prompt": "city.t1h4.p.dx",
+   "minutes": 20,
+   "any_hour": true,
+   "sound": "morse_beep",
+   "lines": [
+    {
+     "k": "city.t1h4.dx.day1",
+     "h": [
+      5,
+      20
+     ]
+    },
+    {
+     "k": "city.t1h4.dx.day2",
+     "h": [
+      5,
+      20
+     ]
+    },
+    {
+     "k": "city.t1h4.dx.dusk",
+     "h": [
+      20,
+      22
+     ]
+    },
+    {
+     "k": "city.t1h4.dx.n1",
+     "h": [
+      22,
+      5
+     ],
+     "collect": "okafor_radio/dx_kamchatka"
+    },
+    {
+     "k": "city.t1h4.dx.n2",
+     "h": [
+      22,
+      5
+     ],
+     "collect": "okafor_radio/dx_lighthouse"
+    },
+    {
+     "k": "city.t1h4.dx.n3",
+     "h": [
+      22,
+      5
+     ],
+     "collect": "okafor_radio/dx_antarctic"
+    },
+    {
+     "k": "city.t1h4.dx.fog",
+     "weather": "fog",
+     "h": [
+      22,
+      5
+     ]
+    }
+   ]
+  },
+  "t1h4_solder": {
+   "prompt": "city.t1h4.p.solder",
+   "minutes": 15,
+   "any_hour": true,
+   "sound": "steam_hiss",
+   "lines": [
+    "city.t1h4.solder.1",
+    "city.t1h4.solder.2",
+    "city.t1h4.solder.3"
+   ]
+  },
+  "photo_okafor": {
+   "prompt": "city.act.photo.prompt",
+   "minutes": 1,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    "city.home_photo.okafor.1",
+    "city.home_photo.okafor.2"
+   ]
+  },
+  "note_okafor": {
+   "prompt": "city.act.note.prompt",
+   "minutes": 0,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    "city.home_note.okafor.1",
+    "city.home_note.okafor.2",
+    "city.home_note.okafor.3",
+    "city.home_note.okafor.4",
+    "city.home_note.okafor.5",
+    "city.home_note.okafor.6",
+    "city.home_note.okafor.7"
+   ]
+  },
+  "t1h4_cat": {
+   "prompt": "city.t1h4.p.cat",
+   "minutes": 1,
+   "any_hour": true,
+   "sound": "purr",
+   "lines": [
+    "city.t1h4.cat.1",
+    "city.t1h4.cat.2",
+    {
+     "k": "city.t1h4.cat.n",
+     "h": [
+      22,
+      6
+     ]
+    },
+    {
+     "k": "city.t1h4.cat.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.t1h4.cat.snow",
+     "weather": "snow"
+    }
+   ]
+  },
+  "t1h4_line": {
+   "prompt": "city.t1h4.p.line",
+   "minutes": 1,
+   "any_hour": true,
+   "sound": "wind_soft",
+   "lines": [
+    "city.t1h4.line.1",
+    {
+     "k": "city.t1h4.line.mon",
+     "d": "mon"
+    },
+    {
+     "k": "city.t1h4.line.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.t1h4.line.sun",
+     "weather": "clear"
+    },
+    {
+     "k": "city.t1h4.line.n",
+     "h": [
+      21,
+      6
+     ]
+    }
+   ]
+  },
+  "t1h4_d103": {
+   "like": "look_misc",
+   "prompt": "city.t1h4.p.listen",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t1h4.acosta.1"
+    },
+    {
+     "k": "city.t1h4.acosta.m",
+     "h": [
+      5,
+      9
+     ]
+    },
+    {
+     "k": "city.t1h4.acosta.d",
+     "h": [
+      9,
+      17
+     ]
+    },
+    {
+     "k": "city.t1h4.acosta.e",
+     "h": [
+      17,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h4.acosta.n",
+     "h": [
+      21,
+      5
+     ]
+    }
+   ]
+  },
+  "t1h4_d203": {
+   "like": "look_misc",
+   "prompt": "city.t1h4.p.listen",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t1h4.zhuravleva.1"
+    },
+    {
+     "k": "city.t1h4.zhuravleva.m",
+     "h": [
+      5,
+      9
+     ]
+    },
+    {
+     "k": "city.t1h4.zhuravleva.d",
+     "h": [
+      9,
+      17
+     ]
+    },
+    {
+     "k": "city.t1h4.zhuravleva.e",
+     "h": [
+      17,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h4.zhuravleva.n",
+     "h": [
+      21,
+      5
+     ]
+    }
+   ]
+  },
+  "t1h4_d305": {
+   "like": "look_misc",
+   "prompt": "city.t1h4.p.listen",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t1h4.tadesse.1"
+    },
+    {
+     "k": "city.t1h4.tadesse.m",
+     "h": [
+      5,
+      9
+     ]
+    },
+    {
+     "k": "city.t1h4.tadesse.d",
+     "h": [
+      9,
+      17
+     ]
+    },
+    {
+     "k": "city.t1h4.tadesse.e",
+     "h": [
+      17,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h4.tadesse.n",
+     "h": [
+      21,
+      5
+     ]
+    }
+   ]
+  },
+  "t1h4_d403": {
+   "like": "look_misc",
+   "prompt": "city.t1h4.p.listen",
+   "minutes": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.t1h4.tehrani.1"
+    },
+    {
+     "k": "city.t1h4.tehrani.m",
+     "h": [
+      5,
+      9
+     ]
+    },
+    {
+     "k": "city.t1h4.tehrani.d",
+     "h": [
+      9,
+      17
+     ]
+    },
+    {
+     "k": "city.t1h4.tehrani.e",
+     "h": [
+      17,
+      21
+     ]
+    },
+    {
+     "k": "city.t1h4.tehrani.n",
+     "h": [
+      21,
+      5
+     ]
+    }
+   ]
   }
  },
  "rules": {
@@ -484,6 +855,39 @@
   },
   "P-T1H4/studio_kettle": {
    "act": "t1h4_kettle"
+  },
+  "P-T1H4/door_1_03": {
+   "act": "t1h4_d103"
+  },
+  "P-T1H4/door_2_03": {
+   "act": "t1h4_d203"
+  },
+  "P-T1H4/door_3_05": {
+   "act": "t1h4_d305"
+  },
+  "P-T1H4/door_4_03": {
+   "act": "t1h4_d403"
+  },
+  "P-T1H4/studio_dial": {
+   "act": "t1h4_dial"
+  },
+  "P-T1H4/studio_rotator": {
+   "act": "t1h4_dx"
+  },
+  "P-T1H4/studio_solder": {
+   "act": "t1h4_solder"
+  },
+  "P-T1H4/studio_photo": {
+   "act": "photo_okafor"
+  },
+  "P-T1H4/studio_note": {
+   "act": "note_okafor"
+  },
+  "P-T1H4/br_ab1_cat": {
+   "act": "t1h4_cat"
+  },
+  "P-T1H4/br_bc1_line": {
+   "act": "t1h4_line"
   }
  },
  "texts": {
@@ -524,7 +928,11 @@
     "qsl_reykjavik",
     "qsl_kyoto",
     "morse",
-    "tea"
+    "tea",
+    "dial",
+    "dx_kamchatka",
+    "dx_lighthouse",
+    "dx_antarctic"
    ]
   }
  },
@@ -568,6 +976,49 @@
      ],
      "reward": {
       "rubles": 25
+     }
+    }
+   ]
+  },
+  {
+   "id": "home_okafor_dx",
+   "kind": "side",
+   "start_on": {
+    "event": "do",
+    "target": "t1h4_dial"
+   },
+   "stages": [
+    {
+     "id": "beam",
+     "objectives": [
+      {
+       "id": "beam",
+       "event": "do",
+       "target": "t1h4_dx"
+      }
+     ]
+    },
+    {
+     "id": "note",
+     "objectives": [
+      {
+       "id": "note",
+       "event": "do",
+       "target": "note_okafor"
+      }
+     ]
+    },
+    {
+     "id": "tea",
+     "objectives": [
+      {
+       "id": "tea",
+       "event": "do",
+       "target": "t1h4_kettle"
+      }
+     ],
+     "reward": {
+      "rubles": 20
      }
     }
    ]

@@ -74,6 +74,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> LineMat;
 	double EndsAt = 0.0;
 	float Clock = 0.f;
+	/** The player's camera, found once (asked every tick for the far/near tick rate). */
+	TWeakObjectPtr<class APlayerCameraManager> PlayerCam;
 	FVector SeaDir = FVector(1.0, 0.0, 0.0);
 };
 

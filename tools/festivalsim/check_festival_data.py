@@ -225,5 +225,27 @@ check(all(("MU_" + t) in music_imported or t in sound_ids for t in want),
       "the festival music (MU_festival_1, MU_festival_2) is imported or listed in audio/sounds.json (%d pending)" % len([t for t in want if "MU_" + t not in music_imported]),
       [t for t in want if "MU_" + t not in music_imported and t not in sound_ids])
 
+# ---- every holiday's four voices (docs/festivals.md "Every holiday's voices"): fv_<id>_bring, _grump, _kid, _elder in
+# tools/barks/lines/*.txt, each said only on that festival
+BARKS = os.path.join(ROOT, "tools", "barks", "lines")
+voice_fest = {}
+for name in sorted(os.listdir(BARKS)):
+    if name.endswith(".txt"):
+        cur = None
+        for line in open(os.path.join(BARKS, name), encoding="utf-8"):
+            hm = re.match(r"\[(fv_[a-z0-9_]+)\]", line)
+            if hm:
+                cur = hm.group(1)
+                voice_fest[cur] = None
+            elif cur and line.startswith("festival"):
+                voice_fest[cur] = line.split("=", 1)[1].strip()
+            elif line.startswith("["):
+                cur = None
+need = ["fv_%s_%s" % (i, k) for i in ids for k in ("bring", "grump", "kid", "elder")]
+check(all(n in voice_fest for n in need), "every festival has its four voices (fv_<id>_bring/_grump/_kid/_elder) in tools/barks/lines",
+      [n for n in need if n not in voice_fest])
+check(all(voice_fest[n] == n[3:n.rindex("_")] for n in need if n in voice_fest), "each festival voice is said on its own festival",
+      [n for n in need if n in voice_fest and voice_fest[n] != n[3:n.rindex("_")]])
+
 print(("%d of %d checks FAILED" % (fails, checks)) if fails else "all ok (%d checks)" % checks)
 sys.exit(1 if fails else 0)

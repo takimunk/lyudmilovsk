@@ -515,7 +515,16 @@ namespace LyudKite
 					Force -= Across * (0.5 * Q * Dot(E, Across));
 				}
 				K.Lift = Q * Cl;
-				Force += L * (Q * Cl) + W * (Q * Cd);
+				// (never thrown in one step faster than the air that throws it: the light delta, spinning, fed its own speed
+				// back into the air over it until the explicit step blew up, hundreds of m/s in a frame, and the tether
+				// read that as a pull past the line's strength: the line "snapped" and the kite was lost)
+				FVec Aero = L * (Q * Cl) + W * (Q * Cd);
+				const double AeroDv = Length(Aero) * H / Mass;
+				if (AeroDv > 0.5 * Va)
+				{
+					Aero = Aero * (0.5 * Va / AeroDv);
+				}
+				Force += Aero;
 			}
 		}
 		// the tail and the sail's own drag on its motion across the line

@@ -1,0 +1,11 @@
+{
+ "id": "door_bell",
+ "kind": "sfx",
+ "file": "audio/sfx/rounds/door_bell_02.wav",
+ "generator": "tools/rounds_sounds.py",
+ "seed": 8102,
+ "seconds": 2.7,
+ "sha256": "73640a9b22075b841f6c1620e5af1f463a70730464cb75f2ddf2f22d90ecf6db",
+ "loop": false,
+ "license": "Procedural (tools/rounds_sounds.py); released by the project under CC BY 4.0."
+}

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds and runs the cable-car metro outside the engine (tools/transportsim/transportsim.cpp). Run from anywhere.
 #   tools/transportsim/run.sh test        behaviour checks on Content/Transport/network_built.json
-#   tools/transportsim/run.sh town        the stations' day: station_life.json's trips, the rota, the wind stop
+#   tools/transportsim/run.sh town        the stations' day: station_life.json's trips, the rota, the wind stop, the
+#                                         halls' moods and poses (no seated clip at a standing place)
 #   tools/transportsim/run.sh board       Aton as the club's front door: the departures board, the counter's line, the
 #                                         usual, the lost and found, the travel card (docs/front_door.md)
 set -e

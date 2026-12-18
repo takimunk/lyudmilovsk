@@ -4,6 +4,7 @@
 
 #include "GardenModel.h"
 #include "../People/MiniJson.h"
+#include "../People/PeopleManners.h"
 #include "../Weather/WeatherModel.h"
 #include "../Weather/WindModel.h"
 #include "City/LyudCityThings.h"
@@ -468,7 +469,10 @@ void ULyudGarden::Tick(float DeltaTime)
 	}
 	if (NeighbourBody)
 	{
-		NeighbourBody->Drive(NeighbourStand, NeighbourYaw, EPersonPose::Shovel, 0, 0.f, 0.f, DeltaTime, false);
+		// bent over her bed weeding (the town's own "weed" manner, no prop): Shovel was the winter's snow pusher, an orange
+		// scraper in her hands in summer and the pushing walk played on the spot
+		NeighbourBody->SetManner((uint8)LyudPeople::EManner::Weed, 0, (float)GetWorld()->GetTimeSeconds(), -1.f, false, nullptr, nullptr);
+		NeighbourBody->Drive(NeighbourStand, NeighbourYaw, EPersonPose::Stand, 0, 0.f, 0.f, DeltaTime, false);
 		AdviceClock -= DeltaTime;
 		if (AdviceClock <= 0.f && Hero && FVector::Dist2D(Hero->GetActorLocation(), NeighbourStand) < AdviceNear)
 		{
@@ -490,7 +494,9 @@ void ULyudGarden::Tick(float DeltaTime)
 			PromptClock = 0.12f;
 			TickPrompt(PC);
 		}
-		if (Prompt != EPrompt::None && ANpcTalkDirector::UsePressed(PC))
+		// only while the garden's line is the one showing: another line up over it (a talk offer, a fruit pick-up) has that press
+		const ULyudInventoryUI* LineUI = ULyudInventoryUI::Get(this);
+		if (Prompt != EPrompt::None && (!LineUI || LineUI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 		{
 			Act(PC);
 		}
@@ -913,13 +919,16 @@ int32 ULyudGarden::CellInView(const FVector& Eye, const FVector& Dir) const
 
 void ULyudGarden::SetPrompt(EPrompt Kind, const FText& Text)
 {
-	if (Kind == Prompt && Text.EqualTo(PromptText))
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	// the same line: put back only when another prompt (a door, a bench) took the slot meanwhile and has let it go, else
+	// the bed's or the barrel's line stayed gone until it changed
+	if (Kind == Prompt && Text.EqualTo(PromptText) && (Kind == EPrompt::None || !UI || UI->GetPromptOwner()))
 	{
 		return;
 	}
 	Prompt = Kind;
 	PromptText = Text;
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Kind == EPrompt::None ? FText::GetEmpty() : Text);
 	}
@@ -933,7 +942,7 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 	const ULyudCityThings* City = World ? ULyudCityThings::Get(World) : nullptr;
 	const ULyudLetters* Letters = World ? ULyudLetters::Get(World) : nullptr;
 	const ULyudFriends* Friends = World ? ULyudFriends::Get(World) : nullptr;
-	const bool bCalm = Hero && UI && UI->CanOpen(true) && !Hero->IsOnBike() && !(City && City->HasModeUp())
+	const bool bCalm = Hero && UI && UI->CanOpen(true) && !Hero->IsOnBike() && !Hero->IsLeadingBike() && !(City && City->HasModeUp())
 		&& !(Letters && (Letters->IsOffering() || Letters->HasModeUp())) && !(Friends && (Friends->IsOffering() || Friends->HasModeUp()));
 	// a door in view takes E: the bed, the board, the barrel and the scales step aside
 	const ULyudDoorSubsystem* Doors = World ? ULyudDoorSubsystem::Get(World) : nullptr;
@@ -1039,7 +1048,6 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 	float Coldest, Hottest;
 	Soon(Coldest, Hottest);
 	const LyudGarden::FCell& C = Model->Bed.Cells[(size_t)Cell];
-	const FString Crop = LyudText::Get(TEXT("garden.crop.") + LyudStr::Str(C.Crop)).ToString();
 	const TCHAR* Key = nullptr;
 	switch (Model->Need(Cell, Coldest, Hottest))
 	{
@@ -1068,6 +1076,27 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 	{
 		Key = TEXT("garden.prompt.compost");
 	}
+	// the same cell said the same way as last pass (the usual case while he stands looking at it): the line kept, not
+	// formatted again (8 times a second)
+	const int32 St = LyudGarden::Stage(C);
+	const uint32 Look = Key ? 0u : (1u | (uint32)(C.Water > 0.6f ? 0 : (C.Water > 0.3f ? 1 : 2)) << 1
+		| (uint32)(C.Weeds > 0.6f ? 2 : (C.Weeds > 0.25f ? 1 : 0)) << 3 | (Model->Bed.bCovered ? 1u : 0u) << 5 | (uint32)(St + 1) << 6);
+	const uint32 CropCrc = FCrc::MemCrc32(C.Crop.data(), (int32)C.Crop.size());
+	const FString& Lang = LyudText::Language();
+	if (Prompt == EPrompt::Cell && CellMemo.Cell == Cell && CellMemo.Key == Key && CellMemo.Look == Look && CellMemo.Crop == CropCrc
+		&& CellMemo.Lang == Lang)
+	{
+		const FText Same = PromptText;
+		SetPrompt(EPrompt::Cell, Same);
+		PromptCell = Key ? Cell : -1;
+		return;
+	}
+	CellMemo.Cell = Cell;
+	CellMemo.Key = Key;
+	CellMemo.Look = Look;
+	CellMemo.Crop = CropCrc;
+	CellMemo.Lang = Lang;
+	const FString Crop = LyudText::Get(TEXT("garden.crop.") + LyudStr::Str(C.Crop)).ToString();
 	if (Key)
 	{
 		SetPrompt(EPrompt::Cell, LyudText::Get(Key, { FStringFormatArg(Crop) }));
@@ -1087,7 +1116,6 @@ void ULyudGarden::TickPrompt(APlayerController* PC)
 	{
 		Soil += TEXT(" ") + LyudText::Get(TEXT("garden.cover.down")).ToString();
 	}
-	const int32 St = LyudGarden::Stage(C);
 	const FString Stage = LyudText::Get(St < 0 ? TEXT("garden.stage.0") : *FString::Printf(TEXT("garden.stage.%d"), St)).ToString();
 	SetPrompt(EPrompt::Cell, LyudText::Get(TEXT("garden.prompt.look"), { FStringFormatArg(
 		LyudText::Get(TEXT("garden.look.crop"), { FStringFormatArg(Crop), FStringFormatArg(Stage), FStringFormatArg(Soil) }).ToString()) }));
@@ -1409,7 +1437,6 @@ void ULyudGarden::TickSow(APlayerController* PC)
 		return;
 	}
 	// a language switched in the menu redraws the open page (the notice or the seeds) in the new one
-	static FString SowPageLang;
 	if (SowPageLang != LyudText::Language())
 	{
 		const bool bFirst = SowPageLang.IsEmpty();
@@ -1558,7 +1585,8 @@ void ULyudGarden::TickNeighbour(float DeltaTime)
 		}
 		ANpcBody::ReleaseModel(this, ModelName);      // the body holds it now
 		Life->SetPresentedExternally(NeighbourId, true);
-		NeighbourBody->Drive(NeighbourStand, NeighbourYaw, EPersonPose::Shovel, 1, 0.f, 0.f, DeltaTime, true);
+		// (on her feet where she works: transit 1 is sitting down, a seat's clip and its 30 cm lead for a frame)
+		NeighbourBody->Drive(NeighbourStand, NeighbourYaw, EPersonPose::Stand, 0, 0.f, 0.f, DeltaTime, true);
 		AdviceClock = 4.f;
 		LastAdvice.Reset();
 		NeighbourSay(Pick(TEXT("line.garden.hello"), 3, LastAdvice, (uint32)Today()));

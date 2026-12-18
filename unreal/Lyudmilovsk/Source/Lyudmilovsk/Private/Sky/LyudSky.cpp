@@ -2,6 +2,7 @@
 
 #include "Sky/LyudSunActivity.h"
 #include "Sky/LyudSunset.h"
+#include "SkyEventsModel.h"
 
 #include "Weather/LyudGrade.h"
 #include "Weather/LyudWeather.h"
@@ -828,8 +829,19 @@ void ALyudSky::UpdateSkyMaterial()
 		ActivityFlare = Activity->Update(SkyMID, Now, SunRotationDays, NoonSpin);
 	}
 	UpdateSkyFog();
+	// x, w: the real moon's libration in longitude and latitude (docs/sky_events.md): Europa's face nods and turns through
+	// the month as the moon's does, seen best in the telescope. It changes by under a degree a day: asked again only
+	// when the shown time has moved a quarter of an hour (or jumped).
+	const double LibDay = LyudEphemeris::DayNumber(ShownUtc());
+	if (FMath::Abs(LibDay - LibrationDay) > 0.01)
+	{
+		LibrationDay = LibDay;
+		const LyudSkyEvents::FMoon RealMoon = LyudSkyEvents::Moon(LibDay);
+		LibrationLonRad = FMath::DegreesToRadians(float(RealMoon.LibrationLonDeg));
+		LibrationLatRad = FMath::DegreesToRadians(float(RealMoon.LibrationLatDeg));
+	}
 	// z: Europa's phase law over Lommel-Seeliger, the same factor its light takes (UpdateSky)
-	SkyMID->SetVectorParameterValue(LyudSkyNames().MoonLook, FLinearColor(0.f, MoonNightHalo, MoonLawFactor, 0.f));
+	SkyMID->SetVectorParameterValue(LyudSkyNames().MoonLook, FLinearColor(LibrationLonRad, MoonNightHalo, MoonLawFactor, LibrationLatRad));
 
 	const float Day = SmoothStep01(-6.f, 6.f, (float)SunPos.AltitudeDeg);
 	const float NightK = CVarNightLight.GetValueOnGameThread();

@@ -24,5 +24,7 @@
  "bells": "sail_bell_double",
  "crowd_loop": "rest_room",
  "MU_festival": "rest_music",
- "north_river": "sail_hull_chuckle"
+ "north_river": "sail_hull_chuckle",
+ "door_bell": "lift_ding",
+ "paper_land": "food_wrap"
 }

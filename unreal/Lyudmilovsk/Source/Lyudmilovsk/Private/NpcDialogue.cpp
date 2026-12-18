@@ -1,5 +1,6 @@
 #include "NpcDialogue.h"
 #include "LyudSlate.h"
+#include "Audio/LyudSoundscape.h"
 #include "UI/LyudQuests.h"
 
 #include "Birds/BirdPawn.h"
@@ -77,6 +78,10 @@ void UNpcDialogueSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	if (ULyudSaveSubsystem* Saves = Collection.InitializeDependency<ULyudSaveSubsystem>())
 	{
 		Saves->RegisterSaveObject(TEXT("NpcDialogue"), this);
+		// this outlives the level: a new game (and a load, before the save's counts go in) starts with nobody met, not with
+		// the talks of the game left
+		Saves->OnNewGame.AddWeakLambda(this, [this]() { TalkCounts.Reset(); });
+		Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { TalkCounts.Reset(); });
 	}
 }
 
@@ -714,7 +719,7 @@ bool ANpcTalkDirector::InSight(const FVector& From, const FVector& To, const AAc
 
 bool ANpcTalkDirector::CanTalkTo(const FNpc& Npc, const FVector& Head, const FVector& CamLoc, const FVector& CamDir) const
 {
-	if (!IsThere(Npc))
+	if (!IsThere(Npc) || (HeldBack.IsValid() && Npc.Actor.Get() == HeldBack.Get()))
 	{
 		return false;
 	}
@@ -905,7 +910,11 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 	// walked away mid-sentence
 	if (TalkingIndex != INDEX_NONE)
 	{
-		UpdateLineText();
+		// (a language switch shows at once; the same line's words are not looked up again every frame)
+		if (LineTextLanguage != LyudText::Language())
+		{
+			UpdateLineText();
+		}
 		const FNpc& Npc = People[TalkingIndex];
 		const bool bOwner = Cast<ABoothOwner>(Npc.Actor.Get()) != nullptr;
 		const APawn* Pawn = PC->GetPawn();
@@ -997,9 +1006,10 @@ bool ANpcTalkDirector::UsePressed(const APlayerController* PC, bool bOverTarget)
 
 void ANpcTalkDirector::UpdateLineText()
 {
-	// every frame, so a language switch shows at once
+	// on each new line, and again when the language was switched (Tick)
 	const FNpcLines* Info = Dialogue()->Find(People[TalkingIndex].Id);
 	const FNpcLine& Line = Lines[LineIndex];
+	LineTextLanguage = LyudText::Language();
 	View->bHeroSpeaks = Line.bHero;
 	View->Speaker = LyudText::Get(Line.bHero ? FString(TEXT("ui.talk.you")) : Info->NameKey);
 	View->Text = LyudText::Get(Line.Key);
@@ -1014,7 +1024,10 @@ void ANpcTalkDirector::ShowLine()
 	UE_LOG(LogTemp, Log, TEXT("NpcDialogue: line %d/%d %s"), LineIndex + 1, Lines.Num(), *Lines[LineIndex].Key);
 	if (USoundBase* Sound = LyudText::LoadVoice(Lines[LineIndex].Key))
 	{
-		Voice = UGameplayStatics::SpawnSound2D(this, Sound);
+		// at the player's volume sliders, as the soundscape plays a voice (PlayVoiceAt): spawned straight, the line was
+		// spoken at full level with the volume turned down
+		const ULyudSoundscapeSubsystem* VoiceScape = ULyudSoundscapeSubsystem::Get(this);
+		Voice = UGameplayStatics::SpawnSound2D(this, Sound, VoiceScape ? VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f);
 		// warmed when the talk began: the sound component holds it from here
 		LyudText::CoolVoice(this, Lines[LineIndex].Key);
 		// the person's lips move with the line (tools/lipsync.py curves, People/LyudBodyAnim.h)

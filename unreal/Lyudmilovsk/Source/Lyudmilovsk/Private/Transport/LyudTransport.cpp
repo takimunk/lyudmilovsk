@@ -261,10 +261,6 @@ bool ULyudTransportSubsystem::Start(UWorld& World)
 	N->bReuseRiders = true;
 	Net = MoveTemp(N);
 	LyudTransit::SetActive(this);
-	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&World))
-	{
-		Saves->OnBeforeSave.AddUObject(this, &ULyudTransportSubsystem::OnBeforeSave);
-	}
 	// a level built before the network had world_mesh's placeholder cable car: hide it
 	for (TActorIterator<AStaticMeshActor> It(&World); It; ++It)
 	{
@@ -300,9 +296,8 @@ void ULyudTransportSubsystem::SaveRiderAshore(ULyudSaveGame* Save)
 {
 	// The cabins are not saved (a loaded game starts them at their stands), so a hero saved aboard was put back in the
 	// air where the cabin had been and fell off the rope. He is saved on the platform his cabin stands at or goes to next.
-	const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-	const AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
-	if (!Save || !Hero || !Net || !Cableway || RidingCabin < 0 || RidingCabin >= SimNum(Net->Cabins))
+	// (The one hook that moves him: the save holds a player whatever pawn he plays now, a bird flown from the cabin too.)
+	if (!Save || !Save->bHasPlayer || !Net || !Cableway || RidingCabin < 0 || RidingCabin >= SimNum(Net->Cabins))
 	{
 		return;
 	}
@@ -332,6 +327,10 @@ void ULyudTransportSubsystem::SaveRiderAshore(ULyudSaveGame* Save)
 		return;
 	}
 	const FTransform Spot = Cableway->WaitSpot(Station, C.Line, 0);
+	if (Spot.GetLocation().IsNearlyZero())
+	{
+		return;     // the station not built
+	}
 	Save->PlayerTransform = FTransform(Spot.GetRotation(), Spot.GetLocation() + FVector(0.f, 0.f, 100.f));
 	Save->ControlRotation = Spot.Rotator();
 }
@@ -1020,15 +1019,17 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 	{
 		if (!Seen.Contains(It.Key()))
 		{
+			// (only a rider whose body was made was counted as shown: one whose model was still loading, or who has none,
+			// has an entry here too, and its let-go took the count of the hall's body of the same person)
 			if (AActor* B = It.Value().Get())
 			{
 				B->Destroy();
-			}
-			const int32 Rider = It.Key() - LT::FStationLife::Base;
-			if (People && SimValid(Life->Riders, Rider))
-			{
-				const int32 Pid = People->FindPerson(UTF8_TO_TCHAR(Life->Riders[Rider].Key.c_str()));
-				PresentPerson(Pid, false);
+				const int32 Rider = It.Key() - LT::FStationLife::Base;
+				if (People && SimValid(Life->Riders, Rider))
+				{
+					const int32 Pid = People->FindPerson(UTF8_TO_TCHAR(Life->Riders[Rider].Key.c_str()));
+					PresentPerson(Pid, false);
+				}
 			}
 			It.RemoveCurrent();
 		}
@@ -1091,6 +1092,11 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		if (ViewTimer <= 0.f && RidingCabin >= 0 && Net->Cabins[RidingCabin].State == LT::ECabinState::Moving)
 		{
 			Announce(RidingCabin, ViewWhat, -1);
+			ViewWhat = NAME_None;      // (Announce let go of its warm hold)
+		}
+		else if (ViewTimer <= 0.f)
+		{
+			DropView();      // a short stretch: arrived before it was said
 		}
 	}
 	WarmNextAnnouncement();
@@ -1395,6 +1401,7 @@ void ULyudTransportSubsystem::HandleEvents()
 						LyudText::CoolVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *LyudStr::Str(Net->Stations[WarmedNext].Id)));
 					}
 					WarmedNext = -1;
+					DropView();      // the last stretch's line, if it never came to be said
 					if (SimValid(Net->Stations, E.Station))
 					{
 						ViewWhat = FName(*FString::Printf(TEXT("view_%s_%s"), *LyudStr::Str(Net->Stations[E.Station].Id), *LyudStr::Str(Net->Stations[Next].Id)));
@@ -1477,6 +1484,18 @@ void ULyudTransportSubsystem::WarmNextAnnouncement()
 	{
 		LyudText::WarmVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *LyudStr::Str(Net->Stations[Want].Id)));
 	}
+}
+
+void ULyudTransportSubsystem::DropView()
+{
+	// the view's line was warmed at the departure; not said, it is let go here (held, it stayed in memory till the level
+	// ended: one more voice for every short stretch and every ride left before the 20 s were up)
+	if (!ViewWhat.IsNone())
+	{
+		LyudText::CoolVoice(this, FString::Printf(TEXT("line.transport.%s.1"), *ViewWhat.ToString()));
+		ViewWhat = NAME_None;
+	}
+	ViewTimer = 0.f;
 }
 
 void ULyudTransportSubsystem::Announce(int32 Cabin, FName What, int32 Station)
@@ -1586,7 +1605,7 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 			}
 		}
 		RidingCabin = In;
-		ViewTimer = 0.f;      // the last ride's "on the left you see" is not said in the next cabin
+		DropView();      // the last ride's "on the left you see" is not said in the next cabin
 	}
 	else if (!bAway && In >= 0 && Net->FindRider(LT::PlayerId) < 0 && Net->Cabins[In].AtStop >= 0 && Net->Cabins[In].State != LT::ECabinState::Moving
 		&& Net->Time > Net->Cabins[In].DwellUntil - 1.0)
@@ -1703,8 +1722,13 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	}
 	PromptRefresh -= DeltaTime;
 	// a language switch rewrites the text too (the key alone doesn't change)
-	const bool bLangChanged = PromptLang != LyudText::Language();
-	if (Want != PromptShown || bLangChanged || (Want.X != PNone && PromptRefresh <= 0.f))
+	// (only while the line is ours or the slot is free: another prompt up meanwhile keeps it, ours comes back in the new
+	// words once it lets go)
+	const UObject* CabinLineOwner = UI->GetPromptOwner();
+	const bool bLangChanged = PromptLang != LyudText::Language() && (CabinLineOwner == this || !CabinLineOwner);
+	// (the refresh puts the line back only once the slot is free: taking it back from another prompt that is up
+	// made the two trade the slot four times a second)
+	if (Want != PromptShown || bLangChanged || (Want.X != PNone && PromptRefresh <= 0.f && !UI->GetPromptOwner()))
 	{
 		if (Want != PromptShown || bLangChanged)
 		{
@@ -1762,47 +1786,6 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	{
 		OpenDiagram(PanelStation);
 	}
-}
-
-void ULyudTransportSubsystem::OnBeforeSave(ULyudSaveGame* Save)
-{
-	if (!Save || !Save->bHasPlayer || !Net || !Cableway || RidingCabin < 0 || RidingCabin >= SimNum(Net->Cabins))
-	{
-		return;
-	}
-	const LT::FCabin& C = Net->Cabins[RidingCabin];
-	if (C.Line < 0 || C.Line >= SimNum(Net->Lines) || Net->Lines[C.Line].Stops.empty())
-	{
-		return;
-	}
-	const LT::FLine& L = Net->Lines[C.Line];
-	// the stop it stands at, else the nearest along the rope (round the loop either way)
-	int32 Station = C.AtStop >= 0 && C.AtStop < (int32)L.Stops.size() ? L.Stops[C.AtStop].Station : -1;
-	if (Station < 0)
-	{
-		float BestD = 1e30f;
-		for (const LT::FStop& St : L.Stops)
-		{
-			const float Along = FMath::Abs(St.S - C.S);
-			const float D = L.Length > 0.f ? FMath::Min(Along, L.Length - Along) : Along;
-			if (D < BestD)
-			{
-				BestD = D;
-				Station = St.Station;
-			}
-		}
-	}
-	if (Station < 0)
-	{
-		return;
-	}
-	const FTransform Spot = Cableway->WaitSpot(Station, C.Line, 0);
-	if (Spot.GetLocation().IsNearlyZero())
-	{
-		return;     // the station not built
-	}
-	Save->PlayerTransform = FTransform(Save->PlayerTransform.GetRotation(), Spot.GetLocation() + FVector(0, 0, 100.f), Save->PlayerTransform.GetScale3D());
-	Save->ControlRotation = Spot.Rotator();
 }
 
 bool ULyudTransportSubsystem::TestRide(FName From, FName To)

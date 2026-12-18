@@ -430,8 +430,10 @@ void ULyudUnderwaterSubsystem::UpdateCollection(ALyudSea* Sea, const FVector& Ey
 	Drift += EyeCurrent * 0.01f * Dt;
 	for (int32 K = 0; K < 3; K++) if (FMath::Abs(Drift[K]) > 1000.0) Drift[K] -= FMath::Sign(Drift[K]) * 1400.0;
 	const float T = float(FMath::Fmod(Clock, 3600.0));
-	UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("Current"), FLinearColor(EyeCurrent.X * 0.01f, EyeCurrent.Y * 0.01f, EyeCurrent.Z * 0.01f, Turb));
-	UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("CurrentDrift"), FLinearColor(Drift.X, Drift.Y, Drift.Z, T));
+	// the parameters' names made once (this runs every frame round the water)
+	static const FName CurrentParam(TEXT("Current")), CurrentDriftParam(TEXT("CurrentDrift")), EyeParamName(TEXT("Eye"));
+	UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, CurrentParam, FLinearColor(EyeCurrent.X * 0.01f, EyeCurrent.Y * 0.01f, EyeCurrent.Z * 0.01f, Turb));
+	UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, CurrentDriftParam, FLinearColor(Drift.X, Drift.Y, Drift.Z, T));
 	float Light = 1.f;
 	if (const ALyudSky* Sky = FindSky())
 	{
@@ -439,7 +441,7 @@ void ULyudUnderwaterSubsystem::UpdateCollection(ALyudSea* Sea, const FVector& Ey
 	}
 	// the light fades with depth too (the water takes it in a few metres)
 	const float EyeDepthM = FMath::Max(Level - Eye.Z, 0.f) * 0.01f;
-	UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, TEXT("Eye"), FLinearColor(bUnder ? 1.f : 0.f, EyeDepthM, Level, Light * FMath::Exp(-EyeDepthM * 0.12f)));
+	UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, EyeParamName, FLinearColor(bUnder ? 1.f : 0.f, EyeDepthM, Level, Light * FMath::Exp(-EyeDepthM * 0.12f)));
 }
 
 ALyudSky* ULyudUnderwaterSubsystem::FindSky()

@@ -135,11 +135,18 @@ void ALyudSouthSpot::SetAwake(bool bInAwake, bool bInNear)
 
 void ALyudSouthSpot::SetPrompt(int32 Mode)
 {
-	if (Mode == Prompted)
+	// (written again when the language was switched while it is up: it stayed in the old one)
+	// (and once the one slot came free after a door or another prompt took it: the line was gone for good while E still
+	// worked; not taken back while the other line is up, or the two would trade the slot every frame. A language switch
+	// rewrites it only while it is still ours)
+	const ULyudInventoryUI* OwnerUI = ULyudInventoryUI::Get(this);
+	const UObject* LineOwner = OwnerUI ? OwnerUI->GetPromptOwner() : nullptr;
+	if (Mode == Prompted && (Mode == 0 || (LineOwner && (LineOwner != this || PromptedLanguage == LyudText::Language()))))
 	{
 		return;
 	}
 	Prompted = Mode;
+	PromptedLanguage = LyudText::Language();
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		const TCHAR* Key = IsSeat() ? (Mode == 1 ? TEXT("ui.south.sit") : TEXT("ui.south.stand"))
@@ -150,7 +157,7 @@ void ALyudSouthSpot::SetPrompt(int32 Mode)
 
 bool ALyudSouthSpot::Use(AHeroCharacter* H)
 {
-	if (!H || bUsing || H->IsSeated() || H->IsOnBike())
+	if (!H || bUsing || H->IsSeated() || H->IsOnBike() || H->IsLeadingBike())
 	{
 		return false;
 	}
@@ -262,14 +269,16 @@ void ALyudSouthSpot::Tick(float DeltaTime)
 		return;
 	}
 	const bool bClose = Dist < Reach && FMath::Abs(Feet.Z - Here.Z) < 160.0;
-	bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && SouthSpotClaimNearest(this, Dist);
+	bool bMine = bClose && !bScreen && !H->IsSeated() && !H->IsOnBike() && !H->IsLeadingBike() && SouthSpotClaimNearest(this, Dist);
 	// a door in view takes E (the bird hide's): no seat offered then, or one press opens it and sits him down
 	if (const ULyudDoorSubsystem* Doors = bMine ? ULyudDoorSubsystem::Get(this) : nullptr; Doors && Doors->DoorInView())
 	{
 		bMine = false;
 	}
 	SetPrompt(bMine ? 1 : 0);
-	if (bMine && ANpcTalkDirector::UsePressed(PC))
+	// only while the spot's line is the one showing: another line up over it (a talk offer, a bench) has that press, or one E
+	// did that and sat him down / put him at the viewer unseen
+	if (bMine && !(UI && !UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		Use(H);
 	}

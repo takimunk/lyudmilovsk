@@ -435,6 +435,11 @@
   "en": "In the morning both leave on the same train. On Gromov's plate is a napkin rocket, and under it a note: \"Launch authorised. P. I.\" On her chair Sonya has left some rosin and sheet music marked: \"For whoever takes my seat. You may play at five.\"",
   "ja": "朝、二人は同じ列車で帰った。グロモフさんの皿にはナプキンのロケット、その下にメモ。「発射を許可する。P・I」。ソーニャの椅子には松やにと楽譜が残っていて、「私の席に座る人へ。五時なら弾いていい」と書いてある。"
  },
+ "city.san.tg.here": {
+  "ru": "Громов с Соней за своим столом. Он засекает, сколько заваривается чай, она отбивает пальцами такт по скатерти. Мне молча пододвигают стакан: режим у нас общий.",
+  "en": "Gromov and Sonya at their table. He times how long the tea takes to brew; she taps out a beat on the tablecloth. Without a word they push a glass towards me: we share a regime.",
+  "ja": "グロモフとソーニャがいつもの席にいる。彼はお茶が出るまでの時間を計り、彼女はテーブルクロスの上で指でリズムを刻む。二人は黙って僕にコップを寄せてくれる。日課はみんな一緒だ。"
+ },
  "city.san.tg.after": {
   "ru": "Стол у окна. Салфетки снова сложены как у всех, домиком, но официантка одну по-прежнему складывает ракетой: «Привыкла». На часах в столовой ровно столько, сколько надо.",
   "en": "The table by the window. The napkins are folded like everyone else's again, as little houses, but the waitress still folds one into a rocket: \"Habit.\" The dining-room clock shows exactly the right time.",
@@ -484,6 +489,11 @@
   "ru": "Уезжают они вместе, с одним чемоданом на двоих. В шахматном углу расставлена позиция тридцать третьего хода, и записка: «Для следующего заезда. Ничья. Кто предложил — не важно. Б. Т., Н. С.». Ниже другой рукой: «Предложил я».",
   "en": "They leave together, with one suitcase between them. In the chess corner the position after move thirty-three is set up, with a note: \"For the next intake. A draw. Who offered it doesn't matter. B. T., N. S.\" Below, in a different hand: \"I offered it.\"",
   "ja": "二人はスーツケース一つを二人で持って帰った。チェスコーナーには三十三手目の局面が並べてあり、メモがある。「次の入所者へ。引き分け。どちらが申し出たかは重要でない。B・T、N・S」。その下に別の筆跡で「申し出たのは私だ」"
+ },
+ "city.san.tf.here": {
+  "ru": "Тамм и Сазонов за соседним столом. Спорят вполголоса, ход за ходом, не переставая есть. Завидев меня, оба разом замолкают: судья пришёл.",
+  "en": "Tamm and Sazonov at the next table, arguing under their breath, move by move, without stopping eating. When they see me both fall silent at once: the arbiter is here.",
+  "ja": "隣のテーブルにタムとサゾーノフ。食べる手を止めずに、一手ずつ小声で言い争っている。僕を見ると二人ともぴたりと黙る。審判のお出ましだ。"
  },
  "city.san.tf.after": {
   "ru": "Соседний стол опустел. Официантка говорит, что без них в столовой слишком тихо, и иногда нарочно роняет ложку. В шахматном углу всё ещё стоит та ничья.",
@@ -614,5 +624,90 @@
   "ru": "Выписан с диагнозом «практически здоров». Диплом с короной лежит в кармане и почему-то греет. Наверное, это «Янтарная».",
   "en": "Discharged with the diagnosis \"practically healthy\". The diploma with the crown sits in my pocket and somehow keeps me warm. Yantarnaya, probably.",
   "ja": "「ほぼ健康」の診断で退所した。王冠の修了証がポケットの中でなぜか温かい。たぶん「ヤンタルナヤ」のせいだ。"
+ },
+ "city.san.tw.levin.1": {
+  "ru": "За столом у окна Левины из Мурманска. Аркадий Семёнович смотрит на море так, будто ждёт, что оно затрещит. Тамара Павловна объясняет: «Сорок лет водил ледоколы. Тёплой воде не доверяет».",
+  "en": "The Levins from Murmansk have the window table. Arkady Semyonovich watches the sea as if waiting for it to crack. Tamara Pavlovna explains: \"Forty years on icebreakers. He doesn't trust warm water.\"",
+  "ja": "窓際の席にはムルマンスクから来たレーヴィン夫妻。アルカージーさんは、今にも割れる音がするのを待つように海を見ている。タマーラさんが説明してくれる。「四十年、砕氷船に乗っていたの。温かい水は信用しないのよ」"
+ },
+ "city.san.tw.levin.2": {
+  "ru": "Тамара Павловна отбивает по скатерти вальс и говорит, что рояль в холле расстроен, но честный. Аркадий Семёнович с гордостью смотрит на часы: вечером она играет.",
+  "en": "Tamara Pavlovna taps a waltz on the tablecloth and says the lobby piano is out of tune but honest. Arkady Semyonovich glances at his watch with pride: tonight she plays.",
+  "ja": "タマーラさんはテーブルクロスの上でワルツを指で叩き、ロビーのピアノは調子が狂っているけれど正直な音だと言う。アルカージーさんは誇らしげに時計を見る。今夜、彼女が弾くのだ。"
+ },
+ "city.san.tw.kovalchuk.1": {
+  "ru": "За столом у окна Ковальчуки из Иркутска. Лидия Петровна, проводница, первым делом разносит всем чай, и мне тоже, в подстаканнике. «Привычка, — говорит Ася. — Никто не жалуется».",
+  "en": "The Kovalchuks from Irkutsk have the window table. Lidia Petrovna, a train conductor, first brings everyone tea, me too, in a glass holder. \"Habit,\" says Asya. \"Nobody complains.\"",
+  "ja": "窓際の席にはイルクーツクから来たコワリチュク家の二人。車掌のリディヤさんは、まずみんなにお茶を配る。僕にも、ホルダー付きのグラスで。「習慣なの」とアーシャ。「誰も文句は言わないよ」"
+ },
+ "city.san.tw.kovalchuk.2": {
+  "ru": "Ася раскладывает на салфетке плоские камешки и спрашивает, сколько блинчиков я умею пускать. Бабушка делает вид, что не знает, почему у внучки такой тяжёлый чемодан.",
+  "en": "Asya lays out flat pebbles on her napkin and asks how many skips I can manage. Her grandmother pretends not to know why the girl's suitcase is so heavy.",
+  "ja": "アーシャはナプキンの上に平たい小石を並べ、僕に水切りで何回跳ねさせられるかと聞く。おばあさんは、孫のスーツケースがなぜこんなに重いのか知らないふりをしている。"
+ },
+ "city.san.tc.krylova.1": {
+  "ru": "За соседним столом Зинаида Крылова из Вологды и Раиса Абдуллина из Казани. Зинаида Фёдоровна узнаёт меня по голосу раньше, чем я сажусь: «Соединяю!» Раиса Ринатовна снимает с меня мерки одним взглядом.",
+  "en": "At the next table, Zinaida Krylova from Vologda and Raisa Abdullina from Kazan. Zinaida knows me by my voice before I sit down: \"Putting you through!\" Raisa takes my measurements with a single glance.",
+  "ja": "隣のテーブルにはヴォログダのジナイーダ・クルィロワさんとカザンのライーサ・アブドゥリナさん。ジナイーダさんは僕が座る前から声で分かる。「おつなぎします！」ライーサさんは一目で僕の寸法を測ってしまう。"
+ },
+ "city.san.tc.krylova.2": {
+  "ru": "Раиса Ринатовна показывает под столом белый лоскут: через год золотая свадьба, и платье будет. Зинаида Фёдоровна прислушивается к залу: ищет один голос, который двадцать лет звонил в Мурманск.",
+  "en": "Under the table Raisa shows me a scrap of white cloth: their golden wedding is in a year, and there will be a dress. Zinaida listens to the room, searching for one voice that rang Murmansk for twenty years.",
+  "ja": "ライーサさんがテーブルの下で白い布切れを見せてくれる。一年後は金婚式、ドレスを作るのだ。ジナイーダさんは食堂のざわめきに耳を澄ます。二十年ムルマンスクに電話していた、ある声を探して。"
+ },
+ "city.san.tc.beketov.1": {
+  "ru": "За соседним столом Юрий Бекетов из Норильска и Харуо Мацумото из Отару. Бекетов щурится на солнце, как на чудо: дома у него полярная ночь. Мацумото слушает, как идут часы в столовой, и одобрительно кивает.",
+  "en": "At the next table, Yuri Beketov from Norilsk and Haruo Matsumoto from Otaru. Beketov squints at the sun as if at a miracle: at home it is polar night. Matsumoto listens to the dining-room clock and nods his approval.",
+  "ja": "隣のテーブルにはノリリスクのユーリー・ベケトフさんと小樽の松本春雄さん。ベケトフさんは奇跡でも見るように太陽に目を細める。故郷は今、極夜なのだ。松本さんは食堂の時計の音に耳を傾け、満足げにうなずく。"
+ },
+ "city.san.tc.beketov.2": {
+  "ru": "Мацумото возвращает Бекетову его часы: «Отставали на одну полярную ночь. Больше не отстают». Бекетов надевает их и впервые за неделю не торопится к закату.",
+  "en": "Matsumoto hands Beketov back his watch: \"It was slow by one polar night. Not any more.\" Beketov puts it on and for the first time in a week doesn't hurry off to the sunset.",
+  "ja": "松本さんがベケトフさんに時計を返す。「極夜ひとつ分遅れていました。もう大丈夫です」。ベケトフさんはそれを腕にはめ、この一週間で初めて夕日へと急がない。"
+ },
+ "city.san.sl.levin": {
+  "ru": "Место Левина. У тарелки бинокль и таблица приливов, сложенная вчетверо. Сижу и ловлю себя на том, что прислушиваюсь, не трещит ли лёд.",
+  "en": "Levin's place. Binoculars by the plate and a tide table folded in four. I sit and catch myself listening for the ice to crack.",
+  "ja": "レーヴィンさんの席。皿のそばに双眼鏡と、四つ折りの潮汐表。座っていると、氷の割れる音に耳を澄ましている自分に気づく。"
+ },
+ "city.san.sl.levina": {
+  "ru": "Место Тамары Левиной. Под блюдцем ноты, и над каждым тактом, где рояль врёт, карандашная пометка.",
+  "en": "Tamara Levina's place. Sheet music under the saucer, with a pencil mark over every bar where the piano is out of tune.",
+  "ja": "タマーラ・レーヴィナさんの席。受け皿の下に楽譜があり、ピアノの音が狂う小節ごとに鉛筆の印がついている。"
+ },
+ "city.san.sl.lidia": {
+  "ru": "Место Лидии Ковальчук. Подстаканник, начищенный до блеска, и запасной пакетик чая в салфетке: вдруг кому-то в столовой не хватит.",
+  "en": "Lidia Kovalchuk's place. A glass holder polished to a shine and a spare teabag wrapped in a napkin, in case someone in the dining room goes without.",
+  "ja": "リディヤ・コワリチュクさんの席。ぴかぴかに磨いたグラスホルダーと、ナプキンに包んだ予備のティーバッグ。食堂で誰かの分が足りなかった時のために。"
+ },
+ "city.san.sl.asya": {
+  "ru": "Место Аси. На стуле плоский камешек. Снимаю его, сажусь, а вставая кладу обратно: он явно стоит в очереди в чемодан.",
+  "en": "Asya's place. A flat pebble on the chair. I move it, sit, and put it back when I get up: it is clearly queuing for the suitcase.",
+  "ja": "アーシャの席。椅子の上に平たい小石がある。どけて座り、立つ時に元に戻す。どう見てもスーツケース行きの順番待ちだ。"
+ },
+ "city.san.sl.krylova": {
+  "ru": "Место Зинаиды Крыловой. Блокнот с именами, у каждого пометка: «низкий», «смеётся», «кашляет в трубку». Голоса, а не лица.",
+  "en": "Zinaida Krylova's place. A notebook of names, each with a note beside it: \"deep\", \"laughs\", \"coughs into the receiver\". Voices, not faces.",
+  "ja": "ジナイーダ・クルィロワさんの席。名前を書き並べた手帳があり、それぞれに「低い声」「よく笑う」「受話器に咳をする」と書き添えてある。顔ではなく、声の帳面だ。"
+ },
+ "city.san.sl.abdullina": {
+  "ru": "Место Раисы Абдуллиной. У тарелки свёрнутый сантиметр, в салфетке булавка. Сажусь прямо, как на примерке.",
+  "en": "Raisa Abdullina's place. A tape measure coiled by the plate and a pin in the napkin. I sit up straight, as if at a fitting.",
+  "ja": "ライーサ・アブドゥリナさんの席。皿のそばに巻いた巻き尺、ナプキンには待ち針。仮縫いの時みたいに、背筋を伸ばして座る。"
+ },
+ "city.san.sl.beketov": {
+  "ru": "Место Юрия Бекетова. Стул развёрнут к окну, к закату. На подоконнике шахтёрская лампа, которая здесь не нужна.",
+  "en": "Yuri Beketov's place. The chair is turned to the window, towards the sunset. A miner's lamp lies on the windowsill, of no use here.",
+  "ja": "ユーリー・ベケトフさんの席。椅子は窓のほう、夕日の方角に向けてある。窓辺には、ここでは要らない鉱山用のランプ。"
+ },
+ "city.san.sl.matsumoto": {
+  "ru": "Место Харуо Мацумото. На сложенном платке часовая лупа, а рядом с ножом, строго параллельно, крошечная отвёртка.",
+  "en": "Haruo Matsumoto's place. A watchmaker's loupe on a folded handkerchief, and a tiny screwdriver laid exactly parallel to the knife.",
+  "ja": "松本春雄さんの席。たたんだハンカチの上に時計職人のルーペ、ナイフとぴったり平行に小さなドライバーが置いてある。"
+ },
+ "city.san.seat.free": {
+  "ru": "Свободное место, накрытое для того, кто приедет следующим поездом. Салфетка сложена как у всех: характер ей ещё никто не придал.",
+  "en": "An empty place, laid for whoever comes on the next train. The napkin is folded like everyone else's: nobody has given it a character yet.",
+  "ja": "空いた席。次の列車で来る誰かのために支度してある。ナプキンはみんなと同じたたみ方だ。まだ誰も、それに個性を与えていない。"
  }
 }

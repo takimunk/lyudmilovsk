@@ -11,7 +11,9 @@
 //   - what the hero is looking at and whether it counts as an observation (in the field, sharp, enough power, dark
 //     enough, held for a moment), and the log those observations go into;
 //   - the faint field stars (a hash of the equatorial sky, so they turn with it and are the same every night);
-//   - small pictures of the planets as the eyepiece shows them.
+//   - small pictures of the planets as the eyepiece shows them;
+//   - a periodic comet, 2P/Encke, on its Keplerian orbit (perihelion 10 February 2027, every 3.3 years): a fuzzy head
+//     and a short tail away from the sun, in the evening twilight of late January 2027 at about the eighth magnitude.
 //
 // Angles are degrees. Azimuth is the compass bearing (north through east). "Day" is Schlyter's day number: days since
 // 2000 January 0.0 UT (LyudEphemeris::DayNumber gives the same).
@@ -23,9 +25,9 @@
 
 namespace LyudScope
 {
-	enum class EBody : uint8_t { Moon, Venus, Mars, Jupiter, Saturn, Num };
+	enum class EBody : uint8_t { Moon, Venus, Mars, Jupiter, Saturn, Comet, Num };
 
-	/** "moon", "venus", "mars", "jupiter", "saturn". */
+	/** "moon", "venus", "mars", "jupiter", "saturn", "comet". */
 	const char* BodyId(EBody Body);
 
 	struct FBody
@@ -53,6 +55,9 @@ namespace LyudScope
 		double RingTiltDeg = 0.0;
 		/** Jupiter: the turn of its clouds (the Great Red Spot rides it), 0..360. */
 		double SpinDeg = 0.0;
+		/** The comet: its tail's length in the sky, degrees (it points away from the sun: opposite BrightLimbDeg); its
+		 *  head's width is DiameterArcsec. */
+		double TailDeg = 0.0;
 		/** Jupiter's Io, Europa, Ganymede and Callisto in its equatorial radii: X toward west, Y toward north; not seen
 		 *  while one crosses the disk or is behind it. */
 		double MoonX[4] = { 0.0, 0.0, 0.0, 0.0 };
@@ -156,6 +161,7 @@ namespace LyudScope
 		MoonCrescent, MoonQuarter, MoonGibbous, MoonFull,
 		Venus, VenusPhase, Mars, Jupiter, JupiterMoons, Saturn, SaturnRing,
 		Sunspots, Aurora, Noctilucent,
+		Comet,
 		Num
 	};
 
@@ -288,6 +294,25 @@ namespace LyudScope
 	 *  turns the picture by the bright limb's angle), the equator level (Jupiter with its belts and the spot, Saturn with
 	 *  the ring at its tilt). */
 	void Draw(EBody Body, const FBody& B, int Size, FImage& Out);
+
+	/** The comet's picture: how many head widths across (its head in the middle, the tail to the left edge, the sun's side
+	 *  to the right as Venus' and Mars' pictures are drawn). Draw and the engine's eyepiece take the same number. */
+	double CometPictureOverDisk(const FBody& Comet);
+
+	/** The comet's orbit: perihelion distance AU, eccentricity, the angles (J2000 ecliptic) and the perihelion's day number. */
+	struct FCometOrbit
+	{
+		double Q = 0.3393;
+		double E = 0.8471;
+		double IncDeg = 11.35;
+		double NodeDeg = 334.20;
+		double PeriDeg = 187.28;
+		double PeriDay = 0.0;
+		/** Total magnitude: H + 5 log10(distance from us) + K log10(distance from the sun). */
+		double H = 11.5;
+		double K = 10.0;
+	};
+	const FCometOrbit& Comet();
 
 	/** A number that changes when the picture would (so the engine redraws its texture only then). */
 	uint32_t DrawKey(EBody Body, const FBody& B);

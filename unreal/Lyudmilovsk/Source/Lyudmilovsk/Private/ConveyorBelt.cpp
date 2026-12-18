@@ -1,5 +1,6 @@
 #include "ConveyorBelt.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -117,7 +118,9 @@ void AConveyorBelt::Tick(float DeltaSeconds)
 	else if (MotorSound)
 	{
 		const float Load = FMath::Abs(Speed) / MaxSpeed;
-		Motor->SetVolumeMultiplier(0.6f * Load);
+		// at the player's volume sliders (set every tick the belt runs, so a moved slider is heard at once)
+		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+		Motor->SetVolumeMultiplier(0.6f * Load * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
 		Motor->SetPitchMultiplier(0.8f + 0.6f * Load);
 		if (!Motor->IsPlaying())
 		{

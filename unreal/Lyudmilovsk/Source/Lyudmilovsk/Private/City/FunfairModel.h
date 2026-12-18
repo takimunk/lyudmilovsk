@@ -148,14 +148,15 @@ namespace LyudFunfair
 	/** The chains' damping ratio: a swing or two and it has settled. */
 	constexpr double ChainZeta = 0.22;
 
-	/** How far a chain swing's chair Chair hangs back from its flown-out line at game second T, radians: + trails behind the
-	 *  turning (as it speeds up), - swings ahead (as it slows down). A chair pulled round by its chain leans back by
-	 *  atan(a_t / g) while the crown speeds up (a_t: the tangential acceleration at the chair's radius) and forward while it
-	 *  slows down; it gets there as a pendulum would (each of the trapezoid's four corners is a damped pendulum's step), and
-	 *  what swing is left at the run's end dies within ChainSettle. At cruise each chair also sways a little (SwayDeg) at
-	 *  about its own period, out of step with its neighbours. A pure function of the second (the meshes and the residents
-	 *  in the chairs agree). Arm, Chain: metres. */
-	inline double ChainTrailRad(const FTurning& R, double T, double Arm, double Chain, int Chair, double SwayDeg = 1.2)
+	/** ChainTrailRad's radius, metres: the chair's at half the cruise (a ride's constant; whoever poses many chairs a frame
+	 *  works it out once and asks ChainTrailRadAt). */
+	inline double ChainTrailRadius(const FTurning& R, double Arm, double Chain)
+	{
+		return Arm + Chain * std::sin(FlyOutRad(CruiseDeg(R) * 0.5, Arm, Chain));
+	}
+
+	/** ChainTrailRad with its radius given (ChainTrailRadius). */
+	inline double ChainTrailRadAt(const FTurning& R, double T, double Radius, double Chain, int Chair, double SwayDeg = 1.2)
 	{
 		const double Run = R.Cycle.Run;
 		const double P = Phase(R.Cycle, T);
@@ -165,8 +166,7 @@ namespace LyudFunfair
 		}
 		const double Ramp = std::max(1e-3, std::min(R.Ramp, Run * 0.5));
 		const double W = CruiseDeg(R) * Pi / 180.0;
-		// the tangential acceleration at the radius it has half way up the ramp
-		const double Radius = Arm + Chain * std::sin(FlyOutRad(CruiseDeg(R) * 0.5, Arm, Chain));
+		// the tangential acceleration at the radius it has half way up the ramp (Radius)
 		const double Lean = std::atan(W / Ramp * Radius / Gravity);
 		const double W0 = std::sqrt(Gravity / std::max(0.1, Chain));
 		double A = Lean * (PendulumStep(P, W0, ChainZeta) - PendulumStep(P - Ramp, W0, ChainZeta)
@@ -183,6 +183,18 @@ namespace LyudFunfair
 			A *= 1.0 - E;
 		}
 		return A;
+	}
+
+	/** How far a chain swing's chair Chair hangs back from its flown-out line at game second T, radians: + trails behind the
+	 *  turning (as it speeds up), - swings ahead (as it slows down). A chair pulled round by its chain leans back by
+	 *  atan(a_t / g) while the crown speeds up (a_t: the tangential acceleration at the chair's radius) and forward while it
+	 *  slows down; it gets there as a pendulum would (each of the trapezoid's four corners is a damped pendulum's step), and
+	 *  what swing is left at the run's end dies within ChainSettle. At cruise each chair also sways a little (SwayDeg) at
+	 *  about its own period, out of step with its neighbours. A pure function of the second (the meshes and the residents
+	 *  in the chairs agree). Arm, Chain: metres. */
+	inline double ChainTrailRad(const FTurning& R, double T, double Arm, double Chain, int Chair, double SwayDeg = 1.2)
+	{
+		return ChainTrailRadAt(R, T, ChainTrailRadius(R, Arm, Chain), Chain, Chair, SwayDeg);
 	}
 
 	// --- the swing boats ---------------------------------------------------------------------------------------------

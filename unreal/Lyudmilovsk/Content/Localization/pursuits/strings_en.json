@@ -1,0 +1,7 @@
+{
+ "dev.group.pursuits": "Town life: pursuits",
+ "dev.action.pursuits.report": "What residents carry, and the circles (to the log)",
+ "dev.action.pursuits.feed": "The nearest resident goes to feed the birds",
+ "dev.action.pursuits.errand": "The nearest resident: bread first, then the birds",
+ "dev.action.pursuits.circle": "The nearest circle meets now"
+}

@@ -1,0 +1,703 @@
+{
+ "_doc": "Twin-cylinder house (P-T1H3, P-T3H1) second pass: the studio drum, the living drum, the Sunday sun. Russian is the source.",
+ "city.twin.p.light": {
+  "ru": "E — посмотреть, как падает свет из шестиугольников",
+  "en": "E — watch the light from the hexagons",
+  "ja": "E：六角窓の光を見る"
+ },
+ "city.twin.p.model": {
+  "ru": "E — сесть на табурет натурщика",
+  "en": "E — sit on the model's stool",
+  "ja": "E：モデル用の丸椅子に座る"
+ },
+ "city.twin.p.rinse": {
+  "ru": "E — вымыть кисти",
+  "en": "E — rinse the brushes",
+  "ja": "E：筆を洗う"
+ },
+ "city.twin.p.wash": {
+  "ru": "E — смыть глину с рук",
+  "en": "E — wash the clay off your hands",
+  "ja": "E：手の粘土を洗い流す"
+ },
+ "city.twin.p.sun": {
+  "ru": "E — посмотреть, как подвигается солнце",
+  "en": "E — see how the sun is coming on",
+  "ja": "E：太陽の絵の進み具合を見る"
+ },
+ "city.twin.p.brush": {
+  "ru": "E — попробовать кисть на пробной доске",
+  "en": "E — try a brush on the practice board",
+  "ja": "E：試し板で筆を試す"
+ },
+ "city.twin.p.pigments": {
+  "ru": "E — рассмотреть банки с пигментами",
+  "en": "E — look over the jars of pigment",
+  "ja": "E：顔料の瓶を眺める"
+ },
+ "city.twin.p.glaze": {
+  "ru": "E — рассмотреть кисти для глазури",
+  "en": "E — look at the glaze brushes",
+  "ja": "E：釉薬用の筆を見る"
+ },
+ "city.twin.p.wheel": {
+  "ru": "E — сесть за гончарный круг и попробовать",
+  "en": "E — sit at the potter's wheel and try",
+  "ja": "E：ろくろの前に座って試してみる"
+ },
+ "city.twin.p.kiln": {
+  "ru": "E — посмотреть на печь для обжига",
+  "en": "E — look at the kiln",
+  "ja": "E：焼き窯を見る"
+ },
+ "city.twin.p.clay": {
+  "ru": "E — посмотреть на полки с глиной",
+  "en": "E — look at the clay shelves",
+  "ja": "E：粘土の棚を見る"
+ },
+ "city.twin.p.rods": {
+  "ru": "E — посмотреть на удочки",
+  "en": "E — look at the fishing rods",
+  "ja": "E：釣り竿を見る"
+ },
+ "city.twin.p.kids": {
+  "ru": "E — посмотреть полку Эмилиано",
+  "en": "E — look at Emiliano's shelf",
+  "ja": "E：エミリアーノの棚を見る"
+ },
+ "city.twin.light.morning": {
+  "ru": "Утро: низкое солнце входит в восточные шестиугольники и кладёт на пол шестигранные пятна. Они ползут к мольберту, будто знают дорогу.",
+  "en": "Morning: the low sun comes in through the eastern hexagons and lays six-sided patches on the floor. They crawl toward the easel as if they knew the way.",
+  "ja": "朝。低い日差しが東の六角窓から入り、床に六角形の光を置いていく。光は道を知っているかのようにイーゼルへ這っていく。"
+ },
+ "city.twin.light.noon": {
+  "ru": "Полдень: верхние шестиугольники бросают на дальнюю стену соты. Мастерская похожа на улей, из которого все пчёлы улетели по делам.",
+  "en": "Midday: the upper hexagons throw a honeycomb onto the far wall. The studio feels like a beehive whose bees have all gone out on errands.",
+  "ja": "昼。上の六角窓が奥の壁に蜂の巣模様を落とす。蜂がみな用事で出払った巣箱のようなアトリエだ。"
+ },
+ "city.twin.light.evening": {
+  "ru": "Вечерний свет из западных шестиугольников: длинный, оранжевый, вытянутый ромбами через весь ковёр.",
+  "en": "Evening light through the western hexagons: long and orange, stretched into lozenges right across the rug.",
+  "ja": "西の六角窓からの夕方の光。長くオレンジ色で、敷物の上いっぱいにひし形に伸びている。"
+ },
+ "city.twin.light.night": {
+  "ru": "Ночь: шестиугольники тёмно-синие, в каждом своя звезда или свой фонарь. Изнутри дом — фонарь, вывернутый наизнанку.",
+  "en": "Night: the hexagons are dark blue, each with a star or a streetlamp of its own. From inside, the house is a lantern turned inside out.",
+  "ja": "夜。六角窓は濃い青で、それぞれに星か街灯がひとつずつ。内側から見ると、この家は裏返しのランタンだ。"
+ },
+ "city.twin.light.rain": {
+  "ru": "Дождь по шестиугольникам: у каждого окна свой ритм. Если считать, получается маленький оркестр.",
+  "en": "Rain on the hexagons: every window keeps its own rhythm. Count them and you have a little orchestra.",
+  "ja": "六角窓に雨。窓ごとにリズムが違う。数えてみると小さなオーケストラになる。"
+ },
+ "city.twin.light.snow": {
+  "ru": "В нижнем углу каждого шестиугольника налип снег. Окна похожи на глаза с белыми ресницами.",
+  "en": "Snow has settled in the lower corner of every hexagon. The windows look like eyes with white lashes.",
+  "ja": "どの六角窓も下の角に雪が積もっている。白いまつげの目のようだ。"
+ },
+ "city.twin.light.fog": {
+  "ru": "Туман: все шестиугольники светятся ровно, одного молочного цвета, как листы кальки.",
+  "en": "Fog outside: the hexagons glow evenly, all one milky colour, like sheets of tracing paper.",
+  "ja": "外は霧。六角窓はどれも同じ乳白色に均一に光り、トレーシングペーパーのようだ。"
+ },
+ "city.twin.light.winter": {
+  "ru": "Зимой солнце ходит низко и дотягивается до дальней стены: за день каждый шестиугольник получает свою очередь.",
+  "en": "In winter the sun stays low and reaches the far wall: in a day every hexagon gets its turn.",
+  "ja": "冬は太陽が低く、奥の壁まで届く。一日のうちに、どの六角窓にも順番が回ってくる。"
+ },
+ "city.twin.model.1": {
+  "ru": "Табурет натурщика вытерт до блеска посередине. Посиди тихо, и комната начнёт тебя рисовать.",
+  "en": "The model's stool is worn smooth in the middle. Sit still and the room begins to paint you.",
+  "ja": "モデル用の丸椅子は真ん中がすり減って光っている。じっと座っていると、部屋が自分を描きはじめる。"
+ },
+ "city.twin.model.2": {
+  "ru": "Отсюда видно то, что видели натурщики: изнанку мольберта, глаза художника над ней и часы.",
+  "en": "From here you see what the models saw: the back of the easel, the painter's eyes above it, and the clock.",
+  "ja": "ここからはモデルが見ていたものが見える。イーゼルの裏側と、その上の画家の目と、時計。"
+ },
+ "city.twin.model.3": {
+  "ru": "На полу мелом обведены ножки табурета. Кто-то очень заботился о позе.",
+  "en": "The stool's feet are outlined in chalk on the floor. Someone was very particular about the pose.",
+  "ja": "床に丸椅子の脚がチョークでなぞってある。誰かがポーズにとてもこだわっていたらしい。"
+ },
+ "city.twin.rinse.1": {
+  "ru": "Ультрамарин уходит в раковину завитками. Эмаль вокруг слива голубая навсегда: полвека полосканий.",
+  "en": "Ultramarine swirls down the sink. The enamel round the plughole is blue for good: half a century of rinsing.",
+  "ja": "ウルトラマリンが渦を巻いて流れていく。排水口のまわりのほうろうはもうずっと青い。半世紀分のすすぎだ。"
+ },
+ "city.twin.rinse.2": {
+  "ru": "Кусок хозяйственного мыла со следами щетины. Кисти здесь моют бережнее, чем руки.",
+  "en": "A bar of household soap with bristle marks in it. Brushes get washed here more gently than hands.",
+  "ja": "毛の跡がついた洗濯石けん。ここでは手よりも筆のほうがやさしく洗われる。"
+ },
+ "city.twin.rinse.cold": {
+  "ru": "Вода ледяная. Кистям всё равно, а вот пальцам нет.",
+  "en": "The water is icy. The brushes don't mind; the fingers do.",
+  "ja": "水は氷のように冷たい。筆は平気でも、指はそうはいかない。"
+ },
+ "city.twin.wash.1": {
+  "ru": "Сначала серая вода, потом прозрачная. Под раковиной ведро ловит шликер: глина не уходит в слив, она возвращается в бак.",
+  "en": "Grey water, then clear. A bucket under the sink catches the slip: clay doesn't go down the drain, it goes back into the bin.",
+  "ja": "灰色の水、それから澄んだ水。流しの下のバケツが泥しょうを受けている。粘土は排水口へは行かず、また粘土箱へ戻るのだ。"
+ },
+ "city.twin.wash.2": {
+  "ru": "Над краном табличка детской рукой: «СНАЧАЛА РУКИ. ПОТОМ КИТ».",
+  "en": "A sign over the tap in a child's hand: \"WASH HANDS. THEN WHALE.\"",
+  "ja": "蛇口の上に子どもの字の貼り紙。「まず手をあらう。それからクジラ」"
+ },
+ "city.twin.wash.cold": {
+  "ru": "Вода ледяная, глина въелась под ногти. Гончары, говорят, привыкают.",
+  "en": "The water is icy and the clay has got under the nails. Potters get used to it, they say.",
+  "ja": "水は冷たく、粘土は爪の間に入り込んでいる。陶工は慣れるものだそうだ。"
+ },
+ "city.twin.sun.mon.1": {
+  "ru": "Понедельник: холст снова белый, свежий грунт ещё пахнет мелом. Валентина уверена, что вчерашнее солнце соскоблила сама.",
+  "en": "Monday: the canvas is white again, the fresh ground still smells of chalk. Valentina is sure she scraped last week's sun off herself.",
+  "ja": "月曜日。キャンバスはまた真っ白で、塗りたての下地がまだチョークの匂いをさせている。先週の太陽は自分で削り落としたと、ワレンチナは思い込んでいる。"
+ },
+ "city.twin.sun.mon.2": {
+  "ru": "На подрамнике столбик дат карандашом, и все до одной — воскресенья. Сорок одно.",
+  "en": "On the stretcher a column of dates in pencil, and every one of them is a Sunday. Forty-one.",
+  "ja": "木枠に鉛筆で日付が縦に並んでいる。どれもみな日曜日だ。四十一個。"
+ },
+ "city.twin.sun.tue.1": {
+  "ru": "Море уже есть: нижняя половина холста, спокойная, серо-голубая. Над ним грунт пока голый. Для чего-то оставлено место.",
+  "en": "The sea is in: the lower half of the canvas, calm and grey-blue. Above it the ground is still bare. Room has been left for something.",
+  "ja": "海はもう描かれている。キャンバスの下半分、穏やかな灰青色。その上はまだ地のまま。何かのために場所が空けてある。"
+ },
+ "city.twin.sun.tue.2": {
+  "ru": "В пустом небе карандашный круг, стёртый и нарисованный чуть ниже. И ещё раз.",
+  "en": "A pencil circle in the empty sky, rubbed out and drawn again a little lower. And again.",
+  "ja": "空白の空に鉛筆の円。消されて、少し下に描き直されている。そしてまた。"
+ },
+ "city.twin.sun.thu.1": {
+  "ru": "Появилось бледное солнце, осторожное, цвета слабого чая. Рядом записка: «Робкое. Как я».",
+  "en": "A pale sun has appeared, cautious, the colour of weak tea. A note beside the easel: \"Shy. Like me.\"",
+  "ja": "薄い太陽が現れた。おずおずとした、薄い紅茶の色。イーゼルの横にメモ。「内気。わたしみたい」"
+ },
+ "city.twin.sun.thu.2": {
+  "ru": "Бледное солнце сдвинули на полпальца вправо. Старое место ещё просвечивает, как призрак.",
+  "en": "The pale sun has been moved half a finger to the right. Its old place still shows through, like a ghost.",
+  "ja": "薄い太陽が指半分ほど右へ動かされている。前の場所がまだ幽霊のように透けて見える。"
+ },
+ "city.twin.sun.sat.1": {
+  "ru": "Солнце теперь красное, с лучами, почти кричит над морем. Написано смело. Но в воскресенье вечером Валентина всегда говорит: «Ещё не то».",
+  "en": "The sun is red now, with rays, almost shouting over the sea. It's boldly done. But on Sunday evening Valentina always says: \"Not yet.\"",
+  "ja": "太陽はもう赤く、光線をまとって海の上でほとんど叫んでいる。大胆な筆だ。けれど日曜の夜、ワレンチナはいつも言う。「まだ違う」"
+ },
+ "city.twin.sun.sat.2": {
+  "ru": "На подрамнике новая дата карандашом, а под ней мельче: «Лучше. Всё ещё не то».",
+  "en": "A new date in pencil on the stretcher, and under it, smaller: \"Better. Still not it.\"",
+  "ja": "木枠に鉛筆の新しい日付。その下に小さく。「よくなった。でもまだ違う」"
+ },
+ "city.twin.brush.1": {
+  "ru": "Кисти Валентины стоят в банках с водой и скипидаром, черенками вверх, как букет.",
+  "en": "Valentina's brushes stand in jars of water and turps, handles up, like a bouquet.",
+  "ja": "ワレンチナの筆は水とテレピン油の瓶に、柄を上にして花束のように立っている。"
+ },
+ "city.twin.brush.2": {
+  "ru": "Рядом пробная доска: мазки всех цветов, один поверх другого. В углу кто-то вывел: «Гостям можно».",
+  "en": "Beside them the practice board: strokes of every colour, one over another. In the corner someone has written: \"Guests may.\"",
+  "ja": "そばに試し板。あらゆる色の筆跡が重なっている。隅に誰かが書いている。「お客さまもどうぞ」"
+ },
+ "city.twin.brush.title": {
+  "ru": "Мазок на пробной доске",
+  "en": "A stroke on the practice board",
+  "ja": "試し板にひと筆"
+ },
+ "city.twin.brush.s.board": {
+  "ru": "Доска для пробы кистей, вся в мазках. В углу ещё есть место.",
+  "en": "A board for trying brushes, covered in strokes. There's still room in the corner.",
+  "ja": "筆を試すための板は筆跡だらけ。隅にまだ余白がある。"
+ },
+ "city.twin.brush.s.pick": {
+  "ru": "Какую краску взять?",
+  "en": "Which colour?",
+  "ja": "どの色にする?"
+ },
+ "city.twin.brush.s.blue": {
+  "ru": "Ультрамарин",
+  "en": "Ultramarine",
+  "ja": "ウルトラマリン"
+ },
+ "city.twin.brush.s.ochre": {
+  "ru": "Охра",
+  "en": "Ochre",
+  "ja": "オーカー"
+ },
+ "city.twin.brush.s.yellow": {
+  "ru": "Кадмий жёлтый",
+  "en": "Cadmium yellow",
+  "ja": "カドミウムイエロー"
+ },
+ "city.twin.brush.s.blue.do": {
+  "ru": "Ультрамарин: цвет моря в октябре, говорит этикетка. Самая початая банка на столе.",
+  "en": "Ultramarine: the colour of the sea in October, says the label. The most used jar on the table.",
+  "ja": "ウルトラマリン。ラベルには「十月の海の色」。机の上でいちばん減っている瓶だ。"
+ },
+ "city.twin.brush.s.ochre.do": {
+  "ru": "Охра: песок, дюны, сухая трава. Тёплая, как ладонь.",
+  "en": "Ochre: sand, dunes, dry grass. Warm as a palm.",
+  "ja": "オーカー。砂、砂丘、枯れ草。手のひらのように温かい。"
+ },
+ "city.twin.brush.s.yellow.do": {
+  "ru": "Кадмий жёлтый, банка почти полная. На крышке: «Для солнца». Я взял чуть-чуть.",
+  "en": "Cadmium yellow, the jar almost full. On the lid: \"For the sun.\" I took just a little.",
+  "ja": "カドミウムイエローの瓶はほぼ満杯。ふたに「太陽用」。ほんの少しだけもらった。"
+ },
+ "city.twin.brush.s.load": {
+  "ru": "Набери краску: держи E и отпусти, пока не капнуло.",
+  "en": "Load the brush: hold E and let go before it drips.",
+  "ja": "筆に絵の具を含ませる。Eを押し続け、垂れる前に離す。"
+ },
+ "city.twin.brush.good.1": {
+  "ru": "Один чистый мазок, ровный и влажный. Среди чужих мазков он выглядит так, будто всегда тут был.",
+  "en": "One clean stroke, even and wet. Among all the others it looks as if it had always been there.",
+  "ja": "きれいなひと筆。むらがなく、濡れて光っている。ほかの筆跡にまじって、ずっと前からそこにあったように見える。"
+ },
+ "city.twin.brush.good.2": {
+  "ru": "Мазок лёг с первого раза. Я вытер кисть и поставил обратно в банку черенком вверх, как у неё.",
+  "en": "The stroke went on first time. I wiped the brush and put it back in the jar handle up, the way she does.",
+  "ja": "ひと筆で決まった。筆をぬぐい、彼女と同じように柄を上にして瓶へ戻した。"
+ },
+ "city.twin.brush.fair.1": {
+  "ru": "Мазок вышел неровный, с проплешиной посередине. Зато честный.",
+  "en": "The stroke came out uneven, with a bald patch in the middle. An honest one, though.",
+  "ja": "筆跡はむらになり、真ん中がかすれた。でも正直な一本だ。"
+ },
+ "city.twin.brush.poor.1": {
+  "ru": "Клякса. Большая, с потёком до самого края доски. Я сделал вид, что так и задумано.",
+  "en": "A blot. A big one, with a drip running right to the edge of the board. I pretended it was meant.",
+  "ja": "しみ。大きなしみが板の端まで垂れている。わざとそうしたふりをした。"
+ },
+ "city.twin.brush.poor.2": {
+  "ru": "Кисть была сухая, и мазок вышел царапиной. Валентина, наверное, сказала бы: «Смелее».",
+  "en": "The brush was dry and the stroke came out as a scratch. Valentina would probably say: \"Bolder.\"",
+  "ja": "筆が乾いていて、ひっかき傷のような線になった。ワレンチナならきっと言うだろう。「もっと大胆に」"
+ },
+ "city.twin.pigments.1": {
+  "ru": "Банки с пигментами, подписанные от руки: «Ультрамарин», «Берлинская», «Море в 7 утра», «Море в октябре». Одна полная и нетронутая: «Кадмий жёлтый. Для солнца».",
+  "en": "Jars of pigment labelled by hand: \"Ultramarine\", \"Prussian\", \"Sea at 7 a.m.\", \"Sea in October\". One is full and untouched: \"Cadmium yellow. For the sun.\"",
+  "ja": "手書きのラベルの顔料瓶。「ウルトラマリン」「プルシアンブルー」「朝七時の海」「十月の海」。一つだけ満杯で手つかず。「カドミウムイエロー。太陽用」"
+ },
+ "city.twin.pigments.2": {
+  "ru": "Льняное масло, скипидар и банка рыбьего корма на одной полке. На корме почерком Валентины: «НЕ пигмент».",
+  "en": "Linseed oil, turps and a tin of fish food on the same shelf. On the fish food, in Valentina's hand: \"NOT a pigment.\"",
+  "ja": "亜麻仁油、テレピン油、魚のえさの缶が同じ棚に。えさの缶にワレンチナの字。「顔料ではありません」"
+ },
+ "city.twin.pigments.3": {
+  "ru": "Банка кадмия легче, чем в прошлый раз. Кто-то начал ею пользоваться.",
+  "en": "The cadmium jar is lighter than last time. Someone has started using it.",
+  "ja": "カドミウムの瓶が前より軽い。誰かが使いはじめたのだ。"
+ },
+ "city.twin.glaze.1": {
+  "ru": "Широкие мягкие кисти для глазури, жёсткие для шликера и одна крошечная с изгрызенным черенком: Эмилиано, для глаз.",
+  "en": "Wide soft brushes for glaze, stiff ones for slip, and one tiny brush with a chewed handle: Emiliano's, for eyes.",
+  "ja": "釉薬用の幅広のやわらかい筆、泥しょう用の硬い筆、そして柄をかじられた小さな筆が一本。エミリアーノの、目を描く用だ。"
+ },
+ "city.twin.glaze.2": {
+  "ru": "Пробная плитка с полосками глазури: «Октябрьское море», «Солнечная (не трогать!)», «Китовый серый». Китовый пробовали дважды.",
+  "en": "A test tile with stripes of glaze: \"October sea\", \"Sunny (don't!)\", \"Whale grey\". The whale grey has been tried twice.",
+  "ja": "釉薬の縞の試しタイル。「十月の海」「おひさま(さわるな!)」「クジラグレー」。クジラグレーだけ二度試してある。"
+ },
+ "city.twin.wheel.title": {
+  "ru": "Гончарный круг",
+  "en": "The potter's wheel",
+  "ja": "ろくろ"
+ },
+ "city.twin.wheel.s.wet": {
+  "ru": "Мокрые руки, комок глины шлёпнут на круг. Записка на поддоне: «Сначала отцентруй, а то она отцентрует тебя».",
+  "en": "Wet hands, a lump of clay slapped onto the wheel head. A note on the tray: \"Centre it first, or it'll centre you.\"",
+  "ja": "手を濡らし、粘土の塊をろくろの上に叩きつける。受け皿にメモ。「まず芯を出せ。でないと粘土に振り回される」"
+ },
+ "city.twin.wheel.s.kick": {
+  "ru": "Раскрути круг: жми E в такт гудению.",
+  "en": "Kick the wheel: press E in time with the hum.",
+  "ja": "ろくろを回す。うなりに合わせてEを押す。"
+ },
+ "city.twin.wheel.s.raise": {
+  "ru": "Тяни стенку: держи E и отпусти, пока не завалилась.",
+  "en": "Raise the wall: hold E and let go before it folds.",
+  "ja": "壁を引き上げる。Eを押し続け、崩れる前に離す。"
+ },
+ "city.twin.wheel.good.1": {
+  "ru": "Маленький, кривой, настоящий горшок. Я поставил его на полку в конец ряда и, как все, нацарапал под ним дату.",
+  "en": "A small, crooked, real pot. I put it on the shelf at the end of the row and scratched the date under it like everyone else.",
+  "ja": "小さくて歪んだ、でも本物の器。棚の列の端に置き、みんなと同じように底に日付を刻んだ。"
+ },
+ "city.twin.wheel.good.2": {
+  "ru": "Миска. Не кит, но миска. Эмилиано приделал бы хвост.",
+  "en": "A bowl. Not a whale, but a bowl. Emiliano would add a tail.",
+  "ja": "お椀ができた。クジラではないけれど、お椀だ。エミリアーノなら尻尾をつけるだろう。"
+ },
+ "city.twin.wheel.fair.1": {
+  "ru": "Что-то среднее между чашкой и пепельницей. Оставил на круге: пусть Мадс решает.",
+  "en": "Something between a cup and an ashtray. I left it on the wheel: Mads can decide.",
+  "ja": "カップと灰皿の中間のようなもの。ろくろの上に残しておいた。マッツが決めればいい。"
+ },
+ "city.twin.wheel.poor.1": {
+  "ru": "Глина слетела с круга и прилипла к ширме. Я соскрёб её обратно в бак, и никто никогда не узнает.",
+  "en": "The clay flew off the wheel and stuck to the screen. I scraped it back into the bin and nobody need ever know.",
+  "ja": "粘土がろくろから飛んで衝立に張りついた。こそげて粘土箱に戻した。誰にも知られずにすむ。"
+ },
+ "city.twin.wheel.poor.2": {
+  "ru": "Стенка сложилась, как сонная гармошка. Обратно в бак: до следующего раза.",
+  "en": "The wall folded like a sleepy accordion. Back into the bin, till next time.",
+  "ja": "壁が眠たげなアコーディオンのように折れた。粘土箱へ戻す。また次の機会に。"
+ },
+ "city.twin.wheel.after.1": {
+  "ru": "Круг замедляется и останавливается. Я вытираю руки о фартук, что висит рядом.",
+  "en": "The wheel slows and stops. I wipe my hands on the apron hanging beside it.",
+  "ja": "ろくろがゆっくり止まる。そばに掛かった前掛けで手をふいた。"
+ },
+ "city.twin.wheel.after.2": {
+  "ru": "Под кругом ведро с обрезками. На нём мелом: «Всё, что не вышло, станет чем-то потом».",
+  "en": "Under the wheel a bucket of trimmings. Chalked on it: \"Everything that didn't work will be something later.\"",
+  "ja": "ろくろの下に削りくずのバケツ。チョークで「うまくいかなかったものは、あとで何かになる」"
+ },
+ "city.twin.kiln.mon": {
+  "ru": "Понедельник: печь открыли. Внутри, ещё тёплые, субботние вещи: чашки, плитка, а на верхней полке маленький зверь с хвостом.",
+  "en": "Monday: the kiln has been opened. Inside, still warm, Saturday's pieces: cups, a tile, and on the top shelf a small animal with a tail.",
+  "ja": "月曜日。窯が開けられた。中にはまだ温かい土曜日の作品。カップ、タイル、そして上の段に尻尾のある小さな生きもの。"
+ },
+ "city.twin.kiln.week.1": {
+  "ru": "Печь холодная. Мелом на дверце расписание: «Сб 10:00 загрузка. 11–15 медленно до 600. Потом до 1000. Вс: НЕ ОТКРЫВАТЬ. Пн: открыть».",
+  "en": "The kiln is cold. Chalked on its door, the schedule: \"Sat 10:00 load. 11-15 slowly to 600. Then to 1000. Sun: DON'T OPEN. Mon: open.\"",
+  "ja": "窯は冷えている。扉にチョークの予定表。「土10時 窯詰め。11〜15時 ゆっくり600度。それから1000度。日 開けるな。月 開ける」"
+ },
+ "city.twin.kiln.week.2": {
+  "ru": "Список на дверце: что пойдёт в субботу. Кружки ×4, плитки октябрьской глазури и внизу красным: «КИТ (2 хвоста)».",
+  "en": "A list on the door: what goes in on Saturday. Mugs ×4, the October glaze tiles, and at the bottom, in red: \"WHALE (2 tails)\".",
+  "ja": "扉に土曜日に入れるもののリスト。マグ×4、十月の釉薬のタイル、いちばん下に赤で「クジラ(尻尾2本)」"
+ },
+ "city.twin.kiln.sat.load": {
+  "ru": "Суббота, утро: полки загружают. Каждая вещь на маленьких подставках, чтобы глазурь не прилипла. Киту — средняя полка.",
+  "en": "Saturday morning: the shelves are being loaded. Every piece on little stilts so the glaze won't stick. The whale gets the middle shelf.",
+  "ja": "土曜の朝。棚に作品を詰めていく。釉薬がくっつかないよう、どれも小さな脚に載せて。クジラは真ん中の段だ。"
+ },
+ "city.twin.kiln.sat.fire": {
+  "ru": "Суббота: печь обжигает. Тикает и гудит, глазок светится оранжевым. Табличка: «ГОРЯЧО. Даже не заглядывать. М.»",
+  "en": "Saturday: the kiln is firing. It ticks and hums and the peephole glows orange. A sign on it: \"HOT. Not even a peek. M.\"",
+  "ja": "土曜日。窯が焼いている。カチカチ、ブーンと鳴り、のぞき穴がオレンジに光る。札に「熱い。のぞくのも禁止。M」"
+ },
+ "city.twin.kiln.sun": {
+  "ru": "Воскресенье: печь остывает. Поднесёшь ладонь — ещё тепло. Открыть сейчас значит всё потрескать: терпение — тоже часть глазури.",
+  "en": "Sunday: the kiln is cooling. Hold a palm near it and it's still warm. Opening it now would crack everything: patience is part of the glaze.",
+  "ja": "日曜日。窯は冷めていく途中。手のひらを近づけるとまだ温かい。今開けたら全部ひびが入る。辛抱も釉薬のうちだ。"
+ },
+ "city.twin.clay.1": {
+  "ru": "На полках сохнут горшки, у каждого имя на донышке: Мадс, Ясмин, Эмилиано. У Эмилиано — те, что с лицами.",
+  "en": "Pots drying on the shelves, each with a name scratched in the bottom: Mads, Yasmin, Emiliano. Emiliano's are the ones with faces.",
+  "ja": "棚で器が乾いている。底にはそれぞれ名前。マッツ、ヤスミン、エミリアーノ。顔があるのがエミリアーノのだ。"
+ },
+ "city.twin.clay.2": {
+  "ru": "Ряд необожжённых чашек, ещё кожетвёрдых. Тронешь одну — прохладная, как щека.",
+  "en": "A row of unfired cups, still leather-hard. Touch one and it's cool, like a cheek.",
+  "ja": "素焼き前のカップが一列、まだ半乾き。ひとつ触ると頬のようにひんやりしている。"
+ },
+ "city.twin.clay.3": {
+  "ru": "Табличка на нижней полке: «Слишком тонко для обжига. Оставить на память». Миска тонкая, как скорлупа, с трещинкой.",
+  "en": "A label on the bottom shelf: \"Too thin to fire. Keep for the memory.\" A bowl as thin as an eggshell, with a little crack.",
+  "ja": "下の段に札。「薄すぎて焼けない。思い出にとっておく」。卵の殻のように薄い、小さなひびのあるお椀。"
+ },
+ "city.twin.clay.4": {
+  "ru": "Мешок глины, завязанный бечёвкой, совок, струна с деревянными ручками. Рядом: «Гостям: отщипни комок, попробуй круг, верни то, что слетит».",
+  "en": "A bag of clay tied with string, a scoop, a cutting wire with two wooden handles. Beside them: \"Guests: take a lump, try the wheel, put back what flies off.\"",
+  "ja": "ひもで縛った粘土の袋、すくい、木の持ち手のついた切り糸。そばに「お客さまへ。ひとかたまり取って、ろくろを試して、飛んだぶんは戻してください」"
+ },
+ "city.twin.saved.1": {
+  "ru": "Солнце в раме: красное, с лучами, над спокойным морем. Такое же, как внизу на мольберте, только на раме дата. Воскресенье.",
+  "en": "A sun in a frame: red, with rays, over a calm sea. The same as on the easel downstairs, only with a date on the frame. A Sunday.",
+  "ja": "額に入った太陽。赤く、光線をまとい、穏やかな海の上に。下のイーゼルのものと同じだが、額に日付がある。日曜日だ。"
+ },
+ "city.twin.saved.2": {
+  "ru": "За рамой записка почерком Хэмиша: «Спасено в воскресенье ночью, до мастихина. Вале не говорить».",
+  "en": "A note tucked behind the frame, in Hamish's hand: \"Rescued on Sunday night, before the palette knife. Don't tell Valya.\"",
+  "ja": "額の裏にヘイミッシュの字のメモ。「日曜の夜、パレットナイフの前に救出。ヴァーリャには内緒」"
+ },
+ "city.twin.saved.3": {
+  "ru": "У края рамы краска смазана: несли наверх второпях. По винтовой лестнице, в темноте, на цыпочках.",
+  "en": "The paint is smudged at the edge of the frame: it was carried up in a hurry. Up the curved stair, in the dark, on tiptoe.",
+  "ja": "額の縁で絵の具がこすれている。急いで運び上げたのだ。暗がりの中、曲がり階段をつま先立ちで。"
+ },
+ "city.twin.wardrobe.t.1": {
+  "ru": "Пальто, рыбацкая куртка Хэмиша, пахнущая морем... а за ними, на ребре, холсты. Десятки.",
+  "en": "Coats, Hamish's fishing jacket smelling of the sea... and behind them, standing on edge, canvases. Dozens.",
+  "ja": "コート、海の匂いのするヘイミッシュの釣り用ジャケット……そしてその奥に、立てかけたキャンバス。何十枚も。"
+ },
+ "city.twin.wardrobe.t.2": {
+  "ru": "Солнца. Все до одного — солнце над морем: красные, оранжевые, одно почти зелёное. На обороте у каждого воскресная дата и «Ещё не то. В.».",
+  "en": "Suns. Every one a sun over the sea: red, orange, one almost green. On the back of each, a Sunday's date and \"Not yet. V.\"",
+  "ja": "太陽。どれも海の上の太陽だ。赤、オレンジ、ほとんど緑のものも一枚。どの裏にも日曜の日付と「まだ違う。V」"
+ },
+ "city.twin.wardrobe.t.3": {
+  "ru": "Сорок одно солнце за пальто. Каждое воскресенье ночью он меняет её солнце на загрунтованный холст. Она ни разу не заметила.",
+  "en": "Forty-one suns behind the coats. Every Sunday night he swaps her sun for a primed canvas. She has never once noticed.",
+  "ja": "コートの奥に四十一の太陽。毎週日曜の夜、彼は彼女の太陽を下塗りしたキャンバスとすり替える。彼女は一度も気づいていない。"
+ },
+ "city.twin.wardrobe.t.cold": {
+  "ru": "Впереди зимние пальто, за ними солнца. В холодный день этот шкаф теплее батареи.",
+  "en": "Winter coats in front, the suns behind them. On a cold day this wardrobe is warmer than the radiator.",
+  "ja": "手前に冬のコート、その奥に太陽たち。寒い日には、このたんすはラジエーターより暖かい。"
+ },
+ "city.twin.kettle.t.1": {
+  "ru": "Ставлю чайник. С лестницы голос Хэмиша: «Мне два сахара, Вале ни одного, и про сахар ей не говори».",
+  "en": "I put the kettle on. From the stair, Hamish's voice: \"Two sugars for me, none for Valya, and don't tell her about the sugar.\"",
+  "ja": "やかんを火にかける。階段からヘイミッシュの声。「わしは砂糖ふたつ、ヴァーリャにはなし。砂糖のことは言うなよ」"
+ },
+ "city.twin.kettle.t.2": {
+  "ru": "Чайник свистит. Хэмиш поднимается, берёт чашку и кивает на солнце над диваном: «Внизу она говорит: ещё не то. А здесь я говорю: в самый раз».",
+  "en": "The kettle whistles. Hamish comes up, takes his cup and nods at the sun over the sofa: \"Downstairs she says it's not right yet. Up here I say it's just right.\"",
+  "ja": "やかんが鳴る。ヘイミッシュが上がってきてカップを取り、ソファの上の太陽にうなずく。「下では、あいつは『まだ違う』と言う。ここでは、わしが『ちょうどいい』と言う」"
+ },
+ "city.twin.kettle.t.3": {
+  "ru": "За чаем Хэмиш загибает пальцы: «В году пятьдесят два воскресенья. Будет пятьдесят два солнца — развешу все в вестибюле. Тогда уж ей придётся увидеть».",
+  "en": "Over tea Hamish counts on his fingers: \"Fifty-two Sundays in a year. When there are fifty-two suns I'll hang them all in the lobby. Then she'll have to see.\"",
+  "ja": "お茶を飲みながらヘイミッシュは指を折る。「一年に日曜は五十二回。太陽が五十二枚になったら、全部ロビーに掛けてやる。そうすりゃあいつも見るしかない」"
+ },
+ "city.twin.kettle.t.night": {
+  "ru": "Ночью чайник ставлю тихо, чтобы не разбудить. Крышка всё равно дребезжит. Наверху никто не шелохнулся.",
+  "en": "At night I put the kettle on quietly so as not to wake them. The lid rattles all the same. Nobody stirs.",
+  "ja": "夜は起こさないよう、そっとやかんを火にかける。それでもふたはカタカタ鳴る。誰も起きてこない。"
+ },
+ "city.home_photo.tadesse.1": {
+  "ru": "Фото на тумбочке: молодая женщина с этюдником и молодой человек с удочкой, оба обгоревшие, на песчаной косе.",
+  "en": "A photo on the bedside table: a young woman with a paint box and a young man with a fishing rod, both sunburnt, on a sandbank.",
+  "ja": "ベッド脇の写真。絵の具箱を持った若い女と釣り竿を持った若い男。ふたりとも日焼けして、砂州の上にいる。"
+ },
+ "city.home_photo.tadesse.2": {
+  "ru": "На обороте: «Топи, 1971. Он ничего не поймал, я ничего не написала. Лучший день лета».",
+  "en": "On the back: \"Topi, 1971. He caught nothing, I painted nothing. Best day of the summer.\"",
+  "ja": "裏に「トピ、1971年。彼は何も釣れず、わたしは何も描けなかった。夏でいちばんの日」"
+ },
+ "city.home_note.tadesse.1": {
+  "ru": "«Валя, рыбы накормлены. Второй раз не корми, они врут. Х.»",
+  "en": "\"Valya, the fish are fed. Don't feed them again, they lie. H.\"",
+  "ja": "「ヴァーリャ、魚にはえさをやった。もうやるな、あいつらは嘘をつく。H」"
+ },
+ "city.home_note.tadesse.2": {
+  "ru": "«Хэмиш, ультрамарин НЕ для кафеля в ванной. В.»",
+  "en": "\"Hamish, the ultramarine is NOT for the bathroom tiles. V.\"",
+  "ja": "「ヘイミッシュ、ウルトラマリンは浴室のタイル用じゃありません。V」"
+ },
+ "city.home_note.tadesse.3": {
+  "ru": "«Ушёл на пирс за лещом. К обеду вернусь. Суп на плите, не дай ему пригореть. Х.»",
+  "en": "\"Gone to the pier for bream. Back for lunch. Soup's on the stove, don't let it burn. H.\"",
+  "ja": "「桟橋へブリームを釣りに。昼には戻る。スープはコンロの上、焦がすなよ。H」"
+ },
+ "city.home_note.tadesse.4": {
+  "ru": "«Валя, солнце в четверг было лучшее из всех. Я серьёзно. Х.»",
+  "en": "\"Valya, Thursday's sun was the best one yet. I mean it. H.\"",
+  "ja": "「ヴァーリャ、木曜の太陽がいままででいちばんだった。本気だぞ。H」"
+ },
+ "city.home_note.tadesse.5": {
+  "ru": "«Х.: седьмая ступенька скрипит. Смажь её или перестань красться по ночам. В.»",
+  "en": "\"H.: the seventh step creaks. Oil it or stop creeping about at night. V.\"",
+  "ja": "「H、七段目がきしみます。油をさすか、夜中にこそこそ歩くのをやめて。V」"
+ },
+ "city.twin.bed.t.1": {
+  "ru": "Широкая кровать под лоскутным одеялом. Две подушки: на одной вышита рыба, на другой солнце. Подушка с солнцем новая.",
+  "en": "A wide bed under a patchwork quilt. Two pillows: one embroidered with a fish, the other with a sun. The sun pillow is new.",
+  "ja": "パッチワークのキルトをかけた広いベッド。枕がふたつ、ひとつには魚、もうひとつには太陽の刺繍。太陽の枕は新しい。"
+ },
+ "city.twin.bed.t.2": {
+  "ru": "Их кровать, не моя. Я только посмотрел на шестиугольники над изголовьем: ночью отсюда, должно быть, видно звёзды.",
+  "en": "Their bed, not mine. I only looked at the hexagons over the headboard: at night you must see the stars from here.",
+  "ja": "ふたりのベッドで、わたしのではない。枕元の上の六角窓を見上げただけ。夜はここから星が見えるのだろう。"
+ },
+ "city.twin.rods.1": {
+  "ru": "Удочки Хэмиша, четыре, у каждой имя на изоленте: «Старик», «Везучая», «Валина», «Запасная». «Валина» ни разу не мокла.",
+  "en": "Hamish's rods, four of them, each with a name on tape: \"Old Man\", \"Lucky\", \"Valya's\", \"Spare\". \"Valya's\" has never been wet.",
+  "ja": "ヘイミッシュの竿が四本、それぞれテープに名前。「じいさん」「ラッキー」「ヴァーリャの」「予備」。「ヴァーリャの」は一度も濡れたことがない。"
+ },
+ "city.twin.rods.2": {
+  "ru": "Катушка обмотана лоскутом холста в красной краске. Удочки и краски в этом доме одалживают друг у друга.",
+  "en": "A reel bound with a scrap of canvas, red paint on it. In this house the rods and the paints borrow from each other.",
+  "ja": "リールに赤い絵の具のついたキャンバスの切れ端が巻いてある。この家では竿と絵の具が貸し借りし合っている。"
+ },
+ "city.twin.rods.3": {
+  "ru": "Рядом таблица приливов, воскресенья обведены. По воскресеньям он уходит рыбачить на рассвете, а возвращается очень поздно ночью.",
+  "en": "A tide table pinned beside them, the Sundays circled. On Sundays he goes fishing at dawn and comes back very late at night.",
+  "ja": "そばに潮見表。日曜日に丸がついている。日曜は夜明けに釣りに出て、夜ふけにやっと帰ってくる。"
+ },
+ "city.home_photo.okonkwo.1": {
+  "ru": "Фото у кровати: Мадс на перроне, рюкзак, рука поднята. Эмилиано у него на плечах, Ясмин смеётся позади.",
+  "en": "A photo by the bed: Mads on a station platform, a rucksack, one hand raised. Emiliano on his shoulders, Yasmin laughing behind them.",
+  "ja": "ベッド脇の写真。駅のホームのマッツ、リュック、片手を上げている。肩にはエミリアーノ、後ろで笑うヤスミン。"
+ },
+ "city.home_photo.okonkwo.2": {
+  "ru": "На обороте рукой Ясмин: «День, когда он уехал. Эмилиано: 14 дней. Мне: 14 дней и посуда».",
+  "en": "On the back, in Yasmin's hand: \"The day he left. Emiliano: 14 days. Me: 14 days and the dishes.\"",
+  "ja": "裏にヤスミンの字。「彼が出発した日。エミリアーノ、14日。わたし、14日と皿洗い」"
+ },
+ "city.home_note.okonkwo.1": {
+  "ru": "«Эмилиано, каша на плите. Кита кашей не кормить. Мама»",
+  "en": "\"Emiliano, porridge on the stove. Don't feed the whale porridge. Mum\"",
+  "ja": "「エミリアーノ、おかゆはコンロの上。クジラにおかゆをあげないこと。ママ」"
+ },
+ "city.home_note.okonkwo.2": {
+  "ru": "«Мама, я полил кита. Совсем чуть-чуть. Э.»",
+  "en": "\"Mum, I watered the whale. Only a little bit. E.\"",
+  "ja": "「ママ、クジラに水をあげた。ほんのちょっとだけ。E」"
+ },
+ "city.home_note.okonkwo.3": {
+  "ru": "«Яс: расписание на печи МОЁ, температуры не исправлять. М.» (оставлено перед отъездом)",
+  "en": "\"Yas: the kiln schedule is MINE, don't correct the temperatures. M.\" (left before he went)",
+  "ja": "「ヤス、窯の予定表は俺のだ。温度を直さないこと。M」(出発前に残したもの)"
+ },
+ "city.home_note.okonkwo.4": {
+  "ru": "«Эмилиано: сначала уроки, потом глина. Глина после уроков, а не вместо. Мама»",
+  "en": "\"Emiliano: homework first, clay after. Clay after homework, not instead of it. Mum\"",
+  "ja": "「エミリアーノ、宿題が先、粘土はあと。粘土は宿題のあとで、代わりじゃありません。ママ」"
+ },
+ "city.home_note.okonkwo.5": {
+  "ru": "«Папа звонил! В субботу! В СУББОТУ! Э.»",
+  "en": "\"Papa phoned! Saturday! SATURDAY! E.\"",
+  "ja": "「パパから電話!土曜日!土曜日だよ!E」"
+ },
+ "city.twin.bed.o.1": {
+  "ru": "Широкая кровать, на покрывале неумело нашит кит. Посередине вмятина: пока папы нет, здесь спит кто-то маленький.",
+  "en": "A wide bed, a whale clumsily sewn onto the bedspread. A dent in the middle: someone small sleeps here while Papa's away.",
+  "ja": "広いベッド。ベッドカバーにクジラが不器用に縫いつけてある。真ん中にくぼみ。パパの留守の間、小さな誰かがここで眠るのだ。"
+ },
+ "city.twin.bed.o.2": {
+  "ru": "Их кровать, не моя. Я поправил покрывало с китом и спустился обратно.",
+  "en": "Their bed, not mine. I straightened the whale bedspread and went back down.",
+  "ja": "家族のベッドで、わたしのではない。クジラのカバーを直して下へ戻った。"
+ },
+ "city.twin.sea.o.1": {
+  "ru": "Спокойное море с лодкой. В углу фломастером приписан кит, совсем маленький, позже.",
+  "en": "A calm sea with a boat. In the corner a felt-tip whale, very small, added later.",
+  "ja": "ボートの浮かぶ穏やかな海。隅にサインペンで描き足された、とても小さなクジラ。"
+ },
+ "city.twin.sea.o.2": {
+  "ru": "На раме бумажка: «Свадебный подарок от В. Тадессе, из дома-близнеца через город». Значит, два дома из барабанов знакомы.",
+  "en": "A label on the frame: \"Wedding present from V. Tadesse, of the twin house across town.\" So the two drum houses know each other.",
+  "ja": "額にラベル。「結婚祝い V・タデッセより、町の向こうの双子の家から」。ふたつの円筒の家は知り合いなのだ。"
+ },
+ "city.twin.kids.1": {
+  "ru": "Полка Эмилиано: «Киты и дельфины», «Маленький гончар», банка с мелками и глиняный кит с одним хвостом — «первая попытка».",
+  "en": "Emiliano's shelf: \"Whales and Dolphins\", \"The Little Potter\", a jar of crayons and a clay whale with one tail, \"the first attempt\".",
+  "ja": "エミリアーノの棚。『クジラとイルカ』『ちいさな陶工』、クレヨンの瓶、尻尾が一本の粘土のクジラ「さいしょのやつ」。"
+ },
+ "city.twin.kids.2": {
+  "ru": "Сбоку календарь: дни зачёркнуты красным, у каждого крошечный кит. Осталось восемь.",
+  "en": "A calendar on the side: the days crossed off in red, each with a tiny whale. Eight left.",
+  "ja": "横にカレンダー。日付が赤で消してあり、どれにも小さなクジラ。あと八日。"
+ },
+ "city.twin.kids.3": {
+  "ru": "Тетрадка «Что показать папе». Номер один: кит. Номер два: снова кит.",
+  "en": "An exercise book: \"Things to show Papa\". Number one: the whale. Number two: the whale again.",
+  "ja": "ノート「パパに見せるもの」。一番、クジラ。二番、またクジラ。"
+ },
+ "city.twin.kettle.o.1": {
+  "ru": "Ставлю чайник. На банке с чаем детский рисунок: чайник с хвостом.",
+  "en": "I put the kettle on. On the tea tin, a child's drawing of a teapot with a tail.",
+  "ja": "やかんを火にかける。お茶の缶に子どもの絵。尻尾のあるティーポット。"
+ },
+ "city.twin.kettle.o.2": {
+  "ru": "Чайник свистит. На плите записка: «Яс, твой чай в синей чашке. Скучаю. М.» Висит с его отъезда, никто не выбрасывает.",
+  "en": "The kettle whistles. A note by the hob: \"Yas, your tea's in the blue cup. Miss you. M.\" It's been there since he left; nobody throws it away.",
+  "ja": "やかんが鳴る。コンロのそばにメモ。「ヤス、きみのお茶は青いカップに。会いたい。M」。彼が出かけてからずっとそこにあり、誰も捨てない。"
+ },
+ "quest.home_tadesse_sun.title": {
+  "ru": "Воскресное солнце",
+  "en": "The Sunday sun",
+  "ja": "日曜日の太陽"
+ },
+ "quest.home_tadesse_sun.desc": {
+  "ru": "Валентина Тадессе каждую неделю пишет солнце, а в понедельник его соскабливает. Или нет?",
+  "en": "Valentina Tadesse paints a sun every week and scrapes it off on Monday. Or does she?",
+  "ja": "ワレンチナ・タデッセは毎週太陽を描き、月曜日に削り落とす。本当に?"
+ },
+ "quest.home_tadesse_sun.upstairs.log": {
+  "ru": "Каждый понедельник солнца на мольберте Валентины как не бывало. Куда деваются солнца? Поднимусь по изогнутой лестнице в квартиру Тадессе и осмотрюсь.",
+  "en": "Every Monday the sun on Valentina's easel is gone. Where do the suns go? I'll go up the curved stair to the Tadesses' flat and look round.",
+  "ja": "毎週月曜日、ワレンチナのイーゼルから太陽が消える。太陽はどこへ行くのだろう。曲がり階段を上ってタデッセ家を見てみよう。"
+ },
+ "quest.home_tadesse_sun.upstairs.obj": {
+  "ru": "Найти наверху, куда деваются солнца",
+  "en": "Find out upstairs where the suns go",
+  "ja": "上の階で太陽の行き先を見つける"
+ },
+ "quest.home_tadesse_sun.wardrobe.log": {
+  "ru": "«Вале не говорить», пишет Хэмиш. Человек, который прячет одно солнце, прячет и другие. Может, в шкафу.",
+  "en": "\"Don't tell Valya,\" writes Hamish. A man who hides one sun hides more. In the wardrobe, perhaps.",
+  "ja": "「ヴァーリャには内緒」とヘイミッシュは書いている。太陽を一枚隠す人は、ほかにも隠している。たんすの中かもしれない。"
+ },
+ "quest.home_tadesse_sun.wardrobe.obj": {
+  "ru": "Заглянуть в шкаф Тадессе",
+  "en": "Look in the Tadesses' wardrobe",
+  "ja": "タデッセ家のたんすをのぞく"
+ },
+ "quest.home_tadesse_sun.tea.log": {
+  "ru": "Сорок одно солнце за пальто. Поставлю чайник: Хэмиш захочет объясниться.",
+  "en": "Forty-one suns behind the coats. I'll put the kettle on: Hamish will want to explain.",
+  "ja": "コートの奥に四十一の太陽。やかんを火にかけよう。ヘイミッシュは説明したくなるはずだ。"
+ },
+ "quest.home_tadesse_sun.tea.obj": {
+  "ru": "Поставить чайник на кухне Тадессе",
+  "en": "Put the kettle on in the Tadesses' kitchen",
+  "ja": "タデッセ家の台所でやかんを火にかける"
+ },
+ "quest.home_tadesse_sun.done": {
+  "ru": "Хэмиш взял чашку и понизил голос: «По воскресеньям ночью я меняю её солнце на загрунтованный холст. В понедельник она думает, что соскоблила сама. На пятьдесят втором повешу все в вестибюле». Он дал мне сорок рублей «за молчание» и попросил, проходя седьмую ступеньку, наступать с краю.",
+  "en": "Hamish took his cup and lowered his voice: \"Sunday nights I swap her sun for a primed canvas. On Monday she thinks she scraped it off herself. At fifty-two I'll hang the lot in the lobby.\" He gave me forty roubles \"for keeping quiet\" and asked me to tread on the edge of the seventh step.",
+  "ja": "ヘイミッシュはカップを手に取り、声を落とした。「日曜の夜に、あいつの太陽を下塗りのキャンバスとすり替えるんだ。月曜にあいつは自分で削ったと思ってる。五十二枚になったら全部ロビーに掛ける」。彼は「口止め料」に四十ルーブルくれて、七段目は端を踏んでくれと頼んだ。"
+ },
+ "city.twin.p.step": {
+  "ru": "E — наступить на седьмую ступеньку",
+  "en": "E — step on the seventh step",
+  "ja": "E：七段目を踏む"
+ },
+ "city.twin.step.1": {
+  "ru": "Седьмая ступенька скрипит: долго, виновато, на весь дом.",
+  "en": "The seventh step creaks: a long, guilty note that carries through the whole house.",
+  "ja": "七段目がきしむ。長く、申し訳なさそうな音が家じゅうに響く。"
+ },
+ "city.twin.step.2": {
+  "ru": "Если наступить с краю, у самой стены, она молчит. Кто-то давно это выяснил: краска там стёрта до дерева.",
+  "en": "Tread on the edge by the wall and it keeps quiet. Somebody worked that out long ago: the paint there is worn down to the wood.",
+  "ja": "壁ぎわの端を踏むと鳴らない。誰かがずっと前にそれを見つけたらしい。そこだけ塗装がすり減って木が出ている。"
+ },
+ "city.twin.step.night": {
+  "ru": "Ночью скрип седьмой ступеньки звучит как целый оркестр. Наверху кто-то кашлянул. Я замер.",
+  "en": "At night the seventh step's creak sounds like a whole orchestra. Upstairs someone coughed. I froze.",
+  "ja": "夜、七段目のきしみはオーケストラのように響く。上で誰かが咳払いした。わたしは固まった。"
+ },
+ "city.twin.step.t": {
+  "ru": "На подступенке карандашом, мелко: столбик воскресных дат. Тот же почерк, что на записке за рамой наверху.",
+  "en": "On the riser, small, in pencil: a column of Sunday dates. The same hand as the note behind the frame upstairs.",
+  "ja": "けこみ板に鉛筆で小さく、日曜日の日付が縦に並んでいる。上の額の裏のメモと同じ筆跡だ。"
+ },
+ "city.twin.step.o": {
+  "ru": "На ступеньке нарисована карандашом мышь с подписью «Господин Скрип». Рисовал Эмилиано: у мыши два хвоста.",
+  "en": "A mouse drawn in pencil on the step, labelled \"Mr Creak\". Emiliano's work: the mouse has two tails.",
+  "ja": "段に鉛筆でねずみの絵、「きしみさん」と書いてある。エミリアーノの作だ。ねずみには尻尾が二本ある。"
+ },
+ "city.twin.pt.sun": {
+  "ru": "Дом-цилиндры (P-T1H3): мольберт с солнцем",
+  "en": "Twin cylinders (P-T1H3): the sun easel",
+  "ja": "円筒の家(P-T1H3):太陽のイーゼル"
+ },
+ "city.twin.pt.t1h3_up": {
+  "ru": "Дом-цилиндры (P-T1H3): квартира Тадессе наверху",
+  "en": "Twin cylinders (P-T1H3): the Tadesses' flat upstairs",
+  "ja": "円筒の家(P-T1H3):上階のタデッセ家"
+ },
+ "city.twin.pt.wheel": {
+  "ru": "Дом-цилиндры (P-T3H1): гончарный круг",
+  "en": "Twin cylinders (P-T3H1): the potter's wheel",
+  "ja": "円筒の家(P-T3H1):ろくろ"
+ },
+ "city.twin.pt.kiln": {
+  "ru": "Дом-цилиндры (P-T3H1): печь для обжига",
+  "en": "Twin cylinders (P-T3H1): the kiln",
+  "ja": "円筒の家(P-T3H1):焼き窯"
+ },
+ "city.twin.pt.t3h1_up": {
+  "ru": "Дом-цилиндры (P-T3H1): комнаты Оконкво наверху",
+  "en": "Twin cylinders (P-T3H1): the Okonkwos' rooms upstairs",
+  "ja": "円筒の家(P-T3H1):上階のオコンクウォ家"
+ }
+}

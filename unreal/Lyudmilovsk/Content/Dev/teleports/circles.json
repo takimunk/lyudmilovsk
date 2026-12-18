@@ -1,0 +1,10 @@
+{
+ "teleports": [
+  {"id": "circle_anglers", "group": "circles", "name": "dev.tp.circle_anglers", "x": 328.84, "y": 912.9, "time": "06:40"},
+  {"id": "circle_knitters", "group": "circles", "name": "dev.tp.circle_knitters", "x": -68.83, "y": 1267.9, "time": "11:10"},
+  {"id": "circle_painters", "group": "circles", "name": "dev.tp.circle_painters", "x": 328.84, "y": 912.9, "time": "10:40"},
+  {"id": "circle_naturalists", "group": "circles", "name": "dev.tp.circle_naturalists", "x": -58.26, "y": 1227.9, "time": "11:10"},
+  {"id": "circle_guitar", "group": "circles", "name": "dev.tp.circle_guitar", "x": 181.64, "y": 1127.9, "time": "20:10"},
+  {"id": "circle_choir", "group": "circles", "name": "dev.tp.circle_choir", "x": -559.81, "y": 1301.37, "z": -1400.0, "time": "19:10"}
+ ]
+}

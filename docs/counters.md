@@ -57,7 +57,9 @@ have lines that residents wait in.
   - The fishmongers get the fish stalls (6 and 11).
   - The other sellers take the remaining stalls in order.
 - **Engine-free rules** (`Private/People/PeopleSim.cpp`):
-  - A line fills from the front: a spot is open only when every spot before it is taken (`QueueOpenFor`).
+  - A line fills from the front: a spot is open only when every spot before it is taken (`QueueOpenFor`). The hero's
+    spot counts as the front for newcomers: wherever he stands, even at the back of an empty line, nobody new takes a
+    spot in front of him, and the line fills from just behind him.
   - `FWorld::StepQueues` does the rest:
     - the front is served for 60–90 s and then leaves;
     - the people behind step up as soon as the spot ahead frees, even while they are still walking to their own spot;
@@ -76,6 +78,7 @@ have lines that residents wait in.
   - few person-minutes are spent behind an empty spot (under 30);
   - market shoppers stand at a stall with its seller (1328 person-minutes a day, it was 0);
   - the hero's spot at a kiosk is never taken;
+  - the hero at the back of an empty line keeps his place: nobody steps in front of him, newcomers join behind;
   - a crowd sent to his line stands behind him.
 - `tools/countersim/run.sh`: the note and the change, the place in a line, and `counters.py --check`.
 - The words: `Content/Localization/counters/` (`ui.counter.*`, dev keys) and the barks

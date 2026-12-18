@@ -1,0 +1,11 @@
+{
+ "id": "brush_strokes",
+ "kind": "sfx",
+ "file": "audio/sfx/city/brush_strokes_03.wav",
+ "generator": "tools/acts_sounds.py",
+ "seed": 7343,
+ "seconds": 2.65,
+ "sha256": "5c0b5fee16abf2fc325d80ac42b36d255bf79e6aff3fe52e0035c86f681a21c9",
+ "loop": false,
+ "license": "Procedural (tools/acts_sounds.py); released by the project under CC BY 4.0."
+}

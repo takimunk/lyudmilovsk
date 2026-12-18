@@ -181,7 +181,7 @@ void ULyudCounterService::Tick(float DeltaTime)
 void ULyudCounterService::TickHold(AHeroCharacter* Hero)
 {
 	LyudPeople::FWorld* Sim = UPeopleLifeSubsystem::Get(this)->GetSim();
-	const bool bOn = !Hero->IsHidden() && !Hero->IsOnBike() && Hero->GetVelocity().Size2D() < CounterSvc::StillCmS;
+	const bool bOn = !Hero->IsHidden() && !Hero->IsOnBike() && !Hero->IsLeadingBike() && Hero->GetVelocity().Size2D() < CounterSvc::StillCmS;
 	if (bOn || bHeldOn)
 	{
 		Sim->SetHeroAt(CounterSvc::ToSim(CounterSvc::FeetOf(Hero)), bOn);

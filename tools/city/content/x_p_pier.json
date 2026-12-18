@@ -1,5 +1,5 @@
 {
- "_doc": "Lighthouse tower (P-PIER, hyperboloid_tower) depth pass: the keeper's room as a lived-in place (stove and kettle, cat, oilskins, barometer, tide board, signal flags, ship model, storm picture, the lantern's clockwork with its watch book, a cup for tea), and the lamp gallery (fog bell, signal lamp, instrument screen, table of ships' lights). The watch book tells one eight-day story (every [8, r]): the seiner Maria overdue, a storm, her return, a bottle with a note. Words: strings/x_p_pier.json.",
+ "_doc": "Lighthouse tower (P-PIER, hyperboloid_tower) depth pass: the keeper's room as a lived-in place (stove and kettle, cat, oilskins, barometer, tide board, signal flags, ship model, storm picture, the lantern's clockwork with its watch book, a cup for tea), and the lamp gallery (fog bell, signal lamp, instrument screen, table of ships' lights). The watch book tells one eight-day story (every [8, r]): the seiner Maria overdue, a storm, her return, a bottle with a note. Words: strings/x_p_pier.json. Pass 4 (2026-12-12): the room works: mooring log by the weather (px_moor), shipping forecast by the hour (px_radio), choose a flag hoist (scene px_flags), binoculars at the door (px_binoc), knots (scene px_rope), and round the drum the pier lantern (px_lantern: lit 17-24, a paid chore once a day, 20 r, 25 in fog), a bollard, the lifebuoy, the anglers' bench, a crab bucket; quest px_evening (forecast, log, flags, lantern). The spiral's three stops (stair_nest by the season, stair_plate, stair_names) and the stair's own words (px_stair_up).",
  "acts": {
   "keeper_stove": {
    "like": "look_misc",
@@ -200,8 +200,64 @@
     "city.px.flags.4"
    ],
    "any_hour": true,
-   "minutes": 4,
-   "sound": "paper_rustle"
+   "minutes": 6,
+   "sound": "paper_rustle",
+   "rotate": "use",
+   "proc": {
+    "id": "px_flags",
+    "scene": true,
+    "title": "city.px.flagsp.title",
+    "steps": [
+     {
+      "do": "say",
+      "secs": 3,
+      "lines": [
+       {
+        "k": "city.px.flagsp.intro.day",
+        "h": [
+         6,
+         21
+        ]
+       },
+       {
+        "k": "city.px.flagsp.intro.night",
+        "h": [
+         21,
+         6
+        ]
+       }
+      ]
+     },
+     {
+      "do": "pick",
+      "lines": [
+       "city.px.flagsp.pick",
+       "city.px.flagsp.o.welcome",
+       "city.px.flagsp.o.storm",
+       "city.px.flagsp.o.pilot"
+      ]
+     },
+     {
+      "do": "say",
+      "by_pick": true,
+      "secs": 4,
+      "lines": [
+       "city.px.flagsp.a.welcome",
+       "city.px.flagsp.a.storm",
+       "city.px.flagsp.a.pilot"
+      ]
+     }
+    ],
+    "good": [
+     "city.px.flags.1",
+     "city.px.flags.2",
+     "city.px.flags.3",
+     "city.px.flags.4"
+    ],
+    "fair": [
+     "city.px.flags.1"
+    ]
+   }
   },
   "keeper_bottle": {
    "like": "look_misc",
@@ -1206,6 +1262,502 @@
      "k": "city.px.desk.closed"
     }
    ]
+  },
+  "px_moor": {
+   "like": "look_misc",
+   "prompt": "city.px.moor.prompt",
+   "any_hour": true,
+   "minutes": 4,
+   "sound": "page_turn",
+   "lines": [
+    {
+     "k": "city.px.moor.fog",
+     "weather": "fog"
+    },
+    {
+     "k": "city.px.moor.rain",
+     "weather": [
+      "rain",
+      "!fog"
+     ]
+    },
+    {
+     "k": "city.px.moor.snow",
+     "weather": "snow"
+    },
+    {
+     "k": "city.px.moor.warm",
+     "weather": [
+      "warm",
+      "dry"
+     ]
+    },
+    {
+     "k": "city.px.moor.clear",
+     "weather": [
+      "clear",
+      "!warm"
+     ]
+    },
+    {
+     "k": "city.px.moor.any",
+     "weather": [
+      "!fog",
+      "!rain",
+      "!snow",
+      "!warm",
+      "!clear"
+     ]
+    }
+   ]
+  },
+  "px_radio": {
+   "like": "look_misc",
+   "prompt": "city.px.radio.prompt",
+   "any_hour": true,
+   "minutes": 5,
+   "sound": "radio_tune",
+   "lines": [
+    {
+     "k": "city.px.radio.night",
+     "h": [
+      0,
+      6
+     ]
+    },
+    {
+     "k": "city.px.radio.morning",
+     "h": [
+      6,
+      10
+     ]
+    },
+    {
+     "k": "city.px.radio.noon",
+     "h": [
+      10,
+      14
+     ]
+    },
+    {
+     "k": "city.px.radio.afternoon",
+     "h": [
+      14,
+      18
+     ]
+    },
+    {
+     "k": "city.px.radio.evening",
+     "h": [
+      18,
+      22
+     ]
+    },
+    {
+     "k": "city.px.radio.late",
+     "h": [
+      22,
+      24
+     ]
+    },
+    {
+     "k": "city.px.radio.fog",
+     "weather": "fog"
+    }
+   ]
+  },
+  "px_binoc": {
+   "like": "look_misc",
+   "prompt": "city.px.binoc.prompt",
+   "any_hour": true,
+   "minutes": 3,
+   "sound": "wood_creak",
+   "lines": [
+    {
+     "k": "city.px.binoc.fog",
+     "weather": "fog"
+    },
+    {
+     "k": "city.px.binoc.dawn",
+     "h": [
+      5,
+      9
+     ],
+     "weather": "!fog"
+    },
+    {
+     "k": "city.px.binoc.day",
+     "h": [
+      9,
+      17
+     ],
+     "d": "mon-fri",
+     "weather": "!fog"
+    },
+    {
+     "k": "city.px.binoc.weekend",
+     "h": [
+      9,
+      17
+     ],
+     "d": "sat,sun",
+     "weather": "!fog"
+    },
+    {
+     "k": "city.px.binoc.dusk",
+     "h": [
+      17,
+      22
+     ],
+     "weather": "!fog"
+    },
+    {
+     "k": "city.px.binoc.night",
+     "h": [
+      22,
+      5
+     ],
+     "weather": "!fog"
+    }
+   ]
+  },
+  "px_rope": {
+   "like": "look_misc",
+   "prompt": "city.px.rope.prompt",
+   "any_hour": true,
+   "minutes": 10,
+   "sound": "sail_rope_creak",
+   "rotate": "use",
+   "lines": [
+    "city.px.rope.after.1",
+    "city.px.rope.after.2"
+   ],
+   "proc": {
+    "id": "px_rope",
+    "scene": true,
+    "title": "city.px.rope.title",
+    "steps": [
+     {
+      "do": "say",
+      "secs": 3,
+      "lines": [
+       "city.px.rope.intro"
+      ]
+     },
+     {
+      "do": "pick",
+      "lines": [
+       "city.px.rope.pick",
+       "city.px.rope.o.bowline",
+       "city.px.rope.o.eight",
+       "city.px.rope.o.clove"
+      ]
+     },
+     {
+      "do": "say",
+      "by_pick": true,
+      "secs": 3.5,
+      "lines": [
+       "city.px.rope.a.bowline",
+       "city.px.rope.a.eight",
+       "city.px.rope.a.clove"
+      ]
+     },
+     {
+      "do": "sip",
+      "lines": [
+       "city.px.rope.pull"
+      ],
+      "count": 6,
+      "every": 1.0,
+      "window": 0.35
+     }
+    ],
+    "good": [
+     "city.px.rope.good"
+    ],
+    "fair": [
+     "city.px.rope.fair"
+    ],
+    "poor": [
+     "city.px.rope.poor"
+    ]
+   }
+  },
+  "px_lantern": {
+   "like": "look_misc",
+   "prompt": "city.px.lantern.prompt",
+   "any_hour": true,
+   "minutes": 15,
+   "sound": "ship_creak",
+   "daily": 1,
+   "closed": "px_lantern_day",
+   "lines": [
+    {
+     "k": "city.px.lantern.lit.fog",
+     "weather": "fog",
+     "pay": 25
+    },
+    {
+     "k": "city.px.lantern.lit.rain",
+     "weather": [
+      "rain",
+      "snow",
+      "!fog"
+     ],
+     "pay": 20
+    },
+    {
+     "k": "city.px.lantern.lit.1",
+     "weather": [
+      "!fog",
+      "!rain",
+      "!snow"
+     ],
+     "pay": 20
+    }
+   ],
+   "proc": {
+    "id": "px_lantern",
+    "scene": true,
+    "title": "city.px.lantern.title",
+    "steps": [
+     {
+      "do": "say",
+      "secs": 3,
+      "lines": [
+       "city.px.lantern.lower"
+      ]
+     },
+     {
+      "do": "pour",
+      "secs": 4,
+      "mark": [
+       0.75,
+       0.92
+      ],
+      "lines": [
+       "city.px.lantern.oil"
+      ]
+     },
+     {
+      "do": "tap",
+      "count": 5,
+      "secs": 4,
+      "lines": [
+       "city.px.lantern.pump"
+      ]
+     },
+     {
+      "do": "say",
+      "secs": 3,
+      "lines": [
+       "city.px.lantern.raise"
+      ]
+     }
+    ],
+    "good": [
+     "city.px.lantern.good"
+    ],
+    "fair": [
+     "city.px.lantern.fair"
+    ],
+    "poor": [
+     "city.px.lantern.poor"
+    ]
+   }
+  },
+  "px_lantern_day": {
+   "prompt": "city.act.look.prompt",
+   "minutes": 1,
+   "any_hour": true,
+   "like": "look_misc",
+   "lines": [
+    {
+     "k": "city.px.lantern.day.morning",
+     "h": [
+      0,
+      12
+     ]
+    },
+    {
+     "k": "city.px.lantern.day.noon",
+     "h": [
+      12,
+      24
+     ]
+    }
+   ]
+  },
+  "px_bollard": {
+   "like": "look_misc",
+   "prompt": "city.px.bollard.prompt",
+   "any_hour": true,
+   "minutes": 2,
+   "sound": "ship_creak",
+   "lines": [
+    {
+     "k": "city.px.bollard.1"
+    },
+    {
+     "k": "city.px.bollard.2",
+     "h": [
+      17,
+      6
+     ]
+    }
+   ]
+  },
+  "px_lifebuoy": {
+   "like": "look_misc",
+   "prompt": "city.px.lifebuoy.prompt",
+   "any_hour": true,
+   "minutes": 2,
+   "sound": "wood_creak",
+   "lines": [
+    {
+     "k": "city.px.lifebuoy.1"
+    }
+   ]
+  },
+  "px_crabs": {
+   "like": "look_misc",
+   "prompt": "city.px.crabs.prompt",
+   "any_hour": true,
+   "minutes": 2,
+   "sound": "water_pour",
+   "lines": [
+    {
+     "k": "city.px.crabs.1",
+     "h": [
+      5,
+      14
+     ]
+    },
+    {
+     "k": "city.px.crabs.2",
+     "h": [
+      14,
+      21
+     ]
+    },
+    {
+     "k": "city.px.crabs.3",
+     "h": [
+      21,
+      5
+     ]
+    }
+   ]
+  },
+  "px_nest": {
+   "like": "look_misc",
+   "prompt": "city.px.nest.prompt",
+   "any_hour": true,
+   "minutes": 2,
+   "sound": "wood_creak",
+   "lines": [
+    {
+     "k": "city.px.nest.spring",
+     "date": [
+      "04-01",
+      "07-15"
+     ]
+    },
+    {
+     "k": "city.px.nest.rest",
+     "date": [
+      "07-16",
+      "03-31"
+     ]
+    }
+   ]
+  },
+  "px_halfway": {
+   "like": "look_misc",
+   "prompt": "city.px.halfway.prompt",
+   "any_hour": true,
+   "minutes": 2,
+   "sound": "wood_creak",
+   "rotate": "use",
+   "lines": [
+    "city.px.halfway.1",
+    "city.px.halfway.2",
+    {
+     "k": "city.px.halfway.night",
+     "h": [
+      21,
+      6
+     ]
+    }
+   ]
+  },
+  "px_painters": {
+   "like": "look_misc",
+   "prompt": "city.px.painters.prompt",
+   "any_hour": true,
+   "minutes": 3,
+   "sound": "page_turn",
+   "lines": [
+    {
+     "k": "city.px.painters.1"
+    },
+    {
+     "k": "city.px.painters.2",
+     "after": 3
+    }
+   ]
+  },
+  "px_stair_up": {
+   "like": "door_any",
+   "prompt": "city.px.stair.prompt",
+   "rotate": "use",
+   "lines": [
+    "city.px.stair.1",
+    "city.px.stair.2",
+    {
+     "k": "city.px.stair.wind",
+     "weather": [
+      "rain",
+      "snow"
+     ]
+    }
+   ]
+  },
+  "px_angler_bench": {
+   "like": "sit",
+   "prompt": "city.px.abench.prompt",
+   "minutes": 15,
+   "lines": [
+    {
+     "k": "city.px.abench.dawn",
+     "h": [
+      4,
+      10
+     ]
+    },
+    {
+     "k": "city.px.abench.day",
+     "h": [
+      10,
+      18
+     ]
+    },
+    {
+     "k": "city.px.abench.dusk",
+     "h": [
+      18,
+      23
+     ]
+    },
+    {
+     "k": "city.px.abench.night",
+     "h": [
+      23,
+      4
+     ]
+    }
+   ]
   }
  },
  "rules": {
@@ -1303,6 +1855,51 @@
   },
   "P-PIER/gallery_plaque": {
    "act": "px_plaque"
+  },
+  "P-PIER/keeper_binoculars": {
+   "act": "px_binoc"
+  },
+  "P-PIER/keeper_rope": {
+   "act": "px_rope"
+  },
+  "P-PIER/pier_lantern": {
+   "act": "px_lantern",
+   "hours": [
+    17,
+    24
+   ],
+   "days": "mon-sun",
+   "closed": "px_lantern_day"
+  },
+  "P-PIER/pier_bollard": {
+   "act": "px_bollard"
+  },
+  "P-PIER/pier_lifebuoy": {
+   "act": "px_lifebuoy"
+  },
+  "P-PIER/pier_crabs": {
+   "act": "px_crabs"
+  },
+  "P-PIER/keeper_moorlog": {
+   "act": "px_moor"
+  },
+  "P-PIER/keeper_speaker": {
+   "act": "px_radio"
+  },
+  "P-PIER/stair_nest": {
+   "act": "px_nest"
+  },
+  "P-PIER/stair_plate": {
+   "act": "px_halfway"
+  },
+  "P-PIER/stair_names": {
+   "act": "px_painters"
+  },
+  "P-PIER/tower_stair": {
+   "act": "px_stair_up"
+  },
+  "P-PIER/pier_bench": {
+   "act": "px_angler_bench"
   }
  },
  "quests": [
@@ -1446,6 +2043,59 @@
        "postcard": 1
       },
       "rubles": 20
+     }
+    }
+   ]
+  },
+  {
+   "id": "px_evening",
+   "kind": "side",
+   "start_on": {
+    "event": "visit",
+    "target": "P-PIER"
+   },
+   "stages": [
+    {
+     "id": "radio",
+     "objectives": [
+      {
+       "id": "radio",
+       "event": "do",
+       "target": "px_radio"
+      }
+     ]
+    },
+    {
+     "id": "log",
+     "objectives": [
+      {
+       "id": "log",
+       "event": "do",
+       "target": "px_moor"
+      }
+     ]
+    },
+    {
+     "id": "flags",
+     "objectives": [
+      {
+       "id": "flags",
+       "event": "do",
+       "target": "keeper_flags"
+      }
+     ]
+    },
+    {
+     "id": "lantern",
+     "objectives": [
+      {
+       "id": "lantern",
+       "event": "do",
+       "target": "px_lantern"
+      }
+     ],
+     "reward": {
+      "rubles": 30
      }
     }
    ]

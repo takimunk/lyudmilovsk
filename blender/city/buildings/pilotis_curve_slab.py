@@ -213,6 +213,7 @@ def build(B):
                     lbox(det, "CT_Door", Fb, du0, du0 + DOOR_W, -0.12, -0.07, z0, z0 + DOOR_H, faces="Y")
                     B.flat(fid, storey=j + 1, beds=1 + (b + j) % 3,
                            door=Fb.to_building((du0 + DOOR_W / 2, 0.6, z0)), entrance="front")
+                    _neighbour_door(B, Fb, du0, z0, fid)
                 else:
                     holes = [(1.4, 2.7, z0 + 1.0, z0 + 2.0)]
                     wall(B, q0, q1, z0, z1, "CT_ConcreteWhite", holes=holes, depth=WALL, mat_in="CT_Interior")
@@ -565,6 +566,7 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
     kit.picture(B, x, y, Z, Lw.yaw(1, 0), name="painting_sea_calm", w=0.6, zc=1.8)
     x, y = Lw.p(0.6, 7.9)
     kit.plant(B, x, y, Z, 0.0, kind="ficus", pot="CT_PlasterYellow", h=1.5, seed=2)
+    B.thing("lobby_ficus", "board", (*Lw.p(0.95, 7.6), 1.0), Lw.yaw(1, -1), what="plant")
     # right wall: club board over a bench, pram, bike, concierge desk, plants, pictures
     x, y = Rw.p(-0.2, 3.0)
     kit.notice_board(B, x, y, Z, Rw.yaw(-1, 0), w=1.0, zc=1.75, seed=9)
@@ -572,12 +574,10 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
     x, y = Rw.p(-0.45, 3.0)
     kit.bench(B, x, y, Z, Rw.yaw(-1, 0), w=1.6, kind="park")
     B.thing("lobby_bench_east", "seat", (*Rw.p(-0.45, 3.0), 0.45 + Z), Rw.yaw(-1, 0), height=0.45)
-    x, y = Rw.p(-0.2, 4.1)                                  # not at the corner: the V leg and the tile frame hide it there
-    kit.poster(B, x, y, Z, Rw.yaw(-1, 0), name="poster_birds_0", w=0.6, zc=1.7)
+    _azulejo(B, Rw, 3.95, Z)                                # round 3: six tiled pictures where a poster and a picture hung
+    B.thing("lobby_azulejo", "board", (*Rw.p(-0.3, 4.45), 1.65), Rw.yaw(-1, 0), what="azulejo")
     x, y = Rw.p(-0.6, 1.3)
     _pram(B, x, y, Rw.yaw(0, 1))
-    x, y = Rw.p(-0.2, 5.0)
-    kit.picture(B, x, y, Z, Rw.yaw(-1, 0), name="painting_lighthouse", w=0.7, zc=1.75)
     bx_, by_ = Rw.p(-0.55, 5.0)
     _bike(B, bx_, by_, math.degrees(math.atan2(Rw.ev[1], Rw.ev[0])))
     x, y = Rw.p(-1.0, 6.9)
@@ -637,6 +637,9 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
         B.thing("garden_bench_mid_%d" % (k + 1), "seat", (x, y, 0.45 + Z), G.yaw(0, -1), height=0.45)
     _planter(B, G, -3.2, 1.6, seed=3, z=Z)
     _planter(B, G, 3.2, 1.6, kind="ficus", seed=4, z=Z)
+    x, y = G.p(-3.6, 6.3)
+    _pram(B, x, y, G.yaw(1, 0), mat="CT_PlasterGreen")
+    B.thing("garden_pram", "board", (*G.p(-3.0, 6.3), 0.8), G.yaw(1, 0), what="pram")
     # bay 4: second chess table, bicycles, planters
     G = bay_fr(4)
     x, y = G.p(0.8, 4.0)
@@ -649,6 +652,7 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
     for k in range(3):
         bx_, by_ = G.p(-3.1 + 0.0, 2.0 + 1.0 * k)
         _bike(B, bx_, by_, math.degrees(math.atan2(G.eu[1], G.eu[0])) + (0 if k % 2 else 180), mat=("CT_PlasterRed", "CT_PlasterBlue", "CT_PlasterYellow")[k])
+    B.thing("garden_bikes", "board", (*G.p(-2.0, 3.0), 0.8), G.yaw(-1, 0), what="bikes")
     x, y = G.p(1.8, 7.5)
     kit.bench(B, x, y, Z, G.yaw(0, -1), w=1.8, kind="park")
     B.thing("garden_bench_east", "seat", (x, y, 0.45 + Z), G.yaw(0, -1), height=0.45)
@@ -749,6 +753,9 @@ def _caretaker_room(B, th, Z):
             sp["pos"] = [round(cx, 3), round(cy, 3), Z]
             sp["yaw"] = st
     B.thing("caretaker_desk_counter", "counter", (x, y, 1.0), st, role="caretaker", service="reception")
+    lx, ly = M.p(-0.05, 4.45)                                    # the repair book, open on the visitor's side
+    kit.books_stack(B, lx, ly, d["top"] + Z, st + 15.0, n=1, seed=12)
+    B.thing("caretaker_logbook", "board", (*M.p(-0.05, 3.95), d["top"] + 0.1), st, what="logbook")
     B.thing("caretaker_visitor_chair", "seat", (vx, vy, 0.45 + Z), M.yaw(0, 1), height=0.45)
     # left wall: kitchenette, radio shelf, picture
     x, y = Lw.p(0.2, 2.9)
@@ -756,6 +763,7 @@ def _caretaker_room(B, th, Z):
     r_ = math.radians(Lw.yaw(1, 0))
     hk.tap_thing(B, "caretaker_tap", x + 0.6 * math.cos(r_), y + 0.6 * math.sin(r_), Lw.yaw(1, 0), z=Z)
     hk.switch(B, "caretaker_switch", *Lw.p(0.2, 1.0), Lw.yaw(1, 0), z=Z)
+    hk.kettle(B, "caretaker_kettle", x, y, Lw.yaw(1, 0), z=Z, modules="cupboard,stove,sink")
     kit.samovar(B, *Lw.p(0.4, 2.3), 0.9 + Z, 0.0)
     kit.teapot(B, *Lw.p(0.4, 3.4), 0.9 + Z, 0.0)
     x, y = Lw.p(0.2, 5.0)
@@ -764,6 +772,13 @@ def _caretaker_room(B, th, Z):
     B.thing("caretaker_radio", "machine", (*Lw.p(0.3, 5.0), 1.45), Lw.yaw(1, 0), what="jukebox")
     x, y = Lw.p(0.2, 6.3)
     kit.picture(B, x, y, Z, Lw.yaw(1, 0), name="painting_portrait", w=0.5, zc=1.7)
+    x, y = Lw.p(0.2, 7.3)                                       # round 3: the bench vice under the tool wall
+    _tool_wall(B, x, y, Z, Lw.yaw(1, 0))
+    B.thing("caretaker_tools", "board", (*Lw.p(0.6, 7.0), 1.5), Lw.yaw(1, 0), what="tools")
+    B.thing("caretaker_vice", "craft", (*Lw.p(0.75, 7.75), 0.95), Lw.yaw(1, 0), what="vice")
+    x, y = M.p(-1.9, 7.8)
+    _mop_bucket(B, x, y, Z)
+    B.thing("caretaker_mop", "board", (x, y, 0.5), st, what="mop")
     x, y = Lw.p(0.2, 4.0)
     kit.picture(B, x, y, Z, Lw.yaw(1, 0), name="painting_sea_storm", w=0.7, zc=2.0)
     # right wall: cot, wardrobe, key and rules board, shelf
@@ -789,8 +804,11 @@ def _caretaker_room(B, th, Z):
     kit.wall_clock(B, x, y, Z, st, zc=2.5, face="clock_2")
     x, y = M.p(-1.6, 1.0)
     kit.plant(B, x, y, Z, 0.0, kind="cactus", pot="CT_PlasterYellow", h=0.8, seed=3)
-    x, y = Rw.p(-0.5, 0.9)
+    x, y = Rw.p(-0.45, 0.65)
     kit.plant(B, x, y, Z, 0.0, kind="ficus", pot="CT_PlasterBlue", h=1.4, seed=5)
+    x, y = Rw.p(-0.2, 1.5)
+    _key_board(B, x, y, Z, Rw.yaw(-1, 0))
+    B.thing("caretaker_keys", "board", (*Rw.p(-0.25, 1.5), 1.6), Rw.yaw(-1, 0), what="keys")
 
 
 def _flat(B, th):
@@ -805,11 +823,16 @@ def _flat(B, th):
     B.lamp((*M.p(0.0, 4.4), ZS[0] + 2.55), lumens=520, colour="#FFE0B0", kind="lobby", radius=6.0)
     # window corner: easel, paint table, stool, plants
     x, y = M.p(-2.2, 1.9)
-    kit.easel(B, x, y, Z, into, seed=3)
+    for nm, days, cv in (("mon", (0,), "canvas_blank"), ("tue", (1, 2), "painting_sea_calm"),
+                         ("thu", (3, 4, 5), "painting_sea_storm"), ("sun", (6,), "painting_sea_night")):
+        with B.dress("okada_canvas_" + nm, weekdays=days):
+            kit.easel(B, x, y, Z, into, canvas=cv, seed=3)
     B.thing("flat_easel", "craft", (x, y, ZS[0] + 1.2), into, what="easel")
     x, y = M.p(-0.9, 1.4)
     pt = kit.table(B, x, y, Z, into, w=0.8, d=0.5, h=0.75)
     kit.paint_jars(B, x - 0.1, y, pt["top"], 0.0)
+    B.thing("flat_paints", "board", (*M.p(-0.9, 1.75), pt["top"] + 0.1), into, what="paints")
+    B.thing("flat_view", "board", (*M.p(0.9, 0.55), ZS[0] + 1.5), into, what="view")
     kit.cup(B, x + 0.25, y, pt["top"], 0.0)
     x, y = M.p(-2.2, 1.0)
     kit.stool(B, x, y, Z, 0.0)
@@ -910,6 +933,91 @@ def _flat(B, th):
                              ("summer", (6, 7, 8), "sandals")):
         with B.dress("okada_boots_" + nm, months=months):
             dk.boots(B, *Lw.p(1.3, 6.15), Z, Lw.yaw(1, 0), kind=kind, seed=6)
+
+
+# ====================================================================== round 3 (2026-12-12): the house answers the touch
+# Shut doors of real neighbours on the gallery (PeopleData/townsfolk.json homes P-T4H1/<flat>): a brass name plate beside
+# the door leaf and the thing door_<flat> before it (act in x_p_t4h1.json: the plate, then the sound of the hour).
+NAMED = ("1-02", "1-03", "2-05", "3-02", "4-01")
+
+
+def _neighbour_door(B, Fb, du0, z0, fid):
+    if fid not in NAMED:
+        return
+    u0 = du0 + DOOR_W + 0.1
+    lbox(B.detail, "CT_Brass", Fb, u0, u0 + 0.2, 0.0, 0.012, z0 + 1.45, z0 + 1.57, faces="YxXzZ")
+    a = Fb.to_building((du0 + DOOR_W / 2, 0.0, 0.0))
+    b = Fb.to_building((du0 + DOOR_W / 2, 1.0, 0.0))
+    yaw = math.degrees(math.atan2(b[0] - a[0], -(b[1] - a[1]))) % 360.0
+    x, y, _ = Fb.to_building((du0 + DOOR_W / 2, 0.12, 0.0))
+    B.thing("door_%s" % fid.replace("-", "_"), "door", (x, y, z0 + 1.35), yaw, to="flat")
+
+
+def _key_board(B, x, y, z, yaw):
+    """A plywood key board with three rows of hooks and the flats' keys on brass tags."""
+    p = kit._P(B, x, y, z, yaw, "key_board")
+    p.kind = "wall"
+    p.box("CT_Wood", -0.32, 0.32, -0.02, 0.0, 1.38, 1.84, f="xXyzZ")
+    rnd = random.Random(1212)
+    for r in range(3):
+        zr = 1.74 - r * 0.14
+        for c in range(7):
+            xc = -0.27 + c * 0.09
+            p.rod("CT_Steel", (xc, -0.02, zr), (xc, -0.05, zr + 0.01), 0.006, 3)
+            if rnd.random() < 0.8:
+                p.box("CT_Brass", xc - 0.012, xc + 0.012, -0.052, -0.046, zr - 0.075, zr - 0.01, f="xXyYzZ")
+    return p.done()
+
+
+def _tool_wall(B, x, y, z, yaw):
+    """A workbench with a bench vice under a pegboard of tools (hammer, saw, spanners, a coil of wire)."""
+    p = kit._P(B, x, y, z, yaw, "tool_wall")
+    p.kind = "furniture"
+    p.box("CT_Wood", -0.6, 0.6, -0.6, 0.0, 0.84, 0.9, f="xXyYzZ")                  # bench top
+    for sx in (-0.55, 0.55):
+        for sy in (-0.55, -0.05):
+            p.box("CT_Wood", sx - 0.03, sx + 0.03, sy - 0.03, sy + 0.03, 0.0, 0.84, f="xXyY")
+    p.box("CT_Wood", -0.58, 0.58, -0.55, -0.05, 0.18, 0.21, f="xXyYzZ")            # shelf under it
+    p.box("CT_Steel", 0.32, 0.5, -0.62, -0.5, 0.9, 1.0, f="xXyYzZ")                # the vice: fixed jaw
+    p.box("CT_Steel", 0.32, 0.5, -0.72, -0.65, 0.9, 1.0, f="xXyYzZ")               # moving jaw
+    p.rod("CT_Steel", (0.41, -0.62, 0.95), (0.41, -0.86, 0.95), 0.016, 4, caps=True)
+    p.rod("CT_Steel", (0.34, -0.86, 0.95), (0.48, -0.86, 0.95), 0.01, 3, caps=True)
+    p.box("CT_Wood", -0.6, 0.6, -0.015, 0.0, 1.15, 1.95, f="xXyzZ")                # pegboard
+    p.rod("CT_Wood", (-0.45, -0.04, 1.75), (-0.45, -0.04, 1.45), 0.025, 4, caps=True)  # hammer
+    p.box("CT_Steel", -0.5, -0.4, -0.06, -0.02, 1.73, 1.79, f="xXyYzZ")
+    p.slab("CT_Steel", (-0.3, -0.02, 1.35), (0.0, -0.02, 1.4), (0.0, -0.02, 1.52), (-0.3, -0.02, 1.48), 0.004)  # saw blade
+    p.rod("CT_Wood", (0.0, -0.03, 1.4), (0.08, -0.03, 1.52), 0.03, 4, caps=True)
+    for k in range(4):                                                               # spanners
+        xs = 0.15 + k * 0.07
+        p.rod("CT_Steel", (xs, -0.025, 1.82), (xs, -0.025, 1.6 - k * 0.03), 0.012, 3, caps=True)
+    p.cyl("CT_SteelRed", 0.48, -0.05, 1.3, 1.36, 0.09, 8)                            # coil of wire
+    kit.tools(B, *_loc(x, y, yaw, -0.25, -0.3), z + 0.9, yaw)
+    return p.done()
+
+
+def _loc(x, y, yaw, lx, ly):
+    a = math.radians(yaw)
+    return (x + lx * math.cos(a) - ly * math.sin(a), y + lx * math.sin(a) + ly * math.cos(a))
+
+
+def _mop_bucket(B, x, y, z):
+    p = kit._P(B, x, y, z, 0.0, "mop_bucket")
+    p.kind = "prop"
+    p.lathe("CT_SteelWhite", 0, 0, [(0.13, 0.0), (0.16, 0.3)], 10, top=False)
+    p.cyl("CT_ConcreteDark", 0, 0, 0.2, 0.22, 0.145, 10)
+    p.rod("CT_Steel", (-0.16, 0.0, 0.3), (0.0, 0.0, 0.42), 0.006, 3)
+    p.rod("CT_Steel", (0.0, 0.0, 0.42), (0.16, 0.0, 0.3), 0.006, 3)
+    p.rod("CT_Wood", (0.02, 0.03, 0.12), (0.12, 0.25, 1.3), 0.03, 5, caps=True)       # the mop leaning on the wall
+    p.cyl("CT_Paper", 0.02, 0.03, 0.05, 0.2, 0.06, 6)
+    return p.done()
+
+
+def _azulejo(B, fr, v0, Z):
+    """The lobby's azulejo panel: six blue-and-white pictures in a white tile frame on the east wall (its thing reads them)."""
+    for i in range(3):
+        for j in range(2):
+            x, y = fr.p(-0.2, v0 + 0.5 * i)
+            kit.mosaic_panel(B, x, y, Z, fr.yaw(-1, 0), name="tile_%d" % (i * 2 + j), w=0.44, h=0.44, zc=1.42 + 0.5 * j)
 
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)

@@ -24,7 +24,7 @@
   "study_desk": {"prompt": "city.do.study_desk.prompt", "lines": "city.do.study_desk", "minutes": 30, "pose": "sit", "sound": "pencil_scratch"},
   "stove": {"prompt": "city.do.stove.prompt", "lines": "city.do.stove", "minutes": 5, "sound": "kettle_whistle"},
   "sink": {"prompt": "city.do.sink.prompt", "lines": "city.do.sink", "minutes": 2, "sound": "tap_water"},
-  "radio": {"prompt": "city.do.radio.prompt", "lines": "city.do.radio", "minutes": 10, "sound": "radio_tune"},
+  "radio": {"prompt": "city.do.radio.prompt", "lines": "city.do.radio", "minutes": 1, "sound": "radio_tune"},
   "radio_set": {"prompt": "city.do.radio_set.prompt", "lines": "city.do.radio_set", "minutes": 15, "pose": "sit", "sound": "morse_beep"},
   "washing_machine": {"prompt": "city.do.washing_machine.prompt", "lines": "city.do.washing_machine", "minutes": 5, "sound": "washer_hum"},
 

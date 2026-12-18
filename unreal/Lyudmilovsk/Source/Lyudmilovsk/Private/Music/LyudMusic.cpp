@@ -164,6 +164,10 @@ void ULyudMusic::BindCity()
 		return;
 	}
 	City->ActHook.BindUObject(this, &ULyudMusic::OnCityAct);
+	City->ActInstant.BindWeakLambda(this, [this](const FString& Act)
+	{
+		return Model && bLoaded && Model->RoleOf(LyudStr::Std(Act)) == LyudMusic::ERole::Radio;
+	});
 	bCityBound = true;
 }
 
@@ -179,6 +183,7 @@ void ULyudMusic::Deinitialize()
 		if (ULyudCityThings* City = ULyudCityThings::Get(this))
 		{
 			City->ActHook.Unbind();
+			City->ActInstant.Unbind();
 		}
 		bCityBound = false;
 	}
@@ -903,16 +908,20 @@ void ULyudMusic::TickRadio(const FVector& Hero, float DeltaTime)
 		// made again on every look (four times a second): a language switched mid-caption shows in the new language at once
 		Caption = CaptionText(*Air.Cap);
 		CaptionFor = (float)FMath::Max(0.5, Air.Cap->Start + Air.Cap->Dur - Sec);
-		if (Air.Cap->bHeroRequest && HeardRequestDay != (int64)Today())
+	}
+	// his request is heard while the announcer reads it or while his record plays (tuned in a few seconds after the words
+	// used to miss it for good)
+	const bool bHisRecord = Air.Kind == LyudMusic::EKind::Requests && Air.Play && Model->Request.Valid() && Model->Request.PostedDay < Today()
+		&& Air.Play->Track == Model->Request.Track;
+	if (((Air.Cap && Air.Cap->bHeroRequest) || bHisRecord) && HeardRequestDay != (int64)Today())
+	{
+		HeardRequestDay = (int64)Today();
+		Model->RequestsHeard++;
+		if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 		{
-			HeardRequestDay = (int64)Today();
-			Model->RequestsHeard++;
-			if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
-			{
-				Screen->Toast(LyudText::Get(TEXT("music.req.heard")), true);
-			}
-			ULyudQuests::Notify(this, TEXT("radio"), TEXT("request_heard"));
+			Screen->Toast(LyudText::Get(TEXT("music.req.heard")), true);
 		}
+		ULyudQuests::Notify(this, TEXT("radio"), TEXT("request_heard"));
 	}
 	(void)DeltaTime;
 }

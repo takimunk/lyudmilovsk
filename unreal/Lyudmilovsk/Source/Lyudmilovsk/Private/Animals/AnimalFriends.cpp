@@ -68,6 +68,9 @@ void ULyudAnimalFriends::Initialize(FSubsystemCollectionBase& Collection)
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { OnChanged.Broadcast(); });
 		// this outlives the level: a new game starts with nobody, not the last game's friends
 		Saves->OnNewGame.AddWeakLambda(this, [this]() { Reset(); });
+		// ...and a load starts from nobody too (a save from before the animal friends has no record: none of the friends of
+		// the game left stay)
+		Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { Reset(); });
 	}
 }
 
@@ -628,19 +631,25 @@ void UAnimalFriendSubsystem::UpdatePrompt()
 		return;
 	}
 	const FName ShowTreat = FAction == EKeyAction::Treat ? Treat : FName();
-	if (ShownTarget == Target && ShownE == EAction && ShownF == FAction && ShownTreat == ShowTreat)
-	{
-		return;
-	}
-	ShownTarget = Target;
-	ShownE = EAction;
-	ShownF = FAction;
-	ShownTreat = ShowTreat;
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	if (!UI)
 	{
 		return;
 	}
+	// (and again when the language was switched while the line is up and still ours: it stayed in the old one; and once the
+	// one slot came free after a door or another prompt took it: the line was gone for good while the same animal was in
+	// reach. Not taken back while the other line is up, or the two would trade the slot every frame)
+	const UObject* LineOwner = UI->GetPromptOwner();
+	if (ShownTarget == Target && ShownE == EAction && ShownF == FAction && ShownTreat == ShowTreat
+		&& (!bPromptUp || (LineOwner == this ? ShownLanguage == LyudText::Language() : LineOwner != nullptr)))
+	{
+		return;
+	}
+	ShownLanguage = LyudText::Language();
+	ShownTarget = Target;
+	ShownE = EAction;
+	ShownF = FAction;
+	ShownTreat = ShowTreat;
 	FString Line;
 	auto Add = [&Line](const FText& T)
 	{
@@ -1051,7 +1060,9 @@ void UAnimalFriendSubsystem::Tick(float DeltaTime)
 	}
 	PickActions(*Hero);
 	// a door in view takes E (its prompt is up): the hand and "come along" step aside
-	if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this); Doors && Doors->DoorInView())
+	// nor from the saddle or with a bicycle led by hand: E there is the bike's (one press got him off or on and started a walk
+	// with the dog, sent it home or showed a hand the bars would not let go of)
+	if (const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this); (Doors && Doors->DoorInView()) || Hero->IsOnBike() || Hero->IsLeadingBike())
 	{
 		EAction = EKeyAction::None;
 	}

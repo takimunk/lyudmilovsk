@@ -1,5 +1,5 @@
 {
- "_doc": "Which clip comes from where (blender/humans/retarget_clips.py). target: the body the clips are baked on, whose SK_<Name> is every A_Human_* clip's retarget source. Sources: Quaternius Universal Animation Library 1 and 2 (CC0, fetched by blender/humans/fetch_clips.sh into Saved/ClipSources) our own older clips (life_anims.py) the side-sleeping set (sleep_clips.py) the computer loops (sit_pc.py) the run (run_clip.py) and the yacht school's (sail_clips.py), all posed on the target body. pelvis: scale (standing), seat (the house chair), abs (the bed layout as baked). stance: the standing idles' feet re-planted [across, along] m apart (UAL stands in a wide lunge).",
+ "_doc": "Which clip comes from where (blender/humans/retarget_clips.py). target: the body the clips are baked on, whose SK_<Name> is every A_Human_* clip's retarget source. Sources: Quaternius Universal Animation Library 1 and 2 (CC0, fetched by blender/humans/fetch_clips.sh into Saved/ClipSources) our own older clips (life_anims.py) the side-sleeping set (sleep_clips.py) the computer loops (sit_pc.py) the run (run_clip.py) and the yacht school's (sail_clips.py), all posed on the target body. pelvis: scale (standing), seat (the house chair), abs (the bed layout as baked). stance: the standing idles' feet re-planted [across, along] m apart (UAL stands in a wide lunge). hands [left, right]: each hand's shape for the whole clip (retarget_clips.HAND_SHAPES: relax, book, pinch, phone, grip), the donor's fingers dropped (UAL's idles clench crumpled fists, the old clips bend fingers backward). arms_out: deg the arms swing out from the body (the idles hang the hands into the thighs). loop_blend: seconds at a loop's end eased onto its first frame (a loop that doesn't come back to its start). floor: each foot's lowest point put on the floor by leg IK (seated feet hovered 1.5-2 cm, the re-planted idles sank 2.4 cm).",
  "target": "blender/characters/guy_a/export/human_guy_a.glb",
  "sources": {
   "ual1": {
@@ -39,7 +39,13 @@
   "Walk": {
    "source": "ual1",
    "action": "Walk_Loop",
-   "walk": true
+   "walk": true,
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "arms_out": 3,
+   "stride": 0.912
   },
   "StandIdle": {
    "source": "ual1",
@@ -47,7 +53,15 @@
    "stance": [
     0.22,
     0.09
-   ]
+   ],
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "arms_out": 5,
+   "loop_blend": 0.4,
+   "floor": true,
+   "pin_feet": true
   },
   "Talk": {
    "source": "ual1",
@@ -59,17 +73,36 @@
    "stance": [
     0.22,
     0.09
-   ]
+   ],
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "floor": true,
+   "pin_feet": true
   },
   "SitDown": {
    "source": "ual1",
    "action": "Sitting_Enter",
-   "pelvis": "seat"
+   "pelvis": "seat",
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "pin_feet": true,
+   "clear": 1.5
   },
   "SitIdle": {
    "source": "ual1",
    "action": "Sitting_Idle_Loop",
-   "pelvis": "seat"
+   "pelvis": "seat",
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "floor": true,
+   "pin_feet": true,
+   "clear": 1.5
   },
   "SitTalk": {
    "source": "ual1",
@@ -78,12 +111,24 @@
    "calm": [
     "Sitting_Idle_Loop",
     0.55
-   ]
+   ],
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "floor": true,
+   "pin_feet": true
   },
   "StandUp": {
    "source": "ual1",
    "action": "Sitting_Exit",
-   "pelvis": "seat"
+   "pelvis": "seat",
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "pin_feet": true,
+   "clear": 1.5
   },
   "Nod": {
    "source": "ual2",
@@ -99,7 +144,14 @@
    "stance": [
     0.22,
     0.09
-   ]
+   ],
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "arms_out": 5,
+   "floor": true,
+   "pin_feet": true
   },
   "ShakeHead": {
    "source": "ual2",
@@ -107,7 +159,14 @@
    "stance": [
     0.22,
     0.09
-   ]
+   ],
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "arms_out": 5,
+   "floor": true,
+   "pin_feet": true
   },
   "FoldArms": {
    "source": "ual2",
@@ -115,7 +174,14 @@
    "stance": [
     0.22,
     0.09
-   ]
+   ],
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "floor": true,
+   "pin_feet": true,
+   "clear": 2.5
   },
   "Phone": {
    "source": "ual2",
@@ -123,22 +189,40 @@
    "stance": [
     0.22,
     0.09
-   ]
+   ],
+   "hands": [
+    "relax",
+    "phone"
+   ],
+   "floor": true,
+   "pin_feet": true,
+   "clear": 2.0
   },
   "Eat": {
    "source": "old",
    "action": "Life_Eat",
-   "pelvis": "seat"
+   "pelvis": "seat",
+   "hands": [
+    "relax",
+    "pinch"
+   ]
   },
   "Read": {
    "source": "old",
    "action": "Life_Read",
-   "pelvis": "seat"
+   "pelvis": "seat",
+   "hands": [
+    "book",
+    "book"
+   ],
+   "loop_blend": 0.6
   },
   "LieDown": {
    "source": "side",
    "action": "Side_LieDown",
-   "pelvis": "abs"
+   "pelvis": "abs",
+   "clear": 3.0,
+   "elbows": true
   },
   "Sleep": {
    "source": "side",
@@ -148,52 +232,72 @@
   "GetUp": {
    "source": "side",
    "action": "Side_GetUp",
-   "pelvis": "abs"
+   "pelvis": "abs",
+   "clear": 3.0,
+   "elbows": true
   },
   "PC_Type": {
    "source": "pc",
    "action": "Pc_PC_Type",
-   "pelvis": "abs"
+   "pelvis": "abs",
+   "floor": true
   },
   "PC_Game": {
    "source": "pc",
    "action": "Pc_PC_Game",
-   "pelvis": "abs"
+   "pelvis": "abs",
+   "floor": true
   },
   "PC_Scroll": {
    "source": "pc",
    "action": "Pc_PC_Scroll",
-   "pelvis": "abs"
+   "pelvis": "abs",
+   "floor": true
   },
   "PC_Read": {
    "source": "pc",
    "action": "Pc_PC_Read",
-   "pelvis": "abs"
+   "pelvis": "abs",
+   "floor": true
   },
   "PC_LeanBack": {
    "source": "pc",
    "action": "Pc_PC_LeanBack",
-   "pelvis": "abs"
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.0
   },
   "PC_Stretch": {
    "source": "pc",
    "action": "Pc_PC_Stretch",
-   "pelvis": "abs"
+   "pelvis": "abs",
+   "floor": true
   },
   "PC_Gamepad": {
    "source": "pc",
    "action": "Pc_PC_Gamepad",
-   "pelvis": "abs"
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 1.0
   },
   "Run": {
    "source": "run",
    "action": "Run_Run",
-   "walk": true
+   "walk": true,
+   "clear": 1.0
   },
   "Push": {
    "source": "push",
    "action": "Hand_Push",
-   "walk": true
+   "walk": true,
+   "hands": [
+    "grip",
+    "grip"
+   ],
+   "stride": 1.088,
+   "pin_feet": 0.36,
+   "floor": true,
+   "pin_edge": 6
   },
   "PushSource": {
    "source": "ual1",
@@ -202,11 +306,20 @@
   },
   "SwimIdle": {
    "source": "ual1",
-   "action": "Swim_Idle_Loop"
+   "action": "Swim_Idle_Loop",
+   "hands": [
+    "book",
+    "book"
+   ]
   },
   "SwimFwd": {
    "source": "ual1",
-   "action": "Swim_Fwd_Loop"
+   "action": "Swim_Fwd_Loop",
+   "clear": 1.0,
+   "hands": [
+    "book",
+    "book"
+   ]
   },
   "Sail_Helm_Port": {
    "source": "sail",

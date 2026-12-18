@@ -431,7 +431,7 @@ namespace LyudBirds
 			for (const V3& Wt : *List)
 			{
 				const float D = (Wt - P).Len2D();
-				if (D < BestD && D > 6.f)
+				if (D < BestD && D > 8.f)
 				{
 					BestD = D;
 					Out = Wt;

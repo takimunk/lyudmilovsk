@@ -18,6 +18,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "HeroCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
@@ -220,8 +221,49 @@ ULyudYardGames* ULyudYardGames::Get(const UObject* WorldContext)
 	return World ? World->GetSubsystem<ULyudYardGames>() : nullptr;
 }
 
+void ULyudYardGames::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
+	{
+		// the bushes are planted one a tick near the camera, most of them after the load is applied: their records wait
+		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			BushRecords.Reset();
+			if (!Save)
+			{
+				return;
+			}
+			for (const TPair<FName, FLyudSaveRecord>& R : Save->Actors)
+			{
+				if (R.Key.ToString().StartsWith(TEXT("LyudYardBush_")) && !FindObjectFast<AProceduralPlant>(GetWorld()->PersistentLevel, R.Key))
+				{
+					BushRecords.Add(R.Key, R.Value);
+				}
+			}
+		});
+		// after the actors were written: the bushes not planted yet keep what the loaded game had for them
+		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			for (const TPair<FName, FLyudSaveRecord>& R : BushRecords)
+			{
+				if (Save && !Save->Actors.Contains(R.Key))
+				{
+					Save->Actors.Add(R.Key, R.Value);
+				}
+			}
+		});
+	}
+}
+
 void ULyudYardGames::Deinitialize()
 {
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: its hooks to this one go with it
+		Saves->OnAfterLoad.RemoveAll(this);
+		Saves->OnBeforeSave.RemoveAll(this);
+	}
 	TArray<int32> Ids;
 	Shown.GetKeys(Ids);
 	for (int32 Id : Ids)
@@ -331,6 +373,7 @@ void ULyudYardGames::BuildThings()
 	// the yards' things: one instanced set per kind (the town's own kit meshes), the trees in one forest, the bushes queued
 	TMap<FString, UInstancedStaticMeshComponent*> ByKind;
 	AProceduralForest* Forest = nullptr;
+	int32 NumBushes = 0;
 	for (const LyudYard::FArea& A : Model->Areas)
 	{
 		for (const LyudYard::FKit& K : A.Kit)
@@ -344,6 +387,10 @@ void ULyudYardGames::BuildThings()
 					FActorSpawnParameters FP;
 					FP.ObjectFlags |= RF_Transient;
 					FP.bDeferConstruction = true;
+					// a name of its own: its picked fruit is saved under it ("ForestFruit.<name>"), and an engine-made
+					// one depends on how many forests went up before it
+					FP.Name = TEXT("LyudYardForest");
+					FP.NameMode = FActorSpawnParameters::ESpawnActorNameMode::Requested;
 					Forest = World->SpawnActor<AProceduralForest>(AProceduralForest::StaticClass(), FTransform(), FP);
 					if (Forest)
 					{
@@ -365,6 +412,7 @@ void ULyudYardGames::BuildThings()
 				B.Seed = K.Seed;
 				B.Age = K.Age;
 				B.At = At;
+				B.Index = NumBushes++;
 				PendingBushes.Add(B);
 				continue;
 			}
@@ -504,6 +552,10 @@ void ULyudYardGames::PlantBushes()
 	PSP.ObjectFlags |= RF_Transient;
 	PSP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	PSP.bDeferConstruction = true;
+	// the save keys actors by name, and these are planted nearest the camera first: a name from the data's order (an
+	// automatic one went by the planting order, and a load gave one bush's picked berries to another, or to a garden plant)
+	PSP.Name = FName(*FString::Printf(TEXT("LyudYardBush_%d"), B.Index));
+	PSP.NameMode = FActorSpawnParameters::ESpawnActorNameMode::Requested;
 	const FTransform Xf(FRotator(0.f, (float)(B.Seed % 360), 0.f), B.At);
 	if (AProceduralPlant* Pl = GetWorld()->SpawnActor<AProceduralPlant>(AProceduralPlant::StaticClass(), Xf, PSP))
 	{
@@ -516,6 +568,13 @@ void ULyudYardGames::PlantBushes()
 		Pl->SummaryDistance = 3500.f;
 		Pl->Tags.Add(TEXT("City"));
 		Pl->FinishSpawning(Xf);
+		// a loaded game's record for this bush (it was planted after the load was applied)
+		FLyudSaveRecord Rec;
+		if (BushRecords.RemoveAndCopyValue(Pl->GetFName(), Rec))
+		{
+			ULyudSaveGame::Restore(Pl, Rec);
+			ILyudSaveable::Execute_OnGameLoaded(Pl);
+		}
 	}
 }
 
@@ -611,10 +670,22 @@ void ULyudYardGames::PromptByKey(const TCHAR* Key, int32 Arg)
 {
 	// a held prompt is asked for every frame: its words are looked up (and formatted) only when the key or its number changes
 	// ... or when the language was switched in the menu while the line was up
-	static FString YardPromptLang;
-	const bool bYardLang = Key && YardPromptLang != LyudText::Language();
+	// (only while the line is ours or the slot is free: another prompt up meanwhile keeps it, ours comes back in the new
+	// words once it lets go)
+	const ULyudInventoryUI* LangUI = ULyudInventoryUI::Get(GetWorld());
+	const UObject* YardLineOwner = LangUI ? LangUI->GetPromptOwner() : nullptr;
+	const bool bYardLang = Key && YardPromptLang != LyudText::Language() && (YardLineOwner == this || !YardLineOwner);
 	if (PromptKey == Key && PromptArg == Arg && !bYardLang)
 	{
+		// the same line: put back only when another prompt (a door, a bench) took the slot meanwhile and has let it go
+		if (Key && !LastPrompt.IsEmpty())
+		{
+			ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld());
+			if (UI && !UI->GetPromptOwner())
+			{
+				UI->SetPrompt(this, LastPrompt);
+			}
+		}
 		return;
 	}
 	if (bYardLang)
@@ -774,7 +845,12 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 	}
 	// under an open page or screen E joins no game and finds nobody
 	const ULyudInventoryUI* Screens = ULyudInventoryUI::Get(GetWorld());
-	const bool bScreen = Screens && Screens->IsOpen();
+	// ... nor while another line is up over the join / find line (a bench, a talk offer): one E did that and joined unseen
+	const bool bScreen = Screens && (Screens->IsOpen() || !Screens->PromptAllows(this));
+	// from the saddle or with a bicycle led by hand E is the bike's: no join or find offered (one press got him off and
+	// joined the game too)
+	const AHeroCharacter* YardHero = Cast<AHeroCharacter>(PC->GetPawn());
+	const bool bOnBike = YardHero && (YardHero->IsOnBike() || YardHero->IsLeadingBike());
 	const int Gi = Model->HeroGame();
 	if (Gi < 0)
 	{
@@ -790,7 +866,7 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 				Near = I;
 			}
 		}
-		if (Near < 0)
+		if (Near < 0 || bOnBike)
 		{
 			PromptByKey(nullptr);
 			return;
@@ -846,6 +922,7 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 	{
 		bNear = bNear || (K.Role == LyudYard::ERole::Hider && (K.Pos - Model->HeroPos).Len() < 2.6f);
 	}
+	bNear = bNear && !bOnBike;
 	PromptByKey(bNear ? TEXT("yard.prompt.find") : nullptr);
 	if (bNear && !bScreen && ANpcTalkDirector::UsePressed(PC))
 	{
@@ -915,13 +992,14 @@ void ULyudYardGames::Present(float DeltaTime)
 				{
 					continue;
 				}
-				const FString ModelName = Life->ShownModel(K.Id);
 				// the model loaded in the background first (asked again next frame): Setup's load would stall the frame,
-				// once for every kid of a game coming into view
-				if (ModelName.IsEmpty() || !ANpcBody::IsModelReady(this, ModelName))
+				// once for every kid of a game coming into view (the name copied only once it is ready, not every frame of the wait)
+				const FString& WaitModel = Life->ShownModelRef(K.Id);
+				if (WaitModel.IsEmpty() || !ANpcBody::IsModelReady(this, WaitModel))
 				{
 					continue;
 				}
+				const FString ModelName = WaitModel;
 				FActorSpawnParameters SP;
 				SP.ObjectFlags |= RF_Transient;
 				SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -1126,7 +1204,7 @@ TArray<LyudYard::FCandidate> ULyudYardGames::NearestChildren(const FVector& Wher
 	TArray<TPair<double, int32>> Kids;
 	for (const LyudPeople::FPerson& P : S->People)
 	{
-		if (P.Age >= 5 && P.Age <= 13 && Model->InGame(P.Id) < 0 && !Life->ShownModel(P.Id).IsEmpty())
+		if (P.Age >= 5 && P.Age <= 13 && Model->InGame(P.Id) < 0 && !Life->ShownModelRef(P.Id).IsEmpty())
 		{
 			Kids.Add(TPair<double, int32>(FVector::Dist2D(FVector(P.Pos.X * 100.0, P.Pos.Y * 100.0, 0.0), Where), P.Id));
 		}

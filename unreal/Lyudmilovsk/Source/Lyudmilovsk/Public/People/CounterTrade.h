@@ -74,6 +74,8 @@ private:
 		}
 	};
 	FPromptKey PromptedKey;
+	// the language the line up was written in (a switch in the menu rewrites it while it is this counter's)
+	FString PromptedLang;
 	/** "Sold for N roubles" (or "the cook took it") stays on the line until then (world seconds). */
 	double SoldUntil = 0.0;
 

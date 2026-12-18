@@ -130,7 +130,22 @@ void ULyudGameScreen::OnWorldBeginPlay(UWorld& InWorld)
 	}
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
 	{
-		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { bAnnounced = true; });
+		// the head lamp switched off stays off over a save (bLampOn is this object's one SaveGame field)
+		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			if (Save)
+			{
+				Save->WriteObject(TEXT("GameScreen"), this);
+			}
+		});
+		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			bAnnounced = true;
+			if (Save)
+			{
+				Save->ReadObject(TEXT("GameScreen"), this);
+			}
+		});
 	}
 	if (UGameViewportClient* Viewport = InWorld.GetGameViewport())
 	{
@@ -186,6 +201,7 @@ void ULyudGameScreen::Deinitialize()
 		}
 		if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(World))
 		{
+			Saves->OnBeforeSave.RemoveAll(this);
 			Saves->OnAfterLoad.RemoveAll(this);
 		}
 	}
@@ -343,6 +359,9 @@ void ULyudGameScreen::Finish()
 		// opening (the pages load them again then)
 		ULyudBirdBook::ReleaseDrawings();
 		ULyudAnimalFriends::ReleasePortraits();
+		// and the three pictures of a spread (the turning pages' two and the book's own; at the default picture scale each
+		// a whole spread's size): only the open diary draws into them, PictureTarget makes them again at the next opening
+		Pictures.Reset();
 	}
 	if (Book)
 	{
@@ -684,7 +703,8 @@ void ULyudGameScreen::UpdateWear(float DeltaTime)
 	static const FName HeadLampId(TEXT("head_lamp")), BinocularsId(TEXT("binoculars"));
 	// the head lamp: a warm narrow beam from the forehead along the view
 	const bool bLampWorn = Hero && Inv->IsWorn(HeadLampId);
-	if (bLampWorn && bFree && PC->WasInputKeyJustPressed(EKeys::L))
+	// (not a letter typed into a text box: a pet's name, the dev panel's search)
+	if (bLampWorn && bFree && PC->WasInputKeyJustPressed(EKeys::L) && !TypingInTextBox())
 	{
 		bLampOn = !bLampOn;
 	}

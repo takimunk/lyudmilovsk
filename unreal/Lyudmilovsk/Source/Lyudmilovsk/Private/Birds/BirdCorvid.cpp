@@ -1115,6 +1115,8 @@ namespace LyudBirds
 		if (G.Plan == 1 && B.Site >= 0 && B.Site == G.Site && K.Harvest)
 		{
 			const EHabitat Here = W.Sites[B.Site].Kind;
+			// the urge to hide more fades as it gets hungry: a starving jay goes to its stores, it doesn't lay in new ones
+			const float HoardUrge = C.Hoard * K.Hoard * 0.6f * Clamp((0.9f - B.Hunger) / 0.3f, 0.f, 1.f);
 			for (int I = 0; I < NumItems; I++)
 			{
 				const EItem It = (EItem)I;
@@ -1126,7 +1128,7 @@ namespace LyudBirds
 				{
 					continue;            // only at low tide
 				}
-				Offer(ETask::Harvest, Season(W, It) * (C.Hoard * K.Hoard * 0.6f + B.Hunger * 0.3f + 0.1f), I);
+				Offer(ETask::Harvest, Season(W, It) * (HoardUrge + B.Hunger * 0.3f + 0.1f), I);
 			}
 		}
 		// its mate, resting near: preen each other

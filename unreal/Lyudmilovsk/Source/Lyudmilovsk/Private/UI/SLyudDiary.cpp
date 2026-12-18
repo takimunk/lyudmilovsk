@@ -583,7 +583,7 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsRight()
 			// mark or a closing bracket, in a smaller hand until both lines fit (Slate's own breaking left a lone ツ or
 			// a third line, clipped)
 			// a break where the script changes (干し|ナナカマド, 穀物ミックス|「ハト」) is taken over an even one when both lines fit
-			auto NoStart = [](TCHAR C) { return FString(TEXT("ーッャュョァィゥェォっゃゅょぁぃぅぇぉ」』）。、・")).Contains(FString(1, &C)); };
+			auto NoStart = [](TCHAR C) { return FString(TEXT("ーッャュョァィゥェォっゃゅょぁぃぅぇぉ」』）。、・")).Contains(FString(1, &C)); }; // lyud:not-text
 			auto Script = [](TCHAR C) { return (C >= 0x30A0 && C <= 0x30FF) ? 1 : (C >= 0x3040 && C <= 0x309F) ? 2 : (C >= 0x4E00 && C <= 0x9FFF) ? 3 : 0; };
 			int32 Best = -1;
 			float BestW = W;
@@ -1024,7 +1024,7 @@ TSharedRef<SWidget> SLyudDiarySpread::CollectionsPage(int32 PageIndex)
 		int32 Complete = 0, Begun = 0;
 		for (const ULyudCityThings::FCollectionView& V : State->Collections)
 		{
-			Complete += V.Got >= V.Slots.Num() && V.Slots.Num() > 0 ? 1 : 0;
+			Complete += V.bComplete ? 1 : 0;     // (the sky set is whole without its bonus comet)
 			Begun += V.Got > 0 ? 1 : 0;
 		}
 		if (State->Collections.Num() > 0)
@@ -1068,7 +1068,7 @@ TSharedRef<SWidget> SLyudDiarySpread::CollectionsPage(int32 PageIndex)
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(10, 0, 0, 0)
 			[
-				Words(LyudText::Get(TEXT("city.coll.page.count"), { FStringFormatArg(V.Got), FStringFormatArg(V.Slots.Num()) }), 24.f, bBegun ? LyudDiary::Pencil : LyudDiary::PencilFaint)
+				Words(LyudText::Get(TEXT("city.coll.page.count"), { FStringFormatArg(V.GotNeeded), FStringFormatArg(V.Needed) }), 24.f, bBegun ? LyudDiary::Pencil : LyudDiary::PencilFaint)
 			]
 		];
 		// the pieces, two to a row: a box (ticked when he has it) and the name, or the hint of one still missing

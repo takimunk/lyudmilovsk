@@ -190,6 +190,8 @@ public:
 	 */
 	UFUNCTION(BlueprintPure, Category = "People")
 	FString ShownModel(int32 Id) const;
+	/** ShownModel without the copy (an empty string if none), for callers asking every frame. */
+	const FString& ShownModelRef(int32 Id) const;
 
 	/** Whose model this is (-1 nobody's). */
 	UFUNCTION(BlueprintPure, Category = "People")
@@ -356,10 +358,14 @@ private:
 	TWeakObjectPtr<class ALyudRareSky> RareSky;
 	int32 RareSkySeek = 0;
 	void RefreshSkyShow(float Cloud, bool bSunUp);
-	/** Ice creams eaten outdoors near the player offered to the gulls (UBirdLifeSubsystem::AddMorsel), once a second. */
+	/** Ice creams and meals eaten outdoors and anglers' catches near the player offered to the gulls (UBirdLifeSubsystem::AddMorsel), once a second. */
 	void RefreshMorsels(const FVector& Cam);
 	TSet<int32> MorselPeople;
 	int32 MorselSerialSeen = 0;
+	/** Person -> MannerClock until which they offer the gulls nothing (a gull has just taken theirs). */
+	TMap<int32, float> MorselRestUntil;
+	/** When each person feeding the birds last threw them crumbs (the manners' clock; RefreshMorsels). */
+	TMap<int32, float> CrumbsAt;
 	/** Person's key -> the game day they last met the player on (NoteMet counts a day once). Saved, so a reload the same day is not a second day. */
 	UPROPERTY(SaveGame) TMap<FString, int32> MetDay;
 	void LoadManners();
@@ -455,6 +461,16 @@ private:
 	TArray<FThingHold> ThingHolds;
 	float ThingHoldTimer = 0.f;
 	void UpdateThingHolds(bool bReleaseAll);
+	/** The sanatorium's guests (a stay, a room at P-SANATORIUM/...) and the city things' flags that say which of them are in the
+	 *  town now: "guest_<name>" (t_gromov_pyotr: guest_gromov) while here, "guest_<name>_last" on the day they leave too, so the
+	 *  hero's table stories are told only by those who sit there (docs/town_life.md "The sanatorium's guests"). Listed at
+	 *  the first update after a start or a load, pushed once a second on a change and every half minute anyway (the flags
+	 *  are not saved; ULyudCityThings::SetFlag is false till its data is read: sent again next time). */
+	struct FGuestFlag { int32 Person = -1; FName Here, Last; int8 SentHere = -1, SentLast = -1; };
+	TArray<FGuestFlag> GuestFlags;
+	bool bGuestFlagsListed = false;
+	float GuestFlagResend = 0.f;
+	void UpdateGuestFlags(float Dt, bool bClearAll);
 	/** The railway's timetable clock minus the life's (both seconds; the railway's counts whole days of the calendar). */
 	double RailOffset = 0.0;
 	bool bRailSynced = false;
@@ -469,6 +485,8 @@ private:
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<AActor>> ClubActors;
 	/** The same actors by slot index (null where a slot has none): Present looks them up without building strings. */
 	UPROPERTY(Transient) TArray<TObjectPtr<AActor>> ClubSlotActors;
+	/** The person whose key is "owner" (the booth's ABoothOwner stands in for him), found once in BindClub. */
+	int32 OwnerPersonId = INDEX_NONE;
 	/** Present's scratch: the placed actors shown this frame (kept to reuse its memory). */
 	TSet<AActor*> PlacedShown;
 	/** Present's ground trace under each outdoor person: the spot traced (cm) and the ground's height found there; reused
@@ -506,7 +524,13 @@ private:
 	/** A rider of the train: seated on a seat of the train they board while it is drawn, else hidden. */
 	void PresentTrainRider(int32 Id, const FVector& Cam, float Draw, float DeltaTime);
 	void ApplySaved();
-	ANpcBody* BodyFor(int32 Id);
+	/** Everybody placed anew (a load, a clock jump: Resettle): each body drawn takes its new place, facing and clip at once. */
+	void ForgetBodyPoses();
+	/** Their body: their own, a parked one of their look, or a new one (a townsperson's beyond 30 m, !bNear, only while
+	 *  TownSpawnsLeft lasts this frame); null while none can be had yet. */
+	ANpcBody* BodyFor(int32 Id, bool bNear = true);
+	/** New townsfolk bodies still to be made this frame (lyud.People.SpawnsPerFrame; Present sets it). */
+	int32 TownSpawnsLeft = 0;
 	void ShowPlaced(AActor* Actor, bool bShow);
 };
 
@@ -552,6 +576,9 @@ public:
 	 *  Tilt (the seat's rotation against its upright yaw) about Pivot (world cm, the seat's top), so the hips stay on the seat
 	 *  and the body leans with it instead of sitting upright on a leaning chair. */
 	void TiltNextDrive(const FQuat& Tilt, const FVector& Pivot) { CarryTilt = Tilt; CarryPivot = Pivot; bCarryTilt = true; }
+	/** How long a sit-down or a stand-up (Transit 1, 2) is given (the life's SitSeconds, PeopleSim.cpp): Drive plays those
+	 *  clips to fit it. Whoever drives a body into a seat by hand keeps Transit 1 that long. */
+	static constexpr float SitSeconds = 2.4f;
 	/** On a bicycle, getting on or off it, or leading it by the bars (ULyudBikeSubsystem::PresentPerson does this instead of
 	 *  Drive while the person has their bike in hand); a null Bike lets go of it. Ground: the feet's point, cm. */
 	void DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVector& Ground, float Yaw, float Speed, float DeltaTime);
@@ -688,6 +715,8 @@ private:
 	float MannerSince = 0.f, MannerLeft = -1.f;
 	bool bMannerLeft = false;
 	bool bLookGiven = false;
+	/** LookAtPoint's look lasts until then (Clock). */
+	float LookGivenUntil = -1.f;
 	bool bStandPlaced = false;
 	/** The gesture of the manner for this pose (none in a transition, asleep, at a computer, on a bike); true if a clip of
 	 *  its own was played for it. Then the prop into the hands. */

@@ -156,6 +156,16 @@ def main():
         src[it["id"]].add("garden shop")
     for c in garden["crops"]:
         src[c["yield"]].add("garden bed")
+    for c in data["collections"].values():          # a completed collection's reward
+        it = (c.get("reward") or {}).get("item")
+        if it:
+            src[it].add("collection reward")
+    for pk in load("UI", "quest_scenes.json").get("pickups", []):   # a quest's pickup lying in the world
+        src[pk["item"]].add("pickup " + pk.get("quest", ""))
+    reset = re.search(r"void ULyudInventory::Reset\(\)(.*?)\n}", open(I.INVENTORY_CPP, encoding="utf-8").read(), re.S)
+    for s in re.findall(r'TEXT\("(\w+)"\)', reset.group(1) if reset else ""):   # the clothes he starts in
+        if s in items:
+            src[s].add("start")
     for i in items:
         if i.startswith(("find_", "fish_")):
             src[i].add("code (corvids, catch)")

@@ -38,6 +38,44 @@ if not os.path.exists(_TERRAIN_OUT):
 def ground(x, y):
     return T.ground_z(x, y)
 
+
+def _sail_school_boxes():
+    """The yacht school's boathouse, boat park and slip (Content/City/sailing.json, tools/sailing/sailing.py), as corner
+    lists in map metres (the file is in Unreal metres: y + face_y); empty when the file is not there."""
+    path = os.path.join(HERE, "..", "unreal", "Lyudmilovsk", "Content", "City", "sailing.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            doc = json.load(f)
+        school, face_y = doc["school"], float(doc.get("face_y", 0.0))
+    except (OSError, KeyError, ValueError):
+        return []
+    return [[(px, py - face_y) for px, py in school[k]["corners"]] for k in ("boathouse", "park", "slip")
+            if school.get(k, {}).get("corners")]
+
+
+_SAIL_BOXES = _sail_school_boxes()
+
+
+def in_sail_school(x, y, margin=1.5):
+    """(x, y) map metres lies inside the yacht school's boathouse, park or slip, or within margin of them."""
+    for c in _SAIL_BOXES:
+        n = len(c)
+        cx, cy = sum(p[0] for p in c) / n, sum(p[1] for p in c) / n
+        inside = True
+        for i in range(n):
+            ax, ay = c[i]
+            bx, by = c[(i + 1) % n]
+            ex, ey = bx - ax, by - ay
+            el = math.hypot(ex, ey) or 1.0
+            side = (ex * (y - ay) - ey * (x - ax)) / el
+            ref = ex * (cy - ay) - ey * (cx - ax)
+            if (side if ref >= 0 else -side) < -margin:
+                inside = False
+                break
+        if inside:
+            return True
+    return False
+
 REPO = os.path.normpath(os.path.join(HERE, ".."))
 CONTENT = os.path.join(REPO, "unreal", "Lyudmilovsk", "Content")
 PLAN = os.path.join(CONTENT, "City", "city_plan.json")
@@ -341,7 +379,10 @@ def beach(L):
         gz = ground(x, py)
         slots = [{"pos": L.ue(*at(9.0, yy + o), ground(*at(9.0, yy + o)) + 0.02), "yaw": sea_yaw(yy), "height": 0.0,
                   "kind": "lie"} for o in (-0.6, 0.6)]
-        L.spot(L.uid("S-TOWEL-"), "beach", x, py, gz, sea_yaw(yy), seats=2, slots=slots, sub="towel", season="summer")
+        sid = L.uid("S-TOWEL-")
+        if in_sail_school(x, py):
+            continue        # the yacht school's boat park and slip stand here (the number is kept so the others keep theirs)
+        L.spot(sid, "beach", x, py, gz, sea_yaw(yy), seats=2, slots=slots, sub="towel", season="summer")
     # year round: changing booths by every other flight of sea steps
     for k, b in enumerate(b for b in P.bays.get("SEA", []) if b["kind"] == "sea_steps"):
         if k % 2 == 0 and 560.0 < b["mid"][1] < 1420.0:

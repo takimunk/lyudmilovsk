@@ -606,6 +606,9 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 			FActorSpawnParameters SP;
 			SP.ObjectFlags |= RF_Transient;
 			SP.bDeferConstruction = true;
+			// a stable name: its picked fruit is saved under it ("ForestFruit.<name>")
+			SP.Name = TEXT("LyudPublicSpacesTrees");
+			SP.NameMode = FActorSpawnParameters::ESpawnActorNameMode::Requested;
 			if (AProceduralForest* F = GetWorld()->SpawnActor<AProceduralForest>(AProceduralForest::StaticClass(), FTransform(), SP))
 			{
 				F->bSnapToGround = false;
@@ -1005,6 +1008,7 @@ void ALyudFairRides::AddRide(const FString& Kind, const FVector& At, float Yaw, 
 		C->SetCastShadow(false);                      // a turning shadow would invalidate the shadow map's pages every frame
 		C->bAffectDynamicIndirectLighting = false;    // movers out of Lumen (docs/benchmark.md)
 		C->bAffectDistanceFieldLighting = false;
+		C->bVisibleInRayTracing = false;              // (and out of the ray-traced scene: moved every frame)
 		C->SetCachedMaxDrawDistance(30000.f);
 		C->LightingChannels.bChannel1 = true;
 		C->SetupAttachment(RootComponent);
@@ -1258,7 +1262,13 @@ void ALyudFairRides::Tick(float DeltaSeconds)
 		Fastest = FMath::Max(Fastest, float(R.V / FMath::Max(1e-3, LyudFunfair::CruiseDeg(T))));
 	}
 	Speed = Fastest;
-	SetActorTickInterval((Speed > 0.f && bNear) || bHero ? 0.f : 0.5f);     // every frame only while something moves in sight
+	// every frame only while something moves in sight (set on a change only: each call takes the tick out of the tick
+	// manager's lists and schedules it again)
+	const float WantInterval = (Speed > 0.f && bNear) || bHero ? 0.f : 0.5f;
+	if (PrimaryActorTick.TickInterval != WantInterval)
+	{
+		SetActorTickInterval(WantInterval);
+	}
 }
 
 FString ALyudFairRides::DebugReport() const

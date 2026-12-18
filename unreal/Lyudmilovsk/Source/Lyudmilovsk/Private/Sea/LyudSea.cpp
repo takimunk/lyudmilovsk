@@ -68,6 +68,9 @@ namespace
 	const FQuality Qualities[3] = { { 64, 60.f, 20, 16 }, { 96, 40.f, 40, 32 }, { 128, 25.f, 64, 48 } };
 
 	TWeakObjectPtr<ALyudSea> GSea;
+	/** The world last searched that had no sea (an indoor level): Get is called every frame by the swim component and the
+	 *  underwater tick, and must not walk the actor list each time to find nothing. A sea that begins play clears it. */
+	TWeakObjectPtr<UWorld> GNoSeaWorld;
 
 	/** One wave table on its way to the render thread (128 x 2 texels, 4 KB, with its region). The blocks are pooled: the
 	 *  cruise's drift (SetSurfaceDrift) sends the table every frame while the ship is under way, and a frame must not
@@ -194,8 +197,16 @@ ALyudSea* ALyudSea::Get(const UObject* WorldContext)
 	{
 		return GSea.Get();
 	}
+	if (GNoSeaWorld.Get() == World)
+	{
+		return nullptr;
+	}
 	TActorIterator<ALyudSea> It(World);
 	GSea = It ? *It : nullptr;
+	if (!GSea.IsValid())
+	{
+		GNoSeaWorld = World;
+	}
 	return GSea.Get();
 }
 
@@ -1000,6 +1011,7 @@ void ALyudSea::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
 	GSea = this;
+	GNoSeaWorld.Reset();
 	AppliedQuality = -2;
 	ApplyQuality(CVarSeaQuality.GetValueOnGameThread());
 }
@@ -1008,6 +1020,7 @@ void ALyudSea::BeginPlay()
 {
 	Super::BeginPlay();
 	GSea = this;
+	GNoSeaWorld.Reset();
 	if (!SurfaceMesh)
 	{
 		AppliedQuality = -2;

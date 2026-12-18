@@ -1,0 +1,11 @@
+{
+ "id": "weights_clank",
+ "kind": "sfx",
+ "file": "audio/sfx/city/weights_clank_03.wav",
+ "generator": "tools/acts_sounds.py",
+ "seed": 7313,
+ "seconds": 2.0,
+ "sha256": "d48900c593901c5e56acbadeda24ab33971cc3b82bdd8b4a433c6c0865aca944",
+ "loop": false,
+ "license": "Procedural (tools/acts_sounds.py); released by the project under CC BY 4.0."
+}

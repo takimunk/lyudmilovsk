@@ -60,6 +60,7 @@ namespace LyudBarks
 		FValues Heard;              // heard_of: a rumour about him they would bring up (docs/town_rumours.md: cup, beat, ...)
 		FValues Manner;             // what their hands are doing (manners.json: smoke, phone_call, umbrella, ...)
 		FValues Temper;             // who they are in manner: warm, reserved, nervy, calm, curious, tidy, careless
+		FValues Has;                // a thing they carry (docs/town_pursuits.md: bread, book, flowers, catch); lines may hold {8}: a book's title
 		FValues AgeGroup;           // kid, teen, adult, elder
 		FRanges AgeYears;           // 50-120
 		bool bNearHero = false;
@@ -86,6 +87,7 @@ namespace LyudBarks
 		                                    // the caller sets it after FillWho, empty while they have nothing to say of him
 		std::string Manner;                 // their manner now (PeopleManners.h), "" none or not drawn; the caller sets it after FillWho
 		std::vector<std::string> Needs;     // the needs over 0.75: hunger, tired, social, fun, nature, mind, sun
+		std::vector<std::string> Has;       // the things they carry now (FWorld::Things' ids)
 		// their persona's strong sides (PeopleManners.h FPersona: a trait over 0.66 or under 0.34): warm / reserved, nervy /
 		// calm, curious, tidy / careless; the caller sets it after FillWho
 		std::vector<std::string> Temper;

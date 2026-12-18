@@ -137,7 +137,8 @@
     "id": "street_kvass.cold",
     "k": "city.ask.street_kvass.cold",
     "lines": "city.ask.street_kvass.cold"
-   }
+   },
+   "@cart_float"
   ],
   "buy_street_icecream": [
    {

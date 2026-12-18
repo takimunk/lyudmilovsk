@@ -191,6 +191,17 @@ private:
 	float SlowClock = 0.f;
 	FShore Shore;
 	FText LastPrompt;
+	/** What LastPrompt was made from (kind of line and its numbers), and in which language: the text is formatted only on a change. */
+	struct FPromptSig
+	{
+		int32 Kind = 0;
+		int32 A = 0;
+		int32 B = 0;
+		float F = 0.f;
+		bool operator==(const FPromptSig& O) const { return Kind == O.Kind && A == O.A && B == O.B && F == O.F; }
+	};
+	FPromptSig LastSig;
+	FString LastSigLanguage;
 	float SayLeft = 0.f;
 
 	// E: a tap searches, a hold builds

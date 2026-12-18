@@ -51,6 +51,10 @@ public:
 	UPROPERTY(SaveGame) int32 Punched = 0;
 	/** The train whose ride the hero's ticket is punched for (-1 none): saved, so a load mid-ride is not punched twice. */
 	UPROPERTY(SaveGame) int32 PunchedTrain = -1;
+	/** The train whose ride the hero was already caught on without a ticket (-1 none), and whether that was settled (a
+	 *  warning or the fine, not "put off at the next halt"): saved, so a load mid-ride is not counted or fined twice. */
+	UPROPERTY(SaveGame) int32 OffenceTrain = -1;
+	UPROPERTY(SaveGame) bool bOffenceSettled = false;
 
 private:
 	bool LoadModel();
@@ -97,6 +101,10 @@ private:
 	double PhaseUntil = 0.0;
 	int32 Conductor = -1;
 	UPROPERTY(Transient) TObjectPtr<ANpcBody> Body;
+	/** The way the conductor's body faces now (deg; turned toward the way he wants at a walking turn's pace, not snapped:
+	 *  the body itself is snapped onto the moving car every frame). bConductorYaw: set for this body. */
+	float ConductorYaw = 0.f;
+	bool bConductorYaw = false;
 
 	TSharedPtr<SLyudCityPage> Page;
 	double PageUntil = 0.0;

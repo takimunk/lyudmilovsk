@@ -561,7 +561,11 @@ void ALyudFountain::UpdateSound(float DeltaSeconds)
 	}
 	static IConsoleVariable* SoundOn = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Sound"));
 	float Dist = 1e9f;
-	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	if (!PlayerCam.IsValid())
+	{
+		PlayerCam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+	}
+	if (const APlayerCameraManager* Cam = PlayerCam.Get())
 	{
 		Dist = (float)FVector::Dist(Cam->GetCameraLocation(), Sound->GetComponentLocation());
 	}

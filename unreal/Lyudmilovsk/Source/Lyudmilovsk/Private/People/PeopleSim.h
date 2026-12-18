@@ -104,7 +104,8 @@ namespace LyudPeople
 		std::vector<V3> Reach;
 		int SnowJob = -1;           // a snow place's slot: the stretch of path it stands for (its near end is Pos), -1 none
 		// a counter's queue (tools/town/counters.py, docs/counters.md): which line (FWorld::Queues) and the place in it, 0 the
-		// one being served; bHeld: the hero stands there (FWorld::SetHeroAt), so it counts as taken
+		// one being served; bHeld: the hero stands there (FWorld::SetHeroAt), or sits on the slot's thing (the game's
+		// UPeopleLifeSubsystem::UpdateThingHolds), so it counts as taken
 		int Queue = -1;
 		int QueueN = -1;
 		bool bHeld = false;
@@ -118,6 +119,7 @@ namespace LyudPeople
 		std::string OwnerKey;       // "owner" in town_places.json: that person's key (ReserveOwnSlots looks it up: an allotment bed's keeper)
 		std::vector<int> Users;     // who is using or going to it now
 		int K = -1;                 // Kind interned (FWorld::Index; -1 not yet: compared by name)
+		int SeatRegulars = 0;       // a club seat: how many people have its tag as their usual station (FWorld::Index)
 		bool Free(int Person) const;
 	};
 
@@ -242,6 +244,21 @@ namespace LyudPeople
 		std::string Members;
 		int MembersG = -1;
 		bool bAfloat = false;
+		// the pursuits (PeoplePursuits.cpp, docs/town_pursuits.md): things people carry and what they do with them.
+		// "needs": "bread" only whoever has one (whoever wants to and has none goes for it first: FWorld::Think's want);
+		// "uses": "bread" one is used up by doing it; "gives": {"thing", "n", "chance", "likes"} doing it gives the thing
+		// (likes: only to whoever has a like for that activity: crusts kept by those who feed the birds); "get": 1 its point
+		// is the thing, so nobody with their fill of it does it; "for_want": 1 never for itself, only on the way to
+		// something that needs the thing; "with": {"book": 0.3} liked more with the thing in hand (and time spent at it
+		// counts as the thing's use: a book read); "due": 1 only once the thing it uses is due (a library book read or
+		// kept its weeks); "circle": 1 only as their circle's meeting (FPerson::CircleAct), as "plan" is for plans;
+		// "draws": 0.5 how much whoever does it out of doors draws passers-by to stop and watch (FWorld::Onlookers)
+		int NeedsThing = -1, UsesThing = -1, GivesThing = -1, WithThing = -1;
+		uint8_t GivesN = 1;
+		float GivesChance = 1.f, WithMore = 0.f;
+		std::string GivesLikes, NeedsName, UsesName, GivesName, WithName;
+		bool bGet = false, bForWant = false, bDue = false, bCircle = false;
+		float Draws = 0.f;
 		std::vector<int> PlaceIdx;          // the places of its kinds (built after loading; "home" and gatherings aside)
 		std::vector<int> SlotK, PlaceK;     // Slots and Places interned
 		// the same as flags by kind id (Index): SlotFits asks them for every slot of every place it weighs, many thousand
@@ -358,6 +375,9 @@ namespace LyudPeople
 		// they are gone (the activity stay_gone: away by the railway's platform), needing nothing. Cycle 0: always here.
 		int StayCycle = 0, StayFrom = 0, StayDays = 0;
 		float StayArrive = 11.f, StayLeave = 10.75f;
+		// "ride_in", "ride_out": the hours before Arrive and after Leave they ride the train that brings and takes them (the
+		// sea railway's, seen in its seats while it is drawn: FWorld::OnGuestTrain); 0 none
+		float StayRideIn = 0.f, StayRideOut = 0.f;
 		int StayWhenId = -1;        // "stay": {"when": ...}: the condition (FWorld::ConditionId) the stay is kept under, -1 always
 		bool bStayOffHere = false;  // "off": "here": while that condition is off they are here all the time (else gone)
 		int DateAct = -1, DateDay = -1, DatePlace = -1, DateWith = -1;
@@ -378,6 +398,23 @@ namespace LyudPeople
 		int MeetWith = -1;
 		float MeetFor = 0.f;
 		double MeetAgainAt = -1e18;
+		// the pursuits (PeoplePursuits.cpp): what they carry (a count a thing of FWorld::Things), the day each was got, a
+		// number of its own (which book), the minutes spent with it (a book read); what they mean to do once they have
+		// what it needs (IntentAct, till IntentUntil); stopped on their way to watch somebody (WatchWho) for WatchFor
+		// seconds more, not again before WatchAgainAt; their circle's weekly meeting (CircleAct at CirclePlace on the
+		// weekdays of CircleDays round CircleHour; Circle: its index in FWorld::Circles)
+		static constexpr int MaxThings = 8;
+		uint8_t Things[MaxThings] = {};
+		int32_t ThingDay[MaxThings] = {};
+		uint16_t ThingTag[MaxThings] = {};
+		uint16_t ThingUse[MaxThings] = {};
+		int IntentAct = -1;
+		double IntentUntil = -1e18;
+		int WatchWho = -1;
+		float WatchFor = 0.f;
+		double WatchAgainAt = -1e18;
+		int Circle = -1, CircleAct = -1, CirclePlace = -1, CircleDays = 0;
+		float CircleHour = 0.f;
 		float DoorFor = 0.f;
 		bool bHeld = false;         // held a door on this way already
 		std::string OwnSlot;        // "club:9": a slot only they use
@@ -396,6 +433,7 @@ namespace LyudPeople
 		int Activity = -1;
 		int Place = -1, Slot = -1;
 		double Until = 0.0;         // sim seconds the activity lasts till
+		double DutyEnd = -1.0;      // a duty (or bed) set out for: when it ends (sim seconds), however long the way there; -1 none
 		float Minutes = 0.f;        // how long it will do it once there
 		double WanderAt = 0.0;      // a walk: when to go on to the next spot
 		double StateStart = 0.0;
@@ -420,6 +458,8 @@ namespace LyudPeople
 		float Think = 0.f;
 		float Recheck = 60.f;       // s till they next look up from what they do
 		bool bBreak = false;        // wants a break from a duty (to eat)
+		int8_t UnmetNeed = -1;      // a need nothing open could meet at their last choice (hungry at night) ...
+		double UnmetUntil = -1e18;  // ... not called off what they chose instead for it again till then
 		bool bOnBreak = false;      // on it: the duty waits till this activity ends
 		bool bRideExternal = false; // the ride is the cable car's (RideHook took it): it ends with EndRide
 		bool bTrain = false;        // waiting for or riding the train
@@ -463,7 +503,9 @@ namespace LyudPeople
 
 	// StreetMeet: two who know each other stop on the way for a word (Other: whom; once, by the one with the lower id);
 	// StreetNod: they only greet in passing; DoorHold: Person holds a door for Other, who comes behind
-	enum class EEvent : uint8_t { Start, Arrive, Leave, TalkStart, TalkEnd, Ride, Away, Back, StreetMeet, StreetNod, DoorHold, Num };
+	// Got: Person has a thing now (Other: its index in FWorld::Things); Used: one of it is used up; Watch: Person stops on the
+	// way to watch Other at what they do (the pursuits, PeoplePursuits.cpp)
+	enum class EEvent : uint8_t { Start, Arrive, Leave, TalkStart, TalkEnd, Ride, Away, Back, StreetMeet, StreetNod, DoorHold, Got, Used, Watch, Num };
 	/** How people spend a gathering (a holiday's phase): in groups talking, facing a point (a stage, fireworks), seated, about the stalls. */
 	enum class EGatherMode : uint8_t { Mingle, Watch, Sit, Fair };
 	const char* EventName(EEvent E);
@@ -543,6 +585,17 @@ namespace LyudPeople
 		/** A ride's cycle (FActivity::CycleRun...): does it stand for boarding now, and the seconds of standing left. */
 		bool CycleStands(const FActivity& A) const;
 		double CycleStandLeft(const FActivity& A) const;
+		/** Does the ride turn in this run? As the game's ride decides it (ALyudFunfair, ALyudFairRides: R.bGo): while it stands,
+		 *  by its condition, so a go begun is finished though the condition goes off, and a ride shut during its stand stays
+		 *  at rest the next run. Latched every Step (LatchCycles); a run whose stand was not seen (a clock jump) asks the
+		 *  condition now. While it stands: its condition now. */
+		bool CycleGoes(const FActivity& A) const;
+		/** The cycle activities' latches: per activity, the last cycle (floor((Time - offset) / period)) seen standing and
+		 *  whether its condition was on then. */
+		std::vector<int> CycleActs;
+		std::vector<long long> CycleSeen;
+		std::vector<uint8_t> CycleGo;
+		void LatchCycles();
 		std::vector<std::string> CondNames;
 		std::vector<uint8_t> CondOn;
 
@@ -687,8 +740,69 @@ namespace LyudPeople
 			{
 				return 2;
 			}
-			return P.PlanAct == Ai && Hour > P.PlanHour - 0.5f && Hour < P.PlanHour + 1.25f ? 3 : 0;
+			if (P.PlanAct == Ai && Hour > P.PlanHour - 0.5f && Hour < P.PlanHour + 1.25f)
+			{
+				return 3;
+			}
+			// 4: their circle's meeting (the pursuits)
+			return bPursuits && P.CircleAct == Ai && ((P.CircleDays >> Weekday) & 1) && Hour > P.CircleHour - 0.5f && Hour < P.CircleHour + 1.25f ? 4 : 0;
 		}
+
+		// --- the pursuits (PeoplePursuits.cpp, docs/town_pursuits.md) ---
+		/** A kind of thing people carry (activities.json "things"): bread for the birds, a library book, flowers, a catch. */
+		struct FThing
+		{
+			// what each one is (a library book's title): "titles" in circles.json. TitleKey + Titles[its tag % the count] is
+			// the text key of the one somebody holds (FWorld::ThingTitle; "book.title." + the work's id)
+			std::string TitleKey;
+			std::vector<std::string> Titles;
+			bool bErrand = false;      // some "get" errand gives it (IndexPursuits): only then is lacking it a want
+			std::string Id;
+			int Max = 1;                // how many of it somebody has at most
+			int Keep = 0;               // days it keeps (the bread goes stale, the flowers wilt); 0 for good
+			int DueMin = 0, DueMax = 0; // days after which it is due back (a library book); 0 never
+			int DoneMinutes = 0;        // minutes of use after which it is done with (a book read): due at once; 0 never
+			float Seed = 0.f;           // the share of those who could have got one who have one when the world begins
+			std::string SeedLikes;      // ... of those with a like for this activity only ("" anybody the errand is for)
+		};
+		std::vector<FThing> Things;
+		bool bPursuits = true;          // false: no pursuits (the tests of what was there before)
+		/** A thing's index, -1 unknown (bAdd: a new one is made; FPerson::MaxThings at most). */
+		int ThingId(const std::string& Name, bool bAdd = false);
+		bool HasThing(const FPerson& P, int Thing) const { return Thing >= 0 && Thing < FPerson::MaxThings && P.Things[Thing] > 0; }
+		int HasThing(int Person, const std::string& Name) const;       // the count
+		/** A thing that is due (kept its days, or done with). */
+		bool ThingDue(const FPerson& P, int Thing) const;
+		void GiveThing(FPerson& P, int Thing, int N);
+		void TakeThing(FPerson& P, int Thing, int N = 1);
+		/** Somebody leaves what they did (Leave): what it gave them, what it used up. */
+		void ThingsOnLeave(FPerson& P);
+		/** The day's turn (RollToday): what went stale is gone; the first time, what everybody has already. */
+		void RollThings();
+		bool bThingsSeeded = false;
+		int ThingsDay = INT_MIN;          // the day RollThings last ran for
+		/** People on their way with time on their hands stop to watch somebody at something worth a look (chess on a bench,
+		 *  an angler, a painter, a kite, whoever feeds the birds); every few seconds, over those out walking only. */
+		void Onlookers();
+		float WatchTimer = 0.f;
+		/** The circles: a handful of people who meet every week at the same place for the same thing (the anglers on the
+		 *  pier at Saturday's dawn, the knitters at the pond). circles.json (tools/town/town_pursuits.py). */
+		struct FCircle
+		{
+			std::string Id, Activity, PlaceId;
+			int Days = 0;
+			float Hour = 0.f;
+			std::vector<std::string> Members;
+			std::vector<int> People;
+		};
+		std::vector<FCircle> Circles;
+		bool LoadCircles(const std::string& Text);
+		/** Binds things' names in the activities and the circles' people and places (Index calls it). */
+		void IndexPursuits();
+		int Gots = 0, Useds = 0, Wants = 0, Watches = 0;   // counts for the tests
+		/** The text key of what Person's thing of this kind is (their library book's title), "" if they have none or it has no titles. */
+		std::string ThingTitle(int Person, const std::string& Thing) const;
+		std::string DescribeThings(int Person) const;
 
 		// --- the days (PeopleDays.cpp, docs/town_life.md "The days") ---
 		/** The calendar's day (Mondays counted as Week counts them). */
@@ -776,6 +890,9 @@ namespace LyudPeople
 		float StayAt(const FPerson& P) const;
 		/** Somebody with a stay who is not in the town now. */
 		bool Gone(const FPerson& P) const;
+		/** Somebody gone on their stay who is on the train that brings them or takes them now (FPerson::StayRideIn/Out): the
+		 *  game seats them in the train while it is drawn; the life keeps them away. */
+		bool OnGuestTrain(const FPerson& P) const;
 		/** The day of their stay today (0 the day they come), -1 with no stay. */
 		int StayDayOf(const FPerson& P) const { return P.StayCycle > 0 ? (int)StayAt(P) : -1; }
 		int MindAct = -1, PlayActs[2] = { -1, -1 };     // mind_child; playground, play_run (Index())
@@ -922,8 +1039,14 @@ namespace LyudPeople
 		int DutyNow(const FPerson& P, bool& bSleep) const;
 		/** Hours of free time left: till bed, or till today's next duty begins. */
 		float FreeHoursLeft(const FPerson& P) const;
+		// the pursuits keep out of the way of what is fixed in their day: a date, a plan, the household's outing, a circle or
+		// (bRitual) their ritual falls within Within hours from now (or is on)
+		bool AppointmentNear(const FPerson& P, float Within, bool bRitual = true) const;
 		bool InHours(float From, float To, float H) const;
-		float Score(const FPerson& P, const FActivity& A, int& OutSlot) const;
+		/** OutLack: when the only thing against it is a thing they have not got ("needs"), that thing's index goes there and
+		 *  the score is what it would be with it (without OutLack such an activity is not chosen); bWant: asked on the way to
+		 *  something that needs what A gives (a "for_want" activity is then weighed). */
+		float Score(const FPerson& P, const FActivity& A, int& OutSlot, int* OutLack = nullptr, bool bWant = false) const;
 		int PickSlot(const FPerson& P, const FActivity& A, float& OutMinutes) const;
 		bool SlotFits(const FPerson& P, const FActivity& A, int Slot) const;
 		float Trait(const FPerson& P, const std::string& T) const;

@@ -1,5 +1,5 @@
 {
- "_doc": "Stacked boxes (P-T3H2) second pass. Russian is the source.",
+ "_doc": "Stacked boxes (P-T3H2): rounds 2 and 3. Solveig Pham (3-03) keeps her grandmother Agata Brandt's roof garden. Russian is the source.",
  "city.t3.p.tap": {
   "ru": "E — набрать воды",
   "en": "E — fill a bottle at the tap",
@@ -196,9 +196,9 @@
   "ja": "赤いハンドルの鋳鉄の水栓。水は氷のように冷たく、石の匂いがする。バケツの底で昨日の最後の一滴が鳴る。"
  },
  "city.t3.tap.2": {
-  "ru": "Над колонкой приколота записка кнопкой: «Воду для крыши брать здесь. Не лейте на лестницу — мёрзнет. А. Б.»",
-  "en": "A note is pinned over the tap: \"Take roof water here. Don't spill on the stairs, it freezes. A. B.\"",
-  "ja": "水栓の上に画びょうで書き置き。「屋根の水はここで。階段にこぼさないで、凍ります。A・B」"
+  "ru": "Над колонкой приколота записка кнопкой: «Колонка общая. Не лейте на лестницу — мёрзнет. Домком».",
+  "en": "A note is pinned over the tap: \"The tap is for everyone. Don't spill on the stairs, it freezes. The house committee.\"",
+  "ja": "水栓の上に画びょうで書き置き。「水栓はみんなのものです。階段にこぼさないで、凍ります。管理委員会」"
  },
  "city.t3.tap.3": {
   "ru": "Решётка под колонкой чисто промыта: кто-то метёт здесь по утрам. Ведро новое, голубое, с выбитой цифрой «3».",
@@ -246,9 +246,9 @@
   "ja": "今日は日曜日で集配はない。それでも箱は手紙を受け取る。月曜日まで待つだけだ。"
  },
  "city.t3.news.1": {
-  "ru": "Соседи! У А. Брандт (3-03, дверь на третьем уровне всегда приоткрыта) сломано запястье. Воду для грядок на крыше носить некому. Колонка на втором уровне, лейка в бочке на крыше. Спасибо. Агата.",
-  "en": "Neighbours! A. Brandt (3-03, the door on level three is always ajar) has broken her wrist. Nobody can carry water to the beds on the roof. The tap is on level two, the can is in the barrel on the roof. Thank you. Agata.",
-  "ja": "ご近所のみなさんへ。A・ブラント（3-03、3階層のドアはいつも開いています）が手首を骨折しました。屋根の畑に水を運ぶ人がいません。水栓は2階層、じょうろは屋根の樽の中です。よろしく。アガタ。"
+  "ru": "Соседи! Я Сольвейг из 3-03, внучка Агаты Брандт. Бабушка уехала в Ригу, а я осталась с её садом. По будням я работаю за городом до половины четвёртого, а грядкам на крыше в жару нужна вода днём. Садовый кран на крыше, лейка под ним, дверь у меня открыта. Спасибо! Сольвейг.",
+  "en": "Neighbours! I'm Solveig from 3-03, Agata Brandt's granddaughter. Grandma has gone to Riga and I've stayed on with her garden. On weekdays I work out of town until half past three, and in the heat the beds on the roof need water in the daytime. The garden tap is on the roof, the can is under it, and my door is open. Thank you! Solveig.",
+  "ja": "ご近所のみなさんへ。3-03のソルヴェイです。アガタ・ブラントの孫です。祖母はリガへ移り、私が祖母の庭と残りました。平日は三時半まで町の外で働いていて、暑い日は屋根の畑に昼の水が要ります。庭の水栓は屋根に、じょうろはその下に。うちのドアは開いています。よろしく！ソルヴェイ"
  },
  "city.t3.news.2": {
   "ru": "Стирка на канатах над каньоном общая. Чужое не снимать, свои прищепки метить краской. Совет дома.",
@@ -266,9 +266,9 @@
   "ja": "白い足先の灰色の猫が見つかりました。3階層の皿のそばにいます。ソーセージは禁止。魚の頭なら、小さめのものを置いてあげてください。"
  },
  "city.t3.news.5": {
-  "ru": "Помидоры «Розовое сердце» на крыше 3-03 начинают краснеть. Первые плоды первым поливальщикам. Агата просит: подсолнухи в дождь не поливать, они обидятся. А вообще спасибо.",
-  "en": "The \"Pink Heart\" tomatoes on the roof of 3-03 are starting to blush. The first fruit goes to the first waterers. Agata asks: don't water the sunflowers in the rain, they will take offence. And thank you, generally.",
-  "ja": "3-03の屋根の「ピンクのハート」トマトが色づき始めました。最初の実は最初に水をくれた人に。アガタより。雨の日にヒマワリへ水をやらないで、すねるので。それと、ありがとう。"
+  "ru": "Помидоры «Розовое сердце» на крыше 3-03 начинают краснеть. Первые плоды первым поливальщикам. Бабушка Агата передаёт из Риги: подсолнухи в дождь не поливать, они обидятся. Сольвейг.",
+  "en": "The \"Pink Heart\" tomatoes on the roof of 3-03 are starting to blush. The first fruit goes to the first waterers. Grandma Agata sends word from Riga: don't water the sunflowers in the rain, they'll take offence. Solveig.",
+  "ja": "3-03の屋根の「ピンクのハート」トマトが色づき始めました。最初の実は最初に水をくれた人に。リガのアガタおばあちゃんから伝言です。雨の日にヒマワリへ水をやらないで、すねるので。ソルヴェイ"
  },
  "city.t3.news.6": {
   "ru": "Лампа на площадке четвёртого уровня перегорела. Заменю в субботу. Кому не лень, несите лампочку на сорок ватт.",
@@ -276,14 +276,14 @@
   "ja": "4階層の踊り場の電球が切れました。土曜に替えます。気が向いた方は40ワットの電球を持ってきてください。"
  },
  "city.t3.news.7": {
-  "ru": "В воскресенье на крыше 3-03 чай в четыре. Пирога нет, чай есть. Ноги вытирать. Агата.",
-  "en": "On Sunday there is tea on the roof of 3-03 at four. No pie, but there is tea. Wipe your feet. Agata.",
-  "ja": "日曜の4時、3-03の屋根でお茶会。パイはありませんが、お茶はあります。足は拭いてください。アガタ。"
+  "ru": "В воскресенье на крыше 3-03 чай в четыре. Пирога нет, чай есть, бабушкин, с мятой. Ноги вытирать. Сольвейг.",
+  "en": "On Sunday there is tea on the roof of 3-03 at four. No pie, but there is tea, Grandma's, with mint. Wipe your feet. Solveig.",
+  "ja": "日曜の4時、3-03の屋根でお茶会。パイはありませんが、祖母のミントティーはあります。足は拭いてください。ソルヴェイ"
  },
  "city.t3.news.8": {
-  "ru": "Агата благодарит всех, кто поливал: яблоня дала девять яблок. Берите по одному, остальное на пастилу.",
-  "en": "Agata thanks everyone who watered: the apple tree has given nine apples. Take one each, the rest is for fruit leather.",
-  "ja": "水やりをしてくれた皆さんへ、アガタより。リンゴの木が九つ実をつけました。ひとり一つずつどうぞ。残りは果物の干し菓子にします。"
+  "ru": "Сольвейг благодарит всех, кто поливал: яблоня дала девять яблок. Берите по одному, остальное на пастилу. Бабушка по телефону говорит, что слышит, как они пахнут.",
+  "en": "Solveig thanks everyone who watered: the apple tree has given nine apples. Take one each, the rest is for fruit leather. Grandma says on the phone she can smell them from Riga.",
+  "ja": "水やりをしてくれた皆さんへ、ソルヴェイより。リンゴの木が九つ実をつけました。ひとり一つずつどうぞ。残りは果物の干し菓子に。祖母は電話で、リガまで香りが届くと言っています。"
  },
  "city.t3.news.9": {
   "ru": "В субботу красим перила в синий. Кисти приносить свои, краска общая, пол не лить. Совет дома.",
@@ -296,9 +296,9 @@
   "ja": "雨の日は階段が滑ります。手すりにつかまって急がないで。ここは競走ではありません。住民委員会。"
  },
  "city.t3.news.f": {
-  "ru": "С праздником, дом! Шторы открыть, на крыше зажечь гирлянду. Кто пройдёт мимо двери 3-03, зайдёт на минуту: у Агаты чайник.",
-  "en": "Happy holiday, house! Open the curtains, light the string of bulbs on the roof. Whoever passes the door of 3-03, drop in for a minute: Agata has the kettle on.",
-  "ja": "家のみなさん、お祝いの日です。カーテンを開け、屋根の電飾をつけましょう。3-03の前を通る人は、ちょっと寄ってください。アガタがやかんをかけています。"
+  "ru": "С праздником, дом! Шторы открыть, на крыше зажечь гирлянду. Кто пройдёт мимо двери 3-03, зайдёт на минуту: у Сольвейг чайник.",
+  "en": "Happy holiday, house! Open the curtains, light the string of bulbs on the roof. Whoever passes the door of 3-03, drop in for a minute: Solveig has the kettle on.",
+  "ja": "家のみなさん、お祝いの日です。カーテンを開け、屋根の電飾をつけましょう。3-03の前を通る人は、ちょっと寄ってください。ソルヴェイがやかんをかけています。"
  },
  "city.t3.bench.1": {
   "ru": "Под окном 3-03 тёплая стена. Через стекло глухо бормочет приёмник, иногда что-то про погоду на побережье. Хорошо, что окно так низко.",
@@ -311,14 +311,14 @@
   "ja": "ここからは谷を横切って見える。向かいの窓、洗濯物、手すり、空の切れはし。先へ進めと急かす人はいない。"
  },
  "city.t3.bench.n": {
-  "ru": "Ночью на лавочке прохладно, зато слышно, как внутри Агата переворачивает страницу тетради. Окно светится жёлтым.",
-  "en": "At night the bench is cool, but you can hear Agata inside turning a page of her notebook. The window glows yellow.",
-  "ja": "夜のベンチは冷える。それでも中でアガタがノートをめくる音が聞こえる。窓は黄色く光っている。"
+  "ru": "Ночью на лавочке прохладно, зато слышно, как внутри тихо щёлкают кнопки игровой приставки: Сольвейг играет без звука. Окно светится голубым.",
+  "en": "At night the bench is cool, but you can hear the soft click of a game console's buttons inside: Solveig plays with the sound off. The window glows blue.",
+  "ja": "夜のベンチは冷える。それでも中から、ゲーム機のボタンの小さな音が聞こえる。ソルヴェイは音を消して遊んでいる。窓は青く光っている。"
  },
  "city.t3.pots.1": {
-  "ru": "В горшках земля сухая сверху и влажная в глубине: Агата поливает из чайника на длинном носу, по чуть-чуть, каждое утро.",
-  "en": "In the pots the soil is dry on top and damp below: Agata waters from a long-spouted kettle, a little at a time, every morning.",
-  "ja": "鉢の土は表面は乾き、深くは湿っている。アガタは細長い口のやかんで、毎朝少しずつ水をやる。"
+  "ru": "В горшках земля сухая сверху и влажная в глубине: Сольвейг поливает из бабушкиного чайника на длинном носу, по чуть-чуть, каждое утро до автобуса.",
+  "en": "In the pots the soil is dry on top and damp below: Solveig waters from her grandmother's long-spouted kettle, a little at a time, every morning before the bus.",
+  "ja": "鉢の土は表面は乾き、深くは湿っている。ソルヴェイは祖母の細長い口のやかんで、毎朝バスの前に少しずつ水をやる。"
  },
  "city.t3.pots.2": {
   "ru": "Папоротник у окна выставлен на площадку «подышать». На горшке бирка: «Не пересаживать, он знает, где ему хорошо».",
@@ -511,14 +511,14 @@
   "ja": "雨がトマトの代わりに水をやってくれる。君は空のじょうろを持って何も足さずに立つ。それも世話のうちだ。"
  },
  "city.t3.tomato.cold": {
-  "ru": "Утром на листьях иней. Куст у стены накрыт полотном: Агата помнит о заморозках, даже когда рука в гипсе.",
-  "en": "There is frost on the leaves this morning. The bush by the wall is covered with a cloth: Agata remembers the frosts even with her arm in plaster.",
-  "ja": "朝、葉に霜がおりている。壁ぎわの株は布で覆われている。腕にギプスをしていても、アガタは霜のことを忘れない。"
+  "ru": "Утром на листьях иней. Куст у стены накрыт полотном: бабушка звонит из Риги каждое утро с прогнозом, и Сольвейг укрывает грядки до автобуса.",
+  "en": "There is frost on the leaves this morning. The bush by the wall is covered with a cloth: Grandma rings from Riga every morning with the forecast, and Solveig covers the beds before the bus.",
+  "ja": "朝、葉に霜がおりている。壁ぎわの株は布で覆われている。祖母が毎朝リガから天気予報を電話してきて、ソルヴェイはバスの前に畑を覆う。"
  },
  "city.t3.herbs.1": {
-  "ru": "Тимьян, чабрец, мята, шалфей и что-то, что Агата называет «Нино», потому что семена пришли в конверте из Тбилиси с одним этим словом.",
-  "en": "Thyme, wild thyme, mint, sage and something Agata calls \"Nino\", because the seeds came in an envelope from Tbilisi with only that word on it.",
-  "ja": "タイム、ワイルドタイム、ミント、セージ、そしてアガタが「ニノ」と呼ぶもの。トビリシからの封筒に、その一語だけを添えて種が届いたからだ。"
+  "ru": "Тимьян, чабрец, мята, шалфей и что-то, что Агата называла «Нино», потому что семена пришли в конверте из Тбилиси с одним этим словом. Сольвейг называет так же.",
+  "en": "Thyme, wild thyme, mint, sage and something Agata called \"Nino\", because the seeds came in an envelope from Tbilisi with only that word on it. Solveig calls it the same.",
+  "ja": "タイム、ワイルドタイム、ミント、セージ、そしてアガタが「ニノ」と呼んでいたもの。トビリシからの封筒に、その一語だけを添えて種が届いたからだ。ソルヴェイも同じ名で呼ぶ。"
  },
  "city.t3.herbs.2": {
   "ru": "Грядка пахнет, когда по ней проводишь рукой. На палочках грифельные таблички с названиями. «Не рвать без спроса, но и не стесняться».",
@@ -551,9 +551,9 @@
   "ja": "根元にたっぷり水をやり、土に落ちた誰かの影をよけて歩く。ヒマワリがうなずく。何かわかったように。"
  },
  "city.t3.sun.rain": {
-  "ru": "В дождь подсолнухи опустили головы и ждут. Агата просила не поливать их в дождь: «Обидятся». Ты лишь постоял рядом.",
-  "en": "In the rain the sunflowers have bowed their heads and wait. Agata asked not to water them in the rain: \"They'll take offence.\" You just stood nearby.",
-  "ja": "雨の中、ヒマワリはうなだれて待っている。アガタは雨の日にやらないでと言った。「すねるから」。君はそばに立っていただけだ。"
+  "ru": "В дождь подсолнухи опустили головы и ждут. На табличке бабушкиным почерком: «В дождь не поливать — обидятся». Ты лишь постоял рядом.",
+  "en": "In the rain the sunflowers have bowed their heads and wait. The tag says, in Grandma's hand: \"Don't water in the rain, they'll take offence.\" You just stood nearby.",
+  "ja": "雨の中、ヒマワリはうなだれて待っている。札には祖母の字で「雨の日はやらないこと。すねるから」。君はそばに立っていただけだ。"
  },
  "city.t3.barrel.1": {
   "ru": "Синяя бочка под водосточной трубой, с краном внизу и металлической крышкой. Вода тёплая, мягкая и пахнет крышей.",
@@ -611,14 +611,14 @@
   "ja": "ガラスには結露。棒がふたを支えている。木の札にインクで「キュウリ？ いいえ。バジル。はい」。"
  },
  "city.t3.frame.cold": {
-  "ru": "В холод парник накрыт одеялом и двумя кирпичами. Агата не отдаёт рассаду морозу без боя.",
-  "en": "In the cold the frame is covered with a blanket and two bricks. Agata does not hand her seedlings to the frost without a fight.",
-  "ja": "寒い日、温床は毛布とレンガ二つで覆われている。アガタは苗を霜に戦わずして渡さない。"
+  "ru": "В холод парник накрыт одеялом и двумя кирпичами. Сольвейг не отдаёт рассаду морозу без боя: бабушкина школа.",
+  "en": "In the cold the frame is covered with a blanket and two bricks. Solveig does not hand her seedlings to the frost without a fight: her grandmother's school.",
+  "ja": "寒い日、温床は毛布とレンガ二つで覆われている。ソルヴェイは苗を霜に戦わずして渡さない。祖母仕込みだ。"
  },
  "city.t3.apple.1": {
-  "ru": "В кадке маленькая яблоня, привитая от отцовского сада Рубена. Одно яблоко упало и лежит в траве, тёмное с боков. Ты подбираешь его.",
-  "en": "In the tub stands a small apple tree, grafted from Ruben's father's orchard. One apple has fallen and lies in the grass, dark on its sides. You pick it up.",
-  "ja": "樽には小さなリンゴの木。ルーベンの父の果樹園から接ぎ木したものだ。一つ落ちて草の上にあり、脇が黒ずんでいる。君はそれを拾う。"
+  "ru": "В кадке маленькая яблоня, привитая от сада отца Рубена, деда Сольвейг. Одно яблоко упало и лежит в траве, тёмное с боков. Ты подбираешь его.",
+  "en": "In the tub stands a small apple tree, grafted from the orchard of the father of Ruben, Solveig's grandfather. One apple has fallen and lies in the grass, dark on its sides. You pick it up.",
+  "ja": "樽には小さなリンゴの木。ソルヴェイの祖父ルーベンの父の果樹園から接ぎ木したものだ。一つ落ちて草の上にあり、脇が黒ずんでいる。君はそれを拾う。"
  },
  "city.t3.apple.2": {
   "ru": "Яблоко кислое и твёрдое, антоновка, как её называют старики. Бирка на ветке: «Берите по одному. Остальные на пастилу».",
@@ -626,9 +626,9 @@
   "ja": "リンゴは酸っぱくて固いアントノフカ、と年寄りは呼ぶ。枝の札には「ひとり一つ。残りは干し菓子に」。"
  },
  "city.t3.apple.w": {
-  "ru": "Ветка почти пуста. Яблоко достала Агата из подвальной корзины и положила под дерево на салфетку: «К чаю».",
-  "en": "The branch is almost bare. Agata has brought an apple from the cellar basket and laid it under the tree on a napkin: \"For tea.\"",
-  "ja": "枝はほとんど空だ。アガタが地下室のかごからリンゴを出し、木の下のナプキンに置いた。「お茶に」。"
+  "ru": "Ветка почти пуста. Сольвейг достала яблоко из корзины и положила под дерево на салфетку: «К чаю».",
+  "en": "The branch is almost bare. Solveig has taken an apple from the basket and laid it under the tree on a napkin: \"For tea.\"",
+  "ja": "枝はほとんど空だ。ソルヴェイがかごからリンゴを出し、木の下のナプキンに置いた。「お茶に」。"
  },
  "city.t3.feeder.1": {
   "ru": "Кормушка в виде домика с красной крышей. На жёрдочке сидят две синицы и ждут, пока ты отойдёшь. Ты отходишь.",
@@ -651,9 +651,9 @@
   "ja": "庭の入口の両面看板。「旅立たなかった種たち。足を拭くこと。じょうろは元の場所へ。リンゴはひとり一つ。猫は呼ばないで、自分で来ます」。"
  },
  "city.t3.sign.2": {
-  "ru": "На обороте списком: «Выключатель лампы на шесте. Чай по воскресеньям в 4. Спасибо тем, кто носил воду. Агата Брандт, 3-03».",
-  "en": "On the back, as a list: \"The lamp switch is on the pole. Tea on Sundays at 4. Thanks to all who carried water. Agata Brandt, 3-03.\"",
-  "ja": "裏面には箇条書き。「電灯のスイッチは柱に。お茶は日曜の4時。水を運んでくれた皆さんにありがとう。アガタ・ブラント、3-03」。"
+  "ru": "На обороте списком: «Выключатель лампы на шесте. Чай по воскресеньям в 4. Спасибо тем, кто носил воду. Агата Брандт, 3-03». Ниже другой ручкой: «И Сольвейг. Всё в силе».",
+  "en": "On the back, as a list: \"The lamp switch is on the pole. Tea on Sundays at 4. Thanks to all who carried water. Agata Brandt, 3-03.\" Below, in another pen: \"And Solveig. All still stands.\"",
+  "ja": "裏面には箇条書き。「電灯のスイッチは柱に。お茶は日曜の4時。水を運んでくれた皆さんにありがとう。アガタ・ブラント、3-03」。その下に別のペンで「とソルヴェイ。全部そのまま有効」。"
  },
  "city.t3.rview.d": {
   "ru": "За перилами два соседних двора и крыша дальнего дома. На ней чёрная точка: это ворона, с видом хозяйки.",
@@ -671,14 +671,14 @@
   "ja": "夜、下の中庭は真っ黒で、窓がひとつ光り、そこでマグカップを持った誰かがやはり上を見ている。"
  },
  "city.t3.door.d": {
-  "ru": "Дверь 3-03 открыта настежь и подпёрта табуреткой. На медной табличке: «А. Брандт. Звонить громко, я в саду». Изнутри пахнет чаем и землёй.",
-  "en": "The door of 3-03 stands wide open, propped with a stool. On the brass plate: \"A. Brandt. Ring loudly, I'm in the garden.\" Inside smells of tea and earth.",
-  "ja": "3-03のドアは丸椅子で押さえられ、大きく開いている。真鍮の札に「A・ブラント。大きく鳴らして、庭にいます」。中からお茶と土の匂いがする。"
+  "ru": "Дверь 3-03 открыта настежь и подпёрта табуреткой. На медной табличке старое «А. Брандт», под ним на бумажке: «и С. Фам. Звонить громко, я в саду». Изнутри пахнет чаем и землёй.",
+  "en": "The door of 3-03 stands wide open, propped with a stool. On the brass plate the old \"A. Brandt\", and below it on a slip of paper: \"and S. Pham. Ring loudly, I'm in the garden.\" Inside smells of tea and earth.",
+  "ja": "3-03のドアは丸椅子で押さえられ、大きく開いている。真鍮の札には古い「A・ブラント」、その下の紙に「とS・ファム。大きく鳴らして、庭にいます」。中からお茶と土の匂いがする。"
  },
  "city.t3.door.e": {
-  "ru": "Дверь приоткрыта, из щели тянет вечерним чаем. Агата не запирает до десяти. «Кому надо, тот постучит», говорит она.",
-  "en": "The door is ajar and the smell of evening tea comes through the gap. Agata doesn't lock before ten. \"Whoever needs me will knock,\" she says.",
-  "ja": "ドアは少し開き、隙間から夕方のお茶の香りが流れる。アガタは十時まで鍵をかけない。「用のある人は叩くでしょう」と彼女は言う。"
+  "ru": "Дверь приоткрыта, из щели тянет вечерним чаем. Сольвейг ложится рано, но дверь не запирает: «Кому надо, тот постучит», — так говорила бабушка.",
+  "en": "The door is ajar and the smell of evening tea comes through the gap. Solveig goes to bed early but doesn't lock up: \"Whoever needs me will knock,\" as Grandma used to say.",
+  "ja": "ドアは少し開き、隙間から夕方のお茶の香りが流れる。ソルヴェイは早く寝るが鍵はかけない。「用のある人は叩くでしょう」と祖母が言っていたから。"
  },
  "city.t3.door.n": {
   "ru": "Дверь притворена, но не заперта. В щель виден жёлтый свет и край кресла. Рядом тапочки, носами к лестнице.",
@@ -696,14 +696,14 @@
   "ja": "夜、窓には部屋が映る。灯り、カップ、君。映った像の向こうで向かいの窓が点り、そこにも誰かが座っている。"
  },
  "city.t3.chair.1": {
-  "ru": "Стул у круглого стола. На столе вазочка с первоцветами, прихваченными с крыши, и чашка с отбитой ручкой, из которой Агата не пьёт, но не выбрасывает.",
-  "en": "A chair at the round table. On the table a small vase of primulas taken from the roof and a cup with a broken handle that Agata doesn't drink from but won't throw away.",
-  "ja": "丸いテーブルの椅子。卓上には屋根から摘んだサクラソウの小さな花瓶と、取っ手の欠けたカップ。アガタは使わないが捨てもしない。"
+  "ru": "Стул у круглого стола. На столе вазочка с первоцветами с крыши и чашка с отбитой ручкой, из которой бабушка не пила, но не выбрасывала. Сольвейг тоже не выбрасывает.",
+  "en": "A chair at the round table. On the table a small vase of primulas from the roof and a cup with a broken handle that Grandma never drank from but wouldn't throw away. Solveig won't either.",
+  "ja": "丸いテーブルの椅子。卓上には屋根のサクラソウの小さな花瓶と、取っ手の欠けたカップ。祖母は使わなかったが捨てもしなかった。ソルヴェイも捨てない。"
  },
  "city.t3.chair.2": {
-  "ru": "Из этого места видно сразу всё: дверь, плиту, кресло и кровать. Тётя Агата как капитан на мостике, только мостик сделан из ковра.",
-  "en": "From this spot you see everything at once: the door, the stove, the armchair and the bed. Aunt Agata is like a captain on a bridge, only the bridge is made of rug.",
-  "ja": "ここからはすべてが見渡せる。ドア、コンロ、肘掛け椅子、ベッド。アガタおばさんは艦橋の船長のようだ。ただし艦橋は絨毯でできている。"
+  "ru": "Из этого места видно сразу всё: дверь, плиту, кресло и кровать. Отсюда бабушка Агата командовала домом, как капитан с мостика. Теперь это стул внучки, а мостик по-прежнему из ковра.",
+  "en": "From this spot you see everything at once: the door, the stove, the armchair and the bed. From here Grandma Agata ran the house like a captain on the bridge. Now it is her granddaughter's chair, and the bridge is still made of rug.",
+  "ja": "ここからはすべてが見渡せる。ドア、コンロ、肘掛け椅子、ベッド。アガタおばあちゃんはここから艦橋の船長のように家を仕切っていた。今は孫の椅子で、艦橋は相変わらず絨毯だ。"
  },
  "city.t3.desk.1": {
   "ru": "За столом лампа с зелёным колпаком, стопка тетрадей и конверты с марками разных стран. Бумага чуть пахнет чужими городами.",
@@ -721,9 +721,9 @@
   "ja": "机の上に種の袋が扇状に。ピンクのハート、タイム、ヒマワリ、ケシ、ディル、名前のないものも。どれにも日付と誰かの筆跡。"
  },
  "city.t3.packets.2": {
-  "ru": "Пакетик мака от Мари из Тарту: на нём приписка «Сей в апреле, не раньше, она узнает». Агата не знает, кто «она», но слушается.",
-  "en": "A packet of poppies from Mari of Tartu with a note: \"Sow in April, no earlier, she will know.\" Agata doesn't know who \"she\" is, but obeys.",
-  "ja": "タルトゥのマリからのケシの袋に添え書き。「四月にまくこと。早くはだめ、彼女にはわかるから」。アガタは「彼女」が誰か知らないが、従っている。"
+  "ru": "Пакетик мака от Мари из Тарту: на нём приписка «Сей в апреле, не раньше, она узнает». Агата так и не узнала, кто «она», но слушалась. Сольвейг тоже слушается.",
+  "en": "A packet of poppies from Mari of Tartu with a note: \"Sow in April, no earlier, she will know.\" Agata never found out who \"she\" was, but obeyed. Solveig obeys too.",
+  "ja": "タルトゥのマリからのケシの袋に添え書き。「四月にまくこと。早くはだめ、彼女にはわかるから」。アガタは「彼女」が誰か知らぬまま従った。ソルヴェイも従っている。"
  },
  "city.t3.packets.3": {
   "ru": "Пакетик без подписи: внутри чёрные семена в форме запятых. На обороте детским почерком: «Это тоже цветы. Не смейтесь».",
@@ -731,9 +731,9 @@
   "ja": "名前のない袋。中には読点の形をした黒い種。裏には子どもの字で「これも花です。笑わないで」。"
  },
  "city.t3.packets.4": {
-  "ru": "Один пакетик заклеен скотчем, и на нём красным карандашом: «Не открывать до весны. Рубен». Агата хранит его пятнадцатый год.",
-  "en": "One packet is sealed with tape and marked in red pencil: \"Do not open until spring. Ruben.\" Agata has kept it for fifteen years.",
-  "ja": "ひとつの袋にはテープが貼られ、赤鉛筆で「春まで開けないこと。ルーベン」。アガタはそれをもう十五年しまっている。"
+  "ru": "Один пакетик заклеен скотчем, и на нём красным карандашом: «Не открывать до весны. Рубен». Агата хранила его пятнадцать лет и оставила внучке вместе с квартирой.",
+  "en": "One packet is sealed with tape and marked in red pencil: \"Do not open until spring. Ruben.\" Agata kept it for fifteen years and left it to her granddaughter along with the flat.",
+  "ja": "ひとつの袋にはテープが貼られ、赤鉛筆で「春まで開けないこと。ルーベン」。アガタは十五年それをしまい、部屋と一緒に孫に残した。"
  },
  "city.t3.books.1": {
   "ru": "Полка ботаники: атлас сорняков, «Семеноводство в умеренном поясе», справочник цветов и тетрадь рассады. Корешки истёрты тёплыми руками.",
@@ -751,9 +751,9 @@
   "ja": "下の段には三十年分の種のカタログ。名前や値段の移り変わりはわかるが、トマトの味は追えない。"
  },
  "city.t3.kettle.d": {
-  "ru": "Чайник на плите быстро закипает. Агата оставила на столе жестяную коробку: «Чай чёрный, лист смородины, мята с крыши». Ты берёшь чашку.",
-  "en": "The kettle boils quickly on the stove. Agata has left a tin on the table: \"Black tea, blackcurrant leaf, mint from the roof.\" You take a cup.",
-  "ja": "やかんはコンロですぐに沸く。アガタが机にブリキ缶を置いている。「紅茶、カシスの葉、屋根のミント」。君はカップを取る。"
+  "ru": "Чайник на плите быстро закипает. Сольвейг оставила на столе жестяную коробку: «Чай чёрный, лист смородины, мята с крыши. Бабушкин рецепт». Ты берёшь чашку.",
+  "en": "The kettle boils quickly on the stove. Solveig has left a tin on the table: \"Black tea, blackcurrant leaf, mint from the roof. Grandma's recipe.\" You take a cup.",
+  "ja": "やかんはコンロですぐに沸く。ソルヴェイが机にブリキ缶を置いている。「紅茶、カシスの葉、屋根のミント。祖母のレシピ」。君はカップを取る。"
  },
  "city.t3.kettle.n": {
   "ru": "Ночью ставишь чайник тихо, чтобы не разбудить дом. Мята с крыши в чашке пахнет так, что снова хочется на крышу.",
@@ -761,14 +761,14 @@
   "ja": "夜は家を起こさないよう静かにやかんをかける。カップの屋根のミントは、もう一度屋根に上がりたくなる香りだ。"
  },
  "city.t3.radio.m": {
-  "ru": "Утренний выпуск «Для тех, кто в поле»: прогноз заморозков, цены на картошку, потом песня про рыбацкую жену. Агата подпевает с кухни.",
-  "en": "The morning edition of \"For Those in the Field\": frost forecast, potato prices, then a song about a fisherman's wife. Agata sings along from the kitchen.",
-  "ja": "朝の「畑に立つ人へ」。霜の予報、ジャガイモの値段、それから漁師の妻の歌。アガタは台所で口ずさむ。"
+  "ru": "Утренний выпуск «Для тех, кто в поле»: прогноз заморозков, цены на картошку, потом песня про рыбацкую жену. Сольвейг подпевает с кухни, собираясь на автобус.",
+  "en": "The morning edition of \"For Those in the Field\": frost forecast, potato prices, then a song about a fisherman's wife. Solveig sings along from the kitchen as she gets ready for the bus.",
+  "ja": "朝の「畑に立つ人へ」。霜の予報、ジャガイモの値段、それから漁師の妻の歌。ソルヴェイはバスの支度をしながら台所で口ずさむ。"
  },
  "city.t3.radio.d": {
-  "ru": "Днём диктор читает письма слушателей: кто-то из Елгавы вывел сорт редиса, который не горчит. Агата записывает название в блокнот.",
-  "en": "By day the announcer reads listeners' letters: somebody in Jelgava has bred a radish that isn't bitter. Agata writes the name in her notebook.",
-  "ja": "昼はアナウンサーが聴取者の手紙を読む。イェルガヴァの誰かが苦くないダイコンを育てたという。アガタは名前をメモする。"
+  "ru": "Днём радио бормочет само для себя: Сольвейг оставляет его «для рассады». Диктор читает письма слушателей: кто-то из Елгавы вывел редис, который не горчит.",
+  "en": "By day the radio mutters to itself: Solveig leaves it on \"for the seedlings\". The announcer reads listeners' letters: somebody in Jelgava has bred a radish that isn't bitter.",
+  "ja": "昼のラジオはひとりごとを言っている。ソルヴェイが「苗のために」つけたままにしていくのだ。アナウンサーが聴取者の手紙を読む。イェルガヴァの誰かが苦くないダイコンを育てたという。"
  },
  "city.t3.radio.e": {
   "ru": "Вечером передача про звёзды и посевной календарь: «Растущая луна, сейте то, что растёт вверх». Звучит как заклинание.",
@@ -781,9 +781,9 @@
   "ja": "夜、ラジオは小さくノイズを立て、遠くのタンゴ局を拾う。音量は隣人に聞こえないよう絞ってある。"
  },
  "city.t3.radio.sat": {
-  "ru": "Суббота: передача «Огород и дом». Диктор спрашивает, у кого уже сеют лук-севок. Агата отвечает приёмнику вслух, он не обижается.",
-  "en": "Saturday: the \"Garden and Home\" programme. The announcer asks who has already sown onion sets. Agata answers the radio aloud; it doesn't take offence.",
-  "ja": "土曜は「畑と家」の番組。アナウンサーが、もうタマネギの種球を植えた人はと尋ねる。アガタはラジオに声を出して答え、ラジオはすねない。"
+  "ru": "Суббота: передача «Огород и дом». Диктор спрашивает, у кого уже сеют лук-севок. Сольвейг отвечает приёмнику бабушкиными словами, он не обижается.",
+  "en": "Saturday: the \"Garden and Home\" programme. The announcer asks who has already sown onion sets. Solveig answers the radio aloud in her grandmother's words; it doesn't take offence.",
+  "ja": "土曜は「畑と家」の番組。アナウンサーが、もうタマネギの種球を植えた人はと尋ねる。ソルヴェイは祖母の口ぐせでラジオに答え、ラジオはすねない。"
  },
  "city.t3.jar.1": {
   "ru": "Стеклянная банка с бумажной этикеткой: «Семена, которые не уехали. Берите, сажайте, пишите, что выросло». Ты высыпаешь горсть в ладонь.",
@@ -846,14 +846,14 @@
   "ja": "写真。水先案内人の制服の男が防波堤に立ち、肩に猫をのせている。「ルーベン、1997」。猫は彼と同じように横を向いている。"
  },
  "city.t3.photo.b2": {
-  "ru": "У рамки засохший колосок. Агата говорит о Рубене в настоящем времени, и никому в голову не приходит её поправить.",
-  "en": "By the frame a dried ear of grain. Agata speaks of Ruben in the present tense, and it occurs to nobody to correct her.",
-  "ja": "額の脇に乾いた麦の穂。アガタはルーベンのことを現在形で話し、誰も直そうとは思わない。"
+  "ru": "У рамки засохший колосок. Агата говорила о Рубене в настоящем времени. Сольвейг тоже говорит о деде в настоящем.",
+  "en": "By the frame a dried ear of grain. Agata spoke of Ruben in the present tense. Solveig speaks of her grandfather in the present tense too.",
+  "ja": "額の脇に乾いた麦の穂。アガタはルーベンのことを現在形で話した。ソルヴェイも祖父のことを現在形で話す。"
  },
  "city.t3.bed.1": {
-  "ru": "Узкая кровать, застелена вафельным одеялом так ровно, как будто на нём никогда не спали. На тумбочке очки, будильник и баночка крема.",
-  "en": "A narrow bed made up with a waffle blanket so neatly it seems nobody has ever slept on it. On the bedside table glasses, an alarm clock and a pot of hand cream.",
-  "ja": "ワッフル織りの毛布できちんと整えた細いベッド。誰も寝たことがないほどだ。ナイトテーブルには眼鏡、目覚まし時計、ハンドクリーム。"
+  "ru": "Узкая кровать застелена бабушкиным вафельным покрывалом. На тумбочке будильник, заведённый на пять, игровая приставка на зарядке и фотография в рамке.",
+  "en": "A narrow bed made up with Grandma's waffle blanket. On the bedside table an alarm clock set for five, a game console on its charger and a framed photograph.",
+  "ja": "細いベッドには祖母のワッフル織りの掛け布。ベッド脇の台には五時に合わせた目覚まし、充電中のゲーム機、額入りの写真。"
  },
  "city.t3.bed.2": {
   "ru": "Под кроватью аккуратно стоят домашние туфли. Хозяйка вернётся, а чужим ложиться нельзя. Для гостей есть диван.",
@@ -866,14 +866,14 @@
   "ja": "刺繍のクッションつきの客用ソファ。書き置きには「リガから友人が来て、ここで寝ます。とても疲れたなら、あなたも使っていい」。"
  },
  "city.t3.sofa.n": {
-  "ru": "Диван мягкий и пахнет сухой лавандой. Агата накинула сверху шерстяной плед и положила на подушку записку: «Лампа по правую руку».",
-  "en": "The sofa is soft and smells of dry lavender. Agata has thrown a wool plaid over it and left a note on the cushion: \"The lamp is on your right.\"",
-  "ja": "ソファはやわらかく乾いたラベンダーの香りがする。アガタが毛織の膝かけをかけ、クッションに書き置き。「灯りは右手に」。"
+  "ru": "Диван мягкий и пахнет сухой лавандой. Сольвейг накинула сверху шерстяной плед и положила на подушку записку: «Лампа по правую руку».",
+  "en": "The sofa is soft and smells of dry lavender. Solveig has thrown a wool plaid over it and left a note on the cushion: \"The lamp is on your right.\"",
+  "ja": "ソファはやわらかく乾いたラベンダーの香りがする。ソルヴェイが毛織の膝かけをかけ、クッションに書き置き。「灯りは右手に」。"
  },
  "city.t3.sofa.bed": {
-  "ru": "Ты проснулся под тихий звук воды: Агата на кухне наполняет чайник. На стуле у дивана сложено сухое полотенце. Дом уже на ногах.",
-  "en": "You woke to the quiet sound of water: Agata is filling the kettle in the kitchen. A dry towel is folded on the chair by the sofa. The house is already on its feet.",
-  "ja": "静かな水音で目が覚めた。アガタが台所でやかんに水を入れている。ソファのそばの椅子には乾いたタオルが畳んである。家はもう起きている。"
+  "ru": "Ты проснулся под тихий звук воды: Сольвейг на кухне наполняет чайник, ещё до рассвета. На стуле у дивана сложено сухое полотенце. Дом уже на ногах.",
+  "en": "You woke to the quiet sound of water: Solveig is filling the kettle in the kitchen before dawn. A dry towel is folded on the chair by the sofa. The house is already on its feet.",
+  "ja": "静かな水音で目が覚めた。夜明け前、ソルヴェイが台所でやかんに水を入れている。ソファのそばの椅子には乾いたタオルが畳んである。家はもう起きている。"
  },
  "city.t3.note.title": {
   "ru": "Записка для тех, кто поливает",
@@ -881,19 +881,19 @@
   "ja": "水やりをしてくれる人へのメモ"
  },
  "city.t3.note.1": {
-  "ru": "Колонка на втором уровне, лейка в бочке на крыше. Утром и вечером, не в жару и не в дождь. Помидоры у корня, не на лист. Подсолнухи побольше, травы по чуть-чуть.",
-  "en": "The tap is on level two, the can is in the barrel on the roof. Morning and evening, not in the heat or the rain. Tomatoes at the root, not on the leaf. Sunflowers a lot, herbs a little.",
-  "ja": "水栓は2階層、じょうろは屋根の樽の中。朝と夕方、暑さや雨の日は避けて。トマトは葉でなく根元に。ヒマワリはたっぷり、ハーブは少しずつ。"
+  "ru": "Садовый кран на крыше, лейка под ним. Утром и вечером, не в жару и не в дождь. Помидоры под корень, не по листу. Подсолнухам много, травам чуть-чуть.",
+  "en": "The garden tap is on the roof, the can is under it. Morning and evening, not in the heat or the rain. Tomatoes at the root, not on the leaf. Sunflowers a lot, herbs a little.",
+  "ja": "庭の水栓は屋根に、じょうろはその下に。朝と夕方、暑い時と雨の時はやらない。トマトは葉でなく根もとに。ヒマワリはたっぷり、ハーブは少し。"
  },
  "city.t3.note.2": {
-  "ru": "Если вдруг я сплю, проходите на цыпочках, чайник на плите. Кошку на крыше не гладить: она моя. Кошку на лестнице гладить можно: она общая.",
-  "en": "If I happen to be asleep, tiptoe through; the kettle is on the stove. Don't stroke the cat on the roof: she is mine. You may stroke the cat on the stairs: she is everyone's.",
-  "ja": "もし私が寝ていたら、つま先立ちで通って。やかんはコンロの上。屋根の猫はなでないで、私の猫。階段の猫はなでていい、みんなの猫。"
+  "ru": "Если меня нет — я на работе до половины четвёртого; чайник на плите. Кошку на крыше не гладить: она моя. Кошку на лестнице можно: она общая.",
+  "en": "If I'm not in, I'm at work until half past three; the kettle is on the stove. Don't stroke the cat on the roof: she is mine. You may stroke the cat on the stairs: she is everyone's.",
+  "ja": "留守なら三時半まで仕事です。やかんはコンロの上。屋根の猫はなでないで、うちの子です。階段の猫はどうぞ、みんなの猫です。"
  },
  "city.t3.note.3": {
-  "ru": "Выключатель лампы на шесте справа от входа в сад. Банка на полке у радио — для тех, кто хочет посадить что-нибудь у себя. Спасибо. А.Б.",
-  "en": "The switch for the lamp on the pole is to the right of the garden entrance. The jar on the shelf by the radio is for anyone who wants to plant something at home. Thank you. A.B.",
-  "ja": "柱の電灯のスイッチは庭の入口の右手。ラジオの脇の棚の瓶は、家で何か育てたい人のために。ありがとう。A.B."
+  "ru": "Выключатель лампы на шесте справа от входа в сад. Банка на полке у радио — бабушкина: для тех, кто хочет посадить что-нибудь у себя. Спасибо. С.",
+  "en": "The switch for the lamp on the pole is to the right of the garden entrance. The jar on the shelf by the radio is Grandma's: for anyone who wants to plant something at home. Thank you. S.",
+  "ja": "柱の電灯のスイッチは庭の入口の右手。ラジオの脇の棚の瓶は祖母のもの。家で何か育てたい人のために。ありがとう。S"
  },
  "city.t3.tx.nb.title": {
   "ru": "Тетрадь семян Агаты Брандт",
@@ -956,7 +956,7 @@
   "ja": "日本の切手の手紙、下にペンで描いたヒマワリ。「アガタさんへ。娘たちは大きくなりました。品種は残りました。どこから来たのか知らないけれど、娘たちは大好きです。ヨシコ」。"
  },
  "city.t3.tx.let.4": {
-  "ru": "Короткая записка уже не от семян: «Агата, я приеду в апреле. Привезу рассаду из Риги и Руперта в корзине. Он вырос и ничего не боится. Твоя Ильза».",
+  "ru": "Короткая записка уже не от семян: «Агата, я приеду в апреле. Привезу рассаду из Риги и Руперта в корзине. Он вырос и ничего не боится. Твоя Илзе».",
   "en": "A short note no longer about seeds: \"Agata, I'm coming in April. I'll bring seedlings from Riga and Rupert in a basket. He has grown up and fears nothing. Your Ilze.\"",
   "ja": "種のことではない短い手紙。「アガタ、四月に行きます。リガの苗と、かごに入れたルパートを連れて。彼は大きくなって、何も怖がりません。あなたのイルゼ」。"
  },
@@ -971,39 +971,39 @@
   "ja": "階段の通り"
  },
  "quest.home_brandt.title": {
-  "ru": "Вода для Агаты",
-  "en": "Water for Agata",
-  "ja": "アガタの水やり"
+  "ru": "Вода для Сольвейг",
+  "en": "Water for Solveig",
+  "ja": "ソルヴェイの水やり"
  },
  "quest.home_brandt.desc": {
-  "ru": "На доске у лестницы просьба из 3-03: у Агаты Брандт сломано запястье, а на крыше над её квартирой растут помидоры, травы и подсолнухи. Колонка на втором уровне, лейка в бочке на крыше, дверь у Агаты открыта.",
-  "en": "On the board by the stairs hangs a request from 3-03: Agata Brandt has a broken wrist, and on the roof above her flat grow tomatoes, herbs and sunflowers. The tap is on level two, the can is in the barrel on the roof, and Agata's door is open.",
-  "ja": "階段の掲示板に3-03からのお願いが貼ってある。アガタ・ブラントは手首を折り、彼女の部屋の上の屋根ではトマトとハーブとヒマワリが育っている。水栓は2階層、じょうろは屋根の樽の中。アガタの部屋のドアは開いている。"
+  "ru": "На доске у лестницы просьба из 3-03: Сольвейг Фам, внучка Агаты Брандт, по будням работает за городом, а на крыше над её квартирой растут бабушкины помидоры, травы и подсолнухи. Садовый кран на крыше, лейка под ним, дверь у Сольвейг открыта.",
+  "en": "On the board by the stairs hangs a request from 3-03: Solveig Pham, Agata Brandt's granddaughter, works out of town on weekdays, and on the roof above her flat grow her grandmother's tomatoes, herbs and sunflowers. The garden tap is on the roof, the can is under it, and Solveig's door is open.",
+  "ja": "階段の掲示板に3-03からのお願いが貼ってある。アガタ・ブラントの孫ソルヴェイ・ファムは平日は町の外で働いていて、部屋の上の屋根では祖母のトマトとハーブとヒマワリが育っている。庭の水栓は屋根に、じょうろはその下に。ソルヴェイの部屋のドアは開いている。"
  },
  "quest.home_brandt.done": {
-  "ru": "Агата не поблагодарила. Она долго смотрела на мокрую землю, потом на меня и сказала: «Вот. А я думала, что некому». Налила чаю и пододвинула яблоко: «Возьми. Оно с той самой яблони».",
-  "en": "Agata did not say thank you. She looked a long time at the wet soil, then at me, and said: \"There. And I thought there was nobody.\" She poured tea and pushed an apple across: \"Take it. It's from that very tree.\"",
-  "ja": "アガタはお礼を言わなかった。濡れた土をしばらく見つめ、それから僕を見て言った。「ほら。誰もいないと思っていたのに」。お茶を注ぎ、リンゴを押してよこす。「お取り。あの木のよ」。"
+  "ru": "Сольвейг вернулась с автобуса, посмотрела на мокрую землю, потом на меня: «Вот. А бабушка говорила, что в этом доме всегда кто-нибудь найдётся». Налила чаю и пододвинула яблоко: «Возьми. Оно с той самой яблони».",
+  "en": "Solveig came back from the bus, looked at the wet soil, then at me: \"There. Grandma always said somebody would turn up in this house.\" She poured tea and pushed an apple across: \"Take it. It's from that very tree.\"",
+  "ja": "バスから帰ったソルヴェイは濡れた土を見て、それから僕を見た。「ほら。この家には必ず誰かいるって、祖母が言ってた」。お茶を注ぎ、リンゴを押してよこす。「どうぞ。あの木のよ」。"
  },
  "quest.home_brandt.tap.log": {
-  "ru": "Первое дело: набрать воды. Колонка стоит у окна на втором уровне, ведро рядом. Лестница от парадной А ведёт прямо к ней.",
-  "en": "First job: get some water. The tap stands by a window on level two, the bucket beside it. The stairs from entrance A lead right to it.",
-  "ja": "最初の仕事は水くみ。水栓は2階層の窓のそば、バケツはその隣。入口Aからの階段が真っすぐそこへ続く。"
+  "ru": "Первым делом вода. Садовый кран на крыше над 3-03, у бочки; лейка под краном. Лестница от подъезда A, четвёртый уровень.",
+  "en": "First job: water. The garden tap is on the roof above 3-03, by the barrel; the can is under it. The stairs from entrance A, level four.",
+  "ja": "まずは水。庭の水栓は3-03の上の屋根、樽のそばにある。じょうろはその下。A入口の階段から4階層へ。"
  },
  "quest.home_brandt.tap.obj": {
-  "ru": "Набрать воды у колонки на втором уровне",
-  "en": "Get water at the tap on level two",
-  "ja": "2階層の水栓で水をくむ"
+  "ru": "Набрать лейку из садового крана на крыше",
+  "en": "Fill the can at the garden tap on the roof",
+  "ja": "屋根の庭の水栓でじょうろに水をくむ"
  },
  "quest.home_brandt.beds.log": {
-  "ru": "Теперь на крышу: подняться до четвёртого уровня, пройти на крышу над квартирой 3-03 и полить помидоры, травы и подсолнухи, у каждого по-своему.",
-  "en": "Now to the roof: climb to level four, step onto the roof above flat 3-03 and water the tomatoes, the herbs and the sunflowers, each in its own way.",
-  "ja": "次は屋根へ。4階層まで上がり、3-03の上の屋根に出て、トマト、ハーブ、ヒマワリにそれぞれのやり方で水をやる。"
+  "ru": "Теперь грядки: помидоры, травы и подсолнухи на крыше над 3-03, каждые по-своему, как велит записка.",
+  "en": "Now the beds: the tomatoes, the herbs and the sunflowers on the roof above 3-03, each in its own way, as the note says.",
+  "ja": "次は畑。3-03の上の屋根のトマト、ハーブ、ヒマワリに、書き置きのとおりそれぞれのやり方で水をやる。"
  },
  "quest.home_brandt.notebook.log": {
-  "ru": "Агата оставила тетрадь семян на письменном столе в квартире. Хочется понять, откуда эти растения.",
-  "en": "Agata has left her seed notebook on the desk in her flat. You'd like to understand where these plants came from.",
-  "ja": "アガタは種のノートを部屋の机に置いている。この植物たちがどこから来たのか知りたい。"
+  "ru": "На письменном столе в квартире лежит бабушкина тетрадь семян. Хочется понять, откуда эти растения.",
+  "en": "On the desk in the flat lies Grandma Agata's seed notebook. You'd like to understand where these plants came from.",
+  "ja": "部屋の机に祖母アガタの種のノートがある。この植物たちがどこから来たのか知りたい。"
  },
  "quest.home_brandt.notebook.obj": {
   "ru": "Прочесть тетрадь семян в квартире 3-03",
@@ -1011,9 +1011,9 @@
   "ja": "3-03号室で種のノートを読む"
  },
  "quest.home_brandt.jar.log": {
-  "ru": "На полке рядом с радио стоит банка «Семена, которые не уехали». Её оставили для тех, кто захочет посадить что-нибудь у себя.",
-  "en": "On the shelf by the radio stands a jar labelled \"Seeds that didn't leave\". It was left for anyone who wants to plant something at home.",
-  "ja": "ラジオの隣の棚に「旅立たなかった種たち」の瓶がある。家で何か育てたい人のために置かれたものだ。"
+  "ru": "На полке у радио стоит бабушкина банка с надписью «Семена, которые не уехали». Её оставили для всех, кто хочет посадить что-нибудь у себя.",
+  "en": "On the shelf by the radio stands Grandma's jar labelled \"Seeds that didn't leave\". It was left for anyone who wants to plant something at home.",
+  "ja": "ラジオの脇の棚に、祖母の「旅立たなかった種」の瓶。家で何か育てたい人のために置かれている。"
  },
  "quest.home_brandt.jar.obj": {
   "ru": "Взять семена из банки в квартире 3-03",
@@ -1079,5 +1079,415 @@
   "ru": "Взять журнал с полки обмена",
   "en": "Take a magazine from the swap shelf",
   "ja": "交換棚から雑誌を一冊もらう"
+ },
+ "city.t3.p.listen": {
+  "ru": "E — прочитать табличку и прислушаться",
+  "en": "E — read the name plate and listen",
+  "ja": "E — 表札を読んで耳をすます"
+ },
+ "city.t3.p.chalk": {
+  "ru": "E — рассмотреть рисунки мелом",
+  "en": "E — look at the chalk drawings",
+  "ja": "E — チョークの絵を見る"
+ },
+ "city.t3.p.bowls": {
+  "ru": "E — заглянуть в кошачьи миски",
+  "en": "E — look into the cats' bowls",
+  "ja": "E — 猫の皿をのぞく"
+ },
+ "city.t3.p.gtap": {
+  "ru": "E — набрать лейку из садового крана",
+  "en": "E — fill the can at the garden tap",
+  "ja": "E — 庭の水栓でじょうろに水をくむ"
+ },
+ "city.t3.p.can": {
+  "ru": "E — осмотреть лейку",
+  "en": "E — look the watering can over",
+  "ja": "E — じょうろを見る"
+ },
+ "city.t3.p.deckchair": {
+  "ru": "E — сесть в шезлонг",
+  "en": "E — sit in the deck chair",
+  "ja": "E — デッキチェアに座る"
+ },
+ "city.t3.p.feed": {
+  "ru": "E — подсыпать корм в кормушку",
+  "en": "E — top up the bird feeder",
+  "ja": "E — 餌台に餌を足す"
+ },
+ "city.t3.d304.1": {
+  "ru": "Медная табличка: «А. Виртанен». Под звонком бумажка: «Если меня нет — я на молу с удочкой».",
+  "en": "A brass plate: \"A. Virtanen\". Under the bell a slip of paper: \"If I'm out, I'm on the mole with my rod.\"",
+  "ja": "真鍮の表札に「A・ヴィルタネン」。呼び鈴の下に紙切れ。「留守なら防波堤で釣りをしています」。"
+ },
+ "city.t3.d304.m": {
+  "ru": "За дверью свистит чайник и бормочет утреннее радио. Кто-то в тапочках ходит от окна к плите и обратно: Акосуа встаёт раньше солнца, чтобы его не пропустить.",
+  "en": "Behind the door a kettle whistles and the morning radio mutters. Someone in slippers walks from the window to the stove and back: Akosua gets up before the sun so as not to miss it.",
+  "ja": "ドアの向こうでやかんが鳴り、朝のラジオがつぶやいている。スリッパの足音が窓とコンロを行き来する。アコスアは日の出を見逃さないよう、太陽より早く起きる。"
+ },
+ "city.t3.d304.d": {
+  "ru": "За дверью тихо. На ручке висит пустая сетка для улова: Акосуа на молу или на лавочке у подъезда.",
+  "en": "Behind the door, quiet. An empty keep net hangs on the handle: Akosua is on the mole or on the bench by the entrance.",
+  "ja": "ドアの向こうは静か。取っ手に空の魚かごが掛かっている。アコスアは防波堤か、入口のベンチにいる。"
+ },
+ "city.t3.d304.e": {
+  "ru": "За дверью шипит сковородка и пахнет жареной салакой. Негромкий голос: «Ну кто же так ловит», — это телевизору.",
+  "en": "Behind the door a pan hisses and there is a smell of fried herring. A low voice: \"Who on earth fishes like that?\" It is said to the television.",
+  "ja": "ドアの向こうでフライパンがじゅうじゅう鳴り、ニシンを焼く匂い。低い声で「そんな釣り方があるもんか」。テレビに言っている。"
+ },
+ "city.t3.d304.n": {
+  "ru": "За дверью темно и тихо. Акосуа ложится с курами и встаёт раньше них.",
+  "en": "Behind the door it is dark and quiet. Akosua goes to bed with the hens and gets up before them.",
+  "ja": "ドアの向こうは暗く静か。アコスアは鶏と一緒に寝て、鶏より早く起きる。"
+ },
+ "city.t3.d205.1": {
+  "ru": "Табличка: «Ж. Жаксыбеков · Р. Каск». Под ней наклейка яхт-школы с облупленным парусом.",
+  "en": "A plate: \"J. Zhaksybekov · R. Kask\". Under it a sailing-school sticker with a peeling sail.",
+  "ja": "表札に「J・ジャクスイベコフ・R・カスク」。その下に、帆のはげかけたヨット学校のステッカー。"
+ },
+ "city.t3.d205.m": {
+  "ru": "За дверью гаммы на пианино, медленные, как прилив. Мужской голос подпевает мимо нот и не смущается.",
+  "en": "Behind the door, scales on a piano, slow as the tide. A man's voice sings along off the notes and isn't the least embarrassed.",
+  "ja": "ドアの向こうでピアノの音階、満ち潮のようにゆっくりと。男の声が音を外して一緒に歌い、まるで気にしていない。"
+ },
+ "city.t3.d205.d": {
+  "ru": "Пианино молчит: Рута в яхт-школе до часу. Жуан за дверью спорит с радио о погоде на море и, кажется, выигрывает.",
+  "en": "The piano is silent: Rūta is at the sailing school until one. Behind the door João argues with the radio about the weather at sea and seems to be winning.",
+  "ja": "ピアノは黙っている。ルータは一時までヨット学校だ。ドアの向こうでジョアンがラジオと海の天気について言い合い、どうやら勝っている。"
+ },
+ "city.t3.d205.a": {
+  "ru": "За дверью играют в четыре руки, сбиваются на одном и том же месте и смеются.",
+  "en": "Behind the door someone plays a duet, stumbles at the same place every time and laughs.",
+  "ja": "ドアの向こうで連弾。毎回同じところでつまずいて、笑っている。"
+ },
+ "city.t3.d205.n": {
+  "ru": "За дверью тихо, только забытый метроном отсчитывает: тик... тик... тик.",
+  "en": "Behind the door it is quiet, only a forgotten metronome counts on: tick... tick... tick.",
+  "ja": "ドアの向こうは静か。止め忘れたメトロノームだけが数えている。カチ…カチ…カチ。"
+ },
+ "city.t3.d306.1": {
+  "ru": "Табличка «Баккер», и под ней маркером два имени: «Марго» и «Тийт». У второго пририсована гитара.",
+  "en": "A plate, \"Bakker\", and under it two names in marker: \"Margaux\" and \"Tiit\". A guitar is drawn next to the second.",
+  "ja": "表札は「バッカー」。その下にマーカーで二つの名前、「マルゴー」と「ティート」。二つ目の横にギターの絵。"
+ },
+ "city.t3.d306.d": {
+  "ru": "За дверью пусто: Марго в академгородке до вечера, Тийт в школе. Только холодильник гудит сам себе.",
+  "en": "Behind the door, nobody: Margaux is at the research town till evening, Tiit at school. Only the fridge hums to itself.",
+  "ja": "ドアの向こうは誰もいない。マルゴーは夕方まで研究所、ティートは学校。冷蔵庫だけがひとりでうなっている。"
+ },
+ "city.t3.d306.a": {
+  "ru": "За дверью бас-гитара без усилителя: одно и то же место песни, раз за разом, пока не получится.",
+  "en": "Behind the door a bass guitar without an amplifier: the same bit of a song, again and again, until it comes right.",
+  "ja": "ドアの向こうでアンプなしのベース。同じフレーズを何度も、うまくいくまで。"
+ },
+ "city.t3.d306.e": {
+  "ru": "Голоса: мать и сын спорят, кто сегодня моет посуду, и оба смеются раньше, чем кончается спор.",
+  "en": "Voices: a mother and son argue over whose turn it is to wash up, and both laugh before the argument is over.",
+  "ja": "話し声。母と息子が今日の皿洗い当番でもめていて、決着より先に二人とも笑い出す。"
+ },
+ "city.t3.d306.n": {
+  "ru": "Из-под двери полоска голубого света: кто-то ещё не спит и играет в игру с выключенным звуком.",
+  "en": "A strip of blue light under the door: someone is still awake, playing a game with the sound off.",
+  "ja": "ドアの下から青い光の筋。誰かがまだ起きていて、音を消してゲームをしている。"
+ },
+ "city.t3.d117.1": {
+  "ru": "Табличка «Мамедовы». Ниже на скотче детский рисунок: четыре человечка и кошка, которой у них нет.",
+  "en": "A plate, \"Mamedov\". Below it, taped on, a child's drawing: four little people and a cat they don't have.",
+  "ja": "表札は「マメドフ」。その下にテープで子どもの絵。人が四人と、飼っていない猫が一匹。"
+ },
+ "city.t3.d117.m": {
+  "ru": "За дверью утренняя суматоха: «Где второй ботинок?» — «Под кошкой!» — «У нас нет кошки!»",
+  "en": "Behind the door, the morning rush: \"Where's my other shoe?\" \"Under the cat!\" \"We haven't got a cat!\"",
+  "ja": "ドアの向こうは朝の大騒ぎ。「もう片方の靴は？」「猫の下！」「うちに猫はいないでしょ！」"
+ },
+ "city.t3.d117.d": {
+  "ru": "Тихо стучит пишущая машинка, чуть дальше клавиатура компьютера. Двое работают дома, каждый в своём углу, и не мешают друг другу.",
+  "en": "A typewriter taps quietly, and a little further off a computer keyboard. Two people work at home, each in their own corner, and don't disturb each other.",
+  "ja": "タイプライターが静かに鳴り、少し奥でパソコンのキーボード。二人が家で、それぞれの隅で働き、互いの邪魔をしない。"
+ },
+ "city.t3.d117.a": {
+  "ru": "За дверью Янка читает вслух по слогам, а старшая сестра поправляет его с кухни, не отрываясь от телефона.",
+  "en": "Behind the door Yanka reads aloud syllable by syllable, and his big sister corrects him from the kitchen without looking up from her phone.",
+  "ja": "ドアの向こうでヤンカが一音ずつ声に出して読み、台所の姉が電話から目を離さずに直している。"
+ },
+ "city.t3.d117.n": {
+  "ru": "За дверью темно. Только машинка стучит: Янис пишет по ночам, когда дом спит.",
+  "en": "Behind the door it is dark. Only the typewriter taps: Jānis writes at night, while the house sleeps.",
+  "ja": "ドアの向こうは暗い。タイプライターだけが鳴っている。ヤーニスは家が眠る夜に書く。"
+ },
+ "city.t3.d410.1": {
+  "ru": "Табличка: «Х. Мансур, боцман». Над дверью прибита подкова, у порога резиновые сапоги в соляных разводах.",
+  "en": "A plate: \"H. Mansour, bosun\". A horseshoe is nailed over the door; on the step, rubber boots with salt stains.",
+  "ja": "表札に「H・マンスール、甲板長」。ドアの上に蹄鉄、戸口には塩の跡がついたゴム長靴。"
+ },
+ "city.t3.d410.m": {
+  "ru": "За дверью насвистывают марш и гремят кружкой. Боцман встаёт до солнца, чтобы встретить его с чаем.",
+  "en": "Behind the door someone whistles a march and rattles a mug. The bosun gets up before the sun to meet it with tea.",
+  "ja": "ドアの向こうで行進曲の口笛とマグの音。甲板長は太陽をお茶で迎えるために、日の出前に起きる。"
+ },
+ "city.t3.d410.d": {
+  "ru": "За дверью тихо: боцман на яхт-школе до семи. На коврике сохнет свёрнутый в бухту линь.",
+  "en": "Behind the door, quiet: the bosun is at the sailing school until seven. A coiled line dries on the mat.",
+  "ja": "ドアの向こうは静か。甲板長は七時までヨット学校。マットの上で巻いたロープが乾いている。"
+ },
+ "city.t3.d410.e": {
+  "ru": "Из-за двери пахнет смолой и чаем. Кто-то сплетает канат и вполголоса считает пряди.",
+  "en": "Behind the door there is a smell of tar and tea. Someone is splicing a rope and counting the strands under his breath.",
+  "ja": "ドアの向こうからタールとお茶の匂い。誰かがロープを編みながら、小声で撚りを数えている。"
+ },
+ "city.t3.d410.n": {
+  "ru": "За дверью храп, ровный, как прибой.",
+  "en": "Behind the door, snoring, steady as the surf.",
+  "ja": "ドアの向こうでいびき。打ち寄せる波のように規則正しい。"
+ },
+ "city.t3.chalk.1": {
+  "ru": "Мелом на бетоне: солнце с лучами, дом с трубой и дымом, кошка из двух кругов и стрелка к лестнице. Подписи нет, но кошка та же, что на рисунке у двери Мамедовых.",
+  "en": "Chalk on the concrete: a sun with rays, a house with a smoking chimney, a cat made of two circles and an arrow to the stairs. No signature, but the cat is the same as on the drawing by the Mamedovs' door.",
+  "ja": "コンクリートにチョークで、光を放つ太陽、煙の出る煙突の家、丸二つの猫、階段への矢印。署名はないが、猫はマメドフ家のドアの絵と同じだ。"
+ },
+ "city.t3.chalk.2": {
+  "ru": "У стены картонная коробка с мелками: белый, розовый, жёлтый, синий. Ты дорисовываешь кошке усы. Теперь это точно кошка.",
+  "en": "By the wall a cardboard box of chalks: white, pink, yellow, blue. You add whiskers to the cat. Now it is definitely a cat.",
+  "ja": "壁ぎわにチョークの紙箱。白、ピンク、黄、青。君は猫にひげを描き足す。これで間違いなく猫だ。"
+ },
+ "city.t3.chalk.3": {
+  "ru": "Под домом кто-то из взрослых приписал мелко: «Тут живут хорошие люди». Буквы ровные, как на пишущей машинке.",
+  "en": "Under the house some grown-up has added in small letters: \"Good people live here.\" The letters are as even as a typewriter's.",
+  "ja": "家の下に、大人の誰かが小さく書き足している。「ここにはいい人たちが住んでいる」。タイプライターのようにそろった字だ。"
+ },
+ "city.t3.chalk.rain": {
+  "ru": "Дождь размыл солнце в жёлтую лужицу, дом держится. Коробку с мелками кто-то занёс под козырёк двери.",
+  "en": "The rain has washed the sun into a yellow puddle; the house holds out. Someone has carried the box of chalks in under the door's canopy.",
+  "ja": "雨で太陽は黄色い水たまりになったが、家は持ちこたえている。チョークの箱は誰かがドアのひさしの下へ移していた。"
+ },
+ "city.t3.chalk.n": {
+  "ru": "Под лампой мел светится, как карта: солнце, дом, кошка и стрелка домой.",
+  "en": "Under the lamp the chalk glows like a map: a sun, a house, a cat and an arrow home.",
+  "ja": "灯りの下でチョークが地図のように光る。太陽、家、猫、そして家への矢印。"
+ },
+ "city.t3.bowls.1": {
+  "ru": "Две миски у стены: красная для еды, синяя для воды. На красной фломастером: «Для общей кошки. Не для голубей!»",
+  "en": "Two bowls by the wall: a red one for food, a blue one for water. On the red one in felt-tip: \"For the house cat. Not for pigeons!\"",
+  "ja": "壁ぎわに皿が二つ。赤は餌、青は水。赤い皿にフェルトペンで「みんなの猫用。ハトはだめ！」"
+ },
+ "city.t3.bowls.m": {
+  "ru": "Утром в красной миске свежая рыбка, в синей вода без пылинки. Кто-то из Мамедовых встаёт раньше кошки.",
+  "en": "In the morning there is a fresh little fish in the red bowl and spotless water in the blue. One of the Mamedovs gets up before the cat.",
+  "ja": "朝、赤い皿には新しい小魚、青い皿にはちり一つない水。マメドフ家の誰かが猫より早く起きる。"
+ },
+ "city.t3.bowls.e": {
+  "ru": "Миски пусты и вылизаны. Серая кошка с третьего уровня спускается сюда ужинать: тут кормят по расписанию.",
+  "en": "The bowls are empty and licked clean. The grey cat from level three comes down here for supper: here they feed on a timetable.",
+  "ja": "皿は空で、なめてぴかぴかだ。3階層の灰色の猫がここまで夕食に降りてくる。ここは時間どおりに餌が出る。"
+ },
+ "city.t3.bowls.cold": {
+  "ru": "В синей миске тонкий лёд. Рядом термос и записка: «Подлить кошке тёплой. Спасибо. 1-17».",
+  "en": "Thin ice on the blue bowl. Beside it a thermos and a note: \"Top up the cat with warm water. Thanks. 1-17.\"",
+  "ja": "青い皿に薄い氷。そばに魔法瓶と書き置き。「猫にお湯を足してください。ありがとう。1-17」"
+ },
+ "city.t3.gtap.1": {
+  "ru": "Садовый кран на стояке, с красным вентилем. На нём бирка: «Лейку — половину, два раза. Полную не таскать». Вода бьёт звонко в ведро и наполняет лейку.",
+  "en": "A garden tap on a standpipe with a red handle. A tag on it: \"Fill the can half, twice. Don't haul it full.\" The water rings into the bucket and fills the can.",
+  "ja": "立て管の庭の水栓に赤いハンドル。札に「じょうろは半分ずつ二回。満杯で運ばないこと」。水はバケツに音高く落ち、じょうろを満たす。"
+ },
+ "city.t3.gtap.2": {
+  "ru": "Лейка быстро тяжелеет, и ты сразу понимаешь бабушкин совет про половину. Ручка обмотана изолентой как раз там, где держишь.",
+  "en": "The can grows heavy at once, and you understand Grandma's advice about half. The handle is wrapped in tape just where you hold it.",
+  "ja": "じょうろはすぐ重くなり、半分という祖母の助言がすぐわかる。持つところにちょうどビニールテープが巻いてある。"
+ },
+ "city.t3.gtap.m": {
+  "ru": "На рассвете кран ещё холодный, и вода пахнет железом. Под краном мокрая полоска: Сольвейг набирала перед автобусом.",
+  "en": "At dawn the tap is still cold and the water smells of iron. Under it a wet stripe: Solveig filled up before her bus.",
+  "ja": "夜明けの水栓はまだ冷たく、水は鉄の匂いがする。下に濡れた筋。ソルヴェイがバスの前にくんだのだ。"
+ },
+ "city.t3.gtap.cold": {
+  "ru": "Кран обмотан мешковиной и подвязан проволокой: в мороз его закрывают, а поливают из бочки, если поливают вообще.",
+  "en": "The tap is wrapped in sacking and tied with wire: in a frost it is shut off, and the watering, if any, is done from the barrel.",
+  "ja": "水栓は麻袋で巻かれ、針金で縛ってある。凍える日は閉めて、水やりをするなら樽から。"
+ },
+ "city.t3.gtap.rain": {
+  "ru": "В дождь кран не нужен: бочка полная, грядки сами напьются. Ты всё равно поворачиваешь вентиль, просто чтобы послушать.",
+  "en": "In the rain the tap isn't needed: the barrel is full and the beds will drink by themselves. You turn the handle anyway, just to listen.",
+  "ja": "雨の日に水栓はいらない。樽は満杯で、畑は勝手に飲む。それでも君はハンドルを回す。音を聞きたくて。"
+ },
+ "city.t3.can.1": {
+  "ru": "Зелёная лейка с рассеивателем-«розой». На боку белой краской: «3-03». На дне лежит камешек, чтобы ветер не унёс пустую лейку с крыши.",
+  "en": "A green watering can with a rose. On its side in white paint: \"3-03\". A pebble lies at the bottom so that the wind can't carry the empty can off the roof.",
+  "ja": "はす口のついた緑のじょうろ。横に白いペンキで「3-03」。空のじょうろが風で屋根から飛ばないよう、底に小石が入っている。"
+ },
+ "city.t3.can.2": {
+  "ru": "Камешек положила ещё бабушка Агата. Сольвейг его не вынимает: «Он здесь дольше меня».",
+  "en": "It was Grandma Agata who put the pebble in. Solveig doesn't take it out: \"It's been here longer than I have.\"",
+  "ja": "小石を入れたのはアガタおばあちゃんだ。ソルヴェイは出さない。「私より長くここにいるから」。"
+ },
+ "city.t3.dchair.sun": {
+  "ru": "Шезлонг смотрит на восток, в каньон. Солнце встаёт ровно в щели между коробками и на минуту делает лестницу золотой. Ради этой минуты Сольвейг встаёт в пять.",
+  "en": "The deck chair faces east, into the canyon. The sun rises right in the gap between the boxes and for a minute turns the stairs to gold. Solveig gets up at five for that minute.",
+  "ja": "デッキチェアは東、峡谷のほうを向いている。太陽は箱と箱のすき間からちょうど昇り、一分間だけ階段を金色に変える。その一分のためにソルヴェイは五時に起きる。"
+ },
+ "city.t3.dchair.d": {
+  "ru": "Полосатая ткань нагрета солнцем. Над подсолнухами ходят тени. Отсюда не видно ни улицы, ни моря, только небо, и этого хватает.",
+  "en": "The striped canvas is warm from the sun. Shadows move over the sunflowers. From here you see neither the street nor the sea, only sky, and that is enough.",
+  "ja": "縞の布は日差しで温かい。ヒマワリの上を影が動く。ここからは通りも海も見えず、空だけ。それで足りる。"
+ },
+ "city.t3.dchair.e": {
+  "ru": "Вечером под гирляндой шезлонг скрипит, как палуба. Внизу в каньоне кто-то зовёт детей домой.",
+  "en": "In the evening under the string of bulbs the deck chair creaks like a deck. Down in the canyon someone is calling the children home.",
+  "ja": "夕方、電飾の下でデッキチェアが甲板のようにきしむ。下の峡谷で誰かが子どもたちを呼び戻している。"
+ },
+ "city.t3.dchair.n": {
+  "ru": "Ночью ткань влажная от росы. Над крышей звёзды, под ней окна. Ты сидишь на самой середине дома.",
+  "en": "At night the canvas is damp with dew. Stars above the roof, windows below it. You are sitting in the very middle of the house.",
+  "ja": "夜、布は露で湿っている。屋根の上には星、下には窓。君は家のちょうど真ん中に座っている。"
+ },
+ "city.t3.feeder.3": {
+  "ru": "Ты подсыпаешь семечки из жестянки у столба. Синицы ждут, пока ты отойдёшь ровно на три шага, и ни шагом раньше.",
+  "en": "You pour seeds from the tin by the post. The tits wait until you have stepped back exactly three paces, and not a pace sooner.",
+  "ja": "柱のそばの缶から種を足す。シジュウカラは君がちょうど三歩下がるまで待ち、一歩も早くは来ない。"
+ },
+ "city.t3.tomato.ripe": {
+  "ru": "Один помидор остался у тебя в ладони сам, тёплый, розовый с бочка. На колышке записка: «Кто поливает, тот и ест. С.»",
+  "en": "One tomato comes away in your palm by itself, warm, pink on one side. A note on the stake: \"Whoever waters, eats. S.\"",
+  "ja": "トマトが一つ、ひとりでに手のひらに落ちる。温かく、片側がピンク色。支柱に書き置き。「水をやった人が食べること。S」"
+ },
+ "city.t3.sun.seed": {
+  "ru": "С поникшей головы осыпается горсть семечек. Ты собираешь их в карман: птицам или себе, решишь потом.",
+  "en": "A handful of seeds falls from a drooping head. You gather them into your pocket: for the birds or for yourself, you'll decide later.",
+  "ja": "うなだれた花からひとつかみの種がこぼれる。ポケットに集める。鳥にやるか自分で食べるかは、あとで決めよう。"
+ },
+ "city.t3.sol.photo.1": {
+  "ru": "Фотография в рамке: девочка лет восьми в огромных резиновых сапогах держит лейку, а за ней смеётся пожилая женщина в соломенной шляпе. Это здесь, на крыше; подсолнухи ещё маленькие.",
+  "en": "A framed photograph: a girl of about eight in enormous rubber boots holds a watering can, and behind her an old woman in a straw hat is laughing. It is here, on the roof; the sunflowers are still small.",
+  "ja": "額入りの写真。大きなゴム長靴の八歳くらいの女の子がじょうろを持ち、後ろで麦わら帽子の年配の女性が笑っている。ここ、この屋根の上だ。ヒマワリはまだ小さい。"
+ },
+ "city.t3.sol.photo.2": {
+  "ru": "На обороте бабушкиным почерком: «Сольвейг, первый полив. Половину вылила на меня». Ниже другой ручкой: «Теперь моя очередь. С.»",
+  "en": "On the back, in Grandma's hand: \"Solveig, her first watering. Half of it went on me.\" Below, in another pen: \"My turn now. S.\"",
+  "ja": "裏に祖母の字で「ソルヴェイ、初めての水やり。半分は私にかかった」。その下に別のペンで「今度は私の番。S」"
+ },
+ "city.t3.sol.note.1": {
+  "ru": "Записка на столе: «Ушла на автобус в семь двадцать. Помидоры полила, травы не успела. Если будешь на крыше — капельку. С.»",
+  "en": "A note on the table: \"Gone for the 7:20 bus. Watered the tomatoes, didn't manage the herbs. If you're on the roof, just a drop. S.\"",
+  "ja": "テーブルの書き置き。「7時20分のバスに行きます。トマトはやった、ハーブは間に合わず。屋根に行くならほんの少し。S」"
+ },
+ "city.t3.sol.note.2": {
+  "ru": "Записка на столе: «Звонила бабушка: в Риге дождь, значит, и у нас будет. Если пойдёт — не поливай, подсолнухи обидятся. С.»",
+  "en": "A note on the table: \"Grandma rang: it's raining in Riga, so it'll rain here too. If it does, don't water, the sunflowers will take offence. S.\"",
+  "ja": "テーブルの書き置き。「祖母から電話。リガは雨、ならこっちも降る。降ったら水はやらないで、ヒマワリがすねるから。S」"
+ },
+ "city.t3.sol.note.3": {
+  "ru": "Записка на столе: «Чайник на плите, мята в банке. Чашку с отбитой ручкой не бери, она бабушкина. Шучу. Бери. С.»",
+  "en": "A note on the table: \"Kettle's on the stove, mint's in the jar. Don't take the cup with the broken handle, it's Grandma's. Joking. Take it. S.\"",
+  "ja": "テーブルの書き置き。「やかんはコンロ、ミントは瓶の中。取っ手の欠けたカップは祖母のだから使わないで。うそ。使って。S」"
+ },
+ "city.t3.sol.note.4": {
+  "ru": "Записка на столе: «Кошка с лестницы опять спала в моём шезлонге. Она не наша, но пусть. До четырёх меня нет. С.»",
+  "en": "A note on the table: \"The cat from the stairs slept in my deck chair again. She isn't ours, but let her. I'm out till four. S.\"",
+  "ja": "テーブルの書き置き。「階段の猫がまた私のデッキチェアで寝てた。うちの子じゃないけど、まあいい。四時まで留守です。S」"
+ },
+ "city.t3.sol.note.5": {
+  "ru": "Записка на столе: «Кто-то вчера полил травы. Спасибо, незнакомец. Яблоко на столе на крыше — тебе. С.»",
+  "en": "A note on the table: \"Somebody watered the herbs yesterday. Thank you, stranger. The apple on the roof table is for you. S.\"",
+  "ja": "テーブルの書き置き。「昨日誰かがハーブに水をやってくれた。ありがとう、知らない人。屋根のテーブルのリンゴはあなたに。S」"
+ },
+ "city.t3.sol.note.6": {
+  "ru": "Записка на столе: «Если берёшь семена из банки — напиши, что выросло. Бабушка просит отчёт. Я тоже. С.»",
+  "en": "A note on the table: \"If you take seeds from the jar, write down what grew. Grandma wants a report. So do I. S.\"",
+  "ja": "テーブルの書き置き。「瓶の種を持っていったら、何が育ったか書いて。祖母が報告を待ってる。私も。S」"
+ },
+ "city.t3.sol.note.7": {
+  "ru": "Записка на столе: «Лейку — половину, два раза. Бабушкин совет, проверено спиной. С.»",
+  "en": "A note on the table: \"Fill the can half, twice. Grandma's advice, tested on my back. S.\"",
+  "ja": "テーブルの書き置き。「じょうろは半分ずつ二回。祖母の助言、腰で実証済み。S」"
+ },
+ "city.t3.tx.nb.8": {
+  "ru": "На последней странице другим почерком, круглым и быстрым: «Бабушка, записываю, как ты велела. Помидоры взошли все двенадцать. Подсолнухи смотрят на лестницу. Соседи поливают, когда я в городе. Твоя С.»",
+  "en": "On the last page, in another hand, round and quick: \"Grandma, I'm writing it down as you told me. All twelve tomatoes came up. The sunflowers look at the stairs. The neighbours water while I'm in town. Your S.\"",
+  "ja": "最後のページに別の、丸くて速い字で。「おばあちゃん、言われたとおり書いておくね。トマトは十二株とも芽が出た。ヒマワリは階段を見てる。私が町にいる間、近所の人が水をやってくれる。あなたのS」"
+ },
+ "city.t3.tx.let.5": {
+  "ru": "Свежий конверт с рижским штемпелем: «Солнышко, поливай вечером и не жалей. Илзе передаёт привет, Руперт съел мою шляпу. Квартиру не запирай: в этом доме всегда кто-нибудь найдётся. Бабушка».",
+  "en": "A fresh envelope with a Riga postmark: \"Sunshine, water in the evening and don't stint. Ilze sends her love, Rupert ate my hat. Don't lock the flat: somebody always turns up in that house. Grandma.\"",
+  "ja": "リガの消印の新しい封筒。「かわいい子へ。水は夕方に、けちらずに。イルゼがよろしくと。ルパートが私の帽子を食べました。部屋に鍵はかけないで。あの家には必ず誰かいるから。おばあちゃん」"
+ },
+ "quest.t3_tomato.title": {
+  "ru": "Помидор для соседки",
+  "en": "A tomato for the neighbour",
+  "ja": "隣の人にトマトを"
+ },
+ "quest.t3_tomato.desc": {
+  "ru": "В саду на крыше 3-03 заведено: первый спелый помидор несут Акосуа Виртанен из 3-04. Когда-то она дала бабушке Агате первую рассаду.",
+  "en": "There is a custom in the roof garden of 3-03: the first ripe tomato goes to Akosua Virtanen in 3-04. Long ago she gave Grandma Agata her first seedlings.",
+  "ja": "3-03の屋上庭園には決まりがある。最初に熟したトマトは3-04のアコスア・ヴィルタネンに届ける。昔、彼女がアガタおばあちゃんに最初の苗をくれたのだ。"
+ },
+ "quest.t3_tomato.done": {
+  "ru": "Акосуа открыла не сразу, понюхала помидор, как цветок, и сказала: «Розовое сердце. Агата сказала бы, что поздновато». Сунула мне свёрток вяленой рыбы: «С мола. Внучке передай привет».",
+  "en": "Akosua took a while to open, smelled the tomato like a flower and said: \"Pink Heart. Agata would have said it's a bit late.\" She pushed a packet of dried fish into my hands: \"From the mole. Give my love to the granddaughter.\"",
+  "ja": "アコスアはなかなか出てこなかった。トマトを花のように嗅いで言った。「ピンクのハートね。アガタなら、ちょっと遅いって言うわ」。そして干し魚の包みを押しつけた。「防波堤のよ。お孫さんによろしく」。"
+ },
+ "quest.t3_tomato.pick.log": {
+  "ru": "Полить помидоры на крыше над 3-03: спелый может остаться в руке.",
+  "en": "Water the tomatoes on the roof above 3-03: a ripe one may come away in your hand.",
+  "ja": "3-03の上の屋根でトマトに水をやる。熟した実が手に残るかもしれない。"
+ },
+ "quest.t3_tomato.pick.obj": {
+  "ru": "Полить помидоры на крыше",
+  "en": "Water the tomatoes on the roof",
+  "ja": "屋根のトマトに水をやる"
+ },
+ "quest.t3_tomato.give.log": {
+  "ru": "Отнести помидор Акосуа Виртанен. Её дверь 3-04 рядом с открытой дверью Сольвейг, на третьем уровне.",
+  "en": "Take the tomato to Akosua Virtanen. Her door, 3-04, is next to Solveig's open door on level three.",
+  "ja": "トマトをアコスア・ヴィルタネンに届ける。彼女の3-04のドアは、3階層のソルヴェイの開いたドアの隣だ。"
+ },
+ "quest.t3_tomato.tomato.obj": {
+  "ru": "Помидор в кармане",
+  "en": "A tomato in your pocket",
+  "ja": "ポケットにトマト"
+ },
+ "quest.t3_tomato.knock.obj": {
+  "ru": "Постучать в дверь 3-04",
+  "en": "Knock at the door of 3-04",
+  "ja": "3-04のドアを叩く"
+ },
+ "city.coll.t3_canyon.chalk.hint": {
+  "ru": "каньон у двери 1-17: рисунки мелом на площадке",
+  "en": "the canyon by door 1-17: chalk drawings on the deck",
+  "ja": "1-17のドアの前の峡谷：通路のチョークの絵"
+ },
+ "city.coll.t3_garden.feeder.hint": {
+  "ru": "сад на крыше 3-03: подсыпать корм синицам",
+  "en": "the roof garden of 3-03: top up the tits' feeder",
+  "ja": "3-03の屋上庭園：シジュウカラの餌を足す"
+ },
+ "city.coll.t3_canyon.chalk": {
+  "ru": "Рисунки мелом",
+  "en": "The chalk drawings",
+  "ja": "チョークの絵"
+ },
+ "city.coll.t3_garden.feeder": {
+  "ru": "Кормушка",
+  "en": "The bird feeder",
+  "ja": "餌台"
+ },
+ "city.t3.dev.flat": {
+  "ru": "Дом-соты: открытая квартира 3-03",
+  "en": "Stacked boxes: the open flat 3-03",
+  "ja": "積み箱の家：開いた部屋3-03"
+ },
+ "city.t3.dev.garden": {
+  "ru": "Дом-соты: сад на крыше 3-03",
+  "en": "Stacked boxes: the roof garden of 3-03",
+  "ja": "積み箱の家：3-03の屋上庭園"
+ },
+ "city.t3.dev.chalk": {
+  "ru": "Дом-соты: мел у двери 1-17",
+  "en": "Stacked boxes: the chalk by door 1-17",
+  "ja": "積み箱の家：1-17のドアの前のチョーク"
+ },
+ "city.t3.dev.door304": {
+  "ru": "Дом-соты: дверь Акосуа, 3-04",
+  "en": "Stacked boxes: Akosua's door, 3-04",
+  "ja": "積み箱の家：アコスアのドア、3-04"
  }
 }

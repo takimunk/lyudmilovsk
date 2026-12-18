@@ -458,7 +458,6 @@ void ULyudShipPoker::Tick(float DeltaTime)
 		return;
 	}
 	// the rules lines and the dealer's word are built in Open: a language switch (F10 over the panel) rebuilds them here
-	static FString PanelLanguage;
 	if (PanelLanguage != LyudText::Language())
 	{
 		PanelLanguage = LyudText::Language();

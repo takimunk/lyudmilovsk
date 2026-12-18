@@ -199,6 +199,66 @@
    "yaw": 266.31973623984464
   },
   {
+   "id": "cz_hall",
+   "kind": "stand",
+   "pos": [
+    15.966,
+    8.778,
+    0.0
+   ],
+   "yaw": 185.5109425516419
+  },
+  {
+   "id": "cz_window",
+   "kind": "view",
+   "pos": [
+    16.154,
+    6.837,
+    7.2
+   ],
+   "yaw": 5.510942551641897
+  },
+  {
+   "id": "cz_kitchen",
+   "kind": "work",
+   "pos": [
+    16.087,
+    9.091,
+    7.2
+   ],
+   "yaw": 95.5109425516419
+  },
+  {
+   "id": "cz_table",
+   "kind": "seat",
+   "pos": [
+    16.144,
+    6.936,
+    7.2
+   ],
+   "yaw": 185.5109425516419
+  },
+  {
+   "id": "cz_sofa",
+   "kind": "seat",
+   "pos": [
+    15.3,
+    7.357,
+    7.2
+   ],
+   "yaw": 95.5109425516419
+  },
+  {
+   "id": "cz_tip_plants",
+   "kind": "work",
+   "pos": [
+    15.279,
+    7.054,
+    9.35
+   ],
+   "yaw": 275.5109425516419
+  },
+  {
    "id": "deck_bench_1",
    "kind": "bench",
    "pos": [
@@ -239,7 +299,7 @@
    "yaw": 181.84013188007768
   },
   {
-   "id": "sbench_c1_11",
+   "id": "sbench_c1_17",
    "kind": "bench",
    "pos": [
     -12.544,
@@ -249,7 +309,7 @@
    "yaw": 0
   },
   {
-   "id": "sbench_c2_12",
+   "id": "sbench_c2_18",
    "kind": "bench",
    "pos": [
     -11.696,
@@ -259,7 +319,7 @@
    "yaw": 0
   },
   {
-   "id": "sbench_c3_13",
+   "id": "sbench_c3_19",
    "kind": "bench",
    "pos": [
     -6.8,
@@ -269,7 +329,7 @@
    "yaw": 0
   },
   {
-   "id": "sbench_c5_14",
+   "id": "sbench_c5_20",
    "kind": "bench",
    "pos": [
     12.544,
@@ -323,6 +383,61 @@
    "colour": "#FFE4B8",
    "kind": "public",
    "radius": 6.0
+  },
+  {
+   "pos": [
+    15.668,
+    8.749,
+    2.35
+   ],
+   "lumens": 240,
+   "colour": "#FFD9A8",
+   "kind": "public",
+   "radius": 3.6
+  },
+  {
+   "pos": [
+    16.096,
+    7.434,
+    9.0
+   ],
+   "lumens": 420,
+   "colour": "#FFD9A8",
+   "kind": "public",
+   "radius": 6.0
+  },
+  {
+   "pos": [
+    16.004,
+    9.434,
+    9.0
+   ],
+   "lumens": 360,
+   "colour": "#FFE0B0",
+   "kind": "public",
+   "radius": 5.5
+  },
+  {
+   "pos": [
+    16.314,
+    7.254,
+    11.75
+   ],
+   "lumens": 380,
+   "colour": "#FFE4B8",
+   "kind": "public",
+   "radius": 6.0
+  },
+  {
+   "pos": [
+    15.837,
+    10.121,
+    12.27
+   ],
+   "lumens": 160,
+   "colour": "#FFD0A0",
+   "kind": "public",
+   "radius": 3.5
   },
   {
    "pos": [
@@ -546,8 +661,8 @@
    "id": "cu_liv_view_back",
    "kind": "board",
    "pos": [
-    -7.101,
-    9.954,
+    -6.801,
+    9.935,
     9.6
    ],
    "yaw": -3.7,
@@ -650,11 +765,11 @@
    "id": "cu_liv_fridge",
    "kind": "board",
    "pos": [
-    -8.73,
-    9.708,
+    -9.04,
+    9.398,
     9.4
    ],
-   "yaw": 86.3,
+   "yaw": -3.7,
    "props": {
     "topic": "fridge"
    }
@@ -742,11 +857,11 @@
    "id": "cu_tip_switch",
    "kind": "machine",
    "pos": [
-    -8.612,
-    9.52,
+    -8.504,
+    9.163,
     11.7
    ],
-   "yaw": 266.3,
+   "yaw": -3.7,
    "props": {
     "what": "switch",
     "switch": "room"
@@ -939,13 +1054,589 @@
    "id": "niche_board_c5",
    "kind": "board",
    "pos": [
-    16.012,
-    8.3,
+    16.577,
+    7.862,
     1.5
+   ],
+   "yaw": 275.5,
+   "props": {
+    "topic": "lost"
+   }
+  },
+  {
+   "id": "cz_stair_g",
+   "kind": "door",
+   "pos": [
+    16.004,
+    9.434,
+    1.1
    ],
    "yaw": 5.5,
    "props": {
-    "topic": "lost"
+    "to": "cz_stair_living"
+   }
+  },
+  {
+   "id": "cz_hall_switch",
+   "kind": "machine",
+   "pos": [
+    15.161,
+    8.278,
+    1.3
+   ],
+   "yaw": 185.5,
+   "props": {
+    "what": "switch",
+    "switch": "room"
+   }
+  },
+  {
+   "id": "cz_hall_clock",
+   "kind": "board",
+   "pos": [
+    15.033,
+    9.602,
+    2.15
+   ],
+   "yaw": 5.5,
+   "props": {
+    "topic": "clock"
+   }
+  },
+  {
+   "id": "cz_hall_shoes",
+   "kind": "board",
+   "pos": [
+    15.021,
+    8.686,
+    0.6
+   ],
+   "yaw": 95.5,
+   "props": {
+    "topic": "shoes"
+   }
+  },
+  {
+   "id": "cz_hall_note",
+   "kind": "board",
+   "pos": [
+    14.862,
+    8.671,
+    1.6
+   ],
+   "yaw": 95.5,
+   "props": {
+    "topic": "note"
+   }
+  },
+  {
+   "id": "cz_hall_hooks",
+   "kind": "board",
+   "pos": [
+    15.003,
+    9.388,
+    1.3
+   ],
+   "yaw": 5.5,
+   "props": {
+    "topic": "hooks"
+   }
+  },
+  {
+   "id": "cz_hall_bench",
+   "kind": "seat",
+   "pos": [
+    16.885,
+    8.937,
+    0.45
+   ],
+   "yaw": 275.5,
+   "props": {
+    "height": 0.45
+   }
+  },
+  {
+   "id": "cz_hall_mirror",
+   "kind": "board",
+   "pos": [
+    17.074,
+    8.955,
+    1.5
+   ],
+   "yaw": 275.5,
+   "props": {
+    "topic": "mirror"
+   }
+  },
+  {
+   "id": "cz_hall_plant",
+   "kind": "board",
+   "pos": [
+    16.91,
+    8.577,
+    0.6
+   ],
+   "yaw": 275.5,
+   "props": {
+    "topic": "hall_plant"
+   }
+  },
+  {
+   "id": "cz_liv_window_seat",
+   "kind": "seat",
+   "pos": [
+    16.654,
+    6.332,
+    7.72
+   ],
+   "yaw": 5.5,
+   "props": {
+    "height": 0.52
+   }
+  },
+  {
+   "id": "cz_b_metronome",
+   "kind": "board",
+   "pos": [
+    15.457,
+    6.247,
+    7.82
+   ],
+   "yaw": 185.5,
+   "props": {}
+  },
+  {
+   "id": "cz_liv_view_front",
+   "kind": "board",
+   "pos": [
+    15.479,
+    6.018,
+    8.6
+   ],
+   "yaw": 185.5,
+   "props": {
+    "topic": "view"
+   }
+  },
+  {
+   "id": "cz_liv_view_back",
+   "kind": "board",
+   "pos": [
+    15.476,
+    10.739,
+    8.7
+   ],
+   "yaw": 5.5,
+   "props": {
+    "topic": "view"
+   }
+  },
+  {
+   "id": "cz_d_window",
+   "kind": "board",
+   "pos": [
+    16.201,
+    6.339,
+    8.7
+   ],
+   "yaw": 185.5,
+   "props": {
+    "what": "window"
+   }
+  },
+  {
+   "id": "cz_liv_sofa_a",
+   "kind": "seat",
+   "pos": [
+    14.84,
+    6.911,
+    7.74
+   ],
+   "yaw": 95.5,
+   "props": {
+    "height": 0.54
+   }
+  },
+  {
+   "id": "cz_liv_sofa_b",
+   "kind": "seat",
+   "pos": [
+    14.778,
+    7.558,
+    7.74
+   ],
+   "yaw": 95.5,
+   "props": {
+    "height": 0.54
+   }
+  },
+  {
+   "id": "cz_b_scores",
+   "kind": "board",
+   "pos": [
+    16.054,
+    6.305,
+    7.78
+   ],
+   "yaw": 185.5,
+   "props": {}
+  },
+  {
+   "id": "cz_liv_shelf",
+   "kind": "shelf",
+   "pos": [
+    17.25,
+    7.445,
+    7.7
+   ],
+   "yaw": 275.5,
+   "props": {
+    "topic": "kids"
+   }
+  },
+  {
+   "id": "cz_d_radio",
+   "kind": "machine",
+   "pos": [
+    17.587,
+    7.075,
+    8.25
+   ],
+   "yaw": 275.5,
+   "props": {
+    "what": "radio"
+   }
+  },
+  {
+   "id": "cz_d_records",
+   "kind": "machine",
+   "pos": [
+    17.52,
+    7.772,
+    8.2
+   ],
+   "yaw": 275.5,
+   "props": {
+    "what": "record_player"
+   }
+  },
+  {
+   "id": "cz_liv_photos",
+   "kind": "board",
+   "pos": [
+    17.803,
+    7.448,
+    8.25
+   ],
+   "yaw": 275.5,
+   "props": {
+    "topic": "photos"
+   }
+  },
+  {
+   "id": "cz_d_kettle",
+   "kind": "machine",
+   "pos": [
+    16.453,
+    9.256,
+    8.25
+   ],
+   "yaw": 275.5,
+   "props": {
+    "what": "kettle"
+   }
+  },
+  {
+   "id": "cz_d_cupboard",
+   "kind": "board",
+   "pos": [
+    16.573,
+    8.535,
+    7.8
+   ],
+   "yaw": 275.5,
+   "props": {
+    "what": "cupboard"
+   }
+  },
+  {
+   "id": "cz_d_tap",
+   "kind": "machine",
+   "pos": [
+    16.905,
+    9.772,
+    8.15
+   ],
+   "yaw": 275.5,
+   "props": {
+    "what": "tap"
+   }
+  },
+  {
+   "id": "cz_d_note",
+   "kind": "take",
+   "pos": [
+    17.235,
+    8.649,
+    8.15
+   ],
+   "yaw": 275.5,
+   "props": {
+    "what": "note"
+   }
+  },
+  {
+   "id": "cz_liv_fridge",
+   "kind": "board",
+   "pos": [
+    16.459,
+    10.332,
+    8.5
+   ],
+   "yaw": 275.5,
+   "props": {
+    "topic": "fridge"
+   }
+  },
+  {
+   "id": "cz_stair_living",
+   "kind": "door",
+   "pos": [
+    16.033,
+    10.693,
+    8.1
+   ],
+   "yaw": 5.5,
+   "props": {
+    "to": "cz_stair_g"
+   }
+  },
+  {
+   "id": "cz_liv_switch",
+   "kind": "machine",
+   "pos": [
+    15.301,
+    10.572,
+    8.35
+   ],
+   "yaw": 95.5,
+   "props": {
+    "what": "switch",
+    "switch": "room"
+   }
+  },
+  {
+   "id": "cz_d_understair",
+   "kind": "board",
+   "pos": [
+    15.46,
+    8.297,
+    7.9
+   ],
+   "yaw": 95.5,
+   "props": {
+    "topic": "understair"
+   }
+  },
+  {
+   "id": "cz_b_stand",
+   "kind": "board",
+   "pos": [
+    15.777,
+    8.659,
+    8.35
+   ],
+   "yaw": 5.5,
+   "props": {}
+  },
+  {
+   "id": "cz_b_keys",
+   "kind": "board",
+   "pos": [
+    14.616,
+    6.638,
+    10.0
+   ],
+   "yaw": 95.5,
+   "props": {}
+  },
+  {
+   "id": "cz_b_homework",
+   "kind": "board",
+   "pos": [
+    14.548,
+    7.335,
+    9.95
+   ],
+   "yaw": 95.5,
+   "props": {}
+  },
+  {
+   "id": "cz_tip_sky_l",
+   "kind": "board",
+   "pos": [
+    14.433,
+    7.173,
+    10.95
+   ],
+   "yaw": 95.5,
+   "props": {
+    "topic": "view"
+   }
+  },
+  {
+   "id": "cz_tip_bed",
+   "kind": "bed",
+   "pos": [
+    17.079,
+    9.739,
+    9.8
+   ],
+   "yaw": 275.5,
+   "props": {
+    "rest": "private",
+    "height": 0.45
+   }
+  },
+  {
+   "id": "cz_b_marketa_bed",
+   "kind": "bed",
+   "pos": [
+    17.469,
+    7.265,
+    9.8
+   ],
+   "yaw": 275.5,
+   "props": {
+    "rest": "private",
+    "height": 0.45
+   }
+  },
+  {
+   "id": "cz_d_photo",
+   "kind": "take",
+   "pos": [
+    17.455,
+    8.449,
+    10.0
+   ],
+   "yaw": 275.5,
+   "props": {
+    "what": "photo"
+   }
+  },
+  {
+   "id": "cz_tip_sky",
+   "kind": "board",
+   "pos": [
+    17.778,
+    7.496,
+    10.95
+   ],
+   "yaw": 275.5,
+   "props": {
+    "topic": "view"
+   }
+  },
+  {
+   "id": "cz_liv_play",
+   "kind": "board",
+   "pos": [
+    16.382,
+    6.557,
+    9.75
+   ],
+   "yaw": 185.5,
+   "props": {
+    "topic": "toys"
+   }
+  },
+  {
+   "id": "cz_tip_switch",
+   "kind": "machine",
+   "pos": [
+    15.728,
+    6.042,
+    10.65
+   ],
+   "yaw": 185.5,
+   "props": {
+    "what": "switch",
+    "switch": "room"
+   }
+  },
+  {
+   "id": "cz_tip_view_floor",
+   "kind": "board",
+   "pos": [
+    15.977,
+    6.066,
+    9.85
+   ],
+   "yaw": 185.5,
+   "props": {
+    "topic": "view"
+   }
+  },
+  {
+   "id": "cz_tip_shelf",
+   "kind": "shelf",
+   "pos": [
+    15.082,
+    9.094,
+    11.77
+   ],
+   "yaw": 5.5,
+   "props": {
+    "topic": "sun"
+   }
+  },
+  {
+   "id": "cz_b_glock",
+   "kind": "board",
+   "pos": [
+    16.09,
+    9.061,
+    11.62
+   ],
+   "yaw": 5.5,
+   "props": {}
+  },
+  {
+   "id": "cz_b_tin",
+   "kind": "board",
+   "pos": [
+    15.443,
+    8.998,
+    11.52
+   ],
+   "yaw": 5.5,
+   "props": {}
+  },
+  {
+   "id": "cz_d_nook_plants",
+   "kind": "board",
+   "pos": [
+    16.737,
+    9.123,
+    11.62
+   ],
+   "yaw": 5.5,
+   "props": {
+    "topic": "nook_plants"
+   }
+  },
+  {
+   "id": "cz_d_nook_sky",
+   "kind": "board",
+   "pos": [
+    15.846,
+    10.022,
+    12.37
+   ],
+   "yaw": 5.5,
+   "props": {
+    "topic": "view"
    }
   },
   {
@@ -1118,6 +1809,84 @@
    }
   },
   {
+   "id": "deck_mail_c1",
+   "kind": "board",
+   "pos": [
+    -16.703,
+    6.869,
+    4.3
+   ],
+   "yaw": -5.5,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_mail_c2",
+   "kind": "board",
+   "pos": [
+    -8.653,
+    6.076,
+    4.3
+   ],
+   "yaw": -3.7,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_mail_c3",
+   "kind": "board",
+   "pos": [
+    -0.55,
+    5.78,
+    4.3
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_mail_c4",
+   "kind": "board",
+   "pos": [
+    7.555,
+    6.005,
+    4.3
+   ],
+   "yaw": 3.7,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_mail_c5",
+   "kind": "board",
+   "pos": [
+    15.608,
+    6.764,
+    4.3
+   ],
+   "yaw": 5.5,
+   "props": {
+    "what": "mailbox"
+   }
+  },
+  {
+   "id": "deck_bikes",
+   "kind": "board",
+   "pos": [
+    18.425,
+    10.371,
+    3.9
+   ],
+   "yaw": 5.5,
+   "props": {
+    "topic": "bikes"
+   }
+  },
+  {
    "id": "deck_telescope",
    "kind": "machine",
    "pos": [
@@ -1229,7 +1998,9 @@
     "0-05/w4",
     "0-05/w5",
     "0-05/w6",
-    "0-05/w7"
+    "0-05/w7",
+    "0-05/w8",
+    "0-05/w9"
    ]
   }
  ],
@@ -1933,8 +2704,8 @@
    "flat": "0-05",
    "kind": "flat",
    "centre": [
-    17.9,
-    8.612,
+    18.006,
+    7.518,
     11.128
    ],
    "normal": [
@@ -1943,7 +2714,7 @@
     0.707
    ],
    "size": [
-    2.0,
+    1.8,
     2.0
    ],
    "shape": "rect"
@@ -1954,8 +2725,29 @@
    "flat": "0-05",
    "kind": "flat",
    "centre": [
-    14.1,
-    8.246,
+    16.486,
+    9.832,
+    12.418
+   ],
+   "normal": [
+    0.704,
+    0.068,
+    0.707
+   ],
+   "size": [
+    1.7,
+    0.85
+   ],
+   "shape": "rect"
+  },
+  {
+   "slot": 35,
+   "id": "0-05/w8",
+   "flat": "0-05",
+   "kind": "flat",
+   "centre": [
+    14.205,
+    7.151,
     11.128
    ],
    "normal": [
@@ -1964,8 +2756,29 @@
     0.707
    ],
    "size": [
-    2.0,
+    1.8,
     2.0
+   ],
+   "shape": "rect"
+  },
+  {
+   "slot": 36,
+   "id": "0-05/w9",
+   "flat": "0-05",
+   "kind": "flat",
+   "centre": [
+    15.254,
+    9.713,
+    12.418
+   ],
+   "normal": [
+    -0.704,
+    -0.068,
+    0.707
+   ],
+   "size": [
+    1.7,
+    0.85
    ],
    "shape": "rect"
   }
@@ -1974,9 +2787,11 @@
  "notes": [
   "5 cube houses on hexagonal pillars, deck at z 3.0, max height 13.8 m"
  ],
+ "dress": [],
  "tris": {
-  "shell": 1591,
-  "detail": 12713,
-  "windows": 140
+  "shell": 2184,
+  "detail": 20684,
+  "windows": 148,
+  "dress": 0
  }
 }

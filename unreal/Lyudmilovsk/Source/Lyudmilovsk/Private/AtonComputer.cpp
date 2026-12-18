@@ -10,6 +10,7 @@
 #include "LevelSequence.h"
 #include "LevelSequenceActor.h"
 #include "LevelSequencePlayer.h"
+#include "LyudText.h"
 
 /** Screen centre in the seat's space: the screen is ~91 cm ahead of the chair and 114 cm up, the widget 3 mm in front of it. */
 static const FVector ScreenFromSeat(91.1, 0.0, 114.0);
@@ -80,6 +81,7 @@ void AAtonComputer::BeginPlay()
 
 void AAtonComputer::MakeDesktop()
 {
+	DesktopLanguage = LyudText::Language();
 	TWeakObjectPtr<AAtonComputer> Self(this);
 	SAssignNew(Desktop, SAtonDesktop)
 		.ScreenSize(FVector2D(Resolution))
@@ -141,7 +143,15 @@ void AAtonComputer::EndPlay(const EEndPlayReason::Type Reason)
 void AAtonComputer::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (bActive || !Seat || !bUseSeat)
+	// the language was switched in the game menu: the idle screen (its menu bar, icons and windows' words were made once)
+	// is made again in it; one in use is made again when the OS takes the input back (Activate)
+	if (!bActive && Desktop.IsValid() && DesktopLanguage != LyudText::Language())
+	{
+		MakeDesktop();
+	}
+	// nobody in the chair: no sit-down sequence can be playing (StartSit marks the seat taken before it spawns one), so the
+	// level's sequence actors are not walked ten times a second for the whole game
+	if (bActive || !Seat || !bUseSeat || !Seat->IsSitting())
 	{
 		return;
 	}
@@ -196,6 +206,12 @@ void AAtonComputer::Activate(APlayerController* PC)
 	if (!PC || !Desktop.IsValid())
 	{
 		return;
+	}
+	// back from the game menu with another language chosen there: the desktop in the new one (its open windows are lost, as
+	// with SetProfile; the lab's games and the notes keep their own state)
+	if (DesktopLanguage != LyudText::Language())
+	{
+		MakeDesktop();
 	}
 	bActive = true;
 	ActivePC = PC;

@@ -44,6 +44,8 @@ public:
 	/** A staged satellite pass for tests: Seconds long, rising in the west and setting in the east over the top. */
 	void StageSatellite(int32 Index, float Seconds);
 	FString DebugReport() const;
+	/** Ask the model again on the next tick (a forced rate is seen at once, not up to 20 s later). */
+	void LookAgain() { ModelIn = 0.f; }
 
 private:
 	void UpdateModel();

@@ -1,0 +1,6 @@
+{
+ "_doc": "The kites' content quest (docs/kites.md \"Getting a caught kite down\"): a townsperson whose kite hangs in a tree asks the hero to get it down as he comes by (ULyudKiteFlying, Private/Kite/LyudKite.cpp: event kite ask, the bark kite_snag_ask), he tugs it free and it goes back to them (kite rescue_theirs, the stamp kites/theirs). Words: strings/kites.json.",
+ "quests": [
+  {"id": "kite_tree", "kind": "side", "start_on": {"event": "kite", "target": "ask"}, "stages": [{"id": "free", "objectives": [{"id": "down", "event": "kite", "target": "rescue_theirs"}], "reward": {"items": {"lollipop_rooster": 1}}, "dev": {"tp": "kite_beach", "time": "14:00", "exec": ["lyud.Kite.Snag kid"]}}]}
+ ]
+}

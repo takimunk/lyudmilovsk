@@ -120,6 +120,8 @@ private:
 	TPimplPtr<FLyudSailingState> M;
 	bool bLoaded = false;
 	bool bSwitchedOff = false;
+	/** The language the board prompt was last written in (a switch writes it again). */
+	FString BoardLang;
 	float FactsIn = 0.f, ConditionsIn = 0.f, SiteIn = 0.f;
 
 	UPROPERTY(Transient) TObjectPtr<ULyudSailingBook> Book;

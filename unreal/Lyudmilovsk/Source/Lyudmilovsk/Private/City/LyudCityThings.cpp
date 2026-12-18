@@ -511,6 +511,10 @@ void ULyudCityThings::StartOver()
 	}
 	CupMatchCup = -1;
 	Saved.Reset();
+	// (a load's refund still waiting for the hero must not be paid into the new game)
+	LoadedSleepPaid = LoadedGamePaid = SavedSleepPaid = SavedGamePaid = 0;
+	LoadedSleepPaidAct = LoadedGamePaidAct = SavedSleepPaidAct = SavedGamePaidAct = -1;
+	LoadedShowPaid = SavedShowPaid = 0;
 	GreetedPlot = NAME_None;
 	PlotThing = -1;
 	ResetHeroState();
@@ -527,9 +531,19 @@ void ULyudCityThings::OnGameSaving_Implementation()
 	// the save keeps the money as spent and the use as counted, but a load brings back neither the bed's hour chooser nor
 	// a game nobody has played yet: what the load must give back goes into the save with them
 	SavedSleepPaid = SleepHour >= 0 && !bSleeping ? FMath::Max(SleepPaid, 0) : 0;
-	SavedSleepPaidAct = SavedSleepPaid > 0 ? SleepPaidAct : -1;
-	SavedGamePaid = Playing.IsValid() && Playing->Def >= 0 && Playing->BeatSerial == 0 && !Playing->bOver ? FMath::Max(GamePaid, 0) : 0;
-	SavedGamePaidAct = SavedGamePaid > 0 ? GamePaidAct : -1;
+	// the hour confirmed, the screen still going black and the clock not yet moved on: the load brings back no sleep either
+	if (bSleeping && FadeMinutes > 0 && SleepFadePaid > 0)
+	{
+		SavedSleepPaid = SleepFadePaid;
+	}
+	SavedSleepPaidAct = SavedSleepPaid > 0 ? (bSleeping ? SleepFadePaidAct : SleepPaidAct) : -1;
+	const bool bGameNotBegun = Playing.IsValid() && Playing->Def >= 0 && Playing->BeatSerial == 0 && !Playing->bOver;
+	SavedGamePaid = bGameNotBegun ? FMath::Max(GamePaid, 0) : 0;
+	// a free game (a job's shift) too: its try of the day was counted at the start, the load gives it back
+	SavedGamePaidAct = bGameNotBegun ? GamePaidAct : -1;
+	// the cinema's newsreel with the session held behind it: the load has neither, the ticket and the day's use come back
+	SavedShowPaid = bShowHeld ? FMath::Max(HeldPaid, 0) : 0;
+	SavedShowPaidAct = bShowHeld && HeldPaid > 0 ? HeldPaidAct : -1;
 	if (Loading.IsValid() || !Model)
 	{
 		// still parsing: what was restored (or nothing) is what there is
@@ -540,6 +554,8 @@ void ULyudCityThings::OnGameSaving_Implementation()
 	Model->SaveState(Out);
 	if (Cups)
 	{
+		// (the tournaments of months ago first: no page reads them, only the won finals are counted)
+		Cups->Compact(LyudCityThingsImpl::When(GetWorld(), false).Since);
 		Cups->SaveState(Out);     // "k:" keys beside the model's own
 	}
 	for (const std::pair<const std::string, std::string>& KV : Out)
@@ -557,6 +573,10 @@ void ULyudCityThings::OnGameLoaded_Implementation()
 	LoadedSleepPaidAct = SavedSleepPaidAct;
 	LoadedGamePaid = SavedGamePaid;
 	LoadedGamePaidAct = SavedGamePaidAct;
+	LoadedShowPaid = SavedShowPaid;
+	LoadedShowPaidAct = SavedShowPaidAct;
+	SavedShowPaid = 0;
+	SavedShowPaidAct = -1;
 	SavedSleepPaid = 0;
 	SavedSleepPaidAct = -1;
 	SavedGamePaid = 0;
@@ -700,10 +720,14 @@ void ULyudCityThings::SetPrompted(int32 Thing)
 	// the act offered: the thing's own, or the words of its closed act while its plot is shut (only the clock is asked)
 	const int32 Act = Model && Thing >= 0 ? Model->ActIndexNow(Thing, LyudCityThingsImpl::When(GetWorld(), false), bOpenAllHours) : -1;
 	// a language switched in the menu while a thing is in view: its line is written again in the new one (it stayed in the
-	// old one until he looked at something else)
-	static FString PromptedLang;
-	const bool bLangChanged = PromptedLang != LyudText::Language();
-	if (Thing == Prompted && Act == PromptedAct && !bLangChanged)
+	// old one until he looked at something else); only while the slot is still ours (another line up keeps it: ours comes
+	// back, in the new words, once it is free). The language seen is this world's own, not one shared by every world
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const bool bLangChanged = PromptedLang != LyudText::Language() && UI && UI->GetPromptOwner() == this;
+	// the same line: written again only when another prompt (a door, a bench) took the slot meanwhile and has let it go,
+	// else the thing's line stayed gone until he looked at something else
+	const bool bSlotFree = Act >= 0 && UI && !UI->GetPromptOwner();
+	if (Thing == Prompted && Act == PromptedAct && !bLangChanged && !bSlotFree)
 	{
 		return;
 	}
@@ -717,7 +741,7 @@ void ULyudCityThings::SetPrompted(int32 Thing)
 		const FText Base = bShutOffer ? LyudText::Get(TEXT("city.act.window.shut_prompt")) : LyudText::Get(LyudCityThingsImpl::Str(A->Prompt));
 		Line = A->Price > 0 ? LyudText::Get(TEXT("city.act.prompt_price"), { FStringFormatArg(Base.ToString()), FStringFormatArg(A->Price) }) : Base;
 	}
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+	if (UI)
 	{
 		UI->SetPrompt(this, Line);
 	}
@@ -1173,6 +1197,8 @@ void ULyudCityThings::ReleaseHeldShow(bool bGoOn)
 	bShowHeld = false;
 	const int32 Thing = HeldThing;
 	HeldThing = -1;
+	HeldPaid = 0;
+	HeldPaidAct = -1;
 	if (!bGoOn)
 	{
 		// left with E (the cinema may tick before this in the frame): that press must not run the hall seat's session again
@@ -1277,7 +1303,9 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	{
 		return;
 	}
-	const LyudCity::FWhen Now = LyudCityThingsImpl::When(World);
+	// after a procedure the act is asked at the time the scene began: one that ran past closing time (or a time boundary)
+	// was scored, its result page given, and then the act refused
+	const LyudCity::FWhen Now = bRunAfterProc ? Model->ProcBegan() : LyudCityThingsImpl::When(World);
 	const LyudCity::FThing& T = Model->Things[Thing];
 	const bool bShutWords = Model->ActIndexNow(Thing, Now, bOpenAllHours) != T.Act;
 	// a film, a play or the TV from a sofa: sit down first (not from the console, which runs things from anywhere)
@@ -1352,9 +1380,23 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		}
 		return;
 	}
+	// a radio's switch takes no time (its act's minutes were for the page of words the music now replaces)
+	if (O.Minutes > 0 && !O.bClosed && O.Act >= 0 && ActInstant.IsBound() && ActInstant.Execute(LyudCityThingsImpl::Str(Model->Acts[(size_t)O.Act].Id)))
+	{
+		O.Minutes = 0;
+	}
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	if (O.Price > 0 && (!Inv || !Inv->Spend(O.Price)))
 	{
+		// Run counted the use (and today's game): nothing was bought, so they no longer count
+		if (O.Game >= 0)
+		{
+			Model->UncountGame(O.Act, Now.Day);
+		}
+		else
+		{
+			Model->Uncount(O.Act, Now.Day);
+		}
 		Refuse(LyudText::Get(TEXT("city.act.no_money"), { FStringFormatArg(O.Price) }));
 		return;
 	}
@@ -1372,7 +1414,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	}
 	// what the staff give him (a ticket, a book) is handed across: the one on shift at the counter puts a hand out toward
 	// him (it went into his bag while their hands hung at their sides)
-	const LyudCity::FAct* GiveAct = bGiven ? Model->ActOf(Thing) : nullptr;
+	// (the act that ran and gave it: a stay's act has its own staff, or none)
+	const LyudCity::FAct* GiveAct = !bGiven ? nullptr : O.Act >= 0 && O.Act < (int32)Model->Acts.size() ? &Model->Acts[(size_t)O.Act] : Model->ActOf(Thing);
 	const UPeopleLifeSubsystem* GiveLife = GiveAct && !GiveAct->NeedsStaff.empty() ? UPeopleLifeSubsystem::Get(this) : nullptr;
 	const APawn* GiveTo = GiveLife ? UGameplayStatics::GetPlayerPawn(this, 0) : nullptr;
 	if (GiveLife && GiveTo)
@@ -1417,7 +1460,11 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		}
 		AnnounceStamps(Fresh);
 	}
-	ULyudQuests::Notify(this, LyudCityThingsImpl::Name(O.Event), LyudCityThingsImpl::Str(O.Target));
+	// (a mini-game's act is told when the game is played out: a small job's shift counted at the first E, before a scoop)
+	if (O.Game < 0)
+	{
+		ULyudQuests::Notify(this, LyudCityThingsImpl::Name(O.Event), LyudCityThingsImpl::Str(O.Target));
+	}
 	// "visit" at every use (an objective waiting for it must not wait for tomorrow because the plot was used this morning);
 	// not for the words of a shut plot's thing
 	if (!O.Plot.empty() && !O.bClosed)
@@ -1484,15 +1531,22 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 				GameSeat = -1;
 			}
 		}
-		BeginGame(Thing, O.Minutes, Hero && Hero->IsSeated() && SeatedOn >= 0 && (SeatedOn == Thing || SeatedOn == GameSeat));
+		BeginGame(Thing, O.Minutes, Hero && Hero->IsSeated() && SeatedOn >= 0 && (SeatedOn == Thing || SeatedOn == GameSeat), O.Act);
 		if (IsPlayingGame())
 		{
 			GamePaid = O.Price;
 			GamePaidAct = O.Act;
+			GameDoEvent = LyudCityThingsImpl::Name(O.Event);
+			GameDoTarget = LyudCityThingsImpl::Str(O.Target);
 		}
-		else if (O.Price > 0 && Inv)
+		else
 		{
-			Inv->Earn(O.Price);     // no game came up: nothing was sold
+			// no game came up: nothing was sold, and the use and today's game no longer count
+			if (O.Price > 0 && Inv)
+			{
+				Inv->Earn(O.Price);
+			}
+			Model->UncountGame(O.Act, Now.Day);
 		}
 		return;
 	}
@@ -1559,7 +1613,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		ClosePage();
 		const FText ShowLine = O.Line.empty() ? FText::GetEmpty() : LineText(LyudCityThingsImpl::Str(O.Line));
 		// a cinema's session: the day's real films first (docs/cinema.md); the session's show waits for them
-		const LyudCity::FAct* SessionAct = Model->ActOf(Thing);
+		// (the act that ran: a stay's or the closed hall's act is not the thing's own session, and has no films)
+		const LyudCity::FAct* SessionAct = O.Act >= 0 && O.Act < (int32)Model->Acts.size() ? &Model->Acts[(size_t)O.Act] : Model->ActOf(Thing);
 		ULyudCinema* Cinema = ULyudCinema::Get(this);
 		if (SessionAct && Cinema && Cinema->Begin(LyudCityThingsImpl::Name(T.Plot), LyudCityThingsImpl::Name(SessionAct->Id), bSeated))
 		{
@@ -1569,6 +1624,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 			HeldLine = ShowLine;
 			HeldMinutes = O.Minutes;
 			bHeldSeated = bSeated;
+			HeldPaid = O.Price;
+			HeldPaidAct = O.Act;
 			SetPrompted(-1);
 			return;
 		}
@@ -1787,7 +1844,7 @@ void ULyudCityThings::Tick(float DeltaTime)
 	}
 	// saved with a paid bed's chooser up or a paid game not begun: the load has no chooser and no game, the money and the
 	// day's use come back (as EndLie and EndGame give them back when he leaves)
-	if (LoadedSleepPaid > 0 || LoadedGamePaid > 0)
+	if (LoadedSleepPaid > 0 || LoadedGamePaid > 0 || LoadedGamePaidAct >= 0 || LoadedShowPaid > 0)
 	{
 		if (ULyudInventory* LoadedInv = ULyudInventory::Get(this); LoadedInv && UGameplayStatics::GetPlayerPawn(World, 0))
 		{
@@ -1799,13 +1856,28 @@ void ULyudCityThings::Tick(float DeltaTime)
 			if (LoadedGamePaid > 0)
 			{
 				LoadedInv->Earn(LoadedGamePaid);
+			}
+			if (LoadedGamePaidAct >= 0)
+			{
 				Model->UncountGame(LoadedGamePaidAct, LyudCityThingsImpl::When(World, false).Day);
 			}
-			UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded mid-choice: %d for the bed, %d for the game back"), LoadedSleepPaid, LoadedGamePaid);
+			if (LoadedShowPaid > 0)
+			{
+				LoadedInv->Earn(LoadedShowPaid);
+				if (LoadedShowPaidAct >= 0)
+				{
+					Model->Uncount(LoadedShowPaidAct, LyudCityThingsImpl::When(World).Day);
+				}
+			}
+			UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded mid-choice: %d for the bed, %d for the game, %d for the cinema back"), LoadedSleepPaid,
+				LoadedGamePaid, LoadedShowPaid);
+			LoadedShowPaid = 0;
+			LoadedShowPaidAct = -1;
 			LoadedSleepPaid = 0;
 			LoadedSleepPaidAct = -1;
 			LoadedGamePaid = 0;
 			LoadedGamePaidAct = -1;
+			LoadedShowPaid = 0;
 		}
 	}
 	const double Now = World->GetTimeSeconds();
@@ -2089,19 +2161,22 @@ void ULyudCityThings::AnnounceStamps(const TArray<FString>& Stamps)
 		{
 			continue;
 		}
-		const int32 Got = Model->CountStamps(Set);
-		const int32 All = (int32)C->Pieces.size();
-		UE_LOG(LogLyudCity, Display, TEXT("CityThings: stamp %s (%d of %d)"), *Stamp, Got, All);
+		// a bonus piece (the sky set's comet) is not needed for the set to be whole
+		const int32 Got = Model->CountNeededStamps(Set);
+		const int32 All = (int32)C->Needed();
+		UE_LOG(LogLyudCity, Display, TEXT("CityThings: stamp %s (%d of %d needed)"), *Stamp, Got, All);
 		// the quests (and the talk of the town, docs/town_rumours.md) hear of a stamp, and of a collection made whole
 		ULyudQuests::Notify(this, TEXT("stamp"), Stamp);
-		if (Got >= All)
+		// a bonus piece found after the set was whole does not make it whole again
+		const bool bWholeNow = Got >= All && !C->IsBonus(Piece);
+		if (bWholeNow)
 		{
 			ULyudQuests::Notify(this, TEXT("stamp_set"), LyudCityThingsImpl::Str(Set));
 		}
 		if (Screen)
 		{
 			const FString Title = LyudText::Get(LyudCityThingsImpl::Str(C->Title)).ToString();
-			Screen->Toast(LyudText::Get(Got >= All ? TEXT("city.coll.complete") : TEXT("city.coll.got"),
+			Screen->Toast(LyudText::Get(bWholeNow ? TEXT("city.coll.complete") : TEXT("city.coll.got"),
 				{ FStringFormatArg(Title), FStringFormatArg(Got), FStringFormatArg(All) }));
 		}
 	}
@@ -2232,6 +2307,9 @@ void ULyudCityThings::CollectionViews(TArray<FCollectionView>& Out) const
 		V.Title = LyudText::Get(LyudCityThingsImpl::Str(Row.Of->Title));
 		V.Reward = Row.Of->Reward.Any() ? LyudText::Get(LyudCityThingsImpl::Str(Row.Of->Reward.Name)) : FText::GetEmpty();
 		V.Got = Row.Got;
+		V.Needed = (int32)Row.Of->Needed();
+		V.GotNeeded = (int32)Model->CountNeededStamps(Row.Of->Id);
+		V.bComplete = Model->IsComplete(Row.Of->Id);
 		V.bRewarded = Row.bRewarded;
 		const int32 PieceCount = (int32)Row.Slots.size();
 		for (int32 PieceAt = 0; PieceAt < PieceCount; ++PieceAt)
@@ -2278,8 +2356,9 @@ void ULyudCityThings::ShowCollections(bool bPage)
 	FString Body;
 	for (const LyudCity::FCollection& C : Model->Collections)
 	{
-		const int32 Got = Model->CountStamps(C.Id);
-		const int32 All = (int32)C.Pieces.size();
+		// of the pieces the set needs (the sky set's bonus comet left out, as the diary's page counts)
+		const int32 Got = Model->CountNeededStamps(C.Id);
+		const int32 All = (int32)C.Needed();
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: collection %s: %d of %d"), *LyudCityThingsImpl::Str(C.Id), Got, All);
 		if (!Body.IsEmpty())
 		{
@@ -2350,7 +2429,7 @@ bool ULyudCityThings::AreCollectionsComplete() const
 	}
 	for (const LyudCity::FCollection& C : Model->Collections)
 	{
-		if (Model->CountStamps(C.Id) < (int)C.Pieces.size())
+		if (Model->CountNeededStamps(C.Id) < C.Needed())
 		{
 			return false;
 		}
@@ -2603,7 +2682,7 @@ bool ULyudCityThings::HasModeUp() const
 	return Page.IsValid() || ShowThing >= 0 || bShowHeld || IsPlayingGame() || IsInProc() || IsReading() || IsTalking() || IsUsingLift() || IsChoosingSleep() || LyingOn >= 0;
 }
 
-void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated)
+void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 GameAct)
 {
 	UWorld* World = GetWorld();
 	if (!World || !Model || Thing < 0 || Thing >= NumThings())
@@ -2615,7 +2694,7 @@ void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated)
 		Playing = MakePimpl<LyudCity::FGameState>();
 	}
 	const LyudCity::FWhen GameWhen = LyudCityThingsImpl::When(World, false);
-	if (!Model->StartGame(Thing, GameWhen, *Playing))
+	if (!Model->StartGame(Thing, GameWhen, *Playing, GameAct))
 	{
 		UE_LOG(LogLyudCity, Warning, TEXT("CityThings: %s has no game"), *LyudCityThingsImpl::Str(Model->Things[(size_t)Thing].Id));
 		return;
@@ -2747,7 +2826,6 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: game beat %s %d:%d round %d"), UTF8_TO_TCHAR(LyudCity::GameBeatName(G.Beat)), G.Score, G.OppScore, G.Round);
 	}
 	// the language switched mid-game: the keys and the texts again in the new words (no beat, so no sound)
-	static FString GameLang;
 	const bool bRelang = LyudText::Language() != GameLang;
 	if (bRelang)
 	{
@@ -2896,6 +2974,11 @@ void ULyudCityThings::FinishGame()
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: tournament %s round %d: %s"), Cup ? *LyudCityThingsImpl::Str(Cup->Id) : TEXT("?"), CupMatchRound, *CupNote);
 		CupMatchCup = -1;
 	}
+	// the act's own event now the game is played (a job's shift done, a match played): win or lose
+	if (!GameDoEvent.IsNone())
+	{
+		ULyudQuests::Notify(this, GameDoEvent, GameDoTarget);
+	}
 	UE_LOG(LogLyudCity, Display, TEXT("CityThings: game over on %s: %s %d:%d line=%s"), *LyudCityThingsImpl::Str(Model->Things[(size_t)Thing].Id),
 		UTF8_TO_TCHAR(LyudCity::GameResultName(End.Result)), Score, OppScore, *LyudCityThingsImpl::Str(End.Line));
 	if (ULyudInventory* Inv = ULyudInventory::Get(this))
@@ -2978,11 +3061,15 @@ void ULyudCityThings::EndGame(bool bFinished)
 		{
 			UE_LOG(LogLyudCity, Display, TEXT("CityThings: game left unfinished"));
 			// left before a single throw, point or turn (Esc at once, a screen came up over it): the coin and today's try back
-			if (GamePaid > 0 && Playing->BeatSerial == 0 && !Playing->bOver)
+			// (a free game's try too: a small job's one shift a day, the morning exercises, are not spent by an Esc)
+			if (GamePaidAct >= 0 && Playing->BeatSerial == 0 && !Playing->bOver)
 			{
-				if (ULyudInventory* Inv = ULyudInventory::Get(this))
+				if (GamePaid > 0)
 				{
-					Inv->Earn(GamePaid);
+					if (ULyudInventory* Inv = ULyudInventory::Get(this))
+					{
+						Inv->Earn(GamePaid);
+					}
 				}
 				if (Model && GetWorld())
 				{
@@ -3000,6 +3087,8 @@ void ULyudCityThings::EndGame(bool bFinished)
 	GameBeatShown = -1;
 	GamePaid = 0;
 	GamePaidAct = -1;
+	GameDoEvent = NAME_None;
+	GameDoTarget.Reset();
 }
 
 bool ULyudCityThings::StartGameAt(const FString& ThingId)
@@ -3276,7 +3365,6 @@ void ULyudCityThings::TickProcedure(AHeroCharacter* Hero, APlayerController* PC,
 		UE_LOG(LogLyudCity, Verbose, TEXT("CityThings: procedure step %d beat %d score %.2f/%d"), G.Step, (int32)G.Beat, G.Score, G.Scored);
 	}
 	// the language switched mid-procedure: the title and the texts again in the new words (no beat, so no fade or jump)
-	static FString ProcLang;
 	const bool bRelang = LyudText::Language() != ProcLang;
 	if (bRelang)
 	{
@@ -3817,6 +3905,15 @@ void ULyudCityThings::ResetHeroState()
 	bProcLying = false;
 	EndProcedure(false);
 	EndShow();
+	// the cinema's newsreel goes with the rest (a held session's ticket comes back from the save, OnGameLoaded)
+	if (bShowHeld)
+	{
+		if (ULyudCinema* HeldCinema = ULyudCinema::Get(this))
+		{
+			HeldCinema->Stop(false);
+		}
+		ReleaseHeldShow(false);
+	}
 	ClosePage();
 	if (FadeMinutes > 0 || bFadingIn)
 	{
@@ -3955,6 +4052,9 @@ void ULyudCityThings::EndSleepChoice(bool bSleep)
 	{
 		Minutes = 1;     // the clock reached the hour while he chose: he only closes his eyes
 	}
+	// (kept aside until the clock has jumped: a save made during the fade to black gives them back on its load, OnGameSaving)
+	SleepFadePaidAct = SleepPaidAct;
+	SleepFadePaid = FMath::Max(SleepPaid, 0);
 	SleepPaidAct = -1;     // slept: the night is paid for
 	SleepPaid = 0;
 	bSleeping = true;
@@ -4236,7 +4336,6 @@ void ULyudCityThings::TickBook(AHeroCharacter* Hero, APlayerController* PC, bool
 		return;
 	}
 	// the language switched under an open text: the page again in the new words (the title, the page line, the keys)
-	static FString BookLang;
 	if (LyudText::Language() != BookLang)
 	{
 		BookLang = LyudText::Language();

@@ -138,6 +138,14 @@ namespace LyudTransport
 
 	/** Passers-by in for the buffet or out of the weather, besides the riders (Salt: the hall and the hour). */
 	int HallFiller(const FHallMood& Mood, uint32_t Salt);
+	/** The pose a waiting person shows at a place (ANpcBody's seated clips are Sit, Read, Eat and Work, the clerk's typing at
+	 *  a desk): on a seat only Read and Eat stay, anything else sits; at a standing place (bSeat false: the paper rack, a
+	 *  standing table, the railing, the counter) reading is a look at the papers and the other seated ones stand; in the
+	 *  counter's line (bLine) nobody chats, they wait their turn. */
+	EHallPose HallPoseAtPlace(EHallPose P, bool bSeat, bool bLine);
+	/** The staff's pose at their standing place: the logbook, the late quiet read are a look down, not the seated reading
+	 *  clip (Work stays: the barista works the counter; the hall draws it standing). */
+	EHallPose HallStaffPose(EHallPose P, bool bSeat);
 	/** The barista between customers: working while someone waits at the counter, else by the hour (Roll 0..1). */
 	EHallPose BaristaPose(int Customers, const FHallMood& Mood, float Roll);
 	/** The attendant's moment (every so often, Roll 0..1): the logbook in a quiet hour, a word to the hall at a stop. */

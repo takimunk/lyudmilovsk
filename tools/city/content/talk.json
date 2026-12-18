@@ -110,7 +110,8 @@
     "gives": {
      "collect": "staff/news"
     }
-   }
+   },
+   "@cart_soda"
   ],
   "buy_kiosk_icecream": [
    {
@@ -452,7 +453,8 @@
     "gives": {
      "collect": "staff/cable"
     }
-   }
+   },
+   "@place_mayak"
   ],
   "kiosk_repair": [
    {
@@ -663,7 +665,8 @@
     "gives": {
      "collect": "staff/library"
     }
-   }
+   },
+   "@edge_topi"
   ],
   "buy_club_buffet": [
    "@rassvet",
@@ -952,7 +955,8 @@
     "gives": {
      "collect": "staff/store"
     }
-   }
+   },
+   "@place_alley"
   ],
   "buy_store_grocery": [
    {
@@ -2211,7 +2215,8 @@
      "city.ask.souvenir.shore_bring.1",
      "city.ask.souvenir.shore_bring.2"
     ]
-   }
+   },
+   "@card_evening"
   ],
   "rentals": [
    {
@@ -2947,7 +2952,8 @@
     "gives": {
      "collect": "staff/lifeguard"
     }
-   }
+   },
+   "@edge_hatch"
   ],
   "lg2_tea": [
    {
@@ -2993,7 +2999,8 @@
     "gives": {
      "collect": "staff/lifeguard"
     }
-   }
+   },
+   "@edge_hatch"
   ],
   "keeper_cup": [
    {

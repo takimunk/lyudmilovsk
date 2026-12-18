@@ -251,7 +251,8 @@ void ALyudRestaurant::TickKitchen(float DeltaTime)
 		}
 		return;
 	}
-	CookBody->Drive(ToWorld(CookAt), YawToWorld(CookYaw).Yaw, bCooking ? EPersonPose::Work : EPersonPose::Stand, 0, 0.f, 0.f, DeltaTime, false);
+	// on his feet at the range whether anything cooks or not (Work is the seated desk clip); the pan's handle in his hand below
+	CookBody->Drive(ToWorld(CookAt), YawToWorld(CookYaw).Yaw, EPersonPose::Stand, 0, 0.f, 0.f, DeltaTime, false);
 
 	// the pan: on the range, shaken (a toss now and then) while anything cooks; the right hand on its handle
 	if (Pan)

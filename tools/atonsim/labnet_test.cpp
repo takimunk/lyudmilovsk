@@ -131,6 +131,18 @@ int main(int Argc, char** Argv)
 		Expect(S.Results.size() == 1 && !S.Results[0].bClear && S.Results[0].Target == P[(size_t)Free].Target, "a cloudy night gives no plate");
 		Expect(S.Resolve(ScopeSlotAt(Night, Free) + 30.0, [](double) { return 0.f; }) == 0, "and only once");
 		Expect(!S.Unbook(Night, ScopeSlotAt(Night, Free) + 3.0), "a passed slot is not given back");
+		Expect(S.Bookings.empty() && S.Results.size() == 1, "a past night's booking is let go once its result is in (the journal keeps it)");
+		{
+			FLabState J;
+			for (int N = 0; N < (int)FLabState::MaxResults + 20; ++N)
+			{
+				J.Bookings[N] = 0;
+			}
+			const int Got = J.Resolve(ScopeSlotAt((int)FLabState::MaxResults + 30, 0), [](double) { return 0.f; });
+			Expect(Got == (int)FLabState::MaxResults + 20 && J.Bookings.empty() && J.Results.size() == FLabState::MaxResults
+				&& J.Results.front().Night == 20 && J.Results.back().Night == (int)FLabState::MaxResults + 19, "the journal keeps its newest nights");
+		}
+		S.Bookings[Night + 10] = Free;   // one ahead, for the save line
 		// the save line
 		S.Read.insert("welcome");
 		S.Read.insert("flux1");

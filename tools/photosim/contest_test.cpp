@@ -1,6 +1,9 @@
 // The photo contest's checks outside the engine (docs/photo.md "The contest"): themes by the month, the jury's marks on
 // synthetic shots, the rivals and places, what the hero entered, the save line.
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Photo/PhotoContestModel.h"
+// the town paper prints the month's theme and the contest's days from its own copy (LyudPaper::FPaper::ContestTheme,
+// ContestLastDay, ContestJuryDay): checked against the contest's below
+#include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/City/TownPaperModel.h"
 
 #include <cstdio>
 #include <string>
@@ -64,6 +67,13 @@ int main()
 		}
 	}
 	Expect(ContestOf(2026, 12) + 1 == ContestOf(2027, 1), "contests follow over the new year");
+	// the paper's copy of the calendar agrees with the contest's: the theme of every month, the last day and the jury's
+	for (int M = 1; M <= 12; ++M)
+	{
+		Expect(std::string(LyudPaper::FPaper::ContestTheme(M)) == ThemeId(ThemeOf(M)), "the paper's theme of the month is the contest's");
+	}
+	Expect(LyudPaper::FPaper::ContestLastDay == LastEntryDay && LyudPaper::FPaper::ContestJuryDay == JudgeDay,
+		"the paper's last entry day and jury day are the contest's");
 
 	// the jury: the theme's subject matters most
 	const PhotoModel::FShot Gull = Shot(0.9f, { { "bird:HerringGull", 0.9f }, { "sun:8", 1.f } });

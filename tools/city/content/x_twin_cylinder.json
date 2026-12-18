@@ -1,0 +1,711 @@
+{
+ "_doc": "Twin-cylinder house (P-T1H3, P-T3H1) second pass, 2026-12-12: the studio drum as a workshop that answers the touch (the light of the hexagons by hour and weather, the model's stool, the sink, Valentina's sun on the easel that grows through the week and matches the dressing sets studio_sun_*, the practice board and the potter's wheel to try as scenes, the kiln's firing week, the clay shelves), the living drum up the curved stair (photos with backs, daily notes, kettles, wardrobes, beds), and the quest home_tadesse_sun (begun at the sun easel).",
+ "acts": {
+  "twin_hex_light": {
+   "prompt": "city.twin.p.light",
+   "minutes": 5,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.twin.light.morning",
+     "h": [
+      6,
+      10
+     ]
+    },
+    {
+     "k": "city.twin.light.noon",
+     "h": [
+      10,
+      15
+     ]
+    },
+    {
+     "k": "city.twin.light.evening",
+     "h": [
+      15,
+      21
+     ]
+    },
+    {
+     "k": "city.twin.light.night",
+     "h": [
+      21,
+      6
+     ]
+    },
+    {
+     "k": "city.twin.light.winter",
+     "h": [
+      10,
+      15
+     ],
+     "date": [
+      "12-01",
+      "02-28"
+     ]
+    },
+    {
+     "k": "city.twin.light.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.twin.light.snow",
+     "weather": "snow"
+    },
+    {
+     "k": "city.twin.light.fog",
+     "weather": "fog"
+    }
+   ]
+  },
+  "twin_model_stool": {
+   "like": "sit",
+   "prompt": "city.twin.p.model",
+   "minutes": 5,
+   "lines": [
+    "city.twin.model.1",
+    "city.twin.model.2",
+    "city.twin.model.3"
+   ]
+  },
+  "twin_rinse_brushes": {
+   "prompt": "city.twin.p.rinse",
+   "minutes": 2,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.twin.rinse.cold",
+     "weather": "cold"
+    },
+    "city.twin.rinse.1",
+    "city.twin.rinse.2"
+   ],
+   "sound": "water_pour"
+  },
+  "twin_wash_clay": {
+   "prompt": "city.twin.p.wash",
+   "minutes": 2,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.twin.wash.cold",
+     "weather": "cold"
+    },
+    "city.twin.wash.1",
+    "city.twin.wash.2"
+   ],
+   "sound": "water_pour"
+  },
+  "twin_sun_canvas": {
+   "like": "_home_canvas",
+   "prompt": "city.twin.p.sun",
+   "lines": [
+    {
+     "k": "city.twin.sun.mon.1",
+     "d": "mon"
+    },
+    {
+     "k": "city.twin.sun.mon.2",
+     "d": "mon"
+    },
+    {
+     "k": "city.home.tadesse.blank.3",
+     "d": "mon"
+    },
+    {
+     "k": "city.twin.sun.tue.1",
+     "d": "tue,wed"
+    },
+    {
+     "k": "city.twin.sun.tue.2",
+     "d": "tue,wed"
+    },
+    {
+     "k": "city.twin.sun.thu.1",
+     "d": "thu,fri"
+    },
+    {
+     "k": "city.twin.sun.thu.2",
+     "d": "thu,fri"
+    },
+    {
+     "k": "city.twin.sun.sat.1",
+     "d": "sat,sun"
+    },
+    {
+     "k": "city.twin.sun.sat.2",
+     "d": "sat,sun"
+    }
+   ]
+  },
+  "twin_brush_try": {
+   "like": "use_misc",
+   "prompt": "city.twin.p.brush",
+   "minutes": 5,
+   "any_hour": true,
+   "pose": "stand",
+   "sound": "brush_strokes",
+   "lines": [
+    "city.twin.brush.1",
+    "city.twin.brush.2"
+   ],
+   "proc": {
+    "id": "twin_brush_try",
+    "scene": true,
+    "title": "city.twin.brush.title",
+    "steps": [
+     {
+      "do": "say",
+      "secs": 2.5,
+      "lines": [
+       "city.twin.brush.s.board"
+      ]
+     },
+     {
+      "do": "pick",
+      "lines": [
+       "city.twin.brush.s.pick",
+       "city.twin.brush.s.blue",
+       "city.twin.brush.s.ochre",
+       "city.twin.brush.s.yellow"
+      ]
+     },
+     {
+      "do": "say",
+      "by_pick": true,
+      "secs": 2.5,
+      "lines": [
+       "city.twin.brush.s.blue.do",
+       "city.twin.brush.s.ochre.do",
+       "city.twin.brush.s.yellow.do"
+      ]
+     },
+     {
+      "do": "pour",
+      "secs": 3.5,
+      "mark": [
+       0.55,
+       0.8
+      ],
+      "lines": [
+       "city.twin.brush.s.load"
+      ]
+     }
+    ],
+    "good": [
+     "city.twin.brush.good.1",
+     "city.twin.brush.good.2"
+    ],
+    "fair": [
+     "city.twin.brush.fair.1"
+    ],
+    "poor": [
+     "city.twin.brush.poor.1",
+     "city.twin.brush.poor.2"
+    ]
+   }
+  },
+  "twin_pigments": {
+   "prompt": "city.twin.p.pigments",
+   "minutes": 3,
+   "any_hour": true,
+   "lines": [
+    "city.twin.pigments.1",
+    "city.twin.pigments.2",
+    {
+     "k": "city.twin.pigments.3",
+     "after": 7
+    }
+   ]
+  },
+  "twin_glaze_brushes": {
+   "prompt": "city.twin.p.glaze",
+   "minutes": 3,
+   "any_hour": true,
+   "lines": [
+    "city.twin.glaze.1",
+    "city.twin.glaze.2"
+   ]
+  },
+  "twin_wheel_try": {
+   "like": "potters_wheel",
+   "prompt": "city.twin.p.wheel",
+   "minutes": 20,
+   "any_hour": true,
+   "lines": [
+    "city.twin.wheel.after.1",
+    "city.twin.wheel.after.2"
+   ],
+   "proc": {
+    "id": "twin_wheel_try",
+    "scene": true,
+    "title": "city.twin.wheel.title",
+    "steps": [
+     {
+      "do": "say",
+      "secs": 3,
+      "lines": [
+       "city.twin.wheel.s.wet"
+      ]
+     },
+     {
+      "do": "sip",
+      "count": 6,
+      "every": 1.0,
+      "window": 0.35,
+      "lines": [
+       "city.twin.wheel.s.kick"
+      ]
+     },
+     {
+      "do": "pour",
+      "secs": 4,
+      "mark": [
+       0.55,
+       0.8
+      ],
+      "lines": [
+       "city.twin.wheel.s.raise"
+      ]
+     }
+    ],
+    "good": [
+     "city.twin.wheel.good.1",
+     "city.twin.wheel.good.2"
+    ],
+    "fair": [
+     "city.twin.wheel.fair.1"
+    ],
+    "poor": [
+     "city.twin.wheel.poor.1",
+     "city.twin.wheel.poor.2"
+    ]
+   }
+  },
+  "twin_kiln": {
+   "prompt": "city.twin.p.kiln",
+   "minutes": 2,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.twin.kiln.mon",
+     "d": "mon"
+    },
+    {
+     "k": "city.twin.kiln.week.1",
+     "d": "tue-fri"
+    },
+    {
+     "k": "city.twin.kiln.week.2",
+     "d": "tue-fri"
+    },
+    {
+     "k": "city.twin.kiln.sat.load",
+     "d": "sat",
+     "h": [
+      6,
+      11
+     ]
+    },
+    {
+     "k": "city.twin.kiln.sat.fire",
+     "d": "sat",
+     "h": [
+      11,
+      6
+     ]
+    },
+    {
+     "k": "city.twin.kiln.sun",
+     "d": "sun"
+    }
+   ]
+  },
+  "twin_clay_shelf": {
+   "prompt": "city.twin.p.clay",
+   "minutes": 3,
+   "any_hour": true,
+   "lines": [
+    "city.twin.clay.1",
+    "city.twin.clay.2",
+    "city.twin.clay.3",
+    "city.twin.clay.4"
+   ],
+   "rotate": "daily"
+  },
+  "twin_sun_saved": {
+   "prompt": "city.home.canvas.prompt",
+   "minutes": 3,
+   "any_hour": true,
+   "lines": [
+    "city.twin.saved.1",
+    "city.twin.saved.2",
+    "city.twin.saved.3"
+   ]
+  },
+  "twin_wardrobe_tadesse": {
+   "like": "open_wardrobe",
+   "lines": [
+    {
+     "k": "city.twin.wardrobe.t.cold",
+     "weather": "cold"
+    },
+    "city.twin.wardrobe.t.1",
+    "city.twin.wardrobe.t.2",
+    "city.twin.wardrobe.t.3"
+   ]
+  },
+  "twin_kettle_tadesse": {
+   "like": "put_kettle",
+   "lines": [
+    {
+     "k": "city.twin.kettle.t.night",
+     "h": [
+      22,
+      6
+     ]
+    },
+    {
+     "k": "city.twin.kettle.t.1",
+     "h": [
+      6,
+      22
+     ]
+    },
+    {
+     "k": "city.twin.kettle.t.2",
+     "h": [
+      6,
+      22
+     ]
+    },
+    {
+     "k": "city.twin.kettle.t.3",
+     "h": [
+      6,
+      22
+     ]
+    }
+   ]
+  },
+  "photo_tadesse": {
+   "prompt": "city.act.photo.prompt",
+   "minutes": 1,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    "city.home_photo.tadesse.1",
+    "city.home_photo.tadesse.2"
+   ]
+  },
+  "note_tadesse": {
+   "prompt": "city.act.note.prompt",
+   "minutes": 0,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    "city.home_note.tadesse.1",
+    "city.home_note.tadesse.2",
+    "city.home_note.tadesse.3",
+    "city.home_note.tadesse.4",
+    "city.home_note.tadesse.5"
+   ]
+  },
+  "twin_bed_tadesse": {
+   "like": "_home_bed",
+   "lines": [
+    "city.twin.bed.t.1",
+    "city.twin.bed.t.2"
+   ]
+  },
+  "twin_rods": {
+   "prompt": "city.twin.p.rods",
+   "minutes": 3,
+   "any_hour": true,
+   "lines": [
+    "city.twin.rods.1",
+    "city.twin.rods.2",
+    "city.twin.rods.3"
+   ]
+  },
+  "photo_okonkwo": {
+   "prompt": "city.act.photo.prompt",
+   "minutes": 1,
+   "sound": "page_turn",
+   "any_hour": true,
+   "lines": [
+    "city.home_photo.okonkwo.1",
+    "city.home_photo.okonkwo.2"
+   ]
+  },
+  "note_okonkwo": {
+   "prompt": "city.act.note.prompt",
+   "minutes": 0,
+   "sound": "paper_rustle",
+   "any_hour": true,
+   "rotate": "daily",
+   "lines": [
+    "city.home_note.okonkwo.1",
+    "city.home_note.okonkwo.2",
+    "city.home_note.okonkwo.3",
+    "city.home_note.okonkwo.4",
+    "city.home_note.okonkwo.5"
+   ]
+  },
+  "twin_bed_okonkwo": {
+   "like": "_home_bed",
+   "lines": [
+    "city.twin.bed.o.1",
+    "city.twin.bed.o.2"
+   ]
+  },
+  "twin_sea_okonkwo": {
+   "prompt": "city.home.canvas.prompt",
+   "minutes": 3,
+   "any_hour": true,
+   "lines": [
+    "city.twin.sea.o.1",
+    "city.twin.sea.o.2"
+   ]
+  },
+  "twin_kids_okonkwo": {
+   "like": "_home_read",
+   "prompt": "city.twin.p.kids",
+   "minutes": 5,
+   "lines": [
+    "city.twin.kids.1",
+    "city.twin.kids.2",
+    "city.twin.kids.3"
+   ]
+  },
+  "twin_kettle_okonkwo": {
+   "like": "put_kettle",
+   "lines": [
+    {
+     "k": "city.kettle.night.1",
+     "h": [
+      22,
+      6
+     ]
+    },
+    {
+     "k": "city.twin.kettle.o.1",
+     "h": [
+      6,
+      22
+     ]
+    },
+    {
+     "k": "city.twin.kettle.o.2",
+     "h": [
+      6,
+      22
+     ]
+    }
+   ]
+  },
+  "twin_step_tadesse": {
+   "prompt": "city.twin.p.step",
+   "minutes": 0,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.twin.step.night",
+     "h": [
+      22,
+      6
+     ]
+    },
+    {
+     "k": "city.twin.step.1",
+     "h": [
+      6,
+      22
+     ]
+    },
+    "city.twin.step.2",
+    "city.twin.step.t"
+   ],
+   "sound": "wood_creak"
+  },
+  "twin_step_okonkwo": {
+   "prompt": "city.twin.p.step",
+   "minutes": 0,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.twin.step.night",
+     "h": [
+      22,
+      6
+     ]
+    },
+    {
+     "k": "city.twin.step.1",
+     "h": [
+      6,
+      22
+     ]
+    },
+    "city.twin.step.2",
+    "city.twin.step.o"
+   ],
+   "sound": "wood_creak"
+  }
+ },
+ "rules": {
+  "twin_cylinder_house/studio_hex_light": {
+   "act": "twin_hex_light"
+  },
+  "twin_cylinder_house/studio_stool": {
+   "act": "twin_model_stool"
+  },
+  "P-T1H3/stair_step_7": {
+   "act": "twin_step_tadesse"
+  },
+  "P-T3H1/stair_step_7": {
+   "act": "twin_step_okonkwo"
+  },
+  "P-T1H3/studio_tap": {
+   "act": "twin_rinse_brushes"
+  },
+  "P-T3H1/studio_tap": {
+   "act": "twin_wash_clay"
+  },
+  "P-T1H3/studio_brushes": {
+   "act": "twin_brush_try"
+  },
+  "P-T3H1/studio_brushes": {
+   "act": "twin_glaze_brushes"
+  },
+  "P-T1H3/studio_pigments": {
+   "act": "twin_pigments"
+  },
+  "P-T3H1/studio_wheel_try": {
+   "act": "twin_wheel_try"
+  },
+  "P-T3H1/studio_kiln": {
+   "act": "twin_kiln"
+  },
+  "P-T3H1/studio_clay_shelf": {
+   "act": "twin_clay_shelf"
+  },
+  "P-T1H3/living_picture": {
+   "act": "twin_sun_saved"
+  },
+  "P-T1H3/living_wardrobe": {
+   "act": "twin_wardrobe_tadesse"
+  },
+  "P-T1H3/living_kettle": {
+   "act": "twin_kettle_tadesse"
+  },
+  "P-T1H3/living_photo": {
+   "act": "photo_tadesse"
+  },
+  "P-T1H3/living_note": {
+   "act": "note_tadesse"
+  },
+  "P-T1H3/living_bed": {
+   "act": "twin_bed_tadesse"
+  },
+  "P-T1H3/living_rods": {
+   "act": "twin_rods"
+  },
+  "P-T3H1/living_photo": {
+   "act": "photo_okonkwo"
+  },
+  "P-T3H1/living_note": {
+   "act": "note_okonkwo"
+  },
+  "P-T3H1/living_bed": {
+   "act": "twin_bed_okonkwo"
+  },
+  "P-T3H1/living_picture": {
+   "act": "twin_sea_okonkwo"
+  },
+  "P-T3H1/living_kids_shelf": {
+   "act": "twin_kids_okonkwo"
+  },
+  "P-T3H1/living_kettle": {
+   "act": "twin_kettle_okonkwo"
+  }
+ },
+ "quests": [
+  {
+   "id": "home_tadesse_sun",
+   "kind": "side",
+   "start_on": {
+    "event": "do",
+    "target": "twin_sun_canvas"
+   },
+   "stages": [
+    {
+     "id": "upstairs",
+     "objectives": [
+      {
+       "id": "upstairs",
+       "event": "do",
+       "target": "twin_sun_saved"
+      }
+     ],
+     "dev": {
+      "tp": "city.pt.twin_t1h3_up"
+     }
+    },
+    {
+     "id": "wardrobe",
+     "objectives": [
+      {
+       "id": "wardrobe",
+       "event": "do",
+       "target": "twin_wardrobe_tadesse"
+      }
+     ],
+     "dev": {
+      "tp": "city.pt.twin_t1h3_up"
+     }
+    },
+    {
+     "id": "tea",
+     "objectives": [
+      {
+       "id": "tea",
+       "event": "do",
+       "target": "twin_kettle_tadesse"
+      }
+     ],
+     "dev": {
+      "tp": "city.pt.twin_t1h3_up"
+     },
+     "reward": {
+      "rubles": 40
+     }
+    }
+   ]
+  }
+ ],
+ "dev_points": {
+  "twin_t1h3_sun": {
+   "thing": "P-T1H3/studio_easel_blank",
+   "name": "city.twin.pt.sun"
+  },
+  "twin_t1h3_up": {
+   "thing": "P-T1H3/living_kettle",
+   "name": "city.twin.pt.t1h3_up"
+  },
+  "twin_t3h1_wheel": {
+   "thing": "P-T3H1/studio_wheel_try",
+   "name": "city.twin.pt.wheel"
+  },
+  "twin_t3h1_kiln": {
+   "thing": "P-T3H1/studio_kiln",
+   "name": "city.twin.pt.kiln"
+  },
+  "twin_t3h1_up": {
+   "thing": "P-T3H1/living_kettle",
+   "name": "city.twin.pt.t3h1_up"
+  }
+ }
+}

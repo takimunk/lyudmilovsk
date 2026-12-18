@@ -176,6 +176,8 @@ private:
 	/** The line about the view from the player's cabin (line.transport.view_<from>_<to>), said a while after it leaves. */
 	float ViewTimer = -1.f;
 	FName ViewWhat;
+	/** Lets go of the view's warmed line that was not said (and stops its timer). */
+	void DropView();
 	/** The station whose "next" line is loading for the player's standing cabin (-1: none); see WarmNextAnnouncement. */
 	int32 WarmedNext = -1;
 	void WarmNextAnnouncement();
@@ -205,9 +207,6 @@ private:
 	TSharedPtr<SLyudTransitScreen> Screen;
 	int32 ScreenStation = -1;
 	int32 RidingCabin = -1;
-	/** A save made aboard a cabin on the rope: the player is written on a platform of its line (the cabins are not saved and
-	 *  start again from their depots, so the place in the cabin would be in the air). */
-	void OnBeforeSave(class ULyudSaveGame* Save);
 	/** The player's capsule passes through the stations and pylons while their cabin moves (the cabin's walls keep them in;
 	 *  a platform end or a wheel housing the cabin's body sweeps over would otherwise push them out through it). */
 	bool bRiderIgnoresWay = false;

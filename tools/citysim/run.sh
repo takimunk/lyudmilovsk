@@ -3,6 +3,7 @@
 # Private/City/CityThingsModel.h, docs/city_interiors.md). Run from anywhere; strict warnings as on the Mac build.
 #   tools/citysim/run.sh            the fixture, then Content/City/interiors.json if it has been built
 #   tools/citysim/run.sh <file>     the fixture, then that interiors file
+#   tools/citysim/run.sh fair [file]  only the weekend fair's things on the real data (fairchecks.h)
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 mkdir -p "$ROOT/Saved/CitySim"

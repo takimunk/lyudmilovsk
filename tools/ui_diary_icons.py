@@ -63,6 +63,16 @@ def cut_out(rgb):
     nf, flab = cv2.connectedComponents(far)
     touch = np.unique(flab[(m > 0) & (far > 0)])
     m = np.maximum(m, np.isin(flab, touch[touch > 0]).astype(np.uint8))
+    # a thing nearly the cloth's own colour and brightness (the navy winter coat: Lab within ~8 of the cloth) is eaten by
+    # GrabCut down to a few fragments, and no colour key separates it either. When GrabCut keeps less than half of the
+    # edges' hull, the whole cell is drawn: a rounded box a margin in from the edges (such things fill their cell)
+    if guess.sum() > 0 and m.sum() < 0.5 * guess.sum():
+        m = np.zeros((h, w), np.uint8)
+        r = 6 * b
+        cv2.rectangle(m, (b + r, b), (w - b - r, h - b), 1, -1)
+        cv2.rectangle(m, (b, b + r), (w - b, h - b - r), 1, -1)
+        for cx, cy in ((b + r, b + r), (w - b - r, b + r), (b + r, h - b - r), (w - b - r, h - b - r)):
+            cv2.circle(m, (cx, cy), r, 1, -1)
     # the biggest pieces only (crumbs of cloth go), holes filled
     n, lab, stats, _ = cv2.connectedComponentsWithStats(m)
     if n > 1:

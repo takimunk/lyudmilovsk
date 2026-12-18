@@ -74,11 +74,15 @@ void ULyudEcosystem::Initialize(FSubsystemCollectionBase& Collection)
 	if (ULyudSaveSubsystem* Saves = Collection.InitializeDependency<ULyudSaveSubsystem>())
 	{
 		Saves->RegisterSaveObject(TEXT("Ecosystem"), this);
-		// a New Game, or a save made before the web existed (no record: OnGameLoaded is never called), starts it over
+		// a New Game starts it over, and so does every load before the save is read in: a save made before the web existed
+		// has no record (OnGameLoaded is never called), and one without the web's numbers must not take the game left's
+		// (OnGameLoaded: no keys, a fresh web at the save's time)
 		Saves->OnNewGame.AddUObject(this, &ULyudEcosystem::StartOver);
-		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
 		{
-			if (Save && !Save->Records.Contains(TEXT("Ecosystem"))) StartOver();
+			StartOver();
+			SavedKeys.Reset();
+			SavedValues.Reset();
 		});
 	}
 }

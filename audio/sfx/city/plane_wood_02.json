@@ -1,0 +1,11 @@
+{
+ "id": "plane_wood",
+ "kind": "sfx",
+ "file": "audio/sfx/city/plane_wood_02.wav",
+ "generator": "tools/acts_sounds.py",
+ "seed": 7332,
+ "seconds": 3.75,
+ "sha256": "36dd662d72afad341066ded2b076a83debb3a9168606a0b846c997e86bef6935",
+ "loop": false,
+ "license": "Procedural (tools/acts_sounds.py); released by the project under CC BY 4.0."
+}

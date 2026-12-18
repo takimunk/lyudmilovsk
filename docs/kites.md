@@ -210,6 +210,12 @@ demo ends with `kite_lesson`.
   in a little while) and they say thanks (bark event `kite_rescue_thanks`). Both give the stamp `rescue`.
 - A child whose kite hangs in a tree looks up at it. If they go home first, the kite is nobody's and is gone in three
   minutes.
+- **Asked to get it down.** When the hero comes within 15 m of whoever's kite hangs there, his hands free, they ask him
+  (bark event `kite_snag_ask`: a child's words, or a grown-up's) and the quests hear `kite ask`, once a kite; taking the
+  line of one nobody asked about yet counts as asked. Got down and given back, a townsperson's kite also gives the
+  stamp `theirs` and `kite rescue_theirs`. The content quest `kite_tree` «Снимите змея!» (`tools/city/content/x_kites.json`,
+  words in `strings/kites.json`) begins on the first `kite ask` and ends on `kite rescue_theirs`: they give him a
+  lollipop cockerel (`lollipop_rooster`). Its dev block: the kite beach at 14:00, `lyud.Kite.Snag kid`.
 
 **Lines:** the hero's lines go through the prompt line (`ui.kite.*`): tossed, stood on the sand, held, flying, fell, the
 wind dropped, crashed, a spar out, spinning, steady again, caught, snapped, in the sea, the tricks, the rescue. When
@@ -227,6 +233,9 @@ nothing has been said, the prompt shows what the keys do now and the air.
 | `landed` | a landing |
 | `helper_launch` | 5 s up after somebody held it |
 | `rescue` | a caught kite got down |
+| `ask` | whoever's kite hangs in a tree asks him to get it down (or he took its line unasked) |
+| `rescue_theirs` | a townsperson's caught kite got down and given back |
+| `rescue_tyoma` | Tyoma's kite got down from the poplar (`kite_poplar`) |
 
 **Stamps:** the set "Воздушный змей", `kites/` in `tools/city/content/collections.json`. The engine gives its pieces
 (`"by"`), so `interiors.py --check` doesn't look for a giver in town.
@@ -242,6 +251,7 @@ nothing has been said, the prompt shows what the keys do now and the air.
 | `low_pass` | a low pass |
 | `helper_launch` | a launch from somebody's hands, 5 s up |
 | `rescue` | a caught kite got down |
+| `theirs` | a townsperson's kite got down and given back to them |
 | `lesson` | standing 4 s within 6 m of a townsperson flying a stunt kite: they fly a loop right and one back left |
 | `delta_calm` | the delta up for a minute in under 3 m/s at the kite |
 | `dragon` | the dragon up for a minute |
@@ -338,7 +348,8 @@ the deltas and the dragon (`tools/paper/strings_src.py` `TOWN`).
 - whoever came to look (`kite_onlooker`, `kite_parent`, `kite_onlooker_elder`), and the grown-ups on the beach;
 - at a moment the engine raises (`on = ...`, `ULyudKiteFlying::Bark`): `kite_hold_yes` and `kite_hold_go` (somebody
   holds the hero's kite for a long launch and lets it go), `kite_lesson` (a stunt flier has shown him a loop and its
-  undoing), `kite_rescue_thanks` (a child whose kite he got down), `kite_loop_cheer`, `kite_low_pass`.
+  undoing), `kite_rescue_thanks` (a child whose kite he got down), `kite_snag_ask` (whose kite hangs in a tree asks him
+  to get it down), `kite_loop_cheer`, `kite_low_pass`.
 
 The barks know no wind, so what is said about it is said as a rule ("with the wind off the land it won't fly under the
 cliff"), never as what the air does this minute.
@@ -377,7 +388,7 @@ Three side quests, one after another (`Content/UI/quests.json`; lines in `Conten
 | Quest | Giver | Begins | Stages | Reward |
 |---|---|---|---|---|
 | `kite_lesson` "Первый урок" | Ivan Korneev (`Korneev_ivan`: 74, once the Laboratory's mechanic, has glued kites since he was a boy) | the hero gets any kite (`get kite_*`); Korneev's everyday talk also invites him | `meet` talk · `launch` `kite flown` · `climb` `kite high` · `land` `kite landed` · `tell` talk | a delta he sewed from an old raincoat (`kite_delta`); begins `kite_poplar` |
-| `kite_poplar` "Змей на тополе" | Tyoma (`Kid_boy`, 11): the diamond Korneev glued for him has hung in a poplar behind Sun Square since spring | the lesson's last talk | `rescue` `kite rescue` · `return` talk | his toy car (`toy_car`), the one he never lends; begins `kite_eight` |
+| `kite_poplar` "Змей на тополе" | Tyoma (`Kid_boy`, 11): the diamond Korneev glued for him has hung in a poplar behind Sun Square since spring | the lesson's last talk | `rescue` `kite rescue_tyoma` · `return` talk | his toy car (`toy_car`), the one he never lends; begins `kite_eight` |
 | `kite_eight` "Восьмёрка" | Stas (`Guy_a`, 19): one line is a stroll, flying takes two | Tyoma's last talk | `dare` talk (he gives his old `kite_stunt`) · `fly` `kite helper_launch`, `kite loop`, `kite eight`, `kite low_pass` in any order · `tell` talk | the Baikal he lost the bet for (`drink_baikal`); the kite stays |
 
 - The lesson is what the flight asks for: read the wind off the sock by the lifeguard tower, back to the wind, toss and
@@ -387,12 +398,17 @@ Three side quests, one after another (`Content/UI/quests.json`; lines in `Conten
   the lesson is on, Sonya on Tyoma's missing toy car afterwards.
 - Developer mode: every stage has a `dev` block (the kite beach at 15:00 with the right kite in the pocket; the givers
   through `Quest.GoToPerson`); `kite_poplar` `rescue` lands at the teleport `kite_poplar`
-  (`Content/Dev/teleports/kite_quests.json`: 12 m north of the third poplar of Sun Square's south row, facing it) and
-  runs `lyud.Kite.Snag`, which hangs a caught kite 10 m ahead.
+  (`Content/Dev/teleports/kite_quests.json`: 12 m north of the third poplar of Sun Square's south row, facing it), where
+  the game itself hangs Tyoma's kite within a second.
 - **What the quests need of the engine** (`ULyudKiteFlying`): `kite landed` for a kite of any kind wound in whole after
-  a flight (the lesson is flown on a diamond; a stunt kite's `landing` trick alone would leave it stuck), and, for the
-  story, a caught kite hung in that poplar while `kite_poplar` is on `rescue` (without it any kite got down ends the
-  stage).
+  a flight (the lesson is flown on a diamond; a stunt kite's `landing` trick alone would leave it stuck), and Tyoma's kite
+  in that poplar: `ULyudKiteFlying::TickPoplarKite` looks once a second, and while `kite_poplar` is on `rescue` and the
+  hero is within 180 m of the tree (`KitePoplarFootCm`: the third poplar of the south row in `Content/City/poplars.json`;
+  move it with the tree if `tools/town_poplars.py` moves the rows) it hangs a caught diamond 6.5 m up on the square's
+  side, its line to the grass. It is nobody's to the town (no asking), does not go after ten minutes (only past 250 m,
+  and is hung again on the way back), is not saved (hung again after a load), and is taken down when the quest is off
+  that stage. Got down, it says `ui.kite.rescue.tyoma` and gives `kite rescue` and `kite rescue_tyoma`; only the latter
+  ends the stage, so another kite got down elsewhere (the hero's own, `kite_tree`'s) does not.
 - Checks: `tools/questsim/run.sh`, `python3 tools/check_quest_talk.py`, `python3 tools/quest_talk_reach.py --strict`,
   `python3 tools/check_devdata.py`.
 
@@ -405,7 +421,8 @@ Three side quests, one after another (`Content/UI/quests.json`; lines in `Conten
 - `lyud.Kite.Reel -1|0|1|off`: pull, hold or let out without the mouse; `off` gives the mouse back.
 - `lyud.Kite.Steer -1..1|off`: a stunt kite's lines (-1 the left one); `off` gives the mouse back.
 - `lyud.Kite.Pull 0|1`: a pull on both lines.
-- `lyud.Kite.Snag`: the hero's flying kite is caught where it is. With none up, a caught kite hangs 10 m ahead.
+- `lyud.Kite.Snag [kid]`: the hero's flying kite is caught where it is. With none up, a caught kite hangs 10 m ahead;
+  `kid`: always the hung one, and it is the nearest shown townsperson's within 30 m (they ask, and get it back).
 - `lyud.Kite.Tug`: E on a caught kite's line (take it, then a tug each time).
 - `lyud.Kite.Tricks`: the tricks flown with the kite in the hand, in the log (`KITE tricks ...`).
 - `lyud.Kite.State`: the state in the log (`KITE ...`: the window, the air, steer, pull, twist).

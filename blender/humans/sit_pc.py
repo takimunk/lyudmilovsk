@@ -235,13 +235,14 @@ def pc_game(p, t, T):
     # left hand on WASD, fingers pressing
     w = Vector((0.16, -0.45, KEYS_Z))
     arm(p, "l", w, (-0.35, -1.0, 0.26))                      # arched over the keys (see keys_hands)
-    press = {f: 8.0 + 10.0 * max(0.0, math.sin((t * r + ph) * TAU)) ** 8
+    # (each rate rounded to whole beats over the loop: a key held across the seam snapped the finger)
+    press = {f: 8.0 + 10.0 * max(0.0, math.sin((t * round(r * T) / T + ph) * TAU)) ** 8
              for f, r, ph in (("index", 2.1, 0.1), ("middle", 3.3, 0.4), ("ring", 1.7, 0.7), ("pinky", 0.9, 0.2))}
     p.curl("l", press, thumb=6.0)
     # right hand on the mouse
     m = Vector((-0.27 + off[0], -0.43 + off[1], DESK + 0.045))
     arm(p, "r", m, (0.10, -1.0, 0.18), forearm_share=0.6)       # fingers over the mouse, not through the desk
-    click = 12.0 * max(0.0, math.sin((t * 1.9) * TAU)) ** 16
+    click = 12.0 * max(0.0, math.sin((t * round(1.9 * T) / T) * TAU)) ** 16
     p.curl("r", {"index": 9.0 + click, "middle": 11.0, "ring": 19.0, "pinky": 23.0}, thumb=15.0)
 
 
@@ -260,7 +261,7 @@ def pc_read(p, t, T):
     seated(p, lean=16.0, look=(4.0 * math.sin(t * TAU / T), 6.0))
     # the chin on the left hand, the elbow on the desk
     chin = p.head("head") + Vector((0.0, -0.085, -0.105))
-    arm(p, "l", chin + Vector((0.035, 0.0, -0.03)), (-0.35, -0.2, 1.0), palm=(-0.3, 1.0, 0.0), pole=(0.25, -0.35, -1.0))
+    arm(p, "l", chin + Vector((0.035, -0.01, -0.045)), (-0.35, -0.2, 1.0), palm=(-0.3, 1.0, 0.0), pole=(0.25, -0.35, -1.0))
     p.curl("l", 35.0, thumb=15.0)
     m = Vector((-0.27, -0.42, DESK + 0.045))
     arm(p, "r", m, (0.08, -1.0, 0.18), forearm_share=0.6)
@@ -272,8 +273,9 @@ def pc_lean_back(p, t, T):
     seated(p, lean=-12.0, slump=0.05, legs="out", look=(3.0 * math.sin(t * TAU / T), -2.0))
     for s, sign in (("l", 1), ("r", -1)):
         # the hands rest on the stomach, one over the other's fingers: the lap (seat + 17 cm, 24 cm ahead) is an arm's
-        # whole length from a leaned-back shoulder and locked the elbows straight
-        belly = Vector((sign * 0.065, -0.13 - 0.01 * math.sin(t * TAU / T + sign), SEAT + 0.27 + 0.004 * math.sin(t * TAU / 4.2)))
+        # whole length from a leaned-back shoulder and locked the elbows straight. On it, not in it: the wrists 23 cm
+        # ahead of the chair's middle (13 cm put the hands 13 cm deep in the belly, audit_clips.py)
+        belly = Vector((sign * 0.075, -0.235 - 0.01 * math.sin(t * TAU / T + sign), SEAT + 0.25 + 0.004 * math.sin(t * TAU / 5.0)))
         arm(p, s, belly, (-sign * 0.85, -0.45, -0.25), palm=(0, 0.35, -1), pole=(sign * 0.45, 0.35, -1.0))
         p.curl(s, 30.0, thumb=10.0)
 
@@ -285,7 +287,14 @@ def pc_stretch(p, t, T):
     for s, sign in (("l", 1), ("r", -1)):
         kw = Vector((sign * 0.10, -0.47, KEYS_Z))
         hw = Vector((sign * 0.12, 0.02, 1.78))
-        w = kw.lerp(hw, poser.ease(up * 1.15))
+        w = kw.lerp(hw, poser.ease(up))
+        # the arm kept a little bent at the top: straightened out (the target past its reach) the IK's elbow had no
+        # side to bend to and the forearm swung 42 deg in a frame as it locked (audit_clips.py: pop at frame 34)
+        sh = p.head("upperarm_" + s)
+        full = (p.head("lowerarm_" + s) - sh).length + (p.head("hand_" + s) - p.head("lowerarm_" + s)).length
+        d, r0, r1 = (w - sh).length, 0.65 * full, 0.95 * full
+        if d > r0:                                               # eased onto the reach, not stopped at it
+            w = sh + (w - sh).normalized() * (r0 + (r1 - r0) * math.tanh((d - r0) / (r1 - r0)))
         arm(p, s, w, Vector((-sign * 0.25, -1.0, -0.35)).lerp(Vector((-sign * 0.6, 0.0, 1.0)), up),
             palm=Vector((0, 0, -1)).lerp(Vector((0, -1, 0)), up), pole=Vector(ELBOW[s]).lerp(Vector((sign, 0.2, 0.0)), up))
         p.curl(s, 28.0 * (1 - up) + 5.0 * up, thumb=10.0)
@@ -296,11 +305,14 @@ def pc_gamepad(p, t, T):
     seated(p, lean=12.0 + 6.0 * jolt, look=(0.0, -4.0 * jolt))
     for s, sign in (("l", 1), ("r", -1)):
         w = Vector((sign * 0.075, -0.30 - 0.04 * jolt, 0.72 + 0.05 * jolt))
-        arm(p, s, w, (-sign * 0.55, -0.80, 0.20), palm=(-sign * 0.75, 0.0, -0.65), pole=(sign * 0.15, 0.4, -1.0))
-        p.curl(s, {"index": 40.0, "middle": 70.0, "ring": 75.0, "pinky": 78.0}, thumb=None)
+        # the fingers forward round the grips, not inward under the pad (their tips met in the middle)
+        arm(p, s, w, (-sign * 0.36, -0.90, 0.22), palm=(-sign * 0.75, 0.0, -0.65), pole=(sign * 0.15, 0.4, -1.0))
+        # round the pad's grips, not crushed through them (40/70/75/78 on the curled rest fingers: >200 deg a finger)
+        p.curl(s, {"index": 28.0, "middle": 52.0, "ring": 56.0, "pinky": 60.0}, thumb=None)
     # the thumbs on the sticks and buttons
     for s, sign in (("l", 1), ("r", -1)):
-        for i, a in ((2, 18.0 + 10.0 * math.sin(t * (5.0 if s == "l" else 7.3))), (3, 22.0)):
+        w = TAU * round((5.0 if s == "l" else 7.3) * T / TAU) / T           # whole wiggles over the loop
+        for i, a in ((2, 18.0 + 10.0 * math.sin(t * w)), (3, 22.0)):
             nm = "thumb_0%d_%s" % (i, s)
             if nm in p.pb:
                 from mathutils import Quaternion

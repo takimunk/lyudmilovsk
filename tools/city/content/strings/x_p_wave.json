@@ -1589,5 +1589,855 @@
   "ru": "Нина из 12-й читает список с галочками, прикладывает ладонь к щеке и кладёт мне в руку тёплую булочку и несколько монет. Говорит, что с такой помощью и тираж не страшен.",
   "en": "Nina from flat 12 reads the ticked list, puts a hand to her cheek and presses a warm bun and a few coins into my palm. She says that with help like this even the draw holds no fears.",
   "ja": "12号室のニーナさんはチェックのついたリストを読み、頬に手を当て、温かいパンと数枚の硬貨を僕の手に握らせた。こんなに助けてもらえるなら、抽選だって怖くないと言う。"
+ },
+ "city.lift.wave.ground": {
+  "ru": "Первый этаж: вестибюль",
+  "en": "Ground floor: the lobby",
+  "ja": "一階：ロビー"
+ },
+ "city.lift.wave.s5": {
+  "ru": "5-й этаж",
+  "en": "5th floor",
+  "ja": "5階"
+ },
+ "city.lift.wave.s7": {
+  "ru": "7-й этаж",
+  "en": "7th floor",
+  "ja": "7階"
+ },
+ "city.lift.wave.s9": {
+  "ru": "9-й этаж",
+  "en": "9th floor",
+  "ja": "9階"
+ },
+ "city.lift.wave.roof": {
+  "ru": "Крыша: терраса под волной",
+  "en": "The roof: the terrace under the wave",
+  "ja": "屋上：波の下のテラス"
+ },
+ "city.wave.h.p.listen": {
+  "ru": "E — прислушаться к двери",
+  "en": "E — listen at the door",
+  "ja": "E：ドアに耳を澄ます"
+ },
+ "city.wave.h.p.stair": {
+  "ru": "E — заглянуть на лестницу",
+  "en": "E — look into the stairwell",
+  "ja": "E：階段をのぞく"
+ },
+ "city.wave.h.stair.d": {
+  "ru": "За стальной дверью лестница: семнадцать маршей, синий кафель, на каждом окне чьи-то кактусы. Пешком ходят только дети и тренер Урсула с седьмого — она считает ступеньки вслух.",
+  "en": "Behind the steel door, the stair: seventeen flights, blue tiles, somebody's cacti on every window. Only the children walk, and Ursula the coach from the seventh: she counts the steps out loud.",
+  "ja": "鋼の扉の向こうは階段だ。十七の折り返し、青いタイル、どの窓にも誰かのサボテン。歩いて上るのは子どもたちと、七階のコーチのウルスラだけ。彼女は段を声に出して数える。"
+ },
+ "city.wave.h.stair.n": {
+  "ru": "Лестница тёмная, свет на ней по кнопке на минуту. Где-то внизу хлопнула дверь, и гул ушёл вверх, до самой крыши.",
+  "en": "The stair is dark; its light is on a one-minute button. Somewhere below a door bangs, and the hum runs up the shaft to the roof.",
+  "ja": "階段は暗く、明かりはボタンで一分だけつく。どこか下で扉が閉まり、その響きが屋上まで上っていった。"
+ },
+ "city.wave.h.d504.1": {
+  "ru": "Латунная табличка: «Э. Озолс». Под ней кнопка звонка, обмотанная изолентой, и записка: «Домино — по субботам, на площадке. Свои костяшки не приносить».",
+  "en": "A brass plate: \"E. Ozols\". Under it a bell push wound with insulating tape and a note: \"Dominoes on Saturdays, on the landing. Do not bring your own tiles.\"",
+  "ja": "真鍮の表札。「E・オゾルス」。その下に絶縁テープを巻いた呼び鈴と、メモ。「ドミノは土曜、踊り場で。自分の牌は持ってこないこと」"
+ },
+ "city.wave.h.d504.m": {
+  "ru": "За дверью свистит чайник и бормочет радио: Эйтан встал до пяти, как все жаворонки этого дома, и слушает прогноз для рыбаков, хотя в море не ходит уже тридцать лет.",
+  "en": "A kettle whistles behind the door and a radio mutters: Eitan was up before five, like all the larks of this house, listening to the fishermen's forecast though he hasn't been to sea for thirty years.",
+  "ja": "ドアの向こうでやかんが鳴り、ラジオがつぶやいている。エイタンはこの家の早起きたちと同じく五時前に起き、もう三十年海に出ていないのに漁師向けの予報を聞いている。"
+ },
+ "city.wave.h.d504.d": {
+  "ru": "Тихо. Эйтан во дворе или на скамейке у моря: днём его дома не застать. Из щели под дверью пахнет хозяйственным мылом.",
+  "en": "Quiet. Eitan is out in the yard or on a bench by the sea: you won't find him in by day. Under the door comes a smell of household soap.",
+  "ja": "静かだ。エイタンは中庭か海辺のベンチにいる。昼間は家にいない。ドアの下から洗濯石けんのにおいがする。"
+ },
+ "city.wave.h.d504.e": {
+  "ru": "Сухой стук: Эйтан один раскладывает домино на столе, играет сам с собой и спорит с собой вслух. Пока проигрывает.",
+  "en": "A dry clatter: alone at his table Eitan lays out dominoes, plays himself and argues with himself out loud. He is losing, so far.",
+  "ja": "乾いた音。エイタンはひとりでテーブルにドミノを並べ、自分と対戦し、声に出して自分と言い争っている。いまのところ負けている。"
+ },
+ "city.wave.h.d504.n": {
+  "ru": "Ни звука. Жаворонки спят с девяти.",
+  "en": "Not a sound. The larks have been asleep since nine.",
+  "ja": "物音ひとつしない。早起きの人は九時から眠っている。"
+ },
+ "city.wave.h.d505.1": {
+  "ru": "Табличка: «Д. Берзинь». Рядом приколот бумажный стаканчик с палочками для карамельных яблок: «Сосед! Если найдёте ещё палочки — в ящик на площадке».",
+  "en": "A plate: \"D. Berzins\". Pinned beside it, a paper cup of candy-apple sticks: \"Neighbour! If you find more sticks, into the crate on the landing.\"",
+  "ja": "表札。「D・ベルジンシュ」。横に、りんご飴の棒を入れた紙コップがピンで留めてある。「お隣さん！棒を見つけたら踊り場の箱へ」"
+ },
+ "city.wave.h.d505.w": {
+  "ru": "Пахнет жжёным сахаром: Дайсуке варит пробную карамель перед ярмаркой. Слышно, как он ругается на кастрюлю по-японски и тут же извиняется перед ней.",
+  "en": "A smell of burnt sugar: Daisuke is boiling a test batch of caramel before the fair. You hear him swear at the pan in Japanese and then apologise to it.",
+  "ja": "焦がした砂糖のにおい。ダイスケが市の前に飴の試し煮をしている。鍋を日本語でののしり、すぐに鍋に謝るのが聞こえる。"
+ },
+ "city.wave.h.d505.f": {
+  "ru": "Тихо: по выходным Дайсуке на ярмарке, у одиннадцатого лотка. Ключ, говорят, под ковриком, но это неправда: под ковриком палочки.",
+  "en": "Quiet: at weekends Daisuke is at the fair, at stall eleven. They say the key is under the mat, but that isn't true: under the mat are sticks.",
+  "ja": "静か。週末、ダイスケは市の十一番の屋台にいる。鍵はマットの下だと言われているが嘘だ。マットの下にあるのは棒だ。"
+ },
+ "city.wave.h.d505.d": {
+  "ru": "Шелест страниц и тиканье. Дайсуке по будням читает библиотечные книги — вслух, медленно, будто пробует их на вкус.",
+  "en": "Pages turning and a clock ticking. On weekdays Daisuke reads library books, out loud and slowly, as if tasting them.",
+  "ja": "ページをめくる音と時計の音。平日のダイスケは図書館の本を、声に出してゆっくり、味わうように読む。"
+ },
+ "city.wave.h.d505.n": {
+  "ru": "Храп ровный, как прибой.",
+  "en": "A snore as even as the surf.",
+  "ja": "寄せる波のように規則正しいいびき。"
+ },
+ "city.wave.h.d704.1": {
+  "ru": "Табличка на четверых: «Оконкво — П., У., Э., Й.». Ниже мелом детской рукой: «Йост тоже живёт тут». Коврик стоптан до основы.",
+  "en": "A plate for four: \"Okonkwo: P., U., E., J.\" Below it, in chalk, a child's hand: \"Joost lives here too.\" The mat is worn to the weave.",
+  "ja": "四人分の表札。「オコンクォ：P・U・E・J」。その下にチョークで子どもの字。「ヨーストもここに住んでます」。マットは糸が見えるほどすり切れている。"
+ },
+ "city.wave.h.d704.m": {
+  "ru": "Урсула уже на ногах: шуршит спортивная сумка, хлопает холодильник. Она тренер, ей к семи в спортзал, а лифт она не признаёт.",
+  "en": "Ursula is already up: a sports bag rustles, the fridge door slaps. She's a coach, due at the gym by seven, and she doesn't believe in lifts.",
+  "ja": "ウルスラはもう起きている。スポーツバッグがかさかさ鳴り、冷蔵庫がばたんと閉まる。コーチの彼女は七時に体育館へ。エレベーターは認めていない。"
+ },
+ "city.wave.h.d704.s": {
+  "ru": "Утренний бой: «Где мой второй ботинок?» — «Этьен, вставай!» — «Йост, шапка!» Пётр, бариста, басит из ванной, что у него смена только днём.",
+  "en": "The morning battle: \"Where's my other shoe?\" \"Etienne, get up!\" \"Joost, your hat!\" Pyotr the barista rumbles from the bathroom that his shift isn't till the afternoon.",
+  "ja": "朝の戦い。「もう片方の靴は？」「エティエン、起きて！」「ヨースト、帽子！」バリスタのピョートルが、自分の勤務は昼からだと浴室から低い声で言う。"
+ },
+ "city.wave.h.d704.d": {
+  "ru": "Тихо: дети в школе, Урсула в спортзале. Только Пётр поёт под нос и мелет кофе вручную — пробует новую обжарку для кафе.",
+  "en": "Quiet: the children are at school, Ursula at the gym. Only Pyotr hums and grinds coffee by hand, trying a new roast for the café.",
+  "ja": "静か。子どもたちは学校、ウルスラは体育館。ピョートルだけが鼻歌を歌い、カフェ用の新しい焙煎を手で挽いて試している。"
+ },
+ "city.wave.h.d704.a": {
+  "ru": "Мяч стукается о стену с ритмом метронома: Йост вернулся из школы. Пётр уже ушёл на смену, и бить мяч некому запретить.",
+  "en": "A ball thumps the wall in metronome time: Joost is back from school. Pyotr has gone to his shift, and there is nobody to stop him.",
+  "ja": "メトロノームのような拍子でボールが壁に当たる。ヨーストが学校から帰ってきた。ピョートルはもう仕事に出ていて、止める人はいない。"
+ },
+ "city.wave.h.d704.e": {
+  "ru": "Ужинают поздно, когда Пётр приходит из кафе. Звякают тарелки, Урсула уже зевает, Этьен просит ещё полчаса — «у меня проект».",
+  "en": "They eat late, when Pyotr gets home from the café. Plates clink, Ursula is already yawning, Etienne asks for half an hour more: \"I've got a project.\"",
+  "ja": "夕食は遅い。ピョートルがカフェから帰ってからだ。皿が鳴り、ウルスラはもうあくびをし、エティエンは「課題があるから」とあと三十分ねだる。"
+ },
+ "city.wave.h.d704.n": {
+  "ru": "Все спят, кроме Этьена: из-под двери полоска света и очень тихая музыка в наушниках.",
+  "en": "Everyone asleep except Etienne: a strip of light under the door and very quiet music in headphones.",
+  "ja": "エティエン以外はみんな眠っている。ドアの下に光の筋、ヘッドホンからとても小さな音楽。"
+ },
+ "city.wave.h.d905.1": {
+  "ru": "Табличка: «Ф. Шарма». Под ней новая, блестящая: «Звонить долго. Я иду».",
+  "en": "A plate: \"F. Sharma\". Under it a new, shiny one: \"Ring for a long time. I'm coming.\"",
+  "ja": "表札。「F・シャルマ」。その下に新しく光る札。「長く鳴らしてください。いま行きます」"
+ },
+ "city.wave.h.d905.m": {
+  "ru": "Медленные шаги, стук палки, и снова шаги. Фемке восемьдесят пять, и она каждое утро обходит квартиру, как капитан палубу.",
+  "en": "Slow steps, the tap of a stick, and steps again. Femke is eighty-five and every morning she walks round her flat like a captain on deck.",
+  "ja": "ゆっくりした足音、杖の音、また足音。フェムケは八十五歳で、毎朝船長が甲板を見回るように部屋を一周する。"
+ },
+ "city.wave.h.d905.d": {
+  "ru": "Радио громко: театр у микрофона. Фемке не слышит, что слышно весь этаж, а весь этаж не против — постановка хорошая.",
+  "en": "The radio is loud: a play on air. Femke doesn't hear that the whole floor can hear it, and the whole floor doesn't mind: it's a good production.",
+  "ja": "ラジオの音が大きい。ラジオドラマだ。フェムケは階じゅうに聞こえていることに気づいていないが、階の誰も気にしない。いい芝居なのだ。"
+ },
+ "city.wave.h.d905.e": {
+  "ru": "Через стену играет виолончель из 9-06, и Фемке подпевает — не в лад, но очень довольно.",
+  "en": "Through the wall a cello plays in 9-06, and Femke sings along: off key, but very contentedly.",
+  "ja": "壁ごしに9-06のチェロが聞こえ、フェムケが一緒に歌っている。音は外れているが、とても満足そうだ。"
+ },
+ "city.wave.h.d905.n": {
+  "ru": "Тихо. На двери снаружи висит пакет с кефиром: соседи носят ей по утрам.",
+  "en": "Quiet. A bag with a bottle of kefir hangs on the outside handle: the neighbours bring it in the mornings.",
+  "ja": "静か。外のドアノブにケフィアの袋が下がっている。隣人たちが朝届けているのだ。"
+ },
+ "city.wave.h.d906.1": {
+  "ru": "Табличка: «Ж. и С. Маклауд». К ней скотчем приклеен листок нотной бумаги с одним тактом и подписью: «Не трогать, сохнет».",
+  "en": "A plate: \"Zh. and S. MacLeod\". Taped to it, a scrap of music paper with one bar on it and the words: \"Don't touch, it's drying.\"",
+  "ja": "表札。「Zh・と S・マクラウド」。そこに一小節だけ書いた五線紙がテープで貼られ、「さわらないで、乾かし中」とある。"
+ },
+ "city.wave.h.d906.m": {
+  "ru": "Солвейг ищет пенал, Жанар ищет смычок, обе находят не то. Хлопает дверь шкафа, смех.",
+  "en": "Solveig is looking for her pencil case, Zhanar for her bow; both find the wrong thing. A cupboard door bangs; laughter.",
+  "ja": "ソルヴェイグは筆箱を、ジャナルは弓を探し、ふたりとも違うものを見つける。戸棚が閉まり、笑い声。"
+ },
+ "city.wave.h.d906.d": {
+  "ru": "Одна и та же фраза на виолончели, раз двадцать подряд, каждый раз чуть иначе. Жанар учит что-то к концерту.",
+  "en": "The same phrase on the cello twenty times running, each time a little different. Zhanar is learning something for a concert.",
+  "ja": "チェロで同じフレーズが二十回、毎回少しずつ違う。ジャナルが演奏会のために何かをさらっている。"
+ },
+ "city.wave.h.d906.a": {
+  "ru": "Гаммы на виолончели, а поверх них — таблица умножения: Солвейг вернулась из школы и учит её в такт.",
+  "en": "Scales on the cello, and over them the times tables: Solveig is home from school and learning them in time.",
+  "ja": "チェロの音階、その上に九九。学校から帰ったソルヴェイグが、拍子に合わせて覚えている。"
+ },
+ "city.wave.h.d906.e": {
+  "ru": "Тихо играет пластинка. Жанар что-то пишет карандашом и стирает, пишет и стирает.",
+  "en": "A record plays quietly. Zhanar writes something in pencil and rubs it out, writes and rubs out.",
+  "ja": "レコードが静かに鳴っている。ジャナルが鉛筆で何か書いては消し、書いては消している。"
+ },
+ "city.wave.h.d906.n": {
+  "ru": "Тишина. Виолончель спит в футляре на площадке — дома ей тесно.",
+  "en": "Silence. The cello sleeps in its case on the landing: it's too cramped for it indoors.",
+  "ja": "静寂。チェロは踊り場のケースの中で眠っている。部屋の中では窮屈なのだ。"
+ },
+ "city.wave.h.dom.1": {
+  "ru": "Складной столик у двери 5-04, на нём коробка домино и тетрадь счёта. В столбике «Озолс» одни пятёрки, в столбике «Остальные» — прочерки.",
+  "en": "A folding table by the door of 5-04, a box of dominoes and a score book on it. In the column \"Ozols\" nothing but fives; in the column \"Everyone else\", dashes.",
+  "ja": "5-04のドアのそばの折りたたみ机。ドミノの箱と得点帳。「オゾルス」の欄は五ばかり、「その他」の欄は横線ばかり。"
+ },
+ "city.wave.h.dom.2": {
+  "ru": "На крышке коробки написано: «Зимний чемпионат Башни. Двор закрыт до весны — играем на пятом».",
+  "en": "On the box lid: \"Tower winter championship. The yard is closed till spring: we play on the fifth.\"",
+  "ja": "箱のふたに「塔の冬季選手権。春まで中庭は閉鎖、五階で対戦」。"
+ },
+ "city.wave.h.dom.3": {
+  "ru": "Одной костяшки не хватает — «шесть-шесть». Вместо неё в коробке пуговица с надписью «6:6» шариковой ручкой.",
+  "en": "One tile is missing, the double six. In its place in the box, a button with \"6:6\" on it in ballpoint.",
+  "ja": "牌がひとつ足りない。六のゾロ目だ。代わりにボールペンで「6:6」と書いたボタンが入っている。"
+ },
+ "city.wave.h.crate.d": {
+  "ru": "Ящик Дайсуке Берзиня у его двери: связки палочек, мешок сахара, банка красного красителя. На крышке: «Ярмарка. Лоток 11. Сб, вс».",
+  "en": "Daisuke Berzins's crate by his door: bundles of sticks, a sack of sugar, a jar of red colouring. On the lid: \"Fair. Stall 11. Sat, Sun.\"",
+  "ja": "ダイスケ・ベルジンシュのドアのそばの箱。棒の束、砂糖の袋、赤い色素の瓶。ふたに「市。十一番。土・日」。"
+ },
+ "city.wave.h.crate.w": {
+  "ru": "Ящик почти пуст: Дайсуке унёс всё на ярмарку. На дне три палочки и записка: «Кто взял четвёртую — верните к обеду».",
+  "en": "The crate is nearly empty: Daisuke has carried it all off to the fair. In the bottom three sticks and a note: \"Whoever took the fourth: back by lunch.\"",
+  "ja": "箱はほぼ空だ。ダイスケが全部市へ持っていった。底に棒が三本とメモ。「四本目を取った人、お昼までに返して」"
+ },
+ "city.wave.h.shoes.o": {
+  "ru": "Полка Оконкво: кроссовки сорок пятого размера, бутсы Этьена с засохшей землёй, красные сандалии Йоста, ласты. Самокат прислонён к стене и примотан к батарее велосипедным замком.",
+  "en": "The Okonkwos' rack: size-forty-five trainers, Etienne's football boots with dried earth on them, Joost's red sandals, flippers. The bike leans on the wall, locked to the radiator.",
+  "ja": "オコンクォ家の靴棚。四十五センチのスニーカー、土のこびりついたエティエンのスパイク、ヨーストの赤いサンダル、足ひれ。自転車は壁に立てかけられ、暖房管に鍵でつながれている。"
+ },
+ "city.wave.h.shoes.d": {
+  "ru": "Полка полупустая: все разошлись по школам и спортзалам. Остались только ласты и одна бутса — вторая, видимо, ушла в школу на Этьене.",
+  "en": "The rack is half empty: everyone has gone off to school and the gym. Only the flippers are left, and one football boot: the other has gone to school on Etienne, apparently.",
+  "ja": "靴棚は半分空だ。みんな学校や体育館へ出かけた。足ひれと片方のスパイクだけが残っている。もう片方はエティエンが履いて学校へ行ったらしい。"
+ },
+ "city.wave.h.bench.o": {
+  "ru": "Садовая скамейка у двери 7-05. На ней сидят, пока ждут лифт, и пока ждут, когда бабушка Малгожата откроет: дверь у неё и так открыта.",
+  "en": "A garden bench by the door of 7-05. People sit here waiting for the lift, and waiting for Grandma Malgorzata to open up: her door is open anyway.",
+  "ja": "7-05のドアのそばの庭用ベンチ。エレベーターを待つあいだ、そしてマウゴジャタおばあさんが開けてくれるのを待つあいだ、人はここに座る。どのみち彼女のドアは開いているのだが。"
+ },
+ "city.wave.h.bench.a": {
+  "ru": "На скамейке лежит связанный шарф с недовязанным концом. Скоро вернётся Рута из школы, и бабушка будет вязать дальше, а Рута — решать задачи.",
+  "en": "A knitted scarf with an unfinished end lies on the bench. Ruta will be back from school soon; grandmother will knit on, Ruta will do her sums.",
+  "ja": "ベンチの上に、端の編みかけのマフラー。もうすぐルタが学校から帰ってくる。おばあさんは続きを編み、ルタは計算問題を解く。"
+ },
+ "city.wave.h.chair9.1": {
+  "ru": "Стул Фемке Шармы стоит между лифтом и её дверью. Восемь шагов — и передышка. На сиденье подушечка с вышитым маяком.",
+  "en": "Femke Sharma's chair stands between the lift and her door. Eight steps, then a rest. On the seat, a cushion with a lighthouse embroidered on it.",
+  "ja": "エレベーターと自宅のドアのあいだに、フェムケ・シャルマの椅子。八歩歩いて一休み。座面には灯台を刺繍したクッション。"
+ },
+ "city.wave.h.cello.1": {
+  "ru": "Чёрный футляр виолончели у двери 9-06, на нём наклейки трёх филармоний и одна — «Солвейг, 2-й класс, отлично!».",
+  "en": "A black cello case by the door of 9-06, with the stickers of three concert halls on it and one more: \"Solveig, year 2, excellent!\"",
+  "ja": "9-06のドアのそばに黒いチェロケース。三つの楽団のステッカーと、もう一枚「ソルヴェイグ、二年生、たいへんよくできました！」。"
+ },
+ "city.wave.h.cello.e": {
+  "ru": "Футляр тёплый на ощупь, будто в нём кто-то только что играл.",
+  "en": "The case is warm to the touch, as if someone had just been playing.",
+  "ja": "ケースはさわると温かい。誰かがいま弾いていたかのようだ。"
+ },
+ "city.wave.mv.p.door": {
+  "ru": "E — постучать в открытую дверь",
+  "en": "E — knock on the open door",
+  "ja": "E：開いたドアをノックする"
+ },
+ "city.wave.mv.door.m": {
+  "ru": "«Открыто! — кричат из кухни. — У меня всегда открыто, а то Рута ключ теряет». Малгожата Виноградова, семьдесят шесть, жаворонок: на ногах с пяти.",
+  "en": "\"It's open!\" calls a voice from the kitchen. \"It's always open here, or Ruta loses her key.\" Malgorzata Vinogradova, seventy-six, a lark: up since five.",
+  "ja": "「開いてるよ！」と台所から声。「うちはいつも開いてるの。でないとルタが鍵をなくすから」マウゴジャタ・ヴィノグラードワ、七十六歳。早起きで、五時から起きている。"
+ },
+ "city.wave.mv.door.a": {
+  "ru": "«Заходи, только тихо: Рута уроки делает». Пахнет супом и сетью — морем и дёгтем.",
+  "en": "\"Come in, only quietly: Ruta is doing her homework.\" A smell of soup and of the net: sea and tar.",
+  "ja": "「お入り、静かにね。ルタが宿題をしてるから」スープと網のにおい。海とタールのにおい。"
+ },
+ "city.wave.mv.door.n": {
+  "ru": "Дверь приоткрыта, свет погашен. Из темноты: «Это кто там? А, свои. Спокойной ночи, закрой за собой — нет, не закрывай».",
+  "en": "The door is ajar, the light out. From the dark: \"Who's that? Oh, one of ours. Good night, shut it behind you... no, don't.\"",
+  "ja": "ドアは少し開き、明かりは消えている。暗がりから「誰？ああ、うちの人ね。おやすみ、閉めていって……いや、閉めないで」"
+ },
+ "city.wave.mv.chair.m": {
+  "ru": "Из кресла у окна видно море под волнистыми козырьками и баркасы у мола. Один из них — Рохана, сына. Малгожата узнаёт его по красной будке.",
+  "en": "From the armchair by the window you see the sea under the wavy sun-breakers and the boats by the mole. One of them is her son Rohan's. Malgorzata knows it by the red wheelhouse.",
+  "ja": "窓辺の肘掛け椅子から、波打つ日よけの下の海と、防波堤のそばの漁船が見える。そのひとつが息子ロハンの船だ。マウゴジャタは赤い操舵室で見分ける。"
+ },
+ "city.wave.mv.chair.d": {
+  "ru": "Солнце сквозь козырьки ложится на пол полосами. Кресло продавлено ровно по её форме, и тебе в нём тесновато.",
+  "en": "Sun through the sun-breakers lies in stripes on the floor. The armchair is sunk exactly to her shape, and a little tight for you.",
+  "ja": "日よけ越しの日差しが床に縞をつくる。肘掛け椅子は彼女の形どおりにくぼんでいて、少し窮屈だ。"
+ },
+ "city.wave.mv.chair.e": {
+  "ru": "Вечером в окне огни баркасов возвращаются по одному. Последний всегда Роханов.",
+  "en": "In the evening the boats' lights come home one by one in the window. The last one is always Rohan's.",
+  "ja": "夕方、窓の中で漁船の灯がひとつずつ帰ってくる。最後はいつもロハンの船だ。"
+ },
+ "city.wave.mv.chair.n": {
+  "ru": "Темно, только маяк ходит по стеклу раз в двенадцать секунд.",
+  "en": "Dark; only the lighthouse sweeps the glass every twelve seconds.",
+  "ja": "暗い。十二秒ごとに灯台の光が窓ガラスをなでるだけ。"
+ },
+ "city.wave.mv.chair.fog": {
+  "ru": "Туман лёг прямо на козырьки, моря нет. Малгожата говорит, что в туман сын ловит лучше всего, и никто не знает почему.",
+  "en": "Fog lies right on the sun-breakers; no sea. Malgorzata says her son catches best in fog, and nobody knows why.",
+  "ja": "霧が日よけの上に直接降りて、海が見えない。マウゴジャタは、息子は霧の日がいちばん獲れると言う。誰も理由を知らない。"
+ },
+ "city.wave.mv.p.net": {
+  "ru": "E — починить ячейку сети",
+  "en": "E — mend a mesh of the net",
+  "ja": "E：網の目をつくろう"
+ },
+ "city.wave.mv.net.1": {
+  "ru": "Зелёная сеть Рохана на раме. Игличка, узел, ещё узел. Малгожата смотрит из кухни: «Ячейку держи ровно, на палец. Рыба тоже не дура».",
+  "en": "Rohan's green net on the frame. The netting needle, a knot, another knot. Malgorzata watches from the kitchen: \"Keep the mesh even, a finger wide. Fish aren't fools either.\"",
+  "ja": "枠にかかったロハンの緑の網。網針、結び目、また結び目。マウゴジャタが台所から見ている。「目は指一本分、そろえてね。魚だってばかじゃないよ」"
+ },
+ "city.wave.mv.net.2": {
+  "ru": "Дыра размером с кулак — тюлень, говорит Малгожата. Ты зашиваешь её до половины, она — до конца, быстрее тебя втрое.",
+  "en": "A hole the size of a fist: a seal, says Malgorzata. You mend it halfway, she finishes it, three times as fast as you.",
+  "ja": "こぶし大の穴。アザラシだよ、とマウゴジャタ。あなたが半分つくろい、残りを彼女が三倍の速さで仕上げる。"
+ },
+ "city.wave.mv.net.3": {
+  "ru": "Сеть почти целая. «Хватит на сегодня, — говорит Малгожата. — Рохан и так не заметит, что я не одна шила. А Рута заметит».",
+  "en": "The net is nearly whole. \"Enough for today,\" says Malgorzata. \"Rohan won't notice I didn't sew it alone. Ruta will.\"",
+  "ja": "網はほとんど直った。「今日はもういいよ。ロハンは私ひとりで縫ったんじゃないって気づかないだろうけど、ルタは気づくね」"
+ },
+ "city.wave.mv.radio.m": {
+  "ru": "«Прогноз для рыбаков: ветер северо-западный, три-четыре балла, волна полметра». Малгожата кивает радио, как знакомому.",
+  "en": "\"Forecast for fishermen: wind north-westerly, force three to four, half-metre waves.\" Malgorzata nods to the radio as to an acquaintance.",
+  "ja": "「漁業向け予報。北西の風、風力三から四、波の高さ五十センチ」マウゴジャタは知り合いにするようにラジオにうなずく。"
+ },
+ "city.wave.mv.radio.d": {
+  "ru": "Концерт по заявкам. «Для Малгожаты с седьмого этажа от сына — „Рыбацкая“». Её заказывают каждую неделю, она каждый раз удивляется.",
+  "en": "A request programme. \"For Malgorzata on the seventh floor, from her son: 'The Fisherman's Song'.\" It's requested every week; every time she is surprised.",
+  "ja": "リクエスト番組。「七階のマウゴジャタさんへ、息子さんから『漁師の歌』」毎週リクエストされるが、彼女は毎回驚く。"
+ },
+ "city.wave.mv.radio.e": {
+  "ru": "Вечерние новости, потом тихий вальс. Под вальс она моет чашки.",
+  "en": "The evening news, then a quiet waltz. She washes the cups to the waltz.",
+  "ja": "夜のニュース、それから静かなワルツ。ワルツに合わせて彼女はカップを洗う。"
+ },
+ "city.wave.mv.radio.n": {
+  "ru": "Шипение между станциями, и далеко-далеко — маяк передаёт свои позывные.",
+  "en": "Hiss between stations, and far, far away a lighthouse sends its call sign.",
+  "ja": "局と局のあいだの雑音。そのずっと向こうで灯台が呼出符号を送っている。"
+ },
+ "city.wave.mv.win.d": {
+  "ru": "Окно открывается за козырёк, и прямо под рукой — белый бетон волны, тёплый от солнца. На нём сохнут три Рутиных камешка.",
+  "en": "The window opens out over the sun-breaker, and right under your hand is the white concrete of the wave, warm from the sun. Three of Ruta's pebbles are drying on it.",
+  "ja": "窓は日よけの外に開き、手の下に波の白いコンクリート。日に温まっている。その上でルタの小石が三つ乾いている。"
+ },
+ "city.wave.mv.win.n": {
+  "ru": "Ночной воздух пахнет водорослями. Внизу, на семь этажей ниже, гаснет витрина пекарни.",
+  "en": "The night air smells of seaweed. Seven floors down, the bakery window goes dark.",
+  "ja": "夜の空気は海藻のにおいがする。七階下で、パン屋のショーウィンドウの明かりが消える。"
+ },
+ "city.wave.mv.win.r": {
+  "ru": "Дождь стучит по козырьку, как по крыше баркаса. Малгожата: «Закрой, а то сеть намокнет».",
+  "en": "Rain drums on the sun-breaker like on a boat's roof. Malgorzata: \"Shut it, or the net will get wet.\"",
+  "ja": "雨が日よけを漁船の屋根のように叩く。マウゴジャタ「閉めて、網が濡れるから」。"
+ },
+ "city.wave.mv.note.1": {
+  "ru": "«Рута! Суп на плите, хлеб в бумаге. Сеть папину не трогай — я сама. Ба».",
+  "en": "\"Ruta! Soup on the stove, bread in the paper. Don't touch Papa's net, I'll do it. Gran.\"",
+  "ja": "「ルタへ。スープはこんろの上、パンは紙の中。パパの網はさわらないで、私がやるから。ばあ」"
+ },
+ "city.wave.mv.note.2": {
+  "ru": "«Ба, я наверху, у папы. Задачу про поезда решила, а про бассейн — нет. Постучи, когда суп. Р.»",
+  "en": "\"Gran, I'm upstairs at Papa's. Did the trains problem, not the swimming-pool one. Knock when there's soup. R.\"",
+  "ja": "「ばあへ。上のパパのところにいる。電車の問題はできた、プールの問題はまだ。スープができたらたたいて。ル」"
+ },
+ "city.wave.mv.note.3": {
+  "ru": "«Рохан, сеть будет к четвергу. Носки на батарее — твои. Не спорь. Мама».",
+  "en": "\"Rohan, the net will be ready by Thursday. The socks on the radiator are yours. Don't argue. Mum.\"",
+  "ja": "「ロハンへ。網は木曜までに。暖房の上の靴下はあなたの。文句言わないで。母」"
+ },
+ "city.wave.mv.note.4": {
+  "ru": "«Ушла за квасом к бочке. Кто придёт — чайник на плите, варенье в шкафу, сеть не трогать».",
+  "en": "\"Gone to the kvass barrel. Whoever comes: kettle on the stove, jam in the cupboard, don't touch the net.\"",
+  "ja": "「クワスの樽まで出かけた。来た人へ：やかんはこんろ、ジャムは戸棚、網はさわらないこと」"
+ },
+ "city.wave.mv.note.5": {
+  "ru": "«Ба, папа сказал — сеть лучше новой. Я сказала, что это я помогала. Р.»",
+  "en": "\"Gran, Papa says the net's better than new. I said I helped. R.\"",
+  "ja": "「ばあへ。パパが、網は新品よりいいって。私が手伝ったって言っといた。ル」"
+ },
+ "city.wave.mv.hw.o": {
+  "ru": "Рутина тетрадь в клетку, открыта на задаче: «Из бассейна вытекает…» Рядом нарисован баркас с красной будкой, а в баркасе — бассейн.",
+  "en": "Ruta's squared exercise book, open at a problem: \"Water flows out of a pool...\" Beside it, a drawing of a boat with a red wheelhouse, and in the boat, a pool.",
+  "ja": "ルタの方眼ノートが問題のページで開いている。「プールから水が流れ出て……」その横に赤い操舵室の漁船の絵。船の中にはプール。"
+ },
+ "city.wave.mv.hw.s": {
+  "ru": "Ранец на стуле пустой: Рута в школе. На столе только тетрадь по математике с бабушкиной пометкой карандашом: «Проверю вечером».",
+  "en": "The satchel on the chair is empty: Ruta is at school. On the table, just the maths book with Gran's pencilled note: \"I'll check it this evening.\"",
+  "ja": "椅子の上のかばんは空だ。ルタは学校にいる。机には算数のノートだけ。おばあさんの鉛筆書きで「夕方見ます」。"
+ },
+ "city.wave.mv.tea.d": {
+  "ru": "Малгожата ставит перед тобой чашку, не спрашивая: «Пей. С вареньем. Худой ты какой-то, как мой Рохан в шестнадцать».",
+  "en": "Malgorzata puts a cup in front of you without asking: \"Drink. With jam. You're thin somehow, like my Rohan at sixteen.\"",
+  "ja": "マウゴジャタは何も聞かずにカップを置く。「飲みなさい。ジャムと一緒に。なんだかやせてるね、十六のときのロハンみたい」"
+ },
+ "city.wave.mv.tea.n": {
+  "ru": "Стол накрыт на троих, хотя ужин давно прошёл: так у неё заведено с тех пор, как Рохан переехал этажом выше.",
+  "en": "The table is laid for three though supper is long over: that's how she has done it since Rohan moved one floor up.",
+  "ja": "夕食はとうに終わったのに、テーブルは三人分整えてある。ロハンが一階上に越してから、ずっとそうしている。"
+ },
+ "city.wave.mv.bed.1": {
+  "ru": "Кровать застелена туго, по-флотски, покрывало с якорями. На подушке лежит очешник. Чужая кровать — не для тебя.",
+  "en": "The bed is made tight, navy-fashion, a bedspread with anchors. A spectacles case lies on the pillow. Someone else's bed: not for you.",
+  "ja": "ベッドは海軍式にきっちり整えられ、錨柄のベッドカバー。枕の上に眼鏡ケース。人のベッドだ。あなたのではない。"
+ },
+ "city.wave.mv.photo.1": {
+  "ru": "Фото: молодая Малгожата в косынке на палубе сейнера, рядом широкоплечий мужчина и мальчик с рыбой больше себя.",
+  "en": "A photo: young Malgorzata in a headscarf on the deck of a seiner, a broad-shouldered man beside her and a boy holding a fish bigger than himself.",
+  "ja": "写真。スカーフ姿の若いマウゴジャタが巻き網漁船の甲板に立ち、横に肩幅の広い男と、自分より大きな魚を抱えた男の子。"
+ },
+ "city.wave.mv.photo.2": {
+  "ru": "На обороте: «„Надежда“, 1971. Виктор, Рохан и я. Рыба — Роханова, он так сказал».",
+  "en": "On the back: \"The Nadezhda, 1971. Viktor, Rohan and me. The fish is Rohan's, so he says.\"",
+  "ja": "裏に「ナジェージダ号、一九七一年。ヴィクトル、ロハン、私。魚はロハンのもの、本人いわく」。"
+ },
+ "city.wave.mv.p.pipe": {
+  "ru": "E — постучать по трубе три раза",
+  "en": "E — knock three times on the pipe",
+  "ja": "E：管を三回たたく"
+ },
+ "city.wave.mv.pipe.a": {
+  "ru": "Тук-тук-тук по стояку. Сверху, из 8-04, отвечают два быстрых стука, и через минуту на лестнице топот: Рута идёт обедать. Малгожата довольна: «Наш телеграф».",
+  "en": "Knock-knock-knock on the riser. From above, from 8-04, two quick knocks answer, and a minute later feet thunder on the stair: Ruta is coming down to eat. Malgorzata is pleased: \"Our telegraph.\"",
+  "ja": "立て管をトントントン。上の8-04から速いノックが二回返ってきて、一分後に階段をかけ下りる足音。ルタがごはんを食べに来る。マウゴジャタは満足そうだ。「うちの電信だよ」"
+ },
+ "city.wave.mv.pipe.s": {
+  "ru": "Тук-тук-тук. Сверху тишина: Рута в школе, Рохан в море или спит после моря. Малгожата: «Не стучи зря, труба всё помнит».",
+  "en": "Knock-knock-knock. Silence above: Ruta is at school, Rohan at sea or asleep after it. Malgorzata: \"Don't knock for nothing, the pipe remembers everything.\"",
+  "ja": "トントントン。上は静かだ。ルタは学校、ロハンは海か、海から戻って眠っている。マウゴジャタ「むやみにたたかないの。管は全部覚えてるんだから」"
+ },
+ "city.wave.mv.pipe.m": {
+  "ru": "Тук-тук-тук. Сверху один долгий стук: Рохан уже ушёл в море, а это Рута — «слышу, сплю». Ба качает головой.",
+  "en": "Knock-knock-knock. One long knock from above: Rohan has already gone to sea, and that's Ruta: \"heard you, asleep\". Gran shakes her head.",
+  "ja": "トントントン。上から長いノックが一回。ロハンはもう海へ出た。これはルタだ。「聞こえた、寝てる」。おばあさんは首を振る。"
+ },
+ "city.wave.mv.pipe.n": {
+  "ru": "Ты заносишь руку, и Малгожата перехватывает её: «Ночью — ни-ни. У Рохана подъём в полпятого».",
+  "en": "You raise your hand and Malgorzata catches it: \"Not at night, never. Rohan is up at half past four.\"",
+  "ja": "手を上げると、マウゴジャタがその手を止める。「夜はだめ。ロハンは四時半起きなんだから」"
+ },
+ "city.wave.mv.jars.1": {
+  "ru": "Ящик банок на столе у окна кухни: солёная салака, варенье из морошки, и одна банка подписана «Не моё — Ф. Шарма, 9-05». Её тоже кормят.",
+  "en": "A crate of jars on the table by the kitchen window: salted herring, cloudberry jam, and one jar labelled \"Not mine: F. Sharma, 9-05\". She feeds her too.",
+  "ja": "台所の窓辺の机にびんの箱。塩漬けニシン、ホロムイイチゴのジャム、そして一本に「私のではない：F・シャルマ、9-05」のラベル。あの人にも食べさせているのだ。"
+ },
+ "quest.wave_net.title": {
+  "ru": "Наш телеграф",
+  "en": "Our telegraph",
+  "ja": "うちの電信"
+ },
+ "quest.wave_net.desc": {
+  "ru": "В Башне-Волне на седьмом этаже всегда открыта дверь 7-05: там живёт Малгожата Виноградова. Её сын-рыбак и внучка живут этажом выше, а сеть сына лежит у неё на раме с дырой от тюленя.",
+  "en": "On the seventh floor of the Wave Tower the door of 7-05 is always open: Malgorzata Vinogradova lives there. Her fisherman son and her granddaughter live one floor up, and her son's net hangs on her frame with a hole a seal made.",
+  "ja": "波の塔の七階、7-05のドアはいつも開いている。マウゴジャタ・ヴィノグラードワの住まいだ。漁師の息子と孫娘は一階上に住み、息子の網はアザラシの開けた穴のまま彼女の枠にかかっている。"
+ },
+ "quest.wave_net.note.log": {
+  "ru": "Лифт в среднем вестибюле Башни-Волны ходит на седьмой. Дверь 7-05 открыта, на круглом столе записка.",
+  "en": "The lift in the Wave Tower's middle lobby goes to the seventh. The door of 7-05 is open; there's a note on the round table.",
+  "ja": "波の塔の真ん中のロビーのエレベーターは七階に止まる。7-05のドアは開いていて、丸テーブルにメモがある。"
+ },
+ "quest.wave_net.read.obj": {
+  "ru": "Прочесть записку на столе в квартире 7-05",
+  "en": "Read the note on the table in flat 7-05",
+  "ja": "7-05号室のテーブルのメモを読む"
+ },
+ "quest.wave_net.net.log": {
+  "ru": "Малгожата чинит сыну сеть и проверяет Рутины уроки. Помогу с сетью и загляну в тетрадь.",
+  "en": "Malgorzata is mending her son's net and checking Ruta's homework. I'll help with the net and have a look at the exercise book.",
+  "ja": "マウゴジャタは息子の網をつくろい、ルタの宿題を見ている。網を手伝って、ノートものぞいてみよう。"
+ },
+ "quest.wave_net.mend.obj": {
+  "ru": "Починить ячейку сети на раме у окна",
+  "en": "Mend a mesh of the net on the frame by the window",
+  "ja": "窓辺の枠で網の目をつくろう"
+ },
+ "quest.wave_net.homework.obj": {
+  "ru": "Посмотреть Рутину тетрадь на столе",
+  "en": "Look at Ruta's exercise book on the table",
+  "ja": "テーブルのルタのノートを見る"
+ },
+ "quest.wave_net.pipe.log": {
+  "ru": "Суп готов. Рута наверху, в 8-04: её зовут не по телефону, а по трубе — три раза по стояку в углу кухни. Только после двух, когда она дома и не спит.",
+  "en": "The soup is ready. Ruta is upstairs in 8-04, and she is called not by telephone but by the pipe: three knocks on the riser in the kitchen corner. Only after two, when she's home and awake.",
+  "ja": "スープができた。ルタは上の8-04にいる。呼ぶのは電話ではなく管だ。台所の隅の立て管を三回。二時過ぎ、家にいて起きているときだけ。"
+ },
+ "quest.wave_net.knock.obj": {
+  "ru": "Постучать три раза по трубе в углу кухни",
+  "en": "Knock three times on the pipe in the kitchen corner",
+  "ja": "台所の隅の管を三回たたく"
+ },
+ "quest.wave_net.done": {
+  "ru": "Рута прибежала через минуту, в тапках, с задачей про бассейн. Решили втроём. Малгожата завернула мне пирог в газету и налила чаю в банку: «Это тебе за сеть. А за задачу — Руте».",
+  "en": "Ruta came running a minute later, in slippers, with the swimming-pool problem. The three of us solved it. Malgorzata wrapped a pie in newspaper for me and poured tea into a jar: \"That's for the net. For the sum, Ruta gets the credit.\"",
+  "ja": "一分後、ルタがスリッパのままプールの問題を持って駆けこんできた。三人で解いた。マウゴジャタは新聞紙でパイを包み、びんにお茶を注いでくれた。「これは網のお礼。問題のほうはルタの手柄」"
+ },
+ "city.wave.mv.p.radio": {
+  "ru": "E — покрутить ручку радио",
+  "en": "E — turn the radio's knob",
+  "ja": "E：ラジオのつまみを回す"
+ },
+ "city.wave.h.pram.1": {
+  "ru": "Зелёная коляска без ребёнка у стола вахтёра. На ручке табличка: «Коляска дома. Для посылок. Вернуть к лифту».",
+  "en": "A green pram with no baby in it by the porter's desk. A tag on the handle: \"The house pram. For parcels. Return to the lift.\"",
+  "ja": "守衛の机のそばに、赤ん坊のいない緑の乳母車。持ち手に札。「建物の乳母車。小包用。エレベーターの前に戻すこと」"
+ },
+ "city.wave.h.pram.2": {
+  "ru": "В коляске сегодня ведро картошки, свёрток из «Ткани» и пластинка в конверте с надписью «9-06, осторожно».",
+  "en": "Today the pram holds a bucket of potatoes, a parcel from the fabric shop and a record in a sleeve marked \"9-06, careful\".",
+  "ja": "今日の乳母車には、じゃがいものバケツ、生地屋の包み、「9-06、取扱注意」と書いた袋入りのレコード。"
+ },
+ "city.wave.h.pram.3": {
+  "ru": "Коляска пуста, только на дне рыбья чешуя и записка: «Рохан! Сеть не в коляску!»",
+  "en": "The pram is empty, only fish scales on the bottom and a note: \"Rohan! Not the net in the pram!\"",
+  "ja": "乳母車は空で、底に魚のうろこと、メモ。「ロハン！網を乳母車に入れないで！」"
+ },
+ "city.wave.h.bike.o": {
+  "ru": "Синий велосипед прислонён к стене у почтовых ящиков, на багажнике проволочная корзина для батонов. Звонок заклеен: чтобы дети не звонили.",
+  "en": "A blue bicycle leans on the wall by the letter boxes, a wire basket for loaves on the carrier. The bell is taped over, so the children won't ring it.",
+  "ja": "郵便受けのそばの壁に青い自転車。荷台にはパン用の針金かご。子どもが鳴らさないよう、ベルにはテープが貼ってある。"
+ },
+ "city.wave.h.bike.d": {
+  "ru": "Велосипед на месте, а значит, хозяин сегодня пошёл пешком. На седле записка от вахтёра: «Не в проходе!»",
+  "en": "The bike is here, so its owner went on foot today. On the saddle, a note from the porter: \"Not in the gangway!\"",
+  "ja": "自転車がある。持ち主は今日は歩いて出かけたのだ。サドルに守衛のメモ。「通路に置かないこと！」"
+ },
+ "city.wave.dev.lobby": {
+  "ru": "Башня-Волна: средний вестибюль и лифт",
+  "en": "Wave Tower: the middle lobby and the lift",
+  "ja": "波の塔：真ん中のロビーとエレベーター"
+ },
+ "city.wave.dev.l5": {
+  "ru": "Башня-Волна: площадка 5-го этажа",
+  "en": "Wave Tower: the 5th-floor landing",
+  "ja": "波の塔：5階の踊り場"
+ },
+ "city.wave.dev.l7": {
+  "ru": "Башня-Волна: площадка 7-го этажа",
+  "en": "Wave Tower: the 7th-floor landing",
+  "ja": "波の塔：7階の踊り場"
+ },
+ "city.wave.dev.l9": {
+  "ru": "Башня-Волна: площадка 9-го этажа",
+  "en": "Wave Tower: the 9th-floor landing",
+  "ja": "波の塔：9階の踊り場"
+ },
+ "city.wave.dev.flat": {
+  "ru": "Башня-Волна: квартира 7-05 (Малгожата Виноградова)",
+  "en": "Wave Tower: flat 7-05 (Malgorzata Vinogradova)",
+  "ja": "波の塔：7-05号室（マウゴジャタ・ヴィノグラードワ）"
+ },
+ "city.wave.mv.pipe.w": {
+  "ru": "Тук-тук-тук. Сверху в ответ один сонный стук: по выходным Рута спит до обеда. «После двух, — говорит Малгожата. — Раньше её и пушкой не поднять».",
+  "en": "Knock-knock-knock. One sleepy knock comes back from above: at weekends Ruta sleeps till lunch. \"After two,\" says Malgorzata. \"Before that not even a cannon would wake her.\"",
+  "ja": "トントントン。上から眠そうなノックが一回だけ返ってくる。週末のルタはお昼まで寝ている。「二時を過ぎてからね」とマウゴジャタ。「その前は大砲を撃っても起きないよ」"
+ },
+ "city.lift.wave.s8": {
+  "ru": "8-й этаж",
+  "en": "8th floor",
+  "ja": "8階"
+ },
+ "city.wave.dev.l8": {
+  "ru": "Башня-Волна: площадка 8-го этажа",
+  "en": "Wave Tower: the 8th-floor landing",
+  "ja": "波の塔：8階の踊り場"
+ },
+ "city.wave.dev.flat8": {
+  "ru": "Башня-Волна: квартира 8-04 (Рохан и Рута)",
+  "en": "Wave Tower: flat 8-04 (Rohan and Ruta)",
+  "ja": "波の塔：8-04号室（ロハンとルタ）"
+ },
+ "city.wave.h.p.hop": {
+  "ru": "E — попрыгать по классикам",
+  "en": "E — hop the hopscotch",
+  "ja": "E：石けりをする"
+ },
+ "city.wave.h.rods.1": {
+  "ru": "Четыре удочки в стойке у открытой двери 8-04, катушки вытерты насухо. На ручке самой короткой выцарапано «РУТА».",
+  "en": "Four rods in a rack by the open door of 8-04, the reels wiped dry. The shortest has RUTA scratched into its grip.",
+  "ja": "8-04の開いたドアのそばに釣り竿が四本、リールはきれいに拭いてある。いちばん短い竿のグリップに「ルタ」と刻んである。"
+ },
+ "city.wave.h.rods.sun": {
+  "ru": "В стойке пусто на одно место: короткой удочки нет. Воскресенье, Рохан с Рутой на пирсе.",
+  "en": "One gap in the rack: the short rod is gone. Sunday: Rohan and Ruta are down on the pier.",
+  "ja": "竿立てに一本ぶんの空き。短い竿がない。日曜日、ロハンとルタは桟橋にいる。"
+ },
+ "city.wave.h.hop.1": {
+  "ru": "Классики мелом от лифта до лестницы, в последней клетке написано «НЕБО». Я прыгаю до неба на одной ноге и не заступаю.",
+  "en": "Chalk hopscotch from the lift to the stair door, the last square says SKY. I hop to the sky on one foot and don't step on a line.",
+  "ja": "エレベーターから階段まで、チョークの石けり。最後のマスには「そら」。片足でそらまで跳び、線を踏まなかった。"
+ },
+ "city.wave.h.hop.a": {
+  "ru": "Мел свежий: Рута уже вернулась из школы. Из 8-04 кричат: «Не на седьмой клетке! Там пропасть!»",
+  "en": "The chalk is fresh: Ruta is back from school. A shout from 8-04: \"Not square seven! That's the abyss!\"",
+  "ja": "チョークがまだ新しい。ルタが学校から帰っている。8-04から声。「七番はだめ！そこは谷底！」"
+ },
+ "city.wave.rh.p.door": {
+  "ru": "E — заглянуть в 8-04",
+  "en": "E — look into 8-04",
+  "ja": "E：8-04をのぞく"
+ },
+ "city.wave.rh.door.m": {
+  "ru": "Дверь 8-04 открыта, подпёрта резиновым сапогом. Рохан в море с рассвета, Рута в школе; квартира пахнет солью и ольховым дымом.",
+  "en": "The door of 8-04 stands open, propped with a rubber boot. Rohan has been at sea since dawn, Ruta is at school; the flat smells of salt and alder smoke.",
+  "ja": "8-04のドアはゴム長靴で押さえて開けてある。ロハンは夜明けから海、ルタは学校。部屋は塩とハンノキの煙のにおい。"
+ },
+ "city.wave.rh.door.a": {
+  "ru": "Дверь открыта. Внутри Рута что-то рисует и поёт, не попадая в радио. «Папа скоро! Заходите, только не на седьмую клетку».",
+  "en": "The door is open. Inside Ruta is drawing and singing, never quite with the radio. \"Dad's nearly back! Come in, just not on square seven.\"",
+  "ja": "ドアは開いている。中でルタが絵を描きながら、ラジオと少しずれて歌っている。「パパもうすぐ帰る！どうぞ、七番のマスだけはだめ」"
+ },
+ "city.wave.rh.door.n": {
+  "ru": "Дверь открыта на ширину ладони. Рохан спит рано: в четыре ему в море. Из глубины — тихое радио с прогнозом для судов.",
+  "en": "The door is open a hand's width. Rohan goes to bed early: he's at sea by four. From inside, a quiet radio reads the shipping forecast.",
+  "ja": "ドアは手のひら一枚ぶん開いている。ロハンは早寝だ、四時には海に出る。奥から小さく船舶向けの天気予報。"
+ },
+ "city.wave.rh.oil.wet": {
+  "ru": "Две жёлтые робы на крючках ещё мокрые, с подола капает в поддон. Сапоги стоят в лужице, на голенище налипла чешуя. Рохан сегодня был в море.",
+  "en": "Two yellow oilskins on the pegs, still wet, dripping into the tray. The boots stand in a puddle, fish scales stuck to the legs. Rohan was at sea today.",
+  "ja": "フックに黄色い合羽が二着、まだ濡れて受け皿にしずくが落ちる。長靴は水たまりに立ち、すねに魚のうろこ。ロハンは今日、海に出ていた。"
+ },
+ "city.wave.rh.oil.out": {
+  "ru": "На крючках одна роба, сухая и жёсткая: вторая сейчас на Рохане, в море. Поддон сухой, одна пара сапог ушла.",
+  "en": "One oilskin on the pegs, dry and stiff: the other is on Rohan, out at sea. The tray is dry; one pair of boots is gone.",
+  "ja": "フックには合羽が一着、乾いてこわばっている。もう一着はいまロハンが海で着ている。受け皿は乾き、長靴が一足ない。"
+ },
+ "city.wave.rh.oil.sun": {
+  "ru": "Воскресенье: обе робы сухие, сапоги вымыты и стоят носками к двери. В воскресенье море отдыхает от Рохана.",
+  "en": "Sunday: both oilskins dry, the boots washed and standing toes to the door. On Sundays the sea gets a rest from Rohan.",
+  "ja": "日曜日。合羽は二着とも乾き、洗った長靴はつま先をドアに向けている。日曜は海がロハンから休む日。"
+ },
+ "city.wave.rh.oil.rain": {
+  "ru": "Дождь: с робы течёт ручьём, под поддон подложена газета. На газете Рута нарисовала кита.",
+  "en": "Rain: water runs off the oilskin, a newspaper laid under the tray. Ruta has drawn a whale on the newspaper.",
+  "ja": "雨。合羽から水が流れ、受け皿の下に新聞紙。新聞紙にルタがクジラを描いている。"
+ },
+ "city.wave.rh.tide.mon": {
+  "ru": "Таблица приливов из конторы порта. Понедельник обведён красным: полная вода 6:10 и 18:32. Рукой Рохана: «выход 4:30».",
+  "en": "The harbour office's tide table. Monday ringed in red: high water 6:10 and 18:32. In Rohan's hand: \"out 4:30\".",
+  "ja": "港務所の潮見表。月曜日に赤い丸。満潮6:10と18:32。ロハンの字で「出港4:30」。"
+ },
+ "city.wave.rh.tide.tue": {
+  "ru": "Вторник обведён: полная вода 6:48 и 19:10. Приписка: «треска у Банки, если ветер с берега».",
+  "en": "Tuesday ringed: high water 6:48 and 19:10. A note: \"cod off the Bank if the wind's offshore\".",
+  "ja": "火曜日に丸。満潮6:48と19:10。書きこみ「陸風ならバンク沖でタラ」。"
+ },
+ "city.wave.rh.tide.wed": {
+  "ru": "Среда: полная вода 7:25 и 19:51. Рута дописала карандашом: «контрольная по математике!!!»",
+  "en": "Wednesday: high water 7:25 and 19:51. Ruta has added in pencil: \"maths test!!!\"",
+  "ja": "水曜日。満潮7:25と19:51。ルタが鉛筆で「算数のテスト！！！」"
+ },
+ "city.wave.rh.tide.thu": {
+  "ru": "Четверг: полная вода 8:04 и 20:30. Внизу: «маме сетку отнести — дыра от тюленя».",
+  "en": "Thursday: high water 8:04 and 20:30. Below: \"take the net down to Mum: seal hole\".",
+  "ja": "木曜日。満潮8:04と20:30。下に「網を母さんへ。アザラシの穴」"
+ },
+ "city.wave.rh.tide.fri": {
+  "ru": "Пятница: полная вода 8:47 и 21:13. Обведено дважды: «коптить на выходные».",
+  "en": "Friday: high water 8:47 and 21:13. Ringed twice: \"smoke for the weekend\".",
+  "ja": "金曜日。満潮8:47と21:13。二重丸で「週末用に燻す」"
+ },
+ "city.wave.rh.tide.sat": {
+  "ru": "Суббота: полная вода 9:35 и 22:02. «Короткий выход, к обеду дома. Ярмарка на набережной — Руте яблоко».",
+  "en": "Saturday: high water 9:35 and 22:02. \"Short trip, home by lunch. The fair on the promenade: an apple for Ruta.\"",
+  "ja": "土曜日。満潮9:35と22:02。「短く出て昼には帰る。遊歩道の市、ルタにりんご飴」"
+ },
+ "city.wave.rh.tide.sun": {
+  "ru": "Воскресенье: полная вода 10:28 и 22:57. Вместо пометки нарисованы две удочки и солнце.",
+  "en": "Sunday: high water 10:28 and 22:57. Instead of a note, two fishing rods and a sun are drawn.",
+  "ja": "日曜日。満潮10:28と22:57。書きこみの代わりに、釣り竿二本と太陽の絵。"
+ },
+ "city.wave.rh.p.smoker": {
+  "ru": "E — подкинуть ольховой щепы в коптильню",
+  "en": "E — feed alder chips to the smoker",
+  "ja": "E：燻製器にハンノキのチップをくべる"
+ },
+ "city.wave.rh.smoke.1": {
+  "ru": "Я подкидываю горсть ольховой щепы, прикрываю заслонку. Дым идёт ровно, синеватый. Рохан с дивана: «Вот так. Сильнее не надо — рыба не любит спешки».",
+  "en": "I throw in a handful of alder chips and half-close the damper. The smoke runs steady and bluish. Rohan, from the sofa: \"That's it. No more: fish don't like to be hurried.\"",
+  "ja": "ハンノキのチップをひとつかみくべ、ダンパーを半分閉める。煙は青みがかって静かに上る。ソファからロハン。「それでいい。それ以上はだめだ、魚は急かされるのが嫌いでね」"
+ },
+ "city.wave.rh.smoke.2": {
+  "ru": "В коптильне на решётке скумбрия, золотится. Рута дежурит с часами: «Ещё двадцать минут. Я считаю».",
+  "en": "Mackerel on the rack in the smoker, turning gold. Ruta keeps watch with a clock: \"Twenty more minutes. I'm counting.\"",
+  "ja": "燻製器の網の上でサバが金色になっていく。ルタが時計を持って見張る。「あと二十分。数えてるから」"
+ },
+ "city.wave.rh.smoke.3": {
+  "ru": "Пока коптится, Рохан рассказывает про сеть: «Мамина ячейка или ваша? Не отличить. Это комплимент».",
+  "en": "While it smokes, Rohan talks about the net: \"Mum's mesh or yours? Can't tell them apart. That's a compliment.\"",
+  "ja": "燻している間、ロハンが網の話をする。「母さんの目か、あなたの目か。見分けがつかない。褒めてるんだよ」"
+ },
+ "city.wave.rh.smoke.cold": {
+  "ru": "Коптильня холодная, решётка вымыта. Рохан коптит вечером, после моря, когда ветер с берега уносит дым от окон.",
+  "en": "The smoker is cold, the rack scrubbed. Rohan smokes in the evening, after the sea, when the land wind carries the smoke away from the windows.",
+  "ja": "燻製器は冷たく、網は洗ってある。ロハンが燻すのは夕方、海から戻って、陸風が煙を窓から運んでいく時だ。"
+ },
+ "city.wave.rh.board.a": {
+  "ru": "На разделочной доске сегодняшний улов: две скумбрии, камбала. Нож вытерт и положен лезвием от края — Рута рядом ходит.",
+  "en": "Today's catch on the gutting board: two mackerel and a flounder. The knife wiped and laid blade-in: Ruta walks past here.",
+  "ja": "さばき板に今日の獲物。サバ二匹とカレイ一枚。包丁は拭いて刃を内側に向けて置いてある。ルタがそばを通るから。"
+ },
+ "city.wave.rh.board.o": {
+  "ru": "Доска выскоблена добела, под ней ведро. На краю зарубки: столько рыб в лучший день. Зарубок двадцать семь.",
+  "en": "The board is scrubbed white, a bucket under it. Notches along the edge: the fish of the best day. Twenty-seven notches.",
+  "ja": "板は真っ白にこすってあり、下にバケツ。縁に刻み目。一番よかった日の魚の数。二十七本。"
+ },
+ "city.wave.rh.win.d": {
+  "ru": "С балкона видно гавань и красный буй у выхода. Рохан показывает свою лодку: третья от маяка, с зелёной рубкой.",
+  "en": "From the balcony: the harbour and the red buoy at its mouth. Rohan points out his boat: third from the lighthouse, green wheelhouse.",
+  "ja": "バルコニーから港と出口の赤いブイが見える。ロハンが自分の船を指す。灯台から三番目、緑の操舵室。"
+ },
+ "city.wave.rh.win.n": {
+  "ru": "Ночью с балкона видно только маяк и огни лодок у Банки. Рохан считает их, как овец.",
+  "en": "At night the balcony shows only the lighthouse and the boats' lights off the Bank. Rohan counts them like sheep.",
+  "ja": "夜のバルコニーからは灯台と、バンク沖の船の灯りだけ。ロハンはそれを羊のように数える。"
+ },
+ "city.wave.rh.win.r": {
+  "ru": "Дождь хлещет по балкону, коптильня накрыта мешком. «В такой день море моё, а не я его», — говорит Рохан.",
+  "en": "Rain lashes the balcony, the smoker under a sack. \"On a day like this the sea owns me, not the other way,\" says Rohan.",
+  "ja": "雨がバルコニーをたたき、燻製器には袋がかぶせてある。「こんな日は、俺が海を持つんじゃない、海が俺を持つ」とロハン。"
+ },
+ "city.wave.rh.sofa.1": {
+  "ru": "Диван Рохана: подушка, шерстяное одеяло, сложенное по-корабельному. Кровать он отдал Руте. Чужая постель — не для меня.",
+  "en": "Rohan's sofa: a pillow and a wool blanket folded ship-fashion. He gave the bed to Ruta. Someone else's bed: not for me.",
+  "ja": "ロハンのソファ。枕と、船乗り式にたたんだ毛布。ベッドはルタにゆずった。人の寝床だ、わたしのではない。"
+ },
+ "city.wave.rh.bed.1": {
+  "ru": "Кровать Руты: синее покрывало, на подушке вязаный тюлень с заплаткой. Чужая кровать — не для меня.",
+  "en": "Ruta's bed: a blue bedspread, a knitted seal with a patch on the pillow. Someone else's bed: not for me.",
+  "ja": "ルタのベッド。青いベッドカバー、枕の上につぎはぎの編みぐるみのアザラシ。人のベッドだ、わたしのではない。"
+ },
+ "city.wave.rh.note.1": {
+  "ru": "Записка на столике: «Рута! Суп у бабушки в два. Шапку. Папа».",
+  "en": "A note on the table: \"Ruta! Soup at Gran's at two. Hat. Dad.\"",
+  "ja": "テーブルのメモ。「ルタ！二時におばあちゃんのとこでスープ。帽子。パパ」"
+ },
+ "city.wave.rh.note.2": {
+  "ru": "Записка: «Папа, я взяла короткую удочку на пирс с Йостом. Вернусь до темноты. Р.» Ниже: «Хорошо. П.»",
+  "en": "A note: \"Dad, took the short rod to the pier with Joost. Back before dark. R.\" Below: \"Fine. D.\"",
+  "ja": "メモ。「パパ、短い竿でヨーストと桟橋に行ってくる。暗くなる前に帰る。ル」その下に「よし。パ」"
+ },
+ "city.wave.rh.note.3": {
+  "ru": "Записка: «Рута, коптильню не трогать. Бабушке отнеси две рыбы, в газете. Папа». Нарисована рыба с усами.",
+  "en": "A note: \"Ruta, don't touch the smoker. Take Gran two fish, in newspaper. Dad.\" A fish with a moustache is drawn on it.",
+  "ja": "メモ。「ルタ、燻製器にさわらない。おばあちゃんに魚二匹、新聞紙で。パパ」ひげのある魚の絵。"
+ },
+ "city.wave.rh.note.4": {
+  "ru": "Записка: «Папа, задачу про бассейн решили втроём. Бабушка говорит, ты в моём возрасте не умел. Р.»",
+  "en": "A note: \"Dad, the swimming-pool problem: three of us solved it. Gran says you couldn't at my age. R.\"",
+  "ja": "メモ。「パパ、プールの問題は三人で解いたよ。おばあちゃんが、パパは私の年ではできなかったって。ル」"
+ },
+ "city.wave.rh.draw.1": {
+  "ru": "Рисунки Руты над столом. Лодка с зелёной рубкой, на борту — огромный папа и рыба больше лодки.",
+  "en": "Ruta's drawings over her desk. A boat with a green wheelhouse, on deck an enormous Dad and a fish bigger than the boat.",
+  "ja": "机の上のルタの絵。緑の操舵室の船、甲板には巨大なパパと、船より大きな魚。"
+ },
+ "city.wave.rh.draw.2": {
+  "ru": "Солнце садится в море, а Башня-Волна изогнута, как настоящая волна. На восьмом этаже окно с крестиком: «мы».",
+  "en": "The sun setting into the sea and the Wave Tower curved like a real wave. A window on the eighth floor marked with a cross: \"us\".",
+  "ja": "海に沈む夕日と、本物の波のように曲がった波の塔。八階の窓にばつ印、「わたしたち」。"
+ },
+ "city.wave.rh.draw.3": {
+  "ru": "Бабушка за рамой с сетью, а внизу подпись: «Бабушка чинит дыру от тюленя. Тюлень не виноват».",
+  "en": "Gran at her frame with the net, and a caption: \"Gran mending the seal hole. The seal is not to blame.\"",
+  "ja": "枠で網をつくろうおばあちゃん。下に「おばあちゃんがアザラシの穴をなおす。アザラシは悪くない」"
+ },
+ "city.wave.rh.desk.s": {
+  "ru": "Стол Руты прибран: портфель с ней в школе. Остались краски и учебник природоведения с закладкой на «Ластоногих».",
+  "en": "Ruta's desk is tidy: her satchel is at school with her. Left behind: paints and a nature-study book bookmarked at \"Pinnipeds\".",
+  "ja": "ルタの机は片づいている。かばんは彼女と学校へ。絵の具と、「鰭脚類」にしおりをはさんだ理科の本が残っている。"
+ },
+ "city.wave.rh.desk.o": {
+  "ru": "На столе Руты тетради, краски в банках, недорисованный кит. В углу расписание уроков, где физкультура обведена сердечком.",
+  "en": "On Ruta's desk: exercise books, paint jars, a half-drawn whale. In the corner, her timetable, PE circled with a heart.",
+  "ja": "ルタの机にノート、びんの絵の具、描きかけのクジラ。隅の時間割では、体育がハートで囲んである。"
+ },
+ "city.wave.rh.photo.1": {
+  "ru": "Фото: Малгожата, Рохан и маленькая Рута на пирсе, втроём держат треску размером с Руту.",
+  "en": "A photo: Malgorzata, Rohan and a small Ruta on the pier, the three of them holding a cod as big as Ruta.",
+  "ja": "写真。桟橋のマウゴジャタ、ロハン、小さなルタ。三人でルタと同じくらいのタラを抱えている。"
+ },
+ "city.wave.rh.photo.2": {
+  "ru": "На обороте бабушкиной рукой: «Первая рыба Руты. Тащили всем домом».",
+  "en": "On the back, in Gran's hand: \"Ruta's first fish. The whole house pulled.\"",
+  "ja": "裏におばあちゃんの字。「ルタの初めての魚。家じゅうで引いた」"
+ },
+ "city.wave.rh.p.pipe": {
+  "ru": "E — стукнуть по трубе два раза",
+  "en": "E — knock twice on the pipe",
+  "ja": "E：管を二回たたく"
+ },
+ "city.wave.rh.pipe.m": {
+  "ru": "Тук-тук по стояку. Снизу, из 7-05, один стук: «занята». Утром Малгожата чинит сеть и с телеграфом не разговаривает.",
+  "en": "Knock-knock on the riser. From below, from 7-05, a single knock: \"busy\". In the morning Malgorzata mends the net and doesn't talk to the telegraph.",
+  "ja": "立て管をトントン。下の7-05から一回だけ。「手がはなせない」。朝のマウゴジャタは網をつくろっていて、電信には出ない。"
+ },
+ "city.wave.rh.pipe.a": {
+  "ru": "Тук-тук по стояку. Снизу три стука: «суп готов, спускайтесь». Рута уже в тапках на лестнице. Рохан заворачивает в газету копчёную рыбу: «Это бабушке. И одна — вам».",
+  "en": "Knock-knock on the riser. Three knocks from below: \"soup's ready, come down\". Ruta is already on the stairs in slippers. Rohan wraps smoked fish in newspaper: \"This is for Mum. And one for you.\"",
+  "ja": "立て管をトントン。下から三回。「スープできた、おりておいで」。ルタはもうスリッパで階段に。ロハンが燻製の魚を新聞紙で包む。「母さんに。それと一匹はあなたに」"
+ },
+ "city.wave.rh.pipe.both": {
+  "ru": "Теперь я знаю оба конца телеграфа: три стука снизу — «идите есть», два сверху — «идём». Труба тёплая под ладонью.",
+  "en": "Now I know both ends of the telegraph: three knocks from below, \"come and eat\"; two from above, \"coming\". The pipe is warm under my palm.",
+  "ja": "これで電信の両端がわかった。下から三回は「食べにおいで」、上から二回は「いま行く」。手のひらの下で管があたたかい。"
+ },
+ "city.wave.rh.pipe.n": {
+  "ru": "Я поднимаю руку и не стучу. Малгожата ложится в девять, Рохан встаёт в четыре. Ночью телеграф молчит.",
+  "en": "I lift my hand and don't knock. Malgorzata goes to bed at nine, Rohan gets up at four. At night the telegraph is silent.",
+  "ja": "手を上げて、たたかずにおろす。マウゴジャタは九時に寝て、ロハンは四時に起きる。夜、電信は黙っている。"
+ },
+ "quest.wave_catch.title": {
+  "ru": "Два стука сверху",
+  "en": "Two knocks from above",
+  "ja": "上からのノック二回"
+ },
+ "quest.wave_catch.desc": {
+  "ru": "Над квартирой Малгожаты, в 8-04, живут её сын Рохан, рыбак, и внучка Рута. Дверь у них тоже открыта, а через стояк идёт тот же телеграф.",
+  "en": "Above Malgorzata's flat, in 8-04, live her son Rohan, a fisherman, and her granddaughter Ruta. Their door is open too, and the same telegraph runs through the riser.",
+  "ja": "マウゴジャタの部屋の上、8-04には息子で漁師のロハンと孫のルタが住んでいる。ここもドアが開いていて、立て管を同じ電信が通っている。"
+ },
+ "quest.wave_catch.sea.log": {
+  "ru": "Дверь 8-04 открыта. У порога висят робы рыбака, на стене таблица приливов.",
+  "en": "The door of 8-04 is open. A fisherman's oilskins hang by the door, a tide table on the wall.",
+  "ja": "8-04のドアが開いている。戸口に漁師の合羽、壁に潮見表。"
+ },
+ "quest.wave_catch.oilskins.obj": {
+  "ru": "Посмотреть на робы и сапоги у двери",
+  "en": "Look at the oilskins and boots by the door",
+  "ja": "戸口の合羽と長靴を見る"
+ },
+ "quest.wave_catch.tide.obj": {
+  "ru": "Прочесть таблицу приливов",
+  "en": "Read the tide table",
+  "ja": "潮見表を読む"
+ },
+ "quest.wave_catch.smoke.log": {
+  "ru": "Рохан коптит улов на балконе по вечерам, после моря. Ему нужна помощь со щепой.",
+  "en": "Rohan smokes the catch on the balcony in the evening, after the sea. He could use a hand with the chips.",
+  "ja": "ロハンは夕方、海から戻るとバルコニーで獲物を燻す。チップをくべる手伝いがほしい。"
+ },
+ "quest.wave_catch.smoker.obj": {
+  "ru": "Подкинуть щепы в коптильню на балконе 8-04 (вечером)",
+  "en": "Feed chips to the smoker on the balcony of 8-04 (in the evening)",
+  "ja": "8-04のバルコニーの燻製器にチップをくべる（夕方）"
+ },
+ "quest.wave_catch.knock.log": {
+  "ru": "Рыба готова. Пора спросить у бабушки по трубе, готов ли суп.",
+  "en": "The fish is ready. Time to ask Gran down the pipe whether the soup is.",
+  "ja": "魚ができた。スープもできたか、管でおばあちゃんに聞く時間だ。"
+ },
+ "quest.wave_catch.pipe.obj": {
+  "ru": "Стукнуть по стояку в 8-04 (днём)",
+  "en": "Knock on the riser in 8-04 (by day)",
+  "ja": "8-04の立て管をたたく（昼間）"
+ },
+ "quest.wave_catch.done": {
+  "ru": "Снизу три стука. Мы спускаемся втроём: Рута впереди, Рохан с рыбой в газете. Одну он сунул мне: «За щепу. Мама говорит, у вас рука лёгкая».",
+  "en": "Three knocks from below. The three of us go down: Ruta first, Rohan with the fish in newspaper. He pressed one on me: \"For the chips. Mum says you've a light hand.\"",
+  "ja": "下から三回。三人でおりる。先頭はルタ、新聞紙の魚を持ったロハン。一匹をわたしに押しつけた。「チップのお礼。母さんが、あなたは手が軽いって」"
  }
 }

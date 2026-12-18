@@ -1,4 +1,5 @@
 #include "UI/LyudQuestDirector.h"
+#include "Audio/LyudSoundscape.h"
 
 #include "Birds/BirdFeeder.h"
 #include "Birds/BirdFlightSubsystem.h"
@@ -6,6 +7,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Dom/JsonObject.h"
+#include "Doors/LyudDoor.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -366,7 +368,9 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 	FPickup* At = nullptr;
 	const ULyudGameMenuSubsystem* Menu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
 	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
-	if (Hero && UI && Reach && !Hero->IsHidden() && !UI->IsOpen() && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored() && !Reach->IsBusy() && !bTalk)
+	// (nor with the hands on a bicycle's bars, a ladder's rungs or in the water: the reach refuses there, so the line offered
+	// what E would not do, and on the bike the press only got him off)
+	if (Hero && UI && Reach && !Hero->IsHidden() && !Hero->IsHandTaken() && !UI->IsOpen() && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored() && !Reach->IsBusy() && !bTalk)
 	{
 		const FVector Eye = Hero->EyeLocation();
 		const FVector Look = PC->GetControlRotation().Vector();
@@ -386,6 +390,14 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 			}
 		}
 	}
+	// a door in view takes E (it toggles on the same press): the offer steps aside, as the other E offers do
+	if (At)
+	{
+		if (const ULyudDoorSubsystem* DoorSys = ULyudDoorSubsystem::Get(this); DoorSys && DoorSys->DoorInView())
+		{
+			At = nullptr;
+		}
+	}
 	if (!At)
 	{
 		if (bPrompt && UI)
@@ -395,13 +407,20 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 		bPrompt = false;
 		return;
 	}
-	if (!bPrompt || PromptFor != At->Id)
+	// (again when the language was switched with the thing still looked at: the menu stops this tick, so the line stayed up)
+	// (and again once the one slot came free after another prompt took it; not taken back while that line is up,
+	// or the two would trade the slot every frame)
+	const UObject* LineOwner = UI->GetPromptOwner();
+	if (!bPrompt || !LineOwner || (LineOwner == this && (PromptFor != At->Id || PromptLanguage != LyudText::Language())))
 	{
 		UI->SetPrompt(this, LyudText::Get(TEXT("ui.quest.take"), { FStringFormatArg(ULyudInventory::ItemName(At->Item).ToString()) }));
 		PromptFor = At->Id;
+		PromptLanguage = LyudText::Language();
 	}
 	bPrompt = true;
-	if (ANpcTalkDirector::UsePressed(PC))
+	// only while the take line is the one showing: another line up over it (a talk offer, a bench) has that press, or one E
+	// did that and picked the thing up unseen
+	if (UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 	{
 		const FName PickupId = At->Id;
 		const FName Item = At->Item;
@@ -543,23 +562,29 @@ void ULyudQuestDirector::TickRemarks(const APawn* Pawn)
 			ArmedRemarks.Remove(R.Id);
 			continue;
 		}
+		// the body and the pose alone, each second for every remark whose stage holds: GetPerson made a dozen strings and the
+		// needs' map for each of them
 		const int32 Id = People->FindPerson(R.Person);
-		FPersonInfo Info;
-		if (Id < 0 || !People->GetPerson(Id, Info))
+		int32 RemarkActivity = -1;
+		bool bRemarkDoing = false;
+		EPersonPose RemarkPose = EPersonPose::Stand;
+		FVector RemarkAt;
+		if (Id < 0 || !People->GetActivityState(Id, RemarkActivity, bRemarkDoing, RemarkPose, RemarkAt))
 		{
 			continue;
 		}
+		AActor* const RemarkBody = People->GetPersonActor(Id);
 		// not drawn (far off: bodies are drawn only near the camera): the hero is out of their reach, so the remark arms
-		if (!IsValid(Info.Actor) || Info.Actor->IsHidden())
+		if (!IsValid(RemarkBody) || RemarkBody->IsHidden())
 		{
 			ArmedRemarks.Add(R.Id);
 			continue;
 		}
-		if (Info.Pose == EPersonPose::Sleep || Info.Pose == EPersonPose::Hidden)
+		if (RemarkPose == EPersonPose::Sleep || RemarkPose == EPersonPose::Hidden)
 		{
 			continue;
 		}
-		const float D = FVector::Dist(HeroAt, Info.Actor->GetActorLocation());
+		const float D = FVector::Dist(HeroAt, RemarkBody->GetActorLocation());
 		if (D < R.WithinCm * 3.f)
 		{
 			// coming up to them: the voice is ready by the time they speak
@@ -582,9 +607,9 @@ void ULyudQuestDirector::TickRemarks(const APawn* Pawn)
 		// (people at home are drawn from 40 m, walls or not; their head, standing or seated, over a counter or a screen)
 		const FVector Eyes = Hero->GetPawnViewLocation();
 		// (the body itself: the owner's actor is his call zone, his body sits behind the window)
-		const USkeletalMeshComponent* Shown = Info.Actor->FindComponentByClass<USkeletalMeshComponent>();
-		const FVector Feet = Shown ? Shown->GetComponentLocation() : Info.Actor->GetActorLocation();
-		if (TalkDirector.IsValid() && !TalkDirector->InSight(Eyes, Feet + FVector(0.0, 0.0, 150.0), Info.Actor) && !TalkDirector->InSight(Eyes, Feet + FVector(0.0, 0.0, 110.0), Info.Actor))
+		const USkeletalMeshComponent* Shown = RemarkBody->FindComponentByClass<USkeletalMeshComponent>();
+		const FVector Feet = Shown ? Shown->GetComponentLocation() : RemarkBody->GetActorLocation();
+		if (TalkDirector.IsValid() && !TalkDirector->InSight(Eyes, Feet + FVector(0.0, 0.0, 150.0), RemarkBody) && !TalkDirector->InSight(Eyes, Feet + FVector(0.0, 0.0, 110.0), RemarkBody))
 		{
 			continue;
 		}
@@ -829,7 +854,9 @@ void ULyudQuestDirector::TickSpeech()
 		}
 		if (USoundBase* Sound = LyudText::LoadVoice(Key))
 		{
-			S.Voice = UGameplayStatics::SpawnSound2D(this, Sound);
+			// at the player's volume sliders, as the soundscape plays a voice (PlayVoiceAt)
+			const ULyudSoundscapeSubsystem* VoiceScape = ULyudSoundscapeSubsystem::Get(this);
+			S.Voice = UGameplayStatics::SpawnSound2D(this, Sound, VoiceScape ? VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f);
 			// warmed ahead of the scene: the sound component holds it from here
 			LyudText::CoolVoice(this, Key);
 			// (a listener's line may be the one let go: they are warmed again at the next slow tick while he is a bird)

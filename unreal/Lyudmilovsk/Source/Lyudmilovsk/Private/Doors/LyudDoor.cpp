@@ -1,4 +1,5 @@
 #include "Doors/LyudDoor.h"
+#include "Audio/LyudSoundscape.h"
 
 #include "NpcDialogue.h"
 #include "CharacterStandard.h"
@@ -393,7 +394,9 @@ void ALyudDoorBase::Play(USoundBase* Sound) const
 {
 	if (Sound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, Sound, GetPassageCenter() + FVector(0.f, 0.f, 100.f));
+		// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
+		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+		UGameplayStatics::PlaySoundAtLocation(this, Sound, GetPassageCenter() + FVector(0.f, 0.f, 100.f), Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f);
 	}
 }
 

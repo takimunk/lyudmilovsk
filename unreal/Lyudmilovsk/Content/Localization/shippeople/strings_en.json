@@ -68,5 +68,17 @@
  "npc.c_bakker_ursula.name": "Ursula Bakker",
  "npc.c_bakker_ursula.role": "cruise passenger",
  "npc.c_wisniewski_jihoon.name": "Ji-hoon Wiśniewski",
- "npc.c_wisniewski_jihoon.role": "cruise passenger"
+ "npc.c_wisniewski_jihoon.role": "cruise passenger",
+ "npc.f_ship_haruto.name": "Haruto Mori",
+ "npc.f_ship_haruto.role": "cruise passenger",
+ "npc.f_ship_inga.name": "Inga",
+ "npc.f_ship_inga.role": "cruise passenger",
+ "npc.f_c_novotny_dmitry.name": "Dmitry Novotný",
+ "npc.f_c_novotny_dmitry.role": "cruise passenger",
+ "npc.f_c_obrien_ananya.name": "Ananya O'Brien",
+ "npc.f_c_obrien_ananya.role": "cruise passenger",
+ "npc.f_c_zielinski_ines.name": "Inês Zielińska",
+ "npc.f_c_zielinski_ines.role": "cruise passenger",
+ "npc.f_c_grabowski_akosua.name": "Akosua Grabowska",
+ "npc.f_c_grabowski_akosua.role": "cruise passenger"
 }

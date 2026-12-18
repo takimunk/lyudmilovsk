@@ -75,12 +75,12 @@ namespace LyudDayLogImpl
 
 	FAutoConsoleCommandWithWorld CmdReport(TEXT("lyud.DayLog.Report"), TEXT("The diary's day entries (docs/diary.md, Days) in the log."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* W) { if (ULyudDayLog* L = FromWorld(W)) L->Report(); }));
-	FAutoConsoleCommandWithWorldAndArgs CmdFill(TEXT("lyud.DayLog.Fill"), TEXT("lyud.DayLog.Fill [days=14]: made-up days before today, to look at the diary's «Дни» pages."),
+	FAutoConsoleCommandWithWorldAndArgs CmdFill(TEXT("lyud.DayLog.Fill"), TEXT("lyud.DayLog.Fill [days=14]: made-up days before today, to look at the diary's «Дни» pages."), // lyud:not-text
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* W)
 		{
 			if (ULyudDayLog* L = FromWorld(W)) L->Fill(Args.Num() ? FMath::Clamp(FCString::Atoi(*Args[0]), 1, 120) : 14);
 		}));
-	FAutoConsoleCommandWithWorld CmdForget(TEXT("lyud.DayLog.Forget"), TEXT("Forgets every day of the diary's «Дни»."),
+	FAutoConsoleCommandWithWorld CmdForget(TEXT("lyud.DayLog.Forget"), TEXT("Forgets every day of the diary's «Дни»."), // lyud:not-text
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* W) { if (ULyudDayLog* L = FromWorld(W)) L->Forget(); }));
 
 	LyudDev::FAutoAction DevFill(TEXT("days.fill"), TEXT("days"), TEXT("dev.action.days.fill"), [](UWorld* W) { if (ULyudDayLog* L = FromWorld(W)) L->Fill(14); });
@@ -129,15 +129,9 @@ void ULyudDayLog::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		Saves->RegisterSaveObject(TEXT("DayLog"), this);
 		Saves->OnNewGame.AddWeakLambda(this, [this]() { Forget(); });
-		// a save made before the diary wrote its days has no record (OnGameLoaded is never called): the days of the game
-		// left must not carry into the one loaded (this subsystem lives through the load)
-		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
-		{
-			if (Save && !Save->Records.Contains(TEXT("DayLog")))
-			{
-				Forget();
-			}
-		});
+		// this subsystem lives through a load: the days of the game left are forgotten before the save is read in (a save
+		// made before the diary wrote its days has no record, and OnGameLoaded is never called)
+		Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*) { Forget(); });
 	}
 	// the sky once an hour of game time is all it needs; looked at every few seconds
 	TickHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &ULyudDayLog::Tick), 4.f);
@@ -151,7 +145,7 @@ void ULyudDayLog::Deinitialize()
 		if (ULyudSaveSubsystem* Saves = GI->GetSubsystem<ULyudSaveSubsystem>())
 		{
 			Saves->OnNewGame.RemoveAll(this);
-			Saves->OnAfterLoad.RemoveAll(this);
+			Saves->OnBeforeLoad.RemoveAll(this);
 			Saves->UnregisterSaveObject(TEXT("DayLog"));
 		}
 	}

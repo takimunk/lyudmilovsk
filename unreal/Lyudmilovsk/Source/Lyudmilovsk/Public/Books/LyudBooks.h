@@ -173,6 +173,7 @@ private:
 	TMap<FString, int32> ByKey;
 	FString SortedFor;
 	bool bLoaded = false;
+	FDelegateHandle BeforeLoadHandle;
 	FDelegateHandle LoadHandle;
 	FDelegateHandle NewGameHandle;
 	void Load();

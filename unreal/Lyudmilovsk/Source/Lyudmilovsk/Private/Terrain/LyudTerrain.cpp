@@ -2,6 +2,8 @@
 
 #include "TerrainGen.h"
 #include "HAL/PlatformTime.h"
+#include "Misc/PackageName.h"
+#include "UObject/UObjectGlobals.h"
 
 #if WITH_EDITOR
 #include "Engine/World.h"
@@ -52,6 +54,35 @@ ULyudTerrainMask* ULyudTerrainMask::Get()
 		Cached = Loaded;
 	}
 	return Cached.Get();
+}
+
+void ULyudTerrainMask::PreloadAsync()
+{
+	// the editor has its own (and may be building it): Get() alone there, as before
+	static bool bPreloadAsked = false;
+	if (bPreloadAsked || GIsEditor || FindObject<ULyudTerrainMask>(nullptr, MaskPath))
+	{
+		return;
+	}
+	bPreloadAsked = true;
+	const FString MaskPackage = FPackageName::ObjectPathToPackageName(FString(MaskPath));
+	if (!FPackageName::DoesPackageExist(MaskPackage))
+	{
+		return;
+	}
+	LoadPackageAsync(MaskPackage, FLoadPackageAsyncDelegate::CreateLambda(
+		[](const FName& /*Name*/, UPackage* MaskLoaded, EAsyncLoadingResult::Type Result)
+		{
+			if (!MaskLoaded || Result != EAsyncLoadingResult::Succeeded)
+			{
+				return;
+			}
+			if (ULyudTerrainMask* Mask = FindObject<ULyudTerrainMask>(nullptr, MaskPath))
+			{
+				// held for the run, as Get() holds one it loads itself
+				Mask->AddToRoot();
+			}
+		}));
 }
 
 float ULyudTerrainMask::Sample(const TArray<uint8>& Data, const FVector& WorldLocation) const

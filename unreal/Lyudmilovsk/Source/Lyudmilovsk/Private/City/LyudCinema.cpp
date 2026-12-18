@@ -479,6 +479,7 @@ void ULyudCinema::Stop(bool bFinished)
 		return;
 	}
 	Running = -1;
+	bPausedWithGame = false;
 	Queue.Reset();
 	QueueAt = -1;
 	HideCaption();
@@ -541,6 +542,26 @@ void ULyudCinema::Tick(float DeltaTime)
 	{
 		return;
 	}
+	// the pause menu: the film stops with the game (the media player kept running behind it) and goes on after
+	if (World->IsPaused())
+	{
+		if (Player && Phase != EPhase::Card && Player->IsPlaying())
+		{
+			Player->Pause();
+			bPausedWithGame = true;
+		}
+		return;
+	}
+	if (bPausedWithGame)
+	{
+		bPausedWithGame = false;
+		if (Player)
+		{
+			Player->Play();
+		}
+		// (the frames it takes to start again are not a stall)
+		LastProgress = World->GetTimeSeconds();
+	}
 	// he leaves: E or Esc, up from the seat, a screen comes up, walks off (any run he stands for: a session watched on foot
 	// would else follow him out of the hall with its captions, and the city's things offer nothing while it is held)
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
@@ -601,7 +622,6 @@ void ULyudCinema::Tick(float DeltaTime)
 	}
 	const int32 Line = LyudFilm::FModel::LectorAt(F, Share, LyudFilm::FModel::HoldShare((float)Duration, LyudCinemaImpl::LineSeconds));
 	// (a language switched in the menu mid-film redraws the line on screen too)
-	static FString CaptionLang;
 	if (Line != Caption || (Line >= 0 && CaptionLang != LyudText::Language()))
 	{
 		Caption = Line;

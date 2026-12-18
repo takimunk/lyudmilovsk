@@ -49,6 +49,7 @@ NST = 7
 BODY = 12.2              # flats' depth
 GAL = 1.8                # gallery depth
 FLAT_NO = 17             # the open flat of the first storey: 1-17 (Colette Bauer, a pensioner), bay 18
+FLAT_PEM = 19            # the second open flat: 1-19 (Dariush and Zhanar Pemberton, pensioners, the big aquarium), bay 20
 STAIR_W = 1.0            # the stair of the middle core, up from its lobby to the first gallery
 WALL = 0.3
 FIN_D = 0.85             # depth of the brise-soleil
@@ -126,6 +127,7 @@ def build(B):
     zs = [PIL + ST * j for j in range(NST + 1)]
     flat_count = {}
     flat_ctx = {}
+    pem_ctx = {}
     bays_done = 0
 
     def new_flat(storey):
@@ -178,7 +180,8 @@ def build(B):
                 else:
                     wins = [(0.6, 3.4), (4.2, Lb - 0.6)]
                 holes = [(u0, u1, z0 + 0.85, z0 + 2.15) for u0, u1 in wins]
-                mine = (j == 0 and flat_count.get(1, 0) + 1 == FLAT_NO)      # Colette Bauer's flat: open, with an inner skin
+                num = flat_count.get(1, 0) + 1 if j == 0 else -1
+                mine = num in (FLAT_NO, FLAT_PEM)          # Colette Bauer's and the Pembertons' flats: open, with an inner skin
                 F = B.facade(p0, p1, z0, z1, mat, holes=holes, depth=WALL, back=mine)
                 # back facade of this flat with the gallery door and a kitchen window
                 fid = new_flat(j + 1)
@@ -190,7 +193,7 @@ def build(B):
                 Fb = B.facade(q1, q0, z0, z1, "CT_ConcreteWhite", holes=[(Lb - h[1], Lb - h[0], h[2], h[3]) for h in bholes],
                               depth=WALL, back=mine)
                 if mine:
-                    flat_ctx.update(bay=i, wins=wins, du0=du0)
+                    (flat_ctx if num == FLAT_NO else pem_ctx).update(bay=i, wins=wins, du0=du0)
                 door_u = Lb - (du0 + DOOR_W / 2)
                 dp = Fb.to_building((door_u, -0.6, z0))
                 B.flat(fid, storey=j + 1, beds=1 + (i + j) % 3, door=dp, entrance="core%d_back" % core_id)
@@ -227,7 +230,11 @@ def build(B):
 
     if flat_ctx:
         _bauer_flat(B, FP, BP, GP, flat_ctx, zs)
+    if pem_ctx:
+        _pemberton_flat(B, FP, BP, pem_ctx, zs)
     _gallery(B, FP, cores, zs)
+    _gallery_far(B, FP, cores, zs)
+    _gallery_lifts(B, FP, cores, zs)
 
     # ---------------------------------------------------------------- end walls
     for end in (0, 1):
@@ -575,7 +582,9 @@ def _dress_lobby(B, i, cid, p0, p1, nl, Lb, D):
     kit.poster(B, px, py, Z, fy, name=("poster_birds_0", "poster_cons_1", "poster_sun_1")[cid % 3], w=0.6, zc=1.7)
     B.thing(pre + "club_board", "board", (*at(sb, 0.05, 4.0), 1.7), fy, topic="club")
     # --- back wall: pictures, clock (the rear door is in the middle)
-    for k, uu in enumerate((mid + 1.4, mid + 2.5)):
+    for k, uu in enumerate((mid + 1.4, mid + 2.5) if cid == 1 else (None, mid + 3.0)):
+        if uu is None:                           # lobbies 0 and 2: the lift's doors take this part of the back wall
+            continue
         x, y = F.p(uu, yb)
         kit.picture(B, x, y, Z, F.yaw(0, -1), name=names[3 + k], w=0.7, zc=1.7)
     x, y = F.p(mid, yb)
@@ -603,6 +612,7 @@ def _dress_lobby(B, i, cid, p0, p1, nl, Lb, D):
         kit.aquarium(B, x, y, Z, F.yaw(-sb, 0), w=1.0, seed=3)
         B.thing(pre + "aquarium", "screen", (x, y, 1.0), F.yaw(sb, 0), what="aquarium")
     _lobby_extras(B, cid, F, Lb, D, sa, sb, Z, pre, mid, at)
+    _lobby_more(B, cid, F, Lb, D, sa, Z, pre, at)
     # ---- lived-in sets (docs/city_dress.md): a wet day, the winter sledge by the mailboxes, a forgotten paper
     with B.dress("lobby%d_rain" % cid, weather=("rain", "wet")):
         dk.doormat_wet(B, *F.p(mid, 1.5), Z, F.yaw(0, 1))
@@ -974,6 +984,336 @@ def _gallery(B, FP, cores, zs):
     x, y = F2.p(4.9, VP)
     B.thing("gallery_view", "board", (x, y, Z + 1.25), F2.yaw(0, -1), topic="view")
     B.spot("gallery_view_spot", "view", (*F2.p(4.9, VP - 0.5), Z), F2.yaw(0, 1))
+
+
+# ================================================================================================ round 3: lifts, the far gallery, the Pembertons
+# 2026-12-12. The lobbies at either end get a lift up to the first-storey gallery (a door pair: the lobby's back wall and the
+# core's back wall on the gallery), the middle lobby gets the concierge's corner (her kettle, the key board, her chair with
+# its cushion), the west one a bicycle pump, the east one a second pram. The gallery goes on past Colette's door: flat
+# 1-18's mat and boots, a clothes airer, the Pembertons' door and lamp, a bench where the gallery bends by the east lift.
+# Flat 1-19 is the home of Dariush (78, a retired ship's engineer) and Zhanar (80, a retired geography teacher) Pemberton,
+# pensioners of the town's data (P-SERPENTINE/1-19): the big tank with the catfish Bosun, its pump and its light switch.
+
+def _lift_doors(B, F, u, v, z, toward):
+    """A pair of steel lift doors in a frame, a floor indicator over them and a call button, on a wall face at depth v of
+    the bay frame F (toward = -1: the face looks to -v, the lobby's back wall; +1: to +v, the core's back on the gallery)."""
+    d = B.detail
+    s = toward
+
+    def slab(mat, u0, u1, t0, t1, z0, z1):
+        va, vb = (v - t1, v - t0) if s < 0 else (v + t0, v + t1)
+        _fbox(d, mat, F, u0, u1, va, vb, z + z0, z + z1, faces="xXzZ" + ("y" if s < 0 else "Y"))
+
+    slab("CT_Steel", u - 0.68, u - 0.56, 0.0, 0.03, 0.0, 2.3)               # the frame: jambs and head
+    slab("CT_Steel", u + 0.56, u + 0.68, 0.0, 0.03, 0.0, 2.3)
+    slab("CT_Steel", u - 0.56, u + 0.56, 0.0, 0.03, 2.18, 2.3)
+    slab("CT_SteelWhite", u - 0.56, u - 0.006, 0.0, 0.02, 0.0, 2.18)        # the two leaves, a hair apart
+    slab("CT_SteelWhite", u + 0.006, u + 0.56, 0.0, 0.02, 0.0, 2.18)
+    slab("CT_ConcreteDark", u - 0.16, u + 0.16, 0.0, 0.02, 2.38, 2.5)       # the floor indicator, its lit arrow
+    slab("CT_PlasterYellow", u - 0.03, u + 0.03, 0.02, 0.026, 2.41, 2.47)
+    slab("CT_Steel", u + 0.8, u + 0.9, 0.0, 0.015, 1.05, 1.3)               # the call button
+    slab("CT_PlasterRed", u + 0.83, u + 0.87, 0.015, 0.025, 1.14, 1.19)
+
+
+def _lobby_more(B, cid, F, Lb, D, sa, Z, pre, at):
+    """Round 3 per lobby: the lift (lobbies 0 and 2), the concierge's corner (1), the bicycle pump (0), the second pram (2)."""
+    d = B.detail
+    vb = D - WALL
+    if cid in (0, 2):
+        _lift_doors(B, F, 5.6, vb, Z, -1)
+        B.thing(pre + "lift", "door", (*F.p(5.6, vb - 0.25), Z + 1.2), F.yaw(0, -1), to="gallery_lift_%d" % cid)
+    if cid == 0:
+        # the pump on the right wall beside the bicycles: a barrel on two clips, its hose coiled under it
+        u = Lb - WALL
+        _fbox(d, "CT_Steel", F, u - 0.03, u, 1.7, 1.8, Z + 1.0, Z + 1.03, faces="xyYzZ")
+        _fbox(d, "CT_Steel", F, u - 0.03, u, 1.7, 1.8, Z + 1.45, Z + 1.48, faces="xyYzZ")
+        fu.rod(d, "CT_SteelRed", _p3(F, u - 0.06, 1.75, Z + 0.92), _p3(F, u - 0.06, 1.75, Z + 1.55), 0.045)
+        fu.rod(d, "CT_ConcreteDark", _p3(F, u - 0.06, 1.75, Z + 1.55), _p3(F, u - 0.06, 1.75, Z + 1.6), 0.012)
+        fu.rod(d, "CT_ConcreteDark", _p3(F, u - 0.13, 1.6, Z + 1.6), _p3(F, u - 0.13, 1.9, Z + 1.6), 0.025)
+        fu.rod(d, "CT_Rubber", _p3(F, u - 0.06, 1.75, Z + 0.92), _p3(F, u - 0.1, 1.95, Z + 0.7), 0.012)
+        fu.rod(d, "CT_Rubber", _p3(F, u - 0.1, 1.95, Z + 0.7), _p3(F, u - 0.06, 1.85, Z + 0.55), 0.012)
+        B.thing(pre + "pump", "machine", (*F.p(u - 0.15, 1.75), Z + 1.2), F.yaw(-1, 0), what="bike_pump")
+    elif cid == 1:
+        # the concierge's corner (her desk is on the right wall here): a kettle, her chair's cushion, the key board
+        dx, dy = at(sa, 0.95, 8.65)
+        hk.table_kettle(B, pre + "kettle", dx, dy, Z + 0.75, F.yaw(-1, 0), reach=0.4)
+        gx, gy = at(sa, 0.85, 9.1)
+        dk.spectacles(B, gx, gy, Z + 0.75, F.yaw(-1, 0) + 20.0)
+        u0 = Lb - WALL
+        _fbox(d, "CT_PlasterRed", F, u0 - 0.5, u0 - 0.1, 8.8, 9.2, Z + 0.47, Z + 0.53, faces="xXyYZ")       # her cushion
+        _fbox(d, "CT_PlasterYellow", F, u0 - 0.06, u0 - 0.02, 8.8, 9.2, Z + 0.55, Z + 0.95, faces="xXyYZ")  # a shawl on the back
+        B.thing(pre + "concierge_chair", "board", (*F.p(u0 - 0.3, 9.0), Z + 0.8), F.yaw(-1, 0), what="concierge_chair")
+        _fbox(d, "CT_Wood", F, u0 - 0.02, u0, 9.7, 10.2, Z + 1.45, Z + 1.85, faces="xyYzZ")                # the key board
+        for r_ in range(2):
+            for k in range(4):
+                vv = 9.78 + k * 0.11
+                zz = Z + 1.76 - r_ * 0.2
+                fu.rod(d, "CT_Brass", _p3(F, u0 - 0.02, vv, zz), _p3(F, u0 - 0.06, vv, zz), 0.008)
+                if (k + r_) % 3 != 1:
+                    _fbox(d, "CT_Paper", F, u0 - 0.055, u0 - 0.045, vv - 0.02, vv + 0.02, zz - 0.09, zz - 0.02, faces="xXyYzZ")
+        B.thing(pre + "keys", "board", (*F.p(u0 - 0.1, 9.95), Z + 1.65), F.yaw(-1, 0), topic="keys")
+    elif cid == 2:
+        x, y = F.p(2.55, 10.15)
+        kit.pram(B, x, y, Z, F.yaw(0, -1), mat="CT_PlasterGreen")
+        B.thing(pre + "pram", "machine", (x, y, 0.7), F.yaw(0, -1), what="pram")
+
+
+def _gallery_lifts(B, FP, cores, zs):
+    """The lifts' upper doors: on the gallery side of the end cores' first storey (the lobby doors' pair)."""
+    Z = zs[0]
+    for cid in (0, 2):
+        F, L = _bay_frame(FP, cores[cid])
+        _lift_doors(B, F, 3.8, BODY, Z, +1)
+        B.thing("gallery_lift_%d" % cid, "door", (*F.p(3.8, BODY + 0.25), Z + 1.2), F.yaw(0, 1), to="core%d_lift" % cid)
+
+
+def _airer(B, F, u0, u1, v, z):
+    """A folding clothes airer standing by the parapet in the bay frame F: two A-frame ends, six rails, washing over them."""
+    d = B.detail
+    for u in (u0, u1):
+        for dv in (-0.22, 0.22):
+            fu.rod(d, "CT_SteelWhite", _p3(F, u, v + dv, z), _p3(F, u, v, z + 1.0), 0.012)
+    for k, dv in enumerate((-0.15, -0.08, 0.0, 0.08, 0.15)):
+        zz = z + 1.0 - abs(dv) * 4.5 * 0.5
+        fu.rod(d, "CT_SteelWhite", _p3(F, u0, v + dv, zz), _p3(F, u1, v + dv, zz), 0.008)
+    hang = ((0.1, 0.5, -0.08, "CT_PlasterBlue", 0.45), (0.6, 0.95, 0.08, "CT_ConcreteWhite", 0.35),
+            (1.0, 1.35, -0.15, "CT_PlasterPink", 0.3), (0.55, 0.8, 0.15, "CT_PlasterYellow", 0.25))
+    for a, b, dv, mt, h in hang:
+        zz = z + 1.0 - abs(dv) * 4.5 * 0.5
+        _fbox(d, mt, F, u0 + a, u0 + b, v + dv - 0.006, v + dv + 0.006, zz - h, zz - 0.01, faces="yYxXz")
+
+
+def _gallery_far(B, FP, cores, zs):
+    """The first-storey gallery past Colette's door: flat 1-18 (mat, boots, a pot), a clothes airer by the parapet, the
+    Pembertons' door 1-19 (mat, a lamp, geraniums, the bucket for the tank's water), and where the gallery bends near the
+    east lift a bench with a view and a lamp."""
+    Z = zs[0]
+    c = cores[1]
+    VW = BODY + 0.23
+    VP = BODY + GAL - 0.14
+    F3, L3 = _bay_frame(FP, c + 3)                  # flat 1-18
+    F4, L4 = _bay_frame(FP, c + 4)                  # flat 1-19, the Pembertons
+    x, y = F3.p(6.15, BODY + 0.45)
+    kit.rug(B, x, y, Z + 0.01, F3.yaw(0, 1), w=0.9, d=0.55, name="rug_3", seed=3)
+    x, y = F3.p(6.95, BODY + 0.3)
+    dk.boots(B, x, y, Z, F3.yaw(0, 1), kind="rubber", seed=12)
+    x, y = F3.p(5.05, BODY + 0.3)
+    kit.plant(B, x, y, Z, 0.0, kind="fern", pot="CT_PlasterGreen", h=0.7, seed=13)
+    _airer(B, F3, 1.7, 3.1, VP - 0.32, Z)
+    B.thing("gallery_airer", "machine", (*F3.p(2.4, VP - 0.32), Z + 0.9), F3.yaw(0, -1), what="drying_rack")
+    # the Pembertons' door
+    x, y = F4.p(1.45, BODY + 0.45)
+    kit.rug(B, x, y, Z + 0.01, F4.yaw(0, 1), w=0.9, d=0.55, name="rug_6", seed=6)
+    x, y = F4.p(0.45, BODY + 0.3)
+    kit.plant(B, x, y, Z, 0.0, kind="fern", pot="CT_PlasterRed", h=0.55, seed=14)
+    bx, by = F4.p(2.55, BODY + 0.25)                # the enamel bucket and the siphon hose for the tank's weekly water
+    p = kit._P(B, bx, by, Z, F4.yaw(0, 1), "bucket")
+    p.kind = "prop"
+    p.lathe("CT_SteelWhite", 0, 0, [(0.1, 0.0), (0.13, 0.28)], 10, top=False, bottom=True)
+    p.lathe("CT_SteelWhite", 0, 0, [(0.127, 0.27), (0.124, 0.02)], 10, top=False)
+    p.rod("CT_Steel", (-0.13, 0.0, 0.27), (0.0, 0.0, 0.4), 0.006, 3)
+    p.rod("CT_Steel", (0.0, 0.0, 0.4), (0.13, 0.0, 0.27), 0.006, 3)
+    p.rod("CT_PlasterGreen", (0.05, 0.0, 0.25), (0.25, 0.1, 0.02), 0.012, 4)
+    p.done()
+    x, y = F4.p(4.1, BODY + 0.3)
+    kit.planter(B, x, y, Z, F4.yaw(0, 1), w=1.5, d=0.3, h=0.4, seed=15, solid=False)
+    B.thing("gallery_geraniums", "machine", (x, y, Z + 0.62), F4.yaw(0, 1), what="flower_boxes")
+    B.lamp(_p3(F4, 1.45, BODY + 0.55, Z + 2.5), lumens=300, colour="#FFD9A8", kind="lobby", radius=5.0)
+    B.thing("pem_door_out", "board", (*F4.p(1.45, BODY + 0.35), Z + 1.5), F4.yaw(0, 1), what="door_note")
+    # where the gallery bends, a bay before the east lift: a bench under the kitchen window of 1-23, a lamp, the view
+    bb = cores[2] - 1
+    assert bb not in cores and bb > c + 4
+    Fb, Lb_ = _bay_frame(FP, bb)
+    x, y = Fb.p(3.0, VW)
+    kit.bench(B, x, y, Z, Fb.yaw(0, 1), w=1.5, kind="park")
+    B.thing("gallery_bend_bench", "seat", (x, y, Z + 0.46), Fb.yaw(0, 1), height=0.45)
+    B.spot("gallery_bend_bench_spot", "bench", (*Fb.p(3.0, VW + 0.45), Z), Fb.yaw(0, 1))
+    x, y = Fb.p(5.0, VP - 0.15)
+    kit.plant(B, x, y, Z, 0.0, kind="ficus", pot="CT_PlasterYellow", h=0.9, seed=16)
+    x, y = Fb.p(6.15, BODY + 0.45)
+    kit.rug(B, x, y, Z + 0.01, Fb.yaw(0, 1), w=0.9, d=0.55, name="rug_0", seed=7)
+    B.lamp(_p3(Fb, 3.0, BODY + 0.55, Z + 2.5), lumens=280, colour="#FFD9A8", kind="lobby", radius=5.0)
+    x, y = Fb.p(3.0, VP)
+    B.thing("gallery_bend_view", "board", (x, y, Z + 1.25), Fb.yaw(0, -1), topic="view")
+    B.spot("gallery_bend_view_spot", "view", (*Fb.p(3.0, VP - 0.5), Z), Fb.yaw(0, 1))
+
+
+def _pemberton_flat(B, FP, BP, ctx, zs):
+    """Flat 1-19: Dariush and Zhanar Pemberton. The plan of the slab's one-room-deep flats (hall and kitchen at the gallery,
+    bedroom and living room at the street), the living room given to the 160-litre tank Dariush keeps: guppies, two
+    angelfish and the old catfish Bosun in his driftwood cave; the pump he rebuilt hums like an engine room. Zhanar's
+    globe, her crossword and her map; his ship on the wall, the barometer he taps every morning, his diploma."""
+    i = ctx["bay"]
+    F, Lb = _bay_frame(FP, i)
+    D = math.dist(FP[i], BP[i])
+    m, d = B.m, B.detail
+    Z0 = zs[0]
+    Zf = Z0 + 0.01
+    ZC = Z0 + 2.65
+    OH = Z0 + 2.1
+    u0, u1 = 0.2, Lb - 0.2
+    v0, v1 = WALL, D - WALL
+    E, W, S, N = F.yaw(1, 0), F.yaw(-1, 0), F.yaw(0, -1), F.yaw(0, 1)
+    assert [round(a, 2) for a, _ in ctx["wins"]] == [0.45, 3.05, 5.05], ctx["wins"]     # the three-window front
+
+    def at(u, v):
+        return F.p(u, v)
+
+    # ---- floors, ceiling, party walls, partitions (the slab's flat plan, as in 1-17)
+    m.face("CT_Floor", [_p3(F, u0, v0, Zf), _p3(F, u1, v0, Zf), _p3(F, u1, v1, Zf), _p3(F, u0, v1, Zf)])
+    m.face("CT_TileWhite", [_p3(F, 2.97, 7.82, Zf + 0.004), _p3(F, u1, 7.82, Zf + 0.004), _p3(F, u1, v1, Zf + 0.004), _p3(F, 2.97, v1, Zf + 0.004)])
+    m.face("CT_ConcreteWhite", [_p3(F, u0, v0, ZC), _p3(F, u0, v1, ZC), _p3(F, u1, v1, ZC), _p3(F, u1, v0, ZC)])
+    _fbox(m, "CT_ConcreteWhite", F, 0.0, u0, v0, v1, Z0, ZC, faces="XyYZ")
+    _fbox(m, "CT_ConcreteWhite", F, u1, Lb, v0, v1, Z0, ZC, faces="xyYZ")
+    T = 0.12
+    _fbox(m, "CT_PlasterBlue", F, 2.85, 2.85 + T, v0, 7.7 + T, Z0, ZC)
+    _fbox(m, "CT_PlasterPink", F, u0, 0.25, 7.7, 7.7 + T, Z0, ZC)
+    _fbox(m, "CT_PlasterPink", F, 1.2, 2.85, 7.7, 7.7 + T, Z0, ZC)
+    _fbox(m, "CT_PlasterPink", F, 0.25, 1.2, 7.7, 7.7 + T, OH, ZC)
+    _fbox(m, "CT_PlasterGreen", F, 2.97, 5.3, 7.7, 7.7 + T, Z0, ZC)
+    _fbox(m, "CT_PlasterGreen", F, 6.3, u1, 7.7, 7.7 + T, Z0, ZC)
+    _fbox(m, "CT_PlasterGreen", F, 5.3, 6.3, 7.7, 7.7 + T, OH, ZC)
+    _fbox(m, "CT_PlasterBlue", F, 2.85, 2.85 + T, 7.7 + T, 9.2, Z0, ZC)
+    _fbox(m, "CT_PlasterBlue", F, 2.85, 2.85 + T, 10.2, v1, Z0, ZC)
+    _fbox(m, "CT_PlasterBlue", F, 2.85, 2.85 + T, 9.2, 10.2, OH, ZC)
+    B.lamp(_p3(F, 5.6, 2.9, ZC - 0.3), lumens=500, colour="#FFD9A8", kind="public", radius=7.5)
+    B.lamp(_p3(F, 5.2, 9.8, ZC - 0.3), lumens=420, colour="#FFE8C8", kind="public", radius=5.5)
+    B.lamp(_p3(F, 1.3, 3.4, ZC - 0.3), lumens=300, colour="#FFD9A8", kind="public", radius=4.5)          # the bedroom
+
+    # ---- living room: the tank on the partition wall, his armchair facing it, her end of the sofa
+    WP = 2.97                                                   # the living room's side of the partition
+    kit.rug(B, *at(5.2, 3.9), Zf, N, w=2.2, d=3.0, name="rug_7", seed=8)
+    kit.aquarium(B, *at(WP + 0.2, 4.6), Zf, E, w=1.4, seed=19)
+    B.lamp(_p3(F, WP + 0.2, 4.6, Zf + 1.12), lumens=160, colour="#BFE6FF", kind="public", radius=2.5, fixture=False)
+    _fbox(d, "CT_Opal", F, WP + 0.1, WP + 0.3, 4.0, 5.2, Zf + 1.18, Zf + 1.195, faces="z")      # the tube under the hood
+    B.thing("pem_aquarium", "screen", _p3(F, WP + 0.55, 4.6, Zf + 1.0), E, what="aquarium")
+    # Bosun's cave: a driftwood root on the gravel at the tank's left end
+    fu.rod(d, "CT_Wood", _p3(F, WP + 0.12, 4.05, Zf + 0.8), _p3(F, WP + 0.3, 4.35, Zf + 0.95), 0.05)
+    fu.rod(d, "CT_Wood", _p3(F, WP + 0.3, 4.35, Zf + 0.95), _p3(F, WP + 0.2, 4.6, Zf + 0.8), 0.04)
+    fu.rod(d, "CT_ConcreteDark", _p3(F, WP + 0.2, 4.22, Zf + 0.82), _p3(F, WP + 0.2, 4.42, Zf + 0.83), 0.03)   # Bosun himself
+    B.thing("pem_bosun", "machine", _p3(F, WP + 0.5, 4.15, Zf + 0.85), E, what="catfish")
+    # the pump on the hood (left) and the food tin (right)
+    _fbox(d, "CT_ConcreteDark", F, WP + 0.05, WP + 0.25, 3.95, 4.12, Zf + 1.25, Zf + 1.36, faces="xXyYZ")
+    fu.rod(d, "CT_Rubber", _p3(F, WP + 0.15, 4.12, Zf + 1.3), _p3(F, WP + 0.15, 4.3, Zf + 1.26), 0.008)
+    B.thing("pem_pump", "machine", _p3(F, WP + 0.25, 4.0, Zf + 1.3), E, what="aquarium_pump")
+    p = kit._P(B, *at(WP + 0.2, 5.15), Zf + 1.25, E, "fish_tin")
+    p.kind = "prop"
+    p.cyl("CT_PlasterYellow", 0, 0, 0.0, 0.09, 0.04, 8)
+    p.cyl("CT_Steel", 0, 0, 0.09, 0.1, 0.042, 8)
+    p.done()
+    B.thing("pem_feed", "machine", _p3(F, WP + 0.35, 5.15, Zf + 1.3), E, what="fish_feed")
+    hk.switch(B, "pem_tank_switch", *at(WP, 5.65), E, z=Zf, zc=1.3, scope="1.5")
+    # the little table by the tank: the EMPTY tin of mealworms Bosun lives on, a hand net, the logbook of the tank
+    x, y = at(WP + 0.25, 3.2)
+    st = kit.table(B, x, y, Zf, E, w=0.45, d=0.4, h=0.62)
+    p = kit._P(B, x, y, st["top"], E, "tin_empty")
+    p.kind = "prop"
+    p.cyl("CT_Steel", 0.05, 0.08, 0.0, 0.12, 0.045, 8)
+    p.box("CT_PlasterGreen", -0.15, 0.0, -0.1, 0.08, 0.0, 0.015, f="xXyYZ")
+    p.rod("CT_Wood", (-0.05, 0.1, 0.02), (-0.18, 0.12, 0.03), 0.008, 3)
+    p.done()
+    B.thing("pem_tin", "machine", (x, y, st["top"] + 0.1), E, what="fish_tin")
+    x, y = at(4.75, 4.6)
+    kit.armchair(B, x, y, Zf, W, mat="CT_PlasterRed")
+    B.thing("pem_armchair", "seat", (x, y, Zf + 0.45), W, height=0.45)
+    x, y = at(5.4, 5.45)
+    kit.floor_lamp(B, x, y, Zf, 0.0)
+    x, y = at(u1 - 0.43, 2.6)
+    kit.sofa(B, x, y, Zf, W, seats=3, mat="CT_PlasterBlue")
+    B.thing("pem_sofa", "seat", (x, y, Zf + 0.45), W, height=0.45)
+    x, y = at(5.75, 2.6)
+    ct = kit.coffee_table(B, x, y, Zf, W)
+    kit.newspaper(B, x, y + 0.0, ct["top"], 0.0, seed=11)
+    dk.spectacles(B, *at(5.75, 2.35), ct["top"], 30.0)
+    B.thing("pem_crossword", "board", (x, y, ct["top"] + 0.05), W, topic="crossword")
+    x, y = at(u1, 2.6)
+    kit.picture(B, x, y, Zf, W, name="painting_sea_storm", w=0.9, zc=1.75)
+    B.thing("pem_ship", "board", (*at(u1 - 0.05, 2.6), Zf + 1.75), W, topic="ship")
+    x, y = at(u1, 5.0)
+    kit.wall_clock(B, x, y, Zf, W, zc=1.55, face="clock_3")
+    B.thing("pem_barometer", "machine", (*at(u1 - 0.05, 5.0), Zf + 1.55), W, what="barometer")
+    # the low shelf on the back partition: sea books below, Zhanar's globe and the radio on top, photos and the diploma over it
+    x, y = at(4.1, 7.7)
+    kit.bookshelf(B, x, y, Zf, S, w=1.2, h=0.95, levels=2, topic="sea", seed=21)
+    B.thing("pem_shelf", "shelf", (*at(4.1, 7.35), Zf + 0.55), S, topic="sea")
+    kit.globe(B, *at(3.75, 7.52), Zf + 0.95, S)
+    B.thing("pem_globe", "machine", (*at(3.75, 7.35), Zf + 1.25), S, what="globe")
+    rx, ry = at(4.5, 7.59)
+    kit.radio(B, rx, ry, Zf + 0.95, S)
+    B.thing("pem_radio", "machine", (*at(4.5, 7.4), Zf + 1.1), S, what="radio")
+    x, y = at(4.1, 7.7)
+    kit.picture(B, x, y, Zf, S, name="painting_portrait", w=0.6, zc=1.85)
+    B.thing("pem_photos", "board", (*at(4.1, 7.65), Zf + 1.85), S, topic="photos")
+    x, y = at(4.95, 7.7)
+    kit.poster(B, x, y, Zf, S, name="paper_typed", w=0.32, zc=1.6)
+    B.thing("pem_diploma", "board", (*at(4.95, 7.65), Zf + 1.6), S, topic="diploma")
+    for cu, cw in ((3.85, 1.6), (6.1, 1.9), (1.55, 2.0)):
+        x, y = at(cu, v0)
+        kit.curtains(B, x, y, Zf, N, w=cw, h=2.3, mat="CT_PlasterGreen" if cu < 2 else "CT_PlasterYellow")
+    x, y = at(4.3, 0.75)
+    kit.plant(B, x, y, Zf, 0.0, kind="ficus", pot="CT_PlasterRed", h=0.8, seed=22)
+    hk.window_latch(B, "pem_window", F.p(6.1, v0), z=Zf)
+    # ---- bedroom: the double bed's head on the party wall, her map, the wardrobe on the partition
+    x, y = at(u0 + 1.05, 3.6)
+    kit.bed(B, x, y, Zf, E, size="double", blanket="CT_PlasterPink")
+    B.thing("pem_bed", "bed", (x, y, Zf + 0.5), E, rest="private", height=0.5)
+    kit.bedside_table(B, *at(0.43, 2.5), Zf, E, lamp=True)
+    kit.bedside_table(B, *at(0.43, 4.7), Zf, E, lamp=True)
+    hk.photo_frame(B, "pem_photo", *at(0.43, 4.7), E, z=Zf)
+    x, y = at(2.85, 6.3)
+    kit.wardrobe(B, x, y, Zf, W, w=1.0)
+    hk.wardrobe_thing(B, "pem_wardrobe", x, y, W, z=Zf)
+    x, y = at(u0, 6.0)
+    kit.poster(B, x, y, Zf, E, name="map_world", w=0.8, zc=1.6)
+    B.thing("pem_map", "board", (*at(u0 + 0.05, 6.0), Zf + 1.6), E, topic="map")
+    x, y = at(1.5, 5.7)
+    kit.rug(B, x, y, Zf, N, w=1.2, d=1.4, name="rug_2", seed=9)
+    # ---- kitchen
+    KM = "cupboard,sink,stove,fridge"
+    kx, ky = at(4.4, v1)
+    kit.kitchen_unit(B, kx, ky, Zf, S, modules=KM, wall_cupboards=False)
+    hk.cupboard_thing(B, "pem_cupboard", kx, ky, S, z=Zf, modules=KM, k=0)
+    sx, sy = hk._local(kx, ky, S, -0.3, 0.0)
+    hk.tap_thing(B, "pem_tap", sx, sy, S, z=Zf)
+    hk.kettle(B, "pem_kettle", kx, ky, S, z=Zf, modules=KM)
+    x, y = at(6.5, 10.0)
+    tb = kit.table(B, x, y, Zf, N, w=0.8, d=0.8)
+    kit.teapot(B, *at(6.35, 9.85), tb["top"], N)
+    kit.cup(B, *at(6.72, 9.82), tb["top"], 20.0)
+    hk.note_left(B, "pem_note", *at(6.3, 10.25), tb["top"])
+    xa, ya = at(5.75, 10.0)
+    kit.chair(B, xa, ya, Zf, E, kind="wood")
+    B.thing("pem_kitchen_seat", "seat", (xa, ya, Zf + 0.45), E, height=0.45)
+    kit.chair(B, *at(6.5, 11.05), Zf, S, kind="wood")
+    x, y = at(u1, 9.0)
+    kit.poster(B, x, y, Zf, W, name="chart_calendar", w=0.4, zc=1.55)
+    B.thing("pem_calendar", "board", (*at(u1 - 0.05, 9.0), Zf + 1.55), W, topic="calendar")
+    # ---- hall
+    kit.hat_stand(B, *at(2.4, 11.35), Zf, 0.0)
+    kit.shoe_rack(B, *at(u0, 10.2), Zf, E, w=0.8)
+    kit.mirror(B, *at(u0, 9.0), Zf, E, zc=1.5, w=0.55, h=0.9)
+    kit.wall_phone(B, *at(2.85, 8.5), Zf, W, zc=1.45)
+    kit.rug(B, *at(1.45, 11.3), Zf, S, w=0.9, d=0.6, name="rug_1", seed=10)
+    fu.rod(d, "CT_Wood", _p3(F, 2.6, 11.82, Zf + 0.02), _p3(F, 2.68, 11.86, Zf + 0.9), 0.014)     # his stick by the door
+    fu.rod(d, "CT_Wood", _p3(F, 2.68, 11.86, Zf + 0.9), _p3(F, 2.6, 11.86, Zf + 0.94), 0.014)
+    B.thing("pem_door", "door", _p3(F, 1.45, D - 0.1, Z0 + 1.1), N, to="flat")
+    # ---- lived-in sets: the morning tank round, tea after a meal at home, the hall by the season
+    tt = tb["top"]
+    with B.dress("pem_tea", visit=("eat_home", "radio_hour", "read_home", "pastime_home"), at="/1-19", keep=2.5):
+        dk.tea_in_holder(B, *at(6.75, 10.25), tt, 0.0)
+        dk.plate_crumbs(B, *at(6.3, 9.75), tt, 0.0, seed=5)
+    with B.dress("pem_tank_morning", hours=(7.0, 9.5)):
+        dk.spectacles(B, *at(WP + 0.25, 3.12), st["top"], 80.0)
+    for nm, months, kind, sea in (("winter", (12, 1, 2), "felt", "winter"), ("mild", (3, 4, 5, 9, 10, 11), "rubber", "autumn"),
+                                  ("summer", (6, 7, 8), "sandals", "summer")):
+        with B.dress("pem_hall_" + nm, months=months):
+            dk.boots(B, *at(1.25, 10.25), Zf, E, kind=kind, seed=6)
+            dk.wall_hooks(B, *at(u0, 11.5), Zf, E, w=0.7, season=sea, seed=7)
+    # ---- the townsfolk's places at home
+    B.spot("pem_armchair_spot", "bench", (*at(4.2, 4.6), Zf), W)
+    B.spot("pem_sofa_spot", "bench", (*at(u1 - 1.25, 2.6), Zf), W)
+    B.spot("pem_table_spot", "table", (*at(5.75, 10.0), Zf), E)
+    B.spot("pem_aquarium_spot", "view", (*at(4.0, 5.3), Zf), W)
 
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)

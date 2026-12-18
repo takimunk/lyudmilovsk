@@ -1,0 +1,138 @@
+{
+ "_doc": "The cart quests (x_cart_quests.json): the staff topics city.ask.news.soda[.done], city.ask.street_kvass.float[.done] (titles and .N lines), quest.<id>.title|desc|done, quest.<id>.<stage>.log, quest.<id>.<objective>.obj.",
+ "city.ask.news.soda": {
+  "ru": "А какой сегодня сироп в автомате?",
+  "en": "What syrup is in the soda machine today?",
+  "ja": "今日のソーダ機のシロップは何味？"
+ },
+ "city.ask.news.soda.1": {
+  "ru": "— В автомате-то? Не знаю, милый. Я тут с семи утра до вечера в окошке, газеты, открытки. До автомата двадцать шагов, а не дойти.",
+  "en": "\"In the machine? I don't know, dear. I'm in this window from seven till evening: papers, postcards. The machine is twenty steps away, and I never get there.\"",
+  "ja": "「ソーダ機の？知らないのよ。朝七時から夕方まで、この窓口で新聞と絵はがき。機械まで二十歩なのに、行けたためしがないの」"
+ },
+ "city.ask.news.soda.2": {
+  "ru": "— А в детстве бегала каждый день. Копейка без сиропа, три с сиропом. Стакан гранёный, один на всех, ополоснёшь — и пей. Грушевый был самый лучший.",
+  "en": "\"As a girl I ran there every day. A kopeck plain, three with syrup. One faceted glass for everyone: rinse it and drink. Pear was the best.\"",
+  "ja": "「子どものころは毎日走って行ったわ。シロップなしで一コペイカ、ありで三コペイカ。みんなで使う切子のコップを、すすいで飲むの。いちばんは洋梨だった」"
+ },
+ "city.ask.news.soda.3": {
+  "ru": "— Выпей с сиропом, сделай милость, и скажи, какой нынче. Я на уголке газеты напишу, для постоянных. Им приятно, а мне будто сама сходила.",
+  "en": "\"Do me a kindness: drink one with syrup and tell me which it is today. I'll write it on the corner of the paper for the regulars. They'll like it, and it'll be as if I'd gone myself.\"",
+  "ja": "「お願い、シロップ入りを一杯飲んで、今日は何味か教えて。常連さんのために新聞の隅に書いておくわ。みんな喜ぶし、わたしも行った気になれる」"
+ },
+ "city.ask.news.soda.done": {
+  "ru": "Я выпил газировки с сиропом",
+  "en": "I've had a soda with syrup",
+  "ja": "シロップ入りのソーダを飲んできたよ"
+ },
+ "city.ask.news.soda.done.1": {
+  "ru": "— Ну? Какой? — Она слушает, кивает и выводит карандашом на уголке: «Сироп дня». — Вот спасибо. Завтра спрошу у кого-нибудь ещё, пусть это будет наша традиция.",
+  "en": "\"Well? Which one?\" She listens, nods and pencils on the corner: 'Syrup of the day.' \"Thank you. Tomorrow I'll ask somebody else: let it be our tradition.\"",
+  "ja": "「で、何味？」彼女はうなずきながら聞いて、新聞の隅に鉛筆で「本日のシロップ」と書いた。「ありがとう。明日は誰か別の人に頼むわ。これをうちの決まりにしましょう」"
+ },
+ "quest.soda_three_kopecks.title": {
+  "ru": "Три копейки с сиропом",
+  "en": "Three kopecks with syrup",
+  "ja": "シロップ入り三コペイカ"
+ },
+ "quest.soda_three_kopecks.desc": {
+  "ru": "Киоскёрша в газетном киоске с утра до вечера в окошке и никак не дойдёт до автомата с газировкой, хотя он в двадцати шагах. В детстве она пила там газировку каждый день. Она попросила меня выпить стакан с сиропом и сказать, какой сироп сегодня: напишет его на уголке газеты для постоянных.",
+  "en": "The clerk at the newspaper kiosk sits in her window from morning till evening and never gets to the soda machine, though it's twenty steps away. As a girl she drank soda there every day. She asked me to drink a glass with syrup and tell her which syrup it is today: she'll write it on the corner of the paper for the regulars.",
+  "ja": "新聞キオスクの売り子さんは朝から晩まで窓口にいて、二十歩先のソーダ機に行けたためしがない。子どものころは毎日そこでソーダを飲んでいたそうだ。シロップ入りを一杯飲んで、今日のシロップが何味か教えてほしいと頼まれた。常連のために新聞の隅に書くんだって。"
+ },
+ "quest.soda_three_kopecks.glass.log": {
+  "ru": "Автоматы «Газированная вода» стоят на улицах, работают с мая по октябрь. Монету в прорезь, стакан на мойку, потом под струю. С сиропом дороже, но мне нужен именно сироп.",
+  "en": "The 'Soda Water' machines stand in the streets and work from May to October. A coin in the slot, the glass on the washer, then under the stream. With syrup costs more, but it's the syrup I need.",
+  "ja": "「炭酸水」の自販機は通りに立っていて、五月から十月まで動いている。硬貨を入れ、コップを洗浄台で洗って、注ぎ口の下へ。シロップ入りは少し高いけど、必要なのはシロップだ。"
+ },
+ "quest.soda_three_kopecks.syrup.obj": {
+  "ru": "Выпить газировки с сиропом у автомата",
+  "en": "Drink a soda with syrup at a machine",
+  "ja": "ソーダ機でシロップ入りを飲む"
+ },
+ "quest.soda_three_kopecks.tell.log": {
+  "ru": "Вкус ещё на языке. Газетный киоск у остановки: сказать киоскёрше, какой сегодня сироп.",
+  "en": "The taste is still on my tongue. The newspaper kiosk by the stop: tell the clerk which syrup it is today.",
+  "ja": "まだ舌に味が残っている。停留所の新聞キオスクへ行って、今日のシロップを売り子さんに伝えよう。"
+ },
+ "quest.soda_three_kopecks.tell_clerk.obj": {
+  "ru": "Рассказать киоскёрше про сироп",
+  "en": "Tell the kiosk clerk about the syrup",
+  "ja": "売り子さんにシロップのことを話す"
+ },
+ "quest.soda_three_kopecks.done": {
+  "ru": "Киоскёрша записала сироп дня на уголке газеты и отдала мне свежий номер: «Тебе первому. И пять рублей, на следующий стакан. Только стакан ополосни, а то бабушки заругают».",
+  "en": "The clerk wrote the syrup of the day on the corner of the paper and gave me today's issue: \"You get the first one. And five roubles for your next glass. Only rinse the glass, or the old ladies will scold you.\"",
+  "ja": "売り子さんは本日のシロップを新聞の隅に書いて、今日の号を僕にくれた。「一部目はあなたに。それと五ルーブル、次の一杯の分。コップはちゃんとすすいでね、おばあちゃんたちに叱られるから」"
+ },
+ "city.ask.street_kvass.float": {
+  "ru": "Квас с мороженым — это вкусно?",
+  "en": "Is kvass with ice cream any good?",
+  "ja": "クワスにアイスって合うの？"
+ },
+ "city.ask.street_kvass.float.1": {
+  "ru": "— Вот и отдыхающий сегодня спрашивал: можно ли в квас шарик пломбира? Я говорю: баловство. Квас — он сам по себе.",
+  "en": "\"A holidaymaker asked me that very thing today: can you put a scoop of plombir in kvass? I said: nonsense. Kvass is kvass on its own.\"",
+  "ja": "「今日も避暑客に聞かれたのよ。クワスにプロムビルを一すくい入れていいかって。言ってやったわ、ふざけないでって。クワスはクワスだけで完成してるの」"
+ },
+ "city.ask.street_kvass.float.2": {
+  "ru": "— А Нина с мороженым, вон, с тележки, смеётся: лучше ничего нет, говорит, в жару. Двадцать лет стоим рядом, двадцать лет спорим.",
+  "en": "\"But Nina at the ice-cream cart over there laughs: nothing better in the heat, she says. Twenty years we've stood side by side, twenty years we've argued.\"",
+  "ja": "「でもあそこのアイスの屋台のニーナは笑うの。暑い日にはこれ以上のものはないって。二十年並んで立って、二十年言い合ってるのよ」"
+ },
+ "city.ask.street_kvass.float.3": {
+  "ru": "— Рассуди нас. Возьми у меня кружку, у неё пломбир, попробуй вместе и скажи честно. Только мне скажи первой.",
+  "en": "\"Settle it for us. Take a mug from me and a plombir from her, try them together and tell me honestly. Only tell me first.\"",
+  "ja": "「どっちが正しいか決めて。うちでジョッキを、あっちでプロムビルを買って、一緒に味わって正直に言って。ただし、最初にわたしに教えてね」"
+ },
+ "city.ask.street_kvass.float.done": {
+  "ru": "Я попробовал квас с пломбиром",
+  "en": "I've tried kvass with plombir",
+  "ja": "クワスとプロムビル、試してみたよ"
+ },
+ "city.ask.street_kvass.float.done.1": {
+  "ru": "— Ну? Вкусно, говоришь? — Она вздыхает и машет рукой в сторону тележки. — Нина! Твоя взяла! — С тележки машут в ответ.",
+  "en": "\"Well? Good, you say?\" She sighs and waves towards the cart. \"Nina! You win!\" A wave comes back from the cart.",
+  "ja": "「で？おいしいって？」彼女はため息をついて屋台のほうへ手を振る。「ニーナ！あんたの勝ち！」屋台から手が振り返された。"
+ },
+ "quest.kvass_plombir.title": {
+  "ru": "Квас с пломбиром",
+  "en": "Kvass with plombir",
+  "ja": "クワスとプロムビル"
+ },
+ "quest.kvass_plombir.desc": {
+  "ru": "Продавщица кваса у бочки двадцать лет спорит с мороженщицей Ниной: хорош ли квас с шариком пломбира. Она попросила меня рассудить: взять кружку кваса у неё и пломбир на тележке, попробовать вместе и сказать честно.",
+  "en": "The kvass seller at the barrel has argued for twenty years with Nina at the ice-cream cart: is kvass any good with a scoop of plombir in it? She asked me to settle it: get a mug of kvass from her and a plombir at the cart, try them together and tell her honestly.",
+  "ja": "樽のクワス売りは、アイス屋台のニーナと二十年言い合っている。クワスにプロムビルを一すくい入れておいしいのかどうか。決着をつけてほしいと頼まれた。彼女のクワスと屋台のプロムビルを買って、一緒に味わって正直に言うこと。"
+ },
+ "quest.kvass_plombir.both.log": {
+  "ru": "Бочка с квасом и тележка с мороженым выезжают только в жаркие дни. Нужна кружка кваса и пломбир в рожке, оба сразу.",
+  "en": "The kvass barrel and the ice-cream cart only come out on hot days. I need a mug of kvass and a plombir cone, both at once.",
+  "ja": "クワスの樽とアイスの屋台は暑い日にしか出ない。クワスのジョッキとコーンのプロムビルを、両方そろえる。"
+ },
+ "quest.kvass_plombir.mug.obj": {
+  "ru": "Кружка кваса из бочки",
+  "en": "A mug of kvass from the barrel",
+  "ja": "樽のクワスをジョッキで"
+ },
+ "quest.kvass_plombir.cone.obj": {
+  "ru": "Пломбир с тележки",
+  "en": "A plombir from the cart",
+  "ja": "屋台のプロムビル"
+ },
+ "quest.kvass_plombir.verdict.log": {
+  "ru": "Квас и пломбир у меня. Попробовать вместе и сказать продавщице кваса, как оно, первой, как обещал.",
+  "en": "I have the kvass and the plombir. Try them together and tell the kvass seller how it is, first, as I promised.",
+  "ja": "クワスもプロムビルもそろった。一緒に味わって、約束どおりまずクワス売りに感想を伝えよう。"
+ },
+ "quest.kvass_plombir.tell_vendor.obj": {
+  "ru": "Сказать продавщице кваса",
+  "en": "Tell the kvass seller",
+  "ja": "クワス売りに伝える"
+ },
+ "quest.kvass_plombir.done": {
+  "ru": "Продавщица кваса признала, что Нина права, и налила мне кружку за счёт заведения: «Только ей не говори, что я налила. И шесть рублей держи, за честность».",
+  "en": "The kvass seller admitted Nina was right and poured me a mug on the house: \"Just don't tell her I poured you one. And here's six roubles, for honesty.\"",
+  "ja": "クワス売りはニーナが正しいと認めて、店のおごりでジョッキを一杯注いでくれた。「注いだことはあの子に言わないで。それと正直さに六ルーブル」"
+ }
+}

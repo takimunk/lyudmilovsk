@@ -713,20 +713,27 @@ void ALyudSnowNear::Drive(ULyudWinterSubsystem& Winter, const FVector& Camera, f
 		float Surf;
 		return Winter.GetSnowDepthAt(L) > 2.f && Winter.GetSnowSurfaceAt(L, Surf) && L.Z < Surf + LyudWinter::RoofMinCm;
 	};
-	for (TActorIterator<ANpcBody> It(World); It; ++It)
+	// (two actor iterations, each gathering its class's actors into a new array: ten times a second is enough for a print
+	// at every stride, not every frame)
+	WalkerScan -= DeltaTime;
+	if (WalkerScan <= 0.f)
 	{
-		const FVector L = It->GetActorLocation();
-		if (!It->IsHidden() && FVector::DistSquared2D(L, FVector(C, 0.0)) < R2 && OnSnow(L))
+		WalkerScan = 0.1f;
+		for (TActorIterator<ANpcBody> It(World); It; ++It)
 		{
-			Walk(*It, L, FVector::ZeroVector, 68.f, 10.f, 14.f, 6.f, Winter.GetSnowDepthAt(L) * 0.01f, false);
+			const FVector L = It->GetActorLocation();
+			if (!It->IsHidden() && FVector::DistSquared2D(L, FVector(C, 0.0)) < R2 && OnSnow(L))
+			{
+				Walk(*It, L, FVector::ZeroVector, 68.f, 10.f, 14.f, 6.f, Winter.GetSnowDepthAt(L) * 0.01f, false);
+			}
 		}
-	}
-	for (TActorIterator<AAnimalActor> It(World); It; ++It)
-	{
-		const FVector L = It->GetActorLocation();
-		if (!It->IsHidden() && FVector::DistSquared2D(L, FVector(C, 0.0)) < R2 && OnSnow(L))
+		for (TActorIterator<AAnimalActor> It(World); It; ++It)
 		{
-			Walk(*It, L, FVector::ZeroVector, 26.f, 5.f, 4.5f, 3.5f, Winter.GetSnowDepthAt(L) * 0.01f, false);
+			const FVector L = It->GetActorLocation();
+			if (!It->IsHidden() && FVector::DistSquared2D(L, FVector(C, 0.0)) < R2 && OnSnow(L))
+			{
+				Walk(*It, L, FVector::ZeroVector, 26.f, 5.f, 4.5f, 3.5f, Winter.GetSnowDepthAt(L) * 0.01f, false);
+			}
 		}
 	}
 	// fresh snow fills the prints (~5 cm of it hides a print)
