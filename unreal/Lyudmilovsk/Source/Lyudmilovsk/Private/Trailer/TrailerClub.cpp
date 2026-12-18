@@ -536,14 +536,18 @@ namespace
 				}
 				if (S && (S->Kind == TEXT("mac") || S->Kind == TEXT("imac")))
 				{
-					static const TCHAR* FilmPath = TEXT("/Game/Cinema/M_FilmScreen.M_FilmScreen");
+					// the engine's widget screen material (unlit, the picture in its SlateUI texture), as ATON's own screens
+					static const TCHAR* FilmPath = TEXT("/Engine/EngineMaterials/Widget3DPassThrough_Opaque.Widget3DPassThrough_Opaque");
 					UMaterialInterface* Film = LoadObject<UMaterialInterface>(nullptr, FilmPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+					if (!Film)
+					{
+						UE_LOG(LogTemp, Warning, TEXT("TRAILER club: no %s, the Macs keep their pages"), FilmPath);
+					}
 					UTexture2D* Tex = Film ? GameTexture(S->Kind == TEXT("imac")) : nullptr;
 					if (Tex)
 					{
 						UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Film, C);
-						MID->SetTextureParameterValue(TEXT("Film"), Tex);
-						MID->SetScalarParameterValue(TEXT("Brightness"), 1.f);
+						MID->SetTextureParameterValue(TEXT("SlateUI"), Tex);
 						GSwapped.Add({ C, Slot, M });
 						C->SetMaterial(Slot, MID);
 						GGameWorld = World;
