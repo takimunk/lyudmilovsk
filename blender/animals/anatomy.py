@@ -159,6 +159,11 @@ _derive("Laika", "Mutt", scale=0.66, body=0.98, legs=0.8, head=1.18, muzzle=0.82
 # curled over the back; the generated body (gen/Maru) gives her shape and coat, this only the skeleton and the clips
 _derive("Laika", "Maru", scale=0.92, body=0.98, legs=1.04, head=0.96, muzzle=1.0,
         fur=dict(body=4.0, neck=5.2, tail=7.5, belly=3.0, head=0.6), shells=14)
+# the North's wolves (2026-12-18, Dima: a pack howling at the moon): a big grey wolf, longer legs than a shepherd, a deep
+# narrow chest, a heavy neck ruff, a straight bushy tail hanging low; the generated body (gen/Wolf) gives its shape and
+# coat, this the skeleton and the clips (Howl, HowlStand in gaits.py)
+_derive("Shepherd", "Wolf", scale=1.14, body=1.02, legs=1.12, head=1.06, muzzle=1.04,
+        ear=dict(w=0.066, kind="prick"), fur=dict(body=5.2, neck=8.0, tail=8.0, belly=3.6, cheek=3.4, leg=2.0), shells=15)
 # her generated head's own painted eyes (iris, pupil, the dark lid rims) are better than any ball set into them
 # (2026-10-28: "no lids, scary"): build_animal keeps the paint, the face denser, the fur on it short and bare
 # further round the eyes (the shells hid half of each), the strands finer
