@@ -2,6 +2,9 @@
 // sailing clips by the boat's state (docs/yacht_school.md "Clips"), the hands on the real tiller extension and sheet,
 // a life jacket on the chest. The boat owns these bodies while they sail: the life does not draw the person meanwhile.
 #include "LyudDinghyImpl.h"
+#include "Rendering/SkeletalMeshRenderData.h"
+#include "Rendering/SkeletalMeshLODRenderData.h"
+#include "Engine/SkeletalMesh.h"
 
 #include "Animation/AnimSequence.h"
 #include "AnimationRuntime.h"
@@ -206,6 +209,66 @@ namespace LyudSailKit
 		}
 	}
 
+	// The chest as modelled at rest, in the mesh's frame: the box of the vertices skinned mostly to the chest joints
+	// (spine_02 and up). Measured once per mesh; false where the mesh keeps no vertices for the CPU (a cooked build
+	// without CPU access: the jacket then goes by the body's scale).
+	bool ChestBox(USkeletalMesh* Mesh, FBox& Out)
+	{
+		static TMap<TWeakObjectPtr<USkeletalMesh>, FBox> Known;
+		if (const FBox* B = Known.Find(Mesh))
+		{
+			Out = *B;
+			return B->IsValid != 0;
+		}
+		FBox Box(ForceInit);
+		const FSkeletalMeshRenderData* RD = Mesh ? Mesh->GetResourceForRendering() : nullptr;
+		if (RD && RD->LODRenderData.Num() > 0)
+		{
+			const FSkeletalMeshLODRenderData& LOD = RD->LODRenderData[0];
+			const FPositionVertexBuffer& Pos = LOD.StaticVertexBuffers.PositionVertexBuffer;
+			const FSkinWeightVertexBuffer& Weights = LOD.SkinWeightVertexBuffer;
+			const FReferenceSkeleton& Ref = Mesh->GetRefSkeleton();
+			if (Pos.GetAllowCPUAccess() && Pos.GetVertexData() && Weights.GetNeedsCPUAccess() && Weights.GetNumVertices() == Pos.GetNumVertices())
+			{
+				TBitArray<> IsChest(false, Ref.GetNum());
+				for (int32 BoneIx = 0; BoneIx < Ref.GetNum(); BoneIx++)
+				{
+					const FString BoneName = Ref.GetBoneName(BoneIx).ToString();
+					IsChest[BoneIx] = BoneName.StartsWith(TEXT("spine_")) && BoneName != TEXT("spine_01");
+				}
+				const uint32 MaxInfl = Weights.GetMaxBoneInfluences();
+				for (const FSkelMeshRenderSection& Sec : LOD.RenderSections)
+				{
+					for (uint32 V = Sec.BaseVertexIndex; V < Sec.BaseVertexIndex + Sec.NumVertices && V < Pos.GetNumVertices(); V++)
+					{
+						uint32 Sum = 0, All = 0;
+						for (uint32 K = 0; K < MaxInfl; K++)
+						{
+							const uint32 Wt = Weights.GetBoneWeight(V, K);
+							const uint32 Local = Weights.GetBoneIndex(V, K);
+							All += Wt;
+							if (Wt > 0 && Sec.BoneMap.IsValidIndex((int32)Local) && IsChest.IsValidIndex(Sec.BoneMap[Local]) && IsChest[Sec.BoneMap[Local]])
+							{
+								Sum += Wt;
+							}
+						}
+						if (All > 0 && Sum * 10 >= All * 7)
+						{
+							Box += FVector(Pos.VertexPosition(V));
+						}
+					}
+				}
+			}
+		}
+		if (Box.IsValid && (Box.GetSize().X < 12.0 || Box.GetSize().Y < 8.0))
+		{
+			Box = FBox(ForceInit);       // a few stray vertices are not a chest
+		}
+		Known.Add(Mesh, Box);
+		Out = Box;
+		return Box.IsValid != 0;
+	}
+
 	UStaticMeshComponent* PutJacketOn(ANpcBody* Body)
 	{
 		if (!Body || !Body->Mesh || !Body->Mesh->GetSkeletalMeshAsset())
@@ -234,9 +297,24 @@ namespace LyudSailKit
 		Body->AddInstanceComponent(C);
 		// modelled in the body's rest frame about the chest joint: the bone's rest turn is taken back out; a smaller
 		// person is the same skeleton made smaller, so the jacket is scaled to them
-		const FQuat Rest = FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref, Bone).GetRotation();
-		C->SetRelativeLocationAndRotation(FVector::ZeroVector, Rest.Inverse());
-		C->SetRelativeScale3D(FVector(Body->GetBodyScale()));
+		const FTransform RestT = FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref, Bone);
+		const FQuat Rest = RestT.GetRotation();
+		// fitted to this body (seen in the engine: the cast's children are their own stocky meshes in thick clothes, and
+		// a jacket sized by leg length or by the shoulder joints hung behind the back as a small box): round the chest
+		// as it is modelled at rest (the jacket is cut for a chest 38 cm wide and 26 deep)
+		float Scale = Body->GetBodyScale();
+		FVector Shift = FVector::ZeroVector;
+		FBox Chest3;
+		if (ChestBox(Body->Mesh->GetSkeletalMeshAsset(), Chest3))
+		{
+			const FVector Size = Chest3.GetSize(), Mid = Chest3.GetCenter(), At = RestT.GetLocation();
+			Scale = FMath::Clamp(1.04f * FMath::Max((float)Size.X / 38.f, (float)Size.Y / 25.6f), 0.7f, 1.6f);
+			Shift = FVector(FMath::Clamp(Mid.X - At.X, -10.0, 10.0), FMath::Clamp(Mid.Y - At.Y, -15.0, 15.0), FMath::Clamp(Mid.Z - At.Z + 7.0 * Scale, -15.0, 15.0));
+			UE_LOG(LogTemp, Log, TEXT("SAIL jacket on %s: chest %.0f x %.0f cm, scale %.2f (legs say %.2f), shift (%.0f %.0f %.0f) cm"),
+				*Body->GetName(), Size.X, Size.Y, Scale, Body->GetBodyScale(), Shift.X, Shift.Y, Shift.Z);
+		}
+		C->SetRelativeLocationAndRotation(Rest.UnrotateVector(Shift), Rest.Inverse());
+		C->SetRelativeScale3D(FVector(Scale));
 		return C;
 	}
 }
