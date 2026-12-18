@@ -324,6 +324,18 @@ bool AAnimalActor::SetBreed(FName InBreed, int32 InCoat)
 			Clips.Add(C, Seq);
 		}
 	}
+	// the howls: a wolf's only (not in the list above: every other breed would look for files it never has)
+	for (const FName& C : { ClipNames().Howl, ClipNames().HowlStand })
+	{
+		const FString Package = FString::Printf(TEXT("%s/Anims/A_%s_%s"), *R, *InBreed.ToString(), *C.ToString());
+		if (InBreed == TEXT("Wolf"))
+		{
+			if (UAnimSequence* Seq = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("%s.A_%s_%s"), *Package, *InBreed.ToString(), *C.ToString())))
+			{
+				Clips.Add(C, Seq);
+			}
+		}
+	}
 	ClipSpeeds.Reset();
 	if (const FBreedData* D = Breeds().Find(InBreed))
 	{
