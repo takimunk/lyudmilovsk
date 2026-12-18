@@ -306,6 +306,16 @@
    "topic": "europa"
   },
   {
+   "event": "yellow_arrow",
+   "target": "ride",
+   "topic": "yellow_arrow_ride"
+  },
+  {
+   "event": "yellow_arrow",
+   "target": "seen",
+   "topic": "yellow_arrow_seen"
+  },
+  {
    "event": "bird_habit",
    "target": "",
    "topic": "bird_habit"
@@ -614,6 +624,28 @@
    "slot": "",
    "doodle": "",
    "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "yellow_arrow_ride",
+   "rank": 92,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "yellow_arrow_seen",
+   "rank": 88,
+   "slot": "",
+   "doodle": "",
+   "once": true,
    "filler": false,
    "one": 0,
    "many": 0,

@@ -1,0 +1,13 @@
+{
+ "teleports": [
+  {
+   "id": "yellow_arrow_halt",
+   "group": "yellow_arrow",
+   "name": "dev.tp.yellow_arrow_halt",
+   "x": 134.0,
+   "y": -63.15,
+   "yaw": 0.0,
+   "time": "06:56"
+  }
+ ]
+}

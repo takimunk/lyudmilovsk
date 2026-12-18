@@ -217,8 +217,13 @@ void ALyudTrain::BuildCar(int32 C)
 		return;
 	}
 	Bodies.Add(Body);
+	LiveryParts.Add(Body);
 	UStaticMeshComponent* Glass = Piece(TEXT("SM_RL_CarGlass"), FVector::ZeroVector, Turn, false);
 	UStaticMeshComponent* Trim = Piece(TEXT("SM_RL_CarTrim"), FVector::ZeroVector, Turn);
+	if (Trim)
+	{
+		LiveryParts.Add(Trim);
+	}
 	Piece(TEXT("SM_RL_Underframe"), FVector::ZeroVector, Turn);
 	UStaticMeshComponent* Inside = Piece(TEXT("SM_RL_CarInterior"), FVector::ZeroVector, Turn, false);
 	for (const double Bx : { -BogieX, BogieX })
@@ -317,6 +322,10 @@ void ALyudTrain::BuildCar(int32 C)
 				UStaticMeshComponent* Leaf = Piece(TEXT("SM_RL_DoorLeaf"), FVector((D.X + E * LeafX) * 100.0, Side * Hw * 100.0, 115.0),
 					FRotator(0.0, Side > 0 ? 180.0 : 0.0, 0.0), false);
 				(E < 0 ? D.LeafA : D.LeafB) = Leaf;
+				if (Leaf)
+				{
+					LiveryParts.Add(Leaf);
+				}
 			}
 			Doors.Add(D);
 		}
@@ -401,10 +410,42 @@ FTransform ALyudTrain::CarFrame(double S) const
 	return FTransform(FRotationMatrix::MakeFromXZ(B - A, FVector::UpVector).Rotator(), Mid);
 }
 
+void ALyudTrain::ApplyLivery(bool bYellow)
+{
+	bYellowLivery = bYellow;
+	UMaterialInterface* Yellow = bYellow ? LyudRailMat::Get(this, TEXT("arrow_yellow"), Mats) : nullptr;
+	UMaterialInterface* Band = bYellow ? LyudRailMat::Get(this, TEXT("arrow_band"), Mats) : nullptr;
+	for (UStaticMeshComponent* S : LiveryParts)
+	{
+		if (!S)
+		{
+			continue;
+		}
+		const TArray<FName> Names = S->GetMaterialSlotNames();
+		for (int32 I = 0; I < Names.Num(); I++)
+		{
+			const FString N = Names[I].ToString();
+			// null takes the override off: the kit's own paint shows again
+			if (N.Contains(TEXT("RL_cream")) || N.Contains(TEXT("RL_green")))
+			{
+				S->SetMaterial(I, Yellow);
+			}
+			else if (N.Contains(TEXT("RL_orange")))
+			{
+				S->SetMaterial(I, Band);
+			}
+		}
+	}
+}
+
 void ALyudTrain::Place(const FLyudTrainInfo& InInfo, float DeltaSeconds)
 {
 	const FLyudTrainInfo Prev = Info;
 	Info = InInfo;
+	if (Info.bYellowArrow != bYellowLivery)
+	{
+		ApplyLivery(Info.bYellowArrow);
+	}
 	bool bAboard = Rider.IsValid();
 	if (!bAboard && !Info.bVisible)
 	{

@@ -10,6 +10,8 @@
  "rail.announce.doors": "Please stand clear: the doors are closing.",
  "rail.announce.last": "This train terminates here. Please leave the carriages.",
  "rail.announce.title": "Train announcement",
+ "rail.yellow_arrow.name": "Yellow Arrow",
+ "rail.announce.next_arrow": "This is the Yellow Arrow express. The next stop is {0}.",
  "item.rail_ticket.name": "Train ticket",
  "item.rail_ticket.desc": "A little cardboard ticket for the sea railway, single journey. The conductor punches it on the train.",
  "item.rail_ticket_punched.name": "Punched ticket",

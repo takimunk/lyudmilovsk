@@ -40,6 +40,9 @@ const TMap<FName, FPaint>& Palette()
 		{ TEXT("cream"), { FLinearColor(0.80f, 0.72f, 0.52f), 0.5f, 0.f } },
 		{ TEXT("green"), { FLinearColor(0.02f, 0.08f, 0.04f), 0.5f, 0.f } },
 		{ TEXT("concrete_old"), { FLinearColor(0.36f, 0.35f, 0.32f), 0.95f, 0.f } },
+		// the Yellow Arrow «Жёлтая стрела» (docs/railway.md): fresh glossy signal yellow all over, a deep blue band
+		{ TEXT("arrow_yellow"), { FLinearColor(0.96f, 0.62f, 0.0f), 0.32f, 0.f } },
+		{ TEXT("arrow_band"), { FLinearColor(0.004f, 0.016f, 0.07f), 0.35f, 0.f } },
 	};
 	return P;
 }

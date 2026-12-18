@@ -400,7 +400,9 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 		const int32 Next = NextStop(LastStop, Info.Dir);
 		if (Next >= 0)
 		{
-			Say(Title(), LyudText::Get(TEXT("rail.announce.next"), { FStringFormatArg(StopName(Next).ToString()) }), 5.f);
+			// the Yellow Arrow's announcer names the train first (docs/railway.md "The Yellow Arrow")
+			Say(Title(), LyudText::Get(Info.bYellowArrow ? TEXT("rail.announce.next_arrow") : TEXT("rail.announce.next"),
+				{ FStringFormatArg(StopName(Next).ToString()) }), 5.f);
 		}
 		// a punched ticket holds for the whole stay aboard (one ride): it is not taken away because the conductor missed a
 		// stretch (still walking out from the last check when the train left), or the next check wanted a new ticket
