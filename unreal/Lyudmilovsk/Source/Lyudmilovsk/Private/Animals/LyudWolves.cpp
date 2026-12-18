@@ -37,6 +37,9 @@ namespace LyudWolvesGame
 	TAutoConsoleVariable<float> CVarDraw(TEXT("lyud.Wolves.DrawDistance"), 1500.f, TEXT("Metres from the camera to the pack within which its wolves are drawn."), ECVF_Scalability);
 	TAutoConsoleVariable<float> CVarVolume(TEXT("lyud.Wolves.Volume"), 1.f, TEXT("The howls' loudness (1 as mixed)."));
 	TAutoConsoleVariable<float> CVarEcho(TEXT("lyud.Wolves.Echo"), 0.28f, TEXT("How loud each howl's echo off the other cone is, of the howl (0: none)."));
+	TAutoConsoleVariable<float> CVarShotTurn(TEXT("lyud.Wolves.ShotTurn"), 0.f, TEXT("During lyud.Wolves.Shot: degrees the wolves stand turned off the moon (70: in profile against its disc)."));
+	TAutoConsoleVariable<float> CVarShotMoon(TEXT("lyud.Wolves.ShotMoon"), 14.5f, TEXT("The moon's height (deg) lyud.Wolves.Shot looks for, within lyud.Wolves.ShotMoonSpan of it."));
+	TAutoConsoleVariable<float> CVarShotMoonSpan(TEXT("lyud.Wolves.ShotMoonSpan"), 5.5f, TEXT("See lyud.Wolves.ShotMoon."));
 	TAutoConsoleVariable<int32> CVarDebug(TEXT("lyud.Wolves.Debug"), 0, TEXT("1: the pack's state on the log every few seconds."));
 
 	EAnimalActivity ActivityOf(LyudWolves::EPose P)
@@ -560,7 +563,7 @@ void ULyudWolvesSubsystem::UpdateBodies(float Dt, const FVector& Camera)
 			}
 		}
 		const FVector At = ToWorld(W.Pos.X, W.Pos.Y, GroundZ[I]);
-		const float YawDeg = FMath::RadiansToDegrees(W.Yaw);
+		const float YawDeg = FMath::RadiansToDegrees(W.Yaw) + (P.bShot ? LyudWolvesGame::CVarShotTurn.GetValueOnGameThread() : 0.f);
 		const EAnimalActivity Act = LyudWolvesGame::ActivityOf(W.Pose);
 		AAnimalActor* Body = Bodies[I];
 		if (!Body)
@@ -746,6 +749,7 @@ bool ULyudWolvesSubsystem::SetUpShot(FName Rock, float DistanceM, float HeightM,
 	FDateTime Found;
 	FSkyPosition MoonAt;
 	double Phase = 0.0;
+	const double MoonWant = LyudWolvesGame::CVarShotMoon.GetValueOnGameThread(), MoonSpan = LyudWolvesGame::CVarShotMoonSpan.GetValueOnGameThread();
 	bool bFound = false;
 	for (int32 Step = 0; Step < DaysAhead * 144 && !bFound; Step++)
 	{
@@ -758,7 +762,7 @@ bool ULyudWolvesSubsystem::SetUpShot(FName Rock, float DistanceM, float HeightM,
 		}
 		double Ph = 0.0;
 		const FSkyPosition M = LyudEphemeris::Moon(Utc, S->LatitudeDeg, S->LongitudeDeg, &Ph);
-		if (M.AltitudeDeg >= 9.0 && M.AltitudeDeg <= 20.0 && Ph >= 0.8)
+		if (FMath::Abs(M.AltitudeDeg - MoonWant) <= MoonSpan && Ph >= 0.8)
 		{
 			Found = Local;
 			MoonAt = M;
