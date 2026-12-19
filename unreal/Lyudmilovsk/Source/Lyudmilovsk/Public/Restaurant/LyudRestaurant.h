@@ -78,6 +78,9 @@ public:
 	float SecondsEmpty() const { return EmptyFor; }
 	/** The cup's rest over the table: the saucer's height (cm). */
 	float SaucerZ() const { return Def.SaucerZ; }
+	/** A townsperson's cup about to be lifted (LyudRestaurantGuests.cpp, defined there): its saucer is left standing on the
+	 *  table for good (as StartEating does for the hero's; EndPlay takes it away with the cup). */
+	void LeaveSaucerOnTable();
 	/** The order it was cooked for (ALyudRestaurant's stable order id), -1 for none. */
 	int32 OrderId = -1;
 	bool StartEating();
@@ -321,6 +324,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<ANpcBody> WaiterBody;
 	UPROPERTY(Transient) TObjectPtr<AStaticMeshActor> Tray;
 	UPROPERTY(Transient) TObjectPtr<AStaticMeshActor> BillFolder;
+	/** A guest's menu card the waiter took off their table with their food: on the tray, gone when the tray is put away. */
+	UPROPERTY(Transient) TObjectPtr<AStaticMeshActor> TrayCard;
 	UPROPERTY(Transient) TArray<TObjectPtr<ALyudRestDish>> OnTray;
 	TArray<int32> OnTrayOrders;
 	FString WaiterMesh;
@@ -389,6 +394,28 @@ private:
 		TWeakObjectPtr<ALyudRestDish> Cup;
 		/** Their body now (refreshed every 2 s with the seats, not looked up each frame). */
 		TWeakObjectPtr<ANpcBody> Body;
+		/** TickGuests: each hand's grip (world cm) springing to its place on the card, the fork or the table (LyudMotion),
+		 *  and how far the hands are posed at all (0..1: eased in when they sit, out when they get up or are far). */
+		FVector HandAt[2] = { FVector::ZeroVector, FVector::ZeroVector };
+		FVector HandVel[2] = { FVector::ZeroVector, FVector::ZeroVector };
+		float HandW = 0.f;
+		float HandWVel = 0.f;
+		bool bHandsSet = false;
+		bool bHandsOn = false;
+		/** TickGuests: a sip of their drink now and then (the right hand, when the card and the fork aren't in it, to the cup,
+		 *  up to the lips and back): seconds to the next (< 0 not yet drawn), how far through the one now (0..1; < 0 none),
+		 *  and how many they have had (their own spacing). */
+		float SipIn = -1.f;
+		float SipT = -1.f;
+		int32 Sips = 0;
+		/** TickProps: rounds their leaving was put off for the hands to come down first (at most 2). */
+		int32 LeaveWaits = 0;
+		/** TickGuests: the menu card taken off the table and held up (0 lying there with the hands at its edges, 0.35 lifting,
+		 *  1 held up to read); bCardPutDown once they ordered: the same back down, then let go (CardDown: lying at their place
+		 *  until the waiter takes it with their food, or they leave). */
+		float CardHold = 0.f;
+		bool bCardPutDown = false;
+		TWeakObjectPtr<AStaticMeshActor> CardDown;
 	};
 	TArray<FProp> Props;
 	/** TickProps: the indices of the eating-out activities, looked up once per run of the people's life (EatActsRun: its sim). */
@@ -397,6 +424,13 @@ private:
 	/** The table the waiter's job is for. */
 	int32 JobTable = -1;
 	void TickGuests(float DeltaTime);
+	/** Lets a guest's hands go at once (the body's own clips again), the cup back at its rest mid-sip and the card and the fork
+	 *  put down on the table: TickGuests when they get up, Tick when the camera leaves (bNear off; TickGuests stops then). */
+	void ReleaseGuestHands(FProp& Pr);
+	/** A guest's menu card lying flat at their place, square to the seat (its width across them, its top away from them). */
+	FTransform GuestCardRest(int32 SeatIx) const;
+	/** The card lying at the seat now let go of (they ordered): it stays there, no longer in the hands. */
+	void LayGuestCardDown(FProp& Pr);
 	/** bPaid: they got up and paid (coins); false when the visit is just dropped (EndPlay, a load). */
 	void GuestLeft(FProp& P, bool bPaid);
 	/** Staff of the place on shift that the restaurant hides (all but the waiter and the cook it draws). */

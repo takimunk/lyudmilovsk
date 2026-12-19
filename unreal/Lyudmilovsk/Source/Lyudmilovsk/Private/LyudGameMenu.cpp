@@ -15,6 +15,7 @@
 #include "LyudText.h"
 #include "UI/LyudGraphics.h"
 #include "UI/LyudSettings.h"
+#include "UI/LyudUIText.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBox.h"
@@ -85,7 +86,9 @@ void ULyudGameMenuSubsystem::OnWorldBeginPlay(UWorld& World)
 				SNew(SButton)
 				.OnClicked_Lambda([Self] { if (Self.IsValid() && !Self->IsOpen()) { Self->Open(false); } return FReply::Handled(); })
 				[
-					SNew(STextBlock).Text(LyudText::Get(TEXT("ui.menu.button"))).Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
+					// (follows a language switched in the menu's settings: the button stays up under the menu)
+					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
+					.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>(), Key = FString(TEXT("ui.menu.button"))] { return Words->Get(Key); })
 				]
 			];
 		Viewport->AddViewportWidgetContent(MenuButton.ToSharedRef(), 90);

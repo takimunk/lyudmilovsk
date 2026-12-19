@@ -892,8 +892,9 @@ void ULyudInstruments::TickPeople(float DeltaTime)
 		bool bDoing = false;
 		EPersonPose Pose = EPersonPose::Stand;
 		FVector Where;
-		if (!Life->GetActivityState(Id, Activity, bDoing, Pose, Where) || FVector::DistSquared(Where, At) > Reach * Reach
-			|| FMath::Abs(Where.Z - At.Z) > 300.0)
+		// (asleep, or out of sight indoors: they hear nothing, sway to nothing and say nothing of it)
+		if (!Life->GetActivityState(Id, Activity, bDoing, Pose, Where) || Pose == EPersonPose::Sleep || Pose == EPersonPose::Hidden
+			|| FVector::DistSquared(Where, At) > Reach * Reach || FMath::Abs(Where.Z - At.Z) > 300.0)
 		{
 			continue;
 		}
@@ -937,7 +938,8 @@ void ULyudInstruments::Sing()
 		bool bDoing = false;
 		EPersonPose Pose = EPersonPose::Stand;
 		FVector Where;
-		if (Life->GetActivityState(Id, Activity, bDoing, Pose, Where) && FVector::DistSquared(Where, Fire) < 1200.0 * 1200.0)
+		if (Life->GetActivityState(Id, Activity, bDoing, Pose, Where) && Pose != EPersonPose::Sleep && Pose != EPersonPose::Hidden
+			&& FVector::DistSquared(Where, Fire) < 1200.0 * 1200.0)
 		{
 			Round.Add(Id);
 		}
@@ -973,8 +975,8 @@ void ULyudInstruments::Applause(int32 Stars)
 		bool bDoing = false;
 		EPersonPose Pose = EPersonPose::Stand;
 		FVector Where;
-		if (!Life->GetActivityState(Id, Activity, bDoing, Pose, Where) || FVector::DistSquared(Where, At) > 1200.0 * 1200.0
-			|| FMath::Abs(Where.Z - At.Z) > 300.0)
+		if (!Life->GetActivityState(Id, Activity, bDoing, Pose, Where) || Pose == EPersonPose::Sleep || Pose == EPersonPose::Hidden
+			|| FVector::DistSquared(Where, At) > 1200.0 * 1200.0 || FMath::Abs(Where.Z - At.Z) > 300.0)
 		{
 			continue;
 		}

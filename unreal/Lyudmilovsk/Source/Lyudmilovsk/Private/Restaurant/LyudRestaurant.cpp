@@ -1956,7 +1956,15 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 		{
 			Seat = -1;
 		}
-		SetPrompt(Seat >= 0 ? TEXT("ui.rest.sit_prompt") : FString());
+		// (not one ternary: it made an FString of the key every frame and took the overload that builds the full line to compare)
+		if (Seat >= 0)
+		{
+			SetPrompt(TEXT("ui.rest.sit_prompt"));
+		}
+		else
+		{
+			SetPrompt(FString());
+		}
 		// standing: a person in front of him has the press (bOverTarget is for getting up); so has another line up over the
 		// chair's (a talk offer with a waiter or guest): one E did that and sat him down unseen
 		if (Seat >= 0 && (!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
@@ -2105,6 +2113,16 @@ void ALyudRestaurant::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	if (!bLayout || LyudRest::CVarRestaurant.GetValueOnGameThread() == 0)
 	{
+		// (dev: `lyud.Restaurant 0` with a guest posed: nothing below runs any more, so the hands are let go here, once, as
+		// when the camera leaves; bNear off, so the next frames return at once and it is worked out afresh when turned on)
+		if (bNear)
+		{
+			bNear = false;
+			for (FProp& OffProp : Props)
+			{
+				ReleaseGuestHands(OffProp);
+			}
+		}
 		return;
 	}
 	StaffEvery -= DeltaTime;
@@ -2126,7 +2144,17 @@ void ALyudRestaurant::Tick(float DeltaTime)
 		FRotator R;
 		PC0->GetPlayerViewPoint(Cam, R);
 	}
+	const bool bRestWasNear = bNear;
 	bNear = FVector::Dist(Cam, GetActorLocation()) < 8000.f;
+	if (bRestWasNear && !bNear)
+	{
+		// TickGuests stops while far: a teleport out from among the tables skipped the hands' let-go, and an arm stayed
+		// posed (a cup at the lips) till the camera came back
+		for (FProp& FarProp : Props)
+		{
+			ReleaseGuestHands(FarProp);
+		}
+	}
 	// far and nothing in hand (no visit, no order, the waiter at rest): the hours, the lights and the locks need no more than
 	// twice a second. Everything below goes by DeltaTime or the world's seconds, so a long step is safe.
 	const bool bQuiet = !bNear && HeroSeatIx < 0 && HeroTableIx < 0 && !Menu_.IsValid() && !Knife && Job == EJob::None
@@ -2141,6 +2169,16 @@ void ALyudRestaurant::Tick(float DeltaTime)
 	{
 		PropsEvery = 2.f;
 		TickProps();
+	}
+	else if (!bNear && !bOpen && Props.Num() > 0)
+	{
+		// the guests' cards and plates are looked after only near the camera: closed with the hero away, the last guests'
+		// things are cleared here (else Props never emptied, and the doors stayed unlocked all night until he came back)
+		for (FProp& Pr : Props)
+		{
+			GuestLeft(Pr, false);
+		}
+		Props.Reset();
 	}
 	// the kitchen: what is cooked is ready at the pass
 	const float Now = GetWorld()->GetTimeSeconds();

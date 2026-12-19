@@ -17,6 +17,7 @@ static bool On(uint32_t B, ECond C) { return (B & C) != 0; }
 struct FClimate
 {
 	float Mean = 12.f, Swing = 11.f, Daily = 4.f;
+	float Wind = 4.f;
 	float RainFrom = -1.f, RainTo = -1.f;
 	float Cloud = 0.3f;
 	FSky At(int DayOfYear, float H) const
@@ -26,6 +27,7 @@ struct FClimate
 		S.Cloud = Cloud;
 		S.Rain = (RainFrom >= 0.f && H >= RainFrom && H < RainTo) ? 1.5f : 0.f;
 		S.Snow = S.TempC < 0.f ? 1.f : 0.f;
+		S.Wind = Wind;
 		return S;
 	}
 };
@@ -36,7 +38,7 @@ static int DayOfYear(int M, int D)
 	return Cum[M - 1] + D;
 }
 
-static uint32_t At(const FClimate& K, int Y, int M, int D, float H, FDayPlan* Out = nullptr)
+static uint32_t At(const FClimate& K, int Y, int M, int D, float H, FDayPlan* Out = nullptr, bool bFestival = false)
 {
 	const int Wd = WeekdayOf(Y, M, D), Doy = DayOfYear(M, D);
 	const FDayPlan P = PlanDay(Y, M, D, Wd, [&](float Hh) { return K.At(Doy, Hh); });
@@ -44,6 +46,7 @@ static uint32_t At(const FClimate& K, int Y, int M, int D, float H, FDayPlan* Ou
 	FNow N;
 	N.Year = Y; N.Month = M; N.Day = D; N.Weekday = Wd; N.Hour = H;
 	N.Sky = K.At(Doy, H);
+	N.bFestival = bFestival;
 	return Conditions(N, P);
 }
 
@@ -150,7 +153,7 @@ int main()
 
 	// the fair's rides and the weekend fair on the promenade (docs/weekend_fair.md): 2027-07-16 is a Friday, 2027-01-15 too
 	CHECK(CondIndex("fair_rides") == 15 && CondIndex("wfair_setup") == 16 && CondIndex("wfair_out") == 17 && CondIndex("wfair_open") == 18
-		&& CondIndex("wfair_eve") == 19 && NumConds == 20, "the fair's conditions have their places");
+		&& CondIndex("wfair_eve") == 19 && CondIndex("wfair_fireworks") == 20 && NumConds == 21, "the fair's conditions have their places");
 	CHECK(On(At(Fine, 2027, 7, 14, 12.f), FairRides) && On(At(Fine, 2027, 7, 14, 20.5f), FairRides) && !On(At(Fine, 2027, 7, 14, 21.2f), FairRides),
 		"the fair's own rides: a July Wednesday from ten to nine");
 	CHECK(!On(At(Fine, 2027, 10, 6, 12.f), FairRides) && On(At(Fine, 2027, 10, 9, 12.f), FairRides) && !On(At(Fine, 2027, 10, 9, 19.5f), FairRides),
@@ -179,6 +182,36 @@ int main()
 		CHECK(!P.bFairDay, "a hard frost (a January Saturday at its warmest under -6): shut");
 		At(Fine, 2027, 1, 16, 12.f, &P);
 		CHECK(P.bFairDay && On(At(Fine, 2027, 1, 16, 13.f), WfairOpen), "a mild January Saturday: open");
+	}
+	// the closing firework: Sunday 2027-07-18 from 20:45 for seven minutes, in a sky fit for it, never on a holiday
+	{
+		At(Fine, 2027, 7, 18, 12.f, &P);
+		CHECK(P.bFireworks && !On(At(Fine, 2027, 7, 18, 20.7f), WfairFireworks) && On(At(Fine, 2027, 7, 18, 20.76f), WfairFireworks)
+			&& On(At(Fine, 2027, 7, 18, 20.85f), WfairFireworks) && !On(At(Fine, 2027, 7, 18, 20.9f), WfairFireworks)
+			&& On(At(Fine, 2027, 7, 18, 20.8f), WfairOpen), "a fine Sunday: the firework from 20:45 for seven minutes, the fair still open");
+		CHECK(!On(At(Fine, 2027, 7, 17, 20.8f), WfairFireworks) && !On(At(Fine, 2027, 7, 16, 20.8f), WfairFireworks)
+			&& !On(At(Fine, 2027, 7, 19, 20.8f), WfairFireworks), "not on Friday, Saturday or Monday");
+		CHECK(!On(At(Fine, 2027, 7, 18, 20.8f, nullptr, true), WfairFireworks) && On(At(Fine, 2027, 7, 18, 20.8f, nullptr, true), WfairOpen),
+			"a holiday on the Sunday: no fair firework (the fair itself stays open)");
+		FClimate Wet = Fine;
+		Wet.RainFrom = 20.5f; Wet.RainTo = 21.5f;
+		At(Wet, 2027, 7, 18, 12.f, &P);
+		CHECK(!P.bFireworks && !On(At(Wet, 2027, 7, 18, 20.8f), WfairFireworks), "rain forecast at 20:45: none");
+		FClimate Late = Fine;
+		Late.RainFrom = 20.8f; Late.RainTo = 21.f;
+		At(Late, 2027, 7, 18, 12.f, &P);
+		CHECK(!P.bFireworks && !On(At(Late, 2027, 7, 18, 20.76f), WfairFireworks), "a forecast of rain by its end: none, though its start is dry");
+		FClimate Gale = Fine;
+		Gale.Wind = 12.f;
+		At(Gale, 2027, 7, 18, 12.f, &P);
+		CHECK(P.bFairDay && !P.bFireworks && !On(At(Gale, 2027, 7, 18, 20.8f), WfairFireworks) && On(At(Gale, 2027, 7, 18, 20.8f), WfairOpen),
+			"a strong wind: the fair open, no firework");
+		FClimate Grey = Fine;
+		Grey.Cloud = 0.95f;
+		CHECK(!On(At(Grey, 2027, 7, 18, 20.8f), WfairFireworks), "overcast: none");
+		FClimate Fresh = Fine;
+		Fresh.Wind = 8.f;
+		CHECK(On(At(Fresh, 2027, 7, 18, 20.8f), WfairFireworks), "a fresh breeze (8 m/s) is fine");
 	}
 
 	// a year of days: every scene comes and goes (none always on, none never)

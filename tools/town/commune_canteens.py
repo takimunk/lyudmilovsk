@@ -5,9 +5,10 @@ The canteen counters sell without staff (the act buy_canteen@open: a residential
 but the game offers a counter's talk only while somebody is on shift at its plot (FModel::TalkReady,
 UPeopleLifeSubsystem::StaffOnShift), so the cook's topics (canteen.stove, canteen.taste, canteen.recipe_draniki,
 canteen.recipes) and the quests own_supper and kitchen_recipes they start were out of reach. This gives each canteen a
-workplace of the plot's id (a shell: the cook goes in by the canteen's own street door, the "hall" entrance of the
-building's export, and is not drawn inside, like the library's staff) and two cooks from the town, an early and a late
-shift over the counter's hours (Mon-Sat 8-19, the counter's in interiors.json).
+workplace of the plot's id (made as a shell: the cook goes in by the canteen's own street door, the "hall" entrance of
+the building's export; tools/town/town_rooms.py then makes it a walked room with the cook behind the counter, and this
+script leaves such a room as it is) and two cooks from the town, an early and a late shift over the counter's hours
+(Mon-Sat 8-19, the counter's in interiors.json).
 
 Like tools/town/town_dances.py this adds to the generated town and is idempotent (town_life.py runs it at the end):
     python3 tools/town/commune_canteens.py            add or refresh
@@ -124,7 +125,11 @@ def build():
     new = [place(plot, plan, things) for plot in CANTEENS]
     fresh = {p["id"]: p for p in new}
     had = [p["id"] for p in pd["places"]]
-    pd["places"] = [fresh.get(p["id"], p) for p in pd["places"]] + [p for p in new if p["id"] not in had]
+    # (a canteen tools/town/town_rooms.py has made a walked room of since stays one: it is ours while its door, roles and
+    # kind are what we would give it; town_rooms.py rebuilds its slots from those)
+    same = lambda a, b: all(a.get(k) == b.get(k) for k in ("kind", "door", "yaw", "island", "roles", "building"))   # noqa: E731
+    pd["places"] = [p if p["id"] in fresh and not p.get("shell") and same(p, fresh[p["id"]]) else fresh.get(p["id"], p)
+                    for p in pd["places"]] + [p for p in new if p["id"] not in had]
     out[TA.PLACES] = TA.dump(pd)
 
     fd = TA.load(TA.FOLK)

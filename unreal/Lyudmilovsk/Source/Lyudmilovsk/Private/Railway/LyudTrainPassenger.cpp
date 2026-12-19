@@ -400,7 +400,9 @@ void ULyudTrainPassenger::TickTrain(AHeroCharacter* Hero, float DeltaTime)
 		const int32 Next = NextStop(LastStop, Info.Dir);
 		if (Next >= 0)
 		{
-			Say(Title(), LyudText::Get(TEXT("rail.announce.next"), { FStringFormatArg(StopName(Next).ToString()) }), 5.f);
+			// the Yellow Arrow's announcer names the train first (docs/railway.md "The Yellow Arrow")
+			Say(Title(), LyudText::Get(Info.bYellowArrow ? TEXT("rail.announce.next_arrow") : TEXT("rail.announce.next"),
+				{ FStringFormatArg(StopName(Next).ToString()) }), 5.f);
 		}
 		// a punched ticket holds for the whole stay aboard (one ride): it is not taken away because the conductor missed a
 		// stretch (still walking out from the last check when the train left), or the next check wanted a new ticket
@@ -478,6 +480,7 @@ void ULyudTrainPassenger::StartConductor()
 	// the body: a shared crowd look, only once its model is loaded (a body made on the spot stalls the frame)
 	const FString ModelName = Conductor >= 0 ? LyudStr::Str(Model->Conductors[(size_t)Conductor].Model) : FString();
 	Body = LyudPassengerImpl::ConductorBody(this, World, ModelName, Hero->GetActorLocation());
+	bConductorYaw = false;
 	UE_LOG(LogLyudPassenger, Display, TEXT("Passenger: conductor %s down the car (%.0f -> %.0f cm)%s"),
 		Conductor >= 0 ? *LyudStr::Str(Model->Conductors[(size_t)Conductor].Id) : TEXT("?"), WalkFrom, WalkTo, Body ? TEXT("") : TEXT(", no body (a voice)"));
 }
@@ -617,6 +620,7 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 	{
 		// its model was still loading when the walk began: made as soon as it is in memory
 		Body = LyudPassengerImpl::ConductorBody(this, World, LyudStr::Str(C.Model), Hero->GetActorLocation());
+		bConductorYaw = false;
 	}
 	if (Body)
 	{
@@ -635,9 +639,16 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 		else
 		{
 			Yaw = (Hero->GetActorLocation() - At).GetSafeNormal2D().Rotation().Yaw;
+			// eyes on the hero's while he asks and says the verdict (the head stayed level ahead, the hero seated below his
+			// eye line; the mouth and hands go with his lines: Chatter)
+			Body->LookAtPoint(Hero->GetPawnViewLocation(), 0.5f);
 		}
+		// (the body is snapped onto the car every frame, which snaps its facing too: he swung round to the hero in a frame
+		// as he stopped, and back again to leave; he turns at a walking turn's pace)
+		ConductorYaw = bConductorYaw ? FMath::FixedTurn(ConductorYaw, Yaw, 270.f * DeltaTime) : Yaw;
+		bConductorYaw = true;
 		Body->SetActorHiddenInGame(false);
-		Body->Drive(At, Yaw, Pose, 0, Pace, 0.f, DeltaTime, true);
+		Body->Drive(At, ConductorYaw, Pose, 0, Pace, 0.f, DeltaTime, true);
 	}
 }
 

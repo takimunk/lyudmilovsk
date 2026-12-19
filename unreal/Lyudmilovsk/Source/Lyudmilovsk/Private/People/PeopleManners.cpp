@@ -10,16 +10,19 @@ namespace LyudPeople
 {
 	namespace
 	{
-		const char* MannerNames[NumManners] = { "none", "fold_arms", "hands_hips", "hands_back", "stretch", "yawn", "scratch_head",
+		const char* MannerNames[] = { "none", "fold_arms", "hands_hips", "hands_back", "stretch", "yawn", "scratch_head",
 			"check_watch", "look_sky", "shade_eyes", "rub_hands", "hug_self", "wave", "nod", "point", "clap", "sway", "doze",
 			"cover_head", "phone_call", "phone_scroll", "smoke", "photo", "feed_birds", "umbrella", "fish", "paint", "binoculars",
 			"newspaper", "book", "knit", "ice_cream", "drink", "carry_bag", "point_sky", "skip_stone", "dominoes", "piano", "dig",
 			"water", "weed", "mop", "torch", "sail_rig", "sail_knot", "sail_hose", "sail_knots", "sail_listen", "sail_point", "sail_megaphone",
-			"sail_whistle", "sail_flag", "sail_watch", "sail_cheer" };
+			"sail_whistle", "sail_flag", "sail_watch", "sail_cheer", "shelve", "wipe", "sort", "guitar",
+			"keep_time", "serve", "throw" };
+		// (unsized: a manner added to EManner without its name here fails to build, not a null name at MannerFromName)
+		static_assert(sizeof(MannerNames) / sizeof(MannerNames[0]) == NumManners, "a name per manner (EManner's order)");
 		const char* PropNames[(int)EProp::Num] = { "none", "phone", "cigarette", "camera", "umbrella", "rod", "brush", "binoculars",
 			"newspaper", "book", "knitting", "ice_cream", "cup", "bag", "spade", "watering_can", "mop", "torch", "suitcase",
 			"broom", "rake", "cake_box", "flowers", "megaphone", "whistle",
-			"stopwatch", "clipboard", "start_flag", "hose_nozzle", "knot_cord", "bailer" };
+			"stopwatch", "clipboard", "start_flag", "hose_nozzle", "knot_cord", "bailer", "candy_apple", "guitar" };
 		const char* HabitNames[] = { "smoker", "phone", "reader", "feeder", "photographer", "knitter", "umbrella", "sweet", "dozer",
 			"hands_back" };
 		constexpr int NumHabits = (int)(sizeof(HabitNames) / sizeof(HabitNames[0]));
@@ -281,6 +284,7 @@ namespace LyudPeople
 			}
 			Strings(J["doing"], D.Doing, &D.NotDoing);
 			Strings(J["at"], D.At, nullptr);
+			Strings(J["chore"], D.Chore, nullptr);
 			Strings(J["after"], D.After, nullptr);
 			Strings(J["going"], D.Going, nullptr);
 			D.AfterSeconds = J["after_s"].F(900.f);
@@ -347,6 +351,7 @@ namespace LyudPeople
 				Warnings.push_back(Id + ": unknown today " + J["today"].S());
 			}
 			D.Has = J["has"].S();
+			D.bLead = J["lead"].F() > 0.f;
 			D.Trait = J["trait"].S();
 			D.Weight = J["weight"].F(1.f);
 			if (J["seconds"].Size() == 2)
@@ -814,7 +819,7 @@ namespace LyudPeople
 		{
 			return 0.f;
 		}
-		if (D.Prop != EProp::None && !((PropsReady >> (int)D.Prop) & 1u))
+		if (D.Prop != EProp::None && !((PropsReady >> (int)D.Prop) & 1ull))
 		{
 			return 0.f;
 		}
@@ -870,8 +875,17 @@ namespace LyudPeople
 		{
 			return 0.f;
 		}
+		if (D.bLead && (P.Circle < 0 || P.Circle >= (int)W.Circles.size() || W.Circles[(size_t)P.Circle].People.empty() || W.Circles[(size_t)P.Circle].People[0] != P.Id))
+		{
+			return 0.f;
+		}
 		const int Act = P.State == EState::Doing ? P.Activity : -1;
 		if (!D.DoingOk.empty() && (Act < 0 || Act >= (int)D.DoingOk.size() || !D.DoingOk[Act]))
+		{
+			return 0.f;
+		}
+		// a chore of a room's staff: only while they stand at it
+		if (!D.Chore.empty() && !Among(D.Chore, W.ChoreOf(P)))
 		{
 			return 0.f;
 		}
@@ -903,7 +917,8 @@ namespace LyudPeople
 		if (!D.At.empty())
 		{
 			const int Place = P.State == EState::Doing ? P.Place : -1;
-			if (Place < 0 || Place >= (int)W.Places.size() || !Among(D.At, W.Places[Place].Kind))
+			// a place's kind or the place itself (one tent of the fair's lane: "P-WFAIR-APPLE")
+			if (Place < 0 || Place >= (int)W.Places.size() || (!Among(D.At, W.Places[Place].Kind) && !Among(D.At, W.Places[Place].Id)))
 			{
 				return 0.f;
 			}
@@ -1308,16 +1323,27 @@ namespace LyudPeople
 						SA.LookCool = SA.LookUntil + 4.f;
 						Goodbyes++;
 					}
-					if (SB.LookAt == -2)
+					// the answer: only from somebody awake whose hands are free, who can see them (the head turns 70 degrees at
+					// most; standing, they turn round to them), a beat after the greeting, not in the same frame
+					// (from SailRig on: the sail's clips, then a musician's beat and a vendor's mug: all at work)
+					const FMannerDef* DefB = DefOf(SB);
+					const bool bBusyB = SB.Cur == EManner::Doze || SB.Cur == EManner::Piano || SB.Cur == EManner::Dominoes
+						|| SB.Cur == EManner::SkipStone || SB.Cur == EManner::Weed || SB.Cur >= EManner::SailRig || (DefB && DefB->bForce);
+					const float OffB = OffFacing(PB, PA.Pos);
+					const bool bCanTurnB = PB.Pose == EPose::Stand || PB.Pose == EPose::Look;
+					if (SB.LookAt == -2 && SB.Cur != EManner::Doze && (OffB <= 70.f || bCanTurnB))
 					{
 						SB.LookAt = A;
 						SB.LookUntil = Now.Clock + 2.5f;
 						SB.LookCool = SB.LookUntil + 4.f;
+						SB.bTurn = bCanTurnB && OffB > 60.f;
 					}
-					if (PB.Pose != EPose::Read && PB.Pose != EPose::Eat && PB.Pose != EPose::Computer && PB.Pose != EPose::Work)
+					if (SB.LookAt == A && !bBusyB && PB.Pose != EPose::Read && PB.Pose != EPose::Eat && PB.Pose != EPose::Computer
+						&& PB.Pose != EPose::Work)
 					{
 						const EManner Theirs = Personas[B].Warmth > 0.5f && !bNeighbour ? EManner::Wave : EManner::Nod;
-						React(B, Theirs, Now.Clock, Theirs == EManner::Wave ? 2.6f : 1.8f);
+						const float Beat = 0.35f + 0.5f * Rand(SB.Rng);
+						React(B, Theirs, Now.Clock + Beat, Theirs == EManner::Wave ? 2.6f : 1.8f);
 					}
 				}
 				else

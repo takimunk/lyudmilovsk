@@ -161,6 +161,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "People")
 	bool Order(int32 Id, const FString& Activity, const FString& PlaceId = TEXT(""));
 
+	/** Order at the fitting slot nearest Near (world cm), not nearest them: a friend at the fair keeps to the hero's side. */
+	bool OrderNear(int32 Id, const FString& Activity, const FString& PlaceId, const FVector& Near);
+
 	/** A friend comes to sit beside the player (docs/friends.md): the free seat nearest Where (world cm) within MaxCm that a
 	 *  sitting activity of theirs fits, for Minutes of game time; false if there is none. */
 	bool SitBeside(int32 Id, const FVector& Where, float MaxCm = 250.f, float Minutes = 15.f);
@@ -310,9 +313,10 @@ public:
 	void NoteMet(int32 Id);
 	/** Something to see in the sky for Seconds (the fireworks say so with every shell): people out of doors look up, point,
 	 *  photograph, and have a word about it (town talk's weather = fireworks). The northern lights and a rainbow
-	 *  (ALyudRareSky) are noticed by themselves. Strength 0..1. */
+	 *  (ALyudRareSky) are noticed by themselves. Strength 0..1. At: where it goes up (world cm; the fireworks' launch):
+	 *  people on their feet turn to it and look, point and photograph that way (zero: nowhere in particular). */
 	UFUNCTION(BlueprintCallable, Category = "People|Manners")
-	void SetSkyShow(FName What, float Strength = 1.f, float Seconds = 8.f);
+	void SetSkyShow(FName What, float Strength = 1.f, float Seconds = 8.f, const FVector& At = FVector::ZeroVector);
 	/** aurora, rainbow, fireworks or None: what people look at in the sky now. */
 	UFUNCTION(BlueprintPure, Category = "People|Manners")
 	FName GetSkyShow() const { return SkyShowWhat; }
@@ -352,17 +356,32 @@ private:
 	FName SkyShowWhat, TimedShowWhat;
 	float SkyShow = 0.f, SkyShowSince = 0.f, SkyShowTimer = 0.f;
 	float TimedShow = 0.f, TimedShowUntil = -1.f;
+	/** Where the timed show goes up (SetSkyShow's At; zero: nowhere in particular). The show now (RefreshSkyShow): its
+	 *  place (the fireworks) or its horizontal direction (the aurora: north; a rainbow: away from the sun); both zero: none,
+	 *  people look straight up ahead as before. */
+	FVector TimedShowAt = FVector::ZeroVector;
+	FVector SkyShowAt = FVector::ZeroVector;
+	FVector SkyShowDir = FVector::ZeroVector;
 	TWeakObjectPtr<class ALyudRareSky> RareSky;
 	int32 RareSkySeek = 0;
+	/** The sky (the sun's and the compass's directions for the show's), found like RareSky. */
+	TWeakObjectPtr<class ALyudSky> ShowSky;
+	int32 ShowSkySeek = 0;
 	void RefreshSkyShow(float Cloud, bool bSunUp);
 	/** Ice creams and meals eaten outdoors and anglers' catches near the player offered to the gulls (UBirdLifeSubsystem::AddMorsel), once a second. */
 	void RefreshMorsels(const FVector& Cam);
+	/** The fire of a circle that meets at the bonfire place (the guitar's evenings): lit when two of them are there, fed while they stay, once a second. */
+	void RefreshCircleFire(const FVector& Cam);
+	TWeakObjectPtr<class ALyudBonfire> CircleFire;
 	TSet<int32> MorselPeople;
 	int32 MorselSerialSeen = 0;
 	/** Person -> MannerClock until which they offer the gulls nothing (a gull has just taken theirs). */
 	TMap<int32, float> MorselRestUntil;
 	/** When each person feeding the birds last threw them crumbs (the manners' clock; RefreshMorsels). */
 	TMap<int32, float> CrumbsAt;
+	/** Per activity of the life, the birds' feed its doers throw ("feed" in activities.json: seeds for the pigeons, grain for
+	 *  the swans, an angler's scraps, lard in the yards; NAME_None: none). Made once when the activities are first seen. */
+	TArray<FName> ActFeeds;
 	/** Person's key -> the game day they last met the player on (NoteMet counts a day once). Saved, so a reload the same day is not a second day. */
 	UPROPERTY(SaveGame) TMap<FString, int32> MetDay;
 	void LoadManners();
@@ -444,6 +463,8 @@ private:
 	double LastSeconds = 0.0;
 	bool bClockSeen = false;
 	int32 SunDay = -1;
+	/** The day the circles were last told the festivals' days (FWorld::SetFestivalDays; INT32_MIN not yet: no calendar). */
+	int32 CircleFestDay = INT32_MIN;
 	float SaveTimer = 0.f;
 	float DialogueTimer = 0.f;
 	/** The sailing school's rules (Content/City/sailing.json, loaded once; null: none) and the programmes they give the school's
@@ -494,6 +515,9 @@ private:
 	 *  and the frame count that spreads them over the three frames. */
 	TArray<float> DriveOwed;
 	uint32 PresentFrame = 0;
+	/** Per activity: 1 if it is flying a kite (fly_kite, _delta, _stunt, _dragon): Present turns them downwind. Built once
+	 *  (again only if the number of activities changes). */
+	TArray<uint8> KiteFlyActs;
 	/** Placed human actors that are a second copy of somebody (their model, not at that person's station): hidden while the life runs. */
 	UPROPERTY(Transient) TArray<TObjectPtr<AActor>> StrayActors;
 	/** The one registry of who is shown by what: the model per person id ("" none) and the person per model. */
@@ -521,7 +545,13 @@ private:
 	/** A rider of the train: seated on a seat of the train they board while it is drawn, else hidden. */
 	void PresentTrainRider(int32 Id, const FVector& Cam, float Draw, float DeltaTime);
 	void ApplySaved();
-	ANpcBody* BodyFor(int32 Id);
+	/** Everybody placed anew (a load, a clock jump: Resettle): each body drawn takes its new place, facing and clip at once. */
+	void ForgetBodyPoses();
+	/** Their body: their own, a parked one of their look, or a new one (a townsperson's beyond 30 m, !bNear, only while
+	 *  TownSpawnsLeft lasts this frame); null while none can be had yet. */
+	ANpcBody* BodyFor(int32 Id, bool bNear = true);
+	/** New townsfolk bodies still to be made this frame (lyud.People.SpawnsPerFrame; Present sets it). */
+	int32 TownSpawnsLeft = 0;
 	void ShowPlaced(AActor* Actor, bool bShow);
 };
 
@@ -567,6 +597,9 @@ public:
 	 *  Tilt (the seat's rotation against its upright yaw) about Pivot (world cm, the seat's top), so the hips stay on the seat
 	 *  and the body leans with it instead of sitting upright on a leaning chair. */
 	void TiltNextDrive(const FQuat& Tilt, const FVector& Pivot) { CarryTilt = Tilt; CarryPivot = Pivot; bCarryTilt = true; }
+	/** How long a sit-down or a stand-up (Transit 1, 2) is given (the life's SitSeconds, PeopleSim.cpp): Drive plays those
+	 *  clips to fit it. Whoever drives a body into a seat by hand keeps Transit 1 that long. */
+	static constexpr float SitSeconds = 2.4f;
 	/** On a bicycle, getting on or off it, or leading it by the bars (ULyudBikeSubsystem::PresentPerson does this instead of
 	 *  Drive while the person has their bike in hand); a null Bike lets go of it. Ground: the feet's point, cm. */
 	void DriveBike(ALyudBike* Bike, const FLyudBikeRide& Ride, const FVector& Ground, float Yaw, float Speed, float DeltaTime);
@@ -582,12 +615,17 @@ public:
 	float GetBodyScale() const { return BodyScale; }
 	/** Moves the mouth for Seconds whatever the pose: a line said over the head (ULyudTownTalkSubsystem, docs/town_talk.md). */
 	void Chatter(float Seconds) { ChatterUntil = Clock + Seconds; }
+	/** Saying such a line now (Chatter). */
+	bool IsChattering() const { return Clock < ChatterUntil; }
 	/** Their manner now (docs/town_manners.md; LyudPeople::EManner and EProp as numbers), told before Drive: Since seconds
 	 *  ago it began, Left to go (negative: no end in sight). PropMesh: what it puts in the hands (null: nothing, or not
 	 *  made yet), StandMesh: what stands before them (a painter's easel). Drive does the gesture and holds the prop. */
 	void SetManner(uint8 Manner, uint8 Prop, float Since, float Left, bool bLeftHanded, class UStaticMesh* PropMesh, class UStaticMesh* StandMesh);
 	/** What they look at for the next Seconds (somebody passing, the player running by), then nothing in particular again. */
 	void LookAtPoint(const FVector& Where, float Seconds);
+	/** Drops a look given and not yet seen by the body's anim update. Seldom needed: a look lasts one anim update, so one not
+	 *  given again is gone by itself (give LookAtPoint every frame it should hold). The life itself never calls it: it would
+	 *  wipe other features' looks given the same frame. */
 	void LookAtNothing();
 	/** What the life's own clips hold (the subsystem with SetManner): the book of Read, the spoon of Eat (null: none
 	 *  loaded; the hands stay empty). */
@@ -610,6 +648,30 @@ public:
 	/** A pooled body handed to somebody new (UPeopleLifeSubsystem::BodyFor): their first frame starts in their own clip, not
 	 *  blending from the last wearer's, and no prop is put by the last wearer's hands. */
 	void ForgetPose();
+	/** Two people talking (the life's Partner): told before each Drive, for that Drive only. 1 their turn to speak (the talk
+	 *  clip, the mouth moving; seated: SitTalk), 0 listening (a nod, standing easy, the mouth still), -1 no partner (the
+	 *  pose's own mix; a seated one alone doesn't gesture talking at nobody). */
+	void SetTalkTurn(int32 Turn) { TalkTurn = (int8)FMath::Clamp(Turn, -1, 1); }
+	/** A pooled body handed to somebody with another computer clip (their own seated loop): the clip and its styles again. */
+	void SetComputerClip(const FString& InComputerClip);
+	/** Both hands on the manner's prop (a newspaper, a spade, a rod), or the Read clip's book / the Eat clip's spoon in hand:
+	 *  no free hand to take or give a thing (ULyudHandOff). So too while a feature poses the hands (HandsPosed). */
+	bool HandsFull() const;
+	/** Counts the people this body has been handed to (ResetForNewPerson): a hand-off started with one wearer is dropped
+	 *  once the body is somebody else's, even if that happened within one frame (ULyudHandOff). */
+	uint32 GetWearer() const { return Wearer; }
+	/** A dog's leash in the left fist (ULyudPets, every frame it is held): for the next Seconds the manner's prop and its
+	 *  gesture go to the right hand whatever their handedness, and no reach is made with the left. */
+	void HoldLeash(float Seconds = 0.5f) { LeashUntil = Clock + FMath::Max(Seconds, 0.f); }
+	/** A sky show's direction (UPeopleLifeSubsystem, after SetManner, for that frame's Drive): bOn, the show is at world yaw
+	 *  WorldYaw; look_sky, point_sky and photo then look that way (BodyGestures' FBody::bSkyDir). */
+	void SetMannerSky(bool bOn, float WorldYaw) { bMannerSky = bOn; MannerSkyYaw = WorldYaw; }
+	/** keep_time's beat shared by a band (UPeopleLifeSubsystem, after SetManner, for the next Drive only): the phase,
+	 *  radians 0..4pi (the sway is on every other beat), that puts this body's manner time on the band's beat (BodyGestures' KeepTime); negative: its own. */
+	void SetMannerBeat(float Phase) { MannerBeatPh = Phase; }
+	/** Whose idle fidgets the body does (UPeopleLifeSubsystem every frame it draws a person with a persona):
+	 *  forwarded to ULyudBodyAnimInstance::SetFidgetPersona. */
+	void SetFidgetPersona(float Nerve, float Curiosity, float Tidy, bool bLeftHanded, uint32 InSeed);
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
@@ -671,6 +733,11 @@ private:
 	float ChatterUntil = 0.f;
 	float VariantUntil = 0.f;
 	uint32 Seed = 0;
+	/** SetTalkTurn's, for the next Drive. */
+	int8 TalkTurn = -1;
+	uint32 Wearer = 0;
+	/** Drive put the look candidate off while lying down or getting up: given back once that is over. */
+	bool bLookHeldOff = false;
 
 	UPROPERTY(Transient) TObjectPtr<class UStaticMesh> BlanketMesh;
 	float StillAsleep = 0.f;
@@ -699,10 +766,19 @@ private:
 	float ReachUntil = -1.f;
 	bool bReachPalmUp = false;
 	float ReachGripUntil = -1.f;
+	/** HoldLeash: until when (Clock) the left hand holds a dog's leash. */
+	float LeashUntil = -1.f;
 	uint8 Manner = 0, MannerPropKind = 0;
 	float MannerSince = 0.f, MannerLeft = -1.f;
 	bool bMannerLeft = false;
+	/** SetMannerSky's. */
+	bool bMannerSky = false;
+	float MannerSkyYaw = 0.f;
+	/** SetMannerBeat's (DriveManner takes it and puts it back to -1). */
+	float MannerBeatPh = -1.f;
 	bool bLookGiven = false;
+	/** LookAtPoint's look lasts until then (Clock). */
+	float LookGivenUntil = -1.f;
 	bool bStandPlaced = false;
 	/** The gesture of the manner for this pose (none in a transition, asleep, at a computer, on a bike); true if a clip of
 	 *  its own was played for it. Then the prop into the hands. */

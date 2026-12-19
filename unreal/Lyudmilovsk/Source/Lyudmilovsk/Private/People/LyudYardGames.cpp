@@ -123,7 +123,8 @@ namespace LyudYardDraw
 			// the turning hand goes round a circle in front of the shoulder, holding the rope's end; the other hangs easy
 			const float A = K.Phase;
 			Hand(G, M, E, Chest, { 16.f + 12.f * FMath::Sin(A), 32.f, -4.f + 12.f * FMath::Cos(A) }, { 0.2f, 1.f, 0.f }, { -1.f, 0.f, 0.f }, 0.85f);
-			G.SpineRoll = -2.f * E;
+			// a little lean toward the turning hand's side (SpineRoll + = toward the left): whichever hand M is
+			G.SpineRoll = (M == 1 ? -2.f : 2.f) * E;
 			break;
 		}
 		case LyudYard::EAct::Count:
@@ -221,8 +222,49 @@ ULyudYardGames* ULyudYardGames::Get(const UObject* WorldContext)
 	return World ? World->GetSubsystem<ULyudYardGames>() : nullptr;
 }
 
+void ULyudYardGames::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
+	{
+		// the bushes are planted one a tick near the camera, most of them after the load is applied: their records wait
+		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			BushRecords.Reset();
+			if (!Save)
+			{
+				return;
+			}
+			for (const TPair<FName, FLyudSaveRecord>& R : Save->Actors)
+			{
+				if (R.Key.ToString().StartsWith(TEXT("LyudYardBush_")) && !FindObjectFast<AProceduralPlant>(GetWorld()->PersistentLevel, R.Key))
+				{
+					BushRecords.Add(R.Key, R.Value);
+				}
+			}
+		});
+		// after the actors were written: the bushes not planted yet keep what the loaded game had for them
+		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			for (const TPair<FName, FLyudSaveRecord>& R : BushRecords)
+			{
+				if (Save && !Save->Actors.Contains(R.Key))
+				{
+					Save->Actors.Add(R.Key, R.Value);
+				}
+			}
+		});
+	}
+}
+
 void ULyudYardGames::Deinitialize()
 {
+	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
+	{
+		// the save subsystem outlives the level: its hooks to this one go with it
+		Saves->OnAfterLoad.RemoveAll(this);
+		Saves->OnBeforeSave.RemoveAll(this);
+	}
 	TArray<int32> Ids;
 	Shown.GetKeys(Ids);
 	for (int32 Id : Ids)
@@ -332,6 +374,7 @@ void ULyudYardGames::BuildThings()
 	// the yards' things: one instanced set per kind (the town's own kit meshes), the trees in one forest, the bushes queued
 	TMap<FString, UInstancedStaticMeshComponent*> ByKind;
 	AProceduralForest* Forest = nullptr;
+	int32 NumBushes = 0;
 	for (const LyudYard::FArea& A : Model->Areas)
 	{
 		for (const LyudYard::FKit& K : A.Kit)
@@ -345,6 +388,10 @@ void ULyudYardGames::BuildThings()
 					FActorSpawnParameters FP;
 					FP.ObjectFlags |= RF_Transient;
 					FP.bDeferConstruction = true;
+					// a name of its own: its picked fruit is saved under it ("ForestFruit.<name>"), and an engine-made
+					// one depends on how many forests went up before it
+					FP.Name = TEXT("LyudYardForest");
+					FP.NameMode = FActorSpawnParameters::ESpawnActorNameMode::Requested;
 					Forest = World->SpawnActor<AProceduralForest>(AProceduralForest::StaticClass(), FTransform(), FP);
 					if (Forest)
 					{
@@ -366,6 +413,7 @@ void ULyudYardGames::BuildThings()
 				B.Seed = K.Seed;
 				B.Age = K.Age;
 				B.At = At;
+				B.Index = NumBushes++;
 				PendingBushes.Add(B);
 				continue;
 			}
@@ -505,6 +553,10 @@ void ULyudYardGames::PlantBushes()
 	PSP.ObjectFlags |= RF_Transient;
 	PSP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	PSP.bDeferConstruction = true;
+	// the save keys actors by name, and these are planted nearest the camera first: a name from the data's order (an
+	// automatic one went by the planting order, and a load gave one bush's picked berries to another, or to a garden plant)
+	PSP.Name = FName(*FString::Printf(TEXT("LyudYardBush_%d"), B.Index));
+	PSP.NameMode = FActorSpawnParameters::ESpawnActorNameMode::Requested;
 	const FTransform Xf(FRotator(0.f, (float)(B.Seed % 360), 0.f), B.At);
 	if (AProceduralPlant* Pl = GetWorld()->SpawnActor<AProceduralPlant>(AProceduralPlant::StaticClass(), Xf, PSP))
 	{
@@ -517,6 +569,13 @@ void ULyudYardGames::PlantBushes()
 		Pl->SummaryDistance = 3500.f;
 		Pl->Tags.Add(TEXT("City"));
 		Pl->FinishSpawning(Xf);
+		// a loaded game's record for this bush (it was planted after the load was applied)
+		FLyudSaveRecord Rec;
+		if (BushRecords.RemoveAndCopyValue(Pl->GetFName(), Rec))
+		{
+			ULyudSaveGame::Restore(Pl, Rec);
+			ILyudSaveable::Execute_OnGameLoaded(Pl);
+		}
 	}
 }
 
@@ -985,23 +1044,28 @@ void ULyudYardGames::Present(float DeltaTime)
 		EPersonPose Pose = EPersonPose::Hidden;
 		FVector Where = FVector::ZeroVector;
 		const bool bKnown = Life->GetActivityState(It.Key, Act, bDoing, Pose, Where);
+		const FVector2D To(Where.X - S.Feet.X, Where.Y - S.Feet.Y);
+		// a kid trots back at 1.6 m/s (over Drive's run threshold at their scale: a jog, which fits); a grown-up walks it at
+		// the life's own pace (125 cm/s), or 1.6 m/s on the walk clip slides their feet
+		const float BackCmS = Body && Body->GetBodyScale() > 0.85f ? 125.f : 160.f;
 		if (S.Back < 0.f)
 		{
-			S.Back = 4.f;
+			// as long as the way back takes at that pace and a little more (a flat 4 s handed back anybody over ~6 m off
+			// before they got there: the life's own body then showed them metres on, a jump); a long way still ends at 12 s
+			S.Back = FMath::Clamp((float)To.Size() / BackCmS + 1.5f, 4.f, 12.f);
 		}
 		S.Back -= DeltaTime;
-		const FVector2D To(Where.X - S.Feet.X, Where.Y - S.Feet.Y);
 		if (!Body || !bKnown || Pose == EPersonPose::Hidden || S.Back <= 0.f || To.Size() < 100.0)
 		{
 			Done.Add(It.Key);
 			continue;
 		}
-		const FVector2D Step = To.GetSafeNormal() * (160.0 * DeltaTime);
+		const FVector2D Step = To.GetSafeNormal() * ((double)BackCmS * DeltaTime);
 		S.Feet.X += Step.X;
 		S.Feet.Y += Step.Y;
 		S.Feet.Z = GroundAt(S, FVector2D(S.Feet.X, S.Feet.Y), S.Feet.Z);
 		S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X));
-		Body->Drive(S.Feet, S.Yaw, EPersonPose::Walk, 0, 160.f, 0.f, DeltaTime, false);
+		Body->Drive(S.Feet, S.Yaw, EPersonPose::Walk, 0, BackCmS, 0.f, DeltaTime, false);
 	}
 	for (int32 Id : Done)
 	{

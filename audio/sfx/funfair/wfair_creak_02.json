@@ -1,0 +1,11 @@
+{
+ "id": "wfair_creak",
+ "kind": "sfx",
+ "file": "audio/sfx/funfair/wfair_creak_02.wav",
+ "generator": "tools/funfair_sounds.py",
+ "seed": 7332,
+ "seconds": 1.245,
+ "sha256": "7bdb2e461309229267af61fa4b23357f1de215a4e56bad7fdb86b52b57186408",
+ "loop": false,
+ "license": "Procedural (tools/funfair_sounds.py); released by the project under CC BY 4.0."
+}

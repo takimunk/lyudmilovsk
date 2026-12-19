@@ -38,6 +38,9 @@ EVENTS = {"rest_sit", "rest_carry", "rest_serve", "rest_bill", "rest_bye",
           "counter_give", "queue_next", "queue_join",
           # a friend of his (docs/friends.md, ULyudFriends): waves first, sits with him on a bench, his card came, his gift, their outing
           "friend_wave", "friend_bench", "friend_card", "friend_gift", "friend_outing", "friend_festival",
+          # the weekend fair with a friend (docs/weekend_fair.md "With a friend", ULyudFriends::TickFair)
+          "friend_fair_meet", "friend_fair_walk", "friend_fair_lights", "friend_fair_chain", "friend_fair_boats", "friend_fair_rode",
+          "friend_fair_win", "friend_fair_table", "friend_fair_bye",
           # the hero plays a piano or his guitar (docs/instruments.md)
           "hero_plays", "hero_played", "hero_sing_twinkle", "hero_sing_happy_birthday", "hero_sing_korobeiniki",
           "hero_sing_jingle_bells", "hero_sing_sakura",
@@ -156,8 +159,11 @@ if FEST:
 VALID = {
     "to": {"hero"}, "near": {"hero"}, "on": EVENTS,
     "sex": {"female", "male"}, "sex2": {"female", "male"},
-    "doing": acts | {"work", "free", "outing", "date", "plan"}, "doing2": acts | {"work", "free", "outing", "date", "plan"},
-    "today": {"cold", "sleepy", "birthday", "payday", "pension", "guest", "tea", "stroll", "chess", "family", "host", "street_meet"},
+    # (company: walking beside one of theirs; huddle: in a gathering's chat, docs/town_pursuits.md)
+    "doing": acts | {"work", "free", "outing", "date", "plan", "company", "huddle"},
+    "doing2": acts | {"work", "free", "outing", "date", "plan", "company", "huddle"},
+    "today": {"cold", "sleepy", "birthday", "payday", "pension", "guest", "tea", "stroll", "chess", "family", "host", "street_meet",
+              "circle_missing", "circle_new", "circle_newcomer"},
     "at": kinds | ids | {"outdoors", "indoors"},
     "pose": {"stand", "walk", "talk", "look", "sit", "computer", "eat", "read", "work", "shovel", "skate", "walrus"},
     "manner": {r.get("manner", r["id"]) for r in json.load(open(os.path.join(D, "PeopleData", "manners.json"), encoding="utf-8"))["manners"]},
@@ -205,6 +211,11 @@ for s in sets:
         for key in s["say"]:
             if key in strings and any("{8}" in p for p in strings[key]):
                 problems.append("[%s] %s holds {8} but the set has no has = book" % (s["name"], key))
+    # {9} (the given name of a member of their circle who has stayed away) only where the set asks for one
+    if not any(k == "today" and "circle_missing" in v.split() for k, v in s["conds"]):
+        for key in s["say"]:
+            if key in strings and any("{9}" in p for p in strings[key]):
+                problems.append("[%s] %s holds {9} but the set has no today = circle_missing" % (s["name"], key))
     if not s["say"] and not s["talk"]:
         problems.append("[%s] has no lines" % s["name"])
     if s["say"] and s["talk"]:
@@ -244,6 +255,8 @@ HEADER = """# What the townsfolk say on their own (docs/town_talk.md): a greetin
 # today =     what today is for them (docs/town_life.md "The days"): cold, sleepy, birthday, payday, pension, guest (asked
 #             to a birthday); today's plan while they go to it or are at it: tea, stroll, chess, family (and host: at
 #             their own flat); street_meet: stopped on the way for a word with somebody they know. doing = plan: at it
+#             circle_missing: at their circle's meeting, one of theirs away two meetings running or more (lines may
+#             hold {9}: that one's given name); circle_new: a newcomer is at it; circle_newcomer: they are the newcomer
 # chrono =    lark, owl, night, usual                 need =  hunger, tired, social, fun, nature, mind, sun (over 0.75)
 # hours =     5-9 (from-to; over midnight 22-4; several ranges: 6-9 17-20)    months = 10-4    weekday = mon ... sun
 # sun =       day, low (sunrise or sunset), night, cloudy (overcast by day)

@@ -107,3 +107,299 @@ weight = 4
 say town.wf_listen.1 | Ручку крутит ровно, как часы заводит. | Turns the crank evenly, like winding a clock. | ハンドルを時計のねじみたいにむらなく回す。
 say town.wf_listen.2 | Под шарманку и чайки тише кричат. | Even the gulls cry softer when the organ plays. | オルガンが鳴るとカモメの声も小さくなる。
 say town.wf_listen.3 | Монетку в шляпу. За такой вальс не жалко. | A coin in the hat. A waltz like that is worth it. | 帽子にコインを。このワルツなら惜しくない。
+
+## ---------------------------------------------------------------------------------------------------------------
+## The crew at work: each of the twelve calls out what their own stall, game or ride is (at = the place's id), greets
+## the player in their own way, and has a short exchange with a customer at the counter (LyudBarks::AtCounter).
+## ---------------------------------------------------------------------------------------------------------------
+
+[wf_apple]
+doing = wfair_vend
+at = P-WFAIR-APPLE
+weight = 6
+say town.wf_apple.1 | Яблоки в карамели! Красные, как фонарики! | Toffee apples! Red as lanterns! | りんご飴！ちょうちんみたいに赤いよ！
+say town.wf_apple.2 | С орехами или без? С орехами праздник вдвойне. | With nuts or without? With nuts it's twice the fair. | ナッツ付き？なし？ナッツ付きならお祭り二倍。
+
+[wf_cotton]
+doing = wfair_vend
+at = P-WFAIR-COTTON
+weight = 6
+say town.wf_cotton.1 | Вата! Сладкая вата! Как облако, только вкуснее! | Candy floss! Like a cloud, only tastier! | 綿あめ！雲みたい、でももっとおいしい！
+say town.wf_cotton.2 | Ветер с моря, вата на щеках. Палочку держи прямо. | Sea wind means floss on your cheeks. Hold the stick straight. | 海風が吹くとほっぺに綿あめ。棒はまっすぐ持って。
+
+[wf_tea]
+doing = wfair_vend
+at = P-WFAIR-TEA
+weight = 6
+say town.wf_tea.1 | Чай из самовара, бублики горячие! Садитесь за стол. | Tea from the samovar, hot bagels! Have a seat at the table. | サモワールのお茶、熱いベーグル！テーブルへどうぞ。
+say town.wf_tea.2 | Самовар с утра не остывает. Как и я. | The samovar hasn't cooled since morning. Nor have I. | サモワールは朝から冷めない。私もね。
+
+[wf_sweets]
+doing = wfair_vend
+at = P-WFAIR-SWEETS
+weight = 6
+say town.wf_sweets.1 | Петушки на палочке! Орехи в сахаре! Пряники! | Rooster lollipops! Sugared nuts! Gingerbread! | ニワトリ飴！砂糖がけナッツ！プリャーニク！
+say town.wf_sweets.2 | Пряник с собой в дорогу. Если до дома доживёт. | A gingerbread for the road. If it lasts till home. | プリャーニクをおみやげに。家までもてばね。
+
+[wf_balloon]
+doing = wfair_vend
+at = P-WFAIR-BALLOON
+weight = 6
+say town.wf_balloon.1 | Шарики! Вертушки! Фонарики! Детям радость, родителям тишина. | Balloons! Pinwheels! Lanterns! Joy for the kids, quiet for the parents. | 風船！風車！ちょうちん！子どもには喜び、親には静けさ。
+say town.wf_balloon.2 | Ниточку на запястье намотай. Шарики у нас вольные. | Wind the string round your wrist. Our balloons like their freedom. | 糸は手首に巻いて。うちの風船は自由が好きだから。
+
+[wf_cash]
+doing = wfair_vend
+at = P-WFAIR-CASH
+weight = 6
+say town.wf_cash.1 | Билеты на цепочки и на лодочки! Один билет, одна поездка! | Tickets for the chain swing and the boats! One ticket, one go! | 回転ブランコと舟ブランコの切符！一枚で一回！
+say town.wf_cash.2 | Сдачу считайте у окошка. Потом я ничего не знаю. | Count your change at the window. After that I know nothing. | おつりは窓口で数えて。そのあとは知らないよ。
+
+[wf_cans]
+doing = wfair_vend
+at = P-WFAIR-CANS
+weight = 6
+say town.wf_cans.1 | Три мяча, три рубля! Собьёшь пирамиду, петушок твой! | Three balls, three roubles! Knock the pyramid down and the rooster's yours! | ボール三つで三ルーブル！缶の山を倒せばニワトリ飴だ！
+say town.wf_cans.2 | Кто следующий? Банки сами не упадут! | Who's next? The cans won't fall by themselves! | 次は誰？缶はひとりでには倒れないよ！
+say town.wf_cans.3 | Целься в нижний ряд! Только никому ни слова. | Aim for the bottom row! Not a word to anyone. | 下の段を狙って！誰にも言わないでね。
+
+[wf_luck]
+doing = wfair_vend
+at = P-WFAIR-LUCK
+weight = 6
+say town.wf_luck.1 | Крутите колесо! Два рубля, и вся удача ваша! | Spin the wheel! Two roubles and all the luck is yours! | 輪を回して！二ルーブルで運は全部あなたのもの！
+say town.wf_luck.2 | Колесо сегодня щедрое. Вчера жадничало, а сегодня щедрое. | The wheel's generous today. Stingy yesterday, generous today. | 今日の輪は気前がいい。昨日はけちだったけど、今日は気前がいい。
+say town.wf_luck.3 | Кто ещё не пробовал? Колесо всех помнит! | Who hasn't had a go? The wheel remembers everyone! | まだの人は？輪はみんな覚えてるよ！
+
+[wf_rings]
+doing = wfair_vend
+at = P-WFAIR-RINGS
+weight = 6
+say town.wf_rings.1 | Пять колечек, и вертушка в руках! Подходи! | Five rings and a pinwheel's in your hand! Step up! | 輪っか五つで風車が手に入る！寄っておいで！
+say town.wf_rings.2 | Колечко на колышек, вот и вся премудрость. | A ring on a peg, that's the whole trick. | 輪っかを杭に、それだけのコツ。
+
+[wf_game_hero]
+to = hero
+doing = wfair_vend
+at = wfair_game
+weight = 6
+say town.wf_game_hero.1 | Эй, молодой человек! Попробуй, рука-то у тебя меткая. | Hey, young man! Have a go, you've got a steady hand, I can tell. | ねえ、お兄さん！やってみなよ、腕が良さそうだ。
+say town.wf_game_hero.2 | Призы ждут! Сами они домой не пойдут. | The prizes are waiting! They won't walk home by themselves. | 景品が待ってるよ！ひとりでは家に帰らないからね。
+
+[wf_organ]
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+weight = 6
+say town.wf_organ.1 | Ручку крутить не мешки носить. Но к вечеру плечо знает. | Turning a crank isn't hauling sacks. But by evening the shoulder knows. | ハンドル回しは荷運びじゃない。でも夕方には肩が知ってる。
+say town.wf_organ.2 | Шарманка старше меня. Слушается только меня. | This organ's older than me. It only listens to me. | このオルガンは私より年上。言うことを聞くのは私にだけ。
+say town.wf_organ.3 | Шляпа для монеток, а не для дождя. Пусть так и будет. | The hat's for coins, not for rain. Let's keep it that way. | 帽子はコイン用、雨用じゃない。そのままでいてほしい。
+
+[wf_organ_eve]
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+hours = 19-22
+weight = 7
+say town.wf_organ_eve.1 | Вечером играю медленнее. Под лампочками спешить некуда. | In the evening I play slower. Under the bulbs there's no hurry. | 夜はゆっくり弾く。電球の下では急ぐことはない。
+
+[wf_organ_hero]
+to = hero
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+weight = 6
+say town.wf_organ_hero.1 | Постой, послушай. Монетка по желанию, вальс бесплатно. | Stop and listen. A coin if you like, the waltz is free. | ちょっと聴いていって。コインはお気持ちで、ワルツはただ。
+
+[wf_chain_op]
+doing = wfair_vend
+at = P-WFAIR-CHAIN
+weight = 6
+say town.wf_chain_op.1 | Пристегнулись? Цепочки проверили? Поехали! | Buckled in? Chains checked? Off we go! | ベルトした？鎖を確かめた？出発！
+say town.wf_chain_op.2 | Ногами не болтать, руками не махать. Ну, разве что чуть-чуть. | No kicking, no waving. Well, maybe a little. | 足をぶらぶらさせない、手も振らない。まあ、ちょっとだけならいいか。
+say town.wf_chain_op.3 | Следующий круг через минуту! Билеты держим в руках! | Next go in a minute! Have your tickets ready! | 次は一分後！切符を手に持っててね！
+
+[wf_boats_op]
+doing = wfair_vend
+at = P-WFAIR-BOATS
+weight = 6
+say town.wf_boats_op.1 | Раскачиваем по очереди! Кто до колокольчика, тому почёт. | Take turns pumping! Whoever reaches the bell gets the glory. | 交代でこいで！鐘まで届いた人がえらい。
+say town.wf_boats_op.2 | Держимся за перекладину. Лодочка не самолёт, но всё-таки. | Hold the bar. A boat's not a plane, but still. | 横棒につかまって。舟は飛行機じゃないけど、それでもね。
+
+[wf_fireworks]
+at = wfair wfair_stall wfair_cash wfair_game wfair_organ wfair_chain wfair_boats
+weather = fireworks
+weekday = sun
+weight = 7
+say town.wf_fireworks.1 | Салют! Значит, ярмарка прощается до субботы. | Fireworks! So the fair is saying goodbye till Saturday. | 花火！縁日が土曜までさよならって言ってるんだ。
+say town.wf_fireworks.2 | Маленький, зато над самым морем. И гирлянды в воде отражаются. | A small one, but right over the sea. And the bulbs shine in the water too. | 小さいけど海のすぐ上。電球も水に映ってる。
+say town.wf_fireworks.3 | Под конец всегда салют. Ради него и остаёмся до девяти. | Always fireworks at the end. That's why we stay till nine. | 最後はいつも花火。そのために九時までいるんだ。
+say town.wf_fireworks.4 | Тише, шарманка замолчала. Сейчас будет большой. | Hush, the organ's stopped. A big one's coming. | しっ、オルガンが止まった。大きいのが来るよ。
+
+[wf_fireworks_kid]
+at = wfair wfair_stall wfair_cash wfair_game wfair_organ wfair_chain wfair_boats
+weather = fireworks
+weekday = sun
+age = kid
+weight = 8
+say town.wf_fireworks_kid.1 | Это ярмарка нам салют делает? Каждое воскресенье? | Is the fair doing fireworks for us? Every Sunday? | 縁日が花火してくれるの？毎週日曜？
+say town.wf_fireworks_kid.2 | Зелёный! Как петушок на палочке, только в небе. | A green one! Like a rooster lollipop, only in the sky. | 緑だ！ニワトリ飴みたい、でも空にある。
+
+[wf_fireworks_crew]
+doing = wfair_vend
+weather = fireworks
+weight = 8
+say town.wf_fireworks_crew.1 | Всё, последний залп и сворачиваемся. Хорошие были выходные. | That's it: the last volley and we pack up. A good weekend. | よし、最後の一発で片づけだ。いい週末だった。
+say town.wf_fireworks_crew.2 | Смотри вверх, а не в кассу. Деньги никуда не денутся. | Look up, not at the till. The money isn't going anywhere. | レジじゃなくて上を見て。お金は逃げないから。
+
+[wf_fireworks_organ]
+doing = wfair_vend
+at = P-WFAIR-ORGAN
+weather = fireworks
+weight = 9
+say town.wf_fireworks_organ.1 | Шарманке против салюта не сыграть. Пусть отдохнёт до субботы. | An organ can't play against fireworks. Let it rest till Saturday. | 花火にはオルガンもかなわない。土曜まで休ませよう。
+
+[wf_counter_talk]
+doing = wfair_buy
+doing2 = wfair_vend
+at = wfair_stall
+weight = 5
+talk
+- town.wf_counter_talk1.1 | Мне вот это, с краю. | That one for me, on the end. | 端のそれをください。
+- town.wf_counter_talk1.2 | С краю самое лучшее. Держите. | The end one's the best. Here you go. | 端のがいちばんいいの。はいどうぞ。
+- town.wf_counter_talk1.3 | Спасибо! До вечера. | Thanks! See you tonight. | ありがとう！また夜に。
+talk
+- town.wf_counter_talk2.1 | Сколько с меня? | How much do I owe? | おいくら？
+- town.wf_counter_talk2.2 | Как со всех. Но с улыбкой. | Same as everyone. But with a smile. | みなさんと同じ。でも笑顔つきで。
+- town.wf_counter_talk2.3 | Тогда и вам улыбку в ответ. | Then here's a smile back. | じゃあ笑顔でお返し。
+
+[wf_ticket_talk]
+doing = wfair_ticket
+doing2 = wfair_vend
+at = wfair_cash
+weight = 5
+talk
+- town.wf_ticket_talk1.1 | Два на лодочки. | Two for the boats. | 舟ブランコを二枚。
+- town.wf_ticket_talk1.2 | Два на лодочки. Держитесь там крепче. | Two for the boats. Hold on tight up there. | 舟ブランコ二枚ね。しっかりつかまってね。
+- town.wf_ticket_talk1.3 | Обязательно. | Will do. | そうする。
+
+[wf_game_talk]
+doing = wfair_game
+doing2 = wfair_vend
+at = wfair_game
+weight = 5
+talk
+- town.wf_game_talk1.1 | Опять мимо! | Missed again! | またはずれ！
+- town.wf_game_talk1.2 | Не мимо, а почти. Ещё раз? | Not missed, nearly. Another go? | はずれじゃない、おしかった。もう一回？
+- town.wf_game_talk1.3 | Ещё раз. | Another go. | もう一回。
+
+[wf_organ_talk]
+doing = wfair_listen
+doing2 = wfair_vend
+at = P-WFAIR-ORGAN
+weight = 5
+talk
+- town.wf_organ_talk1.1 | А можно что-нибудь повеселее? | Could you play something jollier? | もっと楽しい曲はある？
+- town.wf_organ_talk1.2 | Повеселее у неё один вальс. Этот. | She's only got the one jolly waltz. This one. | 楽しいのはこのワルツひとつだけ。
+- town.wf_organ_talk1.3 | Тогда пусть этот. | This one, then. | じゃあ、それで。
+
+## --- the town talks of the fair through the week (docs/weekend_fair.md "In the town"): Thursday and Friday it is coming,
+## at the weekend it is on (said away from the lane), Sunday evening it is closing, on Monday it has gone. Away from the
+## lane only: benches, yards, kiosks, shops' fronts, the market, the square. (tools/barksim leaves the wf_* sets out of its
+## Wednesday's count: nobody is at the fair on a Wednesday, and nobody talks of it.)
+
+[wf_week_thu]
+weekday = thu
+hours = 8-21
+at = bench domino_table laundry_line kiosk shop_front market square fountain
+age = adult elder
+weight = 3
+say town.wf_week_thu.1 | В пятницу на набережной опять ярмарку ставят. Шумные будут выходные. | They're putting the fair up on the promenade again on Friday. A noisy weekend, then. | 金曜にまた遊歩道に縁日が立つって。にぎやかな週末になるね。
+say town.wf_week_thu.2 | Внуки с понедельника считают дни до ярмарки. Сегодня осталось два. | The grandchildren have counted the days to the fair since Monday. Two left today. | 孫たちは月曜から縁日まで指折り数えてる。今日であと二日。
+say town.wf_week_thu.3 | Надо мелочь на ярмарку отложить. Билет на карусель — четыре рубля. | Must put some change aside for the fair. A ride ticket is four roubles. | 縁日用に小銭をとっておかなきゃ。乗り物の切符は四ルーブル。
+
+[wf_week_fri]
+weekday = fri
+hours = 7-17
+at = bench domino_table laundry_line kiosk shop_front market square fountain
+age = adult elder
+weight = 3
+say town.wf_week_fri.1 | Вечером на набережной ярмарку ставят. Завтра с десяти. | They're putting the fair up on the promenade this evening. Open tomorrow from ten. | 今晩、遊歩道に縁日を組み立てるって。あしたは十時から。
+say town.wf_week_fri.2 | Говорят, на ярмарке колечки есть. Пять колец — и, если повезёт, вертушка твоя. | They say the fair has a hoopla. Five rings and, with luck, the pinwheel's yours. | 縁日に輪投げがあるって。輪が五つ、運がよければかざぐるまがもらえる。
+say town.wf_week_fri.3 | Шарманщик, говорят, для вечера свой вальс играет. Медленный, как прилив. | They say the organ grinder has a waltz of his own for the evenings. Slow as the tide. | オルガン弾きは夜には自分のワルツを弾くって。潮みたいにゆっくりな。
+
+[wf_week_fri_kid]
+weekday = fri
+age = kid teen
+weight = 4
+say town.wf_week_fri_kid.1 | Завтра ярмарка! Мне обещали цепочную карусель. | The fair's tomorrow! I've been promised the chain swing. | あしたは縁日！回転ブランコに乗せてもらう約束なんだ。
+say town.wf_week_fri_kid.2 | Коплю на яблоко в карамели. Осталось совсем чуть-чуть. | I'm saving for a candy apple. Nearly there. | りんご飴のために貯金してる。あと少し。
+say town.wf_week_fri_kid.3 | Кто выше всех раскачает лодочку, тот главный. Договорились? | Whoever swings the boat highest is the boss. Deal? | 舟ブランコをいちばん高くこげた人がリーダー。いい？
+
+[wf_week_weekend]
+weekday = sat sun
+hours = 9-20
+at = bench domino_table laundry_line kiosk shop_front market square fountain
+age = adult elder
+weight = 3
+say town.wf_week_weekend.1 | К вечеру схожу на ярмарку. Когда гирлянды горят, там совсем другое дело. | I'll go to the fair towards evening. With the garlands lit it's another place. | 夕方になったら縁日に行こう。電飾がつくと別の場所みたいだから。
+say town.wf_week_weekend.2 | С утра с набережной шарманку слышно. Ветер в нашу сторону. | You can hear the organ from the promenade since morning. The wind's our way. | 朝から遊歩道のオルガンが聞こえる。風がこっちに吹いてるんだ。
+say town.wf_week_weekend.3 | Соседский мальчишка вернулся с ярмарки весь в карамели. До ушей. | The neighbours' boy came back from the fair covered in toffee. Up to his ears. | 近所の子が縁日から帰ってきたら、耳まで飴だらけ。
+
+[wf_week_sun_eve]
+weekday = sun
+hours = 18-22
+at = bench domino_table laundry_line kiosk shop_front market square fountain promenade
+weight = 3
+say town.wf_week_sun_eve.1 | Сегодня ярмарка до девяти. Потом разбирают до пятницы. | The fair's on till nine tonight. Then they pack it up till Friday. | 今夜の縁日は九時まで。そのあとは金曜まで片づけ。
+say town.wf_week_sun_eve.2 | Слышно, как на набережной последний вальс играют. | You can hear the last waltz playing on the promenade. | 遊歩道で最後のワルツが鳴ってるのが聞こえる。
+
+[wf_week_mon]
+weekday = mon
+hours = 7-20
+at = bench domino_table laundry_line kiosk shop_front market square fountain promenade
+age = adult elder
+weight = 3
+say town.wf_week_mon.1 | Набережную уже подмели. Будто и не было никакой ярмарки. | The promenade's swept already. As if there'd never been a fair. | 遊歩道はもう掃除ずみ。縁日なんてなかったみたい。
+say town.wf_week_mon.2 | В выходные на ярмарке было не протолкнуться. | At the weekend you couldn't move for people at the fair. | 週末の縁日は、人で身動きがとれないほどだった。
+say town.wf_week_mon.3 | До сих пор в голове шарманочный вальс. Привязался. | That organ waltz is still in my head. It's stuck. | オルガンのワルツがまだ頭のなかで鳴ってる。離れない。
+
+[wf_week_mon_kid]
+weekday = mon
+age = kid teen
+weight = 4
+say town.wf_week_mon_kid.1 | С цепочной карусели сверху школу видно. Честно-честно. | From the top of the chain swing you can see the school. Honestly. | 回転ブランコのてっぺんから学校が見えるんだよ。ほんとに。
+say town.wf_week_mon_kid.2 | До пятницы ещё целых четыре дня. Это несправедливо. | Four whole days till Friday. It's not fair. | 金曜までまだ四日もある。ずるいよ。
+
+[wf_week_talk]
+weekday = thu fri
+at = bench
+age = elder
+age2 = elder
+weight = 5
+talk
+- town.wf_week_talk.1 | В субботу на ярмарку пойдёте? | Going to the fair on Saturday? | 土曜は縁日に行く？
+- town.wf_week_talk.2 | А как же. Яблоко в карамели раз в неделю можно. | Of course. A candy apple once a week is allowed. | もちろん。りんご飴は週に一度ならいいでしょう。
+- town.wf_week_talk.3 | Тогда и я. Только в лодочку уже не полезу. | Then me too. Only I won't climb into a boat any more. | じゃあ私も。でも舟ブランコにはもう乗らないよ。
+
+## --- the talk about the hero at the fair (heard_of = ride, prize: docs/town_rumours.md; {1} the ride or the game)
+
+[rumour_ride_greet]
+to = hero
+heard_of = ride
+age = adult elder
+weight = 7
+say town.rumour_ride_greet.1 | Говорят, ты катался {1}. Голова не кружится? | They say you rode {1}. Head not spinning? | {1}に乗ったんだって？目は回ってない？
+say town.rumour_ride_greet.2 | Видели тебя на ярмарке. Улыбка, говорят, была до ушей. | Somebody saw you at the fair. A grin from ear to ear, they say. | 縁日で君を見かけたって。耳まで届くような笑顔だったってさ。
+
+[rumour_ride_greet_young]
+to = hero
+heard_of = ride
+age = kid teen
+weight = 7
+say town.rumour_ride_greet_young.1 | Ты правда катался {1}? И не страшно было? | Did you really ride {1}? Weren't you scared? | ほんとに{1}に乗ったの？こわくなかった？
+say town.rumour_ride_greet_young.2 | В субботу я тоже на ярмарку! Мама обещала. | I'm going to the fair on Saturday too! Mum promised. | 土曜はうちも縁日に行くんだ！ママが約束してくれた。
+
+[rumour_prize_greet]
+to = hero
+heard_of = prize
+weight = 7
+say town.rumour_prize_greet.1 | А вот и меткий стрелок! Говорят, ты приз взял {1}. | Here's our sharpshooter! They say you took a prize {1}. | 名射手のお出ましだ！{1}で景品を取ったって？
+say town.rumour_prize_greet.2 | Говорят, ты выиграл приз {1}. Раньше там столько очков никто не набирал. | They say you won a prize {1}. Nobody used to score that much there. | {1}で景品を取ったんだって？昔はあそこでそんなに点を取る人はいなかったよ。

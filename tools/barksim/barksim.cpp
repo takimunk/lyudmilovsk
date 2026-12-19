@@ -24,7 +24,8 @@ using LyudBarks::FSet;
 using LyudBarks::FWho;
 
 static const char* DataDir = "unreal/Lyudmilovsk/Content/PeopleData";
-static const char* AnimalsDir = "unreal/Lyudmilovsk/Content/AnimalsData";
+// (the walk grid: LYUD_ANIMALS_DIR points at one built from the map when the checkout has only its LFS pointer, as peoplesim)
+static const char* AnimalsDir = std::getenv("LYUD_ANIMALS_DIR") && *std::getenv("LYUD_ANIMALS_DIR") ? std::getenv("LYUD_ANIMALS_DIR") : "unreal/Lyudmilovsk/Content/AnimalsData";
 static const char* BarksFile = "unreal/Lyudmilovsk/Content/Dialogue/town_barks.txt";
 static const char* LocDir = "unreal/Lyudmilovsk/Content/Localization";
 static int Failures = 0;
@@ -486,7 +487,9 @@ static int Run(bool bDay, const std::string& Lang)
 		// the sanatorium's guests in turn (16_sanatorium_guests.txt): each one's own pieces, a piece a weekday, and most
 		// of the dozen away on any day: not counted
 		// the same for the weekend cruise's sets (18_cruise.txt): nobody is aboard the motor ship on this day
-		if (Book.Sets[I].Name.rfind("guest_", 0) == 0 || Book.Sets[I].Name.rfind("cruise_", 0) == 0)
+		// and for the weekend fair's (21_weekend_fair.txt, wf_*): it stands Friday to Sunday, the town talks of it from Thursday
+		// to Monday, and this day is a Wednesday (tools/peoplesim/run.sh wfair runs its own Friday and Saturday)
+		if (Book.Sets[I].Name.rfind("guest_", 0) == 0 || Book.Sets[I].Name.rfind("cruise_", 0) == 0 || Book.Sets[I].Name.rfind("wf_", 0) == 0)
 		{
 			GuestSets++;
 			continue;

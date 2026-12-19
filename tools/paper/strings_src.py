@@ -1254,9 +1254,9 @@ NOTICES += [
      "The Saturday anglers: Saturdays at half past six in the morning at the head of the pier. Bring your own tackle; the flask is shared. Whoever oversleeps gets the stories instead.",
      "土曜の釣り仲間：毎週土曜の朝六時半、桟橋の先に集合。道具は各自、魔法瓶は共用。寝坊した人は土産話を聞く係です。"),
     ("club", "circle_knit", _monthly(8, 17), None,
-     "Вязальщицы у пруда: вторник и пятница, одиннадцать утра, на лавочках. В дождь и в холод не собираемся. Пряжу приносите, узорами делимся.",
-     "The knitters by the pond: Tuesdays and Fridays, eleven in the morning, on the benches. Not in rain or cold. Bring your yarn; patterns are shared.",
-     "池のほとりの編み物の会：火曜と金曜の午前十一時、池のベンチで。雨と寒い日はお休み。毛糸は持参、編み図は分け合います。"),
+     "Вязальщицы у пруда: вторник и пятница, одиннадцать утра, на лавочках. В дождь и в холод — в зале «Сводов». Пряжу приносите, узорами делимся.",
+     "The knitters by the pond: Tuesdays and Fridays, eleven in the morning, on the benches; in rain or cold, the hall of the Vaults. Bring your yarn; patterns are shared.",
+     "池のほとりの編み物の会：火曜と金曜の午前十一時、池のベンチで。雨や寒い日は「スヴォーディ」のホールで。毛糸は持参、編み図は分け合います。"),
     ("club", "circle_paint", _monthly(12, 21, range(4, 11)), None,
      "Воскресные художники: по воскресеньям с половины одиннадцатого пишем море с пирса. Зрителям можно, советчикам нельзя.",
      "The Sunday painters: on Sundays from half past ten we paint the sea from the pier. Onlookers welcome, advisers not.",
@@ -1270,3 +1270,96 @@ NOTICES += [
      "The young naturalists: Saturdays at eleven in the park. We count the birds and keep a field diary. Binoculars are lent; bring your own quiet.",
      "少年少女自然観察クラブ：毎週土曜の十一時、公園で。鳥を数え、観察日記をつけます。双眼鏡は貸し出し。静けさは各自で持参のこと。"),
 ]
+
+# --- the weekend fair on the promenade (docs/weekend_fair.md "In the town"): a line of the weekday on the holidays page
+# (town_paper.json "weekly", LyudPaper::FWeeklyEntry): Friday it goes up, Saturday and Sunday it is open, Monday it has gone.
+# Of a day's lines one a week in turn. (weekdays 0 Monday .. 6 Sunday, key, ru, en, ja)
+WEEKLY = [
+    (4, "paper.wfair.fri.1",
+     "Выходная ярмарка: сегодня вечером её ставят на набережной, завтра и в воскресенье — с десяти утра. Цепочная карусель, лодочки, жестянки, колесо удачи, а у колечек свой зазывала: пять колец, шесть очков — и вертушка ваша.",
+     "The weekend fair goes up on the promenade this evening and opens tomorrow and on Sunday at ten in the morning. The chain swing, the swing boats, tin can alley, the wheel of luck, and the hoopla has a barker of its own: five rings, six points and the pinwheel is yours.",
+     "週末の縁日は今晩遊歩道に組み立てられ、あすとあさっては朝十時から。回転ブランコ、舟ブランコ、缶当て、運試しの輪。輪投げには専属の呼びこみがいて、輪五つで六点取ればかざぐるまがもらえる。"),
+    (4, "paper.wfair.fri.2",
+     "Завтра на набережной ярмарка, до десяти вечера, в воскресенье — до девяти. С закатом зажигаются гирлянды, а шарманщик переходит на свой вечерний вальс, медленный, в ля миноре. Редакция советует остаться до темноты.",
+     "The fair is on the promenade tomorrow till ten at night, and on Sunday till nine. At sunset the garlands come on and the organ grinder turns to his evening waltz, a slow one in A minor. The editors advise staying till dark.",
+     "あすは遊歩道で縁日、夜十時まで。日曜は九時まで。日没に電飾がともり、オルガン弾きは夕べのワルツに切りかえる。ゆっくりしたイ短調の曲だ。編集部のおすすめは、暗くなるまでいること。"),
+    (4, "paper.wfair.fri.3",
+     "На выходных — ярмарка на набережной, в субботу и воскресенье. Билет на аттракционы — 4 ₽ в кассе, яблоки в карамели макают прямо при вас, у чайной палатки — длинный стол на всех. В ливень аттракционы стоят, чай горячий в любую погоду.",
+     "This weekend the fair is on the promenade, Saturday and Sunday. A ride ticket is 4 ₽ at the booth, the candy apples are dipped while you watch, and by the tea tent there is a long table for everyone. In a downpour the rides stand still; the tea is hot in any weather.",
+     "今週末は土曜と日曜に遊歩道で縁日。乗り物の切符は売り場で4 ₽、りんご飴は目の前で飴にくぐらせてくれる。お茶の屋台のそばには、みんなで座れる長いテーブル。どしゃ降りの間は乗り物は休みだが、お茶はどんな天気でも熱い。"),
+    (5, "paper.wfair.sat.1",
+     "Сегодня на набережной ярмарка: с десяти утра до десяти вечера, завтра — до девяти. Гирлянды зажигают на закате.",
+     "The fair is on the promenade today from ten in the morning till ten at night, and tomorrow till nine. The garlands are lit at sunset.",
+     "今日は遊歩道で縁日。朝十時から夜十時まで、あすは九時まで。電飾は日没に点灯。"),
+    (5, "paper.wfair.sat.2",
+     "Ярмарка открыта! Палатки, колечки, жестянки, цепочная карусель и лодочки — до десяти вечера. Самые смелые раскачивают лодочку до колокольчика.",
+     "The fair is open! Tents, the hoopla, tin cans, the chain swing and the swing boats till ten tonight. The boldest swing their boat up to the bell.",
+     "縁日、開幕！屋台に輪投げ、缶当て、回転ブランコに舟ブランコ、夜十時まで。勇気のある人は鐘が鳴るまで舟をこぐ。"),
+    (5, "paper.wfair.sat.3",
+     "Сегодня и завтра — ярмарка на набережной. Вечером приходите послушать шарманку: после заката она играет совсем другой вальс.",
+     "Today and tomorrow: the fair on the promenade. Come in the evening to hear the barrel organ: after sunset it plays quite another waltz.",
+     "今日とあすは遊歩道で縁日。夕方にはオルガンを聴きにどうぞ。日没後はまったく別のワルツを弾く。"),
+    (6, "paper.wfair.sun.1",
+     "Последний день ярмарки на этой неделе: до девяти вечера. Вечером палатки разберут, вернутся в пятницу.",
+     "The fair's last day this week: till nine tonight. In the evening the tents come down; they'll be back on Friday.",
+     "今週の縁日は今日が最後、夜九時まで。夜には屋台を片づけ、金曜にまた来る。"),
+    (6, "paper.wfair.sun.2",
+     "Ярмарка на набережной сегодня до девяти. Кто ещё не пробовал яблоко в карамели, у того остался один день.",
+     "The fair on the promenade is on till nine today. Anyone who hasn't tried a candy apple yet has one day left.",
+     "遊歩道の縁日は今日九時まで。りんご飴をまだ食べていない人は、あと一日。"),
+    (0, "paper.wfair.mon.1",
+     "Ярмарка уехала до пятницы. К восьми утра набережную подмели; у кассы кто-то забыл шарф и красный шарик — спросить у киоскёра.",
+     "The fair has gone till Friday. By eight this morning the promenade was swept; someone left a scarf and a red balloon by the booth: ask at the kiosk.",
+     "縁日は金曜まで休み。朝八時には遊歩道の掃除がすんだ。売り場のそばに忘れ物のマフラーと赤い風船。キオスクでたずねてください。"),
+    (0, "paper.wfair.mon.2",
+     "Итоги выходных: на ярмарке продали без малого триста яблок в карамели, а колесо удачи, по словам зазывалы, «устало больше всех». Ярмарка вернётся в пятницу вечером.",
+     "The weekend in numbers: the fair sold nearly three hundred candy apples, and the wheel of luck, says the barker, “is the most tired of all”. The fair is back on Friday evening.",
+     "週末のまとめ：縁日のりんご飴は三百個近く売れ、呼びこみいわく運試しの輪が「いちばんくたびれた」。縁日は金曜の夕方にまた来る。"),
+    (0, "paper.wfair.mon.3",
+     "Тихий понедельник на набережной: ни гирлянд, ни шарманки, одни чайки. Жители соседних домов пишут, что вечерний вальс им теперь снится.",
+     "A quiet Monday on the promenade: no garlands, no barrel organ, only gulls. People in the houses nearby write that they dream of the evening waltz now.",
+     "静かな月曜の遊歩道。電飾もオルガンもなく、カモメだけ。近所の住人から、夕べのワルツが夢に出てくるとの便り。"),
+]
+
+# ---- circles-deeper: the circles' occasions of the month (docs/town_pursuits.md "The circles over the weeks";
+# tools/town/town_pursuits.py CIRCLE_LIFE), from the 20th: the week or so before each (on the circle's last meeting
+# day of the month; the choir's on the month's last festival evening, else its last Thursday). The club board has
+# room for one more page only, so its occasions are one notice a month, grouped by the months whose occasions agree
+# (their windows never overlap, so they share that page).
+_CIRCLE_OCC_HEAD = ("Кружки в конце месяца.", "The circles at the month's end.", "月末のサークル。")
+_CIRCLE_OCC_PARTS = {
+    "anglers": ("Рыбаки: конкурс в последнюю субботу, с половины седьмого до девяти на пирсе; члены кружка ловят на приз.",
+                "Anglers: the contest on the last Saturday, on the pier from half past six till nine; members fish for the prize.",
+                "釣りの会：月末の土曜、六時半から九時まで桟橋で大会。会員は賞品を争う。"),
+    "knit": ("Вязальщицы: в последний вторник или пятницу в два дарят шарфы малышам на детской площадке.",
+             "Knitters: scarves for the little ones at the playground, the last Tuesday or Friday at two.",
+             "編み物の会：月末の火曜か金曜の二時、遊び場で小さい子にマフラーを。"),
+    "paint": ("Художники: выставка в последнее воскресенье на вечерней набережной, с половины одиннадцатого.",
+              "Painters: a show on the evening promenade, the last Sunday from half past ten.",
+              "絵描きたち：月末の日曜十時半から夕べの遊歩道で展示会。"),
+    "guitar": ("Гитара: долгий вечер у костра в последнюю субботу, с восьми и до последнего полена.",
+               "Guitar: the long evening by the fire, the last Saturday from eight till the last log.",
+               "ギター：月末の土曜、八時から最後の薪まで焚き火の長い夜。"),
+    "choir": ("Хор «Прибой»: концерт в «Сводах» в праздничный вечер, а без праздника в последний четверг, в шесть. Вход свободный.",
+              "The Surf choir: a concert at the Vaults on the holiday evening, or the last Thursday if there is none, at six. Admission free.",
+              "合唱団「寄せ波」：祝日の夕べ（なければ最終木曜）六時から「スヴォーディ」で演奏会。入場無料。"),
+}
+_CIRCLE_OCC_MONTHS = [   # (notice id, months, the circles with an occasion in those months, in the board's order)
+    ("circle_occ_winter", [11, 12, 1, 2, 3], ["anglers", "knit", "choir"]),
+    ("circle_occ_spring", [4, 10], ["anglers", "knit", "paint", "choir"]),
+    ("circle_occ_summer", [5, 6, 7, 8], ["anglers", "paint", "guitar", "choir"]),
+    ("circle_occ_september", [9], ["anglers", "knit", "paint", "guitar", "choir"]),
+]
+_JA_SEP = ""
+NOTICES += [
+    ("club", _nid, _monthly(20, None, _months), None) + tuple(
+        (" " if _l < 2 else _JA_SEP).join([_CIRCLE_OCC_HEAD[_l]] + [_CIRCLE_OCC_PARTS[_c][_l] for _c in _cs]) for _l in range(3))
+    for _nid, _months, _cs in _CIRCLE_OCC_MONTHS
+]
+NOTICES += [
+    ("school", "circle_naturalists_trip", _monthly(20, None, [9, 10, 11, 12, 1, 2, 3, 4, 5]), None,
+     "Юннаты: в последнюю субботу месяца в одиннадцать экскурсия на каменистый берег вместо парка. Тёплая одежда и коробка для находок.",
+     "The young naturalists: the last Saturday of the month at eleven, an outing to the stony shore instead of the park. Warm clothes and a box for finds.",
+     "少年自然科学クラブ：月末の土曜十一時、公園のかわりに石の浜へ遠足。暖かい服と発見用の箱を。"),
+]
+# ---- end of circles-deeper

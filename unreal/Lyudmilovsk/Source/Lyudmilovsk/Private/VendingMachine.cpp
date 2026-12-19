@@ -403,7 +403,8 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	const double HeroDistSq = Hero ? FVector::DistSquared2D(Hero->GetActorLocation(), GetActorTransform().TransformPosition(FlapLocal)) : 0.0;
 	// 10 m past that, look in only four times a second: the hero cannot run 10 m in a quarter second, so the per-frame
 	// tick is back before he can reach the machine (buying, which starts the dispense, also puts it back at once)
-	const float Want = Hero && State == EState::Idle && !bPromptShown && HeroDistSq > FMath::Square(UseDistance + 1100.f) ? 0.25f : 0.f;
+	// (no hero at all, the player flying as a bird: as far, or every machine in town ticked every frame for the whole flight)
+	const float Want = State == EState::Idle && !bPromptShown && (!Hero || HeroDistSq > FMath::Square(UseDistance + 1100.f)) ? 0.25f : 0.f;
 	if (PrimaryActorTick.TickInterval != Want)
 	{
 		SetActorTickInterval(Want);

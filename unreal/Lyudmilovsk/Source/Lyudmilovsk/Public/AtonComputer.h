@@ -115,6 +115,8 @@ private:
 	void MakeDesktop();
 
 	TSharedPtr<SAtonDesktop> Desktop;
+	/** The language the desktop's words were made in (LyudText): made again in the new one after a switch. */
+	FString DesktopLanguage;
 	TWeakObjectPtr<ULevelSequencePlayer> WatchedPlayer;
 	TWeakObjectPtr<APlayerController> ActivePC;
 	bool bActive = false;

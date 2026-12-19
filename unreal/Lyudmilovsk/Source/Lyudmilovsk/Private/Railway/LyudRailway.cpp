@@ -13,11 +13,19 @@
 #include "RailRun.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Camera/PlayerCameraManager.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
+#include "UI/LyudQuests.h"
 
 static TAutoConsoleVariable<int32> CVarRailway(TEXT("lyud.Railway"), 1,
 	TEXT("The sea railway (ULyudRailwaySubsystem): 1 on in Lvl_Scene01, 0 off; 2 also in any other game level (tests)."));
 static TAutoConsoleVariable<float> CVarRailwayOffset(TEXT("lyud.Railway.Clock"), 0.f,
 	TEXT("Seconds added to the railway's timetable clock (tests: see the train come out without moving the calendar)."));
+
+static TAutoConsoleVariable<int32> CVarYellowArrow(TEXT("lyud.Railway.YellowArrow"), 0,
+	TEXT("The Yellow Arrow «Жёлтая стрела»: 0 by the timetable (the 07:00 run), 1 every run is the Yellow Arrow (trailer and"
+		" screenshots), -1 never."));
 
 static FAutoConsoleCommandWithWorld CmdRailwayReport(TEXT("lyud.Railway.Report"), TEXT("Where the trains are."),
 	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
@@ -183,6 +191,8 @@ bool ULyudRailwaySubsystem::Start()
 	}
 	Trains.Reset();
 	LastInfo.Reset();
+	ArrowSeenRun.Reset();
+	ArrowRideRun.Reset();
 	for (int32 I = 0; I < Params.Trains; I++)
 	{
 		ALyudTrain* T = World->SpawnActor<ALyudTrain>(ALyudTrain::StaticClass(), FTransform::Identity, SP);
@@ -191,6 +201,8 @@ bool ULyudRailwaySubsystem::Start()
 			T->Setup(this, I);
 			Trains.Add(T);
 			LastInfo.AddDefaulted();
+			ArrowSeenRun.Add(-1.0);
+			ArrowRideRun.Add(-1.0);
 		}
 	}
 	UE_LOG(LogTemp, Log, TEXT("Railway: %.1f km, %d stops, %d train(s), one way %.0f s, period %.0f s"), Length / 1000.0, Stops.Num(), Trains.Num(),
@@ -222,6 +234,8 @@ void ULyudRailwaySubsystem::StepTrain(int32 I, float DeltaTime)
 	Info.bDoorsOpen = St.bDoorsOpen;
 	Info.bVisible = St.bVisible;
 	Info.bInService = St.bInService;
+	const int32 Arrow = CVarYellowArrow.GetValueOnGameThread();
+	Info.bYellowArrow = Arrow > 0 || (Arrow == 0 && St.bYellowArrow);
 	const FLyudTrainInfo& Last = LastInfo[I];
 	if (Info.Stop >= 0 && Last.Stop < 0)
 	{
@@ -244,6 +258,73 @@ void ULyudRailwaySubsystem::StepTrain(int32 I, float DeltaTime)
 	{
 		T->Place(Info, DeltaTime);
 	}
+	if (Info.bYellowArrow)
+	{
+		WatchYellowArrow(I, Info, St.RunStart, DeltaTime);
+	}
+}
+
+void ULyudRailwaySubsystem::WatchYellowArrow(int32 I, const FLyudTrainInfo& Info, double RunStart, float DeltaTime)
+{
+	// a few looks a second are plenty: the train is on the line for minutes
+	ArrowLook -= DeltaTime;
+	if (ArrowLook > 0.f || !ArrowSeenRun.IsValidIndex(I) || !ArrowRideRun.IsValidIndex(I))
+	{
+		return;
+	}
+	ArrowLook = 0.25f;
+	ALyudTrain* T = Trains.IsValidIndex(I) ? Trains[I].Get() : nullptr;
+	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (!T || !Pawn)
+	{
+		return;
+	}
+	const bool bInside = T->IsInside(Pawn->GetActorLocation());
+	// ridden: sat on one of its seats while it runs between the halts (sitting at the halt does not count yet)
+	if (FMath::Abs(ArrowRideRun[I] - RunStart) > 1.0 && T->GetPlayerSeat() >= 0 && Info.bInService && Info.Stop < 0 && FMath::Abs(Info.Speed) > 3.f)
+	{
+		ArrowRideRun[I] = RunStart;
+		ArrowSeenRun[I] = RunStart;
+		ULyudQuests::Notify(this, TEXT("yellow_arrow"), TEXT("seen"));
+		ULyudQuests::Notify(this, TEXT("yellow_arrow"), TEXT("ride"));
+		return;
+	}
+	// (RunStart is Time - Phase: equal from frame to frame only to a rounding, so runs are told apart by a second)
+	if (FMath::Abs(ArrowSeenRun[I] - RunStart) < 1.0 || !Info.bVisible)
+	{
+		return;
+	}
+	// seen: from aboard, or out of the tunnel within 700 m of the camera and in front of it (within ~35 degrees)
+	bool bSeen = bInside;
+	if (!bSeen && PC->PlayerCameraManager)
+	{
+		const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
+		const FVector To = LineToWorld(Info.S, 0.0, 2.0) - Eye;
+		const double Dist = To.Size();
+		bSeen = Dist < 70000.0 && (Dist < 2500.0 || FVector::DotProduct(To / Dist, PC->PlayerCameraManager->GetCameraRotation().Vector()) > 0.82);
+	}
+	if (bSeen)
+	{
+		ArrowSeenRun[I] = RunStart;
+		ULyudQuests::Notify(this, TEXT("yellow_arrow"), TEXT("seen"));
+	}
+}
+
+double ULyudRailwaySubsystem::NextYellowArrow() const
+{
+	return Run.IsValid() ? Run->NextYellowArrow(NowSeconds()) : -1.0;
+}
+
+FString ULyudRailwaySubsystem::NextYellowArrowText() const
+{
+	const double When = NextYellowArrow();
+	if (When < 0.0)
+	{
+		return FString();
+	}
+	const int32 OfDay = int32(FMath::Fmod(When, 86400.0) + 0.5);
+	return FString::Printf(TEXT("%02d:%02d"), OfDay / 3600, OfDay / 60 % 60);
 }
 
 void ULyudRailwaySubsystem::Tick(float DeltaTime)
@@ -396,6 +477,11 @@ FString ULyudRailwaySubsystem::Report() const
 		Out += FString::Printf(TEXT("\n  train %d: s %.1f m, %.1f m/s, dir %+d, stop %s, doors %s, %s%s"), I, T.S, T.Speed, T.Dir,
 			T.Stop >= 0 ? *Stops[T.Stop].Id.ToString() : TEXT("-"), T.bDoorsOpen ? TEXT("open") : TEXT("shut"),
 			T.bVisible ? TEXT("seen") : TEXT("hidden"), T.bInService ? TEXT("") : TEXT(", laid over"));
+		if (T.bYellowArrow)
+		{
+			Out += TEXT(", YELLOW ARROW");
+		}
 	}
+	Out += FString::Printf(TEXT("\n  next Yellow Arrow out of the tunnel: %s"), *NextYellowArrowText());
 	return Out;
 }

@@ -164,6 +164,10 @@ void ULyudMusic::BindCity()
 		return;
 	}
 	City->ActHook.BindUObject(this, &ULyudMusic::OnCityAct);
+	City->ActInstant.BindWeakLambda(this, [this](const FString& Act)
+	{
+		return Model && bLoaded && Model->RoleOf(LyudStr::Std(Act)) == LyudMusic::ERole::Radio;
+	});
 	bCityBound = true;
 }
 
@@ -179,6 +183,7 @@ void ULyudMusic::Deinitialize()
 		if (ULyudCityThings* City = ULyudCityThings::Get(this))
 		{
 			City->ActHook.Unbind();
+			City->ActInstant.Unbind();
 		}
 		bCityBound = false;
 	}

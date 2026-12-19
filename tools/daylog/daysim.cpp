@@ -135,7 +135,8 @@ namespace
 			{ "animal_friend", "Maru" }, { "animal_stroked", "Cat" }, { "animal_fed", "Dog" }, { "animal_named", "Cat" }, { "procedure", "oxygen" },
 			{ "observe", "jupiter_night" }, { "observe", "saturn" }, { "bird_habit", "anting" }, { "round_done", "paper" }, { "winter", "snowman" },
 			{ "winter", "skate" }, { "winter", "banya" }, { "winter", "new_year_swim" }, { "cup_won", "chess" }, { "beat", "petrovich" },
-			{ "quote", "x" }, { "book_club", "x" }, { "fined", "conductor" }, { "stamp_set", "x" }, { "do", "pu_cafe_cat" }, { "do", "mk_catch" } };
+			{ "quote", "x" }, { "book_club", "x" }, { "fined", "conductor" }, { "stamp_set", "x" }, { "do", "pu_cafe_cat" }, { "do", "mk_catch" },
+			{ "stamp", "wfair_rides/chain" }, { "stamp", "wfair/rings" }, { "do", "buy_wfair_apple" }, { "do", "wf_view" } };
 		const char* Precips[] = { "", "", "", "", "drizzle", "rain", "snow", "thunder" };
 		for (int D = First; D < First + N; ++D)
 		{
@@ -312,7 +313,12 @@ int main(int Argc, char** Argv)
 			{ "winter", "snowball_fight", "snow_play" }, { "winter", "fall", "skate" }, { "winter", "venik", "banya" },
 			{ "winter", "walrus_club", "walrus" }, { "fined", "conductor", "fined" }, { "collection", "x", "collection" },
 			{ "do", "pu_bakery_cat", "cat" }, { "reach", "beach", "place" }, { "do", "tch_call", "phone_call" }, { "do", "xk1_phone", "phone_call" },
-			{ "do", "xk3_weigh", "fortune" }, { "do", "tch_globe", "fortune" } };
+			{ "do", "xk3_weigh", "fortune" }, { "do", "tch_globe", "fortune" },
+			// the weekend fair (docs/weekend_fair.md "In the town"): the tea tent is the fair's, not tea at home
+			{ "stamp", "wfair_rides/chain", "fair_chain" }, { "stamp", "wfair_rides/boats", "fair_boats" },
+			{ "stamp", "wfair_rides/carousel", "fair_carousel" }, { "stamp", "wfair_rides/wheel", "fair_wheel" },
+			{ "stamp", "wfair/rings", "fair_prize" }, { "stamp", "wfair/cans", "fair_prize" }, { "stamp", "wfair/lights", "fair_lights" },
+			{ "do", "wf_organ", "fair" }, { "do", "buy_wfair_tea", "fair" }, { "do", "wf_table", "fair" } };
 		for (const auto& W : Want)
 		{
 			const FTopic* T = M.Data.Match(W[0], W[1]);
@@ -320,6 +326,10 @@ int main(int Argc, char** Argv)
 			{
 				Fail(W[0] + " " + W[1] + " -> " + (T ? T->Id : std::string("nothing")) + ", want " + W[2]);
 			}
+		}
+		if (M.Data.Match("do", "wf_view") || M.Data.Match("do", "wf_poster") || M.Data.Match("stamp", "records/day_1"))
+		{
+			Fail("the fair's look-out, its poster or another stamp counted as a visit to the fair");
 		}
 		if (M.Data.Match("do", "mk_catch") || M.Data.Match("do", "pu_fish_catch"))
 		{

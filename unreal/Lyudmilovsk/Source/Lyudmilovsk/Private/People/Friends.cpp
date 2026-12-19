@@ -106,6 +106,9 @@ namespace LyudFriends
 		R.BenchLevel = Ru["bench_level"].I(R.BenchLevel);
 		R.WaveLevel = Ru["wave_level"].I(R.WaveLevel);
 		R.NickLevel = Ru["nick_level"].I(R.NickLevel);
+		R.Fair = Ru["fair"].I(R.Fair);
+		R.FairLevel = Ru["fair_level"].I(R.FairLevel);
+		R.FairEvery = Ru["fair_every"].I(R.FairEvery);
 		for (const LyudJson::FValue& N : Root["nicknames"].Items)
 		{
 			Nicknames.emplace_back(N["id"].S(), N["hint"].S());
@@ -498,6 +501,18 @@ namespace LyudFriends
 		return Add(Key, Day, Data.R.Outing);
 	}
 
+	int FModel::Fair(const std::string& Key, int Day)
+	{
+		FBond& B = At(Key, Day);
+		if (B.FairDay != Day)
+		{
+			return 0;
+		}
+		B.FairDay = -1;
+		++B.Fairs;
+		return Add(Key, Day, Data.R.Fair);
+	}
+
 	int FModel::Festival(const std::string& Key, int Day)
 	{
 		const auto It = Bonds.find(Key);
@@ -574,10 +589,30 @@ namespace LyudFriends
 		return B && B->OutingDay == Day && !O.Act.empty() && Hour >= O.Hour - 0.5f && Hour < O.Hour + 1.5f;
 	}
 
-	std::vector<FInvite> FModel::Step(int Day, float Hour, int Weekday, const std::map<std::string, FOutingInfo>& Outings)
+	bool FModel::FairNow(const std::string& Key, int Day, float Hour) const
+	{
+		const FBond* B = Find(Key);
+		return B && B->FairDay == Day && Hour >= (float)B->FairHour - 0.5f && Hour < (float)B->FairHour + 2.5f;
+	}
+
+	std::vector<FInvite> FModel::Step(int Day, float Hour, int Weekday, const std::map<std::string, FOutingInfo>& Outings,
+		const std::set<std::string>& FairOk)
 	{
 		std::vector<FInvite> Out;
 		const FRules& R = Data.R;
+		// the weekend fair: one friend's invitation at a time, a fortnight after the last
+		bool bFairAsked = false;
+		int FairLast = -1000000;
+		for (auto& KV : Bonds)
+		{
+			FBond& B = KV.second;
+			if (B.FairDay >= 0 && (Day > B.FairDay || (Day == B.FairDay && Hour >= (float)B.FairHour + 2.5f)))
+			{
+				B.FairDay = -1;
+			}
+			bFairAsked = bFairAsked || B.FairDay >= 0;
+			FairLast = std::max(FairLast, B.FairLast);
+		}
 		for (auto& KV : Bonds)
 		{
 			FBond& B = KV.second;
@@ -605,17 +640,32 @@ namespace LyudFriends
 			}
 			// a close friend's family: on Wednesday or Thursday for the coming weekend's outing
 			const auto O = Outings.find(KV.first);
-			if (O == Outings.end() || O->second.Act.empty() || O->second.Weekday < 5 || L < R.OutingLevel || B.OutingDay >= 0
+			if (!(O == Outings.end() || O->second.Act.empty() || O->second.Weekday < 5 || L < R.OutingLevel || B.OutingDay >= 0 || B.FairDay >= 0
 				|| (B.OutingLast >= 0 && Day - B.OutingLast < R.OutingEvery) || (Weekday != 2 && Weekday != 3) || Hour < 8.f || Hour >= 12.f
-				|| !Has(Data.OutingActs, O->second.Act))
+				|| !Has(Data.OutingActs, O->second.Act)))
 			{
+				B.OutingDay = Day + (O->second.Weekday - Weekday);
+				B.OutingLast = Day;
+				const int Hh = (int)O->second.Hour;
+				Out.push_back({ "outing", KV.first, "friends.outing.invite." + O->second.Act, std::string(), B.OutingDay, Hh,
+					(int)((O->second.Hour - (float)Hh) * 60.f + 0.5f) });
 				continue;
 			}
-			B.OutingDay = Day + (O->second.Weekday - Weekday);
-			B.OutingLast = Day;
-			const int Hh = (int)O->second.Hour;
-			Out.push_back({ "outing", KV.first, "friends.outing.invite." + O->second.Act, std::string(), B.OutingDay, Hh,
-				(int)((O->second.Hour - (float)Hh) * 60.f + 0.5f) });
+			// a friend (not in a week of their family's outing): on Wednesday or Thursday morning, the weekend fair (Saturday or Sunday, by day or under the bulbs)
+			if (!bFairAsked && L >= R.FairLevel && B.OutingDay < 0 && FairOk.count(KV.first) && Day - FairLast >= R.FairEvery
+				&& (Weekday == 2 || Weekday == 3) && Hour >= 8.f && Hour < 12.f)
+			{
+				const uint32_t H = Hash(KV.first + "/" + std::to_string(Day));
+				const int FairWeekday = (H & 1u) ? 6 : 5;
+				const bool bEve = ((H >> 1) % 3u) == 0u;
+				static const int DayHours[] = { 12, 13, 14, 15 };
+				B.FairDay = Day + (FairWeekday - Weekday);
+				B.FairHour = bEve ? (FairWeekday == 5 ? 20 : 19) : DayHours[(H >> 3) % 4u];
+				B.FairLast = Day;
+				FairLast = Day;
+				bFairAsked = true;
+				Out.push_back({ "fair", KV.first, bEve ? "friends.fair.invite.eve" : "friends.fair.invite.day", std::string(), B.FairDay, B.FairHour, 0 });
+			}
 		}
 		return Out;
 	}
@@ -638,6 +688,13 @@ namespace LyudFriends
 		return true;
 	}
 
+	void FModel::DevFairNow(const std::string& Key, int Day, int Hour)
+	{
+		FBond& B = At(Key, Day);
+		B.FairDay = Day;
+		B.FairHour = Hour;
+	}
+
 	// ------------------------------------------------------------------ the save
 
 	void FModel::Save(std::map<std::string, std::string>& Out) const
@@ -648,9 +705,10 @@ namespace LyudFriends
 		{
 			const FBond& B = KV.second;
 			char Buf[512];
-			std::snprintf(Buf, sizeof Buf, "%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d", B.Points, B.FirstDay, B.LastDay,
+			std::snprintf(Buf, sizeof Buf, "%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d", B.Points, B.FirstDay, B.LastDay,
 				B.GreetDay, B.HeardDay, B.HeardToday, B.VisitDay, B.GiftDay, B.BenchDay, B.Cards, B.Teas, B.Outings, B.Benches, B.Gifts,
-				B.CardDay, B.TeaDay, B.TeaHour, B.TeaLast, B.OutingDay, B.OutingLast, B.LevelShown, B.FestDay, B.ChatDay, B.ChatToday, B.Chats, B.CircleDay);
+				B.CardDay, B.TeaDay, B.TeaHour, B.TeaLast, B.OutingDay, B.OutingLast, B.LevelShown, B.FestDay, B.ChatDay, B.ChatToday, B.Chats, B.CircleDay,
+				B.FairDay, B.FairHour, B.FairLast, B.Fairs);
 			Out["b." + KV.first] = std::string(Buf) + "|" + B.Nick + "|" + Join(B.Quests, ',') + "|" + Join(B.Loves, ',');
 		}
 	}
@@ -688,6 +746,13 @@ namespace LyudFriends
 				B.Chats = std::atoi(N[24].c_str());
 			}
 			B.CircleDay = N.size() > 25 ? std::atoi(N[25].c_str()) : -1;    // (and from before the circles have 25)
+			if (N.size() > 29)      // (and from before the weekend fair with a friend have 26)
+			{
+				B.FairDay = std::atoi(N[26].c_str());
+				B.FairHour = std::atoi(N[27].c_str());
+				B.FairLast = std::atoi(N[28].c_str());
+				B.Fairs = std::atoi(N[29].c_str());
+			}
 			if (Parts.size() > 1)
 			{
 				B.Nick = Parts[1];

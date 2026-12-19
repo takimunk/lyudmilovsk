@@ -30,7 +30,7 @@ under 0.34; lines in `tools/barks/lines/12_tempers.txt`), so the same bench is t
 
 ## Manners
 
-A manner is a row of `manners.json`: when it fits (pose, activity, place kind, habit, age, hours, outdoors, rain, sun,
+A manner is a row of `manners.json`: when it fits (pose, activity, place kind or place id, habit, age, hours, outdoors, rain, sun,
 temperature, a need, a holiday gathering, waiting for the train), how likely (weight, a trait), how long, its cooldown,
 what it puts in the hands. The file's `_doc` lists every key.
 
@@ -43,8 +43,28 @@ what it puts in the hands. The file's `_doc` lists every key.
   on the bench, knitting, an ice cream, a cup, a doze on the bench after lunch, claps and swaying at a holiday,
   the binoculars of the birdwatchers (on the island's spots, the ornithologist's bench, the hide at the starlings),
   a flat stone sent over the water, the dominoes put down in the sanatorium's lounge, the cup at its pump room, the
-  spade, the watering can and the weeding at the allotment's beds.
+  spade, the watering can and the weeding at the allotment's beds, the weekend fair's crew at work (docs/weekend_fair.md).
+- work rows for two jobs that have no clip of their own:
+  - `keep_time` (the promenade band's `band_play`, standing, weight 8, 20-60 s; the ship's band at `band_concert`,
+    `band_concert2`, `band_rehearsal`, `band_dinner_set`, seated, weight 6, a row from `tools/ship/cruise_people.py`):
+    no instrument mesh exists, so nothing is mimed in the air; the beat is kept at ~100 a minute: the back and the head
+    sway on every other beat, the head nods on each, the main hand pats the side of the thigh (seated: its top), the
+    other hangs easy; every ~13 s a ~2.5 s rest; a per-person phase.
+  - `serve` (the kvass seller's `vend_kvass`, standing, weight 6, 11-33 s, cooldown 8; prop `cup`): an 11 s cycle: the
+    mug at the chest, lowered under the tap with the other hand up on it and the head down at the filling (~2.6 s),
+    handed out over the counter at arm's length (~1.4 s), back to the chest.
+  Both count as busy in Passing: a musician or a vendor at work doesn't wave back.
 - **react** rows are never picked: the game starts them (`ReactManner`): a wave, a nod.
+- `chore` rows fit only while a staffer does that chore between customers (docs/town_rooms.md): `shelve`, `wipe`,
+  `sort`, the mop, tea in the corner.
+- one-shots with no row at all, only ever asked for by a feature (`ReactManner`; `FManners::React` runs them with no row
+  behind them, nothing in the hands; mannersim leaves them out of "every manner has a row" and "every manner is seen"):
+  - `throw` (the snowball fight, `ULyudWinterPlay::TickFight`): an overarm throw of ~0.9 s, asked for 0.5-0.3 s before a
+    child's ball leaves (only within the throwing range): the snowball held at the chest, the hand back behind the
+    shoulder (~0.3 s, the other arm out at the target), whipped forward past the head to the release (~0.4-0.5 s, the
+    fingers opening), the follow-through down across the body; the throwing shoulder drops in the wind-up and comes over
+    after it. Left-handers throw with the left. While it runs, nothing else is started on them (another reaction is
+    refused), and it counts as busy in Passing.
 
 Only people who have a body now are updated (a few dozen); between picks an update is a couple of comparisons
 (~0.1 µs a person in mannersim). Nothing allocates after `Bind`.
@@ -94,7 +114,7 @@ curious and the children point (`point_sky`), photographers lift the camera. A s
 their hands were at (not from a forced manner: the angler keeps the rod). `UPeopleLifeSubsystem::RefreshSkyShow`
 reads `ALyudRareSky::GetNow()` once a second (the lights by night through the gaps in the clouds, a rainbow by day);
 people get used to a long one (full for 2.5 minutes, down to 0.3 by the seventh). `ALyudFireworks::Fire` calls
-`SetSkyShow("fireworks", ...)` with every shell. Town talk gets `weather = aurora | rainbow | fireworks` while it lasts
+`SetSkyShow("fireworks", ...)` with every shell (the holidays' shows and the weekend fair's Sunday firework alike). Town talk gets `weather = aurora | rainbow | fireworks` while it lasts
 (sets `sky_*` in `10_manners.txt`). `lyud.People.SkyShow [seconds] [aurora|rainbow|fireworks]` stages one.
 
 ## At the counter
@@ -154,7 +174,8 @@ more) and one of them has a word (`on = thunder`).
   `doing = date` (sets `date`, `date_kid`, the exchanges `date_talk`). `tools/mannersim/run.sh dates`.
 - **A word with their own** (`LyudBarks::WithTheirOwn`): two of a household at their outing, two friends at their date, a
   grown-up and the child they mind, within 4 m, are a pair for town talk's exchanges (sets `own_talk`, `own_talk_child`,
-  `date_talk`, `mind_talk`, `mind_talk_child`).
+  `date_talk`, `mind_talk`, `mind_talk_child`). Walking side by side with one or two of theirs on any walk, and gathering
+  for a word with those they know, is docs/town_pursuits.md ("Company", "Gatherings"; `doing = company`, `huddle`).
 - **Keeping an eye on the children** (activity `mind_child`, `FWorld::ChildToMind`): while a child under 12 of theirs is
   out at play (`playground`, `play_run`) within 450 m and nobody of the household is by, one grown-up leaves what they
   chose, comes to a spot by the child and stands turned to wherever the child runs; they go when the child does. Those
@@ -177,13 +198,13 @@ hand. Standing with folded arms uses the `FoldArms` clip (`LyudGesture::ClipFor`
 
 Props are static meshes `/Game/Characters/Humans/Props/SM_Prop_<name>` (phone, cigarette, camera, umbrella, rod,
 brush, binoculars, newspaper, book, knitting, ice_cream, cup, bag, spade, watering_can, mop, torch, suitcase, broom,
-rake, cake_box, flowers; and the things that stand by them: easel, bucket, chess), made by `blender/humans/props.py`
+rake, cake_box, flowers, candy_apple; and the things that stand by them: easel, bucket, chess), made by `blender/humans/props.py`
 and imported by `unreal/scripts/import_props.py`. A manner whose prop's mesh is missing is never picked. How each sits
 in the hands is `LyudGesture::HoldOf`:
 
 | hold | props | the mesh |
 | --- | --- | --- |
-| Upright | umbrella, ice_cream, cup, watering_can | origin at the grip, +Z up (the can's spout +X) |
+| Upright | umbrella, ice_cream, cup, watering_can, candy_apple | origin at the grip, +Z up (the can's spout +X) |
 | Hanging | bag, suitcase, cake_box, flowers | origin at the handles (the box's string loop, the bouquet's stems), hangs along -Z |
 | Palm | phone | long axis X, the screen +Z |
 | Fingers | cigarette, brush | along +X from the fingers |
@@ -205,6 +226,7 @@ a few.
 | `chess` (1496 tris) | the plan's two chess friends on a bench (`chess_bench`), and anyone playing alone there | not a manner's: `UPeopleLifeSubsystem::PresentChess` puts it on the seat between the two (`ANpcBody::PutDown` of the one with the lower id, or of the other when that one is not drawn), White toward the holder; both turn 20 degrees to it; alone (or when their bench was taken and the friend sits at the next one), it lies on the seat at their right. The dominoes gesture moves the pieces |
 | `cake_box` (252) | a birthday, walking for 40 minutes after `buy_cake` (a shop or a cafe, 8:00 to 12:30, once) | manner `carry_bag`, `"after": ["buy_cake"]`, `"today": "birthday"` |
 | `flowers` (381) | a birthday guest of 14 and over on the way to the visit | manner `carry_bag`, `"going": ["visit_home"]`, `"today": "guest"`; younger guests carry the bag (a present) |
+| `candy_apple` | anyone who bought at a tent of the weekend fair (`wfair_buy`, docs/weekend_fair.md), for 10 minutes after | manner `ice_cream` (raised to the mouth now and then), `"after": ["wfair_buy"]`; EProp's last free bit (`PropsReady` is 32 bits) |
 | `cake` (940) | for a table at a birthday | made and imported, not shown yet: every town flat is a shell, so there is no table to put it on. A walkable flat's host would show it at `host_guests` |
 
 A two-seat town bench given as one point (`town_places.json` `"capacity": 2`) used to seat both sitters on the very
@@ -216,6 +238,51 @@ dozen birthdays (the cake box and the carnations carried).
 `"going"` (manners.json) is new: only while walking to one of these activities. The guest's bag row had `"doing":
 ["visit_home"]` with walking poses, so it was never seen. A `"doing"` row can't fit on the way, because the activity
 counts only once they are at it.
+
+### Idle fidgets
+
+Somebody with no manner, standing in `StandIdle` or sitting in `SitIdle` / `Sitting_Idle_Loop`, used to stay in the bare
+clip for minutes. Now they do a small thing now and then, on top of the clip. No new clips and no caller are needed:
+`ULyudBodyAnimInstance::UpdateFidget` (LyudBodyAnim.cpp) drives it, and `LyudGesture::EvalFidget` (BodyGestures.cpp)
+writes it as a `FLyudGesturePose`. `UpdateGesture` then eases toward that pose, the same way it eases toward a manner's
+gesture, so a fidget melts in and out on the gesture springs. The `lyud.Anim.Smooth 0` path is unchanged.
+
+| Standing | Seated |
+|---|---|
+| `WeightShift`: the back rolls about 3 deg, the head stays level | `LeanBack`: about -5 deg |
+| `Glance`: the head turns 20-34 deg to one side and back | `LeanForward`: about 6 deg |
+| `TouchFace`: the main hand to the chin | `HandsKnees`: the hands from the lap to the knees |
+| `ScratchNeck`: the main hand to the back of the neck | `SitGlance` |
+| `Sleeve`: the main hand pulls the other cuff straight | `SitStretch`: the back arches, the head goes back, no arms |
+| `Collar`: both hands to the collar | |
+| `HandsBack` / `HandsFront`: the hands clasped for a moment | |
+| `Watch`: a look at the other wrist, a short `check_watch` | |
+
+- **When.** One fidget every 8-25 s. The nervous fidget at the short end of that range, the calm at the long end. Each
+  one lasts 1-3 s. Every body draws from a hash of its own seed and its fidget count. The first fidget falls 2 s plus a
+  random part of a gap, so people who came in together don't start together.
+- **Who does which.** The choice follows the persona. High `nerve` means more weight shifts, face touches, neck
+  scratches, watch checks and forward leans. High `curiosity` means more glances. High `tidy` means more sleeve and
+  collar fixes and hands in front. A calm person puts their hands behind the back more often.
+- **Children.** A child is a mesh whose hips are under 0.8 of the clips' grown-up, the same test as `KidTempo`. They
+  never get `Watch`, `Collar`, `Sleeve` or `HandsBack`.
+- **Size.** Hands peak at weight 0.8. The back stays within 7 deg and the head within 34 deg (a glance). The head's
+  yaw uses the gesture convention (+ toward the body's left), so Apply turns it with sign3's `-HeadYaw`. The hands
+  follow `bLeftHanded`, so a left-hander mirrors the fidget.
+- **Never while** any of these is true:
+  - a manner's gesture is on (`GestureWant.IsActive()`), so a manner-holder never fidgets;
+  - a feature has the hands (`HandsPosed`: a guest's fork, a cook's pan, a rider's bars);
+  - a leash is in a fist (`HoldInFist`);
+  - a voice line or chatter is playing;
+  - a look was given this frame (`SetLookCandidate`: a talk partner, a counter, something noticed), or `Attend` is on;
+  - the eyes are shut;
+  - any other clip is playing, such as Talk, SitTalk, Nod, FoldArms, Read, Eat, Walk or a computer.
+
+  When one of these comes on, the fidget eases out. The next one waits at least 4-10 s after the body is free again.
+- **Persona.** `ULyudBodyAnimInstance::SetFidgetPersona(Nerve, Curiosity, Tidy, bLeftHanded, Seed)` is optional.
+  Without it, a body fidgets as an average person (0.5 for every trait), right-handed, with a seed from the instance.
+  `ResetForNewPerson` sets these back to the defaults.
+- **Off switch.** `lyud.Anim.Fidgets 0` turns fidgets off.
 
 ## API
 

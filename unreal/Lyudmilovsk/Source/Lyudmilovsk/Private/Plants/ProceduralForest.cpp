@@ -460,27 +460,32 @@ void AProceduralForest::BeginPlay()
 		FMemoryWriter Writer(Record.Data, true);
 		Writer << PickedByTree;
 	});
-	Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+	Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save) { ApplySavedFruit(Save); });
+	// put up after the load was applied (the yards' trees come once the townsfolk live): the load's record for it now, or
+	// the fruit picked in the save hung on its trees again, and the next save forgot it was picked
+	ApplySavedFruit(Saves->GetAppliedSave(GetWorld()));
+}
+
+void AProceduralForest::ApplySavedFruit(const ULyudSaveGame* Save)
+{
+	const FLyudSaveRecord* Record = Save ? Save->Records.Find(FName(*(TEXT("ForestFruit.") + GetFName().ToString()))) : nullptr;
+	if (!Record) return;
+	TMap<int32, TArray<int32>> PickedByTree;
+	FMemoryReader Reader(Record->Data, true);
+	Reader << PickedByTree;
+	if (Reader.IsError()) return;
+	for (const TPair<int32, TArray<int32>>& Pair : PickedByTree)
 	{
-		const FLyudSaveRecord* Record = Save ? Save->Records.Find(FName(*(TEXT("ForestFruit.") + GetFName().ToString()))) : nullptr;
-		if (!Record) return;
-		TMap<int32, TArray<int32>> PickedByTree;
-		FMemoryReader Reader(Record->Data, true);
-		Reader << PickedByTree;
-		if (Reader.IsError()) return;
-		for (const TPair<int32, TArray<int32>>& Pair : PickedByTree)
+		if (!Trees.IsValidIndex(Pair.Key)) continue;
+		FTree& T = Trees[Pair.Key];
+		T.Picked = Pair.Value;
+		if (AProceduralPlant* P = T.Live.Get())
 		{
-			if (!Trees.IsValidIndex(Pair.Key)) continue;
-			FTree& T = Trees[Pair.Key];
-			T.Picked = Pair.Value;
-			if (AProceduralPlant* P = T.Live.Get())
-			{
-				// already swapped in before the load came through: lay its ground out again without the picked ones
-				P->PickedFruit = T.Picked;
-				ILyudSaveable::Execute_OnGameLoaded(P);
-			}
+			// already swapped in before the load came through: lay its ground out again without the picked ones
+			P->PickedFruit = T.Picked;
+			ILyudSaveable::Execute_OnGameLoaded(P);
 		}
-	});
+	}
 }
 
 void AProceduralForest::EndPlay(const EEndPlayReason::Type Reason)

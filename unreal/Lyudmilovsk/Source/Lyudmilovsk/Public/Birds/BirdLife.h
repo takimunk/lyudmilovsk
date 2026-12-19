@@ -318,6 +318,9 @@ private:
 	TSet<FString> PlumageMissing;
 	bool PrefetchPoses();
 	int32 SunDay = -1;
+	/** The month the species' table (who is away, the stragglers, the plumage) was filled for: a new month restarts the life. */
+	int32 SpeciesMonth = 0;
+	bool bMonthTurned = false;
 	float MigrationTimer = 0.f;
 	TWeakObjectPtr<class ALyudSea> Sea;
 	/** Seconds to the next search for the sea (maps without one: not every frame). */

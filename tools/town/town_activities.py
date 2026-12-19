@@ -53,7 +53,7 @@ ACTIVITIES_ROWS = [
     '{"id": "play_piano", "places": ["hall_stage"], "slots": ["piano_seat"], "pose": "sit", "minutes": [15, 35], "hours": [18, 20.6], "ages": [10, 200], "meets": {"fun": 0.6, "mind": 0.5}, "base": -1.3, "trait": "studious"}',
     '{"id": "tend_allotment", "places": ["allotment"], "slots": ["bed_side"], "pose": "stand", "minutes": [30, 70], "hours": [6.5, 10.5], "daylight": 1, "temp": [6, 40], "meets": {"nature": 0.9, "sun": 0.4, "fun": 0.2}, "costs": {"tired": 0.08, "hunger": 0.08}, "base": -1.6, "trait": "nature"}',
     '{"id": "water_allotment", "places": ["allotment"], "slots": ["bed_side"], "pose": "stand", "minutes": [15, 30], "hours": [14.5, 20.5], "daylight": 1, "temp": [5, 40], "meets": {"nature": 0.8, "fun": 0.2}, "costs": {"tired": 0.04}, "base": -1.6, "trait": "nature"}',
-    '{"id": "read_paper", "places": ["pond", "fountain", "promenade", "bench"], "slots": ["bench"], "pose": "sit", "minutes": [20, 45], "hours": [7, 11.5], "daylight": 1, "temp": [4, 40], "ages": [30, 200], "meets": {"mind": 0.55, "nature": 0.3, "sun": 0.2}, "base": -0.2, "trait": "studious"}',
+    '{"id": "read_paper", "places": ["pond", "fountain", "promenade", "bench"], "slots": ["bench"], "pose": "sit", "minutes": [20, 45], "hours": [7, 11.5], "daylight": 1, "temp": [4, 40], "ages": [30, 200], "meets": {"mind": 0.55, "nature": 0.3, "sun": 0.2}, "base": -0.2, "trait": "studious", "needs": "paper"}',
     '{"id": "skip_stones", "places": ["stone_shore"], "slots": ["stand"], "pose": "look", "minutes": [10, 25], "hours": [9, 20], "ages": [6, 70], "daylight": 1, "wind": [0, 7.5], "temp": [3, 40], "meets": {"fun": 0.8, "nature": 0.6, "sun": 0.2}, "costs": {"tired": 0.03}, "base": -0.25, "trait": "active"}',
     '{"id": "post_round", "places": ["post_round"], "slots": ["stand"], "pose": "stand", "wander": 1, "round": 1, "wander_pause": [50, 130], "minutes": [60, 60], "meets": {"social": 0.4, "nature": 0.5, "sun": 0.3}, "costs": {"hunger": 0.05, "tired": 0.03}, "free": 0, "rain": "ok"}',
     # the soda-water automats of the plan's street_machines (docs/soda_machines.md): a glass on a hot day, in their season
@@ -100,6 +100,13 @@ def r2(v):
     return [round(v[0], 2), round(v[1], 2), round(v[2], 2)]
 
 
+def export_name(plot, building):
+    """The export a plot's building is made from: the plot's own variant of the type (blender/city/build_city.py
+    variant_name: commune_slab__p_t2h2) when there is one, else the type's."""
+    own = "%s__%s" % (building, plot.lower().replace("-", "_"))
+    return own if os.path.exists(EXPORT % own) else building
+
+
 class Frame:
     """A building's frame in the world (x along the front, y into the plot, z up; metres): found from the things both the
     building's export and interiors.json have, so it is the frame the game's things really stand in."""
@@ -107,7 +114,7 @@ class Frame:
     def __init__(self, plot, plan, things):
         p = next(q for q in plan["plots"] if q["id"] == plot)
         self.plot, self.yaw = plot, p["yaw"]
-        self.export = load(EXPORT % p["building"])
+        self.export = load(EXPORT % export_name(plot, p["building"]))
         a = math.radians(self.yaw)
         self.s, self.c = math.sin(a), math.cos(a)
         os_ = []

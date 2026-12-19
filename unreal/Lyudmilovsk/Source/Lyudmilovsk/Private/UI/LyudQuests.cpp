@@ -1,6 +1,7 @@
 #include "UI/LyudQuests.h"
 #include "People/LyudCircles.h"
 #include "People/LyudTownRumours.h"
+#include "People/LyudFriends.h"
 #include "People/LyudHandOff.h"
 #include "UI/LyudDayLog.h"
 
@@ -354,6 +355,8 @@ void ULyudQuests::Notify(const UObject* WorldContext, FName Event, const FString
 	ULyudTownRumours::OnGameEvent(WorldContext, Event, Target);
 	// a deed of a circle's kind done beside its meeting (docs/circles.md)
 	ULyudCircles::OnGameEvent(WorldContext, Event, Target);
+	// a friend with him at the fair cheers his prize (docs/weekend_fair.md "With a friend")
+	ULyudFriends::OnGameEvent(WorldContext, Event, Target);
 }
 
 void ULyudQuests::Initialize(FSubsystemCollectionBase& Collection)
@@ -867,6 +870,12 @@ bool ULyudQuests::SetStage(FName Quest, const FString& Stage)
 	}
 	UE_LOG(LogTemp, Log, TEXT("LyudQuests: %s set to stage %s"), *Quest.ToString(), *Stage);
 	OnChanged.Broadcast();
+	// a stage set by hand that what the hero has already meets (BeginStage queued a "settle"): finished now, as Start does,
+	// not left "done but open" until some unrelated event comes
+	if (!bHandling && Queue.Num() > 0)
+	{
+		HandleEvent(TEXT("settle"), FString(), 0);
+	}
 	return true;
 }
 
@@ -971,6 +980,11 @@ void ULyudQuests::DevJump(FName Quest, int32 Stage)
 	OnNews.Broadcast(bWasActive ? ELyudQuestNews::Stage : ELyudQuestNews::Started, Quest);
 	BeginStage(P, *Def);
 	OnChanged.Broadcast();
+	// (P is not used from here on) a stage jumped to that the pocket or the place already meets finishes now, as after Start
+	if (!bHandling && Queue.Num() > 0)
+	{
+		HandleEvent(TEXT("settle"), FString(), 0);
+	}
 }
 
 void ULyudQuests::DevForget(FName Quest)

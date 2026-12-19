@@ -986,6 +986,18 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				}
 				ANpcBody::ReleaseModel(this, Model);      // the body holds it now
 				Body->Tags.Add(TEXT("StationLife"));
+				// the book in the hands of those who read on the way (the Read clip held its two hands round nothing: only the
+				// town's life gives its bodies their book)
+				if (!bRiderBookLooked)
+				{
+					bRiderBookLooked = true;
+					RiderBook = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"));
+					if (!RiderBook)
+					{
+						RiderBook = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+					}
+				}
+				Body->SetPoseProps(RiderBook, nullptr);
 				// seated in a cabin seen mostly from the ground below or the next pylon: posed every frame only within ~20 m
 				Body->UseCrowdUpdateRate();
 				Slot = Body;
@@ -1092,6 +1104,11 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		if (ViewTimer <= 0.f && RidingCabin >= 0 && Net->Cabins[RidingCabin].State == LT::ECabinState::Moving)
 		{
 			Announce(RidingCabin, ViewWhat, -1);
+			ViewWhat = NAME_None;      // (Announce let go of its warm hold)
+		}
+		else if (ViewTimer <= 0.f)
+		{
+			DropView();      // a short stretch: arrived before it was said
 		}
 	}
 	WarmNextAnnouncement();
@@ -1396,6 +1413,7 @@ void ULyudTransportSubsystem::HandleEvents()
 						LyudText::CoolVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *LyudStr::Str(Net->Stations[WarmedNext].Id)));
 					}
 					WarmedNext = -1;
+					DropView();      // the last stretch's line, if it never came to be said
 					if (SimValid(Net->Stations, E.Station))
 					{
 						ViewWhat = FName(*FString::Printf(TEXT("view_%s_%s"), *LyudStr::Str(Net->Stations[E.Station].Id), *LyudStr::Str(Net->Stations[Next].Id)));
@@ -1478,6 +1496,18 @@ void ULyudTransportSubsystem::WarmNextAnnouncement()
 	{
 		LyudText::WarmVoice(this, FString::Printf(TEXT("line.transport.next_%s.1"), *LyudStr::Str(Net->Stations[Want].Id)));
 	}
+}
+
+void ULyudTransportSubsystem::DropView()
+{
+	// the view's line was warmed at the departure; not said, it is let go here (held, it stayed in memory till the level
+	// ended: one more voice for every short stretch and every ride left before the 20 s were up)
+	if (!ViewWhat.IsNone())
+	{
+		LyudText::CoolVoice(this, FString::Printf(TEXT("line.transport.%s.1"), *ViewWhat.ToString()));
+		ViewWhat = NAME_None;
+	}
+	ViewTimer = 0.f;
 }
 
 void ULyudTransportSubsystem::Announce(int32 Cabin, FName What, int32 Station)
@@ -1587,7 +1617,7 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 			}
 		}
 		RidingCabin = In;
-		ViewTimer = 0.f;      // the last ride's "on the left you see" is not said in the next cabin
+		DropView();      // the last ride's "on the left you see" is not said in the next cabin
 	}
 	else if (!bAway && In >= 0 && Net->FindRider(LT::PlayerId) < 0 && Net->Cabins[In].AtStop >= 0 && Net->Cabins[In].State != LT::ECabinState::Moving
 		&& Net->Time > Net->Cabins[In].DwellUntil - 1.0)

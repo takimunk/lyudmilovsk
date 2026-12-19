@@ -36,4 +36,6 @@ private:
 	float BeatT = -1.f, BeatLen = 0.1f, BeatAmp = 0.f, ClapT = -1.f, SongPhase = 0.f;
 	uint32 Seed = 12345u;
 	double Clock = 0.0;
+	/** The samples made this frame, kept between frames (as the band's and the instruments'): not a heap block a frame. */
+	TArray<int16> Pcm;
 };

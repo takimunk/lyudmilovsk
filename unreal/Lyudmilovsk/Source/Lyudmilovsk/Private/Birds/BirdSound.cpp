@@ -58,8 +58,7 @@ void FBirdSound::Tick(float Dt, float Airspeed, float Gust, float Volume)
 
 void FBirdSound::Generate(int32 Samples)
 {
-	TArray<int16> Pcm;
-	Pcm.SetNumUninitialized(Samples);
+	Pcm.SetNumUninitialized(Samples, EAllowShrinking::No);
 	const float Dt = 1.f / Rate;
 	// the rush of air: noise through a low-pass that opens with speed, and a rumble under it
 	const float V = FMath::Max(Speed, 0.f);

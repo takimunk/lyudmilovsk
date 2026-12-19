@@ -584,6 +584,12 @@ void ULyudRounds::TickDoors()
 			Prompted = -1;
 		}
 	}
+	// another prompt took the screen's one slot and let it go: the round's line is said again (the codes alone never changed,
+	// so it stayed gone while E still rang and the papers still flew)
+	if (Prompted != -2 && UI && !UI->GetPromptOwner())
+	{
+		Prompted = -1;
+	}
 	if (!Hero || Hero->IsHidden() || (UI && UI->IsOpen()))
 	{
 		SetPrompt(-2, FText::GetEmpty());

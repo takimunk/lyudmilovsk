@@ -156,8 +156,18 @@ bool ALyudRestaurant::WalkPath(float DeltaTime)
 FTransform ALyudRestaurant::TrayWorld() const
 {
 	const float S = WaiterBody ? WaiterBody->GetBodyScale() : 1.f;
-	const FRotator Y(0.f, WaiterYaw, 0.f);
-	return FTransform(Y, WaiterPos + Y.Vector() * LyudRestWaiter::TrayFwd * S + FVector(0.f, 0.f, LyudRestWaiter::TrayUp * S));
+	// where the body is shown and the way it faces (its actor: the model faces +Y, so the facing is its yaw + 90), not the
+	// waiter's own point: under lyud.Anim.Smooth the body follows that point a fifth of a second behind and turns after it,
+	// and a tray put by the point floated a step ahead of the hands walking, swung round before the body on a turn
+	FVector At = WaiterPos;
+	float Facing = WaiterYaw;
+	if (WaiterBody && !WaiterBody->IsHidden())
+	{
+		At = FVector(WaiterBody->GetActorLocation().X, WaiterBody->GetActorLocation().Y, WaiterPos.Z);
+		Facing = WaiterBody->GetActorRotation().Yaw + 90.f;
+	}
+	const FRotator Y(0.f, Facing, 0.f);
+	return FTransform(Y, At + Y.Vector() * LyudRestWaiter::TrayFwd * S + FVector(0.f, 0.f, LyudRestWaiter::TrayUp * S));
 }
 
 bool ALyudRestaurant::EnsureWaiter()
@@ -275,6 +285,11 @@ void ALyudRestaurant::ReleaseWaiter()
 		Tray->Destroy();
 		Tray = nullptr;
 	}
+	if (TrayCard)
+	{
+		TrayCard->Destroy();
+		TrayCard = nullptr;
+	}
 	for (ALyudRestDish* D : OnTray)
 	{
 		if (D)
@@ -355,6 +370,10 @@ void ALyudRestaurant::PoseWaiter(float DeltaTime, bool bWalking)
 		{
 			Tray->SetActorHiddenInGame(true);
 		}
+		if (TrayCard)
+		{
+			TrayCard->SetActorHiddenInGame(true);
+		}
 		return;
 	}
 	WaiterBody->Drive(WaiterPos, WaiterYaw, bWalking ? EPersonPose::Walk : EPersonPose::Stand, 0, bWalking ? WaiterSpeed : 0.f, 0.f, DeltaTime, false);
@@ -369,6 +388,21 @@ void ALyudRestaurant::PoseWaiter(float DeltaTime, bool bWalking)
 	}
 	// the dishes ride on the tray, in a ring
 	const FTransform T = TrayWorld();
+	if (TrayCard)
+	{
+		// a guest's menu card taken with their food: flat on the tray's floor (0.26 cm) under the dishes, its corners inside
+		// the rim (24 x 32 cm on a 40 cm tray); put away with the tray
+		if (!bCarry)
+		{
+			TrayCard->Destroy();
+			TrayCard = nullptr;
+		}
+		else
+		{
+			TrayCard->SetActorHiddenInGame(false);
+			TrayCard->SetActorLocationAndRotation(T.TransformPosition(FVector(0.f, 0.f, 0.3f)), T.GetRotation());
+		}
+	}
 	for (int32 I = 0; I < OnTray.Num(); ++I)
 	{
 		if (ALyudRestDish* D = OnTray[I])
@@ -706,6 +740,26 @@ void ALyudRestaurant::TickWaiter(float DeltaTime)
 		FVector P = FMath::Lerp(SetFrom.GetLocation(), Target.GetLocation(), A);
 		P.Z += FMath::Sin(A * PI) * 6.f;
 		D->SetActorLocationAndRotation(P, FQuat::Slerp(SetFrom.GetRotation(), Target.GetRotation(), A));
+		// a townsperson's menu card lying at their place (they put it down when they ordered): taken onto the tray as their
+		// food is set down, in the same arc the other way, and put away with the tray (it was gone from their hands at once)
+		if (FProp* CardOwner = bGuest ? Props.FindByPredicate([Seat](const FProp& Pp) { return Pp.Seat == Seat && Pp.CardDown.IsValid(); }) : nullptr)
+		{
+			AStaticMeshActor* TakenCard = CardOwner->CardDown.Get();
+			const FTransform CardFrom = GuestCardRest(Seat);
+			const FTransform CardTo = TrayWorld();
+			FVector CardP = FMath::Lerp(CardFrom.GetLocation(), CardTo.TransformPosition(FVector(0.f, 0.f, 0.3f)), A);
+			CardP.Z += FMath::Sin(A * PI) * 6.f;
+			TakenCard->SetActorLocationAndRotation(CardP, FQuat::Slerp(CardFrom.GetRotation(), CardTo.GetRotation(), A));
+			if (WaiterT >= LyudRestWaiter::SetSeconds)
+			{
+				if (TrayCard)
+				{
+					TrayCard->Destroy();
+				}
+				TrayCard = TakenCard;
+				CardOwner->CardDown.Reset();
+			}
+		}
 		if (WaiterT >= LyudRestWaiter::SetSeconds)
 		{
 			D->SetRest(Target);

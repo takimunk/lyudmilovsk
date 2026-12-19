@@ -3741,9 +3741,17 @@ namespace LyudCity
 				return FProcEnd();
 			}
 			FProcEnd E = EndProc(G, When);
-			E.Run = Run(Thing, When, Ask);
+			// the act is asked at the time the scene began: a scene that ran past closing (or midnight) still counts, it is
+			// not scored and then refused
+			E.Run = Run(Thing, ProcWhen, Ask);
 			E.Run.Minutes = std::max(0, E.Run.Minutes - Cut);
 			return E;
+		}
+
+		/** The day and hour the last procedure's scene began (the act after it is asked at that time). */
+		const FWhen& ProcBegan() const
+		{
+			return ProcWhen;
 		}
 
 		/** How many times the hero went through a procedure (Id; empty: all of them). */

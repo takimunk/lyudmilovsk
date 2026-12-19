@@ -3,6 +3,7 @@
 
 #include "UI/LyudQuests.h"
 #include "Audio/LyudSoundscape.h"
+#include "City/LyudFairGoods.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
@@ -198,9 +199,23 @@ const FLyudFoodDef& ULyudFoodSubsystem::FindFood(FName Id)
 	{
 		return **F;
 	}
-	// any other food: its table look's size, held across the palm, bitten from its top
+	// any other food: its table look's size, held across the palm, bitten from its top; a thing on a stick (the fair's candy
+	// apple, a lollipop, a cone of nuts) in the fist by its handle, thumb up, the sweet's side to the lips
 	FLyudFoodDef F = Foods.Contains(Id) ? Foods[Id] : FLyudFoodDef();
 	const FLyudItemDef* Def = ULyudInventory::FindDef(Id);
+	FLyudFairGrip Fair;
+	if (LyudFairGoods::Grip(Id, Fair))
+	{
+		F.InPalm = Fair.InPalm;
+		F.MouthFull = Fair.MouthFull;
+		F.MouthEmpty = Fair.MouthEmpty;
+		F.MouthFingers = Fair.Mouth.FingerDir;
+		F.MouthPalm = Fair.Mouth.PalmNormal;
+		F.CarryFingers = Fair.Carry.FingerDir;
+		F.CarryPalm = Fair.Carry.PalmNormal;
+		F.CarryPos = Fair.Carry.Pos;
+		return *Plain.Add(Id, MakeUnique<FLyudFoodDef>(F));
+	}
 	const FVector Half = Def && Def->Look != ELyudItemLook::Auto ? Def->Size * 0.5f : FVector(Def ? Def->Radius : 4.f);
 	PlainGrip(F, Half);
 	return *Plain.Add(Id, MakeUnique<FLyudFoodDef>(F));
@@ -304,7 +319,17 @@ bool ULyudFoodSubsystem::HoldFromPocket(FName Id)
 		return false;
 	}
 	const FVector Scale0 = Actor->GetActorScale3D();
-	if (!Staged || Actor != Staged)
+	// a thing on a handle is eaten off its stick (the stick stays whole); the rest shrinks whole
+	ALyudGoodsItem* Handled = Cast<ALyudGoodsItem>(Actor);
+	if (Handled && !Handled->HasGrip())
+	{
+		Handled = nullptr;
+	}
+	if (Handled)
+	{
+		Handled->SetLeft(Left);
+	}
+	else if (!Staged || Actor != Staged)
 	{
 		Actor->SetActorScale3D(Scale0 * FMath::Lerp(0.45f, 1.f, Left));
 	}
@@ -318,6 +343,20 @@ bool ULyudFoodSubsystem::HoldFromPocket(FName Id)
 	T.MouthEmpty = F.MouthEmpty;
 	T.Carry = FoodCarry();
 	T.Mouth = FoodMouth();
+	if (!F.CarryFingers.IsZero() && !F.CarryPalm.IsZero())
+	{
+		T.Carry.FingerDir = F.CarryFingers.GetSafeNormal();
+		T.Carry.PalmNormal = F.CarryPalm.GetSafeNormal();
+	}
+	if (!F.CarryPos.IsZero())
+	{
+		T.Carry.Pos = F.CarryPos;
+	}
+	if (Handled)
+	{
+		// the fist closes on the stick, not round the apple on it
+		T.Shape = Handled->GripShape();
+	}
 	if (!F.MouthFingers.IsZero() && !F.MouthPalm.IsZero())
 	{
 		T.Mouth.FingerDir = F.MouthFingers.GetSafeNormal();
@@ -330,11 +369,21 @@ bool ULyudFoodSubsystem::HoldFromPocket(FName Id)
 	T.Left = Left;
 	const FName Texture = F.Texture;
 	const float Chew = F.ChewSeconds;
-	T.OnUse = [Self, Weak, Scale0, Texture, Chew](ELyudMouthUse Kind, float Took, float Rest)
+	T.OnUse = [Self, Weak, Scale0, Texture, Chew, Id](ELyudMouthUse Kind, float Took, float Rest)
 	{
+		// the pocket knows how much is left after every bite, not only when it is put away: a game saved with it in the
+		// hand half eaten loaded it whole again
+		if (ULyudInventory* Pocket = Self.IsValid() ? ULyudInventory::Get(Self.Get()) : nullptr; Pocket && Rest > 0.f && Rest < 0.999f && Pocket->Count(Id) > 0)
+		{
+			Pocket->Started.Add(Id, Rest);
+		}
 		if (ALyudFoodItem* Food = Cast<ALyudFoodItem>(Weak.Get()))
 		{
 			Food->SetLeft(Rest);
+		}
+		else if (ALyudGoodsItem* Goods = Cast<ALyudGoodsItem>(Weak.Get()); Goods && Goods->HasGrip())
+		{
+			Goods->SetLeft(Rest);      // bitten off its stick
 		}
 		else if (AActor* A = Weak.Get())
 		{

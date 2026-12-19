@@ -7316,7 +7316,44 @@
    "wake": 7.44,
    "bed": 23.76,
    "spread": 0.82,
-   "duties": [],
+   "duties": [
+    {
+     "activity": "wfair_set_up",
+     "place": "P-WFAIR-BALLOON",
+     "role": "vendor",
+     "hours": [
+      17.0,
+      20.0
+     ],
+     "days": [
+      4
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-BALLOON",
+     "role": "vendor",
+     "hours": [
+      9.75,
+      22.2
+     ],
+     "days": [
+      5
+     ]
+    },
+    {
+     "activity": "wfair_vend",
+     "place": "P-WFAIR-BALLOON",
+     "role": "vendor",
+     "hours": [
+      9.75,
+      21.2
+     ],
+     "days": [
+      6
+     ]
+    }
+   ],
    "friends": [
     "t_le_dawit",
     "t_mamedov_rashid"
@@ -7335,7 +7372,8 @@
     "swim_look": 0.63,
     "eat_out": 0.57
    },
-   "body": "Town/R_kazlauskas_lilit"
+   "body": "Town/R_kazlauskas_lilit",
+   "wfair_job": "balloon"
   },
   {
    "key": "t_abenov_caio",
@@ -9431,44 +9469,7 @@
    "wake": 7.43,
    "bed": 22.46,
    "spread": 0.84,
-   "duties": [
-    {
-     "activity": "wfair_set_up",
-     "place": "P-WFAIR-BALLOON",
-     "role": "vendor",
-     "hours": [
-      17.0,
-      20.0
-     ],
-     "days": [
-      4
-     ]
-    },
-    {
-     "activity": "wfair_vend",
-     "place": "P-WFAIR-BALLOON",
-     "role": "vendor",
-     "hours": [
-      9.75,
-      22.2
-     ],
-     "days": [
-      5
-     ]
-    },
-    {
-     "activity": "wfair_vend",
-     "place": "P-WFAIR-BALLOON",
-     "role": "vendor",
-     "hours": [
-      9.75,
-      21.2
-     ],
-     "days": [
-      6
-     ]
-    }
-   ],
+   "duties": [],
    "friends": [
     "t_nowak_marketa"
    ],
@@ -9492,8 +9493,7 @@
     "yard_dominoes": 0.92,
     "tend_hives": 4.2
    },
-   "body": "Town/R_virtanen_xiaoming",
-   "wfair_job": "balloon"
+   "body": "Town/R_virtanen_xiaoming"
   },
   {
    "key": "t_kobayashi_malgorzata",
@@ -14990,6 +14990,21 @@
    "bed": 22.58,
    "spread": 0.94,
    "duties": [
+    {
+     "activity": "open_shutters",
+     "place": "S-FRONT-P-STORE",
+     "hours": [
+      8.75,
+      9.0
+     ],
+     "days": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
     {
      "activity": "work_town",
      "place": "P-STORE",
@@ -36914,6 +36929,18 @@
    "bed": 21.43,
    "spread": 0.31,
    "duties": [
+    {
+     "activity": "open_shutters",
+     "place": "S-FRONT-P-STORE",
+     "hours": [
+      8.75,
+      9.0
+     ],
+     "days": [
+      0,
+      1
+     ]
+    },
     {
      "activity": "work_town",
      "place": "P-STORE",

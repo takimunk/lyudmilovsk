@@ -78,7 +78,8 @@ def main():
 
     # photo_life: festivals
     fests = load(GAME, "Content", "PeopleData", "festivals.json")["festivals"]
-    can = ["fest_" + f["id"] for f in fests] + ["fish", "maru"]
+    # (and the weekend fair's sights and photo board: PhotoModel.cpp gives "photo_life/<tag>" for the wfair_* tags)
+    can = ["fest_" + f["id"] for f in fests] + ["fish", "maru", "wfair_lights", "wfair_chain", "wfair_boats", "wfair_board"]
     declared = pieces("photo_life")
     for p in sorted(set(declared) - set(can)):
         ERRORS.append("collection photo_life: piece %s: no such festival" % p)

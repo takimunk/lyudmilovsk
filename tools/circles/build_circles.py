@@ -38,6 +38,7 @@ CIRCLES = os.path.join(CONTENT, "PeopleData", "circles.json")
 LANGS = ("ru", "en", "ja")
 BUBBLE_MAX = {"ru": 100, "en": 110, "ja": 48}
 SET = "circles"
+OCC_WORDS = 100     # an occasion's round n is words OCC_WORDS + n (CircleGuestModel.h OccWords)
 errors = []
 
 
@@ -98,7 +99,7 @@ def build():
         else:
             put(k, t)
 
-    circles, pieces, teleports = [], [], []
+    circles, pieces, teleports, occ_stamps = [], [], [], []
     if [c["id"] for c in C.CIRCLES] != list(town):
         err("content.py's circles %s are not circles.json's %s (in its order)" % ([c["id"] for c in C.CIRCLES], list(town)))
     for c in C.CIRCLES:
@@ -173,6 +174,41 @@ def build():
             put(u + "note.deed", d["note"])
             put_city("city.coll.%s.%s" % (SET, d["id"]), d["piece"])
             put_city("city.coll.%s.%s.hint" % (SET, d["id"]), d["hint"])
+        # the month's occasion (its day is the life's: circles.json "occasion"); its rounds are words 101..
+        o = C.OCCASIONS.get(cid)
+        if bool(o) != bool(t.get("occasion")) or (o and o["id"] != t["occasion"]["id"]):
+            err("%s: the occasion of content.py (%s) is not circles.json's (%s)" % (cid, o and o["id"], t.get("occasion", {}).get("id")))
+        if o:
+            orow = OD([("id", o["id"])])
+            put(u + "occ.name", o["name"])
+            if len(o["rounds"]) != len(c["rounds"]):
+                err("%s: the occasion has as many rounds as a meeting" % cid)
+            for n, (line, prompt, hero) in enumerate(o["rounds"], OCC_WORDS + 1):
+                put(b + "r%d" % n, line, True)
+                put(u + "do%d" % n, prompt)
+                put(u + "hero%d" % n, hero)
+                if not all(p.startswith(("E — ", "E：")) for p in prompt):
+                    err("%sdo%d: a prompt begins with the key" % (u, n))
+            put(u + "occ.toast", o["toast"])
+            put(u + "occ.remind", o["remind"])
+            put(u + "note.occ", o["note"])
+            if o.get("event"):
+                if o["event"] not in events:
+                    err("%s: the contest's event %s is never sent by the game" % (cid, o["event"]))
+                item, count = o["prize"]
+                if item not in items:
+                    err("%s: the prize %s is not an item" % (cid, item))
+                for what in ("won", "lost", "guest"):
+                    put(b + "occ." + what, o[what], True)
+                if "{0}" not in o["won"][0]:
+                    err("%socc.won: names him ({0})" % b)
+                put(u + "note.won", o["note_won"])
+                st = o["stamp"]
+                put_city("city.coll.%s.%s" % (SET, st["id"]), st["piece"])
+                put_city("city.coll.%s.%s.hint" % (SET, st["id"]), st["hint"])
+                occ_stamps.append(st["id"])
+                orow.update([("contest", o["event"]), ("prize", item), ("count", count), ("stamp", st["id"])])
+            row["occasion"] = orow
         circles.append(row)
         # developer mode: by the place, at the meeting's hour
         p = places.get(t["place"])
@@ -191,6 +227,7 @@ def build():
         put("dev.tp.circle_" + cid, tuple(pre + n for pre, n in zip(("Кружок: ", "Circle: ", "サークル："), c["name"])))
     for d in [c["deed"] for c in C.CIRCLES if c.get("deed")]:
         pieces.append(d["id"])
+    pieces += occ_stamps
 
     doc = ("The hero at the circles' meetings (docs/circles.md; written by tools/circles/build_circles.py from tools/circles/content.py): "
            "rules (CircleGuestModel.h FRules), bond: what a visit adds to each member there, circles: days, hour and place as "

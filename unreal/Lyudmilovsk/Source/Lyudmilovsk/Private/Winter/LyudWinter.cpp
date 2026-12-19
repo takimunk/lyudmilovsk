@@ -1506,9 +1506,14 @@ void ULyudWinterSubsystem::StepFlakes(float DeltaTime)
 	// too: flying, or afloat on the sea)
 	if (!bAboard && (Density > 0.f || (Flakes && Flakes->Flakes && Flakes->Flakes->IsVisible())))
 	{
-		for (TActorIterator<ALyudSky> It(GetWorld()); It && !bAboard; ++It)
+		if (!SkyRef.IsValid())
 		{
-			bAboard = It->IsSpaceView();
+			TActorIterator<ALyudSky> It(GetWorld());
+			SkyRef = It ? *It : nullptr;
+		}
+		if (const ALyudSky* Sky = SkyRef.Get())
+		{
+			bAboard = Sky->IsSpaceView();
 		}
 		if (const ULyudSpaceflightSubsystem* Flight = bAboard ? nullptr : ULyudSpaceflightSubsystem::Get(this))
 		{

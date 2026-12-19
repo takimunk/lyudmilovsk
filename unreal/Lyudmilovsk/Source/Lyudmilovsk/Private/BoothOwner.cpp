@@ -3,6 +3,7 @@
 #include "Animation/AnimSequence.h"
 #include "Components/BoxComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "InputCoreTypes.h"
@@ -44,7 +45,25 @@ void ABoothOwner::SetPose(const FVector& Loc, float Yaw)
 {
 	Pos = Loc;
 	Facing = FRotator::NormalizeAxis(Yaw);
-	Body->SetWorldLocationAndRotation(Pos, FRotator(0.f, Facing + MeshYawOffset, 0.f));
+	Body->SetWorldLocationAndRotation(Pos + SlideNow(), FRotator(0.f, Facing + MeshYawOffset, 0.f));
+}
+
+void ABoothOwner::StartSlide(const FVector& ShownFrom, float Seconds)
+{
+	SlideOffset = ShownFrom - Pos;
+	SlideFor = Seconds;
+	SlideAge = 0.f;
+}
+
+FVector ABoothOwner::SlideNow() const
+{
+	if (SlideFor <= 0.f || SlideAge >= SlideFor)
+	{
+		return FVector::ZeroVector;
+	}
+	// what is left of the offset, smootherstep (as ANpcBody's seat lead)
+	const float K = 1.f - SlideAge / SlideFor;
+	return SlideOffset * (K * K * K * (K * (K * 6.f - 15.f) + 10.f));
 }
 
 void ABoothOwner::Play(UAnimSequence* Anim, bool bLoop)
@@ -54,6 +73,7 @@ void ABoothOwner::Play(UAnimSequence* Anim, bool bLoop)
 		return;
 	}
 	ULyudBodyAnimInstance* Body2 = Cast<ULyudBodyAnimInstance>(Body->GetAnimInstance());
+	PlayedLength = -1.f;
 	if (!Body2)
 	{
 		Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
@@ -72,8 +92,21 @@ void ABoothOwner::Play(UAnimSequence* Anim, bool bLoop)
 	Body2->SetOnFeet(State == EState::ToWindow || State == EState::ToSeat || State == EState::AtWindow);
 	const TCHAR* Shared = Name.Contains(TEXT("StandUp")) ? TEXT("StandUp") : Name.Contains(TEXT("SitDown")) ? TEXT("SitDown")
 		: Name.Contains(TEXT("Walk")) ? TEXT("Walk") : TEXT("StandIdle");
-	UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Characters/Humans/Anims/A_Human_%s.A_Human_%s"), Shared, Shared));
-	Body2->PlayClip(Clip ? Clip : Anim, bLoop, 1.f, 0.3f);
+	// (looked up once each: Play runs at every start and stop of his steps now, not only at a state's change)
+	TObjectPtr<UAnimSequence>& Cached = SharedClipCache.FindOrAdd(FName(Shared));
+	if (!Cached)
+	{
+		Cached = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Characters/Humans/Anims/A_Human_%s.A_Human_%s"), Shared, Shared));
+	}
+	UAnimSequence* Clip = Cached.Get();
+	UAnimSequence* Played = Clip ? Clip : Anim;
+	// the shared walk covers ~93 cm/s at rate 1 (ANpcBody::Drive): played at his pace (at rate 1 the feet slid ahead of the
+	// 75 cm/s he moves at)
+	const bool bWalkClip = Clip && FCString::Strcmp(Shared, TEXT("Walk")) == 0;
+	const float Rate = bWalkClip ? FMath::Clamp(WalkSpeed / 93.f, 0.4f, 1.6f) : 1.f;
+	Body2->PlayClip(Played, bLoop, Rate, 0.3f);
+	// (standing up and sitting down end with the clip really played, not with the level's own clip's length)
+	PlayedLength = bLoop ? -1.f : Played->GetPlayLength() / Rate;
 }
 
 void ABoothOwner::Enter(EState NewState)
@@ -83,6 +116,7 @@ void ABoothOwner::Enter(EState NewState)
 	switch (State)
 	{
 	case EState::Seated:
+		SlideFor = 0.f;
 		SetPose(SeatLocation, SeatYaw);
 		Play(SitAnim, true);
 		break;
@@ -91,20 +125,41 @@ void ABoothOwner::Enter(EState NewState)
 		break;
 	case EState::ToWindow:
 	case EState::ToSeat:
-		Play(WalkAnim, true);
+		// (he turns to the way first, standing: WalkTo starts the walk with the first step)
+		bStepping = false;
+		Play(StandAnim, true);
 		break;
 	case EState::AtWindow:
 		Play(StandAnim, true);
 		break;
 	case EState::SittingDown:
+		// the shared sit-down is made from the chair's point (its first frame stands StandSpot's step in front of it, where
+		// he walked to): the body goes there for it, not seated a step in front of the chair and moved back after
+		if (SharedClips())
+		{
+			// (eased back under the chair as the sit-down's first frame, a step ahead of its point, blends in: no pop back;
+			// from where he is shown, a stand-up's slide maybe not over yet: his hour ended as he got up)
+			const FVector Was = Pos + SlideNow();
+			SetPose(SeatLocation, SeatYaw);
+			StartSlide(Was, 0.3f);
+			SetPose(Pos, Facing);
+		}
 		Play(SitDownAnim, false);
 		break;
 	}
 }
 
+bool ABoothOwner::SharedClips() const
+{
+	return Body && Cast<ULyudBodyAnimInstance>(Body->GetAnimInstance()) != nullptr;
+}
+
 FVector ABoothOwner::StandSpot() const
 {
-	return SeatLocation + FRotator(0.f, SeatYaw, 0.f).Vector() * StandOffset;
+	// the shared stand-up ends (and the sit-down starts) 30 cm in front of the chair's point (ANpcBody::Drive's seat lead):
+	// from the old 12 cm he stepped back 18 cm at once as he set off, and sat down 18 cm short of his chair
+	const float Lead = SharedClips() ? FMath::Max(StandOffset, 30.f) : StandOffset;
+	return SeatLocation + FRotator(0.f, SeatYaw, 0.f).Vector() * Lead;
 }
 
 bool ABoothOwner::PlayerAtWindow() const
@@ -129,12 +184,28 @@ bool ABoothOwner::WalkTo(const FVector& Target, float DeltaSeconds)
 	if (Dist < 2.f)
 	{
 		SetPose(Target, Facing);
+		if (bStepping)
+		{
+			// there: standing (a last turn to the chair is a turn on the spot, not a walk in place)
+			bStepping = false;
+			Play(StandAnim, true);
+		}
 		return true;
 	}
-	// face the way he walks before moving off
+	// face the way he walks before moving off (standing: the walk's steps would go nowhere)
 	if (!TurnTo(To.Rotation().Yaw, DeltaSeconds))
 	{
+		if (bStepping)
+		{
+			bStepping = false;
+			Play(StandAnim, true);
+		}
 		return false;
+	}
+	if (!bStepping)
+	{
+		bStepping = true;
+		Play(WalkAnim, true);
 	}
 	const FVector Step = To.GetSafeNormal2D() * FMath::Min(Dist, WalkSpeed * DeltaSeconds);
 	SetPose(Pos + Step, Facing);
@@ -148,6 +219,11 @@ void ABoothOwner::SetAway(bool bInAway)
 		return;
 	}
 	bAway = bInAway;
+	if (bAway)
+	{
+		// (not on the way in: the life tells the hour every frame before it tells him he is here, and that frame's word stood)
+		bHourOver = false;
+	}
 	Body->SetVisibility(!bAway, true);
 	if (bAway && bTradePrompt)
 	{
@@ -220,16 +296,30 @@ void ABoothOwner::Tick(float DeltaSeconds)
 		return;
 	}
 	StateTime += DeltaSeconds;
+	// the hour is told every frame he is at the booth: untold for a while (the life stopped with him up, its Stop only
+	// SetAway(false)), it is not over, or he never came to the window again
+	// (seconds and frames both: one long frame of a hitch is no silence)
+	HourToldAgo += DeltaSeconds;
+	HourUntoldTicks = FMath::Min(HourUntoldTicks + 1, 100);
+	if (HourToldAgo > 1.f && HourUntoldTicks > 3)
+	{
+		bHourOver = false;
+	}
+	if (SlideAge < SlideFor)
+	{
+		SlideAge += DeltaSeconds;
+		SetPose(Pos, Facing);
+	}
 	const bool bCalled = PlayerAtWindow();
 	AwayTime = bCalled ? 0.f : AwayTime + DeltaSeconds;
 	// without walking animations he just stays at his computer
 	const bool bCanGetUp = WalkAnim && StandAnim;
-	auto AnimDone = [this](UAnimSequence* Anim) { return !Anim || StateTime >= Anim->GetPlayLength(); };
+	auto AnimDone = [this](UAnimSequence* Anim) { return !Anim || StateTime >= (PlayedLength > 0.f ? PlayedLength : Anim->GetPlayLength()); };
 
 	switch (State)
 	{
 	case EState::Seated:
-		if (bCalled && bCanGetUp)
+		if (bCalled && bCanGetUp && !bHourOver)
 		{
 			Enter(EState::StandingUp);
 		}
@@ -237,19 +327,33 @@ void ABoothOwner::Tick(float DeltaSeconds)
 	case EState::StandingUp:
 		if (AnimDone(StandUpAnim))
 		{
+			// (the stand-up's last frame stands a step ahead of the chair: the body is eased there as the walk blends in,
+			// not put there at once with that step still in the pose, 30 cm too far for a moment)
+			const FVector Was = Pos + SlideNow();
 			SetPose(StandSpot(), Facing);
+			if (SharedClips())
+			{
+				StartSlide(Was, 0.5f);
+				SetPose(Pos, Facing);
+			}
 			Enter(EState::ToWindow);
 		}
 		break;
 	case EState::ToWindow:
-		if (WalkTo(WindowLocation, DeltaSeconds))
+		if (bHourOver)
+		{
+			Enter(EState::ToSeat);
+		}
+		else if (WalkTo(WindowLocation, DeltaSeconds))
 		{
 			Enter(EState::AtWindow);
 		}
 		break;
 	case EState::AtWindow:
 	{
-		if (AwayTime > ReturnDelay)
+		// (his hour over: back to the chair now, a sale on the shop screen finished first)
+		const ULyudInventoryUI* ShopUI = bHourOver ? ULyudInventoryUI::Get(this) : nullptr;
+		if (AwayTime > ReturnDelay || (bHourOver && !(ShopUI && ShopUI->IsOpen() && bCalled)))
 		{
 			Enter(EState::ToSeat);
 			break;
@@ -264,7 +368,7 @@ void ABoothOwner::Tick(float DeltaSeconds)
 		break;
 	}
 	case EState::ToSeat:
-		if (bCalled)
+		if (bCalled && !bHourOver)
 		{
 			Enter(EState::ToWindow);
 		}

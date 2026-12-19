@@ -15,6 +15,7 @@ class UTexture2D;
 class UPointLightComponent;
 class UPrimitiveComponent;
 class UStaticMesh;
+class ULyudSaveGame;
 namespace LyudHome { class FModel; }
 
 /**
@@ -64,6 +65,9 @@ public:
 
 	virtual void OnGameSaving_Implementation() override;
 	virtual void OnGameLoaded_Implementation() override;
+	/** The whole save is in (the photographs' album too): the prints are read again (OnGameLoaded ran before the album's
+	 *  record was, and a print read then stayed a white card). */
+	void OnSaveRestored(ULyudSaveGame* Save);
 
 	/** The chooser is up: the keys are its own. */
 	bool HasModeUp() const { return ChoiceSlot >= 0; }

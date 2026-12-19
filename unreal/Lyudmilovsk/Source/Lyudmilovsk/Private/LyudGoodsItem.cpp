@@ -1,5 +1,6 @@
 #include "LyudGoodsItem.h"
 #include "LyudPrimitive.h"
+#include "City/LyudFairGoods.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Components/PrimitiveComponent.h"
@@ -136,7 +137,8 @@ void ALyudGoodsItem::Init(FName InItem)
 		PlateX = Half.X - 0.15f;
 		break;
 	case ELyudItemLook::Cone:
-		Part(Cone, FVector(0.f, 0.f, -S.Z * 0.2f), FVector(S.X, S.Y, S.Z * 0.6f), FLinearColor(0.75f, 0.5f, 0.2f));
+		// (the engine's cone has its point up: turned over, the waffle's point down under the scoop)
+		Part(Cone, FVector(0.f, 0.f, -S.Z * 0.2f), FVector(S.X, S.Y, S.Z * 0.6f), FLinearColor(0.75f, 0.5f, 0.2f))->SetRelativeRotation(FRotator(0.f, 0.f, 180.f));
 		Part(Ball, FVector(0.f, 0.f, S.Z * 0.2f), FVector(S.X * 1.1f), C);
 		PlateSize = FVector();
 		break;
@@ -174,10 +176,70 @@ void ALyudGoodsItem::Init(FName InItem)
 	}
 }
 
+void ALyudGoodsItem::SetGrip(const FVector& Center, const FVector& Axis, float Radius, float HalfLength)
+{
+	bGrip = true;
+	GripCenter = Center;
+	GripAxis = Axis.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+	GripRadius = Radius;
+	GripHalf = HalfLength;
+}
+
+FReachShape ALyudGoodsItem::GripShape() const
+{
+	FReachShape S;
+	if (bGrip)
+	{
+		S.AddCapsule(GripCenter, GripAxis, GripHalf, GripRadius);
+	}
+	return S;
+}
+
+void ALyudGoodsItem::AddEdible(USceneComponent* EdiblePart, const FVector& Anchor)
+{
+	if (EdiblePart)
+	{
+		Edible.Add(EdiblePart);
+		EdibleBase.Add(EdiblePart->GetRelativeTransform());
+		EatAnchor = Anchor;
+	}
+}
+
+bool ALyudGoodsItem::SetLeft(float Left)
+{
+	if (Edible.Num() == 0)
+	{
+		return false;
+	}
+	// bitten down toward where it sits on its stick: smaller, and drawn in toward the anchor (the stick itself stays)
+	const float K = FMath::Lerp(0.28f, 1.f, FMath::Clamp(Left, 0.f, 1.f));
+	for (int32 I = 0; I < Edible.Num(); ++I)
+	{
+		if (USceneComponent* C = Edible[I])
+		{
+			const FTransform& B = EdibleBase[I];
+			C->SetRelativeLocation(EatAnchor + (B.GetLocation() - EatAnchor) * K);
+			C->SetRelativeScale3D(B.GetScale3D() * K);
+		}
+	}
+	return true;
+}
+
 FReachItem ALyudGoodsItem::MakeReachItem() const
 {
 	FReachItem R;
 	R.Actor = const_cast<ALyudGoodsItem*>(this);
+	if (bGrip)
+	{
+		// a handle: the hand goes for it, not for the middle of the whole (a balloon's string loop, a candy apple's stick)
+		R.Center = GetActorTransform().TransformPosition(GripCenter);
+		R.Axis = GetActorTransform().TransformVectorNoScale(GripAxis);
+		R.Front = GetActorForwardVector();
+		R.Radius = FMath::Max(GripRadius, 0.6f);
+		R.HalfLength = GripHalf;
+		R.MouthDistance = GripHalf + R.Radius;
+		return R;
+	}
 	R.Center = GetActorLocation();
 	R.Axis = GetActorUpVector();
 	R.Front = GetActorForwardVector();

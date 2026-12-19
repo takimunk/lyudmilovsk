@@ -81,6 +81,12 @@ t("ui.photo.contest.wall.title", "Стена фотоклуба", "The photo clu
 t("ui.photo.contest.wall.caption", "{0}-е место, {1}. {2}", "Place {0}, {1}. {2}", "{0}位　{1}　{2}")
 t("ui.photo.contest.wall.empty", "Твоих отпечатков здесь пока нет.", "None of your prints hang here yet.", "ここにはまだ自分のプリントがない。")
 
+# the weekend fair's photo board (docs/weekend_fair.md "Photographs"): a passer-by takes the hero with his own camera
+t("ui.photo.pose.no_camera", "Сняться в стенде можно своим аппаратом: прохожий щёлкнет. Аппарата нет.",
+  "Anyone will take you in the board with your own camera. You have none.", "自分のカメラがあれば、通りがかりの人が撮ってくれる。カメラがない。")
+t("ui.photo.pose.smile", "Прохожий берёт твой аппарат: «Улыбочку!»", "A passer-by takes your camera: \"Smile!\"", "通りがかりの人がカメラを受け取った。「はい、笑って！」")
+t("ui.photo.pose.taken", "Щёлк! Кадр в аппарате, осталось {0}. Прохожий возвращает аппарат.",
+  "Click! The frame is on the film, {0} left. The passer-by hands the camera back.", "カシャ！フィルムに一枚。残り{0}枚。カメラが返ってきた。")
 t("dev.action.photo.contest", "Ящик фотоконкурса", "The photo contest box", "写真コンテストの箱")
 t("dev.action.photo.wall", "Стена фотоклуба", "The photo club's wall", "写真クラブの壁")
 t("dev.group.photo", "Фотоаппарат", "Camera", "カメラ")

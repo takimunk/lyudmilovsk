@@ -104,7 +104,8 @@ namespace LyudPeople
 		std::vector<V3> Reach;
 		int SnowJob = -1;           // a snow place's slot: the stretch of path it stands for (its near end is Pos), -1 none
 		// a counter's queue (tools/town/counters.py, docs/counters.md): which line (FWorld::Queues) and the place in it, 0 the
-		// one being served; bHeld: the hero stands there (FWorld::SetHeroAt), so it counts as taken
+		// one being served; bHeld: the hero stands there (FWorld::SetHeroAt), or sits on the slot's thing (the game's
+		// UPeopleLifeSubsystem::UpdateThingHolds), so it counts as taken
 		int Queue = -1;
 		int QueueN = -1;
 		bool bHeld = false;
@@ -118,6 +119,15 @@ namespace LyudPeople
 		std::string OwnerKey;       // "owner" in town_places.json: that person's key (ReserveOwnSlots looks it up: an allotment bed's keeper)
 		std::vector<int> Users;     // who is using or going to it now
 		int K = -1;                 // Kind interned (FWorld::Index; -1 not yet: compared by name)
+		// a public building's room (tools/town/town_rooms.py, docs/town_rooms.md). bBack ("back": 1): out of sight, in the
+		// back room or the hall beyond: whoever is at it is not drawn (FWorld::InsideShell), as in a shell. bPost: a staff
+		// slot. bChore (kind chore, "chore": the word for what is done there; Tag: the roles it is for, comma separated):
+		// where the staff go for a few minutes of their shift (FWorld::Shift, PeopleShift.cpp)
+		bool bBack = false;
+		bool bPost = false;
+		bool bChore = false;
+		std::string Chore;
+		int SeatRegulars = 0;       // a club seat: how many people have its tag as their usual station (FWorld::Index)
 		bool Free(int Person) const;
 	};
 
@@ -161,6 +171,8 @@ namespace LyudPeople
 		std::vector<float> LoopS;
 		float LoopLen = 0.f;
 		int K = -1;                 // Kind interned
+		bool bChores = false;       // it has chore slots (FSlot::bChore): its staff move about (FWorld::Shift)
+		bool bWays = false;         // a walked room: it has a tree of ways ("ways"; tools/town/town_rooms.py): its visitors browse (FWorld::Browse)
 		int Pull = -1;              // its row of weather_pull.json (docs/indoor_weather.md), -1 none
 	};
 
@@ -256,7 +268,27 @@ namespace LyudPeople
 		float GivesChance = 1.f, WithMore = 0.f;
 		std::string GivesLikes, NeedsName, UsesName, GivesName, WithName;
 		bool bGet = false, bForWant = false, bDue = false, bCircle = false;
+		bool bFacePlace = false;            // "face": "place": whoever is at it is turned to the place's middle (the fire they stand round)
 		float Draws = 0.f;
+		// company and gatherings (PeoplePursuits.cpp, docs/town_pursuits.md "Company"): "company": 0.4 how likely whoever sets out
+		// for it asks one or two of theirs who are by along (a couple's walk, a child and a grown-up of theirs at the swans), who
+		// then keep beside them; "huddle": 1 only as a gathering's chat (FWorld::Socials), never chosen; "feed": "feed_grain" the
+		// birds' feed (BirdsData/feeds.json) whoever does it throws before them in the game (UPeopleLifeSubsystem::RefreshMorsels)
+		float Company = 0.f;
+		bool bCompanyKids = false;          // "company_kids": 1 the ones asked along are the children of theirs (3 to 10) who are by
+		bool bHuddle = false;
+		std::string Feed;
+		// together (the weekend fair): "family": 1 the household's own (a grown-up of a home with children takes them: those
+		// of theirs near look up and come along, nobody under 18 sets out for it alone, they walk it together); "kids_with": 1
+		// nobody under 14 does it without a grown-up of their home by (a ride, a sweet at a stall); "friends": 1 liked more
+		// with a friend of theirs at it, and friends near look up when one sets out; "treat": 1 the thing it gives goes to
+		// the children of their home by them too (FWorld::TogetherScore, TogetherCall, ThingsOnLeave)
+		bool bFamily = false, bKidsWith = false, bFriends = false, bTreat = false;
+		// "gives_at": [place ids] the thing it gives comes only there (the fair's sweet tents, not the balloons'); a "for_want"
+		// row (an errand only for the thing) goes only there. GivesAtOn by place index (Index)
+		std::vector<std::string> GivesAt;
+		std::vector<uint8_t> GivesAtOn;
+		bool GivesHere(int Place) const { return GivesAt.empty() || (Place >= 0 && Place < (int)GivesAtOn.size() && GivesAtOn[(size_t)Place]); }
 		std::vector<int> PlaceIdx;          // the places of its kinds (built after loading; "home" and gatherings aside)
 		std::vector<int> SlotK, PlaceK;     // Slots and Places interned
 		// the same as flags by kind id (Index): SlotFits asks them for every slot of every place it weighs, many thousand
@@ -413,6 +445,22 @@ namespace LyudPeople
 		double WatchAgainAt = -1e18;
 		int Circle = -1, CircleAct = -1, CirclePlace = -1, CircleDays = 0;
 		float CircleHour = 0.f;
+		// company (FWorld::Socials, Accompany): walking beside WalkWith (the one who leads: the follower keeps a place at their
+		// side, WalkSide 0 the right, 1 the left), or leading WalkMate (up to two); bTether: beside them now, moved by Accompany.
+		// A gathering's chat: Huddle the one it gathered round (that one's own id for them), HuddleN how many came (the one it
+		// gathered round only), HuddleYaw the way the ring faces; not again before SocialAgainAt
+		int WalkWith = -1;
+		int CompanyCall = -1;       // asked along by them: off what they do, and after them (Think, FollowCall)
+		int WalkMate[2] = { -1, -1 };
+		uint8_t WalkSide = 0;
+		bool bTether = false;
+		int Huddle = -1;
+		uint8_t HuddleN = 0;
+		float HuddleYaw = 0.f;
+		double HuddleFrom = 0.0;    // (the one it gathered round: since when)
+		double SocialAgainAt = -1e18;
+		float CircleLonger = 0.f;   // hours today's meeting keeps them past the usual (an occasion, a long rehearsal: MeetNow)
+		int CircleMissed = 0;       // their circle's meetings they have missed in a row, today's among them (CircleRoster)
 		float DoorFor = 0.f;
 		bool bHeld = false;         // held a door on this way already
 		std::string OwnSlot;        // "club:9": a slot only they use
@@ -431,6 +479,7 @@ namespace LyudPeople
 		int Activity = -1;
 		int Place = -1, Slot = -1;
 		double Until = 0.0;         // sim seconds the activity lasts till
+		double DutyEnd = -1.0;      // a duty (or bed) set out for: when it ends (sim seconds), however long the way there; -1 none
 		float Minutes = 0.f;        // how long it will do it once there
 		double WanderAt = 0.0;      // a walk: when to go on to the next spot
 		double StateStart = 0.0;
@@ -455,6 +504,8 @@ namespace LyudPeople
 		float Think = 0.f;
 		float Recheck = 60.f;       // s till they next look up from what they do
 		bool bBreak = false;        // wants a break from a duty (to eat)
+		int8_t UnmetNeed = -1;      // a need nothing open could meet at their last choice (hungry at night) ...
+		double UnmetUntil = -1e18;  // ... not called off what they chose instead for it again till then
 		bool bOnBreak = false;      // on it: the duty waits till this activity ends
 		bool bRideExternal = false; // the ride is the cable car's (RideHook took it): it ends with EndRide
 		bool bTrain = false;        // waiting for or riding the train
@@ -483,7 +534,13 @@ namespace LyudPeople
 		bool bCycleWait = false;    // at a ride's gate (an activity with "cycle"), waiting for it to stop: not on its seat yet
 		int PrevActivity = -1;      // what they did before this (the manners: a bag carried from the shop), -1 nothing yet
 		double PrevActivityEnd = -1e18;     // and when they left it (sim seconds)
+		int BreakAct = -1;                  // their last break from a duty (the activity), and when it ended (sim seconds)
+		double BreakEnd = -1e18;
 		float HoldFor = 0.f;        // stopped on their way for a word with the hero (FWorld::HoldWalk): s left to stand
+		// kept at their activity a while more (FWorld::HoldStay: the owner up at his booth's window, not yet back in his
+		// chair): s left; and whether they'd have gone meanwhile (they go as soon as the hold is let go)
+		float StayFor = 0.f;
+		bool bStayHeld = false;
 		std::string Why;            // a short reason for the last choice (debug)
 		// a member of a group with a programme (FMembership, in their order: the first group with one set wins), their
 		// place in it (the school's slot: kids_3, coach_head), who they talk as (a dialogue id over Body: Sail_bosun), their
@@ -494,6 +551,27 @@ namespace LyudPeople
 		std::string StaffRole;
 		int Program = -1;
 		int Choices = 0;
+		// a chore of their shift (FWorld::Shift, PeopleShift.cpp; a room with chore slots only). Chore: 0 at their post, 1 on
+		// the way to a chore's spot, 2 at it, 3 on the way back to a post. Post: the post they left (taken again if still
+		// free). ChoreAt: at the post, when they next think of a chore; at a chore, when it is done. ChoreLook: when they
+		// next look whether somebody waits at a counter. ChoreFor: the StateStart these belong to (another: forgotten).
+		// LastChore: the chore slot they were at last (not the same twice running)
+		uint8_t Chore = 0;
+		int Post = -1;
+		int LastChore = -1;
+		double ChoreAt = 0.0;
+		double ChoreLook = 0.0;
+		double ChoreFor = -1e18;
+		// a visitor browsing in a room (FWorld::Browse, PeopleBrowse.cpp). BrowseLeg: 0 standing at a spot, 1 walking to the
+		// next. BrowseN: the moves made this visit. BrowseSeen: the spots they have left (the newest over the oldest).
+		// BrowseAt: when they next think of moving on. BrowseFor: the StateStart these belong to (another: forgotten).
+		// BrowseRng: the visit's own dice (seeded from the world's seed, the person and the visit)
+		uint8_t BrowseLeg = 0;
+		uint8_t BrowseN = 0;
+		uint32_t BrowseRng = 1;
+		int BrowseSeen[4] = { -1, -1, -1, -1 };
+		double BrowseAt = 0.0;
+		double BrowseFor = -1e18;
 	};
 
 	// StreetMeet: two who know each other stop on the way for a word (Other: whom; once, by the one with the lower id);
@@ -517,6 +595,8 @@ namespace LyudPeople
 		float Jitter = 0.15f;
 		float OwnSpots = 110.f;         // m: how far out of their way people go for a spot of their own (their bench, their cafe); 0 none
 		float PullMeters = 160.f;       // m: how far out of their way a weather pull of 1 takes people (the cafe in the rain)
+		float Chores = 1.f;             // how often the staff of a room leave their post for a chore (1 as written, 2 twice as often; 0 never)
+		float Browse = 1.f;             // how often a room's standing visitors move on to another spot (1 every 1.5 to 5 min, 2 twice as often; 0 never)
 	};
 
 	class FWorld
@@ -630,8 +710,27 @@ namespace LyudPeople
 		void Index();
 		/** A place under a roof: indoors and not an open yard (FPlace::bOpen). */
 		bool Roofed(int Place) const { return Places[(size_t)Place].bIndoor && !Places[(size_t)Place].bOpen; }
-		/** Somebody inside a shell (a town building): not drawn. */
+		/** Somebody inside a shell (a town building), or at a back slot of a room (FSlot::bBack): not drawn. */
 		bool InsideShell(const FPerson& P) const;
+		// --- the staff's shift in a room with chores (PeopleShift.cpp, docs/town_rooms.md "Chores") ---
+		/** A step of somebody at work (Doing, standing still): off to a chore now and then, back to a post when it is done or
+		 *  when somebody waits at a counter nobody stands behind. */
+		void Shift(FPerson& P);
+		/** They have come to the end of a way within their shift (a chore's spot, a post): what they look like there. False:
+		 *  it was no way of the shift's. */
+		bool ShiftArrive(FPerson& P);
+		/** The chore somebody is at now ("" none): shelve, wipe, tea... (the slot's "chore"). */
+		const std::string& ChoreOf(const FPerson& P) const;
+		/** Their role at the work they are at now (their duty's: librarian, seller), "" none. */
+		const std::string& RoleNow(const FPerson& P) const;
+		/** A free post of theirs by which somebody waits (the hero, the front of a line) with nobody behind the counter; -1 none. */
+		int WantedPost(const FPerson& P) const;
+		// --- visitors browsing in a walked room (PeopleBrowse.cpp, docs/town_rooms.md "Visitors browse") ---
+		/** Walking from one spot of their visit to the next (not standing at one, not on the way in or out). */
+		bool Browsing(const FPerson& P) const;
+		/** Where the hero stands (SetHeroAt tells it), for WantedPost. */
+		V3 HeroAt;
+		bool bHeroAt = false;
 		/** Who works at a place now (in their role, "" any), on their shift and there. */
 		void StaffOnShift(const std::string& PlaceId, const std::string& Role, std::vector<int>& Out) const;
 		/** Window lights: whether each flat with windows is lit (somebody home and awake after dusk); the flats that changed
@@ -740,7 +839,7 @@ namespace LyudPeople
 				return 3;
 			}
 			// 4: their circle's meeting (the pursuits)
-			return bPursuits && P.CircleAct == Ai && ((P.CircleDays >> Weekday) & 1) && Hour > P.CircleHour - 0.5f && Hour < P.CircleHour + 1.25f ? 4 : 0;
+			return bPursuits && P.CircleAct == Ai && ((P.CircleDays >> Weekday) & 1) && Hour > P.CircleHour - 0.5f && Hour < P.CircleHour + 1.25f + P.CircleLonger ? 4 : 0;
 		}
 
 		// --- the pursuits (PeoplePursuits.cpp, docs/town_pursuits.md) ---
@@ -759,6 +858,7 @@ namespace LyudPeople
 			int DoneMinutes = 0;        // minutes of use after which it is done with (a book read): due at once; 0 never
 			float Seed = 0.f;           // the share of those who could have got one who have one when the world begins
 			std::string SeedLikes;      // ... of those with a like for this activity only ("" anybody the errand is for)
+			float Daily = 0.f;          // the share of those the errand is for who have one every morning without it (the paper they take by post)
 		};
 		std::vector<FThing> Things;
 		bool bPursuits = true;          // false: no pursuits (the tests of what was there before)
@@ -782,6 +882,8 @@ namespace LyudPeople
 		float WatchTimer = 0.f;
 		/** The circles: a handful of people who meet every week at the same place for the same thing (the anglers on the
 		 *  pier at Saturday's dawn, the knitters at the pond). circles.json (tools/town/town_pursuits.py). */
+		/** Why a circle meets where it meets today (FCircle::NowWhy). */
+		enum class ECircleWhy : uint8_t { Own, Weather, Occasion };
 		struct FCircle
 		{
 			std::string Id, Activity, PlaceId;
@@ -789,12 +891,117 @@ namespace LyudPeople
 			float Hour = 0.f;
 			std::vector<std::string> Members;
 			std::vector<int> People;
+			// the circles over the weeks (docs/town_pursuits.md "The circles over the weeks"; circles.json, CirclesNow)
+			/** A place of the weather's ("weather"): in rain of Rain mm/h or more, a wind of Wind m/s or more, or colder than
+			 *  Below C the circle meets at Activity in PlaceId instead (the anglers mend their tackle at the Vaults in a storm). */
+			struct FAlt
+			{
+				float Rain = 1e9f, Wind = 1e9f, Below = -1e9f;
+				std::string Activity, PlaceId;
+				int Act = -1, Place = -1;
+			};
+			std::vector<FAlt> Alts;
+			/** The month's occasion ("occasion"): on its day (OccasionDay) the circle meets at Activity in PlaceId from Hour
+			 *  (< 0: its own hour); while it is on, from CrowdFrom to CrowdTo hours after it begins, the condition When is on
+			 *  (its onlookers' rows: the contest's crowd on the pier, the concert's audience). Rain, Wind, Below: the weather
+			 *  that sends it under a roof that day (< 0: the weather places' own). bFestival: on the month's last festival
+			 *  evening (FestivalDays) in its last ten days, else its last meeting day; otherwise always its last meeting day. */
+			struct FOcc
+			{
+				std::string Id, Activity, PlaceId, When;
+				int Act = -1, Place = -1, WhenId = -1;
+				float Hour = -1.f, CrowdFrom = 0.f, CrowdTo = 0.f;
+				float Rain = -1.f, Wind = -1.f, Below = -1e9f;
+				float Longer = 0.f;             // "longer": minutes it keeps them past a meeting's usual hour and a quarter
+				int Months = 0;                 // "months": the months it is held in (bit 1 January .. 12 December); 0 all
+				bool bFestival = false;
+			};
+			FOcc Occ;
+			/** "festival_more": minutes longer when a festival is less than a week away (the choir rehearses for it). */
+			float FestivalMore = 0.f;
+			int Act = -1, Place = -1;           // its own activity and place (IndexPursuits)
+			int OccDay = INT_MIN;               // this month's occasion's day (CirclesNow), INT_MIN none
+			bool bCrowd = false;                // its occasion's condition is on
+			// today (CirclesNow): the day it was worked out for, whether it meets, at what and where, from what hour, how many
+			// minutes longer than usual, and why; bFixed once its members are about to set out (from then on the weather only
+			// ever sends it under a roof, never back out)
+			int NowDay = INT_MIN;
+			bool bNow = false, bFixed = false;
+			int NowAct = -1, NowPlace = -1;
+			float NowHour = 0.f, NowMore = 0.f;     // NowMore: minutes added to each one's stay (the choir rehearsing)
+			float NowLonger = 0.f;                  // hours the meeting's window is longer (MeetNow: an occasion, a rehearsal)
+			ECircleWhy NowWhy = ECircleWhy::Own;
+			// who comes (docs/town_pursuits.md "Absent members"; CircleRoster): from CircleEpoch a member now and then stays
+			// away from a meeting, or from several running; one who has missed CircleDropAfter in a row drops out and the
+			// first of Reserves ("reserves") takes the place, the one who left going to the end of the line. All of it from
+			// the date alone (CircleAway), so the game and the tests agree and a save needs nothing of it.
+			std::vector<std::string> Reserves;
+			std::vector<int> Founders, Pool;        // Members' and Reserves' people (IndexPursuits)
+			std::vector<int> Streak;                // as People: meetings missed in a row up to today (today's counted when away)
+			std::vector<int> Since;                 // as People: the day they came in (INT_MIN one of the first)
+			std::vector<uint8_t> Away;              // as People: away from today's meeting
+			int RosterDay = INT_MIN;
+			int Missing = -1;                       // today: who of them has missed the most in a row (two or more, today too), -1 none
+			int Newcomer = -1;                      // the newest member in their first four weeks, -1 none
+			int Dropped = 0;                        // how many have dropped out since CircleEpoch (the tests)
 		};
 		std::vector<FCircle> Circles;
 		bool LoadCircles(const std::string& Text);
+		/** The circles' day (every step; cheap): whether each meets today, where (the weather may send it under a roof), and
+		 *  its members told (FPerson::CircleAct, CirclePlace, CircleHour, CircleDays: today's bit only, or none). */
+		void CirclesNow();
+		/** The first of the circle's weather places that the weather now calls for, -1 none (bOcc: by its occasion's own
+		 *  thresholds where it has them). */
+		int CircleAltNow(const FCircle& C, bool bOcc = false) const;
+		/** The day (DayIndex) of the circle's occasion in the month of Day, INT_MIN none. */
+		int CircleOccasionDay(const FCircle& C, int Day) const;
+		/** The festivals' days (DayIndex, sorted) round today, as the game's calendar has them (LyudPeople::CircleFestivalDays,
+		 *  CircleFestivals.h): the choir's concert, its long rehearsals. Set by the game once a day; a change works the
+		 *  circles' day out again. */
+		std::vector<int> FestivalDays;
+		void SetFestivalDays(const std::vector<int>& Days);
+		/** The calendar's date of a DayIndex (days since Monday 1 January 2001). */
+		static void DateOfDay(int Day, int& Y, int& M, int& D);
+		/** Its members told what CirclesNow decided. */
+		void TellCircle(int Circle);
+		/** The day absences begin (Monday 19 October 2026, the eve of the game's first day): before it every member comes. */
+		static constexpr int CircleEpoch = 9422;
+		static constexpr int CircleDropAfter = 4;
+		/** Whether Who stays away from circle C's meeting on Day: a spell away now and then (a few weeks running: a cold, the
+		 *  grandchildren, a quarrel), else a meeting missed here and there. From the circle's id, the person's key, the date. */
+		bool CircleAway(const FCircle& C, int Who, int Day) const;
+		/** Who is in circle Circle on Day, and who of them is away today (FCircle::People, Streak, Since, Away, Missing,
+		 *  Newcomer): its meetings from CircleEpoch played over, once a day. The people who leave or come in are told. */
+		void CircleRoster(int Circle, int Day);
+		/** Someone at their circle's meeting now: the circle, else -1 (the barks: today = circle_missing, circle_new). */
+		int AtCircleMeeting(int Person) const;
 		/** Binds things' names in the activities and the circles' people and places (Index calls it). */
 		void IndexPursuits();
+		/** "family", "kids_with", "friends" (FActivity): -1e9 when P may not do A now (a child without a grown-up of theirs),
+		 *  else what it is liked more for the company (theirs already at it). */
+		float TogetherScore(const FPerson& P, const FActivity& A) const;
+		/** P sets out for a "family" or "friends" activity: those of theirs near look up from what they do (Recheck). */
+		void TogetherCall(FPerson& P, int Act);
+		/** A grown-up gets up from a "family" activity (to HomeAct at home, -1 elsewhere): the children of theirs at it
+		 *  with no other grown-up of theirs left there go along home, or look for what to do next. */
+		void TogetherLeave(FPerson& P, int FromAct, int HomeAct);
+		/** A grown-up (18 or more) of P's home within Within metres, out and about. */
+		bool GrownUpBy(const FPerson& P, float Within) const;
+		int Treats = 0;                 // things given to the children with them ("treat"): counted for the tests
 		int Gots = 0, Useds = 0, Wants = 0, Watches = 0;   // counts for the tests
+		/** Company and gatherings (docs/town_pursuits.md "Company"): every few seconds, over those out of doors with time on their
+		 *  hands, whoever comes upon one of theirs (a friend, the household, a neighbour of their age) either falls in beside
+		 *  them on their walk or stops for a chat, and a few more who know them may join it (four at most); and whoever sets
+		 *  out on a walk asks one or two of theirs who are by along (FormCompany, from Start). */
+		void Socials();
+		float SocialTimer = 0.f;
+		int Companies = 0, WalkJoins = 0, Huddles = 0, HuddleJoins = 0;   // counts for the tests
+		int HuddleAct = -1, HuddleSitAct = -1;      // huddle_chat, huddle_sit (IndexPursuits)
+		/** Whether two people know each other well enough to walk or stand together: the household, friends, neighbours of
+		 *  one house of an age (Kin: 2 the household, 1 friends, 0 neighbours; -1 strangers). */
+		int Kin(const FPerson& A, const FPerson& B) const;
+		/** Followers walking beside somebody (Accompany moves them after everybody else, so they keep up with this step). */
+		std::vector<int> Walkers;
 		/** The text key of what Person's thing of this kind is (their library book's title), "" if they have none or it has no titles. */
 		std::string ThingTitle(int Person, const std::string& Thing) const;
 		std::string DescribeThings(int Person) const;
@@ -911,8 +1118,9 @@ namespace LyudPeople
 		std::string Describe(int Id) const;
 		/** What each activity would score for them now (debug). */
 		std::string Scores(int Id) const;
-		/** Forces an activity now (tests, console): goes there and does it. */
-		bool Order(int Person, const std::string& Activity, const std::string& PlaceId = std::string());
+		/** Forces an activity now (tests, console): goes there and does it, at the fitting slot nearest them (or nearest Near:
+		 *  a friend at the fair keeping to the hero's side, docs/weekend_fair.md "With a friend"). */
+		bool Order(int Person, const std::string& Activity, const std::string& PlaceId = std::string(), const V3* Near = nullptr);
 		/** A friend comes to sit beside the player (docs/friends.md): the free seat nearest Pos (metres) within MaxDist that
 		 *  some sitting activity of theirs fits, for Minutes; false if there is none. The seat the player is on is left out
 		 *  (nearer than 0.35 m to Pos). */
@@ -920,6 +1128,10 @@ namespace LyudPeople
 		/** Somebody on their way on foot stands for Seconds more (a talk with the hero, docs/town_talk.md), then goes on;
 		 *  0 lets them go at once. Nothing for whoever isn't walking a way. */
 		void HoldWalk(int Person, float Seconds);
+		/** Somebody at their activity stays Seconds more whatever would call them off it (the hour over, a duty, a need), then
+		 *  goes if it still does; 0 lets them go at once. FPerson::bStayHeld says they'd have gone meanwhile. (The club's owner
+		 *  up from his chair at the booth: the life hands him back to its own body once he has sat down again.) */
+		void HoldStay(int Person, float Seconds);
 
 		/** Bicycles (docs/bikes.md): a household's bike lives in its entrance (a place on the stair's way in, Home) and
 		 *  goes where its rider leaves it. People ride it for an outdoor way of MinBikeWay or more on the valley's ground
@@ -1064,6 +1276,12 @@ namespace LyudPeople
 		/** On the sea island: ends the activity in time for a train back (the walk to the halt and a minute to spare). */
 		void CatchTrainBack(FPerson& P);
 		void BoardTrain(FPerson& P);
+		/** A step of a visitor standing at a spot of a walked room: on to another free spot now and then. */
+		void Browse(FPerson& P);
+		/** They have come to the next spot of their browsing: what they look like there. False: it was no way of that. */
+		bool BrowseArrive(FPerson& P);
+		/** When they next think of moving on (never, once they have moved their few times). */
+		void BrowseWait(FPerson& P);
 		V3 SpotOf(const FPerson& P, int Slot) const;
 		float YawAt(const FPerson& P, int Slot, EPose Pose) const;
 		void Unreserve(FPerson& P);
@@ -1080,6 +1298,26 @@ namespace LyudPeople
 		bool Settling() const { return SettleI < SettleQueue.size(); }
 	private:
 		void Wander(FPerson& P);
+		// company and gatherings (PeoplePursuits.cpp): whoever sets out on a walk with "company" asks theirs along (Start);
+		// the followers are moved beside their leader after everybody else (Step); how much a leader slows for them; a
+		// follower or a gathering left (Leave, Start); somebody falls in beside a walker, or joins a chat
+		bool FormCompany(FPerson& P);
+		bool FollowCall(FPerson& P, bool bCan);
+	public:
+		/** A child of theirs (3 to 10) free and by them, to take along to what is the children's ("company_kids"); bAny: one of
+		 *  that age in the household at all, wherever they are (whoever goes for the grain beforehand). */
+		bool KidAlong(const FPerson& P, const FActivity& A, bool bAny = false) const;
+	private:
+		/** Whether Q may be asked along on A by P (FormCompany): by them, theirs, free. */
+		bool CanAsk(const FPerson& P, const FPerson& Q, const FActivity& A) const;
+		int SlotBeside(const FPerson& P, int Slot) const;
+		void Accompany(FPerson& P, float Dt);
+		float CompanyKeep(const FPerson& P) const;
+		void DropCompany(FPerson& P, bool bLeaving);
+		bool JoinWalk(FPerson& J, FPerson& A);
+		bool JoinHuddle(FPerson& J, FPerson& A);
+		/** Leaves what they were doing for a gathering's chat or a walk joined on the spot (no way to it from a slot). */
+		void SwitchTo(FPerson& J, int Act, const FPerson& A, double Minutes, const char* Why);
 		/** Round the place's loop (an activity with "loop"): a stretch of gliding, then a stop at a free slot ahead, a pause. */
 		void Skate(FPerson& P, float Dt);
 		/** An activity with "dip": in the water so long, out onto the deck, maybe in again. */

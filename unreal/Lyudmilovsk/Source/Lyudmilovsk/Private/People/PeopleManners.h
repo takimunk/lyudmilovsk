@@ -86,6 +86,19 @@ namespace LyudPeople
 		SailFlag,       // a flag hoisted on the signal mast, hand over hand
 		SailWatch,      // a hand shading the eyes, the sea scanned
 		SailCheer,      // fists up, a bounce, clapping (the finish)
+		// the staff's chores in the public buildings' rooms (docs/town_rooms.md "Chores"; FMannerDef::Chore)
+		Shelve,         // a book from the crook of the arm up onto the shelf, pushed in between the others (prop book)
+		Wipe,           // bent over a table, the hand going round on its top
+		Sort,           // both hands at the chest going through cards, goods, keys: one thing after another put in its place
+		// the pursuits (docs/town_pursuits.md): the guitar at the circle's bonfire, strummed (prop guitar; the circle's first member)
+		Guitar,
+		// the promenade's people at work (docs/promenade.md, docs/street_life.md); after the sail's: the numbers stay (the
+		// sail's run SailRig..SailCheer is a clip each, LyudGesture::ClipFor)
+		KeepTime,       // a musician of the band keeping the beat: a sway, the head nodding, a hand patting the thigh (no
+		                // instrument mesh yet: nothing is mimed in the air)
+		Serve,          // a vendor: a mug held under the tap, filled, handed over the counter (prop cup)
+		// asked for by a feature only (ReactManner), never picked from manners.json (no row): a one-shot of ~0.9 s
+		Throw,          // an overarm throw (a snowball): the hand back behind the shoulder, whipped forward, the follow-through
 		Num
 	};
 	const char* MannerName(EManner M);
@@ -101,10 +114,13 @@ namespace LyudPeople
 		Broom, Rake,
 		// the days (docs/town_life.md "The days"): the birthday's cake box carried home, a birthday guest's carnations
 		CakeBox, Flowers,
-		// the yacht school's (props.py); EProp::Num stays <= 32 (FManners::PropsReady is a bit per prop)
-		Megaphone, Whistle, Stopwatch, Clipboard, StartFlag, HoseNozzle, KnotCord, Bailer, Num
+		// the yacht school's (props.py); EProp::Num stays <= 64 (FManners::PropsReady is a bit per prop)
+		Megaphone, Whistle, Stopwatch, Clipboard, StartFlag, HoseNozzle, KnotCord, Bailer,
+		// the weekend fair's candy apple on its stick (docs/weekend_fair.md "In the hand") and the guitar circle's guitar
+		// (docs/town_pursuits.md); EProp::Num went past 32, so FManners::PropsReady is 64 bits
+		CandyApple, Guitar, Num
 	};
-	static_assert((int)EProp::Num <= 32, "FManners::PropsReady holds a bit per prop");
+	static_assert((int)EProp::Num <= 64, "FManners::PropsReady holds a bit per prop");
 	const char* PropName(EProp P);
 	EProp PropFromName(const std::string& S);       // Num if unknown
 
@@ -175,7 +191,8 @@ namespace LyudPeople
 		EProp Prop = EProp::None;
 		uint32_t Poses = 0;             // bit per EPose it goes with
 		std::vector<std::string> Doing, NotDoing;   // activities.json ids (empty: any)
-		std::vector<std::string> At;    // place kinds (empty: anywhere)
+		std::vector<std::string> At;    // place kinds or place ids (empty: anywhere)
+		std::vector<std::string> Chore; // "chore": only at one of these chores of a room's staff (FWorld::ChoreOf: shelve, wipe, tea...)
 		std::vector<uint8_t> DoingOk;   // per activity, built by Bind (empty: any)
 		std::vector<std::string> After; // only for a while after one of these activities (a bag after the shop)
 		std::vector<uint8_t> AfterOk;
@@ -197,6 +214,7 @@ namespace LyudPeople
 		int Gather = -1;                // EGatherMode: only at a gathering of this mode
 		bool bWaiting = false;          // only waiting for the train
 		uint8_t Today = 0;              // "today": only whoever has this today (ETodayBit: sleepy, cold, guest; PeopleDays.cpp)
+		bool bLead = false;             // "lead": only the first member of a circle (FWorld::Circles: whoever brings the guitar)
 		std::string Has;                // "has": only whoever carries this thing (FWorld::Things: flowers, a book; PeoplePursuits.cpp)
 		std::string Trait;              // warmth, nerve, curiosity, tidy: the more of it, the likelier
 		float Weight = 1.f;
@@ -237,7 +255,7 @@ namespace LyudPeople
 		std::string LastError;
 		std::vector<std::string> Warnings;
 		/** Bit per EProp the game can draw; a manner whose prop isn't there is left out. */
-		uint32_t PropsReady = ~0u;
+		uint64_t PropsReady = ~0ull;
 		/** Tests and the console: everybody does this one (Num: off). */
 		EManner Forced = EManner::Num;
 

@@ -1340,6 +1340,28 @@ void ULyudFestivalSubsystem::StartMusic(FName Key, const FLyudVenue& V)
 	Music.Add(Key, A);
 }
 
+ALyudFireworks* ULyudFestivalSubsystem::LaunchFireworks(const FVector& Watchers, float Seconds)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return nullptr;
+	}
+	// the barge as for a festival's venue (StartShow): 120 m out to sea, just over the water
+	const FVector SeaDir = SeaDirAt(Watchers);
+	FVector At = Watchers + SeaDir * 12000.f;
+	const ALyudSea* Sea = ALyudSea::Get(World);
+	At.Z = (Sea ? Sea->SeaLevel() : Watchers.Z) + 150.f;
+	FActorSpawnParameters SP;
+	SP.ObjectFlags |= RF_Transient;
+	ALyudFireworks* F = World->SpawnActor<ALyudFireworks>(At, FRotator::ZeroRotator, SP);
+	if (F)
+	{
+		F->Setup(At, SeaDir, CalSeconds(World) + FMath::Max(Seconds, 5.f));
+	}
+	return F;
+}
+
 void ULyudFestivalSubsystem::StartShow(FName Key, const FString& Show, const FLyudVenue& V, double EndsAt)
 {
 	UWorld* World = GetWorld();
@@ -3057,7 +3079,8 @@ void ALyudFireworks::Fire(bool bFinale)
 	if (UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(GetWorld()))
 	{
 		static const FName FireworksName(TEXT("fireworks"));
-		People->SetSkyShow(FireworksName, bFinale ? 1.f : 0.8f, 8.f);
+		// (from where the shells go up: the people who see them turn to it)
+		People->SetSkyShow(FireworksName, bFinale ? 1.f : 0.8f, 8.f, Launch);
 	}
 	FShell S;
 	S.Comp = Free;
@@ -3402,6 +3425,11 @@ ALyudBonfire::ALyudBonfire()
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.TickInterval = 0.05f;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+}
+
+double ALyudBonfire::NowCal(const UWorld* World)
+{
+	return CalSeconds(World);
 }
 
 void ALyudBonfire::Setup(const FVector& At, bool bEffigy, double InEndsAt)

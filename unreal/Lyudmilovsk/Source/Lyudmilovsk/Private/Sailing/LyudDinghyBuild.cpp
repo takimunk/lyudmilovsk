@@ -137,8 +137,7 @@ namespace LyudSailKit
 			{
 				UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(Glass, GetTransientPackage());
 				D->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.9f, 0.94f, 0.94f));
-				// (thin: the puffs overlap along the track, and at a half they read as white paint on the water)
-				D->SetScalarParameterValue(TEXT("Opacity"), 0.2f);
+					D->SetScalarParameterValue(TEXT("Opacity"), 0.5f);
 				D->AddToRoot();
 				Foam = D;
 			}
@@ -455,7 +454,38 @@ namespace LyudSailKit
 
 	UInstancedStaticMeshComponent* FoamPool(AActor* Actor, USceneComponent* Parent, int32 Count, TArray<TObjectPtr<UObject>>& Keep)
 	{
-		UStaticMesh* Disc = AssetAt(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+		// foam is lace, not a sheet (seen in the engine: a solid disc reads as white plates on the water even when thin):
+		// little five-sided flecks over a disc 1 m across, dense in the middle and sparse at the rim, both faces; one mesh
+		// for every boat, built again if it was let go
+		static TWeakObjectPtr<UStaticMesh> Lace;
+		if (!Lace.IsValid())
+		{
+			FRandomStream R(11);
+			FLyudMeshKit K;
+			for (int32 Made = 0; Made < 90; Made++)
+			{
+				const float A = R.FRandRange(0.f, 2.f * PI);
+				const float Rad = 50.f * FMath::Sqrt(R.FRand()) * (0.5f + 0.5f * R.FRand());
+				const FVector C(Rad * FMath::Cos(A), Rad * FMath::Sin(A), 0.f);
+				const float S = R.FRandRange(1.6f, 4.4f) * (1.f - 0.5f * Rad / 50.f);
+				const float A0 = R.FRandRange(0.f, 2.f * PI);
+				FVector P[5];
+				for (int32 I = 0; I < 5; I++)
+				{
+					const float B = A0 + 2.f * PI * I / 5;
+					const float L = S * R.FRandRange(0.6f, 1.3f);
+					P[I] = C + FVector(FMath::Cos(B) * L, FMath::Sin(B) * L * 0.6f, 0.f);
+				}
+				for (int32 I = 1; I + 1 < 5; I++)
+				{
+					K.Tri(TEXT("foam"), P[0], P[I], P[I + 1]);
+					K.Tri(TEXT("foam"), P[0] + FVector(0, 0, 0.1f), P[I + 1] + FVector(0, 0, 0.1f), P[I] + FVector(0, 0, 0.1f));
+				}
+			}
+			TArray<FName> Slots;
+			Lace = K.Build(GetTransientPackage(), TEXT("SM_SailWakeLace"), Slots);
+		}
+		UStaticMesh* Disc = Lace.IsValid() ? Lace.Get() : AssetAt(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 		if (!Disc)
 		{
 			return nullptr;
@@ -620,9 +650,10 @@ void ALyudDinghy::FImpl::Build(ALyudDinghy& D, int32 InClass, int32 InNumber, in
 		Far = LyudSailKit::Part(&D, Hull, TEXT("Far"), D.Kept);
 		Trolley = LyudSailKit::Part(&D, D.Root, TEXT("Trolley"), D.Kept);
 		Cover = LyudSailKit::Part(&D, Hull, TEXT("Cover"), D.Kept);
-		for (int32 I = 0; I < 2; ++I)
+		static const TCHAR* const RopeNames[4] = { TEXT("Sheet0"), TEXT("Sheet1"), TEXT("JibSheet0"), TEXT("JibSheet1") };
+		for (int32 I = 0; I < 4; ++I)
 		{
-			Rope[I] = LyudSailKit::Part(&D, Hull, I == 0 ? TEXT("Sheet0") : TEXT("Sheet1"), D.Kept);
+			Rope[I] = LyudSailKit::Part(&D, Hull, RopeNames[I], D.Kept);
 			Rope[I]->SetCastShadow(false);
 		}
 		static const TCHAR* const TellNames[4] = { TEXT("Tell0"), TEXT("Tell1"), TEXT("Tell2"), TEXT("Tell3") };
@@ -688,9 +719,9 @@ void ALyudDinghy::FImpl::Build(ALyudDinghy& D, int32 InClass, int32 InNumber, in
 		LyudSailKit::PaintBuilt(Trolley, LyudSailKit::TrolleyFrame(), Tint, Tint);
 		Trolley->SetRelativeScale3D(FVector(Def.Loa, Def.Beam, Def.TrolleyZ / 0.55f));
 	}
-	// the sheet's two pieces: the imported metre of rope, else a centimetre built here (MoveParts scales by RopeUnit)
+	// the sheets' pieces: the imported metre of rope, else a centimetre built here (MoveParts scales by RopeUnit)
 	UStaticMesh* RopeAsset = LyudSailKit::Asset(TEXT("Rope"));
-	for (int32 I = 0; I < 2; ++I)
+	for (int32 I = 0; I < 4; ++I)
 	{
 		Rope[I]->EmptyOverrideMaterials();
 		Rope[I]->SetStaticMesh(RopeAsset ? RopeAsset : LyudSailKit::RopePiece().Mesh);
@@ -789,10 +820,12 @@ void ALyudDinghy::FImpl::ApplyLod(ALyudDinghy& D)
 	{
 		DinghyShow(T, bNear);
 	}
-	for (UStaticMeshComponent* R : Rope)
-	{
-		DinghyShow(R, bNear);
-	}
+	// (the jib sheet only on the cadet, its tail only once MoveParts has a crew's hand on it: shown here with whatever
+	// transform it had, a metre of rope stood at the hull's origin until the next MoveParts)
+	DinghyShow(Rope[0], bNear);
+	DinghyShow(Rope[1], bNear);
+	DinghyShow(Rope[2], bNear && BuiltClass == 1);
+	DinghyShow(Rope[3], false);
 	DinghyShow(Trolley, false);
 	DinghyShow(Cover, false);
 	if (Wake.Ism)
@@ -969,6 +1002,34 @@ void ALyudDinghy::FImpl::MoveParts(ALyudDinghy& D, float DeltaTime)
 			const FVector To = Hand - Def.SheetBlock;
 			Rope[1]->SetRelativeLocationAndRotation(Def.SheetBlock, FRotationMatrix::MakeFromX(To.GetSafeNormal(1e-3f, FVector::UpVector)).Rotator());
 			Rope[1]->SetRelativeScale3D(FVector(FMath::Max(float(To.Size()), 1.f) * Unit, 1.f, 1.f));
+		}
+	}
+
+	// the cadet's jib sheet: the clew -> the fairlead on the lee side deck -> the crew's hands while they are on it
+	// (CrewHands puts the hand there; before, the crew's fists trimmed a sheet that wasn't drawn)
+	{
+		const bool bJib = BuiltClass == 1;
+		const FLyudSailCrew& JibCrew = Crew[1];
+		const bool bTail = bJib && JibCrew.Body.IsValid() && JibCrew.Side != 0 && JibCrew.HandWeight > 0.5f;
+		DinghyShow(Rope[2], bJib);
+		DinghyShow(Rope[3], bTail);
+		if (bJib)
+		{
+			const float Unit = Rope[2]->GetStaticMesh() == LyudSailKit::RopePiece().Mesh ? 1.f : 0.01f;
+			const int32 Lee = bTail ? -JibCrew.Side : (O.Jib >= 0.0 ? 1 : -1);
+			const FVector Clew = Def.Jib + FQuat(Def.JibAxis.GetSafeNormal(), -float(O.Jib)).RotateVector(LyudSailKit::JibClew());
+			const FVector Lead = LyudSailKit::CrewJibLead(Def, Lee);
+			const FVector ToLead = Lead - Clew;
+			Rope[2]->SetRelativeLocationAndRotation(Clew, FRotationMatrix::MakeFromX(ToLead.GetSafeNormal(1e-3f, FVector::UpVector)).Rotator());
+			Rope[2]->SetRelativeScale3D(FVector(FMath::Max(float(ToLead.Size()), 1.f) * Unit, 1.f, 1.f));
+			if (bTail)
+			{
+				// on through the forward fist to the tail's (the two grips and the lead are in a line to ~2 cm): the tail
+				// hand closes round rope, not air
+				const FVector ToHand = LyudSailKit::CrewJibHand(Def, JibCrew.Side, true) - Lead;
+				Rope[3]->SetRelativeLocationAndRotation(Lead, FRotationMatrix::MakeFromX(ToHand.GetSafeNormal(1e-3f, FVector::UpVector)).Rotator());
+				Rope[3]->SetRelativeScale3D(FVector(FMath::Max(float(ToHand.Size()), 1.f) * Unit, 1.f, 1.f));
+			}
 		}
 	}
 

@@ -44,10 +44,29 @@ public:
 	/** Shelf stock: a draw distance for tiny goods and no distance-field shadowing (not for what the hand holds). */
 	static void SetShelfStock(AActor* Item);
 
+	/** A look with a handle (a candy apple's stick, a balloon's string loop: LyudFairGoods): what the hand closes on, a capsule
+	 *  in the actor's frame; MakeReachItem aims at it and the hand's hold closes on it (GripShape). */
+	void SetGrip(const FVector& Center, const FVector& Axis, float Radius, float HalfLength);
+	bool HasGrip() const { return bGrip; }
+	FReachShape GripShape() const;
+	/** Parts that are eaten (a candy apple's apple, not its stick): they shrink toward Anchor as SetLeft goes to 0. */
+	void AddEdible(USceneComponent* Part, const FVector& Anchor);
+	/** What is left of it (1 whole .. 0); false if it has no edible parts (the caller scales the whole thing instead). */
+	bool SetLeft(float Left);
+
 private:
 	UStaticMeshComponent* Part(UStaticMesh* Mesh, const FVector& Loc, const FVector& Size, const FLinearColor& Color);
 
 	FName Item;
 	FVector Half = FVector(3.f);
 	bool bThin = false;
+	bool bGrip = false;
+	FVector GripCenter = FVector::ZeroVector;
+	FVector GripAxis = FVector::UpVector;
+	float GripRadius = 1.f;
+	float GripHalf = 0.f;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USceneComponent>> Edible;
+	TArray<FTransform> EdibleBase;
+	FVector EatAnchor = FVector::ZeroVector;
 };
