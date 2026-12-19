@@ -408,6 +408,9 @@ def main(argv):
     for u in plan.get("promenade_units", []):
         if u.get("variant") and u.get("front"):
             places[u["id"]] = ("promenade_unit", u["variant"])
+    for u in plan.get("wall_dwellings", []):
+        if u.get("variant") and u.get("front"):
+            places[u["id"]] = ("wall_flat", u["variant"])          # the open wall flats (docs/wall_flats.md)
     by_plot = defaultdict(list)
     for t in inter["things"]:
         by_plot[t["plot"]].append(t)

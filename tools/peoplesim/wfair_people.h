@@ -343,6 +343,8 @@ static int WeekendFair()
 	// ---- a Saturday with a friend (docs/weekend_fair.md "With a friend"): the game's orders, as ULyudFriends::TickFair gives them
 	{
 		F.Begin(5, 11.5f);
+		W.SetCondition("wfair_out", true);
+		W.SetCondition("wfair_open", true);
 		const int With = W.FindActivity("wfair_with"), WithChain = W.FindActivity("wfair_with_chain"), WithBoats = W.FindActivity("wfair_with_boats"),
 			WithTable = W.FindActivity("wfair_with_table");
 		CHECK(With >= 0 && WithChain >= 0 && WithBoats >= 0 && WithTable >= 0, "the four activities of a friend at the fair with the hero");
@@ -363,21 +365,21 @@ static int WeekendFair()
 		}
 		CHECK(Chose == 0, "a Saturday hour at the fair: nobody takes up a friend's activities by themselves (%d)", Chose);
 		// the friend: a grown-up of the town who has no duty at the fair
-		FPerson* Pal = nullptr;
+		FPerson* Fr = nullptr;
 		for (FPerson& P : W.People)
 		{
 			if (P.bTown && P.Age >= 20 && P.Age <= 50 && P.Duties.empty() && P.Occupation != "away" && P.Home >= 0)
 			{
-				Pal = &P;
+				Fr = &P;
 				break;
 			}
 		}
-		CHECK(Pal != nullptr, "a townsperson to come with the hero");
+		CHECK(Fr != nullptr, "a townsperson to come with the hero");
 		const int Cash = W.FindPlace("P-WFAIR-CASH"), Lane = W.FindPlace("P-WFAIR"), Chain = W.FindPlace("P-WFAIR-CHAIN"), Boats = W.FindPlace("P-WFAIR-BOATS"),
 			Table = W.FindPlace("P-WFAIR-TABLE");
-		if (Pal && Cash >= 0 && Lane >= 0 && Chain >= 0 && Boats >= 0 && Table >= 0 && With >= 0 && WithChain >= 0 && WithBoats >= 0 && WithTable >= 0)
+		if (Fr && Cash >= 0 && Lane >= 0 && Chain >= 0 && Boats >= 0 && Table >= 0 && With >= 0 && WithChain >= 0 && WithBoats >= 0 && WithTable >= 0)
 		{
-			const int Id = Pal->Id;
+			const int Id = Fr->Id;
 			auto Until = [&](int Secs, const std::function<bool()>& Done)
 			{
 				for (int I = 0; I < Secs; I++)
@@ -487,15 +489,14 @@ static int WeekendFairEdges()
 				Seated = std::max(Seated, K.Seated);
 			}
 			// the old fair's rides keep their own hours (10-19 at the weekend out of summer): only the weekend fair's people
-			// (nor the crew: their duty is by the clock, to 21:12, and they see the hour they began out at the tents)
-			if (Hour >= 21.5f) AfterClose = std::max(AfterClose, K.All - K.N[Vend] - K.N[RideCarousel] - K.N[RideWheel]);
+			if (Hour >= 21.5f) AfterClose = std::max(AfterClose, K.All - K.N[RideCarousel] - K.N[RideWheel]);
 			if (Hour >= 22.6f) Gone = std::max(Gone, K.All);
 		}
 		std::printf("    Sunday: vendors never under %d, %.0f person-minutes of visitors, riders seated up to %d\n", MinVend, Visit, Seated);
 		CHECK(OpenWrong == 0, "Sunday: open from ten to nine, standing till half past ten (%d seconds off)", OpenWrong);
 		CHECK(MinVend >= 9, "Sunday: the crew at their places all day, never under %d of 12 (at least 9)", MinVend);
 		CHECK(Visit >= 600.0 && Seated >= 4, "Sunday: the town comes (%.0f person-minutes besides the crew, riders up to %d at once)", Visit, Seated);
-		CHECK(AfterClose == 0, "Sunday: half an hour after the nine o'clock closing nobody at the fair but its crew (%d)", AfterClose);
+		CHECK(AfterClose == 0, "Sunday: half an hour after the nine o'clock closing nobody at the fair (%d)", AfterClose);
 		CHECK(Gone == 0, "Sunday: nobody at any of it once it is gone (%d)", Gone);
 		F.ReportRiders("Sunday");
 	}

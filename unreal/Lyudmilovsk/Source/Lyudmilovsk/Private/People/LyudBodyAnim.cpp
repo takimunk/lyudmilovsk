@@ -212,6 +212,49 @@ namespace
 			TEXT("clavicle_l"), TEXT("clavicle_r"), TEXT("neck_01"), TEXT("middle_03_l"), TEXT("middle_03_r") };
 		return Names[I];
 	}
+
+	/** A gesture's goal followed (UpdateGesture): a stiff critically damped spring whose speed is held under MaxSpeed (per
+	 *  s). The gesture's own quick motion (a clap, a wave, a nod) comes through nearly whole; a jump of the goal is crossed
+	 *  at a hand's pace, starting and stopping softly. lyud.Anim.Smooth 0: the speed limit alone. */
+	FVector BodyAnimFollow(const FVector& Cur, const FVector& Want, FVector& Vel, float SmoothTime, float MaxSpeed, float Dt)
+	{
+		const float MaxStep = MaxSpeed * Dt;
+		if (!LyudMotion::Smooth())
+		{
+			Vel = FVector::ZeroVector;
+			return Cur + (Want - Cur).GetClampedToMaxSize(MaxStep);
+		}
+		const FVector Next = LyudMotion::Damp(Cur, Want, Vel, SmoothTime, Dt);
+		Vel = Vel.GetClampedToMaxSize(MaxSpeed);
+		return Cur + (Next - Cur).GetClampedToMaxSize(MaxStep);
+	}
+
+	float BodyAnimFollow(float Cur, float Want, float& Vel, float SmoothTime, float MaxSpeed, float Dt)
+	{
+		const float MaxStep = MaxSpeed * Dt;
+		if (!LyudMotion::Smooth())
+		{
+			Vel = 0.f;
+			return Cur + FMath::Clamp(Want - Cur, -MaxStep, MaxStep);
+		}
+		const float Next = LyudMotion::Damp(Cur, Want, Vel, SmoothTime, Dt);
+		Vel = FMath::Clamp(Vel, -MaxSpeed, MaxSpeed);
+		return Cur + FMath::Clamp(Next - Cur, -MaxStep, MaxStep);
+	}
+
+	/** A direction (a hand's fingers, its palm) turned toward Want: most of the way each frame (1/20 s), at most MaxRadPerS. */
+	FVector BodyAnimTurnDir(const FVector& Cur, const FVector& Want, float MaxRadPerS, float Dt)
+	{
+		const FVector B = Want.GetSafeNormal(UE_SMALL_NUMBER, FVector::YAxisVector);
+		const FVector A = Cur.GetSafeNormal(UE_SMALL_NUMBER, B);
+		const float Angle = FMath::Acos(FMath::Clamp((float)FVector::DotProduct(A, B), -1.f, 1.f));
+		if (Angle < 1e-3f)
+		{
+			return B;
+		}
+		const float Frac = FMath::Min3(1.f, Dt * 20.f, MaxRadPerS * Dt / Angle);
+		return FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenNormals(A, B), Frac).RotateVector(A).GetSafeNormal(UE_SMALL_NUMBER, B);
+	}
 }
 
 static TAutoConsoleVariable<int32> CVarFaceLog(TEXT("lyud.Face.Log"), 0, TEXT("1: log each body's face values once a second."));
@@ -225,6 +268,8 @@ static TAutoConsoleVariable<float> CVarEyeDistance(TEXT("lyud.People.EyeDistance
 	TEXT("Past this many metres from the camera a face's eyeballs are hidden and only the dark sockets behind the eye openings ")
 	TEXT("are drawn (half the face's eye primitives; no gaze writes). 0: always drawn (graphics levels: View distance; Low 12, Medium 20)."),
 	ECVF_Scalability);
+static TAutoConsoleVariable<int32> CVarLyudFidgets(TEXT("lyud.Anim.Fidgets"), 1,
+	TEXT("1: people idle with no manner fidget now and then (BodyGestures' EvalFidget, docs/town_manners.md); 0: never."));
 static TAutoConsoleVariable<int32> CVarEyesShut(TEXT("lyud.Face.Shut"), 0, TEXT("1: every face keeps its eyes shut (tests)."));
 
 const TArray<FName>& FaceCurveNames()
@@ -290,7 +335,24 @@ void FLyudBodyAnimProxy::Update(float DeltaSeconds)
 	if (Alpha < 1.f)
 	{
 		Advance(Prev, DeltaSeconds);
-		Alpha = BlendTime > 0.f ? FMath::Min(1.f, Alpha + DeltaSeconds / BlendTime) : 1.f;
+		// (a blend whose starting pose is still to be taken, at the next evaluation, hasn't begun: with a long frame or
+		// updates without evaluations between, it began part of the way in, a step of the pose)
+		if (!bTakeOffset)
+		{
+			Alpha = BlendTime > 0.f ? FMath::Min(1.f, Alpha + DeltaSeconds / BlendTime) : 1.f;
+		}
+		else
+		{
+			// ...but a body updated and not drawn (off screen, AlwaysTickPose: the sailing crews) has nothing on screen to
+			// blend from: once a whole blend's time has gone by unevaluated, the new clip is simply on. (The update before the
+			// first evaluation never counts: a body in view hitching through one long frame still blends.)
+			if (TakeWait > FMath::Max(BlendTime, 0.25f))
+			{
+				bTakeOffset = bOffset = false;
+				Alpha = 1.f;
+			}
+			TakeWait += DeltaSeconds;
+		}
 	}
 }
 
@@ -349,13 +411,18 @@ bool FLyudBodyAnimProxy::Evaluate(FPoseContext& Output)
 		PoseFor = &BC;
 		PoseSerial = BC.GetSerialNumber();
 	}
-	else if (Alpha < 1.f && Prev.Seq)
+	else
 	{
-		FPoseContext From(Output);
-		Sample(Prev, From);
-		const float W = FMath::SmoothStep(0.f, 1.f, Alpha);
-		FAnimationPoseData OutData(Output);
-		FAnimationRuntime::BlendTwoPosesTogetherInPlace(OutData, FAnimationPoseData(From), W);
+		// lyud.Anim.Smooth 0's cross-fade: LastClip is not kept here, so it is no pose to start a later blend from
+		PoseFor = nullptr;
+		if (Alpha < 1.f && Prev.Seq)
+		{
+			FPoseContext From(Output);
+			Sample(Prev, From);
+			const float W = FMath::SmoothStep(0.f, 1.f, Alpha);
+			FAnimationPoseData OutData(Output);
+			FAnimationRuntime::BlendTwoPosesTogetherInPlace(OutData, FAnimationPoseData(From), W);
+		}
 	}
 	// the face's morph targets as curves (SK_Human_Skeleton marks them morph target curves, import_character.py)
 	if (bFaceCurves)
@@ -613,20 +680,47 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 	Turn(Bone(BB_Spine1), FVector::XAxisVector, -LeanPitch * 0.6f);
 	Turn(Bone(BB_Spine1), FVector::YAxisVector, LeanRoll * 0.6f);
 	Turn(Bone(BB_Spine3), FVector::XAxisVector, -LeanPitch * 0.4f);
+	// HeadYaw and ChestYaw are toward the character's left (+X); a turn about +Z by a positive angle takes +Y (the face)
+	// toward -X, the right (as the hero's look: "look-right is +Z yaw"), so both are turned by minus their angle. (It was
+	// plus: everybody looking at the player turned the head away from them, the eyes the other way.)
+	// a look far round (over the shoulder, a goodbye to somebody behind): the back twists, low to high, before the neck
+	// (set safely: the spine, the clavicles, the arms and the neck are already in the cache here (ClipHand, the breathing),
+	// and a plain set left them where they were: the chest took only spine_03's 0.35 share, the neck, the head and the
+	// arms none, so the head and the eyes reached ~88 deg, not 125, and the nod's axis below was off by the twist)
+	if (FMath::Abs(ChestYaw) > 0.05f)
+	{
+		const TPair<int32, float> Twist[] = { TPair<int32, float>(BB_Spine1, 0.3f), TPair<int32, float>(BB_Spine2, 0.35f), TPair<int32, float>(BB_Spine3, 0.35f) };
+		for (const TPair<int32, float>& W : Twist)
+		{
+			const FCompactPoseBoneIndex I = Bone(W.Key);
+			if (I.IsValid())
+			{
+				FTransform T = CS.GetComponentSpaceTransform(I);
+				T.SetRotation(FQuat(FVector::UpVector, FMath::DegreesToRadians(-ChestYaw * W.Value)) * T.GetRotation());
+				const FBoneTransform Twisted(I, T);
+				CS.SafeSetCSBoneTransforms(TConstArrayView<FBoneTransform>(&Twisted, 1));
+			}
+		}
+	}
 	// the head's turn toward what the person looks at, a third in the neck and the rest in the head
 	if (FMath::Abs(HeadYaw) + FMath::Abs(HeadPitch) > 0.05f)
 	{
+		// (the nod about the head's own sideways axis as turned so far, the back's twist and the neck's share: about the
+		// mesh's X it became a tilt toward the shoulder once the head faced far round)
+		float YawSoFar = ChestYaw;
 		for (const TPair<int32, float>& N : { TPair<int32, float>(BB_Neck, 0.35f), TPair<int32, float>(BB_Head, 0.65f) })
 		{
 			const FCompactPoseBoneIndex I = Bone(N.Key);
 			if (I.IsValid())
 			{
 				FTransform T = CS.GetComponentSpaceTransform(I);
-				const FQuat Q = FQuat(FVector::UpVector, FMath::DegreesToRadians(HeadYaw * N.Value))
-					* FQuat(FVector::XAxisVector, FMath::DegreesToRadians(HeadPitch * N.Value));
+				const FVector Side = FQuat(FVector::UpVector, FMath::DegreesToRadians(-YawSoFar)).RotateVector(FVector::XAxisVector);
+				const FQuat Q = FQuat(FVector::UpVector, FMath::DegreesToRadians(-HeadYaw * N.Value))
+					* FQuat(Side, FMath::DegreesToRadians(HeadPitch * N.Value));
 				T.SetRotation(Q * T.GetRotation());
 				CS.SetComponentSpaceTransform(I, T);
 			}
+			YawSoFar += HeadYaw * N.Value;
 		}
 	}
 	FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(CS), Output.Pose);
@@ -637,17 +731,34 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 void ULyudBodyAnimInstance::PlayClip(UAnimSequence* Seq, bool bLoop, float Rate, float BlendTime, float StartTime)
 {
 	FLyudBodyAnimProxy& P = GetProxyOnGameThread<FLyudBodyAnimProxy>();
+	AskedRate = Rate;
 	if (P.Cur.Seq == Seq)
 	{
-		P.Cur.Rate = Rate;
+		P.Cur.Rate = ShownRate(Rate, bLoop);
 		P.Cur.bLoop = bLoop;
-		return;
+		// a one-off asked for again after it played out (or "at once": a pooled body's next wearer sitting down as the last
+		// one did) starts again: it used to stay on its last frame, and StartTime was dropped
+		// (only once it has played out: asked "at once" every frame, a one-off restarted each frame and froze on its first)
+		const bool bAgain = Seq && !bLoop && P.Cur.Time >= Seq->GetPlayLength() - 0.05f;
+		if (!bAgain)
+		{
+			return;
+		}
+	}
+	// an unseen body's pose isn't updated (OnlyTickPoseWhenRendered): what it showed last is from before it went out of
+	// view, and blending from it had somebody come into view rising out of a walk into the seat they had sat in for a minute
+	const UWorld* PlayWorld = GetWorld();
+	const bool bStale = !PlayWorld || PlayWorld->GetTimeSeconds() - LastUpdateWorld > 0.6;
+	if (bStale)
+	{
+		BlendTime = 0.f;
 	}
 	if (P.Cur.Seq && BlendTime > 0.f && LyudMotion::Smooth())
 	{
 		// from the pose on screen, whatever made it (FLyudBodyAnimProxy::Offset)
 		P.Prev = FLyudBodyClip();
 		P.bTakeOffset = true;
+		P.TakeWait = 0.f;
 		P.Alpha = 0.f;
 	}
 	else if (P.Cur.Seq && BlendTime > 0.f)
@@ -663,12 +774,22 @@ void ULyudBodyAnimInstance::PlayClip(UAnimSequence* Seq, bool bLoop, float Rate,
 		P.bTakeOffset = P.bOffset = false;
 	}
 	P.BlendTime = BlendTime;
-	P.Cur = FLyudBodyClip{ Seq, StartTime, Rate, bLoop };
+	P.Cur = FLyudBodyClip{ Seq, StartTime, ShownRate(Rate, bLoop), bLoop };
+}
+
+float ULyudBodyAnimInstance::ShownRate(float Rate, bool bLoop) const
+{
+	// a loop the body idles in (standing, sitting, reading, at a computer) goes at this person's own tempo; a gait on the
+	// move keeps the rate its speed asks for (the steps would slide), a one-off the time its transit has
+	const bool bGoing = bOnFeet && Vel.SizeSquared2D() > 20.f * 20.f;
+	return bLoop && !bGoing ? Rate * RateJitter * KidTempo : Rate;
 }
 
 void ULyudBodyAnimInstance::SetClipRate(float Rate)
 {
-	GetProxyOnGameThread<FLyudBodyAnimProxy>().Cur.Rate = Rate;
+	AskedRate = Rate;
+	FLyudBodyAnimProxy& P = GetProxyOnGameThread<FLyudBodyAnimProxy>();
+	P.Cur.Rate = ShownRate(Rate, P.Cur.bLoop);
 }
 
 UAnimSequence* ULyudBodyAnimInstance::CurrentClip() const
@@ -680,7 +801,12 @@ float ULyudBodyAnimInstance::CurrentClipPhase() const
 {
 	const FLyudBodyClip& C = GetProxyOnGameThread<FLyudBodyAnimProxy>().Cur;
 	const float L = C.Seq ? C.Seq->GetPlayLength() : 0.f;
-	return L > 0.f ? FMath::Frac(C.Time / L) : 0.f;
+	if (L <= 0.f)
+	{
+		return 0.f;
+	}
+	// (a one-off at its end is at 1, not wrapped round to 0)
+	return C.bLoop ? FMath::Frac(C.Time / L) : FMath::Clamp(C.Time / L, 0.f, 1.f);
 }
 
 void ULyudBodyAnimInstance::DropProps()
@@ -727,6 +853,8 @@ void ULyudBodyAnimInstance::NativeInitializeAnimation()
 	// each at their own moment of a breath (bodies made in one frame, a hall's people, the town's after a load, all
 	// breathed in together)
 	BreathPhase = Rng.FRand();
+	MouthPhase = Rng.FRandRange(0.f, 60.f);
+	RateJitter = Rng.FRandRange(0.93f, 1.07f);
 	// a generated character with face_rig.py's morph targets
 	bFace = Mesh && Mesh->GetSkeletalMeshAsset() && Mesh->GetSkeletalMeshAsset()->FindMorphTarget(BlinkL) != nullptr;
 	// a placed person (ULyudFaceSubsystem) keeps the clip it was given in the level; the instance can be made again
@@ -736,13 +864,16 @@ void ULyudBodyAnimInstance::NativeInitializeAnimation()
 		if (UAnimSequence* Clip = Cast<UAnimSequence>(Mesh->AnimationData.AnimToPlay))
 		{
 			// a person at a club computer (their own seated loop) works through the computer loops instead
+			const float At = Mesh->AnimationData.SavedPosition > 0.f ? Mesh->AnimationData.SavedPosition
+				: Rng.FRandRange(0.f, Clip->GetPlayLength());      // people in a row shouldn't move in step
 			if (Mesh->AnimationData.bSavedPlaying && (Clip->GetName().Contains(TEXT("_Sit_")) || Clip->GetName().Contains(TEXT("Excel"))))
 			{
+				// their own seated loop meanwhile: the computer loops are loaded in the background (UpdateComputer), and
+				// with no clip at all the body sat in its rest pose, arms out, until they came (for good if they never did)
+				PlayClip(Clip, true, Mesh->AnimationData.SavedPlayRate > 0.f ? Mesh->AnimationData.SavedPlayRate : 1.f, 0.f, At);
 				SetComputer(StyleOfClip(Clip->GetName()));
 				return;
 			}
-			const float At = Mesh->AnimationData.SavedPosition > 0.f ? Mesh->AnimationData.SavedPosition
-				: Rng.FRandRange(0.f, Clip->GetPlayLength());      // people in a row shouldn't move in step
 			PlayClip(Clip, Mesh->AnimationData.bSavedLooping, Mesh->AnimationData.bSavedPlaying ? Mesh->AnimationData.SavedPlayRate : 0.f, 0.f, At);
 		}
 	}
@@ -802,7 +933,18 @@ void ULyudBodyAnimInstance::ResetForNewPerson()
 {
 	GestureWant = FLyudGesturePose();
 	GestureNow = FLyudGesturePose();
+	GestureOffVel[0] = GestureOffVel[1] = FVector::ZeroVector;
+	GestureHeadVel[0] = GestureHeadVel[1] = GestureHeadVel[2] = 0.f;
+	Chest = ChestVel = 0.f;
+	Head = FVector2D::ZeroVector;
 	BikePose = FBikeRiderPose();       // a cook's pan grip, a rider's bars: the next person's hands are their own
+	// the last person's fidget gone, the next one timed afresh; the persona the next person's (SetFidgetPersona) or average
+	FidgetKind = 0;
+	FidgetNext = -1.f;
+	FidgetNerve = FidgetCuriosity = FidgetTidy = 0.5f;
+	bFidgetLeft = false;
+	FidgetSeed = 0;
+	bFidgetsOff = false;
 	ForgetComputer();
 	for (int32 S = 0; S < 2; S++)
 	{
@@ -828,6 +970,13 @@ void ULyudBodyAnimInstance::ResetForNewPerson()
 	bAttending = false;
 	SpeakStart = -1.f;
 	bChatter = false;
+	// the next person's own tempo, breath and voiceless mouth (NativeInitializeAnimation's for the first)
+	RateJitter = Rng.FRandRange(0.93f, 1.07f);
+	BreathPhase = Rng.FRand();
+	MouthPhase = Rng.FRandRange(0.f, 60.f);
+	// the next clip at once, whoever starts it (a computer's loop is started here, not by the body): no blend out of the
+	// last wearer's pose
+	LastUpdateWorld = -1e9;
 	FLyudBodyAnimProxy& P = GetProxyOnGameThread<FLyudBodyAnimProxy>();
 	P.HandIKAlpha = 0.f;
 	P.HandOffset[0] = P.HandOffset[1] = FVector::ZeroVector;
@@ -872,6 +1021,18 @@ void ULyudBodyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		return;
 	}
 	Clock += DeltaSeconds;
+	// back in view after a while unseen with a blend still to begin: its starting pose is the one from before (PlayClip)
+	const UWorld* BodyWorld = GetWorld();
+	const double NowWorld = BodyWorld ? BodyWorld->GetTimeSeconds() : 0.0;
+	if (NowWorld - LastUpdateWorld > 0.6)
+	{
+		FLyudBodyAnimProxy& Stale = GetProxyOnGameThread<FLyudBodyAnimProxy>();
+		if (Stale.bTakeOffset)
+		{
+			Stale.bTakeOffset = Stale.bOffset = false;
+			Stale.Alpha = 1.f;
+		}
+	}
 	if (!bCandidateGiven && Clock >= CandidateUntil)
 	{
 		// nobody said what to look at: the player, when near (6 m)
@@ -879,12 +1040,41 @@ void ULyudBodyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		Candidate = Cam ? Cam->GetCameraLocation() : FVector::ZeroVector;
 		bCandidate = Cam && FVector::DistSquared(Candidate, Mesh->GetComponentLocation()) < 600.f * 600.f;
 	}
+	bLookExplicit = bCandidateGiven;
 	bCandidateGiven = false;
-	UpdateComputer(Mesh);
+	UpdateComputer(Mesh);           // (may start a clip: before the update's time is noted, so after a gap it starts at once)
+	LastUpdateWorld = NowWorld;
 	UpdateGamepad(Mesh);
 	UpdateLook(Mesh, DeltaSeconds);
 	UpdateBody(Mesh, DeltaSeconds);
 	UpdateGesture(DeltaSeconds);
+	{
+		// a child's body idles at a child's tempo (its mesh's hips, as ANpcBody::BodyScale; once per mesh)
+		const USkeletalMesh* TempoAsset = Mesh->GetSkeletalMeshAsset();
+		if (TempoAsset != TempoMesh.Get())
+		{
+			TempoMesh = TempoAsset;
+			KidTempo = 1.f;
+			if (TempoAsset)
+			{
+				const FReferenceSkeleton& HipsRef = TempoAsset->GetRefSkeleton();
+				FTransform HipsAt = FTransform::Identity;
+				for (int32 HipsBone = HipsRef.FindBoneIndex(TEXT("pelvis")); HipsBone != INDEX_NONE; HipsBone = HipsRef.GetParentIndex(HipsBone))
+				{
+					HipsAt = HipsAt * HipsRef.GetRefBonePose()[HipsBone];
+				}
+				const float HipsScale = (float)HipsAt.GetLocation().Z / 93.7f;    // the clips' Guy_a: hips 93.7 cm up
+				KidTempo = HipsScale > 0.3f ? 1.f + 0.12f * FMath::Clamp((0.85f - HipsScale) / 0.2f, 0.f, 1.f) : 1.f;
+				FidgetBodyScale = HipsScale > 0.3f ? FMath::Clamp(HipsScale, 0.5f, 1.3f) : 1.f;
+			}
+		}
+		// the loop's rate as asked, through this person's tempo now (on the move or not: UpdateBody's Vel)
+		FLyudBodyAnimProxy& RateP = GetProxyOnGameThread<FLyudBodyAnimProxy>();
+		if (RateP.Cur.Seq)
+		{
+			RateP.Cur.Rate = ShownRate(AskedRate, RateP.Cur.bLoop);
+		}
+	}
 	if (bFace)
 	{
 		UpdateBlink(Mesh);
@@ -1017,8 +1207,11 @@ void ULyudBodyAnimInstance::UpdateComputer(USkeletalMeshComponent* Mesh)
 	}
 	PcClip = Pick;
 	const bool bOnce = Pick == TEXT("PC_Stretch");
-	PlayClip(Seq, !bOnce, Rng.FRandRange(0.9f, 1.1f), 0.6f, bOnce ? 0.f : Rng.FRandRange(0.f, Seq->GetPlayLength()));
-	PcUntil = Clock + (bOnce ? Seq->GetPlayLength() - 0.3f : Rng.FRandRange(6.f, 18.f) * (Pick == TEXT("PC_Gamepad") || Pick == TEXT("PC_Game") ? 1.6f : 1.f));
+	const float PcRate = Rng.FRandRange(0.9f, 1.1f);
+	PlayClip(Seq, !bOnce, PcRate, 0.6f, bOnce ? 0.f : Rng.FRandRange(0.f, Seq->GetPlayLength()));
+	// (the stretch's end at the rate it is played: at 0.9 it was cut a tenth short, arms still up, into the next loop)
+	PcUntil = Clock + (bOnce ? FMath::Max(Seq->GetPlayLength() / PcRate - 0.3f, 0.5f)
+		: Rng.FRandRange(6.f, 18.f) * (Pick == TEXT("PC_Gamepad") || Pick == TEXT("PC_Game") ? 1.6f : 1.f));
 }
 
 void ULyudBodyAnimInstance::UpdateGamepad(USkeletalMeshComponent* Mesh)
@@ -1189,7 +1382,9 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 	P.FootIKAlpha = FootAlpha;
 	// at a computer with the hands on the desk: the surface under each hand
 	const bool bDeskHands = PcClip == NamePcType || PcClip == NamePcGame || PcClip == NamePcScroll;
-	HandAlpha += ((bDeskHands ? 1.f : 0.f) - HandAlpha) * FMath::Min(1.f, Dt * 3.f);
+	// (off the computer altogether, standing up: the hands let go of the desk at once, not pulled onto it through the
+	// first second of rising)
+	HandAlpha += ((bDeskHands ? 1.f : 0.f) - HandAlpha) * FMath::Min(1.f, Dt * (bDeskHands || !PcStyle.IsNone() ? 3.f : 10.f));
 	P.bDeskTop[0] = P.bDeskTop[1] = false;
 	if (HandAlpha > 0.01f && GetWorld())
 	{
@@ -1252,45 +1447,178 @@ void ULyudBodyAnimInstance::UpdateBody(USkeletalMeshComponent* Mesh, float Dt)
 	}
 }
 
+bool ULyudBodyAnimInstance::UpdateFidget()
+{
+	using LyudGesture::EFidget;
+	// only standing or sitting idle (the stand and sit idle clips): not walking, talking (Talk, SitTalk), reading, eating,
+	// at a computer, on a bike, nodding, the arms folded
+	static const FName FidgetStandClip(TEXT("A_Human_StandIdle")), FidgetSitClip(TEXT("A_Human_SitIdle")), FidgetSitLoopClip(TEXT("A_Human_Sitting_Idle_Loop"));
+	const UAnimSequence* FidgetSeq = CurrentClip();
+	const FName FidgetClipName = FidgetSeq ? FidgetSeq->GetFName() : NAME_None;
+	const bool bFidgetSeatedClip = FidgetClipName == FidgetSitClip || FidgetClipName == FidgetSitLoopClip;
+	const bool bFidgetIdleClip = bFidgetSeatedClip || FidgetClipName == FidgetStandClip;
+	// nothing shown on a hand's socket (LyudHandOff's thing held out to the hero after the reach is down, or just taken
+	// from him; a manner's prop still shrinking away): a fidget would take that hand to the face or the collar with it
+	// (the mesh's attached children only, looked at last: no allocation)
+	auto FidgetHandHolds = [this]() -> bool
+	{
+		static const FName FidgetHandSockets[4] = { TEXT("hand_l"), TEXT("hand_r"), TEXT("middle_01_l"), TEXT("middle_01_r") };
+		const USkeletalMeshComponent* FidgetMesh = GetSkelMeshComponent();
+		if (!FidgetMesh)
+		{
+			return false;
+		}
+		for (const USceneComponent* FidgetChild : FidgetMesh->GetAttachChildren())
+		{
+			if (!FidgetChild || !FidgetChild->IsVisible())
+			{
+				continue;
+			}
+			const FName FidgetSocket = FidgetChild->GetAttachSocketName();
+			for (const FName& FidgetHandName : FidgetHandSockets)
+			{
+				if (FidgetSocket == FidgetHandName)
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	};
+	// and nothing else on: no manner's gesture (a manner-holder never fidgets), no feature's hands (a guest's fork, a
+	// rider's bars), no leash in the fist, no voice line or chatter, no look given (somebody talked to, listened to,
+	// noticed), not asleep, nothing in a hand
+	const bool bFidgetFree = CVarLyudFidgets.GetValueOnGameThread() != 0 && !bFidgetsOff && bFidgetIdleClip && !GestureWant.IsActive() && !HandsPosed()
+		&& Clock >= FistUntil[0] && Clock >= FistUntil[1] && SpeakStart < 0.f && !bChatter && !bEyesShut
+		&& !(bLookExplicit && bCandidate) && !(bAttending && Clock < AttendUntil)
+		&& !(FidgetKind != 0 && bFidgetSeated != bFidgetSeatedClip) && !FidgetHandHolds();
+	if (FidgetSeed == 0u)
+	{
+		FidgetSeed = (uint32)GetUniqueID() * 2654435761u ^ 0x9E3779B9u;
+		FidgetSeed = FidgetSeed != 0u ? FidgetSeed : 1u;
+	}
+	// this person's n-th draw, 0..1 (a hash: the same body draws the same, two bodies never in step)
+	auto FidgetRoll = [this](uint32 FidgetSalt) -> float
+	{
+		uint32 FidgetHash = FidgetSeed ^ (FidgetCount * 0x85EBCA6Bu) ^ (FidgetSalt * 0xC2B2AE35u);
+		FidgetHash ^= FidgetHash >> 16;
+		FidgetHash *= 0x7FEB352Du;
+		FidgetHash ^= FidgetHash >> 15;
+		FidgetHash *= 0x846CA68Bu;
+		FidgetHash ^= FidgetHash >> 16;
+		return (float)(FidgetHash & 0xFFFFFFu) / 16777216.f;
+	};
+	LyudGesture::FFidgetTraits FidgetTraits;
+	FidgetTraits.Nerve = FidgetNerve;
+	FidgetTraits.Curiosity = FidgetCuriosity;
+	FidgetTraits.Tidy = FidgetTidy;
+	FidgetTraits.bChild = FidgetBodyScale < 0.8f;
+	if (!bFidgetFree)
+	{
+		// stopped (it eases out as a gesture does); once free again, a few seconds' rest first, not a fidget at once
+		FidgetKind = 0;
+		if (FidgetNext < Clock + 4.f)
+		{
+			FidgetNext = Clock + 4.f + 6.f * FidgetRoll(1u);
+		}
+		return false;
+	}
+	if (FidgetNext < 0.f)
+	{
+		// the first one somewhere in a whole gap: bodies that came in together don't start together
+		FidgetNext = Clock + 2.f + LyudGesture::FidgetGap(FidgetTraits, FidgetRoll(2u)) * FidgetRoll(3u);
+	}
+	if (FidgetKind == 0)
+	{
+		if (Clock < FidgetNext)
+		{
+			return false;
+		}
+		const EFidget FidgetPick = LyudGesture::PickFidget(FidgetTraits, bFidgetSeatedClip, FidgetRoll(4u));
+		FidgetKind = (uint8)FidgetPick;
+		FidgetStart = Clock;
+		FidgetLen = LyudGesture::FidgetLength(FidgetPick, FidgetRoll(5u));
+		bFidgetSeated = bFidgetSeatedClip;
+		if (FidgetKind == 0)
+		{
+			FidgetNext = Clock + LyudGesture::FidgetGap(FidgetTraits, FidgetRoll(6u));
+			FidgetCount++;
+			return false;
+		}
+	}
+	const float FidgetT = Clock - FidgetStart;
+	if (FidgetT >= FidgetLen)
+	{
+		FidgetKind = 0;
+		FidgetNext = Clock + LyudGesture::FidgetGap(FidgetTraits, FidgetRoll(6u));
+		FidgetCount++;
+		return false;
+	}
+	LyudGesture::FBody FidgetBody;
+	FidgetBody.bSeated = bFidgetSeated;
+	FidgetBody.bLeftHanded = bFidgetLeft;
+	FidgetBody.Scale = FidgetBodyScale;
+	// a side of its own per fidget (EvalFidget reads the low bits)
+	FidgetBody.Seed = FidgetSeed ^ (FidgetCount * 0x9E3779B1u);
+	FidgetBody.Seed ^= FidgetBody.Seed >> 13;
+	LyudGesture::EvalFidget((EFidget)FidgetKind, FidgetT, FidgetLen, FidgetBody, FidgetPose);
+	return true;
+}
+
 void ULyudBodyAnimInstance::UpdateGesture(float Dt)
 {
-	// eased toward what is wanted: weights and angles always; a hand's goal itself only while the hand is on its way
-	// there or back (a goal that jumps under a hand already at it would throw the arm across)
+	// the weights (a gesture coming in and going) and the back eased toward what is wanted; a hand's goal and the head
+	// followed by a stiff spring held under a hand's or a head's pace: the gesture's own quick motion comes through (a
+	// clap's hands meet, a wave waves, a nod nods: the old ease, ~0.14 s, left a third of them), while a goal that jumps
+	// under a hand already at it is crossed at that pace instead of throwing the arm across
 	const float K = FMath::Min(1.f, Dt * 5.f);
+	// with no manner's gesture: an idle fidget now and then (UpdateFidget), eased toward as a gesture is
+	const FLyudGesturePose& GW = UpdateFidget() ? FidgetPose : GestureWant;
+	// the gesture's own pace (FLyudGesturePose::HandPace: a throw's whip ~450 cm/s; at 180 it came through late and short)
+	const float HandPace = FMath::Clamp(GW.HandPace, 60.f, 600.f);
+	const float TurnPace = 12.f * HandPace / 180.f;
 	for (int32 S = 0; S < 2; S++)
 	{
 		FLyudArmGoal& N = GestureNow.Arm[S];
-		const FLyudArmGoal& W = GestureWant.Arm[S];
+		const FLyudArmGoal& W = GW.Arm[S];
 		if (N.Weight < 0.02f)
 		{
 			const float Was = N.Weight;
 			N = W;
 			N.Weight = Was;
+			GestureOffVel[S] = FVector::ZeroVector;
 		}
 		else if (W.Weight > 0.f)
 		{
-			const float G = FMath::Min(1.f, Dt * 7.f);
-			// between anchors the goal can't be eased: the hand goes back to the clip first
+			// between anchors the goal can't be followed: the hand goes back to the clip first
 			if (N.Anchor != W.Anchor)
 			{
 				N.Weight += (0.f - N.Weight) * FMath::Min(1.f, Dt * 8.f);
+				GestureOffVel[S] = FVector::ZeroVector;
 				continue;
 			}
-			N.Offset += (W.Offset - N.Offset) * G;
-			N.Fingers = (N.Fingers + (W.Fingers - N.Fingers) * G).GetSafeNormal(UE_SMALL_NUMBER, W.Fingers);
-			N.Palm = (N.Palm + (W.Palm - N.Palm) * G).GetSafeNormal(UE_SMALL_NUMBER, W.Palm);
-			N.Curl += (W.Curl - N.Curl) * G;
+			// 180 cm/s by default: a clap peaks at ~75, a wave at ~80; a 30 cm jump takes ~0.2 s
+			N.Offset = BodyAnimFollow(N.Offset, W.Offset, GestureOffVel[S], 0.04f, HandPace, Dt);
+			N.Fingers = BodyAnimTurnDir(N.Fingers, W.Fingers, TurnPace, Dt);
+			N.Palm = BodyAnimTurnDir(N.Palm, W.Palm, TurnPace, Dt);
+			N.Curl += (W.Curl - N.Curl) * FMath::Min(1.f, Dt * 14.f);
 		}
 		N.Weight += (W.Weight - N.Weight) * K;
 	}
-	GestureNow.HeadPitch += (GestureWant.HeadPitch - GestureNow.HeadPitch) * K;
-	GestureNow.HeadYaw += (GestureWant.HeadYaw - GestureNow.HeadYaw) * K;
-	GestureNow.HeadRoll += (GestureWant.HeadRoll - GestureNow.HeadRoll) * K;
-	GestureNow.SpinePitch += (GestureWant.SpinePitch - GestureNow.SpinePitch) * K;
-	GestureNow.SpineRoll += (GestureWant.SpineRoll - GestureNow.SpineRoll) * K;
-	GestureNow.Jaw += (GestureWant.Jaw - GestureNow.Jaw) * FMath::Min(1.f, Dt * 8.f);
-	GestureNow.bEyesShut = GestureWant.bEyesShut;
-	GestureNow.Scale = GestureWant.Scale;
+	// a nod (~2 Hz, +-10 deg) nearly whole; a head let go by a gesture comes back at no more than 150 deg/s
+	GestureNow.HeadPitch = BodyAnimFollow(GestureNow.HeadPitch, GW.HeadPitch, GestureHeadVel[0], 0.06f, 150.f, Dt);
+	GestureNow.HeadYaw = BodyAnimFollow(GestureNow.HeadYaw, GW.HeadYaw, GestureHeadVel[1], 0.06f, 150.f, Dt);
+	GestureNow.HeadRoll = BodyAnimFollow(GestureNow.HeadRoll, GW.HeadRoll, GestureHeadVel[2], 0.06f, 150.f, Dt);
+	GestureNow.SpinePitch += (GW.SpinePitch - GestureNow.SpinePitch) * K;
+	GestureNow.SpineRoll += (GW.SpineRoll - GestureNow.SpineRoll) * K;
+	GestureNow.Jaw += (GW.Jaw - GestureNow.Jaw) * FMath::Min(1.f, Dt * 8.f);
+	GestureNow.bEyesShut = GW.bEyesShut;
+	// (the scale only while something is wanted: with nothing, the hands still easing out stay at the size they had; a
+	// child's fidget or manner ending into the default pose's 1 moved a hand still at 0.2..0.8 by a third of its reach)
+	if (GW.IsActive())
+	{
+		GestureNow.Scale = GW.Scale;
+	}
 	// a hand closed round what it holds (HoldInFist) closes and opens over a fraction of a second, not in a frame
 	for (int32 S = 0; S < 2; S++)
 	{
@@ -1339,12 +1667,15 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 	FVector2D Want = FVector2D::ZeroVector;
 	float HeadShare = 0.55f;
 	bool bTarget = false;
+	// a look somebody asked for (ANpcBody::LookAtPoint: a goodbye to a friend just passed, an answer to a wave, a talk)
+	// reaches round to 125 deg, over the shoulder, the back twisting; the camera taken by default only within 70
+	const bool bWide = bLookExplicit && bAttending && Clock < AttendUntil && BikePose.Weight <= 0.f;
 	if (bCandidate && !bEyesShut)
 	{
 		const FVector D = C.InverseTransformVectorNoScale(Candidate - HeadAt);
 		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.X, D.Y));
 		const float Pitch = FMath::RadiansToDegrees(FMath::Atan2(D.Z, FVector2D(D.X, D.Y).Size()));
-		if (FMath::Abs(Yaw) < 70.f)
+		if (FMath::Abs(Yaw) < (bWide ? 125.f : 70.f))
 		{
 			if (Clock >= AttendUntil)
 			{
@@ -1374,13 +1705,29 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 		SaccadeAt = Clock + Rng.FRandRange(0.3f, 2.f);
 		Saccade = FVector2D(Rng.FRandRange(-4.f, 4.f), Rng.FRandRange(-2.5f, 2.5f));
 	}
-	const FVector2D HeadWant(FMath::Clamp(Want.X * HeadShare, -35.f, 35.f), FMath::Clamp(Want.Y * HeadShare, -12.f, 12.f));
+	// a wide look past 50 deg off: the back takes a share, up to 45 deg; the head as ever, but past what it and the eyes
+	// (35 + 28) reach, round with the rest, up to 60: 125 deg = 45 + 52 + 28
+	const float Far = FMath::Abs(Want.X) - 50.f;
+	const float ChestWant = bTarget && bWide && Far > 0.f ? FMath::Sign(Want.X) * FMath::Min(Far * 0.7f, 45.f) : 0.f;
+	if (LyudMotion::Smooth())
+	{
+		Chest = LyudMotion::Damp(Chest, ChestWant, ChestVel, 0.35f, Dt);
+	}
+	else
+	{
+		Chest += (ChestWant - Chest) * FMath::Min(1.f, Dt * 2.5f);
+		ChestVel = 0.f;
+	}
+	const float Rest = Want.X - Chest;
+	const float HeadYawWant = FMath::Sign(Rest) * FMath::Min(FMath::Max(FMath::Min(FMath::Abs(Rest) * HeadShare, 35.f), FMath::Abs(Rest) - 28.f), 60.f);
+	const FVector2D HeadWant(HeadYawWant, FMath::Clamp(Want.Y * HeadShare, -12.f, 12.f));
 	Head += (HeadWant - Head) * FMath::Min(1.f, Dt * 3.f);
-	const FVector2D EyeWant(FMath::Clamp(Want.X - Head.X + Saccade.X, -28.f, 28.f), FMath::Clamp(Want.Y - Head.Y + Saccade.Y, -14.f, 14.f));
+	const FVector2D EyeWant(FMath::Clamp(Want.X - Chest - Head.X + Saccade.X, -28.f, 28.f), FMath::Clamp(Want.Y - Head.Y + Saccade.Y, -14.f, 14.f));
 	Eye += (EyeWant - Eye) * FMath::Min(1.f, Dt * 25.f);     // eyes jump, heads follow
 	FLyudBodyAnimProxy& P = GetProxyOnGameThread<FLyudBodyAnimProxy>();
 	P.HeadYaw = Head.X;
 	P.HeadPitch = Head.Y;
+	P.ChestYaw = Chest;
 	if (!bFace)
 	{
 		return;
@@ -1560,8 +1907,9 @@ void ULyudBodyAnimInstance::UpdateMouth(USkeletalMeshComponent* Mesh, float Dt)
 		}
 		if (bChatterOn)
 		{
-			const float S = 0.5f + 0.5f * FMath::Sin(Clock * 31.f) * FMath::Sin(Clock * 7.3f + 1.f);
-			Want = FVector(0.08f + 0.32f * S, 0.25f * (0.5f + 0.5f * FMath::Sin(Clock * 3.1f)), 0.2f * (0.5f + 0.5f * FMath::Sin(Clock * 4.7f + 2.f)));
+			const float Tc = Clock + MouthPhase;
+			const float S = 0.5f + 0.5f * FMath::Sin(Tc * 31.f) * FMath::Sin(Tc * 7.3f + 1.f);
+			Want = FVector(0.08f + 0.32f * S, 0.25f * (0.5f + 0.5f * FMath::Sin(Tc * 3.1f)), 0.2f * (0.5f + 0.5f * FMath::Sin(Tc * 4.7f + 2.f)));
 		}
 	}
 	Mouth += (Want - Mouth) * FMath::Min(1.f, Dt * 18.f);

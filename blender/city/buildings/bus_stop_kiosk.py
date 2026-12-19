@@ -29,6 +29,7 @@ import geom
 import random
 import furn_int3 as fu
 import interior_kit as kit
+import dress_kit as dk
 from furn_int3 import Fr, lbox, cyl, blob
 
 INFO = {
@@ -235,6 +236,7 @@ def build(B):
     _dress(B, rnd)
     _deeper(B, rnd)
     _third(B)
+    _season(B)
     B.footprint = [(-3.0, 0.0), (3.0, 0.0), (3.0, 5.0), (-3.0, 5.0)]
     B.height = 4.95
     if os.environ.get("KIT_CHECK"):
@@ -295,6 +297,20 @@ def _furnish(B, rnd):
         kit.bottles(B, 0.3, 2.5, 0.28, 0.0, n=3, seed=7)
         kit.crate(B, 0.3, 2.9, 0.0, 0.0, w=0.5, d=0.34, h=0.28, fill=None)
     kit.stool(B, 0.0, 3.4, 0.0, 90.0)
+
+
+def _season(B):
+    """The weather at the stop (docs/city_dress.md; `_dress` above is the trades' counter dressing, not B.dress): the
+    paving under the shelter trodden wet and somebody's furled umbrella against the back wall on rain days, a pair of
+    mittens forgotten on the bench in winter, the seller's fan on the counter's free end (clear in all six trades) in
+    the July heat."""
+    with B.dress("stop_rain", weather=("rain", "wet")):
+        dk.floor_wet(B, -1.25, 3.0, 0.0, 0.0, w=1.6, d=1.0, seed=1)
+        dk.umbrella_closed(B, -0.05, 4.2, 0.0, 0.0, seed=2)
+    with B.dress("stop_mittens", months=(12, 1, 2), chance=0.5):
+        dk.mitten_pair(B, -1.95, 3.95, 0.45, 8.0, seed=3)
+    with B.dress("seller_fan", months=(6, 7, 8), weather=("warm",), open=True):
+        dk.desk_fan(B, 0.9, 2.7, 0.96, 160.0)
 
 
 def _sign(B, kx0, kx1, ky0, kh):

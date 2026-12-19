@@ -459,16 +459,20 @@ void ULyudCityThings::AdoptLoaded()
 	}
 	UE_LOG(LogLyudCity, Display, TEXT("CityThings: %d things, %d acts, %d shops from City/interiors.json (%d unknown items, parsed in %.1f ms on a worker)"),
 		(int32)Model->Things.size(), (int32)Model->Acts.size(), (int32)Model->Shops.size(), Unknown, Job->Ms);
-	// the room tones' loops, once (a handful of assets; a tone with no asset is silent until its sound exists)
+	// the room tones' loops, once (a handful of assets; a tone with no asset plays its stand-in from
+	// Content/City/sound_alias.json while there is one, else is silent until its sound exists)
 	ToneSounds.Reset();
 	ToneSounds.SetNum((int32)Model->Tones.size());
 	int32 ToneLoaded = 0;
+	ULyudSoundscapeSubsystem* ToneSoundscape = ULyudSoundscapeSubsystem::Get(this);
 	for (int32 I = 0; I < ToneSounds.Num(); ++I)
 	{
 		const std::string& Asset = Model->Tones[(size_t)I].Asset;
 		if (!Asset.empty())
 		{
-			ToneSounds[I] = LoadObject<USoundBase>(nullptr, *LyudCityThingsImpl::Str(Asset), nullptr, LOAD_NoWarn | LOAD_Quiet);
+			const FString TonePath = LyudCityThingsImpl::Str(Asset);
+			ToneSounds[I] = ToneSoundscape ? ToneSoundscape->LoadOrStandIn(TonePath)
+				: LoadObject<USoundBase>(nullptr, *TonePath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 			ToneLoaded += ToneSounds[I] ? 1 : 0;
 		}
 	}
@@ -515,6 +519,7 @@ void ULyudCityThings::StartOver()
 	LoadedSleepPaid = LoadedGamePaid = SavedSleepPaid = SavedGamePaid = 0;
 	LoadedSleepPaidAct = LoadedGamePaidAct = SavedSleepPaidAct = SavedGamePaidAct = -1;
 	LoadedShowPaid = SavedShowPaid = 0;
+	LoadedShowPaidAct = SavedShowPaidAct = -1;
 	GreetedPlot = NAME_None;
 	PlotThing = -1;
 	ResetHeroState();
@@ -1270,7 +1275,7 @@ void ULyudCityThings::Greet(int32 Thing)
 	{
 		return;
 	}
-	const UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
+	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
 	ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this);
 	if (!People || !Talk)
 	{
@@ -1287,6 +1292,8 @@ void ULyudCityThings::Greet(int32 Thing)
 		{
 			GreetedPlot = Plot;
 			Talk->SayEvent(Body, TEXT("counter_hello"), Person, Role);
+			// with a nod, as the town's greetings go (TownTalk's hello): the words alone came out of a still head
+			People->ReactManner(Person, TEXT("nod"), 1.6f);
 			if (ULyudCounterService* Counter = ULyudCounterService::Get(this))
 			{
 				Counter->NoteGreeted(Body);
@@ -1877,7 +1884,6 @@ void ULyudCityThings::Tick(float DeltaTime)
 			LoadedSleepPaidAct = -1;
 			LoadedGamePaid = 0;
 			LoadedGamePaidAct = -1;
-			LoadedShowPaid = 0;
 		}
 	}
 	const double Now = World->GetTimeSeconds();
@@ -4981,6 +4987,27 @@ void ULyudCityThings::BeginTalk(int32 Thing, const TArray<int32>& Topics, const 
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	TalkFrom = Hero ? Hero->GetActorLocation() : FVector::ZeroVector;
 	TalkFrame = GFrameCounter;
+	// who answers (the one on shift drawn nearest the counter, as TalkSpeaker; only somebody within 6 m of it): they turn
+	// their head to him while the talk is up, not answering into the air
+	TalkSpeakerBody.Reset();
+	if (const UPeopleLifeSubsystem* SpeakerLife = UPeopleLifeSubsystem::Get(this))
+	{
+		const std::string SpeakerRole = Model->TalkRole(Thing);
+		const FName SpeakerPlot = LyudCityThingsImpl::Name(Model->Things[(size_t)Thing].Plot);
+		const FVector CounterAt = ThingLocation(Thing);
+		double SpeakerDist = 600.0;
+		for (const int32 Person : SpeakerLife->StaffOnShift(SpeakerPlot, SpeakerRole == "*" ? FName() : LyudCityThingsImpl::Name(SpeakerRole)))
+		{
+			FPersonInfo Info;
+			ANpcBody* Candidate = SpeakerLife->GetPerson(Person, Info) ? Cast<ANpcBody>(Info.Actor.Get()) : nullptr;
+			const double CandidateDist = IsValid(Candidate) && !Candidate->IsHidden() ? FVector::Dist(Candidate->GetActorLocation(), CounterAt) : 1.0e12;
+			if (CandidateDist < SpeakerDist)
+			{
+				SpeakerDist = CandidateDist;
+				TalkSpeakerBody = Candidate;
+			}
+		}
+	}
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
 	if (PC && !Hero->IsSeated() && !TalkBlockedBy.IsValid())
 	{
@@ -5033,6 +5060,11 @@ void ULyudCityThings::ShowTalkAnswer()
 	if (!Page || !TalkAnswer.IsValidIndex(TalkAnswerAt))
 	{
 		return;
+	}
+	// the one answering says it (the mouth moves over the page's line)
+	if (ANpcBody* Speaker = TalkSpeakerBody.Get(); Speaker && !Speaker->IsHidden())
+	{
+		Speaker->Chatter(2.f);
 	}
 	Page->SetScreen(false);
 	Page->SetPage(TalkTitle, LineText(TalkAnswer[TalkAnswerAt]),
@@ -5107,6 +5139,11 @@ void ULyudCityThings::TickTalk(AHeroCharacter* Hero, APlayerController* PC, bool
 	{
 		EndTalk();
 		return;
+	}
+	// the one answering watches him the whole talk (given every frame: a look lasts one anim update of the body)
+	if (ANpcBody* Speaker = TalkSpeakerBody.Get(); Speaker && !Speaker->IsHidden())
+	{
+		Speaker->LookAtPoint(Hero->EyeLocation(), 0.5f);
 	}
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	if ((Menu && Menu->IsOpen()) || bTalk || GFrameCounter == TalkFrame)
@@ -5192,6 +5229,7 @@ void ULyudCityThings::EndTalk()
 		return;
 	}
 	TalkThing = -1;
+	TalkSpeakerBody.Reset();
 	TalkTopics.Reset();
 	TalkAnswer.Reset();
 	TalkAnswerAt = 0;

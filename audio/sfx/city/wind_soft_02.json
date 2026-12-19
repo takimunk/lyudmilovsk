@@ -1,0 +1,19 @@
+{
+ "id": "wind_soft",
+ "kind": "sfx",
+ "file": "audio/sfx/city/wind_soft_02.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "wind_soft",
+ "seed": 8372,
+ "seconds": 6.0,
+ "sha256": "ec095e813770e3c94bd07f7c3e4fc573eb6ec86d1775268f4a4775ccc197f367",
+ "loop": false,
+ "levels": {
+  "peak_db": -12.0,
+  "rms_db": -29.58,
+  "active_rms_db": -27.0,
+  "dc": 0.0
+ },
+ "replaces": "stand-in sail_flag_light",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

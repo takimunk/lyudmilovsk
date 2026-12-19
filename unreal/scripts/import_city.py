@@ -434,30 +434,36 @@ def place(face_y):
                            "leaves": e.get("leaves", 1), "hinge": "left", "frame": True, "open": False,
                            "locked": False}, to_ue))
     n_units = place_units(face_y, eas, cls, kinds)
+    n_flats = place_units(face_y, eas, cls, kinds, key="wall_dwellings", unit_type=FLAT_TYPE, folder="/Flats", hours=(6, 24))
     n_units += place_street_machines(face_y, eas, cls)
     if doors:
         import place_doors
         for entry, fn in doors:
             place_doors.spawn_doors([entry], fn, tags=[TAG], folder=FOLDER + "/Doors", label_prefix="City_Door_", log=log)
-    log("placed %d buildings, %d promenade units, %d doors" % (n, n_units, len(doors)))
+    log("placed %d buildings, %d promenade units, %d open wall flats, %d doors" % (n, n_units, n_flats, len(doors)))
 
 
 UNIT_TYPE = "promenade_unit"
 
 
-def place_units(face_y, eas, cls, kinds):
+FLAT_TYPE = "wall_flat"
+
+
+def place_units(face_y, eas, cls, kinds, key="promenade_units", unit_type=UNIT_TYPE, folder="/Units", hours=None):
     """The promenade units' rooms (blender/city/buildings/promenade_unit.py): an ALyudCityBuilding per unit of the plan's
     promenade_units, type promenade_unit__<variant>, at the unit's "front" (the bay's middle on W1's face, promenade
     level) turned like a plot's building (yaw = the way the front faces). The doorway in the wall stays open (no door
     actor); the shop window is the wall's own pane (ALyudCityWindows: W1-Uxx-w1). The room's lamps keep the unit's
-    staff hours. Returns how many were placed."""
+    staff hours. Returns how many were placed.
+    The same for the open wall flats (docs/wall_flats.md; key "wall_dwellings", unit_type FLAT_TYPE): the dwellings of the
+    plan with a "variant", wall_flat__<variant> at the dwelling's "front"; their lamps keep `hours` (a home has no staff)."""
     with open(PLAN) as f:
-        units = json.load(f).get("promenade_units", [])
+        units = json.load(f).get(key, [])
     n = 0
     for u in units:
         if not u.get("variant") or not u.get("front"):
             continue
-        t = "%s__%s" % (UNIT_TYPE, u["variant"])
+        t = "%s__%s" % (unit_type, u["variant"])
         jpath = os.path.join(EXPORT, t + ".json")
         dest = "%s/Buildings/%s" % (DEST, t)
         if not os.path.exists(jpath) or not eal.does_asset_exist("%s/SM_%s" % (dest, t)):
@@ -468,7 +474,7 @@ def place_units(face_y, eas, cls, kinds):
         fx, fy, fz = u["front"]
         b = eas.spawn_actor_from_class(cls, unreal.Vector(*W.to_unreal(fx, fy, fz, face_y)), unreal.Rotator(0.0, 0.0, u["yaw"] - 90.0))
         b.set_actor_label("City_%s_%s" % (u["id"], t))
-        b.set_folder_path(FOLDER + "/Units")
+        b.set_folder_path(FOLDER + folder)
         b.tags = [TAG, "NoGrass", "NoTree", "Roof"]          # "Roof": under its ceiling the hero is indoors (LyudSky)
         for comp, suffix in (("shell", ""), ("detail", "_Detail"), ("windows", "_Windows")):
             path = "%s/SM_%s%s" % (dest, t, suffix)
@@ -488,7 +494,7 @@ def place_units(face_y, eas, cls, kinds):
         b.set_editor_property("lamp_radii", [float(l.get("radius", 7.0)) * 100 for l in lamps])
         b.set_editor_property("lamp_kinds", [LAMP_KINDS.get(l["kind"], 1) for l in lamps])
         staff = [s for s in (u.get("staff") or []) if s[2][1] > s[2][0]]
-        oh = (min(s[2][0] for s in staff), max(s[2][1] for s in staff)) if staff else (8, 21)
+        oh = hours or ((min(s[2][0] for s in staff), max(s[2][1] for s in staff)) if staff else (8, 21))
         b.set_editor_property("open_hour", float(oh[0]))
         b.set_editor_property("close_hour", float(oh[1]))
         set_dress(b, data, dest, t)

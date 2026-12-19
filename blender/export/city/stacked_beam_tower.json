@@ -6079,9 +6079,132 @@
  "notes": [
   "36 flats on 6 storeys, 4 crossing bars; main lobby + gallery 'view' spot at z=32.4"
  ],
+ "dress": [
+  {
+   "id": "stand_winter",
+   "when": {
+    "months": [
+     1,
+     2,
+     12
+    ]
+   },
+   "tris": 640,
+   "bounds": [
+    [
+     3.141,
+     5.033,
+     0.689
+    ],
+    [
+     4.059,
+     5.859,
+     1.84
+    ]
+   ]
+  },
+  {
+   "id": "stand_autumn",
+   "when": {
+    "months": [
+     3,
+     4,
+     10,
+     11
+    ]
+   },
+   "tris": 390,
+   "bounds": [
+    [
+     3.267,
+     5.252,
+     0.893
+    ],
+    [
+     4.022,
+     5.822,
+     1.77
+    ]
+   ]
+  },
+  {
+   "id": "stand_summer",
+   "when": {
+    "months": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "tris": 248,
+   "bounds": [
+    [
+     3.497,
+     5.092,
+     1.06
+    ],
+    [
+     4.022,
+     5.733,
+     1.825
+    ]
+   ]
+  },
+  {
+   "id": "lobby_winter",
+   "when": {
+    "weather_not": [
+     "rain"
+    ],
+    "months": [
+     1,
+     2,
+     12
+    ]
+   },
+   "tris": 332,
+   "bounds": [
+    [
+     -1.716,
+     5.594,
+     -0.001
+    ],
+    [
+     3.166,
+     6.132,
+     1.752
+    ]
+   ]
+  },
+  {
+   "id": "lobby_rain",
+   "when": {
+    "weather": [
+     "rain",
+     "wet"
+    ]
+   },
+   "tris": 200,
+   "bounds": [
+    [
+     -4.3,
+     3.48,
+     0.0
+    ],
+    [
+     0.419,
+     6.041,
+     0.87
+    ]
+   ]
+  }
+ ],
  "tris": {
   "shell": 6574,
   "detail": 20867,
-  "windows": 768
+  "windows": 768,
+  "dress": 1810
  }
 }

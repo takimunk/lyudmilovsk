@@ -662,6 +662,14 @@ def _maisonette(B):
                             ("summer", (6, 7, 8), "summer")):
         with B.dress(who + "_hall_" + nm, months=months):
             drs.boots(B, xi1 - 0.5, 14.85, z, 270.0, kind={"winter": "felt", "mild": "rubber", "summer": "sandals"}[nm], seed=5)
+    # 2026-12-11: the coats on the hat stand by the door by the months, and a rain day in the hall (a furled umbrella
+    # on the wall south of the door, the floor trodden wet over the rug)
+    for nm, months, n in (("winter", (11, 12, 1, 2, 3), 2), ("autumn", (4, 5, 9, 10), 2)):
+        with B.dress(who + "_stand_" + nm, months=months):
+            drs.coats_on_stand(B, xi1 - 0.35, 14.3, z, 0.0, season=nm, n=n, seed=6)
+    with B.dress(who + "_rain", weather=("rain", "wet")):
+        drs.umbrella_closed(B, xi1, 12.75, z, 270.0, seed=7)
+        drs.floor_wet(B, xi1 - 0.65, 13.45, z + 0.012, 90.0, w=0.8, d=0.9, seed=8)
     _maisonette_touch(B, H, z, xi0, xi1, yi0, yi1, seam)
     H.check("riser-maisonette", overlaps=False)
 

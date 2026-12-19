@@ -1045,8 +1045,8 @@ void ULyudFriends::DriveHostBody(float DeltaTime)
 		}
 		ANpcBody::ReleaseModel(this, ModelName);      // the body holds it now
 		Life->SetPresentedExternally(TeaPerson, true);
-		// already in the chair when the hero comes in (transit 1 is the sit-down clip's first, standing frame: the next frame's
-		// seated loop sank them into the chair before his eyes)
+		// (made already in the chair: seated from the first frame; a one-frame sit-down here stood the host up in front of
+		// the chair and dropped them into it as the seated idle blended in, every time the tea began)
 		HostBody->Drive(At, Yaw, EPersonPose::Sit, 0, 0.f, H->HostChairHeight * 100.f, DeltaTime, true);
 		return;
 	}

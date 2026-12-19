@@ -84,28 +84,52 @@ int main(int Argc, char** Argv)
 	const double Pass = Run.NextPass(Q.PortalS + 6.0, 0.0, &Dir);
 	Check(Pass > 0 && Dir == 1, "the crossing sees an outbound train first");
 	Check(Run.At(Pass).bVisible, "seen at the crossing");
-	// the Yellow Arrow: one run a day, the first departure at or after 07:00 (docs/railway.md "The Yellow Arrow")
+	// the Yellow Arrow: the day's 07:00 run for sure, a rare other run by chance (docs/railway.md "The Yellow Arrow")
 	{
 		const double Day0 = 321.0 * 86400.0;     // 2026-11-18 on the timetable's clock (any whole day)
-		int Runs = 0;
 		double Dep = -1.0;
+		int Hours = 0;
 		for (double t = Day0; t < Day0 + 86400.0; t += 60.0)
 		{
 			const FTrainState S = Run.At(t);
-			if (S.bYellowArrow && S.Phase < 60.0)
+			if (S.Phase < 60.0 && Run.IsYellowArrowHour(S.RunStart))
 			{
-				Runs++;
+				Hours++;
 				Dep = S.RunStart;
 			}
 		}
-		std::printf("  yellow arrow: %d run(s) a day, leaves the tunnel at %02d:%02d\n", Runs, int(std::fmod(Dep, 86400.0) / 3600),
-			int(std::fmod(Dep, 3600.0) / 60));
-		Check(Runs == 1, "the Yellow Arrow runs once a day");
+		std::printf("  yellow arrow: leaves the tunnel at %02d:%02d\n", int(std::fmod(Dep, 86400.0) / 3600), int(std::fmod(Dep, 3600.0) / 60));
+		Check(Hours == 1, "one guaranteed Yellow Arrow a day");
 		Check(Q.YellowArrowAt < 0 || std::fabs((Dep - Day0) - Q.YellowArrowAt) < Q.Period, "it leaves the tunnel at its hour");
-		Check(Run.At(Dep + 600.0).bYellowArrow && !Run.At(Dep - 600.0).bYellowArrow && !Run.At(Dep + Q.Period + 60.0).bYellowArrow,
-			"the whole run is yellow, the runs on either side are not");
-		Check(std::fabs(Run.NextYellowArrow(Day0) - Dep) < 1.0 && std::fabs(Run.NextYellowArrow(Dep + 1.0) - (Dep + 86400.0)) < 1.0,
-			"NextYellowArrow finds today's and then tomorrow's");
+		Check(Run.At(Dep + 600.0).bYellowArrow, "the whole run is yellow");
+		// the rare others over a year: about the chance of the other runs, every day still has its 07:00 one
+		int Runs = 0, Extra = 0, Days = 0, MaxDay = 0;
+		for (int d = 0; d < 365; d++)
+		{
+			int Today = 0;
+			bool bHour = false;
+			for (double t = (321.0 + d) * 86400.0 + 1.0; t < (322.0 + d) * 86400.0; t += Q.Period)
+			{
+				const double Start = t - 1.0;
+				Runs++;
+				if (Run.IsYellowArrow(Start))
+				{
+					Today++;
+					bHour = bHour || Run.IsYellowArrowHour(Start);
+					Extra += Run.IsYellowArrowHour(Start) ? 0 : 1;
+				}
+			}
+			Days += bHour ? 1 : 0;
+			MaxDay = std::max(MaxDay, Today);
+		}
+		const double Share = double(Extra) / double(Runs - 365);
+		std::printf("  yellow arrow over a year: %d extra runs (%.1f%% of the others), at most %d a day\n", Extra, Share * 100.0, MaxDay);
+		Check(Days == 365, "every day has its 07:00 Yellow Arrow");
+		Check(Q.YellowArrowChance <= 0 || (Share > Q.YellowArrowChance * 0.5 && Share < Q.YellowArrowChance * 1.6), "the rare others come about as often as the chance");
+		Check(Run.At(Dep + Q.Period + 600.0).bYellowArrow == Run.IsYellowArrow(Dep + Q.Period), "the next run's colour is its own");
+		Check(std::fabs(Run.NextYellowArrow(Day0 + Q.YellowArrowAt) - Dep) < 1.0, "NextYellowArrow finds the 07:00 run");
+		const double After = Run.NextYellowArrow(Dep + 1.0);
+		Check(After > Dep && After <= Dep + 86400.0 + 1.0 && Run.IsYellowArrow(After), "and the next one after it");
 		// its outbound doors open at the beach halt minutes after it leaves: the ride the hero catches at ~7
 		const double Doors = Run.NextDoorsOpen(B, 1, Dep);
 		Check(Doors > Dep && Doors - Dep < 600.0 && Run.At(Doors + 1.0).bYellowArrow, "it stops at the beach halt on the way out");

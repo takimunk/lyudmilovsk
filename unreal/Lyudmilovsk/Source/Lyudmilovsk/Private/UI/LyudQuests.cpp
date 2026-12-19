@@ -353,10 +353,10 @@ void ULyudQuests::Notify(const UObject* WorldContext, FName Event, const FString
 	}
 	// the town hears of it too, when it is news (docs/town_rumours.md)
 	ULyudTownRumours::OnGameEvent(WorldContext, Event, Target);
-	// a friend with him at the fair cheers his prize (docs/weekend_fair.md "With a friend")
-	ULyudFriends::OnGameEvent(WorldContext, Event, Target);
 	// a deed of a circle's kind done beside its meeting (docs/circles.md)
 	ULyudCircles::OnGameEvent(WorldContext, Event, Target);
+	// a friend with him at the fair cheers his prize (docs/weekend_fair.md "With a friend")
+	ULyudFriends::OnGameEvent(WorldContext, Event, Target);
 }
 
 void ULyudQuests::Initialize(FSubsystemCollectionBase& Collection)

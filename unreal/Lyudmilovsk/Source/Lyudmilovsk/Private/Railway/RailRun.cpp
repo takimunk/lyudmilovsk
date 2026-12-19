@@ -295,7 +295,7 @@ int FRun::FindStop(const std::string& Id) const
 	return -1;
 }
 
-bool FRun::IsYellowArrow(double RunStart) const
+bool FRun::IsYellowArrowHour(double RunStart) const
 {
 	if (P.YellowArrowAt < 0.0 || P.Period <= 0.0)
 	{
@@ -308,29 +308,52 @@ bool FRun::IsYellowArrow(double RunStart) const
 	return OfDay >= P.YellowArrowAt - 0.5 && OfDay < P.YellowArrowAt - 0.5 + Window;
 }
 
+bool FRun::IsYellowArrow(double RunStart) const
+{
+	if (IsYellowArrowHour(RunStart))
+	{
+		return true;
+	}
+	if (P.YellowArrowChance <= 0.0 || P.Period <= 0.0)
+	{
+		return false;
+	}
+	// a random encounter: a hash of the run's departure (whole seconds of the clock), so a run is yellow or not for good
+	unsigned long long H = (unsigned long long)(long long)std::floor(RunStart + 0.5) * 0x9E3779B97F4A7C15ull;
+	H ^= H >> 31;
+	H *= 0xBF58476D1CE4E5B9ull;
+	H ^= H >> 29;
+	return double(H % 1000000ull) / 1000000.0 < P.YellowArrowChance;
+}
+
 double FRun::NextYellowArrow(double Time) const
 {
-	if (P.YellowArrowAt < 0.0 || P.Period <= 0.0)
+	if ((P.YellowArrowAt < 0.0 && P.YellowArrowChance <= 0.0) || P.Period <= 0.0)
 	{
 		return -1.0;
 	}
-	const double Day = std::floor(Time / 86400.0) * 86400.0;
-	for (int d = 0; d < 3; d++)
+	double Best = -1.0;
+	const int N = std::max(1, P.Trains);
+	for (int i = 0; i < N; i++)
 	{
-		for (int i = 0; i < std::max(1, P.Trains); i++)
+		const double Offset = P.First + double(i) * P.Period / double(P.Trains);
+		// departures of train i from the one at or after Time, for two days
+		const double K0 = std::ceil((Time - Offset - 0.5) / P.Period);
+		for (int k = 0; k * P.Period <= 2.0 * 86400.0; k++)
 		{
-			const double Offset = P.First + double(i) * P.Period / double(P.Trains);
-			const double From = Day + d * 86400.0 + P.YellowArrowAt;
-			// the first departure of train i at or after From
-			const double K = std::ceil((From - Offset - 0.5) / P.Period);
-			const double Dep = Offset + K * P.Period;
-			if (Dep >= Time - 0.5 && IsYellowArrow(Dep))
+			const double Dep = Offset + (K0 + k) * P.Period;
+			if (Best >= 0.0 && Dep >= Best)
 			{
-				return Dep;
+				break;
+			}
+			if (IsYellowArrow(Dep))
+			{
+				Best = Dep;
+				break;
 			}
 		}
 	}
-	return -1.0;
+	return Best;
 }
 
 bool LoadParams(const std::string& BuiltJson, FRunParams& Out, std::string& Error)
@@ -363,6 +386,7 @@ bool LoadParams(const std::string& BuiltJson, FRunParams& Out, std::string& Erro
 	P.First = Tr["first_departure"].F(0.f);
 	P.Trains = Tr["trains"].I(1);
 	P.YellowArrowAt = Tr["yellow_arrow_departure"].F(25200.f);
+	P.YellowArrowChance = Tr["yellow_arrow_chance"].F(0.02f);
 	const LyudJson::FValue& St = J["stops"];
 	double LastStop = P.PortalS;
 	for (size_t i = 0; i < St.Size(); i++)

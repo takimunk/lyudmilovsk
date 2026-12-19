@@ -44,6 +44,13 @@ namespace LyudHandOffImpl
 		return Body ? Body->FindComponentByClass<USkeletalMeshComponent>() : nullptr;
 	}
 
+	/** Who wears a pooled body now (ANpcBody::GetWearer); 0 for any other actor. */
+	uint32 WearerOf(const AActor* Body)
+	{
+		const ANpcBody* Npc = Cast<ANpcBody>(Body);
+		return Npc ? Npc->GetWearer() : 0u;
+	}
+
 	FName HandOf(const AActor* Body)
 	{
 		static const FName HandR(TEXT("hand_r"));
@@ -140,6 +147,7 @@ void ULyudHandOff::NpcGives(AActor* Body, FName Item)
 	FGive& G = Gives.AddDefaulted_GetRef();
 	G.Body = Body;
 	G.Item = Item;
+	G.Wearer = LyudHandOffImpl::WearerOf(Body);
 }
 
 bool ULyudHandOff::HeroGives(AActor* Body, FName Item, bool bReachIfDropped)
@@ -153,6 +161,7 @@ bool ULyudHandOff::HeroGives(AActor* Body, FName Item, bool bReachIfDropped)
 	G.Item = Item;
 	G.bHeroGives = true;
 	G.bReachIfDropped = bReachIfDropped;
+	G.Wearer = LyudHandOffImpl::WearerOf(Body);
 	return true;
 }
 
@@ -211,7 +220,7 @@ void ULyudHandOff::EndFront()
 	{
 		// given up before their hand came for it: they still put a hand out toward him
 		ANpcBody* Npc = Cast<ANpcBody>(G.Body.Get());
-		if (Npc && !Npc->IsHidden() && FVector::Dist2D(Npc->GetActorLocation(), Hero->GetActorLocation()) < 2.0 * LyudHandOffImpl::NearCm)
+		if (Npc && !Npc->IsHidden() && Npc->GetWearer() == G.Wearer && FVector::Dist2D(Npc->GetActorLocation(), Hero->GetActorLocation()) < 2.0 * LyudHandOffImpl::NearCm)
 		{
 			Npc->ReachToward(Hero->GetActorLocation(), 1.1f);
 		}
@@ -252,7 +261,9 @@ void ULyudHandOff::TickNpcGives(FGive& G, AHeroCharacter* Hero, float DeltaTime)
 	AActor* Body = G.Body.Get();
 	ANpcBody* Npc = Cast<ANpcBody>(Body);
 	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
-	const bool bShown = Body && !Body->IsHidden() && FVector::Dist2D(Body->GetActorLocation(), Hero->GetActorLocation()) < LyudHandOffImpl::NearCm;
+	// (a pooled body handed to somebody else, even within one frame of the life's: not the one who was giving)
+	const bool bReworn = Npc && Npc->GetWearer() != G.Wearer;
+	const bool bShown = Body && !Body->IsHidden() && !bReworn && FVector::Dist2D(Body->GetActorLocation(), Hero->GetActorLocation()) < LyudHandOffImpl::NearCm;
 	if (!Reach || (!bShown && G.Phase < 2))
 	{
 		EndFront();
@@ -261,7 +272,8 @@ void ULyudHandOff::TickNpcGives(FGive& G, AHeroCharacter* Hero, float DeltaTime)
 	if (G.Phase == 0)
 	{
 		G.Waited += DeltaTime;
-		if (Reach->IsBusy() || Hero->IsHandTaken())
+		// (both their hands on a newspaper, a spade, a rod: no free hand to hold it out in; waits as for his hand)
+		if (Reach->IsBusy() || Hero->IsHandTaken() || (Npc && Npc->HandsFull()))
 		{
 			if (G.Waited > LyudHandOffImpl::WaitFor)
 			{
@@ -328,7 +340,7 @@ void ULyudHandOff::TickNpcGives(FGive& G, AHeroCharacter* Hero, float DeltaTime)
 	// his fingers have closed on it (it hangs on his hand now, or is already in the pocket): their hand opens, empty
 	// (or they are gone, or their body was put back in the pool mid-way: hidden, maybe someone else's soon; a destroyed body
 	// leaves the thing detached in the air)
-	const bool bGone = !Body || Body->IsHidden();
+	const bool bGone = !Body || Body->IsHidden() || bReworn;
 	if (!Prop || Prop->GetAttachParentActor() != Body || G.T > 3.f || bGone)
 	{
 		if (Npc)
@@ -363,10 +375,14 @@ void ULyudHandOff::TickHeroGives(FGive& G, AHeroCharacter* Hero, float DeltaTime
 				TActorIterator<ANpcTalkDirector> Talk(W);
 				G.Body = Talk ? const_cast<AActor*>((*Talk)->TalkingTo()) : nullptr;
 			}
+			G.Wearer = LyudHandOffImpl::WearerOf(G.Body.Get());
 		}
 		AActor* Body = G.Body.Get();
-		const bool bShown = Body && !Body->IsHidden() && FVector::Dist2D(Body->GetActorLocation(), Hero->GetActorLocation()) < LyudHandOffImpl::NearCm;
-		if (!bShown || Reach->IsBusy() || Hero->IsHandTaken())
+		const ANpcBody* Taker = Cast<ANpcBody>(Body);
+		const bool bShown = Body && !Body->IsHidden() && (!Taker || Taker->GetWearer() == G.Wearer)
+			&& FVector::Dist2D(Body->GetActorLocation(), Hero->GetActorLocation()) < LyudHandOffImpl::NearCm;
+		// (both their hands on a newspaper, a spade, a rod: no free hand to take it with; waits as for his hand)
+		if (!bShown || Reach->IsBusy() || Hero->IsHandTaken() || (Taker && Taker->HandsFull()))
 		{
 			if (G.Waited > (Body ? LyudHandOffImpl::WaitFor : 1.5f))
 			{
@@ -381,7 +397,7 @@ void ULyudHandOff::TickHeroGives(FGive& G, AHeroCharacter* Hero, float DeltaTime
 	ANpcBody* Npc = Cast<ANpcBody>(Body);
 	// (a body put back in the pool is hidden, the thing on its hand would hang there in the air; he taken far off, a
 	// teleport or a load, would draw it flying across the map)
-	if (!Body || Body->IsHidden()
+	if (!Body || Body->IsHidden() || (Npc && Npc->GetWearer() != G.Wearer)
 		|| (G.Phase < 3 && FVector::Dist2D(Body->GetActorLocation(), Hero->GetActorLocation()) > 2.0 * LyudHandOffImpl::NearCm))
 	{
 		EndFront();

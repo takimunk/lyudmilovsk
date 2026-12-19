@@ -16,6 +16,7 @@ import random
 
 import furn_int3 as fu
 import interior_kit as kit
+import dress_kit as dk
 import _homekit as hk
 from citykit import box, prism, DOOR_W, DOOR_H
 from _surrounds import add_surrounds
@@ -617,6 +618,17 @@ def _hall(B, core):
         B.thing("hall_b_radio", "machine", (cx + 1.9, cy - 1.9, 1.0), 225.0, what="jukebox")
         B.thing("hall_b_paper", "take", (cx + 1.6, cy + 0.35, 0.45), 90.0, item="daily_paper")
         B.spot("hall_b_bench", "bench", bn["seats"][0][:2] + (0.0,), bn["seats"][0][3])
+    # the season (docs/city_dress.md): boots under the bench (wellingtons on rain days, felt boots in winter with the
+    # mittens drying on the bench), the floor trodden wet inside the door
+    bx, by = xe - 0.2, (ym if core["kind"] == "sq" else cy)
+    door = [e for e in B.entrances if e["id"] == cid]
+    with B.dress("hall_%s_rain" % tag, weather=("rain", "wet")):
+        dk.boots(B, bx, by - 0.25, 0.0, 270.0, kind="rubber", seed=len(cid) + 1)
+        if door:
+            dk.floor_wet(B, door[0]["pos"][0], door[0]["pos"][1] + 0.8, 0.0, door[0]["yaw"], w=0.9, d=1.0, seed=len(tag))
+    with B.dress("hall_%s_winter" % tag, months=(12, 1, 2), weather_not=("rain",)):
+        dk.boots(B, bx, by - 0.25, 0.0, 270.0, kind="felt", seed=len(cid) + 2)
+        dk.mitten_pair(B, bx, by - 0.38, 0.45, 270.0, seed=len(cid) + 3)
     # a plant on every landing (east side of the stair hall)
     for lv in range(1, core["n"]):
         P(kit.plant, cx + 1.9, cy + 1.6, 0.0, z=lv * STOREY, kind=("fern", "ficus", "palm", "monstera")[(lv + len(cid)) % 4],

@@ -13,6 +13,7 @@ class APlayerCameraManager;
 
 class UAnimSequence;
 class UMaterialInstanceDynamic;
+class USkeletalMesh;
 class USkeletalMeshComponent;
 
 /** One clip playing: where in it, how fast, whether it loops. */
@@ -52,6 +53,9 @@ struct FLyudGesturePose
 	/** 0..1 per hand (0 left, 1 right): the fingers closed round something held in the clip's own hand (a dog's leash),
 	 *  the arm left where the clip has it. */
 	float Fist[2] = { 0.f, 0.f };
+	/** The most a hand's goal moves (cm/s) as ULyudBodyAnimInstance follows it: a hand's pace (180) for most gestures,
+	 *  quicker for a whip (BodyGestures' Throw, ~450). The fingers and the palm turn quicker by the same share. */
+	float HandPace = 180.f;
 	bool IsActive() const
 	{
 		return Arm[0].Weight > 0.002f || Arm[1].Weight > 0.002f || Fist[0] > 0.02f || Fist[1] > 0.02f || FMath::Abs(HeadPitch) + FMath::Abs(HeadYaw) + FMath::Abs(HeadRoll)
@@ -87,6 +91,9 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 	 *  procedural), for the bone container PoseFor / PoseSerial. */
 	bool bTakeOffset = false;
 	bool bOffset = false;
+	/** How long (s of updates) bTakeOffset has waited for an evaluation: a body updated but not drawn (AlwaysTickPose, off
+	 *  screen) would otherwise start the blend, whenever it is next drawn, from the stale pose it showed long before. */
+	float TakeWait = 0.f;
 	TArray<FTransform> LastClip, Offset;
 	const FBoneContainer* PoseFor = nullptr;
 	uint16 PoseSerial = 0;
@@ -97,6 +104,8 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 	/** The head's turn toward what the person looks at, on top of the clip (deg; yaw toward the character's left). */
 	float HeadYaw = 0.f;
 	float HeadPitch = 0.f;
+	/** A look far round (over the shoulder): the back's twist under the neck (deg, toward the character's left; spine_01..03). */
+	float ChestYaw = 0.f;
 	/** eyeBlinkLeft, eyeBlinkRight, jawOpen, mouthFunnel, mouthSmile, browUp (morph target curves); off until a face sets them. */
 	float FaceCurves[6] = {};
 	bool bFaceCurves = false;
@@ -168,11 +177,13 @@ class LYUDMILOVSK_API ULyudBodyAnimInstance : public UAnimInstance
 	GENERATED_BODY()
 
 public:
-	/** Starts Seq (from its beginning) blending in over BlendTime seconds; the same clip again only changes the rate. */
+	/** Starts Seq (from StartTime) blending in over BlendTime seconds; the same clip again only changes the rate, unless
+	 *  it is a one-off that has played out (or BlendTime is 0: "at once"), which starts again. A body whose pose has not
+	 *  been updated for a while (unseen) takes the clip at once: the pose it would blend from is long gone. */
 	void PlayClip(UAnimSequence* Seq, bool bLoop, float Rate, float BlendTime = 0.3f, float StartTime = 0.f);
 	void SetClipRate(float Rate);
 	UAnimSequence* CurrentClip() const;
-	/** Where the current clip is, 0..1 of its length (0 with none). */
+	/** Where the current clip is, 0..1 of its length (0 with none; a one-off that has played out is at 1). */
 	float CurrentClipPhase() const;
 
 	/** Something worth a look (world cm), instead of the player's eyes when within 6 m (the default). Call every frame;
@@ -210,9 +221,26 @@ public:
 	/** On a bicycle or leading one (ULyudBikeSubsystem every frame; Weight 0 = off): the targets of the saddle, the
 	 *  pedals and the bars in this mesh's component space. */
 	void SetBikeRider(const FBikeRiderPose& Pose) { BikePose = Pose; }
+	/** A feature has the hands on its own targets (SetBikeRider with a hand's weight: a restaurant guest's card or fork, a
+	 *  cook's pan, a rider's bars): the life shows no book or spoon of its own in them (ANpcBody::Drive). */
+	bool HandsPosed() const { return BikePose.IsActive() && (BikePose.Hands[0].Weight > 0.f || BikePose.Hands[1].Weight > 0.f); }
 
 	/** A manner's gesture (ANpcBody every frame; a default pose = none): eased toward, so one gesture melts into the next. */
 	void SetGesture(const FLyudGesturePose& Pose) { GestureWant = Pose; }
+	/** Whose idle fidgets this body does (docs/town_manners.md "Idle fidgets"): PeopleManners' FPersona traits (0..1), the
+	 *  hand, and their own number so no two are in step. Optional: without it each body fidgets as an average person, by a
+	 *  number of its own; call it when a person takes the body (after ResetForNewPerson). */
+	void SetFidgetPersona(float InNerve, float InCuriosity, float InTidy, bool bInLeftHanded, uint32 InSeed)
+	{
+		FidgetNerve = InNerve;
+		FidgetCuriosity = InCuriosity;
+		FidgetTidy = InTidy;
+		bFidgetLeft = bInLeftHanded;
+		FidgetSeed = InSeed != 0u ? InSeed : 1u;
+	}
+	/** No idle fidgets while set (a walrus swimmer in the ice hole: no collar, sleeve or watch in swim trunks, no hand up
+	 *  out of the water to the face). ANpcBody's Drive sets it every frame from the pose; ResetForNewPerson clears it. */
+	void SetFidgetsOff(bool bOff) { bFidgetsOff = bOff; }
 	/** The hand (0 left, 1 right) holds something as it swings (a leash): its fingers close round it for the next Seconds;
 	 *  call it every frame it is held, and they open again by themselves when it no longer is. */
 	void HoldInFist(int32 Side, float Seconds = 0.3f)
@@ -249,10 +277,35 @@ private:
 	void DropProps();
 	FBikeRiderPose BikePose;
 	FLyudGesturePose GestureWant, GestureNow;
+	/** UpdateGesture's springs: each hand goal's velocity (cm/s), the head's pitch, yaw and roll (deg/s). */
+	FVector GestureOffVel[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	float GestureHeadVel[3] = { 0.f, 0.f, 0.f };
 	/** HoldInFist: until when each hand holds (Clock), and how far its fingers are closed now. */
 	float FistUntil[2] = { -1.f, -1.f };
 	float FistNow[2] = { 0.f, 0.f };
 	void UpdateGesture(float Dt);
+	/** Idle fidgets (BodyGestures' EvalFidget): with no manner's gesture, no talk, nothing in the hands, on the stand or sit
+	 *  idle clip, one now and then (8..25 s apart, 1..3 s long) by the persona; false (and none playing) otherwise.
+	 *  Writes FidgetPose, which UpdateGesture then eases toward instead of GestureWant. */
+	bool UpdateFidget();
+	FLyudGesturePose FidgetPose;
+	/** LyudGesture::EFidget playing (0 none), when it began and for how long (Clock), when the next is due (< 0: not yet
+	 *  timed), how many so far (each one's random draw), and whether it is a seated one. */
+	uint8 FidgetKind = 0;
+	float FidgetStart = 0.f;
+	float FidgetLen = 0.f;
+	float FidgetNext = -1.f;
+	uint32 FidgetCount = 0;
+	bool bFidgetSeated = false;
+	/** SetFidgetPersona's (0 seed: worked out from the instance on first use). */
+	float FidgetNerve = 0.5f, FidgetCuriosity = 0.5f, FidgetTidy = 0.5f;
+	bool bFidgetLeft = false;
+	uint32 FidgetSeed = 0;
+	/** SetFidgetsOff's: no fidget at all (an undressed or in-water pose). */
+	bool bFidgetsOff = false;
+	/** The mesh's hips against the clips' body (as KidTempo's, once per mesh): under 0.8 a child, who does no grown-up
+	 *  fidget, and the hands' goals' scale. */
+	float FidgetBodyScale = 1.f;
 	bool bFace = false;
 	/** The head, the feet and the hands as the mesh's bone indices (the look, the feet's traces, the gamepad every frame). */
 	FLyudBodyBones Bones;
@@ -260,6 +313,9 @@ private:
 	bool bChatter = false;
 	FRandomStream Rng;
 	float Clock = 0.f;
+	/** The world's time at this body's last update (an unseen body's doesn't run): PlayClip tells from it that the pose
+	 *  last evaluated is stale and not to be blended from. */
+	double LastUpdateWorld = -1e9;
 	// blinking
 	float BlinkAt = 2.f;
 	float BlinkStart = -10.f;
@@ -279,6 +335,11 @@ private:
 	FVector2D Saccade = FVector2D::ZeroVector;
 	float SaccadeAt = 0.f;
 	FVector2D Head = FVector2D::ZeroVector;        // smoothed head yaw, pitch
+	/** The candidate was given this update (SetLookCandidate), not the camera taken by default: with Attend, a look may
+	 *  reach round past 70 deg, the back twisting (ChestYaw). */
+	bool bLookExplicit = false;
+	float Chest = 0.f;                             // smoothed back twist (deg, toward the left)
+	float ChestVel = 0.f;
 	FVector2D Eye = FVector2D::ZeroVector;         // smoothed eye yaw, pitch
 	/** The gaze (yaw, pitch in degrees) last written to the eyeball instances. Every write re-uploads both instances'
 	 *  uniform buffers on the render thread, so a gaze that has settled within a hundredth of a degree is not written again. */
@@ -305,6 +366,20 @@ private:
 	double SpeakStartWorld = 0.0;
 	float ChatterNext = 0.f;
 	bool bChatterOn = false;
+	/** This person's own moment of the voiceless chatter's syllables (s): two bodies made together don't mouth in step. */
+	float MouthPhase = 0.f;
+	/** This person's own tempo of the loops they idle in (0.93..1.07): two people side by side standing, sitting or reading
+	 *  don't sway in step for ever. Not for the walk or the run (their rate is the speed: the feet would slide) nor the
+	 *  one-offs (sitting down, standing up: timed to the life's transit). */
+	float RateJitter = 1.f;
+	/** A child's body (the mesh's hips under ~80 cm, as ANpcBody::BodyScale): the loops they idle in go up to 12% quicker
+	 *  (a fidgety child, not a grown-up's slow sway). Worked out once per mesh asset (TempoMesh). */
+	float KidTempo = 1.f;
+	TWeakObjectPtr<const USkeletalMesh> TempoMesh;
+	/** The rate the clip was last asked for (PlayClip, SetClipRate): ShownRate is applied to it again each update, so a
+	 *  loop started while standing that turns out to be a walk on the move goes at its speed's rate after all. */
+	float AskedRate = 1.f;
+	float ShownRate(float Rate, bool bLoop) const;
 	FVector Mouth = FVector::ZeroVector;           // smoothed jaw, funnel, smile
 	float Morph[6] = {};                            // the face curves this frame (FaceCurveNames)
 

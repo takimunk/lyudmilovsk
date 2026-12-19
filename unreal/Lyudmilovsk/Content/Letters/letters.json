@@ -298,17 +298,17 @@
    "home": "P-T1H3",
    "person": "t_tadesse_valentina",
    "near": [
-    2763.9,
-    56744.6,
+    2191.0,
+    57474.5,
     -3490.0
    ],
    "near_radius": 700.0,
    "shelf": [
-    2763.9,
-    56744.6,
+    2191.0,
+    57474.5,
     -3490.0
    ],
-   "shelf_yaw": 149.1,
+   "shelf_yaw": -72.9,
    "replies": [
     "letters.home.tadesse.1",
     "letters.home.tadesse.2"
@@ -322,14 +322,14 @@
    "home": "P-UNITE",
    "person": "t_tulegenov_priya",
    "near": [
-    -58681.9,
-    99562.6,
+    -58711.7,
+    99565.5,
     400.0
    ],
    "near_radius": 700.0,
    "shelf": [
-    -58681.9,
-    99562.6,
+    -58711.7,
+    99565.5,
     400.0
    ],
    "shelf_yaw": 84.5,

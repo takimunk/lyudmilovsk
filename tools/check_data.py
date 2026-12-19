@@ -183,7 +183,8 @@ def in_map_ue_m(where, p):
 
 
 # "stove": stove_tea is done on one's feet (activities.json pose "stand"), so its height is 0
-GROUND_SLOTS = {"stand", "staff", "visit", "sit_ground", "board", "counter", "grill", "vending", "booth", "stove"}
+# "fire_ring": the ring stood round the bonfire (tools/town/town_pursuits.py, pose "stand")
+GROUND_SLOTS = {"stand", "staff", "visit", "sit_ground", "board", "counter", "grill", "vending", "booth", "stove", "fire_ring"}
 # seats low by design (tools/people_map.py): a tent's sleeping mat and bag on the ground, the hot spring's seats on the
 # ledge under the water (the water at the sitter's chest)
 LOW_SEAT_TAGS = {"tent"}

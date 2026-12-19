@@ -3079,7 +3079,8 @@ void ALyudFireworks::Fire(bool bFinale)
 	if (UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(GetWorld()))
 	{
 		static const FName FireworksName(TEXT("fireworks"));
-		People->SetSkyShow(FireworksName, bFinale ? 1.f : 0.8f, 8.f);
+		// (from where the shells go up: the people who see them turn to it)
+		People->SetSkyShow(FireworksName, bFinale ? 1.f : 0.8f, 8.f, Launch);
 	}
 	FShell S;
 	S.Comp = Free;
@@ -3424,6 +3425,11 @@ ALyudBonfire::ALyudBonfire()
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.TickInterval = 0.05f;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+}
+
+double ALyudBonfire::NowCal(const UWorld* World)
+{
+	return CalSeconds(World);
 }
 
 void ALyudBonfire::Setup(const FVector& At, bool bEffigy, double InEndsAt)

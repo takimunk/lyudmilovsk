@@ -944,6 +944,12 @@ def _dress(B):
                              ("summer", (6, 7, 8), "sandals")):
         with B.dress("holm_boots_" + nm, months=months):
             dk.boots(B, -13.42, 12.68, 0.0, 15.0, kind=kind, seed=2)
+    # 2026-12-11: coats on the hat stands (Holm's hall at -13.3, 10.3; the lobby at 4.4, 4.2) by the months
+    for nm, months, n in (("winter", (11, 12, 1, 2, 3), 2), ("autumn", (4, 5, 9, 10), 1)):
+        with B.dress("holm_stand_" + nm, months=months):
+            dk.coats_on_stand(B, -13.3, 10.3, 0.0, 0.0, season=nm, n=n, seed=10)
+        with B.dress("lobby_stand_" + nm, months=months):
+            dk.coats_on_stand(B, 4.4, 4.2, 0.0, 0.0, season=nm, n=max(1, n - 1), seed=11)
     # lobby: a wet day, the winter sledge, the concierge's paper
     with B.dress("lobby_rain", weather=("rain", "wet")):
         dk.doormat_wet(B, XLOB, 4.1, 0.0, 0.0)

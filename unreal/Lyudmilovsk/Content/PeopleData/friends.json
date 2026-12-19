@@ -696,11 +696,11 @@
    "topics": 3,
    "chair": "P-T1H3/studio_kitchen_chair",
    "chair_ue": [
-    2037.3,
-    56998.9,
+    2062.5,
+    57191.1,
     -3575.0
    ],
-   "chair_yaw": -179.9,
+   "chair_yaw": -34.9,
    "host_chair": "P-T1H3/studio_stool",
    "host_chair_ue": [
     2298.1,
@@ -722,11 +722,11 @@
    "topics": 3,
    "chair": "P-T3H1/studio_kitchen_chair",
    "chair_ue": [
-    -35936.2,
-    131064.0,
+    -35895.3,
+    131253.5,
     -2155.0
    ],
-   "chair_yaw": 175.4,
+   "chair_yaw": -39.6,
    "host_chair": "P-T3H1/studio_stool",
    "host_chair_ue": [
     -35664.3,

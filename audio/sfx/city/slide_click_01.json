@@ -1,0 +1,19 @@
+{
+ "id": "slide_click",
+ "kind": "sfx",
+ "file": "audio/sfx/city/slide_click_01.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "slide_click",
+ "seed": 8341,
+ "seconds": 1.6,
+ "sha256": "c7abfd8bc928a5cb5b6d39f8e881a1bc5f53e942fe680f786773bec435469203",
+ "loop": false,
+ "levels": {
+  "peak_db": -6.0,
+  "rms_db": -37.93,
+  "active_rms_db": -31.93,
+  "dc": 0.0
+ },
+ "replaces": "stand-in sail_cleat_snap",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

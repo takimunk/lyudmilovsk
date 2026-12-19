@@ -183,6 +183,13 @@ private:
 		float DemoFrom = 0.f;
 		float HeroNear = 0.f;       // s the hero has stood by
 		bool bDemoDone = false;
+		// a townsperson's arms on the line (LyudKite.cpp KiteFlyerArms): how far posed (0..1), a stunt kite's handles pulled
+		// (-1 left .. 1 right), both eased (LyudMotion); bArms: their body has the pose and must be let go
+		float ArmW = 0.f;
+		float ArmWVel = 0.f;
+		float ArmSteer = 0.f;
+		float ArmSteerVel = 0.f;
+		bool bArms = false;
 	};
 
 	/** A kite caught in a tree or on a post: it hangs there with its line to the ground until somebody gets it down. */
@@ -225,6 +232,8 @@ private:
 	/** A flight nobody steers by hand (the town's, the bench's): launched, reeled or steered as a practised flyer would. */
 	void FlyItself(FFlight& F, float DeltaTime, const AActor* Ignore, bool bHoldWound);
 	void TickTown(float DeltaTime);
+	/** The helper's hands up on the hero's kite while they hold it (eased in, and out once it has gone). */
+	void TickHelperArms(float DeltaTime);
 	void TickTests(float DeltaTime);
 	/** The caught kites: drawn hanging, tugged by the hero, fluttering down, given back. */
 	void TickRescue(float DeltaTime);
@@ -271,6 +280,13 @@ private:
 	bool bHelperLaunch = false;
 	int32 NearHelper = -1;
 	float HelperScanIn = 0.f;
+	/** The way the held kite faces (toward the hero when they took it, flat), and whose arms are posed on it (-1 none):
+	 *  how far (0..1, eased), and where the kite was last held, cm (the hands ease down from there once it has gone). */
+	FVector HelperFace = FVector::ForwardVector;
+	int32 HelperArms = -1;
+	float HelperArmW = 0.f;
+	float HelperArmWVel = 0.f;
+	FVector HelperArmsAt = FVector::ZeroVector;
 	float HoldTime = 0.f;
 	float WheelReel = 0.f;
 	float SayLeft = 0.f;
@@ -298,6 +314,18 @@ private:
 	bool bTugQueued = false;
 
 	TArray<FFlight> Town;
+	/** A flier gone on to something else, their kite put away: the arms eased down from where the line was (KiteFlyerArms
+	 *  toward KiteAt), then let go, not dropped in one frame. */
+	struct FKiteArmsDown
+	{
+		int32 Person = -1;
+		FVector KiteAt = FVector::ZeroVector;
+		float W = 0.f;
+		float WVel = 0.f;
+		float Steer = 0.f;
+		bool bTwo = false;
+	};
+	TArray<FKiteArmsDown> ArmsDown;
 	float TownScanIn = 0.f;
 	/** Town life's activities: fly_kite, fly_kite_delta, fly_kite_stunt, fly_kite_dragon, and watch_kites (-2 not looked up, -1 none). */
 	int32 KiteActs[4] = { -2, -2, -2, -2 };

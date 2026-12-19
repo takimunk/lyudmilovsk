@@ -241,7 +241,9 @@ static int PursuitsRules()
 			}
 			FClock CS;
 			Begin(S, CS, 1 * Day + 6.0 * 3600.0);       // Tuesday, before the shops open
-			const int Wants0 = S.Wants;
+			// (bread's wants only: the morning paper's errand, a want of its own, goes on at the kiosk)
+			int BreadWants = 0;
+			std::vector<int> IntentWas(S.People.size(), -1);
 			int FedWithout = 0, AtErrand = 0, LongWay = 0;
 			double FedMinutes = 0.0;
 			std::vector<double> GoingSince(S.People.size(), -1.0);
@@ -252,6 +254,11 @@ static int PursuitsRules()
 				for (const FPerson& P : S.People)
 				{
 					const bool bDoing = P.State == EState::Doing;
+					if (P.IntentAct != IntentWas[(size_t)P.Id])
+					{
+						IntentWas[(size_t)P.Id] = P.IntentAct;
+						BreadWants += P.IntentAct >= 0 && S.Activities[(size_t)P.IntentAct].NeedsThing == Bread ? 1 : 0;
+					}
 					FedWithout += P.Activity == Feed && bDoing && !P.Things[Bread] ? 1 : 0;
 					FedMinutes += P.Activity == Feed && bDoing ? 2.0 / 60.0 : 0.0;
 					AtErrand += Shut && std::find(Errands.begin(), Errands.end(), P.Activity) != Errands.end() ? 1 : 0;
@@ -268,16 +275,16 @@ static int PursuitsRules()
 				}
 			});
 			std::printf("bread %s: %d errands for a want, %d person-steps at a bread errand, birds fed %.0f person-minutes (%d steps without bread), %d on the way "
-				"over 1.5 h\n", Shut ? "nowhere" : "in the shops", S.Wants - Wants0, AtErrand, FedMinutes, FedWithout, LongWay);
+				"over 1.5 h\n", Shut ? "nowhere" : "in the shops", BreadWants, AtErrand, FedMinutes, FedWithout, LongWay);
 			if (Shut)
 			{
-				CHECK(S.Wants == Wants0 && AtErrand == 0 && FedWithout == 0 && LongWay == 0 && FedMinutes > 30.0,
+				CHECK(BreadWants == 0 && AtErrand == 0 && FedWithout == 0 && LongWay == 0 && FedMinutes > 30.0,
 					"no bread to be had: no errand for it (%d), nobody feeds the birds without (%d), nobody stuck on the way (%d), the crusts kept are fed (%.0f min)",
-					S.Wants - Wants0, FedWithout, LongWay, FedMinutes);
+					BreadWants, FedWithout, LongWay, FedMinutes);
 			}
 			else
 			{
-				CHECK(S.Wants - Wants0 > 10 && FedWithout == 0, "the same morning with the shops open: the errands for bread go (%d)", S.Wants - Wants0);
+				CHECK(BreadWants > 10 && FedWithout == 0, "the same morning with the shops open: the errands for bread go (%d)", BreadWants);
 			}
 		}
 	}

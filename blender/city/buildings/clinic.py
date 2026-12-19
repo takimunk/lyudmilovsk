@@ -163,7 +163,7 @@ def _hall(B):
     # ---- walls (south wall = the tower's back, west wall between the windows, east partition)
     nb = kit.notice_board(B, -12.2, 4.3, 0.0, 180.0, w=1.5, zc=1.6)
     B.thing("hall_notices", "board", (-12.2, 4.35, 1.6), 180.0, topic="health")
-    kit.poster(B, -10.8, 4.3, 0.0, 180.0, name="poster_health", w=0.5, zc=1.7)
+    kit.poster(B, -10.8, 4.3, 0.0, 180.0, name="poster_cons_3", w=0.5, zc=1.7)
     kit.poster(B, -13.7, 9.1, 0.0, 90.0, name="chart_calendar", w=0.7, zc=1.6)
     B.thing("hall_calendar", "board", (-13.65, 9.1, 1.6), 90.0, topic="health")
     kit.poster(B, -13.7, 10.0, 0.0, 90.0, name="chart_birds", w=0.7, zc=1.6)

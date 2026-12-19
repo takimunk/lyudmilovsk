@@ -751,7 +751,7 @@ static void RulesBring(const CG::FModel& Proto)
 
 static void RulesSave(const CG::FModel& Proto)
 {
-	std::printf("saving: twelve numbers a row, nine-number rows still read\n");
+	std::printf("saving: fifteen numbers a row (the occasions: circles-deeper), nine- and twelve-number rows still read\n");
 	// a busy state: every circle somewhere different
 	CG::FModel M = Fresh(Proto);
 	unsigned Seed = 99;
@@ -775,20 +775,23 @@ static void RulesSave(const CG::FModel& Proto)
 		St.Brought = Rnd(5);
 		St.BringDay = St.Brought ? Rnd(90) : -1;
 		St.BackDay = St.Brought ? Rnd(90) : -1;
+		St.Occs = Rnd(3);
+		St.OccDay = St.Occs ? Rnd(90) : -1;
+		St.Won = St.Occs ? Rnd(2) : 0;
 	}
 	M.LastInviteDay = 77;
 	std::map<std::string, std::string> Saved, Again;
 	M.Save(Saved);
-	bool bTwelve = true;
+	bool bFifteen = true;
 	for (const auto& KV : Saved)
 	{
 		if (KV.first != "_invite")
 		{
-			bTwelve &= std::count(KV.second.begin(), KV.second.end(), ',') == 11;
+			bFifteen &= std::count(KV.second.begin(), KV.second.end(), ',') == 14;
 		}
 	}
-	CHECKV(bTwelve && Saved.size() == M.Data.Circles.size() && !Saved.count(M.Data.Circles[0].Id) && Saved["_invite"] == "77",
-		"every row met has twelve numbers; a circle never met is not saved; the day's invitation kept (%zu keys)", Saved.size());
+	CHECKV(bFifteen && Saved.size() == M.Data.Circles.size() && !Saved.count(M.Data.Circles[0].Id) && Saved["_invite"] == "77",
+		"every row met has fifteen numbers; a circle never met is not saved; the day's invitation kept (%zu keys)", Saved.size());
 	CG::FModel L = Fresh(Proto);
 	L.In = 2;
 	L.LoadState(Saved);
@@ -800,7 +803,7 @@ static void RulesSave(const CG::FModel& Proto)
 		const CG::FState& B = L.States[(size_t)C];
 		bSame &= A.InvitedDay == B.InvitedDay && A.Visits == B.Visits && A.LastDay == B.LastDay && A.Deeds == B.Deeds && A.DeedDay == B.DeedDay && A.bGift == B.bGift
 			&& A.RemindDay == B.RemindDay && A.RoundsDay == B.RoundsDay && A.RoundsDone == B.RoundsDone && A.Brought == B.Brought && A.BringDay == B.BringDay && A.BackDay == B.BackDay
-			&& M.Level(C) == L.Level(C);
+			&& A.Occs == B.Occs && A.OccDay == B.OccDay && A.Won == B.Won && M.Level(C) == L.Level(C);
 	}
 	CHECKV(bSame, "saved, read back, saved again: the same, every number, every level; out of any meeting");
 	// the nine numbers of the saves from before the things brought
@@ -817,7 +820,7 @@ static void RulesSave(const CG::FModel& Proto)
 			"a nine-number row: its nine read, the things brought at their defaults");
 		std::map<std::string, std::string> Out;
 		O.Save(Out);
-		CHECKV(Out["knitters"] == "3,4,26,1,32,1,25,26,2,0,-1,-1", "... and written back as twelve (%s)", Out["knitters"].c_str());
+		CHECKV(Out["knitters"] == "3,4,26,1,32,1,25,26,2,0,-1,-1,0,-1,0", "... and written back as fifteen (%s)", Out["knitters"].c_str());
 		// a nine-number row of a day he left mid-meeting: he goes on from the next round, and it plays on with the things brought
 		std::map<std::string, std::string> Mid;
 		const int Day = NextMeeting(O, Knit, 40);
@@ -1297,9 +1300,14 @@ static void DataCollection(const CG::FModel& Proto)
 		{
 			Given.push_back(V["deed"]["stamp"].Str);
 		}
+		// (the month's occasion won: the anglers' contest, circles-deeper)
+		if (!V["occasion"]["stamp"].Str.empty())
+		{
+			Given.push_back(V["occasion"]["stamp"].Str);
+		}
 	}
 	std::set<std::string> A(Coll->Pieces.begin(), Coll->Pieces.end()), B(Given.begin(), Given.end());
-	CHECKV(Set == "circles" && Coll->Pieces.size() == 10 && A == B && A.size() == 10, "ten pieces, and each is a stamp the game gives (%zu pieces, %zu given)", Coll->Pieces.size(), B.size());
+	CHECKV(Set == "circles" && Coll->Pieces.size() == 11 && A == B && A.size() == 11, "eleven pieces, and each is a stamp the game gives (%zu pieces, %zu given)", Coll->Pieces.size(), B.size());
 	CHECKV(Coll->Reward.Any() && Coll->Reward.Pay == 120 && X["rewards"]["circles"]["pay"].I(0) == 120, "it pays 120 roubles (%d; x_circles.json %d)", Coll->Reward.Pay,
 		X["rewards"]["circles"]["pay"].I(0));
 	// played: a hero at every circle and its deeds, stamp by stamp as Handle gives them; paid once, at the last
@@ -1351,8 +1359,20 @@ static void DataCollection(const CG::FModel& Proto)
 			}
 		}
 	}
-	CHECKV(Stamps == 10 && Paid == 1 && Pay == 120 && City.IsRewarded("circles") && City.CountStamps("circles") == 10,
-		"eight weeks at every meeting, a deed at each that has one: ten stamps, paid once, 120 roubles (day %d)", PaidAt);
+	// the eleventh: the anglers' contest won (no contest played here: Handle gives its stamp on the first win)
+	const bool bTenUnpaid = Stamps == 10 && Paid == 0 && City.CountStamps("circles") == 10;
+	Stamps += City.GiveStamp(Set + "/anglers_contest") ? 1 : 0;
+	for (const LyudCity::FCollection* P : City.TakeRewards(60))
+	{
+		if (P->Id == "circles")
+		{
+			Paid++;
+			PaidAt = 60;
+			Pay += P->Reward.Pay;
+		}
+	}
+	CHECKV(bTenUnpaid && Stamps == 11 && Paid == 1 && Pay == 120 && City.IsRewarded("circles") && City.CountStamps("circles") == 11,
+		"eight weeks at every meeting, a deed at each that has one: ten stamps, nothing paid; the contest's eleventh pays 120 roubles once (day %d)", PaidAt);
 	// over a save: not again
 	std::map<std::string, std::string> S;
 	City.SaveState(S);
@@ -1384,7 +1404,7 @@ static void DataCollection(const CG::FModel& Proto)
 	{
 		Late += P->Id == "circles" ? 1 : 0;
 	}
-	CHECKV(Early == 0 && Late == 1, "nine stamps of ten pay nothing; the tenth pays");
+	CHECKV(Early == 0 && Late == 1, "ten stamps of eleven pay nothing; the eleventh pays");
 }
 
 static void Data(const CG::FModel& Proto)

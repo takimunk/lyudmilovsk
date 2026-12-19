@@ -1,0 +1,19 @@
+{
+ "id": "chess_piece",
+ "kind": "sfx",
+ "file": "audio/sfx/city/chess_piece_03.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "chess",
+ "seed": 8203,
+ "seconds": 1.3,
+ "sha256": "a5f5019fd8db6d695d260159437a61e0b656e69ec0ac7809b1e4e433f5efaa20",
+ "loop": false,
+ "levels": {
+  "peak_db": -7.0,
+  "rms_db": -39.67,
+  "active_rms_db": -28.6,
+  "dc": 1e-05
+ },
+ "replaces": "stand-in sail_block_click",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

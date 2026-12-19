@@ -321,8 +321,7 @@ Tests:
 
 | Command | What |
 |---|---|
-| `tools/funfairsim/run.sh` | all of the four below, then `weekend_fair.py --check` and `wfair_check.py --check` (a few seconds) |
-| `python3 tools/town/wfair_check.py --check` | the fair's week (Friday's set-up, Saturday, Sunday, Monday) by `StreetLifeModel.h`'s rules against the crew's duties, the things' hours and staff, the dated lines, the quests' stages and dev blocks |
+| `tools/funfairsim/run.sh` | all of the four below, then `weekend_fair.py --check` (a few seconds) |
 | `tools/funfairsim/run.sh model` | the rides' model: cycles, rest, fly-out, the boats, the hero's pumping |
 | `tools/funfairsim/run.sh clock` | `funfair.json`'s rides over whole cycles at the game's start, 8 days and 10 years on: no NaN, no jump across the cycle's wrap, every seat back on its spot at each stand |
 | `tools/funfairsim/run.sh calendar` | `StreetLifeModel.h`'s conditions every 5 minutes of 2026-2028 (the New Year weekend too), a frost, a day of rain, a shower |
@@ -334,6 +333,8 @@ Tests:
 The people's riders follow the game's rule for a go (`FWorld::CycleGoes`): a ride decides while it stands, so a go begun is
 ridden to its end though the hour strikes, and a ride shut while it stands (a shower) stays at rest the next run: its riders
 get off instead of sitting through a go that never comes.
+
+Tests: `tools/funfairsim` (the rides' model; it also runs `python3 tools/town/wfair_check.py --check`: the fair's week (Friday's set-up, Saturday, Sunday, Monday) by StreetLifeModel.h's rules against the crew's duties, the things' hours and staff, the dated lines and the lights' stamp, the quest's stages and dev blocks, the collections, the goods and their icons, the words in three languages, the dev points on the paving before their things, and the paper's numbers), `tools/peoplesim/run.sh wfair` (the real town through a Friday set-up, a Saturday, a Saturday with a friend's orders: by the booth, at his side, seat 1 of each ride boarded only while it stands, beside him at the table; and a Wednesday; the photo board's posers too), `tools/mannersim/run.sh fair` (the crew's manners and the closing firework; also part of the full run), `tools/mannersim/run.sh friends` (the fair's invitations, counting and save), `tools/photosim/run.sh` (the fair's stamps), `tools/questsim/run.sh` (the photo quest), `tools/streetsim/run.sh` (the conditions, the firework's hours, weather and holidays).
 
 ## In the town
 
@@ -402,7 +403,15 @@ It writes `Saved/WeekendFair/report.md` with the pictures as jpgs beside it (exi
 
 ## Open
 
-- Residents waiting for a ride line up before its gate three abreast, and step from the gate straight onto their seats.
+- Residents waiting for a ride all stand on the gate's one spot, and step from the gate straight onto their seats.
+- The crew's duty is kept only while `wfair_open` holds (`FWorld::DutyNow` skips a duty whose activity's condition is off):
+  in a shower they leave the tents and come back after it (`peoplesim wfair_edges` prints it).
+- A hero seated on a ride that is shut during its stand (a shower) sits until he presses Space (the fare comes back), with no
+  word that the go is off.
+- A game saved aboard before the go began loads with the hero ashore and the fare spent.
+- The organ grinder's act plays no tune of its own (the loop is the music).
+- Nobody of the town sits at the long table; the watch acts have no resident counterpart (their snack spots and queues are as before).
+
 - The crew's duty runs by the clock, not by `wfair_open`: in a shower they stay at closed tents.
 - The organ grinder's act plays no tune of its own (the loop is the music; the act's one-shot is `music_box`). He does not
   turn a crank: no gesture of the game does a crank's circle (the nearest, `water`, is a slow sweep), so he sways to the
@@ -414,8 +423,6 @@ It writes `Saved/WeekendFair/report.md` with the pictures as jpgs beside it (exi
   wait at the gate and ride the next go; if he walks off without boarding they may ride one go alone. Boat 0 swings only
   while he pumps it, so a friend left in it sits still. A shower that shuts the fair at their hour calls the day off
   without a word. A load during the fair forgets it (the bond has counted it if they had met).
-- A hero seated on a ride that is shut during its stand (a shower) sits until he presses Space (the fare comes back), with no
-  word that the go is off.
 - The hoopla's barker stands at the booth's open front corner like the cans' (no animation of throwing rings for residents playing).
 - Every tent's buyer carries a candy apple (the tents are one place kind, `wfair_stall`: the tea and the balloon tents' too);
   residents never carry a balloon, a pinwheel or a lantern (no free prop bit, and the props are one mesh each).

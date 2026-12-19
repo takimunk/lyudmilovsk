@@ -27,6 +27,7 @@ import os
 import random
 
 import interior_kit as kit
+import dress_kit as dk
 import _homekit as hk
 from citykit import box, prism, DOOR_W, DOOR_H
 import furn_int3 as fu
@@ -1068,6 +1069,39 @@ def _arcade(B):
         kit.pendant(B, x, y, 3.2, drop=0.3, kind="opal")
 
 
+def _lobby_dress(B, a, b, name):
+    """The season in a core lobby (docs/city_dress.md): on rain days the floor inside the door is trodden wet and an
+    umbrella dries open in the free middle; in winter a sledge leans on the west wall past the mailboxes and a pair of
+    felt boots waits under it."""
+    xl = XS[a] + 0.15
+    xm = (XS[a] + XS[b]) / 2
+    yfm = yf(xm) + 2.8
+    yy = yfm + 2.4
+    xd = (XS[a] + XS[a + 1]) / 2
+    yw = math.degrees(_th(xm))
+    with B.dress(name + "_rain", weather=("rain", "wet")):
+        dk.floor_wet(B, xd, yf(xd) + 2.8 + 0.8, 0.0, yw, w=1.0, d=1.2, seed=int(name[-1]))
+        dk.umbrella_open(B, xm + 0.8, yfm + 1.6, 0.0, 30 + 40 * int(name[-1]), seed=int(name[-1]))
+    with B.dress(name + "_winter", months=(12, 1, 2), weather_not=("rain",)):
+        dk.sledge(B, xl, yy + 1.7, 0.0, 90.0)
+        dk.boots(B, xl + 0.6, yy + 1.7, 0.0, 90.0, kind="felt", seed=int(name[-1]))
+
+
+def _arcade_dress(B):
+    """The arcade on a rain day: the paving dark where the rain blows in under the overhang, umbrellas drying open
+    beside the benches (winter is in the lobbies: _lobby_dress)."""
+    def at(x, d):
+        return x, yf(x) + d, math.degrees(_th(x))
+    with B.dress("arcade_rain", weather=("rain", "wet")):
+        for fx in (-30.0, -14.5, 2.5, 13.5, 33.0):
+            x, y, a = at(fx, 0.7)
+            dk.floor_wet(B, x, y, 0.0, a, w=1.6, d=1.0, seed=int(fx))
+    with B.dress("arcade_umbrellas", weather=("rain",)):
+        for k, bx in enumerate((-3.8 + 1.45, 8.6 - 1.45, 28.2 + 1.45)):    # beside the benches, clear of the piers
+            x, y, a = at(bx, 1.5)
+            dk.umbrella_open(B, x, y, 0.0, a + 30 + 70 * k, seed=10 + k)
+
+
 def _bakery2(S):
     B = S.B
     _dado(S, "CT_TileWhite", "CT_PlasterRed", zh=1.15)
@@ -1504,6 +1538,7 @@ def furnish(B, rnd):
         elif name.startswith("core"):
             _lobby(B, rnd, a, b, name)
             _lobby2(B, a, b, name)
+            _lobby_dress(B, a, b, name)
         elif name == "passage":
             _passage(B, a, b)
     if os.environ.get("KITCHECK"):
@@ -1677,6 +1712,7 @@ def build(B):
                 fwin(B, F, 0.2, L - 0.2, 0.45 if not core else 0.7, 3.05 if not core else 2.8, kind=kind, cols=2 if L > 2 else 1, rows=1, frame=0.05, inset=0.15)
     furnish(B, random.Random(1960))
     _arcade(B)
+    _arcade_dress(B)
     _alley(B)
     # partitions between units (the passage sides are blue tile)
     bounds = sorted({a for a, b, _ in UNITS} | {b for a, b, _ in UNITS})

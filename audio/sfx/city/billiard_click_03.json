@@ -1,0 +1,19 @@
+{
+ "id": "billiard_click",
+ "kind": "sfx",
+ "file": "audio/sfx/city/billiard_click_03.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "billiard",
+ "seed": 8183,
+ "seconds": 2.0,
+ "sha256": "cdef63c90ff957e9cec185b2cd85313c47af37b29b6f47ec12ef654befd29084",
+ "loop": false,
+ "levels": {
+  "peak_db": -5.0,
+  "rms_db": -42.2,
+  "active_rms_db": -34.68,
+  "dc": 0.0
+ },
+ "replaces": "stand-in rest_clink",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}

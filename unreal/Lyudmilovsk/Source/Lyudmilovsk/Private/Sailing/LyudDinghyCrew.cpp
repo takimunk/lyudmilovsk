@@ -2,6 +2,9 @@
 // sailing clips by the boat's state (docs/yacht_school.md "Clips"), the hands on the real tiller extension and sheet,
 // a life jacket on the chest. The boat owns these bodies while they sail: the life does not draw the person meanwhile.
 #include "LyudDinghyImpl.h"
+#include "Rendering/SkeletalMeshRenderData.h"
+#include "Rendering/SkeletalMeshLODRenderData.h"
+#include "Engine/SkeletalMesh.h"
 
 #include "Animation/AnimSequence.h"
 #include "AnimationRuntime.h"
@@ -206,6 +209,66 @@ namespace LyudSailKit
 		}
 	}
 
+	// The chest as modelled at rest, in the mesh's frame: the box of the vertices skinned mostly to the chest joints
+	// (spine_02 and up). Measured once per mesh; false where the mesh keeps no vertices for the CPU (a cooked build
+	// without CPU access: the jacket then goes by the body's scale).
+	bool ChestBox(USkeletalMesh* Mesh, FBox& Out)
+	{
+		static TMap<TWeakObjectPtr<USkeletalMesh>, FBox> Known;
+		if (const FBox* B = Known.Find(Mesh))
+		{
+			Out = *B;
+			return B->IsValid != 0;
+		}
+		FBox Box(ForceInit);
+		const FSkeletalMeshRenderData* RD = Mesh ? Mesh->GetResourceForRendering() : nullptr;
+		if (RD && RD->LODRenderData.Num() > 0)
+		{
+			const FSkeletalMeshLODRenderData& LOD = RD->LODRenderData[0];
+			const FPositionVertexBuffer& Pos = LOD.StaticVertexBuffers.PositionVertexBuffer;
+			const FSkinWeightVertexBuffer& Weights = LOD.SkinWeightVertexBuffer;
+			const FReferenceSkeleton& Ref = Mesh->GetRefSkeleton();
+			if (Pos.GetAllowCPUAccess() && Pos.GetVertexData() && Weights.GetNeedsCPUAccess() && Weights.GetNumVertices() == Pos.GetNumVertices())
+			{
+				TBitArray<> IsChest(false, Ref.GetNum());
+				for (int32 BoneIx = 0; BoneIx < Ref.GetNum(); BoneIx++)
+				{
+					const FString BoneName = Ref.GetBoneName(BoneIx).ToString();
+					IsChest[BoneIx] = BoneName.StartsWith(TEXT("spine_")) && BoneName != TEXT("spine_01");
+				}
+				const uint32 MaxInfl = Weights.GetMaxBoneInfluences();
+				for (const FSkelMeshRenderSection& Sec : LOD.RenderSections)
+				{
+					for (uint32 V = Sec.BaseVertexIndex; V < Sec.BaseVertexIndex + Sec.NumVertices && V < Pos.GetNumVertices(); V++)
+					{
+						uint32 Sum = 0, All = 0;
+						for (uint32 K = 0; K < MaxInfl; K++)
+						{
+							const uint32 Wt = Weights.GetBoneWeight(V, K);
+							const uint32 Local = Weights.GetBoneIndex(V, K);
+							All += Wt;
+							if (Wt > 0 && Sec.BoneMap.IsValidIndex((int32)Local) && IsChest.IsValidIndex(Sec.BoneMap[Local]) && IsChest[Sec.BoneMap[Local]])
+							{
+								Sum += Wt;
+							}
+						}
+						if (All > 0 && Sum * 10 >= All * 7)
+						{
+							Box += FVector(Pos.VertexPosition(V));
+						}
+					}
+				}
+			}
+		}
+		if (Box.IsValid && (Box.GetSize().X < 12.0 || Box.GetSize().Y < 8.0))
+		{
+			Box = FBox(ForceInit);       // a few stray vertices are not a chest
+		}
+		Known.Add(Mesh, Box);
+		Out = Box;
+		return Box.IsValid != 0;
+	}
+
 	UStaticMeshComponent* PutJacketOn(ANpcBody* Body)
 	{
 		if (!Body || !Body->Mesh || !Body->Mesh->GetSkeletalMeshAsset())
@@ -234,9 +297,24 @@ namespace LyudSailKit
 		Body->AddInstanceComponent(C);
 		// modelled in the body's rest frame about the chest joint: the bone's rest turn is taken back out; a smaller
 		// person is the same skeleton made smaller, so the jacket is scaled to them
-		const FQuat Rest = FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref, Bone).GetRotation();
-		C->SetRelativeLocationAndRotation(FVector::ZeroVector, Rest.Inverse());
-		C->SetRelativeScale3D(FVector(Body->GetBodyScale()));
+		const FTransform RestT = FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref, Bone);
+		const FQuat Rest = RestT.GetRotation();
+		// fitted to this body (seen in the engine: the cast's children are their own stocky meshes in thick clothes, and
+		// a jacket sized by leg length or by the shoulder joints hung behind the back as a small box): round the chest
+		// as it is modelled at rest (the jacket is cut for a chest 38 cm wide and 26 deep)
+		float Scale = Body->GetBodyScale();
+		FVector Shift = FVector::ZeroVector;
+		FBox Chest3;
+		if (ChestBox(Body->Mesh->GetSkeletalMeshAsset(), Chest3))
+		{
+			const FVector Size = Chest3.GetSize(), Mid = Chest3.GetCenter(), At = RestT.GetLocation();
+			Scale = FMath::Clamp(1.04f * FMath::Max((float)Size.X / 38.f, (float)Size.Y / 25.6f), 0.7f, 1.6f);
+			Shift = FVector(FMath::Clamp(Mid.X - At.X, -10.0, 10.0), FMath::Clamp(Mid.Y - At.Y, -15.0, 15.0), FMath::Clamp(Mid.Z - At.Z + 7.0 * Scale, -15.0, 15.0));
+			UE_LOG(LogTemp, Log, TEXT("SAIL jacket on %s: chest %.0f x %.0f cm, scale %.2f (legs say %.2f), shift (%.0f %.0f %.0f) cm"),
+				*Body->GetName(), Size.X, Size.Y, Scale, Body->GetBodyScale(), Shift.X, Shift.Y, Shift.Z);
+		}
+		C->SetRelativeLocationAndRotation(Rest.UnrotateVector(Shift), Rest.Inverse());
+		C->SetRelativeScale3D(FVector(Scale));
 		return C;
 	}
 }
@@ -564,6 +642,7 @@ void ALyudDinghy::FImpl::CrewTick(ALyudDinghy& D, float DeltaTime)
 			default:
 				break;
 			}
+			bool bOwnPhase = false;
 			if (Next == EPlay::Sit)
 			{
 				// the three hiking loops share an 8 s phase: one melts into the next where it is
@@ -572,6 +651,9 @@ void ALyudDinghy::FImpl::CrewTick(ALyudDinghy& D, float DeltaTime)
 				bLoop = true;
 				Blend = bFamily ? 0.6f : (C.Play == EPlay::Sit ? 0.7f : 0.25f);
 				StartAt = bFamily ? Anim->CurrentClipPhase() * 8.f : 0.f;
+				// (not out of a crossing: the tacks end as the new side's loop starts, sail_clips_boat.py, the hand-over they
+				// were made for; a boat tacks on its own time anyway)
+				bOwnPhase = !bFamily && C.Play != EPlay::Cross;
 			}
 			UAnimSequence* Seq = LyudSailKit::Clip(Name);
 			C.bSailClips = Seq != nullptr;
@@ -580,6 +662,12 @@ void ALyudDinghy::FImpl::CrewTick(ALyudDinghy& D, float DeltaTime)
 				Seq = DinghySeatedStandIn();
 				bLoop = true;
 				StartAt = 0.f;
+			}
+			if (Seq && bOwnPhase && Seq->GetPlayLength() > 0.f)
+			{
+				// a seated loop taken up afresh starts at this sailor's own point in it, not its first frame: a fleet's
+				// boats put out together (a race start, the school's line) sat, trimmed and bailed in step, frame for frame
+				StartAt = FMath::Frac(float(GetTypeHash(C.Key) % 997u) * 0.618034f + 0.37f * float(Slot)) * Seq->GetPlayLength();
 			}
 			if (Seq)
 			{
@@ -620,8 +708,9 @@ void ALyudDinghy::FImpl::CrewTick(ALyudDinghy& D, float DeltaTime)
 		Body->SetActorRelativeLocation(C.Rel);
 		Body->SetActorRelativeRotation(FRotator(0.f, Yaw, 0.f));
 
-		// the hands on the gear while they sit (the crossing and the capsize clips carry the hands themselves)
-		const bool bHands = bNear && Slot == 0 && C.bSailClips && C.Play == EPlay::Sit && C.Level != 3 && C.Level != 4;
+		// the hands on the gear while they sit (the crossing and the capsize clips carry the hands themselves): the helm's on
+		// the extension and the mainsheet, the cadet crew's on the jib sheet
+		const bool bHands = bNear && (Slot == 0 || BuiltClass == 1) && C.bSailClips && C.Play == EPlay::Sit && C.Level != 3 && C.Level != 4;
 		C.HandWeight = FMath::FInterpConstantTo(C.HandWeight, bHands ? 1.f : 0.f, DeltaTime, 4.f);
 		if (bNear && C.HandWeight > 0.001f)
 		{
@@ -671,6 +760,30 @@ void ALyudDinghy::FImpl::CrewHands(ALyudDinghy& D, int32 Slot, ULyudBodyAnimInst
 	P.HeadUp = 0.f;
 	P.Feet[0].Weight = 0.f;
 	P.Feet[1].Weight = 0.f;
+	if (Slot == 1)
+	{
+		// the cadet's crew: both hands on the jib sheet where the Crew_Jib clip has them at its first frame (port: the
+		// forward hand the left, the tail in the right; mirrored to starboard), the rope running to them from the lee
+		// fairlead as MoveParts draws it
+		const int32 ForeIdx = C.Side < 0 ? 0 : 1;
+		// (the rope's way as drawn: from the lead through both fists, MoveParts)
+		const FVector TailAt = LyudSailKit::CrewJibHand(Def, C.Side, true);
+		const FVector Along = (TailAt - LyudSailKit::CrewJibLead(Def, -C.Side)).GetSafeNormal(1e-3f, FVector::UpVector);
+		for (int32 Tail = 0; Tail < 2; ++Tail)
+		{
+			const bool bTail = Tail == 1;
+			FBikeRiderPose::FHand& H = P.Hands[bTail ? 1 - ForeIdx : ForeIdx];
+			H.Grip = Point(LyudSailKit::CrewJibHand(Def, C.Side, bTail));
+			H.Axis = Way(Along);
+			H.Radius = 0.5f;
+			H.PalmNormal = Way(FromClip(LyudSailKit::CrewJibPalm(bTail)));
+			H.FingerDir = Way(FromClip(LyudSailKit::CrewJibFingers(bTail)));
+			H.Weight = C.HandWeight;
+			H.Close = 1.f;
+		}
+		Anim->SetBikeRider(P);
+		return;
+	}
 	// on the port deck the tiller is in the right hand (the aft one) and the sheet in the left; mirrored to starboard
 	const int32 TillerIdx = C.Side < 0 ? 1 : 0;
 	const int32 SheetIdx = 1 - TillerIdx;

@@ -111,6 +111,10 @@ private:
 		bool bPosed = false;
 		/** The chain swing's chairs were still swinging at the last pose (one more brings them to rest). */
 		bool bSwaying = false;
+		/** The chain swing's sums that hold for every chair: the trail's radius (m, a constant of the ride) and the fly-out
+		 *  angle at the speed FlyV (asked for each chair of a pose and each rider: worked out once per speed). */
+		double TrailRadius = 0.0;
+		mutable double FlyV = -1.0, FlyRad = 0.0;
 		/** It stood at the last tick (a stand begun after a go: its operator waves the next riders in). */
 		bool bStood = true;
 		/** The chain swing's drive and chains: loops on the crown while it turns within earshot, pitched and faded by the
@@ -119,10 +123,6 @@ private:
 		/** The boats: each one's angle and way at its last pose (a creak where a swing turns back); sized at the build. */
 		TArray<float> CreakDeg;
 		TArray<int8> CreakDir;
-		/** The chain swing's sums that hold for every chair: the trail's radius (m, a constant of the ride) and the fly-out
-		 *  angle at the speed FlyV (asked for each chair of a pose and each rider: worked out once per speed). */
-		double TrailRadius = 0.0;
-		mutable double FlyV = -1.0, FlyRad = 0.0;
 	};
 	TArray<FRide> Rides;
 	FString CondOut, CondOpen, CondEve;

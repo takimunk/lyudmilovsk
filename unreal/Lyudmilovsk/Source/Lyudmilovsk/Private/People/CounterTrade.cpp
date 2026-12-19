@@ -262,17 +262,20 @@ void ULyudCounterTradeSubsystem::Tick(float)
 	{
 		ULyudFishingState* State = ULyudFishingState::Get(this);
 		FText Said;
+		bool bFishTaken = false;      // the catch changed hands (not "no money"): the seller's hand goes out for it
 		if (State && Deal == EFishDeal::Sell)
 		{
 			if (const int32 Got = State->SellAll(this); Got > 0)
 			{
 				Said = LyudText::Get(TEXT("ui.shop.sold_fish"), { FStringFormatArg(Got) });
+				bFishTaken = true;
 			}
 		}
 		else if (State && Deal == EFishDeal::Cook)
 		{
 			const FName Fish = State->BiggestHeld(this);
-			Said = State->Cook(this, Fish, Counters[Best].CookFee)
+			bFishTaken = State->Cook(this, Fish, Counters[Best].CookFee);
+			Said = bFishTaken
 				? LyudText::Get(TEXT("ui.shop.cooking_fish"), { FStringFormatArg(ULyudInventory::ItemName(Fish).ToString()) })
 				: LyudText::Get(TEXT("ui.shop.nomoney"));
 		}
@@ -282,6 +285,13 @@ void ULyudCounterTradeSubsystem::Tick(float)
 			PromptedKey.Counter = -2;
 			SoldUntil = World->GetTimeSeconds() + 2.5;
 			UI->SetPrompt(this, Said);
+			// the seller takes the catch from him: a hand out toward his, palm up (was: the fish changed hands with the
+			// seller standing as before, not a move of theirs)
+			const UPeopleLifeSubsystem* People = bFishTaken ? UPeopleLifeSubsystem::Get(this) : nullptr;
+			if (ANpcBody* Seller = People && CachePerson.IsValidIndex(Best) ? Cast<ANpcBody>(People->GetShownBody(CachePerson[Best])) : nullptr)
+			{
+				Seller->ReachToward(Pawn->GetActorLocation(), 1.2f);
+			}
 		}
 	}
 	if (Best >= 0 && PC->WasInputKeyJustPressed(EKeys::T))

@@ -30,6 +30,18 @@ namespace LyudFriendsTalkImpl
 	/** They stay where they are for this long after the last look (the life's seconds; let go when the talk ends). */
 	constexpr float HoldSeconds = 120.f;
 	constexpr float LookEvery = 0.25f;
+
+	/** The one he talks with looks at him: given every frame of the talk (a look lasts one anim update of the body: given
+	 *  four times a second it held a frame in four, the head going back to its wander between). */
+	void LookAtHero(const UObject* Context, int32 Person)
+	{
+		const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(Context);
+		const APawn* Hero = UGameplayStatics::GetPlayerPawn(Context, 0);
+		if (ANpcBody* Body = Life && Hero && Person >= 0 ? Cast<ANpcBody>(Life->GetShownBody(Person)) : nullptr)
+		{
+			Body->LookAtPoint(Hero->GetActorLocation() + FVector(0, 0, 60), 0.5f);
+		}
+	}
 	/** A quest's own lines for a resident shown before the talk: this many at most. */
 	constexpr int32 MaxOpeners = 8;
 
@@ -343,6 +355,7 @@ bool ULyudFriends::TalkKeep(float DeltaTime)
 	TalkHold -= DeltaTime;
 	if (TalkHold > 0.f)
 	{
+		LyudFriendsTalkImpl::LookAtHero(this, TalkPerson);
 		return true;
 	}
 	TalkHold = LyudFriendsTalkImpl::LookEvery;
@@ -365,9 +378,22 @@ bool ULyudFriends::TalkKeep(float DeltaTime)
 	{
 		return false;
 	}
+	// stopped on their way for the word (HoldWalk keeps the yaw they walked with): turned to him, not talking over a shoulder
+	// with only the head round (the body turns smoothly to it, ANpcBody::Drive); the way's next point turns them back after.
+	// (on foot: one on their way to take their bike, Bike set but nothing done with it yet, is the life's on foot too)
+	LyudPeople::FPerson& Held = S->People[(size_t)TalkPerson];
+	if (Held.State == LyudPeople::EState::Going && Held.HoldFor > 0.f && Held.BikeMode == 0 && Held.BikeAct == LyudPeople::EBikeAct::None)
+	{
+		const FVector HeroAt = Hero->GetActorLocation();
+		const FVector2D ToHero((float)(HeroAt.X * 0.01) - Held.Pos.X, (float)(HeroAt.Y * 0.01) - Held.Pos.Y);
+		if (ToHero.SizeSquared() > 0.04f)
+		{
+			Held.Yaw = FMath::RadiansToDegrees(FMath::Atan2((float)ToHero.Y, (float)ToHero.X));
+		}
+	}
 	if (ANpcBody* Body = Cast<ANpcBody>(Info.Actor.Get()))
 	{
-		Body->LookAtPoint(Hero->GetActorLocation() + FVector(0, 0, 60), LyudFriendsTalkImpl::LookEvery * 4.f);
+		Body->LookAtPoint(Hero->GetActorLocation() + FVector(0, 0, 60), 0.5f);
 	}
 	return true;
 }

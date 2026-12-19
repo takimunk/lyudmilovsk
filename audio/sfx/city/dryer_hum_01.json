@@ -1,0 +1,19 @@
+{
+ "id": "dryer_hum",
+ "kind": "sfx",
+ "file": "audio/sfx/city/dryer_hum_01.wav",
+ "generator": "tools/town_sounds.py",
+ "recipe": "dryer",
+ "seed": 8321,
+ "seconds": 5.0,
+ "sha256": "3cda290970d2353da4fd96313a72b422aa2c95c3441d2cf992741d80ff1f4cda",
+ "loop": false,
+ "levels": {
+  "peak_db": -9.0,
+  "rms_db": -22.38,
+  "active_rms_db": -22.11,
+  "dc": 0.0
+ },
+ "replaces": "stand-in lift_hum",
+ "license": "Procedural (tools/town_sounds.py); released by the project under CC BY 4.0."
+}
