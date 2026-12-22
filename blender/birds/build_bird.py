@@ -2770,6 +2770,11 @@ def _depths(R, H, b, pts):
             dep[j] = -1.0
             continue
         n = np.array(hit[1]) * sg
+        out_n = np.dot(x - np.array(hit[0]), n) > 0
+        if out_n and hit[3] > BODY_COL["tol"] * 4:   # clearly outside by the nearest face: no rays
+            dep[j] = -hit[3]
+            nor[j] = n
+            continue
         xv = mathutils.Vector(x)
         # inside: an odd number of skin crossings straight up and straight down (the anim check's test; the nearest
         # face's normal misjudges points by a crease)
@@ -2791,7 +2796,27 @@ def _subtree(root):
     return out
 
 
+def _bisect(apply, metric, hi, tol, steps=9):
+    """The smallest amount in [0, hi] whose metric is <= tol (apply(amount) poses it); continuous in the pose, so a
+    clip that runs into the body comes out of it smoothly instead of flicking between fixes."""
+    if metric(apply(hi)) > tol:   # can't clear it within hi: all of hi (hi itself follows the need, so no jumps)
+        return hi
+    lo = 0.0
+    for _ in range(steps):
+        mid = 0.5 * (lo + hi)
+        if metric(apply(mid)) <= tol:
+            hi = mid
+        else:
+            lo = mid
+    apply(hi)
+    return hi
+
+
 def body_collide(R, H, D, P=None):
+    """Two passes, each a single continuous amount along a direction that is itself a weighted mean (no jumps when
+    another point becomes the deepest): 1) the whole wing shifted off the skin along the pressed-in points' normals
+    (or the tail turned up about its base) for points near the feather roots; 2) each feather turned about its root,
+    away from the skin, for what lies further out."""
     if not BODY_COL.get("on"):
         return
     BODY_COL["P"] = P or {}
@@ -2800,75 +2825,68 @@ def body_collide(R, H, D, P=None):
     samples, allowed_all = BODY_COL["samples"], BODY_COL["allowed"]
     if "groups" not in BODY_COL:
         BODY_COL["groups"] = []
-        for root in ("humerus.L", "humerus.R", "tail"):
+        # (not the tail: its central feathers sit between the tail coverts in the rump, and every attempt to keep them
+        # out flicked them from frame to frame; a few mm of tail root in the rump is hidden by the coverts)
+        for root in ("humerus.L", "humerus.R"):
             sub = _subtree(root)
             BODY_COL["groups"].append((root, sub, [b for b in samples if b in sub]))
     blen = {b: np.linalg.norm(BONES[b][1] - BONES[b][0]) for b in samples}
     near = {b: np.linalg.norm(samples[b] - BONES[b][0], axis=1) <= 0.25 * blen[b] for b in samples}
-    # 1) the whole wing (about the shoulder) or the whole tail (about its base) where feathers are pushed in at their
-    # roots: the wrist of a folded wing pressed into the breast under a head turned back, the tail into the rump
-    for root, sub, leaves in BODY_COL["groups"]:
+    BODY_COL["h_rest"] = {r: H[r].copy() for r, _s, _l in BODY_COL["groups"]}
+    for root, sub, leaves in BODY_COL["groups"] * 3:   # (three rounds: the direction is found again each time)
         if not leaves:
             continue
-        for _ in range(10):
-            got = [(b, *_depths(R, H, b, samples[b])) for b in leaves]
-            exs = [np.where(near[b], dep - allowed_all[b], -1.0) for b, dep, _n, _p in got]
-            m = [float(e.max()) for e in exs]
-            gi = int(np.argmax(m))
-            if m[gi] <= tol:
-                break
-            b, dep, nor, posed = got[gi]
-            k = int(np.argmax(exs[gi]))
-            v = posed[k] - H[root]
-            ax = np.cross(v, nor[k])
+        got = [(b, *_depths(R, H, b, samples[b])) for b in leaves]
+        acc, lev, wsum, m0 = np.zeros(3), np.zeros(3), 0.0, -1.0
+        for b, dep, nor, posed in got:
+            e = np.where(near[b], dep - allowed_all[b], -1.0)
+            m0 = max(m0, float(e.max()))
+            w_ = np.clip(e - tol * 0.5, 0.0, None)
+            acc += (w_[:, None] * nor).sum(axis=0)
+            lev += (w_[:, None] * (posed - H[root])).sum(axis=0)
+            wsum += float(w_.sum())
+        if m0 <= tol or wsum <= 0 or np.linalg.norm(acc) < 1e-12:
+            continue
+        dirn = nrm(acc)
+        old = {x: (R[x].copy(), H[x].copy()) for x in sub}
+        o = H[root].copy()
+        if root == "tail":
+            ax = np.cross(lev / wsum, dirn)
             if np.linalg.norm(ax) < 1e-9:
-                break
-            Q = rot_axis(ax, math.asin(min(0.3, (m[gi] + tol) / np.linalg.norm(v))) * 1.15)
-            old = {x: (R[x].copy(), H[x].copy()) for x in sub}
-            o = H[root].copy()
+                continue
 
-            def worst():   # near the roots, and nothing further out worse than it was
-                w_ = []
-                for bb in leaves:
-                    e_ = _depths(R, H, bb, samples[bb])[0] - allowed_all[bb]
-                    w_.append(max(float(np.max(np.where(near[bb], e_, -1.0))), float(np.max(e_)) - all0))
-                return max(w_)
-            all0 = max(max(float(np.max(d_ - allowed_all[bb])) for bb, d_, _n, _p in got), tol)
-            # turned away about its base, or (better where turning drives the far end in: a folded wing reaches both
-            # sides of the shoulder) shifted out along the skin's normal: the wing held a few mm off the fluffed body
-            for x in sub:
-                R[x] = Q @ R[x]
-                H[x] = o + Q @ (H[x] - o)
-            mA = worst()
-            stA = {x: (R[x].copy(), H[x].copy()) for x in sub}
-            for x in sub:
-                R[x], H[x] = old[x]
-            # the push: every pressed-in point's normal, by how deep it is
-            acc = np.zeros(3)
-            for (bb, _d, nn, _p), e in zip(got, exs):
-                w_ = np.clip(e - tol, 0.0, None)
-                acc += (w_[:, None] * nn).sum(axis=0)
-            Tn = nrm(acc if np.linalg.norm(acc) > 1e-12 else nor[k]) * (m[gi] + tol)
-            best = (mA, stA)
-            for sc in (1.1, 1.8, 3.0):
+            def apply(a, ax=ax):
+                Q = rot_axis(ax, a)
                 for x in sub:
-                    H[x] = old[x][1] + Tn * sc
-                mT = worst()
-                if mT < best[0]:
-                    best = (mT, {x: (R[x].copy(), H[x].copy()) for x in sub})
-            m2 = best[0]
-            for x in sub:
-                R[x], H[x] = best[1][x]
-            if m2 >= m[gi] - 1e-7:
+                    R[x] = Q @ old[x][0]
+                    H[x] = o + Q @ (old[x][1] - o)
+                return a
+            hi = 0.5
+        else:
+            def apply(a):
                 for x in sub:
-                    R[x], H[x] = old[x]
-                break
+                    R[x], H[x] = old[x][0], old[x][1] + dirn * a
+                return a
+            # (at most 4% of the bird's length in all: further off, a wing held away from the body reads worse than
+            # a wrist sunk in the fluffed breast)
+            hi = min(m0 * 3.0 + tol, max(0.0, 0.04 * SP["lengthCm"] / 100 / S - float(np.linalg.norm(H[root] - BODY_COL["h_rest"][root]))))
+
+        # only what is near trouble now can be in trouble after a move this small
+        cand = {}
+        for b, dep, _n, _p in got:
+            e = dep - allowed_all[b]
+            keep = near[b] & (e > (-(hi + 4 * tol) if root != "tail" else -1e9))
+            if keep.any():
+                cand[b] = keep
+
+        def metric(_):
+            return max(float(np.max(_depths(R, H, bb, samples[bb][k])[0] - allowed_all[bb][k])) for bb, k in cand.items())
+        _bisect(apply, metric, hi, tol)
         for x in sub:
             h0 = BONES[x][0]
             D[x] = lambda p, Rw=R[x], head=H[x], h0=h0: head + Rw @ (np.asarray(p) - h0)
-    # 2) each feather on its own root, for what lies further out
-    for b, pts in samples.items():
-        if b not in R:
+    for b, pts in list(samples.items()) * 2:   # (twice: the axis found again)
+        if b not in R or b.startswith("tf."):
             continue
         allowed = allowed_all[b]
         far = ~near[b]
@@ -2876,24 +2894,24 @@ def body_collide(R, H, D, P=None):
             continue
         dep, nor, posed = _depths(R, H, b, pts)
         ex = np.where(far, dep - allowed, -1.0)
-        for _ in range(6):
-            k = int(np.argmax(ex))
-            if ex[k] <= tol:
-                break
-            v = posed[k] - H[b]
-            ln = np.linalg.norm(v)
-            ax = np.cross(v, nor[k])
-            if np.linalg.norm(ax) < 1e-9:
-                break
-            ang = math.asin(min(0.5, (ex[k] + tol) / ln)) * 1.15
-            Rt = rot_axis(ax, ang) @ R[b]
-            R0, R[b] = R[b], Rt
-            dep2, nor2, posed2 = _depths(R, H, b, pts)
-            ex2 = np.where(far, dep2 - allowed, -1.0)
-            if ex2.max() >= ex.max() - 1e-7:   # no better: keep what we had
-                R[b] = R0
-                break
-            dep, nor, posed, ex = dep2, nor2, posed2, ex2
+        if ex.max() <= tol:
+            continue
+        w_ = np.clip(ex - tol * 0.5, 0.0, None)[:, None]
+        ax = (w_ * np.cross(posed - H[b], nor)).sum(axis=0)
+        if np.linalg.norm(ax) < 1e-12:
+            continue
+        R0 = R[b].copy()
+        # the most it may turn: what the deepest point needs, twice over (grows with the need: continuous)
+        k = int(np.argmax(ex))
+        hi = min(0.6, 2.0 * math.asin(min(1.0, (ex[k] + tol) / max(np.linalg.norm(posed[k] - H[b]), 1e-6))))
+
+        def apply(a, ax=ax, R0=R0, b=b):
+            R[b] = rot_axis(ax, a) @ R0
+            return a
+
+        def metric(_, b=b, pts=pts, far=far, allowed=allowed):
+            return float(np.max(np.where(far, _depths(R, H, b, pts)[0] - allowed, -1.0)))
+        _bisect(apply, metric, hi, tol)
         h0 = BONES[b][0]
         D[b] = lambda p, Rw=R[b], head=H[b], h0=h0: head + Rw @ (np.asarray(p) - h0)
 
