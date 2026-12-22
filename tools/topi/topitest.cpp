@@ -123,17 +123,46 @@ static int Test(const FModel& M)
 	const FVec2 End = FModel::Path().back();
 	Check(End.X < WestX - 700.0, "the path leads east, deep into Topi, X", End.X);
 	const double EndOff = FModel::RiverOffset(End.X, End.Y);
-	Check(EndOff < 0.0 && EndOff > -(RiverHalfWidth + 12.0), "the path ends on the river's near bank, m from the middle", EndOff);
+	double EndNear = 0.0, EndFar = 0.0, EndThalweg = 0.0;
+	FModel::RiverEdges(0.0, EndNear, EndFar, EndThalweg);
+	Check(EndOff < -EndNear && EndOff > -(EndNear + 12.0), "the path ends on the river's near bank, m from the middle", EndOff);
 	const FVec2 Mid = FModel::RiverPoint(0.0);
 	const FVec2 Dir = FModel::RiverDirection(0.0);
 	Check(std::fabs(FModel::RiverOffset(Mid.X, Mid.Y)) < 0.01, "RiverPoint lies on the middle line", FModel::RiverOffset(Mid.X, Mid.Y));
 	Check(M.RiverDepth(Mid.X, Mid.Y) > 1.8, "the river is deep enough to go under in the middle, m", M.RiverDepth(Mid.X, Mid.Y));
 	// across the stream, toward the town: (-Dir.Y, Dir.X) turned so that it points west
 	const double AX = Dir.Y < 0.0 ? -Dir.Y : Dir.Y, AY = Dir.Y < 0.0 ? Dir.X : -Dir.X;
-	const double BankX = Mid.X + AX * (RiverHalfWidth + 8.0), BankY = Mid.Y + AY * (RiverHalfWidth + 8.0);
+	const double BankX = Mid.X + AX * (EndNear + 8.0), BankY = Mid.Y + AY * (EndNear + 8.0);
 	Check(M.RiverDepth(BankX, BankY) == 0.0 && FModel::RiverOffset(BankX, BankY) < 0.0, "the near bank is dry, m over the water", M.Height(BankX, BankY) - RiverZ);
 	const FVec2 Flow = FModel::RiverFlow(Mid.X, Mid.Y);
 	Check(Flow.Y < -1.5 && Flow.X * Dir.X + Flow.Y * Dir.Y > 2.0, "the river runs south, fast, m/s", -Flow.Y);
+	// the water meets the sand along a natural line: the river swells and narrows, the edge wanders, and each bend has
+	// a steep cut bank outside and a point bar shoaling gently inside (the path comes out on one)
+	{
+		double MinW = 1e9, MaxW = -1e9, Steepest = 0.0, Gentlest = 1e9;
+		for (double S = -600.0; S <= 600.0; S += 4.0)
+		{
+			double Near = 0.0, Far = 0.0, Thalweg = 0.0;
+			FModel::RiverEdges(S, Near, Far, Thalweg);
+			MinW = std::fmin(MinW, Near);
+			MaxW = std::fmax(MaxW, Near);
+			const FVec2 P = FModel::RiverPoint(S), D = FModel::RiverDirection(S);
+			for (int Side = -1; Side <= 1; Side += 2)
+			{
+				// the bank's mean slope over the first 3 m out of the water
+				const double Edge = Side < 0 ? Near : Far;
+				const double SX = D.Y * Side, SY = -D.X * Side;       // RiverOffset's + side is the far side
+				const double Up = M.Height(P.X + SX * (Edge + 3.0), P.Y + SY * (Edge + 3.0)) - RiverZ;
+				Steepest = std::fmax(Steepest, Up / 3.0);
+				Gentlest = std::fmin(Gentlest, Up / 3.0);
+			}
+		}
+		Check(MaxW - MinW > 5.0, "the river's width is not one ruled band (range of the near half width), m", MaxW - MinW);
+		Check(Steepest > 0.35, "somewhere a cut bank (its steepest rise out of the water)", Steepest);
+		Check(Gentlest < 0.12, "somewhere a point bar (its gentlest rise out of the water)", Gentlest);
+		const double Shoal = M.RiverDepth(End.X + (Mid.X - End.X) * 0.5, End.Y + (Mid.Y - End.Y) * 0.5);
+		Check(Shoal > 0.2 && Shoal < 1.6, "where the path comes out the water shoals (depth half way to the middle), m", Shoal);
+	}
 	const FVec2 Next = FModel::RiverPoint(200.0);
 	Check(std::fabs(FModel::RiverOffset(Next.X, Next.Y)) < 0.01 && Next.Y < Mid.Y - 150.0, "RiverPoint follows the stream", Mid.Y - Next.Y);
 
@@ -359,6 +388,27 @@ int main(int Argc, char** Argv)
 		}
 		return 0;
 	}
+	if (Cmd == "foot")
+	{
+		// run.sh foot > tools/topi/topi_foot.txt: where the sand first comes up out of the map's own ground along each
+		// row (map Y every 4 m, X of the dune's foot): tools/terrain.py lays the blown sand on the landscape west of it
+		// (docs/topi.md "The dune's foot"). Rerun after any change to the great dune or to topi_edge.tbl.
+		std::printf("# map Y, map X of the dune's foot (tools/topi/run.sh foot)\n");
+		for (double Y = M.Edge.Y0; Y <= M.Edge.Y0 + (M.Edge.NY - 1) * M.Edge.Cell + 1e-9; Y += 4.0)
+		{
+			double Foot = WestX;
+			for (double X = WestX + 200.0; X >= WestX; X -= 0.5)
+			{
+				if (M.Height(X, Y) > M.Edge.At(X, Y))
+				{
+					Foot = X;
+					break;
+				}
+			}
+			std::printf("%.0f %.1f\n", Y, Foot);
+		}
+		return 0;
+	}
 	if (Cmd == "grid" && Argc > 5)
 	{
 		// run.sh grid x0 y0 size step: rows of "x y z grass" over a square (tools/topi/marram_view.py reads them)
@@ -381,6 +431,6 @@ int main(int Argc, char** Argv)
 			Argc > 7 ? std::atof(Argv[7]) : 230.0, Argc > 8 ? std::atof(Argv[8]) : 28.0, Argc > 9 ? std::atof(Argv[9]) : 1.7);
 		return 0;
 	}
-	std::printf("usage: run.sh test|map|profile|section|grid|view\n");
+	std::printf("usage: run.sh test|map|profile|section|grid|foot|view\n");
 	return 1;
 }

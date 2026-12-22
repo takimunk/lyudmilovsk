@@ -50,6 +50,7 @@ static inline uint2 mk_uint2(int2 a) { return __builtin_convertvector(a, uint2);
 template <class V> static inline V vmap(V a, float (*f)(float)) { V r = a; for (int i = 0; i < (int)(sizeof(V) / sizeof(float)); ++i) r[i] = f(a[i]); return r; }
 static inline float saturate(float x) { return x < 0.f ? 0.f : (x > 1.f ? 1.f : x); }
 static inline float frac(float x) { return x - std::floor(x); }
+static inline float clamp(float x, float a, float b) { return x < a ? a : (x > b ? b : x); }
 static inline float lerp(float a, float b, float t) { return a + (b - a) * t; }
 static inline float2 lerp(float2 a, float2 b, float t) { return a + (b - a) * t; }
 static inline float3 lerp(float3 a, float3 b, float t) { return a + (b - a) * t; }
@@ -90,7 +91,8 @@ NODES = [
     ("SandEmissive", T.SAND_EMISSIVE, "float3", [("float3", "Pos"), ("float3", "Cam"), ("float", "T"), ("float4", "Look"), ("float4", "VC"),
                                                   ("float3", "N"), ("float4", "Wind")]),
     ("River", T.RIVER, "float4", [("float2", "UV"), ("float", "T"), ("float4", "Look"), ("float4", "VC"), ("float", "Foot"), ("float", "Bright"),
-                                  ("float3", "V")]),
+                                  ("float3", "V"), ("float", "Depth")]),
+    ("WaterDepth", T.WATER_DEPTH, "float", [("float", "Scene"), ("float", "Pixel"), ("float3", "V")]),
     ("Glow", T.GLOW, "float3", [("float2", "UV"), ("float", "T"), ("float4", "Look"), ("float4", "VC"), ("float", "Dist"), ("float", "Bright")]),
     ("MoteWpo", T.MOTE_WPO, "float3", [("float2", "UV"), ("float", "T"), ("float4", "Look"), ("float4", "VC"), ("float4", "Wind"),
                                        ("float3", "Right"), ("float3", "Up"), ("float3", "Flow"), ("float", "Share")]),
@@ -142,7 +144,8 @@ int main(int argc, char** argv)
                     a.y *= 21.5f; b.y *= 21.5f;
                     float foot = max(length(a), length(b)) * 0.0f + max(length(uv1 - uv), length(uv2 - uv));
                     float4 vc = {0.f, 0.f, 0.f, 1.f};
-                    float4 r = River(uv, t, look, vc, foot, 1.8f, v);
+                    // the bed (TopiModel): RiverDeep in the middle, shoaling to nothing at the edge
+                    float4 r = River(uv, t, look, vc, foot, 1.8f, v, 2.6f * (1.f - uv.y * uv.y));
                     c = float3{r.x, r.y, r.z} * r.w + c * (1.f - r.w);
                 }
             }
@@ -211,7 +214,7 @@ int main(int argc, char** argv)
     const FVec2 Mid = FModel::RiverPoint(0.0), Flow = FModel::RiverDirection(0.0);
     // the side of the river toward the town: the path comes out there (ULyudTopiProps::PlaceRiverBank)
     const double SideX = -Flow.Y, SideY = Flow.X;
-    auto Bank = [&](double Down, double Back) { const double Off = RiverHalfWidth + Back; return FVec2{Mid.X + Flow.X * Down + SideX * Off, Mid.Y + Flow.Y * Down + SideY * Off}; };
+    auto Bank = [&](double Down, double Back) { double Near = 0.0, Far = 0.0, Thw = 0.0; FModel::RiverEdges(Down, Near, Far, Thw); const double Off = Near + Back; return FVec2{Mid.X + Flow.X * Down + SideX * Off, Mid.Y + Flow.Y * Down + SideY * Off}; };
     double EX, EY, TX, TY, EH = 1.7, Pitch = -0.06;
     const FVec2 Sign = Bank(2.0, 9.0);
     if (eye[0] == 'p')        // on the path 40 m before its end, looking at the sign and the water beyond it
@@ -341,7 +344,7 @@ int main(int argc, char** argv)
                 const double Z = M.Height(X, Y, e);
                 FSample S;
                 M.Sample(X, Y, e, S);
-                const float4 vc = {(float)S.Grass, (float)S.River, 0.f, (float)S.Region};
+                const float4 vc = {(float)S.Grass, (float)S.River, (float)S.Strand, (float)S.Region};
                 const float3 Pos = float3{(float)X * 100.f, (float)Y * 100.f + 790.f, (float)Z * 100.f};
                 const float3 Cam = float3{E.x * 100.f, E.y * 100.f + 790.f, E.z * 100.f};
                 g_foot = (float)Hit * pix / fmaxf(0.12f, fabsf(dot(d, Nv)));
@@ -381,11 +384,17 @@ int main(int argc, char** argv)
             {
                 const float3 P = E + d * tWater;
                 const float along = (P.x - (float)Mid.X) * (float)Flow.X + (P.y - (float)Mid.Y) * (float)Flow.Y;
-                const float across = ((P.x - (float)Mid.X) * (float)SideX + (P.y - (float)Mid.Y) * (float)SideY) / 21.5f;
-                if (fabsf(across) <= 1.f)
+                // across as the ribbon has it (ALyudTopi::BuildRiver): 0 over the thalweg, -1 / 1 at the water's edge
+                // near / far; the depth under the water as the material reads it from the scene's depth
+                const double Off = FModel::RiverOffset(P.x, P.y);
+                double Near = 0.0, Far = 0.0, Thalweg = 0.0;
+                FModel::RiverEdges(along, Near, Far, Thalweg);
+                const float across = (float)((Off - Thalweg) / (Off < Thalweg ? Near + Thalweg : Far - Thalweg));
+                const float depth = (float)(RiverZ - M.Height(P.x, P.y, tWater * 0.0015));
+                if (fabsf(across) <= 1.25f && depth > 0.f)
                 {
                     const float foot = tWater * pix / fmaxf(0.05f, fabsf(d.z));
-                    const float4 r = River(float2{along, across}, 20.f, riverLook, float4{0.f, 0.f, 0.f, 1.f}, foot, 1.8f, d * -1.f);
+                    const float4 r = River(float2{along, across}, 20.f, riverLook, float4{0.f, 0.f, 0.f, 1.f}, foot, 1.8f, d * -1.f, depth);
                     c = float3{r.x, r.y, r.z} * r.w + c * (1.f - r.w);
                 }
             }

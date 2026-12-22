@@ -23,6 +23,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import world_map as W  # noqa: E402
+import topi as TOPI  # noqa: E402  (the dune foot's blown sand)
 
 COMPONENT_QUADS = 126                 # 2 x 2 sections of 63 quads
 COMPONENTS = (21, 41)
@@ -345,6 +346,7 @@ def _write_inputs(out_dir, log):
     keep = bytearray()
     snow, scoria, lava, sulfur, gravel = bytearray(), bytearray(), bytearray(), bytearray(), bytearray()
     bar, barsand = bytearray(), bytearray()               # the North's river: the bars' height over the water, their sand
+    drift = bytearray(GRID_NX * GRID_NY)                  # blown sand at Topi's dune foot (tools/topi.py drift)
     N = W._north()
     R = W._river()
     S = W._south()
@@ -421,6 +423,12 @@ def _write_inputs(out_dir, log):
     low = [(x, y) for y in range(int(W.CORRIDOR_END_Y), 1, 10) for x in (-8, 0, 8) if W.height(x, y) < CORRIDOR_FLOOR]
     if low:
         log("terrain: WARNING the map's ground is under %.0f m over the corridor at %s" % (CORRIDOR_FLOOR, low[:6]))
+    for j in range(GRID_NY):
+        y = GRID_Y0 + j
+        for i in range(0, min(GRID_NX, int(TOPI.DRIFT_X - GRID_X0) + 1)):
+            v = TOPI.drift(GRID_X0 + i, y)
+            if v > 0.0:
+                drift[j * GRID_NX + i] = int(round(255 * v))
     hole = bytearray(GRID_NX * GRID_NY)
     for j in range(HOLE_Y[0], HOLE_Y[1]):
         for i in range(HOLE_X[0], HOLE_X[1]):
@@ -434,13 +442,13 @@ def _write_inputs(out_dir, log):
         for t in tr:
             f.write(struct.pack("<i", len(t)))
             f.write(struct.pack("<%df" % (2 * len(t)), *[c for p in t for c in p]))
-        for blob in (height, prot, kind, forest, hole, cliff, raise_, keep, snow, scoria, lava, sulfur, gravel, bar, barsand):
+        for blob in (height, prot, kind, forest, hole, cliff, raise_, keep, snow, scoria, lava, sulfur, gravel, bar, barsand, drift):
             f.write(blob)
     meta = {"nx": GRID_NX, "ny": GRID_NY, "x0": GRID_X0, "y0": GRID_Y0, "cell": 1.0, "seed": SEED,
             "sea_z": W.SEA_Z, "beach_w": W.BEACH_W, "tracks": [[list(p) for p in t] for t in tr],
             "components": list(COMPONENTS), "component_quads": COMPONENT_QUADS,
             "layout": ["height:f32", "protect:u8", "kind:u8", "forest:u8", "hole:u8", "cliff:u8", "raise_only:u8", "sea_keep:u8",
-                       "snow:u8", "scoria:u8", "lava:u8", "sulfur:u8", "gravel:u8", "bar:u8", "barsand:u8"]}
+                       "snow:u8", "scoria:u8", "lava:u8", "sulfur:u8", "gravel:u8", "bar:u8", "barsand:u8", "drift:u8"]}
     with open(os.path.join(out_dir, "terrain_in.json"), "w") as f:
         json.dump(meta, f)
     return meta

@@ -335,13 +335,15 @@ void ULyudTopiProps::PlaceStakes(ALyudTopi* Topi)
 
 void ULyudTopiProps::PlaceRiverBank(ALyudTopi* Topi)
 {
-	// the water's edge on the path's side: from the river's middle its half width back toward the town.
+	// the water's edge on the path's side: from the river's middle its near half width there back toward the town.
 	// Bank(Down, Back): the point Down metres downstream of the path's end and Back metres from the water.
 	const LyudTopi::FVec2 Mid = LyudTopi::FModel::RiverPoint(0.0);
 	const LyudTopi::FVec2 Flow = LyudTopi::FModel::RiverDirection(0.0);
 	const auto Bank = [&](double Down, double Back)
 	{
-		const double Off = LyudTopi::RiverHalfWidth + Back;
+		double Near = 0.0, Far = 0.0, Thalweg = 0.0;
+		LyudTopi::FModel::RiverEdges(Down, Near, Far, Thalweg);
+		const double Off = Near + Back;
 		return Topi->ToWorld(Mid.X + Flow.X * Down - Flow.Y * Off, Mid.Y + Flow.Y * Down + Flow.X * Off, 0.0);
 	};
 	FRandomStream Rand(5521);
@@ -363,7 +365,7 @@ void ULyudTopiProps::PlaceRiverBank(ALyudTopi* Topi)
 		{
 			continue;
 		}
-		FVector At = Bank(TowelDown, Rand.FRandRange(3.0f, 6.0f));
+		FVector At = Bank(TowelDown, Rand.FRandRange(4.5f, 7.5f));
 		At.Z = Topi->SandZ(At);
 		if (UStaticMeshComponent* TowelPart = Spawn(TowelMeshes[K], At, FQuat(FRotator(0.f, Rand.FRandRange(0.f, 360.f), 0.f)), false))
 		{

@@ -195,13 +195,65 @@ namespace LyudTopi
 		constexpr double EdgeShift = WestX + 900.0 - 0.0;     // LY -900 is the map's X_MIN
 		constexpr double AlongOrigin = 1188.0;                // the path starts at local LX 283: map Y 905, the town's main axis
 
+		// the river's middle line: two long swings and a meander ~270 m long, so that from the bank the water bends out
+		// of sight both ways (the path comes out on the inside of a bend: a point bar, a beach)
 		double LocalRiverY(double LX)
 		{
-			return -1840.0 + 60.0 * std::sin(LX / 310.0 + 0.7) + 25.0 * std::sin(LX / 127.0 + 2.1);
+			return -1840.0 + 60.0 * std::sin(LX / 310.0 + 0.7) + 25.0 * std::sin(LX / 127.0 + 2.1) + 11.0 * std::sin(LX / 43.0 + 1.2);
 		}
 		double LocalRiverSlope(double LX)
 		{
-			return 60.0 / 310.0 * std::cos(LX / 310.0 + 0.7) + 25.0 / 127.0 * std::cos(LX / 127.0 + 2.1);
+			return 60.0 / 310.0 * std::cos(LX / 310.0 + 0.7) + 25.0 / 127.0 * std::cos(LX / 127.0 + 2.1) + 11.0 / 43.0 * std::cos(LX / 43.0 + 1.2);
+		}
+		/** The middle line's curvature (its second derivative): > 0 where the bend's inside is toward the town. */
+		double LocalRiverBend(double LX)
+		{
+			return -60.0 / (310.0 * 310.0) * std::sin(LX / 310.0 + 0.7) - 25.0 / (127.0 * 127.0) * std::sin(LX / 127.0 + 2.1)
+				- 11.0 / (43.0 * 43.0) * std::sin(LX / 43.0 + 1.2);
+		}
+
+		/** The channel's cross-section at LX (local), in signed metres across it (S: + on the far side, as RiverOffset).
+		 *  A real river is not a ruled band: its width swells and narrows, the deepest water (the thalweg) swings to the
+		 *  outside of each bend under a steep cut bank, and on the inside of the bend a point bar shoals gently into it,
+		 *  and the water's edge wanders by a metre or two round little spits and bays. */
+		struct FChannel
+		{
+			double Near = RiverHalfWidth, Far = RiverHalfWidth;  // metres from the middle line to the water's edge on each side
+			double Thalweg = 0.0;                                // where the deepest water runs (signed, S)
+			double Deep = RiverDeep;                             // how deep it is there
+			double Inner = 0.0;                                  // +1: the far side is the bend's inside .. -1: the near side is
+			double Bend = 0.0;                                   // 0..1: how sharp the bend is here
+		};
+
+		FChannel Channel(double LX, double Cell)
+		{
+			FChannel C;
+			const double K = LocalRiverBend(LX);
+			C.Bend = Smooth(std::fabs(K) / 5.5e-3);          // smooth both ends: a kink here would crease the banks
+			C.Inner = K > 0.0 ? -1.0 : 1.0;
+			const double Width = 20.0 + 3.0 * std::sin(LX / 97.0 + 0.4) + 2.4 * (Noise(LX / 61.0, 3.5, 57) - 0.5);
+			const double InnerW = Width * (1.0 + 0.24 * C.Bend), OuterW = Width * (1.0 - 0.12 * C.Bend);
+			// the edge wanders (the finest wander only where the ground is drawn fine enough to show it)
+			const double Fine = Cell > 3.0 ? 0.0 : 1.0;
+			const double WanderFar = 3.0 * (Noise(LX / 21.0, 1.5, 58) - 0.5) + Fine * 1.2 * (Noise(LX / 6.5, 2.5, 59) - 0.5);
+			const double WanderNear = 3.0 * (Noise(LX / 21.0, 8.5, 58) - 0.5) + Fine * 1.2 * (Noise(LX / 6.5, 9.5, 59) - 0.5);
+			C.Far = (C.Inner > 0.0 ? InnerW : OuterW) + WanderFar;
+			C.Near = (C.Inner < 0.0 ? InnerW : OuterW) + WanderNear;
+			C.Thalweg = -C.Inner * 0.38 * C.Bend * std::min(C.Near, C.Far);
+			C.Deep = RiverDeep + 0.7 * C.Bend;
+			return C;
+		}
+
+		/** Where a point lies in the channel: 0 at the thalweg .. 1 at the water's edge (> 1 on the bank), and whether
+		 *  that side is the bend's inside. Beyond: metres past the water's edge (0 in the water). */
+		double ChannelSpan(const FChannel& C, double S, bool& bInner, double& Beyond)
+		{
+			const bool bFar = S >= C.Thalweg;
+			const double Reach = bFar ? C.Far - C.Thalweg : C.Near + C.Thalweg;
+			const double From = std::fabs(S - C.Thalweg);
+			bInner = (bFar ? 1.0 : -1.0) * C.Inner > 0.0;
+			Beyond = std::max(0.0, From - Reach);
+			return From / std::max(1.0, Reach);
 		}
 
 		struct FPathData
@@ -221,7 +273,7 @@ namespace LyudTopi
 					{ 283.0, -770.0 }, { 290.0, -840.0 }, { 300.0, -912.0 }, { 250.0, -1010.0 }, { 268.0, -1120.0 },
 					{ 215.0, -1215.0 }, { 150.0, -1290.0 }, { 118.0, -1350.0 }, { 192.0, -1470.0 }, { 128.0, -1590.0 },
 					{ 162.0, -1690.0 },
-					{ EndX, LocalRiverY(EndX) + RiverHalfWidth + 6.0 } };
+					{ EndX, LocalRiverY(EndX) + Channel(EndX, 0.0).Near + 6.0 } };
 				// a walked path has no corners: cut them three times (Chaikin), keeping both ends
 				for (int Pass = 0; Pass < 3; ++Pass)
 				{
@@ -387,6 +439,14 @@ namespace LyudTopi
 		return FromLocal(LX, LocalRiverY(LX));
 	}
 
+	void FModel::RiverEdges(double S, double& Near, double& Far, double& Thalweg)
+	{
+		const FChannel C = Channel(PathData().Points.back().X + S, 0.0);
+		Near = C.Near;
+		Far = C.Far;
+		Thalweg = C.Thalweg;
+	}
+
 	FVec2 FModel::RiverDirection(double S)
 	{
 		const double Slope = LocalRiverSlope(PathData().Points.back().X + S);
@@ -407,19 +467,21 @@ namespace LyudTopi
 		const FVec2 L = ToLocal(X, Y);
 		const double Slope = LocalRiverSlope(L.X);
 		const double Len = std::sqrt(1.0 + Slope * Slope);
-		const double Off = std::fabs(LocalRiverY(L.X) - L.Y) / Len;
-		if (Off >= RiverHalfWidth)
+		bool bInner = false;
+		double Beyond = 0.0;
+		const double Span = ChannelSpan(Channel(L.X, 0.0), (LocalRiverY(L.X) - L.Y) / Len, bInner, Beyond);
+		if (Span >= 1.0)
 		{
 			return {};
 		}
-		// fastest in the middle: a strong, smooth stream
-		const double Speed = 2.4 * (1.0 - 0.75 * (Off / RiverHalfWidth) * (Off / RiverHalfWidth));
+		// fastest over the deepest water: a strong, smooth stream
+		const double Speed = 2.4 * (1.0 - 0.75 * Span * Span);
 		return { Speed * Slope / Len, -Speed / Len };
 	}
 
 	double FModel::RiverDepth(double X, double Y) const
 	{
-		if (std::fabs(RiverOffset(X, Y)) > RiverHalfWidth + 14.0)
+		if (std::fabs(RiverOffset(X, Y)) > RiverHalfWidth + 16.0)
 		{
 			return 0.0;
 		}
@@ -670,24 +732,56 @@ namespace LyudTopi
 		double Z = Base + Great * (1.0 - Plain) + Dunes;
 
 		// the river: a level plain of hard sand, and the channel in it
+		Out.Strand = 0.0;
 		if (Plain > 0.0)
 		{
 			Z = Lerp(Z, RiverZ + 0.7, Plain * 0.92);
-			const double Bank = 1.0 - Smooth((Off - RiverHalfWidth + 2.0) / 12.0);
-			const double Mid = std::max(0.0, 1.0 - (Off / RiverHalfWidth) * (Off / RiverHalfWidth));
-			Z -= Bank * 1.0 + Mid * RiverDeep;
-			Out.River = 1.0 - Smooth((Off - RiverHalfWidth - 3.0) / 9.0);
-			// the plain is not a table: old bars the river left lie along it, low and wandering, with shallow pans
-			// between them, and a berm stands over the water's edge (not where the path comes down to the towels)
+			const double S = (LocalRiverY(L.X) - L.Y) / std::sqrt(1.0 + LocalRiverSlope(L.X) * LocalRiverSlope(L.X));
+			const FChannel C = Channel(L.X, Cell);
+			bool bInner = false;
+			double Beyond = 0.0;
+			const double Span = ChannelSpan(C, S, bInner, Beyond);
+			// the plain is not a table: old bars the river left lie along it, low and wandering (most on the bends'
+			// insides: scroll bars), with shallow pans between them, and a berm stands back from the water's edge (not
+			// where the path comes down to the towels)
 			if (Cell <= 4.5)
 			{
-				const double Shore = Smooth((Off - RiverHalfWidth - 3.0) / 9.0) * Plain * Corridor;
+				const double Shore = Smooth((Beyond - 3.0) / 9.0) * Plain * Corridor;
 				const double Wander = Off + 14.0 * (Noise(L.X / 60.0, L.Y / 45.0, 53) - 0.5) + 5.0 * (Noise(L.X / 17.0, L.Y / 19.0, 54) - 0.5);
 				const double Bar = 0.5 + 0.5 * std::sin(Wander / 17.0 * 6.283185307);
-				Z += Shore * (0.38 * Bar * Bar * (0.3 + 0.7 * Noise(L.X / 70.0, L.Y / 30.0, 55)) - 0.07);
-				const double Berm = std::exp(-((Off - RiverHalfWidth - 9.0) / 4.5) * ((Off - RiverHalfWidth - 9.0) / 4.5));
+				const double Scroll = bInner ? 0.7 + 0.6 * C.Bend : 0.7;
+				Z += Shore * (0.38 * Scroll * Bar * Bar * (0.3 + 0.7 * Noise(L.X / 70.0, L.Y / 30.0, 55)) - 0.07);
+				const double Berm = std::exp(-((Beyond - 7.0) / 4.5) * ((Beyond - 7.0) / 4.5));
 				Z += 0.3 * Berm * Corridor * Smooth((PathD - 8.0) / 14.0) * (0.4 + 0.6 * Noise(L.X / 33.0, 7.0, 56));
 			}
+			// the cut bank on a bend's outside stands higher, a little terrace the water is eating into
+			if (!bInner)
+			{
+				// (its top rising and falling along the river, never one even wall)
+				Z += C.Bend * (0.25 + 0.75 * Noise(L.X / 29.0, 4.5, 60) + 0.3 * Noise(L.X / 8.0, 2.5, 62)) * std::exp(-Beyond / 22.0) * Plain;
+			}
+			if (Span < 1.0)
+			{
+				// in the water: deep and flat-floored under the cut bank, shoaling long and gently over the point bar
+				const double Power = bInner ? 1.25 + 0.6 * (1.0 - C.Bend) : 3.2 - 1.35 * (1.0 - C.Bend);
+				Z = std::min(Z, RiverZ - C.Deep * (1.0 - std::pow(Span, Power)));
+			}
+			else
+			{
+				// out of it: the bank rises from the water's edge, steep on the outside of a bend, gentle on the inside
+				// (the cut bank is a scarp here, a slumped slope there: never one even wall along the bend)
+				const double Rise = bInner ? 0.18 - 0.12 * C.Bend : 0.18 + C.Bend * (0.15 + 0.6 * Noise(L.X / 13.0, 6.5, 61));
+				const double Bank = RiverZ + Rise * Beyond;
+				// a soft minimum, so the bank's foot and its top are not creases
+				const double H = 0.25;
+				const double M = std::max(H - std::fabs(Z - Bank), 0.0) / H;
+				Z = Lerp(Z, std::min(Z, Bank) - M * M * H * 0.25, Plain);
+			}
+			// wet: the bed, and the sand the water's edge has just left (as wide as the bank is gentle)
+			const double Over = Z - RiverZ;
+			Out.River = Plain * (1.0 - Smooth((Over - 0.04) / 0.42));
+			// the strand line: a thin drift of dead straw and bits along the highest the water came, in clumps
+			Out.Strand = Plain * std::exp(-((Over - 0.3) / 0.08) * ((Over - 0.3) / 0.08)) * Smooth((Beyond - 0.5) / 1.5);
 		}
 
 		// over the map's own ground the sand comes up from under it
