@@ -1083,37 +1083,37 @@
  "city.t3.p.listen": {
   "ru": "E — прочитать табличку и прислушаться",
   "en": "E — read the name plate and listen",
-  "ja": "E — 表札を読んで耳をすます"
+  "ja": "E：表札を読んで耳をすます"
  },
  "city.t3.p.chalk": {
   "ru": "E — рассмотреть рисунки мелом",
   "en": "E — look at the chalk drawings",
-  "ja": "E — チョークの絵を見る"
+  "ja": "E：チョークの絵を見る"
  },
  "city.t3.p.bowls": {
   "ru": "E — заглянуть в кошачьи миски",
   "en": "E — look into the cats' bowls",
-  "ja": "E — 猫の皿をのぞく"
+  "ja": "E：猫の皿をのぞく"
  },
  "city.t3.p.gtap": {
   "ru": "E — набрать лейку из садового крана",
   "en": "E — fill the can at the garden tap",
-  "ja": "E — 庭の水栓でじょうろに水をくむ"
+  "ja": "E：庭の水栓でじょうろに水をくむ"
  },
  "city.t3.p.can": {
   "ru": "E — осмотреть лейку",
   "en": "E — look the watering can over",
-  "ja": "E — じょうろを見る"
+  "ja": "E：じょうろを見る"
  },
  "city.t3.p.deckchair": {
   "ru": "E — сесть в шезлонг",
   "en": "E — sit in the deck chair",
-  "ja": "E — デッキチェアに座る"
+  "ja": "E：デッキチェアに座る"
  },
  "city.t3.p.feed": {
   "ru": "E — подсыпать корм в кормушку",
   "en": "E — top up the bird feeder",
-  "ja": "E — 餌台に餌を足す"
+  "ja": "E：餌台に餌を足す"
  },
  "city.t3.d304.1": {
   "ru": "Медная табличка: «А. Виртанен». Под звонком бумажка: «Если меня нет — я на молу с удочкой».",
