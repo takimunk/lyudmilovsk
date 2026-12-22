@@ -25,6 +25,9 @@ namespace
 	const int32 MaxToasts = 5;
 	/** A burst of notes comes up one by one, this many seconds apart. */
 	const double ToastGap = 0.55;
+	/** At most this many notes wait: the queue only drains while the HUD is drawn (hidden under the diary, a shop, the
+	 *  menu, or turned off in the settings it does not tick), so it must not grow without end meanwhile. */
+	const int32 MaxPending = 8;
 }
 
 void SLyudHud::Construct(const FArguments& InArgs)
@@ -168,6 +171,16 @@ FText SLyudHud::NewQuestWords(const FToast& T)
 	return LyudText::Get(TEXT("ui.toast.quests_new"), { FStringFormatArg(FString::Join(T.Titles, *LyudText::Get(TEXT("ui.toast.list_sep")).ToString())) });
 }
 
+SLyudHud::FToast& SLyudHud::AddPending()
+{
+	while (Pending.Num() >= MaxPending)
+	{
+		const int32 Drop = Pending.IndexOfByPredicate([](const FToast& T) { return !IsQuestKind(T.Kind); });
+		Pending.RemoveAt(Drop == INDEX_NONE ? 0 : Drop);
+	}
+	return Pending.AddDefaulted_GetRef();
+}
+
 void SLyudHud::Toast(const FText& T, bool bQuest)
 {
 	const FString Words = T.ToString();
@@ -188,7 +201,7 @@ void SLyudHud::Toast(const FText& T, bool bQuest)
 			return;
 		}
 	}
-	FToast& New = Pending.AddDefaulted_GetRef();
+	FToast& New = AddPending();
 	New.Kind = bQuest ? ELyudToast::Quest : ELyudToast::Note;
 	New.Words = Words;
 	New.Headline = T;
@@ -196,7 +209,7 @@ void SLyudHud::Toast(const FText& T, bool bQuest)
 
 void SLyudHud::QuestToast(ELyudToast Kind, const FText& Headline, const FText& Step)
 {
-	FToast& New = Pending.AddDefaulted_GetRef();
+	FToast& New = AddPending();
 	New.Kind = Kind;
 	New.Words = Headline.ToString();
 	New.Headline = Headline;
@@ -215,7 +228,7 @@ void SLyudHud::NewQuestToast(const FString& Title, const FText& Step)
 		Last.Words = Last.Headline.ToString();
 		return;
 	}
-	FToast& New = Pending.AddDefaulted_GetRef();
+	FToast& New = AddPending();
 	New.Kind = ELyudToast::QuestNew;
 	New.Titles.Add(Title);
 	New.Headline = NewQuestWords(New);
@@ -256,7 +269,7 @@ void SLyudHud::ItemToast(FName Id, int32 Count)
 			return;
 		}
 	}
-	FToast& New = Pending.AddDefaulted_GetRef();
+	FToast& New = AddPending();
 	New.Kind = ELyudToast::Item;
 	New.Item = Id;
 	New.Count = Count;
