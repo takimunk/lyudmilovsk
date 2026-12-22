@@ -347,6 +347,7 @@ void AHeroCharacter::Tick(float DeltaSeconds)
 	}
 	if (IsSeated())
 	{
+		SitGlideT = FMath::Min(1.f, SitGlideT + DeltaSeconds / 0.45f);
 		KeepSeated();
 	}
 	else if (bBodyYawHeld)
@@ -562,6 +563,12 @@ void AHeroCharacter::SitOn(USceneComponent* Base, const FTransform& InSeatLocal,
 	}
 	bSeatHeld = true;
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// from where he stands, a step back onto the cushion (eased in KeepSeated); a seat far off (a console's sit from across
+	// the room, a load) is taken at once
+	const FVector GlideTo = SeatWorld().GetLocation() + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	SitGlideFrom = GetActorLocation();
+	SitGlideYaw = BodyYaw;
+	SitGlideT = FVector::DistSquared(SitGlideFrom, GlideTo) < FMath::Square(220.f) ? 0.f : 1.f;
 	KeepSeated();
 }
 
@@ -679,7 +686,15 @@ void AHeroCharacter::KeepSeated()
 		SetActorLocationAndRotation(W.TransformPosition(FVector(0.f, 0.f, Half)), W.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
 		return;
 	}
-	SetActorLocationAndRotation(W.GetLocation() + FVector(0.f, 0.f, Half), FRotator(0.f, BodyYaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+	FVector At = W.GetLocation() + FVector(0.f, 0.f, Half);
+	if (SitGlideT < 1.f)
+	{
+		// still sitting down: on the way from where he stood, turning round to face out of the seat
+		const float A = FMath::SmoothStep(0.f, 1.f, SitGlideT);
+		At = FMath::Lerp(SitGlideFrom, At, A);
+		BodyYaw = SitGlideYaw + FMath::FindDeltaAngleDegrees(SitGlideYaw, BodyYaw) * A;
+	}
+	SetActorLocationAndRotation(At, FRotator(0.f, BodyYaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 }
 
 FQuat AHeroCharacter::SeatTilt() const
