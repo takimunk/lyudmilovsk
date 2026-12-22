@@ -28,6 +28,7 @@ import math
 
 import dress_kit as dk
 import interior_kit as kit
+import _homes2kit as h2
 
 from citykit import box, prism, ring, DOOR_W
 from _cons_util import wall, win, hface, rect
@@ -221,9 +222,7 @@ def _build(B):
     B.footprint = rect(XB0, 35.25, 0.3, 13.0)
     B.height = TH + 0.6
     for i, x in enumerate((-12.0, 0.0, 12.0)):
-        box(det, "CT_Wood", x - 0.9, x + 0.9, 5.4, 5.85, 0.0, 0.45)
-        box(det, "CT_Steel", x - 0.9, x - 0.8, 5.4, 5.85, 0.0, 0.45)
-        box(det, "CT_Steel", x + 0.8, x + 0.9, 5.4, 5.85, 0.0, 0.45)
+        kit.bench(B, x, 5.62, 0.0, 0.0, w=1.8, kind="park")      # 2026-12-22: slatted park benches (were plain blocks)
         B.spot("bench%d" % (i + 1), "bench", (x, 5.6, 0.0), 0.0)
     B.note("16 skip-stop flats, corridors on floors 2 and 4; communal hall enterable at the west end")
 
@@ -467,7 +466,7 @@ def _furnish_hall(B, mirror=False):
     H.p(kit.banner, -22.4, 10.5, 270.0, name="poster_sun_1", w=1.4, zc=3.4)
     # ---- plants in the corners, a mat at the door, the lamps (4 besides the pendants)
     _depth(B, H)
-    H.p(kit.plant, -34.1, 12.35, kind="palm", pot="CT_PlasterYellow", h=1.9)
+    H.p(kit.plant, -33.55, 12.05, kind="fern", pot="CT_PlasterYellow", h=1.1)     # 2026-12-22: the palm was in the walls
     H.p(kit.plant, -23.0, 12.0, kind="ficus", pot="CT_TileWhite", h=1.9)
     H.p(kit.plant, -30.2, 2.1, kind="fern", pot="CT_PlasterRed", h=1.1)
     H.p(kit.fire_extinguisher, -22.4, 2.0, 270.0)
@@ -476,6 +475,23 @@ def _furnish_hall(B, mirror=False):
         H.lamp(lx, ly, 5.0)
     _depth2(B, H)                 # last: new wall clocks take kit_clock_<n> numbers after the old ones
     _dress_hall(B, H)             # the swappable sets go after everything else (docs/city_dress.md)
+    _homes_hall(B, H)
+
+
+def _homes_hall(B, H):
+    """2026-12-22 homes pass: the hall of a house that lives together. Washing drying on a ceiling airer over the
+    machines, an ironing board and a basket, pans on the canteen stoves, a sun-and-sea mosaic high on the blind east
+    wall, toys on the reading nook's rug (looks only: no new things, spots or lamps)."""
+    X = H.X
+    xs = sorted(X(v) for v in (-34.15, -33.65, -33.15))
+    h2.ceiling_airer(B, xs, 3.95, 8.85, 2.95, HALL_H - 0.012, seed=3 if H.mir else 1, maxh=0.9)
+    H.p(h2.ironing_board, -32.6, 3.75, 0.0)
+    H.p(h2.laundry_basket, -34.15, 9.4, 90.0, seed=2)
+    for kx, mods in ((-31.2, "fridge,cupboard,stove,sink,cupboard"), (-27.0, "cupboard,stove,sink,cupboard")):
+        h2.kitchen_life(B, X(kx), 12.58, 0.0, H.Y(0.0), mods, board=False, towel_mat="CT_PlasterRed", seed=int(-kx))
+    H.p(kit.mosaic_panel, -22.4, 6.4, 270.0, name="tile_6", w=2.4, h=2.4, zc=4.7)
+    H.p(h2.toy_blocks, -32.95, 3.3, 0.0, seed=4)
+    H.p(h2.teddy, -32.2, 3.32, 200.0, mat="CT_Wood")
 
 
 def _switch_plate(B, x, y, z=0.0, yaw=0.0, zc=1.3):

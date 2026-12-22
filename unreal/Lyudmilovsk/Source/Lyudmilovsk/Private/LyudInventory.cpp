@@ -1371,6 +1371,13 @@ void ULyudInventoryUI::OnSip(float Left)
 	}
 }
 
+bool ULyudInventoryUI::CanPutDrinkDown() const
+{
+	const AHeroCharacter* Hero = bDrinking ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(GetWorld(), 0)) : nullptr;
+	const UHeroReachComponent* Reach = Hero ? Hero->FindReach() : nullptr;
+	return Reach && Reach->CanCutShort();
+}
+
 void ULyudInventoryUI::TickDrink(APlayerController* PC)
 {
 	AHeroCharacter* Hero = bDrinking ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;

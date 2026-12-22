@@ -10,6 +10,15 @@
 #include "Tasks/Task.h"
 #include "Winter/LyudWinter.h"
 
+/**
+ * A baked kind's LOD distances x this (the forests' 15 / 55 / 150 m, a lone tree's own): below 1 the lighter LODs come
+ * nearer, the cards (LOD 2, which cast no shadow) among them, so fewer leaves are drawn and fewer trees cast into the
+ * virtual shadow map. On top of r.StaticMeshLODDistanceScale, for the trees alone. Read when a kind is baked: a change of
+ * level reaches the kinds as they are baked again (the next start, a rebake of the season).
+ */
+static TAutoConsoleVariable<float> CVarTreeBakeLodDistanceScale(TEXT("lyud.Forest.LodDistanceScale"), 1.f,
+	TEXT("Baked trees' LOD distances x this (below 1: lighter LODs and the shadowless cards nearer); read when a kind is baked (graphics levels: Foliage)."), ECVF_Scalability);
+
 struct UTreeBakeCache::FJob
 {
 	FTreeBakeKey Key;
@@ -199,7 +208,8 @@ void UTreeBakeCache::Finish(FJob& Job)
 	FSpeciesAssets& A = AssetsFor(S);
 	const double MeshStart = FPlatformTime::Seconds();
 	const FVector* L = LodsOf.Find(Job.Key);
-	const FVector Lods = L ? *L : FVector(45.0, 120.0, 300.0);
+	const double LodScale = FMath::Clamp((double)CVarTreeBakeLodDistanceScale.GetValueOnGameThread(), 0.25, 4.0);
+	const FVector Lods = (L ? *L : FVector(45.0, 120.0, 300.0)) * LodScale;
 	PlantMeshes::FTreeBake Bake = PlantMeshes::FinishTreeBake(this, S, Job.Key.Seed, MoveTemp(Job.Prep), FVector3f(Lods));
 	const double MeshMs = (FPlatformTime::Seconds() - MeshStart) * 1000.0;
 	UE_LOG(LogTemp, Verbose, TEXT("TREEBAKE %s: prepare %.0f ms (worker), textures %.0f ms, mesh %.0f ms (%d/%d/%d/%d tris)"), *S.Name.ToString(), Job.Prep.Ms, (MeshStart - TexStart) * 1000.0, MeshMs, Bake.Triangles[0], Bake.Triangles[1], Bake.Triangles[2], Bake.Triangles[3]);

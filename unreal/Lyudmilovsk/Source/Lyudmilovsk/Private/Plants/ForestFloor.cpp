@@ -1,4 +1,5 @@
 #include "Plants/ForestFloor.h"
+#include "Plants/LyudPlantInstances.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
@@ -287,7 +288,7 @@ namespace
 
 	UHierarchicalInstancedStaticMeshComponent* MakeComp(AActor* Owner, int32 Index)
 	{
-		UHierarchicalInstancedStaticMeshComponent* C = NewObject<UHierarchicalInstancedStaticMeshComponent>(Owner, *FString::Printf(TEXT("Floor%d"), Index), RF_Transient);
+		UHierarchicalInstancedStaticMeshComponent* C = NewObject<ULyudHerbInstances>(Owner, *FString::Printf(TEXT("Floor%d"), Index), RF_Transient);
 		C->SetupAttachment(Owner->GetRootComponent());
 		C->SetMobility(EComponentMobility::Movable);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);

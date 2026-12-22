@@ -1119,8 +1119,17 @@ USoundBase* ULyudSoundscapeSubsystem::PickPool(FName Pool, float& OutGain, FPool
 	FPool* P = Pools.Find(Pool);
 	if (P && !P->bLoaded)
 	{
-		// still coming in (or a place's pool asked for the first time: it and its group start loading now): nothing yet
-		AskPool(Pool, *P);
+		// a place's or a pastime's pool asked for: its own takes now, as a lazy pool's first take always waited (its event
+		// often comes once: the Europa hatch, the airlock's beep), its group's others in the background;
+		// a town pool still coming in at the start: nothing yet
+		if (P->bLazy)
+		{
+			RequirePool(Pool, *P);
+		}
+		else
+		{
+			AskPool(Pool, *P);
+		}
 		P = Pools.Find(Pool);
 		if (!P || !P->bLoaded)
 		{
@@ -1135,7 +1144,14 @@ USoundBase* ULyudSoundscapeSubsystem::PickPool(FName Pool, float& OutGain, FPool
 		P = StandIn ? Pools.Find(PoolId) : nullptr;
 		if (P && !P->bLoaded)
 		{
-			AskPool(PoolId, *P);
+			if (P->bLazy)
+			{
+				RequirePool(PoolId, *P);
+			}
+			else
+			{
+				AskPool(PoolId, *P);
+			}
 			P = Pools.Find(PoolId);
 		}
 		if (!P || !P->bLoaded || P->Sounds.Num() == 0)
@@ -2096,7 +2112,23 @@ void ULyudSoundscapeSubsystem::UpdateClub()
 {
 	// the computer club: its people typing, clicking and playing, found once (people's meshes are SK_<Id> humans)
 	UWorld* World = GetWorld();
+	// the people's three pools load in the background (the club's group, first): the stations are made once they are in,
+	// or a first tick before them found no sound for anyone and marked the level as having nobody, the typing never heard
+	static const FName PeoplePools[] = { FName(TEXT("keyboard_typing")), FName(TEXT("mouse_clicks")), FName(TEXT("console_game_far")) };
+	bool bPeopleIn = true;
 	if (ClubLoops.Num() == 0)
+	{
+		for (const FName& PeoplePool : PeoplePools)
+		{
+			if (FPool* Waiting = Pools.Find(PeoplePool); Waiting && !Waiting->bLoaded)
+			{
+				AskPool(PeoplePool, *Waiting);
+				const FPool* Now = Pools.Find(PeoplePool);
+				bPeopleIn &= !Now || Now->bLoaded;
+			}
+		}
+	}
+	if (ClubLoops.Num() == 0 && bPeopleIn)
 	{
 		int32 K = 0;
 		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)

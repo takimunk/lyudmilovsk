@@ -66,6 +66,29 @@ static TAutoConsoleVariable<float> CVarSunVeil(TEXT("lyud.Sky.SunVeil"), -1.f, T
 static TAutoConsoleVariable<float> CVarSunsetDiskTint(TEXT("lyud.Sunset.DiskTint"), 1.f, TEXT("How much of the day's sunset colour the photosphere takes (ULyudSunset's DiskTint; 0 = the air's colour alone)."));
 static TAutoConsoleVariable<float> CVarSunApproach(TEXT("lyud.Sky.SunApproach"), 0.f, TEXT("The star's disk this many times as wide as usual when > 0 (overrides ALyudSky::SetSunApproach; the Big Sun day is 1.7)."));
 static TAutoConsoleVariable<float> CVarNightLight(TEXT("lyud.Sky.NightLight"), 1.f, TEXT("Multiplies the moonlight and the night sky's glow (tuning)."));
+/**
+ * The clouds' shadow map (the sun's or, by night, the moon's: one light at a time, UpdateSky) is ray-marched through the
+ * cloud material every frame, on the GPU, whether or not anything under the sky is in view. Its resolution is the
+ * engine's 512 x the light's CloudShadowMapResolutionScale (clamped by r.VolumetricCloud.ShadowMap.MaxResolution), its
+ * samples 16 x CloudShadowRaySampleCountScale (at least 4, clamped by r.VolumetricCloud.ShadowMap.RaySampleMaxCount),
+ * over CloudShadowExtent around the camera. These multiply the light's own values (1 = as before at every knob): half
+ * the resolution over half the extent keeps the same shadow texel near the camera at a quarter of the texels (the land
+ * past the extent, far out to sea, then takes no cloud shadow).
+ */
+static TAutoConsoleVariable<float> CVarCloudShadowRes(TEXT("lyud.Sky.CloudShadowRes"), 1.f,
+	TEXT("Multiplies the sun's and the moon's cloud shadow map resolution (CloudShadowMapResolutionScale; graphics levels: Shadows)."), ECVF_Scalability);
+static TAutoConsoleVariable<float> CVarCloudShadowSamples(TEXT("lyud.Sky.CloudShadowSamples"), 1.f,
+	TEXT("Multiplies the sun's and the moon's cloud shadow map ray-march samples (CloudShadowRaySampleCountScale; graphics levels: Shadows)."), ECVF_Scalability);
+static TAutoConsoleVariable<float> CVarCloudShadowExtent(TEXT("lyud.Sky.CloudShadowExtentScale"), 1.f,
+	TEXT("Multiplies the sun's and the moon's cloud shadow extent round the camera (CloudShadowExtent; graphics levels: Shadows)."), ECVF_Scalability);
+/**
+ * Under a roof that is not an outdoor mesh (the club, a house: the sun lights lighting channel 1 only, so nothing in there
+ * takes the sun or its cloud shadows), the cloud shadow map is drawn for nothing but the land seen through a window. 0
+ * turns the lights' cloud shadows off while the CAMERA is under such a roof (its own trace, 4 Hz, two alike samples to
+ * change: the bench's camera flies without the pawn); 1 keeps them, as before.
+ */
+static TAutoConsoleVariable<int32> CVarCloudShadowIndoors(TEXT("lyud.Sky.CloudShadowIndoors"), 1,
+	TEXT("0: no cloud shadow map while the camera is under a roof (indoors nothing takes the sun); 1: always, as before (graphics levels: Shadows)."), ECVF_Scalability);
 
 namespace
 {
@@ -341,6 +364,7 @@ void ALyudSky::Tick(float DeltaSeconds)
 	if (bGame)
 	{
 		UpdatePlayerChannels(DeltaSeconds);
+		UpdateCameraRoof(DeltaSeconds);
 		UpdateExposure(DeltaSeconds);
 	}
 }
@@ -507,15 +531,20 @@ void ALyudSky::UpdateSky()
 	const bool bSunShadows = SunAlt > -1.f;
 	SunLight->SetCastShadows(bSunShadows);
 	MoonLight->SetCastShadows(!bSunShadows && Dark > 0.5f);
-	// and one light's cloud shadows: clouds crossing the moon dim the moonlight under them
-	if (SunLight->bCastCloudShadows != bSunShadows)
+	// and one light's cloud shadows: clouds crossing the moon dim the moonlight under them (none drawn while the camera
+	// is indoors, lyud.Sky.CloudShadowIndoors 0)
+	ApplyCloudShadowQuality();
+	const bool bCloudShadowsHere = CVarCloudShadowIndoors.GetValueOnGameThread() != 0 || !bCameraUnderRoof;
+	const bool bSunCloudShadows = bSunShadows && bCloudShadowsHere;
+	const bool bMoonCloudShadows = !bSunShadows && bCloudShadowsHere;
+	if (SunLight->bCastCloudShadows != bSunCloudShadows)
 	{
-		SunLight->bCastCloudShadows = bSunShadows;
+		SunLight->bCastCloudShadows = bSunCloudShadows;
 		SunLight->MarkRenderStateDirty();
 	}
-	if (MoonLight->bCastCloudShadows == bSunShadows)
+	if (MoonLight->bCastCloudShadows != bMoonCloudShadows)
 	{
-		MoonLight->bCastCloudShadows = !bSunShadows;
+		MoonLight->bCastCloudShadows = bMoonCloudShadows;
 		MoonLight->MarkRenderStateDirty();
 	}
 	SunLight->SetForwardShadingPriority(bSunShadows ? 1 : 0);
@@ -966,6 +995,77 @@ namespace
 		const float T = FMath::Clamp((PrecipMmH - 0.2f) / 1.8f, 0.f, 1.f);
 		return T * T * (3.f - 2.f * T);
 	}
+}
+
+void ALyudSky::ApplyCloudShadowQuality()
+{
+	const float ResK = FMath::Clamp(CVarCloudShadowRes.GetValueOnGameThread(), 0.125f, 4.f);
+	const float SamplesK = FMath::Clamp(CVarCloudShadowSamples.GetValueOnGameThread(), 0.125f, 4.f);
+	const float ExtentK = FMath::Clamp(CVarCloudShadowExtent.GetValueOnGameThread(), 0.05f, 4.f);
+	if (ResK == AppliedCloudShadowRes && SamplesK == AppliedCloudShadowSamples && ExtentK == AppliedCloudShadowExtent)
+	{
+		return;
+	}
+	if (BaseCloudShadowExtent < 0.f)
+	{
+		// the lights' own values (both made alike in the constructor), before any level scales them
+		BaseCloudShadowRes = SunLight->CloudShadowMapResolutionScale;
+		BaseCloudShadowSamples = SunLight->CloudShadowRaySampleCountScale;
+		BaseCloudShadowExtent = SunLight->CloudShadowExtent;
+	}
+	AppliedCloudShadowRes = ResK;
+	AppliedCloudShadowSamples = SamplesK;
+	AppliedCloudShadowExtent = ExtentK;
+	for (UDirectionalLightComponent* L : { SunLight.Get(), MoonLight.Get() })
+	{
+		if (!L)
+		{
+			continue;
+		}
+		// read when the light's render state is made: made again once, on a change of level (never per frame)
+		L->CloudShadowMapResolutionScale = BaseCloudShadowRes * ResK;
+		L->CloudShadowRaySampleCountScale = FMath::Max(0.25f, BaseCloudShadowSamples * SamplesK);
+		L->CloudShadowExtent = FMath::Max(1.f, BaseCloudShadowExtent * ExtentK);
+		L->MarkRenderStateDirty();
+	}
+}
+
+void ALyudSky::UpdateCameraRoof(float DeltaSeconds)
+{
+	if (CVarCloudShadowIndoors.GetValueOnGameThread() != 0)
+	{
+		bCameraUnderRoof = false;
+		CameraRoofClock = 0.f;
+		return;
+	}
+	CameraRoofClock += DeltaSeconds;
+	if (CameraRoofClock < 0.25f)
+	{
+		return;
+	}
+	CameraRoofClock = 0.f;
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!PC || !PC->PlayerCameraManager)
+	{
+		return;
+	}
+	// the camera, not the pawn (the bench flies the camera and leaves the pawn behind); the same roof as the pawn's
+	// lighting channels take (UpdatePlayerChannels): anything over the head but an outdoor mesh, or an outdoor mesh tagged "Roof"
+	const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
+	FHitResult RoofHit;
+	FCollisionQueryParams RoofParams(SCENE_QUERY_STAT(LyudSkyCameraRoof), false, PC->GetPawn());
+	bool bUnder = false;
+	if (GetWorld()->LineTraceSingleByChannel(RoofHit, Eye, Eye + FVector(0, 0, RoofSearchHeight), ECC_Visibility, RoofParams))
+	{
+		const UPrimitiveComponent* RoofComp = RoofHit.GetComponent();
+		bUnder = !(RoofComp && RoofComp->LightingChannels.bChannel1 && !(RoofComp->GetOwner() && RoofComp->GetOwner()->ActorHasTag(TEXT("Roof"))));
+	}
+	// two samples alike (half a second) before a change: a beam or a door frame overhead does not flicker the map
+	if (bUnder == bCameraRoofSample)
+	{
+		bCameraUnderRoof = bUnder;
+	}
+	bCameraRoofSample = bUnder;
 }
 
 void ALyudSky::UpdateExposure(float DeltaSeconds)

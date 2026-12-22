@@ -36,6 +36,10 @@ variant() {
         sea1)          echo "lyud.Sea.Quality 1" ;;
         birds8)        echo "lyud.Birds.Bodies 8;lyud.Birds.DrawDistance 550" ;;
         shafts0)       echo "r.LightShaftQuality 0" ;;
+        still0)        echo "lyud.Forest.StillTiles 0" ;;
+        rigid1)        echo "lyud.Forest.ShadowRigid 1" ;;
+        coarse0)       echo "r.Shadow.Virtual.NonNanite.IncludeInCoarsePages 0" ;;
+        occl1)         echo "r.InstanceCulling.OcclusionCull 1" ;;
         *)             echo "?" ;;
     esac
 }

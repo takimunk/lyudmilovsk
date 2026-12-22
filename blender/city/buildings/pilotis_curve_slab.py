@@ -25,6 +25,7 @@ import random
 import dress_kit as dk
 import furn_int3 as fu
 import _homekit as hk
+import _homes2kit as h2
 import interior_kit as kit
 import geom
 from citykit import box, prism, DOOR_W, DOOR_H
@@ -559,10 +560,10 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
     x, y = Lw.p(0.2, 1.3)
     kit.notice_board(B, x, y, Z, Lw.yaw(1, 0), w=1.0, zc=1.75, seed=7)
     B.thing("house_notices", "board", (*Lw.p(0.25, 1.3), 1.75), Lw.yaw(1, 0), topic="lost")
-    x, y = Lw.p(0.45, 1.3)
-    kit.bench(B, x, y, Z, Lw.yaw(1, 0), w=1.4, kind="park")
+    x, y = Lw.p(0.5, 1.76)
+    kit.bench(B, x, y, Z, Lw.yaw(1, 0), w=1.0, kind="park")       # 2026-12-22: shorter, clear of the V leg
     B.thing("lobby_bench_west", "seat", (*Lw.p(0.45, 1.3), 0.45 + Z), Lw.yaw(1, 0), height=0.45)
-    x, y = Lw.p(0.2, 7.75)
+    x, y = Lw.p(0.2, 7.4)
     kit.picture(B, x, y, Z, Lw.yaw(1, 0), name="painting_sea_calm", w=0.6, zc=1.8)
     x, y = Lw.p(0.6, 7.9)
     kit.plant(B, x, y, Z, 0.0, kind="ficus", pot="CT_PlasterYellow", h=1.5, seed=2)
@@ -572,7 +573,7 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
     kit.notice_board(B, x, y, Z, Rw.yaw(-1, 0), w=1.0, zc=1.75, seed=9)
     B.thing("club_notices", "board", (*Rw.p(-0.25, 3.0), 1.75), Rw.yaw(-1, 0), topic="club")
     x, y = Rw.p(-0.45, 3.0)
-    kit.bench(B, x, y, Z, Rw.yaw(-1, 0), w=1.6, kind="park")
+    kit.bench(B, x, y, Z, Rw.yaw(-1, 0), w=1.15, kind="park")          # clear of the tiled pier
     B.thing("lobby_bench_east", "seat", (*Rw.p(-0.45, 3.0), 0.45 + Z), Rw.yaw(-1, 0), height=0.45)
     _azulejo(B, Rw, 3.95, Z)                                # round 3: six tiled pictures where a poster and a picture hung
     B.thing("lobby_azulejo", "board", (*Rw.p(-0.3, 4.45), 1.65), Rw.yaw(-1, 0), what="azulejo")
@@ -589,8 +590,7 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
     B.thing("concierge_desk", "counter", (*Rw.p(-1.0, 6.9), 1.0), Rw.yaw(-1, 0), role="concierge", service="reception")
     hk.switch(B, "lobby_switch", *Lw.p(0.2, 0.55), Lw.yaw(1, 0), z=Z)
     B.spot("concierge_chair", "seat", (*Rw.p(-0.45, 6.9), Z), Rw.yaw(-1, 0))
-    x, y = Rw.p(-0.5, 7.95)
-    kit.plant(B, x, y, Z, 0.0, kind="fern", pot="CT_PlasterRed", h=1.0, seed=4)
+    h2.pot_plant(B, *Rw.p(-1.0, 6.45), d["top"] + Z, 0.0, pot="CT_PlasterRed", kind="flower", seed=4)   # the fern was in the wall
     with B.dress("lobby_rain", weather=("rain", "wet")):
         dk.doormat_wet(B, *C.p(mid, 0.8), Z, C.yaw(0, -1))
         dk.umbrella_open(B, *C.p(mid - 1.5, 1.15), Z, 40, seed=1)      # clear of the cross wall (dress audit)
@@ -671,6 +671,7 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
     _common_room(B, th, Z)
     _caretaker_room(B, th, Z)
     _flat(B, th)
+    _flat_studio(B, th)
 
 
 def _common_room(B, th, Z):
@@ -713,12 +714,14 @@ def _common_room(B, th, Z):
     ct = kit.coffee_table(B, x, y, Z, Rw.yaw(-1, 0))
     kit.newspaper(B, x, y, ct["top"] + Z, 0.0, seed=2)
     x, y = Rw.p(-0.4, 3.2)
-    tv = kit.table(B, x, y, Z, Rw.yaw(-1, 0), w=1.0, d=0.5, h=0.5)
-    kit.tv_set(B, x, y, tv["top"] + Z, Rw.yaw(-1, 0))
+    tx, ty = x - 0.12 * Rw.eu[0], y - 0.12 * Rw.eu[1]                    # off the wall (the thing stays where it was)
+    tv = kit.table(B, tx, ty, Z, Rw.yaw(-1, 0), w=1.0, d=0.5, h=0.5)
+    h2.doily(B, tx, ty, tv["top"] + Z, 0.0, r=0.2)
+    kit.tv_set(B, tx, ty, tv["top"] + Z + 0.004, Rw.yaw(-1, 0))
     B.thing("common_tv", "screen", (x, y, 0.9 + Z), Rw.yaw(-1, 0), what="tv")
     hk.switch(B, "common_switch", *Lw.p(0.2, 0.8), Lw.yaw(1, 0), z=Z)
     x, y = Rw.p(-0.7, 2.0)
-    kit.armchair(B, x, y, Z, Rw.yaw(-1, 1), mat="CT_PlasterGreen")
+    kit.armchair(B, x - 0.25 * Rw.eu[0], y - 0.25 * Rw.eu[1], Z, Rw.yaw(-1, 1), mat="CT_PlasterGreen")
     B.thing("common_armchair", "seat", (x, y, 0.45 + Z), Rw.yaw(-1, 1), height=0.45)
     x, y = Rw.p(-0.5, 4.4)
     # back wall: sideboard with a record player under a picture, clock, door side coat rack
@@ -734,11 +737,11 @@ def _common_room(B, th, Z):
     x, y = M.p(-1.6, 7.7)
     kit.hat_stand(B, x, y, Z, 0.0)
     # plants in the corners (the front is glass)
-    x, y = Rw.p(-0.5, 0.6)
-    kit.plant(B, x, y, Z, 0.0, kind="palm", pot="CT_PlasterBlue", h=1.6, seed=7)
-    x, y = Rw.p(-0.5, 7.7)
+    x, y = Rw.p(-1.7, 0.8)                                  # clear of the V leg
+    kit.plant(B, x, y, Z, 0.0, kind="fern", pot="CT_PlasterBlue", h=1.0, seed=7)
+    x, y = Rw.p(-0.85, 7.4)
     kit.plant(B, x, y, Z, 0.0, kind="ficus", pot="CT_PlasterRed", h=1.5, seed=8)
-    x, y = Lw.p(0.5, 0.9)
+    x, y = Lw.p(1.0, 1.6)
     kit.plant(B, x, y, Z, 0.0, kind="fern", pot="CT_PlasterYellow", h=1.0, seed=9)
 
 
@@ -791,7 +794,8 @@ def _caretaker_room(B, th, Z):
     kit.picture(B, x, y, Z, Lw.yaw(1, 0), name="painting_sea_storm", w=0.7, zc=2.0)
     # right wall: cot, wardrobe, key and rules board, shelf
     x, y = Rw.p(-0.55, 6.9)
-    kit.bed(B, x, y, Z, st, size="single", blanket="CT_PlasterGreen")
+    bx_, by_ = Rw.p(-0.82, 6.72)
+    kit.bed(B, bx_, by_, Z, st, size="single", blanket="CT_PlasterGreen")   # off the wall (its thing stays)
     B.thing("caretaker_cot", "bed", (x, y, 0.5 + Z), st, rest="private", height=0.5)
     x, y = Rw.p(-0.5, 2.5)
     kit.wardrobe(B, x, y, Z, Rw.yaw(-1, 0), w=1.0)
@@ -812,7 +816,7 @@ def _caretaker_room(B, th, Z):
     kit.wall_clock(B, x, y, Z, st, zc=2.5, face="clock_2")
     x, y = M.p(-1.6, 1.0)
     kit.plant(B, x, y, Z, 0.0, kind="cactus", pot="CT_PlasterYellow", h=0.8, seed=3)
-    x, y = Rw.p(-0.45, 0.65)
+    x, y = Rw.p(-1.75, 0.8)                                 # clear of the V leg
     kit.plant(B, x, y, Z, 0.0, kind="ficus", pot="CT_PlasterBlue", h=1.4, seed=5)
     x, y = Rw.p(-0.2, 1.5)
     _key_board(B, x, y, Z, Rw.yaw(-1, 0))
@@ -844,10 +848,10 @@ def _flat(B, th):
     kit.cup(B, x + 0.25, y, pt["top"], 0.0)
     x, y = M.p(-2.2, 1.0)
     kit.stool(B, x, y, Z, 0.0)
-    x, y = M.p(-3.5, 1.0)
+    x, y = M.p(-3.5, 1.35)
     kit.plant(B, x, y, Z, 0.0, kind="fern", pot="CT_PlasterYellow", h=1.0, seed=31)
-    x, y = M.p(3.75, 0.7)
-    kit.plant(B, x, y, Z, 0.0, kind="ficus", pot="CT_PlasterRed", h=1.4, seed=32)
+    x, y = M.p(3.8, 1.3)
+    kit.plant(B, x, y, Z, 0.0, kind="ficus", pot="CT_PlasterRed", h=1.4, seed=32)  # 2026-12-22: clear of the drapes
     x, y = M.p(0.0, 0.3)
     kit.picture(B, x, y, Z, into, name="painting_sea_storm", w=0.5, zc=1.5)
     # sitting by the window: armchair, lamp, round rug
@@ -857,7 +861,7 @@ def _flat(B, th):
     kit.armchair(B, x, y, Z, st, mat="CT_PlasterYellow")
     B.thing("flat_armchair", "seat", (x, y, ZS[0] + 0.45), st, height=0.45)
     x, y = M.p(3.3, 2.6)
-    kit.floor_lamp(B, x, y, Z, 0.0)
+    kit.floor_lamp(B, x, y, Z, 0.0, light=True)          # 2026-12-22: his reading corner lit (one more lamp)
     # right wall: sofa under a big picture, coffee table, sideboard with the record player
     x, y = Rw.p(-0.5, 4.8)
     kit.sofa(B, x, y, Z, Rw.yaw(-1, 0), seats=3, mat="CT_PlasterGreen")
@@ -886,8 +890,9 @@ def _flat(B, th):
     hk.wardrobe_thing(B, "flat_wardrobe", x, y, Lw.yaw(1, 0), z=Z)
     x, y = Lw.p(0.3, 6.1)
     kit.shoe_rack(B, x, y, Z, Lw.yaw(1, 0), w=0.6)
-    x, y = Lw.p(0.4, 7.05)
+    x, y = Lw.p(0.55, 7.05)
     kit.hat_stand(B, x, y, Z, 0.0)
+    dk.coats_on_stand(B, x, y, Z, 0.0, season="autumn", n=1, seed=33)
     # bed with a bedside table under pictures, kitchenette and a table for two on the back wall side
     x, y = M.p(-0.5, 7.15)
     kit.bed(B, x, y, Z, st, size="single", blanket="CT_PlasterYellow")
@@ -941,6 +946,45 @@ def _flat(B, th):
                              ("summer", (6, 7, 8), "sandals")):
         with B.dress("okada_boots_" + nm, months=months):
             dk.boots(B, *Lw.p(1.3, 6.15), Z, Lw.yaw(1, 0), kind=kind, seed=6)
+
+
+def _flat_studio(B, th):
+    """2026-12-22 homes pass: flat 1-01 reads as a painter's home at a glance: drapes at the two street windows and
+    geraniums on the sills, a paint-spattered sheet under the easel and a taboret of brushes, a still life set up on a
+    little table, canvases leaning on the wall between the windows, more pictures (no atlas picture twice in the room),
+    his family over the shoe rack, a throw and slippers at the bed, a rug beside it, a pan and a towel at the stove."""
+    Z = ZS[0] + 0.005
+    M = Fr((th[0] + th[1]) / 2)
+    Lw, Rw = Fr(th[0]), Fr(th[1])
+    yb = BODY - 0.3
+    st, into = M.yaw(0, -1), M.yaw(0, 1)
+    # ---- the street windows: drapes, geraniums on the sills
+    for k, u in enumerate((-2.15, 2.15)):
+        kit.curtains(B, *M.p(u, 0.3), Z, into, w=3.1, h=2.35, mat=("CT_PlasterRed", "CT_PlasterYellow")[k], open_=0.62)
+        for j, du in enumerate((-0.9, 0.95)):
+            h2.pot_plant(B, *M.p(u + du, 0.17), ZS[0] + 0.805, 0.0, pot=("CT_PlasterRed", "CT_TileWhite")[(j + k) % 2],
+                         kind=("geranium", "tuft", "cactus", "geranium")[2 * k + j], seed=5 + 2 * k + j)
+    # ---- the easel corner: a dust sheet, a taboret of brushes
+    h2.drop_cloth(B, *M.p(-2.2, 1.75), Z, into, w=1.5, d=1.3, seed=4)
+    tx, ty = M.p(-3.05, 2.35)
+    tb = kit.stool(B, tx, ty, Z, into)
+    h2.jars_brushes(B, tx, ty, Z + 0.45, into, seed=2)
+    # ---- the still life on a little table, its picture on the wall beside the window
+    sx, sy = M.p(-1.05, 3.45)
+    sl = kit.table(B, sx, sy, Z, into, w=0.6, d=0.6, h=0.72)
+    h2.still_life(B, sx, sy, sl["top"], into, cloth="CT_TileWhite", seed=6)
+    kit.picture(B, *Lw.p(0.3, 1.05), Z, Lw.yaw(1, 0), name="painting_still_life", w=0.55, zc=1.75)
+    h2.canvases(B, *M.p(0.0, 0.32), Z, into, n=4, seed=8)
+    kit.picture(B, *Rw.p(-0.2, 2.9), Z, Rw.yaw(-1, 0), name="painting_lighthouse", w=0.5, zc=1.75)
+    h2.photo_wall(B, *Lw.p(0.3, 6.1), Z, Lw.yaw(1, 0), zc=1.8, n=5, w=0.75, seed=23)
+    h2.cushion_pair(B, *Rw.p(-0.3, 4.8), Z + 0.45, Rw.yaw(-1, 0), gap=1.35, mats=("CT_PlasterYellow", "CT_PlasterRed"))
+    # ---- the bed: a throw at its foot, a rug beside it with his slippers
+    h2.throw(B, *M.p(-0.5, 6.5), Z + 0.53, st, w=1.04, d=0.42, mat="CT_PlasterBlue", stripe="CT_PlasterYellow")
+    kit.rug(B, *M.p(-1.35, 6.75), Z, st, w=0.75, d=1.3, name="rug_2")
+    h2.slippers(B, *M.p(-1.3, 6.6), Z + 0.008, M.yaw(-1, 0), mat="CT_PlasterRed")
+    # ---- the kitchen in use, a calendar by the bed
+    h2.kitchen_life(B, *M.p(2.4, 8.0), Z, st, "cupboard,stove,sink,fridge", board=False, towel_mat="CT_PlasterGreen", seed=8)
+    h2.wall_calendar(B, *M.p(0.65, yb - 0.03), Z, st, zc=1.6, head="CT_PlasterBlue")
 
 
 # ====================================================================== round 3 (2026-12-12): the house answers the touch
