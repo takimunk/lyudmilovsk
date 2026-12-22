@@ -5871,7 +5871,7 @@ namespace LyudPeople
 	bool FWorld::ToFreeBoarding(FPerson& P)
 	{
 		// somebody waits on this very boarding point already (two whose ids fell on one point, a crowd for the last train):
-		// along the platform to the nearest point nobody waits on, a boarding point or half way between two, and wait there
+		// along the platform to the nearest point nobody waits on, by a boarding point, and wait there
 		FPerson::FWay& W = P.Path[(size_t)P.PathI];
 		const int Halt = W.RailFrom;
 		if (Halt < 0 || Halt >= (int)Places.size())
@@ -5893,20 +5893,26 @@ namespace LyudPeople
 		{
 			return false;
 		}
+		// (by a door, as people wait for a train: each boarding point and a step or two either way along the platform)
 		const std::vector<int>& On = Places[(size_t)Halt].Slots;
+		if (On.empty())
+		{
+			return false;
+		}
+		V3 Along = On.size() >= 2 ? (Slots[(size_t)On.back()].Pos - Slots[(size_t)On.front()].Pos).Flat() : V3();
+		if (Along.Len2D() < 0.1f)
+		{
+			const float A = Slots[(size_t)On.front()].Yaw / 57.29578f;
+			Along = V3(-std::sin(A), std::cos(A), 0.f);
+		}
+		Along = Along * (0.7f / Along.Len2D());
 		V3 Best;
 		float BestD = 8.f;
-		for (size_t I = 0; I < On.size(); I++)
+		for (const int S : On)
 		{
-			const V3 A = Slots[(size_t)On[I]].Pos;
-			for (size_t J = I; J < On.size(); J++)
+			for (const int K : { 0, 1, -1, 2, -2 })
 			{
-				const V3 B = Slots[(size_t)On[J]].Pos;
-				if (J != I && (B - A).Len() > 3.f)
-				{
-					continue;
-				}
-				const V3 C = J == I ? A : (A + B) * 0.5f;
+				const V3 C = Slots[(size_t)S].Pos + Along * (float)K;
 				const float D = (C - W.P).Len();
 				if (D > 0.05f && D < BestD && !Taken(C))
 				{
