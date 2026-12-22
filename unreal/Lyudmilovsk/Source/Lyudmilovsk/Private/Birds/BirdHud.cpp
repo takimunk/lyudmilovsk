@@ -1,4 +1,5 @@
 #include "BirdHud.h"
+#include "UI/LyudUIStyle.h"
 
 #include "Birds/BirdPawn.h"
 #include "Engine/Engine.h"
@@ -81,9 +82,9 @@ int32 SBirdHud::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRec
 		return Layer;
 	}
 	const FVector2D Size = FVector2D(Geo.GetLocalSize());
-	const FSlateFontInfo Title = FCoreStyle::GetDefaultFontStyle("Bold", 30);
-	const FSlateFontInfo Body = FCoreStyle::GetDefaultFontStyle("Regular", 22);
-	const FSlateFontInfo Small = FCoreStyle::GetDefaultFontStyle("Regular", 15);
+	const FSlateFontInfo Title = LyudUI::Font(30, "Bold");
+	const FSlateFontInfo Body = LyudUI::Font(22);
+	const FSlateFontInfo Small = LyudUI::Font(15);
 
 	// the controls, fading out after a while
 	const float Hold = CVarHints.GetValueOnGameThread();

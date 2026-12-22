@@ -1,4 +1,5 @@
 #include "Photo/LyudPhoto.h"
+#include "UI/LyudUIStyle.h"
 #include "LyudPlayer.h"
 
 #include "Animals/AnimalLife.h"
@@ -614,7 +615,7 @@ void ULyudPhoto::EnsureOverlay()
 		return;
 	}
 	TWeakObjectPtr<ULyudPhoto> Self(this);
-	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 15);
+	const FSlateFontInfo Font = LyudUI::Font(15);
 	Finder = SNew(SOverlay)
 		.Visibility_Lambda([Self] { return Self.IsValid() && (Self->RaiseAmount() > 0.02f || Self->InDarkroom()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 		+ SOverlay::Slot()
@@ -671,7 +672,7 @@ void ULyudPhoto::EnsureOverlay()
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
-					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 26)).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f))
+					SNew(STextBlock).Font(LyudUI::Font(26, "Bold")).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f))
 					.Text_Lambda([Self, Cache = MakeShared<LyudPhotoDetail::FFinderTextCache>()]
 					{
 						if (!Self.IsValid() || !Self->InDarkroom())
