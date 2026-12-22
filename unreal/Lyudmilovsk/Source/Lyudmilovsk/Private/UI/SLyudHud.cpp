@@ -1,4 +1,5 @@
 #include "UI/SLyudHud.h"
+#include "UI/LyudHudLayout.h"
 
 #include "Audio/LyudSoundscape.h"
 #include "Engine/Texture2D.h"
@@ -73,10 +74,11 @@ void SLyudHud::Construct(const FArguments& InArgs)
 		[
 			SNew(SBox).WidthOverride(460.f)[SAssignNew(ToastBox, SVerticalBox)]
 		]
-		// first steps' hints: bottom centre, over the use prompt (bottom 120) and the talk panel's top (about bottom 200)
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0, 0, 0, 226))
+		// first steps' hints: bottom centre, over the use prompt (bottom 120), the talk panel's top (about bottom 200) and
+		// subtitles; lifted higher while any of them stands taller (HintLift, LyudHudLayout)
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom)
 		[
-			SAssignNew(HintBox, SBox)
+			SAssignNew(HintBox, SBox).Padding(this, &SLyudHud::HintPadding)
 		]
 	];
 	RefreshQuest();
@@ -329,6 +331,8 @@ void SLyudHud::Hint(const TArray<FText>& Chips, float Seconds)
 	{
 		return;
 	}
+	// a new plate comes up clear of what is under it (no slide from where the last one stood)
+	HintLift = FMath::Max(HintRest, LyudHudLayout::BottomTop() + HintMargin);
 	HintLife = MakeShared<FLife>();
 	HintLife->Born = FPlatformTime::Seconds();
 	HintLife->Seconds = FMath::Max(1.0, (double)Seconds);
@@ -382,10 +386,22 @@ void SLyudHud::EndHint()
 	}
 }
 
+FMargin SLyudHud::HintPadding() const
+{
+	return FMargin(0.f, 0.f, 0.f, HintLift);
+}
+
 void SLyudHud::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
 	const double Now = FPlatformTime::Seconds();
+	// the hint stands clear of the prompt, the talk panel and subtitles under it: above the highest one up, with a margin
+	// (eased, so a prompt coming up under a hint moves it, not jolts it); at rest where it always stood
+	if (HintLife.IsValid())
+	{
+		const float Wanted = FMath::Max(HintRest, LyudHudLayout::BottomTop() + HintMargin);
+		HintLift = FMath::FInterpTo(HintLift, Wanted, InDeltaTime, 14.f);
+	}
 	for (int32 I = Toasts.Num() - 1; I >= 0; --I)
 	{
 		if (Toasts[I].Life->Left(Now) <= 0.0)
@@ -420,5 +436,46 @@ void SLyudHud::Tick(const FGeometry& AllottedGeometry, const double InCurrentTim
 	{
 		Language = LyudText::Language();
 		RefreshQuest();
+	}
+}
+
+namespace LyudHudLayout
+{
+	struct FBottomPiece
+	{
+		TWeakPtr<SWidget> Piece;
+		float Bottom = 0.f;
+		TFunction<bool()> IsUp;
+	};
+
+	static TArray<FBottomPiece>& BottomPieces()
+	{
+		static TArray<FBottomPiece> Pieces;
+		return Pieces;
+	}
+
+	void AddBottomPiece(const TSharedRef<SWidget>& Piece, float Bottom, TFunction<bool()> IsUp)
+	{
+		TArray<FBottomPiece>& Pieces = BottomPieces();
+		Pieces.RemoveAll([](const FBottomPiece& P) { return !P.Piece.IsValid(); });
+		FBottomPiece& Added = Pieces.AddDefaulted_GetRef();
+		Added.Piece = Piece;
+		Added.Bottom = Bottom;
+		Added.IsUp = MoveTemp(IsUp);
+	}
+
+	float BottomTop()
+	{
+		float Top = 0.f;
+		for (const FBottomPiece& P : BottomPieces())
+		{
+			const TSharedPtr<SWidget> W = P.Piece.Pin();
+			if (!W || !(P.IsUp ? P.IsUp() : W->GetVisibility().IsVisible()))
+			{
+				continue;
+			}
+			Top = FMath::Max(Top, P.Bottom + static_cast<float>(W->GetDesiredSize().Y));
+		}
+		return Top;
 	}
 }

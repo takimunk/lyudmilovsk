@@ -46,6 +46,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Brushes/SlateColorBrush.h"
 #include "UI/LyudUIStyle.h"
+#include "UI/LyudHudLayout.h"
 #include "UI/SLyudFade.h"
 
 // ---------------------------------------------------------------------------------------------------
@@ -715,6 +716,7 @@ namespace
 	TSharedRef<SWidget> MakeOverlay(TSharedRef<FNpcTalkView> View)
 	{
 		TSharedPtr<SLyudFade> Fade;
+		TSharedPtr<SBox> Panel;
 		TSharedRef<SWidget> Root = SNew(SOverlay).Visibility(EVisibility::HitTestInvisible)
 			+ SOverlay::Slot()
 			[
@@ -722,7 +724,7 @@ namespace
 			]
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 60)
 			[
-				SNew(SBox).WidthOverride(800)
+				SAssignNew(Panel, SBox).WidthOverride(800)
 				.Visibility_Lambda([View] { return NpcPanelAlpha(*View) > 0.f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 				[
 					SAssignNew(Fade, SLyudFade).Duration(0.16f).Offset(FVector2f(0.f, 8.f))
@@ -789,6 +791,12 @@ namespace
 				]
 			];
 		View->LineFade = Fade;
+		// the first-use hints stand above the panel while it is up (60 from the foot, its height over that)
+		LyudHudLayout::AddBottomPiece(Panel.ToSharedRef(), 60.f, [WeakView = TWeakPtr<FNpcTalkView>(View)]
+		{
+			const TSharedPtr<FNpcTalkView> Pinned = WeakView.Pin();
+			return Pinned.IsValid() && NpcPanelAlpha(*Pinned) > 0.f;
+		});
 		return Root;
 	}
 }

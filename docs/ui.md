@@ -80,6 +80,12 @@ shown, a load brings its game's back, and a save from before they were kept (or 
 under way with all of them shown. Settings: "Hints: On/Off" (`lyud.Hints`). The birds are looked for once a second
 (`UBirdLifeSubsystem::FindBirdsNear`) and only while a bird's hint is still to come.
 
+The plate stands 226 over the screen's foot, and never on what is under it: the use prompt, the talk panel and the
+subtitles (Topi's, the radio's, spaceflight's) register as bottom-centre pieces (`LyudHudLayout::AddBottomPiece`, in
+`Private/UI/LyudHudLayout.h`) and while one is up the plate stands 26 over the highest (a wrapped prompt, a three-line
+subtitle), easing there if it comes up under a plate already shown. Toasts and the quest box are at the top corners and
+never meet it. Any new bottom-centre widget registers itself the same way (once, where it is made).
+
 ## Settings
 
 The game menu (Esc / F10) has a Settings page on the main and the pause menu: the language (Русский, English, 日本語; every menu
