@@ -33,6 +33,7 @@
 #include "People/LyudBodyAnim.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
+#include "Photo/LyudPhoto.h"
 #include "Sea/LyudSea.h"
 #include "Sea/LyudSwim.h"
 #include "Transport/LyudTransport.h"
@@ -1698,8 +1699,11 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 
 	// the buttons (only once they were let go after a screen; nothing while a screen is up: the kite flies on as it was)
 	const bool bInput = !bBusy && !PC->IsMoveInputIgnored() && bAttached;
-	bool bL = bInput && PC->IsInputKeyDown(EKeys::LeftMouseButton);
-	bool bR = bInput && PC->IsInputKeyDown(EKeys::RightMouseButton);
+	// (with the film camera at the eye the left button is its shutter and the wheel its focus ring: the lines are left as they
+	// are meanwhile, as the rod's are; one click took a picture and pulled a line)
+	const bool bMouse = bInput && !ULyudPhoto::IsUp(World);
+	bool bL = bMouse && PC->IsInputKeyDown(EKeys::LeftMouseButton);
+	bool bR = bMouse && PC->IsInputKeyDown(EKeys::RightMouseButton);
 	if (bWaitUp)
 	{
 		bWaitUp = bL || bR;
@@ -1710,8 +1714,8 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 		bL = ForcedReel < 0;
 		bR = ForcedReel > 0;
 	}
-	if (bInput && !bStunt && PC->WasInputKeyJustPressed(EKeys::MouseScrollUp)) WheelReel += 1.f;
-	if (bInput && !bStunt && PC->WasInputKeyJustPressed(EKeys::MouseScrollDown)) WheelReel -= 1.f;
+	if (bMouse && !bStunt && PC->WasInputKeyJustPressed(EKeys::MouseScrollUp)) WheelReel += 1.f;
+	if (bMouse && !bStunt && PC->WasInputKeyJustPressed(EKeys::MouseScrollDown)) WheelReel -= 1.f;
 	if (bInput && PC->WasInputKeyJustPressed(EKeys::Q))
 	{
 		if (Sim.State == LyudKite::EState::Wound)
@@ -1754,11 +1758,11 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 		LaunchQueued = 0;
 		if (bInput && !bWaitUp)
 		{
-			if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+			if (bMouse && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
 			{
 				Mode = 1;
 			}
-			else if (PC->WasInputKeyJustPressed(EKeys::RightMouseButton))
+			else if (bMouse && PC->WasInputKeyJustPressed(EKeys::RightMouseButton))
 			{
 				Mode = 2;
 			}
@@ -1972,6 +1976,16 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 		if (KiteSound)
 		{
 			KiteSound->PlayEffect(FName(SoundPool), SoundAt, SoundVolume);
+		}
+	}
+	if (Now == LyudKite::EState::Snagged || Now == LyudKite::EState::Broken)
+	{
+		// a kite of his lost is watched: somebody out with the kites (or watching them) within 15 m points up at the one
+		// caught in the tree, or shades their eyes after the one gone with the wind (they flew on as if nothing happened)
+		const int32 Watcher = FindHelper(HeroAt, 1500.f);
+		if (UPeopleLifeSubsystem* LostPeople = Watcher >= 0 ? UPeopleLifeSubsystem::Get(this) : nullptr)
+		{
+			LostPeople->ReactManner(Watcher, Now == LyudKite::EState::Snagged ? TEXT("point") : TEXT("shade_eyes"), 2.5f);
 		}
 	}
 	if (Now == LyudKite::EState::Snagged)

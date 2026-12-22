@@ -390,7 +390,10 @@ void ULyudBeachHire::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudCityThings* Things = ULyudCityThings::Get(World);
 	const ULyudBenchSit* Bench = ULyudBenchSit::Get(World);
-	const bool bBusy = (UI && UI->IsOpen()) || (Things && (Things->HasThingInView() || Things->HasModeUp())) || (Bench && Bench->IsOnBench()) || Hero->IsSeated();
+	// (nor while the hand's reach holds him still: a bottle drunk on the sand stood him still long enough for "set it up here"
+	// to come up over the drink's "Tab — stop", and E put the chair up and sat him in it mid-drink)
+	const bool bBusy = (UI && UI->IsOpen()) || (Things && (Things->HasThingInView() || Things->HasModeUp())) || (Bench && Bench->IsOnBench()) || Hero->IsSeated()
+		|| PC->IsMoveInputIgnored();
 	if (bBusy)
 	{
 		SetPrompt(0);

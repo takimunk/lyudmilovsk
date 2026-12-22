@@ -695,6 +695,13 @@ void ULyudBiteSubsystem::Finish(bool bEaten)
 	}
 	MealHero.Reset();
 	AActor* Dish = Meal.Dish.Get();
+	if (IsValid(Utensil) && !bLaid && IsValid(Dish) && Meal.Utensil != ELyudUtensil::Fingers && GetWorld() && !GetWorld()->bIsTearingDown)
+	{
+		// cut short (he walked off, stood up, another meal began): the fork, the spoon or the chopsticks are back
+		// where they were taken from at once, not gone with the meal (the plate he left had none by it when he looked back)
+		Utensil->SetActorTransform(TableWorld);
+		bLaid = true;
+	}
 	if (Utensil && bLaid && Dish && Meal.Utensil != ELyudUtensil::Fingers)
 	{
 		// laid by the plate: it stays there (taken up again by the next sitting at it) and goes with the plate (the waiter's

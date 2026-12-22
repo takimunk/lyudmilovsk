@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
@@ -341,7 +342,13 @@ void ULyudCounterService::TickShop(AHeroCharacter* Hero, float /*DeltaTime*/)
 				{
 					HandOff->ShowChange(Body, CoinsAt, Note - Spent);
 				}
-				// the money heard on the counter: the change put down, or the exact sum counted out
+				// his hand lays the money on the counter, where the change will come back (the screen shut and the coins
+				// were heard with his hands hanging still); over before the one serving him puts the first thing down
+				if (UHeroReachComponent* Hand = bCoinsAt ? Hero->FindReach() : nullptr)
+				{
+					Hand->TouchToward(CoinsAt + FVector(0.0, 0.0, 2.0), 0.4f, 0.45f, this, 80.f);
+				}
+				// the money heard on the counter as he puts it down: the note, or the exact sum counted out
 				if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 				{
 					Sound->PlayEffect(TEXT("rest_coins"), bCoinsAt ? CoinsAt : Body->GetActorLocation() + FVector(0.0, 0.0, 100.0), 0.5f);
@@ -349,6 +356,21 @@ void ULyudCounterService::TickShop(AHeroCharacter* Hero, float /*DeltaTime*/)
 				if (ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this))
 				{
 					Talk->SayEvent(Body, TEXT("counter_give"), Server);
+				}
+			}
+			else
+			{
+				// nobody of the town's serving (the club owner at his window, the banya's shelf): the money still goes
+				// from his hand over the sill before him and is heard there (it went in silence, only the toast counted it)
+				const FRotator Yaw(0.f, Hero->GetControlRotation().Yaw, 0.f);
+				const FVector Sill = Hero->EyeLocation() + Yaw.RotateVector(FVector(50.f, 0.f, -45.f));
+				if (UHeroReachComponent* Hand = Hero->FindReach())
+				{
+					Hand->TouchToward(Sill, 0.4f, 0.45f, this, 80.f);
+				}
+				if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Sound->PlayEffect(TEXT("rest_coins"), Sill, 0.45f);
 				}
 			}
 		}

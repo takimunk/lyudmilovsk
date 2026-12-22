@@ -35,6 +35,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "People/PeopleLife.h"
+#include "Photo/LyudPhoto.h"
 #include "Plants/GameCalendar.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -2027,6 +2028,9 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 		}
 	}
 	const AStaticMeshActor* Card = Tables[HeroTableIx].MenuCard.Get();
+	// the left button is the shutter's while the film camera is at the eye (one click took the picture and began the meal or
+	// opened the card under it), as the fork's and the rod's are
+	const bool bClick = PC->WasInputKeyJustPressed(EKeys::LeftMouseButton) && !ULyudPhoto::IsUp(World);
 	const bool bCard = !Dish && Card && Looked(Card->GetActorLocation(), 0.94f);
 	const bool bBill = !Dish && !bCard && BillFolder && Looked(BillFolder->GetActorLocation(), 0.94f);
 	// a language switch: the remembered dish / tab line was built in the old one, build it again
@@ -2047,7 +2051,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 			SetPrompt(D.IsCup() ? TEXT("ui.rest.drink_prompt") : TEXT("ui.rest.eat_prompt"), { FStringFormatArg(ULyudInventory::ItemName(D.Id).ToString()) });
 			PromptDish = Dish;
 		}
-		if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+		if (bClick)
 		{
 			SetPrompt(FString());
 			Dish->StartEating();
@@ -2056,7 +2060,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	else if (bCard)
 	{
 		SetPrompt(TEXT("ui.rest.menu_prompt"));
-		if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+		if (bClick)
 		{
 			OpenMenu();
 		}

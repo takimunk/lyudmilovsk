@@ -184,6 +184,13 @@ public:
 	bool LeftByEscNow() const { return EscLeftAt == GFrameCounter; }
 
 	/**
+	 * Esc while a talk goes on: it ends where it is (its hint says "Esc — leave"); false when no talk is going on. Asked by the
+	 * F10 menu's key handler (ULyudGameMenuSubsystem::HandleKey), which sees Esc before the game does: without a page up it
+	 * opened the pause menu over the talk, and the talk went on under it once the menu was shut.
+	 */
+	bool LeaveByEsc();
+
+	/**
 	 * Somebody who is not talked to for now (null: nobody), so E in front of them is free for what they do there: the old
 	 * postman on his step while E takes the post round from him (ULyudRounds). A talk already going on is not cut short.
 	 */
