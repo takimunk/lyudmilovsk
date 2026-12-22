@@ -256,6 +256,18 @@ void ALyudTrain::BuildCar(int32 C)
 	};
 	Swap(Glass, TEXT("glass"), LyudRailMat::Get(this, TEXT("glass"), Mats));
 	Swap(Trim, TEXT("glass"), LyudRailMat::Get(this, TEXT("glass"), Mats));
+	// the inside's own panes (the cab partition's windows, the gangway door's)
+	Swap(Inside, TEXT("glass"), LyudRailMat::Get(this, TEXT("glass"), Mats));
+	// the inside's baked shade (rail_kit.py bake_ao, the mesh's vertex colour): the train moves, so it is out of Lumen
+	// and its inside casts no shadows; M_TR_Surface multiplies by the shade where VertexAO = 1. The train's own
+	// surface MIDs only (its cache): meshes without vertex colours (the body, the leaves) read white, unchanged
+	for (const TPair<FName, TObjectPtr<UMaterialInterface>>& Entry : Mats)
+	{
+		if (UMaterialInstanceDynamic* Mid = Cast<UMaterialInstanceDynamic>(Entry.Value.Get()); Mid && Entry.Key.ToString().StartsWith(TEXT("tx_")))
+		{
+			Mid->SetScalarParameterValue(TEXT("VertexAO"), 1.f);
+		}
+	}
 	UMaterialInstanceDynamic* Lamp = LyudRailMat::Glow(this, FLinearColor(1.f, 0.78f, 0.5f), 2.f);
 	UMaterialInstanceDynamic* Head = LyudRailMat::Glow(this, FLinearColor(1.f, 0.95f, 0.82f), 0.f);
 	UMaterialInstanceDynamic* Tail = LyudRailMat::Glow(this, FLinearColor(1.f, 0.05f, 0.02f), 0.f);

@@ -19,6 +19,8 @@ MESHES = "/Game/Transport/Meshes"
 # TR_KIT=cabin: only the cabin's own kit (design/transport/game/cabin_kit.glb, optimize.py -- cabin) into
 # /Game/Transport/Meshes/cabin_kit, the rest of the kit and the materials untouched
 CABIN = os.environ.get("TR_KIT") == "cabin"
+# TR_KIT=surface: only M_TR_Surface made again (unreal/scripts/import_railway.sh runs it: its VertexAO switch)
+SURFACE = os.environ.get("TR_KIT") == "surface"
 if CABIN:
     KIT = os.path.join(REPO, "design", "transport", "game", "cabin_kit.glb")
 MATS = "/Game/Transport/Materials"
@@ -125,7 +127,17 @@ def surface(m):
     mul = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -400, -300)
     mel.connect_material_expressions(base, "RGB", mul, "A")
     mel.connect_material_expressions(tint, "", mul, "B")
-    mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    # VertexAO (0 by default: every mesh as before): 1 multiplies by the mesh's baked shade in its vertex colour's red
+    # (the railway car's inside, blender/railway/rail_kit.py bake_ao; ALyudTrain turns it on for its own surfaces)
+    vc = mel.create_material_expression(m, unreal.MaterialExpressionVertexColor, -800, -650)
+    lerp = mel.create_material_expression(m, unreal.MaterialExpressionLinearInterpolate, -400, -600)
+    lerp.set_editor_property("const_a", 1.0)
+    mel.connect_material_expressions(vc, "R", lerp, "B")
+    mel.connect_material_expressions(sparam(m, "VertexAO", 0.0, -800, -500), "", lerp, "Alpha")
+    shade = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -200, -400)
+    mel.connect_material_expressions(mul, "", shade, "A")
+    mel.connect_material_expressions(lerp, "", shade, "B")
+    mel.connect_material_property(shade, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(nrm, "RGB", unreal.MaterialProperty.MP_NORMAL)
     rm = sparam(m, "RoughMul", 1.0, -600, 600)
     rmul = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -400, 450)
@@ -261,6 +273,10 @@ def import_kit():
 def main():
     if CABIN:
         log("cabin meshes: %d" % import_kit())
+        return
+    if SURFACE:
+        material("M_TR_Surface", unreal.BlendMode.BLEND_OPAQUE, surface)
+        log("material M_TR_Surface")
         return
     if not os.path.isfile(KIT) and eal.does_directory_exist(MATS):
         # a checkout without the generated kit: the committed meshes and materials stay as they are (the textures are
