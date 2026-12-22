@@ -8,6 +8,7 @@
 
 #include "Audio/LyudSoundscape.h"
 #include "Books/LyudBooks.h"
+#include "Photo/LyudPhoto.h"
 #include "CablewaySim.h"
 #include "StationLife.h"
 #include "Festival/LyudFestival.h"
@@ -1799,7 +1800,7 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 		PromptCooldown = 0.3f;
 	}
 	else if (SeatedCabin >= 0 && Want.X == PSeatUp && Want.Y && PromptCooldown <= 0.f && !UI->IsOpen() && UI->PromptAllows(this)
-		&& PC->WasInputKeyJustPressed(EKeys::R))
+		&& PC->WasInputKeyJustPressed(EKeys::R) && !ULyudPhoto::IsUp(World))
 	{
 		// R on the cabin's bench: the book on loan opens (the light is judged there)
 		if (ULyudBookScreen* BookScreen = ULyudBookScreen::Get(World))

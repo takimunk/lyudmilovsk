@@ -3,6 +3,7 @@
 #include "NpcDialogue.h"
 #include "Birds/BirdActor.h"
 #include "Books/LyudBooks.h"
+#include "Photo/LyudPhoto.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
@@ -1166,7 +1167,9 @@ void ALyudTrain::OnRead()
 	const AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudBooks* Books = ULyudBooks::Get(this);
-	if (PlayerSeat < 0 || !Hero || !Hero->IsSeated() || !Books || Books->Borrowed().Num() == 0 || (UI && (UI->IsOpen() || !UI->PromptAllows(this))))
+	// (nor with the film camera at the eye: R there winds the film back)
+	if (PlayerSeat < 0 || !Hero || !Hero->IsSeated() || !Books || Books->Borrowed().Num() == 0 || (UI && (UI->IsOpen() || !UI->PromptAllows(this)))
+		|| ULyudPhoto::IsUp(this))
 	{
 		return;
 	}
