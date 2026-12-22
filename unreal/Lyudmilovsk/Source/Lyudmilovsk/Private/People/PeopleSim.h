@@ -128,6 +128,10 @@ namespace LyudPeople
 		bool bChore = false;
 		std::string Chore;
 		int SeatRegulars = 0;       // a club seat: how many people have its tag as their usual station (FWorld::Index)
+		// a standing point for a little group (kind stand, capacity 2+, out of doors): the room it has to the nearest other
+		// slot of its place across the way it faces and along it (m, FWorld::Index); each of its users stands at their own
+		// spot of it (FWorld::StandSpot), not all on the one point
+		float RoomLat = 0.f, RoomFwd = 0.f;
 		bool Free(int Person) const;
 	};
 
@@ -1026,6 +1030,7 @@ namespace LyudPeople
 		void StreetMeets();
 		float MeetTimer = 0.f;
 		int Meets = 0, Nods = 0, Holds = 0;    // counts for the tests
+		int TwinSeats = 0;                     // seats closed as another's twin (MergeTwinSeats)
 		/** At a door: somebody bound for the same door a few steps behind has it held for them. */
 		void HoldDoor(FPerson& P);
 		/** Developer mode and the tests: gives somebody a day (bits of ETodayBit) till the next roll. */
@@ -1283,6 +1288,14 @@ namespace LyudPeople
 		/** When they next think of moving on (never, once they have moved their few times). */
 		void BrowseWait(FPerson& P);
 		V3 SpotOf(const FPerson& P, int Slot) const;
+		/** Where somebody stands at a standing point for a group (FSlot::RoomLat): their own spot of it, one not taken by
+		 *  another of its users (where they stand or are going to), a body's width apart; the slot's approach otherwise. */
+		V3 StandSpot(const FPerson& P, int Slot) const;
+		bool StandSpreads(const FSlot& Sl) const;
+		/** Two seats of one place on the one spot (a booth's bench given as two seats a hand apart, an armchair on a bed's
+		 *  point): one seat. The later one is closed (capacity 0), a pair of the same kind sits at their middle (Index). */
+		void MergeTwinSeats();
+		void StandRooms();
 		float YawAt(const FPerson& P, int Slot, EPose Pose) const;
 		void Unreserve(FPerson& P);
 		void TalkPairs();

@@ -1852,7 +1852,8 @@ namespace LyudPeople
 			else if (P.State == EState::Going && P.Pose == EPose::Walk && P.Bike < 0 && P.BikeAct == EBikeAct::None && !P.bHurry && !P.bTrain
 				&& P.MeetFor <= 0.f && P.DoorFor <= 0.f && P.HoldFor <= 0.f && P.WatchFor <= 0.f && Time >= P.SocialAgainAt && P.WalkMate[0] < 0
 				&& P.WalkMate[1] < 0 && P.PathI < (int)P.Path.size() && P.Path[(size_t)P.PathI].Kind == 0 && PursuitIdle(*this, P)
-				&& !AppointmentNear(P, 0.6f) && FreeHoursLeft(P) > 0.75f && Comers.size() < 400 && !WithTheirs(*this, P))
+				&& !AppointmentNear(P, 0.6f) && FreeHoursLeft(P) > 0.75f && Comers.size() < 400 && !WithTheirs(*this, P)
+				&& !P.bOnBreak)     // (on their way to a bite in a break from work: not stopped for a chat, then off for it again)
 			{
 				Comers.push_back(P.Id);
 			}

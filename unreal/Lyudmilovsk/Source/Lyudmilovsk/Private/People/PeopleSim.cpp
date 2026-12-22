@@ -2118,8 +2118,107 @@ namespace LyudPeople
 		}
 		TodayDay = INT_MIN;     // (worked out again by the next Step or Resettle: the plans name activities and places)
 		FlatLit.assign(Places.size(), -1);
+		MergeTwinSeats();
+		StandRooms();
 		IndexPursuits();
 		Indexed = Places.size();
+	}
+
+	void FWorld::MergeTwinSeats()
+	{
+		// (once per load: a closed seat is never looked at again, a merged pair's survivor has no twin left)
+		auto Closable = [](const FSlot& S) { return S.Users.empty() && S.Owner < 0; };
+		for (const FPlace& Pl : Places)
+		{
+			for (size_t I = 0; I < Pl.Slots.size(); I++)
+			{
+				FSlot& A = Slots[(size_t)Pl.Slots[I]];
+				for (size_t J = I + 1; J < Pl.Slots.size() && A.Height > 0.f && A.Capacity == 1 && A.Seat < 0; J++)
+				{
+					FSlot& B = Slots[(size_t)Pl.Slots[J]];
+					if (B.Height <= 0.f || B.Capacity != 1 || B.Seat >= 0 || (B.Pos - A.Pos).Len2D() >= 0.42f || std::fabs(B.Pos.Z - A.Pos.Z) > 0.3f)
+					{
+						continue;
+					}
+					const bool bBedA = A.Kind == "bed", bBedB = B.Kind == "bed";
+					if (bBedA && bBedB)
+					{
+						continue;       // (beds are the households' own: AssignHomes, double beds' Spots)
+					}
+					// a bed's point with a chair on it: the chair goes
+					if (bBedA || bBedB)
+					{
+						FSlot& Chair = bBedA ? B : A;
+						if (Closable(Chair))
+						{
+							Chair.Capacity = 0;
+							TwinSeats++;
+						}
+						continue;
+					}
+					// two seats a hand apart: the later goes; of one kind, the one left sits between them
+					if (!Closable(B))
+					{
+						continue;
+					}
+					if (B.Kind == A.Kind && A.Users.empty())
+					{
+						// (the way in ends on the approach: it moves with it)
+						const V3 Mid = (B.Pos - A.Pos) * 0.5f;
+						if (!A.Inside.empty() && (A.Inside.back() - A.Approach).Len() < 0.05f)
+						{
+							A.Inside.back() = A.Inside.back() + Mid;
+						}
+						A.Pos = A.Pos + Mid;
+						A.Approach = A.Approach + Mid;
+					}
+					B.Capacity = 0;
+					TwinSeats++;
+				}
+			}
+		}
+	}
+
+	void FWorld::StandRooms()
+	{
+		for (const FPlace& Pl : Places)
+		{
+			if (Pl.bIndoor)
+			{
+				continue;
+			}
+			for (const int SI : Pl.Slots)
+			{
+				FSlot& Sl = Slots[(size_t)SI];
+				if (!StandSpreads(Sl))
+				{
+					continue;
+				}
+				const float A = Sl.Yaw / 57.29578f;
+				const float Fx = std::cos(A), Fy = std::sin(A);
+				float Lat = 1.6f, Fwd = 1.6f;
+				for (const int SJ : Pl.Slots)
+				{
+					if (SJ == SI)
+					{
+						continue;
+					}
+					const V3 D = Slots[(size_t)SJ].Pos - Sl.Pos;
+					const float Along = std::fabs(D.X * Fx + D.Y * Fy), Across = std::fabs(-D.X * Fy + D.Y * Fx);
+					const float L = D.Len2D();
+					if (Along >= Across)
+					{
+						Fwd = std::min(Fwd, L);
+					}
+					else
+					{
+						Lat = std::min(Lat, L);
+					}
+				}
+				Sl.RoomLat = std::max(1.1f, Lat);
+				Sl.RoomFwd = std::max(1.1f, Fwd);
+			}
+		}
 	}
 
 	const FDuty* FWorld::DutyFor(const FPerson& P, const FActivity& A) const
@@ -3518,6 +3617,71 @@ namespace LyudPeople
 		return Sl.Pos;
 	}
 
+	bool FWorld::StandSpreads(const FSlot& Sl) const
+	{
+		return Sl.Capacity > 1 && Sl.Height <= 0.f && Sl.Kind == "stand" && Sl.Reach.empty() && Sl.Queue < 0 && Sl.Seat < 0
+			&& Sl.Place >= 0 && !Places[(size_t)Sl.Place].bIndoor;
+	}
+
+	V3 FWorld::StandSpot(const FPerson& P, int Slot) const
+	{
+		const FSlot& Sl = Slots[(size_t)Slot];
+		if (!StandSpreads(Sl) || Sl.RoomLat <= 0.f)
+		{
+			return Sl.Approach;
+		}
+		// a little group on the point, all behind it or level with it (the point is at the rail, the stage's edge, the
+		// kerb): the first on it, two a step behind to either side, then two beside the first and a row behind. In units of
+		// the room to the next point (RoomLat across, RoomFwd along, 1.1-1.6 m), so a grid of points (the square's
+		// audience, 1.15 by 1.3 m) holds three to a point with nobody nearer anybody than ~0.57 m
+		static const float Lay[8][2] = { { 0.f, 0.f }, { -0.44f, 0.25f }, { -0.44f, -0.25f }, { 0.f, 0.5f }, { 0.f, -0.5f },
+			{ -0.88f, 0.f }, { -0.88f, 0.5f }, { -0.88f, -0.5f } };
+		const float A = Sl.Yaw / 57.29578f;
+		const float Fx = std::cos(A), Fy = std::sin(A);
+		// a few centimetres of their own (by who they are and where): no ruled lines of people
+		uint32_t H = (uint32_t)P.Id * 2654435761u ^ (uint32_t)Slot * 40503u;
+		H ^= H >> 13;
+		H *= 0x5bd1e995u;
+		const float Jf = ((float)(H & 1023u) / 1023.f - 0.5f) * 0.16f, Jl = ((float)((H >> 10) & 1023u) / 1023.f - 0.5f) * 0.16f;
+		auto At = [&](int K)
+		{
+			const float F = Lay[K][0] * Sl.RoomFwd + Jf, L = Lay[K][1] * Sl.RoomLat + Jl;
+			return Sl.Approach + V3(Fx * F - Fy * L, Fy * F + Fx * L, 0.f);
+		};
+		const int N = std::min(8, Sl.Capacity);
+		for (int K = 0; K < N; K++)
+		{
+			const V3 Mine = At(K);
+			bool bTaken = false;
+			for (const int U : Sl.Users)
+			{
+				if (U == P.Id || U < 0 || U >= (int)People.size())
+				{
+					continue;
+				}
+				const FPerson& Q = People[(size_t)U];
+				if (Q.Slot != Slot)
+				{
+					continue;
+				}
+				// where they stand, or where they are on their way to
+				const V3 Theirs = Q.State == EState::Going && !Q.Path.empty() ? Q.Path.back().P : Q.Pos;
+				if ((Theirs - Mine).Len2D() < 0.45f)
+				{
+					bTaken = true;
+					break;
+				}
+			}
+			if (!bTaken)
+			{
+				return Mine;
+			}
+		}
+		// all taken (more users than spots): by their place in the list
+		const auto It = std::find(Sl.Users.begin(), Sl.Users.end(), P.Id);
+		return At((int)((It == Sl.Users.end() ? 0 : It - Sl.Users.begin()) % N));
+	}
+
 	void FWorld::Reserve(FPerson& P, int Slot)
 	{
 		Unreserve(P);
@@ -3799,6 +3963,12 @@ namespace LyudPeople
 				Push(To.Approach, 4);
 			}
 		}
+		else if (!Out.empty() && StandSpreads(To))
+		{
+			// a standing point for a group: to their own spot of it (StandSpot), not all onto the one point
+			const V3 Spot = StandSpot(P, ToSlot);
+			Out.back().P = V3(Spot.X, Spot.Y, Out.back().P.Z);
+		}
 		return !Out.empty();
 	}
 
@@ -3864,7 +4034,7 @@ namespace LyudPeople
 			P.Path.clear();
 			P.PathI = 0;
 			const EPose SnapPose = PoseAt(A, Slot);
-			P.Pos = IsSeated(SnapPose) || SnapPose == EPose::Sleep || SnapPose == EPose::Work ? SpotOf(P, Slot) : Sl.Approach;
+			P.Pos = IsSeated(SnapPose) || SnapPose == EPose::Sleep || SnapPose == EPose::Work ? SpotOf(P, Slot) : StandSpot(P, Slot);
 			P.Yaw = YawAt(P, Slot, A.Pose);
 			P.bIndoors = Roofed(Sl.Place);
 			P.Island = std::max(0, Places[Sl.Place].Island);
