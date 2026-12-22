@@ -160,6 +160,11 @@
   "en": "Time for salt!   Y: salt it",
   "ja": "塩の入れどき！   Y：塩をふる"
  },
+ "ui.cook.urge": {
+  "ru": "Скорее! {0}",
+  "en": "Quick! {0}",
+  "ja": "急いで！ {0}"
+ },
  "ui.cook.tended": {
   "ru": "Вовремя.",
   "en": "Just in time.",
@@ -179,6 +184,11 @@
   "ru": "Перестаивает!   Y — снять с огня скорее",
   "en": "It is overcooking!   Y: take it off, quick",
   "ja": "煮すぎ！   Y：早く火から下ろす"
+ },
+ "ui.cook.scorching": {
+  "ru": "Подгорает, уже дымит!   Y — снять с огня, сейчас же",
+  "en": "It is catching, it is smoking!   Y: off the fire, now",
+  "ja": "焦げてきた、煙が出てる！   Y：今すぐ火からおろす"
  },
  "ui.cook.burnt": {
   "ru": "Сгорело.   Y — выбросить и вымыть посуду",

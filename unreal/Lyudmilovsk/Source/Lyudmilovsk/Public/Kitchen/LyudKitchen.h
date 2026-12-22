@@ -161,6 +161,8 @@ private:
 	/** Seconds since it was put on (below 0: settled), since a step was tended (below 0: none), the view's ease to it. */
 	float VesselT = -1.f;
 	float StirT = -1.f;
+	/** Seconds since the pot's second call or the smoke set the vessel rattling (below 0: still). */
+	float RattleT = -1.f;
 	bool bStirHand = false;
 	FLyudLookEase StirLook;
 	bool bAwayWarned = false;

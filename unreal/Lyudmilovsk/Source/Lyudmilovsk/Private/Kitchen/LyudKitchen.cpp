@@ -130,6 +130,22 @@ namespace LyudKitchenImpl
 	constexpr float StirSeconds = 0.9f;
 	constexpr float ArmCm = 62.f;
 
+	/** The waiting step's line: its call ("The froth is up!   Y: skim it"), and once it has called twice "Quick!" before it. */
+	FText PotLine(const LyudKitchen::FRecipe& R, const LyudKitchen::FPot& Pot)
+	{
+		if (Pot.OpenStep < 0 || Pot.OpenStep >= static_cast<int>(R.Steps.size()))
+		{
+			return FText::GetEmpty();
+		}
+		const FText Step = LyudText::Get(TEXT("ui.cook.step.") + LyudStr::Str(R.Steps[(size_t)Pot.OpenStep].What));
+		return Pot.bUrged ? LyudText::Get(TEXT("ui.cook.urge"), { FStringFormatArg(Step.ToString()) }) : Step;
+	}
+
+	/** The lid's (the pan's) rattle at a second call or the smoke: how long (s), how far it turns (degrees) and hops (cm). */
+	constexpr float RattleSeconds = 0.8f;
+	constexpr float RattleDeg = 3.f;
+	constexpr float RattleHop = 0.6f;
+
 	FText RecipeName(const LyudKitchen::FRecipe& R)
 	{
 		return LyudText::Get(TEXT("ui.cook.recipe.") + LyudStr::Str(R.Id));
@@ -791,7 +807,7 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	switch (Event)
 	{
 	case LyudKitchen::EPotEvent::StepOpened:
-		Line = LyudText::Get(TEXT("ui.cook.step.") + LyudStr::Str(R.Steps[(size_t)Pot->OpenStep].What));
+		Line = PotLine(R, *Pot);
 		break;
 	case LyudKitchen::EPotEvent::StepMissed:
 		Toast(LyudText::Get(TEXT("ui.cook.missed")));
@@ -806,9 +822,19 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	case LyudKitchen::EPotEvent::Burnt:
 		Line = LyudText::Get(TEXT("ui.cook.burnt"));
 		break;
+	case LyudKitchen::EPotEvent::StepUrged:
+		// the step's second call, two seconds before it slips: louder, and the lid rattles
+		Line = PotLine(R, *Pot);
+		RattleT = 0.f;
+		break;
+	case LyudKitchen::EPotEvent::Scorching:
+		Line = LyudText::Get(TEXT("ui.cook.scorching"));
+		RattleT = 0.f;
+		break;
 	default:
 		break;
 	}
+	const bool bUrgent = Event == LyudKitchen::EPotEvent::StepUrged || Event == LyudKitchen::EPotEvent::Scorching;
 	if (!Line.IsEmpty())
 	{
 		// the pot calls: on the prompt line, and aloud once when he has walked off
@@ -817,11 +843,13 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 		// the pot boiling over: steam_hiss (its pool has no take of its own; Content/City/sound_alias.json gives it the banya
 		// ladle's hiss on the stones, a 2.6 s one-shot imported with Winter on the Mac); the fat spitting in the pan: a
 		// cigarette's hiss on the wet ring; a cold dish's bowl only knocks: the spoon against it
+		// (a second call, and the smoke, a little louder than the first)
 		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 		{
 			const bool bSteam = R.Sound == "steam_hiss";
+			const float Up = bUrgent ? 1.3f : 1.f;
 			Sound->PlayEffect(R.Sound.empty() ? TEXT("rest_clink") : (bSteam ? TEXT("steam_hiss") : TEXT("cig_putout")), Vessel.IsValid() ? VesselAt : PotAt,
-				R.Sound.empty() ? 0.5f : (bSteam ? 0.55f : 0.9f));
+				FMath::Min(1.f, (R.Sound.empty() ? 0.5f : (bSteam ? 0.55f : 0.9f)) * Up));
 		}
 	}
 	if (Dist > AwayCm && !bAwayWarned && (Pot->OpenStep >= 0 || LyudKitchen::CanTakeOff(*Pot)))
@@ -833,7 +861,7 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	// out of the hero (Tick without a hero), comes back right instead of staying stale until the pot's next event. Its words
 	// are looked up (and the dish's name formatted into them) only when the state, the step, the dish or the language change,
 	// not every frame the pot is on
-	const int32 Key = (static_cast<int32>(Pot->State) * 256 + Pot->OpenStep + 1) * 256 + Pot->Recipe;
+	const int32 Key = ((static_cast<int32>(Pot->State) * 256 + Pot->OpenStep + 1) * 256 + Pot->Recipe) * 4 + (Pot->bUrged ? 1 : 0) + (Pot->bScorching ? 2 : 0);
 	// (a language switch rewrites the line only while it is ours or the slot is free: another prompt up meanwhile keeps it)
 	const ULyudInventoryUI* PotUI = ULyudInventoryUI::Get(this);
 	const UObject* PotLineOwner = PotUI ? PotUI->GetPromptOwner() : nullptr;
@@ -852,14 +880,14 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	{
 	case LyudKitchen::EPot::Cooking:
 		Want = Pot->OpenStep >= 0 && Pot->OpenStep < static_cast<int>(R.Steps.size())
-			? LyudText::Get(TEXT("ui.cook.step.") + LyudStr::Str(R.Steps[(size_t)Pot->OpenStep].What))
+			? PotLine(R, *Pot)
 			: LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(DishName()) });
 		break;
 	case LyudKitchen::EPot::Ready:
 		Want = LyudText::Get(TEXT("ui.cook.ready"));
 		break;
 	case LyudKitchen::EPot::Over:
-		Want = LyudText::Get(TEXT("ui.cook.over"));
+		Want = LyudText::Get(Pot->bScorching ? TEXT("ui.cook.scorching") : TEXT("ui.cook.over"));
 		break;
 	case LyudKitchen::EPot::Burnt:
 		Want = LyudText::Get(TEXT("ui.cook.burnt"));
@@ -877,6 +905,15 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 void ULyudKitchen::StartStir(AHeroCharacter* Hero, APlayerController* PC)
 {
 	StirT = 0.f;
+	if (RattleT >= 0.f)
+	{
+		// the rattle stops where the stir begins: back on the ring
+		RattleT = -1.f;
+		if (AStaticMeshActor* Was = Vessel.Get())
+		{
+			Was->SetActorLocation(VesselAt);
+		}
+	}
 	// the hand only when it is free (not a bottle, a meal, the diary, a ladder or the water) and he stands within arm's
 	// length of the vessel; the view eases down to it from close by
 	const AStaticMeshActor* A = Vessel.Get();
@@ -931,6 +968,19 @@ void ULyudKitchen::TickVessel(float DeltaTime, AHeroCharacter* Hero, APlayerCont
 		if (VesselT >= VesselSettle)
 		{
 			VesselT = -1.f;
+		}
+	}
+	// a second call or the smoke: the lid (the pan) rattles on the ring, dying away; a stir takes over from it
+	if (RattleT >= 0.f && VesselT < 0.f && StirT < 0.f)
+	{
+		RattleT += DeltaTime;
+		const float Fade = FMath::Clamp(1.f - RattleT / RattleSeconds, 0.f, 1.f);
+		A->SetActorLocationAndRotation(VesselAt + FVector(0.f, 0.f, RattleHop * FMath::Abs(FMath::Sin(RattleT * 31.f)) * Fade),
+			FRotator(0.f, VesselYaw + RattleDeg * FMath::Sin(RattleT * 23.f) * Fade, 0.f));
+		if (RattleT >= RattleSeconds)
+		{
+			RattleT = -1.f;
+			A->SetActorLocationAndRotation(VesselAt, FRotator(0.f, VesselYaw, 0.f));
 		}
 	}
 	if (StirT < 0.f)
@@ -1069,6 +1119,7 @@ void ULyudKitchen::HideVessel()
 	Vessel.Reset();
 	VesselT = -1.f;
 	StirT = -1.f;
+	RattleT = -1.f;
 	bVesselWaiting = false;
 }
 
