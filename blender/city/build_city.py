@@ -260,7 +260,7 @@ def material(slot, night=False):
         nt.links.new(lp.outputs["Is Camera Ray"], st.inputs[0])
         nt.links.new(st.outputs[0], bsdf.inputs["Emission Strength"])
         nt.links.new(_round_alpha(nt), bsdf.inputs["Alpha"])
-    if slot == "CT_Opal":
+    if slot in ("CT_Opal", "CT_OpalOut"):
         bsdf.inputs["Emission Color"].default_value = lin
         bsdf.inputs["Emission Strength"].default_value = 3.0
     if slot == "CT_Neon" and night:

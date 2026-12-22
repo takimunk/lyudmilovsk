@@ -216,7 +216,7 @@ def lamp(B, P, u, d, z=0.0):
         a = math.pi / 4 + k * math.pi / 2
         p.rod(STEEL, (0.15 * math.cos(a), 0.15 * math.sin(a), 4.12), (0.2 * math.cos(a), 0.2 * math.sin(a), 5.0),
               w=0.025, sides=4)
-    p.lathe("CT_Opal", 0.0, 0.0, [(0.0, 4.2), (0.13, 4.2), (0.18, 4.9), (0.0, 4.9)], segs=4, top=False, a0=0.0)
+    p.lathe("CT_OpalOut", 0.0, 0.0, [(0.0, 4.2), (0.13, 4.2), (0.18, 4.9), (0.0, 4.9)], segs=4, top=False, a0=0.0)
     p.lathe(STEEL, 0.0, 0.0, [(0.27, 4.98), (0.28, 5.02), (0.2, 5.12), (0.08, 5.22), (0.03, 5.32), (0.0, 5.36)], segs=8,
             top=False, bottom=True, a0=0.0)
     collider(B, P, u, d, z + 0.3, z + 3.0, 0.05)
