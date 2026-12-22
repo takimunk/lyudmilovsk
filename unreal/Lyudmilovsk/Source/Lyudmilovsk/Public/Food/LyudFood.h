@@ -129,6 +129,8 @@ private:
 	float NextChew = 0.f;
 	bool bSwallow = false;
 	float SwallowIn = 0.f;
+	/** A wrapped thing eaten up: its wrapper is crumpled into the pocket this many seconds later (below 0: none waiting). */
+	float WrapIn = -1.f;
 
 	void OnBought(FName Id, int32 Count);
 	void Sound(FName Pool, float Volume = 1.f);

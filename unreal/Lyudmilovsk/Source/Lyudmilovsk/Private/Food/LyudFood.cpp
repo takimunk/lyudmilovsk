@@ -401,7 +401,8 @@ bool ULyudFoodSubsystem::HoldFromPocket(FName Id)
 			S->bSwallow = true;
 		}
 	};
-	T.OnUsedUp = [Self, Id]()
+	const bool bWrappedFood = F.bWrapped;
+	T.OnUsedUp = [Self, Id, bWrappedFood]()
 	{
 		ULyudFoodSubsystem* S = Self.Get();
 		ULyudInventory* I = S ? ULyudInventory::Get(S) : nullptr;
@@ -419,6 +420,11 @@ bool ULyudFoodSubsystem::HoldFromPocket(FName Id)
 		}
 		// eaten to the end from the hand ("use" is sent for anything that leaves the pocket)
 		ULyudQuests::Notify(S, TEXT("eat"), Id.ToString());
+		// the empty wrapper crumpled and pushed into the pocket as the hand comes down (the pack just went with the last bite)
+		if (bWrappedFood)
+		{
+			S->WrapIn = 0.55f;
+		}
 		if (D && !D->Leaves.IsNone())
 		{
 			I->Add(D->Leaves);
@@ -620,6 +626,14 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 		}
 	}
 
+	if (WrapIn > 0.f)
+	{
+		WrapIn -= DeltaTime;
+		if (WrapIn <= 0.f)
+		{
+			Sound(TEXT("food_wrap"), 0.45f);
+		}
+	}
 	// the jaw after a bite: chewing for a while, then a swallow
 	if (ChewLeft > 0.f)
 	{
