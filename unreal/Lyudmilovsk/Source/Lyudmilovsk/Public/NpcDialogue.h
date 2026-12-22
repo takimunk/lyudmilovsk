@@ -203,7 +203,8 @@ private:
 	void Close();
 	void ShowLine();
 	void UpdateLineText();
-	void StopVoice();
+	/** Fades the line being said out over FadeSeconds (short before the next line, longer when the talk ends). */
+	void StopVoice(float FadeSeconds);
 	FVector HeadOf(const FNpc& Npc) const;
 	bool CanTalkTo(const FNpc& Npc, const FVector& Head, const FVector& CamLoc, const FVector& CamDir) const;
 	bool PlayerBusy() const;

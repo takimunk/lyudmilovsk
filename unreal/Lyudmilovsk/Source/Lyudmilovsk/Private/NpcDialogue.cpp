@@ -1169,7 +1169,7 @@ void ANpcTalkDirector::ShowLine()
 	{
 		LineFade->Restart();
 	}
-	StopVoice();
+	StopVoice(0.08f);
 	UE_LOG(LogTemp, Log, TEXT("NpcDialogue: line %d/%d %s"), LineIndex + 1, Lines.Num(), *Lines[LineIndex].Key);
 	if (USoundBase* Sound = LyudText::LoadVoice(Lines[LineIndex].Key))
 	{
@@ -1199,7 +1199,7 @@ void ANpcTalkDirector::ShowLine()
 	}
 }
 
-void ANpcTalkDirector::StopVoice()
+void ANpcTalkDirector::StopVoice(const float FadeSeconds)
 {
 	if (People.IsValidIndex(TalkingIndex))
 	{
@@ -1207,16 +1207,17 @@ void ANpcTalkDirector::StopVoice()
 	}
 	if (Voice)
 	{
-		// a few hundredths of a second, not a cut mid-syllable (a click when the next line was skipped to); spawned
-		// auto-destroying, the component goes when the fade ends
-		Voice->FadeOut(0.08f, 0.f);
+		// not a cut mid-syllable with a click: a few hundredths of a second when the next line follows at once (E), so the
+		// two lines never overlap, a fifth of a second when the talk ends (walked off, Esc, the last line); spawned
+		// auto-destroying, the component goes by itself when the fade ends
+		Voice->FadeOut(FadeSeconds, 0.f);
 		Voice = nullptr;
 	}
 }
 
 void ANpcTalkDirector::Close()
 {
-	StopVoice();
+	StopVoice(0.18f);
 	TalkingIndex = INDEX_NONE;
 	Lines.Reset();
 	if (View.IsValid())
