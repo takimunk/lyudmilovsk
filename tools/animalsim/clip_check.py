@@ -87,7 +87,9 @@ def bend(rig, D, a, b, side):
     """Signed angle (deg) from bone a's direction to bone b's about the body's side axis."""
     da = D[a + "_" + side] @ rig.dir0[a + "_" + side]
     db = D[b + "_" + side] @ rig.dir0[b + "_" + side]
-    y = D["root"] @ np.array([0.0, 1.0, 0.0])
+    # (about the side axis of the leg's own girdle, the chest's or the pelvis': the root's misread a leg folded on
+    # a body bent round in a ring, sleeping)
+    y = D["chest" if a in ("upperarm", "forearm") else "pelvis"] @ np.array([0.0, 1.0, 0.0])
     da = da - y * (da @ y)
     db = db - y * (db @ y)
     c = np.cross(da, db) @ y
@@ -122,19 +124,24 @@ def check_clip(rig, lib, name):
         h = cs[:, 2] - z0
         sink = min(sink, float(h.min()))
         lowest.append(h)
-        # planted: within 0.4% of the withers of the paw's lowest in the clip (and near the ground)
-        planted = (h < h.min() + 0.004 * H) & (h < 0.03 * H)
-        # (not the samples next to a lifted one: the finite difference there straddles the lift)
-        planted[1:-1] &= planted[:-2] & planted[2:]
+        # each end of the toes on its own (the lowest of the two jumps from one to the other when the paw lies flat:
+        # a toe's length in a sample, counted as a slide): planted, an end within 0.4% of the withers of the paw's
+        # lowest in the clip (and near the ground), the slide the fastest planted end
+        s_ = "l" if leg[0] == "L" else "r"
+        tb = ("paw_" if leg[1] == "F" else "toe_") + s_
         dt = ts[1] - ts[0]
-        v = np.gradient(cs, dt, axis=0)
-        v[:, 0] += speed
-        hv = np.hypot(v[:, 0], v[:, 1])
-        # the planted samples (not the first / last: one-sided differences there)
-        m = planted.copy()
-        m[0] = m[-1] = False
-        if m.any():
-            slide.extend(hv[m].tolist())
+        hv = np.full(len(ts), -1.0)
+        for ends in (np.array([f[2][tb] for f in frames]), np.array([f[3][tb] for f in frames])):
+            he = ends[:, 2] - z0
+            planted = (he < h.min() + 0.004 * H) & (he < 0.03 * H)
+            # (not the samples next to a lifted one: the finite difference there straddles the lift)
+            planted[1:-1] &= planted[:-2] & planted[2:]
+            planted[0] = planted[-1] = False       # (one-sided differences there)
+            v = np.gradient(ends, dt, axis=0)
+            v[:, 0] += speed
+            hv = np.where(planted, np.maximum(hv, np.hypot(v[:, 0], v[:, 1])), hv)
+        if (hv >= 0).any():
+            slide.extend(hv[hv >= 0].tolist())
         # IK reach: where the pose wanted the paw (foot targets) and where it is
         s = "l" if leg[0] == "L" else "r"
         jb = ("paw_" if leg[1] == "F" else "toe_") + s
