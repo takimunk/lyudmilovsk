@@ -8,7 +8,8 @@ ten places of town_places.json in place: no "shell", a way in ("path": inside th
 every slot at a spot of the home's export (pos, yaw, height, approach, its own way on: up the stair for the upper floor).
 The number, order and kinds of the slots stay (the simulation's slot indices do not move); the double bed's slot for two
 becomes two beds for one each (two sleepers each on their own half), and a seat the home does not have stands in for the
-nearest of its kind (the sofa's other end for an armchair, the first kitchen chair for a third).
+nearest of its kind that nobody else has (the sofa's other end for an armchair, the sofa for a third at the kitchen table:
+FALLBACK), and only when the home has no spot left over the first of its kind.
 
 Like the other post-steps this is idempotent (town_life.py --addons runs it):
     python3 tools/town/wall_flats.py            rewrite the ten places
@@ -36,7 +37,8 @@ HEIGHTS = {"bed": 0.5, "sofa": 0.42, "armchair": 0.42, "desk_seat": 0.45, "kitch
 # a slot kind -> the spots that serve it, in order; past the end: FALLBACK's spots, then the kind's first spot again
 SPOTS = {"bed": ("bed_1", "bed_2"), "sofa": ("sofa",), "armchair": ("armchair",), "desk_seat": ("desk",),
          "kitchen_seat": ("kitchen_1", "kitchen_2", "kitchen_3")}
-FALLBACK = {"bed": ("sofa_2",), "armchair": ("sofa_2",)}
+FALLBACK = {"bed": ("sofa_2", "sofa"), "armchair": ("sofa_2", "sofa", "desk"), "desk_seat": ("armchair", "sofa_2"),
+            "kitchen_seat": ("kitchen_3", "sofa_2", "armchair", "sofa")}
 
 
 def load(path):
@@ -65,15 +67,24 @@ def walked(place, d, room):
     inside = local_to_world(front, yaw, [ent["pos"][0], ent["pos"][1] + 1.0, spots["way_in"]["pos"][2]])
     out = {k: v for k, v in place.items() if k != "shell"}
     out["path"] = [inside, world("way_in")]
+    # each slot its own spot of its kind first; then whoever is left over the home's spots nobody has (FALLBACK, in order);
+    # only when the home has no spot left does a slot share one (the first of its kind): two on one spot sat in one body
+    # (check_slot_spacing.py)
     taken = {}
+    pick = [None] * len(place["slots"])
+    for i, sl in enumerate(place["slots"]):
+        own = [s for s in SPOTS[sl["kind"]] if s in spots]
+        n = taken.get(sl["kind"], 0)
+        taken[sl["kind"]] = n + 1
+        if n < len(own):
+            pick[i] = own[n]
+    for i, sl in enumerate(place["slots"]):
+        if pick[i] is None:
+            free = [s for s in FALLBACK.get(sl["kind"], ()) if s in spots and s not in pick]
+            pick[i] = free[0] if free else next(s for s in SPOTS[sl["kind"]] + FALLBACK.get(sl["kind"], ()) if s in spots)
     slots = []
-    for sl in place["slots"]:
+    for sl, sid in zip(place["slots"], pick):
         kind = sl["kind"]
-        own = [s for s in SPOTS[kind] if s in spots]
-        spare = [s for s in FALLBACK.get(kind, ()) if s in spots]
-        n = taken.get(kind, 0)
-        taken[kind] = n + 1
-        sid = (own + spare)[n] if n < len(own + spare) else own[0]
         sp = spots[sid]
         way = [world(v) for v in STAIR] if sp["pos"][2] > UPPER_Z else []
         k = 1

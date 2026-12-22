@@ -185,11 +185,11 @@ say town.feed_toss_scraps.3 | Каждый раз одна и та же чайк
 
 [feed_buy_lard]
 doing = buy_lard
-say town.feed_buy_lard.1 | Кусочек сала, несолёного. Синицам, в кормушку. | A bit of lard, unsalted. For the tits, in the feeder. | 塩なしの脂身をひとかけ。四十雀の餌台用に。
+say town.feed_buy_lard.1 | Кусочек сала, несолёного. Синицам, в кормушку. | A bit of lard, unsalted. For the tits, in the feeder. | 塩なしの脂身をひとかけ。四十雀のえさ台用に。
 say town.feed_buy_lard.2 | Мороз какой. Птицам сейчас без сала никак. | What a frost. The birds can't do without lard now. | ひどい寒さだ。今は鳥に脂身がないと。
 
 [feed_hang_feeder]
 doing = hang_feeder
 say town.feed_hang_feeder.1 | Повешу повыше, чтобы коты не достали. | I'll hang it higher, where the cats can't reach. | 猫が届かないように、高めに吊るそう。
 say town.feed_hang_feeder.2 | Синицы уже ждут, на бельевой верёвке сидят. | The tits are waiting already, sitting on the washing line. | 四十雀がもう物干し綱で待ってる。
-say town.feed_hang_feeder.3 | Зимой покормишь — весной споют. | Feed them in winter, and they'll sing for you in spring. | 冬に餌をやれば、春に歌ってくれる。
+say town.feed_hang_feeder.3 | Зимой покормишь — весной споют. | Feed them in winter, and they'll sing for you in spring. | 冬にえさをやれば、春に歌ってくれる。

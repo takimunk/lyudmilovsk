@@ -42,7 +42,7 @@ STRINGS = {
     "south.sign.trail.sea": ("К морю", "To the sea", "海へ"),
     "south.sign.trail.aton": ("Атон", "Aton", "アトン"),
     "south.sign.trail.spring": ("Родник", "Spring", "湧き水"),
-    "south.sign.trail.promenade": ("Набережная", "Promenade", "海岸通り"),
+    "south.sign.trail.promenade": ("Набережная", "Promenade", "遊歩道"),
     "south.sign.trail.hide": ("Скрадок", "Bird hide", "野鳥観察小屋"),
     "south.sign.trail.station_beach": ("Станция «Пляж»", "Beach station", "「海辺」駅"),
     "south.sign.trail.cliff": ("Обрыв", "Cliff", "崖"),

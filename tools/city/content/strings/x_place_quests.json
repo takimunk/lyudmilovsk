@@ -13,12 +13,12 @@
  "city.ask.alley.feeder.2": {
   "ru": "— Кормушка у него стояла на аллее у «Атона», под рябиной перед станцией. А этой осенью колени на гору не пускают. Синицы там сидят и ждут.",
   "en": "\"He kept a feeder on the alley up by the Aton, under the rowan before the station. This autumn his knees won't take him up the hill. The tits sit there and wait.\"",
-  "ja": "「〈アトン〉の並木道、駅の手前のナナカマドの下に餌台を置いてたの。でもこの秋は膝が坂を許してくれない。シジュウカラはあそこで待ってる」"
+  "ja": "「〈アトン〉の並木道、駅の手前のナナカマドの下にえさ台を置いてたの。でもこの秋は膝が坂を許してくれない。シジュウカラはあそこで待ってる」"
  },
  "city.ask.alley.feeder.3": {
   "ru": "— Ты же наверху живёшь? Кормушка и пряник — у меня. Поставь под рябиной, а я ему в понедельник расскажу.",
   "en": "\"You live up there, don't you? I have feeders and cakes. Put one under the rowan, and I'll tell him on Monday.\"",
-  "ja": "「君、上に住んでるんでしょ？餌台もケーキもここにある。ナナカマドの下に置いてくれたら、月曜にあの人に話すから」"
+  "ja": "「君、上に住んでるんでしょ？えさ台もケーキもここにある。ナナカマドの下に置いてくれたら、月曜にあの人に話すから」"
  },
  "city.ask.alley.feeder.done": {
   "ru": "Синицы на аллее вернулись.",
@@ -47,8 +47,8 @@
  },
  "city.ask.cable.sunset.2": {
   "ru": "— Съезди за меня? Сядь у окна со стороны моря, а на станции «Маяк» щёлкни, пока солнце не ушло в воду. Плёнку проявят в фотоателье.",
-  "en": "\"Would you go for me? Sit by a window on the sea side, and at Mayak Station take a picture before the sun goes into the water. The photo studio will develop the film.\"",
-  "ja": "「わたしの代わりに行ってくれる？海側の窓ぎわに座って、マヤーク駅で、太陽が海に沈む前に一枚撮って。フィルムは写真館で現像してくれるから」"
+  "en": "\"Would you go for me? Sit by a window on the sea side, and at Lighthouse station take a picture before the sun goes into the water. The photo studio will develop the film.\"",
+  "ja": "「わたしの代わりに行ってくれる？海側の窓ぎわに座って、『灯台』駅で、太陽が海に沈む前に一枚撮って。フィルムは写真館で現像してくれるから」"
  },
  "city.ask.cable.sunset.3": {
   "ru": "— Положу под стекло рядом с рассветом. Будет у меня целый день.",
@@ -78,22 +78,22 @@
  "quest.alley_feeder.desc": {
   "ru": "Старый электрик канатки Артурс Феррари каждую зиму кормил синиц на аллее у «Атона», под рябиной перед станцией. Этой осенью колени не пускают его на гору, и кормушки там нет.",
   "en": "Artūrs Ferrari, an old cable-car electrician, fed the tits on the alley by the Aton every winter, under the rowan before the station. This autumn his knees won't let him up the hill, and there is no feeder there.",
-  "ja": "ロープウェイの老電気技師アルトゥールス・フェラーリは、毎冬〈アトン〉の並木道、駅手前のナナカマドの下でシジュウカラに餌をやっていた。この秋は膝のせいで坂を上れず、餌台がない。"
+  "ja": "ロープウェイの老電気技師アルトゥールス・フェラーリは、毎冬〈アトン〉の並木道、駅手前のナナカマドの下でシジュウカラにえさをやっていた。この秋は膝のせいで坂を上れず、えさ台がない。"
  },
  "quest.alley_feeder.kit.log": {
   "ru": "Нужны кормушка и синичкин пряник. Всё есть в универмаге, у садового прилавка.",
   "en": "I need a feeder and a tit cake. The department store's garden counter has both.",
-  "ja": "餌台とシジュウカラのケーキが要る。どちらもデパートの園芸売り場にある。"
+  "ja": "えさ台とシジュウカラのケーキが要る。どちらもデパートの園芸売り場にある。"
  },
  "quest.alley_feeder.hang.log": {
   "ru": "Поставить кормушку на аллее, под рябиной перед станцией, и положить пряник.",
   "en": "Put the feeder on the alley, under the rowan before the station, and put the cake in.",
-  "ja": "並木道の駅手前、ナナカマドの下に餌台を置いて、ケーキを入れる。"
+  "ja": "並木道の駅手前、ナナカマドの下にえさ台を置いて、ケーキを入れる。"
  },
  "quest.alley_feeder.wait.log": {
   "ru": "Синицы должны найти кормушку. Постою рядом, только не близко.",
   "en": "The tits have to find the feeder. I'll stand nearby, just not too close.",
-  "ja": "シジュウカラが餌台を見つけるのを待つ。近くで、でも近すぎないところで。"
+  "ja": "シジュウカラがえさ台を見つけるのを待つ。近くで、でも近すぎないところで。"
  },
  "quest.alley_feeder.tell.log": {
   "ru": "Синицы прилетели. Рассказать в универмаге, у садового прилавка: там передадут Артурсу.",
@@ -103,7 +103,7 @@
  "quest.alley_feeder.feeder.obj": {
   "ru": "Кормушка",
   "en": "A feeder",
-  "ja": "餌台"
+  "ja": "えさ台"
  },
  "quest.alley_feeder.suet.obj": {
   "ru": "Синичкин пряник",
@@ -113,12 +113,12 @@
  "quest.alley_feeder.fill.obj": {
   "ru": "Пряник в кормушку на аллее",
   "en": "The cake in a feeder on the alley",
-  "ja": "並木道の餌台にケーキを入れる"
+  "ja": "並木道のえさ台にケーキを入れる"
  },
  "quest.alley_feeder.visits.obj": {
   "ru": "Птицы на кормушке",
   "en": "Birds at the feeder",
-  "ja": "餌台に来た鳥"
+  "ja": "えさ台に来た鳥"
  },
  "quest.alley_feeder.seller.obj": {
   "ru": "Рассказать у садового прилавка",
@@ -128,7 +128,7 @@
  "quest.alley_feeder.done": {
   "ru": "Под рябиной на аллее снова стоит кормушка. Утром по дороге к станции там уже кто-то ссорится из-за пряника.",
   "en": "There's a feeder under the rowan on the alley again. In the mornings, on the way to the station, someone is already quarrelling over the cake.",
-  "ja": "並木道のナナカマドの下に、また餌台がある。朝、駅へ向かう途中、もう誰かがケーキを取り合っている。"
+  "ja": "並木道のナナカマドの下に、またえさ台がある。朝、駅へ向かう途中、もう誰かがケーキを取り合っている。"
  },
  "quest.mayak_sunset.title": {
   "ru": "Закат с Маяка",
@@ -142,8 +142,8 @@
  },
  "quest.mayak_sunset.ride.log": {
   "ru": "Доехать до станции «Маяк» к закату. Сесть у окна со стороны моря.",
-  "en": "Get to Mayak Station by sunset. Sit by a window on the sea side.",
-  "ja": "日没までにマヤーク駅へ行く。海側の窓ぎわに座る。"
+  "en": "Get to Lighthouse station by sunset. Sit by a window on the sea side.",
+  "ja": "日没までに「灯台」駅へ行く。海側の窓ぎわに座る。"
  },
  "quest.mayak_sunset.shot.log": {
   "ru": "Снять станцию на закате и проявить плёнку: в фотоателье или самому.",
@@ -157,13 +157,13 @@
  },
  "quest.mayak_sunset.station.obj": {
   "ru": "Станция «Маяк»",
-  "en": "Mayak Station",
-  "ja": "マヤーク駅"
+  "en": "Lighthouse station",
+  "ja": "「灯台」駅"
  },
  "quest.mayak_sunset.frame.obj": {
   "ru": "Снимок станции «Маяк»",
-  "en": "A print of Mayak Station",
-  "ja": "マヤーク駅の写真"
+  "en": "A print of Lighthouse station",
+  "ja": "「灯台」駅の写真"
  },
  "quest.mayak_sunset.clerk.obj": {
   "ru": "Отдать снимок справщице",

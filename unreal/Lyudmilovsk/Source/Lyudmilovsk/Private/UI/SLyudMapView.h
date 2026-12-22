@@ -79,6 +79,8 @@ private:
 	mutable TArray<FLyudTransitLine> TransitLines;
 	mutable TArray<FLyudTransitStation> TransitStations;
 	mutable TArray<FVector2D> CabinDots;
+	/** The place names drawn so far this paint (kept, not made again each frame): a name that would lie on one is left out. */
+	mutable TArray<FSlateRect> PlacedNames;
 	mutable TArray<FVector2D> TransitWay;
 	/** The bicycle round's doors, filled each paint (kept to spare the allocation). */
 	mutable TArray<FLyudRoundMark> RoundMarks;
