@@ -435,6 +435,12 @@ def _majority(x, y, w, h, test):
 
 
 GLADES = [(POLAR, 34.0, 40.0), ((POLAR[0] - 10.0, POLAR[1] + 95.0), 45.0, 50.0)]   # open ground: centre, radius, fade
+POLAR_BENCH = (POLAR[0] - 10.0, POLAR[1] + 112.0)  # the brow bench over the valley, facing north (things())
+# its view: the bluff under it fell to the river in spruce 20..30 m tall, and from the seat the valley's floor and the
+# river were hidden behind their crowns (backlog item 8). A vista is thinned down the fall in front of it: out to
+# VISTA[0] m, VISTA[1] degrees either side of north (lobed), a few young trees left standing (VISTA[2] of the cover,
+# over forests()' 0.08 vote, so its tile stays and the scatter has no square hole)
+VISTA = (165.0, 24.0, 0.14)
 
 
 @functools.lru_cache(maxsize=1)
@@ -511,6 +517,12 @@ def wood(x, y):
         d = math.hypot(x - gx, y - gy)
         if d < (r + soft) * 1.45:
             c *= 1.0 - _ramp(d, r * lobe, soft)
+    dx, dy = x - POLAR_BENCH[0], y - POLAR_BENCH[1]
+    if 0.0 < dy < VISTA[0] + 40.0 and c > 0.0:
+        ang = math.degrees(math.atan2(abs(dx), dy))
+        k = (1.0 - _smooth((ang - VISTA[1] * (1.0 + 0.35 * L.fbm(x, y, 30.0, 2, 91))) / 8.0)) * \
+            (1.0 - _smooth((math.hypot(dx, dy) - VISTA[0]) / 40.0))
+        c *= 1.0 - (1.0 - VISTA[2]) * k
     return (mix, c)
 
 
@@ -1004,7 +1016,7 @@ def _dressing():
             put("rowboat", x, y, 100.0)
             break
     # benches: on the Polar brow over the valley, by the hut looking down the river, on the beach trail's end
-    put("brow_bench", POLAR[0] - 10.0, POLAR[1] + 112.0, 90.0)
+    put("brow_bench", POLAR_BENCH[0], POLAR_BENCH[1], 90.0)
     put("brow_bench", HUT[0] + 2.0, HUT[1] - 8.6, 255.0)
     put("brow_bench", GATE[0] - 7.0, GATE[1] - 6.0, 270.0)
     # the hot spring: one way in, the deck's own two steps (spring_deck); the split-log spring_steps stood inside the

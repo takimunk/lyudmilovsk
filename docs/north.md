@@ -330,7 +330,7 @@ Instances: the North had 5132 (stone birch 1813, shrub 3319); now 9634 (stone bi
 shrub 1142, rhodo 2302) in 103 actors. The woods between the town and the meadows (Y 1450..2700, `wood_look.py`'s
 estimate of the trees standing after the cover mask): 14 654 with the thin scatter, 13 713 in masses and groves
 (2026-12-22; within 150 m of the trail 4617 -> 3551; round 8: 12 249, 3326 near the trail, with the trail's lane and
-the groves giving out before the belt; the belt itself, Y 2700.., ~7770 -> ~7680 estimated, in 82 actors instead of 125). The ridge, the groves and the galleries spread their trees'
+the groves giving out before the belt; 12 023 / 3221 with the Polar bench's vista, `VISTA`; the belt itself, Y 2700.., ~7770 -> ~7680 estimated, in 82 actors instead of 125). The ridge, the groves and the galleries spread their trees'
 sizes +-21 % (`FOREST_DETAIL` `scale_spread`, AProceduralForest `ScaleSpread`; 0.16 elsewhere): no extra bake. The whole map: 191 tiles / 110 715 trees before, 230 / 115 217 after
 (`python3 -c "import sys; sys.path.insert(0,'tools'); import world_map as W; f=W.forests(); print(len(f), sum(r[5] for r in f))"`).
 
