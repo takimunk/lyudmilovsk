@@ -33,6 +33,7 @@
 #include "Plants/GameCalendar.h"
 #include "Plants/ProceduralPlant.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudLeaveKey.h"
 #if __has_include("Dev/LyudDev.h")
 #include "Dev/LyudDev.h"
 #define LYUD_HOME_DEV 1
@@ -1172,7 +1173,7 @@ void ULyudHeroRoom::TickChoice()
 		return;
 	}
 	// (Tab too: the chooser holds the screen, so the diary could not open over it and Tab did nothing)
-	if (PC->WasInputKeyJustPressed(EKeys::S) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::Escape)
+	if (PC->WasInputKeyJustPressed(EKeys::S) || PC->WasInputKeyJustPressed(EKeys::W) || LyudLeave::Pressed(PC)
 		|| PC->WasInputKeyJustPressed(EKeys::Tab) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Up) || PC->WasInputKeyJustPressed(EKeys::Down))
 	{
 		EndChoice(false);

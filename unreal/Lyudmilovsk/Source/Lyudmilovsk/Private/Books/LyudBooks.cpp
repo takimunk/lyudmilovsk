@@ -34,6 +34,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudLeaveKey.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudBooks, Log, All);
 
@@ -873,7 +874,7 @@ void ULyudBookScreen::Tick(float DeltaTime)
 		return;  // the pause menu is over us: wait under it
 	}
 	const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(World);
-	if ((GameScreen && GameScreen->IsOpen()) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab))
+	if ((GameScreen && GameScreen->IsOpen()) || LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Tab))
 	{
 		Close();
 		return;

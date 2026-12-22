@@ -30,6 +30,7 @@
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #include "Weather/LyudWeather.h"
+#include "UI/LyudLeaveKey.h"
 #if __has_include("Dev/LyudDev.h")
 #include "Dev/LyudDev.h"
 #define LYUD_LOOK_DEV 1
@@ -698,7 +699,7 @@ void ULyudLook::TickPage(APlayerController* PC)
 	{
 		return;
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::SpaceBar))
+	if (LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::SpaceBar))
 	{
 		ClosePage(false);
 		return;

@@ -63,6 +63,7 @@
 #include "Weather/LyudWeather.h"
 #include "World/LyudCityBuilding.h"
 #include <atomic>
+#include "UI/LyudLeaveKey.h"
 #if __has_include("Dev/LyudDev.h")
 #include "Dev/LyudDev.h"
 #define LYUD_CITY_THINGS_DEV 1
@@ -281,7 +282,7 @@ namespace LyudCityThingsImpl
 	/** Esc or Tab: the keys that leave a page, a show, a game or a chooser (the diary's Tab does not open over them). */
 	bool LeavePressed(const APlayerController* PC)
 	{
-		return PC && (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab));
+		return PC && (LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Tab));
 	}
 
 	bool OtherScreenUp(const UObject* WorldContext)
@@ -1138,7 +1139,7 @@ void ULyudCityThings::TickLie(AHeroCharacter* Hero, APlayerController* PC, bool 
 	}
 	const bool bSettled = FadeMinutes == 0 && !bFadingIn && JumpLeft <= 0.0;
 	if (bSettled && !Page && GFrameCounter != PageFrame
-		&& ((!bTalk && PC->WasInputKeyJustPressed(EKeys::E)) || PC->WasInputKeyJustPressed(EKeys::Escape)))
+		&& ((!bTalk && PC->WasInputKeyJustPressed(EKeys::E)) || LyudLeave::Pressed(PC)))
 	{
 		EndLie(true);
 	}
@@ -3462,7 +3463,7 @@ void ULyudCityThings::TickProcedure(AHeroCharacter* Hero, APlayerController* PC,
 		Note(LyudText::Get(TEXT("city.proc.walked")));
 		return;
 	}
-	if (GFrameCounter != ProcFrame && PC->WasInputKeyJustPressed(EKeys::Escape))
+	if (GFrameCounter != ProcFrame && LyudLeave::Pressed(PC))
 	{
 		EndProcedure(false);
 		Note(LyudText::Get(TEXT("city.proc.walked")));
