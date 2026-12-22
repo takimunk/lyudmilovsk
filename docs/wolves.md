@@ -27,7 +27,8 @@ person is 60 m off for 20 s. Wolves are never seen by day unless one goes to the
 ## In the game (`ULyudWolvesSubsystem`, `Public/Animals/LyudWolves.h`)
 
 - **Bodies**: `AAnimalActor`, breed `Wolf` (`blender/animals`: `_derive("Shepherd", "Wolf")`, coats grey/pale/dark,
-  clips Howl (sitting, muzzle ~55 deg up, the mouth an O) and HowlStand; the generated body in `gen/Wolf`), drawn within
+  clips Howl (sitting up tall, chest full, muzzle ~57 deg up, the mouth an O, ears back; from standing it sits
+  down first: SitDown) and HowlStand (~55 deg), fading in over 0.8 s, a single-tracking trot with the head low (animals.md, "Clips 2026-12-22"); the generated body in `gen/Wolf`), drawn within
   `lyud.Wolves.DrawDistance` (1500 m) of the camera, traced onto the ground (from just over where each stood, never from
   the sky), along the slope near the camera, shadows within ~80 m. Before the Wolf breed is imported they are grey shepherds.
 - **Voices**: `/Game/Audio/Wolves/S_wolf_howl_low_NN`, `_high_`, `wolf_yip`, `wolf_chorus`, `wolf_howl_far` (`audio/sounds.json`,

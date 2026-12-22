@@ -111,12 +111,50 @@ ticking, white spotting from the belly up, a laika's pale mask and saddle, a she
 colour; `M_AnimalFur` shows a texel of the tiling strand map where its strand reaches the shell (two-sided, masked,
 roots darker). LODs: shells (12-15) up close, half as many, 3, none.
 
-Clips (in place, 30 fps; locomotion clips are one stride, played at speed / their stride speed, the speed being the ground the body really covers through its springs, a turn on the spot counted as steps; below 3-6 cm/s it stands; a jump of over 40 degrees in its life's yaw while it all but stands, as `Arrive` lays it down facing out from its wall, is turned on the spot in about 0.3 s instead of the near spring's 0.05 s): Idle, Walk, Trot, Run
+Clips (in place, 30 fps, every loop seamless; locomotion clips are one stride, played at speed / their stride speed, the speed being the ground the body really covers through its springs, a turn on the spot counted as steps; below 3-6 cm/s it stands; a jump of over 40 degrees in its life's yaw while it all but stands, as `Arrive` lays it down facing out from its wall, is turned on the spot in about 0.3 s instead of the near spring's 0.05 s): Idle, Walk, Trot, Run
 (a rotary gallop for dogs, a half-bound for cats), Watch, Sniff, Eat, Sit, Rest (a cat's loaf, a dog's sphinx), Sleep
 (curled on the side, nose to tail), Groom (a cat washing, a dog scratching), and for cats Stalk, Crouch, Pounce, Hiss,
-Climb, Perch, Rub; for dogs Bark, PlayBow, Play, Beg. On top, `UAnimalAnimInstance` turns the head to what the animal
+Climb, Perch, Rub; for dogs Bark, PlayBow, Play, Beg; for wolves Howl, HowlStand; the transitions SitDown, StandUp,
+LieDown, GetUp (below, "Clips 2026-12-22"). On top, `UAnimalAnimInstance` turns the head to what the animal
 looks at, opens the jaw (bark, meow, hiss, panting dogs), lays the ears back in fear and wags the tail (a dog's by how
 friendly and excited it is, a cat's lashing when worked up).
+
+## Clips 2026-12-22
+
+Measured with `tools/animalsim/clip_check.py` (pure numpy forward kinematics of every clip of every breed; `--check`
+fails on a regression, `--gaits=<dir>` measures another gaits.py) and looked at in contact sheets
+(`tools/animalsim/clip_sheet.py` over a body saved by `build_animal.py ... --blend=<file>`, Workbench, 10 cm grid; before
+/ after in `renders/animals-1222/clips/`).
+
+What was wrong (integrate-1219): a planted paw travelled stride/2 back under the body whatever the duty, so it slid at
+19% of the speed in the walk and trot and 67% in the gallop (cat stalk 40%); loops were baked without their closing
+frame and periods were not whole frames, so the engine (which wraps at (frames - 1) / 30) popped every cycle: 2-7 cm in
+the walks, 7-20 cm in the gallops, 1-23 cm in Idle, Crouch, PlayBow, Beg (rhythms that did not fit the clip), and ran
+the gaits 4-8% fast; the toes were set flatter than modelled, so a big dog's paws floated 1-3 cm in every standing clip;
+the sleeping paws were 1-5 cm in the ground; the back never flexed in the walk or trot (0 deg), the head was rigid
+(0.6 deg); a dog's scratching leg stuck straight up (stifle bent backwards ~85 deg), Beg held the paw out stiff, Sniff
+buckled the forelegs, the howls' muzzles were 79-81 deg up.
+
+Now (gaits.py): a paw down for duty x period travels stride x duty, rolls over its toes (heel first up), leaves and
+meets the ground at the ground's speed (Hermite swing with a reach and a pull back): slide 0 (< 0.1%). Periods are
+whole frames and `Library.sample` bakes the closing frame; every rhythm inside a loop fits it a whole number of times:
+seams 0.00 cm. The body bobs and pitches by the load on the fore and hind legs (vaulting in the walk, sinking into the
+trot and the gallop), rolls and sways to the loaded side, the back bends sideways by where the feet are (3 deg in the
+walk) and, galloping, flexes and stretches (cat 20 deg, dogs 12 deg); the neck nods with the fore feet, the head keeps
+the eyes level; ears and the tail (a new up-and-down wave, `tail_vwave`) follow late. Every gait starts with LH landing
+(trot LH+RF), so the engine's phase hand-over between gaits keeps the feet in step. Wolves: a longer, lower walk; a
+single-tracking trot (the feet 85% in to the centre line) with the head low in line with the back and the brush straight
+out. Idle 6 s (three breaths in the ribs, the weight round the four planted feet, a look round, ear flicks), Sit, Rest,
+Sleep and Watch breathe; Howl sits up tall with the chest full, muzzle 57 deg, HowlStand 55 deg, ears back.
+New one-shots **SitDown, StandUp, LieDown, GetUp** (Idle's first frame to Sit's / Rest's and back; the paws IK'd onto the
+ground, stepping), played by `AAnimalActor` (`TransitionFor`, the pending loop handed over in `Tick`) between a standing
+clip and Sit/Beg/Howl/Groom or Rest/Sleep; into a walk it still cross-fades. Howl fades in over 0.8 s. A dog no longer
+gets Crouch, Pounce, Hiss (never played: PlayBow, Play, Bark stand in).
+
+Rebuild and import every breed for them (`--gen` on the Mac; `import_animals.sh` also refreshes `animal_bodies.json`'s
+speeds, which changed by up to 5%: the wolf's trot is longer). Weak still: the transitions blend body poses linearly (a hind paw shuffles up to ~0.5 m
+forward sitting, as the Sit pose wants it); no blink (no eyelid bones); the procedural cloud body hides the neck's
+motion, so the gen bodies want a look in the game.
 
 ## LOD and cost
 

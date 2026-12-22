@@ -1099,8 +1099,9 @@ void AAnimalActor::Tick(float DeltaSeconds)
 		SetActivity(EAnimalActivity::Groom);
 		bPounceDone = true;
 	}
-	// a transition played out: on into the loop it leads to, from its first frame (the transition ends on it)
-	if (!PendingClip.IsNone() && A->LeadProgress() >= 1.f)
+	// a transition played out: on into the loop it leads to, from its first frame (the transition ends on it); unseen
+	// (its pose does not tick, the transition would wait to be looked at) at once
+	if (!PendingClip.IsNone() && (A->LeadProgress() >= 1.f || !Body->WasRecentlyRendered(0.25f)))
 	{
 		const FName Next = PendingClip;
 		PendingClip = NAME_None;

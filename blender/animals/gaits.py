@@ -376,7 +376,7 @@ class Library:
             # a half-bound: the hind feet land almost together, then the fore feet one after the other
             self.gait("Run", period=0.30, stride=1.35, duty=0.30, phases=dict(LH=0.0, RH=0.06, LF=0.48, RF=0.58), lift=0.32,
                       bob=0.022, gallop=1.0, track=0.2, side=0.02, flex=0.42, neck=-0.2, head=0.3, tail=(0.1, -0.2),
-                      tail_amp=(0.06, 0.25))
+                      tail_amp=(0.06, 0.15))
             self.gait("Stalk", period=1.6, stride=0.45, duty=0.78, phases=walk, lift=0.12, bob=0.002, low=0.32, track=0.45,
                       side=0.06, neck=-0.3, head=0.32, tail=(-0.35, -0.5), tail_amp=(0.06, 0.03), steady=0.9)
         else:
@@ -571,7 +571,8 @@ class Library:
                     # the pastern leans with the leg over the planted paw, the carpus gives under the load, then flexes
                     # as the paw rolls over
                     phi = math.atan2((0.5 - u) * step, g["hgt"])
-                    hand = ry(-0.8 * phi) @ g["hd0"] + np.array([0.18 * math.sin(math.pi * u) * (1.3 if gallop else 1.0) - 0.45 * k * k, 0, 0])
+                    hand = ry(-0.8 * phi) @ g["hd0"] + np.array([0.18 * math.sin(math.pi * u) * (1.3 if gallop else 1.0)
+                                                                  - 0.45 * k * k - 0.9 * low, 0, 0])
                     hand = hand / np.linalg.norm(hand)
                 return pos, toes_at(a), hand, 0.5 - u, math.sin(math.pi * u)
             u = (q - duty) / (1.0 - duty)
@@ -1031,7 +1032,8 @@ class Library:
                 p["neck_pitch"] = -0.1
                 p["neck_yaw"] = -0.15
                 wipe = math.sin(math.pi * (c - 0.6) / 0.4) ** 2 if not lick else 0.0
-                p["head_pitch"] = -0.55 + (0.12 * math.sin(TAU * 4 * lt / 1.44) if lick else 0.25 * wipe)
+                env = math.sin(math.pi * lt / 1.44) if lick else 0.0      # the licks ease in and out
+                p["head_pitch"] = -0.55 + (0.12 * env * math.sin(TAU * 4 * lt / 1.44) if lick else 0.25 * wipe)
                 p["head_yaw"] = -0.25 + 0.1 * wipe
                 p["jaw"] = 0.12 * max(0.0, math.sin(TAU * 4 * lt / 1.44)) if lick else 0.0
                 p["ears"] = dict(l=[0.2 + 0.25 * wipe, 0.0, 0.0], r=[0.2 + 0.25 * wipe, 0.0, 0.0])

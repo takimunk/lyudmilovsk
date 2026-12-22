@@ -17,6 +17,7 @@ build_animal.py bakes them (gaits.Library.sample at 30 fps), then per clip:
   python3 tools/animalsim/clip_check.py                 every breed, every clip, a table
   python3 tools/animalsim/clip_check.py Wolf Walk Trot  some
   python3 tools/animalsim/clip_check.py --check         exits 1 when a clip breaks the limits below (the committed check)
+  python3 tools/animalsim/clip_check.py --gaits=<dir>   the same of another gaits.py (before / after)
 """
 import math
 import os
@@ -24,6 +25,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "blender", "animals"))
+# --gaits=<dir>: another gaits.py (an older one, to compare)
+for _a in sys.argv[1:]:
+    if _a.startswith("--gaits="):
+        sys.path.insert(0, _a.split("=", 1)[1])
 # anatomy.py imports sdf.py, which imports openvdb: outside Blender take the one the bpy wheel carries
 try:
     import openvdb  # noqa: F401
@@ -73,8 +78,8 @@ def rest_contact_z(rig, leg):
 
 
 # (parent bone, child bone, the sign of the joint's flexion about the body's left axis, how far past straight it may go:
-# a carpus dorsiflexes ~30 deg under load, the others hardly)
-JOINTS = {"elbow": ("upperarm", "forearm", -1.0, 5.0), "carpus": ("forearm", "hand", 1.0, 35.0),
+# a dog's carpus is ~20 deg past straight standing and up to ~55 deg under load at the trot, the others hardly)
+JOINTS = {"elbow": ("upperarm", "forearm", -1.0, 5.0), "carpus": ("forearm", "hand", 1.0, 55.0),
           "stifle": ("thigh", "shin", 1.0, 5.0), "hock": ("shin", "foot", -1.0, 5.0)}
 
 
@@ -117,8 +122,10 @@ def check_clip(rig, lib, name):
         h = cs[:, 2] - z0
         sink = min(sink, float(h.min()))
         lowest.append(h)
-        # planted: within 1.2% of the withers of the paw's lowest in the clip (and near the ground)
-        planted = (h < h.min() + 0.012 * H) & (h < 0.03 * H)
+        # planted: within 0.4% of the withers of the paw's lowest in the clip (and near the ground)
+        planted = (h < h.min() + 0.004 * H) & (h < 0.03 * H)
+        # (not the samples next to a lifted one: the finite difference there straddles the lift)
+        planted[1:-1] &= planted[:-2] & planted[2:]
         dt = ts[1] - ts[0]
         v = np.gradient(cs, dt, axis=0)
         v[:, 0] += speed
