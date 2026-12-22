@@ -4,19 +4,21 @@
  "model": "model_face",
  "height": 1.63,
  "donor": "blender/humans/export/human_girl_a.glb",
- "faces": 40000,
+ "faces": 20000,
  "texture": 2048,
  "bake_normal": true,
  "hands": {},
  "skirt": {
-  "hem_z": 0.44,
+  "hem_z": 0.36,
   "gap": 0.015,
   "blend": 0.06,
-  "pelvis": 0.4,
+  "pelvis": 0.5,
+  "min": 0.3,
   "smooth": {
-   "radius": 0.05,
-   "iterations": 6
-  }
+   "radius": 0.08,
+   "iterations": 10
+  },
+  "_doc": "2026-12-22: the knee-long skirt follows both legs half-and-half with the pelvis, smoothed over 8 cm, so a stride bends it instead of tearing it into shards"
  },
  "face": {
   "normal_strength": 0.4,
@@ -76,7 +78,7 @@
  "face_protect": true,
  "inner": [
   {
-   "_doc": "her legs under the knee-long skirt move with it (in dark tights: no colour test)",
+   "_doc": "her legs under the knee-long skirt move with it (in dark tights: no colour test); blended in over 10 cm from the box's bottom (2026-12-22: a stride tore holes at the line)",
    "box": [
     -0.3,
     0.3,
@@ -86,7 +88,8 @@
     0.74
    ],
    "near_donor": 0.02,
-   "not_olive": false
+   "not_olive": false,
+   "fade": 0.1
   }
  ]
 }

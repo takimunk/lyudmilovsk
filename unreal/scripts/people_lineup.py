@@ -197,6 +197,18 @@ def measure(w, a, key, tag):
             flags.append("KNEE_BACK_" + x)
         if wide < -8:
             flags.append("KNEE_IN_" + x)
+    # feet: toe pitch (foot -> ball, + = toes up), ball and ankle over the ground under them (a trace), TOES_DOWN / FLOAT
+    for x in "lr":
+        ft = s("foot_" + x)
+        bl = s("ball_" + x) if m.does_socket_exist("ball_" + x) else ft
+        fb = bl - ft
+        pitch = math.degrees(math.atan2(fb.z, max(math.hypot(fb.x, fb.y), 1e-3)))
+        g = ground_z(w, a, bl)
+        parts.append("foot_%s pitch%+.0f ball%+.1f ankle%+.1f" % (x, pitch, bl.z - g if g is not None else 0, ft.z - g if g is not None else 0))
+        if pitch < -40:
+            flags.append("TOES_DOWN_%s(%.0f)" % (x, pitch))
+        if g is not None and bl.z - g > 6:
+            flags.append("FLOAT_%s(%.0f)" % (x, bl.z - g))
     # shoulders vs hips twist (yaw between the clavicle line and the thigh line)
     cl = s("upperarm_r") - s("upperarm_l")
     tw = math.degrees(math.atan2(cl.x * rt.y - cl.y * rt.x, cl.x * rt.x + cl.y * rt.y))
@@ -205,7 +217,28 @@ def measure(w, a, key, tag):
         flags.append("TWIST(%+.0f)" % tw)
     hd = s("head") - s("neck_01") if m.does_socket_exist("neck_01") else V(0, 0, 1)
     parts.append("pelvis_z %.0f" % (s("pelvis").z - a.get_actor_location().z))
+    g0 = ground_z(w, a, m.get_world_location())
+    if g0 is not None:
+        parts.append("origin%+.1f actor%+.1f" % (m.get_world_location().z - g0, a.get_actor_location().z - g0))
     log("%s %s anim=%s %s | %s" % (tag, key, m.get_animation_mode(), "; ".join(parts), " ".join(flags) if flags else "ok"))
+
+
+def ground_z(w, a, p):
+    """The ground's height under p (statics only; None if nothing within 1 m)."""
+    try:
+        hit = unreal.SystemLibrary.line_trace_single(w, p + V(0, 0, 40), p - V(0, 0, 100), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1,
+                                                     False, [a], unreal.DrawDebugTrace.NONE, True)
+        if hit is None:
+            return None
+        h = hit[1] if isinstance(hit, tuple) else hit
+        t = h.to_tuple()                                  # (blocking, initial overlap, ..., location, impact point, ...)
+        if not t[0]:
+            return None
+        vecs = [x for x in t if isinstance(x, unreal.Vector)]
+        return vecs[1].z if len(vecs) > 1 else vecs[0].z
+    except Exception as e:  # noqa: BLE001
+        log("ground trace failed: %s" % e)
+        return None
 
 
 def view(w, a, name):
@@ -219,6 +252,13 @@ def view(w, a, name):
     h = max(head - feet + 25.0, 60.0)
     dist = h / (2 * math.tan(math.radians(FOV / 2))) * 1.25
     dirs = {"front": fw, "side": rt, "back": fw * -1.0, "three": (fw + rt * -1.0).normal()}
+    if name.startswith("feet"):
+        # the feet from the side at their own height: a front view hides toes hanging down and soles off the ground
+        fl, fr = m.get_socket_location("foot_l"), m.get_socket_location("foot_r")
+        mid = V((fl.x + fr.x) * 0.5, (fl.y + fr.y) * 0.5, feet - 5.0)
+        d = {"feet": rt, "feetl": rt * -1.0, "feetf": fw}.get(name, rt)
+        look(w, mid + d * 140.0 + V(0, 0, 12), mid)
+        return
     d = dirs[name]
     mid = V(p.x, p.y, (feet + head) * 0.5)
     eye = mid + d * dist + V(0, 0, 15)
@@ -362,10 +402,13 @@ step(lambda w: None if os.environ.get("LINEUP_SETUP") else go_busy(w), 1.0)
 step(lambda w: None, float(os.environ.get("LINEUP_SETTLE", "45")))
 step(pick, 1.0)
 add_pass("A", VIEWS)
-if os.environ.get("LINEUP_B"):
-    step(lambda w: [cmd(w, c) for c in os.environ["LINEUP_B"].split(";") if c], 1.0)
+# more passes: LINEUP_B="cmds" (pass B), or LINEUP_PASSES="B=cmd;cmd|C=cmd" (any number, in order)
+PASSES = [("B", os.environ["LINEUP_B"])] if os.environ.get("LINEUP_B") else []
+PASSES += [tuple(x.split("=", 1)) for x in os.environ.get("LINEUP_PASSES", "").split("|") if "=" in x]
+for name, cmds in PASSES:
+    step(lambda w, cmds=cmds: [cmd(w, c) for c in cmds.split(";") if c], 1.0)
     step(lambda w: None, 8.0)
-    add_pass("B", os.environ.get("LINEUP_BVIEWS", "front,side").split(","))
+    add_pass(name, os.environ.get("LINEUP_BVIEWS", "front,side").split(","))
 step(lambda w: (log("done"), cmd(w, "quit")), 2.0)
 
 

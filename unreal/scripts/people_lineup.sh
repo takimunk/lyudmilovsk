@@ -13,11 +13,11 @@ STAMP="$OUT/.start"; : > "$STAMP"
 [ -n "$NO_QUEUE" ] || sh "$ROOT/tools/wait_ue_queue.sh"
 nice -n 19 taskpolicy -b "$UE/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" "$PROJ" /Game/Scene01/Lvl_Scene01 \
     -game -RenderOffscreen -windowed -ResX=1280 -ResY=720 -unattended -nosplash -nosound \
-    -dpcvars=lyud.MainMenuOnStart=0 $EXTRA \
+    -dpcvars=lyud.MainMenuOnStart=0${DPCVARS:+,$DPCVARS} $EXTRA \
     -abslog="$LOG" "-ExecCmds=py $ROOT/unreal/scripts/people_lineup.py" > "$LOG.stdout" 2>&1 &
 PID=$!
 echo "$PID" > "$OUT/.pid"
-( sleep "${TIMEOUT:-1500}"; kill "$PID" 2>/dev/null ) &
+( sleep "${TIMEOUT:-1500}"; kill "$PID" 2>/dev/null; sleep 20; kill -9 "$PID" 2>/dev/null ) &   # a crash handler ignores TERM
 DOG=$!
 wait "$PID"
 kill "$DOG" 2>/dev/null

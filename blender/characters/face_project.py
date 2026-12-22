@@ -67,6 +67,48 @@ def picture_marks(png, box):
             "w": [e["w"] for e in m["eyes"]], "raw": m}
 
 
+def box_blur(a, r):
+    """Mean over a (2r+1)^2 window, edges clamped (cumulative sums), applied three times ~ a Gaussian."""
+    for _ in range(3):
+        for ax in (0, 1):
+            p = np.pad(a, [(r + 1, r) if i == ax else (0, 0) for i in range(a.ndim)], mode="edge")
+            c = np.cumsum(p, axis=ax)
+            a = (np.take(c, range(2 * r + 1, c.shape[ax]), axis=ax) - np.take(c, range(0, c.shape[ax] - 2 * r - 1), axis=ax)) / (2 * r + 1)
+    return a
+
+
+def delight(pic, box, strength, pxm):
+    """Takes the picture's light off the face before it is painted on (2026-12-22): the generated portrait is lit
+    (a darker side, shade under the brows and the nose, rings under the eyes) and the game lights the face again.
+    The light is the skin's brightness blurred over ~1.5 cm, counting skin-coloured pixels only (brows, eyes, lips and
+    hair don't darken it); the face is divided by it, toward the face's own median, `strength` of the way."""
+    W, H = pic.size
+    a = np.empty(W * H * 4, np.float32)
+    pic.pixels.foreach_get(a)
+    a = a.reshape(H, W, 4)
+    x0, y0, x1, y1 = box
+    cx, cy, half = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) * 0.8
+    X0, X1 = int(max(cx - half, 0)), int(min(cx + half, W))
+    Y0, Y1 = int(max(H - (cy + half), 0)), int(min(H - (cy - half), H))     # Blender rows count from the bottom
+    sub = a[Y0:Y1, X0:X1, :3].astype(np.float64)
+    r, g, b = sub[..., 0], sub[..., 1], sub[..., 2]
+    lum = sub.mean(2)
+    skin = (r > g) & (g > b * 0.9) & (r - b > 0.05) & (lum > 0.18) & (lum < 0.97)
+    rad = max(4, int(0.012 * pxm), (X1 - X0) // 16)        # ~1 cm, never a few pixels (a small picture: Guseva's cheek)
+    est = box_blur(lum * skin, rad) / np.maximum(box_blur(skin.astype(np.float64), rad), 1e-3)
+    ref = np.median(lum[skin]) if skin.sum() > 100 else lum.mean()
+    ratio = np.clip(ref / np.maximum(est, 1e-3), 0.85, 1.35) ** strength
+    # fade the correction out toward the crop's edge (the mask in main does the rest)
+    yy, xx = np.mgrid[0:sub.shape[0], 0:sub.shape[1]]
+    d = np.maximum(np.abs(xx - sub.shape[1] / 2) / (sub.shape[1] / 2), np.abs(yy - sub.shape[0] / 2) / (sub.shape[0] / 2))
+    f = np.clip((1 - d) / 0.25, 0, 1)
+    ratio = 1 + (ratio - 1) * f
+    a[Y0:Y1, X0:X1, :3] = np.clip(sub * ratio[..., None], 0, 1)
+    pic.pixels.foreach_set(a.ravel())
+    pic.update()
+    log("delit: face crop %dx%d, light blurred over %d px, ratio %.2f..%.2f" % (X1 - X0, Y1 - Y0, rad, ratio.min(), ratio.max()))
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:]
     cid = argv[0]
@@ -165,6 +207,8 @@ def main():
                and n.image.colorspace_settings.name != "Non-Color")
     size = old.image.size[0]
     pic = bpy.data.images.load(front)
+    if fp.get("delight", 0.6):
+        delight(pic, box, fp.get("delight", 0.6), s)
     out_img = bpy.data.images.new(cid + "_face_texture", size, size, alpha=False)
     N = nt.nodes
     uv0, uvp = N.new("ShaderNodeUVMap"), N.new("ShaderNodeUVMap")
@@ -198,7 +242,7 @@ def main():
     bpy.ops.object.select_all(action="DESELECT")
     m.select_set(True)
     bpy.context.view_layer.objects.active = m
-    bpy.ops.object.bake(type="EMIT", margin=8)
+    bpy.ops.object.bake(type="EMIT", margin=48)      # 8K: 12 texels at 2K (rig_character refills the rest)
     out_png = os.path.join(HERE, cid, "export", cid + "_face_texture.png")
     os.makedirs(os.path.dirname(out_png), exist_ok=True)
     out_img.filepath_raw = out_png

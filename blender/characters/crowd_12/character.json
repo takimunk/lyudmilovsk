@@ -4,7 +4,7 @@
  "model": "model_face",
  "height": 1.65,
  "donor": "blender/humans/export/human_girl_a.glb",
- "faces": 40000,
+ "faces": 20000,
  "texture": 2048,
  "bake_normal": true,
  "skirt": {
@@ -37,5 +37,7 @@
    0.45,
    0.3
   ]
- }
+ },
+ "hands": {},
+ "face_protect": true
 }

@@ -4,7 +4,7 @@
  "model": "model_face",
  "height": 1.55,
  "donor": "blender/humans/export/human_girl_a.glb",
- "faces": 40000,
+ "faces": 20000,
  "texture": 2048,
  "bake_normal": true,
  "hands": {},
@@ -89,5 +89,9 @@
    }
   ]
  },
- "face_protect": true
+ "face_protect": true,
+ "face_project": {
+  "delight": 0,
+  "_doc_delight": "2026-12-22: delit, a pale patch showed on her right cheek (small 98 px face crop); off"
+ }
 }

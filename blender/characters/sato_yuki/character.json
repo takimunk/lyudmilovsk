@@ -4,7 +4,7 @@
  "model": "model_face",
  "height": 1.28,
  "donor": "blender/humans/export/human_kid_girl.glb",
- "faces": 30000,
+ "faces": 14000,
  "texture": 2048,
  "bake_normal": true,
  "hands": {},

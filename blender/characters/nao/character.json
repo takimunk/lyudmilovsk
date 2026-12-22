@@ -4,14 +4,21 @@
  "model": "model_short_face",
  "height": 1.6,
  "donor": "blender/humans/export/human_girl_a.glb",
- "faces": 40000,
+ "faces": 20000,
  "texture": 2048,
  "bake_normal": true,
  "skirt": {
-  "hem_z": 0.6,
-  "gap": 0.02,
-  "blend": 0.06,
-  "pelvis": 0.5
+  "_doc": "2026-12-22: the mid-thigh model_short skirt (hem ~0.6 m): mostly the pelvis, the rest shared by both thighs and smoothed through space, so a step swings it as one piece instead of tearing it open between the legs",
+  "hem_z": 0.55,
+  "gap": 0.01,
+  "blend": 0.04,
+  "pelvis": 0.3,
+  "min": 0.75,
+  "ramp": 0.06,
+  "smooth": {
+   "radius": 0.06,
+   "iterations": 8
+  }
  },
  "face": {
   "eye_open": [
@@ -66,5 +73,26 @@
   "hair_shell": {
    "min_dz": 0.015
   }
- }
+ },
+ "hands": {
+  "bare": true,
+  "_doc": "short puff sleeves: cut on the forearm, the donor's wrist fitted to the ring"
+ },
+ "inner": [
+  {
+   "_doc": "her thighs under the skirt (black tights: no colour test) move with the skirt over them, blending in from just above the hem",
+   "box": [
+    -0.3,
+    0.3,
+    -1,
+    1,
+    0.6,
+    0.84
+   ],
+   "fade": 0.1,
+   "near_donor": 0.02,
+   "not_olive": false
+  }
+ ],
+ "face_protect": true
 }
