@@ -527,7 +527,9 @@ namespace SoakFlow
 				{
 					Alights[P.RailTo].push_back({ Abs, (int)Pi });
 				}
-				if (P.State == EState::Going && P.Slot >= 0 && (K.Last != EState::Going || P.Slot != K.LastSlot) && bWatch)
+				// (the train's platform and the ride are on the same way: off the train they go on, not set out again)
+				const bool bOnWay = K.Last == EState::Going || K.Last == EState::Waiting || K.Last == EState::Riding;
+				if (P.State == EState::Going && P.Slot >= 0 && (!bOnWay || P.Slot != K.LastSlot) && bWatch)
 				{
 					auto& L = K.Sets;
 					L.erase(std::remove_if(L.begin(), L.end(), [&](const std::pair<int, double>& X) { return X.second < Abs - 3600.0; }), L.end());
@@ -618,7 +620,7 @@ namespace SoakFlow
 						bool bAway = true;
 						for (int B = FTrack::Ring - 1; B >= 0; B--)
 						{
-							const float D = (K.Pos[At(B)] - Here).Len2D();
+							const float D = (K.Pos[At(B)] - Here).Len();     // (3D: a stair's flights pass over each other)
 							if (D < 2.f && bAway) { Visits++; bAway = false; }
 							else if (D > 4.f) bAway = true;
 						}
