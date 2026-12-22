@@ -703,7 +703,8 @@ public:
 	void SetFidgetPersona(float Nerve, float Curiosity, float Tidy, bool bLeftHanded, uint32 InSeed);
 	/** How this person walks and stands (UPeopleLifeSubsystem::GaitOf, told every frame before Drive with the persona;
 	 *  docs/people_gaits.md): Walk one of PeopleGait's walks (0 the shared Walk, 1 child, 2 old, 3 heavy, 4 hurried,
-	 *  5 hands in the pockets, 6 hands behind the back, 7 a bag in the right hand), Calm one of its standing idle sets.
+	 *  5 hands in the pockets, 6 hands behind the back, 7 a bag in the right hand, 8 / 9 a heavy build's 5 / 6), Calm one of
+	 *  its standing idle sets (by bHeavy, a heavy build's clips).
 	 *  Sit: their way of sitting (PeopleGait::SitSets), Speak / Listen: of talking and of listening (SpeakSets,
 	 *  ListenSets), bHeavy: a heavy build (the conversation clips posed for one). A clip not imported yet plays as the
 	 *  shared Walk / StandIdle / SitIdle / Talk. A few bytes: nothing else is kept or worked out. */
