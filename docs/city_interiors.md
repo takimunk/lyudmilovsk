@@ -870,7 +870,10 @@ the game traces down from 0.6 m over the arrival thing's point to 2.6 m under it
 0.5 m over that point (`FModel::LiftFloorOk`) and tests the hero's capsule standing on it (`OverlapBlockingTestByChannel`,
 `ECC_Pawn`); the first that fits wins, none: he stays where he is and the prompt line says `city.lift.blocked`. The act
 still runs first (its `sound`, quest events, stamps); the plot round the hero is asked again on the next tick (a `visit`
-when it changed). Not while seated. Townsfolk are not affected.
+when it changed). Not while seated. Townsfolk are not affected. A lift car's door (`FModel::IsLiftCar`: a chooser of two or more
+stops, or a door whose own id says `lift`; stairs, ladders, hatches and gangways are not) runs its doors and motor as the
+screen goes black (`lift_doors`, `lift_start`) and rings and opens at the other floor (`lift_ding`, `lift_doors`): the
+cable car's station lift one-shots, no loop. The stops' chooser is written again on a language switch while it is up.
 
 ```
 on a door thing (B.thing(..., to=..., floors=..., oneway=...)), on an id rule's props, or on its act:

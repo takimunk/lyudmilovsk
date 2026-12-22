@@ -974,6 +974,7 @@ bool ULyudCityThings::Sit(int32 Thing, AHeroCharacter* Hero, bool bLie)
 		const std::string SeatWhat = T.Prop("what");
 		const bool bSoft = bLie || T.Kind == "bed" || SeatWhat == "sofa" || SeatWhat == "armchair" || SeatWhat == "couch";
 		SitSound->PlayEffect(bSoft ? TEXT("sheets_rustle") : TEXT("sail_bump_wood"), At, bSoft ? 0.45f : 0.25f);
+		bSeatSoft = bSoft;
 	}
 	UE_LOG(LogLyudCity, Display, TEXT("CityThings: %s on %s (floor z %.0f, seat %.0f cm, stands up to %s): seated=%d"), bLie ? TEXT("lies") : TEXT("sits"),
 		*LyudCityThingsImpl::Str(T.Id), FloorZ, Height, *StandOffset.ToCompactString(), Hero->IsSeated() ? 1 : 0);
@@ -2012,6 +2013,14 @@ void ULyudCityThings::Tick(float DeltaTime)
 		// keys first, while SeatedOn still says the seat is ours (the controller on another pawn, a bird: he is still seated, and
 		// hooks left on him would swallow every step)
 		UnhookSeatKeys();
+		// on his feet: the seat lets go of his weight, quieter than it took it (not when the pawn went: a bird, a load)
+		if (Hero && PC)
+		{
+			if (ULyudSoundscapeSubsystem* UpSound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				UpSound->PlayEffect(bSeatSoft ? TEXT("sheets_rustle") : TEXT("sail_bump_wood"), ThingLocation(SeatedOn), bSeatSoft ? 0.25f : 0.14f);
+			}
+		}
 		SeatedOn = -1;
 		SeatScreen = -1;
 		RecoverFromSeat(Hero);
@@ -4733,6 +4742,16 @@ bool ULyudCityThings::BeginLift(int32 Dest)
 	LiftMiddle = Middle;
 	LiftYaw = Yaw;
 	bLiftMoved = false;
+	// a lift car (not a stair, a ladder or a gangway: FModel::IsLiftCar): its doors run and its motor starts as the screen
+	// goes black, and it rings and opens at the other floor (the cable car's station lifts' imported one-shots; the act's
+	// own sound, if any, came already)
+	bLiftCar = Model->IsLiftCar(Dest);
+	if (ULyudSoundscapeSubsystem* LiftSound = bLiftCar ? ULyudSoundscapeSubsystem::Get(this) : nullptr)
+	{
+		const FVector Here = Hero->GetActorLocation();
+		LiftSound->PlayEffect(TEXT("lift_doors"), Here + FVector(0.f, 0.f, 40.f), 0.55f);
+		LiftSound->PlayEffect(TEXT("lift_start"), Here + FVector(0.f, 0.f, 120.f), 0.5f);
+	}
 	if (!LiftBlockedBy.IsValid())
 	{
 		PC->SetIgnoreMoveInput(true);
@@ -4779,6 +4798,11 @@ void ULyudCityThings::TickLift(AHeroCharacter* Hero, APlayerController* PC)
 		bLiftMoved = true;
 		PickClock = 0.f;
 		LiftMoveAt = Now + LyudCityThingsImpl::LiftHold;
+		if (ULyudSoundscapeSubsystem* LiftSound = bLiftCar ? ULyudSoundscapeSubsystem::Get(this) : nullptr)
+		{
+			LiftSound->PlayEffect(TEXT("lift_ding"), LiftMiddle + FVector(0.f, 0.f, 150.f), 0.6f);
+			LiftSound->PlayEffect(TEXT("lift_doors"), LiftMiddle + FVector(0.f, 0.f, 40.f), 0.55f);
+		}
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: lift arrived at %s (%.0f %.0f %.0f)"), Model && LiftDest >= 0 && LiftDest < NumThings()
 			? *LyudCityThingsImpl::Str(Model->Things[(size_t)LiftDest].Id) : TEXT("?"), LiftMiddle.X, LiftMiddle.Y, LiftMiddle.Z);
 		return;
@@ -4857,6 +4881,7 @@ void ULyudCityThings::ShowLiftChoice()
 	}
 	Page->SetScreen(false);
 	Page->SetPage(LyudText::Get(TEXT("city.lift.title")), FText::FromString(Body), LyudText::Get(TEXT("city.lift.keys")));
+	LiftChoiceLang = LyudText::Language();
 }
 
 void ULyudCityThings::TickLiftChoice(AHeroCharacter* Hero, APlayerController* PC, bool bTalk)
@@ -4906,6 +4931,11 @@ void ULyudCityThings::TickLiftChoice(AHeroCharacter* Hero, APlayerController* PC
 	if (Delta != 0 && Num > 0)
 	{
 		LiftSel = (LiftSel + Delta + Num) % Num;
+		ShowLiftChoice();
+	}
+	else if (LiftChoiceLang != LyudText::Language())
+	{
+		// the language switched in the menu while the chooser is up: its title, stops and keys in the new one at once
 		ShowLiftChoice();
 	}
 }

@@ -634,6 +634,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AActor> SeatAnchor;
 	UPROPERTY(Transient) TObjectPtr<USceneComponent> SeatRoot;
 	int32 SeatedOn = -1;
+	/** The seat he is on gives softly (a bed, a sofa, an armchair: cloth) or is wood: its sound as he gets up again. */
+	bool bSeatSoft = false;
 	/** The screen a hero seated on SeatedOn may watch from there (-1 none). */
 	int32 SeatScreen = -1;
 
@@ -797,6 +799,10 @@ private:
 	float LiftYaw = 0.f;
 	double LiftMoveAt = 0.0;
 	bool bLiftMoved = false;
+	/** The trip under way is a lift car's (FModel::IsLiftCar): it rings and its doors run at both ends. */
+	bool bLiftCar = false;
+	/** The language the stops' chooser was written in (a switch while it is up writes it again). */
+	FString LiftChoiceLang;
 	TWeakObjectPtr<APlayerController> LiftBlockedBy;
 
 	/** Room tones: the one pooled 2D component (made on first use, kept), the loop sounds of the data's tones (loaded once when

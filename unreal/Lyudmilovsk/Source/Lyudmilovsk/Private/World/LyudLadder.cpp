@@ -432,6 +432,7 @@ void ULyudLadderClimber::GrabByPlayer(ULyudLadderComponent* InLadder)
 	Move->SetMovementMode(MOVE_None);
 	bPlayerDriven = true;
 	ClimbInput = 0.f;
+	ClimbPace = 0.f;
 	Attach(InLadder, Start, 0.35f);
 }
 
@@ -502,7 +503,19 @@ void ULyudLadderClimber::TickPlayer(float DeltaTime)
 	}
 	const float Speed = L->ClimbRungsPerSecond * L->RungSpacing;
 	const float Top = L->TopRungZ() - HandAboveFeet + L->RungSpacing;
-	FeetZ += ClimbInput * Speed * DeltaTime * FMath::Clamp(Weight * 1.5f, 0.f, 1.f);
+	ClimbPace = FMath::FInterpConstantTo(ClimbPace, ClimbInput, DeltaTime, 5.f);
+	FeetZ += ClimbPace * Speed * DeltaTime * FMath::Clamp(Weight * 1.5f, 0.f, 1.f);
+	if (FeetZ >= Top && ClimbPace > 0.f && ClimbInput <= 0.f)
+	{
+		// up against the top with the key let go: he stops there, he does not drift over it
+		ClimbPace = 0.f;
+	}
+	if (FeetZ < 0.f && ClimbInput >= 0.f)
+	{
+		// eased down onto the floor with the key let go: stands on the bottom rung's level, still holding on
+		FeetZ = 0.f;
+		ClimbPace = 0.f;
+	}
 	if (FeetZ <= 0.f && ClimbInput < 0.f)
 	{
 		// down on the floor: off the ladder, standing

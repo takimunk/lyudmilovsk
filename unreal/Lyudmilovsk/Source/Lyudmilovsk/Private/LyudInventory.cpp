@@ -19,6 +19,7 @@
 #include "LyudGameMenu.h"
 #include "LyudSave.h"
 #include "LyudText.h"
+#include "Audio/LyudSoundscape.h"
 #include "Birds/BirdFeeder.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
@@ -1193,6 +1194,66 @@ void ULyudInventoryUI::Tick(float)
 		const UHeroReachComponent* Reach = Hero ? Hero->FindReach() : nullptr;
 		bUsing = Reach && Reach->IsBusy();
 	}
+	TickDrink(PC);
+}
+
+void ULyudInventoryUI::OnSip(float Left)
+{
+	DrinkLeft = Left;
+	// four swallows over the drink, the first a moment after the bottle tips (one-shots of the food's own pool, at the lips)
+	const int32 Due = FMath::Clamp(FMath::FloorToInt((1.f - Left) * 4.f - 0.2f) + 1, 0, 4);
+	if (Due <= Gulps)
+	{
+		return;
+	}
+	Gulps = Due;
+	const AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(GetWorld(), 0));
+	if (ULyudSoundscapeSubsystem* Sound = Hero ? ULyudSoundscapeSubsystem::Get(this) : nullptr)
+	{
+		Sound->PlayEffect(TEXT("food_swallow"), Hero->EyeLocation() - FVector(0.f, 0.f, 9.f), 0.45f);
+	}
+}
+
+void ULyudInventoryUI::TickDrink(APlayerController* PC)
+{
+	AHeroCharacter* Hero = bDrinking ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
+	UHeroReachComponent* Reach = Hero ? Hero->FindReach() : nullptr;
+	if (bDrinking && (!bUsing || !Reach || Reach->WasCut()))
+	{
+		// done, or on its way down: the line goes (it was ours only if nobody else's covered it)
+		bDrinking = bUsing && Reach && Reach->IsBusy();
+		if (bDrinkLine)
+		{
+			if (GetPromptOwner() == this)
+			{
+				SetPrompt(this, FText::GetEmpty());
+			}
+			bDrinkLine = false;
+		}
+		return;
+	}
+	if (!bDrinking)
+	{
+		return;
+	}
+	// Tab or Esc puts the bottle down (the screen does not open over a reach; the menu opening cuts it too)
+	const ULyudGameMenuSubsystem* Menu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
+	if (PC->WasInputKeyJustPressed(EKeys::Tab) || PC->WasInputKeyJustPressed(EKeys::Escape) || (Menu && Menu->IsOpen()))
+	{
+		Reach->CutShort();
+		return;
+	}
+	// the prompt rule: taken when it first comes, again only once the slot is free, rewritten after a language switch if ours
+	const UObject* Owner = GetPromptOwner();
+	if (!bDrinkLine || !Owner || (Owner == this && DrinkLineLang != LyudText::Language()))
+	{
+		if (!Owner || Owner == this)
+		{
+			SetPrompt(this, LyudText::Get(TEXT("ui.inventory.drink_stop")));
+			DrinkLineLang = LyudText::Language();
+			bDrinkLine = true;
+		}
+	}
 }
 
 void ULyudInventoryUI::Lock(bool bLock)
@@ -1477,6 +1538,13 @@ void ULyudInventoryUI::Use(FName Id)
 	{
 		return;
 	}
+	if (Def->Kind == ELyudItemKind::Wear)
+	{
+		// a coat or a lamp is put on, not eaten (Inventory.Use with a worn thing brought it to the mouth three times and
+		// took it from the pocket as "eaten")
+		Inv->Wear(Id);
+		return;
+	}
 	if (Def->Kind == ELyudItemKind::Food)
 	{
 		// food comes into the hand and is eaten there with the mouse (ULyudFoodSubsystem, ULyudHandUse)
@@ -1531,6 +1599,12 @@ void ULyudInventoryUI::Use(FName Id)
 	{
 		if (UHeroReachComponent* R = WeakReach.Get())
 		{
+			// put down after a sip or none (Tab, Esc): the bottle goes back into the pocket as it was, nothing drunk counted
+			if (R->WasCut() && Self.IsValid() && Self->DrinkLeft > 0.4f)
+			{
+				R->Stow(nullptr);
+				return;
+			}
 			R->Stow([Self, Id, Leaves]()
 			{
 				// gone from the pocket meanwhile (given away, sold): no "eat" and no empty bottle out of nothing
@@ -1549,9 +1623,30 @@ void ULyudInventoryUI::Use(FName Id)
 	bool bStarted = false;
 	if (Def->Kind == ELyudItemKind::Drink)
 	{
+		DrinkLeft = 1.f;
+		Gulps = 0;
 		bStarted = Reach->Drink(Item, 4.5f,
-			[WeakHeld](float Left) { if (ABottleItem* B = Cast<ABottleItem>(WeakHeld.Get())) { B->SetLevel(Left); } },
+			[WeakHeld, Self](float Left)
+			{
+				if (ABottleItem* B = Cast<ABottleItem>(WeakHeld.Get()))
+				{
+					B->SetLevel(Left);
+				}
+				if (ULyudInventoryUI* UI = Self.Get())
+				{
+					UI->OnSip(Left);
+				}
+			},
 			Consumed);
+		bDrinking = bStarted;
+		if (bStarted && Cast<ABottleItem>(Held))
+		{
+			// the bottle out of the pocket: its glass knocks once against the hand
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("rest_glass"), Pos, 0.2f);
+			}
+		}
 	}
 	else
 	{
