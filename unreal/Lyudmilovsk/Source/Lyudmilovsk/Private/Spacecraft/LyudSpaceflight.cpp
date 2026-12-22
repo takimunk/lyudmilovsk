@@ -243,6 +243,7 @@ struct ULyudSpaceflightSubsystem::FImpl
 
 	// ---- spacecraft.json
 	float StageOffsetCm = 6000.f;
+	float StageSideDeg = 0.f;          // clockwise of the planet's azimuth: out of the hatch's view of the planet
 	float RealAscentAltCm = 3.0e5f;
 	float BlendSeconds = 12.f;
 	float PlanetDrawCm = 4.5e6f;
@@ -251,6 +252,9 @@ struct ULyudSpaceflightSubsystem::FImpl
 	float PlanetRadiusKm = 2000.f;
 	float AirRadius = 1.045f;
 	double IslandLatDeg = 55.0148, IslandLonDeg = 20.40735, IslandExtentKm = 25.6;
+	/** How big the baked island is drawn as the flight sets off (spacecraft.json island.start_km: as long as the planet
+	 *  texture's island seen from Europa); it eases to its true size as the planet grows. */
+	double IslandStartKm = 1000.0;
 	double SplashEastKm = 0.0, SplashNorthKm = 0.0;
 	float MinDepthCm = 300.f, NudgeCm = 2000.f;
 	float BobCm = 6.f, RollDeg = 3.5f, RollPeriod = 5.5f, DriftCmS = 4.f;
@@ -567,6 +571,7 @@ void ULyudSpaceflightSubsystem::FImpl::LoadData(ULyudSpaceflightSubsystem& O)
 	NudgeCm = float(ScNum(J, TEXT("nudge_step_m"), 20.0)) * 100.f;
 	const TSharedPtr<FJsonObject> StageJ = ScObj(J, TEXT("stage"));
 	StageOffsetCm = float(ScNum(StageJ, TEXT("offset_m"), 60.0)) * 100.f;
+	StageSideDeg = float(ScNum(StageJ, TEXT("side_deg"), 0.0));
 	const TSharedPtr<FJsonObject> SpotJ = ScObj(J, TEXT("flight_spot"));
 	RealAscentAltCm = float(ScNum(SpotJ, TEXT("real_ascent_alt_cm"), 3.0e5));
 	BlendSeconds = FMath::Max(1.f, float(ScNum(SpotJ, TEXT("blend_seconds"), 12.0)));
@@ -580,6 +585,7 @@ void ULyudSpaceflightSubsystem::FImpl::LoadData(ULyudSpaceflightSubsystem& O)
 	IslandLatDeg = ScNum(IslandJ, TEXT("centre_lat_deg"), IslandLatDeg);
 	IslandLonDeg = ScNum(IslandJ, TEXT("centre_lon_deg"), IslandLonDeg);
 	IslandExtentKm = ScNum(IslandJ, TEXT("extent_km"), IslandExtentKm);
+	IslandStartKm = FMath::Max(IslandExtentKm, ScNum(IslandJ, TEXT("start_km"), IslandStartKm));
 	SplashEastKm = ScNum(IslandJ, TEXT("splash_east_km"), 0.0);
 	SplashNorthKm = ScNum(IslandJ, TEXT("splash_north_km"), 0.0);
 	const TSharedPtr<FJsonObject> AfloatJ = ScObj(J, TEXT("afloat"));
@@ -2185,17 +2191,22 @@ void ULyudSpaceflightSubsystem::FImpl::TickSky(ULyudSpaceflightSubsystem& O, flo
 	}
 
 	// the planet: the splash point's texel along the model's island axis, the pole toward its north axis
+	// as the flight sets off it is drawn as big as the planet texture's island seen from Europa (IslandStartKm), so the
+	// swap from Europa's planet shows no jump, and eases to its true size as the planet grows
 	const float SizeEase = ScSmoothStep(26.f, 70.f, float(St.PlanetDiaDeg));
-	float IslandSize = float(IslandExtentKm) * FMath::Pow(1000.f / float(IslandExtentKm), 1.f - SizeEase);
+	const float StartKm = float(IslandStartKm);
+	float IslandSize = float(IslandExtentKm) * FMath::Pow(StartKm / float(IslandExtentKm), 1.f - SizeEase);
 	{
 		// in the approach the island stays on the horizon (the model's arc brings it under the track only in the fire), and
 		// at its true 25.6 km it would be a line one pixel high there: it is drawn no smaller than lyud.Flight.IslandScale
 		// (0.4) of its distance, a green sliver that can be seen coming; true-sized again under 64 km away (in the fire,
-		// behind the plasma), so the real island under the canopy matches it
+		// behind the plasma), so the real island under the canopy matches it. Far off (the planet under 70 degrees) the
+		// cap is the start size growing to 1000 km, so that rule does not blow it up while it is seen whole
 		const FVector IslandAxisW = Off.RotateVector(DirWorld(O, Rh(St.PlanetIslandAxis))).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
 		const double CentreKm = double(PlanetRadiusKm) + FMath::Max(0.0, St.RangeKm);
 		const double DistKm = (PlanetWorld * CentreKm + IslandAxisW * double(PlanetRadiusKm)).Size();
-		IslandSize = FMath::Clamp(FMath::Max(IslandSize, float(DistKm * double(CVarFlightIslandScale.GetValueOnGameThread()))), float(IslandExtentKm), 1000.f);
+		const float CapKm = StartKm < 1000.f ? StartKm * FMath::Pow(1000.f / StartKm, SizeEase) : StartKm;
+		IslandSize = FMath::Clamp(FMath::Max(IslandSize, float(DistKm * double(CVarFlightIslandScale.GetValueOnGameThread()))), float(IslandExtentKm), CapKm);
 	}
 	const double Stretch = double(IslandSize) / IslandExtentKm / double(PlanetRadiusKm);
 	const double LatS = FMath::DegreesToRadians(IslandLatDeg) + SplashNorthKm * Stretch;
@@ -3046,11 +3057,14 @@ bool ULyudSpaceflightSubsystem::TrySpawn()
 	bSpawned = true;
 	Impl->LoadData(*this);
 	Impl->Sky = LyudSkyFind::FirstSky(World);
-	// some 60 m from Europa's hatch toward the planet's azimuth, the big porthole that way (the model's flight frame)
+	// some 60 m from Europa's hatch, turned StageSideDeg (spacecraft.json stage.side_deg, clockwise) off the planet's
+	// azimuth so that the view from the hatch to the planet is the ice and the planet alone; the craft still faces the
+	// planet, the big porthole that way (the model's flight frame)
 	const FVector Planet = Impl->Sky.IsValid() ? Site->SkyAt(Impl->Sky->ShownUtc()).Planet : Site->PlanetDir;
 	const FVector Azimuth = FVector(Planet.X, Planet.Y, 0.0).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
 	PadRotation = FRotator(0.f, float(Azimuth.Rotation().Yaw), 0.f);
-	const FVector At = Europa->GetSiteOrigin() + Azimuth * double(Impl->StageOffsetCm);
+	const FVector StandDir = Azimuth.RotateAngleAxis(Impl->StageSideDeg, FVector::UpVector);
+	const FVector At = Europa->GetSiteOrigin() + StandDir * double(Impl->StageOffsetCm);
 	FActorSpawnParameters P;
 	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	// a name already taken in the level gets a unique one (the default mode is a fatal error)

@@ -71,7 +71,7 @@ FLIGHT_MODEL = os.path.join(REPO, "unreal", "Lyudmilovsk", "Source", "Lyudmilovs
 PLANET_FIT = 0.9985
 # where the planet texture's own island is (tools/europa/europa_textures.py ISLAND_LAT / ISLAND_LON / ISLAND_SIZE), as
 # a unit vector in the texture's frame (x to longitude 0, z north); the lint recomputes them
-EU_ISLAND = (54.96, 20.40, 9.0)
+EU_ISLAND = (54.96, 20.40, 5.2)
 if unreal:
     eal = unreal.EditorAssetLibrary
     mel = unreal.MaterialEditingLibrary
@@ -128,11 +128,12 @@ float2 uv = float2(atan2(d.y, d.x) * 0.15915494 + 0.5, 0.5 - asin(clamp(d.z, -1.
 float foot = clamp(max(length(ddx(d)), length(ddy(d))), 1.0e-7, 0.05);
 float lod = clamp(log2(foot * 326.0), 0.0, 8.0);
 float3 alb = Albedo.SampleLevel(AlbedoSampler, uv, lod).rgb;
-// the texture's own island is a nine-degree blot drawn to be seen from Europa: open sea goes over it, and the real
-// island (the baked map) is laid on at IslandLat / IslandLon, IslandSizeKm across on a planet of PlanetRadiusKm
+// the texture's own island (5.2 degrees long, its reef and islets within ~4) is drawn to be seen from Europa: open sea
+// goes over it (the texture's ocean and the light over its bank, europa_textures OCEAN / SHELF / SHELF_DEG, in linear),
+// and the real island (the baked map) is laid on at IslandLat / IslandLon, IslandSizeKm across on a planet of PlanetRadiusKm
 float a0 = acos(clamp(dot(d, float3(EU_IX, EU_IY, EU_IZ)), -1.0, 1.0));
-float3 sea0 = lerp(float3(0.0027, 0.0116, 0.0467), float3(0.0086, 0.0732, 0.1195), 0.6 * exp(-a0 * a0 / 0.1194));
-alb = lerp(alb, sea0, 1.0 - smoothstep(0.125, 0.155, a0));
+float3 sea0 = lerp(float3(0.0027, 0.0116, 0.0470), float3(0.0049, 0.0363, 0.1065), 0.45 * exp(-a0 * a0 / 0.00997));
+alb = lerp(alb, sea0, 1.0 - smoothstep(0.075, 0.095, a0));
 float la = radians(IslandLat);
 float lo = radians(IslandLon);
 float3 iu = float3(cos(la) * cos(lo), cos(la) * sin(lo), sin(la));

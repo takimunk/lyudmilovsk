@@ -52,7 +52,7 @@ def import_textures():
             a.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
             a.set_editor_property("srgb", False)
         elif f == "T_EU_clouds.png":
-            # R the cover, G the town's lights
+            # R the cover, G the town's lights, B the island's land (no glint)
             a.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
             a.set_editor_property("srgb", False)
         if "planet" in f or "clouds" in f:
@@ -225,8 +225,17 @@ float3 l = normalize(SunDir.xyz);
 float3 v = normalize(V);
 float ndl = dot(n, l);
 float3 alb = Albedo.SampleLevel(AlbedoSampler, UV, 0).rgb;
+// R the cover, drifting; G the town's lights, B the island's land: these two hold still
+float3 still = Clouds.SampleLevel(CloudsSampler, UV, 0).rgb;
 float c = Clouds.SampleLevel(CloudsSampler, UV + float2(T * 0.0004, 0.0), 0).r;
-float town = Clouds.SampleLevel(CloudsSampler, UV, 0).g;
+float town = still.g;
+float land = still.b;
+// round the island the cover holds still too, as drawn (a clear patch, cumulus on its mountains): drifting cloud must
+// not hide it for minutes on end. The island: tools/europa/europa_textures.py ISLAND_LAT / ISLAND_LON (54.96, 20.40)
+float2 ll = float2((UV.x - 0.5) * 6.2831853, (0.5 - UV.y) * 3.1415927);
+float3 here = float3(cos(ll.y) * cos(ll.x), cos(ll.y) * sin(ll.x), sin(ll.y));
+float near = smoothstep(0.9848, 0.9962, dot(here, float3(0.538139, 0.200132, 0.818751)));   // 10 .. 5 degrees off it
+c = lerp(c, still.r, near);
 float3 surf = lerp(alb, float3(0.93, 0.94, 0.96), c);
 float lit = saturate(ndl);
 float3 col = surf * SunLight.rgb * lit;
@@ -235,7 +244,7 @@ float mu = saturate(dot(n, v));
 col += float3(0.05, 0.11, 0.26) * SunLight.rgb * saturate(ndl + 0.1) * (0.6 + 0.8 * (1.0 - mu));
 // the sun's glint on the open sea
 float3 h = normalize(l + v);
-col += SunLight.rgb * pow(saturate(dot(n, h)), 160.0) * (1.0 - c) * 0.35 * step(0.0, ndl);
+col += SunLight.rgb * pow(saturate(dot(n, h)), 160.0) * (1.0 - c) * (1.0 - land) * 0.35 * step(0.0, ndl);
 // the town's lights on the night side, under clear sky (the air round it is M_EU_PlanetAir, a shell of its own)
 float night = 1.0 - smoothstep(-0.12, 0.04, ndl);
 col += float3(1.0, 0.62, 0.3) * town * night * (1.0 - c) * Lights;
