@@ -26,9 +26,10 @@ namespace LyudSettings
 	 * Comfort and play: console variables the Settings page steps through a few values of, stored like the toggles.
 	 * ShipSway lyud.Cruise.Sway (the view's roll aboard the motor ship), CabinShake lyud.Flight.Shake (the spacecraft cabin),
 	 * DiarySpeed lyud.Diary.Speed (taking the diary out and opening it), BirdHints lyud.Bird.HintSeconds (the bird's controls
-	 * on screen), SailHelp lyud.Sail.Easy (help at the dinghy's helm 0..2).
+	 * on screen), SailHelp lyud.Sail.Easy (help at the dinghy's helm 0..2), CameraMotion lyud.Camera.Motion (every bob, dip and
+	 * sway of the view: 1 full, 0.5 reduced, 0 off; LyudMotion::CameraMotion).
 	 */
-	enum class ETune : uint8 { ShipSway, CabinShake, DiarySpeed, BirdHints, SailHelp, Count };
+	enum class ETune : uint8 { ShipSway, CabinShake, DiarySpeed, BirdHints, SailHelp, CameraMotion, Count };
 	/** The variable's value now (its default if it is not registered). */
 	float Tune(ETune Which);
 	/** Sets, applies and stores the value. */
