@@ -344,8 +344,9 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 		// read by the page itself; taken here it opened the menu over the page instead. F10 still opens the menu.
 		if (Key == EKeys::Escape)
 		{
-			if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World); UI && UI->IsOpen())
+			if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World); UI && (UI->IsOpen() || UI->CanPutDrinkDown()))
 			{
+				// a drink from the pocket: Esc puts the bottle down (ULyudInventoryUI::TickDrink), the next Esc opens the menu
 				return false;
 			}
 			// a talk going on: Esc is its "leave" (the talk box says so; ANpcTalkDirector reads it), the next Esc opens the menu
