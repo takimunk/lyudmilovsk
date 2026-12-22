@@ -913,6 +913,8 @@ void ULyudPhoto::Tick(float DeltaTime)
 		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q)
 			|| PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
+			// the album's cover shut (it opened and shut in silence while its leaves were heard)
+			PlayPhotoSound(TEXT("diary_close"), 0.45f);
 			CloseAlbum();
 		}
 		else
@@ -1930,6 +1932,7 @@ void ULyudPhoto::ToggleAlbum()
 {
 	if (Album.IsValid())
 	{
+		PlayPhotoSound(TEXT("diary_close"), 0.45f);
 		CloseAlbum();
 		return;
 	}
@@ -1945,6 +1948,8 @@ void ULyudPhoto::OpenPages(int32 Mode)
 	AlbumPage = MAX_int32 / 2;
 	LockHero(true);
 	ShowAlbumPage();
+	// the album's hard cover swung open
+	PlayPhotoSound(TEXT("diary_open"), 0.45f);
 }
 
 void ULyudPhoto::ShowWall()
@@ -2020,6 +2025,7 @@ void ULyudPhoto::PickPrint(int32 Index)
 	int32 Year = 0, Month = 0, Day = 0;
 	Today(Year, Month, Day);
 	const bool bEntered = Contest().Enter(Year, Month, Day, *Shots[(size_t)At]);
+	PlayPhotoSound(TEXT("diary_close"), 0.45f);
 	CloseAlbum();
 	if (bEntered)
 	{
