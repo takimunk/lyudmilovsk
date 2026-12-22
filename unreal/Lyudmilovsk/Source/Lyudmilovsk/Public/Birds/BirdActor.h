@@ -82,10 +82,17 @@ public:
 
 	/** Coming in to land (its life, every frame of its Land): metres still to the spot. The Land clip then goes by the
 	 *  distance (the glide, the flare a metre out, the feet put down on the spot) instead of the clock, however long the last
-	 *  metres take: by the clock it was over 0.7 s in and the bird came down the last metre or two standing in the air. */
+	 *  metres take: by the clock it was over 0.7 s in and the bird came down the last metre or two standing in the air.
+	 *  The distances go by the bird's size (full flare 0.7 m out for a sparrow, 1 m a pigeon, 2.2 m a swan; Tick). */
 	void SetLandingDistance(float Metres) { LandLeft = Metres; }
 	/** Down on the spot: a Land still playing plays its settle (quickly), then Next; in any other state Next at once. */
 	void LandThen(EBirdState Next);
+
+	/** Off the ground now (a flushed bird, one its life launches at once): Takeoff from FromFrac of the clip (0.3: the legs
+	 *  finishing their push as the body leaves) instead of from the crouch, then Fly as usual. (A plain SetState(Takeoff)
+	 *  crouches and springs for 0.18 s, the clip's feet leaving at 0.36 of its 0.5 s: bird life's sim holds a near bird on
+	 *  the spot as long, LyudBirds::TakeoffSpring.) */
+	void Launch(float FromFrac);
 
 	/** Aim the head at a world point (bActive false lets it go back to the clip's own head). */
 	UFUNCTION(BlueprintCallable, Category = "Bird")
@@ -187,6 +194,14 @@ private:
 	float GroundPhaseAge = 1e3f;
 	/** SetLandingDistance's metres (below 0: the Land clip plays by the clock). */
 	float LandLeft = -1.f;
+	/** The next loop starts at its frame 0, not somewhere random: Takeoff ends on Flap's frame 0 and Land on Idle's. */
+	bool bJoinStart = false;
+	/** A small bird turning on the spot does it in a hop (Place): seconds into the hop (below 0: none), its yaws, its
+	 *  length, and the beat before the next one. */
+	float TurnHopT = -1.f, TurnHopFrom = 0.f, TurnHopTo = 0.f, TurnHopLen = 0.12f, TurnHopRest = 0.f;
+	/** The head bone (SetSpecies), and the eye a watching bird looks with (+1 / -1; Tick). */
+	int32 HeadBone = INDEX_NONE;
+	float LookEye = 1.f;
 	bool bLookActive = false;
 	FVector LookWorld = FVector::ZeroVector;
 	FVector LookShown = FVector::ZeroVector;   // component space, where the head is pointed now
