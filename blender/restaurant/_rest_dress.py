@@ -151,10 +151,146 @@ def cloak_coats(bm, K):
     tube(bm, (x, y, 1.69), (x, y, 1.75), 0.003, M("RS_Bronze"), seg=3, caps=False)
 
 
+# ---- round 5 (2026-12-22): soft drapes, a walnut sill, a chord-wall wainscot, terrazzo borders ---------------------------
+DRAPE_ANGLES = [7.5 + 15.0 * k for k in range(-10, 10) if 7.5 + 15.0 * k not in (-97.5, -82.5)]   # the mullions, not the door's
+
+
+def drum_drapes(bm, K):
+    """Amber drapes gathered at the drum's mullions (one at every segment joint but the door's), floor to the head band:
+    a wave of round pleats deepening toward the hem, cinched by a bronze tie at 1.15 m and flaring below it; a bronze
+    track round the drum under the head band. Two faces 3 mm apart (the promenade sees the backs through the glass)."""
+    R_IN, HEAD_Z = K["R_IN"], K["HEAD_Z"]
+    mat, bronze = M("RS_AmberTile"), M("RS_Bronze")
+    rb = R_IN - 0.13                      # the drapes' back plane (the joint's vertex is at R_IN / cos 7.5 = 10.0)
+    ztop = HEAD_Z - 0.06
+    rows = [(ztop, 0.64, 0.02), (2.35, 0.56, 0.04), (1.15, 0.26, 0.05), (0.55, 0.46, 0.055), (0.015, 0.58, 0.06)]
+    seg, npl = 4, 4
+    cols = seg * npl
+    for a in DRAPE_ANGLES:
+        rad, tan = U(a), U(a + 90.0)
+        inn = -rad
+        grid = []
+        for z, W, amp in rows:
+            row = []
+            for k in range(cols + 1):
+                s = (k / cols - 0.5) * W
+                d = amp * (0.5 - 0.5 * math.cos(2 * math.pi * k / seg))
+                p = rad * rb + tan * s + inn * d
+                row.append(Vector((p.x, p.y, z)))
+            grid.append(row)
+        for up, lo in zip(grid, grid[1:]):
+            for k in range(cols):
+                q = [lo[k], lo[k + 1], up[k + 1], up[k]]
+                n = (q[1] - q[0]).cross(q[3] - q[0])
+                if n.length < 1e-9:
+                    continue
+                n.normalize()
+                if n.xy.dot(inn) < 0:
+                    n = -n
+                oq(bm, q, mat, tuple(n))
+                back = Vector((rad.x, rad.y, 0.0)) * 0.003
+                oq(bm, [v + back for v in q], mat, tuple(-n))
+        # the tie: a bronze band across the cinched waist
+        zt = rows[2][0]
+        w = rows[2][1] / 2 + 0.015
+        p0 = rad * (rb - rows[2][2] - 0.012) + tan * -w
+        p1 = rad * (rb - rows[2][2] - 0.012) + tan * w
+        tube(bm, (p0.x, p0.y, zt), (p1.x, p1.y, zt), 0.012, bronze, seg=4, caps=True)
+    # the track: a slim bronze bar along each glazed segment under the head band
+    for k in range(-10, 10):
+        a0, a1 = 7.5 + 15.0 * k, 7.5 + 15.0 * (k + 1)
+        if a1 > 150.0 or a0 < -150.0:
+            continue
+        r = rb - 0.03
+        p0, p1 = U(a0) * (r / math.cos(math.radians(7.5))), U(a1) * (r / math.cos(math.radians(7.5)))
+        tube(bm, (p0.x, p0.y, ztop + 0.025), (p1.x, p1.y, ztop + 0.025), 0.014, bronze, seg=4, caps=False)
+
+
+def walnut_sill(bm, K):
+    """A walnut board capping the concrete sill band inside every glazed segment (not the door's), 8 cm deep."""
+    R_IN, SILL_Z = K["R_IN"], K["SILL_Z"]
+    wal, dark = M("RS_Walnut"), M("RS_DarkWood")
+    for c in [15.0 * k for k in range(-9, 10)]:
+        if c == -90.0:
+            continue
+        rad, tan = U(c), U(c + 90.0)
+        half = R_IN * math.tan(math.radians(7.5)) - 0.09
+        pts = []
+        for s, d in ((-half, 0.0), (half, 0.0), (half, 0.085), (-half, 0.085)):
+            p = rad * (R_IN - d) + tan * s
+            pts.append(p)
+        top = [Vector((p.x, p.y, SILL_Z + 0.03)) for p in pts]
+        bot = [Vector((p.x, p.y, SILL_Z - 0.005)) for p in pts]
+        oq(bm, top, wal, (0, 0, 1))
+        oq(bm, [bot[2], bot[3], top[3], top[2]], dark, tuple(-rad) + (0.0,))
+        for i, j, sg in ((0, 3, -1), (1, 2, 1)):
+            oq(bm, [bot[i], bot[j], top[j], top[i]], dark, tuple(tan * sg) + (0.0,))
+
+
+def chord_wainscot(bm, K):
+    """Walnut panelling to 1.05 m on the chord wall's free stretches (between the bar, the pass counter and the kitchen
+    door), a dark capping rail over it."""
+    x0 = K["CX_HALL"]
+    BY, KD, DH = K["BY"], K["KDOOR_Y"], K["DOOR_HOLE"][0]
+    spans = [(-BY + 0.25, K["BAR"][2] - 0.12), (-2.0, K["PASS_COUNTER"][2] - 0.04), (K["PASS_COUNTER"][3] + 0.04, KD - DH / 2 - 0.1),
+             (KD + DH / 2 + 0.1, BY - 0.25)]
+    wal, dark = M("RS_Walnut"), M("RS_DarkWood")
+    for y0, y1 in spans:
+        if y1 - y0 < 0.2:
+            continue
+        bx(bm, wal, x0, x0 + 0.02, y0, y1, 0.0, 1.0, faces="XyYZ")
+        n = max(1, int(round((y1 - y0) / 0.6)))
+        for k in range(n):
+            a = y0 + (y1 - y0) * k / n + 0.06
+            b = y0 + (y1 - y0) * (k + 1) / n - 0.06
+            bx(bm, wal, x0 + 0.02, x0 + 0.036, a, b, 0.14, 0.86, faces="XyYzZ")         # a raised panel, 16 mm proud
+        bx(bm, dark, x0, x0 + 0.045, y0 - 0.01, y1 + 0.01, 1.0, 1.05, faces="XyYZz")
+
+
+def terrazzo_border(bm, K):
+    """A dark terrazzo band along the glass (r 9.0 .. the wall), 13 mm proud, with a thin amber line on its inner edge: the
+    floor's border."""
+    hall_r = K["hall_r"]
+    dark, amber = M("RS_TerrazzoDark"), M("RS_TerrazzoAmber")
+    z = 0.013                             # a raised border (the lint's 12 mm: no faces on the floor's faces)
+    for k in range(-20, 20):
+        a0, a1 = 7.5 * k, 7.5 * (k + 1)
+        if abs(a0) > 142.5 or abs(a1) > 142.5:
+            continue
+        def ring(r_of):
+            return [Vector((U(a)[0] * r_of(a), U(a)[1] * r_of(a), z)) for a in (a0, a1)]
+        outer = ring(lambda a: hall_r(a) - 0.002)
+        b_in = ring(lambda a: 9.0 / math.cos(math.radians((a % 15.0) - 7.5)))
+        l_in = ring(lambda a: 8.94 / math.cos(math.radians((a % 15.0) - 7.5)))
+        oq(bm, [b_in[0], b_in[1], outer[1], outer[0]], dark, (0, 0, 1))
+        oq(bm, [l_in[0], l_in[1], b_in[1], b_in[0]], amber, (0, 0, 1))
+        oq(bm, [l_in[0] - Vector((0, 0, z)), l_in[1] - Vector((0, 0, z)), l_in[1], l_in[0]], amber,
+           (-U((a0 + a1) / 2)[0], -U((a0 + a1) / 2)[1], 0.0))
+
+
+def table_runners(bm, plan, K):
+    """An amber runner over every cloth: across the round tables on the diagonal between the places (the vase on its
+    middle), along the square tables' free axis. Flat, 8 mm over the cloth (no flicker against it)."""
+    TABLE_Z, R_SQUARE = K["TABLE_Z"], K["R_SQUARE"]
+    mat = M("RS_AmberTile")
+    for t in plan:
+        c = t["c"]
+        if t["shape"] == "round":
+            d, hl, hw = U(t["yaw"] + 45.0), 0.455, 0.13
+        else:
+            d, hl, hw = U(t["yaw"]), R_SQUARE - 0.02, 0.1
+        n = Vector((-d.y, d.x))
+        q = [c - d * hl - n * hw, c + d * hl - n * hw, c + d * hl + n * hw, c - d * hl + n * hw]
+        oq(bm, [Vector((p.x, p.y, TABLE_Z + 0.008)) for p in q], mat, (0, 0, 1))
+
+
 def build(ins, fur, plan, K):
     """K: building.py's measures (PLANTER_IN, COLUMN_R, CX_HALL, TABLE_Z, R_SQUARE, CLOAK)."""
     for name, bm, fn in (("planter_plants", ins, planter_plants), ("amber_relief", ins, amber_relief),
-                         ("table_vases", fur, lambda b, K: table_vases(b, plan, K)), ("cloak_coats", fur, cloak_coats)):
+                         ("table_vases", fur, lambda b, K: table_vases(b, plan, K)), ("cloak_coats", fur, cloak_coats),
+                         ("drum_drapes", ins, drum_drapes), ("walnut_sill", ins, walnut_sill), ("chord_wainscot", ins, chord_wainscot),
+                         ("terrazzo_border", ins, terrazzo_border),
+                         ("table_runners", ins, lambda b, K: table_runners(b, plan, K))):
         a = _tris(bm)
         fn(bm, K)
         STATS[name] = _tris(bm) - a
