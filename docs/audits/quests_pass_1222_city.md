@@ -241,7 +241,7 @@ say the cat was found while the hero was still looking, or keep asking for the p
    quest made untrue on `!<quest>.done`, `show` replaces a time story's `after`/`before` with `<quest>.done`. The generator
    refuses a key that is not the act's, a line that already has a quest condition, and acts that do not show lines (games,
    procedures, reading views, screens). No C++ change, no new event, no new quest.
-2. **126 quests now answer the deed** (141 after lines, 40 `hide`, 12 `show`): the givers' doors, notes and boards at
+2. **126 quests now answer the deed** (122 after lines, 60 lines hidden, 11 shown): the givers' doors, notes and boards at
    homes, the clinic, school, library, Cog, fair, hall, kiosks, beach towers, pier, sanatorium, commune and capsule houses,
    the Wave, the promenade staff, the sailing school, and 13 asked-about topics (the photographer, the keeper, the
    librarian, the kvass seller...). Lines are in the hero's or the giver's voice (ru written first, en and ja after; the
