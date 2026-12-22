@@ -52,6 +52,9 @@ KNOWN = [
     ('Private/LyudGameMenu.cpp', 'pie-only', 'bEsc && World->WorldType == EWorldType::PIE',
      'in the editor Esc stops PIE, so there the menu opens with F10; a package takes Esc (the preprocessor then leaves Esc to '
      'the pages, the bed and a procedure that read it themselves)'),
+    ('Private/LyudGameMenu.cpp', 'pie-only', 'It->IsOSMenuOpen() || World->WorldType == EWorldType::PIE',
+     'at a lab terminal (interact-1222 #221-#223) Esc gets up from it in a package; in the editor it still stops PIE (Tab gets '
+     'up there)'),
     ('Private/UI/LyudGraphics.cpp', 'pie-only', 'bWorldIsPIE = World && World->WorldType == EWorldType::PIE',
      'PIE keeps the editor\'s own scalability: a package always takes the player\'s stored levels'),
     ('Private/Restaurant/SLyudRestMenu.cpp', 'engine-file', 'Slate/Fonts/Roboto-Medium.ttf',
