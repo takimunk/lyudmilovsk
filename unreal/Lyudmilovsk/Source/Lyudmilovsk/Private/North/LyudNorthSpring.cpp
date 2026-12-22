@@ -1,5 +1,6 @@
 #include "North/LyudNorthSpring.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
@@ -317,10 +318,15 @@ bool ALyudNorthSpring::SitHero(int32 Seat, bool bWade)
 	H->AddTickPrerequisiteActor(this);
 	SeatedHero = H;
 	HeroSeat = Seat;
-	// a calm look across the water
+	// a calm look across the water, turned to as he wades in (it snapped there)
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
 	{
-		PC->SetControlRotation(FRotator(-6.f, SeatW.Rotator().Yaw, 0.f));
+		SeatLook.Start(PC, FRotator(-6.f, SeatW.Rotator().Yaw, 0.f), 0.8f);
+	}
+	// the water parts round his legs
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("swim_stroke"), FVector(Feet.X, Feet.Y, WaterZ), 0.45f);
 	}
 	// the pool steams (it is near anyway; never wait for the next range check)
 	if (ALyudFumarole* F = Pool.Get(); F && !F->IsAwake())
@@ -341,6 +347,12 @@ void ALyudNorthSpring::StandHero()
 		Carrier->SetRelativeLocation(FVector::ZeroVector);
 		WadeTime = -1.f;
 		H->StandUp();
+		// out of the water: it streams off him
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			const FVector Out = H->GetActorLocation();
+			Scape->PlayEffect(TEXT("swim_stroke"), FVector(Out.X, Out.Y, WaterZ), 0.4f);
+		}
 		UE_LOG(LogTemp, Display, TEXT("NORTH spring stand: from seat %d"), HeroSeat);
 	}
 	ReleaseHero();
@@ -357,6 +369,7 @@ void ALyudNorthSpring::ReleaseHero()
 	SeatedHero.Reset();
 	HeroSeat = -1;
 	WadeTime = -1.f;
+	SeatLook.Stop();
 	if (Carrier)
 	{
 		Carrier->SetRelativeLocation(FVector::ZeroVector);
@@ -477,6 +490,7 @@ void ALyudNorthSpring::UpdateHero(float DeltaTime)
 	const bool bScreen = UI && UI->IsOpen();
 	if (HeroSeat >= 0)
 	{
+		SeatLook.Tick(DeltaTime);
 		if (WadeTime >= 0.f && Carrier)
 		{
 			// wading in: across first, down into the water a little later
