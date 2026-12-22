@@ -11,7 +11,7 @@ Reported per mesh (counts; 'ok' when all are zero):
     zfight         faces of two different parts that are (anti)parallel within ZF of each other's plane and overlap
     open_edges     boundary edges on the body (must be a closed skin)    nonmanifold  edges used by more than 2 faces
     inverted       body/eye faces whose normal points inwards
-    vcol           missing 'Col' attribute or values outside 0..1, R not following the x position, G jumping, B off paired fins
+    vcol           missing 'Col' attribute or values outside 0..1, R not following the x position, G jumping, B off paired fins (0 base .. 1 margin there)
 """
 import json
 import math
@@ -272,7 +272,8 @@ def lint(d, label, verbose=True):
         for k in range(n):
             if part[k] in paired_ids:
                 isp[d["vi"][k]] = True
-        if (np.abs(col[isp, 2] - 1) > 1e-6).any() or (np.abs(col[~isp, 2]) > 1e-6).any():
+        # paired fins: B the stroke weight, 0 at the base .. 1 at the margin; 0 everywhere else
+        if (isp.any() and col[isp, 2].max() < 0.99) or (np.abs(col[~isp, 2]) > 1e-6).any():
             vc += 1; vcs.append("B")
     res["vcol"] = vc
     d["vcol_tags"] = vcs

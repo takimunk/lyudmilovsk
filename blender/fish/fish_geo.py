@@ -474,8 +474,10 @@ def build_paired_fin(body, f, lod, side):
     if n[:, 1].sum() * side < 0:
         F = F[:, ::-1]
     blen = float(np.linalg.norm(np.diff(base, axis=0), axis=1).sum()) + 1e-4
+    # B: the stroke's weight, 0 on the base (it stays on the body) rising to 1 at the margin (a hinge, not a lifted fin)
+    Bw = np.broadcast_to(rows[None, :], (nc + 1, nrow)).ravel()
     return Part(f["name"] + ("_L" if side > 0 else "_R"), "fin", V.reshape(-1, 3), F, uvl.reshape(-1, 2), tt.ravel(), G.ravel(),
-                np.ones(V.shape[0] * V.shape[1]), extra=dict(spec=f, dims=(blen, float(ln.max())), side=side))
+                Bw.copy(), extra=dict(spec=f, dims=(blen, float(ln.max())), side=side))
 
 
 def mirrored(part, name, body_flat=False):

@@ -257,8 +257,13 @@ def paint_fin(img, alpha, rect, f, seed):
     nz = vnoise(u * 18, v * 3, seed)
     scal = f.get("scallop", 0.0)
     redge = 1 - f.get("rag", 0.05) - 0.07 * nz - scal * (1 - np.abs(np.cos(np.pi * ur))) ** 0.8
-    rayend = 1 - 0.015 - scal * 0.15 * 0 - 0.04 * nz
-    am = mem * (1 - smoothstep(redge - 0.14, redge, v)) * (0.8 + 0.4 * vnoise(u * 9 + 3, v * 2, seed + 5))
+    # The game draws the fins alpha-MASKED at 0.3 (M_LyudFishFin): a membrane under the cutoff is a hole, not a veil. So the
+    # membrane stays well over it up to a short, ragged falloff at its margin (the cutoff falls in the middle of it), and the
+    # rays end at that margin (a soft-rayed fin), past it only on spiny fins (scallop): no comb of bare rays, no holes.
+    # Its thinness is the colour's job (`alpha` still says how veiled: a lower one is paler, more of the water through it).
+    rayend = (1 - 0.015 - 0.04 * nz) if scal > 0 else (redge - 0.01)
+    memv = (0.6 + 0.25 * np.clip(mem, 0, 1)) * (0.92 + 0.16 * vnoise(u * 9 + 3, v * 2, seed + 5))
+    am = memv * (1 - smoothstep(redge - 0.06, redge, v))
     am = np.clip(am, 0, 0.95)
     ra = rayline * (v < rayend) * f.get("ray_a", 0.95) * (1 - 0.35 * smoothstep(0.6, 1.0, v))
     A = np.maximum(am, ra)
@@ -266,6 +271,9 @@ def paint_fin(img, alpha, rect, f, seed):
     streak = vnoise(u * rays * 1.0, v * 1.5, seed + 9)
     c = np.broadcast_to(col, u.shape + (3,)).copy()
     c = c * (0.85 + 0.3 * streak[..., None])
+    # a veiled membrane (low `alpha`) takes on the water's green-grey between its rays, toward the margin
+    veil = np.clip((0.62 - mem) / 0.3, 0, 1) * 0.45 * smoothstep(0.1, 0.9, v) * (1 - rayline)
+    c = mix(c, rgb((120, 140, 132)), veil)
     c = mix(c, ray, rayline * f.get("ray_mix", 0.42))
     if "edge" in f:
         c = mix(c, rgb(f["edge"]), smoothstep(f.get("edge_from", 0.72), 1.0, v) * f.get("edge_a", 0.8))

@@ -141,6 +141,32 @@ species file each in `blender/fish/species/`), imported by `unreal/scripts/impor
 `T_<Id>_D`; a species without a mesh swims as the old code-built fish. `M_LyudFish` / `M_LyudFishFin` bend them with
 per-instance data (phase, beat, bend into a turn) and the vertex colours (along the body, flexibility, paired fins).
 
+### 2026-12-22: the swimming, fins and limbs polished
+
+Every fish and sea animal was built, linted (all 40 ok, triangle counts and textures unchanged) and played offline with
+`blender/fish/swim_preview.py` (the shader's wave in numpy: `renders/sea-1222/`). What changed:
+
+- **The harbour porpoise beats its flukes up and down.** M_LyudFish has a `Dorsal` switch: the wave goes into the vertical
+  plane (a whale's), the turn still yaws. It used to wag sideways like a fish. The grey seal stays side to side: a true seal
+  swims by sweeping its hind flippers left and right.
+- **Diving birds hold still and kick.** Cormorant and eider bodies no longer undulate (amplitude 0.012 from 0.09); both feet
+  kick together at the beat (`PadRate` 1, `Paddle` 2.6).
+- **Fins and limbs hinge at their roots.** B (COLOR_0 blue) is now the stroke's weight, 0 at the base .. 1 at the tip (fish
+  paired fins by row; sea-life limbs by distance from the body). Before, B = 1 lifted a whole pectoral fin or leg off the body.
+- **Crustacean legs walk.** `Gait` 1 (crawlers and mysids): left against right, a wave running forward along the legs, a fore-aft
+  swing plus a lift; fish fins still scull together.
+- **Head recoil.** The body wave's envelope is 0.08 - 0.4u + 1.32u² (a little head yaw against the tail, least at a sixth of the
+  body, 1 at the tail) in place of 0.03 + 0.97u² (a rigid head).
+- **A seamless loop.** The fin-margin ripple ran at 1.3 x the phase, which the game wraps every 16 beats: a jump every 16 beats.
+  All rates are now multiples of 1/16 (1.25, 0.5, 1).
+- **Fins without holes or combs.** The fins are alpha-masked at 0.3 in the game, so a membrane painted at 0.3-0.45 with noise
+  had holes, and rays drawn past the membrane read as a comb. Membranes now paint at 0.6-0.85 up to a short ragged margin, soft
+  rays end at it (spines still stick out on spiny fins), and a veiled fin (low `alpha`) is painted paler and greener instead.
+  The Blender previews mask at 0.3 too, so they show what the game shows.
+
+Per-species numbers: `UnderwaterLookOf` (LyudUnderwater.cpp): Silver, Amp, Dorsal, Paddle, PadRate, Gait; the same in
+`swim_preview.py`'s `look()`.
+
 ## Cost
 
 Nothing runs or is drawn unless the eye is under the water or within 5 m over it (8 m for the bed's life); away from the sea

@@ -116,20 +116,35 @@ def alga_material(coll, wcoll):
 
 
 FISH_WPO = r"""
-// Col: R along the body (0 nose .. 1 tail tip), G flexibility, B paired fins; per instance: phase, beat 0..1, bend -1..1
+// Col: R along the body (0 nose .. 1 tail tip), G flexibility, B paired fins / legs / feet (0 at their base .. 1 at the tip);
+// per instance: phase, beat 0..1, bend -1..1. blender/fish/swim_preview.py plays this same code offline: keep the two in step.
 float u = Col.r;
-float env = lerp(0.03 + 0.97 * u * u, 0.3 + 0.7 * u, Eel);
+// the wave's envelope: the head yaws a little against the tail (its recoil, least at a sixth of the body), the tail sweeps
+// most; an eel bends from the head
+float env = lerp(0.08 - 0.4 * u + 1.32 * u * u, 0.3 + 0.7 * u, Eel);
 float lat = Beat * Amp * Len * env * sin(6.2831853 * Waves * u - Phase);
 float s = u - 0.3;
 float turn = Bend * Len * 0.1 * s * abs(s);
-// the pectoral and pelvic fins scull, the fin edges ripple
-float fin = Col.b * sin(Phase * 0.5 + u * 2.0) * 0.035 * Len * (0.4 + Beat) + Col.g * (1.0 - Col.b) * sin(Phase * 1.3 + u * 9.0) * 0.006 * Len;
+// paired fins scull together (Gait 0), a crustacean's legs step left against right in a wave running forward (Gait 1),
+// a diving bird's feet kick together at the beat (PadRate 1); every rate a multiple of 1/16 so the phase's wrap is seamless
+float side = LP.y >= 0.0 ? 1.0 : -1.0;
+float ph = Phase * PadRate + u * 2.0 + Gait * (side * 1.5707963 + u * 6.2831853);
+float pad = Col.b * Paddle * 0.035 * Len * (0.4 + Beat);
+float limbx = -cos(ph) * pad * Gait * 0.6;
+float limbz = sin(ph) * pad;
+// the fin margins ripple
+float edge = Col.g * (1.0 - Col.b) * sin(Phase * 1.25 + u * 9.0) * 0.006 * Len;
 if (Flat > 0.5)
 {
     // a flatfish lies on its blind side: its fins' margins ripple up and down, the body barely bends
     return float3(0.0, 0.0, Col.g * Len * 0.035 * Beat * sin(6.2831853 * 2.0 * u - Phase) + lat * 0.15);
 }
-return float3(0.0, lat + turn, fin);
+if (Dorsal > 0.5)
+{
+    // a whale's wave: up and down, the flukes beating (the turn still yaws)
+    return float3(limbx, turn, lat + limbz + edge);
+}
+return float3(limbx, lat + turn, limbz + edge);
 """
 
 
@@ -152,9 +167,11 @@ def fish_material(coll, fins):
         g.out(tex, MP.MP_OPACITY_MASK, src_pin="A")
     vc = g.node(X.MaterialExpressionVertexColor)
     cd = [g.node(X.MaterialExpressionPerInstanceCustomData, data_index=i) for i in range(3)]
+    lp = g.node(X.MaterialExpressionLocalPosition)
     local = g.custom(FISH_WPO, [("Col", vc), ("Phase", cd[0]), ("Beat", cd[1]), ("Bend", cd[2]), ("Len", g.param("BodyLength", 20.0)),
                                 ("Amp", g.param("Amp", 0.1)), ("Waves", g.param("Waves", 0.9)), ("Eel", g.param("Eel", 0.0)),
-                                ("Flat", g.param("Flat", 0.0))], out=F3, desc="Swim")
+                                ("Flat", g.param("Flat", 0.0)), ("Dorsal", g.param("Dorsal", 0.0)), ("Paddle", g.param("Paddle", 1.0)),
+                                ("PadRate", g.param("PadRate", 0.5)), ("Gait", g.param("Gait", 0.0)), ("LP", lp)], out=F3, desc="Swim")
     world = g.node(X.MaterialExpressionTransform, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
                    transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
     g.link(local, world)

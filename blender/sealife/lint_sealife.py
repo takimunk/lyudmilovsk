@@ -221,8 +221,9 @@ def lint(parts, layout, spec, label, verbose=True):
         if (np.abs(gv[Fk[:, 0]] - gv[Fk[:, 1]]).max() > 0.2 or np.abs(gv[Fk[:, 1]] - gv[Fk[:, 2]]).max() > 0.2):
             vc.append("G:" + p.name)
     for k, p in enumerate(parts):
-        want = 1.0 if p.Bval > 0.5 else 0.0
-        if np.abs(p.B - want).max() > 1e-6:
+        # B: 0 off the paired appendages; on them the stroke's weight 0..1 (sealife_geo.limb_weights)
+        bad = (np.abs(p.B).max() > 1e-6) if p.Bval <= 0.5 else ((p.B < -1e-6).any() or (p.B > 1 + 1e-6).any())
+        if bad:
             vc.append("B:" + p.name)
     res["vcol"] = len(vc)
 
