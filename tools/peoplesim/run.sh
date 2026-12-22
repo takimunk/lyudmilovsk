@@ -32,6 +32,8 @@
 #   tools/peoplesim/run.sh summary [start_hour hours [weekday]]   a day of the Academgorodok's residents, one line each
 #   tools/peoplesim/run.sh unique [days]         one person, one place: everybody over a week (7) from the game's start, every 5 s:
 #                                                one slot each, company links both ways, nobody leading and following (unique_people.h; ~9 min)
+#   tools/peoplesim/run.sh soakflow [part]      a long soak of the town's flow, a week a season (parts winter_a .. autumn_b, all;
+#                                                each ~5 min): stuck, in circles, empty places, nobody home at 04:00 (soakflow_people.h)
 # The sea railway's timetable (Content/Railway/railway_built.json, python3 tools/railway.py) drives the train rides.
 # The walk grid (Content/AnimalsData/animal_world.bin) is stored in LFS: a checkout without LFS has only its pointer
 # file, and then the grid is built once into Saved/PeopleSim/animals (python3 tools/animal_map.py, ~20 s).

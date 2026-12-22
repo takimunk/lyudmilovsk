@@ -5255,7 +5255,23 @@ namespace LyudPeople
 			float M = 0.f;
 			if (Home >= 0)
 			{
-				const int S = PickSlot(P, Activities[Home], M);
+				int S = PickSlot(P, Activities[Home], M);
+				if (S < 0 && P.Home >= 0)
+				{
+					// (the sofa and the armchair taken by the rest of the household, past midnight on a festival's night: any
+					// free seat at home, the kitchen's, the desk's. They stood where the dance had ended, or in the hall, for
+					// as long as the night was kept up; run.sh soakflow)
+					for (const int K : Places[(size_t)P.Home].Slots)
+					{
+						const FSlot& Sl = Slots[(size_t)K];
+						if ((Sl.Kind == "kitchen_seat" || Sl.Kind == "desk_seat" || Sl.Kind == "dining_seat") && Sl.Free(P.Id) && (Sl.Owner < 0 || Sl.Owner == P.Id))
+						{
+							S = K;
+							M = Activities[(size_t)Home].MinMinutes;
+							break;
+						}
+					}
+				}
 				Start(P, Home, S, M, bSnap, "nothing else");
 			}
 			return;
@@ -5609,8 +5625,12 @@ namespace LyudPeople
 		if (P.SepSide != 0.f && !P.bIndoors && P.PathI < (int)P.Path.size() && P.Path[(size_t)P.PathI].Kind == 0)
 		{
 			// a step aside from whoever is in the way (Separate), on ground one can walk on: back onto the line by the next point
+			// (never more than a third of the way left to the point they walk to: a step longer than that, a second's step
+			// in the time-scaled game or the tools, carried them across the point and back each step, round and round a
+			// point somebody stands near, never at it; run.sh soakflow)
 			const float A = P.Yaw / 57.29578f;
-			const V3 To = P.Pos + V3(-std::sin(A), std::cos(A), 0.f) * (P.SepSide * Dt);
+			const float Most = (P.Path[(size_t)P.PathI].P - P.Pos).Len2D() / 3.f;
+			const V3 To = P.Pos + V3(-std::sin(A), std::cos(A), 0.f) * std::max(-Most, std::min(Most, P.SepSide * Dt));
 			if (!bHasGround || OffWalkGrid(To) || Ground.Walkable(To.X, To.Y))
 			{
 				P.Pos = To;
