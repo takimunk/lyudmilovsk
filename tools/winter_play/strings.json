@@ -123,17 +123,17 @@
  "winter.banya.prompt_steam": {
   "ru": "E — плеснуть на камни · Пробел — выйти",
   "en": "E — pour on the stones · Space — go out",
-  "ja": "E：石に水をかける · スペース：外へ"
+  "ja": "E：石に水をかける・スペース：外へ"
  },
  "winter.banya.prompt_steam_venik": {
   "ru": "E — плеснуть на камни · G — веник · Пробел — выйти",
   "en": "E — pour on the stones · G — the birch whisk · Space — go out",
-  "ja": "E：石に水をかける · G：ヴェニク · スペース：外へ"
+  "ja": "E：石に水をかける・G：ヴェニク・スペース：外へ"
  },
  "winter.banya.prompt_door": {
   "ru": "E — в баню ({0} руб.) · T — веники и шапки",
   "en": "E — into the banya ({0} rub.) · T — birch whisks and hats",
-  "ja": "E：バーニャに入る（{0}ルーブル） · T：ヴェニクと帽子"
+  "ja": "E：バーニャに入る（{0}ルーブル）・T：ヴェニクと帽子"
  },
  "winter.banya.closed": {
   "ru": "Баня сегодня не топлена. Топят в среду, пятницу и выходные, с двух часов.",

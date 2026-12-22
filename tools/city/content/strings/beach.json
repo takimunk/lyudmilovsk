@@ -18,12 +18,12 @@
  "beach.prompt.sand": {
   "ru": "E — поискать плоский камень · держать E — строить замок из песка",
   "en": "E — look for a flat stone · hold E — build a sandcastle",
-  "ja": "E：平たい石を探す · E長押し：砂の城をつくる"
+  "ja": "E：平たい石を探す・E長押し：砂の城をつくる"
  },
  "beach.prompt.sand_throw": {
   "ru": "E — искать камень · держать E — строить замок · держать G и отпустить — бросить (камней: {0})",
   "en": "E — look for a stone · hold E — build a castle · hold G and let go — throw (stones: {0})",
-  "ja": "E：石を探す · E長押し：城をつくる · Gを押して離す：投げる（石：{0}）"
+  "ja": "E：石を探す・E長押し：城をつくる・Gを押して離す：投げる（石：{0}）"
  },
  "beach.prompt.throw": {
   "ru": "Держать G и отпустить — бросить камень (камней: {0})",
