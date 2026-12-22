@@ -968,6 +968,7 @@ void ULyudBodyAnimInstance::ResetForNewPerson()
 	bFidgetLeft = false;
 	FidgetSeed = 0;
 	bFidgetsOff = false;
+	bFidgetHandFull = false;
 	ForgetComputer();
 	for (int32 S = 0; S < 2; S++)
 	{
@@ -1557,7 +1558,21 @@ bool ULyudBodyAnimInstance::UpdateFidget()
 		{
 			return false;
 		}
-		const EFidget FidgetPick = LyudGesture::PickFidget(FidgetTraits, bFidgetSeatedClip, FidgetRoll(4u));
+		EFidget FidgetPick = LyudGesture::PickFidget(FidgetTraits, bFidgetSeatedClip, FidgetRoll(4u));
+		// (a cane or a bag that is part of the model, a leash: no hand to the face, the collar, the watch, the knees or
+		// behind the back, which lifted the cane with it; that draw passes as a rest)
+		if (bFidgetHandFull)
+		{
+			switch (FidgetPick)
+			{
+			case EFidget::TouchFace: case EFidget::ScratchNeck: case EFidget::Sleeve: case EFidget::Collar:
+			case EFidget::HandsBack: case EFidget::HandsFront: case EFidget::Watch: case EFidget::HandsKnees:
+				FidgetPick = EFidget::None;
+				break;
+			default:
+				break;
+			}
+		}
 		FidgetKind = (uint8)FidgetPick;
 		FidgetStart = Clock;
 		FidgetLen = LyudGesture::FidgetLength(FidgetPick, FidgetRoll(5u));
