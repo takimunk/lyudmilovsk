@@ -189,6 +189,7 @@ private:
 	bool OnCityAct(const struct FCityActInfo& Info, FText& Line);
 	FDelegateHandle LoadHandle;
 	FDelegateHandle NewGameHandle;
+	FDelegateHandle SaveHandle;
 	void StartOver();
 	void AfterLoad();
 };

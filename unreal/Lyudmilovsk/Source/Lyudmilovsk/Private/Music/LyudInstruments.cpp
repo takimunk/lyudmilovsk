@@ -131,6 +131,15 @@ void ULyudInstruments::OnWorldBeginPlay(UWorld& InWorld)
 			AfterLoad();
 		});
 		NewGameHandle = Saves->OnNewGame.AddWeakLambda(this, [this] { StartOver(); });
+		// saved while playing (the pause menu over the keyboard): the view is written as it was before it went down to the
+		// hands, so the load does not stand him looking at his feet
+		SaveHandle = Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			if (Save && (IsOpen() || LookT < 1.f))
+			{
+				Save->ControlRotation.Pitch = IsOpen() ? PitchBefore : LookTo;
+			}
+		});
 	}
 }
 
@@ -158,6 +167,7 @@ void ULyudInstruments::Deinitialize()
 		{
 			Saves->OnAfterLoad.Remove(LoadHandle);
 			Saves->OnNewGame.Remove(NewGameHandle);
+			Saves->OnBeforeSave.Remove(SaveHandle);
 			Saves->UnregisterSaveObject(TEXT("Instruments"));
 		}
 	}
