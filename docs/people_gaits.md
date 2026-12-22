@@ -43,9 +43,12 @@ same foot. The planted foot moves back at exactly the belt: the game plays each 
 
 Cloud (no Guy_a): `python3 tools/residents/bpyrun.py blender/humans/gait_clips.py -- --standin --preview /tmp/g` and
 `.../audit_clips.py -- --standin --glb Saved/ClipSources/gaits.glb --prefix Gait_` (calm: `calm.glb`, `Calm_`).
-Stand-in audit 2026-12-22: idles severity 0; walks 2.8-6.5, all of it "pop" (knee/toe angular acceleration at heel
-strike or toe-off, larger at the child's and hurried walk's quick cadence); no slide over the limit, no seam, no
-hyperextended knee or elbow, no hand inside the body. Stance knee median 18-22 deg (old 25).
+Stand-in audit 2026-12-22 (round 2): idles severity 0; walks 0-8.2, all of it "pop" (knee/toe angular
+acceleration at heel strike or toe-off, larger at the child's and hurried walk's quick cadence); no slide over the
+limit, no seam, no hyperextended knee or elbow, no hand inside the body. The standing knee at mid-stance ~12 deg (old
+26), the heel strikes with the toes up 12-17 deg (old 5), the rear hand swings ~20 deg behind the hip (child, hurry
+more), the hurried walk's elbows ~45-50 deg. Looping previews: `gait_clips.py -- --standin --preview DIR --loops`
+writes DIR/<Clip>.webp (three-quarter view, ground stripes moving at the belt).
 
 ## On the Mac (bake and import)
 

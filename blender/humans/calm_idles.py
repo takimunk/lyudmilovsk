@@ -303,10 +303,15 @@ def idle_shift(p, b, t, T):
     wl = pkeys(t - 0.35, T, W)                                 # the hands trail the move
     free_l = poser.ease((-w - 0.2) / 0.8)
     free_r = poser.ease((w - 0.2) / 0.8)
-    stand(p, b, st, t, px=0.037 * w, py=0.004 * wave(t, T, 1, 0.2), roll=-5.0 * w, yaw=2.5 * w, tilt=3.0,
-          heel=(6.0 * free_l, 6.0 * free_r), knee=(KNEE + 3.0 * free_l, KNEE + 3.0 * free_r))
+    # the shift starts in the pelvis: the hips slide ~4 cm over the standing foot and only then the free hip drops a
+    # little and that knee softens (a big roll and heel lift read as a knee raised sideways)
+    w_knee = pkeys(t - 0.3, T, W)
+    free_l = poser.ease((-w_knee - 0.2) / 0.8)
+    free_r = poser.ease((w_knee - 0.2) / 0.8)
+    stand(p, b, st, t, px=0.038 * w, py=0.004 * wave(t, T, 1, 0.2), roll=-2.8 * w_knee, yaw=2.0 * w, tilt=3.0,
+          heel=(3.0 * free_l, 3.0 * free_r), knee=(KNEE + 2.0 * free_l, KNEE + 2.0 * free_r))
     br = wave(t, T, 3, 0.1)
-    trunk(p, pitch=1.5 + 0.4 * wave(t, T, 1), roll=6.2 * w, yaw=-2.0 * w + 1.0 * wave(t, T, 1, 0.6))
+    trunk(p, pitch=1.5 + 0.4 * wave(t, T, 1), roll=4.0 * w, yaw=-2.0 * w + 1.0 * wave(t, T, 1, 0.6))
     breathe(p, br)
     settle = pkeys(t, T, [(0.0, 0.0), (3.9, 0.0), (4.6, 2.2), (5.9, -0.4), (7.0, 0.0), (8.8, 0.0), (9.6, 1.8), (10.6, -0.3)])
     shoulders(p, up=settle, fwd=1.5)
