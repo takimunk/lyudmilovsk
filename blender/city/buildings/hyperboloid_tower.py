@@ -18,7 +18,7 @@ Material requests: none.
 """
 import math
 
-from citykit import prism, band, band_down, ring, DOOR_W, DOOR_H, geom
+from citykit import box, prism, band, band_down, ring, DOOR_W, DOOR_H, geom
 from geom import Mesh, Facade, wall_with_holes, reveal
 import furn_int3 as fu
 import interior_kit
@@ -180,7 +180,14 @@ def base(B):
     keeper_room(B)
     keeper_extras(B)
     keeper_dress(B)
-    B.spot("door_bench", "bench", (CX + 2.2, CY - R_WALL - 1.8, 0.0), 180)
+    # the bench by the door: there was only its spot (the keeper sat on air, facing the wall); a board with a back on two
+    # concrete legs, looking out, all in the shell (one piece, one mesh)
+    dbx, dby = CX + 2.2, CY - R_WALL - 1.8
+    box(B.m, "CT_Wood", dbx - 0.8, dbx + 0.8, dby - 0.2, dby + 0.2, 0.42, 0.47)
+    box(B.m, "CT_Wood", dbx - 0.8, dbx + 0.8, dby + 0.2, dby + 0.25, 0.47, 0.85)
+    for lx in (dbx - 0.7, dbx + 0.5):
+        box(B.m, "CT_Concrete", lx, lx + 0.2, dby - 0.15, dby + 0.2, 0.0, 0.42)
+    B.spot("door_bench", "bench", (dbx, dby, 0.0), 0)
     keeper_work(B)
     pier_foot(B)
 

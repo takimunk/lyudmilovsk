@@ -12,6 +12,7 @@ Everyone who places things on the ground uses ground_z(x, y) (or a line trace in
 Grid: one vertex per metre in map metres, from (GRID_X0, GRID_Y0), GRID_NX x GRID_NY vertices: that
 is the Unreal Landscape's grid (126-quad components, 21 x 41 of them: the last 16 rows are the North, docs/north.md).
 """
+import functools
 import heapq
 import json
 import math
@@ -493,6 +494,41 @@ def ground_z(x, y):
         h10 = _h(i + 1, j)
         return h00 + (h10 - h00) * fu + (h11 - h10) * fv
     h01 = _h(i, j + 1)
+    return h00 + (h11 - h01) * fu + (h01 - h00) * fv
+
+
+@functools.lru_cache(maxsize=None)
+def _macro_vertex(i, j):
+    """A landscape vertex's macro height as write_inputs samples it (exact in the club's zone, else bilinear between
+    the 2 m lattice of W.height): what the built ground is wherever protect() is 1."""
+    x, y = GRID_X0 + i, GRID_Y0 + j
+    zx0, zx1, zy0, zy1 = CLUB_ZONE
+    if zx0 <= x <= zx1 and zy0 <= y <= zy1:
+        return W.height(x, y)
+    M = 2
+    mi, mj = i // M, j // M
+    fu, fv = (i - mi * M) / M, (j - mj * M) / M
+    h = lambda a, b: _macro_lattice(a, b)                                   # noqa: E731
+    return (h(mi, mj) * (1 - fu) + h(mi + 1, mj) * fu) * (1 - fv) + (h(mi, mj + 1) * (1 - fu) + h(mi + 1, mj + 1) * fu) * fv
+
+
+@functools.lru_cache(maxsize=None)
+def _macro_lattice(mi, mj):
+    return W.height(GRID_X0 + mi * 2, GRID_Y0 + mj * 2)
+
+
+def macro_z(x, y):
+    """The landscape's surface at map (X, Y) built from the macro shape alone (no natural detail): the built ground
+    exactly where protect() is 1 (keep_flat: stairs, places, the town), on any machine and before the terrain is built.
+    Same two triangles per quad as ground_z."""
+    u, v = x - GRID_X0, y - GRID_Y0
+    i, j = int(math.floor(u)), int(math.floor(v))
+    fu, fv = u - i, v - j
+    h00, h11 = _macro_vertex(i, j), _macro_vertex(i + 1, j + 1)
+    if fu >= fv:
+        h10 = _macro_vertex(i + 1, j)
+        return h00 + (h10 - h00) * fu + (h11 - h10) * fv
+    h01 = _macro_vertex(i, j + 1)
     return h00 + (h11 - h01) * fu + (h01 - h00) * fv
 
 

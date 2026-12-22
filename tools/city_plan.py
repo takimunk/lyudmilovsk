@@ -871,7 +871,7 @@ def links():
         {"id": "L-CABLE-AMBER", "kind": "cable_car", "map": [95.0, 640.0], "notes": "existing station 'amber', on the embankment T0"},
         {"id": "L-CLUB-STAIR", "kind": "stair", "notes": "the old stair from the town's south end up the spur's north slope "
                                                           "to the club's alley (36 m); the public-spaces thread draws it",
-         "bottom": [20.0, 300.0, TERRACES[1][3]], "top": [10.0, 175.0, 0.0]},
+         "bottom": [W.CLUB_STAIR[0][0], W.CLUB_STAIR[0][1], TERRACES[1][3]], "top": [W.CLUB_STAIR[1][0], W.CLUB_STAIR[1][1], 0.0]},
         {"id": "L-BEACH-RAIL", "kind": "path", "notes": "the beach south to the railway's beach halt (docs/railway.md)",
          "map": [W.shore_x(380.0) - 10.0, 380.0, W.BEACH_TOP]},
     ]

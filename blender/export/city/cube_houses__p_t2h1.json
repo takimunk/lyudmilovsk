@@ -287,17 +287,7 @@
    "yaw": 0
   },
   {
-   "id": "sbench_c4_13",
-   "kind": "bench",
-   "pos": [
-    3.6,
-    5.15,
-    0.0
-   ],
-   "yaw": 0
-  },
-  {
-   "id": "sbench_c7_14",
+   "id": "sbench_c7_13",
    "kind": "bench",
    "pos": [
     20.522,
@@ -2639,8 +2629,8 @@
  ],
  "dress": [],
  "tris": {
-  "shell": 2332,
-  "detail": 18611,
+  "shell": 2696,
+  "detail": 30667,
   "windows": 204,
   "dress": 0
  },

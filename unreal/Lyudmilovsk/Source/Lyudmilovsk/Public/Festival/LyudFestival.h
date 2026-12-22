@@ -398,6 +398,9 @@ private:
 	float CrackleLevel = 1.f;
 	double StartsAt = 0.0, EndsAt = 0.0;
 	float Clock = 0.f;
+	/** The sky whose opened exposure the flames hold back from (LyudFireLight.h), looked up once. */
+	TWeakObjectPtr<class ALyudSky> Sky;
+	bool bSkyLooked = false;
 };
 
 /** Shooting stars (the Perseids): now and then a short bright streak high across the sky, seen from wherever the hero is. */

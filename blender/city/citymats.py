@@ -38,6 +38,7 @@ MATERIALS = {
     "CT_Copper":        ("#5E8C7A", 0.6, None, 1.0, "green copper"),
     "CT_Stone":         ("#D9D6CE", 0.8, "stone_cast", 1.0, "white cast stone"),
     "CT_Grass":         ("#4F6B33", 1.0, None, 1.0, "roof garden turf"),
+    "CT_Shrub":         ("#34502A", 0.92, None, 1.0, "clipped box and privet: the street's hedges and the vases' shrubs"),
     "CT_Interior":      ("#C9C0B0", 0.9, "plaster_white", 2.0, "inside walls of enterable halls"),
     "CT_Floor":         ("#8B8279", 0.7, "concrete", 1.0, "terrazzo-ish inside floors"),
     "CT_ShipNavy":      ("#111D3A", 0.45, None, 1.0, "deep navy hull paint (motor ship Polden; flags)"),

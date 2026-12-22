@@ -1099,6 +1099,11 @@ void ALyudSky::UpdateExposure(float DeltaSeconds)
 	OutdoorExposure->BlendWeight = OutdoorWeight;
 }
 
+float ALyudSky::GetExposureOpenEV() const
+{
+	return OutdoorExposure ? (OutdoorExposure->Settings.AutoExposureBias - BaseExposureBias) * OutdoorWeight : 0.f;
+}
+
 FString ALyudSky::DebugReport() const
 {
 	return FString::Printf(TEXT("LYUDSKY %s sun alt %.2f az %.2f | moon alt %.2f az %.2f phase %.2f | sun lux %.2f moon lux %.4f | outdoors %d exposure %.2f x %.2f | moon phase angle %.1f law %.3f light %.4f ephemeris phase %.3f"),
