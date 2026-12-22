@@ -85,6 +85,74 @@ age = adult
 hours = 22-4
 say = town.greet_night.1..5
 
+[greet_new_day]
+to = hero
+age = adult
+met = new
+hours = 9-20
+say = town.greet_new_day.1..2
+
+[greet_rain]
+to = hero
+age = adult elder
+hours = 6-23
+weather = rain
+say = town.greet_rain.1..3
+
+[greet_snow]
+to = hero
+age = adult elder
+hours = 6-23
+weather = snow
+say = town.greet_snow.1..2
+
+[greet_cold]
+to = hero
+age = adult elder
+hours = 6-20
+weather = cold
+say = town.greet_cold.1..2
+
+[greet_fog]
+to = hero
+age = adult elder
+weather = fog
+say = town.greet_fog.1..2
+
+[greet_warm]
+to = hero
+age = adult elder
+hours = 9-20
+weather = warm
+say = town.greet_warm.1..2
+
+[greet_windy]
+to = hero
+age = adult elder
+weather = windy
+say = town.greet_windy.1..2
+
+[greet_weekend]
+to = hero
+age = adult elder
+hours = 9-20
+weekday = sat sun
+say = town.greet_weekend.1..2
+
+[greet_monday]
+to = hero
+age = adult
+hours = 7-12
+weekday = mon
+say = town.greet_monday.1
+
+[greet_sunset]
+to = hero
+age = adult elder
+hours = 15-22
+sun = low
+say = town.greet_sunset.1..2
+
 [greet_elder_morning]
 to = hero
 age = elder
@@ -109,6 +177,13 @@ to = hero
 age = elder
 hours = 17-23
 say = town.greet_elder_evening.1..3
+
+[greet_elder_new]
+to = hero
+age = elder
+met = new
+hours = 9-20
+say = town.greet_elder_new.1..2
 
 [greet_kid]
 to = hero
@@ -1767,11 +1842,26 @@ say = town.manner_smoke.1..4
 
 [manner_phone_call]
 manner = phone_call
-say = town.manner_call.1..5
+say = town.manner_call.1..6
+
+[manner_phone_call_rain]
+manner = phone_call
+weather = rain
+say = town.manner_call_rain.1
+
+[manner_phone_call_evening]
+manner = phone_call
+hours = 18-23
+say = town.manner_call_evening.1
 
 [manner_phone_scroll]
 manner = phone_scroll
-say = town.manner_scroll.1..3
+say = town.manner_scroll.1..4
+
+[manner_phone_scroll_grey]
+manner = phone_scroll
+sun = cloudy
+say = town.manner_scroll_grey.1
 
 [manner_feed_birds]
 manner = feed_birds
@@ -1793,11 +1883,26 @@ say = town.manner_cold.1..3
 
 [manner_yawn]
 manner = yawn stretch
-say = town.manner_yawn.1..3
+say = town.manner_yawn.1..4
+
+[manner_yawn_morning]
+manner = yawn stretch
+hours = 5-10
+say = town.manner_yawn_morning.1
+
+[manner_yawn_evening]
+manner = yawn stretch
+hours = 20-2
+say = town.manner_yawn_evening.1
 
 [manner_watch]
 manner = check_watch
-say = town.manner_watch.1..3
+say = town.manner_watch.1..4
+
+[manner_watch_morning]
+manner = check_watch
+hours = 7
+say = town.manner_watch_morning.1
 
 [manner_photo]
 manner = photo
@@ -1823,13 +1928,33 @@ say = town.manner_drink.1..2
 manner = look_sky
 say = town.manner_sky.1..3
 
+[manner_look_sky_night]
+manner = look_sky
+sun = night
+say = town.manner_sky_night.1..2
+
+[manner_look_sky_rain]
+manner = look_sky
+weather = rain
+say = town.manner_sky_rain.1
+
 [manner_shade_eyes]
 manner = shade_eyes
 say = town.manner_shade.1..2
 
 [manner_carry_bag]
 manner = carry_bag
-say = town.manner_bag.1..3
+say = town.manner_bag.1..4
+
+[manner_carry_bag_rain]
+manner = carry_bag
+weather = rain
+say = town.manner_bag_rain.1
+
+[manner_carry_bag_morning]
+manner = carry_bag
+hours = 7-11
+say = town.manner_bag_morning.1
 
 [manner_doze]
 manner = doze
@@ -1883,7 +2008,28 @@ say = town.notice_rides_kid.1..2
 to = hero
 met = seen
 age = adult elder
-say = town.greet_seen.1..4
+say = town.greet_seen.1..5
+
+[greet_seen_morning]
+to = hero
+met = seen known
+age = adult elder
+hours = 6-11
+say = town.greet_seen_morning.1..2
+
+[greet_seen_evening]
+to = hero
+met = seen known
+age = adult elder
+hours = 17-23
+say = town.greet_seen_evening.1..2
+
+[greet_seen_rain]
+to = hero
+met = seen known
+age = adult elder
+weather = rain
+say = town.greet_seen_rain.1
 
 [greet_known]
 to = hero
