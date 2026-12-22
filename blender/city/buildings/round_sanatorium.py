@@ -279,7 +279,7 @@ def _furnish_hall(B, hall, t):
     B.spot("lounge_2", "seat", a2["seats"][0][:3], a2["seats"][0][3])
     B.thing("lobby_lounge_a", "seat", a1["seats"][0][:3], a1["seats"][0][3], height=0.44)
     B.thing("lobby_lounge_b", "seat", a2["seats"][0][:3], a2["seats"][0][3], height=0.44)
-    kit.floor_lamp(B, *pol(12.9, thl - _dth(1.75, 12.9)), yaw=0)
+    # (the floor lamp at the sofa's west end became the leap pass's lit standard lamp, _leap)
     # film night: a pull-down screen on a tripod south of the sofa (off the entrance's straight line, the middle path
     # stays free), the film projector on a trolley beside the sofa's east end
     scx, scy = -0.7, 10.6
@@ -343,7 +343,8 @@ def _furnish_hall(B, hall, t):
             st = ch[k_]["seats"][0]
             B.thing("dining_%d_%s" % (i, "bcd"[k_ - 1]), "seat", st[:3], st[3], height=0.45)
             B.spot("dining_%d_%s" % (i, "bcd"[k_ - 1]), "table", st[:3], st[3])
-        kit.pendant(B, x, y, CEIL, drop=1.15, kind="cone", light=(i == 1), lumens=900, radius=7.5)
+        ck.abazhur(B, x, y, CEIL, drop=2.25, mat=("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterRed")[i], r=0.4,
+                   light=(i != 2), lumens=(620 if i == 1 else 420), colour="#FFC28A", radius=(6.5 if i == 1 else 5.0))   # leap: silk shades, warm pools
     # serving pass-through: a buffet on the street wall next to the garden archway, menu board and cloth
     thb = -118.8
     bx, by = pol(17.0, thb)
@@ -370,7 +371,7 @@ def _furnish_hall(B, hall, t):
         pt, yw, L = _edge_pt(q, 8 + (6 - pn), L_of(q, 8 + (6 - pn)) / 2)
         kit.radiator(B, pt[0], pt[1], yaw=yw, w=1.3, h=0.42)
     # planters along the courtyard windows
-    for thp in (-120.2, -112.8, -98.0):     # -104.6: the library trolley now stands there
+    for thp in (-118.6, -112.8, -97.0):         # leap: -120.2 -> -118.6 (the sideboard), -98 -> -97 (the standard lamp)     # -104.6: the library trolley now stands there
         kit.plant(B, *pol(13.2, thp), kind=("fern", "ficus")[int(thp) % 2], pot="CT_TileWhite", h=1.1, seed=int(thp))
     # a dado of floor border
     _floor_sector(B, "CT_ConcreteDark", th_d0 + 0.4, th_d1 - 0.2, 12.45, 12.7, z=0.01)
@@ -1548,6 +1549,91 @@ def _care(B):
     ck.glass_lid(B, *_at(16.9, tc, -1.15), z=1.0, yaw=_yin(tc), w=0.9, d=0.45)
 
 
+
+def _leap(B, q):
+    """Leap pass (2026-12-22, round 3): the lobby lounge becomes a warm resort salon and the dining hall a proper
+    dining room. A board parquet laid in rings (dining hall, the lounge's courtyard half), a painted ceiling band and a
+    moulded medallion over the lounge, silk lampshades over the dining tables (warm pools, the hall's opal globes turned
+    down), swagged pelmets and full curtains on the salon's windows, a salon standard lamp lit by the sofa, cushions and
+    a throw, palms in tubs, a gallery of seaside photographs over the archway and on the lobby wall, a sideboard with
+    the good china under the still life, flowers on every table, the piano's corner (music open, a photo, a lamp)."""
+    kit = interior_kit
+    d = B.detail
+    P = PIERS
+    thl = -91.5
+    # ---------------------------------------------------------------- floors: ring parquet in the dining hall and the lounge
+    ck.parquet_sector(d, CX, CY, 12.47, 17.45, P[1] + 0.3, P[3], 0.004, seed=3)
+    ck.parquet_sector(d, CX, CY, 12.47, 15.35, P[3], -86.2, 0.004, seed=4)
+    # ---------------------------------------------------------------- ceiling: a warm band along both walls, roses, the medallion
+    for (r0, r1) in ((12.75, 12.95), (17.0, 17.2)):
+        ck.ring_band(d, CX, CY, r0, r1, P[1] + 0.4, -83.8, CEIL - 0.004, "CT_PlasterYellow")
+    ck.ceiling_medallion(B, *pol(15.0, -92.0), CEIL, r=1.0)
+    for th_ in (-110.0, -128.0, -80.0):
+        ck.ceiling_rose(B, *pol(15.0, th_), CEIL, r=0.3)
+    # ---------------------------------------------------------------- windows: full curtains and swagged pelmets
+    pel = {1: ("CT_PlasterRed", 3.68), 2: ("CT_PlasterRed", 3.68), 4: ("CT_PlasterRed", 3.68),
+           11: ("CT_PlasterYellow", 3.78), 12: ("CT_PlasterYellow", 3.78), 13: ("CT_PlasterYellow", 3.78)}
+    for e, (mat, zt) in pel.items():
+        pt, yw, L = _edge_pt(q, e, L_of(q, e) / 2)
+        ck.pelmet(B, pt[0], pt[1], yaw=yw, w=L - 0.7, zt=zt + 0.16, mat=mat, trim="CT_PlasterYellow" if mat == "CT_PlasterRed" else "CT_PlasterRed",
+                  swags=3, drop=0.34)
+        if e in (1, 2, 11, 12, 13):                     # (not 4: the coat rack stands at its east end)
+            kit.curtains(B, pt[0], pt[1], yaw=yw, w=L - 0.9, h=zt, mat="CT_PlasterPink" if e < 8 else "CT_TileWhite", open_=0.62)
+    # ---------------------------------------------------------------- the lounge: lamp, cushions, a throw, palms, a side table
+    sx, sy = pol(12.95, thl)
+    ck.cushion_pair(B, *_at(13.05, thl, 0.0), z=0.44, yaw=_yout(thl), gap=0.95, mats=("CT_PlasterYellow", "CT_PlasterRed"))
+    ck.standard_lamp(B, *pol(12.9, thl - _dth(1.75, 12.9)), yaw=0.0, shade="CT_PlasterYellow", fringe="CT_PlasterRed",
+                     light=True, lumens=420, colour="#FFC080", radius=4.5)
+    ths = (thl - _dth(1.2, 14.0), thl + _dth(1.2, 14.0))
+    ck.throw(B, *_at(14.0, ths[1], 0.0), z=0.62, yaw=_yout(ths[1]) + 90, w=0.3, d=0.5, drop=0.18, mat="CT_PlasterBlue", stripe="CT_PlasterYellow")
+    # ---------------------------------------------------------------- photographs of the seaside
+    #   over the archway, dining face of the garden partition (faces +theta)
+    wx, wy = _at(15.1, P[1], 0.075)
+    ck.photo_frames(B, wx, wy, yaw=_ytan(P[1]), zc=3.35, w=2.3, cells=("travel_0", "tile_6", "screen_tv_sea", "travel_2", "poster_sun_2", "tile_9"),
+                    seed=2)
+    #   on the lobby's tiled partition between the board and the coat rack (faces -theta)
+    wx, wy = _at(14.95, P[5], -0.075)
+    ck.photo_frames(B, wx, wy, yaw=P[5], zc=1.75, w=1.1, cells=("poster_birds_1", "painting_portrait", "map_world"), seed=5, frame="CT_ConcreteDark")
+    # ---------------------------------------------------------------- dining: the sideboard under the still life, flowers on the tables
+    sbx, sby = _at(12.98, P[1], 0.075)
+    sb = ck.sideboard(B, sbx, sby, yaw=_ytan(P[1]), w=1.0, d=0.42, h=0.86, seed=1)
+    t_ = sb["top"]
+    tx, ty = _tan(P[1])
+    rx, ry = math.cos(math.radians(P[1])), math.sin(math.radians(P[1]))
+    kit.table_lamp(B, sbx + tx * 0.2 - rx * 0.32, sby + ty * 0.2 - ry * 0.32, z=t_, yaw=_ytan(P[1]), shade="CT_PlasterRed")
+    kit.vase(B, sbx + tx * 0.22 + rx * 0.3, sby + ty * 0.22 + ry * 0.3, z=t_, seed=8)
+    kit.plates(B, sbx + tx * 0.22, sby + ty * 0.22, z=t_, yaw=P[1], n=5)
+    for i, thd in enumerate((-117.0, -108.7, -100.2)):
+        x, y = _at(14.9, thd, 0.18)
+        kit.vase(B, x, y, z=0.75, seed=30 + i)
+        ck.table_topper(B, *pol(14.9, thd), z=0.75, yaw=_yout(thd) + 45.0, s=0.72, cell=("fabric_4", "fabric_1", "fabric_4")[i])
+    # ---------------------------------------------------------------- the piano corner in the winter garden
+    th_g0 = P[0]
+    t0 = _tan(th_g0)
+    pxy = (pol(15.0, th_g0)[0] + t0[0] * 0.75, pol(15.0, th_g0)[1] + t0[1] * 0.75)
+    rx, ry = math.cos(math.radians(th_g0)), math.sin(math.radians(th_g0))
+    a_ = math.radians(_ytan(th_g0))
+    bx_, by_ = -math.sin(a_) * -0.16, math.cos(a_) * -0.16          # the middle of the piano's top (local y -0.16)
+    ux_, uy_ = math.cos(a_), math.sin(a_)                            # along the keyboard
+    ck.photo_card(B, pxy[0] + bx_ - ux_ * 0.45, pxy[1] + by_ - uy_ * 0.45, 1.25, yaw=_ytan(th_g0) + 10)
+    kit.vase(B, pxy[0] + bx_ + ux_ * 0.5, pxy[1] + by_ + uy_ * 0.5, z=1.25, seed=12)
+    # ---------------------------------------------------------------- the wing's curved gallery of procedure rooms: blue
+    #   pelmets over the courtyard windows (the runner walks under them), a pale blue ceiling band along the arc
+    wo, wi, wpoly = _wing_polys()
+    wq = inset_poly(wpoly, 0.4)
+    for e in (4, 5, 6):
+        pt, yw, L = _edge_pt(wq, e, L_of(wq, e) / 2)
+        ck.pelmet(B, pt[0], pt[1], yaw=yw, w=L - 0.7, zt=3.94, mat="CT_PlasterBlue", trim="CT_TileWhite", swags=3, drop=0.3)
+    for k in range(3):
+        ck.ring_band(d, CX, CY, 12.75, 12.95, PIERS_W[k] + 0.6, PIERS_W[k + 1] - 0.6, CEIL - 0.004, "CT_PlasterBlue")
+    # ---------------------------------------------------------------- light: the hall's opal globes turned down and warmer
+    for lp in B.lamps:
+        x, y, z = lp["pos"]
+        th_ = math.degrees(math.atan2(y - CY, x - CX))
+        R_ = math.hypot(x - CX, y - CY)
+        if z > 3.0 and 14.5 < R_ < 15.5 and -130.0 < th_ < -88.0 and lp["lumens"] == 900:
+            lp["lumens"], lp["colour"] = 520, "#FFD3A6"
+
 def build(B):
     rnd = random.Random(1984)
     m = B.m
@@ -1666,6 +1752,7 @@ def build(B):
     _hydro_wing(B)                              # before the hall's furnishing: its kit.check covers the wing too
     _furnish_hall(B, hall, t)
     _care(B)
+    _leap(B, q)
     _dress(B)
     # ------------------------------------------------------------------ struts under some balcony tips
     for k in range(0, NB, 3):
