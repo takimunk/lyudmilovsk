@@ -61,6 +61,8 @@ if GEN:
     TEX = 2048
     # a generated body can stay as it was generated (Maru, 2026-10-29: the shells made her look nothing like her hi3d
     # model): its own painted coat, no shells, more triangles
+    if B.get("kind") == "dog" and not B.get("face_tris"):
+        LOD_TRIS[0] = 13700            # the chin keeps short fur shells now (2026-12-22): the body gives the triangles back
     if B.get("gen_lods"):
         LOD_TRIS, LOD_SHELLS = list(B["gen_lods"]), [0, 0, 0, 0]
 if "--no-shells" in FLAGS:             # previews of the bare skin
@@ -113,6 +115,13 @@ def decimate(ob, tris):
         mod.use_collapse_triangulate = True
         mod.delimit = set()            # a generated body's many UV islands must not stop the collapse
         apply_mods(ob)
+        m = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+        if m > tris * 1.03:            # the tail cut's zipper seams can stop the collapse short: once more on what is left
+            mod = ob.modifiers.new("Decimate", "DECIMATE")
+            mod.ratio = tris / m
+            mod.use_collapse_triangulate = True
+            mod.delimit = set()
+            apply_mods(ob)
     for poly in ob.data.polygons:
         poly.use_smooth = True
 
