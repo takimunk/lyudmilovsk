@@ -97,7 +97,7 @@ def free_eye(tree, spot, eye, name=""):
 def room_cams(B, n, back=7.0, sep=8.0):
     """--rooms N: wide views of whole rooms, for judging a room's composition rather than one spot. For spots at
     least `sep` m apart (every storey), the eye goes up to `back` m from the spot along its longest free horizontal
-    line (16 directions, the shell only), at eye height, and looks back at the spot a little downward."""
+    line (16 directions, the shell only), at eye height; spots with no ceiling within 8 m are outdoors and skipped, and looks back at the spot a little downward."""
     cams = []
     tree = shell_tree(B)
     picked = []
@@ -106,6 +106,8 @@ def room_cams(B, n, back=7.0, sep=8.0):
         if any(math.dist(p, q) < sep for q in picked):
             continue
         o = Vector((p[0], p[1], p[2] + 1.6))
+        if _hit_dist(tree, o, Vector((0, 0, 1)), 8.0) is None:
+            continue                                # an outdoor spot (terrace, street front): no room to show
         best = None
         for k in range(16):
             a = 2 * math.pi * k / 16
