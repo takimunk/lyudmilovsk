@@ -335,6 +335,13 @@ private:
 	FString ShownPrompt;
 	FString PromptLanguage;
 	void UpdateAction(ACharacter& Hero, APlayerController& PC);
+	/** The hand on what E works for a moment (the lid's handwheel, the console's button): seconds left, the point (world),
+	 *  whether the hold is ours now. */
+	float HandFor = 0.f;
+	FVector HandAt = FVector::ZeroVector;
+	bool bHandOn = false;
+	void HandTo(const FVector& At, float Seconds) { HandAt = At; HandFor = Seconds; }
+	void TickHand(ACharacter& Hero, APlayerController& PC, float DeltaTime);
 
 	// the scripted climb
 	TArray<FKey> Climb;

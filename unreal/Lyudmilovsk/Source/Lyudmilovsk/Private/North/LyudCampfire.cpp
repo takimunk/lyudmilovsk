@@ -13,6 +13,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
@@ -194,6 +195,66 @@ void ALyudCampfire::Toggle()
 	UE_LOG(LogTemp, Display, TEXT("NORTH campfire %s by the hero"), bLit ? TEXT("lit") : TEXT("put out"));
 }
 
+void ALyudCampfire::StartTend(AHeroCharacter* Hero)
+{
+	if (!Hero || Hero->IsSeated() || Hero->IsHandTaken())
+	{
+		return;
+	}
+	const UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+	FireTender = Hero;
+	TendFor = 1.1f;
+	bTendHand = Reach && !(Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this));
+	// down on his heels to the logs (the reach's own crouch, eased by the hero)
+	Hero->SetReachCrouch(0.8f);
+}
+
+void ALyudCampfire::TickTend(float DeltaTime)
+{
+	AHeroCharacter* Hero = FireTender.Get();
+	if (!Hero)
+	{
+		TendFor = 0.f;
+		bTendHand = false;
+		return;
+	}
+	TendFor -= DeltaTime;
+	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+	const APlayerController* Ctl = Cast<APlayerController>(Hero->GetController());
+	if (TendFor <= 0.f || !Reach || !Ctl || Hero->IsHandTaken())
+	{
+		if (Reach && bTendHand)
+		{
+			Reach->ClearOverrideHold(this);
+		}
+		Hero->SetReachCrouch(0.f);
+		FireTender.Reset();
+		TendFor = 0.f;
+		bTendHand = false;
+		return;
+	}
+	if (!bTendHand)
+	{
+		return;
+	}
+	// the hand out over the logs (the strike held to the kindling, or the embers raked apart), a hand's span above them,
+	// as far as the arm goes; in the eyes' frame turning with the look's yaw
+	const FTransform Eyes(FRotator(0.f, Ctl->GetControlRotation().Yaw, 0.f), Hero->EyeLocation());
+	FVector Local = Eyes.InverseTransformPosition(GetActorLocation() + FVector(0.f, 0.f, 25.f));
+	if (Local.Size() > 62.f)
+	{
+		Local = Local.GetSafeNormal() * 62.f;
+	}
+	FHeroHoldPose Pose;
+	Pose.Pos = Local;
+	Pose.FingerDir = FVector(0.75f, 0.f, -0.65f);
+	Pose.PalmNormal = FVector(0.f, -0.3f, -1.f);
+	Pose.Curl = 0.65f;
+	Pose.PitchFollow = 0.f;
+	Pose.BlendTime = 0.25f;
+	Reach->SetOverrideHold(Pose, this, EHeroHoldPriority::Offer);
+}
+
 void ALyudCampfire::SetForced(int32 Mode)
 {
 	Forced = Mode;
@@ -334,12 +395,17 @@ void ALyudCampfire::UpdatePrompt()
 	if (bShow && !(UI && !UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		Toggle();
+		StartTend(Cast<AHeroCharacter>(PC->GetPawn()));
 	}
 }
 
 void ALyudCampfire::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (FireTender.IsValid())
+	{
+		TickTend(DeltaTime);
+	}
 	Clock += DeltaTime;
 	ScheduleTimer -= DeltaTime;
 	if (ScheduleTimer <= 0.f)

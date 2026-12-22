@@ -4,6 +4,7 @@
 #include "North/LyudNorth.h"
 #include "LyudCampfire.generated.h"
 
+class AHeroCharacter;
 class ALyudSky;
 class UAudioComponent;
 class UMaterialInstanceDynamic;
@@ -61,6 +62,9 @@ private:
 	void UpdatePrompt();
 	void ShowFire(bool bOn);
 	void SetPrompt(bool bOn);
+	/** E lit it or put it out: he crouches to it and his hand goes out over the logs for a moment (TickTend). */
+	void StartTend(AHeroCharacter* Hero);
+	void TickTend(float DeltaTime);
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Flames;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> EmberParts;
@@ -88,4 +92,8 @@ private:
 	FString PromptLanguage;
 	bool bFireShown = false;
 	bool bBuilt = false;
+	/** The hero tending it (StartTend): seconds left, whether the hand is in it (an override hold of ours). */
+	TWeakObjectPtr<AHeroCharacter> FireTender;
+	float TendFor = 0.f;
+	bool bTendHand = false;
 };
