@@ -104,6 +104,12 @@ private:
 	bool bPausedWithGame = false;
 	uint64 StartFrame = 0;
 	FVector StartAt = FVector::ZeroVector;
+	/** The projector's light, 0 (the card: the screen dim, the beam faint) .. 1 (a film on): eased toward LightGoal over
+	 *  LightSeconds, the materials written only while it moves. */
+	float LightNow = 0.f;
+	float LightGoal = 0.f;
+	void FadeLight(float Goal);
+	void ApplyLight();
 
 	UPROPERTY(Transient) TObjectPtr<UMediaPlayer> Player;
 	UPROPERTY(Transient) TObjectPtr<UMediaTexture> FilmTexture;

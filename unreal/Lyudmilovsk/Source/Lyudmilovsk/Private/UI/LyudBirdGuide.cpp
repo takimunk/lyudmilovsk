@@ -1,4 +1,5 @@
 #include "UI/LyudBirdGuide.h"
+#include "UI/SLyudFade.h"
 
 #include "Birds/BirdLife.h"
 #include "Birds/BirdSpecies.h"
@@ -203,48 +204,51 @@ private:
 		const int32 R = FMath::RoundToInt(ULyudBirdGuide::Radius());
 		ChildSlot
 		[
-			SNew(SOverlay)
-			+ SOverlay::Slot()[SNew(SImage).Image(LyudUI::ShadeBrush())]
-			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+			SNew(SLyudFade).Duration(0.2f).Offset(FVector2f(0.f, 0.f))
 			[
-				SNew(SBorder).BorderImage(&Page).Padding(FMargin(30.f, 22.f))
+				SNew(SOverlay)
+				+ SOverlay::Slot()[SNew(SImage).Image(LyudUI::ShadeBrush())]
+				+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()
+					SNew(SBorder).BorderImage(&Page).Padding(FMargin(30.f, 22.f))
 					[
-						SNew(STextBlock).Font(LyudUI::Font(30, "Bold")).ColorAndOpacity(GuideInk).Text(LyudText::Get(TEXT("ui.guide.title")))
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 14)
-					[
-						SNew(STextBlock).Font(LyudUI::Font(16, "Italic")).ColorAndOpacity(GuideInkSoft)
-						.Text(LyudText::Get(TEXT("ui.guide.subtitle"), { FStringFormatArg(R) }))
-					]
-					+ SVerticalBox::Slot().AutoHeight()
-					[
-						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().AutoWidth()
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(SBorder).BorderImage(&Frame).Padding(2.f)
-							[
-								SNew(SBox).WidthOverride(700.f).HeightOverride(640.f)[SNew(SLyudMapView).Owner(Screen.Get()).bGuide(true)]
-							]
+							SNew(STextBlock).Font(LyudUI::Font(30, "Bold")).ColorAndOpacity(GuideInk).Text(LyudText::Get(TEXT("ui.guide.title")))
 						]
-						+ SHorizontalBox::Slot().AutoWidth().Padding(26, 0, 0, 0)
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 14)
 						[
-							SNew(SBox).WidthOverride(340.f).HeightOverride(644.f)
+							SNew(STextBlock).Font(LyudUI::Font(16, "Italic")).ColorAndOpacity(GuideInkSoft)
+							.Text(LyudText::Get(TEXT("ui.guide.subtitle"), { FStringFormatArg(R) }))
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().AutoWidth()
 							[
-								SNew(SVerticalBox)
-								+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
+								SNew(SBorder).BorderImage(&Frame).Padding(2.f)
 								[
-									SNew(STextBlock).Font(LyudUI::Font(20, "Bold")).ColorAndOpacity(GuideInk).Text(LyudText::Get(TEXT("ui.guide.near")))
+									SNew(SBox).WidthOverride(700.f).HeightOverride(640.f)[SNew(SLyudMapView).Owner(Screen.Get()).bGuide(true)]
 								]
-								+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[Legend.ToSharedRef()]]
+							]
+							+ SHorizontalBox::Slot().AutoWidth().Padding(26, 0, 0, 0)
+							[
+								SNew(SBox).WidthOverride(340.f).HeightOverride(644.f)
+								[
+									SNew(SVerticalBox)
+									+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
+									[
+										SNew(STextBlock).Font(LyudUI::Font(20, "Bold")).ColorAndOpacity(GuideInk).Text(LyudText::Get(TEXT("ui.guide.near")))
+									]
+									+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[Legend.ToSharedRef()]]
+								]
 							]
 						]
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)
-					[
-						SNew(STextBlock).Font(LyudUI::Font(14)).ColorAndOpacity(GuideInkSoft).Text(LyudText::Get(TEXT("ui.guide.hint")))
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)
+						[
+							SNew(STextBlock).Font(LyudUI::Font(14)).ColorAndOpacity(GuideInkSoft).Text(LyudText::Get(TEXT("ui.guide.hint")))
+						]
 					]
 				]
 			]

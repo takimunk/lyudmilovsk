@@ -20,6 +20,8 @@ public:
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
+	/** Looks the words up again (the language was switched in the pause menu over the keyboard). */
+	void SetWords();
 
 	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(1.f, 1.f); }
 	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& Geo, const FSlateRect& Culling, FSlateWindowElementList& Out,

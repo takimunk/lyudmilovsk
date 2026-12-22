@@ -1,5 +1,6 @@
 // The cable-car metro's boards and route diagram (SLyudTransitWidgets.h).
 #include "SLyudTransitWidgets.h"
+#include "UI/SLyudFade.h"
 #include "LyudStr.h"
 
 #include "CablewaySim.h"
@@ -601,58 +602,61 @@ void SLyudTransitScreen::Construct(const FArguments& InArgs)
 	Caption = InArgs._Caption;
 	ChildSlot
 	[
-		SNew(SOverlay)
-		+ SOverlay::Slot()
+		SNew(SLyudFade).Duration(0.2f).Offset(FVector2f(0.f, 0.f))
 		[
-			// a click anywhere round the map closes it (Esc in the editor's play leaves the game)
-			SNew(SBorder).BorderImage(LyudUI::ShadeBrush())
-			.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&)
-			{
-				if (ULyudTransportSubsystem* T = Active())
-				{
-					T->CloseDiagram();
-				}
-				return FReply::Handled();
-			})
-		]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(40.f)
-		[
-			SNew(SBorder).BorderImage(LyudUI::PanelBrush()).Padding(14.f)
-			.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
+			SNew(SOverlay)
+			+ SOverlay::Slot()
 			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
-				[
-					SNew(SButton).ButtonColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.f))
-					.OnClicked_Lambda([]()
+				// a click anywhere round the map closes it (Esc in the editor's play leaves the game)
+				SNew(SBorder).BorderImage(LyudUI::ShadeBrush())
+				.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&)
+				{
+					if (ULyudTransportSubsystem* T = Active())
 					{
-						if (ULyudTransportSubsystem* T = Active())
+						T->CloseDiagram();
+					}
+					return FReply::Handled();
+				})
+			]
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(40.f)
+			[
+				SNew(SBorder).BorderImage(LyudUI::PanelBrush()).Padding(14.f)
+				.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+					[
+						SNew(SButton).ButtonColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.f))
+						.OnClicked_Lambda([]()
 						{
-							T->CloseDiagram();
-						}
-						return FReply::Handled();
-					})
-					[
-						SNew(STextBlock).Font(LyudUI::Font(22)).ColorAndOpacity(LyudUI::Text).Text(FText::FromString(TEXT("\u2715")))
+							if (ULyudTransportSubsystem* T = Active())
+							{
+								T->CloseDiagram();
+							}
+							return FReply::Handled();
+						})
+						[
+							SNew(STextBlock).Font(LyudUI::Font(22)).ColorAndOpacity(LyudUI::Text).Text(FText::FromString(TEXT("\u2715")))
+						]
 					]
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(8.f, 0.f, 8.f, 10.f)
-				[
-					// the optional caption (OpenDiagram's): on the panel itself, so no HUD note dims under the shade
-					SNew(STextBlock).Font(LyudUI::Font(18, "Italic")).ColorAndOpacity(LyudUI::Body).Text(Caption).AutoWrapText(true)
-					.Visibility(Caption.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible)
-				]
-				+ SVerticalBox::Slot().AutoHeight()
-				[
-					SNew(SBox).WidthOverride(1280.f).HeightOverride(720.f)
+					+ SVerticalBox::Slot().AutoHeight().Padding(8.f, 0.f, 8.f, 10.f)
 					[
-						SAssignNew(Diagram, SLyudTransitDiagram).bLive(true).bBoard(false).From(From)
-							.OnPick(FOnTransitPick::CreateSP(this, &SLyudTransitScreen::OnPick))
+						// the optional caption (OpenDiagram's): on the panel itself, so no HUD note dims under the shade
+						SNew(STextBlock).Font(LyudUI::Font(18, "Italic")).ColorAndOpacity(LyudUI::Body).Text(Caption).AutoWrapText(true)
+						.Visibility(Caption.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible)
 					]
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(8.f, 12.f, 8.f, 4.f)
-				[
-					SNew(STextBlock).Font(LyudUI::Font(16)).ColorAndOpacity(LyudUI::Text).Text(this, &SLyudTransitScreen::Footer).AutoWrapText(true)
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SBox).WidthOverride(1280.f).HeightOverride(720.f)
+						[
+							SAssignNew(Diagram, SLyudTransitDiagram).bLive(true).bBoard(false).From(From)
+								.OnPick(FOnTransitPick::CreateSP(this, &SLyudTransitScreen::OnPick))
+						]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(8.f, 12.f, 8.f, 4.f)
+					[
+						SNew(STextBlock).Font(LyudUI::Font(16)).ColorAndOpacity(LyudUI::Text).Text(this, &SLyudTransitScreen::Footer).AutoWrapText(true)
+					]
 				]
 			]
 		]

@@ -1,4 +1,5 @@
 #include "Books/SLyudBook.h"
+#include "UI/SLyudFade.h"
 
 #include "Brushes/SlateColorBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -30,6 +31,8 @@ namespace LyudBookDraw
 	const FLinearColor Ink(0.13f, 0.11f, 0.09f);
 	const FLinearColor InkSoft(0.42f, 0.37f, 0.30f);
 	const FLinearColor Hint(0.86f, 0.80f, 0.70f, 0.85f);
+	/** Seconds a turned leaf takes to settle (the new spread comes up through it). */
+	constexpr float TurnSeconds = 0.22f;
 
 	const FSlateBrush* White()
 	{
@@ -105,6 +108,7 @@ void SLyudBookReader::Construct(const FArguments& InArgs)
 	OnClose = InArgs._OnClose;
 	WantOffset = FMath::Max(0, InArgs._Bookmark);
 	SetCanTick(true);
+	SetRenderOpacity(0.f);
 	LoadingText = LyudText::Get(TEXT("ui.books.loading")).ToString();
 	MissingText = LyudText::Get(TEXT("ui.books.missing")).ToString();
 	KeysText = LyudText::Get(TEXT("reading.keys")).ToString();
@@ -169,6 +173,10 @@ int32 SLyudBookReader::Turn(int32 Spreads)
 	const int32 Was = PageIndex;
 	bQuote = false;
 	PageIndex = FMath::Clamp(PageIndex + Spreads * Per, 0, LastStart);
+	if (PageIndex != Was)
+	{
+		TurnFade = 1.f;      // the new text does not pop in: it comes up through the leaf turning over it
+	}
 	if (PageIndex <= Was)
 	{
 		return 0;
@@ -353,6 +361,17 @@ void SLyudBookReader::StartLayout()
 void SLyudBookReader::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	Allotted = FVector2f(AllottedGeometry.GetLocalSize());
+	// the open book fades in over 0.2 s (it ticks anyway: no timer of its own)
+	if (OpenFade < 1.f)
+	{
+		OpenFade = FMath::Min(1.f, OpenFade + InDeltaTime / 0.2f);
+		SetRenderOpacity(1.f - FMath::Square(1.f - OpenFade));
+	}
+	if (TurnFade > 0.f)
+	{
+		TurnFade = FMath::Max(0.f, TurnFade - InDeltaTime / LyudBookDraw::TurnSeconds);
+		Invalidate(EInvalidateWidgetReason::Paint);
+	}
 	if (bLoading && LoadTask.IsCompleted())
 	{
 		bLoading = false;
@@ -584,6 +603,13 @@ int32 SLyudBookReader::OnPaint(const FPaintArgs& Args, const FGeometry& G, const
 	{
 		PaintContents(G, Out, TextLayer + 1);
 	}
+	if (TurnFade > 0.f && !bContents)
+	{
+		// the leaf just turned over: a sheet of the paper over the new spread, gone in TurnSeconds
+		const float A = FMath::SmoothStep(0.f, 1.f, TurnFade) * 0.85f;
+		FSlateDrawElement::MakeBox(Out, TextLayer + 1, G.ToPaintGeometry(FVector2f(Spread.PageSize.X * Per, Spread.PageSize.Y), FSlateLayoutTransform(Spread.Origin)),
+			White(), ESlateDrawEffect::None, FLinearColor(LyudBookDraw::Paper.R, LyudBookDraw::Paper.G, LyudBookDraw::Paper.B, A));
+	}
 	if (Bright < 0.99f)
 	{
 		// the dusk outdoors: the spread in a shade (ULyudReading::CanReadHere's brightness)
@@ -678,55 +704,58 @@ void SLyudBookCatalog::Construct(const FArguments& InArgs)
 	];
 	ChildSlot
 	[
-		SNew(SOverlay)
-		+ SOverlay::Slot()[SNew(SBorder).BorderImage(LyudUI::ShadeBrush())]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		SNew(SLyudFade).Duration(0.2f).Offset(FVector2f(0.f, 0.f))
 		[
-			SNew(SBox).WidthOverride(980.f).HeightOverride(720.f)
+			SNew(SOverlay)
+			+ SOverlay::Slot()[SNew(SBorder).BorderImage(LyudUI::ShadeBrush())]
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 			[
-				SNew(SBorder).BorderImage(LyudUI::PanelBrush()).Padding(26.f)
+				SNew(SBox).WidthOverride(980.f).HeightOverride(720.f)
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()
+					SNew(SBorder).BorderImage(LyudUI::PanelBrush()).Padding(26.f)
 					[
-						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(STextBlock).Font(Big).ColorAndOpacity(LyudUI::Bright)
-							.Text(LyudText::Get(bAtDesk ? TEXT("ui.books.catalog.title") : TEXT("ui.books.mine.title")))
-						]
-						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-						[
-							SNew(SButton).ButtonStyle(&LyudUI::Button()).ContentPadding(FMargin(14.f, 6.f))
-							.OnClicked_Lambda([WeakSelf] { if (TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin()) { S->OnClose.ExecuteIfBound(); } return FReply::Handled(); })
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 							[
-								SNew(STextBlock).Font(Normal).ColorAndOpacity(LyudUI::Text).Text(LyudText::Get(TEXT("ui.books.close")))
+								SNew(STextBlock).Font(Big).ColorAndOpacity(LyudUI::Bright)
+								.Text(LyudText::Get(bAtDesk ? TEXT("ui.books.catalog.title") : TEXT("ui.books.mine.title")))
+							]
+							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+							[
+								SNew(SButton).ButtonStyle(&LyudUI::Button()).ContentPadding(FMargin(14.f, 6.f))
+								.OnClicked_Lambda([WeakSelf] { if (TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin()) { S->OnClose.ExecuteIfBound(); } return FReply::Handled(); })
+								[
+									SNew(STextBlock).Font(Normal).ColorAndOpacity(LyudUI::Text).Text(LyudText::Get(TEXT("ui.books.close")))
+								]
 							]
 						]
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 12)
-					[
-						SAssignNew(Status, STextBlock).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Dim)
-						.Text_Lambda([WeakSelf] { TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin(); return S ? S->StatusText() : FText::GetEmpty(); })
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
-					[
-						SNew(STextBlock).Font(LyudUI::Font(14)).ColorAndOpacity(LyudUI::Good).AutoWrapText(true)
-						.Text_Lambda([WeakSelf] { TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin(); return S ? S->Note : FText::GetEmpty(); })
-						.Visibility_Lambda([WeakSelf] { TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin(); return S && !S->Note.IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed; })
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[Langs]
-					+ SVerticalBox::Slot().FillHeight(1.f)
-					[
-						SAssignNew(List, SListView<TSharedPtr<FString>>)
-						.ListItemsSource(&Rows)
-						.SelectionMode(ESelectionMode::None)
-						.OnGenerateRow(this, &SLyudBookCatalog::MakeRow)
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)
-					[
-						SNew(STextBlock).Font(LyudUI::Font(12)).ColorAndOpacity(LyudUI::Faint).AutoWrapText(true)
-						.Text(LyudText::Get(TEXT("ui.books.catalog.note")))
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 12)
+						[
+							SAssignNew(Status, STextBlock).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Dim)
+							.Text_Lambda([WeakSelf] { TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin(); return S ? S->StatusText() : FText::GetEmpty(); })
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
+						[
+							SNew(STextBlock).Font(LyudUI::Font(14)).ColorAndOpacity(LyudUI::Good).AutoWrapText(true)
+							.Text_Lambda([WeakSelf] { TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin(); return S ? S->Note : FText::GetEmpty(); })
+							.Visibility_Lambda([WeakSelf] { TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin(); return S && !S->Note.IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed; })
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[Langs]
+						+ SVerticalBox::Slot().FillHeight(1.f)
+						[
+							SAssignNew(List, SListView<TSharedPtr<FString>>)
+							.ListItemsSource(&Rows)
+							.SelectionMode(ESelectionMode::None)
+							.OnGenerateRow(this, &SLyudBookCatalog::MakeRow)
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)
+						[
+							SNew(STextBlock).Font(LyudUI::Font(12)).ColorAndOpacity(LyudUI::Faint).AutoWrapText(true)
+							.Text(LyudText::Get(TEXT("ui.books.catalog.note")))
+						]
 					]
 				]
 			]

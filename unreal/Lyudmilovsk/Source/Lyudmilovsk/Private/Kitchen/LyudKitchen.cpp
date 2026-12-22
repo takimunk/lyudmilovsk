@@ -385,6 +385,11 @@ void ULyudKitchen::Tick(float DeltaTime)
 		}
 		if (LyudKitchen::Tend(*Pot))
 		{
+			// the spoon (or the spatula) against the pot or the pan: the step heard as done
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Scape->PlayEffect(TEXT("rest_clink"), PotAt, 0.6f);
+			}
 			Toast(LyudText::Get(TEXT("ui.cook.tended")));
 			SetPrompt(LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(RecipeName(LyudKitchen::Recipes()[(size_t)Pot->Recipe]).ToString()) }));
 		}
@@ -798,6 +803,11 @@ void ULyudKitchen::TakeOffNow()
 	PotBackSpecies.Reset();
 	PotBackGrams.Reset();
 	SetPrompt(FText::GetEmpty());
+	// off the fire: the dish set down on the plate, or what is left of a burnt one hissing as it is taken off
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(Out.bOk ? TEXT("rest_plate") : TEXT("cig_putout"), PotAt, Out.bOk ? 0.6f : 0.9f);
+	}
 	ULyudCityThings* Things = ULyudCityThings::Get(this);
 	ULyudQuests* Quests = ULyudQuests::Get(this);
 	UE_LOG(LogLyudKitchen, Display, TEXT("KITCHEN off the fire: %s quality %d x%d"), *LyudStr::Str(R.Id), Out.Quality, Out.Count);

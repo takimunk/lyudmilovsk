@@ -174,6 +174,8 @@ private:
 	TArray<TWeakObjectPtr<ULyudLadderComponent>> Ladders;
 	TWeakObjectPtr<ULyudLadderComponent> Shown;
 	bool bPrompt = false;
+	/** The line while he climbs (the keys: W/S, Space) is ours now. */
+	bool bClimbLine = false;
 	/** The language the prompt was written in: said again when it changes. */
 	FString PromptLanguage;
 };

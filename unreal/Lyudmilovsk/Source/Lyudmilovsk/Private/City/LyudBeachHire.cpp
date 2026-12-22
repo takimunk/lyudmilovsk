@@ -1,5 +1,6 @@
 #include "City/LyudBeachHire.h"
 #include "../World/LyudDrawDistance.h"
+#include "Audio/LyudSoundscape.h"
 
 #include "City/LyudBenchSit.h"
 #include "City/LyudCityThings.h"
@@ -18,6 +19,7 @@
 #include "HeroCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
+#include "LyudMath.h"
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "Materials/MaterialInterface.h"
@@ -44,6 +46,9 @@ namespace LyudBeachImpl
 	/** Standing still this long before the set is offered; seated in the sun this long is a sunbath (seconds). */
 	constexpr double StillFor = 0.8;
 	constexpr double SunFor = 25.0;
+	/** Set up: let down onto the sand from this high (cm) over this long (s). */
+	constexpr float SettleLift = 22.f;
+	constexpr float SettleSeconds = 0.35f;
 }
 
 ULyudBeachHire* ULyudBeachHire::Get(const UObject* WorldContext)
@@ -231,8 +236,15 @@ bool ULyudBeachHire::SetUpHere(AHeroCharacter* Hero)
 	{
 		At.Z = Hit.ImpactPoint.Z;
 	}
-	Set->SetActorLocationAndRotation(At, FRotator(0.f, Yaw, 0.f));
+	// put down, not popped up: a hand over the spot first, then Tick lowers it onto the sand, the parasol's cloth flapping open
+	SettleAt = At;
+	SettleT = 0.f;
+	Set->SetActorLocationAndRotation(At + FVector(0.f, 0.f, LyudBeachImpl::SettleLift), FRotator(0.f, Yaw, 0.f));
 	Set->SetActorHiddenInGame(false);
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("sail_sail_roll"), At + FVector(0.f, 0.f, 120.f), 0.5f);
+	}
 	StillSince = -1.0;
 	UE_LOG(LogLyudBeachHire, Display, TEXT("Beach hire: the set stands at %s, yaw %.0f"), *At.ToCompactString(), Yaw);
 	ULyudQuests::Notify(this, TEXT("do"), TEXT("beach_set"));
@@ -251,9 +263,10 @@ bool ULyudBeachHire::SitInChair(AHeroCharacter* Hero)
 	// hips, which are by the back rest (the turned lounger's back starts 45 cm behind the set's origin, his legs lie forward)
 	Hero->SitOn(SetRoot, FTransform(FRotator::ZeroRotator, FVector(-7.f, 0.f, 0.f)), LyudBeachImpl::SeatHeight);
 	Hero->SetStandUpOffset(FVector(0.f, -70.f, 0.f));
+	// the view turns out to sea as he sits back (it snapped there)
 	if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
 	{
-		PC->SetControlRotation(FRotator(4.f, Set->GetActorRotation().Yaw, 0.f));
+		ChairLook.Start(PC, FRotator(4.f, Set->GetActorRotation().Yaw, 0.f), 0.6f);
 	}
 	SeatedHero = Hero;
 	SunSince = -1.0;
@@ -302,11 +315,30 @@ void ULyudBeachHire::Tick(float DeltaTime)
 		bHiredNow = IsHired();     // a set just put up with a hire just made (developer mode): not taken back on a stale answer
 	}
 	const bool bHired = bHiredNow;
+	// the set just put up comes down onto the sand (a few frames, then still again: it is never moved per frame otherwise)
+	if (SettleT >= 0.f)
+	{
+		SettleT = FMath::Min(1.f, SettleT + DeltaTime / LyudBeachImpl::SettleSeconds);
+		if (IsValid(Set))
+		{
+			const float Down = LyudMath::Ease(SettleT);
+			Set->SetActorLocation(SettleAt + FVector(0.f, 0.f, LyudBeachImpl::SettleLift * (1.f - Down)));
+		}
+		if (SettleT >= 1.f || !IsValid(Set))
+		{
+			SettleT = -1.f;
+		}
+	}
 	// up from the chair (a step, Space, a load, the pawn gone)
 	if (SeatedHero.IsValid() && (SeatedHero.Get() != Hero || !Hero->IsSeated()))
 	{
 		SeatedHero.Reset();
 		SunSince = -1.0;
+		ChairLook.Stop();
+	}
+	if (SeatedHero.IsValid())
+	{
+		ChairLook.Tick(DeltaTime);
 	}
 	// the hire is over: the attendant has been and taken the set
 	if (!bHired && IsValid(Set))

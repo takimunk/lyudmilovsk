@@ -4,6 +4,7 @@
 #include "CounterModel.h"
 #include "PeopleManners.h"
 #include "PeopleSim.h"
+#include "Audio/LyudSoundscape.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
@@ -335,9 +336,15 @@ void ULyudCounterService::TickShop(AHeroCharacter* Hero, float /*DeltaTime*/)
 				const int32 Note = LyudCounter::PayWith(Spent, RublesAtOpen);
 				FVector CoinsAt;
 				ULyudHandOff* HandOff = ULyudHandOff::Get(this);
-				if (HandOff && Note > Spent && HandoverPointFrom(Body, 3, CoinsAt))
+				const bool bCoinsAt = HandoverPointFrom(Body, 3, CoinsAt);
+				if (HandOff && Note > Spent && bCoinsAt)
 				{
 					HandOff->ShowChange(Body, CoinsAt, Note - Spent);
+				}
+				// the money heard on the counter: the change put down, or the exact sum counted out
+				if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Sound->PlayEffect(TEXT("rest_coins"), bCoinsAt ? CoinsAt : Body->GetActorLocation() + FVector(0.0, 0.0, 100.0), 0.5f);
 				}
 				if (ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this))
 				{

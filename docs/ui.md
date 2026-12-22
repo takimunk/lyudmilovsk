@@ -19,6 +19,19 @@ One game screen, the hero's diary (an A4 planner he takes out of his bag: docs/d
 | V | raises and lowers the film camera (when the hero has one); while it is up: the mouse wheel focuses, the left mouse button takes the picture, R rewinds the film |
 | P | the photo album |
 
+On a gamepad: View (Back) is Tab, the shoulders or the d-pad turn the diary's pages, Y finds you on the map, B puts the diary
+away or shuts a shop; in the game menu (Menu button / F10) the d-pad or the stick moves between items, A presses, left and right
+step a row's value or a slider, B goes back a page. The item with keyboard or gamepad focus has a warm ring.
+
+## Look
+
+Every screen draws from `Private/UI/LyudUIStyle.h` (palette, panel, cell, button, HUD plate, key cap, focus ring) and
+`LyudUI::Font`. Screens come in with `SLyudFade` (`Private/UI/SLyudFade.h`: render opacity and a short rise on an active timer that
+stops at rest; no relayout); toasts slide in from the left, the quest box from the right, a new dialogue line or city page fades
+in by itself. The interaction prompt draws a leading key ("E — ...", ja "E：...") as a key cap; keys in other words (ЛКМ,
+Пробел, 左クリック...) are listed per language in `ui.prompt.key_words`. Money in lines drawn with the UI font is "{0} руб." /
+"{0} rub." / "{0}ルーブル": its Roboto faces have no ₽.
+
 The diary does not pause the game: walking and looking stop and the mouse shows (as the inventory always did). The to-do list and
 the map open as a bird too (no hands: the pages just fade in); the things need the hero. Keys are polled, so nothing else loses a key.
 

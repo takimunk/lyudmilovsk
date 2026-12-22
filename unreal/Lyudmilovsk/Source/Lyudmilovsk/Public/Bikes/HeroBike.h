@@ -103,6 +103,8 @@ private:
 	bool bLoose = false;
 	bool bWantOff = false;
 	float CoastTime = 0.f;
+	/** Seconds the riding keys are still shown for after getting on (then only "get off", while slow). */
+	float RideHint = 0.f;
 	// the eye
 	FVector LastEye = FVector::ZeroVector;
 	float EyeEase = 0.f;

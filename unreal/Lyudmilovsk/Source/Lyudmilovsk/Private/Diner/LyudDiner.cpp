@@ -812,9 +812,11 @@ ALyudDinerDish* ALyudDiner::Serve(FName Item)
 		}
 		if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_plate_01")))
 		{
-			// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
-			const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-			UGameplayStatics::PlaySoundAtLocation(this, S, D->GetActorLocation(), 0.6f * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
+			// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Scape->PlaySoundAt(S, D->GetActorLocation(), 0.6f);
+			}
 		}
 		UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *Item.ToString(), Spot);
 	}
@@ -1029,6 +1031,11 @@ bool ALyudDiner::PourCoffee()
 		}
 		return false;
 	}
+	// the coins put down on the coffee table, by the tray of mugs
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("rest_coins"), ToWorld(CoffeeMugs), 0.45f);
+	}
 	if (ULyudHandUse* Hand = ULyudHandUse::Get(this))
 	{
 		Hand->PutAway();
@@ -1106,7 +1113,8 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			return D && D->GetItem() == TEXT("diner_coffee") && !D->IsEmpty() && FVector::Dist(D->GetActorLocation(), ToWorld(CoffeeCup)) < 30.f;
 		});
 		const ULyudBiteSubsystem* Bite = ULyudBiteSubsystem::Get(this);
-		const bool bAt = bOpen && !bWaiting && !(Bite && Bite->IsEating()) && !(UI && UI->IsOpen())
+		// (not with the hands on a led bike's bars: the mug's hand would ride on them)
+		const bool bAt = bOpen && !bWaiting && !(Bite && Bite->IsEating()) && !(UI && UI->IsOpen()) && !Hero->IsHandTaken()
 			&& FVector::Dist2D(Hero->GetActorLocation(), ToWorld(CoffeeStand)) < 140.f
 			&& FVector::DotProduct(PC->GetControlRotation().Vector(), (Urn - Eye).GetSafeNormal()) > 0.75f
 			// a door in view takes E (ULyudDoorSubsystem polls it): or one press would open it and pour a paid coffee too
@@ -1188,9 +1196,11 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			PourT = 0.f;
 			if (USoundBase* S = LyudDiner::Sound(TEXT("S_clink_01")))
 			{
-				// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
-				const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-				UGameplayStatics::PlaySoundAtLocation(this, S, TapC, 0.4f * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
+				// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
+				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Scape->PlaySoundAt(S, TapC, 0.4f);
+				}
 			}
 		}
 		break;
@@ -1207,9 +1217,11 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			PourT = 0.f;
 			if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_pour_01")))
 			{
-				// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
-				const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-				UGameplayStatics::PlaySoundAtLocation(this, S, TapC, 0.7f * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
+				// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
+				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Scape->PlaySoundAt(S, TapC, 0.7f);
+				}
 			}
 		}
 		if (Pour == EPour::Pour)
@@ -1424,8 +1436,8 @@ bool ALyudDiner::SitHero(int32 Index)
 	}
 	Hero->SitOn(Base, Local, S.SeatZ * 100.f, ExitLocal);
 	HeroSeat = Index;
-	// the view sits down too: to the table (or the counter), a little down
-	PC->SetControlRotation(FRotator(-14.f, W.Rotator().Yaw, 0.f));
+	// the view sits down too: to the table (or the counter), a little down, turning there as he sits (it snapped there)
+	SeatLook.Start(PC, FRotator(-14.f, W.Rotator().Yaw, 0.f));
 	StandPromptFor = 3.f;
 	UE_LOG(LogTemp, Display, TEXT("DINERTEST sit %d %s"), Index, *DescribeSeat(Index));
 	return true;
@@ -1472,6 +1484,18 @@ void ALyudDiner::TickSeats(float DeltaTime)
 		SeatLooked = -1;
 		StandPromptFor = 0.f;
 		return;
+	}
+	// the view on its way to the table (only while he still sits: up again, the look is his)
+	if (SeatLook.IsRunning())
+	{
+		if (HeroSeat >= 0 && Hero->IsSeated())
+		{
+			SeatLook.Tick(DeltaTime);
+		}
+		else
+		{
+			SeatLook.Stop();
+		}
 	}
 	if (HeroSeat >= 0 && !Hero->IsSeated())
 	{

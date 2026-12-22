@@ -1,6 +1,7 @@
 #include "LyudGameMenu.h"
 
 #include "AtonComputer.h"
+#include "Audio/LyudSoundscape.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -15,6 +16,7 @@
 #include "LyudText.h"
 #include "UI/LyudGraphics.h"
 #include "UI/LyudSettings.h"
+#include "UI/LyudUIStyle.h"
 #include "UI/LyudUIText.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
@@ -84,10 +86,11 @@ void ULyudGameMenuSubsystem::OnWorldBeginPlay(UWorld& World)
 			.Padding(FMargin(0.f, 24.f, 24.f, 0.f))
 			[
 				SNew(SButton)
+				.ButtonStyle(&LyudUI::Button())
 				.OnClicked_Lambda([Self] { if (Self.IsValid() && !Self->IsOpen()) { Self->Open(false); } return FReply::Handled(); })
 				[
 					// (follows a language switched in the menu's settings: the button stays up under the menu)
-					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
+					SNew(STextBlock).Font(LyudUI::Font(20)).ColorAndOpacity(LyudUI::Text)
 					.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>(), Key = FString(TEXT("ui.menu.button"))] { return Words->Get(Key); })
 				]
 			];
@@ -171,6 +174,11 @@ void ULyudGameMenuSubsystem::Open(bool bMain)
 		UGameplayStatics::SetGamePaused(World, true);
 		// the world stands still behind the menu: fewer frames of it (power saving)
 		LyudGraphics::SetMenuOpen(true);
+		// its sounds pause with it; the music goes on lower and the outdoors is heard muffled, not cut dead
+		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(World))
+		{
+			Sound->SetMenuPause(true);
+		}
 	}
 	Menu->ShowRoot(bMain ? SLyudGameMenu::EScreen::Main : SLyudGameMenu::EScreen::Pause, bMain);
 	if (APlayerController* PC = World->GetFirstPlayerController())
@@ -200,6 +208,10 @@ void ULyudGameMenuSubsystem::Close()
 		Viewport->RemoveViewportWidgetContent(Menu.ToSharedRef());
 	}
 	UGameplayStatics::SetGamePaused(World, bWasPaused);
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(World))
+	{
+		Sound->SetMenuPause(false);
+	}
 	RestoreGameInput();
 }
 
@@ -279,7 +291,8 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 	{
 		return false;
 	}
-	const bool bEsc = Key == EKeys::Escape || Key == EKeys::Android_Back;
+	// the gamepad's B steps back like Esc, but only inside the open menu (in the game B is the game's)
+	const bool bEsc = Key == EKeys::Escape || Key == EKeys::Android_Back || (bOpen && Key == EKeys::Gamepad_FaceButton_Right);
 	const bool bToggle = Key == EKeys::F10 || Key == EKeys::Gamepad_Special_Right;
 	if (!bEsc && !bToggle)
 	{

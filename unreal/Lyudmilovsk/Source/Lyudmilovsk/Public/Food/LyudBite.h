@@ -172,6 +172,11 @@ private:
 	void PoseHand(float DeltaTime);
 	void ReachMouth();
 	void Finish(bool bEaten);
+	/** The meal's line (the prompt rule): bForce puts it up as the meal starts; otherwise only into a free slot, or again in a
+	 *  new language while the line is still the meal's. */
+	void ShowMealPrompt(bool bForce);
+	/** The language the meal's line was written in. */
+	FString MealPromptLang;
 	void SpawnUtensil();
 	void Play(const TCHAR* Kind, float Volume = 0.55f);
 	USoundBase* FindSound(const FString& Kind);

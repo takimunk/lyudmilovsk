@@ -225,6 +225,16 @@ private:
 	/** The seat's lean now: its rotation against the upright one of its yaw (identity on an upright seat). */
 	FQuat SeatTilt() const;
 	float SitAlpha = 0.f;
+	/** Sitting down the body moves from where he stood onto the seat (and turns to face out of it) over SitGlideSeconds,
+	 *  eased with the sit pose, instead of jumping there: where it started (in the seat base's frame) and how far it is
+	 *  (1: on the seat). */
+	FVector SitGlideFrom = FVector::ZeroVector;
+	float SitGlideYaw = 0.f;
+	float SitGlideT = 1.f;
+	/** Getting up the body is put on its feet off the seat at once (it has to walk and collide); the view comes after it
+	 *  over a moment instead: the eyes' jump, fading out (CalcCamera). */
+	FVector StandEyeJump = FVector::ZeroVector;
+	float StandEyeT = 1.f;
 	FVector StandOffset = FVector(38.f, 0.f, 0.f);
 	TEnumAsByte<ECollisionEnabled::Type> SeatedCollision = ECollisionEnabled::QueryAndPhysics;
 	/** Between SitOn and StandUp: the capsule's collision and the walking are off. SeatBase alone cannot tell (it is weak:

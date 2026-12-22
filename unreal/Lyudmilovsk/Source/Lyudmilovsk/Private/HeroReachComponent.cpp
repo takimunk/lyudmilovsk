@@ -845,6 +845,84 @@ void UHeroReachComponent::TickHold(float DeltaTime)
 	PushPose();
 }
 
+bool UHeroReachComponent::Touch(const FVector& Palm, const FVector& FingerDir, const FVector& PalmNormal, float Curl, float Seconds, const UObject* InOwner)
+{
+	const UObject* Who = InOwner ? InOwner : this;
+	// the hand must be free: a thing in it (an override or a hold: a bun, the feed bag), a reach going on, or the bars, the
+	// rungs or the strokes holding the arm keep it where it is
+	if (!Hero || bPoseForced || Steps.Num() > 0 || bHold || Hero->IsHandTaken() || (bOverride && OverrideOwner != Who))
+	{
+		return false;
+	}
+	TouchPalm = Palm;
+	TouchNormal = PalmNormal.GetSafeNormal();
+	TouchFinger = (FingerDir - TouchNormal * FVector::DotProduct(FingerDir, TouchNormal)).GetSafeNormal();
+	if (TouchFinger.IsNearlyZero())
+	{
+		TouchFinger = FVector::UpVector;
+	}
+	TouchCurl = FMath::Clamp(Curl, 0.f, 1.f);
+	TouchLeft = FMath::Clamp(Seconds, 0.2f, 3.f);
+	TouchOwner = Who;
+	TickTouch();
+	return true;
+}
+
+bool UHeroReachComponent::TouchToward(const FVector& Target, float Curl, float Seconds, const UObject* InOwner, float MaxReach)
+{
+	if (!Hero)
+	{
+		return false;
+	}
+	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
+	const FRotator YawOnly(0.f, PC ? PC->GetControlRotation().Yaw : Hero->GetActorRotation().Yaw, 0.f);
+	// the right shoulder, from the eyes (forward, right, up), as the carry poses are placed
+	const FVector Shoulder = Hero->EyeLocation() + YawOnly.RotateVector(FVector(0.f, 17.f, -19.f));
+	const FVector ToTarget = Target - Shoulder;
+	const float Dist = (float)ToTarget.Size();
+	if (Dist < 8.f || Dist > MaxReach + 22.f)
+	{
+		return false;
+	}
+	const FVector Dir = ToTarget / Dist;
+	if (FVector::DotProduct(Dir, YawOnly.Vector()) < 0.15f)
+	{
+		return false;     // behind him or straight beside: no arm thrown back
+	}
+	// the palm's middle stays a few cm off the thing, so the fingertips are what touch it
+	const FVector Palm = Shoulder + Dir * FMath::Min(Dist - 7.f, MaxReach);
+	// fingers up (leaning a little the way he looks), the palm toward the thing
+	const FVector Finger = (FVector::UpVector + YawOnly.Vector() * 0.25f).GetSafeNormal();
+	return Touch(Palm, Finger, Dir, Curl, Seconds, InOwner);
+}
+
+void UHeroReachComponent::TickTouch()
+{
+	// a reach began, another owner took the override, or the bars or the rungs took the arm: the touch gives way at once
+	if (TouchLeft <= 0.f || Steps.Num() > 0 || (bOverride && OverrideOwner != TouchOwner) || Hero->IsHandTaken())
+	{
+		TouchLeft = 0.f;
+		if (TouchOwner)
+		{
+			ClearOverrideHold(TouchOwner);
+		}
+		TouchOwner = nullptr;
+		return;
+	}
+	// placed in the look's frame (the eyes, the look's yaw) every frame, as the diner's and the friends' hands are: the palm
+	// stays on the thing while he turns his head
+	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
+	const FTransform Frame(FRotator(0.f, PC ? PC->GetControlRotation().Yaw : Hero->GetActorRotation().Yaw, 0.f), Hero->EyeLocation());
+	FHeroHoldPose H;
+	H.Pos = Frame.InverseTransformPositionNoScale(TouchPalm);
+	H.FingerDir = Frame.InverseTransformVectorNoScale(TouchFinger);
+	H.PalmNormal = Frame.InverseTransformVectorNoScale(TouchNormal);
+	H.Curl = TouchCurl;
+	H.PitchFollow = 0.f;
+	H.BlendTime = 0.24f;
+	SetOverrideHold(H, TouchOwner, EHeroHoldPriority::Offer);
+}
+
 void UHeroReachComponent::DebugForcePose(const FHeroReachPose& InPose)
 {
 	bPoseForced = true;
@@ -877,6 +955,11 @@ void UHeroReachComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	if (!Hero || bPoseForced)
 	{
 		return;
+	}
+	if (TouchLeft > 0.f)
+	{
+		TouchLeft = FMath::Max(0.f, TouchLeft - DeltaTime);
+		TickTouch();
 	}
 	if (Steps.Num() == 0)
 	{

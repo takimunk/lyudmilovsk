@@ -36,7 +36,7 @@ Y the bike's right, origin on the ground under the bottom bracket.
 On foot, looking at a bike within reach: **E** gets on (from its left: hands to the bars, the right leg swung over the
 saddle's back, onto the saddle, the feet to the pedals), **R** takes it by the bars and walks it along on your right (R
 again puts it on its stand, E gets on). On it: **W** pedals (Shift harder), **S** brakes, **A/D** steer, **E** gets off
-(it brakes to a stop first, then down on the left, the stand kicked down). The camera stays at the hero's eyes; his own
+(it brakes to a stop first, then down on the left, the stand kicked down). For the first 7 s in the saddle the prompt names the riding keys (`ui.bike.prompt_ride`), then only `[E] Get off` while slow; the stand clacks (`stand_01`) as it is kicked up or down. The camera stays at the hero's eyes; his own
 hands are on the bar tops, looking down shows his knees going round with the cranks. Stopped, he puts the left foot
 down and the bike leans onto it.
 

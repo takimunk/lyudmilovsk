@@ -507,7 +507,10 @@ void ULyudLetters::Tick(float DeltaTime)
 		SetPrompt(bCalm ? PickInView(Hero, PC) : nullptr);
 	}
 	ALyudPostbox* Box = OfferedWeak.Get();
-	if (Box && PC && ANpcTalkDirector::UsePressed(PC))
+	// (only while the box's line is the one showing: a door's, a bench's or a talk offer's line up over it has that press, or
+	// one E did that and opened the letter page as well, unseen)
+	const ULyudInventoryUI* BoxUI = ULyudInventoryUI::Get(World);
+	if (Box && PC && (!BoxUI || BoxUI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		Use(Box);
 	}

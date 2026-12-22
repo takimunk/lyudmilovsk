@@ -6,6 +6,7 @@
 class ULyudGameMenuSubsystem;
 class ULyudSaveSubsystem;
 class SEditableTextBox;
+class SLyudFade;
 class SVerticalBox;
 class SWidgetSwitcher;
 
@@ -46,6 +47,11 @@ private:
 	FString DefaultTitle() const;
 	void SetStatus(const FString& Text);
 
+	/** Takes W into the current page's focus order (arrows, Tab and the d-pad go through it) and frames it with the
+	 *  focus ring; Visible: whether it counts now (a hidden item is skipped when the page takes focus). */
+	TSharedRef<SWidget> Focusable(const TSharedRef<SWidget>& W, TAttribute<EVisibility> Visible = EVisibility::Visible);
+	/** Gives keyboard and gamepad focus to the page's first item (or the one it had when a sub-page was opened). */
+	void FocusPage();
 	TSharedRef<SWidget> MakeButton(const FText& Label, TFunction<void()> OnClick, TAttribute<EVisibility> Visible = EVisibility::Visible);
 	TSharedRef<SWidget> MakeMain();
 	TSharedRef<SWidget> MakePause();
@@ -70,6 +76,21 @@ private:
 	EScreen Screen = EScreen::Pause;
 	bool bStartup = false;
 	bool bHasSaves = false;
+	struct FFocusItem
+	{
+		TWeakPtr<SWidget> Widget;
+		TAttribute<EVisibility> Visible;
+	};
+	/** Each page's focusable items in order, filled while BuildContent makes the page BuildingScreen. */
+	TArray<FFocusItem> FocusOrder[6];
+	EScreen BuildingScreen = EScreen::Main;
+	/** What had focus on a page when another was opened over it (Back returns there). */
+	TWeakPtr<SWidget> LastFocus[6];
+	/** The first slot on the Load page (made again with the list). */
+	TWeakPtr<SWidget> FirstLoadSlot;
+	/** The whole menu fades in when it opens; the page fades and rises in when it changes. */
+	TSharedPtr<SLyudFade> RootFade;
+	TSharedPtr<SLyudFade> PageFade;
 	/** The language the screens were built in (a switch from the console rebuilds them on the next open). */
 	FString BuiltLanguage;
 };

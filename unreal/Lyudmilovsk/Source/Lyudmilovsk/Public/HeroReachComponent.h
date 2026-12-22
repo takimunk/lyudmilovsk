@@ -151,6 +151,18 @@ public:
 	float LeftHoldWeight() const { return LeftW; }
 	FVector LeftHoldNormal() const { return LeftNormalW; }
 	FVector LeftHoldFinger() const { return LeftFingerW; }
+	/**
+	 * A short touch of something in the world (a light switch pressed, a door's handle taken, a window's latch turned): the
+	 * hand goes to the palm frame Palm / FingerDir / PalmNormal (world, cm; PalmNormal out of the palm, toward what it
+	 * touches) over a quarter second, its fingers closing by Curl, stays there Seconds in all and goes back to the animation.
+	 * Kept in place while the hero turns (an override in the look's frame, set every frame here, owned by Owner). False when
+	 * the hand is not free: a reach, a hold or another override (something already in the hand), the bars or the rungs.
+	 */
+	bool Touch(const FVector& Palm, const FVector& FingerDir, const FVector& PalmNormal, float Curl, float Seconds, const UObject* InOwner);
+	/** Touch toward a point: the palm faces Target from the right shoulder, fingers up, a few cm short of it. False (no
+	 *  touch: a hand waved in the air reads worse than none) when it is farther than MaxReach from the shoulder or behind him. */
+	bool TouchToward(const FVector& Target, float Curl, float Seconds, const UObject* InOwner, float MaxReach = 72.f);
+	bool IsTouching() const { return TouchLeft > 0.f; }
 	/** How far the hand is in the hold (0 the animation's own hand, 1 there). */
 	float HoldWeight() const { return HoldW; }
 	/** The palm frame the hold puts the hand in this frame (world): the palm's centre on the skin, out of the palm. */
@@ -261,6 +273,14 @@ private:
 	/** Seconds since the last switch began (the switch is not restarted faster than this: a pose flipping every frame between
 	 *  two would hold the hand in neither). */
 	float SinceSwitch = 1.f;
+	/** Touch's palm frame (world), how long it is kept and whose it is. */
+	void TickTouch();
+	FVector TouchPalm = FVector::ZeroVector;
+	FVector TouchFinger = FVector::UpVector;
+	FVector TouchNormal = FVector::ForwardVector;
+	float TouchCurl = 0.f;
+	float TouchLeft = 0.f;
+	const UObject* TouchOwner = nullptr;
 	/** The left hand's own pose (SetLeftHold) and how far the hand is in it. */
 	FHeroHoldPose LeftHold;
 	const UObject* LeftOwner = nullptr;

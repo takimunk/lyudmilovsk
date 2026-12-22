@@ -132,6 +132,11 @@ private:
 	float FieldNow = 15.f;
 	uint64 BeginFrame = 0;
 	double BeganAt = 0.0;
+	/** Stepping back from the eyepiece (E, Esc, Tab): the field closes and the view blends back to the eyes over
+	 *  StepBackSeconds before End; nothing of the tube answers meanwhile. */
+	bool bSteppingBack = false;
+	double SteppedBackAt = 0.0;
+	void StepBack();
 	/** The sun came into the unfiltered field: the white-out's clock (>= 0 while it runs). */
 	float WhiteOut = -1.f;
 	bool bBlocked = false;

@@ -190,6 +190,9 @@ namespace
 			const float At[7] = { 1.f, 12.f, 24.f, 34.f, 44.f, 56.f, 70.f }, Dist[7] = { 12000.f, 8000.f, 4500.f, 1800.f, 500.f, 2500.f, 7000.f }, Pan[7] = { 0.8f, 0.7f, 0.5f, 0.3f, 0.f, -0.5f, -0.8f };
 			for (int K = Fired; K < 7; K++) if (T >= At[K]) { A.Strike(Dist[K], Pan[K]); Fired = K + 1; } } });
 		S.push_back({ "silence", 10.f, [](float, FAmbienceParams&, FAmbience&) {} });
+		// the master level stepped (a slider, a voice's duck, lyud.Sound 0): eased, never a cut mid-wave
+		S.push_back({ "master_steps", 12.f, [](float T, FAmbienceParams& P, FAmbience&) {
+			P.WindSpeed = 9.f; P.Rain = 3.f; P.Master = T < 6.f ? 1.f : (T < 9.f ? 0.f : 0.5f); } });
 		return S;
 	}
 
@@ -255,6 +258,19 @@ namespace
 		{
 			const FResult R = Run(Find("silence"));
 			Check(R.Peak < 1e-4f, "nothing in the world: silence", R.Peak);
+		}
+		{
+			// 6 s: 1 -> 0. The 5 ms after the step still carry most of the bed, a quarter second later it is gone
+			const FResult R = Run(Find("master_steps"));
+			auto RmsAt = [&R](float From, float To)
+			{
+				double E = 0;
+				const int A0 = int(From * SR), A1 = int(To * SR);
+				for (int I = A0; I < A1; I++) E += 0.5 * (double(R.L[I]) * R.L[I] + double(R.R[I]) * R.R[I]);
+				return float(std::sqrt(E / std::max(A1 - A0, 1)));
+			};
+			const float Before = RmsAt(5.9f, 6.f), Just = RmsAt(6.f, 6.005f), Later = RmsAt(6.25f, 6.35f);
+			Check(Just > Before * 0.6f && Later < Before * 0.02f, "a master step is eased, not cut", Just / std::fmax(Before, 1e-9f), Later / std::fmax(Before, 1e-9f));
 		}
 		{
 			const FResult R = Run(Find("wind_ramp"));

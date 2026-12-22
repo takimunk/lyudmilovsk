@@ -147,6 +147,8 @@ private:
 	void TellPlaces();
 	void Say(const TCHAR* Key, const TArray<FStringFormatArg>& Args = TArray<FStringFormatArg>());
 	void ShowAlbumPage();
+	/** A sound of the camera or the album (an existing pool) at the hero's eyes. */
+	void PlayPhotoSound(FName Pool, float Volume);
 	void OpenPages(int32 Mode);
 	/** The pick mode's choice: the print Index of the open page goes to the contest. */
 	void PickPrint(int32 Index);

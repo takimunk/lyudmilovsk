@@ -2,6 +2,7 @@
 #include "LyudPrimitive.h"
 
 #include "NpcDialogue.h"
+#include "Audio/LyudSoundscape.h"
 #include "City/LyudCityThings.h"
 #include "Doors/LyudDoor.h"
 #include "Components/CapsuleComponent.h"
@@ -464,6 +465,11 @@ bool ALyudRowBoat::Board(AHeroCharacter* Hero, bool bCheckReach)
 	Hero->SeatLeave = [WeakThis]() { ALyudRowBoat* B = WeakThis.Get(); return !B || B->Leave(); };
 	Hero->AddTickPrerequisiteActor(this);
 	HintLeft = 8.f;
+	// his weight onto the thwart: the hull knocks against the pier's fender
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("sail_bump_wood"), GetActorLocation(), 0.6f);
+	}
 	UE_LOG(LogTemp, Display, TEXT("FISHING boat boarded at %s"), *GetActorLocation().ToCompactString());
 	return true;
 }
@@ -505,6 +511,7 @@ void ALyudRowBoat::Ride(float DeltaTime)
 {
 	// the keys held this frame (Enhanced Input only calls while one is down)
 	const FVector2D In = InputFrame + 1 >= GFrameCounter ? Input : FVector2D::ZeroVector;
+	BumpQuiet = FMath::Max(0.f, BumpQuiet - DeltaTime);
 	const float Target = In.Y >= 0.f ? In.Y * BoatTopSpeed : In.Y * BoatTopSpeed * 0.45f;
 	Speed += (Target - Speed) * (1.f - FMath::Exp(-(FMath::Abs(In.Y) > 0.1f ? 0.9f : 0.35f) * DeltaTime));
 	// one oar pulled turns it even at rest; faster under way
@@ -530,6 +537,15 @@ void ALyudRowBoat::Ride(float DeltaTime)
 	}
 	else
 	{
+		// rowed into a pile or onto the sand: a knock as loud as it came
+		if (FMath::Abs(Speed) > 40.f && BumpQuiet <= 0.f)
+		{
+			BumpQuiet = 0.8f;      // (held against the pile it is not knocked again every few frames)
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Scape->PlayEffect(TEXT("sail_bump_wood"), FVector(Lead, GetActorLocation().Z), FMath::Clamp(FMath::Abs(Speed) / BoatTopSpeed, 0.3f, 1.f));
+			}
+		}
 		Speed *= -0.15f;
 	}
 	Stroke = FMath::Clamp(FMath::Abs(In.Y) + 0.6f * FMath::Abs(In.X), 0.f, 1.f);
@@ -543,7 +559,17 @@ void ALyudRowBoat::Oars(float DeltaTime)
 		return;
 	}
 	// a stroke a second and a bit while rowing: the blades sweep aft in the water, come forward over it
+	const float PhaseWas = Phase;
 	if (Stroke > 0.05f) Phase = FMath::Fmod(Phase + DeltaTime * 2.f * PI * 0.75f, 2.f * PI);
+	// the blades bite the water once a stroke (the phase coming round): a splash, louder the harder he pulls (the boat made no
+	// sound at all: the oars swept the sea in silence)
+	if (Stroke > 0.05f && Phase < PhaseWas)
+	{
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Scape->PlayEffect(TEXT("sail_wave_slap_small"), GetActorLocation(), 0.25f + 0.35f * Stroke);
+		}
+	}
 	for (int32 Side = 0; Side < 2; Side++)
 	{
 		const float S = Side ? 1.f : -1.f;
@@ -688,6 +714,11 @@ void ALyudRowBoat::Tick(float DeltaTime)
 	if (bAboard && (!Rower.IsValid() || !Rower->IsSeated()))
 	{
 		bAboard = false;
+		// stepping out: the hull knocks as his weight leaves it
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Scape->PlayEffect(TEXT("sail_bump_wood"), GetActorLocation(), 0.45f);
+		}
 		if (AHeroCharacter* R = Rower.Get())
 		{
 			R->RemoveTickPrerequisiteActor(this);

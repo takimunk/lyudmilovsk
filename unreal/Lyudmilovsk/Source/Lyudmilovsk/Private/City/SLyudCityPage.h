@@ -4,6 +4,7 @@
 #include "Widgets/SCompoundWidget.h"
 
 class SBorder;
+class SLyudFade;
 class SBox;
 class STextBlock;
 
@@ -35,6 +36,7 @@ private:
 	TSharedPtr<SBorder> Frame;
 	TSharedPtr<STextBlock> TitleText;
 	TSharedPtr<STextBlock> BodyText;
+	TSharedPtr<SLyudFade> BodyFade;
 	TSharedPtr<STextBlock> KeysText;
 	bool bScreenStyle = false;
 };

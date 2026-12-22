@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "LyudLookEase.h"
 #include "LyudSave.h"
 #include "LyudDiner.generated.h"
 
@@ -210,6 +211,8 @@ private:
 	TArray<FPending> Pending;
 	TArray<FSeat> Seats;
 	int32 HeroSeat = -1;
+	/** The view turning to the counter or the table as he sits (SitHero starts it, TickSeats runs it). */
+	FLyudLookEase SeatLook;
 	float SeatPollIn = 0.f;
 	float StandPromptFor = 0.f;
 	int32 SeatLooked = -1;

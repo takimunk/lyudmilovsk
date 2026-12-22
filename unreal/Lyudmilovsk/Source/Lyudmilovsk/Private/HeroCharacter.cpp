@@ -347,6 +347,7 @@ void AHeroCharacter::Tick(float DeltaSeconds)
 	}
 	if (IsSeated())
 	{
+		SitGlideT = FMath::Min(1.f, SitGlideT + DeltaSeconds / 0.45f);
 		KeepSeated();
 	}
 	else if (bBodyYawHeld)
@@ -562,6 +563,13 @@ void AHeroCharacter::SitOn(USceneComponent* Base, const FTransform& InSeatLocal,
 	}
 	bSeatHeld = true;
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// from where he stands, a step back onto the cushion (eased in KeepSeated); a seat far off (a console's sit from across
+	// the room, a load) is taken at once
+	const FVector GlideTo = SeatWorld().GetLocation() + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	// (kept in the seat base's frame: on a moving train or cabin a world point is left behind while he sits down)
+	SitGlideFrom = Base->GetComponentTransform().InverseTransformPosition(GetActorLocation());
+	SitGlideYaw = BodyYaw;
+	SitGlideT = FVector::DistSquared(GetActorLocation(), GlideTo) < FMath::Square(220.f) ? 0.f : 1.f;
 	KeepSeated();
 }
 
@@ -607,8 +615,13 @@ void AHeroCharacter::StandUp()
 	SeatTiltView = -1.f;
 	GetCapsuleComponent()->SetCollisionEnabled(SeatedCollision);
 	// (upright on his feet, whatever the seat leaned)
+	const FVector EyeWas = EyeLocation();
 	SetActorLocationAndRotation(At, FRotator(0.f, BodyYaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	// the view follows the body up off the seat over a moment (a step's worth or less: a far stand-up spot is a cut)
+	const FVector Jump = EyeWas - EyeLocation();
+	StandEyeJump = Jump.SizeSquared() < FMath::Square(120.f) ? Jump : FVector::ZeroVector;
+	StandEyeT = StandEyeJump.IsNearlyZero() ? 1.f : 0.f;
 }
 
 FVector AHeroCharacter::GetStandUpSpot() const
@@ -679,7 +692,17 @@ void AHeroCharacter::KeepSeated()
 		SetActorLocationAndRotation(W.TransformPosition(FVector(0.f, 0.f, Half)), W.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
 		return;
 	}
-	SetActorLocationAndRotation(W.GetLocation() + FVector(0.f, 0.f, Half), FRotator(0.f, BodyYaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+	FVector At = W.GetLocation() + FVector(0.f, 0.f, Half);
+	if (SitGlideT < 1.f)
+	{
+		// still sitting down: on the way from where he stood, turning round to face out of the seat
+		const float A = FMath::SmoothStep(0.f, 1.f, SitGlideT);
+		const USceneComponent* GlideBase = SeatBase.Get();
+		const FVector GlideFrom = GlideBase ? GlideBase->GetComponentTransform().TransformPosition(SitGlideFrom) : At;
+		At = FMath::Lerp(GlideFrom, At, A);
+		BodyYaw = SitGlideYaw + FMath::FindDeltaAngleDegrees(SitGlideYaw, BodyYaw) * A;
+	}
+	SetActorLocationAndRotation(At, FRotator(0.f, BodyYaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 }
 
 FQuat AHeroCharacter::SeatTilt() const
@@ -727,6 +750,12 @@ void AHeroCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	if (UHeroBikeComponent* Bike = FindBike())
 	{
 		OutResult.Location = Bike->SmoothEye(OutResult.Location, DeltaTime);
+	}
+	if (StandEyeT < 1.f)
+	{
+		// just up off a seat: the eyes ease from where they were on it (StandUp)
+		StandEyeT = IsSeated() ? 1.f : FMath::Min(1.f, StandEyeT + DeltaTime / 0.35f);
+		OutResult.Location += StandEyeJump * (1.f - FMath::SmoothStep(0.f, 1.f, StandEyeT));
 	}
 	const float Behind = CVarHeroViewBehind.GetValueOnGameThread();
 	if ((Behind > 0.f) != bHeadShown && GetMesh()->GetSkeletalMeshAsset())

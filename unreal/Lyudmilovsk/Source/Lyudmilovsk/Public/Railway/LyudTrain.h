@@ -97,12 +97,14 @@ private:
 	bool bYellowLivery = false;
 	void CarryPlayer(const TArray<FTransform>& Old);
 	void OnUse();
+	/** R on the train's seat: the book on loan opens (the seat's own line holds the prompt, so "E — read" never showed here). */
+	void OnRead();
 	void UpdateSeatPrompt(float DeltaSeconds);
 	FTransform SeatWorld(int32 Seat) const;
 	int32 PlayerSeat = -1;
 	float PromptTimer = 0.f;
 	bool bPromptShown = false;
-	/** The seat line last asked for (0 none, 1 sit, 2 stand) and the language it was written in. */
+	/** The seat line last asked for (0 none, 1 sit, 2 stand, 3 stand or read) and the language it was written in. */
 	int32 SeatPromptKind = 0;
 	FString SeatPromptLanguage;
 	void UpdateLights();

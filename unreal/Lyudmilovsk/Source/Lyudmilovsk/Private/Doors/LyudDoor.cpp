@@ -7,6 +7,7 @@
 #include "City/LyudCityThings.h"
 #include "Birds/BirdFlightSubsystem.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "World/LyudLadder.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -19,6 +20,7 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
+#include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -26,6 +28,14 @@ namespace
 {
 	/** Between a leaf and the lining or the other leaf, cm. */
 	constexpr float DoorGap = 0.3f;
+
+	/** Where the leaves stand for an openness (0..1, which runs at a steady SwingSpeed): a swing starts from the latch
+	 *  softly, carries through the middle and settles against its stop or into the frame, not a constant-speed slide that
+	 *  starts and stops dead. 0 and 1 are themselves (the rest poses and IsPassable are unchanged). */
+	float DoorSwingEase(float Openness01)
+	{
+		return FMath::InterpEaseInOut(0.f, 1.f, FMath::Clamp(Openness01, 0.f, 1.f), 1.7f);
+	}
 
 	/** Ray (Origin, unit Dir) against an axis-aligned box: entry distance in OutT (0 when Origin is inside). */
 	bool RayBox(const FBox& Box, const FVector& Origin, const FVector& Dir, float MaxT, float& OutT)
@@ -97,7 +107,7 @@ namespace
 		{
 			return false;
 		}
-		if (const ULyudLadderClimber* Climber = Hero->FindComponentByClass<ULyudLadderClimber>(); Climber && Climber->IsOnLadder())
+		if (const ULyudLadderClimber* Climber = Hero->FindClimber(); Climber && Climber->IsOnLadder())
 		{
 			return false;
 		}
@@ -187,7 +197,7 @@ bool ALyudDoorBase::SetOpen(bool bInOpen, AActor* By, bool bForPassage)
 	}
 	if (bInOpen && bLocked)
 	{
-		Play(LockedSound);
+		PlayOr(LockedSound, LockedPool, 0.7f);
 		UE_LOG(LogTemp, Log, TEXT("Door %s is locked"), *GetName());
 		return false;
 	}
@@ -198,7 +208,7 @@ bool ALyudDoorBase::SetOpen(bool bInOpen, AActor* By, bool bForPassage)
 	{
 		// the leaves let everyone through while they move: they never shove a body
 		SetLeavesBlockPawns(false);
-		Play(OpenSound);
+		PlayOr(OpenSound, OpenPool, 0.45f);
 		OnOpening.Broadcast(this, By);
 	}
 	else
@@ -351,6 +361,14 @@ bool ALyudDoorBase::PlayerCanUse(const APawn* Pawn, const FVector& Eye, const FV
 	return bHit;
 }
 
+FVector ALyudDoorBase::GetHandleLocation(const FVector& From) const
+{
+	const FTransform& T = GetActorTransform();
+	const FBox Box = GetDoorwayLocalBox();
+	const bool bPlusSide = T.InverseTransformPosition(From).X > Box.GetCenter().X;
+	return T.TransformPosition(FVector(bPlusSide ? Box.Max.X + 4.f : Box.Min.X - 4.f, Box.GetCenter().Y, Box.Min.Z + 104.f));
+}
+
 void ALyudDoorBase::SetLeavesBlockPawns(bool bBlock)
 {
 	if (bLeavesBlock == bBlock)
@@ -394,9 +412,30 @@ void ALyudDoorBase::Play(USoundBase* Sound) const
 {
 	if (Sound)
 	{
-		// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
-		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-		UGameplayStatics::PlaySoundAtLocation(this, Sound, GetPassageCenter() + FVector(0.f, 0.f, 100.f), Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f);
+		// through the soundscape: at the sliders, placed and fading with distance (played straight with no attenuation, every
+		// door any townsman opened anywhere was heard at full level, unplaced, as if at the player's ear)
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Scape->PlaySoundAt(Sound, GetPassageCenter() + FVector(0.f, 0.f, 100.f), 1.f, FMath::FRandRange(0.97f, 1.03f));
+		}
+	}
+}
+
+void ALyudDoorBase::PlayOr(USoundBase* Sound, FName Pool, float Volume) const
+{
+	if (Sound)
+	{
+		Play(Sound);
+		return;
+	}
+	if (Pool.IsNone())
+	{
+		return;
+	}
+	// (the soundscape's effects volume and sliders, its near attenuation; a pool with no takes plays nothing)
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(Pool, GetPassageCenter() + FVector(0.f, 0.f, 100.f), Volume);
 	}
 }
 
@@ -436,7 +475,7 @@ void ALyudDoorBase::Tick(float DeltaSeconds)
 		{
 			Openness = Target;
 		}
-		ApplyOpenness(Openness);
+		ApplyOpenness(DoorSwingEase(Openness));
 		if (Openness == Target)
 		{
 			// a leaf that swung open onto somebody standing beside the doorway must not start to block inside him (he
@@ -448,7 +487,7 @@ void ALyudDoorBase::Tick(float DeltaSeconds)
 			}
 			else
 			{
-				Play(ShutSound);
+				PlayOr(ShutSound, ShutPool, 0.55f);
 				OnClosed.Broadcast(this, nullptr);
 			}
 		}
@@ -707,7 +746,7 @@ void ALyudDoor::Rebuild()
 		Lay(HingeB, LeafB, HandlesB, -HingeYSign, false);
 	}
 	ApplyLooks();
-	ApplyOpenness(Openness);
+	ApplyOpenness(DoorSwingEase(Openness));
 }
 
 void ALyudDoor::ApplyLooks()
@@ -777,6 +816,28 @@ FBox ALyudDoor::GetDoorwayLocalBox() const
 		Y0 += T;
 	}
 	return FBox(FVector(-Half, Y0, 0.f), FVector(Half, Y1, InnerH));
+}
+
+FVector ALyudDoor::GetHandleLocation(const FVector& From) const
+{
+	// the lever's rose on the face toward From (Rebuild's handles: near the free edge, 104 cm up), on the leaf nearer From
+	// (both leaves of a double door have one), where the leaf stands now
+	const float T = LyudmilovskCharacter::DoorLeafThickness;
+	const bool bDouble = NumLeaves() == 2;
+	const float HingeYSign = Hinge == ELyudDoorHinge::Left ? 1.f : -1.f;
+	const bool bPlusSide = GetActorTransform().InverseTransformPosition(From).X > 0.f;
+	const float X = bPlusSide ? 3.f : -T - 3.f;
+	auto HandleOf = [this, X](const USceneComponent* HingeC, float YSign)
+	{
+		return HingeC->GetComponentTransform().TransformPosition(FVector(X, -YSign * (DoorGap + LeafW - 7.f), 104.f));
+	};
+	const FVector A = HandleOf(HingeA, bDouble ? 1.f : HingeYSign);
+	if (!bDouble)
+	{
+		return A;
+	}
+	const FVector B = HandleOf(HingeB, -1.f);
+	return FVector::DistSquared(A, From) <= FVector::DistSquared(B, From) ? A : B;
 }
 
 FBox ALyudDoor::GetSweepLocalBox() const
@@ -872,6 +933,16 @@ ALyudDoorBase* ULyudDoorSubsystem::DoorInView() const
 	FVector Eye;
 	FRotator View;
 	PC->GetPlayerViewPoint(Eye, View);
+	// asked again this frame for the same view (the next offer stepping aside for a door): the same door
+	if (ViewCacheFrame == GFrameCounter && ViewCacheDoors == Doors.Num() && ViewCachePawn.Get() == Pawn && ViewCacheEye.Equals(Eye, 0.01)
+		&& ViewCacheRot.Equals(View, 0.001))
+	{
+		// (a door destroyed since is looked for again)
+		if (ALyudDoorBase* Cached = ViewCacheDoor.Get(); Cached || ViewCacheDoor.IsExplicitlyNull())
+		{
+			return Cached;
+		}
+	}
 	const FVector Dir = View.Vector();
 	ALyudDoorBase* Best = nullptr;
 	float BestDistance = TNumericLimits<float>::Max();
@@ -884,6 +955,12 @@ ALyudDoorBase* ULyudDoorSubsystem::DoorInView() const
 			Best = D.Get();
 		}
 	}
+	ViewCacheFrame = GFrameCounter;
+	ViewCacheDoors = Doors.Num();
+	ViewCachePawn = Pawn;
+	ViewCacheEye = Eye;
+	ViewCacheRot = View;
+	ViewCacheDoor = Best;
 	return Best;
 }
 
@@ -894,7 +971,17 @@ bool ULyudDoorSubsystem::PlayerInteract()
 	{
 		return false;
 	}
-	Door->Toggle(UGameplayStatics::GetPlayerPawn(this, 0));
+	APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+	Door->Toggle(Pawn);
+	// the hand takes the handle (a locked one too: tried, and it does not give); not when it is farther than an arm, or the
+	// hand holds something (Touch refuses then)
+	if (AHeroCharacter* Hero = Cast<AHeroCharacter>(Pawn))
+	{
+		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
+		{
+			Reach->TouchToward(Door->GetHandleLocation(Hero->EyeLocation()), 0.55f, 0.5f, Door, 78.f);
+		}
+	}
 	return true;
 }
 
@@ -947,12 +1034,77 @@ void ULyudDoorSubsystem::Tick(float DeltaTime)
 			PlayerInteract();
 		}
 	}
+	UpdatePrompt(UGameplayStatics::GetPlayerController(this, 0));
 	AgentClock += DeltaTime;
 	if (AgentClock >= 0.1f)
 	{
 		UpdateAgents(AgentClock);
 		AgentClock = 0.f;
 	}
+}
+
+void ULyudDoorSubsystem::Deinitialize()
+{
+	if (PromptShown != 0)
+	{
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+		}
+		PromptShown = 0;
+	}
+	Super::Deinitialize();
+}
+
+void ULyudDoorSubsystem::UpdatePrompt(const APlayerController* PC)
+{
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (!UI)
+	{
+		return;
+	}
+	ALyudDoorBase* Door = PC ? DoorInView() : nullptr;
+	if (Door)
+	{
+		// a talk offered (somebody in front of him) or going on has the E (UsePressed gives the door none then): no door line
+		UWorld* World = GetWorld();
+		if (!TalkDirector.IsValid() && World && World->GetTimeSeconds() >= TalkLookAt)
+		{
+			TalkLookAt = World->GetTimeSeconds() + 2.0;
+			TActorIterator<ANpcTalkDirector> It(World);
+			TalkDirector = It ? *It : nullptr;
+		}
+		if (const ANpcTalkDirector* Talk = TalkDirector.Get(); Talk && Talk->IsEngaged())
+		{
+			Door = nullptr;
+		}
+	}
+	const int32 Want = !Door ? 0 : (Door->bLocked && !Door->IsOpen()) ? 3 : (Door->IsOpen() ? 2 : 1);
+	if (Want == 0)
+	{
+		if (PromptShown != 0)
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+			PromptShown = 0;
+			PromptDoor.Reset();
+		}
+		return;
+	}
+	// written when it first comes or says something else (another door, opened, shut), again once the slot is free (another
+	// line came up over ours and went: not taken back while it is up, or the two would trade the slot every frame), and after
+	// a language switch while it is ours
+	const UObject* LineOwner = UI->GetPromptOwner();
+	const bool bChanged = Want != PromptShown || PromptDoor.Get() != Door;
+	const bool bLangChanged = LineOwner == this && PromptLang != LyudText::Language();
+	if (!bChanged && LineOwner && !bLangChanged)
+	{
+		return;
+	}
+	PromptShown = Want;
+	PromptDoor = Door;
+	PromptLang = LyudText::Language();
+	static const TCHAR* const Keys[] = { TEXT(""), TEXT("ui.door.open"), TEXT("ui.door.close"), TEXT("ui.door.locked") };
+	UI->SetPrompt(this, LyudText::Get(Keys[Want]));
 }
 
 void ULyudDoorSubsystem::UpdateAgents(float DeltaTime)

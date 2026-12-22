@@ -1,4 +1,5 @@
 #include "Photo/LyudPhoto.h"
+#include "UI/LyudUIStyle.h"
 #include "LyudPlayer.h"
 
 #include "Animals/AnimalLife.h"
@@ -614,7 +615,7 @@ void ULyudPhoto::EnsureOverlay()
 		return;
 	}
 	TWeakObjectPtr<ULyudPhoto> Self(this);
-	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 15);
+	const FSlateFontInfo Font = LyudUI::Font(15);
 	Finder = SNew(SOverlay)
 		.Visibility_Lambda([Self] { return Self.IsValid() && (Self->RaiseAmount() > 0.02f || Self->InDarkroom()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 		+ SOverlay::Slot()
@@ -671,7 +672,7 @@ void ULyudPhoto::EnsureOverlay()
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
-					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 26)).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f))
+					SNew(STextBlock).Font(LyudUI::Font(26, "Bold")).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f))
 					.Text_Lambda([Self, Cache = MakeShared<LyudPhotoDetail::FFinderTextCache>()]
 					{
 						if (!Self.IsValid() || !Self->InDarkroom())
@@ -811,8 +812,14 @@ void ULyudPhoto::Tick(float DeltaTime)
 			if (Step != 0 || bLangChanged)
 			{
 				// ShowAlbumPage holds the page to what there is
+				const int32 PageWas = AlbumPage;
 				AlbumPage = FMath::Max(0, AlbumPage + Step);
 				ShowAlbumPage();
+				// the album's leaf turns over (it changed in silence; not at either end, where nothing turns)
+				if (Step != 0 && AlbumPage != PageWas)
+				{
+					PlayPhotoSound(TEXT("diary_page"), 0.6f);
+				}
 			}
 			else if (AlbumMode == 1)
 			{
@@ -903,7 +910,13 @@ void ULyudPhoto::Tick(float DeltaTime)
 	const int32 Ring = (PC->WasInputKeyJustPressed(EKeys::MouseScrollUp) ? 1 : 0) - (PC->WasInputKeyJustPressed(EKeys::MouseScrollDown) ? 1 : 0);
 	if (Ring != 0)
 	{
+		const int32 FocusWas = FocusIndex;
 		FocusIndex = FMath::Clamp(FocusIndex + Ring, 0, PhotoModel::FocusStops() - 1);
+		// the focus ring's detent under the fingers
+		if (FocusIndex != FocusWas)
+		{
+			PlayPhotoSound(TEXT("slide_click"), 0.3f);
+		}
 	}
 	if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
 	{
@@ -915,6 +928,16 @@ void ULyudPhoto::Tick(float DeltaTime)
 	}
 }
 
+void ULyudPhoto::PlayPhotoSound(FName Pool, float Volume)
+{
+	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
+	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+	if (Sound && Pawn)
+	{
+		Sound->PlayEffect(Pool, Pawn->GetPawnViewLocation(), Volume);
+	}
+}
+
 bool ULyudPhoto::Rewind()
 {
 	if (!State().Rewind())
@@ -923,6 +946,8 @@ bool ULyudPhoto::Rewind()
 		return false;
 	}
 	Say(TEXT("ui.photo.rewound"), { FStringFormatArg(State().Exposed()) });
+	// the crank winds the film back into its cassette
+	PlayPhotoSound(TEXT("reel_click"), 0.5f);
 	// the next film, if the pocket has one
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	if (Inv && Inv->Count(FilmId) > 0 && Inv->Remove(FilmId))

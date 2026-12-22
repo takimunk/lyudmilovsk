@@ -162,7 +162,7 @@ Every one of these is a stand-in, still to be replaced by the real sound:
 | `firecrackers` (ALyudFirecrackers, 2) | `sail_start_clap` | a string of firecrackers |
 | `cheer` (after the fireworks) | `sail_crowd_cheer` | a big crowd cheering on a beach |
 | `bonfire_loop` (ALyudBonfire) | `north_campfire` | a big bonfire roaring, a loop |
-| `drums_loop` (a festival phase) | `sail_fanfare` | folk drums by a stage, a loop |
+| `drums_loop` (a festival phase) | none since 2026-12-22 (a one-shot fanfare can't stand in for a loop) | folk drums by a stage, a loop |
 | `bells` (a festival phase) | `sail_bell_double` | church or festival bells |
 | `crowd_loop` (a festival phase) | `rest_room` | a square's crowd murmuring, a loop |
 | `MU_festival` (`MU_festival_1`, `_2`: the festival tune) | `rest_music` | two festival tunes, about two minutes each |
@@ -176,12 +176,16 @@ Imported nowhere but the wav is in `audio/sfx` (no generation needed, only `impo
 
 ## 3. Stand-ins (playing now; a proper sound still wanted)
 
+2026-12-22: the stand-ins that were loops for one-shot acts are gone (a loop played by `PlayEffect` has nothing to stop
+it), and the ids that reach the soundscape with no imported asset have C++ table lines: docs/audits/silent_sounds_1222.md.
+`silent_sounds_audit.py --strict` now fails on a stand-in of the wrong kind.
+
 `tools/city/content/talk.json` `sound_alias` points these at the nearest sound there is. Worth making properly, roughly
 in order of how often they are heard:
 
 | id | stand-in | the sound wanted |
 |---|---|---|
-| `wind_soft` (53 acts) | `sail_flag_light` | a soft breeze at a high window or a viewpoint |
+| `wind_soft` (69 acts) | none since 2026-12-22 (`sail_flag_light` is a loop) | a soft breeze at a high window or a viewpoint, a one-shot |
 | `sheets_rustle` (31) | `sail_sail_roll` | bedsheets and a blanket turned back |
 | `stamp_thump` (25) | `sail_rudder_knock` | a rubber stamp pressed on paper on a wooden counter |
 | `scale_clunk` (20) | `rest_tray` | a shop or clinic scale's pan and weights settling |
@@ -191,27 +195,28 @@ in order of how often they are heard:
 | `clock_tick` (14, and the `clock_room` tone's loop) | `sail_stopwatch` | a wall clock ticking once a second (the stopwatch ticks five times a second) |
 | `ball_bounce` (13, and the `sport_hall` tone) | `sail_bump_plastic` | a basketball bounced on a hall floor |
 | `wood_creak` (12) | `sail_mast_creak` | a wardrobe door or a stair creaking |
-| `waltz` (9), `dance_square` (2), `brass_band` (1) | `rest_music` | a waltz on an old record; a brass band on the promenade |
+| `waltz` (9), `dance_square` (2) | none since 2026-12-22 (`rest_music` is a loop) | a waltz on an old record, a few bars |
+| `brass_band` (1) | `sail_fanfare` | a brass band on the promenade |
 | `morse_beep` (9) | `radio_pips` | a morse key keying a tone |
 | `sack_rustle` (9) | `food_wrap` | a flour sack rustled and set down |
-| `wheel_hum` (9), `bike_whirr` (8) | `freewheel` | a wheel or a potter's wheel spinning; an exercise bike pedalled |
+| `wheel_hum` (13), `bike_whirr` (9) | none since 2026-12-22 (`freewheel` is a loop) | a wheel or a potter's wheel spinning; an exercise bike pedalled |
 | `ring_clink` (8) | `rest_clink` | a rope ring landing on a peg |
-| `tv_hiss` (7), `tape_hiss` (1) | `radio_static` | an old valve TV's hiss; a reel tape running |
+| `tv_hiss` (7), `tape_hiss` (2) | none since 2026-12-22 (`radio_static` is a loop) | an old valve TV's hiss; a reel tape running |
 | `paper_tear` (7) | `food_wrap` | a ticket or a lottery strip torn off |
-| `tap_water` (6) | `sail_hose` | a tap run into a sink |
+| `tap_water` (6) | `rest_pour` (was the `sail_hose` loop) | a tap run into a sink |
 | `steam_hiss` (6) | `banya_ladle` | steam from an oven or a hot towel |
 | `water_sip` (6) | `food_swallow` | a sip from a fountain or a cup |
 | `mat_thud` (5) | `sail_bump_wood` | landing on a gym mat |
-| `school_bell` (5) | `xing_bell` | a school's electric bell |
+| `school_bell` (5) | `sail_bell_double` (was the `xing_bell` loop) | a school's electric bell |
 | `mic_feedback` (4) | `sail_megaphone_squeal` | a microphone's squeal |
 | `slide_click` (4) | `sail_cleat_snap` | a slide projector's carousel advancing |
 | `air_rifle` (3) | `sail_start_clap` | a fairground air rifle's crack and the tin target's ping |
 | `billiard_click` (3) | `rest_clink` | billiard balls clicking |
-| `washer_hum` (3) | `vending_hum` | a washing machine churning |
+| `washer_hum` (4), `fridge_hum` (4) | none since 2026-12-22 (`vending_hum` is a loop) | a washing machine churning; a fridge's compressor |
 | `train_clack` (2) | `joint` | a toy train on its track |
 | `ticket_punch` (2) | `sail_cleat_snap` | see section 2 (the C++ table has the same stand-in) |
-| `dryer_hum` (1) | `lift_hum` | a salon hood dryer |
-| `bicycle_bell`, `dart_thud`, `fire_crackle`, `stage_curtain`, `brush_stroke`, `scoop`, `sea_evening`, `tea_pour`, `whistle_short` (1 or 2 each) | `lift_ding`, `sail_rudder_knock`, `north_campfire`, `sail_sail_roll`, `venik_swish`, `snow_scoop`, `sail_wave_slap_small`, `rest_pour`, `sail_whistle_short` | as named |
+| `dryer_hum` (1) | none since 2026-12-22 (`lift_hum` is a loop) | a salon hood dryer |
+| `bicycle_bell`, `dart_thud`, `fire_crackle`, `stage_curtain`, `brush_stroke`, `scoop`, `sea_evening`, `tea_pour`, `whistle_short` (1 or 2 each) | `lift_ding`, `sail_rudder_knock`, none (was the `north_campfire` loop), `sail_sail_roll`, `venik_swish`, `rest_clink`, `sail_wave_slap_small`, `rest_pour`, `sail_whistle_short` | as named |
 
 ## 4. Named but not used anywhere now
 

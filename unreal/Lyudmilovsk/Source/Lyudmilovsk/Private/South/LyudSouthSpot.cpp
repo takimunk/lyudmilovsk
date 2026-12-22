@@ -174,7 +174,7 @@ bool ALyudSouthSpot::Use(AHeroCharacter* H)
 		}
 		if (APlayerController* PC = Cast<APlayerController>(H->GetController()))
 		{
-			PC->SetControlRotation(FRotator(-5.0, GetActorRotation().Yaw, 0.0));
+			UseLook.Start(PC, FRotator(-5.0, GetActorRotation().Yaw, 0.0));
 		}
 	}
 	else
@@ -187,7 +187,7 @@ bool ALyudSouthSpot::Use(AHeroCharacter* H)
 		Screen->HoldViewer(this);
 		if (APlayerController* PC = Cast<APlayerController>(H->GetController()))
 		{
-			PC->SetControlRotation(FRotator(-3.0, GetActorRotation().Yaw, 0.0));
+			UseLook.Start(PC, FRotator(-3.0, GetActorRotation().Yaw, 0.0), 0.35f);
 		}
 	}
 	User = H;
@@ -204,6 +204,7 @@ void ALyudSouthSpot::Leave()
 		return;
 	}
 	bUsing = false;
+	UseLook.Stop();
 	AHeroCharacter* H = User.Get();
 	User.Reset();
 	if (IsSeat())
@@ -251,6 +252,7 @@ void ALyudSouthSpot::Tick(float DeltaTime)
 			if (IsSeat())
 			{
 				bUsing = false;
+				UseLook.Stop();
 				User.Reset();
 				SetPrompt(0);
 				UE_LOG(LogTemp, Display, TEXT("SOUTH seat: left (got up himself)"));
@@ -261,6 +263,7 @@ void ALyudSouthSpot::Tick(float DeltaTime)
 			}
 			return;
 		}
+		UseLook.Tick(DeltaTime);
 		SetPrompt(bScreen ? 0 : 2);
 		if (!bScreen && ANpcTalkDirector::UsePressed(PC, true))
 		{

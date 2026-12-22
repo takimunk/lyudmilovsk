@@ -9,6 +9,7 @@
 #include "LyudGarden.generated.h"
 
 class AActor;
+class AHeroCharacter;
 class ANpcBody;
 class AProceduralPlant;
 class APlayerController;
@@ -113,6 +114,11 @@ private:
 	void TickSow(APlayerController* PC);
 	void CloseSow();
 	void Toast(const FText& Text) const;
+	/** A job done at the bed, the barrel or the scales, heard at the hero's hands (Pool: a soundscape pool with real takes);
+	 *  bBend: he bends down to it for a moment (Tick lets him up again). */
+	void Work(FName Pool, float Volume, bool bBend);
+	double BendUntil = -1.0;
+	TWeakObjectPtr<AHeroCharacter> Bender;
 	void Note(const FString& Key, const TArray<FString>& Args = TArray<FString>()) const;
 
 	// the neighbour, the jam, the market

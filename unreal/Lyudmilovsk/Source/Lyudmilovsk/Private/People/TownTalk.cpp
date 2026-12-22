@@ -1,4 +1,5 @@
 #include "People/TownTalk.h"
+#include "UI/LyudUIStyle.h"
 #include "LyudStr.h"
 #include "LyudSlate.h"
 
@@ -89,8 +90,8 @@ namespace TownTalkLocal
 	constexpr float WrapWidth = 290.f;
 	constexpr float WrapWidthCJK = 270.f;
 
-	FSlateFontInfo BubbleFont() { return FCoreStyle::GetDefaultFontStyle("Regular", 13); }
-	FSlateFontInfo BubbleNameFont() { return FCoreStyle::GetDefaultFontStyle("Bold", 10); }
+	FSlateFontInfo BubbleFont() { return LyudUI::Font(13); }
+	FSlateFontInfo BubbleNameFont() { return LyudUI::Font(10, "Bold"); }
 
 	/** Splits a line into rows that fit the bubble: by words, or for Japanese by characters, never starting a row with a
 	 *  closing mark (kinsoku). Done once when the line goes up. */

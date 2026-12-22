@@ -1,4 +1,5 @@
 #include "City/SLyudCityPage.h"
+#include "UI/SLyudFade.h"
 
 #include "UI/LyudUIStyle.h"
 #include "Widgets/Layout/SBorder.h"
@@ -25,22 +26,29 @@ void SLyudCityPage::Construct(const FArguments&)
 		[
 			SAssignNew(WidthBox, SBox).WidthOverride(640.f)
 			[
-				SAssignNew(Frame, SBorder)
-				.BorderImage(LyudUI::PanelBrush())
-				.Padding(FMargin(26.f, 18.f))
+				SNew(SLyudFade).Duration(0.18f).Offset(FVector2f(0.f, 10.f))
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+					SAssignNew(Frame, SBorder)
+					.BorderImage(LyudUI::PanelBrush())
+					.Padding(FMargin(26.f, 18.f))
 					[
-						SAssignNew(TitleText, STextBlock).Font(LyudUI::Font(18, "Bold")).ColorAndOpacity(LyudUI::Text)
-					]
-					+ SVerticalBox::Slot().AutoHeight()
-					[
-						SAssignNew(BodyText, STextBlock).Font(LyudUI::Font(16)).ColorAndOpacity(LyudUI::Body).AutoWrapText(true)
-					]
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(FMargin(0.f, 12.f, 0.f, 0.f))
-					[
-						SAssignNew(KeysText, STextBlock).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Dim)
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+						[
+							SAssignNew(TitleText, STextBlock).Font(LyudUI::Font(18, "Bold")).ColorAndOpacity(LyudUI::Text)
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							// a new page or subtitle fades in on its own (the frame stays)
+							SAssignNew(BodyFade, SLyudFade).Duration(0.16f).Offset(FVector2f(0.f, 4.f)).PlayOnConstruct(false)
+							[
+								SAssignNew(BodyText, STextBlock).Font(LyudUI::Font(16)).ColorAndOpacity(LyudUI::Body).AutoWrapText(true)
+							]
+						]
+						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(FMargin(0.f, 12.f, 0.f, 0.f))
+						[
+							SAssignNew(KeysText, STextBlock).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Dim)
+						]
 					]
 				]
 			]
@@ -52,7 +60,16 @@ void SLyudCityPage::SetPage(const FText& Title, const FText& Body, const FText& 
 {
 	TitleText->SetText(Title);
 	TitleText->SetVisibility(Title.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible);
-	BodyText->SetText(Body);
+	// (handed the same page again: no new fade, no new layout)
+	if (!BodyText->GetText().ToString().Equals(Body.ToString(), ESearchCase::CaseSensitive))
+	{
+		const bool bFirst = BodyText->GetText().IsEmpty();
+		BodyText->SetText(Body);
+		if (!bFirst && BodyFade)
+		{
+			BodyFade->Restart();
+		}
+	}
 	KeysText->SetText(Keys);
 }
 

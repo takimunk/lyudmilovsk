@@ -627,7 +627,7 @@ Any act with `"window": 0.1..1` (how wide: a vent 0.3, a casement 0.5, a balcony
 shut one runs the act as usual (a look-out act keeps its lines and minutes: `city.act.window_look.prompt`, «открыть окно и
 выглянуть») and opens it; E on an open one shuts it at once (the prompt says `city.act.window.shut_prompt`). The prompt
 line says how it feels by the weather and the hour (`city.window.<open|shut>.<rain|snow|fog|cold|warm|night|day>`,
-`FModel::WindowNote`), with the sound `rest_door`. While a window of this visit is open, the soundscape hears the widest one
+`FModel::WindowNote`), with a latch (`sail_cleat_snap`) opening and the sash's knock (`sail_bump_wood`) shutting. While a window of this visit is open, the soundscape hears the widest one
 (`ULyudSoundscapeSubsystem::SetOpenAir`): its indoor/outdoor mix leans toward the outside by up to 0.35 (the wind, the
 sea, the rain and the birds come in less muffled, the room tone goes quieter), never far enough to change the music's mood.
 The windows shut behind him when he walks into another plot or starts over (`FModel::ShutWindows`, like the switches'
@@ -722,6 +722,14 @@ What is a real pose and what is a stand-in:
   where his capsule fits (`ECC_Pawn`) with floor under it within 40 cm of the seat's; in front when none does. Seated, the
   view is held within a cone about the seat's facing (`APlayerCameraManager::ViewYawMin/Max`; half-angle the thing's
   `cone` prop 30..170, default 110: `FModel::LookCone`), let go on every way up. Any step (or Space) stands him up.
+  Sitting down is eased, not a jump: the body goes from where he stood onto the cushion and turns to face out over 0.45 s
+  (`AHeroCharacter::SitOn`/`KeepSeated`, a seat farther than 2.2 m is still taken at once), the view turns onto the seat's
+  facing over 0.5 s and the cone is set once it is there (`TickSitView`); getting up, the view follows the body off the
+  seat over 0.35 s (`CalcCamera`). A chair knocks (`sail_bump_wood`), a bed, sofa or armchair rustles (`sheets_rustle`).
+* **The hand.** Using a thing standing (a switch, a latch, a tap, a wardrobe, a mailbox, a photo, a lift's door...) sends
+  the right hand to it and back (`TouchThing`: `UHeroReachComponent::TouchToward`, only within an arm and with the hand
+  free; not for seats, games, shows, counters he talks across or console runs). E runs the thing only while its own line is
+  the one showing (`PromptAllows`), and nothing of the town's is offered on a ladder.
 * **Lying is a camera stand-in** (the hero has no lying pose; the townsfolk's lying clips are on another skeleton): he sits
   on the bed's edge, hidden, and the view settles over 1.6 s (ease in-out) onto a pooled camera at the pillow, looking toward
   the nearest window view of the room (a thing of the plot with `topic=view` within 6 m, 1 m under to 2.5 m over the bed:

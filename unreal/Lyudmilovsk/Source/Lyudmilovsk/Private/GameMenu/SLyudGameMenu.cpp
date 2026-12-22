@@ -10,6 +10,7 @@
 #include "UI/LyudGraphics.h"
 #include "UI/LyudSettings.h"
 #include "UI/LyudUIText.h"
+#include "UI/SLyudFade.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
@@ -19,6 +20,7 @@
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/SNullWidget.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Widgets/Text/STextBlock.h"
 #include "World/LyudFrontEnd.h"
@@ -56,19 +58,14 @@ namespace LyudMenuText
 
 namespace LyudMenuStyle
 {
-	// Warm lamp light on dark painted metal, like the corridor.
-	static const FLinearColor Text(1.f, 0.78f, 0.47f);
-	static const FLinearColor Dim(0.62f, 0.5f, 0.36f);
-	static const FLinearColor Shade(0.f, 0.f, 0.f, 0.72f);
-	static const FLinearColor Panel(0.035f, 0.03f, 0.025f, 0.96f);
+	// the game's palette (LyudUI): warm lamp light on dark painted metal, like the corridor
+	static const FLinearColor& Text = LyudUI::Text;
+	static const FLinearColor& Dim = LyudUI::Dim;
 
+	/** LyudUI's button, roomier: the menu's items are the screen's only content. */
 	static const FButtonStyle& Button()
 	{
-		static const FButtonStyle Style = FButtonStyle()
-			.SetNormal(FSlateRoundedBoxBrush(FLinearColor(0.09f, 0.075f, 0.06f), 3.f, FLinearColor(0.3f, 0.22f, 0.13f), 1.f))
-			.SetHovered(FSlateRoundedBoxBrush(FLinearColor(0.22f, 0.15f, 0.07f), 3.f, Text, 1.f))
-			.SetPressed(FSlateRoundedBoxBrush(FLinearColor(0.32f, 0.21f, 0.09f), 3.f, Text, 1.f))
-			.SetDisabled(FSlateRoundedBoxBrush(FLinearColor(0.05f, 0.045f, 0.04f), 3.f))
+		static const FButtonStyle Style = FButtonStyle(LyudUI::Button())
 			.SetNormalPadding(FMargin(18.f, 9.f))
 			.SetPressedPadding(FMargin(18.f, 10.f, 18.f, 8.f));
 		return Style;
@@ -77,24 +74,101 @@ namespace LyudMenuStyle
 	/** The small arrow buttons of a row of choices. */
 	static const FButtonStyle& Arrow()
 	{
-		static const FButtonStyle Style = FButtonStyle(Button())
+		static const FButtonStyle Style = FButtonStyle(LyudUI::Button())
 			.SetNormalPadding(FMargin(9.f, 3.f))
 			.SetPressedPadding(FMargin(9.f, 4.f, 9.f, 2.f));
 		return Style;
 	}
 
+	/** Darker than LyudUI's shade: nothing under the menu needs reading. */
 	static const FSlateBrush* ShadeBrush()
 	{
-		static const FSlateColorBrush Brush(Shade);
+		static const FSlateColorBrush Brush(FLinearColor(0.f, 0.f, 0.f, 0.72f));
 		return &Brush;
 	}
 
 	static const FSlateBrush* PanelBrush()
 	{
-		static const FSlateRoundedBoxBrush Brush(Panel, 6.f, FLinearColor(0.35f, 0.25f, 0.14f), 1.f);
-		return &Brush;
+		return LyudUI::PanelBrush();
 	}
 }
+
+// named: unity builds merge the anonymous namespaces of neighbouring files
+namespace LyudMenuFocus
+{
+	/** Keyboard or gamepad focus (a click's focus is not ringed: the hover shows where the mouse is). */
+	bool ShowsRing(const SWidget& W)
+	{
+		const TOptional<EFocusCause> Cause = W.HasAnyUserFocus();
+		return Cause.IsSet() && Cause.GetValue() != EFocusCause::Mouse;
+	}
+
+	/** Frames Inner with the focus ring while it has keyboard or gamepad focus (the frame's room is always kept). */
+	TSharedRef<SWidget> Ring(const TSharedRef<SWidget>& Inner)
+	{
+		const TWeakPtr<SWidget> Weak = Inner;
+		return SNew(SBorder)
+			.Padding(3.f)
+			.BorderImage_Lambda([Weak]
+			{
+				const TSharedPtr<SWidget> Pinned = Weak.Pin();
+				return Pinned && ShowsRing(*Pinned) ? LyudUI::FocusRingBrush() : LyudUI::NoBrush();
+			})
+			[
+				Inner
+			];
+	}
+}
+
+/** A row of choices as one focusable item: left and right (arrows, d-pad, stick) step its value, Enter or A steps it
+ *  on; the arrow buttons inside stay for the mouse. */
+class SLyudMenuCycler : public SCompoundWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SLyudMenuCycler) {}
+		SLATE_DEFAULT_SLOT(FArguments, Content)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& InArgs, TFunction<void(int32)> InStep)
+	{
+		StepBy = MoveTemp(InStep);
+		ChildSlot
+		[
+			SNew(SBorder)
+			.Padding(FMargin(6.f, 2.f))
+			.BorderImage_Lambda([this] { return LyudMenuFocus::ShowsRing(*this) ? LyudUI::FocusRingBrush() : LyudUI::NoBrush(); })
+			[
+				InArgs._Content.Widget
+			]
+		];
+	}
+
+	virtual bool SupportsKeyboardFocus() const override { return true; }
+
+	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override
+	{
+		const FKey Pressed = InKeyEvent.GetKey();
+		int32 Dir = 0;
+		if (Pressed == EKeys::Left || Pressed == EKeys::Gamepad_DPad_Left || Pressed == EKeys::Gamepad_LeftStick_Left)
+		{
+			Dir = -1;
+		}
+		else if (Pressed == EKeys::Right || Pressed == EKeys::Gamepad_DPad_Right || Pressed == EKeys::Gamepad_LeftStick_Right
+			|| Pressed == EKeys::Enter || Pressed == EKeys::SpaceBar || Pressed == EKeys::Gamepad_FaceButton_Bottom)
+		{
+			Dir = 1;
+		}
+		if (Dir != 0 && StepBy)
+		{
+			StepBy(Dir);
+			return FReply::Handled();
+		}
+		return SCompoundWidget::OnKeyDown(MyGeometry, InKeyEvent);
+	}
+
+private:
+	TFunction<void(int32)> StepBy;
+};
 
 static FText GameTimeText(double Seconds)
 {
@@ -117,49 +191,83 @@ void SLyudGameMenu::BuildContent()
 {
 	using namespace LyudMenuStyle;
 	BuiltLanguage = LyudText::Language();
+	// the pages one after another (each takes its items into its own focus order)
+	TSharedRef<SWidget> Pages[6] = { SNullWidget::NullWidget, SNullWidget::NullWidget, SNullWidget::NullWidget,
+		SNullWidget::NullWidget, SNullWidget::NullWidget, SNullWidget::NullWidget };
+	for (int32 I = 0; I < 6; ++I)
+	{
+		FocusOrder[I].Reset();
+		LastFocus[I].Reset();
+		BuildingScreen = static_cast<EScreen>(I);
+		switch (BuildingScreen)
+		{
+		case EScreen::Main: Pages[I] = MakeMain(); break;
+		case EScreen::Pause: Pages[I] = MakePause(); break;
+		case EScreen::Save: Pages[I] = MakeSave(); break;
+		case EScreen::Load: Pages[I] = MakeLoad(); break;
+		case EScreen::Settings: Pages[I] = MakeSettings(); break;
+		case EScreen::Graphics: Pages[I] = MakeGraphics(); break;
+		}
+	}
 	ChildSlot
 	[
-		SNew(SBorder)
-		.BorderImage(LyudMenuStyle::ShadeBrush())
-		.HAlign(HAlign_Center)
-		.VAlign(VAlign_Center)
-		.Padding(16.f)
+		SAssignNew(RootFade, SLyudFade).Duration(0.2f).Offset(FVector2f(0.f, 0.f))
 		[
-			SNew(SBox)
-			.WidthOverride(560.f)
-			.MaxDesiredHeight(640.f)
+			SNew(SBorder)
+			.BorderImage(LyudMenuStyle::ShadeBrush())
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			.Padding(16.f)
 			[
-				SNew(SBorder)
-				.BorderImage(LyudMenuStyle::PanelBrush())
-				.Padding(FMargin(32.f, 26.f))
+				SNew(SBox)
+				.WidthOverride(580.f)
+				.MaxDesiredHeight(660.f)
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 18.f)
+					SNew(SBorder)
+					.BorderImage(LyudMenuStyle::PanelBrush())
+					.Padding(FMargin(32.f, 26.f))
 					[
-						SNew(STextBlock)
-						.Text(LyudText::Get(TEXT("ui.menu.title")))
-						.Font(LyudUI::Font(30, "Bold"))
-						.ColorAndOpacity(LyudMenuStyle::Text)
-						.Justification(ETextJustify::Center)
-					]
-					+ SVerticalBox::Slot().FillHeight(1.f)
-					[
-						SAssignNew(Switcher, SWidgetSwitcher)
-						+ SWidgetSwitcher::Slot()[MakeMain()]
-						+ SWidgetSwitcher::Slot()[MakePause()]
-						+ SWidgetSwitcher::Slot()[MakeSave()]
-						+ SWidgetSwitcher::Slot()[MakeLoad()]
-						+ SWidgetSwitcher::Slot()[MakeSettings()]
-						+ SWidgetSwitcher::Slot()[MakeGraphics()]
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 14.f, 0.f, 0.f)
-					[
-						SNew(STextBlock)
-						.Text_Lambda([this] { return Status; })
-						.Font(LyudUI::Font(14))
-						.ColorAndOpacity(LyudMenuStyle::Dim)
-						.Justification(ETextJustify::Center)
-						.AutoWrapText(true)
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
+						[
+							SNew(STextBlock)
+							.Text(LyudText::Get(TEXT("ui.menu.title")))
+							.Font(LyudUI::Font(30, "Bold"))
+							.ColorAndOpacity(LyudMenuStyle::Text)
+							.ShadowOffset(FVector2D(0.f, 2.f))
+							.ShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.6f))
+							.Justification(ETextJustify::Center)
+						]
+						// a short warm rule under the title
+						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 0.f, 0.f, 16.f)
+						[
+							SNew(SBox).WidthOverride(96.f).HeightOverride(2.f)
+							[
+								SNew(SBorder).BorderImage(LyudUI::RoundBrush()).BorderBackgroundColor(FLinearColor(1.f, 0.78f, 0.47f, 0.45f))
+							]
+						]
+						+ SVerticalBox::Slot().FillHeight(1.f)
+						[
+							SAssignNew(PageFade, SLyudFade).Duration(0.14f).Offset(FVector2f(0.f, 6.f))
+							[
+								SAssignNew(Switcher, SWidgetSwitcher)
+								+ SWidgetSwitcher::Slot()[Pages[0]]
+								+ SWidgetSwitcher::Slot()[Pages[1]]
+								+ SWidgetSwitcher::Slot()[Pages[2]]
+								+ SWidgetSwitcher::Slot()[Pages[3]]
+								+ SWidgetSwitcher::Slot()[Pages[4]]
+								+ SWidgetSwitcher::Slot()[Pages[5]]
+							]
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 14.f, 0.f, 0.f)
+						[
+							SNew(STextBlock)
+							.Text_Lambda([this] { return Status; })
+							.Font(LyudUI::Font(14))
+							.ColorAndOpacity(LyudMenuStyle::Dim)
+							.Justification(ETextJustify::Center)
+							.AutoWrapText(true)
+						]
 					]
 				]
 			]
@@ -182,20 +290,27 @@ FString SLyudGameMenu::DefaultTitle() const
 	return LyudText::Get(TEXT("ui.menu.default_title"), { FStringFormatArg(FDateTime::Now().ToString(TEXT("%d.%m %H:%M"))) }).ToString();
 }
 
+TSharedRef<SWidget> SLyudGameMenu::Focusable(const TSharedRef<SWidget>& W, TAttribute<EVisibility> Visible)
+{
+	FocusOrder[static_cast<int32>(BuildingScreen)].Add({ W, MoveTemp(Visible) });
+	return LyudMenuFocus::Ring(W);
+}
+
 TSharedRef<SWidget> SLyudGameMenu::MakeButton(const FText& Label, TFunction<void()> OnClick, TAttribute<EVisibility> Visible)
 {
 	using namespace LyudMenuStyle;
+	TSharedRef<SButton> Item = SNew(SButton)
+		.ButtonStyle(&LyudMenuStyle::Button())
+		.HAlign(HAlign_Center)
+		.OnClicked_Lambda([OnClick] { OnClick(); return FReply::Handled(); })
+		[
+			SNew(STextBlock).Text(Label).Font(LyudUI::Font(20)).ColorAndOpacity(LyudMenuStyle::Text)
+		];
 	return SNew(SBox)
-		.Padding(0.f, 5.f)
+		.Padding(0.f, 2.f)
 		.Visibility(Visible)
 		[
-			SNew(SButton)
-			.ButtonStyle(&LyudMenuStyle::Button())
-			.HAlign(HAlign_Center)
-			.OnClicked_Lambda([OnClick] { OnClick(); return FReply::Handled(); })
-			[
-				SNew(STextBlock).Text(Label).Font(LyudUI::Font(20)).ColorAndOpacity(LyudMenuStyle::Text)
-			]
+			Focusable(Item, Visible)
 		];
 }
 
@@ -266,6 +381,20 @@ namespace LyudSettingsPage
 		const int32 Percent = FMath::RoundToInt(Share * 100.f);
 		return Percent > 0 ? LyudText::Get(TEXT("ui.gfx.percent"), { FStringFormatArg(Percent) }) : LyudText::Get(TEXT("ui.gfx.off"));
 	}
+
+	/** A volume's slider, applied and stored as it moves; with focus, left and right step it by 5% (no "press A first"). */
+	TSharedRef<SWidget> VolumeSlider(TWeakObjectPtr<ULyudGameMenuSubsystem> Menu, LyudSettings::EVolume Which)
+	{
+		TSharedRef<SSlider> Slider = SNew(SSlider)
+			.Value_Lambda([Which] { return LyudSettings::Volume(Which); })
+			.SliderBarColor(LyudUI::Dim)
+			.SliderHandleColor(LyudUI::Text)
+			.OnValueChanged_Lambda([Menu, Which](float V) { LyudSettings::SetVolume(Menu.IsValid() ? Menu->GetWorld() : nullptr, Which, V); })
+			.OnMouseCaptureEnd_Lambda([] { LyudSettings::FlushStored(); });
+		Slider->SetStepSize(0.05f);
+		Slider->SetRequiresControllerLock(false);
+		return Slider;
+	}
 }
 
 TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
@@ -278,9 +407,9 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 	{
 		const FString L = Lang;
 		const bool bOn = LyudText::Language() == L;
-		Langs->AddSlot().FillWidth(1.f).Padding(4.f, 0.f)
+		Langs->AddSlot().FillWidth(1.f).Padding(1.f, 0.f)
 		[
-			SNew(SButton)
+			Focusable(SNew(SButton)
 			.ButtonStyle(&LyudMenuStyle::Button())
 			.HAlign(HAlign_Center)
 			.OnClicked_Lambda([this, L]
@@ -293,7 +422,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			})
 			[
 				SNew(STextBlock).Text(LyudText::Get(TEXT("ui.settings.lang.") + L)).Font(LyudUI::Font(18, bOn ? "Bold" : "Regular")).ColorAndOpacity(bOn ? LyudMenuStyle::Text : LyudMenuStyle::Dim)
-			]
+			])
 		];
 	}
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox)
@@ -318,12 +447,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			]
 			+ SHorizontalBox::Slot().FillWidth(0.46f).VAlign(VAlign_Center)
 			[
-				SNew(SSlider)
-				.Value_Lambda([Which] { return LyudSettings::Volume(Which); })
-				.SliderBarColor(LyudMenuStyle::Dim)
-				.SliderHandleColor(LyudMenuStyle::Text)
-				.OnValueChanged_Lambda([O, Which](float V) { LyudSettings::SetVolume(O.IsValid() ? O->GetWorld() : nullptr, Which, V); })
-				.OnMouseCaptureEnd_Lambda([] { LyudSettings::FlushStored(); })
+				Focusable(LyudSettingsPage::VolumeSlider(O, Which))
 			]
 			+ SHorizontalBox::Slot().FillWidth(0.12f).VAlign(VAlign_Center)
 			[
@@ -340,39 +464,39 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 	// the HUD on or off
 	Box->AddSlot().AutoHeight().Padding(0.f, 12.f, 0.f, 0.f)
 	[
-		SNew(SButton)
+		Focusable(SNew(SButton)
 		.ButtonStyle(&LyudMenuStyle::Button())
 		.HAlign(HAlign_Center)
 		.OnClicked_Lambda([] { LyudSettings::SetHudShown(!LyudSettings::HudShown()); return FReply::Handled(); })
 		[
 			SNew(STextBlock).Font(LyudUI::Font(18)).ColorAndOpacity(LyudMenuStyle::Text)
 			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::HudShown() ? TEXT("ui.settings.hud_on") : TEXT("ui.settings.hud_off")); })
-		]
+		])
 	];
 	// the sun's glare, blinks and afterimages on or off (flashes)
 	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
 	[
-		SNew(SButton)
+		Focusable(SNew(SButton)
 		.ButtonStyle(&LyudMenuStyle::Button())
 		.HAlign(HAlign_Center)
 		.OnClicked_Lambda([] { LyudSettings::SetSunGlareOn(!LyudSettings::SunGlareOn()); return FReply::Handled(); })
 		[
 			SNew(STextBlock).Font(LyudUI::Font(18)).ColorAndOpacity(LyudMenuStyle::Text)
 			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::SunGlareOn() ? TEXT("ui.settings.sun_glare_on") : TEXT("ui.settings.sun_glare_off")); })
-		]
+		])
 	];
 #if PLATFORM_MAC
 	// flying as a bird: AirPods' head tilt banks the bird (the tracker is a small Mac app, FHeadTracker)
 	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
 	[
-		SNew(SButton)
+		Focusable(SNew(SButton)
 		.ButtonStyle(&LyudMenuStyle::Button())
 		.HAlign(HAlign_Center)
 		.OnClicked_Lambda([] { LyudSettings::SetHeadSteerOn(!LyudSettings::HeadSteerOn()); return FReply::Handled(); })
 		[
 			SNew(STextBlock).Font(LyudUI::Font(18)).ColorAndOpacity(LyudMenuStyle::Text)
 			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::HeadSteerOn() ? TEXT("ui.settings.head_steer_on") : TEXT("ui.settings.head_steer_off")); })
-		]
+		])
 	];
 #endif
 
@@ -438,17 +562,17 @@ TSharedRef<SWidget> SLyudGameMenu::MakeCycler(const FText& Label, TFunction<int3
 	using namespace LyudMenuStyle;
 	auto ArrowButton = [Step](const TCHAR* Key, int32 Dir) -> TSharedRef<SWidget>
 	{
+		// for the mouse: the keys and the d-pad step the row itself
 		return SNew(SButton)
 			.ButtonStyle(&Arrow())
 			.VAlign(VAlign_Center)
+			.IsFocusable(false)
 			.OnClicked_Lambda([Step, Dir] { Step(Dir); return FReply::Handled(); })
 			[
 				SNew(STextBlock).Text(LyudText::Get(Key)).Font(LyudUI::Font(15, "Bold")).ColorAndOpacity(LyudMenuStyle::Text)
 			];
 	};
-	return SNew(SBox)
-		.Padding(0.f, 2.f)
-		.Visibility(Visible)
+	TSharedRef<SLyudMenuCycler> Row = SNew(SLyudMenuCycler, Step)
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(0.5f).VAlign(VAlign_Center)
@@ -458,10 +582,18 @@ TSharedRef<SWidget> SLyudGameMenu::MakeCycler(const FText& Label, TFunction<int3
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ArrowButton(TEXT("ui.gfx.prev"), -1)]
 			+ SHorizontalBox::Slot().FillWidth(0.5f).VAlign(VAlign_Center).Padding(6.f, 0.f)
 			[
-				SNew(STextBlock).Font(LyudUI::Font(15)).ColorAndOpacity(LyudMenuStyle::Text).Justification(ETextJustify::Center)
+				// (wraps too: some values are long in Russian and Japanese)
+				SNew(STextBlock).Font(LyudUI::Font(15)).ColorAndOpacity(LyudUI::Bright).Justification(ETextJustify::Center).AutoWrapText(true)
 				.Text_Lambda([State, Value, Memo = MakeShared<LyudMenuText::TMemo<int32>>()] { return Memo->Get(State(), Value); })
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ArrowButton(TEXT("ui.gfx.next"), 1)]
+		];
+	FocusOrder[static_cast<int32>(BuildingScreen)].Add({ Row, Visible });
+	return SNew(SBox)
+		.Padding(0.f, 1.f)
+		.Visibility(Visible)
+		[
+			Row
 		];
 }
 
@@ -829,6 +961,7 @@ void SLyudGameMenu::RebuildSlots()
 	using namespace LyudMenuStyle;
 	const TArray<FLyudSlotInfo> Slots = Saves() ? Saves()->GetSlots() : TArray<FLyudSlotInfo>();
 
+	FirstLoadSlot.Reset();
 	for (const bool bSaving : { true, false })
 	{
 		TSharedPtr<SVerticalBox> List = bSaving ? SaveList : LoadList;
@@ -844,12 +977,7 @@ void SLyudGameMenu::RebuildSlots()
 		{
 			const FString Slot = Info.Slot;
 			const FString Title = Info.Title;
-			List->AddSlot().AutoHeight().Padding(0.f, 4.f)
-			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().FillWidth(1.f)
-				[
-					SNew(SButton)
+			TSharedRef<SButton> SlotButton = SNew(SButton)
 					.ButtonStyle(&LyudMenuStyle::Button())
 					.OnClicked_Lambda([this, Slot, Title, bSaving]
 					{
@@ -872,11 +1000,21 @@ void SLyudGameMenu::RebuildSlots()
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Title)).Font(LyudUI::Font(18)).ColorAndOpacity(LyudMenuStyle::Text)]
 						+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(SlotSubtitle(Info)).Font(LyudUI::Font(13)).ColorAndOpacity(LyudMenuStyle::Dim)]
-					]
-				]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(8.f, 0.f, 0.f, 0.f)
+					];
+			if (!bSaving && !FirstLoadSlot.IsValid())
+			{
+				FirstLoadSlot = SlotButton;
+			}
+			List->AddSlot().AutoHeight().Padding(0.f, 2.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f)
 				[
-					SNew(SButton)
+					LyudMenuFocus::Ring(SlotButton)
+				]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(5.f, 0.f, 0.f, 0.f)
+				[
+					LyudMenuFocus::Ring(SNew(SButton)
 					.ButtonStyle(&LyudMenuStyle::Button())
 					.VAlign(VAlign_Center)
 					.OnClicked_Lambda([this, Slot]
@@ -892,14 +1030,16 @@ void SLyudGameMenu::RebuildSlots()
 							Saves()->DeleteSlot(Slot);
 						}
 						RebuildSlots();
+						// the pressed button went with its row: focus the page again, or the keys reach nothing
+						FocusPage();
 						return FReply::Handled();
 					})
 					[
 						SNew(STextBlock)
 						.Text_Lambda([this, Slot, Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(ArmedDelete == Slot ? TEXT("ui.menu.delete_sure") : TEXT("ui.menu.delete")); })
 						.Font(LyudUI::Font(14))
-						.ColorAndOpacity(LyudMenuStyle::Dim)
-					]
+						.ColorAndOpacity_Lambda([this, Slot] { return FSlateColor(ArmedDelete == Slot ? LyudUI::Bad : LyudMenuStyle::Dim); })
+					])
 				]
 			];
 		}
@@ -908,6 +1048,13 @@ void SLyudGameMenu::RebuildSlots()
 
 void SLyudGameMenu::Show(EScreen NewScreen)
 {
+	// Back comes to the item that opened the page
+	if (History.Num() > 0)
+	{
+		LastFocus[static_cast<int32>(Screen)] = FSlateApplication::Get().GetUserFocusedWidget(0);
+	}
+	// a page opened afresh starts at its first item
+	LastFocus[static_cast<int32>(NewScreen)].Reset();
 	History.Add(NewScreen);
 	Activate(NewScreen);
 }
@@ -932,9 +1079,18 @@ void SLyudGameMenu::Activate(EScreen NewScreen)
 		TitleBox->SetText(FText::FromString(DefaultTitle()));
 	}
 	Switcher->SetActiveWidgetIndex(static_cast<int32>(NewScreen));
+	if (PageFade)
+	{
+		PageFade->Restart();
+	}
+	FocusPage();
+}
+
+void SLyudGameMenu::FocusPage()
+{
 	if (TSharedPtr<SWidget> Target = GetFocusTarget())
 	{
-		FSlateApplication::Get().SetAllUserFocus(Target, EFocusCause::SetDirectly);
+		FSlateApplication::Get().SetAllUserFocus(Target, EFocusCause::Navigation);
 	}
 }
 
@@ -948,6 +1104,14 @@ void SLyudGameMenu::ShowRoot(EScreen Root, bool bInStartup)
 	// (bHasSaves: Activate counts the saves whenever the main page comes up)
 	Status = FText::GetEmpty();
 	History.Reset();
+	for (TWeakPtr<SWidget>& Remembered : LastFocus)
+	{
+		Remembered.Reset();
+	}
+	if (RootFade)
+	{
+		RootFade->Restart();
+	}
 	Show(Root);
 }
 
@@ -964,10 +1128,29 @@ bool SLyudGameMenu::Back()
 
 TSharedPtr<SWidget> SLyudGameMenu::GetFocusTarget() const
 {
-	switch (Screen)
+	const int32 Page = static_cast<int32>(Screen);
+	if (TSharedPtr<SWidget> Remembered = LastFocus[Page].Pin())
 	{
-	case EScreen::Save: return TitleBox;
-	default: return SharedThis(const_cast<SLyudGameMenu*>(this));
+		return Remembered;
 	}
+	if (Screen == EScreen::Save)
+	{
+		return TitleBox;
+	}
+	if (Screen == EScreen::Load)
+	{
+		if (TSharedPtr<SWidget> First = FirstLoadSlot.Pin())
+		{
+			return First;
+		}
+	}
+	for (const FFocusItem& Item : FocusOrder[Page])
+	{
+		const TSharedPtr<SWidget> W = Item.Widget.Pin();
+		if (W && Item.Visible.Get() != EVisibility::Collapsed)
+		{
+			return W;
+		}
+	}
+	return SharedThis(const_cast<SLyudGameMenu*>(this));
 }
-
