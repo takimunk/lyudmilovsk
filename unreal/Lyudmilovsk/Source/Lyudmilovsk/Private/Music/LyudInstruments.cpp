@@ -337,6 +337,18 @@ bool ULyudInstruments::Open(bool bGuitar)
 			Voice->Play();
 		}
 	}
+	if (bGuitar)
+	{
+		// taken up, the open strings brush against his sleeve: a faint ring from the low ones (it came up in silence)
+		const double Now = MusicClock();
+		int32 Delay = LyudInstrImpl::Rate / 6;
+		for (const int32 OpenString : { 40, 45, 50 })
+		{
+			Synth->NoteOn(OpenString, 0.12f, Delay);
+			NoteOffs.Add(TPair<double, int32>(Now + 1.4, OpenString));
+			Delay += LyudInstrImpl::Rate / 40;
+		}
+	}
 	UE_LOG(LogLyudInstr, Display, TEXT("Instruments: %s open%s, %d tunes known"), bGuitar ? TEXT("guitar") : TEXT("piano"),
 		bByFire ? TEXT(" by a bonfire") : TEXT(""), Learned.Num());
 	return true;
