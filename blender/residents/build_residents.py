@@ -645,14 +645,22 @@ def build_one(look, data, mats, out_dir):
             before = tris(bm)
             decimate(bm, (before - cut) / before, protect=HEAD_BONES, soft=("hand_l", "hand_r"))
             over -= before - tris(bm)
-    if over > 0:
-        # then clothes and hair (also for a few triangles over: the budget is a hard cap), each by its share, never below 55 % of what it has
+    for _ in range(3):
+        # then clothes and hair (the budget is a hard cap), each by its share, never below 55 % of what it has in one
+        # round; another round when a floor held some back
+        over = tris(bm) + sum(tris(p) for p, _ in parts) - budget      # measured, not estimated
+        if over <= 0:
+            break
         cl = [p for p, k in parts if k in ("clothes", "hair", "tights") and tris(p) > 400]
         tot_cl = sum(tris(p) for p in cl) or 1
+        before = sum(tris(p) for p in cl)
         for p in cl:
             t = tris(p)
-            target = max(0.55 * t, t - over * t / tot_cl)
+            target = max(0.55 * t, t - over * 1.02 * t / tot_cl)
             decimate(p, target / t)
+        done = before - sum(tris(p) for p in cl)
+        if done <= 0:
+            break
     if os.environ.get("RES_DEBUG"):
         print("budget %s: %d -> %d (budget %d)" % (name, total, tris(bm) + sum(tris(p) for p, _ in parts), budget))
     hide_under_layers(parts, body_tree, height, delete=False)   # decimation flattened the covers: again
@@ -673,7 +681,9 @@ def build_one(look, data, mats, out_dir):
     # one mesh
     mesh = join([bm] + [p for p, _ in parts], bm)
     clean_groups(mesh, arm)
+    triangulate(mesh)           # the exporter's own split of n-gons gave a zero-area triangle now and then
     drop_flat_faces(mesh)
+    uv0_into_tiles(mesh, data)
     mesh.name = mesh.data.name = "SK_" + name
     for poly in mesh.data.polygons:
         poly.use_smooth = True
@@ -1562,7 +1572,54 @@ def accessory_uvs(obj, look, data):
 
 # ------------------------------------------------------------------------------------------------ join
 
-def drop_flat_faces(obj, eps=1e-10):
+def triangulate(obj):
+    import bmesh
+    b = bmesh.new()
+    b.from_mesh(obj.data)
+    bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 3], quad_method="BEAUTY", ngon_method="BEAUTY")
+    b.to_mesh(obj.data)
+    b.free()
+
+
+def uv0_into_tiles(obj, data):
+    """A UV0 point outside every tile of its section (1 in ~1000 people after the cuts and the decimation, a few mm
+    past a tile's edge) goes to the nearest point of the nearest tile: the import shows a neighbour's texels there and
+    check_export.py fails the model. -> points moved"""
+    me = obj.data
+    uvl = me.uv_layers["UVMap"]
+    n = len(me.loops)
+    uv = np.empty(n * 2)
+    uvl.data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2)
+    mi = np.empty(len(me.polygons), int)
+    me.polygons.foreach_get("material_index", mi)
+    loop_face = np.empty(n, int)
+    me.polygons.foreach_get("loop_start", np.empty(len(me.polygons), int))
+    for poly in me.polygons:
+        loop_face[poly.loop_start:poly.loop_start + poly.loop_total] = poly.index
+    lmat = mi[loop_face]
+    moved = 0
+    for k, m in enumerate(me.materials):
+        sec = m.name.split(".")[0]
+        rects = np.array([r for s, r in data.tile.values() if s == sec], float)
+        if not len(rects):
+            continue
+        sel = np.nonzero(lmat == k)[0]
+        u = uv[sel]
+        inside = ((u[:, :1] >= rects[:, 0]) & (u[:, :1] <= rects[:, 2]) &
+                  (u[:, 1:] >= rects[:, 1]) & (u[:, 1:] <= rects[:, 3])).any(1)
+        for i in np.nonzero(~inside)[0]:
+            cu = np.clip(u[i, 0], rects[:, 0], rects[:, 2])
+            cv = np.clip(u[i, 1], rects[:, 1], rects[:, 3])
+            j = int(np.argmin((cu - u[i, 0]) ** 2 + (cv - u[i, 1]) ** 2))
+            uv[sel[i]] = (cu[j], cv[j])
+            moved += 1
+    if moved:
+        uvl.data.foreach_set("uv", uv.reshape(-1))
+    return moved
+
+
+def drop_flat_faces(obj, eps=1e-9):
     """Triangles of no area go (an accessory pressed flat onto itself: backpacks, bag straps). Nobody sees them, but
     importers warn about them and check_export.py fails on them. Only polygons holding one are cut into triangles, so
     a quad with a collapsed edge keeps its other half. -> triangles removed"""
