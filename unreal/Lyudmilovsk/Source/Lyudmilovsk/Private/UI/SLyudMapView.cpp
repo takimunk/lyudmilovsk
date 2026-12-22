@@ -258,7 +258,9 @@ float SLyudMapView::MinZoom(const FVector2D& Size) const
 
 void SLyudMapView::CenterOn(const FVector2D& At, float InZoom)
 {
-	Center = At;
+	// kept on the sheet (a place off it, the island halt, is written on its edge), as a drag keeps it
+	const FLyudMapFrame& F = ULyudQuests::Frame();
+	Center = bGuide ? At : FVector2D(FMath::Clamp(At.X, F.XMin, F.XMax), FMath::Clamp(At.Y, F.YMin, F.YMax));
 	if (InZoom > 0.f)
 	{
 		Zoom = InZoom;
@@ -422,7 +424,11 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 		{
 			continue;
 		}
-		const FVector2D S = ToScreen(P.At, Size);
+		// a place off the sheet (the island halt, 2.4 km out to sea) is written on the sheet's edge, level with where it lies
+		// (not on the guide's page, which is held round the hero wherever he is)
+		const FVector2D OnSheet = bGuide ? P.At
+			: FVector2D(FMath::Clamp(P.At.X, F.XMin + 40.0, F.XMax - 40.0), FMath::Clamp(P.At.Y, F.YMin + 40.0, F.YMax - 40.0));
+		const FVector2D S = ToScreen(OnSheet, Size);
 		if (S.X < -200 || S.Y < -50 || S.X > Size.X + 200 || S.Y > Size.Y + 50)
 		{
 			continue;

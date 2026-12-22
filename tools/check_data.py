@@ -159,7 +159,11 @@ with open(os.path.join(ROOT, "tools", "world_map.py"), encoding="utf-8") as f:
     _wm = f.read()
 WORLD_Y1 = float(re.search(r"^Y_MIN, Y_MAX = [-\d.]+, ([-\d.]+)", _wm, re.M).group(1)) + MARGIN
 TOPI_X0 = -2240.0 - 150.0                         # the Ural and its far bank
-REGIONS = ((X0, X1, Y0, Y1), (X0, X1, Y1, WORLD_Y1), (TOPI_X0, X0, Y0, Y1))
+# the sea railway's island 2.4 km out to sea, off the sheet's west edge (Content/Railway/railway.json "island"; its halt is
+# a map place, written on the sheet's edge by SLyudMapView)
+_isl = load("Railway/railway.json")["island"]
+ISLAND = (X1, _isl["x"] + _isl["rx"] + MARGIN, _isl["y"] - _isl["ry"] - MARGIN, _isl["y"] + _isl["ry"] + MARGIN)
+REGIONS = ((X0, X1, Y0, Y1), (X0, X1, Y1, WORLD_Y1), (TOPI_X0, X0, Y0, Y1), ISLAND)
 Z0, Z1 = -80.0, 250.0                             # deepest sea bed .. highest hill, metres
 
 

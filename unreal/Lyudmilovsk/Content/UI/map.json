@@ -180,6 +180,22 @@
    "icon": "bread"
   },
   {
+   "id": "beach_halt",
+   "x": 166.0,
+   "y": -63.0,
+   "r": 25.0,
+   "kind": "transport",
+   "known": false
+  },
+  {
+   "id": "island_halt",
+   "x": 2392.0,
+   "y": -63.0,
+   "r": 45.0,
+   "kind": "transport",
+   "known": false
+  },
+  {
    "id": "aton_belvedere",
    "x": 27.0,
    "y": 187.0,
