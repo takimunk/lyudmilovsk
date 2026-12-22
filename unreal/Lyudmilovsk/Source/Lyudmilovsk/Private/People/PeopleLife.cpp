@@ -4923,7 +4923,9 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	// frame or two till it was drawn again it stood where it was put in its bind pose (a new body: arms out in a T, on top
 	// of whoever stands by) or in its last wearer's last pose (seated on the pavement, mid-stride in a queue). Once per
 	// appearance, as the animals' and the birds' new bodies are (AnimalLife, BirdLife): no cost on the frames between. At
-	// most 12 a frame (a load, a jump across the town shows a whole street at once): the rest are posed at their next Drive.
+	// most 4 a frame (a load, a jump across the town shows a whole street at once; each is posed twice that frame, here and
+	// by its own tick, ~0.1 ms): the rest are posed at their next Drive. Few appear in sight at once now that the pick lets
+	// newcomers in out of view (PickTownBodies), so a body past the budget is mostly one nobody sees.
 	const bool bPoseNow = bPoseStale || !bPlaced;
 	bPoseStale = false;
 	ON_SCOPE_EXIT
@@ -4937,7 +4939,7 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 				PoseNowFrame = GFrameCounter;
 				PoseNowCount = 0;
 			}
-			if (PoseNowCount++ < 12)
+			if (PoseNowCount++ < 4)
 			{
 				Mesh->TickAnimation(0.f, false);
 				Mesh->RefreshBoneTransforms();

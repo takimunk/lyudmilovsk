@@ -687,50 +687,44 @@ bool ULyudTransportSubsystem::RiderPose(int32 Person, FVector& Location, float& 
 		// a spot of their own on the platform: the town's riders waiting there for this line take theirs in the order of their
 		// rider numbers, each its own spot of eight (the number's own if free, else the next free one). By the number mod 6
 		// alone two of them six numbers apart stood on one spot, one inside the other, for the whole wait. Only a collision
-		// moves anybody: the rest keep their own spot as others come and go. (The town's riders are a handful: no allocation.)
-		auto WaitsHereForLine = [this, &G](int32 RiderIndex)
+		// moves anybody: the rest keep their own spot as others come and go. Worked out once a frame for every waiter
+		// (WaitSpotsFrame): asked per rider it rescanned all the rides once per earlier waiter, every frame
+		if (WaitSpotsFrame != GFrameCounter)
 		{
-			if (!SimValid(Net->Riders, RiderIndex))
-			{
-				return false;
-			}
-			const LT::FRider& Other = Net->Riders[RiderIndex];
-			if (Other.State != LT::ERiderState::Waiting || !SimValid(Other.Legs, Other.LegI))
-			{
-				return false;
-			}
-			const LT::FLeg& OtherLeg = Other.Legs[Other.LegI];
-			return OtherLeg.From == G.From && OtherLeg.Line == G.Line;
-		};
-		uint32 SpotsTaken = 0;
-		int32 MySpot = *R % 8;
-		for (int32 After = -1;;)
-		{
-			int32 NextWaiter = MAX_int32;
+			WaitSpotsFrame = GFrameCounter;
+			WaitOrder.Reset();
 			for (const TPair<int32, int32>& Ride : PeopleRides)
 			{
-				if (Ride.Value > After && Ride.Value < NextWaiter && Ride.Value <= *R && WaitsHereForLine(Ride.Value))
+				if (!SimValid(Net->Riders, Ride.Value))
 				{
-					NextWaiter = Ride.Value;
+					continue;
+				}
+				const LT::FRider& Waiter = Net->Riders[Ride.Value];
+				if (Waiter.State == LT::ERiderState::Waiting && SimValid(Waiter.Legs, Waiter.LegI))
+				{
+					WaitOrder.Add(Ride.Value);
 				}
 			}
-			if (NextWaiter == MAX_int32)
+			WaitOrder.Sort();
+			WaitSpotOf.Reset();
+			// (a handful of lines and stations: the spots taken per line and station, kept beside the order)
+			WaitTaken.Reset();
+			for (const int32 RiderIndex : WaitOrder)
 			{
-				break;
+				const LT::FLeg& Leg = Net->Riders[RiderIndex].Legs[Net->Riders[RiderIndex].LegI];
+				const int64 LineAt = ((int64)Leg.From << 32) | (uint32)Leg.Line;
+				uint32& Taken = WaitTaken.FindOrAdd(LineAt);
+				int32 Spot = RiderIndex % 8;
+				for (int32 Tries = 0; Tries < 8 && (Taken & (1u << Spot)); Tries++)
+				{
+					Spot = (Spot + 1) % 8;
+				}
+				Taken |= 1u << Spot;
+				WaitSpotOf.Add(RiderIndex, Spot);
 			}
-			int32 Spot = NextWaiter % 8;
-			for (int32 Tries = 0; Tries < 8 && (SpotsTaken & (1u << Spot)); Tries++)
-			{
-				Spot = (Spot + 1) % 8;
-			}
-			SpotsTaken |= 1u << Spot;
-			if (NextWaiter == *R)
-			{
-				MySpot = Spot;
-				break;
-			}
-			After = NextWaiter;
 		}
+		const int32* Found = WaitSpotOf.Find(*R);
+		const int32 MySpot = Found ? *Found : *R % 8;
 		const FTransform T = Cableway->WaitSpot(G.From, G.Line, MySpot);
 		Location = T.GetLocation();
 		Yaw = T.Rotator().Yaw;

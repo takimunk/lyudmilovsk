@@ -224,6 +224,11 @@ private:
 	void KeepSeated();
 	/** Person id -> rider index of their trip. */
 	TMap<int32, int32> PeopleRides;
+	// the platform's waiting spots of the town's riders, worked out once a frame by RiderPose (const: a cache)
+	mutable uint64 WaitSpotsFrame = MAX_uint64;
+	mutable TArray<int32> WaitOrder;
+	mutable TMap<int32, int32> WaitSpotOf;
+	mutable TMap<int64, uint32> WaitTaken;
 	float PromptCooldown = 0.f;
 	/** The prompt last pushed, by what it says (kind and its cabin/state/destination): its text is built and pushed only
 	 * when that changes, and pushed again now and then (another prompt may have taken the line). */
