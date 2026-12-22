@@ -1098,6 +1098,12 @@ namespace LyudPeople
 		void HoldHeroSlot(int Slot);
 		/** Somebody sits on Slot, sits down on it or is on the way to it (its place is reserved): not a seat for the hero. */
 		bool SlotTaken(int Slot) const;
+		/** The life's seat (a slot with a cushion, not a queue's spot) under the hero's seat wherever he sits (any seat of the
+		 *  game: AHeroCharacter::SitOn's frame, Front the floor under the cushion's front edge, Unreal metres): the nearest
+		 *  within 0.45 m flat and 0.6 m up or down, -1 none. The life's seats are laid where the game's are (the benches
+		 *  seat for seat, the cafe's and the diner's chairs, the cinema's rows, the guests' chairs): held (HoldHeroSlot), nobody
+		 *  is sent to sit down in him, whatever the place (UPeopleLifeSubsystem::SyncHeroSeat). */
+		int SeatSlotNear(const V3& Front) const;
 		int HeroSlot = -1;
 		/** A counter's lines (Slots indices, front first), and how often somebody moved up in one (checks). */
 		std::vector<std::vector<int>> Queues;
