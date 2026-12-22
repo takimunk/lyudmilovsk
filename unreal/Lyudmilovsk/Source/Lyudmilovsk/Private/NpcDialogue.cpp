@@ -20,6 +20,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HeroCharacter.h"
 #include "HeroSeat.h"
+#include "HeroReachComponent.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
@@ -751,6 +752,15 @@ static bool NoNewTalk(const UObject* WorldContext, const APawn* Pawn)
 	if (const AHeroCharacter* Hero = Cast<AHeroCharacter>(Pawn); Hero && (Hero->IsSeated() || Hero->IsOnBike()))
 	{
 		return true;
+	}
+	// the hand busy with a move that holds the look and the walk (a bottle at the lips, an apple being picked up): the talk
+	// waits for it, or it would begin with the view locked away from the face and the E taken from under the hand
+	if (const AHeroCharacter* Hero = Cast<AHeroCharacter>(Pawn))
+	{
+		if (const UHeroReachComponent* Reach = Hero->FindReach(); Reach && Reach->IsBusy())
+		{
+			return true;
+		}
 	}
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(WorldContext);
 	return UI && UI->IsOpen();
