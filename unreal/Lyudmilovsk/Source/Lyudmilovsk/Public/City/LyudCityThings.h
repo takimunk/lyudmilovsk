@@ -801,6 +801,8 @@ private:
 	bool bLiftMoved = false;
 	/** The trip under way is a lift car's (FModel::IsLiftCar): it rings and its doors run at both ends. */
 	bool bLiftCar = false;
+	/** The language the stops' chooser was written in (a switch while it is up writes it again). */
+	FString LiftChoiceLang;
 	TWeakObjectPtr<APlayerController> LiftBlockedBy;
 
 	/** Room tones: the one pooled 2D component (made on first use, kept), the loop sounds of the data's tones (loaded once when

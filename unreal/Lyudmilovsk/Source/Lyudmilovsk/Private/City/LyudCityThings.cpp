@@ -4881,6 +4881,7 @@ void ULyudCityThings::ShowLiftChoice()
 	}
 	Page->SetScreen(false);
 	Page->SetPage(LyudText::Get(TEXT("city.lift.title")), FText::FromString(Body), LyudText::Get(TEXT("city.lift.keys")));
+	LiftChoiceLang = LyudText::Language();
 }
 
 void ULyudCityThings::TickLiftChoice(AHeroCharacter* Hero, APlayerController* PC, bool bTalk)
@@ -4930,6 +4931,11 @@ void ULyudCityThings::TickLiftChoice(AHeroCharacter* Hero, APlayerController* PC
 	if (Delta != 0 && Num > 0)
 	{
 		LiftSel = (LiftSel + Delta + Num) % Num;
+		ShowLiftChoice();
+	}
+	else if (LiftChoiceLang != LyudText::Language())
+	{
+		// the language switched in the menu while the chooser is up: its title, stops and keys in the new one at once
 		ShowLiftChoice();
 	}
 }
