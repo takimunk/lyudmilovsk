@@ -300,6 +300,10 @@ private:
 	/** The boat at the pier, put on the water once the sea is there. */
 	void LaunchBoat();
 	void PutAway();
+	/** The rod lowered to the hip first (LowerFor s, the buttons dead), then put away: it no longer vanished in the raised hand. */
+	void StartLower();
+	static constexpr float LowerFor = 0.32f;
+	float LowerLeft = -1.f;
 	void SyncBait();
 	void UpdateWeights();
 	/** Handles this step's events from index From on (Fly adds Landed / Ashore after the first pass). */

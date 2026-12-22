@@ -832,6 +832,7 @@ void ULyudFishing::TakeOut()
 	bHidden = true;
 	HoldTime = 0.f;
 	ShowLeft = -1.f;
+	LowerLeft = -1.f;
 	Session->Reset();
 	if (ULyudFishingState* State = ULyudFishingState::Get(this))
 	{
@@ -863,6 +864,7 @@ void ULyudFishing::PutAway()
 	Rod.Reset();
 	bAttached = false;
 	bFlying = false;
+	LowerLeft = -1.f;
 	PromptKey = ~0ull;
 	ShowLeft = -1.f;
 	// the hand that held it lets go (the hero himself while a bird is flown: he is not the player's pawn then)
@@ -884,6 +886,26 @@ void ULyudFishing::PutAway()
 	}
 	LastPrompt = FText::GetEmpty();
 	UE_LOG(LogTemp, Display, TEXT("FISHING rod away"));
+}
+
+void ULyudFishing::StartLower()
+{
+	if (LowerLeft >= 0.f)
+	{
+		return;
+	}
+	LowerLeft = LowerFor;
+	PromptKey = ~0ull;
+	// the reel's handle folded as the rod comes down
+	if (ALyudFishingRod* R = Rod.Get())
+	{
+		Sound(TEXT("reel_click"), R->GetActorLocation(), 0.3f);
+	}
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); UI && UI->GetPromptOwner() == this)
+	{
+		UI->SetPrompt(this, FText::GetEmpty());
+	}
+	LastPrompt = FText::GetEmpty();
 }
 
 void ULyudFishing::LaunchBoat()
@@ -1152,6 +1174,14 @@ FHeroHoldPose ULyudFishing::PoseNow(float DeltaTime)
 		TPos = FVector(40.f, 20.f, -26.f);
 		TElev = 34.f;
 		break;
+	}
+	// being put away: down to the hip, the tip low and out to the side, before it goes
+	if (LowerLeft >= 0.f)
+	{
+		TPos = FVector(26.f, 24.f, -60.f);
+		TElev = 6.f;
+		TYaw = -10.f;
+		Rate = 10.f;
 	}
 	// the strike: a jerk up and back
 	TElev += 30.f * Strike;
@@ -1509,7 +1539,8 @@ void ULyudFishing::Fly(float DeltaTime)
 void ULyudFishing::Prompt()
 {
 	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
-	if (!UI)
+	// (no line while the rod goes down to be put away: StartLower took it off)
+	if (!UI || LowerLeft >= 0.f)
 	{
 		return;
 	}
@@ -1858,9 +1889,24 @@ void ULyudFishing::Tick(float DeltaTime)
 		PutAway();
 		TakeOut();
 	}
+	else if (IsRod(Hand) && LowerLeft >= 0.f)
+	{
+		// taken again while it was going down: it comes back up
+		LowerLeft = -1.f;
+		PromptKey = ~0ull;
+	}
 	else if (!IsRod(Hand) && Rod.IsValid())
 	{
-		PutAway();
+		// the hand emptied with the rod up and the line in: lowered first; anything else taken (its own hold wants the hand), the
+		// line out, a fish shown, or the rod not up yet: away at once
+		if (Hand.IsNone() && bAttached && !bHidden && !IsLineOut() && ShowLeft <= 0.f)
+		{
+			StartLower();
+		}
+		else if (LowerLeft < 0.f || !Hand.IsNone())
+		{
+			PutAway();
+		}
 	}
 	ALyudFishingRod* R = Rod.Get();
 	if (!R)
@@ -1881,6 +1927,12 @@ void ULyudFishing::Tick(float DeltaTime)
 	const ULyudBiteSubsystem* Meal = ULyudBiteSubsystem::Get(World);
 	const bool bHandTaken = Hero->IsHandTaken() || (Cable && Cable->IsSeated()) || (Meal && Meal->IsEating());
 	const bool bBusy = bScreen || Reach->IsBusy() || (UI && UI->IsOpen()) || (Menu && Menu->IsOpen()) || Hero->IsHidden() || bHandTaken;
+	if (bBusy && LowerLeft >= 0.f)
+	{
+		// going down when a screen, the bars or the rungs came: away now (it is hidden under them anyway)
+		PutAway();
+		return;
+	}
 	if (bBusy)
 	{
 		// a swing held when the screen came up is dropped (it would cast by itself after); in the water, on the bars, a ladder
@@ -1920,9 +1972,18 @@ void ULyudFishing::Tick(float DeltaTime)
 		}
 	}
 
+	if (LowerLeft >= 0.f)
+	{
+		LowerLeft -= DeltaTime;
+		if (LowerLeft <= 0.f)
+		{
+			PutAway();
+			return;
+		}
+	}
 	// the buttons (a press only after the rod is up, and only once they were let go after a screen; with the film camera at
 	// the eye the left button is the shutter's: a frame of the catch also swung the rod and cast)
-	bool bDown = ShowLeft <= 0.f && HoldTime > 0.35f && CVarFishing.GetValueOnGameThread() != 0 && !PC->IsMoveInputIgnored()
+	bool bDown = ShowLeft <= 0.f && LowerLeft < 0.f && HoldTime > 0.35f && CVarFishing.GetValueOnGameThread() != 0 && !PC->IsMoveInputIgnored()
 		&& (bForced || bClickDown || (PC->IsInputKeyDown(EKeys::LeftMouseButton) && !ULyudPhoto::IsUp(World)));
 	if (bClickQueued)
 	{
@@ -1942,16 +2003,16 @@ void ULyudFishing::Tick(float DeltaTime)
 	In.bButton = bDown;
 	In.bReelIn = !PC->IsMoveInputIgnored() && PC->IsInputKeyDown(EKeys::RightMouseButton);
 	// Q: wound in first, then away
-	if (PC->WasInputKeyJustPressed(EKeys::Q) && !PC->IsMoveInputIgnored())
+	if (PC->WasInputKeyJustPressed(EKeys::Q) && !PC->IsMoveInputIgnored() && LowerLeft < 0.f)
 	{
 		if (!IsLineOut() && ShowLeft <= 0.f)
 		{
 			Inv->Equip(FName());
-			PutAway();
-			return;
+			// lowered to the hip, then away (PutAway when LowerLeft runs out)
+			StartLower();
 		}
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::X) && !PC->IsMoveInputIgnored() && Session->State() == LyudF::EState::Idle)
+	if (PC->WasInputKeyJustPressed(EKeys::X) && !PC->IsMoveInputIgnored() && Session->State() == LyudF::EState::Idle && LowerLeft < 0.f)
 	{
 		CycleBait();
 	}
@@ -2013,6 +2074,8 @@ void ULyudFishing::Tick(float DeltaTime)
 				P->SetLightingChannels(Lit.bChannel0, Lit.bChannel1, Lit.bChannel2);
 			}
 			bAttached = true;
+			// the reel's handle unfolded as the rod comes up
+			Sound(TEXT("reel_click"), R->GetActorLocation(), 0.25f);
 		}
 	}
 	if (bAttached && bHidden)
