@@ -273,6 +273,16 @@ def inside(G, arm, ob, acts, phases=(0.0, 0.25, 0.5, 0.75)):
         if p in wing_parts:
             for v in me.polygons[i].vertices:
                 vpart[v] = tag[p]
+    # the head and neck tucked into the plumage (preening, sleeping) cover the wing by design: not counted
+    dom = {}
+    for poly_i in body_polys:
+        for v in me.polygons[poly_i].vertices:
+            if v not in dom:
+                g = max(me.vertices[v].groups, key=lambda g: g.weight, default=None)
+                dom[v] = ob.vertex_groups[g.group].name if g else ""
+    headish = {i for i, poly_i in enumerate(body_polys)
+               if sum(dom[v].startswith(("neck", "head", "jaw")) for v in me.polygons[poly_i].vertices) * 2 > len(me.polygons[poly_i].vertices)}
+
     def probe(act, fr):
         arm.animation_data.action = act
         bpy.context.scene.frame_set(fr)
@@ -289,7 +299,7 @@ def inside(G, arm, ob, acts, phases=(0.0, 0.25, 0.5, 0.75)):
         for v in wing_verts:
             p = mathutils.Vector(co[v])
             hit = bvh.find_nearest(p)
-            if hit[0] is None or hit[3] < 0.001:
+            if hit[0] is None or hit[3] < 0.001 or hit[2] in headish:
                 continue
             if _odd(bvh, p, UP) and _odd(bvh, p, -UP):
                 got[int(v)] = hit[3]
@@ -416,6 +426,8 @@ def anim_sheet(G, arm, acts, phases=(0.0, 0.17, 0.33, 0.5, 0.67, 0.83), clips=No
         phases = [i / k for i in range(k)] + ([1.0] if clips and set(clips) & {"Takeoff", "Land"} else [])
     clips = clips or [c for c in CLIPS if c in acts]
     cw, ch = (320, 240) if os.environ.get("BB_PHASES") else (240, 180)
+    if os.environ.get("BB_CELL"):
+        cw, ch = (int(x) for x in os.environ["BB_CELL"].split("x"))
     views = os.environ.get("BB_VIEWS", ",".join(views)).split(",")
     for view in views:
         files = {}
@@ -423,7 +435,7 @@ def anim_sheet(G, arm, acts, phases=(0.0, 0.17, 0.33, 0.5, 0.67, 0.83), clips=No
             arm.animation_data.action = acts[n]
             f0, f1 = _frames(acts[n])
             fly = n in ("Takeoff", "Flap", "Glide", "Bound", "Land")
-            sc_ = max(span * 1.08, L * 1.5) if fly else L * 1.5
+            sc_ = (max(span * 1.08, L * 1.5) if fly else L * 1.5) * float(os.environ.get("BB_ZOOM", 1.0))
             cz = L * 0.35 if not fly else L * 0.45
             for c, ph in enumerate(phases):
                 fr = int(round(f0 + ph * (f1 - f0)))

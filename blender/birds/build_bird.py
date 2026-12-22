@@ -2794,7 +2794,8 @@ def build_actions(arm):
         if u < DUTY:
             return stride_t * DUTY * (0.5 - u / DUTY), 0.0, 0.0
         w = (u - DUTY) / (1 - DUTY)
-        return stride_t * DUTY * (-0.5 + ease(w)), 0.007 * math.sin(math.pi * w) ** 0.8, 40 * math.sin(math.pi * w)
+        # the foot comes up first, then forward, and is set down before the stance begins
+        return stride_t * DUTY * (-0.5 + smooth(0.12, 0.92, w)), 0.007 * math.sin(math.pi * w) ** 0.6, 40 * math.sin(math.pi * w)
 
     def walk(t):
         p = dict(PERCH)
@@ -2822,7 +2823,29 @@ def build_actions(arm):
         p["tailpitch"] = PERCH["tailpitch"] + 3 * math.sin(4 * math.pi * t)
         p["tailyaw"] = -2.5 * math.cos(TWO_PI * (t - 0.3))
         return p
-    acts.append(clip(arm, "Walk", 1.0, walk))
+    # a long stride on short legs: the planted foot would be out of reach at the ends of its stance and slide; the body
+    # walks that much lower instead
+    def overreach(fn):
+        worst = 0.0
+        for i in range(21):
+            P = fn(i / 20)
+            R_, H_, _, _ = solve_pose(P)
+            for sd in "LR":
+                hip, k0, a0, f0 = LEG[sd]
+                if P.get(f"raise{sd}", 0.0) > 1e-6:
+                    continue
+                foot = f0 + V(0, 0, P.get(f"step{sd}", 0.0))
+                worst = max(worst, np.linalg.norm(foot - H_[f"shin.{sd}"]) - 0.995 * (np.linalg.norm(a0 - k0) + np.linalg.norm(f0 - a0)))
+        return worst
+    drop = 0.0
+    for _ in range(4):
+        ex = overreach(lambda t: dict(walk(t), lift=walk(t)["lift"] - drop))
+        if ex <= 1e-6:
+            break
+        drop += ex * 1.1
+    if drop:
+        print("WALK", SPECIES, "body lowered %.1f mm for the stride" % (drop * S * 1000))
+    acts.append(clip(arm, "Walk", 1.0, lambda t: dict(walk(t), lift=walk(t)["lift"] - drop)))
 
     # Peck: 0.6 s, body tips, neck and head jab, the bill opens at the bottom, the tail rises to balance
     def peck(t):
@@ -2855,7 +2878,7 @@ def build_actions(arm):
         nib = math.sin(TWO_PI * t * 7)
         p = dict(PERCH, yaw=145 * e, neck=PERCH["neck"] - 18 * e, head=PERCH["head"] - 25 * e + 5 * e * nib,
                  tilt=25 * e + 6 * e * math.sin(TWO_PI * t * 3), elevL=10 * e * (0.6 + 0.4 * math.sin(TWO_PI * t * 1.5)),
-                 foldL=1 - 0.16 * e, fluffup=0.035 * e, tailyaw=8 * e, tailspread=0.3 * e, roll=-4 * e)
+                 foldL=1 - 0.12 * e, fluffup=0.035 * e, tailyaw=8 * e, tailspread=0.3 * e, roll=-4 * e)
         p["headfwd"] = 0.002 * e * max(0.0, nib)
         p["gape"] = 7 * e * max(0, math.sin(TWO_PI * t * 14))
         shake = math.sin(math.pi * min(1, max(0, (t - 0.8) / 0.12)))
@@ -2882,7 +2905,7 @@ def build_actions(arm):
     # then the first powerful downstrokes, wings fully spread, tail fanned, legs tucking. A small bird fits two or three
     # beats, a crow one. Ends exactly on Flap's frame 0 (wings at the top).
     t_hz = min(SP["wingbeatHz"] * 0.9, 7.0)
-    n_beats = max(1, int(round(0.3 * t_hz)))
+    n_beats = max(1, int(0.3 * t_hz))   # whole beats only: at 30 fps a faster one is a flicker
     T_SPRING, T_OFF = 0.16, 0.36
     crouch_p = dict(PERCH, crouch=1.0, pitch=PERCH["pitch"] - 12, lift=PERCH["lift"] - 0.006, fold=0.92, elev=6,
                     tailpitch=PERCH["tailpitch"] + 6, neck=PERCH["neck"] - 6, head=PERCH["head"] + 8)
