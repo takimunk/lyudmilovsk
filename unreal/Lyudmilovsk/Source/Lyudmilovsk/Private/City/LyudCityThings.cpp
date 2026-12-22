@@ -3200,6 +3200,14 @@ void ULyudCityThings::FinishGame()
 			ULyudQuests::Notify(this, TEXT("beat"), LyudCityThingsImpl::Str(End.Opponent));
 		}
 	}
+	else if (D->Type == LyudCity::EGameType::Duel && !D->SoundHit.empty())
+	{
+		// a duel lost or drawn closes too: the pieces (the tiles) swept off the board, softly
+		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Sound->PlayEffect(LyudCityThingsImpl::Name(D->SoundHit), ThingLocation(Thing), 0.7f);
+		}
+	}
 	const bool bSeated = bGameSeated;
 	const int32 Minutes = GameMinutes;
 	const FString Opp = GameOpponent.ToString();
