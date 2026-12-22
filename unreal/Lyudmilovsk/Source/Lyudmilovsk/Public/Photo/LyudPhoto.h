@@ -170,6 +170,10 @@ private:
 	void CancelDarkroom();
 	/** Lets the tray's picture go (the texture and the brush's hold on it). */
 	void FreeTray();
+	/** The tray print's brush, once TrayPrint is made. */
+	void ShowTray();
+	/** lyud.Photo.AsyncTray: File read and decoded on a worker, TrayPrint made on the game thread when it lands (if TrayLoad is unchanged). */
+	void LoadTrayAsync(const FString& File);
 	void LockHero(bool bLock);
 	/** The camera down at once, the view's angle given back (a screen of ours opens over it). */
 	void DropCamera();
@@ -203,6 +207,8 @@ private:
 	UPROPERTY()
 	TObjectPtr<UTexture2D> TrayPrint;
 	TSharedPtr<FSlateBrush> TrayBrush;
+	/** Counts the tray loads started and freed: a decode that lands under another count is dropped. */
+	uint32 TrayLoad = 0;
 
 	TPimplPtr<PhotoModel::FState> Model;
 	TPimplPtr<PhotoContest::FState> ContestModel;
