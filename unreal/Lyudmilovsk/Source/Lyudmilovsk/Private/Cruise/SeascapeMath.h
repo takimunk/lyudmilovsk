@@ -58,6 +58,21 @@ namespace LyudSeascape
 		return WrapAngle(ChartYaw + S.StageYaw - S.Heading);
 	}
 
+	/** The other way (the hero's place on the M-map while aboard): a point L metres from the stage ship's pivot in world
+	 *  axes, on the chart. */
+	inline FVec2 StageToChart(const FShip& S, const FVec2& L)
+	{
+		const double A = S.Heading - S.StageYaw;
+		const double C = std::cos(A), Sn = std::sin(A);
+		return { S.Chart.X + L.X * C - L.Y * Sn, S.Chart.Y + L.X * Sn + L.Y * C };
+	}
+
+	/** The chart yaw (rad) of a thing whose world yaw at the stage is StageYawOf. */
+	inline double YawToChart(const FShip& S, double StageYawOf)
+	{
+		return WrapAngle(StageYawOf - S.StageYaw + S.Heading);
+	}
+
 	/** The velocity (m/s, world axes) the water must seem to have past the standing ship: straight aft. */
 	inline FVec2 WaterVelocity(const FShip& S, double SpeedMS)
 	{
