@@ -226,6 +226,11 @@ private:
 	// snow
 	float ScoopT = -1.f;
 	float ThrowCooldown = 0.f;
+	/** Seconds into the throwing arm's follow-through after a snowball (-1: none). */
+	float ArmThrowT = -1.f;
+	/** The right hand: down into the snow and packing it while he scoops, up behind the shoulder, then over and forward
+	 *  with the throw (the hand's override); let go once the throw is through. */
+	void SnowArm(AHeroCharacter* Hero, float Dt);
 	float Splat = 0.f;
 	int32 Rolling = -1;            // the snowman whose next ball is being rolled (-1: none)
 	float RollR = 0.f;
