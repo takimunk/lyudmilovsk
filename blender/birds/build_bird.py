@@ -454,6 +454,9 @@ ATL = PL.Atlas(4096 if HERO else 2048)
 SHAPE = M.get("feather_shapes", {})
 
 
+TONE = {"1": 0.95, "2": 1.045}   # cell variant -> brightness
+
+
 def cell(kind, style, variant=0):
     if PLUM["styles"].get(style, {}).get("bare"):
         style = "__bare__" + style
@@ -512,6 +515,9 @@ def paint_atlas(variant=""):
         else:
             st = PLUM["styles"][style.replace("__bare__", "")]
             c, a, hh, r, ir = PL.paint_cell(kind, st, w, h, seed, shape)
+            # variant cells a shade apart: neighbouring feathers never quite the same colour (a row of identical
+            # cards reads as one flat block)
+            c = c * TONE.get(key.rsplit(":", 1)[-1], 1.0)
             if key in WCARD:
                 c = wing_photo_cell(key, w, h, c, a)
         col[y0:y0 + h, x0:x0 + w] = c
@@ -1996,7 +2002,7 @@ def card(sb, root, d, up, Lc, Wc, key, weights, segs=5, camber=0.0, flip=False, 
                     sb.f(idx, uv, mat)
     layer(cols, 0.0, False)
     if thick > 0:   # the under layer: the vane's middle (under a neighbour's overlapping edge there is one layer only)
-        layer((-0.6, -0.3, 0.0, 0.3, 0.6), thick, True)
+        layer((-0.6, 0.0, 0.6), thick, True)
 
 
 def warp_jac(p, e=1e-4):
@@ -2108,27 +2114,47 @@ SHINGLE = 0.0004   # coverts: the outer edge raised / inner edge lowered by this
 
 
 def lay_card(sb, field, r, d, up, off, L, Wc, key, weights, ck, gap, lod, segs=2, vane=None, below=False, floor=(-1e9, -1e9)):
-    """A covert on the height field `field`: root at r + off (x/z), straight, a gap above everything under its
-    footprint (below=True: under, the field holding depths). Returns its stamp (root, d, side, L, Wc, top(t))."""
+    """A covert on the height field `field`: root at r + off (x/z), a gap above everything under its footprint
+    (below=True: under, the field holding depths). Returns its stamp (root, d, side, L, Wc, top(t)).
+    It drapes: down from the root toward the row it covers (by at most ~14 deg, never rising), bowed over what lies
+    under its middle (h = a + b t + c (t - t^2)), so its tip comes down onto that row instead of standing over it on
+    a straight card: rows grade into each other instead of ending in a shadowed step (from above a stack of shelves
+    read as flat blocks)."""
     sg = -1.0 if below else 1.0
     base = r + V(off[0], 0, off[2])
     side = nrm(np.cross(d, V(0, 1, 0)))
     ts = np.linspace(0, 1, 6)
     hs = np.array([field.at(base, d, side, L, Wc * 0.5, t) for t in ts]) + gap
     ok = hs > -1e8
-    # a straight card over everything under it, its slope held to what a covert does (it lies on the wing: down to
-    # its tip by at most ~12 deg, never rising), so no row stands up off the wing where the field is empty
-    b_ = float(np.clip(hs[ok][-1] - hs[ok][0], -0.2 * L, 0.0)) if ok.sum() >= 2 else 0.0
-    a_ = max(float(np.max(hs[ok] - b_ * ts[ok])) if ok.any() else -1e9, sg * r[1] + gap, floor[0])
+    a0 = max(float(hs[0]) if ok[0] else -1e9, sg * r[1] + gap, floor[0])
+    if ok.sum() >= 2:
+        e = float(hs[ok][-1])
+        b_ = float(np.clip(e - a0, -0.25 * L, 0.0))
+    else:
+        b_ = 0.0
+    q = ts - ts * ts
+    inner = ok & (q > 1e-6)
+    c_ = float(np.clip(np.max((hs[inner] - (a0 + b_ * ts[inner])) / q[inner]), 0.0, 0.16 * L)) if inner.any() else 0.0
+    # (where the bow alone can't clear it, the whole card rises)
+    a_ = max(a0, float(np.max(hs[ok] - b_ * ts[ok] - c_ * q[ok])) if ok.any() else -1e9)
     root = V(base[0], sg * a_, base[2])
-    tipp = V(base[0] + d[0] * L, sg * (a_ + b_), base[2] + d[2] * L)
-    dd = nrm(tipp - root)
-    kw = dict(segs=segs, shingle=SHINGLE * ck)
+    dh = nrm(V(d[0], 0, d[2]))
+    kw = dict(segs=segs, shingle=SHINGLE * ck, lift=b_ + c_, camber=-c_)   # (h runs along up: a depth under the wing)
     if vane and lod < 3:
         kw.update(vane=vane, xcam=0.07, cols=(-1.0, -0.5, 0.0, 0.5, 1.0) if lod <= 1 else (-1.0, 0.0, 1.0))
-    card(sb, root, dd, up, float(np.linalg.norm(tipp - root)), Wc, key, weights, **kw)
+    card(sb, root, dh, up, L, Wc, key, weights, **kw)
     ridge = 0.00025 * (Wc / 0.01) ** 0.5 + SHINGLE * ck   # its ridge and the shingle's raised edge
-    return (base, d, side, L, Wc, lambda t, a_=a_, b_=b_: a_ + b_ * t + ridge), (a_, a_ + b_)  # floor: root only
+    return (base, d, side, L, Wc, lambda t, a_=a_, b_=b_, c_=c_: a_ + b_ * t + c_ * (t - t * t) + ridge), (a_, a_ + b_)  # floor: root only
+
+
+def covert_var(row, i, n, taper=True):
+    """Per-feather variation of a covert row (deterministic): length factor, slide along the feather (staggered tips:
+    neighbours alternate), yaw (deg). The row shortens toward the body (tertial coverts are short), so no row ends in
+    a square block."""
+    h1 = math.sin(i * 12.9898 + row * 78.233) * 43758.5453 % 1.0 * 2 - 1
+    h2 = math.sin(i * 39.3468 + row * 11.135) * 24634.6345 % 1.0 * 2 - 1
+    end = smooth(n - 4.5, n - 0.5, i) if taper else 0.0
+    return 1.0 + 0.07 * h1 - 0.22 * end, 0.06 * (1 if (i + row) % 2 else -1), 3.0 * h2
 
 
 def build_wing(sb, lod=0):
@@ -2182,24 +2208,24 @@ def build_wing(sb, lod=0):
         bot.stamp(r, s_dir(i), sides(s_dir(i), up), W["S_LEN"][i], cw * 0.8, lambda t, r=r, cw=cw: -(r[1] - under - FL_XCAM * cw * 0.5))
     rows = []   # per row: [(root, d, off, L, Wc, key, weights, kw)]
     gk = [(sroots[i], s_dir(i), V(0, 0, 0.003) * ck, 0.026 * ck * M["covert"], max(0.026 * 128 / 384 * 1.25 * ck, spacing(sroots, i) * 2.0),
-           cell("gcovert", tract("gcovert", i)), {f"s{i + 1}.L": 1}, dict(segs=fseg or 3, vane="gcovert" if lod < 3 else None)) for i in range(S_TOTAL)]
+           cell("gcovert", tract("gcovert", i), (i * 2 + i // 3) % 3), {f"s{i + 1}.L": 1}, dict(segs=fseg or 3, vane="gcovert" if lod < 3 else None)) for i in range(S_TOTAL)]
     if lod < 3:
         gk += [(proots[i], p_dir(i), V(0, 0, 0.002) * k - p_dir(i) * 0.002 * k, 0.022 * k * M["covert"],
-                max(0.022 * 128 / 320 * 1.2 * k, spacing(proots, i) * 2.0), cell("pcovert", tract("pcovert", i)), {f"p{i + 1}.L": 1},
+                max(0.022 * 128 / 320 * 1.2 * k, spacing(proots, i) * 2.0), cell("pcovert", tract("pcovert", i), i % 2), {f"p{i + 1}.L": 1},
                 dict(segs=3, vane="pcovert")) for i in range(P_N)]
     rows.append(gk)
     if lod <= 1:
         rows.append([(sroots[i], s_dir(i), V(0, 0, 0.0066) * ck, 0.016 * ck * M["covert"], max(0.0105 * ck, spacing(sroots, i) * 1.8),
-                      cell("contour", tract("mcovert", i), i % 2), {f"s{i + 1}.L": 1}, dict(segs=2)) for i in range(S_TOTAL)]
+                      cell("contour", tract("mcovert", i), (i * 2 + i // 3) % 3), {f"s{i + 1}.L": 1}, dict(segs=2)) for i in range(S_TOTAL)]
                     + [(proots[i], p_dir(i), V(0, 0, 0.004) * k - p_dir(i) * 0.003 * k, 0.011 * k, max(0.008 * k, spacing(proots, i) * 1.6),
                         cell("contour", tract("lcovert"), i % 2), {f"p{i + 1}.L": 1}, dict(segs=2)) for i in range(P_N)])
         for row in range(2):
             rows.append([(sroots[i], s_dir(i), V(0.001 * row, 0, 0.0102 + 0.0036 * row) * ck, (0.010 - 0.002 * row) * ck,
-                          max(0.0075 * ck, spacing(sroots, i) * 1.6), cell("contour", tract("lcovert", i), (i + row) % 2), {f"s{i + 1}.L": 1},
+                          max(0.0075 * ck, spacing(sroots, i) * 1.6), cell("contour", tract("lcovert", i), (i + 2 * row + i // 4) % 3), {f"s{i + 1}.L": 1},
                           dict(segs=2)) for i in range(S_TOTAL)])
     gap = 0.00045 * ck
 
-    def lay_row(row, field, upv, below):
+    def lay_row(row, field, upv, below, rid=0):
         """A row's cards in tiling order (outer to inner: secondaries s1 -> body, primaries p10 -> p1; under the wing the
         other way), each root never lower than the one before: with the shingle's tilt the inner card always lies on
         its outer neighbour. Stamped once the whole row is down (a row's cards lie side by side, not stacked)."""
@@ -2209,6 +2235,14 @@ def build_wing(sb, lod=0):
             groups.setdefault(name[0], []).append(item)
         stamps = []
         for g, items in groups.items():
+            # each feather a little different: length, staggered tips, a slight yaw (identical cards in a row read as one
+            # flat block from above)
+            vitems = []
+            for j, (rt, d, off, L, Wc, key, w, kw) in enumerate(items):
+                lf, sl, yaw = covert_var(rid, j, len(items), taper=(g == "s"))
+                d = ry(math.radians(yaw)) @ d
+                vitems.append((rt, d, off + d * (sl * L), L * lf, Wc, key, w, kw))
+            items = vitems
             if g == "p":
                 items = items[::-1]
             if below and os.environ.get("BIRD_UW_REV"):
@@ -2219,14 +2253,24 @@ def build_wing(sb, lod=0):
                 stamps.append(st_)
         for args in stamps:
             field.stamp(*args)
-    for row in rows:
-        lay_row(row, top, up, False)
+    for ri, row in enumerate(rows):
+        lay_row(row, top, up, False, rid=ri)
     if lod < 3:   # underwing coverts: the same, under the flight feathers (below their lower layer and drooping edges)
         uw = [(sroots[i], s_dir(i), V(0, 0, 0.001) * ck, 0.024 * ck, max(0.009 * ck, spacing(sroots, i) * 1.9), cell("underwing", tract("underwing", i)),
                {f"s{i + 1}.L": 1}) for i in range(S_TOTAL)]
         uw += [(proots[i], p_dir(i), V(0, 0, 0.001) * k, 0.02 * k, max(0.008 * k, spacing(proots, i) * 1.8), cell("underwing", tract("underwing")),
                 {f"p{i + 1}.L": 1}) for i in range(P_N)]
-        lay_row([u + (dict(segs=2),) for u in uw], bot, V(0, -1, 0), True)
+        lay_row([u + (dict(segs=2),) for u in uw], bot, V(0, -1, 0), True, rid=7)
+        if lod <= 1:   # marginal underwing coverts under the leading edge (the upper lesser coverts' shelf ahead of
+            # the arm showed its bare underside from below: a plank along the leading edge), under the arm too
+            for a, b_, ra in zip(chain[1:-2], chain[2:-1], rad[1:-2]):
+                sd = b_ - a
+                Ls = float(np.linalg.norm(sd))
+                rr = ra[0] * kr * 0.62
+                bot.stamp(a, nrm(sd), nrm(np.cross(nrm(sd), up)), Ls, rr * 2.2, lambda t, a=a, sd=sd, rr=rr: -((a + sd * t)[1] - rr * 1.15))
+            lay_row([(sroots[i], s_dir(i), V(0, 0, 0.0128) * ck, 0.0145 * ck, max(0.0085 * ck, spacing(sroots, i) * 1.7),
+                      cell("contour", tract("underwing", i), (i * 2 + i // 3) % 3), {f"s{i + 1}.L": 1}, dict(segs=2)) for i in range(S_TOTAL)],
+                    bot, V(0, -1, 0), True, rid=8)
     for j in range(3 if lod < 3 else 0):
         card(sb, W["WRIST"] + V(0.002 * j, 0.004 + 0.0009 * j, 0.004) * k, nrm(V(1, 0, 0.25 - 0.1 * j)), up, (0.016 - 0.002 * j) * k, 0.006 * k,
              cell("alula", tract("alula")), {"hand.L": 1}, segs=3, shingle=0.0003 * k)
@@ -2629,6 +2673,236 @@ def two_bone(K, F, a, b, pole):
     return K + dn * x + pl * hgt
 
 
+# ---------------------------------------------------------------- feathers kept out of the body
+# A pose can swing a feather's card (with the coverts on its bone) into the body: the humerals and tertials into the
+# flank on a downstroke or a wide glide, the outer secondaries into the breast under a wing lifted for preening, the
+# tail into the rump. Every pose is checked against the body skin (bind space, carried rigidly by the body bone): a
+# feather bone whose vertices sit deeper than they did in the perched pose turns about its root, away from the skin,
+# just far enough (continuous in the pose, so clips stay smooth and loops closed).
+BODY_COL = {}
+_LEAF = __import__("re").compile(r"^(s\d+|p\d+|tf\.[LR])\.")
+
+
+def body_collide_setup(sb):
+    from mathutils.bvhtree import BVHTree
+    body_parts = {k for k, v in sb.names.items() if v in ("body", "scanbody")}
+    polys = [f[0] for f in sb.faces if f[3] in body_parts]
+    if not polys:
+        return
+    # the skin's own vertices, skinned like the mesh (linear blend), so the neck-weighted breast under a head turned
+    # back for sleeping or preening moves as it will in the engine
+    used = sorted({i for f in polys for i in f})
+    remap = {i: j for j, i in enumerate(used)}
+    bp = np.array([sb.verts[i] for i in used])
+    bones = sorted({k for i in used for k in sb.weights[i]})
+    W = np.zeros((len(used), len(bones)))
+    for j, i in enumerate(used):
+        w = sb.weights[i]
+        tot = sum(w.values()) or 1.0
+        for k, x in w.items():
+            W[j, bones.index(k)] = x / tot
+    lp = [tuple(remap[i] for i in f) for f in polys]
+    bvh = BVHTree.FromPolygons([mathutils.Vector(v) for v in bp], lp, all_triangles=False)
+    top = BONES["body"][0] + V(0, 1.0, 0)
+    hit = bvh.find_nearest(mathutils.Vector(top))
+    sign = 1.0 if (mathutils.Vector(top) - hit[0]).dot(hit[1]) > 0 else -1.0   # outward normals
+    part_of = {}
+    for f in sb.faces:
+        for i in f[0]:
+            part_of[i] = f[3]
+    by = {}
+    for i, (p, w) in enumerate(zip(sb.verts, sb.weights)):
+        if not w or part_of.get(i) in body_parts:
+            continue
+        b = max(w, key=w.get)
+        if _LEAF.match(b + "."):
+            by.setdefault(b, []).append(p)
+    samples = {}
+    for b, pts in by.items():
+        pts = np.array(pts)
+        k = max(1, len(pts) // int(os.environ.get("BB_COL_N", 160)))
+        samples[b] = pts[::k]
+    BODY_COL.update(bp=bp, bones=bones, W=W, polys=lp, sign=sign, samples=samples, tol=0.0004 / S, on=False)
+    R, H, _, _ = solve_pose(PERCH)
+    _skin(R, H)
+    BODY_COL["allowed"] = {b: np.maximum(_depths(R, H, b, pts)[0], 0.0) for b, pts in samples.items()}
+    BODY_COL["on"] = True
+
+
+def _skin(R, H):
+    """The body skin in this pose (linear blend skinning in template space) as a BVH."""
+    from mathutils.bvhtree import BVHTree
+    bp, W = BODY_COL["bp"], BODY_COL["W"]
+    out = np.zeros_like(bp)
+    for j, b in enumerate(BODY_COL["bones"]):
+        w = W[:, j]
+        if not w.any():
+            continue
+        bb = b if b in R else "body"
+        out += w[:, None] * (H[bb] + (bp - BONES[bb][0]) @ R[bb].T)
+    BODY_COL["bvh"] = BVHTree.FromPolygons([mathutils.Vector(v) for v in out], BODY_COL["polys"], all_triangles=False)
+
+
+_UP = mathutils.Vector((0, 1, 0))   # template up
+
+
+def _odd(bvh, p, d):
+    n, o = 0, p.copy()
+    for _ in range(12):
+        hit = bvh.ray_cast(o, d)
+        if hit[0] is None:
+            break
+        n += 1
+        o = hit[0] + d * 1e-6
+    return n % 2 == 1
+
+
+def _depths(R, H, b, pts):
+    """Depth of the bone's sample points under the posed body skin (template units, + inside), the outward normals
+    and the posed points."""
+    bvh, sg = BODY_COL["bvh"], BODY_COL["sign"]
+    posed = H[b] + (pts - BONES[b][0]) @ R[b].T
+    dep = np.empty(len(pts))
+    nor = np.zeros((len(pts), 3))
+    for j, x in enumerate(posed):
+        hit = bvh.find_nearest(mathutils.Vector(x))
+        if hit[0] is None:
+            dep[j] = -1.0
+            continue
+        n = np.array(hit[1]) * sg
+        xv = mathutils.Vector(x)
+        # inside: an odd number of skin crossings straight up and straight down (the anim check's test; the nearest
+        # face's normal misjudges points by a crease)
+        ins = _odd(bvh, xv, _UP) and _odd(bvh, xv, -_UP)
+        dep[j] = hit[3] if ins else -hit[3]
+        nor[j] = n if np.dot(x - np.array(hit[0]), n) * (1 if not ins else -1) >= 0 else -n
+    return dep, nor, posed
+
+
+def _subtree(root):
+    out = {root}
+    grow = True
+    while grow:
+        grow = False
+        for b, (_, _, par) in BONES.items():
+            if par in out and b not in out:
+                out.add(b)
+                grow = True
+    return out
+
+
+def body_collide(R, H, D, P=None):
+    if not BODY_COL.get("on"):
+        return
+    BODY_COL["P"] = P or {}
+    _skin(R, H)
+    tol = BODY_COL["tol"]
+    samples, allowed_all = BODY_COL["samples"], BODY_COL["allowed"]
+    if "groups" not in BODY_COL:
+        BODY_COL["groups"] = []
+        for root in ("humerus.L", "humerus.R", "tail"):
+            sub = _subtree(root)
+            BODY_COL["groups"].append((root, sub, [b for b in samples if b in sub]))
+    blen = {b: np.linalg.norm(BONES[b][1] - BONES[b][0]) for b in samples}
+    near = {b: np.linalg.norm(samples[b] - BONES[b][0], axis=1) <= 0.25 * blen[b] for b in samples}
+    # 1) the whole wing (about the shoulder) or the whole tail (about its base) where feathers are pushed in at their
+    # roots: the wrist of a folded wing pressed into the breast under a head turned back, the tail into the rump
+    for root, sub, leaves in BODY_COL["groups"]:
+        if not leaves:
+            continue
+        for _ in range(10):
+            got = [(b, *_depths(R, H, b, samples[b])) for b in leaves]
+            exs = [np.where(near[b], dep - allowed_all[b], -1.0) for b, dep, _n, _p in got]
+            m = [float(e.max()) for e in exs]
+            gi = int(np.argmax(m))
+            if m[gi] <= tol:
+                break
+            b, dep, nor, posed = got[gi]
+            k = int(np.argmax(exs[gi]))
+            v = posed[k] - H[root]
+            ax = np.cross(v, nor[k])
+            if np.linalg.norm(ax) < 1e-9:
+                break
+            Q = rot_axis(ax, math.asin(min(0.3, (m[gi] + tol) / np.linalg.norm(v))) * 1.15)
+            old = {x: (R[x].copy(), H[x].copy()) for x in sub}
+            o = H[root].copy()
+
+            def worst():   # near the roots, and nothing further out worse than it was
+                w_ = []
+                for bb in leaves:
+                    e_ = _depths(R, H, bb, samples[bb])[0] - allowed_all[bb]
+                    w_.append(max(float(np.max(np.where(near[bb], e_, -1.0))), float(np.max(e_)) - all0))
+                return max(w_)
+            all0 = max(max(float(np.max(d_ - allowed_all[bb])) for bb, d_, _n, _p in got), tol)
+            # turned away about its base, or (better where turning drives the far end in: a folded wing reaches both
+            # sides of the shoulder) shifted out along the skin's normal: the wing held a few mm off the fluffed body
+            for x in sub:
+                R[x] = Q @ R[x]
+                H[x] = o + Q @ (H[x] - o)
+            mA = worst()
+            stA = {x: (R[x].copy(), H[x].copy()) for x in sub}
+            for x in sub:
+                R[x], H[x] = old[x]
+            # the push: every pressed-in point's normal, by how deep it is
+            acc = np.zeros(3)
+            for (bb, _d, nn, _p), e in zip(got, exs):
+                w_ = np.clip(e - tol, 0.0, None)
+                acc += (w_[:, None] * nn).sum(axis=0)
+            Tn = nrm(acc if np.linalg.norm(acc) > 1e-12 else nor[k]) * (m[gi] + tol)
+            best = (mA, stA)
+            for sc in (1.1, 1.8, 3.0):
+                for x in sub:
+                    H[x] = old[x][1] + Tn * sc
+                mT = worst()
+                if mT < best[0]:
+                    best = (mT, {x: (R[x].copy(), H[x].copy()) for x in sub})
+            m2 = best[0]
+            for x in sub:
+                R[x], H[x] = best[1][x]
+            if m2 >= m[gi] - 1e-7:
+                for x in sub:
+                    R[x], H[x] = old[x]
+                break
+        for x in sub:
+            h0 = BONES[x][0]
+            D[x] = lambda p, Rw=R[x], head=H[x], h0=h0: head + Rw @ (np.asarray(p) - h0)
+    # 2) each feather on its own root, for what lies further out
+    for b, pts in samples.items():
+        if b not in R:
+            continue
+        allowed = allowed_all[b]
+        far = ~near[b]
+        if not far.any():
+            continue
+        dep, nor, posed = _depths(R, H, b, pts)
+        ex = np.where(far, dep - allowed, -1.0)
+        for _ in range(6):
+            k = int(np.argmax(ex))
+            if ex[k] <= tol:
+                break
+            v = posed[k] - H[b]
+            ln = np.linalg.norm(v)
+            ax = np.cross(v, nor[k])
+            if np.linalg.norm(ax) < 1e-9:
+                break
+            ang = math.asin(min(0.5, (ex[k] + tol) / ln)) * 1.15
+            Rt = rot_axis(ax, ang) @ R[b]
+            R0, R[b] = R[b], Rt
+            dep2, nor2, posed2 = _depths(R, H, b, pts)
+            ex2 = np.where(far, dep2 - allowed, -1.0)
+            if ex2.max() >= ex.max() - 1e-7:   # no better: keep what we had
+                R[b] = R0
+                break
+            dep, nor, posed, ex = dep2, nor2, posed2, ex2
+        h0 = BONES[b][0]
+        D[b] = lambda p, Rw=R[b], head=H[b], h0=h0: head + Rw @ (np.asarray(p) - h0)
+
+
+# how far the outer primaries part when spread (slots): the emargination of the species' primaries; a heron's rounded
+# hand is slotted without a deep notch
+SLOT = max(M.get("feather_shapes", {}).get("primary", {}).get("emarg", 0.0), {"GreyHeron": 0.3}.get(SPECIES, 0.0))
+
+
 def solve_pose(P):
     R, H, D = {}, {}, {}
 
@@ -2679,7 +2953,10 @@ def solve_pose(P):
                 Rl = G @ Ghand @ frame_map(d0, u0, d1, u1)
                 if b.startswith("p") and P.get("fingers", 0.0):  # spread the primaries (soaring "fingers")
                     i = int(b[1:]) - 1
-                    Rl = Rl @ ry(math.radians(P["fingers"] * (i - (P_N - 1) * 0.6) * 1.2 * (1 - f)))
+                    # slotted hands (emarginated outer primaries): the outer few part further, so their narrowed tips
+                    # stand apart as separate fingers with sky between them
+                    slot = SLOT * 7.0 * max(0, i - (P_N - 6))
+                    Rl = Rl @ ry(math.radians(P["fingers"] * ((i - (P_N - 1) * 0.6) * 1.2 + slot) * (1 - f)))
             Rl = Mx @ Rl @ Mx
             deform(f"{b}.{side}", Rb @ Rl)
     perch = min(1.0, max(0.0, P.get("perch", 1.0)))
@@ -2747,6 +3024,7 @@ def solve_pose(P):
     for side in ("L", "R"):
         deform(f"toetip.{side}", R[f"toes.{side}"])
         deform(f"halluxtip.{side}", R[f"hallux.{side}"])
+    body_collide(R, H, D, P)   # (last: the skin under the feathers follows the legs too)
     return R, H, P.get("breath", 0.0), P.get("fluffup", 0.0)
 
 
@@ -2877,6 +3155,7 @@ def make_action(arm, name, keys):
     arm.animation_data.action = act
     prev = {}
     for fr, P in keys:
+        BODY_COL["key"] = (name, fr)
         apply_pose(arm, P, fr, prev)
     try:
         for layer in act.layers:
@@ -3472,7 +3751,8 @@ def main():
     mod = ob.modifiers.new("Armature", "ARMATURE")
     mod.object = arm
     ob.data.calc_loop_triangles()
-    print("TRIS", len(ob.data.loop_triangles), "ATLAS", ATL.size)
+    print("TRIS", len(ob.data.loop_triangles), "ATLAS", ATL.size, "FILL", round(sum(w * h for (_, _, w, h) in ATL.cells.values()) / ATL.size ** 2, 4))
+    body_collide_setup(sb)
     R, H, _, _ = solve_pose(PERCH)
     tipz = min(H[f"p{i + 1}.L"][2] + (R[f"p{i + 1}.L"] @ (BONES[f"p{i + 1}.L"][1] - BONES[f"p{i + 1}.L"][0]))[2] for i in range(P_N))
     tailz = min(H[f"tf.L.{k + 1}"][2] + (R[f"tf.L.{k + 1}"] @ (BONES[f"tf.L.{k + 1}"][1] - BONES[f"tf.L.{k + 1}"][0]))[2] for k in range(TF_N))
@@ -3491,7 +3771,7 @@ def main():
     if "--lint" in FLAGS:
         import lint_bird
         LINT["LOD0" if not HERO else "Hero"] = lint_bird.lint(ob, ATL, f"{TAG} {'Hero' if HERO else 'LOD0'}", sb.names)
-    if FLAGS & {"--anim-check", "--anim-sheet", "--model-sheet"}:   # tools/birds/bird_anim_check.py: clip numbers and sheets
+    if FLAGS & {"--anim-check", "--anim-sheet", "--model-sheet", "--wing-sheet"}:   # tools/birds/bird_anim_check.py: clip numbers and sheets
         sys.path.insert(0, os.path.join(C.ROOT, "tools", "birds"))
         import bird_anim_check as BAC
         G = dict(SP=SP, SPECIES=SPECIES, M=M, S=S, OUTDIR=OUTDIR, names=sb.names, C=C, sb=sb)
@@ -3501,6 +3781,8 @@ def main():
             BAC.model_sheet(G, arm, Acts)
         if "--anim-sheet" in FLAGS:
             BAC.anim_sheet(G, arm, Acts)
+        if "--wing-sheet" in FLAGS:
+            BAC.wing_sheet(G, arm, Acts)
     if "--debug-top" in FLAGS:
         show(arm, Acts["Idle"], 0)
         dg = bpy.context.evaluated_depsgraph_get()

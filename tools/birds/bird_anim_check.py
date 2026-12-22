@@ -283,7 +283,7 @@ def inside(G, arm, ob, acts, phases=(0.0, 0.25, 0.5, 0.75)):
     headish = {i for i, poly_i in enumerate(body_polys)
                if sum(dom[v].startswith(("neck", "head", "jaw")) for v in me.polygons[poly_i].vertices) * 2 > len(me.polygons[poly_i].vertices)}
 
-    def probe(act, fr):
+    def probe(act, fr, skip_head=True):
         arm.animation_data.action = act
         bpy.context.scene.frame_set(fr)
         dg = bpy.context.evaluated_depsgraph_get()
@@ -299,13 +299,22 @@ def inside(G, arm, ob, acts, phases=(0.0, 0.25, 0.5, 0.75)):
         for v in wing_verts:
             p = mathutils.Vector(co[v])
             hit = bvh.find_nearest(p)
-            if hit[0] is None or hit[3] < 0.001 or hit[2] in headish:
+            if hit[0] is None or hit[3] < 0.001 or (skip_head and hit[2] in headish):
                 continue
             if _odd(bvh, p, UP) and _odd(bvh, p, -UP):
                 got[int(v)] = hit[3]
+        if os.environ.get("BB_CHK_KEY") == f"{act.name}:{fr}":
+            for v in sorted((v for v in got if v not in REST), key=lambda v: -got[v])[:4]:
+                g = max(me.vertices[v].groups, key=lambda g: g.weight)
+                print("CHKKEY", v, ob.vertex_groups[g.group].name, "bind", tuple(round(c, 4) for c in me.vertices[v].co), "posed",
+                      tuple(round(float(c), 4) for c in co[v]), "dep mm", round(got[v] * 1000, 2))
         return got
 
-    rest = probe(acts["Idle"], _frames(acts["Idle"])[0])
+    REST = {}
+    # inside at rest by design (roots under the skin; the folded wrist tucked against the neck's base counts here
+    # too, or a head turned off it would "push" those in)
+    rest = probe(acts["Idle"], _frames(acts["Idle"])[0], skip_head=False)
+    REST.update(rest)
     out["rest"] = dict(verts=len(rest), deepest_mm=round(max(rest.values(), default=0) * 1000, 2), of=int(len(wing_verts)))
     for n in CLIPS:
         if n not in acts:
@@ -322,6 +331,18 @@ def inside(G, arm, ob, acts, phases=(0.0, 0.25, 0.5, 0.75)):
                     who[vpart[v]] = who.get(vpart[v], 0) + 1
                 worst = (len(extra), max(extra.values()), sorted(who.items(), key=lambda x: -x[1])[:4], ph)
         out[n] = dict(verts=worst[0], deepest_mm=round(worst[1] * 1000, 2), parts=worst[2], phase=worst[3])
+        if os.environ.get("BB_INSIDE_DEBUG") in (n, "all") and worst[3] is not None:   # where: part, bone, depth, phase
+            for ph in phases:
+                got = probe(acts[n], int(round(f0 + ph * (f1 - f0))))
+                extra = {v: d for v, d in got.items() if v not in rest and d > 0.002}
+                byb = {}
+                for v, dd in extra.items():
+                    g = max(me.vertices[v].groups, key=lambda g: g.weight, default=None)
+                    bn = ob.vertex_groups[g.group].name if g else "?"
+                    k = (vpart[v], bn)
+                    c, m = byb.get(k, (0, 0.0))
+                    byb[k] = (c + 1, max(m, dd))
+                print("INSIDE", n, ph, sorted(((k, c, round(m * 1000, 1)) for k, (c, m) in byb.items()), key=lambda x: -x[2])[:10])
     return out
 
 
@@ -479,3 +500,33 @@ def model_sheet(G, arm, acts):
         _shot(G, f, loc, look, scl, (cw, ch))
         files[(c // 3, c % 3)] = f
     _grid(files, 2, 3, cw, ch, [G["SPECIES"], ""], [s[5] for s in shots[:3]], os.path.join(d, f"{G['SPECIES']}_model.png"))
+
+
+def wing_sheet(G, arm, acts):
+    """<out>/sheets/<Id>_wing.png: the left wing spread (Glide 0) from above and below, close, and the whole bird from
+    above in Flap's upstroke and downstroke (BB_WING_RES=WxH per cell)."""
+    SP = G["SP"]
+    L = SP["lengthCm"] / 100
+    span = SP["wingspanCm"] / 100
+    d = os.path.join(G["OUTDIR"], "sheets")
+    tmp = os.path.join(d, "tmp")
+    os.makedirs(tmp, exist_ok=True)
+    _light()
+    cw, ch = (int(x) for x in os.environ.get("BB_WING_RES", "640x400").split("x"))
+    half = span * 0.5
+    # the left wing is +Y in Blender (the bird looks along +X): centre on it
+    shots = [("Glide", 0.0, (0.0, half * 0.48, 6.0), (0.0, half * 0.48, 0.0), half * 1.15, "left wing, above"),
+             ("Glide", 0.0, (0.0, half * 0.48, -6.0), (0.0, half * 0.48, 0.0), half * 1.15, "left wing, below"),
+             ("Flap", 0.0, (0.0, 0.0, 6.0), (0.0, 0.0, 0.0), span * 1.08, "Flap 0, above"),
+             ("Flap", 0.5, (0.0, 0.0, 6.0), (0.0, 0.0, 0.0), span * 1.08, "Flap 0.5, above"),
+             ("Glide", 0.0, (-3.0, 4.0, 3.5), (0.0, half * 0.45, L * 0.3), half * 1.5, "glide, behind left above"),
+             ("Glide", 0.0, (3.0, 4.0, -2.5), (0.0, half * 0.45, L * 0.3), half * 1.5, "glide, front left below")]
+    files = {}
+    for c, (clipn, ph, loc, look, scl, lab) in enumerate(shots):
+        arm.animation_data.action = acts[clipn]
+        f0, f1 = _frames(acts[clipn])
+        bpy.context.scene.frame_set(int(round(f0 + ph * (f1 - f0))))
+        f = os.path.join(tmp, f"wing_{c}.png")
+        _shot(G, f, loc, look, scl, (cw, ch))
+        files[(c // 2, c % 2)] = f
+    _grid(files, 3, 2, cw, ch, [G["SPECIES"], "", ""], [s[5] for s in shots[:2]], os.path.join(d, f"{G['SPECIES']}_wing.png"))
