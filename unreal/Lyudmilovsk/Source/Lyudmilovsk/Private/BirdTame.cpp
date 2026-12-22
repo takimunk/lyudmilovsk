@@ -1464,6 +1464,11 @@ void UBirdTameSubsystem::UpdateBinoculars(float DeltaTime)
 			&& Book->NoteSeen(this, Info.SpeciesId, Info.bFemale, TEXT("binoculars"), Info.Location))
 		{
 			Say(TEXT("ui.tame.seen"), GlassBird, 3.f);
+			// written into the bird book: the pencil heard under the line (a new species came in silence)
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("pencil_scratch"), Eye - FVector(0.0, 0.0, 30.0), 0.3f);
+			}
 		}
 		GlassTime = -1e6f;
 	}
