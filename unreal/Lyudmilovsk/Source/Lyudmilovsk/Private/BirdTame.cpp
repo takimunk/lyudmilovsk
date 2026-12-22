@@ -797,6 +797,11 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 	if (bShowSeeds && !Handful && SpillCooldown <= 0.f)
 	{
 		Handful = World->SpawnActor<ASeedHandful>(Reach->HoldPalm(), FRotator::ZeroRotator, Params);
+		// shaken out of the bag onto the palm: a rustle (the handful is made again only after a spill's cooldown)
+		if (ULyudSoundscapeSubsystem* Sound = Handful ? ULyudSoundscapeSubsystem::Get(this) : nullptr)
+		{
+			Sound->PlayEffect(TEXT("food_wrap"), Reach->HoldPalm(), 0.4f);
+		}
 	}
 	else if (!bShowSeeds && Handful && Phase != EPhase::Eating)
 	{
