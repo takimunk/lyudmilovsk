@@ -93,6 +93,19 @@ the stepped values are applied once per run, the volumes into every new world's 
 settings|graphics|pause|main|close`, `lyud.Settings.Volume <which> <0..1>`, `lyud.Settings.Language ru|en|ja`; offscreen check
 `unreal/scripts/test_settings.py`.
 
+On Settings and Graphics the keys, the d-pad and the stick walk the rows in order (`SLyudGameMenu::OnNavigation`, not Slate's
+search of what is on screen): up / down to the next row, each scrolled into sight (the first to the page's top, the last to
+its foot), Tab every item, left / right between the language buttons; a volume row takes focus as a whole and left / right
+step it by 5 % (the slider inside is for the mouse). `lyud.Menu settings <row>` / `lyud.Menu graphics <row>` opens the page
+with that row focused (ringed) and scrolled to, for shots; an unknown id logs the page's ids. Row ids:
+
+* Settings: `language_ru`, `language_en`, `language_ja` (`language`: the current one), `volume_master`, `volume_ambience`,
+  `volume_music`, `volume_effects` (`volume`), `hud`, `sun_glare`, `hints`, `head_steer` (Mac only), `ship_sway` (`comfort`,
+  `camera`), `cabin_shake`, `diary_speed` (`play`), `bird_hints`, `sail_help`, `graphics`, `back`.
+* Graphics: `preset`, `resolution`, `fps`, `vsync`, `window`, `window_size` (the last two where the platform has them),
+  `power`, `motion_blur`, `brightness`, `fov`, `group_view_distance`, `group_shadow`, `group_gi`, `group_reflection`,
+  `group_foliage`, `group_effects`, `group_post_process`, `group_texture`, `group_shading`, `group_anti_aliasing`, `back`.
+
 ## Quests
 
 How to write a quest (stages, lines by stage, staging in the world, developer commands, a worked example): [quests.md](quests.md).
