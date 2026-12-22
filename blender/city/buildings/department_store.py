@@ -16,7 +16,9 @@ Spots: 8 sales counters + 8 sellers, 2 cashiers (counter + work), 5 stands, benc
 Leap pass (2026-12-22, _leap and _storekit.py): departments as zones with their own floors, tall shelving full to the
 window sills, gondola aisles, hung department boards, vitrines, a festive pyramid on the main door's axis, a perfume
 island, a fashion podium, the furniture showroom as a room; the counters' lights hang low in their enamel domes.
-Ideas for later: escalator, a cafeteria on the 1st floor, a flats storey above the back half, rooftop terrace.
+Round 4 (_r4): the first floor brought up to the ground floor's level: floors per department, the sports corner as a
+department (skis, sledges, balls, rackets, a bicycle, a tent, a table-tennis table), the café a cosy corner.
+Ideas for later: escalator, a flats storey above the back half, rooftop terrace.
 Kit wishes: B.facade with a different material for the inner face (done here with wall()).
 """
 import contextlib
@@ -262,6 +264,7 @@ def build(B):
     _polish(B)
     _leap(B)
     _floors_fix(B)
+    _r4(B)
     # lamps: 4 x 3 per floor (one per 9.5 x 8.5 m), 0.3 m under each ceiling (none under the stair opening)
     for zc in (Z_SLAB0, Z_ROOF0):
         # the outer two columns of lights hang over the departments' counters (pools of warm light over the goods,
@@ -277,6 +280,11 @@ def build(B):
                     z0 = zc - Z_SLAB0 + 0.03 if zc < 5 else Z_SLAB1
                     cx_ = -10.6 if lx < 0 else 13.4
                     B.lamp((cx_, ly - 0.35, z0 + 2.68), lumens=1700, colour="#FFC27A", radius=7.0, fixture=False)
+                    continue
+                if zc > 5 and (lx, ly) == (13.0, 7.5):
+                    # r4: the café's light came down from the strip light into a warm pool over its tables (the
+                    # fixture: a big saucer pendant, _r4); the corners of the café stay darker
+                    B.lamp((15.2, 5.7, Z_SLAB1 + 2.55), lumens=1250, colour="#FFB46E", radius=6.5, fixture=False)
                     continue
                 B.lamp((lx, ly, zc - 0.3), lumens=650 if mid else 1600, colour="#FFE8D2" if mid else "#FFC88E",
                        radius=8.0 if mid else 8.5, fixture=False)
@@ -740,7 +748,8 @@ def _first_east(B, zf, rnd):
     # the café's chairs go up on its tables when the store is shut (dress day_cafe / night_cafe, docs/city_night.md);
     # the draughts table keeps its game and its chairs
     day_g, night_g = nk.Gather(B), nk.Gather(B)
-    for k, (tx, ty) in enumerate(((16.5, 3.4), (16.5, 6.4), (13.3, 4.9), (13.3, 8.2), (19.0, 8.6))):
+    # (r4: a sixth table by the front window, decor without seat things)
+    for k, (tx, ty) in enumerate(((16.5, 3.4), (16.5, 6.4), (13.3, 4.9), (13.3, 8.2), (19.0, 8.6), (19.0, 3.0))):
         t = kit.table_round(B, tx, ty, zf, 0.0, r=0.4, h=0.74)
         mat = ("CT_PlasterRed", "CT_PlasterBlue", "CT_PlasterYellow")[k % 3]
         if k == 3:                                       # a game of draughts instead of the crockery
@@ -757,8 +766,9 @@ def _first_east(B, zf, rnd):
             for a in (90.0, 270.0):
                 ox = 0.62 if a == 270.0 else -0.62
                 rs.append(kit.chair(B, tx + ox, ty, zf, a, kind="tube", mat=mat))
-        _seat(B, "f1_cafe_seat_%d" % (2 * k + 1), rs[0])
-        _seat(B, "f1_cafe_seat_%d" % (2 * k + 2), rs[1])
+        if k < 5:
+            _seat(B, "f1_cafe_seat_%d" % (2 * k + 1), rs[0])
+            _seat(B, "f1_cafe_seat_%d" % (2 * k + 2), rs[1])
     day_g.dress("day_cafe", open=True)
     night_g.dress("night_cafe", open=False)
     nk.lone_lamp(B, 21.35, 5.75, zf + 1.05, 270.0, lumens=240)      # left on over the café counter when the store is shut
@@ -875,7 +885,7 @@ def _dress(B):
     zg, zf = 0.03, Z_SLAB1
     # the cleaner's morning before the doors open at 9: the café floor upstairs mopped between the tables
     with B.dress("night_cleaner", hours=(7, 10), open=False):
-        nk.wet_floor(B, 14.9, 6.4, zf + 0.004, 90.0, w=1.6, d=1.1, seed=14)     # over the café's floor zone
+        nk.wet_floor(B, 14.9, 6.4, zf + 0.008, 90.0, w=1.6, d=1.1, seed=14)     # over the café's tiles (r4)
         nk.mop_bucket(B, 14.75, 7.55, zf, 60.0, seed=14)
     with B.dress("cloak_winter", months=(12, 1, 2)):
         dk.coats_on_rail(B, 5.0, 28.8, zg, 0.0, w=2.2, share=0.75, season="winter", seed=3)
@@ -1170,7 +1180,7 @@ def _polish(B):
     sk.floor_rect(d, "CT_WoodLight", -22.05, -16.6, 2.9, 10.1, zg + 0.003, border="CT_Wood", bw=0.1)     # shoes
     sk.floor_rect(d, "CT_WoodLight", 15.9, 22.05, 2.9, 11.0, zg + 0.003, border="CT_Wood", bw=0.1)      # household
     sk.floor_rect(d, "CT_WoodLight", -22.05, -16.6, 2.9, 11.0, zf + 0.003, border="CT_Wood", bw=0.1)     # records
-    sk.floor_rect(d, "CT_WoodLight", 11.9, 22.05, 1.9, 10.0, zf + 0.003, border="CT_Wood", bw=0.1)      # the café
+    # (the café's floor: black-and-white tiles, _r4)
     # ---- an enamel dome over each sales counter's till end (decor: the hall's real lights are the grid above), the department
     # colours; and the hanging signs the departments lacked
     cols = {(-12.0, 12.5): "CT_PlasterGreen", (-12.0, 22.5): "CT_PlasterPink", (12.0, 12.5): "CT_PlasterBlue",
@@ -1539,7 +1549,7 @@ def _leap(B):
 
     # ---- the café: an enamel shade over each table (decor; the café is lit by the hall's lights)
     for k, (tx, ty) in enumerate(((16.5, 3.4), (16.5, 6.4), (13.3, 4.9), (13.3, 8.2), (19.0, 8.6))):
-        sk.pendant_saucer(B, tx, ty, Z_ROOF0, drop=1.55, style="cone" if k % 2 else "dome",
+        sk.pendant_saucer(B, tx, ty, Z_ROOF0, drop=2.45, style="cone" if k % 2 else "dome",       # (r4: low over the cloths)
                           mat=("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterBlue")[k % 3])
 
     # ---- rugs (east front): a pile of folded rugs on the floor, the top one showing, rolled ones in a crate by it
@@ -1618,3 +1628,110 @@ def _floors_fix(B):
                    holes=(aisle, (-22.1, -15.0, 15.3, 23.45), (-15.05, -8.95, 20.7, 25.15)))
     st.plank_floor(d, (1.9, 15.0, 18.6, 29.45), z, pitch=0.55, along="y",
                    holes=(aisle, (8.95, 15.05, 20.7, 25.15)))
+
+
+# ------------------------------------------------------------------------------------------------ round 4: first floor
+# Round 4 (2026-12-22): the first floor brought up to the ground floor. Every department on its own floor (a terrazzo
+# cross aisle with striped runners, panel parquet under the rugs and the clothes, a garden-centre tile under the bird
+# department, boards in the back halls, a gym floor with a red line under the sports), the sports corner as a real
+# department (skis in a wall rack, sledges, balls in string nets and in a wire bin, a pegboard of rackets on a
+# partition, a touring bicycle on a podium, a tent pitched with a sleeping bag in it, a white-tiled band round its
+# walls, bunting, its own green enamel lamp), the café as a cosy corner (black-and-white tiles, gingham cloths, the
+# enamel shades down low over the tables, a big warm saucer lamp, a cake counter with tortes and a torte under a dome,
+# half-curtains on brass rods, wood panelling with star-paper above it, a hat stand). Nothing that carries a thing or
+# a spot moved; every new standing piece keeps 0.22 m off the stored townsfolk ways.
+def _r4(B):
+    d = B.detail
+    zf = Z_SLAB1
+    z = zf + 0.0025
+    xi = HW - T
+    aisle = (-3.2, 3.2, 1.75, 20.9)
+    # ================================================================ floors (flat cards, people walk over them)
+    for r in ((-15.05, -3.2, 15.35, 18.6), (3.2, 15.05, 15.35, 18.6)):
+        st.terrazzo_band(B, r, z, holes=(aisle,), tile=1.1)
+    st.runner(B, -14.55, -3.65, 16.45, 17.45, z + 0.004, cell="rug_3", along="x")
+    st.runner(B, 3.65, 14.55, 16.45, 17.45, z + 0.004, cell="rug_3", along="x")
+    st.runner(B, -0.55, 0.55, 10.95, 20.75, z + 0.004, cell="rug_2", along="y")       # from the stair to the clock
+    st.terrazzo_band(B, (-16.55, -13.65, 1.8, 11.0), z, tile=1.1)                       # between records and fashion
+    st.terrazzo_band(B, (-22.05, 11.9, 0.45, 1.78), z, holes=(aisle,), tile=1.1)          # the window band
+    st.panel_parquet(d, (-15.05, -3.2, 10.6, 15.35), z, sq=1.2, holes=((-15.1, -8.95, 10.7, 15.15),))
+    st.panel_parquet(d, (3.2, 15.05, 10.6, 15.35), z, sq=1.2, a="CT_WoodLight", b="CT_Wood", border="CT_Wood",
+                     holes=((8.95, 15.1, 10.7, 15.15),))
+    st.panel_parquet(d, (3.2, 11.85, 1.8, 10.6), z, sq=1.2, a="CT_WoodLight", b="CT_Wood", border="CT_Wood")    # rugs
+    st.panel_parquet(d, (-22.05, -15.1, 11.05, 20.75), z, sq=1.2)                         # clothes
+    st.plank_floor(d, (-22.05, -15.1, 20.8, 29.55), z, pitch=0.5, along="x", mat="CT_WoodLight", seam="CT_Wood",
+                   border="CT_PlasterRed", bw=0.08)                                         # the sports' gym floor
+    st.plank_floor(d, (-15.05, -1.9, 18.6, 29.55), z, pitch=0.55, along="y",
+                   holes=(aisle, (-15.1, -8.95, 20.7, 25.15)))
+    st.plank_floor(d, (1.9, 22.05, 18.6, 29.55), z, pitch=0.55, along="y",
+                   holes=(aisle, (8.95, 15.05, 20.7, 25.15), (14.1, 22.1, 24.55, 29.6), (15.05, 22.1, 10.0, 20.6)))
+    st.tiled_floor(B, 15.1, 22.05, 10.05, 20.55, z, cell="tile_4", tile=1.2, border="CT_PlasterGreen", bw=0.1)   # garden
+    st.tiled_floor(B, 11.95, 22.05, 1.95, 10.0, z, cell="tile_2", tile=1.0, border="CT_Wood", bw=0.1)            # café
+
+    # ================================================================ sports (west back)
+    # walls: a white-tiled band over the blue dado with a red line on top (a gym's walls), round the corner
+    yb = D - T
+    west_gaps = [((a_ - 20.75) / (yb - 20.75), (b_ - 20.75) / (yb - 20.75)) for a_, b_ in ((21.2, 23.4), (25.8, 28.0))]
+    st.wall_band(B, (-xi, 20.75), (-xi, yb), zf + 1.18, zf + 1.8, "CT_TileWhite", off=0.006, gaps=west_gaps)
+    st.wall_band(B, (-xi, 20.75), (-xi, yb), zf + 1.8, zf + 1.86, "CT_PlasterRed", off=0.008, gaps=west_gaps)
+    back_gaps = [((-17.9 + xi) / (xi - 14.45), (-15.5 + xi) / (xi - 14.45))]
+    st.wall_band(B, (-xi, yb), (-14.45, yb), zf + 1.18, zf + 1.8, "CT_TileWhite", off=0.006, gaps=back_gaps)
+    st.wall_band(B, (-xi, yb), (-14.45, yb), zf + 1.8, zf + 1.86, "CT_PlasterRed", off=0.008, gaps=back_gaps)
+    # skis in their wall rack, sledges under the back window
+    st.ski_rack(B, -19.7, yb, zf, 0.0, n=6, seed=4)
+    st.sledge(B, -16.95, 29.05, zf, 92.0, mat="CT_PlasterRed", back=False, rope=True)
+    st.sledge(B, -16.9, 29.07, zf + 0.225, 86.0, mat="CT_PlasterBlue", back=True, rope=False)
+    # a partition closing the department toward the books: rackets on its sports side, balls in nets on the other
+    px0 = -15.0
+    box(d, "CT_PlasterBlue", px0 - 0.06, px0 + 0.06, 25.6, 28.6, zf, zf + 2.3, faces="xXyY")
+    box(d, "CT_Wood", px0 - 0.08, px0 + 0.08, 25.58, 28.62, zf + 2.3, zf + 2.36, faces="xXyYZ")
+    box(d, "CT_ConcreteDark", px0 - 0.07, px0 + 0.07, 25.59, 28.61, zf, zf + 0.1, faces="xXyY")
+    pc = kit._P(B, px0, 27.1, zf, 90.0, "sports_partition")
+    pc.core(-1.45, 1.45, -0.05, 0.05, 0.1, 2.0)
+    pc.done(solid=True)
+    st.racket_board(B, px0 - 0.06, 27.1, zf, 270.0, w=1.7, h=1.15, zb=0.95, n=5, seed=6)
+    st.ball_nets(B, px0 + 0.06, 27.1, zf, 90.0, n=4, zt=2.05, seed=2)
+    st.ball_bin(B, -16.3, 26.55, zf, 0.0, n=6, seed=3)
+    # a touring bicycle on a low podium, the tent pitched beside it with a sleeping bag inside, a rucksack at its door
+    st.podium_round(B, -16.45, 24.4, zf, r=0.8, steps=1, mat="CT_PlasterGrey", top_mat="CT_PlasterRed")
+    kit.bicycle(B, -16.45, 24.4, zf + 0.15, 300.0, kind="stand", mat="CT_SteelRed")
+    sk.price_tag(B, -16.0, 23.75, zf + 0.15, 330.0, cell="label_44", h=0.18, w=0.13)
+    st.tent(B, -19.3, 24.0, zf, 90.0, w=1.5, L=2.1, h=1.15, mat="CT_PlasterGreen", inner="CT_PlasterYellow")
+    st.rucksack(B, -17.95, 24.5, zf, 115.0, mat="CT_Leather")
+    # a table-tennis table set up in the front of the department, the bats and a ball left on it
+    st.pingpong_table(B, -17.6, 21.95, zf, 0.0)
+    sk.price_tag(B, -18.05, 23.55, zf, 90.0, cell="label_33", h=0.2, w=0.14)
+    # its own light: a green enamel shade over the tent and the bicycle (real), a second one dark over the skis
+    sk.pendant_saucer(B, -18.0, 25.4, Z_ROOF0, drop=1.75, style="dome", mat="CT_PlasterGreen", light=True, lumens=900,
+                      colour="#FFE4BE", radius=6.0)
+    sk.pendant_saucer(B, -19.7, 28.3, Z_ROOF0, drop=1.75, style="dome", mat="CT_PlasterGreen")
+    sk.bunting(B, (-21.9, 21.2, Z_ROOF0 - 0.5), (-15.2, 29.4, Z_ROOF0 - 0.5), sag=0.6, n=18, seed=9)
+
+    # ================================================================ the café (east front)
+    # gingham cloths on the tables (the draughts table a green check), the cloth under the cups and the board
+    for k, (tx, ty) in enumerate(((16.5, 3.4), (16.5, 6.4), (13.3, 4.9), (13.3, 8.2), (19.0, 8.6), (19.0, 3.0))):
+        st.table_cloth(B, tx, ty, zf + 0.74, 45.0 + 10.0 * k, r=0.4, drop=0.17, s=0.52,
+                       cell="fabric_2" if k == 3 else "fabric_4")
+    kit.plant(B, 21.45, 1.05, zf, 0.0, kind="ficus", pot="CT_PlasterRed", h=1.7)      # in the café's window corner
+    sk.pendant_saucer(B, 19.0, 3.0, Z_ROOF0, drop=2.45, style="cone", mat="CT_PlasterGreen")
+    # the café's own warm pool: a big saucer pendant between the tables (its lamp: the build's lamp grid)
+    sk.pendant_saucer(B, 15.2, 5.7, Z_ROOF0, drop=Z_ROOF0 - (zf + 2.6), style="saucer", mat="CT_PlasterYellow")
+    # the cake counter extends the counter's line toward the window, a lamp over it
+    st.cake_counter(B, 21.2, 7.95, zf, 270.0, w=1.5, d=0.6, h=0.95, seed=5)
+    sk.pendant_saucer(B, 20.55, 7.4, Z_ROOF0, drop=Z_ROOF0 - (zf + 2.35), style="dome", mat="CT_PlasterRed", light=True,
+                      lumens=650, colour="#FFC27A", radius=4.0)
+    # walls: wood panelling to the rail, star paper over it, a picture rail (front piers and the east wall)
+    for (p0, p1) in (((13.95, T), (11.95, T)), ((19.95, T), (16.05, T))):
+        st.wall_band(B, p0, p1, zf + 0.12, zf + 1.15, "CT_Wood", off=0.008)
+        st.wall_band(B, p0, p1, zf + 1.12, zf + 1.18, "CT_Wood", off=0.03)
+        st.wall_cards(B, p0, p1, zf + 1.18, zf + 3.3, "tile_5", tile=0.55)
+        st.wall_band(B, p0, p1, zf + 3.3, zf + 3.36, "CT_Wood", off=0.02)
+    st.wall_band(B, (xi, 0.4), (xi, 10.0), zf + 0.12, zf + 1.15, "CT_Wood", off=0.008)
+    for (y0, y1) in ((0.4, 2.0), (4.2, 6.6), (8.8, 10.0)):
+        st.wall_cards(B, (xi, y0), (xi, y1), zf + 1.18, zf + 3.3, "tile_5", tile=0.55)
+        st.wall_band(B, (xi, y0), (xi, y1), zf + 3.3, zf + 3.36, "CT_Wood", off=0.02)
+    # half-curtains on brass rods across the lower panes (front windows sill 0.7 m, east windows 1.3 m)
+    for xc in (15.0, 21.0):
+        st.cafe_curtain(B, xc, T, zf, 180.0, w=2.1, z0=0.72, z1=1.55, cell="fabric_4", folds=6)
+    for yc in (3.1, 7.7):
+        st.cafe_curtain(B, xi, yc, zf, 270.0, w=2.2, z0=1.32, z1=2.05, cell="fabric_4", folds=6)
