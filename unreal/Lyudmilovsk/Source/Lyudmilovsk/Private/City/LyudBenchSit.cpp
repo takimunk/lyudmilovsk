@@ -288,8 +288,11 @@ void ULyudBenchSit::Tick(float DeltaTime)
 	const ULyudBookScreen* BookScreen = ULyudBookScreen::Get(World);
 	// (a circle's "E" at a meeting on the benches, the knitters': join first, the bench is not offered under it)
 	const ULyudCircles* Circles = ULyudCircles::Get(World);
+	// (nor while the hand's reach holds him, the walk and the look locked: a bottle at the lips, the vending tray's goods being
+	// taken. E then sat him down mid-drink, the seat's view turn fighting the drink's, and the bench's line covered the
+	// drink's "Tab — stop")
 	const bool bBusy = (UI && UI->IsOpen()) || (Things && (Things->HasThingInView() || Things->HasModeUp())) || (BookScreen && BookScreen->IsOpen())
-		|| (Circles && Circles->IsOffering());
+		|| (Circles && Circles->IsOffering()) || PC->IsMoveInputIgnored();
 	if (bBusy)
 	{
 		SetPrompt(0);
