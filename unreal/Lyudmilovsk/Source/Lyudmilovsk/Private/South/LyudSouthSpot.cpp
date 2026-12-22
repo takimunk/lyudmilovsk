@@ -1,6 +1,5 @@
 #include "South/LyudSouthSpot.h"
 
-#include "Audio/LyudSoundscape.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
 #include "Doors/LyudDoor.h"
@@ -10,7 +9,6 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
-#include "HeroReachComponent.h"
 #include "LyudInventory.h"
 #include "LyudMath.h"
 #include "LyudText.h"
@@ -192,27 +190,6 @@ bool ALyudSouthSpot::Use(AHeroCharacter* H)
 	User = H;
 	bUsing = true;
 	SetPrompt(0);
-	// heard: the bench's boards taking his weight; the viewer swung on its yoke, his hands on its grips
-	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
-	if (IsSeat())
-	{
-		if (Sound)
-		{
-			Sound->PlayEffect(TEXT("sail_bump_wood"), GetActorLocation() + FVector(0.0, 0.0, SeatHeight), 0.35f);
-		}
-	}
-	else
-	{
-		const FVector Grips = GetActorLocation() + GetActorForwardVector() * 42.0 + FVector(0.0, 0.0, 125.0);
-		if (UHeroReachComponent* Hands = H->FindReach())
-		{
-			Hands->TouchToward(Grips, 0.8f, 1.2f, this, 80.f);
-		}
-		if (Sound)
-		{
-			Sound->PlayEffect(TEXT("sail_cleat_snap"), Grips, 0.5f);
-		}
-	}
 	UE_LOG(LogTemp, Display, TEXT("SOUTH %s: taken at %s"), *Kind.ToString(), *GetActorLocation().ToCompactString());
 	return true;
 }
