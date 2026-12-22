@@ -372,6 +372,359 @@ def balance_to(tile, ref):
     return out
 
 
+# ----------------------------------------------------------------------------------- skin paint-over
+# MakeHuman's skins are flat 512 px paintings: the same pink everywhere, lips barely there, no blush, no pores; in the
+# game they read as wax. Every skin tile gets a soft, painted-looking layer baked in UV space: warmth on the cheeks, the
+# nose tip, the ears and the chin, lip colour, shading in the eyelid creases and under the eyes, pores and mottling at
+# low amplitude, for grown men a cooler jaw (stubble shadow), for old skins age spots and deeper creases, freckles on
+# two young skins, a couple of moles. Places are found in 3D: every texel gets the base mesh's position (MakeHuman's
+# base.obj, whose UV layout all MakeHuman skins share), the regions are blobs and curves around landmarks of the base
+# mesh (decimetres, y up, +z the face's front, x to the left). Defined in 3D, the layer crosses the UV seams (neck,
+# behind the ears, the scalp) with no line. The atlas is shared, so this is per skin tile, not per person: a person's
+# own warmth and tone ride the tint (looks.py skin_tint/skin_warm).
+
+SKIN_LM = dict(eye=(0.31, 7.29), cheek=(0.52, 6.97, 1.30), nose=(0.0, 6.93, 1.66), chin=(0.0, 6.41, 1.48),
+               mouth_y=6.628, mouth_w=0.27, lip_h=0.085)
+
+
+def base_obj_path():
+    """MakeHuman's base mesh (MPFB's data/3dobjs/base.obj): MPFB's services with bpy, else the usual places."""
+    cands = []
+    try:
+        sys.path.insert(0, os.path.join(HERE, "..", "humans"))
+        import mpfb_pipeline as P
+        cands.append(os.path.join(P.services()["LocationService"].get_mpfb_data("3dobjs"), "base.obj"))
+    except Exception:                                               # noqa: BLE001 (no bpy: python3 atlases.py)
+        pass
+    home = os.path.expanduser("~")
+    cands += sorted(glob.glob(os.path.join(home, ".config", "blender", "*", "extensions", "*", "mpfb", "data", "3dobjs", "base.obj")))
+    cands += sorted(glob.glob(os.path.join(home, "Library", "Application Support", "Blender", "*", "extensions", "*", "mpfb",
+                                           "data", "3dobjs", "base.obj")))
+    cands += sorted(glob.glob(os.path.join(HERE, "..", "..", "..", "vendor", "mpfb2", "src", "mpfb", "data", "3dobjs", "base.obj")))
+    for p in cands:
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def skin_pos_map(n):
+    """(pos HxWx3, covered HxW): the base mesh's body position at every texel of an n px skin texture."""
+    path = base_obj_path()
+    if not path:
+        sys.exit("atlases: MakeHuman's base.obj not found (MPFB data/3dobjs): the skin paint-over needs it")
+    V, VT, F, g = [], [], [], None
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("v "):
+                V.append(line.split()[1:4])
+            elif line.startswith("vt "):
+                VT.append(line.split()[1:3])
+            elif line.startswith("g "):
+                g = line.split()[1]
+            elif line.startswith("f ") and g == "body":
+                F.append([tuple(int(a) for a in c.split("/")[:2]) for c in line.split()[1:]])
+    V, VT = np.array(V, np.float64), np.array(VT, np.float64)
+    pos = np.zeros((n, n, 3), np.float32)
+    cov = np.zeros((n, n), bool)
+    for f in F:
+        for i in range(1, len(f) - 1):
+            a, b, c = f[0], f[i], f[i + 1]
+            uv = np.array([VT[a[1] - 1], VT[b[1] - 1], VT[c[1] - 1]]) * n
+            uv[:, 1] = n - uv[:, 1]
+            p = np.array([V[a[0] - 1], V[b[0] - 1], V[c[0] - 1]])
+            x0, y0 = np.maximum(np.floor(uv.min(0) - 0.5).astype(int), 0)
+            x1, y1 = np.minimum(np.ceil(uv.max(0) + 0.5).astype(int), n - 1)
+            if x1 < x0 or y1 < y0:
+                continue
+            d = (uv[1, 0] - uv[0, 0]) * (uv[2, 1] - uv[0, 1]) - (uv[2, 0] - uv[0, 0]) * (uv[1, 1] - uv[0, 1])
+            if abs(d) < 1e-12:
+                continue
+            xs, ys = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+            w1 = ((xs - uv[0, 0]) * (uv[2, 1] - uv[0, 1]) - (uv[2, 0] - uv[0, 0]) * (ys - uv[0, 1])) / d
+            w2 = ((uv[1, 0] - uv[0, 0]) * (ys - uv[0, 1]) - (xs - uv[0, 0]) * (uv[1, 1] - uv[0, 1])) / d
+            w0 = 1 - w1 - w2
+            m = (w0 >= -0.02) & (w1 >= -0.02) & (w2 >= -0.02)
+            if m.any():
+                p3 = w0[..., None] * p[0] + w1[..., None] * p[1] + w2[..., None] * p[2]
+                pos[y0:y1 + 1, x0:x1 + 1][m] = p3[m]
+                cov[y0:y1 + 1, x0:x1 + 1][m] = True
+    return pos, cov
+
+
+def _hash3(ix, iy, iz, seed):
+    h = (ix.astype(np.int64) * 73856093) ^ (iy.astype(np.int64) * 19349663) ^ (iz.astype(np.int64) * 83492791) ^ (seed * 2654435761)
+    h = (h ^ (h >> 13)) * 1274126177
+    h = h ^ (h >> 16)
+    return (h & 0xFFFFFF).astype(np.float32) / float(0xFFFFFF)
+
+
+def noise3(p, scale, seed):
+    """Smooth value noise 0..1 of 3D positions (deterministic; seamless because it lives in 3D, not in UV)."""
+    q = p * scale
+    i = np.floor(q)
+    f = q - i
+    f = f * f * (3 - 2 * f)
+    i = i.astype(np.int64)
+    out = 0.0
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                w = (f[..., 0] if dx else 1 - f[..., 0]) * (f[..., 1] if dy else 1 - f[..., 1]) * (f[..., 2] if dz else 1 - f[..., 2])
+                out = out + w * _hash3(i[..., 0] + dx, i[..., 1] + dy, i[..., 2] + dz, seed)
+    return out
+
+
+def _ss(a, b, x):
+    t = np.clip((x - a) / (b - a), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def _blob(p, c, r):
+    q = (p - np.array(c, np.float32)) / np.array(r, np.float32)
+    return np.exp(-(q * q).sum(-1))
+
+
+def _seg_dist(x, y, a, b):
+    """distance of the points (x, y) from the segment a-b (2D)."""
+    ax, ay = a
+    bx, by = b
+    vx, vy = bx - ax, by - ay
+    t = np.clip(((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy), 0, 1)
+    return np.hypot(x - ax - t * vx, y - ay - t * vy)
+
+
+def skin_paint(tile, name, pos, cov):
+    """tile (HxWx4 sRGB 0..1) of the skin `name` (age_ancestry_sex[2]) with the paint-over baked in."""
+    band, anc, sex = name.split("_")[:3]
+    sex = "m" if sex.startswith("male") else "f"
+    seed = sum(ord(c) * (i + 1) for i, c in enumerate(name))
+    dark = anc == "african"
+    old, mid = band == "old", band == "middleage"
+    lin = to_linear(tile[..., :3]).astype(np.float32)
+    P = pos
+    p = pos.copy()
+    p[..., 0] = np.abs(p[..., 0])                    # mirrored: both sides of the face alike
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    head = _ss(5.95, 6.25, y)                        # face/head layer fades out on the neck
+    front = _ss(0.75, 1.15, z) * head
+    one = np.ones_like(lin)
+
+    def mul(field, k, col):
+        """lin *= lerp(1, col, k * field) (col: linear multiplier)"""
+        nonlocal lin
+        lin = lin * (1 + (np.array(col, np.float32) - 1) * (k * field)[..., None])
+
+    # ---- light skins: a little deeper and warmer overall (MakeHuman's read as white-grey under a bright sky)
+    if not dark:
+        overall = np.array([1.0, 0.94, 0.86] if anc == "asian" else [1.0, 0.95, 0.91], np.float32)
+        lin = lin * overall
+        one = one * overall                          # the gutters too: no rim around the islands
+    # ---- around the eyes the paintings go orange (old_caucasian_male): the chroma there evened to the face's own
+    ex, ey = SKIN_LM["eye"]
+    r = np.hypot((x - ex) / 0.20, (y - ey) / 0.14)
+    zone = (1 - _ss(1.3, 2.0, r)) * _ss(1.0, 1.25, z) * head
+    facem = cov & (front > 0.5)
+    if facem.any():
+        mc = lin[facem].mean(0)
+        chroma = mc / max(float(luminance(mc)), 1e-6)
+        even = luminance(lin)[..., None] * chroma[None, None, :]
+        lin = lin + (even - lin) * (0.6 * zone)[..., None]
+
+    # ---- warmth: cheeks, nose tip, ears, chin, a touch on the forehead's brow ridge. Flushed, not painted on.
+    cheek = _blob(p, SKIN_LM["cheek"], (0.24, 0.2, 0.45)) * front
+    nose = _blob(p, SKIN_LM["nose"], (0.13, 0.12, 0.2)) * head
+    chin = _blob(p, SKIN_LM["chin"], (0.2, 0.12, 0.3)) * head
+    ear = _ss(0.73, 0.79, x) * _ss(6.82, 6.95, y) * (1 - _ss(7.52, 7.64, y)) * _ss(-0.3, -0.12, z) * (1 - _ss(0.68, 0.82, z))
+    mottle = noise3(P, 9.0, seed + 1)                # the flush is uneven
+    blush = np.clip(cheek * 1.0 + nose * 0.9 + ear * 1.0 + chin * 0.55, 0, 1.2) * (0.75 + 0.5 * mottle)
+    kb = (0.25 if dark else 0.55) * (0.85 if old else 1.0) * (0.85 if sex == "m" else 1.0)
+    mul(blush, kb, (1.0, 0.74, 0.70) if not dark else (1.0, 0.80, 0.78))
+    # rosy warmth is also light: a soft lift of red where the flush is (subsurface feel)
+    mul(blush, kb * 0.5, (1.10, 1.0, 0.98))
+
+    # ---- lips
+    lx = np.clip(x / SKIN_LM["mouth_w"], 0, 1)
+    ry = SKIN_LM["lip_h"] * np.sqrt(np.clip(1 - lx ** 2, 0.03, 1))
+    dy = y - SKIN_LM["mouth_y"]
+    lips = (1 - _ss(0.7, 1.05, np.abs(dy) / ry)) * (1 - _ss(0.8, 1.0, lx)) * _ss(1.3, 1.42, z) * head
+    lips = lips * (1 + 0.12 * (dy < 0))                                   # the lower lip a little fuller in colour
+    if dark:
+        mul(lips, 0.75, (0.78, 0.60, 0.64))
+    else:
+        mul(lips, 0.7 if sex == "f" else 0.55, (0.92, 0.62, 0.68))
+    # the line between the lips and the corners: a bit of shadow
+    gap = np.exp(-(dy / 0.012) ** 2) * (1 - _ss(0.85, 1.05, lx)) * _ss(1.3, 1.42, z) * head
+    mul(gap, 0.35, (0.75, 0.68, 0.68))
+
+    # ---- eyes: lid crease above, soft shadow below, darker inner corner
+    ddx, ddy = (x - ex) / 0.20, (y - ey) / 0.14
+    r = np.hypot(ddx, ddy)
+    eyez = _ss(1.0, 1.25, z) * head
+    crease = np.exp(-((r - 1.05) / 0.2) ** 2) * _ss(-0.1, 0.5, ddy) * eyez
+    under = np.exp(-((r - 1.15) / 0.35) ** 2) * _ss(0.1, -0.6, ddy) * eyez
+    inner = _blob(p, (0.13, 7.26, 1.45), (0.08, 0.08, 0.3)) * head
+    kc = 1.6 if old else (1.25 if mid else 1.0)
+    mul(crease, 0.22 * kc, (0.80, 0.78, 0.80))
+    mul(under, 0.18 * kc, (0.86, 0.80, 0.86) if not dark else (0.85, 0.82, 0.86))
+    mul(inner, 0.25, (0.85, 0.75, 0.75))
+
+    # ---- creases of the face (smile lines for every adult skin, deeper and more of them on old ones)
+    young = band == "young"
+    nl = np.exp(-(_seg_dist(x, y, (0.17, 6.86), (0.31, 6.57)) / 0.025) ** 2) * _ss(1.15, 1.3, z) * head
+    mul(nl, 0.06 if young else (0.18 if mid else 0.32), (0.85, 0.78, 0.78))
+    if old or mid:
+        k = 1.0 if old else 0.45
+        brk = 0.6 + 0.8 * noise3(P, 14.0, seed + 2)
+        lines = 0.0
+        for fy in (7.80, 7.88, 7.97):                                     # forehead
+            wy = fy + 0.012 * np.sin(x * 9.0 + fy * 7)
+            lines = lines + np.exp(-((y - wy) / 0.010) ** 2) * (1 - _ss(0.32, 0.5, x))
+        lines = lines * _ss(1.1, 1.3, z) * head
+        for ang in (-28, -8, 14):                                          # crow's feet
+            a = np.radians(ang)
+            o = (0.47, 7.28)
+            e = (o[0] + 0.13 * np.cos(a), o[1] + 0.13 * np.sin(a))
+            lines = lines + 0.8 * np.exp(-(_seg_dist(x, y, o, e) / 0.012) ** 2) * _ss(0.6, 1.0, z) * head
+        lines = lines + 0.7 * np.exp(-(_seg_dist(x, y, (0.0, 6.47), (0.12, 6.50)) / 0.02) ** 2) * front * (old * 1.0)
+        mul(np.clip(lines * brk, 0, 1.5), 0.22 * k, (0.80, 0.74, 0.74))
+
+    # ---- pores, flecks and mottling: everywhere, quiet (kids share the young skins: young is the softest)
+    pores = noise3(P, 110.0, seed + 3) - 0.5
+    fleck = noise3(P, 40.0, seed + 4) - 0.5
+    blot = noise3(P, 6.0, seed + 5) - 0.5
+    a_p = 0.05 if young else (0.07 if mid else 0.09)
+    lin = lin * (1 + a_p * pores * 2 * (0.4 + 0.6 * head))[..., None]
+    lin = lin * (1 + 0.05 * fleck * 2)[..., None]
+    lin = lin * (1 + np.stack([0.06, -0.02, -0.04]).astype(np.float32) * (blot * 2)[..., None])   # warm/cool patches
+
+    # ---- grown men: a cooler, slightly darker jaw and upper lip (shaved stubble)
+    if sex == "m" and not young:
+        jaw = (_ss(6.18, 6.3, y) * (1 - _ss(6.85, 6.97, y)) * _ss(0.3, 0.75, z) * (1 - _ss(0.62, 0.74, x)) +
+               _blob(p, (0.0, 6.73, 1.6), (0.2, 0.05, 0.25)))
+        jaw = np.clip(jaw, 0, 1) * (1 - np.clip(lips * 1.5, 0, 1)) * (1 - _ss(6.8, 6.9, y) * cheek * 2).clip(0, 1)
+        stub = 0.7 + 0.6 * noise3(P, 140.0, seed + 6)
+        mul(jaw * stub, 0.16 if not dark else 0.12, (0.86, 0.88, 0.92))
+
+    # ---- freckles (two of the young light skins) and moles
+    if anc == "caucasian" and name.endswith("2"):
+        zone = np.clip(_blob(p, (0.25, 7.02, 1.5), (0.36, 0.2, 0.5)) + _blob(p, (0, 7.05, 1.6), (0.1, 0.25, 0.3)), 0, 1) * front
+        fr = _ss(0.70, 0.80, noise3(P, 70.0, seed + 7)) * zone
+        mul(fr, 0.45, (0.82, 0.70, 0.60))
+    rnd = np.random.RandomState(seed % 2 ** 31)
+    facepts = np.argwhere(cov & (front > 0.6) & (lips < 0.05) & (r > 1.4))
+    for _ in range(2 if young else 3):
+        if not len(facepts):
+            break
+        c = pos[tuple(facepts[rnd.randint(len(facepts))])]
+        mole = _blob(P, c, (0.012, 0.012, 0.012))
+        mul(mole, 0.55, (0.55, 0.42, 0.36))
+
+    # ---- age spots: old skins, a few on middle-aged light ones (face, hands, arms)
+    if old or (mid and not dark):
+        spots = _ss(0.68, 0.78, noise3(P, 16.0, seed + 8)) * (0.5 + 0.5 * noise3(P, 50.0, seed + 9))
+        mul(spots, 0.35 if old else 0.15, (0.86, 0.76, 0.66) if not dark else (0.8, 0.76, 0.74))
+
+    # where no face of the body is (gutters, the MakeHuman logo): the layer fades out from the islands' edge
+    ratio = lin / np.maximum(to_linear(tile[..., :3]).astype(np.float32), 1e-4)
+    ratio = np.where(cov[..., None], ratio, one)
+    ext, den = norm_blur(ratio, cov, 4)
+    ratio = np.where(cov[..., None], ratio, np.where((den > 0.02)[..., None], ext, one))
+    out = tile.copy()
+    out[..., :3] = to_srgb(np.clip(to_linear(tile[..., :3]) * ratio, 0, 1))
+    return out
+
+
+def brow_fill(tile):
+    """Eyebrow tile (grey detail + alpha strands) made fuller: the strands' own blur fills the gaps between them, so
+    the brow keeps its hairy edge and its shape but reads as a brow, not a pencil line (more for the thin ones:
+    MakeHuman's eyebrow006/007 have 1-2 % of their tile above the alpha test)."""
+    a = tile[..., 3]
+    cover = float((a > 0.5).mean())
+    k = float(np.clip((0.07 - cover) / 0.05, 0.0, 1.0))         # 0 for the full brows, 1 for the plucked ones
+    r = max(1, tile.shape[0] // 170)
+    b = soft_blur(a, r)
+    body = np.clip(b * (1.15 + 1.5 * k), 0, 1) * _ss(0.03, 0.12, b)
+    wide = soft_blur(a, 2 * r)
+    halo = np.clip(wide * (0.9 + 1.0 * k), 0, 1) * _ss(0.08, 0.22, wide) * 0.6  # a soft, thinner rim
+    na = np.maximum(a, np.maximum(body * 0.97, halo))
+    out = tile.copy()
+    out[..., 3] = na
+    # where the fill adds hair, the grey under it gets the strands' own grain (darker roots in the middle)
+    g = out[..., :3]
+    out[..., :3] = np.clip(g * (1 - 0.12 * np.clip(body - a, 0, 1))[..., None], 0, 1)
+    return out
+
+
+def eye_geometry(tile):
+    """[(cy, cx, R, Rp)] of the irises of a MakeHuman eye texture (centre, iris radius, pupil radius, px). Every iris
+    texture shares the eye's UV layout, so this is measured once on a saturated one (brown) and used for all."""
+    H, Wd = tile.shape[:2]
+    h, s, v = hsv(tile[..., :3])
+    pts = np.argwhere((s > 0.2) & (v > 0.03))
+    if len(pts) < 50:
+        return []
+    # two eyes in a MakeHuman eye texture: 2-means on the iris texels' places
+    c = np.array([pts[pts[:, 1].argmin()], pts[pts[:, 1].argmax()]], np.float64)
+    for _ in range(8):
+        lab = ((pts[:, None, :] - c[None]) ** 2).sum(-1).argmin(1)
+        c = np.array([pts[lab == j].mean(0) if (lab == j).any() else c[j] for j in range(2)])
+    yy, xx = np.mgrid[0:H, 0:Wd].astype(np.float32)
+    out = []
+    for j in range(2):
+        pj = pts[lab == j]
+        if len(pj) < 20:
+            continue
+        cy, cx = pj.mean(0)
+        d = np.hypot(yy - cy, xx - cx)
+        R = float(np.percentile(np.hypot(pj[:, 0] - cy, pj[:, 1] - cx), 97))
+        dark = (d < R * 0.7) & (v < 0.1)
+        Rp = float(np.sqrt(dark.sum() / np.pi)) if dark.any() else R * 0.3
+        out.append((float(cy), float(cx), R, Rp))
+    return out
+
+
+def eye_polish(tile, geom):
+    """Iris tile less glassy: smaller pupils, a dark limbal ring, more radial grain, an off-white warm sclera."""
+    if not geom:
+        return tile
+    rgb = tile[..., :3].copy()
+    H, Wd = rgb.shape[:2]
+    h, s, v = hsv(rgb)
+    yy, xx = np.mgrid[0:H, 0:Wd].astype(np.float32)
+    ring_all = np.zeros((H, Wd), np.float32)
+    in_iris = np.zeros((H, Wd), np.float32)
+    not_iris = np.ones((H, Wd), np.float32)
+    for cy, cx, R, Rp in geom:
+        d = np.hypot(yy - cy, xx - cx)
+        Rn = Rp * 0.78                                         # the pupil 22 % smaller
+        # radial remap inside the iris: [0, Rn] <- [0, Rp], [Rn, R] <- [Rp, R]
+        src_r = np.where(d < Rn, d * Rp / max(Rn, 1e-3), Rp + (d - Rn) * (R - Rp) / max(R - Rn, 1e-3))
+        k = np.where(d < R, src_r / np.maximum(d, 1e-3), 1.0)
+        sy = np.clip(cy + (yy - cy) * k, 0, H - 1)
+        sx = np.clip(cx + (xx - cx) * k, 0, Wd - 1)
+        y0, x0 = np.floor(sy).astype(int), np.floor(sx).astype(int)
+        y1, x1 = np.minimum(y0 + 1, H - 1), np.minimum(x0 + 1, Wd - 1)
+        fy, fx = (sy - y0)[..., None], (sx - x0)[..., None]
+        samp = (rgb[y0, x0] * (1 - fy) * (1 - fx) + rgb[y0, x1] * (1 - fy) * fx +
+                rgb[y1, x0] * fy * (1 - fx) + rgb[y1, x1] * fy * fx)
+        rgb = np.where((d < R)[..., None], samp, rgb)
+        ring_all = np.maximum(ring_all, _ss(0.80, 0.98, d / R) * (1 - _ss(1.0, 1.1, d / R)))
+        # radial grain: fibres (angle noise) brighten and darken the iris, more towards the ring
+        ang = np.arctan2(yy - cy, xx - cx)
+        fib = (np.sin(ang * 37 + np.sin(ang * 5) * 2) * 0.5 + np.sin(ang * 71 + 1.3) * 0.5) * _ss(Rn, Rn * 1.6, d)
+        in_iris = in_iris + (d < R * 0.95).astype(np.float32) * fib
+        not_iris = not_iris * _ss(0.97, 1.08, d / R)
+    lin = to_linear(rgb)
+    lin = lin * (1 - 0.5 * ring_all)[..., None]                            # limbal ring
+    lin = lin * (1 + 0.16 * in_iris)[..., None]
+    # sclera: off-white, a little warm, never the brightest thing in the face
+    scl = soft_blur(((s < 0.25) & (v > 0.3)).astype(np.float32), 2) * not_iris
+    lin = lin * (1 + (np.array([0.86, 0.82, 0.76], np.float32) - 1) * scl[..., None])
+    out = tile.copy()
+    out[..., :3] = to_srgb(np.clip(lin, 0, 1))
+    return out
+
+
 def scans(subdir):
     out = {}
     for p in sorted(glob.glob(os.path.join(SCAN, "%s__*.json" % subdir))):
@@ -393,15 +746,19 @@ def build(size, pad, out_dir, skin_size=None):
     for name, ref in SKIN_BALANCE.items():
         if name in skins and ref in skins:
             skins[name] = balance_to(skins[name], skins[ref])
+    pos_cov = skin_pos_map(skin_size)
     for name, tile in skins.items():
-        sections["Skin"].append(("skins/" + name, tile))
+        sections["Skin"].append(("skins/" + name, skin_paint(tile, name, *pos_cov)))
     for name, info in scans("clothes").items():
         if name not in W.GARMENTS:
             continue
         sections["Cloth"].append(("clothes/" + name, garment_tile(info, size)))
     for sub in ("hair", "eyebrows", "eyelashes"):
         for name, info in scans(sub).items():
-            sections["Hair"].append(("%s/%s" % (sub, name), strands_tile(info["texture_abs"], size)))
+            tile = strands_tile(info["texture_abs"], size)
+            if sub == "eyebrows":
+                tile = brow_fill(tile)
+            sections["Hair"].append(("%s/%s" % (sub, name), tile))
     eyes = scans("eyes").get("high-poly") or scans("eyes").get("low-poly")
     if eyes:
         if eyes.get("texture_abs"):
@@ -417,12 +774,15 @@ def build(size, pad, out_dir, skin_size=None):
                 # (<data>/skins/<skin>/<texture>.png)
                 skin = next(iter(scans("skins").values()))["texture_abs"]
                 tex_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(skin))), "eyes", "materials")
+        eye_geom = eye_geometry(plain_tile(os.path.join(tex_dir, "brown_eye.png"), size)) \
+            if os.path.isfile(os.path.join(tex_dir, "brown_eye.png")) else []
         for iris in W.IRISES:
             p = os.path.join(tex_dir, "%s_eye.png" % iris)
             if os.path.isfile(p):
                 tile = plain_tile(p, size)
                 if iris in IRIS_FIX:
                     tile = iris_fix(tile, IRIS_FIX[iris])
+                tile = eye_polish(tile, eye_geom)
                 sections["Eyes"].append(("eyes/" + iris, tile))
     for sub, name in (("teeth", "teeth_base"), ("tongue", "tongue01")):
         info = scans(sub).get(name)
