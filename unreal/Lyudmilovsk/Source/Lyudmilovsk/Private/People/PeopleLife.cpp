@@ -1673,7 +1673,8 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 					}
 					if (bTarget)
 					{
-						Body->LookAtPoint(Target, St.LookUntil - MNow.Clock);
+						// (a goodbye or an answer to someone behind may reach over the shoulder; LookAt >= 0 is a person)
+						Body->LookAtPoint(Target, St.LookUntil - MNow.Clock, St.LookAt >= 0);
 						if (St.bTurn)
 						{
 							Yaw = (float)(Target - At).Rotation().Yaw;
@@ -3540,13 +3541,13 @@ void ANpcBody::SetManner(uint8 InManner, uint8 InProp, float Since, float Left, 
 	}
 }
 
-void ANpcBody::LookAtPoint(const FVector& Where, float Seconds)
+void ANpcBody::LookAtPoint(const FVector& Where, float Seconds, bool bOverShoulder)
 {
 	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 	{
 		Anim->SetLookCandidate(Where, true);
 		Anim->HoldLookCandidate(Seconds);
-		Anim->Attend(Seconds);
+		Anim->Attend(Seconds, bOverShoulder);
 		bLookGiven = true;
 		LookGivenUntil = Clock + Seconds;
 	}
