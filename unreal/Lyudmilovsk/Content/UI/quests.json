@@ -18,7 +18,7 @@
    "kind": "side",
    "start_on": {"event": "reach", "target": "club_door"},
    "stages": [
-    {"id": "feed", "objectives": [{"id": "feed_hand", "event": "use", "target": "bird_feed", "need": 3, "place": "club_door"}]}
+    {"id": "feed", "objectives": [{"id": "feed_hand", "event": "bird_tamed", "target": "*", "place": "club_door"}]}
    ]
   },
   {
