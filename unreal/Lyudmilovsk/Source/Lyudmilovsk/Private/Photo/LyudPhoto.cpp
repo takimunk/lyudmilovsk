@@ -39,6 +39,7 @@
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
+#include "NpcDialogue.h"
 #include "People/PeopleLife.h"
 #include "Photo/PhotoContestModel.h"
 #include "Photo/PhotoModel.h"
@@ -979,10 +980,13 @@ void ULyudPhoto::Tick(float DeltaTime)
 	// on a bicycle or leading one (the hands on the bars), on a ladder's rungs or in the water the camera stays down (asked only
 	// while it is up or V goes); seated (a bench, a cabin, a boat) it works
 	const bool bAskBody = Hero && (bRaised || PC->WasInputKeyJustPressed(EKeys::V));
-	const bool bBodyBusy = bAskBody && Hero->IsHandTaken();
+	// a talk going on (E in front of somebody started one while the camera was up): it comes down for the talk, eased, and
+	// V does not raise it over one (the narrowed view and the frame lines stayed over the whole conversation)
+	const bool bBodyBusy = bAskBody && (Hero->IsHandTaken() || InTalk());
 	if (!bFree || bBodyBusy)
 	{
-		bRaised = false;
+		// down for whatever took him (the strap's buckle heard as it goes down, as V lowers it)
+		SetRaised(false);
 	}
 	else
 	{
@@ -1093,6 +1097,28 @@ void ULyudPhoto::HoldCamera(AHeroCharacter* Hero)
 	Pose.Left.Curl = 0.85f;
 	Pose.Left.BlendTime = 0.22f;
 	CameraHands->Hold(Hero, Pose, this, EHeroHoldPriority::Grip);
+}
+
+bool ULyudPhoto::InTalk()
+{
+	const UWorld* World = GetWorld();
+	if (!TalkDirector.IsValid())
+	{
+		// one director in the level: looked for only while the camera is asked about (raised, or V), then kept; a level
+		// without one is looked at again only every few seconds
+		if (!World || World->GetTimeSeconds() < TalkSearchAt)
+		{
+			return false;
+		}
+		TalkSearchAt = World->GetTimeSeconds() + 5.0;
+		TActorIterator<ANpcTalkDirector> It(World);
+		if (!It)
+		{
+			return false;
+		}
+		TalkDirector = *It;
+	}
+	return TalkDirector->IsTalking();
 }
 
 void ULyudPhoto::ReleaseCamera()
