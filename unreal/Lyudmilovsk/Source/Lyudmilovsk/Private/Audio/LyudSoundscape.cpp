@@ -1199,29 +1199,34 @@ void ULyudSoundscapeSubsystem::UpdateSurf()
 	}
 }
 
-void ULyudSoundscapeSubsystem::FillDay(LyudAudio::Day::FDayInput& In) const
+/** The day's rules' inputs from the soundscape's state (a friend of ULyudSoundscapeSubsystem: its header cannot name
+ *  LyudAudio::Day::FDayInput, see there). */
+struct FLyudSoundscapeDayFill
 {
-	const UWorld* World = GetWorld();
-	const FDateTime Now = UGameCalendar::NowIn(World);
-	In.Hour = float(Now.GetTimeOfDay().GetTotalHours());
-	In.DayOfYear = DayOfYear();
-	In.DayIndex = int32(FMath::FloorToDouble((Now - FDateTime(2000, 1, 1)).GetTotalDays()));
-	In.SunDeg = SunAltitude();
-	In.WindEar = LastWind;
-	if (const ULyudWeatherSubsystem* Weather = World ? World->GetSubsystem<ULyudWeatherSubsystem>() : nullptr)
+	static void Fill(const ULyudSoundscapeSubsystem& S, LyudAudio::Day::FDayInput& In)
 	{
-		const FLyudSkyWeather W = Weather->GetSky();
-		In.Rain = W.Rain;
-		In.Fog = W.Fog;
-		In.TempC = W.TempC;
+		const UWorld* World = S.GetWorld();
+		const FDateTime Now = UGameCalendar::NowIn(World);
+		In.Hour = float(Now.GetTimeOfDay().GetTotalHours());
+		In.DayOfYear = S.DayOfYear();
+		In.DayIndex = int32(FMath::FloorToDouble((Now - FDateTime(2000, 1, 1)).GetTotalDays()));
+		In.SunDeg = S.SunAltitude();
+		In.WindEar = S.LastWind;
+		if (const ULyudWeatherSubsystem* Weather = World ? World->GetSubsystem<ULyudWeatherSubsystem>() : nullptr)
+		{
+			const FLyudSkyWeather W = Weather->GetSky();
+			In.Rain = W.Rain;
+			In.Fog = W.Fog;
+			In.TempC = W.TempC;
+		}
+		In.Outdoors = S.Outdoors;
+		In.SeaDistM = S.bHaveShore ? float(FVector::Dist2D(S.Shore, S.Listener)) / 100.f : 1e9f;
+		In.SurfHeightM = S.SurfHeight;
+		In.OverWater = S.bOverWater ? 1.f : 0.f;
+		// the town's centre: map (-330, 900) m (docs/world_map.md; world cm = map x 100, map y x 100 + the portal's 790)
+		In.TownDistM = float(FVector::Dist2D(S.Listener, FVector(-33000.0, 90790.0, 0.0))) / 100.f;
 	}
-	In.Outdoors = Outdoors;
-	In.SeaDistM = bHaveShore ? float(FVector::Dist2D(Shore, Listener)) / 100.f : 1e9f;
-	In.SurfHeightM = SurfHeight;
-	In.OverWater = bOverWater ? 1.f : 0.f;
-	// the town's centre: map (-330, 900) m (docs/world_map.md; world cm = map x 100, map y x 100 + the portal's 790)
-	In.TownDistM = float(FVector::Dist2D(Listener, FVector(-33000.0, 90790.0, 0.0))) / 100.f;
-}
+};
 
 void ULyudSoundscapeSubsystem::UpdateBed()
 {
@@ -1340,7 +1345,7 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 	// field crickets: summer nights (and late evenings) in the warm, not in a strong wind nor at the water's edge; each
 	// night other singers (SoundscapeDay.h)
 	LyudAudio::Day::FDayInput DayIn;
-	FillDay(DayIn);
+	FLyudSoundscapeDayFill::Fill(*this, DayIn);
 	DayIn.WindEar = P.WindSpeed;
 	P.Crickets = LyudAudio::Day::CricketChorus(DayIn);
 	P.Night = DayIn.DayIndex - (DayIn.Hour < 12.f ? 1 : 0);
@@ -1686,7 +1691,7 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 	const FVector SeaDir = bHaveShore ? (Shore - Listener).GetSafeNormal2D() : FVector::ForwardVector;
 	// how often each comes now, and the town's murmur: by the clock, the weather and where the listener is (SoundscapeDay.h)
 	LyudAudio::Day::FDayInput DayIn;
-	FillDay(DayIn);
+	FLyudSoundscapeDayFill::Fill(*this, DayIn);
 	const LyudAudio::Day::FFarRates Rates = LyudAudio::Day::FarRates(DayIn);
 
 	// a Poisson clock per kind: Rate = expected per minute now
@@ -2123,7 +2128,7 @@ FString ULyudSoundscapeSubsystem::DebugReport() const
 		Bed->GetVoiceRms(Rms);
 	}
 	LyudAudio::Day::FDayInput DayIn;
-	FillDay(DayIn);
+	FLyudSoundscapeDayFill::Fill(*this, DayIn);
 	return FString::Printf(TEXT("SOUND outdoors %.2f wind %.1f m/s gust %.2f leaves %.2f (season %.2f dry %.2f) needles %.2f surf %s %.0f m h %.2f T %.1f roof %.0f bird %d | ")
 		TEXT("rms wind %.3f leaves %.3f surf %.3f rain %.3f crickets %.3f thunder %.3f snow %.3f drips %.3f ice %.3f signal %.3f steps %.3f | ")
 		TEXT("lighthouse %s %.0f m air %+.2f C/h | day: town %.2f crickets %.2f dogs %.2f/min over water %d | music mood %s cue %s silence %.0f s | sounds %d cues %d"),
