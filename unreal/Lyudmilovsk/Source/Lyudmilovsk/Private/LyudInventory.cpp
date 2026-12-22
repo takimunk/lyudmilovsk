@@ -22,6 +22,7 @@
 #include "Birds/BirdFeeder.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudUIStyle.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateBrush.h"
@@ -768,6 +769,73 @@ TArray<TPair<FName, int32>> ULyudInventory::Held() const
 
 // ------------------------------------------------------------------ the screen
 
+// named: unity builds merge the anonymous namespaces of neighbouring files
+namespace LyudPromptLook
+{
+	/** A key's name as prompts begin with it: capitals, digits and / + (E, F10, W/S, LMB), or a word of the language's
+	 *  own list (ui.prompt.key_words: ЛКМ, Пробел, Shift, 左クリック...). */
+	bool IsKeyToken(const FString& Token)
+	{
+		if (Token.IsEmpty() || Token.Len() > 10)
+		{
+			return false;
+		}
+		bool bAsciiKey = Token.Len() <= 7;
+		for (const TCHAR C : Token)
+		{
+			if (!((C >= TEXT('A') && C <= TEXT('Z')) || (C >= TEXT('0') && C <= TEXT('9')) || C == TEXT('/') || C == TEXT('+')))
+			{
+				bAsciiKey = false;
+				break;
+			}
+		}
+		if (bAsciiKey)
+		{
+			return true;
+		}
+		// the list per language, split once per language
+		static const FString* ListLanguage = nullptr;
+		static TArray<FString> Words;
+		const FString* Lang = &LyudText::Language();
+		if (Lang != ListLanguage)
+		{
+			ListLanguage = Lang;
+			Words.Reset();
+			LyudText::Get(TEXT("ui.prompt.key_words")).ToString().ParseIntoArray(Words, TEXT("|"));
+		}
+		return Words.Contains(Token);
+	}
+
+	/** "E — взять" -> "E", "взять"; "E：取る" -> "E", "取る"; false when the line does not begin with a key. */
+	bool SplitKey(const FString& Line, FString& OutKey, FString& OutRest)
+	{
+		static const FString Dash(TEXT(" \u2014 "));
+		static const FString Colon(TEXT("\uFF1A"));
+		int32 At = Line.Find(Dash, ESearchCase::CaseSensitive);
+		int32 SepLen = Dash.Len();
+		const int32 AtColon = Line.Find(Colon, ESearchCase::CaseSensitive);
+		if (AtColon != INDEX_NONE && (At == INDEX_NONE || AtColon < At))
+		{
+			At = AtColon;
+			SepLen = Colon.Len();
+		}
+		if (At <= 0 || At > 10)
+		{
+			return false;
+		}
+		const FString Token = Line.Left(At);
+		if (!IsKeyToken(Token))
+		{
+			return false;
+		}
+		OutKey = Token;
+		OutRest = Line.Mid(At + SepLen);
+		return !OutRest.IsEmpty();
+	}
+}
+
+/** The line under the crosshair for what is in reach: its key as a keycap, the words beside it, on the HUD's dark
+ *  rounded plate; it fades in and out (0.12 s) instead of popping, and stays in the viewport collapsed between uses. */
 class SLyudPrompt : public SCompoundWidget
 {
 public:
@@ -776,17 +844,33 @@ public:
 
 	void Construct(const FArguments&)
 	{
+		SetVisibility(EVisibility::HitTestInvisible);
+		SetRenderOpacity(0.f);
 		ChildSlot
 		[
-			SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0.f, 0.f, 0.f, 120.f)).Visibility(EVisibility::HitTestInvisible)
+			SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0.f, 0.f, 0.f, 120.f))
 			[
 				SNew(SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.55f))
-				.Padding(FMargin(18.f, 8.f))
+				.BorderImage(LyudUI::HudBrush())
+				.Padding(FMargin(14.f, 8.f, 18.f, 8.f))
 				[
-					SAssignNew(Label, STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 20)).ColorAndOpacity(FLinearColor(1.f, 0.9f, 0.7f))
-					.Justification(ETextJustify::Center)
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+					[
+						SAssignNew(KeyCap, SBorder)
+						.BorderImage(LyudUI::KeyCapBrush())
+						.Padding(FMargin(8.f, 1.f, 8.f, 2.f))
+						.Visibility(EVisibility::Collapsed)
+						[
+							SAssignNew(KeyLabel, STextBlock).Font(LyudUI::Font(16, "Bold")).ColorAndOpacity(LyudUI::Text)
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SAssignNew(Label, STextBlock).Font(LyudUI::Font(19)).ColorAndOpacity(LyudUI::Bright)
+						.ShadowOffset(FVector2D(1.f, 1.f)).ShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.5f))
+						.WrapTextAt(1000.f)
+					]
 				]
 			]
 		];
@@ -796,14 +880,76 @@ public:
 	{
 		// Many prompts are handed over again every frame while the hero stands in reach, each time a freshly built FText:
 		// keep the current one when the words are the same, so the label is not re-measured and re-laid out every frame.
-		if (!Label->GetText().ToString().Equals(T.ToString(), ESearchCase::CaseSensitive))
+		const FString& Line = T.ToString();
+		if (!Line.Equals(Shown, ESearchCase::CaseSensitive))
 		{
-			Label->SetText(T);
+			Shown = Line;
+			FString Key, Rest;
+			if (LyudPromptLook::SplitKey(Line, Key, Rest))
+			{
+				KeyLabel->SetText(FText::FromString(Key));
+				KeyCap->SetVisibility(EVisibility::Visible);
+				Label->SetText(FText::FromString(Rest));
+			}
+			else
+			{
+				KeyCap->SetVisibility(EVisibility::Collapsed);
+				Label->SetText(T);
+			}
 		}
+		FadeTo(true);
+	}
+
+	/** Fades the line out; it collapses once gone. */
+	void Hide()
+	{
+		FadeTo(false);
 	}
 
 private:
+	void FadeTo(bool bOn)
+	{
+		if (bOn)
+		{
+			SetVisibility(EVisibility::HitTestInvisible);
+		}
+		if (bWanted == bOn && (FadeTimer.IsValid() || Amount == (bOn ? 1.f : 0.f)))
+		{
+			return;
+		}
+		bWanted = bOn;
+		if (!FadeTimer.IsValid())
+		{
+			FadeTimer = RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SLyudPrompt::StepFade));
+		}
+	}
+
+	EActiveTimerReturnType StepFade(double, float InDeltaTime)
+	{
+		Amount = FMath::Clamp(Amount + (bWanted ? 1.f : -1.f) * InDeltaTime / 0.12f, 0.f, 1.f);
+		SetRenderOpacity(Amount * Amount * (3.f - 2.f * Amount));
+		const bool bDone = Amount == (bWanted ? 1.f : 0.f);
+		if (!bDone)
+		{
+			return EActiveTimerReturnType::Continue;
+		}
+		if (!bWanted)
+		{
+			SetVisibility(EVisibility::Collapsed);
+			// the next prompt is laid out afresh, even when its words are the ones shown last
+			Shown.Reset();
+		}
+		FadeTimer.Reset();
+		return EActiveTimerReturnType::Stop;
+	}
+
 	TSharedPtr<STextBlock> Label;
+	TSharedPtr<STextBlock> KeyLabel;
+	TSharedPtr<SBorder> KeyCap;
+	TWeakPtr<FActiveTimerHandle> FadeTimer;
+	FString Shown;
+	float Amount = 0.f;
+	bool bWanted = false;
 };
 
 /** A trader's screen: the goods with their icons, price and a buy button; the hero's money on top.
@@ -1327,8 +1473,8 @@ void ULyudInventoryUI::SetPrompt(const UObject* Key, const FText& Text)
 		// The owner, or an owner that was destroyed without clearing its line (stale key).
 		if ((PromptKey.Get() == Key || PromptKey.IsStale()) && Prompt)
 		{
-			Viewport->RemoveViewportWidgetContent(Prompt.ToSharedRef());
-			Prompt.Reset();
+			// it fades out and collapses; the widget stays in the viewport for the next one
+			Prompt->Hide();
 			PromptKey.Reset();
 		}
 		return;
