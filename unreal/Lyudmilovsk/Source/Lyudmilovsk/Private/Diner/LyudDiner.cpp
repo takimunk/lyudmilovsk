@@ -88,6 +88,25 @@ namespace LyudDiner
 		return FPackageName::DoesPackageExist(Pkg) ? LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("%s.%s"), *Pkg, Name)) : nullptr;
 	}
 
+	/** The diner's own take when it is imported, else the restaurant's imported one-shot pool of the same thing (the mug's
+	 *  clink and the coffee's pour were looked up under names never made: the urn was silent). Placed, at the sliders. */
+	void PlayOr(const UObject* WorldContext, const TCHAR* Name, FName Pool, const FVector& At, float Volume)
+	{
+		ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(WorldContext);
+		if (!Scape)
+		{
+			return;
+		}
+		if (USoundBase* S = Sound(Name))
+		{
+			Scape->PlaySoundAt(S, At, Volume);
+		}
+		else
+		{
+			Scape->PlayEffect(Pool, At, Volume);
+		}
+	}
+
 	/** ALyudDiner::DinerMesh's lookups (weak: the dishes hold their meshes) and the names found to have no mesh (cleared at
 	 *  each play start: a mesh may have been imported since). */
 	TMap<FName, TWeakObjectPtr<UStaticMesh>> MeshCache;
@@ -1245,14 +1264,7 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			Mug->SetActorLocation(TapC);
 			Pour = EPour::Lever;
 			PourT = 0.f;
-			if (USoundBase* S = LyudDiner::Sound(TEXT("S_clink_01")))
-			{
-				// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-				{
-					Scape->PlaySoundAt(S, TapC, 0.4f);
-				}
-			}
+			LyudDiner::PlayOr(this, TEXT("S_clink_01"), TEXT("rest_clink"), TapC, 0.4f);
 		}
 		break;
 	}
@@ -1266,14 +1278,7 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 		{
 			Pour = EPour::Pour;
 			PourT = 0.f;
-			if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_pour_01")))
-			{
-				// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-				{
-					Scape->PlaySoundAt(S, TapC, 0.7f);
-				}
-			}
+			LyudDiner::PlayOr(this, TEXT("S_diner_pour_01"), TEXT("rest_pour"), TapC, 0.7f);
 		}
 		if (Pour == EPour::Pour)
 		{
