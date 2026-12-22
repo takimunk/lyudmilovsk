@@ -2956,8 +2956,8 @@ def build_actions(arm):
     # (0.7) .. the settle. Flare: body pitched up, wings cupped forward braking (the hands down, primaries parted), tail
     # fanned and pressed down, legs swinging forward; two braking strokes; touch down on bending legs, the wings lifted,
     # then folded with a last shake; the tail closes.
-    flare = dict(FLIGHT, pitch=42, elev=26, sweep=-20, twist=-6, handelev=-18, handsweep=-6, fingers=M["fingers"] + 1.6,
-                 tailspread=2.0, tailpitch=14, tuck=0.0, reach=-55, perch=0.0, fold=0.0,
+    flare = dict(FLIGHT, pitch=38, elev=52, sweep=-12, twist=-6, handelev=-22, handsweep=-8, fingers=M["fingers"] + 1.6,
+                 tailspread=2.0, tailpitch=4, tuck=0.0, reach=-55, perch=0.0, fold=0.05,
                  neck=FLIGHT["neck"] + 10, head=FLIGHT["head"] - 30, lift=0.004)
     touch = dict(PERCH, pitch=PERCH["pitch"] + 18, elev=40, fold=0.25, sweep=-4, tailspread=1.4, tailpitch=PERCH["tailpitch"] + 10,
                  crouch=1.0, lift=PERCH["lift"] - 0.006, feetfwd=0.004, neck=PERCH["neck"] + 4, head=PERCH["head"] - 14, perch=1.0,
@@ -2976,7 +2976,7 @@ def build_actions(arm):
             p = dict(flare)
             # backpedal: a stroke forward and down, the wings coming up fast after it
             st_ = math.sin(math.pi * min(1.0, u / 0.75)) ** 2
-            p["elev"] = flare["elev"] - 34 * st_ * (1 - 0.3 * u)
+            p["elev"] = flare["elev"] - 50 * st_ * (1 - 0.3 * u)
             p["sweep"] = flare["sweep"] - 10 * st_
             p["fold"] = 0.12 * (1 - st_)
             p["pitch"] = flare["pitch"] + 4 * math.sin(math.pi * u)
