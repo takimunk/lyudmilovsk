@@ -975,6 +975,11 @@ void ULyudLetters::Use(ALyudPostbox* Box)
 	}
 	if (Box->IsMailbox())
 	{
+		// the mailbox's tin door clicks open (it opened in silence)
+		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Sound->PlayEffect(TEXT("sail_block_click"), Box->GetActorLocation() + FVector(0.f, 0.f, 100.f), 0.4f);
+		}
 		OpenMailbox();
 		return;
 	}
@@ -1441,6 +1446,8 @@ void ULyudLetters::PostTheCard()
 		if (const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0))
 		{
 			Sound->PlayEffect(TEXT("diary_page"), Pawn->GetActorLocation());
+			// and the slot's flap falls back on it
+			Sound->PlayEffect(TEXT("sail_cleat_snap"), Pawn->GetActorLocation() + Pawn->GetActorForwardVector() * 50.f, 0.3f);
 		}
 	}
 	const int32 Day = Model->DeliveryDay(T);
