@@ -283,6 +283,13 @@ actor shows it. `unreal/scripts/test_unique_people.sh` runs it offscreen at 03:0
 save and a load, from the club and the places of people far apart, with everybody outdoors drawn; it fails if anybody is
 seen twice and prints where everybody is at each hour and who is awake at 03:00.
 
+The townsfolk borrow these models (every model is one of the story's people's): the life's own town bodies are tagged
+`Townsfolk` and never drawn within 60 m of the look's owner (`PickTownBodies`); a feature's own body for somebody else
+in a borrowed look (a cabin's rider, a station hall's passenger, a dinghy's member, a yard's child, the conductor) is
+tagged `TownLook` (`MarkBorrowedLook`) and its look chosen as it is made away from the owner seen near (`FeatureLook`).
+The report counts those as lookalikes, a `TWIN` (and a failure) only within 60 m of the owner's body. The life's side,
+one slot and one company each: `tools/peoplesim/run.sh unique`. docs/audits/people-spacing/twin_body.md.
+
 API: `UPeopleLifeSubsystem::Get(World)`: `GetPerson(Id, Info)` (profile, home, activity, place, state, pose, needs,
 partner, the actor that shows them), `FindPerson(Key)`, `Order(Id, Activity, Place)`, `SetHome(Household, Flat)`,
 `Flats()`, `Report()`, `Describe(Id)`, `ShownModel(Id)`, `ModelOwner(Model)`, `InstanceReport(Duplicates)`; `OnPersonEvent(Id, Event, Other)` with Start, Arrive, Leave, TalkStart, TalkEnd,

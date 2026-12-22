@@ -186,9 +186,13 @@ def build(content, public):
         a = 2 * math.pi * (k + 0.5) / ih["swimmers"]
         px, py = hx + math.cos(a) * tile * 0.28, hy + math.sin(a) * tile * 0.28
         hslots.append({"pos": r3((px, py, W.SEA_Z)), "yaw": yaw_to(px, py, hx, hy), "height": 0.0, "kind": "walrus"})
-    for k in range(ih["watchers"]):
-        px = hx + (k - (ih["watchers"] - 1) / 2.0) * 1.1
-        hslots.append({"pos": r3((px, deck_edge_ue - 1.0, deck_z)), "yaw": 90.0, "height": 0.0, "kind": "stand"})
+    # the deck behind the hole: a row along the edge and two more behind it, staggered, one body each (a stand slot's three
+    # on its one point stood in one another: the people's life lays no spots of its own off the walk grid, run.sh soak)
+    for row in range(3):
+        for k in range(ih["watchers"]):
+            px = hx + (k - (ih["watchers"] - 1) / 2.0 + (0.5 if row == 1 else 0.0)) * 1.1
+            hslots.append({"pos": r3((px, deck_edge_ue - 1.0 - 0.75 * row, deck_z)), "yaw": 90.0, "height": 0.0, "kind": "stand",
+                           "capacity": 1})
     spots.append({"id": "S-ICEHOLE", "kind": "ice_hole", "pos": r3((hx, deck_edge_ue - 1.0, deck_z)), "yaw": 90.0,
                   "seats": len(hslots), "slots": hslots, "season": "winter",
                   "name_ru": "Прорубь у пирса", "name_en": "The ice hole by the pier"})

@@ -1,4 +1,5 @@
 #include "PeopleSim.h"
+#include "PeopleManners.h"
 #include "../Common/LyudModelMath.h"
 
 #include <cstring>
@@ -11,6 +12,7 @@
 
 namespace LyudPeople
 {
+
 	namespace
 	{
 		constexpr float HourS = 3600.f;
@@ -49,10 +51,12 @@ namespace LyudPeople
 		bool Same(const V3& A, const V3& B) { return (A - B).Len() < 0.02f; }
 
 		/** A bench out of doors with no approach of its own: they come up to stand before it (the seat clips' standing
-		 *  point, 30 cm in front: blender/humans/life_anims.py), never onto the seat's own point through the bench. */
+		 *  point, 30 cm in front: blender/humans/life_anims.py), never onto the seat's own point through the bench. So
+		 *  too a bench of another place's (the promenade's kerb seats, the pond's, a yard's, a kiosk's): a walk's stop
+		 *  there stood on the seat's point, in the bench (run.sh soak, furniture). */
 		void SeatApproach(const FPlace& Pl, FSlot& Sl, bool bGiven)
 		{
-			if (!bGiven && !Pl.bIndoor && Sl.Height > 0.f && (Pl.Kind == "bench" || Pl.Kind == "fountain"))
+			if (!bGiven && !Pl.bIndoor && Sl.Height > 0.f && (Pl.Kind == "bench" || Pl.Kind == "fountain" || Sl.Kind == "bench"))
 			{
 				const float A = Sl.Yaw / 57.29578f;
 				Sl.Approach = Sl.Pos + V3(std::cos(A) * 0.3f, std::sin(A) * 0.3f, 0.f);
@@ -126,7 +130,8 @@ namespace LyudPeople
 		{
 			return true;
 		}
-		return (int)Users.size() < Capacity;
+		// (a seat of another place's on this very seat taken: the one seat is somebody's already, FWorld::LinkSameSeats)
+		return (int)Users.size() < Capacity && Blocked <= 0;
 	}
 
 	// --- loading ------------------------------------------------------------------------------------------
@@ -2088,6 +2093,32 @@ namespace LyudPeople
 				D.Place = D.PlaceId.empty() ? -1 : FindPlace(D.PlaceId);
 				D.Act = FindActivity(D.Activity);
 			}
+			// their character (the manners' persona: from their key, so the same every load) and their own clock
+			const FPersona Pe = MakePersona(P);
+			P.Nerve = Pe.Nerve;
+			P.Curiosity = Pe.Curiosity;
+			P.Tidy = Pe.Tidy;
+			P.bUmbrella = Pe.Has(HabitUmbrella);
+			uint32_t ClockH = 2166136261u ^ 0x7a11e5u;
+			for (const char C : P.Key)
+			{
+				ClockH = (ClockH ^ (uint8_t)C) * 16777619u;
+			}
+			const float ClockU = (float)((ClockH >> 8) & 0xFFFF) / 65535.f;
+			const float ClockV = (float)((ClockH * 2654435761u >> 8) & 0xFFFF) / 65535.f;
+			const float Lean = P.Chronotype == "lark" ? -0.35f : ((P.Chronotype == "owl" || P.Chronotype == "night") ? 0.4f : 0.f);
+			P.HourShift = Lean + (ClockU - 0.5f) * 0.5f;
+			// the fidgety and the prepared are off early, the calm and the careless at the last minute (~10 to 27 minutes)
+			P.SetOff = std::min(0.45f, std::max(0.17f, 0.3f + (P.Nerve - 0.5f) * 0.22f + (P.Tidy - 0.5f) * 0.12f + (ClockV - 0.5f) * 0.08f));
+		}
+		for (FActivity& A : Activities)
+		{
+			A.bSoftHours = A.bFree && !A.bHome && !A.bAway && !A.bGather && !A.bSunrise && !A.bSunset && !A.bPlan && !A.bCircle
+				&& !A.PlaceIdx.empty() && A.WhenId < 0 && A.When.empty();
+			for (const int PiIdx : A.PlaceIdx)
+			{
+				A.bSoftHours = A.bSoftHours && !Places[(size_t)PiIdx].bIndoor;
+			}
 		}
 		RoleMap.assign(RoleMapNames.size(), {});
 		for (size_t R = 0; R < RoleMapNames.size(); R++)
@@ -2122,6 +2153,7 @@ namespace LyudPeople
 		FlatLit.assign(Places.size(), -1);
 		IndexPursuits();
 		MergeTwinSeats();     // (before the stands are laid: a closed seat is no point to keep clear of)
+		LinkSameSeats();
 		LayStands();
 		Indexed = Places.size();
 	}
@@ -2176,6 +2208,59 @@ namespace LyudPeople
 					}
 					B.Capacity = 0;
 					TwinSeats++;
+				}
+			}
+		}
+	}
+
+	void FWorld::LinkSameSeats()
+	{
+		// two places' seats on one seat (the sanatorium's lobby bench is a bench of its plot's and the cure's waiting seat,
+		// two places made by two scripts): whoever sits on one takes the other (FSlot::Free), or the two sit in each other
+		// (run.sh soak, two in one seat). Out of doors and in the public rooms; a flat's seats are its household's.
+		std::unordered_map<int64_t, std::vector<int>> Cells;
+		auto Key = [](int X, int Y) { return ((int64_t)X << 32) ^ (int64_t)(uint32_t)Y; };
+		auto Seat = [&](const FSlot& Sl)
+		{
+			return Sl.Place >= 0 && Sl.Height > 0.f && Sl.Capacity > 0 && Sl.Seat < 0 && Sl.Kind != "bed" && !Sl.bBack
+				&& Places[(size_t)Sl.Place].Kind != "flat" && !Places[(size_t)Sl.Place].bShell;
+		};
+		for (int S = 0; S < (int)Slots.size(); S++)
+		{
+			Slots[(size_t)S].SameSeat.clear();
+			if (Seat(Slots[(size_t)S]))
+			{
+				Cells[Key((int)std::floor(Slots[(size_t)S].Pos.X), (int)std::floor(Slots[(size_t)S].Pos.Y))].push_back(S);
+			}
+		}
+		for (int S = 0; S < (int)Slots.size(); S++)
+		{
+			FSlot& A = Slots[(size_t)S];
+			if (!Seat(A))
+			{
+				continue;
+			}
+			const int CX = (int)std::floor(A.Pos.X), CY = (int)std::floor(A.Pos.Y);
+			for (int DX = -1; DX <= 1; DX++)
+			{
+				for (int DY = -1; DY <= 1; DY++)
+				{
+					const auto It = Cells.find(Key(CX + DX, CY + DY));
+					if (It == Cells.end())
+					{
+						continue;
+					}
+					for (const int T : It->second)
+					{
+						const FSlot& B = Slots[(size_t)T];
+						// (a bench for two sits its two 0.36 m to either side of its point: within a body of either half)
+						const float Reach = (A.Capacity > 1 ? 0.36f : 0.f) + (B.Capacity > 1 ? 0.36f : 0.f) + 0.42f;
+						// (and a seat's height apart at most: the seeded town's benches stand at the seat, a room's on the floor)
+						if (T != S && B.Place != A.Place && (B.Pos - A.Pos).Len2D() < Reach && std::fabs(B.Pos.Z - A.Pos.Z) <= 0.6f)
+						{
+							A.SameSeat.push_back(T);
+						}
+					}
 				}
 			}
 		}
@@ -2441,6 +2526,8 @@ namespace LyudPeople
 					Sl.StandTurn.push_back((Roll(S, 50 + K) - 0.5f) * 12.f);
 					Add(C, S);
 				}
+				// (no room for all it was given here either: as many as stand apart, or two would stand on one point)
+				Sl.Capacity = std::min(Sl.Capacity, (int)Sl.Stands.size() + 1);
 				continue;
 			}
 			float A = Sl.Yaw / 57.29578f;
@@ -3166,8 +3253,8 @@ namespace LyudPeople
 			{
 				continue;           // the day they come, the day they leave
 			}
-			// set off a little early: they go there first
-			const float Early = D.From - 0.3f;
+			// set off a little early: they go there first (each by their own habit: FPerson::SetOff)
+			const float Early = D.From - P.SetOff;
 			if (!InHours(Early, D.To, Hour))
 			{
 				continue;
@@ -3742,8 +3829,10 @@ namespace LyudPeople
 		}
 		// (on the weekend an activity may have hours of its own: the rink from late morning)
 		const bool bWeekendHours = A.WkFrom >= 0.f && Weekday >= 5;
+		// (a habit's hours out of doors by their own clock: larks on the bench before eight, owls on it after nine)
+		const float OwnClock = A.bSoftHours ? P.HourShift : 0.f;
 		if (!A.bFree || !ConditionOk(A) || P.Age < A.MinAge || P.Age > A.MaxAge
-			|| !(bWeekendHours ? InHours(A.WkFrom, A.WkTo, Hour) : InHours(A.From, A.To, Hour)) || !IsRegular(P, A))
+			|| !(bWeekendHours ? InHours(A.WkFrom + OwnClock, A.WkTo + OwnClock, Hour) : InHours(A.From + OwnClock, A.To + OwnClock, Hour)) || !IsRegular(P, A))
 		{
 			return -1e9f;
 		}
@@ -3828,11 +3917,12 @@ namespace LyudPeople
 				return -1e9f;
 			}
 		}
-		if (A.bSunset && !(Hour > Sunset - 0.45f && Hour < Sunset + 0.2f))
+		// (the curious stay on a little after the sun is down or up, the others go at once: not all on the same minute)
+		if (A.bSunset && !(Hour > Sunset - 0.45f && Hour < Sunset + 0.08f + 0.3f * P.Curiosity))
 		{
 			return -1e9f;
 		}
-		if (A.bSunrise && !(Hour > Sunrise - 0.6f && Hour < Sunrise + 0.3f))
+		if (A.bSunrise && !(Hour > Sunrise - 0.6f && Hour < Sunrise + 0.12f + 0.36f * P.Curiosity))
 		{
 			return -1e9f;
 		}
@@ -3880,6 +3970,12 @@ namespace LyudPeople
 		const float TravelH = WaySeconds(P, From, P.Island, S, Time) / HourS;
 		const bool bHome = Sl.Place == P.Home;
 		if (!bHome && Left - TravelH * 2.f - 0.33f < A.MinMinutes / 60.f)
+		{
+			return -1e9f;
+		}
+		// (nor sat down to a meal at home five minutes before the one at work or in the sanatorium's dining room: to be up
+		// again at once; a rest at home, the end of the day's choices, is always there)
+		if (bHome && A.Pose == EPose::Eat && Left * 60.f < A.MinMinutes * 0.6f)
 		{
 			return -1e9f;
 		}
@@ -3971,6 +4067,17 @@ namespace LyudPeople
 			Score += 3.2f;
 		}
 		Score -= TravelH * Opt.WalkCostPerHour;
+		// an activity of the wind (a kite): out of its range nobody thinks of it, in the middle of it it calls (wherever it
+		// is had: the pier is a roofed place of the map's, and a delta kite went up off it in a wind that tore the others')
+		if (A.WindMin >= 0.f || A.WindMax < 99.f)
+		{
+			if (Wind < A.WindMin || Wind > A.WindMax)
+			{
+				return -1e9f;
+			}
+			const float Mid = 0.5f * (A.WindMin + A.WindMax), Half = std::max(0.5f, 0.5f * (A.WindMax - A.WindMin));
+			Score += 0.35f * (1.f - std::fabs(Wind - Mid) / Half);
+		}
 		// the weather: nobody chooses to be out in the rain (those who love the open air mind it less), the frost empties
 		// the benches and the lookouts, a warm day draws to the water
 		if (!Roofed(Sl.Place) && !A.bAway && !A.bGather)
@@ -3982,21 +4089,13 @@ namespace LyudPeople
 			}
 			if (bRain && !A.bRainOk)
 			{
-				Score -= (0.9f + 0.8f * Rain) * (1.f - 0.35f * P.NatureLove);
+				// (an umbrella in the bag: a drizzle is no reason to give up a walk)
+				const float Brolly = P.bUmbrella && Rain < 0.5f && (A.bWander || A.Pose == EPose::Stand || A.Pose == EPose::Look) ? 0.45f : 1.f;
+				Score -= (0.9f + 0.8f * Rain) * (1.f - 0.35f * P.NatureLove) * Brolly;
 			}
 			if (TempC < 2.f && (IsSeated(A.Pose) || A.Pose == EPose::Look))
 			{
 				Score -= std::min(0.8f, (2.f - TempC) * 0.06f);
-			}
-			// an activity of the wind (a kite): out of its range nobody thinks of it, in the middle of it it calls
-			if (A.WindMin >= 0.f || A.WindMax < 99.f)
-			{
-				if (Wind < A.WindMin || Wind > A.WindMax)
-				{
-					return -1e9f;
-				}
-				const float Mid = 0.5f * (A.WindMin + A.WindMax), Half = std::max(0.5f, 0.5f * (A.WindMax - A.WindMin));
-				Score += 0.35f * (1.f - std::fabs(Wind - Mid) / Half);
 			}
 			if (TempC > 20.f && bSunUp && !bRain)
 			{
@@ -4043,6 +4142,11 @@ namespace LyudPeople
 				}
 			}
 			Score += std::min(Friends, 3) * 0.08f * (0.5f + P.Social);
+		}
+		// done lately: they want a change (a gathering's, an appointment's, a duty's call aside)
+		if (!bHome && !Meet && !bMind && !A.bGather)
+		{
+			Score -= SoonAgain(P, (int)(&A - Activities.data()), Sl.Place);
 		}
 		uint32_t R = P.Rng;
 		for (const char Ch : A.Id)
@@ -4246,6 +4350,10 @@ namespace LyudPeople
 			}
 			Sl.Users.push_back(P.Id);
 			P.Reserved = Slot;
+			for (const int L : Sl.SameSeat)
+			{
+				Slots[(size_t)L].Blocked++;
+			}
 		}
 	}
 
@@ -4255,7 +4363,15 @@ namespace LyudPeople
 		if (P.Reserved >= 0 && P.Reserved < (int)Slots.size())
 		{
 			std::vector<int>& U = Slots[P.Reserved].Users;
+			const size_t Was = U.size();
 			U.erase(std::remove(U.begin(), U.end(), P.Id), U.end());
+			if (U.size() != Was)
+			{
+				for (const int L : Slots[P.Reserved].SameSeat)
+				{
+					Slots[(size_t)L].Blocked = std::max(0, Slots[(size_t)L].Blocked - 1);
+				}
+			}
 		}
 		P.Reserved = -1;
 		P.StandI = -1;
@@ -4798,11 +4914,13 @@ namespace LyudPeople
 				&& !(P.UnmetNeed == (int8_t)N && Time < P.UnmetUntil))
 			{
 				// whoever works where food is (the restaurant's, the café's, the fair's people) eats there, in the kitchen
-				if (N == ENeed::Hunger && Duty == P.Activity && P.bTown && P.Place >= 0)
+				if (N == ENeed::Hunger && Duty == P.Activity && P.Place >= 0 && (P.bTown || Places[(size_t)P.Place].Kind == "shop"))
 				{
 					auto FoodKind = [](const std::string& K)
 					{
-						return K == "restaurant" || K == "cafe" || K == "fair_stall" || K == "kiosk" || K == "market";
+						// (and the grocer's: a bite in the back room, not a "break" at their own counter every half hour, a
+						// minute's purchase that never settled the hunger, twenty times a shift)
+						return K == "restaurant" || K == "cafe" || K == "fair_stall" || K == "kiosk" || K == "market" || K == "shop";
 					};
 					bool bFoodAhead = FoodKind(Places[P.Place].Kind);
 					// (and whoever is at a little duty before their shift there, the shutters before the kiosk opens: they
@@ -4868,7 +4986,16 @@ namespace LyudPeople
 		};
 		// caught by the rain out of doors at something they chose: they don't sit it out (each looks up at their own
 		// moment, so a square empties over a couple of minutes, not at once)
-		if (bRain && Cur.bFree && Duty < 0 && !Cur.bRainOk && !Cur.bGather && !P.bIndoors && P.Place >= 0 && !Roofed(P.Place))
+		// (whoever has an umbrella with them walks on under it in a drizzle: a walk, a look at the sea, a word standing)
+		if (bRain && Cur.bFree && Duty < 0 && !Cur.bRainOk && !Cur.bGather && !P.bIndoors && P.Place >= 0 && !Roofed(P.Place)
+			&& !(P.bUmbrella && Rain < 0.5f && (Cur.bWander || Cur.Pose == EPose::Stand || Cur.Pose == EPose::Look)))
+		{
+			return true;
+		}
+		// come out for a word and nobody to have it with: they don't stand there alone for half an hour (the warm wait a
+		// little longer for somebody to come by)
+		if (Cur.bTalk && Cur.bFree && Cur.Pose == EPose::Stand && Duty < 0 && P.Partner < 0 && P.Huddle < 0 && P.Pose == EPose::Stand
+			&& Time - P.StateStart > (5.0 + 7.0 * P.Social) * 60.0)
 		{
 			return true;
 		}
@@ -4990,16 +5117,18 @@ namespace LyudPeople
 				if (D.Activity == Activities[Duty].Id && !bEndNow)
 				{
 					End = D.To;
-					bEndNow = InHours(D.From - 0.3f, D.To, Hour);
+					bEndNow = InHours(D.From - P.SetOff, D.To, Hour);
 				}
 			}
 			// (and of today: the fair's crew vends till 22:12 on Saturday and 21:12 on Sunday; Saturday's row, first, held
 			// them at their tents on Sunday an hour past their shift)
+			float Span = 0.f;
 			for (const FDuty& D : P.Duties)
 			{
-				if (D.Activity == Activities[Duty].Id && ((D.Days >> Weekday) & 1) && InHours(D.From - 0.3f, D.To, Hour))
+				if (D.Activity == Activities[Duty].Id && ((D.Days >> Weekday) & 1) && InHours(D.From - P.SetOff, D.To, Hour))
 				{
 					End = D.To;
+					Span = D.To - D.From + (D.To < D.From ? 24.f : 0.f);
 					break;
 				}
 			}
@@ -5026,9 +5155,17 @@ namespace LyudPeople
 			}
 			else if (S >= 0)
 			{
-				if (Start(P, Duty, S, Left * 60.f + 1.f, bSnap, bSleep ? "bedtime" : "duty"))
+				// nobody downs tools on the stroke of a shift's end: the calm finish what they were at, a word at the door,
+				// a few minutes more (each their own today; a short duty at its hour, a dog's walk, as it is)
+				float Lag = 0.f;
+				if (!bSleep && Span >= 2.f && !Activities[(size_t)Duty].bOnTime && Duty != GoneAct)
 				{
-					P.DutyEnd = Time + (Left * 60.0 + 1.0) * 60.0;
+					const uint32_t LagH = ((uint32_t)P.Id * 2654435761u) ^ ((uint32_t)TodayDay * 40503u) ^ ((uint32_t)Duty * 97u);
+					Lag = (float)((LagH * 2246822519u >> 8) & 0xFFFF) / 65535.f * (1.5f + 6.f * (1.f - P.Nerve));
+				}
+				if (Start(P, Duty, S, Left * 60.f + 1.f + Lag, bSnap, bSleep ? "bedtime" : "duty"))
+				{
+					P.DutyEnd = Time + (Left * 60.0 + 1.0 + Lag) * 60.0;
 				}
 				return;
 			}
@@ -5189,7 +5326,23 @@ namespace LyudPeople
 			float M = 0.f;
 			if (Home >= 0)
 			{
-				const int S = PickSlot(P, Activities[Home], M);
+				int S = PickSlot(P, Activities[Home], M);
+				if (S < 0 && P.Home >= 0)
+				{
+					// (the sofa and the armchair taken by the rest of the household, past midnight on a festival's night: any
+					// free seat at home, the kitchen's, the desk's. They stood where the dance had ended, or in the hall, for
+					// as long as the night was kept up; run.sh soakflow)
+					for (const int K : Places[(size_t)P.Home].Slots)
+					{
+						const FSlot& Sl = Slots[(size_t)K];
+						if ((Sl.Kind == "kitchen_seat" || Sl.Kind == "desk_seat" || Sl.Kind == "dining_seat") && Sl.Free(P.Id) && (Sl.Owner < 0 || Sl.Owner == P.Id))
+						{
+							S = K;
+							M = Activities[(size_t)Home].MinMinutes;
+							break;
+						}
+					}
+				}
 				Start(P, Home, S, M, bSnap, "nothing else");
 			}
 			return;
@@ -5198,7 +5351,10 @@ namespace LyudPeople
 		PickSlot(P, Activities[Best], Minutes);
 		// free time ends before bed (or the next duty)
 		const float Left = FreeHoursLeft(P);
-		Minutes = std::max(Activities[Best].MinMinutes * 0.5f, std::min(Minutes, Left * 60.f - 25.f));
+		// (too little left for even half of it: they are at it till the duty or bed calls them, not up and at it again
+		// every five minutes, the kettle on four times before the lamp)
+		Minutes = Left * 60.f - 25.f < Activities[Best].MinMinutes * 0.5f ? std::min(Minutes, Left * 60.f + 5.f)
+			: std::max(Activities[Best].MinMinutes * 0.5f, std::min(Minutes, Left * 60.f - 25.f));
 		if (bBreakNow)
 		{
 			Minutes = std::min(Minutes, 35.f);
@@ -5289,6 +5445,19 @@ namespace LyudPeople
 		if (P.Bike >= 0 && P.BikeMode == 1)
 		{
 			return P.WalkSpeed * 0.95f;
+		}
+		// caught by the rain on the way: the young and the fidgety run for it, the old and whoever has an umbrella step out
+		// briskly, the careless hardly mind a drizzle (only the late always run)
+		if (!P.bHurry && bRain && !P.bIndoors && P.State == EState::Going)
+		{
+			// (how wet: the game calls it rain from 0.25)
+			const float Wet = std::min(1.f, std::max(0.f, (Rain - 0.25f) / 0.6f));
+			const float Run = (P.Age >= 65 ? 0.f : 0.3f + 0.7f * Wet) * (P.bUmbrella ? 0.25f : 1.f) * (0.55f + 0.9f * P.Nerve) * (P.Age < 14 ? 1.4f : 1.f);
+			if (Run < 0.6f)
+			{
+				const float Brisk = P.bUmbrella ? 1.08f : 1.12f + 0.25f * Wet * (0.5f + P.Nerve);
+				return P.WalkSpeed * std::min(1.4f, Brisk + (P.Age >= 65 ? 0.f : 0.25f * Run));
+			}
 		}
 		const bool bRush = P.bHurry || (bRain && !P.bIndoors && P.State == EState::Going);
 		if (!bRush)
@@ -5527,8 +5696,12 @@ namespace LyudPeople
 		if (P.SepSide != 0.f && !P.bIndoors && P.PathI < (int)P.Path.size() && P.Path[(size_t)P.PathI].Kind == 0)
 		{
 			// a step aside from whoever is in the way (Separate), on ground one can walk on: back onto the line by the next point
+			// (never more than a third of the way left to the point they walk to: a step longer than that, a second's step
+			// in the time-scaled game or the tools, carried them across the point and back each step, round and round a
+			// point somebody stands near, never at it; run.sh soakflow)
 			const float A = P.Yaw / 57.29578f;
-			const V3 To = P.Pos + V3(-std::sin(A), std::cos(A), 0.f) * (P.SepSide * Dt);
+			const float Most = (P.Path[(size_t)P.PathI].P - P.Pos).Len2D() / 3.f;
+			const V3 To = P.Pos + V3(-std::sin(A), std::cos(A), 0.f) * std::max(-Most, std::min(Most, P.SepSide * Dt));
 			if (!bHasGround || OffWalkGrid(To) || Ground.Walkable(To.X, To.Y))
 			{
 				P.Pos = To;
@@ -5715,8 +5888,73 @@ namespace LyudPeople
 		}
 	}
 
+	bool FWorld::ToFreeBoarding(FPerson& P)
+	{
+		// somebody waits on this very boarding point already (two whose ids fell on one point, a crowd for the last train):
+		// along the platform to the nearest point nobody waits on, by a boarding point, and wait there
+		FPerson::FWay& W = P.Path[(size_t)P.PathI];
+		const int Halt = W.RailFrom;
+		if (Halt < 0 || Halt >= (int)Places.size())
+		{
+			return false;
+		}
+		auto Taken = [&](const V3& At)
+		{
+			for (const FPerson& Q : People)
+			{
+				if (Q.Id != P.Id && Q.State == EState::Waiting && Q.RailFrom == Halt && (Q.Pos - At).Len() < 0.5f)
+				{
+					return true;
+				}
+			}
+			return false;
+		};
+		if (!Taken(W.P))
+		{
+			return false;
+		}
+		// (by a door, as people wait for a train: each boarding point and a step or two either way along the platform)
+		const std::vector<int>& On = Places[(size_t)Halt].Slots;
+		if (On.empty())
+		{
+			return false;
+		}
+		V3 Along = On.size() >= 2 ? (Slots[(size_t)On.back()].Pos - Slots[(size_t)On.front()].Pos).Flat() : V3();
+		if (Along.Len2D() < 0.1f)
+		{
+			const float A = Slots[(size_t)On.front()].Yaw / 57.29578f;
+			Along = V3(-std::sin(A), std::cos(A), 0.f);
+		}
+		Along = Along * (0.7f / Along.Len2D());
+		V3 Best;
+		float BestD = 8.f;
+		for (const int S : On)
+		{
+			for (const int K : { 0, 1, -1, 2, -2 })
+			{
+				const V3 C = Slots[(size_t)S].Pos + Along * (float)K;
+				const float D = (C - W.P).Len();
+				if (D > 0.05f && D < BestD && !Taken(C))
+				{
+					BestD = D;
+					Best = C;
+				}
+			}
+		}
+		if (BestD >= 8.f)
+		{
+			return false;       // (the platform full: they wait where they came up)
+		}
+		W.P = Best;
+		return true;
+	}
+
 	void FWorld::BoardTrain(FPerson& P)
 	{
+		if (ToFreeBoarding(P))
+		{
+			return;             // (on along the platform first: Move brings them to it)
+		}
 		const FPerson::FWay& W = P.Path[P.PathI];
 		P.bTrain = true;
 		P.RailFrom = W.RailFrom;
@@ -6001,6 +6239,7 @@ namespace LyudPeople
 		DropCompany(P, true);
 		P.StayFor = 0.f;
 		P.bStayHeld = false;
+		NoteLeft(P);
 		P.PrevActivity = P.Activity;
 		P.PrevActivityEnd = Time;
 		if (P.bOnBreak)
@@ -6051,6 +6290,67 @@ namespace LyudPeople
 		P.Pose = EPose::Stand;
 		P.Think = 0.f;
 		P.bOnBreak = false;
+	}
+
+	void FWorld::NoteLeft(FPerson& P) const
+	{
+		if (P.Activity < 0 || P.Activity >= (int)Activities.size() || !Activities[(size_t)P.Activity].bFree || (P.Place >= 0 && P.Place == P.Home))
+		{
+			return;
+		}
+		const int K = P.RecentI % FPerson::NumRecent;
+		P.RecentAct[K] = (int16_t)P.Activity;
+		P.RecentPlace[K] = P.Place;
+		P.RecentEnd[K] = Time;
+		P.RecentI = (uint8_t)((K + 1) % FPerson::NumRecent);
+	}
+
+	float FWorld::SoonAgain(const FPerson& P, int Act, int Place) const
+	{
+		// had enough of it for now: a short errand (a shop, a kiosk) is not done again for three hours whatever the shop
+		// (it was the best of the day all day: the pension's, the cold's pull, and they went in twenty times); anything
+		// else wants a change for a couple of hours, more for the curious, less for creatures of habit, and most at the
+		// very same spot (the same bench, the same corner of the square all afternoon). Twice lately: twice as much
+		const FActivity& A = Activities[(size_t)Act];
+		const bool bShort = A.MaxMinutes <= 20.f;
+		const double Window = (bShort ? 3.0 : 2.0 + 1.0 * P.Curiosity) * HourS;
+		float Pen = 0.f, PenSame = 0.f;
+		for (int K = 0; K < FPerson::NumRecent; K++)
+		{
+			if (P.RecentAct[K] != Act)
+			{
+				continue;
+			}
+			const double Ago = Time - P.RecentEnd[K];
+			if (Ago < 0.0 || Ago >= Window)
+			{
+				continue;
+			}
+			const float Fade = 1.f - (float)(Ago / Window);
+			const float Full = bShort ? 2.2f : (0.2f + 0.45f * P.Curiosity) * (P.RecentPlace[K] == Place ? 1.f : 0.35f);
+			Pen += Full * Fade;
+			// and up from it only to sit down on the same bench again a minute later: hardly ever
+			if (!bShort && P.RecentPlace[K] == Place && Ago < 1200.0)
+			{
+				PenSame += 0.9f * (1.f - (float)(Ago / 1200.0));
+			}
+		}
+		// what is theirs above all (a like: the beekeeper and his hives, the painter and the island) wants hardly any change:
+		// the hives were left half the warm Saturday for a bench (peoplesim town, "the beekeeper at the hives"). A mild like
+		// (a pensioner fond of benches) hardly softens it, and up only to sit down at the same spot again stays rare for all
+		// (peoplesim alive: one of them sat down 16 times on a Saturday)
+		if (Pen > 0.f && !bShort)
+		{
+			for (const auto& L : P.Likes)
+			{
+				if (L.first == A.Id && L.second > 0.f)
+				{
+					Pen /= 1.f + 0.5f * L.second * L.second;
+				}
+			}
+		}
+		Pen += PenSame;
+		return Pen;
 	}
 
 	void FWorld::Wander(FPerson& P)
@@ -6332,6 +6632,13 @@ namespace LyudPeople
 			&& !Places[(size_t)Slots[(size_t)Slot].Place].bIndoor)
 		{
 			return EPose::Stand;
+		}
+		// and the other way: a standing activity at a chair indoors (waiting out the rain in the hall, whose seats are its
+		// "visit" slots): they sit on it, not stand at its approach in the row behind, in whoever sits there (run.sh soak)
+		if (A.Pose == EPose::Stand && Slot >= 0 && Slot < (int)Slots.size() && Slots[(size_t)Slot].Height > 0.f
+			&& Slots[(size_t)Slot].Seat < 0 && Slots[(size_t)Slot].Kind != "bed" && Places[(size_t)Slots[(size_t)Slot].Place].bIndoor)
+		{
+			return EPose::Sit;
 		}
 		return A.Pose;
 	}
@@ -6785,6 +7092,56 @@ namespace LyudPeople
 		}
 	}
 
+	bool FWorld::TalkSpotTaken(const V3& At, int Who, int With)
+	{
+		// everybody drawn by the cell they stand in (or are going to stand in), built once a step when first asked
+		if (TalkCellsTime != Time)
+		{
+			TalkCellsTime = Time;
+			TalkCells.clear();
+			for (const FPerson& Q : People)
+			{
+				if (Q.Pose == EPose::Hidden || Q.State == EState::Away || Q.State == EState::Riding)
+				{
+					continue;
+				}
+				const V3 Q1 = Q.Pos;
+				const V3 Q2 = !Q.Path.empty() ? Q.Path.back().P : Q.Pos;
+				TalkCells[TalkCellKey(Q1)].push_back(Q.Id);
+				if (TalkCellKey(Q2) != TalkCellKey(Q1))
+				{
+					TalkCells[TalkCellKey(Q2)].push_back(Q.Id);
+				}
+			}
+		}
+		const int CX = (int)std::floor(At.X), CY = (int)std::floor(At.Y);
+		for (int DX = -1; DX <= 1; DX++)
+		{
+			for (int DY = -1; DY <= 1; DY++)
+			{
+				const auto It = TalkCells.find(((int64_t)(CX + DX) << 32) ^ (int64_t)(uint32_t)(CY + DY));
+				if (It == TalkCells.end())
+				{
+					continue;
+				}
+				for (const int I : It->second)
+				{
+					const FPerson& Q = People[(size_t)I];
+					if (I == Who || I == With)
+					{
+						continue;
+					}
+					const V3 Q2 = !Q.Path.empty() ? Q.Path.back().P : Q.Pos;
+					if (((Q.Pos - At).Len2D() < 0.55f && std::fabs(Q.Pos.Z - At.Z) < 1.2f) || ((Q2 - At).Len2D() < 0.55f && std::fabs(Q2.Z - At.Z) < 1.2f))
+					{
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
 	void FWorld::TalkPairs()
 	{
 		// people who came to talk find somebody free at the same place within a few metres; friends first.
@@ -6841,19 +7198,67 @@ namespace LyudPeople
 			if (Best >= 0)
 			{
 				FPerson& Q = People[Best];
-				P.Partner = Q.Id;
-				Q.Partner = P.Id;
-				// the one who came walks up to the other: they stand ~1 m apart facing each other
+				// the one who came walks up to the other: they stand ~1 m apart facing each other, on the side they come from
+				// or a little round them, where nobody stands or is going to stand (a holiday's crowd: not onto a third)
 				const V3 D = (Q.Pos - P.Pos).Flat();
 				const float L = D.Len();
-				if (L > 1.1f && !IsSeated(P.Pose))
+				const bool bWalkUp = L > 1.1f && !IsSeated(P.Pose);
+				V3 Up;
+				if (bWalkUp)
+				{
+					const V3 U = D * (1.f / L);
+					static const float Turns[] = { 0.f, 0.45f, -0.45f, 0.9f, -0.9f, 1.4f, -1.4f };
+					bool bFound = false;
+					for (const float T : Turns)
+					{
+						const float C = std::cos(T), Sn = std::sin(T);
+						const V3 Cand = Q.Pos - V3(U.X * C - U.Y * Sn, U.X * Sn + U.Y * C, 0.f);
+						if (!P.bIndoors && bHasGround && !OffWalkGrid(Cand) && !Ground.Walkable(Cand.X, Cand.Y))
+						{
+							continue;
+						}
+						// (nor onto a seat or a spot of their places that somebody may come to: the promenade's kerb seats, a
+						// gathering's spots, as JoinHuddle keeps off them; whoever comes to theirs would stand in them)
+						bool bSeat = false;
+						for (const int Pl : { P.Place, Q.Place })
+						{
+							for (size_t K = 0; Pl >= 0 && K < Places[(size_t)Pl].Slots.size() && !bSeat; K++)
+							{
+								const FSlot& Sl = Slots[(size_t)Places[(size_t)Pl].Slots[K]];
+								if (Sl.bBack || std::fabs(Sl.Pos.Z - Q.Pos.Z) > 1.f)
+								{
+									continue;
+								}
+								bSeat = (Sl.Pos - Cand).Len2D() < 0.45f;
+								for (size_t J = 0; J < Sl.Stands.size() && !bSeat; J++)
+								{
+									bSeat = (Sl.Stands[J] - Cand).Len2D() < 0.45f;
+								}
+							}
+						}
+						if (!bSeat && !TalkSpotTaken(Cand, P.Id, Q.Id))
+						{
+							Up = V3(Cand.X, Cand.Y, Q.Pos.Z);
+							bFound = true;
+							break;
+						}
+					}
+					if (!bFound)
+					{
+						continue;       // (no room by them now: another, or later)
+					}
+				}
+				P.Partner = Q.Id;
+				Q.Partner = P.Id;
+				if (bWalkUp)
 				{
 					P.Path.clear();
 					FPerson::FWay W;
-					W.P = Q.Pos - D * (1.f / L);
+					W.P = Up;
 					W.Kind = P.bIndoors ? 1 : 0;
 					P.Path.push_back(W);
 					P.PathI = 0;
+					TalkCells[TalkCellKey(Up)].push_back(P.Id);     // (taken: the next pair this step goes elsewhere)
 				}
 				if (!IsSeated(P.Pose))
 				{
@@ -7200,10 +7605,27 @@ namespace LyudPeople
 				// what they were going to do is off now (the rink shut, the banya cold): they think again where they are, unless
 				// they are already stepping onto the ice (they'll be off it again within a minute) or have their bike in hand
 				// (out of doors on the ground: not on a stair's flights or in a flat, where a way has to start from a slot)
-				if (P.Activity >= 0 && !ConditionOk(Activities[(size_t)P.Activity]) && P.Bike < 0 && P.BikeAct == EBikeAct::None
+				// (and so is a chat that was over before they got to it: a long way round to a seat beside one of theirs, the
+				// one it gathered round sat on for an hour waiting for them)
+				if (P.Activity >= 0 && (!ConditionOk(Activities[(size_t)P.Activity]) || (Activities[(size_t)P.Activity].bHuddle && Time > P.Until + 30.0))
+					&& P.Bike < 0 && P.BikeAct == EBikeAct::None
 					&& P.Slot >= 0 && !P.bIndoors && P.OffGrid < 0 && P.PathI < (int)P.Path.size() && P.Path[(size_t)P.PathI].Kind == 0
 					&& (int)P.Path.size() - P.PathI > std::max(0, (int)Slots[(size_t)P.Slot].Reach.size() - 1))
 				{
+					if (P.Huddle >= 0)
+					{
+						DropCompany(P, false);
+					}
+					// (and the word they were going to have: the other talks to nobody, as Start lets go of it; kept, the
+					// other's next partner had them talking to a third: run.sh unique)
+					if (P.Partner >= 0 && People[(size_t)P.Partner].Partner == P.Id)
+					{
+						FPerson& Q = People[(size_t)P.Partner];
+						Q.Partner = -1;
+						Q.Pose = Q.Pose == EPose::Talk ? EPose::Stand : Q.Pose;
+						Emit(EEvent::TalkEnd, Q, P.Id);
+					}
+					P.Partner = -1;
 					Unreserve(P);
 					P.Path.clear();
 					P.PathI = 0;
@@ -7480,8 +7902,10 @@ namespace LyudPeople
 				bool bSleep = false;
 				const int Duty = DutyNow(P, bSleep);
 				// (a break from a duty taken out of the world, a bite in town: the duty waits till it ends, as in Doing; called
-				// back at once they left and came back every couple of minutes, never fed)
-				if (P.Activity == GoneAct ? !Gone(P) : Time >= P.Until || (Duty >= 0 && Duty != P.Activity && !(P.bOnBreak && !bSleep)))
+				// back at once they left and came back every couple of minutes, never fed; a duty with nowhere to be done just
+				// now doesn't call them back, as in Doing: they went to town again and were back from it every second)
+				if (P.Activity == GoneAct ? !Gone(P) : Time >= P.Until || (Duty >= 0 && Duty != P.Activity && !(P.bOnBreak && !bSleep)
+					&& (bSleep || Time >= P.DutyBlockedUntil)))
 				{
 					if (P.bOnBreak)
 					{
@@ -7550,6 +7974,7 @@ namespace LyudPeople
 		for (FSlot& S : Slots)
 		{
 			S.Users.clear();
+			S.Blocked = 0;
 		}
 		Walkers.clear();
 		for (FPerson& P : People)
@@ -7567,6 +7992,10 @@ namespace LyudPeople
 			P.bHeld = false;
 			P.Activity = -1;
 			P.Slot = -1;
+			// (the slots' users were cleared above: what they held is let go of with them. Kept, a townsperson waiting in
+			// SettleQueue held a slot that didn't list them for as many steps: run.sh unique, docs/audits/people-spacing/twin_body.md)
+			P.Reserved = -1;
+			P.StandI = -1;
 			P.State = EState::Idle;
 			P.bTrain = false;
 			P.bRideExternal = false;
@@ -7590,6 +8019,11 @@ namespace LyudPeople
 			P.DutyBlockedUntil = -1e18;
 			P.PrevActivity = -1;
 			P.PrevActivityEnd = -1e18;
+			for (int K = 0; K < FPerson::NumRecent; K++)
+			{
+				P.RecentAct[K] = -1;
+				P.RecentEnd[K] = -1e18;
+			}
 			P.BreakAct = -1;
 			P.BreakEnd = -1e18;
 			// (a break asked for as they got up from their work before the load: not the first thing they do after it)

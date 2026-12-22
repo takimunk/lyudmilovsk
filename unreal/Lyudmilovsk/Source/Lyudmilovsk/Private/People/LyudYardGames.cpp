@@ -1013,6 +1013,7 @@ void ULyudYardGames::Present(float DeltaTime)
 					continue;
 				}
 				ANpcBody::ReleaseModel(this, ModelName);      // the body holds it now
+				Life->MarkBorrowedLook(Body, K.Id, ModelName);      // (a child in a look not theirs: a lookalike to lyud.People.Unique)
 				// drawn to 150 m across the yards: posed every frame within ~20 m, as the townsfolk are
 				Body->UseCrowdUpdateRate();
 				Life->SetPresentedExternally(K.Id, true);

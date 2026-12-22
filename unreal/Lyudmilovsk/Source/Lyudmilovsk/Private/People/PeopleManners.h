@@ -216,12 +216,17 @@ namespace LyudPeople
 		uint8_t Today = 0;              // "today": only whoever has this today (ETodayBit: sleepy, cold, guest; PeopleDays.cpp)
 		bool bLead = false;             // "lead": only the first member of a circle (FWorld::Circles: whoever brings the guitar)
 		std::string Has;                // "has": only whoever carries this thing (FWorld::Things: flowers, a book; PeoplePursuits.cpp)
-		std::string Trait;              // warmth, nerve, curiosity, tidy: the more of it, the likelier
+		std::string Trait;              // warmth, nerve, curiosity, tidy: the more of it, the likelier ("-warmth": the less of it)
+		bool bTraitLess = false;        // (Load: Trait came with a '-')
 		float Weight = 1.f;
 		float SecMin = 6.f, SecMax = 15.f;
 		float Cooldown = 60.f;          // s before the same person does it again
 		bool bForce = false;            // while it fits it is what they do (an umbrella in the rain, the rod while fishing)
 		bool bReactOnly = false;        // never picked: only started by React (a wave)
+		/** A fidget anybody may do anywhere (not tied to an activity, a place, a chore, a gathering, the sky, a thing carried):
+		 *  these are what a watcher sees repeat, so they go round (FMannerState::Ring), vary with the persona's tempo and
+		 *  aren't copied from a neighbour. Set by Load. */
+		bool bGeneric = false;
 	};
 
 	/** Somebody's manner now. */
@@ -242,6 +247,17 @@ namespace LyudPeople
 		bool bTurn = false;             // turns the body toward what they look at (children watching)
 		uint32_t Rng = 1;
 		float Last[NumManners];         // when each manner last ended
+		// what a watcher would see repeat (docs/audits/people-alive/manners.md)
+		uint8_t Ring[3] = { 0, 0, 0 };  // the last three fidgets picked (EManner; a generic row's), Ring[RingAt] the latest
+		uint8_t RingAt = 0;
+		int MustDef = -1;               // a weather row that fits now (an umbrella in the rain): taken up at MustAt, not all at once
+		float MustAt = 0.f;
+		uint8_t MustWaits = 0;          // times MustAt was put off for the people round them taking it up that very moment
+		float EndAt = -1.f;             // a weather row that no longer fits: put away at EndAt (-1: not yet asked)
+		float HeroLookAt = -1.f;        // a look at the player decided on, due then (-1 none): seen from afar, later
+		float HeroLookNo = 0.f;         // decided not to look: not asked again before this
+		float BackOffUntil = -1.f;      // the player too close: the nervous step back till then (the body's side: the life moves them)
+		float X = 0.f, Y = 0.f;         // where they were at the last Update (for the marks of what was started where)
 	};
 
 	class FManners
@@ -251,6 +267,7 @@ namespace LyudPeople
 		std::vector<FPersona> Personas;
 		std::vector<FMannerState> States;
 		int Goodbyes = 0;           // a count for the tests: waves and nods over the shoulder on leaving (Passing)
+		int Greetings = 0, Answers = 0; // counts for the tests: greetings in passing (Passing), and the answers asked for
 		float IdleWeight = 3.f;         // how often people do nothing in particular, against the manners' weights
 		std::string LastError;
 		std::vector<std::string> Warnings;
@@ -297,5 +314,18 @@ namespace LyudPeople
 		std::vector<int> Cand;          // Pick's scratch
 		std::vector<float> CandW;
 		int RowOf[NumManners] = {};     // a manner's first row, -1 none
+		/** What was started where of late: a fixed grid of 8 m cells hashed into MarkCells buckets of MarkSlots, so a pick
+		 *  can see in O(1) that the people beside them began the same fidget a moment ago (and leave it). */
+		struct FMark { float T = -1e9f; uint8_t Manner = 0; };
+		static constexpr int MarkCells = 1024, MarkSlots = 4;
+		FMark Marks[MarkCells][MarkSlots];
+		static int MarkCell(float X, float Y);
+		void Mark(const FMannerState& S, EManner M, float Clock);
+		/** How many marks of M within Within seconds round them (0 .. 36; a mark ahead in time counts too). */
+		int MarkedNear(const FMannerState& S, EManner M, float Clock, float Within) const;
+		/** Until when each of the last few looks at the player runs: the more already look, the less likely the next one. */
+		float HeroLooks[8] = {};
+		int HeroLookers(float Clock) const;
+		void BeginRow(FMannerState& S, int Def, float Clock, float Until);
 	};
 }

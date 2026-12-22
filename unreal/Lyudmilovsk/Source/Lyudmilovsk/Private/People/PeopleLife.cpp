@@ -1089,6 +1089,47 @@ int32 UPeopleLifeSubsystem::ModelOwner(const FString& Model) const
 	return Who ? *Who : -1;
 }
 
+FString UPeopleLifeSubsystem::FeatureLook(int32 Person, const FString& Model, const FVector& At, float WithinCm) const
+{
+	const int32 LookOwner = ModelOwner(Model);
+	const int32 NumPeople = Sim ? (int32)Sim->People.size() : 0;
+	const auto ShownNear = [this, &At, WithinCm](int32 Id)
+	{
+		const AActor* Theirs = GetShownBody(Id);
+		return Theirs && FVector::Dist(Theirs->GetActorLocation(), At) < WithinCm;
+	};
+	if (LookOwner < 0 || LookOwner == Person || LookOwner >= NumPeople || !ShownNear(LookOwner))
+	{
+		return Model;
+	}
+	// the one it should look like: the person (their sex and age), or, for somebody of the feature's own, the look's owner
+	const LP::FPerson& Like = Sim->People[(size_t)(Person >= 0 && Person < NumPeople ? Person : LookOwner)];
+	TArray<FString> Looks;
+	for (const TPair<FString, int32>& Pair : ModelOwners)
+	{
+		const LP::FPerson& Other = Sim->People[(size_t)Pair.Value];
+		if (Pair.Value != LookOwner && Pair.Value != Person && Other.bFemale == Like.bFemale && Other.bChild == Like.bChild && !ShownNear(Pair.Value))
+		{
+			Looks.Add(Pair.Key);
+		}
+	}
+	if (Looks.Num() == 0)
+	{
+		return Model;
+	}
+	Looks.Sort();       // (the map's order is no order: the same person gets the same look)
+	const uint32 Hash = HashCombineFast(GetTypeHash(Model), (uint32)(Person + 1) * 2654435761u);
+	return Looks[(int32)(Hash % (uint32)Looks.Num())];
+}
+
+void UPeopleLifeSubsystem::MarkBorrowedLook(AActor* Body, int32 Person, const FString& Model) const
+{
+	if (Body && (Person < 0 || ModelOwner(Model) != Person))
+	{
+		Body->Tags.AddUnique(TEXT("TownLook"));
+	}
+}
+
 FString UPeopleLifeSubsystem::InstanceReport(int32& Duplicates) const
 {
 	Duplicates = 0;
@@ -1099,6 +1140,7 @@ FString UPeopleLifeSubsystem::InstanceReport(int32& Duplicates) const
 	}
 	// every visible human model in the world, whatever actor shows it
 	TMap<FString, TArray<FString>> Seen;
+	TArray<FString> Twins;
 	for (TObjectIterator<USkeletalMeshComponent> It; It; ++It)
 	{
 		const USkeletalMeshComponent* C = *It;
@@ -1115,17 +1157,33 @@ FString UPeopleLifeSubsystem::InstanceReport(int32& Duplicates) const
 		const int32 Who = ModelOwner(Model);
 		const FString Key = Who >= 0 ? FString(UTF8_TO_TCHAR(Sim->People[Who].Key.c_str())) : TEXT("nobody:") + Model;
 		const FVector L = C->GetComponentLocation();
+		if (A->ActorHasTag(TEXT("TownLook")))
+		{
+			// somebody else in a borrowed look (a cabin's rider, a hall's passenger: MarkBorrowedLook): no sighting of the
+			// look's owner, unless right by them (the life's own rule for the townsfolk: PickTownBodies, 60 m)
+			const AActor* Theirs = Who >= 0 ? GetShownBody(Who) : nullptr;
+			if (Theirs && FVector::Dist(Theirs->GetActorLocation(), L) < 6000.f)
+			{
+				Duplicates++;
+				Twins.Add(FString::Printf(TEXT("TWIN %s lookalike %s (%.0f %.0f %.0f) %.0f m from %s"), *Key, *A->GetActorNameOrLabel(), L.X, L.Y, L.Z,
+					FVector::Dist(Theirs->GetActorLocation(), L) / 100.f, *Theirs->GetActorNameOrLabel()));
+			}
+			continue;
+		}
 		Seen.FindOrAdd(Key).Add(FString::Printf(TEXT("%s (%.0f %.0f %.0f)"), *A->GetActorNameOrLabel(), L.X, L.Y, L.Z));
 	}
-	TArray<FString> Lines;
+	TArray<FString> Lines = Twins;
+	int32 Twice = 0;
 	for (const TPair<FString, TArray<FString>>& Pair : Seen)
 	{
-		Duplicates += Pair.Value.Num() > 1 ? 1 : 0;
+		Twice += Pair.Value.Num() > 1 ? 1 : 0;
 		Lines.Add(FString::Printf(TEXT("%s%s x%d at %s"), Pair.Value.Num() > 1 ? TEXT("TWICE ") : TEXT(""), *Pair.Key, Pair.Value.Num(),
 			*FString::Join(Pair.Value, TEXT(", "))));
 	}
-	Lines.Sort([](const FString& A, const FString& B) { return A.StartsWith(TEXT("TWICE")) != B.StartsWith(TEXT("TWICE")) ? A.StartsWith(TEXT("TWICE")) : A < B; });
-	return FString::Printf(TEXT("%d seen, %d twice; "), Seen.Num(), Duplicates) + FString::Join(Lines, TEXT("; "));
+	Duplicates += Twice;
+	const auto Flagged = [](const FString& Line) { return Line.StartsWith(TEXT("TWICE")) || Line.StartsWith(TEXT("TWIN ")); };
+	Lines.Sort([&Flagged](const FString& A, const FString& B) { return Flagged(A) != Flagged(B) ? Flagged(A) : A < B; });
+	return FString::Printf(TEXT("%d seen, %d twice, %d lookalikes by them; "), Seen.Num(), Twice, Twins.Num()) + FString::Join(Lines, TEXT("; "));
 }
 
 void UPeopleLifeSubsystem::ShowPlaced(AActor* Actor, bool bShow)
@@ -1845,6 +1903,8 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 					}
 					Body->SetTalkTurn(TalkTurnNow);
 				}
+				// a double bed's sleeper: the mattress's middle, so the blanket stops at it (two sleepers' blankets were one mound)
+				Body->SetBedShare(Sl && Sl->Kind == "bed" && Sl->Spots.size() > 1, Sl ? LyudSimUnits::ToUE(Sl->Pos) : FVector::ZeroVector);
 				Body->Drive(At, Yaw, (EPersonPose)(uint8)ShownPose, Transit, P.Speed * 100.f, SeatH, Owed, bWasHidden);
 				Owed = 0.f;
 			}
@@ -5418,6 +5478,21 @@ void ANpcBody::BuildBlanket()
 	const float U0 = Local(Mesh->GetBoneLocation(TEXT("neck_01"))).X + 4.f;
 	const float U1 = FMath::Max(UMax, UMin) + 22.f;
 	const float UStart = FMath::Min(U0, U1 - 40.f), VMid = VSum / (2.f * A.Num()), Half = 52.f * FMath::Max(BodyScale, 0.8f);
+	// a double bed shared: their own blanket reaches only to the mattress's middle on the side the other sleeps, so the two
+	// lie under two blankets side by side, not one mound over both (each blanket is built round its own sleeper's body)
+	float HalfLo = Half, HalfHi = Half;
+	if (bBedShared)
+	{
+		const float VShare = Local(BedShareMid).Y - VMid;
+		if (VShare > 1.f)
+		{
+			HalfHi = FMath::Clamp(VShare, 24.f, Half);
+		}
+		else if (VShare < -1.f)
+		{
+			HalfLo = FMath::Clamp(-VShare, 24.f, Half);
+		}
+	}
 	const int32 NU = 34, NV = 18;
 	TArray<float> H;
 	H.SetNumZeroed((NU + 1) * (NV + 1));
@@ -5425,7 +5500,7 @@ void ANpcBody::BuildBlanket()
 	{
 		for (int32 i = 0; i <= NU; i++)
 		{
-			const FVector2D P(FMath::Lerp(UStart, U1, i / (float)NU), VMid + FMath::Lerp(-Half, Half, j / (float)NV));
+			const FVector2D P(FMath::Lerp(UStart, U1, i / (float)NU), VMid + FMath::Lerp(-HalfLo, HalfHi, j / (float)NV));
 			float Z = 4.f;
 			for (int32 k = 0; k < A.Num(); k++)
 			{
@@ -5468,7 +5543,7 @@ void ANpcBody::BuildBlanket()
 	TVertexInstanceAttributesRef<FVector3f> Nrm = Attr.GetVertexInstanceNormals();
 	const FPolygonGroupID Group = MD.CreatePolygonGroup();
 	TArray<FVertexInstanceID> Inst;
-	auto At = [&](int32 i, int32 j) { return FVector(FMath::Lerp(UStart, U1, i / (float)NU), VMid + FMath::Lerp(-Half, Half, j / (float)NV), H[j * (NU + 1) + i]); };
+	auto At = [&](int32 i, int32 j) { return FVector(FMath::Lerp(UStart, U1, i / (float)NU), VMid + FMath::Lerp(-HalfLo, HalfHi, j / (float)NV), H[j * (NU + 1) + i]); };
 	for (int32 j = 0; j <= NV; j++)
 	{
 		for (int32 i = 0; i <= NU; i++)

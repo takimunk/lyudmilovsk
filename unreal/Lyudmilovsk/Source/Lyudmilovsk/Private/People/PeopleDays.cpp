@@ -581,7 +581,8 @@ namespace LyudPeople
 				}
 				// towards sunset, not before half past five nor after half past eight; the old a little earlier
 				float At = Sunset - 0.4f + 1.4f * Unit(Mix(H, 1u)) - (std::min(P.Age, Q.Age) >= 65 ? 0.7f : 0.f);
-				At = std::max(17.5f, std::min(20.5f, At));
+				// (an early sunset: not every couple of the town out on the stroke of half past five, nor all back at once)
+				At = At < 17.5f ? 17.5f + 0.75f * Unit(Mix(H, 2u)) : std::min(20.5f, At);
 				if (BusyAt(P, At, 1.f) || BusyAt(Q, At, 1.f))
 				{
 					continue;

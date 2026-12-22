@@ -362,6 +362,7 @@ static void Checks(FWorld& W, bool bReal)
 	FWatch Watch;
 	// two days on
 	std::map<std::string, std::string> At3, AtWed10, AtWed12, AtWed2030;
+	std::string OwnerBreak2030;
 	int Pairs = 0;
 	int OnIslandAt3 = 0;
 	Run(W, C, 56.f, 0.5f, Watch, [&]()
@@ -388,7 +389,12 @@ static void Checks(FWorld& W, bool bReal)
 				OnIslandAt3 += P.Island == 2 ? 1 : 0;
 			}
 		}
-		if (Day == 2 && W.Hour >= 20.5f && W.Hour < 20.51f) Snap(AtWed2030);
+		if (Day == 2 && W.Hour >= 20.5f && W.Hour < 20.51f)
+		{
+			Snap(AtWed2030);
+			const FPerson& Owner = Who(W, "owner");
+			OwnerBreak2030 = Owner.BreakAct >= 0 ? W.Activities[(size_t)Owner.BreakAct].Id : std::string();
+		}
 		for (const FPerson& P : W.People)
 		{
 			Pairs += P.Partner >= 0 ? 1 : 0;
@@ -413,8 +419,12 @@ static void Checks(FWorld& W, bool bReal)
 	CHECK(AtWed12["clerk"] == "work_clerk/doing", "Wednesday 12:00: the clerk at work in the club (%s)", AtWed12["clerk"].c_str());
 	CHECK(AtWed12["girl_b"] == "work_library/doing", "Wednesday 12:00: Olya at the library's desk (%s)", AtWed12["girl_b"].c_str());
 	CHECK(AtWed12["owner"] == "work_booth/doing", "Wednesday 12:00: the owner at the booth (%s)", AtWed12["owner"].c_str());
-	CHECK(AtWed2030["owner"] == "work_booth/doing" || AtWed2030["owner"].rfind("eat_", 0) == 0 || AtWed2030["owner"].rfind("snack_club", 0) == 0,
-		"Wednesday 20:30: the owner still at the booth, or out of it only to eat (%s)", AtWed2030["owner"].c_str());
+	{
+		// (or on his way back to it from a meal: a shift's end is no longer on the stroke, so his break can fall here too)
+		const bool bBackFromMeal = AtWed2030["owner"] == "work_booth/going" && (OwnerBreak2030.rfind("eat_", 0) == 0 || OwnerBreak2030 == "snack_club");
+		CHECK(AtWed2030["owner"] == "work_booth/doing" || AtWed2030["owner"].rfind("eat_", 0) == 0 || AtWed2030["owner"].rfind("snack_club", 0) == 0 || bBackFromMeal,
+			"Wednesday 20:30: the owner still at the booth, or out of it only to eat (%s)", AtWed2030["owner"].c_str());
+	}
 	bool bFed = true, bNotStarved = true;
 	for (const FPerson& P : W.People)
 	{
@@ -560,8 +570,9 @@ static void Checks(FWorld& W, bool bReal)
 		}
 	});
 	CHECK(MaxOut > 2.2f, "late for work: the clerk runs outdoors (%.2f m/s)", MaxOut);
-	// rain: people on their way outdoors hurry
+	// rain: people on their way outdoors hurry (a downpour: the young run for it; docs/town_life.md "Alive")
 	W.bRain = true;
+	W.Rain = 0.9f;
 	// (the yard's benches free for him: whoever chats or watches birds there at this moment goes home; which of them it is
 	// is down to the whole made-up town's last hours)
 	for (const FSlot& Sl : W.Slots)
@@ -585,7 +596,13 @@ static void Checks(FWorld& W, bool bReal)
 		}
 	});
 	W.bRain = false;
-	CHECK(MaxOut > 2.2f, "rain: Stas hurries to the bench (%.2f m/s)", MaxOut);}
+	W.Rain = 0.f;
+	{
+		const FPerson& Stas = Who(W, "guy_a");
+		const bool bRuns = Stas.Age < 65 && !Stas.bUmbrella;
+		CHECK(bRuns ? MaxOut > 2.2f : MaxOut > Stas.WalkSpeed * 1.05f, "rain: Stas hurries to the bench (%.2f m/s; %d, %s)", MaxOut, Stas.Age,
+			Stas.bUmbrella ? "with an umbrella: a brisk walk" : "no umbrella: a run");
+	}}
 
 /** The game's case: the life's clock before the start date (negative sim seconds), two people on the island ordered
  *  home: they must wait on the platform for the timetable's train and ride it (never the hidden fallback), and follow the
@@ -1283,6 +1300,7 @@ struct AtonWatch
 	float Farthest = 0.f;
 	std::vector<V3> Trail;
 	std::set<int> OnWalk;       // walkers who have reached the trail (on their way up to it they are still in the streets)
+	std::map<std::string, std::set<int>> Who;   // who was at each (the picnic's minutes are a handful of people's)
 	explicit AtonWatch(const FWorld& W)
 	{
 		const int Square = W.FindPlace("S-SQUARE");
@@ -1324,6 +1342,7 @@ struct AtonWatch
 		if (P.State == EState::Doing)
 		{
 			Min[Act] += 1.0;
+			Who[Act].insert(P.Id);
 			Night += W.Hour >= 22.f || W.Hour < 5.f ? 1 : 0;
 			LateNets += Act == "mend_nets" && W.Hour > 13.f ? 1 : 0;
 			HideOff += Act == "watch_starlings" && std::fabs(W.Hour - W.Sunset) > 1.5f ? 1 : 0;
@@ -1346,6 +1365,8 @@ struct AtonWatch
 	{
 		std::printf("  the Aton coast, %s:", When);
 		for (const auto& M : Min) std::printf(" %s %.0f", M.first.c_str(), M.second);
+		std::printf("\n    by:");
+		for (const auto& M : Who) std::printf(" %s %d", M.first.c_str(), (int)M.second.size());
 		std::printf("\n");
 	}
 };
@@ -1353,6 +1374,11 @@ struct AtonWatch
 static int Town()
 {
 	FWorld W;
+	// PEOPLESIM_SEED: the town's dice from another seed (a thin check's spread across seeds)
+	if (std::getenv("PEOPLESIM_SEED") && *std::getenv("PEOPLESIM_SEED"))
+	{
+		W.Opt.Seed = (uint32_t)std::strtoul(std::getenv("PEOPLESIM_SEED"), nullptr, 10);
+	}
 	if (!W.Load(DataDir, AnimalsDir))
 	{
 		std::printf("load failed: %s\n", W.LastError.c_str());
@@ -1651,7 +1677,13 @@ static int Town()
 					else if (Id == "walk_dog" || Id == "walk_dog_late")
 					{
 						DogWalkers.insert(P.Id);
-						DogOff += (W.Hour > 6.4f && W.Hour < 7.8f) || (W.Hour > 18.4f && W.Hour < 19.8f) ? 0 : 1;   // they set off a quarter of an hour ahead and are back on time
+						// each dog has its own hours (tools/town/town_pets.py): they set off up to half an hour ahead and are back on time
+						bool bOnHours = false;
+						for (const auto& D : P.Duties)
+						{
+							bOnHours |= D.Activity == Id && W.Hour > D.From - 0.5f && W.Hour < D.To + 0.05f;
+						}
+						DogOff += bOnHours ? 0 : 1;
 					}
 				}
 				if (P.Activity >= 0 && (P.State == EState::Doing || P.State == EState::Away))
@@ -2094,6 +2126,10 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 				if (P.Id == Trace)
 				{
 					std::printf("%02d:%02d %s\n", (int)W.Hour, (int)(std::fmod(W.Hour, 1.f) * 60.f), W.Describe(P.Id).c_str());
+					if (std::getenv("LYUD_TRACE_SCORES") && P.State == EState::Going)
+					{
+						std::printf("      scores: %s\n", W.Scores(P.Id).c_str());
+					}
 				}
 			}
 		}
@@ -2155,6 +2191,10 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 #include "room_people.h"
 #include "bench_people.h"
 #include "spacing_people.h"
+#include "alive_people.h"
+#include "unique_people.h"
+#include "soakflow_people.h"
+#include "soak_people.h"
 
 int main(int Argc, char** Argv)
 {
@@ -2172,6 +2212,25 @@ int main(int Argc, char** Argv)
 		const int R = Spacing(Argc - 2, Argv + 2, Mode == "groups");
 		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 		return R || Failures ? 1 : 0;
+	}
+	if (Mode == "alive")
+	{
+		const int R = Alive(Argc - 2, Argv + 2);
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return R || Failures ? 1 : 0;
+	}
+	if (Mode == "soakflow")
+	{
+		return SoakFlowRun(Argc - 2, Argv + 2);
+	}
+	if (Mode == "soak")
+	{
+		const int R = Soak(Argc - 2, Argv + 2);
+		return R || Failures ? 1 : 0;
+	}
+	if (Mode == "unique")
+	{
+		return Unique(Argc - 2, Argv + 2);
 	}
 	if (Mode == "town")
 	{

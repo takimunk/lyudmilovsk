@@ -10691,15 +10691,15 @@
     {
      "activity": "walk_dog",
      "hours": [
-      7.0,
-      7.55
+      6.85,
+      7.4
      ]
     },
     {
      "activity": "walk_dog_late",
      "hours": [
-      19.0,
-      19.6
+      19.35,
+      19.95
      ]
     }
    ],
@@ -11980,15 +11980,15 @@
     {
      "activity": "walk_dog",
      "hours": [
-      7.0,
-      7.55
+      6.6,
+      7.15
      ]
     },
     {
      "activity": "walk_dog_late",
      "hours": [
-      19.0,
-      19.6
+      19.15,
+      19.75
      ]
     }
    ],
@@ -12375,15 +12375,15 @@
     {
      "activity": "walk_dog",
      "hours": [
-      7.0,
-      7.55
+      6.65,
+      7.2
      ]
     },
     {
      "activity": "walk_dog_late",
      "hours": [
-      19.0,
-      19.6
+      18.8,
+      19.4
      ]
     }
    ],
@@ -16521,15 +16521,15 @@
     {
      "activity": "walk_dog",
      "hours": [
-      7.0,
-      7.55
+      6.65,
+      7.2
      ]
     },
     {
      "activity": "walk_dog_late",
      "hours": [
-      19.0,
-      19.6
+      19.05,
+      19.65
      ]
     }
    ],
@@ -19766,8 +19766,8 @@
     {
      "activity": "walk_dog_late",
      "hours": [
-      19.0,
-      19.6
+      19.5,
+      20.1
      ]
     }
    ],
@@ -22831,15 +22831,15 @@
     {
      "activity": "walk_dog",
      "hours": [
-      7.0,
-      7.55
+      6.9,
+      7.45
      ]
     },
     {
      "activity": "walk_dog_late",
      "hours": [
-      19.0,
-      19.6
+      19.6,
+      20.2
      ]
     }
    ],
@@ -28903,15 +28903,15 @@
     {
      "activity": "walk_dog",
      "hours": [
-      7.0,
-      7.55
+      6.7,
+      7.25
      ]
     },
     {
      "activity": "walk_dog_late",
      "hours": [
-      19.0,
-      19.6
+      19.5,
+      20.1
      ]
     }
    ],
@@ -35147,15 +35147,15 @@
     {
      "activity": "walk_dog",
      "hours": [
-      7.0,
-      7.55
+      6.65,
+      7.2
      ]
     },
     {
      "activity": "walk_dog_late",
      "hours": [
-      19.0,
-      19.6
+      18.95,
+      19.55
      ]
     }
    ],
@@ -37726,15 +37726,15 @@
     {
      "activity": "walk_dog",
      "hours": [
-      7.0,
-      7.55
+      6.8,
+      7.35
      ]
     },
     {
      "activity": "walk_dog_late",
      "hours": [
-      19.0,
-      19.6
+      18.75,
+      19.35
      ]
     }
    ],
@@ -39147,15 +39147,15 @@
     {
      "activity": "walk_dog",
      "hours": [
-      7.0,
-      7.55
+      6.85,
+      7.4
      ]
     },
     {
      "activity": "walk_dog_late",
      "hours": [
-      19.0,
-      19.6
+      19.25,
+      19.85
      ]
     }
    ],

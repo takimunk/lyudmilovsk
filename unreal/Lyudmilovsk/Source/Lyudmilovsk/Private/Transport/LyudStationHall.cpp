@@ -727,6 +727,13 @@ bool ALyudStationHall::SpawnPerson(FPerson& P)
 	FActorSpawnParameters SP;
 	SP.ObjectFlags |= RF_Transient;
 	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	// a townsperson, or one of the hall's own, in a look of one of the story's people: not with that person seen near
+	// (the life's rule for its townsfolk, PickTownBodies; docs/audits/people-spacing/twin_body.md)
+	const UPeopleLifeSubsystem* LookLife = UPeopleLifeSubsystem::Get(GetWorld());
+	if (LookLife)
+	{
+		P.Model = LookLife->FeatureLook(P.Pid, P.Model, P.At, 10000.f);
+	}
 	ANpcBody* B = GetWorld()->SpawnActor<ANpcBody>(P.At, FRotator(0.f, P.Yaw, 0.f), SP);
 	if (!B)
 	{
@@ -738,6 +745,10 @@ bool ALyudStationHall::SpawnPerson(FPerson& P)
 		return false;
 	}
 	B->Tags.Add(TEXT("StationHall"));
+	if (LookLife)
+	{
+		LookLife->MarkBorrowedLook(B, P.Pid, P.Model);
+	}
 	// the book and the spoon of those who read or eat in the hall (the Read and Eat clips hold their hands round them: only
 	// the town's life gives its own bodies theirs); found once for the hall, loaded at most once
 	if (!bPosePropsLooked)
