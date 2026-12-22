@@ -21,6 +21,7 @@ say town.manner_call.5 | Подожди, тут канатка гудит, ни�
 say town.manner_call.6 | Да, у моря. Нет, не холодно. Ну, немножко. | Yes, by the sea. No, not cold. Well, a bit. | うん、海のそば。ううん、寒くない。…ちょっとだけ。
 
 [manner_phone_call_rain]
+at = outdoors
 manner = phone_call
 weather = rain
 say town.manner_call_rain.1 | Не слышу — дождь по зонту лупит! Перезвоню! | Can't hear you, the rain's drumming on my umbrella! I'll call back! | 聞こえない、雨が傘をたたいてて！かけ直すね！
@@ -136,6 +137,7 @@ say town.manner_sky.3 | Смотри, канатка против неба. Ка
 [manner_look_sky_night]
 manner = look_sky
 sun = night
+weather = clear
 say town.manner_sky_night.1 | Звёзды сегодня как рассыпанная соль. | The stars tonight are like spilt salt. | 今夜の星は、こぼれた塩みたい。
 say town.manner_sky_night.2 | Вон Большая Медведица. Ковш прямо над маяком. | There's the Plough. Right over the lighthouse. | 北斗七星だ。ひしゃくが灯台の真上にある。
 
@@ -157,6 +159,7 @@ say town.manner_bag.3 | Лестницы эти... С сумкой особен�
 say town.manner_bag.4 | Сумка тянет, зато ужин будет. | The bag's heavy, but there'll be supper. | かばんは重いけど、晩ごはんはできる。
 
 [manner_carry_bag_rain]
+at = outdoors
 manner = carry_bag
 weather = rain
 say town.manner_bag_rain.1 | Хлеб бы не промок. Под куртку его, под куртку. | Mustn't let the bread get wet. Under the coat with it. | パンが濡れちゃう。上着の中に、中に。
@@ -263,10 +266,11 @@ to = hero
 met = seen known
 age = adult elder
 hours = 17-23
-say town.greet_seen_evening.1 | Добрый вечер. Что-то ты сегодня поздно гуляешь. | Evening. You're out late today. | こんばんは。今日は遅くまで歩いてるね。
+say town.greet_seen_evening.1 | Добрый вечер. Всё гуляешь? | Evening. Still out and about? | こんばんは。まだ歩いてるんだね。
 say town.greet_seen_evening.2 | А, это ты. Вечер добрый. Домой не пора? | Ah, it's you. Evening. Isn't it time you were home? | ああ、君か。こんばんは。そろそろ帰る時間じゃない？
 
 [greet_seen_rain]
+at = outdoors
 to = hero
 met = seen known
 age = adult elder

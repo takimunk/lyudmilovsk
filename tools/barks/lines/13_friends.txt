@@ -161,7 +161,7 @@ say town.friend_wave_rain.2 | Эй, {0}! Зонт есть? Нет? Ну, кто
 on = friend_wave
 bond = friend close
 weather = windy fog
-say town.friend_wave_wind.1 | {0}! Тебя слышно? Ветер всё уносит! Привет! | {0}! Can you hear me? The wind takes everything! Hello! | {0}！聞こえる？風で飛ばされちゃう！こんにちは！
+say town.friend_wave_wind.1 | {0}! Это ты? В такую погоду не разберёшь! Привет! | {0}! Is that you? Can't tell in weather like this! Hello! | {0}！君だよね？こんな天気じゃわからないよ！こんにちは！
 
 [friend_wave_close]
 on = friend_wave
@@ -171,6 +171,7 @@ say town.friend_wave_close.1 | {0}! Вот это встреча! Подожди
 say town.friend_wave_close.2 | {0}, наконец-то! Я как раз о тебе думаю. | {0}, at last! I was just thinking about you. | {0}、やっと会えた！ちょうど君のこと考えてたんだ。
 
 [friend_wave_kid_after_school]
+months = 9-5
 on = friend_wave
 bond = friend close
 age = kid teen
@@ -190,7 +191,7 @@ on = friend_wave
 bond = friend close
 age = elder
 say town.friend_wave_elder.1 | {0}! Иди сюда, дай на тебя посмотреть! | {0}! Come here, let me have a look at you! | {0}！こっちおいで、顔を見せて！
-say town.friend_wave_elder.2 | Ау, {0}! Не пробеги мимо, старики обижаются! | Hoo-hoo, {0}! Don't run past, old folk take offence! | おーい、{0}！素通りしないで、年寄りはすねるよ！
+say town.friend_wave_elder.2 | Ау, {0}! Не пробеги мимо, старики обижаются! | Yoo-hoo, {0}! Don't run past, old folk take offence! | おーい、{0}！素通りしないで、年寄りはすねるよ！
 say town.friend_wave_elder.3 | {0}, сынок! Здравствуй, здравствуй! | {0}, son! Hello, hello! | {0}、坊や！こんにちは、こんにちは！
 
 [friend_wave_day]
@@ -493,14 +494,14 @@ on = friend_bench
 bond = friend close
 job = barista station_barista waiter bartender
 say town.friend_bench_barista.1 | Сто чашек за смену. Сто первую сварю себе, но потом, сначала посижу. | A hundred cups a shift. The hundred-and-first I'll make myself, but later: first I sit. | 一回の勤務で百杯。百一杯目は自分にいれるけど、まずは座らせて。
-say town.friend_bench_barista.2 | Постоянный клиент сегодня впервые сказал «спасибо». Двенадцать лет шёл к этому. | A regular said "thank you" today for the first time. Twelve years he took to get there. | 常連さんが今日はじめて「ありがとう」って言ったんだ。十二年かかったよ。
+say town.friend_bench_barista.2 | Постоянный клиент сегодня впервые сказал «спасибо». Двенадцать лет шёл к этому. | A regular said "thank you" today for the first time. It took him twelve years. | 常連さんが今日はじめて「ありがとう」って言ったんだ。十二年かかったよ。
 
 [friend_bench_station]
 on = friend_bench
 bond = friend close
 job = station_attendant guard
 say town.friend_bench_station.1 | Кабинки сегодня как часы. Ни одной не пришлось подгонять. | The cabins ran like clockwork today. Didn't have to nudge a single one. | 今日のゴンドラは時計みたいに正確。一台も押さずにすんだ。
-say town.friend_bench_station.2 | Весь день «вам вниз или наверх?». Сам теперь не знаю, мне куда. | All day long, "going up or down?" Now I don't know which way I'm going myself. | 一日じゅう「上ですか、下ですか？」。今じゃ自分がどっちに行くのかわからない。
+say town.friend_bench_station.2 | Весь день «вам вниз или наверх?». Теперь и не знаю, мне-то куда. | All day long, "going up or down?" Now I don't know which way I'm going myself. | 一日じゅう「上ですか、下ですか？」。今じゃ自分がどっちに行くのかわからない。
 
 [friend_bench_cleaner]
 on = friend_bench
@@ -548,6 +549,7 @@ weight = 2
 say town.friend_bench_sunrise.1 | Солнце только встаёт, а ты уже тут. Мы с тобой одной породы. | The sun's barely up and here you are. We're the same breed, you and I. | 日が昇ったばかりなのに、もう来てる。似た者同士だね。
 
 [friend_bench_night]
+weather = !rain !snow !fog
 on = friend_bench
 bond = friend close
 sun = night
@@ -560,7 +562,7 @@ on = friend_bench
 bond = friend close
 months = 10-11
 say town.friend_bench_autumn.1 | Листья на дорожке уже по щиколотку. Дворник сдался, и правильно. | The leaves on the path are ankle-deep already. The caretaker's given up, and quite right. | 小道の落ち葉がもう足首まで。掃除の人もあきらめた。それでいいんだよ。
-say town.friend_bench_autumn.2 | Октябрь пахнет яблоками и дымом. Каждый год жду этот запах. | October smells of apples and smoke. Every year I wait for that smell. | 十月はりんごと煙のにおい。毎年このにおいを待ってるんだ。
+say town.friend_bench_autumn.2 | Осень пахнет яблоками и дымом. Каждый год жду этот запах. | Autumn smells of apples and smoke. Every year I wait for that smell. | 秋はりんごと煙のにおい。毎年このにおいを待ってるんだ。
 
 [friend_bench_weekend]
 on = friend_bench
@@ -589,7 +591,7 @@ on = friend_bench
 bond = close
 age = elder
 weight = 3
-say town.friend_bench_elder_close.1 | Ты мне как внук, {0}. Только внуки звонят по праздникам, а ты приходишь. | You're like a grandson to me, {0}. Only grandchildren phone on holidays, and you come round. | {0}、孫みたいなものだよ。孫は祝日に電話してくるだけだけど、君は来てくれる。
+say town.friend_bench_elder_close.1 | Ты мне как внук, {0}. Только внуки звонят по праздникам, а ты приходишь. | You're like a grandson to me, {0}. But grandchildren only phone on holidays, and you come round. | {0}、孫みたいなものだよ。孫は祝日に電話してくるだけだけど、君は来てくれる。
 say town.friend_bench_elder_close.2 | В твои годы со стариками сидеть скучно. А ты сидишь. Спасибо тебе. | At your age, sitting with old folk is dull. And yet you sit with me. Thank you. | 君の年ごろなら、年寄りと座るのは退屈だろうに。それでも座ってくれる。ありがとう。
 
 [friend_bench_today_birthday]
@@ -597,7 +599,7 @@ on = friend_bench
 bond = friend close
 today = birthday
 weight = 4
-say town.friend_bench_today_birthday.1 | {0}, у меня сегодня день рождения. Только тсс, а то петь начнут. Ты рядом — вот и подарок. | {0}, it's my birthday today. Shh, or they'll start singing. You're here: that's my present. | {0}、今日は誕生日なんだ。しーっ、歌い出すから。君がいる、それがプレゼント。
+say town.friend_bench_today_birthday.1 | {0}, у меня сегодня день рождения. Только тсс, а то петь начнут. Ты рядом — вот и подарок. | {0}, it's my birthday today. Shh, or they'll start singing. You're here: that's my present. | {0}、今日は誕生日なんだ。しーっ、みんなに歌われちゃう。君がいる、それがプレゼント。
 
 [friend_bench_today_payday]
 on = friend_bench
@@ -618,7 +620,7 @@ on = friend_bench
 bond = friend close
 today = cold
 weight = 3
-say town.friend_bench_today_cold.1 | Сядь подальше, {0}, у меня простуда. Но дома одному совсем тоска. | Sit a bit further off, {0}, I've got a cold. But at home on my own it's too dreary. | {0}、ちょっと離れて座って、風邪なんだ。でも家にひとりは、たいくつすぎて。
+say town.friend_bench_today_cold.1 | Сядь подальше, {0}, у меня простуда. Но дома сидеть — совсем тоска. | Sit a bit further off, {0}, I've got a cold. But sitting at home is just too dreary. | {0}、ちょっと離れて座って、風邪なんだ。でも家にひとりは、たいくつすぎて。
 
 [friend_bench_tired]
 on = friend_bench

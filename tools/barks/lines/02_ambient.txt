@@ -27,7 +27,7 @@ hours = 6-11
 weight = 0.6
 say town.stroll_morning.1 | Утром набережная пустая. Вся моя. | The promenade's empty in the morning. All mine. | 朝の遊歩道はがらがら。ひとりじめだ。
 say town.stroll_morning.2 | Свежий хлеб и море — так пахнет утро в Людмиловске. | Fresh bread and the sea: that's what morning smells like in Lyudmilovsk. | 焼きたてのパンと海。リュドミロフスクの朝のにおいだ。
-say town.stroll_morning.3 | Дворник только подмёл, а чайки уже насорили. | The yard keeper's only just swept, and the gulls have made a mess already. | 掃除したそばから、カモメがもう散らかしてる。
+say town.stroll_morning.3 | Дворник только подмёл, а чайки уже насорили. | The street sweeper's only just been round, and the gulls have made a mess already. | 掃除したそばから、カモメがもう散らかしてる。
 
 [stroll_evening]
 doing = stroll walk
@@ -63,7 +63,7 @@ doing = stroll walk
 age = teen adult elder
 months = 6-8
 weight = 0.6
-say town.stroll_summer.1 | Летом тут полгорода приезжих. Слышишь, сколько языков? | Half the town's visitors in summer. Hear all the languages? | 夏は町の半分が観光客。いろんな言葉が聞こえるでしょ。
+say town.stroll_summer.1 | Летом тут полгорода приезжих. Слышишь, сколько языков? | Half the people here in summer are visitors. Hear all the languages? | 夏は町の半分が観光客。いろんな言葉が聞こえるでしょ。
 say town.stroll_summer.2 | Песок в ботинках с июня по август. Это и есть лето. | Sand in your shoes from June to August. That's summer for you. | 六月から八月まで靴の中に砂。それが夏ってもんだ。
 say town.stroll_summer.3 | Ночи почти не темнеют. Хоть до утра гуляй. | The nights hardly get dark. You could walk till morning. | 夜がほとんど暗くならない。朝まで歩けそう。
 say town.stroll_summer.4 | Мороженое тает быстрее, чем ешь. Летняя гонка. | The ice cream melts faster than you can eat it. Summer's race. | アイスが食べるより早くとける。夏の競争だ。
@@ -232,7 +232,7 @@ say town.pupil_rain.1 | Физру отменили из-за дождя! Вот
 job = pupil
 doing = free
 months = 12-2
-say town.pupil_winter.1 | Горку у школы залили! Завтра после уроков — туда. | They've iced the slide by the school! That's where I'm going after lessons tomorrow. | 学校のすべり台に氷が張ったって！明日の放課後はそこだ。
+say town.pupil_winter.1 | Горку у школы залили! Завтра после уроков — туда. | They've iced the slide by the school! That's where I'm going after lessons tomorrow. | 学校の横にすべり台の氷を張ったって！明日の放課後はそこだ。
 
 [pupil_summer]
 job = pupil
@@ -257,7 +257,7 @@ job = student
 doing = free
 say town.student.2 | Читаю про звёзды. Оказывается, солнце — тоже звезда. Обычная. Даже обидно. | I'm reading about stars. Turns out the sun's a star too. An ordinary one. Almost insulting. | 星の本を読んでる。太陽も星なんだって。ふつうの星。ちょっとくやしい。
 say town.student.3 | Вечером в ДК кино. Говорят, что-то старое. | There's a film at the culture house tonight. Something old, they say. | 夜は文化会館で映画だって。古い映画らしい。
-say town.student.4 | Стипендия в пятницу. До пятницы — макароны. | Grant day's Friday. Pasta till then. | 奨学金は金曜。それまではパスタ。
+say town.student.4 | Стипендия в пятницу. До пятницы — макароны. | My grant comes on Friday. Pasta till then. | 奨学金は金曜。それまではパスタ。
 say town.student.5 | Конспект чужой, почерк чужой, а экзамен свой. | Someone else's notes, someone else's handwriting, my own exam. | 人のノート、人の字。でも試験は自分の。
 
 [student_beach]
@@ -331,7 +331,7 @@ say town.writer.4 | Запишу. Нет, сначала посмотрю ещё
 say town.writer.5 | У каждой лавочки тут своя глава. | Every bench here has a chapter of its own. | ここのベンチには、それぞれ一章ぶんの話がある。
 say town.writer.6 | Редактор ждёт рукопись. Я жду вдохновения. Все ждут. | My editor's waiting for the manuscript. I'm waiting for inspiration. Everyone's waiting. | 編集者は原稿待ち、こっちはひらめき待ち。みんな待ってる。
 say town.writer.7 | Главный герой у меня опять ушёл к морю. Не слушается. | My main character's gone off to the sea again. Won't do as he's told. | 主人公がまた海に行っちゃった。言うことを聞かない。
-say town.writer.8 | Надо записать, как пахнет эта улица. Ничем не похоже. | I must write down how this street smells. Like nothing else. | この通りのにおいをメモしなきゃ。ほかのどこにも似てない。
+say town.writer.8 | Надо записать, как пахнет эта улица. Ни на что не похоже. | I must write down how this street smells. Like nothing else. | この通りのにおいをメモしなきゃ。ほかのどこにも似てない。
 
 [writer_rain]
 job = writer
@@ -515,7 +515,7 @@ weather = clear warm
 age = teen adult elder
 weight = 0.6
 say town.sun_day_summer.1 | Летнее солнце — оно не греет, оно жарит. | Summer sun doesn't warm you, it roasts you. | 夏の日差しは温めるんじゃない、焼くんだ。
-say town.sun_day_summer.2 | Плечи уже красные. А ведь только полдня прошло. | My shoulders are red already. And it's only half the day gone. | もう肩が赤い。まだ半日しかたってないのに。
+say town.sun_day_summer.2 | Плечи уже красные. А ведь только полдня прошло. | My shoulders are red already. And the day's only half gone. | もう肩が赤い。まだ半日しかたってないのに。
 say town.sun_day_summer.3 | Тень от каштана — лучшее место в городе. Занято, конечно. | The shade of the chestnut tree is the best spot in town. Taken, of course. | マロニエの木陰が町いちばんの場所。もちろん先客あり。
 
 [sun_day_winter]

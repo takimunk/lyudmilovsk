@@ -242,7 +242,9 @@ the line; NPCs chatting without a voice (`EPersonPose::Talk`) move their mouths 
    Lines are proposals until Dima approves them (docs/story/README.md). `python3 tools/check_localization.py`.
 3. **Voice**: a speaker in `localization/voice.json`: ElevenLabs v3 premade voice + direction, or a MiniMax voice
    designed once from a prompt (`fal-ai/minimax/voice-design`, prompt and preview text recorded under `design`);
-   `python3 tools/gen_voice.py --lang <ru|en|ja> <keys>` (fal), then `unreal/scripts/import_voice.py`.
+   `python3 tools/gen_voice.py --lang <ru|en|ja> <keys>` (fal), then `unreal/scripts/import_voice.py`. New everyday lines
+   of an already voiced person (and the hero's lines with them) are held back from the talk until voiced in that language
+   (docs/localization.md "Voiced speakers stay voiced"; `tools/unvoiced_lines.py` lists them).
 
 ## Nao (the example)
 

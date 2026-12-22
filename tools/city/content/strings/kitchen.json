@@ -223,12 +223,12 @@
  "ui.cook.kitchen_offer_veg": {
   "ru": "Кухня «Янтаря»   Y — сдать повару овощи с грядки ({0} шт., {1} руб.)",
   "en": "The Yantar's kitchen   Y: sell the cook vegetables from the bed ({0}, {1} rub.)",
-  "ja": "「ヤンターリ」の厨房   Y：畑の野菜をコックに売る（{0}個、{1}ルーブル）"
+  "ja": "「ヤンタル」の厨房   Y：畑の野菜をコックに売る（{0}個、{1}ルーブル）"
  },
  "ui.cook.kitchen_offer_both": {
   "ru": "Кухня «Янтаря»   Y — сдать повару рыбу ({0} шт.) и овощи ({1} шт.): {2} руб.",
   "en": "The Yantar's kitchen   Y: sell the cook fish ({0}) and vegetables ({1}): {2} rub.",
-  "ja": "「ヤンターリ」の厨房   Y：魚（{0}匹）と野菜（{1}個）をコックに売る：{2}ルーブル"
+  "ja": "「ヤンタル」の厨房   Y：魚（{0}匹）と野菜（{1}個）をコックに売る：{2}ルーブル"
  },
  "ui.cook.kitchen_sold_veg": {
   "ru": "Повар забрал овощи: {0} шт. за {1} руб. «Вот это с грядки, а не со склада!»",
@@ -253,7 +253,7 @@
  "cook.diary.veg": {
   "ru": "Сдал овощи на кухню «Янтаря». Теперь в ресторане едят то, что я поливал.",
   "en": "Sold vegetables to the Yantar's kitchen. Now people in the restaurant eat what I watered.",
-  "ja": "「ヤンターリ」の厨房に野菜を売った。レストランのお客が、ぼくが水をやった野菜を食べている。"
+  "ja": "「ヤンタル」の厨房に野菜を売った。レストランのお客が、ぼくが水をやった野菜を食べている。"
  },
  "dev.group.kitchen": {
   "ru": "Кухня",

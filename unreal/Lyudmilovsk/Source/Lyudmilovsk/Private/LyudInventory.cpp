@@ -21,6 +21,7 @@
 #include "LyudText.h"
 #include "Birds/BirdFeeder.h"
 #include "UI/LyudGameScreen.h"
+#include "UI/LyudHudLayout.h"
 #include "UI/LyudQuests.h"
 #include "UI/LyudUIStyle.h"
 #include "UI/SLyudFade.h"
@@ -1484,6 +1485,8 @@ void ULyudInventoryUI::SetPrompt(const UObject* Key, const FText& Text)
 	{
 		Prompt = SNew(SLyudPrompt);
 		Viewport->AddViewportWidgetContent(Prompt.ToSharedRef(), 60);
+		// (its desired height counts its 120 from the screen's foot; collapsed when no line is offered)
+		LyudHudLayout::AddBottomPiece(Prompt.ToSharedRef(), 0.f);
 	}
 	PromptKey = Key;
 	Prompt->SetText(Text);
