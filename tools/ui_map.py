@@ -325,6 +325,10 @@ def places(out_json):
     # the town's first places on foot: the square and the market hall beside it (the quest "town_road" ends there;
     # Content/City/city_plan.json S-SQUARE, the market's bakery stalls P-MARKET/counter4)
     P += [("square", 16.3, 905.0, 24.0, "building", False), ("market", -92.0, 866.0, 16.0, "building", False)]
+    # the sea railway's two halts (Content/Railway/railway.json stops: platform middles, on the line's south side, y -60 less
+    # the platform's 3 m): the beach halt by the crossing (the quest "yellow_arrow" points at it) and the island halt 2.4 km
+    # out, off the sheet (the map writes its name on the sheet's edge, level with it), found on getting off there
+    P += [("beach_halt", 166.0, -63.0, 25.0, "transport", False), ("island_halt", 2392.0, -63.0, 45.0, "transport", False)]
     # the Aton coast between the club and the town (tools/south.py, docs/south.md)
     P += [(p["id"], p["x"], p["y"], p["r"], p["kind"], False) for p in W._south().places()]
     icons = {p["id"]: p.get("icon", "") for p in W._south().places()}
