@@ -1529,6 +1529,16 @@ void UBirdTameSubsystem::UpdateGlassHands(AHeroCharacter* Hero)
 	const float Amount = Screen ? Screen->BinocularsAmount() : 0.f;
 	const float Was = GlassWas;
 	GlassWas = Amount;
+	// a lookout's fixed viewer narrows the same view (ALyudSouthSpot holds its own hands on its eyepieces): no binoculars
+	// come out of the pocket, now or as that view lets go (Was follows the amount meanwhile, so no raise begins on the way down)
+	if (Screen && Screen->HasViewer())
+	{
+		if (bGlassHands)
+		{
+			ReleaseGlassHands();
+		}
+		return;
+	}
 	if (Amount <= 0.f)
 	{
 		if (Was > 0.f || bGlassHands)
