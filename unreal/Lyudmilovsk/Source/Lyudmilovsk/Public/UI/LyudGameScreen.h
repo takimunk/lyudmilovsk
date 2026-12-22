@@ -8,6 +8,7 @@
 #include "LyudGameScreen.generated.h"
 
 class ALyudDiaryBook;
+class ANpcTalkDirector;
 class SLyudDiaryScreen;
 class SLyudHud;
 class USpotLightComponent;
@@ -155,6 +156,9 @@ private:
 	/** A new game's first hints: 0 none (a load), 1-6 walking, the diary's keys, all the keys (each waits, then is up), 7 done. */
 	int32 FirstStep = 0;
 	float FirstStepAt = 0.f;
+	/** The level's talk director (a hint waits while a talk is on), looked for at most every 2 s while there is none. */
+	TWeakObjectPtr<ANpcTalkDirector> TalkDirector;
+	float TalkDirectorLookAt = 0.f;
 	/** Where the player stood when the level began; "walk" is reported once he is 2.5 m from it. */
 	FVector WalkFrom = FVector::ZeroVector;
 	bool bWalkFromSet = false;
