@@ -306,6 +306,7 @@ def novikova1():
     build_facade(h, fac, ez, ops)
     for e in entr:
         h.detail(fac, "oculus", e, 0.0, ez - 1.25, d=0.75)
+        _yard_porch(h, fac, e)
     for k in (1, 2, 3):                             # balconies on the yard side (?)
         for u in wus[1::3]:
             h.detail(fac, "balcony", u, 0.0, floor_z(k), length=2.6, depth=1.0, style="bars")
@@ -585,6 +586,7 @@ def side_house(name):
         Lf = fac.length
         ops = []
         balc = []
+        porch = None
         if i in (0, 4):                    # wing ends facing the courtyard; the axis next to the stair is its entrance
             us = axes(1.0, Lf - 1.0, 3)
             su = min(us, key=lambda u: min(abs(fac.to_building((u, 0, 0))[0] - sx) for sx in SIDE_STAIRS))
@@ -592,12 +594,14 @@ def side_house(name):
             # the wing's stair stops 1.6 m past its flights (interiors.py): its yard door, and ordinary
             # windows above it (a store room behind them)
             ops += _stair_entrance(su, 1)
+            porch = su
             ops += [o for o in windows_on_axes([su], F) if o.z0 > floor_z(1) - 0.5]
         elif i in (1, 3):                  # wing side faces: paired windows with a colonnette
             for k in range(F):
                 ops.append(Opening(Lf / 2, floor_z(k) + SILL_H, 2.3, 1.85, unit="paired"))
         else:                              # the recess: the middle entrance, windows, two balconies
             ops += _stair_entrance(Lf / 2, F)
+            porch = Lf / 2
             for a0, b0 in ((1.2, Lf / 2 - 1.8), (Lf / 2 + 1.8, Lf - 1.2)):
                 us = axes(a0, b0, max(1, round((b0 - a0) / 3.6)))
                 mid = us[len(us) // 2]
@@ -607,6 +611,8 @@ def side_house(name):
                 for k in (1, 2):
                     ops.append(Opening(mid, floor_z(k) + 0.05, 1.3, 2.6, unit="french_door"))
         build_facade(h, fac, ez, ops)
+        if porch is not None:
+            _yard_porch(h, fac, porch)
         for mid in balc:
             for k in (1, 2):
                 h.detail(fac, "balcony", mid, 0.0, floor_z(k), length=3.2, depth=1.2, style="ornamental", consoles=True)
@@ -646,6 +652,27 @@ def side_house(name):
         h.detail(Facade((x1, y1), (x0, y1)), "downpipe", u, 0.12, 0.0, h=ez)
     h.roof_top = zr
     return h
+
+
+def _yard_porch(h, fac, u, w=1.4, top=2.3):
+    """Dress a yard entrance (the open door w x top at the ground, centred at u on fac; its surround is the opening's
+    own): a cast concrete canopy with a sheet-steel top on two iron brackets, and an opal globe on a short arm under it
+    (a mesh only: the lights stay as they are). Facade frame: u along, y out of the wall, z up."""
+    m = Mesh()
+    # the canopy: 2.6 m wide, 1.15 m deep, its underside at 2.75
+    a, b, d, z = u - 1.3, u + 1.3, 1.15, 2.75
+    box(m, "AC_Concrete", a, b, 0.0, d, z, z + 0.12)
+    box(m, "AC_Trim", a - 0.02, b + 0.02, d - 0.04, d + 0.02, z - 0.06, z + 0.14)          # its fascia
+    box(m, "AC_RoofDark", a - 0.03, b + 0.03, 0.0, d + 0.05, z + 0.14, z + 0.16)
+    to3d = lambda yy, zz, uu: (uu, yy, zz)                       # profile (y, z) made solid along u
+    for c in (a + 0.25, b - 0.25):
+        box(m, "AC_Iron", c - 0.015, c + 0.015, 0.0, d - 0.08, z - 0.06, z)                 # the bracket's top bar
+        geom.extrude_profile(m, "AC_Iron", "AC_Iron", [(0.0, z - 0.75), (0.0, z - 0.68), (d - 0.12, z - 0.06), (d - 0.2, z - 0.06)],
+                             c - 0.012, c + 0.012, to3d)                                       # its strut
+        box(m, "AC_Iron", c - 0.06, c + 0.06, 0.0, 0.015, z - 0.82, z + 0.02)                  # the wall plate
+    box(m, "AC_Iron", u - 0.02, u + 0.02, 0.0, 0.3, z - 0.1, z - 0.06)                        # the lamp's arm
+    _globe(m, (u, 0.3, z - 0.26), 0.13, segs=12, rings=8)
+    h.add(fac, m)
 
 
 def _stair_entrance(u, F):
@@ -756,32 +783,125 @@ def _gate_block(m, u0, u1, wing_dir):
     box(m, "AC_Trim", u0 - 0.03, u1 + 0.03, y0 - 0.03, y1 + 0.03, 4.15, 4.2)
     box(m, "AC_Trim", u0 - 0.2, u1 + 0.2, y0 - 0.2, y1 + 0.2, H - 0.2, H)
     geom.hip_roof(m, "AC_RoofDark", "AC_RoofDark", "AC_RoofDark", u0, u1, y0, y1, H, math.radians(20), 0.25, fascia_h=0.06)
-    # the scrolled wing: ochre, its S-curved edge white, a broad white band along the curve on both faces,
-    # the top volute all white and the lower one curling in
-    prof = [(uf + wing_dir * p[0], pl + p[1]) for p in GATE_WING]
+    # the scrolled wing (refs: academ_photo_arch1/2): ochre, its S-curved edge a smooth line, a raised white moulding
+    # along the curve on both faces, the top volute all white with a raised spiral curling into its eye, the lower one
+    # curling in from the foot the same way
+    _gate_wing(m, uf, wing_dir, pl, to3d)
+
+
+def _chaikin_open(pts, iters=3):
+    """Corner-cutting of an open polyline, its two ends kept."""
+    for _ in range(iters):
+        out = [pts[0]]
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            out.append((0.75 * ax + 0.25 * bx, 0.75 * ay + 0.25 * by))
+            out.append((0.25 * ax + 0.75 * bx, 0.25 * ay + 0.75 * by))
+        out.append(pts[-1])
+        pts = out
+    return pts
+
+
+def _face_out(m, mat, pts, uvs, want):
+    """A face wound so that it looks along want (x, y, z)."""
+    a, b, c = pts[0], pts[1], pts[2]
+    u = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    v = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+    n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    if n[0] * want[0] + n[1] * want[1] + n[2] * want[2] < 0:
+        pts, uvs = pts[::-1], uvs[::-1]
+    m.face(mat, pts, uvs)
+
+
+def _wing_curve():
+    """The wing's free edge as a smooth line (wing coordinates: out from the block, height over the plinth)."""
+    return _chaikin_open(GATE_WING[:-1], 2)
+
+
+def _relief(m, mat, strip_out, strip_in, t, h, P, faces=(-1, 1), side_out=True):
+    """A raised band between two polylines (wing coordinates) on the wing's faces: its top h proud of the face at
+    +-t, its inner side, and its outer side when side_out. P(s, z, y) -> 3D. UVs in metres."""
+    acc = 0.0
+    for i in range(len(strip_out) - 1):
+        o0, o1, i0, i1 = strip_out[i], strip_out[i + 1], strip_in[i], strip_in[i + 1]
+        L = math.hypot(o1[0] - o0[0], o1[1] - o0[1])
+        for f in faces:
+            y0, y1 = f * t, f * (t + h)
+            _face_out(m, mat, [P(*o0, y1), P(*o1, y1), P(*i1, y1), P(*i0, y1)],
+                      [(acc, 0.0), (acc + L, 0.0), (acc + L, 0.2), (acc, 0.2)], _dir_y(P, f))
+            for a, b, want_in in ((i0, i1, True), (o0, o1, False)) if side_out else ((i0, i1, True),):
+                # the side's normal: across the strip, toward the inner line for the inner side
+                mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+                ox, oz = ((o0[0] + o1[0]) / 2, (o0[1] + o1[1]) / 2) if want_in else ((i0[0] + i1[0]) / 2, (i0[1] + i1[1]) / 2)
+                d = (mx - ox, mz - oz)
+                pa, pb = P(a[0], a[1], 0.0), P(a[0] + d[0], a[1] + d[1], 0.0)
+                want = (pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2])
+                _face_out(m, mat, [P(*a, y0), P(*b, y0), P(*b, y1), P(*a, y1)],
+                          [(acc, 0.0), (acc + L, 0.0), (acc + L, h), (acc, h)], want)
+        acc += L
+
+
+def _dir_y(P, f):
+    a, b = P(0.0, 0.0, 0.0), P(0.0, 0.0, f)
+    return (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+
+
+def _spiral_strip(c, r0, r1, a0, turns, w, n, sense):
+    """A flat ribbon curling from radius r0 (outside) to r1 (the eye): its outer and inner edges."""
+    out, inn = [], []
+    for k in range(n + 1):
+        f = k / n
+        a = a0 + sense * 2 * math.pi * turns * f
+        r = r0 + (r1 - r0) * f
+        ww = w * (1.0 - 0.45 * f)
+        out.append((c[0] + r * math.cos(a), c[1] + r * math.sin(a)))
+        inn.append((c[0] + (r - ww) * math.cos(a), c[1] + (r - ww) * math.sin(a)))
+    return out, inn
+
+
+def _boss(m, c, r, t, h, P):
+    """The volute's eye: a round boss r across, h proud of both faces."""
+    ring = [(c[0] + r * math.cos(2 * math.pi * k / 12), c[1] + r * math.sin(2 * math.pi * k / 12)) for k in range(13)]
+    _relief(m, "AC_Trim", ring, [(c[0] + 0.4 * (x - c[0]), c[1] + 0.4 * (z - c[1])) for x, z in ring], t, h, P)
+    for f in (-1, 1):
+        cap = [P(x + 0.0, z, f * (t + h)) for x, z in [(c[0] + 0.4 * (x - c[0]), c[1] + 0.4 * (z - c[1])) for x, z in ring[:-1]]]
+        _face_out(m, "AC_Trim", cap, [(p_[0], p_[2]) for p_ in cap], _dir_y(P, f))
+
+
+def _gate_wing(m, uf, wing_dir, pl, to3d):
     t = GATE_WING_T / 2
+    curve = _wing_curve()
+    prof = [(uf + wing_dir * p[0], pl + p[1]) for p in curve + [GATE_WING[-1]]]
     geom.extrude_profile(m, "AC_Wall", "AC_Trim", prof, -t, t, to3d)
+    P = lambda s_, z_, y_: (uf + wing_dir * s_, -y_, pl + z_)        # to3d(u, v, t) = (u, -t, v)
 
     def on_faces(poly):
-        """A white patch [(out, height over the plinth)] on both faces of the wing, facing out."""
-        for yy in (-t - 0.008, t + 0.008):
-            pts = [(uf + wing_dir * q[0], yy, pl + q[1]) for q in poly]
-            a_, b_, c_ = pts[0], pts[1], pts[2]
-            ny = (b_[2] - a_[2]) * (c_[0] - a_[0]) - (b_[0] - a_[0]) * (c_[2] - a_[2])
-            m.face("AC_Trim", pts if (ny > 0) == (yy > 0) else pts[::-1])
-    curve = GATE_WING[:-1]
-    for i in range(len(curve) - 1):
-        (s0, z0), (s1, z1) = curve[i], curve[i + 1]
-        ln = math.hypot(s1 - s0, z1 - z0) or 1.0
-        nx, nz = (z1 - z0) / ln, -(s1 - s0) / ln          # into the wing (the outline runs clockwise)
-        on_faces([(s0, z0), (s1, z1), (s1 + nx * 0.2, z1 + nz * 0.2), (s0 + nx * 0.2, z0 + nz * 0.2)])
-    vc, vr = (0.32, 2.3), 0.27                              # the top volute
-    on_faces([(vc[0] + vr * math.cos(2 * math.pi * k / 16), vc[1] + vr * math.sin(2 * math.pi * k / 16)) for k in range(16)])
-    lc, lr0, lr1 = (0.88, 0.6), 0.22, 0.38                  # the lower volute curling in from the foot
-    for k in range(10):
-        a0, a1 = math.radians(-60 + 24 * k), math.radians(-60 + 24 * (k + 1))
+        """A flat white patch [(out, height over the plinth)] just off both faces of the wing."""
+        for f in (-1, 1):
+            pts = [P(q[0], q[1], f * (t + 0.006)) for q in poly]
+            _face_out(m, "AC_Trim", pts, [(q[0], q[1]) for q in poly], _dir_y(P, f))
+    # the moulding: 0.17 m wide, 0.035 proud, its outer edge on the wing's edge (the edge itself is white)
+    inner = []
+    for i, (x, z) in enumerate(curve):
+        a, b = curve[max(i - 1, 0)], curve[min(i + 1, len(curve) - 1)]
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(dx, dz) or 1.0
+        inner.append((x + dz / ln * 0.17, z - dx / ln * 0.17))       # into the wing (the outline runs clockwise)
+    _relief(m, "AC_Trim", curve, inner, t, 0.035, P)
+    # the top volute: a white disc on the face, a raised spiral curling into a raised eye
+    vc, vr = (0.32, 2.3), 0.27
+    on_faces([(vc[0] + vr * math.cos(2 * math.pi * k / 24), vc[1] + vr * math.sin(2 * math.pi * k / 24)) for k in range(24)])
+    o, i_ = _spiral_strip(vc, vr - 0.02, 0.07, math.radians(20), 1.4, 0.06, 30, -1)
+    _relief(m, "AC_Trim", o, i_, t + 0.006, 0.03, P)
+    _boss(m, vc, 0.065, t + 0.006, 0.04, P)
+    # the lower volute: a white crescent curling in from the foot, a raised spiral on it
+    lc, lr0, lr1 = (0.88, 0.6), 0.22, 0.38
+    for k in range(20):
+        a0, a1 = math.radians(-60 + 12 * k), math.radians(-60 + 12 * (k + 1))
         on_faces([(lc[0] + lr1 * math.cos(a0), lc[1] + lr1 * math.sin(a0)), (lc[0] + lr1 * math.cos(a1), lc[1] + lr1 * math.sin(a1)),
                   (lc[0] + lr0 * math.cos(a1), lc[1] + lr0 * math.sin(a1)), (lc[0] + lr0 * math.cos(a0), lc[1] + lr0 * math.sin(a0))])
+    o, i_ = _spiral_strip(lc, lr0 + 0.02, 0.05, math.radians(180), 1.1, 0.05, 24, 1)
+    _relief(m, "AC_Trim", o, i_, t + 0.006, 0.025, P)
+    _boss(m, lc, 0.05, t + 0.006, 0.035, P)
 
 SQUARE = {
     "fountain": (22.9 - N1_OSM[0], 6.6 - N1_OSM[1]),
