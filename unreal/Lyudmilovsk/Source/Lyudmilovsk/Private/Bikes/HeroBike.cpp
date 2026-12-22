@@ -357,7 +357,13 @@ void UHeroBikeComponent::UpdateKeys()
 		}
 		break;
 	case ELyudBikeAct::Ride:
-		if (Speed < 60.f)
+		// the riding keys for the first seconds in the saddle (they were never told: W, Shift, S, A/D), then only the way off
+		// while slow
+		if (RideHint > 0.f)
+		{
+			Prompt = TEXT("ui.bike.prompt_ride");
+		}
+		else if (Speed < 60.f)
 		{
 			Prompt = TEXT("ui.bike.prompt_off");
 		}
@@ -421,9 +427,11 @@ void UHeroBikeComponent::HeroTick(float DeltaSeconds)
 		{
 			Act = ELyudBikeAct::Ride;
 			Phase = 0.f;
+			RideHint = 7.f;
 		}
 		break;
 	case ELyudBikeAct::Ride:
+		RideHint = FMath::Max(0.f, RideHint - DeltaSeconds);
 		Ride(DeltaSeconds);
 		break;
 	case ELyudBikeAct::Dismount:

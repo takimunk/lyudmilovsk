@@ -1546,6 +1546,7 @@
  "ui.bike.prompt": "[E] 自転車に乗る   [R] ハンドルを持って押す",
  "ui.bike.prompt_lead": "[E] 乗る   [R] スタンドを立てる",
  "ui.bike.prompt_off": "[E] 降りる",
+ "ui.bike.prompt_ride": "[W] こぐ（[Shift] 強く）   [S] ブレーキ   [A]/[D] ハンドル   [E] 降りる",
  "bird.jay.name": "カケス",
  "bird.nutcracker.name": "ホシガラス",
  "bird.carrion_crow.name": "ハシボソガラス",

@@ -1546,6 +1546,7 @@
  "ui.bike.prompt": "[E] Get on the bike   [R] Walk it by the bars",
  "ui.bike.prompt_lead": "[E] Get on   [R] Put it on its stand",
  "ui.bike.prompt_off": "[E] Get off",
+ "ui.bike.prompt_ride": "[W] Pedal ([Shift] harder)   [S] Brake   [A]/[D] Steer   [E] Get off",
  "bird.jay.name": "Eurasian jay",
  "bird.nutcracker.name": "Spotted nutcracker",
  "bird.carrion_crow.name": "Carrion crow",
