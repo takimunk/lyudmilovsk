@@ -14,6 +14,8 @@ class USoundBase;
 class UStaticMesh;
 class UStaticMeshComponent;
 class ALyudDoorBase;
+class APawn;
+class APlayerController;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FLyudDoorEvent, ALyudDoorBase*, Door, AActor*, By);
 
