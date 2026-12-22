@@ -2854,7 +2854,11 @@ void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 
 	GameFrame = GFrameCounter;
 	GameBeatShown = -1;
 	bGameTellUp = false;
+	GameLostRun = 0;
 	const LyudCity::FGameDef* D = Model->GameDef(Playing->Def);
+	// a duel's cycle of moves is spelt out on the first two games of its act (this one counted already)
+	bGameCycle = D && D->Type == LyudCity::EGameType::Duel && Playing->Act >= 0 && Playing->Act < (int32)Model->Acts.size()
+		&& Model->TotalUses(Model->Acts[(size_t)Playing->Act].Id) <= 2;
 	const LyudCity::FRegular* R = Model->RegularOf(*Playing);
 	const FText Title = LyudText::Get(LyudCityThingsImpl::Str(D->Title));
 	GameOpponent = R ? LyudText::Get(LyudCityThingsImpl::Str(R->Name)) : FText::GetEmpty();
@@ -2955,6 +2959,12 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 			Sound->PlayEffect(LyudCityThingsImpl::Name(Pool), ThingLocation(G.Thing));
 		}
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: game beat %s %d:%d round %d"), UTF8_TO_TCHAR(LyudCity::GameBeatName(G.Beat)), G.Score, G.OppScore, G.Round);
+		// two turns of a duel lost in a row: stuck, so the cycle of the moves is spelt out from now on
+		if (D->Type == LyudCity::EGameType::Duel)
+		{
+			GameLostRun = G.Beat == LyudCity::EGameBeat::TurnLost ? GameLostRun + 1 : 0;
+			bGameCycle = bGameCycle || GameLostRun >= 2;
+		}
 	}
 	// a duel: the opponent thinks through the pause after a turn, and only then does their look give something away
 	const bool bTellNow = D->Type == LyudCity::EGameType::Duel && !G.bOver && G.Clock >= G.Wait;
@@ -3049,6 +3059,12 @@ void ULyudCityThings::UpdateGamePanel(bool bTexts)
 	{
 		Hint = LyudText::Get(TEXT("city.game.says"), { FStringFormatArg(Opp), FStringFormatArg(LyudText::Get(LyudCityThingsImpl::Str(R->Hello)).ToString()) }).ToString();
 	}
+	if (bDuel && !G.bOver && D->Rounds > 1 && G.Round == D->Rounds - 1 && G.Score == G.OppScore)
+	{
+		// level before the last turn: the stakes said aloud
+		const FString Decider = LyudText::Get(TEXT("city.game.decider")).ToString();
+		Hint = Hint.IsEmpty() ? Decider : Hint + TEXT("\n") + Decider;
+	}
 	if (bDuel && !G.bOver && !bGameTellUp)
 	{
 		// the pause after a turn (or before the first): the opponent is still thinking
@@ -3059,6 +3075,12 @@ void ULyudCityThings::UpdateGamePanel(bool bTexts)
 	{
 		const FString Tell = LyudText::Get(LyudCityThingsImpl::Str(D->Moves[(size_t)G.Tell].Tell), { FStringFormatArg(Opp) }).ToString();
 		Hint = Hint.IsEmpty() ? Tell : Hint + TEXT("\n") + Tell;
+	}
+	if (bDuel && !G.bOver && bGameCycle)
+	{
+		// the first games of an act, or two turns lost in a row: which move beats which (move I beats move I + 2)
+		const FString Cycle = LyudText::Get(TEXT("city.game.cycle"), { FStringFormatArg(MoveName(0)), FStringFormatArg(MoveName(1)), FStringFormatArg(MoveName(2)) }).ToString();
+		Hint = Hint.IsEmpty() ? Cycle : Hint + TEXT("\n") + Cycle;
 	}
 	GamePanel->SetHint(FText::FromString(Hint));
 	if (bDuel)
