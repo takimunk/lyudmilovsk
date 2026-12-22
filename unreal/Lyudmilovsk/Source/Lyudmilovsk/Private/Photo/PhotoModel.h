@@ -94,6 +94,12 @@ namespace PhotoModel
 	float BathIdeal(int Bath);
 	float BathQuality(int Bath, float Seconds);
 	float DarkroomQuality(const float Seconds[Baths]);
+	/** How far the picture has come up in the developer's tray after Seconds: 0 a white sheet, 1 at the ideal time (the
+	 *  print as it should be), on to 2 at twice the time (darker and darker); the darkroom draws it so the hand can watch it. */
+	float TrayDensity(float DeveloperSeconds);
+	/** The bath that set the film's quality (the worst; the first of equals), and whether it ran long (else short): the
+	 *  darkroom's one tip after a grey or ruined film. -1 when every bath was within its tenth. */
+	int WorstBath(const float Seconds[Baths], bool& bOutLong);
 	/**
 	 * The studio takes films at any hour and has them ready at the first 10:00 that leaves it at least 12 hours: a film
 	 * handed in by day or in the evening (up to 22:00) is ready at 10:00 the next morning; one handed in after 22:00 or
@@ -121,6 +127,8 @@ namespace PhotoModel
 		int ReadyAtStudio(double NowHours) const;
 		/** The ready rolls come back as prints. */
 		FDeveloped Collect(double NowHours);
+		/** The roll the darkroom would develop next (the oldest exposed), nullptr with none: its sharpest frame comes up in the tray. */
+		const FRoll* NextToDevelop() const;
 		/** The hero's own darkroom: the oldest exposed roll, developed with this quality (under RuinedBelow: ruined, no prints, no stamps). Out.Rolls is empty when there is none. */
 		FDeveloped DevelopSelf(float Quality);
 		/** Every roll there ever was, oldest first. */

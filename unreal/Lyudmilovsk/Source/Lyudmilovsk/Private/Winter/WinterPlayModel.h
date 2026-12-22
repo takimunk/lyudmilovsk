@@ -600,6 +600,38 @@ namespace LyudWinterPlay
 		return Ev;
 	}
 
+	/** How near a hard turn at speed is to throwing him, 0..1 (1 is the fall): the wobble the view and the legs show first. */
+	inline double SkateWobble(const FSkater& K, const FParams& P)
+	{
+		return K.bDown ? 0.0 : Clamp(K.TurnHardT / std::max(1e-6, 0.35 * P.TurnFall), 0.0, 1.0);
+	}
+
+	/** Watches the glides between StepSkate calls: one glide ends when a push or a stop begins or he slows under the glide's
+	 *  1 m/s; a glide that ends in a fall is not a glide. */
+	struct FGlideWatch
+	{
+		double Last = 0.0;
+		bool bOpen = false;
+	};
+
+	/** After each StepSkate: the metres of a glide that has just ended on his feet, else 0. */
+	inline double GlideEnded(FGlideWatch& W, const FSkater& K)
+	{
+		double Ended = 0.0;
+		const bool bGrew = K.GlideM > W.Last + 1e-9;
+		if (W.bOpen && (K.bDown || !bGrew))
+		{
+			W.bOpen = false;
+			Ended = K.bDown ? 0.0 : std::max(W.Last, K.GlideM);
+		}
+		else if (!W.bOpen && bGrew && !K.bDown)
+		{
+			W.bOpen = true;
+		}
+		W.Last = K.GlideM;
+		return Ended;
+	}
+
 	// ------------------------------------------------------------------------------------------------------------------
 	// The banya and the cold water
 

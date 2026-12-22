@@ -1,0 +1,34 @@
+## --- the rink (docs/winter_play.md "The rink", ULyudWinterPlay::BarkNearRink -> ULyudTownTalkSubsystem::SayEvent): a skater
+## near the hero says something when he goes down on the ice, and when he has just glided further than ever before.
+
+[skate_fall_help_kid]
+on = skate_fall_help
+doing = skate skate_busy
+age = kid
+say town.skate_fall_help_kid.1 | Ничего! Я сегодня три раза падал. | That's nothing! I fell three times today. | だいじょうぶ！ぼくなんか今日三回ころんだ。
+say town.skate_fall_help_kid.2 | Вставай, вставай! Колени согни, и не упадёшь. | Up you get! Bend your knees and you won't fall. | 立って立って！ひざを曲げれば転ばないよ。
+say town.skate_fall_help_kid.3 | Ой! Больно? Тут трещина, я её объезжаю. | Ouch! Does it hurt? There's a crack there, I go round it. | いたっ！痛い？そこにひびがあるの、ぼくはよけてる。
+
+[skate_fall_help]
+on = skate_fall_help
+doing = skate skate_busy
+age = teen adult elder
+say town.skate_fall_help.1 | Цел? Все падают, лёд для того и есть. | All right? Everybody falls, that's what ice is for. | 大丈夫？みんな転ぶよ、氷ってそういうものだから。
+say town.skate_fall_help.2 | На скорости поворачивай плавно. Ребро не держит рывков. | Turn gently at speed. The edge won't hold a jerk. | スピードが出てるときはゆっくり曲がって。エッジは急な動きに耐えられない。
+say town.skate_fall_help.3 | Руку дать? Ну, вставай, вставай сам, так вернее. | Want a hand? Well, get up on your own, that's surer. | 手を貸そうか？まあ、自分で立つほうが確かだね。
+say town.skate_fall_help.4 | Лёд в этом году с трещинами. Их лучше медленно. | The ice has cracks this year. Better to take them slowly. | 今年の氷はひびが多い。ゆっくり越えたほうがいい。
+
+[skate_glide_cheer_kid]
+on = skate_glide_cheer
+doing = skate skate_busy
+age = kid
+say town.skate_glide_cheer_kid.1 | Ух ты! Через весь пруд! | Wow! Right across the pond! | すごい！池の向こうまで！
+say town.skate_glide_cheer_kid.2 | Научи так же! Ты даже не толкался! | Teach me that! You didn't even push! | 教えて！押してもいないのに！
+
+[skate_glide_cheer]
+on = skate_glide_cheer
+doing = skate skate_busy
+age = teen adult elder
+say town.skate_glide_cheer.1 | Хорошо идёшь. Ровно, как по линейке. | You go well. Straight as a ruler. | いいすべりだ。定規みたいにまっすぐ。
+say town.skate_glide_cheer.2 | Вот это накат. Раньше так на пруду только сторож катался. | Now that's a glide. Only the old watchman used to skate like that here. | たいしたすべりだ。昔ここでそうすべれたのは番人さんだけだった。
+say town.skate_glide_cheer.3 | Красиво. Главное — не тормози теперь пятками. | Lovely. Just don't brake on your heels now. | きれいだね。かかとでブレーキだけはしないで。
