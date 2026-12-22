@@ -1208,7 +1208,8 @@ namespace LyudPeople
 		const FSlot& Lead = Slots[(size_t)Slot];
 		for (const int SI : Places[(size_t)Lead.Place].Slots)
 		{
-			if (SI == Slot || !Slots[(size_t)SI].Free(P.Id))
+			// (nor the seat the hero sits on: FWorld::HoldHeroSlot)
+			if (SI == Slot || !Slots[(size_t)SI].Free(P.Id) || Slots[(size_t)SI].bHeld)
 			{
 				continue;
 			}
@@ -1798,7 +1799,7 @@ namespace LyudPeople
 			{
 				const FSlot& S = Slots[(size_t)SI];
 				const float D = (S.Pos - A.Pos).Len2D();
-				if (SI != A.Slot && S.Kind == Theirs.Kind && D < Best && S.Free(J.Id))
+				if (SI != A.Slot && S.Kind == Theirs.Kind && D < Best && S.Free(J.Id) && !S.bHeld)
 				{
 					Best = D;
 					Seat = SI;

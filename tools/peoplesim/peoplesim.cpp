@@ -1002,6 +1002,7 @@ static void Bikes(FWorld& W)
 
 static int Winter();     // winter_people.h
 static int HeroBench();  // hero_bench_people.h
+static int HeroSeats();  // hero_seats_people.h
 static int BookClub();   // book_club_people.h
 static int StreetLife(); // street_people.h
 
@@ -1058,6 +1059,8 @@ static int Test()
 		Winter();
 		std::printf("the hero on a public bench (ULyudBenchSit): his seat is not the town's while he sits on it:\n");
 		HeroBench();
+		std::printf("the hero on any other seat (a diner booth, a friend's sofa, a shelter bench...): the life's seat there is not the town's:\n");
+		HeroSeats();
 	}
 	std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 	return Failures ? 1 : 0;
@@ -2179,6 +2182,7 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 #include "town_week.h"
 #include "winter_people.h"
 #include "hero_bench_people.h"
+#include "hero_seats_people.h"
 #include "indoor_weather.h"
 #include "book_club_people.h"
 #include "cruise_people.h"
@@ -2321,6 +2325,12 @@ int main(int Argc, char** Argv)
 		const int R = GuestsRota();
 		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 		return R || Failures ? 1 : 0;
+	}
+	if (Mode == "heroseats")
+	{
+		const int R = HeroSeats();
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return R;
 	}
 	if (Mode == "herobench")
 	{
