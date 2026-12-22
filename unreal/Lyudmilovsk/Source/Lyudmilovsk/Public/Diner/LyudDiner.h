@@ -8,6 +8,7 @@
 class ALyudDiner;
 class ALyudDoorBase;
 class UMaterialInstanceDynamic;
+class UAudioComponent;
 class UPointLightComponent;
 class USceneComponent;
 class UStaticMesh;
@@ -241,6 +242,18 @@ private:
 	FString SignLanguage;
 	bool bCoffeePrompt = false;
 	FString CoffeePromptLanguage;       // the language the coffee line was written in
+
+	/** The car's sound (docs/audits/sound_places_1222.md "Indoors"): the room's murmur and the grill while open, the pie
+	 *  case's compressor always, near the car; cups and plates now and then while the hero is in. Once a second. */
+	void UpdateSound();
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> RoomLoop;
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> GrillLoop;
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> CaseLoop;
+	UPROPERTY(Transient) TArray<TObjectPtr<USceneComponent>> SoundSpots;
+	int8 SoundInside = -1;
+	float RoomDrift = 1.f;
+	float RoomDriftIn = 0.f;
+	float ShotIn = 4.f;
 
 	EPour Pour = EPour::None;
 	float PourT = 0.f;

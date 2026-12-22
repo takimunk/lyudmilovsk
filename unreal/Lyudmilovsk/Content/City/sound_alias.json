@@ -47,5 +47,9 @@
  "tannoy_chime": "station_chime",
  "door_bell": "lift_ding",
  "paper_land": "food_wrap",
- "radio_wall": "rest_music"
+ "radio_wall": "rest_music",
+ "_doc_places": "The diner's own sounds (ALyudDiner: the plate set down, the mug under the urn's tap, the coffee pouring) were looked up as S_diner_plate_01, S_clink_01 and S_diner_pour_01, never made: the restaurant's stand in until they are (docs/audits/sound_places_1222.md)",
+ "diner_plate": "rest_plate",
+ "diner_clink": "rest_clink",
+ "diner_pour": "rest_pour"
 }
