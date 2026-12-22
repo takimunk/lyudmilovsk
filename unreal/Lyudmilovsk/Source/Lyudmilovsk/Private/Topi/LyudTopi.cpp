@@ -121,7 +121,7 @@ namespace
 				const double HY = (Samples[(J + 2) * G + (I + 1)].Z - Samples[J * G + (I + 1)].Z) / (2.0 * Cell);
 				Data->Vertices.Add(FVector(I * Cell * 100.0, J * Cell * 100.0, S.Z * 100.0));
 				Data->Normals.Add(FVector(-HX, -HY, 1.0).GetSafeNormal());
-				Data->Colors.Add(FLinearColor(float(S.Grass), float(S.River), 0.f, float(S.Region)));
+				Data->Colors.Add(FLinearColor(float(S.Grass), float(S.River), float(S.Strand), float(S.Region)));
 				GrassSum[(I * 2 / N) + 2 * (J * 2 / N)] += S.Grass;
 			}
 		}
@@ -832,28 +832,41 @@ void ALyudTopi::BuildRiver()
 	const int32 Steps = int32(2.0 * Reach / Step);
 	const auto Local = [&](double X, double Y, double Z) { return ToWorld(X, Y, Z) - Origin; };
 
-	// the water: a smooth ribbon of light. UV0 = (metres along, -1..1 across), colour a = how much river
+	// the water: a smooth ribbon of light. UV0 = (metres along, across: 0 over the deepest water, -1 / 1 at the water's
+	// edge on the near / far side), colour a = how much river. The river is not one width (TopiModel Channel): the
+	// ribbon follows its edges on each side and runs on 6 m past them under the sand, so the water ends where the sand
+	// comes out of it (the material thins it out over the shallows by the depth under it), never along a ruled line.
 	{
 		TArray<FVector> V;
 		TArray<int32> T;
 		TArray<FVector> N;
 		TArray<FVector2D> UV;
 		TArray<FLinearColor> C;
-		const int32 Across = 5;
-		const double Half = LyudTopi::RiverHalfWidth + 1.5;
+		const int32 Across = 9;
+		// per side, from the thalweg out: 0.35 and 0.7 of the way to the edge, 1 m and 6 m past it (under the sand)
+		static const double EdgeFrac[4] = { 0.35, 0.7, 1.0, 1.0 };
+		static const double EdgePast[4] = { 0.0, 0.0, 1.0, 6.0 };
 		for (int32 S = 0; S <= Steps; ++S)
 		{
 			const double Down = Reach - S * Step;
 			FVector2D Side;
 			const FVector2D Mid = Stream(Down, Side);
+			double Near = 0.0, Far = 0.0, Thalweg = 0.0;
+			LyudTopi::FModel::RiverEdges(Down, Near, Far, Thalweg);
 			const float K = LyudMath::Smooth01(float(S) / 60.f) * (1.f - LyudMath::Smooth01(float(S - Steps + 60) / 60.f));
 			for (int32 A = 0; A < Across; ++A)
 			{
-				const double W = -1.0 + 2.0 * A / (Across - 1);
-				V.Add(Local(Mid.X + Side.X * W * Half, Mid.Y + Side.Y * W * Half, LyudTopi::RiverZ));
+				// A 0..3: the near side, outermost first; 4: the thalweg; 5..8: the far side. Side points toward the
+				// town and RiverOffset (Thalweg) is + on the far side, so a signed offset O lies at -O along Side
+				const int32 Rank = A < 4 ? 3 - A : A - 5;
+				const double ToEdge = A < 4 ? Near + Thalweg : Far - Thalweg;
+				const double From = A == 4 ? 0.0 : EdgeFrac[Rank] * ToEdge + EdgePast[Rank];
+				const double Sign = A < 4 ? -1.0 : 1.0;
+				const double W = -(Thalweg + Sign * From);
+				V.Add(Local(Mid.X + Side.X * W, Mid.Y + Side.Y * W, LyudTopi::RiverZ));
 				N.Add(FVector::UpVector);
-				UV.Add(FVector2D(-Down, W));
-				C.Add(FLinearColor(0.f, 0.f, 0.f, K));
+				UV.Add(FVector2D(-Down, Sign * From / FMath::Max(1.0, ToEdge)));
+				C.Add(FLinearColor(0.f, 0.f, 0.f, (A == 0 || A == Across - 1) ? 0.f : K));
 			}
 		}
 		for (int32 S = 0; S < Steps; ++S)
@@ -936,8 +949,12 @@ void ALyudTopi::BuildRiver()
 		for (int32 K = 0; K < 2600; ++K)
 		{
 			FVector2D Side;
-			const FVector2D Mid = Stream((Rand.FRand() * 2.0 - 1.0) * 260.0, Side);
-			const double W = (Rand.FRand() * 2.0 - 1.0) * (LyudTopi::RiverHalfWidth + 6.0);
+			const double Down = (Rand.FRand() * 2.0 - 1.0) * 260.0;
+			const FVector2D Mid = Stream(Down, Side);
+			double Near = 0.0, Far = 0.0, Thalweg = 0.0;
+			LyudTopi::FModel::RiverEdges(Down, Near, Far, Thalweg);
+			const double U = Rand.FRand() * 2.0 - 1.0;
+			const double W = -(Thalweg + U * (U < 0.0 ? Near + Thalweg + 4.0 : Far - Thalweg + 4.0));     // over the water and its edge
 			Mote(Mid.X + Side.X * W, Mid.Y + Side.Y * W, LyudTopi::RiverZ + 0.05 + Rand.FRand() * Rand.FRand() * 3.5, 1.f, FVector::UpVector);
 		}
 		// the river made of points of light: tiny sparks streaming on the water with the current, 150 m either way of the
@@ -948,7 +965,10 @@ void ALyudTopi::BuildRiver()
 			FVector2D Side;
 			const FVector2D Mid = Stream(Down, Side);
 			const LyudTopi::FVec2 D = LyudTopi::FModel::RiverDirection(Down);
-			const double W = (Rand.FRand() * 2.0 - 1.0) * LyudTopi::RiverHalfWidth * 0.95;
+			double Near = 0.0, Far = 0.0, Thalweg = 0.0;
+			LyudTopi::FModel::RiverEdges(Down, Near, Far, Thalweg);
+			const double U = Rand.FRand() * 2.0 - 1.0;
+			const double W = -(Thalweg + U * 0.95 * (U < 0.0 ? Near + Thalweg : Far - Thalweg));      // on the water, not the sand
 			Mote(Mid.X + Side.X * W, Mid.Y + Side.Y * W, LyudTopi::RiverZ + 0.02 + Rand.FRand() * Rand.FRand() * 0.8, 0.5f, FVector(D.X, D.Y, 0.0));
 		}
 		// along the path: thin at its start, thick by the river

@@ -92,6 +92,24 @@ LY -775, Topi toward -LY): `FModel::ToLocal` / `FromLocal`, map X = LY - 400, ma
     real ground (TopiModel) with the sand's own HLSL, the river, the three bank lights and the Ural board (a stand-in)
     with its night fill; `TOPI_HLSL=<another topi_hlsl.py>` draws with another copy (main's, for before/after).
     Previews: `/mnt/project-files/round4-1222/topi/`.
+- **The river's banks, round 8** (2026-12-22): the water met the sand along two ruled parallel lines (one width
+  everywhere, the same bank on both sides, the ribbon's own edge fading at a fixed distance from the middle).
+  - *Channel* (`TopiModel.cpp` `Channel`, `FModel::RiverEdges`): a third, ~270 m meander on the middle line (the river
+    bends out of sight both ways from the bank); the width swells and narrows (13..30 m from the middle line to either edge) and the edge
+    wanders by a metre or two (21 m and 6.5 m noise, the finer one only on ground drawn at <= 3 m cells). In each bend
+    the deepest water swings toward the outside under a **cut bank** (a scarp here, a slumped slope there: 0.2..0.9
+    rise; up to ~1.3 m over the plain, its top rising and falling), and on the inside a **point bar** shoals over metres and rises gently
+    (0.06..0.18); scroll bars are stronger there. The path comes out on a point bar: wade-in shallows by the towels.
+  - *Wet sand and strand* (vertex colour g, b of the sand): the wet margin is by height over the water (wide on a point
+    bar, a line under a cut bank), not a band at a fixed distance; along the highest the water came lies a strand line
+    of dead straw in clumps (`SAND_COLOR` "wrack").
+  - *Water* (`ALyudTopi::BuildRiver`, `RIVER`): the ribbon follows each side's edge (9 vertices across, 0 over the
+    thalweg, +-1 at the edges) and runs on 6 m under the sand, so the visible edge is where the sand comes out of the
+    water. `M_TopiRiver` reads the water's depth from the scene depth (`WATER_DEPTH`): over the shallows the milk thins
+    to a pale blue film over the wet sand, with a faint lapping line where it ends. The streaming sparks and the
+    risers keep to the water; the Ural board and the towels stand back from the near edge where it is.
+  - Checks: `run.sh test` has the width's range, a cut bank, a point bar and the shoaling where the path comes out.
+    Previews: `/mnt/project-files/round8-1222/topi/`.
 - Props: `blender/topi/props.py`, `tools/make_topi_signs.py`, `unreal/scripts/import_topi.sh`.
 - Sound: `audio/sounds.json` ids `topi_1`, `ural_1` (music), `topi_heart`, `ural_hum` (loops).
 
