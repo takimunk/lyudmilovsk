@@ -3294,7 +3294,7 @@ namespace LyudPeople
 					}
 				}
 			}
-			return Pl.Island >= 0 && Sl.Free(P.Id);
+			return Pl.Island >= 0 && Sl.Free(P.Id) && !Sl.bHeld;     // (nor the seat the hero sits on)
 		}
 		else if (bK)
 		{
