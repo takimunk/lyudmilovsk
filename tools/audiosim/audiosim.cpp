@@ -2,6 +2,7 @@
 //   tools/audiosim/run.sh render [scene ...]   Saved/AudioSim/<scene>.wav (all scenes without arguments)
 //   tools/audiosim/run.sh test                 levels, silence, monotony, timing; exit code 1 on a failure
 //   tools/audiosim/run.sh weather              the weather model's climate (weather.cpp)
+//   tools/audiosim/run.sh day [place [day]]    whole days at five places in every weather (day.cpp); walk: cliff top to the water
 // Then tools/audiosim/spectrogram.py Saved/AudioSim/<scene>.wav draws what it sounds like.
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Audio/AmbienceDSP.h"
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Audio/FountainDSP.h"
@@ -16,6 +17,8 @@
 using namespace LyudAudio;
 
 int WeatherMain(int Argc, char** Argv);
+int DayMain(int Argc, char** Argv);
+int DayTest();
 
 namespace
 {
@@ -199,6 +202,11 @@ namespace
 			if (T < 0.02f) Fired = 0;
 			const float At[7] = { 1.f, 12.f, 24.f, 34.f, 44.f, 56.f, 70.f }, Dist[7] = { 12000.f, 8000.f, 4500.f, 1800.f, 500.f, 2500.f, 7000.f }, Pan[7] = { 0.8f, 0.7f, 0.5f, 0.3f, 0.f, -0.5f, -0.8f };
 			for (int K = Fired; K < 7; K++) if (T >= At[K]) { A.Strike(Dist[K], Pan[K]); Fired = K + 1; } } });
+		// the weather switches from drizzle to rain at 10 s (the kind is 0/1 at the switch)
+		S.push_back({ "drizzle_switch", 45.f, [](float T, FAmbienceParams& P, FAmbience&) { P.Rain = 2.f; P.Drizzle = T < 10.f ? 1.f : 0.f; } });
+		// the pier's head: the beach's breakers 160 m behind, the water slopping round the piles below
+		S.push_back({ "pier_head", 30.f, [](float, FAmbienceParams& P, FAmbience&) {
+			P.WindSpeed = 5.f; P.SurfHeight = 0.6f; P.SurfPeriod = 4.8f; P.SurfDistance = 160.f; P.SurfPan = -0.8f; P.OverWater = 1.f; } });
 		S.push_back({ "silence", 10.f, [](float, FAmbienceParams&, FAmbience&) {} });
 		// the master level stepped (a slider, a voice's duck, lyud.Sound 0): eased, never a cut mid-wave
 		S.push_back({ "master_steps", 12.f, [](float T, FAmbienceParams& P, FAmbience&) {
@@ -467,6 +475,78 @@ namespace
 			const float Early = MeanOf(R.VoiceRmsPerSecond[Thunder], 2, 35), Rumble = MeanOf(R.VoiceRmsPerSecond[Thunder], 37, 44);
 			Check(Early < 1e-4f && Rumble > 0.01f, "the far storm rumbles before it arrives, not before its sound can", Early, Rumble);
 		}
+		{
+			// a change of what falls is a change of the sound, not a cut: drizzle's hiss is brighter (its share over 4 kHz)
+			// and rain louder; the quarter second after the switch has moved under a fifth of the way to where the rain
+			// settles half a minute later
+			const FResult R = Run(Find("drizzle_switch"));
+			auto At = [&R](float From, float To, float& OutRms, float& OutBright)
+			{
+				double E = 0, Hi = 0;
+				float Lp = 0.f;
+				const float A = 1.f - std::exp(-2.f * 3.14159265f * 4000.f / SR);
+				const int A0 = int(From * SR), A1 = int(To * SR);
+				for (int I = A0 - 2000; I < A1; I++)
+				{
+					Lp += A * (R.L[I] - Lp);
+					if (I >= A0)
+					{
+						E += double(R.L[I]) * R.L[I];
+						Hi += double(R.L[I] - Lp) * (R.L[I] - Lp);
+					}
+				}
+				OutRms = float(std::sqrt(E / std::max(A1 - A0, 1)));
+				OutBright = float(Hi / std::max(E, 1e-12));
+			};
+			float Rb, Bb, Rj, Bj, Rl, Bl;
+			At(9.f, 10.f, Rb, Bb);
+			At(10.f, 10.25f, Rj, Bj);
+			At(40.f, 45.f, Rl, Bl);
+			const float Moved = std::fabs(Bj - Bb) / std::max(std::fabs(Bl - Bb), 1e-6f);
+			Check(Moved < 0.2f && std::fabs(Bl - Bb) > 0.02f, "drizzle turning to rain eases over seconds, not in a buffer (share of the change at once, the change)", Moved, Bb - Bl);
+		}
+		{
+			// on the pier the breakers are far, but the water slops round the piles right under the feet
+			FScene Pier = Find("pier_head");
+			const FResult On = Run(Pier);
+			Pier.Set = [](float, FAmbienceParams& P, FAmbience&) { P.WindSpeed = 5.f; P.SurfHeight = 0.6f; P.SurfPeriod = 4.8f; P.SurfDistance = 160.f; P.SurfPan = -0.8f; };
+			const FResult Off = Run(Pier);
+			const float Laps = MeanOf(On.VoiceRmsPerSecond[Surf], 3, 30), Far = MeanOf(Off.VoiceRmsPerSecond[Surf], 3, 30);
+			const FResult Beach = Run(Find("calm_sea_shore"));
+			Check(Laps > Far * 1.6f && Laps < MeanOf(Run(Find("beach_walk_away")).VoiceRmsPerSecond[Surf], 5, 18), "on the pier the water slops below, the breakers far behind", Far, Laps);
+			(void)Beach;
+		}
+		{
+			// the crickets: each night other singers, none leaning to one ear (a dozen nights, the crickets alone)
+			float WorstLean = 0.f, MeanLean = 0.f, LoudMin = 1e9f, LoudMax = 0.f;
+			for (int Night = 0; Night < 12; Night++)
+			{
+				FScene S = Find("summer_night");
+				S.Seconds = 12.f;
+				S.Set = [Night](float, FAmbienceParams& P, FAmbience&) { P.Crickets = 1.f; P.TempC = 19.f; P.Night = Night; };
+				const FResult R = Run(S);
+				double El = 0, Er = 0;
+				for (size_t I = size_t(4 * SR); I < R.L.size(); I++) { El += double(R.L[I]) * R.L[I]; Er += double(R.R[I]) * R.R[I]; }
+				const float Lean = float(10.0 * std::log10(std::max(El, 1e-12) / std::max(Er, 1e-12)));
+				WorstLean = std::fmax(WorstLean, std::fabs(Lean));
+				MeanLean += Lean / 12.f;
+				const float Loud = MeanOf(R.VoiceRmsPerSecond[Crickets], 4, 12);
+				LoudMin = std::fmin(LoudMin, Loud);
+				LoudMax = std::fmax(LoudMax, Loud);
+			}
+			Check(WorstLean < 4.f && std::fabs(MeanLean) < 1.5f, "crickets: no night leans to one ear (worst night, the mean, dB)", WorstLean, MeanLean);
+			Check(LoudMax > LoudMin * 1.1f, "crickets: each night other singers (quietest, loudest night)", LoudMin, LoudMax);
+		}
+		{
+			// the fog signal 450 m off (the club's cliff): the loudest thing in the fog, yet under a voice (-20 LUFS)
+			FScene S = Find("fog_lighthouse");
+			S.Set = [](float, FAmbienceParams& P, FAmbience&) { P.WindSpeed = 1.f; P.Fog = 0.9f; P.FogSignal = 1.f; P.FogSignalDistance = 450.f; P.FogSignalPan = 0.5f; };
+			float Blast = 0.f;
+			for (float V : Run(S).VoiceRmsPerSecond[Signal]) Blast = std::fmax(Blast, V);
+			Check(Blast > 0.015f && Blast < 0.07f, "the fog signal 450 m off: loud, but under a spoken line", Blast);
+		}
+		// the soundscape's rules of the day over a year (day.cpp)
+		Failures += DayTest();
 		std::printf("%s (%d failed)\n", Failures ? "FAILED" : "all passed", Failures);
 		return Failures ? 1 : 0;
 	}
@@ -516,5 +596,7 @@ int main(int Argc, char** Argv)
 	if (!std::strcmp(Cmd, "weather")) return WeatherMain(Argc, Argv);
 	if (!std::strcmp(Cmd, "render")) return Render(Argc, Argv);
 	if (!std::strcmp(Cmd, "fountain")) return Fountain();
+	if (!std::strcmp(Cmd, "day")) return DayMain(Argc, Argv);
+	if (!std::strcmp(Cmd, "walk")) return DayMain(Argc, Argv);
 	return Test();
 }

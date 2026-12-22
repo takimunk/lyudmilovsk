@@ -1003,6 +1003,8 @@ void ULyudKitchen::ShowVessel(const FVector& At)
 	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	C->bAffectDynamicIndirectLighting = false;
 	C->bAffectDistanceFieldLighting = false;
+	// (it settles and jostles while it stands there: out of the ray-traced scene as well)
+	C->SetVisibleInRayTracing(false);
 	C->SetCanEverAffectNavigation(false);
 	Vessel = A;
 	VesselT = 0.f;

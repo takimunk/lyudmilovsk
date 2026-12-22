@@ -622,7 +622,7 @@
  "city.coll.cube_homes.b_starlings": {
   "ru": "Скворцы над крышами (Б)",
   "en": "Starlings over the roofs, flat B",
-  "ja": "屋根の上のムクドリ(B)"
+  "ja": "屋根の上のムクドリ（B）"
  },
  "city.coll.cube_homes.b_starlings.hint": {
   "ru": "куб Дубовиков: бинокль на скамье у окна",
@@ -632,7 +632,7 @@
  "city.coll.cube_homes.b_scope": {
   "ru": "Телескоп под коньком (Б)",
   "en": "The telescope under the ridge, flat B",
-  "ja": "棟の下の望遠鏡(B)"
+  "ja": "棟の下の望遠鏡（B）"
  },
  "city.coll.cube_homes.b_scope.hint": {
   "ru": "куб Дубовиков: закуток под стеклянным коньком",

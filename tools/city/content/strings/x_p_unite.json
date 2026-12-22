@@ -103,7 +103,7 @@
  "city.un.p.feeder": {
   "ru": "E — посмотреть на кормушку",
   "en": "E — look at the feeder",
-  "ja": "E：餌台を見る"
+  "ja": "E：えさ台を見る"
  },
  "city.un.mail.1": {
   "ru": "В ящиках ещё пусто: почтальон приходит к одиннадцати. На одном ящике от руки: «Рекламу не бросать, у нас кошка».",
@@ -848,22 +848,22 @@
  "city.un.feeder.1": {
   "ru": "Кормушка-домик на столбе. Воробьи толкаются, синица действует быстро и аккуратно: хватает и улетает.",
   "en": "A little feeder house on a post. Sparrows jostle, a tit is quick and neat: grabs one and is off.",
-  "ja": "柱の上の小さな餌台。スズメは押し合い、シジュウカラは素早く手際よく、くわえて飛び去る。"
+  "ja": "柱の上の小さなえさ台。スズメは押し合い、シジュウカラは素早く手際よく、くわえて飛び去る。"
  },
  "city.un.feeder.2": {
   "ru": "Днём кормушка пуста, птицы ушли к морю. На крыше остались только вороны, они философы.",
   "en": "In the daytime the feeder is empty, the birds have gone to the sea. Only crows are left on the roof, they are philosophers.",
-  "ja": "昼間、餌台は空。鳥たちは海へ行った。屋上に残るのはカラスだけ、彼らは哲学者だ。"
+  "ja": "昼間、えさ台は空。鳥たちは海へ行った。屋上に残るのはカラスだけ、彼らは哲学者だ。"
  },
  "city.un.feeder.3": {
   "ru": "К вечеру на кормушку садится чайка и смотрит так, будто ждёт извинений. Ты её не угощаешь, и она улетает оскорблённой.",
   "en": "Towards evening a gull settles on the feeder and looks as if it were waiting for an apology. You don't feed it and it flies off offended.",
-  "ja": "夕方、カモメが餌台にとまり、謝罪を待つような目で見る。何もあげないと、気を悪くして飛んでいく。"
+  "ja": "夕方、カモメがえさ台にとまり、謝罪を待つような目で見る。何もあげないと、気を悪くして飛んでいく。"
  },
  "city.un.feeder.4": {
   "ru": "Зимой корма кладут вдвое больше. В снегу вокруг кормушки узор птичьих лапок.",
   "en": "In winter twice as much feed is put out. In the snow around the feeder there's a pattern of bird feet.",
-  "ja": "冬は餌を倍に出す。餌台のまわりの雪には、鳥の足あとの模様がついている。"
+  "ja": "冬はえさを倍に出す。えさ台のまわりの雪には、鳥の足あとの模様がついている。"
  },
  "city.un.roofchess.1": {
   "ru": "Шахматы под перголой, доска затянута ветром, как парус: фигуры приклеены к клеткам пластилином. Поэтому здесь играют и в бурю.",
@@ -978,7 +978,7 @@
  "city.un.feeder.night": {
   "ru": "Кормушка пуста и тиха. Птицы спят где-то под карнизом, а внизу горят окна террас.",
   "en": "The feeder is empty and still. The birds sleep somewhere under the eaves, and the terraces' windows glow below.",
-  "ja": "餌台は空っぽで静かだ。鳥たちは軒下のどこかで眠り、下では段々の街の窓が灯っている。"
+  "ja": "えさ台は空っぽで静かだ。鳥たちは軒下のどこかで眠り、下では段々の街の窓が灯っている。"
  },
  "city.lift.unite.street": {
   "ru": "Торговая улица",

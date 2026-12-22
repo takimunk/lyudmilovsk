@@ -77,7 +77,7 @@
  },
  "city.san.book.9": {
   "ru": "Запись администратора: «Лунц и Алиев выписались в один день, хотя приехали в разные и из разных городов. Билет у обоих до станции «Маяк». Тетрадь с нотами просили оставить в саду: «Пусть играет тот, кому не страшно»».",
-  "en": "The receptionist's entry: \"Lunz and Aliyev checked out the same day, though they arrived on different days from different towns. Both hold tickets to the Lighthouse station. They asked us to leave the music notebook in the garden: 'Let whoever is not afraid play it.'\"",
+  "en": "The receptionist's entry: \"Lunz and Aliyev checked out the same day, though they arrived on different days from different towns. Both hold tickets to Lighthouse station. They asked us to leave the music notebook in the garden: 'Let whoever is not afraid play it.'\"",
   "ja": "受付の記入。「ルンツさんとアリエフさんは同じ日に退所されました。着いたのは別の日、別の町からだったのに。お二人の切符は『灯台』駅まで。楽譜帳は庭に置いておくようにとのこと。『怖くない人が弾いてください』」"
  },
  "city.san.book.10": {
@@ -872,8 +872,8 @@
  },
  "city.san.let.4": {
   "ru": "«На «Маяке» каждые сутки в 4:10 проходит товарный. Когда он пройдёт, в бювете останутся часы, а в саду пианино. Приезжайте в следующий заезд. Я займу 3-14, Вы 2-09. Если комнаты заняты, я пойду в процедурную: там кушетка и ширма. — В. Л.»",
-  "en": "'At Mayak a goods train passes at 4:10 every day. When it has gone, the clock stays in the pump room and the piano in the garden. Come on the next intake. I will take 3-14 and you 2-09. If the rooms are taken I shall go to the treatment room: there is a couch and a screen. — V. L.'",
-  "ja": "「『マヤーク』駅には毎日四時十分に貨物列車が通ります。通り過ぎたあと、鉱泉室には時計が、温室にはピアノが残ります。次の入所で来てください。私は3-14、あなたは2-09に。部屋が埋まっていたら処置室へ行きます。寝台と衝立がありますから。――V・L」"
+  "en": "'At Lighthouse station a goods train passes at 4:10 every day. When it has gone, the clock stays in the pump room and the piano in the garden. Come on the next intake. I will take 3-14 and you 2-09. If the rooms are taken I shall go to the treatment room: there is a couch and a screen. — V. L.'",
+  "ja": "「『灯台』駅には毎日四時十分に貨物列車が通ります。通り過ぎたあと、鉱泉室には時計が、温室にはピアノが残ります。次の入所で来てください。私は3-14、あなたは2-09に。部屋が埋まっていたら処置室へ行きます。寝台と衝立がありますから。――V・L」"
  },
  "city.san.card.prompt": {
   "ru": "E — посмотреть процедурную карту",

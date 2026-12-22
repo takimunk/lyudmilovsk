@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "UObject/SoftObjectPath.h"
 #include "World/LyudFrontEnd.h"
 #include "LyudSoundscape.generated.h"
 
@@ -12,6 +13,7 @@ class USoundConcurrency;
 class UReverbEffect;
 class ULyudAmbienceSynth;
 class ALyudSea;
+struct FStreamableHandle;
 namespace LyudAudio { struct FAmbienceParams; }
 namespace LyudWeather { struct FWeatherState; }
 
@@ -159,8 +161,12 @@ public:
 private:
 	struct FTreeCell { float Leafy = 0.f, Conifer = 0.f; };
 	/**
-	 * A pool's takes. A pool of a place or a pastime the player may never reach (the yacht school, the ship, Europa, winter
-	 * play...) is only named at the start (LazyGroup) and loaded by the first Pick that asks for it.
+	 * A pool's takes. Nothing is loaded on the game thread at the start (docs/sound.md "Loading"): the takes the asset
+	 * registry has (S_<id>_01, _02... in a row) are listed once, then loaded in the background (FStreamableManager): the
+	 * groups heard in the first seconds (the club, the diary, the far sounds, the animals, the cable car) at once and first,
+	 * the rest of the town's after them, and a group of a place or a pastime the player may never reach (the yacht school,
+	 * the ship, Europa, winter play...) by the first Pick that asks for one of its pools (the whole group then follows).
+	 * A one-shot of a pool still loading plays nothing; a loop's first start waits for its own pool (RequirePool).
 	 */
 	struct FPool
 	{
@@ -168,7 +174,16 @@ private:
 		/** Each take's level trim (Content/City/sound_gain.json), parallel to Sounds. */
 		TArray<float> Gains;
 		int32 Last = -1;
-		const TCHAR* LazyGroup = nullptr;
+		/** Its group (the folder under /Game/Audio, a literal of LoadSounds' table); null for a pool made by LoadPool. */
+		const TCHAR* Group = nullptr;
+		/** Loaded only when first asked for (and its group with it), not at the start. */
+		bool bLazy = false;
+		/** Its takes in the asset registry, in order: empty when none is imported (Pick then plays its stand-in). */
+		TArray<FSoftObjectPath> TakePaths;
+		/** Its background load (null: not asked yet); kept until Deinitialize, so the takes stay referenced. */
+		TSharedPtr<FStreamableHandle> Load;
+		/** Its takes are in Sounds (FinishPool ran): what follows plays exactly as when everything loaded at the start. */
+		bool bLoaded = false;
 		/** At most a few of this pool's one-shots at once (made at the first PlayAt; kept by PoolLimits). */
 		USoundConcurrency* Limit = nullptr;
 		/** The last one-shot: the same pool again within a few hundredths of a second at the same spot is one sound. */
@@ -177,8 +192,23 @@ private:
 	};
 	/** Adds a take to a pool with its trim from SoundGains (the pool's x the take's own). */
 	void AddTake(FPool& P, FName Id, int32 N, USoundBase* S);
-	/** Loads a pool named at the start but not loaded yet (its takes kept by CueRefs, as the start's are). */
-	void LoadLazyPool(FName Id, FPool& P);
+	/** The pool's takes in the asset registry (ImportedAudio), S_<id>_01.. while they follow on; no failing loads. */
+	void FindTakes(const TCHAR* Group, FName Id, TArray<FSoftObjectPath>& OutPaths) const;
+	/** Starts the pool's background load if it is not loaded or loading (lyud.Sound.PoolLoad 0: waits for it, as before). */
+	void RequestPool(FName Id, FPool& P, int32 Priority);
+	/** A pool asked for that is not loaded or loading: it at the head of the queue; a lazy one's group's other pools after
+	 *  it (the place is being visited). */
+	void AskPool(FName Id, FPool& P);
+	/** The pool's takes now: starts its load and waits for it if it is not in yet (a loop's first start: as a lazy pool's
+	 *  first take always did; a handful of small sounds, never the whole group). */
+	void RequirePool(FName Id, FPool& P);
+	/** RequirePool for the pool Id, or for its stand-in when it has no takes (sound_alias.json): what Pick will play. */
+	void RequireTakes(FName Id);
+	/** The pool's load came in: its takes go into Sounds with their trims, in order (once). */
+	void FinishPool(FName Id);
+	/** The music cues' and the interface's loads came in. */
+	void FinishCues();
+	void FinishUISounds();
 
 	UPROPERTY(Transient) TObjectPtr<AActor> Holder;
 	UPROPERTY(Transient) TObjectPtr<ULyudAmbienceSynth> Bed;
@@ -200,6 +230,19 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<USoundBase>> CueRefs;
 	/** The sounds of the lazy pools (LoadPool): kept for the GC until UnloadPool. */
 	UPROPERTY(Transient) TArray<TObjectPtr<USoundBase>> LazyRefs;
+	/** Every package under /Game/Audio the asset registry knows, read once at the start: a take, a cue or an interface
+	 *  sound that is not imported is not looked for with a failing load (each a trip to the disk on the game thread). */
+	TSet<FName> ImportedAudio;
+	bool bAudioIndexed = false;
+	/** Whether Path's package is imported (true when the registry could not be read: then it is loaded to find out). */
+	bool IsImported(const FString& ObjectPath) const;
+	/** The music cues' background load (MU_<mood>_<n> that exist, in LoadSounds' order) and the interface's. */
+	TArray<FSoftObjectPath> CuePaths;
+	TSharedPtr<FStreamableHandle> CueLoad;
+	TArray<FSoftObjectPath> UIPaths;
+	TSharedPtr<FStreamableHandle> UILoad;
+	/** The lazy groups whose pools have all been asked for. */
+	TArray<const TCHAR*> LazyGroupsAsked;
 	/** Content/City/sound_alias.json: a sound id the code names that has no pool or no sound yet -> the existing pool that
 	 *  stands in for it (Pick, LoadOrStandIn; docs/sound_backlog.md). Read once (LoadAliases), never per frame. */
 	TMap<FName, FName> SoundAliases;
@@ -236,6 +279,18 @@ private:
 	float Leafy = 0.f, Conifer = 0.f, LeafSeason = 1.f, LeafDry = 0.f;
 	bool bHaveShore = false;
 	FVector Shore = FVector::ZeroVector;
+	/** Water under the listener (a pier's deck, a boat, swimming out): the surf is where the waves break toward the beach,
+	 *  and the water slops round the piles below (UpdateSurf). */
+	bool bOverWater = false;
+	/** The town's murmur: when its fade-in ends (no level change cuts into it), and its slow wander (a loop of 20 s heard
+	 *  all day: its level drifts a little, so the loop's shape is not what is heard). */
+	double TownFadeInEnds = 0.0;
+	float TownDrift = 1.f;
+	double TownDriftNext = 0.0;
+	/** Fills the day's rules' inputs (Private/Audio/SoundscapeDay.h) from the clock, the sky, the weather and the listener.
+	 *  A friend, not a member taking LyudAudio::Day::FDayInput: a forward declaration of a nested namespace's type in this
+	 *  UCLASS header is not something UHT is known to take. */
+	friend struct FLyudSoundscapeDayFill;
 	float SurfHeight = 0.f, SurfPeriod = 6.f;
 	float Roof = 0.f;
 	// the weather's own voices: the umbrella and windows hooks, the air's cooling, the lighthouse, the feet

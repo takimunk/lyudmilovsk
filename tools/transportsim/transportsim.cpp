@@ -4,6 +4,7 @@
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Transport/FrontDoor.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -929,6 +930,95 @@ static int Board()
 	return Fails ? 1 : 0;
 }
 
+// what ULyudTransportSubsystem::Tick asks of the network every frame, timed: Step and StepMotion at 60 Hz in a 12 m/s wind,
+// then every rope point moved by its span (ALyudCableway::UpdateRopes evaluates each near loop point once a frame)
+static int Bench()
+{
+	FNetwork N;
+	if (!Load(N))
+	{
+		return 1;
+	}
+	for (int I = 0; I < 600; I++)
+	{
+		N.Step(1.f / 60.f);
+	}
+	int Points = 0;
+	for (const FLine& L : N.Lines)
+	{
+		Points += (int)L.Loop.size();
+	}
+	const int Frames = 3600;
+	std::vector<double> StepMs, MotionMs, RopeMs;
+	double Sink = 0.0;
+	for (int F = 0; F < Frames; F++)
+	{
+		const auto T0 = std::chrono::steady_clock::now();
+		N.Step(1.f / 60.f);
+		const auto T1 = std::chrono::steady_clock::now();
+		N.StepMotion(1.f / 60.f, LT_V3(12.f, 3.f, 0.f));
+		const auto T2 = std::chrono::steady_clock::now();
+		for (int L = 0; L < (int)N.Lines.size(); L++)
+		{
+			for (int I = 0; I < (int)N.Lines[L].Loop.size(); I++)
+			{
+				const LT_V3 O = N.RopeOffsetAt(L, I);
+				Sink += O.X + O.Y + O.Z;
+			}
+		}
+		const auto T3 = std::chrono::steady_clock::now();
+		StepMs.push_back(std::chrono::duration<double, std::milli>(T1 - T0).count());
+		MotionMs.push_back(std::chrono::duration<double, std::milli>(T2 - T1).count());
+		RopeMs.push_back(std::chrono::duration<double, std::milli>(T3 - T2).count());
+	}
+	auto Report = [](const char* What, std::vector<double> V)
+	{
+		double Sum = 0.0;
+		for (double X : V) Sum += X;
+		std::sort(V.begin(), V.end());
+		std::printf("%-28s mean %.4f ms, p95 %.4f, max %.4f\n", What, Sum / V.size(), V[V.size() * 95 / 100], V.back());
+	};
+	std::printf("%d lines, %d cabins, %d rope points, %d frames at 60 Hz\n", (int)N.Lines.size(), (int)N.Cabins.size(), Points, Frames);
+	Report("Step", StepMs);
+	Report("StepMotion (12 m/s wind)", MotionMs);
+	Report("RopeOffsetAt, every point", RopeMs);
+	// what the benchmark route's spots (ULyudBenchmark::BuildRoute, map metres) have near them: rope points (UpdateRopes'
+	// sway radius) and cabins (driven every frame within 300 m, 20 times a second beyond), over an hour of the network
+	struct FSpot { const char* Name; float X, Y, Z; };
+	const FSpot Spots[] = { { "hall", -1.f, 2.f, 1.7f }, { "terrace", 0.f, 30.f, 1.7f }, { "forest", -75.f, -110.f, 1.7f },
+		{ "overlook", 10.f, -45.f, 25.f }, { "flight mid", -160.f, 250.f, 25.f }, { "flight end", -330.f, 900.f, 25.f } };
+	const float Radii[] = { 150.f, 180.f, 300.f, 400.f, 900.f };
+	std::printf("%-12s %s\n", "spot", "rope points within 150/180/300/400/900 m | cabins within 150/180/300 m (mean over an hour)");
+	for (const FSpot& Sp : Spots)
+	{
+		int Near[5] = {};
+		for (const FLine& L : N.Lines)
+		{
+			for (const LT_V3& P : L.Loop)
+			{
+				const float D = std::sqrt((P.X - Sp.X) * (P.X - Sp.X) + (P.Y - Sp.Y) * (P.Y - Sp.Y) + (P.Z - Sp.Z) * (P.Z - Sp.Z));
+				for (int R = 0; R < 5; R++) Near[R] += D < Radii[R] ? 1 : 0;
+			}
+		}
+		FNetwork M;
+		Load(M);
+		double Cab[3] = {};
+		const int Steps = 3600;
+		for (int F = 0; F < Steps; F++)
+		{
+			M.Step(1.f);
+			for (int C = 0; C < (int)M.Cabins.size(); C++)
+			{
+				const LT_V3 P = M.CabinAt(C);
+				const float D = std::sqrt((P.X - Sp.X) * (P.X - Sp.X) + (P.Y - Sp.Y) * (P.Y - Sp.Y) + (P.Z - Sp.Z) * (P.Z - Sp.Z));
+				for (int R = 0; R < 3; R++) Cab[R] += D < Radii[R] ? 1.0 / Steps : 0.0;
+			}
+		}
+		std::printf("%-12s %4d %4d %4d %4d %4d | %.2f %.2f %.2f\n", Sp.Name, Near[0], Near[1], Near[2], Near[3], Near[4], Cab[0], Cab[1], Cab[2]);
+	}
+	return Sink == 12345.678 ? 3 : 0;
+}
+
 int main(int Argc, char** Argv)
 {
 	const std::string Cmd = Argc > 1 ? Argv[1] : "test";
@@ -944,6 +1034,10 @@ int main(int Argc, char** Argv)
 	{
 		return Board();
 	}
-	std::printf("usage: run.sh test | town | board\n");
+	if (Cmd == "bench")
+	{
+		return Bench();
+	}
+	std::printf("usage: run.sh test | town | board | bench\n");
 	return 2;
 }

@@ -337,7 +337,9 @@ namespace LyudAudio
 		double EIce = 0.0;
 		// the fog signal
 		const float SigDist = std::max(P.FogSignalDistance, 50.f);
-		const float SigLoud = 0.6f / (1.f + std::max(SigDist, 300.f) / 700.f);
+		// (a diaphone is heard for miles, but in the mix it sits under a voice: at 0.6 it peaked at -17 dBFS 450 m off, over a
+		// near thunderclap and every line spoken; ~9 dB lower it is still the loudest thing in a fog)
+		const float SigLoud = 0.2f / (1.f + std::max(SigDist, 300.f) / 700.f);
 		float Sig = SSignal.Y;
 		double ESig = 0.0;
 		for (int I = 0; I < Num; I++)
