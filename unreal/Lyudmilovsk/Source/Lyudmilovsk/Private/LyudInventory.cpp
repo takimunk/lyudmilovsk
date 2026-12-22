@@ -1393,9 +1393,11 @@ void ULyudInventoryUI::TickDrink(APlayerController* PC)
 	{
 		return;
 	}
-	// Tab or Esc puts the bottle down (the screen does not open over a reach; the menu opening cuts it too)
+	// Tab or Esc puts the bottle down (the screen does not open over a reach; the menu opening cuts it too); on a pad its
+	// View button (the diary's Tab there) or B, as the screens it would have opened are shut with them
 	const ULyudGameMenuSubsystem* Menu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
-	if (PC->WasInputKeyJustPressed(EKeys::Tab) || PC->WasInputKeyJustPressed(EKeys::Escape) || (Menu && Menu->IsOpen()))
+	if (PC->WasInputKeyJustPressed(EKeys::Tab) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left)
+		|| PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right) || (Menu && Menu->IsOpen()))
 	{
 		Reach->CutShort();
 		return;
