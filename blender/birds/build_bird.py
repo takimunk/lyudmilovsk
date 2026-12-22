@@ -454,6 +454,9 @@ ATL = PL.Atlas(4096 if HERO else 2048)
 SHAPE = M.get("feather_shapes", {})
 
 
+TONE = {"1": 0.95, "2": 1.045}   # cell variant -> brightness
+
+
 def cell(kind, style, variant=0):
     if PLUM["styles"].get(style, {}).get("bare"):
         style = "__bare__" + style
@@ -472,6 +475,8 @@ def bare_cells():
     bw = (2048 if HERO else 1024) if SCAN_B else 256
     if SCAN_S:
         ATL.request("scan", "scan", None, 2048, 2048, 0, {})
+        if SCAN_OVR.get("back_patch"):
+            ATL.request("scanback", "scanback", None, 256, 256, 0, {})
     for k, (w, h) in {"body": (bw, bw), "beak": (128, 128), "legs": (128, 64), "eye": (256, 256) if HERO else (128, 128), "eyering": (32, 32)}.items():
         ATL.request(k, k, None, w, h, 0, {})
 
@@ -490,6 +495,8 @@ def paint_atlas(variant=""):
         x0, y0, _, _ = ATL.cells[key]
         if kind == "scan":
             c, a, hh, r, ir = paint_scan_cell(w, h)
+        elif kind == "scanback":
+            c, a, hh, r, ir = paint_scan_back(w, h)
         elif kind == "body":
             c, a, hh, r, ir = paint_body(w, h)
         elif kind == "beak":
@@ -508,6 +515,9 @@ def paint_atlas(variant=""):
         else:
             st = PLUM["styles"][style.replace("__bare__", "")]
             c, a, hh, r, ir = PL.paint_cell(kind, st, w, h, seed, shape)
+            # variant cells a shade apart: neighbouring feathers never quite the same colour (a row of identical
+            # cards reads as one flat block)
+            c = c * TONE.get(key.rsplit(":", 1)[-1], 1.0)
             if key in WCARD:
                 c = wing_photo_cell(key, w, h, c, a)
         col[y0:y0 + h, x0:x0 + w] = c
@@ -1035,6 +1045,9 @@ if SCAN_S:
         body each vertex lies (blend_w), the lower mandible on the jaw, uvs into the atlas' scan cell (Bare: opaque)."""
         L_ = min(lod, 3)
         Vn, F, UV = _BODY[f"v{L_}"], _BODY[f"f{L_}"], _BODY[f"uv{L_}"]
+        PV, PF, PUV = None, None, None
+        if SCAN_OVR.get("back_patch"):
+            Vn, F, UV, PV, PF, PUV = back_patch(Vn, F, UV, L_, SCAN_OVR["back_patch"])
         cu = _cl["cl_u"]
         P = np.stack([Vn[:, 2] * LT, CYB + Vn[:, 1] * LT + LEGLIFT, Z_END + Vn[:, 0] * LT], 1)
         # u of each vertex: nearest centreline point (in the sagittal plane)
@@ -1062,7 +1075,179 @@ if SCAN_S:
             sb.zt = float(zt_v[list(t)].mean())   # (the hero's Skull slot: the head round the camera)
             sb.f(tuple(ids[j] for j in t), [ATL.uv_rect("scan", float(a), float(b)) for a, b in uvs], BARE)
         sb.zt = None
-        return len(F)
+        if PV is not None:
+            sb.new_part("scanback")
+            Pp = np.stack([PV[:, 2] * LT, CYB + PV[:, 1] * LT + LEGLIFT, Z_END + PV[:, 0] * LT], 1)
+            pu = _vert_u(PV)[0]
+            pid = [sb.v(Pp[i], blend_w(min(Z_END + pu[i] * LT, Z_POLE))) for i in range(len(Pp))]
+            for t, uvs in zip(PF, PUV):
+                sb.f(tuple(pid[j] for j in t), [ATL.uv_rect("scanback", float(a), float(b)) for a, b in uvs], BARE)
+        return len(F) + (len(PF) if PF is not None else 0)
+
+    def _vert_u(Vn):
+        """u along the scan's centreline, the up offset and theta (degrees, 90 = straight up, 0 = +s side) of scan-unit
+        points (f, up, s), like scan_prep's sampling rays."""
+        cf, cup, cu = _cl["cl_f"], _cl["cl_up"], _cl["cl_u"]
+        k = np.argmin((Vn[:, None, 0] - cf[None]) ** 2 + (Vn[:, None, 1] - cup[None]) ** 2, 1)
+        tf, tu = _cl["cl_tf"][k], _cl["cl_tu"][k]
+        n = np.hypot(tf, tu) + 1e-9
+        up = ((Vn[:, 0] - cf[k]) * -tu + (Vn[:, 1] - cup[k]) * tf) / n
+        return cu[k], up, np.degrees(np.arctan2(up, Vn[:, 2])) % 360, k
+
+    def _region_w(u, th, cfg, grow=0.0):
+        u0, u1 = cfg.get("u", (0.2, 0.66))
+        a0, a1 = cfg.get("deg", (22, 158))
+        e, ea = cfg.get("soft", 0.06), cfg.get("soft_deg", 12)
+        u0, u1, a0, a1 = u0 - grow * e, u1 + grow * e, a0 - grow * ea, a1 + grow * ea
+        return (np.clip((u - u0) / e, 0, 1) * np.clip((u1 - u) / e, 0, 1) *
+                np.clip((th - a0) / ea, 0, 1) * np.clip((a1 - th) / ea, 0, 1))
+
+    def back_patch(Vn, F, UV, L_, cfg):
+        """The back over the wing roots made anew (overrides.json "back_patch"): scan_prep cuts the raised wings off
+        the scan and leaves the roots ragged (shelves, open holes, the old wings' undersides: a gull's pale block, a
+        buzzard's hollow back). A smooth sheet spanned from the clean skin round the region (_back_r) covers it: scan
+        faces wholly under it are dropped, the rest of the region's scan skin is pressed in under it, and the sheet's
+        edge sinks under the scan skin so the two meet without a step. Its own cell (paint_scan_back) colours it."""
+        from mathutils.bvhtree import BVHTree
+        u, up, th, k = _vert_u(Vn)
+        wv = _region_w(u, th, cfg)
+        cf, cup, cu = _cl["cl_f"], _cl["cl_up"], _cl["cl_u"]
+        lift, sink, gap = cfg.get("lift", 0.006), cfg.get("sink", 0.02), cfg.get("gap", 0.02)
+        # the sheet: a (u, theta) grid over the grown region, then smoothed in 3D (the centreline's frames wobble
+        # by +-15 degrees from station to station: rings laid in them fold)
+        nU, nT = {0: (22, 20), 1: (14, 12), 2: (8, 7), 3: (8, 7)}[L_]
+        (gu0, gu1), (gt0, gt1) = _back_grid(cfg)
+        gu = np.linspace(gu0, gu1, nU)
+        gt = np.linspace(gt0, gt1, nT)
+        o = np.argsort(cu)
+        PV, GW = [], []
+        for uu_ in gu:
+            f0 = float(np.interp(uu_, cu[o], cf[o]))
+            u0_ = float(np.interp(uu_, cu[o], cup[o]))
+            tf = float(np.interp(uu_, cu[o], _cl["cl_tf"][o]))
+            tu = float(np.interp(uu_, cu[o], _cl["cl_tu"][o]))
+            n = math.hypot(tf, tu) or 1.0
+            nf, nu = -tu / n, tf / n
+            for t in gt:
+                w = float(_region_w(np.array([uu_]), np.array([t]), cfg)[0])
+                rr = _back_r(uu_, t)
+                rr *= 1 + lift * w - sink * (1 - w)
+                st, ct = math.sin(math.radians(t)), math.cos(math.radians(t))
+                PV.append((f0 + nf * rr * st, u0_ + nu * rr * st, rr * ct))
+                GW.append(w)
+        PV, GW = np.array(PV).reshape(nU, nT, 3), np.array(GW).reshape(nU, nT)
+        lam = 0.5 * np.clip(GW * 2, 0, 1)[..., None]
+        for _ in range(cfg.get("relax", 40)):
+            avg = PV.copy()
+            avg[1:-1, 1:-1] = 0.25 * (PV[:-2, 1:-1] + PV[2:, 1:-1] + PV[1:-1, :-2] + PV[1:-1, 2:])
+            PV = PV + lam * (avg - PV)
+        PV = PV.reshape(-1, 3)
+        PF = []
+        for i in range(nU - 1):
+            for j in range(nT - 1):
+                a_, b_, c_, d_ = i * nT + j, (i + 1) * nT + j, (i + 1) * nT + j + 1, i * nT + j + 1
+                PF += [(a_, b_, c_), (a_, c_, d_)]
+        PF = np.array(PF)
+        # outward: a middle face's normal against its centre's radial direction
+        p0, p1, p2 = PV[PF[len(PF) // 2]]
+        nrm = np.cross(p1 - p0, p2 - p0)
+        cc = (p0 + p1 + p2) / 3
+        kc = _vert_u(cc[None])[3][0]
+        if float(nrm @ np.array([cc[0] - float(cf[kc]), cc[1] - float(cup[kc]), cc[2]])) < 0:
+            PF = PF[:, ::-1]
+        # the region's scan skin pressed in under the sheet (nearest point on it, along its normal)
+        bvh = BVHTree.FromPolygons([tuple(p) for p in PV], [tuple(int(x) for x in t) for t in PF])
+        Vn = Vn.copy()
+        npress = 0
+        wp = _region_w(u, th, cfg, grow=cfg.get("press_grow", 0.35))   # up to under the sheet's sunk edge
+        for i in np.nonzero(wp > 0)[0]:
+            loc, nor, fi, dist = bvh.find_nearest(tuple(Vn[i]))
+            if loc is None:
+                continue
+            q, nn = np.array(loc), np.array(nor)
+            gabs = gap * float(np.hypot(up[i], Vn[i, 2]))
+            if float((Vn[i] - q) @ nn) > -gabs:
+                Vn[i] = Vn[i] + min(1.0, 3.0 * float(wp[i])) * ((q - nn * gabs) - Vn[i])
+                npress += 1
+        keep = ~(wv[F].min(1) > 0.97)
+        F2, UV2 = F[keep], UV[keep]
+        # uvs: the sheet's own cell (paint_scan_back), theta across, u up
+        gT, gU = np.meshgrid((gt - gt0) / (gt1 - gt0), (gu - gu0) / (gu1 - gu0))
+        puv = np.stack([gT.reshape(-1), gU.reshape(-1)], 1) * 0.98 + 0.01
+        PUV = puv[PF]
+        if L_ == 0:
+            print("SCAN", SPECIES, "back patch: %d scan faces dropped, %d pressed in, sheet %d tris" %
+                  (int((~keep).sum()), npress, len(PF)))
+        return Vn, F2, UV2, PV, PF, PUV
+
+    _BR = {}
+
+    def _back_r(u, th_deg):
+        """The scan's cleaned radius, smoothed (gaussian over a few rays round and along): the sheet's surface."""
+        if not _BR:
+            R = SCAN["R"].astype(float)
+            sig = SCAN_OVR["back_patch"].get("smooth", 3.0)
+            k = np.arange(-int(3 * sig), int(3 * sig) + 1)
+            g = np.exp(-0.5 * (k / sig) ** 2)
+            g /= g.sum()
+            Rt = sum(gi * np.roll(R, ki, 1) for gi, ki in zip(g, k))              # round (periodic)
+            Rp = np.pad(Rt, ((len(k) // 2, len(k) // 2), (0, 0)), mode="edge")
+            Ru = sum(gi * Rp[i:i + len(R)] for i, gi in enumerate(g))             # along
+            # inside the region: a membrane spanned from the clean skin round it (Laplace fill over u x theta), so
+            # no lump, step or refit seam of the old wing roots survives under the sheet
+            cfg = SCAN_OVR["back_patch"]
+            UU, TT = np.meshgrid(SCAN["us"], np.degrees(SCAN["ths"]), indexing="ij")
+            M = _region_w(UU.reshape(-1), TT.reshape(-1), cfg, grow=0.5).reshape(UU.shape) > 0
+            Rm = Ru.copy()
+            for _ in range(1500):
+                nb = 0.25 * (np.roll(Rm, 1, 1) + np.roll(Rm, -1, 1) + np.vstack([Rm[:1], Rm[:-1]]) + np.vstack([Rm[1:], Rm[-1:]]))
+                Rm[M] = nb[M]
+            _BR["R"] = Rm
+        us, nt = SCAN["us"], SCAN["R"].shape[1]
+        R = _BR["R"]
+        fu = float(np.clip(np.interp(u, us, np.arange(len(us))), 0, len(us) - 1.001))
+        i, a = int(fu), fu - int(fu)
+        ft = (math.radians(th_deg) % (2 * math.pi)) / (2 * math.pi) * nt
+        j, b = int(ft) % nt, ft - int(ft)
+        j1 = (j + 1) % nt
+        return (R[i, j] * (1 - b) + R[i, j1] * b) * (1 - a) + (R[i + 1, j] * (1 - b) + R[i + 1, j1] * b) * a
+
+    def _back_grid(cfg):
+        g0, g1 = cfg.get("u", (0.2, 0.66))
+        a0, a1 = cfg.get("deg", (22, 158))
+        e, ea = cfg.get("soft", 0.06), cfg.get("soft_deg", 12)
+        return (g0 - 0.5 * e, g1 + 0.5 * e), (a0 - 0.5 * ea, a1 + 0.5 * ea)
+
+    def paint_scan_back(w, h):
+        """The back sheet's cell: the scan's colour on its (u, theta) rays (scan.npz COLH), with the mantle colour
+        (overrides "mantle") over the region where the rays hit the old wing roots, and a soft feather texture."""
+        cfg = SCAN_OVR["back_patch"]
+        (gu0, gu1), (gt0, gt1) = _back_grid(cfg)
+        col = _srgb_to_lin(SCAN["COLH"].astype(float) / 255.0)
+        nu, nt = col.shape[:2]
+        uh = np.linspace(SCAN["us"][0], SCAN["us"][-1], nu)
+        yy, xx = np.mgrid[0:h, 0:w] + 0.5
+        U = gu0 + (yy / h - 0.01) / 0.98 * (gu1 - gu0)
+        T = gt0 + (xx / w - 0.01) / 0.98 * (gt1 - gt0)
+        fi = np.clip(np.interp(U, uh, np.arange(nu)), 0, nu - 1.001)
+        ft = (np.radians(T) % (2 * math.pi)) / (2 * math.pi) * nt
+        i0, a = fi.astype(int), (fi - fi.astype(int))[..., None]
+        j0, b = ft.astype(int) % nt, (ft - ft.astype(int))[..., None]
+        j1 = (j0 + 1) % nt
+        c = (col[i0, j0] * (1 - b) + col[i0, j1] * b) * (1 - a) + (col[i0 + 1, j0] * (1 - b) + col[i0 + 1, j1] * b) * a
+        m = SCAN_OVR.get("mantle")
+        if m:
+            wv = _region_w(U.reshape(-1), T.reshape(-1), cfg).reshape(h, w)
+            lum = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
+            core = wv > 0.6
+            tgt = _srgb_to_lin(np.array(m["colour"], float)) if m.get("colour") else np.median(c[core], 0)
+            lm = float(np.median(lum[core])) + 1e-4
+            new = tgt[None, None] * (1 + m.get("detail", 0.35) * (lum / lm - 1))[..., None]
+            c = c + (m.get("blend", 0.9) * wv)[..., None] * (new - c)
+        nz = C.tile_noise(max(w, h), 57, 3.0)[:h, :w]
+        c = c * (1 + 0.06 * nz)[..., None]
+        lum = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
+        return np.clip(c, 0, 1), np.ones((h, w)), 2.0 * lum, np.full((h, w), 0.55), np.zeros((h, w))
 
     def paint_scan_cell(w, h):
         im = bpy.data.images.load(os.path.join(C.ROOT, "blender", "birds", "scan_raw", SPECIES, "body_tex.png"))
@@ -1072,8 +1257,68 @@ if SCAN_S:
         im.pixels.foreach_get(px)
         c = px.reshape(h, w, 4)[..., :3].astype(float)
         c = _srgb_to_lin(c)
+        if SCAN_OVR.get("mantle"):
+            c = repaint_mantle(c, w, h, SCAN_OVR["mantle"])
         lum = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
         return np.clip(c, 0, 1), np.ones((h, w)), 2.0 * lum, np.full((h, w), 0.55), np.zeros((h, w))
+
+    def repaint_mantle(c, w, h, cfg):
+        """The back and the upper flanks over the wing roots (overrides.json "mantle"): where scan_prep cut the raised
+        wings off, hi3d's texture there is the wings' own undersides and roots (a pale block between the roots on a
+        gull, a grey streak above the folded wing). For a bird whose upperparts are one even colour, those texels go
+        to the mantle's median colour, keeping cfg["detail"] of their own light and dark (feather texture)."""
+        Vn, F, UV = _BODY["v0"], _BODY["f0"], _BODY["uv0"]
+        cf, cup, cu = _cl["cl_f"], _cl["cl_up"], _cl["cl_u"]
+        d2 = (Vn[:, None, 0] - cf[None]) ** 2 + (Vn[:, None, 1] - cup[None]) ** 2
+        k = np.argmin(d2, 1)
+        u = cu[k]
+        tf, tu = _cl["cl_tf"][k], _cl["cl_tu"][k]
+        n = np.hypot(tf, tu) + 1e-9
+        up = ((Vn[:, 0] - cf[k]) * -tu + (Vn[:, 1] - cup[k]) * tf) / n
+        th = np.degrees(np.arctan2(up, Vn[:, 2])) % 360
+        u0, u1 = cfg.get("u", (0.2, 0.66))
+        a0, a1 = cfg.get("deg", (22, 158))
+        e = cfg.get("soft", 0.06)
+        wv = (np.clip((u - u0) / e, 0, 1) * np.clip((u1 - u) / e, 0, 1) *
+              np.clip((th - a0) / 12, 0, 1) * np.clip((a1 - th) / 12, 0, 1))
+        m = np.zeros((h, w))
+        for fi in np.nonzero(wv[F].max(1) > 0)[0]:
+            t = UV[fi] * [w, h]
+            x0, y0 = np.floor(t.min(0)).astype(int)
+            x1, y1 = np.ceil(t.max(0)).astype(int)
+            x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, w - 1), min(y1, h - 1)
+            if x1 < x0 or y1 < y0:
+                continue
+            yy, xx = np.mgrid[y0:y1 + 1, x0:x1 + 1] + 0.5
+            (ax, ay), (bx, by), (qx, qy) = t
+            den = (by - qy) * (ax - qx) + (qx - bx) * (ay - qy)
+            if abs(den) < 1e-12:
+                continue
+            l1 = ((by - qy) * (xx - qx) + (qx - bx) * (yy - qy)) / den
+            l2 = ((qy - ay) * (xx - qx) + (ax - qx) * (yy - qy)) / den
+            l3 = 1 - l1 - l2
+            ins = (l1 >= -0.02) & (l2 >= -0.02) & (l3 >= -0.02)
+            val = l1 * wv[F[fi, 0]] + l2 * wv[F[fi, 1]] + l3 * wv[F[fi, 2]]
+            sub = m[y0:y1 + 1, x0:x1 + 1]
+            sub[ins] = np.maximum(sub[ins], np.clip(val[ins], 0, 1))
+        for _ in range(4):   # into the islands' padding, so mip levels show no old edge
+            g = m.copy()
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                g = np.maximum(g, np.roll(m, (dy, dx), (0, 1)))
+            m = g
+        core = m > 0.6
+        if core.sum() < 50:
+            return c
+        lum = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
+        tgt = np.array(cfg["colour"], float) if cfg.get("colour") else np.median(c[core], 0)
+        if cfg.get("colour"):
+            tgt = _srgb_to_lin(tgt)
+        lm = float(np.median(lum[core])) + 1e-4
+        det = cfg.get("detail", 0.35)
+        new = tgt[None, None] * (1 + det * (lum / lm - 1))[..., None]
+        k = cfg.get("blend", 0.9) * m[..., None]
+        print("SCAN", SPECIES, "mantle repainted: %d texels, colour" % int(core.sum()), np.round(tgt, 3))
+        return c + k * (new - c)
 
 
 # ---------------------------------------------------------------- wing photo atlas (scan rig)
@@ -1082,6 +1327,8 @@ if SCAN_S:
 # atlas cell, painted from the place it covers in the spread wing: template planform -> (xi, chord fraction between
 # the template's own edges) -> the same spot between the photographed wing's edges. Spread, the cards show the photo;
 # folded they stack as before. The right wing is the mirror (same cells).
+_OVR_PATH = os.path.join(C.ROOT, "blender", "birds", "scans", "overrides.json")
+SCAN_OVR = json.load(open(_OVR_PATH)).get(SPECIES, {}) if os.path.exists(_OVR_PATH) else {}
 WPH = {}
 WCARD, WCOUNT, WPT = {}, {}, {}
 if SCAN_S and os.path.exists(os.path.join(C.ROOT, "blender", "birds", "scan_raw", SPECIES, "wing.npz")) and os.environ.get("BIRD_WING_PHOTO", "1") == "1":
@@ -1119,12 +1366,10 @@ if SCAN_S and os.path.exists(os.path.join(C.ROOT, "blender", "birds", "scan_raw"
                 continue
             ms, ss = src.mean(0), src.std(0) + 1e-4
             mr, sr = ref.mean(0), ref.std(0) + 1e-4
-            k = float(os.environ.get("BIRD_WING_MATCH", 0.85))
+            k = float(os.environ.get("BIRD_WING_MATCH", SCAN_OVR.get("wing_match", {}).get(_side, 0.85)))
             WPH[_side + "_f"] = np.clip(img + k * (((img - ms) / ss * sr + mr) - img), 0, 1)
             print("SCAN", SPECIES, "wing photo", _side, "matched: mean", np.round(ms, 3), "->", np.round(mr, 3))
 WING_BONES = ("p", "s", "humerus.L", "forearm.L", "hand.L")
-_OVR_PATH = os.path.join(C.ROOT, "blender", "birds", "scans", "overrides.json")
-SCAN_OVR = json.load(open(_OVR_PATH)).get(SPECIES, {}) if os.path.exists(_OVR_PATH) else {}
 # "photo": every wing card from the scan's photo; "art" (default): flight feathers keep their painted field-guide
 # pattern (the photo mapping smears tip patterns: gull mirrors, magpie windows, finch bars), coverts from the photo
 WING_PAINT = os.environ.get("BIRD_WING_PAINT", SCAN_OVR.get("wing_paint", "art"))
@@ -1247,7 +1492,11 @@ def wing_photo_cell(key, w, h, c, a):
     # keep the painted feather's own light detail (rachis, vane edges) over the photo's colour
     lum = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
     ref = float(np.median(lum[a > 0.5])) if (a > 0.5).any() else float(lum.mean())
-    k = np.clip(lum / max(ref, 1e-4), 0.6, 1.5) ** 0.5
+    if kind in ("primary", "secondary", "tertial"):
+        k = np.clip(lum / max(ref, 1e-4), 0.6, 1.5) ** 0.5
+    else:
+        # coverts: the painted edge's light only faintly (spread, each row's pale scalloped tip read as a row of blocks)
+        k = np.clip(lum / max(ref, 1e-4), 0.75, 1.2) ** 0.2
     return np.clip(photo * k[..., None], 0, 1)
 
 
@@ -1753,7 +2002,7 @@ def card(sb, root, d, up, Lc, Wc, key, weights, segs=5, camber=0.0, flip=False, 
                     sb.f(idx, uv, mat)
     layer(cols, 0.0, False)
     if thick > 0:   # the under layer: the vane's middle (under a neighbour's overlapping edge there is one layer only)
-        layer((-0.6, -0.3, 0.0, 0.3, 0.6), thick, True)
+        layer((-0.6, 0.0, 0.6), thick, True)
 
 
 def warp_jac(p, e=1e-4):
@@ -1865,27 +2114,47 @@ SHINGLE = 0.0004   # coverts: the outer edge raised / inner edge lowered by this
 
 
 def lay_card(sb, field, r, d, up, off, L, Wc, key, weights, ck, gap, lod, segs=2, vane=None, below=False, floor=(-1e9, -1e9)):
-    """A covert on the height field `field`: root at r + off (x/z), straight, a gap above everything under its
-    footprint (below=True: under, the field holding depths). Returns its stamp (root, d, side, L, Wc, top(t))."""
+    """A covert on the height field `field`: root at r + off (x/z), a gap above everything under its footprint
+    (below=True: under, the field holding depths). Returns its stamp (root, d, side, L, Wc, top(t)).
+    It drapes: down from the root toward the row it covers (by at most ~14 deg, never rising), bowed over what lies
+    under its middle (h = a + b t + c (t - t^2)), so its tip comes down onto that row instead of standing over it on
+    a straight card: rows grade into each other instead of ending in a shadowed step (from above a stack of shelves
+    read as flat blocks)."""
     sg = -1.0 if below else 1.0
     base = r + V(off[0], 0, off[2])
     side = nrm(np.cross(d, V(0, 1, 0)))
     ts = np.linspace(0, 1, 6)
     hs = np.array([field.at(base, d, side, L, Wc * 0.5, t) for t in ts]) + gap
     ok = hs > -1e8
-    # a straight card over everything under it, its slope held to what a covert does (it lies on the wing: down to
-    # its tip by at most ~12 deg, never rising), so no row stands up off the wing where the field is empty
-    b_ = float(np.clip(hs[ok][-1] - hs[ok][0], -0.2 * L, 0.0)) if ok.sum() >= 2 else 0.0
-    a_ = max(float(np.max(hs[ok] - b_ * ts[ok])) if ok.any() else -1e9, sg * r[1] + gap, floor[0])
+    a0 = max(float(hs[0]) if ok[0] else -1e9, sg * r[1] + gap, floor[0])
+    if ok.sum() >= 2:
+        e = float(hs[ok][-1])
+        b_ = float(np.clip(e - a0, -0.25 * L, 0.0))
+    else:
+        b_ = 0.0
+    q = ts - ts * ts
+    inner = ok & (q > 1e-6)
+    c_ = float(np.clip(np.max((hs[inner] - (a0 + b_ * ts[inner])) / q[inner]), 0.0, 0.16 * L)) if inner.any() else 0.0
+    # (where the bow alone can't clear it, the whole card rises)
+    a_ = max(a0, float(np.max(hs[ok] - b_ * ts[ok] - c_ * q[ok])) if ok.any() else -1e9)
     root = V(base[0], sg * a_, base[2])
-    tipp = V(base[0] + d[0] * L, sg * (a_ + b_), base[2] + d[2] * L)
-    dd = nrm(tipp - root)
-    kw = dict(segs=segs, shingle=SHINGLE * ck)
+    dh = nrm(V(d[0], 0, d[2]))
+    kw = dict(segs=segs, shingle=SHINGLE * ck, lift=b_ + c_, camber=-c_)   # (h runs along up: a depth under the wing)
     if vane and lod < 3:
         kw.update(vane=vane, xcam=0.07, cols=(-1.0, -0.5, 0.0, 0.5, 1.0) if lod <= 1 else (-1.0, 0.0, 1.0))
-    card(sb, root, dd, up, float(np.linalg.norm(tipp - root)), Wc, key, weights, **kw)
+    card(sb, root, dh, up, L, Wc, key, weights, **kw)
     ridge = 0.00025 * (Wc / 0.01) ** 0.5 + SHINGLE * ck   # its ridge and the shingle's raised edge
-    return (base, d, side, L, Wc, lambda t, a_=a_, b_=b_: a_ + b_ * t + ridge), (a_, a_ + b_)  # floor: root only
+    return (base, d, side, L, Wc, lambda t, a_=a_, b_=b_, c_=c_: a_ + b_ * t + c_ * (t - t * t) + ridge), (a_, a_ + b_)  # floor: root only
+
+
+def covert_var(row, i, n, taper=True):
+    """Per-feather variation of a covert row (deterministic): length factor, slide along the feather (staggered tips:
+    neighbours alternate), yaw (deg). The row shortens toward the body (tertial coverts are short), so no row ends in
+    a square block."""
+    h1 = math.sin(i * 12.9898 + row * 78.233) * 43758.5453 % 1.0 * 2 - 1
+    h2 = math.sin(i * 39.3468 + row * 11.135) * 24634.6345 % 1.0 * 2 - 1
+    end = smooth(n - 4.5, n - 0.5, i) if taper else 0.0
+    return 1.0 + 0.07 * h1 - 0.22 * end, 0.06 * (1 if (i + row) % 2 else -1), 3.0 * h2
 
 
 def build_wing(sb, lod=0):
@@ -1939,24 +2208,24 @@ def build_wing(sb, lod=0):
         bot.stamp(r, s_dir(i), sides(s_dir(i), up), W["S_LEN"][i], cw * 0.8, lambda t, r=r, cw=cw: -(r[1] - under - FL_XCAM * cw * 0.5))
     rows = []   # per row: [(root, d, off, L, Wc, key, weights, kw)]
     gk = [(sroots[i], s_dir(i), V(0, 0, 0.003) * ck, 0.026 * ck * M["covert"], max(0.026 * 128 / 384 * 1.25 * ck, spacing(sroots, i) * 2.0),
-           cell("gcovert", tract("gcovert", i)), {f"s{i + 1}.L": 1}, dict(segs=fseg or 3, vane="gcovert" if lod < 3 else None)) for i in range(S_TOTAL)]
+           cell("gcovert", tract("gcovert", i), (i * 2 + i // 3) % 3), {f"s{i + 1}.L": 1}, dict(segs=fseg or 3, vane="gcovert" if lod < 3 else None)) for i in range(S_TOTAL)]
     if lod < 3:
         gk += [(proots[i], p_dir(i), V(0, 0, 0.002) * k - p_dir(i) * 0.002 * k, 0.022 * k * M["covert"],
-                max(0.022 * 128 / 320 * 1.2 * k, spacing(proots, i) * 2.0), cell("pcovert", tract("pcovert", i)), {f"p{i + 1}.L": 1},
+                max(0.022 * 128 / 320 * 1.2 * k, spacing(proots, i) * 2.0), cell("pcovert", tract("pcovert", i), i % 2), {f"p{i + 1}.L": 1},
                 dict(segs=3, vane="pcovert")) for i in range(P_N)]
     rows.append(gk)
     if lod <= 1:
         rows.append([(sroots[i], s_dir(i), V(0, 0, 0.0066) * ck, 0.016 * ck * M["covert"], max(0.0105 * ck, spacing(sroots, i) * 1.8),
-                      cell("contour", tract("mcovert", i), i % 2), {f"s{i + 1}.L": 1}, dict(segs=2)) for i in range(S_TOTAL)]
+                      cell("contour", tract("mcovert", i), (i * 2 + i // 3) % 3), {f"s{i + 1}.L": 1}, dict(segs=2)) for i in range(S_TOTAL)]
                     + [(proots[i], p_dir(i), V(0, 0, 0.004) * k - p_dir(i) * 0.003 * k, 0.011 * k, max(0.008 * k, spacing(proots, i) * 1.6),
                         cell("contour", tract("lcovert"), i % 2), {f"p{i + 1}.L": 1}, dict(segs=2)) for i in range(P_N)])
         for row in range(2):
             rows.append([(sroots[i], s_dir(i), V(0.001 * row, 0, 0.0102 + 0.0036 * row) * ck, (0.010 - 0.002 * row) * ck,
-                          max(0.0075 * ck, spacing(sroots, i) * 1.6), cell("contour", tract("lcovert", i), (i + row) % 2), {f"s{i + 1}.L": 1},
+                          max(0.0075 * ck, spacing(sroots, i) * 1.6), cell("contour", tract("lcovert", i), (i + 2 * row + i // 4) % 3), {f"s{i + 1}.L": 1},
                           dict(segs=2)) for i in range(S_TOTAL)])
     gap = 0.00045 * ck
 
-    def lay_row(row, field, upv, below):
+    def lay_row(row, field, upv, below, rid=0):
         """A row's cards in tiling order (outer to inner: secondaries s1 -> body, primaries p10 -> p1; under the wing the
         other way), each root never lower than the one before: with the shingle's tilt the inner card always lies on
         its outer neighbour. Stamped once the whole row is down (a row's cards lie side by side, not stacked)."""
@@ -1966,6 +2235,14 @@ def build_wing(sb, lod=0):
             groups.setdefault(name[0], []).append(item)
         stamps = []
         for g, items in groups.items():
+            # each feather a little different: length, staggered tips, a slight yaw (identical cards in a row read as one
+            # flat block from above)
+            vitems = []
+            for j, (rt, d, off, L, Wc, key, w, kw) in enumerate(items):
+                lf, sl, yaw = covert_var(rid, j, len(items), taper=(g == "s"))
+                d = ry(math.radians(yaw)) @ d
+                vitems.append((rt, d, off + d * (sl * L), L * lf, Wc, key, w, kw))
+            items = vitems
             if g == "p":
                 items = items[::-1]
             if below and os.environ.get("BIRD_UW_REV"):
@@ -1976,14 +2253,24 @@ def build_wing(sb, lod=0):
                 stamps.append(st_)
         for args in stamps:
             field.stamp(*args)
-    for row in rows:
-        lay_row(row, top, up, False)
+    for ri, row in enumerate(rows):
+        lay_row(row, top, up, False, rid=ri)
     if lod < 3:   # underwing coverts: the same, under the flight feathers (below their lower layer and drooping edges)
         uw = [(sroots[i], s_dir(i), V(0, 0, 0.001) * ck, 0.024 * ck, max(0.009 * ck, spacing(sroots, i) * 1.9), cell("underwing", tract("underwing", i)),
                {f"s{i + 1}.L": 1}) for i in range(S_TOTAL)]
         uw += [(proots[i], p_dir(i), V(0, 0, 0.001) * k, 0.02 * k, max(0.008 * k, spacing(proots, i) * 1.8), cell("underwing", tract("underwing")),
                 {f"p{i + 1}.L": 1}) for i in range(P_N)]
-        lay_row([u + (dict(segs=2),) for u in uw], bot, V(0, -1, 0), True)
+        lay_row([u + (dict(segs=2),) for u in uw], bot, V(0, -1, 0), True, rid=7)
+        if lod <= 1:   # marginal underwing coverts under the leading edge (the upper lesser coverts' shelf ahead of
+            # the arm showed its bare underside from below: a plank along the leading edge), under the arm too
+            for a, b_, ra in zip(chain[1:-2], chain[2:-1], rad[1:-2]):
+                sd = b_ - a
+                Ls = float(np.linalg.norm(sd))
+                rr = ra[0] * kr * 0.62
+                bot.stamp(a, nrm(sd), nrm(np.cross(nrm(sd), up)), Ls, rr * 2.2, lambda t, a=a, sd=sd, rr=rr: -((a + sd * t)[1] - rr * 1.15))
+            lay_row([(sroots[i], s_dir(i), V(0, 0, 0.0128) * ck, 0.0145 * ck, max(0.0085 * ck, spacing(sroots, i) * 1.7),
+                      cell("contour", tract("underwing", i), (i * 2 + i // 3) % 3), {f"s{i + 1}.L": 1}, dict(segs=2)) for i in range(S_TOTAL)],
+                    bot, V(0, -1, 0), True, rid=8)
     for j in range(3 if lod < 3 else 0):
         card(sb, W["WRIST"] + V(0.002 * j, 0.004 + 0.0009 * j, 0.004) * k, nrm(V(1, 0, 0.25 - 0.1 * j)), up, (0.016 - 0.002 * j) * k, 0.006 * k,
              cell("alula", tract("alula")), {"hand.L": 1}, segs=3, shingle=0.0003 * k)
@@ -2299,6 +2586,10 @@ def bake_mesh(sb, mats, name, skull=False):
                 uvl.data[li].uv = ATL.resolve(ATL.uv_rect("body", 0.5, 0.5))
     pa = me.attributes.new("lint_part", "INT", "FACE")   # removed before export
     pa.data.foreach_set("value", [f[3] for f in sb.faces])
+    # each vertex's builder index: separate() may delete a crowded card's vertices, and the skin weights below are
+    # looked up by it (by position in the mesh they slid onto the wrong bones: a tit's coverts flew off the folded wing)
+    ov = me.attributes.new("orig_v", "INT", "POINT")
+    ov.data.foreach_set("value", list(range(len(sb.verts))))
     if "--no-separate" not in FLAGS:
         import lint_bird
         tmp = bpy.data.objects.new(name + "_tmp", me)
@@ -2306,6 +2597,9 @@ def bake_mesh(sb, mats, name, skull=False):
         bpy.data.objects.remove(tmp)
     if me.validate(clean_customdata=False):
         print("WARNING validate changed", name)
+    src = np.empty(len(me.vertices), int)
+    me.attributes["orig_v"].data.foreach_get("value", src)
+    me.attributes.remove(me.attributes["orig_v"])
     me.update()
     if skull:
         print("SKULL faces", nskull)
@@ -2314,7 +2608,8 @@ def bake_mesh(sb, mats, name, skull=False):
     for m in mats:
         me.materials.append(m)
     groups = {n: ob.vertex_groups.new(name=n) for n in BONES}
-    for i, w in enumerate(sb.weights):
+    for i, j in enumerate(src):
+        w = sb.weights[j]
         tot = sum(w.values()) or 1.0
         for k, val in w.items():
             groups[k].add([i], val / tot, "REPLACE")
@@ -2378,6 +2673,274 @@ def two_bone(K, F, a, b, pole):
     return K + dn * x + pl * hgt
 
 
+# ---------------------------------------------------------------- feathers kept out of the body
+# A pose can swing a feather's card (with the coverts on its bone) into the body: the humerals and tertials into the
+# flank on a downstroke or a wide glide, the outer secondaries into the breast under a wing lifted for preening, the
+# tail into the rump. Every pose is checked against the body skin (bind space, carried rigidly by the body bone): a
+# feather bone whose vertices sit deeper than they did in the perched pose turns about its root, away from the skin,
+# just far enough (continuous in the pose, so clips stay smooth and loops closed).
+BODY_COL = {}
+_LEAF = __import__("re").compile(r"^(s\d+|p\d+|tf\.[LR])\.")
+
+
+def body_collide_setup(sb):
+    from mathutils.bvhtree import BVHTree
+    body_parts = {k for k, v in sb.names.items() if v in ("body", "scanbody")}
+    polys = [f[0] for f in sb.faces if f[3] in body_parts]
+    if not polys:
+        return
+    # the skin's own vertices, skinned like the mesh (linear blend), so the neck-weighted breast under a head turned
+    # back for sleeping or preening moves as it will in the engine
+    used = sorted({i for f in polys for i in f})
+    remap = {i: j for j, i in enumerate(used)}
+    bp = np.array([sb.verts[i] for i in used])
+    bones = sorted({k for i in used for k in sb.weights[i]})
+    W = np.zeros((len(used), len(bones)))
+    for j, i in enumerate(used):
+        w = sb.weights[i]
+        tot = sum(w.values()) or 1.0
+        for k, x in w.items():
+            W[j, bones.index(k)] = x / tot
+    lp = [tuple(remap[i] for i in f) for f in polys]
+    # the head and the neck may be among the feathers (preening, sleeping: the bill in the wing): a point whose
+    # nearest skin is theirs is never pushed (the anim check skips them the same way)
+    dom = [max(sb.weights[i], key=sb.weights[i].get) if sb.weights[i] else "" for i in used]
+    headish = {k for k, f in enumerate(lp) if sum(dom[i].startswith(("neck", "head", "jaw")) for i in f) * 2 > len(f)}
+    bvh = BVHTree.FromPolygons([mathutils.Vector(v) for v in bp], lp, all_triangles=False)
+    top = BONES["body"][0] + V(0, 1.0, 0)
+    hit = bvh.find_nearest(mathutils.Vector(top))
+    sign = 1.0 if (mathutils.Vector(top) - hit[0]).dot(hit[1]) > 0 else -1.0   # outward normals
+    part_of = {}
+    for f in sb.faces:
+        for i in f[0]:
+            part_of[i] = f[3]
+    by = {}
+    for i, (p, w) in enumerate(zip(sb.verts, sb.weights)):
+        if not w or part_of.get(i) in body_parts:
+            continue
+        b = max(w, key=w.get)
+        if _LEAF.match(b + "."):
+            by.setdefault(b, []).append(p)
+    samples = {}
+    for b, pts in by.items():
+        pts = np.array(pts)
+        k = max(1, len(pts) // int(os.environ.get("BB_COL_N", 160)))
+        samples[b] = pts[::k]
+    BODY_COL.update(bp=bp, bones=bones, W=W, polys=lp, sign=sign, samples=samples, tol=0.0004 / S, on=False, headish=headish)
+    R, H, _, _ = solve_pose(PERCH)
+    _skin(R, H)
+    BODY_COL["allowed"] = {b: np.maximum(_depths(R, H, b, pts)[0], 0.0) for b, pts in samples.items()}
+    BODY_COL["on"] = True
+
+
+def _skin(R, H):
+    """The body skin in this pose (linear blend skinning in template space) as a BVH."""
+    from mathutils.bvhtree import BVHTree
+    bp, W = BODY_COL["bp"], BODY_COL["W"]
+    out = np.zeros_like(bp)
+    for j, b in enumerate(BODY_COL["bones"]):
+        w = W[:, j]
+        if not w.any():
+            continue
+        bb = b if b in R else "body"
+        out += w[:, None] * (H[bb] + (bp - BONES[bb][0]) @ R[bb].T)
+    BODY_COL["bvh"] = BVHTree.FromPolygons([mathutils.Vector(v) for v in out], BODY_COL["polys"], all_triangles=False)
+
+
+_UP = mathutils.Vector((0, 1, 0))   # template up
+
+
+def _odd(bvh, p, d):
+    n, o = 0, p.copy()
+    for _ in range(12):
+        hit = bvh.ray_cast(o, d)
+        if hit[0] is None:
+            break
+        n += 1
+        o = hit[0] + d * 1e-6
+    return n % 2 == 1
+
+
+def _depths(R, H, b, pts):
+    """Depth of the bone's sample points under the posed body skin (template units, + inside), the outward normals
+    and the posed points."""
+    bvh, sg = BODY_COL["bvh"], BODY_COL["sign"]
+    posed = H[b] + (pts - BONES[b][0]) @ R[b].T
+    dep = np.empty(len(pts))
+    nor = np.zeros((len(pts), 3))
+    for j, x in enumerate(posed):
+        hit = bvh.find_nearest(mathutils.Vector(x))
+        if hit[0] is None:
+            dep[j] = -1.0
+            continue
+        n = np.array(hit[1]) * sg
+        if BODY_COL.get("skip_head") and hit[2] in BODY_COL["headish"]:
+            dep[j] = -hit[3]
+            nor[j] = n
+            continue
+        out_n = np.dot(x - np.array(hit[0]), n) > 0
+        if out_n and hit[3] > BODY_COL["tol"] * 4:   # clearly outside by the nearest face: no rays
+            dep[j] = -hit[3]
+            nor[j] = n
+            continue
+        xv = mathutils.Vector(x)
+        # inside: an odd number of skin crossings straight up and straight down (the anim check's test; the nearest
+        # face's normal misjudges points by a crease)
+        ins = _odd(bvh, xv, _UP) and _odd(bvh, xv, -_UP)
+        dep[j] = hit[3] if ins else -hit[3]
+        nor[j] = n if np.dot(x - np.array(hit[0]), n) * (1 if not ins else -1) >= 0 else -n
+    return dep, nor, posed
+
+
+def _subtree(root):
+    out = {root}
+    grow = True
+    while grow:
+        grow = False
+        for b, (_, _, par) in BONES.items():
+            if par in out and b not in out:
+                out.add(b)
+                grow = True
+    return out
+
+
+def _bisect(apply, metric, hi, tol, steps=9):
+    """The smallest amount in [0, hi] whose metric is <= tol (apply(amount) poses it); continuous in the pose, so a
+    clip that runs into the body comes out of it smoothly instead of flicking between fixes."""
+    if metric(apply(hi)) > tol:   # can't clear it within hi: all of hi (hi itself follows the need, so no jumps)
+        return hi
+    lo = 0.0
+    for _ in range(steps):
+        mid = 0.5 * (lo + hi)
+        if metric(apply(mid)) <= tol:
+            hi = mid
+        else:
+            lo = mid
+    apply(hi)
+    return hi
+
+
+COLLIDE_CLIPS = ("Takeoff", "Flap", "Glide", "Bound", "Land", "Sleep")   # (Preen: the bill working through the wing
+# made every fix a jolt of the wrist feathers; left as it was)
+
+
+def body_collide(R, H, D, P=None):
+    """Two passes, each a single continuous amount along a direction that is itself a weighted mean (no jumps when
+    another point becomes the deepest): 1) the whole wing shifted off the skin along the pressed-in points' normals
+    (or the tail turned up about its base) for points near the feather roots; 2) each feather turned about its root,
+    away from the skin, for what lies further out."""
+    if not BODY_COL.get("on"):
+        return
+    # where wings and tertials swing against the body (flight), and sleep, which presses a folded wing into it;
+    # on the ground the fixes cost more in jolts (a breath or a step toggling them) than the few mm they save
+    clip_ = BODY_COL.get("key", ("", -1))[0]
+    if clip_ not in COLLIDE_CLIPS:
+        return
+    BODY_COL["skip_head"] = clip_ == "Preen"   # the bill is meant to be in the wing
+    BODY_COL["P"] = P or {}
+    _skin(R, H)
+    tol = BODY_COL["tol"]
+    samples, allowed_all = BODY_COL["samples"], BODY_COL["allowed"]
+    if "groups" not in BODY_COL:
+        BODY_COL["groups"] = []
+        # (not the tail: its central feathers sit between the tail coverts in the rump, and every attempt to keep them
+        # out flicked them from frame to frame; a few mm of tail root in the rump is hidden by the coverts)
+        for root in ("humerus.L", "humerus.R"):
+            sub = _subtree(root)
+            BODY_COL["groups"].append((root, sub, [b for b in samples if b in sub]))
+    blen = {b: np.linalg.norm(BONES[b][1] - BONES[b][0]) for b in samples}
+    near = {b: np.linalg.norm(samples[b] - BONES[b][0], axis=1) <= 0.25 * blen[b] for b in samples}
+    BODY_COL["h_rest"] = {r: H[r].copy() for r, _s, _l in BODY_COL["groups"]}
+    for root, sub, leaves in BODY_COL["groups"] * 3:   # (three rounds: the direction is found again each time)
+        if not leaves:
+            continue
+        got = [(b, *_depths(R, H, b, samples[b])) for b in leaves]
+        acc, lev, wsum, m0 = np.zeros(3), np.zeros(3), 0.0, -1.0
+        for b, dep, nor, posed in got:
+            e = np.where(near[b], dep - allowed_all[b], -1.0)
+            m0 = max(m0, float(e.max()))
+            w_ = np.clip(e - tol * 0.5, 0.0, None)
+            acc += (w_[:, None] * nor).sum(axis=0)
+            lev += (w_[:, None] * (posed - H[root])).sum(axis=0)
+            wsum += float(w_.sum())
+        if m0 <= tol or wsum <= 0 or np.linalg.norm(acc) < 1e-12:
+            continue
+        dirn = nrm(acc)
+        old = {x: (R[x].copy(), H[x].copy()) for x in sub}
+        o = H[root].copy()
+        if root == "tail":
+            ax = np.cross(lev / wsum, dirn)
+            if np.linalg.norm(ax) < 1e-9:
+                continue
+
+            def apply(a, ax=ax):
+                Q = rot_axis(ax, a)
+                for x in sub:
+                    R[x] = Q @ old[x][0]
+                    H[x] = o + Q @ (old[x][1] - o)
+                return a
+            hi = 0.5
+        else:
+            def apply(a):
+                for x in sub:
+                    R[x], H[x] = old[x][0], old[x][1] + dirn * a
+                return a
+            # (at most 4% of the bird's length in all: further off, a wing held away from the body reads worse than
+            # a wrist sunk in the fluffed breast)
+            hi = min(m0 * 3.0 + tol, max(0.0, 0.04 * SP["lengthCm"] / 100 / S - float(np.linalg.norm(H[root] - BODY_COL["h_rest"][root]))))
+
+        # only what is near trouble now can be in trouble after a move this small
+        cand = {}
+        for b, dep, _n, _p in got:
+            e = dep - allowed_all[b]
+            keep = near[b] & (e > (-(hi + 4 * tol) if root != "tail" else -1e9))
+            if keep.any():
+                cand[b] = keep
+
+        def metric(_):
+            return max(float(np.max(_depths(R, H, bb, samples[bb][k])[0] - allowed_all[bb][k])) for bb, k in cand.items())
+        _bisect(apply, metric, hi, tol)
+        for x in sub:
+            h0 = BONES[x][0]
+            D[x] = lambda p, Rw=R[x], head=H[x], h0=h0: head + Rw @ (np.asarray(p) - h0)
+    for b, pts in list(samples.items()) * 2:   # (twice: the axis found again)
+        if b not in R or b.startswith("tf."):
+            continue
+        allowed = allowed_all[b]
+        far = ~near[b]
+        if not far.any():
+            continue
+        dep, nor, posed = _depths(R, H, b, pts)
+        ex = np.where(far, dep - allowed, -1.0)
+        if ex.max() <= tol:
+            continue
+        w_ = np.clip(ex - tol * 0.5, 0.0, None)[:, None]
+        ax = (w_ * np.cross(posed - H[b], nor)).sum(axis=0)
+        if np.linalg.norm(ax) < 1e-12:
+            continue
+        R0 = R[b].copy()
+        # the most it may turn: what the deepest point needs, twice over (grows with the need: continuous)
+        k = int(np.argmax(ex))
+        hi = min(0.6, 2.0 * math.asin(min(1.0, (ex[k] + tol) / max(np.linalg.norm(posed[k] - H[b]), 1e-6))))
+
+        def apply(a, ax=ax, R0=R0, b=b):
+            R[b] = rot_axis(ax, a) @ R0
+            return a
+
+        def metric(_, b=b, pts=pts, far=far, allowed=allowed):
+            return float(np.max(np.where(far, _depths(R, H, b, pts)[0] - allowed, -1.0)))
+        _bisect(apply, metric, hi, tol)
+        h0 = BONES[b][0]
+        D[b] = lambda p, Rw=R[b], head=H[b], h0=h0: head + Rw @ (np.asarray(p) - h0)
+
+
+SWAGGER = SPECIES in ("Rook", "HoodedCrow", "CarrionCrow", "Jackdaw", "Raven")   # walking corvids
+
+# how far the outer primaries part when spread (slots): the emargination of the species' primaries; a heron's rounded
+# hand is slotted without a deep notch
+SLOT = max(M.get("feather_shapes", {}).get("primary", {}).get("emarg", 0.0), {"GreyHeron": 0.3}.get(SPECIES, 0.0))
+
+
 def solve_pose(P):
     R, H, D = {}, {}, {}
 
@@ -2428,45 +2991,78 @@ def solve_pose(P):
                 Rl = G @ Ghand @ frame_map(d0, u0, d1, u1)
                 if b.startswith("p") and P.get("fingers", 0.0):  # spread the primaries (soaring "fingers")
                     i = int(b[1:]) - 1
-                    Rl = Rl @ ry(math.radians(P["fingers"] * (i - (P_N - 1) * 0.6) * 1.2 * (1 - f)))
+                    # slotted hands (emarginated outer primaries): the outer few part further, so their narrowed tips
+                    # stand apart as separate fingers with sky between them
+                    slot = SLOT * 7.0 * max(0, i - (P_N - 6))
+                    Rl = Rl @ ry(math.radians(P["fingers"] * ((i - (P_N - 1) * 0.6) * 1.2 + slot) * (1 - f)))
             Rl = Mx @ Rl @ Mx
             deform(f"{b}.{side}", Rb @ Rl)
-    perch = P.get("perch", 1.0)
+    perch = min(1.0, max(0.0, P.get("perch", 1.0)))
     tuck = P.get("tuck", 0.0)
     reach = math.radians(P.get("reach", 0.0))
+
+    def rest_off(b, par):
+        return BONES[b][0] - BONES[par][0]
+
+    def legs_stand(side, Rth, knee):
+        """Feet on the ground (IK): (rotation, head) per leg bone."""
+        hip, k0, a0, f0 = LEG[side]
+        a_len, b_len = np.linalg.norm(a0 - k0), np.linalg.norm(f0 - a0)
+        step = P.get(f"step{side}", 0.0)        # foot forward (+) / back (-), template m
+        raise_ = P.get(f"raise{side}", 0.0)     # foot lift
+        foot = f0 + V(0, raise_, step) + V(0, 0, P.get("feetfwd", 0.0))
+        ankle = two_bone(knee, foot, a_len, b_len, Rb @ V(0, -0.2, -1))
+        foot = ankle + nrm(foot - ankle) * b_len   # out of reach (the body sprung up): the leg hangs straight toward it
+        out = {f"shin.{side}": (rot_between(BONES[f"shin.{side}"][1] - BONES[f"shin.{side}"][0], ankle - knee), knee),
+               f"tarsus.{side}": (rot_between(BONES[f"tarsus.{side}"][1] - BONES[f"tarsus.{side}"][0], foot - ankle), ankle)}
+        curl = math.radians(P.get(f"curl{side}", 0.0))
+        out[f"toes.{side}"] = (rx(curl) @ rx(math.radians(P.get("toepitch", 0.0))), foot)
+        out[f"hallux.{side}"] = (rx(-curl * 0.5), foot)
+        return out
+
+    def legs_fly(side, Rth, knee):
+        # songbirds fold the feet forward under the belly; long-legged birds (fly_trail) stretch them back past the tail
+        trail = M["fly_trail"] * tuck
+        Rsh = Rb @ nose_up(-30 * tuck * (1 - trail) - 80 * trail)
+        ank = knee + Rsh @ rest_off(f"tarsus.{side}", f"shin.{side}")
+        Rtar = Rb @ rx(math.radians(-66 * tuck * (1 - trail) + 92 * trail) + reach)
+        ft = ank + Rtar @ rest_off(f"toes.{side}", f"tarsus.{side}")
+        # raptors (fly_clench) close the feet into a fist under the tail coverts instead of a heron's straight toes
+        clench = M.get("fly_clench", 0.0) * tuck
+        curl = math.radians(P.get(f"curl{side}", 0.0))
+        return {f"shin.{side}": (Rsh, knee), f"tarsus.{side}": (Rtar, ank),
+                f"toes.{side}": (Rtar @ rx(math.radians(70 * tuck * (1 - trail) + 88 * trail + 75 * clench) + curl), ft),
+                f"hallux.{side}": (Rtar @ rx(math.radians(-40 * tuck * (1 - trail) - 122 * trail + 30 * clench) - curl * 0.5), ft)}
+
+    def qblend(Ra, Rb_, t):
+        qa = mathutils.Matrix(Ra.tolist()).to_quaternion()
+        qb = mathutils.Matrix(Rb_.tolist()).to_quaternion()
+        return np.array(qa.slerp(qb, t).to_matrix())
+
     for side, sx in (("L", 1), ("R", -1)):
         deform(f"thigh.{side}", Rb @ nose_up(-25 * tuck))
         knee = H[f"thigh.{side}"] + R[f"thigh.{side}"] @ (BONES[f"shin.{side}"][0] - BONES[f"thigh.{side}"][0])
-        hip, k0, a0, f0 = LEG[side]
-        a_len, b_len = np.linalg.norm(a0 - k0), np.linalg.norm(f0 - a0)
-        crouch = P.get("crouch", 0.0)
-        if perch > 0.5:
-            step = P.get(f"step{side}", 0.0)        # foot forward (+) / back (-), template m
-            raise_ = P.get(f"raise{side}", 0.0)     # foot lift
-            foot = f0 + V(0, raise_, step) + V(0, 0, P.get("feetfwd", 0.0))
-            ankle = two_bone(knee, foot, a_len, b_len, Rb @ V(0, -0.2, -1))
-            if crouch:
-                ankle = two_bone(knee, foot, a_len, b_len * 1.0, Rb @ V(0, -0.2, -1))
-            d_rest = BONES[f"shin.{side}"][1] - BONES[f"shin.{side}"][0]
-            deform(f"shin.{side}", rot_between(d_rest, ankle - knee), head=knee)
-            t_rest = BONES[f"tarsus.{side}"][1] - BONES[f"tarsus.{side}"][0]
-            deform(f"tarsus.{side}", rot_between(t_rest, foot - ankle), head=ankle)
-            curl = math.radians(P.get(f"curl{side}", 0.0))
-            deform(f"toes.{side}", rx(curl) @ rx(math.radians(P.get("toepitch", 0.0))), head=foot)
-            deform(f"hallux.{side}", rx(-curl * 0.5), head=foot)
-        else:
-            # songbirds fold the feet forward under the belly; long-legged birds (fly_trail) stretch them back past the tail
-            trail = M["fly_trail"] * tuck
-            deform(f"shin.{side}", Rb @ nose_up(-30 * tuck * (1 - trail) - 80 * trail), head=knee)
-            Rtar = Rb @ rx(math.radians(-66 * tuck * (1 - trail) + 92 * trail) + reach)
-            deform(f"tarsus.{side}", Rtar)
-            # raptors (fly_clench) close the feet into a fist under the tail coverts instead of a heron's straight toes
-            clench = M.get("fly_clench", 0.0) * tuck
-            deform(f"toes.{side}", Rtar @ rx(math.radians(70 * tuck * (1 - trail) + 88 * trail + 75 * clench)))
-            deform(f"hallux.{side}", Rtar @ rx(math.radians(-40 * tuck * (1 - trail) - 122 * trail + 30 * clench)))
+        # standing and flying legs blend (a hard switch at perch 0.5 was a one-frame pop in Hop, Takeoff and Land)
+        st = legs_stand(side, None, knee) if perch > 0.0 else None
+        fl = legs_fly(side, None, knee) if perch < 1.0 else None
+        w = ease(perch)
+        for bn in (f"shin.{side}", f"tarsus.{side}", f"toes.{side}", f"hallux.{side}"):
+            if st is None:
+                Rr, hh = fl[bn]
+            elif fl is None:
+                Rr, hh = st[bn]
+            else:
+                Rr, hh = qblend(fl[bn][0], st[bn][0], w), fl[bn][1] * (1 - w) + st[bn][1] * w
+            deform(bn, Rr, head=hh)
+        if st is not None and fl is not None:   # keep the toes on the blended tarsus' end
+            th, tR = H[f"tarsus.{side}"], R[f"tarsus.{side}"]
+            tip = th + tR @ (BONES[f"tarsus.{side}"][1] - BONES[f"tarsus.{side}"][0])
+            for bn in (f"toes.{side}", f"hallux.{side}"):
+                deform(bn, R[bn], head=tip)
     for side in ("L", "R"):
         deform(f"toetip.{side}", R[f"toes.{side}"])
         deform(f"halluxtip.{side}", R[f"hallux.{side}"])
+    body_collide(R, H, D, P)   # (last: the skin under the feathers follows the legs too)
     return R, H, P.get("breath", 0.0), P.get("fluffup", 0.0)
 
 
@@ -2513,33 +3109,82 @@ def ease(t):
 
 PERCH = dict(lift=-M["perch_low"], tailroof=1.0, pitch=M["perch_pitch"], neck=M["perch_neck"], neck_s=M["neck_s"], head=M["perch_head"], fold=1.0, perch=1.0, tailpitch=M["perch_tail"], tailspread=0.0)
 # (herons fly with the neck drawn back into an S: fly_neck / fly_neck_s / fly_head, legs trailing: fly_trail)
-FLIGHT = dict(pitch=0, neck=M["fly_neck"], neck_s=M["neck_s"] if M["fly_neck_s"] is None else M["fly_neck_s"], head=M["fly_head"], fold=0.0, perch=0.0, tuck=1.0, tailpitch=0, tailspread=0.0)
+# long-necked birds that don't fold it (swan, cormorant) fly with the neck stretched straight out ahead
+FLY_NECK_S = M["fly_neck_s"] if M["fly_neck_s"] is not None else (0.0 if M["neck"] >= 3.0 else M["neck_s"])
+FLIGHT = dict(pitch=0, neck=M["fly_neck"], neck_s=FLY_NECK_S, head=M["fly_head"], fold=0.0, perch=0.0, tuck=1.0, tailpitch=0, tailspread=0.0)
 FS = SP["flight"]
 FLAP = {  # amplitude (deg), offset, upstroke fold, hand flick
     "Flapping": (52, -8, 0.38, -14), "Bounding": (62, -4, 0.55, -22), "Undulating": (54, -6, 0.42, -16),
     "Clapping": (64, 2, 0.30, -10), "Soaring": (40, -6, 0.32, -10), "Flicker": (34, -10, 0.18, -26),
 }[FS]
+TWO_PI = 2 * math.pi
+SIZE = SP["lengthCm"]
+# how fast the head jumps from one look to the next (s): a tit's saccade is a blink, a heron's a slow turn
+SACCADE = 0.035 if SIZE < 20 else (0.06 if SIZE < 35 else (0.10 if SIZE < 65 else 0.16))
+BREATH_HZ = 2.2 if SIZE < 20 else (1.4 if SIZE < 35 else (0.9 if SIZE < 65 else 0.55))
+
+
+def wave(t, k, ph=0.0):
+    """A loop-safe sine: k whole cycles over the clip."""
+    return math.sin(TWO_PI * (k * t + ph))
+
+
+def cycles(hz, seconds):
+    """Whole cycles of a rate over a loop (at least one), so the loop closes."""
+    return max(1, int(round(hz * seconds)))
 
 
 def flap_pose(ph):
+    """One wingbeat, phase 0 = wings at the top. Downstroke 0..0.5: the arm sweeps forward and down, the wing pronated
+    (leading edge down), fully spread; upstroke 0.5..1: the wrist flexes, the hand sweeps back and the primaries part
+    (they let the air through), the arm swings back: the tip draws a figure-eight seen from the side. The body rises on
+    the downstroke and sinks on the upstroke (counter to the wings); the head is held steady against it."""
     amp, off, upf, flick = FLAP
-    c = math.cos(2 * math.pi * ph)
+    f = TWO_PI * ph
+    c = math.cos(f)
     p = dict(FLIGHT)
     p["elev"] = amp * c + off
-    p["sweep"] = 6 * math.sin(2 * math.pi * ph) + M["glide_sweep"] * 0.3
-    p["twist"] = -10 * math.sin(2 * math.pi * ph)
-    up_t = 0.0 if ph < 0.55 else math.sin(math.pi * (ph - 0.55) / 0.45)
+    p["sweep"] = -9 * math.sin(f) + 4 * math.sin(2 * f) + M["glide_sweep"] * 0.3
+    p["twist"] = 12 * math.sin(f)
+    up_t = 0.0 if ph < 0.5 else math.sin(math.pi * (ph - 0.5) / 0.5) ** 1.5
     p["fold"] = upf * up_t
     p["handtwist"] = flick * up_t
-    p["lift"] = -0.0025 * math.sin(2 * math.pi * ph)
-    p["tailspread"] = 0.5
+    p["handsweep"] = 22 * up_t * (upf / 0.4)
+    p["handelev"] = -6 * math.sin(f)              # the hand lags the arm: bent up on the downstroke, down on the upstroke
+    p["fingers"] = M["fingers"] + 1.6 * up_t
+    bob = 0.0028
+    p["lift"] = -bob * c
+    p["pitch"] = FLIGHT["pitch"] + 2.0 * math.sin(f)
+    p["headup"] = bob * 0.7 * c                   # the head stays level while the body bobs
+    p["head"] = FLIGHT["head"] - 2.0 * math.sin(f)
+    p["tailspread"] = 0.55 + 0.2 * c
+    p["tailpitch"] = 3 * math.sin(f)
     return p
 
 
+GLIDE_S = 2.0
+
+
 def glide_pose(t):
-    g = dict(FLIGHT, elev=M["glide_elev"] + 2.0 * math.sin(2 * math.pi * t), sweep=M["glide_sweep"], handsweep=M["glide_hand"], twist=-2,
-             tailspread=0.9 if FS not in ("Flicker",) else 0.3, roll=2.5 * math.sin(2 * math.pi * t), head=FLIGHT["head"] + 1.5 * math.sin(2 * math.pi * t),
-             fingers=M["fingers"], handelev=M["glide_handelev"])
+    """Gliding is never still: the wings trim one against the other (the bird rolls a little), the hands flex, the tail
+    twists and fans, the head looks about. Every term is whole cycles over the 2 s loop; t = 0 is the plain glide."""
+    base = dict(FLIGHT, elev=M["glide_elev"], sweep=M["glide_sweep"], handsweep=M["glide_hand"], twist=-2,
+                tailspread=0.9 if FS not in ("Flicker",) else 0.3, fingers=M["fingers"], handelev=M["glide_handelev"])
+    g = dict(base)
+    trim = 1.8 * wave(t, 1) + 0.9 * wave(t, 3, 0.15)
+    g["elevL"] = base["elev"] + 1.5 * wave(t, 2) + trim
+    g["elevR"] = base["elev"] + 1.5 * wave(t, 2) - trim
+    g["roll"] = 2.5 * wave(t, 1)
+    g["sweep"] = base["sweep"] + 1.5 * wave(t, 2, 0.3)
+    g["handelev"] = base["handelev"] + 1.5 * wave(t, 3)
+    g["twist"] = -2 + 1.0 * wave(t, 2, 0.6)
+    g["tailyaw"] = 3.0 * wave(t, 1, 0.25)
+    g["tailspread"] = base["tailspread"] * (1 + 0.12 * wave(t, 2, 0.5))
+    g["tailpitch"] = 2.0 * wave(t, 3, 0.4)
+    g["yaw"] = 8 * wave(t, 1, 0.1) * abs(wave(t, 1, 0.1))
+    g["head"] = FLIGHT["head"] + 1.5 * wave(t, 2)
+    g["pitch"] = FLIGHT["pitch"] + 1.0 * wave(t, 1, 0.5)
+    # t = 0 must be the plain glide pose (Land starts there, Unreal reads its legs at 0)
     return g
 
 
@@ -2550,7 +3195,9 @@ def make_action(arm, name, keys):
     arm.animation_data.action = act
     prev = {}
     for fr, P in keys:
+        BODY_COL["key"] = (name, fr)
         apply_pose(arm, P, fr, prev)
+    BODY_COL["key"] = ("", -1)
     try:
         for layer in act.layers:
             for strip in layer.strips:
@@ -2582,182 +3229,374 @@ def keyed(track, t):
     return track[-1][1]
 
 
+def saccades(holds, t, seconds, dur=None):
+    """Hold-and-jump track: [(t_start, value), ...] (t_start 0..1 ascending, the first at 0); each new value is reached
+    in `dur` seconds (default: the species' saccade) and held. Loops: the value before t's first jump is the last one."""
+    dur = (dur or SACCADE) / seconds
+    v = holds[-1][1]
+    for i, (ts, val) in enumerate(holds):
+        prev = holds[i - 1][1] if i else holds[-1][1]
+        if t >= ts:
+            v = prev + (val - prev) * ease((t - ts) / dur)
+    return v
+
+
+def breath(t, seconds, amt=0.02):
+    return amt * wave(t, cycles(BREATH_HZ, seconds))
+
+
 def build_actions(arm):
     acts = []
-    gait = SP["gait"]
-    # Idle: 4 s loop: breathing, small head turns (one eye then the other), a tail flick
-    yaw = [(0, 0), (0.15, 0), (0.22, 30), (0.42, 30), (0.48, -10), (0.62, -10), (0.68, -35), (0.85, -35), (0.93, 0), (1, 0)]
+    small = SIZE < 22
+    big = SIZE > 60
+
+    # Idle: 4 s loop. Breathing at the species' rate, the head in saccades (one eye, then the other; a small bird's
+    # jumps are quick and many, a big bird's few and slow), a tail flick, a wing settled into place, the weight shifting
+    # from foot to foot. Frame 0 is the plain perched pose (Unreal folds the wings to it).
+    if small:
+        yaw = [(0, 0), (0.08, 28), (0.2, -12), (0.31, 34), (0.38, 10), (0.5, -30), (0.62, -8), (0.7, 22), (0.84, -20), (0.93, 0)]
+        tilt = [(0, 0), (0.08, 14), (0.2, -6), (0.31, -12), (0.38, 6), (0.5, 12), (0.62, 0), (0.7, -10), (0.84, 8), (0.93, 0)]
+    elif big:
+        yaw = [(0, 0), (0.2, 22), (0.45, -16), (0.7, 0), (0.85, 8), (0.95, 0)]
+        tilt = [(0, 0), (0.2, 6), (0.45, -5), (0.7, 0), (0.85, 0), (0.95, 0)]
+    else:
+        yaw = [(0, 0), (0.12, 30), (0.3, 8), (0.42, -26), (0.6, -36), (0.72, 0), (0.82, 18), (0.93, 0)]
+        tilt = [(0, 0), (0.12, 12), (0.3, 0), (0.42, -10), (0.6, 14), (0.72, 0), (0.82, -6), (0.93, 0)]
+    neck_t = [(0, 0), (0.3, 3), (0.62, -2), (0.93, 0)]
+
+    def pumped(fn, seconds):
+        """A wagtail pumps its tail whatever else it does: down-flicks at ~1.6 Hz, the body nodding a little against
+        them (whole pumps over the clip, zero at both ends: loops close, one-shots start and end on their pose)."""
+        if not M["tail_wag"]:
+            return fn
+        n = cycles(1.6, seconds)
+
+        def f(t):
+            p = fn(t)
+            pump = max(0.0, math.sin(TWO_PI * n * t)) ** 1.5
+            p["tailpitch"] = p.get("tailpitch", 0.0) + 15 * pump
+            p["pitch"] = p.get("pitch", 0.0) - 1.5 * pump
+            return p
+        return f
 
     def idle(t):
         p = dict(PERCH)
-        p["breath"] = 0.02 * math.sin(2 * math.pi * t * 7)
-        p["yaw"] = keyed(yaw, t)
-        p["tilt"] = 0.3 * p["yaw"]
-        p["head"] = PERCH["head"] + 3 * math.sin(2 * math.pi * t * 2)
-        flick = math.exp(-((t - 0.72) / 0.02) ** 2) * M["tail_flick"]
-        p["tailpitch"] = PERCH["tailpitch"] + 18 * flick
+        p["breath"] = breath(t, 4.0)
+        p["yaw"] = saccades(yaw, t, 4.0)
+        p["tilt"] = saccades(tilt, t, 4.0)
+        p["neck"] = PERCH["neck"] + saccades(neck_t, t, 4.0)
+        p["head"] = PERCH["head"] + 1.5 * wave(t, 2)
+        flick = math.exp(-((t - 0.76) / 0.018) ** 2) * M["tail_flick"]
+        p["tailpitch"] = PERCH["tailpitch"] + 16 * flick - 4 * math.exp(-((t - 0.73) / 0.02) ** 2) * M["tail_flick"]
+        p["tailspread"] = 0.25 * flick
         if M["tail_wag"]:  # wagtail: the tail pumps all the time
-            p["tailpitch"] = PERCH["tailpitch"] + 14 * max(0, math.sin(2 * math.pi * t * 6))
-        p["fold"] = 1.0 - 0.05 * flick
+            p["tailpitch"] = PERCH["tailpitch"] + 14 * max(0, math.sin(TWO_PI * t * 6))
+        # the wing settled: lifted off the flank a hair and pressed back (the right one, the left later)
+        sh = math.exp(-((t - 0.55) / 0.025) ** 2)
+        sh2 = math.exp(-((t - 0.22) / 0.025) ** 2) * 0.6
+        p["foldR"] = 1.0 - 0.06 * sh - 0.03 * flick
+        p["foldL"] = 1.0 - 0.06 * sh2 - 0.03 * flick
+        p["elevR"] = 3 * sh
+        p["elevL"] = 3 * sh2
+        # weight from foot to foot, slow
+        p["roll"] = 1.5 * wave(t, 1, 0.25) - 1.5 * wave(0, 1, 0.25)
+        p["lift"] = PERCH["lift"] - 0.0004 * (1 - math.cos(TWO_PI * t))
+        p["fluffup"] = 0.006 * (1 - math.cos(TWO_PI * 2 * t))
         return p
     acts.append(clip(arm, "Idle", 4.0, idle))
 
-    # Look: quick head jerks, one eye on the thing, tilted
-    look = [(0, 0), (0.08, 55), (0.30, 55), (0.36, -40), (0.55, -40), (0.6, 20), (0.8, 20), (0.86, 0), (1, 0)]
+    # Look: a quick string of saccades at something, one eye on it (head tilted), neck up a little, holding between
+    look = [(0, 0), (0.06, 55), (0.24, 40), (0.36, -42), (0.5, -55), (0.62, 20), (0.78, 28), (0.88, 0)]
+    look_tilt = [(0, 0), (0.06, 26), (0.24, 18), (0.36, -20), (0.5, -28), (0.62, 8), (0.78, 14), (0.88, 0)]
 
     def lookf(t):
         p = dict(PERCH)
-        p["yaw"] = keyed(look, t)
-        p["tilt"] = 0.45 * p["yaw"]
-        p["neck"] = PERCH["neck"] + 6
-        p["breath"] = 0.02 * math.sin(2 * math.pi * t * 5)
+        p["yaw"] = saccades(look, t, 3.0)
+        p["tilt"] = saccades(look_tilt, t, 3.0)
+        stretch = math.sin(math.pi * t) ** 0.5
+        p["neck"] = PERCH["neck"] + 7 * stretch
+        p["headup"] = 0.0015 * stretch
+        p["breath"] = breath(t, 3.0)
+        p["tailpitch"] = PERCH["tailpitch"] + 4 * math.exp(-((t - 0.36) / 0.03) ** 2)
         return p
-    acts.append(clip(arm, "Look", 3.0, lookf))
+    acts.append(clip(arm, "Look", 3.0, pumped(lookf, 3.0)))
 
-    # Alert: tall, sleek, tail up, small jerks
+    # Alert: tall, sleek, tail up, quick scanning jerks, fast shallow breath
+    al_yaw = [(0, 0), (0.15, 22), (0.4, -18), (0.62, 12), (0.85, 0)]
+
     def alert(t):
         p = dict(PERCH, pitch=PERCH["pitch"] + 12, neck=PERCH["neck"] + 16, head=PERCH["head"] - 4, tailpitch=PERCH["tailpitch"] - 6,
                  fluffup=-0.04, headup=0.003)
-        p["yaw"] = 18 * math.sin(2 * math.pi * t * 2) * (abs(math.sin(2 * math.pi * t * 2)) > 0.6)
-        p["breath"] = 0.03 * math.sin(2 * math.pi * t * 10)
+        p["yaw"] = saccades(al_yaw, t, 1.5)
+        p["tilt"] = 0.35 * p["yaw"]
+        p["breath"] = 0.03 * wave(t, cycles(BREATH_HZ * 1.6, 1.5))
+        p["tailpitch"] += 5 * math.exp(-((t - 0.4) / 0.03) ** 2) * M["tail_flick"]
         return p
-    acts.append(clip(arm, "Alert", 1.5, alert))
+    acts.append(clip(arm, "Alert", 1.5, pumped(alert, 1.5)))
 
-    # Hop: one hop over 1 s (in place): crouch, spring up, land
+    # Hop: one hop over 1 s, in place (Unreal moves the body). Crouch, spring (the feet push until the legs are straight),
+    # in the air the feet drawn up a little and the wings flicked half open, land on bending legs, settle. Feet on the
+    # ground stay where they are (IK all the way, no pose switch).
+    HOP_H = 0.020
+
     def hop(t):
         p = dict(PERCH)
-        if t < 0.25:
-            p["crouch"] = ease(t / 0.25)
-            p["pitch"] = PERCH["pitch"] - 8 * ease(t / 0.25)
-            p["lift"] = PERCH["lift"] - 0.004 * ease(t / 0.25)
-        elif t < 0.8:
-            u = (t - 0.25) / 0.55
-            air = math.sin(math.pi * u)
-            p.update(perch=0.0, tuck=0.35 * air, lift=PERCH["lift"] + 0.022 * air, pitch=PERCH["pitch"] - 8 + 4 * air, fold=0.92, elev=6 * air,
-                     tailpitch=PERCH["tailpitch"] + 10 * air, reach=-20 * air)
-        else:
-            u = (t - 0.8) / 0.2
-            p["lift"] = PERCH["lift"] - 0.004 * (1 - ease(u))
+        crouch = keyed([(0, 0), (0.2, 1.0), (0.3, 0.0), (0.72, 0.0), (0.8, 0.9), (1.0, 0.0)], t)
+        air = 0.0
+        if 0.28 < t < 0.76:
+            air = math.sin(math.pi * (t - 0.28) / 0.48)
+        p["lift"] = PERCH["lift"] - 0.005 * crouch + HOP_H * air
+        p["crouch"] = crouch
+        p["pitch"] = PERCH["pitch"] - 10 * crouch + 4 * air
+        draw = HOP_H * air * 0.75          # the feet follow the body up, a little drawn in
+        for sd in "LR":
+            p[f"raise{sd}"] = draw
+            p[f"curl{sd}"] = 30 * air
+        p["fold"] = 1.0 - 0.12 * air
+        p["elev"] = 10 * air
+        p["tailpitch"] = PERCH["tailpitch"] + 8 * crouch - 10 * air
+        p["tailspread"] = 0.35 * air
+        p["neck"] = PERCH["neck"] - 4 * crouch + 3 * air
+        p["head"] = PERCH["head"] + 6 * crouch - 3 * air   # the head held level while the body tips
         return p
-    acts.append(clip(arm, "Hop", 1.0, hop))
+    acts.append(clip(arm, "Hop", 1.0, pumped(hop, 1.0)))
 
-    # Walk: one stride over 1 s, feet alternate; pigeons and others with a head bob hold the head still, then thrust it
-    stride = 0.020
+    # Walk: one stride over 1 s (Unreal plays it at speed / strideCm, so the body travels strideCm in it). Each foot is
+    # on the ground 60% of the stride and moves back under the body at exactly the body's speed (no slide); it swings
+    # forward lifted, toes curled. Head-bobbers (pigeons, wagtails) hold the head still in the world while the body walks
+    # under it, then thrust it forward while the other foot swings.
+    stride_t = SP.get("strideCm", 6) / 100.0 / S
+    DUTY = 0.6
+
+    def foot_track(u):
+        if u < DUTY:
+            return stride_t * DUTY * (0.5 - u / DUTY), 0.0, 0.0
+        w = (u - DUTY) / (1 - DUTY)
+        # the foot comes up first, then forward, and is set down before the stance begins
+        return stride_t * DUTY * (-0.5 + smooth(0.12, 0.92, w)), 0.007 * math.sin(math.pi * w) ** 0.6, 40 * math.sin(math.pi * w)
 
     def walk(t):
         p = dict(PERCH)
         for side, ph in (("L", 0.0), ("R", 0.5)):
-            u = (t + ph) % 1.0
-            if u < 0.5:   # stance: the foot slides back under the body
-                p[f"step{side}"] = stride * (0.5 - 2 * u)
-                p[f"raise{side}"] = 0.0
-                p[f"curl{side}"] = 0.0
-            else:         # swing: lift and bring forward
-                w = (u - 0.5) / 0.5
-                p[f"step{side}"] = stride * (-0.5 + w)
-                p[f"raise{side}"] = 0.006 * math.sin(math.pi * w)
-                p[f"curl{side}"] = 35 * math.sin(math.pi * w)
-        p["lift"] = PERCH["lift"] + 0.0015 * abs(math.sin(2 * math.pi * t))
-        p["roll"] = 4 * math.sin(2 * math.pi * t)
+            st_, rs, cl = foot_track((t + ph) % 1.0)
+            p[f"step{side}"], p[f"raise{side}"], p[f"curl{side}"] = st_, rs, cl
+        # high over the planted foot (mid-stance at t = 0.3 and 0.8), the weight rolled onto it
+        p["lift"] = PERCH["lift"] + 0.0012 * math.cos(TWO_PI * 2 * (t - 0.3))
+        sw = 1.8 if SWAGGER else 1.0   # crows walk with a swagger: rolling from foot to foot, the shoulders shrugged
+        p["roll"] = 3.5 * sw * math.cos(TWO_PI * (t - 0.3))
+        p["bodyyaw"] = 2.0 * sw * math.cos(TWO_PI * (t - 0.3))
+        if SWAGGER:
+            for side, ph in (("L", 0.0), ("R", 0.5)):   # the wing on the stepping side lifts off the flank a little
+                p[f"elev{side}"] = 2.5 + 2.0 * math.cos(TWO_PI * (t - 0.3 - ph))
+                p[f"fold{side}"] = 0.97
+            p["neck"] = PERCH["neck"] + 4
         if M["head_bob"]:
-            for k in (0.0, 0.5):
-                u = (t - k) % 0.5 / 0.5
-                if u < 0.6:
-                    p["headfwd"] = M["head_bob"] * (-u / 0.6 + 0.5)
-                else:
-                    p["headfwd"] = M["head_bob"] * (-0.5 + (u - 0.6) / 0.4)
-        p["tailpitch"] = PERCH["tailpitch"] + 4 * math.sin(4 * math.pi * t)
+            hold = 0.62
+            amp = stride_t * hold / 4 / max(0.5, math.cos(math.radians(PERCH["pitch"])))   # 2 amp over hold / 2 of the clip = the body's travel
+            u = (t - 0.1) % 0.5 / 0.5      # one bob per step; the thrust starts as a foot lifts (t = 0.1, 0.6)
+            if u < 1 - hold:
+                fwd = amp * (-1 + 2 * ease(u / (1 - hold)))
+                p["headup"] = 0.0008 * math.sin(math.pi * u / (1 - hold))
+            else:   # held: going back against the body exactly as fast as the body goes forward
+                fwd = amp * (1 - 2 * (u - (1 - hold)) / hold)
+            p["headfwd"] = fwd
+            p["yaw"] = -p["bodyyaw"]
+        else:
+            p["head"] = PERCH["head"] + 2 * math.cos(TWO_PI * 2 * (t - 0.3))
+            p["yaw"] = -0.7 * p["bodyyaw"]
+        p["tailpitch"] = PERCH["tailpitch"] + 3 * math.sin(4 * math.pi * t)
+        p["tailyaw"] = -2.5 * math.cos(TWO_PI * (t - 0.3))
         return p
-    acts.append(clip(arm, "Walk", 1.0, walk))
+    # a long stride on short legs: the planted foot would be out of reach at the ends of its stance and slide; the body
+    # walks that much lower instead
+    def overreach(fn):
+        worst = 0.0
+        for i in range(21):
+            P = fn(i / 20)
+            R_, H_, _, _ = solve_pose(P)
+            for sd in "LR":
+                hip, k0, a0, f0 = LEG[sd]
+                if P.get(f"raise{sd}", 0.0) > 1e-6:
+                    continue
+                foot = f0 + V(0, 0, P.get(f"step{sd}", 0.0))
+                worst = max(worst, np.linalg.norm(foot - H_[f"shin.{sd}"]) - 0.995 * (np.linalg.norm(a0 - k0) + np.linalg.norm(f0 - a0)))
+        return worst
+    drop = 0.0
+    for _ in range(4):
+        ex = overreach(lambda t: dict(walk(t), lift=walk(t)["lift"] - drop))
+        if ex <= 1e-6:
+            break
+        drop += ex * 1.1
+    if drop:
+        print("WALK", SPECIES, "body lowered %.1f mm for the stride" % (drop * S * 1000))
+    acts.append(clip(arm, "Walk", 1.0, pumped(lambda t: dict(walk(t), lift=walk(t)["lift"] - drop), 1.0)))
 
-    # Peck: 0.6 s, body tips, neck and head jab
+    # Peck: 0.6 s, body tips, neck and head jab, the bill opens at the bottom, the tail rises to balance
     def peck(t):
         k = math.sin(math.pi * min(1, t / 0.75)) if t < 0.75 else 0.0
-        jab = ease(t / 0.35) if t < 0.5 else 1 - ease((t - 0.5) / 0.3)
+        jab = ease(t / 0.3) if t < 0.48 else 1 - ease((t - 0.48) / 0.32)
         return dict(PERCH, pitch=PERCH["pitch"] - M["peck_depth"] * k, neck=PERCH["neck"] - 30 * jab, head=PERCH["head"] - 25 * jab,
-                    tailpitch=PERCH["tailpitch"] + 20 * k, crouch=0.4 * k, gape=8 * math.exp(-((t - 0.42) / 0.06) ** 2))
-    acts.append(clip(arm, "Peck", 0.6, peck))
+                    tailpitch=PERCH["tailpitch"] - 6 * k, crouch=0.4 * k, gape=8 * math.exp(-((t - 0.4) / 0.06) ** 2),
+                    tailspread=0.15 * k)
+    acts.append(clip(arm, "Peck", 0.6, pumped(peck, 0.6)))
 
-    # Eat: peck, lift, three mandible works, swallow (2 s)
+    # Eat: peck, lift, three mandible works, a toss and swallow (2 s)
     def eat(t):
         if t < 0.3:
             return peck(t / 0.3 * 0.999)
         u = (t - 0.3) / 0.7
-        p = dict(PERCH, head=PERCH["head"] + 10 * ease(u * 3), neck=PERCH["neck"] + 6 * ease(u * 3))
-        p["gape"] = 14 * max(0.0, math.sin(2 * math.pi * u * 3)) * (u < 0.75)
-        p["headup"] = 0.002 * math.exp(-((u - 0.85) / 0.05) ** 2)
-        p["breath"] = 0.02 * math.sin(2 * math.pi * u * 4)
+        up = ease(u * 3) * (1 - ease((u - 0.86) / 0.14))   # head raised to work the food, lowered again at the end
+        p = dict(PERCH, head=PERCH["head"] + 10 * up, neck=PERCH["neck"] + 6 * up)
+        p["gape"] = 14 * max(0.0, math.sin(TWO_PI * u * 3)) * (u < 0.75)
+        p["head"] += 6 * math.exp(-((u - 0.8) / 0.04) ** 2)          # the toss
+        p["headup"] = 0.002 * math.exp(-((u - 0.82) / 0.05) ** 2)
+        p["breath"] = 0.02 * math.sin(math.pi * u) * math.sin(TWO_PI * u * 4)
         return p
-    acts.append(clip(arm, "Eat", 2.0, eat))
+    acts.append(clip(arm, "Eat", 2.0, pumped(eat, 2.0)))
 
-    # Preen: head turns back to the wing, the beak works through the feathers, the wing lifts a little (3 s)
+    # Preen: the head turns back into the wing and nibbles along the feathers, the wing lifted and drooped off the body,
+    # the tail twisted toward it, the plumage raised; a shake at the end (body fluffed, rolled side to side, wings
+    # quivering) and everything laid smooth again (3 s)
     def preen(t):
-        e = ease(t / 0.15) * (1 - ease((t - 0.85) / 0.15))
-        p = dict(PERCH, yaw=150 * e, neck=PERCH["neck"] - 20 * e, head=PERCH["head"] - 25 * e + 6 * e * math.sin(2 * math.pi * t * 6),
-                 tilt=25 * e, elevL=8 * e * max(0, math.sin(2 * math.pi * t * 2)), foldL=1 - 0.12 * e, fluffup=0.04 * e)
-        p["gape"] = 6 * e * max(0, math.sin(2 * math.pi * t * 9))
+        e = ease(t / 0.22) * (1 - ease((t - 0.66) / 0.16))   # (round over 0.66 s, back over 0.5 s)
+        nib = math.sin(TWO_PI * t * 7)
+        p = dict(PERCH, yaw=145 * e, neck=PERCH["neck"] - 18 * e, head=PERCH["head"] - 25 * e + 5 * e * nib,
+                 tilt=25 * e + 6 * e * math.sin(TWO_PI * t * 3), elevL=10 * e * (0.6 + 0.4 * math.sin(TWO_PI * t * 1.5)),
+                 foldL=1 - 0.12 * e, fluffup=0.035 * e, tailyaw=8 * e, tailspread=0.3 * e, roll=-4 * e)
+        p["headfwd"] = 0.002 * e * max(0.0, nib)
+        p["gape"] = 7 * e * max(0, math.sin(TWO_PI * t * 14))
+        shake = math.sin(math.pi * min(1, max(0, (t - 0.8) / 0.12)))
+        if shake > 0:
+            p["fluffup"] += 0.05 * shake
+            p["roll"] += 9 * shake * math.sin(TWO_PI * t * 18)
+            p["yaw"] += 25 * shake * math.sin(TWO_PI * t * 18 + 1.0)
+            p["foldL"] = p.get("foldL", 1.0) - 0.05 * shake
+            p["foldR"] = 1 - 0.05 * shake
+            p["tailyaw"] = 10 * shake * math.sin(TWO_PI * t * 18 + 2.0)
         return p
     acts.append(clip(arm, "Preen", 3.0, preen))
 
-    # Call: head up, beak open, the body pumps (1 s)
+    # Call: head up, bill open with each note, the body pumps, the tail jerks (1 s)
     def call(t):
         e = math.sin(math.pi * t)
-        return dict(PERCH, head=PERCH["head"] + 18 * e, neck=PERCH["neck"] + 8 * e, gape=M["call_gape"] * max(0, math.sin(2 * math.pi * t * 3)) * e,
-                    tailpitch=PERCH["tailpitch"] - 8 * e, breath=0.04 * math.sin(2 * math.pi * t * 6))
+        notes = max(0, math.sin(TWO_PI * t * 3))
+        return dict(PERCH, head=PERCH["head"] + 18 * e, neck=PERCH["neck"] + 8 * e, gape=M["call_gape"] * notes * e,
+                    tailpitch=PERCH["tailpitch"] - 8 * e + 5 * notes * e, breath=0.04 * math.sin(TWO_PI * t * 6) * e,
+                    pitch=PERCH["pitch"] - 4 * notes * e, fluffup=0.015 * notes * e)
     acts.append(clip(arm, "Call", 1.0, call))
 
-    # Takeoff: 0.5 s, crouch, spring, wings open into the first downstroke; ends in flight pose (flap phase 0)
+    # Takeoff: 0.5 s. Crouch (0-0.16), spring: the legs straighten and push while the wings sweep up fully open (to 0.36),
+    # then the first powerful downstrokes, wings fully spread, tail fanned, legs tucking. A small bird fits two or three
+    # beats, a crow one. Ends exactly on Flap's frame 0 (wings at the top).
+    t_hz = min(SP["wingbeatHz"] * 0.9, 7.0)
+    n_beats = max(1, int(0.3 * t_hz))   # whole beats only: at 30 fps a faster one is a flicker
+    T_SPRING, T_OFF = 0.16, 0.36
+    crouch_p = dict(PERCH, crouch=1.0, pitch=PERCH["pitch"] - 12, lift=PERCH["lift"] - 0.006, fold=0.92, elev=6,
+                    tailpitch=PERCH["tailpitch"] + 6, neck=PERCH["neck"] - 6, head=PERCH["head"] + 8)
+    f0 = flap_pose(0.0)
+    up_p = dict(f0, elev=FLAP[0] + FLAP[1] + 14, sweep=-6, fold=0.0, pitch=26, tailspread=1.3, tailpitch=8, perch=1.0, tuck=0.0,
+                lift=PERCH["lift"] + 0.016, neck=FLIGHT["neck"] + 6, head=FLIGHT["head"] - 12, fingers=M["fingers"] + 1.5)
+
     def takeoff(t):
-        if t < 0.25:
-            u = ease(t / 0.25)
-            return mixp(PERCH, dict(PERCH, crouch=1.0, pitch=10, fold=0.85, elev=10, tailpitch=-2, lift=-0.004), u)
-        if t < 0.5:
-            u = ease((t - 0.25) / 0.25)
-            p = mixp(dict(PERCH, crouch=1.0, pitch=10, fold=0.85, elev=10, tailpitch=-2, perch=0.0),
-                     dict(FLIGHT, pitch=14, elev=FLAP[0] + 4, fold=0.1, sweep=-10, tuck=0.2, lift=0.02, tailspread=1.2), u)
-            p["perch"] = 0.0
-            p["tuck"] = 0.2 * u
+        if t < T_SPRING:
+            return mixp(PERCH, crouch_p, ease(t / T_SPRING))
+        if t < T_OFF:
+            u = ease((t - T_SPRING) / (T_OFF - T_SPRING))
+            p = mixp(crouch_p, up_p, u)
+            p["perch"] = 1.0
+            p["crouch"] = 1.0 - u
             return p
-        u = (t - 0.5) / 0.5
-        p = mixp(dict(FLIGHT, pitch=14, elev=FLAP[0] + 4, fold=0.1, sweep=-10, tuck=0.2, lift=0.02, tailspread=1.2), flap_pose(0.0), ease(u))
-        p["elev"] = (FLAP[0] + 4) * (1 - ease(u)) + flap_pose(0.0)["elev"] * ease(u) - 50 * math.sin(math.pi * u)
-        p["perch"] = 0.0
+        u = (t - T_OFF) / (1 - T_OFF)
+        fp = flap_pose((n_beats * u) % 1.0 if u < 1 else 0.0)
+        boost = 1.0 - ease(u)
+        p = dict(fp)
+        p["elev"] = fp["elev"] * (1 + 0.18 * boost) + 6 * boost
+        p["fold"] = fp["fold"] * (1 - 0.6 * boost)         # the first strokes stay wide open
+        # the climb holds its angle through the first strokes and levels late (dropping it with the legs read as a
+        # nose-over between the launch and the flight)
+        p["pitch"] = fp["pitch"] + 26 * (1.0 - smooth(0.4, 1.0, u))
+        p["tailspread"] = fp["tailspread"] + 0.75 * boost
+        p["tailpitch"] = fp["tailpitch"] + 8 * boost
+        p["neck"] = fp["neck"] + 6 * boost
+        p["head"] = fp["head"] - 12 * boost
+        p["lift"] = fp["lift"] + (PERCH["lift"] + 0.016 - fp["lift"]) * boost
+        lt = ease(min(1.0, u / 0.55))                       # off the ground, the legs fold up
+        p["perch"] = 1.0 - lt
+        p["tuck"] = lt
+        p["reach"] = 25 * (1 - lt) * lt                      # trailing back as they leave
+        if u == 0:
+            p.update({k: up_p[k] for k in ("elev", "fold", "sweep")})
         return p
     acts.append(clip(arm, "Takeoff", 0.5, takeoff))
 
     acts.append(clip(arm, "Flap", 1.0, flap_pose))
-    acts.append(clip(arm, "Glide", 2.0, glide_pose, step=3))
+    acts.append(clip(arm, "Glide", GLIDE_S, glide_pose, step=2))
 
-    # Bound: the closed-wing dip of tits and finches (and a swift's flick between glides opens wings instead)
+    # Bound: the closed-wing dip of tits and finches: wings pressed tight, a slow pitch, the head level
     def bound(t):
-        return dict(FLIGHT, fold=1.0, elev=0, pitch=-4 + 3 * math.sin(2 * math.pi * t), tailspread=0.0, tuck=1.0)
-    acts.append(clip(arm, "Bound", 1.0, bound, step=3))
+        return dict(FLIGHT, fold=1.0, elev=0, pitch=-4 + 3 * wave(t, 1), head=FLIGHT["head"] + 3 - 3 * wave(t, 1), tailspread=0.0, tuck=1.0,
+                    tailpitch=-2 * wave(t, 1))
+    acts.append(clip(arm, "Bound", 1.0, bound, step=2))
 
-    # Land: 0.7 s, glide -> flare -> perched
+    # Land: 0.7 s. Unreal drives it by distance: glide at 4 m (0) .. the full flare 1 m out (0.45) .. feet on the spot
+    # (0.7) .. the settle. Flare: body pitched up, wings cupped forward braking (the hands down, primaries parted), tail
+    # fanned and pressed down, legs swinging forward; two braking strokes; touch down on bending legs, the wings lifted,
+    # then folded with a last shake; the tail closes.
+    flare = dict(FLIGHT, pitch=38, elev=52, sweep=-12, twist=-6, handelev=-22, handsweep=-8, fingers=M["fingers"] + 1.6,
+                 tailspread=2.0, tailpitch=4, tuck=0.0, reach=-55, perch=0.0, fold=0.05,
+                 neck=FLIGHT["neck"] + 10, head=FLIGHT["head"] - 30, lift=0.004)
+    touch = dict(PERCH, pitch=PERCH["pitch"] + 18, elev=40, fold=0.25, sweep=-4, tailspread=1.4, tailpitch=PERCH["tailpitch"] + 10,
+                 crouch=1.0, lift=PERCH["lift"] - 0.006, feetfwd=0.004, neck=PERCH["neck"] + 4, head=PERCH["head"] - 14, perch=1.0,
+                 fingers=M["fingers"] + 1.0)
+    g0 = glide_pose(0)
+
     def land(t):
         if t < 0.45:
             u = ease(t / 0.45)
-            p = mixp(glide_pose(0), dict(FLIGHT, elev=48, sweep=-22, twist=24, pitch=38, tailspread=2.2, tailpitch=-24, neck=-24, head=-14,
-                                         tuck=0.0, reach=-40), u)
+            p = mixp(g0, flare, u)
             p["perch"] = 0.0
             p["tuck"] = 1.0 - u
+            # the body stays near level on the approach and stands up into the flare only over the last metres
+            # (pitched up from 4 m out, it hung nearly upright for half the clip)
+            pu = smooth(0.45, 1.0, t / 0.45)
+            p["pitch"] = g0["pitch"] + (flare["pitch"] - g0["pitch"]) * pu
             return p
         if t < 0.7:
             u = (t - 0.45) / 0.25
-            p = dict(FLIGHT, elev=48 * math.cos(math.pi * u) - 4, sweep=-22 + 10 * u, twist=24 - 20 * u, pitch=38 - 6 * u, tailspread=2.2,
-                     tailpitch=-24, neck=-24, head=-14, tuck=0.0, reach=-40 + 40 * u, perch=0.0, fold=0.15 * u)
-            p["lift"] = 0.012 * (1 - u)
+            p = dict(flare)
+            # backpedal: a stroke forward and down, the wings coming up fast after it
+            st_ = math.sin(math.pi * min(1.0, u / 0.75)) ** 2
+            p["elev"] = flare["elev"] - 50 * st_ * (1 - 0.3 * u)
+            p["sweep"] = flare["sweep"] - 10 * st_
+            p["fold"] = 0.12 * (1 - st_)
+            p["pitch"] = flare["pitch"] + 4 * math.sin(math.pi * u)
+            p["reach"] = flare["reach"] - 10 * math.sin(math.pi * u)
+            # legs meet the ground: blend into the standing legs over the last 40%
+            k = ease((u - 0.6) / 0.4)
+            if k > 0:
+                q = mixp(p, touch, k)
+                q["perch"] = k
+                q["tuck"] = 0.0
+                return q
             return p
-        u = ease((t - 0.7) / 0.3)
-        p = mixp(dict(PERCH, elev=-4, pitch=32, tailspread=1.5, tailpitch=-20, fold=0.25, crouch=1.0, neck=-24, head=-14), PERCH, u)
+        u = (t - 0.7) / 0.3
+        e = ease(u)
+        p = mixp(touch, PERCH, e)
         p["perch"] = 1.0
+        # wings held up a moment, then fold with a quiver; the body dips and rises on the legs
+        hold = ease(min(1, u / 0.6))
+        p["elev"] = touch["elev"] * (1 - hold) + 3 * math.sin(math.pi * min(1, u / 0.9)) * math.sin(TWO_PI * u * 4)
+        p["fold"] = touch["fold"] + (1 - touch["fold"]) * hold
+        p["crouch"] = 1.0 - ease(u / 0.8) if u < 0.8 else 0.0
+        p["head"] = p["head"] + 6 * math.sin(math.pi * min(1, u / 0.5)) * (u < 0.5)
         return p
     acts.append(clip(arm, "Land", 0.7, land))
 
-    # Sleep: head turned back into the scapulars, fluffed (4 s loop, slow breathing)
+    # Sleep: head turned back into the scapulars, fluffed (4 s loop, slow deep breathing, a stir)
     def sleep(t):
-        return dict(PERCH, pitch=PERCH["pitch"] - 6, yaw=165, neck=PERCH["neck"] - 24, head=PERCH["head"] - 30, tilt=30, fluffup=0.07,
-                    breath=0.025 * math.sin(2 * math.pi * t * 2), lift=PERCH["lift"] - 0.004, crouch=1.0)
+        return dict(PERCH, pitch=PERCH["pitch"] - 6, yaw=165, neck=PERCH["neck"] - 24, head=PERCH["head"] - 30 + 1.5 * wave(t, 1), tilt=30,
+                    fluffup=0.05 + 0.006 * wave(t, cycles(BREATH_HZ * 0.6, 4.0)), breath=0.028 * wave(t, cycles(BREATH_HZ * 0.6, 4.0)),
+                    lift=PERCH["lift"] - 0.004, crouch=1.0)
     acts.append(clip(arm, "Sleep", 4.0, sleep, step=2))
     return acts
 
@@ -2980,7 +3819,8 @@ def main():
     mod = ob.modifiers.new("Armature", "ARMATURE")
     mod.object = arm
     ob.data.calc_loop_triangles()
-    print("TRIS", len(ob.data.loop_triangles), "ATLAS", ATL.size)
+    print("TRIS", len(ob.data.loop_triangles), "ATLAS", ATL.size, "FILL", round(sum(w * h for (_, _, w, h) in ATL.cells.values()) / ATL.size ** 2, 4))
+    body_collide_setup(sb)
     R, H, _, _ = solve_pose(PERCH)
     tipz = min(H[f"p{i + 1}.L"][2] + (R[f"p{i + 1}.L"] @ (BONES[f"p{i + 1}.L"][1] - BONES[f"p{i + 1}.L"][0]))[2] for i in range(P_N))
     tailz = min(H[f"tf.L.{k + 1}"][2] + (R[f"tf.L.{k + 1}"] @ (BONES[f"tf.L.{k + 1}"][1] - BONES[f"tf.L.{k + 1}"][0]))[2] for k in range(TF_N))
@@ -2999,6 +3839,18 @@ def main():
     if "--lint" in FLAGS:
         import lint_bird
         LINT["LOD0" if not HERO else "Hero"] = lint_bird.lint(ob, ATL, f"{TAG} {'Hero' if HERO else 'LOD0'}", sb.names)
+    if FLAGS & {"--anim-check", "--anim-sheet", "--model-sheet", "--wing-sheet"}:   # tools/birds/bird_anim_check.py: clip numbers and sheets
+        sys.path.insert(0, os.path.join(C.ROOT, "tools", "birds"))
+        import bird_anim_check as BAC
+        G = dict(SP=SP, SPECIES=SPECIES, M=M, S=S, OUTDIR=OUTDIR, names=sb.names, C=C, sb=sb)
+        if "--anim-check" in FLAGS:
+            BAC.check(G, arm, ob, Acts)
+        if "--model-sheet" in FLAGS:
+            BAC.model_sheet(G, arm, Acts)
+        if "--anim-sheet" in FLAGS:
+            BAC.anim_sheet(G, arm, Acts)
+        if "--wing-sheet" in FLAGS:
+            BAC.wing_sheet(G, arm, Acts)
     if "--debug-top" in FLAGS:
         show(arm, Acts["Idle"], 0)
         dg = bpy.context.evaluated_depsgraph_get()
