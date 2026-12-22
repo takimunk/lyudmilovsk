@@ -566,11 +566,7 @@ bool ALyudLighthouseStair::Go(AHeroCharacter* H, bool bForce)
 	}
 	Climber = H;
 	SetPrompt(nullptr);
-	// the latch and the door (the hatch) swinging as he goes through, heard before the fade
-	if (Sound && !bForce)
-	{
-		Sound->PlayEffect(TEXT("rest_door"), GetActorLocation() + FVector(0.f, 0.f, 100.f), 0.75f);
-	}
+	// (the door heard opening as he goes through is played once, just before the fade below: not here as well)
 	APlayerController* PC = Cast<APlayerController>(H->GetController());
 	if (PC && PC->PlayerCameraManager)
 	{
