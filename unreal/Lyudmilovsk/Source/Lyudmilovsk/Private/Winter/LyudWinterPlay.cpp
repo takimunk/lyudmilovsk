@@ -377,6 +377,18 @@ void ULyudWinterPlay::OnGameLoaded_Implementation()
 	// through the fade) and whose walls are solid: out onto the porch, as when he leaves
 	UWorld* World = GetWorld();
 	AHeroCharacter* Hero = World ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
+	// a handful being scooped or a ball leaving the hand when the save was loaded: dropped (the throw came out after the
+	// load, from wherever the loaded game stood him), and he stands up straight
+	if (ScoopT >= 0.f || bRollCrouch)
+	{
+		if (Hero)
+		{
+			Hero->SetReachCrouch(0.f);
+		}
+		bRollCrouch = false;
+	}
+	ScoopT = -1.f;
+	ArmThrowT = -1.f;
 	// a ball being rolled when the save was loaded: gone, and his slow walk with it
 	if (RollPart)
 	{
