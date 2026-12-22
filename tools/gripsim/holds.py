@@ -95,8 +95,8 @@ def case_rows():
     book_r, seen_r = H.in_palm(book, *frame_r), H.in_palm(halves, *frame_r)
     book_l, seen_l = H.in_palm(book, *frame_l), H.in_palm(halves, *frame_l)
     # after: the halves themselves, each palm leaning with its half
-    after_r = H.in_palm(halves, (-9, -3.5, -1.2), up * 0.8 - across * 0.35, pages * c12 + across * s12)
-    after_l = H.in_palm(halves, (9, -3.5, -1.2), up * 0.8 + across * 0.35, pages * c12 - across * s12)
+    after_r = H.in_palm(halves, (-9, -5.5, -1.2), up * 0.8 - across * 0.35, pages * c12 + across * s12)
+    after_l = H.in_palm(halves, (9, -5.5, -1.2), up * 0.8 + across * 0.35, pages * c12 - across * s12)
     add("library book, right hand", "LyudBooks.cpp", H.solve("before", book_r, 0.45, visible=seen_r),
         H.solve("after", after_r, 0.45))
     add("library book, left hand", "LyudBooks.cpp",

@@ -1738,6 +1738,9 @@ void ULyudInventoryUI::Use(FName Id)
 	{
 		return;
 	}
+	// hidden in the pocket until the fingers close on it (UHeroReachComponent::AttachHeld shows it, attached and lit as the
+	// hand is): never a frame of it standing on its own in the air
+	Held->SetActorHiddenInGame(true);
 	FReachItem Item;
 	if (ABottleItem* Bottle = Cast<ABottleItem>(Held))
 	{
