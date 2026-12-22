@@ -62,6 +62,10 @@ public:
 	bool IsCalling() const { return Phase == EPhase::Calling || (Phase == EPhase::Eating && bCalled); }
 	int32 CalledBird() const { return IsCalling() ? CallId : -1; }
 
+	/** G threw a handful of the feed in the hand onto the ground at At (UCorvidLifeSubsystem::ThrowFeed): the arm swings it out
+	 *  of the bag and the seeds fly there. The feed, the pile and the birds are the corvids' and the bird life's business. */
+	void OnFeedThrown(const FVector& At);
+
 	/** Dev/test: give the hero feed (handfuls) and put it in the hand. */
 	void DebugGiveFeed(int32 Handfuls);
 
@@ -103,6 +107,8 @@ private:
 	void UpdateCall(AHeroCharacter* Hero, float DeltaTime);
 	/** The binoculars held on a bird for a moment write its species in the bird book. */
 	void UpdateBinoculars(float DeltaTime);
+	/** The arm's swing of a throw (OnFeedThrown), an override of this subsystem's own over the bag's hold. */
+	void UpdateThrow(AHeroCharacter* Hero, float DeltaTime);
 
 	UPROPERTY(Transient) TObjectPtr<ABirdFeedBag> Bag;
 	UPROPERTY(Transient) TObjectPtr<ASeedHandful> Handful;
@@ -144,6 +150,10 @@ private:
 	int32 CallId = -1;
 	float CallTime = 0.f;
 	bool bCalled = false;
+	// a throw of feed (G): how far into the swing (below 0: none), where it lands, the seeds let go of yet
+	float ThrowT = -1.f;
+	FVector ThrowAt = FVector::ZeroVector;
+	bool bThrowLet = false;
 	// the bird the binoculars rest on, and for how long
 	int32 GlassBird = -1;
 	float GlassTime = 0.f;

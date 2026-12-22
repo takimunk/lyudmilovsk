@@ -19,6 +19,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
+#include "LyudMath.h"
 #include "LyudText.h"
 #include "StarlingMurmuration.h"
 #include "Audio/LyudSoundscape.h"
@@ -150,6 +151,31 @@ namespace
 		}
 		Out = FTransform(FRotationMatrix::MakeFromZX(Pn, Fd).ToQuat(), Palm);
 		return true;
+	}
+}
+
+namespace
+{
+	/** A handful flung from From to land at At (G): a seed heap that leaves the hand and spreads as it flies, gone as it lands. */
+	void BirdTameTossSeeds(UWorld* World, const FVector& From, const FVector& At)
+	{
+		if (!World)
+		{
+			return;
+		}
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Params.ObjectFlags |= RF_Transient;
+		ASeedHandful* Flung = World->SpawnActor<ASeedHandful>(From, FRotator::ZeroRotator, Params);
+		if (!Flung)
+		{
+			return;
+		}
+		// about a second in the air (the heap is gone 1.2 s after it leaves the hand), on a throw's arc
+		constexpr double Flight = 0.95;
+		const FVector Flat = FVector(At.X - From.X, At.Y - From.Y, 0.0);
+		const double Up = (At.Z - From.Z + 0.5 * 980.0 * Flight * Flight) / Flight;
+		Flung->Toss(Flat / Flight + FVector(0.0, 0.0, Up));
 	}
 }
 
@@ -300,6 +326,7 @@ void UBirdTameSubsystem::Reset()
 	Phase = EPhase::Idle;
 	PhaseTime = 0.f;
 	Focus = -1;
+	ThrowT = -1.f;
 	TellBirds(false);
 	if (Bag)
 	{
@@ -764,7 +791,9 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 #else
 	const bool bPouring = false;
 #endif
-	const bool bFree = !Reach->IsBusy() && (!Reach->HasOverrideHold() || bPouring) && !Hero->IsHandTaken() && !Reach->HoldTakenByOther(this) && !Hero->IsHidden();
+	// (and its own swing of a throw, G: the bag stays in the hand that scatters from it)
+	const bool bThrowing = ThrowT >= 0.f && Reach->OverrideIsFrom(this);
+	const bool bFree = !Reach->IsBusy() && (!Reach->HasOverrideHold() || bPouring || bThrowing) && !Hero->IsHandTaken() && !Reach->HoldTakenByOther(this) && !Hero->IsHidden();
 	// in a cable-car cabin the bag may be carried, but no palm is held out to birds through its walls
 	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(GetWorld());
 	const bool bInCabin = Cable && Cable->IsSeated();
@@ -790,7 +819,7 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 
 	// what the hand shows: the bag while carried, the handful while held out
 	// (they are fixed on the hand where its palm is when they appear)
-	const bool bShowBag = bCarry && (Reach->HoldIsFrom(this) || (bPouring && Bag)) && Reach->HoldWeight() > 0.95f;
+	const bool bShowBag = bCarry && (Reach->HoldIsFrom(this) || ((bPouring || bThrowing) && Bag)) && Reach->HoldWeight() > 0.95f;
 	// the seeds as soon as the palm, coming out, is turned up. The palm's bones are read only when that is the question:
 	// this runs every frame the hero is about, and the hand is held out with seeds only now and then
 	auto PalmUp = [&]()
@@ -1044,6 +1073,7 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 				if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
 				{
 					Reach->ClearHold(this);
+					Reach->ClearOverrideHold(this);
 				}
 			}
 		}
@@ -1086,6 +1116,7 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 	}
 	UpdateBinoculars(DeltaTime);
 	DriveDebugWalk(Hero, DeltaTime);
+	UpdateThrow(Hero, DeltaTime);
 	UpdateHand(Hero, DeltaTime);
 	UpdateHud(Hero);
 	if (SayLeft > 0.f)
@@ -1098,6 +1129,88 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 				UI2->SetPrompt(this, FText::GetEmpty());
 			}
 		}
+	}
+}
+
+// ------------------------------------------------------------------ a handful thrown (G)
+
+void UBirdTameSubsystem::OnFeedThrown(const FVector& At)
+{
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+	const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
+	if (!Reach || !PC)
+	{
+		return;
+	}
+	const FTransform Frame(FRotator(0.0, PC->GetControlRotation().Yaw, 0.0), Hero->EyeLocation());
+	// a fistful out of the bag: its paper's rustle (the throw went in silence, and nothing left the hand: a pile appeared
+	// three metres off)
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Sound->PlayEffect(TEXT("food_wrap"), Frame.TransformPosition(FVector(20.0, 22.0, -60.0)), 0.45f);
+	}
+	ThrowAt = At;
+	// the arm swings it from the bag carried at the hip; with the palm out to a bird (or one on it, or a friend called) the
+	// palm stays as it is and the seeds leave from beside it, as from the other hand
+	if (Phase == EPhase::Idle && !bWantOffer && bOwnHold && Reach->HoldIsFrom(this) && !Reach->IsBusy() && !Reach->HasOverrideHold()
+		&& !Hero->IsHandTaken())
+	{
+		ThrowT = 0.f;
+		bThrowLet = false;
+		return;
+	}
+	BirdTameTossSeeds(GetWorld(), Frame.TransformPosition(FVector(40.0, -18.0, -45.0)), At);
+}
+
+void UBirdTameSubsystem::UpdateThrow(AHeroCharacter* Hero, float DeltaTime)
+{
+	if (ThrowT < 0.f)
+	{
+		return;
+	}
+	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
+	ThrowT += DeltaTime;
+	// back by the hip, then forward and out, the bag's mouth tipping up as the seeds fly; over in 0.6 s
+	constexpr float Back = 0.16f, Let = 0.32f, End = 0.6f;
+	if (!Reach || !PC || ThrowT >= End || Reach->IsBusy() || Hero->IsHandTaken() || Hero->IsHidden()
+		|| (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this)))
+	{
+		ThrowT = -1.f;
+		if (Reach)
+		{
+			Reach->ClearOverrideHold(this);
+		}
+		return;
+	}
+	// the carry pose's place (CarryPose), the swing back and the end of the throw, in the look's yaw frame from the eyes
+	const FVector CarryAt(16.0, 25.0, -72.0), BackAt(2.0, 27.0, -66.0), OutAt(56.0, 12.0, -36.0);
+	const FVector CarryFingers(1.0, 0.0, -0.35), BackFingers(0.5, 0.0, -0.85), OutFingers(1.0, 0.0, 0.15);
+	const FVector CarryPalm(0.0, -1.0, 0.0), OutPalm(0.15, -0.55, 0.8);
+	static const FHeroHoldPose Carry = CarryPose();
+	FHeroHoldPose H = Carry;
+	if (ThrowT < Back)
+	{
+		const double K = LyudMath::Ease(ThrowT / Back);
+		H.Pos = FMath::Lerp(CarryAt, BackAt, K);
+		H.FingerDir = FMath::Lerp(CarryFingers, BackFingers, K).GetSafeNormal();
+		H.PalmNormal = CarryPalm;
+	}
+	else
+	{
+		const double K = LyudMath::Ease((ThrowT - Back) / (Let - Back));
+		H.Pos = FMath::Lerp(BackAt, OutAt, K);
+		H.FingerDir = FMath::Lerp(BackFingers, OutFingers, K).GetSafeNormal();
+		H.PalmNormal = FMath::Lerp(CarryPalm, OutPalm, K).GetSafeNormal();
+	}
+	H.PitchFollow = 0.f;
+	H.BlendTime = 0.12f;
+	Reach->SetOverrideHold(H, this, EHeroHoldPriority::Offer);
+	if (!bThrowLet && ThrowT >= Let)
+	{
+		bThrowLet = true;
+		BirdTameTossSeeds(GetWorld(), Reach->HoldPalm() + Reach->HoldNormal() * 6.0, ThrowAt);
 	}
 }
 
