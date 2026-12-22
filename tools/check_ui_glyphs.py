@@ -118,16 +118,20 @@ def gather():
                     w = seen.setdefault(c, [])
                     if len(w) < 3:
                         w.append("%s %s" % (rel, key))
-    lit = re.compile(r'TEXT\("((?:[^"\\]|\\.)*)"\)')
+    # TEXT("...") and TEXT('x'), with their escapes (\u25B8, \x2605) read as the characters they make
+    lit = re.compile(r'TEXT\(\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)+)\')\s*\)')
+    esc = re.compile(r'\\(?:u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8})|x([0-9A-Fa-f]{1,8}))')
     for path in sorted(glob.glob(os.path.join(SRC, "**", "*.*"), recursive=True)):
         if not path.endswith((".cpp", ".h")):
             continue
         text = open(path, encoding="utf-8", errors="replace").read()
-        if all(ord(ch) < 0x80 for ch in text):
+        if all(ord(ch) < 0x80 for ch in text) and not esc.search(text):
             continue
         rel = os.path.relpath(path, ROOT)
         for m in lit.finditer(text):
-            for ch in m.group(1):
+            body = m.group(1) if m.group(1) is not None else m.group(2)
+            body = esc.sub(lambda e: chr(min(int(next(g for g in e.groups() if g), 16), 0x10FFFF)), body)
+            for ch in body:
                 c = ord(ch)
                 if c > 0x7E and c not in SKIP:
                     w = seen.setdefault(c, [])
