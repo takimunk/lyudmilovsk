@@ -24,8 +24,10 @@ public:
 	virtual void Deinitialize() override;
 
 	/** True when the object (full path, /Game/X/SK_X.SK_X) is in memory or doesn't exist; otherwise starts loading its
-	 *  package in the background (once) and returns false. */
-	static bool Ready(const UObject* WorldContext, const FString& ObjectPath);
+	 *  package in the background (once) and returns false. bLetGo: a body's model that its body holds once made (Release):
+	 *  if no body is made (the person went out of reach while it loaded), it is let go after lyud.People.BodyAssetSeconds
+	 *  without a Ready, and past lyud.People.BodyAssetCache such models the least recently asked go first. */
+	static bool Ready(const UObject* WorldContext, const FString& ObjectPath, bool bLetGo = false);
 	/** Ready() for every asset in a content folder and its subfolders whose name doesn't contain Skip. bLetGo: the folder
 	 *  is a body's set that its bodies hold themselves once made (a bird species, a breed), so it may be let go after
 	 *  lyud.Prefetch.ForgetFolderMinutes without a FolderReady; a folder anyone asked for without bLetGo stays held. */
@@ -44,6 +46,8 @@ private:
 	bool ReadyPackage(FName Package, const FString& ObjectPath);
 	/** Lets go of the folders no FolderReady asked for in a while (looked at every 30 s at most). */
 	void ForgetOldFolders(double Now);
+	/** Lets go of the bLetGo models no Ready asked for in a while, and of the oldest past the cap (every 2 s at most). */
+	void ForgetOldModels(double Now);
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UObject>> Held;
@@ -62,4 +66,14 @@ private:
 	};
 	TMap<FString, FFolder> Folders;
 	double SweptAt = 0.0;
+	/** Packages asked for with Ready(bLetGo) and not released yet: their object path and the last time asked. */
+	struct FLetGo
+	{
+		FString Path;
+		double AskedAt = 0.0;
+	};
+	TMap<FName, FLetGo> LetGo;
+	double ModelsSweptAt = 0.0;
+	/** Released while still loading: not held when the load arrives (else held until the world ends). */
+	TSet<FName> DropOnArrival;
 };
