@@ -417,10 +417,19 @@ void ALyudSky::UpdateSky()
 	const FLinearColor Silver(FMath::Lerp(1.f, SunY / FMath::Max(SunColor.R, 1e-3f), SilverK), FMath::Lerp(1.f, SunY / FMath::Max(SunColor.G, 1e-3f), SilverK),
 		FMath::Lerp(1.f, SunY / FMath::Max(SunColor.B, 1e-3f), SilverK));
 	const FLinearColor CloudLight = FLinearColor(CloudK, CloudK, CloudK) * Sunset.CloudTint * Silver;
-	if (!SunLight->CloudScatteredLuminanceScale.Equals(CloudLight, 1e-3f))
+	// MarkRenderStateDirty recreates the sun's proxy (and can drop its shadow cache): only for a 1% move at most every 2 s,
+	// or at once for a 5% jump (a weather or calendar cut)
 	{
-		SunLight->CloudScatteredLuminanceScale = CloudLight;
-		SunLight->MarkRenderStateDirty();
+		const FLinearColor& Was = SunLight->CloudScatteredLuminanceScale;
+		const float Move = FMath::Max3(FMath::Abs(Was.R - CloudLight.R), FMath::Abs(Was.G - CloudLight.G), FMath::Abs(Was.B - CloudLight.B))
+			/ FMath::Max(FMath::Max3(Was.R, Was.G, Was.B), 1e-3f);
+		const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+		if (Move > 0.05f || (Move > 0.01f && Now - LastCloudLightSet >= 2.0))
+		{
+			SunLight->CloudScatteredLuminanceScale = CloudLight;
+			SunLight->MarkRenderStateDirty();
+			LastCloudLightSet = Now;
+		}
 	}
 	const float HazeK = 1.f / (1.f + LowSunLightGain * Low);
 	if (!FMath::IsNearlyEqual(Atmosphere->SkyAndAerialPerspectiveLuminanceFactor.R, HazeK, 1e-3f))

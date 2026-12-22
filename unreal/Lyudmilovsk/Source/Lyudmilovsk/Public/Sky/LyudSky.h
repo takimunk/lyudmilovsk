@@ -374,6 +374,8 @@ private:
 	float LastShift = 0.f;
 	/** The level's own exposure bias (the club's post process volume), read at BeginPlay. */
 	float BaseExposureBias = 0.f;
+	/** World time the clouds' light was last pushed to the sun (UpdateSky's hysteresis). */
+	double LastCloudLightSet = -1.e9;
 	float OutdoorWeight = 0.f;
 	/** The day's adaptation to overcast and a low sun, stops (eased). */
 	float DayAdaptEV = 0.f;

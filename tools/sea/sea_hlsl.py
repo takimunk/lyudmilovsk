@@ -405,9 +405,11 @@ float wash = smoothstep(0.1, 0.6, off) * (1.0 - smoothstep(0.8, 2.5, off)) * (0.
 // foam round what stands in the water (pier piles, boulders, the breakwater, a hull): the scene under the surface is
 // much nearer than the bed the depth map knows (it holds only the landscape), so something solid rises there. The
 // waves slap on it and leave a ring of foam that thins out ~0.5 m off it, more in a fresher sea, never at the
-// shore's own edge (there the depth map is as shallow as the scene) and never in a mirror calm
+// shore's own edge (there the depth map is as shallow as the scene) and never in a mirror calm. th is measured under
+// the moving surface and Bed.x from still water, so a trough over a shallow bar would read as "something standing":
+// the gap needed grows with the wave height
 float th = max(Depth * 0.01, 0.0);
-float stand = (1.0 - smoothstep(0.04, 0.7, th)) * smoothstep(0.5, 1.2, Bed.x - th) * smoothstep(0.0, 0.015, th);
+float stand = (1.0 - smoothstep(0.04, 0.7, th)) * smoothstep(0.5 + hs, 1.2 + 1.5 * hs, Bed.x - th) * smoothstep(0.0, 0.015, th);
 float contact = stand * (0.3 + 0.55 * patchy) * saturate(hs * 1.5 + 0.1);
 return saturate(max(max(breakers, wash) * smoothstep(0.005, 0.04, d), contact)) * Bed.y;
 """
