@@ -19,6 +19,7 @@ from citykit import box, prism, ring, DOOR_H  # noqa: F401
 import geom
 import interior_kit as kit
 import dress_kit as dk
+import _carekit as ck
 from furn_int2 import Furn
 
 INFO = {
@@ -32,6 +33,7 @@ SLAB = 0.2
 Y0, Y1 = 4.0, 16.0
 X0, X1 = -14.0, 14.0
 T = 0.3
+FZ = 0.02                  # the top of the floor slab (rugs and runners lie on it)
 
 
 def _xz(m, mat, poly, y0, y1):
@@ -84,7 +86,7 @@ def _furnish(B, cx):
         f.skirting(list(seg), h=0.12)
     f.border(-13.7, 3.3, 4.3, 15.7, w=0.35, mat="CT_ConcreteDark")
     f.border(3.6, 13.7, 11.3, 15.7, w=0.25, mat="CT_ConcreteDark")
-    box(d, "CT_PlasterGrey", -6.0, -3.5, 4.3, 5.2, 0.0, 0.014, faces="Z")           # doormat
+    box(d, "CT_PlasterGrey", -6.0, -3.5, 4.3, 5.2, 0.02, 0.032, faces="Z")          # doormat (over the floor slab's top)
     # ---- lamps: each doctor's room, the hall, the corridor
     for c in cx:
         B.lamp((c, 7.6, 3.1), lumens=800, colour=C, kind="public", radius=6)
@@ -94,14 +96,15 @@ def _furnish(B, cx):
     for x in (6.0, 11.0):
         B.lamp((x, 13.5, 3.1), lumens=700, colour=C, kind="public", radius=6)
     # ---- QA dressing: the middle of the hall and its back wall were bare
-    kit.rug(B, -5.3, 8.1, 0.0, 0.0, w=4.2, d=2.2, name="rug_2")
-    kit.picture(B, -5.0, 15.7, 0.0, 0.0, name="painting_sea_calm", w=1.2, zc=1.8)
+    kit.rug(B, -5.3, 8.1, FZ, 0.0, w=4.2, d=2.2, name="rug_2")
+    kit.picture(B, -5.0, 15.7, 0.0, 0.0, name="painting_sea_calm", w=1.0, zc=1.68)     # care: clear of the clock
     kit.wall_clock(B, -0.8, 15.7, 0.0, 0.0, zc=2.4)
     kit.plant(B, 1.4, 15.4, 0.0, 0.0, h=1.5, kind="palm")
     kit.hat_stand(B, -3.0, 5.0, 0.0, 0.0)
     _depth(B, cx)
     _depth2(B, cx)
     _depth3(B, cx)
+    _care(B, cx)
     # two more lamps: the pharmacy end and the aquarium nook
     B.lamp((12.0, 13.2, 2.3), lumens=500, colour="#E8F4F0", kind="public", radius=4)
     B.lamp((-0.7, 14.6, 2.5), lumens=450, colour="#CFE6FF", kind="public", radius=4)
@@ -131,7 +134,7 @@ def _hall(B):
     for k, x in enumerate((-9.65,)):
         kit.filing_cabinet(B, x, 15.7, 0.0, 0.0, mat=("CT_PlasterGreen", "CT_PlasterBlue")[k])
     kit.wall_clock(B, -5.0, 15.7, 0.0, 0.0, zc=2.35, face="clock_2")
-    kit.poster(B, -5.0, 15.7, 0.0, 0.0, name="poster_health", w=0.6, zc=1.55)
+    kit.poster(B, 3.3, 7.42, 0.0, 270.0, name="poster_health", w=0.5, zc=1.78)      # care: was hidden behind the painting
     kit.filing_cabinet(B, -2.0, 15.7, 0.0, 0.0, drawers=3)
     kit.fire_extinguisher(B, -1.4, 15.7, 0.0, 0.0)
     # ---- waiting: rows along the walls and two in front of the desk
@@ -147,11 +150,11 @@ def _hall(B):
     ct = kit.coffee_table(B, -8.4, 9.9, 0.0, 0.0, w=1.1)
     kit.newspaper(B, -8.6, 9.9, ct["top"], 15, seed=2)
     kit.newspaper(B, -8.1, 9.95, ct["top"], -20, seed=3)
-    kit.rug(B, -8.4, 9.9, 0.0, 0.0, w=2.2, d=1.5, name="rug_4", seed=3)
+    kit.rug(B, -8.4, 9.9, FZ, 0.0, w=2.2, d=1.5, name="rug_4", seed=3)
     rk = kit.magazine_rack(B, -13.7, 12.9, 0.0, 90.0, w=0.9)
     B.thing("hall_magazines", "shelf", (rk["pos"][0], rk["pos"][1], 1.1), 90.0, topic="medicine")
     # ---- plants
-    kit.plant(B, -12.3, 15.35, 0.0, 0.0, h=1.7)
+    kit.plant(B, -12.3, 15.15, 0.0, 0.0, h=1.7)          # care: leaves were through the back wall
     kit.plant(B, 2.75, 10.7, 0.0, 0.0, h=1.6, pot="CT_TileWhite")
     kit.plant(B, -2.4, 5.0, 0.0, 0.0, h=1.3, kind="monstera")
     kit.plant(B, -10.6, 5.0, 0.0, 0.0, h=1.3, pot="CT_TileWhite", kind="palm")
@@ -173,7 +176,7 @@ def _hall(B):
     B.thing("hall_anatomy", "board", (3.25, 10.2, 1.6), 270.0, topic="health")
     kit.sign_plate(B, -5.0, 11.65, 0.0, 0.0, name="sign_quiet", w=1.0, zc=2.75, hang=True)
     # children's corner in the north-west
-    kit.rug(B, -11.7, 13.4, 0.0, 0.0, w=2.0, d=2.0, round=True, seed=7)
+    kit.rug(B, -11.7, 13.4, FZ, 0.0, w=2.0, d=2.0, round=True, seed=7)
     kt = kit.table(B, -11.7, 13.4, 0.0, 0.0, w=0.9, d=0.6, h=0.5, mat="CT_PlasterYellow")
     kit.books_stack(B, -11.9, 13.4, kt["top"], 30, n=2, seed=5)
     for k, (dx, dy, yw) in enumerate(((-0.0, -0.55, 0.0), (0.0, 0.55, 180.0), (-0.75, 0.0, 270.0))):
@@ -182,7 +185,7 @@ def _hall(B):
     kb = kit.bookshelf(B, -13.7, 14.4, 0.0, 90.0, w=0.9, h=1.1, topic="kids", levels=3)
     B.thing("kids_books", "shelf", (-13.4, 14.4, 0.9), 90.0, topic="kids")
     kit.poster(B, -13.7, 15.1, 0.0, 90.0, name="kids_1", w=0.5, zc=1.6)
-    kit.rug(B, -3.0, 8.0, 0.0, 0.0, w=3.2, d=1.6, name="rug_2", seed=4)
+    kit.rug(B, -1.35, 8.05, FZ, 0.0, w=2.5, d=1.5, name="rug_6", seed=4)      # care: was under rug_2 (both buried)
 
 
 def _corridor(B):
@@ -211,7 +214,8 @@ def _corridor(B):
     kit.plant(B, 4.0, 15.0, 0.0, 0.0, h=1.5, kind="fern")
     kit.plant(B, 13.2, 11.9, 0.0, 0.0, h=1.4, pot="CT_TileWhite")
     kit.floor_lamp(B, 4.2, 14.4, 0.0, 0.0)
-    kit.rug(B, 8.4, 13.5, 0.0, 90.0, w=1.3, d=4.8, name="rug_1", seed=9)
+    ck.runner(B.detail, (3.75, 13.45), (10.9, 13.45), w=1.05, z=FZ + 0.004, mat="CT_PlasterRed", border="CT_PlasterYellow",
+              worn="CT_PlasterPink", wear=0.45)          # care: a worn runner down the corridor (was a buried rug)
 
 
 def _rooms(B, cx):
@@ -246,7 +250,8 @@ def _rooms(B, cx):
         kit.mirror(B, ex, sy, 0.0, 270.0, zc=1.6, w=0.55, h=0.8)
         if i < 2:
             kit.filing_cabinet(B, ex, 8.7, 0.0, 270.0, mat=cabs[i])
-        kit.plant(B, wx + 0.3, 5.0, 0.0, 0.0, h=1.0, kind="cactus" if i != 1 else "fern", pot="CT_PlasterRed")
+        kit.plant(B, wx + (0.3 if i != 1 else 0.5), 5.0 if i != 1 else 5.15, 0.0, 0.0, h=1.0, kind="cactus" if i != 1 else "fern",
+                  pot="CT_PlasterRed")                     # care: the fern's pot was in the corner
         if i == 2:
             kit.fire_extinguisher(B, wx, 10.3, 0.0, 90.0)
         # the room's own equipment
@@ -262,6 +267,69 @@ def _rooms(B, cx):
             B.spot("eye_seat", "seat", (c + 1.0, 6.5, 0.0), 180.0)
         else:
             kit.screen_divider(B, wx + 0.75, 9.9, 0.0, 90.0)             # the wardrobe went: the toy shelf (_depth2)
+
+
+def _care(B, cx):
+    """Care pass (2026-12-22): the polyclinic's look. A painted dado with a wooden rail round the hall and the corridor
+    (stepping down under the sills), health posters, a health bulletin stand in the east half of the hall, the nurse's
+    tea corner under the back window, flowers on the registry desk and pot plants on the sills, and in every doctor's
+    room the doctor's own things: the white coat and a street coat on a hook board, a mug, a photo, a cardigan on the
+    chair, a calendar; children's drawings in the paediatric room."""
+    d = B.detail
+    G, RAIL = "CT_PlasterGreen", "CT_Wood"
+
+    def wall(a, b, wins=(), gaps=(), h=1.42):
+        ck.dado_auto(B, d, a, b, h=h, mat=G, rail=RAIL, gaps=list(wins) + list(gaps))
+        L = math.dist(a, b)
+        ex, ey = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+        for s0, s1 in wins:                                      # the band under a window, up to its sill
+            ck.dado(d, (a[0] + ex * s0, a[1] + ey * s0), (a[0] + ex * s1, a[1] + ey * s1), h=0.84, mat=G, rail=RAIL)
+    # ---- the hall: street wall (west of the windows), west wall, back wall, the partition to the rooms
+    wall((-13.7, 4.3), (-10.0, 4.3))
+    wall((-13.7, 15.7), (-13.7, 4.3), wins=((2.2, 5.2), (7.2, 10.2)))
+    wall((3.3, 15.7), (-13.7, 15.7), wins=((5.4, 7.2), (9.4, 11.2), (13.4, 15.2)))
+    wall((3.3, 4.3), (3.3, 15.7), gaps=((7.0, 7.6), (8.1, 9.3), (9.8, 10.85)))
+    # ---- the corridor
+    wall((3.6, 11.3), (11.55, 11.3), gaps=((1.0, 2.2), (4.5, 5.7)))
+    wall((10.6, 15.7), (3.6, 15.7), wins=((1.7, 3.5), (5.2, 7.0)))
+    wall((3.6, 15.7), (3.6, 11.3), gaps=((2.1, 3.3),))
+    # ---- posters (each picture once in a room)
+    kit.poster(B, 0.45, 15.7, 0.0, 0.0, name="travel_0", w=0.5, zc=1.8)
+    kit.poster(B, 3.3, 8.95, 0.0, 270.0, name="poster_sun_1", w=0.42, zc=1.8)
+    kit.poster(B, 3.6, 14.6, 0.0, 90.0, name="travel_3", w=0.45, zc=1.8)                  # corridor, by the hall gap
+    # ---- the health bulletin stand in the east half of the hall, a fern beside it
+    kit.notice_stand(B, 0.75, 8.1, 0.0, 90.0, w=1.2, h=0.85, front="poster_cons_1", back="notice_2", seed=3)
+    kit.plant(B, 0.8, 9.35, 0.0, 0.0, kind="fern", pot="CT_TileWhite", h=0.95, seed=5)
+    # ---- the nurse's tea corner under the back window behind the registry
+    tt = kit.table(B, -3.0, 15.33, 0.0, 0.0, w=0.8, d=0.5, h=0.72, mat="CT_TileWhite", solid=False)
+    t = tt["top"]
+    ck.kettle(B, -3.22, 15.4, t, 30.0)
+    ck.mug(B, -2.9, 15.22, t, 200.0, mat="CT_PlasterRed")
+    ck.mug(B, -2.75, 15.4, t, 120.0)
+    ck.sugar_tin(B, -2.98, 15.47, t, 0.0, mat="CT_PlasterBlue")
+    kit.plates(B, -2.62, 15.25, t, 0.0, n=1)
+    # ---- flowers on the registry desk, pot plants on the west sills
+    ck.pot_plant(B, -7.25, 11.95, 0.75, 0.0, kind="flower", pot="CT_PlasterYellow", seed=2)
+    ck.pot_plant(B, -2.6, 11.9, 0.75, 0.0, kind="flower", pot="CT_TileWhite", seed=3)
+    for k, y in enumerate((6.1, 7.9, 11.0)):
+        ck.pot_plant(B, -13.79, y, 0.9, 0.0, kind=("tuft", "cactus", "flower")[k], pot=("CT_PlasterRed", "CT_TileWhite", "CT_PlasterYellow")[k],
+                     seed=10 + k)
+    # ---- the doctors' rooms: a hook board by the door (the white coat and the doctor's own coat), things on the desk
+    coats = ((("CT_TileWhite", "CT_Leather"), None, None), (("CT_TileWhite", "CT_PlasterBlue", None), None, "CT_ConcreteDark"),
+             (("CT_TileWhite", "CT_PlasterRed", None), "CT_PlasterYellow", None))
+    hx = (4.13, 7.62, 11.07)
+    for i, c in enumerate(cx):
+        mats, scarf, hat = coats[i]
+        ck.coat_board(B, hx[i], 11.0, 0.0, 0.0, w=0.3 * len(mats), coats=mats, zt=1.72, scarf=scarf, hat=hat, seed=i)
+        ck.mug(B, c - 0.6 if i != 1 else c + 0.6, 5.6, 0.75, 30.0 * i, mat=("CT_PlasterRed", "CT_TileWhite", "CT_PlasterBlue")[i])
+        ck.photo_card(B, c + 0.32 if i != 1 else c - 0.55, 5.62, 0.75, 15.0 - 25 * i)
+        if i != 1:
+            ck.pot_plant(B, c - 0.42, 4.21, 0.9, 0.0, kind=("cactus", "tuft", "flower")[i], seed=20 + i)
+    ck.cardigan(B, cx[0], 4.5, 0.84, 180.0, mat="CT_PlasterBlue", w=0.36, hang=0.26)
+    ck.cardigan(B, cx[2], 4.5, 0.84, 180.0, mat="CT_PlasterPink", w=0.36, hang=0.26)
+    ck.wall_calendar(B, cx[0] + 0.95, 11.0, 0.0, 0.0, zc=1.6, head="CT_PlasterGreen")
+    ck.kids_drawings(B, 13.2, 11.0, 0.0, 0.0, zc=1.45, n=2, seed=3)
+    ck.thermos(B, cx[2] + 0.55, 5.55, 0.75, 0.0, mat="CT_PlasterGreen")
 
 
 def _seg7(d, y, z, digit, sc=0.05, x_face=3.18, mat="CT_SteelRed"):
@@ -524,7 +592,7 @@ def _depth2(B, cx):
     box(d, "CT_SteelRed", c + 0.22, c + 0.24, 5.5, 5.7, 0.75, 0.764)
     B.thing("therapist_pad", "board", (c + 0.31, 5.6, 0.85), 180.0, topic="prescription")
     B.thing("doctor_talk_0", "counter", (c + 0.5, 5.85, 0.95), 180.0, role="doctor", service="doctor")
-    kit.rug(B, 5.2, 8.6, 0.0, 0.0, w=1.5, d=2.0, name="rug_1", seed=21)
+    kit.rug(B, 5.2, 8.6, FZ, 0.0, w=1.5, d=2.0, name="rug_1", seed=21)
     B.spot("therapist_listen", "stand", (4.9, 8.4, 0.0), 0.0)
 
     # ============================================================== room 1: the eye doctor (blue)
@@ -559,11 +627,11 @@ def _depth2(B, cx):
     B.thing("eye_pointer", "machine", (c + 0.8, 10.82, 1.2), 0.0, what="eye_test")
     B.thing("doctor_talk_1", "counter", (c + 0.5, 5.85, 0.95), 180.0, role="doctor", service="doctor")
     B.spot("eye_pointer", "stand", (c + 0.6, 10.1, 0.0), 180.0)
-    kit.rug(B, c - 0.4, 8.7, 0.0, 0.0, w=1.2, d=1.6, name="rug_2", seed=24)
+    kit.rug(B, c - 0.4, 8.7, FZ, 0.0, w=1.2, d=1.6, name="rug_2", seed=24)
 
     # ============================================================== room 2: the children's doctor (pink, toys)
     c, wx, ex = cx[2], wxs[2], exs[2]
-    kit.rug(B, c + 0.4, 7.0, 0.0, 0.0, w=2.0, d=2.0, round=True, seed=31)
+    kit.rug(B, c + 0.4, 7.0, FZ, 0.0, w=2.0, d=2.0, round=True, seed=31)
     kit.toy_house(B, ex - 0.7, 8.1, 0.0, 0.0)
     kit.toy_bin(B, ex - 0.55, 5.85, 0.0, 0.0, seed=2)
     B.thing("toy_chest", "machine", (ex - 0.55, 5.85, 0.45), 0.0, what="toy_chest")
