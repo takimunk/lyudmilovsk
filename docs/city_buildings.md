@@ -59,9 +59,29 @@ Console: `lyud.City 0|1`, `lyud.City.Lights 0|1|2` (auto / all on / all off), `l
 ```sh
 Blender -b -P blender/city/build_city.py -- all --no-render
 unreal/scripts/import_city.sh                 # import (/Game/City) then place on the plots of Lvl_Scene01
+STEPS=materials unreal/scripts/import_city.sh # only the materials (M_City_Surface, MI_CT_*, the world's MI_CW_*)
 ```
 
 `unreal/scripts/shoot_city_buildings.py` (quits on a Python error) takes offscreen day and night shots of a plot from the street.
+
+## Weathering (look/town-views-1222)
+
+* **M_City_Surface** (`unreal/scripts/make_city_materials.py` `city_surface`, `SURFACE`): the master of every textured
+  `CT_*` slot (it replaces M_Academ_Master for the town; same parameters, so instances and meshes keep their paths).
+  On top of the texture and the old world-aligned streaks, all from the world position (nothing per frame, one Custom
+  node, one extra texture sample): a tiling breaker (the texture a second time, turned, faded in over ~3 m world
+  blotches); slow macro tones (~5 m, stretched down the walls like rain-washed bands, and ~20 m); a tone per building
+  (hash of the actor's position: one block a shade warmer, the next cooler); a damp splash band with a ragged top at
+  the foot of the walls (height over the actor = the plot's front point); on faces looking up, tar and fresh-concrete
+  repair patches and rings where puddles dried, lichen dots only on slots that are never indoors (Weather.y > 0.7:
+  CT_Roof, CT_Gravel); soffits a shade sooty; on CT_Tile a 15 cm grout grid with a tone per tile. Per slot:
+  `Weather` = (base band, top weathering, tile grid m, tones), table `SURFACE_WEATHER`. CT_Tile and CT_Louvre now carry
+  texture sets (citymats.py); CT_TileWhite and CT_Cobogo stay flat (sinks, baths, the ship's canvas use them).
+* **The terrace concrete** of `tools/city_mesh.py` (walls, stairs, seawall, lanes: glTF `City_Concrete`,
+  `City_ConcreteDark`, `City_Asphalt`) gets the same master (MI_CW_*, no base band, lichen on the tops):
+  `world_surfaces()`, run by import_world.py after the world's import and by `STEPS=materials import_city.sh`.
+* Offline look without the engine: `python3 tools/city/surface_preview.py OUT` (a numpy port of SURFACE and of
+  M_CityProp's paving; keep the constants in step).
 
 ## The types
 
