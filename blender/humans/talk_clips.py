@@ -439,13 +439,10 @@ def talk_lively(p, b, t, T):
         def pose_r(wr):
             gesture(p, b, "r", gr, F, L, wrist=wr)
 
-        start = target - (tip(p, "index_03_r") - p.head("hand_r")) if t > 0 else None
-        free = {}
-        gesture(p, b, "r", gr, F, L)
-        free["wr"] = p.head("hand_r")
-        free["tip"] = tip(p, "index_03_r")
-        goal = free["tip"].lerp(target, cnt)
-        pin(p, "r", lambda: tip(p, "index_03_r"), goal, pose_r, start=free["wr"] + (goal - free["tip"]))
+        gesture(p, b, "r", gr, F, L)                     # where the hand would be: eased from there onto the tap
+        wr0, tip0 = p.head("hand_r"), tip(p, "index_03_r")
+        goal = tip0.lerp(target, cnt)
+        pin(p, "r", lambda: tip(p, "index_03_r"), goal, pose_r, start=wr0 + (goal - tip0))
     else:
         gesture(p, b, "r", gr, F, L)
 
