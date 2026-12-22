@@ -23,7 +23,9 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Doors/LyudDoor.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Landscape.h"
@@ -1336,8 +1338,12 @@ void ULyudEuropaSubsystem::Tick(float DeltaTime)
 	// (nor under the game menu or a game screen: E there must not open a hatch or start a climb behind it)
 	const ULyudGameMenuSubsystem* GameMenu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
 	const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(this);
+	// (and only while the hatch's line is the one showing: another line up over it, a talk offer or the craft's, has that
+	// press; a door in view takes it)
+	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
 	if (ANpcTalkDirector::UsePressed(PC) && !Action.IsEmpty() && !(ScreenUI && ScreenUI->IsOpen())
-		&& !(GameMenu && GameMenu->IsOpen()) && !(GameScreen && GameScreen->IsOpen()))
+		&& !(GameMenu && GameMenu->IsOpen()) && !(GameScreen && GameScreen->IsOpen())
+		&& (!ScreenUI || ScreenUI->PromptAllows(this)) && !(Doors && Doors->DoorInView()))
 	{
 		// polled, never consumed: E belongs to several things at once
 		Use();
