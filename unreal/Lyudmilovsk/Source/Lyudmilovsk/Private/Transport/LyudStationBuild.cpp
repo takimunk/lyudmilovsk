@@ -106,6 +106,28 @@ namespace
 		return All.IsValid() && All->TryGetObjectField(Style.ToLower(), V) ? *V : nullptr;
 	}
 
+	/**
+	 * Content/Transport/exteriors.json (blender/transport/exteriors.py): per vestibule style the dressing of its outside
+	 * (mesh) and the station's name sign on it (sign: at, yaw, w; UE cm in the vestibule's frame). Null for a style
+	 * without one.
+	 */
+	TSharedPtr<FJsonObject> StationExteriorData(const FString& Style)
+	{
+		static TSharedPtr<FJsonObject> All;
+		static bool bRead = false;
+		if (!bRead)
+		{
+			bRead = true;
+			FString Text;
+			if (FFileHelper::LoadFileToString(Text, *FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Transport/exteriors.json"))))
+			{
+				FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All);
+			}
+		}
+		const TSharedPtr<FJsonObject>* E = nullptr;
+		return All.IsValid() && All->TryGetObjectField(Style.ToLower(), E) ? *E : nullptr;
+	}
+
 	/** vestibules.json v2 tower.decks[]: the deck on the vestibule's tower that serves line Line (Zenit's Sun line). */
 	TSharedPtr<FJsonObject> TowerDeck(const TSharedPtr<FJsonObject>& V, const FString& Line)
 	{
@@ -527,8 +549,27 @@ void ALyudCableway::BuildStation(const LyudTransport::FNetwork& Net, int32 S)
 		Widget(S, SNew(SLyudStationSign).Station(S), FTransform(N.Rotation(), C + N * 15.f), FVector2D(1600.f, 300.f), W / 1600.f, true);
 	};
 	Sign(FTransform(FRotator(0.f, Yaw0 + GroundSide * 90.f, 0.f), B.Core.TransformPosition(LyudStationSides::SideOut(GroundSide) * (TowerOut + 3.f) + FVector(0, 0, 285.f))), 300.f);
+	// a dressed vestibule (exteriors.json) carries the name on its own signboard, toward the way people come: that sign
+	// takes the place of the tower's second one across the line (as many signs, as many render targets, as before)
+	bool bFacadeSign = false;
+	if (const TSharedPtr<FJsonObject> Ex = StationExteriorData(Style); Ex.IsValid() && Ex->HasTypedField<EJson::String>(TEXT("mesh")) && LoadMesh(Ex->GetStringField(TEXT("mesh"))))
+	{
+		const TSharedPtr<FJsonObject>* Sg = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* At = nullptr;
+		if (Ex->TryGetObjectField(TEXT("sign"), Sg) && (*Sg)->TryGetArrayField(TEXT("at"), At) && At->Num() == 3)
+		{
+			const FVector P((*At)[0]->AsNumber(), (*At)[1]->AsNumber(), (*At)[2]->AsNumber());
+			const FTransform SignT = FTransform(FRotator(0.f, (*Sg)->GetNumberField(TEXT("yaw")), 0.f), P) * B.Connector;
+			Widget(S, SNew(SLyudStationSign).Station(S), SignT, FVector2D(1600.f, 300.f), (*Sg)->GetNumberField(TEXT("w")) / 1600.f, true);
+			bFacadeSign = true;
+		}
+	}
 	for (const int32 E : { (GroundSide + 1) & 3, (GroundSide + 3) & 3 })
 	{
+		if (bFacadeSign && E == ((GroundSide + 3) & 3))
+		{
+			break;
+		}
 		Sign(FTransform(FRotator(0.f, Yaw0 + E * 90.f, 0.f), B.Core.TransformPosition(LyudStationSides::SideOut(E) * (TowerOut + 3.f) + FVector(0, 0, FMath::Min(450.f, Top * 0.5f)))), 420.f);
 	}
 
@@ -1017,6 +1058,15 @@ void ALyudCableway::PlaceVestibule(const LyudTransport::FNetwork& Net, int32 S)
 	{
 		UStaticMeshComponent* M = Single(Mesh, C, true);
 		M->SetCastShadow(true);
+		// its outside dressed (exteriors.py: plinth, pilasters and mosaic, mullions, cornice, the entrance canopy,
+		// drainpipes), laid over the room in the same frame; the room and all inside it stay the vestibule's own
+		if (const TSharedPtr<FJsonObject> Ex = StationExteriorData(Style); Ex.IsValid() && Ex->HasTypedField<EJson::String>(TEXT("mesh")))
+		{
+			if (UStaticMesh* ExMesh = LoadMesh(Ex->GetStringField(TEXT("mesh"))))
+			{
+				Single(ExMesh, C, true)->SetCastShadow(true);
+			}
+		}
 		// perches for birds (vestibules.py: the railing's top, the roofs' and canopy's tops)
 		const TArray<TSharedPtr<FJsonValue>>* Pr = nullptr;
 		if (V->TryGetArrayField(TEXT("perches"), Pr))
@@ -1360,6 +1410,15 @@ void ALyudCableway::BuildRopeGear(FLyudMeshKit& K, const LyudTransport::FNetwork
 			const FTransform Disc(FRotator(0.f, Sh.Yaw - Core.Rotator().Yaw, 90.f), Core.InverseTransformPosition(At + FVector(0, 0, 30.f)));
 			TArray<FVector2D> Wheel = { FVector2D(8.f, -6.f), FVector2D(40.f, -5.f), FVector2D(45.f, 0.f), FVector2D(40.f, 5.f), FVector2D(8.f, 6.f) };
 			K.Lathe(Disc, Wheel, { TEXT("tx_dark"), TEXT("tx_dark"), TEXT("tx_dark"), TEXT("tx_steel") }, 20, false, false);
+			// its housing, high over the rope and on the post's side (the grips and hangers pass under it and on
+			// the other): an enamel cheek plate the arm comes through, a cowl over the rim, an amber stripe, the
+			// bearing's cap on the hub
+			const float Sd = Sh.Side > 0 ? 1.f : -1.f;
+			const FTransform Yoke(FRotator(0.f, Sh.Yaw - Core.Rotator().Yaw, 0.f), Core.InverseTransformPosition(At + FVector(0, 0, 30.f)));
+			K.BoxIn(TEXT("tx_plate"), Yoke, FVector(0.f, Sd * 16.f, 28.5f), FVector(104.f, 4.f, 47.f), false);
+			K.BoxIn(TEXT("tx_plate"), Yoke, FVector(0.f, Sd * 4.f, 51.f), FVector(104.f, 24.f, 4.f), false);
+			K.BoxIn(TEXT("tx_amber"), Yoke, FVector(0.f, Sd * 18.5f, 40.f), FVector(104.5f, 1.f, 6.f), false);
+			K.BoxIn(TEXT("tx_steel"), Yoke, FVector(0.f, Sd * 9.f, 0.f), FVector(20.f, 6.f, 20.f), false);
 		}
 		if (G.bWheel)
 		{
