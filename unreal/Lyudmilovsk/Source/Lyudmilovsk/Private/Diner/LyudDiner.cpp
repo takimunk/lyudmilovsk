@@ -1029,6 +1029,11 @@ bool ALyudDiner::PourCoffee()
 		}
 		return false;
 	}
+	// the coins put down on the coffee table, by the tray of mugs
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("rest_coins"), ToWorld(CoffeeMugs), 0.45f);
+	}
 	if (ULyudHandUse* Hand = ULyudHandUse::Get(this))
 	{
 		Hand->PutAway();
@@ -1106,7 +1111,8 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			return D && D->GetItem() == TEXT("diner_coffee") && !D->IsEmpty() && FVector::Dist(D->GetActorLocation(), ToWorld(CoffeeCup)) < 30.f;
 		});
 		const ULyudBiteSubsystem* Bite = ULyudBiteSubsystem::Get(this);
-		const bool bAt = bOpen && !bWaiting && !(Bite && Bite->IsEating()) && !(UI && UI->IsOpen())
+		// (not with the hands on a led bike's bars: the mug's hand would ride on them)
+		const bool bAt = bOpen && !bWaiting && !(Bite && Bite->IsEating()) && !(UI && UI->IsOpen()) && !Hero->IsHandTaken()
 			&& FVector::Dist2D(Hero->GetActorLocation(), ToWorld(CoffeeStand)) < 140.f
 			&& FVector::DotProduct(PC->GetControlRotation().Vector(), (Urn - Eye).GetSafeNormal()) > 0.75f
 			// a door in view takes E (ULyudDoorSubsystem polls it): or one press would open it and pour a paid coffee too
