@@ -520,7 +520,7 @@ void ULyudBookScreen::Deinitialize()
 	Close();
 	if (BookHands.IsValid())
 	{
-		BookHands->Release(GetWorld(), this);
+		BookHands->Destroy(GetWorld(), this);
 	}
 	Super::Deinitialize();
 }
