@@ -51,10 +51,12 @@ namespace LyudPeople
 		bool Same(const V3& A, const V3& B) { return (A - B).Len() < 0.02f; }
 
 		/** A bench out of doors with no approach of its own: they come up to stand before it (the seat clips' standing
-		 *  point, 30 cm in front: blender/humans/life_anims.py), never onto the seat's own point through the bench. */
+		 *  point, 30 cm in front: blender/humans/life_anims.py), never onto the seat's own point through the bench. So
+		 *  too a bench of another place's (the promenade's kerb seats, the pond's, a yard's, a kiosk's): a walk's stop
+		 *  there stood on the seat's point, in the bench (run.sh soak, furniture). */
 		void SeatApproach(const FPlace& Pl, FSlot& Sl, bool bGiven)
 		{
-			if (!bGiven && !Pl.bIndoor && Sl.Height > 0.f && (Pl.Kind == "bench" || Pl.Kind == "fountain"))
+			if (!bGiven && !Pl.bIndoor && Sl.Height > 0.f && (Pl.Kind == "bench" || Pl.Kind == "fountain" || Sl.Kind == "bench"))
 			{
 				const float A = Sl.Yaw / 57.29578f;
 				Sl.Approach = Sl.Pos + V3(std::cos(A) * 0.3f, std::sin(A) * 0.3f, 0.f);
