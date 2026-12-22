@@ -2898,6 +2898,8 @@ def body_collide(R, H, D, P=None):
         D[b] = lambda p, Rw=R[b], head=H[b], h0=h0: head + Rw @ (np.asarray(p) - h0)
 
 
+SWAGGER = SPECIES in ("Rook", "HoodedCrow", "CarrionCrow", "Jackdaw", "Raven")   # walking corvids
+
 # how far the outer primaries part when spread (slots): the emargination of the species' primaries; a heron's rounded
 # hand is slotted without a deep notch
 SLOT = max(M.get("feather_shapes", {}).get("primary", {}).get("emarg", 0.0), {"GreyHeron": 0.3}.get(SPECIES, 0.0))
@@ -3071,7 +3073,9 @@ def ease(t):
 
 PERCH = dict(lift=-M["perch_low"], tailroof=1.0, pitch=M["perch_pitch"], neck=M["perch_neck"], neck_s=M["neck_s"], head=M["perch_head"], fold=1.0, perch=1.0, tailpitch=M["perch_tail"], tailspread=0.0)
 # (herons fly with the neck drawn back into an S: fly_neck / fly_neck_s / fly_head, legs trailing: fly_trail)
-FLIGHT = dict(pitch=0, neck=M["fly_neck"], neck_s=M["neck_s"] if M["fly_neck_s"] is None else M["fly_neck_s"], head=M["fly_head"], fold=0.0, perch=0.0, tuck=1.0, tailpitch=0, tailspread=0.0)
+# long-necked birds that don't fold it (swan, cormorant) fly with the neck stretched straight out ahead
+FLY_NECK_S = M["fly_neck_s"] if M["fly_neck_s"] is not None else (0.0 if M["neck"] >= 3.0 else M["neck_s"])
+FLIGHT = dict(pitch=0, neck=M["fly_neck"], neck_s=FLY_NECK_S, head=M["fly_head"], fold=0.0, perch=0.0, tuck=1.0, tailpitch=0, tailspread=0.0)
 FS = SP["flight"]
 FLAP = {  # amplitude (deg), offset, upstroke fold, hand flick
     "Flapping": (52, -8, 0.38, -14), "Bounding": (62, -4, 0.55, -22), "Undulating": (54, -6, 0.42, -16),
@@ -3223,6 +3227,21 @@ def build_actions(arm):
         tilt = [(0, 0), (0.12, 12), (0.3, 0), (0.42, -10), (0.6, 14), (0.72, 0), (0.82, -6), (0.93, 0)]
     neck_t = [(0, 0), (0.3, 3), (0.62, -2), (0.93, 0)]
 
+    def pumped(fn, seconds):
+        """A wagtail pumps its tail whatever else it does: down-flicks at ~1.6 Hz, the body nodding a little against
+        them (whole pumps over the clip, zero at both ends: loops close, one-shots start and end on their pose)."""
+        if not M["tail_wag"]:
+            return fn
+        n = cycles(1.6, seconds)
+
+        def f(t):
+            p = fn(t)
+            pump = max(0.0, math.sin(TWO_PI * n * t)) ** 1.5
+            p["tailpitch"] = p.get("tailpitch", 0.0) + 15 * pump
+            p["pitch"] = p.get("pitch", 0.0) - 1.5 * pump
+            return p
+        return f
+
     def idle(t):
         p = dict(PERCH)
         p["breath"] = breath(t, 4.0)
@@ -3263,7 +3282,7 @@ def build_actions(arm):
         p["breath"] = breath(t, 3.0)
         p["tailpitch"] = PERCH["tailpitch"] + 4 * math.exp(-((t - 0.36) / 0.03) ** 2)
         return p
-    acts.append(clip(arm, "Look", 3.0, lookf))
+    acts.append(clip(arm, "Look", 3.0, pumped(lookf, 3.0)))
 
     # Alert: tall, sleek, tail up, quick scanning jerks, fast shallow breath
     al_yaw = [(0, 0), (0.15, 22), (0.4, -18), (0.62, 12), (0.85, 0)]
@@ -3276,7 +3295,7 @@ def build_actions(arm):
         p["breath"] = 0.03 * wave(t, cycles(BREATH_HZ * 1.6, 1.5))
         p["tailpitch"] += 5 * math.exp(-((t - 0.4) / 0.03) ** 2) * M["tail_flick"]
         return p
-    acts.append(clip(arm, "Alert", 1.5, alert))
+    acts.append(clip(arm, "Alert", 1.5, pumped(alert, 1.5)))
 
     # Hop: one hop over 1 s, in place (Unreal moves the body). Crouch, spring (the feet push until the legs are straight),
     # in the air the feet drawn up a little and the wings flicked half open, land on bending legs, settle. Feet on the
@@ -3303,7 +3322,7 @@ def build_actions(arm):
         p["neck"] = PERCH["neck"] - 4 * crouch + 3 * air
         p["head"] = PERCH["head"] + 6 * crouch - 3 * air   # the head held level while the body tips
         return p
-    acts.append(clip(arm, "Hop", 1.0, hop))
+    acts.append(clip(arm, "Hop", 1.0, pumped(hop, 1.0)))
 
     # Walk: one stride over 1 s (Unreal plays it at speed / strideCm, so the body travels strideCm in it). Each foot is
     # on the ground 60% of the stride and moves back under the body at exactly the body's speed (no slide); it swings
@@ -3326,8 +3345,14 @@ def build_actions(arm):
             p[f"step{side}"], p[f"raise{side}"], p[f"curl{side}"] = st_, rs, cl
         # high over the planted foot (mid-stance at t = 0.3 and 0.8), the weight rolled onto it
         p["lift"] = PERCH["lift"] + 0.0012 * math.cos(TWO_PI * 2 * (t - 0.3))
-        p["roll"] = 3.5 * math.cos(TWO_PI * (t - 0.3))
-        p["bodyyaw"] = 2.0 * math.cos(TWO_PI * (t - 0.3))
+        sw = 1.8 if SWAGGER else 1.0   # crows walk with a swagger: rolling from foot to foot, the shoulders shrugged
+        p["roll"] = 3.5 * sw * math.cos(TWO_PI * (t - 0.3))
+        p["bodyyaw"] = 2.0 * sw * math.cos(TWO_PI * (t - 0.3))
+        if SWAGGER:
+            for side, ph in (("L", 0.0), ("R", 0.5)):   # the wing on the stepping side lifts off the flank a little
+                p[f"elev{side}"] = 2.5 + 2.0 * math.cos(TWO_PI * (t - 0.3 - ph))
+                p[f"fold{side}"] = 0.97
+            p["neck"] = PERCH["neck"] + 4
         if M["head_bob"]:
             hold = 0.62
             amp = stride_t * hold / 4 / max(0.5, math.cos(math.radians(PERCH["pitch"])))   # 2 amp over hold / 2 of the clip = the body's travel
@@ -3367,7 +3392,7 @@ def build_actions(arm):
         drop += ex * 1.1
     if drop:
         print("WALK", SPECIES, "body lowered %.1f mm for the stride" % (drop * S * 1000))
-    acts.append(clip(arm, "Walk", 1.0, lambda t: dict(walk(t), lift=walk(t)["lift"] - drop)))
+    acts.append(clip(arm, "Walk", 1.0, pumped(lambda t: dict(walk(t), lift=walk(t)["lift"] - drop), 1.0)))
 
     # Peck: 0.6 s, body tips, neck and head jab, the bill opens at the bottom, the tail rises to balance
     def peck(t):
@@ -3376,7 +3401,7 @@ def build_actions(arm):
         return dict(PERCH, pitch=PERCH["pitch"] - M["peck_depth"] * k, neck=PERCH["neck"] - 30 * jab, head=PERCH["head"] - 25 * jab,
                     tailpitch=PERCH["tailpitch"] - 6 * k, crouch=0.4 * k, gape=8 * math.exp(-((t - 0.4) / 0.06) ** 2),
                     tailspread=0.15 * k)
-    acts.append(clip(arm, "Peck", 0.6, peck))
+    acts.append(clip(arm, "Peck", 0.6, pumped(peck, 0.6)))
 
     # Eat: peck, lift, three mandible works, a toss and swallow (2 s)
     def eat(t):
@@ -3390,7 +3415,7 @@ def build_actions(arm):
         p["headup"] = 0.002 * math.exp(-((u - 0.82) / 0.05) ** 2)
         p["breath"] = 0.02 * math.sin(math.pi * u) * math.sin(TWO_PI * u * 4)
         return p
-    acts.append(clip(arm, "Eat", 2.0, eat))
+    acts.append(clip(arm, "Eat", 2.0, pumped(eat, 2.0)))
 
     # Preen: the head turns back into the wing and nibbles along the feathers, the wing lifted and drooped off the body,
     # the tail twisted toward it, the plumage raised; a shake at the end (body fluffed, rolled side to side, wings
@@ -3450,7 +3475,9 @@ def build_actions(arm):
         p = dict(fp)
         p["elev"] = fp["elev"] * (1 + 0.18 * boost) + 6 * boost
         p["fold"] = fp["fold"] * (1 - 0.6 * boost)         # the first strokes stay wide open
-        p["pitch"] = fp["pitch"] + 26 * boost
+        # the climb holds its angle through the first strokes and levels late (dropping it with the legs read as a
+        # nose-over between the launch and the flight)
+        p["pitch"] = fp["pitch"] + 26 * (1.0 - smooth(0.4, 1.0, u))
         p["tailspread"] = fp["tailspread"] + 0.75 * boost
         p["tailpitch"] = fp["tailpitch"] + 8 * boost
         p["neck"] = fp["neck"] + 6 * boost
@@ -3492,6 +3519,10 @@ def build_actions(arm):
             p = mixp(g0, flare, u)
             p["perch"] = 0.0
             p["tuck"] = 1.0 - u
+            # the body stays near level on the approach and stands up into the flare only over the last metres
+            # (pitched up from 4 m out, it hung nearly upright for half the clip)
+            pu = smooth(0.45, 1.0, t / 0.45)
+            p["pitch"] = g0["pitch"] + (flare["pitch"] - g0["pitch"]) * pu
             return p
         if t < 0.7:
             u = (t - 0.45) / 0.25

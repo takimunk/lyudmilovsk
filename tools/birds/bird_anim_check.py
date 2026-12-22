@@ -170,13 +170,22 @@ def check(G, arm, ob, acts):
         res["flap_tip"] = tip
         xs = [t[0] for t in tip]
         res["flap_tip_fwd_range_cm"] = round(max(xs) - min(xs), 1)
+    # body pitch (deg, nose up +) and height (cm) through Takeoff and Land: a jump rising at 20-40 deg, a flare that
+    # only stands the body up at the end
+    for n in ("Takeoff", "Land"):
+        if n in samples:
+            tr = []
+            for fr in samples[n]:
+                d = fr[0]["body"] - fr[1]["body"]
+                tr.append((round(math.degrees(math.atan2(d[2], d[0])), 1), round(float(fr[1]["body"][2]) * 100, 1)))
+            res[f"pitch_{n}"] = tr
     res["strays"] = strays(G, arm, ob, acts)
     res["inside"] = inside(G, arm, ob, acts)
     path = os.path.join(G["OUTDIR"], f"{SPECIES}_anim.json")
     os.makedirs(G["OUTDIR"], exist_ok=True)
     json.dump(res, open(path, "w"), indent=1, default=float)
-    for k in ("seam", "pop", "feet", "join", "strays", "inside"):
-        print("ANIM", SPECIES, k, json.dumps(res[k], default=float))
+    for k in ("seam", "pop", "feet", "join", "strays", "inside", "pitch_Takeoff", "pitch_Land"):
+        print("ANIM", SPECIES, k, json.dumps(res.get(k), default=float))
     return res
 
 
