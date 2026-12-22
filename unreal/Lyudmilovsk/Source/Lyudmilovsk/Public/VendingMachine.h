@@ -87,6 +87,8 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> TrayBack;
 	/** What was just bought, on its way to the tray: a bottle or a bag of bird feed. */
 	UPROPERTY() TObjectPtr<AActor> Goods;
+	/** Goods' turn as it was spawned on its side: a bottle rolls about its long axis from it on the way down. */
+	FQuat GoodsRot0 = FQuat::Identity;
 	UPROPERTY() TArray<TObjectPtr<AActor>> Stock;
 
 	EState State = EState::Idle;

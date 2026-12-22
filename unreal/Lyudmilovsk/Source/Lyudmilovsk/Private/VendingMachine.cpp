@@ -22,6 +22,7 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
+#include "LyudMath.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NpcDialogue.h"
@@ -89,7 +90,8 @@ namespace
 		}
 		return Out;
 	}
-	constexpr float DispenseTime = 0.7f;
+	/** Out of the flap, down onto the tray, one small bounce and a roll to rest (Tick's Dispensing). */
+	constexpr float DispenseTime = 0.9f;
 }
 
 AVendingMachine::AVendingMachine()
@@ -376,6 +378,11 @@ void AVendingMachine::Buy()
 		}
 		Goods = Bag;
 	}
+	// where it starts its way out (a bottle turns only about its own long axis from here on the way down)
+	if (Goods)
+	{
+		GoodsRot0 = Goods->GetActorQuat();
+	}
 	// the coins go in and the machine drops what was chosen: its own clunk (audio/sounds.json vending_drop) at the flap
 	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 	{
@@ -440,13 +447,34 @@ void AVendingMachine::Tick(float DeltaSeconds)
 		const float T = FMath::Clamp(Clock / DispenseTime, 0.f, 1.f);
 		if (AActor* Item = Goods.Get())
 		{
-			// the bottle (or the bag) slides out of the flap, then drops the last few centimetres onto the tray
+			// the bottle (or the bag) slides out of the flap, drops the last few centimetres onto the tray (faster as it falls),
+			// bounces once off it and settles; a bottle rolls a little about its long axis as it lands (not slid there and stopped)
 			const FVector Start = GetActorTransform().TransformPosition(FlapLocal - FVector(10.f, 0.f, 0.f));
 			const FVector Mid = GetActorTransform().TransformPosition(FlapLocal + FVector(3.f, 0.f, 0.f));
 			const FVector End = TrayRestFor(Item);
-			const FVector P = T < 0.5f ? FMath::Lerp(Start, Mid, FMath::SmoothStep(0.f, 1.f, T / 0.5f))
-			                          : FMath::Lerp(Mid, End, FMath::Square((T - 0.5f) / 0.5f));
+			constexpr float SlideEnd = 0.4f, FallEnd = 0.68f;
+			const bool bBottle = Item->IsA<ABottleItem>();
+			FVector P;
+			if (T < SlideEnd)
+			{
+				P = FMath::Lerp(Start, Mid, FMath::SmoothStep(0.f, 1.f, T / SlideEnd));
+			}
+			else if (T < FallEnd)
+			{
+				P = FMath::Lerp(Mid, End, FMath::Square((T - SlideEnd) / (FallEnd - SlideEnd)));
+			}
+			else
+			{
+				const float U = (T - FallEnd) / (1.f - FallEnd);
+				P = End + FVector(0.f, 0.f, (bBottle ? 1.4f : 0.7f) * FMath::Sin(PI * FMath::Min(U * 1.6f, 1.f)) * (1.f - U));
+			}
 			Item->SetActorLocation(P);
+			if (bBottle)
+			{
+				// about 70 degrees in all, from the moment it leaves the flap's lip, slowing to rest
+				const float Roll = FMath::DegreesToRadians(70.f) * LyudMath::Ease((T - SlideEnd) / (1.f - SlideEnd));
+				Item->SetActorRotation(GoodsRot0 * FQuat(FVector::UpVector, Roll));
+			}
 		}
 		if (T >= 1.f)
 		{
