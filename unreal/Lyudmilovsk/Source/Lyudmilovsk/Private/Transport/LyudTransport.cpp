@@ -1006,6 +1006,14 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				{
 					Model = UTF8_TO_TCHAR(Life->Riders[Rider].Mesh.c_str());
 				}
+				// a townsperson rides in a look they borrow from one of the story's people (or the rider's pool look is one):
+				// not past that person seen near (the cabin goes on 90 m about the view with the rider as made; the
+				// unique_people test saw Masha's look and Misha's riding over the Aton slope 42 m from Masha herself:
+				// docs/audits/people-spacing/twin_body.md)
+				if (People)
+				{
+					Model = People->FeatureLook(Pid, Model, T.GetLocation(), Draw + 6000.f);
+				}
 				// the model loaded in the background first (asked again next frame): Setup's load stalled the frame
 				if (!ANpcBody::IsModelReady(this, Model))
 				{
@@ -1027,6 +1035,10 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				}
 				ANpcBody::ReleaseModel(this, Model);      // the body holds it now
 				Body->Tags.Add(TEXT("StationLife"));
+				if (People)
+				{
+					People->MarkBorrowedLook(Body, Pid, Model);      // (a lookalike to lyud.People.Unique, not the look's owner)
+				}
 				// the book in the hands of those who read on the way (the Read clip held its two hands round nothing: only the
 				// town's life gives its bodies their book)
 				if (!bRiderBookLooked)

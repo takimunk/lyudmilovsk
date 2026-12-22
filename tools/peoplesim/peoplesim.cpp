@@ -2177,6 +2177,7 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 #include "bench_people.h"
 #include "spacing_people.h"
 #include "alive_people.h"
+#include "unique_people.h"
 
 int main(int Argc, char** Argv)
 {
@@ -2200,6 +2201,10 @@ int main(int Argc, char** Argv)
 		const int R = Alive(Argc - 2, Argv + 2);
 		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 		return R || Failures ? 1 : 0;
+	}
+	if (Mode == "unique")
+	{
+		return Unique(Argc - 2, Argv + 2);
 	}
 	if (Mode == "town")
 	{

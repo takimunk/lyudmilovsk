@@ -7703,6 +7703,10 @@ namespace LyudPeople
 			P.bHeld = false;
 			P.Activity = -1;
 			P.Slot = -1;
+			// (the slots' users were cleared above: what they held is let go of with them. Kept, a townsperson waiting in
+			// SettleQueue held a slot that didn't list them for as many steps: run.sh unique, docs/audits/people-spacing/twin_body.md)
+			P.Reserved = -1;
+			P.StandI = -1;
 			P.State = EState::Idle;
 			P.bTrain = false;
 			P.bRideExternal = false;
