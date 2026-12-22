@@ -2,6 +2,7 @@
 
 #include "BirdFeedItem.h"
 #include "BottleItem.h"
+#include "Audio/LyudSoundscape.h"
 #include "Doors/LyudDoor.h"
 #include "LyudGoodsItem.h"
 #include "Dom/JsonObject.h"
@@ -374,6 +375,13 @@ void AVendingMachine::Buy()
 			Bag->LieDown(Start, GetActorRightVector());
 		}
 		Goods = Bag;
+	}
+	// the coins go in and the machine drops what was chosen: its own clunk (audio/sounds.json vending_drop) at the flap
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		const FVector Flap = GetActorTransform().TransformPosition(FlapLocal);
+		Sound->PlayEffect(TEXT("rest_coins"), Flap + FVector(0.f, 0.f, 80.f), 0.35f);
+		Sound->PlayEffect(TEXT("vending_drop"), Flap, 0.8f);
 	}
 	UE_LOG(LogTemp, Warning, TEXT("VENDING bought %s for %d, rubles left %d"), *Sold.ToString(), PriceOf(Flavor), Inv->Rubles);
 	State = EState::Dispensing;
