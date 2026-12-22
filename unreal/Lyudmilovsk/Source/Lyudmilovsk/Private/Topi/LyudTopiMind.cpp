@@ -1027,7 +1027,7 @@ void ULyudTopiMind::UpdateThoughts(float DeltaTime, AHeroCharacter& Hero, const 
 			Which = 0;
 		}
 	}
-	else if (PathD < 20.0 && Off < LyudTopi::RiverHalfWidth + 12.0 && Off > LyudTopi::RiverHalfWidth)
+	else if (PathD < 20.0 && Off < LyudTopi::RiverHalfWidth + 16.0 && Off > LyudTopi::RiverHalfWidth)     // the bank where the path comes out (a point bar: the water's edge ~28 m from the middle)
 	{
 		Which = 3;
 	}
