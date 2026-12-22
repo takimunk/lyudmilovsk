@@ -614,8 +614,13 @@ void AHeroCharacter::StandUp()
 	SeatTiltView = -1.f;
 	GetCapsuleComponent()->SetCollisionEnabled(SeatedCollision);
 	// (upright on his feet, whatever the seat leaned)
+	const FVector EyeWas = EyeLocation();
 	SetActorLocationAndRotation(At, FRotator(0.f, BodyYaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	// the view follows the body up off the seat over a moment (a step's worth or less: a far stand-up spot is a cut)
+	const FVector Jump = EyeWas - EyeLocation();
+	StandEyeJump = Jump.SizeSquared() < FMath::Square(120.f) ? Jump : FVector::ZeroVector;
+	StandEyeT = StandEyeJump.IsNearlyZero() ? 1.f : 0.f;
 }
 
 FVector AHeroCharacter::GetStandUpSpot() const
@@ -742,6 +747,12 @@ void AHeroCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	if (UHeroBikeComponent* Bike = FindBike())
 	{
 		OutResult.Location = Bike->SmoothEye(OutResult.Location, DeltaTime);
+	}
+	if (StandEyeT < 1.f)
+	{
+		// just up off a seat: the eyes ease from where they were on it (StandUp)
+		StandEyeT = IsSeated() ? 1.f : FMath::Min(1.f, StandEyeT + DeltaTime / 0.35f);
+		OutResult.Location += StandEyeJump * (1.f - FMath::SmoothStep(0.f, 1.f, StandEyeT));
 	}
 	const float Behind = CVarHeroViewBehind.GetValueOnGameThread();
 	if ((Behind > 0.f) != bHeadShown && GetMesh()->GetSkeletalMeshAsset())

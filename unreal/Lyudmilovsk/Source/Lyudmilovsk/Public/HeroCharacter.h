@@ -230,6 +230,10 @@ private:
 	FVector SitGlideFrom = FVector::ZeroVector;
 	float SitGlideYaw = 0.f;
 	float SitGlideT = 1.f;
+	/** Getting up the body is put on its feet off the seat at once (it has to walk and collide); the view comes after it
+	 *  over a moment instead: the eyes' jump, fading out (CalcCamera). */
+	FVector StandEyeJump = FVector::ZeroVector;
+	float StandEyeT = 1.f;
 	FVector StandOffset = FVector(38.f, 0.f, 0.f);
 	TEnumAsByte<ECollisionEnabled::Type> SeatedCollision = ECollisionEnabled::QueryAndPhysics;
 	/** Between SitOn and StandUp: the capsule's collision and the walking are off. SeatBase alone cannot tell (it is weak:
