@@ -98,6 +98,7 @@ hours = 9-20
 say = town.greet_new_day.1..5
 
 [greet_rain]
+at = outdoors
 to = hero
 age = adult elder
 hours = 6-23
@@ -112,6 +113,7 @@ weather = snow
 say = town.greet_snow.1..2
 
 [greet_cold]
+at = outdoors
 to = hero
 age = adult elder
 hours = 6-20
@@ -119,6 +121,7 @@ weather = cold
 say = town.greet_cold.1..4
 
 [greet_fog]
+at = outdoors
 to = hero
 age = adult elder
 weather = fog
@@ -132,6 +135,7 @@ weather = warm
 say = town.greet_warm.1..2
 
 [greet_windy]
+at = outdoors
 to = hero
 age = adult elder
 weather = windy
@@ -152,6 +156,7 @@ weekday = mon
 say = town.greet_monday.1..2
 
 [greet_sunset]
+at = outdoors
 to = hero
 age = adult elder
 hours = 15-22
@@ -209,18 +214,21 @@ doing = work
 say = town.greet_seller.1..2
 
 [greet_rain_b]
+at = outdoors
 to = hero
 age = adult elder
 weather = rain
 say = town.greet_rain_b.1..3
 
 [greet_cold_b]
+at = outdoors
 to = hero
 age = adult elder
 weather = cold snow
 say = town.greet_cold_b.1..2
 
 [greet_clear_morning]
+at = outdoors
 to = hero
 age = adult elder
 weather = clear
@@ -228,6 +236,7 @@ hours = 7-12
 say = town.greet_clear_morning.1
 
 [greet_sunset_b]
+at = outdoors
 to = hero
 sun = low
 hours = 15-20
@@ -268,6 +277,7 @@ hours = 7-9
 say = town.greet_kid_school.1..2
 
 [greet_kid_rain]
+at = outdoors
 to = hero
 age = kid
 weather = rain wet
@@ -2519,6 +2529,7 @@ manner = phone_call
 say = town.manner_call.1..6
 
 [manner_phone_call_rain]
+at = outdoors
 manner = phone_call
 weather = rain
 say = town.manner_call_rain.1
@@ -2621,6 +2632,7 @@ manner = carry_bag
 say = town.manner_bag.1..4
 
 [manner_carry_bag_rain]
+at = outdoors
 manner = carry_bag
 weather = rain
 say = town.manner_bag_rain.1
@@ -2699,6 +2711,7 @@ hours = 17-23
 say = town.greet_seen_evening.1..2
 
 [greet_seen_rain]
+at = outdoors
 to = hero
 met = seen known
 age = adult elder
