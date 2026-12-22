@@ -179,6 +179,7 @@ say town.counter_hello_vendor.2 | Здравствуй. Выбирай, я по�
 ## the sky and the hour at any counter
 
 [counter_hello_rain]
+at = indoors
 on = counter_hello
 weather = rain
 weight = 2
@@ -187,6 +188,7 @@ say town.counter_hello_rain.2 | Промок? Пол мокрый, я не ру�
 say town.counter_hello_rain.3 | В дождь у меня всегда очередь: кто за хлебом, кто переждать. | When it rains I've always got a queue: some for bread, some to wait it out. | 雨の日はいつも行列なの。パンを買う人と、雨宿りの人とね。
 
 [counter_hello_cold]
+at = indoors
 on = counter_hello
 weather = cold snow
 weight = 2
@@ -200,12 +202,14 @@ weight = 2
 say town.counter_hello_fog.1 | Нашёл нас в тумане? Молодец. Я и то вывеску не вижу. | Found us in the fog? Well done. I can't see the sign myself. | 霧の中でよく見つけたね。こっちだって看板が見えないのに。
 
 [counter_hello_windy]
+at = indoors
 on = counter_hello
 weather = windy
 weight = 2
 say town.counter_hello_windy.1 | Ветрище какой! Держи дверь, её рвёт из рук. | What a wind! Hold the door, it's tearing out of your hands. | ひどい風！ドアをしっかり持って、持っていかれるよ。
 
 [counter_hello_low]
+at = indoors
 on = counter_hello
 sun = low
 hours = 15-20
@@ -374,6 +378,7 @@ weight = 2
 say town.queue_join_kid.1 | Я за тобой, ладно? Меня за хлебом послали. | I'm after you, OK? They sent me for bread. | 君のうしろでいい？パン買ってこいって言われたんだ。
 
 [queue_join_rain]
+at = indoors
 on = queue_join
 weather = rain
 weight = 2
