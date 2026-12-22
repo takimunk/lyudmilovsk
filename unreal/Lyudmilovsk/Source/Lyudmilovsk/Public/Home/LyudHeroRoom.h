@@ -94,6 +94,8 @@ public:
 	void DevDry(int32 Days);
 	void ToggleLight();
 	bool IsLightOn() const;
+	/** The green desk lamp on its own push switch (the thing desk_lamp; saved with the room). */
+	void ToggleDesk();
 	/** What stands where, the plant and the lamp, as lines (the log, the tests). */
 	FString Report() const;
 

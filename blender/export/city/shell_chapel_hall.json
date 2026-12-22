@@ -2916,6 +2916,19 @@
     "what": "switch",
     "switch": 4
    }
+  },
+  {
+   "id": "bills_column",
+   "kind": "board",
+   "pos": [
+    -11.0,
+    15.84,
+    1.55
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "bills"
+   }
   }
  ],
  "flats": [],

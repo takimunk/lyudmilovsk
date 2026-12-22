@@ -46,7 +46,20 @@ Everything is a thing of the town (`ULyudCityThings`, `docs/city_interiors.md`),
 - **The hot plate**: a small table by the right wall with a one-ring plate, a cup and plates. The thing `hot_plate` has
   `what=hot_plate`, so the kitchen's own rule gives it the act `hot_plate` and E opens the cooking screen
   (`docs/kitchen.md`). No code of the room is involved.
-- **The switch**: the lamps on and off.
+- **The switch** by the door: the ceiling's orange abazhur on and off (saved, `light`).
+- **The green desk lamp** (round 9, thing `desk_lamp` on its base, act `myroom_desk_lamp`, `"open": "home"`): its own push
+  switch: the desk lamp alone on and off, a click at the lamp, a note (`city.myroom.desk.on|off`), saved apart (`desk`;
+  a save from before takes the room's light). `home.py` marks the lamp nearest the thing `"desk": true` in `home.json`.
+- **His books** (round 9, `home_books`, the run of spines on the upper shelf, act `myroom_books`, `"open": "books_home"`):
+  the books he has on loan from the library (`ULyudBookScreen`: one opens at its bookmark, several show «Мои книги»); none:
+  a toast that the library lends up to five (`city.myroom.books.none`). The reader holds the book in his hands.
+- **The ship's bell** (round 9, `ship_bell` on the flat books, act `myroom_bell`): rung (`ship_bell`, 3.2 s one-shot), a first
+  look once, then the watch by the hour with the time (`{time}`: the middle watch, the morning, forenoon, afternoon, evening
+  and first watches), sixteen bells on New Year's night. Once rung, Maru's basket at night remembers it (a `did` line).
+- **His guitar** (round 9, `guitar` in the corner by the bed's foot, act `myroom_guitar`, `"open": "guitar"`): with a guitar
+  of his own (bought at «Волна») `ULyudInstruments` opens it as from the diary: the chords, the tunes, the hands on the
+  strings, the view down to them; townsfolk within 10 m (the club's hall is behind the wall) sway and clap as anywhere.
+  Without one the old guitar's two strings say where a good one is sold; with his hands full, that he must free them.
 - **Places for his things**: 6 cards on the pin board (`pin_1..6`), 3 nails (`frame_1..3`), 8 spots on the shelves
   (`shelf_1..6`, `top_1..2`). E opens a one-line chooser on the prompt line: A/D turn the choice, E takes it, S shuts it.
   The choices are "take X back" when something stands there, then everything he has that fits:
@@ -87,7 +100,7 @@ and the move input; the menu or losing the hero shuts it.
 ## Save
 
 `ULyudHeroRoom` is saved as "HeroRoom": what stands where (`p:<place>`), the plant (species, day planted, last watering,
-days watered, times the owner watered it), the lamp. A print is saved by its id like any other thing. A place that a later version of the room no longer has hands its item back to the pocket on load.
+days watered, times the owner watered it), the ceiling lamp (`light`) and the desk lamp (`desk`). A print is saved by its id like any other thing. A place that a later version of the room no longer has hands its item back to the pocket on load.
 
 ## Developer mode and the console
 
@@ -95,7 +108,7 @@ Teleport `city.p_home` (group interiors). Actions, group "home": furnish for a l
 grow the plant ten days (`home.plant_grow`), leave it dry for eight days (`home.plant_dry`: the leaves hang; step out of the
 room and back in for the owner's note), the lamp (`home.light`). `home.fill` also hangs up to four album prints when the
 album has any (developer action `photo.develop` first). Console: `lyud.Home.Report`, `lyud.Home.Fill`,
-`lyud.Home.Clear`, `lyud.Home.Grow <days>`, `lyud.Home.Dry <days>`, `lyud.Home.Light`, `lyud.Home.Use <place> [next|prev|ok|cancel ...]`.
+`lyud.Home.Clear`, `lyud.Home.Grow <days>`, `lyud.Home.Dry <days>`, `lyud.Home.Light`, `lyud.Home.Use <place> [next|prev|ok|cancel ...]` (`lyud.Home.Use desk_lamp`: the desk lamp).
 
 ## Known limits
 
@@ -108,3 +121,6 @@ album has any (developer action `photo.develop` first). Console: `lyud.Home.Repo
   player, thirst and the owner's note; `TYPES=hero_room STEPS=import unreal/scripts/import_city.sh` for the hot plate
   table; shots of a furnished room with prints; a check that the photograph is the right way up on the card.
 - The doorway has no door leaf.
+- Round 9: the bell, the books and the guitar have no visitor who uses them (nobody walks in); the desk lamp is not counted
+  as light for reading (`ULyudReading` reads the town's lamps; indoors it is light enough anyway). The suitcase and the
+  records on the upper shelf stay decor (the record player and the shelf places already play and hold his records).

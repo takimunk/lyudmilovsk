@@ -43,6 +43,8 @@ namespace LyudHome
 	{
 		double X = 0, Y = 0, Z = 0, Lumens = 0, Radius = 0;
 		std::string Colour;
+		/** The green desk lamp: its own switch on its base (bDesk); the others go with the door's switch (bLight). */
+		bool bDesk = false;
 	};
 
 	/** The plant: its species ("" none), the day it was planted, the days it was watered on, the times somebody else watered
@@ -80,6 +82,11 @@ namespace LyudHome
 		std::map<std::string, std::string> Placed;   // slot id -> "item:<id>" | a trophy id | "print:<roll>:<frame>"
 		FPlant Plant;
 		bool bLight = true;
+		/** The desk lamp (a save from before it had a switch of its own: as the room's light was). */
+		bool bDesk = true;
+
+		/** Whether a lamp of the room is lit now. */
+		bool LampLit(const FLamp& L) const { return L.bDesk ? bDesk : bLight; }
 
 		bool Load(const std::string& Json, std::string& Error)
 		{
@@ -123,6 +130,7 @@ namespace LyudHome
 				Lamp.Lumens = L["lumens"].F();
 				Lamp.Radius = L["radius"].F();
 				Lamp.Colour = L["colour"].S();
+				Lamp.bDesk = L["desk"].F() > 0.5f;
 				Lamps.push_back(Lamp);
 			}
 			for (const LyudJson::FValue& T : Root["trophies"].Items)
@@ -425,12 +433,15 @@ namespace LyudHome
 					+ "|" + std::to_string(Plant.Minded);
 			}
 			Out["light"] = bLight ? "1" : "0";
+			Out["desk"] = bDesk ? "1" : "0";
 		}
 		void LoadState(const std::map<std::string, std::string>& In)
 		{
 			Placed.clear();
 			Plant = FPlant();
 			bLight = true;
+			bDesk = true;
+			bool bDeskSaved = false;
 			for (const auto& KV : In)
 			{
 				if (StartsWith(KV.first, "p:"))
@@ -477,6 +488,15 @@ namespace LyudHome
 				{
 					bLight = KV.second != "0";
 				}
+				else if (KV.first == "desk")
+				{
+					bDesk = KV.second != "0";
+					bDeskSaved = true;
+				}
+			}
+			if (!bDeskSaved)
+			{
+				bDesk = bLight;
 			}
 		}
 		void StartOver()
@@ -484,6 +504,7 @@ namespace LyudHome
 			Placed.clear();
 			Plant = FPlant();
 			bLight = true;
+			bDesk = true;
 			Lost.clear();
 		}
 		/** Items of a save whose place is gone: the engine gives them back and clears this. */
