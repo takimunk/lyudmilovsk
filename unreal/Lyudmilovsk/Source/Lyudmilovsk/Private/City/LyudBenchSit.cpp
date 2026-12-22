@@ -300,8 +300,10 @@ void ULyudBenchSit::Tick(float DeltaTime)
 		// seated on our bench: a book, if he has one on loan
 		const ULyudBooks* Books = ULyudBooks::Get(World);
 		const bool bBook = Books && Books->Borrowed().Num() > 0;
-		// (without a book: how to get up, once he is down)
-		SetPrompt(bBook ? 2 : 3);
+		// (without a book: how to get up, once he is down; not over the keys of a thing in his hand, a bun or a cigarette:
+		// taken from it as he sat down, their line never came back while he sat)
+		const ULyudHandUse* Hand = ULyudHandUse::Get(World);
+		SetPrompt(bBook ? 2 : (Hand && Hand->IsHolding() ? 0 : 3));
 		if (bBook && (!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 		{
 			SetPrompt(0);
