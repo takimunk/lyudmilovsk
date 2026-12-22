@@ -438,4 +438,12 @@ private:
 	TArray<FDoorReach> ReachScratch;
 	/** Updates until the next sweep of every pawn for new unplayed ones (a few times a second, not at every update). */
 	int32 PawnSweepIn = 0;
+	/** DoorInView's last answer and the view it was for: some thirty systems ask it every frame (each offer steps aside for a
+	 *  door), and within one frame the same view gets the same door, so the doors are walked once a frame, not thirty times. */
+	mutable uint64 ViewCacheFrame = 0;
+	mutable FVector ViewCacheEye = FVector::ZeroVector;
+	mutable FRotator ViewCacheRot = FRotator::ZeroRotator;
+	mutable TWeakObjectPtr<const APawn> ViewCachePawn;
+	mutable TWeakObjectPtr<ALyudDoorBase> ViewCacheDoor;
+	mutable int32 ViewCacheDoors = -1;
 };

@@ -105,7 +105,7 @@ namespace
 		{
 			return false;
 		}
-		if (const ULyudLadderClimber* Climber = Hero->FindComponentByClass<ULyudLadderClimber>(); Climber && Climber->IsOnLadder())
+		if (const ULyudLadderClimber* Climber = Hero->FindClimber(); Climber && Climber->IsOnLadder())
 		{
 			return false;
 		}
@@ -898,6 +898,16 @@ ALyudDoorBase* ULyudDoorSubsystem::DoorInView() const
 	FVector Eye;
 	FRotator View;
 	PC->GetPlayerViewPoint(Eye, View);
+	// asked again this frame for the same view (the next offer stepping aside for a door): the same door
+	if (ViewCacheFrame == GFrameCounter && ViewCacheDoors == Doors.Num() && ViewCachePawn.Get() == Pawn && ViewCacheEye.Equals(Eye, 0.01)
+		&& ViewCacheRot.Equals(View, 0.001))
+	{
+		// (a door destroyed since is looked for again)
+		if (ALyudDoorBase* Cached = ViewCacheDoor.Get(); Cached || ViewCacheDoor.IsExplicitlyNull())
+		{
+			return Cached;
+		}
+	}
 	const FVector Dir = View.Vector();
 	ALyudDoorBase* Best = nullptr;
 	float BestDistance = TNumericLimits<float>::Max();
@@ -910,6 +920,12 @@ ALyudDoorBase* ULyudDoorSubsystem::DoorInView() const
 			Best = D.Get();
 		}
 	}
+	ViewCacheFrame = GFrameCounter;
+	ViewCacheDoors = Doors.Num();
+	ViewCachePawn = Pawn;
+	ViewCacheEye = Eye;
+	ViewCacheRot = View;
+	ViewCacheDoor = Best;
 	return Best;
 }
 
