@@ -55,7 +55,7 @@ namespace
 	const FName TagClub(TEXT("TrailerClub"));
 
 	// ---- the corridor's stations ---------------------------------------------------------------------------------
-	struct FStation
+	struct FClubStation
 	{
 		int32 Index = 0;      // 0..55 within a chunk
 		int32 Chunk = 0;      // 0 = the real one, 1..4 the far copies
@@ -65,13 +65,13 @@ namespace
 		float Yaw = 0.f;      // the sitter's facing (0 = +X, toward the desk)
 	};
 
-	TArray<FStation> GStations;   // every chunk
+	TArray<FClubStation> GStations;   // every chunk
 	TSet<int32> GVisitorSeats;    // stations of the real chunk where the level's own people sit (the clerk's 9 too)
 	FVector GHeroChair(47.5, -1685.0, 0.0);
 	double GChunkLength = 9000.0;
 	int32 GChunks = 5;
 
-	bool LoadLayout()
+	bool LoadClubLayout()
 	{
 		if (GStations.Num() > 0)
 		{
@@ -121,7 +121,7 @@ namespace
 		{
 			return false;
 		}
-		TArray<FStation> Base;
+		TArray<FClubStation> Base;
 		for (const TSharedPtr<FJsonValue>& V : *List)
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
@@ -129,7 +129,7 @@ namespace
 			{
 				continue;
 			}
-			FStation S;
+			FClubStation S;
 			S.Index = (int32)O->GetNumberField(TEXT("index"));
 			S.Kind = O->GetStringField(TEXT("kind"));
 			S.Chair = Vec(O->GetArrayField(TEXT("chair")));
@@ -139,7 +139,7 @@ namespace
 		}
 		for (int32 C = 0; C < GChunks; ++C)
 		{
-			for (FStation S : Base)
+			for (FClubStation S : Base)
 			{
 				S.Chunk = C;
 				S.Chair.Y -= GChunkLength * C;
@@ -148,17 +148,17 @@ namespace
 			}
 		}
 		// nearest the hall first
-		GStations.Sort([](const FStation& A, const FStation& B) { return A.Chair.Y > B.Chair.Y; });
+		GStations.Sort([](const FClubStation& A, const FClubStation& B) { return A.Chair.Y > B.Chair.Y; });
 		UE_LOG(LogTemp, Display, TEXT("TRAILER club: %d stations (%d per chunk)"), GStations.Num(), Base.Num());
 		return true;
 	}
 
 	/** The station whose desk is nearest along the corridor to y (the corridor is straight along Y). */
-	const FStation* StationAtY(double Y)
+	const FClubStation* StationAtY(double Y)
 	{
-		const FStation* Best = nullptr;
+		const FClubStation* Best = nullptr;
 		double BestD = 1e9;
-		for (const FStation& S : GStations)
+		for (const FClubStation& S : GStations)
 		{
 			const double D = FMath::Abs(S.Desk.Y - Y);
 			if (D < BestD)
@@ -520,7 +520,7 @@ namespace
 				{
 					continue;
 				}
-				const FStation* S = StationAtY(At.Y);
+				const FClubStation* S = StationAtY(At.Y);
 				// the Macs of the first chunk already show live text pages: games go over those too
 				const UMaterial* Base = M->GetMaterial();
 				const bool bMacPage = S && (S->Kind == TEXT("mac") || S->Kind == TEXT("imac"))
@@ -599,7 +599,7 @@ namespace
 
 	FTSTicker::FDelegateHandle GTick;
 
-	int32 KeyOf(const FStation& S) { return S.Chunk * 1000 + S.Index; }
+	int32 ClubKeyOf(const FClubStation& S) { return S.Chunk * 1000 + S.Index; }
 
 	FLinearColor GlowColour(const FString& Kind)
 	{
@@ -674,8 +674,8 @@ namespace
 		const float WarmFrom = CVarWarmFrom.GetValueOnGameThread(), ScreenFrom = CVarScreenFrom.GetValueOnGameThread();
 
 		TSet<int32> WantScreen, WantWarm;
-		TMap<int32, const FStation*> ByKey;
-		for (const FStation& S : GStations)
+		TMap<int32, const FClubStation*> ByKey;
+		for (const FClubStation& S : GStations)
 		{
 			const FVector To = S.Desk - Eye;
 			const double D = To.Size();
@@ -683,14 +683,14 @@ namespace
 			{
 				continue;
 			}
-			ByKey.Add(KeyOf(S), &S);
+			ByKey.Add(ClubKeyOf(S), &S);
 			if (S.Desk.Y < ScreenFrom)
 			{
-				WantScreen.Add(KeyOf(S));
+				WantScreen.Add(ClubKeyOf(S));
 			}
 			if (S.Desk.Y < WarmFrom && (S.Index + S.Chunk) % Every == 0)
 			{
-				WantWarm.Add(KeyOf(S));
+				WantWarm.Add(ClubKeyOf(S));
 			}
 		}
 		auto Fade = [R](double D) { return (float)FMath::Clamp((R - D) / (R * 0.3), 0.0, 1.0); };
@@ -747,7 +747,7 @@ namespace
 			}
 		};
 
-		Assign(GLights.Screens, GLights.ScreenOf, WantScreen, [&](ARectLight* L, const FStation& S)
+		Assign(GLights.Screens, GLights.ScreenOf, WantScreen, [&](ARectLight* L, const FClubStation& S)
 		{
 			URectLightComponent* C = Cast<URectLightComponent>(L->GetLightComponent());
 			L->SetActorLocationAndRotation(S.Desk + FVector(-28, 0, 32), FRotator(0, 180, 0));
@@ -759,7 +759,7 @@ namespace
 			C->SetVisibility(true);
 		});
 		const float WX = CVarWarmX.GetValueOnGameThread(), WZ = CVarWarmZ.GetValueOnGameThread(), WR = CVarWarmRange.GetValueOnGameThread();
-		Assign(GLights.Warm, GLights.WarmOf, WantWarm, [&](APointLight* L, const FStation& S)
+		Assign(GLights.Warm, GLights.WarmOf, WantWarm, [&](APointLight* L, const FClubStation& S)
 		{
 			UPointLightComponent* C = Cast<UPointLightComponent>(L->GetLightComponent());
 			L->SetActorLocation(FVector(WX, S.Desk.Y, WZ));
@@ -856,7 +856,7 @@ namespace
 			const int32 Count = Args.Num() < 1 || Args[0] == TEXT("all") ? 100000 : FCString::Atoi(*Args[0]);
 			const int32 Seed = Args.Num() > 1 ? FCString::Atoi(*Args[1]) : 1218;
 			const int32 Chunks = Args.Num() > 2 ? FMath::Clamp(FCString::Atoi(*Args[2]), 1, 5) : 5;
-			if (Count <= 0 || !LoadLayout())
+			if (Count <= 0 || !LoadClubLayout())
 			{
 				UE_LOG(LogTemp, Display, TEXT("TRAILER club: corridor emptied"));
 				return;
@@ -871,7 +871,7 @@ namespace
 			const int32 Window = FMath::Min(12, GBodies.Num() - 1);
 			TMap<FString, UAnimSequence*> Clips;
 			int32 Made = 0;
-			for (const FStation& S : GStations)
+			for (const FClubStation& S : GStations)
 			{
 				if (Made >= Count)
 				{
@@ -936,7 +936,7 @@ namespace
 				UE_LOG(LogTemp, Display, TEXT("TRAILER club: screens back"));
 				return;
 			}
-			if (!LoadLayout())
+			if (!LoadClubLayout())
 			{
 				return;
 			}
@@ -955,7 +955,7 @@ namespace
 			GWorld = World;
 			const bool bOn = Args.Num() < 1 || FCString::Atoi(*Args[0]) != 0;
 			LightsOff();
-			if (bOn && LoadLayout())
+			if (bOn && LoadClubLayout())
 			{
 				GLights.bOn = true;
 				GLights.Radius = Args.Num() > 1 ? FMath::Max(2.f, FCString::Atof(*Args[1])) : 30.f;
@@ -1025,7 +1025,7 @@ namespace
 			{
 				return;
 			}
-			LoadLayout();
+			LoadClubLayout();
 			USkeletalMesh* Body = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Hero/SK_Hero.SK_Hero"));
 			if (!Body)
 			{
