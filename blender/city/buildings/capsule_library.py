@@ -1063,7 +1063,16 @@ def _leap(B):
     x0, x1, y0, y1 = HX0 + 0.3, 9.48, 19.25, HY1 - 0.3
     # ---- floor and ceiling
     ck.floor_rect(det, "CT_WoodLight", x0, x1, y0, y1, 0.002, border="CT_Wood", bw=0.14)
-    ck.ceiling_battens(det, x0, x1, y0, y1, HALL_H - 0.005, pitch=0.32, w=0.07, d=0.07)
+    ck.ceiling_battens(det, x0, x1, y0, y1, HALL_H - 0.005, pitch=0.32, w=0.07, d=0.07, mat=ck.WOOD, back=ck.WOODL)
+    # green curtains over the low bookcases at the north and west glass (drawn to the mullions, the rod under the head)
+    bw = (HX1 - HX0) / 9
+    for i in range(8):
+        a, b = HX0 + bw * i, HX0 + bw * (i + 1)
+        a, b = max(a, x0) + 0.05, min(b, x1) - 0.05
+        if b - a > 1.5:
+            K.curtains(B, (a + b) / 2, y1, 1.12, 180.0, w=b - a - 0.3, h=2.1, mat="CT_PlasterGreen", open_=0.7)
+    for (a, b) in ((19.3, 20.95), (24.05, 26.4)):              # (the middle bay holds the alcove fin)
+        K.curtains(B, x0, (a + b) / 2, 1.12, 90.0, w=b - a - 0.3, h=2.1, mat="CT_PlasterGreen", open_=0.7)
     # ---- the tall stack between the west tables and the middle ones (x -5.5, y 19.8..24.8)
     sx, sy0, n = -5.5, 19.8, 5
     for i in range(n):

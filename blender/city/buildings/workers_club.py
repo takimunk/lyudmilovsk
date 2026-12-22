@@ -752,7 +752,7 @@ def _leap_lamps(B):
             ((13.9, 6.5, 4.1), 650, "#FFC4B8", 6.0),       # the dance floor, round the mirror ball
             ((8.4, 11.6, 2.7), 480, "#FFE6C8", 4.2),       # tonight's posters under their spot bar
             ((16.65, 10.8, 1.5), 360, "#FFC890", 3.8),     # the lounge's floor lamp
-            ((-11.0, 8.0, 3.3), 380, "#FFE0C0", 4.0)):     # the club's display (new)
+            ((-12.7, 8.45, 2.7), 380, "#FFE0C0", 4.0)):    # the club's display, before its cups (new)
         B.lamp(pos, lumens=lm, colour=col, radius=rad, fixture=False)
 
 
