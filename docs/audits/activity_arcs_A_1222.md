@@ -54,12 +54,12 @@ Smaller wins: the fair's data check (F1), and fishing's stuck hints (S1).
 | a72c2b4c | Kitchen, middle | `KitchenModel`: `EPotEvent::StepUrged` 2 s before a waiting step slips, once a step; `Scorching` 7 s before an overdone dish burns, once. The game puts "Quick!" before the step's line (`ui.cook.urge`) or shows `ui.cook.scorching`, plays the call's hiss 1.3 x louder and rattles the vessel on the ring (0.8 s, a few degrees and 0.6 cm, while nothing else moves it). The windows are unchanged. |
 | 03e5be71 | Kitchen, end | `StartLift`/`EndLift`: the vessel rises 20 cm and comes 16 cm toward him over 0.75 s, the hand gripping it (override hold, Offer, only when the hand is free and within 140 cm), the view eased to it. Then the plate's knock (a burnt one's hiss) and the result toast, and 1.3 s later a taste line by quality (`ui.cook.taste.{1,2,3}.n`; the jam keeps its jar line). Without a vessel it is told at once, as before. |
 | 00eb0ad2 | Kitchen, teach | `TaughtBits` (SaveGame): the first stove before any dish says what Y does there (`ui.cook.hint_first`); the first slip ever says a call waits about five seconds (`ui.cook.hint_slip`). |
-| 03f…/daylog | Kitchen, after | The diary's topic `cook` (rank 58, named by the dish: `ULyudQuests::Notify("cooked", <dish item>)`). |
+| acff8ad9 | Kitchen, after | The diary's topic `cook` (rank 58, named by the dish: `ULyudQuests::Notify("cooked", <dish item>)`). |
 | a83d3bd0 | Kitchen, after | Rumour kind `cook` on the stamp `cook/fine`: two remark sets in `15_rumours.txt`, the paper's column, a P.S., the staff's answer. |
 | 2529118b | Games, middle | `CityThingsModel` `BeginRound`: after a turn the hero won, the regular plays the counter of a repeat with probability `0.4 + 0.4·skill`. The tell is rolled after that, so it betrays the move they settle on as often as before. citysim checks it (421 of 600 against chance's 200). |
-| (thinking) | Games, middle | Through the pause after a turn the panel says `city.game.thinking` ("{0} is thinking over the move…"). The tell appears when the pause ends, rebuilt once (`bGameTellUp`), not every frame. |
+| d4ce798e | Games, middle | Through the pause after a turn the panel says `city.game.thinking` ("{0} is thinking over the move…"). The tell appears when the pause ends, rebuilt once (`bGameTellUp`), not every frame. |
 | 92f0592e | Games, teach | `city.game.cycle` (which move beats which, from the moves' own names) on the first two games of an act (`TotalUses <= 2`) and whenever two turns in a row are lost; `city.game.decider` when the score is level before the last turn. |
-| 68560d29 | Games, after | A regular whose win stamp the hero holds (`collect` with `{opponent}`) greets him with `city.game.rematch.1..3`. This works for every game against regulars. |
+| 68560d29 | Games, after | A regular whose win stamp the hero holds (`collect` with `{opponent}`) greets him with `city.game.rematch.1..3`; 2601aef1 keeps it to the clubs' `<game>_wins/` stamps (not the dance partners or the haggles). |
 | 7198a659 | Games, end | A lost or drawn duel ends on its `hit` pool at 0.7 (it was silent); a win keeps its `end` bell. |
 | bcf2cf1f | Fishing, teach | Hints only when stuck, once a session each: two strikes too early (not with a lure), two takes missed, two lines snapped before a fish is landed (`ui.fish.stuck_early/late/snap`). |
 | a0cd1aff | Fair, data | `wfair_check.py` reads the paper's own money style ("4 руб." / "4 rub." / "4ルーブル"). The fair's suite is green again. |
@@ -115,9 +115,9 @@ problems, all missing icon pictures, as on the base; `check_data.py` 1 problem (
   override hold owns the hand, the hand stays out and only the vessel moves.
 - The duel's adaptation changes every duel's dice after a won turn, and the cups use the same duel. Seeds of saved games
   replay differently from the second turn on. Perfect play (knowing the move) still always wins (citysim).
-- `city.game.cycle` names the moves by their own keys. It reads well for chess, draughts and dominoes. The dance invitation
-  and the market's haggling are duels too, and there the cycle sentence ends with "Watch your opponent, not the board", which
-  is odd at a market stall. These acts get the line only on their first two games or when stuck.
+- The duel's panel lines are generic, and the dance invitation (`dnc_invite`) and the market's haggling are duels too: there
+  "<name> is thinking over the move…" and the cycle sentence (moves named by their own keys, ending "Watch your opponent.")
+  read a little like a board game. The rematch greeting is limited to the clubs' `_wins/` stamps.
 - The taste lines are generic ("Had a taste…") and also fit the cold dishes; the jam keeps its own line.
 
 ## Must be seen in the engine
