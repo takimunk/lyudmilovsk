@@ -23,6 +23,8 @@
 #include "HAL/PlatformApplicationMisc.h"
 #include "HeroCharacter.h"
 #include "AtonLab.h"
+#include "AtonComputer.h"
+#include "HeroSeat.h"
 #include "Bikes/HeroBike.h"
 #include "Europa/LyudEuropa.h"
 #include "Birds/BirdPawn.h"
@@ -573,6 +575,22 @@ namespace LyudDev
 				{
 					LabTerminal->StopUsing();
 				}
+			}
+		}
+		// at the club's computer too: the OS keeps the keys and the mouse, and the chair's cutscene (paused on its last frame)
+		// keeps the view on the screen and the hero hidden; he gets up first, or he lands seeing the club's screen
+		for (TActorIterator<AAtonComputer> ComputerIt(World); ComputerIt; ++ComputerIt)
+		{
+			if (ComputerIt->bUseSeat && ComputerIt->IsActive())
+			{
+				ComputerIt->Deactivate();
+			}
+		}
+		for (TActorIterator<AHeroSeat> SeatIt(World); SeatIt; ++SeatIt)
+		{
+			if (SeatIt->IsSitting())
+			{
+				SeatIt->StandUp();
 			}
 		}
 		// At.Z is where the feet go (the capsule's middle is half its height above)
