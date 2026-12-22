@@ -968,6 +968,13 @@ bool ULyudCityThings::Sit(int32 Thing, AHeroCharacter* Hero, bool bLie)
 		}
 	}
 	SeatedOn = Thing;
+	// a chair's wood takes his weight; a bed's or a sofa's cloth gives under it
+	if (ULyudSoundscapeSubsystem* SitSound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		const std::string SeatWhat = T.Prop("what");
+		const bool bSoft = bLie || T.Kind == "bed" || SeatWhat == "sofa" || SeatWhat == "armchair" || SeatWhat == "couch";
+		SitSound->PlayEffect(bSoft ? TEXT("sheets_rustle") : TEXT("sail_bump_wood"), At, bSoft ? 0.45f : 0.25f);
+	}
 	UE_LOG(LogLyudCity, Display, TEXT("CityThings: %s on %s (floor z %.0f, seat %.0f cm, stands up to %s): seated=%d"), bLie ? TEXT("lies") : TEXT("sits"),
 		*LyudCityThingsImpl::Str(T.Id), FloorZ, Height, *StandOffset.ToCompactString(), Hero->IsSeated() ? 1 : 0);
 	SeatScreen = bLie ? -1 : Model->ScreenFrom(Thing, LyudCityThingsImpl::ScreenRadius);
