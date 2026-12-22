@@ -2014,7 +2014,7 @@ void ULyudCityThings::Tick(float DeltaTime)
 		// hooks left on him would swallow every step)
 		UnhookSeatKeys();
 		// on his feet: the seat lets go of his weight, quieter than it took it (not when the pawn went: a bird, a load)
-		if (Hero && Hero->GetController() == PC)
+		if (Hero && PC)
 		{
 			if (ULyudSoundscapeSubsystem* UpSound = ULyudSoundscapeSubsystem::Get(this))
 			{

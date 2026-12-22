@@ -662,9 +662,15 @@ void AHeroCharacter::TickStandGlide(float DeltaSeconds)
 	{
 		return;
 	}
-	// a crouch (C) or a bicycle sets the mesh's offset itself: theirs from here on, nothing given back
+	// a crouch (C) or a bicycle sets the mesh's offset itself: theirs from here on. The crouch writes only its height, so
+	// the step's part along the floor is given back (or the body stood that far off the capsule for good)
 	if (bIsCrouched || IsOnBike())
 	{
+		if (bIsCrouched && !IsOnBike())
+		{
+			const FVector Crouched = GetMesh()->GetRelativeLocation();
+			GetMesh()->SetRelativeLocation(FVector(StandGlideMeshRest.X, StandGlideMeshRest.Y, Crouched.Z));
+		}
 		EndStandGlide(false);
 		return;
 	}
