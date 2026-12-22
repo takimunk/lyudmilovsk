@@ -3750,6 +3750,7 @@
  "city.game.table_tennis.title": "Настольный теннис",
  "city.game.table_tennis.win.1": "Последний мяч {0} отправляет в сетку и смеётся: «Всё, с тебя реванш».",
  "city.game.table_tennis.win.2": "Победа! {0} кладёт ракетку на стол. Тук-тук-тук, и мир стал размером со стол.",
+ "city.game.thinking": "{0} думает над ходом…",
  "city.game.throw": "Попытка {0} из {1}",
  "city.game.title": "Игра",
  "city.game.title_vs": "{0} · соперник: {1}",

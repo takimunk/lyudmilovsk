@@ -25,6 +25,7 @@
  "city.game.beat.turn_even": {"ru": "«{0}» против «{1}»: никто ничего не выиграл.", "en": "\"{0}\" against \"{1}\": nobody gains.", "ja": "「{0}」対「{1}」：互角。"},
  "city.game.move_option": {"ru": "{0} — {1} · сила {2}", "en": "{0} — {1} · worth {2}", "ja": "{0}：{1}（{2}点）"},
  "city.game.says": {"ru": "{0}: «{1}»", "en": "{0}: \"{1}\"", "ja": "{0}「{1}」"},
+ "city.game.thinking": {"ru": "{0} думает над ходом…", "en": "{0} is thinking over the move…", "ja": "{0}は次の手を考えている……"},
  "city.game.regulars.title": {"ru": "Завсегдатаи клубов", "en": "The clubs' regulars", "ja": "クラブの常連"},
  "city.game.regulars.line": {"ru": "{0} — {1}; играет: {2}", "en": "{0}, {1}; plays {2}", "ja": "{0}（{1}）：{2}"},
  "city.game.list_sep": {"ru": ", ", "en": ", ", "ja": "、"},

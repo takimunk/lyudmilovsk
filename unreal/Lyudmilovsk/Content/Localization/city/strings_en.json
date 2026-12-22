@@ -3750,6 +3750,7 @@
  "city.game.table_tennis.title": "Table tennis",
  "city.game.table_tennis.win.1": "{0} put the last ball into the net and laughed: \"That's it, you owe me a rematch.\"",
  "city.game.table_tennis.win.2": "Beat {0}! The bat goes down on the table. Tock, tock, tock, and the world shrank to the size of the table.",
+ "city.game.thinking": "{0} is thinking over the move…",
  "city.game.throw": "Go {0} of {1}",
  "city.game.title": "A game",
  "city.game.title_vs": "{0} · against {1}",

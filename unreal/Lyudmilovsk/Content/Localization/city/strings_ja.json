@@ -3750,6 +3750,7 @@
  "city.game.table_tennis.title": "卓球",
  "city.game.table_tennis.win.1": "{0}は最後の球をネットにかけて笑った。「よし、次はリベンジだからな」",
  "city.game.table_tennis.win.2": "{0}に勝った！相手がラケットを台に置く。カン、カン、カン。世界が卓球台の大きさになった。",
+ "city.game.thinking": "{0}は次の手を考えている……",
  "city.game.throw": "{1}回中{0}回目",
  "city.game.title": "ゲーム",
  "city.game.title_vs": "{0}・相手：{1}",

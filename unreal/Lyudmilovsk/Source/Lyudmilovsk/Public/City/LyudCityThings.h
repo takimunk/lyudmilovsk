@@ -713,6 +713,8 @@ private:
 	FName GameDoEvent;
 	FString GameDoTarget;
 	int32 GameBeatShown = -1;
+	/** A duel: the opponent's look is on the panel (their pause to think is over). */
+	bool bGameTellUp = false;
 	FText GameTitle;
 	FText GameOpponent;
 	/** The procedure being played (Def < 0: none; made once), its panel (made once, collapsed between scenes), where the hero

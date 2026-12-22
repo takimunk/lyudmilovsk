@@ -2853,6 +2853,7 @@ void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 
 	GameMinutes = FMath::Max(0, Minutes);
 	GameFrame = GFrameCounter;
 	GameBeatShown = -1;
+	bGameTellUp = false;
 	const LyudCity::FGameDef* D = Model->GameDef(Playing->Def);
 	const LyudCity::FRegular* R = Model->RegularOf(*Playing);
 	const FText Title = LyudText::Get(LyudCityThingsImpl::Str(D->Title));
@@ -2955,6 +2956,10 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 		}
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: game beat %s %d:%d round %d"), UTF8_TO_TCHAR(LyudCity::GameBeatName(G.Beat)), G.Score, G.OppScore, G.Round);
 	}
+	// a duel: the opponent thinks through the pause after a turn, and only then does their look give something away
+	const bool bTellNow = D->Type == LyudCity::EGameType::Duel && !G.bOver && G.Clock >= G.Wait;
+	const bool bTellTurned = bTellNow != bGameTellUp;
+	bGameTellUp = bTellNow;
 	// the language switched mid-game: the keys and the texts again in the new words (no beat, so no sound)
 	const bool bRelang = LyudText::Language() != GameLang;
 	if (bRelang)
@@ -2977,7 +2982,7 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 			GamePanel->SetKeys(LyudText::Get(LyudCityThingsImpl::Str(D->Keys.empty() ? std::string("city.game.title") : D->Keys)));
 		}
 	}
-	UpdateGamePanel(bBeat || bRelang);
+	UpdateGamePanel(bBeat || bRelang || bTellTurned);
 	if (G.bOver && G.Clock >= G.Wait)
 	{
 		FinishGame();
@@ -3044,7 +3049,13 @@ void ULyudCityThings::UpdateGamePanel(bool bTexts)
 	{
 		Hint = LyudText::Get(TEXT("city.game.says"), { FStringFormatArg(Opp), FStringFormatArg(LyudText::Get(LyudCityThingsImpl::Str(R->Hello)).ToString()) }).ToString();
 	}
-	if (bDuel && !G.bOver && G.Tell >= 0 && G.Tell < (int32)D->Moves.size() && !D->Moves[(size_t)G.Tell].Tell.empty())
+	if (bDuel && !G.bOver && !bGameTellUp)
+	{
+		// the pause after a turn (or before the first): the opponent is still thinking
+		const FString Think = LyudText::Get(TEXT("city.game.thinking"), { FStringFormatArg(Opp) }).ToString();
+		Hint = Hint.IsEmpty() ? Think : Hint + TEXT("\n") + Think;
+	}
+	else if (bDuel && !G.bOver && G.Tell >= 0 && G.Tell < (int32)D->Moves.size() && !D->Moves[(size_t)G.Tell].Tell.empty())
 	{
 		const FString Tell = LyudText::Get(LyudCityThingsImpl::Str(D->Moves[(size_t)G.Tell].Tell), { FStringFormatArg(Opp) }).ToString();
 		Hint = Hint.IsEmpty() ? Tell : Hint + TEXT("\n") + Tell;
