@@ -84,6 +84,27 @@ The ground material (`M_Ground`, `unreal/scripts/import_terrain.py` `WET_HLSL`) 
 dark and glistening, damp a hand above that, and dries back as the wet line falls; over the high-water mark it stays
 dry.
 
+The shore's small things, all in the same node (look round 1222b):
+
+- **The bared flat stays damp** the whole ebb (under the high-water mark, out of the water): darker, a touch cooler and
+  greyer than the beach, a soft gloss from afar that mirrors a little sky at grazing.
+- **Ripple marks** (near the eye only, faded by the pixel's footprint before they shimmer): the sea's on the flat, crests
+  along the shore 11 cm apart, gently sinuous, in patches with smooth sand between, a fainter cross set (ladder-back) in
+  the runnels; the troughs collect dark grains and, on the bared flat, hold water that shines (roughness 0.06). The
+  wind's on the dry upper beach and dunes: 8.5 cm, a gentle stoss and a steep lee. The beach's face under the
+  high-water mark stays planed smooth by the swash.
+- **The strandline**: dark olive-brown wrack in clumps with pale flecks (shells, wood) along the high-water mark
+  (datum + ~12 cm, wandering), and an older bleached one higher up (+~42 cm); both a band of constant width in metres
+  whatever the beach's slope (the slope comes from the pixel's own derivatives).
+- **Swash marks**: thin pale scalloped lines of fine sand a little under the hour's high, only while the tide falls.
+- The sand photo's long pale scratches (they read as tyre tracks over a whole beach) are calmed toward the photo's own
+  mean colour (its 1x1 mip) and its bumps halved: `CALM` in import_terrain.py.
+
+All of it, and the old wet sand and pools, run inside a coherent branch: pixels over the high-water mark + 60 cm that
+are not sand within 35 m pay nothing (before, every landscape pixel on the map ran the pools' noise and texture
+lookup). `TERRAIN_WET_ONLY=1` with `import_terrain.py` patches the blend (`patch_blend`: code, the calmed layers' mean
+samples) and the wet node in place.
+
 ## Checks
 
 `unreal/scripts/shoot_cosmic.py` (offscreen): the beach and the flat at high, mid and spring-low water from the
