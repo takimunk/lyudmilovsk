@@ -1358,11 +1358,11 @@
  "ground_z": -0.6,
  "tris": {
   "SM_Rest_Shell": 6144,
-  "SM_Rest_Inside": 5578,
+  "SM_Rest_Inside": 11378,
   "SM_Rest_Glass": 592,
   "SM_Rest_Furniture": 6526,
-  "SM_Rest_Lamps": 4034,
+  "SM_Rest_Lamps": 3534,
   "SM_Rest_Sign": 264,
-  "building": 23138
+  "building": 28438
  }
 }
