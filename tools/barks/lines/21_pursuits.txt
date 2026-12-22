@@ -204,7 +204,16 @@ pose = walk
 at = outdoors
 weight = 0.4
 say town.pursuit_carry_title.1 | В сумке «{8}». Найду скамейку — почитаю. | I've got "{8}" in my bag. I'll find a bench and read. | かばんに『{8}』。ベンチを見つけたら読もう。
-say town.pursuit_carry_title.2 | Зонта нет, зато с собой «{8}». | No umbrella, but I do have "{8}" with me. | 傘はないけど、『{8}』なら持ってる。
+say town.pursuit_carry_title.2 | С собой «{8}». На случай, если придётся ждать. | I've got "{8}" with me. In case there's any waiting to be done. | 『{8}』を持ってる。待たされたときのために。
+say town.pursuit_carry_title.3 | Несу «{8}» сдавать. Жалко расставаться. | Taking "{8}" back to the library. Sad to part with it. | 『{8}』を返しに行くところ。別れるのがさびしい。
+
+[pursuit_carry_title_rain]
+has = book
+pose = walk
+at = outdoors
+weather = rain
+weight = 0.4
+say town.pursuit_carry_title_rain.1 | Зонта нет, зато с собой «{8}». Под куртку её, под куртку. | No umbrella, but I do have "{8}" with me. Under the coat with it. | 傘はないけど、『{8}』は持ってる。上着の中にしまおう。
 
 [pursuit_watch]
 on = watch

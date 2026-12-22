@@ -137,7 +137,7 @@ doing2 = coffee eat_out
 at = cafe
 weight = 3
 talk
-- town.room_cafe1.1 | Здесь кофе стал лучше, или я стал добрее? | Has the coffee got better here, or have I got kinder? | ここのコーヒーがおいしくなったのかな、それとも私が丸くなった？
+- town.room_cafe1.1 | Здесь кофе стал лучше, или это у меня настроение такое? | Has the coffee got better here, or am I just in a good mood? | ここのコーヒーがおいしくなったのかな、それとも私の気分のせい？
 - town.room_cafe1.2 | Кофе тот же. Это окно помыли. | The coffee's the same. They've washed the window. | コーヒーは同じ。窓を洗ったのよ。
 talk
 - town.room_cafe2.1 | Ты пирожное будешь доедать? | Are you going to finish that pastry? | そのケーキ、最後まで食べる？
@@ -149,7 +149,7 @@ talk
 - town.room_cafe3.2 | Она тут чаще нас бывает. Ей бы скидку. | She's here more often than we are. She ought to get a discount. | 私たちよりよく来てる。割引してあげなきゃ。
 talk
 - town.room_cafe4.1 | Сахар? | Sugar? | 砂糖は？
-- town.room_cafe4.2 | Нет, я бросил. | No, I've given it up. | いや、やめたんだ。
+- town.room_cafe4.2 | Нет, бросаю. | No, I'm giving it up. | いや、やめてるところ。
 - town.room_cafe4.3 | Давно? | Long ago? | いつから？
 - town.room_cafe4.4 | С этой чашки. | Since this cup. | この一杯から。
 talk
@@ -161,7 +161,38 @@ talk
 - town.room_cafe6.3 | Пока никто. Но видно хорошо. | Nobody yet. But the view's good. | 今のところ誰も。でも、よく見える。
 talk
 - town.room_cafe7.1 | Ещё по одной, и по домам? | One more each, and then home? | もう一杯ずつ飲んで、帰ろうか？
-- town.room_cafe7.2 | Ты это уже говорил. Две чашки назад. | You've said that already. Two cups ago. | それ、もう言ったよ。二杯前に。
+- town.room_cafe7.2 | Это уже было. Две чашки назад. | You've said that already. Two cups ago. | それ、もう言ったよ。二杯前に。
+talk
+- town.room_cafe8.1 | Тут раньше пирожки с капустой были. | They used to do cabbage pies here. | ここ、昔はキャベツのピロシキがあったね。
+- town.room_cafe8.2 | И сейчас есть. | They still do. | 今もあるよ。
+- town.room_cafe8.3 | Нет, раньше вкуснее были. | No, they were tastier before. | 昔のほうがおいしかった。
+- town.room_cafe8.4 | Раньше и мы были моложе. | We were younger before, too. | 昔はこっちも若かったからね。
+talk
+- town.room_cafe9.1 | Официантка нам улыбнулась. | The waitress smiled at us. | ウェイトレスさんがこっちに笑いかけた。
+- town.room_cafe9.2 | Она всем улыбается. | She smiles at everyone. | みんなに笑ってるよ。
+- town.room_cafe9.3 | Но нам — первым. | But at us first. | でも、こっちが一番先。
+
+[room_cafe_morning]
+doing = coffee eat_out
+doing2 = coffee eat_out
+at = cafe
+hours = 7-11
+weight = 3
+talk
+- town.room_cafe_morning1.1 | Утренний кофе — самый честный. | Morning coffee's the most honest. | 朝のコーヒーがいちばん正直。
+- town.room_cafe_morning1.2 | Почему? | Why? | なんで？
+- town.room_cafe_morning1.3 | Ещё никто ничего не успел испортить. | Nobody's had time to spoil anything yet. | まだだれも何も台無しにしてないから。
+
+[room_cafe_evening]
+doing = coffee eat_out
+doing2 = coffee eat_out
+at = cafe
+hours = 18-23
+weight = 3
+talk
+- town.room_cafe_evening1.1 | Вечером тут свечи ставят. | They put candles out here in the evening. | 夜はここ、ろうそくを置くんだね。
+- town.room_cafe_evening1.2 | Это не свечи, это лампочки. | Those aren't candles, they're bulbs. | ろうそくじゃなくて電球だよ。
+- town.room_cafe_evening1.3 | Не порти. | Don't spoil it. | 夢をこわさないで。
 
 [room_cafe_table_rain]
 doing = coffee eat_out
@@ -175,6 +206,14 @@ talk
 talk
 - town.room_cafe_rain2.1 | Слышишь, как по крыше стучит? | Hear it drumming on the roof? | 屋根を叩く音、聞こえる？
 - town.room_cafe_rain2.2 | Слышу. Под это даже остывший чай вкусный. | I do. Even cold tea tastes good to that. | 聞こえる。あの音があれば、冷めたお茶でもおいしい。
+talk
+- town.room_cafe_rain3.1 | Хорошо, что успели до дождя. | Good thing we got in before the rain. | 雨の前に入れてよかった。
+- town.room_cafe_rain3.2 | Теперь сидим, пока не кончится. | Now we sit till it stops. | やむまで座ってよう。
+- town.room_cafe_rain3.3 | Хоть бы не кончался. | Here's hoping it doesn't. | やまなくてもいいな。
+talk
+- town.room_cafe_rain4.1 | Смотри, стекло запотело. | Look, the window's steamed up. | 見て、窓が曇ってる。
+- town.room_cafe_rain4.2 | Нарисуй что-нибудь. | Draw something. | 何か描いて。
+- town.room_cafe_rain4.3 | Солнце. Раз его нет. | The sun. Since there isn't one. | お日さま。出てないから。
 
 [room_hall_seats]
 doing = culture_evening
