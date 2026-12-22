@@ -172,7 +172,7 @@
     -0.2,
     0.0
    ],
-   "yaw": 180
+   "yaw": 0
   },
   {
    "id": "lantern_stand",
@@ -1502,7 +1502,7 @@
   }
  ],
  "tris": {
-  "shell": 5046,
+  "shell": 5094,
   "detail": 18557,
   "windows": 32,
   "dress": 1549

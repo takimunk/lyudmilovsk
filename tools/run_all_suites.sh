@@ -317,6 +317,7 @@ suite check_data              - python3 tools/check_data.py
 suite check_localization      - python3 tools/check_localization.py
 suite check_console_names     - python3 tools/check_console_names.py
 suite check_engine_data       - python3 tools/check_engine_data.py
+suite check_bench_seats       - python3 tools/city/check_bench_seats.py
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo
