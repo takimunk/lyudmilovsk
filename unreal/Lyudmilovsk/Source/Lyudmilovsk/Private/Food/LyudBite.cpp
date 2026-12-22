@@ -82,11 +82,26 @@ bool ULyudBiteSubsystem::BeginMeal(const FLyudMeal& InMeal)
 	SpawnUtensil();
 	Current = KeyFor(EPhase::Rest);
 	StartPhase(EPhase::Rest, 0.f);
-	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
-	{
-		UI->SetPrompt(this, LyudText::Get(Meal.Utensil == ELyudUtensil::Cup ? TEXT("ui.eat.prompt_drink") : TEXT("ui.eat.prompt")));
-	}
+	ShowMealPrompt(true);
 	return true;
+}
+
+void ULyudBiteSubsystem::ShowMealPrompt(bool bForce)
+{
+	// up when the meal starts; again only once the one slot is free after a door or a talk offer borrowed it (the line was gone
+	// for the rest of the meal), and rewritten after a language switch only while it is still the meal's
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (!UI)
+	{
+		return;
+	}
+	const UObject* LineOwner = UI->GetPromptOwner();
+	if (!bForce && LineOwner && (LineOwner != this || MealPromptLang == LyudText::Language()))
+	{
+		return;
+	}
+	MealPromptLang = LyudText::Language();
+	UI->SetPrompt(this, LyudText::Get(Meal.Utensil == ELyudUtensil::Cup ? TEXT("ui.eat.prompt_drink") : TEXT("ui.eat.prompt")));
 }
 
 void ULyudBiteSubsystem::EndMeal()
@@ -214,6 +229,10 @@ void ULyudBiteSubsystem::Tick(float DeltaTime)
 	}
 	// the button, polled (never consumed); no eating while a screen is up
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
+	if (!(UI && UI->IsOpen()))
+	{
+		ShowMealPrompt(false);
+	}
 	// (nor with the camera at the eye: the left button is its shutter)
 	const bool bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton) && !(UI && UI->IsOpen()) && !ULyudPhoto::IsUp(World);
 	ChewLeft = FMath::Max(0.f, ChewLeft - DeltaTime);
