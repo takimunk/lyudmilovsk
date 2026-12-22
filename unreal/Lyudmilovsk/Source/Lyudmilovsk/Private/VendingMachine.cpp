@@ -383,11 +383,22 @@ void AVendingMachine::Buy()
 	{
 		GoodsRot0 = Goods->GetActorQuat();
 	}
-	// the coins go in and the machine drops what was chosen: its own clunk (audio/sounds.json vending_drop) at the flap
+	// the hand puts the coins in: a touch at the coin plate on the panel right of the window (blender/transport/lobby_props.py
+	// Vending: the slot at y 0.39, z 1.14 on the front), over before the goods are on the tray for it (the buy was a press of
+	// E with the hand hanging still and the money gone by itself). Not when the hand holds something (Touch says no).
+	const FVector CoinSlot = GetActorTransform().TransformPosition(FVector(FlapLocal.X + 1.f, 39.f, 114.f));
+	if (AHeroCharacter* Payer = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)))
+	{
+		if (UHeroReachComponent* Hand = Payer->FindReach())
+		{
+			Hand->TouchToward(CoinSlot, 0.35f, 0.5f, this, 85.f);
+		}
+	}
+	// the coins go in at the slot and the machine drops what was chosen: its own clunk (audio/sounds.json vending_drop) at the flap
 	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 	{
 		const FVector Flap = GetActorTransform().TransformPosition(FlapLocal);
-		Sound->PlayEffect(TEXT("rest_coins"), Flap + FVector(0.f, 0.f, 80.f), 0.35f);
+		Sound->PlayEffect(TEXT("rest_coins"), CoinSlot, 0.35f);
 		Sound->PlayEffect(TEXT("vending_drop"), Flap, 0.8f);
 	}
 	UE_LOG(LogTemp, Warning, TEXT("VENDING bought %s for %d, rubles left %d"), *Sold.ToString(), PriceOf(Flavor), Inv->Rubles);
