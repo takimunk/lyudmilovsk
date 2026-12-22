@@ -511,7 +511,18 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 				continue;
 			}
 			Where = Hero->EyeLocation() + Yaw.RotateVector(FVector(52.f, 4.f - 6.f * I, -42.f));
+			// a sill or a counter's top under that point (the club owner's window, a kiosk's shelf): put down on it, not
+			// hanging in the air before him for the hand to take
+			FCollisionQueryParams Sill(SCENE_QUERY_STAT(LyudFoodSill), false, Hero);
+			FHitResult Hit;
+			const bool bOnTop = World->LineTraceSingleByChannel(Hit, Where + FVector(0.0, 0.0, 20.0), Where - FVector(0.0, 0.0, 45.0), ECC_Visibility, Sill)
+				&& Hit.ImpactNormal.Z > 0.7;
+			if (bOnTop)
+			{
+				Where.Z = Hit.ImpactPoint.Z + 0.5;
+			}
 			HandOver(Bought[I], Where);
+			HandOvers.Last().bOnTop = bOnTop;
 		}
 		Bought.Reset();
 	}
@@ -574,7 +585,7 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 			}
 			Look = UI->SpawnHeld(H.Id, H.Where);
 		}
-		if (Look && H.bByGiver)
+		if (Look && (H.bByGiver || H.bOnTop))
 		{
 			// on the counter's top, not sunk into it to its middle or floating over it
 			const FBox Box = Look->GetComponentsBoundingBox(true);

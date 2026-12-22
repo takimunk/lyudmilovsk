@@ -116,6 +116,9 @@ private:
 		FVector Where = FVector::ZeroVector;
 		TWeakObjectPtr<AActor> Giver;
 		bool bByGiver = false;
+		/** Put down on a sill or a counter found under Where (no one serving: the club's booth window, a kiosk's shelf): its
+		 *  bottom on that top, as a giver's. */
+		bool bOnTop = false;
 		/** When the giver's hand is out at the counter (World seconds, < 0: not reached for yet). */
 		double ReadyAt = -1.0;
 	};
