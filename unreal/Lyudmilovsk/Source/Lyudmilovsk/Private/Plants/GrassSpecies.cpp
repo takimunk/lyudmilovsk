@@ -107,6 +107,33 @@ namespace
 		return S;
 	}
 
+	/**
+	 * Topi's marram (ALyudTopi's dunes): the same grass grown as the wild dunes grow it, in full tussocks rather than
+	 * the planted foredune's scattered tufts. Nearly three times the leaves to a tuft from a wider base, stiff and
+	 * fountaining out, a third of them last years' dead straw lying out round the green; the green itself the glaucous
+	 * grey-green of the real plant. Topi asks for half as many tufts as before (ALyudTopi::GrowGrass) and a blade has four
+	 * rows, not five, so a patch draws the same triangles (170 a tuft against 84) in fewer, fuller clumps.
+	 */
+	FGrassSpecies TopiMarram()
+	{
+		FGrassSpecies S = MarramGrass();
+		S.Name = TEXT("TopiMarram");
+		S.Height = 0.8f;
+		S.HeightVariation = 0.3f;
+		S.BladeWidth = 0.010f;
+		S.Blades = 34;
+		S.BladeRows = 4;              // stiff leaves: four rows bend them enough, and pay for the extra blades
+		S.TuftRadius = 0.2f;
+		S.Lean = 18.f;
+		S.Arch = 60.f;
+		S.DeadShare = 0.3f;
+		S.GreenBase = GrassSpeciesC(0.04f, 0.06f, 0.045f);
+		S.GreenTip = GrassSpeciesC(0.17f, 0.21f, 0.15f);
+		S.DryBase = GrassSpeciesC(0.14f, 0.115f, 0.075f);
+		S.DryTip = GrassSpeciesC(0.47f, 0.41f, 0.27f);
+		return S;
+	}
+
 	/** Leymus arenarius, sea lyme grass (волоснец песчаный): broad, blue-grey, stiff leaves in big clumps on the open sand. */
 	FGrassSpecies SeaLymeGrass()
 	{
@@ -283,7 +310,7 @@ namespace
 
 const TArray<FGrassSpecies>& GrassSpeciesLibrary::All()
 {
-	static const TArray<FGrassSpecies> Species = { RedFescue(), MeadowGrass(), Turf(), MarramGrass(), SeaLymeGrass(), CommonReed(), SandSedge(), WavyHairGrass(), HaircapMoss(), FeatherMoss(), ReindeerLichen() };
+	static const TArray<FGrassSpecies> Species = { RedFescue(), MeadowGrass(), Turf(), MarramGrass(), TopiMarram(), SeaLymeGrass(), CommonReed(), SandSedge(), WavyHairGrass(), HaircapMoss(), FeatherMoss(), ReindeerLichen() };
 	return Species;
 }
 

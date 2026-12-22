@@ -93,7 +93,12 @@ float ph2 = along * 9.0 + warp * 2.3;
 // a ripple's lee side is steep: skew the sine
 float r1 = cos(ph1 + 0.6 * sin(ph1));
 float r2 = cos(ph2 + 0.5 * sin(ph2));
-slope += w * (0.30 * r1 * fine + 0.16 * r2 * broad);
+// the ripples lie in fields, with smoother wind-packed sand between them, never one even corduroy over everything
+float field = 0.35 + 0.65 * smoothstep(0.3, 0.7, Topi.Noise(p / 23.0, 16u));
+// at night the only light is the river's, low across the sand: at that grazing angle full-height ripples turn into
+// hard black and white bars (the moon shows them as no more than a soft grain): they are let down to 40 %
+float calm = field * lerp(1.0, 0.4, Look.y);
+slope += w * (0.30 * r1 * fine + 0.16 * r2 * broad) * calm;
 // grains: a little roughness of the surface up close
 float grain = saturate(1.0 - foot / 0.01);
 slope += (float2(Topi.Noise(p * 310.0, 5u), Topi.Noise(p * 310.0, 6u)) - 0.5) * 0.25 * grain;
