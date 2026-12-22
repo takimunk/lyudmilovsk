@@ -10,7 +10,8 @@ What [south.md](south.md) leaves open, the nearest first. Everything here is a p
 - **The stair's corridor** down the sea cliff still has straight sides, and the bowl between the shoulder and the
   headland's east face reads as a round crater from the air; the reedbed has no open water or mud.
 - **The brook's water** is the North's river ribbon (`ALyudNorthRiver`) with its material: it inherits that river's open
-  points (docs/north_backlog.md: the streaks at a low sun, no foam at the stones). The fall in the ravine is only the
+  points (docs/north_backlog.md: no foam at the stones; the streaks were the river material's 0..1-across pattern,
+  fixed 2026-12-22 on look/views-1222: the pattern now runs in metres on UV1). The fall in the ravine is only the
   ribbon on a steeper bed: no white water, no sound of its own.
 - **The headland's south side** (the tunnel's portal face, Y -30) is still the old straight terrace edge; only the north
   and east brows wander. The railway's cutting sits in it, so it needs the railway's thread.

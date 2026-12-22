@@ -67,9 +67,10 @@ void ALyudFumarole::BeginPlay()
 		{
 			// the spring stands at its water line, not at the bottom of its basin (tools/north.py cuts the basin ~1 m
 			// into the pad; the water stands 15 cm under the rim, as north.json spring.surface_z): the rim's height is the
-			// mean of a ring of traces just outside the pool
-			const double Out = double(PoolRadius()) + 90.0;
-			double Sum = 0.0;
+			// lowest of a ring of traces just outside the pool (the lowest: a trace may land on spring_deck, and the
+			// water must never stand over the rim)
+			const double Out = double(PoolRadius()) + 200.0;
+			double Rim = TNumericLimits<double>::Max();
 			int32 Hits = 0;
 			for (int32 I = 0; I < 6; I++)
 			{
@@ -78,14 +79,19 @@ void ALyudFumarole::BeginPlay()
 				if (World->LineTraceSingleByChannel(Hit, P + FVector(0.0, 0.0, 400.0), P - FVector(0.0, 0.0, 800.0), ECC_Visibility, Q)
 					&& FMath::Abs(Hit.ImpactPoint.Z - At.Z) < 400.0)
 				{
-					Sum += Hit.ImpactPoint.Z;
+					Rim = FMath::Min(Rim, double(Hit.ImpactPoint.Z));
 					Hits++;
 				}
 			}
-			if (Hits >= 3)
+			// never under the basin's own floor (a rim eroded lower than the pool would sink the water out of sight)
+			double Floor = At.Z;
+			if (World->LineTraceSingleByChannel(Hit, At + FVector(0.0, 0.0, 300.0), At - FVector(0.0, 0.0, 1000.0), ECC_Visibility, Q)
+				&& FMath::Abs(Hit.ImpactPoint.Z - At.Z) < 400.0)
 			{
-				SetActorLocation(FVector(At.X, At.Y, Sum / Hits - double(SpringLipCm)));
+				Floor = Hit.ImpactPoint.Z;
 			}
+			const double Water = Hits >= 3 ? Rim - double(SpringLipCm) : Floor + 7.0;
+			SetActorLocation(FVector(At.X, At.Y, FMath::Max(Water, Floor + 7.0)));
 		}
 		else if (World->LineTraceSingleByChannel(Hit, At + FVector(0.0, 0.0, 300.0), At - FVector(0.0, 0.0, 1000.0), ECC_Visibility, Q)
 			&& FMath::Abs(Hit.ImpactPoint.Z - At.Z) < 400.0)

@@ -34,8 +34,11 @@ finished".
    *2026-12-22 (look/views-1222):* the cause of the "square": the Spring fumarole stood on the trace at the pool's
    centre, the bottom of the basin, so its water disc was ~1 m down under the terrain's triangles. It now stands at
    the rim (a ring of six traces) minus 15 cm (= north.json surface_z), its water a 32-sided disc with a stone lip
-   turning down into it; `spring_steps` dropped (the deck's own two steps are the way in). The basin's rough
-   surroundings (the pad's fade, relief) are not reworked; check the seated view again.
+   turning down into it; `spring_steps` dropped (the deck's own two steps are the way in). The "deep dark pit" was
+   the terrain generator's rain drops pooling into the pad where it was only partly protected (a moat 1..3 m deep
+   2..6 m from the pool, `tools/north_sim/run.sh ground`): `keep_flat` now holds the spring's pad exact to 7 m,
+   fading over 9 m, and the pad is 6.5 m. Offline the pool's surroundings are now flat to ~7 m; one gouge ~3 m deep
+   remains 7..8 m to the north-west (not the drops' erosion: open). Check the seated view again.
 5. **Ranger's hut**: `hut` and `hut_interior` were never imported: a grey placeholder box stands there. Build or
    import the hut model and its interior (an enterable building is rebuilt by us in Blender, per the asset rule).
 6. **Woods**: the ridge forest round the Polar brow is thin and sparse, not broad masses; the valley's sides carry

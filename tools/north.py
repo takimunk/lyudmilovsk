@@ -166,7 +166,7 @@ def _raw(x, y):
     return min(z, MAX_Z)
 
 
-PADS = [(HUT, 10.0, 8.0), (CAMP, CAMP_R, 14.0), (SPRING, 5.0, 6.0)]     # level ground: centre, radius, fade
+PADS = [(HUT, 10.0, 8.0), (CAMP, CAMP_R, 14.0), (SPRING, 6.5, 6.0)]     # level ground: centre, radius, fade
 
 
 def hills(x, y):
@@ -245,7 +245,9 @@ def keep_flat(x, y):
     k = R.protect(x, y)
     for (px, py), r, soft in PADS:
         k = max(k, _ramp(math.hypot(x - px, y - py), r * 0.7, soft))
-    return k
+    # the hot spring's pad stays exact out past its deck: its basin is a sink on a hillside, and where the pad was only
+    # partly protected the generator's rain drops pooled into it and dug a moat 1..3 m deep round the pool
+    return max(k, _ramp(math.hypot(x - SPRING[0], y - SPRING[1]), 7.0, 9.0))
 
 
 def shore_shift(y):
