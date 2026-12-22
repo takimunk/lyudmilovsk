@@ -1296,6 +1296,16 @@ void ULyudKiteFlying::Say(const TCHAR* Key, float Seconds)
 	SayLeft = Seconds;
 }
 
+void ULyudKiteFlying::SayWith(const TCHAR* Key, const TArray<FStringFormatArg>& Args, float Seconds)
+{
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld()))
+	{
+		UI->SetPrompt(this, LyudText::Get(Key, Args));
+	}
+	LastPrompt.Reset();
+	SayLeft = Seconds;
+}
+
 void ULyudKiteFlying::ShowPrompt(const FText& Text)
 {
 	const FString& S = Text.ToString();
@@ -1436,6 +1446,8 @@ void ULyudKiteFlying::TakeOut(FName Item)
 	bStampCalm = false;
 	bStampDragon = false;
 	bFlewSinceWound = false;
+	FlightUpS = 0.f;
+	FlightTopM = 0.f;
 	// the keys and the air at the next look
 	SayLeft = 0.f;
 	PromptIn = 0.f;
@@ -1955,6 +1967,22 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 		// diamond, which never does a stunt kite's landing trick)
 		bFlewSinceWound = false;
 		Event(TEXT("landed"));
+		// home on the reel: the drum's catch clicks shut, and a word on how the flight went
+		if (ULyudSoundscapeSubsystem* HomeSound = ULyudSoundscapeSubsystem::Get(this))
+		{
+			HomeSound->PlayEffect(TEXT("sail_cleat_snap"), Hero.Hand, 0.4f);
+		}
+		const int32 Minutes = FMath::FloorToInt(FlightUpS / 60.f);
+		if (Minutes >= 1 && FlightTopM >= 5.f)
+		{
+			SayWith(TEXT("ui.kite.home"), { FStringFormatArg(Minutes), FStringFormatArg(FMath::RoundToInt(FlightTopM)) }, 4.f);
+		}
+		else
+		{
+			Say(TEXT("ui.kite.home_short"), 3.f);
+		}
+		FlightUpS = 0.f;
+		FlightTopM = 0.f;
 	}
 	if (Was == LyudKite::EState::Held && Now != LyudKite::EState::Held)
 	{
@@ -2021,6 +2049,8 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	if (LyudKite::IsUp(Sim))
 	{
 		UpFor += DeltaTime;
+		FlightUpS = FMath::Max(FlightUpS, UpFor);
+		FlightTopM = FMath::Max(FlightTopM, (float)(Sim.Pos.Z - Hero.Hand.Z * 0.01));
 		if (UpFor > 5.f)
 		{
 			bFlewSinceWound = true;
