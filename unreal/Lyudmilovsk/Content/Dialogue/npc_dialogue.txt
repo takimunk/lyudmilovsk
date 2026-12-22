@@ -818,6 +818,7 @@ again = ito_ren.again4.1
 sun.day = ito_ren.sun_day.1
 sun.low = ito_ren.sun_low.1
 sun.night = ito_ren.sun_night.1
+sun.cloudy = ito_ren.sun_cloudy.1
 [Savin_gleb]
 first = savin_gleb.first.1
 again = savin_gleb.again1.1
