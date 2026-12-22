@@ -6314,7 +6314,7 @@ namespace LyudPeople
 		const FActivity& A = Activities[(size_t)Act];
 		const bool bShort = A.MaxMinutes <= 20.f;
 		const double Window = (bShort ? 3.0 : 2.0 + 1.0 * P.Curiosity) * HourS;
-		float Pen = 0.f;
+		float Pen = 0.f, PenSame = 0.f;
 		for (int K = 0; K < FPerson::NumRecent; K++)
 		{
 			if (P.RecentAct[K] != Act)
@@ -6332,21 +6332,24 @@ namespace LyudPeople
 			// and up from it only to sit down on the same bench again a minute later: hardly ever
 			if (!bShort && P.RecentPlace[K] == Place && Ago < 1200.0)
 			{
-				Pen += 0.9f * (1.f - (float)(Ago / 1200.0));
+				PenSame += 0.9f * (1.f - (float)(Ago / 1200.0));
 			}
 		}
 		// what is theirs above all (a like: the beekeeper and his hives, the painter and the island) wants hardly any change:
-		// the hives were left half the warm Saturday for a bench (peoplesim town, "the beekeeper at the hives")
+		// the hives were left half the warm Saturday for a bench (peoplesim town, "the beekeeper at the hives"). A mild like
+		// (a pensioner fond of benches) hardly softens it, and up only to sit down at the same spot again stays rare for all
+		// (peoplesim alive: one of them sat down 16 times on a Saturday)
 		if (Pen > 0.f && !bShort)
 		{
 			for (const auto& L : P.Likes)
 			{
 				if (L.first == A.Id && L.second > 0.f)
 				{
-					Pen /= 1.f + 2.f * L.second;
+					Pen /= 1.f + 0.5f * L.second * L.second;
 				}
 			}
 		}
+		Pen += PenSame;
 		return Pen;
 	}
 
@@ -7899,8 +7902,10 @@ namespace LyudPeople
 				bool bSleep = false;
 				const int Duty = DutyNow(P, bSleep);
 				// (a break from a duty taken out of the world, a bite in town: the duty waits till it ends, as in Doing; called
-				// back at once they left and came back every couple of minutes, never fed)
-				if (P.Activity == GoneAct ? !Gone(P) : Time >= P.Until || (Duty >= 0 && Duty != P.Activity && !(P.bOnBreak && !bSleep)))
+				// back at once they left and came back every couple of minutes, never fed; a duty with nowhere to be done just
+				// now doesn't call them back, as in Doing: they went to town again and were back from it every second)
+				if (P.Activity == GoneAct ? !Gone(P) : Time >= P.Until || (Duty >= 0 && Duty != P.Activity && !(P.bOnBreak && !bSleep)
+					&& (bSleep || Time >= P.DutyBlockedUntil)))
 				{
 					if (P.bOnBreak)
 					{
