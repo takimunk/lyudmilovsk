@@ -901,6 +901,9 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 		Mood.bRain = WS.PrecipRate > 0.1f;
 	}
 	bKidAtGlass = false;
+	// a cabin coming within reach made all its riders' bodies in one frame (spawn, mesh, anim instance: a few ms each, up to
+	// eight aboard); one a frame now, the rest in the next frames, while the cabin is still ~90 m off
+	int32 NewRiderBodies = 0;
 	for (int32 C = 0; C < Cabins.Num() && C < SimNum(Net->Cabins); C++)
 	{
 		ALyudCabin* A = Cabins[C];
@@ -960,6 +963,10 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				{
 					continue;       // no model to show them by: not tried again every frame
 				}
+				if (NewRiderBodies >= 1)
+				{
+					continue;       // made in a later frame
+				}
 				// their own face: the model the town shows them by, else their pool model
 				const FString Key = UTF8_TO_TCHAR(Life->Riders[Rider].Key.c_str());
 				const int32 Pid = People ? People->FindPerson(Key) : -1;
@@ -977,6 +984,7 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				SP.ObjectFlags |= RF_Transient;
 				SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 				Body = GetWorld()->SpawnActor<ANpcBody>(T.GetLocation(), T.Rotator(), SP);
+				NewRiderBodies++;
 				if (Body && !Body->Setup(Model, FString()))
 				{
 					Body->Destroy();

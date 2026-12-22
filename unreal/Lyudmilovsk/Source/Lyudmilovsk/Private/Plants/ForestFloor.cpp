@@ -188,6 +188,10 @@ struct AForestFloor::FKind
 	float Sink = 0.f;
 	/** Logs, stumps, boulders, branches, roots: they need a real wood about them. */
 	bool bBig = false;
+	/** What LayCell knows it by (its species' name, else its own) and whether it is roots, made once (EnsureKinds): LayCell
+	 *  made both strings for every kind in every cell it laid, ~35 cells a frame while a relayout lays out. */
+	FString LayName;
+	bool bRoots = false;
 };
 
 namespace
@@ -826,6 +830,8 @@ void AForestFloor::EnsureKinds()
 	{
 		Kinds[I]->Comp = Comps.Add(MakeComp(this, I));
 		const FString Nm = Kinds[I]->Name.ToString();
+		Kinds[I]->LayName = Kinds[I]->Species.IsNone() ? Nm : Kinds[I]->Species.ToString();
+		Kinds[I]->bRoots = Nm.StartsWith(TEXT("Roots_"));
 		Kinds[I]->bBig = Kinds[I]->Type == EKindType::Debris && (Kinds[I]->bCollision || Nm.StartsWith(TEXT("Branch_")) || Nm.StartsWith(TEXT("Roots_")));
 		BuildKind(*Kinds[I]);
 		MaxReach = FMath::Max(MaxReach, Kinds[I]->Cull);
@@ -1185,7 +1191,7 @@ void AForestFloor::LayCell(const FIntPoint& C, FCell& Cell, int32 Band)
 		FKind& K = *Kinds[KI];
 		if (K.Band != Band || K.Type == EKindType::Falling) continue;
 		const uint32 KS = HashCombineFast(CellKey, GetTypeHash(K.Name));
-		if (K.Name.ToString().StartsWith(TEXT("Roots_")))
+		if (K.bRoots)
 		{
 			// roots round the feet of old trees standing in this cell, a kind per bark
 			ForTreesNear(Mid, CellSize * 0.75f, [&](const FTreeRef& T, float D)
@@ -1254,7 +1260,7 @@ void AForestFloor::LayCell(const FIntPoint& C, FCell& Cell, int32 Band)
 		}
 		// everything else: a density per m2 here from the stand, the light and patches over metres
 		const float Wet = Mask ? Mask->GetWetness(Mid) : 0.f;
-		const FString Nm = K.Species.IsNone() ? K.Name.ToString() : K.Species.ToString();
+		const FString& Nm = K.LayName;
 		// what the kind is, and its patch seed, found once per kind here, not per candidate piece (string compares and a hash)
 		enum class EWant : uint8 { Bilberry, Lingonberry, Heather, Bracken, BucklerFern, WoodSorrel, FeatherMoss, HaircapMoss, ReindeerLichen,
 			WavyHairGrass, Seedling, Cushion, Wood, Other };
