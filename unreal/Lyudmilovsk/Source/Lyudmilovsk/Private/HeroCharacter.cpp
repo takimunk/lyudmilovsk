@@ -393,7 +393,8 @@ void AHeroCharacter::Tick(float DeltaSeconds)
 		}
 	}
 	const UHeroReachComponent* Reach = FindReach();
-	if (!Reach || !Reach->IsBusy())
+	// (nor while the body's step off a seat still lags behind the capsule: that offset is not where the eyes stand)
+	if ((!Reach || !Reach->IsBusy()) && StandGlideT >= 1.f)
 	{
 		StandEyeOffset = GetActorTransform().InverseTransformPosition(EyeLocation());
 	}
