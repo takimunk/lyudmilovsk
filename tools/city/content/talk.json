@@ -3585,9 +3585,21 @@
    "floor": "tile"
   },
   "flat_radio": {
-   "about": "a block of flats' stairs and rooms: a neighbour's radio through the wall, mostly its bass and beat (radio_wall: tools/town_sounds.py; silent until it is imported)",
+   "about": "a block of flats' stairs and rooms: a neighbour's radio through the wall, mostly its bass and beat (radio_wall: tools/town_sounds.py; silent until it is imported); off at night (flat_night)",
    "loop": "radio_wall",
    "volume": 0.1,
+   "night": "flat_night",
+   "night_hours": [
+    23,
+    7
+   ],
+   "windows": 0.5,
+   "floor": "lino"
+  },
+  "flat_night": {
+   "about": "a block of flats at night (23..7, docs/audits/sound_places_1222.md): the radios off, only a kitchen's fridge humming somewhere in the house, very low",
+   "loop": "vending_hum",
+   "volume": 0.05,
    "windows": 0.5,
    "floor": "lino"
   },
