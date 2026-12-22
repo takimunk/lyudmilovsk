@@ -13,6 +13,9 @@ Enterable: both shop halls (hollow, CT_Floor / CT_Interior, 12 round columns, wa
 "stand" islands, a U-shaped stair in the back (rise 0.163, going 0.3) with a slab opening and railings.
 Spots: 8 sales counters + 8 sellers, 2 cashiers (counter + work), 5 stands, benches for the queue. No flats
 (3 storeys of shop): the brief's "2 shop storeys + flats" was not used.
+Leap pass (2026-12-22, _leap and _storekit.py): departments as zones with their own floors, tall shelving full to the
+window sills, gondola aisles, hung department boards, vitrines, a festive pyramid on the main door's axis, a perfume
+island, a fashion podium, the furniture showroom as a room; the counters' lights hang low in their enamel domes.
 Ideas for later: escalator, a cafeteria on the 1st floor, a flats storey above the back half, rooftop terrace.
 Kit wishes: B.facade with a different material for the inner face (done here with wall()).
 """
@@ -27,6 +30,7 @@ import interior_kit as kit
 import dress_kit as dk
 import night_kit as nk
 import _shopkit as sk
+import _storekit as st
 
 INFO = {
     "name_ru": "Универмаг", "name_en": "Department Store",
@@ -256,6 +260,7 @@ def build(B):
     _third(B, rnd)
     _stair_rails(B, n, g, r_, ya, yl, hole)
     _polish(B)
+    _leap(B)
     # lamps: 4 x 3 per floor (one per 9.5 x 8.5 m), 0.3 m under each ceiling (none under the stair opening)
     for zc in (Z_SLAB0, Z_ROOF0):
         # the outer two columns of lights hang over the departments' counters (pools of warm light over the goods,
@@ -263,8 +268,17 @@ def build(B):
         for lx in (-13.0, -5.5, 5.5, 13.0):
             for ly in (7.5, 13.0, 23.0):
                 mid = abs(lx) < 10
-                B.lamp((lx, ly, zc - 0.3), lumens=2000 if mid else 2400, colour="#FFDDB8" if mid else "#FFCF98", radius=12.0,
-                       fixture=False)
+                # leap: the aisle lights are dimmer and a touch cooler, the department lights warmer with a shorter
+                # reach, so the goods sit in pools of light and the aisles between them stay quieter
+                if not mid and ly > 10.0:
+                    # leap: the counters' lights came down into the enamel domes over the tills (2.7 m): a warm pool
+                    # on each counter and the goods behind it, the floor round it darker
+                    z0 = zc - Z_SLAB0 + 0.03 if zc < 5 else Z_SLAB1
+                    cx_ = -10.6 if lx < 0 else 13.4
+                    B.lamp((cx_, ly - 0.35, z0 + 2.68), lumens=1700, colour="#FFC27A", radius=7.0, fixture=False)
+                    continue
+                B.lamp((lx, ly, zc - 0.3), lumens=650 if mid else 1600, colour="#FFE8D2" if mid else "#FFC88E",
+                       radius=8.0 if mid else 8.5, fixture=False)
                 sk.strip_light(B, lx, ly, zc, 90.0 if mid else 0.0, L=1.5)     # a fluorescent fitting (was an opal box)
 
     _dress(B)
@@ -277,8 +291,6 @@ def build(B):
 
 
 WARM = ["CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterBlue", "CT_PlasterGreen", "CT_PlasterPink", "CT_Plaster"]
-GARMENT = ["CT_PlasterRed", "CT_PlasterBlue", "CT_PlasterGreen", "CT_PlasterYellow", "CT_PlasterPink", "CT_Steel",
-           "CT_PlasterGrey", "CT_Plaster", "CT_Tile"]
 FRONTS = ["CT_PlasterRed", "CT_PlasterBlue", "CT_PlasterGreen", "CT_PlasterYellow"]
 BACK_SIGN = {"store_grocery": "sign_milk", "store_haberdashery": "sign_fabric", "store_books": "sign_books",
              "store_sports": "sign_gym", "store_garden": "sign_greens", "store_souvenirs": "sign_souvenirs"}
@@ -350,14 +362,6 @@ def _back(B, x0, x1, y, z0, h, mat="CT_Wood", trim=None, sign=None, prices=False
     if prices:
         for k, dx in enumerate((-1.45, 1.45)):
             kit.menu_board(B, xm + dx, y + 0.042, z0, 180.0, name="price_%d" % k, w=0.5, zc=1.45, seed=int(xm * 7) + k)
-
-
-def _wall_run(B, x, y0, step, yaw, zf, specs, h=2.0, w=1.6, gap=0.0):
-    """Shop shelves side by side along a side wall (x = the wall face), starting at y0; specs = [(goods, levels)]."""
-    out = []
-    for i, (g, lv) in enumerate(specs):
-        out.append(kit.shop_shelf(B, x, y0 + i * step, zf, yaw, w=w, h=h, levels=lv, goods=g, seed=i + int(y0 * 7)))
-    return out
 
 
 def _counter(B, tag, k, cx, cy, zf, shelves, shop, props, front, tid=None):
@@ -449,7 +453,8 @@ def _ground(B, rnd):
     zf = 0.03
     m, d = B.m, B.detail
     # ---- red runner from the main door to the stair (kept)
-    box(d, "CT_PlasterRed", -1.1, 1.1, 1.8, 20.5, zf, zf + 0.012, faces="Z")
+    box(d, "CT_PlasterRed", -1.1, 1.1, 1.8, 3.4, zf, zf + 0.012, faces="Z")       # (leap: the medallion sits between)
+    box(d, "CT_PlasterRed", -1.1, 1.1, 7.0, 20.5, zf, zf + 0.012, faces="Z")
     # ---- window mannequins behind the glass (kept)
     for i, x in enumerate((-17.0, -13.5, -4.5, 4.5, 13.5, 17.0)):
         mannequin(d, x, 2.6, zf, ["CT_PlasterRed", "CT_PlasterBlue", "CT_PlasterGreen", "CT_PlasterPink", "CT_PlasterYellow",
@@ -510,8 +515,7 @@ def _ground(B, rnd):
         _seat(B, "g_shoe_stool_%d" % (j + 1), r)
 
     # ---- west wall: the grocery wall (7 bays), a sign over it, posters in the gaps between the windows
-    _wall_run(B, -22.1, 12.0, 1.65, 90.0, zf, [("groceries", 3), ("boxes", 3), ("jars", 3), ("boxes", 3), ("groceries", 3),
-                                               ("boxes", 3), ("boxes", 3)], h=2.1)
+    # (leap: the grocery wall's seven bays are tall shelving full to the window sills, _leap)
     # the stock corner behind the sweets counter
     for k in range(3):
         kit.shop_shelf(B, -20.6 + k * 1.65, 29.6, zf, 0.0, w=1.6, h=2.1, levels=4, goods=("boxes", "hardware", "toys")[k], seed=k)
@@ -522,10 +526,8 @@ def _ground(B, rnd):
     for i, (sx, sy) in enumerate(((-16.4, 27.9), (-16.0, 27.1), (-15.3, 28.0))):
         kit.sack(B, sx, sy, zf, 30.0 * i)
     kit.cardboard_box(B, -18.0, 26.4, zf, 12.0, w=0.6, d=0.45, h=0.4, seed=3)
-    kit.sign_plate(B, -22.1, 14.6, zf, 90.0, name="sign_milk", w=1.3, zc=2.55)
 
     # ---- east front: HOUSEHOLD (hardware bays, a kitchen row, tables of crockery)
-    _wall_run(B, 22.1, 3.6, 1.65, 270.0, zf, [("hardware", 4), ("hardware", 4), ("boxes", 3)], h=2.1)
     r = kit.kitchen_unit(B, 18.0, 10.2, zf, 0.0, modules="cupboard,stove,sink,fridge")
     _back(B, 16.8, 19.2, 10.2, zf, 2.18, trim="CT_PlasterYellow")               # the display run stands free: close its back like the shelves
     kit.samovar(B, 17.1, 9.88, zf + 0.9, 0.0)           # on the cupboard (QA r8: it stood inside the fridge)
@@ -542,17 +544,10 @@ def _ground(B, rnd):
     kit.plates(B, 18.0, 8.8, tb2["top"], 0.0, n=3)
 
     # ---- east wall: fabrics (bays), toys corner
-    _wall_run(B, 22.1, 11.6, 1.65, 270.0, zf, [("fabric", 2), ("fabric", 2), ("fabric", 2)], h=2.1)
-    kit.sign_plate(B, 22.1, 14.6, zf, 270.0, name="sign_fabric", w=1.3, zc=2.55)
     sw = kit.sewing_table(B, 19.4, 14.8, zf, 270.0)
     _thing(B, "g_sewing_machine", "craft", (19.4, 14.8, zf + 0.8), 270.0, what="sewing_machine")
     st = kit.stool(B, 18.5, 14.8, zf, 90.0, h=0.45)
     _seat(B, "g_sewing_stool", st)
-    kit.table(B, 20.0, 12.6, zf, 90.0, w=1.4, d=0.8, h=0.85)
-    for i in range(6):
-        cyl(d, GARMENT[i], 20.0 - 0.0, 12.0 + i * 0.22, zf + 0.85, zf + 0.97, 0.1, 6)
-    _wall_run(B, 22.1, 17.4, 1.65, 270.0, zf, [("toys", 5), ("toys", 5), ("toys", 5)], h=2.1)
-    kit.sign_plate(B, 22.1, 19.2, zf, 270.0, name="sign_toys", w=1.3, zc=2.55)
     kit.rug(B, 18.8, 24.0, zf, 0.0, w=3.2, d=3.2, round=True, name="rug_round")
     for i in range(12):
         a = rnd.uniform(0, 6.28)
@@ -618,8 +613,8 @@ def _ground(B, rnd):
     # ---- plants, clocks, posters, paintings, fire extinguishers
     kit.plant(B, -6.6, 3.1, zf, 0.0, kind="palm", pot="CT_PlasterRed", h=1.5)
     kit.plant(B, 6.6, 3.1, zf, 0.0, kind="ficus", pot="CT_PlasterBlue", h=1.4)
-    kit.plant(B, -3.4, 28.7, zf, 0.0, kind="monstera", pot="CT_PlasterGreen", h=1.2)
-    kit.plant(B, 3.2, 28.7, zf, 0.0, kind="fern", pot="CT_PlasterYellow", h=1.0)
+    kit.plant(B, -2.35, 25.4, zf, 0.0, kind="monstera", pot="CT_PlasterGreen", h=1.2)      # (leap: vitrines on the wall)
+    kit.plant(B, 2.35, 25.4, zf, 0.0, kind="fern", pot="CT_PlasterYellow", h=1.0)
     kit.wall_clock(B, 0.0, 29.6, zf, 0.0, zc=3.3, r=0.3)
     kit.fire_extinguisher(B, -22.1, 11.0, zf, 90.0)
     kit.fire_extinguisher(B, 22.1, 16.2, zf, 270.0)
@@ -635,8 +630,7 @@ def _ground(B, rnd):
     # hanging department signs
     kit.sign_plate(B, -12.0, 17.0, zf, 0.0, name="sign_greens", w=1.7, zc=3.7, hang=True)
     # QA dressing: the middle of both side halls was bare floor
-    for k, (rx, ry) in enumerate(((-17.4, 17.0), (-17.4, 19.2))):
-        kit.clothes_rail(B, rx, ry, zf, 0.0, w=1.6, seed=30 + k)
+    # (leap: the grocery's self-service gondolas stand here now)
     kit.display_case(B, 16.4, 18.4, zf, 0.0, w=1.2, goods="toys", seed=33)
     kit.display_case(B, 18.0, 18.4, zf, 0.0, w=1.2, goods="boxes", seed=34)
     kit.plant(B, 20.6, 19.4, zf, 0.0, kind="ficus", pot="CT_PlasterYellow", h=1.3)
@@ -697,10 +691,10 @@ def _first_west(B, zf, rnd):
     kit.jukebox(B, -21.5, 10.2, zf, 90.0)
     _thing(B, "f1_jukebox", "machine", (-21.5, 10.2, zf + 1.2), 90.0, what="jukebox")
     # ---- clothes (west middle): rails in two columns, a wardrobe, a fitting mirror, a screen
-    for k in range(5):
-        kit.clothes_rail(B, -20.4, 12.2 + k * 1.75, zf, 90.0, w=1.55, seed=k)
+    for k in range(5):          # (leap: the store's own cheaper rails, same places)
+        st.garment_rail(B, -20.4, 12.2 + k * 1.75, zf, 90.0, w=1.55, n=11, seed=k)
     for k in range(3):
-        kit.clothes_rail(B, -18.3, 12.2 + k * 1.75, zf, 90.0, w=1.55, seed=k + 10)
+        st.garment_rail(B, -18.3, 12.2 + k * 1.75, zf, 90.0, w=1.55, n=11, seed=k + 10)
     kit.screen_divider(B, -20.4, 21.0, zf, 90.0)
     kit.mirror(B, -22.1, 19.8, zf, 90.0, zc=1.3, w=0.7, h=1.4)
     # ---- sports and fishing (west back)
@@ -794,7 +788,7 @@ def _first_east(B, zf, rnd):
     kit.books_stack(B, 18.3, 25.4, ct["top"], 0.0, n=3, seed=41)
     kit.floor_lamp(B, 20.6, 28.8, zf, 0.0)
     kit.rug(B, 17.8, 26.3, zf, 0.0, w=3.0, d=2.4, name="rug")
-    kit.plant(B, 14.3, 29.0, zf, 0.0, kind="ficus", pot="CT_PlasterGreen", h=1.5)
+    kit.plant(B, 21.35, 25.3, zf, 0.0, kind="ficus", pot="CT_PlasterGreen", h=1.5)      # (leap: the showroom's partition)
     kit.picture(B, 17.0, 29.6, zf, 0.0, name="painting_abstract", w=1.2, zc=1.9)
     dc = kit.display_case(B, 16.2, 19.2, zf, 0.0, w=1.2, goods="toys", seed=3)
     kit.display_case(B, 17.8, 19.2, zf, 0.0, w=1.2, goods="boxes", seed=4)
@@ -852,10 +846,10 @@ def _first_mid(B, zf, rnd):
     _thing(B, "f1_photo_booth", "machine", (6.2, 28.5, zf + 1.1), 0.0, what="photo_booth")
     kit.wall_clock(B, 0.0, 29.6, zf, 0.0, zc=3.2, r=0.3)
     kit.picture(B, -9.6, 29.6, zf, 0.0, name="painting_sea_night", w=1.2, zc=3.0)
-    kit.plant(B, -3.4, 28.8, zf, 0.0, kind="palm", pot="CT_PlasterRed", h=1.5)
+    kit.plant(B, -5.2, 28.95, zf, 0.0, kind="palm", pot="CT_PlasterRed", h=1.5)          # (leap: a vitrine at -3.3)
     kit.fire_extinguisher(B, 22.1, 9.2, zf, 270.0)
     kit.sign_plate(B, -12.0, 17.0, zf, 0.0, name="sign_books", w=1.6, zc=3.65, hang=True)
-    for nme, y, zc_ in (("sleeve_0", 5.4, 2.4), ("travel_0", 10.0, 3.0), ("poster_cons_0", 14.6, 3.0),
+    for nme, y, zc_ in (("sleeve_0", 5.4, 2.4), ("travel_0", 10.0, 3.0),
                         ("poster_health", 19.2, 3.0), ("travel_1", 28.3, 3.0)):
         if nme.startswith("sleeve"):
             kit.picture(B, -22.1, y, zf, 90.0, name="sleeve_0", w=0.7, zc=zc_)
@@ -1104,15 +1098,6 @@ def _abacus(d, x, y, z, yaw=0.0):
             box(d, ("CT_PlasterRed", "CT_PlasterYellow")[k % 2], bx, bx + 0.028, y - 0.012, y + 0.012, zz, zz + 0.026)
 
 
-def _queue_rail(d, x, y0, y1, zf):
-    """Two lines of chrome posts joined by bars either side of the lane (x = lane middle) between y0 and y1."""
-    for sx in (-0.75, 0.75):
-        for yy in (y0, y1):
-            cyl(d, "CT_Steel", x + sx, yy, zf, zf + 0.95, 0.022, 5)
-            cyl(d, "CT_PlasterGrey", x + sx, yy, zf, zf + 0.03, 0.09, 6)
-        box(d, "CT_PlasterRed", x + sx - 0.012, x + sx + 0.012, y0, y1, zf + 0.84, zf + 0.88)
-
-
 def _third(B, rnd):
     """Third layer: price cards, hanging signs, tills that look used, benches by the stair, the staff door and notices."""
     d = B.detail
@@ -1130,11 +1115,12 @@ def _third(B, rnd):
         _abacus(d, cx + 0.55, 5.85, zg + 1.08)
         cyl(d, "CT_Steel", cx + 0.1, 6.25, zg + 1.08, zg + 1.22, 0.004, 3)
         cyl(d, "CT_TileWhite", cx + 0.1, 6.25, zg + 1.08, zg + 1.14, 0.04, 6)
-        _queue_rail(d, cx, 2.9, 4.3, zg)
+        st.queue_posts(B, [(cx - 0.75, 4.35), (cx - 0.75, 3.65), (cx - 0.75, 2.95), None, (cx + 0.75, 2.95), (cx + 0.75, 3.65),
+                           (cx + 0.75, 4.35)], zg)
     _abacus(d, -5.5, 23.9, zf + 1.08)
     cyl(d, "CT_Steel", -6.4, 24.2, zf + 1.08, zf + 1.22, 0.004, 3)
     cyl(d, "CT_TileWhite", -6.4, 24.2, zf + 1.08, zf + 1.14, 0.04, 6)
-    _queue_rail(d, -6.0, 20.9, 22.3, zf)
+    st.queue_posts(B, [(-6.75, 22.3), (-6.75, 21.6), (-6.75, 20.9), None, (-5.25, 20.9), (-5.25, 21.6), (-5.25, 22.3)], zf)
     # a bench by each foot of the stair, both halls
     for tid, x, yw, z0 in (("g_stair_bench_w", -3.3, 90.0, zg), ("g_stair_bench_e", 3.3, 270.0, zg),
                            ("f1_stair_bench_w", -3.3, 90.0, zf), ("f1_stair_bench_e", 3.3, 270.0, zf)):
@@ -1221,12 +1207,11 @@ def _polish(B):
     sk.price_tag(B, -4.8, 8.85, zf + 0.35, 0.0, cell="label_21")
     # ---- round displays built round the columns on the main aisle (the view in from the main door was the bare
     # column), the hall's clock on the first one, facing the door
-    for (cx, cy, z0, gd, sd) in ((0.0, 10.0, zg, ["CT_PlasterRed", "CT_TileWhite", "CT_PlasterYellow", "CT_PlasterGreen"], 5),
-                                 (-8.0, 20.0, zg, ["CT_PlasterPink", "CT_PlasterBlue", "CT_TileWhite", "CT_PlasterYellow"], 6),
+    for (cx, cy, z0, gd, sd) in ((-8.0, 20.0, zg, ["CT_PlasterPink", "CT_PlasterBlue", "CT_TileWhite", "CT_PlasterYellow"], 6),
                                  (0.0, 10.0, zf, ["CT_PlasterBlue", "CT_Paper", "CT_PlasterRed", "CT_TileWhite"], 7),
                                  (8.0, 20.0, zf, ["CT_PlasterGreen", "CT_PlasterYellow", "CT_Wood", "CT_PlasterRed"], 8)):
         sk.column_display(B, cx, cy, z0, rc=0.3, r=0.85, goods=gd, seed=sd)
-    sk.clock_only(B, 0.0, 9.7, zg, 0.0, zc=3.2, r=0.28, face="clock_2")
+    sk.clock_only(B, 0.0, 9.7, zg, 0.0, zc=3.88, r=0.26, face="clock_2")
     # ---- wire baskets by the doors, paper bags folded by the tills
     sk.basket_stack(B, 3.4, 2.35, zg, 10.0, n=5)
     sk.basket_stack(B, 7.2, 2.6, zg, -8.0, n=4)
@@ -1248,3 +1233,363 @@ def _polish(B):
     sk.mug(B, -5.45, 29.02, zg + 0.45, 120.0)
     kit.poster(B, -4.55, 29.6, zg, 0.0, name="chart_calendar", w=0.4, zc=1.5)
     sk.broom(B, -8.75, 29.45, zg, 0.0)
+
+
+# ------------------------------------------------------------------------------------------------ leap pass
+# Interiors "leap" 2026-12-22: the store as a real Univermag of departments instead of a pale hall with everything at
+# waist height. Structure (ceiling beams on the column lines, flared column heads, a skirting and a red band round the
+# walls), floors per department (terrazzo main aisles, a brass-and-red star at the main door, a checker floor in the
+# grocery's self-service, a dotted floor in the toys, dark parquet in fabrics and fashion, a showroom parquet), tall
+# shelving full of goods to the window sills, free-standing gondolas making aisles, big hung department boards, lit
+# vitrines facing into the hall, a festive pyramid round the column the main door looks at, a perfume island, a
+# crockery pyramid, bolt racks, a fashion podium with five dressed dummies, the furniture showroom as a room (wallpaper,
+# a partition with a carpet on it, a glass cabinet, a pendant over the coffee table), a rug rack, the toys corner's
+# horse and bear, brass-topped queue posts. Nothing that carries a thing or a spot moved.
+def _beams(B, z_ceil, hole=None):
+    """Down-stand beams on the column lines (y 10, y 20 across; x 0, +-8, +-16 along) and flared column heads."""
+    d = B.detail
+    xi = HW - T
+    for yb in (10.0, 20.0):
+        box(d, "CT_ConcreteWhite", -xi, xi, yb - 0.25, yb + 0.25, z_ceil - 0.4, z_ceil, faces="yYz")
+    for xb in (-16.0, -8.0, 0.0, 8.0, 16.0):
+        spans = [(ARC + GLASS_WALL if z_ceil < 5 else T, D - T)]
+        if hole and xb == 0.0:
+            spans = [(spans[0][0], hole[2] - 0.05)]
+        for (y0, y1) in spans:
+            for (a, b) in ((y0, 9.75), (10.25, 19.75), (20.25, y1)):
+                if b - a > 0.1:
+                    box(d, "CT_ConcreteWhite", xb - 0.22, xb + 0.22, a, b, z_ceil - 0.34, z_ceil, faces="xXz")
+    for cxx in (-16.0, -8.0, 0.0, 8.0, 16.0):
+        for cyy in (10.0, 20.0):
+            if cxx == 0.0 and cyy == 20.0:
+                continue
+            cyl(d, "CT_ConcreteWhite", cxx, cyy, z_ceil - 0.75, z_ceil - 0.4, 0.31, 10, r1=0.42)
+    # the coffers over the four counters painted warm: from the aisles the departments read as pools of light
+    for sx in (-1, 1):
+        for (y0, y1) in ((10.25, 19.75), (20.25, D - T)):
+            x0, x1 = sorted((sx * 8.22, sx * 15.78))
+            zc_ = z_ceil - 0.003
+            d.face("CT_PlasterYellow", [(x0, y0, zc_), (x0, y1, zc_), (x1, y1, zc_), (x1, y0, zc_)])
+    # a coloured coffer over the toys (ground) / over the café (upper floor), and over the fashion podium upstairs
+    zc_ = z_ceil - 0.003
+    cells = ((16.22, HW - T, 20.25, D - T, "CT_PlasterBlue"),) if z_ceil < 5 else \
+        ((16.22, HW - T, T, 9.75, "CT_PlasterPink"), (-15.78, -8.22, T, 9.75, "CT_PlasterPink"))
+    for (x0, x1, y0, y1, mat) in cells:
+        d.face(mat, [(x0, y0, zc_), (x0, y1, zc_), (x1, y1, zc_), (x1, y0, zc_)])
+
+
+def _walls(B, zf, h_band=None, dado=None, h_dado=1.15, walls=(0, 1, 2)):
+    """A dark skirting round the hall's walls, a painted dado (mat dado, up to h_dado, a walnut rail on it) on the walls
+    listed (0 west, 1 east, 2 back) and, on the ground floor, a red band under the clerestory windows."""
+    d = B.detail
+    xi = HW - T
+    yb = D - T
+    y0 = ARC + GLASS_WALL if zf < 1 else T
+    sides = (((-xi + 0.004, yb), (-xi + 0.004, y0)), ((xi - 0.004, y0), (xi - 0.004, yb)), ((xi, yb - 0.004), (-xi, yb - 0.004)))
+    for k, (p0, p1) in enumerate(sides):
+        d.face("CT_ConcreteDark", [(p0[0], p0[1], zf), (p1[0], p1[1], zf), (p1[0], p1[1], zf + 0.12), (p0[0], p0[1], zf + 0.12)])
+        if dado and k in walls:
+            q0 = (p0[0] + (0.002 if k == 0 else -0.002 if k == 1 else 0.0), p0[1] - (0.002 if k == 2 else 0.0))
+            q1 = (p1[0] + (0.002 if k == 0 else -0.002 if k == 1 else 0.0), p1[1] - (0.002 if k == 2 else 0.0))
+            d.face(dado, [(q0[0], q0[1], zf + 0.12), (q1[0], q1[1], zf + 0.12), (q1[0], q1[1], zf + h_dado), (q0[0], q0[1], zf + h_dado)])
+            nx, ny = ((0.03, 0.0), (-0.03, 0.0), (0.0, -0.03))[k]
+            r0 = (q0[0] + nx, q0[1] + ny)
+            r1 = (q1[0] + nx, q1[1] + ny)
+            d.face("CT_Wood", [(r0[0], r0[1], zf + h_dado - 0.03), (r1[0], r1[1], zf + h_dado - 0.03), (r1[0], r1[1], zf + h_dado + 0.03),
+                               (r0[0], r0[1], zf + h_dado + 0.03)])
+            d.face("CT_Wood", [(r0[0], r0[1], zf + h_dado + 0.03), (r1[0], r1[1], zf + h_dado + 0.03), (q1[0], q1[1], zf + h_dado + 0.03),
+                               (q0[0], q0[1], zf + h_dado + 0.03)])
+        if h_band:
+            d.face("CT_PlasterRed", [(p0[0], p0[1], zf + h_band), (p1[0], p1[1], zf + h_band), (p1[0], p1[1], zf + h_band + 0.12),
+                                     (p0[0], p0[1], zf + h_band + 0.12)])
+
+
+def _drapes(B, x, y, ceil, z_low, cells, w=0.9, yaw=0.0, gap=1.3):
+    """[ceiling] Long fabric drapes hung from a rod under the ceiling (atlas fabric_*, both faces), side by side."""
+    p = kit._P(B, x, y, 0.0, yaw, "drapes")
+    p.kind = "ceiling"
+    n = len(cells)
+    L = (n - 1) * gap
+    p.rod("CT_Brass", (-L / 2 - w / 2 - 0.1, 0.0, ceil - 0.25), (L / 2 + w / 2 + 0.1, 0.0, ceil - 0.25), 0.025, 4)
+    for s in (-L / 2 - w / 2, L / 2 + w / 2):
+        p.rod("CT_Steel", (s, 0.0, ceil - 0.25), (s, 0.0, ceil), 0.008, 3)
+    for i, c in enumerate(cells):
+        u = -L / 2 + i * gap
+        u0, v0, u1, v1 = kit._uvrect(c)
+        rect = (0.0, 0.0, 1.0, min(1.0, (ceil - 0.27 - z_low) / w * (u1 - u0) / max(1e-6, v1 - v0)))
+        p.card_front(c, u - w / 2, u + w / 2, z_low, ceil - 0.27, -0.004, rect=rect)
+        p.card_back(c, u - w / 2, u + w / 2, z_low, ceil - 0.27, 0.004, rect=rect)
+        p.box("CT_Brass", u - w / 2, u + w / 2, -0.01, 0.01, z_low - 0.04, z_low, f="xXyYz")
+    return p.done()
+
+
+def _wallpaper(B, x0, x1, y, z0, z1, cell, tile=0.6, skip=None, yaw=0.0):
+    """Wallpaper strips (an atlas pattern cell per tile) on a wall facing yaw 0 (-y) at the plane y, or yaw 90 (+x) at
+    the plane x = y (then x0..x1 run along the wall in y)."""
+    p = kit._P(B, 0.0, 0.0, 0.0, 0.0, "wallpaper")
+    p.kind = "wall"
+    nx = max(1, int(round((x1 - x0) / tile)))
+    nz = max(1, int(round((z1 - z0) / tile)))
+    sx, sz = (x1 - x0) / nx, (z1 - z0) / nz
+    for i in range(nx):
+        for j in range(nz):
+            a, b = x0 + i * sx, x0 + (i + 1) * sx
+            c, e = z0 + j * sz, z0 + (j + 1) * sz
+            if skip and skip((a + b) / 2, (c + e) / 2):
+                continue
+            if yaw == 0.0:
+                p.card(cell, (a, y, c), (b, y, c), (b, y, e), (a, y, e))
+            else:                                   # facing +x: seen from there the lower y is on the left
+                p.card(cell, (y, a, c), (y, b, c), (y, b, e), (y, a, e))
+    return p.done()
+
+
+def _glass_cabinet(B, x, y, z, yaw, w=1.6, seed=0):
+    """[wall] A 1960s glass-fronted sideboard: a walnut body with two doors and legs, a glazed cabinet on it with two
+    glass shelves of crystal and a few books, a vase on top."""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, z, yaw, "glass_cabinet")
+    p.kind = "wall"
+    a, b = -w / 2, w / 2
+    for u in (a + 0.06, b - 0.06):
+        for v in (-0.38, -0.06):
+            p.cyl("CT_Wood", u, v, 0.0, 0.18, 0.018, 4, r1=0.025, top=False)
+    p.box("CT_Wood", a, b, -0.44, -0.01, 0.18, 0.9, f="xXyZz")
+    for k in range(2):
+        u0, u1 = a + 0.03 + k * (w / 2 - 0.015), a + (k + 1) * (w / 2 - 0.015)
+        p.box("CT_WoodLight", u0, u1, -0.447, -0.44, 0.22, 0.86, f="y")
+        p.box("CT_Brass", (u1 - 0.06) if k == 0 else (u0 + 0.03), (u1 - 0.03) if k == 0 else (u0 + 0.06), -0.46, -0.447, 0.5, 0.58, f="yZ")
+    p.box("CT_Wood", a + 0.04, b - 0.04, -0.36, -0.01, 0.9, 1.95, f="xXZ")
+    p.face("CT_PlasterRed", [(a + 0.06, -0.02, 0.9), (b - 0.06, -0.02, 0.9), (b - 0.06, -0.02, 1.93), (a + 0.06, -0.02, 1.93)])
+    for zz in (1.25, 1.6):
+        p.box("CT_Glass", a + 0.06, b - 0.06, -0.33, -0.02, zz, zz + 0.008, f="yZ")
+    for zz in (0.9, 1.258, 1.608):
+        u = a + 0.12
+        while u < b - 0.12:
+            r = rnd.choice((0.03, 0.035, 0.045))
+            hh = rnd.uniform(0.1, 0.22)
+            p.lathe("CT_Glass", u, -0.17, [(r, zz), (r * 0.6, zz + hh * 0.4), (r * 1.1, zz + hh)], 6, top=True)
+            u += 2 * r + rnd.uniform(0.04, 0.09)
+    p.face("CT_Glass", [(a + 0.04, -0.365, 0.92), (b - 0.04, -0.365, 0.92), (b - 0.04, -0.365, 1.93), (a + 0.04, -0.365, 1.93)])
+    p.box("CT_WoodLight", -0.01, 0.01, -0.37, -0.36, 0.92, 1.93, f="y")
+    kit.vase(B, *p.w(b - 0.35, -0.2)[:2], z + 1.95, 0.0, seed=seed + 3)
+    return p.done(top=1.95, footprint=(a, b, -0.45, 0.0))
+
+
+def _leap(B):
+    d, m = B.detail, B.m
+    zg, zf = 0.03, Z_SLAB1
+    hole = (-1.8, 1.8, 21.0, 27.3)
+    # ================================================================ structure: beams, column heads, skirting, band
+    _beams(B, Z_SLAB0, hole)
+    _beams(B, Z_ROOF0)
+    _walls(B, zg, h_band=2.6, dado="CT_PlasterGreen", h_dado=1.4, walls=(2,))
+    _walls(B, zf, dado="CT_PlasterBlue", h_dado=1.15)
+    # mosaics on the stair's flanks (sea and sun), seen from the cloakroom and from the grocery
+    kit.mosaic_panel(B, 1.8, 22.35, zg, 90.0, name="tile_6", w=2.0, h=2.0, zc=1.3)
+    kit.mosaic_panel(B, 1.8, 24.37, zg, 90.0, name="tile_9", w=2.0, h=2.0, zc=1.3)
+    kit.mosaic_panel(B, -1.8, 26.4, zg, 270.0, name="tile_5", w=1.6, h=1.6, zc=1.25)
+
+    # ================================================================ ground floor
+    # ---- floors: a terrazzo main aisle with a dark border, the star at the main door, the departments' own floors
+    st.tiled_floor(B, -3.2, 3.2, 1.75, 20.75, zg + 0.002, cell="tile_7", tile=1.0, border="CT_ConcreteDark", bw=0.18)
+    st.medallion(d, 0.0, 5.2, zg + 0.005, r=1.55)
+    st.tiled_floor(B, -22.05, -15.1, 15.4, 23.4, zg + 0.002, cell="tile_2", tile=1.0, border="CT_ConcreteDark", bw=0.12)
+    st.tiled_floor(B, 15.1, 22.05, 17.0, 29.55, zg + 0.002, cell="tile_1", tile=0.8, border="CT_PlasterBlue", bw=0.12,
+                   skip=lambda x, y: (x - 18.8) ** 2 + (y - 24.0) ** 2 < 1.4 ** 2)
+    sk.floor_rect(d, "CT_Wood", 15.1, 22.05, 11.2, 16.9, zg + 0.003, border="CT_WoodLight", bw=0.1)            # fabrics
+    sk.floor_rect(d, "CT_TileWhite", 6.6, 10.6, 4.45, 7.95, zg + 0.003, border="CT_Brass", bw=0.05)          # perfume
+
+    # ---- the first view from the main door: a festive pyramid of gifts wrapped round the column it looks at, a red star
+    # on its crown under the clock, bunting across the main aisle between the columns, a warm light over it
+    st.festive_pyramid(B, 0.0, 10.0, zg, rc=0.3, r=0.85, h=2.6, seed=7)
+    B.lamp((0.0, 8.4, Z_SLAB0 - 0.45), lumens=1500, colour="#FFC27A", radius=6.0, fixture=False)
+    sk.ceiling_dome(B, 0.0, 8.4, Z_SLAB0 - 0.4, r=0.16)
+    for yb, sd in ((10.0, 1), (20.0, 2)):
+        for xa, xb in ((-7.7, -0.35), (0.35, 7.7)):
+            sk.bunting(B, (xa, yb, Z_SLAB0 - 0.45), (xb, yb, Z_SLAB0 - 0.45), sag=0.45, n=16, seed=sd + int(xa))
+
+    # ---- grocery: the west wall full to the sills, two self-service gondolas making aisles, a big board over them
+    st.wall_run(B, -22.1, 16.95, zg, 90.0, n=7, w=1.65, h=2.42, levels=6,
+                kinds=["packs", "tins", "jars", "packs", "bottles", "packs", "tins"], back="CT_PlasterGreen",
+                cornice="CT_PlasterGreen", signs=[(1, "sign_milk"), (5, "sign_bread")], seed=11)
+    st.gondola(B, -18.9, 17.6, zg, 90.0, L=3.9, h=1.6, kinds=["packs", "tins", "jars"], cap="CT_PlasterGreen", seed=12)
+    st.gondola(B, -16.0, 17.6, zg, 90.0, L=3.9, h=1.6, kinds=["bottles", "packs", "tins"], cap="CT_PlasterGreen", seed=13)
+    st.dept_board(B, -17.45, 17.6, Z_SLAB0 - 0.4, zc=3.15, w=2.6, cell="sign_milk", mat="CT_PlasterGreen", yaw=90.0)
+    sk.basket_stack(B, -17.45, 15.75, zg, 0.0, n=6)
+    # restocking in the aisle: the porter's cart with two crates left at the gondola's end, a carton opened on the floor,
+    # a shopper's basket put down half full
+    sk.hand_cart(B, -20.35, 15.1, zg, 200.0, load="crates", seed=5)
+    sk.open_box(B, -19.0, 20.0, zg, 80.0, goods=("CT_PlasterYellow", "CT_TileWhite", "CT_PlasterRed"), seed=7)
+    sk.basket_stack(B, -17.3, 20.2, zg, 35.0, n=1, mat="CT_PlasterBlue")
+    sk.open_box(B, -17.3, 20.2, zg + 0.06, 35.0, w=0.3, d=0.2, h=0.14, goods=("CT_PlasterGreen", "CT_Paper"), seed=8)
+    # the sweets' back wall: shelving to 3.3 m with a library ladder on a brass rail
+    st.wall_run(B, -12.0, 29.6, zg, 0.0, n=3, w=1.65, h=3.3, levels=8, kinds=["jars", "packs", "boxes"], back="CT_PlasterPink",
+                cornice="CT_PlasterPink", seed=14, labels_from=2, labels_to=5)
+    st.ladder(B, -11.2, 29.6, zg, 0.0, h=3.25, rail=4.9)
+
+    # ---- household (east front): enamel, crockery and boxes to the sills, the crockery pyramid, a perfume island
+    st.wall_run(B, 22.1, 5.25, zg, 270.0, n=3, w=1.65, h=2.42, levels=5, kinds=["enamel", "crockery", "boxes"],
+                back="CT_PlasterYellow", cornice="CT_PlasterYellow", seed=15, labels_from=9)
+    st.crockery_pyramid(B, 13.4, 6.6, zg, r=1.0, seed=16)
+    cx_, cy_ = 8.6, 6.2
+    st.glass_counter(B, cx_, cy_ - 1.05, zg, 0.0, w=2.4, bed="CT_PlasterRed", goods="perfume", seed=17)
+    st.glass_counter(B, cx_ + 1.35, cy_, zg, 90.0, w=1.45, bed="CT_PlasterBlue", goods="haberdashery", seed=18)
+    st.glass_counter(B, cx_ - 1.35, cy_, zg, 270.0, w=1.45, bed="CT_PlasterBlue", goods="haberdashery", seed=19)
+    st.glass_counter(B, cx_, cy_ + 1.05, zg, 180.0, w=1.6, bed="CT_PlasterRed", goods="perfume", seed=20)
+    kit.mirror(B, cx_ - 0.6, cy_ - 1.05 + 0.2, zg + 0.98, 0.0, zc=0.25, w=0.3, h=0.36)
+    sk.sputnik(B, cx_, cy_, Z_SLAB0, drop=1.25, arms=14, r=0.7, light=False, seed=5)
+    st.queue_posts(B, [(cx_ - 1.6, 4.55), (cx_ - 0.6, 4.25)], zg)
+
+    # ---- fabrics (east middle): bolts to the sills on the wall, two racks of standing bolts
+    st.wall_run(B, 22.1, 13.25, zg, 270.0, n=3, w=1.65, h=2.42, levels=6, kinds=["bolts", "linen", "bolts"], back="CT_PlasterBlue",
+                cornice="CT_PlasterBlue", signs=[(1, "sign_fabric")], seed=21, labels_from=9)
+    st.bolt_rack(B, 20.0, 12.6, zg, 270.0, w=2.0, n=10, seed=22)
+    st.bolt_rack(B, 16.6, 14.0, zg, 0.0, w=1.8, n=9, seed=23)
+
+    # ---- toys (east back): toy shelving to the sills, a rocking horse, a big bear, a plane over the rug, drawings
+    st.wall_run(B, 22.1, 19.05, zg, 270.0, n=3, w=1.65, h=2.42, levels=6, kinds=["toys"], back="CT_PlasterYellow",
+                cornice="CT_PlasterRed", signs=[(1, "sign_toys")], seed=24, labels_from=9)
+    st.rocking_horse(B, 19.9, 21.9, zg, 235.0, mat="CT_PlasterRed")
+    st.teddy(B, 21.5, 24.3, zg + 0.005, 250.0, s=1.35)
+    st.teddy(B, 16.9, 22.6, zg, 200.0, s=0.8, mat="CT_PlasterPink")
+    kit.model_plane(B, 18.8, 24.0, zg, 30.0, top_z=Z_SLAB0 - 0.4)
+    kit.toy_bin(B, 17.4, 21.6, zg, 15.0, seed=3)
+    for k, (xx, cellname) in enumerate(((15.9, "kids_0"), (17.3, "kids_2"), (18.7, "kids_3"))):
+        kit.poster(B, xx, 29.6, zg, 0.0, name=cellname, w=0.9, zc=2.25)
+
+    # ---- shoes: a gondola of shoe boxes closing the department toward the door, a try-on mirror on its end
+    st.gondola(B, -10.4, 7.0, zg, 90.0, L=3.0, h=1.7, levels=5, kinds=["boxes"], cap="CT_PlasterRed", seed=35,
+               end_cells=("price_0", "price_1"))
+    # ---- notions between the haberdashery and the islands: a low gondola of threads, buttons and boxes
+    st.gondola(B, 8.0, 16.7, zg, 0.0, L=3.2, h=1.35, levels=3, kinds=["boxes", "linen", "packs"], cap="CT_PlasterBlue", seed=36)
+
+    # ---- the fabric cutting table in the middle of the east hall: bolts lying, a length unrolled, a metre rule, scissors
+    t = kit.table(B, 12.2, 17.3, zg, 0.0, w=2.4, d=1.0, h=0.85, mat=kit.WOODL)
+    pc = kit._P(B, 12.2, 17.3, t["top"], 0.0, "cutting_goods")
+    pc.kind = "prop"
+    rr = random.Random(37)
+    for k, u in enumerate((-0.95, -0.62)):
+        for j in range(3 - k):
+            pc.box("CT_Paper", u - 0.13, u + 0.13, -0.42, 0.42, j * 0.055, j * 0.055 + 0.05, f="xXyYZ")
+            pc.card(("fabric_%d" % rr.randrange(6)), (u - 0.13, -0.421, j * 0.055), (u + 0.13, -0.421, j * 0.055),
+                    (u + 0.13, -0.421, j * 0.055 + 0.05), (u - 0.13, -0.421, j * 0.055 + 0.05))
+    pc.card_top("fabric_1", -0.35, 1.05, -0.38, 0.38, 0.004, rect=(0.0, 0.0, 1.0, 0.55))
+    pc.box("CT_WoodLight", -0.3, 0.98, 0.4, 0.44, 0.0, 0.012, f="xXyYZ")                   # the metre rule
+    pc.box("CT_Steel", 0.55, 0.72, -0.2, -0.185, 0.006, 0.012, f="yZ")
+    pc.box("CT_Steel", 0.56, 0.72, -0.17, -0.155, 0.006, 0.012, f="yZ")
+    pc.box("CT_PlasterRed", 0.48, 0.56, -0.21, -0.15, 0.006, 0.014, f="xXyYZ")
+    pc.done()
+    kit.stool(B, 12.2, 18.3, zg, 180.0, h=0.55)
+    sk.mug(B, 13.25, 17.6, t["top"], 30.0, mat="CT_PlasterBlue")
+    # ---- the bread rack at the grocery's gondolas, an advertising column on the east side of the main aisle
+    kit.bread_rack(B, -13.6, 18.2, zg, 90.0)
+    sk.ad_column(B, 4.4, 11.7, zg, rc=0.0, r=0.42, h=2.4, cells=("cinema_2", "poster_cons_4", "cinema_3", "travel_4"))
+
+    # ---- vitrines in the back wall either side of the stair (lit, facing into the hall)
+    st.vitrine(B, -3.3, 29.6, zg, 0.0, w=1.4, h=1.45, backdrop="fabric_3", frame="CT_PlasterRed", goods="crockery", seed=25)
+    st.vitrine(B, 3.3, 29.6, zg, 0.0, w=1.4, h=1.45, backdrop="tile_0", frame="CT_PlasterBlue", goods="toys", seed=26)
+
+    # ================================================================ first floor
+    st.tiled_floor(B, -3.2, 3.2, 1.75, 20.9, zf + 0.002, cell="tile_7", tile=1.0, border="CT_ConcreteDark", bw=0.18)
+    # ---- fashion (front middle, the hall's empty floor): dark parquet, a stepped podium with five dressed dummies
+    # turned to the stair, a red fashion wall behind them, round and straight rails, drapes of this season's prints
+    sk.floor_rect(d, "CT_Wood", -13.6, -3.6, 1.8, 10.6, zf + 0.003, border="CT_WoodLight", bw=0.12)
+    px, py = -8.2, 6.4
+    st.podium_round(B, px, py, zf, r=1.6, steps=2, mat="CT_PlasterGrey", top_mat="CT_PlasterRed")
+    outfits = (("coat", "CT_PlasterYellow", "CT_Leather", None, -0.6), ("dress", "CT_PlasterBlue", None, None, 0.3),
+               ("suit", "CT_PlasterGrey", "CT_ConcreteDark", "CT_Wood", 0.0), ("dress", "CT_PlasterRed", None, None, -0.4),
+               ("coat", "CT_PlasterGreen", "CT_PlasterGrey", "CT_PlasterRed", 0.5))
+    for k, (outfit, mat, mat2, hat, pose) in enumerate(outfits):
+        a = math.radians(200 + k * 36)
+        rr = 0.85 if k % 2 == 0 else 0.5
+        sk.mannequin(B, px + rr * math.cos(a), py + rr * math.sin(a), zf + 0.3, 146.0 + (k - 2) * 14.0, outfit=outfit, mat=mat,
+                     mat2=mat2 or "CT_PlasterGrey", hat=hat, pose=pose)
+    box(d, "CT_PlasterRed", px - 1.9, px + 1.9, 3.95, 4.08, zf, zf + 2.9)
+    box(d, "CT_Brass", px - 1.95, px + 1.95, 3.93, 4.1, zf + 2.9, zf + 2.95)
+    p = kit._P(B, px, 4.09, zf, 180.0, "fashion_wall")
+    p.kind = "wall"
+    p.card_front("fabric_5", -1.7, 1.7, 0.25, 2.75, -0.002, rect=(0.0, 0.0, 1.0, 0.75))
+    p.card_back("fabric_1", -1.7, 1.7, 0.25, 2.75, 0.144, rect=(0.0, 0.0, 1.0, 0.75))     # the side the windows see
+    p.done()
+    m_core = kit._P(B, px, 4.015, zf, 0.0, "fashion_wall_core")
+    m_core.core(-1.85, 1.85, -0.04, 0.04, 0.2, 1.8)
+    m_core.done(solid=True)
+    for (gx, gy, rnd_, w_) in ((-11.8, 8.9, True, 1.1), (-4.6, 7.3, True, 1.1)):
+        st.garment_rail(B, gx, gy, zf, 0.0, w=w_, n=12, round_=rnd_, seed=int(gx * 3))
+    for k, gx in enumerate((-12.3, -4.2)):
+        st.garment_rail(B, gx, 4.6, zf, 90.0, w=1.6, n=13, seed=40 + k)
+    _drapes(B, px, 8.9, Z_ROOF0, zf + 2.55, ["fabric_0", "fabric_3", "fabric_1", "fabric_4"], w=0.85, gap=1.25)
+    st.queue_posts(B, [(px - 1.0, 8.6), (px + 1.0, 8.6)], zf)          # the podium is to look at, not to climb
+    # ---- novelties by the stair's way to the front: a low platform with a washing machine, a fridge, a television on a
+    # stand, a bicycle, a radio, under a hung board
+    nx_, ny_ = -1.95, 6.3
+    sk.floor_rect(d, "CT_PlasterGrey", nx_ - 1.6, nx_ + 1.6, ny_ - 1.15, ny_ + 1.15, zf + 0.004, border="CT_Brass", bw=0.04)
+    box(d, "CT_Wood", nx_ - 1.5, nx_ + 1.5, ny_ - 1.05, ny_ + 1.05, zf, zf + 0.14, faces="xXyYZ")
+    pcore = kit._P(B, nx_, ny_, zf, 0.0, "novelty_core")
+    pcore.core(-1.45, 1.45, -1.0, 1.0, 0.02, 0.12)
+    pcore.done(solid=True)
+    zt_ = zf + 0.14
+    kit.washing_machine(B, nx_ - 1.0, ny_ - 0.5, zt_, 15.0, kind="front")
+    kit.kitchen_unit(B, nx_ - 0.9, ny_ + 0.62, zt_, 25.0, modules="fridge")
+    kit.tv_set(B, nx_ + 0.15, ny_ - 0.3, zt_, 0.0, screen="screen_tv_test")
+    kit.bicycle(B, nx_ + 1.05, ny_ + 0.05, zt_, 0.0, kind="stand", mat="CT_PlasterBlue")
+    sk.price_tag(B, nx_ - 0.4, ny_ - 0.95, zt_, 0.0, cell="label_33", h=0.2, w=0.14)
+
+    # ---- the café: an enamel shade over each table (decor; the café is lit by the hall's lights)
+    for k, (tx, ty) in enumerate(((16.5, 3.4), (16.5, 6.4), (13.3, 4.9), (13.3, 8.2), (19.0, 8.6))):
+        sk.pendant_saucer(B, tx, ty, Z_ROOF0, drop=1.55, style="cone" if k % 2 else "dome",
+                          mat=("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterBlue")[k % 3])
+
+    # ---- rugs (east front): a pile of folded rugs on the floor, the top one showing, rolled ones in a crate by it
+    pr = kit._P(B, 6.6, 6.8, zf, 84.0, "rug_pile")
+    rr = random.Random(41)
+    for j in range(7):
+        ox, oy = rr.uniform(-0.04, 0.04), rr.uniform(-0.04, 0.04)
+        pr.box(("CT_PlasterRed", "CT_PlasterGreen", "CT_PlasterBlue", "CT_Leather", "CT_PlasterYellow")[j % 5],
+               -0.7 + ox, 0.7 + ox, -1.0 + oy, 1.0 + oy, j * 0.055, j * 0.055 + 0.05, f="xXyYZ" if j == 6 else "xXyY")
+    pr.card_top("rug_4", -0.7 + ox, 0.7 + ox, -1.0 + oy, 1.0 + oy, 6 * 0.055 + 0.0505)
+    pr.done()
+    st.rugs_rolled(B, 9.5, 6.3, zf, 35.0, n=4, seed=42)
+    # ---- a second clothes floor between the rails and the fitting room: two round rails
+    for k, (gx, gy) in enumerate(((-13.3, 19.5), (-10.9, 19.7))):
+        st.garment_rail(B, gx, gy, zf, 0.0, w=1.1, n=12, round_=True, seed=50 + k)
+    # ---- musical instruments by the photo booth: an upright piano for sale, its price on it
+    kit.piano(B, 4.3, 27.2, zf, 0.0)
+    sk.price_tag(B, 4.6, 26.95, zf + 1.25, 0.0, cell="label_44", h=0.16, w=0.12)
+
+    # ---- clothes: the pier between two west windows full of folded knitwear
+    st.wall_run(B, -22.1, 14.6, zf, 90.0, n=1, w=2.2, h=2.6, levels=6, kinds=["linen"], back="CT_PlasterPink",
+                cornice="CT_PlasterPink", seed=27, labels_from=9)
+    # ---- books: archive boxes in cupboards over the topic bookcases, a stationery gondola by the till
+    st.wall_run(B, -11.9, 29.6, zf + 2.14, 0.0, n=3, w=1.7, h=0.95, levels=2, kinds=["boxes", "linen", "boxes"], back="CT_Wood",
+                cornice="CT_PlasterBlue", seed=28, labels_from=9, solid=False)
+    st.gondola(B, -6.8, 27.6, zf, 0.0, L=2.8, h=1.45, levels=4, kinds=["packs", "boxes", "linen"], cap="CT_PlasterBlue", seed=29)
+    st.vitrine(B, -3.3, 29.6, zf, 0.0, w=1.4, h=1.4, backdrop="fabric_2", frame="CT_PlasterGreen", goods="linen", seed=30)
+    st.vitrine(B, 3.9, 29.6, zf, 0.0, w=1.3, h=1.4, backdrop="tile_8", frame="CT_PlasterYellow", goods="bottles", seed=31)
+
+    # ---- the furniture showroom as a room: parquet, a partition with wallpaper and a carpet on it, wallpaper on the back
+    # wall, a glass cabinet, a pendant over the coffee table (a real lamp), a rug rack and rolled rugs at its door
+    sk.floor_rect(d, "CT_WoodLight", 14.15, 22.05, 24.6, 29.55, zf + 0.002, border="CT_Wood", bw=0.1)
+    px0 = 14.0
+    box(d, "CT_PlasterYellow", px0 - 0.07, px0 + 0.07, 24.6, 29.6, zf, zf + 2.75, faces="xXyZ")
+    box(d, "CT_Wood", px0 - 0.09, px0 + 0.09, 24.58, 29.6, zf + 2.75, zf + 2.82, faces="xXyZz")
+    pc = kit._P(B, px0, 27.1, zf, 90.0, "partition_core")
+    pc.core(-2.45, 2.45, -0.05, 0.05, 0.1, 2.0)
+    pc.done(solid=True)
+    _wallpaper(B, 24.65, 29.55, px0 + 0.075, zf + 0.9, zf + 2.7, "fabric_3", tile=0.62, yaw=90.0)
+    box(d, "CT_Wood", px0 + 0.07, px0 + 0.1, 24.65, 29.55, zf + 0.84, zf + 0.92, faces="XzZ")
+    box(d, "CT_Wood", px0 + 0.07, px0 + 0.09, 24.65, 29.55, zf, zf + 0.84, faces="X")
+    kit.poster(B, px0 + 0.1, 27.1, zf, 90.0, name="rug_0", w=1.25, zc=1.85)                 # the carpet on the wall
+    kit.picture(B, px0 - 0.07, 27.0, zf, 270.0, name="painting_still_life", w=0.9, zc=1.6)
+    _wallpaper(B, 14.2, 22.0, D - T - 0.006, zf + 0.9, zf + 2.7, "fabric_3", tile=0.62,
+               skip=lambda x, z: 18.0 < x < 20.6 and z > zf + 1.25)
+    box(d, "CT_Wood", 14.15, 22.05, D - T - 0.04, D - T, zf + 0.84, zf + 0.92, faces="yZz")
+    box(d, "CT_Wood", 14.15, 22.05, D - T - 0.02, D - T, zf, zf + 0.84, faces="y")
+    _glass_cabinet(B, 15.2, D - T, zf, 0.0, w=1.6, seed=33)
+    kit.newspaper(B, 18.6, 25.25, zf + 0.42, 25.0, seed=12)          # left on the coffee table by someone trying the sofa
+    sk.pendant_saucer(B, 18.1, 26.2, Z_ROOF0, drop=1.75, style="cone", mat="CT_PlasterRed", light=True, lumens=850,
+                      colour="#FFB872", radius=5.5)
+    st.rug_rack(B, 18.2, 22.35, zf, 90.0, cells=("rug_2", "rug_3", "rug_5", "rug_7"), w=1.3, h=1.95, gap=0.36)
+    st.rugs_rolled(B, 21.25, 22.2, zf, 90.0, n=5, seed=34)
+    st.dept_board(B, 17.0, 23.9, Z_ROOF0, zc=Z_ROOF0 - 1.25, w=2.4, cell="sign_souvenirs", mat="CT_PlasterYellow")
