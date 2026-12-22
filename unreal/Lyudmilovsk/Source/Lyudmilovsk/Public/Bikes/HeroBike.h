@@ -55,7 +55,14 @@ public:
 	/** The same for any actor, when the caller has no component at hand: false unless it is a hero with a bike. */
 	static bool DropBike(AActor* OfHero);
 	bool Lead(ALyudBike* Which);
+	/** Let go of a led bike at once (sat down, in the water, the floor going). */
 	void LetGo();
+	/** R while leading: the stand kicked down and the bike leant onto it with the hands still on the bars (StandSeconds),
+	 *  then let go. */
+	void StandIt();
+	/** Riding: the right hand off the bar for a moment, flung out up and to the right and back (a paper thrown from the saddle,
+	 *  ULyudRounds). False unless riding. */
+	bool Fling();
 	/** Tests: ride with this input for a while (throttle -1..1, steer -1..1) as if the keys were held. */
 	void SetAutopilot(float Throttle, float SteerIn, float Seconds) { AutoThrottle = Throttle; AutoSteer = SteerIn; AutoUntil = Seconds; }
 
@@ -79,6 +86,15 @@ private:
 	bool GroundAt(const FVector& At, float& OutZ, bool& bLoose) const;
 
 	TWeakObjectPtr<ALyudBike> Bike;
+	/** Standing a led bike (StandIt): the seconds left, the lean it had. */
+	float StandLeft = -1.f;
+	float StandFromLean = 0.f;
+	/** After letting go (off the saddle, or a led bike stood): the hands ease off the bars of FadeBike (1 -> 0) instead of
+	 *  jumping to the sides in one frame. */
+	float LetGoFade = 0.f;
+	/** The right hand's fling from the bar (Fling): seconds left of FlingSeconds. */
+	float FlingLeft = 0.f;
+	TWeakObjectPtr<ALyudBike> FadeBike;
 	UPROPERTY(Transient) TObjectPtr<ALyudSea> Sea;
 	bool bSeaLooked = false;
 	ELyudBikeAct Act = ELyudBikeAct::None;
@@ -106,6 +122,10 @@ private:
 	/** Seconds the riding keys are still shown for after getting on (then only "get off", while slow). */
 	float RideHint = 0.f;
 	// the eye
+	/** Ridden into a wall, a kerb or the sea's edge: how hard (0..1) and how long ago (s): the view is thrown forward and
+	 *  eases back (LyudMotion::CameraMotion). */
+	float Jolt = 0.f;
+	float JoltAge = 10.f;
 	FVector LastEye = FVector::ZeroVector;
 	float EyeEase = 0.f;
 	bool bEyeValid = false;
