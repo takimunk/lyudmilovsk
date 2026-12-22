@@ -383,13 +383,21 @@ def choose_outfit(rnd, sex, age, occupation, temper, person=None):
              for g in suits]
         out.append(pick(rnd, w))
     out = [AUTUMN_SWAP.get(g, g) for g in out]
-    # coat over it: the town is on the Baltic and the game begins in late October
-    p_coat = {"elder": 0.55, "smart": 0.4, "casual": 0.3, "work": 0.2, "kid": 0.35, "sport": 0.1}.get(style, 0.0)
-    if "male_casualsuit05" in out:                            # it is a jacket already
-        p_coat *= 0.3
-    bare = any(g in BARE_ARMS for g in out)
-    if bare:                                                  # straps or no sleeves in October: always a coat over it,
-        p_coat = 1.0                                          # children's sundresses too
+    # coat over it: the town is on the Baltic and the game begins on 20 October. Short sleeves, straps, a skirt or a
+    # dress: always a coat (children too). Long sleeves alone only now and then: a sporty young person, somebody
+    # with an indoor job popping out; a jacket (male_casualsuit05) or a suit jacket is an outer layer already.
+    if any(g in BARE_ARMS or g in SHORT_SLEEVES or g in BARE_LEGS for g in out) or style == "kid":
+        p_coat = 1.0
+    elif "male_casualsuit05" in out:
+        p_coat = 0.15
+    elif "male_elegantsuit01" in out:
+        p_coat = 0.7
+    else:
+        p_coat = 0.92
+        if style == "sport" and age < 40:
+            p_coat = 0.5
+        elif occupation in INDOOR_JOBS:
+            p_coat = 0.7
     cuts = {}
     if extras.get("coat"):
         out.append("punkduck_coat")
@@ -401,6 +409,8 @@ def choose_outfit(rnd, sex, age, occupation, temper, person=None):
     boots = extras.get("boots", {"elder": 0.15, "work": 0.25}.get(style, 0.06))
     if rnd.random() < boots:
         out.append("punkduck_winter_boots")
+    elif any(g in BARE_LEGS for g in out):                    # tights under a skirt: boots or plain shoes, never the
+        out.append(pick(rnd, SKIRT_SHOES_KID if age < 12 else SKIRT_SHOES))    # white sport socks of the trainers
     else:
         shoes = garments_of("shoes", sex, age, styles) or garments_of("shoes", sex, age, ["casual"])
         out.append(rnd.choice(shoes))
@@ -410,6 +420,26 @@ def choose_outfit(rnd, sex, age, occupation, temper, person=None):
 FRINGE_OVER_EYE = {"bob01", "bob02"}    # glasses would show through the hair over one eye
 BARE_ARMS = {"punkduck_sleeveless", "punkduck_vneck_top", "wolgade_female_top_01", "mindfront_tank_top_01",
              "mindfront_f_dress_02", "mindfront_f_beach_dress_01", "female_sportsuit01"}   # (its top shows the belly)
+# a tee's short sleeves (wardrobe: MakeHuman's sleeves end above the elbow)
+SHORT_SLEEVES = {"female_casualsuit01", "female_casualsuit02", "female_sportsuit01", "male_casualsuit04",
+                 "male_casualsuit06", "male_worksuit01", "drednicolson_short_tail_tee"}
+# a skirt or a dress: tights under it (look field "tights", build_residents.split_tights)
+BARE_LEGS = {"mindfront_f_dress_01", "mindfront_f_dress_02", "mindfront_f_beach_dress_01", "female_elegantsuit01",
+             "punkduck_miniskirt", "punkduck_jeans_skirt", "punkduck_short_jeans"}
+SKIRT_SHOES = [("punkduck_winter_boots", 4), ("shoes01", 3), ("shoes03", 2.5)]     # no light socks over the tights
+SKIRT_SHOES_KID = [("punkduck_winter_boots", 1)]
+# jobs under a roof: somebody among them may pop out without a coat
+INDOOR_JOBS = {"clerk", "manager", "director", "receptionist", "teacher", "programmer", "cashier", "barista",
+               "station_barista", "bartender", "waiter", "projectionist", "writer", "dance_teacher", "seller", "cook"}
+
+
+def tights_for(rnd, outfit, age, style):
+    """sRGB tights colour for a skirt or a dress, else None: dark and muted, children's brighter knit."""
+    if not any(g in BARE_LEGS for g in outfit):
+        return None
+    return jitter(rnd, palette(rnd, "kid_tights" if age < 13 else ("tights_elder" if style == "elder" else "tights")), 0.04)
+
+
 # summer clothes swapped for their autumn sibling after the draw (late October; the swap keeps everybody else's draws)
 AUTUMN_SWAP = {"female_casualsuit02": "female_casualsuit01"}      # a tee and denim shorts -> a tee and jeans
 
@@ -763,6 +793,9 @@ def make_look(person, seed, names, parents_looks=None, fixed=None):
         look["cuts"] = cuts
     # the resting expression: its own stream (nothing else in the look moves)
     look["expression"] = fixed.get("expression", resting_expression(rng_for(seed, key, "expression"), age, temper, genes))
+    tights = fixed.get("tights", tights_for(rng_for(seed, key, "tights"), outfit, age, style))
+    if tights:
+        look["tights"] = tights
     if fixed.get("model"):
         look["model"] = fixed["model"]
     look["hash"] = hashlib.sha1(json.dumps({k: v for k, v in look.items() if k not in ("genes", "hash")},

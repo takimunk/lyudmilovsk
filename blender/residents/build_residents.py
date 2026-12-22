@@ -582,6 +582,13 @@ def build_one(look, data, mats, out_dir):
     for p, k in parts:
         if k == "clothes" and W.GARMENTS.get(p["res_name"], {}).get("kind") in ("dress", "top"):
             relax_garment(p, arm, W.GARMENTS[p["res_name"]]["kind"], kept_tree)
+        elif k == "clothes" and p["res_name"] in SKIRT_SUITS:
+            relax_garment(p, arm, "skirt", kept_tree)
+
+    # tights: the visible legs under a skirt or a dress become a knit garment of their own (Cloth section)
+    tights = split_tights(bm, look)
+    if tights is not None:
+        parts.append((tights, "tights"))
 
     # UVs, tints, materials (before the budget: the decimation carries UVs and tints along, island by island)
     skin_t = float(look["skin_tint"]) * 0.5
@@ -603,6 +610,9 @@ def build_one(look, data, mats, out_dir):
             sec = set_uvs(p, data, "hair/" + p["res_name"], uniform(nf, look["hair_rgb"], 1.0))
         elif k == "clothes":
             sec = set_uvs(p, data, "clothes/" + p["res_name"], garment_tints(p, look, data))
+        elif k == "tights":
+            sec = set_uvs(p, data, TIGHTS_TILE["kid" if look["age"] < 13 else "adult"],
+                          uniform(nf, lin(look["tights"]), 1.0))
         else:
             sec = accessory_uvs(p, look, data)
         assign(p, mats, sec)
@@ -635,7 +645,7 @@ def build_one(look, data, mats, out_dir):
             over -= before - tris(bm)
     if over > 200:
         # then clothes and hair, each by its share, never below 55 % of what it has
-        cl = [p for p, k in parts if k in ("clothes", "hair") and tris(p) > 400]
+        cl = [p for p, k in parts if k in ("clothes", "hair", "tights") and tris(p) > 400]
         tot_cl = sum(tris(p) for p in cl) or 1
         for p in cl:
             t = tris(p)
@@ -842,6 +852,7 @@ def _to_hull(xy, c, hull):
 
 
 NO_SKIRT_RELAX = {"mindfront_f_beach_dress_01"}     # a two-layer skirt: one convex slice would merge the layers
+SKIRT_SUITS = {"female_elegantsuit01"}              # a blouse and a skirt in one: the skirt hangs like a dress's
 
 
 def relax_garment(obj, arm, kind, body):
@@ -872,7 +883,7 @@ def relax_garment(obj, arm, kind, body):
             if any(ring[j] == r - 1 for j in nb[i]):
                 ring[i] = r
     zt = None
-    if kind == "dress" and "thigh_l" in arm.data.bones and obj["res_name"] not in NO_SKIRT_RELAX:
+    if kind in ("dress", "skirt") and "thigh_l" in arm.data.bones and obj["res_name"] not in NO_SKIRT_RELAX:
         am = np.array(arm.matrix_world)
         hip = np.array(arm.data.bones["thigh_l"].head_local)
         zt = float((am[:3, :3] @ hip + am[:3, 3])[2]) + 0.02
@@ -905,10 +916,39 @@ def relax_garment(obj, arm, kind, body):
                 Q[i, :2] = _to_hull(P[i, :2], c, hull)
         return Q
 
-    Q = taubin(P, ring >= 2, 20)                                # the body's bumps, away from the edges
+    def level_hem(Q, hem):
+        """An even hem: every hem vertex to the hem's median height, and the skirt above it stretched or squeezed
+        with it, column by column (by the angle around the skirt's axis), fading out towards the hips. MakeHuman's
+        skirts hang in points between the legs, and the convex slices tore such a hem into a zigzag."""
+        hi = np.nonzero(hem)[0]
+        if len(hi) < 8:
+            return Q
+        Q = Q.copy()
+        target = float(np.median(Q[hi, 2]))
+        c = Q[hi, :2].mean(0)
+        ang = np.arctan2(Q[hi, 1] - c[1], Q[hi, 0] - c[0])
+        dz = target - Q[hi, 2]
+        o = np.argsort(ang)
+        ang, dz = ang[o], dz[o]
+        k = 3                                                   # a little smoothing of the deltas round the hem
+        dzs = np.convolve(np.concatenate([dz[-k:], dz, dz[:k]]), np.ones(2 * k + 1) / (2 * k + 1), "valid")
+        sk = np.nonzero(Q[:, 2] < zt)[0]
+        a = np.arctan2(Q[sk, 1] - c[1], Q[sk, 0] - c[0])
+        d = np.interp(a, ang, dzs, period=2 * np.pi)
+        span = max(zt - target, 0.05)
+        w = np.clip((zt - Q[sk, 2]) / span, 0.0, 1.0) ** 1.5
+        Q[sk, 2] += w * d
+        Q[hi, 2] = target
+        return Q
+
+    if kind == "skirt":                                         # a suit's skirt: the blouse above the hips stays
+        Q = taubin(P, (ring >= 2) & (P[:, 2] < (zt if zt is not None else -1e9)), 20)
+    else:
+        Q = taubin(P, ring >= 2, 20)                            # the body's bumps, away from the edges
     if zt is not None:
         skirt = (P[:, 2] < zt) & ~edge
         hem = edge & (P[:, 2] < zt - 0.05)
+        Q = level_hem(Q, hem)
         for _ in range(2):
             Q = convex_skirt(Q)
             for _ in range(3):
@@ -920,9 +960,10 @@ def relax_garment(obj, arm, kind, body):
                     if e:
                         R[i, 2] = Q[i, 2] + 0.5 * (Q[e, 2].mean() - Q[i, 2])
                 Q = R
+        Q = level_hem(Q, hem)
         Q = convex_skirt(Q)
         w = np.clip((zt - P[:, 2]) / 0.06, 0.0, 1.0)[:, None]    # fade in below the hips
-        sm = taubin(P, ring >= 2, 20)
+        sm = taubin(P, (ring >= 2) & ((P[:, 2] < zt) if kind == "skirt" else True), 20)
         Q = sm + w * (Q - sm)
     # where the body is still there (MakeHuman deletes it only well under the garment): never closer to it than
     # before or than 6 mm
@@ -941,6 +982,74 @@ def relax_garment(obj, arm, kind, body):
     loc = Q @ inv[:3, :3].T + inv[:3, 3]
     me.vertices.foreach_set("co", loc.reshape(-1))
     me.update()
+
+
+TIGHTS_TILE = {"adult": "acc/canvas", "kid": "acc/knit"}     # a fine weave for women, ribbed knit for children
+LEG_BONES = ("thigh_", "calf_", "foot_", "ball_")
+TIGHTS_UV_SCALE = 0.25
+
+
+def split_tights(bm, look):
+    """look["tights"] (sRGB): the body's leg faces that are still there (under a skirt or a dress, above the shoes) go
+    to an object of their own, skinned like the body, that build_one maps into a fabric tile of the Cloth atlas and
+    tints: dark tights instead of bare legs in October. None without tights."""
+    import bmesh
+    if not look.get("tights"):
+        return None
+    me = bm.data
+    n = len(me.vertices)
+    arm = next((m.object for m in bm.modifiers if m.type == "ARMATURE" and m.object), None)
+    bones = set(arm.data.bones.keys()) if arm else set()
+    bone_gi = {g.index for g in bm.vertex_groups if g.name in bones}
+    leg_gi = {g.index for g in bm.vertex_groups if g.name in bones and g.name.startswith(LEG_BONES)}
+    if not n or not leg_gi:
+        return None
+    share = np.zeros(n)
+    for v in me.vertices:
+        tot = leg = 0.0
+        for g in v.groups:
+            if g.group not in bone_gi:                          # skinning only (not Left/Mid/Right, helpers...)
+                continue
+            tot += g.weight
+            if g.group in leg_gi:
+                leg += g.weight
+        share[v.index] = leg / tot if tot > 0 else 0.0
+    legs = np.array([share[list(p.vertices)].mean() > 0.5 for p in me.polygons])
+    if arm is not None and "thigh_l" in arm.data.bones:       # the hips stay skin (under the skirt anyway)
+        am = np.array(arm.matrix_world)
+        hip_z = float((am[:3, :3] @ np.array(arm.data.bones["thigh_l"].head_local) + am[:3, 3])[2])
+        co = np.empty(n * 3)
+        me.vertices.foreach_get("co", co)
+        z = world(bm, co.reshape(-1, 3))[:, 2]
+        legs &= np.array([z[list(p.vertices)].mean() < hip_z for p in me.polygons])
+    if not legs.any():
+        return None
+    t = bm.copy()
+    t.data = me.copy()
+    for c in bm.users_collection:
+        c.objects.link(t)
+    t.name = t.data.name = "tights"
+    t["res_kind"] = "tights"
+    t["res_name"] = "tights"
+    for obj, drop in ((t, ~legs), (bm, legs)):
+        b = bmesh.new()
+        b.from_mesh(obj.data)
+        b.faces.ensure_lookup_table()
+        bmesh.ops.delete(b, geom=[b.faces[i] for i in np.nonzero(drop)[0]], context="FACES")
+        loose = [v for v in b.verts if not v.link_faces]
+        if loose:
+            bmesh.ops.delete(b, geom=loose, context="VERTS")
+        b.to_mesh(obj.data)
+        b.free()
+        obj.data.update()
+    if look["age"] >= 13:          # a woman's tights: the weave magnified to a soft, nearly plain cloth (the ribbed
+        uvl = t.data.uv_layers.active     # knit of the children's keeps the body's UV scale)
+        uv = np.empty(len(t.data.loops) * 2)
+        uvl.data.foreach_get("uv", uv)
+        uvl.data.foreach_set("uv", 0.5 + (uv - 0.5) * TIGHTS_UV_SCALE)
+    if os.environ.get("RES_DEBUG"):
+        print("tights: %d leg faces" % int(legs.sum()))
+    return t
 
 
 def hide_body_under(bm, garments):
