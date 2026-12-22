@@ -312,6 +312,9 @@ void UHeroReachComponent::Begin(const FReachItem& It, bool bFromPocket)
 	Steps.Reset();
 	Current = 0;
 	StepTime = 0.f;
+	MouthStep = INDEX_NONE;
+	SipStep = INDEX_NONE;
+	bCut = false;
 	// the hand leaves the hold it was in for the reach smoothly (it dropped to the animation's in one frame) ...
 	StartSwitchBlend();
 	// ... and the hold blends back in after the move
@@ -423,6 +426,7 @@ bool UHeroReachComponent::Drink(const FReachItem& It, float Seconds, TFunction<v
 		S.OnEnd = [this] { AttachHeld(); };
 		Steps.Add(S);
 	}
+	MouthStep = Steps.Num();
 	{
 		FStep S; S.Duration = 0.75f; S.Target = MouthKey(It, 0.f);
 		Steps.Add(S);
@@ -431,6 +435,7 @@ bool UHeroReachComponent::Drink(const FReachItem& It, float Seconds, TFunction<v
 		FStep S; S.Duration = 0.9f; S.Target = MouthKey(It, 1.f);
 		Steps.Add(S);
 	}
+	SipStep = Steps.Num();
 	{
 		FStep S; S.Duration = FMath::Max(Seconds, 0.5f); S.Target = MouthKey(It, 1.f);
 		S.OnProgress = [OnLevel](float T) { if (OnLevel) { OnLevel(1.f - T); } };
@@ -444,6 +449,36 @@ bool UHeroReachComponent::Drink(const FReachItem& It, float Seconds, TFunction<v
 		FStep S; S.Duration = 0.6f; S.Target = CarryKey(It);
 		S.OnEnd = OnDone;
 		Steps.Add(S);
+	}
+	return true;
+}
+
+bool UHeroReachComponent::CutShort()
+{
+	if (!IsBusy() || bCut || !Steps.IsValidIndex(SipStep) || !Steps.IsValidIndex(SipStep + 1) || Current > SipStep)
+	{
+		return false;
+	}
+	bCut = true;
+	if (Current == SipStep)
+	{
+		// at the lips: this swallow is the last, the level stays where it is and the bottle tips back down
+		FStep& Sip = Steps[SipStep];
+		Sip.OnProgress = nullptr;
+		Sip.Duration = FMath::Min(Sip.Duration, StepTime + 0.15f);
+		return true;
+	}
+	// on the way: the fingers still close on it (the reach and the grip run as they were), then every move up to the mouth
+	// and back goes to the carry instead, the first of them eased over half a second and the rest standing still
+	const FKey Carry = CarryKey(Item);
+	bool bFirst = true;
+	for (int32 I = FMath::Max(Current + 1, MouthStep); I <= SipStep + 1; ++I)
+	{
+		FStep& S = Steps[I];
+		S.Target = Carry;
+		S.Duration = bFirst ? 0.5f : 0.05f;
+		S.OnProgress = nullptr;
+		bFirst = false;
 	}
 	return true;
 }
