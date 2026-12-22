@@ -414,6 +414,8 @@ private:
 	TBitArray<> TownAllowed;
 	TArray<TPair<float, int32>> TownNear;
 	float TownPickTimer = 0.f;
+	/** lyud.People.OwnBodies as last applied (-1: not yet): a switch re-picks the townsfolk's models. */
+	int32 AppliedOwnBodies = -1;
 	/** Bodies and what is on them cast shadows only near the camera (lyud.People.ShadowDistance; with TownPickTimer, in
 	 *  Present or, the life not running, in Tick; hidden bodies skipped; on a crossing only). */
 	void ShadeBodies(const FVector& Cam);

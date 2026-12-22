@@ -17,7 +17,7 @@ def import_glb(glb, dest, pipelines):
     if hasattr(unreal, "InterchangePipelineStackOverride"):
         over = unreal.InterchangePipelineStackOverride()
         for p in paths:
-            over.add_pipeline(unreal.SoftObjectPath(p))
+            over.add_pipeline(unreal.load_asset(p))   # an object (5.8's AddPipeline converts no path)
         task = unreal.AssetImportTask()
         task.set_editor_property("filename", glb)
         task.set_editor_property("destination_path", dest)
