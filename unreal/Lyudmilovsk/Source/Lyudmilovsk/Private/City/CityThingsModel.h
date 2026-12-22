@@ -2335,6 +2335,21 @@ namespace LyudCity
 		static constexpr double LiftFloorAbove = 50.0;
 
 		bool IsLift(int Thing) const { return Thing >= 0 && Thing < (int)Things.size() && !Things[(size_t)Thing].Floors.empty(); }
+		/** A storey link that is a lift car's door, not a stair, a ladder, a hatch or a gangway (the data says no more than
+		 *  "a link"): a chooser of stops (two or more: only lifts have them), or a door whose own id says lift
+		 *  (P-SERPENTINE/core0_lift, gallery_lift_0; the stairs are stair_*, ladder_*, *_hatch, *_gate). Stops of a link
+		 *  (the arrival door) answer the same as the doors they are. */
+		bool IsLiftCar(int Thing) const
+		{
+			if (!IsLift(Thing))
+			{
+				return false;
+			}
+			const FThing& T = Things[(size_t)Thing];
+			const size_t Slash = T.Id.rfind('/');
+			const std::string Short = Slash == std::string::npos ? T.Id : T.Id.substr(Slash + 1);
+			return T.Floors.size() >= 2 || Short.find("lift") != std::string::npos;
+		}
 		/** A link's target by its data text: "<plot>/<id>" or "<id>" in Plot; -1 none. */
 		int FindLiftTarget(const std::string& Plot, const std::string& To) const
 		{
