@@ -185,6 +185,42 @@ age = adult elder
 weekday = sat sun
 say town.friend_wave_weekend.1 | {0}! Выходной, а ты всё по делам? Отдыхай! | {0}! A day off, and you're still busy? Have a rest! | {0}！休みの日まで忙しいの？休んでよ！
 
+[friend_wave_elder]
+on = friend_wave
+bond = friend close
+age = elder
+say town.friend_wave_elder.1 | {0}! Иди сюда, дай на тебя посмотреть! | {0}! Come here, let me have a look at you! | {0}！こっちおいで、顔を見せて！
+say town.friend_wave_elder.2 | Ау, {0}! Не пробеги мимо, старики обижаются! | Hoo-hoo, {0}! Don't run past, old folk take offence! | おーい、{0}！素通りしないで、年寄りはすねるよ！
+say town.friend_wave_elder.3 | {0}, сынок! Здравствуй, здравствуй! | {0}, son! Hello, hello! | {0}、坊や！こんにちは、こんにちは！
+
+[friend_wave_day]
+on = friend_wave
+bond = friend close
+age = teen adult elder
+hours = 11-17
+say town.friend_wave_day.1 | {0}! Обедал уже? Смотри мне! | {0}! Had your lunch yet? Mind you do! | {0}！お昼食べた？ちゃんと食べてよ！
+say town.friend_wave_day.2 | Эй, {0}! Куда так бодро? | Hey, {0}! Where are you off to so briskly? | おーい、{0}！そんなに元気にどこ行くの？
+
+[friend_wave_fisherman]
+on = friend_wave
+bond = friend close
+job = fisherman
+say town.friend_wave_fisherman.1 | {0}! С уловом я сегодня! Зайди потом, угощу! | {0}! Got a catch today! Drop by later, I'll treat you! | {0}！今日は大漁だ！あとで寄りな、ごちそうする！
+say town.friend_wave_fisherman.2 | Эй, {0}! Ветер к вечеру сменится, запомни! | Hey, {0}! The wind'll change by evening, mark my words! | おーい、{0}！夕方には風が変わるぞ、覚えときな！
+say town.friend_wave_fisherman.3 | {0}! Чайки тебе привет передают! И я тоже! | {0}! The gulls say hello! And so do I! | {0}！カモメがよろしくってさ！こっちからもね！
+
+[friend_wave_sun]
+on = friend_wave
+bond = friend close
+sun = low
+say town.friend_wave_sun.1 | {0}! Оглянись: солнце какое! | {0}! Look behind you: what a sun! | {0}！ふり返って、すごい太陽！
+
+[friend_wave_cold]
+on = friend_wave
+bond = friend close
+weather = cold snow
+say town.friend_wave_cold.1 | {0}! Шапку надень, уши отморозишь! | {0}! Put your hat on, your ears will freeze! | {0}！帽子かぶって、耳が凍るよ！
+
 ## --- on a bench together: the friend's day ---
 
 [friend_bench_pensioner]

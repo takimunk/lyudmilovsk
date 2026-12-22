@@ -412,3 +412,22 @@ on = counter_hello
 need = tired
 weight = 2
 say town.counter_hello_tired.1 | Здравствуй. С утра на ногах, так что выбирай быстро и с улыбкой. | Hello. On my feet since morning, so choose quickly and with a smile. | いらっしゃい。朝から立ちっぱなしだから、選ぶのは手早く、笑顔でね。
+
+[counter_give_morning]
+on = counter_give
+hours = 6-11
+weight = 2
+say town.counter_give_morning.1 | Держи. Хорошего утра, и чтоб день не хуже. | Here. Have a good morning, and may the day be no worse. | はい。いい朝を。一日もそれに負けないようにね。
+say town.counter_give_morning.2 | Вот. С утра покупка — к удаче, примета такая. | There. A purchase first thing brings luck, so they say. | はい。朝いちばんの買い物は縁起がいいって言うよ。
+
+[counter_give_weekend]
+on = counter_give
+weekday = sat sun
+weight = 2
+say town.counter_give_weekend.1 | Держи. Хороших выходных! Отдыхай как следует. | Here. Have a good weekend! Rest properly. | はい。いい週末を！しっかり休んでね。
+
+[counter_give_fog]
+on = counter_give
+weather = fog
+weight = 2
+say town.counter_give_fog.1 | Вот. Домой по перилам иди, в тумане ступеньки прячутся. | There. Go home by the rail, steps hide in the fog. | はい。帰りは手すりづたいにね。霧の日は階段がかくれるから。
