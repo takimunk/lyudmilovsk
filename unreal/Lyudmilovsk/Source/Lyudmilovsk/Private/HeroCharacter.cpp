@@ -1006,6 +1006,19 @@ void AHeroCharacter::FeelCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	// the head nods with it a little (0.6 degrees at 5 cm)
 	OutResult.Rotation.Pitch += FeelDip * 0.12f;
 
+	// 4. a ladder: the climb swells and eases within each rung (hand over hand), never backwards (the climber's feet rise
+	// steadily); taking hold and letting go blend it in and out with the body
+	if (Climb && Climb->IsPlayerClimbing())
+	{
+		if (const ULyudLadderComponent* Rungs = Climb->GetLadder(); Rungs && Rungs->RungSpacing > 1.f)
+		{
+			const float Phase = (Climb->GetFeetZ() - Rungs->FirstRungZ) / Rungs->RungSpacing;
+			const float Amp = Rungs->RungSpacing / UE_TWO_PI * FMath::Clamp(CVarHeroCamRung.GetValueOnGameThread(), 0.f, 0.9f) * Motion
+				* FMath::SmoothStep(0.f, 1.f, Climb->GetWeight());
+			OutResult.Location.Z -= Amp * FMath::Sin(UE_TWO_PI * FMath::Frac(Phase));
+		}
+	}
+
 	// 5. a low ceiling, a door's lintel: nothing above lifts the view out of the capsule's top
 	const double Top = GetActorLocation().Z + HalfH - 8.0;
 	if (OutResult.Location.Z > Eye.Z && OutResult.Location.Z > Top)
