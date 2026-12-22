@@ -65,7 +65,8 @@ python3 tools/restaurant/seats.py        Content/Restaurant/seats.json for the t
 cushion, the camera at the seated eyes), looking at the table. E (or a step, or Space) gets him up beside or behind the chair, wherever
 the standing capsule fits (`SetStandUpOffset`), never into the table.
 
-**The menu.** Looking at the closed menu card on the table, LMB opens it (`SLyudRestMenu`). It is a printed card on the diary's cream
+**The menu.** Looking at the closed menu card on the table, LMB opens it (`SLyudRestMenu`); the hand reaches toward the card
+and its paper is heard there, and again when it is closed. It is a printed card on the diary's cream
 paper with the amber band and the name, the dishes by section in two columns (icon, name, a line about the dish, price), and − / +
 for how many. The footer shows the order's sum, the money in the pocket and what is already ordered. «Заказать» pays and orders,
 «Попросить счёт» asks for the bill, Esc closes it. The money is taken when ordering.
@@ -94,8 +95,11 @@ spot, turns to it and sets each dish down at its place in an arc, the right hand
 seat, a cup to the right, a second plate to the left, the bread and the water toward the table's middle. Empty plates are cleared
 `clear_after_s` after they were finished. The bill comes in a folder once everything is served.
 
-**Eating** (`ALyudRestDish`, `ULyudBiteSubsystem`): looking at a dish on his table, LMB eats it. A click is a small bite, holding is a
-big one, and keeping it held goes on eating. The food is swapped through its bite-stage meshes `SM_RF_<dish>_0..4`, and soups and
+**Eating** (`ALyudRestDish`, `ULyudBiteSubsystem`): looking at a dish on his table, LMB eats it. The fork (spoon, chopsticks) is taken up
+from beside the plate, the cup from its saucer; Q between bites, or the plate emptied, lays it back there, and a laid fork stays by
+the plate (taken up again next time, cleared away with it). A click is a small bite, holding is a
+big one, and keeping it held goes on eating. Heard: the bite and the chewing (the food pools `food_bite_*`, `food_chew`), a spoonful
+or a sip swallowed (`food_swallow`), the fork on the plate (`rest_clink`). The food is swapped through its bite-stage meshes `SM_RF_<dish>_0..4`, and soups and
 drinks go down (the fill). New in the shared bite mechanic: `ELyudUtensil::Chopsticks` (held like a pen, the pinch hanging under the
 tips) and `ELyudUtensil::Fingers` (a torn piece between the thumb and fingers), `FLyudMeal::LoadOffset`, `ScoopPhase()`. The steak's
 knife is held in the hero's left hand (`UHeroAnimInstance::Table`, the bike rider's arm IK) and saws while the fork is in the meat.

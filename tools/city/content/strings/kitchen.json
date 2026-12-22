@@ -210,6 +210,11 @@
   "en": "{0} is still on the fire, and I have walked off!",
   "ja": "{0}を火にかけたまま離れてしまった！"
  },
+ "ui.cook.burnt_away": {
+  "ru": "{0}: пока меня не было, всё сгорело на огне. Потом отскребу.",
+  "en": "{0} burnt on the fire while I was away. I'll scrape the pan later.",
+  "ja": "留守の間に{0}が火の上で焦げてしまった。あとで鍋をこすっておこう。"
+ },
  "ui.cook.result.3": {
   "ru": "{0}: удалось на славу. Порций: {1}",
   "en": "{0}: it came out splendid. Portions: {1}",

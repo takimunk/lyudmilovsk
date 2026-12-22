@@ -81,7 +81,8 @@ Blender -b -P blender/transport/lint_mesh.py -- design/diner/game/SM_Diner_*.glb
 **Ordering.** The menu is sold over the counter by whichever waitress is on shift (`counters.json`, `T` near her, the
 usual trade screen). A bought dish is not handed over: the food thread's `ULyudFoodSubsystem` skips foods marked
 `"plated"` in `Content/Food/food.json`. It is taken out of the pocket and served 5–9 s later on the counter, at the
-free place nearest the hero, with a toast.
+free place nearest the hero, with a toast: set down from a few centimetres and heard landing (`rest_plate`, `rest_glass` for a
+cup), and the waitress on shift, near him, says a serving word (the town talk's `rest_serve` moment, once in 25 s).
 
 **ALyudDinerDish** is a plate, a bowl on a plate, a mug, or a tea glass in its holder, with its food or drink. When the
 hero is close and looks at it, **LMB eats it**:
@@ -91,7 +92,9 @@ hero is close and looks at it, **LMB eats it**:
   a big bite (a twirl, `FLyudMeal::LoadMeshBig`), and keeping it held goes on eating. The fingers close on the fork's
   handle. The food on the plate shrinks bite by bite.
 - **Cups** (tea, kompot, coffee) work the same way: the cup comes to the lips, a click is a sip, a hold is a gulp, and the
-  fill goes down. Between sips the cup goes back to its place.
+  fill goes down. Between sips the cup goes back to its place. The cup is lifted from its place and set back there (Q, or
+  drunk up), the fork taken from beside the plate and laid back by it (`ULyudBiteSubsystem` Take and Lay).
+- **Seated**, "E — stand up" is on the line whenever no other line holds it (a dish looked at has its own).
 - **The burger** is picked up into the hand: the food thread's hand system, `ULyudFoodSubsystem::HoldFromPocket`, with
   bite-stage meshes `SM_Food_diner_burger_<k>`. Click, hold, keep holding; `Q` puts it away and the rest stays in the
   pocket.
@@ -156,7 +159,6 @@ the burger in the hand all ran. The shots are in `shots/` of the worktree (not c
 ## Open
 
 - The fork's grip at the lips could look more natural.
-- Sitting down on a stool or in a booth: the hero stands at the counter.
-- The coffee pour sound (`S_diner_pour_01`) and the plate's clink are looked up but not generated yet; bite sounds are
-  the food thread's.
+- The coffee pour sound (`S_diner_pour_01`) and the mug's clink (`S_clink_01`) are looked up but not generated yet: the
+  restaurant's `rest_pour` and `rest_clink` play instead. Bite sounds: the food pools (see the restaurant).
 - The benchmark A/B ran under heavy swap and is not usable yet: rerun `tools/bench_systems.sh nodiner` alone.
