@@ -47,6 +47,11 @@
 
 
 # Greetings: said to the hero when he walks past close (to = hero), by the hour and the speaker's age
+# Pass 1222: greetings that notice the sky, the sun, the day of the week and how well they know him
+# the young: school days, the weather, knowing him
+# what today is for them (docs/town_life.md "The days"): their birthday, payday, the pension, a cold, a short night;
+# what they carry (has) and how worn out they are (need). No first-person past tense.
+# more for the young (pass 1222): the afternoon, the weekend, a clear day
 
 [greet_early]
 to = hero
@@ -202,6 +207,238 @@ to = hero
 job = seller fishmonger butcher vendor
 doing = work
 say = town.greet_seller.1..2
+
+[greet_rain]
+to = hero
+age = adult elder
+weather = rain
+say = town.greet_rain.1..3
+
+[greet_fog]
+to = hero
+age = adult elder
+weather = fog
+say = town.greet_fog.1..2
+
+[greet_cold]
+to = hero
+age = adult elder
+weather = cold snow
+say = town.greet_cold.1..2
+
+[greet_windy]
+to = hero
+age = adult elder
+weather = windy
+say = town.greet_windy.1
+
+[greet_clear_morning]
+to = hero
+age = adult elder
+weather = clear
+hours = 7-12
+say = town.greet_clear_morning.1
+
+[greet_sunset]
+to = hero
+sun = low
+hours = 15-20
+weight = 2
+say = town.greet_sunset.1..2
+
+[greet_sunrise]
+to = hero
+sun = low
+hours = 5-11
+weight = 2
+say = town.greet_sunrise.1
+
+[greet_monday]
+to = hero
+age = adult
+weekday = mon
+hours = 7-12
+say = town.greet_monday.1
+
+[greet_sunday]
+to = hero
+age = adult elder
+weekday = sun
+say = town.greet_sunday.1
+
+[greet_seen_again]
+to = hero
+age = adult elder
+met = seen
+say = town.greet_seen_again.1..2
+
+[greet_known_neighbour]
+to = hero
+age = adult elder
+met = known
+weight = 2
+say = town.greet_known_neighbour.1..3
+
+[greet_kid_school]
+to = hero
+age = kid
+weekday = mon tue wed thu fri
+hours = 7-9
+say = town.greet_kid_school.1..2
+
+[greet_kid_rain]
+to = hero
+age = kid
+weather = rain wet
+say = town.greet_kid_rain.1..2
+
+[greet_kid_evening]
+to = hero
+age = kid
+hours = 17-21
+say = town.greet_kid_evening.1
+
+[greet_kid_known]
+to = hero
+age = kid
+met = known
+weight = 2
+say = town.greet_kid_known.1..2
+
+[greet_teen_school]
+to = hero
+age = teen
+weekday = mon tue wed thu fri
+hours = 13-17
+say = town.greet_teen_school.1..2
+
+[greet_teen_weather]
+to = hero
+age = teen
+weather = rain fog windy cold
+say = town.greet_teen_weather.1
+
+[greet_teen_evening]
+to = hero
+age = teen
+hours = 19-23
+say = town.greet_teen_evening.1..2
+
+[greet_teen_known]
+to = hero
+age = teen
+met = known
+weight = 2
+say = town.greet_teen_known.1..2
+
+[greet_elder_rain]
+to = hero
+age = elder
+weather = rain wet
+say = town.greet_elder_rain.1
+
+[greet_elder_known]
+to = hero
+age = elder
+met = known
+weight = 2
+say = town.greet_elder_known.1..2
+
+[greet_today_birthday]
+to = hero
+today = birthday
+age = teen adult elder
+weight = 2
+say = town.greet_today_birthday.1..2
+
+[greet_today_birthday_kid]
+to = hero
+today = birthday
+age = kid
+weight = 2
+say = town.greet_today_birthday_kid.1
+
+[greet_today_payday]
+to = hero
+today = payday
+hours = 14-23
+weight = 2
+say = town.greet_today_payday.1
+
+[greet_today_pension]
+to = hero
+today = pension
+age = elder
+weight = 2
+say = town.greet_today_pension.1
+
+[greet_today_cold]
+to = hero
+today = cold
+weight = 2
+say = town.greet_today_cold.1..2
+
+[greet_today_sleepy]
+to = hero
+today = sleepy
+hours = 5-13
+weight = 2
+say = town.greet_today_sleepy.1
+
+[greet_has_flowers]
+to = hero
+has = flowers
+weight = 2
+say = town.greet_has_flowers.1
+
+[greet_has_bread]
+to = hero
+has = bread
+weight = 2
+say = town.greet_has_bread.1
+
+[greet_has_catch]
+to = hero
+has = catch
+weight = 2
+say = town.greet_has_catch.1
+
+[greet_need_tired]
+to = hero
+need = tired
+age = adult elder
+weight = 2
+say = town.greet_need_tired.1
+
+[greet_kid_afternoon]
+to = hero
+age = kid
+hours = 13-17
+say = town.greet_kid_afternoon.1..2
+
+[greet_kid_weekend]
+to = hero
+age = kid
+weekday = sat sun
+say = town.greet_kid_weekend.1..2
+
+[greet_kid_clear]
+to = hero
+age = kid
+weather = clear
+say = town.greet_kid_clear.1
+
+[greet_teen_weekend]
+to = hero
+age = teen
+weekday = sat sun
+say = town.greet_teen_weekend.1..2
+
+[greet_teen_morning]
+to = hero
+age = teen
+hours = 7-12
+say = town.greet_teen_morning.1
 
 # Ambient lines: said aloud to nobody in particular, by what the speaker is doing and where
 # the sun, by what it is doing now (docs/story/motifs.md): quiet hints, never everybody
@@ -1863,6 +2100,12 @@ talk = town.chat_kids3.1 | town.chat_kids3.2 | town.chat_kids3.3
 # --- the counter knows him (docs/counters.md): met = known after days of greetings, bond = friends (docs/friends.md) ---
 # The service scene (ULyudCounterService, docs/counters.md). counter_give: the item is put on the counter for him.
 # queue_next: the one on shift calls the next in line. queue_join: a resident who has just joined a line behind somebody.
+# --- the counter by its trade (pass 1222): the server's own words, by job; the sky and the hour ---------------------
+# the sky and the hour at any counter
+# the bond levels: somebody he sees often, the ones who have taken to him
+# --- the handover by trade, the sky and the bond (pass 1222) ---------------------------------------------------------
+# the line: the server calls the next, a newcomer joins
+# the server's own day (docs/town_life.md "The days")
 
 [counter_hello]
 on = counter_hello
@@ -1927,6 +2170,293 @@ say = town.queue_next.1..4
 [queue_join]
 on = queue_join
 say = town.queue_join.1..4
+
+[counter_hello_baker]
+on = counter_hello
+job = baker
+weight = 2
+say = town.counter_hello_baker.1..4
+
+[counter_hello_baker_early]
+on = counter_hello
+job = baker
+hours = 4-9
+weight = 3
+say = town.counter_hello_baker_early.1..2
+
+[counter_hello_seller]
+on = counter_hello
+job = seller cashier
+weight = 2
+say = town.counter_hello_seller.1..4
+
+[counter_hello_cashier]
+on = counter_hello
+job = cashier
+weight = 2
+say = town.counter_hello_cashier.1..2
+
+[counter_hello_fishmonger]
+on = counter_hello
+job = fishmonger
+weight = 2
+say = town.counter_hello_fishmonger.1..4
+
+[counter_hello_fishmonger_rain]
+on = counter_hello
+job = fishmonger
+weather = rain fog windy
+weight = 3
+say = town.counter_hello_fishmonger_rain.1
+
+[counter_hello_barista]
+on = counter_hello
+job = barista bartender
+weight = 2
+say = town.counter_hello_barista.1..3
+
+[counter_hello_cook]
+on = counter_hello
+job = cook butcher
+weight = 2
+say = town.counter_hello_cook.1..3
+
+[counter_hello_bookseller]
+on = counter_hello
+job = bookseller librarian
+weight = 2
+say = town.counter_hello_bookseller.1..2
+
+[counter_hello_vendor]
+on = counter_hello
+job = vendor renter
+weight = 2
+say = town.counter_hello_vendor.1..2
+
+[counter_hello_rain]
+on = counter_hello
+weather = rain
+weight = 2
+say = town.counter_hello_rain.1..3
+
+[counter_hello_cold]
+on = counter_hello
+weather = cold snow
+weight = 2
+say = town.counter_hello_cold.1..2
+
+[counter_hello_fog]
+on = counter_hello
+weather = fog
+weight = 2
+say = town.counter_hello_fog.1
+
+[counter_hello_windy]
+on = counter_hello
+weather = windy
+weight = 2
+say = town.counter_hello_windy.1
+
+[counter_hello_low]
+on = counter_hello
+sun = low
+hours = 15-20
+weight = 2
+say = town.counter_hello_low.1
+
+[counter_hello_late]
+on = counter_hello
+hours = 21-4
+weight = 2
+say = town.counter_hello_late.1..2
+
+[counter_hello_monday]
+on = counter_hello
+weekday = mon
+hours = 7-13
+weight = 2
+say = town.counter_hello_monday.1
+
+[counter_hello_weekend]
+on = counter_hello
+weekday = sat sun
+weight = 2
+say = town.counter_hello_weekend.1..2
+
+[counter_hello_seen]
+on = counter_hello
+met = seen
+weight = 2
+say = town.counter_hello_seen.1..2
+
+[counter_hello_friendly_more]
+on = counter_hello
+bond = friendly
+weight = 4
+say = town.counter_hello_friendly_more.1..2
+
+[counter_hello_friend_more]
+on = counter_hello
+bond = friend close
+weight = 6
+say = town.counter_hello_friend_more.1..2
+
+[counter_hello_close]
+on = counter_hello
+bond = close
+weight = 8
+say = town.counter_hello_close.1
+
+[counter_give_baker]
+on = counter_give
+job = baker
+weight = 2
+say = town.counter_give_baker.1..3
+
+[counter_give_fishmonger]
+on = counter_give
+job = fishmonger
+weight = 2
+say = town.counter_give_fishmonger.1..2
+
+[counter_give_barista]
+on = counter_give
+job = barista bartender
+weight = 2
+say = town.counter_give_barista.1..2
+
+[counter_give_seller]
+on = counter_give
+job = seller cashier vendor
+weight = 2
+say = town.counter_give_seller.1..3
+
+[counter_give_cook]
+on = counter_give
+job = cook butcher
+weight = 2
+say = town.counter_give_cook.1..2
+
+[counter_give_rain]
+on = counter_give
+weather = rain wet
+weight = 2
+say = town.counter_give_rain.1..2
+
+[counter_give_cold]
+on = counter_give
+weather = cold snow windy
+weight = 2
+say = town.counter_give_cold.1
+
+[counter_give_evening]
+on = counter_give
+hours = 18-4
+weight = 2
+say = town.counter_give_evening.1..2
+
+[counter_give_known]
+on = counter_give
+met = known
+weight = 2
+say = town.counter_give_known.1
+
+[counter_give_friendly]
+on = counter_give
+bond = friendly
+weight = 3
+say = town.counter_give_friendly.1..2
+
+[counter_give_close]
+on = counter_give
+bond = close
+weight = 5
+say = town.counter_give_close.1
+
+[queue_next_baker]
+on = queue_next
+job = baker cook
+weight = 2
+say = town.queue_next_baker.1..2
+
+[queue_next_fishmonger]
+on = queue_next
+job = fishmonger
+weight = 2
+say = town.queue_next_fishmonger.1
+
+[queue_next_evening]
+on = queue_next
+hours = 18-23
+say = town.queue_next_evening.1
+
+[queue_join_elder]
+on = queue_join
+age = elder
+weight = 2
+say = town.queue_join_elder.1..2
+
+[queue_join_kid]
+on = queue_join
+age = kid teen
+weight = 2
+say = town.queue_join_kid.1
+
+[queue_join_rain]
+on = queue_join
+weather = rain
+weight = 2
+say = town.queue_join_rain.1
+
+[counter_hello_today_birthday]
+on = counter_hello
+today = birthday
+weight = 3
+say = town.counter_hello_today_birthday.1
+
+[counter_hello_today_payday]
+on = counter_hello
+today = payday
+hours = 14-23
+weight = 2
+say = town.counter_hello_today_payday.1
+
+[counter_hello_today_cold]
+on = counter_hello
+today = cold
+weight = 3
+say = town.counter_hello_today_cold.1
+
+[counter_hello_today_sleepy]
+on = counter_hello
+today = sleepy
+hours = 5-13
+weight = 3
+say = town.counter_hello_today_sleepy.1
+
+[counter_hello_tired]
+on = counter_hello
+need = tired
+weight = 2
+say = town.counter_hello_tired.1
+
+[counter_give_morning]
+on = counter_give
+hours = 6-11
+weight = 2
+say = town.counter_give_morning.1..2
+
+[counter_give_weekend]
+on = counter_give
+weekday = sat sun
+weight = 2
+say = town.counter_give_weekend.1
+
+[counter_give_fog]
+on = counter_give
+weather = fog
+weight = 2
+say = town.counter_give_fog.1
 
 # The North (docs/north.md "People"): the ranger at the river, the footbridges and the brow; the campers in the hot
 # spring and at the overlook. The North's people are not townsfolk: they speak only with lyud.Barks.Residents 1 until
@@ -2868,6 +3398,7 @@ say = town.notice_dog_walk_kid.1..4
 # --- a friend waves first, from across the street ---
 # --- on a bench together: the friend's day ---
 # --- the hero joins their family's weekend outing ---
+# the bench, pass 1222: the trades nobody had, the sky's other moods, the sun going down, the bond grown close
 # --- his postcard came ---
 # --- his present remembered ---
 # --- the weekend fair together (docs/weekend_fair.md "With a friend", ULyudFriends::TickFair): met at the cash booth,
@@ -2977,6 +3508,77 @@ bond = friend close
 age = adult elder
 hours = 6-10
 say = town.friend_wave_morning.1
+
+[friend_wave_evening]
+on = friend_wave
+bond = friend close
+age = teen adult elder
+hours = 17-23
+say = town.friend_wave_evening.1..2
+
+[friend_wave_rain]
+on = friend_wave
+bond = friend close
+weather = rain wet
+say = town.friend_wave_rain.1..2
+
+[friend_wave_wind]
+on = friend_wave
+bond = friend close
+weather = windy fog
+say = town.friend_wave_wind.1
+
+[friend_wave_close]
+on = friend_wave
+bond = close
+weight = 2
+say = town.friend_wave_close.1..2
+
+[friend_wave_kid_after_school]
+on = friend_wave
+bond = friend close
+age = kid teen
+hours = 13-17
+weekday = mon tue wed thu fri
+say = town.friend_wave_kid_after_school.1
+
+[friend_wave_weekend]
+on = friend_wave
+bond = friend close
+age = adult elder
+weekday = sat sun
+say = town.friend_wave_weekend.1
+
+[friend_wave_elder]
+on = friend_wave
+bond = friend close
+age = elder
+say = town.friend_wave_elder.1..3
+
+[friend_wave_day]
+on = friend_wave
+bond = friend close
+age = teen adult elder
+hours = 11-17
+say = town.friend_wave_day.1..2
+
+[friend_wave_fisherman]
+on = friend_wave
+bond = friend close
+job = fisherman
+say = town.friend_wave_fisherman.1..3
+
+[friend_wave_sun]
+on = friend_wave
+bond = friend close
+sun = low
+say = town.friend_wave_sun.1
+
+[friend_wave_cold]
+on = friend_wave
+bond = friend close
+weather = cold snow
+say = town.friend_wave_cold.1
 
 [friend_bench_pensioner]
 on = friend_bench
@@ -3181,6 +3783,151 @@ on = friend_bench
 bond = friend close
 hours = 18-23
 say = town.friend_bench_evening.1..2
+
+[friend_bench_researcher]
+on = friend_bench
+bond = friend close
+job = researcher
+weight = 2
+say = town.friend_bench_researcher.1..3
+
+[friend_bench_homemaker]
+on = friend_bench
+bond = friend close
+job = homemaker unemployed
+say = town.friend_bench_homemaker.1..2
+
+[friend_bench_clerk]
+on = friend_bench
+bond = friend close
+job = clerk receptionist manager director
+say = town.friend_bench_clerk.1..2
+
+[friend_bench_barista]
+on = friend_bench
+bond = friend close
+job = barista station_barista waiter bartender
+say = town.friend_bench_barista.1..2
+
+[friend_bench_station]
+on = friend_bench
+bond = friend close
+job = station_attendant guard
+say = town.friend_bench_station.1..2
+
+[friend_bench_cleaner]
+on = friend_bench
+bond = friend close
+job = cleaner janitor caretaker
+say = town.friend_bench_cleaner.1..2
+
+[friend_bench_fog]
+on = friend_bench
+bond = friend close
+weather = fog
+say = town.friend_bench_fog.1..2
+
+[friend_bench_windy]
+on = friend_bench
+bond = friend close
+weather = windy
+say = town.friend_bench_windy.1..2
+
+[friend_bench_wet]
+on = friend_bench
+bond = friend close
+weather = wet
+say = town.friend_bench_wet.1
+
+[friend_bench_sunset]
+on = friend_bench
+bond = friend close
+sun = low
+hours = 14-20
+weight = 2
+say = town.friend_bench_sunset.1..3
+
+[friend_bench_sunrise]
+on = friend_bench
+bond = friend close
+sun = low
+hours = 5-11
+weight = 2
+say = town.friend_bench_sunrise.1
+
+[friend_bench_night]
+on = friend_bench
+bond = friend close
+sun = night
+weight = 2
+say = town.friend_bench_night.1..2
+
+[friend_bench_autumn]
+on = friend_bench
+bond = friend close
+months = 10-11
+say = town.friend_bench_autumn.1..2
+
+[friend_bench_weekend]
+on = friend_bench
+bond = friend close
+weekday = sat sun
+say = town.friend_bench_weekend.1
+
+[friend_bench_monday]
+on = friend_bench
+bond = friend close
+age = adult
+weekday = mon
+say = town.friend_bench_monday.1
+
+[friend_bench_close]
+on = friend_bench
+bond = close
+weight = 3
+say = town.friend_bench_close.1..4
+
+[friend_bench_elder_close]
+on = friend_bench
+bond = close
+age = elder
+weight = 3
+say = town.friend_bench_elder_close.1..2
+
+[friend_bench_today_birthday]
+on = friend_bench
+bond = friend close
+today = birthday
+weight = 4
+say = town.friend_bench_today_birthday.1
+
+[friend_bench_today_payday]
+on = friend_bench
+bond = friend close
+today = payday
+weight = 3
+say = town.friend_bench_today_payday.1
+
+[friend_bench_today_pension]
+on = friend_bench
+bond = friend close
+today = pension
+weight = 3
+say = town.friend_bench_today_pension.1
+
+[friend_bench_today_cold]
+on = friend_bench
+bond = friend close
+today = cold
+weight = 3
+say = town.friend_bench_today_cold.1
+
+[friend_bench_tired]
+on = friend_bench
+bond = friend close
+need = tired
+weight = 2
+say = town.friend_bench_tired.1
 
 [friend_outing]
 on = friend_outing
