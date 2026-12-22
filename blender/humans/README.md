@@ -127,6 +127,51 @@ python3 tools/residents/bpyrun.py blender/humans/audit_clips.py -- --standin --g
 Blender -b -P blender/humans/calm_idles.py
 ```
 
+## Seated idles (`A_Human_Sit_*`, `sit_idles.py`)
+
+Six ways of sitting, slow 10-12 s loops posed procedurally on the clips' body with `poser.py` (clips.json
+source `sit`, actions `Seat_<Clip>` in `Saved/ClipSources/sit_idles.glb`, `pelvis: abs`). The house chair
+(seat_anims.py / sit_pc.py): actor origin on the floor under the seat's centre, facing -Y in Blender, seat
+top 47 cm, its front edge 22 cm ahead; Sit_Lean assumes a backrest at the seat's back edge (22 cm behind
+the origin), 40 cm tall, tilted back 10 deg. Every loop keeps the shared seated pelvis (0, -0.01, 0.567)
+of SitIdle/SitDown/StandUp within ~1.5 cm and starts/ends on its own base pose, the planted feet near
+sit_pc's spots (ankles 12 cm out, 44 cm ahead: within 0-8 cm, Sit_Lean's legs 6 cm further out), so a
+0.7 s cross-fade from SitDown and into StandUp shows no jump. The game picks one per person (lead's C++):
+
+| Clip | Length | Who | What |
+|---|---|---|---|
+| `Sit_Upright` | 12 s | anyone neutral: a default adult, a visitor waiting, a polite listener | upright, knees ~90 deg, feet flat side by side, palms down on the thighs near the knees; once a weight shift onto the left buttock, once the right hand slides toward the knee (fingers tap) and back |
+| `Sit_Lean` | 12 s | a relaxed or tired adult, men more, a regular at ease (needs a backrest) | leaning back against the backrest (the pelvis rolled back 16 deg, the trunk 19 deg more), legs a little forward, hands loosely on the thighs; once the right hand goes over to the left knee, rests, returns |
+| `Sit_Forward` | 11 s | a young man, a worker on a break, someone bored, worried or waiting for news | leaning forward, forearms on the thighs near the knees, hands loosely together between the knees, head up, looking left, ahead, right |
+| `Sit_Cross` | 12 s | a confident or chatty adult, women and men; a teen trying to look grown | the right knee over the left, the top foot ~15-20 cm off the floor bobbing slowly, the left foot flat; hands clasped on the top knee; small looks |
+| `Sit_Prim` | 12 s | an older woman (a babushka), a strict or tidy person | knees and ankles together, back straight, hands folded in the lap (right over left), small head turns |
+| `Sit_Kid` | 10 s | children only (the seat is high for them) | hands on the seat's front edge beside the thighs, the lower legs swinging in turn, feet pointed and off the floor, a fidgety look round with the body following |
+
+Floor: `Sit_Kid`'s feet swing off the floor on purpose, so it has no clips.json `floor` pass and
+audit_clips.py waives its floor (and slide) check (`NO_FLOOR`); `Sit_Cross`'s top (right) foot is free
+(`FREE_FOOT`: no planted runs, no slide). Hands rest ON the thighs/lap/knees: their height comes from the
+thigh's surface measured on the body's own mesh (a ray onto the thigh's front per tenth of its length,
+the seated thigh's top) plus 2.5 cm (forearms 2 cm), so the same clip played on a heavier or older body
+sinks them less; arms never reach full stretch (eased onto 98.5% of the reach). Lean angles are fitted on
+the rig (the back's skin onto the backrest's plane; the shoulders over the elbows on the thighs).
+
+```sh
+# the cloud (no Guy_a): pose on the stand-in, four-body contact sheets + looping webps, audit on each body
+python3 tools/residents/bpyrun.py blender/humans/sit_idles.py -- --standin --preview /tmp/sit --loops --loop-step 1
+for k in adult child slim heavy old; do
+  python3 tools/residents/bpyrun.py blender/humans/audit_clips.py -- --glb Saved/ClipSources/sit_idles.glb \
+    --prefix Seat_ --body $k --out /tmp/sit/audit --tag $k --sheets none
+done
+# the Mac: pose on Guy_a (writes Saved/ClipSources/sit_idles.glb), bake, audit
+Blender -b -P blender/humans/sit_idles.py
+Blender -b -P blender/humans/retarget_clips.py -- --only Sit_Upright,Sit_Lean,Sit_Forward,Sit_Cross,Sit_Prim,Sit_Kid
+```
+
+`audit_clips.py --body KIND` plays a clip on `standin_rig.build(kind)` (adult, child, slim, heavy, old:
+the same 56 bones and bone directions, other lengths and clay; the pelvis translation scaled by the
+kind's pelvis height, as UE's AnimationScaled does), to see where a shared clip's hands sink into a
+heavy body or float off a slim one.
+
 ## Character editor (MakeHuman sliders + house rules)
 
 MPFB2 is the editor: Sims-style sliders (gender, age, weight, height, ethnicity) plus ~1000 face and

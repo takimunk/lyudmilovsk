@@ -64,7 +64,8 @@ def _mirror(v):
 
 
 # per kind: s = overall scale; seg = segment length factors (on top of s); hip/sh = the hips' and shoulders' spread;
-# w = capsule radius factors (on top of s); torso = per blob (size x, size y, shift y) factors; belly = an extra blob
+# w = capsule radius factors (on top of s); thigh_flat = the thigh's front-back over its width (a heavy thigh is
+# wider than it is deep: ~+3 cm seated thigh height for 1.5x the width, as measured on obese sitters); torso = per blob (size x, size y, shift y) factors; belly = an extra blob
 KINDS = {
     "adult": {},
     "child": {"s": 0.62, "seg": {"leg": 0.86, "foot": 0.95, "spine": 1.08, "neck": 0.9, "head": 1.42, "arm": 0.94,
@@ -78,7 +79,8 @@ KINDS = {
              "torso": {"pelvis": (0.85, 0.8, 0.0), "spine_01": (0.8, 0.72, 0.008), "spine_02": (0.82, 0.78, 0.0),
                        "spine_03": (0.88, 0.82, 0.0)}},
     "heavy": {"s": 1.0, "hip": 1.15, "sh": 1.05,
-              "w": {"thigh": 1.6, "calf": 1.35, "upperarm": 1.6, "forearm": 1.3, "neck": 1.35, "hand": 1.15,
+              "thigh_flat": 0.9,
+              "w": {"thigh": 1.5, "calf": 1.35, "upperarm": 1.6, "forearm": 1.3, "neck": 1.35, "hand": 1.15,
                     "head": 1.06},
               "torso": {"pelvis": (1.35, 1.55, -0.02), "spine_01": (1.4, 1.8, -0.055), "spine_02": (1.3, 1.65, -0.045),
                         "spine_03": (1.15, 1.45, -0.02)},
@@ -287,7 +289,8 @@ def _body(arm, kind="adult"):
                     r = 0.011
                 r = wr("hand", r)
                 capsule(heads[nm], tails[nm], r, r * 0.92, nm, seg=8)
-        capsule(heads["thigh_" + s_], heads["calf_" + s_], wr("thigh", 0.08), max(wr("calf", 0.055), wr("thigh", 0.055) * 0.8), "thigh_" + s_)
+        capsule(heads["thigh_" + s_], heads["calf_" + s_], wr("thigh", 0.08), max(wr("calf", 0.055), wr("thigh", 0.055) * 0.8), "thigh_" + s_,
+                flat=k.get("thigh_flat", 1.0))
         capsule(heads["calf_" + s_], heads["foot_" + s_], wr("calf", 0.05), wr("calf", 0.035), "calf_" + s_)
         fs = sc("foot")
         capsule(heads["foot_" + s_] + Vector((0, 0.03, -0.03)) * fs, heads["ball_" + s_], 0.04 * fs, 0.03 * fs, "foot_" + s_, flat=0.7)

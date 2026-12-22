@@ -53,11 +53,15 @@ MOVING = {"Walk": WALK, "Run": RUN, "Push": None}
 STANDING = {"StandIdle", "Talk", "Nod", "ShakeHead", "FoldArms", "Phone", "Idle_Shift", "Idle_Look", "Idle_Cold",
             "Idle_Back"}
 SEATED = {"SitIdle", "SitTalk", "Eat", "Read", "PC_Type", "PC_Game", "PC_Scroll", "PC_Read", "PC_LeanBack",
-          "PC_Stretch", "PC_Gamepad"}
-NO_FLOOR = {"LieDown", "Sleep", "GetUp", "SwimIdle", "SwimFwd"}
+          "PC_Stretch", "PC_Gamepad", "Sit_Upright", "Sit_Lean", "Sit_Forward", "Sit_Cross", "Sit_Prim", "Sit_Kid"}
+# Sit_Kid: a child's legs swing off a seat that's high for it (no planted foot, no floor contact: waived)
+NO_FLOOR = {"LieDown", "Sleep", "GetUp", "SwimIdle", "SwimFwd", "Sit_Kid"}
+# a foot meant to be off the floor (crossed legs' top foot): no planted runs, no slide
+FREE_FOOT = {"Sit_Cross": "r"}
 # hands meant to rest on the body: contact there isn't a defect below this depth (cm)
 TOUCH_OK = {"Idle_Back": 3.0, "Idle_Cold": 2.5, "Walk_Pockets": 2.5, "Walk_Back": 2.5, "FoldArms": 3.5, "Eat": 2.5, "Read": 2.5, "PC_LeanBack": 3.0, "Sleep": 4.0, "LieDown": 4.0, "GetUp": 4.0,
-            "SitIdle": 2.5, "SitTalk": 2.5, "SitDown": 2.5, "StandUp": 2.5, "Phone": 2.5}
+            "SitIdle": 2.5, "SitTalk": 2.5, "SitDown": 2.5, "StandUp": 2.5, "Phone": 2.5,
+            "Sit_Upright": 2.5, "Sit_Lean": 2.5, "Sit_Forward": 2.5, "Sit_Cross": 2.5, "Sit_Prim": 2.5, "Sit_Kid": 2.5}
 
 
 def log(m):
@@ -312,6 +316,9 @@ def audit(arm, body, name, act, rest):
     planted = {}
     # the ball of the foot: planted within 1 cm of its lowest for 3+ frames
     for s in "lr":
+        if FREE_FOOT.get(name) == s:
+            planted[s] = []
+            continue
         zs = [p.z for p in P["ball_" + s]]
         lo = min(zs)
         pl = [z < lo + 0.01 for z in zs]
