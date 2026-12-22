@@ -2,6 +2,7 @@
 
     Blender -b -P blender/humans/audit_clips.py -- [--glb Saved/LifeAnims/life_anims.glb] [--out Saved/LifeAnims/audit]
                                                    [--only Walk,Talk] [--sheets fail|all|none] [--tag before]
+                                                   [--standin] [--prefix Life_]
 
 Reads the clips retarget_clips.py baked (actions Life_<Clip> in the glb), plays each on the target body of
 blender/humans/clips.json (its skinned mesh too) and measures, frame by frame:
@@ -18,6 +19,15 @@ blender/humans/clips.json (its skinned mesh too) and measures, frame by frame:
     stance     a standing clip's ankles apart (across/along, cm) and toe-out (deg)
     shrug      a clavicle raised against its rest in the chest's frame (deg)
     drift      an in-place clip's pelvis wandering over the floor (cm range) and a loop's start-to-end drift (cm)
+
+--standin audits a hand-made source glb directly on standin_rig.py's body (the cloud, where Guy_a's glb isn't): the
+stand-in is built instead of loading clips.json's target, and the actions taken are those named --prefix<Clip> (e.g.
+`--standin --glb Saved/ClipSources/gaits.glb --prefix Gait_`); the source must have been posed on the stand-in
+(the same bone rests). `--body KIND` (implies --standin; adult | child | slim | heavy | old) plays the clips on
+standin_rig.build(kind)'s body instead, as the game plays a shared clip on every body: the bones' local turns as they
+are, the pelvis' translation scaled by the kind's pelvis height (UE's AnimationScaled); the floor is judged against that
+body's own feet. Give each body its own --tag (e.g. `--tag heavy`). A walking clip's belt: Walk/Run/Push from MOVING; any other clips.json clip with "walk": true
+is judged against its own "belt" (m/s at rate 1; "stride" there is retarget_clips' step scale, not a speed).
 
 Writes <out>/audit_<tag>.json and .md (the clips sorted by severity) and, for clips with a defect, contact sheets
 (8 moments, front and side) <out>/sheets_<tag>/<Clip>.png. Blender character space: faces -Y, left +X, up +Z, m.
@@ -40,13 +50,34 @@ FINGERS = ("index", "middle", "ring", "pinky")
 # what each clip is: how it's judged
 TRANSITIONS = {"SitDown", "StandUp", "LieDown", "GetUp"}
 MOVING = {"Walk": WALK, "Run": RUN, "Push": None}
-STANDING = {"StandIdle", "Talk", "Nod", "ShakeHead", "FoldArms", "Phone"}
+STANDING = {"StandIdle", "Talk", "Nod", "ShakeHead", "FoldArms", "Phone", "Idle_Shift", "Idle_Look", "Idle_Cold",
+            "Idle_Back"}
+# our folded arms (stand_holds.py) and the calm idles' _Heavy variants (posed for a heavy build's surface)
+STANDING |= {"Fold_Arms", "Fold_Arms_Heavy", "Idle_Cold_Heavy", "Idle_Back_Heavy"}
+# the conversation clips (talk_clips.py), the _Heavy variants posed for a heavy build's surface
+TALKS = ("Talk_Calm", "Talk_Lively", "Talk_Explain", "Listen_Clasp", "Listen_Hip", "Listen_Chin")
+STANDING |= set(TALKS) | {n + "_Heavy" for n in TALKS}
 SEATED = {"SitIdle", "SitTalk", "Eat", "Read", "PC_Type", "PC_Game", "PC_Scroll", "PC_Read", "PC_LeanBack",
-          "PC_Stretch", "PC_Gamepad"}
-NO_FLOOR = {"LieDown", "Sleep", "GetUp", "SwimIdle", "SwimFwd"}
+          "PC_Stretch", "PC_Gamepad", "Sit_Upright", "Sit_Lean", "Sit_Forward", "Sit_Cross", "Sit_Prim", "Sit_Kid"}
+# the seated idles' _Heavy variants (sit_idles.py, posed against a heavy build's thighs and belly)
+SIT_HEAVY = ("Sit_Upright", "Sit_Lean", "Sit_Forward", "Sit_Cross", "Sit_Prim")
+SEATED |= {n + "_Heavy" for n in SIT_HEAVY} | {"Sit_Prim_Old"}
+# Sit_Kid: a child's legs swing off a seat that's high for it (no planted foot, no floor contact: waived)
+NO_FLOOR = {"LieDown", "Sleep", "GetUp", "SwimIdle", "SwimFwd", "Sit_Kid"}
+# a foot meant to be off the floor (crossed legs' top foot): no planted runs, no slide
+FREE_FOOT = {"Sit_Cross": "r", "Sit_Cross_Heavy": "r"}
 # hands meant to rest on the body: contact there isn't a defect below this depth (cm)
-TOUCH_OK = {"FoldArms": 3.5, "Eat": 2.5, "Read": 2.5, "PC_LeanBack": 3.0, "Sleep": 4.0, "LieDown": 4.0, "GetUp": 4.0,
-            "SitIdle": 2.5, "SitTalk": 2.5, "SitDown": 2.5, "StandUp": 2.5, "Phone": 2.5}
+TOUCH_OK = {"Idle_Back": 3.0, "Idle_Cold": 2.5, "Walk_Pockets": 2.5, "Walk_Back": 2.5, "FoldArms": 3.5, "Eat": 2.5, "Read": 2.5, "PC_LeanBack": 3.0, "Sleep": 4.0, "LieDown": 4.0, "GetUp": 4.0,
+            "SitIdle": 2.5, "SitTalk": 2.5, "SitDown": 2.5, "StandUp": 2.5, "Phone": 2.5,
+            "Sit_Upright": 2.5, "Sit_Lean": 2.5, "Sit_Forward": 2.5, "Sit_Cross": 2.5, "Sit_Prim": 2.5, "Sit_Kid": 2.5}
+for _n in SIT_HEAVY:
+    TOUCH_OK[_n + "_Heavy"] = 2.5
+TOUCH_OK["Sit_Prim_Old"] = 2.5
+# hands on/behind the body (a coat's 2-4 cm over it: touching, not sunk), the forearms of the folded arms resting on it
+for _n in ("Fold_Arms", "Fold_Arms_Heavy", "Idle_Back_Heavy", "Idle_Cold_Heavy", "Walk_Pockets_Heavy", "Walk_Back_Heavy"):
+    TOUCH_OK[_n] = 2.5
+for _n in ("Talk_Explain", "Listen_Clasp", "Listen_Hip", "Listen_Chin"):
+    TOUCH_OK[_n] = TOUCH_OK[_n + "_Heavy"] = 2.5
 
 
 def log(m):
@@ -66,10 +97,42 @@ def set_action(arm, act):
         arm.animation_data.action_slot = act.slots[0]
 
 
-def load(target, glb):
+def fcurves(act):
+    """An action's F-curves, the legacy list or (Blender 4.4+ layered actions) every channelbag's."""
+    if getattr(act, "fcurves", None) is not None and len(act.fcurves):
+        return list(act.fcurves)
+    out = []
+    for ly in getattr(act, "layers", []):
+        for st in ly.strips:
+            for cb in getattr(st, "channelbags", []):
+                out.extend(cb.fcurves)
+    return out
+
+
+def scale_pelvis(acts, k):
+    """UE's AnimationScaled on the pelvis (life_retarget.py): the clip's pelvis translation times the target's pelvis
+    height over the clip body's (the stand-in kinds keep the pelvis right over the root, so its pose offset scales
+    the same way)."""
+    for act in acts.values():
+        for fc in fcurves(act):
+            if fc.data_path == 'pose.bones["pelvis"].location':
+                for kp in fc.keyframe_points:
+                    kp.co.y *= k
+                    kp.handle_left.y *= k
+                    kp.handle_right.y *= k
+                fc.update()
+
+
+def load(target, glb, prefix="Life_", kind="adult"):
+    """target None: standin_rig.py's body (of `kind`) instead of a glb's."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
-    bpy.ops.import_scene.gltf(filepath=target, bone_heuristic="BLENDER")
+    if target is None:
+        sys.path.insert(0, HERE)
+        import standin_rig
+        standin_rig.build(kind)
+    else:
+        bpy.ops.import_scene.gltf(filepath=target, bone_heuristic="BLENDER")
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     body = max((o for o in bpy.data.objects if o.type == "MESH"), key=lambda o: len(o.data.vertices))
     for o in bpy.data.objects:
@@ -93,8 +156,10 @@ def load(target, glb):
     acts = {}
     for a in bpy.data.actions:
         n = a.name.split("|")[-1]
-        if n.startswith("Life_"):
-            acts[n[5:]] = a
+        if n.startswith(prefix):
+            acts[n[len(prefix):]] = a
+    if target is None and kind != "adult":
+        scale_pelvis(acts, standin_rig.pelvis_scale(kind))
     return arm, body, clips_arm, acts
 
 
@@ -267,6 +332,9 @@ def audit(arm, body, name, act, rest):
     planted = {}
     # the ball of the foot: planted within 1 cm of its lowest for 3+ frames
     for s in "lr":
+        if FREE_FOOT.get(name) == s:
+            planted[s] = []
+            continue
         zs = [p.z for p in P["ball_" + s]]
         lo = min(zs)
         pl = [z < lo + 0.01 for z in zs]
@@ -584,7 +652,15 @@ def main():
     only = opt("--only")
     only = set(only.split(",")) if only else None
     os.makedirs(out, exist_ok=True)
-    arm, body_obj, clips_arm, acts = load(resolve(cfg["target"]), glb)
+    # walking clips judged against their own belt (clips.json "walk": true with "belt" m/s)
+    for n, c in cfg["clips"].items():
+        if c.get("walk") and c.get("belt") and n not in MOVING:
+            MOVING[n] = float(c["belt"])
+    kind = opt("--body", "adult")
+    standin = "--standin" in argv or "--body" in argv
+    arm, body_obj, clips_arm, acts = load(None if standin else resolve(cfg["target"]), glb, opt("--prefix", "Life_"), kind)
+    log("%s body, %d clips from %s" % ("stand-in (%s)" % kind if standin else cfg["target"], len(acts),
+                                       os.path.relpath(glb, ROOT)))
     rest = {}
     for b in ("foot_l", "foot_r", "ball_l", "ball_r"):
         rest[b] = arm.data.bones[b].head_local.z

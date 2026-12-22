@@ -1,0 +1,2812 @@
+{
+"_doc": "Made by tools/residents/gait_hints.py from blender/residents/looks.py (do not edit): each generated person's build (w: MakeHuman weight 0..1) and what their model carries in the right hand (c). UPeopleLifeSubsystem picks their walk and idles by it (docs/people_gaits.md).",
+"people": {
+"ito_ren": {
+"w": 0.3
+},
+"khuazhev_aslan": {
+"w": 0.64
+},
+"melnikova_anya": {
+"w": 0.37
+},
+"okada_kiyo": {
+"w": 0.51,
+"c": "bag"
+},
+"ranger": {
+"w": 0.56
+},
+"savin_gleb": {
+"w": 0.71
+},
+"t_abdullina_raisa": {
+"w": 0.48
+},
+"t_abenov_caio": {
+"w": 0.46
+},
+"t_abenov_dimitris": {
+"w": 0.44
+},
+"t_abenov_karim": {
+"w": 0.31
+},
+"t_abenov_nour": {
+"w": 0.35
+},
+"t_abenov_rafael": {
+"w": 0.57
+},
+"t_abenov_siobhan": {
+"w": 0.44
+},
+"t_abenov_thao": {
+"w": 0.57
+},
+"t_acosta_inigo": {
+"w": 0.55
+},
+"t_acosta_kaisa": {
+"w": 0.52
+},
+"t_acosta_klaus": {
+"w": 0.59
+},
+"t_acosta_nils": {
+"w": 0.38
+},
+"t_acosta_nurlan": {
+"w": 0.57
+},
+"t_adeyemi_colette": {
+"w": 0.56
+},
+"t_adeyemi_eleni": {
+"w": 0.45
+},
+"t_adeyemi_laima": {
+"w": 0.54
+},
+"t_adeyemi_rodel": {
+"w": 0.78
+},
+"t_adeyemi_sanne": {
+"w": 0.48
+},
+"t_amada_alesya": {
+"w": 0.5
+},
+"t_amada_eleni": {
+"w": 0.6
+},
+"t_amada_tigran": {
+"w": 0.66
+},
+"t_araujo_ama": {
+"w": 0.55
+},
+"t_araujo_anahit": {
+"w": 0.63,
+"c": "bag"
+},
+"t_araujo_dawit": {
+"w": 0.3
+},
+"t_asante_giuseppe": {
+"w": 0.46
+},
+"t_asante_klaus": {
+"w": 0.52
+},
+"t_asante_lucia": {
+"w": 0.5
+},
+"t_asante_noam": {
+"w": 0.64
+},
+"t_asante_tatiana": {
+"w": 0.52
+},
+"t_asante_zinaida": {
+"w": 0.52
+},
+"t_bakker_emre": {
+"w": 0.64
+},
+"t_bakker_margaux": {
+"w": 0.54
+},
+"t_bakker_tiit": {
+"w": 0.51
+},
+"t_bakker_ursula": {
+"w": 0.38,
+"c": "bag"
+},
+"t_balogun_mindaugas": {
+"w": 0.64
+},
+"t_balogun_padraig": {
+"w": 0.62
+},
+"t_balogun_shirin": {
+"w": 0.5
+},
+"t_barbosa_eoin": {
+"w": 0.48
+},
+"t_barbosa_parisa": {
+"w": 0.51
+},
+"t_bauer_agustina": {
+"w": 0.61
+},
+"t_bauer_anahit": {
+"w": 0.51
+},
+"t_bauer_beatriz": {
+"w": 0.53,
+"c": "bag"
+},
+"t_bauer_colette": {
+"w": 0.72
+},
+"t_bauer_dimitris": {
+"w": 0.67
+},
+"t_bauer_eleni": {
+"w": 0.46
+},
+"t_bauer_haruki": {
+"w": 0.63
+},
+"t_bauer_janis": {
+"w": 0.67
+},
+"t_bauer_lucia": {
+"w": 0.77
+},
+"t_bautista_chinedu": {
+"w": 0.69
+},
+"t_bautista_freja": {
+"w": 0.39
+},
+"t_bautista_giorgi": {
+"w": 0.36
+},
+"t_bautista_giuseppe": {
+"w": 0.35
+},
+"t_bautista_meiling": {
+"w": 0.61
+},
+"t_bautista_nino": {
+"w": 0.44
+},
+"t_bautista_reka": {
+"w": 0.66
+},
+"t_bautista_santiago": {
+"w": 0.58
+},
+"t_bautista_tamar": {
+"w": 0.69
+},
+"t_bautista_tiago": {
+"w": 0.63
+},
+"t_bautista_tyler": {
+"w": 0.41
+},
+"t_bautista_yael": {
+"w": 0.52
+},
+"t_bekele_femke": {
+"w": 0.46
+},
+"t_bekele_ilze": {
+"w": 0.42
+},
+"t_bekele_nils": {
+"w": 0.44,
+"c": "bag"
+},
+"t_bekele_santiago": {
+"w": 0.45
+},
+"t_bekele_wei": {
+"w": 0.79
+},
+"t_beketov_yuri": {
+"w": 0.53
+},
+"t_belousov_alejandro": {
+"w": 0.9,
+"c": "bag"
+},
+"t_belousov_ananya": {
+"w": 0.54
+},
+"t_belousov_joaquin": {
+"w": 0.46
+},
+"t_benitez_rafael": {
+"w": 0.42
+},
+"t_bergstrom_arturs": {
+"w": 0.35
+},
+"t_bergstrom_hanna": {
+"w": 0.5,
+"c": "bag"
+},
+"t_bergstrom_kalev": {
+"w": 0.52
+},
+"t_bergstrom_kaveh": {
+"w": 0.64
+},
+"t_bergstrom_lyudmila": {
+"w": 0.51
+},
+"t_bergstrom_minh": {
+"w": 0.45
+},
+"t_beridze_alejandro": {
+"w": 0.5
+},
+"t_beridze_ales": {
+"w": 0.75
+},
+"t_beridze_krzysztof": {
+"w": 0.63
+},
+"t_beridze_mehmet": {
+"w": 0.81
+},
+"t_beridze_omar": {
+"w": 0.47
+},
+"t_beridze_tiago": {
+"w": 0.35
+},
+"t_beridze_ursula": {
+"w": 0.47
+},
+"t_beridze_zuzana": {
+"w": 0.48
+},
+"t_berntsen_maarja": {
+"w": 0.59
+},
+"t_berntsen_shira": {
+"w": 0.65
+},
+"t_berntsen_tyler": {
+"w": 0.64
+},
+"t_berzins_aiko": {
+"w": 0.62
+},
+"t_berzins_daisuke": {
+"w": 0.64
+},
+"t_berzins_isla": {
+"w": 0.43
+},
+"t_berzins_marketa": {
+"w": 0.46
+},
+"t_berzins_tatiana": {
+"w": 0.72
+},
+"t_berzins_tiago": {
+"w": 0.67
+},
+"t_berzins_yumiko": {
+"w": 0.64
+},
+"t_berzins_zeynep": {
+"w": 0.69
+},
+"t_bianchi_krzysztof": {
+"w": 0.5
+},
+"t_bianchi_lyudmila": {
+"w": 0.45
+},
+"t_boateng_aigerim": {
+"w": 0.56
+},
+"t_boateng_ngozi": {
+"w": 0.33
+},
+"t_boateng_seoyeon": {
+"w": 0.39
+},
+"t_bogdanovich_aiko": {
+"w": 0.4
+},
+"t_bogdanovich_aino": {
+"w": 0.64
+},
+"t_bogdanovich_nurlan": {
+"w": 0.72
+},
+"t_bogdanovich_siobhan": {
+"w": 0.43
+},
+"t_bondarenko_agustina": {
+"w": 0.38
+},
+"t_bondarenko_freja": {
+"w": 0.75
+},
+"t_bondarenko_isla": {
+"w": 0.5
+},
+"t_bondarenko_mindaugas": {
+"w": 0.68
+},
+"t_bondarenko_reka": {
+"w": 0.55
+},
+"t_bondarenko_sanne": {
+"w": 0.73
+},
+"t_brooks_chiara": {
+"w": 0.62,
+"c": "bag"
+},
+"t_brooks_dawit": {
+"w": 0.46
+},
+"t_brooks_kofi": {
+"w": 0.61
+},
+"t_carvalho_akosua": {
+"w": 0.43
+},
+"t_carvalho_jericho": {
+"w": 0.62
+},
+"t_castillo_aram": {
+"w": 0.35
+},
+"t_castillo_imogen": {
+"w": 0.4
+},
+"t_celik_duc": {
+"w": 0.48
+},
+"t_celik_maricel": {
+"w": 0.65
+},
+"t_cerny_freja": {
+"w": 0.53
+},
+"t_cerny_jukka": {
+"w": 0.8
+},
+"t_cerny_minh": {
+"w": 0.6
+},
+"t_cerny_rohan": {
+"w": 0.48
+},
+"t_cerny_sanne": {
+"w": 0.59
+},
+"t_cerny_shirin": {
+"w": 0.49
+},
+"t_chen_arjun": {
+"w": 0.6
+},
+"t_chen_facundo": {
+"w": 0.78
+},
+"t_chen_ines": {
+"w": 0.49
+},
+"t_chen_kalev": {
+"w": 0.6
+},
+"t_chen_krzysztof": {
+"w": 0.7
+},
+"t_chen_meiling": {
+"w": 0.56
+},
+"t_chen_noriko": {
+"w": 0.46
+},
+"t_choi_alesya": {
+"w": 0.68
+},
+"t_choi_francesca": {
+"w": 0.68
+},
+"t_choi_haoran": {
+"w": 0.54
+},
+"t_choi_kaisa": {
+"w": 0.62
+},
+"t_choi_noam": {
+"w": 0.66
+},
+"t_cohen_hakon": {
+"w": 0.46
+},
+"t_cohen_milagros": {
+"w": 0.55
+},
+"t_cohen_yumiko": {
+"w": 0.56
+},
+"t_colombo_aiko": {
+"w": 0.55
+},
+"t_colombo_milagros": {
+"w": 0.5
+},
+"t_colombo_oksana": {
+"w": 0.51
+},
+"t_colombo_subin": {
+"w": 0.72
+},
+"t_costa_beatriz": {
+"w": 0.47
+},
+"t_dahl_tunde": {
+"w": 0.35
+},
+"t_delacruz_dawit": {
+"w": 0.54
+},
+"t_delacruz_yael": {
+"w": 0.56
+},
+"t_demir_jukka": {
+"w": 0.67
+},
+"t_demir_tunde": {
+"w": 0.66
+},
+"t_devries_kaisa": {
+"w": 0.47
+},
+"t_devries_maricel": {
+"w": 0.51
+},
+"t_dubois_folake": {
+"w": 0.61
+},
+"t_dubois_lan": {
+"w": 0.37
+},
+"t_dubois_sachiko": {
+"w": 0.52
+},
+"t_dubois_shirin": {
+"w": 0.73
+},
+"t_dubois_xiaoming": {
+"w": 0.8
+},
+"t_dubovik_ananya": {
+"w": 0.66
+},
+"t_dubovik_elif": {
+"w": 0.59
+},
+"t_dubovik_eoin": {
+"w": 0.53
+},
+"t_dubovik_hakon": {
+"w": 0.52
+},
+"t_dubovik_mette": {
+"w": 0.41
+},
+"t_dubovik_thibault": {
+"w": 0.66
+},
+"t_dvorak_kwame": {
+"w": 0.6
+},
+"t_dvorak_milagros": {
+"w": 0.52
+},
+"t_ek_yael": {
+"w": 0.52
+},
+"t_ek_zsofia": {
+"w": 0.53
+},
+"t_esposito_aiko": {
+"w": 0.66
+},
+"t_esposito_arkady": {
+"w": 0.46
+},
+"t_esposito_chiara": {
+"w": 0.64
+},
+"t_eze_carmen": {
+"w": 0.64
+},
+"t_eze_wei": {
+"w": 0.54
+},
+"t_farouk_caio": {
+"w": 0.51
+},
+"t_farouk_giorgi": {
+"w": 0.38
+},
+"t_fernandez_ales": {
+"w": 0.71
+},
+"t_fernandez_almaz": {
+"w": 0.55
+},
+"t_fernandez_bohdan": {
+"w": 0.8
+},
+"t_fernandez_milagros": {
+"w": 0.56
+},
+"t_fernandez_mindaugas": {
+"w": 0.73
+},
+"t_fernandez_ruta": {
+"w": 0.42
+},
+"t_fernandez_shirin": {
+"w": 0.56
+},
+"t_fernandez_yumiko": {
+"w": 0.57
+},
+"t_ferrari_arkady": {
+"w": 0.72
+},
+"t_ferrari_arturs": {
+"w": 0.43
+},
+"t_ferrari_greta": {
+"w": 0.67
+},
+"t_ferrari_noriko": {
+"w": 0.55
+},
+"t_ferrari_yael": {
+"w": 0.65
+},
+"t_ferrari_zsofia": {
+"w": 0.41
+},
+"t_ferreira_ama": {
+"w": 0.52
+},
+"t_ferreira_arjun": {
+"w": 0.62
+},
+"t_ferreira_arkady": {
+"w": 0.3
+},
+"t_ferreira_carmen": {
+"w": 0.69
+},
+"t_ferreira_dariush": {
+"w": 0.48,
+"c": "bag"
+},
+"t_ferreira_haruki": {
+"w": 0.47
+},
+"t_ferreira_ines": {
+"w": 0.41
+},
+"t_ferreira_isla": {
+"w": 0.45
+},
+"t_ferreira_jiri": {
+"w": 0.73
+},
+"t_ferreira_joao": {
+"w": 0.54
+},
+"t_ferreira_kalev": {
+"w": 0.52
+},
+"t_ferreira_kenji": {
+"w": 0.37
+},
+"t_ferreira_kofi": {
+"w": 0.45
+},
+"t_ferreira_kwame": {
+"w": 0.58
+},
+"t_ferreira_nils": {
+"w": 0.54
+},
+"t_ferreira_pyotr": {
+"w": 0.47
+},
+"t_ferreira_tamar": {
+"w": 0.5
+},
+"t_ferreira_ximena": {
+"w": 0.49
+},
+"t_fontaine_agustina": {
+"w": 0.43
+},
+"t_fontaine_bence": {
+"w": 0.51
+},
+"t_fontaine_elif": {
+"w": 0.32
+},
+"t_fontaine_levan": {
+"w": 0.47
+},
+"t_fontaine_nino": {
+"w": 0.35
+},
+"t_fraser_elif": {
+"w": 0.49
+},
+"t_fraser_eoin": {
+"w": 0.42
+},
+"t_fraser_jericho": {
+"w": 0.58
+},
+"t_fraser_jukka": {
+"w": 0.48
+},
+"t_fraser_krzysztof": {
+"w": 0.62
+},
+"t_fraser_maricel": {
+"w": 0.62
+},
+"t_fraser_minh": {
+"w": 0.57
+},
+"t_fraser_oksana": {
+"w": 0.75
+},
+"t_friedman_olga": {
+"w": 0.48
+},
+"t_friedman_wei": {
+"w": 0.41
+},
+"t_fujita_brandon": {
+"w": 0.51
+},
+"t_fujita_luana": {
+"w": 0.54
+},
+"t_fujita_minh": {
+"w": 0.41
+},
+"t_fujita_santiago": {
+"w": 0.49
+},
+"t_fujita_zuzana": {
+"w": 0.71
+},
+"t_garcia_imogen": {
+"w": 0.59
+},
+"t_garcia_karim": {
+"w": 0.51
+},
+"t_garcia_meiling": {
+"w": 0.65
+},
+"t_gelashvili_alejandro": {
+"w": 0.56,
+"c": "bag"
+},
+"t_gelashvili_mads": {
+"w": 0.7
+},
+"t_gelashvili_yumiko": {
+"w": 0.59
+},
+"t_georgiou_joao": {
+"w": 0.48
+},
+"t_georgiou_madison": {
+"w": 0.59
+},
+"t_georgiou_xiaoming": {
+"w": 0.42
+},
+"t_girard_hiroshi": {
+"w": 0.51
+},
+"t_girard_selam": {
+"w": 0.55
+},
+"t_girard_subin": {
+"w": 0.44
+},
+"t_girma_daisuke": {
+"w": 0.35
+},
+"t_girma_egle": {
+"w": 0.58
+},
+"t_girma_femke": {
+"w": 0.79,
+"c": "bag"
+},
+"t_girma_lorenzo": {
+"w": 0.48
+},
+"t_girma_ngozi": {
+"w": 0.51
+},
+"t_girma_nino": {
+"w": 0.49
+},
+"t_girma_padraig": {
+"w": 0.49,
+"c": "bag"
+},
+"t_girma_sachiko": {
+"w": 0.42
+},
+"t_girma_tomohiko": {
+"w": 0.57
+},
+"t_girma_zsofia": {
+"w": 0.36
+},
+"t_girma_zuzana": {
+"w": 0.51
+},
+"t_gonzalez_astrid": {
+"w": 0.61
+},
+"t_gonzalez_giuseppe": {
+"w": 0.45
+},
+"t_gonzalez_nurlan": {
+"w": 0.58
+},
+"t_grabowski_akosua": {
+"w": 0.48
+},
+"t_grabowski_dawit": {
+"w": 0.43
+},
+"t_gromov_pyotr": {
+"w": 0.37,
+"c": "cane"
+},
+"t_haddad_arkady": {
+"w": 0.39
+},
+"t_haddad_folake": {
+"w": 0.56,
+"c": "bag"
+},
+"t_haddad_oksana": {
+"w": 0.75
+},
+"t_haddad_shira": {
+"w": 0.44
+},
+"t_haile_aigerim": {
+"w": 0.46
+},
+"t_haile_chiara": {
+"w": 0.36
+},
+"t_haile_kaveh": {
+"w": 0.65
+},
+"t_haile_klaus": {
+"w": 0.5
+},
+"t_haile_maarja": {
+"w": 0.38
+},
+"t_haile_madison": {
+"w": 0.54
+},
+"t_hakobyan_agustina": {
+"w": 0.46
+},
+"t_hakobyan_chinedu": {
+"w": 0.63
+},
+"t_hakobyan_gennady": {
+"w": 0.51
+},
+"t_hakobyan_santiago": {
+"w": 0.52
+},
+"t_hargreaves_ales": {
+"w": 0.61
+},
+"t_hargreaves_daisuke": {
+"w": 0.59
+},
+"t_hargreaves_madison": {
+"w": 0.59
+},
+"t_hargreaves_rohan": {
+"w": 0.55
+},
+"t_hargreaves_zuzana": {
+"w": 0.61,
+"c": "bag"
+},
+"t_haugen_dawit": {
+"w": 0.67
+},
+"t_haugen_krzysztof": {
+"w": 0.41
+},
+"t_haugen_oksana": {
+"w": 0.78,
+"c": "bag"
+},
+"t_haugen_ondrej": {
+"w": 0.64
+},
+"t_heikkinen_lan": {
+"w": 0.48
+},
+"t_henderson_inigo": {
+"w": 0.71,
+"c": "bag"
+},
+"t_henderson_jericho": {
+"w": 0.35
+},
+"t_henderson_liis": {
+"w": 0.56
+},
+"t_henderson_reka": {
+"w": 0.79
+},
+"t_henderson_subin": {
+"w": 0.69
+},
+"t_hernandez_aigerim": {
+"w": 0.38,
+"c": "bag"
+},
+"t_hernandez_alesya": {
+"w": 0.87
+},
+"t_hernandez_arjun": {
+"w": 0.59
+},
+"t_hernandez_caio": {
+"w": 0.47
+},
+"t_hernandez_harriet": {
+"w": 0.35
+},
+"t_hernandez_ilze": {
+"w": 0.55
+},
+"t_hernandez_janis": {
+"w": 0.66
+},
+"t_hernandez_lilit": {
+"w": 0.52,
+"c": "bag"
+},
+"t_hernandez_lyudmila": {
+"w": 0.58
+},
+"t_hernandez_taras": {
+"w": 0.45
+},
+"t_hernandez_thibault": {
+"w": 0.79
+},
+"t_hernandez_tyler": {
+"w": 0.58
+},
+"t_hoffmann_guadalupe": {
+"w": 0.57
+},
+"t_hoffmann_nour": {
+"w": 0.57
+},
+"t_horvath_carmen": {
+"w": 0.62
+},
+"t_horvath_dariush": {
+"w": 0.47
+},
+"t_horvath_dimitris": {
+"w": 0.49,
+"c": "bag"
+},
+"t_horvath_jihoon": {
+"w": 0.39
+},
+"t_horvath_soren": {
+"w": 0.62
+},
+"t_hrytsenko_aiko": {
+"w": 0.64,
+"c": "cane"
+},
+"t_hrytsenko_dawit": {
+"w": 0.55
+},
+"t_hrytsenko_rodel": {
+"w": 0.57
+},
+"t_hrytsenko_tigran": {
+"w": 0.44
+},
+"t_huang_ama": {
+"w": 0.53
+},
+"t_huang_astrid": {
+"w": 0.66
+},
+"t_huang_solomiya": {
+"w": 0.8
+},
+"t_huang_tunde": {
+"w": 0.56
+},
+"t_iglesias_alejandro": {
+"w": 0.48
+},
+"t_iglesias_jukka": {
+"w": 0.6
+},
+"t_ishikawa_klaus": {
+"w": 0.5
+},
+"t_ishikawa_lorenzo": {
+"w": 0.53,
+"c": "bag"
+},
+"t_ishikawa_madison": {
+"w": 0.57
+},
+"t_ishikawa_zeynep": {
+"w": 0.66
+},
+"t_iyer_pyotr": {
+"w": 0.57
+},
+"t_iyer_ruta": {
+"w": 0.57
+},
+"t_jankauskas_marketa": {
+"w": 0.88
+},
+"t_jansen_ama": {
+"w": 0.73
+},
+"t_jansen_despina": {
+"w": 0.47
+},
+"t_jansen_hakon": {
+"w": 0.57
+},
+"t_jansen_kaveh": {
+"w": 0.53
+},
+"t_jansen_kwame": {
+"w": 0.5
+},
+"t_jansen_sigurd": {
+"w": 0.62
+},
+"t_johansson_akosua": {
+"w": 0.5
+},
+"t_johansson_maricel": {
+"w": 0.38
+},
+"t_johansson_marketa": {
+"w": 0.5
+},
+"t_johnson_agnieszka": {
+"w": 0.72
+},
+"t_jung_inigo": {
+"w": 0.3
+},
+"t_kalnins_bohdan": {
+"w": 0.56
+},
+"t_kalnins_lan": {
+"w": 0.57
+},
+"t_kang_lihua": {
+"w": 0.34
+},
+"t_kang_maarja": {
+"w": 0.58
+},
+"t_kapanadze_nour": {
+"w": 0.48
+},
+"t_karagiannis_alesya": {
+"w": 0.56,
+"c": "bag"
+},
+"t_karagiannis_arkady": {
+"w": 0.53,
+"c": "bag"
+},
+"t_karagiannis_maricel": {
+"w": 0.35
+},
+"t_karimi_rafael": {
+"w": 0.62
+},
+"t_karimi_selam": {
+"w": 0.58
+},
+"t_karimi_zsofia": {
+"w": 0.62
+},
+"t_kask_aram": {
+"w": 0.38
+},
+"t_kask_duc": {
+"w": 0.69
+},
+"t_kask_kenji": {
+"w": 0.47
+},
+"t_kask_mette": {
+"w": 0.5,
+"c": "bag"
+},
+"t_kask_rashid": {
+"w": 0.56
+},
+"t_kask_ruta": {
+"w": 0.51
+},
+"t_kask_sachiko": {
+"w": 0.57
+},
+"t_kavanagh_eoin": {
+"w": 0.75
+},
+"t_kavanagh_femke": {
+"w": 0.3
+},
+"t_kavanagh_freja": {
+"w": 0.5
+},
+"t_kavanagh_mads": {
+"w": 0.61
+},
+"t_kavanagh_siobhan": {
+"w": 0.59
+},
+"t_kaya_kenji": {
+"w": 0.42
+},
+"t_kazlauskas_aram": {
+"w": 0.38
+},
+"t_kazlauskas_eleni": {
+"w": 0.55
+},
+"t_kazlauskas_lilit": {
+"w": 0.65
+},
+"t_kim_haoran": {
+"w": 0.43
+},
+"t_kim_marketa": {
+"w": 0.7
+},
+"t_kjaer_arjun": {
+"w": 0.5
+},
+"t_kjaer_lyudmila": {
+"w": 0.43
+},
+"t_kjaer_maricel": {
+"w": 0.73,
+"c": "bag"
+},
+"t_kjaer_nour": {
+"w": 0.41
+},
+"t_kjaer_tesfaye": {
+"w": 0.32
+},
+"t_kobayashi_arkady": {
+"w": 0.47
+},
+"t_kobayashi_ivan": {
+"w": 0.6
+},
+"t_kobayashi_malgorzata": {
+"w": 0.47
+},
+"t_kobayashi_ondrej": {
+"w": 0.44
+},
+"t_kobayashi_zeynep": {
+"w": 0.65
+},
+"t_korhonen_alesya": {
+"w": 0.48
+},
+"t_korhonen_colette": {
+"w": 0.58
+},
+"t_korhonen_daisuke": {
+"w": 0.32
+},
+"t_korhonen_dmitry": {
+"w": 0.68
+},
+"t_korhonen_ingrid": {
+"w": 0.43
+},
+"t_korhonen_john": {
+"w": 0.35
+},
+"t_korhonen_lars": {
+"w": 0.58
+},
+"t_korhonen_oksana": {
+"w": 0.46
+},
+"t_korhonen_solveig": {
+"w": 0.47,
+"c": "bag"
+},
+"t_korhonen_subin": {
+"w": 0.62
+},
+"t_korhonen_thao": {
+"w": 0.65
+},
+"t_kovacs_laszlo": {
+"w": 0.58
+},
+"t_kovacs_mette": {
+"w": 0.56
+},
+"t_kovacs_nino": {
+"w": 0.35
+},
+"t_kovalchuk_asya": {
+"w": 0.38
+},
+"t_kovalchuk_lidia": {
+"w": 0.52
+},
+"t_kovalenko_arturs": {
+"w": 0.44
+},
+"t_kovalenko_kofi": {
+"w": 0.7
+},
+"t_kovalenko_lucia": {
+"w": 0.75
+},
+"t_kovalenko_noriko": {
+"w": 0.53
+},
+"t_kovalenko_solveig": {
+"w": 0.68
+},
+"t_kovalenko_tyler": {
+"w": 0.74
+},
+"t_kovalenko_ursula": {
+"w": 0.62
+},
+"t_kovalenko_yanka": {
+"w": 0.66
+},
+"t_kowalski_eitan": {
+"w": 0.46
+},
+"t_kowalski_ilya": {
+"w": 0.35
+},
+"t_kowalski_karim": {
+"w": 0.56
+},
+"t_kowalski_milagros": {
+"w": 0.6
+},
+"t_kowalski_ursula": {
+"w": 0.42
+},
+"t_kowalski_yanka": {
+"w": 0.6
+},
+"t_kowalski_zuzana": {
+"w": 0.4
+},
+"t_krause_etienne": {
+"w": 0.6
+},
+"t_krause_ilze": {
+"w": 0.65,
+"c": "cane"
+},
+"t_krause_maarten": {
+"w": 0.68
+},
+"t_krause_olga": {
+"w": 0.61
+},
+"t_krause_yasmin": {
+"w": 0.6
+},
+"t_krylova_zinaida": {
+"w": 0.65
+},
+"t_laaksonen_francesca": {
+"w": 0.59
+},
+"t_laaksonen_madison": {
+"w": 0.53
+},
+"t_le_dawit": {
+"w": 0.58
+},
+"t_le_duc": {
+"w": 0.66
+},
+"t_le_ondrej": {
+"w": 0.78,
+"c": "bag"
+},
+"t_le_ursula": {
+"w": 0.42
+},
+"t_lebedev_jihoon": {
+"w": 0.44
+},
+"t_lebedev_lilit": {
+"w": 0.64
+},
+"t_lebedev_solomiya": {
+"w": 0.57
+},
+"t_lee_brandon": {
+"w": 0.43
+},
+"t_lee_kofi": {
+"w": 0.69
+},
+"t_lee_parisa": {
+"w": 0.78
+},
+"t_lefebvre_brandon": {
+"w": 0.51
+},
+"t_lefebvre_gennady": {
+"w": 0.54
+},
+"t_lefebvre_kaveh": {
+"w": 0.57
+},
+"t_lefebvre_lan": {
+"w": 0.66
+},
+"t_lefebvre_margaux": {
+"w": 0.46
+},
+"t_lefebvre_mette": {
+"w": 0.58
+},
+"t_lefebvre_valentina": {
+"w": 0.54
+},
+"t_levi_aiko": {
+"w": 0.6
+},
+"t_levi_eero": {
+"w": 0.33
+},
+"t_levin_arkady": {
+"w": 0.66
+},
+"t_levina_tamara": {
+"w": 0.45
+},
+"t_liepa_klaus": {
+"w": 0.47
+},
+"t_liepa_nurlan": {
+"w": 0.48
+},
+"t_lindqvist_facundo": {
+"w": 0.54
+},
+"t_lindqvist_inigo": {
+"w": 0.67
+},
+"t_lindqvist_rohan": {
+"w": 0.51
+},
+"t_lindqvist_zuzana": {
+"w": 0.4
+},
+"t_lomidze_ilze": {
+"w": 0.47
+},
+"t_lomidze_lan": {
+"w": 0.67
+},
+"t_lomidze_mindaugas": {
+"w": 0.49
+},
+"t_lomidze_valentina": {
+"w": 0.39
+},
+"t_lukashevich_ales": {
+"w": 0.55
+},
+"t_lukashevich_jolene": {
+"w": 0.68
+},
+"t_lukashevich_laima": {
+"w": 0.55
+},
+"t_lukashevich_lilit": {
+"w": 0.62
+},
+"t_lukashevich_tatiana": {
+"w": 0.44
+},
+"t_lund_aiko": {
+"w": 0.5
+},
+"t_lund_facundo": {
+"w": 0.62
+},
+"t_lund_joaquin": {
+"w": 0.6
+},
+"t_lund_parisa": {
+"w": 0.35
+},
+"t_lund_selam": {
+"w": 0.39
+},
+"t_macleod_aino": {
+"w": 0.79
+},
+"t_macleod_colette": {
+"w": 0.74
+},
+"t_macleod_hamish": {
+"w": 0.36
+},
+"t_macleod_laima": {
+"w": 0.5
+},
+"t_macleod_solveig": {
+"w": 0.49
+},
+"t_macleod_thibault": {
+"w": 0.63
+},
+"t_macleod_zhanar": {
+"w": 0.41
+},
+"t_magi_liis": {
+"w": 0.56
+},
+"t_magi_mehmet": {
+"w": 0.52
+},
+"t_makinen_nino": {
+"w": 0.51
+},
+"t_makinen_tyler": {
+"w": 0.64
+},
+"t_mamedov_janis": {
+"w": 0.49
+},
+"t_mamedov_jolene": {
+"w": 0.47
+},
+"t_mamedov_kenji": {
+"w": 0.38
+},
+"t_mamedov_mette": {
+"w": 0.64
+},
+"t_mamedov_rashid": {
+"w": 0.35
+},
+"t_mamedov_siobhan": {
+"w": 0.41
+},
+"t_mamedov_yanka": {
+"w": 0.59
+},
+"t_mansour_beatriz": {
+"w": 0.4
+},
+"t_mansour_etienne": {
+"w": 0.55
+},
+"t_mansour_hamish": {
+"w": 0.48
+},
+"t_mansour_ilze": {
+"w": 0.66
+},
+"t_mansour_minh": {
+"w": 0.46
+},
+"t_mansour_soren": {
+"w": 0.65
+},
+"t_matsumoto_haruo": {
+"w": 0.46
+},
+"t_mcmartin_pyotr": {
+"w": 0.57
+},
+"t_mcmartin_shirin": {
+"w": 0.71
+},
+"t_mcmartin_yannis": {
+"w": 0.61
+},
+"t_mcmartin_zeynep": {
+"w": 0.37
+},
+"t_mendoza_ama": {
+"w": 0.56
+},
+"t_mendoza_ingrid": {
+"w": 0.62
+},
+"t_mendoza_laszlo": {
+"w": 0.54
+},
+"t_mendoza_luana": {
+"w": 0.61
+},
+"t_mendoza_milagros": {
+"w": 0.51
+},
+"t_mendoza_nils": {
+"w": 0.46
+},
+"t_mendoza_siobhan": {
+"w": 0.67
+},
+"t_mensah_beatriz": {
+"w": 0.35
+},
+"t_mensah_dmitry": {
+"w": 0.6
+},
+"t_mensah_inigo": {
+"w": 0.6
+},
+"t_mensah_tesfaye": {
+"w": 0.57
+},
+"t_mironova_sonya": {
+"w": 0.51
+},
+"t_mizrahi_alesya": {
+"w": 0.9
+},
+"t_mizrahi_inigo": {
+"w": 0.52
+},
+"t_morales_aigerim": {
+"w": 0.35
+},
+"t_morales_egle": {
+"w": 0.53
+},
+"t_morales_parisa": {
+"w": 0.65
+},
+"t_moreau_agnieszka": {
+"w": 0.5
+},
+"t_moreau_astrid": {
+"w": 0.44
+},
+"t_moreau_shira": {
+"w": 0.59
+},
+"t_mortensen_greta": {
+"w": 0.55
+},
+"t_mortensen_hakon": {
+"w": 0.48
+},
+"t_mortensen_ingrid": {
+"w": 0.64
+},
+"t_mortensen_joao": {
+"w": 0.35
+},
+"t_mortensen_kaisa": {
+"w": 0.63
+},
+"t_mortensen_mehmet": {
+"w": 0.36
+},
+"t_mortensen_tomohiko": {
+"w": 0.52
+},
+"t_mortensen_xiaoming": {
+"w": 0.53
+},
+"t_muller_bence": {
+"w": 0.67
+},
+"t_muller_soren": {
+"w": 0.47
+},
+"t_murphy_noriko": {
+"w": 0.53
+},
+"t_murphy_tesfaye": {
+"w": 0.61
+},
+"t_nagy_selam": {
+"w": 0.63
+},
+"t_nakamura_emre": {
+"w": 0.66
+},
+"t_nakamura_ilya": {
+"w": 0.68
+},
+"t_nakamura_shira": {
+"w": 0.56
+},
+"t_nascimento_duc": {
+"w": 0.57
+},
+"t_nascimento_egle": {
+"w": 0.43
+},
+"t_nascimento_levan": {
+"w": 0.5
+},
+"t_nascimento_zhanar": {
+"w": 0.49
+},
+"t_nascimento_zsofia": {
+"w": 0.46,
+"c": "cane"
+},
+"t_nasser_astrid": {
+"w": 0.41
+},
+"t_nasser_hanna": {
+"w": 0.59
+},
+"t_nasser_ilya": {
+"w": 0.45
+},
+"t_nasser_ilze": {
+"w": 0.71
+},
+"t_nasser_jericho": {
+"w": 0.47
+},
+"t_nasser_jurgen": {
+"w": 0.46
+},
+"t_nasser_oksana": {
+"w": 0.52
+},
+"t_nasser_omar": {
+"w": 0.61
+},
+"t_nasser_taras": {
+"w": 0.39
+},
+"t_nasser_valentina": {
+"w": 0.59
+},
+"t_navarro_selam": {
+"w": 0.48
+},
+"t_navarro_tigran": {
+"w": 0.67
+},
+"t_nguyen_aram": {
+"w": 0.65
+},
+"t_nguyen_milagros": {
+"w": 0.72,
+"c": "cane"
+},
+"t_nguyen_wei": {
+"w": 0.5
+},
+"t_nguyen_yanka": {
+"w": 0.47
+},
+"t_nguyen_zeynep": {
+"w": 0.35
+},
+"t_nielsen_kenji": {
+"w": 0.64
+},
+"t_nielsen_lilit": {
+"w": 0.63
+},
+"t_nielsen_maarten": {
+"w": 0.48
+},
+"t_nielsen_milagros": {
+"w": 0.39,
+"c": "bag"
+},
+"t_nielsen_sigurd": {
+"w": 0.64
+},
+"t_nielsen_soren": {
+"w": 0.4
+},
+"t_nikolaidis_harriet": {
+"w": 0.42
+},
+"t_nikolaidis_minh": {
+"w": 0.6
+},
+"t_nikolaidis_nils": {
+"w": 0.58
+},
+"t_novotny_chiara": {
+"w": 0.56
+},
+"t_novotny_dimitris": {
+"w": 0.53
+},
+"t_novotny_dmitry": {
+"w": 0.6
+},
+"t_novotny_eitan": {
+"w": 0.35
+},
+"t_novotny_hiroshi": {
+"w": 0.5
+},
+"t_novotny_milagros": {
+"w": 0.54
+},
+"t_novotny_tiit": {
+"w": 0.68
+},
+"t_nowak_agnieszka": {
+"w": 0.41
+},
+"t_nowak_beatriz": {
+"w": 0.59
+},
+"t_nowak_chiara": {
+"w": 0.49
+},
+"t_nowak_jihoon": {
+"w": 0.48
+},
+"t_nowak_lars": {
+"w": 0.69
+},
+"t_nowak_maricel": {
+"w": 0.55
+},
+"t_nowak_marketa": {
+"w": 0.41
+},
+"t_nowak_tomohiko": {
+"w": 0.48
+},
+"t_nowak_tunde": {
+"w": 0.9,
+"c": "bag"
+},
+"t_obrien_ananya": {
+"w": 0.35
+},
+"t_obrien_arjun": {
+"w": 0.49
+},
+"t_obrien_hamish": {
+"w": 0.67
+},
+"t_obrien_imogen": {
+"w": 0.52
+},
+"t_obrien_jolene": {
+"w": 0.73
+},
+"t_obrien_lilit": {
+"w": 0.57
+},
+"t_obrien_zhanar": {
+"w": 0.51
+},
+"t_okafor_daisuke": {
+"w": 0.47
+},
+"t_okafor_hiroshi": {
+"w": 0.71
+},
+"t_okafor_isla": {
+"w": 0.73
+},
+"t_okafor_kaveh": {
+"w": 0.51
+},
+"t_okafor_marketa": {
+"w": 0.3
+},
+"t_okafor_nurlan": {
+"w": 0.45
+},
+"t_okonkwo_emiliano": {
+"w": 0.44
+},
+"t_okonkwo_emre": {
+"w": 0.62
+},
+"t_okonkwo_etienne": {
+"w": 0.31,
+"c": "bag"
+},
+"t_okonkwo_facundo": {
+"w": 0.44
+},
+"t_okonkwo_ivan": {
+"w": 0.61
+},
+"t_okonkwo_joao": {
+"w": 0.69
+},
+"t_okonkwo_joost": {
+"w": 0.49
+},
+"t_okonkwo_lars": {
+"w": 0.41
+},
+"t_okonkwo_madison": {
+"w": 0.62
+},
+"t_okonkwo_mads": {
+"w": 0.57
+},
+"t_okonkwo_pyotr": {
+"w": 0.58
+},
+"t_okonkwo_ursula": {
+"w": 0.51
+},
+"t_okonkwo_yael": {
+"w": 0.39
+},
+"t_okonkwo_yasmin": {
+"w": 0.57
+},
+"t_oliveira_aram": {
+"w": 0.68
+},
+"t_oliveira_omar": {
+"w": 0.42
+},
+"t_oliveira_yael": {
+"w": 0.61
+},
+"t_ortega_akosua": {
+"w": 0.49
+},
+"t_ortega_bohdan": {
+"w": 0.7
+},
+"t_ortega_despina": {
+"w": 0.61
+},
+"t_ortega_tiago": {
+"w": 0.59
+},
+"t_ostrovsky_elif": {
+"w": 0.53
+},
+"t_ostrovsky_rafael": {
+"w": 0.48
+},
+"t_ostrovsky_tatiana": {
+"w": 0.55
+},
+"t_owusu_caio": {
+"w": 0.45
+},
+"t_owusu_colette": {
+"w": 0.55
+},
+"t_owusu_lars": {
+"w": 0.6
+},
+"t_owusu_mads": {
+"w": 0.59
+},
+"t_owusu_subin": {
+"w": 0.56
+},
+"t_owusu_taras": {
+"w": 0.48
+},
+"t_ozols_agnieszka": {
+"w": 0.53,
+"c": "cane"
+},
+"t_ozols_eitan": {
+"w": 0.49
+},
+"t_ozols_hanna": {
+"w": 0.56
+},
+"t_ozols_subin": {
+"w": 0.66
+},
+"t_ozols_yerlan": {
+"w": 0.59
+},
+"t_ozols_zsofia": {
+"w": 0.72
+},
+"t_ozturk_colette": {
+"w": 0.63,
+"c": "bag"
+},
+"t_ozturk_fernanda": {
+"w": 0.55
+},
+"t_ozturk_karim": {
+"w": 0.35
+},
+"t_ozturk_yael": {
+"w": 0.52
+},
+"t_papadopoulos_arturs": {
+"w": 0.79
+},
+"t_papadopoulos_hiroshi": {
+"w": 0.59
+},
+"t_papadopoulos_marketa": {
+"w": 0.35
+},
+"t_papadopoulos_priya": {
+"w": 0.45
+},
+"t_papadopoulos_sanne": {
+"w": 0.59
+},
+"t_papadopoulos_santiago": {
+"w": 0.47
+},
+"t_papadopoulos_tesfaye": {
+"w": 0.49,
+"c": "bag"
+},
+"t_papadopoulos_thibault": {
+"w": 0.6
+},
+"t_papadopoulos_zinaida": {
+"w": 0.54,
+"c": "cane"
+},
+"t_papadopoulos_zsofia": {
+"w": 0.71
+},
+"t_park_kaveh": {
+"w": 0.53
+},
+"t_park_maarten": {
+"w": 0.7
+},
+"t_patel_lars": {
+"w": 0.54
+},
+"t_patel_sachiko": {
+"w": 0.39
+},
+"t_patel_ximena": {
+"w": 0.61
+},
+"t_pemberton_dariush": {
+"w": 0.5,
+"c": "cane"
+},
+"t_pemberton_zhanar": {
+"w": 0.55,
+"c": "bag"
+},
+"t_pereira_arturs": {
+"w": 0.61,
+"c": "bag"
+},
+"t_pereira_inigo": {
+"w": 0.56
+},
+"t_pereira_nils": {
+"w": 0.75
+},
+"t_pereira_sanne": {
+"w": 0.64
+},
+"t_peretz_eero": {
+"w": 0.47
+},
+"t_petrauskaite_ruta": {
+"w": 0.44
+},
+"t_petrauskas_femke": {
+"w": 0.41
+},
+"t_petrauskas_guadalupe": {
+"w": 0.64
+},
+"t_petrauskas_klaus": {
+"w": 0.57
+},
+"t_petrauskas_pyotr": {
+"w": 0.55
+},
+"t_petrosyan_ingrid": {
+"w": 0.46
+},
+"t_petrosyan_parisa": {
+"w": 0.42
+},
+"t_pham_solveig": {
+"w": 0.34
+},
+"t_pham_tiit": {
+"w": 0.63
+},
+"t_prochazka_aigerim": {
+"w": 0.45
+},
+"t_prochazka_brandon": {
+"w": 0.58
+},
+"t_prochazka_tatiana": {
+"w": 0.35
+},
+"t_prochazka_yumiko": {
+"w": 0.51
+},
+"t_rahimi_almaz": {
+"w": 0.59
+},
+"t_rahimi_giuseppe": {
+"w": 0.84,
+"c": "bag"
+},
+"t_rahimi_madison": {
+"w": 0.62
+},
+"t_rahimi_santiago": {
+"w": 0.34
+},
+"t_rahimi_xiaoming": {
+"w": 0.49
+},
+"t_ramirez_nigel": {
+"w": 0.36
+},
+"t_ramirez_shira": {
+"w": 0.4
+},
+"t_ramirez_soren": {
+"w": 0.38
+},
+"t_reddy_ama": {
+"w": 0.35
+},
+"t_reddy_ruta": {
+"w": 0.52
+},
+"t_reddy_zinaida": {
+"w": 0.48
+},
+"t_reyes_aiko": {
+"w": 0.66
+},
+"t_reyes_almaz": {
+"w": 0.65
+},
+"t_reyes_mehmet": {
+"w": 0.68
+},
+"t_reyes_thao": {
+"w": 0.53
+},
+"t_romano_aino": {
+"w": 0.54
+},
+"t_romano_akosua": {
+"w": 0.53,
+"c": "bag"
+},
+"t_romano_brandon": {
+"w": 0.56
+},
+"t_romano_duc": {
+"w": 0.45
+},
+"t_romano_folake": {
+"w": 0.45
+},
+"t_romano_kenji": {
+"w": 0.32
+},
+"t_romano_minh": {
+"w": 0.43
+},
+"t_romano_olga": {
+"w": 0.66
+},
+"t_romano_reka": {
+"w": 0.3
+},
+"t_romano_tamar": {
+"w": 0.44
+},
+"t_romano_tatiana": {
+"w": 0.64
+},
+"t_romano_tesfaye": {
+"w": 0.35
+},
+"t_romano_tiago": {
+"w": 0.43
+},
+"t_romano_vytautas": {
+"w": 0.57
+},
+"t_romano_yanka": {
+"w": 0.51
+},
+"t_romero_chinedu": {
+"w": 0.62
+},
+"t_romero_yerlan": {
+"w": 0.41
+},
+"t_romero_zinaida": {
+"w": 0.47
+},
+"t_rossi_ama": {
+"w": 0.35
+},
+"t_rossi_egle": {
+"w": 0.79
+},
+"t_rossi_levan": {
+"w": 0.36
+},
+"t_rossi_marketa": {
+"w": 0.73
+},
+"t_rossi_valentina": {
+"w": 0.43,
+"c": "bag"
+},
+"t_rousseau_astrid": {
+"w": 0.55
+},
+"t_rousseau_eitan": {
+"w": 0.55
+},
+"t_rousseau_hiroshi": {
+"w": 0.69
+},
+"t_rousseau_kofi": {
+"w": 0.57
+},
+"t_rousseau_mads": {
+"w": 0.43
+},
+"t_rousseau_seoyeon": {
+"w": 0.66
+},
+"t_saar_nigel": {
+"w": 0.59
+},
+"t_saar_noam": {
+"w": 0.63
+},
+"t_saar_oksana": {
+"w": 0.55
+},
+"t_saar_yumiko": {
+"w": 0.7
+},
+"t_santos_maarten": {
+"w": 0.35,
+"c": "bag"
+},
+"t_sargsyan_eleni": {
+"w": 0.64
+},
+"t_sargsyan_elif": {
+"w": 0.68
+},
+"t_sargsyan_tiago": {
+"w": 0.67
+},
+"t_sargsyan_tomohiko": {
+"w": 0.57
+},
+"t_sato_aram": {
+"w": 0.58
+},
+"t_sato_etienne": {
+"w": 0.38
+},
+"t_sato_ingrid": {
+"w": 0.44
+},
+"t_sato_mehmet": {
+"w": 0.4
+},
+"t_savitsky_agustina": {
+"w": 0.54
+},
+"t_savitsky_eoin": {
+"w": 0.4
+},
+"t_savitsky_etienne": {
+"w": 0.46
+},
+"t_savitsky_shirin": {
+"w": 0.54
+},
+"t_sazonov_nikolai": {
+"w": 0.56,
+"c": "cane"
+},
+"t_schneider_astrid": {
+"w": 0.46
+},
+"t_schneider_gennady": {
+"w": 0.56
+},
+"t_schneider_haoran": {
+"w": 0.56
+},
+"t_schneider_ingrid": {
+"w": 0.55
+},
+"t_schneider_priya": {
+"w": 0.62
+},
+"t_schneider_santiago": {
+"w": 0.82
+},
+"t_seitkali_ales": {
+"w": 0.63
+},
+"t_seitkali_chiara": {
+"w": 0.44
+},
+"t_seitkali_joao": {
+"w": 0.53
+},
+"t_seitkali_tesfaye": {
+"w": 0.53
+},
+"t_sharma_despina": {
+"w": 0.61
+},
+"t_sharma_femke": {
+"w": 0.71,
+"c": "cane"
+},
+"t_sharma_ruta": {
+"w": 0.43
+},
+"t_sharma_solveig": {
+"w": 0.66
+},
+"t_sharma_zsofia": {
+"w": 0.63
+},
+"t_shevchuk_etienne": {
+"w": 0.65
+},
+"t_shevchuk_jiri": {
+"w": 0.46
+},
+"t_smith_yasmin": {
+"w": 0.51
+},
+"t_sokolov_beatriz": {
+"w": 0.84
+},
+"t_sokolov_ilya": {
+"w": 0.51
+},
+"t_sokolov_kwame": {
+"w": 0.44
+},
+"t_sokolov_lihua": {
+"w": 0.84
+},
+"t_sokolov_sanne": {
+"w": 0.75
+},
+"t_sokolov_yanka": {
+"w": 0.66
+},
+"t_solberg_aigerim": {
+"w": 0.52,
+"c": "bag"
+},
+"t_solberg_ingvild": {
+"w": 0.54
+},
+"t_solberg_kofi": {
+"w": 0.5
+},
+"t_solberg_liis": {
+"w": 0.58
+},
+"t_sorokin_gennady": {
+"w": 0.35
+},
+"t_sorokin_lilit": {
+"w": 0.45
+},
+"t_sousa_emiliano": {
+"w": 0.51
+},
+"t_sousa_freja": {
+"w": 0.54
+},
+"t_sousa_karim": {
+"w": 0.35
+},
+"t_sousa_rodel": {
+"w": 0.47
+},
+"t_sousa_tamar": {
+"w": 0.65
+},
+"t_sousa_yanka": {
+"w": 0.85,
+"c": "bag"
+},
+"t_svoboda_luana": {
+"w": 0.46
+},
+"t_svoboda_malgorzata": {
+"w": 0.41
+},
+"t_svoboda_oksana": {
+"w": 0.64
+},
+"t_szabo_laszlo": {
+"w": 0.39
+},
+"t_szabo_nigel": {
+"w": 0.38
+},
+"t_szabo_tamar": {
+"w": 0.48
+},
+"t_tadesse_aiko": {
+"w": 0.59
+},
+"t_tadesse_hamish": {
+"w": 0.41,
+"c": "bag"
+},
+"t_tadesse_valentina": {
+"w": 0.58,
+"c": "cane"
+},
+"t_takahashi_daisuke": {
+"w": 0.38
+},
+"t_takahashi_rafael": {
+"w": 0.47
+},
+"t_takahashi_reka": {
+"w": 0.3
+},
+"t_takahashi_ursula": {
+"w": 0.56
+},
+"t_tamm_boris": {
+"w": 0.61
+},
+"t_tamm_daisuke": {
+"w": 0.44
+},
+"t_tamm_egle": {
+"w": 0.55
+},
+"t_tamm_madison": {
+"w": 0.46
+},
+"t_tamm_noriko": {
+"w": 0.68
+},
+"t_tamm_sanne": {
+"w": 0.53
+},
+"t_tamm_seoyeon": {
+"w": 0.71
+},
+"t_tamm_yerlan": {
+"w": 0.45
+},
+"t_tanaka_laima": {
+"w": 0.71
+},
+"t_tanaka_mads": {
+"w": 0.63
+},
+"t_tehrani_egle": {
+"w": 0.48
+},
+"t_tehrani_giuseppe": {
+"w": 0.58
+},
+"t_tehrani_harriet": {
+"w": 0.77
+},
+"t_tehrani_kalev": {
+"w": 0.45
+},
+"t_tehrani_malgorzata": {
+"w": 0.53
+},
+"t_tehrani_omar": {
+"w": 0.35
+},
+"t_tehrani_ondrej": {
+"w": 0.68
+},
+"t_tehrani_sachiko": {
+"w": 0.53
+},
+"t_tehrani_seoyeon": {
+"w": 0.37
+},
+"t_tehrani_sigurd": {
+"w": 0.38
+},
+"t_tkachuk_dawit": {
+"w": 0.77
+},
+"t_tkachuk_kaisa": {
+"w": 0.52
+},
+"t_tkachuk_parisa": {
+"w": 0.51
+},
+"t_tkachuk_tigran": {
+"w": 0.62
+},
+"t_tolmachev_aigerim": {
+"w": 0.68
+},
+"t_tolmachev_minh": {
+"w": 0.39
+},
+"t_tolmachev_tyler": {
+"w": 0.49
+},
+"t_toth_fernanda": {
+"w": 0.48
+},
+"t_toth_minh": {
+"w": 0.38
+},
+"t_toth_tiago": {
+"w": 0.64
+},
+"t_toth_zhanar": {
+"w": 0.53
+},
+"t_tran_anahit": {
+"w": 0.49
+},
+"t_tsvetkov_egle": {
+"w": 0.62
+},
+"t_tsvetkov_padraig": {
+"w": 0.59
+},
+"t_tsvetkov_rashid": {
+"w": 0.81
+},
+"t_tsvetkov_rohan": {
+"w": 0.65
+},
+"t_tsvetkov_siobhan": {
+"w": 0.48
+},
+"t_tsvetkov_zuzana": {
+"w": 0.44
+},
+"t_tulegenov_priya": {
+"w": 0.65
+},
+"t_tulegenov_sigurd": {
+"w": 0.47
+},
+"t_villanueva_akosua": {
+"w": 0.68
+},
+"t_villanueva_arjun": {
+"w": 0.47
+},
+"t_villanueva_astrid": {
+"w": 0.48
+},
+"t_villanueva_jihoon": {
+"w": 0.71
+},
+"t_villanueva_nurlan": {
+"w": 0.35
+},
+"t_villanueva_zsofia": {
+"w": 0.55
+},
+"t_vinogradov_aiko": {
+"w": 0.31
+},
+"t_vinogradov_alesya": {
+"w": 0.41
+},
+"t_vinogradov_almaz": {
+"w": 0.62
+},
+"t_vinogradov_lars": {
+"w": 0.56
+},
+"t_vinogradov_malgorzata": {
+"w": 0.57,
+"c": "bag"
+},
+"t_vinogradov_milagros": {
+"w": 0.61
+},
+"t_vinogradov_nigel": {
+"w": 0.55
+},
+"t_vinogradov_rohan": {
+"w": 0.47
+},
+"t_vinogradov_ruta": {
+"w": 0.6
+},
+"t_virtanen_aino": {
+"w": 0.49
+},
+"t_virtanen_akosua": {
+"w": 0.58
+},
+"t_virtanen_joao": {
+"w": 0.4
+},
+"t_virtanen_ursula": {
+"w": 0.53
+},
+"t_virtanen_xiaoming": {
+"w": 0.53
+},
+"t_virtanen_yanka": {
+"w": 0.65
+},
+"t_virtanen_yannis": {
+"w": 0.48
+},
+"t_visser_kaveh": {
+"w": 0.85
+},
+"t_walker_eero": {
+"w": 0.51
+},
+"t_walker_eleni": {
+"w": 0.53
+},
+"t_walker_lihua": {
+"w": 0.53
+},
+"t_walker_noriko": {
+"w": 0.66
+},
+"t_wang_krzysztof": {
+"w": 0.54
+},
+"t_watanabe_alejandro": {
+"w": 0.42
+},
+"t_watanabe_kenji": {
+"w": 0.59
+},
+"t_watanabe_minjun": {
+"w": 0.56
+},
+"t_watanabe_omar": {
+"w": 0.48
+},
+"t_watanabe_ursula": {
+"w": 0.58
+},
+"t_watanabe_yerlan": {
+"w": 0.38
+},
+"t_wisniewski_ananya": {
+"w": 0.71,
+"c": "bag"
+},
+"t_wisniewski_jihoon": {
+"w": 0.35
+},
+"t_yanushkevich_alejandro": {
+"w": 0.49
+},
+"t_yanushkevich_etienne": {
+"w": 0.64
+},
+"t_yanushkevich_ingrid": {
+"w": 0.52
+},
+"t_yanushkevich_parisa": {
+"w": 0.51
+},
+"t_yanushkevich_rafael": {
+"w": 0.42
+},
+"t_yanushkevich_yumiko": {
+"w": 0.32
+},
+"t_yavorsky_almaz": {
+"w": 0.56
+},
+"t_yavorsky_ama": {
+"w": 0.53
+},
+"t_yavorsky_bohdan": {
+"w": 0.57
+},
+"t_yavorsky_elif": {
+"w": 0.54
+},
+"t_yavorsky_giorgi": {
+"w": 0.58
+},
+"t_yavorsky_karim": {
+"w": 0.63
+},
+"t_yavorsky_rashid": {
+"w": 0.69
+},
+"t_yavorsky_tamar": {
+"w": 0.45
+},
+"t_yavorsky_tomohiko": {
+"w": 0.35
+},
+"t_yilmaz_almaz": {
+"w": 0.42
+},
+"t_yilmaz_etienne": {
+"w": 0.63
+},
+"t_yilmaz_harriet": {
+"w": 0.59
+},
+"t_yilmaz_mads": {
+"w": 0.52
+},
+"t_yilmaz_mehmet": {
+"w": 0.58
+},
+"t_yilmaz_mette": {
+"w": 0.55
+},
+"t_yilmaz_zeynep": {
+"w": 0.62
+},
+"t_zaitsev_aiko": {
+"w": 0.64
+},
+"t_zaitsev_duc": {
+"w": 0.51
+},
+"t_zaitsev_haruki": {
+"w": 0.78
+},
+"t_zaitsev_laima": {
+"w": 0.56
+},
+"t_zaitsev_lilit": {
+"w": 0.56,
+"c": "bag"
+},
+"t_zaitsev_malgorzata": {
+"w": 0.47
+},
+"t_zaitsev_omar": {
+"w": 0.66,
+"c": "bag"
+},
+"t_zaitsev_tiago": {
+"w": 0.43
+},
+"t_zhaksybekov_almaz": {
+"w": 0.63
+},
+"t_zhaksybekov_arjun": {
+"w": 0.7
+},
+"t_zhaksybekov_fernanda": {
+"w": 0.42
+},
+"t_zhaksybekov_francesca": {
+"w": 0.54
+},
+"t_zhaksybekov_joao": {
+"w": 0.59
+},
+"t_zhaksybekov_joost": {
+"w": 0.38
+},
+"t_zhaksybekov_madison": {
+"w": 0.41
+},
+"t_zhaksybekov_nino": {
+"w": 0.79
+},
+"t_zhang_aigerim": {
+"w": 0.5
+},
+"t_zhang_arjun": {
+"w": 0.58
+},
+"t_zhang_dawit": {
+"w": 0.49
+},
+"t_zhang_kaisa": {
+"w": 0.77
+},
+"t_zhang_madison": {
+"w": 0.6
+},
+"t_zhang_noriko": {
+"w": 0.76
+},
+"t_zhang_nour": {
+"w": 0.53
+},
+"t_zhang_oksana": {
+"w": 0.82
+},
+"t_zhang_santiago": {
+"w": 0.57
+},
+"t_zhang_sigurd": {
+"w": 0.62
+},
+"t_zhang_tiago": {
+"w": 0.69,
+"c": "bag"
+},
+"t_zhou_brandon": {
+"w": 0.3
+},
+"t_zhou_eoin": {
+"w": 0.58
+},
+"t_zhou_greta": {
+"w": 0.55
+},
+"t_zhou_lihua": {
+"w": 0.4
+},
+"t_zhou_lilit": {
+"w": 0.39
+},
+"t_zhou_marketa": {
+"w": 0.34
+},
+"t_zhou_milagros": {
+"w": 0.49
+},
+"t_zhou_tamar": {
+"w": 0.6
+},
+"t_zhou_tigran": {
+"w": 0.84
+},
+"t_zhou_tomohiko": {
+"w": 0.42
+},
+"t_zhou_tunde": {
+"w": 0.34
+},
+"t_zhuravlev_bence": {
+"w": 0.65
+},
+"t_zhuravlev_giuseppe": {
+"w": 0.65
+},
+"t_zhuravlev_ngozi": {
+"w": 0.63
+},
+"t_zhuravlev_oksana": {
+"w": 0.61
+},
+"t_zielinski_carmen": {
+"w": 0.71
+},
+"t_zielinski_ines": {
+"w": 0.77
+},
+"t_zielinski_solveig": {
+"w": 0.54
+},
+"t_zimmermann_alejandro": {
+"w": 0.55
+},
+"t_zimmermann_etienne": {
+"w": 0.55
+},
+"t_zimmermann_imogen": {
+"w": 0.38
+},
+"t_zimmermann_isla": {
+"w": 0.41
+},
+"t_zimmermann_levan": {
+"w": 0.52
+},
+"t_zimmermann_oksana": {
+"w": 0.49
+},
+"vetrov_gordey": {
+"w": 0.46
+}
+}
+}

@@ -1,5 +1,5 @@
 {
- "_doc": "Which clip comes from where (blender/humans/retarget_clips.py). target: the body the clips are baked on, whose SK_<Name> is every A_Human_* clip's retarget source. Sources: Quaternius Universal Animation Library 1 and 2 (CC0, fetched by blender/humans/fetch_clips.sh into Saved/ClipSources) our own older clips (life_anims.py) the side-sleeping set (sleep_clips.py) the computer loops (sit_pc.py) the run (run_clip.py) and the yacht school's (sail_clips.py), all posed on the target body. pelvis: scale (standing), seat (the house chair), abs (the bed layout as baked). stance: the standing idles' feet re-planted [across, along] m apart (UAL stands in a wide lunge). hands [left, right]: each hand's shape for the whole clip (retarget_clips.HAND_SHAPES: relax, book, pinch, phone, grip), the donor's fingers dropped (UAL's idles clench crumpled fists, the old clips bend fingers backward). arms_out: deg the arms swing out from the body (the idles hang the hands into the thighs). loop_blend: seconds at a loop's end eased onto its first frame (a loop that doesn't come back to its start). floor: each foot's lowest point put on the floor by leg IK (seated feet hovered 1.5-2 cm, the re-planted idles sank 2.4 cm). knee_min: deg a re-planted standing leg's knee stays bent at least (stance: the feet go down onto the floor with the body, instead of the floor pass bending the knees). clear cm: the forearms and hands pushed out of the torso/thighs of the bake body and of every fit_bodies body played as the game plays the clip (shared clips: the widest cast and townsfolk; git-ignored glbs in Saved/ClipBodies, a missing one is skipped). knee_keep: the share of the clip's own knee bend past knee_min kept (Idle_Loop's 'ready' crouch). fit false: clear on the bake body only (seated hands on the lap, folded arms and the phone's free arm meant to touch the body: cleared of the heavy fit bodies, every slim body's hands hovered 6-10 cm off it).",
+ "_doc": "Which clip comes from where (blender/humans/retarget_clips.py). target: the body the clips are baked on, whose SK_<Name> is every A_Human_* clip's retarget source. Sources: Quaternius Universal Animation Library 1 and 2 (CC0, fetched by blender/humans/fetch_clips.sh into Saved/ClipSources) our own older clips (life_anims.py) the side-sleeping set (sleep_clips.py) the computer loops (sit_pc.py) the run (run_clip.py), the townsfolk's walks (gait_clips.py), the calm standing idles (calm_idles.py), the conversation clips (talk_clips.py), the folded arms (stand_holds.py, source hold: replaces UAL's FoldArms; Fold_Arms_Heavy for heavy builds), the seated idles (sit_idles.py: Sit_Kid's feet swing off the floor, so no floor pass and audit_clips waives its floor check; Sit_Cross's top foot stays up) and the yacht school's (sail_clips.py), all posed on the target body. pelvis: scale (standing), seat (the house chair), abs (the bed layout as baked). stance: the standing idles' feet re-planted [across, along] m apart (UAL stands in a wide lunge). hands [left, right]: each hand's shape for the whole clip (retarget_clips.HAND_SHAPES: relax, book, pinch, phone, grip), the donor's fingers dropped (UAL's idles clench crumpled fists, the old clips bend fingers backward). arms_out: deg the arms swing out from the body (the idles hang the hands into the thighs). loop_blend: seconds at a loop's end eased onto its first frame (a loop that doesn't come back to its start). floor: each foot's lowest point put on the floor by leg IK (seated feet hovered 1.5-2 cm, the re-planted idles sank 2.4 cm). knee_min: deg a re-planted standing leg's knee stays bent at least (stance: the feet go down onto the floor with the body, instead of the floor pass bending the knees). clear cm: the forearms and hands pushed out of the torso/thighs of the bake body and of every fit_bodies body played as the game plays the clip (shared clips: the widest cast and townsfolk; git-ignored glbs in Saved/ClipBodies, a missing one is skipped). knee_keep: the share of the clip's own knee bend past knee_min kept (Idle_Loop's 'ready' crouch). fit false: clear on the bake body only (seated hands on the lap, folded arms and the phone's free arm meant to touch the body: cleared of the heavy fit bodies, every slim body's hands hovered 6-10 cm off it). belt: a walking clip's own speed (m/s at rate 1, at the bake body's size) for audit_clips.py; the clip is posed for it, so no stride scale.",
  "target": "blender/characters/guy_a/export/human_guy_a.glb",
  "fit_bodies": [
   "Saved/ClipBodies/guseva_valentina.glb",
@@ -37,6 +37,26 @@
   },
   "sail": {
    "file": "Saved/ClipSources/sail_clips.glb",
+   "ref": "rest"
+  },
+  "gait": {
+   "file": "Saved/ClipSources/gaits.glb",
+   "ref": "rest"
+  },
+  "calm": {
+   "file": "Saved/ClipSources/calm.glb",
+   "ref": "rest"
+  },
+  "sit": {
+   "file": "Saved/ClipSources/sit_idles.glb",
+   "ref": "rest"
+  },
+  "talk": {
+   "file": "Saved/ClipSources/talk_clips.glb",
+   "ref": "rest"
+  },
+  "hold": {
+   "file": "Saved/ClipSources/stand_holds.glb",
    "ref": "rest"
   }
  },
@@ -209,6 +229,20 @@
    "knee_keep": 0.35,
    "fit": false
   },
+  "Fold_Arms": {
+   "source": "hold",
+   "action": "Hold_Fold_Arms",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Fold_Arms_Heavy": {
+   "source": "hold",
+   "action": "Hold_Fold_Arms_Heavy",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
   "Phone": {
    "source": "ual2",
    "action": "Idle_TalkingPhone_Loop",
@@ -313,6 +347,109 @@
    "source": "run",
    "action": "Run_Run",
    "walk": true,
+   "clear": 1.0
+  },
+  "Walk_Child": {
+   "source": "gait",
+   "action": "Gait_Walk_Child",
+   "walk": true,
+   "belt": 1.5,
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "clear": 1.0
+  },
+  "Walk_Old": {
+   "source": "gait",
+   "action": "Gait_Walk_Old",
+   "walk": true,
+   "belt": 0.7,
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "clear": 1.0
+  },
+  "Walk_Heavy": {
+   "source": "gait",
+   "action": "Gait_Walk_Heavy",
+   "walk": true,
+   "belt": 0.85,
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "clear": 1.0
+  },
+  "Walk_Hurry": {
+   "source": "gait",
+   "action": "Gait_Walk_Hurry",
+   "walk": true,
+   "belt": 1.45,
+   "hands": [
+    "grip",
+    "grip"
+   ],
+   "clear": 1.0
+  },
+  "Walk_Pockets": {
+   "source": "gait",
+   "action": "Gait_Walk_Pockets",
+   "walk": true,
+   "belt": 0.85,
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "clear": 2.0,
+   "fit": false
+  },
+  "Walk_Pockets_Heavy": {
+   "source": "gait",
+   "action": "Gait_Walk_Pockets_Heavy",
+   "walk": true,
+   "belt": 0.85,
+   "hands": [
+    "relax",
+    "relax"
+   ],
+   "clear": 2.0,
+   "fit": false
+  },
+  "Walk_Back": {
+   "source": "gait",
+   "action": "Gait_Walk_Back",
+   "walk": true,
+   "belt": 0.75,
+   "hands": [
+    "grip",
+    "relax"
+   ],
+   "clear": 2.0,
+   "fit": false
+  },
+  "Walk_Back_Heavy": {
+   "source": "gait",
+   "action": "Gait_Walk_Back_Heavy",
+   "walk": true,
+   "belt": 0.75,
+   "hands": [
+    "grip",
+    "relax"
+   ],
+   "clear": 2.0,
+   "fit": false
+  },
+  "Walk_Bag": {
+   "source": "gait",
+   "action": "Gait_Walk_Bag",
+   "walk": true,
+   "belt": 0.9,
+   "hands": [
+    "relax",
+    "grip"
+   ],
    "clear": 1.0
   },
   "Push": {
@@ -576,6 +713,209 @@
    "source": "sail",
    "action": "S_Sail_Cheer",
    "pelvis": "abs"
+  },
+  "Idle_Shift": {
+   "source": "calm",
+   "action": "Calm_Idle_Shift",
+   "floor": true,
+   "clear": 1.5
+  },
+  "Idle_Look": {
+   "source": "calm",
+   "action": "Calm_Idle_Look",
+   "floor": true,
+   "clear": 1.5
+  },
+  "Idle_Cold": {
+   "source": "calm",
+   "action": "Calm_Idle_Cold",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Idle_Cold_Heavy": {
+   "source": "calm",
+   "action": "Calm_Idle_Cold_Heavy",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Idle_Back": {
+   "source": "calm",
+   "action": "Calm_Idle_Back",
+   "floor": true,
+   "clear": 3.0,
+   "fit": false
+  },
+  "Idle_Back_Heavy": {
+   "source": "calm",
+   "action": "Calm_Idle_Back_Heavy",
+   "floor": true,
+   "clear": 3.0,
+   "fit": false
+  },
+  "Sit_Upright": {
+   "source": "sit",
+   "action": "Seat_Sit_Upright",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Sit_Upright_Heavy": {
+   "source": "sit",
+   "action": "Seat_Sit_Upright_Heavy",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Sit_Lean": {
+   "source": "sit",
+   "action": "Seat_Sit_Lean",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Sit_Lean_Heavy": {
+   "source": "sit",
+   "action": "Seat_Sit_Lean_Heavy",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Sit_Forward": {
+   "source": "sit",
+   "action": "Seat_Sit_Forward",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Sit_Forward_Heavy": {
+   "source": "sit",
+   "action": "Seat_Sit_Forward_Heavy",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Sit_Cross": {
+   "source": "sit",
+   "action": "Seat_Sit_Cross",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Sit_Cross_Heavy": {
+   "source": "sit",
+   "action": "Seat_Sit_Cross_Heavy",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Sit_Prim": {
+   "source": "sit",
+   "action": "Seat_Sit_Prim",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Sit_Prim_Heavy": {
+   "source": "sit",
+   "action": "Seat_Sit_Prim_Heavy",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Sit_Prim_Old": {
+   "source": "sit",
+   "action": "Seat_Sit_Prim_Old",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Sit_Kid": {
+   "source": "sit",
+   "action": "Seat_Sit_Kid",
+   "pelvis": "abs",
+   "clear": 2.5,
+   "fit": false
+  },
+  "Talk_Calm": {
+   "source": "talk",
+   "action": "Talk_Talk_Calm",
+   "floor": true,
+   "clear": 2.0
+  },
+  "Talk_Lively": {
+   "source": "talk",
+   "action": "Talk_Talk_Lively",
+   "floor": true,
+   "clear": 2.0
+  },
+  "Talk_Explain": {
+   "source": "talk",
+   "action": "Talk_Talk_Explain",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Talk_Explain_Heavy": {
+   "source": "talk",
+   "action": "Talk_Talk_Explain_Heavy",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Listen_Clasp": {
+   "source": "talk",
+   "action": "Talk_Listen_Clasp",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Listen_Clasp_Heavy": {
+   "source": "talk",
+   "action": "Talk_Listen_Clasp_Heavy",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Listen_Hip": {
+   "source": "talk",
+   "action": "Talk_Listen_Hip",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Listen_Hip_Heavy": {
+   "source": "talk",
+   "action": "Talk_Listen_Hip_Heavy",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Listen_Chin": {
+   "source": "talk",
+   "action": "Talk_Listen_Chin",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Listen_Chin_Heavy": {
+   "source": "talk",
+   "action": "Talk_Listen_Chin_Heavy",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
   }
  }
 }
