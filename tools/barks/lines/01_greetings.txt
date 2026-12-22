@@ -54,6 +54,8 @@ age = adult
 hours = 17-22
 months = 10-3
 say town.greet_evening_dark.1 | Здравствуй. Темнеть стало рано. | Hello. It gets dark early now. | こんばんは。暗くなるのが早くなったね。
+say town.greet_evening_dark.2 | Добрый вечер. Под фонарями иди, там светлее. | Good evening. Keep under the street lamps, it's lighter there. | こんばんは。街灯の下を歩きな、明るいから。
+say town.greet_evening_dark.3 | Вечер добрый. Ещё не поздно, а уже ночь. Время года такое. | Evening. It's hardly late and it's night already. That's the season for you. | こんばんは。まだ早いのにもう夜。そういう季節だね。
 
 [greet_night]
 to = hero
@@ -72,6 +74,9 @@ met = new
 hours = 9-20
 say town.greet_new_day.1 | Здравствуй. Новое лицо! Ты к кому приехал? | Hello. A new face! Who've you come to stay with? | こんにちは。見ない顔だね！だれのところに来たの？
 say town.greet_new_day.2 | Добрый день. Ты ведь не местный? Я тут всех знаю. | Good afternoon. You're not from here, are you? I know everyone here. | こんにちは。この辺の子じゃないよね？ここの人はみんな知ってるんだ。
+say town.greet_new_day.3 | Здравствуй. Ты, наверное, тот мальчик из клуба? Наслышаны. | Hello. You must be the boy from the club? We've heard about you. | こんにちは。クラブに来た子だね？うわさは聞いてるよ。
+say town.greet_new_day.4 | Добрый день! Заблудишься — спрашивай, тут все подскажут. | Good afternoon! If you get lost, just ask. Everyone here will help. | こんにちは！迷ったら聞いてね、みんな教えてくれるから。
+say town.greet_new_day.5 | Здравствуй. Нравится у нас? Погоди, ещё не то увидишь. | Hello. Like it here? Wait, you haven't seen anything yet. | こんにちは。この町、気に入った？まだまだこれからだよ。
 
 [greet_rain]
 to = hero
@@ -97,6 +102,8 @@ hours = 6-20
 weather = cold
 say town.greet_cold.1 | Здравствуй! Мороз-то какой — щёки у тебя красные. | Hello! What a frost, your cheeks are bright red. | こんにちは！寒いねえ、ほっぺが真っ赤だよ。
 say town.greet_cold.2 | Привет. Шапку надень, уши отморозишь. | Hi. Put a hat on or your ears will freeze. | やあ。帽子かぶりな、耳が凍るよ。
+say town.greet_cold.3 | Здравствуй! Беги, беги, на ходу теплее. | Hello! Keep moving, it's warmer on the go. | こんにちは！走りな、動いてるほうがあったかいよ。
+say town.greet_cold.4 | Привет! Нос красный — как у снегиря. | Hi! Your nose is red as a bullfinch. | やあ！鼻がウソの胸みたいに真っ赤だ。
 
 [greet_fog]
 to = hero

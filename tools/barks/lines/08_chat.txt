@@ -94,6 +94,10 @@ talk
 - town.chat_hero3.2 | Кто? | Who? | だれが？
 - town.chat_hero3.3 | Тот, новенький. | The new boy. | あの新しい子。
 - town.chat_hero3.4 | А, здравствуй-здравствуй! | Oh, hello, hello! | あら、こんにちは！
+talk
+- town.chat_hero6.1 | Тот мальчик с биноклем опять тут. | That boy with the binoculars is here again. | あの双眼鏡の子、またいるよ。
+- town.chat_hero6.2 | Птиц смотрит. В его годы все птиц смотрят. | Watching birds. Everyone watches birds at his age. | 鳥を見てるのさ。あの年ごろはみんな鳥を見る。
+- town.chat_hero6.3 | Не все. Кто-то и на моряков засматривается. | Not everyone. Some of us had eyes for the sailors. | みんなじゃないよ。船乗りに見とれる子もいる。
 
 [chat_about_hero_known]
 doing = chat gather_mingle
@@ -197,6 +201,9 @@ talk
 - town.chat28.1 | Рано темнеет. | It gets dark early. | 暗くなるのが早いね。
 - town.chat28.2 | Зато фонари дольше горят. | But the street lamps stay on longer. | そのぶん街灯が長くついてる。
 - town.chat28.3 | Ты во всём хорошее найдёшь. | You'd find something good in anything. | なんでもいいほうに考えるんだから。
+talk
+- town.chat30.1 | Снег обещали. | They've forecast snow. | 雪になるって。
+- town.chat30.2 | Обещали — значит, будет. Когда-нибудь. | If they've forecast it, it'll come. One day. | 言ってたなら降るよ。いつかはね。
 
 [chat_evening_round]
 doing = chat gather_mingle

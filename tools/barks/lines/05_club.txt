@@ -23,6 +23,10 @@ say town.gamer.15 | Кто мне мышь инвертировал?! | Who inve
 say town.gamer.16 | Рекорд! Ну почти рекорд. Ну мой рекорд. | A record! Well, nearly. Well, my record. | 新記録！…ほぼ。…自己ベスト。
 say town.gamer.17 | Не смотри в мой экран, это нечестно. | Don't look at my screen, that's cheating. | 画面のぞかないで、ずるいから。
 say town.gamer.18 | Буква «W» уже стёрлась. Уважаю. | The letter's worn off the W key. Respect. | Wキーの文字が消えてる。尊敬するよ。
+say town.gamer.19 | Ещё пять минут. Нет, десять. Хорошо, до закрытия. | Five more minutes. No, ten. Fine, till closing. | あと五分。いや十分。わかった、閉店まで。
+say town.gamer.20 | Монитор мигнул — и мой герой пропал. Вот так и живём. | The screen flickered and my hero vanished. That's life. | 画面がちらついて、キャラが消えた。人生ってこんなもん。
+say town.gamer.21 | Кто-нибудь знает, как пройти болото? Только без подсказок. Ну, одну. | Anyone know how to get past the swamp? No hints. Well, one. | 沼の抜け方知ってる人いる？ヒントなしで。…いや、一個だけ。
+say town.gamer.22 | Звук выключите кто-нибудь, у меня там чайки. Ой, это настоящие. | Someone turn the sound down, I've got gulls in my game. Oh, those are real ones. | だれか音消して、ゲームのカモメがうるさい。…あ、本物だ。
 
 [gamer_rain]
 doing = play_club
@@ -73,6 +77,7 @@ doing = play_club
 age = adult elder
 say town.gamer_adult.1 | Завтра на работу. Ну и что. | Work tomorrow. So what. | 明日は仕事。だから何だ。
 say town.gamer_adult.3 | Сын думает, я на работе. А я тут, тренируюсь его обыгрывать. | My son thinks I'm at work. I'm here, practising so I can beat him. | 息子は仕事中だと思ってる。実はここで、あいつに勝つ練習。
+say town.gamer_adult.4 | В моё время это называлось «автоматы». И стоило пятнадцать копеек. | In my day these were called arcade machines. And cost fifteen kopecks. | 昔はこういうのをゲーム機って言ってね。十五コペイカだった。
 
 [gamer_old]
 doing = play_club
@@ -90,6 +95,8 @@ say town.gamer_snack.1 | Автомат опять сдачу не дал. | The
 say town.gamer_snack.2 | Чипсы и «Тархун». Ужин чемпиона. | Crisps and a Tarragon. The champion's dinner. | ポテチと「タルフン」。チャンピオンの夕食。
 say town.gamer_snack.3 | Последний «Байкал» в автомате — мой! | The last Baikal in the machine is mine! | 自販機の最後の「バイカル」はもらった！
 say town.gamer_snack.4 | Крошки в клавиатуре — это навсегда. | Crumbs in the keyboard are forever. | キーボードのパンくずは、永遠に取れない。
+say town.gamer_snack.5 | Сушки по пять копеек. Лучшая еда для победы. | Bread rings at five kopecks. The best food for winning. | 五コペイカのスーシカ。勝利の食べ物。
+say town.gamer_snack.6 | Сначала чипсы, потом клавиатура. Теперь она солёная. | Crisps first, keyboard after. Now it's salty. | ポテチの手でさわったから、キーボードがしょっぱい。
 
 [gamer_talk]
 doing = play_club

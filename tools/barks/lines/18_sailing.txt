@@ -36,6 +36,8 @@ say town.sail_watch_promenade.5 | Эти «Оптимисты» как ванн�
 say town.sail_watch_promenade.6 | Вон тот, с красной полосой, — это мальчишка из нашего двора. Гордость двора. | That one with the red stripe is the boy from our block. The pride of the yard. | 赤いすじの船、うちの団地の子だよ。中庭の自慢さ。
 say town.sail_watch_promenade.7 | Каждый день смотрю — и каждый день будто в первый раз. | I watch every day, and every day it's like the first time. | 毎日見てるのに、毎回はじめてみたい。
 say town.sail_watch_promenade.8 | Если долго смотреть на паруса, начинаешь качаться сам. | Watch the sails long enough and you start swaying yourself. | 帆をずっと見てると、こっちまで揺れてくる。
+say town.sail_watch_promenade.9 | Ну давай, давай, на ветер! Эх, не слышит. | Come on, come on, into the wind! Oh, can't hear me. | ほら、がんばれ、風上へ！…ああ、聞こえないか。
+say town.sail_watch_promenade.10 | Тренер в рупор кричит, а слышно только нам на берегу. | The coach is shouting through a megaphone, and only we on shore can hear it. | コーチがメガホンで叫んでるけど、聞こえてるのは岸のこっちだけ。
 
 [sail_watch_evening]
 at = promenade pier
@@ -144,6 +146,7 @@ say town.sail_winter.3 | Внук уже узлы на шнурках вяжет
 say town.sail_winter.4 | Помнишь, как летом тут белые паруса стояли? Будто сон. | Remember the white sails here in summer? Like a dream. | 夏にここに白い帆が並んでたの、覚えてる？夢みたい。
 say town.sail_winter.5 | Зимой и лодкам море снится. | In winter even the boats dream of the sea. | 冬は船も海の夢を見る。
 say town.sail_winter.6 | Весной снова краска, канаты, паруса. Считаю дни. | Come spring it's paint, ropes and sails again. I'm counting the days. | 春になればまたペンキ、ロープ、帆。指折り数えてる。
+say town.sail_winter.7 | Мачты в эллинге стоят, как ёлки на складе. Ждут. | The masts in the boathouse stand like fir trees in a yard. Waiting. | 艇庫のマストが倉庫のモミの木みたいに並んでる。待ってるんだ。
 
 [sail_spring]
 months = 4

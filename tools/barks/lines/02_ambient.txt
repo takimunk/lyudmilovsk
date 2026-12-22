@@ -15,6 +15,10 @@ say town.stroll.7 | Пройдусь до фонтана, а там видно �
 say town.stroll.8 | Каждый раз новой дорогой, а прихожу всё равно к морю. | A new way every time, and I still end up at the sea. | 毎回ちがう道を行くのに、結局海に出ちゃう。
 say town.stroll.9 | Вон тот дом с часами — самый красивый в городе. Не спорь. | That house with the clock is the prettiest in town. Don't argue. | あの時計のある建物が町でいちばんきれい。異論は認めない。
 say town.stroll.10 | Пешком лучше, чем на канатке. Всё успеваешь разглядеть. | Walking beats the cable car. You get to look at everything. | ロープウェイより歩きがいい。全部ゆっくり見られるから。
+say town.stroll.11 | Иду и считаю чаек. Сорок три. Или одну и ту же сорок три раза. | I'm counting gulls as I go. Forty-three. Or the same one forty-three times. | 歩きながらカモメを数えてる。四十三羽。それとも同じのを四十三回？
+say town.stroll.12 | Тут каждая лестница куда-нибудь да приводит. | Every stairway here leads somewhere. | ここの階段は、どれもどこかへ通じてる。
+say town.stroll.13 | Вот это я понимаю — воздух. В городе такого нет. | Now this is what I call air. You don't get that in the city. | これこそ空気ってもんだ。都会にはない。
+say town.stroll.14 | Обойду квартал. Потом ещё один. Ноги сами знают. | I'll go round the block. Then another. My feet know the way. | 一区画まわろう。それからもう一つ。足が勝手に覚えてる。
 
 [stroll_morning]
 doing = stroll walk
@@ -43,6 +47,8 @@ weight = 0.6
 say town.stroll_winter.1 | Зимой море другое. Тяжёлое, серое, а всё равно красиво. | The sea's different in winter. Heavy and grey, and lovely all the same. | 冬の海は別物だ。重くて灰色で、それでもきれい。
 say town.stroll_winter.2 | Зимой на набережной только самые упрямые. Мы, значит. | In winter only the stubborn come out on the promenade. That's us, then. | 冬の遊歩道には、がんこ者しかいない。つまり、わたしたち。
 say town.stroll_winter.3 | Дни короткие — гулять надо успевать, пока светло. | The days are short. You have to fit your walk in while it's light. | 日が短い。明るいうちに歩いておかないと。
+say town.stroll_winter.4 | Под ногами хрустит. Самый зимний звук. | Crunching underfoot. The most wintry sound there is. | 足もとがさくさく鳴る。いちばん冬らしい音。
+say town.stroll_winter.5 | Набережная зимой — как пустой зал после концерта. | The promenade in winter is like an empty hall after a concert. | 冬の遊歩道は、コンサートが終わったあとのホールみたい。
 
 [stroll_spring]
 doing = stroll walk
@@ -60,6 +66,8 @@ weight = 0.6
 say town.stroll_summer.1 | Летом тут полгорода приезжих. Слышишь, сколько языков? | Half the town's visitors in summer. Hear all the languages? | 夏は町の半分が観光客。いろんな言葉が聞こえるでしょ。
 say town.stroll_summer.2 | Песок в ботинках с июня по август. Это и есть лето. | Sand in your shoes from June to August. That's summer for you. | 六月から八月まで靴の中に砂。それが夏ってもんだ。
 say town.stroll_summer.3 | Ночи почти не темнеют. Хоть до утра гуляй. | The nights hardly get dark. You could walk till morning. | 夜がほとんど暗くならない。朝まで歩けそう。
+say town.stroll_summer.4 | Мороженое тает быстрее, чем ешь. Летняя гонка. | The ice cream melts faster than you can eat it. Summer's race. | アイスが食べるより早くとける。夏の競争だ。
+say town.stroll_summer.5 | Вечером тут не протолкнуться, а сейчас ещё можно. | Come evening you can't move here. Now you still can. | 夕方は身動きとれないけど、今ならまだ歩ける。
 
 [stroll_autumn]
 doing = stroll walk
@@ -69,6 +77,7 @@ weight = 0.6
 say town.stroll_autumn.1 | Листья на лестницах — как ковёр. Только скользко. | Leaves on the steps like a carpet. Slippery, though. | 階段に落ち葉のじゅうたん。すべるけどね。
 say town.stroll_autumn.2 | Осенью город честнее: приезжие разъехались, остались свои. | The town's more honest in autumn: the visitors have gone, only locals left. | 秋の町は正直だ。観光客が帰って、地元の人だけ。
 say town.stroll_autumn.3 | Пахнет дымом и яблоками. Где-то жгут листья. | Smells of smoke and apples. Someone's burning leaves. | 煙とりんごのにおい。どこかで落ち葉を焼いてる。
+say town.stroll_autumn.4 | Каштаны падают — только успевай уворачиваться. | The chestnuts are dropping. Mind your head. | マロニエの実が落ちてくる。よけるのに忙しい。
 
 [stroll_wind]
 doing = stroll walk
@@ -124,11 +133,14 @@ say town.sea.3 | Янтарь ищу. После шторма бывает. | I'
 say town.sea.4 | Волна сегодня ленивая. | Lazy waves today. | 今日の波はのんびりだ。
 say town.sea.5 | Вода сегодня зелёная, как бутылочное стекло. | The water's green today, like bottle glass. | 今日の水は瓶のガラスみたいな緑色。
 say town.sea.6 | На горизонте сухогруз. В Ригу, наверное. | There's a freighter on the horizon. Off to Riga, probably. | 水平線に貨物船。リガ行きかな。
+say town.sea.7 | Волна пришла, волна ушла. Можно смотреть часами. | A wave comes in, a wave goes out. You could watch it for hours. | 波が来て、波が帰る。何時間でも見ていられる。
 
 [sea_summer]
 doing = sea_air swim_look
 months = 6-8
 say town.sea_summer.1 | Вода холодная. Но я всё равно окунусь. | The water's cold. I'm going in anyway. | 水は冷たい。でもちょっと入ってくる。
+say town.sea_summer.2 | Вода — восемнадцать. Для Балтики почти горячая. | The water's eighteen degrees. Practically hot, for the Baltic. | 水温十八度。バルト海にしてはほとんどお湯だ。
+say town.sea_summer.3 | По колено зайти — и уже счастье. | In up to my knees, and I'm happy already. | 膝まで入っただけで、もう幸せ。
 
 [sea_fog]
 doing = sea_air swim_look sun_watch fish_shore
@@ -229,6 +241,8 @@ months = 6-8
 say town.pupil_summer.1 | Каникулы! Никаких будильников до сентября. | Holidays! No alarm clocks till September. | 夏休み！九月まで目覚ましなし。
 say town.pupil_summer.2 | Мама говорит, читай список на лето. А тут море. | Mum says read the summer reading list. But there's the sea. | ママは夏の課題図書を読めって。でも海が先。
 say town.pupil_summer.3 | Загар такой, что в сентябре никто не узнает. | I'm so tanned nobody will know me in September. | こんなに日焼けしたら、九月にだれも気づかないよ。
+say town.pupil_summer.4 | Весь день на море. Мама говорит, от меня уже морем пахнет. | All day at the sea. Mum says I smell of the sea by now. | 一日じゅう海。ママに、もう海のにおいがするって言われた。
+say town.pupil_summer.5 | Лето надо растягивать. Как жвачку. | You've got to make summer last. Like chewing gum. | 夏はのばさなきゃ。ガムみたいに。
 
 [pupil_weekend]
 job = pupil
@@ -316,6 +330,8 @@ say town.writer.3 | Тут у всех есть история. Надо тол�
 say town.writer.4 | Запишу. Нет, сначала посмотрю ещё раз, потом запишу. | I'll write that down. No, I'll look again first, then write it down. | メモしとこう。いや、もう一回見てからだ。
 say town.writer.5 | У каждой лавочки тут своя глава. | Every bench here has a chapter of its own. | ここのベンチには、それぞれ一章ぶんの話がある。
 say town.writer.6 | Редактор ждёт рукопись. Я жду вдохновения. Все ждут. | My editor's waiting for the manuscript. I'm waiting for inspiration. Everyone's waiting. | 編集者は原稿待ち、こっちはひらめき待ち。みんな待ってる。
+say town.writer.7 | Главный герой у меня опять ушёл к морю. Не слушается. | My main character's gone off to the sea again. Won't do as he's told. | 主人公がまた海に行っちゃった。言うことを聞かない。
+say town.writer.8 | Надо записать, как пахнет эта улица. Ничем не похоже. | I must write down how this street smells. Like nothing else. | この通りのにおいをメモしなきゃ。ほかのどこにも似てない。
 
 [writer_rain]
 job = writer
@@ -340,6 +356,7 @@ say town.artist.2 | Море не нарисуешь. Можно только п
 say town.artist.3 | Ультрамарин кончился. Придётся рисовать закат. | I'm out of ultramarine. I'll have to paint the sunset. | ウルトラマリンが切れた。夕焼けを描くしかないな。
 say town.artist.4 | Вот это цвет! Серый, а в нём всё: и зелёный, и розовый. | Now that's a colour! Grey, but there's everything in it, green and pink. | いい色だ。灰色なのに、緑も桃色も入ってる。
 say town.artist.5 | Нарисую этот дом. В третий раз. Он каждый раз другой. | I'll paint that house. Third time. It's different every time. | あの家を描こう。三回目。毎回ちがう顔をする。
+say town.artist.6 | Вот это цвет — облупленная дверь. Никакой краской так не сделаешь. | Now that's a colour: a peeling door. No paint can do that. | いい色だ。はげかけた扉。どんな絵の具でも出せない。
 
 [artist_fog]
 job = artist
@@ -385,6 +402,8 @@ say town.programmer.3 | Ноутбук остался дома. Значит, с
 say town.programmer.4 | Лучший способ найти баг — уйти от компьютера. Проверено. | Best way to find a bug: walk away from the computer. Tried and tested. | バグを見つける一番の方法は、パソコンから離れること。実証済み。
 say town.programmer.5 | Канатка ходит по расписанию точнее, чем мой код. | The cable car keeps to its timetable better than my code does. | ロープウェイのほうが、うちのコードより時間に正確だ。
 say town.programmer.6 | Работает — не трогай. Это и про людей тоже. | If it works, don't touch it. Goes for people too. | 動いてるなら触らない。人間も同じ。
+say town.programmer.7 | В голове рефакторинг. Пойду по набережной, пусть компилируется. | There's a refactor going on in my head. I'll walk the promenade and let it compile. | 頭の中でリファクタリング中。遊歩道を歩いてコンパイルさせよう。
+say town.programmer.8 | Чайки — как пользователи. Кричат, а что хотят — непонятно. | Gulls are like users. They shout, and you can't tell what they want. | カモメはユーザーみたいだ。叫ぶけど、何がほしいのかわからない。
 
 [programmer_rain]
 job = programmer
@@ -407,6 +426,7 @@ say town.fisherman.3 | Море не обманешь. Оно всё видит.
 say town.fisherman.4 | Чайки низко — к ветру. Чайки на песке — к шторму. Запоминай. | Gulls flying low, there's wind coming. Gulls on the sand, a storm. Remember that. | カモメが低く飛べば風。砂に降りれば時化だ。覚えときな。
 say town.fisherman.5 | Салака нынче мелкая. Ну, какая есть. | The herring's small this year. Well, it is what it is. | 今年のニシンは小ぶりだ。まあ、獲れるだけましさ。
 say town.fisherman.6 | Сеть чинить — это как вязать, только солёное. | Mending nets is like knitting, only salty. | 網の修理は編み物みたいなもんだ。しょっぱいけどな。
+say town.fisherman.7 | Рыба нынче хитрая. Телевизор, что ли, смотрит. | The fish are crafty these days. Been watching television, maybe. | 最近の魚はずる賢い。テレビでも見てるのかね。
 
 [fisherman_wind]
 job = fisherman
@@ -476,11 +496,37 @@ at = outdoors
 sun = day
 weather = clear warm
 age = teen adult elder
+months = 4-9
+weight = 0.85
 say town.sun_day.1 | Ой, как тепло. Я чувствую, как солнце греет мою кожу. | Oh, it's so warm. I can feel the sun warming my skin. | ああ、あったかい。お日さまが肌をあたためてくれてる。
 say town.sun_day.2 | Постою минутку на солнце. Подзаряжусь. | I'll stand in the sun a minute. Recharge a bit. | ちょっと日なたにいよう。充電、充電。
 say town.sun_day.3 | Не смотри прямо на него. Просто знай, что оно там. | Don't look straight at it. Just know it's there. | まっすぐ見ちゃだめ。そこにあるって知ってればいい。
 say town.sun_day.4 | Солнце! Все сразу на лавочки, как воробьи. | Sun! Everyone onto the benches at once, like sparrows. | お日さまだ！みんなすずめみたいにベンチへ。
 say town.sun_day.5 | На солнце даже море синее. Не серое — синее! | In the sun even the sea's blue. Not grey. Blue! | 晴れると海まで青い。灰色じゃなくて、青！
+say town.sun_day.6 | Солнце в глаза — а я и не против. | Sun in my eyes, and I don't mind a bit. | 日差しがまぶしい。でも悪くない。
+say town.sun_day.7 | В такой день даже чайки довольные. | On a day like this even the gulls look pleased. | こんな日は、カモメまで機嫌がいい。
+say town.sun_day.8 | Пойду по солнечной стороне. Тень подождёт. | I'll walk on the sunny side. The shade can wait. | 日なたを歩こう。日陰はあとでいい。
+
+[sun_day_summer]
+at = outdoors
+sun = day
+months = 6-8
+weather = clear warm
+age = teen adult elder
+weight = 0.6
+say town.sun_day_summer.1 | Летнее солнце — оно не греет, оно жарит. | Summer sun doesn't warm you, it roasts you. | 夏の日差しは温めるんじゃない、焼くんだ。
+say town.sun_day_summer.2 | Плечи уже красные. А ведь только полдня прошло. | My shoulders are red already. And it's only half the day gone. | もう肩が赤い。まだ半日しかたってないのに。
+say town.sun_day_summer.3 | Тень от каштана — лучшее место в городе. Занято, конечно. | The shade of the chestnut tree is the best spot in town. Taken, of course. | マロニエの木陰が町いちばんの場所。もちろん先客あり。
+
+[sun_day_winter]
+at = outdoors
+sun = day
+months = 11-3
+weather = clear
+age = teen adult elder
+say town.sun_day_winter.1 | Солнце есть, а не греет. Зимнее, для красоты. | The sun's out, but it doesn't warm. A winter sun, just for show. | 日は出てるけど、あったかくない。冬の太陽は飾りだね。
+say town.sun_day_winter.2 | Солнце низкое, тени длинные даже в полдень. | The sun's so low the shadows are long even at noon. | 太陽が低くて、昼でも影が長い。
+say town.sun_day_winter.3 | Хоть погреться глазами. Руками уже не выйдет. | At least I can warm my eyes. My hands are a lost cause. | せめて目だけでも温まろう。手はもう無理。
 
 [sun_october]
 at = outdoors
@@ -498,6 +544,8 @@ say town.sun_cloudy.2 | Когда долго пасмурно, мне каже�
 say town.sun_cloudy.3 | Выйдет. Оно всегда выходит. | It'll come out. It always does. | 出てくるよ。いつだって出てくるんだから。
 say town.sun_cloudy.4 | Серенько. Но и в сером есть своя прелесть. | Greyish. But grey has its charm too. | どんより。でも灰色には灰色のよさがある。
 say town.sun_cloudy.5 | Облака такие низкие, что за маяк цепляются. | The clouds are so low they're catching on the lighthouse. | 雲が低くて、灯台に引っかかりそう。
+say town.sun_cloudy.6 | Серое небо, серое море. Зато чайки белые. | Grey sky, grey sea. The gulls are white, though. | 灰色の空、灰色の海。でもカモメは白い。
+say town.sun_cloudy.7 | Не дождь — и на том спасибо. | It's not raining. I'll take that. | 雨じゃないだけまし。
 
 [sun_low]
 at = outdoors
@@ -556,6 +604,24 @@ say town.cold.2 | Нос мёрзнет. Морозец. | My nose is freezing. 
 say town.cold.3 | Руки в карманы, нос в шарф. Так и живём. | Hands in pockets, nose in the scarf. That's how we get by. | 手はポケット、鼻はマフラーの中。それで乗りきる。
 say town.cold.4 | Лавочки ледяные. Никто не сидит — и правильно. | The benches are like ice. Nobody's sitting, and quite right. | ベンチが氷みたい。だれも座らないのも当然だ。
 say town.cold.5 | Пар изо рта. Как маленький паровоз. | Breath like steam. A little steam engine. | 息が白い。小さな機関車みたい。
+say town.cold.6 | Мороз за щёки щиплет. Значит, живой. | The frost's nipping my cheeks. Means I'm alive. | 寒さがほっぺをつねる。生きてる証拠だ。
+say town.cold.7 | Варежки бы на верёвочке, как в детстве. Не теряются. | Mittens on a string, like when I was little. Then they don't get lost. | 子どものころみたいに、ひもつき手袋がいい。なくさないし。
+say town.cold.8 | Холод собачий. Даже собаки так не говорят. | Bitterly cold. Even the dogs think so. | 犬も嫌がる寒さだ。
+say town.cold.9 | Скорей бы домой, к батарее. | Home soon, I hope. To the radiator. | 早く帰って、暖房にくっつきたい。
+
+[weather_cold_morning]
+at = outdoors
+weather = cold
+hours = 6-10
+say town.cold_morning.1 | Утром стекло в машине во льду. Ногтем скребу, как в детстве. | The car windows were iced over this morning. Scraping with a fingernail, like when I was a kid. | 朝、車の窓が凍ってた。子どものころみたいに爪でこすったよ。
+say town.cold_morning.2 | Утро морозное, воздух звенит. | A frosty morning. The air's ringing. | 冷えこんだ朝。空気が澄んで鳴ってる。
+
+[weather_cold_evening]
+at = outdoors
+weather = cold
+hours = 16-23
+say town.cold_evening.1 | К вечеру совсем прихватило. Чай, плед, и никуда. | It's really set in by evening. Tea, a blanket, and not going anywhere. | 夕方になってすっかり冷えた。お茶と毛布で、どこにも行かない。
+say town.cold_evening.2 | Фонари в морозе какие-то колючие. | Street lamps look prickly in the frost. | 寒い夜の街灯は、なんだかとげとげして見える。
 
 [weather_cold_autumn]
 at = outdoors

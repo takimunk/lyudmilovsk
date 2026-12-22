@@ -14,6 +14,7 @@ say town.temper_warm.3 | Люблю, когда на набережной люд
 say town.temper_warm.4 | Ой, хорошо-то как! Всех бы обнять, да руки заняты. | Oh, isn't it lovely! I'd hug everyone if my hands weren't full. | あらあら、いいねえ。手がふさがってなきゃ、みんな抱きしめたいくらい。
 say town.temper_warm.5 | Соседке бы пирожков отнести. Она одна, ей приятно будет. | I ought to take the neighbour some pies. She's on her own, she'd like that. | お隣さんにピロシキ持っていこうかねえ。ひとりだから喜ぶよ。
 say town.temper_warm.6 | Улыбнись, золотко, — кто-нибудь да улыбнётся в ответ. | Smile, love, and somebody always smiles back. | 笑ってごらん。誰かがきっと笑い返してくれるからねえ。
+say town.temper_warm.7 | Ой, ребятишки бегут! Хорошо-то как, живой город. | Oh, look at the little ones running! Lovely, a town that's alive. | あらあら、子どもたちが走ってる。いいねえ、町が生きてる。
 
 [temper_warm_hello]
 temper = warm
@@ -33,6 +34,8 @@ say town.temper_reserved.3 | Людей много. Пойду туда, где 
 say town.temper_reserved.4 | Ну. Погуляли — и хватит. | Right. That's enough of a walk. | まあ、散歩はこれくらいで。
 say town.temper_reserved.5 | Со всеми говорить не обязательно. Кивнуть — и хватит. | No need to talk to everyone. A nod will do. | みんなと話す必要はない。会釈で十分。
 say town.temper_reserved.6 | Шумно. Бывает. | Noisy. Fair enough. | 騒がしい。…まあ、そういう日もある。
+say town.temper_reserved.7 | Ну. Море. Хорошо. | Right. The sea. Good. | …海か。まあ、いい。
+say town.temper_reserved.8 | Опять разговоры. Пойду другой улицей. | More chatter. I'll take another street. | また話し声。…別の道を行こう。
 
 [temper_reserved_hello]
 temper = reserved
@@ -52,6 +55,8 @@ say town.temper_nervy.3 | Канатка сегодня скрипит не та
 say town.temper_nervy.4 | Так, так, так. Кошелёк, ключи, очки… Очки! А, на мне. | Right, right, right. Purse, keys, glasses... Glasses! Oh, I'm wearing them. | えっと、えっと。財布、鍵、眼鏡…眼鏡！あ、かけてた。
 say town.temper_nervy.5 | Чайки так кричат — к шторму? Или к гостям? Ой, не знаю. | The gulls are screaming so... a storm coming? Or visitors? Oh dear, I don't know. | カモメがあんなに鳴いて…嵐かな？お客さんかな？どうしよう。
 say town.temper_nervy.6 | Только бы канатку не остановили. Только бы не сегодня. | Please don't let them stop the cable car. Not today. | ロープウェイ、止まりませんように。今日だけは。
+say town.temper_nervy.7 | Так, так. Чайник выключен? Выключен. Ой, а свет? | Right, right. Kettle off? Off. Oh, and the light? | えっと。やかんの火、消した？消した。あ、電気は？
+say town.temper_nervy.8 | Все так спокойно идут. Подозрительно спокойно. | Everyone's walking so calmly. Suspiciously calmly. | みんな落ち着いて歩いてる。あやしいくらい落ち着いて。
 
 [temper_calm]
 temper = calm
@@ -64,6 +69,9 @@ say town.temper_calm.3 | Я никуда не спешу уже лет двад�
 say town.temper_calm.4 | Всё своим чередом. Сначала чай, потом всё остальное. | All in good time. Tea first, the rest after. | なんでも順番さ。まずお茶、それから残り。
 say town.temper_calm.5 | Кто спешит, тот по лестнице два раза ходит. Успеется. | Rush, and you climb the stairs twice. There's time. | 急ぐと階段を二回のぼるはめになる。急がない、急がない。
 say town.temper_calm.6 | Чайка не торопится, а рыбу всё равно ловит. | A gull never hurries, and it still catches its fish. | カモメは急がないけど、ちゃんと魚をとる。
+say town.temper_calm.7 | Море никуда не денется. И я никуда не денусь. | The sea isn't going anywhere. And neither am I. | 海はどこへも行かない。こっちもどこへも行かない。
+say town.temper_calm.8 | Кто волнуется, тот два раза платит. Всё своим чередом. | Worry, and you pay twice. All in good time. | 心配すると二回損する。なんでも順番さ。
+say town.temper_calm.9 | Посижу, подумаю. Или просто посижу. Успеется. | I'll sit and think. Or just sit. There's time. | 座って考えよう。いや、ただ座ってよう。急がない、急がない。
 
 [temper_curious]
 temper = curious
@@ -76,12 +84,15 @@ say town.temper_curious.3 | Куда это все идут? Пойду посм
 say town.temper_curious.4 | А вот интересно: кто в городе раньше всех встаёт? Булочник или маячник? | Now I wonder: who's up first in this town? The baker or the lighthouse keeper? | 町で一番早起きなのは、パン屋かな、灯台守かな。気にならない？
 say town.temper_curious.5 | В киоске новый журнал. Надо полистать, просто посмотреть. | There's a new magazine at the kiosk. I must have a flick through, just to see. | キオスクに新しい雑誌が入ってる。ちょっとめくってみなきゃ。
 say town.temper_curious.6 | Видишь, на крыше антенну поменяли? А зачем? Вот бы узнать. | See, they've changed the aerial on that roof? What for? Now I wonder. | 屋根のアンテナ、替わってるの見た？なんでだろう。気になる。
+say town.temper_curious.7 | А вот интересно, чайки друг друга по голосу узнают? | Now I wonder, do the gulls know each other by their voices? | カモメって、声でお互いがわかるのかな。気になる。
 
 [temper_curious_hero]
 temper = curious
 near = hero
 weight = 2
 say town.temper_curious_hero.1 | А ты откуда идёшь? А куда? Просто интересно. | Where've you come from? And where are you off to? Just curious. | どこから来たの？どこへ行くの？ちょっと気になって。
+say town.temper_curious_hero.2 | Ты ведь из клуба? А что там сейчас за игра, а? | You're from the club, aren't you? What are they playing there these days? | クラブの子だよね？いま何のゲームがはやってるの？
+say town.temper_curious_hero.3 | Что у тебя в карманах? Не отвечай. Просто интересно. | What've you got in your pockets? Don't answer. Just curious. | ポケットに何が入ってるの？答えなくていい。気になっただけ。
 
 [temper_tidy]
 temper = tidy
@@ -94,6 +105,9 @@ say town.temper_tidy.3 | Урну опять поставили криво. Ну
 say town.temper_tidy.4 | Список: хлеб, кефир, газета. Хлеб есть. Кефир есть. Порядок. | The list: bread, kefir, paper. Bread, yes. Kefir, yes. All in order. | リスト。パン、ケフィア、新聞。パンよし。ケフィアよし。きちんと。
 say town.temper_tidy.5 | Ступенек здесь сто двенадцать. Каждый раз считаю — сходится. | There are a hundred and twelve steps here. I count them every time, and it always comes out right. | ここの階段は百十二段。毎回数えるけど、ちゃんと合う。
 say town.temper_tidy.6 | Море, маяк, лавочка — всё на своих местах. Порядок. | The sea, the lighthouse, the bench: everything where it should be. All in order. | 海、灯台、ベンチ。ぜんぶ定位置。よし、きちんと。
+say town.temper_tidy.7 | Шнурки — двойным узлом. Тогда весь день порядок. | Laces in a double knot. Then the whole day's in order. | 靴ひもは二重結び。それで一日きちんと。
+say town.temper_tidy.8 | Газон опять вытоптали. Тропинку же для кого проложили? | Somebody's trampled the lawn again. What's the path for, then? | また芝生が踏まれてる。小道は何のためにあるんだ。
+say town.temper_tidy.9 | Без пяти — значит, вовремя. Ровно — значит, опоздал. | Five minutes early is on time. On the dot is late. | 五分前が時間どおり。ちょうどは遅刻。きちんと。
 
 [temper_careless]
 temper = careless
@@ -106,6 +120,8 @@ say town.temper_careless.3 | Ключи? Где-то есть. Найдутся.
 say town.temper_careless.4 | В магазин надо было… А тут море. Ну и ладно, потом. | I was meant to go to the shop... But here's the sea. Ah, never mind, later. | 店に行くはずだったんだけど…海があるし。ま、いっか、あとで。
 say town.temper_careless.5 | Шнурок развязался. Пусть отдохнёт. | My shoelace has come undone. Let it have a rest. | 靴ひもがほどけた。休ませてやろう。
 say town.temper_careless.6 | Сдача осталась у продавщицы. Да и ладно, на счастье. | Left my change at the counter. Ah well, call it luck. | おつり、置いてきちゃった。ま、いっか、縁起物だ。
+say town.temper_careless.7 | Куда иду? Да так, куда ноги. | Where am I going? Oh, wherever my feet take me. | どこ行くかって？足の向くまま。ま、いっか。
+say town.temper_careless.8 | Пуговица оторвалась. Да и ладно, сквознячок. | A button's come off. Ah, never mind, a bit of a breeze. | ボタンが取れた。ま、いっか、風通しがいい。
 
 ## Each temper has its own way of putting things, kept the same in every line of theirs (and in the sets below):
 ##   warm      ru «золотко», «ой, хорошо-то как»; en "love", "lovely"; ja 〜ねえ, あらあら
@@ -135,6 +151,7 @@ weight = 0.5
 say town.temper_warm_cold.1 | Ой, мороз! Дома чайник поставлю и всех позову. | Oh, it's freezing! I'll put the kettle on at home and call everyone round. | あらあら、冷えるねえ。帰ったらお湯を沸かして、みんなを呼ぼう。
 say town.temper_warm_cold.2 | Холодно, а люди всё равно улыбаются. Вот за это я наш город и люблю. | It's cold and people still smile. That's what I love about this town. | 寒いのに、みんな笑ってる。だからこの町が好きなんだよねえ。
 say town.temper_warm_cold.3 | Шарф поправь, золотко, с моря тянет. | Fix your scarf, love, there's a draught off the sea. | マフラー、ちゃんと巻きなね。海から冷たい風が来るよ。
+say town.temper_warm_cold.4 | Иди сюда, золотко, у меня в кармане сушка. Погрызи. | Come here, love, I've a bread ring in my pocket. Have a nibble. | こっちおいで、ポケットにスーシカがあるよ。かじりな。
 
 [temper_warm_sun]
 temper = warm
@@ -292,6 +309,7 @@ months = 11-3
 weight = 0.5
 say town.temper_calm_winter.1 | Холодно — значит, оденемся теплее. Вот и вся беда. | Cold? Then we wrap up warmer. That's all there is to it. | 寒けりゃ着こめばいい。それだけのことさ。
 say town.temper_calm_winter.2 | Зима всегда кончается. Даже здесь. | Winter always ends. Even here. | 冬はいつか終わる。ここでもね。
+say town.temper_calm_winter.3 | Мороз — это просто зима здоровается. Ответь ей шарфом. | Frost is just winter saying hello. Answer it with a scarf. | 寒さは冬のあいさつさ。マフラーで返事しな。
 
 [temper_calm_fog]
 temper = calm
@@ -387,6 +405,7 @@ weather = cold snow
 weight = 0.5
 say town.temper_tidy_cold.1 | Шарф в два оборота, варежки на резинке. Порядок. | Scarf wound twice, mittens on a string. All in order. | マフラー二重巻き、手袋はひもつき。よし、きちんと。
 say town.temper_tidy_cold.2 | Дорожку надо было посыпать ещё с вечера. Кто так работает? | The path should've been gritted last night. Who works like that? | 道に砂をまくなら前の晩に。誰がこんな仕事を。
+say town.temper_tidy_cold.3 | Подошвы — с рифлением, шапка — до бровей. Готово. | Ridged soles, hat down to the eyebrows. Ready. | 靴底はみぞつき、帽子は眉まで。準備よし。
 
 [temper_tidy_morning]
 temper = tidy
@@ -474,6 +493,8 @@ say town.evening_front.5 | Здороваюсь уже десятый раз. В
 say town.evening_front.6 | Такие вечера надо складывать в банку и открывать в феврале. | Evenings like this should be put up in jars and opened in February. | こういう晩は瓶に詰めておいて、二月に開けたいね。
 say town.evening_front.7 | Мороженое в вафельном стаканчике и закат — вот и весь рецепт. | An ice cream in a wafer cup and a sunset: that's the whole recipe. | ワッフルカップのアイスと夕焼け。それで全部そろう。
 say town.evening_front.8 | Скамейки все заняты. Значит, вечер удался. | Every bench is taken. So the evening's a success. | ベンチが全部ふさがってる。いい晩ってことだ。
+say town.evening_front.9 | Каждый вечер кругом до маяка. Это уже как зубы почистить. | Every evening, round to the lighthouse. It's like brushing your teeth now. | 毎晩、灯台まで一回り。もう歯みがきみたいなもんだ。
+say town.evening_front.10 | Вон музыка из кафе. Подпевать или нет? Подпевать. | There's music from the cafe. Sing along or not? Sing along. | カフェから音楽。いっしょに歌う？歌っちゃおう。
 
 [evening_front_warm]
 at = promenade pier fountain square
