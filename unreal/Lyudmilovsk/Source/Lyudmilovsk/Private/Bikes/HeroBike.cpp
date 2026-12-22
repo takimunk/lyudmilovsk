@@ -195,6 +195,8 @@ bool UHeroBikeComponent::Mount(ALyudBike* Which)
 		HeroCollision = H->GetCapsuleComponent()->GetCollisionEnabled();
 	}
 	H->GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// (just up off a bench: the body's step off it ends here, or its offset would be kept as the rest)
+	H->SettleStandUp();
 	MeshRelative = H->GetMesh()->GetRelativeTransform();
 	if (H->bIsCrouched)
 	{

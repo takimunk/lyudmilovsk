@@ -139,6 +139,9 @@ private:
 	// the player's climb
 	bool bPlayerDriven = false;
 	float ClimbInput = 0.f;
+	/** The climb's pace now (-1..1 of full speed): it follows the keys over a fifth of a second, so a hand-over-hand climb
+	 *  starts and stops on the rungs instead of at full speed in one frame. */
+	float ClimbPace = 0.f;
 	/** Stepping off at the top or the bottom: from, to (world feet), time. */
 	bool bStepping = false;
 	FVector StepFrom = FVector::ZeroVector, StepTo = FVector::ZeroVector;

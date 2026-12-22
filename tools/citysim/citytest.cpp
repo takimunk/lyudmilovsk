@@ -1141,6 +1141,33 @@ static void RealChecks(const std::string& Path)
 		}
 	}
 	CHECK(NoWayBack == 0, "%d lift doors, every stop has a way back unless one-way (%d not, first %s)", Lifts, NoWayBack, FirstOneWay.c_str());
+	{
+		// a lift car rings and its doors run (ULyudCityThings::BeginLift / TickLift); a stair, a ladder or a gangway does not
+		int Cars = 0, Stairs = 0, StairCalledCar = 0, CarTargetNotCar = 0;
+		for (int I = 0; I < (int)M.Things.size(); ++I)
+		{
+			if (!M.IsLift(I))
+			{
+				continue;
+			}
+			const std::string& Id = M.Things[(size_t)I].Id;
+			const bool bCar = M.IsLiftCar(I);
+			(bCar ? Cars : Stairs)++;
+			if (bCar && (Id.find("stair") != std::string::npos || Id.find("ladder") != std::string::npos || Id.find("hatch") != std::string::npos))
+			{
+				StairCalledCar++;
+			}
+			for (const FFloor& F : M.Things[(size_t)I].Floors)
+			{
+				if (bCar && M.IsLift(F.To) && !M.IsLiftCar(F.To))
+				{
+					CarTargetNotCar++;
+				}
+			}
+		}
+		CHECK(StairCalledCar == 0 && CarTargetNotCar == 0, "storey links: %d lift car doors, %d stairs and ladders (%d stairs taken for a car, %d car stops that are not cars)",
+			Cars, Stairs, StairCalledCar, CarTargetNotCar);
+	}
 	RealGameChecks(M);
 }
 

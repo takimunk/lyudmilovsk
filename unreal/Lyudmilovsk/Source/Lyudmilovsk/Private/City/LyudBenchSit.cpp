@@ -169,6 +169,7 @@ bool ULyudBenchSit::SitOn(int32 Seat, AHeroCharacter* Hero)
 	}
 	SpotId = Spot;
 	SeatIndex = Place;
+	SeatAt = S.At;
 	SeatedHero = Hero;
 	UE_LOG(LogLyudBench, Display, TEXT("Benches: sits on %s seat %d (cushion %.0f cm)"), *Spot.ToString(), Place, S.Height);
 	return true;
@@ -251,6 +252,14 @@ void ULyudBenchSit::Tick(float DeltaTime)
 	// up from the bench (a step, Space, a load, the pawn gone): the place goes back to the town
 	if (!SpotId.IsNone() && (!SeatedHero.IsValid() || SeatedHero.Get() != Hero || !Hero->IsSeated()))
 	{
+		// on his feet (not gone with the pawn): the slats let go of his weight, softer than they took it
+		if (Hero && SeatedHero.Get() == Hero)
+		{
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("sail_bump_wood"), SeatAt, 0.16f);
+			}
+		}
 		Release();
 	}
 	if (SitViewT >= 0.f)

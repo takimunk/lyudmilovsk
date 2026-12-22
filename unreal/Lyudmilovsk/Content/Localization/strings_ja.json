@@ -1001,6 +1001,7 @@
  "ui.inventory.badge_hand": "手",
  "ui.inventory.badge_on": "着用",
  "ui.seat.prompt": "E：パソコンの前に座る",
+ "ui.inventory.drink_stop": "Tab — 飲むのをやめる",
  "ui.menu.settings": "設定",
  "ui.settings.language": "言語",
  "ui.settings.lang.ru": "Русский",

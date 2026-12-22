@@ -1001,6 +1001,7 @@
  "ui.inventory.badge_hand": "в руке",
  "ui.inventory.badge_on": "надето",
  "ui.seat.prompt": "E — сесть за компьютер",
+ "ui.inventory.drink_stop": "Tab — хватит пить",
  "ui.menu.settings": "Настройки",
  "ui.settings.language": "Язык",
  "ui.settings.lang.ru": "Русский",
