@@ -69,6 +69,33 @@ feet apart/crossed/tucked/stretched/wide, elbows, twist, gaze), so no two people
 prints `ANIM <rig> <loop>: clean` or the frames where forearms/hands come closer than 7-9 cm to each
 other or to the spine.
 
+## Calm standing idles (`A_Human_Idle_*`, `calm_idles.py`)
+
+Four slow, small loops for background townsfolk, posed procedurally on the clips' body with `poser.py`
+(clips.json source `calm`, actions `Calm_<Clip>` in `Saved/ClipSources/calm.glb`), in place, origin on
+the floor between the feet, facing -Y in Blender:
+
+| Clip | Length | What |
+|---|---|---|
+| `Idle_Shift` | 11 s | standing easy, the weight over onto one leg and back: the free hip drops, its knee bends, heel peels; shoulders tilt against the hips and settle; hands loose, trailing |
+| `Idle_Look` | 12 s | looking round: left (a glance up), ahead, right, back over the right shoulder, ahead; the chest follows the head a beat later, the weight goes toward the side looked to |
+| `Idle_Cold` | 9 s | shoulders up, rubbing the palms in front of the chest, one breath blown into the cupped hands, a small bounce on the knees/toes |
+| `Idle_Back` | 10 s | an older man waiting: the right hand holds the left wrist at the small of the back, chest open, slow weight shift, once up onto the toes |
+
+Every motion is a periodic function of the loop's time (sines with whole cycles per loop, or `pkeys`, a
+smooth periodic curve through keys), so loops are seamless in pose and velocity. Feet: the ball of each
+foot fixed on the floor (ankles 20-22 cm across, up to 5 cm along, toes out 8-12 deg), the sole flat
+unless the heel lifts about the ball. The pelvis height comes from the legs (each knee bent >= 6 deg, a
+smooth minimum over the two). Arms by IK with the upper arm rolled so the elbow folds as a hinge.
+
+```sh
+# the cloud (no Guy_a): pose on the stand-in, contact strips, audit
+python3 tools/residents/bpyrun.py blender/humans/calm_idles.py -- --standin --preview /tmp/calm
+python3 tools/residents/bpyrun.py blender/humans/audit_clips.py -- --standin --glb Saved/ClipSources/calm.glb --prefix Calm_ --out /tmp/calm/audit
+# the Mac: pose on Guy_a, then the bake (retarget_clips.py) and the audit as usual
+Blender -b -P blender/humans/calm_idles.py
+```
+
 ## Character editor (MakeHuman sliders + house rules)
 
 MPFB2 is the editor: Sims-style sliders (gender, age, weight, height, ethnicity) plus ~1000 face and
