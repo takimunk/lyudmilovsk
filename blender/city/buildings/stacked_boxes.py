@@ -26,6 +26,7 @@ import furn_int3 as fu
 import interior_kit as kit
 import dress_kit as dk
 import _homekit as hk
+import _homes3kit as h3
 from citykit import box, prism, Mesh, Facade, extrude_profile
 
 INFO = {
@@ -409,6 +410,7 @@ def build(B):
     _street_life(B, O, TERR)
     _round2(B, O, TERR)
     _round3(B, O, TERR)
+    _homes3(B, O, TERR)
     for w_ in kit.check(B):
         print("KIT boxes", w_)
     for a_ in getattr(B, "_late_spots", []):          # spots on a seat or at a cooker stand inside the piece by design
@@ -627,9 +629,9 @@ def _agata_flat(B):
     kit.cup(B, -19.6, 27.55, ct["top"], 0.0)
     f(kit.floor_lamp, -19.45, 29.8, 0.0)
     # seedling trays on the east sill, a row of pots on the west sill
-    for k, y in enumerate((27.6, 28.4, 29.2)):
+    for k, y in enumerate((27.75, 28.5, 29.25)):        # 2026-12-22: clear of the curtains' drapes
         _tray(B, -19.03, y, 9.81, 90.0, k)
-    for k, y in enumerate((26.5, 27.5, 28.5)):
+    for k, y in enumerate((26.62, 27.5, 28.42)):        # 2026-12-22: clear of the curtains' drapes
         kit.plant(B, -29.46, y, 9.81, 0.0, kind=("cactus", "fern", "cactus")[k], pot=("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterBlue")[k], h=0.4, seed=40 + k)
     # --- the north wall: the bed in the corner, two bookshelves, the seed desk, a radio shelf
     bd = f(kit.bed, -28.55, 29.55, 90.0, size="single", blanket="CT_PlasterYellow")
@@ -884,10 +886,13 @@ def _apple_tub(B, x, y, z):
     tree(B.detail, x, y, z + 0.5, 2.1)
     rnd = random.Random(5)
     q = _prop(B, x, y, z, 0.0, "apples")
+    q.kind = "hung"                      # 2026-12-22: they hang from the crown (their tops 2 cm into its underside)
+    zc, R = 0.5 + 2.1 * 0.35, 2.1 * 0.42
     for k in range(8):
         a = rnd.random() * 6.28
         r = 0.6 + rnd.random() * 0.22
-        zz = 1.08 + rnd.random() * 0.1
+        rnd.random()
+        zz = zc - 2.1 * 0.12 * (1.0 - r / R) - 0.06
         q.box("CT_SteelRed", math.cos(a) * r - 0.04, math.cos(a) * r + 0.04, math.sin(a) * r - 0.04, math.sin(a) * r + 0.04,
               zz, zz + 0.08, f="xXyYZz")
     q.done()
@@ -962,7 +967,7 @@ def _canyon_life(B, O):
     s = bn["seats"][0]
     T("c0_bench_l3", "seat", (s[0], s[1], s[2]), s[3], height=round(s[2] - z, 2))
     # (the flat's window is at y 27.1..30.0: the bench sits under its southern half)
-    x, y, yw, z = at(0, "E", 3, 4, 1.78, 0.2)
+    x, y, yw, z = at(0, "E", 3, 4, 1.78, 0.36)          # 2026-12-22: off the wall (its fronds were in it)
     kit.plant(B, x, y, z, 0.0, kind="fern", pot="CT_PlasterYellow", h=0.75, seed=51)
     x, y, yw, z = at(0, "E", 3, 4, 5.3, 0.2)
     kit.plant(B, x, y, z, 0.0, kind="cactus", pot="CT_PlasterRed", h=0.45, seed=52)
@@ -1010,7 +1015,7 @@ def _canyon_life(B, O):
     sw = kit.bookshelf(B, x, y, z, yw, w=0.45, h=1.25, d=0.3, levels=3, topic="travel", seed=88)
     T("c2_swap", "take", (x - 0.2, y, z + 0.9), yw, item="magazine_travel")
     x, y, yw, z = at(3, "W", 2, 3, 2.6, 0.45)
-    kit.bicycle(B, x, y, z, 0.0, kind="lean", mat="CT_PlasterGreen")
+    kit.bicycle(B, x - 0.2, y, z, 0.0, kind="lean", mat="CT_PlasterGreen")      # 2026-12-22: its bars were in the wall
     T("c2_bike", "board", (x, y, z + 0.7), yw, topic="bike")
     B.spot("canyon2_swap", "stand", (bx0(3) - 0.55, ry0(2) + 1.85, 2 * 3.0 + 0.12), 90.0)
 
@@ -1180,6 +1185,7 @@ def _door_box(B, side, xw, y0, y1, z0, du, fid):
         uc = (du[0] + du[1]) / 2
         B.thing("door_%s" % fid.replace("-", "_"), "door", (xw + sg * 0.06, Y(uc), z0 + 0.12 + 1.35),
                 90.0 if side == "E" else 270.0, to="flat")
+    _door_life(B, side, xw, Y, z0, du, fid)
 
 
 def _round3(B, O, TERR):
@@ -1299,6 +1305,102 @@ def _chalk(B, x, y, z):
     stroke("CT_PlasterPink", (x, ay + 0.4), (x, ay))
     stroke("CT_PlasterPink", (x, ay), (x - 0.12, ay + 0.12))
     stroke("CT_PlasterPink", (x, ay), (x + 0.12, ay + 0.12))
+
+
+# ================================================================================================ homes2 look pass (2026-12-22)
+# A home must tell who lives there at a glance. The canyon doors get their mats and, here and there, the household's
+# geraniums, galoshes or a broom; flat 3-03 reads as a gardener-botanist's home (Agata's seed cabinet on a work table in
+# the middle, herbs drying over the kitchen, a kitchen in use, curtains, a throw and slippers at the bed, the family's
+# photos over the sofa, skirting); the lobbies a runner to the stair and one more thing of their own; the roof garden its
+# tools. Looks only: no thing, spot or lamp is added, moved or removed.
+def _door_life(B, side, xw, Y, z0, du, fid):
+    """A canyon door's mat and (by the flat's number) a pot, a pair of boots or shoes beside it, on the deck (top z0 +
+    0.12). The opened flat 3-03 has its own mat; the street level has no deck."""
+    if z0 < BH - 0.01 or (side == "E" and abs(xw - XE) < 0.01 and abs(z0 - Z0) < 0.01 and abs(Y(0.0) - YS) < 0.01):
+        return
+    sg = 1.0 if side == "E" else -1.0
+    z = z0 + 0.12
+    uc = (du[0] + du[1]) / 2
+    h3.doormat(B, xw + sg * 0.34, Y(uc), z, 90.0, w=0.8, d=0.5,
+               mat=("CT_Wood", "CT_PlasterRed", "CT_Wood", "CT_PlasterGreen")[sum(map(ord, fid)) % 4])
+    k = (sum(ord(ch) * (i + 3) for i, ch in enumerate(fid))) % 7
+    hinge = du[0] - 0.28 if side == "E" else du[1] + 0.28           # the side away from the letter box
+    box_u = du[1] + 0.3 if side == "E" else du[0] - 0.3             # under the letter box
+    if k == 0:
+        h3.pot_plant(B, xw + sg * 0.16, Y(hinge), z, 0.0, pot=("CT_PlasterRed", "CT_TileWhite")[len(fid) % 2],
+                     kind=("geranium", "flower")[len(fid) % 2], seed=len(fid) + k)
+    elif k in (1, 5):
+        h3.shoe_pair(B, xw + sg * 0.22, Y(box_u), z, 90.0 if side == "W" else 270.0,
+                     mat=("CT_Leather", "CT_PlasterBlue", "CT_Rubber")[(k + sum(map(ord, fid))) % 3])
+
+
+def _homes3(B, O, TERR):
+    _agata_home(B)
+    _lobby_life(B)
+    _roof_tools(B, TERR)
+
+
+def _agata_home(B):
+    f = lambda fn, x, y, yaw=0.0, **kw: fn(B, x, y, FL, yaw, **kw)
+    # ---- the windows: curtains from the rod down to the sills (the trays and pots stand clear of the gathered drapes)
+    kit.curtains(B, -18.9, 28.55, 9.81, 270.0, w=2.76, h=1.75, mat="CT_PlasterYellow", open_=0.8)
+    kit.curtains(B, -29.6, 27.5, 9.81, 90.0, w=2.86, h=1.75, mat="CT_PlasterYellow", open_=0.8)
+    # ---- Agata's work table in the middle of the room: the seed cabinet, jars of seed, an open notebook, spectacles
+    f(kit.rug, -24.9, 27.95, 0.0, w=2.0, d=1.35, name="rug_5")
+    wt = f(kit.table, -24.9, 27.95, 0.0, w=1.3, d=0.62, h=0.76)
+    t = wt["top"]
+    h3.seed_cabinet(B, -25.3, 28.07, t, 0.0, label0=4)
+    h3.jar_row(B, -24.65, 28.12, t, 0.0, n=3, seed=21)
+    h3.book_open(B, -24.55, 27.8, t, 10.0, cover="CT_PlasterGreen")
+    h3.spectacles(B, -24.2, 27.85, t, -20.0)
+    h3.pot_plant(B, -25.0, 27.78, t, 0.0, pot="CT_PlasterRed", kind="tuft", seed=6)
+    f(kit.stool, -24.9, 27.35, 0.0)
+    # ---- the kitchen in use, herbs drying over the sink, jars of preserves, the keys over the shoe rack, slippers
+    h3.kitchen_life(B, -24.0, 25.7, FL, 180.0, "cupboard,sink,stove,fridge", board=True, towel_mat="CT_PlasterGreen", seed=3)
+    h3.herb_bunches(B, (-23.8, 25.6, FL + 2.05), (-22.6, 25.6, FL + 2.05), FL + 2.05, n=5, seed=2)
+    ws = f(kit.wall_shelf, -22.2, IY0, 180.0, w=0.6, zt=1.55, props=False)
+    h3.jar_row(B, -22.2, IY0 + 0.12, ws["top"], 180.0, n=4, seed=8)
+    h3.key_board(B, -21.25, IY0, FL, 180.0, zc=1.45, n=3, seed=5)
+    h3.slippers(B, -21.25, 26.02, FL, 90.0, mat="CT_PlasterGreen")
+    # ---- the bed: a throw at its foot, a rug beside it with her slippers
+    h3.throw(B, -27.83, 29.55, FL + 0.53, 90.0, w=1.04, d=0.42, mat="CT_PlasterRed", stripe="CT_ShipCream")
+    f(kit.rug, -28.35, 28.6, 0.0, w=1.2, d=0.6, name="rug_1")
+    h3.slippers(B, -28.1, 28.62, FL + 0.008, 15.0, mat="CT_PlasterPink")
+    # ---- the sofa: cushions, the family's photos over it
+    h3.cushion_pair(B, -28.0, 25.62, FL + 0.45, 180.0, gap=0.8, mats=("CT_PlasterYellow", "CT_PlasterRed"))
+    h3.photo_wall(B, -28.0, IY0, FL, 180.0, zc=1.75, n=5, w=0.85, seed=31)
+    # ---- the armchair: Agata's cardigan over its back, a book and spectacles by the cup
+    h3.cardigan(B, -20.63, 28.6, FL + 0.8, 90.0, mat="CT_PlasterBlue", w=0.42)
+    h3.book_open(B, -19.62, 27.42, FL + 0.5, 70.0, cover="CT_PlasterRed")
+    h3.doily(B, -20.45, 29.95, FL + 1.3 + 0.001, 0.0, r=0.15)
+    # ---- the north wall: a calendar between the shelf and the desk; skirting round the room
+    h3.wall_calendar(B, -25.15, IY1, FL, 0.0, zc=1.6, head="CT_PlasterGreen")
+    h3.skirting(B.detail, [(-29.6, 25.4), (-20.0, 25.4)], FL)
+    h3.skirting(B.detail, [(-18.9, 26.6), (-18.9, 30.1), (-29.6, 30.1), (-29.6, 25.4)], FL)
+
+
+def _lobby_life(B):
+    """The three lobbies: a red runner from the street door to the stair; lobby A a teddy in the pram, B a bucket and
+    mop by the bike (the stair is washed on Fridays), C a clock over the payphone."""
+    for j in range(NC - 1):
+        xa, xb = bx0(j) + BW, bx0(j + 1)
+        kit.rug(B, xa + 2.3, 1.5, 0.03, 0.0, w=1.0, d=2.1, name="rug_7")
+        if j == 0:
+            h3.teddy(B, xa + 0.3 + 0.5, 1.55, 0.03 + 0.66, 90.0, mat="CT_PlasterYellow")
+        elif j == 1:
+            h3.bucket(B, xa + 0.55, 2.35, 0.03, 0.0)
+            p = kit._P(B, xa + 0.85, 2.5, 0.03, 0.0, "mop")
+            p.kind = "prop"
+            p.rod(kit.WOODL, (0.0, 0.0, 0.02), (0.0, 0.12, 1.3), 0.03, 4)
+            p.cushion("CT_PlasterGrey", -0.12, 0.12, -0.08, 0.06, 0.0, 0.06, 0.02)
+            p.done()
+        else:
+            h3.clock_only(B, xa + 0.95, Y0 - 0.3, 0.03, 0.0, zc=2.3, face="clock_2")
+
+
+def _roof_tools(B, TERR):
+    """The roof garden: the spade, rake, pail and galoshes against the north wall by the barrel."""
+    h3.garden_tools(B, -20.35, 30.45, ZT, 0.0)
 
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)
