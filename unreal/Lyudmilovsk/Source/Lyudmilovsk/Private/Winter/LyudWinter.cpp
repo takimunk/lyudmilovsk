@@ -212,11 +212,15 @@ namespace LyudWinter
 		std::atomic<bool> bJobDone { false };
 		// the drift factor computed on a worker: swapped in when done
 		std::vector<float> NewFactor;
+		/** The spring's melt-out points worked out with it (only while the pack melts: empty otherwise). */
+		std::vector<uint8_t> NewMeltAt;
 		std::atomic<bool> bFactorBusy { false };
 		std::atomic<bool> bFactorReady { false };
 		float FactorT = -1.f;
 		float FactorRose[8] = {};
 		float ComposedLevel = -1.f;
+		/** The melt-out the field was last composed with. */
+		float ComposedMelt = -1.f;
 		double LastComposeTime = -1e9;
 		float PrevLevel = 0.f;
 		double PathHours = -1.0;
@@ -236,8 +240,6 @@ namespace LyudWinter
 		float TransportSum = 0.f;
 		/** This snow pack's peak level, cm (the melt-out is measured from it; 0 when the ground is bare). */
 		float PeakCm = 0.f;
-		/** The melt-out the drift factor was last computed for. */
-		float FactorMelt = 0.f;
 		double LastWeatherHours = -1.0;
 		FString Note;
 
@@ -968,6 +970,7 @@ void ULyudWinterSubsystem::FinishBuild()
 	UploadCover();
 	S.FactorT = -1.f;
 	S.ComposedLevel = -1.f;
+	S.ComposedMelt = -1.f;
 	S.bPathsSettled = false;
 	S.Phase = LyudWinter::EPhase::Ready;
 	UE_LOG(LogTemp, Log, TEXT("LyudWinter: ready: field %dx%d, %s"), S.Field.W, S.Field.H, *S.Note);
@@ -991,13 +994,13 @@ void ULyudWinterSubsystem::StepSnow(float DeltaTime)
 	{
 		RoseDiff += FMath::Abs((RoseSum > 0.f ? S.In.Rose[D] / RoseSum : 0.f) - S.FactorRose[D]);
 	}
-	// (and every 2% of the spring's melt-out: the patches go bare one by one, the field following within a second)
+	// (and once when the spring's melt-out begins: every cell's point of going bare is worked out with the factor, the
+	// patches then go bare one by one as the field is composed on the level's fall, never computing the factor again)
 	if (!S.bFactorBusy && !S.bFactorReady && (S.FactorT < 0.f || FMath::Abs(S.In.Transport - S.FactorT) > 0.03f || RoseDiff > 0.08f
-		|| FMath::Abs(S.In.MeltOut - S.FactorMelt) > 0.02f))
+		|| (S.In.MeltOut > 0.f && S.Field.MeltAt.empty())))
 	{
 		S.bFactorBusy = true;
 		S.FactorT = S.In.Transport;
-		S.FactorMelt = S.In.MeltOut;
 		for (int32 D = 0; D < 8; D++)
 		{
 			S.FactorRose[D] = RoseSum > 0.f ? S.In.Rose[D] / RoseSum : 0.f;
@@ -1006,7 +1009,15 @@ void ULyudWinterSubsystem::StepSnow(float DeltaTime)
 		const LyudWinter::FSnowInputs In = S.In;
 		S.Job = Async(EAsyncExecution::ThreadPool, [SP, In]()
 		{
-			LyudWinter::FSnowField::ComputeFactor(SP->Cover, SP->Basis, In, WinterParallelRows, SP->NewFactor);
+			if (In.MeltOut > 0.f)
+			{
+				LyudWinter::FSnowField::ComputeFactor(SP->Cover, SP->Basis, In, WinterParallelRows, SP->NewFactor, &SP->NewMeltAt);
+			}
+			else
+			{
+				std::vector<uint8_t>().swap(SP->NewMeltAt);
+				LyudWinter::FSnowField::ComputeFactor(SP->Cover, SP->Basis, In, WinterParallelRows, SP->NewFactor);
+			}
 			SP->bFactorReady = true;
 			SP->bFactorBusy = false;
 		});
@@ -1017,6 +1028,8 @@ void ULyudWinterSubsystem::StepSnow(float DeltaTime)
 		S.Field.Factor.swap(S.NewFactor);
 		// the factor it replaced (the 2 m grid's floats, ~14 MB) is not kept for the next one
 		std::vector<float>().swap(S.NewFactor);
+		S.Field.MeltAt.swap(S.NewMeltAt);
+		std::vector<uint8_t>().swap(S.NewMeltAt);
 		S.bFactorReady = false;
 		bFull = true;
 	}
@@ -1049,7 +1062,8 @@ void ULyudWinterSubsystem::StepSnow(float DeltaTime)
 			Changed.Add(C);
 		}
 	}
-	if (FMath::Abs(S.In.LevelCm - S.ComposedLevel) > 0.3f && Real - S.LastComposeTime > 1.0)
+	// (the melt-out alone moves only when forced: lyud.Winter.MeltOut; otherwise it goes with the level)
+	if ((FMath::Abs(S.In.LevelCm - S.ComposedLevel) > 0.3f || FMath::Abs(S.In.MeltOut - S.ComposedMelt) > 0.01f) && Real - S.LastComposeTime > 1.0)
 	{
 		bFull = true;
 	}
@@ -1059,6 +1073,7 @@ void ULyudWinterSubsystem::StepSnow(float DeltaTime)
 		S.Field.ComposeAll(S.Cover, S.In, &S.Paths, WinterParallelRows);
 		UploadDepth(0, 0, S.Field.W - 1, S.Field.H - 1);
 		S.ComposedLevel = S.In.LevelCm;
+		S.ComposedMelt = S.In.MeltOut;
 		S.LastComposeTime = Real;
 		UE_LOG(LogTemp, Verbose, TEXT("LyudWinter: snow composed (level %.1f cm, drift %.2f) in %.1f ms"), S.In.LevelCm, S.In.Transport, (FPlatformTime::Seconds() - T0) * 1e3);
 		return;
@@ -1463,6 +1478,7 @@ void ULyudWinterSubsystem::ReleaseBuilt()
 	std::vector<uint8_t>().swap(S.OpenFine);
 	std::vector<float>().swap(S.IceBedTraced);
 	std::vector<float>().swap(S.NewFactor);
+	std::vector<uint8_t>().swap(S.NewMeltAt);
 	std::vector<float>().swap(S.NextIceDist);
 	S.TraceRow = 0;
 	S.IceTraceRow = 0;
@@ -1473,6 +1489,7 @@ void ULyudWinterSubsystem::ReleaseBuilt()
 	S.bIceUploaded = false;
 	S.FactorT = -1.f;
 	S.ComposedLevel = -1.f;
+	S.ComposedMelt = -1.f;
 	S.PathHours = -1.0;
 	S.bPathsSettled = false;
 	S.Phase = LyudWinter::EPhase::Idle;

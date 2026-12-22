@@ -90,6 +90,13 @@ int main(int Argc, char** Argv)
 	const LyudFogHue::FRGB3 Deck = LyudFogHue::DuskHue({ 1.f, 0.5f, 0.2f }, { 1.f, 0.6f, 0.7f }, 1.f, 2.f, 1.f);
 	const LyudFogHue::FRGB3 Clear = LyudFogHue::DuskHue({ 1.f, 0.5f, 0.2f }, { 1.f, 0.6f, 0.7f }, 1.f, 2.f, 0.f);
 	Check(Deck.R - 1.f < 0.35f * (Clear.R - 1.f), "a thick deck mutes it to a quarter", (Deck.R - 1.f) / (Clear.R - 1.f));
+	// the blizzard's whiteout keeps its blue at dusk (UpdateFog's SnowAir); half a whiteout half the warmth; none, all of it
+	const LyudFogHue::FRGB3 Blizzard = LyudFogHue::DuskHue({ 1.f, 0.5f, 0.2f }, { 1.f, 0.6f, 0.7f }, 1.f, 2.f, 0.f, 1.f);
+	Check(std::fabs(Blizzard.R - 1.f) + std::fabs(Blizzard.G - 1.f) + std::fabs(Blizzard.B - 1.f) < 1e-5f, "a whiteout is left its own blue at dusk", Blizzard.R);
+	const LyudFogHue::FRGB3 Flurry = LyudFogHue::DuskHue({ 1.f, 0.5f, 0.2f }, { 1.f, 0.6f, 0.7f }, 1.f, 2.f, 0.f, 0.5f);
+	Check(Flurry.R - 1.f > 0.3f * (Clear.R - 1.f) && Flurry.R - 1.f < 0.7f * (Clear.R - 1.f), "half a whiteout, about half the warmth", (Flurry.R - 1.f) / (Clear.R - 1.f));
+	const LyudFogHue::FRGB3 ClearSnow = LyudFogHue::DuskHue({ 1.f, 0.5f, 0.2f }, { 1.f, 0.6f, 0.7f }, 1.f, 2.f, 0.f, 0.f);
+	Check(std::fabs(ClearSnow.R - Clear.R) < 1e-6f, "a clear winter sunset still warms the haze", ClearSnow.R);
 	FILE* F = std::fopen(Path, "wb");
 	if (F)
 	{

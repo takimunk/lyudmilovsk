@@ -561,7 +561,7 @@ float ALyudRainFx::SkyLuminance(const FLyudRainFogWeather& W) const
 	return Diffuse * Day + 0.006f;
 }
 
-FLinearColor ALyudRainFx::DuskHue(const FLyudRainFogWeather& W) const
+FLinearColor ALyudRainFx::DuskHue(const FLyudRainFogWeather& W, float SnowAir) const
 {
 	const ALyudSky* S = Sky.Get();
 	const ULyudSunset* Sunset = ULyudSunset::Get(this);
@@ -571,7 +571,7 @@ FLinearColor ALyudRainFx::DuskHue(const FLyudRainFogWeather& W) const
 	}
 	const FLyudSunsetLook& L = Sunset->GetLook();
 	const LyudFogHue::FRGB3 H = LyudFogHue::DuskHue({ L.LightTint.R, L.LightTint.G, L.LightTint.B },
-		{ L.CloudAmbientTint.R, L.CloudAmbientTint.G, L.CloudAmbientTint.B }, L.Weight, S->SunAltitude(), FMath::Max(W.Cloud, W.Fog));
+		{ L.CloudAmbientTint.R, L.CloudAmbientTint.G, L.CloudAmbientTint.B }, L.Weight, S->SunAltitude(), FMath::Max(W.Cloud, W.Fog), SnowAir);
 	return FLinearColor(H.R, H.G, H.B, 1.f);
 }
 
@@ -730,8 +730,9 @@ void ALyudRainFx::UpdateFog(const FLyudRainFogWeather& W, float DeltaSeconds)
 	const float Dim = RainFogSmooth(0.6f, 0.05f, Light);
 	Tint = FMath::Lerp(Tint, FMath::Lerp(FLinearColor(0.8f, 0.86f, 0.95f), FLinearColor(0.62f, 0.73f, 0.94f), Dim), SnowAir);
 	const FLinearColor In = FMath::Lerp(FogBase.Inscatter, Tint * Light, A);
-	// at dawn and dusk the haze takes the hue of the light that lights it (FogHue.h; neutral outside the sunset's band)
-	const FLinearColor InHued = In * DuskHue(W);
+	// at dawn and dusk the haze takes the hue of the light that lights it (FogHue.h; neutral outside the sunset's band),
+	// less the whiteout's share: a blizzard stays blue at dusk, a clear winter sunset still warms the haze
+	const FLinearColor InHued = In * DuskHue(W, SnowAir);
 	const FLinearColor& Was = C->FogInscatteringLuminance;
 	const float InTol = FMath::Max(FMath::Max3(In.R, In.G, In.B) * 1e-3f, 1e-6f);
 	if (!FMath::IsNearlyEqual(Was.R, InHued.R, InTol) || !FMath::IsNearlyEqual(Was.G, InHued.G, InTol) || !FMath::IsNearlyEqual(Was.B, InHued.B, InTol))

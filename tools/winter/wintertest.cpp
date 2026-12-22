@@ -132,7 +132,8 @@ int main(int Argc, char** Argv)
 		FSnowInputs In;
 		In.LevelCm = 30.f;
 		In.Transport = 0.8f;
-		F.UpdateFactor(C, B, In, Threads);
+		// the winter's factor (the game's worker: no melt-out points until the spring)
+		FSnowField::ComputeFactor(C, B, In, Threads, F.Factor);
 		const double T3 = Now();
 		std::vector<uint8_t> Mask(F.Depth.size(), 0);
 		for (int Y = 0; Y < F.H; Y++)
@@ -151,12 +152,15 @@ int main(int Argc, char** Argv)
 		const double T6 = Now();
 		Ice.Update(SeaZ, 0.4f, Threads);
 		const double T7 = Now();
-		// the spring's patchy melt folded into the factor (a worker recomputes it every 2% of the melt)
+		// the spring: the factor with every cell's melt-out point, once when the melt begins (a worker), then each
+		// compose on the level's fall applies the melt by a table
 		In.MeltOut = 0.5f;
 		F.UpdateFactor(C, B, In, Threads);
 		const double T8 = Now();
-		std::printf("cover %.0f ms (made up), basis %.0f ms, factor %.0f ms (melting %.0f ms), paths %.0f ms (%zu patches), compose %.0f ms, ice dt %.0f ms\n",
-			(T1 - T0) * 1e3, (T2 - T1) * 1e3, (T3 - T2) * 1e3, (T8 - T7) * 1e3, (T4 - T3) * 1e3, P.Patches.size(), (T5 - T4) * 1e3, (T7 - T6) * 1e3);
+		F.ComposeAll(C, In, &P, Threads);
+		const double T9 = Now();
+		std::printf("cover %.0f ms (made up), basis %.0f ms, factor %.0f ms (with the melt-out points, once a spring: %.0f ms), paths %.0f ms (%zu patches), compose %.0f ms (melting %.0f ms), ice dt %.0f ms\n",
+			(T1 - T0) * 1e3, (T2 - T1) * 1e3, (T3 - T2) * 1e3, (T8 - T7) * 1e3, (T4 - T3) * 1e3, P.Patches.size(), (T5 - T4) * 1e3, (T9 - T8) * 1e3, (T7 - T6) * 1e3);
 		return 0;
 	}
 
@@ -265,11 +269,33 @@ int main(int Argc, char** Argv)
 		std::vector<float> Prev;
 		float MaxStep = 0.f, SouthAt60 = 0.f, NorthAt60 = 0.f, ForestAt60 = 0.f, OpenAt60 = 0.f, LastMax = 0.f;
 		int Bare60 = 0, Cells60 = 0;
+		// the threshold path: the factor and every cell's melt-out point are worked out once, before the melt; each
+		// step of it only composes (the game composes on the level's fall, never computing the factor again)
+		F.UpdateFactor(C, B, M, Threads);
+		{
+			const std::vector<uint8_t> At0 = F.MeltAt;
+			const std::vector<float> F0 = F.Factor;
+			FSnowInputs Mid = M;
+			Mid.MeltOut = 0.6f;
+			Mid.LevelCm = Peak * 0.4f;
+			F.UpdateFactor(C, B, Mid, Threads);
+			Check(F.MeltAt == At0 && F.Factor == F0 && !At0.empty(), "the melt: its points do not depend on how far it got (worked out once)",
+			      int(F.MeltAt.size()), int(At0.size()));
+			int Spread[4] = { 0, 0, 0, 0 };
+			for (size_t I = 0; I < At0.size(); I++)
+				if (C.Kind[I] == CellOpen || C.Kind[I] == CellForest) Spread[std::min(At0[I] / 64, 3)]++;
+			Check(Spread[0] > 0 && Spread[1] > 0 && Spread[2] > 0, "the melt: the points spread over the season", Spread[0], Spread[2]);
+			float Keep[256];
+			FSnowField::MeltKeepTable(0.f, Keep);
+			Check(Keep[0] == 1.f && Keep[254] == 1.f, "the melt: no melt keeps everything", Keep[0], Keep[254]);
+			FSnowField::MeltKeepTable(0.5f, Keep);
+			// (a high point goes bare early: with half the pack gone, a point over 0.5 has nothing left)
+			Check(Keep[0] > 0.99f && Keep[254] == 0.f && Keep[100] > 0.f, "the melt: halfway the early cells are bare, the late ones keep theirs", Keep[0], Keep[254]);
+		}
 		for (int K = 0; K <= 49; K++)
 		{
 			M.MeltOut = K / 50.f;
 			M.LevelCm = Peak * (1.f - M.MeltOut);
-			F.UpdateFactor(C, B, M, Threads);
 			F.ComposeAll(C, M, &P, Threads);
 			if (!Prev.empty())
 			{
