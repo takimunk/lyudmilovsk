@@ -931,3 +931,728 @@ def _rod_w(m, mat, a, b, w):
         c0, c1 = corners[i], corners[(i + 1) % 4]
         m.face(mat, [(a[0] + c0[0], a[1] + c0[1], a[2] + c0[2]), (a[0] + c1[0], a[1] + c1[1], a[2] + c1[2]),
                      (b[0] + c1[0], b[1] + c1[1], b[2] + c1[2]), (b[0] + c0[0], b[1] + c0[1], b[2] + c0[2])])
+
+
+# ================================================================================================ leap pass (2026-12-22, round 3)
+# Room finishes for the open flats: painted / papered walls with a dado and a picture rail, herringbone parquet, a cream
+# ceiling with a cove and a rose, a fabric «абажур» over the table, a cloth on it, a «сервант» with the good china, a china
+# cabinet, a mending net on the wall. Everything goes straight into B.detail (no kit item: finishes are not furniture, the
+# overlap audit must not see them) except the furniture pieces, which are kit pieces as usual. A room is addressed in a
+# flat frame F (anything with .p(u, v) -> (x, y) and the unit vectors .eu, .ev of u and v in the building's plane; Fr()
+# is the building's own frame). Walls are given by two floor points a -> b in that frame with the room on the LEFT.
+class Fr:
+    """A flat frame: origin o, u along eu, v along ev (both unit, eu x ev = +z)."""
+
+    def __init__(self, o=(0.0, 0.0), eu=(1.0, 0.0), ev=(0.0, 1.0)):
+        self.o, self.eu, self.ev = o, eu, ev
+
+    def p(self, u, v):
+        return (self.o[0] + u * self.eu[0] + v * self.ev[0], self.o[1] + u * self.eu[1] + v * self.ev[1])
+
+    def yaw(self, fu_, fv_):
+        dx = fu_ * self.eu[0] + fv_ * self.ev[0]
+        dy = fu_ * self.eu[1] + fv_ * self.ev[1]
+        return math.degrees(math.atan2(dx, -dy)) % 360.0
+
+
+def _wall_axes(F, a, b):
+    L = math.dist(a, b)
+    e = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+    n = (-e[1], e[0])
+    wn = (n[0] * F.eu[0] + n[1] * F.ev[0], n[0] * F.eu[1] + n[1] * F.ev[1], 0.0)
+    we = (e[0] * F.eu[0] + e[1] * F.ev[0], e[0] * F.eu[1] + e[1] * F.ev[1], 0.0)
+
+    def P(s, d, z):
+        x, y = F.p(a[0] + e[0] * s + n[0] * d, a[1] + e[1] * s + n[1] * d)
+        return (x, y, z)
+    return L, P, wn, we
+
+
+def _free_rects(L, ha, hb, holes):
+    """The parts of the band [0, L] x [ha, hb] outside the holes [(s0, s1, h0, h1)], as rectangles merged along s."""
+    S = sorted({0.0, L} | {min(max(t, 0.0), L) for h in holes for t in h[:2]})
+    H = sorted({ha, hb} | {min(max(t, ha), hb) for h in holes for t in h[2:]})
+    out = []
+    for h0, h1 in zip(H, H[1:]):
+        if h1 - h0 < 1e-4:
+            continue
+        run = None
+        for s0, s1 in zip(S, S[1:]):
+            if s1 - s0 < 1e-4:
+                continue
+            sm, hm = (s0 + s1) / 2, (h0 + h1) / 2
+            free = not any(h[0] < sm < h[1] and h[2] < hm < h[3] for h in holes)
+            if free:
+                run = (run[0], s1) if run else (s0, s1)
+            elif run:
+                out.append((run[0], run[1], h0, h1))
+                run = None
+        if run:
+            out.append((run[0], run[1], h0, h1))
+    return out
+
+
+def _quad_uv(m, pts, uvs, want):
+    a, b, c = pts[0], pts[1], pts[2]
+    u = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    v = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+    nn = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    if nn[0] * want[0] + nn[1] * want[1] + nn[2] * want[2] < 0:
+        pts, uvs = pts[::-1], uvs[::-1]
+    m.face(kit.ATLAS_SLOT, list(pts), list(uvs))
+
+
+def wall_band(m, F, a, b, z0, ha, hb, fin, holes=(), off=0.004, tile=0.5):
+    """Cover the wall a -> b (room on the left) from z0 + ha to z0 + hb, `off` in front of it, with paint (a CT_
+    material) or a wallpaper (an atlas cell repeated every `tile` m, continuous across the wall), leaving the holes
+    [(s0, s1, h0, h1)] (s along the wall from a, h over z0) open."""
+    L, P, wn, we = _wall_axes(F, a, b)
+    for s0, s1, h0, h1 in _free_rects(L, ha, hb, holes):
+        if fin.startswith("CT_"):
+            _ft(m, fin, [P(s0, off, z0 + h0), P(s1, off, z0 + h0), P(s1, off, z0 + h1), P(s0, off, z0 + h1)], wn)
+            continue
+        cu0, cv0, cu1, cv1 = kit._uvrect(fin)
+        i0, i1 = int(math.floor(s0 / tile + 1e-6)), int(math.ceil(s1 / tile - 1e-6))
+        j0, j1 = int(math.floor(h0 / tile + 1e-6)), int(math.ceil(h1 / tile - 1e-6))
+        for i in range(i0, i1):
+            sa, sb = max(s0, i * tile), min(s1, (i + 1) * tile)
+            if sb - sa < 1e-4:
+                continue
+            for j in range(j0, j1):
+                za, zb = max(h0, j * tile), min(h1, (j + 1) * tile)
+                if zb - za < 1e-4:
+                    continue
+                # seen from the room, s grows to the viewer's LEFT: mirror u so the paper reads the right way round
+                fa, fb = (sa - i * tile) / tile, (sb - i * tile) / tile
+                ga, gb = (za - j * tile) / tile, (zb - j * tile) / tile
+                U = lambda f: cu1 - (cu1 - cu0) * f
+                V = lambda g: cv0 + (cv1 - cv0) * g
+                _quad_uv(m, [P(sa, off, z0 + za), P(sb, off, z0 + za), P(sb, off, z0 + zb), P(sa, off, z0 + zb)],
+                         [(U(fa), V(ga)), (U(fb), V(ga)), (U(fb), V(gb)), (U(fa), V(gb))], wn)
+
+
+def wall_strip(m, F, a, b, z0, h, t, d, mat, holes=(), bottom=True, ends=True):
+    """A moulding along the wall a -> b: from z0 + h up t, standing d out (front, top, bottom faces, end caps where it
+    stops at a hole), broken by the holes."""
+    L, P, wn, we = _wall_axes(F, a, b)
+    for s0, s1, h0, h1 in _free_rects(L, h, h + t, holes):
+        za, zb = z0 + h0, z0 + h1
+        _ft(m, mat, [P(s0, d, za), P(s1, d, za), P(s1, d, zb), P(s0, d, zb)], wn)
+        _ft(m, mat, [P(s0, 0.0, zb), P(s1, 0.0, zb), P(s1, d, zb), P(s0, d, zb)], (0.0, 0.0, 1.0))
+        if bottom:
+            _ft(m, mat, [P(s0, 0.0, za), P(s1, 0.0, za), P(s1, d, za), P(s0, d, za)], (0.0, 0.0, -1.0))
+        if ends:
+            for s, sg in ((s0, -1.0), (s1, 1.0)):
+                if 1e-3 < s < L - 1e-3:
+                    _ft(m, mat, [P(s, 0.0, za), P(s, d, za), P(s, d, zb), P(s, 0.0, zb)], (we[0] * sg, we[1] * sg, 0.0))
+
+
+def wall_finish(m, F, a, b, z0, z1, holes=(), lower="CT_PlasterGreen", upper="CT_ShipCream", dado=0.9, rail=WOOD,
+                prail=None, frieze="CT_Paper", skirt=WOOD, tile=0.5, frames=WOOD):
+    """A whole wall dressed: paint (or wood) below the dado, paint or paper above it, a wooden dado rail, an optional
+    picture rail at prail (m over z0) with the frieze above it, a skirting board, and a wooden architrave round every
+    hole (doors: three sides; windows, h0 > 0.3: four, the bottom one a sill board)."""
+    top = z1 - z0
+    up_to = prail if prail else top
+    if lower:
+        wall_band(m, F, a, b, z0, 0.0, dado, lower, holes)
+    if upper:
+        wall_band(m, F, a, b, z0, dado, up_to, upper, holes, tile=tile)
+    if prail and frieze:
+        wall_band(m, F, a, b, z0, prail, top, frieze, holes)
+    if rail:
+        wall_strip(m, F, a, b, z0, dado - 0.02, 0.05, 0.022, rail, holes)
+    if prail:
+        wall_strip(m, F, a, b, z0, prail - 0.015, 0.03, 0.018, rail or WOOD, holes)
+    if skirt:
+        wall_strip(m, F, a, b, z0, 0.0, 0.1, 0.02, skirt, holes, bottom=False)
+    if frames:
+        L, P, wn, we = _wall_axes(F, a, b)
+        for s0, s1, h0, h1 in holes:
+            w, d = 0.07, 0.022
+            sides = [(s0 - w, s0, max(h0 - (w if h0 > 0.3 else 0.0), 0.0), min(h1 + w, top)),
+                     (s1, s1 + w, max(h0 - (w if h0 > 0.3 else 0.0), 0.0), min(h1 + w, top))]
+            if h1 + w < top:
+                sides.append((s0 - w, s1 + w, h1, h1 + w))
+            for sa, sb, ha, hb in sides:
+                sa, sb = max(sa, 0.0), min(sb, L)
+                if sb - sa < 0.01:
+                    continue
+                _ft(m, frames, [P(sa, d, z0 + ha), P(sb, d, z0 + ha), P(sb, d, z0 + hb), P(sa, d, z0 + hb)], wn)
+                _ft(m, frames, [P(sa, 0, z0 + hb), P(sb, 0, z0 + hb), P(sb, d, z0 + hb), P(sa, d, z0 + hb)], (0.0, 0.0, 1.0))
+                for s, sg in ((sa, -1.0), (sb, 1.0)):
+                    _ft(m, frames, [P(s, 0.0, z0 + ha), P(s, d, z0 + ha), P(s, d, z0 + hb), P(s, 0.0, z0 + hb)], (we[0] * sg, we[1] * sg, 0.0))
+            if h0 > 0.3:             # a window: the sill board, 6 cm into the room, flush with the reveal's floor
+                sa, sb = max(s0 - 0.1, 0.0), min(s1 + 0.1, L)
+                _ft(m, frames, [P(sa, 0.0, z0 + h0), P(sb, 0.0, z0 + h0), P(sb, 0.07, z0 + h0), P(sa, 0.07, z0 + h0)], (0.0, 0.0, 1.0))
+                _ft(m, frames, [P(sa, 0.07, z0 + h0 - 0.035), P(sb, 0.07, z0 + h0 - 0.035), P(sb, 0.07, z0 + h0), P(sa, 0.07, z0 + h0)], wn)
+                _ft(m, frames, [P(sa, 0.0, z0 + h0 - 0.035), P(sb, 0.0, z0 + h0 - 0.035), P(sb, 0.07, z0 + h0 - 0.035), P(sa, 0.07, z0 + h0 - 0.035)],
+                    (0.0, 0.0, -1.0))
+                for s, sg in ((sa, -1.0), (sb, 1.0)):
+                    _ft(m, frames, [P(s, 0.0, z0 + h0 - 0.035), P(s, 0.07, z0 + h0 - 0.035), P(s, 0.07, z0 + h0), P(s, 0.0, z0 + h0)],
+                        (we[0] * sg, we[1] * sg, 0.0))
+
+
+def room_walls(m, F, rect, z0, z1, holes=None, **kw):
+    """wall_finish on the four walls of an axis rectangle (u0, v0, u1, v1) of frame F, room inside. holes: {side:
+    [(s0, s1, h0, h1)]} with side in "S" (v0, s from u1 back to u0... no: s from u0), "E", "N", "W"; s is always
+    measured from the wall's start: S runs u0 -> u1 at v0, E v0 -> v1 at u1, N u1 -> u0 at v1, W v1 -> v0 at u0.
+    kw per side: pass skip="SEN.." to leave walls out."""
+    u0, v0, u1, v1 = rect
+    holes = holes or {}
+    skip = kw.pop("skip", "")
+    walls = {"S": ((u0, v0), (u1, v0)), "E": ((u1, v0), (u1, v1)), "N": ((u1, v1), (u0, v1)), "W": ((u0, v1), (u0, v0))}
+    for side, (a, b) in walls.items():
+        if side in skip:
+            continue
+        wall_finish(m, F, a, b, z0, z1, holes.get(side, ()), **kw)
+
+
+def _clip_poly(poly, x0, x1, y0, y1):
+    """Sutherland-Hodgman of a 2D polygon against an axis rectangle."""
+    def clip(pts, inside, cut):
+        out = []
+        for i in range(len(pts)):
+            p, q = pts[i], pts[(i + 1) % len(pts)]
+            pi, qi = inside(p), inside(q)
+            if pi:
+                out.append(p)
+            if pi != qi:
+                out.append(cut(p, q))
+        return out
+    pts = list(poly)
+    for k, lim in ((0, x0), (0, x1), (1, y0), (1, y1)):
+        if not pts:
+            break
+        lo = lim in (x0, y0)
+        inside = (lambda p, k=k, lim=lim, lo=lo: p[k] >= lim if lo else p[k] <= lim)
+
+        def cut(p, q, k=k, lim=lim):
+            t = (lim - p[k]) / (q[k] - p[k])
+            return (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+        pts = clip(pts, inside, cut)
+    return pts
+
+
+def _clip_convex(pts, poly):
+    """Clip a 2D polygon by a convex CCW polygon (Sutherland-Hodgman, half-plane by half-plane)."""
+    out = list(pts)
+    n = len(poly)
+    for i in range(n):
+        if not out:
+            break
+        a, b = poly[i], poly[(i + 1) % n]
+        side = lambda p: (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+        src, out = out, []
+        for k in range(len(src)):
+            p, q = src[k], src[(k + 1) % len(src)]
+            sp, sq = side(p), side(q)
+            if sp >= 0:
+                out.append(p)
+            if (sp >= 0) != (sq >= 0):
+                t = sp / (sp - sq)
+                out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+    return out
+
+
+def herringbone(m, F, rect, z, bl=0.42, bw=0.084, gap=0.004, mats=(WOOD, WOOD, WOOD, WOODL), border=WOOD, bb=0.1, seed=0,
+                along="v", clip=None):
+    """A herringbone («ёлочка») parquet over the axis rectangle (u0, v0, u1, v1) of frame F at z: blocks bl x bw at 45
+    degrees in rows along `along`, gaps showing the screed below, clipped to the rectangle less a border frieze bb wide
+    of long boards. Top faces only (2 tris a block, more where clipped)."""
+    rnd = random.Random(seed)
+    u0, v0, u1, v1 = rect
+    up = (0.0, 0.0, 1.0)
+
+    def W(u, v):
+        x, y = F.p(u, v)
+        return (x, y, z)
+    iu0, iv0, iu1, iv1 = u0 + bb, v0 + bb, u1 - bb, v1 - bb
+    # local herringbone axes: rows run along `along`
+    if along == "v":
+        conv = lambda s, t: (t, s)         # s along v, t along u
+        s_lo, s_hi, t_lo, t_hi = iv0, iv1, iu0, iu1
+    else:
+        conv = lambda s, t: (s, t)
+        s_lo, s_hi, t_lo, t_hi = iu0, iu1, iv0, iv1
+    r2 = math.sqrt(0.5)
+    step = bw / r2                         # along the row, each block advances
+    rowp = 2 * bl * r2                     # the width of one row (a V of two blocks)
+    t = t_lo - rowp
+    row = 0
+    while t < t_hi + rowp:
+        s = s_lo - bl - (row % 2) * step * 0.5
+        k = 0
+        while s < s_hi + bl:
+            for side in (-1, 1):
+                # a block leaning left (side -1) or right (+1) of the row's spine at t
+                ds, dt = r2, side * r2               # its long axis
+                ns, nt = -r2 * side, r2              # its short axis
+                if side < 0:
+                    o = (s + step * 0.5, t)
+                else:
+                    o = (s, t)
+                g = gap / 2
+                c = [(o[0] + ns * g, o[1] + nt * g), (o[0] + ds * (bl - g) + ns * g, o[1] + dt * (bl - g) + nt * g),
+                     (o[0] + ds * (bl - g) + ns * (bw - g), o[1] + dt * (bl - g) + nt * (bw - g)),
+                     (o[0] + ns * (bw - g), o[1] + nt * (bw - g))]
+                cl = _clip_poly(c, s_lo, s_hi, t_lo, t_hi)
+                if clip and len(cl) >= 3:
+                    cl = [(q[1], q[0]) if along == "v" else q for q in
+                          _clip_convex([(q[1], q[0]) if along == "v" else q for q in cl], clip)]
+                if len(cl) >= 3:
+                    mat = rnd.choice(mats)
+                    pts = [W(*conv(p[0], p[1])) for p in cl]
+                    _ft(m, mat, pts, up)
+            s += step
+            k += 1
+        t += rowp
+        row += 1
+    # the border frieze: long boards round the field
+    for (a0, a1, b0, b1) in ((u0, u1, v0, iv0), (u0, u1, iv1, v1), (u0, iu0, iv0, iv1), (iu1, u1, iv0, iv1)):
+        if a1 - a0 > 1e-3 and b1 - b0 > 1e-3:
+            _ft(m, border, [W(a0, b0), W(a1, b0), W(a1, b1), W(a0, b1)], up)
+
+
+def floor_tiles(m, F, rect, z, cell="tile_2", tile=1.2):
+    """A tiled / lino floor over the axis rectangle (u0, v0, u1, v1) of F at z: an atlas pattern cell every `tile` m."""
+    u0, v0, u1, v1 = rect
+    cu0, cv0, cu1, cv1 = kit._uvrect(cell)
+    i = 0
+    u = u0
+    while u < u1 - 1e-4:
+        ub = min(u1, u0 + (i + 1) * tile)
+        j = 0
+        v = v0
+        while v < v1 - 1e-4:
+            vb = min(v1, v0 + (j + 1) * tile)
+            fa, fb = (u - u0 - i * tile) / tile, (ub - u0 - i * tile) / tile
+            ga, gb = (v - v0 - j * tile) / tile, (vb - v0 - j * tile) / tile
+            pts = [(*F.p(u, v), z), (*F.p(ub, v), z), (*F.p(ub, vb), z), (*F.p(u, vb), z)]
+            uvs = [(cu0 + (cu1 - cu0) * fa, cv0 + (cv1 - cv0) * ga), (cu0 + (cu1 - cu0) * fb, cv0 + (cv1 - cv0) * ga),
+                   (cu0 + (cu1 - cu0) * fb, cv0 + (cv1 - cv0) * gb), (cu0 + (cu1 - cu0) * fa, cv0 + (cv1 - cv0) * gb)]
+            _quad_uv(m, pts, uvs, (0.0, 0.0, 1.0))
+            v = vb
+            j += 1
+        u = ub
+        i += 1
+
+
+def ceiling_finish(m, F, rect, z, mat="CT_Paper", cove=0.12, cove_mat="CT_Paper", band=None):
+    """A painted ceiling under the slab at z (4 mm lower) over the axis rectangle of F, a cove moulding round it (a
+    sloped strip from the wall up to the ceiling) and optionally a coloured band (mat) 0.25 m in from the walls."""
+    u0, v0, u1, v1 = rect
+    down = (0.0, 0.0, -1.0)
+    W = lambda u, v, zz: (*F.p(u, v), zz)
+    zc = z - 0.004
+    _ft(m, mat, [W(u0, v0, zc), W(u1, v0, zc), W(u1, v1, zc), W(u0, v1, zc)], down)
+    if band:
+        b0, b1 = 0.3, 0.36
+        for (a0, a1, c0, c1) in ((u0 + b0, u1 - b0, v0 + b0, v0 + b1), (u0 + b0, u1 - b0, v1 - b1, v1 - b0),
+                                 (u0 + b0, u0 + b1, v0 + b1, v1 - b1), (u1 - b1, u1 - b0, v0 + b1, v1 - b1)):
+            _ft(m, band, [W(a0, c0, zc - 0.003), W(a1, c0, zc - 0.003), W(a1, c1, zc - 0.003), W(a0, c1, zc - 0.003)], down)
+    if cove:
+        c = cove
+        e = 0.006
+        sides = (((u0 + e, v0 + e), (u1 - e, v0 + e), (0, 1)), ((u1 - e, v0 + e), (u1 - e, v1 - e), (-1, 0)),
+                 ((u1 - e, v1 - e), (u0 + e, v1 - e), (0, -1)), ((u0 + e, v1 - e), (u0 + e, v0 + e), (1, 0)))
+        for (pa, pb, nn) in sides:
+            d = (pb[0] - pa[0], pb[1] - pa[1])
+            L = math.hypot(*d)
+            dd = (d[0] / L, d[1] / L)
+            qa = (pa[0] + nn[0] * c + dd[0] * c, pa[1] + nn[1] * c + dd[1] * c)
+            qb = (pb[0] + nn[0] * c - dd[0] * c, pb[1] + nn[1] * c - dd[1] * c)
+            wn = (nn[0] * F.eu[0] + nn[1] * F.ev[0], nn[0] * F.eu[1] + nn[1] * F.ev[1], -1.0)
+            _ft(m, cove_mat, [W(pa[0], pa[1], zc - c), W(pb[0], pb[1], zc - c), W(qb[0], qb[1], zc - 0.002), W(qa[0], qa[1], zc - 0.002)], wn)
+
+
+def ceiling_rose(B, x, y, ceiling, r=0.24, mat="CT_Paper"):
+    """[ceiling] A moulded plaster rose round a lamp's hook: stepped rings and a bead."""
+    p = kit._P(B, x, y, ceiling, 0.0, "ceiling_rose")
+    p.kind = "ceiling"
+    p.lathe(mat, 0, 0, [(r, -0.004), (r * 0.98, -0.014), (r * 0.8, -0.02), (r * 0.72, -0.032), (r * 0.45, -0.036),
+                        (r * 0.3, -0.05), (0.0, -0.055)], 12, top=False)
+    return p.done()
+
+
+def abazhur(B, x, y, ceiling, drop=1.05, mat="CT_PlasterRed", fringe="CT_ShipCream", r=0.36, light=False, lumens=420,
+            colour="#FFC48A", radius=5.0, kind="public", rose=True):
+    """[ceiling] The fabric lampshade over a table («абажур»): a silk bell on a cord, its lining glowing (CT_Opal), a
+    fringe round the hem, a plaster rose on the ceiling. light=True: a real lamp in the shade (B.lamp, the budget!)."""
+    p = kit._P(B, x, y, ceiling, 0.0, "abazhur")
+    p.kind = "ceiling"
+    zb = -drop
+    p.rod(STEEL, (0, 0, -0.03), (0, 0, zb + 0.4), 0.01, 3)
+    prof = [(r * 0.33, zb + 0.4), (r * 0.42, zb + 0.36), (r * 0.62, zb + 0.27), (r * 0.86, zb + 0.15), (r, zb + 0.06), (r * 1.03, zb)]
+    p.lathe(mat, 0, 0, prof, 12, top=True, a0=0.0)
+    p.lathe("CT_Opal", 0, 0, [(q[0] - 0.008, q[1]) for q in prof[::-1]], 12, top=False, a0=0.0)
+    p.lathe(fringe, 0, 0, [(r * 1.03 + 0.004, zb + 0.004), (r * 1.06, zb - 0.09)], 12, top=False, a0=0.0)
+    p.lathe(fringe, 0, 0, [(r * 1.06 - 0.006, zb - 0.09), (r * 1.03 - 0.002, zb + 0.004)], 12, top=False, a0=0.0)
+    p.lathe("CT_Opal", 0, 0, [(0.0, zb + 0.08), (0.05, zb + 0.12), (0.04, zb + 0.18), (0.0, zb + 0.2)], 6, top=False)
+    out = p.done(pin=(-r, r, -r, r, zb - 0.09, 0.0))
+    if rose:
+        ceiling_rose(B, x, y, ceiling)
+    if light:
+        B.lamp((x, y, ceiling - drop + 0.12), lumens=lumens, colour=colour, kind=kind, radius=radius, fixture=False)
+    return out
+
+
+def tablecloth(B, x, y, z, yaw=0.0, w=0.9, d=0.9, drop=0.2, cell=None, mat="CT_TileWhite", lace=None, round_=False, solid=False):
+    """[prop] A cloth over a table top at z: the top (an atlas pattern cell or a plain colour) and the sides hanging
+    `drop` (a round table: a 12-sided skirt flaring a little). lace: a colour for a narrow hem band."""
+    p = kit._P(B, x, y, z, yaw, "tablecloth")
+    p.kind = "hung"
+    t = 0.004
+    if round_:
+        n = 12
+        rr = w / 2 + 0.01
+        pts = [(rr * math.cos(2 * math.pi * k / n), rr * math.sin(2 * math.pi * k / n), t) for k in range(n)]
+        if cell:
+            cu0, cv0, cu1, cv1 = kit._uvrect(cell)
+            cu, cv, ru, rv = (cu0 + cu1) / 2, (cv0 + cv1) / 2, (cu1 - cu0) / 2, (cv1 - cv0) / 2
+            p.m.face(kit.ATLAS_SLOT, pts, [(cu + ru * q[0] / rr, cv + rv * q[1] / rr) for q in pts])
+        else:
+            p.face(mat, pts)
+        p.lathe(mat, 0, 0, [(rr + drop * 0.25, t - drop), (rr, t)], n, top=False, a0=0.0)
+        p.lathe(mat, 0, 0, [(rr - 0.004, t - 0.004), (rr + drop * 0.25 - 0.004, t - drop)], n, top=False, a0=0.0)
+        if lace:
+            p.lathe(lace, 0, 0, [(rr + drop * 0.25 + 0.003, t - drop), (rr + drop * 0.21 + 0.003, t - drop + 0.05)], n, top=False, a0=0.0)
+        return p.done(top=t, footprint=(-rr, rr, -rr, rr))
+    hw, hd = w / 2 + 0.01, d / 2 + 0.01
+    if cell:
+        p.card_top(cell, -hw, hw, -hd, hd, t)
+    else:
+        p.box(mat, -hw, hw, -hd, hd, 0.0, t, f="Z")
+    for (a, b, nn) in (((-hw, -hd), (hw, -hd), (0, -1)), ((hw, -hd), (hw, hd), (1, 0)), ((hw, hd), (-hw, hd), (0, 1)),
+                       ((-hw, hd), (-hw, -hd), (-1, 0))):
+        fl = 0.03
+        q = [(a[0], a[1], t), (b[0], b[1], t), (b[0] + nn[0] * fl, b[1] + nn[1] * fl, t - drop), (a[0] + nn[0] * fl, a[1] + nn[1] * fl, t - drop)]
+        two_sided(p, mat, q[::-1] if nn in ((0, -1), (1, 0), (0, 1), (-1, 0)) else q)
+        if lace:
+            q2 = [(a[0] + nn[0] * (fl + 0.004), a[1] + nn[1] * (fl + 0.004), t - drop + 0.05),
+                  (b[0] + nn[0] * (fl + 0.004), b[1] + nn[1] * (fl + 0.004), t - drop + 0.05),
+                  (b[0] + nn[0] * (fl + 0.004), b[1] + nn[1] * (fl + 0.004), t - drop),
+                  (a[0] + nn[0] * (fl + 0.004), a[1] + nn[1] * (fl + 0.004), t - drop)]
+            _ft(p.m, lace, q2, (nn[0], nn[1], 0.0))
+    return p.done(top=t, footprint=(-hw, hw, -hd, hd))
+
+
+def _crockery(p, x0, x1, y, z, rnd, kinds=("plate", "plate", "cup", "jug", "plate", "cup", "bowl"), mats=("CT_TileWhite",
+              "CT_TileWhite", "CT_PlasterBlue", "CT_ShipCream", "CT_PlasterRed")):
+    """Good china along a shelf from x0 to x1 at depth y (the back of the shelf), on z: plates standing on edge against
+    the back, cups, a jug, bowls."""
+    x = x0 + 0.04
+    while x < x1 - 0.1:
+        k = rnd.choice(kinds)
+        mat = rnd.choice(mats)
+        if k == "plate":
+            r = rnd.choice((0.1, 0.12, 0.13))
+            if x + 2 * r > x1:
+                break
+            n = 10
+            ring = [(x + r + r * math.cos(2 * math.pi * i / n), y - 0.03 - 0.01, z + r + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+            _ft(p.m, mat, ring, (0, -1, 0.15))
+            _ft(p.m, "CT_PlasterBlue" if mat == "CT_TileWhite" else "CT_Brass",
+                [(q[0] * 0.0 + x + r + (q[0] - x - r) * 0.72, q[1] - 0.003, z + r + (q[2] - z - r) * 0.72) for q in ring], (0, -1, 0.15))
+            x += 2 * r + 0.03
+        elif k == "cup":
+            p.lathe(mat, x + 0.05, y - 0.12, [(0.03, 0.0), (0.045, 0.07)], 6, top=False)
+            p.lathe(mat, x + 0.05, y - 0.12, [(0.07, 0.0), (0.07, 0.006)], 6, top=True)
+            x += 0.13
+        elif k == "jug":
+            p.lathe(mat, x + 0.07, y - 0.12, [(0.05, 0.0), (0.07, 0.07), (0.05, 0.16), (0.055, 0.2)], 8, top=False)
+            x += 0.17
+        else:
+            p.lathe(mat, x + 0.08, y - 0.13, [(0.04, 0.0), (0.09, 0.06), (0.095, 0.07)], 8, top=False, bottom=True)
+            x += 0.2
+
+
+def sideboard(B, x, y, z=0.0, yaw=0.0, w=1.6, d=0.45, h=0.9, mat=WOOD, panel=WOODL, legs=True, seed=0, solid=True):
+    """[wall] A sideboard («буфет», the lower half of a сервант): drawers over two-door cupboards, panels proud of the
+    carcass, brass pulls, tapered legs. (x, y) = the middle of its back at the wall. Returns top for props."""
+    p = kit._P(B, x, y, z, yaw, "sideboard")
+    p.kind = "wall"
+    zl = 0.14 if legs else 0.0
+    p.bev(mat, -w / 2, w / 2, -d, 0.0, h - 0.03, h, 0.008)
+    p.box(mat, -w / 2 + 0.01, w / 2 - 0.01, -d + 0.02, -0.01, zl, h - 0.03, f="xXyz")
+    nd = 2 if w < 1.2 else 3
+    cw = (w - 0.06) / nd
+    for k in range(nd):
+        a = -w / 2 + 0.03 + k * cw
+        p.box(panel, a + 0.012, a + cw - 0.012, -d + 0.012, -d + 0.02, h - 0.2, h - 0.05, f="y")
+        p.box(BRASS, a + cw / 2 - 0.05, a + cw / 2 + 0.05, -d + 0.003, -d + 0.012, h - 0.135, h - 0.115, f="yZ")
+        p.box(panel, a + 0.012, a + cw - 0.012, -d + 0.012, -d + 0.02, zl + 0.03, h - 0.23, f="y")
+        p.box(BRASS, a + (cw - 0.06 if k % 2 == 0 else 0.04), a + (cw - 0.04 if k % 2 == 0 else 0.06), -d + 0.003, -d + 0.012,
+              zl + 0.3, zl + 0.42, f="yxX")
+    if legs:
+        for sx in (-w / 2 + 0.06, w / 2 - 0.06):
+            for sy in (-d + 0.06, -0.06):
+                p.rod(mat, (sx, sy, zl), (sx * 1.02, sy - 0.01, 0.0), 0.035, 4)
+    p.core(-w / 2 + 0.03, w / 2 - 0.03, -d + 0.04, -0.03, zl + 0.05, h - 0.1)
+    return p.done(solid=solid, top=h)
+
+
+def china_cabinet(B, x, y, z=0.0, yaw=0.0, w=1.1, d=0.42, h=1.95, mat=WOOD, back="CT_ShipCream", seed=0, books=True, solid=True):
+    """[wall] A сервант: a closed cupboard below (0.85), the glazed vitrine above with the good china on two shelves
+    (the glass implied: open frame with glazing bars), a mirror-bright back (cream paint), a cornice; books on the
+    lower vitrine shelf if `books`. (x, y) = the middle of its back at the wall."""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, z, yaw, "china_cabinet")
+    p.kind = "wall"
+    zl = 0.08
+    p.box(mat, -w / 2, w / 2, -d, 0.0, 0.0, zl, f="xXyZ")
+    p.box(mat, -w / 2 + 0.01, w / 2 - 0.01, -d + 0.01, 0.0, zl, 0.85, f="xXy")
+    for s in (-1, 1):
+        a0, a1 = (-w / 2 + 0.03, -0.012) if s < 0 else (0.012, w / 2 - 0.03)
+        p.box(WOODL, a0, a1, -d + 0.003, -d + 0.01, zl + 0.04, 0.81, f="y")
+        p.box(BRASS, (a1 - 0.06) if s < 0 else (a0 + 0.03), (a1 - 0.03) if s < 0 else (a0 + 0.06), -d - 0.006, -d + 0.003, 0.48, 0.6, f="yxX")
+    p.bev(mat, -w / 2, w / 2, -d - 0.02, 0.0, 0.85, 0.88, 0.006)
+    # the vitrine: sides, top, back, shelves
+    dv = d - 0.06
+    for s in (-1, 1):
+        sx = s * (w / 2 - 0.015)
+        p.box(mat, sx - 0.015, sx + 0.015, -dv, 0.0, 0.88, h - 0.07, f="xXy")
+    p.box(back, -w / 2 + 0.03, w / 2 - 0.03, -0.012, -0.004, 0.88, h - 0.07, f="y")
+    p.bev(mat, -w / 2 - 0.03, w / 2 + 0.03, -dv - 0.04, 0.0, h - 0.07, h, 0.02)
+    shelves = (0.88, 1.24, 1.58)
+    for zs in shelves[1:]:
+        p.box("CT_Glass", -w / 2 + 0.03, w / 2 - 0.03, -dv + 0.01, -0.012, zs - 0.008, zs, f="yZz")
+    # glazing bars: a frame and a cross bar per door
+    fd = -dv - 0.005
+    for sx in (-w / 2 + 0.03, -0.01, w / 2 - 0.05):
+        p.box(mat, sx, sx + 0.02, fd - 0.02, fd, 0.88, h - 0.07, f="yxX")
+    p.box(mat, -w / 2 + 0.03, w / 2 - 0.03, fd - 0.02, fd, h - 0.11, h - 0.07, f="yz")
+    # the good china on the two upper shelves, books (or more china) below
+    for k, zs in enumerate(shelves):
+        if k == 0 and books:
+            xb = -w / 2 + 0.06
+            while xb < w / 2 - 0.1:
+                bw = rnd.uniform(0.03, 0.05)
+                bh = rnd.uniform(0.2, 0.28)
+                p.box(rnd.choice(("CT_PlasterRed", "CT_ShipNavy", "CT_PlasterGreen", "CT_Leather", "CT_PlasterBlue")),
+                      xb, xb + bw, -0.24, -0.02, zs, zs + bh, f="xXyZ")
+                p.card_front("spine_%02d" % rnd.randrange(40), xb + 0.002, xb + bw - 0.002, zs + 0.01, zs + bh - 0.01, -0.2405)
+                xb += bw + 0.003
+        else:
+            _crockery(p, -w / 2 + 0.04, w / 2 - 0.04, -0.012, zs + 0.002, rnd)
+    p.core(-w / 2 + 0.04, w / 2 - 0.04, -d + 0.04, -0.03, 0.1, 0.8)
+    return p.done(solid=solid, top=h)
+
+
+def net_wall(B, x, y, z=0.0, yaw=0.0, w=1.5, h=1.1, zt=2.2, mat="CT_PlasterGreen", floats="CT_PlasterRed", cell=0.16, seed=0,
+             solid=False):
+    """[wall] A fishing net hung on the wall to be mended: from a wooden pole at zt, the mesh (a diamond grid of green
+    nylon cord, `cell` m a mesh) sagging in two swags, cork floats on the head rope, the lead line at the bottom, a torn
+    patch left open and the mending needle stuck in beside it."""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, z, yaw, "net_wall")
+    p.kind = "wall"
+    p.rod(WOOD, (-w / 2 - 0.12, -0.06, zt), (w / 2 + 0.12, -0.06, zt), 0.045, 5)
+    for s in (-1, 1):
+        p.rod(STEEL, (s * (w / 2 + 0.05), 0.0, zt), (s * (w / 2 + 0.05), -0.08, zt), 0.015, 3)
+    sag = lambda u: 0.14 * abs(math.sin(math.pi * (u + w / 2) / w * 2))
+    top = lambda u: zt - 0.04 - sag(u) * 0.3
+    bot = lambda u: zt - h + sag(u)
+    depth = lambda f: -0.035 - 0.03 * math.sin(math.pi * f)
+    hole = (rnd.uniform(-0.2, 0.2), 0.55)           # (u, f): the torn patch
+    c = 0.009
+    # diagonals: points on a lattice (i, j) -> u = (i - j) * cell / 2, f along the drop; segments between lattice nodes
+    nrow = max(2, int(h / (cell * 0.7)))
+    ncol = int(w / cell)
+    for j in range(nrow):
+        f0, f1 = j / nrow, (j + 1) / nrow
+        for i in range(-1, ncol + 1):
+            for s in (-1, 1):
+                ua = -w / 2 + (i + (0.5 if j % 2 else 0.0)) * cell
+                ub = ua + s * cell * 0.5
+                if not (-w / 2 <= ua <= w / 2 and -w / 2 <= ub <= w / 2):
+                    continue
+                if abs((ua + ub) / 2 - hole[0]) < 0.14 and abs((f0 + f1) / 2 - hole[1]) < 0.1:
+                    continue
+                A = (ua, depth(f0), top(ua) - (top(ua) - bot(ua)) * f0)
+                Bp = (ub, depth(f1), top(ub) - (top(ub) - bot(ub)) * f1)
+                _ft(p.m, mat, [(A[0] - c, A[1], A[2]), (A[0] + c, A[1], A[2]), (Bp[0] + c, Bp[1], Bp[2]), (Bp[0] - c, Bp[1], Bp[2])],
+                    (0, -1, 0))
+    m = 12
+    for i in range(m):
+        u0_, u1_ = -w / 2 + w * i / m, -w / 2 + w * (i + 1) / m
+        p.rod("CT_ShipCream", (u0_, -0.035, top(u0_)), (u1_, -0.035, top(u1_)), 0.016, 3)
+        p.rod("CT_ConcreteDark", (u0_, -0.035, bot(u0_)), (u1_, -0.035, bot(u1_)), 0.022, 3)
+    for i in range(7):
+        u = -w / 2 + 0.1 + (w - 0.2) * i / 6
+        p.lathe(floats, u, -0.05, [(0.0, top(u) - 0.05), (0.04, top(u) - 0.04), (0.04, top(u) + 0.02), (0.0, top(u) + 0.03)], 6, top=False)
+    hu, hz = hole[0], top(hole[0]) - (top(hole[0]) - bot(hole[0])) * hole[1]
+    p.rod(WOODL, (hu + 0.12, -0.07, hz - 0.1), (hu + 0.2, -0.07, hz + 0.12), 0.022, 3)
+    p.rod("CT_ShipCream", (hu + 0.16, -0.07, hz + 0.0), (hu + 0.05, -0.06, hz - 0.02), 0.006, 3)
+    return p.done(pin=(-w / 2 - 0.12, w / 2 + 0.12, -0.09, 0.0, zt - h, zt + 0.03))
+
+
+def wall_cupboard(B, x, y, z=0.0, yaw=0.0, w=1.2, d=0.32, z0=1.45, h=0.65, mat="CT_TileWhite", knob="CT_Aluminium", doors=None,
+                  solid=False):
+    """[wall] A hanging kitchen cupboard (z0 its bottom over z): enamel-white doors with pulls, a plate shelf under it
+    with plates standing (doors=n doors, default one per 0.4 m)."""
+    p = kit._P(B, x, y, z, yaw, "wall_cupboard")
+    p.kind = "wall"
+    p.box(mat, -w / 2, w / 2, -d, 0.0, z0, z0 + h, f="xXyzZ")
+    n = doors or max(1, int(round(w / 0.4)))
+    dw = w / n
+    for k in range(n):
+        a = -w / 2 + k * dw
+        p.box(mat, a + 0.008, a + dw - 0.008, -d - 0.012, -d, z0 + 0.01, z0 + h - 0.01, f="yxXzZ")
+        kx = a + (dw - 0.06 if k % 2 == 0 else 0.06)
+        p.box(knob, kx - 0.008, kx + 0.008, -d - 0.03, -d - 0.012, z0 + 0.05, z0 + 0.16, f="yxXZ")
+    p.box(WOOD, -w / 2, w / 2, -0.2, 0.0, z0 - 0.3, z0 - 0.28, f="yZz")
+    for k in range(int((w - 0.1) / 0.06)):
+        u = -w / 2 + 0.08 + k * 0.06
+        if 0.25 < (u + w / 2) % 0.7 < 0.4:
+            continue
+        pts = [(u, -0.1 + 0.09 * math.cos(2 * math.pi * i / 8), z0 - 0.19 + 0.09 * math.sin(2 * math.pi * i / 8)) for i in range(8)]
+        _ft(p.m, ("CT_TileWhite", "CT_PlasterBlue", "CT_TileWhite")[k % 3], pts, (1, 0, 0))
+        _ft(p.m, ("CT_TileWhite", "CT_PlasterBlue", "CT_TileWhite")[k % 3], [(q[0] - 0.004, q[1], q[2]) for q in pts], (-1, 0, 0))
+    return p.done(pin=(-w / 2, w / 2, -d - 0.03, 0.0, z0 - 0.3, z0 + h))
+
+
+def runner(B, x, y, z=0.0, yaw=0.0, w=0.8, d=2.6, cell="fabric_2", border="CT_PlasterRed", solid=False):
+    """[flat] A long hall runner: an atlas pattern repeated along it (square repeats w x w), a plain border."""
+    p = kit._P(B, x, y, z, yaw, "runner")
+    p.kind = "flat"
+    zz = 0.008
+    p.box(border, -w / 2, w / 2, -d / 2, d / 2, 0.0, zz, f="xXyYZ")
+    iw = w - 0.1
+    n = max(1, round((d - 0.1) / iw))
+    step = (d - 0.1) / n
+    for k in range(n):
+        p.card_top(cell, -iw / 2, iw / 2, -d / 2 + 0.05 + k * step, -d / 2 + 0.05 + (k + 1) * step, zz + 0.002)
+    return p.done()
+
+
+def picture_light(B, x, y, z=0.0, yaw=0.0, zc=2.0, w=0.4, solid=False):
+    """[wall] A brass picture light over a painting: a little arm and a trough shade, its opal lip glowing. Decor."""
+    p = kit._P(B, x, y, z, yaw, "picture_light")
+    p.kind = "wall"
+    p.box(BRASS, -0.03, 0.03, -0.015, 0.0, zc - 0.04, zc + 0.04, f="yxXzZ")
+    p.rod(BRASS, (0, -0.01, zc), (0, -0.14, zc + 0.06), 0.012, 4)
+    p.hexa(BRASS, [(-w / 2, -0.2, zc + 0.03), (w / 2, -0.2, zc + 0.03), (w / 2, -0.1, zc + 0.03), (-w / 2, -0.1, zc + 0.03)],
+           [(-w / 2, -0.21, zc + 0.09), (w / 2, -0.21, zc + 0.09), (w / 2, -0.1, zc + 0.08), (-w / 2, -0.1, zc + 0.08)])
+    p.box("CT_Opal", -w / 2 + 0.01, w / 2 - 0.01, -0.195, -0.105, zc + 0.025, zc + 0.03, f="z")
+    return p.done()
+
+
+def sconce(B, x, y, z=0.0, yaw=0.0, zc=1.8, shade="CT_PlasterYellow", solid=False):
+    """[wall] A wall bracket lamp with a fabric bell shade (decor: light=False everywhere)."""
+    p = kit._P(B, x, y, z, yaw, "sconce")
+    p.kind = "wall"
+    p.lathe(BRASS, 0, -0.01, [(0.05, zc - 0.06), (0.05, zc + 0.06)], 6, top=False)
+    p.rod(BRASS, (0, -0.02, zc), (0, -0.16, zc + 0.1), 0.014, 4)
+    p.lathe(shade, 0, -0.17, [(0.11, zc + 0.08), (0.08, zc + 0.2), (0.05, zc + 0.25)], 8, top=False)
+    p.lathe("CT_Opal", 0, -0.17, [(0.1, zc + 0.085), (0.0, zc + 0.09)], 8, top=False)
+    return p.done()
+
+
+def basket_floats(B, x, y, z=0.0, yaw=0.0, seed=0, solid=False):
+    """[prop] A wicker basket of cork net floats and a ball of twine (a net-mender's floor basket)."""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, z, yaw, "basket_floats")
+    p.kind = "prop"
+    p.lathe(WOODL, 0, 0, [(0.17, 0.0), (0.22, 0.24), (0.23, 0.26)], 8, top=False, bottom=True)
+    p.lathe(WOOD, 0, 0, [(0.21, 0.22), (0.0, 0.225)], 8, top=False)
+    for k in range(6):
+        a = 2 * math.pi * k / 6 + rnd.uniform(-0.2, 0.2)
+        cx, cy = 0.12 * math.cos(a), 0.12 * math.sin(a)
+        p.lathe(rnd.choice(("CT_PlasterRed", "CT_PlasterYellow", "CT_Wood")), cx, cy,
+                [(0.0, 0.2), (0.04, 0.22), (0.04, 0.27), (0.0, 0.29)], 6, top=False)
+    p.lathe("CT_ShipCream", 0.02, -0.02, [(0.0, 0.22), (0.06, 0.25), (0.06, 0.3), (0.0, 0.33)], 6, top=False)
+    return p.done(top=0.3)
+
+
+# ------------------------------------------------------------------------------------------------ the seamstress's corner
+def dress_form(B, x, y, z=0.0, yaw=0.0, cloth="CT_PlasterBlue", body="CT_ShipCream", solid=False):
+    """A dressmaker's form on a tripod: the padded torso, a half-made dress pinned on it (bodice and a flared skirt
+    to the knee, one side still open), a yellow tape measure round the neck. Faces -y."""
+    p = kit._P(B, x, y, z, yaw, "dress_form")
+    for k in range(3):
+        a = math.pi / 2 + 2 * math.pi * k / 3
+        p.rod(WOOD, (0.0, 0.0, 0.32), (0.26 * math.cos(a), 0.26 * math.sin(a), 0.0), 0.03, 4)
+    p.rod(BRASS, (0.0, 0.0, 0.3), (0.0, 0.0, 0.75), 0.024, 6)
+    p.lathe(body, 0, 0, [(0.0, 0.76), (0.13, 0.78), (0.17, 0.9), (0.14, 1.06), (0.16, 1.2), (0.17, 1.3), (0.12, 1.38), (0.05, 1.42)],
+            8, top=True)
+    p.lathe(WOOD, 0, 0, [(0.03, 1.42), (0.03, 1.5), (0.045, 1.52), (0.0, 1.53)], 6, top=False)
+    p.lathe(cloth, 0, 0, [(0.33, 0.45), (0.26, 0.62), (0.19, 0.82), (0.15, 0.98), (0.172, 1.06), (0.178, 1.2), (0.18, 1.3),
+                          (0.135, 1.37)], 10, top=False, a0=0.0)
+    p.lathe(cloth, 0, 0, [(0.13, 1.37), (0.18, 1.3), (0.176, 1.2), (0.17, 1.06), (0.148, 0.98), (0.187, 0.82), (0.256, 0.62),
+                          (0.326, 0.45)], 10, top=False, a0=0.0)
+    p.rod("CT_PlasterYellow", (-0.06, -0.06, 1.4), (-0.11, -0.16, 1.05), 0.022, 3)
+    p.rod("CT_PlasterYellow", (0.06, -0.06, 1.4), (0.1, -0.17, 0.95), 0.022, 3)
+    return p.done(footprint=(-0.26, 0.26, -0.26, 0.26))
+
+
+def spool_rack(B, x, y, z=0.0, yaw=0.0, zc=1.55, w=0.5, rows=4, seed=0, solid=False):
+    """[wall] A wooden thread rack: rows of pegs with cotton reels of every colour, a pair of scissors on a nail."""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, z, yaw, "spool_rack")
+    p.kind = "wall"
+    hh = rows * 0.09 + 0.04
+    p.bev(WOODL, -w / 2, w / 2, -0.02, 0.0, zc - hh / 2, zc + hh / 2, 0.005)
+    cols = ("CT_PlasterRed", "CT_PlasterBlue", "CT_PlasterYellow", "CT_PlasterGreen", "CT_PlasterPink", "CT_Leather",
+            "CT_TileWhite", "CT_ConcreteDark", "CT_Copper")
+    n = int((w - 0.06) / 0.055)
+    for r in range(rows):
+        zz = zc - hh / 2 + 0.06 + r * 0.09
+        for k in range(n):
+            u = -w / 2 + 0.05 + k * 0.055
+            p.cyl(rnd.choice(cols), u, -0.05, zz - 0.022, zz + 0.022, 0.019, 6)
+            p.box(WOODL, u - 0.004, u + 0.004, -0.05, -0.02, zz + 0.022, zz + 0.03, f="yZz")
+    p.rod(STEEL, (w / 2 + 0.06, -0.005, zc + 0.05), (w / 2 + 0.1, -0.005, zc - 0.12), 0.012, 3)
+    p.rod(STEEL, (w / 2 + 0.06, -0.008, zc - 0.12), (w / 2 + 0.11, -0.008, zc + 0.05), 0.012, 3)
+    return p.done()
+
+
+def fabric_bolts(B, x, y, z=0.0, yaw=0.0, n=5, seed=0, solid=False):
+    """[prop] Rolls of cloth standing on end in a wicker basket, leaning outward (cotton, chintz, wool)."""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, z, yaw, "fabric_bolts")
+    p.kind = "prop"
+    p.lathe(WOODL, 0, 0, [(0.18, 0.0), (0.21, 0.32), (0.22, 0.34)], 8, top=False, bottom=True)
+    cols = ("CT_PlasterRed", "CT_PlasterBlue", "CT_PlasterYellow", "CT_PlasterGreen", "CT_PlasterPink", "CT_Leather", "CT_ShipCream")
+    for k in range(n):
+        a = 2 * math.pi * k / n + rnd.uniform(-0.2, 0.2)
+        bx, by = 0.09 * math.cos(a), 0.09 * math.sin(a)
+        L = rnd.uniform(0.85, 1.15)
+        tip = (bx + 0.18 * math.cos(a), by + 0.18 * math.sin(a), L)
+        p.rod(cols[(k + seed) % len(cols)], (bx, by, 0.02), tip, rnd.uniform(0.07, 0.1), 6, caps=True)
+    return p.done(footprint=(-0.22, 0.22, -0.22, 0.22))
+
+
+def sewing_things(B, x, y, z, yaw=0.0, cloth="CT_PlasterPink", seed=0, solid=False):
+    """[prop] What lies by a sewing machine: a length of cloth folded and running off the edge, a tomato pin cushion,
+    the big scissors, a tape measure coiled, a cardboard pattern."""
+    p = kit._P(B, x, y, z, yaw, "sewing_things")
+    p.kind = "hung"
+    p.box(cloth, -0.3, 0.1, -0.2, 0.15, 0.0, 0.02, f="xyYZ")
+    p.hexa(cloth, [(0.1, -0.2, 0.0), (0.12, -0.2, 0.0), (0.12, 0.15, 0.0), (0.1, 0.15, 0.0)],
+           [(0.1, -0.22, -0.32), (0.12, -0.22, -0.32), (0.12, 0.17, -0.34), (0.1, 0.17, -0.34)])
+    p.lathe("CT_PlasterRed", -0.22, 0.25, [(0.0, 0.0), (0.045, 0.02), (0.04, 0.05), (0.0, 0.06)], 6, top=False)
+    p.rod(STEEL, (-0.05, 0.22, 0.005), (0.12, 0.3, 0.005), 0.012, 3)
+    p.rod(STEEL, (-0.05, 0.3, 0.005), (0.12, 0.22, 0.005), 0.012, 3)
+    for s in (-1, 1):
+        p.lathe("CT_ConcreteDark", -0.08, 0.26 + s * 0.035, [(0.02, 0.0), (0.025, 0.008), (0.0, 0.009)], 6, top=False)
+    p.lathe("CT_PlasterYellow", 0.22, 0.25, [(0.05, 0.0), (0.05, 0.015), (0.0, 0.016)], 8, top=False)
+    p.box("CT_Paper", -0.32, -0.08, -0.12, 0.12, 0.02, 0.024, f="Z")
+    return p.done(footprint=(-0.32, 0.25, -0.22, 0.32))
+
+
+def wall_hanging(B, x, y, z=0.0, yaw=0.0, cell="rug_1", w=1.3, h=1.8, zc=2.8, fringe="CT_PlasterYellow", solid=False):
+    """[wall] A woven / embroidered wall hanging (a rug cell) on a wooden rod with tassels along the bottom."""
+    p = kit._P(B, x, y, z, yaw, "wall_hanging")
+    p.kind = "wall"
+    z0, z1 = zc - h / 2, zc + h / 2
+    p.rod(WOOD, (-w / 2 - 0.1, -0.05, z1 + 0.03), (w / 2 + 0.1, -0.05, z1 + 0.03), 0.04, 6)
+    for s in (-1, 1):
+        p.lathe(WOOD, s * (w / 2 + 0.12), -0.05, [(0.0, z1 - 0.01), (0.03, z1 + 0.03), (0.0, z1 + 0.07)], 5, top=False)
+    p.card(cell, (-w / 2, -0.03, z0), (w / 2, -0.03, z0), (w / 2, -0.03, z1), (-w / 2, -0.03, z1))
+    p.box("CT_PlasterRed", -w / 2, w / 2, -0.028, -0.01, z0, z1, f="xXZz")
+    for k in range(9):
+        u = -w / 2 + 0.06 + (w - 0.12) * k / 8
+        _ft(p.m, fringe, [(u - 0.025, -0.032, z0), (u + 0.025, -0.032, z0), (u + 0.012, -0.032, z0 - 0.12), (u - 0.012, -0.032, z0 - 0.12)],
+            (0, -1, 0))
+    return p.done()
