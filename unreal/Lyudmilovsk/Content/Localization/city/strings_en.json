@@ -15200,6 +15200,7 @@
  "ui.cook.begun": "On the fire: {0}. Better not to leave the stove.",
  "ui.cook.begun_cold": "Cutting up: {0}.",
  "ui.cook.burnt": "Burnt.   Y: throw it out and wash up",
+ "ui.cook.burnt_away": "{0} burnt on the fire while I was away. I'll scrape the pan later.",
  "ui.cook.busy": "First I take off what is on the fire already.",
  "ui.cook.closed": "The kitchen is open from {0}:00 to {1}:00",
  "ui.cook.cooking": "{0} is on the fire…",

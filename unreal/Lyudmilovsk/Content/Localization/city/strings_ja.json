@@ -15200,6 +15200,7 @@
  "ui.cook.begun": "火にかけた：{0}。コンロから離れないほうがいい。",
  "ui.cook.begun_cold": "切っている：{0}。",
  "ui.cook.burnt": "焦げた。   Y：捨てて鍋を洗う",
+ "ui.cook.burnt_away": "留守の間に{0}が火の上で焦げてしまった。あとで鍋をこすっておこう。",
  "ui.cook.busy": "まず火にかけてあるものを下ろす。",
  "ui.cook.closed": "台所は{0}時から{1}時まで",
  "ui.cook.cooking": "{0}を火にかけている…",
