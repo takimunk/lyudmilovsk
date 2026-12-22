@@ -116,10 +116,34 @@ def props_xy():
 
 
 def clear_of(x, y, pts, d):
-    return min(math.hypot(x - q[0], y - q[1]) for q in pts) >= d
+    return not pts or min(math.hypot(x - q[0], y - q[1]) for q in pts) >= d
 
 
-def dance_square(pts):
+# m: a spot this near another place's slot on the square (the festival's audience, the stage) is that one's, or two people
+# stood in one body (check_slot_spacing.py)
+APART = 0.5
+
+
+def off_taken(x, y, taken, ok=lambda x, y: True, feet=(0.0,)):
+    """(x, y) or the nearest point to it, 0.1 m rings out to 0.6 m, whose feet (offsets along x: a pair's two) are all APART
+    from the taken points and that ok() takes; None if there is none."""
+    for r in [0.0] + [0.1 * k for k in range(1, 7)]:
+        for k in range(1 if r == 0.0 else 12):
+            a = math.radians(30.0 * k)
+            cx, cy = x + r * math.cos(a), y + r * math.sin(a)
+            if all(clear_of(cx + f, cy, taken, APART) for f in feet) and ok(cx, cy):
+                return cx, cy
+    return None
+
+
+def taken_on_square(places):
+    """The slots of the square's other places (the town's: S-SQUARE-AUDIENCE, S-SQUARE, ...) on its paving."""
+    return [s["pos"][:2] for p in places if not p.get("shell") for s in p.get("slots", [])
+            if s.get("pos") and abs(s["pos"][2] - SQUARE_Z) < 1.0 and FLOOR_X[0] - 30.0 < s["pos"][0] < FLOOR_X[1] + 30.0
+            and FLOOR_Y[0] - 40.0 < s["pos"][1] < FLOOR_Y[1] + 40.0]
+
+
+def dance_square(pts, taken=()):
     hero = [(v[0], v[1]) for v in HERO_DANCE.values()]
     slots = []
     nx = int((FLOOR_X[1] - FLOOR_X[0]) / PAIR_STEP[0]) + 1
@@ -131,9 +155,11 @@ def dance_square(pts):
             cy = FLOOR_Y[0] + j * PAIR_STEP[1]
             if cx > FLOOR_X[1]:
                 continue
-            ok = all(clear_of(cx + s * PAIR_HALF, cy, pts, PROP_CLEAR) and clear_of(cx + s * PAIR_HALF, cy, hero, HERO_CLEAR) for s in (-1, 1))
-            if ok:
-                pairs.append((cx, cy))
+            at = off_taken(cx, cy, taken, lambda x, y: all(clear_of(x + s * PAIR_HALF, y, pts, PROP_CLEAR)
+                                                            and clear_of(x + s * PAIR_HALF, y, hero, HERO_CLEAR) for s in (-1, 1)),
+                           (-PAIR_HALF, PAIR_HALF))
+            if at:
+                pairs.append((round(at[0], 2), round(at[1], 2)))
     if len(pairs) < 12:
         sys.exit("town_promenade: only %d pairs fit on the square's dance floor" % len(pairs))
     # a summer evening's floor holds more than the hall's room (ten pairs) but not every square metre of it: MAX_PAIRS,
@@ -155,8 +181,9 @@ def dance_square(pts):
         watch.append((FLOOR_X[1] + 2.4, FLOOR_Y[0] + 2.0 + k * 4.2, 180.0))
     n = 0
     for x, y, yaw in watch:
-        if clear_of(x, y, pts, 1.0) and clear_of(x, y, hero, HERO_CLEAR):
-            slots.append(OD([("kind", "watch_spot"), ("pos", r2([x, y, SQUARE_Z])), ("yaw", yaw)]))
+        at = off_taken(x, y, taken, lambda x, y: clear_of(x, y, pts, 1.0) and clear_of(x, y, hero, HERO_CLEAR))
+        if at:
+            slots.append(OD([("kind", "watch_spot"), ("pos", r2([at[0], at[1], SQUARE_Z])), ("yaw", yaw)]))
             n += 1
     if n < 10:
         sys.exit("town_promenade: only %d watchers' spots round the dance floor" % n)
@@ -164,7 +191,7 @@ def dance_square(pts):
                ("island", 0), ("slots", slots)]), len(pairs)
 
 
-def band_square(pts):
+def band_square(pts, taken=()):
     slots = []
     for d, n in LISTEN_ROWS:
         x = STAGE_FRONT_X + d
@@ -172,14 +199,21 @@ def band_square(pts):
             y = AXIS_Y + (k - (n - 1) / 2.0) * LISTEN_STEP
             if math.hypot(x - HERO_BAND[0], y - HERO_BAND[1]) < 0.9 or not clear_of(x, y, pts, 0.9):
                 continue
+            mine = [q["pos"][:2] for q in slots]
+            at = off_taken(x, y, taken, lambda x, y: math.hypot(x - HERO_BAND[0], y - HERO_BAND[1]) >= 0.9 and clear_of(x, y, pts, 0.9)
+                           and clear_of(x, y, mine, 0.8))
+            if not at:
+                continue
+            x, y = at
             # turned a little toward the stage's middle
             yaw = math.degrees(math.atan2(AXIS_Y - y, (STAGE_FRONT_X - 3.0) - x)) % 360.0
             slots.append(OD([("kind", "listen_spot"), ("pos", r2([x, y, SQUARE_Z])), ("yaw", round(yaw, 1))]))
     for x, y in BAND_SPOTS:
         slots.append(OD([("kind", "staff"), ("pos", r2([x, y, STAGE_Z])), ("yaw", 0.0)]))
     for x, y in RUN_SPOTS:
-        if clear_of(x, y, pts, 1.0):
-            slots.append(OD([("kind", "run_spot"), ("pos", r2([x, y, SQUARE_Z])), ("yaw", round(zlib.crc32(("%s%s" % (x, y)).encode()) % 360, 1))]))
+        at = off_taken(x, y, taken, lambda x, y: clear_of(x, y, pts, 1.0))
+        if at:
+            slots.append(OD([("kind", "run_spot"), ("pos", r2([at[0], at[1], SQUARE_Z])), ("yaw", round(zlib.crc32(("%s%s" % (x, y)).encode()) % 360, 1))]))
     return OD([("id", "P-PROM-BAND"), ("kind", "band_square"), ("pos", r2([STAGE_FRONT_X + 7.0, AXIS_Y, SQUARE_Z])), ("yaw", 180.0),
                ("island", 0), ("slots", slots)])
 
@@ -303,8 +337,12 @@ def build():
     pts, pub = props_xy()
     pd = TA.load(TA.PLACES)
     places = [p for p in pd["places"] if p["id"] not in PLACE_IDS]
-    dance, npairs = dance_square(pts)
-    new = [dance, band_square(pts), evening_round(places)]
+    taken = taken_on_square(places)
+    dance, npairs = dance_square(pts, taken)
+    # (the band's listeners keep off the dance floor's spots too: the band's Sunday afternoon and the dancing evenings are
+    # apart, but a spot of each on one point is one body for whoever looks at the data; the players stand on the stage's own
+    # spots, S-STAGE's: the stage is theirs while they play)
+    new = [dance, band_square(pts, taken + [s["pos"][:2] for s in dance["slots"]]), evening_round(places)]
     fresh = {p["id"]: p for p in new}
     had = [p["id"] for p in pd["places"]]
     if all(i in had for i in PLACE_IDS):

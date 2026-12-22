@@ -23,6 +23,7 @@ Blender build runs), reads the club's layout (blender/export/scene01_layout.json
              machines, the owner's booth
 
   python3 tools/people_map.py [--face-y CM] [--plot] [--cache FILE]
+  python3 tools/people_map.py --north | --diner-booths     (only that, into the existing people_places.json)
 
 Frame: Unreal world metres (UE cm / 100), z absolute. Academgorodok points go house frame -> ensemble
 (plan.FRAMES, geom.Frame, Maksimova 8 mirrored) -> map (world_map.academ_to_map, academ_z) -> Unreal
@@ -1116,6 +1117,59 @@ def build_gastronom():
 DINER_LAYOUT = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content", "Diner", "layout.json")
 
 
+BENCH_SITTER = 0.5     # a bench holds two side by side only if their seats are this far apart (a body's width and a bit)
+
+
+def booth_benches(seats):
+    """The booths' seats one per sitter: building.py gives two a bench side (its ends), but a booth's bench is 0.82 m long, so
+    the two were 0.27 m apart and two eaters sat in one body (check_slot_spacing.py): two seats of one bench side (one table,
+    one way they face) nearer than BENCH_SITTER become one at the bench's middle."""
+    out = []
+    for se in seats:
+        mate = next((o for o in out if o["yaw"] == se["yaw"] and o.get("table") == se.get("table")
+                     and math.hypot(o["at"][0] - se["at"][0], o["at"][1] - se["at"][1]) < BENCH_SITTER and not o.get("_merged")), None)
+        if mate is None:
+            out.append(dict(se))
+            continue
+        mate["at"] = [round((mate["at"][i] + se["at"][i]) / 2, 3) for i in range(len(se["at"]))]
+        mate["_merged"] = True
+    for o in out:
+        o.pop("_merged", None)
+    return out
+
+
+def fix_diner_booths():
+    """--diner-booths: the same one-sitter-a-bench rule (booth_benches) on the diner's booth_seat slots already in
+    people_places.json, without rebuilding the rest (a full run needs the Mac's scene layout and terrain: their heights
+    drift in the cloud). Each pair of a bench side's slots becomes one at their middle, its way in the first's (its
+    last point moved onto the new seat). Idempotent."""
+    with open(OUT) as f:
+        doc = json.load(f)
+    diner = next(p for p in doc["places"] if p["id"] == "diner")
+    out, n = [], 0
+    for sl in diner["slots"]:
+        if sl["kind"] != "booth_seat":
+            out.append(sl)
+            continue
+        mate = next((o for o in out if o["kind"] == "booth_seat" and o["yaw"] == sl["yaw"] and not o.get("_merged")
+                     and math.hypot(o["pos"][0] - sl["pos"][0], o["pos"][1] - sl["pos"][1]) < BENCH_SITTER), None)
+        if mate is None:
+            out.append(sl)
+            continue
+        mid = [round((mate["pos"][i] + sl["pos"][i]) / 2, 2) for i in range(3)]
+        mate["pos"], mate["approach"] = mid, list(mid)
+        if mate.get("path"):
+            mate["path"][-1] = list(mid)
+        mate["_merged"] = True
+        n += 1
+    for o in out:
+        o.pop("_merged", None)
+    diner["slots"] = out
+    with open(OUT, "w") as f:
+        json.dump(doc, f, separators=(",", ":"))
+    print("people_map --diner-booths: %d booth seats merged, %d booth seats -> %s" % (n, sum(1 for s in out if s["kind"] == "booth_seat"), OUT))
+
+
 def build_diner():
     """The diner (kind diner): in by the street door up the steps, its staff behind the counter (counter, three spots) and at
     the grill, its customers in the booths (booth_seat, the way they face the table); the diner's frame (building.py)."""
@@ -1175,7 +1229,7 @@ def build_diner():
             continue
         kind = "grill" if st["name"] == "grill" else "counter"
         slots.append(slot(kind, st["at"][:2], math.radians(st["yaw"])))
-    for se in L["booth_seats"]:
+    for se in booth_benches(L["booth_seats"]):
         # the seat's front edge (where they stand before sitting down) is the aisle's side; they face along x
         fx = 1.0 if se["yaw"] == 0.0 else -1.0
         slots.append(slot("booth_seat", (se["at"][0], se["at"][1]), 0.0 if fx > 0 else math.pi, 0.46))
@@ -1768,8 +1822,12 @@ def main():
     ap.add_argument("--cache", default="", help="pickle of the Academgorodok's extraction (rebuilt when missing)")
     ap.add_argument("--scene", default=MAIN_SCENE, help="scene01_layout.json with 'outside' (the main checkout's)")
     ap.add_argument("--north", action="store_true", help="only (re)place the North's places in the existing people_places.json")
+    ap.add_argument("--diner-booths", action="store_true", help="only make the diner's booth seats one a bench side in the existing people_places.json")
     a = ap.parse_args()
     FACE_Y = a.face_y
+    if a.diner_booths:
+        fix_diner_booths()
+        return
     if a.north:
         north_only(WalkGrid(GRID))
         return
