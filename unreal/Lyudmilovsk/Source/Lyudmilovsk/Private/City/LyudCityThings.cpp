@@ -2135,7 +2135,9 @@ void ULyudCityThings::Tick(float DeltaTime)
 		return;
 	}
 	SetPrompted(Offer);
-	if (ANpcTalkDirector::UsePressed(PC, Hero->IsSeated()))
+	// (only while the thing's line is the one showing: a bench's, a ladder's or a talk's line up over it has that press, or
+	// one E did that and ran the thing unseen)
+	if (ANpcTalkDirector::UsePressed(PC, Hero->IsSeated()) && UI->PromptAllows(this))
 	{
 		Run(Offer, false, Hero->IsSeated());
 	}
