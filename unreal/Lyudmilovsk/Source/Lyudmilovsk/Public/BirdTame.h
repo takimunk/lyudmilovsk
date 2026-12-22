@@ -155,6 +155,8 @@ private:
 	int32 CallId = -1;
 	float CallTime = 0.f;
 	bool bCalled = false;
+	// the eyes' turn to the palm a bird comes to, deg/s now (eased in and out, never past 35)
+	float EyesRate = 0.f;
 	// a throw of feed (G): how far into the swing (below 0: none), where it lands, the seeds let go of yet
 	float ThrowT = -1.f;
 	FVector ThrowAt = FVector::ZeroVector;

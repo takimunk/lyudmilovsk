@@ -181,6 +181,30 @@ namespace
 	}
 }
 
+namespace
+{
+	/** The eyes turned to the palm a bird comes to, as the player would: at most 35 deg/s (a slow turn doesn't frighten it:
+	 *  the birds mind a view turning faster than 60), easing in over 0.4 s and out over the last degrees (it started and
+	 *  stopped at the full rate, a mechanical pan). The mouse moved: the player looks himself, and the turn starts over. */
+	void BirdTameEyesTo(APlayerController& PC, const FVector& Eye, const FVector& Target, float DeltaTime, float& Rate)
+	{
+		float MouseX = 0.f, MouseY = 0.f;
+		PC.GetInputMouseDelta(MouseX, MouseY);
+		if (FMath::Abs(MouseX) + FMath::Abs(MouseY) >= 0.01f)
+		{
+			Rate = 0.f;
+			return;
+		}
+		const FRotator Want = (Target - Eye).Rotation();
+		const FRotator Now = PC.GetControlRotation();
+		const FRotator Goal(FMath::Clamp(FRotator::NormalizeAxis(Want.Pitch), -70.f, 20.f), Want.Yaw, 0.f);
+		const FRotator Delta = (Goal - Now).GetNormalized();
+		const float Left = (float)FMath::Max(FMath::Abs(Delta.Pitch), FMath::Abs(Delta.Yaw));
+		Rate = FMath::Min3(35.f, Rate + 90.f * DeltaTime, FMath::Max(2.f, Left * 3.f));
+		PC.SetControlRotation(FMath::RInterpConstantTo(Now, Goal, DeltaTime, Rate));
+	}
+}
+
 /** Bottom left: what is in the hand, how much is left and what the keys do with it. */
 class SLyudHeldItem : public SCompoundWidget
 {
@@ -922,19 +946,14 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 
 	// a bird coming to the palm: the eyes go to the palm, slowly (a slow turn doesn't frighten it), unless the player looks
 	// somewhere himself
-	if ((bApproaching || Phase == EPhase::Eating) && Handful)
+	APlayerController* EyesPC = Cast<APlayerController>(Hero->GetController());
+	if ((bApproaching || Phase == EPhase::Eating) && Handful && EyesPC)
 	{
-		if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
-		{
-			float MouseX = 0.f, MouseY = 0.f;
-			PC->GetInputMouseDelta(MouseX, MouseY);
-			if (FMath::Abs(MouseX) + FMath::Abs(MouseY) < 0.01f)
-			{
-				const FRotator Want = (OfferAt + FVector(0.f, 0.f, 6.f) - Hero->EyeLocation()).Rotation();
-				const FRotator Now = PC->GetControlRotation();
-				PC->SetControlRotation(FMath::RInterpConstantTo(Now, FRotator(FMath::Clamp(FRotator::NormalizeAxis(Want.Pitch), -70.f, 20.f), Want.Yaw, 0.f), DeltaTime, 35.f));
-			}
-		}
+		BirdTameEyesTo(*EyesPC, Hero->EyeLocation(), OfferAt + FVector(0.f, 0.f, 6.f), DeltaTime, EyesRate);
+	}
+	else
+	{
+		EyesRate = 0.f;
 	}
 	if (!IsOffering() && Phase != EPhase::Eating)
 	{
@@ -1367,14 +1386,11 @@ void UBirdTameSubsystem::UpdateCall(AHeroCharacter* Hero, float DeltaTime)
 	// the eyes follow it in the last metres (slowly; the mouse wins)
 	if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()); PC && (bNear || Phase == EPhase::Eating))
 	{
-		float MouseX = 0.f, MouseY = 0.f;
-		PC->GetInputMouseDelta(MouseX, MouseY);
-		if (FMath::Abs(MouseX) + FMath::Abs(MouseY) < 0.01f)
-		{
-			const FRotator Want = (OfferAt + FVector(0.f, 0.f, 6.f) - Hero->EyeLocation()).Rotation();
-			const FRotator Now = PC->GetControlRotation();
-			PC->SetControlRotation(FMath::RInterpConstantTo(Now, FRotator(FMath::Clamp(FRotator::NormalizeAxis(Want.Pitch), -70.f, 20.f), Want.Yaw, 0.f), DeltaTime, 35.f));
-		}
+		BirdTameEyesTo(*PC, Hero->EyeLocation(), OfferAt + FVector(0.f, 0.f, 6.f), DeltaTime, EyesRate);
+	}
+	else
+	{
+		EyesRate = 0.f;
 	}
 	if (Phase == EPhase::Eating)
 	{
