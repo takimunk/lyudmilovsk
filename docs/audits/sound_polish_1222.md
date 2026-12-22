@@ -105,3 +105,66 @@ take, per pool and per group, the outliers, takes within a pool far apart, and e
 - Compile risks (written blind): `USynthComponent::bIsUISound` (LyudSoundscape.cpp, `Bed->bIsUISound = true`),
   `USoundConcurrency::Concurrency.MaxCount` / `.ResolutionRule = EMaxConcurrentResolutionRule::StopFarthestThenOldest`
   (include `Sound/SoundConcurrency.h`), `FJsonObject::TryGetObjectField(TEXT(...), const TSharedPtr<FJsonObject>*&)`.
+
+## Round 2 (branch `sound-polish2-1222`, on round 1)
+
+Most audible first. Measured with `tools/audio_levels.py` (now also `--voices`, `--birds`) and the DSP in
+`tools/audiosim` (`EXTRA_CXXFLAGS=-Wshadow run.sh test`: all pass, a new scene `floor_steps`), `tools/citysim/run.sh`
+(762 pass). Nothing heard in the engine.
+
+1. **The interface made no sound** (finding 15). **Fixed**: `ULyudSoundscapeSubsystem::PlayUI` (UI sounds, effects
+   slider, about -30 LUFS, cooldowns; a press and what follows one sound): focus moves by keys or a pad (Slate's
+   `OnFocusChanging`, no Slate edits), buttons and choices, Back, the menu opening and closing, the volume sliders (a tick
+   each twentieth, at the new level, pitch rising), the HUD's notes, quest news and a quest done. Stand-ins from the
+   committed takes: the spacecraft panel's lamp tick, toggle, relay and chime (`tools/spacecraft/sounds.py`, dry and
+   short), the diary's page. One-line calls in `SLyudGameMenu.cpp` (MakeButton, MakeCycler, Back), `LyudSettings.cpp`,
+   `LyudGameScreen.cpp`; nothing in `SLyudHud.cpp`.
+2. **The voices were 10 LU apart by speaker** (-23.5 LUFS Guseva .. -13.7 girl_b, -12.9 the cable car's announcer; the
+   same in ru, en and ja; a speaker's lines within 1-3 LU). **Fixed**: a trim per speaker toward -20 LUFS (the
+   public-address voices -16), at most -8 / +3 dB, a boost never past -1 dBFS (the hero, Sato Yuki and Korneeva stay ~2 dB
+   under: their peaks are near full scale), in `sound_gain.json` "voices", applied by `VoiceGain` in PlayVoiceAt, the
+   talks and the quest speeches.
+3. **The birds' songs were 15 LU over a voice** (calls -22 .. -5 LUFS, all peak-normalised). **Fixed**: per-call trims
+   toward -13 LUFS ("assets", `AssetGain`) in UBirdLife, the player bird and the visiting bird.
+4. **No footsteps indoors.** **Fixed**: four floors in the bed's footstep voice (boards with an occasional creak, tiles with
+   the room's slap, linoleum with a rubber squeak, carpet), from each room tone's new `"floor"` (all 17 tones; linoleum
+   where no tone is near). audiosim: each floor heard at about the earth's level, carpet softest, tiles brightest.
+5. **No space indoors.** **Fixed**: a reverb by the floor (`ActivateReverbEffect` with four code-built `UReverbEffect`s,
+   1.1 s tiles .. 0.4 s carpet), off outdoors, under water, on Europa, in flight; let go at Deinitialize (the device keeps
+   it across worlds). Placed effects only. `lyud.Sound.Reverb 0` for A/B.
+6. **Music between places.** **Fixed**: a mood must hold 3 s before it ends a cue (a doorway no longer cuts the music
+   twice); a cabin, carriage or kiosk with the open sky round keeps the outdoor moods (was: club music on every cable car
+   ride); a festival's tune within 100 m holds the ambient music (they played together); after any hold the ambient
+   music waits 12 s; under water the music is low-passed and lower. Checked and fine: records, radios, the ship's band,
+   Topi, the spaceflight already hold it; the pause menu (round 1). Sleeping has no music path of its own.
+7. **Windows.** `SetNearWindows` was already called by every room tone (the doc said not); the shops, counters and the
+   shut cafe had none: they hear the rain on their shop windows now.
+8. **Silent ids** (16 -> 6): ten get a committed stand-in (docs/sound_backlog.md). Still silent: `birds_morning`,
+   `choir_hum`, `piano_chord`, `footsteps_run`, and `bees_hive`, `frogs_reed` (nothing plays them yet).
+9. **Sliders.** The rooms' `ToneLevel` already took the ambience slider; the town's far murmur took the effects one.
+   **Fixed** (ambience).
+
+Open: no umbrella the hero holds (only the store's lost umbrella, a quest thing) so `SetUmbrella` has no caller; the
+interface's own sounds and the four silent acts want recipes Dima hears first; `footsteps_run` (others running) could use
+the floor DSP placed at the runner, a later job; the NPC talk lines are 2D, so they get no room reverb while PlayVoiceAt's do.
+
+### What to hear in the engine (round 2)
+
+- Esc: a toggle as the menu opens; arrows / d-pad between items: soft ticks, a held d-pad not rattling; Enter: a click;
+  Esc back: a relay, once (not click + relay); drag the effects slider: ticks rising, at the level being set.
+- Pick something up (a soft tick), a quest's next step (a diary page), a quest done (three rising notes).
+- A talk with Orlova or girl_b next to Guseva: about as loud; the cable car's announcer a little over a person.
+- A robin singing near a talk: under the words now.
+- Walk in the library (boards, a creak now and then), a cafe (tile clicks, a ringing room), a block of flats (linoleum),
+  out again (the weather's ground). `lyud.Sound.Reverb 0/1` in a cafe: doors and cups dry / in the room.
+- A cafe in the rain by its windows, a shop's window too.
+- In and out of a door quickly: the music goes on; ride the cable car: no club music; the fair's tune on the square: the
+  ambient cue fades away and returns ~12 s after walking off; dive: the music muffled.
+- Compile risks (written blind): `FSlateApplication::OnFocusChanging()` and its five-parameter lambda
+  (`const FFocusEvent&, const FWeakWidgetPath&, const TSharedPtr<SWidget>&, const FWidgetPath&, const TSharedPtr<SWidget>&`),
+  `FFocusEvent::GetCause()`; `UReverbEffect`'s fields (`Density`, `Diffusion`, `Gain`, `GainHF`, `DecayTime`,
+  `DecayHFRatio`, `ReflectionsGain`, `ReflectionsDelay`, `LateGain`, `LateDelay`, `AirAbsorptionGainHF`),
+  `UGameplayStatics::ActivateReverbEffect(Ctx, Effect, Tag, Priority, Volume, FadeTime)` / `DeactivateReverbEffect`;
+  `UAudioComponent::SetLowPassFilterEnabled` / `SetLowPassFilterFrequency`; the plain `enum class ELyudUISound` in a UHT
+  header. Behaviour risk: that the built-in reverb is heard at all depends on the project's reverb submix (UE5's audio
+  mixer sends spatialized sounds by their attenuation's reverb send).
