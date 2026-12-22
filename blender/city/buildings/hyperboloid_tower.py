@@ -1337,6 +1337,10 @@ def build(B):
     # pier_landing: ship_ticket_box, ship_timetable, launch_gate); the footprint grows to take it in
     import _shipkit
     B.footprint = _hull2d(B.footprint + _shipkit.pier_landing(B))
+    # the harbour along the whole pier (_harbour.py, docs/city/harbour.md): fenders, ladders, bollards, lamp
+    # standards, boats out of the water, the fishermen's gear; outside the footprint, which stays the tower's
+    import _harbour
+    _harbour.build(B)
     for m_ in interior_kit.check(B):
         print("KIT:", m_)
     B.note("%d stair treads up to %.1f m; lattice %d bars x2 x3 sections" % (n, PLAT_Z, NBARS))
