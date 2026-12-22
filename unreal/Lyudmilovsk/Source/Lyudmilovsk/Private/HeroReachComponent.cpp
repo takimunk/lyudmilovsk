@@ -315,6 +315,7 @@ void UHeroReachComponent::Begin(const FReachItem& It, bool bFromPocket)
 	MouthStep = INDEX_NONE;
 	SipStep = INDEX_NONE;
 	bCut = false;
+	bPocketItem = bFromPocket;
 	// the hand leaves the hold it was in for the reach smoothly (it dropped to the animation's in one frame) ...
 	StartSwitchBlend();
 	// ... and the hold blends back in after the move
@@ -553,6 +554,13 @@ void UHeroReachComponent::AttachHeld()
 		for (UPrimitiveComponent* P : Prims)
 		{
 			P->SetLightingChannels(Body->LightingChannels.bChannel0, Body->LightingChannels.bChannel1, Body->LightingChannels.bChannel2);
+		}
+		// out of the pocket: drawn from the moment the fingers have it, at the hip, already in the hand and lit as the hand is
+		// (shown as it was made it stood unheld beside the hip, the cap in the corner of a view pitched down, dark on the
+		// outdoor lighting channel indoors, until the hand got there a second later)
+		if (bPocketItem && A->IsHidden())
+		{
+			A->SetActorHiddenInGame(false);
 		}
 		Held = A;
 		// up again with it in the hand

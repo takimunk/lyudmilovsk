@@ -231,6 +231,8 @@ private:
 	void Finish();
 	void PushPose();
 	FTransform YawFrame() const;
+	/** The item came out of the pocket (Drink, Eat): made hidden by the caller, it is shown when the fingers close on it. */
+	bool bPocketItem = false;
 
 	TObjectPtr<AHeroCharacter> Hero;
 	TArray<FStep> Steps;
