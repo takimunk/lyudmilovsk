@@ -672,6 +672,7 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
     _caretaker_room(B, th, Z)
     _flat(B, th)
     _flat_studio(B, th)
+    _lev_leap(B, th)
 
 
 def _common_room(B, th, Z):
@@ -832,7 +833,7 @@ def _flat(B, th):
     Lw, Rw = Fr(th[0]), Fr(th[1])
     yb = BODY - 0.3
     st, into = M.yaw(0, -1), M.yaw(0, 1)
-    B.lamp((*M.p(0.0, 4.4), ZS[0] + 2.55), lumens=520, colour="#FFE0B0", kind="lobby", radius=6.0)
+    # (leap pass: the room's light is the абажур over the round table, hung by _lev_leap)
     # window corner: easel, paint table, stool, plants
     x, y = M.p(-2.2, 1.9)
     for nm, days, cv in (("mon", (0,), "canvas_blank"), ("tue", (1, 2), "painting_sea_calm"),
@@ -960,7 +961,7 @@ def _flat_studio(B, th):
     st, into = M.yaw(0, -1), M.yaw(0, 1)
     # ---- the street windows: drapes, geraniums on the sills
     for k, u in enumerate((-2.15, 2.15)):
-        kit.curtains(B, *M.p(u, 0.3), Z, into, w=3.1, h=2.35, mat=("CT_PlasterRed", "CT_PlasterYellow")[k], open_=0.62)
+        h2.soft_curtains(B, *M.p(u, 0.3), Z, into, w=3.1, h=2.35, mat=("CT_PlasterRed", "CT_PlasterYellow")[k], open_=0.62)
         for j, du in enumerate((-0.9, 0.95)):
             h2.pot_plant(B, *M.p(u + du, 0.17), ZS[0] + 0.805, 0.0, pot=("CT_PlasterRed", "CT_TileWhite")[(j + k) % 2],
                          kind=("geranium", "tuft", "cactus", "geranium")[2 * k + j], seed=5 + 2 * k + j)
@@ -1070,6 +1071,79 @@ def _azulejo(B, fr, v0, Z):
         for j in range(2):
             x, y = fr.p(-0.2, v0 + 0.5 * i)
             kit.mosaic_panel(B, x, y, Z, fr.yaw(-1, 0), name="tile_%d" % (i * 2 + j), w=0.44, h=0.44, zc=1.42 + 0.5 * j)
+
+
+# ================================================================================================ leap pass (2026-12-22, round 3)
+# Lev Markovich's studio was "a wide, dim room": bare walls, a grey floor, one ceiling box. Now the walls are a painter's
+# cream over a deep green dado with a picture rail (his pictures hang from it), the floor herringbone parquet clipped to
+# the room's slightly fanned plan, the ceiling cream; the light is where he lives: an абажур low over the round table (the
+# room's lamp, evenings), a work lamp over the still life and the easel, the bedside lamp's pool; a folding screen hides
+# the bed from the room, a rug gathers the sofa, the coffee table and the record player into a corner to sit in.
+def _lev_leap(B, th):
+    m = B.detail
+    mid = (th[0] + th[1]) / 2
+    segs = [(0, 0, th[0], mid), (0, 1, mid, th[1])]          # flat 1-01 is bay 0: two front and two back chords
+    F = h2.Fr()
+    z0, z1 = ZS[0], ZS[1] - SL
+    Z = z0 + 0.005
+    M = Fr((th[0] + th[1]) / 2)
+    Rw = Fr(th[1])
+    st, into = M.yaw(0, -1), M.yaw(0, 1)
+    sc = dict(lower="CT_PlasterGreen", upper="CT_ShipCream", frieze="CT_Paper", dado=0.9, prail=2.25, rail="CT_Wood")
+
+    def off(a, b, d):
+        """The chord a -> b moved d to its left (into the room)."""
+        L = math.dist(a, b)
+        n = (-(b[1] - a[1]) / L, (b[0] - a[0]) / L)
+        return (a[0] + n[0] * d, a[1] + n[1] * d), (b[0] + n[0] * d, b[1] + n[1] * d)
+    corners_f, corners_b = [], []
+    for (b, k, a, c) in segs:
+        if b != 0:
+            continue
+        p0, p1 = P(R, a), P(R, c)
+        fa, fb = off(p0, p1, WALL)
+        L = math.dist(p0, p1)
+        h2.wall_finish(m, F, fa, fb, z0, z1, [(0.6, L - 0.6, 0.8, 2.05)], **sc)
+        q0, q1 = P(RB, c), P(RB, a)
+        ba, bb_ = off(q0, q1, WALL)
+        Lb = math.dist(q0, q1)
+        holes = [(Lb - 1.9, Lb - 1.9 + DOOR_W, 0.0, DOOR_H)] if k == 0 else [(1.4, 2.7, 1.0, 2.0)]
+        h2.wall_finish(m, F, ba, bb_, z0, z1, holes, **sc)
+        corners_f += [fa, fb]
+        corners_b += [bb_, ba]
+    t0, t1 = th[0], th[1]
+    tg0 = tang(t0)
+    la = (P(RB - WALL, t0)[0] + tg0[0] * 0.3, P(RB - WALL, t0)[1] + tg0[1] * 0.3)
+    lb = (P(R + WALL, t0)[0] + tg0[0] * 0.3, P(R + WALL, t0)[1] + tg0[1] * 0.3)
+    h2.wall_finish(m, F, la, lb, z0, z1, **sc)
+    h2.wall_finish(m, F, P(R + WALL, t1), P(RB - WALL, t1), z0, z1, **sc)
+    # floor and ceiling over the room's polygon (front chords left to right, back chords right to left)
+    loc = lambda p: ((p[0] - M.o[0]) * M.eu[0] + (p[1] - M.o[1]) * M.eu[1], (p[0] - M.o[0]) * M.ev[0] + (p[1] - M.o[1]) * M.ev[1])
+    poly = [lb, corners_f[1], P(R + WALL, t1), P(RB - WALL, t1), corners_b[1], la]
+    lp = [loc(q) for q in poly]
+    if sum(lp[i][0] * lp[(i + 1) % len(lp)][1] - lp[(i + 1) % len(lp)][0] * lp[i][1] for i in range(len(lp))) < 0:
+        lp = lp[::-1]
+    us, vs = [q[0] for q in lp], [q[1] for q in lp]
+    MF = h2.Fr(M.o, M.eu, M.ev)
+    h2.herringbone(m, MF, (min(us), min(vs), max(us), max(vs)), z0 + 0.003, seed=21, along="v", bb=0.0, clip=lp)
+    wp = [(*q, z1 - 0.004) for q in poly]
+    h2._ft(m, "CT_Paper", wp, (0.0, 0.0, -1.0))
+    # ---- light: the абажур over the round table (the room's lamp, on from dusk), the work lamp over the still life,
+    # the bedside lamp
+    tx, ty = M.p(0.9, 6.0)
+    h2.abazhur(B, tx, ty, z1, drop=1.0, r=0.38, mat="CT_PlasterRed", fringe="CT_PlasterYellow", light=True, lumens=480,
+               colour="#FFC285", radius=6.5, kind="lobby")
+    h2.tablecloth(B, tx, ty, z0 + 0.755, 0.0, w=0.9, d=0.9, drop=0.3, cell="fabric_3", mat="CT_ShipCream", round_=True,
+                  lace="CT_TileWhite")
+    wx, wy = M.p(-1.6, 2.7)
+    kit.pendant(B, wx, wy, z1, drop=0.8, kind="cone")
+    h2.ceiling_rose(B, wx, wy, z1, r=0.14)
+    B.lamp((wx, wy, z1 - 0.75), lumens=320, colour="#FFEBD0", kind="lobby", radius=4.5, fixture=False)
+    B.lamp((*M.p(-1.4, 7.85), Z + 0.9), lumens=180, colour="#FFC890", kind="lobby", radius=3.6, fixture=False)
+    # ---- the bed behind a folding screen; the sitting corner on a rug
+    kit.screen_divider(B, *M.p(-0.75, 5.65), Z, into, mat="fabric_5")
+    kit.rug(B, *Rw.p(-1.25, 4.8), Z + 0.004, Rw.yaw(-1, 0), w=2.4, d=2.0, name="rug_3", seed=3)
+    h2.picture_light(B, *Rw.p(-0.2, 4.8), Z, Rw.yaw(-1, 0), zc=2.35, w=0.6)
 
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)

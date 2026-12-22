@@ -18,6 +18,7 @@ import furn_int3 as fu
 import interior_kit as kit
 import dress_kit as dk
 import _homekit as hk
+import _homes3kit as h3
 from citykit import box, prism, DOOR_W, DOOR_H
 from _surrounds import add_surrounds
 
@@ -306,7 +307,7 @@ def _lantern(B, x, y, z):
 def _chime(B, x, y, z, yaw):
     """A wind chime on an arm over the deck (the arm hangs out of the post toward +local y)."""
     p = kit._P(B, x, y, z, yaw, "chime")
-    p.kind = "prop"
+    p.kind = "hung"                                         # 2026-12-22: it is clamped to the rail post, not stood
     p.rod("CT_Steel", (0.0, 0.0, 1.1), (0.0, 0.0, 2.3), 0.025, 4)
     p.rod("CT_Steel", (0.0, 0.0, 2.3), (0.0, 0.5, 2.3), 0.02, 4)
     p.cyl("CT_Brass", 0.0, 0.5, 2.2, 2.3, 0.1, 8)
@@ -320,7 +321,7 @@ def _chime(B, x, y, z, yaw):
 def _vane(B, x, y, z, yaw):
     """A weather vane on a mast over the rail post: a crossbar with four letters' worth of tips and an arrow."""
     p = kit._P(B, x, y, z, yaw, "vane")
-    p.kind = "prop"
+    p.kind = "hung"                                         # 2026-12-22: clamped to the rail post
     p.rod("CT_Steel", (0.0, 0.0, 1.0), (0.0, 0.0, 2.05), 0.02, 4)
     p.rod("CT_Steel", (-0.22, 0.0, 1.8), (0.22, 0.0, 1.8), 0.012, 4)
     p.rod("CT_Steel", (0.0, -0.22, 1.8), (0.0, 0.22, 1.8), 0.012, 4)
@@ -382,7 +383,7 @@ def _headphones(B, x, y, z, yaw):
 
 def _switch_plate(B, x, y, z, yaw):
     p = kit._P(B, x, y, z, yaw, "switch")
-    p.kind = "prop"
+    p.kind = "wall"
     p.box("CT_SteelWhite", -0.04, 0.04, -0.012, 0.0, 0.0, 0.12)
     p.box("CT_Rubber", -0.012, 0.012, -0.02, -0.012, 0.03, 0.08)
     return p.done(footprint=(-0.04, 0.04, -0.02, 0.0))
@@ -584,7 +585,7 @@ def _hall(B, core):
         P(kit.notice_board, cx + 1.5, ys, 180.0, w=0.7, zc=1.8, seed=5 if cid == "A" else 7)
         P(kit.picture, cx - 1.55, ys, 180.0, name="painting_sea_calm" if cid == "A" else "painting_pines", w=0.5, zc=1.8)
         _bike(B, cx - 1.5, ys + 0.34, 90.0, mat="CT_SteelRed" if cid == "A" else "CT_PlasterBlue")
-        P(kit.plant, xe - 0.2, ys + 0.25, 0.0, kind="ficus", pot="CT_PlasterRed", h=1.1, seed=1)
+        P(kit.plant, xe - 0.29, ys + 0.31, 0.0, kind="ficus", pot="CT_PlasterRed", h=1.1, seed=1)
         P(kit.rug, cx + 1.1, cy + 0.0, 0.0, w=1.0, d=1.5, name="rug_%d" % (3 if cid == "A" else 5))
         P(kit.floor_lamp, cx + 0.3, cy + 1.7, 0.0)
         _seat_thing(B, "hall_%s_bench" % tag, bn)
@@ -629,6 +630,11 @@ def _hall(B, core):
     with B.dress("hall_%s_winter" % tag, months=(12, 1, 2), weather_not=("rain",)):
         dk.boots(B, bx, by - 0.25, 0.0, 270.0, kind="felt", seed=len(cid) + 2)
         dk.mitten_pair(B, bx, by - 0.38, 0.45, 270.0, seed=len(cid) + 3)
+    # homes2 look pass (2026-12-22): a mat inside the street door, a pair of town shoes left by the bench
+    if door:
+        dp, dyaw = door[0]["pos"], door[0]["yaw"]
+        h3.doormat(B, dp[0], dp[1] + 0.62, 0.0, dyaw, w=0.95, d=0.55)
+    h3.shoe_pair(B, bx - 0.12, by + 0.42, 0.0, 270.0, mat="CT_Leather")
     # a plant on every landing (east side of the stair hall)
     for lv in range(1, core["n"]):
         P(kit.plant, cx + 1.9, cy + 1.6, 0.0, z=lv * STOREY, kind=("fern", "ficus", "palm", "monstera")[(lv + len(cid)) % 4],
@@ -781,6 +787,12 @@ def _studio(B, rnd, fr, zf, off, mat, wmat, shape, fid):
     B.thing("studio_dial", "machine", pt(-0.9, WF - 0.18, top + 0.3), 180.0, what="radio_dial")
     B.thing("studio_rotator", "machine", pt(-iu + 0.3, 2.0, FL + 1.08), 90.0, what="rotator")
     B.thing("studio_solder", "machine", pt(1.22, 0.62, FL + 1.0), 0.0, what="soldering_iron")
+    # --- homes2 look pass (2026-12-22): somebody lives here -- the bed made with a throw at its foot, slippers by it,
+    # a mat inside the door, the month on the wall over the light switch
+    at(h3.throw, -1.7, 1.8, 0.0, z=FL + 0.53, w=0.94, d=0.45, mat="CT_PlasterRed", stripe="CT_PlasterYellow")
+    at(h3.slippers, -1.02, 1.05, 80.0, z=FL, mat="CT_Leather")
+    at(h3.doormat, 0.0, 0.36, 0.0, z=FL + 0.012, w=0.8, d=0.42)
+    at(h3.wall_calendar, -0.8, WB, 0.0, z=FL, zc=1.78)
 
 
 # ------------------------------------------------------------------ build

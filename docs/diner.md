@@ -56,6 +56,12 @@ Blender -b -P blender/transport/lint_mesh.py -- design/diner/game/SM_Diner_*.glb
   (range and hood, sink, fridge, shelves, a worktable).
 - **Lint**: the building's meshes and every tableware mesh lint at 0 faces on faces. Signs, cupboard doors and flutes stand
   ≥ 12 mm off their faces.
+- **The lived-in layer** (`_diner_dress.py`, 2026-12-22, all in `SM_Diner_Small`, no collision, nothing in layout.json): a
+  ketchup or mustard bottle and salt and pepper on every booth table (window corners, clear of the jukebox and of the
+  places `table` where a seated hero is served), sugar, salt and pepper on the nose tables' aisle side, coats on two booth
+  hooks, a wall clock over the urns, the kitchen's order rail, calendar and aprons, a mat inside the street door.
+  In the cloud (no GPU): build with pip's bpy (`import bpy` before `bmesh`), `DINER_OUT=<dir>` keeps the trial out of the
+  repo; preview.py needs Eevee, so render it with Cycles CPU.
 
 ## Unreal: `unreal/scripts/import_diner.py`
 
