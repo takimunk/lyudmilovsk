@@ -1210,6 +1210,7 @@ namespace LyudPeople
 
 	bool FWorld::SetRailStop(const std::string& Stop, const V3& Foot, const std::vector<V3>& Boarding)
 	{
+		SlotsRound.clear();     // (the boarding points move: PickSlot's circles round the slots are worked out afresh)
 		for (FPlace& Pl : Places)
 		{
 			if (Pl.Kind != "rail_stop" || Pl.Stop != Stop)
@@ -1976,6 +1977,7 @@ namespace LyudPeople
 
 	void FWorld::Index()
 	{
+		SlotsRound.clear();     // (the slots are laid out again below: PickSlot's circles round them are worked out afresh)
 		for (FSlot& Sl : Slots)
 		{
 			Sl.K = KindId(Sl.Kind);
@@ -3347,6 +3349,9 @@ namespace LyudPeople
 		// the places to look at: the activity's kinds (indexed), their home, a gathering's places, their own workplace
 		thread_local std::vector<int> Cand;
 		Cand.clear();
+		// (an indexed activity's own places are looked at where they are, not copied: Places, then their home if it goes there)
+		const std::vector<int>* Kinds = &Cand;
+		int AndHome = -1;
 		if (A.bGather)
 		{
 			for (const FGathering& G : Gatherings)
@@ -3373,10 +3378,10 @@ namespace LyudPeople
 		}
 		else if (Indexed == Places.size())
 		{
-			Cand = A.PlaceIdx;
-			if (P.Home >= 0 && Has(A.Places, "home"))
+			Kinds = &A.PlaceIdx;
+			if (P.Home >= 0 && (A.bK ? A.bHome : Has(A.Places, "home")))
 			{
-				Cand.push_back(P.Home);
+				AndHome = P.Home;
 			}
 		}
 		else
@@ -3460,8 +3465,71 @@ namespace LyudPeople
 		const bool bElsewhere = bDays && ((uint32_t)(P.Id * 2654435761u) ^ (uint32_t)(TodayDay * 97u + 13u) * 2246822519u) % 5u == 0u;
 		// (the half hour the variety below changes with: the same for every slot, worked out once)
 		const uint32_t HalfHour = (uint32_t)(Time / 1800.0);
-		for (const int PiIdx : Cand)
+		static const std::string ClubSeatKind = "club_seat";
+		if (SlotsRound.size() != Places.size())
 		{
+			SlotsRound.assign(Places.size(), FSlotsRound());
+		}
+		const auto RoundSlots = [this](const FPlace& Pl, FSlotsRound& Rd)
+		{
+			// the middle of the box round the slots' Approach points, and the farthest of them from it (a centimetre over, for
+			// the float sums' rounding)
+			float X0 = 1e30f, Y0 = 1e30f, X1 = -1e30f, Y1 = -1e30f;
+			Rd.bClubSeats = false;
+			for (const int S : Pl.Slots)
+			{
+				const FSlot& Sl = Slots[(size_t)S];
+				X0 = std::min(X0, Sl.Approach.X);
+				Y0 = std::min(Y0, Sl.Approach.Y);
+				X1 = std::max(X1, Sl.Approach.X);
+				Y1 = std::max(Y1, Sl.Approach.Y);
+				Rd.bClubSeats |= Sl.Kind == ClubSeatKind;
+			}
+			Rd.X = Pl.Slots.empty() ? 0.f : 0.5f * (X0 + X1);
+			Rd.Y = Pl.Slots.empty() ? 0.f : 0.5f * (Y0 + Y1);
+			float R = 0.f;
+			for (const int S : Pl.Slots)
+			{
+				const V3& Ap = Slots[(size_t)S].Approach;
+				R = std::max(R, std::sqrt((Ap.X - Rd.X) * (Ap.X - Rd.X) + (Ap.Y - Rd.Y) * (Ap.Y - Rd.Y)));
+			}
+			Rd.R = R + 0.01f;
+			Rd.N = (int)Pl.Slots.size();
+		};
+		const size_t NumCand = Kinds->size() + (AndHome >= 0 ? 1 : 0);
+		// the place nearest by its circle is weighed first, on its own (Seed): its best slot's score is one the whole look
+		// below comes to as well, so whatever scores over it can't be chosen, and is passed by from the start (Cutoff). The
+		// whole look then goes as ever, in its order, its own best and ties as they were
+		int Seed = -1;
+		if (MindKid < 0 && NumCand >= 4)
+		{
+			float Nearest = 1e30f;
+			for (size_t CandI = 0; CandI < NumCand; CandI++)
+			{
+				const int PiIdx = CandI < Kinds->size() ? (*Kinds)[CandI] : AndHome;
+				FSlotsRound& Rd = SlotsRound[(size_t)PiIdx];
+				if (Rd.N != (int)Places[(size_t)PiIdx].Slots.size())
+				{
+					RoundSlots(Places[(size_t)PiIdx], Rd);
+				}
+				const float Near = std::sqrt((Rd.X - From.X) * (Rd.X - From.X) + (Rd.Y - From.Y) * (Rd.Y - From.Y)) - Rd.R;
+				if (Rd.N > 0 && Near < Nearest)
+				{
+					Nearest = Near;
+					Seed = PiIdx;
+				}
+			}
+		}
+		float Cutoff = 1e30f;
+		for (size_t CandK = Seed >= 0 ? 0 : 1; CandK <= NumCand; CandK++)
+		{
+			if (Seed >= 0 && CandK == 1)
+			{
+				Cutoff = BestScore;
+				Best = -1;
+				BestScore = 1e30f;
+			}
+			const int PiIdx = CandK == 0 ? Seed : (CandK - 1 < Kinds->size() ? (*Kinds)[CandK - 1] : AndHome);
 			const FPlace& Pl = Places[PiIdx];
 			// what depends on the place alone (the weather's pull, how fond they are of it) is the same for each of its slots:
 			// worked out once here, not per slot (this loop runs for thousands of slots a step through Interrupt's rescoring)
@@ -3483,11 +3551,14 @@ namespace LyudPeople
 				}
 			}
 			// somebody they know already there (a friend on the bench, at the cafe's table): they'd rather sit with them
+			// (out of doors, and at a cafe's or a restaurant's tables). Looked for when the first of the place's slots is near
+			// enough to be weighed with it: till then the most it could take off stands for it in the bound below
 			float Company = 0.f;
 			const FSlot* FriendAt = nullptr;
-			// (out of doors, and at a cafe's or a restaurant's tables)
-			if (bCompany && !P.FriendIds.empty() && PiIdx != P.Home && (!Pl.bIndoor || Pl.Kind == "cafe" || Pl.Kind == "restaurant"))
+			bool bCompanyHere = bCompany && !P.FriendIds.empty() && PiIdx != P.Home && (!Pl.bIndoor || Pl.Kind == "cafe" || Pl.Kind == "restaurant");
+			const auto LookForCompany = [&]()
 			{
+				bCompanyHere = false;
 				for (const int S : Pl.Slots)
 				{
 					for (const int U : Slots[S].Users)
@@ -3499,15 +3570,50 @@ namespace LyudPeople
 						}
 					}
 				}
+			};
+			// the most the score below can come under the walk to a slot of this place: the company, the weather's pull and
+			// the fondness take off, everything else adds (their own club seat aside; a kid to mind, or a meeting here, score
+			// otherwise and are always looked at). A slot whose walk less all of that is over the best so far (by a metre, for
+			// the float sums' rounding) can't be chosen, and SlotFits (the costly part) isn't asked about it
+			const bool bBound = MindKid < 0 && !(bOuting && PiIdx == MeetAt);
+			const float OffPlace = (bPull ? std::max(0.f, Pull * Opt.PullMeters) : 0.f) + (bFond ? Fondness : 0.f);
+			float Off = OffPlace + (bCompanyHere ? std::max(0.f, 70.f * (0.4f + P.Social)) : 0.f);
+			// and the place as a whole: the walk to any of its slots is at least the walk to the circle round them (their
+			// own club seat aside), so a place too far for its nearest slot to be chosen isn't looked at slot by slot
+			if (bBound)
+			{
+				FSlotsRound& Rd = SlotsRound[(size_t)PiIdx];
+				if (Rd.N != (int)Pl.Slots.size())
+				{
+					RoundSlots(Pl, Rd);
+				}
+				if (!Rd.bClubSeats && std::sqrt((Rd.X - From.X) * (Rd.X - From.X) + (Rd.Y - From.Y) * (Rd.Y - From.Y)) - Rd.R - Off > std::min(BestScore, Cutoff) + 1.f)
+				{
+					continue;
+				}
 			}
 			for (const int S : Pl.Slots)
 			{
+				const FSlot& Sl = Slots[S];
+				const float Walk = (Sl.Approach - From).Len2D();
+				if (bBound && Walk - Off > std::min(BestScore, Cutoff) + 1.f && !(Sl.Kind == ClubSeatKind && Sl.Tag == P.ClubSeat))
+				{
+					continue;
+				}
+				if (bCompanyHere)
+				{
+					LookForCompany();
+					Off = Company + OffPlace;
+					if (bBound && Walk - Off > std::min(BestScore, Cutoff) + 1.f && !(Sl.Kind == ClubSeatKind && Sl.Tag == P.ClubSeat))
+					{
+						continue;
+					}
+				}
 				if (!SlotFits(P, A, S))
 				{
 					continue;
 				}
-				const FSlot& Sl = Slots[S];
-				float Score = (Sl.Approach - From).Len2D() - Company;
+				float Score = Walk - Company;
 				if (FriendAt)
 				{
 					// and of that place's seats, one by the friend (up to 15 m of walking's worth)
@@ -3535,7 +3641,7 @@ namespace LyudPeople
 					Score += 60.f;      // a room's places in sight first, then the hall beyond
 				}
 				// their usual seat in the club; others' usual seats only if they're free
-				if (Sl.Kind == "club_seat")
+				if (Sl.Kind == ClubSeatKind)
 				{
 					if (Sl.Tag == P.ClubSeat)
 					{
@@ -6583,6 +6689,7 @@ namespace LyudPeople
 		{
 			return;
 		}
+		SlotsRound.clear();     // (the snow's slots move: PickSlot's circles round the slots are worked out afresh)
 		int PiIdx = FindPlace("snow_jobs");
 		if (PiIdx < 0)
 		{
