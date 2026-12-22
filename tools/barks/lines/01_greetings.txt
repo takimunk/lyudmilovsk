@@ -270,3 +270,74 @@ met = known
 weight = 2
 say town.greet_elder_known.1 | А вот и наш молодой человек. Здравствуй, здравствуй. | And here's our young man. Hello, hello. | おや、うちの若いのが来た。こんにちは、こんにちは。
 say town.greet_elder_known.2 | Здравствуй, милый. Я тебя по шагам узнаю уже. | Hello, dear. I know you by your step now. | こんにちは。足音でもう君だとわかるよ。
+
+## what today is for them (docs/town_life.md "The days"): their birthday, payday, the pension, a cold, a short night;
+## what they carry (has) and how worn out they are (need). No first-person past tense.
+
+[greet_today_birthday]
+to = hero
+today = birthday
+age = teen adult elder
+weight = 2
+say town.greet_today_birthday.1 | Здравствуй! А у меня сегодня день рождения. Да-да, ещё один. | Hello! It's my birthday today. Yes, yes, another one. | こんにちは！今日はね、誕生日なんだ。そう、またひとつ。
+say town.greet_today_birthday.2 | Привет! Поздравлять не обязательно, но улыбнуться можно: у меня праздник. | Hi! No need to congratulate me, but you could smile: it's my special day. | やあ！お祝いはいいから、にっこりしてくれる？今日は特別な日なんだ。
+
+[greet_today_birthday_kid]
+to = hero
+today = birthday
+age = kid
+weight = 2
+say town.greet_today_birthday_kid.1 | Привет! Мне сегодня исполняется! Будет торт со свечками! | Hi! It's my birthday today! There'll be a cake with candles! | こんにちは！今日、誕生日なの！ろうそくのケーキがあるんだよ！
+
+[greet_today_payday]
+to = hero
+today = payday
+hours = 14-23
+weight = 2
+say town.greet_today_payday.1 | Добрый день! Сегодня получка, так что доброта сегодня двойная. | Afternoon! It's payday, so today I'm twice as nice. | こんにちは！今日は給料日、だからいつもの倍やさしいよ。
+
+[greet_today_pension]
+to = hero
+today = pension
+age = elder
+weight = 2
+say town.greet_today_pension.1 | Здравствуй, сынок. За пенсией иду. Первым делом внукам на гостинцы. | Hello, son. Off for my pension. First thing: treats for the grandchildren. | こんにちは、坊や。年金を受け取りに行くところ。まずは孫へのおみやげだね。
+
+[greet_today_cold]
+to = hero
+today = cold
+weight = 2
+say town.greet_today_cold.1 | Здра... апчхи! Не подходи близко, простуда. | Hel... atchoo! Don't come close, I've got a stinking cold. | こんにち…へっくしょん！近寄らないで、風邪ひいてるから。
+say town.greet_today_cold.2 | Привет. Голос сел, извини. Чай с малиной зовёт. | Hi. Lost my voice, sorry. Tea with raspberry jam is calling. | やあ。声がかれてて、ごめん。ラズベリーティーが呼んでる。
+
+[greet_today_sleepy]
+to = hero
+today = sleepy
+hours = 5-13
+weight = 2
+say town.greet_today_sleepy.1 | Доброе... утро... Если оно доброе. Ночь была короткая. | Good... morning... If it's good. Short night. | おは…よう…いい朝ならね。夜が短くて。
+
+[greet_has_flowers]
+to = hero
+has = flowers
+weight = 2
+say town.greet_has_flowers.1 | Здравствуй! Не смотри так, это не тебе. Но красивые, правда? | Hello! Don't look like that, they're not for you. But they're lovely, aren't they? | こんにちは！そんな目で見ないで、君にじゃないよ。でもきれいでしょ？
+
+[greet_has_bread]
+to = hero
+has = bread
+weight = 2
+say town.greet_has_bread.1 | Привет. Горбушку уже отъели, сознаюсь. По дороге не удержаться. | Hi. The crust's already been nibbled, I confess. Can't resist on the way. | やあ。耳はもうかじっちゃった、白状するよ。帰り道はがまんできない。
+
+[greet_has_catch]
+to = hero
+has = catch
+weight = 2
+say town.greet_has_catch.1 | Здорово! Глянь, какой улов. Не хвастаюсь, просто показываю. | Hi there! Look at this catch. Not bragging, just showing. | よう！この釣果見てよ。自慢じゃない、見せてるだけ。
+
+[greet_need_tired]
+to = hero
+need = tired
+age = adult elder
+weight = 2
+say town.greet_need_tired.1 | Здравствуй. Ноги гудят, как провода. Пора домой, на диван. | Hello. My legs are humming like wires. Time for home and the sofa. | こんにちは。足が電線みたいにうなってる。そろそろ帰って、ソファだ。

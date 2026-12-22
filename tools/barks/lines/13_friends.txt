@@ -556,6 +556,41 @@ weight = 3
 say town.friend_bench_elder_close.1 | Ты мне как внук, {0}. Только внуки звонят по праздникам, а ты приходишь. | You're like a grandson to me, {0}. Only grandchildren phone on holidays, and you come round. | {0}、孫みたいなものだよ。孫は祝日に電話してくるだけだけど、君は来てくれる。
 say town.friend_bench_elder_close.2 | В твои годы со стариками сидеть скучно. А ты сидишь. Спасибо тебе. | At your age, sitting with old folk is dull. And yet you sit with me. Thank you. | 君の年ごろなら、年寄りと座るのは退屈だろうに。それでも座ってくれる。ありがとう。
 
+[friend_bench_today_birthday]
+on = friend_bench
+bond = friend close
+today = birthday
+weight = 4
+say town.friend_bench_today_birthday.1 | {0}, у меня сегодня день рождения. Только тсс, а то петь начнут. Ты рядом — вот и подарок. | {0}, it's my birthday today. Shh, or they'll start singing. You're here: that's my present. | {0}、今日は誕生日なんだ。しーっ、歌い出すから。君がいる、それがプレゼント。
+
+[friend_bench_today_payday]
+on = friend_bench
+bond = friend close
+today = payday
+weight = 3
+say town.friend_bench_today_payday.1 | Получка! Половину домой, половину на торт. Третью половину на мороженое тебе. | Payday! Half for home, half for a cake. And a third half for your ice cream. | 給料日！半分は家に、半分はケーキに。三つめの半分は君のアイスに。
+
+[friend_bench_today_pension]
+on = friend_bench
+bond = friend close
+today = pension
+weight = 3
+say town.friend_bench_today_pension.1 | Пенсию принесли. Почтальонка у нас золото: и деньги, и новости, и привет от всех. | The pension came. Our postwoman's a treasure: money, news and regards from everyone. | 年金が届いたよ。うちの郵便屋さんは宝物だね。お金と、ニュースと、みんなからのよろしく。
+
+[friend_bench_today_cold]
+on = friend_bench
+bond = friend close
+today = cold
+weight = 3
+say town.friend_bench_today_cold.1 | Сядь подальше, {0}, у меня простуда. Но дома одному совсем тоска. | Sit a bit further off, {0}, I've got a cold. But at home on my own it's too dreary. | {0}、ちょっと離れて座って、風邪なんだ。でも家にひとりは、たいくつすぎて。
+
+[friend_bench_tired]
+on = friend_bench
+bond = friend close
+need = tired
+weight = 2
+say town.friend_bench_tired.1 | Сил никаких, ну просто ноль. Посидим молча? Это тоже разговор. | No strength left at all, zero. Shall we sit quietly? That's a conversation too. | もうくたくた、ゼロだよ。黙って座ってようか。それも会話だよ。
+
 [friend_outing]
 on = friend_outing
 bond = friend close

@@ -49,6 +49,8 @@
 # Greetings: said to the hero when he walks past close (to = hero), by the hour and the speaker's age
 # Pass 1222: greetings that notice the sky, the sun, the day of the week and how well they know him
 # the young: school days, the weather, knowing him
+# what today is for them (docs/town_life.md "The days"): their birthday, payday, the pension, a cold, a short night;
+# what they carry (has) and how worn out they are (need). No first-person past tense.
 
 [greet_early]
 to = hero
@@ -265,6 +267,72 @@ age = elder
 met = known
 weight = 2
 say = town.greet_elder_known.1..2
+
+[greet_today_birthday]
+to = hero
+today = birthday
+age = teen adult elder
+weight = 2
+say = town.greet_today_birthday.1..2
+
+[greet_today_birthday_kid]
+to = hero
+today = birthday
+age = kid
+weight = 2
+say = town.greet_today_birthday_kid.1
+
+[greet_today_payday]
+to = hero
+today = payday
+hours = 14-23
+weight = 2
+say = town.greet_today_payday.1
+
+[greet_today_pension]
+to = hero
+today = pension
+age = elder
+weight = 2
+say = town.greet_today_pension.1
+
+[greet_today_cold]
+to = hero
+today = cold
+weight = 2
+say = town.greet_today_cold.1..2
+
+[greet_today_sleepy]
+to = hero
+today = sleepy
+hours = 5-13
+weight = 2
+say = town.greet_today_sleepy.1
+
+[greet_has_flowers]
+to = hero
+has = flowers
+weight = 2
+say = town.greet_has_flowers.1
+
+[greet_has_bread]
+to = hero
+has = bread
+weight = 2
+say = town.greet_has_bread.1
+
+[greet_has_catch]
+to = hero
+has = catch
+weight = 2
+say = town.greet_has_catch.1
+
+[greet_need_tired]
+to = hero
+need = tired
+age = adult elder
+weight = 2
+say = town.greet_need_tired.1
 
 # Ambient lines: said aloud to nobody in particular, by what the speaker is doing and where
 # the sun, by what it is doing now (docs/story/motifs.md): quiet hints, never everybody
@@ -1582,6 +1650,7 @@ talk = town.chat_kids3.1 | town.chat_kids3.2 | town.chat_kids3.3
 # the bond levels: somebody he sees often, the ones who have taken to him
 # --- the handover by trade, the sky and the bond (pass 1222) ---------------------------------------------------------
 # the line: the server calls the next, a newcomer joins
+# the server's own day (docs/town_life.md "The days")
 
 [counter_hello]
 on = counter_hello
@@ -1883,6 +1952,38 @@ on = queue_join
 weather = rain
 weight = 2
 say = town.queue_join_rain.1
+
+[counter_hello_today_birthday]
+on = counter_hello
+today = birthday
+weight = 3
+say = town.counter_hello_today_birthday.1
+
+[counter_hello_today_payday]
+on = counter_hello
+today = payday
+hours = 14-23
+weight = 2
+say = town.counter_hello_today_payday.1
+
+[counter_hello_today_cold]
+on = counter_hello
+today = cold
+weight = 3
+say = town.counter_hello_today_cold.1
+
+[counter_hello_today_sleepy]
+on = counter_hello
+today = sleepy
+hours = 5-13
+weight = 3
+say = town.counter_hello_today_sleepy.1
+
+[counter_hello_tired]
+on = counter_hello
+need = tired
+weight = 2
+say = town.counter_hello_tired.1
 
 # The North (docs/north.md "People"): the ranger at the river, the footbridges and the brow; the campers in the hot
 # spring and at the overlook. The North's people are not townsfolk: they speak only with lyud.Barks.Residents 1 until
@@ -2909,6 +3010,41 @@ bond = close
 age = elder
 weight = 3
 say = town.friend_bench_elder_close.1..2
+
+[friend_bench_today_birthday]
+on = friend_bench
+bond = friend close
+today = birthday
+weight = 4
+say = town.friend_bench_today_birthday.1
+
+[friend_bench_today_payday]
+on = friend_bench
+bond = friend close
+today = payday
+weight = 3
+say = town.friend_bench_today_payday.1
+
+[friend_bench_today_pension]
+on = friend_bench
+bond = friend close
+today = pension
+weight = 3
+say = town.friend_bench_today_pension.1
+
+[friend_bench_today_cold]
+on = friend_bench
+bond = friend close
+today = cold
+weight = 3
+say = town.friend_bench_today_cold.1
+
+[friend_bench_tired]
+on = friend_bench
+bond = friend close
+need = tired
+weight = 2
+say = town.friend_bench_tired.1
 
 [friend_outing]
 on = friend_outing
