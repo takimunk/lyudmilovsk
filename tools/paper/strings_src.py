@@ -1319,6 +1319,20 @@ WEEKLY = [
      "Тихий понедельник на набережной: ни гирлянд, ни шарманки, одни чайки. Жители соседних домов пишут, что вечерний вальс им теперь снится.",
      "A quiet Monday on the promenade: no garlands, no barrel organ, only gulls. People in the houses nearby write that they dream of the evening waltz now.",
      "静かな月曜の遊歩道。電飾もオルガンもなく、カモメだけ。近所の住人から、夕べのワルツが夢に出てくるとの便り。"),
+    # the sea railway's morning Yellow Arrow (docs/railway.md "The Yellow Arrow"): told on the quiet weekdays, so a new
+    # hero reads of it before he happens to see it (the first game day is a Tuesday)
+    (1, "paper.rail.arrow.tue",
+     "Морская железная дорога напоминает: каждое утро в 7:00 из тоннеля выходит фирменный поезд «Жёлтая стрела». На остановке «Пляж» он в 7:01 и стоит меньше минуты. Билет — 5 руб. в кассе на платформе.",
+     "The sea railway reminds readers: every morning at 7:00 the Yellow Arrow express comes out of the tunnel. It is at the Beach halt at 7:01 and stops there for less than a minute. A ticket is 5 rub. at the box on the platform.",
+     "海の鉄道からのお知らせ：毎朝7時、特急「黄色い矢」号がトンネルから出てきます。海辺停留所には7時1分、停車は一分足らず。切符はホームの券売機で5ルーブル。"),
+    (2, "paper.rail.arrow.wed",
+     "Читатель спрашивает, что за жёлтый поезд ходит по утрам вдоль моря. Отвечаем: это «Жёлтая стрела», рейс в семь утра от тоннеля. Кто хочет прокатиться, ставьте будильник пораньше: у «Пляжа» она в 7:01.",
+     "A reader asks what the yellow train along the sea in the mornings is. It is the Yellow Arrow, the seven o'clock run from the tunnel. If you want a ride, set the alarm a little earlier: it is at the Beach halt at 7:01.",
+     "読者から質問：朝、海ぞいを走る黄色い列車は何？　答え：朝7時にトンネルを出る特急「黄色い矢」号です。乗りたい方は目覚ましを少し早めに。海辺停留所には7時1分に着きます。"),
+    (3, "paper.rail.arrow.thu",
+     "Ранним пташкам: «Жёлтая стрела» ходит каждый день, без выходных. 7:00 — тоннель, 7:01 — «Пляж», дальше — остров. Кондуктор просит не опаздывать: поезд ждёт сорок пять секунд, не больше.",
+     "For early birds: the Yellow Arrow runs every day, weekends included. 7:00 the tunnel, 7:01 the Beach halt, then the island. The conductor asks you not to be late: the train waits forty-five seconds and no more.",
+     "早起きさんへ：特急「黄色い矢」号は毎日運行、休みなし。7時トンネル、7時1分海辺、そのあと島へ。車掌さんからのお願い：列車が待つのは四十五秒だけ。遅れないで。"),
 ]
 
 # ---- circles-deeper: the circles' occasions of the month (docs/town_pursuits.md "The circles over the weeks";

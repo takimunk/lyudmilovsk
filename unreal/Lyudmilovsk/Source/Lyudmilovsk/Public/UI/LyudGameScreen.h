@@ -117,8 +117,10 @@ private:
 	void OnItemAdded(FName Id, int32 Count);
 	/** What the quest waits for now (its stage's first objective not met), for its HUD note. */
 	FText NextStepText(FName Quest) const;
-	/** A new game's first hints on the HUD, one at a time (FirstStep). */
-	void UpdateFirstSteps(APlayerController* PC, float DeltaTime);
+	/** The first-use hints on the HUD (docs/ui.md "First-use hints"): each key once, when it first helps, one at a time. */
+	void UpdateHints(APlayerController* PC, float DeltaTime);
+	/** Something else asks for the eyes (the diary, a menu, a page or trade, a talk, a seat's cutscene): no hint now. */
+	bool HintsBusy(APlayerController* PC);
 	void UpdateWear(float DeltaTime);
 	void UpdateHud();
 	void UpdateDiary(float DeltaTime);
@@ -155,9 +157,24 @@ private:
 	float QuietFor = 2.f;
 	/** The new game's first quest was named on the HUD (or a load made that moot). */
 	bool bAnnounced = false;
-	/** A new game's first hints: 0 none (a load), 1-6 walking, the diary's keys, all the keys (each waits, then is up), 7 done. */
-	int32 FirstStep = 0;
-	float FirstStepAt = 0.f;
+	/** The first-use hints already shown in this game (ids of LyudFirstHints; kept with the save, a new game starts empty). */
+	UPROPERTY(SaveGame) TArray<FName> HintsShown;
+	/** 1 in a save written since the hints are kept: an older save (or one with no GameScreen record) is a game under way,
+	 *  its player shown none of them again. */
+	UPROPERTY(SaveGame) int32 HintsKept = 0;
+	/** The hint on the HUD now (an index of LyudFirstHints), INDEX_NONE when none. */
+	int32 HintUp = INDEX_NONE;
+	/** Seconds before the next hint may come up (a pause between two), and the hints' own clock (unpaused, none up or not). */
+	float HintGap = 3.f;
+	float HintClock = 0.f;
+	/** HintClock when the diary's hint came up (the keys card's hint follows it a while later); <0 not yet. */
+	float DiaryHintAt = -1.f;
+	/** A quest's step has moved on since the level began (the map's hint). */
+	bool bQuestMoved = false;
+	/** Birds round the hero, looked for once a second while a bird hint waits: within reach of the palm, of the binoculars. */
+	float BirdLookAt = 0.f;
+	bool bBirdNear = false;
+	bool bBirdFar = false;
 	/** The level's talk director (a hint waits while a talk is on), looked for at most every 2 s while there is none. */
 	TWeakObjectPtr<ANpcTalkDirector> TalkDirector;
 	float TalkDirectorLookAt = 0.f;

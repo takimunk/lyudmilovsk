@@ -84,6 +84,12 @@ hours = 17-22
 months = 10-3
 say = town.greet_evening_dark.1..3
 
+[greet_evening_train]
+to = hero
+age = adult elder
+hours = 18-22
+say = town.greet_evening_train.1..3
+
 [greet_night]
 to = hero
 age = adult

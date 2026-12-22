@@ -7,6 +7,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Fonts/FontMeasure.h"
 #include "EngineUtils.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/IConsoleManager.h"
@@ -17,6 +18,7 @@
 #include "Plants/GameCalendar.h"
 #include "Plants/PlantSpecies.h"
 #include "Plants/ProceduralPlant.h"
+#include "Rendering/SlateRenderer.h"
 #include "PlantDevWidgets.h"
 #include "UI/LyudUIStyle.h"
 #include "UI/SLyudFade.h"
@@ -28,6 +30,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/SCompoundWidget.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/SViewport.h"
 #include "Widgets/SWindow.h"
@@ -159,6 +162,133 @@ void APlantDevTool::Toggle()
 	}
 }
 
+/**
+ * The keys card (H, and the game menu's "Keys"): the game's keys in the menu's panel, bottom right. It takes no input, so the
+ * game goes on under it. Its words follow the language: switched while the card is up (the Settings page), it is written
+ * again in the new one; the F7 line is there only in developer mode, and comes or goes with it.
+ */
+class SLyudKeysCard : public SCompoundWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SLyudKeysCard) {}
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& /*InArgs*/)
+	{
+		// bottom right: clear of the HUD's date and quest (top right) and the held item (bottom left); it rises in softly
+		ChildSlot
+		[
+			SNew(SBox).HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(26.f, 26.f))
+			[
+				SNew(SBox).WidthOverride(540.f)
+				[
+					SNew(SLyudFade).Duration(0.2f).Offset(FVector2f(0.f, 10.f))
+					[
+						SNew(SBorder).BorderImage(LyudUI::PanelBrush()).Padding(FMargin(20.f, 16.f, 22.f, 16.f))
+						[
+							SAssignNew(Body, SBox)
+						]
+					]
+				]
+			]
+		];
+		Write();
+	}
+
+	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override
+	{
+		SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
+		// (a string compare and a flag a frame: the words are made again only when one of them changes)
+		if (LyudText::Language() != WrittenIn || LyudDev::Enabled() != bWrittenWithDev)
+		{
+			Write();
+		}
+	}
+
+private:
+	/** The lines in the language now. A row is "keys — what they do" (ja "keys：..."): the keys in a column of their own when
+	 *  they are short (W A S D, Tab или I), the whole line otherwise. */
+	void Write()
+	{
+		WrittenIn = LyudText::Language();
+		bWrittenWithDev = LyudDev::Enabled();
+		TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+			[SNew(STextBlock).Text(LyudText::Get(TEXT("ui.help.title"))).Font(LyudUI::Font(16, "Bold")).ColorAndOpacity(LyudUI::Text)]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 10)
+			[
+				SNew(SBox).WidthOverride(72.f).HeightOverride(2.f)
+				[SNew(SBorder).BorderImage(LyudUI::RoundBrush()).BorderBackgroundColor(FLinearColor(1.f, 0.78f, 0.47f, 0.45f))]
+			];
+		TArray<const TCHAR*, TInlineAllocator<16>> Keys = { TEXT("ui.help.move"), TEXT("ui.help.use"), TEXT("ui.help.screen"), TEXT("ui.help.wear"),
+			TEXT("ui.help.palm"), TEXT("ui.help.throw"), TEXT("ui.help.guide"), TEXT("ui.help.camera"), TEXT("ui.help.fishing"), TEXT("ui.help.swim"),
+			TEXT("ui.help.winter"), TEXT("ui.help.menu") };
+		if (bWrittenWithDev)
+		{
+			Keys.Add(TEXT("ui.help.dev"));
+		}
+		// The keys' column is as wide as its widest keys (measured; 118 at least, so the columns line up as before) and
+		// never wraps: "TabまたはI" or "釣り竿を持って" in a narrow column broke in the middle of a word. Keys wider than
+		// KeysMax are not split off: the whole line is written as one.
+		const FSlateFontInfo KeyFont = LyudUI::Font(13, "Bold");
+		const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+		constexpr float KeysMin = 118.f - 12.f;
+		constexpr float KeysMax = 190.f - 12.f;
+		struct FRow
+		{
+			FString Line;
+			FString Left;
+			FString Right;
+			bool bSplit = false;
+		};
+		TArray<FRow, TInlineAllocator<16>> Rows;
+		float KeysWidth = KeysMin;
+		for (const TCHAR* Key : Keys)
+		{
+			FRow& Row = Rows.AddDefaulted_GetRef();
+			Row.Line = LyudText::Get(Key).ToString();
+			Row.bSplit = (Row.Line.Split(TEXT(" \u2014 "), &Row.Left, &Row.Right) || Row.Line.Split(TEXT("\uFF1A"), &Row.Left, &Row.Right))
+				&& Row.Left.Len() <= 12 && !Row.Right.IsEmpty();
+			if (Row.bSplit)
+			{
+				const float W = static_cast<float>(Measure->Measure(Row.Left, KeyFont).X);
+				Row.bSplit = W <= KeysMax;
+				KeysWidth = Row.bSplit ? FMath::Max(KeysWidth, W + 2.f) : KeysWidth;
+			}
+		}
+		for (const FRow& Row : Rows)
+		{
+			const FString& Line = Row.Line;
+			const FString& Left = Row.Left;
+			const FString& Right = Row.Right;
+			if (!Row.bSplit)
+			{
+				Lines->AddSlot().AutoHeight().Padding(0, 3)
+				[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(Line)).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Body).LineHeightPercentage(1.05f)];
+				continue;
+			}
+			Lines->AddSlot().AutoHeight().Padding(0, 3)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)
+				[
+					SNew(SBox).WidthOverride(KeysWidth + 12.f).HAlign(HAlign_Right).Padding(FMargin(0.f, 0.f, 12.f, 0.f))
+					[SNew(STextBlock).Text(FText::FromString(Left)).Font(KeyFont).ColorAndOpacity(LyudUI::Text).Justification(ETextJustify::Right)]
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Top)
+				[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(Right)).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Body).LineHeightPercentage(1.05f)]
+			];
+		}
+		Lines->AddSlot().AutoHeight().Padding(0, 10, 0, 0)
+		[SNew(STextBlock).Text(LyudText::Get(TEXT("ui.help.help"))).Font(LyudUI::Font(12)).ColorAndOpacity(LyudUI::Dim)];
+		Body->SetContent(Lines);
+	}
+
+	TSharedPtr<SBox> Body;
+	FString WrittenIn;
+	bool bWrittenWithDev = false;
+};
+
 void APlantDevTool::ToggleHelp()
 {
 	UGameViewportClient* Viewport = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
@@ -175,61 +305,18 @@ void APlantDevTool::ToggleHelp()
 	{
 		return;
 	}
-	// the game's keys; it takes no input, so the game goes on under it. A row is "keys — what they do" (ja "keys：..."):
-	// the keys in a column of their own when they are short (W A S D, Tab или I), the whole line otherwise
-	TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
-		[SNew(STextBlock).Text(LyudText::Get(TEXT("ui.help.title"))).Font(LyudUI::Font(16, "Bold")).ColorAndOpacity(LyudUI::Text)]
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 10)
-		[
-			SNew(SBox).WidthOverride(72.f).HeightOverride(2.f)
-			[SNew(SBorder).BorderImage(LyudUI::RoundBrush()).BorderBackgroundColor(FLinearColor(1.f, 0.78f, 0.47f, 0.45f))]
-		];
-	TArray<const TCHAR*, TInlineAllocator<16>> Keys = { TEXT("ui.help.move"), TEXT("ui.help.use"), TEXT("ui.help.screen"), TEXT("ui.help.wear"),
-		TEXT("ui.help.palm"), TEXT("ui.help.throw"), TEXT("ui.help.guide"), TEXT("ui.help.camera"), TEXT("ui.help.fishing"), TEXT("ui.help.swim"),
-		TEXT("ui.help.winter"), TEXT("ui.help.menu") };
-	if (LyudDev::Enabled())
-	{
-		Keys.Add(TEXT("ui.help.dev"));
-	}
-	for (const TCHAR* Key : Keys)
-	{
-		const FString Line = LyudText::Get(Key).ToString();
-		FString Left, Right;
-		const bool bSplit = (Line.Split(TEXT(" \u2014 "), &Left, &Right) || Line.Split(TEXT("\uFF1A"), &Left, &Right)) && Left.Len() <= 12 && !Right.IsEmpty();
-		if (!bSplit)
-		{
-			Lines->AddSlot().AutoHeight().Padding(0, 3)
-			[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(Line)).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Body).LineHeightPercentage(1.05f)];
-			continue;
-		}
-		Lines->AddSlot().AutoHeight().Padding(0, 3)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)
-			[
-				SNew(SBox).WidthOverride(118.f).HAlign(HAlign_Right).Padding(FMargin(0.f, 0.f, 12.f, 0.f))
-				[SNew(STextBlock).Text(FText::FromString(Left)).Font(LyudUI::Font(13, "Bold")).ColorAndOpacity(LyudUI::Text).Justification(ETextJustify::Right).AutoWrapText(true)]
-			]
-			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Top)
-			[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(Right)).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Body).LineHeightPercentage(1.05f)]
-		];
-	}
-	Lines->AddSlot().AutoHeight().Padding(0, 10, 0, 0)
-	[SNew(STextBlock).Text(LyudText::Get(TEXT("ui.help.help"))).Font(LyudUI::Font(12)).ColorAndOpacity(LyudUI::Dim)];
-	// bottom right: clear of the HUD's date and quest (top right) and the held item (bottom left); it rises in softly
-	Help = SNew(SBox).HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(26.f, 26.f)).Visibility(EVisibility::HitTestInvisible)
-	[
-		SNew(SBox).WidthOverride(540.f)
-		[
-			SNew(SLyudFade).Duration(0.2f).Offset(FVector2f(0.f, 10.f))
-			[
-				SNew(SBorder).BorderImage(LyudUI::PanelBrush()).Padding(FMargin(20.f, 16.f, 22.f, 16.f))
-				[Lines]
-			]
-		]
-	];
+	Help = SNew(SLyudKeysCard).Visibility(EVisibility::HitTestInvisible);
 	Viewport->AddViewportWidgetContent(Help.ToSharedRef(), 94);
+}
+
+void APlantDevTool::ShowHelp(UWorld* World)
+{
+	// (asked from the game menu: one look for the tool per press, not per frame)
+	TActorIterator<APlantDevTool> Tool(World);
+	if (Tool && !Tool->GetHelp().IsValid())
+	{
+		Tool->ToggleHelp();
+	}
 }
 
 void APlantDevTool::Open()

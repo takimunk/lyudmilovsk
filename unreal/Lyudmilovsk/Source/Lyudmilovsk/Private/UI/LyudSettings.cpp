@@ -90,6 +90,10 @@ namespace LyudSettings
 		{
 			SettingsSetCVar(TEXT("lyud.Sun.Glare"), Value);
 		}
+		if (GConfig->GetString(SettingsSection, TEXT("Hints"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
+		{
+			SettingsSetCVar(TEXT("lyud.Hints"), Value);
+		}
 		if (GConfig->GetString(SettingsSection, TEXT("HeadSteer"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
 		{
 			SettingsSetCVar(TEXT("lyud.Bird.HeadSteer"), Value);
@@ -132,6 +136,18 @@ namespace LyudSettings
 	{
 		SettingsSetCVar(TEXT("lyud.Sun.Glare"), bOn ? TEXT("1") : TEXT("0"));
 		SettingsStore(TEXT("SunGlare"), bOn ? TEXT("1") : TEXT("0"));
+	}
+
+	bool HintsOn()
+	{
+		const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Hints"));
+		return !V || V->GetInt() != 0;
+	}
+
+	void SetHintsOn(bool bOn)
+	{
+		SettingsSetCVar(TEXT("lyud.Hints"), bOn ? TEXT("1") : TEXT("0"));
+		SettingsStore(TEXT("Hints"), bOn ? TEXT("1") : TEXT("0"));
 	}
 
 	bool HeadSteerOn()

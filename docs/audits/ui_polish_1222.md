@@ -169,3 +169,23 @@ APIs used for the first time here: `FSlateRect::DoRectanglesIntersect` (NpcDialo
 `SBox::SetContent` with `SNullWidget::NullWidget` (SLyudHud hint); `TArray::Pop(EAllowShrinking::No)` /
 `RemoveAt(i, 1, EAllowShrinking::No)`; `UWorld::GetRealTimeSeconds` (talk double tap); `FString::Split(const TCHAR*, ...)`
 with " \u2014 " and "\uFF1A"; `SBorder::ColorAndOpacity_Lambda` returning `FLinearColor`.
+
+## Round 4 (branch `voice-gate-1222`): three faults seen on the Mac
+
+| # | Where | Fault | Status |
+|---|---|---|---|
+| R4-1 | Settings (and Graphics) on keys / a pad | One scroll slot holding the whole page: Slate's navigation found only rows on screen; focus went language, HUD, sun glare, a half-cut row, then stuck on Back; the sliders were skipped; Hints half hidden, Comfort unreachable | Done: explicit order (`SLyudGameMenu::OnNavigation`), each row scrolled into sight (`ScrollDescendantIntoView`, start / end for the first / last), language buttons one row (left / right), a volume row focusable as a whole stepping 5 % (the slider mouse-only); `lyud.Menu settings|graphics <row>` for shots (row ids in docs/ui.md) |
+| R4-2 | Japanese in narrow boxes | "Tabまたは / I", "釣り竿を持っ / て" (keys card), "目覚 / め" (quest title) | Done: measured, non-wrapping key column; HUD quest box / notes wrap at a fixed width, titles shrink before they wrap, columns 420 / 500; ja menu labels 0.62 of the row; two ja strings shortened (省電力, 操船補助 最大); `ui_text_fit.py --ja` |
+| R4-3 | First-use hint over the use prompt | The W A S D plate and "E — сесть за компьютер" both at the bottom centre | Done: bottom-centre pieces register (`LyudHudLayout`): prompt, talk panel, Topi's / the radio's / spaceflight's subtitles; the plate stands 26 over the highest one up (226 at least) |
+
+What to look at in the engine: (1) Esc → Settings with arrows only and with the pad only: every row reachable down to Back,
+the page scrolls with the ring, left / right on a volume row moves its slider, Tab walks too; Graphics the same;
+`lyud.Menu settings hints` and `lyud.Menu graphics fov` open with that row ringed and in sight. (2) ja: H (keys card) shows
+"TabまたはI" and "釣り竿を持って" on one line each; a new game's "目覚め" in the quest box and its note on one line; Settings'
+rows. (3) A new game at the club's computer: the W A S D plate above "E — сесть за компьютер" with a gap; talk to someone,
+radio subtitles: no hint on them.
+
+APIs used for the first time here: `SWidget::OnNavigation` override returning `FNavigationReply::Explicit / Stop`,
+`FNavigationEvent::GetNavigationType / GetUserIndex`; `SScrollBox::ScrollToStart / ScrollToEnd`; `SSlider::IsFocusable`
+argument; `SBox::Padding` bound to a member (`.Padding(this, &SLyudHud::HintPadding)`); `FSlateFontMeasure::Measure(FString,
+FSlateFontInfo)` in the keys card and LyudHudFit.

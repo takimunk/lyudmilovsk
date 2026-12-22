@@ -18,6 +18,9 @@ namespace LyudSettings
 	/** The sun's glare, blinks and afterimages (lyud.Sun.Glare; off for players sensitive to flashes). */
 	bool SunGlareOn();
 	void SetSunGlareOn(bool bOn);
+	/** The first-use hints on the HUD (lyud.Hints; ULyudGameScreen: each key once, when it first helps). */
+	bool HintsOn();
+	void SetHintsOn(bool bOn);
 	/** Flying as a bird, tilting the head in AirPods banks the bird (lyud.Bird.HeadSteer; Mac only: FHeadTracker). */
 	bool HeadSteerOn();
 	void SetHeadSteerOn(bool bOn);

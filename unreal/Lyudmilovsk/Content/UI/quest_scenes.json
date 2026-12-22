@@ -1774,6 +1774,20 @@
    "diary": "journal.heard.nao_cliff_from_below"
   },
   {
+   "id": "nao_beach_keep_it",
+   "person": "nao",
+   "quest": "explore",
+   "stages": [
+    "done"
+   ],
+   "within_m": 6,
+   "lines": [
+    "nao.beach_keep_it.1"
+   ],
+   "note": "Nao keeps the club's door and forecourt 10-21 every day; explore is done once the hero has seen the beach under the cliff (and the lower station, the Academgorodok, the promenade). She had asked him to look from below (nao_cliff_from_below); said on his next pass by the door.",
+   "diary": "journal.heard.nao_beach_keep_it"
+  },
+  {
    "id": "owner_whole_town_below",
    "person": "owner",
    "quest": "explore",
