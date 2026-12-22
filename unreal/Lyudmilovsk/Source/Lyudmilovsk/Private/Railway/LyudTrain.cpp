@@ -1126,7 +1126,8 @@ void ALyudTrain::OnUse()
 		return;
 	}
 	// nor under a page (the game screen, a shop, a reading): that E is the page's
-	if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); UI && UI->IsOpen())
+	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (UI && UI->IsOpen())
 	{
 		return;
 	}
@@ -1142,6 +1143,12 @@ void ALyudTrain::OnUse()
 			Hero->StandUp();
 			PlayerSeat = -1;
 		}
+		return;
+	}
+	// down onto a seat only while the seat's line (or none) is showing: with the conductor's, a door's or the led bike's line
+	// up over it, one E did that and sat him down as well, unseen
+	if (UI && !UI->PromptAllows(this))
+	{
 		return;
 	}
 	const int32 Seat = SeatInView();
