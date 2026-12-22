@@ -90,6 +90,8 @@ private:
 	void ApplyPass(const FString& Cmds);
 	void RestorePass();
 	void WriteSummary();
+	/** The render stat groups a traced run records (-LyudBenchTracePass), switched on or back off. */
+	void ToggleTraceStats();
 	void Exec(const FString& Cmd);
 
 	EPhase Phase = EPhase::Idle;
@@ -130,6 +132,17 @@ private:
 	bool bWarmupDone = false;
 	bool bCsv = false;
 	bool bShots = false;
+	/** A run's first segment stands still this long before it records, s (-LyudBenchRunSettle=, default RunSettleSeconds). */
+	float RunSettleSec = 3.f;
+	/**
+	 * -LyudBenchTracePass=<pass>: that pass's first run is traced for Unreal Insights (Saved/Profiling/bench_<pass>.utrace;
+	 * channels -LyudBenchTraceChannels=, default cpu,gpu,frame,bookmark,counters,stats) with the render stat groups
+	 * initviews, scenerendering and instanceculling on, so one set of passes also brings the counters behind its base.
+	 */
+	FString TracePass;
+	FString TraceChannels;
+	bool bTraced = false;
+	bool bTracing = false;
 	FString Label;
 	FString OutPath;
 	FString Setup;
