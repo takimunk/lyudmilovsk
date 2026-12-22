@@ -577,6 +577,10 @@ void ANpcTalkDirector::BeginPlay()
 
 void ANpcTalkDirector::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); UI && UI->GetPromptOwner() == this)
+	{
+		UI->SetPrompt(this, FText::GetEmpty());
+	}
 	if (Overlay.IsValid() && GEngine && GEngine->GameViewport)
 	{
 		GEngine->GameViewport->RemoveViewportWidgetContent(Overlay.ToSharedRef());
@@ -791,6 +795,7 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 	if (!PC || !PC->PlayerCameraManager || !D || PlayerBusy())
 	{
 		Close();
+		UpdatePrompt();
 		return;
 	}
 	int32 SizeX = 1, SizeY = 1;
@@ -927,6 +932,103 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 			Close();
 		}
 	}
+	// Esc ends a talk where it is (Tab does too: the screen it opens closes the talk above)
+	if (TalkingIndex != INDEX_NONE && PC->WasInputKeyJustPressed(EKeys::Escape))
+	{
+		Close();
+	}
+	TickTurn(PC, DeltaSeconds);
+	UpdatePrompt();
+}
+
+void ANpcTalkDirector::StartTurn(APlayerController* PC)
+{
+	TurnT = 1.f;
+	if (!PC || !PC->PlayerCameraManager || !People.IsValidIndex(TalkingIndex))
+	{
+		return;
+	}
+	// toward the face (a little under the head bone's point), the pitch kept in a comfortable band; a face already near the
+	// middle of the view is not turned to (the eyes are on it)
+	const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
+	const FVector Face = HeadOf(People[TalkingIndex]) - FVector(0.f, 0.f, 6.f);
+	const FRotator Want = (Face - Eye).Rotation();
+	TurnFrom = PC->GetControlRotation().GetNormalized();
+	TurnTo = FRotator(FMath::Clamp(FRotator::NormalizeAxis(Want.Pitch), -40.f, 35.f), Want.Yaw, 0.f);
+	const FRotator Delta = (TurnTo - TurnFrom).GetNormalized();
+	if (FMath::Abs(Delta.Yaw) < 4.f && FMath::Abs(Delta.Pitch) < 4.f)
+	{
+		return;
+	}
+	TurnT = 0.f;
+}
+
+void ANpcTalkDirector::TickTurn(APlayerController* PC, float DeltaSeconds)
+{
+	if (TurnT >= 1.f)
+	{
+		return;
+	}
+	// the talk ended, or the hero is held by something else (a reach, a seat): the turn stops where it is
+	if (TalkingIndex == INDEX_NONE || PC->IsLookInputIgnored())
+	{
+		TurnT = 1.f;
+		return;
+	}
+	// over about half a second, a longer turn a little slower; eased in and out (mouse look is overruled meanwhile)
+	const FRotator Delta = (TurnTo - TurnFrom).GetNormalized();
+	const float Seconds = FMath::GetMappedRangeValueClamped(FVector2f(10.f, 90.f), FVector2f(0.3f, 0.6f), FMath::Max(FMath::Abs((float)Delta.Yaw), FMath::Abs((float)Delta.Pitch)));
+	TurnT = FMath::Min(1.f, TurnT + DeltaSeconds / Seconds);
+	const double K = FMath::SmoothStep(0.f, 1.f, TurnT);
+	PC->SetControlRotation(FRotator(TurnFrom.Pitch + Delta.Pitch * K, TurnFrom.Yaw + Delta.Yaw * K, 0.0));
+}
+
+void ANpcTalkDirector::UpdatePrompt()
+{
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (!UI)
+	{
+		return;
+	}
+	const bool bTalking = TalkingIndex != INDEX_NONE && Lines.IsValidIndex(LineIndex);
+	const int32 Want = bTalking ? (LineIndex + 1 < Lines.Num() ? 2 : 3) : (TargetIndex != INDEX_NONE ? 1 : 0);
+	const UObject* LineOwner = UI->GetPromptOwner();
+	if (Want == 0)
+	{
+		// given back: whoever's line it was shows it again by itself (they re-show into a free slot)
+		if (PromptShown != 0 && LineOwner == this)
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+		}
+		PromptShown = 0;
+		PromptTakenFrom.Reset();
+		return;
+	}
+	if (LineOwner == this)
+	{
+		if (PromptShown == Want && PromptLang == LyudText::Language())
+		{
+			return;
+		}
+	}
+	else if (!LineOwner || LineOwner == PromptTakenFrom.Get())
+	{
+		// a free slot needs no line of ours (the name label over the head says it); a line of someone we already took it
+		// from once in this engagement is theirs again (it keeps setting it): no tug of war
+		if (LineOwner == nullptr && PromptShown != 0)
+		{
+			PromptShown = 0;
+		}
+		return;
+	}
+	else
+	{
+		PromptTakenFrom = LineOwner;
+	}
+	static const TCHAR* const Keys[] = { TEXT(""), TEXT("ui.talk.prompt"), TEXT("ui.talk.next"), TEXT("ui.talk.end") };
+	PromptShown = Want;
+	PromptLang = LyudText::Language();
+	UI->SetPrompt(this, LyudText::Get(Keys[Want]));
 }
 
 void ANpcTalkDirector::LogPeople() const
@@ -978,6 +1080,7 @@ void ANpcTalkDirector::Interact()
 			LineIndex = 0;
 			UE_LOG(LogTemp, Log, TEXT("NpcDialogue: talking to %s (%d lines, sun %s)"), *People[TalkingIndex].Id.ToString(), Lines.Num(), *SunState.ToString());
 			ShowLine();
+			StartTurn(UGameplayStatics::GetPlayerController(this, 0));
 		}
 	}
 }
