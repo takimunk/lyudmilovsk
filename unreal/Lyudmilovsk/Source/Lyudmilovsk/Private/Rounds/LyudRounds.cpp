@@ -954,9 +954,14 @@ void ULyudRounds::Throw()
 	F.bLying = false;
 	PaperMeshes[FreeFlight]->SetWorldLocationAndRotation(F.At, F.Spin);
 	PaperMeshes[FreeFlight]->SetVisibility(true);
-	// the arm flung out along the throw (on foot; on the bicycle the hands keep the bars), the paper pulled from the bag
-	const FVector Flung = Eye + Dir * 72.f + FRotationMatrix(View).GetUnitAxis(EAxis::Y) * 17.f - FVector(0.f, 0.f, 12.f);
-	LyudRoundsImpl::HandTo(this, Flung, 0.7f, 0.3f);
+	// the arm flung out along the throw, the paper pulled from the bag; on the bicycle the right hand leaves the bar for it and
+	// comes back (the touch is refused on the bars: the paper came out of nowhere)
+	UHeroBikeComponent* Riding = UHeroBikeComponent::Get(Pawn);
+	if (!(Riding && Riding->Fling()))
+	{
+		const FVector Flung = Eye + Dir * 72.f + FRotationMatrix(View).GetUnitAxis(EAxis::Y) * 17.f - FVector(0.f, 0.f, 12.f);
+		LyudRoundsImpl::HandTo(this, Flung, 0.7f, 0.3f);
+	}
 	LyudRoundsImpl::Heard(this, TEXT("rest_menu"), F.At, 0.4f);
 	NextFlight = (FreeFlight + 1) % MaxFlights;
 	--Round->Papers;

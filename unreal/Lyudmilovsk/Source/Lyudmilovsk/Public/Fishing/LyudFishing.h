@@ -184,6 +184,8 @@ public:
 	void PlaceFish(bool bShow, const FVector& Where, const FRotator& Rot, float Wriggle, float DeltaTime);
 	/** The reel's handle and spool turning (wound in: + ; line going out: -). */
 	void TurnReel(float Revs);
+	/** The middle of the reel handle's knob (world, as it turns) and the knob's axis, out from the reel (the other hand's side). */
+	FVector ReelKnob(FVector& OutAxis) const;
 	/** Put away: everything hidden and straight (the rod is kept for the next time, not rebuilt). */
 	void Park();
 
@@ -298,6 +300,10 @@ private:
 	/** The boat at the pier, put on the water once the sea is there. */
 	void LaunchBoat();
 	void PutAway();
+	/** The rod lowered to the hip first (LowerFor s, the buttons dead), then put away: it no longer vanished in the raised hand. */
+	void StartLower();
+	static constexpr float LowerFor = 0.32f;
+	float LowerLeft = -1.f;
 	void SyncBait();
 	void UpdateWeights();
 	/** Handles this step's events from index From on (Fly adds Landed / Ashore after the first pass). */
@@ -309,6 +315,14 @@ private:
 	void Caught();
 	FTransform LookFrame() const;
 	FHeroHoldPose PoseNow(float DeltaTime);
+	/** The left hand on the reel's knob while the line is out (it turns with the handle as the line is wound), off otherwise. */
+	void ReelHand(UHeroReachComponent* Reach, float DeltaTime);
+	/** Sets the left hold for Mode (1 the reel, 2 the catch), eased over from the last one when the mode changes (the left
+	 *  hold itself jumps to a new target). */
+	void LeftTo(UHeroReachComponent* Reach, FHeroHoldPose P, uint8 Mode, float DeltaTime);
+	FHeroHoldPose LeftLast, LeftFrom;
+	float LeftBlend = 1.f;
+	uint8 LeftMode = 0;
 	void Sound(FName Pool, const FVector& Where, float Volume = 1.f);
 	void Say(const FText& Text, float Seconds);
 	void Prompt();
@@ -367,8 +381,11 @@ private:
 	float Swing = 0.f;
 	float LastDist = 0.f;
 	float ReelClickIn = 0.f;
-	/** After the catch: the fish shown hanging at the line's end, then into the pocket. */
+	/** After the catch: the fish swung in to the left hand (unhooked there), held up a moment, down into the bag at the hip. */
+	static constexpr float ShowFor = 2.4f;
 	float ShowLeft = -1.f;
+	/** The left palm (look frame) holding the catch now, and the fish's half thickness there (cm). */
+	FVector ShowPalm(float& OutRadius) const;
 	float ShowGrams = 0.f, ShowCm = 0.f;
 	FName ShowSpecies;
 	/** A small fish just landed lies by the hero's feet for a while, where a herring gull may snatch it (the bird habit
@@ -380,6 +397,9 @@ private:
 	float GullGrams = 0.f;
 	void UpdateGullMorsel(float DeltaTime);
 	float FishWriggle = 0.f;
+	/** The blank's bend now and its speed: a spring after the line's pull (it springs back and shivers when the line goes slack
+	 *  or snaps, instead of straightening in one frame). */
+	float BendNow = 0.f, BendVel = 0.f;
 	FVector EndPos = FVector::ZeroVector;
 	FName ForcedHook;
 	/** Where the fish was hooked (the web's cell it came from, the diver's fish it was), and the ground the cast fell on. */
@@ -391,6 +411,9 @@ private:
 	bool bWasWinding = false;
 	/** "No rod" stays on the line until it runs out. */
 	float NeedRodLeft = 0.f;
+	/** The look frame of the last tick: the rod's parts are where last frame's bones put them, so they are read in it. */
+	FTransform PrevLook = FTransform::Identity;
+	bool bLeftOnReel = false;
 	/** The hand's pose now (look frame), following the state's. */
 	FVector PosePos = FVector(40.f, 20.f, -28.f);
 	float PoseElev = 30.f, PoseYaw = -4.f;

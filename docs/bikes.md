@@ -38,7 +38,11 @@ saddle's back, onto the saddle, the feet to the pedals), **R** takes it by the b
 again puts it on its stand, E gets on). On it: **W** pedals (Shift harder), **S** brakes, **A/D** steer, **E** gets off
 (it brakes to a stop first, then down on the left, the stand kicked down). For the first 7 s in the saddle the prompt names the riding keys (`ui.bike.prompt_ride`), then only `[E] Get off` while slow; the stand clacks (`stand_01`) as it is kicked up or down. The camera stays at the hero's eyes; his own
 hands are on the bar tops, looking down shows his knees going round with the cranks. Stopped, he puts the left foot
-down and the bike leans onto it.
+down and the bike leans onto it. R while leading stands it: the stand kicked down and the bike leant onto it with his hands
+still on the bars (0.4 s); after letting go or getting off the hands ease off the bars (0.35 s). A paper thrown on a round
+from the saddle takes the right hand off the bar and back (`UHeroBikeComponent::Fling`). Ridden into a wall, a kerb or the
+sea's edge it knocks and throws the view forward a little (scaled by the camera motion setting). Not while a fishing line
+is out: the bike takes no E then.
 
 The ride is a kinematic bicycle: speed from pedalling against rolling and air drag (more on earth and grass) and the
 slope; steering limited by speed (the tyres' grip); the turn rate from the wheelbase; the lean is the balance lean
