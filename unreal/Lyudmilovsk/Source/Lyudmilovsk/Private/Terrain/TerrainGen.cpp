@@ -341,6 +341,9 @@ std::string ReadInputs(const std::string& Dir, FInputs& Out)
 			A->resize(N);
 			if (!Ok || std::fread(A->data(), 1, N, F) != N) A->assign(N, 0);
 		}
+		// written since the blown sand at Topi's foot (older inputs have none: the landscape stops at the sand's line)
+		Out.Drift.resize(N);
+		if (!Ok || std::fread(Out.Drift.data(), 1, N, F) != N) Out.Drift.assign(N, 0);
 	}
 	std::fclose(F);
 	return Ok ? std::string() : "bad or short " + Path;
@@ -795,6 +798,23 @@ void Generate(const FInputs& In, FOutputs& Out)
 			const bool bBar = GravelAll > 0.f && Mask(In.Bar, I) > 0.f;
 			const float GravelV = bBar ? 0.f : GravelAll, BedV = bBar ? 0.f : Smooth(0.7f, 0.95f, GravelM);
 			SandV = std::max(SandV, GravelV * (0.38f - 0.22f * Fine - 0.2f * BedV));
+			// blown sand at the foot of Topi's dunes (tools/topi.py drift: 1 under the foot, thinning west over a wavering
+			// 10..40 m): it lies thicker in hollows and in the lee of rises (the sand comes off the dunes toward the town,
+			// +X), patchy at the grass roots where it thins, never on paths, steep ground or the track's worn middle
+			const float DriftM = In.Kind[I] == Land ? Mask(In.Drift, I) : 0.f;
+			float DriftV = 0.f;
+			if (DriftM > 0.f)
+			{
+				const int R = 5;
+				const float Around = 0.25f * (Out.Height[size_t(Y) * NX + std::max(X - R, 0)] + Out.Height[size_t(Y) * NX + std::min(X + R, NX - 1)]
+					+ Out.Height[size_t(std::max(Y - R, 0)) * NX + X] + Out.Height[size_t(std::min(Y + R, NY - 1)) * NX + X]);
+				const float Dip = Smooth(0.05f, 0.6f, Around - Out.Height[I]);           // in a hollow
+				const float Lee = Smooth(0.03f, 0.2f, -GX);                              // falling away toward the town
+				const float Roots = Noise3.Fbm(WX * 1.7, WY * 1.7, 2.4f, 2);              // tufts the sand runs round
+				const float A = DriftM + 0.22f * Dip + 0.12f * Lee + 0.3f * Fine + 0.22f * Roots;
+				DriftV = Smooth(0.12f, 0.75f, A) * (1.f - P) * (1.f - 0.7f * TrackCore) * (1.f - Steep) * (1.f - 0.35f * ForestV);
+				SandV = std::max(SandV, DriftV);
+			}
 
 			float W[NumLayers] = {};
 			float Rem = 1.f;
@@ -856,7 +876,8 @@ void Generate(const FInputs& In, FOutputs& Out)
 			const float G = (W[Grass] + W[ELayer::Meadow] * 0.9f + W[ELayer::Forest] * 0.25f + W[ELayer::Dirt] * 0.06f) * Clump;
 			Out.GrassDensity[I] = uint8_t(Clamp01(G) * 255.f + 0.5f);
 			const float Z = Out.Height[I] - In.SeaZ;
-			const float Dune = W[ELayer::Sand] * Smooth(0.9f, 1.6f, Z) * Smooth(-0.15f, 0.3f, Noise2.Fbm(WX, WY, 6.f, 2));
+			// (the blown sand at Topi's foot grows no beach grass: its marram is Topi's own, and the grass instances stay as they were)
+			const float Dune = (DriftM > 0.f ? 0.f : W[ELayer::Sand]) * Smooth(0.9f, 1.6f, Z) * Smooth(-0.15f, 0.3f, Noise2.Fbm(WX, WY, 6.f, 2));
 			Out.DuneGrass[I] = uint8_t(Clamp01(Dune) * 255.f + 0.5f);
 			const float Floor = ForestV * (1.f - P) * Smooth(1.5f, 3.5f, TrackD[I]) * (1.f - Clamp01(RockV)) * (1.f - Clamp01(SandV)) * (1.f - Steep);
 			Out.ForestFloor[I] = In.Kind[I] == Land ? uint8_t(Clamp01(Floor) * 255.f + 0.5f) : 0;

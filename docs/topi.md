@@ -39,6 +39,18 @@ LY -775, Topi toward -LY): `FModel::ToLocal` / `FromLocal`, map X = LY - 400, ma
 - `tools/topi.py` writes `Content/Topi/topi_edge.tbl`: the map's own ground (`world_map.height`) in the strip where
   the sand lies over the landscape. **Rerun it when `tools/world_map.py` changes the land east of X -1100 or the map's Y extent**
   (`python3 tools/topi.py --check` fails when the committed table is stale).
+- **The dune's foot** (round 8, 2026-12-22): the sand came up out of the landscape's grass along a hard line at every Y
+  (X ~-1237..-1265), pale grey quartz against green. Now the landscape has the blown sand on its side: `tools/topi/run.sh
+  foot > tools/topi/topi_foot.txt` records where the sand comes up along each row (**rerun it after any change to the
+  great dune or to topi_edge.tbl**, then rebuild the terrain), `tools/topi.py` `drift(x, y)` gives 1 under the foot thinning
+  toward the town over a band that wavers between ~10 and ~45 m (tongues along the wind), `tools/terrain.py` hands it to
+  the generator as one more input byte (`drift`), and `TerrainGen.cpp` lays the existing **Sand** layer by it: thicker in
+  hollows and in the lee of rises, patchy at the grass roots where it thins (the material's height blend lets grass tips
+  through), none on protected ground (paths, the North river's plain), the track's worn middle or steep ground, a third
+  less under trees, no beach grass on it. No new layer, texture or instance; the landscape's grass under the sand thins
+  with it (fewer grass instances, most of them were hidden under Topi anyway). And `M_TopiSand` takes the landscape's
+  sand colour at its foot (`Topi.FootBlend`: linear x (0.944, 0.836, 0.736), roughness 0.82: M_Ground's Sand photo mean x
+  LOOK is 0.54 0.46 0.36 against Topi's ~0.57 0.55 0.49), turning to its own paler, greyer quartz over the next ~100 m.
 - `tools/topi/run.sh test | map | profile | section`: checks (the sand covers the map's edge, no steps, slopes, the
   path is walkable and ends in water deep enough, the pressure rules) and pictures (`Saved/Topi/topi_near.png`, 1 m per
   pixel with the path in red; `topi_far.png`). `run.sh grid x0 y0 size step` prints the ground and the marram over a square. `run.sh view out.ppm x y tx ty [sun azimuth] [sun elevation] [eye height]`

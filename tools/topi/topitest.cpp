@@ -388,6 +388,27 @@ int main(int Argc, char** Argv)
 		}
 		return 0;
 	}
+	if (Cmd == "foot")
+	{
+		// run.sh foot > tools/topi/topi_foot.txt: where the sand first comes up out of the map's own ground along each
+		// row (map Y every 4 m, X of the dune's foot): tools/terrain.py lays the blown sand on the landscape west of it
+		// (docs/topi.md "The dune's foot"). Rerun after any change to the great dune or to topi_edge.tbl.
+		std::printf("# map Y, map X of the dune's foot (tools/topi/run.sh foot)\n");
+		for (double Y = M.Edge.Y0; Y <= M.Edge.Y0 + (M.Edge.NY - 1) * M.Edge.Cell + 1e-9; Y += 4.0)
+		{
+			double Foot = WestX;
+			for (double X = WestX + 200.0; X >= WestX; X -= 0.5)
+			{
+				if (M.Height(X, Y) > M.Edge.At(X, Y))
+				{
+					Foot = X;
+					break;
+				}
+			}
+			std::printf("%.0f %.1f\n", Y, Foot);
+		}
+		return 0;
+	}
 	if (Cmd == "grid" && Argc > 5)
 	{
 		// run.sh grid x0 y0 size step: rows of "x y z grass" over a square (tools/topi/marram_view.py reads them)
@@ -410,6 +431,6 @@ int main(int Argc, char** Argv)
 			Argc > 7 ? std::atof(Argv[7]) : 230.0, Argc > 8 ? std::atof(Argv[8]) : 28.0, Argc > 9 ? std::atof(Argv[9]) : 1.7);
 		return 0;
 	}
-	std::printf("usage: run.sh test|map|profile|section|grid|view\n");
+	std::printf("usage: run.sh test|map|profile|section|grid|foot|view\n");
 	return 1;
 }
