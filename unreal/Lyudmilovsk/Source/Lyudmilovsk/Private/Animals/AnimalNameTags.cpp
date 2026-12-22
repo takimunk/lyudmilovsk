@@ -327,6 +327,11 @@ void AAnimalNameTags::Call()
 		if (Life->Hail(Target))
 		{
 			CallCooldown = 1.2f;
+			// called by her name, the hand beckons her too (it said nothing: only the bark back showed the call was made)
+			if (UAnimalFriendSubsystem* Friends = UAnimalFriendSubsystem::Get(this))
+			{
+				Friends->Beckon(false);
+			}
 			UE_LOG(LogTemp, Log, TEXT("AnimalLife: the player called %d"), Target);
 		}
 	}

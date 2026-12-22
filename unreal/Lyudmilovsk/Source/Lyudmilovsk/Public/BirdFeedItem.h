@@ -60,6 +60,8 @@ public:
 
 	/** The palm turned over: the heap comes off the hand and falls, scattering, and is gone in a second. */
 	void Spill();
+	/** Thrown off the hand (G: feed scattered on the ground ahead): the heap leaves at Velocity, spreading as it flies. */
+	void Toss(const FVector& Velocity);
 	virtual void Tick(float DeltaSeconds) override;
 
 	/** Radius of the heap on the palm, cm. */
