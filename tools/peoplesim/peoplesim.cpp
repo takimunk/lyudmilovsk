@@ -234,7 +234,8 @@ static void Run(FWorld& W, FClock& C, float Hours, float Dt, FWatch& Watch, cons
 				if (Last != Watch.BreakAt.end() && W.Time - Last->second < 600.0 && Watch.BreakAct[P.Key] == P.Activity)
 				{
 					Watch.BreakLoops++;
-					Watch.BreakLoopWho = P.Key;
+					Watch.BreakLoopWho = P.Key + " " + W.Activities[(size_t)P.Activity].Id + " (" + P.Why + ", "
+						+ std::to_string((int)(W.Time - Last->second)) + " s after the last)";
 				}
 				Watch.BreakAt[P.Key] = W.Time;
 				Watch.BreakAct[P.Key] = P.Activity;

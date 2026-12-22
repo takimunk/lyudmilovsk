@@ -2119,8 +2119,64 @@ namespace LyudPeople
 		TodayDay = INT_MIN;     // (worked out again by the next Step or Resettle: the plans name activities and places)
 		FlatLit.assign(Places.size(), -1);
 		IndexPursuits();
+		MergeTwinSeats();     // (before the stands are laid: a closed seat is no point to keep clear of)
 		LayStands();
 		Indexed = Places.size();
+	}
+
+	void FWorld::MergeTwinSeats()
+	{
+		// (once per load: a closed seat is never looked at again, a merged pair's survivor has no twin left)
+		auto Closable = [](const FSlot& S) { return S.Users.empty() && S.Owner < 0; };
+		for (const FPlace& Pl : Places)
+		{
+			for (size_t I = 0; I < Pl.Slots.size(); I++)
+			{
+				FSlot& A = Slots[(size_t)Pl.Slots[I]];
+				for (size_t J = I + 1; J < Pl.Slots.size() && A.Height > 0.f && A.Capacity == 1 && A.Seat < 0; J++)
+				{
+					FSlot& B = Slots[(size_t)Pl.Slots[J]];
+					if (B.Height <= 0.f || B.Capacity != 1 || B.Seat >= 0 || (B.Pos - A.Pos).Len2D() >= 0.42f || std::fabs(B.Pos.Z - A.Pos.Z) > 0.3f)
+					{
+						continue;
+					}
+					const bool bBedA = A.Kind == "bed", bBedB = B.Kind == "bed";
+					if (bBedA && bBedB)
+					{
+						continue;       // (beds are the households' own: AssignHomes, double beds' Spots)
+					}
+					// a bed's point with a chair on it: the chair goes
+					if (bBedA || bBedB)
+					{
+						FSlot& Chair = bBedA ? B : A;
+						if (Closable(Chair))
+						{
+							Chair.Capacity = 0;
+							TwinSeats++;
+						}
+						continue;
+					}
+					// two seats a hand apart: the later goes; of one kind, the one left sits between them
+					if (!Closable(B))
+					{
+						continue;
+					}
+					if (B.Kind == A.Kind && A.Users.empty())
+					{
+						// (the way in ends on the approach: it moves with it)
+						const V3 Mid = (B.Pos - A.Pos) * 0.5f;
+						if (!A.Inside.empty() && (A.Inside.back() - A.Approach).Len() < 0.05f)
+						{
+							A.Inside.back() = A.Inside.back() + Mid;
+						}
+						A.Pos = A.Pos + Mid;
+						A.Approach = A.Approach + Mid;
+					}
+					B.Capacity = 0;
+					TwinSeats++;
+				}
+			}
+		}
 	}
 
 	void FWorld::LayStands()

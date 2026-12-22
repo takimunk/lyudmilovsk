@@ -160,6 +160,20 @@ a capacity and is reserved by whoever is going to it or using it; other people's
 clerk's station 9 is his alone (`own_slot`); people prefer their own club station and keep off others' when those might
 come.
 
+**Nobody in anybody (2026-12-22).** A standing point for a group (kind `stand`, capacity 2+, out of doors: the square's
+audience, the promenade's rail, a place's own spot) gives each of its users a spot of their own (`FWorld::StandSpot`):
+the first on the point, the next two a step behind to either side, the rest beside and a row behind, in units of the
+room to the next point of the place (`FSlot::RoomLat/RoomFwd`, 1.1-1.6 m, `StandRooms`) and a few centimetres of their
+own; a spot is free when no other user stands or is going within 0.45 m of it. The way there ends on that spot (`Route`),
+a load or a jump puts them on it. Before, all three of a point stood on the one point (a holiday's square: ~490 pairs on
+one spot). Two seats of one place nearer than 0.42 m (the diner's booth benches had two seats 26 cm apart, two flats'
+kitchen chairs on one spot) are one seat (`MergeTwinSeats`, at Index: the later one is closed, capacity 0, a pair of a
+kind sits at their middle). In the game the bodies drawn on their feet out of doors keep out of one another
+(`lyud.People.Separate 1`, `SepPush` in PeopleLife.cpp): each has an offset from its life's point that springs out of
+whoever it overlaps (last frame's drawn bodies through a 1 m spatial hash; a grown-up 29 cm in radius,
+`lyud.People.SeparateRadius`, a child 0.72 of it) and eases back when free; a walker also looks 70 cm ahead and steps
+round whoever is in its way on the right. `lyud.People.Overlaps [cm]` counts the drawn pairs nearer than 45 cm.
+
 **Ways.** Outdoors along the town's 2 m walk grid (`Content/AnimalsData/animal_world.bin`, A* that prefers streets and
 paths); indoors along the polylines of `people_places.json`: from a stair's street door up the flights to the landing,
 through the flat's door to the seat; from the library's door to its chairs; from the club's portal through the blast

@@ -1035,6 +1035,7 @@ namespace LyudPeople
 		void StreetMeets();
 		float MeetTimer = 0.f;
 		int Meets = 0, Nods = 0, Holds = 0;    // counts for the tests
+		int TwinSeats = 0;                     // seats closed as another's twin (MergeTwinSeats)
 		/** At a door: somebody bound for the same door a few steps behind has it held for them. */
 		void HoldDoor(FPerson& P);
 		/** Developer mode and the tests: gives somebody a day (bits of ETodayBit) till the next roll. */
@@ -1291,6 +1292,9 @@ namespace LyudPeople
 		bool BrowseArrive(FPerson& P);
 		/** When they next think of moving on (never, once they have moved their few times). */
 		void BrowseWait(FPerson& P);
+		/** Two seats of one place on the one spot (a booth's bench given as two seats a hand apart, an armchair on a bed's
+		 *  point): one seat. The later one is closed (capacity 0), a pair of the same kind sits at their middle (Index). */
+		void MergeTwinSeats();
 		V3 SpotOf(const FPerson& P, int Slot) const;
 		/** Where they stand at a slot they hold: their own spot of it (FSlot::Stands), else its approach. */
 		V3 StandAt(const FPerson& P, int Slot) const;
