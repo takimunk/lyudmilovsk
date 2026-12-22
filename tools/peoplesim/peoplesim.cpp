@@ -18,6 +18,7 @@
 #include <cstring>
 #include <fstream>
 #include <map>
+#include <unordered_map>
 #include <memory>
 #include <set>
 #include <sstream>
@@ -2152,6 +2153,7 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 #include "sailing_people.h"
 #include "room_people.h"
 #include "bench_people.h"
+#include "spacing_people.h"
 
 int main(int Argc, char** Argv)
 {
@@ -2163,6 +2165,12 @@ int main(int Argc, char** Argv)
 	if (Mode == "bench")
 	{
 		return BenchTown(Argc, Argv);
+	}
+	if (Mode == "spacing")
+	{
+		const int R = Spacing(Argc - 2, Argv + 2);
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return R || Failures ? 1 : 0;
 	}
 	if (Mode == "town")
 	{
