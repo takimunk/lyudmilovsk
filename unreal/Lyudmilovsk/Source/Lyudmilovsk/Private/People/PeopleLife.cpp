@@ -1089,14 +1089,14 @@ int32 UPeopleLifeSubsystem::ModelOwner(const FString& Model) const
 	return Who ? *Who : -1;
 }
 
-FString UPeopleLifeSubsystem::FeatureLook(int32 Person, const FString& Model, const FVector& At, float NearCm) const
+FString UPeopleLifeSubsystem::FeatureLook(int32 Person, const FString& Model, const FVector& At, float WithinCm) const
 {
 	const int32 LookOwner = ModelOwner(Model);
 	const int32 NumPeople = Sim ? (int32)Sim->People.size() : 0;
-	const auto ShownNear = [this, &At, NearCm](int32 Id)
+	const auto ShownNear = [this, &At, WithinCm](int32 Id)
 	{
 		const AActor* Theirs = GetShownBody(Id);
-		return Theirs && FVector::Dist(Theirs->GetActorLocation(), At) < NearCm;
+		return Theirs && FVector::Dist(Theirs->GetActorLocation(), At) < WithinCm;
 	};
 	if (LookOwner < 0 || LookOwner == Person || LookOwner >= NumPeople || !ShownNear(LookOwner))
 	{
