@@ -648,7 +648,9 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 		}
 	}
 	// from a seat or a saddle the ladder is not taken (GrabByPlayer): no prompt offers what E would not do
-	if (const AHeroCharacter* Sitter = Cast<AHeroCharacter>(Hero); Sitter && (Sitter->IsSeated() || Sitter->IsOnBike()))
+	// nor while he leads a bicycle by the bars: E there is the bike's (it mounted the bike while the same press let go of it
+	// and put him on the rungs); R stands it on its stand first
+	if (const AHeroCharacter* Sitter = Cast<AHeroCharacter>(Hero); Sitter && (Sitter->IsSeated() || Sitter->IsOnBike() || Sitter->IsLeadingBike()))
 	{
 		Best = nullptr;
 	}
