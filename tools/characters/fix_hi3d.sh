@@ -37,6 +37,7 @@ import json; p='blender/characters/$c/character.json'; d=json.load(open(p)); d['
         echo "  face projection skipped: $(grep -E 'RuntimeError|Error' $L | tail -1)"
     fi
     $B -b -P blender/characters/rig_character.py -- $c >> $L 2>&1; grep "RIG wrote" $L || { echo "  RIG FAILED"; continue; }
+    python3 tools/characters/feet_rest.py blender/characters/$c/export/human_$c.glb >> $L 2>&1   # Guy_a's feet frames
     if python3 -c "import json,sys; sys.exit(0 if json.load(open('blender/characters/$c/character.json')).get('face',{}).get('eye_open') else 1)"; then
         $B -b blender/characters/$c/export/$c.blend -P blender/characters/eye_shots.py -- $c Saved/EyeShots >> $L 2>&1
         python3 blender/characters/eyes.py $c Saved/EyeShots 2>&1 | grep "^EYE " | tee -a $L

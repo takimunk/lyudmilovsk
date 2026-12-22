@@ -94,10 +94,10 @@ def delight(pic, box, strength, pxm):
     r, g, b = sub[..., 0], sub[..., 1], sub[..., 2]
     lum = sub.mean(2)
     skin = (r > g) & (g > b * 0.9) & (r - b > 0.05) & (lum > 0.18) & (lum < 0.97)
-    rad = max(3, int(0.006 * pxm))
+    rad = max(4, int(0.012 * pxm), (X1 - X0) // 16)        # ~1 cm, never a few pixels (a small picture: Guseva's cheek)
     est = box_blur(lum * skin, rad) / np.maximum(box_blur(skin.astype(np.float64), rad), 1e-3)
     ref = np.median(lum[skin]) if skin.sum() > 100 else lum.mean()
-    ratio = np.clip(ref / np.maximum(est, 1e-3), 0.8, 1.45) ** strength
+    ratio = np.clip(ref / np.maximum(est, 1e-3), 0.85, 1.35) ** strength
     # fade the correction out toward the crop's edge (the mask in main does the rest)
     yy, xx = np.mgrid[0:sub.shape[0], 0:sub.shape[1]]
     d = np.maximum(np.abs(xx - sub.shape[1] / 2) / (sub.shape[1] / 2), np.abs(yy - sub.shape[0] / 2) / (sub.shape[0] / 2))

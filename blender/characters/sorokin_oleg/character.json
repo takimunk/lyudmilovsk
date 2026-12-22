@@ -4,7 +4,7 @@
  "model": "model_face",
  "height": 1.85,
  "donor": "blender/humans/export/human_guy_a.glb",
- "faces": 40000,
+ "faces": 30000,
  "texture": 2048,
  "bake_normal": true,
  "hands": {},
@@ -76,5 +76,8 @@
     2.0
    ]
   }
- ]
+ ],
+ "budget": 30000,
+ "_doc_budget": "2026-12-22: 30000 faces and weld 2 mm: at the default 0.5 mm weld his model's cracks tore open in the collapse (slivers up to 75 cm across face, hat and coat; 20k and 30k alike)",
+ "weld": 0.002
 }
