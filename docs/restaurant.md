@@ -26,6 +26,11 @@ the Soviet seaside restaurants of the 1960s ("Поплавок", "Чайка") a
 - **Meshes**: `SM_Rest_{Shell, Inside, Glass, Furniture, Lamps, Sign}`. Material slots are `RS_*` (`restaurant_common.MAT_SPEC`). The
   lamp shades `RS_Opal` and the letters `RS_SignGlow` are emissive slots the game drives.
 
+- **Finishing layer** (`blender/restaurant/_rest_dress.py`, 2026-12-22; nothing in layout.json): aspidistras in the central planter
+  (`RS_Bottle` leaves, two faces 3 mm apart), an amber relief of tile fins (a sea swell under a sun) on the chord wall over the pass
+  and the bar, an amber bud vase with a white flower on every table (round: the middle; square: the free side, never a seat's place),
+  coats on the cloakroom rail.
+
 ## Where
 
 On the city plan's plot **P-RESTAURANT** (`Content/City/city_plan.json`, `docs/city_plan.md`): terrace T1 (the lower town, ground
