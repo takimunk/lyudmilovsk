@@ -26,6 +26,9 @@
 
 namespace
 {
+	/** How far (cm, on the floor) from where a bought thing waits on the counter the hero may stand for his hand to take it. */
+	constexpr double FoodHandOverReachCm = 120.0;
+
 	FVector FoodVec(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, const FVector& Default)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
@@ -518,6 +521,21 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 		Bought.Reset();
 	}
 	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+	// a thing still to be handed over is his only while he is at the counter: walked off between two goods (or before the
+	// first was put down), up on the saddle, leading the bike or with the hand on the bars or a rung, it goes straight into
+	// the pocket where the trade has already put it (the hand reached for it across the room, the arm thrown out metres)
+	while (HandOvers.Num() > 0 && !Reach->IsBusy())
+	{
+		const FHandOver& Next = HandOvers[0];
+		const bool bLeft = Hero->IsHidden() || Hero->IsOnBike() || Hero->IsLeadingBike() || Hero->IsHandTaken()
+			|| FVector::DistSquared2D(Hero->GetActorLocation(), Next.Where) > FMath::Square(FoodHandOverReachCm);
+		if (!bLeft)
+		{
+			break;
+		}
+		UE_LOG(LogTemp, Display, TEXT("FOOD handover %s skipped: the hero left the counter"), *Next.Id.ToString());
+		HandOvers.RemoveAt(0);
+	}
 	bool bStage = HandOvers.Num() > 0 && !Reach->IsBusy() && !UI->IsOpen();
 	if (bStage && HandOvers[0].bByGiver)
 	{
