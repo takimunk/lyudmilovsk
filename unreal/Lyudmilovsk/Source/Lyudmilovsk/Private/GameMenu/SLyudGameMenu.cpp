@@ -470,7 +470,7 @@ bool SLyudGameMenu::FocusRow(const FString& RowId)
 	}
 	else if (Wanted == TEXT("comfort") || Wanted == TEXT("camera"))
 	{
-		Wanted = TEXT("ship_sway");
+		Wanted = TEXT("camera_motion");
 	}
 	else if (Wanted == TEXT("play") || Wanted == TEXT("gameplay"))
 	{
@@ -795,6 +795,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			[] { return LyudText::Get(FString::Printf(TEXT("ui.settings.camera_motion.%d"), FMath::Clamp(FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::CameraMotion) * 2.f), 0, 2))); },
 			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::CameraMotion, Dir); })
 	];
+	TagRow(TEXT("camera_motion"));
 	Box->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.settings.ship_sway")),

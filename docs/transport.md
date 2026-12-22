@@ -70,7 +70,9 @@ placed in the level), spawns the cabins (`ALyudCabin`) and runs the network:
   station's name over its entrance, the cabin's number and name on its sides; the map tab (M) draws the lines, stations and
   moving cabins.
 - **Sound** through `ULyudSoundscapeSubsystem` (`PlayEffect`, `AttachLoop`, `PlayVoiceAt`): the cabin's motor while it
-  moves, doors, the station chime, the lift; voices `line.transport.next_<station>.1`, `arrive_<station>.1` (speaker
+  moves (the player's own wandering a little in level), the grip clacking over each support it passes (`cabin_sheave`,
+  `SupportTrains`), doors, the station chime, the lift; aboard, the cabin is a small glass box for the steps, the ring
+  and the rain (`SetPlace`); voices `line.transport.next_<station>.1`, `arrive_<station>.1` (speaker
   `transport` in localization/voice.json).
 
 - **Motion**: every free span of rope between supports (`network_built.json` `spans`) moves: its first two modes up and down
@@ -285,9 +287,12 @@ convergence pylon, the shortest and the tallest from afar and at the head.
   (`ALyudCableway::Single`) is Movable so the moving sun casts its shadow.
 - **Birds**: `ALyudCableway::BirdPerches` (pylons' crossarms and spires, vestibules' railings and roofs:
   `vestibules.json` "perches") are read by `FBirdPerches` as points, so Q lands a bird on them.
-- **Sound**: each hall plays `station_hall` (a quiet room, a clock, a far murmur); while the player is in a hall the
-  announcements (`line.transport.hall_welcome|hall_lift|hall_cabin.1`, ru/en/ja, the transport announcer) come every
-  2.5 minutes, and with a chime when a cabin comes within 90 m (`UpdateHallSound`, from `UpdateBoards`).
+- **Sound**: each hall plays `station_hall` (a quiet room, a clock, a far murmur; from a random point of its loop, 0.3
+  of it while the station is shut); while the player is in an open hall the announcements
+  (`line.transport.hall_welcome|hall_lift|hall_cabin.1`, ru/en/ja, the transport announcer) come every 2.5 minutes (4 in
+  the first and last hour), and when a cabin comes within 90 m, each 1.8 s after its chime (`UpdateHallSound`, from
+  `UpdateBoards`; `SoundscapePlaces.h`). The end stations' turn wheels drone (`station_wheel`) within 45 m while the line
+  runs (`UpdateWheelSound`). A station is a passage for the music (`SetPassage`).
 - Tests: `test_stations.sh` with `COLLIDE=1` (traces into the pylons and the halls' walls) and `PYLONS=1` (the pylons
   from afar, at the head and from above).
 

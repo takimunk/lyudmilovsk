@@ -230,6 +230,8 @@ from its water's edge (`ALyudNorthThing::RangeDistanceCm`): near (70 m) it plays
 (`tools/north_sounds.py` `north_river_01`: rush over gravel, gurgles, splashes; 6 s loop) from one audio component put on
 the centre line's point nearest the camera four times a second (its tick while awake), full within 6 m and falling off
 over 70 m, louder where fast and wide; asleep: no tick, no sound. Missing sound or material: a log line, no failure.
+The Aton coast's brook is the same actor (`SpawnBrook`) heard from its banks (`HearScale` 0.5: full within 3 m, gone by
+~35 m), its slow reaches muffled under ice in a hard frost (`bFreezes`: -2 .. -9 C, the riffles keep part of their voice).
 `IsInWater(location)` for quests and swimming. `lyud.North.Report` / `DebugReport()` end with
 `river samples N length L m parts P threads T awake A near N sound S branches B`; `test_north.py` logs it at the end.
 

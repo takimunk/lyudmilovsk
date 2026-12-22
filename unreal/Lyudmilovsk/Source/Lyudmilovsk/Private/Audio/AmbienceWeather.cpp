@@ -24,8 +24,17 @@ namespace LyudAudio
 		constexpr float TileClick = 0.02f, TileBody = 0.025f, TileScrape = 0.06f;
 		constexpr float LinoSlap = 0.16f, LinoBody = 0.1f, LinoSqueak = 0.03f;
 		constexpr float CarpetPile = 0.15f, CarpetBody = 0.2f;
+		/** The outdoor grounds' step levels (tools/audiosim "ground_steps": about the earth's, the paving's click the
+		 *  brightest, the sand and the grass the softest). */
+		constexpr float PaveClick = 0.024f, PaveBody = 0.03f, PaveGrit = 0.07f, PaveSlick = 0.06f;
+		constexpr float GravelCrunch = 0.075f, GravelRing = 0.02f, GravelBody = 0.1f;
+		constexpr float SandHiss = 0.085f, SandPad = 0.17f;
+		constexpr float WetSandThud = 0.28f, WetSandSmack = 0.06f;
+		constexpr float LitterPad = 0.16f, LitterTwig = 0.04f, LitterLeaf = 0.045f, LitterSquish = 0.05f;
+		constexpr float GrassSwish = 0.024f, GrassPad = 0.08f, GrassSquish = 0.03f;
 		/** Footstep kinds. */
-		enum EStep { DryEarth = 0, WetEarth, Puddle, Crunch, Fluff, Squeak, Slush, IceStep, WoodFloor, TileFloor, LinoFloor, CarpetFloor };
+		enum EStep { DryEarth = 0, WetEarth, Puddle, Crunch, Fluff, Squeak, Slush, IceStep, WoodFloor, TileFloor, LinoFloor, CarpetFloor,
+			PavingStep, GravelStep, SandStep, WetSandStep, LitterStep, GrassStep };
 	}
 
 	void FWeatherVoices::Init(float SampleRate, uint32_t Seed)
@@ -584,14 +593,34 @@ namespace LyudAudio
 						S.Kind = P.SnowDensity < 110.f && Snow > 5.f ? Fluff : Crunch;
 					}
 				}
-				else if (P.Puddles > R.Uniform())
-				{
-					S.Kind = Puddle;
-				}
 				else
 				{
-					S.Kind = P.Wet > 0.35f ? WetEarth : DryEarth;
+					// the ground the soundscape found underfoot: puddles stand on the hard ones (fewer on gravel), the rain
+					// soaks into sand, grass and the forest's floor
+					const int Ground = P.Ground;
+					const bool bHard = Ground == GroundEarth || Ground == GroundPaving || Ground == GroundGravel;
+					S.Wet = WClamp(P.Wet, 0.f, 1.f);
+					S.Dry = WClamp(P.LeafDry, 0.f, 1.f);
+					if (bHard && P.Puddles * (Ground == GroundGravel ? 0.5f : 1.f) > R.Uniform())
+					{
+						S.Kind = Puddle;
+					}
+					else
+					{
+						switch (Ground)
+						{
+						case GroundBoards: S.Kind = WoodFloor; break;
+						case GroundPaving: S.Kind = PavingStep; break;
+						case GroundGravel: S.Kind = GravelStep; break;
+						case GroundSand: S.Kind = P.Wet > 0.35f ? WetSandStep : SandStep; break;
+						case GroundWetSand: S.Kind = WetSandStep; break;
+						case GroundLitter: S.Kind = LitterStep; break;
+						case GroundGrass: S.Kind = GrassStep; break;
+						default: S.Kind = P.Wet > 0.35f ? WetEarth : DryEarth; break;
+						}
+					}
 				}
+				S.Hi.Set(4500.f, 0.6f, Rate);
 				switch (S.Kind)
 				{
 				case Crunch: S.Len = 0.32f; S.Crunch.Set(1700.f + 600.f * R.Uniform(), 0.9f, Rate); break;
@@ -614,6 +643,23 @@ namespace LyudAudio
 					S.Creak = R.Uniform() < 0.1f ? 1.f : 0.f; S.CreakHz = 260.f + 120.f * R.Uniform(); S.Sq1.Set(1900.f + 700.f * R.Uniform(), 30.f, Rate); break;
 				// carpet: the weight's pad, nearly no highs
 				case CarpetFloor: S.Len = 0.2f; S.Crunch.Set(420.f + 120.f * R.Uniform(), 0.7f, Rate); S.Body.Set(110.f + 20.f * R.Uniform(), 0.8f, Rate); break;
+				// paving outdoors (concrete slabs, granite setts, the pier's deck): the heel's click and the toe's, the grit of
+				// sand under the sole; no walls to throw it back. Wet: a slick under the sole, a little water
+				case PavingStep: S.Len = 0.15f; S.Crunch.Set(2100.f + 900.f * R.Uniform(), 1.4f, Rate); S.Body.Set(240.f + 60.f * R.Uniform(), 1.f, Rate);
+					S.Sq1.Set(1500.f + 500.f * R.Uniform(), 0.7f, Rate); break;
+				// gravel: stones shifting and grinding under the weight, sparser and lower than snow's crystals, the pebbles' ring
+				case GravelStep: S.Len = 0.3f; S.Crunch.Set(2300.f + 700.f * R.Uniform(), 1.3f, Rate); S.Body.Set(200.f + 40.f * R.Uniform(), 0.8f, Rate);
+					S.Sq1.Set(3800.f + 1400.f * R.Uniform(), 9.f, Rate); break;
+				// dry sand: the foot sinks and slides, a soft hiss of grains pushed aside, a dull pad and no click
+				case SandStep: S.Len = 0.34f; S.Crunch.Set(900.f + 400.f * R.Uniform(), 0.6f, Rate); S.Body.Set(130.f + 30.f * R.Uniform(), 0.8f, Rate); break;
+				// wet packed sand: a firm dull thud and the water squeezed out of it
+				case WetSandStep: S.Len = 0.2f; S.Crunch.Set(800.f + 300.f * R.Uniform(), 0.8f, Rate); S.Body.Set(170.f + 40.f * R.Uniform(), 0.9f, Rate); break;
+				// the forest's floor: a soft pad on needles and moss, twigs snapping, dry leaves crackling in the autumn
+				case LitterStep: S.Len = 0.28f; S.Crunch.Set(2600.f + 1600.f * R.Uniform(), 2.2f, Rate); S.Body.Set(150.f + 30.f * R.Uniform(), 0.8f, Rate);
+					S.Creak = R.Uniform() < 0.18f ? 1.f : 0.f; break;
+				// grass: the blades brushing the shoe as it comes through and leaves, the turf's soft pad
+				case GrassStep: S.Len = 0.3f; S.Crunch.Set(650.f + 200.f * R.Uniform(), 0.8f, Rate); S.Body.Set(140.f + 30.f * R.Uniform(), 0.8f, Rate);
+					S.Hi.Set(3600.f + 900.f * R.Uniform(), 0.6f, Rate); break;
 				default: S.Len = 0.2f; S.Crunch.Set(1100.f + 400.f * R.Uniform(), 0.7f, Rate); break;
 				}
 				// the thud of the weight: low on soft snow and mud, higher on hard ground (a floor has set its own)
@@ -621,8 +667,16 @@ namespace LyudAudio
 				{
 					S.Body.Set(S.Kind == Fluff || S.Kind == Slush ? 160.f : (S.Kind == IceStep ? 600.f : 260.f), 0.8f, Rate);
 				}
-				S.Hi.Set(4500.f, 0.6f, Rate);
 				SpawnStepGrains(S.Kind, S.Strength, S.Pan);
+				if (S.Kind == PavingStep && S.Wet > 0.5f)
+				{
+					// a wet slab: a drop or two thrown off the sole
+					const int N = 1 + int(R.Uniform() * 2.f);
+					for (int K = 0; K < N; K++)
+					{
+						AddPing(0, 0.012f * S.Strength * (0.3f + R.Uniform()), S.Pan + 0.3f * R.White(), 900.f + 1500.f * R.Uniform(), 0.012f + 0.02f * R.Uniform(), 0.f, 1.00006f, int(Rate * (0.01f + 0.1f * R.Uniform())), true, LyudAudio::Steps);
+					}
+				}
 			}
 			double E = 0.0;
 			for (int I = 0; I < Num; I++)
@@ -727,6 +781,82 @@ namespace LyudAudio
 					S.Crunch.Process(R.White());
 					S.Body.Process(R.White());
 					V = Env * (CarpetPile * S.Crunch.Low + CarpetBody * S.Body.Low);
+					break;
+				}
+				case PavingStep:
+				{
+					// the hard heel's click and the toe's lighter one, the sole grinding the slab's grit as it rolls
+					const float Click = (T < 0.0015f ? R.White() : 0.f) + (T >= 0.11f && T < 0.1115f ? 0.4f * R.White() : 0.f);
+					S.Crunch.Process(Click * 8.f);
+					S.Body.Process(Click * 5.f);
+					const float Grit = R.Uniform() < 1500.f * Env / Rate ? R.White() * (1.f - 0.7f * S.Wet) : 0.f;
+					S.Hi.Process(Grit * 3.f);
+					V = PaveClick * S.Crunch.Band + PaveBody * S.Body.Low + PaveGrit * S.Hi.High;
+					if (S.Wet > 0.f)
+					{
+						S.Sq1.Process(R.White());
+						V += PaveSlick * S.Wet * Env * S.Sq1.Band;
+					}
+					break;
+				}
+				case GravelStep:
+				{
+					const float Imp = R.Uniform() < 750.f * Env / Rate ? R.White() * (0.5f + R.Uniform()) : 0.f;
+					S.Crunch.Process(Imp * 6.f);
+					S.Sq1.Process(Imp * 2.f);
+					S.Body.Process(Imp * 3.f + 0.05f * R.White() * Env);
+					V = GravelCrunch * S.Crunch.Band + GravelRing * S.Sq1.Band + GravelBody * Env * S.Body.Low;
+					break;
+				}
+				case SandStep:
+				{
+					// no heel's attack in sand: the foot settles over ~40 ms, then slides; countless grains rubbing
+					const float Soft = T < 0.04f ? T / 0.04f : std::exp(-(T - 0.04f) / (0.32f * S.Len));
+					const float Imp = R.Uniform() < 3500.f * Soft / Rate ? R.White() : 0.f;
+					S.Crunch.Process(Imp * 3.f + 0.35f * Soft * R.White());
+					S.Body.Process(Soft * R.White());
+					V = SandHiss * S.Crunch.Band + SandPad * S.Body.Low;
+					break;
+				}
+				case WetSandStep:
+				{
+					S.Crunch.Process(R.White());
+					S.Body.Process((T < 0.004f ? 3.f : 0.4f * Env) * R.White());
+					V = WetSandThud * S.Body.Low + WetSandSmack * Heel * S.Crunch.Band;
+					break;
+				}
+				case LitterStep:
+				{
+					// needles and twigs snap under the weight (fewer and duller when wet), the leaves crackle when they are dry;
+					// now and then a stick breaks
+					const float TwigRate = (90.f + 260.f * S.Dry) * (1.f - 0.75f * S.Wet);
+					float Imp = R.Uniform() < TwigRate * Env / Rate ? R.White() * (0.4f + R.Uniform()) : 0.f;
+					if (S.Creak > 0.f && T > 0.06f && T < 0.0615f)
+					{
+						Imp += 2.5f * R.White();
+					}
+					S.Crunch.Process(Imp * 5.f);
+					S.Body.Process(R.White());
+					S.Hi.Process(R.White());
+					V = Env * (LitterPad * S.Body.Low + LitterLeaf * S.Dry * (1.f - S.Wet) * S.Hi.High) + LitterTwig * S.Crunch.Band;
+					if (S.Wet > 0.35f)
+					{
+						V += LitterSquish * S.Wet * Env * S.Body.Band;
+					}
+					break;
+				}
+				case GrassStep:
+				{
+					// the swish starts as the foot comes through the blades and outlasts the step a little
+					const float Swish = T < 0.33f ? std::sin(Pi * T / 0.33f) : 0.f;
+					S.Hi.Process(R.White());
+					S.Body.Process(R.White());
+					V = GrassSwish * (1.f + 0.3f * S.Wet) * Swish * Swish * S.Hi.High + GrassPad * Env * S.Body.Low;
+					if (S.Wet > 0.35f)
+					{
+						S.Crunch.Process(R.White());
+						V += GrassSquish * S.Wet * Env * S.Crunch.Band;
+					}
 					break;
 				}
 				default:

@@ -165,6 +165,10 @@ the burger in the hand all ran. The shots are in `shots/` of the worktree (not c
 ## Open
 
 - The fork's grip at the lips could look more natural.
-- The coffee pour sound (`S_diner_pour_01`) and the mug's clink (`S_clink_01`) are looked up but not generated yet: the
-  restaurant's `rest_pour` and `rest_clink` play instead. Bite sounds: the food pools (see the restaurant).
+- Sitting down on a stool or in a booth: the hero stands at the counter.
+- The coffee pour, the mug's clink and the plate have no takes of their own yet: `diner_pour`, `diner_clink`,
+  `diner_plate` play the restaurant's (`Content/City/sound_alias.json`) until they are made; bite sounds are the food
+  thread's. The car's room: the murmur (`rest_room`) and the grill (`rest_sizzle`) while open, the pie case's compressor
+  (`vending_hum`) always, cups and plates behind the counter every 6-16 s while the hero is in (`ALyudDiner::UpdateSound`;
+  docs/audits/sound_places_1222.md).
 - The benchmark A/B ran under heavy swap and is not usable yet: rerun `tools/bench_systems.sh nodiner` alone.

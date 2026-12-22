@@ -117,8 +117,8 @@ step it by 5 % (the slider inside is for the mouse). `lyud.Menu settings <row>` 
 with that row focused (ringed) and scrolled to, for shots; an unknown id logs the page's ids. Row ids:
 
 * Settings: `language_ru`, `language_en`, `language_ja` (`language`: the current one), `volume_master`, `volume_ambience`,
-  `volume_music`, `volume_effects` (`volume`), `hud`, `sun_glare`, `hints`, `head_steer` (Mac only), `ship_sway` (`comfort`,
-  `camera`), `cabin_shake`, `diary_speed` (`play`), `bird_hints`, `sail_help`, `graphics`, `back`.
+  `volume_music`, `volume_effects` (`volume`), `hud`, `sun_glare`, `hints`, `head_steer` (Mac only), `camera_motion` (`comfort`,
+  `camera`), `ship_sway`, `cabin_shake`, `diary_speed` (`play`), `bird_hints`, `sail_help`, `graphics`, `back`.
 * Graphics: `preset`, `resolution`, `fps`, `vsync`, `window`, `window_size` (the last two where the platform has them),
   `power`, `motion_blur`, `brightness`, `fov`, `group_view_distance`, `group_shadow`, `group_gi`, `group_reflection`,
   `group_foliage`, `group_effects`, `group_post_process`, `group_texture`, `group_shading`, `group_anti_aliasing`, `back`.

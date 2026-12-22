@@ -91,6 +91,10 @@ private:
 	FQuat GoodsRot0 = FQuat::Identity;
 	UPROPERTY() TArray<TObjectPtr<AActor>> Stock;
 
+	/** The compressor and the lit front humming while the player is within a few metres (docs/audits/sound_places_1222.md):
+	 *  the club's and the station halls' machines stood silent. Started and let go by distance in Tick. */
+	UPROPERTY(Transient) TObjectPtr<class UAudioComponent> Hum;
+
 	EState State = EState::Idle;
 	int32 Flavor = 0;
 	float Clock = 0.f;
