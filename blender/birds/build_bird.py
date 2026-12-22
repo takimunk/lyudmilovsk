@@ -2774,7 +2774,7 @@ def _depths(R, H, b, pts):
             dep[j] = -1.0
             continue
         n = np.array(hit[1]) * sg
-        if hit[2] in BODY_COL["headish"]:
+        if BODY_COL.get("skip_head") and hit[2] in BODY_COL["headish"]:
             dep[j] = -hit[3]
             nor[j] = n
             continue
@@ -2820,6 +2820,10 @@ def _bisect(apply, metric, hi, tol, steps=9):
     return hi
 
 
+COLLIDE_CLIPS = ("Takeoff", "Flap", "Glide", "Bound", "Land", "Sleep")   # (Preen: the bill working through the wing
+# made every fix a jolt of the wrist feathers; left as it was)
+
+
 def body_collide(R, H, D, P=None):
     """Two passes, each a single continuous amount along a direction that is itself a weighted mean (no jumps when
     another point becomes the deepest): 1) the whole wing shifted off the skin along the pressed-in points' normals
@@ -2827,6 +2831,12 @@ def body_collide(R, H, D, P=None):
     away from the skin, for what lies further out."""
     if not BODY_COL.get("on"):
         return
+    # where wings and tertials swing against the body (flight), and sleep, which presses a folded wing into it;
+    # on the ground the fixes cost more in jolts (a breath or a step toggling them) than the few mm they save
+    clip_ = BODY_COL.get("key", ("", -1))[0]
+    if clip_ not in COLLIDE_CLIPS:
+        return
+    BODY_COL["skip_head"] = clip_ == "Preen"   # the bill is meant to be in the wing
     BODY_COL["P"] = P or {}
     _skin(R, H)
     tol = BODY_COL["tol"]
@@ -3187,6 +3197,7 @@ def make_action(arm, name, keys):
     for fr, P in keys:
         BODY_COL["key"] = (name, fr)
         apply_pose(arm, P, fr, prev)
+    BODY_COL["key"] = ("", -1)
     try:
         for layer in act.layers:
             for strip in layer.strips:
