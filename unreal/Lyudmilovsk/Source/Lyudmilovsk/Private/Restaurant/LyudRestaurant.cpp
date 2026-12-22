@@ -1681,6 +1681,11 @@ ALyudRestaurant::EOrderResult ALyudRestaurant::PlaceOrder(const TMap<FName, int3
 		BillFolder = nullptr;
 	}
 	Toast(LyudText::Get(TEXT("ui.rest.order_toast"), { FStringFormatArg(Total) }));
+	// paid at the table: the coins counted out onto it
+	if (Tables.IsValidIndex(HeroTableIx))
+	{
+		Effect(TEXT("rest_coins"), ToWorld(Tables[HeroTableIx].At) + FVector(0.f, 0.f, 75.f), 0.5f);
+	}
 	UE_LOG(LogTemp, Display, TEXT("RESTTEST order:%s paid %d, money left %d"), *Log, Total, Inv->Rubles);
 	return EOrderResult::Ok;
 }
