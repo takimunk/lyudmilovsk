@@ -112,6 +112,8 @@ and instance data set once (or on a change).
 | The lamps' pools | `M_City_LampPool` (additive quad); `ALyudCityWindows` (lane lamps, lit with their lens), `ALyudPublicSpaces::FakePools` (promenade, park and square lamps past 80..140 m; nearer the pooled point lights do it). `lyud.CityWindows.Pools` (Effects Low 0) |
 | Shut shops | `ALyudCityWindows::ScheduleLit`: after closing six in ten shops keep the window display lit (custom data level < 0: the tubes off, a spot or two on the goods) till 23:00..01:30, a quarter of those all night |
 | Opal bowls, neon | `M_City_NightGlow` (make_city_materials `night_glow`), slots `NIGHT_GLOW_SLOTS` in `import_city.py`: opal 0.6 by day, 4.8 at night (was 3 always); neon 1 by day, 9 at night (was 6 always); the sun's height from `SkyAtmosphereLightDirection`, nothing per frame |
+| The Blender buildings' windows | `M_City_Window` (import_city `_window_master`): a `RoomTone` Custom node (city_night_hlsl `BUILDING_TONE`) turns one lit window in eight into a TV room (blue, cutting) and one in ten into a kitchen's strip light, by the window's warmth draw (the Lights texture's G); the rest keep the warm..cool lamp, the curtain and the height gradient |
+| Fountains and the Cascade | `M_FountainStream` / `M_FountainDrops` (make_fountain_materials, city_night_hlsl `FOUNTAIN_GLOW` / `DROP_GLOW`): lit from below by lamps under the water, a warm white on the strands and the drops once the sun is down (`NightGlow` 1.6 / 1.2); the Sun fountain, the Academgorodok's, the Cascade's sheets |
 | Offline check and pictures | `python3 tools/city_night/window_view.py check` (the HLSL compiled as C++ with -Werror; every kind has its windows), `gallery OUT.png` (every kind, six windows), `view OUT.png --eye lane --hour 21 [--before]` (a W3 lane at a game hour with the schedule ported) |
 
 The rooms (kind = custom data 0; the draws are the window id's hash, `window_view.window_look` keeps the same):
@@ -140,8 +142,10 @@ and one of the squares' 143, both additive, no depth write, hidden by day and at
 ## On the Mac (owed)
 
 1. `UnrealEditor-Cmd <uproject> -run=pythonscript -script=unreal/scripts/make_city_materials.py -unattended`
-   (M_City_WindowGlow, M_City_LampPool, M_City_NightGlow; the others are rebuilt in place).
-2. `import_city.py` materials step (MI_CT_Opal, MI_CT_Neon move under M_City_NightGlow; no mesh changes).
+   (M_City_WindowGlow, M_City_LampPool, M_City_NightGlow; the others are rebuilt in place), and
+   `make_fountain_materials.py` the same way (the stream and the drops glow at night).
+2. `import_city.py` materials step (M_City_Window gets its RoomTone; MI_CT_Opal, MI_CT_Neon move under
+   M_City_NightGlow; no mesh changes).
 3. C++ build (LyudCityWindows, LyudPublicSpaces).
 4. Look: `lyud.Birds.Time 21 30` then `Dev.TpMap -556 425 90` (the W3 lane under the flats, looking along it), the
    promenade (`Dev.Tp promenade.evening`) at `lyud.Birds.Time 23` (shut shops' displays, the far lamps' pools), the

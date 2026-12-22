@@ -120,9 +120,9 @@ else                                                         // curtains drawn t
 if (k < 4.0 || k > 6.0)
 {
     float bar = 0.022;
-    float mul = abs(x - w * 0.5) < bar ? 0.05 : 1.0;
+    float mullion = abs(x - w * 0.5) < bar ? 0.05 : 1.0;
     float tr = (abs(y - h * 0.72) < bar && (r < 0.5 ? x < w * 0.5 : x > w * 0.5)) ? 0.05 : 1.0;
-    e *= w > 0.9 ? mul * tr : 1.0;
+    e *= w > 0.9 ? mullion * tr : 1.0;
     // a pot plant or two on the sill (a dark leafy shape against the light)
     float px = r3 * w * 0.7 + 0.15;
     float pd = length(float2((x - px) * 1.1, (y - 0.16) * 1.4));
@@ -141,6 +141,45 @@ float2 q = (frac(UV) - 0.5) * 2.0;
 float d2 = dot(q, q);
 float core = exp(-d2 * 7.0), wide = exp(-d2 * 2.4);
 float edge = saturate((1.0 - sqrt(d2)) * 3.0);
-float far = FadeTo > FadeFrom ? smoothstep(FadeFrom, FadeTo, length(WP - Cam)) : 1.0;
-return Col * Int * far * (0.65 * core + 0.35 * wide) * edge;
+float fade = FadeTo > FadeFrom ? smoothstep(FadeFrom, FadeTo, length(WP - Cam)) : 1.0;
+return Col * Int * fade * (0.65 * core + 0.35 * wide) * edge;
+"""
+
+# M_City_Window (import_city._window_master: the Blender buildings' window cards): the lamp colour of a lit texel
+# becomes a room. In: Lc (the warm..cool lamp colour the graph made), G (the texel's warmth draw, 0..1, a hash per
+# window: ALyudCityBuilding), Seed (UV1: the texel), T (s). Out: rgb (before the level, the height gradient, the curtain
+# and Intensity). One window in eight is a TV room (blue, cutting every ~0.6 s), one in ten a kitchen's strip light.
+BUILDING_TONE = r"""
+float3 c = Lc;
+if (G < 0.125)
+{
+    float s = frac(Seed.x * 37.13 + Seed.y * 91.71);
+    float tt = T * 1.7 + s * 61.0;
+    float i0 = floor(tt), f0 = frac(tt);
+    float a = frac(sin(i0 * 12.9898 + s * 7.0) * 43758.5453), b = frac(sin((i0 + 1.0) * 12.9898 + s * 7.0) * 43758.5453);
+    c = float3(0.38, 0.5, 1.0) * (0.22 + 0.45 * lerp(a, b, smoothstep(0.85, 1.0, f0)));
+}
+else if (G > 0.9)
+{
+    c = float3(0.86, 1.0, 0.93) * 0.85;
+}
+return c;
+"""
+
+# The fountains at night (make_fountain_materials: M_FountainStream, M_FountainDrops; the Sun fountain and the
+# Academgorodok's): lamps under the water round the stem light the falling water from below, a warm white. In: UV
+# (strands, flight time s), A (0..1 along the sheet, kind: 0 jet 1 bell 2 veil), T (s), L (the sun's direction),
+# Glow; out: emissive rgb (a translucent material: it shows only where the strands are). Nothing by day.
+FOUNTAIN_GLOW = r"""
+float night = 1.0 - smoothstep(-0.035, 0.10, L.z);
+float tf = UV.y - T;
+float air = saturate(A.x * 0.9 + 0.12 * sin(UV.x * 6.2832 * 3.0 + tf * 13.0) + 0.12);
+float low = A.y < 0.5 ? lerp(1.0, 0.45, A.x) : lerp(0.45, 1.0, A.x);
+return float3(1.0, 0.93, 0.8) * (night * Glow * low * lerp(0.5, 1.0, air));
+"""
+
+# the splashes at night: the same lamps catch every drop (in: L, Glow; out: rgb)
+DROP_GLOW = r"""
+float night = 1.0 - smoothstep(-0.035, 0.10, L.z);
+return float3(1.0, 0.95, 0.85) * (night * Glow);
 """

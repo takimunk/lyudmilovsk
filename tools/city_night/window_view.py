@@ -254,6 +254,9 @@ def source(with_view, main=None):
     sig = [("WindowGlow", N.WINDOW_GLOW, "float3", [("float2", "UV"), ("float", "Kind"), ("float", "Hash"), ("float", "Level"),
                                                    ("float", "Wm"), ("float", "Hm"), ("float", "Cz"), ("float3", "WP"),
                                                    ("float", "T"), ("float3", "Col"), ("float", "Int")]),
+           ("BuildingTone", N.BUILDING_TONE, "float3", [("float3", "Lc"), ("float", "G"), ("float2", "Seed"), ("float", "T")]),
+           ("FountainGlow", N.FOUNTAIN_GLOW, "float3", [("float2", "UV"), ("float2", "A"), ("float", "T"), ("float3", "L"), ("float", "Glow")]),
+           ("DropGlow", N.DROP_GLOW, "float3", [("float3", "L"), ("float", "Glow")]),
            ("LampPool", N.LAMP_POOL, "float3", [("float2", "UV"), ("float3", "Col"), ("float", "Int"), ("float3", "WP"),
                                                 ("float3", "Cam"), ("float", "FadeFrom"), ("float", "FadeTo")])]
     for name, code, ret, ins in sig:

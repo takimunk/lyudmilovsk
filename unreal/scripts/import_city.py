@@ -178,8 +178,21 @@ def _window_master(path):
     curtain_glow = node(m, unreal.MaterialExpressionLinearInterpolate, -1100, -50)
     c12 = node(m, unreal.MaterialExpressionConstant, -1250, 40, r=1.35)
     link(one, "", curtain_glow, "A"); link(c12, "", curtain_glow, "B"); link(curs, "", curtain_glow, "Alpha")
+    # the room's tone (city_night_hlsl.BUILDING_TONE): some lit windows are a TV's flickering blue or a kitchen's
+    # strip light, by the texel's warmth draw (G), the rest keep the warm..cool lamp
+    import city_night_hlsl as NH
+    tone = node(m, unreal.MaterialExpressionCustom, -1300, -380, code=NH.BUILDING_TONE,
+                output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, description="RoomTone")
+    ins = []
+    for name in ("Lc", "G", "Seed", "T"):
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", name)
+        ins.append(ci)
+    tone.set_editor_property("inputs", ins)
+    link(lc, "", tone, "Lc"); link(warm, "", tone, "G"); link(uv1, "", tone, "Seed")
+    link(node(m, unreal.MaterialExpressionTime, -1450, -460), "", tone, "T")
     e1 = node(m, unreal.MaterialExpressionMultiply, -1000, -300)
-    link(lc, "", e1, "A"); link(lvl, "", e1, "B")
+    link(tone, "", e1, "A"); link(lvl, "", e1, "B")
     e2 = node(m, unreal.MaterialExpressionMultiply, -850, -250)
     link(e1, "", e2, "A"); link(vgrad, "", e2, "B")
     e3 = node(m, unreal.MaterialExpressionMultiply, -700, -200)
