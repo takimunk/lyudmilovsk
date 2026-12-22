@@ -1308,6 +1308,7 @@ namespace LyudPeople
 		void StepAside(FPerson& P, float Dt);
 		int SepTick = 0;
 		std::vector<int> SepHead, SepNext;      // a bucket grid of who is drawn out of doors, kept between looks (no allocation)
+		std::vector<int> SepLook;               // the walkers who look this step (Separate; kept: no allocation)
 		float YawAt(const FPerson& P, int Slot, EPose Pose) const;
 		void Unreserve(FPerson& P);
 		void TalkPairs();

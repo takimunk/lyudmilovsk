@@ -5015,6 +5015,9 @@ namespace LyudPeople
 			return (int)((CX * 73856093u ^ CY * 19349663u) & 4095u);
 		};
 		int Walking = 0;
+		// (the walkers whose turn it is to look, gathered here: the look below goes over them alone, not over the town again)
+		const int LookTick = SepTick ^ 1;
+		SepLook.clear();
 		for (FPerson& P : People)
 		{
 			const bool bWalker = (P.State == EState::Going || (P.State == EState::Doing && !P.Path.empty() && P.WalkWith < 0))
@@ -5023,6 +5026,10 @@ namespace LyudPeople
 			{
 				P.SepSide = 0.f;
 				P.SepPace = 1.f;
+			}
+			else if ((P.Id & 1) == LookTick)
+			{
+				SepLook.push_back(P.Id);
 			}
 			Walking += bWalker ? 1 : 0;
 			if (P.bIndoors || P.Pose == EPose::Hidden || P.State == EState::Away || P.State == EState::Riding)
@@ -5038,8 +5045,9 @@ namespace LyudPeople
 		{
 			return;
 		}
-		for (FPerson& P : People)
+		for (const int Looker : SepLook)
 		{
+			FPerson& P = People[(size_t)Looker];
 			if ((P.Id & 1) != SepTick || !(P.State == EState::Going || (P.State == EState::Doing && P.WalkWith < 0))
 				|| P.Pose != EPose::Walk || P.bTether || P.Bike >= 0 || P.bIndoors
 				|| P.OffGrid >= 0 || P.PathI >= (int)P.Path.size() || P.Path[(size_t)P.PathI].Kind != 0)
