@@ -120,6 +120,16 @@
     "colour": "#FFE0B0",
     "lumens": 800,
     "radius": 500
+   },
+   {
+    "at": [
+     -457.2,
+     -168.3,
+     233.1
+    ],
+    "colour": "#FFB870",
+    "lumens": 550,
+    "radius": 350
    }
   ],
   "mesh": "/Game/City/Buildings/tr_hall__arches/SM_tr_hall__arches",
@@ -569,6 +579,16 @@
     "colour": "#FFE0B0",
     "lumens": 800,
     "radius": 500
+   },
+   {
+    "at": [
+     -3.1,
+     538.1,
+     278.0
+    ],
+    "colour": "#FFB870",
+    "lumens": 550,
+    "radius": 350
    }
   ],
   "mesh": "/Game/City/Buildings/tr_hall__dome/SM_tr_hall__dome",
@@ -1035,6 +1055,16 @@
     "colour": "#FFE0B0",
     "lumens": 800,
     "radius": 500
+   },
+   {
+    "at": [
+     213.5,
+     484.0,
+     233.0
+    ],
+    "colour": "#FFB870",
+    "lumens": 550,
+    "radius": 350
    }
   ],
   "mesh": "/Game/City/Buildings/tr_hall__folded/SM_tr_hall__folded",
@@ -1464,6 +1494,16 @@
     "colour": "#FFE0B0",
     "lumens": 800,
     "radius": 500
+   },
+   {
+    "at": [
+     -471.3,
+     -21.0,
+     278.0
+    ],
+    "colour": "#FFB870",
+    "lumens": 550,
+    "radius": 350
    }
   ],
   "mesh": "/Game/City/Buildings/tr_hall__lantern/SM_tr_hall__lantern",
@@ -1958,6 +1998,16 @@
     "colour": "#FFE0B0",
     "lumens": 800,
     "radius": 500
+   },
+   {
+    "at": [
+     -45.5,
+     484.3,
+     228.0
+    ],
+    "colour": "#FFB870",
+    "lumens": 550,
+    "radius": 350
    }
   ],
   "mesh": "/Game/City/Buildings/tr_hall__saucer/SM_tr_hall__saucer",
@@ -2386,6 +2436,16 @@
     "colour": "#FFE0B0",
     "lumens": 800,
     "radius": 500
+   },
+   {
+    "at": [
+     -12.9,
+     477.1,
+     238.0
+    ],
+    "colour": "#FFB870",
+    "lumens": 550,
+    "radius": 350
    }
   ],
   "mesh": "/Game/City/Buildings/tr_hall__star/SM_tr_hall__star",
