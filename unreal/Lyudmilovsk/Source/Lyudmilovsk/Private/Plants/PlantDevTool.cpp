@@ -18,6 +18,8 @@
 #include "Plants/PlantSpecies.h"
 #include "Plants/ProceduralPlant.h"
 #include "PlantDevWidgets.h"
+#include "UI/LyudUIStyle.h"
+#include "UI/SLyudFade.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
@@ -173,22 +175,58 @@ void APlantDevTool::ToggleHelp()
 	{
 		return;
 	}
-	// the game's keys; it takes no input, so the game goes on under it
+	// the game's keys; it takes no input, so the game goes on under it. A row is "keys — what they do" (ja "keys：..."):
+	// the keys in a column of their own when they are short (W A S D, Tab или I), the whole line otherwise
 	TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
-		[SNew(STextBlock).Text(LyudText::Get(TEXT("ui.help.title"))).Font(PlantDevUI::Font(13)).ColorAndOpacity(PlantDevUI::Heading)];
-	for (const TCHAR* Key : { TEXT("ui.help.move"), TEXT("ui.help.use"), TEXT("ui.help.palm"), TEXT("ui.help.throw"), TEXT("ui.help.screen"), TEXT("ui.help.guide"), TEXT("ui.help.fishing"), TEXT("ui.help.wear"), TEXT("ui.help.camera"), TEXT("ui.help.swim"), TEXT("ui.help.winter"),
-		TEXT("ui.help.menu"), TEXT("ui.help.dev"), TEXT("ui.help.help") })
-	{
-		Lines->AddSlot().AutoHeight().Padding(0, 2)[SNew(STextBlock).AutoWrapText(true).Text(LyudText::Get(Key)).Font(PlantDevUI::Font(11)).ColorAndOpacity(FLinearColor::White)];
-	}
-	// bottom right: clear of the HUD's date and quest (top right) and the held item (bottom left)
-	Help = SNew(SBox).HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(24.f, 24.f)).Visibility(EVisibility::HitTestInvisible)
-	[
-		SNew(SBox).WidthOverride(460.f)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+		[SNew(STextBlock).Text(LyudText::Get(TEXT("ui.help.title"))).Font(LyudUI::Font(16, "Bold")).ColorAndOpacity(LyudUI::Text)]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 10)
 		[
-			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.7f)).Padding(14.f)
-			[Lines]
+			SNew(SBox).WidthOverride(72.f).HeightOverride(2.f)
+			[SNew(SBorder).BorderImage(LyudUI::RoundBrush()).BorderBackgroundColor(FLinearColor(1.f, 0.78f, 0.47f, 0.45f))]
+		];
+	TArray<const TCHAR*, TInlineAllocator<16>> Keys = { TEXT("ui.help.move"), TEXT("ui.help.use"), TEXT("ui.help.screen"), TEXT("ui.help.wear"),
+		TEXT("ui.help.palm"), TEXT("ui.help.throw"), TEXT("ui.help.guide"), TEXT("ui.help.camera"), TEXT("ui.help.fishing"), TEXT("ui.help.swim"),
+		TEXT("ui.help.winter"), TEXT("ui.help.menu") };
+	if (LyudDev::Enabled())
+	{
+		Keys.Add(TEXT("ui.help.dev"));
+	}
+	for (const TCHAR* Key : Keys)
+	{
+		const FString Line = LyudText::Get(Key).ToString();
+		FString Left, Right;
+		const bool bSplit = (Line.Split(TEXT(" \u2014 "), &Left, &Right) || Line.Split(TEXT("\uFF1A"), &Left, &Right)) && Left.Len() <= 12 && !Right.IsEmpty();
+		if (!bSplit)
+		{
+			Lines->AddSlot().AutoHeight().Padding(0, 3)
+			[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(Line)).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Body).LineHeightPercentage(1.05f)];
+			continue;
+		}
+		Lines->AddSlot().AutoHeight().Padding(0, 3)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)
+			[
+				SNew(SBox).WidthOverride(118.f).HAlign(HAlign_Right).Padding(FMargin(0.f, 0.f, 12.f, 0.f))
+				[SNew(STextBlock).Text(FText::FromString(Left)).Font(LyudUI::Font(13, "Bold")).ColorAndOpacity(LyudUI::Text).Justification(ETextJustify::Right).AutoWrapText(true)]
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Top)
+			[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(Right)).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Body).LineHeightPercentage(1.05f)]
+		];
+	}
+	Lines->AddSlot().AutoHeight().Padding(0, 10, 0, 0)
+	[SNew(STextBlock).Text(LyudText::Get(TEXT("ui.help.help"))).Font(LyudUI::Font(12)).ColorAndOpacity(LyudUI::Dim)];
+	// bottom right: clear of the HUD's date and quest (top right) and the held item (bottom left); it rises in softly
+	Help = SNew(SBox).HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(26.f, 26.f)).Visibility(EVisibility::HitTestInvisible)
+	[
+		SNew(SBox).WidthOverride(540.f)
+		[
+			SNew(SLyudFade).Duration(0.2f).Offset(FVector2f(0.f, 10.f))
+			[
+				SNew(SBorder).BorderImage(LyudUI::PanelBrush()).Padding(FMargin(20.f, 16.f, 22.f, 16.f))
+				[Lines]
+			]
 		]
 	];
 	Viewport->AddViewportWidgetContent(Help.ToSharedRef(), 94);

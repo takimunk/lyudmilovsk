@@ -312,6 +312,48 @@ def flat_slots(beds, sleepers_max):
     return out
 
 
+def fair_posts(extra):
+    """The fair's vendors' posts (P-FAIR's, behind a stall's counter: town_plan.json's fair spots' sellers, in their order),
+    less the stalls a seller of their own stands at (fair_goods.json "staffed": S-FAIR-STALLnn-SELLER): a vendor there stood
+    in that seller (check_slot_spacing.py)."""
+    sellers = [s["seller"] for s in extra.get("spots", []) if s.get("sub") != "ride" and s.get("seller")
+               and (s.get("season") == "summer" or s.get("sub") == "customers")]
+    goods = read_input("unreal/Lyudmilovsk/Content/City/fair_goods.json") or {}
+    goods = goods.get("stalls", goods) if isinstance(goods, dict) else {}
+    spots_by_id = {s["id"]: s for s in extra.get("spots", [])}
+    own = [spots_by_id[sid]["seller"]["pos"] for sid, g in goods.items() if isinstance(g, dict) and sid in spots_by_id
+           and spots_by_id[sid].get("seller") and (g.get("staffed") or spots_by_id[sid].get("staffed"))]
+    free = [st for st in sellers if not any(math.hypot(st["pos"][0] - q[0], st["pos"][1] - q[1]) < 0.5 for q in own)]
+    return free or sellers
+
+
+def fair_vendors():
+    """Post-step (run_addons): P-FAIR's vendors at fair_posts, as build_places now puts them (the seeded town is not made
+    again, and it had two of them on a staffed stall's seller). Idempotent."""
+    extra = read_input(os.path.relpath(EXTRA, ROOT)) or {}
+    posts = fair_posts(extra)
+    with open(OUT_PLACES, encoding="utf-8") as f:
+        text = f.read()
+    pd = json.loads(text, object_pairs_hook=collections.OrderedDict)
+    n = 0
+    for p in pd["places"]:
+        if p["id"] != "P-FAIR" or not posts:
+            continue
+        i = 0
+        for sl in p["slots"]:
+            if sl.get("kind") == "staff" and sl.get("tag") == "vendor" and "pos" in sl:
+                st = posts[(i * 7) % len(posts)]
+                if sl["pos"] != st["pos"]:
+                    n += 1
+                sl["pos"], sl["yaw"] = st["pos"], st.get("yaw", sl.get("yaw", 0.0))
+                i += 1
+    out = json.dumps(pd, ensure_ascii=False, indent=1) + "\n"
+    if out != text:
+        with open(OUT_PLACES, "w", encoding="utf-8") as f:
+            f.write(out)
+    print("fair vendors: %d moved off a staffed stall's seller" % n)
+
+
 def build_places(plan, extra, args):
     places, flats, workplaces = [], [], []
     extra_spots = {s["id"]: s for s in extra.get("spots", [])}
@@ -430,7 +472,8 @@ def build_places(plan, extra, args):
                     # out in the open: at their post round the stall or the kiosk's window
                     yaw = w["yaw"]
                     if w["kind"] == "fair" and role == "vendor" and fair_sellers:
-                        st = fair_sellers[(i * 7) % len(fair_sellers)]      # behind a stall's counter
+                        posts = fair_posts(extra)                          # behind a stall's counter (not a staffed one's)
+                        st = posts[(i * 7) % len(posts)]
                         p, yaw = st["pos"], st.get("yaw", yaw)
                     elif w["kind"] in ("market", "fair"):
                         p = offset(w["centre"], w["yaw"], rnd.uniform(-0.3, 0.3) * w["d"], rnd.uniform(-0.4, 0.4) * w["w"])
@@ -997,6 +1040,8 @@ def run_addons():
     """The post-steps over the town that is there (each idempotent: on the committed town they change nothing). This is
     what is rerun after a change (--addons); the seeded town above them is made once and not again."""
     here = os.path.dirname(os.path.abspath(__file__))
+    # the fair's vendors off the staffed stalls' own sellers (fair_posts: the seeded town had two on them)
+    fair_vendors()
     # the market's stalls and the queues at the counters (docs/counters.md): a post-pass on town_places.json
     subprocess.check_call([sys.executable, os.path.join(here, "counters.py")])
     # what is added to the town after it is made: the sanatorium's guests, the new things to do, the night jobs, the pets,

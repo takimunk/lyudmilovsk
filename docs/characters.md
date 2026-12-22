@@ -174,6 +174,15 @@ weights before importing.
   The pelvis is never moved (the seat logic's 30 cm approach and pelvis path stay). `retarget_clips.py --name trial`
   bakes beside `life_anims.glb` for a trial audit. `run_clip.py`'s ball of the foot moves back at exactly 2.60 m/s
   on the ground and the swing leaves and lands at that speed.
+- **Every body plays the same rotations** (2026-12-22): the clips' local rotations
+  are absolute in game, so a knee or elbow angle is the same on every body; only how far a hand sinks into the torso
+  or thighs depends on the body. So: `stance` clips put the feet on the floor with the body (`knee_min` 5 deg, no
+  locked or backward knee; `knee_keep` 0.35 of the clip's own bend past it: the floor pass used to lift the sunk feet
+  by bending the knees, every standing idle stood 27 deg crouched), and `clear` also pushes the arms out of the bodies
+  in `fit_bodies` (the heavy cast, played as the game plays them: `clip_fix.FitBody`; git-ignored glbs in
+  `Saved/ClipBodies`). `fit: false` (seated hands on the lap, FoldArms, Phone) clears the bake body only: cleared of a
+  heavy body, every slim body's hands hovered 6-10 cm off the lap or the chest. Keys start at t=0
+  (`export_anim_slide_to_zero`): from frame 1 Interchange held the first pose for a frame at every loop's start.
 
 ## Face
 

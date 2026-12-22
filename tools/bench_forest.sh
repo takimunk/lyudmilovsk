@@ -13,6 +13,7 @@ variant() {
         noforest)   echo "lyud.Bench.ForestHide 1" ;;
         nofloor)    echo "lyud.ForestFloor 0" ;;
         floorhalf)  echo "lyud.ForestFloor.Density 0.5" ;;
+        floorfull)  echo "lyud.ForestFloor.Incremental 0" ;;
         notrees)    echo "lyud.Bench.ForestHide 1;lyud.Bench.LiveHide 1" ;;
         noshadow)   echo "lyud.Bench.ForestShadows 0" ;;
         channel1)   echo "lyud.Bench.ForestChannel0 0" ;;

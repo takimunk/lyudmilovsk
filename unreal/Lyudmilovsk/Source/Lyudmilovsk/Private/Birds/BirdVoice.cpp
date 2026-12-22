@@ -2,7 +2,7 @@
 // says follows what it is doing. Songs come from singing perches in the breeding months, at dawn in the species' real
 // order; flocks keep up a murmur of contact calls; an alarm at a cat or a hawk is taken up by the neighbours for some
 // tens of metres, so the danger can be found by ear; starlings chatter at the roost, gulls give their long calls on the
-// morning beach. Rain and the midday heat quiet them. Only birds near the camera have a voice, and only a few of those
+// morning beach. Rain, a strong wind and the midday heat quiet them. Only birds near the camera have a voice, and only a few of those
 // sound at once (FWorld::MaxVoices): the nearest and the loudest.
 #include "BirdNest.h"
 #include "BirdSim.h"
@@ -279,6 +279,8 @@ namespace LyudBirds
 		}
 		// rain and the midday heat quiet them (a drizzle a little, a downpour nearly all)
 		float Quiet = 1.f - 0.85f * VoiceDetail::Smooth01(Rain / 2.5f);
+		// and a strong wind (they keep to shelter, and the wind would carry the song off): from 8 m/s, most gone by 14
+		Quiet *= 1.f - 0.7f * VoiceDetail::Smooth01((Wind.Len() - 8.f) / 6.f);
 		if (Hour > 11.5f && Hour < 16.f)
 		{
 			Quiet *= 1.f - 0.7f * VoiceDetail::Smooth01((TempC - 24.f) / 6.f);
@@ -295,6 +297,9 @@ namespace LyudBirds
 		}
 		// (each bird a little more talkative in company: with the flock's numbers that is a much denser murmur)
 		const float Density = std::min(2.f, 1.f + 0.2f * std::log(1.f + (float)Round));
+		// its calls: (awake in the dark, it keeps its voice down; eased over the half hour round first and last light)
+		const float Night = 0.1f + 0.9f * VoiceDetail::Smooth01((Hour - (Sunrise - 1.5f)) / 0.6f) * (1.f - VoiceDetail::Smooth01((Hour - (Sunset + 0.5f)) / 0.6f));
+		const float Calls = S.CallRate * Density * Quiet * Night * (bAir ? 0.6f : 1.f);
 		const FSite* Site = B.Site >= 0 && B.Site < (int)Sites.size() ? &Sites[B.Site] : nullptr;
 		const bool bGroundSite = Site && IsGroundHabitat(Site->Kind);
 		if (!bAir)
@@ -309,28 +314,25 @@ namespace LyudBirds
 				if (bSeason || bAutumn)
 				{
 					const float Start = Sunrise - T.ChorusMin / 60.f;
-					float K = 0.f;
-					if (Hour >= Start && Hour < Start + 1.75f)
+					// eased, not stepped (a species fell silent all at once at its chorus' end, the thrushes started
+					// together at dusk): its songs coming in over ~12 minutes from its turn, the full chorus for an hour and a
+					// half, a quarter of it through the morning, a little all day; at dusk the thrushes and the robin
+					// again; quiet with the dark
+					const float First = VoiceDetail::Smooth01((Hour - Start) / 0.2f);
+					const float Chorus = 1.f - 0.75f * VoiceDetail::Smooth01((Hour - (Start + 1.5f)) / 0.5f);
+					const float Morning = 1.f - 0.68f * VoiceDetail::Smooth01((Hour - (Sunrise + 3.5f)) / 1.f);
+					float K = First * Chorus * Morning;
+					if (T.bEvening)
 					{
-						K = 1.f;
+						K = std::max(K, 0.6f * VoiceDetail::Smooth01((Hour - (Sunset - 1.4f)) / 0.3f));
 					}
-					else if (Hour >= Start + 1.75f && Hour < Sunrise + 4.f)
-					{
-						K = 0.25f;
-					}
-					else if (T.bEvening && Hour > Sunset - 1.2f && Hour < Sunset + 0.5f)
-					{
-						K = 0.6f;
-					}
-					else if (Hour >= Sunrise + 4.f && Hour < Sunset - 1.2f)
-					{
-						K = 0.08f;
-					}
+					K *= 1.f - VoiceDetail::Smooth01((Hour - (T.bEvening ? Sunset + 0.2f : Sunset - 1.3f)) / 0.35f);
 					K *= bSeason ? 1.f : 0.4f;
 					if (K > 0.f)
 					{
+						// (never under its calls' rate: as the song fades it hands over to the calls without a gap)
 						V = EVoice::Song;
-						return std::max(S.DawnSong, 3.f) * K * Quiet;
+						return std::max(std::max(S.DawnSong, 3.f) * K * Quiet, Calls);
 					}
 				}
 			}
@@ -353,9 +355,7 @@ namespace LyudBirds
 				return 2.f * Quiet;
 			}
 		}
-		// (awake in the dark, it keeps its voice down)
-		const float Night = (Hour < Sunrise - 1.2f || Hour > Sunset + 0.8f) ? 0.1f : 1.f;
-		return S.CallRate * Density * Quiet * Night * (bAir ? 0.6f : 1.f);
+		return Calls;
 	}
 
 	void FWorld::ThinkVoice(FBird& B, float Dt)

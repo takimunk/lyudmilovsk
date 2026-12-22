@@ -19,6 +19,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/Texture.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "SLyudTransitWidgets.h"
@@ -29,6 +30,14 @@
 #include "EngineUtils.h"
 
 using namespace LyudTransportKit;
+
+// graphics levels (View distance): out to where a rope's sway (up to ~0.65 m in a 12 m/s wind, tools/transportsim run.sh
+// test) is still a pixel at the level's resolution. Each rope segment within it is a moved instance every frame the air
+// moves its span (~800-1200 of the 1360 along the benchmark route within 900 m, ~270-390 within 300 m: transportsim bench)
+static TAutoConsoleVariable<float> CVarRopeSwayM(TEXT("lyud.Transport.RopeSwayM"), 900.f,
+	TEXT("The cable car's ropes sway (and are re-sent to the renderer) within this many metres of the camera; farther they ")
+	TEXT("hang still (graphics levels: View distance; at Low's resolution 0.65 m is under a pixel past ~300 m)."),
+	ECVF_Scalability);
 
 // --- the static structure ----------------------------------------------------------------------------------
 
@@ -384,6 +393,7 @@ void ALyudCableway::UpdateRopes(const LyudTransport::FNetwork& Net, const FVecto
 		const LyudTransport::FSpanMotion& M = Net.SpanMotion[K];
 		RopeSpanMoved[K] = !FVector(M.Qv[0], M.Qv[1], M.Qh).Equals(RopeSpanPushed[K], 0.0005);
 	}
+	const double SwayCm2 = FMath::Square(FMath::Max(0.0, (double)CVarRopeSwayM.GetValueOnGameThread()) * 100.0);
 	for (int32 L = 0; L < RopeIsm.Num() && L < SimNum(Net.Lines); L++)
 	{
 		UInstancedStaticMeshComponent* C = RopeIsm[L];
@@ -414,8 +424,8 @@ void ALyudCableway::UpdateRopes(const LyudTransport::FNetwork& Net, const FVecto
 		for (int32 I = 0; I + 1 < SimNum(Ln.Loop); I++)
 		{
 			const FVector A0 = W(Ln.Loop[I].X, Ln.Loop[I].Y, Ln.Loop[I].Z);
-			// only within ~900 m: farther the motion is under a pixel
-			const bool bNear = FVector::DistSquared(A0, Viewer) < FMath::Square(90000.f);
+			// only within ~900 m (lyud.Transport.RopeSwayM: less at the lower levels): farther the motion is under a pixel
+			const bool bNear = FVector::DistSquared(A0, Viewer) < SwayCm2;
 			if (!bNear && !RopeMoved[L][I])
 			{
 				continue;
@@ -645,6 +655,9 @@ void ALyudCabin::Setup(ALyudCableway* Way, int32 InIndex, int32 Number, const FT
 			Wall->SetRelativeLocation(B.Key);
 			Wall->SetBoxExtent(B.Value * 0.5f);
 			Wall->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+			// blocks only: with overlap events on, every move of the cabin (every frame within 300 m) ran an overlap query
+			// per box, and nothing listens for a cabin's overlaps
+			Wall->SetGenerateOverlapEvents(false);
 			Wall->SetCanEverAffectNavigation(false);
 			Wall->RegisterComponent();
 			AddInstanceComponent(Wall);
@@ -655,6 +668,7 @@ void ALyudCabin::Setup(ALyudCableway* Way, int32 InIndex, int32 Number, const FT
 		Gate->SetRelativeLocation(FVector(R.DoorX, -R.WallY - 5.f, R.DoorH * 0.5f));
 		Gate->SetBoxExtent(FVector(R.DoorW * 0.5f, 5.f, R.DoorH * 0.5f));
 		Gate->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+		Gate->SetGenerateOverlapEvents(false);
 		Gate->SetCanEverAffectNavigation(false);
 		Gate->RegisterComponent();
 		AddInstanceComponent(Gate);
@@ -770,6 +784,8 @@ void ALyudCabin::SetupBoxes(ALyudCableway* Way, int32 InIndex, int32 Number, con
 		P->SetRelativeLocation(C);
 		P->SetRelativeScale3D(Size / 100.f);
 		P->SetCollisionProfileName(bCollide ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
+		// blocks only (no overlap query each time the cabin moves)
+		P->SetGenerateOverlapEvents(false);
 		P->SetVisibility(bVisible);
 		P->SetCastShadow(false);
 		// moves with the cabin every frame: out of Lumen and the distance fields
@@ -810,6 +826,7 @@ void ALyudCabin::SetupBoxes(ALyudCableway* Way, int32 InIndex, int32 Number, con
 	DoorLeaf->SetMaterial(0, Way->Mat(TEXT("ivory")));
 	DoorLeaf->SetRelativeScale3D(FVector(0.86f, 0.05f, Top / 100.f));
 	DoorLeaf->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+	DoorLeaf->SetGenerateOverlapEvents(false);
 	DoorLeaf->SetMobility(EComponentMobility::Movable);
 }
 

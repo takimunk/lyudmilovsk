@@ -53,6 +53,8 @@ private:
 	/** Gives keyboard and gamepad focus to the page's first item (or the one it had when a sub-page was opened). */
 	void FocusPage();
 	TSharedRef<SWidget> MakeButton(const FText& Label, TFunction<void()> OnClick, TAttribute<EVisibility> Visible = EVisibility::Visible);
+	/** The same with a small second line under the label (Continue: which save, from when). */
+	TSharedRef<SWidget> MakeButtonWithNote(const FText& Label, const FText* Note, TFunction<void()> OnClick, TAttribute<EVisibility> Visible);
 	TSharedRef<SWidget> MakeMain();
 	TSharedRef<SWidget> MakePause();
 	TSharedRef<SWidget> MakeSave();
@@ -76,6 +78,8 @@ private:
 	EScreen Screen = EScreen::Pause;
 	bool bStartup = false;
 	bool bHasSaves = false;
+	/** Under Continue: the newest save's name, when it was made and the time played (taken with bHasSaves). */
+	FText ContinueNote;
 	struct FFocusItem
 	{
 		TWeakPtr<SWidget> Widget;

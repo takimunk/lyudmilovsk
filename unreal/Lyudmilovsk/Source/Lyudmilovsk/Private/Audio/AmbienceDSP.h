@@ -111,6 +111,9 @@ namespace LyudAudio
 		float RainRoof = 0.f;
 		/** 0 .. 1 how much of the rain near the ears falls on water (the sea at the listener's feet). */
 		float RainWater = 0.f;
+		/** 0 .. 1 water right under the listener (a pier's deck, a boat, swimming out): the waves slop round the piles or
+		 *  the hull, by the sea's height, while the surf breaks where the water shoals (SurfDistance). */
+		float OverWater = 0.f;
 		/** What falls besides plain rain: share of drizzle (fine drops, a soft mist hiss), hail or graupel 0..1, how
 		 *  showery (rain coming in waves with the gusts) 0..1. */
 		float Drizzle = 0.f;
@@ -149,8 +152,10 @@ namespace LyudAudio
 		float Wet = 0.f;
 		float Puddles = 0.f;
 		float OnIce = 0.f;
-		/** Crickets: 0 .. 1 how many sing, and the air temperature that paces them, C. */
+		/** Crickets: 0 .. 1 how many sing, and the air temperature that paces them, C; the night's number (each night
+		 *  other crickets sing from other places: a new night is drawn while they are silent). */
 		float Crickets = 0.f;
+		int Night = 0;
 		float TempC = 15.f;
 		/** 0 outdoors .. 1 deep indoors: the outside comes through walls muffled and quieter. */
 		float Enclosure = 0.f;
@@ -220,15 +225,18 @@ namespace LyudAudio
 		// surf
 		std::vector<FBreak> Breaks;
 		float NextBreak = 1.f, SetPhase = 0.f;
-		FSvf RoarL, RoarR, SlapF;
+		FSvf RoarL, RoarR, SlapF, LapF;
 		FPink RoarPL, RoarPR;
 		FDrift RoarDrift{ 21 };
-		float SlapEnv = 0.f, SlapPan = 0.f;
+		float SlapEnv = 0.f, SlapPan = 0.f, LapEnv = 0.f, LapPan = 0.f;
 		// rain
 		FSvf RainBedL, RainBedR, RainLowL, RainLowR, RoofL, RoofR;
 		FPink RainPL, RainPR;
-		// crickets
+		// crickets: tonight's singers (drawn by SeedCrickets for the night CrickNight)
 		std::vector<FCricket> Crick;
+		uint32_t CrickSeed = 1;
+		int CrickNight = 0;
+		bool bCrickDrawn = false;
 		// thunder
 		std::vector<FStrike> Strikes;
 		FBrown ThunderB;
@@ -237,6 +245,9 @@ namespace LyudAudio
 		FSmooth SEnc, SRain, SLeaves, SCrick, SSurfH, SSurfD, SSurfPan;
 		// the master level, per sample (Render's last loop)
 		FSmooth SMaster;
+		// the kind of what falls (drizzle, showers, hail), eased over ~12 s at the weather's switches (Render)
+		float KindDrizzle = 0.f, KindShowery = 0.f, KindHail = 0.f;
+		bool bKindSet = false;
 		float Time = 0.f;
 		std::vector<float> Tmp;
 		// the output limiter: the peak it follows and its release per sample
@@ -248,6 +259,9 @@ namespace LyudAudio
 		void RenderCrickets(float* L, float* R, int Num, const FAmbienceParams& P);
 		void RenderThunder(float* L, float* R, int Num, const FAmbienceParams& P);
 		void AddGrain(int Kind, float Amp, float Pan, float Freq, float DecayS, float Q, int Wait);
+		/** Draws a night's crickets: where each sings (in pairs, one on each side, so no night leans to one ear), its pitch,
+		 *  its pace and how loud. No allocation (Crick is sized at Init). */
+		void SeedCrickets(uint32_t Seed);
 	};
 
 	inline void PanGains(float Pan, float Width, float& GL, float& GR)

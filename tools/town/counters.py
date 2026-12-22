@@ -50,11 +50,17 @@ def world_yaw(plot_yaw, local_yaw):
 r2 = TA.r2
 
 
-def line_back(q0, away, n, yaw, queue):
-    """q0 and the spots behind it, `away` the unit direction from the counter toward the shoppers."""
+APART = 0.5             # m: a line's spot this near another slot (the next stall's line coming the other way) ends the line
+
+
+def line_back(q0, away, n, yaw, queue, avoid=()):
+    """q0 and the spots behind it, `away` the unit direction from the counter toward the shoppers; the line stops short of a
+    point of `avoid` (the other lines, the room's other slots): two on one point stand in one body (check_slot_spacing.py)."""
     out = []
     for i in range(n):
         p = [q0[0] + away[0] * SPACING * i, q0[1] + away[1] * SPACING * i, q0[2]]
+        if i and any(math.hypot(p[0] - a[0], p[1] - a[1]) < APART and abs(p[2] - a[2]) < 1.0 for a in avoid):
+            break
         out.append({"kind": "visit", "pos": r2(p), "yaw": yaw, "queue": queue, "q": i})
     return out
 
@@ -81,7 +87,7 @@ def market(place, plan):
         d = [cp[0] - sp[0], cp[1] - sp[1]]
         n = math.hypot(*d) or 1.0
         lines += line_back(cp, [d[0] / n, d[1] / n], LINE["market"], world_yaw(plot["yaw"], co.get("yaw", 0)),
-                           "%s/%d" % (place["id"], stall))
+                           "%s/%d" % (place["id"], stall), avoid=[q["pos"] for q in lines])
     place["slots"] = slots + lines + others
 
 
@@ -104,7 +110,8 @@ def queues(place):
         if dist > NEAR_COUNTER or dist < 0.2:
             out.append(s)
             continue
-        line = line_back(s["pos"], [d[0] / dist, d[1] / dist], n, s.get("yaw", 0.0), "%s/%d" % (place["id"], k))
+        avoid = [t["pos"] for t in out + base if t is not s and t.get("pos") and not t.get("back")]
+        line = line_back(s["pos"], [d[0] / dist, d[1] / dist], n, s.get("yaw", 0.0), "%s/%d" % (place["id"], k), avoid=avoid)
         for extra in ("capacity",):
             if extra in s:
                 line[0][extra] = s[extra]
