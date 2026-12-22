@@ -4,6 +4,7 @@
 #include "LyudPlayer.h"
 
 #include "Animals/AnimalLife.h"
+#include "Async/Async.h"
 #include "Audio/LyudSoundscape.h"
 #include "Birds/BirdBook.h"
 #include "Birds/BirdLife.h"
@@ -31,6 +32,7 @@
 #include "HeroCharacter.h"
 #include "IImageWrapper.h"
 #include "IImageWrapperModule.h"
+#include "ImageCore.h"
 #include "ImageUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
@@ -50,6 +52,7 @@
 #include "Sea/LyudSea.h"
 #include "Sea/LyudSwim.h"
 #include "Styling/CoreStyle.h"
+#include "Tasks/Task.h"
 #include "TimerManager.h"
 #include "TextureResource.h"
 #include "UI/LyudDiaryStyle.h"
@@ -1736,6 +1739,52 @@ void ULyudPhoto::UseStudio()
 	}
 }
 
+static TAutoConsoleVariable<int32> CVarPhotoAsyncTray(TEXT("lyud.Photo.AsyncTray"), 1,
+	TEXT("1: the darkroom's tray print (a 720x480 JPEG) is read and decoded on a worker and shows in the tray a few frames after the darkroom opens. ")
+	TEXT("0: read and decoded on the game thread as the darkroom opens (2-5 ms), as before."));
+
+void ULyudPhoto::ShowTray()
+{
+	if (!TrayPrint)
+	{
+		return;
+	}
+	if (!TrayBrush.IsValid())
+	{
+		TrayBrush = MakeShared<FSlateBrush>();
+		TrayBrush->ImageSize = FVector2D(360, 240);
+		TrayBrush->DrawAs = ESlateBrushDrawType::Image;
+	}
+	TrayBrush->SetResourceObject(TrayPrint);
+}
+
+void ULyudPhoto::LoadTrayAsync(const FString& File)
+{
+	// the module on the game thread (loaded already: the prints are written with it); a worker reads the file and decodes it
+	// as FImageUtils::ImportFileAsTexture2D does (IImageWrapperModule::DecompressImage), the texture is made back here from
+	// the same image (FImageUtils::CreateTexture2DFromImage): the same picture
+	IImageWrapperModule* Wrappers = &FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
+	const uint32 Want = ++TrayLoad;
+	const TWeakObjectPtr<ULyudPhoto> Weak(this);
+	UE::Tasks::Launch(UE_SOURCE_LOCATION, [Weak, Want, File, Wrappers]()
+	{
+		TSharedPtr<FImage, ESPMode::ThreadSafe> Decoded = MakeShared<FImage, ESPMode::ThreadSafe>();
+		TArray64<uint8> Bytes;
+		const bool bDecoded = FFileHelper::LoadFileToArray(Bytes, *File) && Wrappers->DecompressImage(Bytes.GetData(), Bytes.Num(), *Decoded);
+		AsyncTask(ENamedThreads::GameThread, [Weak, Want, Decoded, bDecoded]()
+		{
+			// the darkroom left (or opened again) meanwhile, or the subsystem gone: dropped
+			ULyudPhoto* Self = Weak.Get();
+			if (!Self || !bDecoded || Self->TrayLoad != Want || !Self->InDarkroom())
+			{
+				return;
+			}
+			Self->TrayPrint = FImageUtils::CreateTexture2DFromImage(*Decoded);
+			Self->ShowTray();
+		});
+	});
+}
+
 void ULyudPhoto::StartDarkroom()
 {
 	if (Bath >= 0)
@@ -1763,16 +1812,15 @@ void ULyudPhoto::StartDarkroom()
 			}
 		}
 		const FString File = Best ? PhotoFile(Roll->Id, Best->Frame) : FString();
-		TrayPrint = !File.IsEmpty() && FPaths::FileExists(File) ? FImageUtils::ImportFileAsTexture2D(File) : nullptr;
-		if (TrayPrint)
+		if (!File.IsEmpty() && CVarPhotoAsyncTray.GetValueOnGameThread() != 0)
 		{
-			if (!TrayBrush.IsValid())
-			{
-				TrayBrush = MakeShared<FSlateBrush>();
-				TrayBrush->ImageSize = FVector2D(360, 240);
-				TrayBrush->DrawAs = ESlateBrushDrawType::Image;
-			}
-			TrayBrush->SetResourceObject(TrayPrint);
+			// (TrayImage gives none till it is ready: the tray is empty for those few frames)
+			LoadTrayAsync(File);
+		}
+		else
+		{
+			TrayPrint = !File.IsEmpty() && FPaths::FileExists(File) ? FImageUtils::ImportFileAsTexture2D(File) : nullptr;
+			ShowTray();
 		}
 	}
 	Bath = 0;
@@ -1786,6 +1834,8 @@ void ULyudPhoto::StartDarkroom()
 
 void ULyudPhoto::FreeTray()
 {
+	// a decode still on its way is dropped when it lands
+	++TrayLoad;
 	if (TrayBrush.IsValid())
 	{
 		TrayBrush->SetResourceObject(nullptr);
