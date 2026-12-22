@@ -150,7 +150,7 @@ def _furnish(B, IY0, IY1):
         kit.mosaic_panel(B, cx, 15.7, 0.0, 0.0, name=("tile_6", "tile_9")[i], w=1.7, h=1.1, zc=1.9)   # care: mosaic murals
         f.panel(cx + (1.3 if cx > 0 else -1.3) * 0.0, 15.7, 2.8, 0.7, 0.45, 0.0, mat="CT_PlasterYellow", frame=None)
     # (round 4: the hall's rug gave way to a tiled floor and a runner, _r4)
-    kit.plant(B, -4.4, 6.62, 0.0, 0.0, kind="ficus", pot="CT_PlasterRed", h=1.5, seed=1)       # r4: kit plants, not boxes
+    kit.plant(B, -4.4, 6.7, 0.0, 0.0, kind="fern", pot="CT_PlasterRed", h=1.0, seed=1)       # r4: kit plants, not boxes
     kit.plant(B, 4.4, 7.0, 0.0, 0.0, kind="monstera", pot="CT_PlasterRed", h=1.3, seed=2)
     kit.plant(B, -6.7, 14.7, 0.0, 0.0, kind="fern", pot="CT_TileWhite", h=1.0, seed=3)
     f.border(-7.35, 7.35, 6.3, 15.7, w=0.35, mat="CT_ConcreteDark")
@@ -1127,6 +1127,8 @@ def _r4(B):
         sk.portrait(B, x, IY1_R4, 0.0, 0.0, zc=2.62, seed=k)
     sk.chart_frame(B, -17.05, IY1_R4, 0.0, 0.0, cell="chart_periodic", zc=2.42, w=0.95)
     sk.chart_frame(B, -9.9, IY1_R4, 0.0, 0.0, cell="chart_birds", zc=2.45, w=0.85)
+    # the class corner («классный уголок») over the museum shelf: the duty rota, a typed notice, a letter, a cutting
+    ck.wall_newspaper(B, -7.65, 11.6, 0.0, 270.0, w=1.3, h=0.72, zc=2.17, seed=6, cells=("news_1", "notice_0", "paper_letter"))
     # nature corner: the aquarium under the world map, a stepped flower stand at the window end of the west wall
     kit.aquarium(B, -18.6 + 0.21, 13.1, 0.0, 90.0, w=0.9, seed=3)
     sk.plant_stand(B, -18.6, 6.95, 0.0, 90.0, w=0.85, steps=3, seed=5)
