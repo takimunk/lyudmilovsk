@@ -2198,7 +2198,7 @@ void ULyudSoundscapeSubsystem::UpdateCrowds(float Rain, float DayOfYearNow, floa
 	// The promenade's walk (Unreal metres, its middle from the south end to short of the weekend fair's lane, which has
 	// its own crowd: Content/City/public_spaces.json "promenade" blocks)
 	static const FVector2D PromLine[] = { FVector2D(94.5, 392.0), FVector2D(102.6, 640.0), FVector2D(114.4, 840.0), FVector2D(131.5, 1040.0), FVector2D(140.0, 1140.0) };
-	const int32 NumProm = UE_ARRAY_COUNT(PromLine);
+	const int32 NumProm = int32(UE_ARRAY_COUNT(PromLine));
 	FVector2D Best(PromLine[0]);
 	double BestD2 = 1e30;
 	const FVector2D Me(Listener.X / 100.0, Listener.Y / 100.0);
