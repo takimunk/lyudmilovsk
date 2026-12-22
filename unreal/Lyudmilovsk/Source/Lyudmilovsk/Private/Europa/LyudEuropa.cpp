@@ -1334,6 +1334,7 @@ void ULyudEuropaSubsystem::Tick(float DeltaTime)
 		TickEuropa(*Hero, *PC, DeltaTime);
 	}
 	UpdateAction(*Hero, *PC);
+	TickHand(*Hero, *PC, DeltaTime);
 	const ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(this);
 	// (nor under the game menu or a game screen: E there must not open a hatch or start a climb behind it)
 	const ULyudGameMenuSubsystem* GameMenu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
@@ -1443,6 +1444,47 @@ void ULyudEuropaSubsystem::UpdateAction(ACharacter& Hero, APlayerController& PC)
 	}
 }
 
+void ULyudEuropaSubsystem::TickHand(ACharacter& Hero, APlayerController& PC, float DeltaTime)
+{
+	if (HandFor <= 0.f && !bHandOn)
+	{
+		return;
+	}
+	HandFor -= DeltaTime;
+	AHeroCharacter* H = Cast<AHeroCharacter>(&Hero);
+	UHeroReachComponent* Reach = H ? UHeroReachComponent::Get(H) : nullptr;
+	// a climb has the hands on the rungs; a hand taken by something of its own, another's override: let go
+	const bool bFree = Reach && Climb.Num() == 0 && !H->IsHandTaken() && !(Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this));
+	if (HandFor <= 0.f || !bFree)
+	{
+		HandFor = 0.f;
+		if (Reach && bHandOn)
+		{
+			Reach->ClearOverrideHold(this);
+		}
+		bHandOn = false;
+		return;
+	}
+	// the fist on it, as far as the arm goes (in the eyes' frame, the look's yaw), the fingers closing round the wheel's
+	// rim or pressing the button, a small turn of the wrist while it lasts
+	const FTransform Eyes(FRotator(0.f, PC.GetControlRotation().Yaw, 0.f), H->EyeLocation());
+	FVector Local = Eyes.InverseTransformPosition(HandAt);
+	if (Local.Size() > 62.f)
+	{
+		Local = Local.GetSafeNormal() * 62.f;
+	}
+	const float Twist = FMath::Sin(HandFor * 6.f) * 0.25f;
+	FHeroHoldPose P;
+	P.Pos = Local;
+	P.FingerDir = FVector(1.f, Twist, Local.Z < -25.f ? -0.7f : 0.f).GetSafeNormal();
+	P.PalmNormal = FVector(0.f, -0.3f, -1.f).GetSafeNormal();
+	P.Curl = 0.7f;
+	P.PitchFollow = 0.f;
+	P.BlendTime = 0.25f;
+	Reach->SetOverrideHold(P, this, EHeroHoldPriority::Offer);
+	bHandOn = true;
+}
+
 void ULyudEuropaSubsystem::Use()
 {
 	if (!Airlock || !Site || Climb.Num() > 0)
@@ -1454,6 +1496,8 @@ void ULyudEuropaSubsystem::Use()
 	if (Action == TEXT("open_sea"))
 	{
 		// the sea hatch gives only with the sea on both sides of it
+		// the hands on the handwheel (it turns, or it will not give)
+		HandTo(Airlock->Kit(FVector(0, 0, 10)), 1.1f);
 		if (S == ELyudAirlockState::Flooded)
 		{
 			Airlock->SetSeaLidOpen(true);
@@ -1492,6 +1536,7 @@ void ULyudEuropaSubsystem::Use()
 	else if (Action == TEXT("console"))
 	{
 		FString Why;
+		HandTo(Airlock->ScreenLocation(), 0.7f);
 		if (!Airlock->PressButton(Why))
 		{
 			Toast(this, *Why);
@@ -1499,6 +1544,7 @@ void ULyudEuropaSubsystem::Use()
 	}
 	else if (Action == TEXT("open_europa"))
 	{
+		HandTo(Site->Kit(FVector(0, 0, 10)), 1.1f);
 		if (S == ELyudAirlockState::Dry)
 		{
 			Site->Lid.bOpen = true;
