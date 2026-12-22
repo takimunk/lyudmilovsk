@@ -277,8 +277,10 @@ void ULyudHandOff::TickNpcGives(FGive& G, AHeroCharacter* Hero, float DeltaTime)
 	if (G.Phase == 0)
 	{
 		G.Waited += DeltaTime;
-		// (both their hands on a newspaper, a spade, a rod: no free hand to hold it out in; waits as for his hand)
-		if (Reach->IsBusy() || Hero->IsHandTaken() || (Npc && Npc->HandsFull()))
+		// (both their hands on a newspaper, a spade, a rod: no free hand to hold it out in; waits as for his hand; and while a
+		// screen is up, the diary opened at the counter: his reach for it ran under the page)
+		const ULyudInventoryUI* GiveUI = ULyudInventoryUI::Get(this);
+		if (Reach->IsBusy() || Hero->IsHandTaken() || (Npc && Npc->HandsFull()) || (GiveUI && GiveUI->IsOpen()))
 		{
 			if (G.Waited > LyudHandOffImpl::WaitFor)
 			{
@@ -323,6 +325,16 @@ void ULyudHandOff::TickNpcGives(FGive& G, AHeroCharacter* Hero, float DeltaTime)
 		}
 		if (G.T < LyudHandOffImpl::NpcHandOut)
 		{
+			return;
+		}
+		// a screen came up while their hand was out (Tab, a shop again): his hand does not go for it under the page; it waits
+		// as long as their hand stays out, then the hand-off is let go unshown (the thing is in the pocket already)
+		if (const ULyudInventoryUI* TakeUI = ULyudInventoryUI::Get(this); TakeUI && TakeUI->IsOpen())
+		{
+			if (G.T > LyudHandOffImpl::NpcHoldOut)
+			{
+				EndFront();
+			}
 			return;
 		}
 		TWeakObjectPtr<ULyudHandOff> Self = this;

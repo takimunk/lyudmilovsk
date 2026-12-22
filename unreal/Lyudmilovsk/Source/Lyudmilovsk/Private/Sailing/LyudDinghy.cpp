@@ -19,6 +19,7 @@
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
+#include "Photo/LyudPhoto.h"
 #include "Sea/LyudSea.h"
 #include "Sea/LyudSwim.h"
 #include "Templates/PimplPtr.h"
@@ -708,7 +709,10 @@ LyudSail::FControls ALyudDinghy::FImpl::HeroControls(ALyudDinghy& D, float Delta
 	}
 	// the sheet: W hauls in, S eases; the wheel a little at a time; the left button lets it fly while held
 	SheetWant -= float(In.Y) * 0.5f * DeltaTime;
-	if (bInput)
+	// (with the film camera at the eye the wheel is its focus ring and the left button its shutter: the sheet is not eased
+	// or let fly by them meanwhile)
+	const bool bMouse = bInput && !ULyudPhoto::IsUp(PC);
+	if (bMouse)
 	{
 		if (PC->WasInputKeyJustPressed(EKeys::MouseScrollUp))
 		{
@@ -720,7 +724,7 @@ LyudSail::FControls ALyudDinghy::FImpl::HeroControls(ALyudDinghy& D, float Delta
 		}
 	}
 	SheetWant = FMath::Clamp(SheetWant, 0.f, 1.f);
-	const bool bDump = bInput && (PC->IsInputKeyDown(EKeys::LeftMouseButton) || PC->IsInputKeyDown(EKeys::Gamepad_RightTrigger));
+	const bool bDump = bInput && ((bMouse && PC->IsInputKeyDown(EKeys::LeftMouseButton)) || PC->IsInputKeyDown(EKeys::Gamepad_RightTrigger));
 	// the body: E leans out to windward, Q comes in
 	if (bInput)
 	{
