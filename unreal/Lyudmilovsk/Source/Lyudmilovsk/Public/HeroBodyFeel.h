@@ -95,6 +95,8 @@ private:
 
 	/** Wet from the sea (1 just out of it) and the shiver it gives now (eased, 0..1); by a fire it dries sooner. */
 	float Wet = 0.f;
+	/** The calendar's seconds at the last drying step (-1: none yet): a jump of the clock dries him too. */
+	double WetClock = -1.0;
 	float ShiverNow = 0.f;
 	bool bByFire = false;
 

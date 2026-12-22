@@ -15,6 +15,7 @@
 #include "LyudInventory.h"
 #include "North/LyudCampfire.h"
 #include "Sea/LyudSwim.h"
+#include "Plants/GameCalendar.h"
 #include "Sky/LyudSky.h"
 #include "Sky/LyudSunGlare.h"
 #include "Smoking/SmokingKit.h"
@@ -518,7 +519,12 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 	}
 	bBreathingOut = bOut;
 
-	// wet from the sea, drying; shivering while wet in cold air or wind (an easing amount: it comes and goes over a second)
+	// wet from the sea, drying; shivering while wet in cold air or wind (an easing amount: it comes and goes over a second).
+	// It dries by the town's clock as well as the frame's: a sleep or an act's hours jump the clock in a few real seconds,
+	// and he woke from a night's sleep still wet and shivering
+	const double ClockNow = double(UGameCalendar::NowIn(World).GetTicks()) / double(ETimespan::TicksPerSecond);
+	const double ClockStep = WetClock >= 0.0 ? ClockNow - WetClock : 0.0;
+	WetClock = ClockNow;
 	if (bSwimming)
 	{
 		Wet = 1.f;
@@ -526,7 +532,8 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 	else
 	{
 		const float DryPerSecond = (bOutdoors ? 1.f : 3.f) * (AirC > 20.f ? 2.f : 1.f) * (bByFire ? 3.f : 1.f) / 120.f;
-		Wet = FMath::Max(0.f, Wet - Dt * DryPerSecond);
+		const float DrySeconds = FMath::Max(Dt, float(FMath::Clamp(ClockStep, 0.0, 4.0 * 3600.0)));
+		Wet = FMath::Max(0.f, Wet - DrySeconds * DryPerSecond);
 	}
 	const float Chill = FMath::Clamp((18.f - AirC) / 12.f + FMath::Max(WindMs - 4.f, 0.f) / 10.f, 0.f, 1.f) * (bOutdoors ? 1.f : 0.3f);
 	const float WantShiver = bSwimming || bByFire || bNoAir ? 0.f : FMath::Clamp(Wet * 1.4f, 0.f, 1.f) * Chill;
