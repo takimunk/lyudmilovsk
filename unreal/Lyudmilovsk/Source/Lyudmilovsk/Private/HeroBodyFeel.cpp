@@ -8,13 +8,20 @@
 #include "HeroAnimInstance.h"
 #include "HeroCharacter.h"
 #include "HeroReachComponent.h"
+#include "EngineUtils.h"
 #include "LyudInventory.h"
+#include "Sea/LyudSwim.h"
+#include "Sky/LyudSky.h"
+#include "Smoking/SmokingKit.h"
+#include "Weather/LyudWeather.h"
 
 namespace
 {
 	TAutoConsoleVariable<int32> CVarHeroFeel(TEXT("lyud.Hero.Feel"), 1,
 		TEXT("1: the hero's small bodily answers (the breath in the shoulders, the held hand's walk and swap dip; the cold breath, ")
 		TEXT("a shiver after a cold swim, a hand on a railing, against the sun, to a fire). 0: off."));
+	TAutoConsoleVariable<float> CVarHeroFeelAirC(TEXT("lyud.Hero.Feel.AirC"), -100.f,
+		TEXT("The air's temperature the hero's body feels, C (-100: the weather's). E.g. -10 to see the breath's mist."));
 	TAutoConsoleVariable<int32> CVarHeroFeelDebug(TEXT("lyud.Hero.Feel.Debug"), 0, TEXT("1: the hero's body feel on screen (FEEL line)."));
 }
 
@@ -38,6 +45,11 @@ TStatId UHeroBodyFeelSubsystem::GetStatId() const
 void UHeroBodyFeelSubsystem::Deinitialize()
 {
 	LetGo();
+	if (ALyudSmokeFx* Fx = Mist.Get())
+	{
+		Fx->Destroy();
+	}
+	Mist.Reset();
 	Super::Deinitialize();
 }
 
@@ -57,9 +69,64 @@ float UHeroBodyFeelSubsystem::MotionScale()
 	return MotionVar ? FMath::Clamp(MotionVar->GetFloat(), 0.f, 1.f) : 1.f;
 }
 
+void UHeroBodyFeelSubsystem::LookAtAir(UWorld* World)
+{
+	if (const ULyudWeatherSubsystem* Weather = ULyudWeatherSubsystem::Get(World))
+	{
+		const FLyudWeatherState Air = Weather->GetState();
+		AirC = Air.TempC;
+		WindMs = Air.WindSpeed;
+	}
+	const float Forced = CVarHeroFeelAirC.GetValueOnGameThread();
+	if (Forced > -99.f)
+	{
+		AirC = Forced;
+	}
+	if (!Sky.IsValid() && (SkyRetry -= 1.f) <= 0.f)
+	{
+		SkyRetry = 10.f;
+		TActorIterator<ALyudSky> It(World);
+		Sky = It ? *It : nullptr;
+	}
+	// under a roof (the sky's own roof trace), or no sky at all (a place of its own): no open air
+	bOutdoors = Sky.IsValid() && Sky->IsPlayerOutdoors();
+}
+
+void UHeroBodyFeelSubsystem::BreatheOut(AHeroCharacter* Hero, float Cold)
+{
+	ALyudSmokeFx* Fx = Mist.Get();
+	if (!Fx)
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Params.ObjectFlags |= RF_Transient;
+		Fx = GetWorld()->SpawnActor<ALyudSmokeFx>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+		Mist = Fx;
+		if (!Fx)
+		{
+			return;
+		}
+	}
+	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
+	const FRotator Look = PC ? PC->GetControlRotation() : Hero->GetActorRotation();
+	// out of the mouth, a little down from the look, carried along with him (he walks into it only as fast as it slows)
+	const FVector Dir = FRotator(FMath::Clamp(FRotator::NormalizeAxis(Look.Pitch), -60.f, 40.f) - 14.f, Look.Yaw, 0.f).Vector();
+	const FVector Mouth = Hero->EyeLocation() + FRotator(0.f, Look.Yaw, 0.f).Vector() * 7.f - FVector(0.f, 0.f, 8.f);
+	const FVector Carry = Hero->GetVelocity() * 0.7f;
+	const int32 N = FMath::RoundToInt(FMath::Lerp(3.f, 7.f, Cold) * FMath::Lerp(1.f, 1.4f, Exertion));
+	for (int32 I = 0; I < N; ++I)
+	{
+		const float K = (float)I / (float)FMath::Max(N - 1, 1);
+		const FVector V = Dir * FMath::Lerp(60.f, 18.f, K) * FMath::Lerp(1.f, 1.3f, Exertion) + FMath::VRand() * 8.f + Carry;
+		Fx->Emit(Mouth + Dir * (1.f + 2.f * K), V, FMath::Lerp(1.5f, 3.f, K), FMath::Lerp(16.f, 30.f, Cold) * FMath::Lerp(0.8f, 1.2f, K),
+			FMath::Lerp(0.06f, 0.15f, Cold) * FMath::Lerp(1.f, 0.6f, K), FMath::Lerp(1.1f, 1.8f, Cold), 3.f);
+	}
+}
+
 void UHeroBodyFeelSubsystem::LetGo()
 {
 	ReachFor.Reset();
+	bBreathingOut = false;
 	if (UHeroAnimInstance* Anim = HeroFor.IsValid() && HeroFor->GetMesh() ? Cast<UHeroAnimInstance>(HeroFor->GetMesh()->GetAnimInstance()) : nullptr)
 	{
 		Anim->Feel = FHeroBodyFeel();
@@ -113,6 +180,23 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 	SwapsSeen = Swaps;
 	SinceSwap = FMath::Min(SinceSwap + Dt, 100.f);
 
+	// the air, once a second; the breath's mist in the cold, at the start of each breath out (not under water, not indoors)
+	AirClock -= Dt;
+	if (AirClock <= 0.f)
+	{
+		AirClock = 1.f;
+		LookAtAir(World);
+	}
+	const ULyudSwimComponent* Swim = Hero->GetSwim();
+	const bool bSwimming = Swim && Swim->IsSwimming();
+	ColdNow = bOutdoors && !bSwimming ? 1.f - FMath::SmoothStep(-6.f, 7.f, AirC) : 0.f;
+	const bool bOut = BreathPhase >= 0.4f;
+	if (bOut && !bBreathingOut && ColdNow > 0.03f)
+	{
+		BreatheOut(Hero, ColdNow);
+	}
+	bBreathingOut = bOut;
+
 	FHeroBodyFeel& Feel = Anim->Feel;
 	Feel.Breath = 0.5f - 0.5f * FMath::Cos(Ph * 2.f * PI);
 	Feel.BreathDepth = 1.f + 1.6f * Exertion;
@@ -128,5 +212,6 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 
 FString UHeroBodyFeelSubsystem::GetDebugLine() const
 {
-	return FString::Printf(TEXT("FEEL breath %.2f (x%.2f) swap %.1fs"), BreathPhase, 1.f + 1.6f * Exertion, SinceSwap);
+	return FString::Printf(TEXT("FEEL breath %.2f (x%.2f) swap %.1fs | air %.1fC wind %.1f outdoors %d cold %.2f"), BreathPhase,
+		1.f + 1.6f * Exertion, SinceSwap, AirC, WindMs, bOutdoors ? 1 : 0, ColdNow);
 }
