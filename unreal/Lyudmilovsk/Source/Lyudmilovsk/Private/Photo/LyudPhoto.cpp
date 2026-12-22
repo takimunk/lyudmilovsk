@@ -882,6 +882,11 @@ void ULyudPhoto::Tick(float DeltaTime)
 		{
 			SetRaised(!bRaised);
 		}
+		else if (bRaised && LyudLeave::Pressed(PC))
+		{
+			// "leave" (Esc, gamepad B, Android Back: LyudLeave) lowers the camera from the eye, as it closes everything else
+			SetRaised(false);
+		}
 		// (not over a page that holds the keys: a letter, the allotment's or the kitchen's page)
 		if (!bRaised && Raise <= 0.f && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::P))
 		{

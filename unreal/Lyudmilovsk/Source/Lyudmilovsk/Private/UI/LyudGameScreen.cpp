@@ -862,7 +862,9 @@ void ULyudGameScreen::UpdateWear(float DeltaTime)
 	// the frame before counts too, as the hand may already be empty by the time this runs)
 	const bool bHandRmb = ULyudSmoking::HasHand(this) || ULyudFishing::HasHand(this) || ULyudKiteFlying::HasHand(this);
 	const bool bRmb = PC->IsInputKeyDown(EKeys::RightMouseButton);
-	bRmbTaken = bRmb && (bRmbTaken || bHandRmb || bHadHandRmb);
+	// "leave" (Esc, gamepad B, Android Back: LyudLeave) lowers held binoculars like everything else it closes; they stay down
+	// until the button is let go and pressed again
+	bRmbTaken = bRmb && (bRmbTaken || bHandRmb || bHadHandRmb || (Binoculars > 0.f && !Viewer.IsValid() && LyudLeave::Pressed(PC)));
 	bHadHandRmb = bHandRmb;
 	// (nor under a page or a scripted move that holds the walk without holding the screen: a city book read standing, a talk, a climb)
 	// (and not with the hands on a bicycle's bars, a ladder's rungs or in the water: they hold the binoculars up; seated on a
