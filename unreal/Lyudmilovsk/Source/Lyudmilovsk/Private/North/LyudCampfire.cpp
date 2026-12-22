@@ -303,6 +303,16 @@ void ALyudCampfire::SetForced(int32 Mode)
 	ScheduleTimer = 0.f;
 }
 
+void ALyudCampfire::OnGameLoaded_Implementation()
+{
+	// the hero's choice came back with the schedule it was made under (the clock came back with them): the fire at its level
+	// at once, the next schedule check two seconds on (a restored bScheduled equal to the schedule now keeps the choice)
+	ScheduleTimer = 2.f;
+	bLit = Forced >= 0 ? Forced == 1 : (bHeroChose ? bHeroLit : bScheduled);
+	Burn = bLit ? 1.f : 0.f;
+	bTendSound = false;
+}
+
 void ALyudCampfire::SetAwake(bool bInAwake, bool bInNear)
 {
 	const bool bWasAwake = bAwake;
