@@ -166,7 +166,8 @@ private:
 	 * groups heard in the first seconds (the club, the diary, the far sounds, the animals, the cable car) at once and first,
 	 * the rest of the town's after them, and a group of a place or a pastime the player may never reach (the yacht school,
 	 * the ship, Europa, winter play...) by the first Pick that asks for one of its pools (the whole group then follows).
-	 * A one-shot of a pool still loading plays nothing; a loop's first start waits for its own pool (RequirePool).
+	 * A one-shot of a town pool still loading plays nothing; a lazy pool's first take and a loop's first start wait for
+	 * their own pool (RequirePool).
 	 */
 	struct FPool
 	{
@@ -210,7 +211,6 @@ private:
 	void FinishCues();
 	void FinishUISounds();
 
-	UPROPERTY(Transient) TObjectPtr<AActor> Holder;
 	UPROPERTY(Transient) TObjectPtr<AActor> Holder;
 	UPROPERTY(Transient) TObjectPtr<ULyudAmbienceSynth> Bed;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> MusicA;
