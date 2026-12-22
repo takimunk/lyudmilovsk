@@ -852,8 +852,8 @@
   },
   {
    "pos": [
-    1.478,
-    3.11,
+    1.184,
+    3.07,
     5.49
    ],
    "lumens": 180,
@@ -890,7 +890,7 @@
     6.35
    ],
    "lumens": 700,
-   "colour": "#FFD2A0",
+   "colour": "#FFC890",
    "kind": "public",
    "radius": 7.5
   },
@@ -923,7 +923,7 @@
     6.35
    ],
    "lumens": 700,
-   "colour": "#FFD2A0",
+   "colour": "#FFC890",
    "kind": "public",
    "radius": 7.5
   },
@@ -956,7 +956,7 @@
     6.35
    ],
    "lumens": 700,
-   "colour": "#FFD2A0",
+   "colour": "#FFC890",
    "kind": "public",
    "radius": 7.5
   },
@@ -1091,6 +1091,17 @@
    "colour": "#FFD2A0",
    "kind": "lobby",
    "radius": 5.0
+  },
+  {
+   "pos": [
+    0.0,
+    13.0,
+    7.6
+   ],
+   "lumens": 900,
+   "colour": "#FFD8A8",
+   "kind": "public",
+   "radius": 7.5
   }
  ],
  "things": [
@@ -3629,6 +3640,29 @@
    ]
   },
   {
+   "id": "guests_things",
+   "when": {
+    "hours": [
+     10.0,
+     20.0
+    ],
+    "open": true
+   },
+   "tris": 272,
+   "bounds": [
+    [
+     -8.943,
+     6.549,
+     4.3
+    ],
+    [
+     7.673,
+     15.787,
+     5.262
+    ]
+   ]
+  },
+  {
    "id": "towel_summer",
    "when": {
     "weather": [
@@ -3658,8 +3692,8 @@
  ],
  "tris": {
   "shell": 3072,
-  "detail": 18750,
+  "detail": 21268,
   "windows": 296,
-  "dress": 17632
+  "dress": 17904
  }
 }
