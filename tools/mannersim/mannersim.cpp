@@ -4,6 +4,7 @@
 //   tools/mannersim/run.sh day        the mild day hour by hour
 //   tools/mannersim/run.sh who [key]  personas
 //   tools/mannersim/run.sh friends    the friends among the residents only (docs/friends.md)
+//   tools/mannersim/run.sh alive      what a watcher sees them do: repeats, synchrony, reactions (alive.h, docs/audits/people-alive/manners.md)
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/People/PeopleManners.h"
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/People/Friends.h"
 
@@ -477,7 +478,7 @@ static void Outings(bool bPrint)
 	W.Resettle();
 	std::map<std::string, int> Size, Best, Now;
 	std::map<std::string, int> ByAct, Half, Lead;
-	long WayMinutes = 0, WayNear = 0, HomeMinutes = 0, HomeNear = 0, KidHome = 0, KidHomeWith = 0, KidOut = 0, KidOutWith = 0, Breaths = 0, OldWalk = 0;
+	long WayMinutes = 0, WayNear = 0, HomeMinutes = 0, HomeNear = 0, KidHome = 0, KidHomeAll = 0, KidHomeWith = 0, KidOut = 0, KidOutWith = 0, Breaths = 0, OldWalk = 0;
 	long WalkPairs = 0, WalkNear = 0, PlayMinutes = 0, MindedMinutes = 0, MindAlone = 0, MindMinutes = 0;
 	for (const FPerson& P : W.People)
 	{
@@ -604,14 +605,22 @@ static void Outings(bool bPrint)
 			{
 				continue;
 			}
-			bool bBeside = false;
+			// (only a child somebody stood by: on a Saturday morning with their people at work a child plays in the yard and
+			// goes home alone, and that is no grown-up failing to walk them)
+			bool bBeside = false, bMinded = false;
 			for (const int R : W.Places[(size_t)P.Home].Residents)
 			{
 				const FPerson& Q = W.People[(size_t)R];
-				bBeside |= Q.Age >= 18 && Q.Household == P.Household && Q.State == EState::Going && Q.Place == P.Place && (Q.Pos - P.Pos).Len2D() < 12.f;
+				if (Q.Age < 18 || Q.Household != P.Household || R == P.Id)
+				{
+					continue;
+				}
+				bBeside |= Q.State == EState::Going && Q.Place == P.Place && (Q.Pos - P.Pos).Len2D() < 12.f;
+				bMinded |= (Q.State == EState::Doing && Q.Activity == W.MindAct) || (Q.PrevActivity == W.MindAct && Q.State == EState::Going && Q.Place == P.Home);
 			}
-			KidHome++;
-			KidHomeWith += bBeside ? 1 : 0;
+			KidHomeAll++;
+			KidHome += bMinded ? 1 : 0;
+			KidHomeWith += bMinded && bBeside ? 1 : 0;
 		}
 		// home from the outing ("home with theirs", and whoever got up first): on foot out of doors, with one of theirs beside
 		for (const FPerson& P : W.People)
@@ -691,7 +700,8 @@ static void Outings(bool bPrint)
 		HomeNear, HomeMinutes);
 	CHECK(Breaths > 10 && Breaths * 8 < OldWalk, "the old stop for breath on a long way, and not for long (%ld of %ld person-minutes of their walking)", Breaths, OldWalk);
 	CHECK(KidOut > 100 && KidOutWith * 10 > KidOut, "a grown-up goes out with the child who goes out to play (%ld of %ld child-minutes on the way there)", KidOutWith, KidOut);
-	CHECK(KidHome > 100 && KidHomeWith * 10 > KidHome * 3, "the grown-up who stood by walks the child home from play (%ld of %ld child-minutes on the way home)", KidHomeWith, KidHome);
+	CHECK(KidHome > 50 && KidHomeWith * 10 > KidHome * 6, "the grown-up who stood by walks the child home from play (%ld of %ld child-minutes on the way home of a child somebody "
+		"stood by; %ld of all children)", KidHomeWith, KidHome, KidHomeAll);
 }
 
 static void Personas()
@@ -1575,9 +1585,17 @@ static void FairFireworks()
 		"far more than the odd glance at the sky in the half hour before it (%.1f%%)", 100.0 * BeforeUp / std::max(1.0, Before));
 }
 
+#include "alive.h"
+
 int main(int Argc, char** Argv)
 {
 	const std::string Mode = Argc > 1 ? Argv[1] : "test";
+	if (Mode == "alive")
+	{
+		LyudAlive::Run();
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return Failures ? 1 : 0;
+	}
 	if (Mode == "friends")
 	{
 		Friends();

@@ -179,6 +179,7 @@ namespace LyudSailKit
 		}
 		ANpcBody::ReleaseModel(Boat, Model);      // the body holds it now
 		Body->Tags.Add(TEXT("Sailing"));
+		Life->MarkBorrowedLook(Body, InOutId, Model);     // (a member in a look of one of the story's people: a lookalike to lyud.People.Unique)
 		// a boat's crew is seen from afar more than from near: posed less often with the distance
 		Body->Mesh->bEnableUpdateRateOptimizations = true;
 		Body->Mesh->bAffectDistanceFieldLighting = false;

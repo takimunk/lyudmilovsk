@@ -353,6 +353,11 @@ namespace LyudPeople
 			D.Has = J["has"].S();
 			D.bLead = J["lead"].F() > 0.f;
 			D.Trait = J["trait"].S();
+			if (!D.Trait.empty() && D.Trait[0] == '-')
+			{
+				D.Trait.erase(0, 1);
+				D.bTraitLess = true;
+			}
 			D.Weight = J["weight"].F(1.f);
 			if (J["seconds"].Size() == 2)
 			{
@@ -367,6 +372,8 @@ namespace LyudPeople
 				Warnings.push_back(Id + ": no poses");
 				continue;
 			}
+			D.bGeneric = D.Doing.empty() && D.At.empty() && D.Chore.empty() && D.Gather < 0
+				&& D.Going.empty() && D.After.empty() && !D.bSkyShow && !D.bWaiting && !D.bLead && D.Has.empty() && !D.bForce && !D.bReactOnly;
 			Defs.push_back(std::move(D));
 		}
 		if (Defs.empty())
@@ -828,7 +835,8 @@ namespace LyudPeople
 		{
 			return 0.f;
 		}
-		const bool bWet = bOut && Now.Rain > 0.2f;
+		// (where it is wet enough to mind is a little different for each: a rain coming on isn't felt by all at once)
+		const bool bWet = bOut && Now.Rain > 0.12f + 0.16f * (float)((uint32_t)(P.Id * 2654435761u) >> 24) / 255.f;
 		if ((D.Rain == 1 && !bWet) || (D.Rain == 0 && bWet))
 		{
 			return 0.f;
@@ -926,7 +934,8 @@ namespace LyudPeople
 		float Wt = D.Weight;
 		if (!D.Trait.empty())
 		{
-			Wt *= 0.4f + 1.2f * PersonaTrait(Who, D.Trait);
+			const float Tr = PersonaTrait(Who, D.Trait);
+			Wt *= 0.4f + 1.2f * (D.bTraitLess ? 1.f - Tr : Tr);
 		}
 		if (D.bSkyShow)
 		{
@@ -944,6 +953,63 @@ namespace LyudPeople
 		S.Cur = EManner::None;
 		S.Def = -1;
 		S.bReact = false;
+		S.EndAt = -1.f;
+	}
+
+	int FManners::MarkCell(float X, float Y)
+	{
+		const int CX = (int)std::floor(X * 0.125f), CY = (int)std::floor(Y * 0.125f);
+		return (int)((((uint32_t)CX * 73856093u) ^ ((uint32_t)CY * 19349663u)) % (uint32_t)MarkCells);
+	}
+
+	void FManners::Mark(const FMannerState& S, EManner M, float Clock)
+	{
+		FMark* Cell = Marks[MarkCell(S.X, S.Y)];
+		int Oldest = 0;
+		for (int I = 1; I < MarkSlots; I++)
+		{
+			Oldest = Cell[I].T < Cell[Oldest].T ? I : Oldest;
+		}
+		Cell[Oldest].T = Clock;
+		Cell[Oldest].Manner = (uint8_t)M;
+	}
+
+	int FManners::MarkedNear(const FMannerState& S, EManner M, float Clock, float Within) const
+	{
+		int N = 0;
+		// its own 8 m cell and the eight round it (a bucket shared with a far cell now and then only makes a pick shyer)
+		for (int DX = -1; DX <= 1; DX++)
+		{
+			for (int DY = -1; DY <= 1; DY++)
+			{
+				const FMark* Cell = Marks[MarkCell(S.X + 8.f * (float)DX, S.Y + 8.f * (float)DY)];
+				for (int I = 0; I < MarkSlots; I++)
+				{
+					N += Cell[I].Manner == (uint8_t)M && Clock - Cell[I].T < Within ? 1 : 0;
+				}
+			}
+		}
+		return N;
+	}
+
+	int FManners::HeroLookers(float Clock) const
+	{
+		int N = 0;
+		for (const float U : HeroLooks)
+		{
+			N += U > Clock ? 1 : 0;
+		}
+		return N;
+	}
+
+	void FManners::BeginRow(FMannerState& S, int Def, float Clock, float Until)
+	{
+		S.Cur = Defs[Def].Manner;
+		S.Def = Def;
+		S.Start = Clock;
+		S.Until = Until;
+		S.EndAt = -1.f;
+		Mark(S, S.Cur, Clock);
 	}
 
 	void FManners::Pick(const FWorld& W, const FPerson& P, FMannerState& S, const FMannerNow& Now)
@@ -953,6 +1019,8 @@ namespace LyudPeople
 		CandW.clear();
 		// the calm do nothing in particular more of the time
 		float Sum = IdleWeight * (1.3f - 0.6f * Who.Nerve);
+		const uint8_t Latest = S.Ring[S.RingAt], Older1 = S.Ring[(S.RingAt + 1) % 3], Older2 = S.Ring[(S.RingAt + 2) % 3];
+		float GenericRaw = 0.f, GenericNow = 0.f;
 		for (int I = 0; I < (int)Defs.size(); I++)
 		{
 			const FMannerDef& D = Defs[I];
@@ -960,12 +1028,35 @@ namespace LyudPeople
 			{
 				continue;
 			}
-			const float Wt = Fits(W, P, Who, S, D, Now);
+			float Wt = Fits(W, P, Who, S, D, Now);
+			if (Wt > 0.f && D.bGeneric)
+			{
+				// a fidget goes round: hardly the last one again, the two before it less likely; and not the one the people
+				// beside them have just begun (nobody in a crowd folds their arms on cue)
+				GenericRaw += Wt;
+				const uint8_t Mn = (uint8_t)D.Manner;
+				Wt *= Mn == Latest ? 0.08f : (Mn == Older1 || Mn == Older2 ? 0.4f : 1.f);
+				Wt *= MarkedNear(S, D.Manner, Now.Clock, 12.f) > 0 ? (MarkedNear(S, D.Manner, Now.Clock, 2.f) > 0 ? 0.05f : 0.2f) : 1.f;
+				GenericNow += Wt;
+			}
 			if (Wt > 0.f)
 			{
 				Cand.push_back(I);
 				CandW.push_back(Wt);
 				Sum += Wt;
+			}
+		}
+		if (GenericNow > 0.f && GenericNow < GenericRaw)
+		{
+			// (what the round takes from one fidget goes to the others, not to standing idle: as busy as before, only varied)
+			const float More = std::min(2.5f, GenericRaw / GenericNow);
+			for (size_t I = 0; I < Cand.size(); I++)
+			{
+				if (Defs[Cand[I]].bGeneric)
+				{
+					Sum += CandW[I] * (More - 1.f);
+					CandW[I] *= More;
+				}
 			}
 		}
 		float R = Rand(S.Rng) * Sum;
@@ -975,17 +1066,26 @@ namespace LyudPeople
 			if (R <= 0.f)
 			{
 				const FMannerDef& D = Defs[Cand[I]];
-				S.Cur = D.Manner;
-				S.Def = Cand[I];
-				S.Start = Now.Clock;
-				S.Until = Now.Clock + D.SecMin + (D.SecMax - D.SecMin) * Rand(S.Rng);
+				float Len = D.SecMin + (D.SecMax - D.SecMin) * Rand(S.Rng);
+				if (D.bGeneric)
+				{
+					// the persona's tempo: the calm hold a fidget longer, the nervous drop it sooner
+					Len *= 1.25f - 0.5f * Who.Nerve;
+					S.RingAt = (uint8_t)((S.RingAt + 1) % 3);
+					S.Ring[S.RingAt] = (uint8_t)D.Manner;
+				}
+				BeginRow(S, Cand[I], Now.Clock, Now.Clock + Len);
 				return;
 			}
 		}
 		S.Cur = EManner::None;
 		S.Def = -1;
 		S.Start = Now.Clock;
-		S.Until = Now.Clock + 5.f + 9.f * Rand(S.Rng);
+		// nothing in particular for a while: longer for the calm, a short breath for the fidgety; at work the work sets the
+		// pace (a cashier's hands keep going whoever they are)
+		const bool bAtWork = P.State == EState::Doing && P.Activity >= 0 && P.Activity < (int)W.Activities.size()
+			&& !W.Activities[(size_t)P.Activity].bFree;
+		S.Until = Now.Clock + (bAtWork ? 5.f + 9.f * Rand(S.Rng) : (4.f + 9.f * Rand(S.Rng)) * (1.45f - 0.9f * Who.Nerve));
 	}
 
 	void FManners::Update(const FWorld& W, int Person, const FMannerNow& Now)
@@ -996,6 +1096,8 @@ namespace LyudPeople
 		}
 		FMannerState& S = States[Person];
 		const FPerson& P = W.People[Person];
+		S.X = P.Pos.X;
+		S.Y = P.Pos.Y;
 		if (Forced != EManner::Num)
 		{
 			if (S.Cur != Forced)
@@ -1041,19 +1143,53 @@ namespace LyudPeople
 					Must = I;
 				}
 			}
-			if (Must >= 0)
+			if (Must >= 0 && S.Def != Must && Defs[Must].Rain == 1 && S.MustDef != Must)
+			{
+				// the weather's rows (an umbrella, an arm over the head, arms round themselves) are taken up each at their own
+				// beat, not by the whole street in the one second the rain began: the prepared get the umbrella up sooner, the
+				// jumpy throw an arm up sooner
+				S.MustDef = Must;
+				S.MustAt = Now.Clock + 0.3f + Rand(S.Rng) * (1.5f + 4.f * (1.f - 0.5f * (Who.Tidy + Who.Nerve)));
+				S.MustWaits = 0;
+			}
+			if (Must >= 0 && S.Def != Must && Defs[Must].Rain == 1 && S.MustDef == Must && Now.Clock >= S.MustAt && S.MustWaits < 3
+				&& MarkedNear(S, Defs[Must].Manner, Now.Clock, 1.f) >= 2)
+			{
+				// two round them have just put theirs up: a moment later, not on cue
+				S.MustAt = Now.Clock + 0.4f + 0.9f * Rand(S.Rng);
+				S.MustWaits++;
+			}
+			if (Must >= 0 && (S.Def == Must || Defs[Must].Rain != 1 || Now.Clock >= S.MustAt))
 			{
 				if (S.Def != Must)
 				{
 					End(S, Now.Clock);
-					S.Cur = Defs[Must].Manner;
-					S.Def = Must;
-					S.Start = Now.Clock;
+					BeginRow(S, Must, Now.Clock, Now.Clock + 2.f);
 				}
+				S.MustDef = -1;
+				S.EndAt = -1.f;
 				S.Until = Now.Clock + 2.f;
 				return;
 			}
-			if (Cur && (Cur->bForce || Fits(W, P, Who, S, *Cur, Now) <= 0.f))
+			if (Must < 0)
+			{
+				S.MustDef = -1;
+			}
+			if (Cur && Cur->bForce && Cur->Rain == 1 && Fits(W, P, Who, S, *Cur, Now) <= 0.f && S.EndAt < 0.f)
+			{
+				// and put away a few seconds after it stops, each in their own time (a look up, a hand held out first)
+				S.EndAt = Now.Clock + 0.6f + Rand(S.Rng) * (1.5f + 3.f * (1.f - Who.Nerve));
+				S.Until = S.EndAt + 1.f;
+			}
+			if (Cur && Cur->bForce && Cur->Rain == 1 && S.EndAt >= 0.f)
+			{
+				if (Now.Clock >= S.EndAt)
+				{
+					End(S, Now.Clock);
+					S.Until = Now.Clock + 1.f + 4.f * Rand(S.Rng);
+				}
+			}
+			else if (Cur && (Cur->bForce || Fits(W, P, Who, S, *Cur, Now) <= 0.f))
 			{
 				End(S, Now.Clock);
 				S.Until = Now.Clock + 1.f + 4.f * Rand(S.Rng);
@@ -1067,7 +1203,7 @@ namespace LyudPeople
 				S.Until = Now.Clock;
 			}
 		}
-		if (Now.Clock >= S.Until)
+		if (Now.Clock >= S.Until && S.EndAt < 0.f)
 		{
 			End(S, Now.Clock);
 			if (Mannered(P))
@@ -1093,6 +1229,8 @@ namespace LyudPeople
 		S.LookAt = -2;
 		S.bTurn = false;
 		S.NearSince = -1.f;
+		S.HeroLookAt = -1.f;
+		S.MustDef = -1;
 	}
 
 	bool FManners::React(int Person, EManner M, float Clock, float Seconds, bool bEvenBusy)
@@ -1112,6 +1250,7 @@ namespace LyudPeople
 		S.bReact = true;
 		S.Start = Clock;
 		S.Until = Clock + Seconds;
+		Mark(S, M, Clock);
 		return true;
 	}
 
@@ -1157,6 +1296,7 @@ namespace LyudPeople
 		if (!Hero.bThere || !bAwake || std::fabs(To.Z) > 2.5f || D > 14.f)
 		{
 			S.NearSince = -1.f;
+			S.HeroLookAt = -1.f;
 			if (S.LookAt == -1 && (!Hero.bThere || !bAwake))
 			{
 				S.LookAt = -2;
@@ -1183,17 +1323,45 @@ namespace LyudPeople
 			Range = std::max(Range, 12.f);
 		}
 		const bool bSees = D < Range && (bFront || D < 2.2f || (bRun && D < 7.f));
-		if (bSees && S.LookAt != -1 && Now.Clock >= S.LookCool && S.Cur != EManner::Doze)
+		if (!bSees || S.Cur == EManner::Doze)
 		{
-			// called a few times a second: the curious look up soon, the others may let him pass
-			const float Chance = (0.12f + 0.3f * Who.Curiosity + (bRun || bKid || (Hero.bLamp && bNight) ? 0.35f : 0.f)) * Busy;
-			if (Rand(S.Rng) < Chance)
+			// out of sight again before the look came: it lapses
+			S.HeroLookAt = -1.f;
+		}
+		else if (S.LookAt != -1 && Now.Clock >= S.LookCool)
+		{
+			if (S.HeroLookAt < 0.f && Now.Clock >= S.HeroLookNo)
 			{
+				// whether they look at all: the curious mostly, the busy less, and the more of those about already look at him,
+				// the fewer more do (a group doesn't turn as one); a run, a child, a lamp in the dark draw most eyes
+				const bool bLoud = bRun || bKid || (Hero.bLamp && bNight);
+				const float Want = (0.3f + 0.5f * Who.Curiosity + (bLoud ? 0.35f : 0.f)) * Busy / (1.f + 0.3f * (float)HeroLookers(Now.Clock));
+				if (Rand(S.Rng) < Want)
+				{
+					// and when: a beat that grows with the distance and with the calm, a little longer over a book; his footsteps
+					// running are heard at once
+					float Beat = 0.25f + 0.06f * D + Rand(S.Rng) * (1.f + 2.f * (1.f - Who.Curiosity)) + (Busy < 1.f ? 0.8f : 0.f);
+					S.HeroLookAt = Now.Clock + Beat * (bRun ? 0.6f : 1.f);
+				}
+				else
+				{
+					S.HeroLookNo = Now.Clock + 6.f + 8.f * Rand(S.Rng);
+				}
+			}
+			if (S.HeroLookAt >= 0.f && Now.Clock >= S.HeroLookAt)
+			{
+				S.HeroLookAt = -1.f;
 				S.LookAt = -1;
 				S.LookUntil = Now.Clock + (1.5f + 3.5f * Who.Curiosity) * (bKid ? 1.8f : 1.f) * (bRun ? 1.4f : 1.f);
 				S.LookCool = S.LookUntil + 5.f + 14.f * (1.f - Who.Curiosity);
 				// children turn round to watch; anybody turns to somebody running up to them
 				S.bTurn = (bKid || (bRun && D < 6.f)) && (P.Pose == EPose::Stand || P.Pose == EPose::Look);
+				int Soonest = 0;
+				for (int I = 1; I < 8; I++)
+				{
+					Soonest = HeroLooks[I] < HeroLooks[Soonest] ? I : Soonest;
+				}
+				HeroLooks[Soonest] = S.LookUntil;
 			}
 		}
 		// things worth a word
@@ -1221,16 +1389,37 @@ namespace LyudPeople
 		}
 		else if (Hero.bCrouch && !Hero.bBike && bComing && Speed > 0.2f && Speed < 2.4f && D < 2.4f && Off > 100.f && !IsSeated(P.Pose))
 		{
-			// creeping up behind their back: they feel it, start and turn round
+			// creeping up behind their back: they feel it, start and turn round (the jumpy with a start: shoulders up, arms in)
 			S.Event = ENoticeEvent::HeroSneaks;
 			S.EventCool = Now.Clock + 90.f;
 			S.bTurn = P.Pose == EPose::Stand || P.Pose == EPose::Look;
+			if (Who.Nerve > 0.55f)
+			{
+				React(Person, EManner::HugSelf, Now.Clock + 0.1f, 1.2f + 0.8f * Rand(S.Rng));
+			}
 		}
 		else if (S.NearSince >= 0.f && Now.Clock - S.NearSince > 3.5f + 3.f * Who.Warmth)
 		{
 			S.Event = ENoticeEvent::HeroTooClose;
 			S.EventCool = Now.Clock + 60.f;
 			S.NearSince = -1.f;
+			// how they take it: the nervous step back (BackOffUntil: the life gives them a step) and fold their arms or hug
+			// themselves, the reserved fold their arms, the warm and easy nod at him; the curious keep looking
+			const float Beat = 0.2f + 0.5f * Rand(S.Rng);
+			if (Who.Nerve > 0.6f)
+			{
+				S.BackOffUntil = Now.Clock + 1.2f + 0.6f * Rand(S.Rng);
+				React(Person, Rand(S.Rng) < 0.6f ? EManner::FoldArms : EManner::HugSelf, Now.Clock + Beat, 3.f + 3.f * Rand(S.Rng));
+			}
+			else if (Who.Warmth < 0.3f && Who.Nerve > 0.45f)
+			{
+				React(Person, EManner::FoldArms, Now.Clock + Beat, 3.f + 3.f * Rand(S.Rng));
+			}
+			else if (Who.Warmth > 0.68f && Who.Nerve < 0.45f)
+			{
+				React(Person, EManner::Nod, Now.Clock + Beat, 1.6f);
+			}
+			S.LookUntil = std::max(S.LookUntil, Now.Clock + 2.f + 4.f * Who.Curiosity);
 		}
 		else if (Hero.bLamp && bNight && D < 4.f && Off < 50.f && !bRun)
 		{
@@ -1254,6 +1443,7 @@ namespace LyudPeople
 		{
 			S.LookAt = -1;
 			S.LookUntil = std::max(S.LookUntil, Now.Clock + 3.f);
+			S.HeroLookAt = -1.f;
 		}
 	}
 
@@ -1293,6 +1483,13 @@ namespace LyudPeople
 				{
 					continue;
 				}
+				// walking along together (beside the one they follow, the household out as one): nobody greets their own company
+				const bool bTogether = PA.WalkWith == B || PB.WalkWith == A || (PA.WalkWith >= 0 && PA.WalkWith == PB.WalkWith)
+					|| (PB.Pose == EPose::Walk && !PA.Household.empty() && PA.Household == PB.Household && D < 3.5f);
+				if (bTogether)
+				{
+					continue;
+				}
 				FMannerState& SB = States[B];
 				// a glance at whoever comes the other way
 				if (bFacing && SA.LookAt == -2 && Now.Clock >= SA.LookCool)
@@ -1312,26 +1509,38 @@ namespace LyudPeople
 				{
 					continue;
 				}
-				const EManner Mine = Personas[A].Warmth > 0.5f && !bNeighbour ? EManner::Wave : EManner::Nod;
-				if (React(A, Mine, Now.Clock, Mine == EManner::Wave ? 2.4f : 1.6f))
+				// the reserved let a neighbour go by now and then (a friend is always greeted)
+				if (bNeighbour && Rand(SA.Rng) > 0.45f + 0.6f * Personas[A].Warmth)
 				{
+					SA.Last[(int)EManner::Nod] = Now.Clock;
+					continue;
+				}
+				const EManner Mine = Personas[A].Warmth > 0.5f && !bNeighbour ? EManner::Wave : EManner::Nod;
+				// others right there have just greeted or answered (their company, the same passer-by): theirs comes a beat
+				// after each of those, not in chorus
+				const int Before = std::min(3, MarkedNear(SA, EManner::Nod, Now.Clock, 2.f) + MarkedNear(SA, EManner::Wave, Now.Clock, 2.f));
+				const float Lag = (float)Before * (0.5f + 0.9f * Rand(SA.Rng));
+				if (React(A, Mine, Now.Clock + Lag, Mine == EManner::Wave ? 2.4f : 1.6f))
+				{
+					Greetings++;
+					// the one greeted is looked at (over the shoulder on leaving)
+					SA.LookAt = B;
+					SA.LookUntil = Now.Clock + (bFacing ? 2.f : 1.6f);
+					SA.LookCool = SA.LookUntil + 4.f;
 					if (!bFacing)
 					{
-						// over the shoulder
-						SA.LookAt = B;
-						SA.LookUntil = Now.Clock + 1.6f;
-						SA.LookCool = SA.LookUntil + 4.f;
 						Goodbyes++;
 					}
 					// the answer: only from somebody awake whose hands are free, who can see them (the head turns 70 degrees at
-					// most; standing, they turn round to them), a beat after the greeting, not in the same frame
+					// most; standing, they turn round to them), a beat after the greeting (the reserved a little later), not
+					// in the same frame; a glance at somebody else gives way to it
 					// (from SailRig on: the sail's clips, then a musician's beat and a vendor's mug: all at work)
 					const FMannerDef* DefB = DefOf(SB);
 					const bool bBusyB = SB.Cur == EManner::Doze || SB.Cur == EManner::Piano || SB.Cur == EManner::Dominoes
 						|| SB.Cur == EManner::SkipStone || SB.Cur == EManner::Weed || SB.Cur >= EManner::SailRig || (DefB && DefB->bForce);
 					const float OffB = OffFacing(PB, PA.Pos);
 					const bool bCanTurnB = PB.Pose == EPose::Stand || PB.Pose == EPose::Look;
-					if (SB.LookAt == -2 && SB.Cur != EManner::Doze && (OffB <= 70.f || bCanTurnB))
+					if (SB.LookAt != -1 && SB.Cur != EManner::Doze && (OffB <= 70.f || bCanTurnB))
 					{
 						SB.LookAt = A;
 						SB.LookUntil = Now.Clock + 2.5f;
@@ -1342,8 +1551,10 @@ namespace LyudPeople
 						&& PB.Pose != EPose::Work)
 					{
 						const EManner Theirs = Personas[B].Warmth > 0.5f && !bNeighbour ? EManner::Wave : EManner::Nod;
-						const float Beat = 0.35f + 0.5f * Rand(SB.Rng);
-						React(B, Theirs, Now.Clock + Beat, Theirs == EManner::Wave ? 2.6f : 1.8f);
+						// (and after any other greeting round them but this one)
+						const int BeforeB = std::min(3, std::max(0, MarkedNear(SB, EManner::Nod, Now.Clock + Lag, 2.f) + MarkedNear(SB, EManner::Wave, Now.Clock + Lag, 2.f) - 1));
+						const float Beat = 0.35f + 0.5f * Rand(SB.Rng) + 0.4f * (1.f - Personas[B].Warmth) + (float)BeforeB * (0.5f + 0.9f * Rand(SB.Rng));
+						Answers += React(B, Theirs, Now.Clock + Lag + Beat, Theirs == EManner::Wave ? 2.6f : 1.8f) ? 1 : 0;
 					}
 				}
 				else

@@ -63,6 +63,11 @@ namespace LyudPassengerImpl
 		{
 			ANpcBody::ReleaseModel(Ctx, ModelName);      // the body holds it now
 			Body->Tags.Add(TEXT("NoTalk"));
+			// (the conductor wears a look of one of the story's people: a lookalike to lyud.People.Unique, not them)
+			if (const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(World))
+			{
+				Life->MarkBorrowedLook(Body, -1, ModelName);
+			}
 		}
 		return Body;
 	}

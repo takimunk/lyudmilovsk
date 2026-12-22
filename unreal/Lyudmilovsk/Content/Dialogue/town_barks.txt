@@ -2917,6 +2917,8 @@ talk = town.mind_talk3.1 | town.mind_talk3.2
 
 # At the counter: a customer on their feet and whoever serves them (LyudBarks::AtCounter: the same shop, market
 # stall or kiosk, within 4 m). A is the customer unless the set says doing = work first.
+# The dumpling bars on the promenade: the guests eat standing at the tables by the counter (eat_standing,
+# tools/town/town_activities.py dumpling_tables), and whoever serves them is a few steps away.
 
 [counter]
 doing = shop shop_town
@@ -2993,6 +2995,16 @@ age = teen adult elder
 weight = 4
 talk = town.counter_evening1.1 | town.counter_evening1.2
 talk = town.counter_evening2.1 | town.counter_evening2.2
+
+[counter_dumpling]
+doing = eat_standing
+doing2 = work
+age = teen adult elder
+weight = 4
+talk = town.counter_dumpling1.1 | town.counter_dumpling1.2
+talk = town.counter_dumpling2.1 | town.counter_dumpling2.2
+talk = town.counter_dumpling3.1 | town.counter_dumpling3.2 | town.counter_dumpling3.3 | town.counter_dumpling3.4
+talk = town.counter_dumpling4.1 | town.counter_dumpling4.2
 
 # Who they are in manner (docs/town_manners.md personas; temper = warm reserved nervy calm curious tidy careless):
 # the same bench, the same weather, said differently by different people

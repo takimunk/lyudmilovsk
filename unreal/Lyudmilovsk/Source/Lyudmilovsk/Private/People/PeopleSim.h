@@ -136,6 +136,10 @@ namespace LyudPeople
 		bool bChore = false;
 		std::string Chore;
 		int SeatRegulars = 0;       // a club seat: how many people have its tag as their usual station (FWorld::Index)
+		/** Seats of other places on this very seat (FWorld::LinkSameSeats: two scripts gave one bench to two places), and how
+		 *  many of them are held now (Reserve, Unreserve): while one is, this one is not free. */
+		std::vector<int> SameSeat;
+		int Blocked = 0;
 		bool Free(int Person) const;
 	};
 
@@ -307,6 +311,9 @@ namespace LyudPeople
 		bool bHome = false;                 // "home" among its places
 		int FarIsland = -1;                 // every place of its kinds is on this island, 4 or beyond (the motor ship); -1 otherwise (Index)
 		bool bK = false;                    // interned
+		// its hours are a habit, not a door that shuts (every place of it out of doors: a bench, the promenade): each keeps
+		// them by their own clock (FPerson::HourShift), so a square does not empty on the stroke of nine (Index)
+		bool bSoftHours = false;
 	};
 
 	/** Fixed hours of a person: work or school. */
@@ -553,6 +560,22 @@ namespace LyudPeople
 		bool bCycleWait = false;    // at a ride's gate (an activity with "cycle"), waiting for it to stop: not on its seat yet
 		int PrevActivity = -1;      // what they did before this (the manners: a bag carried from the shop), -1 nothing yet
 		double PrevActivityEnd = -1e18;     // and when they left it (sim seconds)
+		// what they chose lately and left (FWorld::Score's "had enough of it for now", docs/town_life.md "Alive"): the last few
+		// free activities out of the house, where, and when they left them; the newest at RecentI - 1. Nobody goes to the
+		// shop twenty times a day or back to the same bench all afternoon
+		static constexpr int NumRecent = 4;
+		int16_t RecentAct[NumRecent] = { -1, -1, -1, -1 };
+		uint8_t RecentI = 0;
+		int RecentPlace[NumRecent] = { -1, -1, -1, -1 };
+		double RecentEnd[NumRecent] = { -1e18, -1e18, -1e18, -1e18 };
+		// their character as the manners have it (MakePersona, PeopleManners.h; set by FWorld::Index): Nerve 1 fidgety .. 0
+		// calm, Curiosity 1 wants a change .. 0 a creature of habit, Tidy 1 prepared .. 0 careless; an umbrella in the bag
+		// (the manners open it). HourShift: how their own clock runs against the activities' habitual hours (larks earlier,
+		// owls later, h); SetOff: how long before a duty they set out (h)
+		float Nerve = 0.5f, Curiosity = 0.5f, Tidy = 0.5f;
+		bool bUmbrella = false;
+		float HourShift = 0.f;
+		float SetOff = 0.3f;
 		int BreakAct = -1;                  // their last break from a duty (the activity), and when it ended (sim seconds)
 		double BreakEnd = -1e18;
 		float HoldFor = 0.f;        // stopped on their way for a word with the hero (FWorld::HoldWalk): s left to stand
@@ -1268,6 +1291,10 @@ namespace LyudPeople
 		void Arrive(FPerson& P);
 		void FinishRide(FPerson& P);
 		void Leave(FPerson& P);
+		/** What they are leaving goes into what they did lately (FPerson::RecentAct): a free activity out of the house. */
+		void NoteLeft(FPerson& P) const;
+		/** How much less they feel like doing it again so soon (Score): 0 not done lately. */
+		float SoonAgain(const FPerson& P, int Act, int Place) const;
 		void Finish(FPerson& P);
 		bool Start(FPerson& P, int Activity, int Slot, double Minutes, bool bSnap, const char* Why);
 		int DutyNow(const FPerson& P, bool& bSleep) const;
@@ -1314,6 +1341,8 @@ namespace LyudPeople
 		bool Hops(int From, int To, std::vector<FHop>& Out) const;
 		/** On the sea island: ends the activity in time for a train back (the walk to the halt and a minute to spare). */
 		void CatchTrainBack(FPerson& P);
+		/** At a boarding point somebody already waits on: on to a free one along the platform (true), else false. */
+		bool ToFreeBoarding(FPerson& P);
 		void BoardTrain(FPerson& P);
 		/** A step of a visitor standing at a spot of a walked room: on to another free spot now and then. */
 		void Browse(FPerson& P);
@@ -1324,6 +1353,7 @@ namespace LyudPeople
 		/** Two seats of one place on the one spot (a booth's bench given as two seats a hand apart, an armchair on a bed's
 		 *  point): one seat. The later one is closed (capacity 0), a pair of the same kind sits at their middle (Index). */
 		void MergeTwinSeats();
+		void LinkSameSeats();
 		V3 SpotOf(const FPerson& P, int Slot) const;
 		/** Where they stand at a slot they hold: their own spot of it (FSlot::Stands), else its approach. */
 		V3 StandAt(const FPerson& P, int Slot) const;
@@ -1343,6 +1373,11 @@ namespace LyudPeople
 		std::vector<int> SepLook;               // the walkers who look this step (Separate; kept: no allocation)
 		float YawAt(const FPerson& P, int Slot, EPose Pose) const;
 		void Unreserve(FPerson& P);
+		/** Somebody drawn stands within a body's reach of At (or is on their way to stand there), but Who and With. */
+		bool TalkSpotTaken(const V3& At, int Who, int With);
+		static int64_t TalkCellKey(const V3& P) { return ((int64_t)(int32_t)std::floor(P.X) << 32) ^ (int64_t)(uint32_t)(int32_t)std::floor(P.Y); }
+		std::unordered_map<int64_t, std::vector<int>> TalkCells;
+		double TalkCellsTime = -1.0;
 		void TalkPairs();
 		float PairTimer = 0.f;
 		/** The lines move: the front served for a minute or two, the rest wait and step up (docs/counters.md). */

@@ -37,6 +37,12 @@ what it puts in the hands. The file's `_doc` lists every key.
 - **force** rows are what somebody does while they fit: an umbrella in the rain (those who have one; the rest cover
   the head or hug themselves and hurry), the rod while fishing, the brush at the easel, the bag carried home from the shop, the paper
   on the bench in the morning (`read_paper`), the keys at the hall's piano, the postwoman's bag.
+- the generic rows (a fidget anybody may do anywhere: `FMannerDef::bGeneric`) go round and keep apart: the last of
+  them hardly again, the two before it less likely (`FMannerState::Ring`), and not one the people within a few metres
+  began in the last 12 s (`FManners::Marks`, a fixed hash grid of what was started where). The calm hold a fidget longer
+  and idle longer between, the nervous the other way. The weather's forced rows (an umbrella, an arm over the head) are
+  taken up and put away each at their own beat over a few seconds, not by the whole street in one frame.
+  `"trait": "-warmth"`: the less of it, the likelier (the reserved fold their arms).
 - weighted rows are picked now and then against `idle_weight` (doing nothing in particular): folded arms, hands on
   the hips, a stretch, a yawn, a look at the watch (more of it waiting for the train), a look at the sky, a hand over the
   eyes against the low sun, cold hands rubbed, a phone call, the phone scrolled, a cigarette, a photograph, a newspaper
@@ -81,6 +87,11 @@ Only people who have a body now are updated (a few dozen); between picks an upda
   And what he is up to: `hero_fishes` (his line is out a few steps from them: the curious ask what's biting),
   `hero_swims` (he is in the water: seen from the shore and the promenade above, up to 32 m; other words in the cold),
   `hero_sits` (he sat down beside them on a bench).
+- **not all at once** (docs/audits/people-alive/manners.md): whether somebody looks at him is decided once as he comes
+  into sight (the curious mostly; the fewer, the more already look at him) and *when* is a beat that grows with the
+  distance and the calm, so a group doesn't turn as one. Standing in somebody's face (`hero_close`): the nervous step
+  back (`FMannerState::BackOffUntil`, the body's side) and fold their arms or hug themselves, the reserved fold their
+  arms, the warm nod; creeping up on the jumpy makes them start (a short hug_self).
 - **they come to know him**: `UPeopleLifeSubsystem::NoteMet` counts the days somebody has greeted the player (kept
   with the save, `MetHero`); town talk's `met = new | seen | known` (1-4 days: seen; 5 and more: known) picks other
   greetings ("there you are, I hadn't seen you about"), and those who know him greet more readily and wave.
@@ -88,6 +99,8 @@ Only people who have a body now are updated (a few dozen); between picks an upda
   people who know each other (friends, a household). And a goodbye: whoever has just got up (within 6 s of leaving
   what they did) from where a friend or one of their household stays on turns the head back to them and waves or nods
   over the shoulder; the one who stays answers.
+  Nobody greets the company they walk with; the reserved let a neighbour go by now and then; the greeter looks at whom
+  they greet, and a greeting or an answer after others round them comes a beat after each (no nodding in chorus).
   Neighbours of one house nod (never a wave). On the way people who know each other also stop for a word, and doors
   are held: docs/town_life.md "The days". A row of `manners.json` may ask for a day: `"today": "sleepy"`.
 - **greetings** (town talk): the warm greet the player nearly always, the reserved hardly ever; a greeting comes with a
@@ -304,6 +317,10 @@ Town talk sets: `manner = smoke phone_call ...` (what their hands are doing now)
   bar of 40% sat inside that spread, so a merge flipped it at random. The bar is now 30%: about 3.5 sd under the mean,
   8 points under the lowest seed. A real break (dates not kept, friends sent to different places) drops it far lower.
   When the town's content moves the mean, measure the seeds again and move the bar.
+- `tools/mannersim/run.sh alive` (~3.5 min): what somebody who stops and watches sees over a Wednesday with a shower
+  and a Saturday: the same fidget twice running or copied from a neighbour, a view starting one gesture in one second,
+  the rain's start and end, the low sun, greetings answered, the player walking up to a group, standing in somebody's
+  face, running through, creeping up (alive.h; the numbers: docs/audits/people-alive/manners.md).
 - `tools/peoplesim/run.sh test|town`, `tools/barksim/run.sh`.
 - In the game: `lyud.People.Manner <manner|next|auto>` (everybody drawn does it), `lyud.People.Who <key>`,
   `lyud.People.SkyShow`; developer mode (F7), group "Townsfolk".

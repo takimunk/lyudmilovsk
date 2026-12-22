@@ -91,8 +91,10 @@ namespace LyudGesture
 		bool bChild = false;
 	};
 
-	/** The fidget to do, from a random Roll (0..1): by the persona's weights, for a seated or standing body. */
-	EFidget PickFidget(const FFidgetTraits& Traits, bool bSeated, float Roll);
+	/** The fidget to do, from a random Roll (0..1): by the persona's weights, for a seated or standing body. Avoid (the one
+	 *  done last) is made much less likely, so the same fidget seldom comes twice running (docs/audits/people-alive/manners.md:
+	 *  ULyudBodyAnimInstance is to pass its last pick). */
+	EFidget PickFidget(const FFidgetTraits& Traits, bool bSeated, float Roll, EFidget Avoid = EFidget::None);
 	/** Seconds to the next fidget (8..25: sooner for the nervous), from a random Roll (0..1). */
 	float FidgetGap(const FFidgetTraits& Traits, float Roll);
 	/** How long a fidget lasts (1..3 s), from a random Roll (0..1). */
