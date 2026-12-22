@@ -263,7 +263,9 @@ def build(B):
         for lx in (-13.0, -5.5, 5.5, 13.0):
             for ly in (7.5, 13.0, 23.0):
                 mid = abs(lx) < 10
-                B.lamp((lx, ly, zc - 0.3), lumens=2000 if mid else 2400, colour="#FFDDB8" if mid else "#FFCF98", radius=12.0)
+                B.lamp((lx, ly, zc - 0.3), lumens=2000 if mid else 2400, colour="#FFDDB8" if mid else "#FFCF98", radius=12.0,
+                       fixture=False)
+                sk.strip_light(B, lx, ly, zc, 90.0 if mid else 0.0, L=1.5)     # a fluorescent fitting (was an opal box)
 
     _dress(B)
     B.footprint = [(-HW, -1.0), (HW, -1.0), (HW, D), (-HW, D)]
@@ -1194,6 +1196,11 @@ def _polish(B):
     for (x, y, z0, nm) in ((12.0, 12.5, zg, "sign_fabric"), (-12.0, 22.5, zf, "sign_gym"), (12.0, 12.5, zf, "sign_greens"),
                            (12.0, 22.5, zf, "sign_souvenirs")):
         kit.sign_plate(B, x, y, z0, 0.0, name=nm, w=1.3, zc=3.55, hang=True)
+    # ---- a rhythm of hanging signs either side of the main aisle, pointing the way to the departments
+    for (x, y, z0, nm) in ((-2.6, 13.0, zg, "sign_milk"), (2.6, 13.0, zg, "sign_fabric"), (-2.6, 18.5, zg, "sign_bread"),
+                           (2.6, 18.5, zg, "sign_toys"), (-2.6, 13.0, zf, "sign_books"), (2.6, 13.0, zf, "sign_greens"),
+                           (-2.6, 18.5, zf, "sign_gym"), (2.6, 18.5, zf, "sign_souvenirs")):
+        kit.sign_plate(B, x, y, z0, 0.0, name=nm, w=1.0, zc=3.35, hang=True)
     # ---- dressed dummies on a podium by the main door: this season's coat, a frock, a suit and hat
     px, py = -7.4, 6.4
     sk.podium(B, px, py, zg, 0.0, r=0.95, h=0.16)

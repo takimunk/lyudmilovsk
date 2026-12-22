@@ -981,6 +981,15 @@ def _polish(B, zf):
             kit.newspaper(B, q[0], q[1], sill_z, a_ + 75.0, seed=70)
         else:
             sk.mug(B, q[0], q[1], sill_z, a_, mat="CT_PlasterRed")
+    # ---- a brass ring on the ceiling where the dome changes slope (r 5), and a thin one round the light ring: the bare
+    # ceiling gets a line to read its shape by (faces turned down, following the slope, 6 mm under it)
+    for (r0, r1) in ((4.86, 5.14), (8.62, 8.7)):
+        for k in range(40):
+            a0, a1 = math.radians(9.0 * k), math.radians(9.0 * (k + 1))
+            pts = []
+            for (rr, aa) in ((r0, a0), (r0, a1), (r1, a1), (r1, a0)):
+                pts.append((CX + rr * math.cos(aa), CY + rr * math.sin(aa), _ceil_z(rr) - 0.006))
+            d.face("CT_Brass", pts)             # (r0 -> r0 -> r1 -> r1 along +angle: clockwise from above = faces down)
     # ---- the sputnik over the stair well: the hall's showpiece, seen from the stair as one comes up
     sk.sputnik(B, CX, CY, _ceil_z(0.0), drop=1.6, arms=12, r=0.8, light=True, lumens=900, colour="#FFD8A8", radius=7.5)
     # ---- the barista's corner behind the bar, by the end of the back bar: a stool with her cardigan, a thermos of her

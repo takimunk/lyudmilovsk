@@ -129,11 +129,9 @@ def _fish(d, mat, fr, u, w, z, ang, length=0.3, r=0.04):
     xt = L / 2 - 0.9 * L
     for s_ in (1, -1):                                       # the forked tail, both faces
         tri = [f2.p(xt, 0.0, zc), f2.p(xt - 0.08, s_ * r * 1.3, zc + 0.004), f2.p(xt - 0.05, 0.0, zc + 0.004)]
-        d.face(mat, tri)
-        d.face(mat, tri[::-1])
+        sk.two_sided(d, mat, tri)
     fin = [f2.p(0.02, r * 1.2, zc + 0.002), f2.p(-0.08, r * 1.2, zc + 0.002), f2.p(-0.06, r * 1.75, zc + 0.003)]
-    d.face(mat, fin)
-    d.face(mat, fin[::-1])
+    sk.two_sided(d, mat, fin)
     lbox(d, "CT_SteelRed", f2, L / 2 - 0.075, L / 2 - 0.068, -r * 0.7, r * 0.7, zc + r * 0.5, zc + r * 0.56, faces="Z")
 
 
@@ -1456,6 +1454,13 @@ def _dress(B):
         dk.umbrella_open(B, -8.7, 14.4, 0.0, 40, seed=4)
     with B.dress("bench_winter", months=(12, 1, 2), weather_not=("rain",), chance=0.6):
         dk.sledge(B, 0.5, 3.53, 0.0, 0.0)
+    # Saturdays and Sundays the hall is a fair: strings of pennants from column to column over the long aisles
+    with B.dress("weekend_bunting", weekdays=(5, 6)):
+        for i in range(NX):
+            cx = (i - (NX - 1) / 2) * PITCH
+            for j in range(NY - 1):
+                y0, y1 = Y0 + j * PITCH + 0.35, Y0 + (j + 1) * PITCH - 0.35
+                sk.bunting(B, (cx, y0, 3.0), (cx, y1, 3.0), sag=0.45, n=18, seed=i + j)
     with B.dress("tea_winter", season="cold_months"):
         dk.boots(B, 11.6, 4.3, 0.0, 180.0, kind="felt", seed=5)
 
@@ -1489,6 +1494,9 @@ def _stall_life(B, fr, n, kind):
     if n in (1, 4, 9, 12):                # a chalk price board at the customers' end of the counter (greens / bread)
         bx, by, _ = fr.p(-1.95, 0.75)
         kit.sandwich_board(B, bx, by, 0.0, fr.yaw - 15.0, w=0.45, name="price_1" if kind == "bread" else "price_0")
+    if n == 9:                            # strings of red peppers and garlic hung from the back rail of the awning
+        for k in range(4):
+            _braid(B, fr, -1.3 + 0.3 * k, -0.6, 1.95, 3, ("CT_SteelRed", "CT_TileWhite", "CT_SteelRed", "CT_PlasterYellow")[k])
     if kind in ("fruit", "veg") and n in (1, 9):   # crates of the day's produce on the floor before the counter's ends
         for k, u in enumerate((-1.15, 1.15)):
             cx, cy, _ = fr.p(u, 0.72)
@@ -1543,6 +1551,9 @@ def _life(B):
                                  (5.2, 7.2, ("cinema_2", "poster_cons_1", "travel_0", "poster_health"), "CT_PlasterBlue"),
                                  (-15.6, 28.0, ("cinema_3", "poster_cons_2", "travel_1", "poster_cons_3"), "CT_PlasterRed")):
         sk.ad_column(B, cx, cy, 0.0, rc=0.3, r=0.46, h=2.45, cells=cells, mat=mat)
+    # ---- wet paving where the ice melts under the fish rows and the carp tank, and before the tea stand's urn
+    for k, (px, py, r) in enumerate(((-5.4, 21.4, 0.45), (-2.6, 21.0, 0.35), (3.6, 17.0, 0.45), (-2.9, 19.6, 0.3), (9.7, 4.05, 0.3))):
+        sk.puddle(B.detail, px, py, 0.0, r=r, seed=k)
     # ---- grannies' trolleys parked by the stalls, a full paper bag on a bench
     sk.shopping_trolley(B, -13.9, 8.4, 0.0, 200.0, mat="CT_PlasterRed")
     sk.shopping_trolley(B, 7.0, 18.6, 0.0, 160.0, mat="CT_PlasterGreen")

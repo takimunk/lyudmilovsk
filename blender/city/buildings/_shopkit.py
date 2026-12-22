@@ -19,6 +19,19 @@ import interior_kit as kit
 STEEL, BRASS = "CT_Steel", "CT_Brass"
 
 
+def two_sided(m, mat, pts, gap=0.003):
+    """A thin card seen from both sides: the face and its reverse 3 mm behind it (two coincident faces with opposite
+    normals flicker and render black). m: a Mesh or a kit piece (anything with .face)."""
+    a, b, c = pts[0], pts[1], pts[2]
+    u = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    v = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+    n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    ln = math.sqrt(n[0] ** 2 + n[1] ** 2 + n[2] ** 2) or 1.0
+    off = (n[0] / ln * gap, n[1] / ln * gap, n[2] / ln * gap)
+    m.face(mat, list(pts))
+    m.face(mat, [(q[0] - off[0], q[1] - off[1], q[2] - off[2]) for q in pts][::-1])
+
+
 def _ring(r, z, segs, a0=0.0):
     return [(r * math.cos(a0 + 2 * math.pi * k / segs), r * math.sin(a0 + 2 * math.pi * k / segs), z) for k in range(segs)]
 
@@ -128,8 +141,7 @@ def hanging_pot(B, x, y, ceiling, drop=1.1, pot="CT_PlasterRed", seed=0):
         w = 0.05
         pts = [(r0 * ca - w * sa, r0 * sa + w * ca, z0), (r0 * ca + w * sa, r0 * sa - w * ca, z0),
                (r1 * ca, r1 * sa, z1)]
-        p.face("CT_Leaf", pts)
-        p.face("CT_Leaf", pts[::-1])
+        two_sided(p, "CT_Leaf", pts)
     return p.done(pin=(-0.2, 0.2, -0.2, 0.2, zb - 0.45, 0.0))
 
 
@@ -151,8 +163,7 @@ def pot_plant(B, x, y, z=0.0, yaw=0.0, pot="CT_PlasterRed", kind="tuft", seed=0,
             tip = (0.1 * math.cos(a), 0.1 * math.sin(a), 0.1 + h)
             base = [(0.02 * math.cos(a + 1.6), 0.02 * math.sin(a + 1.6), 0.1),
                     (0.02 * math.cos(a - 1.6), 0.02 * math.sin(a - 1.6), 0.1), tip]
-            p.face("CT_Leaf", base)
-            p.face("CT_Leaf", base[::-1])
+            two_sided(p, "CT_Leaf", base)
         if kind == "flower":
             for k in range(3):
                 a = 2 * math.pi * k / 3 + 0.4
@@ -350,7 +361,7 @@ def hand_cart(B, x, y, z=0.0, yaw=0.0, load="sacks", mats=None, seed=0, solid=Fa
             for (hw, hd, hz) in ((0.26, 0.16, 0.0), (0.3, 0.19, 0.08), (0.28, 0.17, 0.2), (0.18, 0.1, 0.26)):
                 rings.append([(u + px * ca - py * sa, v + px * sa + py * ca, zz + hz)
                               for (px, py, _) in kit._ring_rect(-hw, hw, -hd, hd, 0.0, min(hw, hd) * 0.5)])
-            p.loft("CT_Paper" if k != 1 else "CT_PlasterGrey", rings, top=True)
+            p.loft(("CT_WoodLight", "CT_PlasterGrey", "CT_Paper")[k], rings, top=True)
     return p.done(footprint=(-0.48, 0.48, -0.6, 0.95))
 
 
@@ -588,3 +599,47 @@ def clock_only(B, x, y, z=0.0, yaw=0.0, **kw):
     r = kit.wall_clock(B, x, y, z, yaw, **kw)
     del B.things[n0:]
     return r
+
+
+def puddle(m, x, y, z, r=0.4, seed=0, mat="CT_Wet"):
+    """A wet patch on the floor (melt water under the ice, a spilt bucket): an irregular flat 10-gon 2 mm over z,
+    straight into mesh m (no kit item)."""
+    rnd = random.Random(seed)
+    pts = []
+    for k in range(10):
+        a = 2 * math.pi * k / 10
+        rr = r * rnd.uniform(0.6, 1.1)
+        pts.append((x + rr * math.cos(a) * 1.3, y + rr * math.sin(a), z + 0.002))
+    m.face(mat, pts)
+
+
+def strip_light(B, x, y, ceiling, yaw=0.0, L=1.3, w=0.24):
+    """[ceiling] A surface-mounted fluorescent fitting: a white steel tray with an opal diffuser (the fixture of a
+    ceiling B.lamp in a shop hall; the light itself is the caller's B.lamp(fixture=False))."""
+    p = kit._P(B, x, y, ceiling, yaw, "strip_light")
+    p.kind = "ceiling"
+    p.box("CT_SteelWhite", -L / 2, L / 2, -w / 2, w / 2, -0.07, -0.002, f="xXyYz")
+    p.box("CT_Opal", -L / 2 + 0.03, L / 2 - 0.03, -w / 2 + 0.03, w / 2 - 0.03, -0.075, -0.07, f="z")
+    return p.done()
+
+
+def bunting(B, a, b, sag=0.35, n=18, seed=0, mats=("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterBlue", "CT_PlasterGreen",
+                                                  "CT_TileWhite")):
+    """A string of triangular pennants from point a to point b (world), sagging in the middle. Straight into
+    B.detail (or the open dress set); ~4 tris a pennant."""
+    m = B.detail
+    pts = []
+    for k in range(n + 1):
+        t = k / n
+        pts.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t - sag * 4 * t * (1 - t)))
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    L = math.hypot(dx, dy) or 1.0
+    ux, uy = dx / L, dy / L
+    for k in range(n):
+        p0, p1 = pts[k], pts[k + 1]
+        m.face("CT_Steel", [p0, p1, (p1[0], p1[1], p1[2] - 0.012), (p0[0], p0[1], p0[2] - 0.012)])
+        mid = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2 - 0.26)
+        q0 = (p0[0] + ux * 0.04, p0[1] + uy * 0.04, p0[2] - 0.01)
+        q1 = (p1[0] - ux * 0.04, p1[1] - uy * 0.04, p1[2] - 0.01)
+        mat = mats[(k + seed) % len(mats)]
+        two_sided(m, mat, [q0, q1, mid], gap=0.004)
