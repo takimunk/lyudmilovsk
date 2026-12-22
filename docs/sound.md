@@ -46,6 +46,39 @@ The mix around it (docs/audits/sound_polish_1222.md):
 - the voices are levelled by speaker (`VoiceGain`: sound_gain.json "voices", `tools/audio_levels.py --voices`, toward
   -20 LUFS) and the birds' calls by call (`AssetGain`: "assets", `--birds`, toward -13 LUFS), at every player of them.
 
+## Loading
+
+Nothing of the soundscape loads on the game thread at a world's start (it was ~270 pools' takes, the music's cues and the
+interface's sounds, one `LoadObject` each and one more failing one per pool; the Mac's new takes made it worse):
+
+- **What exists** comes from the asset registry once (`ImportedAudio`: every package under `/Game/Audio`; an uncooked
+  `-game` scans the folder first, as `ULyudPrefetch` does). A pool's takes are `S_<id>_01`, `_02`... while they follow on
+  (`FindTakes`); a take, a cue or an interface sound not imported is never looked for with a load, and
+  `LoadOrStandIn` goes straight to the stand-in for a `/Game/Audio` path the registry doesn't have.
+- **The pools load in the background** (`UAssetManager::GetStreamableManager().RequestAsyncLoad`, one handle per pool,
+  kept in `FPool::Load` until `Deinitialize`, which cancels the ones still running and lets go of the rest):
+  1. at the head of the queue, at once: the groups heard in the first seconds (Club, Diary, Far, Animals, Transport) and
+     the interface's nine sounds, so the club's room, the town's murmur and the first diary open are not silent;
+  2. right after, at the normal priority: the rest of the town's groups (City, Funfair, Rounds, Nature, Food, Swim...);
+     the music's cues with them (the first cue is not due before 8 s);
+  3. on first use: the groups of a place or a pastime (Sailing, Ship, Europa, Winter, North, Topi, Restaurant, Fishing):
+     the first `Pick` of one of their pools asks for it at the head of the queue and for its group's other pools after it.
+- **Until a pool is in**, a one-shot of it (`PlayEffect`, the far sounds, the animals) plays nothing; a loop
+  (`AttachLoop`) and `LoadOrStandIn` wait for that one pool's takes (or its stand-in's) instead (`RequirePool`: only that
+  request is flushed, a few small sounds), since their callers start them once and keep them. Once in, everything plays
+  as before: the takes in order with their `sound_gain.json` trims folded in (`FinishPool` -> `AddTake`), the pools'
+  concurrency and the 35 ms double-trigger guard, the interface's cooldowns.
+- `lyud.Sound.PoolLoad` (read at a world's start): 1 as above; 2 the town's groups too on first use (less memory, the
+  first of each one-shot silent); 0 the old way, every pool and cue waited for at the start (A/B).
+- The flight home's Spacecraft set (`LoadPool` / `UnloadPool`) still loads on the spot, behind the cabin's fade, now
+  without the failing load after its last take.
+- The festivals' show sounds, their two tunes and the decorations' materials are asked from `ULyudPrefetch` only while
+  a festival with shows is on or its first show is less than a game day away, or the weekend fair's Sunday fireworks
+  are (`ULyudFestivalSubsystem::UpdateShowPrefetch`, once a game hour); they are let go when that is over, with the
+  shows' own caches once no show or tune is running.
+- The rooms' reverb (`UpdateRoomReverb`, 10 Hz) is activated only when the wanted space changes (a room's floor, in or
+  out), never re-applied while it stays the same.
+
 ## Indoors
 
 - **Steps on the floor**: indoors the player's steps sound on the room's floor instead of the weather's ground (the bed's
@@ -135,7 +168,7 @@ flight uses it for the wind round its head (airspeed rush and buffeting).
 
 `lyud.Sound 0` silence (A/B), `lyud.Sound.Bed 0` no procedural bed, `lyud.Music 0`, `lyud.Music.Next`,
 `lyud.Music.Mood <name>`, `lyud.Music.Gap <scale>`, `lyud.Sound.Debug 1`, `lyud.Sound.Steps 0` no footsteps,
-`lyud.Sound.Reverb 0` no rooms' reverb,
+`lyud.Sound.Reverb 0` no rooms' reverb, `lyud.Sound.PoolLoad 0|1|2` how the pools load ("Loading"),
 `lyud.Sound.Umbrella 0..1`, `lyud.Sound.Windows 0..1`, `lyud.Sound.Force "Hail=0.8 Melt=1 Glaze=1 Drip=1 IceRate=-1.5
 Puddles=1 FogSignal=1"` (tests: forces those inputs). Weather: `lyud.Weather.*`
 (docs/sea_and_wind.md, "Clouds and rain").

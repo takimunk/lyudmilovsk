@@ -59,3 +59,31 @@ ja back). Checked to reproduce and not needing changes: `tools/restaurant/string
   word, so left; one script throughout would read more evenly.
 * The newspaper keeps "4 rub." in prose (round 2's choice for the fair ticket); "4 roubles" would read better in a
   sentence.
+
+## Naming decisions
+
+Made later the same day, to follow the voiced cable-car announcements («Маяк» = "Lighthouse" / 「灯台」), and applied
+across the en / ja tables and their sources (Russian unchanged; voiced lines untouched):
+
+1. **The headland station is Lighthouse / 「灯台」駅.** en "Lighthouse station" in running text and as a place name
+   (no article), ja 「灯台」駅 (『灯台』駅 inside 「」 quotes, 灯台 alone on the board and in announcements). The tower
+   itself is "the lighthouse" / 灯台: the keeper's role is "lighthouse keeper" / 灯台守, the log is "Lighthouse watch
+   log" / 「灯台 当直日誌」. Mayak Station / マヤーク駅 are gone from en / ja. Not affected: the newspaper «Маяк»
+   ('Mayak' in the kiosk job), the courtyard team «Маяк» (en Lighthouse, ja 『マヤーク』), book and film titles,
+   Mayakovsky. 25 values (city 15, lighthouse 6, the coast 4).
+2. **ja bird and pet feed is えさ, fishing bait is 餌.** えさ / えさ台 / えさやり for birds, gulls, crows, cats,
+   aquarium fish, the school hamster and the bakery's starter; 餌 stays for fishing (釣り餌, 練り餌, worms, shrimp,
+   the bait stall, bucket and shop). 137 values (city 89, quests 33, main table 13, barks 2). Left: 26 voiced
+   subtitles (Sorokin, Tanya, Dasha, Vika, Misha, Timur and the hero say 餌台 / 餌) and the ship's gull quest
+   (`quest.ship_birds.gull.log`, `.feed_gull.obj`; `tools/ship/cruise_talk.py` no longer reproduces quests.json, so it
+   was not rerun and its table is not hand-edited; `line.ship_haruto.birds_report.3` is also in it).
+3. **ja coast trail: 展望台 and 遊歩道.** The belvedere is 展望台 everywhere (place, map trail, dev teleport, the
+   town-road quest, the trail board page, the view page: was 見晴らし台); the promenade plank says 遊歩道 (was
+   海岸通り; 海岸通り stays in the town texts, where it is the seafront street). The «Пляж» plank is the sea
+   railway's beach halt (`rail.stop.beach` Beach / 海辺), not a cable-car station, so "Beach station" / 「海辺」駅
+   stay. **The ja sign textures must be retypeset (`python3 tools/south_signs.py --lang ja`) and reimported on the
+   Mac** (the promenade plank changed).
+
+Still open: the quests table calls the same halt 「浜辺」駅 (`dev.tp.yellow_arrow_halt`, `quest.yellow_arrow.ride.obj`)
+where the train's board says 海辺; and `tools/south_signs.py --strings` now adds `south.sign.trail.dist.90m_1min`,
+a distance the land walks that the committed south tables lack (left out of these commits).
