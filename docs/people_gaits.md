@@ -1,0 +1,62 @@
+# Townsfolk gaits and calm idles
+
+The ~900 townsfolk used to share one walk (UAL `Walk_Loop`) and one standing idle. Now each person walks and stands in a
+way of their own, chosen from a small set of shared clips, so nothing is added per body (same clips in memory for
+everybody, two bytes on each body, a few compares per drawn person per frame).
+
+## The clips
+
+Posed procedurally with `blender/humans/poser.py`, like the run (`run_clip.py`), on the clips' body (Guy_a), then
+baked by `retarget_clips.py` like the rest (`clips.json` sources `gait` and `calm`).
+
+| Clip | Script | Belt at rate 1 (Guy_a) | Who |
+|---|---|---|---|
+| `A_Human_Walk_Child` | gait_clips.py | 1.50 m/s, 2.5 steps/s | children (bodies 0.55-0.8 of Guy_a: ~0.9-1.2 m/s on them) |
+| `A_Human_Walk_Old` | gait_clips.py | 0.70 m/s, stooped, soft knees | 75+, a third of 66-74, everybody with a cane |
+| `A_Human_Walk_Heavy` | gait_clips.py | 0.85 m/s, wide track, sway | generated look weight >= 0.72 (~7%) |
+| `A_Human_Walk_Hurry` | gait_clips.py | 1.45 m/s, leaning, arms pumping | the late (`FPerson::bHurry`), the nervous (persona nerve > 0.8), anyone outdoors in the rain, and anyone (not child/old/bag) going faster than 1.3 m/s x body size |
+| `A_Human_Walk_Pockets` | gait_clips.py | 0.85 m/s, hands in pockets | 14% by their own number, 45% outdoors below 6 C |
+| `A_Human_Walk_Back` | gait_clips.py | 0.75 m/s, hands behind the back | 16% of men 45+, 3% of the rest |
+| `A_Human_Walk_Bag` | gait_clips.py | 0.90 m/s, bag in the right hand | a model with a shopping bag or string bag (accessories.py puts them in the right hand) |
+| `A_Human_Idle_Shift` | calm_idles.py | 11 s | weight from leg to leg |
+| `A_Human_Idle_Look` | calm_idles.py | 12 s | looking round |
+| `A_Human_Idle_Cold` | calm_idles.py | 9 s | rubbing the hands, a breath into them |
+| `A_Human_Idle_Back` | calm_idles.py | 10 s | hands behind the back, an older man waiting |
+
+Every walk lands the left heel at phase 0.156 (as the shared Walk), so the game switches walk <-> walk <-> run on the
+same foot. The planted foot moves back at exactly the belt: the game plays each at `GaitSpeed / (belt x body size)`
+(split between rate and stride as before), so the feet don't slide.
+
+## In the game
+
+- `tools/residents/gait_hints.py` writes `Content/PeopleData/town_gaits.json` from `blender/residents/looks.py`: each
+  generated person's build (`w`) and what the model carries in the right hand (`c`: bag, cane). Rerun it after any
+  change to looks.py or to the town's people (`--check` says whether it is stale). Hand-made models have no entry.
+- `UPeopleLifeSubsystem::LoadGaitHints` reads it once when the life loads; `GaitOf` picks the walk and the calm set
+  by age, build, carry, persona (nerve, curiosity), being late, cold and rain outdoors, and the person's own number
+  (stable); `ANpcBody::SetGait` is told it every frame with the persona.
+- `ANpcBody::Drive` plays `PeopleGait::Walks[...]` with its belt; `PlayCalm` takes turns among the calm set
+  (`PeopleGait::CalmSets`: adult, child, elder, cold, restless) for standing and looking. Talk listening keeps its own mix.
+- A clip that is not imported yet falls back to the shared Walk / StandIdle, so the code is safe before the import.
+
+## Checking
+
+Cloud (no Guy_a): `python3 tools/residents/bpyrun.py blender/humans/gait_clips.py -- --standin --preview /tmp/g` and
+`.../audit_clips.py -- --standin --glb Saved/ClipSources/gaits.glb --prefix Gait_` (calm: `calm.glb`, `Calm_`).
+Stand-in audit 2026-12-22: idles severity 0; walks 2.8-6.5, all of it "pop" (knee/toe angular acceleration at heel
+strike or toe-off, larger at the child's and hurried walk's quick cadence); no slide over the limit, no seam, no
+hyperextended knee or elbow, no hand inside the body. Stance knee median 18-22 deg (old 25).
+
+## On the Mac (bake and import)
+
+```sh
+Blender -b -P blender/humans/gait_clips.py -- --preview Saved/GaitClips      # Saved/ClipSources/gaits.glb on Guy_a
+Blender -b -P blender/humans/calm_idles.py -- --preview Saved/CalmIdles      # Saved/ClipSources/calm.glb
+Blender -b -P blender/humans/retarget_clips.py                                # full bake (safe: --only may not merge)
+Blender -b -P blender/humans/audit_clips.py -- --only Walk,Walk_Child,Walk_Old,Walk_Heavy,Walk_Hurry,Walk_Pockets,Walk_Back,Walk_Bag,StandIdle,Idle_Shift,Idle_Look,Idle_Cold,Idle_Back --tag gaits --sheets all
+# then import as usual (unreal/scripts/import_life_anims.py) with :8000 closed; it makes the A_Human_Walk_* / Idle_* assets
+```
+
+The `--sheets all` contact sheets of `Walk` and `StandIdle` are the "before", the new clips' the "after" on the real
+body. Check `Idle_Back`, `Idle_Cold`, `Walk_Pockets`, `Walk_Back` and `Walk_Bag` for hands sinking into the coat on
+Guy_a (tuned on the stand-in's capsules): the offsets are named in the scripts.

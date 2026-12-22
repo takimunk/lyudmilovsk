@@ -12,7 +12,7 @@
 
 struct FLyudGesturePose;
 
-namespace LyudPeople { class FWorld; class FManners; struct FPerson; }
+namespace LyudPeople { class FWorld; class FManners; struct FPerson; struct FPersona; }
 namespace LyudSail { struct FSchoolParams; }
 class ABoothOwner;
 class ANpcBody;
@@ -515,6 +515,16 @@ private:
 	 *  while they stand still on it (a short while), traced again when they move. */
 	struct FGroundCache { FVector At = FVector(FLT_MAX); float Z = 0.f; float Age = 0.f; bool bHit = false; };
 	TArray<FGroundCache> GroundCache;
+	/** town_gaits.json (tools/residents/gait_hints.py) by person id: the generated look's build (MakeHuman weight x 100,
+	 *  255 unknown: a hand-made model) and what the model carries in the right hand (0 nothing, 1 a bag, 2 a cane). Read
+	 *  once when the life loads (LoadGaitHints); GaitOf goes by it. */
+	TArray<uint8> GaitWeight;
+	TArray<uint8> GaitCarry;
+	void LoadGaitHints();
+	/** Which walk and calm set a person has now (ANpcBody::SetGait): by age, build, what the model carries, the persona's
+	 *  nerve and curiosity, the cold and the rain outdoors, and their own number for the rest (stable: the same person
+	 *  walks the same way every day under the same sky). A few compares a drawn person a frame. */
+	void GaitOf(const LyudPeople::FPerson& P, const LyudPeople::FPersona* Persona, uint8& OutWalk, uint8& OutCalm) const;
 	/** Past 50 m a body is driven every third frame (Present): the time each person's body is owed since it was last driven,
 	 *  and the frame count that spreads them over the three frames. */
 	TArray<float> DriveOwed;
@@ -686,6 +696,11 @@ public:
 	/** Whose idle fidgets the body does (UPeopleLifeSubsystem every frame it draws a person with a persona):
 	 *  forwarded to ULyudBodyAnimInstance::SetFidgetPersona. */
 	void SetFidgetPersona(float Nerve, float Curiosity, float Tidy, bool bLeftHanded, uint32 InSeed);
+	/** How this person walks and stands (UPeopleLifeSubsystem::GaitOf, told every frame before Drive with the persona;
+	 *  docs/people_gaits.md): Walk one of PeopleGait's walks (0 the shared Walk, 1 child, 2 old, 3 heavy, 4 hurried,
+	 *  5 hands in the pockets, 6 hands behind the back, 7 a bag in the right hand), Calm one of its standing idle sets.
+	 *  A clip not imported yet plays as the shared Walk / StandIdle. Two bytes: nothing else is kept or worked out. */
+	void SetGait(uint8 InWalk, uint8 InCalm) { GaitWalk = InWalk; GaitCalm = InCalm; }
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "People") TObjectPtr<class UStaticMeshComponent> MannerProp;
@@ -820,4 +835,13 @@ private:
 	void BuildBlanket();
 	/** Plays one of the role's variants (the role's own clip most of the time), picking again every 6-12 s. */
 	void PlayVaried(FName InRole, std::initializer_list<FName> Variants, float Rate = 1.f);
+	/** PlayVaried over a fixed list (a calm set of PeopleGait): clips not imported yet are skipped for the first one there. */
+	void PlayCalm(FName InRole, TConstArrayView<FName> Variants, float Rate = 1.f);
+	/** Playing one of the walks (the shared Walk, PeopleGait's own) or the run: a gait, for the same-foot switch and the stop. */
+	bool IsGaitPlaying() const;
+	/** SetGait's: this person's walk and calm set; WalkShown the walk Drive plays now (the hurried walk taken up above a
+	 *  brisk speed and let go below a slower one). */
+	uint8 GaitWalk = 0;
+	uint8 GaitCalm = 0;
+	uint8 WalkShown = 0;
 };

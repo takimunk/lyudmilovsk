@@ -21,6 +21,9 @@
 #include "Engine/StreamableManager.h"
 #include "GameFramework/Character.h"
 #include "Misc/FileHelper.h"
+#include "Dom/JsonObject.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "Tasks/Task.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/SkeletalMeshActor.h"
@@ -188,6 +191,44 @@ namespace PeopleClip
 		Computer(TEXT("Computer")), Eat(TEXT("Eat")), Read(TEXT("Read")), Sleep(TEXT("Sleep"));
 }
 
+/** The townsfolk's own walks and calm idles (blender/humans/gait_clips.py, calm_idles.py; docs/people_gaits.md): shared
+ *  clips like the rest (one set for everybody, picked per person by ANpcBody::SetGait), so a body costs nothing more. */
+namespace PeopleGait
+{
+	struct FWalk
+	{
+		FName Clip;
+		float Cover;    // cm/s the clip covers at rate 1 on the clips' body (Guy_a): clips.json "belt"
+	};
+	enum : uint8 { Shared = 0, Child, Old, Heavy, Hurry, Pockets, Back, Bag, NumWalks };
+	static const FWalk Walks[NumWalks] = {
+		{ PeopleClip::Walk, 93.f }, { FName(TEXT("Walk_Child")), 150.f }, { FName(TEXT("Walk_Old")), 70.f },
+		{ FName(TEXT("Walk_Heavy")), 85.f }, { FName(TEXT("Walk_Hurry")), 145.f }, { FName(TEXT("Walk_Pockets")), 85.f },
+		{ FName(TEXT("Walk_Back")), 75.f }, { FName(TEXT("Walk_Bag")), 90.f } };
+	static const FName IdleShift(TEXT("Idle_Shift")), IdleLook(TEXT("Idle_Look")), IdleCold(TEXT("Idle_Cold")), IdleBack(TEXT("Idle_Back"));
+	/** The calm sets: what standing about, looking at something and listening take turns among (ANpcBody::PlayVaried).
+	 *  0 grown-up, 1 child, 2 elder, 3 cold, 4 restless or curious. A clip not there yet is skipped. */
+	enum : uint8 { CalmAdult = 0, CalmChild, CalmElder, CalmCold, CalmRestless, NumCalm };
+	static const FName CalmSets[NumCalm][5] = {
+		{ PeopleClip::StandIdle, IdleShift, PeopleClip::StandIdle, PeopleClip::FoldArms, IdleLook },
+		{ IdleLook, PeopleClip::StandIdle, IdleShift, IdleLook, PeopleClip::StandIdle },
+		{ IdleBack, PeopleClip::StandIdle, IdleShift, IdleBack, IdleLook },
+		{ IdleCold, IdleShift, PeopleClip::FoldArms, IdleCold, PeopleClip::StandIdle },
+		{ IdleLook, IdleShift, PeopleClip::StandIdle, IdleLook, PeopleClip::FoldArms } };
+
+	static bool IsWalk(FName N)
+	{
+		for (const FWalk& W : Walks)
+		{
+			if (W.Clip == N)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+}
+
 /** The people's data parsed off the game thread: plain C++ only (LyudPeople::FWorld, std::string), no UObject, no config,
  *  no calendar. bDone is set last, with release order, by the task. */
 struct FPeopleSimLoad
@@ -344,6 +385,7 @@ bool UPeopleLifeSubsystem::Start()
 		}
 	}
 	Sim = MoveTemp(W);
+	LoadGaitHints();
 	FlatIndex.Reset();
 	WindowIndex.Reset();
 	for (int32 I = 0; I < (int32)Sim->Places.size(); I++)
@@ -1649,6 +1691,10 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			const LP::FPersona* FidgetOf = Mn ? Mn->PersonaOf(P.Id) : nullptr;
 			Body->SetFidgetPersona(FidgetOf ? FidgetOf->Nerve : 0.5f, FidgetOf ? FidgetOf->Curiosity : 0.5f, FidgetOf ? FidgetOf->Tidy : 0.5f,
 				FidgetOf && FidgetOf->bLeftHanded, (uint32)P.Id * 2654435761u + 1u);
+			// and how they walk and stand (docs/people_gaits.md)
+			uint8 GaitWalk = 0, GaitCalm = 0;
+			GaitOf(P, FidgetOf, GaitWalk, GaitCalm);
+			Body->SetGait(GaitWalk, GaitCalm);
 		}
 		// with their bicycle in hand (Bikes/LyudBikeSubsystem): the bike's side places the body on it or beside it
 		if (BikeSys && P.Bike >= 0 && (P.BikeMode > 0 || P.BikeAct != LP::EBikeAct::None))
@@ -4216,6 +4262,8 @@ FName ANpcBody::ReachHandBone() const
 
 void ANpcBody::ResetForNewPerson()
 {
+	// the last wearer's walk and idles: the next is told theirs (SetGait) before their first Drive, or walks the shared way
+	GaitWalk = GaitCalm = WalkShown = 0;
 	ReachUntil = -1.f;
 	ReachGripUntil = -1.f;
 	bSurface = false;
@@ -4466,6 +4514,114 @@ bool ANpcBody::Setup(const FString& InMesh, const FString& InComputerClip)
 	return true;
 }
 
+void UPeopleLifeSubsystem::LoadGaitHints()
+{
+	const int32 N = Sim ? (int32)Sim->People.size() : 0;
+	GaitWeight.Init(255, N);
+	GaitCarry.Init(0, N);
+	std::string Text;
+	if (!N || !LyudSimFiles::Read(LyudSimFiles::ContentDir(TEXT("PeopleData")) + "/town_gaits.json", Text))
+	{
+		UE_LOG(LogTemp, Display, TEXT("PeopleLife: no town_gaits.json: everybody walks by age and persona only"));
+		return;
+	}
+	TSharedPtr<FJsonObject> Root;
+	const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(UTF8_TO_TCHAR(Text.c_str()));
+	const TSharedPtr<FJsonObject>* People = nullptr;
+	if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid() || !Root->TryGetObjectField(TEXT("people"), People))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PeopleLife: town_gaits.json unreadable"));
+		return;
+	}
+	int32 Found = 0;
+	for (int32 I = 0; I < N; I++)
+	{
+		const TSharedPtr<FJsonObject>* H = nullptr;
+		if ((*People)->TryGetObjectField(UTF8_TO_TCHAR(Sim->People[I].Key.c_str()), H))
+		{
+			double W = 0.5;
+			FString C;
+			(*H)->TryGetNumberField(TEXT("w"), W);
+			(*H)->TryGetStringField(TEXT("c"), C);
+			GaitWeight[I] = (uint8)FMath::Clamp(FMath::RoundToInt(W * 100.0), 0, 100);
+			GaitCarry[I] = C == TEXT("bag") ? 1 : (C == TEXT("cane") ? 2 : 0);
+			Found++;
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("PeopleLife: gait hints for %d of %d people"), Found, N);
+}
+
+void UPeopleLifeSubsystem::GaitOf(const LP::FPerson& P, const LP::FPersona* Persona, uint8& OutWalk, uint8& OutCalm) const
+{
+	using namespace PeopleGait;
+	const uint32 H = (uint32)P.Id * 2654435761u + 0x9e3779b9u;
+	const uint32 Roll = (H >> 9) % 100u;
+	const int32 Weight = GaitWeight.IsValidIndex(P.Id) ? GaitWeight[P.Id] : 255;
+	const uint8 Carry = GaitCarry.IsValidIndex(P.Id) ? GaitCarry[P.Id] : 0;
+	const float Nerve = Persona ? Persona->Nerve : 0.5f, Curiosity = Persona ? Persona->Curiosity : 0.5f;
+	const bool bOut = !P.bIndoors;
+	const bool bCold = bOut && Sim && Sim->TempC < 6.f;
+	const bool bRain = bOut && Sim && Sim->bRain;
+	const bool bChild = P.bChild || P.Age < 13;
+	// a third of the 66-74, all from 75 and everybody with a cane walk as old people do
+	const bool bElder = !bChild && (Carry == 2 || P.Age >= 75 || (P.Age >= 66 && Roll < 34));
+	uint8 Walk = Shared;
+	if (bChild)
+	{
+		Walk = Child;
+	}
+	else if (bElder)
+	{
+		Walk = Old;
+	}
+	else if (Carry == 1)
+	{
+		Walk = Bag;
+	}
+	else if (Weight != 255 && Weight >= 72)
+	{
+		Walk = Heavy;
+	}
+	else
+	{
+		// the rest by their own number, the cold putting more hands in pockets; men past 45 now and then stroll with the
+		// hands behind the back; the nervous, the late and anybody in the rain hurry (Drive takes up the hurried walk by speed too)
+		const uint32 PocketShare = bCold ? 45u : 14u;
+		const uint32 BackShare = !P.bFemale && P.Age >= 45 ? 16u : 3u;
+		if (bRain || Nerve > 0.8f || (bOut && P.bHurry))
+		{
+			Walk = Hurry;
+		}
+		else if (Roll < PocketShare)
+		{
+			Walk = Pockets;
+		}
+		else if (Roll < PocketShare + BackShare)
+		{
+			Walk = Back;
+		}
+	}
+	uint8 Calm = CalmAdult;
+	if (bChild)
+	{
+		Calm = CalmChild;
+	}
+	else if (bCold && (!bElder || ((H >> 20) & 1u) != 0u))
+	{
+		Calm = CalmCold;
+	}
+	else if (bElder || (Walk == Back))
+	{
+		Calm = CalmElder;
+	}
+	else if (Nerve > 0.65f || Curiosity > 0.7f)
+	{
+		Calm = CalmRestless;
+	}
+	OutWalk = Walk;
+	OutCalm = Calm;
+}
+
 /** A clip by role: the shared set (/Game/Characters/Humans/Anims/A_Human_<Name>), else the owner's, else none. */
 UAnimSequence* ANpcBody::Clip(FName Name)
 {
@@ -4540,10 +4696,11 @@ void ANpcBody::Play(FName Name, bool bLoop, float Rate, float BlendTime)
 				float Start = 0.f;
 				if (bLoop)
 				{
-					const bool bGait = Name == PeopleClip::Walk || Name == PeopleClip::Run;
-					const bool bFromGait = Was == PeopleClip::Walk || Was == PeopleClip::Run;
+					// (every walk of PeopleGait lands the left foot at 0.156 too: one walk into another keeps the phase)
+					const bool bGait = Name == PeopleClip::Run || PeopleGait::IsWalk(Name);
+					const bool bFromGait = Was == PeopleClip::Run || PeopleGait::IsWalk(Was);
 					const float Phase = bGait && bFromGait && Was != Name
-						? Anim->CurrentClipPhase() + (Name == PeopleClip::Run ? -0.156f : 0.156f)
+						? Anim->CurrentClipPhase() + (Name == PeopleClip::Run ? -0.156f : 0.f) + (Was == PeopleClip::Run ? 0.156f : 0.f)
 						: GetUniqueID() * 0.6180339f;
 					Start = FMath::Frac(Phase) * A->GetPlayLength();
 				}
@@ -4555,12 +4712,12 @@ void ANpcBody::Play(FName Name, bool bLoop, float Rate, float BlendTime)
 						// one way of standing or sitting into another (arms folding, a nod) takes its time; a step into a
 						// step, a step out of standing and the sitting down and getting up stay quick
 						static const FName Quick[] = { TEXT("Walk"), TEXT("Run"), TEXT("Push"), TEXT("SitDown"), TEXT("StandUp"), TEXT("LieDown"), TEXT("GetUp") };
-						bool bQuick = Was.IsNone();
+						bool bQuick = Was.IsNone() || PeopleGait::IsWalk(Name) || PeopleGait::IsWalk(Was);
 						for (const FName& Q : Quick)
 						{
 							bQuick |= Q == Name || Q == Was;
 						}
-						const bool bStop = (Was == Quick[0] || Was == Quick[1]) && Name != Quick[0] && Name != Quick[1];
+						const bool bStop = (Was == Quick[1] || PeopleGait::IsWalk(Was)) && Name != Quick[1] && !PeopleGait::IsWalk(Name);
 						BlendTime = bStop ? 0.4f : (bQuick ? 0.3f : 0.7f);
 					}
 				}
@@ -4615,6 +4772,34 @@ void ANpcBody::PlayVaried(FName InRole, std::initializer_list<FName> Variants, f
 		}
 	}
 	Play(bOurs && Clip(Playing) ? Playing : *Variants.begin(), true, Rate);
+}
+
+void ANpcBody::PlayCalm(FName InRole, TConstArrayView<FName> Variants, float Rate)
+{
+	// the set as PlayVaried's list, its clips not imported yet left out (the shared StandIdle stands in for an empty set)
+	FName Have[8];
+	int32 N = 0;
+	for (const FName& V : Variants)
+	{
+		if (N < (int32)UE_ARRAY_COUNT(Have) && Clip(V))
+		{
+			Have[N++] = V;
+		}
+	}
+	switch (N)
+	{
+	case 0: PlayVaried(InRole, { PeopleClip::StandIdle, PeopleClip::StandIdle, PeopleClip::FoldArms }, Rate); break;
+	case 1: PlayVaried(InRole, { Have[0] }, Rate); break;
+	case 2: PlayVaried(InRole, { Have[0], Have[1] }, Rate); break;
+	case 3: PlayVaried(InRole, { Have[0], Have[1], Have[2] }, Rate); break;
+	case 4: PlayVaried(InRole, { Have[0], Have[1], Have[2], Have[3] }, Rate); break;
+	default: PlayVaried(InRole, { Have[0], Have[1], Have[2], Have[3], Have[4] }, Rate); break;
+	}
+}
+
+bool ANpcBody::IsGaitPlaying() const
+{
+	return Playing == PeopleClip::Run || PeopleGait::IsWalk(Playing);
 }
 
 void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int32 Transit, float Speed, float SeatHeight, float DeltaTime, bool bSnap)
@@ -4680,7 +4865,7 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	const float LeadCm = 30.f * BodyScale;
 	// the life has them at the seat while the body is still finishing its last step up to it: the step is finished first
 	// (the sit-down clip then starts a moment late and is cut that much short at its seated end)
-	if (bSmooth && Transit == 1 && !bSnap && bPlaced && bShownValid && (Playing == PeopleClip::Walk || Playing == PeopleClip::Run))
+	if (bSmooth && Transit == 1 && !bSnap && bPlaced && bShownValid && IsGaitPlaying())
 	{
 		const FVector Front = Location + FRotator(0.f, Yaw, 0.f).Vector() * LeadCm;
 		if (FVector::DistSquared2D(ShownPos, Front) > FMath::Square(9.f * BodyScale) && FVector::DistSquared2D(ShownPos, Front) < 150.0 * 150.0)
@@ -4888,7 +5073,7 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		// for one of theirs) they stand; standing where the body still glides its last half-step in, they finish it
 		// (before the manner: it was told the life's pose, and played its own standing clip, a phone call, over the glide
 		// of that last half-step, or held its walking gesture while the body stood)
-		const bool bWasGait = Playing == NpcNames().Walk || Playing == NpcNames().Run;
+		const bool bWasGait = IsGaitPlaying();
 		const bool bMoving = GaitSpeed > (bWasGait ? 9.f : 18.f) * S;
 		const bool bStandPose = Pose == EPersonPose::Stand || Pose == EPersonPose::Look || Pose == EPersonPose::Talk;
 		if (Pose == EPersonPose::Walk ? !bMoving : (bFeet && bStandPose && bMoving && bWasGait))
@@ -4940,27 +5125,44 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	case EPersonPose::Walk:
 	{
 		// the shared walk (Quaternius UAL Walk_Loop on Guy_a) covers ~93 cm/s at rate 1 (life_anims_report.json speed_m_s);
-		// the owner's (the fallback) 75
+		// the owner's (the fallback) 75. The person's own walk (SetGait, PeopleGait::Walks) covers its own belt.
 		if (SharedWalk < 0)
 		{
 			// decided once the clip is there (it may come with the body's prefetch a little later)
 			if (const UAnimSequence* W = Clip(PeopleClip::Walk)) SharedWalk = W->GetName().StartsWith(TEXT("A_Human")) ? 1 : 0;
 		}
 		const bool bShared = SharedWalk == 1;
-		// a run (UAL Jog_Fwd_Loop, ~2.6 m/s at rate 1) from ~1.9 m/s, back to the walk under ~1.6 (a body's size scales both)
-		const bool bRun = Clip(PeopleClip::Run) && GaitSpeed > (Playing == PeopleClip::Run ? 160.f : 190.f) * S;
+		// their own walk; a brisk pace takes up the hurried one (from 1.3 m/s at a grown-up's size, let go under 1.15)
+		// unless they are a child, old, or carry a bag; not imported yet: the shared walk
+		uint8 GaitWant = GaitWalk < PeopleGait::NumWalks ? GaitWalk : PeopleGait::Shared;
+		if (GaitWant != PeopleGait::Child && GaitWant != PeopleGait::Old && GaitWant != PeopleGait::Bag
+			&& GaitSpeed > (WalkShown == PeopleGait::Hurry ? 115.f : 130.f) * S)
+		{
+			GaitWant = PeopleGait::Hurry;
+		}
+		if (GaitWant != PeopleGait::Shared && (!bShared || !Clip(PeopleGait::Walks[GaitWant].Clip)))
+		{
+			GaitWant = PeopleGait::Shared;
+		}
+		WalkShown = GaitWant;
+		const FName WalkClip = PeopleGait::Walks[GaitWant].Clip;
+		const float WalkCover = bShared ? PeopleGait::Walks[GaitWant].Cover : 75.f;
+		// a run (our jog, ~2.6 m/s at rate 1) from ~1.9 m/s, back to the walk under ~1.6 (a body's size scales both);
+		// a child's quick walk goes on to ~2.1 m/s first
+		const float RunFrom = Want == PeopleGait::Child ? 215.f : 190.f;
+		const bool bRun = Clip(PeopleClip::Run) && GaitSpeed > (Playing == PeopleClip::Run ? 160.f : RunFrom) * S;
 		if (bSmooth)
 		{
 			// the speed is the steps' length times their rate: quicker, a person does both in about equal parts (never
 			// the clip merely played fast: a child's 1.35 m/s was the grown-up's walk at double speed); slower, the steps
 			// shorten more than they slow, down to the shuffle of setting off and of stopping
 			static const IConsoleVariable* Cover = IConsoleManager::Get().RegisterConsoleVariable(TEXT("lyud.Anim.GaitCover"), 1.f,
-				TEXT("Scales the ground the walk and run clips are taken to cover at rate 1 (93 and 260 cm/s for a grown-up): tuning against foot slide."));
-			const float Ratio = GaitSpeed / (Cover->GetFloat() * (bRun ? 260.f * S : (bShared ? 93.f * S : 75.f)));
+				TEXT("Scales the ground the walk and run clips are taken to cover at rate 1 (93 and 260 cm/s for a grown-up, each own walk its belt): tuning against foot slide."));
+			const float Ratio = GaitSpeed / (Cover->GetFloat() * (bRun ? 260.f * S : WalkCover * (bShared ? S : 1.f)));
 			float Rate = FMath::Clamp(FMath::Sqrt(FMath::Max(Ratio, 0.f)), bRun ? 0.85f : 0.8f, bRun ? 1.25f : 1.3f);
 			const float Stride = FMath::Clamp(Ratio / Rate, 0.4f, 1.3f);
 			Rate = FMath::Clamp(Ratio / Stride, 0.3f, 2.2f);
-			Play(bRun ? PeopleClip::Run : PeopleClip::Walk, true, Rate);
+			Play(bRun ? PeopleClip::Run : WalkClip, true, Rate);
 			if (Legs)
 			{
 				Legs->SetStride(Stride);
@@ -4972,7 +5174,7 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		}
 		else
 		{
-			Play(PeopleClip::Walk, true, FMath::Clamp(Speed / (bShared ? 93.f * S : 75.f), 0.3f, 2.5f));
+			Play(WalkClip, true, FMath::Clamp(Speed / (bShared ? WalkCover * S : 75.f), 0.3f, 2.5f));
 		}
 		break;
 	}
@@ -5004,7 +5206,7 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		}
 		break;
 	}
-	case EPersonPose::Look: PlayVaried(PeopleClip::Look, { PeopleClip::StandIdle, PeopleClip::StandIdle, PeopleClip::FoldArms }, 0.8f); break;
+	case EPersonPose::Look: PlayCalm(PeopleClip::Look, TConstArrayView<FName>(PeopleGait::CalmSets[GaitCalm < PeopleGait::NumCalm ? GaitCalm : 0]), 0.8f); break;
 	case EPersonPose::Sit:
 	{
 		// the seated talking clip only for one with somebody to talk to, in their turn (alone on a bench a third of the time
@@ -5077,7 +5279,7 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		}
 		Play(PeopleClip::Computer, true);
 		break;
-	default: PlayVaried(PeopleClip::Stand, { PeopleClip::StandIdle, PeopleClip::StandIdle, PeopleClip::FoldArms }); break;
+	default: PlayCalm(PeopleClip::Stand, TConstArrayView<FName>(PeopleGait::CalmSets[GaitCalm < PeopleGait::NumCalm ? GaitCalm : 0])); break;
 	}
 }
 
