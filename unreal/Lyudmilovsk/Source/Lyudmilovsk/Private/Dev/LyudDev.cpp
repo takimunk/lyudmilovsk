@@ -534,9 +534,18 @@ namespace LyudDev
 		return true;
 	}
 
+	/** Set while the game itself moves the hero (MoveHeroWorld): the jump is no developer's and works in Shipping. */
+	static bool GGameMove = false;
+
+	bool MoveHeroWorld(UWorld* World, const FVector& At, float Yaw, bool bGround, float Pitch)
+	{
+		TGuardValue<bool> GameMove(GGameMove, true);
+		return TeleportWorld(World, At, Yaw, bGround, Pitch);
+	}
+
 	bool TeleportWorld(UWorld* World, const FVector& At, float Yaw, bool bGround, float Pitch)
 	{
-		if (!Enabled())
+		if (!Enabled() && !GGameMove)
 		{
 			return false;
 		}
