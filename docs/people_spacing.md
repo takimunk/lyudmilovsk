@@ -60,10 +60,13 @@ A round walk past spots that are taken (`Wander`, `bRound`) goes by each a step 
 ## 3. Company, huddles, a word in the street
 
 * Followers walk 0.7 m to the leader's side (0.85 m standing), each on their own side (`Accompany`, unchanged).
-* A huddle (`JoinHuddle`) is a ring 1.2 m across facing in (a wider 1.5 m ring after it). The newcomer takes the free
-  place in it that costs least: one of the ring there (or still walking there) 1000, anybody standing there or walking
-  to stand there 10, a held spot of the place 10, a free spot 1; nothing under 10: no huddle. (A ring whose second
-  member left used to put the next one onto the third.)
+* A huddle (`JoinHuddle`) is a ring 1.2 m across facing in (then a wider 1.5 m ring, then at the side of the one it
+  gathers round). The newcomer takes the place that costs least: one of the ring there (or still walking there) 1000,
+  anybody standing there or walking to stand there 10, any spot of the place (a slot's point or one of its `Stands`,
+  held or not: somebody may come to it) 10, the wider places 2 more; nothing under 10: no huddle. (A ring whose second
+  member left used to put the next one onto the third, and a ring place on a stall's spot had its holder walk into the
+  huddler.)
+* An ordered activity (`Why == "ordered"`: the game, a test, the console) is not left for a company call (`CanAsk`).
 * Two who stop for a word in the street (`StreetMeets`, `Move`) step up to about 1 m apart if they met further off and
   back if nearer.
 

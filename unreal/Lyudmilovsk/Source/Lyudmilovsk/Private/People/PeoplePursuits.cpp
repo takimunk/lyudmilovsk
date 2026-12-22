@@ -1737,7 +1737,7 @@ namespace LyudPeople
 			// place in it is the first nobody stands on: not one of the ring's (one gone left a gap: the next comes into
 			// it, not onto whoever stands at the side), nor somebody standing by (docs/people_spacing.md)
 			// (and a wider ring after it, 1.5 m across, for when the near one is crowded)
-			V3 Ring[6];
+			V3 Ring[8];
 			if (IsSeated(A.Pose))
 			{
 				Ring[0] = A.Pos + F * 1.15f;
@@ -1746,6 +1746,8 @@ namespace LyudPeople
 				Ring[3] = A.Pos + F * 1.45f;
 				Ring[4] = Ring[3] + R * 0.85f;
 				Ring[5] = Ring[3] - R * 0.85f;
+				Ring[6] = A.Pos + F * 0.6f + R * 1.3f;
+				Ring[7] = A.Pos + F * 0.6f - R * 1.3f;
 			}
 			else
 			{
@@ -1757,12 +1759,15 @@ namespace LyudPeople
 				Ring[3] = C2 + F * 0.75f;
 				Ring[4] = C2 + R * 0.75f;
 				Ring[5] = C2 - R * 0.75f;
+				// (or at their side, turned to them)
+				Ring[6] = A.Pos + R * 0.9f;
+				Ring[7] = A.Pos - R * 0.9f;
 			}
 			// (the cost of a place: one of the ring on it, somebody standing there or on their way to stand there, a spot of
 			// the place's that somebody may come to)
 			int Pick = -1, PickCost = 1 << 30;
 			const FPlace& Here = Places[(size_t)Slots[(size_t)A.Slot].Place];
-			for (int K = 0; K < 6; K++)
+			for (int K = 0; K < 8; K++)
 			{
 				int Cost = K < 3 ? 0 : 2;
 				for (const FPerson& Q : People)
@@ -1780,9 +1785,9 @@ namespace LyudPeople
 				}
 				for (const int SI : Here.Slots)
 				{
-					// (one somebody holds: they may be on their way there, or come back to it, 10; one free 1)
+					// (a spot somebody may come to: theirs to stand on, 10)
 					const FSlot& Sl = Slots[(size_t)SI];
-					const int Held = Sl.Users.empty() ? 1 : 10;
+					const int Held = 10;
 					Cost += (Sl.Pos - Ring[K]).Len2D() < 0.55f ? Held : 0;
 					for (const V3& St : Sl.Stands)
 					{
