@@ -1141,9 +1141,11 @@ void ULyudCityThings::TickLie(AHeroCharacter* Hero, APlayerController* PC, bool 
 	}
 	const bool bSettled = FadeMinutes == 0 && !bFadingIn && JumpLeft <= 0.0;
 	// another screen up over the bed (the journal or the map, J/M, open while he lies): its Esc and E are its own; the press
-	// that shut it got him up too
+	// that shut it got him up too. A page that shuts at once (the photo album P, the angler's book N, the bird guide B) may have ticked
+	// before us and let go of the screen already this frame: that press was its own too.
 	const ULyudInventoryUI* LieUI = ULyudInventoryUI::Get(World);
-	const bool bOtherScreen = LyudCityThingsImpl::OtherScreenUp(World) || (LieUI && LieUI->IsOpen() && !bScreenHeld);
+	const bool bOtherScreen = LyudCityThingsImpl::OtherScreenUp(World) || (LieUI && LieUI->IsOpen() && !bScreenHeld)
+		|| (LieUI && LieUI->ScreenShutThisFrame());
 	if (bSettled && !Page && !bOtherScreen && GFrameCounter != PageFrame
 		&& ((!bTalk && PC->WasInputKeyJustPressed(EKeys::E)) || LyudLeave::Pressed(PC)))
 	{
