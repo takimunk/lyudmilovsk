@@ -10,6 +10,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "World/LyudFrontEnd.h"
 #include "LyudSave.h"
+#include "LyudLookEase.h"
 #include "LyudYardGames.generated.h"
 
 namespace LyudYard { class FYard; struct FGame; struct FKid; struct FEvent; struct FCandidate; }
@@ -112,6 +113,8 @@ private:
 	bool bHeroWasCounting = false;
 	/** Called after as he walked past the yard's edge mid-game (once until he is back inside). */
 	bool bHeroCalledBack = false;
+	/** Found while hiding: the view eased round to the one who found him (ticked in UpdateHero, idle otherwise). */
+	FLyudLookEase FoundLook;
 	FText LastPrompt;
 	/** PromptByKey's last key (a literal's address: compared, never read) and number. */
 	const TCHAR* PromptKey = nullptr;

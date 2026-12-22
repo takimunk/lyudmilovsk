@@ -240,6 +240,8 @@ void ULyudYardGames::OnWorldBeginPlay(UWorld& InWorld)
 			HeroGameUid = -1;
 			bHeroWasCounting = false;
 			bHeroFoundThisRound = false;
+			bHeroCalledBack = false;
+			FoundLook.Stop();
 			PromptByKey(nullptr);
 			BushRecords.Reset();
 			if (!Save)
@@ -791,6 +793,23 @@ void ULyudYardGames::HandleEvents()
 			{
 				bHeroFoundThisRound = true;
 				if (GS) GS->Toast(LyudText::Get(TEXT("yard.toast.found_you")));
+				// "found you!": the view turns round to the one who found him (they called from behind as often as not), unless
+				// a screen is up or he has gone off on a bike meanwhile
+				const FShown* Finder = Shown.Find(E.Other);
+				const ANpcBody* FinderBody = Finder ? Finder->Body.Get() : nullptr;
+				APlayerController* FoundPC = GetWorld()->GetFirstPlayerController();
+				const AHeroCharacter* FoundHero = FoundPC ? Cast<AHeroCharacter>(FoundPC->GetPawn()) : nullptr;
+				const ULyudInventoryUI* FoundUI = ULyudInventoryUI::Get(GetWorld());
+				if (FinderBody && FoundHero && !FoundHero->IsOnBike() && !(FoundUI && FoundUI->IsOpen()) && !FoundPC->IsLookInputIgnored())
+				{
+					const FVector ToFinder = FinderBody->GetActorLocation() + FVector(0.0, 0.0, 120.0) - FoundHero->EyeLocation();
+					if (ToFinder.Size2D() > 50.0 && ToFinder.Size2D() < 1500.0)
+					{
+						FRotator Look = ToFinder.Rotation();
+						Look.Pitch = FMath::Clamp(Look.Pitch, -25.0, 15.0);
+						FoundLook.Start(FoundPC, Look, 0.55f);
+					}
+				}
 			}
 			else if (E.Other != LyudYard::HeroId)
 			{
@@ -846,7 +865,7 @@ void ULyudYardGames::HandleEvents()
 
 void ULyudYardGames::UpdateHero(float DeltaTime)
 {
-	(void)DeltaTime;
+	FoundLook.Tick(DeltaTime);
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	ULyudGameScreen* GS = ULyudGameScreen::Get(this);
 	UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
