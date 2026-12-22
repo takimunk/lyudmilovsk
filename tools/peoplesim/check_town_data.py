@@ -312,10 +312,17 @@ for p in places:
     want = spot_xy.get(p["id"])
     if want is None:
         continue
-    got = [tuple(sl["pos"][:2]) for sl in p.get("slots", [])]
+    # (the guitar circle's ring round the fire is added after the spot's own slots: tools/town/town_pursuits.py build_places)
+    got = [tuple(sl["pos"][:2]) for sl in p.get("slots", []) if sl.get("kind") != "fire_ring"]
     if len(got) != len(want) or any(math.hypot(a[0] - b[0], a[1] - b[1]) > 0.01 for a, b in zip(got, want)):
         moved.append(p["id"])
 check(not moved, "the town's places keep their public spots' seat slots (%d differ)" % len(moved), *moved)
+# the bonfire place's fire (ALyudBonfire: the logs' collision box 1.8 m across, its corners 1.27 m out) stands in its
+# middle: nobody waits for it inside the logs
+infire = ["%s slot %d (%s) %.2f m from the middle" % (p["id"], i, sl.get("kind"), math.hypot(sl["pos"][0] - p["pos"][0], sl["pos"][1] - p["pos"][1]))
+          for p in places if p.get("kind") == "bonfire" for i, sl in enumerate(p.get("slots", []))
+          if math.hypot(sl["pos"][0] - p["pos"][0], sl["pos"][1] - p["pos"][1]) < 1.6]
+check(not infire, "nobody stands in the bonfire's logs (%d slots nearer than 1.6 m)" % len(infire), *infire)
 
 # --- the motor ship's people (tools/ship/cruise_people.py), when she is in the tree: they live aboard (island 4, places
 # of ship_places.json, far off the map by design) and never take a home, a job or a chair of the town's; the townsfolk who
