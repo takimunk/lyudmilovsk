@@ -2,6 +2,7 @@
 //   tools/audiosim/run.sh render [scene ...]   Saved/AudioSim/<scene>.wav (all scenes without arguments)
 //   tools/audiosim/run.sh test                 levels, silence, monotony, timing; exit code 1 on a failure
 //   tools/audiosim/run.sh weather              the weather model's climate (weather.cpp)
+//   tools/audiosim/run.sh day [place [day]]    whole days at five places in every weather (day.cpp); walk: cliff top to the water
 // Then tools/audiosim/spectrogram.py Saved/AudioSim/<scene>.wav draws what it sounds like.
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Audio/AmbienceDSP.h"
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Audio/FountainDSP.h"
@@ -16,6 +17,8 @@
 using namespace LyudAudio;
 
 int WeatherMain(int Argc, char** Argv);
+int DayMain(int Argc, char** Argv);
+int DayTest();
 
 namespace
 {
@@ -510,6 +513,8 @@ namespace
 			for (float V : Run(S).VoiceRmsPerSecond[Signal]) Blast = std::fmax(Blast, V);
 			Check(Blast > 0.015f && Blast < 0.07f, "the fog signal 450 m off: loud, but under a spoken line", Blast);
 		}
+		// the soundscape's rules of the day over a year (day.cpp)
+		Failures += DayTest();
 		std::printf("%s (%d failed)\n", Failures ? "FAILED" : "all passed", Failures);
 		return Failures ? 1 : 0;
 	}
@@ -559,5 +564,7 @@ int main(int Argc, char** Argv)
 	if (!std::strcmp(Cmd, "weather")) return WeatherMain(Argc, Argv);
 	if (!std::strcmp(Cmd, "render")) return Render(Argc, Argv);
 	if (!std::strcmp(Cmd, "fountain")) return Fountain();
+	if (!std::strcmp(Cmd, "day")) return DayMain(Argc, Argv);
+	if (!std::strcmp(Cmd, "walk")) return DayMain(Argc, Argv);
 	return Test();
 }

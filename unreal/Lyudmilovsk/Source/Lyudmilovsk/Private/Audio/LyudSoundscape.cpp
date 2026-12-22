@@ -21,6 +21,7 @@
 #include "Animation/SkeletalMeshActor.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudAmbienceSynth.h"
+#include "SoundscapeDay.h"
 #include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -1164,8 +1165,8 @@ void ULyudSoundscapeSubsystem::UpdateTrees()
 	Conifer = FMath::Clamp(C / 6.f, 0.f, 1.f);
 	// the season: leaves open in May, dry from September, mostly down by mid-November
 	const float Doy = DayOfYear();
-	LeafSeason = LyudMath::SmoothRange(120.f, 145.f, Doy) * (1.f - 0.85f * LyudMath::SmoothRange(295.f, 320.f, Doy));
-	LeafDry = LyudMath::SmoothRange(240.f, 300.f, Doy);
+	LeafSeason = LyudAudio::Day::LeafSeason(Doy);
+	LeafDry = LyudAudio::Day::LeafDry(Doy);
 }
 
 void ULyudSoundscapeSubsystem::UpdateSurf()
@@ -1174,45 +1175,52 @@ void ULyudSoundscapeSubsystem::UpdateSurf()
 	if (!Sea)
 	{
 		bHaveShore = false;
+		bOverWater = false;
 		SurfHeight = 0.f;
 		return;
-	}
-	// the nearest water deeper than a hand: rings of points out to 2.5 km
-	static const float Rings[] = { 3.f, 6.f, 12.f, 24.f, 48.f, 96.f, 192.f, 384.f, 768.f, 1536.f, 2560.f };
-	float Best = 1e9f;
-	FVector BestAt = FVector::ZeroVector;
-	for (float R : Rings)
-	{
-		if (R * 100.f > Best)
-		{
-			break;
-		}
-		const int32 N = R < 50.f ? 16 : 32;
-		for (int32 K = 0; K < N; K++)
-		{
-			const float A = 2.f * PI * K / N;
-			const FVector P = Listener + FVector(FMath::Cos(A), FMath::Sin(A), 0.f) * R * 100.f;
-			if (Sea->DepthAt(P) > 20.f)
-			{
-				const float D = float(FVector::Dist2D(P, Listener));
-				if (D < Best)
-				{
-					Best = D;
-					BestAt = P;
-				}
-			}
-		}
-	}
-	bHaveShore = Best < 1e8f;
-	if (bHaveShore)
-	{
-		// the waves break a little further out than where the water starts
-		Shore = FVector(BestAt.X, BestAt.Y, Sea->SeaLevel());
 	}
 	// breakers on a gently shelving beach are about the open sea's significant height; the period grows with it
 	const float Hs = Sea->WaveHeight() / 100.f;
 	SurfHeight = Hs * 0.8f;
 	SurfPeriod = FMath::Clamp(2.f + 3.6f * FMath::Sqrt(Hs), 2.5f, 10.f);
+	// the nearest water deeper than a hand, out to 2.5 km, at the water's real edge (SoundscapeDay.h: FindShore). Standing
+	// over water (a pier's deck, a boat, swimming out) the waves pass under unbroken: they break toward the beach, where
+	// the water shoals under ~1.3 of their height (a swimmer in the breakers is already there)
+	const double Z = Listener.Z;
+	bOverWater = Sea->DepthAt(Listener) > 50.f;
+	const float BreakCm = FMath::Max(130.f * Hs, 40.f);
+	float ShoreX = 0.f, ShoreY = 0.f;
+	bHaveShore = bOverWater
+		? LyudAudio::Day::FindShore(float(Listener.X), float(Listener.Y), [Sea, Z, BreakCm](float Px, float Py) { return Sea->DepthAt(FVector(double(Px), double(Py), Z)) < BreakCm; }, ShoreX, ShoreY)
+		: LyudAudio::Day::FindShore(float(Listener.X), float(Listener.Y), [Sea, Z](float Px, float Py) { return Sea->DepthAt(FVector(double(Px), double(Py), Z)) > 20.f; }, ShoreX, ShoreY);
+	if (bHaveShore)
+	{
+		Shore = FVector(ShoreX, ShoreY, Sea->SeaLevel());
+	}
+}
+
+void ULyudSoundscapeSubsystem::FillDay(LyudAudio::Day::FDayInput& In) const
+{
+	const UWorld* World = GetWorld();
+	const FDateTime Now = UGameCalendar::NowIn(World);
+	In.Hour = float(Now.GetTimeOfDay().GetTotalHours());
+	In.DayOfYear = DayOfYear();
+	In.DayIndex = int32(FMath::FloorToDouble((Now - FDateTime(2000, 1, 1)).GetTotalDays()));
+	In.SunDeg = SunAltitude();
+	In.WindEar = LastWind;
+	if (const ULyudWeatherSubsystem* Weather = World ? World->GetSubsystem<ULyudWeatherSubsystem>() : nullptr)
+	{
+		const FLyudSkyWeather W = Weather->GetSky();
+		In.Rain = W.Rain;
+		In.Fog = W.Fog;
+		In.TempC = W.TempC;
+	}
+	In.Outdoors = Outdoors;
+	In.SeaDistM = bHaveShore ? float(FVector::Dist2D(Shore, Listener)) / 100.f : 1e9f;
+	In.SurfHeightM = SurfHeight;
+	In.OverWater = bOverWater ? 1.f : 0.f;
+	// the town's centre: map (-330, 900) m (docs/world_map.md; world cm = map x 100, map y x 100 + the portal's 790)
+	In.TownDistM = float(FVector::Dist2D(Listener, FVector(-33000.0, 90790.0, 0.0))) / 100.f;
 }
 
 void ULyudSoundscapeSubsystem::UpdateBed()
@@ -1329,10 +1337,15 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 	}
 	// indoors the steps sound on the room's floor (linoleum where the room does not say), not on the weather's ground
 	P.Floor = Outdoors < 0.5f && !bBirdFlying ? (IndoorFloor > 0 ? IndoorFloor : 3) : 0;
-	// field crickets: summer nights (and late evenings) in the warm
-	const float Doy = DayOfYear();
-	const float Sun = SunAltitude();
-	P.Crickets = LyudMath::SmoothRange(155.f, 175.f, Doy) * (1.f - LyudMath::SmoothRange(245.f, 265.f, Doy)) * LyudMath::SmoothRange(2.f, -6.f, Sun) * (1.f - FMath::Clamp(P.Rain, 0.f, 1.f));
+	// field crickets: summer nights (and late evenings) in the warm, not in a strong wind nor at the water's edge; each
+	// night other singers (SoundscapeDay.h)
+	LyudAudio::Day::FDayInput DayIn;
+	FillDay(DayIn);
+	DayIn.WindEar = P.WindSpeed;
+	P.Crickets = LyudAudio::Day::CricketChorus(DayIn);
+	P.Night = DayIn.DayIndex - (DayIn.Hour < 12.f ? 1 : 0);
+	// on a pier or a boat: the water slopping below
+	P.OverWater = bHaveShore && bOverWater && !bBirdFlying ? Outdoors : 0.f;
 
 	if (Bed)
 	{
@@ -1669,11 +1682,12 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 	}
 	FarTimer = 1.f;
 	const UWorld* World = GetWorld();
-	const ULyudWeatherSubsystem* Weather = World->GetSubsystem<ULyudWeatherSubsystem>();
-	const FLyudSkyWeather W = Weather ? Weather->GetSky() : FLyudSkyWeather();
-	const float Sun = SunAltitude();
 	const float SeaDist = bHaveShore ? float(FVector::Dist2D(Shore, Listener)) / 100.f : 1e9f;
 	const FVector SeaDir = bHaveShore ? (Shore - Listener).GetSafeNormal2D() : FVector::ForwardVector;
+	// how often each comes now, and the town's murmur: by the clock, the weather and where the listener is (SoundscapeDay.h)
+	LyudAudio::Day::FDayInput DayIn;
+	FillDay(DayIn);
+	const LyudAudio::Day::FFarRates Rates = LyudAudio::Day::FarRates(DayIn);
 
 	// a Poisson clock per kind: Rate = expected per minute now
 	auto Due = [this](FName Kind, float PerMinute)
@@ -1703,33 +1717,42 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 	{
 		return Listener + Dir.RotateAngleAxis(FMath::FRandRange(-SwingDeg, SwingDeg), FVector::UpVector) * 30000.f + FVector(0, 0, 500.f);
 	};
-	if (bHaveShore && SeaDist < 2500.f && Due(TEXT("ship_horn_far"), 0.12f * LyudMath::SmoothRange(2500.f, 600.f, SeaDist)))
+	// (ships differ: each horn a little higher or lower)
+	if (bHaveShore && SeaDist < 2500.f && Due(TEXT("ship_horn_far"), Rates.ShipHorn))
 	{
-		PlayAt(TEXT("ship_horn_far"), FarPoint(SeaDir, 40.f), 0.55f * Vol, FarAttenuation, 0.03f);
+		PlayAt(TEXT("ship_horn_far"), FarPoint(SeaDir, 40.f), 0.55f * Vol, FarAttenuation, 0.05f);
 	}
-	if (bHaveShore && SeaDist < 3000.f && Due(TEXT("foghorn_far"), 0.5f * LyudMath::SmoothRange(0.4f, 0.8f, W.Fog)))
+	if (bHaveShore && Due(TEXT("foghorn_far"), Rates.Foghorn))
 	{
-		PlayAt(TEXT("foghorn_far"), FarPoint(SeaDir, 20.f), 0.6f * Vol, FarAttenuation, 0.f);
+		PlayAt(TEXT("foghorn_far"), FarPoint(SeaDir, 25.f), 0.6f * Vol, FarAttenuation, 0.05f);
 	}
-	if (bHaveShore && SeaDist < 400.f && Due(TEXT("buoy_bell"), 0.8f * LyudMath::SmoothRange(0.15f, 0.6f, SurfHeight) * LyudMath::SmoothRange(400.f, 80.f, SeaDist)))
+	if (bHaveShore && Due(TEXT("buoy_bell"), Rates.Buoy))
 	{
-		PlayAt(TEXT("buoy_bell"), FarPoint(SeaDir, 30.f), 0.35f * Vol, FarAttenuation, 0.02f);
+		PlayAt(TEXT("buoy_bell"), FarPoint(SeaDir, 30.f), 0.35f * Vol, FarAttenuation, 0.03f);
 	}
 	// dogs answering each other across the valley at night, away from the sea
 	const FVector Inland = bHaveShore ? -SeaDir : FVector(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f), 0.f).GetSafeNormal();
-	if (Due(TEXT("dog_bark_far"), 0.7f * LyudMath::SmoothRange(0.f, -8.f, Sun) * Out * (1.f - LyudMath::SmoothRange(1.f, 5.f, W.Rain))))
+	if (Due(TEXT("dog_bark_far"), Rates.DogFar))
 	{
 		PlayAt(TEXT("dog_bark_far"), FarPoint(Inland, 70.f), 0.4f, FarAttenuation, 0.06f);
 	}
-	// the town's murmur by day, outdoors, away from the surf
+	// the town's murmur: by the town's own clock, round the town, outdoors, stepping back by the surf (SoundscapeDay.h);
+	// one loop of 20 s heard all day, so its level wanders a little and each time it comes up it starts elsewhere in it
 	if (TownLoop && TownLoop->GetSound())
 	{
-		const float Day = LyudMath::SmoothRange(-4.f, 10.f, Sun);
-		const float Target = MasterVolume * AmbienceVolume * 0.18f * Day * Out * LyudMath::SmoothRange(80.f, 400.f, SeaDist) * (CVarSound.GetValueOnGameThread() > 0 ? 1.f : 0.f)
-			* (1.f - 0.25f * VoiceDuck);
+		if (PlayTime >= TownDriftNext)
+		{
+			TownDrift = FMath::FRandRange(0.8f, 1.12f);
+			TownDriftNext = PlayTime + FMath::FRandRange(5.f, 11.f);
+		}
+		const float Target = MasterVolume * AmbienceVolume * 0.18f * LyudAudio::Day::TownMurmur(DayIn) * TownDrift * (1.f - 0.25f * VoiceDuck);
 		if (Target > 0.01f && !TownLoop->IsPlaying())
 		{
-			TownLoop->FadeIn(4.f, Target);
+			// (a looping wave reports an endless duration: then the take's own ~20 s)
+			const float Len = TownLoop->GetSound()->GetDuration();
+			const float Span = Len > 1.f && Len < 600.f ? Len - 1.f : 18.f;
+			TownLoop->FadeIn(4.f, Target, FMath::FRandRange(0.f, Span));
+			TownFadeInEnds = PlayTime + 4.0;
 		}
 		else if (Target <= 0.01f && TownLoop->IsPlaying())
 		{
@@ -1739,9 +1762,11 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 				TownLoop->FadeOut(4.f, 0.f);
 			}
 		}
-		else if (TownLoop->IsPlaying())
+		else if (TownLoop->IsPlaying() && PlayTime >= TownFadeInEnds && TownLoop->GetPlayState() != EAudioComponentPlayState::FadingOut)
 		{
-			TownLoop->AdjustVolume(1.f, Target);
+			// (not during the fade-in: a new adjustment every second restarted it from where it had got to, so it came up
+			// in a second, not four; followed over 3 s each second, the level glides)
+			TownLoop->AdjustVolume(3.f, Target);
 		}
 	}
 	// a roof or a canopy right overhead (rain drums on it)
@@ -2097,13 +2122,16 @@ FString ULyudSoundscapeSubsystem::DebugReport() const
 	{
 		Bed->GetVoiceRms(Rms);
 	}
+	LyudAudio::Day::FDayInput DayIn;
+	FillDay(DayIn);
 	return FString::Printf(TEXT("SOUND outdoors %.2f wind %.1f m/s gust %.2f leaves %.2f (season %.2f dry %.2f) needles %.2f surf %s %.0f m h %.2f T %.1f roof %.0f bird %d | ")
 		TEXT("rms wind %.3f leaves %.3f surf %.3f rain %.3f crickets %.3f thunder %.3f snow %.3f drips %.3f ice %.3f signal %.3f steps %.3f | ")
-		TEXT("lighthouse %s %.0f m air %+.2f C/h | music mood %s cue %s silence %.0f s | sounds %d cues %d"),
+		TEXT("lighthouse %s %.0f m air %+.2f C/h | day: town %.2f crickets %.2f dogs %.2f/min over water %d | music mood %s cue %s silence %.0f s | sounds %d cues %d"),
 		Outdoors, LastWind, LastGust, Leafy, LeafSeason, LeafDry, Conifer, bHaveShore ? TEXT("yes") : TEXT("no"),
 		bHaveShore ? FVector::Dist(Shore, Listener) / 100.f : -1.f, SurfHeight, SurfPeriod, Roof, bBirdFlying ? 1 : 0,
 		Rms[0], Rms[1], Rms[2], Rms[3], Rms[4], Rms[5], Rms[6], Rms[7], Rms[8], Rms[9], Rms[10],
 		bHaveLighthouse ? TEXT("yes") : TEXT("no"), bHaveLighthouse ? FVector::Dist(Lighthouse, Listener) / 100.f : -1.f, TempRate,
+		LyudAudio::Day::TownMurmur(DayIn), LyudAudio::Day::CricketChorus(DayIn), LyudAudio::Day::FarRates(DayIn).DogFar, bOverWater ? 1 : 0,
 		*Mood.ToString(), *CurrentCue.ToString(),
 		FMath::Max(SilenceUntil - PlayTime, 0.0), CueRefs.Num(), Cues.Num());
 }
