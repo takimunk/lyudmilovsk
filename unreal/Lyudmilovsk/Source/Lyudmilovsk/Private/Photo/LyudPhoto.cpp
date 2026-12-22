@@ -490,7 +490,13 @@ void ULyudPhoto::StartOver()
 	// a new life gets a folder of its own; the old pictures stay on the disk with their save
 	GameId.Reset();
 	bRaised = false;
+	if (Bath >= 0)
+	{
+		LockHero(false);
+	}
 	Bath = -1;
+	DryingLeft = 0.f;
+	FreeTray();
 }
 
 void ULyudPhoto::OnGameSaving_Implementation()
@@ -576,6 +582,27 @@ bool ULyudPhoto::HasFilm() const
 float ULyudPhoto::DarkroomIdeal() const
 {
 	return Bath >= 0 ? PhotoModel::BathIdeal(Bath) : 0.f;
+}
+
+float ULyudPhoto::TrayDensityNow() const
+{
+	return Bath < 0 ? 0.f : PhotoModel::TrayDensity(Bath == 0 ? BathSeconds : BathTimes[0]);
+}
+
+const FSlateBrush* ULyudPhoto::TrayImage() const
+{
+	return TrayPrint && TrayBrush.IsValid() ? TrayBrush.Get() : nullptr;
+}
+
+float ULyudPhoto::TrayQuality() const
+{
+	// the baths still to come count as good ones: the tone shows what has gone wrong so far
+	float Times[PhotoModel::Baths];
+	for (int32 I = 0; I < PhotoModel::Baths; ++I)
+	{
+		Times[I] = I < Bath ? BathTimes[I] : PhotoModel::BathIdeal(I);
+	}
+	return PhotoModel::DarkroomQuality(Times);
 }
 
 void ULyudPhoto::Say(const TCHAR* Key, const TArray<FStringFormatArg>& Args)
@@ -674,7 +701,11 @@ void ULyudPhoto::EnsureOverlay()
 			// the darkroom: the red lamp over everything, the bath and its seconds
 			SNew(SBorder)
 			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-			.BorderBackgroundColor(FLinearColor(0.16f, 0.f, 0.f, 0.86f))
+			// the red lamp; on the drying line the plain light comes on
+			.BorderBackgroundColor_Lambda([Self]
+			{
+				return FSlateColor(Self.IsValid() && Self->IsDrying() ? FLinearColor(0.1f, 0.09f, 0.08f, 0.86f) : FLinearColor(0.16f, 0.f, 0.f, 0.86f));
+			})
 			.HAlign(HAlign_Center).VAlign(VAlign_Center)
 			.Visibility_Lambda([Self] { return Self.IsValid() && Self->InDarkroom() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 			[
@@ -701,12 +732,53 @@ void ULyudPhoto::EnsureOverlay()
 						return Cache->Text;
 					})
 				]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 14, 0, 0)
+				[
+					// the tray: the paper under the red lamp, the frame coming up on it as the developer works (darker past
+					// its time), held through the stop and the fixer; on the line it shows the film's real tone
+					SNew(SBorder)
+					.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+					.Padding(FMargin(10.f))
+					.BorderBackgroundColor_Lambda([Self]
+					{
+						const bool bLine = Self.IsValid() && Self->IsDrying();
+						return FSlateColor(bLine ? FLinearColor(0.86f, 0.84f, 0.8f) : FLinearColor(0.72f, 0.34f, 0.3f));
+					})
+					[
+						SNew(SBox).WidthOverride(360.f).HeightOverride(240.f)
+						[
+							SNew(SImage)
+							.Image_Lambda([Self]() -> const FSlateBrush*
+							{
+								const FSlateBrush* Print = Self.IsValid() ? Self->TrayImage() : nullptr;
+								return Print ? Print : FCoreStyle::Get().GetBrush("WhiteBrush");
+							})
+							.ColorAndOpacity_Lambda([Self]
+							{
+								if (!Self.IsValid())
+								{
+									return FSlateColor(FLinearColor::Transparent);
+								}
+								const float D = Self->TrayDensityNow();
+								// a lost picture comes up as a grey sheet
+								const float Grey = Self->TrayImage() ? 1.f : 0.45f;
+								if (Self->IsDrying())
+								{
+									const float Tone = FMath::Lerp(0.5f, 1.f, FMath::Clamp(Self->TrayQuality(), 0.f, 1.f)) * Grey;
+									return FSlateColor(FLinearColor(Tone, Tone, Tone, FMath::Clamp(D, 0.f, 1.f)));
+								}
+								const float Deep = (1.f - 0.6f * FMath::Clamp(D - 1.f, 0.f, 1.f)) * Grey;
+								return FSlateColor(FLinearColor(1.f * Deep, 0.55f * Deep, 0.48f * Deep, FMath::Clamp(D, 0.f, 1.f)));
+							})
+						]
+					]
+				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 14)
 				[
 					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Mono", 40)).ColorAndOpacity(FLinearColor(1.f, 0.55f, 0.42f))
 					.Text_Lambda([Self, Cache = MakeShared<LyudPhotoDetail::FFinderTextCache>()]
 					{
-						if (!Self.IsValid() || !Self->InDarkroom())
+						if (!Self.IsValid() || !Self->InDarkroom() || Self->IsDrying())
 						{
 							return FText::GetEmpty();
 						}
@@ -731,15 +803,18 @@ void ULyudPhoto::EnsureOverlay()
 					SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f, 0.85f))
 					.Text_Lambda([Self, Cache = MakeShared<LyudPhotoDetail::FFinderTextCache>()]
 					{
-						if (!Self.IsValid() || !Self->InDarkroom())
+						if (!Self.IsValid() || !Self->InDarkroom() || Self->IsDrying())
 						{
 							return FText::GetEmpty();
 						}
+						// each bath's own line, looked up again only when the bath or the language changes
+						const int32 Bath = Self->DarkroomBath();
 						const FString& Lang = LyudText::Language();
-						if (!Cache->bValid || Cache->Lang != Lang)
+						if (!Cache->bValid || Cache->FocusKey != Bath || Cache->Lang != Lang)
 						{
-							Cache->Text = LyudText::Get(TEXT("ui.photo.dark.hint"));
+							Cache->Text = LyudText::Get(FString::Printf(TEXT("ui.photo.dark.hint.%d"), Bath));
 							Cache->bValid = true;
+							Cache->FocusKey = Bath;
 							Cache->Lang = Lang;
 						}
 						return Cache->Text;
@@ -855,15 +930,45 @@ void ULyudPhoto::Tick(float DeltaTime)
 
 	if (Bath >= 0)
 	{
+		if (IsDrying())
+		{
+			// the print hangs on its line a moment, under the plain light, before the prints are given over (E or Esc hurries it)
+			DryingLeft -= DeltaTime;
+			if (DryingLeft <= 0.f || PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Escape))
+			{
+				FinishDarkroom();
+			}
+			return;
+		}
+		// Esc or Tab: out of the darkroom with the film undeveloped (the screen is ours: it closes itself)
+		if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab))
+		{
+			CancelDarkroom();
+			return;
+		}
 		// the bath runs; E takes the film out (not the very press that began it)
 		BathSeconds += DeltaTime;
+		if (!bBathClicked && BathSeconds >= PhotoModel::BathIdeal(Bath))
+		{
+			// the darkroom timer's soft click at the bath's time (the picture in the tray says the same to a watching eye)
+			bBathClicked = true;
+			PlayPhotoSound(TEXT("jukebox_click"), 0.3f);
+		}
 		if (BathSeconds > 0.4f && PC->WasInputKeyJustPressed(EKeys::E))
 		{
 			BathTimes[Bath] = BathSeconds;
 			BathSeconds = 0.f;
+			bBathClicked = false;
 			if (++Bath >= PhotoModel::Baths)
 			{
-				FinishDarkroom();
+				// out of the fixer and pegged on the line
+				DryingLeft = 1.8f;
+				PlayPhotoSound(TEXT("sail_cleat_snap"), 0.5f);
+			}
+			else
+			{
+				// lifted dripping and slid into the next bath
+				PlayPhotoSound(TEXT("sail_wave_slap_small"), 0.3f);
 			}
 		}
 		return;
@@ -1645,14 +1750,67 @@ void ULyudPhoto::StartDarkroom()
 	DropCamera();
 	// the panel lives in the finder's overlay
 	EnsureOverlay();
+	// the film's sharpest frame comes up in the tray: loaded once here, freed when the darkroom ends
+	FreeTray();
+	if (const PhotoModel::FRoll* Roll = State().NextToDevelop())
+	{
+		const PhotoModel::FShot* Best = nullptr;
+		for (const PhotoModel::FShot& Shot : Roll->Shots)
+		{
+			if (!Best || Shot.Sharp > Best->Sharp)
+			{
+				Best = &Shot;
+			}
+		}
+		const FString File = Best ? PhotoFile(Roll->Id, Best->Frame) : FString();
+		TrayPrint = !File.IsEmpty() && FPaths::FileExists(File) ? FImageUtils::ImportFileAsTexture2D(File) : nullptr;
+		if (TrayPrint)
+		{
+			if (!TrayBrush.IsValid())
+			{
+				TrayBrush = MakeShared<FSlateBrush>();
+				TrayBrush->ImageSize = FVector2D(360, 240);
+				TrayBrush->DrawAs = ESlateBrushDrawType::Image;
+			}
+			TrayBrush->SetResourceObject(TrayPrint);
+		}
+	}
 	Bath = 0;
 	BathSeconds = 0.f;
+	DryingLeft = 0.f;
+	bBathClicked = false;
 	LockHero(true);
+	// the paper slides into the developer
+	PlayPhotoSound(TEXT("rest_pour"), 0.45f);
+}
+
+void ULyudPhoto::FreeTray()
+{
+	if (TrayBrush.IsValid())
+	{
+		TrayBrush->SetResourceObject(nullptr);
+	}
+	TrayPrint = nullptr;
+}
+
+void ULyudPhoto::CancelDarkroom()
+{
+	if (Bath < 0)
+	{
+		return;
+	}
+	Bath = -1;
+	DryingLeft = 0.f;
+	FreeTray();
+	LockHero(false);
+	Say(TEXT("ui.photo.dark.cancel"));
 }
 
 void ULyudPhoto::FinishDarkroom()
 {
 	Bath = -1;
+	DryingLeft = 0.f;
+	FreeTray();
 	LockHero(false);
 	const float Quality = PhotoModel::DarkroomQuality(BathTimes);
 	const PhotoModel::FDeveloped Got = State().DevelopSelf(Quality);
@@ -1668,6 +1826,15 @@ void ULyudPhoto::FinishDarkroom()
 	else
 	{
 		Say(Quality < 0.6f ? TEXT("ui.photo.dark.pale") : TEXT("ui.photo.dark.done"), { FStringFormatArg(Got.Prints) });
+		// the diary's photo day (Content/UI/daylog.json: do photo_*)
+		ULyudQuests::Notify(this, TEXT("do"), TEXT("photo_darkroom"));
+	}
+	// a film that came out short of its best: one tip, naming the bath that spoilt it and which way
+	bool bLong = false;
+	const int32 Worst = Quality < 1.f ? PhotoModel::WorstBath(BathTimes, bLong) : -1;
+	if (Worst >= 0)
+	{
+		Say(*FString::Printf(TEXT("ui.photo.dark.tip.%d.%s"), Worst, bLong ? TEXT("long") : TEXT("short")));
 	}
 }
 

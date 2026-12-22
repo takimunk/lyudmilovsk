@@ -175,6 +175,58 @@ static void TestSkating(const FParams& P)
 		for (int I = 0; I < 600 && !bUp; I++) { bUp = StepSkate(K, In, P) == ESkateEvent::GetUp; Down += In.Dt; }
 		CHECK(bUp && std::fabs(Down - (P.FallS + P.GetupS)) < 0.05, "down %.2f s", Down);
 	}
+	// the wobble: nothing going straight, it grows through a hard turn held at speed and is near 1 just before the fall
+	{
+		FSkater K;
+		FSkateIn In;
+		In.Wish = V2(1.0, 0.0);
+		double Straight = 0.0;
+		for (double T = 0.0; T < 10.0; T += In.Dt) { StepSkate(K, In, P); Straight = std::max(Straight, SkateWobble(K, P)); }
+		CHECK(Straight == 0.0, "no wobble going straight (%.2f)", Straight);
+		In.Wish = V2(-0.3, 1.0);
+		double Before = 0.0;
+		bool bRising = true;
+		for (int I = 0; I < 120; I++)
+		{
+			const double Was = SkateWobble(K, P);
+			if (StepSkate(K, In, P) == ESkateEvent::Fall) break;
+			bRising = bRising && SkateWobble(K, P) >= Was;
+			Before = SkateWobble(K, P);
+		}
+		CHECK(bRising && Before > 0.8, "the wobble rises to %.2f before the fall", Before);
+		CHECK(SkateWobble(K, P) == 0.0, "and is gone once he is down");
+	}
+	// a glide's end is heard once, with its length; one that ends in a fall is no glide
+	{
+		FSkater K;
+		FSkateIn In;
+		FGlideWatch W;
+		In.Wish = V2(1.0, 0.0);
+		for (double T = 0.0; T < 10.0; T += In.Dt) { StepSkate(K, In, P); GlideEnded(W, K); }
+		In.Wish = V2();
+		int Ends = 0;
+		double Len = 0.0;
+		for (int I = 0; I < 6000 && K.Speed() > 0.0; I++)
+		{
+			StepSkate(K, In, P);
+			const double E = GlideEnded(W, K);
+			if (E > 0.0) { Ends++; Len = E; }
+		}
+		CHECK(Ends == 1 && Len > 25.0 && std::fabs(Len - K.BestGlideM) < 0.01, "one glide ended: %.1f m (best %.1f)", Len, K.BestGlideM);
+		FSkater F;
+		FGlideWatch FW;
+		FSkateIn FIn;
+		FIn.Wish = V2(1.0, 0.0);
+		for (double T = 0.0; T < 10.0; T += FIn.Dt) { StepSkate(F, FIn, P); GlideEnded(FW, F); }
+		FIn.Wish = V2();
+		for (int I = 0; I < 30; I++) { StepSkate(F, FIn, P); GlideEnded(FW, F); }
+		// still gliding fast, over cracks till one throws him
+		FIn.bCrack = true;
+		double Fell = 0.0;
+		for (int I = 0; I < 300 && !F.bDown; I++) { StepSkate(F, FIn, P); Fell += GlideEnded(FW, F); }
+		for (int I = 0; I < 30; I++) { StepSkate(F, FIn, P); Fell += GlideEnded(FW, F); }
+		CHECK(F.bDown && Fell == 0.0, "a glide ending in a fall counts nothing (%.1f m)", Fell);
+	}
 	// cracks: crossed slowly never throw him, fast often do
 	{
 		int SlowFalls = 0, FastFalls = 0;
