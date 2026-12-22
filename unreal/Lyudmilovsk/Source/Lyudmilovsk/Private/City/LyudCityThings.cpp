@@ -32,6 +32,7 @@
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
 #include "HeroCharacter.h"
+#include "World/LyudLadder.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Letters/LyudLetters.h"
@@ -2121,8 +2122,11 @@ void ULyudCityThings::Tick(float DeltaTime)
 		return;
 	}
 	// nothing else on screen, not talking, the clock not running on, not on a bike
+	// (nor on a ladder's rungs: both hands are on them, and E there is no offer of the town's: the line stayed on the screen
+	// over the climb and E ran a cupboard or a switch beside the ladder)
+	const ULyudLadderClimber* Rungs = Hero ? Hero->FindClimber() : nullptr;
 	const bool bCalm = PC && UI && UI->CanOpen(true) && !bTalk && !Hero->IsOnBike() && !Hero->IsLeadingBike()
-		&& FadeMinutes == 0 && !bFadingIn && JumpLeft <= 0.0 && LyingOn < 0;
+		&& !(Rungs && Rungs->IsOnLadder()) && FadeMinutes == 0 && !bFadingIn && JumpLeft <= 0.0 && LyingOn < 0;
 	// seated on a seat of ours with a screen in front (a sofa and the TV): the screen is offered from there
 	const int32 Offer = bCalm && Hero->IsSeated() ? (SeatedOn >= 0 ? SeatScreen : -1) : (bCalm ? Picked : -1);
 	if (Offer < 0)
