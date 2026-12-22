@@ -21,6 +21,7 @@
 #include "EngineUtils.h"
 #include "Festival/LyudFestival.h"
 #include "Fishing/LyudFishing.h"
+#include "Food/LyudHandUse.h"
 #include "GameFramework/PlayerController.h"
 #include "Hand/LyudHeldProp.h"
 #include "HAL/FileManager.h"
@@ -940,7 +941,10 @@ void ULyudPhoto::Tick(float DeltaTime)
 
 void ULyudPhoto::HoldCamera(AHeroCharacter* Hero)
 {
-	if (!Hero || Raise <= 0.f)
+	// the right hand already has something on it (the rod, food or a cigarette riding on its bone would come up to the eye
+	// with it), or it is on the bars or the rungs: the camera is raised without the hands
+	const ULyudHandUse* InHand = ULyudHandUse::Get(this);
+	if (!Hero || Raise <= 0.f || Hero->IsHandTaken() || ULyudFishing::HasHand(this) || (InHand && InHand->IsHolding()))
 	{
 		ReleaseCamera();
 		return;
