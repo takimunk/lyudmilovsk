@@ -1230,7 +1230,9 @@ for st in LAYOUT.get("stations", []):
 
 # Wake up in the aisle behind the hero's chair, facing the glowing screen.
 yaw = math.degrees(math.atan2(SCREEN.y - WAKE.y, SCREEN.x - WAKE.x))
-spawn(unreal.PlayerStart, WAKE, unreal.Rotator(0, 0, yaw), "PlayerStart_WakeUp")
+wake_start = spawn(unreal.PlayerStart, WAKE, unreal.Rotator(0, 0, yaw), "PlayerStart_WakeUp")
+# the label is editor-only: a cooked game finds the start by its tag (Topi/LyudTopiMind.cpp, the wake-up spot)
+wake_start.set_editor_property("player_start_tag", "WakeUp")
 
 world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 world.get_world_settings().set_editor_property("default_game_mode", unreal.load_class(None, GAME_MODE))
