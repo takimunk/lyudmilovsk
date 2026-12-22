@@ -631,9 +631,9 @@
   "ja": "ウェーブ・タワーの下のアーケードにメモが留めてある。12号室のニーナおばさんが、貯蓄銀行で自分のシリーズ7、番号318が当たったか調べてほしいと頼んでいる。階段が彼女にはつらい。"
  },
  "quest.wave_bond.ticket.log": {
-  "ru": "Сберкасса — в пассаже под «Волной». Без талона к окошку не подойдёшь.",
-  "en": "The savings bank is in the arcade under the Wave. You can't reach the window without a queue ticket.",
-  "ja": "貯蓄銀行は「波」の下のアーケードにある。整理券がないと窓口へ行けない。"
+  "ru": "Сберкасса — в арке под Башней-Волной. Без талона к окошку не подойдёшь.",
+  "en": "The savings bank is in the arcade under the Wave Tower. You can't reach the window without a queue ticket.",
+  "ja": "貯蓄銀行はウェーブ・タワーの下のアーケードにある。整理券がないと窓口へ行けない。"
  },
  "quest.wave_bond.take.obj": {
   "ru": "Взять талон в сберкассе",
@@ -651,9 +651,9 @@
   "ja": "債券の掲示板を読む"
  },
  "quest.wave_bond.teller.log": {
-  "ru": "Уточню у кассира, чтобы наверняка.",
-  "en": "I'll ask the teller, to be sure.",
-  "ja": "確かめるために窓口の人に聞いてみよう。"
+  "ru": "Уточню у кассира в окошке, чтобы наверняка: серия 7, номер 318.",
+  "en": "I'll ask the teller at the window, to be sure: series 7, number 318.",
+  "ja": "確かめるために、窓口の人に聞いてみよう。シリーズ7、番号318。"
  },
  "quest.wave_bond.ask.obj": {
   "ru": "Спросить у кассира про серию 7",
@@ -1216,9 +1216,9 @@
   "ja": "屋上から海を眺める"
  },
  "quest.wave_roof.scope.log": {
-  "ru": "Рядом стоит подзорная труба на штативе.",
-  "en": "A coin telescope stands nearby on a tripod.",
-  "ja": "近くに三脚付きの望遠鏡が立っている。"
+  "ru": "Тут же, на крыше, стоит подзорная труба на штативе. Посмотрю в неё вдоль берега.",
+  "en": "Right here on the roof a coin telescope stands on a tripod. I'll look along the coast through it.",
+  "ja": "屋上のすぐそこに、三脚付きの望遠鏡が立っている。のぞいて、海岸ぞいを見てみよう。"
  },
  "quest.wave_roof.scope.obj": {
   "ru": "Посмотреть в подзорную трубу",

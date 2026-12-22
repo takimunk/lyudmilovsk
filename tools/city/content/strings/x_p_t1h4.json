@@ -856,9 +856,9 @@
   "ja": "テーブルの書き置きを読む"
  },
  "quest.home_okafor_dx.tea.log": {
-  "ru": "Ночная вахта без чая — не вахта.",
-  "en": "A night watch without tea is no watch.",
-  "ja": "お茶のない夜の当直は当直ではない。"
+  "ru": "Ночная вахта без чая — не вахта. Чайник Гуннара ещё тёплый.",
+  "en": "A night watch without tea is no watch. Gunnar's kettle is still warm.",
+  "ja": "お茶のない夜の当直は当直ではない。グンナルのやかんは、まだ温かい。"
  },
  "quest.home_okafor_dx.tea.obj": {
   "ru": "Налить чаю из чайника Гуннара",
