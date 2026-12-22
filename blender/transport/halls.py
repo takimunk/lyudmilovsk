@@ -12,6 +12,17 @@ the town's interior kit (blender/city/interior_kit.py, the CT_* materials and th
   * a cafe corner: small round tables with chairs, newspapers, a magazine rack;
   * a wooden wainscot and a skirting along every solid stretch of the wall, posters and mosaic panels between the
     windows, lamps over each corner and round the stairwell.
+  * (2026-12-22, "a station that lives", Dresser.life() with blender/transport/_hallskit.py) after every gameplay place is
+    decided, decor only: the attendant's thermos, tea, papers and geranium on her desk (the punch's corner kept clear),
+    her coat on a hook, the KASSA sign over the desk (not at Aton: the departures board hangs there), the cable car's
+    and the buses' timetables either side, the lost property cubby (not at Aton: the game's rack), tea in glass
+    holders, a cake under glass and a string of glass globes over the buffet with one warm lamp over its shelves, a
+    family's luggage by the seats, the porter's trolley, the flower seller's buckets, an umbrella bin, newspapers, the
+    two-faced station clock over the way out, mats at the doors, a painted frieze with a picture rail, four posters
+    more. Each piece is placed only where nothing of the hall's is (seats and their fronts, stands, staff, the counter
+    and its morning line, the diagram, the doors, the kept pieces) and the walk to the railing stays clear.
+  * the wall samples are kept in hall_walls.json: without the vestibule models (the cloud) the hall dresses the same;
+    the wainscot, frieze and floor band follow the room's straight facets (merged samples: a third of the faces).
 The hall's vending machine and its signature piece (vestibules.json "furniture": Vending, CoffeeBar, Stove, AmberCase,
 Aquarium) and the route diagram keep their places and are kept clear.
 
@@ -43,6 +54,8 @@ ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 sys.argv = [sys.argv[0], "--", "--no-render"]           # build_city reads its own flags at import
 import citykit  # noqa: E402
 import interior_kit as kit  # noqa: E402
+sys.path.insert(0, HERE)
+import _hallskit as hk  # noqa: E402
 try:
     import bpy  # noqa: E402
     from mathutils import Vector  # noqa: E402
@@ -54,7 +67,7 @@ sys.argv = _argv
 VEST_JSON = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content", "Transport", "vestibules.json")
 OUT_JSON = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content", "Transport", "halls.json")
 EXPORT = os.path.join(ROOT, "blender", "export", "city")
-RENDERS = os.path.join(ROOT, "renders", "transport", "halls")
+RENDERS = os.environ.get("HALL_RENDERS", os.path.join(ROOT, "renders", "transport", "halls"))
 STYLES = ["arches", "dome", "folded", "lantern", "saucer", "star", "wing"]
 KEEP = ("Vending", "CoffeeBar", "Stove", "AmberCase", "Aquarium")
 # the signature pieces' footprint radius (m) to keep clear round them (lobby_props.py sizes)
@@ -333,11 +346,12 @@ class Dresser:
         kit.samovar(B, sx, sy, top, yaw)
         for k, u in enumerate((-0.15, 0.05, 0.25)):
             px, py = on(u, -0.12)
-            kit.cup(B, px, py, top, yaw + 20 * k)
+            hk.glass_tea(B, px, py, top, yaw + 20 * k)            # tea in glass holders, as a station buffet pours it
         px, py = on(0.6, 0.05)
         kit.cash_register(B, px, py, top, yaw)
         px, py = on(0.35, 0.1)
         kit.teapot(B, px, py, top, yaw)
+        self.buffet_at = {"on": on, "top": top, "yaw": yaw, "a": a, "w": w}
         # behind: two shelves of goods and the menu on the wall (on a window only the low shelf)
         span = math.atan2(hw + 0.2, R)
         solid = h.solid(a, span) or not h.walls
@@ -495,7 +509,11 @@ class Dresser:
                 break
             x, y = x + f[0] * (rs - lim + 0.02), y + f[1] * (rs - lim + 0.02)
         r = kit.reception_desk(B, x, y, 0.0, yaw, w=1.3, d=0.62, front=self.look["front"] if self.look["front"] != "CT_Leather" else "CT_PlasterBlue")
-        kit.telephone(B, *r["on"][:2], r["top"] - 0.35, yaw) if hasattr(kit, "telephone") else None
+        # the telephone on her work top (it stood inside the raised front), the desk kept for its things (life())
+        F = citykit.geom.Frame(x, y, math.radians(yaw))
+        self.desk = {"x": x, "y": y, "yaw": yaw, "w": 1.3, "d": 0.62, "F": F, "f": f}
+        tx, ty, _ = F((0.4, 0.1, 0.0))
+        kit.telephone(B, tx, ty, 0.75, yaw + 8)
         st = r["staff"]
         self.out["staff"].append({"role": "attendant", "at": to_ue((st[0], st[1], 0)), "yaw": ue_yaw(yaw)})
         if h.H > 2.9:
@@ -511,9 +529,31 @@ class Dresser:
         ws = sorted(h.walls)
         posters = 0
         run = []
+        frieze = look["front"] if look["front"] != "CT_Leather" else look["seat"]
+        zf = min(h.H - 0.36, 3.0)
+
+        def simplify(run, tol=0.008):
+            """Drop the samples that lie on the straight stretch between their neighbours (the room is a polygon of
+            9-10 degree facets sampled every 2.5: the same wainscot in a third of the faces)."""
+            pts = [h.at(a, r) for a, r, _ in run]
+            keep = [0]
+            i = 0
+            while i < len(run) - 1:
+                j = i + 1
+                while j + 1 < len(run):
+                    (x0, y0), (x1, y1) = pts[i], pts[j + 1]
+                    L = math.hypot(x1 - x0, y1 - y0) or 1e-9
+                    if max(abs((x1 - x0) * (pts[k][1] - y0) - (y1 - y0) * (pts[k][0] - x0)) / L for k in range(i + 1, j + 1)) > tol:
+                        break
+                    j += 1
+                keep.append(j)
+                i = j
+            return [run[k] for k in keep]
+
         def flush(run):
             if len(run) < 2:
                 return
+            run = simplify(run)
             for (a0, r0, _), (a1, r1, _) in zip(run, run[1:]):
                 p0 = h.at(a0, r0 - 0.012)
                 p1 = h.at(a1, r1 - 0.012)
@@ -525,6 +565,11 @@ class Dresser:
                 s0, s1 = h.at(a0, r0 - 0.05), h.at(a1, r1 - 0.05)
                 m.face("CT_ConcreteDark", [(s1[0], s1[1], 0.0), (s0[0], s0[1], 0.0), (s0[0], s0[1], 0.1), (s1[0], s1[1], 0.1)])
                 m.face("CT_ConcreteDark", [(s0[0], s0[1], 0.1), (q0[0], q0[1], 0.1), (q1[0], q1[1], 0.1), (s1[0], s1[1], 0.1)])
+                # a painted frieze under the ceiling in the hall's colour, a thin brass picture rail under it
+                f0, f1 = h.at(a0, r0 - 0.008), h.at(a1, r1 - 0.008)
+                m.face(frieze, [(f1[0], f1[1], zf), (f0[0], f0[1], zf), (f0[0], f0[1], zf + 0.32), (f1[0], f1[1], zf + 0.32)])
+                g0, g1 = h.at(a0, r0 - 0.025), h.at(a1, r1 - 0.025)
+                m.face(kit.BRASS, [(g1[0], g1[1], zf - 0.03), (g0[0], g0[1], zf - 0.03), (g0[0], g0[1], zf), (g1[0], g1[1], zf)])
                 t0, t1 = h.at(a0, r0 - 0.06), h.at(a1, r1 - 0.06)
                 m.face(kit.BRASS, [(t1[0], t1[1], 0.95), (t0[0], t0[1], 0.95), (t0[0], t0[1], 0.99), (t1[0], t1[1], 0.99)])
                 m.face(kit.BRASS, [(t0[0], t0[1], 0.99), (p0[0], p0[1], 0.99), (p1[0], p1[1], 0.99), (t1[0], t1[1], 0.99)])
@@ -542,6 +587,11 @@ class Dresser:
             flush(run)
         # posters and mosaic panels on solid wall over the wainscot, where nothing stands in front
         cells = ["travel", "map", look["tile"], "poster_birds", "travel", "poster_sun"]
+        used = set()
+        rx = random.Random(sum(map(ord, h.style)) * 31)
+        extra = ["travel_2", "travel_0", "travel_1", "travel_3", "travel_4", "poster_cons_0", "poster_cons_2",
+                 "poster_sun_1", "poster_sun_0", "poster_birds_0", "poster_birds_1", "poster_birds_2", "map_coast"]
+        extra = extra[:1] + rx.sample(extra[1:], len(extra) - 1)
         for k in range(36):
             a = self.exit_a + math.pi + k * math.radians(10) * (1 if k % 2 else -1) * 0.5
             R = h.wall(a)
@@ -552,14 +602,26 @@ class Dresser:
             if any(adiff(a, b) < math.atan2(0.9, R) for b in getattr(self, "_hung", [])):
                 continue
             x, y = self.wall_point(a, 0.04)
-            name = cells[posters % len(cells)]
-            if name.startswith("tile"):
-                kit.mosaic_panel(B, x, y, 0.0, h.inward(a), name=name, w=0.8, h=0.8, zc=1.75, seed=k)
+            if posters < 6:
+                name = cells[posters % len(cells)]
+                if name.startswith("tile"):
+                    r_ = kit.mosaic_panel(B, x, y, 0.0, h.inward(a), name=name, w=0.8, h=0.8, zc=1.75, seed=k)
+                else:
+                    if kit.cell(name, kit._rng(k + 11, x, y, "poster")) in used:      # never the same picture twice
+                        name = next((c for c in sorted(kit.ATLAS) if c.startswith(name + "_") and c not in used), name)
+                    r_ = kit.poster(B, x, y, 0.0, h.inward(a), name=name, w=0.55, zc=1.7, seed=k + 11)
+                used.add(r_.get("cell"))
             else:
-                kit.poster(B, x, y, 0.0, h.inward(a), name=name, w=0.55, zc=1.7, seed=k + 11)
+                # and four framed pictures more (2026-12-22: the walls read bare): station posters and town views,
+                # never a cell twice in the hall
+                name = next((c for c in extra if c in kit.ATLAS and c not in used), None)
+                if name is None:
+                    break
+                used.add(name)
+                kit.poster(B, x, y, 0.0, h.inward(a), name=name, w=0.55, zc=1.7)
             self._hung = getattr(self, "_hung", []) + [a]
             posters += 1
-            if posters >= 6:
+            if posters >= 10:
                 break
 
     # -------------------------------------------------------------- floor and ceiling: a stone border round the stairwell, a
@@ -583,10 +645,23 @@ class Dresser:
                 m.face(mat, [(pts1[k][0], pts1[k][1], 0.004), (pts1[j][0], pts1[j][1], 0.004),
                              (pts0[j][0], pts0[j][1], 0.004), (pts0[k][0], pts0[k][1], 0.004)][::-1])
         # a dark band along the wall
+        # (along the wall's own samples, the straight stretches in one face: a third of the faces of every 3.75 degrees)
         n = 96
-        for k in range(n):
-            a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
-            if any(adiff(h.ang(d), (a0 + a1) / 2) < math.atan2(0.9, h.wall(a0)) for d in h.doors):
+        angs = [2 * math.pi * k / n for k in range(n)] if not h.walls else sorted(w[0] for w in h.walls)
+        pts = [h.at(a, h.wall(a)) for a in angs]
+        keep = []
+        for i in range(len(angs)):
+            p_, c_, n_ = pts[i - 1], pts[i], pts[(i + 1) % len(angs)]
+            L = math.dist(p_, n_) or 1e-9
+            if abs((n_[0] - p_[0]) * (c_[1] - p_[1]) - (n_[1] - p_[1]) * (c_[0] - p_[0])) / L > 0.008:
+                keep.append(angs[i])
+        if len(keep) < 8:
+            keep = angs
+        for k in range(len(keep)):
+            a0, a1 = keep[k], keep[(k + 1) % len(keep)]
+            if a1 <= a0:
+                a1 += 2 * math.pi
+            if any(adiff(h.ang(d), (a0 + a1) / 2) < math.atan2(0.9, h.wall(a0)) + (a1 - a0) / 2 for d in h.doors):
                 continue
             p0, p1 = h.at(a0, h.wall(a0) - 0.06), h.at(a1, h.wall(a1) - 0.06)
             q0, q1 = h.at(a0, h.wall(a0) - 0.36), h.at(a1, h.wall(a1) - 0.36)
@@ -631,6 +706,341 @@ class Dresser:
             x, y = p[0] + f[0] * 1.1, p[1] + f[1] * 1.1
             self.out["stands"].append({"at": to_ue((x, y, 0)), "yaw": round((yaw_ue + 180) % 360 - 180, 1), "kind": "diagram"})
 
+    # -------------------------------------------------------------- a station that lives (decor only: after every gameplay
+    # place is decided, so halls.json's staff, seats and stands never move; nothing here is solid)
+    def _life_setup(self):
+        h = self.h
+        bl = lambda q: (q[0] / 100.0, -q[1] / 100.0)
+        ob = []                                         # ("disc", (x, y), r) | ("poly", [(x, y)...])
+        for it in getattr(self.B, "kit_items", []):
+            if it["kind"] == "ceiling" or it["name"] in ("rug",) or it["z0"] > 1.6:
+                continue
+            ob.append(("poly", [tuple(q[:2]) for q in it["foot"]]))
+        for s in self.out["seats"]:
+            p = bl(s["at"])
+            ob.append(("disc", p, 0.3))
+            yk = math.radians(90.0 - s["yaw"])        # UE yaw -> Blender facing
+            ob.append(("disc", (p[0] + math.cos(yk) * 0.45, p[1] + math.sin(yk) * 0.45), 0.3))
+        for s in self.out["stands"]:
+            ob.append(("disc", bl(s["at"]), 0.42))
+        for s in self.out["staff"]:
+            ob.append(("disc", bl(s["at"]), 0.45))
+        for s in self.out["planters"]:
+            ob.append(("disc", bl(s["at"]), 0.42))
+        for f in h.keep:
+            ob.append(("disc", ue_xy(f["at"]), KEEP_R.get(f["item"], 0.8)))
+        if "diagram" in h.spots:
+            p, yu = h.spots["diagram"]
+            fx, fy = math.cos(math.radians(yu)), -math.sin(math.radians(yu))
+            for k in range(4):
+                ob.append(("disc", (p[0] + fx * 0.35 * k, p[1] + fy * 0.35 * k), 1.45))
+        for d in h.doors:
+            a = h.ang(d)
+            for k in range(4):
+                ob.append(("disc", h.at(a, h.wall(a) - 0.4 - 0.4 * k), 0.95))
+        c = self.out["counter"]
+        if c:
+            cu, ca = bl(c["customer"]), bl(c["at"])
+            ob.append(("disc", cu, 0.9))
+            ax, ay = cu[0] - ca[0], cu[1] - ca[1]
+            n = math.hypot(ax, ay) or 1.0
+            ax, ay = ax / n, ay / n
+            for wx, wy in ((ax, ay), (-ay, ax), (ay, -ax), ((ax - ay) * 0.707, (ay + ax) * 0.707), ((ax + ay) * 0.707, (ay - ax) * 0.707)):
+                for k in (1, 2, 3):
+                    ob.append(("disc", (cu[0] + wx * 0.85 * k, cu[1] + wy * 0.85 * k), 0.32))
+        if self.h.style == "wing" and getattr(self, "desk", None):
+            # Aton is the front door: the code's lost and found rack goes beside the attendant (LyudStationHall.cpp)
+            st = bl(next(s["at"] for s in self.out["staff"] if s["role"] == "attendant"))
+            f = self.desk["f"]
+            rx, ry = -f[1], f[0]                        # UE Right in Blender: the facing turned clockwise
+            rx, ry = f[1], -f[0]
+            for u, v in ((1.2, 0), (-1.2, 0), (1.6, -0.2), (-1.6, -0.2), (1.2, 1.4)):
+                ob.append(("disc", (st[0] + rx * u + f[0] * v, st[1] + ry * u + f[1] * v), 0.6))
+        self.life_ob = ob
+        self.life_wall = []                             # (angle, half-angle, z0, z1) of wall pieces
+        for it in getattr(self.B, "kit_items", []):
+            if it["kind"] != "wall" and it["z1"] < 1.3:
+                continue
+            if it["kind"] == "ceiling":
+                continue
+            xs = [q[0] for q in it["foot"]]
+            ys = [q[1] for q in it["foot"]]
+            cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
+            if math.dist((cx, cy), h.rc) < h.wall(h.ang((cx, cy))) - 0.7:
+                continue
+            half = max(adiff(h.ang(q[:2]), h.ang((cx, cy))) for q in it["foot"]) + 0.02
+            self.life_wall.append((h.ang((cx, cy)), half, it["z0"], it["z1"]))
+        for b, hb, why in self.taken:
+            if why in ("door", "diagram"):
+                self.life_wall.append((b, hb, 0.0, 9.0))
+
+    @staticmethod
+    def _in_poly(p, poly):
+        inside = False
+        n = len(poly)
+        for i in range(n):
+            (x0, y0), (x1, y1) = poly[i], poly[(i + 1) % n]
+            if (y0 > p[1]) != (y1 > p[1]) and p[0] < x0 + (p[1] - y0) * (x1 - x0) / (y1 - y0):
+                inside = not inside
+        return inside
+
+    def _free_pt(self, p, pad=0.0):
+        for kind, a, b in ((o[0], o[1], o[2] if len(o) > 2 else None) for o in self.life_ob):
+            if kind == "disc":
+                if math.dist(p, a) < b + pad:
+                    return False
+            elif self._in_poly(p, a):
+                return False
+        return True
+
+    def wall_frame(self, a):
+        """The wall at angle a: (the point on its face, the inward normal, the kit yaw facing the room)."""
+        h = self.h
+        d = math.radians(4)
+        p0, p1 = h.at(a - d, h.wall(a - d)), h.at(a + d, h.wall(a + d))
+        tx, ty = p1[0] - p0[0], p1[1] - p0[1]
+        n = math.hypot(tx, ty) or 1.0
+        nx, ny = -ty / n, tx / n                         # CCW chord: its left is the room
+        pc = h.at(a, h.wall(a))
+        if (h.rc[0] - pc[0]) * nx + (h.rc[1] - pc[1]) * ny < 0:
+            nx, ny = -nx, -ny
+        return pc, (nx, ny), facing_yaw(nx, ny)
+
+    def floor_place(self, a0, w, d, span=40, off=0.03, walk=0.9, pad=0.05):
+        """A free spot for a w x d piece against the wall near angle a0 (searched +-span degrees): (x, y, yaw, a) of its
+        middle, or None. The ring keeps `walk` m clear to the railing; nothing of the hall's is in its way."""
+        h = self.h
+        for k in range(0, 2 * span + 1):
+            a = a0 + math.radians(((k + 1) // 2) * (1 if k % 2 else -1))
+            if any(adiff(a, b) < hb + math.atan2(w / 2, h.wall(a)) for b, hb, why in self.taken if why == "door"):
+                continue
+            # the core's exit is a concourse: along its wall only where 1.9 m stay clear to the railing
+            wk = max(walk, 1.9) if any(adiff(a, b) < hb + math.atan2(w / 2, h.wall(a)) for b, hb, why in self.taken
+                                       if why == "exit") else walk
+            pc, (nx, ny), yaw = self.wall_frame(a)
+            tx, ty = -ny, nx
+            cx, cy = pc[0] + nx * (off + d / 2), pc[1] + ny * (off + d / 2)
+            ok = True
+            for i in range(5):
+                for j in range(3):
+                    u = -w / 2 + w * i / 4
+                    v = -d / 2 + d * j / 2
+                    q = (cx + tx * u + nx * v, cy + ty * u + ny * v)
+                    aq = h.ang(q)
+                    rq = math.dist(q, h.rc)
+                    if rq > h.wall(aq) - 0.01 or rq < h.core(aq) + wk or not self._free_pt(q, pad):
+                        ok = False
+                        break
+                if not ok:
+                    break
+            if ok:
+                return cx, cy, yaw, a
+        return None
+
+    def wall_place(self, a0, w, z0, z1, span=40, need_solid=True):
+        h = self.h
+        for k in range(0, 2 * span + 1):
+            a = a0 + math.radians(((k + 1) // 2) * (1 if k % 2 else -1))
+            R = h.wall(a)
+            half = math.atan2(w / 2 + 0.05, R)
+            if need_solid and h.walls and not h.solid(a, half):
+                continue
+            if any(adiff(a, b) < half + hb and z0 < bz1 and z1 > bz0 for b, hb, bz0, bz1 in self.life_wall):
+                continue
+            return a
+        return None
+
+    def take(self, x, y, w, d, yaw):
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        pts = [(x + u * c - v * s, y + u * s + v * c) for u, v in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))]
+        self.life_ob.append(("poly", pts))
+
+    def take_wall(self, a, w, z0, z1):
+        self.life_wall.append((a, math.atan2(w / 2, self.h.wall(a)), z0, z1))
+
+    def life(self):
+        h, B = self.h, self.B
+        self._life_setup()
+        rnd = random.Random(sum(map(ord, h.style)) * 13)
+        made = []
+        ea = self.exit_a
+        front = h.style == "wing"
+        bl = lambda q: (q[0] / 100.0, -q[1] / 100.0)
+        # ---- the attendant's desk: her things on the work top (the punch's corner, her right, stays clear), the ticket
+        # office's sign over it (not at Aton: the departures board hangs there), the timetables either side
+        dk = getattr(self, "desk", None)
+        if dk:
+            F, yaw = dk["F"], dk["yaw"]
+            def at(u, v):
+                q = F((u, v, 0.0))
+                return q[0], q[1]
+            hk.thermos(B, *at(0.55, 0.18), 0.75, yaw + 30, mat=rnd.choice(("CT_PlasterRed", "CT_PlasterGreen", "CT_PlasterBlue")))
+            hk.glass_tea(B, *at(0.18, 0.06), 0.75, yaw)
+            hk.papers(B, *at(-0.08, 0.14), 0.75, yaw + 6, n=3, seed=3)
+            hk.pot_plant(B, *at(0.52, -0.2), 1.1, yaw, kind="flower", seed=rnd.randrange(99))
+            made.append("desk things")
+            a_d = h.ang((dk["x"], dk["y"]))
+            if not front and h.H > 2.9:
+                sx, sy = at(0.0, 0.05)
+                kit.sign_plate(B, sx, sy, 0.0, yaw, name="sign_till", w=0.7, zc=min(2.5, h.H - 0.5), hang=True)
+                made.append("till sign")
+            # her coat on a hook on the wall behind her
+            a = self.wall_place(a_d, 0.5, 0.8, 1.9, span=8)
+            if a is not None:
+                pc, n_, yw = self.wall_frame(a)
+                hk.coat_hook(B, pc[0] + n_[0] * 0.01, pc[1] + n_[1] * 0.01, 0.0, yw, coat=rnd.choice(("CT_PlasterBlue", "CT_Leather", "CT_PlasterGreen")))
+                self.take_wall(a, 0.5, 0.8, 1.9)
+                made.append("coat")
+            # the lost property beside her (Aton has the game's own rack there)
+            if not front:
+                for sgn in (-1, 1):
+                    r = self.floor_place(a_d + sgn * math.atan2(1.5, h.wall(a_d)), 0.95, 0.36, span=25, walk=0.85)
+                    if r and self.wall_place(r[3], 0.95, 0.0, 1.55, span=0, need_solid=False) is not None:
+                        x, y, yw, a = r
+                        pc, n_, _ = self.wall_frame(a)
+                        hk.lost_found(B, pc[0] + n_[0] * 0.01, pc[1] + n_[1] * 0.01, 0.0, yw, seed=rnd.randrange(99))
+                        self.take(x, y, 0.95, 0.36, yw)
+                        self.take_wall(a, 0.95, 0.0, 1.55)
+                        a2 = self.wall_place(a, 0.8, 1.75, 2.3, span=4)
+                        if a2 is not None:
+                            pc, n_, yw2 = self.wall_frame(a2)
+                            hk.timetable_board(B, pc[0] + n_[0] * 0.01, pc[1] + n_[1] * 0.01, 0.0, yw2, cell="notice_1", head="CT_PlasterYellow", w=0.66, h=0.52, zc=2.0)
+                            self.take_wall(a2, 0.8, 1.75, 2.3)
+                        made.append("lost and found")
+                        break
+                else:
+                    # no floor for it: a cubby hung on the wall beside her, over hip height
+                    for sgn in (-1, 1):
+                        a = self.wall_place(a_d + sgn * math.atan2(1.4, h.wall(a_d)), 0.95, 0.8, 1.95, span=14)
+                        pc_ = self.wall_frame(a)[0:2] if a is not None else None
+                        if a is not None and self.depth(a) > 0.32 + 0.9 and all(
+                                self._free_pt((pc_[0][0] + pc_[1][0] * 0.18 - pc_[1][1] * t, pc_[0][1] + pc_[1][1] * 0.18 + pc_[1][0] * t))
+                                for t in (-0.45, 0.0, 0.45)):
+                            pc, n_, yw = self.wall_frame(a)
+                            hk.lost_found(B, pc[0] + n_[0] * 0.01, pc[1] + n_[1] * 0.01, 0.8, yw, h=1.1, seed=rnd.randrange(99))
+                            self.take_wall(a, 0.95, 0.8, 1.95)
+                            made.append("lost and found (wall)")
+                            break
+        if dk:
+            for k, (cell_, head) in enumerate((("chart_timetable_cable", "CT_PlasterBlue"), ("chart_timetable_bus", "CT_PlasterRed"))):
+                sgn = 1 if k == 0 else -1
+                zc = 1.95 if front else 1.65
+                a = None
+                for start in (1.4, 2.0, 2.6):
+                    a0 = a_d + sgn * math.atan2(start, h.wall(a_d))
+                    a = self.wall_place(a0, 0.85, zc - 0.35, zc + 0.35, span=6)
+                    if a is not None:
+                        break
+                if a is None:
+                    continue
+                pc, n_, yw = self.wall_frame(a)
+                hk.timetable_board(B, pc[0] + n_[0] * 0.01, pc[1] + n_[1] * 0.01, 0.0, yw, cell=cell_, head=head, zc=zc)
+                self.take_wall(a, 0.85, zc - 0.35, zc + 0.35)
+                made.append(cell_)
+        # ---- the buffet: a cake under its glass cover and a glass of tea on the counter, a string of small glass globes
+        # over it and a warm lamp over the shelves behind (the one new real light of the hall)
+        bf = getattr(self, "buffet_at", None)
+        if bf:
+            on, top, yw = bf["on"], bf["top"], bf["yaw"]
+            hk.cake_dome(B, *on(-0.17, 0.15), top, yw)
+            if h.H > 2.9:
+                ceil = h.H
+                for u in (-0.22, 0.22):
+                    hk.globe_pendant(B, *on(u, 0.12), ceil, drop=min(ceil - 2.15, 1.6) - (0.08 if u > 0 else 0.0))
+                lx, ly = self.wall_point(bf["a"], 0.45)
+                self.lamp(lx, ly, 550, "#FFB870", 3.5, kind="opal", drop=min(0.9, h.H - 2.35))
+                made.append("buffet light")
+            made.append("buffet things")
+        # ---- a waiting family's luggage at the end of each waiting row (by the wall), the day's paper on the floor
+        rows = []
+        for s in self.out["seats"]:
+            if s.get("table"):
+                continue
+            p = bl(s["at"])
+            if rows and abs(rows[-1][-1][1] - s["yaw"]) < 0.5 and math.dist(rows[-1][-1][0], p) < 0.6:
+                rows[-1].append((p, s["yaw"]))
+            else:
+                rows.append([(p, s["yaw"])])
+        piles = 0
+        for row in sorted(rows, key=lambda r: -len(r)):
+            if piles >= 2:
+                break
+            ends = [row[0][0], row[-1][0]]
+            for e in ends:
+                a_e = h.ang(e)
+                if math.dist(e, h.rc) < h.wall(a_e) - 1.0:
+                    continue                            # a row by the railing: its ends are the walkway
+                ae = a_e + (math.atan2(0.75, h.wall(a_e)) if e is ends[-1] else -math.atan2(0.75, h.wall(a_e)))
+                r = self.floor_place(ae, 1.0, 0.45, span=50, walk=0.85, pad=0.0)
+                if r:
+                    x, y, yw, a = r
+                    hk.luggage_pile(B, x, y, 0.0, yw, seed=rnd.randrange(999))
+                    self.take(x, y, 1.0, 0.45, yw)
+                    piles += 1
+                    made.append("luggage")
+                    break
+        # ---- the porter's trolley, the flower seller and the umbrella bin near the way in (door or core's exit)
+        ways = [h.ang(d) for d in h.doors] + [ea]
+        for name, w, d, fn in (("trolley", 0.62, 0.56, lambda x, y, yw: hk.porter_trolley(B, x, y - 0.0, 0.0, yw)),
+                               ("flowers", 1.05, 0.4, lambda x, y, yw: hk.flower_buckets(B, x + 0.0, y, 0.0, yw, n=2, seed=rnd.randrange(9))),
+                               ("umbrellas", 0.32, 0.32, lambda x, y, yw: hk.umbrella_bin(B, x, y, 0.0, yw, seed=rnd.randrange(9)))):
+            for wa in ways:
+                done = False
+                for sgn in (1, -1) if rnd.random() < 0.5 else (-1, 1):
+                    r = self.floor_place(wa + sgn * math.radians(30), w, d, span=120, walk=0.95)
+                    if r:
+                        x, y, yw, a = r
+                        if name == "trolley":
+                            pc, n_, _ = self.wall_frame(a)
+                            fn(pc[0] + n_[0] * 0.25, pc[1] + n_[1] * 0.25, yw)
+                        else:
+                            fn(x, y, yw)
+                        self.take(x, y, w, d, yw)
+                        made.append(name)
+                        done = True
+                        break
+                if done:
+                    break
+        # ---- the shoe-shine stand on a free stretch of wall, its chair facing the hall
+        for k in range(12):
+            a0 = ea + math.pi + math.radians(30 * ((k + 1) // 2) * (1 if k % 2 else -1))
+            r = self.floor_place(a0, 1.45, 0.92, span=14, walk=0.85, pad=0.0)
+            if r:
+                x, y, yw, a = r
+                pc, n_, _ = self.wall_frame(a)
+                hk.shoe_shine(B, pc[0] + n_[0] * 0.02, pc[1] + n_[1] * 0.02, 0.0, yw, mat=self.look["seat"])
+                self.take(x, y, 1.45, 0.92, yw)
+                made.append("shoe shine")
+                break
+        # ---- newspapers: a tied bundle by the magazine rack or the desk
+        for it in getattr(B, "kit_items", []):
+            if it["name"] in ("magazine_rack",):
+                a = h.ang(it["pos"][:2])
+                r = self.floor_place(a, 0.42, 0.3, span=12, walk=0.9, pad=0.0)
+                if r:
+                    x, y, yw, a = r
+                    hk.newspaper_bundle(B, x, y, 0.0, yw, n=2, cell="news_1")
+                    self.take(x, y, 0.42, 0.3, yw)
+                    made.append("newspapers")
+                break
+        # ---- the station clock on its bracket over the way to the platforms
+        a = self.wall_place(ea, 0.9, 2.1, 2.9, span=50)
+        if a is not None and h.H > 2.95:
+            pc, n_, yw = self.wall_frame(a)
+            zc = min(2.45, h.H - 0.45) if h.H < 4.5 else 2.7
+            hk.station_clock(B, pc[0] + n_[0] * 0.01, pc[1] + n_[1] * 0.01, 0.0, yw, zc=zc)
+            self.take_wall(a, 0.9, zc - 0.3, zc + 0.4)
+            made.append("station clock")
+        # ---- a mat at every door
+        for dd in h.doors:
+            ad = h.ang(dd)
+            pc, n_, _ = self.wall_frame(ad)
+            hk.door_mat(B.detail, pc[0] + n_[0] * 0.55, pc[1] + n_[1] * 0.55, 0.0, math.atan2(n_[1], n_[0]) + math.pi / 2, w=1.5, d=0.9)
+            made.append("door mat")
+        self.out["notes"] = self.out["notes"]
+        log(h.style, "life:", ", ".join(made))
+        return made
+
     def run(self):
         sides = self.sides()
         log(self.h.style, "sides", [(round(math.degrees(a)), round(math.degrees(s)), round(d, 2)) for a, s, d in sides])
@@ -667,6 +1077,7 @@ class Dresser:
         self.walls()
         self.finish()
         self.ring()
+        self.life()
         self.out["zones"] = sorted(done)
         notes = kit.check(self.B) if hasattr(kit, "check") else []
         self.out["notes"] += [str(n) for n in notes][:20]
@@ -752,13 +1163,96 @@ def wall_samples(style, obs, H):
     return out
 
 
+WALLS_JSON = os.path.join(HERE, "hall_walls.json")
+
+
+def cached_walls(style):
+    """The wall samples kept in hall_walls.json (the last run with the vestibule models, or the reconstruction), so a
+    checkout without the models (the cloud) dresses the same hall: same seats, staff and stands as the Mac."""
+    try:
+        rec = json.load(open(WALLS_JSON))[style]
+    except (OSError, ValueError, KeyError):
+        return None
+    log(style, "walls from hall_walls.json:", rec.get("source", "?")[:60])
+    return [(float(a), float(d), bool(s)) for a, d, s in rec["walls"]]
+
+
+def save_walls(style, walls):
+    try:
+        data = json.load(open(WALLS_JSON))
+    except (OSError, ValueError):
+        data = {}
+    data[style] = {"source": "the vestibule model (%s)" % os.path.basename(find_vest(style) or "?"),
+                   "walls": [[round(a, 6), round(d, 6), bool(s)] for a, d, s in walls]}
+    with open(WALLS_JSON, "w") as f:
+        json.dump(data, f, separators=(",", ":"), sort_keys=True)
+
+
+def preview_shell(h, D):
+    """Without the vestibule model: a plain room from the wall samples for the previews (never exported): the wall with
+    its windows left open, the floor, the ceiling, the stairwell's railing."""
+    import bmesh
+    bm = bmesh.new()
+    ws = sorted(h.walls) if h.walls else [(2 * math.pi * k / 96, h.wall(2 * math.pi * k / 96), True) for k in range(96)]
+    n = len(ws)
+    H = h.H
+    fl = []
+    def quad(ps):
+        bm.faces.new([bm.verts.new(p) for p in ps])
+    for i in range(n):
+        a0, r0, s0 = ws[i]
+        a1, r1, s1 = ws[(i + 1) % n]
+        if a1 < a0:
+            a1 += 2 * math.pi
+        p0, p1 = h.at(a0, r0 + 0.01), h.at(a1, r1 + 0.01)
+        door = any(adiff(h.ang(d), (a0 + a1) / 2) < math.atan2(0.82, r0) for d in h.doors)
+        bands = [(0.0, H)] if s0 and not door else ([(2.33, H)] if door else [(0.0, 0.62), (2.3, H)])
+        for z0, z1 in bands:
+            quad([(p1[0], p1[1], z0), (p0[0], p0[1], z0), (p0[0], p0[1], z1), (p1[0], p1[1], z1)])
+        # the floor and the ceiling as fans from the middle (the stairwell's hole cut by a dark square below)
+        c = h.rc
+        quad([(c[0], c[1], H), (p0[0], p0[1], H), (p1[0], p1[1], H)][::-1])
+        fl.append((p0[0], p0[1], -0.002))
+    me = bpy.data.meshes.new("shell")
+    bm.to_mesh(me)
+    o = bpy.data.objects.new("shell", me)
+    me.materials.append(BC.material("CT_Interior"))
+    bpy.context.scene.collection.objects.link(o)
+    bm = bmesh.new()
+    quad(fl)
+    me = bpy.data.meshes.new("floor")
+    bm.to_mesh(me)
+    o = bpy.data.objects.new("floor", me)
+    me.materials.append(BC.material("CT_Floor"))
+    bpy.context.scene.collection.objects.link(o)
+    # the stairwell: a dark well and a steel railing round it
+    x0, x1, y0, y1 = h.hole
+    bm = bmesh.new()
+    quad([(x0, y0, 0.001), (x1, y0, 0.001), (x1, y1, 0.001), (x0, y1, 0.001)])
+    me = bpy.data.meshes.new("well")
+    bm.to_mesh(me)
+    o = bpy.data.objects.new("well", me)
+    me.materials.append(BC.material("CT_ConcreteDark"))
+    bpy.context.scene.collection.objects.link(o)
+    bm = bmesh.new()
+    for (ax, ay), (bx, by) in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
+        for z0, z1 in ((0.98, 1.05), (0.45, 0.5)):
+            quad([(ax, ay, z0), (bx, by, z0), (bx, by, z1), (ax, ay, z1)])
+    me = bpy.data.meshes.new("rail")
+    bm.to_mesh(me)
+    o = bpy.data.objects.new("rail", me)
+    me.materials.append(BC.material("CT_Steel"))
+    bpy.context.scene.collection.objects.link(o)
+
+
 def render(style, B, obs, D, samples):
     scn = bpy.context.scene
     scn.render.engine = "CYCLES"
     BC.cycles_device(scn)
     scn.cycles.samples = samples
     scn.cycles.use_denoising = True
-    scn.render.resolution_x, scn.render.resolution_y = 1280, 720
+    rx, ry = (int(v) for v in os.environ.get("HALL_RES", "1280x720").split("x"))
+    scn.render.resolution_x, scn.render.resolution_y = rx, ry
     scn.render.image_settings.file_format = "JPEG"
     scn.render.image_settings.quality = 86
     scn.view_settings.view_transform = "AgX"
@@ -782,43 +1276,49 @@ def render(style, B, obs, D, samples):
         lo.location = (l["at"][0] / 100.0, -l["at"][1] / 100.0, l["at"][2] / 100.0)
         scn.collection.objects.link(lo)
     h = D.h
-    # stand-ins for what the game places itself (preview only): the kept lobby things, the diagram, the planters
-    import bmesh
-    bm = bmesh.new()
-    def pbox(cx, cy, z0, sx, sy, sz, yaw_bl):
-        r = bmesh.ops.create_cube(bm, size=1.0)
-        vs = r["verts"]
-        c, s_ = math.cos(yaw_bl), math.sin(yaw_bl)
-        for v in vs:
-            x, y, z = v.co.x * sx, v.co.y * sy, v.co.z * sz + sz / 2 + z0
-            v.co = Vector((cx + x * c - y * s_, cy + x * s_ + y * c, z))
-    SIZES = {"Vending": (0.8, 1.0, 1.9), "CoffeeBar": (0.7, 2.3, 1.1), "Stove": (1.0, 1.2, 2.2), "AmberCase": (0.6, 1.4, 1.6),
-             "Aquarium": (0.5, 1.6, 1.3)}
+    if not obs:
+        preview_shell(h, D)
+    # stand-ins for what the game places itself (preview only, never exported): the kept lobby things, the diagram, the
+    # live plants in the planters
+    PB = citykit.Building("preview")
+    SIZES = {"Vending": (0.8, 1.0, 1.9, "CT_SteelRed"), "CoffeeBar": (0.7, 2.3, 1.1, "CT_Wood"),
+             "Stove": (1.0, 1.2, 2.2, "CT_Brick"), "AmberCase": (0.6, 1.4, 1.6, "CT_Brass"), "Aquarium": (0.5, 1.6, 1.3, "CT_Tile")}
+    def pbox(cx, cy, sx, sy, sz, yaw_ue, mat, z0=0.0):
+        q = kit._P(PB, cx, cy, z0, -yaw_ue, "proxy")
+        q.bev(mat, -sx / 2, sx / 2, -sy / 2, sy / 2, 0.0, sz, b=0.03)
+        q.done()
     for f in h.keep:
         p = ue_xy(f["at"])
-        sx, sy, sz = SIZES.get(f["item"], (0.6, 0.6, 1.5))
-        pbox(p[0], p[1], 0.0, sx, sy, sz, -math.radians(f["yaw"]))
+        sx, sy, sz, mat = SIZES.get(f["item"], (0.6, 0.6, 1.5, "CT_PlasterGrey"))
+        pbox(p[0], p[1], sx, sy, sz, f["yaw"], mat)
     if "diagram" in h.spots:
         p, yu = h.spots["diagram"]
-        pbox(p[0], p[1], 0.0, 0.16, 2.7, 2.4, -math.radians(yu))
-    for pl in D.out["planters"]:
-        pbox(pl["at"][0] / 100.0, -pl["at"][1] / 100.0, 0.0, 0.5, 0.5, 0.5, 0.0)
-        pbox(pl["at"][0] / 100.0, -pl["at"][1] / 100.0, 0.5, 0.6, 0.6, 0.9, 0.7)
-    me = bpy.data.meshes.new("proxies")
-    bm.to_mesh(me)
-    po = bpy.data.objects.new("proxies", me)
-    me.materials.append(BC.material("CT_PlasterGreen"))
-    scn.collection.objects.link(po)
+        pbox(p[0], p[1], 0.12, 2.6, 1.7, yu, "CT_PlasterBlue", z0=0.55)
+        pbox(p[0], p[1], 0.16, 0.1, 0.6, yu, "CT_Steel")
+    for k, pl in enumerate(D.out["planters"]):
+        kit.plant(PB, pl["at"][0] / 100.0, -pl["at"][1] / 100.0, 0.0, 0.0, kind=("palm", "ficus", "monstera")[k % 3],
+                  pot="CT_ConcreteWhite", h=1.4, seed=k)
+    po = BC.to_object("proxies", PB.detail)
+    if po.name not in scn.collection.objects:
+        scn.collection.objects.link(po)
     shots = []
     ea = D.exit_a
-    for k, (a_from, a_look, dz) in enumerate(((ea, ea + math.pi * 0.75, 0.0), (ea + math.pi * 0.5, ea + math.pi * 1.2, 0.0),
-                                              (ea + math.pi, ea + math.pi * 0.35, 0.0), (ea + math.pi * 1.5, ea + math.pi * 0.9, 0.0))):
-        r0 = (h.core(a_from) + h.wall(a_from)) / 2
+    # eye-height views along the ring (it is 1.2..2.8 m wide: across the stairwell one sees little): from the four
+    # corners of the core, each way round, turned a little toward the wall
+    views = []
+    for k in range(4):
+        a_from = ea + math.pi / 4 + k * math.pi / 2
+        for sgn in (1, -1):
+            views.append((a_from, sgn))
+    for k, (a_from, sgn) in enumerate(views):
+        r0 = h.core(a_from) + 0.35
         p0 = h.at(a_from, r0)
-        tgt = h.at(a_look, h.wall(a_look) - 0.6)
+        tx, ty = -math.sin(a_from) * sgn, math.cos(a_from) * sgn
+        ox, oy = math.cos(a_from), math.sin(a_from)
+        tgt = (p0[0] + tx * 5.0 + ox * 0.6, p0[1] + ty * 5.0 + oy * 0.6)
         cam = bpy.data.objects.new("cam%d" % k, bpy.data.cameras.new("cam%d" % k))
         cam.data.lens = 14
-        cam.location = Vector((p0[0], p0[1], 1.6 + dz))
+        cam.location = Vector((p0[0], p0[1], 1.6))
         look = (Vector((tgt[0], tgt[1], 1.2)) - cam.location).normalized()
         cam.rotation_euler = look.to_track_quat("-Z", "Y").to_euler()
         scn.collection.objects.link(cam)
@@ -836,7 +1336,7 @@ def render(style, B, obs, D, samples):
     cam.rotation_euler = (0, 0, 0)
     scn.collection.objects.link(cam)
     scn.camera = cam
-    scn.render.resolution_x = scn.render.resolution_y = 900
+    scn.render.resolution_x = scn.render.resolution_y = min(900, ry + 150)
     scn.render.filepath = os.path.join(RENDERS, "%s_plan.jpg" % style)
     bpy.ops.render.render(write_still=True)
     shots.append(scn.render.filepath)
@@ -882,6 +1382,9 @@ def main():
             walls = wall_samples(style, obs, V["room"]["height"] / 100.0)
             if walls:
                 log(style, "walls from the model:", sum(1 for w in walls if w[2]), "solid of", len(walls))
+                save_walls(style, walls)
+        if not walls:
+            walls = cached_walls(style)
         D = Dresser(style, V, walls).run()
         B = D.B
         rec = dict(D.out)
