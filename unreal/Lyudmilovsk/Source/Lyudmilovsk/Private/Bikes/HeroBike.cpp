@@ -192,6 +192,8 @@ bool UHeroBikeComponent::Mount(ALyudBike* Which)
 	}
 	LetGoFade = 0.f;
 	StandLeft = -1.f;
+	// (a fling left over from the last ride, got off within its half second: not played out on this one's first frames)
+	FlingLeft = 0.f;
 	Act = ELyudBikeAct::Mount;
 	Phase = 0.f;
 	Weight = 1.f;
