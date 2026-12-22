@@ -5255,7 +5255,23 @@ namespace LyudPeople
 			float M = 0.f;
 			if (Home >= 0)
 			{
-				const int S = PickSlot(P, Activities[Home], M);
+				int S = PickSlot(P, Activities[Home], M);
+				if (S < 0 && P.Home >= 0)
+				{
+					// (the sofa and the armchair taken by the rest of the household, past midnight on a festival's night: any
+					// free seat at home, the kitchen's, the desk's. They stood where the dance had ended, or in the hall, for
+					// as long as the night was kept up; run.sh soakflow)
+					for (const int K : Places[(size_t)P.Home].Slots)
+					{
+						const FSlot& Sl = Slots[(size_t)K];
+						if ((Sl.Kind == "kitchen_seat" || Sl.Kind == "desk_seat" || Sl.Kind == "dining_seat") && Sl.Free(P.Id) && (Sl.Owner < 0 || Sl.Owner == P.Id))
+						{
+							S = K;
+							M = Activities[(size_t)Home].MinMinutes;
+							break;
+						}
+					}
+				}
 				Start(P, Home, S, M, bSnap, "nothing else");
 			}
 			return;
