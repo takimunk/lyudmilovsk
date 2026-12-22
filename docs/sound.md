@@ -90,6 +90,18 @@ interface's sounds, one `LoadObject` each and one more failing one per pool; the
   under water, on Europa and in flight. Only placed effects send to it; the music, the bed, 2D voices and the interface
   stay dry. `lyud.Sound.Reverb 0` for A/B.
 - **Rain on the windows**: each room tone's `windows` share (`SetNearWindows`, the shops' windows too).
+- **Places that are not town rooms** (`SetPlace(Owner, Floor, Space, Windows, Hush)`, called by the place while the
+  player is in it, a town room's tone winning): the hero's room (linoleum, a dry small room, the club behind the wall:
+  Hush 1 puts the club's room tone and people at 0.4), a station's hall (terrazzo, its ring, windows 0.4) and platform, a
+  cabin (terrazzo, Space 5: a small hard box, 0.28 s; glass all round), the diner (tiles, linoleum's ring, windows 0.6).
+  `SetPassage`: a station keeps the mood of the music that played outside. `lyud.Sound.Debug 1` shows `indoors: floor ..
+  space .. place ..`.
+- **The club's people**: each burst a new take (never the same twice running) at 0.8..1.1 of the level, then a breath
+  or, one time in six, a longer stop (`Private/Audio/SoundscapePlaces.h`); the room tone under them (0.38), from a random
+  point of its 20 s, wandering 0.85..1.08.
+- A block of flats at night (23..7): the neighbour's radio off, a fridge (`flat_night`; a room tone's `"night"`).
+- The walk through each place by hour and weather, and what was fixed: docs/audits/sound_places_1222.md "Indoors";
+  `tools/audiosim/run.sh places`.
 - Not yet: no umbrella the hero holds exists (the only one is the store's lost umbrella, a quest thing in the pack), so
   nothing calls `SetUmbrella` (`lyud.Sound.Umbrella` tests it).
 
@@ -153,7 +165,8 @@ so moods meet without clashing). The mood: `flight` (a bird), `club` (indoors), 
 (`snow` in winter), `dawn`/`dusk` (sun under 10 degrees), `sea` (within 60 m of the surf), `day`. A cue plays once,
 then a silence of 50-160 s (15-40 s in the air); a big change of place (into the club, into the air, a storm) fades
 the cue out and the next fitting one comes after a breath. Cues aren't repeated within the last four; a mood without a
-fresh cue borrows from its neighbours (`MoodFallbacks`). The mood changes only after the moment has asked for it for 3 s
+fresh cue borrows from its neighbours (`MoodFallbacks`). A cue never starts under a voice line (it waits for the words
+to end). The mood changes only after the moment has asked for it for 3 s
 (a step through a door and back cuts nothing); a cabin, a carriage or a kiosk with the open sky all round keeps the
 outdoor moods (`GetOpenSky` over 0.75). A record, a radio, the ship's band, Topi's place, the spaceflight and a
 festival's tune within 100 m (`ULyudFestivalSubsystem::HoldAmbientMusic`) hold the music off (`SetMusicHold`); when the
