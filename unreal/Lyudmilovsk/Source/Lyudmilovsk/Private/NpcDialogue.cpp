@@ -1159,7 +1159,9 @@ void ANpcTalkDirector::StopVoice()
 	}
 	if (Voice)
 	{
-		Voice->Stop();
+		// a fifth of a second down, not cut mid-word with a click (E on to the next line, walked off, Esc); the component
+		// is a one-shot's and goes by itself when the fade ends
+		Voice->FadeOut(0.18f, 0.f);
 		Voice = nullptr;
 	}
 }
