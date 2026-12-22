@@ -2093,7 +2093,23 @@ void ULyudSoundscapeSubsystem::UpdateClub()
 {
 	// the computer club: its people typing, clicking and playing, found once (people's meshes are SK_<Id> humans)
 	UWorld* World = GetWorld();
+	// the people's three pools load in the background (the club's group, first): the stations are made once they are in,
+	// or a first tick before them found no sound for anyone and marked the level as having nobody, the typing never heard
+	static const FName PeoplePools[] = { FName(TEXT("keyboard_typing")), FName(TEXT("mouse_clicks")), FName(TEXT("console_game_far")) };
+	bool bPeopleIn = true;
 	if (ClubLoops.Num() == 0)
+	{
+		for (const FName& PeoplePool : PeoplePools)
+		{
+			if (FPool* Waiting = Pools.Find(PeoplePool); Waiting && !Waiting->bLoaded)
+			{
+				AskPool(PeoplePool, *Waiting);
+				const FPool* Now = Pools.Find(PeoplePool);
+				bPeopleIn &= !Now || Now->bLoaded;
+			}
+		}
+	}
+	if (ClubLoops.Num() == 0 && bPeopleIn)
 	{
 		int32 K = 0;
 		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
