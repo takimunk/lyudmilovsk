@@ -1153,14 +1153,17 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	const bool bInUI = (UI && UI->IsOpen()) || (Menu && Menu->IsOpen());
-	// F at a cat or a dog with a treat for it is the animal's: the seeds are not pulled out of the pocket with it
+	// F at a cat or a dog with a treat for it is the animal's: the seeds are not pulled out of the pocket with it (only while
+	// the animal's line is the one showing: under another line, a bench's or a fruit's, the animal does nothing with F either,
+	// and the press was lost to both)
 	const UAnimalFriendSubsystem* AnimalFriends = UAnimalFriendSubsystem::Get(this);
+	const bool bAnimalTakesF = AnimalFriends && AnimalFriends->TakesF() && (!UI || UI->PromptAllows(AnimalFriends));
 	if (!bInUI && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::F) && Phase == EPhase::Calling)
 	{
 		CancelSummon(TEXT("ui.tame.summon_stop"));
 	}
 	else if (!bInUI && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::F) && Phase == EPhase::Idle
-		&& (bWantOffer || !(AnimalFriends && AnimalFriends->TakesF())))
+		&& (bWantOffer || !bAnimalTakesF))
 	{
 		SetOffering(!bWantOffer);
 	}
