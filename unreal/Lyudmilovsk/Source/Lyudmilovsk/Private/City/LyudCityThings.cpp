@@ -5047,7 +5047,7 @@ void ULyudCityThings::ShowTalk()
 		const LyudCity::FTopic* T = I < ShopEntries ? nullptr : Model->TopicAt(TalkTopics[I - ShopEntries]);
 		const FString EntryName = T ? LyudText::Get(LyudCityThingsImpl::Str(T->Title)).ToString() : LyudText::Get(TEXT("city.talk.buy")).ToString();
 		const bool bNew = T && !Model->IsHeard(T->Id);
-		Body += I == TalkSel ? TEXT("\u25B8 ") : TEXT("   ");
+		Body += I == TalkSel ? TEXT("▶ ") : TEXT("   ");
 		Body += LyudText::Get(bNew ? TEXT("city.talk.entry_new") : TEXT("city.talk.entry"), { FStringFormatArg(I + 1), FStringFormatArg(EntryName) }).ToString();
 		Body += TEXT("\n");
 	}
