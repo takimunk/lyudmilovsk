@@ -672,6 +672,12 @@ def fur_field(A):
     cheek = A.head * (1 - A.muzzle) * smooth01((-A.headup + 0.2) / 0.4) * smooth01((np.abs(A.P[:, 1]) - B["head_r"][1] * 0.5) / (B["head_r"][1] * 0.4))
     L = L + cheek * (F["cheek"] - F["head"])
     L = L * (1 - A.nose) * (1 - A.pad * 0.8) * (1 - A.inner_ear * 0.5) * (1 - A.lips * 0.7)
+    if B.get("face_fade") and B.get("head_fit"):
+        # the shells over the muzzle are cut away in front of the eyes (add_shells_from); taper the fur to nothing
+        # toward that cut, round the face and under the jaw, or the last shells stand there as a rim of plates
+        ex = float(B["eye"][0]) - 0.01
+        f = smooth01((ex - A.P[:, 0]) / B["face_fade"])
+        L = L * (0.08 + 0.92 * f)              # the head, the jaw and the throat under it alike
     # bare round the eyes: the lids
     e = B["eye"]
     for k, at in zip((1.0, -1.0), B.get("eyes_at") or [None, None]):
@@ -1256,7 +1262,7 @@ def main():
     if GEN and B.get("face_tris"):
         # a face-dense proxy: LOD2's big triangles grew the shells over the head in flat, angular plates
         proxy = copy_object(lods[0], "ShellProxy")
-        decimate_face(proxy, 9000, 4000)
+        decimate_face(proxy, *B.get("shell_proxy", (9000, 4000)))
         Pv, Nv = verts_np(proxy), normals_np(proxy)
         proxy_W = weights_for(Pv, piece)
         proxy_A = attributes(Pv, Nv, proxy_W)

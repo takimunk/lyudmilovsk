@@ -52,10 +52,20 @@ def load():
     nt = m.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Roughness"].default_value = 0.85
-    tex = [f for f in os.listdir(SRC) if f.startswith("T_%s_" % BREED) and "Normal" not in f][0]
-    t = nt.nodes.new("ShaderNodeTexImage")
-    t.image = bpy.data.images.load(os.path.join(SRC, tex))
-    nt.links.new(t.outputs["Color"], bsdf.inputs["Base Color"])
+    if "--uv" in argv:
+        # the UV check: a fine checker on the UVs over the coat (squares that stretch or shear show the texels doing so)
+        ck = nt.nodes.new("ShaderNodeTexChecker")
+        ck.inputs["Scale"].default_value = 160.0
+        ck.inputs["Color1"].default_value = (0.9, 0.9, 0.9, 1)
+        ck.inputs["Color2"].default_value = (0.1, 0.1, 0.12, 1)
+        uvn = nt.nodes.new("ShaderNodeUVMap")
+        nt.links.new(uvn.outputs["UV"], ck.inputs["Vector"])
+        nt.links.new(ck.outputs["Color"], bsdf.inputs["Base Color"])
+    else:
+        tex = [f for f in os.listdir(SRC) if f.startswith("T_%s_" % BREED) and "Normal" not in f][0]
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = bpy.data.images.load(os.path.join(SRC, tex))
+        nt.links.new(t.outputs["Color"], bsdf.inputs["Base Color"])
     nm = os.path.join(SRC, "T_%s_Normal.png" % BREED)
     if os.path.exists(nm):
         tn = nt.nodes.new("ShaderNodeTexImage")

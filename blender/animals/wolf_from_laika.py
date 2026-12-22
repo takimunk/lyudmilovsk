@@ -101,7 +101,7 @@ def warp(P):
     for name, sel in (("F", ease(2, 8, x)), ("H", (1 - ease(-8, -2, x)) * ease(-42, -38, x))):
         cx, cy = leg_at(name, z)
         prof = np.interp(z, [0, 3, 6, 9, 13, 18, 26, 32, 38], [1.16, 1.14, 1.04, 1.04, 1.22, LEG_THICK, LEG_THICK, 1.12, 1.0])
-        w = sel * ease(2.5, 4.5, np.abs(y)) * (1 - ease(34, 40, z))
+        w = sel * ease(2.5, 4.5, np.abs(y)) * (1 - ease(34, 40, z)) * (1 - ease(6, 10, np.abs(x - cx)))
         f = (prof - 1) * w
         d[:, 0] += (x - cx) * f
         d[:, 1] += (np.abs(y) - cy) * np.sign(y) * f * 0.85
@@ -113,61 +113,88 @@ def warp(P):
 
 def rebuild_tail(P, sel):
     """The laika's tail (a thin stalk out behind ending in a big lumpy tuft, hi3d's) as a wolf's: hanging down, straight,
-    evenly bushy. Each tail vertex keeps its place round the tail (its offset from the tail's centre in the slice) and
-    its place along it (by x), both carried onto a new centre line; the offsets are evened out to a smooth radius."""
+    evenly bushy. A bend, not a re-slicing: each tail vertex keeps its place along the tail's own (smoothed) centre line
+    and its offset across it (in the side plane and sideways); the centre line is laid down anew, from the root's own
+    slope easing to TAIL_A[1] under the horizontal, and the offsets are evened out to a smooth radius."""
     x, y, z = P[:, 0], P[:, 1], P[:, 2]
-    T = sel & (x < TAIL_X0 + 1) & (np.abs(y) < 13) & (z > 12)
+    # behind the rump and off the hind legs (their backs reach x -34 below z 27)
+    T = sel & (x < TAIL_X0 + 1) & (np.abs(y) < 13) & (z > 12) & ((z > 30) | (x < -38)) & ((np.abs(y) < 7.5) | (x < -40))
     xs = np.arange(np.floor(x[T].min()), TAIL_X0 + 2, 1.0)
-    cy, cz, r0 = [], [], []
+    cy, cz = [], []
     for xv in xs:
         q = T & (np.abs(x - xv) < 1.0)
-        if q.sum() < 4:
-            cy.append(np.nan), cz.append(np.nan), r0.append(np.nan)
-            continue
-        cy.append(np.mean(y[q])), cz.append((z[q].min() + z[q].max()) / 2)
-        r0.append(np.median(np.hypot(y[q] - cy[-1], z[q] - cz[-1])))
-    cy, cz, r0 = [np.array(v) for v in (cy, cz, r0)]
+        cy.append(np.mean(y[q]) if q.sum() >= 4 else np.nan)
+        cz.append((z[q].min() + z[q].max()) / 2 if q.sum() >= 4 else np.nan)
+    cy, cz = np.array(cy), np.array(cz)
     ok = ~np.isnan(cz)
-    cy, cz, r0 = (np.interp(xs, xs[ok], v[ok]) for v in (cy, cz, r0))
-    # smooth the original centre and radius so the lumps don't carry over
-    k = np.ones(5) / 5
-    cz = np.convolve(np.pad(cz, 2, mode="edge"), k, "valid")
-    r0 = np.convolve(np.pad(r0, 2, mode="edge"), k, "valid")
-    span = TAIL_X0 - xs[0]
-    sx = np.clip((TAIL_X0 - x) / span, 0, 1)            # 0 at the root, 1 at the tip
-    # the new centre line: from the root's centre, the angle easing from TAIL_A[0] to TAIL_A[1]
-    ss = np.linspace(0, 1, 200)
-    A = np.radians(TAIL_A[0] + (TAIL_A[1] - TAIL_A[0]) * ease(0.0, 1.0, ss))
-    step = TAIL_LEN / (len(ss) - 1)
-    root = np.array([TAIL_X0, float(np.interp(TAIL_X0, xs, cz))])
-    Cx = root[0] - np.concatenate([[0], np.cumsum(np.cos(A[:-1]) * step)])
-    Cz = root[1] - np.concatenate([[0], np.cumsum(np.sin(A[:-1]) * step)])
-    a = np.interp(sx, ss, A)
-    ux, uz = -np.sin(a), np.cos(a)          # the new "up" across the tail
-    oy = y - np.interp(x, xs, cy)
-    oz = z - np.interp(x, xs, cz)
-    tr = np.interp(sx, [0, 0.5, 1], TAIL_R) * (1 - 0.75 * ease(0.9, 1.0, sx))
-    kk = np.clip(tr / np.maximum(np.interp(x, xs, r0), 0.5), 0.55, 2.2)
-    nx = np.interp(sx, ss, Cx) + oz * kk * ux
-    nz = np.interp(sx, ss, Cz) + oz * kk * uz
-    ny = oy * kk
+    cy, cz = np.interp(xs, xs[ok], cy[ok]), np.interp(xs, xs[ok], cz[ok])
+    k5 = np.ones(7) / 7
+    cz = np.convolve(np.pad(cz, 3, mode="edge"), k5, "valid")
+    cy = np.convolve(np.pad(cy, 3, mode="edge"), k5, "valid")
+    # the old centre line, root first, by arc length
+    C = np.stack([xs, cz], 1)[::-1]
+    Cy = cy[::-1]
+    seg = np.linalg.norm(np.diff(C, axis=0), axis=1)
+    S = np.concatenate([[0], np.cumsum(seg)])
+    Ltot = S[-1]
+    tang = np.diff(C, axis=0) / seg[:, None]
+    # each vertex: nearest segment in the side plane -> arc s, offset across (normal) in the plane
+    best = np.full(len(P), 1e9)
+    sv, on = np.zeros(len(P)), np.zeros(len(P))
+    pxz = np.stack([x, z], 1)
+    for i in range(len(seg)):
+        d = pxz - C[i]
+        t = np.clip(d @ tang[i] / seg[i], 0, 1)
+        q = C[i] + t[:, None] * (C[i + 1] - C[i])
+        dist = np.linalg.norm(pxz - q, axis=1)
+        m = dist < best
+        best = np.where(m, dist, best)
+        sv = np.where(m, S[i] + t * seg[i], sv)
+        nrm = np.array([-tang[i][1], tang[i][0]])
+        on = np.where(m, (pxz - q) @ nrm, on)
+    oy = y - np.interp(sv, S, Cy)
+    # the old radius along it (median offset per span), smoothed
+    sb = np.linspace(0, Ltot, 24)
+    r0 = np.array([np.median(np.hypot(on, oy)[T & (np.abs(sv - v) < Ltot / 30)]) if (T & (np.abs(sv - v) < Ltot / 30)).sum() > 6
+                   else np.nan for v in sb])
+    okr = ~np.isnan(r0)
+    r0 = np.convolve(np.pad(np.interp(sb, sb[okr], r0[okr]), 2, mode="edge"), np.ones(5) / 5, "valid")
+    # the new centre line: same root, from the root's own slope down to TAIL_A[1]
+    a_root = np.degrees(np.arctan2(-tang[:4, 1].mean(), -tang[:4, 0].mean()))
+    L = TAIL_LEN
+    ss = np.linspace(0, 1, 240)
+    A = np.radians(a_root + (TAIL_A[1] - a_root) * ease(0.0, 0.7, ss))
+    step = L / (len(ss) - 1)
+    Nx = C[0, 0] - np.concatenate([[0], np.cumsum(np.cos(A[:-1]) * step)])
+    Nz = C[0, 1] - np.concatenate([[0], np.cumsum(np.sin(A[:-1]) * step)])
+    u = np.clip(sv / Ltot, 0, 1)
+    a = np.interp(u, ss, A)
+    tx, tz = -np.cos(a), -np.sin(a)                 # the new tangent (back and down)
+    nx, nz = -tz, tx                                # its normal in the side plane (the old normal's side)
+    tr = np.interp(u, [0, 0.5, 1], TAIL_R) * (1 - 0.7 * ease(0.88, 1.0, u))
+    kk = np.clip(tr / np.maximum(np.interp(sv, sb, r0), 0.5), 0.6, 2.0)
+    X = np.interp(u, ss, Nx) + on * kk * nx
+    Z = np.interp(u, ss, Nz) + on * kk * nz
+    Y = oy * kk
     w = (T * ease(TAIL_X0, TAIL_X1, x)).astype(float)
     Q = P.copy()
-    Q[:, 0] = x + (nx - x) * w
-    Q[:, 1] = y + (ny - y) * w
-    Q[:, 2] = z + (nz - z) * w
+    Q[:, 0] = x + (X - x) * w
+    Q[:, 1] = y + (Y - y) * w
+    Q[:, 2] = z + (Z - z) * w
+    print("WOLF tail: old %.1f cm long, root slope %.0f deg, radius %.1f-%.1f cm" % (Ltot, a_root, r0.min(), r0.max()))
     return Q, w
 
 
-def smooth_tail(Q, P0, faces, it=6):
-    """The laika's tail was lumpy (hi3d's tufts, then decimated): a few Laplacian passes over the tail's own vertices."""
+def smooth_tail(Q, P0, faces, it=6, w=None):
+    """The laika's tail was lumpy (hi3d's tufts, then decimated): a few Laplacian passes over the tail's own vertices
+    (or over the vertices weighted by w)."""
     n = len(Q)
     nb = [[] for _ in range(n)]
     for f in faces:
         for i in range(3):
             nb[f[i]].append(f[(i + 1) % 3])
             nb[f[(i + 1) % 3]].append(f[i])
-    w = TAILW
+    w = TAILW if w is None else w
     idx = np.nonzero(w > 0)[0]
     for _ in range(it):
         Q2 = Q.copy()
@@ -176,6 +203,39 @@ def smooth_tail(Q, P0, faces, it=6):
                 Q2[i] = Q[i] + (Q[nb[i]].mean(0) - Q[i]) * 0.5 * w[i]
         Q = Q2
     return Q
+
+
+def lint(P0, Q, faces):
+    """The warp's glitch check (texture stretch and folds; the UVs are the laika's, so a face's texel density goes with
+    its area): faces stretched over 2x in area (or 1.6x in length) and faces turned over (a fold) are counted and the
+    worst listed; the tail's rebuilt part is expected to stretch along it, the rest should not."""
+    F = np.array(faces)
+    a0 = np.cross(P0[F[:, 1]] - P0[F[:, 0]], P0[F[:, 2]] - P0[F[:, 0]])
+    a1 = np.cross(Q[F[:, 1]] - Q[F[:, 0]], Q[F[:, 2]] - Q[F[:, 0]])
+    n0, n1 = np.linalg.norm(a0, axis=1), np.linalg.norm(a1, axis=1)
+    ok = n0 > 1e-6
+    ratio = np.where(ok, n1 / np.maximum(n0, 1e-9), 1.0)
+    edge = lambda P: np.max(np.stack([np.linalg.norm(P[F[:, i]] - P[F[:, (i + 1) % 3]], axis=1) for i in range(3)], 1), 1)
+    lr = edge(Q) / np.maximum(edge(P0), 1e-9)
+    tail = TAILW[F].max(1) > 0.5
+    flip = ok & ((a0 * a1).sum(1) < 0) & ~tail
+
+    def facing_wrong(P, n):
+        """Tail faces whose normal points the other way from most (a fold or a tuck), by the side of the local axis."""
+        cen = P[F[tail]].mean(1)
+        tv = P[TAILW > 0.5]
+        bad = []
+        for c, nn in zip(cen, n[tail]):
+            near = tv[np.linalg.norm(tv - c, axis=1) < 7]
+            bad.append(len(near) >= 10 and nn @ (c - near.mean(0)) > 0)
+        return int(np.sum(bad))
+    out = {"faces": int(len(F)), "area_x2": int(((ratio > 2.0) & ~tail).sum()), "length_x1.6": int(((lr > 1.6) & ~tail).sum()),
+           "tail_area_x2": int(((ratio > 2.0) & tail).sum()), "flipped_not_tail": int(flip.sum()),
+           "tail_faces_turned_laika": facing_wrong(P0, a0), "tail_faces_turned_wolf": facing_wrong(Q, a1),
+           "degenerate": int((n1 < 1e-6).sum() - (n0 < 1e-6).sum()), "area_p99": round(float(np.quantile(ratio, 0.99)), 2),
+           "area_max_not_tail": round(float(ratio[~tail].max()), 2)}
+    print("WOLF lint", out)
+    return out
 
 
 def main():
@@ -197,7 +257,8 @@ def main():
     body = np.zeros(len(P0), bool)
     body[np.unique(np.array(faces))] = True
     Pt, TAILW = rebuild_tail(P0, body)
-    Q = smooth_tail(warp(Pt), P0, faces, it=3)
+    Q = smooth_tail(warp(Pt), P0, faces, it=6)
+    lint(P0, Q, faces)
     for i, p in zip(vi, Q):
         lines[i] = "v %.5f %.5f %.5f" % tuple(p)
     open(os.path.join(OUT, "SK_Wolf.obj"), "w").write("\n".join(lines))
