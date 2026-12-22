@@ -187,27 +187,42 @@ void ALyudCampfire::Toggle()
 	bHeroChose = true;
 	bHeroLit = !bLit;
 	bLit = bHeroLit;
-	// heard at once, before the flames catch or die down: the strike that lights it; the burning logs knocked apart and
-	// the hiss of the embers smothered (the hiss alone, a cigarette's, was too small for a fire)
+	if (FireTender.IsValid() && bTendHand && TendFor > 0.f)
+	{
+		// the hand on its way to the logs: heard when it gets there (TickTend)
+		bTendSound = true;
+		bTendSoundLit = bLit;
+		TendSoundBurn = Burn;
+	}
+	else
+	{
+		ToggleHeard(bLit, Burn);
+	}
+	UE_LOG(LogTemp, Display, TEXT("NORTH campfire %s by the hero"), bLit ? TEXT("lit") : TEXT("put out"));
+}
+
+void ALyudCampfire::ToggleHeard(bool bLitNow, float BurnWas)
+{
+	// before the flames catch or die down: the strike that lights it; the burning logs knocked apart and the hiss of the
+	// embers smothered (the hiss alone, a cigarette's, was too small for a fire)
 	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 	{
 		const FVector At = GetActorLocation() + FVector(0.f, 0.f, 20.f);
-		Scape->PlayEffect(bLit ? TEXT("lighter_flick") : TEXT("cig_putout"), At, bLit ? 0.8f : 1.f);
-		if (!bLit && Burn > 0.2f)
+		Scape->PlayEffect(bLitNow ? TEXT("lighter_flick") : TEXT("cig_putout"), At, bLitNow ? 0.8f : 1.f);
+		if (!bLitNow && BurnWas > 0.2f)
 		{
 			Scape->PlayEffect(TEXT("sail_bump_wood"), At, 0.45f);
 		}
 	}
 	// put out while it burned: a gush of white-grey smoke off the smothered embers for a few seconds (it only thinned)
-	Smother = !bLit && Burn > 0.2f ? 4.f : 0.f;
-	UE_LOG(LogTemp, Display, TEXT("NORTH campfire %s by the hero"), bLit ? TEXT("lit") : TEXT("put out"));
+	Smother = !bLitNow && BurnWas > 0.2f ? 4.f : 0.f;
 }
 
-void ALyudCampfire::StartTend(AHeroCharacter* Hero)
+bool ALyudCampfire::StartTend(AHeroCharacter* Hero)
 {
 	if (!Hero || Hero->IsSeated() || Hero->IsHandTaken())
 	{
-		return;
+		return false;
 	}
 	const UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
 	FireTender = Hero;
@@ -215,6 +230,7 @@ void ALyudCampfire::StartTend(AHeroCharacter* Hero)
 	bTendHand = Reach && !(Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this));
 	// down on his heels to the logs (the reach's own crouch, eased by the hero)
 	Hero->SetReachCrouch(0.8f);
+	return bTendHand;
 }
 
 void ALyudCampfire::TickTend(float DeltaTime)
@@ -224,12 +240,24 @@ void ALyudCampfire::TickTend(float DeltaTime)
 	{
 		TendFor = 0.f;
 		bTendHand = false;
+		if (bTendSound)
+		{
+			bTendSound = false;
+			ToggleHeard(bTendSoundLit, TendSoundBurn);
+		}
 		return;
 	}
 	TendFor -= DeltaTime;
 	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
 	const APlayerController* Ctl = Cast<APlayerController>(Hero->GetController());
-	if (TendFor <= 0.f || !Reach || !Ctl || Hero->IsHandTaken())
+	const bool bEnds = TendFor <= 0.f || !Reach || !Ctl || Hero->IsHandTaken();
+	if (bTendSound && (bEnds || TendFor <= 0.7f))
+	{
+		// the hand is at the logs (0.4 s: the crouch and the reach's blend), or the tending was cut short: heard now
+		bTendSound = false;
+		ToggleHeard(bTendSoundLit, TendSoundBurn);
+	}
+	if (bEnds)
 	{
 		if (Reach && bTendHand)
 		{
@@ -257,7 +285,8 @@ void ALyudCampfire::TickTend(float DeltaTime)
 	Pose.Pos = Local;
 	Pose.FingerDir = FVector(0.75f, 0.f, -0.65f);
 	Pose.PalmNormal = FVector(0.f, -0.3f, -1.f);
-	Pose.Curl = 0.65f;
+	// lighting: the fist closed round the lighter held to the kindling; putting it out: the hand open, raking the logs apart
+	Pose.Curl = bLit ? 0.85f : 0.35f;
 	Pose.PitchFollow = 0.f;
 	Pose.BlendTime = 0.25f;
 	Reach->SetOverrideHold(Pose, this, EHeroHoldPriority::Offer);
@@ -291,6 +320,8 @@ void ALyudCampfire::SetAwake(bool bInAwake, bool bInNear)
 	}
 	if (!bAwake)
 	{
+		// (a strike still waiting for the hand is not heard from afar, nor left to hold the fire's level)
+		bTendSound = false;
 		ShowFire(false);
 		SetPrompt(false);
 		for (FEmber& Em : Embers)
@@ -402,8 +433,9 @@ void ALyudCampfire::UpdatePrompt()
 	// line is the one showing (another line up over it, a talk offer or a bench, has that press: one E lit it unseen)
 	if (bShow && !(UI && !UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
-		Toggle();
+		// the hand first (so its sound waits for it), then the fire's change
 		StartTend(Cast<AHeroCharacter>(PC->GetPawn()));
+		Toggle();
 	}
 }
 
@@ -428,8 +460,12 @@ void ALyudCampfire::Tick(float DeltaTime)
 		}
 	}
 	bLit = Forced >= 0 ? Forced == 1 : (bHeroChose ? bHeroLit : bScheduled);
-	// it takes a few seconds to catch and longer to die down
-	Burn = FMath::Clamp(Burn + DeltaTime * (bLit ? 1.f / 3.f : -1.f / 6.f), 0.f, 1.f);
+	// it takes a few seconds to catch and longer to die down (not before the hand is at the logs: the flames rose, or
+	// sank, before the strike or the rake was heard)
+	if (!bTendSound)
+	{
+		Burn = FMath::Clamp(Burn + DeltaTime * (bLit ? 1.f / 3.f : -1.f / 6.f), 0.f, 1.f);
+	}
 	ShowFire(Burn > 0.01f);
 	if (bNear)
 	{

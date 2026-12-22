@@ -63,8 +63,14 @@ private:
 	void ShowFire(bool bOn);
 	void SetPrompt(bool bOn);
 	/** E lit it or put it out: he crouches to it and his hand goes out over the logs for a moment (TickTend). */
-	void StartTend(AHeroCharacter* Hero);
+	bool StartTend(AHeroCharacter* Hero);
 	void TickTend(float DeltaTime);
+	/** What lighting it or putting it out sounds and looks like at once (the strike; the logs knocked apart, the hiss and
+	 *  the smothered embers' smoke): at the press, or when the tending hand reaches the logs (bTendSound). */
+	void ToggleHeard(bool bLitNow, float BurnWas);
+	bool bTendSound = false;
+	bool bTendSoundLit = false;
+	float TendSoundBurn = 0.f;
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Flames;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> EmberParts;
