@@ -1717,7 +1717,7 @@ def _r4(B):
     # the café's own warm pool: a big saucer pendant between the tables (its lamp: the build's lamp grid)
     sk.pendant_saucer(B, 15.2, 5.7, Z_ROOF0, drop=Z_ROOF0 - (zf + 2.6), style="saucer", mat="CT_PlasterYellow")
     # the cake counter extends the counter's line toward the window, a lamp over it
-    st.cake_counter(B, 21.2, 7.95, zf, 270.0, w=1.45, d=0.6, h=1.0, seed=5)
+    st.cake_counter(B, 21.2, 7.95, zf, 270.0, w=1.5, d=0.6, h=0.95, seed=5)
     sk.pendant_saucer(B, 20.55, 7.4, Z_ROOF0, drop=Z_ROOF0 - (zf + 2.35), style="dome", mat="CT_PlasterRed", light=True,
                       lumens=650, colour="#FFC27A", radius=4.0)
     # walls: wood panelling to the rail, star paper over it, a picture rail (front piers and the east wall)

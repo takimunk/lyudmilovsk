@@ -369,7 +369,7 @@ def glass_counter(B, x, y, z=0.0, yaw=0.0, w=1.8, d=0.65, h=0.98, bed="CT_Plaste
     if goods == "perfume":
         _fill(side, rnd, "perfume", a + 0.06, b - 0.06, -d / 2 + 0.02, d - 0.1, zb, 0.25)
         _fill(side, rnd, "perfume", a + 0.06, b - 0.06, -d / 2 + 0.12, d - 0.2, zs, 0.25)
-    elif goods != "none":                          # haberdashery: ribbon reels, button cards, thread spools
+    else:                                          # haberdashery: ribbon reels, button cards, thread spools
         u = a + 0.08
         while u < b - 0.12:
             r = rnd.choice((0.04, 0.05, 0.06))
@@ -1180,27 +1180,42 @@ def _cake(p, rnd, u, v, z, r=None):
     p.box("CT_PlasterRed", u - 0.012, u + 0.012, v - r * 0.55 - 0.012, v - r * 0.55 + 0.012, z + 0.075, z + 0.095, f="xXyYZ")
 
 
-def cake_counter(B, x, y, z=0.0, yaw=0.0, w=1.5, d=0.62, h=1.0, seed=0, solid=True):
-    """The café's cake counter: a glass counter (customer side -y) with tortes on its velvet bed, pastries in rows on
-    the glass shelf, a price strip; a torte under a glass dome on top."""
+def cake_counter(B, x, y, z=0.0, yaw=0.0, w=1.5, d=0.62, h=0.95, seed=0, solid=True):
+    """The café's cake counter (customer side -y): a light wooden counter with a pink front panel and a white top,
+    tortes along the front of the top, a two-tier open étagère behind them (tortes below, pastries above), a price
+    card on the front, a torte under a glass dome at one end and one being cut on a stand at the other."""
     rnd = random.Random(seed)
-    r = glass_counter(B, x, y, z, yaw, w=w, d=d, h=h, bed="CT_PlasterPink", goods="none", seed=seed, solid=solid)
-    p = kit._P(B, x, y, z, yaw, "cakes")
-    p.kind = "prop"
-    zb, zs = 0.36, 0.66
-    n = max(2, int((w - 0.15) / 0.27))
-    for i in range(n):
-        u = -w / 2 + 0.16 + i * (w - 0.32) / max(1, n - 1)
-        _cake(p, rnd, u, -0.04, zb)
-    u = -w / 2 + 0.1
-    while u < w / 2 - 0.12:                                           # pastries: eclairs and «картошка» in rows
-        mat = rnd.choice(("CT_Wood", "CT_PlasterYellow", "CT_PlasterPink", "CT_TileWhite"))
-        p.box(mat, u, u + 0.09, -0.16, 0.12, zs, zs + 0.035, f="xXyYZ")
-        u += 0.12
-    p.card_front("price_1", -0.25, 0.25, zb - 0.16, zb - 0.04, -d / 2 - 0.004)
-    p.done()
-    cake_stand(B, *_w(B, x, y, yaw, w / 2 - 0.2, 0.05), z + h, yaw, mat="CT_PlasterPink")
-    cake_stand(B, *_w(B, x, y, yaw, -w / 2 + 0.22, 0.0), z + h, yaw, mat="CT_TileWhite", glass=False)    # the one being cut
+    p = kit._P(B, x, y, z, yaw, "cake_counter")
+    a, b = -w / 2, w / 2
+    p.box(WOODL, a, b, -d / 2, d / 2, 0.06, h - 0.04, f="xXyY")
+    p.box("CT_ConcreteDark", a + 0.03, b - 0.03, -d / 2 + 0.03, d / 2 - 0.03, 0.0, 0.06, f="xXyY")
+    p.face("CT_PlasterPink", [(a + 0.06, -d / 2 - 0.004, 0.14), (b - 0.06, -d / 2 - 0.004, 0.14), (b - 0.06, -d / 2 - 0.004, h - 0.12),
+                              (a + 0.06, -d / 2 - 0.004, h - 0.12)])
+    p.bev("CT_TileWhite", a - 0.03, b + 0.03, -d / 2 - 0.03, d / 2 + 0.01, h - 0.04, h, b=0.01)
+    p.card_front("price_1", -0.22, 0.22, h - 0.3, h - 0.16, -d / 2 - 0.008)
+    n = max(2, int((w - 0.5) / 0.3))
+    for i in range(n):                                                # tortes along the front of the top
+        u = a + 0.45 + i * (w - 0.9) / max(1, n - 1)
+        _cake(p, rnd, u, -d / 2 + 0.17, h)
+    for k, (zt, dv, ww) in enumerate(((h + 0.26, 0.24, w - 0.5), (h + 0.48, 0.18, w - 0.8))):     # the étagère
+        v0, v1 = d / 2 - 0.06 - dv, d / 2 - 0.06
+        p.box("CT_Glass", -ww / 2, ww / 2, v0, v1, zt - 0.012, zt, f="xXyYZz")
+        p.box(BRASS, -ww / 2, ww / 2, v0 - 0.006, v0, zt - 0.02, zt, f="yZ")
+        for u in (-ww / 2 + 0.02, ww / 2 - 0.02):
+            p.rod(BRASS, (u, (v0 + v1) / 2, h if k == 0 else h + 0.26), (u, (v0 + v1) / 2, zt - 0.012), 0.016, 4)
+        if k == 0:
+            for i in range(3):
+                _cake(p, rnd, -ww / 2 + 0.14 + i * (ww - 0.28) / 2, (v0 + v1) / 2, zt, r=0.085)
+        else:
+            u = -ww / 2 + 0.05
+            while u < ww / 2 - 0.1:                                   # pastries: eclairs and «картошка» in a row
+                p.box(rnd.choice(("CT_Wood", "CT_PlasterYellow", "CT_PlasterPink", "CT_TileWhite")), u, u + 0.08,
+                      v0 + 0.04, v1 - 0.04, zt, zt + 0.035, f="xXyYZ")
+                u += 0.11
+    p.core(a + 0.05, b - 0.05, -d / 2 + 0.05, d / 2 - 0.05, 0.1, h - 0.06)
+    r = p.done(solid=solid, top=h, front=0.6)
+    cake_stand(B, *_w(B, x, y, yaw, b - 0.17, -0.08), z + h, yaw, mat="CT_PlasterPink")
+    cake_stand(B, *_w(B, x, y, yaw, a + 0.17, -0.08), z + h, yaw, mat="CT_TileWhite", glass=False)    # the one being cut
     return r
 
 
