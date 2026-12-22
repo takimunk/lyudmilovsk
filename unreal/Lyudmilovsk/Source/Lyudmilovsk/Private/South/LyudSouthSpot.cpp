@@ -6,6 +6,7 @@
 #include "Doors/LyudDoor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Fishing/LyudFishing.h"
 #include "Food/LyudHandUse.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -167,6 +168,18 @@ void ALyudSouthSpot::SetPrompt(int32 Mode)
 	}
 }
 
+/** The hands may go up to a viewer's eyepieces: neither of them is taken, and the right one has no rod, food or cigarette
+ *  riding on its bone (it would come up to the eye with it; the photo camera's rule, ULyudPhoto::HoldCamera). */
+static bool SouthViewerHandsFree(const AHeroCharacter* H)
+{
+	if (!H || H->IsHandTaken() || ULyudFishing::HasHand(H))
+	{
+		return false;
+	}
+	const ULyudHandUse* InHand = ULyudHandUse::Get(H);
+	return !(InHand && InHand->IsHolding());
+}
+
 bool ALyudSouthSpot::Use(AHeroCharacter* H)
 {
 	if (!H || bUsing || H->IsSeated() || H->IsOnBike() || H->IsLeadingBike())
@@ -212,7 +225,7 @@ bool ALyudSouthSpot::Use(AHeroCharacter* H)
 			Scape->PlayEffect(TEXT("rest_coins"), GetActorLocation() + FVector(0.0, 0.0, 120.0), 0.35f);
 			Scape->PlayEffect(TEXT("sail_block_click"), GetActorLocation() + FVector(0.0, 0.0, 140.0), 0.5f);
 		}
-		bViewHands = !H->IsHandTaken();
+		bViewHands = SouthViewerHandsFree(H);
 	}
 	User = H;
 	bUsing = true;
@@ -301,7 +314,14 @@ void ALyudSouthSpot::Tick(float DeltaTime)
 		{
 			// the hands on the eyepieces either side of the eyes, the palms in, the fingers forward round them
 			UHeroReachComponent* Arm = UHeroReachComponent::Get(H);
-			if (Arm && !H->IsHandTaken())
+			if (Arm && !SouthViewerHandsFree(H))
+			{
+				// something came into the hand while looking: the hands leave the eyepieces
+				bViewHands = false;
+				Arm->ClearOverrideHold(this);
+				Arm->ClearLeftHold(this);
+			}
+			else if (Arm)
 			{
 				FHeroHoldPose Grip;
 				Grip.Pos = FVector(20.f, 9.f, -9.f);
