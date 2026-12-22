@@ -222,6 +222,7 @@
  "ui.plants.stage.dead": "立ち枯れ",
  "ui.plants.stage.gone": "消失",
  "ui.talk.prompt": "E：話す",
+ "ui.talk.count": "{0}／{1}",
  "ui.talk.you": "あなた",
  "ui.talk.next": "E：次へ",
  "ui.talk.end": "E：終わる",

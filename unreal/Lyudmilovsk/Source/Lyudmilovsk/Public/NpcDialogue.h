@@ -159,6 +159,9 @@ public:
 	 */
 	void SetHeldBack(AActor* Actor) { HeldBack = Actor; }
 
+	/** The one E would talk to now, no talk going on (null: nobody); their name plate is up with the talk hint. */
+	const AActor* InFront() const { return TalkingIndex == INDEX_NONE && People.IsValidIndex(TargetIndex) ? People[TargetIndex].Actor.Get() : nullptr; }
+
 	/** Whom the conversation is with (null: nobody). */
 	const AActor* TalkingTo() const { return People.IsValidIndex(TalkingIndex) ? People[TalkingIndex].Actor.Get() : nullptr; }
 	/** Nothing solid between From and To (looks through glass; Npc and the player's pawn do not count). */

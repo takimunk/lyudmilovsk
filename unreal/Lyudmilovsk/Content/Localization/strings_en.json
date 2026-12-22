@@ -222,6 +222,7 @@
  "ui.plants.stage.dead": "dead, standing",
  "ui.plants.stage.gone": "gone",
  "ui.talk.prompt": "E — talk",
+ "ui.talk.count": "{0} / {1}",
  "ui.talk.you": "You",
  "ui.talk.next": "E — next",
  "ui.talk.end": "E — end",
