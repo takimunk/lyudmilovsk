@@ -98,6 +98,8 @@ private:
 	std::vector<LyudReading::FSpan> QuoteSpans;
 	int32 QuoteIx = 0;
 	float Bright = 1.f;
+	/** 0 -> 1 while the book fades in after it opens. */
+	float OpenFade = 0.f;
 	FString QuoteKeysText;
 	void PaintQuote(int32 Page, const FGeometry& G, FVector2f PageOrigin, FSlateWindowElementList& Out, int32 Layer) const;
 

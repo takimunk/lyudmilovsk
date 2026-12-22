@@ -20,234 +20,234 @@
   "ja": "海に浮かぶカプセル"
  },
  "ui.flight.ladder": {
-  "ru": "[E] Подняться по трапу",
-  "en": "[E] Climb the ladder",
-  "ja": "[E] はしごを上る"
+  "ru": "E — подняться по трапу",
+  "en": "E — climb the ladder",
+  "ja": "E：はしごを上る"
  },
  "ui.flight.ladder_down": {
-  "ru": "[E] Спуститься на лёд",
-  "en": "[E] Climb down to the ice",
-  "ja": "[E] 氷の上へ降りる"
+  "ru": "E — спуститься на лёд",
+  "en": "E — climb down to the ice",
+  "ja": "E：氷の上へ降りる"
  },
  "ui.flight.hatch_open": {
-  "ru": "[E] Открыть люк",
-  "en": "[E] Open the hatch",
-  "ja": "[E] ハッチを開ける"
+  "ru": "E — открыть люк",
+  "en": "E — open the hatch",
+  "ja": "E：ハッチを開ける"
  },
  "ui.flight.hatch_close": {
-  "ru": "[E] Закрыть люк",
-  "en": "[E] Close the hatch",
-  "ja": "[E] ハッチを閉める"
+  "ru": "E — закрыть люк",
+  "en": "E — close the hatch",
+  "ja": "E：ハッチを閉める"
  },
  "ui.flight.enter": {
-  "ru": "[E] Забраться в кабину",
-  "en": "[E] Climb into the cabin",
-  "ja": "[E] 船室に入る"
+  "ru": "E — забраться в кабину",
+  "en": "E — climb into the cabin",
+  "ja": "E：船室に入る"
  },
  "ui.flight.exit": {
-  "ru": "[E] Выбраться наружу",
-  "en": "[E] Climb out",
-  "ja": "[E] 外へ出る"
+  "ru": "E — выбраться наружу",
+  "en": "E — climb out",
+  "ja": "E：外へ出る"
  },
  "ui.flight.wheel_seal": {
-  "ru": "[E] Повернуть штурвал: задраить люк",
-  "en": "[E] Turn the wheel: seal the hatch",
-  "ja": "[E] ハンドルを回す：ハッチを密閉する"
+  "ru": "E — повернуть штурвал: задраить люк",
+  "en": "E — turn the wheel: seal the hatch",
+  "ja": "E：ハンドルを回してハッチを密閉する"
  },
  "ui.flight.wheel_unseal": {
-  "ru": "[E] Повернуть штурвал: отдраить люк",
-  "en": "[E] Turn the wheel: unseal the hatch",
-  "ja": "[E] ハンドルを回す：密閉を解く"
+  "ru": "E — повернуть штурвал: отдраить люк",
+  "en": "E — turn the wheel: unseal the hatch",
+  "ja": "E：ハンドルを回して密閉を解く"
  },
  "ui.flight.sit": {
-  "ru": "[E] Сесть в кресло",
-  "en": "[E] Sit on the couch",
-  "ja": "[E] 座席に座る"
+  "ru": "E — сесть в кресло",
+  "en": "E — sit on the couch",
+  "ja": "E：座席に座る"
  },
  "ui.flight.stand": {
-  "ru": "[E] Встать",
-  "en": "[E] Get up",
-  "ja": "[E] 立ち上がる"
+  "ru": "E — встать",
+  "en": "E — get up",
+  "ja": "E：立ち上がる"
  },
  "ui.flight.buckle": {
-  "ru": "[E] Пристегнуться",
-  "en": "[E] Buckle up",
-  "ja": "[E] ベルトを締める"
+  "ru": "E — пристегнуться",
+  "en": "E — buckle up",
+  "ja": "E：ベルトを締める"
  },
  "ui.flight.unbuckle": {
-  "ru": "[E] Отстегнуться",
-  "en": "[E] Unbuckle",
-  "ja": "[E] ベルトを外す"
+  "ru": "E — отстегнуться",
+  "en": "E — unbuckle",
+  "ja": "E：ベルトを外す"
  },
  "ui.flight.sw.power_on": {
-  "ru": "[E] Питание: включить",
-  "en": "[E] Power: on",
-  "ja": "[E] 電源：入れる"
+  "ru": "E — питание: включить",
+  "en": "E — power: on",
+  "ja": "E：電源を入れる"
  },
  "ui.flight.sw.power_off": {
-  "ru": "[E] Питание: отключить",
-  "en": "[E] Power: off",
-  "ja": "[E] 電源：切る"
+  "ru": "E — питание: отключить",
+  "en": "E — power: off",
+  "ja": "E：電源を切る"
  },
  "ui.flight.sw.air_on": {
-  "ru": "[E] Воздух: включить",
-  "en": "[E] Air: on",
-  "ja": "[E] 空気：入れる"
+  "ru": "E — воздух: включить",
+  "en": "E — air: on",
+  "ja": "E：送気を入れる"
  },
  "ui.flight.sw.air_off": {
-  "ru": "[E] Воздух: отключить",
-  "en": "[E] Air: off",
-  "ja": "[E] 空気：切る"
+  "ru": "E — воздух: отключить",
+  "en": "E — air: off",
+  "ja": "E：送気を切る"
  },
  "ui.flight.sw.gyro_on": {
-  "ru": "[E] Гироскопы: включить",
-  "en": "[E] Gyros: on",
-  "ja": "[E] ジャイロ：入れる"
+  "ru": "E — гироскопы: включить",
+  "en": "E — gyros: on",
+  "ja": "E：ジャイロを入れる"
  },
  "ui.flight.sw.gyro_off": {
-  "ru": "[E] Гироскопы: отключить",
-  "en": "[E] Gyros: off",
-  "ja": "[E] ジャイロ：切る"
+  "ru": "E — гироскопы: отключить",
+  "en": "E — gyros: off",
+  "ja": "E：ジャイロを切る"
  },
  "ui.flight.sw.seal_on": {
-  "ru": "[E] Герметизация люка: включить",
-  "en": "[E] Hatch seal: on",
-  "ja": "[E] ハッチ気密：入れる"
+  "ru": "E — герметизация люка: включить",
+  "en": "E — hatch seal: on",
+  "ja": "E：ハッチ気密を入れる"
  },
  "ui.flight.sw.seal_off": {
-  "ru": "[E] Герметизация люка: отключить",
-  "en": "[E] Hatch seal: off",
-  "ja": "[E] ハッチ気密：切る"
+  "ru": "E — герметизация люка: отключить",
+  "en": "E — hatch seal: off",
+  "ja": "E：ハッチ気密を切る"
  },
  "ui.flight.sw.arm_on": {
-  "ru": "[E] Взвод: включить",
-  "en": "[E] Arm: on",
-  "ja": "[E] 点火準備：入れる"
+  "ru": "E — взвод: включить",
+  "en": "E — arm: on",
+  "ja": "E：点火準備を入れる"
  },
  "ui.flight.sw.arm_off": {
-  "ru": "[E] Взвод: снять",
-  "en": "[E] Arm: off",
-  "ja": "[E] 点火準備：切る"
+  "ru": "E — взвод: снять",
+  "en": "E — arm: off",
+  "ja": "E：点火準備を切る"
  },
  "ui.flight.cover_up": {
-  "ru": "[E] Откинуть красную крышку",
-  "en": "[E] Lift the red cover",
-  "ja": "[E] 赤いカバーを上げる"
+  "ru": "E — откинуть красную крышку",
+  "en": "E — lift the red cover",
+  "ja": "E：赤いカバーを上げる"
  },
  "ui.flight.cover_down": {
-  "ru": "[E] Закрыть крышку",
-  "en": "[E] Close the cover",
-  "ja": "[E] カバーを閉じる"
+  "ru": "E — закрыть крышку",
+  "en": "E — close the cover",
+  "ja": "E：カバーを閉じる"
  },
  "ui.flight.launch": {
-  "ru": "[E] ПУСК",
-  "en": "[E] LAUNCH",
-  "ja": "[E] 発射"
+  "ru": "E — ПУСК",
+  "en": "E — LAUNCH",
+  "ja": "E：発射"
  },
  "ui.flight.light_on": {
-  "ru": "[E] Свет в кабине: включить",
-  "en": "[E] Cabin light: on",
-  "ja": "[E] 室内灯：つける"
+  "ru": "E — свет в кабине: включить",
+  "en": "E — cabin light: on",
+  "ja": "E：室内灯をつける"
  },
  "ui.flight.light_off": {
-  "ru": "[E] Свет в кабине: погасить",
-  "en": "[E] Cabin light: off",
-  "ja": "[E] 室内灯：消す"
+  "ru": "E — свет в кабине: погасить",
+  "en": "E — cabin light: off",
+  "ja": "E：室内灯を消す"
  },
  "ui.flight.crt_mode": {
-  "ru": "[E] Экран: сменить режим",
-  "en": "[E] Screen: change mode",
-  "ja": "[E] 画面：表示を切り替える"
+  "ru": "E — экран: сменить режим",
+  "en": "E — screen: change mode",
+  "ja": "E：画面の表示を切り替える"
  },
  "ui.flight.radio_on": {
-  "ru": "[E] Радио: включить",
-  "en": "[E] Radio: on",
-  "ja": "[E] ラジオ：つける"
+  "ru": "E — радио: включить",
+  "en": "E — radio: on",
+  "ja": "E：ラジオをつける"
  },
  "ui.flight.radio_off": {
-  "ru": "[E] Радио: выключить",
-  "en": "[E] Radio: off",
-  "ja": "[E] ラジオ：消す"
+  "ru": "E — радио: выключить",
+  "en": "E — radio: off",
+  "ja": "E：ラジオを消す"
  },
  "ui.flight.look_big": {
-  "ru": "[E] Наклониться к большому иллюминатору",
-  "en": "[E] Lean to the big porthole",
-  "ja": "[E] 大きな窓をのぞく"
+  "ru": "E — наклониться к большому иллюминатору",
+  "en": "E — lean to the big porthole",
+  "ja": "E：大きな窓をのぞく"
  },
  "ui.flight.look_left": {
-  "ru": "[E] Наклониться к левому иллюминатору",
-  "en": "[E] Lean to the left porthole",
-  "ja": "[E] 左の窓をのぞく"
+  "ru": "E — наклониться к левому иллюминатору",
+  "en": "E — lean to the left porthole",
+  "ja": "E：左の窓をのぞく"
  },
  "ui.flight.look_right": {
-  "ru": "[E] Наклониться к правому иллюминатору",
-  "en": "[E] Lean to the right porthole",
-  "ja": "[E] 右の窓をのぞく"
+  "ru": "E — наклониться к правому иллюминатору",
+  "en": "E — lean to the right porthole",
+  "ja": "E：右の窓をのぞく"
  },
  "ui.flight.look_back": {
-  "ru": "[E] Отодвинуться от иллюминатора",
-  "en": "[E] Lean back",
-  "ja": "[E] 窓から離れる"
+  "ru": "E — отодвинуться от иллюминатора",
+  "en": "E — lean back",
+  "ja": "E：窓から離れる"
  },
  "ui.flight.record_put": {
-  "ru": "[E] Поставить пластинку",
-  "en": "[E] Put a record on",
-  "ja": "[E] レコードをかける"
+  "ru": "E — поставить пластинку",
+  "en": "E — put a record on",
+  "ja": "E：レコードをかける"
  },
  "ui.flight.record_next": {
-  "ru": "[E] Следующая пластинка",
-  "en": "[E] Next record",
-  "ja": "[E] 次のレコード"
+  "ru": "E — следующая пластинка",
+  "en": "E — next record",
+  "ja": "E：次のレコード"
  },
  "ui.flight.needle_up": {
-  "ru": "[E] Поднять иглу",
-  "en": "[E] Lift the needle",
-  "ja": "[E] 針を上げる"
+  "ru": "E — поднять иглу",
+  "en": "E — lift the needle",
+  "ja": "E：針を上げる"
  },
  "ui.flight.thermos": {
-  "ru": "[E] Взять термос: глоток чая",
-  "en": "[E] Take the thermos: a sip of tea",
-  "ja": "[E] 魔法瓶を取る：お茶をひと口"
+  "ru": "E — взять термос: глоток чая",
+  "en": "E — take the thermos: a sip of tea",
+  "ja": "E：魔法瓶のお茶をひと口"
  },
  "ui.flight.book": {
-  "ru": "[E] Открыть журнал на первой странице",
-  "en": "[E] Open the log at its first page",
-  "ja": "[E] 日誌の最初のページを開く"
+  "ru": "E — открыть журнал на первой странице",
+  "en": "E — open the log at its first page",
+  "ja": "E：日誌の最初のページを開く"
  },
  "ui.flight.book_close": {
-  "ru": "[E] Закрыть журнал",
-  "en": "[E] Close the log",
-  "ja": "[E] 日誌を閉じる"
+  "ru": "E — закрыть журнал",
+  "en": "E — close the log",
+  "ja": "E：日誌を閉じる"
  },
  "ui.flight.nap": {
-  "ru": "[E] Вздремнуть",
-  "en": "[E] Take a nap",
-  "ja": "[E] ひと眠りする"
+  "ru": "E — вздремнуть",
+  "en": "E — take a nap",
+  "ja": "E：ひと眠りする"
  },
  "ui.flight.wake": {
-  "ru": "[E] Проснуться",
-  "en": "[E] Wake up",
-  "ja": "[E] 目を覚ます"
+  "ru": "E — проснуться",
+  "en": "E — wake up",
+  "ja": "E：目を覚ます"
  },
  "ui.flight.chute_cover": {
-  "ru": "[E] Откинуть крышку над ручкой",
-  "en": "[E] Lift the cover off the handle",
-  "ja": "[E] ハンドルのカバーを上げる"
+  "ru": "E — откинуть крышку над ручкой",
+  "en": "E — lift the cover off the handle",
+  "ja": "E：ハンドルのカバーを上げる"
  },
  "ui.flight.chute_handle": {
-  "ru": "[E] Потянуть ручку парашюта",
-  "en": "[E] Pull the parachute handle",
-  "ja": "[E] パラシュートのハンドルを引く"
+  "ru": "E — потянуть ручку парашюта",
+  "en": "E — pull the parachute handle",
+  "ja": "E：パラシュートのハンドルを引く"
  },
  "ui.flight.hatch_open_sea": {
-  "ru": "[E] Открыть люк: там море",
-  "en": "[E] Open the hatch: the sea is out there",
-  "ja": "[E] ハッチを開ける：外は海だ"
+  "ru": "E — открыть люк: там море",
+  "en": "E — open the hatch: the sea is out there",
+  "ja": "E：ハッチを開ける（外は海だ）"
  },
  "ui.flight.swim_out": {
-  "ru": "[E] Выплыть наружу",
-  "en": "[E] Swim out",
-  "ja": "[E] 外へ泳ぎ出る"
+  "ru": "E — выплыть наружу",
+  "en": "E — swim out",
+  "ja": "E：外へ泳ぎ出る"
  },
  "ui.flight.no.order": {
   "ru": "Не по порядку.",

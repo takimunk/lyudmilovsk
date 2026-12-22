@@ -22,6 +22,8 @@
 #include "Birds/BirdFeeder.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudUIStyle.h"
+#include "UI/SLyudFade.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateBrush.h"
@@ -768,6 +770,73 @@ TArray<TPair<FName, int32>> ULyudInventory::Held() const
 
 // ------------------------------------------------------------------ the screen
 
+// named: unity builds merge the anonymous namespaces of neighbouring files
+namespace LyudPromptLook
+{
+	/** A key's name as prompts begin with it: capitals, digits and / + (E, F10, W/S, LMB), or a word of the language's
+	 *  own list (ui.prompt.key_words: ЛКМ, Пробел, Shift, 左クリック...). */
+	bool IsKeyToken(const FString& Token)
+	{
+		if (Token.IsEmpty() || Token.Len() > 10)
+		{
+			return false;
+		}
+		bool bAsciiKey = Token.Len() <= 7;
+		for (const TCHAR C : Token)
+		{
+			if (!((C >= TEXT('A') && C <= TEXT('Z')) || (C >= TEXT('0') && C <= TEXT('9')) || C == TEXT('/') || C == TEXT('+')))
+			{
+				bAsciiKey = false;
+				break;
+			}
+		}
+		if (bAsciiKey)
+		{
+			return true;
+		}
+		// the list per language, split once per language
+		static const FString* ListLanguage = nullptr;
+		static TArray<FString> Words;
+		const FString* Lang = &LyudText::Language();
+		if (Lang != ListLanguage)
+		{
+			ListLanguage = Lang;
+			Words.Reset();
+			LyudText::Get(TEXT("ui.prompt.key_words")).ToString().ParseIntoArray(Words, TEXT("|"));
+		}
+		return Words.Contains(Token);
+	}
+
+	/** "E — взять" -> "E", "взять"; "E：取る" -> "E", "取る"; false when the line does not begin with a key. */
+	bool SplitKey(const FString& Line, FString& OutKey, FString& OutRest)
+	{
+		static const FString Dash(TEXT(" \u2014 "));
+		static const FString Colon(TEXT("\uFF1A"));
+		int32 At = Line.Find(Dash, ESearchCase::CaseSensitive);
+		int32 SepLen = Dash.Len();
+		const int32 AtColon = Line.Find(Colon, ESearchCase::CaseSensitive);
+		if (AtColon != INDEX_NONE && (At == INDEX_NONE || AtColon < At))
+		{
+			At = AtColon;
+			SepLen = Colon.Len();
+		}
+		if (At <= 0 || At > 10)
+		{
+			return false;
+		}
+		const FString Token = Line.Left(At);
+		if (!IsKeyToken(Token))
+		{
+			return false;
+		}
+		OutKey = Token;
+		OutRest = Line.Mid(At + SepLen);
+		return !OutRest.IsEmpty();
+	}
+}
+
+/** The line under the crosshair for what is in reach: its key as a keycap, the words beside it, on the HUD's dark
+ *  rounded plate; it fades in and out (0.12 s) instead of popping, and stays in the viewport collapsed between uses. */
 class SLyudPrompt : public SCompoundWidget
 {
 public:
@@ -776,17 +845,33 @@ public:
 
 	void Construct(const FArguments&)
 	{
+		SetVisibility(EVisibility::HitTestInvisible);
+		SetRenderOpacity(0.f);
 		ChildSlot
 		[
-			SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0.f, 0.f, 0.f, 120.f)).Visibility(EVisibility::HitTestInvisible)
+			SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0.f, 0.f, 0.f, 120.f))
 			[
 				SNew(SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.55f))
-				.Padding(FMargin(18.f, 8.f))
+				.BorderImage(LyudUI::HudBrush())
+				.Padding(FMargin(14.f, 8.f, 18.f, 8.f))
 				[
-					SAssignNew(Label, STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 20)).ColorAndOpacity(FLinearColor(1.f, 0.9f, 0.7f))
-					.Justification(ETextJustify::Center)
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+					[
+						SAssignNew(KeyCap, SBorder)
+						.BorderImage(LyudUI::KeyCapBrush())
+						.Padding(FMargin(8.f, 1.f, 8.f, 2.f))
+						.Visibility(EVisibility::Collapsed)
+						[
+							SAssignNew(KeyLabel, STextBlock).Font(LyudUI::Font(16, "Bold")).ColorAndOpacity(LyudUI::Text)
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SAssignNew(Label, STextBlock).Font(LyudUI::Font(19)).ColorAndOpacity(LyudUI::Bright)
+						.ShadowOffset(FVector2D(1.f, 1.f)).ShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.5f))
+						.WrapTextAt(1000.f)
+					]
 				]
 			]
 		];
@@ -796,14 +881,76 @@ public:
 	{
 		// Many prompts are handed over again every frame while the hero stands in reach, each time a freshly built FText:
 		// keep the current one when the words are the same, so the label is not re-measured and re-laid out every frame.
-		if (!Label->GetText().ToString().Equals(T.ToString(), ESearchCase::CaseSensitive))
+		const FString& Line = T.ToString();
+		if (!Line.Equals(Shown, ESearchCase::CaseSensitive))
 		{
-			Label->SetText(T);
+			Shown = Line;
+			FString Key, Rest;
+			if (LyudPromptLook::SplitKey(Line, Key, Rest))
+			{
+				KeyLabel->SetText(FText::FromString(Key));
+				KeyCap->SetVisibility(EVisibility::Visible);
+				Label->SetText(FText::FromString(Rest));
+			}
+			else
+			{
+				KeyCap->SetVisibility(EVisibility::Collapsed);
+				Label->SetText(T);
+			}
 		}
+		FadeTo(true);
+	}
+
+	/** Fades the line out; it collapses once gone. */
+	void Hide()
+	{
+		FadeTo(false);
 	}
 
 private:
+	void FadeTo(bool bOn)
+	{
+		if (bOn)
+		{
+			SetVisibility(EVisibility::HitTestInvisible);
+		}
+		if (bWanted == bOn && (FadeTimer.IsValid() || Amount == (bOn ? 1.f : 0.f)))
+		{
+			return;
+		}
+		bWanted = bOn;
+		if (!FadeTimer.IsValid())
+		{
+			FadeTimer = RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SLyudPrompt::StepFade));
+		}
+	}
+
+	EActiveTimerReturnType StepFade(double, float InDeltaTime)
+	{
+		Amount = FMath::Clamp(Amount + (bWanted ? 1.f : -1.f) * InDeltaTime / 0.12f, 0.f, 1.f);
+		SetRenderOpacity(Amount * Amount * (3.f - 2.f * Amount));
+		const bool bDone = Amount == (bWanted ? 1.f : 0.f);
+		if (!bDone)
+		{
+			return EActiveTimerReturnType::Continue;
+		}
+		if (!bWanted)
+		{
+			SetVisibility(EVisibility::Collapsed);
+			// the next prompt is laid out afresh, even when its words are the ones shown last
+			Shown.Reset();
+		}
+		FadeTimer.Reset();
+		return EActiveTimerReturnType::Stop;
+	}
+
 	TSharedPtr<STextBlock> Label;
+	TSharedPtr<STextBlock> KeyLabel;
+	TSharedPtr<SBorder> KeyCap;
+	TWeakPtr<FActiveTimerHandle> FadeTimer;
+	FString Shown;
+	float Amount = 0.f;
+	bool bWanted = false;
 };
 
 /** A trader's screen: the goods with their icons, price and a buy button; the hero's money on top.
@@ -825,57 +972,59 @@ public:
 		Inventory = InArgs._Inventory;
 		Title = InArgs._Title;
 		Goods = InArgs._Goods;
-		const FSlateFontInfo Body = FCoreStyle::GetDefaultFontStyle("Regular", 18);
-		const FSlateFontInfo Small = FCoreStyle::GetDefaultFontStyle("Regular", 14);
+		const FSlateFontInfo Body = LyudUI::Font(18);
+		const FSlateFontInfo Small = LyudUI::Font(14);
 		ChildSlot
 		[
 			SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)
 			[
-				SNew(SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor(FLinearColor(0.03f, 0.03f, 0.04f, 0.93f))
-				.Padding(24.f)
+				SNew(SLyudFade).Duration(0.18f).Offset(FVector2f(0.f, 12.f))
 				[
-					SNew(SBox).WidthOverride(700.f)
+					SNew(SBorder)
+					.BorderImage(LyudUI::PanelBrush())
+					.Padding(FMargin(28.f, 24.f))
 					[
-						SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 14)
+						SNew(SBox).WidthOverride(700.f)
 						[
-							SNew(SHorizontalBox)
-							+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 26)).Text(Title)]
-							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+							SNew(SVerticalBox)
+							+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 14)
 							[
-								SNew(STextBlock).Font(Body).ColorAndOpacity(FLinearColor(1.f, 0.85f, 0.45f))
-								.Text_Lambda([this]
-								{
-									// asked every frame: formatted only when the sum changes
-									const ULyudInventory* Inv = Inventory.Get();
-									const int32 Sum = Inv ? Inv->Rubles : 0;
-									if (Sum != MoneyShown)
+								SNew(SHorizontalBox)
+								+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(STextBlock).Font(LyudUI::Font(26, "Bold")).ColorAndOpacity(LyudUI::Bright).AutoWrapText(true).Text(Title)]
+								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+								[
+									SNew(STextBlock).Font(Body).ColorAndOpacity(LyudUI::Text)
+									.Text_Lambda([this]
 									{
-										MoneyShown = Sum;
-										MoneyText = LyudText::Get(TEXT("ui.inventory.money"), { FStringFormatArg(Sum) });
-									}
-									return MoneyText;
-								})
+										// asked every frame: formatted only when the sum changes
+										const ULyudInventory* Inv = Inventory.Get();
+										const int32 Sum = Inv ? Inv->Rubles : 0;
+										if (Sum != MoneyShown)
+										{
+											MoneyShown = Sum;
+											MoneyText = LyudText::Get(TEXT("ui.inventory.money"), { FStringFormatArg(Sum) });
+										}
+										return MoneyText;
+									})
+								]
 							]
-						]
-						// the list is as tall as the screen allows (header and footer take ~260 px of it)
-						+ SVerticalBox::Slot().AutoHeight()
-						[
-							SNew(SBox).MaxDesiredHeight_Lambda([this] { return FMath::Max(200.f, ViewHeight - 300.f); })
+							// the list is as tall as the screen allows (header and footer take ~260 px of it)
+							+ SVerticalBox::Slot().AutoHeight()
 							[
-								SAssignNew(Scroll, SScrollBox).ScrollBarAlwaysVisible(false).AnimateWheelScrolling(true)
+								SNew(SBox).MaxDesiredHeight_Lambda([this] { return FMath::Max(200.f, ViewHeight - 300.f); })
+								[
+									SAssignNew(Scroll, SScrollBox).ScrollBarAlwaysVisible(false).AnimateWheelScrolling(true)
+								]
 							]
-						]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
-						[
-							SNew(STextBlock).Font(Body).ColorAndOpacity(FLinearColor(0.6f, 0.9f, 0.6f)).Text_Lambda([this] { return Status; })
-						]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)
-						[
-							SNew(STextBlock).Font(Small).ColorAndOpacity(FLinearColor(0.6f, 0.6f, 0.6f)).AutoWrapText(true)
-							.Text(FText::FromString(LyudText::Get(TEXT("ui.shop.keys")).ToString() + TEXT("   ") + LyudText::Get(TEXT("ui.shop.close")).ToString()))
+							+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+							[
+								SNew(STextBlock).Font(Body).ColorAndOpacity(LyudUI::Good).AutoWrapText(true).Text_Lambda([this] { return Status; })
+							]
+							+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)
+							[
+								SNew(STextBlock).Font(Small).ColorAndOpacity(LyudUI::Dim).AutoWrapText(true)
+								.Text(FText::FromString(LyudText::Get(TEXT("ui.shop.keys")).ToString() + TEXT("   ") + LyudText::Get(TEXT("ui.shop.close")).ToString()))
+							]
 						]
 					]
 				]
@@ -897,8 +1046,8 @@ public:
 		{
 			return;
 		}
-		const FSlateFontInfo Body = FCoreStyle::GetDefaultFontStyle("Regular", 18);
-		const FSlateFontInfo Small = FCoreStyle::GetDefaultFontStyle("Regular", 14);
+		const FSlateFontInfo Body = LyudUI::Font(18);
+		const FSlateFontInfo Small = LyudUI::Font(14);
 		Scroll->ClearChildren();
 		Rows.Reset();
 		for (int32 GoodIndex = 0; GoodIndex < Goods.Num(); ++GoodIndex)
@@ -906,11 +1055,8 @@ public:
 			const FLyudShopGood G = Goods[GoodIndex];
 			const bool bCanPay = Inv->Rubles >= G.Price;
 			TSharedRef<SBorder> Row = SNew(SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor_Lambda([this, GoodIndex]
-				{
-					return GoodIndex == Selected ? FLinearColor(0.22f, 0.19f, 0.1f, 1.f) : FLinearColor(0.1f, 0.1f, 0.12f, 1.f);
-				})
+				// the chosen row framed in lamp light (LyudUI's cells, as in the other lists)
+				.BorderImage_Lambda([this, GoodIndex] { return LyudUI::CellBrush(GoodIndex == Selected); })
 				.OnMouseButtonDown_Lambda([this, GoodIndex](const FGeometry&, const FPointerEvent&)
 				{
 					Selected = GoodIndex;
@@ -928,24 +1074,24 @@ public:
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 20)).AutoWrapText(true)
+							SNew(STextBlock).Font(LyudUI::Font(19, "Bold")).ColorAndOpacity(LyudUI::Bright).AutoWrapText(true)
 							.Text(G.Count > 1 ? FText::FromString(ULyudInventory::ItemName(G.Item).ToString() + TEXT("  ") + LyudText::Get(TEXT("ui.shop.count"), { FStringFormatArg(G.Count) }).ToString())
 							                  : ULyudInventory::ItemName(G.Item))
 						]
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(STextBlock).Font(Small).AutoWrapText(true).ColorAndOpacity(FLinearColor(0.8f, 0.8f, 0.75f)).Text(ULyudInventory::ItemDescription(G.Item))
+							SNew(STextBlock).Font(Small).AutoWrapText(true).ColorAndOpacity(LyudUI::Body).Text(ULyudInventory::ItemDescription(G.Item))
 						]
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 14, 0)
 					[
-						SNew(STextBlock).Font(Body).ColorAndOpacity(bCanPay ? FLinearColor(1.f, 0.85f, 0.45f) : FLinearColor(0.8f, 0.3f, 0.25f))
+						SNew(STextBlock).Font(Body).ColorAndOpacity(bCanPay ? LyudUI::Text : LyudUI::Bad)
 						.Text(LyudText::Get(TEXT("ui.shop.price"), { FStringFormatArg(G.Price) }))
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 					[
 						// not focusable: keyboard focus stays with the game so the arrows and Enter reach ULyudInventoryUI::Tick
-						SNew(SButton).IsEnabled(bCanPay).IsFocusable(false)
+						SNew(SButton).ButtonStyle(&LyudUI::Button()).IsEnabled(bCanPay).IsFocusable(false)
 						.OnClicked_Lambda([this, GoodIndex]()
 						{
 							Selected = GoodIndex;
@@ -953,7 +1099,7 @@ public:
 							return FReply::Handled();
 						})
 						[
-							SNew(STextBlock).Font(Body).Text(FText::FromString(TEXT("  ") + LyudText::Get(TEXT("ui.shop.buy")).ToString() + TEXT("  ")))
+							SNew(STextBlock).Font(Body).ColorAndOpacity(bCanPay ? LyudUI::Text : LyudUI::Faint).Text(LyudText::Get(TEXT("ui.shop.buy")))
 						]
 					]
 				];
@@ -1142,7 +1288,8 @@ void ULyudInventoryUI::Tick(float)
 	{
 		const bool bToggle = PC->WasInputKeyJustPressed(EKeys::Tab) || PC->WasInputKeyJustPressed(EKeys::I);
 		const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
-		if (bToggle || PC->WasInputKeyJustPressed(EKeys::T) || PC->WasInputKeyJustPressed(EKeys::Escape) || (Menu && Menu->IsOpen()))
+		if (bToggle || PC->WasInputKeyJustPressed(EKeys::T) || PC->WasInputKeyJustPressed(EKeys::Escape)
+			|| PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right) || (Menu && Menu->IsOpen()))
 		{
 			CloseShop();
 		}
@@ -1327,8 +1474,8 @@ void ULyudInventoryUI::SetPrompt(const UObject* Key, const FText& Text)
 		// The owner, or an owner that was destroyed without clearing its line (stale key).
 		if ((PromptKey.Get() == Key || PromptKey.IsStale()) && Prompt)
 		{
-			Viewport->RemoveViewportWidgetContent(Prompt.ToSharedRef());
-			Prompt.Reset();
+			// it fades out and collapses; the widget stays in the viewport for the next one
+			Prompt->Hide();
 			PromptKey.Reset();
 		}
 		return;

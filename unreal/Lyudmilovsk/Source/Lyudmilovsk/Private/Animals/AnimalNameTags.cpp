@@ -1,4 +1,5 @@
 #include "Animals/AnimalNameTags.h"
+#include "UI/LyudUIStyle.h"
 #include "LyudSlate.h"
 
 #include "AnimalSim.h"
@@ -82,8 +83,8 @@ namespace
 				return Layer;
 			}
 			const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
-			const FSlateFontInfo NameFont = FCoreStyle::GetDefaultFontStyle("Bold", 15);
-			const FSlateFontInfo HintFont = FCoreStyle::GetDefaultFontStyle("Bold", 12);
+			const FSlateFontInfo NameFont = LyudUI::Font(15, "Bold");
+			const FSlateFontInfo HintFont = LyudUI::Font(12, "Bold");
 			const FString* Lang = &LyudText::Language();
 			if (View->HintLanguage != Lang)
 			{
@@ -101,7 +102,7 @@ namespace
 				const FVector2D Anchor = L.Pixel * Scale;
 				const FVector2D TopLeft(Anchor.X - Box.X * 0.5f - Pad.X, Anchor.Y - Box.Y - Pad.Y * 2);
 				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Box + Pad * 2, FSlateLayoutTransform(TopLeft)),
-					LyudSlate::Flat(), ESlateDrawEffect::None, AnimalNameTagsShade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
+					LyudUI::RoundBrush(), ESlateDrawEffect::None, AnimalNameTagsShade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
 				float Y = TopLeft.Y + Pad.Y;
 				FSlateDrawElement::MakeText(Out, Layer + 1, Geometry.ToPaintGeometry(NameSize, FSlateLayoutTransform(FVector2D(Anchor.X - NameSize.X * 0.5f, Y))),
 					L.Name, NameFont, ESlateDrawEffect::None, AnimalNameTagsWarm * FLinearColor(1, 1, 1, L.Alpha));

@@ -21,8 +21,8 @@ ROWS = [
     ("ui.smoke.hint_lit", "ЛКМ — к губам, держать — затянуться   ПКМ — потушить и выбросить",
      "LMB — to the lips, hold — take a drag   RMB — put it out and throw it away", "左クリック — 口元へ、長押し — 吸う   右クリック — 消して捨てる"),
     ("ui.smoke.no_lighter", "Нечем прикурить", "Nothing to light it with", "火がない"),
-    ("ui.smoke.take_pack", "[E] Взять сигареты и зажигалку", "[E] Take the cigarettes and the lighter", "[E] タバコとライターを取る"),
-    ("ui.smoke.take_lighter", "[E] Взять зажигалку", "[E] Take the lighter", "[E] ライターを取る"),
+    ("ui.smoke.take_pack", "E — взять сигареты и зажигалку", "E — take the cigarettes and the lighter", "E：タバコとライターを取る"),
+    ("ui.smoke.take_lighter", "E — взять зажигалку", "E — take the lighter", "E：ライターを取る"),
     ("ui.smoke.empty", "Пачка пуста", "The pack is empty", "箱は空だ"),
     # the hero's cough: never shown, only voiced (MiniMax reads the tags as sounds)
     ("line.hero.cough.1", "(coughs) (coughs) Кха… кха-кха.", "(coughs) (coughs) Ugh… (coughs)", "(coughs) (coughs) ゴホッ…ゴホゴホ。"),

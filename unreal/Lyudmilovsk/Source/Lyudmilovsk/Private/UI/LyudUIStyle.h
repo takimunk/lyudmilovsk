@@ -48,6 +48,34 @@ namespace LyudUI
 		return &Brush;
 	}
 
+	/** A white rounded box (radius 6): tint it where it is drawn (MakeBox's colour, SBorder's BorderBackgroundColor). */
+	inline const FSlateBrush* RoundBrush()
+	{
+		static const FSlateRoundedBoxBrush Brush(FLinearColor::White, 6.f);
+		return &Brush;
+	}
+
+	/** A key on a prompt ("E", "ЛКМ", "Shift"): a small lit cap with a warm rim. */
+	inline const FSlateBrush* KeyCapBrush()
+	{
+		static const FSlateRoundedBoxBrush Brush(FLinearColor(0.16f, 0.12f, 0.08f, 0.95f), 4.f, FLinearColor(1.f, 0.78f, 0.47f, 0.85f), 1.f);
+		return &Brush;
+	}
+
+	/** The ring round the item that has keyboard or gamepad focus (menus). */
+	inline const FSlateBrush* FocusRingBrush()
+	{
+		static const FSlateRoundedBoxBrush Brush(FLinearColor(1.f, 0.78f, 0.47f, 0.1f), 5.f, FLinearColor(1.f, 0.82f, 0.52f, 0.95f), 2.f);
+		return &Brush;
+	}
+
+	/** Nothing drawn (a ring that is off). */
+	inline const FSlateBrush* NoBrush()
+	{
+		static const FSlateNoResource Brush;
+		return &Brush;
+	}
+
 	inline const FButtonStyle& Button()
 	{
 		static const FButtonStyle Style = FButtonStyle()

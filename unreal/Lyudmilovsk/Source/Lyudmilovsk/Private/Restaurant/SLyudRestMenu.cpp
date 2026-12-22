@@ -1,4 +1,5 @@
 #include "SLyudRestMenu.h"
+#include "UI/SLyudFade.h"
 #include "UI/LyudUIStyle.h"
 
 #include "LyudInventory.h"
@@ -239,10 +240,15 @@ void SLyudRestMenu::Rebuild()
 	const FText Pocket = LyudText::Get(TEXT("ui.rest.pocket"), { FStringFormatArg(Money) });
 	const FText TabLine = R && R->TabTotal() > 0 ? LyudText::Get(TEXT("ui.rest.tab"), { FStringFormatArg(R->TabTotal()) }) : FText::GetEmpty();
 
+	// the card fades in when it is brought, not again each time a count changes (Rebuild makes it anew)
+	const bool bFadeNow = !bFadedIn;
+	bFadedIn = true;
 	ChildSlot
 	[
+		SNew(SLyudFade).PlayOnConstruct(bFadeNow).Duration(0.2f).Offset(FVector2f(0.f, 0.f))
+		[
 		SNew(SOverlay)
-		+ SOverlay::Slot()[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.35f))]
+		+ SOverlay::Slot()[SNew(SImage).Image(LyudUI::ShadeBrush()).ColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, 0.58f))]
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Fill).Padding(30.f)
 		[
 			SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::Both)
@@ -349,6 +355,7 @@ void SLyudRestMenu::Rebuild()
 					]
 				]
 			]
+		]
 		]
 	];
 }
