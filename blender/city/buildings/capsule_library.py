@@ -21,6 +21,7 @@ import furn_int3 as fu
 import interior_kit as kit
 import dress_kit as dk
 import night_kit as nk
+import _culturekit as ck
 from citykit import box, prism, DOOR_W, DOOR_H
 from _surrounds import add_surrounds
 from capsule_cluster import _clip, _sat, _rect, _quad_out, _tri_faces, _poly, _edges
@@ -262,7 +263,7 @@ class _PodRoom:
     def l1(self):
         t, rnd = self.topic, self.rnd
         self.put(kit.rug, 0.0, 2.2, 0.0, w=1.9, d=2.8, seed=self.k)
-        self.put(kit.plant, 1.05, 0.7, 0.0, kind="fern", pot="CT_PlasterYellow", h=0.8, seed=self.k)
+        self.put(kit.plant, 0.9, 0.75, 0.0, kind="fern", pot="CT_PlasterYellow", h=0.8, seed=self.k)
         if t == "birds":
             s = self.seat_of(self.put(kit.armchair, 0.0, 3.1, 0.0, solid=False, mat="CT_PlasterRed"))
             self.put(kit.floor_lamp, -0.95, 3.5, 0.0)
@@ -285,7 +286,7 @@ class _PodRoom:
             self.B.thing("pod_1_02_player", "machine", (rp["pos"][0], rp["pos"][1], r["top"] + 0.1), 90.0, what="record_player")
         elif t == "garden":
             s = self.seat_of(self.put(kit.armchair, 0.0, 3.1, 0.0, solid=False, mat="CT_PlasterGreen"))
-            for (u, v, kd, hh) in ((1.0, 3.62, "monstera", 0.7), (-1.0, 3.6, "palm", 0.9), (-1.05, 0.7, "ficus", 1.0), (1.05, 2.3, "ficus", 0.8)):
+            for (u, v, kd, hh) in ((0.85, 3.45, "monstera", 0.7), (-0.85, 3.45, "palm", 0.9), (-0.9, 0.75, "ficus", 1.0), (0.85, 1.5, "ficus", 0.8)):
                 self.put(kit.plant, u, v, 0.0, kind=kd, h=hh, pot=rnd.choice(("CT_PlasterRed", "CT_PlasterYellow")), seed=u > 0)
             self.rw(kit.bookshelf, 2.3, w=1.0, h=1.4, levels=4, topic="old", seed=2)
             self.rw(kit.poster, 3.4, name="poster_cons_2", w=0.6, zc=1.5)
@@ -325,7 +326,7 @@ class _PodRoom:
         if t == "poetry":
             self.rw(kit.picture, 1.6, name="painting_portrait", w=0.5, zc=1.7)
             self.rw(kit.poster, 2.6, name="notice_%d" % (self.k % 3), w=0.5, zc=1.6)
-            self.put(kit.plant, -1.0, 2.3, 0.0, kind="fern", pot="CT_PlasterGreen", h=0.8)
+            self.put(kit.plant, -0.85, 2.3, 0.0, kind="fern", pot="CT_PlasterGreen", h=0.8)
         elif t == "medicine":
             self.rw(kit.poster, 1.9, name="chart_anatomy", w=0.9, zc=1.6)
             self.put(kit.skeleton, -1.0, 2.9, 90.0)
@@ -354,19 +355,35 @@ class _PodRoom:
         self.lw(kit.picture, 2.4, name=pic2, w=0.9, zc=1.6)
         if k % 3 == 0:
             s = self.seat_of(self.put(kit.bean_bag, 0.0, 3.1, 0.0, mat="CT_PlasterBlue"))
-            self.put(kit.plant, 1.05, 3.6, 0.0, kind="palm", pot="CT_SteelWhite", h=0.9)
+            self.put(kit.plant, 0.88, 3.45, 0.0, kind="palm", pot="CT_SteelWhite", h=0.9)
         elif k % 3 == 1:
             s = self.seat_of(self.put(kit.zabuton, 0.0, 2.6, 0.0, mat="CT_PlasterGreen"))
             self.put(kit.chabudai, 0.0, 3.4, 0.0)
             self.put(kit.table_lamp, 0.0, 3.4, 0.0, top=self.zf + 0.33, shade="CT_SteelWhite")
-            self.put(kit.plant, -1.0, 3.6, 0.0, kind="monstera", pot="CT_SteelWhite", h=0.7)
+            self.put(kit.plant, -0.85, 3.45, 0.0, kind="monstera", pot="CT_SteelWhite", h=0.7)
         else:
             s = self.seat_of(self.put(kit.armchair, 0.0, 3.1, 0.0, solid=False, mat="CT_SteelWhite"))
-            ts = self.put(kit.telescope, -0.95, 3.5, 0.0)
+            # 2026-12-22: the tripod stood through the pod's wall; drawn 0.2 m further in, the thing stays where it was
+            ts = _where(self, kit.telescope, -0.95, 3.5)
+            self.put(kit.telescope, -0.75, 3.35, 0.0)
             self.B.thing("pod_3_%02d_telescope" % k, "machine", ts["pos"], ts["yaw"], what="telescope")
-            self.put(kit.plant, 1.05, 3.6, 0.0, kind="ficus", pot="CT_PlasterBlue", h=1.0)
+            self.put(kit.plant, 0.88, 3.45, 0.0, kind="ficus", pot="CT_PlasterBlue", h=1.0)
         self.lw(kit.bookshelf, 1.0, w=0.9, h=1.2, levels=3, topic="modern", seed=k)
         return s
+
+
+def _where(pod, fn, u, v, dyaw=0.0):
+    """What a kit piece WOULD return at a pod's (u, v) (its pos and yaw), built into a scratch mesh and dropped."""
+    from citykit import Mesh
+
+    class _Scratch:
+        pass
+    S = _Scratch()
+    S.detail, S.m, S.kit_items, S.things, S.lamps = Mesh(), Mesh(), [], [], []
+    S.lamp = lambda *a, **k: None
+    S.thing = lambda *a, **k: None
+    p = pod.fr.p(u, v)
+    return fn(S, p[0], p[1], pod.zf, pod.Y + dyaw)
 
 
 def _hall(B, rnd):
@@ -788,7 +805,7 @@ def _extras(B, R):
     fu.lbox(B.detail, "CT_WoodLight", fr, -0.2, 0.2, -0.15, 0.15, 0.0, 0.2)
     fu.lbox(B.detail, "CT_WoodLight", fr, -0.2, 0.2, 0.0, 0.15, 0.2, 0.4)
     fu.lbox(B.m, "CT_WoodLight", fr, -0.18, 0.18, -0.13, 0.13, 0.05, 0.19)
-    K.globe(B, 10.95, 5.3, 0.75, 0.0)
+    K.globe(B, 10.5, 5.3, 0.75, 0.0)                # 2026-12-22: on the table (at 10.95 it hung past its end)
     e0 = [e for e in CORE["edges"] if int(round(e["yaw"])) == 0][0]
     cf = fu.Fr(e0["mid"][0], e0["mid"][1], e0["yaw"], 0.0).p(1.3, 0.0)
     K.wall_clock(B, cf[0], cf[1], 0.0, e0["yaw"], zc=2.7)
@@ -969,8 +986,52 @@ def build(B):
             n_pods += 1
     _hall(B, rnd)
     _dress(B)
+    _polish(B)
     B.footprint = [(HX0, HY0), (HX1, HY0), (HX1, HY1), (HX0, HY1)]
     B.height = 19.0
     B.note("%d reading pods on 3 levels round an octagonal core; glazed hall; open stair to level 1" % n_pods)
     print("KITCHECK", kit.check(B))
     add_surrounds(B, seed=5, bounds=(HX0, HX1, 0.3, 5.5), max_lamps=2)
+
+
+def _polish(B):
+    """Looks pass (2026-12-22): a loved library. Low bookcases under the north glass of the reading room (books at eye
+    level all along it, plants and stacks on their tops), a rug under every reading table, the newspapers on their poles
+    by the periodicals, the librarian's own things on the lending desk (glasses, a flask, a photo, a violet, her cardigan),
+    bunting and a toy box in the children's corner, and fixtures that differ by place: a sputnik over the lounge, red
+    domes over the children, saucers over the newspapers (all decor; the hall's lamps stay). No things, no spots."""
+    K = kit
+    # ---- reading room: low bookcases in the north bays (between the glass mullions, clear of the plants)
+    for k, (x, w) in enumerate(((-9.2, 1.05), (-8.15, 1.05), (-6.45, 0.9), (-3.5, 1.05), (-2.45, 1.05), (2.45, 1.05),
+                                (3.5, 1.05), (6.25, 0.9), (8.5, 1.0))):
+        K.bookshelf(B, x, HY1 - 0.36, 0.0, 0.0, w=w, h=1.1, levels=3,
+                    topic=("old", "collected", "modern", "paperback")[k % 4], seed=70 + k)
+    for k, (x, what) in enumerate(((-9.2, "pot"), (-6.45, "books"), (-3.5, "pot"), (2.45, "books"), (6.25, "pot"),
+                                   (8.5, "books"))):
+        if what == "pot":
+            ck.pot_plant(B, x, HY1 - 0.52, 1.1, 0.0, pot=("CT_PlasterRed", "CT_PlasterBlue", "CT_PlasterYellow")[k % 3],
+                         kind="flower" if k % 4 == 2 else "tuft", seed=k)
+        else:
+            K.books_stack(B, x, HY1 - 0.52, 1.1, 15.0 * k, n=3, seed=80 + k)
+    # ---- a rug under every reading table
+    for (tx, ty), nm in zip(((-9.5, 20.5), (-9.5, 24.0), (-2.4, 23.5), (3.2, 23.5), (7.4, 23.0)),
+                            ("rug_0", "rug_3", "rug_5", "rug_7", "rug_2")):
+        K.rug(B, tx, ty, 0.0, 90.0, w=2.3, d=3.4, name=nm)
+    # ---- periodicals: newspapers on their poles, saucer pendants over the long table
+    ck.news_rack(B, 7.3, 4.05, 0.0, 0.0, n=4, w=1.0)
+    for x in (9.0, 10.2):
+        ck.pendant_saucer(B, x, 5.0, HALL_H, drop=0.8, style="saucer", mat="CT_SteelWhite")
+    # ---- the librarian's own things on the lending desk, her cardigan over her chair
+    ck.spectacles(B, -9.05, 8.55, 1.0, 20.0)
+    ck.thermos(B, -7.2, 8.62, 1.0, 0.0, mat="CT_PlasterBlue")
+    ck.photo_card(B, -10.75, 8.62, 1.0, 15.0)
+    ck.pot_plant(B, -6.95, 8.55, 1.0, 0.0, pot="CT_PlasterPink", kind="flower", seed=3)
+    ck.cardigan(B, -8.03, 10.18, 0.86, 190.0, mat="CT_PlasterRed", w=0.36, hang=0.26)
+    # ---- children's corner: bunting from the core corner to the glass, a toy box by the low shelves
+    ck.bunting(B, (-12.6, 13.0, 3.3), (-7.0, 18.6, 3.3), sag=0.45, n=16, seed=2)
+    ck.bunting(B, (-12.6, 18.4, 3.3), (-7.2, 13.4, 3.3), sag=0.4, n=14, seed=5)
+    K.toy_bin(B, -11.3, 17.7, 0.0, 60.0)
+    for (x, y) in ((-10.2, 15.1), (-8.6, 16.6)):
+        ck.pendant_saucer(B, x, y, HALL_H, drop=0.75, style="dome", mat="CT_PlasterRed")
+    # ---- the lounge's chandelier
+    ck.sputnik(B, 4.0, 9.2, HALL_H, drop=0.75, arms=10, r=0.55, light=False, seed=8)

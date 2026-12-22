@@ -31,6 +31,7 @@ import math
 import furn_int3 as fu
 import interior_kit as kit
 import _homekit as hk
+import _culturekit as ck
 import dress_kit as dk
 import night_kit as nk
 from citykit import box, prism
@@ -174,6 +175,7 @@ def build(B):
     _foyer(B)
     _hall_decor(B)
     _deepen(B)
+    _polish(B)
     # ------------------------------------------------------------ interior: hall
     y0 = 14.55
     rows, going, rise = 10, 1.3, 0.16
@@ -696,3 +698,47 @@ def _dress(B):
     with B.dress("festive_flowers", festival="any"):
         kit.vase(B, -9.8, 10.95, 1.05, 0.0, seed=31)
         kit.vase(B, 1.65, 10.3, 1.05, 0.0, seed=32)
+
+
+def _polish(B):
+    """Looks pass (2026-12-22): the foyer as a culture house, not a waiting hall: a terrazzo star under a sputnik
+    chandelier in the middle of the lobby, leather banquettes round both columns, the photo circle's exhibition on two
+    screens either side of the door lane, the club's wall newspaper over the chess shelves and its honour board over the
+    lounge; the staff's own things at the ticket window and the cloakroom; in the cinema hall timber acoustic battens
+    and tulip sconces along both side walls, the evening's spare chairs stacked by the stage. No things, no spots."""
+    det = B.detail
+    yp = YD - 0.4
+    # ---- the lobby's middle: a star set into the floor, the chandelier over it (the one new lamp: warm, low)
+    ck.floor_medallion(det, 0.0, 7.9, 0.004, r=1.25)
+    ck.sputnik(B, 0.0, 7.9, ZF, drop=1.5, arms=12, r=0.8, light=True, lumens=650, colour="#FFC27A", radius=7.0, seed=5)
+    # ---- banquettes round the two columns
+    for x in (-6.0, 6.0):
+        ck.column_seat(B, x, 8.0, 0.0, rc=0.35, r=0.95, mat="CT_Leather" if x < 0 else "CT_PlasterRed")
+    # ---- the photo circle's exhibition, two screens facing the door lane
+    ck.exhibition_screen(B, -3.75, 4.95, 0.0, 90.0, w=1.4, mat="CT_PlasterBlue", seed=3)
+    ck.exhibition_screen(B, 3.75, 4.95, 0.0, 270.0, w=1.4, mat="CT_PlasterGreen", seed=4)
+    # ---- tall palms in tubs before the two middle piers of the glazed front
+    for x in (-9.65, 9.65):
+        kit.palm(B, x, YF + 0.75, 0.0, 0.0, h=2.9, fronds=9, pot="CT_ConcreteWhite", seed=int(x))
+    # ---- walls: the wall newspaper over the chess shelves, the honour board over the lounge
+    ck.wall_newspaper(B, X0 + 0.4, 5.0, 0.0, 90.0, w=2.4, h=1.0, zc=2.75, seed=2,
+                      cells=("paper_typed", "news_1", "notice_0", "paper_letter"))
+    ck.honour_board(B, 15.7, yp, 0.0, 0.0, w=2.2, h=1.15, zc=3.25, cols=6, rows=2, seed=7)
+    ck.pennant_row(B, -9.0, yp, 0.0, 0.0, zt=4.75, n=7, seed=1)
+    # ---- the ticket clerk's things: a cardigan on her chair, a flask and a mug, her photo
+    ck.cardigan(B, -10.2, 11.95, 0.86, 0.0, mat="CT_PlasterGreen", w=0.38, hang=0.28)
+    ck.thermos(B, -10.05, 11.3, 1.05, 0.0, mat="CT_PlasterRed")
+    ck.mug(B, -9.75, 11.32, 1.05, 30.0)
+    ck.photo_card(B, -11.6, 11.3, 1.05, 10.0)
+    # ---- the cloakroom attendant's knitting, the buffet's broom behind the counter
+    ck.knitting(B, -15.25, 10.28, 1.05, 15.0, mat="CT_PlasterPink")
+    ck.broom(B, 4.65, 11.95, 0.0, 0.0)
+    # ---- cinema hall: acoustic battens high on the side walls, tulip sconces between the posters
+    ck.slat_panels(det, (X0 + 0.4, 29.4), (X0 + 0.4, 13.0), 4.8, 7.4, pitch=0.24)
+    ck.slat_panels(det, (X1 - 0.4, 13.0), (X1 - 0.4, 29.4), 4.8, 7.4, pitch=0.24)
+    for y in (17.7, 21.5, 25.3):
+        ck.sconce(B, X0 + 0.4, y, 0.0, 90.0, zc=4.3, kind="tulip")
+    for y in (17.4, 24.2, 26.8):
+        ck.sconce(B, X1 - 0.4, y, 0.0, 270.0, zc=4.3, kind="tulip")
+    # the evening's spare chairs stacked in the west aisle by the screen
+    ck.chair_stack(B, -16.55, 15.3, 0.0, 90.0, n=6, mat="CT_PlasterRed")
