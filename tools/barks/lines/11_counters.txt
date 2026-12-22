@@ -142,3 +142,25 @@ talk
 talk
 - town.counter_evening2.1 | Что осталось? | What's left? | 何が残ってる？
 - town.counter_evening2.2 | Всё лучшее. Его весь день берегли для вас. | All the best things. Kept back all day for you. | いちばんいいものばかり。一日じゅう、あなたのために取っておいたの。
+
+## The dumpling bars on the promenade: the guests eat standing at the tables by the counter (eat_standing,
+## tools/town/town_activities.py dumpling_tables), and whoever serves them is a few steps away.
+[counter_dumpling]
+doing = eat_standing
+doing2 = work
+age = teen adult elder
+weight = 4
+talk
+- town.counter_dumpling1.1 | Пельмени сегодня какие-то особенные. | The dumplings are somehow special today. | 今日のペリメニ、なんだか特別だね。
+- town.counter_dumpling1.2 | Те же. Это вы сегодня голодный. | Same as ever. It's you who's hungry today. | いつもと同じ。今日はあなたがお腹すいてるだけ。
+talk
+- town.counter_dumpling2.1 | Сметаны можно ещё? | Could I have a bit more sour cream? | サワークリーム、もう少しもらえる？
+- town.counter_dumpling2.2 | Можно. Сметаны жалеть грех. | You can. It's a sin to stint on sour cream. | どうぞ。サワークリームをけちるのは罪だからね。
+talk
+- town.counter_dumpling3.1 | Горячие! Я обжёгся. | They're hot! I burnt myself. | 熱っ！やけどした。
+- town.counter_dumpling3.2 | Подуйте. Все сначала обжигаются. | Blow on them. Everybody gets burnt first. | ふーふーして。みんな最初はやけどするの。
+- town.counter_dumpling3.3 | А потом? | And then? | それで？
+- town.counter_dumpling3.4 | А потом приходят снова. | And then they come back. | それで、また来るのよ。
+talk
+- town.counter_dumpling4.1 | Тут постоять можно, пока доем? | Can I stand here till I finish? | 食べ終わるまで、ここにいてもいい？
+- town.counter_dumpling4.2 | Стойте. Столы для того и стоят. | Go ahead. That's what the tables are for. | どうぞ。そのためのテーブルだから。
