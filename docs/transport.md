@@ -352,6 +352,19 @@ ring like a real station hall with the town's interior kit (`blender/city/interi
   and four posters more. Nothing is solid. The wall samples live in `blender/transport/hall_walls.json` (written by every
   run with `HALL_VEST`; reconstructed from halls.json for the cloud, windows mostly unknown there), and without the
   models the previews show a plain shell built from them.
+- **A station a traveller remembers (2026-12-22, round 5).** `Dresser.mural()`, `terrazzo()`, `sconces()` and `leap()`
+  (pieces in `_hallskit.py`), decor only, so halls.json's staff, seats, stands, counter, keep and zones stay as they were;
+  only the lamps change. The walls are painted in the hall's own colour between the dado's brass rail and the picture rail
+  (`LEAP[style]["field"]`: Aton blue, Akademgorodok ochre, Zenit green...) with cast-stone pilasters every 1.7 m and an
+  opal sconce on every other free one; the hall's centrepiece hangs on the solid wall nearest the core's exit: a big panel
+  curved along the wall in strips under a brass frame and a gallery light (Aton: the town's plan, Zenit: the coast chart,
+  the others a sea or sun mosaic) with the hall's one new real lamp (520 lm, warm) washing it. The ring's floor is terrazzo
+  in bays (atlas `tile_7`) between brass strips, a brass line and stone dots along the dark band at the wall, black and
+  white squares on the floor before the buffet (atlas `tile_2`), and a compass star in the floor where the lift and the
+  stair come up (not at Aton: its ring is too narrow). The light has a mood: the four lamps round the stairwell 600 lm (were
+  800) and warmer, the waiting seats 850, the attendant's pool 760, so the buffet, the desk and the mural are the bright
+  islands. Material slots unchanged (only colours each hall already used). Previews: `HALL_AUTOCAMS=1` (off the lift both
+  ways, in at the door, at the counter, the mural), `HALL_NIGHT=1` (dark sky, the hall's lamps), `HALL_CAMS`, `HALL_TAG`.
 
 ## Station life: the stations by the town's day (2026-11-21, backlog item 41)
 
