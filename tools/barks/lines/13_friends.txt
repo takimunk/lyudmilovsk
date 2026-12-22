@@ -142,6 +142,85 @@ age = adult elder
 hours = 6-10
 say town.friend_wave_morning.1 | Доброе утро, {0}! Хорошего дня! | Morning, {0}! Have a good one! | おはよう、{0}！いってらっしゃい！
 
+[friend_wave_evening]
+on = friend_wave
+bond = friend close
+age = teen adult elder
+hours = 17-23
+say town.friend_wave_evening.1 | {0}! Добрый вечер! Не гуляй допоздна! | {0}! Good evening! Don't stay out too late! | {0}！こんばんは！遅くならないようにね！
+say town.friend_wave_evening.2 | Эй, {0}! Фонари зажглись, видал? | Hey, {0}! The lamps are on, seen them? | おーい、{0}！街灯がついたよ、見た？
+
+[friend_wave_rain]
+on = friend_wave
+bond = friend close
+weather = rain wet
+say town.friend_wave_rain.1 | {0}! Беги под крышу, промокнешь! | {0}! Run for cover, you'll get soaked! | {0}！屋根の下へ走って、ぬれちゃうよ！
+say town.friend_wave_rain.2 | Эй, {0}! Зонт есть? Нет? Ну, кто бы сомневался. | Hey, {0}! Got an umbrella? No? Thought so. | おーい、{0}！傘ある？ない？やっぱりね。
+
+[friend_wave_wind]
+on = friend_wave
+bond = friend close
+weather = windy fog
+say town.friend_wave_wind.1 | {0}! Тебя слышно? Ветер всё уносит! Привет! | {0}! Can you hear me? The wind takes everything! Hello! | {0}！聞こえる？風で飛ばされちゃう！こんにちは！
+
+[friend_wave_close]
+on = friend_wave
+bond = close
+weight = 2
+say town.friend_wave_close.1 | {0}! Вот это встреча! Подожди, я сейчас! | {0}! What luck! Wait, I'm coming over! | {0}！こんなところで！待って、今行く！
+say town.friend_wave_close.2 | {0}, наконец-то! Я как раз о тебе думаю. | {0}, at last! I was just thinking about you. | {0}、やっと会えた！ちょうど君のこと考えてたんだ。
+
+[friend_wave_kid_after_school]
+on = friend_wave
+bond = friend close
+age = kid teen
+hours = 13-17
+weekday = mon tue wed thu fri
+say town.friend_wave_kid_after_school.1 | {0}! Уроки кончились! Свобода! | {0}! School's over! Freedom! | {0}！授業終わった！自由だー！
+
+[friend_wave_weekend]
+on = friend_wave
+bond = friend close
+age = adult elder
+weekday = sat sun
+say town.friend_wave_weekend.1 | {0}! Выходной, а ты всё по делам? Отдыхай! | {0}! A day off, and you're still busy? Have a rest! | {0}！休みの日まで忙しいの？休んでよ！
+
+[friend_wave_elder]
+on = friend_wave
+bond = friend close
+age = elder
+say town.friend_wave_elder.1 | {0}! Иди сюда, дай на тебя посмотреть! | {0}! Come here, let me have a look at you! | {0}！こっちおいで、顔を見せて！
+say town.friend_wave_elder.2 | Ау, {0}! Не пробеги мимо, старики обижаются! | Hoo-hoo, {0}! Don't run past, old folk take offence! | おーい、{0}！素通りしないで、年寄りはすねるよ！
+say town.friend_wave_elder.3 | {0}, сынок! Здравствуй, здравствуй! | {0}, son! Hello, hello! | {0}、坊や！こんにちは、こんにちは！
+
+[friend_wave_day]
+on = friend_wave
+bond = friend close
+age = teen adult elder
+hours = 11-17
+say town.friend_wave_day.1 | {0}! Обедал уже? Смотри мне! | {0}! Had your lunch yet? Mind you do! | {0}！お昼食べた？ちゃんと食べてよ！
+say town.friend_wave_day.2 | Эй, {0}! Куда так бодро? | Hey, {0}! Where are you off to so briskly? | おーい、{0}！そんなに元気にどこ行くの？
+
+[friend_wave_fisherman]
+on = friend_wave
+bond = friend close
+job = fisherman
+say town.friend_wave_fisherman.1 | {0}! С уловом я сегодня! Зайди потом, угощу! | {0}! Got a catch today! Drop by later, I'll treat you! | {0}！今日は大漁だ！あとで寄りな、ごちそうする！
+say town.friend_wave_fisherman.2 | Эй, {0}! Ветер к вечеру сменится, запомни! | Hey, {0}! The wind'll change by evening, mark my words! | おーい、{0}！夕方には風が変わるぞ、覚えときな！
+say town.friend_wave_fisherman.3 | {0}! Чайки тебе привет передают! И я тоже! | {0}! The gulls say hello! And so do I! | {0}！カモメがよろしくってさ！こっちからもね！
+
+[friend_wave_sun]
+on = friend_wave
+bond = friend close
+sun = low
+say town.friend_wave_sun.1 | {0}! Оглянись: солнце какое! | {0}! Look behind you: what a sun! | {0}！ふり返って、すごい太陽！
+
+[friend_wave_cold]
+on = friend_wave
+bond = friend close
+weather = cold snow
+say town.friend_wave_cold.1 | {0}! Шапку надень, уши отморозишь! | {0}! Put your hat on, your ears will freeze! | {0}！帽子かぶって、耳が凍るよ！
+
 ## --- on a bench together: the friend's day ---
 
 [friend_bench_pensioner]
@@ -383,6 +462,170 @@ say town.friend_bench_evening.1 | День позади, и хороший. Те
 say town.friend_bench_evening.2 | Вечером всегда кажется, что завтра будет лучше. И знаешь, обычно так и бывает. | In the evening it always seems tomorrow will be better. And you know, it usually is. | 夕方になると、明日はもっといい日になる気がする。それがね、たいていそのとおりになるんだ。
 
 ## --- the hero joins their family's weekend outing ---
+
+## the bench, pass 1222: the trades nobody had, the sky's other moods, the sun going down, the bond grown close
+
+[friend_bench_researcher]
+on = friend_bench
+bond = friend close
+job = researcher
+weight = 2
+say town.friend_bench_researcher.1 | Весь день журнал наблюдений. Цифры сошлись, и теперь даже как-то скучно. | All day on the observation log. The figures came out right, and now it's almost dull. | 一日じゅう観測日誌。数字が合っちゃって、なんだか退屈なくらい。
+say town.friend_bench_researcher.2 | Прибор третий день врёт на полградуса. Я ему верю, а он мне нет. | The instrument's been half a degree out three days running. I trust it, it doesn't trust me. | 計器が三日続けて半度ずれてる。こっちは信じてるのに、向こうが信じてくれない。
+say town.friend_bench_researcher.3 | Семинар затянулся до обеда. Самое умное сказала уборщица: «Окно откройте». | The seminar dragged on till lunch. The cleverest thing was the cleaner's: "Open a window." | セミナーが昼までかかった。いちばん賢かったのは掃除の人の「窓を開けて」だね。
+
+[friend_bench_homemaker]
+on = friend_bench
+bond = friend close
+job = homemaker unemployed
+say town.friend_bench_homemaker.1 | Суп сварен, бельё висит, полы блестят. Полчаса мои, никому не отдам. | The soup's made, the washing's out, the floors are shining. This half hour's mine, nobody gets it. | スープはできた、洗濯物も干した、床もぴかぴか。この三十分は自分のもの、だれにもあげない。
+say town.friend_bench_homemaker.2 | Очередь за молоком — это все новости города разом. Половина неправда, но какая интересная. | The milk queue is all the town's news at once. Half of it's not true, but how interesting. | 牛乳の列に並べば、町じゅうのうわさがわかる。半分はうそだけど、おもしろいんだ。
+
+[friend_bench_clerk]
+on = friend_bench
+bond = friend close
+job = clerk receptionist manager director
+say town.friend_bench_clerk.1 | Сорок бумаг, сорок подписей. Ручка кончилась на сорок первой. | Forty papers, forty signatures. The pen ran out on the forty-first. | 書類四十枚、サイン四十回。四十一枚目でペンのインクが切れた。
+say town.friend_bench_clerk.2 | Телефон звонил весь день. Тут хорошо: тут ничего не звонит, кроме чаек. | The phone rang all day. It's nice here: nothing rings here but the gulls. | 一日じゅう電話が鳴りっぱなし。ここはいいね、鳴くのはカモメだけ。
+
+[friend_bench_barista]
+on = friend_bench
+bond = friend close
+job = barista station_barista waiter bartender
+say town.friend_bench_barista.1 | Сто чашек за смену. Сто первую сварю себе, но потом, сначала посижу. | A hundred cups a shift. The hundred-and-first I'll make myself, but later: first I sit. | 一回の勤務で百杯。百一杯目は自分にいれるけど、まずは座らせて。
+say town.friend_bench_barista.2 | Постоянный клиент сегодня впервые сказал «спасибо». Двенадцать лет шёл к этому. | A regular said "thank you" today for the first time. Twelve years he took to get there. | 常連さんが今日はじめて「ありがとう」って言ったんだ。十二年かかったよ。
+
+[friend_bench_station]
+on = friend_bench
+bond = friend close
+job = station_attendant guard
+say town.friend_bench_station.1 | Кабинки сегодня как часы. Ни одной не пришлось подгонять. | The cabins ran like clockwork today. Didn't have to nudge a single one. | 今日のゴンドラは時計みたいに正確。一台も押さずにすんだ。
+say town.friend_bench_station.2 | Весь день «вам вниз или наверх?». Сам теперь не знаю, мне куда. | All day long, "going up or down?" Now I don't know which way I'm going myself. | 一日じゅう「上ですか、下ですか？」。今じゃ自分がどっちに行くのかわからない。
+
+[friend_bench_cleaner]
+on = friend_bench
+bond = friend close
+job = cleaner janitor caretaker
+say town.friend_bench_cleaner.1 | Двор подметён, а ветер своё обратно принёс. Ну и ладно, завтра снова. | Swept the yard, and the wind brought its own back. Never mind, again tomorrow. | 中庭を掃いたのに、風が全部戻してきた。まあいいや、明日またやる。
+say town.friend_bench_cleaner.2 | Ключей у меня сорок три. Я их по звуку различаю. | I've got forty-three keys. I can tell them apart by the sound. | 鍵を四十三本持ってる。音で聞き分けられるんだ。
+
+[friend_bench_fog]
+on = friend_bench
+bond = friend close
+weather = fog
+say town.friend_bench_fog.1 | Туман такой, что маяк гудит каждые полминуты. Будто зовёт кого-то. | Fog so thick the lighthouse sounds every half minute. As if it's calling somebody. | 霧が濃くて、灯台が三十秒ごとに鳴ってる。だれかを呼んでるみたい。
+say town.friend_bench_fog.2 | В тумане даже наш двор незнакомый. Сижу и узнаю его заново. | In the fog even our yard's a stranger. I sit here getting to know it again. | 霧の中だと、うちの中庭まで知らない場所みたい。座って、あらためて覚え直してる。
+
+[friend_bench_windy]
+on = friend_bench
+bond = friend close
+weather = windy
+say town.friend_bench_windy.1 | Ветер с моря. Говорят, к перемене погоды. Он всегда к перемене. | The wind's off the sea. They say it means the weather's changing. It always does. | 海からの風だ。天気が変わるしるしだって。いつだって変わるけどね。
+say town.friend_bench_windy.2 | Держи шапку. Сегодня у одного дядьки шляпа до самого пирса долетела. | Hold on to your hat. A man's hat flew all the way to the pier today. | 帽子押さえてて。今日、おじさんの帽子が桟橋まで飛んでったんだ。
+
+[friend_bench_wet]
+on = friend_bench
+bond = friend close
+weather = wet
+say town.friend_bench_wet.1 | Скамейка сырая, а мы всё равно сидим. Значит, разговор того стоит. | The bench is damp, and we're sitting anyway. So the talk's worth it. | ベンチがしめってるのに座ってる。それだけ話す価値があるってこと。
+
+[friend_bench_sunset]
+on = friend_bench
+bond = friend close
+sun = low
+hours = 14-20
+weight = 2
+say town.friend_bench_sunset.1 | Смотри, солнце садится. Давай помолчим минутку, пока не сядет. | Look, the sun's going down. Let's be quiet a minute, till it's gone. | 見て、日が沈む。沈むまで、ちょっとだけ黙っていよう。
+say town.friend_bench_sunset.2 | Каждый вечер одно и то же, а не надоедает. Вот как это у солнца получается? | Same thing every evening, and it never gets old. How does the sun manage that? | 毎晩同じなのに、飽きないんだよね。太陽ってどうやってるんだろう。
+say town.friend_bench_sunset.3 | Видишь полоску на воде? Прямо к нам идёт. Это нам с тобой. | See the stripe on the water? It's coming straight to us. That's for you and me. | 水の上の光の道、見える？まっすぐこっちに来る。ふたりの分だよ。
+
+[friend_bench_sunrise]
+on = friend_bench
+bond = friend close
+sun = low
+hours = 5-11
+weight = 2
+say town.friend_bench_sunrise.1 | Солнце только встаёт, а ты уже тут. Мы с тобой одной породы. | The sun's barely up and here you are. We're the same breed, you and I. | 日が昇ったばかりなのに、もう来てる。似た者同士だね。
+
+[friend_bench_night]
+on = friend_bench
+bond = friend close
+sun = night
+weight = 2
+say town.friend_bench_night.1 | Тихо как. Слышно, как кабинки поскрипывают на тросе. | So quiet. You can hear the cabins creaking on the cable. | 静かだね。ゴンドラがケーブルできしむ音まで聞こえる。
+say town.friend_bench_night.2 | Звёзды вышли. Я знаю только Ковш, но мне хватает. | The stars are out. The Plough's the only one I know, but it's enough for me. | 星が出た。わかるのは北斗七星だけだけど、それで十分。
+
+[friend_bench_autumn]
+on = friend_bench
+bond = friend close
+months = 10-11
+say town.friend_bench_autumn.1 | Листья на дорожке уже по щиколотку. Дворник сдался, и правильно. | The leaves on the path are ankle-deep already. The caretaker's given up, and quite right. | 小道の落ち葉がもう足首まで。掃除の人もあきらめた。それでいいんだよ。
+say town.friend_bench_autumn.2 | Октябрь пахнет яблоками и дымом. Каждый год жду этот запах. | October smells of apples and smoke. Every year I wait for that smell. | 十月はりんごと煙のにおい。毎年このにおいを待ってるんだ。
+
+[friend_bench_weekend]
+on = friend_bench
+bond = friend close
+weekday = sat sun
+say town.friend_bench_weekend.1 | Выходной! Никуда не надо, и это самое лучшее «никуда». | A day off! Nowhere to be, and it's the best nowhere there is. | 休みだ！どこにも行かなくていい。最高の「どこにも」だよ。
+
+[friend_bench_monday]
+on = friend_bench
+bond = friend close
+age = adult
+weekday = mon
+say town.friend_bench_monday.1 | Понедельник прошёл. Теперь неделя не страшная. | Monday's over. The week isn't frightening any more. | 月曜日が終わった。もう一週間はこわくない。
+
+[friend_bench_close]
+on = friend_bench
+bond = close
+weight = 3
+say town.friend_bench_close.1 | Знаешь, {0}, с тобой даже молчать хорошо. Не со всеми так. | You know, {0}, even being quiet is good with you. It isn't like that with everyone. | ねえ、{0}。君とは黙ってても気持ちいい。だれとでもそうじゃないんだ。
+say town.friend_bench_close.2 | Расскажу тебе одну вещь, {0}, только между нами. Я до сих пор боюсь кабинок. Каждый раз. | I'll tell you something, {0}, just between us. I'm still scared of the cabins. Every time. | {0}、ここだけの話ね。いまだにゴンドラがこわいんだ。毎回。
+say town.friend_bench_close.3 | Я тут думаю: как мы раньше без тебя сидели? Сидели как-то. Хуже. | I was thinking: how did we sit here before you came along? We managed. Worse. | 考えてたんだ。君が来る前、どうやってここに座ってたんだろうって。座ってたけどね。いまいちだった。
+say town.friend_bench_close.4 | {0}, если тебе когда-нибудь будет грустно, приходи на эту скамейку. Я замечу. | {0}, if you're ever sad, come to this bench. I'll notice. | {0}、悲しいことがあったら、このベンチにおいで。気づくから。
+
+[friend_bench_elder_close]
+on = friend_bench
+bond = close
+age = elder
+weight = 3
+say town.friend_bench_elder_close.1 | Ты мне как внук, {0}. Только внуки звонят по праздникам, а ты приходишь. | You're like a grandson to me, {0}. Only grandchildren phone on holidays, and you come round. | {0}、孫みたいなものだよ。孫は祝日に電話してくるだけだけど、君は来てくれる。
+say town.friend_bench_elder_close.2 | В твои годы со стариками сидеть скучно. А ты сидишь. Спасибо тебе. | At your age, sitting with old folk is dull. And yet you sit with me. Thank you. | 君の年ごろなら、年寄りと座るのは退屈だろうに。それでも座ってくれる。ありがとう。
+
+[friend_bench_today_birthday]
+on = friend_bench
+bond = friend close
+today = birthday
+weight = 4
+say town.friend_bench_today_birthday.1 | {0}, у меня сегодня день рождения. Только тсс, а то петь начнут. Ты рядом — вот и подарок. | {0}, it's my birthday today. Shh, or they'll start singing. You're here: that's my present. | {0}、今日は誕生日なんだ。しーっ、歌い出すから。君がいる、それがプレゼント。
+
+[friend_bench_today_payday]
+on = friend_bench
+bond = friend close
+today = payday
+weight = 3
+say town.friend_bench_today_payday.1 | Получка! Половину домой, половину на торт. Третью половину на мороженое тебе. | Payday! Half for home, half for a cake. And a third half for your ice cream. | 給料日！半分は家に、半分はケーキに。三つめの半分は君のアイスに。
+
+[friend_bench_today_pension]
+on = friend_bench
+bond = friend close
+today = pension
+weight = 3
+say town.friend_bench_today_pension.1 | Пенсию принесли. Почтальонка у нас золото: и деньги, и новости, и привет от всех. | The pension came. Our postwoman's a treasure: money, news and regards from everyone. | 年金が届いたよ。うちの郵便屋さんは宝物だね。お金と、ニュースと、みんなからのよろしく。
+
+[friend_bench_today_cold]
+on = friend_bench
+bond = friend close
+today = cold
+weight = 3
+say town.friend_bench_today_cold.1 | Сядь подальше, {0}, у меня простуда. Но дома одному совсем тоска. | Sit a bit further off, {0}, I've got a cold. But at home on my own it's too dreary. | {0}、ちょっと離れて座って、風邪なんだ。でも家にひとりは、たいくつすぎて。
+
+[friend_bench_tired]
+on = friend_bench
+bond = friend close
+need = tired
+weight = 2
+say town.friend_bench_tired.1 | Сил никаких, ну просто ноль. Посидим молча? Это тоже разговор. | No strength left at all, zero. Shall we sit quietly? That's a conversation too. | もうくたくた、ゼロだよ。黙って座ってようか。それも会話だよ。
 
 [friend_outing]
 on = friend_outing

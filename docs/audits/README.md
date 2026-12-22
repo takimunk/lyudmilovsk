@@ -2,6 +2,7 @@
 
 One-off audit, review and test-merge reports, newest first. Each is a record of one pass; it is not kept up to date.
 
+- [residents_talk_1222_people.md](residents_talk_1222_people.md): what the residents say to the hero (2026-12-22, branch `res-talk-b-1222`): a simulated week measured by `tools/talk_repeat_people.py` (repeats per person and counter, generic share, lines per named resident, bond levels and conditions unused), the text fixed worst first, the numbers after.
 - [quests_pass_1222.md](quests_pass_1222.md): the hand-written quests (2026-12-22, branch `quests-polish-hand-1222`): the split from the generated ones, 63 quests scored on clarity, map, ending and aftermath, the festival quests' venues and hours, Lange's and Ivan's markers, 29 done remarks, findings for the first-hour review.
 - [interactives_left_1222.md](interactives_left_1222.md): the day's leftovers, 2026-12-22 (branch `interact-1222-left`): the telescope's hands, the snowball and the postcard in the hand, the circles' doings, a half-drunk bottle's level, the lab terminal's Esc/Tab, no act naming a loop (and `--strict` failing on it).
 - [combined_ui_interactives_1222.md](combined_ui_interactives_1222.md): test-merge of the interactives (`trial-1222`) with the UI + sound polish (`polish2-combined-1222`), 2026-12-22 (branch `interact-ui-combined-1222`): what conflicted and how it was resolved, double effects looked for, suites, what to check in the engine.

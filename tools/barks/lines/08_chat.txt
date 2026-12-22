@@ -44,6 +44,18 @@ talk
 - town.chat12.1 | Чайки сегодня кричат. | The gulls are noisy today. | 今日はカモメがうるさいね。
 - town.chat12.2 | К ветру. | Wind's coming. | 風が出るね。
 - town.chat12.3 | Или им просто есть что сказать. | Or they just have something to say. | それか、言いたいことがあるのかも。
+talk
+- town.chat17.1 | Видели, на углу новую скамейку поставили? | Seen they've put a new bench on the corner? | 角に新しいベンチができたの、見た？
+- town.chat17.2 | Ага. Уже кто-то сидит. | Yes. Someone's already sitting on it. | 見た見た。もうだれか座ってる。
+- town.chat17.3 | Быстро у нас. | Quick, round here. | この町は早いねえ。
+talk
+- town.chat18.1 | Сестра звонила. | My sister rang. | 姉から電話があったの。
+- town.chat18.2 | И что? | And? | それで？
+- town.chat18.3 | Ничего. Просто звонила. Приятно. | Nothing. She just rang. It was nice. | なにも。ただかけてきただけ。うれしいね。
+talk
+- town.chat19.1 | В киоске «Маяк» опять с утра раскупили. | The Mayak sold out at the kiosk first thing again. | キオスクの『マヤーク』、また朝いちで売り切れ。
+- town.chat19.2 | А что там? | What's in it? | 何が載ってたの？
+- town.chat19.3 | Не знаю. Не досталось. | No idea. Didn't get one. | 知らない。買えなかったもん。
 
 [chat_evening_sun]
 doing = chat gather_mingle sit_bench
@@ -68,6 +80,40 @@ talk
 - town.chat9.3 | Он самый. | That's him. | そうそう。
 - town.chat9.4 | Хороший мальчик. Тихий. | A nice boy. Quiet. | いい子だよ。おとなしくて。
 
+[chat_about_hero_more]
+doing = chat gather_mingle
+age = adult elder
+age2 = adult elder
+near = hero
+weight = 3
+talk
+- town.chat_hero2.1 | Мальчик этот, из клуба, опять у моря был. | That boy from the club was down by the sea again. | クラブのあの子、また海にいたよ。
+- town.chat_hero2.2 | Пусть гуляет. В его годы все с моря не вылезали. | Let him. At his age we all lived on the beach. | いいじゃない。あの年ごろはみんな海に入りびたりさ。
+talk
+- town.chat_hero3.1 | Тише, вон он идёт. | Shh, here he comes. | しっ、来たよ。
+- town.chat_hero3.2 | Кто? | Who? | だれが？
+- town.chat_hero3.3 | Тот, новенький. | The new boy. | あの新しい子。
+- town.chat_hero3.4 | А, здравствуй-здравствуй! | Oh, hello, hello! | あら、こんにちは！
+talk
+- town.chat_hero6.1 | Тот мальчик с биноклем опять тут. | That boy with the binoculars is here again. | あの双眼鏡の子、またいるよ。
+- town.chat_hero6.2 | Птиц смотрит. В его годы все птиц смотрят. | Watching birds. Everyone watches birds at his age. | 鳥を見てるのさ。あの年ごろはみんな鳥を見る。
+- town.chat_hero6.3 | Не все. Кто-то и на моряков засматривается. | Not everyone. Some of us had eyes for the sailors. | みんなじゃないよ。船乗りに見とれる子もいる。
+
+[chat_about_hero_known]
+doing = chat gather_mingle
+age = adult elder
+age2 = adult elder
+met = seen known
+near = hero
+weight = 4
+talk
+- town.chat_hero4.1 | Вон наш знакомый идёт. | There goes our young friend. | ほら、あの顔なじみの子。
+- town.chat_hero4.2 | Это который всё с птицами? | The one who's always with the birds? | いつも鳥と一緒の子？
+- town.chat_hero4.3 | Он. Хороший парень, вежливый. | That's him. A good lad, polite. | そう。いい子だよ、礼儀正しくて。
+talk
+- town.chat_hero5.1 | Он у нас уже совсем свой. | He's quite one of us now. | あの子、もうすっかり町の子だね。
+- town.chat_hero5.2 | Ещё бы. Каждый день здороваемся. | Of course he is. We say hello every day. | そりゃそう。毎日あいさつしてるもの。
+
 [chat_morning]
 doing = chat gather_mingle sit_bench
 age = teen adult elder
@@ -90,6 +136,86 @@ talk
 - town.chat13.2 | Море остывает. | The sea's cooling down. | 海が冷えてきたから。
 - town.chat13.3 | А мы? | And us? | わたしたちは？
 - town.chat13.4 | А мы греемся. | We keep warm. | あったまっていこう。
+talk
+- town.chat20.1 | Ну и мороз. | What a frost. | ひどい寒さ。
+- town.chat20.2 | Это ещё не мороз. Вот в семьдесят девятом… | This isn't a frost. Now, in seventy-nine... | こんなの寒いうちに入らない。七九年なんてね…
+- town.chat20.3 | Опять про семьдесят девятый. | Not seventy-nine again. | また七九年の話？
+talk
+- town.chat21.1 | Руки замёрзли. | My hands are frozen. | 手がかじかんだ。
+- town.chat21.2 | Пошли к киоску, там чай из термоса продают. | Let's go to the kiosk, they sell tea from a flask there. | キオスクに行こう、魔法びんのお茶を売ってる。
+- town.chat21.3 | Пошли. | Come on, then. | 行こう。
+talk
+- town.chat22.1 | Скамейка ледяная. | The bench is ice cold. | ベンチが氷みたい。
+- town.chat22.2 | Постоим тогда. | Let's stand, then. | じゃあ立ってよう。
+- town.chat22.3 | Постоим. Новости-то всё равно рассказать надо. | We'll stand. The news still needs telling. | そうね。でも話はしなきゃ。
+
+[chat_rain_now]
+doing = chat gather_mingle
+age = teen adult elder
+age2 = teen adult elder
+weather = rain
+weight = 3
+talk
+- town.chat23.1 | Льёт и льёт. | It just keeps pouring. | 降りっぱなしだね。
+- town.chat23.2 | Зато грибы пойдут. | The mushrooms'll come up, though. | そのかわりキノコが出るよ。
+- town.chat23.3 | Где, на набережной? | Where, on the promenade? | どこに？遊歩道に？
+- town.chat23.4 | Ну, где-нибудь пойдут. | Well, somewhere they will. | まあ、どこかにはね。
+talk
+- town.chat24.1 | Двое под одним зонтом — это уже разговор. | Two under one umbrella, that's a conversation. | 傘一本に二人なら、おしゃべり。
+- town.chat24.2 | А под двумя? | And under two? | 二本なら？
+- town.chat24.3 | А под двумя — собрание. | Under two, it's a meeting. | 二本なら、会議。
+
+[chat_weekend]
+doing = chat gather_mingle
+age = teen adult elder
+age2 = teen adult elder
+weekday = sat sun
+weight = 3
+talk
+- town.chat25.1 | Чем сегодня займёшься? | What are you up to today? | 今日は何するの？
+- town.chat25.2 | Тем же, что в будни, только медленнее. | Same as on a weekday, only slower. | 平日と同じ。ゆっくりやるだけ。
+talk
+- town.chat26.1 | В выходной город другой. | The town's different on a day off. | 休みの日は町がちがうね。
+- town.chat26.2 | Тише? | Quieter? | 静か？
+- town.chat26.3 | Нет. Добрее. | No. Kinder. | ううん。やさしい。
+
+[chat_summer]
+doing = chat gather_mingle
+age = teen adult elder
+age2 = teen adult elder
+months = 6-8
+weight = 3
+talk
+- town.chat27.1 | Жарко. | Hot. | 暑いね。
+- town.chat27.2 | Наконец-то. | At last. | やっとだよ。
+- town.chat27.3 | Всю зиму холод ругали. | We moaned about the cold all winter. | 冬は寒いって文句言ってたのに。
+- town.chat27.4 | А теперь жару ругаем. Порядок такой. | And now we moan about the heat. That's the way of things. | 今は暑いって文句言う。それが決まり。
+
+[chat_winter]
+doing = chat gather_mingle
+age = teen adult elder
+age2 = teen adult elder
+months = 12-2
+weight = 3
+talk
+- town.chat28.1 | Рано темнеет. | It gets dark early. | 暗くなるのが早いね。
+- town.chat28.2 | Зато фонари дольше горят. | But the street lamps stay on longer. | そのぶん街灯が長くついてる。
+- town.chat28.3 | Ты во всём хорошее найдёшь. | You'd find something good in anything. | なんでもいいほうに考えるんだから。
+talk
+- town.chat30.1 | Снег обещали. | They've forecast snow. | 雪になるって。
+- town.chat30.2 | Обещали — значит, будет. Когда-нибудь. | If they've forecast it, it'll come. One day. | 言ってたなら降るよ。いつかはね。
+
+[chat_evening_round]
+doing = chat gather_mingle
+age = teen adult elder
+age2 = teen adult elder
+hours = 19-23
+weight = 3
+talk
+- town.chat29.1 | Домой? | Home? | 帰る？
+- town.chat29.2 | Ещё кружок. | One more round. | もう一周。
+- town.chat29.3 | У тебя каждый вечер «ещё кружок». | Every evening it's "one more round" with you. | 毎晩「もう一周」だね。
+- town.chat29.4 | И каждый вечер он хороший. | And every evening it's a good one. | で、毎晩いい一周なの。
 
 [chat_rain]
 doing = chat gather_mingle sit_bench
