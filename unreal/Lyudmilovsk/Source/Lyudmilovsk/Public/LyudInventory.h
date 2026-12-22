@@ -156,6 +156,9 @@ public:
 	void Equip(FName Id);
 	/** The item in the hand and how many of it are left (none when the hand is free). */
 	FName EquippedItem() const { return Count(Equipped) > 0 ? Equipped : FName(); }
+	/** How many times the hand has swapped one held thing straight for another (Equip with a thing in the hand): the hand
+	 *  dips toward the pocket and comes back up (UHeroBodyFeelSubsystem watches it). Not saved; a load does not swap. */
+	int32 HandSwaps() const { return HandSwapCount; }
 	void Earn(int32 Amount);
 
 	/** Puts on a worn thing (taking off whatever was in its slot); false if it is not held or not wearable. */
@@ -180,6 +183,9 @@ public:
 	/** Count of Id went into the pocket (the HUD shows it). */
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FAdded, FName /*Id*/, int32 /*Count*/);
 	FAdded OnAdded;
+
+private:
+	int32 HandSwapCount = 0;
 };
 
 /**
