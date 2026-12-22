@@ -90,7 +90,8 @@ void FLyudHeldProp::Hold(AHeroCharacter* Hero, const FLyudHeldPropPose& Pose, co
 	// the hands, in the same frame: the right one's fingers close on the prop's shape seen from its palm
 	FHeroHoldPose R = Pose.Right;
 	R.PitchFollow = 1.f;
-	if (!Shape.IsEmpty())
+	// (a prop not shown has nothing for the fingers either: the hands alone, by their curl)
+	if (!Shape.IsEmpty() && Pose.bShowProp)
 	{
 		const FTransform Palm(FRotationMatrix::MakeFromXZ(R.FingerDir, R.PalmNormal).ToQuat(), R.Pos);
 		R.Shape = Shape.Transformed(Pose.Prop * Palm.Inverse());
@@ -100,6 +101,12 @@ void FLyudHeldProp::Hold(AHeroCharacter* Hero, const FLyudHeldPropPose& Pose, co
 	{
 		FHeroHoldPose L = Pose.Left;
 		L.PitchFollow = 1.f;
+		// the left fingers close on the same prop, seen from the left palm (the camera's other end, the book's other half)
+		if (!Shape.IsEmpty() && Pose.bShowProp)
+		{
+			const FTransform LeftPalm(FRotationMatrix::MakeFromXZ(L.FingerDir, L.PalmNormal).ToQuat(), L.Pos);
+			L.Shape = Shape.Transformed(Pose.Prop * LeftPalm.Inverse());
+		}
 		Reach->SetLeftHold(L, Owner);
 	}
 	else

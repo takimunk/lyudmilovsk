@@ -69,6 +69,12 @@ struct FHeroReachPose
 	FVector LeftPalm = FVector::ZeroVector;
 	FVector LeftFingerDir = FVector::ForwardVector;
 	FVector LeftPalmNormal = FVector::UpVector;
+	/** What the left fingers close on (mesh space), when the left hold has a shape (the camera's other end, the book's
+	 *  other half, the guitar's neck, the lighter): ApplyLeftArm closes them on it by LeftCurl, each finger stopping where its
+	 *  skin meets it, instead of the fixed fold of ApplyLeftFist (LeftFist then only carries the right hold's own). */
+	bool bHasLeftShape = false;
+	float LeftCurl = 0.f;
+	FReachShape LeftShape;
 
 	bool IsActive() const { return Weight > 0.001f; }
 };
@@ -110,7 +116,7 @@ namespace HandReach
 	 *  as the animation has the hand (the arm is not moved). */
 	void ApplyLeftFist(FCompactPose& Pose, float Amount);
 
-	/** The left arm to Reach's left palm frame (LeftWeight of the way from the animation's), the hand turned to it; the
-	 *  fingers are ApplyLeftFist's. Call after the look. */
+	/** The left arm to Reach's left palm frame (LeftWeight of the way from the animation's), the hand turned to it; with a
+	 *  left shape its fingers close on it here (by LeftCurl), else they are ApplyLeftFist's. Call after the look. */
 	void ApplyLeftArm(FCompactPose& Pose, const FHeroReachPose& Reach);
 }

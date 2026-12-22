@@ -71,6 +71,8 @@ private:
 	/** This drink fills a bottle (the fist round it under the spout), its hands are ours, the swallow was heard. */
 	bool bFilling = false;
 	bool bDrinkHands = false;
+	/** The bottle being filled, in the fist under the spout (the empty one from the pocket, filling up); gone with the hands. */
+	TWeakObjectPtr<AActor> FillBottle;
 	bool bSwallowed = false;
 };
 

@@ -16,6 +16,8 @@
 #include "HeroCharacter.h"
 #include "HeroReachComponent.h"
 #include "LyudInventory.h"
+#include "BottleItem.h"
+#include "LyudAnimMath.h"
 #include "LyudMath.h"
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
@@ -257,6 +259,24 @@ void ALyudSouthUse::Drink(AHeroCharacter* H)
 	bFilling = bFilled;
 	bSwallowed = bFilled;
 	bDrinkHands = !H->IsHandTaken();
+	// the bottle itself in the fist under the spout (the fingers closed round nothing there)
+	if (AActor* Was = FillBottle.Get())
+	{
+		Was->Destroy();
+	}
+	FillBottle.Reset();
+	if (bFilled && bDrinkHands)
+	{
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			if (AActor* Bottle = UI->SpawnHeld(EmptyBottle, H->GetActorLocation()))
+			{
+				Bottle->SetActorEnableCollision(false);
+				Bottle->SetActorHiddenInGame(true);
+				FillBottle = Bottle;
+			}
+		}
+	}
 	StandAt = GetWorld()->GetTimeSeconds() + DrinkSeconds;
 	SetActorTickEnabled(true);
 }
@@ -281,8 +301,31 @@ void ALyudSouthUse::PoseDrinkHands(AHeroCharacter& Hero, float T)
 		R.FingerDir = FVector(1.f, 0.f, 0.f);
 		R.PalmNormal = FVector(0.f, -1.f, 0.f);
 		R.Curl = 0.75f;
-		R.Shape.AddCapsule(FVector(0.f, 0.f, 3.6f), FVector(0.f, 1.f, 0.f), 9.f, 3.2f);
+		// the bottle's body (ABottleItem: r 3.2) on the palm's skin, 1.7 cm out of the bone line the frame is on (at 3.6 it
+		// was 1.3 cm inside the palm)
+		R.Shape.AddCapsule(FVector(0.f, 0.f, 1.7f + ABottleItem::BodyRadius), FVector(0.f, 1.f, 0.f), 6.f, ABottleItem::BodyRadius);
 		Arm->SetOverrideHold(R, this, EHeroHoldPriority::Offer);
+		// the bottle where the fist really is (its bones, as everything carried rides on them), upright along the palm's Y,
+		// its body's middle (3.6 cm under its own) in the fist; filling as the water runs in
+		if (AActor* Bottle = FillBottle.Get())
+		{
+			FTransform Palm;
+			const bool bShow = Arm->HoldWeight() > 0.5f && LyudAnimMath::RightPalmFromBones(Hero.GetMesh(), Arm->HoldNormal(), Arm->HoldFinger(), Palm);
+			if (bShow)
+			{
+				const FTransform InPalm(FRotationMatrix::MakeFromZX(FVector(0.f, 1.f, 0.f), FVector(0.f, 0.f, 1.f)).ToQuat(),
+					FVector(0.f, 3.6f, 1.7f + ABottleItem::BodyRadius));
+				Bottle->SetActorTransform(InPalm * Palm);
+				if (ABottleItem* Glass = Cast<ABottleItem>(Bottle))
+				{
+					Glass->SetLevel(FMath::Clamp((T - 0.15f) / 0.6f, 0.f, 1.f));
+				}
+			}
+			if (Bottle->IsHidden() == bShow)
+			{
+				Bottle->SetActorHiddenInGame(!bShow);
+			}
+		}
 		return;
 	}
 	// both hands cupped side by side: down into the water (0 .. 0.35), up to the mouth (.. 0.55), the mouthful there
@@ -327,6 +370,11 @@ void ALyudSouthUse::EndDrinkHands(AHeroCharacter* Hero)
 		return;
 	}
 	bDrinkHands = false;
+	if (AActor* Bottle = FillBottle.Get())
+	{
+		Bottle->Destroy();
+	}
+	FillBottle.Reset();
 	if (UHeroReachComponent* Arm = Hero ? UHeroReachComponent::Get(Hero) : nullptr)
 	{
 		Arm->ClearOverrideHold(this);

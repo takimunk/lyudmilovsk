@@ -583,8 +583,24 @@ namespace
 		return P;
 	}
 
-	/** The reel held up in front of the chest, the handle in the fist, the drum over it; the hand follows the look up a little. */
-	FHeroHoldPose ReelPose()
+	/**
+	 * Where the reel's handle (or a stunt kite's handle bar) lies in the fist, in the palm's frame (X the fingers, Z out of the
+	 * palm, Y = Z x X the thumb's side; origin on the bone line, the skin 1.7 cm out): across the palm along Y, its axis the
+	 * skin plus its radius out. The reel (SM_KiteReel: its drum at the origin, r 5.6, the 1.2 cm handle down its -Z) sat with
+	 * its drum on the palm's middle, the hand inside the drum, the handle out past the little finger, its axis 1.2 cm in the
+	 * palm; the stunt handle (SM_KiteHandle: a 1.3 cm bar about its middle) only sank into the palm.
+	 */
+	constexpr float ReelHandleR = 1.2f;
+	constexpr float StuntHandleR = 1.3f;
+	constexpr float KitePalmSkin = 1.7f;
+	/** The reel's drum just past the index finger's side of the fist (that knuckle is ~3 cm off the palm's middle). */
+	constexpr float ReelDrumY = 3.4f;
+	/** The palm's middle across, between its thumb and little finger edges (+3.2 .. -4.6). */
+	constexpr float FistMidY = -0.7f;
+
+	/** The reel held up in front of the chest, the handle in the fist, the drum over it; the hand follows the look up a little.
+	 *  The fingers close on the handle where ReelInPalm puts it (bHandle: a stunt kite's bar). */
+	FHeroHoldPose ReelPose(bool bHandle)
 	{
 		FHeroHoldPose P;
 		P.Pos = FVector(42.f, 14.f, -38.f);
@@ -594,18 +610,30 @@ namespace
 		P.Curl = 1.f;
 		P.PitchFollow = 0.35f;
 		P.BlendTime = 0.5f;
-		FReachPrim Handle;
-		Handle.Kind = FReachPrim::EKind::Box;
-		Handle.Xf = FTransform(FVector(1.f, 0.f, 1.6f));
-		Handle.Extent = FVector(4.5f, 1.2f, 1.2f);
-		P.Shape.Prims.Add(Handle);
+		if (bHandle)
+		{
+			P.Shape.AddCapsule(FVector(1.f, FistMidY, KitePalmSkin + StuntHandleR), FVector::YAxisVector, 5.5f - StuntHandleR, StuntHandleR);
+		}
+		else
+		{
+			// the handle runs from the drum (ReelDrumY) 9 cm down to past the little finger
+			P.Shape.AddCapsule(FVector(1.f, ReelDrumY - 4.5f, KitePalmSkin + ReelHandleR), FVector::YAxisVector, 4.5f - ReelHandleR, ReelHandleR);
+			// and the drum's face beside the index finger, which the thumb comes to rest against (a box inside its 5.6 cm disc)
+			FReachPrim Drum;
+			Drum.Kind = FReachPrim::EKind::Box;
+			Drum.Xf = FTransform(FVector(1.f, ReelDrumY + 1.9f, KitePalmSkin + ReelHandleR));
+			Drum.Extent = FVector(4.6f, 1.9f, 4.6f);
+			P.Shape.Prims.Add(Drum);
+		}
 		return P;
 	}
 
-	/** The reel in the palm: the handle across the fist (along the fingers' curl), the drum up out of the thumb side. */
-	FTransform ReelInPalm()
+	/** The reel in the palm: the handle across the fist (along the fingers' curl), the drum up out of the thumb side (the
+	 *  roll takes the reel's Z to the palm's +Y); bHandle: a stunt kite's handle bar, its middle in the palm's. */
+	FTransform ReelInPalm(bool bHandle)
 	{
-		return FTransform(FRotator(0.f, 0.f, 90.f), FVector(1.f, 0.f, 1.8f));
+		return bHandle ? FTransform(FRotator(0.f, 0.f, 90.f), FVector(1.f, FistMidY, KitePalmSkin + StuntHandleR))
+			: FTransform(FRotator(0.f, 0.f, 90.f), FVector(1.f, ReelDrumY, KitePalmSkin + ReelHandleR));
 	}
 
 	FBirdPerches& Crowns()
@@ -864,7 +892,7 @@ void ALyudKite::TurnReel(float Metres)
 	}
 	// a 7 cm drum: a metre of line is ~4.5 turns
 	ReelAngle = FMath::Fmod(ReelAngle + Metres * 1640.f, 360.f);
-	Reel->SetRelativeRotation(ReelInPalm().GetRotation() * FQuat(FVector::UpVector, FMath::DegreesToRadians(ReelAngle)));
+	Reel->SetRelativeRotation(ReelInPalm(false).GetRotation() * FQuat(FVector::UpVector, FMath::DegreesToRadians(ReelAngle)));
 }
 
 // ------------------------------------------------------------------ ULyudKiteFlying
@@ -1572,10 +1600,11 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	if (Reach && !Reach->HasOverrideHold())
 	{
 		// made once: the pose holds an array, and this runs every frame the kite is out
-		static const FHeroHoldPose ReelHold = ReelPose();
+		static const FHeroHoldPose ReelHold = ReelPose(false);
+		static const FHeroHoldPose HandleHold = ReelPose(true);
 		// a stunt kite's other handle is in the left hand: those fingers close on it too
-		static const FHeroHoldPose ReelHoldBoth = [] { FHeroHoldPose P = ReelPose(); P.LeftFist = 1.f; return P; }();
-		Reach->SetHold(bStunt && K->GetLeftHandle() ? ReelHoldBoth : ReelHold, this, EHeroHoldPriority::Carry);
+		static const FHeroHoldPose HandleHoldBoth = [] { FHeroHoldPose P = ReelPose(true); P.LeftFist = 1.f; return P; }();
+		Reach->SetHold(!bStunt ? ReelHold : K->GetLeftHandle() ? HandleHoldBoth : HandleHold, this, EHeroHoldPriority::Carry);
 	}
 	HoldTime += DeltaTime;
 	// the hand taken by another pose meanwhile (the diary held up, a drink from the pocket): the reel and the other handle come
@@ -1611,7 +1640,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 			K->AttachToComponent(H->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
 			if (UStaticMeshComponent* R = K->GetReel())
 			{
-				R->SetRelativeTransform(ReelInPalm());
+				R->SetRelativeTransform(ReelInPalm(bStunt));
 				R->SetVisibility(true);
 			}
 			// a stunt kite's other handle in the left fist, wherever that arm is
@@ -1620,7 +1649,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 				FTransform LeftPalm;
 				if (KiteHandPalm(H->GetMesh(), LeftHand(), Reach->HoldNormal(), Reach->HoldFinger(), LeftPalm))
 				{
-					L->SetWorldTransform(ReelInPalm() * LeftPalm);
+					L->SetWorldTransform(ReelInPalm(true) * LeftPalm);
 					L->AttachToComponent(H->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_l"));
 					L->SetVisibility(true);
 				}

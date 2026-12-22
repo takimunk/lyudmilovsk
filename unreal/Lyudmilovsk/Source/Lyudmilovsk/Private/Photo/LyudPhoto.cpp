@@ -1088,7 +1088,9 @@ void ULyudPhoto::HoldCamera(AHeroCharacter* Hero)
 	Pose.Right.BlendTime = 0.22f;
 	Pose.Left.Pos = Pose.Prop.TransformPosition(FVector(7.6f, -0.8f, 0.f));
 	FLyudHeldProp::Square(Pose.Left, Top * 0.6f - Back * 0.8f, -Left);
-	Pose.Left.Curl = 0.6f;
+	// (enough to reach round the front: the left fingers now stop on the body, and at 0.6 the middle, ring and little ones
+	// stopped short of it, ~1 cm off the front)
+	Pose.Left.Curl = 0.85f;
 	Pose.Left.BlendTime = 0.22f;
 	CameraHands->Hold(Hero, Pose, this, EHeroHoldPriority::Grip);
 }

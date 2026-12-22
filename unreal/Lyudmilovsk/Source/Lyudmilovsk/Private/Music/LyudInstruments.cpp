@@ -773,8 +773,21 @@ void ULyudInstruments::HoldHands(float DeltaTime)
 	}
 	if (!Hands.IsValid())
 	{
-		// (the fingers close by their curl: the strings and the keys are not something to grip)
-		Hands = MakePimpl<FLyudHeldProp>(TEXT("/Game/Characters/Humans/Props/SM_Prop_guitar.SM_Prop_guitar"), FReachShape());
+		// what the fingers stop on (blender/humans/props.py guitar(), cm): the neck with its fingerboard, which the fretting
+		// hand's fingers come round onto (they closed by their curl alone, through the neck), and the soundboard over the
+		// two bouts, which the strumming fingers brush and do not go into. The keys are not held (bShowProp off).
+		FReachShape Guitar;
+		FReachPrim Neck;
+		Neck.Kind = FReachPrim::EKind::Box;
+		Neck.Xf = FTransform(FVector(15.4f, 0.f, -0.9f));
+		Neck.Extent = FVector(18.4f, 2.7f, 1.95f);
+		Guitar.Prims.Add(Neck);
+		FReachPrim Body;
+		Body.Kind = FReachPrim::EKind::Box;
+		Body.Xf = FTransform(FVector(-27.6f, 0.f, -4.6f));
+		Body.Extent = FVector(27.4f, 15.f, 4.8f);
+		Guitar.Prims.Add(Body);
+		Hands = MakePimpl<FLyudHeldProp>(TEXT("/Game/Characters/Humans/Props/SM_Prop_guitar.SM_Prop_guitar"), Guitar);
 	}
 	StrumAge += DeltaTime;
 	KeyAge[0] += DeltaTime;
