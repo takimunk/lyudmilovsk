@@ -380,7 +380,7 @@ bool UPeopleLifeSubsystem::Start()
 	GuestFlagResend = 0.f;
 	bLightSinksBound = false;
 	LightSinks.Reset();
-	LightTimer = 0.f;
+	LightTimer = 0.5f;  // (its own phase among the slow beats: see SaveTimer)
 	bLightsAll = false;
 	UpdateClock(true);
 	ApplyWanted();      // (before the townsfolk are placed: a holiday's morning has no school, a festival night keeps them up)
