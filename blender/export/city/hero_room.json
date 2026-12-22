@@ -58,14 +58,14 @@
  "lamps": [
   {
    "pos": [
-    -2.3,
-    3.46,
-    0.88
+    -1.0,
+    3.22,
+    1.08
    ],
-   "lumens": 180,
-   "colour": "#FFD9A8",
+   "lumens": 400,
+   "colour": "#FFC98F",
    "kind": "public",
-   "radius": 3.0
+   "radius": 4.5
   },
   {
    "pos": [
@@ -73,10 +73,10 @@
     2.05,
     2.1
    ],
-   "lumens": 850,
-   "colour": "#FFD9A8",
+   "lumens": 300,
+   "colour": "#FFB070",
    "kind": "public",
-   "radius": 6.5
+   "radius": 5.0
   }
  ],
  "things": [
@@ -429,7 +429,7 @@
  "dress": [],
  "tris": {
   "shell": 116,
-  "detail": 3161,
+  "detail": 5974,
   "windows": 0,
   "dress": 0
  }

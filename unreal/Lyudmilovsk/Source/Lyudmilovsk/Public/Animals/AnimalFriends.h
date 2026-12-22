@@ -119,6 +119,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Animals|Friends") void BeginNaming(int32 Id);
 	UFUNCTION(BlueprintCallable, Category = "Animals|Friends") void SetName(int32 Id, const FString& Name);
 	bool IsNaming() const { return NamePopup.IsValid(); }
+	/** The hand's short word to an animal (a call by name, "come along", "home"): bAway false, the palm up and the fingers
+	 *  beckoning low before him; true, the palm turned out, sending it off. Nothing when the hand is not free (a thing in it,
+	 *  the bars, the rungs, the water). */
+	void Beckon(bool bAway);
 	/** The nearest animal to the hero within Radius cm (-1 none); bFriendDog: only a dog that is a friend. */
 	int32 Nearest(float Radius, bool bFriendDog = false) const;
 
@@ -153,6 +157,8 @@ private:
 	bool bHandHeld = false;
 	FName FoodItem;
 	UPROPERTY(Transient) TObjectPtr<AActor> FoodActor;
+	/** cm from the palm frame's origin (the bone line) to FoodActor's origin: the palm's skin plus how far it reaches below its origin. */
+	float FoodOnPalm = 2.5f;
 	/** The treat stays in the hand once it got there (it vanished the moment the hand began to come down): shown from the
 	 *  hold's 0.97 on, hidden when the animal has eaten it (bFoodTaken). A hand that ends without the animal taking it puts
 	 *  the treat on the hand's bone (LoweringFood) until the hand is most of the way down. */

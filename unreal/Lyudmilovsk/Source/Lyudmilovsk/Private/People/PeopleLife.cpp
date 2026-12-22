@@ -119,6 +119,21 @@ static TAutoConsoleVariable<float> CVarPeopleParkedMinutes(TEXT("lyud.People.Par
 // visibly at 20 Hz through a telephoto; for captures, every drawn body is placed every frame
 static TAutoConsoleVariable<int32> CVarPeopleDriveAll(TEXT("lyud.People.DriveEveryFrame"), 0,
 	TEXT("1: every drawn person is placed every frame, however far (captures with a long lens). 0: past 50 m or out of sight every third frame."), ECVF_Default);
+// who of a crowd over lyud.People.TownBodies is drawn (docs/audits/people-spacing/body_fade.md): the nearest, but whoever is
+// drawn in the view keeps their body, and a new one is given out of sight first (behind the camera, round a corner, out
+// of a door, far off) so nobody vanishes or appears a few metres in front of the camera
+static TAutoConsoleVariable<int32> CVarPeoplePopPick(TEXT("lyud.People.PopPick"), 1,
+	TEXT("1: the townsfolk drawn are chosen with the view in mind (who is drawn in sight keeps their body, swaps go out of sight). 0: plain nearest lyud.People.TownBodies (the old pick: for before/after)."), ECVF_Default);
+static TAutoConsoleVariable<int32> CVarPeopleTownSlack(TEXT("lyud.People.TownBodiesSlack"), 6,
+	TEXT("Townsfolk drawn in the view may keep their bodies this many over lyud.People.TownBodies (lyud.People.PopPick 1), till they leave the view."), ECVF_Default);
+static TAutoConsoleVariable<float> CVarPeoplePopNear(TEXT("lyud.People.PopNear"), 40.f,
+	TEXT("Metres: a townsperson appearing or vanishing in the view nearer than this is a pop; a new one there in plain sight waits for the budget (lyud.People.SwapsInView)."), ECVF_Default);
+static TAutoConsoleVariable<float> CVarPeopleSwapsInView(TEXT("lyud.People.SwapsInView"), 1.f,
+	TEXT("How many townsfolk a second may appear near and in plain sight (lyud.People.PopPick 1; 2 at most at once); the rest wait for a moment out of sight or farther off."), ECVF_Default);
+static TAutoConsoleVariable<float> CVarPeopleFadeBodies(TEXT("lyud.People.FadeBodies"), 0.f,
+	TEXT("Seconds a townsperson appearing or vanishing near in sight dithers in or out (the materials' BodyFade scalar: a masked dither, no translucency; only materials with it take it). 0: off."), ECVF_Default);
+static TAutoConsoleVariable<int32> CVarPeoplePopStats(TEXT("lyud.People.PopStats"), 0,
+	TEXT("1: log PEOPLEPOP once a minute (townsfolk appearing/vanishing near in sight, swaps, held back, over the cap). 2: also each pop in sight as it happens. Setting it 0 logs what was counted."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarPeopleTownDraw(TEXT("lyud.People.TownDrawDistance"), 110.f,
 	TEXT("Townsfolk are drawn within this many metres of the camera (the story's people: lyud.People.DrawDistance; graphics levels: View distance)."), ECVF_Scalability);
 // graphics levels (Config/DefaultScalability.ini, Shadows): a skinned body moves every frame, so in the virtual shadow
@@ -1177,8 +1192,11 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id, bool bNear)
 		{
 			return nullptr;
 		}
-		// their model and the shared clips loaded in the background first: a body made on the spot stalls the frame
-		const bool bModel = ULyudPrefetch::Ready(this, PeopleModelPath(Model));
+		// their model and the shared clips loaded in the background first: a body made on the spot stalls the frame. A
+		// townsperson's own look is let go again if they go out of reach before their body is made (bLetGo; released below
+		// once the body holds it)
+		const bool bOwnLook = P.bTown && Model != UTF8_TO_TCHAR(P.Mesh.c_str());
+		const bool bModel = ULyudPrefetch::Ready(this, PeopleModelPath(Model), bOwnLook);
 		const bool bClips = ULyudPrefetch::FolderReady(this, TEXT("/Game/Characters/Humans/Anims"));
 		if (!bModel || !bClips)
 		{
@@ -1201,7 +1219,7 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id, bool bNear)
 			UE_LOG(LogTemp, Warning, TEXT("PeopleLife: no model for %s (%s)"), UTF8_TO_TCHAR(P.Key.c_str()), *Model);
 		}
 		// a townsperson's own look: the body holds its mesh now; once the body goes (ReleaseBody) it can be freed
-		if (P.bTown && Model != UTF8_TO_TCHAR(P.Mesh.c_str()))
+		if (bOwnLook)
 		{
 			ULyudPrefetch::Release(this, PeopleModelPath(Model));
 		}
@@ -1252,10 +1270,15 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 	UWorld* World = GetWorld();
 	ULyudTransportSubsystem* Transport = ULyudTransportSubsystem::Get(this);
 	FVector Cam = FVector::ZeroVector;
-	FRotator CamRot;
+	FRotator CamRot = FRotator::ZeroRotator;
+	float CamFov = 90.f;
 	if (const APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0))
 	{
 		PC->GetPlayerViewPoint(Cam, CamRot);
+		if (PC->PlayerCameraManager)
+		{
+			CamFov = PC->PlayerCameraManager->GetFOVAngle();
+		}
 	}
 	const float Draw = CVarPeopleDraw.GetValueOnGameThread() * 100.f;
 	// a level change (lyud.Anim.RateScale): the bodies there are take the new animation rates; new ones take them as made
@@ -1282,7 +1305,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 	if (TownPickTimer <= 0.f)
 	{
 		TownPickTimer = 0.25f;
-		PickTownBodies(Cam, FMath::Min(Draw, CVarPeopleTownDraw.GetValueOnGameThread() * 100.f));
+		PickTownBodies(Cam, CamRot.Vector(), CamFov, FMath::Min(Draw, CVarPeopleTownDraw.GetValueOnGameThread() * 100.f));
 		ShadeBodies(Cam);
 	}
 	ParkedTrimTimer -= DeltaTime;
@@ -1293,6 +1316,8 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 	}
 	PlacedShown.Reset();
 	TownSpawnsLeft = CVarPeopleSpawnsPerFrame.GetValueOnGameThread();
+	// lyud.People.FadeBodies: townsfolk given or let go of a body near in sight dither in and out (the pick says who)
+	const float FadeSeconds = FMath::Max(0.f, CVarPeopleFadeBodies.GetValueOnGameThread());
 	const bool bDriveAll = CVarPeopleDriveAll.GetValueOnGameThread() != 0;
 	// manners (docs/town_manners.md): whoever is drawn by Drive below keeps or picks theirs
 	LP::FManners* Mn = Manners.Get();
@@ -1500,6 +1525,27 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		if (!bShow)
 		{
 			continue;
+		}
+		if (P.bTown)
+		{
+			if (FadeSeconds > 0.f)
+			{
+				// shown just now: in faded if the pick gave them a body near in sight, whole otherwise (a pooled body may
+				// still hold the last wearer's fade); let go of in sight: out, and the pick hands the body back once gone
+				if (bWasHidden || bNewBody)
+				{
+					Body->BeginFade(TownFadeIn.IsValidIndex(P.Id) && TownFadeIn[P.Id] ? 0.f : 1.f);
+				}
+				const bool bGoing = TownLeaving.IsValidIndex(P.Id) && TownLeaving[P.Id];
+				if (bGoing || Body->IsFading())
+				{
+					Body->StepFade((bGoing ? -DeltaTime : DeltaTime) / FadeSeconds);
+				}
+			}
+			else if (Body->IsFading())
+			{
+				Body->EndFade();
+			}
 		}
 		int32 Transit = 0;
 		if (P.State == LP::EState::Settling)
@@ -2271,41 +2317,94 @@ void UPeopleLifeSubsystem::ShadeBodies(const FVector& Cam)
 	}
 }
 
-void UPeopleLifeSubsystem::PickTownBodies(const FVector& Cam, float Draw)
+void UPeopleLifeSubsystem::PickTownBodies(const FVector& Cam, const FVector& CamFwd, float CamFov, float Draw)
 {
 	// the nearest townsfolk out and about get a body (lyud.People.TownBodies of them); a few times a second, no allocations
+	// (the arrays below are sized once to the town's people). With lyud.People.PopPick (docs/audits/people-spacing/body_fade.md):
+	// - whoever is drawn and in the view (in the view's cone and on screen within the last 0.3 s: not behind a wall) keeps
+	//   their body, up to lyud.People.TownBodiesSlack over the cap; out of the view the old 25 % keep bonus;
+	// - a new one near (lyud.People.PopNear) and in plain sight (in the view at this pick and the last) ranks behind
+	//   everybody else and appears only while the budget allows (lyud.People.SwapsInView a second): the bodies go first to
+	//   those out of sight, coming into the view at its edge (the cone is the field of view and 15 degrees more), out of a
+	//   door, or far off, where a body appearing is not seen to;
+	// - one let go of near in sight dithers out first (lyud.People.FadeBodies, a material parameter), else is counted.
 	const LP::FWorld& S = *Sim;
-	if (TownAllowed.Num() != (int32)S.People.size())
+	const int32 PeopleCount = (int32)S.People.size();
+	if (TownAllowed.Num() != PeopleCount)
 	{
-		TownAllowed.Init(false, (int32)S.People.size());
+		TownAllowed.Init(false, PeopleCount);
 	}
+	if (TownSeen.Num() != PeopleCount || TownDoorGrace.Num() != PeopleCount)
+	{
+		TownSeen.Init(false, PeopleCount);
+		TownFadeIn.Init(false, PeopleCount);
+		TownLeaving.Init(false, PeopleCount);
+		TownDoorGrace.Init(0, PeopleCount);
+	}
+	const UWorld* PickWorld = GetWorld();
+	const double RealNow = PickWorld ? PickWorld->GetRealTimeSeconds() : 0.0;
+	const double WorldNow = PickWorld ? PickWorld->GetTimeSeconds() : 0.0;
+	const bool bAware = CVarPeoplePopPick.GetValueOnGameThread() != 0;
+	const float FadeSeconds = FMath::Max(0.f, CVarPeopleFadeBodies.GetValueOnGameThread());
+	const float PopNearCm = FMath::Max(0.f, CVarPeoplePopNear.GetValueOnGameThread()) * 100.f;
+	const int32 StatsLevel = CVarPeoplePopStats.GetValueOnGameThread();
+	// the budget of pops in sight, topped up by the real time since the last pick (2 at most saved up)
+	const float SwapRate = FMath::Max(0.f, CVarPeopleSwapsInView.GetValueOnGameThread());
+	const float SwapBurst = FMath::Max(1.f, FMath::Min(2.f, SwapRate * 2.f));
+	if (TownSwapClock >= 0.0)
+	{
+		TownSwapTokens = FMath::Min(SwapBurst, TownSwapTokens + (float)FMath::Clamp(RealNow - TownSwapClock, 0.0, 2.0) * SwapRate);
+	}
+	TownSwapClock = RealNow;
+	// the view's cone: half the field of view and 15 degrees more (the frame's corners, and a pan between two picks);
+	// a person is a 60 cm ball, and anyone within 2.5 m counts as seen whichever way the camera looks
+	const float ViewCos = FMath::Cos(FMath::DegreesToRadians(FMath::Clamp(CamFov * 0.5f + 15.f, 10.f, 89.f)));
+	const FVector ViewDir = CamFwd.GetSafeNormal();
 	TownNear.Reset();
 	for (const LP::FPerson& P : S.People)
 	{
 		TownAllowed[P.Id] = false;
+		const bool bWasSeen = TownSeen[P.Id];
+		TownSeen[P.Id] = false;
+		TownFadeIn[P.Id] = false;
+		TownLeaving[P.Id] = false;
 		if (!P.bTown || P.bExternal || P.Pose == LP::EPose::Hidden || S.InsideShell(P) || P.State == LP::EState::Away)
 		{
+			// (out of sight in a building, drawn by a feature, away: when they come back it is through a door, a hand-over
+			// from the feature's own body or a train's: a body appearing then is no pop, for the next three picks)
+			TownDoorGrace[P.Id] = 3;
 			continue;
+		}
+		const bool bDoor = TownDoorGrace[P.Id] > 0;
+		if (bDoor)
+		{
+			TownDoorGrace[P.Id]--;
 		}
 		const FVector At = LyudSimUnits::ToUE(P.Pos);
-		float D = FVector::Dist(At, Cam);
+		const FVector ToThem = At - Cam;
+		const float Dist = ToThem.Size();
 		// indoors (a stair's flights, a room walked through) Present draws nobody past 40 m: none of the few bodies for them
 		// there (they took the places of people in the street the camera sees, who were then not drawn)
-		if (P.bIndoors && D >= 4000.f)
+		if (P.bIndoors && Dist >= 4000.f)
 		{
 			continue;
 		}
-		// whoever has a body keeps it a little longer (no flicker of bodies passed back and forth in a crowd)
 		const ANpcBody* Has = P.Id < Bodies.Num() ? Bodies[P.Id].Get() : nullptr;
 		const bool bHas = Has && !Has->IsHidden();
-		if (bHas)
+		// in the view: in its cone, and a drawn one on screen lately too (occlusion culled behind a wall or a crowd's
+		// backs counts as out of sight: the engine's own test, no trace)
+		bool bInView = Dist < 250.f || FVector::DotProduct(ToThem, ViewDir) >= Dist * ViewCos - 60.f;
+		if (bInView && bHas && Has->Mesh)
 		{
-			D *= 0.75f;
+			bInView = WorldNow - (double)Has->Mesh->GetLastRenderTimeOnScreen() <= 0.3;
 		}
-		if (D >= Draw)
+		TownSeen[P.Id] = bInView;
+		// whoever has a body keeps it a little longer (no flicker of bodies passed back and forth in a crowd)
+		if ((bHas ? Dist * 0.75f : Dist) >= Draw)
 		{
 			continue;
 		}
+		const bool bNear = Dist < PopNearCm;
 		// a townsperson borrows a look from the pool, never next to the one whose own look it is
 		if (ShownModels.IsValidIndex(P.Id))
 		{
@@ -2314,22 +2413,169 @@ void UPeopleLifeSubsystem::PickTownBodies(const FVector& Cam, float Draw)
 				const ANpcBody* OB = *LookOwner < Bodies.Num() ? Bodies[*LookOwner].Get() : nullptr;
 				if (OB && !OB->IsHidden() && FVector::Dist(OB->GetActorLocation(), At) < 6000.f)
 				{
+					TownPops.Twins += bHas && bInView && bNear ? 1 : 0;
 					continue;
 				}
 			}
 		}
-		TownNear.Emplace(D, P.Id);
+		uint8 Flags = (uint8)((bHas ? TownPickHas : 0) | (bInView ? TownPickInView : 0) | (bNear ? TownPickNear : 0) | (bDoor ? TownPickDoor : 0));
+		if (!bHas && bInView && bWasSeen && bNear && !bDoor)
+		{
+			Flags |= TownPickStare;
+		}
+		float Score = Dist;
+		if (bHas)
+		{
+			Score *= bAware && bInView ? 0.5f : 0.75f;
+		}
+		else if (bAware && (Flags & TownPickStare))
+		{
+			Score += PopNearCm;
+		}
+		TownNear.Add(FTownPick{ Score, Dist, P.Id, Flags });
 	}
 	const int32 Max = FMath::Max(0, CVarPeopleTownBodies.GetValueOnGameThread());
+	const int32 Slack = bAware ? FMath::Max(0, CVarPeopleTownSlack.GetValueOnGameThread()) : 0;
 	if (TownNear.Num() > Max)
 	{
 		// a few hundred pairs four times a second: a plain sort is cheap enough
-		TownNear.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });
+		TownNear.Sort([](const FTownPick& A, const FTownPick& B) { return A.Score < B.Score; });
 	}
-	for (int32 I = 0; I < FMath::Min(Max, TownNear.Num()); I++)
+	int32 Drawn = 0;
+	if (bAware)
 	{
-		TownAllowed[TownNear[I].Value] = true;
+		// those drawn in sight first (the nearest of them, should there be more than the cap and the slack)
+		for (FTownPick& K : TownNear)
+		{
+			if ((K.Flags & (TownPickHas | TownPickInView)) == (TownPickHas | TownPickInView) && Drawn < Max + Slack)
+			{
+				K.Flags |= TownPickChosen;
+				Drawn++;
+			}
+		}
+		// then the rest by rank, a new one in plain sight only on the budget
+		for (FTownPick& K : TownNear)
+		{
+			if (Drawn >= Max)
+			{
+				break;
+			}
+			if (K.Flags & TownPickChosen)
+			{
+				continue;
+			}
+			if (K.Flags & TownPickStare)
+			{
+				if (TownSwapTokens < 1.f)
+				{
+					TownPops.Deferred++;
+					continue;
+				}
+				TownSwapTokens -= 1.f;
+			}
+			K.Flags |= TownPickChosen;
+			Drawn++;
+		}
 	}
+	else
+	{
+		for (int32 I = 0; I < FMath::Min(Max, TownNear.Num()); I++)
+		{
+			TownNear[I].Flags |= TownPickChosen;
+			Drawn++;
+		}
+	}
+	// who has it now, who comes in faded, who goes (fading out first, or counted as a pop)
+	for (const FTownPick& K : TownNear)
+	{
+		const bool bHas = (K.Flags & TownPickHas) != 0;
+		const bool bSight = (K.Flags & (TownPickInView | TownPickNear)) == (TownPickInView | TownPickNear);
+		if (K.Flags & TownPickChosen)
+		{
+			TownAllowed[K.Id] = true;
+			if (!bHas)
+			{
+				TownPops.Swaps++;
+				if (bSight && !(K.Flags & TownPickDoor))
+				{
+					TownFadeIn[K.Id] = FadeSeconds > 0.f;
+					if (K.Flags & TownPickStare)
+					{
+						TownPops.PopIn++;
+						if (StatsLevel >= 2)
+						{
+							UE_LOG(LogTemp, Display, TEXT("PEOPLEPOP in person %d at %.1f m in sight"), K.Id, K.Dist / 100.f);
+						}
+					}
+					else
+					{
+						TownPops.Edge++;
+					}
+				}
+			}
+			continue;
+		}
+		if (!bHas)
+		{
+			continue;
+		}
+		if (bSight && FadeSeconds > 0.f)
+		{
+			const ANpcBody* Going = K.Id < Bodies.Num() ? Bodies[K.Id].Get() : nullptr;
+			if (Going && Going->GetFade() > 0.f)
+			{
+				// kept a moment over the cap while Present dithers them out; handed back at a pick once gone
+				TownAllowed[K.Id] = true;
+				TownLeaving[K.Id] = true;
+				Drawn++;
+				continue;
+			}
+			TownPops.Faded++;
+		}
+		else if (bSight)
+		{
+			TownPops.PopOut++;
+			if (StatsLevel >= 2)
+			{
+				UE_LOG(LogTemp, Display, TEXT("PEOPLEPOP out person %d at %.1f m in sight"), K.Id, K.Dist / 100.f);
+			}
+		}
+		TownPops.Swaps++;
+	}
+	TownPops.Picks++;
+	TownPops.Over += Drawn > Max ? 1 : 0;
+	TownPops.MaxDrawn = FMath::Max(TownPops.MaxDrawn, Drawn);
+	TownPops.MaxNear = FMath::Max(TownPops.MaxNear, TownNear.Num());
+	if (StatsLevel > 0 || TownPops.Since >= 0.0)
+	{
+		LogTownPops(RealNow, StatsLevel <= 0);
+	}
+}
+
+void UPeopleLifeSubsystem::LogTownPops(double RealNow, bool bForce)
+{
+	// lyud.People.PopStats: a line a minute (and one more when it is turned off), counted from when it was turned on
+	if (TownPops.Since < 0.0)
+	{
+		TownPops = FTownPopStats();
+		TownPops.Since = RealNow;
+		return;
+	}
+	const double Span = RealNow - TownPops.Since;
+	if (Span < 60.0 && !bForce)
+	{
+		return;
+	}
+	const double PerMin = Span > 1.0 ? 60.0 / Span : 0.0;
+	UE_LOG(LogTemp, Display,
+		TEXT("PEOPLEPOP %.0f s: in sight near %.1f/min appeared, %.1f/min vanished, %.1f/min faded out; %.1f/min at the view's edge; ")
+		TEXT("swaps %.1f/min, held back %d, twins hidden %d; drawn max %d (over the cap in %d of %d picks), candidates max %d; pick %s, cap %d"),
+		Span, TownPops.PopIn * PerMin, TownPops.PopOut * PerMin, TownPops.Faded * PerMin, TownPops.Edge * PerMin,
+		TownPops.Swaps * PerMin, TownPops.Deferred, TownPops.Twins, TownPops.MaxDrawn, TownPops.Over, TownPops.Picks,
+		TownPops.MaxNear, CVarPeoplePopPick.GetValueOnGameThread() != 0 ? TEXT("view") : TEXT("nearest"),
+		CVarPeopleTownBodies.GetValueOnGameThread());
+	TownPops = FTownPopStats();
+	TownPops.Since = bForce ? -1.0 : RealNow;
 }
 
 void UPeopleLifeSubsystem::ReleaseBody(int32 Id)
@@ -2360,6 +2606,11 @@ void UPeopleLifeSubsystem::ReleaseBody(int32 Id)
 		Manners->Release(Id, MannerClock);
 	}
 	Body->SetPutDown(nullptr, FVector::ZeroVector, FRotator::ZeroRotator);
+	// (whole again for the next wearer: a fade out ends here, or the cvar was turned off mid-fade)
+	if (Body->IsFading())
+	{
+		Body->EndFade();
+	}
 	Body->SetActorHiddenInGame(true);
 	// parked, its mesh doesn't tick at all till BodyFor hands it out again: hidden it already worked out no pose
 	// (OnlyTickPoseWhenRendered), but its tick was still scheduled every frame for each body in the pool
@@ -3712,6 +3963,53 @@ void ANpcBody::SetActorHiddenInGame(bool bNewHidden)
 	Super::SetActorHiddenInGame(bNewHidden);
 }
 
+void ANpcBody::BeginFade(float From)
+{
+	const float FadeFrom = FMath::Clamp(From, 0.f, 1.f);
+	if (FadeFrom >= 1.f && BodyFade >= 1.f && BodyFadeSet >= 1.f)
+	{
+		return;
+	}
+	BodyFade = FadeFrom;
+	ApplyFade();
+}
+
+void ANpcBody::StepFade(float Step)
+{
+	const float Was = BodyFade;
+	BodyFade = FMath::Clamp(BodyFade + Step, 0.f, 1.f);
+	if (BodyFade != Was)
+	{
+		ApplyFade();
+	}
+}
+
+void ANpcBody::EndFade()
+{
+	if (BodyFade < 1.f || BodyFadeSet < 1.f)
+	{
+		BodyFade = 1.f;
+		ApplyFade();
+	}
+}
+
+void ANpcBody::ApplyFade()
+{
+	// given to the materials on a step of 1/32 or at either end only (a fade of 0.35 s is a dozen sets, not one a frame);
+	// UMeshComponent makes a dynamic instance only of the materials that have the parameter (its parameter cache), once,
+	// so a body whose materials lack BodyFade gets none and nothing changes for it
+	if (BodyFade > 0.f && BodyFade < 1.f && FMath::Abs(BodyFade - BodyFadeSet) < 1.f / 32.f)
+	{
+		return;
+	}
+	BodyFadeSet = BodyFade;
+	if (Mesh)
+	{
+		static const FName BodyFadeName(TEXT("BodyFade"));
+		Mesh->SetScalarParameterValueOnMaterials(BodyFadeName, BodyFade);
+	}
+}
+
 void ANpcBody::SetPutDown(UStaticMesh* InMesh, const FVector& Where, const FRotator& Rot)
 {
 	if (!InMesh)
@@ -4427,7 +4725,8 @@ void ANpcBody::UseCrowdUpdateRate()
 
 bool ANpcBody::IsModelReady(const UObject* WorldContext, const FString& Model)
 {
-	const bool bModel = ULyudPrefetch::Ready(WorldContext, PeopleLifeLocal::PeopleModelPath(Model));
+	// (bLetGo: every caller releases it once its body holds it; one that never makes the body doesn't hold it forever)
+	const bool bModel = ULyudPrefetch::Ready(WorldContext, PeopleLifeLocal::PeopleModelPath(Model), true);
 	const bool bClips = ULyudPrefetch::FolderReady(WorldContext, TEXT("/Game/Characters/Humans/Anims"));
 	return bModel && bClips;
 }
@@ -4629,7 +4928,9 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	// frame or two till it was drawn again it stood where it was put in its bind pose (a new body: arms out in a T, on top
 	// of whoever stands by) or in its last wearer's last pose (seated on the pavement, mid-stride in a queue). Once per
 	// appearance, as the animals' and the birds' new bodies are (AnimalLife, BirdLife): no cost on the frames between. At
-	// most 12 a frame (a load, a jump across the town shows a whole street at once): the rest are posed at their next Drive.
+	// most 4 a frame (a load, a jump across the town shows a whole street at once; each is posed twice that frame, here and
+	// by its own tick, ~0.1 ms): the rest are posed at their next Drive. Few appear in sight at once now that the pick lets
+	// newcomers in out of view (PickTownBodies), so a body past the budget is mostly one nobody sees.
 	const bool bPoseNow = bPoseStale || !bPlaced;
 	bPoseStale = false;
 	ON_SCOPE_EXIT
@@ -4643,7 +4944,7 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 				PoseNowFrame = GFrameCounter;
 				PoseNowCount = 0;
 			}
-			if (PoseNowCount++ < 12)
+			if (PoseNowCount++ < 4)
 			{
 				Mesh->TickAnimation(0.f, false);
 				Mesh->RefreshBoneTransforms();

@@ -780,8 +780,15 @@ bool UAnimalFriendSubsystem::StartHand(EHand Mode, int32 Id)
 			FoodActor = UI->SpawnHeld(FoodItem, Hero->EyeLocation());
 			if (FoodActor)
 			{
+				// made at the eyes, hidden until the hold puts it on the palm (TickHand shows it once the hand is there): a frame
+				// drawn at the lens before the first placement
+				FoodActor->SetActorHiddenInGame(true);
 				FoodActor->SetActorEnableCollision(false);
 				FoodActor->SetActorScale3D(FVector(0.6));
+				// it lies on the palm's skin (1.7 cm out of the bone line HoldPalm is on), its underside there: at a fixed 2.5 cm
+				// a 5 cm treat sank 1.6 cm into the open hand
+				const FBox B = FoodActor->GetComponentsBoundingBox(true);
+				FoodOnPalm = 1.7f + (B.IsValid ? FMath::Clamp(float(FoodActor->GetActorLocation().Z - B.Min.Z), 0.f, 8.f) : 0.8f);
 			}
 		}
 	}
@@ -860,6 +867,9 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	// (or the hands went to a bicycle's bars, a ladder's rungs or the water)
 	// (or another thing took the hand's override: a bun or a cigarette from the pocket, the diary)
 	bool bOver = HandLeft <= 0.f || Reach->IsBusy() || Hero.IsHandTaken() || (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this));
+	// the back of the fingers is held out low, at a crouch's height: stood up (C again), the arm went on reaching for a point
+	// a hand's breadth over the ground for the rest of its 18 s, straight down and past what it can reach
+	bOver |= Hand == EHand::Offer && !Hero.bIsCrouched && HandTime > 0.2f;
 	if (bHandHeld && HandTime > 0.4f)
 	{
 		switch (Hand)
@@ -947,7 +957,7 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	Reach->SetOverrideHold(Pose, this);
 	if (FoodActor)
 	{
-		FoodActor->SetActorLocation(Reach->HoldPalm() + Reach->HoldNormal() * 2.5);
+		FoodActor->SetActorLocation(Reach->HoldPalm() + Reach->HoldNormal() * FoodOnPalm);
 		// placed where the palm will be (the hold's target): shown once the hand is there (from 0.6 of the blend it lay up
 		// to a hand's length ahead of the fingers, in the air), then kept in the hand until the animal has eaten it
 		const bool bWasShown = bFoodShown;
@@ -961,6 +971,32 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 				Sound->PlayEffect(TEXT("food_wrap"), Reach->HoldPalm(), 0.5f);
 			}
 		}
+	}
+}
+
+void UAnimalFriendSubsystem::Beckon(bool bAway)
+{
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	UHeroReachComponent* Reach = Hero ? Hero->FindReach() : nullptr;
+	const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
+	if (!Reach || !PC || Hand != EHand::None || Reach->IsBusy() || Reach->IsTouching())
+	{
+		return;
+	}
+	// in the look's yaw frame from the eyes (forward, right, up), as the hand's own poses: "come here" low before him, the palm
+	// up and the fingers curling toward him; "off home" a little higher, the palm turned out and the fingers up. Touch says
+	// no by itself when the hand is not free (a thing in it, the bars, the rungs, the water)
+	const FTransform Frame(FRotator(0.0, PC->GetControlRotation().Yaw, 0.0), Hero->EyeLocation());
+	const double Low = Hero->bIsCrouched ? -32.0 : -55.0;
+	if (bAway)
+	{
+		Reach->Touch(Frame.TransformPosition(FVector(50.0, 16.0, Low + 20.0)), Frame.TransformVectorNoScale(FVector(0.3, 0.0, 1.0)),
+			Frame.TransformVectorNoScale(FVector(1.0, 0.0, -0.2)), 0.1f, 0.6f, this);
+	}
+	else
+	{
+		Reach->Touch(Frame.TransformPosition(FVector(44.0, 16.0, Low)), Frame.TransformVectorNoScale(FVector(1.0, 0.0, 0.35)),
+			Frame.TransformVectorNoScale(FVector(0.0, 0.0, 1.0)), 0.6f, 0.7f, this);
 	}
 }
 
@@ -1077,6 +1113,16 @@ void UAnimalFriendSubsystem::Tick(float DeltaTime)
 	{
 		EAction = EKeyAction::None;
 	}
+	// the hands on the bars, a ladder's rungs or in the water: no line offers a hand or a treat (StartHand refused them, and
+	// "F — give it the fish" stayed up over the bars and did nothing)
+	if (Hero->IsHandTaken() || Hero->IsOnBike() || Hero->IsLeadingBike())
+	{
+		if (EAction == EKeyAction::Hand || EAction == EKeyAction::Stroke)
+		{
+			EAction = EKeyAction::None;
+		}
+		FAction = EKeyAction::None;
+	}
 	// only while the hand's line is the one showing (or none is up): another system's line over it (a bench, a fruit to pick
 	// up, a talk offer) has that press, or one E did that and held a hand out or stroked unseen; F is on the same line
 	const bool bLineOurs = !UI || UI->PromptAllows(this);
@@ -1092,8 +1138,15 @@ void UAnimalFriendSubsystem::Tick(float DeltaTime)
 			{
 				Say(TEXT("ui.friend.not_now"));
 			}
+			else
+			{
+				Beckon(false);
+			}
 			break;
-		case EKeyAction::Home: Life->EndWalk(true); break;
+		case EKeyAction::Home:
+			Life->EndWalk(true);
+			Beckon(true);
+			break;
 		default: break;
 		}
 	}
@@ -1164,6 +1217,25 @@ void UAnimalFriendSubsystem::OnAnimalEvent(int32 AnimalId, FName Event)
 			if (FoodActor)
 			{
 				FoodActor->SetActorHiddenInGame(true);
+				// taken off the palm: a soft bite at the hand (the treat went from the hand in silence; the paper's rustle when it
+				// came out was the last thing heard)
+				if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Sound->PlayEffect(TEXT("food_bite_soft"), FoodActor->GetActorLocation(), 0.35f);
+				}
+			}
+			// somebody near who saw it eat from his hand says a word (the town talk's onlooker moment, never a chorus)
+			if (RemarkCooldown <= 0.f)
+			{
+				RemarkCooldown = 12.f;
+				const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+				ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this);
+				AActor* Speaker = nullptr;
+				const int32 Person = Talk && Pawn ? Talk->NearestSpeaker(Speaker) : -1;
+				if (Speaker && FVector::Dist2D(Speaker->GetActorLocation(), Pawn->GetActorLocation()) < 900.0 && Talk->SayEvent(Speaker, TEXT("watch"), Person))
+				{
+					RemarkCooldown = 150.f;
+				}
 			}
 			if (ULyudInventory* Inv = ULyudInventory::Get(this))
 			{

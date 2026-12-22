@@ -74,7 +74,7 @@ fires = [
      grab(r"Light->SetRelativeLocation\(FVector\(0\.f, 0\.f, ([\w:.]+)\)\);", camp_cpp, "the campfire's light height") / 100.0,
      2.8, grab(r'FlameMat->SetScalarParameterValue\(TEXT\("Intensity"\), ([\w:.]+)\);', camp_cpp, "the campfire's flame"),
      "EmissiveFor(LyudFireLight::CampfireFlameEmissive" in camp_cpp),
-    ("a bonfire", grab(r"Light->SetIntensity\(([\w:.]+) \* Flick \* Life\);", bonfire_tick, "the bonfire's candelas"),
+    ("a bonfire", grab(r"Light->SetIntensity\(([\w:.]+) \* Flick \* (?:Life|FMath::Max\(Life)", bonfire_tick, "the bonfire's candelas"),
      grab(r"Light->SetRelativeLocation\(FVector\(0\.f, 0\.f, ([\w:.]+)\)\);", bonfire_setup, "the bonfire's light height") / 100.0,
      5.0, grab(r'FlameMat->SetScalarParameterValue\(TEXT\("Intensity"\), ([\w:.]+)\);', bonfire_setup, "the bonfire's flame"),
      "EmissiveFor(LyudFireLight::BonfireFlameEmissive" in bonfire_tick),

@@ -249,7 +249,10 @@ namespace
 	{
 		static FCriticalSection Lock;
 		static TArray<const FString*> Interned;   // leaked on purpose: readers may hold a reference
-		const FString L = Raw.IsEmpty() ? FString(TEXT("ru")) : Raw;
+		// lower case: the language names loose files (strings_<lang>.json, lipsync_<lang>.json), and "EN" from an ini or a
+		// command line finds them on the Mac's disk but not on Linux, Android or iOS
+		const FString Trimmed = Raw.TrimStartAndEnd().ToLower();
+		const FString L = Trimmed.IsEmpty() ? FString(TEXT("ru")) : Trimmed;
 		FScopeLock Guard(&Lock);
 		for (const FString* S : Interned)
 		{

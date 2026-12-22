@@ -16,7 +16,8 @@ class SWidget;
  * ice...), values, and Auto to hand it back to the simulation (PlantDevWeather.cpp). A tree (the one in view, or step through them): its age, day of the year, how fast
  * each runs, species, seed, the far-away summary. Overrides live on the tree (DevAge / DevDay) and are
  * not saved. F7 is not consumed, and the game keeps its keyboard while the panel is open. Each section
- * folds by its title. H shows the game's keys (F10 opens the menu in the editor, where Esc stops play).
+ * folds by its title. H shows the game's keys, in any mode (SLyudKeysCard: reworded on a language switch, the F7 line only in
+ * developer mode; F10 opens the menu in the editor, where Esc stops play).
  */
 UCLASS(NotPlaceable)
 class LYUDMILOVSK_API APlantDevTool : public AActor
@@ -32,6 +33,8 @@ public:
 
 	void Toggle();
 	void ToggleHelp();
+	/** Puts the keys card up (the game menu's "Keys"); nothing if it is up already. */
+	static void ShowHelp(UWorld* World);
 	void SelectInView();
 	void Step(int32 Delta);
 	AProceduralPlant* Selected() const { return Plant.Get(); }

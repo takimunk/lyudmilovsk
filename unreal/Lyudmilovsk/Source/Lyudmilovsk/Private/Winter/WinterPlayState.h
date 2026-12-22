@@ -12,6 +12,7 @@ struct FWinterPlayState
 	LyudWinterPlay::FIceState IceState;
 	LyudWinterPlay::FIce Ice;
 	LyudWinterPlay::FSkater Skater;
+	LyudWinterPlay::FGlideWatch Glides;
 	LyudWinterPlay::FRoom Room;
 	LyudWinterPlay::FBody Body;
 	LyudWinterPlay::FFight Fight;

@@ -715,6 +715,13 @@ private:
 	FName GameDoEvent;
 	FString GameDoTarget;
 	int32 GameBeatShown = -1;
+	/** A duel: the opponent's look is on the panel (their pause to think is over); turns lost in a row; the moves' cycle is
+	 *  shown (the first games of an act, or once two turns in a row are lost). */
+	bool bGameTellUp = false;
+	int32 GameLostRun = 0;
+	bool bGameCycle = false;
+	/** The opponent has been beaten before (their win stamp is there): which of the rematch greetings they say (0: none). */
+	int32 GameRematch = 0;
 	FText GameTitle;
 	FText GameOpponent;
 	/** The procedure being played (Def < 0: none; made once), its panel (made once, collapsed between scenes), where the hero

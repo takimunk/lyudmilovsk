@@ -119,6 +119,48 @@ age = adult elder
 at = outdoors
 say town.tc_hello_sit.1 | Здравствуй. Присаживайся, в ногах правды нет. | Hello. Sit down, no sense standing. | こんにちは。まあ座りなさい。
 
+[tc_hello_warm]
+on = tc_hello
+temper = warm
+say town.tc_hello_warm.1 | Ой, золотко, здравствуй! Хорошо-то как, что подошёл. | Oh, hello, love! How lovely of you to come over. | おやおや、こんにちは！来てくれてうれしいねえ。
+say town.tc_hello_warm.2 | Здравствуй, здравствуй! Ну иди сюда, рассказывай всё. | Hello, hello! Come here, love, tell me everything. | こんにちは！さあこっちへ、なんでも話してごらん。
+
+[tc_hello_reserved]
+on = tc_hello
+temper = reserved
+say town.tc_hello_reserved.1 | Да? | Yes? | …何か？
+say town.tc_hello_reserved.2 | Здравствуй. Ну. Слушаю. | Hello. Right. I'm listening. | どうも。…まあ、聞くよ。
+
+[tc_hello_nervy]
+on = tc_hello
+temper = nervy
+say town.tc_hello_nervy.1 | Ой! Да-да, слушаю, слушаю. Что-то случилось? | Oh! Yes, yes, I'm listening, I'm listening. Has something happened? | わっ！はいはい、聞いてる、聞いてる。何かあった？
+say town.tc_hello_nervy.2 | Так, так, так… Здравствуй. Только быстро, ладно? Нет, не спешу. | Right, right, right... Hello. Only quickly, all right? No, I'm not in a hurry. | えっと、えっと…こんにちは。手短にね。いや、急いでないけど。
+
+[tc_hello_calm]
+on = tc_hello
+temper = calm
+say town.tc_hello_calm.1 | Здравствуй. Не спеши, говори. Успеется. | Hello. Take your time. There's time. | やあ。急がなくていい、ゆっくり話しな。
+say town.tc_hello_calm.2 | А, здравствуй. Присядем? В ногах правды нет. | Ah, hello. Shall we sit? No sense standing. | やあ。座ろうか。急がない、急がない。
+
+[tc_hello_curious]
+on = tc_hello
+temper = curious
+say town.tc_hello_curious.1 | О! А ты что-то спросить хочешь? А что? | Oh! You want to ask something? What is it? | おっ！何か聞きたいの？なになに？
+say town.tc_hello_curious.2 | Здравствуй! А вот интересно, откуда ты сейчас идёшь? | Hello! Now I wonder, where have you just come from? | こんにちは！ねえ、どこから来たの？気になるな。
+
+[tc_hello_tidy]
+on = tc_hello
+temper = tidy
+say town.tc_hello_tidy.1 | Здравствуй. Слушаю. По порядку, пожалуйста. | Hello. I'm listening. One thing at a time, please. | こんにちは。聞くよ。順番にね、きちんと。
+say town.tc_hello_tidy.2 | Здравствуй. У меня ровно пять минут. Начинай. | Hello. I've exactly five minutes. Go on. | こんにちは。ちょうど五分ある。どうぞ。
+
+[tc_hello_careless]
+on = tc_hello
+temper = careless
+say town.tc_hello_careless.1 | А? Привет. Ну, давай, чего там. | Eh? Hi. Go on then, what is it. | ん？やあ。で、なに？
+say town.tc_hello_careless.2 | О, привет. Мы знакомы? А, ладно, неважно. | Oh, hi. Do we know each other? Ah, never mind, doesn't matter. | お、やあ。知り合いだっけ？ま、いっか。
+
 [tc_hello_festival]
 on = tc_hello
 festival = any
@@ -190,6 +232,41 @@ on = tc_bye
 met = new
 age = adult elder
 say town.tc_bye_new.1 | Будем знакомы. Заглядывай. | Now we know each other. Look in some time. | これで知り合いだね。また顔を出して。
+
+[tc_bye_warm]
+on = tc_bye
+temper = warm
+say town.tc_bye_warm.1 | Ну, беги, золотко. И заходи, я серьёзно! | Off you go, love. And drop in, I mean it! | じゃあ行っておいで。また寄ってね、本気だよ。
+
+[tc_bye_reserved]
+on = tc_bye
+temper = reserved
+say town.tc_bye_reserved.1 | Ну. Бывай. | Right. Take care. | …じゃあ。
+
+[tc_bye_nervy]
+on = tc_bye
+temper = nervy
+say town.tc_bye_nervy.1 | Иди, иди. Только по сторонам смотри! И под ноги! | Go on, go on. Only look both ways! And mind your step! | 行って、行って。左右をよく見てね！足もとも！
+
+[tc_bye_calm]
+on = tc_bye
+temper = calm
+say town.tc_bye_calm.1 | Ступай. Не торопись только — всё успеешь. | Off you go. Don't hurry, you'll get it all done. | 行きな。急がない、急がない。間に合うさ。
+
+[tc_bye_curious]
+on = tc_bye
+temper = curious
+say town.tc_bye_curious.1 | Пока! А потом расскажешь, куда ходил? | Bye! Will you tell me later where you went? | じゃあね！あとでどこ行ったか教えてくれる？
+
+[tc_bye_tidy]
+on = tc_bye
+temper = tidy
+say town.tc_bye_tidy.1 | Всё, договорили. До свидания. Порядок. | That's that. Goodbye. All in order. | よし、話は済んだ。さようなら。きちんと。
+
+[tc_bye_careless]
+on = tc_bye
+temper = careless
+say town.tc_bye_careless.1 | Ну, бывай. Если что, я где-то тут. Или нет. | Right, see you. If you need me, I'm around somewhere. Or not. | じゃ。用があったら、この辺にいる。…たぶん。
 
 ## --- not now: at their counter with a customer, late, a child who doesn't know him yet (said over the head, no page)
 
@@ -567,6 +644,42 @@ on = tc_weather
 weight = 0.4
 say town.tc_weather.1 | Погода как погода. У моря она всё равно через час другая. | Weather's weather. By the sea it's different in an hour anyway. | 天気は天気。海辺じゃどうせ一時間で変わるよ。
 say town.tc_weather.2 | Жить можно. Барометр, правда, что-то задумал. | Can't complain. Though the barometer's up to something. | 悪くないね。気圧計は何かたくらんでるけど。
+say town.tc_weather.3 | У моря погоду не угадаешь. Выйди да посмотри. | You can't guess the weather by the sea. Go out and look. | 海辺の天気は当てられない。外に出て見るしかない。
+
+[tc_weather_warm_p]
+on = tc_weather
+temper = warm
+say town.tc_weather_warm_p.1 | Любая погода хороша, золотко, если есть с кем чаю попить. | Any weather's lovely, love, if there's someone to have tea with. | どんな天気でもいいもんだよ、一緒にお茶を飲む人がいればねえ。
+
+[tc_weather_reserved_p]
+on = tc_weather
+temper = reserved
+say town.tc_weather_reserved_p.1 | Погода. Есть. | The weather. It's there. | 天気か。…まあ、ある。
+
+[tc_weather_nervy_p]
+on = tc_weather
+temper = nervy
+say town.tc_weather_nervy_p.1 | Барометр падает. Или растёт? Так, так… В общем, зонт возьми. | The barometer's falling. Or rising? Right, right... Anyway, take an umbrella. | 気圧計が下がってる。上がってる？えっと…とにかく傘を持って。
+
+[tc_weather_calm_p]
+on = tc_weather
+temper = calm
+say town.tc_weather_calm_p.1 | Погода? Переменится. Она всегда меняется. Успеется. | The weather? It'll change. It always does. There's time. | 天気？変わるさ。いつだって変わる。急がない、急がない。
+
+[tc_weather_curious_p]
+on = tc_weather
+temper = curious
+say town.tc_weather_curious_p.1 | А вот интересно, на маяке метеостанция что пишет? Сходить бы. | Now I wonder what the weather station at the lighthouse says. I ought to go and see. | 灯台の気象台、何て書いてるかな。見に行きたいな。
+
+[tc_weather_tidy_p]
+on = tc_weather
+temper = tidy
+say town.tc_weather_tidy_p.1 | По прогнозу — как вчера, плюс два градуса. Я записываю. | By the forecast, same as yesterday, two degrees up. I keep a note. | 予報では昨日と同じ、プラス二度。ちゃんと記録してる。
+
+[tc_weather_careless_p]
+on = tc_weather
+temper = careless
+say town.tc_weather_careless_p.1 | Погода? Да какая есть. Я не смотрю. | The weather? Whatever it is. I don't look. | 天気？さあね。見てないし。ま、いっか。
 
 [tc_weather_rain]
 on = tc_weather

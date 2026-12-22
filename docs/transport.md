@@ -70,7 +70,9 @@ placed in the level), spawns the cabins (`ALyudCabin`) and runs the network:
   station's name over its entrance, the cabin's number and name on its sides; the map tab (M) draws the lines, stations and
   moving cabins.
 - **Sound** through `ULyudSoundscapeSubsystem` (`PlayEffect`, `AttachLoop`, `PlayVoiceAt`): the cabin's motor while it
-  moves, doors, the station chime, the lift; voices `line.transport.next_<station>.1`, `arrive_<station>.1` (speaker
+  moves (the player's own wandering a little in level), the grip clacking over each support it passes (`cabin_sheave`,
+  `SupportTrains`), doors, the station chime, the lift; aboard, the cabin is a small glass box for the steps, the ring
+  and the rain (`SetPlace`); voices `line.transport.next_<station>.1`, `arrive_<station>.1` (speaker
   `transport` in localization/voice.json).
 
 - **Motion**: every free span of rope between supports (`network_built.json` `spans`) moves: its first two modes up and down
@@ -285,9 +287,12 @@ convergence pylon, the shortest and the tallest from afar and at the head.
   (`ALyudCableway::Single`) is Movable so the moving sun casts its shadow.
 - **Birds**: `ALyudCableway::BirdPerches` (pylons' crossarms and spires, vestibules' railings and roofs:
   `vestibules.json` "perches") are read by `FBirdPerches` as points, so Q lands a bird on them.
-- **Sound**: each hall plays `station_hall` (a quiet room, a clock, a far murmur); while the player is in a hall the
-  announcements (`line.transport.hall_welcome|hall_lift|hall_cabin.1`, ru/en/ja, the transport announcer) come every
-  2.5 minutes, and with a chime when a cabin comes within 90 m (`UpdateHallSound`, from `UpdateBoards`).
+- **Sound**: each hall plays `station_hall` (a quiet room, a clock, a far murmur; from a random point of its loop, 0.3
+  of it while the station is shut); while the player is in an open hall the announcements
+  (`line.transport.hall_welcome|hall_lift|hall_cabin.1`, ru/en/ja, the transport announcer) come every 2.5 minutes (4 in
+  the first and last hour), and when a cabin comes within 90 m, each 1.8 s after its chime (`UpdateHallSound`, from
+  `UpdateBoards`; `SoundscapePlaces.h`). The end stations' turn wheels drone (`station_wheel`) within 45 m while the line
+  runs (`UpdateWheelSound`). A station is a passage for the music (`SetPassage`).
 - Tests: `test_stations.sh` with `COLLIDE=1` (traces into the pylons and the halls' walls) and `PYLONS=1` (the pylons
   from afar, at the head and from above).
 
@@ -362,7 +367,9 @@ ring like a real station hall with the town's interior kit (`blender/city/interi
   "away" (never met in town), each with its pool model as fallback. T at the barista: the buffet (`lobby.json` stock
   `buffet`, title `ui.shop.title_station_buffet`); E at the attendant: the route diagram; both greet once a visit
   (`line.transport.barista|attendant.*`). The old kiosk box, bench box and the grid of room lights are off in a v3 hall.
-- Console: `Transport.Hall [station]`, `lyud.Transport.HallPeople 0|1`, `lyud.Transport.HallBodiesPerFrame N` (0: all in one frame).
+- Console: `Transport.Hall [station]`, `lyud.Transport.HallPeople 0|1`, `lyud.Transport.HallBodiesPerFrame N` (0: all in one frame), `lyud.Transport.HallWalk 0|1` (the walkers round the
+  furniture and the people, or the old straight walks), `lyud.Transport.HallWalkDebug 1` (their routes drawn). The walkers:
+  `Private/Transport/HallWalk.h`, `tools/hallwalk/run.sh`, docs/audits/people-spacing/station_hall.md.
 - **A station that lives (2026-12-22).** `Dresser.life()` (pieces in `blender/transport/_hallskit.py`) adds decor after
   every gameplay place is fixed, so halls.json's staff, seats, stands and counter never move: the attendant's things
   and coat, the KASSA sign, the cable and bus timetables, a lost property cubby (Aton keeps the game's own rack), tea
@@ -371,6 +378,19 @@ ring like a real station hall with the town's interior kit (`blender/city/interi
   and four posters more. Nothing is solid. The wall samples live in `blender/transport/hall_walls.json` (written by every
   run with `HALL_VEST`; reconstructed from halls.json for the cloud, windows mostly unknown there), and without the
   models the previews show a plain shell built from them.
+- **A station a traveller remembers (2026-12-22, round 5).** `Dresser.mural()`, `terrazzo()`, `sconces()` and `leap()`
+  (pieces in `_hallskit.py`), decor only, so halls.json's staff, seats, stands, counter, keep and zones stay as they were;
+  only the lamps change. The walls are painted in the hall's own colour between the dado's brass rail and the picture rail
+  (`LEAP[style]["field"]`: Aton blue, Akademgorodok ochre, Zenit green...) with cast-stone pilasters every 1.7 m and an
+  opal sconce on every other free one; the hall's centrepiece hangs on the solid wall nearest the core's exit: a big panel
+  curved along the wall in strips under a brass frame and a gallery light (Aton: the town's plan, Zenit: the coast chart,
+  the others a sea or sun mosaic) with the hall's one new real lamp (520 lm, warm) washing it. The ring's floor is terrazzo
+  in bays (atlas `tile_7`) between brass strips, a brass line and stone dots along the dark band at the wall, black and
+  white squares on the floor before the buffet (atlas `tile_2`), and a compass star in the floor where the lift and the
+  stair come up (not at Aton: its ring is too narrow). The light has a mood: the four lamps round the stairwell 600 lm (were
+  800) and warmer, the waiting seats 850, the attendant's pool 760, so the buffet, the desk and the mural are the bright
+  islands. Material slots unchanged (only colours each hall already used). Previews: `HALL_AUTOCAMS=1` (off the lift both
+  ways, in at the door, at the counter, the mural), `HALL_NIGHT=1` (dark sky, the hall's lamps), `HALL_CAMS`, `HALL_TAG`.
 
 ## Station life: the stations by the town's day (2026-11-21, backlog item 41)
 

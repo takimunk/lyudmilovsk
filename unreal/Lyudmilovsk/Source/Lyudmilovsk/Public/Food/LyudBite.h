@@ -85,8 +85,11 @@ struct FLyudMeal
  *   keep holding the next big bite as soon as the chewing allows, until the dish is empty
  *
  * The right hand is posed through UHeroReachComponent's override hold (fingers closed on the fork or the cup); the hero can look
- * around meanwhile; walking more than LeaveDistance away ends the meal (the fork goes back on the plate). Sounds: /Game/Audio/Food/
- * S_<kind>_<nn> (kinds bite_small, bite_big, chew, sip, gulp, clink, scoop; S_<Item>_<kind>_<nn> wins when it exists), played softly.
+ * around meanwhile. The meal begins by taking the thing up from the table (the cup from where it stands, the fork from beside
+ * the plate, or from where it was laid last time) and ends by laying it back there (Q between bites, or the plate emptied):
+ * the fork stays by the plate and goes with it. Walking more than LeaveDistance away, or EndMeal, ends it at once. Sounds: /Game/Audio/Food/
+ * S_<kind>_<nn> (kinds bite_small, bite_big, chew, sip, gulp, clink, scoop; S_<Item>_<kind>_<nn> wins when it exists), played softly;
+ * while none of those is imported, the soundscape's food_bite_*, food_chew, food_swallow and rest_clink pools play instead.
  */
 UCLASS()
 class LYUDMILOVSK_API ULyudBiteSubsystem : public ULyudTownTickableSubsystem
@@ -123,6 +126,10 @@ public:
 	virtual bool IsTickable() const override { return bActive; }
 	virtual void Deinitialize() override;
 
+	/** A dish with a fork or a spoon left lying by it (the meal put down) is gone: the fork goes with it. */
+	UFUNCTION()
+	void OnDishGone(AActor* Gone);
+
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override
 	{
@@ -130,7 +137,8 @@ protected:
 	}
 
 private:
-	enum class EPhase : uint8 { Rest, Down, Scoop, Up, Mouth, Back };
+	/** Take: the fork (the spoon, the cup) from where it lies on the table up into the hand; Lay: back down there. */
+	enum class EPhase : uint8 { Rest, Down, Scoop, Up, Mouth, Back, Take, Lay };
 
 	FLyudMeal Meal;
 	bool bActive = false;
@@ -150,6 +158,15 @@ private:
 	/** The hand's key poses in the yaw frame (forward, right, up from the eyes): where it starts a phase and where it goes. */
 	FTransform From, To;
 	FTransform Current;
+	/** Where the meal's thing lies on the table (world; the key's frame: the utensil's, or the held dish's with X its up). */
+	FTransform TableWorld;
+	/** The meal ends once it is laid down: eaten up (true) or put down with Q. */
+	bool bLayEaten = false;
+	/** It was laid on the table (Lay ran to its end): the fork stays there by the plate. */
+	bool bLaid = false;
+	/** The chewing heard a moment after the bite (below 0: none waiting), and how loud. */
+	float ChewSoundIn = -1.f;
+	float ChewVolume = 0.3f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<AActor> Utensil;
@@ -167,6 +184,10 @@ private:
 
 	FTransform YawFrame() const;
 	FTransform KeyFor(EPhase P) const;
+	/** TableWorld in the yaw frame (the key poses' frame). */
+	FTransform TableKey() const;
+	/** Where the meal's thing lies before it is taken (a fork left there by an earlier sitting, beside the plate, the cup itself). */
+	FTransform TablePlace(const AActor* LaidBefore) const;
 	void StartPhase(EPhase P, float Seconds);
 	float PhaseSeconds(EPhase P) const;
 	void PoseHand(float DeltaTime);

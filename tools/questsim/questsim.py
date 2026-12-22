@@ -544,7 +544,7 @@ def concrete_target(t, ev, target):
     e = low(ev)
     if target in ('', '*'):
         pools = {'talk': t.npcs, 'reach': t.places, 'photo': set(t.places) | t.photo_subjects, 'feeder_visit': t.species,
-                 'feeder_fill': t.feeds}
+                 'bird_tamed': t.species, 'bird_seen': t.species, 'feeder_fill': t.feeds}
         pool = sorted(pools.get(e, []))
         return pool[0] if pool and target == '*' else ('x' if target == '*' else '')
     if target.endswith('*'):
@@ -942,6 +942,23 @@ def engine_tests(t):
         probs.append('start_on / reward items: x %s z %s' % (s.state('x'), s.state('z')))
     if s.state('y') == engine.INACTIVE:
         probs.append('reward start: y did not start')
+    # a save from before an objective's need was lowered (birds: three handfuls of any use, now one tamed bird): the count
+    # already made stays, and the stage is finished by the next event of any kind (the active loop re-checks every count)
+    s = engine.Sim(mk([{'id': 'n', 'kind': 'side', 'auto_start': True, 'stages': [
+        {'id': 's0', 'objectives': [obj('o', 'bird_tamed', '*')]}]}]), R)
+    s.find_progress('n').counts = [2]
+    s.handle_event('settle')
+    if s.state('n') != engine.DONE:
+        probs.append('a saved count above a lowered need does not finish the stage on the next event')
+    # bird_tamed "*" is any species, a "use" of feed is not a tamed bird
+    s = engine.Sim(mk([{'id': 't', 'kind': 'side', 'auto_start': True, 'stages': [
+        {'id': 's0', 'objectives': [obj('o', 'bird_tamed', '*')]}]}]), R, {'bird_feed': 3})
+    s.inv_remove('bird_feed', 3)
+    if s.state('t') == engine.DONE:
+        probs.append('bird_tamed: a use of feed counts as a tamed bird')
+    s.handle_event('bird_tamed', 'FeralPigeon')
+    if s.state('t') != engine.DONE:
+        probs.append('bird_tamed "*": a tamed pigeon does not count')
     # --- engine behaviour (not data errors): reported as WARN
     # 0. y began (BeginStage counted the apple already in the pocket) before the reward's get waiting in the queue was
     #    handled: the one apple counts twice

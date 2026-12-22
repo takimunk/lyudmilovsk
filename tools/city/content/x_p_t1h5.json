@@ -4,6 +4,7 @@
   "t1h5_swing": {
    "like": "sit",
    "minutes": 10,
+   "sound": "wfair_creak",
    "any_hour": true,
    "collect": "t1h5_santos/swing",
    "lines": [

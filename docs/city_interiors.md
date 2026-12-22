@@ -411,10 +411,17 @@ the day, the uses), so citysim decides every rule. Three types:
   hero's end hits it back (a press in the first 40% of a flight is ignored; early or late loses the point). After each hit
   the window narrows (`shrink`) and the ball quickens (`pace`). Against a regular: first to `need` points; he returns with
   `0.55 + 0.4·skill − 0.05·hits` (0.25..0.96). Alone: `need` hits in a row wins, half of it a draw.
-* `duel` (chess, checkers, dominoes): `rounds` turns; keys 1/2/3 pick one of three `moves`, each beating the next
-  (`1 > 2 > 3 > 1`, the winner scores its `power`). The opponent leans to a move by his style (`bold` the first, `careful`
+* `duel` (chess, checkers, dominoes): `rounds` turns; keys 1/2/3 pick one of three `moves`, each beating the one before
+  it (`MoveBeats`: `1 > 3 > 2 > 1`, the winner scores its `power`). The opponent leans to a move by his style (`bold` the first, `careful`
   the second, `tricky` the third, `steady` none) and gives a tell (`tell`, `{0}` his name) that is honest with probability
-  `0.9 − 0.5·skill` (a tricky one 0.15 less; 0.35..0.85): reading it wins most games, guessing about a third.
+  `0.9 − 0.5·skill` (a tricky one 0.15 less; 0.35..0.85): reading it wins most games, guessing about a third. After a turn
+  the hero won, the regular expects the same move again and plays its counter with probability `0.4 + 0.4·skill`
+  (`DuelAdaptBase`, `DuelAdaptSkill`; the tell still betrays it), so pressing the same key every turn wins no more than
+  guessing (44 % of games on the town's tables, reading the tells 72 %). The panel says the opponent is thinking through the
+  pause after a turn and shows the tell when it ends; it spells out the cycle (`city.game.cycle`) on the first two games of an
+  act and whenever two turns in a row are lost, says `city.game.decider` when it is level before the last turn, and a
+  regular beaten before (their `collect` stamp) greets him with `city.game.rematch.1..3`. A lost or drawn duel ends on its
+  `hit` sound, softer; a win on its `end` sound.
 
 | game field | meaning |
 |---|---|
@@ -965,6 +972,21 @@ from the trails, the routed tracks and the beach (a 2 m flood over `world_map.he
 four houses were named nowhere (P-SERPENTINE, P-T2H1, P-T3H1, P-UNITE): the town notice board's own lines
 `city.look.lost.6..9` (`strings/boards.json`, `tools/paper/paper.py` BOARDS) now point to each.
 
+### After a quest
+
+A finished quest leaves a trace at its place: the `"after"` section of a content file, `{"<quest id>": [{"act": "<act id>"
+| "topic": "<staff topic id>", "k": "<line key>", "once": true?}]}`, puts each line at the end of that act's (or staff
+topic's) lines with the condition `"quest": "<quest id>.done"` (`interiors.py` `apply_after`): the aquarium shows two fish
+once the Head Doctor has a friend, the notice board a thank-you, the cashier's answer remembers who brought the news. The act
+must show its lines (no game, procedure, reading view or screen) and should be the quest place's own (an act on things in
+other buildings would show the line there too); the line takes its turn in the act's rotation like any other (`"once"`: shown
+once per thing, else for good). `"hide": [<line keys of that act>]` makes the lines the quest proved untrue (the clock
+that stood still, the empty saucer) wait for `"quest": "!<quest id>.done"`, and `"show": [<line keys>]` makes the lines of a running story that the
+quest settles (the sandal back with its owner, the second fish in the tank) wait for `"quest": "<quest id>.done"` instead of
+their day of the calendar (their `after`/`before` are dropped): the town answers what the hero did, not the date. An entry
+may be `show`/`hide` only, without a line of its own. The quests' traces are in `x_quest_after.json` (words in `strings/x_quest_after.json`);
+`--check` fails on an unknown act, topic, quest or string.
+
 ### Staff talk
 
 At a counter whose act (or thing) has `topics` and whose staff is on shift, E opens a chooser on the page instead of the
@@ -1024,6 +1046,7 @@ loaded once when the file is adopted (`LoadObject`, a handful).
 ```
 "tones":   {"<id>": {"loop": "<sound id>", "volume": 0..1, "shots": ["<sound id>"], "every": [min, max] s (12..30, 2..600),
                      "shot_volume": 0..1, "closed": "<tone id>", "weather": {"<weather word>": "<tone id>"},
+                     "night": "<tone id>", "night_hours": [from, to] (23, 7),
                      "windows": 0..1, "floor": "wood" | "tile" | "lino" | "carpet", "about": "..."}}
 "tone_by": {"<plot id>" | "unit:<variant>" | "<building type>" | "<plot kind>": "<tone id>"}     (first match in that order)
 "sound_alias": {"<id an act uses>": "<soundscape id>"}                                           (page_turn -> diary_page ...)
@@ -1033,7 +1056,9 @@ loaded once when the file is adopted (`LoadObject`, a handful).
 while one plays, and wins by itself once its own asset is imported (the stand-ins and what is still silent:
 docs/sound_backlog.md, `tools/city/silent_sounds_audit.py`).
 
-`weather` and `windows` (docs/indoor_weather.md): while open and a weather word holds, that tone plays instead (a full cafe
+`night` (docs/audits/sound_places_1222.md): between `night_hours` (23..7 by default) that tone plays instead, before
+the weather's (a block of flats: the neighbour's radio off, only a fridge, `flat_night`). `weather` and `windows`
+(docs/indoor_weather.md): while open and a weather word holds, that tone plays instead (a full cafe
 in the rain, the keeper's radio in the lighthouse); `windows` is how much of the rain on the glass is heard inside
 (`ULyudSoundscapeSubsystem::SetNearWindows`, set with each tone, 0 outside). `floor` is what the hero's steps sound on in
 the room and how it rings (`SetIndoorFloor`: boards, tiles or stone, linoleum, carpet; docs/sound.md "Indoors"); a room

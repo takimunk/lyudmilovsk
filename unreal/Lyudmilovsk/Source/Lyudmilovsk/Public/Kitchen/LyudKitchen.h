@@ -25,7 +25,8 @@ namespace LyudKitchen { struct FPot; }
  * The rules are LyudKitchen (Private/Kitchen/KitchenModel, plain C++, tools/kitchensim). Stamps "cook/<piece>", quest events
  * "cook dish" and "cook <recipe>", diary notes. A thing with what=hot_plate opens the same page with E (act "hot_plate",
  * "open": "cook"), as a one-ring plate (no jam). Nothing is placed in the level: the stoves are the town's own things;
- * while a dish cooks its vessel (the restaurant's pan or pot, the diner's bowl) stands on the stove's top. The pot is not saved: a game loaded mid-cooking gives back what went into it (PotBack*).
+ * while a dish cooks its vessel (the restaurant's pan or pot, the diner's bowl) stands on the stove's top;
+ * lifted off when done, it is set back there empty and taken away once he has walked off. The pot is not saved: a game loaded mid-cooking gives back what went into it (PotBack*).
  *
  * Console: lyud.Kitchen.Info, lyud.Kitchen.Open, lyud.Kitchen.Cook <recipe>, lyud.Kitchen.Finish, lyud.Kitchen.Kit.
  */
@@ -71,6 +72,8 @@ public:
 	UPROPERTY(SaveGame) int32 CookedBits = 0;
 	UPROPERTY(SaveGame) int32 Dishes = 0;
 	UPROPERTY(SaveGame) int32 Burnt = 0;
+	/** The once-ever hints said (a bit each: the first stove, the first slip; LyudKitchenImpl::Taught*). */
+	UPROPERTY(SaveGame) int32 TaughtBits = 0;
 	/** The restaurant's buying of vegetables: the day it counts (days since 2000), things taken that day, all it paid. */
 	UPROPERTY(SaveGame) int32 VegDay = -1;
 	UPROPERTY(SaveGame) int32 VegTaken = 0;
@@ -111,7 +114,9 @@ private:
 	void TickPage(APlayerController* PC);
 	bool Start(int32 Recipe, uint8 Heat, int32 Spot, const FVector& At);
 	void TickPot(float DeltaTime, const AHeroCharacter* Hero);
-	void TakeOffNow();
+	/** Off the fire (Y on a done or burnt pot): the dish into the pockets, the lift, the result told (ResultInstead's words, if
+	 *  given, for the plain result line). */
+	void TakeOffNow(const FText* ResultInstead = nullptr);
 	/** The pan, the pot or the bowl of the dish put on the stove's top (a restaurant's or the diner's mesh, traced onto the
 	 *  surface under the stove's point); nothing when no top is found or the mesh is not imported. Gone when it comes off. */
 	void ShowVessel(const FVector& At);
@@ -121,6 +126,11 @@ private:
 	void TickVessel(float DeltaTime, AHeroCharacter* Hero, APlayerController* PC);
 	/** Y tended a step: the hand goes to the vessel for a moment. */
 	void StartStir(AHeroCharacter* Hero, APlayerController* PC);
+	/** Off the fire: the vessel lifted from the ring toward him, the hand on it, the view eased to it (false: no vessel). */
+	bool StartLift(AHeroCharacter* Hero, APlayerController* PC);
+	/** The lift is at its top (or there was none): the plate's knock and the result line, the taste a moment later, and the
+	 *  vessel set back on the ring, where it stays empty until he walks off. */
+	void EndLift();
 	void SetPrompt(const FText& Text);
 	void Toast(const FText& Text) const;
 	int32 Today() const;
@@ -161,6 +171,21 @@ private:
 	/** Seconds since it was put on (below 0: settled), since a step was tended (below 0: none), the view's ease to it. */
 	float VesselT = -1.f;
 	float StirT = -1.f;
+	/** Seconds since the pot's second call or the smoke set the vessel rattling (below 0: still). */
+	float RattleT = -1.f;
+	/** Off the fire: seconds into the lift (below 0: none), from and to, whether it was a dish (not burnt), the result line
+	 *  told when it ends, and the taste told TasteIn seconds after (below 0: none waiting). */
+	float LiftT = -1.f;
+	FVector LiftFrom = FVector::ZeroVector;
+	FVector LiftTo = FVector::ZeroVector;
+	bool bLiftOk = false;
+	/** Served out: seconds into setting it back on the ring (below 0: none); then it stands there empty (bVesselCold) till he
+	 *  walks off. */
+	float LowerT = -1.f;
+	bool bVesselCold = false;
+	FText LiftResult;
+	FText TasteText;
+	float TasteIn = -1.f;
 	bool bStirHand = false;
 	FLyudLookEase StirLook;
 	bool bAwayWarned = false;

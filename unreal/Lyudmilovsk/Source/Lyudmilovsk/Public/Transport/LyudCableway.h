@@ -146,6 +146,21 @@ public:
 	/** The language the halls' three announcements were asked to load in the background for (held, they come round again
 	 *  and again; a new language warms its own voices). */
 	const FString* HallVoicesLanguage = nullptr;
+	/** A hall's announcement waits for its chime to ring out (SoundscapePlaces.h ChimeToVoiceS): seconds left (-1 none),
+	 *  which line (0 a cabin coming, 1 the lift, 2 the welcome) and where its speaker is. */
+	float HallVoiceIn = -1.f;
+	int32 HallVoiceKey = 0;
+	FVector HallVoiceAt = FVector::ZeroVector;
+	/** Whether the halls were open at the last update (-1 not yet): their loops go quieter when the station shuts. */
+	int8 HallOpenShown = -1;
+	/** The end stations' turn wheels (world), found once from the network; the one loop at the nearest while the viewer
+	 *  is by it and the line runs (UpdateWheelSound, from UpdateHallSound). */
+	void UpdateWheelSound(const FVector& Viewer, bool bRunning);
+	TArray<FVector> WheelSpots;
+	bool bWheelsFound = false;
+	int32 WheelLoopAt = -1;
+	UPROPERTY(Transient) TObjectPtr<USceneComponent> WheelSpot;
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> WheelLoop;
 
 private:
 	UPROPERTY(Transient) TObjectPtr<ULyudTransportSubsystem> Transport;

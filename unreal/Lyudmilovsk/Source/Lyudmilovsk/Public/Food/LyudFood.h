@@ -116,6 +116,9 @@ private:
 		FVector Where = FVector::ZeroVector;
 		TWeakObjectPtr<AActor> Giver;
 		bool bByGiver = false;
+		/** Put down on a sill or a counter found under Where (no one serving: the club's booth window, a kiosk's shelf): its
+		 *  bottom on that top, as a giver's. */
+		bool bOnTop = false;
 		/** When the giver's hand is out at the counter (World seconds, < 0: not reached for yet). */
 		double ReadyAt = -1.0;
 	};
@@ -126,6 +129,8 @@ private:
 	float NextChew = 0.f;
 	bool bSwallow = false;
 	float SwallowIn = 0.f;
+	/** A wrapped thing eaten up: its wrapper is crumpled into the pocket this many seconds later (below 0: none waiting). */
+	float WrapIn = -1.f;
 
 	void OnBought(FName Id, int32 Count);
 	void Sound(FName Pool, float Volume = 1.f);

@@ -350,6 +350,16 @@ static void LoadFeetClipRest()
 }
 static int32 LyudAnimLayerBits() { return CVarLyudAnimLayers.GetValueOnAnyThread(); }
 static TAutoConsoleVariable<int32> CVarEyesShut(TEXT("lyud.Face.Shut"), 0, TEXT("1: every face keeps its eyes shut (tests)."));
+/**
+ * A suspected UE 5.8 fault (assert `Index == 1` in FMorphVertexBufferPool::GetMorphVertexBufferForReading at Epic, where
+ * LOD0 with the face's morphs is drawn): 5.8 rewrote the morph update for weights going to and from all-zero (UE-359709),
+ * and a face sits at exactly 0 between blinks. Above 0 every face curve stays at least this much, so the weights never
+ * pass through all-zero. 0.001 of a blink or a smile is far below a pixel; the curves are written only where the body's
+ * pose is evaluated (bodies hidden or not rendered skip it: OnlyTickPoseWhenRendered), so nothing more runs for them.
+ * 0: off (as before).
+ */
+static TAutoConsoleVariable<float> CVarFaceMorphFloor(TEXT("lyud.Face.MorphFloor"), 0.f,
+	TEXT("Every face curve (blinks, mouth, brows) at least this much, so morph weights never return to all-zero (workaround for a 5.8 morph buffer assert at Epic; 0.001 is invisible). 0: off."));
 
 const TArray<FName>& FaceCurveNames()
 {
@@ -506,9 +516,10 @@ bool FLyudBodyAnimProxy::Evaluate(FPoseContext& Output)
 	// the face's morph targets as curves (SK_Human_Skeleton marks them morph target curves, import_character.py)
 	if (bFaceCurves)
 	{
+		const float MorphFloor = FMath::Clamp(CVarFaceMorphFloor.GetValueOnAnyThread(), 0.f, 0.05f);
 		for (int32 I = 0; I < (int32)UE_ARRAY_COUNT(FaceCurves); I++)
 		{
-			Output.Curve.Set(FaceCurveNames()[I], FaceCurves[I]);
+			Output.Curve.Set(FaceCurveNames()[I], FMath::Max(FaceCurves[I], MorphFloor));
 		}
 	}
 	Procedural(Output);
@@ -545,8 +556,9 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 			const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(BodyBoneName(I));
 			BoneIdx[I] = MeshIndex == INDEX_NONE ? INDEX_NONE : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex)).GetInt();
 		}
-		// the ankle's rest height of this mesh, for the standing pelvis
+		// the ankle's and the pelvis's rest heights of this mesh, for the standing pelvis
 		RestAnkleZ = RefCSPelvisZ(Bones.GetReferenceSkeleton(), TEXT("foot_l"));
+		RestPelvisZ = RefCSPelvisZ(Bones.GetReferenceSkeleton());
 		// the feet's turn from the clips' rest to this mesh's: none (bFeetRest off) where they agree within 2 deg
 		bFeetRest = false;
 		FQuat Own[4];
@@ -565,20 +577,29 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 	// the pelvis at this body's own standing height: the clips stand Guy_a's hips over the floor, so other legs hung in
 	// the air (or sank): the lower ankle goes to this mesh's rest ankle height. Only where the clip stands or walks (its
 	// pelvis near its standing height): a seated pelvis stays on the seat. Set in the local pose, before the component
-	// space pose is made (a pelvis set in component space leaves its already-read children where they were)
-	if (RestAnkleZ > 0.f && GClipPelvisZ > 10.f && (LyudAnimFixBits() & 128) && BoneIdx[BB_Pelvis] != INDEX_NONE
+	// space pose is made (a pelvis set in component space leaves its already-read children where they were). The standing
+	// height is this mesh's own: the pelvis's translation is retargeted AnimationScaled (life_retarget.py), so a child's
+	// or a short adult's stands at its own rest height, not Guy_a's (against Guy_a's a child read as seated)
+	const float StandPelvisZ = RestPelvisZ > 10.f ? RestPelvisZ : GClipPelvisZ;
+	if (RestAnkleZ > 0.f && StandPelvisZ > 10.f && (LyudAnimFixBits() & 128) && BoneIdx[BB_Pelvis] != INDEX_NONE
 		&& BoneIdx[BB_FootL] != INDEX_NONE && BoneIdx[BB_FootR] != INDEX_NONE)
 	{
 		FCSPose<FCompactPose> Read;
 		Read.InitPose(Output.Pose);
 		const FCompactPoseBoneIndex PelvisI(BoneIdx[BB_Pelvis]);
 		const FTransform T = Read.GetComponentSpaceTransform(PelvisI);
-		const float W = FMath::SmoothStep(0.62f, 0.85f, (float)T.GetLocation().Z / GClipPelvisZ);
+		const float W = FMath::SmoothStep(0.62f, 0.85f, (float)T.GetLocation().Z / StandPelvisZ);
 		if (W > 0.f)
 		{
 			const float Low = FMath::Min(Read.GetComponentSpaceTransform(FCompactPoseBoneIndex(BoneIdx[BB_FootL])).GetLocation().Z,
 				Read.GetComponentSpaceTransform(FCompactPoseBoneIndex(BoneIdx[BB_FootR])).GetLocation().Z);
-			const float Drop = FMath::Clamp((float)Low - RestAnkleZ, -6.f, 14.f) * W;
+			// both feet well off the ground (a jump, a step up, the swing of a run) teach it nothing
+			const float Off = (float)Low - RestAnkleZ;
+			if (Off < 18.f)
+			{
+				HipDrop += (FMath::Clamp(Off, -6.f, 14.f) - HipDrop) * 0.05f;
+			}
+			const float Drop = HipDrop * W;
 			if (FMath::Abs(Drop) > 0.05f)
 			{
 				FTransform Want = T;

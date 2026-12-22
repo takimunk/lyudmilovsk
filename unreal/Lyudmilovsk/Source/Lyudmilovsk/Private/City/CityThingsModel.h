@@ -556,6 +556,10 @@ namespace LyudCity
 		/** The room in a weather ("weather": {"rain": tone id}, docs/indoor_weather.md): while open and that word holds, the
 		 *  first such tone plays instead (a full cafe in the rain, the keeper's radio in the storm). */
 		std::vector<std::pair<uint8_t, int>> ByWeather;
+		/** The room at night ("night": tone id, "night_hours": [from, to], 23..7 by default): that tone plays instead between
+		 *  those hours (a block of flats' radios off, only a fridge humming; docs/audits/sound_places_1222.md). -1: none. */
+		int Night = -1;
+		float NightFrom = 23.f, NightTo = 7.f;
 		/** How much of the rain on its windows is heard inside, 0..1 (the soundscape's glass voice, SetNearWindows). */
 		float Windows = 0.f;
 		/** What the hero's steps sound on in the room ("floor": wood, tile, lino, carpet): 1..4, 0 not said (the
@@ -2547,6 +2551,10 @@ namespace LyudCity
 			{
 				return T->Closed;
 			}
+			if (T->Night >= 0 && InHours(When.Hour, T->NightFrom, T->NightTo))
+			{
+				return T->Night;
+			}
 			for (const auto& W : T->ByWeather)
 			{
 				if (When.Weather & W.first)
@@ -3246,6 +3254,9 @@ namespace LyudCity
 		static constexpr double AimPause = 0.9;
 		static constexpr double RallyPause = 1.0;
 		static constexpr double DuelPause = 1.4;
+		/** A regular who lost a duel's turn plays the move that beats a repeat of the hero's this often: base + skill x this. */
+		static constexpr double DuelAdaptBase = 0.4;
+		static constexpr double DuelAdaptSkill = 0.4;
 		static constexpr double EndPause = 1.3;
 		/** An aim throw not made in this long (s) is a miss. */
 		static constexpr double AimRoundLimit = 8.0;
@@ -4789,6 +4800,12 @@ namespace LyudCity
 					Roll -= Lean[Move];
 					++Move;
 				}
+				// the hero's last move won the turn: a regular may expect it again and play the one that beats it (the better
+				// they are, the likelier); their look still betrays the move they settle on as often as ever
+				if (R && G.Round > 0 && G.HeroMove >= 0 && G.Beat == EGameBeat::TurnWon && G.Rng.Unit() < DuelAdaptBase + DuelAdaptSkill * (double)R->Skill)
+				{
+					Move = (G.HeroMove + 1) % 3;
+				}
 				G.OppMove = Move;
 				const bool bHonest = G.Rng.Unit() < (R ? R->Honesty : 0.6);
 				G.Tell = bHonest ? Move : (Move + 1 + G.Rng.Below(2)) % 3;
@@ -5179,6 +5196,7 @@ namespace LyudCity
 		void ReadTones(const LyudJson::FValue& Defs, const LyudJson::FValue& ByPlot)
 		{
 			std::vector<std::string> ClosedIds;
+			std::vector<std::string> NightIds;
 			std::vector<std::vector<std::pair<uint8_t, std::string>>> WeatherIds;
 			for (const auto& Field : Defs.Fields)
 			{
@@ -5200,6 +5218,8 @@ namespace LyudCity
 				T.EveryMax = std::min(600.f, std::max(T.EveryMin, Every[1].F(T.EveryMin)));
 				T.ShotVolume = std::min(1.f, std::max(0.f, V["shot_volume"].F(0.5f)));
 				T.Windows = std::min(1.f, std::max(0.f, V["windows"].F(0.f)));
+				T.NightFrom = std::min(24.f, std::max(0.f, V["night_hours"][0].F(23.f)));
+				T.NightTo = std::min(24.f, std::max(0.f, V["night_hours"][1].F(7.f)));
 				{
 					const std::string ToneFloor = V["floor"].S();
 					T.Floor = ToneFloor == "wood" ? 1 : ToneFloor == "tile" ? 2 : ToneFloor == "lino" ? 3 : ToneFloor == "carpet" ? 4 : 0;
@@ -5208,6 +5228,7 @@ namespace LyudCity
 				{
 					ToneIndex[T.Id] = (int)Tones.size();
 					ClosedIds.push_back(V["closed"].S());
+					NightIds.push_back(V["night"].S());
 					std::vector<std::pair<uint8_t, std::string>> ByWord;
 					for (const auto& Wx : V["weather"].Fields)
 					{
@@ -5225,6 +5246,8 @@ namespace LyudCity
 			{
 				const int C = ClosedIds[I].empty() ? -1 : FindTone(ClosedIds[I]);
 				Tones[I].Closed = C == (int)I ? -1 : C;
+				const int Nt = NightIds[I].empty() ? -1 : FindTone(NightIds[I]);
+				Tones[I].Night = Nt == (int)I ? -1 : Nt;
 				for (const auto& Wx : WeatherIds[I])
 				{
 					const int Alt = FindTone(Wx.second);

@@ -2,6 +2,7 @@
 #include "LyudStr.h"
 #include "Sky/LyudSkyFind.h"
 #include "LyudMath.h"
+#include "LyudMotion.h"
 #include "LyudPrimitive.h"
 #include "LyudPlayer.h"
 #include "LyudJson.h"
@@ -49,6 +50,7 @@
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #include "UI/LyudUIStyle.h"
+#include "UI/LyudHudLayout.h"
 #include "UI/LyudUIText.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SCompoundWidget.h"
@@ -431,12 +433,13 @@ public:
 		using namespace LyudUI;
 		TWeakObjectPtr<ULyudSpaceflightSubsystem> W = InArgs._Owner;
 		SetVisibility(EVisibility::HitTestInvisible);
+		TSharedPtr<SBox> SubtitleBox;
 		ChildSlot
 		[
 			SNew(SOverlay)
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0, 0, 0, 132))
 			[
-				SNew(SBox).WidthOverride(760.f)
+				SAssignNew(SubtitleBox, SBox).WidthOverride(760.f)
 				[
 					SNew(STextBlock).Font(Font(18)).Justification(ETextJustify::Center).AutoWrapText(true)
 					.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.7f))
@@ -445,6 +448,8 @@ public:
 				]
 			]
 		];
+		// the first-use hints stand above these words while they are up
+		LyudHudLayout::AddBottomPiece(SubtitleBox.ToSharedRef(), 132.f, [W]() { return W.IsValid() && W->Impl && W->Impl->SubtitleAlpha > 0.01f; });
 	}
 };
 
@@ -458,9 +463,11 @@ bool ULyudFlightCamera::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPOV
 		return false;
 	}
 	InOutPOV.Location = FMath::Lerp(InOutPOV.Location, EyeAt, FMath::Clamp(EyeAlpha, 0.f, 1.f)) + Offset;
-	InOutPOV.Rotation.Pitch += Shake.Pitch;
-	InOutPOV.Rotation.Yaw += Shake.Yaw;
-	InOutPOV.Rotation.Roll += Shake.Roll;
+	// lyud.Flight.Shake's shake, under Settings > Comfort > Camera motion as well (off there is off everywhere)
+	const float ViewMotion = LyudMotion::CameraMotion();
+	InOutPOV.Rotation.Pitch += Shake.Pitch * ViewMotion;
+	InOutPOV.Rotation.Yaw += Shake.Yaw * ViewMotion;
+	InOutPOV.Rotation.Roll += Shake.Roll * ViewMotion;
 	InOutPOV.FOV += FovAdd;
 	return false;
 }

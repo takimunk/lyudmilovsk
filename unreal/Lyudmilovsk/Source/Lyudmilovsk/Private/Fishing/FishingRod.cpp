@@ -576,6 +576,19 @@ void ALyudFishingRod::TurnReel(float Revs)
 	ReelHandle->SetRelativeRotation(FRotator(ReelAngle, 0.f, 0.f));
 }
 
+FVector ALyudFishingRod::ReelKnob(FVector& OutAxis) const
+{
+	if (!ReelHandle)
+	{
+		OutAxis = -GetActorRightVector();
+		return GetActorLocation();
+	}
+	// the knob stands on the arm's end (5 cm down the handle's -Z), 2.2 cm long out along the handle's -Y
+	const FTransform H = ReelHandle->GetComponentTransform();
+	OutAxis = -H.GetUnitAxis(EAxis::Y);
+	return H.TransformPosition(FVector(0.f, -1.1f, -5.f));
+}
+
 void ALyudFishingRod::Park()
 {
 	HideLine();

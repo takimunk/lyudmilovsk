@@ -1,6 +1,7 @@
 #include "GameMenu/SLyudGameMenu.h"
 #include "UI/LyudUIStyle.h"
 #include "Audio/LyudSoundscape.h"
+#include "Birds/HeadTracker.h"
 
 #include "Brushes/SlateColorBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -8,6 +9,7 @@
 #include "LyudGameMenu.h"
 #include "LyudSave.h"
 #include "LyudText.h"
+#include "Plants/PlantDevTool.h"
 #include "UI/LyudGraphics.h"
 #include "UI/LyudSettings.h"
 #include "UI/LyudUIText.h"
@@ -199,6 +201,9 @@ void SLyudGameMenu::BuildContent()
 	{
 		FocusOrder[I].Reset();
 		LastFocus[I].Reset();
+		PageScroll[I].Reset();
+		ScrollEnd[I] = 0;
+		bJoinRow = false;
 		BuildingScreen = static_cast<EScreen>(I);
 		switch (BuildingScreen)
 		{
@@ -293,8 +298,225 @@ FString SLyudGameMenu::DefaultTitle() const
 
 TSharedRef<SWidget> SLyudGameMenu::Focusable(const TSharedRef<SWidget>& W, TAttribute<EVisibility> Visible)
 {
-	FocusOrder[static_cast<int32>(BuildingScreen)].Add({ W, MoveTemp(Visible) });
-	return LyudMenuFocus::Ring(W);
+	const TSharedRef<SWidget> Framed = LyudMenuFocus::Ring(W);
+	AddFocusItem(W, Framed, MoveTemp(Visible));
+	return Framed;
+}
+
+void SLyudGameMenu::AddFocusItem(const TSharedRef<SWidget>& W, const TSharedRef<SWidget>& Frame, TAttribute<EVisibility> Visible)
+{
+	TArray<FFocusItem>& Order = FocusOrder[static_cast<int32>(BuildingScreen)];
+	FFocusItem Item;
+	Item.Widget = W;
+	Item.Visible = MoveTemp(Visible);
+	Item.Frame = Frame;
+	Item.Row = Order.Num() == 0 ? 0 : Order.Last().Row + (bJoinRow ? 0 : 1);
+	bJoinRow = false;
+	Order.Add(MoveTemp(Item));
+}
+
+void SLyudGameMenu::TagRow(const TCHAR* Id)
+{
+	TArray<FFocusItem>& Order = FocusOrder[static_cast<int32>(BuildingScreen)];
+	if (Order.Num() > 0)
+	{
+		Order.Last().Id = FName(Id);
+	}
+}
+
+void SLyudGameMenu::ScrollToItem(int32 Page, int32 Index, bool bAnimate)
+{
+	const TSharedPtr<SScrollBox>& Scroll = PageScroll[Page];
+	const TArray<FFocusItem>& Order = FocusOrder[Page];
+	if (!Scroll || !Order.IsValidIndex(Index) || Index >= ScrollEnd[Page])
+	{
+		// (the page's own buttons under the scroll are always in sight)
+		return;
+	}
+	// the first row shows its heading too, the last the notes under it: to the scroll's start or end
+	bool bFirst = true;
+	bool bLast = true;
+	for (int32 I = 0; I < ScrollEnd[Page]; ++I)
+	{
+		if (I == Index || Order[I].Visible.Get() == EVisibility::Collapsed || !Order[I].Widget.IsValid())
+		{
+			continue;
+		}
+		if (Order[I].Row < Order[Index].Row)
+		{
+			bFirst = false;
+		}
+		else if (Order[I].Row > Order[Index].Row)
+		{
+			bLast = false;
+		}
+	}
+	if (bFirst)
+	{
+		Scroll->ScrollToStart();
+	}
+	else if (bLast)
+	{
+		Scroll->ScrollToEnd();
+	}
+	else if (const TSharedPtr<SWidget> Frame = Order[Index].Frame.Pin())
+	{
+		Scroll->ScrollDescendantIntoView(Frame, bAnimate, EDescendantScrollDestination::IntoView);
+	}
+}
+
+FNavigationReply SLyudGameMenu::OnNavigation(const FGeometry& MyGeometry, const FNavigationEvent& InNavigationEvent)
+{
+	const int32 Page = static_cast<int32>(Screen);
+	const TArray<FFocusItem>& Order = FocusOrder[Page];
+	if (!PageScroll[Page])
+	{
+		return SCompoundWidget::OnNavigation(MyGeometry, InNavigationEvent);
+	}
+	const TSharedPtr<SWidget> Focused = FSlateApplication::Get().GetUserFocusedWidget(InNavigationEvent.GetUserIndex());
+	int32 At = INDEX_NONE;
+	for (int32 I = 0; Focused && I < Order.Num(); ++I)
+	{
+		if (Order[I].Widget.Pin() == Focused)
+		{
+			At = I;
+			break;
+		}
+	}
+	if (At == INDEX_NONE)
+	{
+		return SCompoundWidget::OnNavigation(MyGeometry, InNavigationEvent);
+	}
+	const EUINavigation Nav = InNavigationEvent.GetNavigationType();
+	auto Usable = [&Order](int32 I)
+	{
+		return Order[I].Widget.IsValid() && Order[I].Visible.Get() != EVisibility::Collapsed;
+	};
+	int32 To = INDEX_NONE;
+	if (Nav == EUINavigation::Left || Nav == EUINavigation::Right)
+	{
+		// along a row of buttons; a row's end (or a lone button) keeps the focus where it is
+		const int32 Dir = Nav == EUINavigation::Left ? -1 : 1;
+		for (int32 I = At + Dir; Order.IsValidIndex(I) && Order[I].Row == Order[At].Row; I += Dir)
+		{
+			if (Usable(I))
+			{
+				To = I;
+				break;
+			}
+		}
+		if (To == INDEX_NONE)
+		{
+			return FNavigationReply::Stop();
+		}
+	}
+	else if (Nav == EUINavigation::Next || Nav == EUINavigation::Previous)
+	{
+		// Tab: every item in turn
+		const int32 Dir = Nav == EUINavigation::Previous ? -1 : 1;
+		for (int32 I = At + Dir; Order.IsValidIndex(I); I += Dir)
+		{
+			if (Usable(I))
+			{
+				To = I;
+				break;
+			}
+		}
+	}
+	else if (Nav == EUINavigation::Up || Nav == EUINavigation::Down)
+	{
+		// the next row's first item (into a row of buttons: its first)
+		const int32 Dir = Nav == EUINavigation::Up ? -1 : 1;
+		int32 TargetRow = INDEX_NONE;
+		for (int32 I = At + Dir; Order.IsValidIndex(I); I += Dir)
+		{
+			if (Order[I].Row == Order[At].Row || !Usable(I))
+			{
+				continue;
+			}
+			if (TargetRow == INDEX_NONE)
+			{
+				TargetRow = Order[I].Row;
+			}
+			if (Order[I].Row != TargetRow)
+			{
+				break;
+			}
+			// going up a row of several lands on its first (the lowest index), going down on the first met
+			To = I;
+			if (Dir > 0)
+			{
+				break;
+			}
+		}
+	}
+	if (To == INDEX_NONE)
+	{
+		// past the page's first or last item: as before (Slate's own search)
+		return SCompoundWidget::OnNavigation(MyGeometry, InNavigationEvent);
+	}
+	ScrollToItem(Page, To, true);
+	return FNavigationReply::Explicit(Order[To].Widget.Pin());
+}
+
+bool SLyudGameMenu::FocusRow(const FString& RowId)
+{
+	const int32 Page = static_cast<int32>(Screen);
+	const TArray<FFocusItem>& Order = FocusOrder[Page];
+	// a few friendlier names: the current language's button, a section's first row
+	FString Wanted = RowId.ToLower();
+	if (Wanted == TEXT("language"))
+	{
+		Wanted = TEXT("language_") + LyudText::Language();
+	}
+	else if (Wanted == TEXT("comfort") || Wanted == TEXT("camera"))
+	{
+		// the comfort section starts with the view's motion where that row exists, else with the ship's sway
+		Wanted = TEXT("camera_motion");
+	}
+	else if (Wanted == TEXT("play") || Wanted == TEXT("gameplay"))
+	{
+		Wanted = TEXT("diary_speed");
+	}
+	else if (Wanted == TEXT("volume"))
+	{
+		Wanted = TEXT("volume_master");
+	}
+	const FName Id(*Wanted);
+	// a row nobody tagged is found by its label's words: ui.settings.<row> or ui.gfx.<row>
+	const FString SettingsWords = LyudText::Get(TEXT("ui.settings.") + Wanted).ToString();
+	const FString GfxWords = LyudText::Get(TEXT("ui.gfx.") + Wanted).ToString();
+	FString Known;
+	for (int32 I = 0; I < Order.Num(); ++I)
+	{
+		bool bMatch = Order[I].Id == Id;
+		if (Order[I].Id.IsNone())
+		{
+			const FString Words = Order[I].Label.ToString();
+			bMatch = !Words.IsEmpty() && (Words == SettingsWords || Words == GfxWords);
+			if (!bMatch)
+			{
+				continue;
+			}
+		}
+		if (bMatch && Order[I].Visible.Get() != EVisibility::Collapsed)
+		{
+			if (const TSharedPtr<SWidget> W = Order[I].Widget.Pin())
+			{
+				FSlateApplication::Get().SetAllUserFocus(W, EFocusCause::Navigation);
+				ScrollToItem(Page, I, false);
+				return true;
+			}
+		}
+		Known += TEXT(" ") + Order[I].Id.ToString();
+	}
+	if (Wanted == TEXT("camera_motion") && RowId.ToLower() != TEXT("camera_motion"))
+	{
+		// (a build without the view's motion row: the section's first row is the ship's sway)
+		return FocusRow(TEXT("ship_sway"));
+	}
+	UE_LOG(LogTemp, Warning, TEXT("lyud.Menu: no row '%s' on this page; rows:%s"), *RowId, *Known);
+	return false;
 }
 
 TSharedRef<SWidget> SLyudGameMenu::MakeButton(const FText& Label, TFunction<void()> OnClick, TAttribute<EVisibility> Visible)
@@ -398,6 +620,19 @@ TSharedRef<SWidget> SLyudGameMenu::MakePause()
 		+ SVerticalBox::Slot().AutoHeight()[MakeButton(LyudText::Get(TEXT("ui.menu.save")), [this] { Show(EScreen::Save); })]
 		+ SVerticalBox::Slot().AutoHeight()[MakeButton(LyudText::Get(TEXT("ui.menu.load")), [this] { Show(EScreen::Load); })]
 		+ SVerticalBox::Slot().AutoHeight()[MakeButton(LyudText::Get(TEXT("ui.menu.settings")), [this] { Show(EScreen::Settings); })]
+		// the keys card (H): the menu goes and the card comes up over the game (H takes it away)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeButton(LyudText::Get(TEXT("ui.menu.keys")), [O]
+			{
+				if (O.IsValid())
+				{
+					UWorld* MenuWorld = O->GetWorld();
+					O->Close();
+					APlantDevTool::ShowHelp(MenuWorld);
+				}
+			})
+		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeButton(LyudText::Get(TEXT("ui.menu.main_menu")), [this] { Show(EScreen::Main); })];
 }
 
@@ -411,18 +646,17 @@ namespace LyudSettingsPage
 		return Percent > 0 ? LyudText::Get(TEXT("ui.gfx.percent"), { FStringFormatArg(Percent) }) : LyudText::Get(TEXT("ui.gfx.off"));
 	}
 
-	/** A volume's slider, applied and stored as it moves; with focus, left and right step it by 5% (no "press A first"). */
+	/** A volume's slider for the mouse, applied and stored as it moves (keys and the pad step the row around it). */
 	TSharedRef<SWidget> VolumeSlider(TWeakObjectPtr<ULyudGameMenuSubsystem> Menu, LyudSettings::EVolume Which)
 	{
-		TSharedRef<SSlider> Slider = SNew(SSlider)
+		return SNew(SSlider)
+			// the row around it takes keyboard and gamepad focus and steps it (SLyudMenuCycler)
+			.IsFocusable(false)
 			.Value_Lambda([Which] { return LyudSettings::Volume(Which); })
 			.SliderBarColor(LyudUI::Dim)
 			.SliderHandleColor(LyudUI::Text)
 			.OnValueChanged_Lambda([Menu, Which](float V) { LyudSettings::SetVolume(Menu.IsValid() ? Menu->GetWorld() : nullptr, Which, V); })
 			.OnMouseCaptureEnd_Lambda([] { LyudSettings::FlushStored(); });
-		Slider->SetStepSize(0.05f);
-		Slider->SetRequiresControllerLock(false);
-		return Slider;
 	}
 }
 
@@ -432,10 +666,14 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 	using namespace LyudSettingsPage;
 	// the language: each named in itself, the current one lit
 	TSharedRef<SHorizontalBox> Langs = SNew(SHorizontalBox);
+	bool bFirstLang = true;
 	for (const TCHAR* Lang : { TEXT("ru"), TEXT("en"), TEXT("ja") })
 	{
 		const FString L = Lang;
 		const bool bOn = LyudText::Language() == L;
+		// the three buttons are one row: left / right between them, up / down past them
+		bJoinRow = !bFirstLang;
+		bFirstLang = false;
 		Langs->AddSlot().FillWidth(1.f).Padding(1.f, 0.f)
 		[
 			Focusable(SNew(SButton)
@@ -453,6 +691,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 				SNew(STextBlock).Text(LyudText::Get(TEXT("ui.settings.lang.") + L)).Font(LyudUI::Font(18, bOn ? "Bold" : "Regular")).ColorAndOpacity(bOn ? LyudMenuStyle::Text : LyudMenuStyle::Dim)
 			])
 		];
+		TagRow(*(TEXT("language_") + L));
 	}
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)
@@ -464,10 +703,20 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 	// the volumes: a slider each, applied and stored as it moves
 	TWeakObjectPtr<ULyudGameMenuSubsystem> O = Owner;
 	const TCHAR* VolumeNames[] = { TEXT("ui.settings.volume.master"), TEXT("ui.settings.volume.ambience"), TEXT("ui.settings.volume.music"), TEXT("ui.settings.volume.effects") };
+	const TCHAR* VolumeIds[] = { TEXT("volume_master"), TEXT("volume_ambience"), TEXT("volume_music"), TEXT("volume_effects") };
 	for (int32 I = 0; I < static_cast<int32>(LyudSettings::EVolume::Count); ++I)
 	{
 		const LyudSettings::EVolume Which = static_cast<LyudSettings::EVolume>(I);
-		Box->AddSlot().AutoHeight().Padding(0.f, 3.f)
+		// the whole row takes focus (ringed): left / right / the stick step it by 5%; the slider is for the mouse
+		TSharedRef<SLyudMenuCycler> VolumeRow = SNew(SLyudMenuCycler, [O, Which](int32 Dir)
+			{
+				const float Now = LyudSettings::Volume(Which);
+				const float Next = FMath::Clamp(FMath::RoundToFloat((Now + 0.05f * static_cast<float>(Dir)) * 20.f) / 20.f, 0.f, 1.f);
+				if (Next != Now)
+				{
+					LyudSettings::SetVolume(O.IsValid() ? O->GetWorld() : nullptr, Which, Next);
+				}
+			})
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(0.42f).VAlign(VAlign_Center)
@@ -476,7 +725,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			]
 			+ SHorizontalBox::Slot().FillWidth(0.46f).VAlign(VAlign_Center)
 			[
-				Focusable(LyudSettingsPage::VolumeSlider(O, Which))
+				LyudSettingsPage::VolumeSlider(O, Which)
 			]
 			+ SHorizontalBox::Slot().FillWidth(0.12f).VAlign(VAlign_Center)
 			[
@@ -488,6 +737,10 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 				})
 			]
 		];
+		TSharedRef<SWidget> VolumeFrame = SNew(SBox).Padding(0.f, 1.f)[VolumeRow];
+		AddFocusItem(VolumeRow, VolumeFrame, EVisibility::Visible);
+		TagRow(VolumeIds[I]);
+		Box->AddSlot().AutoHeight().Padding(0.f, 1.f)[VolumeFrame];
 	}
 
 	// the HUD on or off
@@ -502,6 +755,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::HudShown() ? TEXT("ui.settings.hud_on") : TEXT("ui.settings.hud_off")); })
 		])
 	];
+	TagRow(TEXT("hud"));
 	// the sun's glare, blinks and afterimages on or off (flashes)
 	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
 	[
@@ -514,26 +768,54 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::SunGlareOn() ? TEXT("ui.settings.sun_glare_on") : TEXT("ui.settings.sun_glare_off")); })
 		])
 	];
-#if PLATFORM_MAC
-	// flying as a bird: AirPods' head tilt banks the bird (the tracker is a small Mac app, FHeadTracker)
+	TagRow(TEXT("sun_glare"));
+	// the first-use hints (a key's hint once, when it first helps) on or off
 	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
 	[
 		Focusable(SNew(SButton)
 		.ButtonStyle(&LyudMenuStyle::Button())
 		.HAlign(HAlign_Center)
-		.OnClicked_Lambda([] { LyudSettings::SetHeadSteerOn(!LyudSettings::HeadSteerOn()); return FReply::Handled(); })
+		.OnClicked_Lambda([] { LyudSettings::SetHintsOn(!LyudSettings::HintsOn()); return FReply::Handled(); })
 		[
 			SNew(STextBlock).Font(LyudUI::Font(18)).ColorAndOpacity(LyudMenuStyle::Text)
-			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::HeadSteerOn() ? TEXT("ui.settings.head_steer_on") : TEXT("ui.settings.head_steer_off")); })
+			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::HintsOn() ? TEXT("ui.settings.hints_on") : TEXT("ui.settings.hints_off")); })
 		])
 	];
+	TagRow(TEXT("hints"));
+#if PLATFORM_MAC
+	// flying as a bird: AirPods' head tilt banks the bird (the tracker is a small Mac app, FHeadTracker). Only where the helper
+	// can start: a package has no tools/headtracker to build it from (docs/audits/packaging_1222_runtime.md R6)
+	if (FHeadTracker::HelperAvailable())
+	{
+		Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+		[
+			Focusable(SNew(SButton)
+			.ButtonStyle(&LyudMenuStyle::Button())
+			.HAlign(HAlign_Center)
+			.OnClicked_Lambda([] { LyudSettings::SetHeadSteerOn(!LyudSettings::HeadSteerOn()); return FReply::Handled(); })
+			[
+				SNew(STextBlock).Font(LyudUI::Font(18)).ColorAndOpacity(LyudMenuStyle::Text)
+				.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::HeadSteerOn() ? TEXT("ui.settings.head_steer_on") : TEXT("ui.settings.head_steer_off")); })
+			])
+		];
+		TagRow(TEXT("head_steer"));
+	}
 #endif
 
-	// comfort: the view's sway aboard the motor ship and its shake in the spacecraft cabin (motion sickness)
+	// comfort: the view's motion, its sway aboard the motor ship and its shake in the spacecraft cabin (motion sickness)
 	Box->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 4.f)
 	[
 		SNew(STextBlock).Text(LyudText::Get(TEXT("ui.settings.comfort"))).Font(LyudUI::Font(14)).ColorAndOpacity(LyudMenuStyle::Dim)
 	];
+	// the view's own motion on foot and everywhere else: steps, landings, rungs, the skates' sway (LyudMotion::CameraMotion)
+	Box->AddSlot().AutoHeight()
+	[
+		MakeCycler(LyudText::Get(TEXT("ui.settings.camera_motion")),
+			[] { return FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::CameraMotion) * 1000.f); },
+			[] { return LyudText::Get(FString::Printf(TEXT("ui.settings.camera_motion.%d"), FMath::Clamp(FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::CameraMotion) * 2.f), 0, 2))); },
+			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::CameraMotion, Dir); })
+	];
+	TagRow(TEXT("camera_motion"));
 	Box->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.settings.ship_sway")),
@@ -541,6 +823,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			[] { return ShareText(LyudSettings::Tune(LyudSettings::ETune::ShipSway)); },
 			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::ShipSway, Dir); })
 	];
+	TagRow(TEXT("ship_sway"));
 	Box->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.settings.cabin_shake")),
@@ -548,6 +831,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			[] { return ShareText(LyudSettings::Tune(LyudSettings::ETune::CabinShake)); },
 			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::CabinShake, Dir); })
 	];
+	TagRow(TEXT("cabin_shake"));
 
 	// play: the diary's pace, the bird's controls on screen, help at the dinghy's helm
 	Box->AddSlot().AutoHeight().Padding(0.f, 12.f, 0.f, 4.f)
@@ -561,6 +845,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			[] { return LyudText::Get(TEXT("ui.settings.speed_value"), { FStringFormatArg(FText::AsNumber(LyudSettings::Tune(LyudSettings::ETune::DiarySpeed)).ToString()) }); },
 			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::DiarySpeed, Dir); })
 	];
+	TagRow(TEXT("diary_speed"));
 	Box->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.settings.bird_hints")),
@@ -568,6 +853,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			[] { return LyudText::Get(TEXT("ui.settings.seconds_value"), { FStringFormatArg(FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::BirdHints))) }); },
 			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::BirdHints, Dir); })
 	];
+	TagRow(TEXT("bird_hints"));
 	Box->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.settings.sail_help")),
@@ -575,15 +861,24 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			[] { return LyudText::Get(FString::Printf(TEXT("ui.settings.sail_help.%d"), FMath::Clamp(FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::SailHelp)), 0, 2))); },
 			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::SailHelp, Dir); })
 	];
+	TagRow(TEXT("sail_help"));
 
-	// the page scrolls under its two buttons (the panel is at most 640 high)
+	// the page scrolls under its two buttons (the panel is at most 640 high); the keys and the pad walk its rows in order,
+	// each scrolled into sight (OnNavigation)
+	const int32 Page = static_cast<int32>(BuildingScreen);
+	ScrollEnd[Page] = FocusOrder[Page].Num();
+	PageScroll[Page] = SNew(SScrollBox) + SScrollBox::Slot()[Box];
+	const TSharedRef<SWidget> GraphicsButton = MakeButton(LyudText::Get(TEXT("ui.settings.graphics")), [this] { Show(EScreen::Graphics); });
+	TagRow(TEXT("graphics"));
+	const TSharedRef<SWidget> BackButton = MakeButton(LyudText::Get(TEXT("ui.menu.back")), [this] { Back(); });
+	TagRow(TEXT("back"));
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().FillHeight(1.f)
 		[
-			SNew(SScrollBox) + SScrollBox::Slot()[Box]
+			PageScroll[Page].ToSharedRef()
 		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeButton(LyudText::Get(TEXT("ui.settings.graphics")), [this] { Show(EScreen::Graphics); })]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeButton(LyudText::Get(TEXT("ui.menu.back")), [this] { Back(); })];
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[GraphicsButton]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[BackButton];
 }
 
 TSharedRef<SWidget> SLyudGameMenu::MakeCycler(const FText& Label, TFunction<int32()> State, TFunction<FText()> Value, TFunction<void(int32)> Step, TAttribute<EVisibility> Visible)
@@ -602,15 +897,17 @@ TSharedRef<SWidget> SLyudGameMenu::MakeCycler(const FText& Label, TFunction<int3
 				SNew(STextBlock).Text(LyudText::Get(Key)).Font(LyudUI::Font(15, "Bold")).ColorAndOpacity(LyudMenuStyle::Text)
 			];
 	};
+	// Japanese labels are long and its values short ("オフ", "5秒"); a label there wraps anywhere, so it gets more room
+	const float LabelShare = LyudText::Language() == TEXT("ja") ? 0.62f : 0.5f;
 	TSharedRef<SLyudMenuCycler> Row = SNew(SLyudMenuCycler, Step)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(0.5f).VAlign(VAlign_Center)
+			+ SHorizontalBox::Slot().FillWidth(LabelShare).VAlign(VAlign_Center)
 			[
 				SNew(STextBlock).Text(Label).Font(LyudUI::Font(15)).ColorAndOpacity(LyudMenuStyle::Text).AutoWrapText(true)
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ArrowButton(TEXT("ui.gfx.prev"), -1)]
-			+ SHorizontalBox::Slot().FillWidth(0.5f).VAlign(VAlign_Center).Padding(6.f, 0.f)
+			+ SHorizontalBox::Slot().FillWidth(1.f - LabelShare).VAlign(VAlign_Center).Padding(6.f, 0.f)
 			[
 				// (wraps too: some values are long in Russian and Japanese)
 				SNew(STextBlock).Font(LyudUI::Font(15)).ColorAndOpacity(LyudUI::Bright).Justification(ETextJustify::Center).AutoWrapText(true)
@@ -618,13 +915,15 @@ TSharedRef<SWidget> SLyudGameMenu::MakeCycler(const FText& Label, TFunction<int3
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ArrowButton(TEXT("ui.gfx.next"), 1)]
 		];
-	FocusOrder[static_cast<int32>(BuildingScreen)].Add({ Row, Visible });
-	return SNew(SBox)
+	TSharedRef<SWidget> Frame = SNew(SBox)
 		.Padding(0.f, 1.f)
 		.Visibility(Visible)
 		[
 			Row
 		];
+	AddFocusItem(Row, Frame, Visible);
+	FocusOrder[static_cast<int32>(BuildingScreen)].Last().Label = Label;
+	return Frame;
 }
 
 // named: unity builds merge the anonymous namespaces of neighbouring files
@@ -710,6 +1009,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 				}
 			})
 	];
+	TagRow(TEXT("preset"));
 
 	// the render resolution: Auto (by the level and the window) or a fixed share of the window
 	static const TArray<int32> Resolutions = { 0, 50, 58, 67, 75, 85, 100 };
@@ -730,6 +1030,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 				LyudGraphics::SetResolution(Resolutions[FMath::Clamp(I + Dir, 0, Resolutions.Num() - 1)]);
 			})
 	];
+	TagRow(TEXT("resolution"));
 
 	// the frame-rate limit
 	static const TArray<int32> Limits = { 30, 60, 90, 120, 0 };
@@ -749,10 +1050,12 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 				LyudGraphics::SetFrameLimit(Limits[FMath::Clamp(I + Dir, 0, Limits.Num() - 1)]);
 			})
 	];
+	TagRow(TEXT("fps"));
 	Rows->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.gfx.vsync")), [] { return LyudGraphics::VSync() ? 1 : 0; }, [] { return OnOff(LyudGraphics::VSync()); }, [](int32) { LyudGraphics::SetVSync(!LyudGraphics::VSync()); })
 	];
+	TagRow(TEXT("vsync"));
 	Rows->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.gfx.window")),
@@ -776,6 +1079,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 			},
 			LyudGraphics::CanSetWindowMode() ? EVisibility::Visible : EVisibility::Collapsed)
 	];
+	TagRow(TEXT("window"));
 	// the screen resolution (desktops but the Mac): a window's size, exclusive fullscreen's display mode, or what a
 	// borderless window's TSR upscales to; the screen's own (a window: three quarters of it) first
 	Rows->AddSlot().AutoHeight()
@@ -820,14 +1124,17 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 			},
 			LyudGraphics::CanSetWindowSize() ? EVisibility::Visible : EVisibility::Collapsed)
 	];
+	TagRow(TEXT("window_size"));
 	Rows->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.gfx.power")), [] { return LyudGraphics::PowerSaving() ? 1 : 0; }, [] { return OnOff(LyudGraphics::PowerSaving()); }, [](int32) { LyudGraphics::SetPowerSaving(!LyudGraphics::PowerSaving()); })
 	];
+	TagRow(TEXT("power"));
 	Rows->AddSlot().AutoHeight()
 	[
 		MakeCycler(LyudText::Get(TEXT("ui.gfx.motion_blur")), [] { return LyudGraphics::MotionBlur() ? 1 : 0; }, [] { return OnOff(LyudGraphics::MotionBlur()); }, [](int32) { LyudGraphics::SetMotionBlur(!LyudGraphics::MotionBlur()); })
 	];
+	TagRow(TEXT("motion_blur"));
 	// brightness: display gamma steps around the default, shown as -4 .. +4
 	Rows->AddSlot().AutoHeight()
 	[
@@ -840,6 +1147,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 			},
 			[](int32 Dir) { LyudGraphics::SetBrightness(FMath::Clamp(LyudGraphics::Brightness() + Dir, LyudGraphics::MinBrightness, LyudGraphics::MaxBrightness)); })
 	];
+	TagRow(TEXT("brightness"));
 	// the hero's field of view, horizontal degrees (nothing stored: the hero's own 90)
 	static const TArray<int32> Fovs = { 75, 80, 85, 90, 95, 100, 105, 110 };
 	Rows->AddSlot().AutoHeight()
@@ -854,6 +1162,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 				LyudGraphics::SetFieldOfView(Fovs[FMath::Clamp(I + Dir, 0, Fovs.Num() - 1)]);
 			})
 	];
+	TagRow(TEXT("fov"));
 
 	// each group on its own
 	Rows->AddSlot().AutoHeight().Padding(0.f, 12.f, 0.f, 4.f)
@@ -870,6 +1179,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 				[G] { return LevelName(LyudGraphics::GroupLevel(G)); },
 				[G](int32 Dir) { LyudGraphics::SetGroupLevel(G, FMath::Clamp(LyudGraphics::GroupLevel(G) + Dir, 0, LyudGraphics::NumLevels - 1)); })
 		];
+		TagRow(*(FString(TEXT("group_")) + LyudGraphics::GroupName(G)));
 	}
 
 	// a level change that waits for the next start (the forests' seeds per species, Plants)
@@ -911,6 +1221,12 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 		.Text(LyudText::Get(TEXT("ui.gfx.machine"), { FStringFormatArg(LyudGraphics::MachineGpu()), FStringFormatArg(LyudGraphics::MachineMemoryGB()) }))
 	];
 
+	// rows walked in order and scrolled into sight, as on Settings
+	const int32 Page = static_cast<int32>(BuildingScreen);
+	ScrollEnd[Page] = FocusOrder[Page].Num();
+	PageScroll[Page] = SNew(SScrollBox) + SScrollBox::Slot()[Rows];
+	const TSharedRef<SWidget> BackButton = MakeButton(LyudText::Get(TEXT("ui.menu.back")), [this] { Back(); });
+	TagRow(TEXT("back"));
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
 		[
@@ -918,9 +1234,9 @@ TSharedRef<SWidget> SLyudGameMenu::MakeGraphics()
 		]
 		+ SVerticalBox::Slot().FillHeight(1.f)
 		[
-			SNew(SScrollBox) + SScrollBox::Slot()[Rows]
+			PageScroll[Page].ToSharedRef()
 		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeButton(LyudText::Get(TEXT("ui.menu.back")), [this] { Back(); })];
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[BackButton];
 }
 
 TSharedRef<SWidget> SLyudGameMenu::MakeSave()
@@ -1125,6 +1441,16 @@ void SLyudGameMenu::FocusPage()
 	if (TSharedPtr<SWidget> Target = GetFocusTarget())
 	{
 		FSlateApplication::Get().SetAllUserFocus(Target, EFocusCause::Navigation);
+		// back from Graphics to a row scrolled away, or the page's first: in sight
+		const int32 Page = static_cast<int32>(Screen);
+		for (int32 I = 0; I < ScrollEnd[Page]; ++I)
+		{
+			if (FocusOrder[Page][I].Widget.Pin() == Target)
+			{
+				ScrollToItem(Page, I, false);
+				break;
+			}
+		}
 	}
 }
 

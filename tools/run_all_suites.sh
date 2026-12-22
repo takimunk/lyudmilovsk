@@ -238,6 +238,7 @@ suite telescopesim.test           - bash tools/telescopesim/run.sh test
 suite transportsim.test           - bash tools/transportsim/run.sh test
 suite transportsim.town           - bash tools/transportsim/run.sh town
 suite transportsim.board          - bash tools/transportsim/run.sh board
+suite hallwalk.test               - bash tools/hallwalk/run.sh test
 suite togethersim.data            - bash tools/togethersim/run.sh data
 suite togethersim.week            slow bash tools/togethersim/run.sh brief
 suite yardsim.rules               - bash tools/yardsim/run.sh rules
@@ -325,6 +326,7 @@ suite check_stairs            - python3 tools/check_stairs.py
 suite check_harbour           - python3 tools/city/check_harbour.py
 # the open fires' light and flames on the sky's exposure scale (Public/World/LyudFireLight.h)
 suite check_fire_light        - python3 tools/check_fire_light.py
+suite check_packaging         - python3 tools/check_packaging.py
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo

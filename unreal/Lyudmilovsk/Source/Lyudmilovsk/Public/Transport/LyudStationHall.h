@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Templates/PimplPtr.h"
 #include "LyudStationHall.generated.h"
 
 class ALyudCableway;
@@ -13,6 +14,7 @@ class FJsonObject;
 class SLyudFlapBoard;
 enum class EPersonPose : uint8;
 namespace LyudTransport { struct FHallMood; }
+namespace LyudHallWalk { class FNav; }
 
 /**
  * A cable-car station's hall, v3 (docs/transport.md "Halls v3"; Dima 2026-11-20: the halls were crude, dark and empty, a cafe
@@ -36,7 +38,11 @@ namespace LyudTransport { struct FHallMood; }
  * regular's usual is E at the barista; a punch on the attendant's desk stamps the travel card; at Aton the attendant gives
  * the card, a split-flap board over the desk shows the next cabins (SLyudFlapBoard, a clack when its rows turn) and the lost
  * and found shelf stands by the desk. At dusk the lamps are seen from across the forecourt.
- * Console: Transport.Hall [station] (report), lyud.Transport.HallPeople 0/1.
+ * The walkers (stepping up the line, off to a table with the cup) go round the stairwell, the furniture and the people
+ * (Private/Transport/HallWalk.h: a route on the hall's floor, then every frame kept MinSep from everyone; tools/hallwalk;
+ * docs/audits/people-spacing/station_hall.md).
+ * Console: Transport.Hall [station] (report), lyud.Transport.HallPeople 0/1, lyud.Transport.HallWalk 0/1 (0: the old
+ * straight walks), lyud.Transport.HallWalkDebug 0/1 (the routes drawn).
  */
 UCLASS(NotPlaceable, Transient)
 class LYUDMILOVSK_API ALyudStationHall : public AActor
@@ -95,10 +101,14 @@ private:
 		double GoneSince = -1.0;            // their run left the hall at (the body goes once unseen)
 		int32 Age = 35;
 		float NextRoutine = 0.f;            // staff: the hall's clock of their next small change (docs/transport.md "Hall moods")
-		// stepping up in the line, or off to a table with the cup (walking from WalkFrom to At)
+		// stepping up in the line, or off to a table with the cup (walking from WalkFrom to At: by the hall's walker, Walk,
+		// or without its floor in a straight line, WalkT)
 		bool bWalking = false;
 		FVector WalkFrom = FVector::ZeroVector;
 		float WalkT = 0.f;
+		int32 Walk = -1;                    // their walker in Nav's pool, -1 none
+		int32 WalkBody = -1;                // (this frame: their index in the walkers' list of bodies)
+		float StuckLeft = 0.f;              // s till another place is looked for when held up for good
 		uint8 WalkPose = 0;                 // the pose once there
 		float SitLeft = 0.f;                // arrived at a seat: the sit-down clip still playing (s)
 		double FrontSince = -1.0;           // at the counter since (the barista serves them in a minute or so)
@@ -216,7 +226,17 @@ private:
 	bool HeroHolds(const FVector& At) const;
 	void LineState(TArray<int32>& Out) const;
 	void StepLine(const FVector& Cam, const FVector& Look);
-	void TickWalks(float DeltaTime);
+	void TickWalks(float DeltaTime, const FVector& Cam, const FVector& Look);
+	/** The hall's floor for the walkers (HallWalk.h), built in Setup from halls.json and vestibules.json; null without. */
+	TPimplPtr<LyudHallWalk::FNav> Nav;
+	/** The walkers' list of bodies: everyone in the hall (the seated ones' knees, the hero) in the hall's frame. */
+	void FillWalkBodies();
+	/** Can P get to slot K now (a route round the furniture and the people)? True without the hall's floor. */
+	bool CanWalkTo(const FPerson& P, int32 K);
+	/** Is a walker within R (cm) of At (a place not to make somebody appear on)? */
+	bool WalkerNear(const FVector& At, float R) const;
+	/** Where a walk to slot K ends: a seat's sit-down point in front of it (Scale: the body's). */
+	FVector WalkEnd(int32 K, float Scale) const;
 	void TickFront(float DeltaTime, const FVector& Cam, const FVector& Look);
 	void ShowShelf();
 	void StartWalk(FPerson& P, const FVector& To, float Yaw, uint8 Pose);

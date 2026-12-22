@@ -9,6 +9,7 @@
 class ALyudDiner;
 class ALyudDoorBase;
 class UMaterialInstanceDynamic;
+class UAudioComponent;
 class UPointLightComponent;
 class USceneComponent;
 class UStaticMesh;
@@ -60,6 +61,8 @@ public:
 	void SetReady(bool bIn) { bReady = bIn; }
 	/** The fill shows (coffee being poured): 0..1 of the vessel. */
 	void SetPoured(float Share);
+	/** Set down on the counter by the waitress: from a few centimetres over its place onto it, the china heard as it lands. */
+	void SetDown();
 	/** The roubles the hero paid for it (-1: not known, the item's usual price is given back for it untouched on a save). */
 	int32 PaidRoubles = -1;
 	/** The hero's own fish the cook fried for it (none: not a fried fish) and its grams: a save gives the fish back with the fee. */
@@ -99,6 +102,8 @@ private:
 	/** Seconds it has stood unfinished with the hero far from it (cleared away after a while, as an empty one is). */
 	float LeftAloneFor = 0.f;
 	float FoodZ = 0.f;
+	/** Seconds into SetDown's settle (below 0: standing). */
+	float SettleT = -1.f;
 
 	void ShowPrompt(bool bOn);
 	void OnMealEnd(float InLeft);
@@ -214,6 +219,7 @@ private:
 	/** The view turning to the counter or the table as he sits (SitHero starts it, TickSeats runs it). */
 	FLyudLookEase SeatLook;
 	float SeatPollIn = 0.f;
+	/** Above 0 right after he sat down: the "stand up" line is put up whoever holds the slot (afterwards only into a free one). */
 	float StandPromptFor = 0.f;
 	int32 SeatLooked = -1;
 	FString SeatPromptLanguage;         // the language the "sit" line was written in
@@ -221,6 +227,9 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<USceneComponent> SeatPromptKey;
 	TArray<FString> Staff;
+	/** A dish set down for him (a word from the waitress on shift, not for every plate of a tray; the world's seconds). */
+	void Served(ALyudDinerDish* Dish);
+	float LastServeWord = -100.f;
 	TArray<FVector> InsideBox;          // x0 x1 / y0 y1 / z0 z1 (local metres): the car, then the kitchen
 	FVector CoffeeTap, CoffeeCup, CoffeeMugs, CoffeeStand;
 	TArray<TWeakObjectPtr<ALyudDoorBase>> Doors;
@@ -244,6 +253,18 @@ private:
 	FString SignLanguage;
 	bool bCoffeePrompt = false;
 	FString CoffeePromptLanguage;       // the language the coffee line was written in
+
+	/** The car's sound (docs/audits/sound_places_1222.md "Indoors"): the room's murmur and the grill while open, the pie
+	 *  case's compressor always, near the car; cups and plates now and then while the hero is in. Once a second. */
+	void UpdateSound();
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> RoomLoop;
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> GrillLoop;
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> CaseLoop;
+	UPROPERTY(Transient) TArray<TObjectPtr<USceneComponent>> SoundSpots;
+	int8 SoundInside = -1;
+	float RoomDrift = 1.f;
+	float RoomDriftIn = 0.f;
+	float ShotIn = 4.f;
 
 	EPour Pour = EPour::None;
 	float PourT = 0.f;

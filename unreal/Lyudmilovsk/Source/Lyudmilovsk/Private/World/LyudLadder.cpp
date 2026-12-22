@@ -669,6 +669,12 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 	{
 		Best = nullptr;
 	}
+	// nor while he is held still (a reach of the hand: a bottle at the lips, a thing being picked up; a screen; a cutscene):
+	// E mid-drink put him on the rungs with the bottle riding on one, and the climb's line covered the drink's
+	if (PC->IsMoveInputIgnored())
+	{
+		Best = nullptr;
+	}
 	// a door in view takes E: the ladder steps aside (its prompt and its grab)
 	if (Best)
 	{

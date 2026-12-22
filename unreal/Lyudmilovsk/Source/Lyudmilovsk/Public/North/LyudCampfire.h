@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "North/LyudNorth.h"
 #include "World/LyudFireLight.h"
+#include "LyudSave.h"
 #include "LyudCampfire.generated.h"
 
 class AHeroCharacter;
@@ -20,7 +21,7 @@ class UStaticMeshComponent;
  * choice holds until the schedule itself changes. Sleeps with the rest of the North when the player is far.
  */
 UCLASS()
-class LYUDMILOVSK_API ALyudCampfire : public ALyudNorthThing
+class LYUDMILOVSK_API ALyudCampfire : public ALyudNorthThing, public ILyudSaveable
 {
 	GENERATED_BODY()
 
@@ -45,6 +46,10 @@ public:
 	virtual void SetAwake(bool bInAwake, bool bInNear) override;
 	virtual void Tick(float DeltaTime) override;
 
+	/** The hero's choice and the schedule it was made under are saved: a fire he lit before dusk (or put out at night) comes
+	 *  back as he left it, not as the schedule has it. Snapped on load (no catching, no dying down). */
+	virtual void OnGameLoaded_Implementation() override;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -64,8 +69,14 @@ private:
 	void ShowFire(bool bOn);
 	void SetPrompt(bool bOn);
 	/** E lit it or put it out: he crouches to it and his hand goes out over the logs for a moment (TickTend). */
-	void StartTend(AHeroCharacter* Hero);
+	bool StartTend(AHeroCharacter* Hero);
 	void TickTend(float DeltaTime);
+	/** What lighting it or putting it out sounds and looks like at once (the strike; the logs knocked apart, the hiss and
+	 *  the smothered embers' smoke): at the press, or when the tending hand reaches the logs (bTendSound). */
+	void ToggleHeard(bool bLitNow, float BurnWas);
+	bool bTendSound = false;
+	bool bTendSoundLit = false;
+	float TendSoundBurn = 0.f;
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Flames;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> EmberParts;
@@ -81,14 +92,17 @@ private:
 	float Clock = 0.f;
 	float ScheduleTimer = 0.f;
 	float SmokeDebt = 0.f;
+	/** Seconds left of the white-grey gush off the embers the hero has just put out (raked apart and smothered). */
+	float Smother = 0.f;
+	float SmotherDebt = 0.f;
 	/** The exposure the embers' glow was last set for (it is set again only when that moves). */
 	float EmberOpenEV = 0.f;
 	uint32 Rng = 77u;
 	int32 Forced = -1;
 	bool bLit = false;
-	bool bScheduled = false;
-	bool bHeroChose = false;
-	bool bHeroLit = false;
+	UPROPERTY(SaveGame) bool bScheduled = false;
+	UPROPERTY(SaveGame) bool bHeroChose = false;
+	UPROPERTY(SaveGame) bool bHeroLit = false;
 	bool bPrompt = false;
 	bool bPromptLit = false;
 	/** The language the prompt's words were put up in (a language switch rewrites them). */

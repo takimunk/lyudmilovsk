@@ -33,6 +33,7 @@
 #include "People/LyudBodyAnim.h"
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
+#include "Photo/LyudPhoto.h"
 #include "Sea/LyudSea.h"
 #include "Sea/LyudSwim.h"
 #include "Transport/LyudTransport.h"
@@ -583,8 +584,24 @@ namespace
 		return P;
 	}
 
-	/** The reel held up in front of the chest, the handle in the fist, the drum over it; the hand follows the look up a little. */
-	FHeroHoldPose ReelPose()
+	/**
+	 * Where the reel's handle (or a stunt kite's handle bar) lies in the fist, in the palm's frame (X the fingers, Z out of the
+	 * palm, Y = Z x X the thumb's side; origin on the bone line, the skin 1.7 cm out): across the palm along Y, its axis the
+	 * skin plus its radius out. The reel (SM_KiteReel: its drum at the origin, r 5.6, the 1.2 cm handle down its -Z) sat with
+	 * its drum on the palm's middle, the hand inside the drum, the handle out past the little finger, its axis 1.2 cm in the
+	 * palm; the stunt handle (SM_KiteHandle: a 1.3 cm bar about its middle) only sank into the palm.
+	 */
+	constexpr float ReelHandleR = 1.2f;
+	constexpr float StuntHandleR = 1.3f;
+	constexpr float KitePalmSkin = 1.7f;
+	/** The reel's drum just past the index finger's side of the fist (that knuckle is ~3 cm off the palm's middle). */
+	constexpr float ReelDrumY = 3.4f;
+	/** The palm's middle across, between its thumb and little finger edges (+3.2 .. -4.6). */
+	constexpr float FistMidY = -0.7f;
+
+	/** The reel held up in front of the chest, the handle in the fist, the drum over it; the hand follows the look up a little.
+	 *  The fingers close on the handle where ReelInPalm puts it (bHandle: a stunt kite's bar). */
+	FHeroHoldPose ReelPose(bool bHandle)
 	{
 		FHeroHoldPose P;
 		P.Pos = FVector(42.f, 14.f, -38.f);
@@ -594,18 +611,30 @@ namespace
 		P.Curl = 1.f;
 		P.PitchFollow = 0.35f;
 		P.BlendTime = 0.5f;
-		FReachPrim Handle;
-		Handle.Kind = FReachPrim::EKind::Box;
-		Handle.Xf = FTransform(FVector(1.f, 0.f, 1.6f));
-		Handle.Extent = FVector(4.5f, 1.2f, 1.2f);
-		P.Shape.Prims.Add(Handle);
+		if (bHandle)
+		{
+			P.Shape.AddCapsule(FVector(1.f, FistMidY, KitePalmSkin + StuntHandleR), FVector::YAxisVector, 5.5f - StuntHandleR, StuntHandleR);
+		}
+		else
+		{
+			// the handle runs from the drum (ReelDrumY) 9 cm down to past the little finger
+			P.Shape.AddCapsule(FVector(1.f, ReelDrumY - 4.5f, KitePalmSkin + ReelHandleR), FVector::YAxisVector, 4.5f - ReelHandleR, ReelHandleR);
+			// and the drum's face beside the index finger, which the thumb comes to rest against (a box inside its 5.6 cm disc)
+			FReachPrim Drum;
+			Drum.Kind = FReachPrim::EKind::Box;
+			Drum.Xf = FTransform(FVector(1.f, ReelDrumY + 1.9f, KitePalmSkin + ReelHandleR));
+			Drum.Extent = FVector(4.6f, 1.9f, 4.6f);
+			P.Shape.Prims.Add(Drum);
+		}
 		return P;
 	}
 
-	/** The reel in the palm: the handle across the fist (along the fingers' curl), the drum up out of the thumb side. */
-	FTransform ReelInPalm()
+	/** The reel in the palm: the handle across the fist (along the fingers' curl), the drum up out of the thumb side (the
+	 *  roll takes the reel's Z to the palm's +Y); bHandle: a stunt kite's handle bar, its middle in the palm's. */
+	FTransform ReelInPalm(bool bHandle)
 	{
-		return FTransform(FRotator(0.f, 0.f, 90.f), FVector(1.f, 0.f, 1.8f));
+		return bHandle ? FTransform(FRotator(0.f, 0.f, 90.f), FVector(1.f, FistMidY, KitePalmSkin + StuntHandleR))
+			: FTransform(FRotator(0.f, 0.f, 90.f), FVector(1.f, ReelDrumY, KitePalmSkin + ReelHandleR));
 	}
 
 	FBirdPerches& Crowns()
@@ -864,7 +893,7 @@ void ALyudKite::TurnReel(float Metres)
 	}
 	// a 7 cm drum: a metre of line is ~4.5 turns
 	ReelAngle = FMath::Fmod(ReelAngle + Metres * 1640.f, 360.f);
-	Reel->SetRelativeRotation(ReelInPalm().GetRotation() * FQuat(FVector::UpVector, FMath::DegreesToRadians(ReelAngle)));
+	Reel->SetRelativeRotation(ReelInPalm(false).GetRotation() * FQuat(FVector::UpVector, FMath::DegreesToRadians(ReelAngle)));
 }
 
 // ------------------------------------------------------------------ ULyudKiteFlying
@@ -1296,6 +1325,16 @@ void ULyudKiteFlying::Say(const TCHAR* Key, float Seconds)
 	SayLeft = Seconds;
 }
 
+void ULyudKiteFlying::SayWith(const TCHAR* Key, const TArray<FStringFormatArg>& Args, float Seconds)
+{
+	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(GetWorld()))
+	{
+		UI->SetPrompt(this, LyudText::Get(Key, Args));
+	}
+	LastPrompt.Reset();
+	SayLeft = Seconds;
+}
+
 void ULyudKiteFlying::ShowPrompt(const FText& Text)
 {
 	const FString& S = Text.ToString();
@@ -1436,6 +1475,8 @@ void ULyudKiteFlying::TakeOut(FName Item)
 	bStampCalm = false;
 	bStampDragon = false;
 	bFlewSinceWound = false;
+	FlightUpS = 0.f;
+	FlightTopM = 0.f;
 	// the keys and the air at the next look
 	SayLeft = 0.f;
 	PromptIn = 0.f;
@@ -1560,10 +1601,11 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	if (Reach && !Reach->HasOverrideHold())
 	{
 		// made once: the pose holds an array, and this runs every frame the kite is out
-		static const FHeroHoldPose ReelHold = ReelPose();
+		static const FHeroHoldPose ReelHold = ReelPose(false);
+		static const FHeroHoldPose HandleHold = ReelPose(true);
 		// a stunt kite's other handle is in the left hand: those fingers close on it too
-		static const FHeroHoldPose ReelHoldBoth = [] { FHeroHoldPose P = ReelPose(); P.LeftFist = 1.f; return P; }();
-		Reach->SetHold(bStunt && K->GetLeftHandle() ? ReelHoldBoth : ReelHold, this, EHeroHoldPriority::Carry);
+		static const FHeroHoldPose HandleHoldBoth = [] { FHeroHoldPose P = ReelPose(true); P.LeftFist = 1.f; return P; }();
+		Reach->SetHold(!bStunt ? ReelHold : K->GetLeftHandle() ? HandleHoldBoth : HandleHold, this, EHeroHoldPriority::Carry);
 	}
 	HoldTime += DeltaTime;
 	// the hand taken by another pose meanwhile (the diary held up, a drink from the pocket): the reel and the other handle come
@@ -1599,7 +1641,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 			K->AttachToComponent(H->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
 			if (UStaticMeshComponent* R = K->GetReel())
 			{
-				R->SetRelativeTransform(ReelInPalm());
+				R->SetRelativeTransform(ReelInPalm(bStunt));
 				R->SetVisibility(true);
 			}
 			// a stunt kite's other handle in the left fist, wherever that arm is
@@ -1608,7 +1650,7 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 				FTransform LeftPalm;
 				if (KiteHandPalm(H->GetMesh(), LeftHand(), Reach->HoldNormal(), Reach->HoldFinger(), LeftPalm))
 				{
-					L->SetWorldTransform(ReelInPalm() * LeftPalm);
+					L->SetWorldTransform(ReelInPalm(true) * LeftPalm);
 					L->AttachToComponent(H->GetMesh(), FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_l"));
 					L->SetVisibility(true);
 				}
@@ -1657,8 +1699,11 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 
 	// the buttons (only once they were let go after a screen; nothing while a screen is up: the kite flies on as it was)
 	const bool bInput = !bBusy && !PC->IsMoveInputIgnored() && bAttached;
-	bool bL = bInput && PC->IsInputKeyDown(EKeys::LeftMouseButton);
-	bool bR = bInput && PC->IsInputKeyDown(EKeys::RightMouseButton);
+	// (with the film camera at the eye the left button is its shutter and the wheel its focus ring: the lines are left as they
+	// are meanwhile, as the rod's are; one click took a picture and pulled a line)
+	const bool bMouse = bInput && !ULyudPhoto::IsUp(World);
+	bool bL = bMouse && PC->IsInputKeyDown(EKeys::LeftMouseButton);
+	bool bR = bMouse && PC->IsInputKeyDown(EKeys::RightMouseButton);
 	if (bWaitUp)
 	{
 		bWaitUp = bL || bR;
@@ -1669,8 +1714,8 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 		bL = ForcedReel < 0;
 		bR = ForcedReel > 0;
 	}
-	if (bInput && !bStunt && PC->WasInputKeyJustPressed(EKeys::MouseScrollUp)) WheelReel += 1.f;
-	if (bInput && !bStunt && PC->WasInputKeyJustPressed(EKeys::MouseScrollDown)) WheelReel -= 1.f;
+	if (bMouse && !bStunt && PC->WasInputKeyJustPressed(EKeys::MouseScrollUp)) WheelReel += 1.f;
+	if (bMouse && !bStunt && PC->WasInputKeyJustPressed(EKeys::MouseScrollDown)) WheelReel -= 1.f;
 	if (bInput && PC->WasInputKeyJustPressed(EKeys::Q))
 	{
 		if (Sim.State == LyudKite::EState::Wound)
@@ -1713,11 +1758,11 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 		LaunchQueued = 0;
 		if (bInput && !bWaitUp)
 		{
-			if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+			if (bMouse && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
 			{
 				Mode = 1;
 			}
-			else if (PC->WasInputKeyJustPressed(EKeys::RightMouseButton))
+			else if (bMouse && PC->WasInputKeyJustPressed(EKeys::RightMouseButton))
 			{
 				Mode = 2;
 			}
@@ -1933,6 +1978,16 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 			KiteSound->PlayEffect(FName(SoundPool), SoundAt, SoundVolume);
 		}
 	}
+	if (Now == LyudKite::EState::Snagged || Now == LyudKite::EState::Broken)
+	{
+		// a kite of his lost is watched: somebody out with the kites (or watching them) within 15 m points up at the one
+		// caught in the tree, or shades their eyes after the one gone with the wind (they flew on as if nothing happened)
+		const int32 Watcher = FindHelper(HeroAt, 1500.f);
+		if (UPeopleLifeSubsystem* LostPeople = Watcher >= 0 ? UPeopleLifeSubsystem::Get(this) : nullptr)
+		{
+			LostPeople->ReactManner(Watcher, Now == LyudKite::EState::Snagged ? TEXT("point") : TEXT("shade_eyes"), 2.5f);
+		}
+	}
 	if (Now == LyudKite::EState::Snagged)
 	{
 		Lose(TEXT("ui.kite.snagged"));
@@ -1955,6 +2010,22 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 		// diamond, which never does a stunt kite's landing trick)
 		bFlewSinceWound = false;
 		Event(TEXT("landed"));
+		// home on the reel: the drum's catch clicks shut, and a word on how the flight went
+		if (ULyudSoundscapeSubsystem* HomeSound = ULyudSoundscapeSubsystem::Get(this))
+		{
+			HomeSound->PlayEffect(TEXT("sail_cleat_snap"), Hero.Hand, 0.4f);
+		}
+		const int32 Minutes = FMath::FloorToInt(FlightUpS / 60.f);
+		if (Minutes >= 1 && FlightTopM >= 5.f)
+		{
+			SayWith(TEXT("ui.kite.home"), { FStringFormatArg(Minutes), FStringFormatArg(FMath::RoundToInt(FlightTopM)) }, 4.f);
+		}
+		else
+		{
+			Say(TEXT("ui.kite.home_short"), 3.f);
+		}
+		FlightUpS = 0.f;
+		FlightTopM = 0.f;
 	}
 	if (Was == LyudKite::EState::Held && Now != LyudKite::EState::Held)
 	{
@@ -2021,6 +2092,8 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	if (LyudKite::IsUp(Sim))
 	{
 		UpFor += DeltaTime;
+		FlightUpS = FMath::Max(FlightUpS, UpFor);
+		FlightTopM = FMath::Max(FlightTopM, (float)(Sim.Pos.Z - Hero.Hand.Z * 0.01));
 		if (UpFor > 5.f)
 		{
 			bFlewSinceWound = true;

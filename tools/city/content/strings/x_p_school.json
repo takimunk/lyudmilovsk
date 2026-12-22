@@ -575,9 +575,9 @@
   "ja": "音楽会のポスターを読む"
  },
  "quest.school_concert.piano.log": {
-  "ru": "Загляну в музыкальный класс и попробую пианино.",
-  "en": "I'll go to the music room and try the piano.",
-  "ja": "音楽室に行って、ピアノを弾いてみよう。"
+  "ru": "Пианиста не хватает — значит, загляну в музыкальный класс и попробую пианино. Хотя бы проверю, помнят ли пальцы.",
+  "en": "They're short of a pianist, so I'll look into the music room and try the piano. At least I'll find out whether my fingers remember.",
+  "ja": "ピアニストが足りないなら、音楽室に行ってピアノを弾いてみよう。指が覚えているか、たしかめるだけでも。"
  },
  "quest.school_concert.keys.obj": {
   "ru": "Поиграть на пианино в музыкальном классе",

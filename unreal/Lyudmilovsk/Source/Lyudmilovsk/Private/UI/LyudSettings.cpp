@@ -49,6 +49,7 @@ namespace LyudSettingsTune
 		{ TEXT("lyud.Diary.Speed"), TEXT("DiarySpeed"), 1.f },
 		{ TEXT("lyud.Bird.HintSeconds"), TEXT("BirdHints"), 12.f },
 		{ TEXT("lyud.Sail.Easy"), TEXT("SailHelp"), 1.f },
+		{ TEXT("lyud.Camera.Motion"), TEXT("CameraMotion"), 1.f },
 	};
 	static_assert(static_cast<int32>(UE_ARRAY_COUNT(TuneVars)) == static_cast<int32>(LyudSettings::ETune::Count), "one TuneVars entry per ETune");
 
@@ -88,6 +89,10 @@ namespace LyudSettings
 		if (GConfig->GetString(SettingsSection, TEXT("SunGlare"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
 		{
 			SettingsSetCVar(TEXT("lyud.Sun.Glare"), Value);
+		}
+		if (GConfig->GetString(SettingsSection, TEXT("Hints"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
+		{
+			SettingsSetCVar(TEXT("lyud.Hints"), Value);
 		}
 		if (GConfig->GetString(SettingsSection, TEXT("HeadSteer"), Value, GGameUserSettingsIni) && !Value.IsEmpty())
 		{
@@ -133,6 +138,18 @@ namespace LyudSettings
 		SettingsStore(TEXT("SunGlare"), bOn ? TEXT("1") : TEXT("0"));
 	}
 
+	bool HintsOn()
+	{
+		const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Hints"));
+		return !V || V->GetInt() != 0;
+	}
+
+	void SetHintsOn(bool bOn)
+	{
+		SettingsSetCVar(TEXT("lyud.Hints"), bOn ? TEXT("1") : TEXT("0"));
+		SettingsStore(TEXT("Hints"), bOn ? TEXT("1") : TEXT("0"));
+	}
+
 	bool HeadSteerOn()
 	{
 		const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Bird.HeadSteer"));
@@ -162,7 +179,7 @@ namespace LyudSettings
 
 	const TArray<float>& TuneSteps(ETune Which)
 	{
-		// ShipSway, CabinShake, DiarySpeed, BirdHints, SailHelp
+		// ShipSway, CabinShake, DiarySpeed, BirdHints, SailHelp, CameraMotion
 		static const TArray<float> TuneStepLists[] =
 		{
 			{ 0.f, 0.25f, 0.5f, 0.75f, 1.f },
@@ -170,6 +187,7 @@ namespace LyudSettings
 			{ 0.75f, 1.f, 1.5f, 2.f, 3.f },
 			{ 4.f, 8.f, 12.f, 30.f, 60.f },
 			{ 0.f, 1.f, 2.f },
+			{ 0.f, 0.5f, 1.f },
 		};
 		static_assert(static_cast<int32>(UE_ARRAY_COUNT(TuneStepLists)) == static_cast<int32>(ETune::Count), "one step list per ETune");
 		return TuneStepLists[FMath::Clamp(static_cast<int32>(Which), 0, static_cast<int32>(ETune::Count) - 1)];

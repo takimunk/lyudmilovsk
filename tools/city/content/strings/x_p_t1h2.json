@@ -116,7 +116,7 @@
   "ja": "「雨の日もピロティの下は乾いています。ベンチは使ったら拭いてください」"
  },
  "city.t1h2.post.1": {
-  "ru": "В ящиках шуршит: квитанции, газета, чьё-то письмо с заграничной маркой. Ящик «0-01 В. Холм» вычищен до блеска и пуст. Под ящиками на полу лежит открытка с маяком, без подписи. Я сунул её в карман: может, ей есть куда идти.",
+  "ru": "В ящиках шуршит: квитанции, газета, чьё-то письмо с заграничной маркой. Ящик «0-01 В. Хольм» вычищен до блеска и пуст. Под ящиками на полу лежит открытка с маяком, без подписи. Я сунул её в карман: может, ей есть куда идти.",
   "en": "The boxes rustle: bills, a newspaper, somebody's letter with a foreign stamp. Box \"0-01 V. Holm\" is polished clean and empty. On the floor under the boxes lies a postcard with a lighthouse, unsigned. I put it in my pocket: maybe it has somewhere to go.",
   "ja": "郵便受けがかさかさ鳴る。請求書、新聞、外国の切手の手紙。「0-01 V・ホルム」の箱は磨かれていて、空っぽだ。箱の下の床に、署名のない灯台の絵はがきが落ちていた。ポケットに入れた。どこか行き先があるのかもしれない。"
  },
@@ -496,7 +496,7 @@
   "ja": "棚に木製の受信機。緑の目は消えている。つまみを回すと、静けさと小さなぱちぱちという音。何かを思い出しているみたいだ。"
  },
  "city.t1h2.radio.2": {
-  "ru": "После холла я повернул ручку и здесь: тишина. Но на шкале карандашом свежие деления: Холм отмечает, где ловило раньше.",
+  "ru": "После холла я повернул ручку и здесь: тишина. Но на шкале карандашом свежие деления: Хольм отмечает, где ловило раньше.",
   "en": "After the hall I turned the knob here too: silence. But there are fresh pencil marks on the dial: Holm is marking where it used to pick things up.",
   "ja": "ホールのあと、ここでもつまみを回した。静かなままだ。でも目盛りに鉛筆の新しい印がある。ホルムは、前に入った場所を記しているのだ。"
  },
@@ -566,12 +566,12 @@
   "ja": "ピロティの郵便受けをのぞく"
  },
  "quest.t1h2_card.cards.log": {
-  "ru": "У меня в кармане открытка с маяком. Холм хранит все открытки К. на полке над диваном. Положу её к остальным.",
+  "ru": "У меня в кармане открытка с маяком. Хольм хранит все открытки К. на полке над диваном. Положу её к остальным.",
   "en": "I have a lighthouse postcard in my pocket. Holm keeps all K.'s postcards on the shelf above the sofa. I'll put it with the others.",
   "ja": "ポケットに灯台の絵はがきがある。ホルムはKの葉書を全部、ソファの上の棚にとってある。ほかの葉書の上に置いてこよう。"
  },
  "quest.t1h2_card.stack.obj": {
-  "ru": "Положить открытку к остальным на полке у Холма",
+  "ru": "Положить открытку к остальным на полке у Хольма",
   "en": "Put the postcard with the others on Holm's shelf",
   "ja": "ホルムの棚の葉書の束にこの絵はがきを重ねる"
  },
@@ -926,8 +926,8 @@
   "ja": "八点鐘"
  },
  "quest.t1h2_watch.desc": {
-  "ru": "Хольм доверил тебе хронометр. Вахта на берегу простая: птицы напоены, рында отбита.",
-  "en": "Holm has trusted you with his chronometer. A watch ashore is simple: the birds watered, the bell rung.",
+  "ru": "Хольм доверил мне хронометр. Вахта на берегу простая: птицы напоены, рында отбита.",
+  "en": "Holm has trusted me with his chronometer. A watch ashore is simple: the birds watered, the bell rung.",
   "ja": "ホルムがクロノメーターを任せてくれた。陸の当直は簡単だ。鳥に水をやり、号鐘を打つ。"
  },
  "quest.t1h2_watch.bath.log": {

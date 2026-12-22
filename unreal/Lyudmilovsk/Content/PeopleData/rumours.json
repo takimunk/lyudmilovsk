@@ -152,6 +152,13 @@
    "pass": 0.5,
    "once": 1,
    "rank": 3
+  },
+  "cook": {
+   "hops": 2,
+   "life": 3,
+   "pass": 0.55,
+   "once": 1,
+   "rank": 3
   }
  },
  "rules": [
@@ -298,6 +305,12 @@
    "target": "wfair/cans",
    "kind": "prize",
    "detail": "rumour.prize.cans"
+  },
+  {
+   "event": "stamp",
+   "target": "cook/fine",
+   "kind": "cook",
+   "detail": ""
   }
  ],
  "far_m": 200,
@@ -332,6 +345,7 @@
   "film": 1,
   "ride": 2,
   "prize": 1,
+  "cook": 1,
   "dance": 1
  },
  "ps": [
@@ -339,6 +353,7 @@
   "capsize",
   "catch",
   "circle",
+  "cook",
   "crows",
   "cup",
   "cure",
@@ -364,6 +379,7 @@
   "capsize",
   "catch",
   "circle",
+  "cook",
   "crows",
   "cup",
   "cure",

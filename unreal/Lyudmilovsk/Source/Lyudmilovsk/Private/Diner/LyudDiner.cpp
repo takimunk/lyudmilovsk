@@ -23,12 +23,16 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Audio/LyudSoundscape.h"
+#include "../Audio/SoundscapePlaces.h"
+#include "Components/AudioComponent.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "People/PeopleLife.h"
+#include "Photo/LyudPhoto.h"
+#include "People/TownTalk.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Sky/LyudSky.h"
@@ -79,12 +83,6 @@ namespace LyudDiner
 		if (Dish == TEXT("tea_glass")) { return { 4.2f, 5.25f, 1.3f, true }; }
 		if (Dish == TEXT("bowl")) { return { 8.0f, 3.25f, 1.2f, false }; }
 		return { 12.f, 0.7f, 1.4f, false };       // the plate: the food stands on its top (1.4 cm)
-	}
-
-	USoundBase* Sound(const TCHAR* Name)
-	{
-		const FString Pkg = FString::Printf(TEXT("/Game/Audio/Food/%s"), Name);
-		return FPackageName::DoesPackageExist(Pkg) ? LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("%s.%s"), *Pkg, Name)) : nullptr;
 	}
 
 	/** ALyudDiner::DinerMesh's lookups (weak: the dishes hold their meshes) and the names found to have no mesh (cleared at
@@ -276,6 +274,12 @@ void ALyudDinerDish::SetPoured(float Share)
 	}
 }
 
+void ALyudDinerDish::SetDown()
+{
+	SettleT = 0.f;
+	SetActorLocation(Rest.GetLocation() + FVector(0.f, 0.f, 5.f));
+}
+
 void ALyudDinerDish::ShowPrompt(bool bOn)
 {
 	// put up again once the one slot is free after a door or another line borrowed it (the eat / drink line stayed gone
@@ -304,6 +308,12 @@ bool ALyudDinerDish::StartEating()
 	if (Left <= 0.f)
 	{
 		return false;
+	}
+	if (SettleT >= 0.f)
+	{
+		// taken up while still being set down: on its place first (the settle would go on after the meal from mid-air)
+		SettleT = -1.f;
+		SetActorTransform(Rest);
 	}
 	ShowPrompt(false);
 	if (Def.Utensil == TEXT("hand"))
@@ -379,6 +389,23 @@ void ALyudDinerDish::OnMealEnd(float InLeft)
 void ALyudDinerDish::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (SettleT >= 0.f && !bEating)
+	{
+		// set down: eased onto its place, and the plate's (the glass's) knock as it lands
+		constexpr float DishSettleSeconds = 0.3f;
+		SettleT += DeltaTime;
+		const float K = (float)LyudMath::Ease(FMath::Clamp(SettleT / DishSettleSeconds, 0.f, 1.f));
+		SetActorLocation(Rest.GetLocation() + FVector(0.f, 0.f, 5.f * (1.f - K)));
+		if (SettleT >= DishSettleSeconds)
+		{
+			SettleT = -1.f;
+			SetActorTransform(Rest);
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Scape->PlayEffect(IsCup() ? TEXT("rest_glass") : TEXT("rest_plate"), Rest.GetLocation(), 0.6f);
+			}
+		}
+	}
 	if (Left <= 0.f && !bEating)
 	{
 		ShowPrompt(false);
@@ -432,7 +459,8 @@ void ALyudDinerDish::Tick(float DeltaTime)
 	// close by and looked at (a cone that widens a little as it comes nearer)
 	const bool bLooked = Dist < 175.f && FVector::DotProduct(Look, (At - Eye) / FMath::Max(Dist, 1.f)) > FMath::Lerp(0.95f, 0.88f, FMath::Clamp((175.f - Dist) / 120.f, 0.f, 1.f));
 	ShowPrompt(bLooked);
-	if (bLooked && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+	// (not the shutter's click with the film camera at the eye: one click took the picture and began the meal)
+	if (bLooked && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton) && !ULyudPhoto::IsUp(PC))
 	{
 		StartEating();
 	}
@@ -505,6 +533,17 @@ void ALyudDiner::BeginPlay()
 
 void ALyudDiner::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->SetPlace(this, 0);
+	}
+	for (UAudioComponent* Loop : { RoomLoop.Get(), GrillLoop.Get(), CaseLoop.Get() })
+	{
+		ULyudSoundscapeSubsystem::ReleaseLoop(Loop, 0.f);
+	}
+	RoomLoop = nullptr;
+	GrillLoop = nullptr;
+	CaseLoop = nullptr;
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->OnShopBought.RemoveAll(this);
@@ -710,6 +749,78 @@ void ALyudDiner::UpdateState()
 	ApplyLights();
 }
 
+void ALyudDiner::UpdateSound()
+{
+	ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+	if (!Scape || !bLayout)
+	{
+		return;
+	}
+	// the place: the checkered tiles under the feet, a long car of booths and upholstery that rings a little, the windows
+	// along the street (rain ticks on them)
+	const bool bIn = IsHeroInside();
+	Scape->SetPlace(this, bIn ? 2 : 0, 3, 0.6f);
+	if (SoundSpots.Num() == 0)
+	{
+		// the room's middle under the lamps, the grill on the back bar, the pie case at its east end (the car's metres)
+		for (const FVector& M : { FVector(1.4f, 0.f, 1.8f), FVector(-0.5f, 2.1f, 1.1f), FVector(3.2f, 2.1f, 1.0f) })
+		{
+			USceneComponent* Spot = NewObject<USceneComponent>(this);
+			Spot->SetupAttachment(RootComponent);
+			Spot->RegisterComponent();
+			Spot->SetWorldLocation(ToWorld(M));
+			SoundSpots.Add(Spot);
+		}
+	}
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
+	const double D2 = Hero ? FVector::DistSquared(Hero->GetActorLocation(), SoundSpots[0]->GetComponentLocation()) : 1e18;
+	const bool bAny = RoomLoop || GrillLoop || CaseLoop;
+	const bool bNear = D2 < FMath::Square(bAny ? 4000.0 : 3000.0);
+	// heard from the street through the open door and the glass, lower; inside the whole of it
+	const float Through = bIn ? 1.f : 0.4f;
+	auto Keep = [Scape](TObjectPtr<UAudioComponent>& Loop, bool bOn, FName Pool, USceneComponent* At, float Volume)
+	{
+		if (bOn && !Loop)
+		{
+			Loop = Scape->AttachLoop(Pool, At, Volume, true, 2.5f);
+		}
+		else if (!bOn && Loop)
+		{
+			ULyudSoundscapeSubsystem::ReleaseLoop(Loop, 3.f);
+			Loop = nullptr;
+		}
+	};
+	Keep(CaseLoop, bNear, TEXT("vending_hum"), SoundSpots[2], 0.2f);
+	Keep(RoomLoop, bNear && bOpen, TEXT("rest_room"), SoundSpots[0], 0.3f);
+	Keep(GrillLoop, bNear && bOpen, TEXT("rest_sizzle"), SoundSpots[1], 0.25f);
+	// in and out of the door, and the room's murmur breathing slowly (its 20 s loop is heard through a whole meal); never
+	// during a loop's fade-in (an adjustment cuts it short)
+	RoomDriftIn -= 1.f;
+	const bool bRedrift = RoomDriftIn <= 0.f;
+	if (bRedrift)
+	{
+		LyudAudio::Places::Drift(FMath::FRand(), FMath::FRand(), 0.85f, 1.1f, 7.f, 14.f, RoomDrift, RoomDriftIn);
+	}
+	const bool bInChanged = SoundInside != (bIn ? 1 : 0);
+	SoundInside = bIn ? 1 : 0;
+	for (UAudioComponent* Loop : { RoomLoop.Get(), GrillLoop.Get(), CaseLoop.Get() })
+	{
+		if (Loop && Loop->GetPlayState() == EAudioComponentPlayState::Playing && (bInChanged || (bRedrift && Loop == RoomLoop)))
+		{
+			Loop->AdjustVolume(1.5f, Through * (Loop == RoomLoop ? RoomDrift : 1.f));
+		}
+	}
+	// cups, plates, a glass, the till behind the counter now and then while the hero is in and the car is open
+	ShotIn -= 1.f;
+	if (bIn && bOpen && ShotIn <= 0.f)
+	{
+		static const FName Shots[] = { TEXT("rest_clink"), TEXT("rest_plate"), TEXT("rest_glass"), TEXT("rest_clink"), TEXT("rest_coins") };
+		const FVector Where = ToWorld(FVector(FMath::FRandRange(-4.4f, 3.6f), FMath::FRandRange(1.3f, 2.1f), 1.05f));
+		Scape->PlayEffect(Shots[FMath::RandRange(0, (int32)UE_ARRAY_COUNT(Shots) - 1)], Where, 0.35f);
+		ShotIn = FMath::FRandRange(6.f, 16.f);
+	}
+}
+
 void ALyudDiner::ApplyOpen(bool bInOpen)
 {
 	bOpen = bInOpen;
@@ -810,17 +921,43 @@ ALyudDinerDish* ALyudDiner::Serve(FName Item)
 		{
 			Screen->Toast(LyudText::Get(TEXT("ui.diner.served"), { FStringFormatArg(ULyudInventory::ItemName(Item).ToString()) }));
 		}
-		if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_plate_01")))
-		{
-			// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-			{
-				Scape->PlaySoundAt(S, D->GetActorLocation(), 0.6f);
-			}
-		}
+		Served(D);
 		UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *Item.ToString(), Spot);
 	}
 	return D;
+}
+
+void ALyudDiner::Served(ALyudDinerDish* Dish)
+{
+	// set down, not appearing on the counter: eased onto its place and heard landing (S_diner_plate_01 was never made: every
+	// dish came in silence)
+	Dish->SetDown();
+	// the waitress on shift says a word, through the town talk's own moment (the restaurant waiter's "enjoy your meal"),
+	// once for dishes served close together, and only near him
+	const float Now = GetWorld()->GetTimeSeconds();
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
+	ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this);
+	const UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
+	if (!Hero || !Talk || !People || Now - LastServeWord < 25.f)
+	{
+		return;
+	}
+	for (const FString& Key : Staff)
+	{
+		const int32 Id = People->FindPerson(Key);
+		FPersonInfo Who;
+		if (Id < 0 || !People->GetPerson(Id, Who) || Who.Activity != TEXT("work_diner"))
+		{
+			continue;
+		}
+		AActor* Body = People->GetPersonActor(Id);
+		if (IsValid(Body) && !Body->IsHidden() && FVector::DistSquared(Body->GetActorLocation(), Hero->GetActorLocation()) < FMath::Square(1200.f)
+			&& Talk->SayEvent(Body, TEXT("rest_serve"), Id, TEXT("waiter")))
+		{
+			LastServeWord = Now;
+			return;
+		}
+	}
 }
 
 void ALyudDiner::DishGone(ALyudDinerDish* Dish)
@@ -951,6 +1088,7 @@ void ALyudDiner::Tick(float DeltaTime)
 	{
 		StateEvery = 1.f;
 		UpdateState();
+		UpdateSound();
 		if (SignLanguage != LyudText::Language())
 		{
 			ApplySigns();
@@ -984,6 +1122,7 @@ void ALyudDiner::Tick(float DeltaTime)
 			{
 				Screen->Toast(LyudText::Get(TEXT("ui.diner.served"), { FStringFormatArg(ULyudInventory::ItemName(P.Item).ToString()) }));
 			}
+			Served(D);
 			UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *P.Item.ToString(), Spot);
 		}
 		else if (ULyudInventory* Inv = ULyudInventory::Get(this))
@@ -1177,6 +1316,18 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 	const FVector TrayC = ToWorld(CoffeeMugs) + FVector(0.f, 0.f, HH);
 	const FVector TapC = ToWorld(CoffeeCup) + FVector(0.f, 0.f, HH);
 	const FVector Lever = ToWorld(CoffeeTap) + FVector(0.f, 0.f, 9.f);
+	if (FVector::Dist2D(Hero->GetActorLocation(), ToWorld(CoffeeStand)) > 260.f || Hero->IsHandTaken())
+	{
+		// walked off mid-pour (or the hands went onto a led bike's bars): the hand let go of the lever or the mug, which
+		// stands under the tap filled, as paid for (the arm stretched after the urn from across the room)
+		Stream->SetVisibility(false);
+		Mug->SetActorLocationAndRotation(TapC, Mug->RestTransform().GetRotation());
+		Mug->SetPoured(1.f);
+		Mug->SetReady(true);
+		Reach->ClearOverrideHold(this);
+		Pour = EPour::None;
+		UE_LOG(LogTemp, Display, TEXT("DINERTEST coffee: poured (he walked off)"));
+	}
 	switch (Pour)
 	{
 	case EPour::ToTray:
@@ -1194,13 +1345,10 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			Mug->SetActorLocation(TapC);
 			Pour = EPour::Lever;
 			PourT = 0.f;
-			if (USoundBase* S = LyudDiner::Sound(TEXT("S_clink_01")))
+			// the mug under the tap (a pool of its own once made, the restaurant's clink meanwhile: sound_alias.json)
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 			{
-				// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-				{
-					Scape->PlaySoundAt(S, TapC, 0.4f);
-				}
+				Scape->PlayEffect(TEXT("diner_clink"), TapC, 0.4f);
 			}
 		}
 		break;
@@ -1215,13 +1363,9 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 		{
 			Pour = EPour::Pour;
 			PourT = 0.f;
-			if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_pour_01")))
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 			{
-				// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-				{
-					Scape->PlaySoundAt(S, TapC, 0.7f);
-				}
+				Scape->PlayEffect(TEXT("diner_pour"), TapC, 0.7f);
 			}
 		}
 		if (Pour == EPour::Pour)
@@ -1477,7 +1621,7 @@ void ALyudDiner::TickSeats(float DeltaTime)
 	if (!Hero || !PC || Seats.Num() == 0)
 	{
 		// not the hero any more (a bird's flight): neither "sit" nor "stand up" stays on the screen
-		if (UI && (SeatLooked >= 0 || StandPromptFor > 0.f))
+		if (UI && (SeatLooked >= 0 || UI->GetPromptOwner() == SeatPromptKey.Get()))
 		{
 			UI->SetPrompt(SeatPromptKey, FText::GetEmpty());
 		}
@@ -1510,16 +1654,16 @@ void ALyudDiner::TickSeats(float DeltaTime)
 	const bool bBusy = (Bite && Bite->IsEating()) || (UI && UI->IsOpen()) || Pour != EPour::None || bCoffeePrompt;
 	if (HeroSeat >= 0)
 	{
-		// "E: stand up" for a moment after sitting down; then the table's own prompts (eat, drink) have the line
-		if (StandPromptFor > 0.f)
+		// "E: stand up" while he sits (the prompt rule): put up as he sits, again whenever the slot comes free (a dish's eat or
+		// drink line looked away from, the meal put down), rewritten after a language switch only while it is ours; a dish
+		// looked at or a meal takes the line over. (It went after three seconds: sitting on, nothing said how to get up.)
+		const UObject* SeatLineOwner = UI ? UI->GetPromptOwner() : nullptr;
+		if (UI && !bBusy && (StandPromptFor > 0.f || !SeatLineOwner
+			|| (SeatLineOwner == SeatPromptKey.Get() && SeatPromptLanguage != LyudText::Language())))
 		{
-			// put up on its first frame and taken down on its last (not the line looked up every frame of the three seconds)
-			const bool bFirst = StandPromptFor >= 3.f;
-			StandPromptFor -= DeltaTime;
-			if (UI && (bFirst || StandPromptFor <= 0.f))
-			{
-				UI->SetPrompt(SeatPromptKey, StandPromptFor > 0.f ? LyudText::Get(TEXT("ui.diner.stand")) : FText::GetEmpty());
-			}
+			StandPromptFor = 0.f;
+			SeatPromptLanguage = LyudText::Language();
+			UI->SetPrompt(SeatPromptKey, LyudText::Get(TEXT("ui.diner.stand")));
 		}
 		// (not the press that moves a talk on: it doesn't get him up too; someone merely in front of him doesn't keep him seated)
 		if (!bBusy && ANpcTalkDirector::UsePressed(PC, true))

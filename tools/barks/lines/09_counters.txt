@@ -94,3 +94,345 @@ say town.queue_join.1 | Кто последний? | Who's last in line? | 最�
 say town.queue_join.2 | Я за вами. | I'm after you. | あなたの次に並びますね。
 say town.queue_join.3 | Ох, очередь. Ну ничего, постою. | Oh, a queue. Never mind, I'll wait. | ああ、行列か。まあいいや、待とう。
 say town.queue_join.4 | Скажите, а хлеб ещё остался? | Tell me, is there any bread left? | すみません、パンはまだ残ってます？
+
+## --- the counter by its trade (pass 1222): the server's own words, by job; the sky and the hour ---------------------
+
+[counter_hello_baker]
+on = counter_hello
+job = baker
+weight = 2
+say town.counter_hello_baker.1 | Здравствуй. Ржаной только из печи, корочка ещё трещит. | Hello. The rye's just out of the oven, the crust's still crackling. | いらっしゃい。ライ麦パンが焼きたてだよ。皮がまだパリパリいってる。
+say town.counter_hello_baker.2 | Заходи. Батоны есть, бублики есть, терпение есть. | Come in. There are loaves, there are bagels, there's patience. | どうぞ。食パンもあるし、ベーグルもある。待つ気もあるよ。
+say town.counter_hello_baker.3 | Осторожно, мука на прилавке. Здесь всё в муке, и я тоже. | Careful, there's flour on the counter. Everything here's floury, me too. | カウンターの粉に気をつけて。ここは何でも粉だらけ、こっちもね。
+say town.counter_hello_baker.4 | Тебе к чаю или к супу? От этого зависит, какой хлеб. | Is it for tea or for soup? The bread depends on that. | お茶用？スープ用？それでパンが変わるよ。
+
+[counter_hello_baker_early]
+on = counter_hello
+job = baker
+hours = 4-9
+weight = 3
+say town.counter_hello_baker_early.1 | Рано ты. Печь с четырёх топлю, а ты первый, кто пришёл. | You're early. I've had the oven going since four, and you're the first in. | 早いね。窯は四時から焚いてるけど、来たのは君が最初だよ。
+say town.counter_hello_baker_early.2 | Утро. Бери с края, эти ещё горячие, не помни. | Morning. Take from the edge, these are still hot, don't squash them. | おはよう。端のを取って。そっちはまだ熱いから、つぶさないで。
+
+[counter_hello_seller]
+on = counter_hello
+job = seller cashier
+weight = 2
+say town.counter_hello_seller.1 | Здравствуй. Кефир свежий, спички сухие, газета вчерашняя. | Hello. Fresh kefir, dry matches, yesterday's paper. | こんにちは。ケフィアは新しいし、マッチは乾いてる。新聞はきのうのだけど。
+say town.counter_hello_seller.2 | Слушаю. Только мелочь сразу приготовь, у меня с ней туго. | I'm listening. Have your coins ready, though, I'm short of change. | はいはい。小銭は先に出しといてね。こっちは足りないから。
+say town.counter_hello_seller.3 | Здравствуй. Чек нужен или на слово поверишь? | Hello. Do you want a receipt, or will you take my word? | こんにちは。レシートいる？それとも口約束でいい？
+say town.counter_hello_seller.4 | Подходи. Весы честные, сегодня с утра проверены. | Come up. The scales are honest, checked them this morning. | どうぞ。はかりは正確だよ、今朝確かめたから。
+
+[counter_hello_cashier]
+on = counter_hello
+job = cashier
+weight = 2
+say town.counter_hello_cashier.1 | Касса свободна. Корзинку на ленту, пожалуйста. | This till's free. Basket on the belt, please. | このレジ、空いてますよ。かごは台にどうぞ。
+say town.counter_hello_cashier.2 | Здравствуй. Отдел напротив до семи, если что забыл. | Hello. The department opposite is open till seven, if you've forgotten something. | こんにちは。忘れ物なら、向かいの売り場は七時までだよ。
+
+[counter_hello_fishmonger]
+on = counter_hello
+job = fishmonger
+weight = 2
+say town.counter_hello_fishmonger.1 | Здорово. Салака сегодняшняя, глаз ясный, смотри сам. | Hi there. The herring's today's, clear in the eye, see for yourself. | よう。ニシンは今日のだ。目が澄んでるだろ、見てみな。
+say town.counter_hello_fishmonger.2 | Руки не подам, они в чешуе. А рыбу подам любую. | I won't shake hands, they're all scales. But I'll hand you any fish. | 握手はしないぞ、うろこだらけだから。魚ならどれでも渡すけど。
+say town.counter_hello_fishmonger.3 | Копчёная камбала есть, ещё дымком пахнет. | There's smoked flounder, still smells of the smoke. | カレイの燻製があるよ。まだ煙のにおいがする。
+say town.counter_hello_fishmonger.4 | Подходи, только на лёд не облокачивайся. | Come up, just don't lean on the ice. | どうぞ。ただ、氷にはもたれないでくれよ。
+
+[counter_hello_fishmonger_rain]
+on = counter_hello
+job = fishmonger
+weather = rain fog windy
+weight = 3
+say town.counter_hello_fishmonger_rain.1 | В такую погоду лодки дома. Бери, что есть: завтра может и этого не быть. | Boats stay in, weather like this. Take what there is: tomorrow there may not even be this. | こんな天気じゃ船は出ない。あるうちに買っときな。明日はこれもないかもしれん。
+
+[counter_hello_barista]
+on = counter_hello
+job = barista bartender
+weight = 2
+say town.counter_hello_barista.1 | Привет. Турка уже горячая, тебе как, с сахаром? | Hi. The pot's already hot. How do you take it, with sugar? | やあ。ポットはもう温まってるよ。砂糖は入れる？
+say town.counter_hello_barista.2 | Садись, где нравится. Чашки сегодня все целые, представь. | Sit wherever you like. All the cups are whole today, imagine. | 好きなとこに座って。今日はカップが一個も欠けてないの、すごいでしょ。
+say town.counter_hello_barista.3 | Здравствуй. Тебе какао, наверное? Кофе пусть взрослые пьют. | Hello. Cocoa for you, I suppose? Let the grown-ups have the coffee. | こんにちは。君はココアかな？コーヒーは大人に任せとこう。
+
+[counter_hello_cook]
+on = counter_hello
+job = cook butcher
+weight = 2
+say town.counter_hello_cook.1 | Заходи, пока горячее. Пельмени только всплыли. | Come in while it's hot. The dumplings have just come up. | 熱いうちにどうぞ。ペリメニがちょうど浮いてきたところ。
+say town.counter_hello_cook.2 | Здравствуй. Руки вытру и обслужу, одну секунду. | Hello. Let me wipe my hands and I'll serve you, one second. | いらっしゃい。手をふいたらすぐ行くから、ちょっと待って。
+say town.counter_hello_cook.3 | Тебе с собой или здесь? Здесь вкуснее, проверено. | To take away or to eat here? It tastes better here, tried and tested. | 持ち帰り？ここで食べる？ここのほうがおいしいよ、保証する。
+
+[counter_hello_bookseller]
+on = counter_hello
+job = bookseller librarian
+weight = 2
+say town.counter_hello_bookseller.1 | Здравствуй. Смотри сколько хочешь, книги от взгляда не портятся. | Hello. Look as long as you like, books don't wear out from looking. | こんにちは。好きなだけ見ていって。本は見られても減らないから。
+say town.counter_hello_bookseller.2 | Привет. Новых нет, зато старые подешевели. | Hi. Nothing new, but the old ones have got cheaper. | やあ。新刊はないけど、古いのが安くなったよ。
+
+[counter_hello_vendor]
+on = counter_hello
+job = vendor renter
+weight = 2
+say town.counter_hello_vendor.1 | Подходи, не стесняйся! Посмотреть бесплатно. | Come up, don't be shy! Looking's free. | どうぞどうぞ、遠慮しないで！見るだけならただだよ。
+say town.counter_hello_vendor.2 | Здравствуй. Выбирай, я пока сдачу пересчитаю. | Hello. You choose, I'll count my change meanwhile. | こんにちは。選んでて。そのあいだにおつりを数えとくから。
+
+## the sky and the hour at any counter
+
+[counter_hello_rain]
+at = indoors
+on = counter_hello
+weather = rain
+weight = 2
+say town.counter_hello_rain.1 | Заходи, отряхнись. Зонт вон в угол, пусть стечёт. | Come in, shake yourself off. Umbrella in the corner there, let it drip. | 入って、しずくを払って。傘はそこの隅に、水を切っておこう。
+say town.counter_hello_rain.2 | Промок? Пол мокрый, я не ругаюсь, сегодня все такие. | Soaked? The floor's wet, I'm not scolding, everyone's like that today. | ぬれちゃった？床がぬれてても怒らないよ。今日はみんなそうだから。
+say town.counter_hello_rain.3 | В дождь у меня всегда очередь: кто за покупками, кто переждать. | When it rains I've always got a queue: some to shop, some to wait it out. | 雨の日はいつも行列なんだ。買い物の人と、雨宿りの人とね。
+
+[counter_hello_cold]
+at = indoors
+on = counter_hello
+weather = cold snow
+weight = 2
+say town.counter_hello_cold.1 | Холодно? Постой у батареи, пока выбираешь. | Cold? Stand by the radiator while you choose. | 寒い？選ぶあいだ、暖房のそばにいなよ。
+say town.counter_hello_cold.2 | Дверь прикрой, а то тепло убежит. Вот, теперь здравствуй. | Shut the door, or the warmth will run off. There, now: hello. | ドア閉めて、あったかいのが逃げちゃう。はい、あらためていらっしゃい。
+
+[counter_hello_fog]
+on = counter_hello
+weather = fog
+weight = 2
+say town.counter_hello_fog.1 | Нашёл нас в тумане? Молодец. Я и то вывеску не вижу. | Found us in the fog? Well done. I can't see the sign myself. | 霧の中でよく見つけたね。こっちだって看板が見えないのに。
+
+[counter_hello_windy]
+at = indoors
+on = counter_hello
+weather = windy
+weight = 2
+say town.counter_hello_windy.1 | Ветрище какой! Держи дверь, её рвёт из рук. | What a wind! Hold the door, it's tearing out of your hands. | ひどい風！ドアをしっかり持って、持っていかれるよ。
+
+[counter_hello_low]
+at = indoors
+on = counter_hello
+sun = low
+hours = 15-20
+weight = 2
+say town.counter_hello_low.1 | Солнце прямо в витрину бьёт. Щурься, не стесняйся, я тоже щурюсь. | The sun's shining right into the window. Squint, don't mind me, I'm squinting too. | 夕日がまっすぐショーウインドーに入ってくる。目を細めていいよ、こっちもだから。
+
+[counter_hello_late]
+on = counter_hello
+hours = 21-4
+weight = 2
+say town.counter_hello_late.1 | Ещё открыто, ещё открыто. Последний покупатель — самый дорогой. | Still open, still open. The last customer's the dearest. | まだ開いてるよ。最後のお客さんがいちばん大事なの。
+say town.counter_hello_late.2 | Поздно гуляешь. Бери скорее, и домой. | Out late. Get what you need, and home you go. | 遅くまで出歩いてるね。早く買って、おうちに帰りな。
+
+[counter_hello_monday]
+on = counter_hello
+weekday = mon
+hours = 7-13
+weight = 2
+say town.counter_hello_monday.1 | Понедельник. Товар только разбираем, ищи, что уже на полке. | Monday. We're still unpacking, look for what's already on the shelf. | 月曜日だからね。まだ品出し中。棚に出てるのから選んで。
+
+[counter_hello_weekend]
+on = counter_hello
+weekday = sat sun
+weight = 2
+say town.counter_hello_weekend.1 | Выходной, а ты по делам? Хозяйственный. | A day off, and you're out on errands? A proper little householder. | 休みの日なのに用事？しっかりしてるね。
+say town.counter_hello_weekend.2 | В выходные все за пирогами. Если пирог, то скорее. | At weekends everyone's after pies. If it's a pie, be quick. | 週末はみんなパイを買いに来るの。パイなら急いでね。
+
+## the bond levels: somebody he sees often, the ones who have taken to him
+
+[counter_hello_seen]
+on = counter_hello
+met = seen
+weight = 2
+say town.counter_hello_seen.1 | А, это ты. Ты ведь и вчера заходил? Помню-помню. | Oh, it's you. You came in yesterday too, didn't you? I remember. | ああ、君か。きのうも来てたよね、覚えてるよ。
+say town.counter_hello_seen.2 | Здравствуй ещё раз. Понравилось у нас? | Hello again. Did you like it here? | また来たね。ここ、気に入った？
+
+[counter_hello_friendly_more]
+on = counter_hello
+bond = friendly
+weight = 4
+say town.counter_hello_friendly_more.1 | Здравствуй! Тебя я ещё с порога узнаю, по походке. | Hello! I knew you from the doorway, by the way you walk. | こんにちは！入り口で、歩き方ですぐ君だってわかったよ。
+say town.counter_hello_friendly_more.2 | Ну, как дела, сосед? Рассказывай, пока никого нет. | Well, how's things, neighbour? Tell me while there's nobody in. | で、元気？だれもいないうちに話してよ。
+
+[counter_hello_friend_more]
+on = counter_hello
+bond = friend close
+weight = 6
+say town.counter_hello_friend_more.1 | {0}, наконец-то! Для тебя кое-что отложено, сейчас достану. | {0}, at last! I've put something by for you, I'll get it out. | {0}、やっと来た！取っておいたのがあるの、今出すね。
+say town.counter_hello_friend_more.2 | Смотрите, кто пришёл: {0}! Очередь подождёт минутку. | Look who's here: {0}! The queue can wait a minute. | ほら、{0}が来た！列はちょっと待ってもらおう。
+
+[counter_hello_close]
+on = counter_hello
+bond = close
+weight = 8
+say town.counter_hello_close.1 | {0}! Садись вон на ящик, сейчас чаю налью. За прилавок нельзя, а на ящик можно. | {0}! Sit on that crate, I'll pour you some tea. Not behind the counter, but the crate's fine. | {0}！そこの箱に座って、お茶いれるから。カウンターの中はだめだけど、箱ならいいよ。
+
+## --- the handover by trade, the sky and the bond (pass 1222) ---------------------------------------------------------
+
+[counter_give_baker]
+on = counter_give
+job = baker
+weight = 2
+say town.counter_give_baker.1 | Держи. Не мни, пусть дышит. Хлеб в пакете задыхается. | Here. Don't squash it, let it breathe. Bread suffocates in a bag. | はい。つぶさないで、息をさせてあげて。パンは袋の中で息がつまるから。
+say town.counter_give_baker.2 | Вот. Горбушку по дороге не отъедай. Ну, разве что одну. | There. Don't nibble the crust on the way. Well, maybe just the one end. | はい。帰り道に耳をかじらないでね。まあ、端っこ一個くらいなら。
+say town.counter_give_baker.3 | Бери. Завтра будет с тмином, приходи пробовать. | Take it. Tomorrow there'll be caraway bread, come and try it. | どうぞ。明日はキャラウェイ入りを焼くから、食べにおいで。
+
+[counter_give_fishmonger]
+on = counter_give
+job = fishmonger
+weight = 2
+say town.counter_give_fishmonger.1 | Завёрнуто в газету, в два слоя. Дома сразу на холод. | Wrapped it in newspaper, two layers. Straight into the cold when you get home. | 新聞紙で二重に包んだよ。帰ったらすぐ冷やしな。
+say town.counter_give_fishmonger.2 | Держи. Хвостом вниз неси, так не протечёт. | Here. Carry it tail down, that way it won't drip. | ほら。しっぽを下にして持ちな。そうすりゃ汁がたれない。
+
+[counter_give_barista]
+on = counter_give
+job = barista bartender
+weight = 2
+say town.counter_give_barista.1 | Осторожно, горячее. Пенку не сдувай, она для красоты. | Careful, it's hot. Don't blow the foam off, it's there to look nice. | 熱いから気をつけて。泡は吹かないでね、飾りなんだから。
+say town.counter_give_barista.2 | Вот. Ложечку вернёшь потом, их у меня наперечёт. | Here. Bring the spoon back after, I've only got so many. | はい。スプーンはあとで返してね、数が限られてるの。
+
+[counter_give_seller]
+on = counter_give
+job = seller cashier vendor
+weight = 2
+say town.counter_give_seller.1 | Вот, всё по списку. Чек в пакете, если мама спросит. | There, all on the list. Receipt's in the bag, if your mum asks. | はい、リストどおり。お母さんに聞かれたら、レシートは袋の中ね。
+say town.counter_give_seller.2 | Держи. Мелочь пересчитай, я сегодня с утра на ногах. | Here. Count your change, I've been on my feet since morning. | はい。おつり数えてね、こっちは朝から立ちっぱなしだから。
+say town.counter_give_seller.3 | Забирай. Пакет двойной, донесёшь. | Take it. Double bag, it'll hold. | どうぞ。袋は二重だから、大丈夫。
+
+[counter_give_cook]
+on = counter_give
+job = cook butcher
+weight = 2
+say town.counter_give_cook.1 | С пылу с жару. Подуй сначала, язык не обожги. | Piping hot. Blow on it first, don't burn your tongue. | できたてだよ。まずふうふうして、舌をやけどしないように。
+say town.counter_give_cook.2 | Держи, сметаны не пожалели. | Here, I didn't skimp on the sour cream. | はい、サワークリームはけちらずにのせといたよ。
+
+[counter_give_rain]
+on = counter_give
+weather = rain wet
+weight = 2
+say town.counter_give_rain.1 | Под куртку спрячь, а то размокнет по дороге. | Tuck it under your jacket, or it'll go soggy on the way. | 上着の中に入れて。帰り道でふやけちゃうよ。
+say town.counter_give_rain.2 | Вот, ещё один пакет сверху, от дождя. | There, another bag on top, against the rain. | はい、雨よけにもう一枚袋をかぶせといた。
+
+[counter_give_cold]
+on = counter_give
+weather = cold snow windy
+weight = 2
+say town.counter_give_cold.1 | Держи. Шапку надень, когда выйдешь, слышишь? | Here. Put your hat on when you go out, all right? | はい。外に出たら帽子かぶってね、いい？
+
+[counter_give_evening]
+on = counter_give
+hours = 18-4
+weight = 2
+say town.counter_give_evening.1 | Вот. Это последнее на сегодня, тебе повезло. | There. That's the last of it for today, you're in luck. | はい。今日はこれで最後。運がいいね。
+say town.counter_give_evening.2 | Держи, и спокойной ночи, если больше не увидимся. | Here, and good night, if I don't see you again. | どうぞ。もう会わなかったら、おやすみなさい。
+
+[counter_give_known]
+on = counter_give
+met = known
+weight = 2
+say town.counter_give_known.1 | Как всегда, держи. Скоро без слов понимать будем. | Same as always, here. Soon we won't need words. | いつものね、はい。そのうち言わなくても通じるようになるね。
+
+[counter_give_friendly]
+on = counter_give
+bond = friendly
+weight = 3
+say town.counter_give_friendly.1 | Держи. Самое лучшее, с краю, специально для тебя. | Here. The best one, from the edge, specially for you. | はい。端のいちばんいいのを、君のために選んだよ。
+say town.counter_give_friendly.2 | Вот. И привет передавай своим, не забудь. | There. And give my regards to your folks, don't forget. | はい。おうちの人によろしくね、忘れないで。
+
+[counter_give_close]
+on = counter_give
+bond = close
+weight = 5
+say town.counter_give_close.1 | Держи, {0}. И вот ещё, не спорь: это от меня. | Here, {0}. And this too, don't argue: it's from me. | はい、{0}。これもね、遠慮しないで。おまけだから。
+
+## the line: the server calls the next, a newcomer joins
+
+[queue_next_baker]
+on = queue_next
+job = baker cook
+weight = 2
+say town.queue_next_baker.1 | Следующий! Горячее идёт, не задерживаем! | Next! Hot stuff coming, let's keep it moving! | 次の方！焼きたてが出ますよ、どんどんどうぞ！
+say town.queue_next_baker.2 | Кто следующий? Батоны кончаются, решайте скорее. | Who's next? The loaves are running out, make up your minds. | 次はどなた？食パンがなくなりますよ、お早めに。
+
+[queue_next_fishmonger]
+on = queue_next
+job = fishmonger
+weight = 2
+say town.queue_next_fishmonger.1 | Следующий! Рыба ждать не любит. | Next! Fish doesn't like waiting. | 次！魚は待つのがきらいなんだ。
+
+[queue_next_evening]
+on = queue_next
+hours = 18-23
+say town.queue_next_evening.1 | Следующий, и закрываемся скоро, предупреждаю. | Next, and we're closing soon, I'm warning you. | 次の方。もうすぐ閉めますよ、念のため。
+
+[queue_join_elder]
+on = queue_join
+age = elder
+weight = 2
+say town.queue_join_elder.1 | Кто крайний? Я за вами, только присяду на минутку. | Who's at the end? I'm after you, I'll just sit down a minute. | 最後はどなた？あなたの次ね、ちょっと座らせてもらうよ。
+say town.queue_join_elder.2 | Ой, очередь. Раньше длиннее стояли, и ничего. | Oh, a queue. We used to stand in longer ones, and we managed. | おや、行列か。昔はもっと長く並んだもんだ。平気、平気。
+
+[queue_join_kid]
+on = queue_join
+age = kid teen
+weight = 2
+say town.queue_join_kid.1 | Я за тобой, ладно? Меня за хлебом послали. | I'm after you, OK? They sent me for bread. | 君のうしろでいい？パン買ってこいって言われたんだ。
+
+[queue_join_rain]
+at = indoors
+on = queue_join
+weather = rain
+weight = 2
+say town.queue_join_rain.1 | Уф, хоть под крышей постою. Я за вами. | Phew, at least I'm under a roof. I'm after you. | ふう、屋根の下で待てるだけましだ。あなたの次に並びます。
+
+## the server's own day (docs/town_life.md "The days")
+
+[counter_hello_today_birthday]
+on = counter_hello
+today = birthday
+weight = 3
+say town.counter_hello_today_birthday.1 | Здравствуй! У меня сегодня день рождения, так что ириска тебе за так. | Hello! It's my birthday today, so a toffee for you, free. | いらっしゃい！今日は誕生日だから、キャラメルひとつおまけね。
+
+[counter_hello_today_payday]
+on = counter_hello
+today = payday
+hours = 14-23
+weight = 2
+say town.counter_hello_today_payday.1 | В день получки все заходят за тортом. Ты тоже за тортом? | Payday: everyone comes in for cake. You too? | 給料日はみんなケーキを買いに来るんだ。君もケーキ？
+
+[counter_hello_today_cold]
+on = counter_hello
+today = cold
+weight = 3
+say town.counter_hello_today_cold.1 | Здравствуй... кхм. Простуда. Деньги клади на блюдце, так надёжнее. | Hello... ahem. A cold. Put the money on the saucer, it's safer. | いらっしゃい…ごほん。風邪なんだ。お金はお皿に置いて、そのほうが安心。
+
+[counter_hello_today_sleepy]
+on = counter_hello
+today = sleepy
+hours = 5-13
+weight = 3
+say town.counter_hello_today_sleepy.1 | Утро... Подожди, глаза открою. Вот. Теперь здравствуй. | Morning... Wait, let me open my eyes. There. Now: hello. | おはよう…待って、目を開けるから。はい。あらためていらっしゃい。
+
+[counter_hello_tired]
+on = counter_hello
+need = tired
+weight = 2
+say town.counter_hello_tired.1 | Здравствуй. С утра на ногах, так что выбирай быстро и с улыбкой. | Hello. On my feet since morning, so choose quickly and with a smile. | いらっしゃい。朝から立ちっぱなしだから、選ぶのは手早く、笑顔でね。
+
+[counter_give_morning]
+on = counter_give
+hours = 6-11
+weight = 2
+say town.counter_give_morning.1 | Держи. Хорошего утра, и чтоб день не хуже. | Here. Have a good morning, and may the day be no worse. | はい。いい朝を。一日もそれに負けないようにね。
+say town.counter_give_morning.2 | Вот. С утра покупка — к удаче, примета такая. | There. A purchase first thing brings luck, so they say. | はい。朝いちばんの買い物は縁起がいいって言うよ。
+
+[counter_give_weekend]
+on = counter_give
+weekday = sat sun
+weight = 2
+say town.counter_give_weekend.1 | Держи. Хороших выходных! Отдыхай как следует. | Here. Have a good weekend! Rest properly. | はい。いい週末を！しっかり休んでね。
+
+[counter_give_fog]
+on = counter_give
+weather = fog
+weight = 2
+say town.counter_give_fog.1 | Вот. Домой по перилам иди, в тумане ступеньки прячутся. | There. Go home by the rail, steps hide in the fog. | はい。帰りは手すりづたいにね。霧の日は階段がかくれるから。

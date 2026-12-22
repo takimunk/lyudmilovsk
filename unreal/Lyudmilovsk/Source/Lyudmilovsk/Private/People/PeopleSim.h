@@ -102,6 +102,10 @@ namespace LyudPeople
 		 *  second, third, ... of them stands, each their own for as long as they hold it (FPerson::StandI, Reserve); laid
 		 *  out by FWorld::LayStands (docs/people_spacing.md). Empty: everybody on Pos. */
 		std::vector<V3> Stands;
+		/** How each of them stands turned from Yaw (degrees; 0 its own point, K Stands[K - 1]): a few degrees each way, a
+		 *  crowd's arc turned to the stall it stands round, the far ones of a row a little to the middle (LayStands, StandTurnOf).
+		 *  Empty: Yaw as it is. */
+		std::vector<float> StandTurn;
 		std::vector<V3> Inside;     // the way from the place's door (Portal) to Approach; empty outdoors
 		/** A slot off the walk grid (on the rink's ice, in the ice hole's water): the way onto it from a point people walk
 		 *  to (front: the kerb, the deck) to the slot (back), walked as a line in 3D; out the same way back (LoadSpots). */
@@ -463,6 +467,12 @@ namespace LyudPeople
 		int WalkMate[2] = { -1, -1 };
 		uint8_t WalkSide = 0;
 		bool bTether = false;
+		// stood beside the leader (Accompany): where, in the leader's frame (m to their right, m behind), and turned so much
+		// toward them; picked once as the leader stops (by who they are to each other and who else stands there), kept till
+		// they walk on (docs/people_spacing.md, 4)
+		bool bStood = false;
+		V3 StoodAt;
+		float StoodTurn = 0.f;
 		int Huddle = -1;
 		uint8_t HuddleN = 0;
 		float HuddleYaw = 0.f;
@@ -1265,6 +1275,17 @@ namespace LyudPeople
 		float Score(const FPerson& P, const FActivity& A, int& OutSlot, int* OutLack = nullptr, bool bWant = false) const;
 		int PickSlot(const FPerson& P, const FActivity& A, float& OutMinutes) const;
 		bool SlotFits(const FPerson& P, const FActivity& A, int Slot) const;
+		/** PickSlot's look at a place as a whole: the circle round its slots' Approach points (R < 0: not worked out yet), so
+		 *  a place whose nearest slot can't be near enough to be chosen is passed by without a look at each of its slots.
+		 *  Worked out when first needed (N: the slot count it was worked out for); whatever moves an Approach (Index,
+		 *  SetRailStop, UpdateSnowSlots) clears it. */
+		struct FSlotsRound
+		{
+			float X = 0.f, Y = 0.f, R = -1.f;
+			int N = -1;
+			bool bClubSeats = false;    // (a club seat among them: one may be theirs, scored a long way down)
+		};
+		mutable std::vector<FSlotsRound> SlotsRound;
 		float Trait(const FPerson& P, const std::string& T) const;
 		bool AddPeople(const LyudJson::FValue& J, bool bTown);
 		/** Their duty's own workplace for an activity (-1 none) and role. */
@@ -1302,6 +1323,9 @@ namespace LyudPeople
 		void EndAtStand(const FPerson& P, int Slot, std::vector<FPerson::FWay>& Path) const;
 		/** Lays out FSlot::Stands for every standing slot of more than one (Index; docs/people_spacing.md). */
 		void LayStands();
+		/** How far they stand turned from the slot's Yaw at their own spot of it (FSlot::StandTurn); bOwn false: only their few
+		 *  degrees of their own (the facing comes from elsewhere: the sun, the sunset). */
+		float StandTurnOf(const FPerson& P, int Slot, bool bOwn = true) const;
 		/** Walkers out of doors keep out of each other's way and of whoever stands (FPerson::SepSide, SepPace). */
 		void Separate();
 		/** This step's part of their step aside (Separate), out of doors on the ground only. */
@@ -1337,6 +1361,8 @@ namespace LyudPeople
 		/** Whether Q may be asked along on A by P (FormCompany): by them, theirs, free. */
 		bool CanAsk(const FPerson& P, const FPerson& Q, const FActivity& A) const;
 		int SlotBeside(const FPerson& P, int Slot) const;
+		/** Where a follower stands by the one they came with now the leader has stopped (FPerson::StoodAt, StoodTurn). */
+		void StandBy(FPerson& P, FPerson& L);
 		void Accompany(FPerson& P, float Dt);
 		float CompanyKeep(const FPerson& P) const;
 		void DropCompany(FPerson& P, bool bLeaving);

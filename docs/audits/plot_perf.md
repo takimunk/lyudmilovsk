@@ -8,7 +8,7 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 |---|---|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---|---|
 | P-WAVE | wave_tower | 50488 | 95709 | 3804 | 1955 (8) | arcade_umbrellas 429 | 151956 | 26 | 26 / 9 | 247 | 105 | shop_room | tris above the plots' fence 142983; things above the plots' fence 199; 26 lamps lit in reach > 24 |
 | P-SERPENTINE | serpentine_slab | 31988 | 100200 | 3324 | 3760 (19) | bauer_hall_winter 740 | 139272 | 23 | 17 / 11 | 111 | 25 | flat_radio |  |
-| P-UNITE | unite_block | 40824 | 82399 | 3740 | 1689 (10) | lobby1_stand_winter 440 | 128652 | 29 | 28 / 15 | 153 | 56 | flat_radio | 28 lamps lit in reach > 24 |
+| P-UNITE | unite_block | 40824 | 82359 | 3740 | 1689 (10) | lobby1_stand_winter 440 | 128612 | 29 | 28 / 15 | 153 | 56 | flat_radio | 28 lamps lit in reach > 24 |
 | P-STORE | department_store | 4486 | 112738 | 216 | 7887 (16) | day_cafe 1840 | 125327 | 32 | 31 / 21 | 93 | 53 | store_floor | dress set day_cafe 1840 tris > 1500 (a day/night swap); 31 lamps lit in reach > 24 |
 | P-SHIP | motor_ship | 23255 | 81657 | 584 | 0 (0) |  | 105496 | 24 | 24 / 19 | 223 | 479 | ship_room | things above the plots' fence 199 |
 | P-T3H2 | stacked_boxes | 19032 | 66563 | 2032 | 2396 (15) | lobby_a_stand_winter 440 | 90023 | 14 | 14 / 7 | 95 | 27 | flat_radio |  |
@@ -68,6 +68,7 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-KIOSK4 | bus_stop_kiosk | 600 | 5999 | 8 | 386 (3) | seller_fan 386 | 6993 | 2 | 5 / 2 | 17 | 7 |  | detail 1.8x its siblings' |
 | W1-U11 | promenade_unit:beer | 238 | 5763 | 0 | 387 (2) | unit_rain 291 | 6388 | 1 | 3 / 1 | 15 | 12 | bar_room |  |
 | W1-U23 | promenade_unit:beer | 238 | 5763 | 0 | 387 (2) | unit_rain 291 | 6388 | 1 | 5 / 1 | 15 | 12 | bar_room |  |
+| P-HOME | hero_room | 116 | 5974 | 0 | 0 (0) |  | 6090 | 2 | 2 / 2 | 26 | 1 |  |  |
 | W1-U10 | promenade_unit:books | 310 | 4708 | 0 | 433 (4) | unit_rain 291 | 5451 | 1 | 3 / 1 | 22 | 6 | reading_room | things above the units' fence 20 |
 | W1-U22 | promenade_unit:books | 310 | 4708 | 0 | 433 (4) | unit_rain 291 | 5451 | 1 | 3 / 1 | 22 | 6 | reading_room | things above the units' fence 20 |
 | W1-U04 | promenade_unit:workshop | 178 | 4780 | 0 | 291 (1) | unit_rain 291 | 5249 | 1 | 11 / 1 | 15 | 6 | clock_room |  |
@@ -91,7 +92,6 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | W1-U20 | promenade_unit:photo | 214 | 3052 | 0 | 291 (1) | unit_rain 291 | 3557 | 1 | 24 / 1 | 15 | 9 | shop_room |  |
 | W1-U32 | promenade_unit:photo | 214 | 3052 | 0 | 291 (1) | unit_rain 291 | 3557 | 1 | 2 / 1 | 15 | 9 | shop_room |  |
 | P-KIOSK5 | bus_stop_kiosk | 612 | 2404 | 8 | 386 (3) | seller_fan 386 | 3410 | 2 | 7 / 2 | 18 | 7 |  |  |
-| P-HOME | hero_room | 116 | 3161 | 0 | 0 (0) |  | 3277 | 2 | 2 / 2 | 26 | 1 |  |  |
 | SM-SODA1 | soda_machine | 36 | 608 | 0 | 70 (2) | winter 70 | 714 | 0 | 2 / 0 | 2 | 1 |  |  |
 | SM-SODA2 | soda_machine | 36 | 608 | 0 | 70 (2) | winter 70 | 714 | 0 | 5 / 2 | 2 | 1 |  |  |
 | SM-SODA3 | soda_machine | 36 | 608 | 0 | 70 (2) | winter 70 | 714 | 0 | 3 / 0 | 2 | 1 |  |  |
@@ -127,6 +127,6 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-STREET-DOMINO | street_domino | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 1 / 0 | 1 | 0 |  |  |
 | S-SAIL-SCHOOL | sail_boathouse | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 2 / 0 | 31 | 0 |  |  |
 
-Totals: 120 places, 2478189 tris at the worst dressing, 695 lamps, 4049 things.
+Totals: 120 places, 2480962 tris at the worst dressing, 695 lamps, 4049 things.
 
-Exports on no place (the stations' halls, the wall dwellings' block, kit pieces): `plain_block` 17938 tris, 4 lamps, `tr_hall__arches` 6496 tris, `tr_hall__dome` 5858 tris, `tr_hall__folded` 6200 tris, `tr_hall__lantern` 5161 tris, `tr_hall__saucer` 6695 tris, `tr_hall__star` 5364 tris, `tr_hall__wing` 2553 tris
+Exports on no place (the stations' halls, the wall dwellings' block, kit pieces): `plain_block` 17938 tris, 4 lamps, `tr_hall__arches` 7504 tris, `tr_hall__dome` 7086 tris, `tr_hall__folded` 7354 tris, `tr_hall__lantern` 5481 tris, `tr_hall__saucer` 7745 tris, `tr_hall__star` 6237 tris, `tr_hall__wing` 3503 tris

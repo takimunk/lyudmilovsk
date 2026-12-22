@@ -3,6 +3,7 @@
 #include "AtonComputer.h"
 #include "AtonLab.h"
 #include "Audio/LyudSoundscape.h"
+#include "City/LyudCityThings.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -357,6 +358,14 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 					return false;
 				}
 			}
+			// Lying on a bed or a bench (the sleep's fade, the ceiling after it, a nap): Esc gets him up (TickLie reads it),
+			// as it does in the editor, where Esc never reaches the menu. F10 still opens the menu.
+			// A procedure (pouring, a breath, a sip: SLyudCityProc) holds no screen, but Esc ends it without a result
+			// (TickProcedure reads it), as in the editor; taken here it paused the game over the half-poured glass instead.
+			if (const ULyudCityThings* Things = ULyudCityThings::Get(World); Things && (Things->IsLyingOnThing() || Things->IsInProc()))
+			{
+				return false;
+			}
 		}
 		for (TActorIterator<AAtonComputer> It(World); It; ++It)
 		{
@@ -370,29 +379,38 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 	return true;
 }
 
-void ULyudGameMenuSubsystem::OpenSettings()
+void ULyudGameMenuSubsystem::OpenSettings(const FString& Row)
 {
 	Open(false);
 	if (Menu && bOpen)
 	{
 		Menu->Push(SLyudGameMenu::EScreen::Settings);
+		if (!Row.IsEmpty())
+		{
+			Menu->FocusRow(Row);
+		}
 	}
 }
 
-void ULyudGameMenuSubsystem::OpenGraphics()
+void ULyudGameMenuSubsystem::OpenGraphics(const FString& Row)
 {
 	OpenSettings();
 	if (Menu && bOpen)
 	{
 		Menu->Push(SLyudGameMenu::EScreen::Graphics);
+		if (!Row.IsEmpty())
+		{
+			Menu->FocusRow(Row);
+		}
 	}
 }
 
-static FAutoConsoleCommandWithWorldAndArgs GLyudMenuCmd(TEXT("lyud.Menu"), TEXT("lyud.Menu pause|main|settings|graphics|close: opens a page of the game menu (headless checks)."),
+static FAutoConsoleCommandWithWorldAndArgs GLyudMenuCmd(TEXT("lyud.Menu"), TEXT("lyud.Menu pause|main|settings [row]|graphics [row]|close: opens a page of the game menu; settings / graphics with a row id (hints, sail_help, fov... docs/ui.md) focus that row and scroll to it (headless checks, shots)."),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		ULyudGameMenuSubsystem* Menu = World ? World->GetSubsystem<ULyudGameMenuSubsystem>() : nullptr;
 		const FString Page = Args.Num() ? Args[0] : TEXT("pause");
+		const FString Row = Args.Num() > 1 ? Args[1] : FString();
 		if (!Menu)
 		{
 			return;
@@ -403,11 +421,11 @@ static FAutoConsoleCommandWithWorldAndArgs GLyudMenuCmd(TEXT("lyud.Menu"), TEXT(
 		}
 		else if (Page == TEXT("settings"))
 		{
-			Menu->OpenSettings();
+			Menu->OpenSettings(Row);
 		}
 		else if (Page == TEXT("graphics"))
 		{
-			Menu->OpenGraphics();
+			Menu->OpenGraphics(Row);
 		}
 		else
 		{

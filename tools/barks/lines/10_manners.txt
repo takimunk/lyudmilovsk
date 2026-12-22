@@ -18,12 +18,30 @@ say town.manner_call.2 | Да-да, хлеб куплю. И молоко. Да �
 say town.manner_call.3 | Я на набережной. На на-бе-реж-ной! Связь тут... | I'm on the promenade. The pro-me-nade! The signal here... | いま遊歩道。ゆ・う・ほ・ど・う！ここ電波が…
 say town.manner_call.4 | Мам, я перезвоню. Да, ем нормально. Да, в шапке. | Mum, I'll call you back. Yes, I'm eating properly. Yes, I've got my hat on. | 母さん、かけ直す。うん、ちゃんと食べてる。うん、帽子もかぶってる。
 say town.manner_call.5 | Подожди, тут канатка гудит, ничего не слышно. | Hang on, the cable car's humming, I can't hear a thing. | 待って、ロープウェイの音で何も聞こえない。
+say town.manner_call.6 | Да, у моря. Нет, не холодно. Ну, немножко. | Yes, by the sea. No, not cold. Well, a bit. | うん、海のそば。ううん、寒くない。…ちょっとだけ。
+
+[manner_phone_call_rain]
+at = outdoors
+manner = phone_call
+weather = rain
+say town.manner_call_rain.1 | Не слышу — дождь по зонту лупит! Перезвоню! | Can't hear you, the rain's drumming on my umbrella! I'll call back! | 聞こえない、雨が傘をたたいてて！かけ直すね！
+
+[manner_phone_call_evening]
+manner = phone_call
+hours = 18-23
+say town.manner_call_evening.1 | Да, иду домой. Уже иду. Почти иду. | Yes, I'm heading home. On my way. Nearly on my way. | うん、帰るよ。もう帰る。ほぼ帰ってる。
 
 [manner_phone_scroll]
 manner = phone_scroll
-say town.manner_scroll.1 | Обещали солнце. Где солнце? | They promised sun. Where's the sun? | 晴れるって言ってたのに。太陽はどこ？
+say town.manner_scroll.1 | В газете пишут одно, в телефоне другое. А море — третье. | The paper says one thing, the phone another. And the sea something else again. | 新聞と携帯で言うことが違う。海はまた別のことを言ってる。
 say town.manner_scroll.2 | Опять сеть пропала. Ну и ладно, посмотрю на море. | The signal's gone again. Oh well, I'll look at the sea. | また圏外。まあいいか、海でも見よう。
 say town.manner_scroll.3 | Так, поезд на остров в... а, уже ушёл. | Right, the train to the island is at... oh, it's gone. | ええと、島行きの列車は…あ、もう出ちゃった。
+say town.manner_scroll.4 | Сорок фотографий заката, и ни одна на него не похожа. | Forty photos of the sunset, and not one of them looks like it. | 夕日の写真を四十枚。どれも本物に似てない。
+
+[manner_phone_scroll_grey]
+manner = phone_scroll
+sun = cloudy
+say town.manner_scroll_grey.1 | Обещали солнце. Где солнце? | They promised sun. Where's the sun? | 晴れるって言ってたのに。太陽はどこ？
 
 [manner_feed_birds]
 manner = feed_birds
@@ -57,12 +75,29 @@ manner = yawn stretch
 say town.manner_yawn.1 | Ой, простите. Вчера только к двум уснуть удалось. | Oh, excuse me. I couldn't get to sleep till two last night. | あ、失礼。昨日は二時まで寝つけなくて。
 say town.manner_yawn.2 | Море укачивает, даже когда на него просто смотришь. | The sea rocks you to sleep even when you only look at it. | 海は、見ているだけでも眠くなる。
 say town.manner_yawn.3 | Засиделся. Надо пройтись. | I've sat too long. I should walk a bit. | 座りすぎた。少し歩かないと。
+say town.manner_yawn.4 | Ох… Кофе. Срочно кофе. | Ohh... Coffee. Coffee, urgently. | ふわぁ…コーヒー。いますぐコーヒー。
+
+[manner_yawn_morning]
+manner = yawn stretch
+hours = 5-10
+say town.manner_yawn_morning.1 | Ещё бы часик. Ну хоть полчасика. | Just one more hour. Well, half an hour. | あと一時間…せめて三十分。
+
+[manner_yawn_evening]
+manner = yawn stretch
+hours = 20-2
+say town.manner_yawn_evening.1 | Пора и честь знать. Подушка зовёт. | Time I was off. My pillow's calling. | そろそろ帰らないと。枕が呼んでる。
 
 [manner_watch]
 manner = check_watch
 say town.manner_watch.1 | Опаздывает. Как всегда. | Late. As always. | 遅い。いつものことだけど。
 say town.manner_watch.2 | Ещё семь минут. Успею. | Seven minutes left. I'll make it. | あと七分。間に合う。
 say town.manner_watch.3 | Часы опять спешат. Или это я отстаю? | The watch is fast again. Or am I the one running slow? | また時計が進んでる。それとも、わたしが遅れてるのかな。
+say town.manner_watch.4 | Ещё успеваю. Кажется. | Still in time. I think. | まだ間に合う。…たぶん。
+
+[manner_watch_morning]
+manner = check_watch
+hours = 7
+say town.manner_watch_morning.1 | Без двадцати восемь. Канатка через пять минут! | Twenty to eight. The cable car's in five minutes! | 七時四十分。ロープウェイまであと五分！
 
 [manner_photo]
 manner = photo
@@ -96,8 +131,20 @@ say town.manner_drink.2 | Из автомата, а вкусно. Не пони�
 [manner_look_sky]
 manner = look_sky
 say town.manner_sky.1 | Облака сегодня идут быстро. Наверху ветер. | The clouds are moving fast today. There's wind up high. | 今日は雲が速い。上は風があるんだな。
-say town.manner_sky.2 | Стрижи высоко — к хорошей погоде. | Swifts flying high means fair weather. | アマツバメが高く飛ぶと、天気がよくなる。
+say town.manner_sky.2 | Птицы высоко летают — к хорошей погоде. | Birds flying high means fair weather. | 鳥が高く飛んでる。いい天気になるよ。
 say town.manner_sky.3 | Смотри, канатка против неба. Как бусы на нитке. | Look, the cable car against the sky. Like beads on a string. | 見て、空を行くロープウェイ。糸に通したビーズみたい。
+
+[manner_look_sky_night]
+manner = look_sky
+sun = night
+weather = clear
+say town.manner_sky_night.1 | Звёзды сегодня как рассыпанная соль. | The stars tonight are like spilt salt. | 今夜の星は、こぼれた塩みたい。
+say town.manner_sky_night.2 | Вон Большая Медведица. Ковш прямо над маяком. | There's the Plough. Right over the lighthouse. | 北斗七星だ。ひしゃくが灯台の真上にある。
+
+[manner_look_sky_rain]
+manner = look_sky
+weather = rain
+say town.manner_sky_rain.1 | Тучи с запада. Это надолго. | Clouds from the west. This'll last. | 西から雲。これは長引くな。
 
 [manner_shade_eyes]
 manner = shade_eyes
@@ -109,6 +156,18 @@ manner = carry_bag
 say town.manner_bag.1 | Сходить за хлебом и вернуться с полной сумкой. Как это выходит? | I went for bread and I'm carrying a full bag. How does that happen? | パンを買いに行っただけなのに、袋がいっぱい。どうして？
 say town.manner_bag.2 | В Гастрономе сегодня свежая рыба. Вот, две несу. | There's fresh fish at the grocery today. I got two. | 今日は食料品店の魚が新鮮でね。二匹買ったよ。
 say town.manner_bag.3 | Лестницы эти... С сумкой особенно. | These stairs... Especially with a bag. | この階段ときたら…荷物があるとなおさら。
+say town.manner_bag.4 | Сумка тянет, зато ужин будет. | The bag's heavy, but there'll be supper. | かばんは重いけど、晩ごはんはできる。
+
+[manner_carry_bag_rain]
+at = outdoors
+manner = carry_bag
+weather = rain
+say town.manner_bag_rain.1 | Хлеб бы не промок. Под куртку его, под куртку. | Mustn't let the bread get wet. Under the coat with it. | パンが濡れちゃう。上着の中に、中に。
+
+[manner_carry_bag_morning]
+manner = carry_bag
+hours = 7-11
+say town.manner_bag_morning.1 | С утра пораньше — и сразу на рынок. Всё самое свежее. | First thing in the morning, straight to the market. Everything's freshest. | 朝一番に市場へ。いちばん新鮮なうちに。
 
 [manner_doze]
 manner = doze
@@ -192,6 +251,31 @@ say town.greet_seen.1 | А, это снова ты. Здравствуй. | Ah, 
 say town.greet_seen.2 | Мы, кажется, уже виделись. Добрый день! | I think we've met before. Good day! | 前にも会ったよね。こんにちは！
 say town.greet_seen.3 | Опять гуляешь? Правильно, погода зовёт. | Out walking again? Quite right, the weather calls for it. | また散歩？いいね、そういう天気だもの。
 say town.greet_seen.4 | Здравствуй-здравствуй. Осваиваешься у нас? | Hello, hello. Settling in here? | やあやあ。この町には慣れてきた？
+say town.greet_seen.5 | Здравствуй! Ну что, нравится тебе у нас? | Hello! Well, do you like it here? | こんにちは！どう、この町は気に入った？
+
+[greet_seen_morning]
+to = hero
+met = seen known
+age = adult elder
+hours = 6-11
+say town.greet_seen_morning.1 | А, утренний знакомый! Доброе утро. | Ah, my morning acquaintance! Good morning. | ああ、朝の顔なじみだ。おはよう。
+say town.greet_seen_morning.2 | Доброе утро! Опять раньше всех на ногах? | Morning! Up before everyone again? | おはよう！また誰より早起きかい？
+
+[greet_seen_evening]
+to = hero
+met = seen known
+age = adult elder
+hours = 17-23
+say town.greet_seen_evening.1 | Добрый вечер. Всё гуляешь? | Evening. Still out and about? | こんばんは。まだ歩いてるんだね。
+say town.greet_seen_evening.2 | А, это ты. Вечер добрый. Домой не пора? | Ah, it's you. Evening. Isn't it time you were home? | ああ、君か。こんばんは。そろそろ帰る時間じゃない？
+
+[greet_seen_rain]
+at = outdoors
+to = hero
+met = seen known
+age = adult elder
+weather = rain
+say town.greet_seen_rain.1 | Опять ты, и опять под дождём! Ну ты даёшь. | You again, and in the rain again! You're something else. | また君か、しかもまた雨の中！たいしたもんだ。
 
 [greet_known]
 to = hero

@@ -177,6 +177,8 @@ private:
 	TSharedPtr<class STextBlock> Status;
 	/** The librarian's line at the desk (ULyudReading::Advice), or what a "recommend to a friend" just did. */
 	FText Note;
+	/** Shown over the list while it has no rows: the shelves are empty (no texts in this build), or nothing matches. */
+	FText EmptyText;
 
 	void Refill();
 	TSharedRef<ITableRow> MakeRow(TSharedPtr<FString> Key, const TSharedRef<STableViewBase>& Owner);

@@ -1228,6 +1228,7 @@ namespace LyudPeople
 
 	bool FWorld::SetRailStop(const std::string& Stop, const V3& Foot, const std::vector<V3>& Boarding)
 	{
+		SlotsRound.clear();     // (the boarding points move: PickSlot's circles round the slots are worked out afresh)
 		for (FPlace& Pl : Places)
 		{
 			if (Pl.Kind != "rail_stop" || Pl.Stop != Stop)
@@ -1994,6 +1995,7 @@ namespace LyudPeople
 
 	void FWorld::Index()
 	{
+		SlotsRound.clear();     // (the slots are laid out again below: PickSlot's circles round them are worked out afresh)
 		for (FSlot& Sl : Slots)
 		{
 			Sl.K = KindId(Sl.Kind);
@@ -2285,10 +2287,10 @@ namespace LyudPeople
 			{ -1.75f, -0.7f }, { 2.1f, 0.f }, { -2.1f, 0.f }, { 1.4f, -1.4f }, { -1.4f, -1.4f }, { 0.35f, 0.7f }, { -0.35f, 0.7f },
 		};
 		const int NPattern = (int)(sizeof Pattern / sizeof Pattern[0]);
-		// the K-th point of the pattern round a slot, if one can stand there (on the walk grid, on its height); Tries: how far
-		// into the pattern this slot may go (indoors, aboard, on a deck: no grid to ask about walls and rails, a step to
-		// either side only)
-		auto Spot = [&](const FSlot& Sl, int K, V3& C, int& Tries)
+		// whether one can stand at C by the slot (on the walk grid, or inside a ground patch; on the slot's height: C.Z set to
+		// it); bWide out: whether the slot has room round it to ask about at all (indoors, aboard, on a deck: no grid to ask
+		// about walls and rails, a step to either side only)
+		auto Fits = [&](const FSlot& Sl, V3& C, bool& bWide)
 		{
 			const FPlace& Pl = Places[(size_t)Sl.Place];
 			bool bPatchHere = false;
@@ -2300,10 +2302,7 @@ namespace LyudPeople
 			const bool bOnGrid = !bBlind && !bPatchHere && Ground.Walkable(Sl.Pos.X, Sl.Pos.Y);
 			const float Here = GroundAt(Sl.Pos);
 			const bool bDeck = !bBlind && std::fabs(Here - Sl.Pos.Z) > 0.3f;
-			Tries = bBlind || bDeck || (!bOnGrid && !bPatchHere) ? 2 : NPattern;
-			const float A = Sl.Yaw / 57.29578f;
-			const V3 Fwd(std::cos(A), std::sin(A), 0.f), Right(-std::sin(A), std::cos(A), 0.f);
-			C = Sl.Pos + Right * Pattern[K][0] + Fwd * Pattern[K][1];
+			bWide = !(bBlind || bDeck || (!bOnGrid && !bPatchHere));
 			C.Z = Sl.Pos.Z;
 			if (bBlind || bDeck)
 			{
@@ -2337,6 +2336,17 @@ namespace LyudPeople
 			C.Z = Sl.Pos.Z + (Z - Here);
 			return true;
 		};
+		// the K-th point of the pattern round a slot, if one can stand there; Tries: how far into the pattern this slot may go
+		auto Spot = [&](const FSlot& Sl, int K, V3& C, int& Tries)
+		{
+			const float A = Sl.Yaw / 57.29578f;
+			const V3 Fwd(std::cos(A), std::sin(A), 0.f), Right(-std::sin(A), std::cos(A), 0.f);
+			C = Sl.Pos + Right * Pattern[K][0] + Fwd * Pattern[K][1];
+			bool bWide = true;
+			const bool bOk = Fits(Sl, C, bWide);
+			Tries = bWide ? NPattern : 2;
+			return bOk;
+		};
 		// 1. off another's point (outdoors only: an indoor slot's way in ends at its very approach)
 		for (int S = 0; S < (int)Slots.size(); S++)
 		{
@@ -2367,37 +2377,255 @@ namespace LyudPeople
 				break;
 			}
 		}
-		// 2. a spot each
+		// 2. a spot each, laid as people stand when nobody tells them where, not in a ruled row (docs/people_spacing.md, 1 and
+		// 4). Each slot's spots are rolled once from its own index (the same at every load: nobody's spot moves):
+		//  - a row (the rail, a lookout, the square): beside one another across the way it faces, 0.68 .. 1.05 m apart, a
+		//    little in front of or behind the line, then a looser second row; the outer ones turned a few degrees to the middle;
+		//  - an arc: somebody who serves faces back at it from 1 .. 4.5 m in front (a stall's seller, a ride's operator, a
+		//    barker): round them at the slot's own distance, each turned to them, then a second arc behind;
+		//  - a walk's spot (the next spot of its place is straight ahead or behind: a stroll's, a round's, the fair's lane):
+		//    the slot itself moves 0.8 m off the walk to one side (walkers pass by it, not through), its people a loose line
+		//    along the walk, turned out from it.
+		// Every spot (and a slot for one on its feet) its own few degrees (StandTurn). Off the grid: a step to either side.
 		const int MostSpots = 12;
+		std::vector<int> Servers;
+		for (int S = 0; S < (int)Slots.size(); S++)
+		{
+			const FSlot& Sl = Slots[(size_t)S];
+			if (Sl.Kind == "staff" && Seen(Sl) && !Places[(size_t)Sl.Place].bIndoor)
+			{
+				Servers.push_back(S);
+			}
+		}
+		auto Roll = [](int Seed, int K)
+		{
+			uint32_t H = (uint32_t)Seed * 0x9E3779B1u ^ ((uint32_t)K + 0x7F4A7C15u) * 0x85EBCA77u;
+			H ^= H >> 15;
+			H *= 0x2C1B3C6Du;
+			H ^= H >> 12;
+			H *= 0x297A2D39u;
+			H ^= H >> 15;
+			return (float)(H & 0xFFFFFFu) / 16777216.f;
+		};
+		auto Wrap = [](float D)
+		{
+			D = std::fmod(D, 360.f);
+			return D > 180.f ? D - 360.f : (D < -180.f ? D + 360.f : D);
+		};
+		struct FStandCand
+		{
+			V3 P;
+			float Turn;
+		};
+		std::vector<FStandCand> Cands;
 		for (int S = 0; S < (int)Slots.size(); S++)
 		{
 			FSlot& Sl = Slots[(size_t)S];
+			Sl.StandTurn.clear();
 			// (indoors the rooms' ways are walked to the very approach: a step off them is into a wall or a counter)
-			if (Sl.Capacity < 2 || !Standing(Sl) || Places[(size_t)Sl.Place].bIndoor)
+			if (!Standing(Sl) || Places[(size_t)Sl.Place].bIndoor || (Sl.Kind == "staff" && Sl.Capacity < 2))
 			{
+				continue;
+			}
+			const float OwnTurn = (Roll(S, 0) - 0.5f) * 12.f;
+			if (Sl.Capacity < 2)
+			{
+				// (one on their feet: their few degrees; not at a game's or a photo's mark, aimed at what is there)
+				if (Sl.Kind != "game_spot" && Sl.Kind != "pose_spot" && Sl.Kind != "photo_spot" && Sl.Thing.empty())
+				{
+					Sl.StandTurn.push_back(OwnTurn);
+				}
 				continue;
 			}
 			auto Other = [&](const FTaken& T) { return T.Slot != S; };
 			auto Mine = [&](const FTaken& T) { return T.Slot == S; };
 			const int Want = std::min(Sl.Capacity, MostSpots) - 1;
-			int Tries = NPattern;
-			for (int K = 0; K < Tries && (int)Sl.Stands.size() < Want; K++)
+			V3 Probe = Sl.Pos;
+			bool bWide = true;
+			Fits(Sl, Probe, bWide);
+			if (!bWide)
 			{
-				V3 C;
-				if (!Spot(Sl, K, C, Tries) || Near(C, MinGap, Other) || Near(C, MinGap, Mine))
+				// (no grid to ask: a step to either side, as before)
+				Sl.StandTurn.push_back(OwnTurn);
+				int Tries = 2;
+				for (int K = 0; K < Tries && (int)Sl.Stands.size() < Want; K++)
+				{
+					V3 C;
+					if (!Spot(Sl, K, C, Tries) || Near(C, MinGap, Other) || Near(C, MinGap, Mine))
+					{
+						continue;
+					}
+					Sl.Stands.push_back(C);
+					Sl.StandTurn.push_back((Roll(S, 50 + K) - 0.5f) * 12.f);
+					Add(C, S);
+				}
+				continue;
+			}
+			float A = Sl.Yaw / 57.29578f;
+			V3 Fwd(std::cos(A), std::sin(A), 0.f), Right(-std::sin(A), std::cos(A), 0.f);
+			// somebody serving in front, facing back
+			int Server = -1;
+			float ServerD = 4.5f;
+			for (const int T : Servers)
+			{
+				const FSlot& Sv = Slots[(size_t)T];
+				const V3 D = (Sv.Pos - Sl.Pos).Flat();
+				const float L = D.Len2D();
+				if (L < 1.f || L >= ServerD || std::fabs(Sv.Pos.Z - Sl.Pos.Z) > 1.f)
+				{
+					continue;
+				}
+				const float SA = Sv.Yaw / 57.29578f;
+				if ((D.X * Fwd.X + D.Y * Fwd.Y) / L > 0.77f && std::cos(SA) * Fwd.X + std::sin(SA) * Fwd.Y < -0.5f)
+				{
+					Server = T;
+					ServerD = L;
+				}
+			}
+			// a walk's spot: the nearest other spot of its place is straight ahead or behind
+			bool bWalkSpot = false;
+			if (Server < 0)
+			{
+				float Nearest = 30.f;
+				for (const int T : Places[(size_t)Sl.Place].Slots)
+				{
+					if (T == S || !Standing(Slots[(size_t)T]))
+					{
+						continue;
+					}
+					const V3 D = (Slots[(size_t)T].Pos - Sl.Pos).Flat();
+					const float L = D.Len2D();
+					if (L > 0.3f && L < Nearest)
+					{
+						Nearest = L;
+						bWalkSpot = std::fabs(D.X * Fwd.X + D.Y * Fwd.Y) / L > 0.87f;
+					}
+				}
+			}
+			float Out = 0.f;        // (a walk's spot: the side it moved to, + its right)
+			if (bWalkSpot && Sl.Thing.empty() && Sl.Kind != "staff")
+			{
+				const float First = Roll(S, 1) < 0.5f ? 1.f : -1.f;
+				for (const float Way : { First, -First })
+				{
+					V3 C = Sl.Pos + Right * (Way * 0.8f);
+					bool bRoom = true;
+					if (!Fits(Sl, C, bRoom) || Near(C, MinGap, Other))
+					{
+						continue;
+					}
+					const V3 By = C - Sl.Pos;
+					Taken.erase(std::remove_if(Taken.begin(), Taken.end(), [S](const FTaken& T) { return T.Slot == S; }), Taken.end());
+					Sl.Pos = C;
+					Sl.Approach = Sl.Approach + By;
+					Add(C, S);
+					Out = Way;
+					break;
+				}
+			}
+			Cands.clear();
+			const bool bRightFirst = Roll(S, 2) < 0.5f;
+			float Turn0 = OwnTurn;
+			if (Server >= 0)
+			{
+				// an arc round whoever serves
+				const V3 F = Slots[(size_t)Server].Pos;
+				const V3 D0 = (Sl.Pos - F).Flat();
+				const float R0 = std::max(1.f, D0.Len2D());
+				const float T0 = std::atan2(D0.Y, D0.X);
+				auto To = [&](const V3& C) { return Wrap(PeopleSimYawTo(C, F) - Sl.Yaw); };
+				Turn0 = To(Sl.Pos) + OwnTurn * 0.5f;
+				for (int Ring = 0; Ring < 2; Ring++)
+				{
+					float Cum[2] = { Ring ? -0.36f : 0.f, Ring ? -0.36f : 0.f };
+					for (int K = 0; K < 8; K++)
+					{
+						const int Side = (K % 2 == 0) == bRightFirst ? 0 : 1;
+						Cum[Side] += Ring && K < 2 ? 0.72f : 0.7f + 0.32f * Roll(S, 10 + Ring * 20 + K);
+						const float Rad = R0 + (Ring ? 0.72f + 0.16f * Roll(S, 60 + K) : (Roll(S, 70 + K) - 0.5f) * 0.18f);
+						const float Th = T0 + (Side ? -1.f : 1.f) * Cum[Side] / Rad;
+						const V3 C = F + V3(std::cos(Th) * Rad, std::sin(Th) * Rad, 0.f);
+						Cands.push_back({ C, To(C) + (Roll(S, 80 + Ring * 20 + K) - 0.5f) * 8.f });
+					}
+				}
+			}
+			else if (Out != 0.f)
+			{
+				// a loose line along the walk, beside it, turned out from it
+				Turn0 = Out * (40.f + 35.f * Roll(S, 3));
+				for (int Line = 0; Line < 2; Line++)
+				{
+					float Cum[2] = { Line ? -0.4f : 0.f, Line ? -0.4f : 0.f };
+					for (int K = 0; K < 8; K++)
+					{
+						const int Side = (K % 2 == 0) == bRightFirst ? 0 : 1;
+						Cum[Side] += Line && K < 2 ? 0.8f : 0.7f + 0.35f * Roll(S, 10 + Line * 20 + K);
+						const float Across = Out * (Line ? 0.66f + 0.2f * Roll(S, 60 + K) : 0.22f * Roll(S, 70 + K));
+						const V3 C = Sl.Pos + Fwd * ((Side ? -1.f : 1.f) * Cum[Side]) + Right * Across;
+						Cands.push_back({ C, Out * (35.f + 45.f * Roll(S, 80 + Line * 20 + K)) });
+					}
+				}
+			}
+			else
+			{
+				// a row across the way it faces, and a looser one behind
+				for (int Row = 0; Row < 2; Row++)
+				{
+					float Cum[2] = { Row ? -0.36f : 0.f, Row ? -0.36f : 0.f };
+					for (int K = 0; K < 8; K++)
+					{
+						const int Side = (K % 2 == 0) == bRightFirst ? 0 : 1;
+						const float Sign = Side ? -1.f : 1.f;
+						Cum[Side] += Row && K < 2 ? 0.72f + 0.1f * Roll(S, 5 + K) : 0.68f + 0.37f * Roll(S, 10 + Row * 20 + K);
+						const float Ahead = Row ? -(0.62f + 0.22f * Roll(S, 60 + K)) : (Roll(S, 70 + K) - 0.5f) * 0.32f;
+						const V3 C = Sl.Pos + Right * (Sign * Cum[Side]) + Fwd * Ahead;
+						// (the far ones turned a little to the middle; each their few degrees)
+						const float ToMiddle = -Sign * std::min(1.f, Cum[Side] / 1.4f) * (3.f + 9.f * Roll(S, 90 + K));
+						Cands.push_back({ C, ToMiddle + (Roll(S, 80 + Row * 20 + K) - 0.5f) * 10.f });
+					}
+				}
+			}
+			Sl.StandTurn.push_back(Turn0);
+			for (size_t K = 0; K < Cands.size() && (int)Sl.Stands.size() < Want; K++)
+			{
+				V3 C = Cands[K].P;
+				bool bRoom = true;
+				if (!Fits(Sl, C, bRoom) || Near(C, MinGap, Other) || Near(C, MinGap, Mine))
 				{
 					continue;
 				}
 				Sl.Stands.push_back(C);
+				Sl.StandTurn.push_back(Wrap(Cands[K].Turn));
 				Add(C, S);
 			}
-			// (no room for all it was given: as many as stand apart; where only a step to either side may be tried
-			// (indoors, a deck, aboard) the capacity stays, the ones past the spots sharing them as before)
-			if (Tries == NPattern)
+			// (no room for all it was given: as many as stand apart)
+			Sl.Capacity = std::min(Sl.Capacity, (int)Sl.Stands.size() + 1);
+			if (Sl.Kind == "staff")
 			{
-				Sl.Capacity = std::min(Sl.Capacity, (int)Sl.Stands.size() + 1);
+				Sl.StandTurn.clear();       // (at work: the post's own facing)
 			}
 		}
+	}
+
+	float FWorld::StandTurnOf(const FPerson& P, int Slot, bool bOwn) const
+	{
+		if (Slot < 0 || Slot >= (int)Slots.size() || Slots[(size_t)Slot].StandTurn.empty())
+		{
+			return 0.f;
+		}
+		const FSlot& Sl = Slots[(size_t)Slot];
+		// their own few degrees (the same for them at this slot every time they come: nobody turns on the spot)
+		uint32_t H = (uint32_t)P.Id * 2654435761u ^ (uint32_t)Slot * 40503u;
+		H ^= H >> 13;
+		H *= 0x5bd1e995u;
+		H ^= H >> 15;
+		const float Theirs = ((float)(H & 1023u) / 1023.f - 0.5f) * 8.f;
+		if (!bOwn)
+		{
+			return Theirs;
+		}
+		const int K = P.Reserved == Slot && P.StandI >= 0 && P.StandI < (int)Sl.StandTurn.size() ? P.StandI : 0;
+		return Sl.StandTurn[(size_t)K] + Theirs * 0.5f;
 	}
 
 	const FDuty* FWorld::DutyFor(const FPerson& P, const FActivity& A) const
@@ -3139,6 +3367,9 @@ namespace LyudPeople
 		// the places to look at: the activity's kinds (indexed), their home, a gathering's places, their own workplace
 		thread_local std::vector<int> Cand;
 		Cand.clear();
+		// (an indexed activity's own places are looked at where they are, not copied: Places, then their home if it goes there)
+		const std::vector<int>* Kinds = &Cand;
+		int AndHome = -1;
 		if (A.bGather)
 		{
 			for (const FGathering& G : Gatherings)
@@ -3165,10 +3396,10 @@ namespace LyudPeople
 		}
 		else if (Indexed == Places.size())
 		{
-			Cand = A.PlaceIdx;
-			if (P.Home >= 0 && Has(A.Places, "home"))
+			Kinds = &A.PlaceIdx;
+			if (P.Home >= 0 && (A.bK ? A.bHome : Has(A.Places, "home")))
 			{
-				Cand.push_back(P.Home);
+				AndHome = P.Home;
 			}
 		}
 		else
@@ -3252,8 +3483,71 @@ namespace LyudPeople
 		const bool bElsewhere = bDays && ((uint32_t)(P.Id * 2654435761u) ^ (uint32_t)(TodayDay * 97u + 13u) * 2246822519u) % 5u == 0u;
 		// (the half hour the variety below changes with: the same for every slot, worked out once)
 		const uint32_t HalfHour = (uint32_t)(Time / 1800.0);
-		for (const int PiIdx : Cand)
+		static const std::string ClubSeatKind = "club_seat";
+		if (SlotsRound.size() != Places.size())
 		{
+			SlotsRound.assign(Places.size(), FSlotsRound());
+		}
+		const auto RoundSlots = [this](const FPlace& Pl, FSlotsRound& Rd)
+		{
+			// the middle of the box round the slots' Approach points, and the farthest of them from it (a centimetre over, for
+			// the float sums' rounding)
+			float X0 = 1e30f, Y0 = 1e30f, X1 = -1e30f, Y1 = -1e30f;
+			Rd.bClubSeats = false;
+			for (const int S : Pl.Slots)
+			{
+				const FSlot& Sl = Slots[(size_t)S];
+				X0 = std::min(X0, Sl.Approach.X);
+				Y0 = std::min(Y0, Sl.Approach.Y);
+				X1 = std::max(X1, Sl.Approach.X);
+				Y1 = std::max(Y1, Sl.Approach.Y);
+				Rd.bClubSeats |= Sl.Kind == ClubSeatKind;
+			}
+			Rd.X = Pl.Slots.empty() ? 0.f : 0.5f * (X0 + X1);
+			Rd.Y = Pl.Slots.empty() ? 0.f : 0.5f * (Y0 + Y1);
+			float R = 0.f;
+			for (const int S : Pl.Slots)
+			{
+				const V3& Ap = Slots[(size_t)S].Approach;
+				R = std::max(R, std::sqrt((Ap.X - Rd.X) * (Ap.X - Rd.X) + (Ap.Y - Rd.Y) * (Ap.Y - Rd.Y)));
+			}
+			Rd.R = R + 0.01f;
+			Rd.N = (int)Pl.Slots.size();
+		};
+		const size_t NumCand = Kinds->size() + (AndHome >= 0 ? 1 : 0);
+		// the place nearest by its circle is weighed first, on its own (Seed): its best slot's score is one the whole look
+		// below comes to as well, so whatever scores over it can't be chosen, and is passed by from the start (Cutoff). The
+		// whole look then goes as ever, in its order, its own best and ties as they were
+		int Seed = -1;
+		if (MindKid < 0 && NumCand >= 4)
+		{
+			float Nearest = 1e30f;
+			for (size_t CandI = 0; CandI < NumCand; CandI++)
+			{
+				const int PiIdx = CandI < Kinds->size() ? (*Kinds)[CandI] : AndHome;
+				FSlotsRound& Rd = SlotsRound[(size_t)PiIdx];
+				if (Rd.N != (int)Places[(size_t)PiIdx].Slots.size())
+				{
+					RoundSlots(Places[(size_t)PiIdx], Rd);
+				}
+				const float Near = std::sqrt((Rd.X - From.X) * (Rd.X - From.X) + (Rd.Y - From.Y) * (Rd.Y - From.Y)) - Rd.R;
+				if (Rd.N > 0 && Near < Nearest)
+				{
+					Nearest = Near;
+					Seed = PiIdx;
+				}
+			}
+		}
+		float Cutoff = 1e30f;
+		for (size_t CandK = Seed >= 0 ? 0 : 1; CandK <= NumCand; CandK++)
+		{
+			if (Seed >= 0 && CandK == 1)
+			{
+				Cutoff = BestScore;
+				Best = -1;
+				BestScore = 1e30f;
+			}
+			const int PiIdx = CandK == 0 ? Seed : (CandK - 1 < Kinds->size() ? (*Kinds)[CandK - 1] : AndHome);
 			const FPlace& Pl = Places[PiIdx];
 			// what depends on the place alone (the weather's pull, how fond they are of it) is the same for each of its slots:
 			// worked out once here, not per slot (this loop runs for thousands of slots a step through Interrupt's rescoring)
@@ -3275,11 +3569,14 @@ namespace LyudPeople
 				}
 			}
 			// somebody they know already there (a friend on the bench, at the cafe's table): they'd rather sit with them
+			// (out of doors, and at a cafe's or a restaurant's tables). Looked for when the first of the place's slots is near
+			// enough to be weighed with it: till then the most it could take off stands for it in the bound below
 			float Company = 0.f;
 			const FSlot* FriendAt = nullptr;
-			// (out of doors, and at a cafe's or a restaurant's tables)
-			if (bCompany && !P.FriendIds.empty() && PiIdx != P.Home && (!Pl.bIndoor || Pl.Kind == "cafe" || Pl.Kind == "restaurant"))
+			bool bCompanyHere = bCompany && !P.FriendIds.empty() && PiIdx != P.Home && (!Pl.bIndoor || Pl.Kind == "cafe" || Pl.Kind == "restaurant");
+			const auto LookForCompany = [&]()
 			{
+				bCompanyHere = false;
 				for (const int S : Pl.Slots)
 				{
 					for (const int U : Slots[S].Users)
@@ -3291,25 +3588,50 @@ namespace LyudPeople
 						}
 					}
 				}
-			}
-			// the most the score below can be lowered from the walk to a slot of this place (the rest only adds; their own club
-			// seat aside): a slot whose walk alone, less all of that, is a metre over the best so far can't be chosen, and isn't
-			// looked at (SlotFits is the costly part; a kid to mind or a meeting here score otherwise, and are always looked at)
-			const bool bBound = Best >= 0 && MindKid < 0 && !(bOuting && PiIdx == MeetAt);
-			const float Off = Company + (bPull ? std::max(0.f, Pull * Opt.PullMeters) : 0.f) + (bFond ? std::max(0.f, Fondness) : 0.f);
-			for (const int S : Pl.Slots)
+			};
+			// the most the score below can come under the walk to a slot of this place: the company, the weather's pull and
+			// the fondness take off, everything else adds (their own club seat aside; a kid to mind, or a meeting here, score
+			// otherwise and are always looked at). A slot whose walk less all of that is over the best so far (by a metre, for
+			// the float sums' rounding) can't be chosen, and SlotFits (the costly part) isn't asked about it
+			const bool bBound = MindKid < 0 && !(bOuting && PiIdx == MeetAt);
+			const float OffPlace = (bPull ? std::max(0.f, Pull * Opt.PullMeters) : 0.f) + (bFond ? Fondness : 0.f);
+			float Off = OffPlace + (bCompanyHere ? std::max(0.f, 70.f * (0.4f + P.Social)) : 0.f);
+			// and the place as a whole: the walk to any of its slots is at least the walk to the circle round them (their
+			// own club seat aside), so a place too far for its nearest slot to be chosen isn't looked at slot by slot
+			if (bBound)
 			{
-				if (bBound && (Slots[S].Approach - From).Len2D() - Off > BestScore + 1.f
-					&& !(Slots[S].Kind == "club_seat" && Slots[S].Tag == P.ClubSeat))
+				FSlotsRound& Rd = SlotsRound[(size_t)PiIdx];
+				if (Rd.N != (int)Pl.Slots.size())
+				{
+					RoundSlots(Pl, Rd);
+				}
+				if (!Rd.bClubSeats && std::sqrt((Rd.X - From.X) * (Rd.X - From.X) + (Rd.Y - From.Y) * (Rd.Y - From.Y)) - Rd.R - Off > std::min(BestScore, Cutoff) + 1.f)
 				{
 					continue;
+				}
+			}
+			for (const int S : Pl.Slots)
+			{
+				const FSlot& Sl = Slots[S];
+				const float Walk = (Sl.Approach - From).Len2D();
+				if (bBound && Walk - Off > std::min(BestScore, Cutoff) + 1.f && !(Sl.Kind == ClubSeatKind && Sl.Tag == P.ClubSeat))
+				{
+					continue;
+				}
+				if (bCompanyHere)
+				{
+					LookForCompany();
+					Off = Company + OffPlace;
+					if (bBound && Walk - Off > std::min(BestScore, Cutoff) + 1.f && !(Sl.Kind == ClubSeatKind && Sl.Tag == P.ClubSeat))
+					{
+						continue;
+					}
 				}
 				if (!SlotFits(P, A, S))
 				{
 					continue;
 				}
-				const FSlot& Sl = Slots[S];
-				float Score = (Sl.Approach - From).Len2D() - Company;
+				float Score = Walk - Company;
 				if (FriendAt)
 				{
 					// and of that place's seats, one by the friend (up to 15 m of walking's worth)
@@ -3337,7 +3659,7 @@ namespace LyudPeople
 					Score += 60.f;      // a room's places in sight first, then the hall beyond
 				}
 				// their usual seat in the club; others' usual seats only if they're free
-				if (Sl.Kind == "club_seat")
+				if (Sl.Kind == ClubSeatKind)
 				{
 					if (Sl.Tag == P.ClubSeat)
 					{
@@ -3767,7 +4089,8 @@ namespace LyudPeople
 	{
 		// lying on a sofa: along it, head to the sofa's left end (a bed's yaw is already head to foot)
 		const FSlot& Sl = Slots[Slot];
-		return Pose == EPose::Sleep && Sl.Kind != "bed" ? Sl.Yaw + 90.f : Sl.Yaw;
+		// (on their feet: their own spot's few degrees, StandTurnOf; a seat's, a bed's facing is the thing's)
+		return Pose == EPose::Sleep && Sl.Kind != "bed" ? Sl.Yaw + 90.f : Sl.Yaw + StandTurnOf(P, Slot);
 	}
 
 	V3 FWorld::SpotOf(const FPerson& P, int Slot) const
@@ -3825,7 +4148,50 @@ namespace LyudPeople
 		{
 			return;
 		}
-		Path.back().P = StandAt(P, Slot);
+		const V3 At = StandAt(P, Slot);
+		Path.back().P = At;
+		// (into a group from behind it, not through it: a way that would cross another of the slot's spots on its last
+		// stretch comes to theirs from a step behind it, docs/people_spacing.md 4)
+		const FSlot& Sl = Slots[(size_t)Slot];
+		if (Sl.Stands.empty() || Path.back().Kind != 0 || Path.back().Bike || (bHasGround && OffWalkGrid(At)))
+		{
+			return;
+		}
+		const V3 From = Path.size() >= 2 ? Path[Path.size() - 2].P : P.Pos;
+		auto Crosses = [&](const V3& A, const V3& B)
+		{
+			const V3 AB = (B - A).Flat();
+			const float L2 = AB.X * AB.X + AB.Y * AB.Y;
+			for (int K = 0; K <= (int)Sl.Stands.size(); K++)
+			{
+				const V3 O = K ? Sl.Stands[(size_t)K - 1] : Sl.Pos;
+				if (K == P.StandI || (O - At).Len2D() < 0.05f)
+				{
+					continue;
+				}
+				const V3 AO = (O - A).Flat();
+				const float T = L2 > 1e-4f ? std::max(0.f, std::min(1.f, (AO.X * AB.X + AO.Y * AB.Y) / L2)) : 0.f;
+				if ((A + AB * T - O).Len2D() < 0.5f)
+				{
+					return true;
+				}
+			}
+			return false;
+		};
+		if ((From - At).Len2D() < 1.2f || !Crosses(From, At))
+		{
+			return;
+		}
+		const float Face = (Sl.Yaw + StandTurnOf(P, Slot)) / 57.29578f;
+		const V3 Behind = At - V3(std::cos(Face), std::sin(Face), 0.f) * 0.9f;
+		if ((bHasGround && !Ground.Walkable(Behind.X, Behind.Y)) || Crosses(Behind, At) || Crosses(From, Behind))
+		{
+			return;
+		}
+		FPerson::FWay W = Path.back();
+		W.P = V3(Behind.X, Behind.Y, At.Z);
+		W.BikeAct = EBikeAct::None;
+		Path.insert(Path.end() - 1, W);
 	}
 
 	void FWorld::Reserve(FPerson& P, int Slot)
@@ -3850,6 +4216,35 @@ namespace LyudPeople
 				while (Mine <= (int16_t)Sl.Stands.size() && (Held >> Mine) & 1u)
 				{
 					Mine++;
+				}
+				// with one of theirs here (the household, the one they walk with or came to meet): the free spot nearest
+				// theirs, so a family stands together, not across the group from each other
+				const FPerson* Theirs = nullptr;
+				for (const int U : Sl.Users)
+				{
+					const FPerson& Q = People[(size_t)U];
+					if (Q.Reserved == Slot && Q.StandI >= 0 && Q.StandI <= (int)Sl.Stands.size()
+						&& ((!P.Household.empty() && Q.Household == P.Household) || Q.Id == P.WalkWith || Q.WalkWith == P.Id
+							|| Q.Id == P.DateWith || Q.Id == P.PlanWith || Q.Id == P.CompanyCall))
+					{
+						Theirs = &Q;
+						break;
+					}
+				}
+				if (Theirs && Mine <= (int16_t)Sl.Stands.size())
+				{
+					auto SpotK = [&](int K) { return K ? Sl.Stands[(size_t)K - 1] : Sl.Pos; };
+					const V3 Them = SpotK(Theirs->StandI);
+					float Best = 1e9f;
+					for (int K = 0; K <= (int)Sl.Stands.size() && K < 32; K++)
+					{
+						const float D = (SpotK(K) - Them).Len2D();
+						if (!((Held >> K) & 1u) && D < Best)
+						{
+							Best = D;
+							Mine = (int16_t)K;
+						}
+					}
 				}
 				// (more than it has spots: one of them twice, only when somebody put them there over its capacity)
 				P.StandI = Mine <= (int16_t)Sl.Stands.size() ? Mine : (int16_t)(Sl.Users.size() % (Sl.Stands.size() + 1));
@@ -5068,6 +5463,11 @@ namespace LyudPeople
 			const V3 Fwd(std::cos(A), std::sin(A), 0.f), Right(-std::sin(A), std::cos(A), 0.f);
 			const float Ahead = std::min(1.2f, ToEnd - 0.3f);
 			float Side = 0.f, Keep = 1.f;
+			// (standing just ahead to either side of their line: a group they would cut through, docs/people_spacing.md 4)
+			int GroupN = 0;
+			int GroupWho[4] = { -1, -1, -1, -1 };
+			float GroupLat[4] = {};
+			const bool bLookGroup = ToEnd > 2.5f;
 			const int CX = (int)std::floor(P.Pos.X), CY = (int)std::floor(P.Pos.Y);
 			for (int DX = -1; DX <= 1; DX++)
 			{
@@ -5081,18 +5481,23 @@ namespace LyudPeople
 						}
 						const FPerson& Q = People[(size_t)J];
 						const V3 Rel = Q.Pos - P.Pos;
-						if (std::fabs(Rel.X) > 0.9f || std::fabs(Rel.Y) > 0.9f || std::fabs(Rel.Z) > 1.2f)
+						if (std::fabs(Rel.X) > 1.4f || std::fabs(Rel.Y) > 1.4f || std::fabs(Rel.Z) > 1.2f)
 						{
 							continue;   // (a hash cell of another place, or out of reach)
 						}
 						const float Along = Rel.X * Fwd.X + Rel.Y * Fwd.Y;
 						const float Lat = Rel.X * Right.X + Rel.Y * Right.Y;
 						const float Abs = std::fabs(Lat);
-						if (Along < -0.3f || Along > Ahead || Abs > 0.65f)
+						const bool bWalks = Q.Pose == EPose::Walk && Q.Speed > 0.05f;
+						if (bLookGroup && !bWalks && Along > 0.f && Along < 1.4f && Abs < 0.9f && GroupN < 4)
+						{
+							GroupWho[GroupN] = J;
+							GroupLat[GroupN++] = Lat;
+						}
+						if (std::fabs(Rel.X) > 0.9f || std::fabs(Rel.Y) > 0.9f || Along < -0.3f || Along > Ahead || Abs > 0.65f)
 						{
 							continue;
 						}
-						const bool bWalks = Q.Pose == EPose::Walk && Q.Speed > 0.05f;
 						const float QA = Q.Yaw / 57.29578f;
 						const bool bSameWay = bWalks && std::cos(QA) * Fwd.X + std::sin(QA) * Fwd.Y > 0.5f;
 						const float Way = Abs > 0.02f ? (Lat > 0.f ? -1.f : 1.f) : (bSameWay ? (P.Id < Q.Id ? 1.f : -1.f) : 1.f);
@@ -5106,6 +5511,27 @@ namespace LyudPeople
 						{
 							Keep = std::min(Keep, 0.8f);    // (somebody in front going the same way: not into their back)
 						}
+					}
+				}
+			}
+			// two standing together on either side of their line (nearer each other than 1.5 m): round the group, by the side
+			// it leans less to, not between them
+			for (int GA = 0; GA < GroupN; GA++)
+			{
+				for (int GB = GA + 1; GB < GroupN; GB++)
+				{
+					if ((GroupLat[GA] > 0.f) != (GroupLat[GB] > 0.f)
+						&& (People[(size_t)GroupWho[GA]].Pos - People[(size_t)GroupWho[GB]].Pos).Len2D() < 1.5f)
+					{
+						float Mid = 0.f;
+						for (int G = 0; G < GroupN; G++)
+						{
+							Mid += GroupLat[G];
+						}
+						Side = Mid > 0.f ? -0.9f : 0.9f;
+						Keep = std::min(Keep, 0.7f);
+						GA = GroupN;
+						break;
 					}
 				}
 			}
@@ -5551,7 +5977,7 @@ namespace LyudPeople
 		}
 		P.State = EState::Doing;
 		P.Pose = PoseAt(A, P.Slot);
-		P.Yaw = A.Pose == EPose::Look ? (A.bSunrise ? SunriseYaw : SunYaw) : Sl.Yaw;
+		P.Yaw = A.Pose == EPose::Look ? (A.bSunrise ? SunriseYaw : SunYaw) + StandTurnOf(P, P.Slot, false) : Sl.Yaw + StandTurnOf(P, P.Slot);
 		if (P.Pose == EPose::Talk && P.StandI > 0 && (Sl.Pos - P.Pos).Len2D() > 0.3f)
 		{
 			P.Yaw = PeopleSimYawTo(P.Pos, Sl.Pos);       // (a word with whoever stands at the slot's own point: turned to it)
@@ -5752,7 +6178,8 @@ namespace LyudPeople
 			if (Lead)
 			{
 				Toward = &Slots[Lead->Slot];
-				if (P.Slot >= 0 && (Slots[P.Slot].Approach - Toward->Approach).Len2D() < TowardBest)
+				// (by them: at their very spot, or one a few steps from it; a family stands together, docs/people_spacing.md 4)
+				if (P.Slot >= 0 && (P.Slot == Lead->Slot || (Slots[P.Slot].Approach - Toward->Approach).Len2D() < 3.f))
 				{
 					// with them already (or on the way to where they stand): a look every few seconds for their going on
 					P.WanderAt = Time + 3.0 + 2.0 * Rand(P.Rng);
@@ -5779,8 +6206,9 @@ namespace LyudPeople
 				}
 				if (Toward)
 				{
-					const float ToThem = (Sl.Approach - Toward->Approach).Len2D();
-					if (&Sl != Toward && ToThem < TowardBest)
+					// (their own spot first, if it has room for one more: Reserve puts them next to them)
+					const float ToThem = &Sl == Toward ? 0.f : (Sl.Approach - Toward->Approach).Len2D();
+					if (ToThem < TowardBest)
 					{
 						TowardBest = ToThem;
 						S = SI;
@@ -5828,9 +6256,10 @@ namespace LyudPeople
 			}
 		}
 		P.WanderAt = Time + 1e9;
-		if (S < 0 && Toward)
+		// (no room by them just now; or none nearer them than where they stand: they stay)
+		if (Toward && (S < 0 || (P.Slot >= 0 && (Slots[(size_t)S].Approach - Toward->Approach).Len2D() > (Slots[(size_t)P.Slot].Approach - Toward->Approach).Len2D() - 1.f)))
 		{
-			P.WanderAt = Time + 10.0;   // no room by them just now
+			P.WanderAt = Time + 10.0;
 			return;
 		}
 		if (S < 0)
@@ -6278,6 +6707,7 @@ namespace LyudPeople
 		{
 			return;
 		}
+		SlotsRound.clear();     // (the snow's slots move: PickSlot's circles round the slots are worked out afresh)
 		int PiIdx = FindPlace("snow_jobs");
 		if (PiIdx < 0)
 		{
@@ -6993,7 +7423,7 @@ namespace LyudPeople
 						else if (A.bWander)
 						{
 							P.Pose = EPose::Look;
-							P.Yaw = bSunUp && Rand(P.Rng) < 0.5f ? SunYaw : Slots[P.Slot].Yaw;
+							P.Yaw = bSunUp && Rand(P.Rng) < 0.5f ? SunYaw + StandTurnOf(P, P.Slot, false) : Slots[P.Slot].Yaw + StandTurnOf(P, P.Slot);
 							P.WanderAt = Time + A.PauseMin + (A.PauseMax - A.PauseMin) * Rand(P.Rng);
 						}
 						else if (P.Partner >= 0)
@@ -7168,6 +7598,7 @@ namespace LyudPeople
 			P.Speed = 0.f;
 			// (company and gatherings: begun anew)
 			P.WalkWith = P.CompanyCall = P.Huddle = -1;
+			P.bStood = false;
 			P.WalkMate[0] = P.WalkMate[1] = -1;
 			P.bTether = false;
 			P.HuddleN = 0;

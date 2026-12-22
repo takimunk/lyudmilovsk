@@ -430,7 +430,11 @@
     "k": "city.ask.cable.kesha",
     "lines": [
      "city.ask.cable.kesha.1",
-     "city.ask.cable.kesha.2"
+     "city.ask.cable.kesha.2",
+     {
+      "k": "city.ask.cable.kesha.3",
+      "weather": "fog"
+     }
     ],
     "gives": {
      "collect": "staff/cable"
@@ -713,7 +717,11 @@
     "k": "city.ask.cloak.tag",
     "lines": [
      "city.ask.cloak.tag.1",
-     "city.ask.cloak.tag.2"
+     "city.ask.cloak.tag.2",
+     {
+      "k": "city.ask.cloak.tag.3",
+      "festival": "any"
+     }
     ],
     "gives": {
      "collect": "staff/cloak"
@@ -755,7 +763,15 @@
     "k": "city.ask.store.floors",
     "lines": [
      "city.ask.store.floors.1",
-     "city.ask.store.floors.2"
+     "city.ask.store.floors.2",
+     {
+      "k": "city.ask.store.floors.3",
+      "d": "mon"
+     },
+     {
+      "k": "city.ask.store.floors.4",
+      "weather": "rain"
+     }
     ],
     "gives": {
      "collect": "staff/store"
@@ -807,7 +823,15 @@
     "k": "city.ask.store.floors",
     "lines": [
      "city.ask.store.floors.1",
-     "city.ask.store.floors.2"
+     "city.ask.store.floors.2",
+     {
+      "k": "city.ask.store.floors.3",
+      "d": "mon"
+     },
+     {
+      "k": "city.ask.store.floors.4",
+      "weather": "rain"
+     }
     ],
     "gives": {
      "collect": "staff/store"
@@ -859,7 +883,15 @@
     "k": "city.ask.store.floors",
     "lines": [
      "city.ask.store.floors.1",
-     "city.ask.store.floors.2"
+     "city.ask.store.floors.2",
+     {
+      "k": "city.ask.store.floors.3",
+      "d": "mon"
+     },
+     {
+      "k": "city.ask.store.floors.4",
+      "weather": "rain"
+     }
     ],
     "gives": {
      "collect": "staff/store"
@@ -911,7 +943,15 @@
     "k": "city.ask.store.floors",
     "lines": [
      "city.ask.store.floors.1",
-     "city.ask.store.floors.2"
+     "city.ask.store.floors.2",
+     {
+      "k": "city.ask.store.floors.3",
+      "d": "mon"
+     },
+     {
+      "k": "city.ask.store.floors.4",
+      "weather": "rain"
+     }
     ],
     "gives": {
      "collect": "staff/store"
@@ -964,7 +1004,15 @@
     "k": "city.ask.store.floors",
     "lines": [
      "city.ask.store.floors.1",
-     "city.ask.store.floors.2"
+     "city.ask.store.floors.2",
+     {
+      "k": "city.ask.store.floors.3",
+      "d": "mon"
+     },
+     {
+      "k": "city.ask.store.floors.4",
+      "weather": "rain"
+     }
     ],
     "gives": {
      "collect": "staff/store"
@@ -1016,7 +1064,15 @@
     "k": "city.ask.store.floors",
     "lines": [
      "city.ask.store.floors.1",
-     "city.ask.store.floors.2"
+     "city.ask.store.floors.2",
+     {
+      "k": "city.ask.store.floors.3",
+      "d": "mon"
+     },
+     {
+      "k": "city.ask.store.floors.4",
+      "weather": "rain"
+     }
     ],
     "gives": {
      "collect": "staff/store"
@@ -1068,7 +1124,15 @@
     "k": "city.ask.store.floors",
     "lines": [
      "city.ask.store.floors.1",
-     "city.ask.store.floors.2"
+     "city.ask.store.floors.2",
+     {
+      "k": "city.ask.store.floors.3",
+      "d": "mon"
+     },
+     {
+      "k": "city.ask.store.floors.4",
+      "weather": "rain"
+     }
     ],
     "gives": {
      "collect": "staff/store"
@@ -1120,7 +1184,15 @@
     "k": "city.ask.store.floors",
     "lines": [
      "city.ask.store.floors.1",
-     "city.ask.store.floors.2"
+     "city.ask.store.floors.2",
+     {
+      "k": "city.ask.store.floors.3",
+      "d": "mon"
+     },
+     {
+      "k": "city.ask.store.floors.4",
+      "weather": "rain"
+     }
     ],
     "gives": {
      "collect": "staff/store"
@@ -1172,7 +1244,15 @@
     "k": "city.ask.store.floors",
     "lines": [
      "city.ask.store.floors.1",
-     "city.ask.store.floors.2"
+     "city.ask.store.floors.2",
+     {
+      "k": "city.ask.store.floors.3",
+      "d": "mon"
+     },
+     {
+      "k": "city.ask.store.floors.4",
+      "weather": "rain"
+     }
     ],
     "gives": {
      "collect": "staff/store"
@@ -1224,7 +1304,15 @@
     "k": "city.ask.store.floors",
     "lines": [
      "city.ask.store.floors.1",
-     "city.ask.store.floors.2"
+     "city.ask.store.floors.2",
+     {
+      "k": "city.ask.store.floors.3",
+      "d": "mon"
+     },
+     {
+      "k": "city.ask.store.floors.4",
+      "weather": "rain"
+     }
     ],
     "gives": {
      "collect": "staff/store"
@@ -1308,7 +1396,11 @@
     "k": "city.ask.market.scales",
     "lines": [
      "city.ask.market.scales.1",
-     "city.ask.market.scales.2"
+     "city.ask.market.scales.2",
+     {
+      "k": "city.ask.market.scales.3",
+      "festival": "weekend_market"
+     }
     ],
     "gives": {
      "collect": "staff/market"
@@ -1319,7 +1411,14 @@
     "k": "city.ask.stall.birdseed",
     "lines": [
      "city.ask.stall.birdseed.1",
-     "city.ask.stall.birdseed.2"
+     "city.ask.stall.birdseed.2",
+     {
+      "k": "city.ask.stall.birdseed.3",
+      "weather": [
+       "cold",
+       "snow"
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/stall"
@@ -1400,7 +1499,11 @@
     "k": "city.ask.market.scales",
     "lines": [
      "city.ask.market.scales.1",
-     "city.ask.market.scales.2"
+     "city.ask.market.scales.2",
+     {
+      "k": "city.ask.market.scales.3",
+      "festival": "weekend_market"
+     }
     ],
     "gives": {
      "collect": "staff/market"
@@ -1445,7 +1548,11 @@
     "k": "city.ask.market.scales",
     "lines": [
      "city.ask.market.scales.1",
-     "city.ask.market.scales.2"
+     "city.ask.market.scales.2",
+     {
+      "k": "city.ask.market.scales.3",
+      "festival": "weekend_market"
+     }
     ],
     "gives": {
      "collect": "staff/market"
@@ -1456,7 +1563,14 @@
     "k": "city.ask.stall.birdseed",
     "lines": [
      "city.ask.stall.birdseed.1",
-     "city.ask.stall.birdseed.2"
+     "city.ask.stall.birdseed.2",
+     {
+      "k": "city.ask.stall.birdseed.3",
+      "weather": [
+       "cold",
+       "snow"
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/stall"
@@ -1537,7 +1651,11 @@
     "k": "city.ask.market.scales",
     "lines": [
      "city.ask.market.scales.1",
-     "city.ask.market.scales.2"
+     "city.ask.market.scales.2",
+     {
+      "k": "city.ask.market.scales.3",
+      "festival": "weekend_market"
+     }
     ],
     "gives": {
      "collect": "staff/market"
@@ -1593,7 +1711,11 @@
     "k": "city.ask.market.scales",
     "lines": [
      "city.ask.market.scales.1",
-     "city.ask.market.scales.2"
+     "city.ask.market.scales.2",
+     {
+      "k": "city.ask.market.scales.3",
+      "festival": "weekend_market"
+     }
     ],
     "gives": {
      "collect": "staff/market"
@@ -1692,7 +1814,11 @@
     "k": "city.ask.market.scales",
     "lines": [
      "city.ask.market.scales.1",
-     "city.ask.market.scales.2"
+     "city.ask.market.scales.2",
+     {
+      "k": "city.ask.market.scales.3",
+      "festival": "weekend_market"
+     }
     ],
     "gives": {
      "collect": "staff/market"
@@ -1737,7 +1863,11 @@
     "k": "city.ask.market.scales",
     "lines": [
      "city.ask.market.scales.1",
-     "city.ask.market.scales.2"
+     "city.ask.market.scales.2",
+     {
+      "k": "city.ask.market.scales.3",
+      "festival": "weekend_market"
+     }
     ],
     "gives": {
      "collect": "staff/market"
@@ -1748,7 +1878,14 @@
     "k": "city.ask.stall.birdseed",
     "lines": [
      "city.ask.stall.birdseed.1",
-     "city.ask.stall.birdseed.2"
+     "city.ask.stall.birdseed.2",
+     {
+      "k": "city.ask.stall.birdseed.3",
+      "weather": [
+       "cold",
+       "snow"
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/stall"
@@ -1829,7 +1966,11 @@
     "k": "city.ask.market.scales",
     "lines": [
      "city.ask.market.scales.1",
-     "city.ask.market.scales.2"
+     "city.ask.market.scales.2",
+     {
+      "k": "city.ask.market.scales.3",
+      "festival": "weekend_market"
+     }
     ],
     "gives": {
      "collect": "staff/market"
@@ -1866,7 +2007,11 @@
     "k": "city.ask.fish.golden",
     "lines": [
      "city.ask.fish.golden.1",
-     "city.ask.fish.golden.2"
+     "city.ask.fish.golden.2",
+     {
+      "k": "city.ask.fish.golden.3",
+      "weather": "clear"
+     }
     ],
     "gives": {
      "collect": "staff/fish"
@@ -1877,7 +2022,14 @@
     "k": "city.ask.fish.catch",
     "lines": [
      "city.ask.fish.catch.1",
-     "city.ask.fish.catch.2"
+     "city.ask.fish.catch.2",
+     {
+      "k": "city.ask.fish.catch.3",
+      "weather": [
+       "rain",
+       "wet"
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/fish"
@@ -1907,6 +2059,13 @@
        6,
        9
       ]
+     },
+     {
+      "k": "city.ask.bakery.morning.3",
+      "h": [
+       15,
+       20
+      ]
      }
     ],
     "gives": {
@@ -1918,7 +2077,15 @@
     "k": "city.ask.bakery.cat",
     "lines": [
      "city.ask.bakery.cat.1",
-     "city.ask.bakery.cat.2"
+     "city.ask.bakery.cat.2",
+     {
+      "k": "city.ask.bakery.cat.3",
+      "weather": [
+       "rain",
+       "cold",
+       "snow"
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/bakery"
@@ -1964,6 +2131,13 @@
       "h": [
        5,
        10
+      ]
+     },
+     {
+      "k": "city.ask.seagull.fishermen.3",
+      "weather": [
+       "rain",
+       "fog"
       ]
      }
     ],
@@ -2023,7 +2197,21 @@
     "id": "dumplings.cook",
     "k": "city.ask.dumplings.cook",
     "lines": [
-     "city.ask.dumplings.cook.1"
+     "city.ask.dumplings.cook.1",
+     {
+      "k": "city.ask.dumplings.cook.2",
+      "h": [
+       5,
+       10
+      ]
+     },
+     {
+      "k": "city.ask.dumplings.cook.3",
+      "weather": [
+       "cold",
+       "snow"
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/dumplings"
@@ -2052,7 +2240,11 @@
     "id": "pasty.recipe",
     "k": "city.ask.pasty.recipe",
     "lines": [
-     "city.ask.pasty.recipe.1"
+     "city.ask.pasty.recipe.1",
+     {
+      "k": "city.ask.pasty.recipe.2",
+      "festival": "any"
+     }
     ],
     "gives": {
      "collect": "staff/pasty"
@@ -2081,7 +2273,21 @@
     "id": "beer.kvass",
     "k": "city.ask.beer.kvass",
     "lines": [
-     "city.ask.beer.kvass.1"
+     "city.ask.beer.kvass.1",
+     {
+      "k": "city.ask.beer.kvass.2",
+      "weather": [
+       "cold",
+       "snow"
+      ]
+     },
+     {
+      "k": "city.ask.beer.kvass.3",
+      "h": [
+       20,
+       4
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/beer"
@@ -2136,7 +2342,11 @@
     "k": "city.ask.books.library",
     "lines": [
      "city.ask.books.library.1",
-     "city.ask.books.library.2"
+     "city.ask.books.library.2",
+     {
+      "k": "city.ask.books.library.3",
+      "d": "tue"
+     }
     ],
     "gives": {
      "collect": "staff/books"
@@ -2146,7 +2356,21 @@
     "id": "books.rare",
     "k": "city.ask.books.rare",
     "lines": [
-     "city.ask.books.rare.1"
+     "city.ask.books.rare.1",
+     {
+      "k": "city.ask.books.rare.2",
+      "weather": [
+       "rain",
+       "fog"
+      ]
+     },
+     {
+      "k": "city.ask.books.rare.3",
+      "h": [
+       17,
+       22
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/books"
@@ -2175,7 +2399,11 @@
     "id": "souvenir.badge",
     "k": "city.ask.souvenir.badge",
     "lines": [
-     "city.ask.souvenir.badge.1"
+     "city.ask.souvenir.badge.1",
+     {
+      "k": "city.ask.souvenir.badge.2",
+      "festival": "any"
+     }
     ],
     "gives": {
      "collect": "staff/souvenir"
@@ -2242,7 +2470,11 @@
     "k": "city.ask.rental.flags",
     "lines": [
      "city.ask.rental.flags.1",
-     "city.ask.rental.flags.2"
+     "city.ask.rental.flags.2",
+     {
+      "k": "city.ask.rental.flags.3",
+      "weather": "fog"
+     }
     ],
     "gives": {
      "collect": "staff/rental"
@@ -2252,7 +2484,22 @@
     "id": "rental.bikes",
     "k": "city.ask.rental.bikes",
     "lines": [
-     "city.ask.rental.bikes.1"
+     "city.ask.rental.bikes.1",
+     {
+      "k": "city.ask.rental.bikes.2",
+      "weather": [
+       "clear",
+       "warm"
+      ]
+     },
+     {
+      "k": "city.ask.rental.bikes.3",
+      "weather": [
+       "rain",
+       "snow",
+       "cold"
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/rental"
@@ -2292,7 +2539,14 @@
     "id": "photo.darkroom",
     "k": "city.ask.photo.darkroom",
     "lines": [
-     "city.ask.photo.darkroom.1"
+     "city.ask.photo.darkroom.1",
+     {
+      "k": "city.ask.photo.darkroom.2",
+      "weather": [
+       "fog",
+       "rain"
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/photo"
@@ -2345,7 +2599,14 @@
     "k": "city.ask.clinic.aquarium",
     "lines": [
      "city.ask.clinic.aquarium.1",
-     "city.ask.clinic.aquarium.2"
+     "city.ask.clinic.aquarium.2",
+     {
+      "k": "city.ask.clinic.aquarium.3",
+      "h": [
+       8,
+       11
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/clinic"
@@ -2396,7 +2657,14 @@
     "k": "city.ask.clinic.aquarium",
     "lines": [
      "city.ask.clinic.aquarium.1",
-     "city.ask.clinic.aquarium.2"
+     "city.ask.clinic.aquarium.2",
+     {
+      "k": "city.ask.clinic.aquarium.3",
+      "h": [
+       8,
+       11
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/clinic"
@@ -2857,7 +3125,11 @@
     "id": "sport.pool",
     "k": "city.ask.sport.pool",
     "lines": [
-     "city.ask.sport.pool.1"
+     "city.ask.sport.pool.1",
+     {
+      "k": "city.ask.sport.pool.2",
+      "d": "sun"
+     }
     ],
     "gives": {
      "collect": "staff/sport"
@@ -2901,7 +3173,14 @@
     "id": "cog.models",
     "k": "city.ask.cog.models",
     "lines": [
-     "city.ask.cog.models.1"
+     "city.ask.cog.models.1",
+     {
+      "k": "city.ask.cog.models.2",
+      "h": [
+       18,
+       23
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/cog"
@@ -2937,7 +3216,14 @@
     "k": "city.ask.lifeguard.rules",
     "lines": [
      "city.ask.lifeguard.rules.1",
-     "city.ask.lifeguard.rules.2"
+     "city.ask.lifeguard.rules.2",
+     {
+      "k": "city.ask.lifeguard.rules.3",
+      "h": [
+       17,
+       24
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/lifeguard"
@@ -2947,7 +3233,16 @@
     "id": "lifeguard.lost",
     "k": "city.ask.lifeguard.lost",
     "lines": [
-     "city.ask.lifeguard.lost.1"
+     "city.ask.lifeguard.lost.1",
+     {
+      "k": "city.ask.lifeguard.lost.2",
+      "weather": [
+       "rain",
+       "cold",
+       "fog",
+       "snow"
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/lifeguard"
@@ -2984,7 +3279,14 @@
     "k": "city.ask.lifeguard.rules",
     "lines": [
      "city.ask.lifeguard.rules.1",
-     "city.ask.lifeguard.rules.2"
+     "city.ask.lifeguard.rules.2",
+     {
+      "k": "city.ask.lifeguard.rules.3",
+      "h": [
+       17,
+       24
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/lifeguard"
@@ -2994,7 +3296,16 @@
     "id": "lifeguard.lost",
     "k": "city.ask.lifeguard.lost",
     "lines": [
-     "city.ask.lifeguard.lost.1"
+     "city.ask.lifeguard.lost.1",
+     {
+      "k": "city.ask.lifeguard.lost.2",
+      "weather": [
+       "rain",
+       "cold",
+       "fog",
+       "snow"
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/lifeguard"
@@ -3046,7 +3357,14 @@
     "id": "keeper.cat",
     "k": "city.ask.keeper.cat",
     "lines": [
-     "city.ask.keeper.cat.1"
+     "city.ask.keeper.cat.1",
+     {
+      "k": "city.ask.keeper.cat.2",
+      "weather": [
+       "rain",
+       "wet"
+      ]
+     }
     ],
     "gives": {
      "collect": "staff/keeper"
@@ -3267,9 +3585,21 @@
    "floor": "tile"
   },
   "flat_radio": {
-   "about": "a block of flats' stairs and rooms: a neighbour's radio through the wall, mostly its bass and beat (radio_wall: tools/town_sounds.py; silent until it is imported)",
+   "about": "a block of flats' stairs and rooms: a neighbour's radio through the wall, mostly its bass and beat (radio_wall: tools/town_sounds.py; silent until it is imported); off at night (flat_night)",
    "loop": "radio_wall",
    "volume": 0.1,
+   "night": "flat_night",
+   "night_hours": [
+    23,
+    7
+   ],
+   "windows": 0.5,
+   "floor": "lino"
+  },
+  "flat_night": {
+   "about": "a block of flats at night (23..7, docs/audits/sound_places_1222.md): the radios off, only a kitchen's fridge humming somewhere in the house, very low",
+   "loop": "vending_hum",
+   "volume": 0.05,
    "windows": 0.5,
    "floor": "lino"
   },

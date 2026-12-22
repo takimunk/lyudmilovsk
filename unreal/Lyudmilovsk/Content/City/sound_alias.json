@@ -46,5 +46,11 @@
  "train_clack": "joint",
  "water_sip": "food_swallow",
  "wood_creak": "sail_mast_creak",
- "_doc_mac_import": "2026-12-22, after the Mac import (e11e73f1: City, Diary, Festival, North, Rounds, Ship, Winter): the lines of the ids that now have their own imported asset are taken out (banya_door, bells, bonfire_loop, cheer, crowd_loop, the diary's five, door_bell, firecrackers, firework_boom, firework_launch, jukebox_click, north_river, paper_land, phone_dial, ship_bell, ship_creak, ship_hum). A stand-in only ever filled a pool with no sound (Pick) or a path with no asset (LoadOrStandIn), so these were dead lines, not hiding the real sound; the real sounds are of their callers' kind (the loops bonfire_loop, crowd_loop, north_river, ship_hum, ship_creak go to loops). docs/audits/silent_sounds_1222.md"
+ "_doc_mac_import": "2026-12-22, after the Mac import (e11e73f1: City, Diary, Festival, North, Rounds, Ship, Winter): the lines of the ids that now have their own imported asset are taken out (banya_door, bells, bonfire_loop, cheer, crowd_loop, the diary's five, door_bell, firecrackers, firework_boom, firework_launch, jukebox_click, north_river, paper_land, phone_dial, ship_bell, ship_creak, ship_hum). A stand-in only ever filled a pool with no sound (Pick) or a path with no asset (LoadOrStandIn), so these were dead lines, not hiding the real sound; the real sounds are of their callers' kind (the loops bonfire_loop, crowd_loop, north_river, ship_hum, ship_creak go to loops). docs/audits/silent_sounds_1222.md",
+ "door_bell": "lift_ding",
+ "paper_land": "food_wrap",
+ "_doc_places": "The diner's own sounds (ALyudDiner: the plate set down, the mug under the urn's tap, the coffee pouring) were looked up as S_diner_plate_01, S_clink_01 and S_diner_pour_01, never made: the restaurant's stand in until they are (docs/audits/sound_places_1222.md)",
+ "diner_plate": "rest_plate",
+ "diner_clink": "rest_clink",
+ "diner_pour": "rest_pour"
 }

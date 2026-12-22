@@ -3656,6 +3656,8 @@ void ALyudBonfire::Setup(const FVector& At, bool bEffigy, double InEndsAt)
 		const TArray<FName> M = { TEXT("glow"), TEXT("glow"), TEXT("glow") };
 		F.Lathe(FTransform(FRotator(0.f, I * 40.f, 0.f), FVector(FMath::Cos(I * 2.1f) * 18.f, FMath::Sin(I * 2.1f) * 18.f, 10.f)), P, M, 7, false, false);
 		UStaticMeshComponent* C = Add(F.Build(this, *FString::Printf(TEXT("BonfireFlame%d"), I), Slots), FlameMat, true);
+		// low until it catches (Tick)
+		C->SetRelativeScale3D(FVector(0.4f, 0.4f, 0.01f));
 		Flames.Add(C);
 	}
 	if (bEffigy)
@@ -3675,9 +3677,11 @@ void ALyudBonfire::Setup(const FVector& At, bool bEffigy, double InEndsAt)
 	if (USoundBase* Crackle = LyudFestLoadSound(this, TEXT("/Game/Audio/Festival/S_bonfire_loop_01.S_bonfire_loop_01")))
 	{
 		// with an attenuation of its own (the imported sound has none and would be heard all over the map)
+		// (quiet at first: it rises as the fire catches, Tick)
 		CrackleLevel = LyudFestVolume(this);
+		CrackleSet = CrackleLevel * 0.05f;
 		CrackleLoop = UGameplayStatics::SpawnSoundAttached(Crackle, RootComponent, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset,
-			true, CrackleLevel, 1.f, 0.f, MakeAttenuation(this, 400.f, 5000.f));
+			true, CrackleSet, 1.f, 0.f, MakeAttenuation(this, 400.f, 5000.f));
 	}
 }
 
@@ -3688,15 +3692,20 @@ void ALyudBonfire::Tick(float DeltaTime)
 	const double Now = CalSeconds(GetWorld());
 	// it dies down over the last ten minutes of its phase
 	const float Life = (float)FMath::Clamp((EndsAt - Now) / 600.0, 0.0, 1.0);
+	// it catches over its first seconds (it stood there at full height from the first frame, with its light and crackle,
+	// wherever it was lit: the people's circle lights one near the hero), and its last embers die over a few seconds
+	Embers = FMath::FInterpConstantTo(Embers, Now < EndsAt ? 1.f : 0.f, DeltaTime, 1.f / 3.f);
+	const float Catch = FMath::SmoothStep(0.f, 1.f, Clock / 4.f) * Embers;
 	for (int32 I = 0; I < Flames.Num(); I++)
 	{
 		const float F = 0.82f + 0.18f * FMath::Sin(Clock * (7.f + I * 2.3f) + I) * FMath::Sin(Clock * (3.1f + I) + I * 2.f);
-		Flames[I]->SetRelativeScale3D(FVector(0.9f + 0.1f * F, 0.9f + 0.1f * F, F * (0.25f + 0.75f * Life)));
+		const float Wide = (0.9f + 0.1f * F) * (0.4f + 0.6f * Catch);
+		Flames[I]->SetRelativeScale3D(FVector(Wide, Wide, FMath::Max(0.01f, F * (0.25f + 0.75f * Life) * Catch)));
 	}
 	const float Flick = 0.75f + 0.25f * FMath::Sin(Clock * 11.f) * FMath::Sin(Clock * 4.3f);
 	// a street lamp's pool where the people stand round it, the flames orange however far the night's exposure opens
 	// (5000 cd and an emissive of 22 burnt the frame out white round the fire: LyudFireLight.h)
-	Light->SetIntensity(LyudFireLight::BonfireCandelas * Flick * Life);
+	Light->SetIntensity(LyudFireLight::BonfireCandelas * Flick * FMath::Max(Life, 0.15f * Embers) * Catch);
 	if (!bSkyLooked)
 	{
 		bSkyLooked = true;
@@ -3706,19 +3715,29 @@ void ALyudBonfire::Tick(float DeltaTime)
 	const float OpenEV = Sky.IsValid() ? Sky->GetExposureOpenEV() : 0.f;
 	FlameMat->SetScalarParameterValue(TEXT("Intensity"),
 		LyudFireLight::EmissiveFor(LyudFireLight::BonfireFlameEmissive, OpenEV) * (0.8f + 0.2f * Flick));
-	// the crackle follows the volume sliders while it burns
-	if (const float CrackleNow = LyudFestVolume(this); CrackleLoop && !FMath::IsNearlyEqual(CrackleNow, CrackleLevel, 0.005f))
+	// the crackle follows the volume sliders and the fire: rising as it catches, quieter as it dies down, out with it
+	CrackleLevel = LyudFestVolume(this);
+	if (const float CrackleNow = CrackleLevel * (0.4f + 0.6f * Life) * FMath::Max(Catch, 0.05f); CrackleLoop && !FMath::IsNearlyEqual(CrackleNow, CrackleSet, 0.005f))
 	{
-		CrackleLevel = CrackleNow;
+		CrackleSet = CrackleNow;
 		CrackleLoop->SetVolumeMultiplier(CrackleNow);
 	}
-	// the doll goes up in a third of the burn
-	if (Effigy && Now - StartsAt > (EndsAt - StartsAt) * 0.33)
+	// the doll goes up in a third of the burn: it burns down into the fire over some seconds (it vanished in one frame)
+	if (Effigy && (EffigyBurn > 0.f || Now - StartsAt > (EndsAt - StartsAt) * 0.33))
 	{
-		Effigy->SetVisibility(false);
-		Effigy = nullptr;
+		EffigyBurn += DeltaTime / 8.f;
+		if (EffigyBurn >= 1.f)
+		{
+			Effigy->SetVisibility(false);
+			Effigy = nullptr;
+		}
+		else
+		{
+			const float Down = FMath::SmoothStep(0.f, 1.f, EffigyBurn);
+			Effigy->SetRelativeScale3D(FVector(1.f - 0.3f * Down, 1.f - 0.3f * Down, FMath::Max(0.02f, 1.f - Down)));
+		}
 	}
-	if (Now >= EndsAt)
+	if (Now >= EndsAt && Embers <= 0.f)
 	{
 		Destroy();
 	}
