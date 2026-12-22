@@ -243,7 +243,7 @@
  "city.wave.new.sat": {
   "ru": "Суббота: открытки нового тиража (маяк, дюны, сосны) и путеводитель по побережью, самый тонкий из всех, будто побережье маленькое.",
   "en": "Saturday: postcards of a new print run (lighthouse, dunes, pines) and a guide to the coast, the thinnest of all, as if the coast were small.",
-  "ja": "土曜日。新しく刷った絵葉書（灯台、砂丘、松）と、海岸のガイドブック。どの本よりも薄くて、海岸が小さいみたいだ。"
+  "ja": "土曜日。新しく刷った絵はがき（灯台、砂丘、松）と、海岸のガイドブック。どの本よりも薄くて、海岸が小さいみたいだ。"
  },
  "city.wave.new.sun": {
   "ru": "Воскресенье: ящики с новыми книгами стоят нераспечатанными. На бечёвке записка: «До понедельника».",
@@ -278,7 +278,7 @@
  "city.wave.cart.5": {
   "ru": "На дне пачка открыток с видами Людмиловска: тот же пирс, но чайки на открытках почему-то крупнее.",
   "en": "At the bottom a bundle of postcards of Lyudmilovsk: the same pier, but the gulls on the cards are somehow bigger.",
-  "ja": "底には、ルドミロフスクの絵葉書の束。同じ桟橋なのに、絵葉書のカモメはなぜか大きい。"
+  "ja": "底には、ルドミロフスクの絵はがきの束。同じ桟橋なのに、絵はがきのカモメはなぜか大きい。"
  },
  "city.wave.feed.prompt": {
   "ru": "E — прочитать совет про кормушки",
