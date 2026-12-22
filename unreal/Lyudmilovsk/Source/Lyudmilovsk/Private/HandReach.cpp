@@ -200,10 +200,10 @@ namespace
 			// the points already on the shape with the finger open (food lying across the palm over the fingers' roots) do not
 			// stop it: counted, they held every finger flat under a braid or a cob in the carry pose
 			TArray<bool, TInlineAllocator<24>> Start;
-			for (float T = 0.f; T <= 1.f; T += 0.04f)
+			TArray<FVector, TInlineAllocator<4>> Pts;
+			auto TouchAt = [&](float At, bool bRecordStart) -> bool
 			{
-				TArray<FVector, TInlineAllocator<4>> Pts;
-				FingerPoints(Pose, F, Idx, Axis, T, FingerDir, Pts);
+				FingerPoints(Pose, F, Idx, Axis, At, FingerDir, Pts);
 				bool bTouch = false;
 				int32 N = 0;
 				for (int32 K = 1; K < Pts.Num() && !bTouch; ++K)
@@ -212,7 +212,7 @@ namespace
 					for (const float S : { 0.25f, 0.5f, 0.75f, 1.f })
 					{
 						const bool bOn = DistanceToShape(*Shape, FMath::Lerp(Pts[K - 1], Pts[K], S)) <= HandReachFingerSkin;   // the bone line is FingerSkin inside the finger's skin
-						if (T == 0.f)
+						if (bRecordStart)
 						{
 							Start.Add(bOn);
 						}
@@ -223,9 +223,32 @@ namespace
 						++N;
 					}
 				}
-				if (bTouch)
+				return bTouch;
+			};
+			TouchAt(0.f, true);
+			constexpr float FoldStep = 0.04f;
+			for (float T = FoldStep; T <= 1.f; T += FoldStep)
+			{
+				if (TouchAt(T, false))
 				{
-					Amount = T * 1.04f;
+					// the first touch lies within this step: halved three times, the skin stops on the surface (within ~0.005
+					// of a fold) instead of anywhere up to a whole step inside it (~9 degrees of a long finger's three joints,
+					// a centimetre at its tip: the fingertips sank into an apple or a reel's handle)
+					float Lo = T - FoldStep, Hi = T;
+					for (int32 Half = 0; Half < 3; ++Half)
+					{
+						const float Mid = 0.5f * (Lo + Hi);
+						if (TouchAt(Mid, false))
+						{
+							Hi = Mid;
+						}
+						else
+						{
+							Lo = Mid;
+						}
+					}
+					// a touch firm on the surface, not hovering at it
+					Amount = Hi + 0.01f;
 					break;
 				}
 			}
