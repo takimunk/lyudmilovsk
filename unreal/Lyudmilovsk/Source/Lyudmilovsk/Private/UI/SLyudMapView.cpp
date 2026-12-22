@@ -337,9 +337,10 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 	}
 
 	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
-	auto Label = [&](const FString& S, const FVector2D& At, const FSlateFontInfo& Font, const FLinearColor& Color, int32 Layer)
+	// (Known: the size already measured by the caller, so a place's name is not measured twice a paint)
+	auto Label = [&](const FString& S, const FVector2D& At, const FSlateFontInfo& Font, const FLinearColor& Color, int32 Layer, const FVector2D* Known = nullptr)
 	{
-		const FVector2D TS = Measure->Measure(S, Font);
+		const FVector2D TS = Known ? *Known : Measure->Measure(S, Font);
 		const FVector2D P = At - FVector2D(TS.X * 0.5, TS.Y * 0.5);
 		// a soft paper halo so the name reads over forest and water
 		for (const FVector2D& O : { FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1) })
@@ -482,7 +483,7 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 			continue;
 		}
 		PlacedNames.Add(NameRect);
-		Label(Name, At, NameFont, PlaceColor(P.Kind, bInk), LayerId + 3);
+		Label(Name, At, NameFont, PlaceColor(P.Kind, bInk), LayerId + 3, &NameSize);
 	}
 	}
 
