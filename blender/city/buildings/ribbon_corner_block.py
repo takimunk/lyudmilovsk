@@ -1497,7 +1497,7 @@ def _mansour_leap(B):
     h3.herringbone(m, F, (xw, ys, xe, yn), z + 0.003, seed=5, along="u")
     h3.floor_tiles(m, F, (xe - 0.85, 3.2, xe, 5.85), z + 0.0045, cell="tile_2", tile=0.6)
     # ---- the warm heart: the абажур low over the tea table (the old cone's lamp: same kind, warmer, lower)
-    h3.abazhur(B, -16.05, 4.3, zc, drop=0.85, r=0.38, mat="CT_PlasterYellow", fringe="CT_PlasterRed", light=True,
+    h3.abazhur(B, -16.05, 4.3, zc, drop=0.85, r=0.38, mat="CT_PlasterRed", fringe="CT_ShipCream", light=True,
                lumens=480, colour="#FFC285", radius=5.5, kind="lobby")
     # her desk lamp: the evening pool under the ribbon (the kit's table lamp is only a shade)
     B.lamp((-15.37, ys + 0.18, z + 1.15), lumens=180, colour="#FFD29A", kind="public", radius=3.2, fixture=False)

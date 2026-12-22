@@ -1429,6 +1429,7 @@ def _agata_leap(B):
     # ---- the warm heart: the абажур low over the round table (the room's main light)
     h3.abazhur(B, -21.8, 27.25, CEIL, drop=0.86, r=0.4, mat="CT_PlasterRed", fringe="CT_PlasterYellow", light=True,
                lumens=470, colour="#FFC285", radius=6.5)
+    h3.cloth(B, -21.8, 27.25, FL + 0.74, 0.0, w=1.0, drop=0.24, mat="CT_ShipCream", round_=True, lace="CT_TileWhite")
     # her work lamp: green enamel low over the seed table (a second, smaller pool)
     kit.pendant(B, -24.9, 27.95, CEIL, drop=1.15, kind="green")
     h3.ceiling_rose(B, -24.9, 27.95, CEIL, r=0.16)
