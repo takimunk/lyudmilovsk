@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "LyudLookEase.h"
 #include "World/LyudFrontEnd.h"
 #include "LyudBeachHire.generated.h"
 
@@ -75,6 +76,11 @@ private:
 	TArray<FVector> Sand;
 	bool bSandRead = false;
 	TWeakObjectPtr<AHeroCharacter> SeatedHero;
+	/** The set put down onto the sand where it was set up (SetUpHere lifts it a hand over the spot, Tick lowers it; < 0: at rest). */
+	FVector SettleAt = FVector::ZeroVector;
+	float SettleT = -1.f;
+	/** The view turning to the sea as he sits in the chair (SitInChair starts it, Tick runs it). */
+	FLyudLookEase ChairLook;
 	/** What the prompt says now (0 none, 1 set up, 2 sit, 3 move here): set only when it changes. */
 	int32 PromptShown = 0;
 	FString PromptLang;                 // the language the offer up was written in

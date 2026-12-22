@@ -186,6 +186,11 @@ void ALyudCampfire::Toggle()
 	bHeroChose = true;
 	bHeroLit = !bLit;
 	bLit = bHeroLit;
+	// heard at once, before the flames catch or die down: the strike that lights it, the hiss of the embers smothered
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(bLit ? TEXT("lighter_flick") : TEXT("cig_putout"), GetActorLocation() + FVector(0.f, 0.f, 20.f), bLit ? 0.8f : 1.f);
+	}
 	UE_LOG(LogTemp, Display, TEXT("NORTH campfire %s by the hero"), bLit ? TEXT("lit") : TEXT("put out"));
 }
 

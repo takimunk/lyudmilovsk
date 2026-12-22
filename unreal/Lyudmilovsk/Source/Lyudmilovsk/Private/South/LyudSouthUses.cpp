@@ -1,6 +1,7 @@
 #include "South/LyudSouthUses.h"
 #include "LyudPlayer.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "City/SLyudCityPage.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
@@ -216,8 +217,10 @@ void ALyudSouthUse::Drink(AHeroCharacter* H)
 	{
 		Hand->PutAway();
 	}
+	bool bFilled = false;
 	if (bFill && Inv && Inv->Count(EmptyBottle) > 0)
 	{
+		bFilled = true;
 		Inv->Remove(EmptyBottle);
 		Inv->Add(WaterItem);
 		if (Screen)
@@ -239,6 +242,11 @@ void ALyudSouthUse::Drink(AHeroCharacter* H)
 		UE_LOG(LogTemp, Display, TEXT("SOUTH %s: drank"), *SpotId);
 	}
 	ULyudQuests::Notify(this, TEXT("use"), Water);
+	// heard: the bottle filling under the spout, or the water scooped up in the hands
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(bFilled ? TEXT("rest_pour") : TEXT("swim_stroke"), GetActorLocation() + FVector(0.f, 0.f, 40.f), bFilled ? 0.6f : 0.35f);
+	}
 	// bent over the water for a moment (the reach's crouch, as for a snowball or a low shelf), then up again
 	H->SetReachCrouch(0.85f);
 	Drinker = H;
@@ -273,6 +281,11 @@ void ALyudSouthUse::ShowPage(int32 Index)
 	const bool bMore = Index + 1 < Pages.Num();
 	Page->SetPage(Index == 0 ? LyudText::Get(TitleKey) : FText::GetEmpty(), FText::FromString(Body),
 		LyudText::Get(bMore ? TEXT("city.page.next") : TEXT("city.page.close")));
+	// the board's paper (the menu card's rustle, the one paper take that has a sound)
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("rest_menu"), GetActorLocation() + FVector(0.f, 0.f, 140.f), 0.4f);
+	}
 	if (Index == 0)
 	{
 		ULyudQuests::Notify(this, TEXT("read"), SpotId);

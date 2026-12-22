@@ -34,8 +34,10 @@ not the binoculars'.
   (poses and `Left` changed on the way), `Interrupt()` (the cough), `LipsInLook()`, `PinAtLips()`.
 - **State**: `ULyudSmoking` (world subsystem, `Private/Smoking/LyudSmoking.cpp`) runs the steps; the hero's packs are the
   inventory item `cigarettes` (one per pack; the open pack's share left in `ULyudInventory::Started`, so it is saved with the
-  pocket). `ULyudSmokingState` (game instance, save key `Smoking`) remembers that the terrace's pack was taken. A cigarette in the
-  hand is not saved: put back (unlit) or gone (lit) when the level ends.
+  pocket). `ULyudSmokingState` (game instance, save key `Smoking`) remembers that the terrace's pack was taken. A cigarette between
+  the fingers is saved too (`bCigInHand`, `bCigLit`, `CigLeft`): after a load it is in the hand again as it was, lit or not, as
+  long as it was. One still in the lips from the pack, or one the hand cannot take after the load, goes back into the pack
+  if it was unlit (`bUnlitOut`).
 - **Actors** (`Private/Smoking/SmokingKit.cpp`): `ACigarettePack` (body, lid on its hinge, collar, the ten cigarettes as meshes:
   one less for each taken, `SetLeft`), `ACigaretteItem` (filter, paper scaled to what is left, the burning end with a `Glow`
   material parameter and a tiny light), `ALighterItem` (flame + light, ticks only while lit), `ACigaretteButt`.
