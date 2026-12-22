@@ -93,6 +93,8 @@ private:
 
 	void Load();
 	void Bind();
+	/** The hero's hand (a short touch toward the meeting) and the doing's one-shot for round words Words of circle C. */
+	void DoWithHand(int32 C, int32 Words, const TArray<FThere>& There);
 	int32 Today(float* Hour = nullptr, int32* Weekday = nullptr) const;
 	/** The meeting he is nearest (the model's FSeen) and who of it is there with a body to speak from. */
 	void Look(const AHeroCharacter* Hero, LyudCircleGuest::FSeen& Seen, TArray<FThere>& There);
