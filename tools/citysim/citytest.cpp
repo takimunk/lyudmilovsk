@@ -1436,6 +1436,20 @@ static void GameChecks()
 		Blind += S3.Result == EGameResult::Win ? 1 : 0;
 	}
 	CHECK(Wins == 300 && Reads > Blind + 40, "knowing the move always wins; reading the tell wins more than playing blind (%d vs %d of 300)", Reads, Blind);
+	// a regular who lost a turn expects the same move again: the move that beats a repeat comes more often than by chance
+	int Countered = 0, AfterWins = 0;
+	for (uint64_t Seed = 1; Seed <= 600; ++Seed)
+	{
+		FGameState S;
+		M.StartGameSeeded(Chess, Seed, S);
+		RunUntil(M, S, 5.0, [&]() { return S.Clock >= S.Wait; });
+		const int Won = (S.OppMove + 1) % 3;
+		M.PressGame(S, Won);
+		RunUntil(M, S, 5.0, [&]() { return S.Clock >= S.Wait; });
+		++AfterWins;
+		Countered += S.OppMove == (Won + 1) % 3 ? 1 : 0;
+	}
+	CHECK(Countered * 3 > AfterWins + AfterWins / 4, "after a lost turn the regular counters a repeat %d of %d times (chance: a third)", Countered, AfterWins);
 
 	// the end: result lines per thing, the stamp of the regular beaten, the prize, once
 	FGameState Fin;
