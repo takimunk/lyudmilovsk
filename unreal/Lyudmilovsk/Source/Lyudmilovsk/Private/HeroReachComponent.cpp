@@ -455,7 +455,7 @@ bool UHeroReachComponent::Drink(const FReachItem& It, float Seconds, TFunction<v
 
 bool UHeroReachComponent::CutShort()
 {
-	if (!IsBusy() || bCut || !Steps.IsValidIndex(SipStep) || !Steps.IsValidIndex(SipStep + 1) || Current > SipStep)
+	if (!CanCutShort())
 	{
 		return false;
 	}

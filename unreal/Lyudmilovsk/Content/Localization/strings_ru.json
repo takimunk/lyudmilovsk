@@ -1012,7 +1012,7 @@
  "item.sneakers.desc": "Массивные кроссовки, когда-то белые.",
  "ui.inventory.badge_hand": "в руке",
  "ui.inventory.badge_on": "надето",
- "ui.inventory.drink_stop": "Tab — хватит пить",
+ "ui.inventory.drink_stop": "Tab, Esc — хватит пить",
  "ui.seat.prompt": "E — сесть за компьютер",
  "ui.menu.settings": "Настройки",
  "ui.settings.language": "Язык",
