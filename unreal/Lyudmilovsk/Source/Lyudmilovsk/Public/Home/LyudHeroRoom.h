@@ -121,6 +121,8 @@ private:
 	void OnCityOpen(FName Screen, int32 Thing);
 	void BeginChoice(int32 Slot);
 	void ShowChoice();
+	/** An option's words in the language now (looked up again if the language changes while the chooser is up). */
+	FText OptionLabel(const FOption& O) const;
 	void EndChoice(bool bDo);
 	void TickChoice();
 	void Do(int32 Slot, const FOption& Option);
@@ -155,6 +157,8 @@ private:
 	int32 ChoiceSlot = -1;
 	int32 ChoiceSel = 0;
 	uint64 ChoiceFrame = 0;
+	/** The language the open chooser's options were worded in. */
+	FString ChoiceLang;
 	TWeakObjectPtr<APlayerController> MoveHeldOn;
 
 	UPROPERTY(Transient) TObjectPtr<AActor> Holder;

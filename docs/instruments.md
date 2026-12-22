@@ -23,6 +23,13 @@ Within 0.07 s it is "spot on", within 0.17 s "good", a note let pass stays silen
 0.15 stray presses) / notes; stars from 0.5, 0.75 and 0.92. The guitar strums the tune's chords by itself, and the piano's
 left hand holds them softly. A tune with a star or more counts in `Played` and tells the quests `play_tune <id>` (and
 `play_tune bonfire` by a fire); learning one tells `learn_tune <id>`.
+**The hands.** The guitar (`SM_Prop_guitar`, the townsfolk's prop) comes up across him as it opens, the right hand sweeping
+the strings at every note or chord and the fretting hand sliding along the neck to the note's place; at the piano both palms
+are over the keys, each going to its note (the left below middle C) and dipping as it strikes. The view eases down to the hands
+(-42 degrees for the guitar, -34 for the piano) and back to where it was when he stops; a save meanwhile keeps the view as it
+was before. Taken up, the guitar's low open strings ring faintly. Code: `ULyudInstruments::HoldHands`, `Struck`, through
+`FLyudHeldProp` (`Public/Hand/LyudHeldProp.h`).
+
 
 **The tunes** are in `Content/Music/tunes.txt` (format at the top of `Private/Music/TunesModel.h`): ten melodies, every one free
 (folk tunes, composers and lyricists dead by 1955; each block says who and when). Two are known from the start (Twinkle, Happy

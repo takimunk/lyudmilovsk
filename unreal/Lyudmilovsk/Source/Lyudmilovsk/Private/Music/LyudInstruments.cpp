@@ -14,12 +14,14 @@
 #include "EngineUtils.h"
 #include "Festival/LyudFestival.h"
 #include "GameFramework/PlayerController.h"
+#include "Hand/LyudHeldProp.h"
 #include "HeroCharacter.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
+#include "LyudMath.h"
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
@@ -129,12 +131,25 @@ void ULyudInstruments::OnWorldBeginPlay(UWorld& InWorld)
 			AfterLoad();
 		});
 		NewGameHandle = Saves->OnNewGame.AddWeakLambda(this, [this] { StartOver(); });
+		// saved while playing (the pause menu over the keyboard): the view is written as it was before it went down to the
+		// hands, so the load does not stand him looking at his feet
+		SaveHandle = Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
+		{
+			if (Save && (IsOpen() || LookT < 1.f))
+			{
+				Save->ControlRotation.Pitch = IsOpen() ? PitchBefore : LookTo;
+			}
+		});
 	}
 }
 
 void ULyudInstruments::Deinitialize()
 {
 	Close();
+	if (Hands.IsValid())
+	{
+		Hands->Release(GetWorld(), this);
+	}
 	if (Voice)
 	{
 		Voice->Stop();
@@ -152,6 +167,7 @@ void ULyudInstruments::Deinitialize()
 		{
 			Saves->OnAfterLoad.Remove(LoadHandle);
 			Saves->OnNewGame.Remove(NewGameHandle);
+			Saves->OnBeforeSave.Remove(SaveHandle);
 			Saves->UnregisterSaveObject(TEXT("Instruments"));
 		}
 	}
@@ -277,6 +293,15 @@ bool ULyudInstruments::Open(bool bGuitar)
 	FVector Fire;
 	bByFire = bGuitar && FindBonfire(Fire);
 
+	// the view goes down to the hands (the guitar across him, the keys): eased, and back to where it was as he stops
+	if (const APlayerController* LookPC = World->GetFirstPlayerController())
+	{
+		PitchBefore = FRotator::NormalizeAxis(LookPC->GetControlRotation().Pitch);
+		EaseLook(bGuitar ? -42.f : -34.f);
+	}
+	bHandsGuitar = bGuitar;
+	StrumAge = KeyAge[0] = KeyAge[1] = 10.f;
+	HandAlong[0] = HandAlong[1] = HandAlongTo[0] = HandAlongTo[1] = 0.f;
 	Screen = SNew(SLyudInstrument).Owner(this);
 	WordsLang = LyudText::Language();
 	Viewport->AddViewportWidgetContent(Screen.ToSharedRef(), 66);
@@ -310,6 +335,18 @@ bool ULyudInstruments::Open(bool bGuitar)
 		{
 			Wave->ResetAudio();
 			Voice->Play();
+		}
+	}
+	if (bGuitar)
+	{
+		// taken up, the open strings brush against his sleeve: a faint ring from the low ones (it came up in silence)
+		const double Now = MusicClock();
+		int32 Delay = LyudInstrImpl::Rate / 6;
+		for (const int32 OpenString : { 40, 45, 50 })
+		{
+			Synth->NoteOn(OpenString, 0.12f, Delay);
+			NoteOffs.Add(TPair<double, int32>(Now + 1.4, OpenString));
+			Delay += LyudInstrImpl::Rate / 40;
 		}
 	}
 	UE_LOG(LogLyudInstr, Display, TEXT("Instruments: %s open%s, %d tunes known"), bGuitar ? TEXT("guitar") : TEXT("piano"),
@@ -350,6 +387,7 @@ void ULyudInstruments::Close()
 	Screen.Reset();
 	bList = false;
 	Lock(false);
+	EaseLook(PitchBefore);
 	UE_LOG(LogLyudInstr, Display, TEXT("Instruments: closed"));
 }
 
@@ -427,6 +465,7 @@ void ULyudInstruments::Tick(float DeltaTime)
 		return;
 	}
 	Pump(DeltaTime);
+	HoldHands(DeltaTime);
 	if (!IsOpen())
 	{
 		return;
@@ -648,6 +687,7 @@ void ULyudInstruments::Keys()
 			if (Pressed(LyudInstrImpl::Digit(I)))
 			{
 				const std::vector<int> Notes = LyudTunes::ChordNotes(LyudTunes::FreeChord(I));
+				Struck(Notes.empty() ? 52 : Notes.front());
 				int32 Delay = 0;
 				for (const int M : Notes)
 				{
@@ -665,6 +705,7 @@ void ULyudInstruments::FreeKey(int32 Midi, bool bPressed)
 	if (bPressed)
 	{
 		Synth->NoteOn(Midi, 0.72f);
+		Struck(Midi);
 		Down.Add(Midi);
 		PlayingFor = FMath::Max(PlayingFor, 0.01f);
 	}
@@ -673,6 +714,113 @@ void ULyudInstruments::FreeKey(int32 Midi, bool bPressed)
 		Synth->NoteOff(Midi);
 		Down.Remove(Midi);
 	}
+}
+
+// ------------------------------------------------------------------------------------------------------------------ the hands
+
+void ULyudInstruments::Struck(int32 Midi, int32 Hand)
+{
+	if (bHandsGuitar)
+	{
+		// the strumming hand sweeps the strings; the fretting hand goes up or down the neck to the note's place
+		StrumAge = 0.f;
+		HandAlongTo[0] = 4.f * float(((Midi % 12) + 12) % 12 % 5);
+		return;
+	}
+	const int32 Side = Hand >= 0 ? FMath::Min(Hand, 1) : (Midi < 60 ? 0 : 1);
+	KeyAge[Side] = 0.f;
+	// a semitone is about 1.2 cm of keyboard; each hand round its own octave, never across the other
+	HandAlongTo[Side] = FMath::Clamp(float(Midi - (Side ? 67 : 53)) * 1.2f, Side ? -8.f : -20.f, Side ? 20.f : 8.f);
+}
+
+void ULyudInstruments::EaseLook(float ToPitch)
+{
+	const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	if (!PC)
+	{
+		return;
+	}
+	LookFrom = FRotator::NormalizeAxis(PC->GetControlRotation().Pitch);
+	LookTo = FMath::Clamp(ToPitch, -80.f, 80.f);
+	LookEased = LookFrom;
+	LookT = 0.f;
+}
+
+void ULyudInstruments::HoldHands(float DeltaTime)
+{
+	UWorld* World = GetWorld();
+	APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
+	// the view's pitch: what the ease adds since last frame goes onto the look, so the mouse (after closing) keeps its own
+	if (LookT < 1.f && PC)
+	{
+		LookT = FMath::Min(1.f, LookT + DeltaTime / 0.55f);
+		const float Now = FMath::Lerp(LookFrom, LookTo, LyudMath::Ease(LookT));
+		FRotator R = PC->GetControlRotation();
+		R.Pitch = FRotator::NormalizeAxis(R.Pitch) + (Now - LookEased);
+		PC->SetControlRotation(R);
+		LookEased = Now;
+	}
+	const bool bWant = IsOpen() && Hero != nullptr;
+	HandsUp = FMath::FInterpConstantTo(HandsUp, bWant ? 1.f : 0.f, DeltaTime, bWant ? 2.6f : 3.2f);
+	if (HandsUp <= 0.f || !Hero)
+	{
+		if (Hands.IsValid())
+		{
+			Hands->Release(World, this);
+		}
+		return;
+	}
+	if (!Hands.IsValid())
+	{
+		// (the fingers close by their curl: the strings and the keys are not something to grip)
+		Hands = MakePimpl<FLyudHeldProp>(TEXT("/Game/Characters/Humans/Props/SM_Prop_guitar.SM_Prop_guitar"), FReachShape());
+	}
+	StrumAge += DeltaTime;
+	KeyAge[0] += DeltaTime;
+	KeyAge[1] += DeltaTime;
+	for (int32 I = 0; I < 2; ++I)
+	{
+		HandAlong[I] = FMath::FInterpTo(HandAlong[I], HandAlongTo[I], DeltaTime, 14.f);
+	}
+	const float K = FMath::SmoothStep(0.f, 1.f, HandsUp);
+	FLyudHeldPropPose Pose;
+	Pose.Right.BlendTime = Pose.Left.BlendTime = 0.3f;
+	if (bHandsGuitar)
+	{
+		// the guitar across the belly (SM_Prop_guitar: the neck +X from the body to the head, the soundboard +Z, the
+		// strings across +Y, which is down as it is held), the neck up to his left, the soundboard tipped up to his eyes;
+		// it comes up from his side
+		const FQuat Q = FRotationMatrix::MakeFromXZ(FVector(0.3f, -1.f, 0.42f), FVector(0.8f, 0.05f, 0.6f)).ToQuat();
+		const FVector Hole = FMath::Lerp(FVector(16.f, 16.f, -72.f), FVector(28.f, 7.f, -45.f), K);
+		Pose.Prop = FTransform(Q, Hole - Q.RotateVector(FVector(-21.f, 0.f, 0.f)));
+		const FVector Neck = Pose.Prop.GetUnitAxis(EAxis::X), Across = Pose.Prop.GetUnitAxis(EAxis::Y), Board = Pose.Prop.GetUnitAxis(EAxis::Z);
+		// the strum: down across the strings in a tenth of a second, back up over the next three
+		const float Sweep = StrumAge < 0.1f ? LyudMath::Ease(StrumAge / 0.1f) : 1.f - LyudMath::Ease((StrumAge - 0.1f) / 0.3f);
+		Pose.Right.Pos = Pose.Prop.TransformPosition(FVector(-19.f, FMath::Lerp(-4.5f, 4.5f, Sweep), 5.f - 1.5f * Sweep));
+		FLyudHeldProp::Square(Pose.Right, Across * 0.8f - Board * 0.3f + Neck * 0.2f, -Board);
+		Pose.Right.Curl = 0.55f;
+		// the fretting hand under the neck, its fingers round onto the fingerboard, sliding to the note's fret
+		Pose.Left.Pos = Pose.Prop.TransformPosition(FVector(17.f + HandAlong[0], 4.5f, -1.f));
+		FLyudHeldProp::Square(Pose.Left, Board * 0.8f - Across * 0.2f, -Across);
+		Pose.Left.Curl = 0.7f;
+	}
+	else
+	{
+		// both hands over the keys, the palms down, the fingers bent onto them, each going to its note and dipping as it strikes
+		Pose.bShowProp = false;
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			const float S = Side ? 1.f : -1.f;
+			const float Age = KeyAge[Side];
+			const float Dip = Age < 0.06f ? Age / 0.06f : FMath::Max(0.f, 1.f - (Age - 0.06f) / 0.16f);
+			FHeroHoldPose& Hd = Side ? Pose.Right : Pose.Left;
+			Hd.Pos = FMath::Lerp(FVector(24.f, S * 16.f, -64.f), FVector(42.f, S * 13.f + HandAlong[Side], -40.f - 1.3f * Dip), K);
+			FLyudHeldProp::Square(Hd, FVector(1.f, -S * 0.12f, -0.45f), FVector(0.f, 0.f, -1.f));
+			Hd.Curl = 0.35f + 0.1f * Dip;
+		}
+	}
+	Hands->Hold(Hero, Pose, this, EHeroHoldPriority::Grip);
 }
 
 // ------------------------------------------------------------------------------------------------------------ the rhythm game
@@ -690,6 +838,10 @@ void ULyudInstruments::Strike(double Now)
 	const LyudTunes::FTune& T = Book->Tunes[GameTune];
 	const LyudTunes::FNote& N = T.Notes[(size_t)Note];
 	const float Vel = Hit == LyudTunes::EHit::Perfect ? 0.8f : 0.65f;
+	if (!N.Midi.empty())
+	{
+		Struck(N.Midi.front());
+	}
 	int32 Delay = 0;
 	for (const int M : N.Midi)
 	{
@@ -768,6 +920,11 @@ void ULyudInstruments::TickGame(double Now)
 			continue;
 		}
 		const std::vector<int> Notes = LyudTunes::ChordNotes(C.Name);
+		if (!Notes.empty())
+		{
+			// the guitar's chord is a strum; the piano's is the left hand's
+			Struck(Notes.front(), bGuitarNow ? -1 : 0);
+		}
 		int32 Delay = 0;
 		for (const int M : Notes)
 		{
