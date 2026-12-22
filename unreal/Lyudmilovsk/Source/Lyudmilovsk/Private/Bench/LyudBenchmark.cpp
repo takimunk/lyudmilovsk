@@ -185,6 +185,13 @@ void ULyudBenchmark::Start(const TArray<int32>& InPresets)
 	bWarmupDone = FParse::Param(Cmd, TEXT("LyudBenchNoWarmup"));
 	bCsv = FParse::Param(Cmd, TEXT("LyudBenchCsv"));
 	bShots = FParse::Param(Cmd, TEXT("LyudBenchShots"));
+	// a pass that moves the view distance resends the world's instanced meshes over many frames, and one that changes the
+	// forests' wind re-creates their tiles two a frame: such sets give each run's first segment longer to settle
+	RunSettleSec = FParse::Value(Cmd, TEXT("LyudBenchRunSettle="), Value) ? FMath::Clamp(FCString::Atof(*Value), 0.f, 60.f) : RunSettleSeconds;
+	TracePass.Reset();
+	FParse::Value(Cmd, TEXT("LyudBenchTracePass="), TracePass);
+	if (!FParse::Value(Cmd, TEXT("LyudBenchTraceChannels="), TraceChannels)) TraceChannels = TEXT("cpu,gpu,frame,bookmark,counters,stats");
+	bTraced = bTracing = false;
 	FParse::Value(Cmd, TEXT("LyudBenchLabel="), Label);
 	// spaces travel as '+' (a command-line value with spaces does not survive every platform's launcher)
 	FParse::Value(Cmd, TEXT("LyudBenchSetup="), Setup, false);
@@ -473,10 +480,21 @@ void ULyudBenchmark::BeginRun(int32 Index)
 {
 	RunIdx = Index;
 	RestorePass();
-	if (Index == 0 || Runs[Index].Preset != Runs[Index - 1].Preset) ApplyPreset(Runs[Index].Preset);
+	// a pass that set a whole group (sg.*, scalability) gave its variable back above; the level is applied again, forced,
+	// so every line of the group is the preset's once more whatever the engine's callbacks did on the give-back
+	const bool bAfterLevels = Index > 0 && (Passes[Runs[Index - 1].Pass].Cmds.Contains(TEXT("sg.")) || Passes[Runs[Index - 1].Pass].Cmds.Contains(TEXT("scalability")));
+	if (Index == 0 || Runs[Index].Preset != Runs[Index - 1].Preset || bAfterLevels) ApplyPreset(Runs[Index].Preset);
 	const FPass& Pass = Passes[Runs[Index].Pass];
 	ApplyPass(Pass.Cmds);
 	ApplyForestKnobs();
+	if (!bTraced && !TracePass.IsEmpty() && Pass.Name == TracePass)
+	{
+		bTraced = bTracing = true;
+		const FString TraceFile = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Profiling") / FString::Printf(TEXT("bench_%s.utrace"), *Pass.Name));
+		Exec(FString::Printf(TEXT("Trace.File %s %s"), *TraceFile, *TraceChannels));
+		ToggleTraceStats();
+		UE_LOG(LogTemp, Warning, TEXT("BENCH tracing pass '%s' to %s (%s)"), *Pass.Name, *TraceFile, *TraceChannels);
+	}
 	UE_LOG(LogTemp, Warning, TEXT("BENCH run %d / %d: preset %d, pass '%s' (%s)"), Index + 1, Runs.Num(), Runs[Index].Preset, *Pass.Name, *Pass.Cmds);
 	Frames.Reset();
 	Frames.SetNum(Route.Num());
@@ -484,9 +502,23 @@ void ULyudBenchmark::BeginRun(int32 Index)
 	BeginSegment(0);
 }
 
+void ULyudBenchmark::ToggleTraceStats()
+{
+	// each `stat <group>` toggles: once at the traced run's start, once at its end
+	Exec(TEXT("stat initviews"));
+	Exec(TEXT("stat scenerendering"));
+	Exec(TEXT("stat instanceculling"));
+}
+
 void ULyudBenchmark::FinishRun()
 {
 	if (bCsv) Exec(TEXT("csvprofile stop"));
+	if (bTracing)
+	{
+		ToggleTraceStats();
+		Exec(TEXT("Trace.Stop"));
+		bTracing = false;
+	}
 	const int32 Level = Runs[RunIdx].Preset;
 	FJson P;
 	P.Num(TEXT("preset"), Level);
@@ -519,6 +551,9 @@ void ULyudBenchmark::FinishRun()
 		Percentile(Ft, 0.5), Percentile(Ft, 0.95), Percentile(Ft, 0.99), Percentile(Gpu, 0.5));
 	if (RunIdx + 1 < Runs.Num())
 	{
+		// the runs so far are on disk after each one: a long set of passes that stops (a pass that crashes the renderer, the
+		// watchdog's timeout) keeps what it measured
+		WriteSummary();
 		BeginRun(RunIdx + 1);
 		return;
 	}
@@ -639,7 +674,7 @@ void ULyudBenchmark::Tick(float DeltaTime)
 	case EPhase::Settle:
 	{
 		PlaceCamera(Route[SegIdx], 0.f);
-		if (Now - PhaseStart >= (SegIdx == 0 ? RunSettleSeconds : SettleSeconds))
+		if (Now - PhaseStart >= (SegIdx == 0 ? RunSettleSec : SettleSeconds))
 		{
 			Phase = EPhase::Record;
 			CSV_EVENT_GLOBAL(TEXT("%s"), *Route[SegIdx].Name);
