@@ -78,6 +78,8 @@ namespace LyudPhotoDetail
 	constexpr float RaiseSpeed = 4.f;
 	/** How long the finder stays dark after the shutter, seconds. */
 	constexpr float ShutterSeconds = 0.35f;
+	/** From the shutter to the next frame wound on: the finder opens again, then the thumb's stroke of the lever. */
+	constexpr float WindSeconds = 0.7f;
 	/** Subjects further than this are dots on a 50 mm frame, cm. */
 	constexpr float BirdReach = 2500.f, AnimalReach = 3000.f, PersonReach = 1500.f;
 	/** A bird fills the same share of the frame at a distance that grows with its wings: BirdReach holds for a
@@ -1002,6 +1004,17 @@ void ULyudPhoto::Tick(float DeltaTime)
 		}
 	}
 
+	if (WindLeft > 0.f)
+	{
+		// the film wound on to the next frame: the lever's ratchet as the finder opens again (the shot was followed by
+		// silence); wound whether or not the camera stays up
+		WindLeft = FMath::Max(0.f, WindLeft - DeltaTime);
+		if (!bWindHeard && WindLeft <= LyudPhotoDetail::WindSeconds - LyudPhotoDetail::ShutterSeconds)
+		{
+			bWindHeard = true;
+			PlayPhotoSound(TEXT("reel_click"), 0.32f);
+		}
+	}
 	const float Before = Raise;
 	Raise = FMath::FInterpConstantTo(Raise, bRaised ? 1.f : 0.f, DeltaTime, LyudPhotoDetail::RaiseSpeed);
 	HoldCamera(Hero);
@@ -1163,7 +1176,7 @@ bool ULyudPhoto::Shoot()
 	UWorld* World = GetWorld();
 	APlayerController* PC = nullptr;
 	AHeroCharacter* Hero = LyudPlayer::FirstHero(World, &PC);
-	if (!Hero || !PC || !PC->PlayerCameraManager || !bRaised || Raise < 0.9f || Dark > 0.f)
+	if (!Hero || !PC || !PC->PlayerCameraManager || !bRaised || Raise < 0.9f || Dark > 0.f || WindLeft > 0.f)
 	{
 		return false;
 	}
@@ -1203,7 +1216,13 @@ bool ULyudPhoto::Shoot()
 	UE_LOG(LogTemp, Display, TEXT("PHOTO frame %d: sharp %.2f, %d subjects, %d left"), Frame, Sharp, Subjects, S.FramesLeft());
 	if (S.FramesLeft() <= 0)
 	{
+		// the lever stops short at the film's end: nothing to wind
 		Say(TEXT("ui.photo.film_end"));
+	}
+	else
+	{
+		WindLeft = LyudPhotoDetail::WindSeconds;
+		bWindHeard = false;
 	}
 	return true;
 }

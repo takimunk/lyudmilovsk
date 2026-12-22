@@ -219,6 +219,10 @@ private:
 	float Raise = 0.f;
 	float NormalFov = 0.f;
 	float Dark = 0.f;
+	/** After a shot with frames still on the film: seconds until the thumb has wound it on to the next one (the lever's
+	 *  ratchet heard as the finder opens again); the shutter waits for it. 0: wound. */
+	float WindLeft = 0.f;
+	bool bWindHeard = false;
 	/** The level's talk director, found the first time the camera is raised. */
 	TWeakObjectPtr<ANpcTalkDirector> TalkDirector;
 	double TalkSearchAt = 0.0;
