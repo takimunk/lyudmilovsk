@@ -417,6 +417,7 @@ say = town.greet_kid_weekend.1..2
 to = hero
 age = kid
 weather = clear
+sun = day low
 say = town.greet_kid_clear.1
 
 [greet_teen_weekend]
@@ -2621,6 +2622,7 @@ say = town.manner_sky.1..3
 [manner_look_sky_night]
 manner = look_sky
 sun = night
+weather = clear
 say = town.manner_sky_night.1..2
 
 [manner_look_sky_rain]

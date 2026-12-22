@@ -137,6 +137,7 @@ say town.manner_sky.3 | Смотри, канатка против неба. Ка
 [manner_look_sky_night]
 manner = look_sky
 sun = night
+weather = clear
 say town.manner_sky_night.1 | Звёзды сегодня как рассыпанная соль. | The stars tonight are like spilt salt. | 今夜の星は、こぼれた塩みたい。
 say town.manner_sky_night.2 | Вон Большая Медведица. Ковш прямо над маяком. | There's the Plough. Right over the lighthouse. | 北斗七星だ。ひしゃくが灯台の真上にある。
 

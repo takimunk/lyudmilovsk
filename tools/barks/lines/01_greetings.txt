@@ -456,6 +456,7 @@ say town.greet_kid_weekend.2 | Привет! Папа обещал змея за
 to = hero
 age = kid
 weather = clear
+sun = day low
 say town.greet_kid_clear.1 | Привет! Смотри, у меня солнечный зайчик! Лови! | Hi! Look, I've got a sunbeam! Catch it! | こんにちは！見て、光の反射！つかまえて！
 
 [greet_teen_weekend]
