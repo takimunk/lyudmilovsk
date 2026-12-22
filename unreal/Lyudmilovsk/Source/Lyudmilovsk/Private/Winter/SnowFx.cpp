@@ -2,6 +2,7 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "MeshDescription.h"
@@ -10,6 +11,12 @@
 namespace
 {
 	const TCHAR* const SnowFlakesMaterialPath = TEXT("/Game/Winter/M_SnowFlakes.M_SnowFlakes");
+
+	// the flakes are lit translucency, and a blizzard's driven flakes are streaks many times a calm flake's area: the
+	// pixels are the cost. 1 (every level unless the scalability ini lowers it) draws all of them, as before
+	TAutoConsoleVariable<float> CVarWinterFlakes(TEXT("lyud.Winter.Flakes"), 1.f,
+		TEXT("Share 0..1 of the falling snow's flakes drawn (the rest fold to nothing in M_SnowFlakes). Set by the effects quality."),
+		ECVF_Scalability);
 
 	float SnowFxRand(uint32& S)
 	{
@@ -118,7 +125,9 @@ void ALyudSnowFx::Drive(const FVector& Camera, float Density, const FVector& Win
 	SetActorLocation(Camera);
 	// every frame: the names made once, not looked up in the name table four times a frame
 	static const FName BoxName(TEXT("Box")), DriftName(TEXT("Drift")), AirName(TEXT("Air")), StyleName(TEXT("Style"));
-	MID->SetVectorParameterValue(BoxName, FLinearColor(BoxCm, BoxCm, BoxHeightCm, Shown));
+	// Box.w: the share of the flakes falling now (a flake whose own number is over it folds to nothing), the quality's share of it
+	const float Share = FMath::Clamp(CVarWinterFlakes.GetValueOnGameThread(), 0.f, 1.f);
+	MID->SetVectorParameterValue(BoxName, FLinearColor(BoxCm, BoxCm, BoxHeightCm, Shown * Share));
 	MID->SetVectorParameterValue(DriftName, FLinearColor(float(DriftX), float(DriftY), float(Fallen), 0.f));
 	MID->SetVectorParameterValue(AirName, FLinearColor(float(ShownWind.X), float(ShownWind.Y), FMath::Clamp(Gustiness, 0.f, 1.f), FallCmS));
 	MID->SetVectorParameterValue(StyleName, ShownStyle);
