@@ -22,6 +22,7 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-CLUB3 | cog_club | 6740 | 44307 | 380 | 7268 (16) | day_buffet 2440 | 58695 | 29 | 31 / 20 | 94 | 73 | hall_quiet | dress set day_buffet 2440 tris > 1500 (a day/night swap); 31 lamps lit in reach > 24 |
 | P-T4H1 | pilotis_curve_slab | 9348 | 45337 | 344 | 2910 (19) | lobby_rain 875 | 57939 | 18 | 18 / 9 | 73 | 10 | flat_radio |  |
 | P-SCHOOL | school | 6746 | 46279 | 696 | 3859 (11) | door_rain 1051 | 57580 | 27 | 30 / 13 | 117 | 88 | hall_quiet | 30 lamps lit in reach > 24 |
+| P-PIER | hyperboloid_tower | 9708 | 45117 | 32 | 973 (5) | keeper_stand_winter 440 | 55830 | 9 | 9 / 5 | 61 | 22 | lighthouse_room |  |
 | P-FAIR | wave_canopy | 9464 | 46226 | 0 | 0 (0) |  | 55690 | 21 | 20 / 8 | 72 | 46 |  |  |
 | P-T1H2 | cobogo_house | 9528 | 42482 | 328 | 2158 (16) | holm_stand_winter 440 | 54496 | 15 | 15 / 10 | 67 | 18 | flat_radio |  |
 | P-HALL | shell_chapel_hall | 4208 | 38702 | 100 | 2631 (8) | cloak_autumn 1560 | 45641 | 23 | 23 / 8 | 91 | 139 | hall_quiet | dress set cloak_autumn 1560 tris > 1500 |
@@ -37,7 +38,6 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-T5H1 | capsule_tower | 2692 | 26542 | 772 | 1484 (11) | lobby_stand_winter 440 | 31490 | 7 | 7 / 5 | 71 | 9 | flat_radio |  |
 | P-T3H1 | twin_cylinder_house | 4676 | 24076 | 524 | 2032 (16) | lobby_stand_winter 440 | 31308 | 7 | 7 / 7 | 54 | 6 | flat_radio |  |
 | P-CAPSULE | capsule_tower | 2296 | 24368 | 632 | 1484 (11) | lobby_stand_winter 440 | 28780 | 7 | 7 / 5 | 71 | 9 | flat_radio |  |
-| P-PIER | hyperboloid_tower | 5094 | 18569 | 32 | 973 (5) | keeper_stand_winter 440 | 24668 | 9 | 9 / 5 | 61 | 22 | lighthouse_room |  |
 | P-T3H3 | commune_slab | 2662 | 19960 | 408 | 1603 (9) | hall_rain 1027 | 24633 | 13 | 13 / 13 | 52 | 24 | cafe_room |  |
 | P-T2H2 | commune_slab | 2662 | 19732 | 408 | 1603 (9) | hall_rain 1027 | 24405 | 13 | 13 / 13 | 52 | 24 | cafe_room |  |
 | P-FARLIGHT | far_light | 12474 | 3328 | 0 | 0 (0) |  | 15802 | 3 | 3 / 1 | 32 | 18 |  |  |
@@ -127,6 +127,6 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-STREET-DOMINO | street_domino | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 1 / 0 | 1 | 0 |  |  |
 | S-SAIL-SCHOOL | sail_boathouse | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 2 / 0 | 31 | 0 |  |  |
 
-Totals: 120 places, 2407893 tris at the worst dressing, 688 lamps, 4049 things.
+Totals: 120 places, 2439055 tris at the worst dressing, 688 lamps, 4049 things.
 
 Exports on no place (the stations' halls, the wall dwellings' block, kit pieces): `plain_block` 17938 tris, 4 lamps, `tr_hall__arches` 6496 tris, `tr_hall__dome` 5858 tris, `tr_hall__folded` 6200 tris, `tr_hall__lantern` 5161 tris, `tr_hall__saucer` 6695 tris, `tr_hall__star` 5364 tris, `tr_hall__wing` 2553 tris

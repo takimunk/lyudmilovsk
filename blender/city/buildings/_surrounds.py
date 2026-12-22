@@ -234,7 +234,7 @@ def door_lamp(B, F, c, concrete):
     K.tube(B.detail, STEEL, F, neck, 0.032, 8)
     K.lathe(B.detail, STEEL, F, c, 1.35, [(0.265, 4.47), (0.262, 4.51), (0.2, 4.58), (0.1, 4.64), (0.045, 4.68), (0.03, 4.71)], 16)
     K.lathe(B.detail, STEEL, F, c, 1.35, [(0.04, 4.63), (0.16, 4.57), (0.25, 4.475)], 16, cap1=False)
-    K.lathe(B.detail, "CT_Opal", F, c, 1.35, [(0.0, 4.4), (0.11, 4.415), (0.19, 4.45), (0.215, 4.48)], 16, cap1=False)
+    K.lathe(B.detail, "CT_OpalOut", F, c, 1.35, [(0.0, 4.4), (0.11, 4.415), (0.19, 4.45), (0.215, 4.48)], 16, cap1=False)
 
 
 def urn(m, F, c, d):
