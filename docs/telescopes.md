@@ -27,7 +27,8 @@ minutes do not pass: the game's clock runs at its own pace while he looks.
   the white-out.
 * Mouse: the tube, slowly, with inertia, slower at higher power. Wheel or A / D: focus (the camera's depth of field: a
   ship, a bird and the sky each want their own; the sky is sharp at knob 0.85). W / S: eyepiece. E or Esc: step back.
-* The sun in the field without a filter: the view whites out, the hero steps back, a line and once a diary note.
+* The sun in the field without a filter: the view whites out, the hero steps back after a second and the glare fades off
+  the eye over 0.9 s as the view eases back to his own eyes; a line and once a diary note.
 * A hint says what is missing when something is in the field but does not count: focus, power, a bright sky, clouds.
 * Other screens stay shut while it is up (`ULyudInventoryUI::SetExternalScreen`); nothing ticks unless he is looking.
 
