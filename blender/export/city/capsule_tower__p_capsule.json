@@ -164,10 +164,10 @@
     3.7,
     2.08
    ],
-   "lumens": 260,
-   "colour": "#FFE0B0",
+   "lumens": 190,
+   "colour": "#FFB96E",
    "kind": "public",
-   "radius": 3.5
+   "radius": 3.2
   },
   {
    "pos": [
@@ -6520,33 +6520,9 @@
   }
  ],
  "tris": {
-  "shell": 2296,
-  "detail": 24368,
+  "shell": 2110,
+  "detail": 21660,
   "windows": 632,
   "dress": 1894
- },
- "parts": [
-  {
-   "id": "capsule_drawer/drawer",
-   "thing": "capsule_drawer",
-   "type": "drawer_dde0d8",
-   "pos": [
-    5.955,
-    4.3,
-    0.0
-   ],
-   "yaw": 270.0,
-   "slide": 0.32,
-   "grip": [
-    5.915,
-    4.3,
-    0.18
-   ]
-  }
- ],
- "part_types": {
-  "drawer_dde0d8": {
-   "tris": 90
-  }
  }
 }

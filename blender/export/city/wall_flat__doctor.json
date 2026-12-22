@@ -270,10 +270,10 @@
    "pos": [
     0.1,
     2.5,
-    2.5
+    2.45
    ],
-   "lumens": 1400,
-   "colour": "#FFD9A8",
+   "lumens": 1500,
+   "colour": "#F3F2FF",
    "kind": "public",
    "radius": 7.5
   },
@@ -281,12 +281,12 @@
    "pos": [
     0.35,
     3.1,
-    5.65
+    5.45
    ],
-   "lumens": 1100,
-   "colour": "#FFD9A8",
+   "lumens": 1000,
+   "colour": "#FFD6A0",
    "kind": "public",
-   "radius": 7.5
+   "radius": 7.0
   }
  ],
  "things": [
@@ -665,73 +665,9 @@
   }
  ],
  "tris": {
-  "shell": 572,
-  "detail": 5701,
+  "shell": 536,
+  "detail": 6694,
   "windows": 0,
   "dress": 1859
- },
- "parts": [
-  {
-   "id": "doctor_cupboard/door",
-   "thing": "doctor_cupboard",
-   "type": "cupboard_door_6d30c8",
-   "pos": [
-    -2.858,
-    2.17,
-    0.05
-   ],
-   "yaw": 90.0,
-   "swing": 100.0,
-   "grip": [
-    -2.84,
-    1.7,
-    0.81
-   ]
-  },
-  {
-   "id": "doctor_wardrobe/door_l",
-   "thing": "doctor_wardrobe",
-   "type": "wardrobe_leaf_l_a28e66",
-   "pos": [
-    -0.292,
-    1.73,
-    3.4
-   ],
-   "yaw": 270.0,
-   "swing": -100.0,
-   "grip": [
-    -0.312,
-    1.295,
-    4.4
-   ]
-  },
-  {
-   "id": "doctor_wardrobe/door_r",
-   "thing": "doctor_wardrobe",
-   "type": "wardrobe_leaf_r_e1a3f6",
-   "pos": [
-    -0.292,
-    0.77,
-    3.4
-   ],
-   "yaw": 270.0,
-   "swing": 100.0,
-   "grip": [
-    -0.312,
-    1.205,
-    4.4
-   ]
-  }
- ],
- "part_types": {
-  "cupboard_door_6d30c8": {
-   "tris": 20
-  },
-  "wardrobe_leaf_l_a28e66": {
-   "tris": 48
-  },
-  "wardrobe_leaf_r_e1a3f6": {
-   "tris": 48
-  }
  }
 }

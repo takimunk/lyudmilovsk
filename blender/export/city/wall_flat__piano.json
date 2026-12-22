@@ -240,23 +240,23 @@
    "pos": [
     0.25,
     2.5,
-    2.5
+    2.22
    ],
-   "lumens": 1400,
-   "colour": "#FFD9A8",
+   "lumens": 1250,
+   "colour": "#FFC994",
    "kind": "public",
-   "radius": 7.5
+   "radius": 7.0
   },
   {
    "pos": [
     0.35,
     3.1,
-    5.65
+    5.6
    ],
-   "lumens": 1100,
+   "lumens": 1000,
    "colour": "#FFD9A8",
    "kind": "public",
-   "radius": 7.5
+   "radius": 7.0
   }
  ],
  "things": [
@@ -660,73 +660,9 @@
   }
  ],
  "tris": {
-  "shell": 560,
-  "detail": 5180,
+  "shell": 524,
+  "detail": 6345,
   "windows": 0,
   "dress": 2229
- },
- "parts": [
-  {
-   "id": "piano_cupboard/door",
-   "thing": "piano_cupboard",
-   "type": "cupboard_door_6d30c8",
-   "pos": [
-    -2.858,
-    2.17,
-    0.05
-   ],
-   "yaw": 90.0,
-   "swing": 100.0,
-   "grip": [
-    -2.84,
-    1.7,
-    0.81
-   ]
-  },
-  {
-   "id": "piano_wardrobe/door_l",
-   "thing": "piano_wardrobe",
-   "type": "wardrobe_leaf_l_a28e66",
-   "pos": [
-    -0.292,
-    1.73,
-    3.4
-   ],
-   "yaw": 270.0,
-   "swing": -100.0,
-   "grip": [
-    -0.312,
-    1.295,
-    4.4
-   ]
-  },
-  {
-   "id": "piano_wardrobe/door_r",
-   "thing": "piano_wardrobe",
-   "type": "wardrobe_leaf_r_e1a3f6",
-   "pos": [
-    -0.292,
-    0.77,
-    3.4
-   ],
-   "yaw": 270.0,
-   "swing": 100.0,
-   "grip": [
-    -0.312,
-    1.205,
-    4.4
-   ]
-  }
- ],
- "part_types": {
-  "cupboard_door_6d30c8": {
-   "tris": 20
-  },
-  "wardrobe_leaf_l_a28e66": {
-   "tris": 48
-  },
-  "wardrobe_leaf_r_e1a3f6": {
-   "tris": 48
-  }
  }
 }

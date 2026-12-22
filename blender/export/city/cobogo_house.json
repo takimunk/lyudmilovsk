@@ -334,10 +334,10 @@
     6.4,
     2.85
    ],
-   "lumens": 480,
-   "colour": "#FFE0B0",
+   "lumens": 400,
+   "colour": "#FFC98C",
    "kind": "lobby",
-   "radius": 5.5
+   "radius": 5.0
   },
   {
    "pos": [
@@ -345,10 +345,10 @@
     6.0,
     2.85
    ],
-   "lumens": 380,
-   "colour": "#FFE0B0",
+   "lumens": 260,
+   "colour": "#FFBE80",
    "kind": "lobby",
-   "radius": 4.5
+   "radius": 4.0
   },
   {
    "pos": [
@@ -356,8 +356,8 @@
     10.8,
     2.85
    ],
-   "lumens": 480,
-   "colour": "#FFE0B0",
+   "lumens": 520,
+   "colour": "#FFF0DA",
    "kind": "lobby",
    "radius": 5.5
   },
@@ -3667,73 +3667,9 @@
   }
  ],
  "tris": {
-  "shell": 9528,
-  "detail": 42482,
+  "shell": 9042,
+  "detail": 33802,
   "windows": 328,
   "dress": 3302
- },
- "parts": [
-  {
-   "id": "flat_wardrobe/door_l",
-   "thing": "flat_wardrobe",
-   "type": "wardrobe_leaf_l_a28e66",
-   "pos": [
-    -9.258,
-    6.42,
-    0.0
-   ],
-   "yaw": 90.0,
-   "swing": -100.0,
-   "grip": [
-    -9.238,
-    6.855,
-    1.0
-   ]
-  },
-  {
-   "id": "flat_wardrobe/door_r",
-   "thing": "flat_wardrobe",
-   "type": "wardrobe_leaf_r_e1a3f6",
-   "pos": [
-    -9.258,
-    7.38,
-    0.0
-   ],
-   "yaw": 90.0,
-   "swing": 100.0,
-   "grip": [
-    -9.238,
-    6.945,
-    1.0
-   ]
-  },
-  {
-   "id": "flat_cupboard/door",
-   "thing": "flat_cupboard",
-   "type": "cupboard_door_6d30c8",
-   "pos": [
-    -10.23,
-    12.148,
-    0.0
-   ],
-   "yaw": 0.0,
-   "swing": 100.0,
-   "grip": [
-    -10.7,
-    12.13,
-    0.76
-   ]
-  }
- ],
- "part_types": {
-  "cupboard_door_6d30c8": {
-   "tris": 20
-  },
-  "wardrobe_leaf_l_a28e66": {
-   "tris": 48
-  },
-  "wardrobe_leaf_r_e1a3f6": {
-   "tris": 48
-  }
  }
 }

@@ -127,7 +127,68 @@
    "to": null
   }
  ],
- "spots": [],
+ "spots": [
+  {
+   "id": "sbench_door_1_0",
+   "kind": "bench",
+   "pos": [
+    -14.0,
+    1.85,
+    0.0
+   ],
+   "yaw": 0
+  },
+  {
+   "id": "sbench_door_2_1",
+   "kind": "bench",
+   "pos": [
+    -17.4,
+    1.85,
+    0.0
+   ],
+   "yaw": 0
+  },
+  {
+   "id": "sbench_door_3_2",
+   "kind": "bench",
+   "pos": [
+    0.0,
+    1.85,
+    0.0
+   ],
+   "yaw": 0
+  },
+  {
+   "id": "sbench_door_4_3",
+   "kind": "bench",
+   "pos": [
+    5.4,
+    1.85,
+    0.0
+   ],
+   "yaw": 0
+  },
+  {
+   "id": "sbench_door_5_4",
+   "kind": "bench",
+   "pos": [
+    10.8,
+    1.85,
+    0.0
+   ],
+   "yaw": 0
+  },
+  {
+   "id": "sbench_door_6_5",
+   "kind": "bench",
+   "pos": [
+    16.2,
+    1.85,
+    0.0
+   ],
+   "yaw": 0
+  }
+ ],
  "lamps": [
   {
    "pos": [
@@ -285,7 +346,7 @@
   },
   {
    "pos": [
-    -14.0,
+    -12.0,
     1.25,
     4.3
    ],
@@ -296,7 +357,7 @@
   },
   {
    "pos": [
-    -15.8,
+    -5.6,
     1.25,
     4.3
    ],
@@ -311,10 +372,10 @@
     9.4,
     2.25
    ],
-   "lumens": 500,
-   "colour": "#FFE2B8",
+   "lumens": 460,
+   "colour": "#FFD196",
    "kind": "public",
-   "radius": 6.0
+   "radius": 5.5
   },
   {
    "pos": [
@@ -322,10 +383,10 @@
     5.0,
     2.35
    ],
-   "lumens": 450,
-   "colour": "#FFE2B8",
+   "lumens": 360,
+   "colour": "#FFD8A8",
    "kind": "public",
-   "radius": 6.0
+   "radius": 5.0
   },
   {
    "pos": [
@@ -3148,93 +3209,9 @@
   }
  ],
  "tris": {
-  "shell": 7416,
-  "detail": 25332,
+  "shell": 7192,
+  "detail": 19394,
   "windows": 280,
   "dress": 3947
- },
- "parts": [
-  {
-   "id": "kitchen_cupboard/door",
-   "thing": "kitchen_cupboard",
-   "type": "cupboard_door_e90e4a",
-   "pos": [
-    -4.33,
-    11.688,
-    0.0
-   ],
-   "yaw": 0.0,
-   "swing": 100.0,
-   "grip": [
-    -4.8,
-    11.67,
-    0.76
-   ]
-  },
-  {
-   "id": "home_window_kids/sash",
-   "thing": "home_window_kids",
-   "type": "window_sash_deb3de",
-   "pos": [
-    -4.946,
-    12.255,
-    3.0
-   ],
-   "yaw": 0.0,
-   "swing": -78.0,
-   "grip": [
-    -4.324,
-    12.215,
-    4.39
-   ]
-  },
-  {
-   "id": "parents_wardrobe/door_l",
-   "thing": "parents_wardrobe",
-   "type": "wardrobe_leaf_l_25d153",
-   "pos": [
-    -7.338,
-    3.97,
-    3.0
-   ],
-   "yaw": 90.0,
-   "swing": -100.0,
-   "grip": [
-    -7.318,
-    4.455,
-    4.0
-   ]
-  },
-  {
-   "id": "parents_wardrobe/door_r",
-   "thing": "parents_wardrobe",
-   "type": "wardrobe_leaf_r_154841",
-   "pos": [
-    -7.338,
-    5.03,
-    3.0
-   ],
-   "yaw": 90.0,
-   "swing": 100.0,
-   "grip": [
-    -7.318,
-    4.545,
-    4.0
-   ]
-  }
- ],
- "part_types": {
-  "cupboard_door_e90e4a": {
-   "tris": 20
-  },
-  "wardrobe_leaf_l_25d153": {
-   "tris": 48
-  },
-  "wardrobe_leaf_r_154841": {
-   "tris": 48
-  },
-  "window_sash_deb3de": {
-   "tris": 68
-  }
  }
 }

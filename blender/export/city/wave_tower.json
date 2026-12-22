@@ -389,21 +389,21 @@
  ],
  "spots": [
   {
-   "id": "arcade_bench_-30",
+   "id": "arcade_bench_-33",
    "kind": "bench",
    "pos": [
-    -30.5,
-    4.16,
+    -33.0,
+    5.196,
     0.0
    ],
    "yaw": 0.0
   },
   {
-   "id": "arcade_bench_19",
+   "id": "arcade_bench_17",
    "kind": "bench",
    "pos": [
-    19.0,
-    8.819,
+    17.5,
+    9.284,
     0.0
    ],
    "yaw": 0.0
@@ -532,7 +532,7 @@
    "id": "core1_bench",
    "kind": "bench",
    "pos": [
-    -27.014,
+    -26.45,
     10.602,
     0.0
    ],
@@ -742,7 +742,7 @@
    "id": "core2_bench",
    "kind": "bench",
    "pos": [
-    -2.014,
+    -1.45,
     13.2,
     0.0
    ],
@@ -1082,7 +1082,7 @@
    "id": "core3_bench",
    "kind": "bench",
    "pos": [
-    22.986,
+    23.55,
     15.798,
     0.0
    ],
@@ -1688,10 +1688,10 @@
     10.928,
     23.7
    ],
-   "lumens": 600,
-   "colour": "#FFD9A8",
+   "lumens": 520,
+   "colour": "#FFB46E",
    "kind": "lobby",
-   "radius": 6.0
+   "radius": 5.5
   },
   {
    "pos": [
@@ -1699,10 +1699,10 @@
     15.813,
     24.0
    ],
-   "lumens": 450,
-   "colour": "#FFE0B0",
+   "lumens": 360,
+   "colour": "#FFD7A6",
    "kind": "lobby",
-   "radius": 5.0
+   "radius": 4.5
   },
   {
    "pos": [
@@ -1710,8 +1710,8 @@
     11.666,
     26.7
    ],
-   "lumens": 600,
-   "colour": "#FFD9A8",
+   "lumens": 560,
+   "colour": "#FFF2DE",
    "kind": "lobby",
    "radius": 6.0
   },
@@ -1721,8 +1721,8 @@
     15.813,
     27.0
    ],
-   "lumens": 450,
-   "colour": "#FFE0B0",
+   "lumens": 520,
+   "colour": "#F4F1EA",
    "kind": "lobby",
    "radius": 5.0
   }
@@ -27904,161 +27904,9 @@
   }
  ],
  "tris": {
-  "shell": 50488,
-  "detail": 95709,
+  "shell": 50416,
+  "detail": 99450,
   "windows": 3804,
   "dress": 2384
- },
- "parts": [
-  {
-   "id": "mv_window/sash",
-   "thing": "mv_window",
-   "type": "window_sash_3d9b0b",
-   "pos": [
-    4.6844,
-    5.8482,
-    21.6
-   ],
-   "yaw": 193.411,
-   "swing": -78.0,
-   "grip": [
-    4.07,
-    5.743,
-    22.99
-   ]
-  },
-  {
-   "id": "mv_wardrobe/door_l",
-   "thing": "mv_wardrobe",
-   "type": "wardrobe_leaf_l_a28e66",
-   "pos": [
-    6.808,
-    15.123,
-    21.6
-   ],
-   "yaw": 270.0,
-   "swing": -100.0,
-   "grip": [
-    6.788,
-    14.688,
-    22.6
-   ]
-  },
-  {
-   "id": "mv_wardrobe/door_r",
-   "thing": "mv_wardrobe",
-   "type": "wardrobe_leaf_r_e1a3f6",
-   "pos": [
-    6.808,
-    14.163,
-    21.6
-   ],
-   "yaw": 270.0,
-   "swing": 100.0,
-   "grip": [
-    6.788,
-    14.598,
-    22.6
-   ]
-  },
-  {
-   "id": "mv_cupboard/door",
-   "thing": "mv_cupboard",
-   "type": "cupboard_door_82f6c4",
-   "pos": [
-    5.3754,
-    16.7928,
-    21.6
-   ],
-   "yaw": 13.419,
-   "swing": 100.0,
-   "grip": [
-    4.922,
-    16.666,
-    22.36
-   ]
-  },
-  {
-   "id": "rh_window/sash",
-   "thing": "rh_window",
-   "type": "window_sash_3d9b0b",
-   "pos": [
-    4.6844,
-    5.8482,
-    24.6
-   ],
-   "yaw": 193.411,
-   "swing": -78.0,
-   "grip": [
-    4.07,
-    5.743,
-    25.99
-   ]
-  },
-  {
-   "id": "rh_wardrobe/door_l",
-   "thing": "rh_wardrobe",
-   "type": "wardrobe_leaf_l_a28e66",
-   "pos": [
-    6.808,
-    17.523,
-    24.6
-   ],
-   "yaw": 270.0,
-   "swing": -100.0,
-   "grip": [
-    6.788,
-    17.088,
-    25.6
-   ]
-  },
-  {
-   "id": "rh_wardrobe/door_r",
-   "thing": "rh_wardrobe",
-   "type": "wardrobe_leaf_r_e1a3f6",
-   "pos": [
-    6.808,
-    16.563,
-    24.6
-   ],
-   "yaw": 270.0,
-   "swing": 100.0,
-   "grip": [
-    6.788,
-    16.998,
-    25.6
-   ]
-  },
-  {
-   "id": "rh_cupboard/door",
-   "thing": "rh_cupboard",
-   "type": "cupboard_door_82f6c4",
-   "pos": [
-    5.3754,
-    16.7928,
-    24.6
-   ],
-   "yaw": 13.419,
-   "swing": 100.0,
-   "grip": [
-    4.922,
-    16.666,
-    25.36
-   ]
-  }
- ],
- "part_types": {
-  "cupboard_door_82f6c4": {
-   "tris": 20
-  },
-  "wardrobe_leaf_l_a28e66": {
-   "tris": 48
-  },
-  "wardrobe_leaf_r_e1a3f6": {
-   "tris": 48
-  },
-  "window_sash_3d9b0b": {
-   "tris": 68
-  }
  }
 }

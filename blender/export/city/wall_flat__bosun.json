@@ -250,23 +250,23 @@
    "pos": [
     0.25,
     2.5,
-    2.5
+    2.65
    ],
-   "lumens": 1400,
-   "colour": "#FFD9A8",
+   "lumens": 1100,
+   "colour": "#FFD49A",
    "kind": "public",
-   "radius": 7.5
+   "radius": 7.0
   },
   {
    "pos": [
     0.35,
     3.1,
-    5.65
+    5.9
    ],
-   "lumens": 1100,
-   "colour": "#FFD9A8",
+   "lumens": 900,
+   "colour": "#FFE0B0",
    "kind": "public",
-   "radius": 7.5
+   "radius": 7.0
   }
  ],
  "things": [
@@ -626,73 +626,9 @@
   }
  ],
  "tris": {
-  "shell": 560,
-  "detail": 6425,
+  "shell": 524,
+  "detail": 8051,
   "windows": 0,
   "dress": 1530
- },
- "parts": [
-  {
-   "id": "bosun_cupboard/door",
-   "thing": "bosun_cupboard",
-   "type": "cupboard_door_27b5d0",
-   "pos": [
-    -2.858,
-    2.17,
-    0.05
-   ],
-   "yaw": 90.0,
-   "swing": 100.0,
-   "grip": [
-    -2.84,
-    1.7,
-    0.81
-   ]
-  },
-  {
-   "id": "bosun_wardrobe/door_l",
-   "thing": "bosun_wardrobe",
-   "type": "wardrobe_leaf_l_a28e66",
-   "pos": [
-    -0.292,
-    1.73,
-    3.4
-   ],
-   "yaw": 270.0,
-   "swing": -100.0,
-   "grip": [
-    -0.312,
-    1.295,
-    4.4
-   ]
-  },
-  {
-   "id": "bosun_wardrobe/door_r",
-   "thing": "bosun_wardrobe",
-   "type": "wardrobe_leaf_r_e1a3f6",
-   "pos": [
-    -0.292,
-    0.77,
-    3.4
-   ],
-   "yaw": 270.0,
-   "swing": 100.0,
-   "grip": [
-    -0.312,
-    1.205,
-    4.4
-   ]
-  }
- ],
- "part_types": {
-  "cupboard_door_27b5d0": {
-   "tris": 20
-  },
-  "wardrobe_leaf_l_a28e66": {
-   "tris": 48
-  },
-  "wardrobe_leaf_r_e1a3f6": {
-   "tris": 48
-  }
  }
 }

@@ -164,10 +164,10 @@
     3.7,
     2.08
    ],
-   "lumens": 260,
-   "colour": "#FFE0B0",
+   "lumens": 320,
+   "colour": "#EEF2FF",
    "kind": "public",
-   "radius": 3.5
+   "radius": 3.8
   },
   {
    "pos": [
@@ -7689,33 +7689,9 @@
   }
  ],
  "tris": {
-  "shell": 2692,
-  "detail": 26542,
+  "shell": 2506,
+  "detail": 23420,
   "windows": 772,
   "dress": 1894
- },
- "parts": [
-  {
-   "id": "capsule_drawer/drawer",
-   "thing": "capsule_drawer",
-   "type": "drawer_d7370e",
-   "pos": [
-    5.955,
-    4.3,
-    0.0
-   ],
-   "yaw": 270.0,
-   "slide": 0.32,
-   "grip": [
-    5.915,
-    4.3,
-    0.18
-   ]
-  }
- ],
- "part_types": {
-  "drawer_d7370e": {
-   "tris": 90
-  }
  }
 }
