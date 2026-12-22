@@ -7,6 +7,10 @@
 #include "AudioMixerBlueprintLibrary.h"
 #include "Birds/BirdPawn.h"
 #include "Camera/PlayerCameraManager.h"
+#include "City/LyudPublicSpaces.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "LandscapeProxy.h"
 #include "Components/AudioComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -31,12 +35,14 @@
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Plants/GameCalendar.h"
+#include "People/LyudStreetLife.h"
 #include "Plants/ProceduralForest.h"
 #include "Plants/ProceduralPlant.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Sea/LyudSea.h"
 #include "Sky/LyudSky.h"
+#include "Terrain/LyudTerrain.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundConcurrency.h"
@@ -1530,6 +1536,8 @@ struct FLyudSoundscapeDayFill
 		In.OverWater = S.bOverWater ? 1.f : 0.f;
 		// the town's centre: map (-330, 900) m (docs/world_map.md; world cm = map x 100, map y x 100 + the portal's 790)
 		In.TownDistM = float(FVector::Dist2D(S.Listener, FVector(-33000.0, 90790.0, 0.0))) / 100.f;
+		// a wood's crowns closed overhead (the near conifers, the broadleaves in leaf weigh half)
+		In.Canopy = FMath::Clamp(S.Conifer + 0.5f * S.Leafy * S.LeafSeason, 0.f, 1.f);
 	}
 };
 
@@ -1647,6 +1655,12 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 	}
 	// indoors the steps sound on the room's floor (linoleum where the room does not say), not on the weather's ground
 	P.Floor = Outdoors < 0.5f && !bBirdFlying ? (IndoorFloor > 0 ? IndoorFloor : 3) : 0;
+	// outdoors on what is underfoot: the promenade's paving, a boardwalk's planks, the beach's sand, the woods' litter...
+	if (Outdoors >= 0.5f && !bBirdFlying)
+	{
+		UpdateGround();
+	}
+	P.Ground = Ground;
 	// field crickets: summer nights (and late evenings) in the warm, not in a strong wind nor at the water's edge; each
 	// night other singers (SoundscapeDay.h)
 	LyudAudio::Day::FDayInput DayIn;
@@ -1661,6 +1675,88 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 	{
 		Bed->SetParams(P);
 	}
+}
+
+void ULyudSoundscapeSubsystem::UpdateGround()
+{
+	// the hero's feet: the movement's own floor (no trace of ours), then the land's masks there or what the built thing is
+	// made of (SoundscapeDay.h: GroundOf). In the air or on a ladder the last ground stays.
+	const UWorld* World = GetWorld();
+	const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	const ACharacter* Hero = PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
+	const UCharacterMovementComponent* Move = Hero ? Hero->GetCharacterMovement() : nullptr;
+	if (!Move || !Move->CurrentFloor.bBlockingHit)
+	{
+		return;
+	}
+	const FHitResult& Hit = Move->CurrentFloor.HitResult;
+	const UPrimitiveComponent* Comp = Hit.GetComponent();
+	LyudAudio::Day::FGroundInput In;
+	In.bBuilt = Comp && !Cast<ALandscapeProxy>(Hit.GetActor());
+	if (In.bBuilt)
+	{
+		if (Comp != GroundComp.Get() || Hit.Item != GroundItem)
+		{
+			GroundComp = Comp;
+			GroundItem = Hit.Item;
+			GroundBuilt = BuiltGroundOf(Comp, Hit.Item);
+		}
+		In.BuiltAs = GroundBuilt;
+	}
+	else
+	{
+		GroundComp = nullptr;
+		const FVector Feet = Hit.ImpactPoint;
+		if (const ULyudTerrainMask* Mask = ULyudTerrainMask::Get())
+		{
+			In.ForestFloor = Mask->HasForestFloor() ? Mask->GetForestFloor(Feet) : 0.f;
+			In.Grass = Mask->GetGrassDensity(Feet);
+			In.DuneGrass = Mask->GetDuneGrassDensity(Feet);
+		}
+		if (const ALyudSea* Sea = ALyudSea::Get(World))
+		{
+			In.OverHighWaterM = float(Feet.Z - Sea->HighWaterZ()) / 100.f;
+			In.OverWetLineM = float(Feet.Z - Sea->WetLineZ()) / 100.f;
+		}
+		In.SeaDistM = bHaveShore && !bOverWater ? float(FVector::Dist2D(Shore, Feet)) / 100.f : 1e9f;
+	}
+	Ground = LyudAudio::Day::GroundOf(In);
+}
+
+int32 ULyudSoundscapeSubsystem::BuiltGroundOf(const UPrimitiveComponent* Comp, int32 Item)
+{
+	if (!Comp)
+	{
+		return -1;
+	}
+	// the town's paving blocks say their skin (the promenade's slabs, the square's, granite, the park's gravel paths)
+	if (const ALyudPublicSpaces* Spaces = Cast<ALyudPublicSpaces>(Comp->GetOwner()))
+	{
+		const FName Skin = Spaces->GetBlockSkin(Comp, Item);
+		if (!Skin.IsNone())
+		{
+			static const FName Gravel(TEXT("gravel")), Boards(TEXT("boards")), Rubber(TEXT("rubber"));
+			return Skin == Gravel ? LyudAudio::GroundGravel : (Skin == Boards ? LyudAudio::GroundBoards : (Skin == Rubber ? LyudAudio::GroundEarth : LyudAudio::GroundPaving));
+		}
+	}
+	// a thing by the name of its part or its mesh: planks (the Aton coast's boardwalk, the plank bridge, the bird hide and
+	// the belvedere, a jetty, the yacht school's slip, a deck), gravel; anything else built is paving (GroundOf)
+	FString Name = Comp->GetName();
+	if (const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Comp); Mesh && Mesh->GetStaticMesh())
+	{
+		Name += TEXT(" ");
+		Name += Mesh->GetStaticMesh()->GetName();
+	}
+	static const TCHAR* const Planks[] = { TEXT("boardwalk"), TEXT("plank"), TEXT("board"), TEXT("jetty"), TEXT("pontoon"), TEXT("belvedere"),
+		TEXT("bird_hide"), TEXT("birdhide"), TEXT("deck"), TEXT("gangway"), TEXT("wood") };
+	for (const TCHAR* const Word : Planks)
+	{
+		if (Name.Contains(Word, ESearchCase::IgnoreCase))
+		{
+			return LyudAudio::GroundBoards;
+		}
+	}
+	return Name.Contains(TEXT("gravel"), ESearchCase::IgnoreCase) ? LyudAudio::GroundGravel : -1;
 }
 
 void ULyudSoundscapeSubsystem::UpdateWeatherVoices(LyudAudio::FAmbienceParams& P, const LyudWeather::FWeatherState& S, const ALyudSea* Sea)
@@ -2079,6 +2175,11 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 			TownLoop->AdjustVolume(3.f, Target);
 		}
 	}
+	// the promenade's evening and the market's morning: their people
+	{
+		const FDateTime Now = UGameCalendar::NowIn(World);
+		UpdateCrowds(DayIn.Rain, DayIn.DayOfYear, DayIn.Hour, int32(Now.GetDayOfWeek()));
+	}
 	// a roof or a canopy right overhead (rain drums on it)
 	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(LyudSoundRoof), false);
@@ -2087,6 +2188,81 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 		Q.AddIgnoredActor(PC->GetPawn());
 	}
 	Roof = World->LineTraceSingleByChannel(Hit, Listener, Listener + FVector(0, 0, 1000.f), ECC_Visibility, Q) ? 1.f : 0.f;
+}
+
+void ULyudSoundscapeSubsystem::UpdateCrowds(float Rain, float DayOfYearNow, float HourNow, int32 DayOfWeek)
+{
+	// No take of their own yet: the weekend fair's wordless crowd (two takes: voices near and far, laughs, feet on the
+	// paving), quieter than the fair's lane. Heard only near the place (NearAttenuation: gone ~80 m off), from its nearest
+	// point, so walking along the promenade the stroll keeps beside you and on the beach below it is a murmur up the wall.
+	// The promenade's walk (Unreal metres, its middle from the south end to short of the weekend fair's lane, which has
+	// its own crowd: Content/City/public_spaces.json "promenade" blocks)
+	static const FVector2D PromLine[] = { FVector2D(94.5, 392.0), FVector2D(102.6, 640.0), FVector2D(114.4, 840.0), FVector2D(131.5, 1040.0), FVector2D(140.0, 1140.0) };
+	const int32 NumProm = UE_ARRAY_COUNT(PromLine);
+	FVector2D Best(PromLine[0]);
+	double BestD2 = 1e30;
+	const FVector2D Me(Listener.X / 100.0, Listener.Y / 100.0);
+	for (int32 I = 0; I + 1 < NumProm; I++)
+	{
+		const FVector2D A = PromLine[I], AB = PromLine[I + 1] - PromLine[I];
+		const double T = FMath::Clamp(FVector2D::DotProduct(Me - A, AB) / FMath::Max(AB.SizeSquared(), 1.0), 0.0, 1.0);
+		const FVector2D On = A + AB * T;
+		const double D2 = FVector2D::DistSquared(On, Me);
+		if (D2 < BestD2)
+		{
+			BestD2 = D2;
+			Best = On;
+		}
+	}
+	const ULyudStreetLife* Street = ULyudStreetLife::Get(this);
+	const bool bStroll = Street && Street->IsOn(TEXT("prom_evening"));
+	DriveCrowd(PromCrowd, bStroll ? 0.28f : 0.f, FVector(Best.X * 100.0, Best.Y * 100.0, -3840.0));
+	// the market shell (P-MARKET, map -67, 865: Unreal y is the map's + the portal's 7.9 m)
+	LyudAudio::Day::FDayInput In;
+	In.Hour = HourNow;
+	In.DayOfYear = DayOfYearNow;
+	In.Rain = Rain;
+	In.Outdoors = 1.f;
+	DriveCrowd(MarketCrowd, 0.32f * LyudAudio::Day::MarketCrowd(In, DayOfWeek), FVector(-6700.0, 87290.0, -3450.0));
+}
+
+void ULyudSoundscapeSubsystem::DriveCrowd(FCrowdLoop& Crowd, float Level, const FVector& At)
+{
+	UAudioComponent* Loop = Crowd.Loop.Get();
+	const bool bWant = Level > 0.02f && Outdoors > 0.3f && !bBirdFlying && FVector::DistSquared(At, Listener) < FMath::Square(15000.0);
+	if (!bWant)
+	{
+		if (Loop)
+		{
+			ReleaseLoop(Loop, 4.f);
+			Crowd.Loop = nullptr;
+		}
+		return;
+	}
+	if (!Loop)
+	{
+		// at the take's top level (the sliders follow it: FollowLoopSliders), the crowd's own level as the fade's;
+		// (a pool not in yet gives nothing: asked again next second)
+		Loop = Holder ? AttachLoop(TEXT("wfair_crowd"), Holder->GetRootComponent(), 1.f, false, 0.f) : nullptr;
+		if (!Loop)
+		{
+			return;
+		}
+		// from its own place in the take, swelling up over a few seconds
+		Loop->SetWorldLocation(At);
+		Loop->FadeIn(4.f, Level, FMath::FRandRange(0.f, 20.f));
+		Crowd.Loop = Loop;
+		Crowd.Level = Level;
+		Crowd.FadeEnds = PlayTime + 4.0;
+		return;
+	}
+	Loop->SetWorldLocation(At);
+	// the market fills and empties over the morning: followed over 3 s, never inside the fade-in (it would restart it)
+	if (PlayTime >= Crowd.FadeEnds && FMath::Abs(Level - Crowd.Level) > 0.01f && Loop->GetPlayState() != EAudioComponentPlayState::FadingOut)
+	{
+		Loop->AdjustVolume(3.f, Level);
+		Crowd.Level = Level;
+	}
 }
 
 void ULyudSoundscapeSubsystem::UpdateClub()
@@ -2224,7 +2400,8 @@ FName ULyudSoundscapeSubsystem::ComputeMood() const
 	{
 		return Hour < 12.f ? TEXT("dawn") : TEXT("dusk");
 	}
-	if (bHaveShore && FVector::Dist2D(Shore, Listener) < 6000.f)
+	// by the surf, or out over the water on the pier or a boat (the waves break far behind there, but it is the sea)
+	if (bHaveShore && (bOverWater || FVector::Dist2D(Shore, Listener) < 6000.f))
 	{
 		return TEXT("sea");
 	}
