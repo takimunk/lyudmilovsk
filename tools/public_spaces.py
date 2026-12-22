@@ -849,25 +849,48 @@ def fair(L):
 
 
 # --- the old stair up to the club ---------------------------------------------------------------------------------
+CLUB_STAIR_W = 2.4          # the stair's width (tread length across the walk)
+CLUB_STAIR_RISE = 0.165     # its usual riser
+CLUB_STAIR_MAX_RISE = 0.26  # the tallest riser it ever takes where the slope bulges (well under the hero's 45 cm step)
+CLUB_STAIR_CLEAR = 0.04     # every tread and landing stands at least this far over the ground under any part of it
+
+
+def stair_ground(x, y):
+    """The ground under the club stair: the landscape's surface from the macro shape alone (terrain.macro_z). The stair's
+    corridor is kept exact by world_map.keep_flat (no gullies, knolls or erosion on it), so this is the built ground
+    there on every machine, and the stair need not be laid again after each terrain build."""
+    return T.macro_z(x, y)
+
+
+def footprint_top(x, y, dx, dy, ln, width):
+    """The highest ground under a tread or landing (centre x, y; dx, dy along its run, ln long, width across)."""
+    best = -1e9
+    for a in (-0.5, -0.25, 0.0, 0.25, 0.5):
+        for b in (-0.5, -0.25, 0.0, 0.25, 0.5):
+            best = max(best, stair_ground(x + dx * a * ln - dy * b * width, y + dy * a * ln + dx * b * width))
+    return best
+
+
 def club_stair(L):
     """L-CLUB-STAIR: from the town's south end up the spur's north slope to the club's alley. On the gentle foot the steps
-    follow the ground straight towards the top; up the steep face (to ~38 degrees) the stair zigzags in flights of 8
-    risers (16.5 x 30 cm) set across the slope so each flight climbs at a walkable ~29 degrees on the ground, with a
-    landing at each turn. Posts and a handrail each side, low lamps at the turns."""
+    follow the ground straight towards the top; up the steep face (to ~50 degrees) the stair zigzags in flights of 8
+    risers (16.5 cm, up to 26 where the slope bulges, 30 cm treads) set across the slope so each flight climbs at a
+    walkable angle, with a landing at each turn. Every tread and landing stands on the slope, clear of the ground under
+    all of it (the uphill edge of a 2.4 m tread laid across a 50 degree face is ~1.3 m over its middle: the stair is
+    built up on the slope, never buried in it). Posts and a handrail each side, low lamps at the turns."""
     lk = L.P.links.get("L-CLUB-STAIR")
     if not lk:
         return
     (bx, by, bz), (tx, ty, tz) = lk["bottom"], lk["top"]
-    width, rise, tread, grade = 2.4, 0.165, 0.30, 0.55
+    width, rise, tread, grade = CLUB_STAIR_W, CLUB_STAIR_RISE, 0.30, 0.55
+    clear, max_rise = CLUB_STAIR_CLEAR, CLUB_STAIR_MAX_RISE
+    ground = stair_ground
 
-    def grad(x, y):
-        e = 0.75
-        return ((ground(x + e, y) - ground(x - e, y)) / (2 * e), (ground(x, y + e) - ground(x, y - e)) / (2 * e))
+    steps, posts, lamps = [], [], []                   # laid first, put down once every riser is settled
 
     def tread_box(x, y, z, dx, dy, ln):
-        foot = min(ground(x + dx * k * ln / 2 + sx * width / 2, y + dy * k * ln / 2 + sy * width / 2)
-                   for k in (-1, 1) for sx, sy in ((-dy, dx), (dy, -dx)))
-        L.box("club_stair", x, y, math.degrees(math.atan2(dy, dx)), ln + 0.02, width, min(foot - 0.3, z - 0.3), z, "granite")
+        steps.append([x, y, z, dx, dy, ln])
+        return len(steps) - 1
 
     ln = math.hypot(tx - bx, ty - by)
     ux, uy = (tx - bx) / ln, (ty - by) / ln            # along the line, up
@@ -877,79 +900,113 @@ def club_stair(L):
         return bx + ux * t + vx * l, by + uy * t + vy * l
 
     t, l = 0.0, 0.0
-    z = max(bz, ground(bx, by))
+    # the foot starts on the ground (the link's level, the lower town's T1, is not built out to here)
+    z = min(max(bz, ground(bx, by)), footprint_top(*P(tread, 0.0), ux, uy, tread, width) + clear)
     side, n, flights = 1, 0, 0
     NR = 8                                             # risers in a flight
     Lf = NR * tread                                    # a flight's horizontal run
+
+    def lat(f):
+        return Lf * math.sqrt(max(0.0, 1.0 - (f / Lf) ** 2))
+
+    def plan_flight(f, t0, l0, z0):
+        """The treads' heights of a flight with forward run f from (t0, l0, z0), then its landing: each at least a riser
+        over the last and clear of the ground under it, raised from the top down so no riser is over max_rise (the
+        landing's top is the last tread's). -> (zs, landing (x, y), cost)."""
+        sin_a = lat(f) / Lf
+        dx, dy = ux * (f / Lf) + vx * side * sin_a, uy * (f / Lf) + vy * side * sin_a
+        need = []
+        for k in range(1, NR + 1):
+            x, y = P(t0 + f * k / NR, l0 + side * Lf * sin_a * k / NR)
+            need.append(footprint_top(x, y, dx, dy, tread, width) + clear)
+        lx, ly = P(t0 + f + 0.4, l0 + side * Lf * sin_a)
+        need_land = footprint_top(lx, ly, ux, uy, width, width) + clear
+        zs = []
+        zp = z0
+        for k in range(NR):
+            zp = max(zp + rise, need[k])
+            zs.append(zp)
+        zs[-1] = max(zs[-1], need_land)
+        for k in range(NR - 2, -1, -1):                    # no riser over max_rise: lift the lower treads toward the top
+            zs[k] = max(zs[k], zs[k + 1] - max_rise)
+        risers = [zs[0] - z0] + [zs[k] - zs[k - 1] for k in range(1, NR)]
+        over = sum(max(0.0, r - rise) for r in risers)
+        too_tall = max(0.0, max(risers) - max_rise)
+        ex, ey = P(t0 + f, l0 + side * lat(f))
+        want = min(tz, z0 + NR * rise)
+        return zs, (dx, dy), too_tall * 100.0 + over * 4.0 + abs(ground(ex, ey) - want)
+
     while t < ln - 0.5 and n < 1200 and z < tz - 0.05:
-        g_here = ground(*P(t, l))
-        steep = (ground(*P(t + 2.0, l)) - g_here) / 2.0 > grade * 0.8
+        ahead = ground(*P(t + 2.0, l))
+        steep = (ahead + clear - z) / 2.0 > grade * 0.8
         if not steep:
-            # the gentle foot: straight on, a step wherever the ground has risen a riser
+            # the gentle foot: straight on, a step wherever the ground under the next tread has risen
             t += tread
             x, y = P(t, l)
-            if ground(x, y) > z + rise * 0.6:
-                z = min(z + rise, tz)
-            tread_box(x, y, z, ux, uy, tread)
+            need = footprint_top(x, y, ux, uy, tread, width) + clear
+            if need > z:
+                z = min(z + min(max(rise, need - z), max_rise), tz)
+            i = tread_box(x, y, z, ux, uy, tread)
             n += 1
             if n % 12 == 0:
                 for sd in (-1, 1):
-                    L.prop("railing_post", x + vx * sd * (width / 2 - 0.05), y + vy * sd * (width / 2 - 0.05), z,
-                           math.degrees(math.atan2(uy, ux)))
+                    posts.append((i, x + vx * sd * (width / 2 - 0.05), y + vy * sd * (width / 2 - 0.05),
+                                  math.degrees(math.atan2(uy, ux))))
             continue
-        # a flight of 12 risers: how far along the line the ground rises 12 risers decides its angle to the line
-        want = min(tz, z + NR * rise)
-
-        def lat(f):
-            return Lf * math.sqrt(max(0.0, 1.0 - (f / Lf) ** 2))
-
+        # a flight of 8 risers: its forward run along the line (and the sideways run it implies) chosen so it climbs
+        # with the ground and no tread or landing is buried or needs a riser over max_rise
         if abs(l + side * lat(0.6 * Lf)) > 6.0:
             side = -side
-        # the flight's end must land on the ground: search its forward run with the sideways run it implies, and
-        # keep every tread within reach of the ground on the way (no step buried in the slope)
-        def cost(f):
-            under = max(ground(*P(t + f * k / NR, l + side * lat(f) * k / NR)) - (z + rise * k) for k in range(1, NR + 1))
-            ex, ey = P(t + f, l + side * lat(f))
-            return max(0.0, under - 0.2) * 4.0 + abs(ground(ex, ey) - want)
-
-        f = min((0.6 + 0.05 * i for i in range(int((Lf - 0.6) / 0.05) + 1)), key=cost)
+        best = min(((plan_flight(0.6 + 0.05 * i, t, l, z), 0.6 + 0.05 * i) for i in range(int((Lf - 0.6) / 0.05) + 1)),
+                   key=lambda r: r[0][2])
+        (zs, (dx, dy), _), f = best
         sin_a = lat(f) / Lf
-        dx, dy = ux * (f / Lf) + vx * side * sin_a, uy * (f / Lf) + vy * side * sin_a
         yaw = math.degrees(math.atan2(dy, dx))
         for k in range(NR):
             t += f / NR
             l += side * Lf * sin_a / NR
-            z = min(z + rise, tz)
+            z = min(zs[k], tz)
             x, y = P(t, l)
-            # an old stair on a hillside: where the slope bulges over the flight the step sits on it (a taller riser)
-            hump = max(ground(x + dx * a + dy * b, y + dy * a - dx * b) for a in (-0.15, 0.15) for b in (-1.1, 0.0, 1.1))
-            z = min(max(z, min(hump + 0.03, z + rise * 0.85)), tz)
-            tread_box(x, y, z, dx, dy, tread)
+            i = tread_box(x, y, z, dx, dy, tread)
             if k % 3 == 1:
                 for sd in (-1, 1):
-                    L.prop("railing_post", x - dy * sd * (width / 2 - 0.05), y + dx * sd * (width / 2 - 0.05), z, yaw)
+                    posts.append((i, x - dy * sd * (width / 2 - 0.05), y + dx * sd * (width / 2 - 0.05), yaw))
             n += 1
             if z >= tz:
                 break
         # the landing: a square of the stair's width at the turn, a step on along the line
         t += 0.4
         x, y = P(t, l)
-        tread_box(x, y, z, ux, uy, width)
+        i = tread_box(x, y, z, ux, uy, width)
         if flights % 2 == 0:
-            L.lamp(*P(t, l - side * (width / 2 + 0.3)), z, kind="lamp_park", area="club_stair")
+            lamps.append((i,) + P(t, l - side * (width / 2 + 0.3)))
         flights += 1
         side = -side
     x, y = P(t, l)
-    # the last run to the link's top: straight, risers spread evenly over it
+    # the last run to the link's top: straight, risers spread evenly over it, each clear of the ground
     d = math.hypot(tx - x, ty - y)
     if d > 0.4 or z < tz - 0.01:
         k = max(1, int(math.ceil(max(tz - z, 0.0) / rise)), int(d / 0.9))
         z0 = z
         for j in range(1, k + 1):
             qx, qy = x + (tx - x) * j / k, y + (ty - y) * j / k
-            tread_box(qx, qy, z0 + (tz - z0) * j / k, (tx - x) / max(d, 1e-3), (ty - y) / max(d, 1e-3), d / k)
+            ddx, ddy = (tx - x) / max(d, 1e-3), (ty - y) / max(d, 1e-3)
+            zq = max(z0 + (tz - z0) * j / k, footprint_top(qx, qy, ddx, ddy, d / k, width) + clear)
+            tread_box(qx, qy, zq, ddx, ddy, d / k)
             n += 1
         x, y, z = tx, ty, tz
+    # where a flight leaves its turn up a bulge of the slope, the steps below it are raised (from the top down) until no
+    # riser is over max_rise: raising never buries a step
+    for i in range(len(steps) - 2, -1, -1):
+        steps[i][2] = max(steps[i][2], steps[i + 1][2] - max_rise)
+    for sx_, sy_, sz, dx, dy, sl in steps:
+        foot = min(ground(sx_ + dx * k * sl / 2 + ax * width / 2, sy_ + dy * k * sl / 2 + ay * width / 2)
+                   for k in (-1, 1) for ax, ay in ((-dy, dx), (dy, -dx)))
+        L.box("club_stair", sx_, sy_, math.degrees(math.atan2(dy, dx)), sl + 0.02, width, min(foot - 0.3, sz - 0.3), sz, "granite")
+    for i, px, py, pyaw in posts:
+        L.prop("railing_post", px, py, steps[i][2], pyaw)
+    for i, px, py in lamps:
+        L.lamp(px, py, steps[i][2], kind="lamp_park", area="club_stair")
     L.d["club_stair"] = {"steps": n, "flights": flights, "end": L.ue(x, y, z), "top": L.ue(tx, ty, tz),
                          "bottom": L.ue(bx, by, bz)}
 

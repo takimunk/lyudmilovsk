@@ -75,7 +75,12 @@ Cascade (Y 760). Windows: warm light at night when the flat is occupied (`UPeopl
 
 Along the foot of W2..W5 runs a lane: asphalt from the face out to 7 m (`LANE_W`) with a kerb on its outer edge, so
 the flats' doors open onto a street. A concrete street lamp stands on the kerb every fourth bay (~30 m; `lamps` in the
-JSON, ids `LAMP-W3-07`); ALyudCityWindows lights their heads whenever it is dark. The landscape's ramp behind each wall
+JSON, ids `LAMP-W3-07`); ALyudCityWindows lights their heads whenever it is dark. The kerbstone's street edge is
+chamfered and every other bay has a gully grate in the gutter. The lamp (`city_mesh._street_lamp`, ~270 triangles) is
+the Soviet concrete standard: a round tapered pole on a dark collar, a steel bracket bending over the lane, a "cobra"
+hood whose flat underside holds the glowing lens. The lamps are their own chunked meshes (`City_Lamps_*`) that
+import_world.py draws only within `LAMP_DRAW_M` (220 m): a view over the town draws fewer lamp triangles than the old
+boxes did; their lenses glow at any distance. The landscape's ramp behind each wall
 starts 1.1 m behind the face (`RAMP_START`), so no 1 m landscape cell that touches the face lifts the ground in front.
 
 ## The axis
