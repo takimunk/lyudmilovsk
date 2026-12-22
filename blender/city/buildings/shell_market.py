@@ -11,8 +11,10 @@ Plot 50 x 40; footprint ~42 x 32 m, height ~6 m. Not walled: the whole hall is e
 Under it: a paving slab (CT_Paving), 12 stall counters (concrete body + wood top, spot "stall" on the seller side
 and "counter" on the buyer side) and 8 benches ("bench"). No flats, no windows, no doors.
 
-Ideas for later: awnings and hanging goods per stall, night lamps in the columns, glass infill in the
-clerestory slots, a drain spout visible at each column, a fish/vegetable day switch of the stall props.
+The goods are shaded round (geom.Mesh custom normals, docs/city_buildings.md "Round things shaded round"): fruit,
+vegetables, cheese, bread, fish, meat, sacks and tubs are ellipsoids and turned shapes, not faceted prisms.
+Ideas for later: night lamps in the columns, glass infill in the clerestory slots, a drain spout visible at each
+column, a fish/vegetable day switch of the stall props.
 Material requests: CT_ConcreteWhite is used on top (painted shell), CT_Concrete for the underside.
 """
 import math
@@ -22,7 +24,7 @@ import geom
 from citykit import box, prism, ring
 from _sheet import thick_sheet
 import furn_int3 as fu
-from furn_int3 import Fr, lbox, cyl, blob
+from furn_int3 import Fr, lbox, cyl
 import interior_kit as kit
 import dress_kit as dk
 import _shopkit as sk
@@ -51,9 +53,11 @@ def umbrella(B, cx, cy, zc, rnd):
             def thick(u, v):
                 r = L * math.hypot(u, v)
                 return 0.10 + 0.32 * max(0.0, 1 - r / 2.2) ** 1.5
-            thick_sheet(B.m, f, 8, 8, thick, "CT_ConcreteWhite", "CT_Concrete", "CT_ConcreteWhite", edges="UV")
+            # 5 x 5 shaded smooth (was 8 x 8 flat): a hypar's edges are straight, so its outline is exact at any grid; smooth
+            # normals make it read as one curved shell with ~60 % fewer triangles
+            thick_sheet(B.m, f, 5, 5, thick, "CT_ConcreteWhite", "CT_Concrete", "CT_ConcreteWhite", edges="UV", smooth=True)
     # column with a flared head (the drain runs inside)
-    B.column_round(cx, cy, -0.0, zc - 0.25, 0.28, "CT_Concrete", segs=14)
+    B.column_round(cx, cy, -0.0, zc - 0.25, 0.28, "CT_Concrete", segs=12)
     B.column_round(cx, cy, zc - 1.0, zc - 0.25, 0.5, "CT_Concrete", segs=14)
     B.column_round(cx, cy, 0.0, 0.35, 0.40, "CT_ConcreteDark", segs=14)
     return zc + zr
@@ -103,122 +107,74 @@ ZT = 1.03          # counter top
 
 
 def _fish(d, mat, fr, u, w, z, ang, length=0.3, r=0.04):
-    """A fish lying on its side on the ice: a spindle body (pointed snout, deepest a third back, a narrow wrist), a forked
-    tail and a dorsal fin lying flat, a red gill slit; ~46 tris (the old round bar with a box tail read as a sausage)."""
+    """A fish lying on its side on the ice: a deep, flat, tapering body (smooth), a forked tail fin, a dark eye."""
     f2 = fr.sub(u, w, ang)
-    L = length
-    zc = z + r * 0.55
-    # rings along the fish (local x = along, from the snout at +L/2), section wide (the fish's depth) and flat (its thickness)
-    rings = []
-    for t, k in ((0.0, 0.0), (0.18, 0.8), (0.42, 1.0), (0.72, 0.6), (0.9, 0.22)):
-        xx = L / 2 - t * L
-        rings.append([f2.p(xx, r * 1.25 * k * math.cos(2 * math.pi * j / 6), zc + r * 0.55 * k * math.sin(2 * math.pi * j / 6))
-                      for j in range(6)])
-    for a, b in zip(rings, rings[1:]):
-        for j in range(6):
-            j2 = (j + 1) % 6
-            q = [a[j], a[j2], b[j2], b[j]]
-            if a is rings[0]:
-                q = [a[0], b[j2], b[j]]
-            n = geom.cross(geom.sub(q[1], q[0]), geom.sub(q[2], q[0]))
-            mid = tuple(sum(pp[i] for pp in q) / len(q) for i in range(3))
-            ax = f2.p(L / 2 - 0.5 * L, 0.0, zc)
-            if sum(n[i] * (mid[i] - ax[i]) for i in range(3)) < 0:
-                q = q[::-1]
-            d.face(mat, q)
-    xt = L / 2 - 0.9 * L
-    for s_ in (1, -1):                                       # the forked tail, both faces
-        tri = [f2.p(xt, 0.0, zc), f2.p(xt - 0.08, s_ * r * 1.3, zc + 0.004), f2.p(xt - 0.05, 0.0, zc + 0.004)]
-        sk.two_sided(d, mat, tri)
-    fin = [f2.p(0.02, r * 1.2, zc + 0.002), f2.p(-0.08, r * 1.2, zc + 0.002), f2.p(-0.06, r * 1.75, zc + 0.003)]
-    sk.two_sided(d, mat, fin)
-    lbox(d, "CT_SteelRed", f2, L / 2 - 0.075, L / 2 - 0.068, -r * 0.7, r * 0.7, zc + r * 0.5, zc + r * 0.56, faces="Z")
+    c = f2.p(0.02, 0.0, z + r * 0.5)
+    a = f2.p(1.0, 0.0)
+    yaw = math.degrees(math.atan2(a[1] - c[1], a[0] - c[0]))
+    _ball(d, mat, c, length / 2 - 0.02, r, r * 0.5, yaw=yaw, segs=8, lats=(-0.2, 0.5))
+    # the tail: a thin forked fan behind the body, its two faces up and down
+    t0, t1, t2 = f2.p(-length / 2 + 0.01, 0.0, z + r * 0.5), f2.p(-length / 2 - 0.06, -0.035, z + r * 0.45), \
+        f2.p(-length / 2 - 0.06, 0.035, z + r * 0.45)
+    tm = f2.p(-length / 2 - 0.035, 0.0, z + r * 0.5)
+    for pts in ([t0, t1, tm], [t0, tm, t2]):
+        _face_to(d, mat, pts, (0, 0, 1))
+        _face_to(d, mat, pts, (0, 0, -1))
+    e = f2.p(length / 2 - 0.06, 0.0, z + r * 0.5 + r * 0.42)
+    _ball(d, "CT_ConcreteDark", e, 0.008, segs=5, lats=(0.0,), top=True)
 
 
-def _mound(m, mat, x, y, z, rx, h, rnd, ry=None, segs=8, yaw=0.0):
-    """A lumpy heap (potatoes, grain, a pile of fruit under the fruit): three rings and an apex, no bottom, ~5 * segs tris."""
-    ry = ry or rx
-    cy_, sy_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
-    rows = []
-    for s_, t_ in ((1.0, 0.0), (0.84, 0.45), (0.48, 0.82)):
-        row = []
-        for k in range(segs):
-            a = 2 * math.pi * (k + 0.5 * (len(rows) % 2)) / segs
-            j = 1 + rnd.uniform(-0.1, 0.1)
-            ex, ey = rx * s_ * j * math.cos(a), ry * s_ * j * math.sin(a)
-            row.append((x + ex * cy_ - ey * sy_, y + ex * sy_ + ey * cy_, z + h * t_ * (1 + rnd.uniform(-0.08, 0.08))))
-        rows.append(row)
-    for r in range(2):
-        for k in range(segs):
-            k2 = (k + 1) % segs
-            m.face(mat, [rows[r][k], rows[r][k2], rows[r + 1][k2]])
-            m.face(mat, [rows[r][k], rows[r + 1][k2], rows[r + 1][k]])
-    apex = (x, y, z + h)
-    for k in range(segs):
-        m.face(mat, [rows[2][k], rows[2][(k + 1) % segs], apex])
-
-
-def _fruit_pile(B, x, y, z, rnd, mats, r=0.05, yaw=0.0):
-    """A tray with a heap of fruit: a lumpy mound and seven fruits sitting on it (a real apple's size)."""
+def _fruit_pile(B, x, y, z, rnd, mats, r=0.048, yaw=0.0):
+    """A tray of fruit raked toward the buyer: a low wooden tray on a wedge, a stepped pyramid of fruit on it (a packed layer,
+    a smaller one in its hollows, a ridge on top), the way a market seller builds a heap; an apple's real size."""
     d = B.detail
     fr = Fr(x, y, yaw)
-    lbox(d, "CT_WoodLight", fr, -0.25, 0.25, -0.18, 0.18, z, z + 0.04, faces="xXyYZ")
-    _mound(d, mats[0], x, y, z + 0.04, 0.2, 0.1, rnd, ry=0.14, yaw=yaw)
-    for k in range(7):
-        a = 2 * math.pi * k / 7 + rnd.uniform(-0.3, 0.3)
-        rr = 0.03 + 0.1 * (k % 2) * rnd.uniform(0.6, 1.0)
-        px, py, _ = fr.p(rr * math.cos(a) * 1.3, rr * math.sin(a))
-        blob(d, mats[k % len(mats)], px, py, z + 0.04 + 0.1 * (1 - rr / 0.2) + 0.03, r, 5)
+    lbox(d, "CT_Wood", fr, -0.25, 0.25, -0.18, 0.18, z, z + 0.05, faces="xXyYZ")
+    lbox(d, "CT_WoodLight", fr, -0.27, 0.27, -0.2, 0.2, z + 0.05, z + 0.075, faces="xXyYZ")
+    for u0, u1, w0, w1 in ((-0.27, 0.27, -0.2, -0.185), (-0.27, 0.27, 0.185, 0.2), (-0.27, -0.255, -0.2, 0.2), (0.255, 0.27, -0.2, 0.2)):
+        lbox(d, "CT_WoodLight", fr, u0, u1, w0, w1, z + 0.075, z + 0.11, faces="xXyYZ")
+    zb = z + 0.075
+    pitch = 2 * r
+    k = 0
+    for lvl, (nu, nw) in enumerate(((5, 3), (4, 2), (3, 1))):
+        zc = zb + r * 0.85 + lvl * r * 1.3
+        for i in range(nu):
+            for j in range(nw):
+                if lvl == 2 and i in (0, nu - 1) and rnd.random() < 0.5:
+                    continue
+                u = (i - (nu - 1) / 2) * pitch * 0.98 + rnd.uniform(-0.1, 0.1) * r
+                w = (j - (nw - 1) / 2) * pitch * 0.98 + rnd.uniform(-0.1, 0.1) * r
+                px, py, _ = fr.p(u, w)
+                mat = mats[k % len(mats)] if rnd.random() < 0.75 else mats[0]
+                rr = r * rnd.uniform(0.9, 1.06)
+                _ball(d, mat, (px, py, zc), rr, rr, rr * 0.92, yaw=rnd.uniform(0, 90), segs=8,
+                      lats=(-0.15, 0.35, 0.8) if lvl == 2 else (-0.15, 0.55))
+                k += 1
+
+
+VEG_CRATES = [("potato", ["CT_WoodLight", "CT_Wood"], 0.042), ("round", ["CT_SteelRed", "CT_PlasterRed"], 0.042),
+              ("cabbage", ["CT_PlasterGreen"], 0.1), ("cucumber", ["CT_Grass", "CT_PlasterGreen"], 0.026),
+              ("round", ["CT_PlasterYellow", "CT_WoodLight"], 0.044)]       # potatoes, tomatoes, cabbages, cucumbers, onions
+FRUIT_TRAYS = [["CT_PlasterRed", "CT_SteelRed", "CT_PlasterYellow"], ["CT_PlasterGreen", "CT_PlasterYellow"],
+               ["CT_PlasterYellow", "CT_PlasterPink"]]
 
 
 def _loaf(d, mat, fr, u, w, z, length=0.26, r=0.06):
-    """A loaf lying along u: every other one a tin 'brick' (a box with a domed crust, the rye colour), the others a
-    batard (tapered ends, flat bottom, a crust that rises in the middle); ~20 / ~46 tris (the old round bar was 40)."""
-    f2 = fr.sub(u, w)
-    key = int(round((f2.x * 7.3 + f2.y * 3.1) * 10)) % 2
-    if key == 0:
-        hw = r * 0.85
-        lbox(d, "CT_Wood" if mat != "CT_PlasterYellow" else mat, f2, -length / 2, length / 2, -hw, hw, z, z + r * 1.2, faces="xXyY")
-        a, b, c, e = f2.p(-length / 2, -hw, z + r * 1.2), f2.p(length / 2, -hw, z + r * 1.2), f2.p(length / 2, hw, z + r * 1.2), \
-            f2.p(-length / 2, hw, z + r * 1.2)
-        m1, m2 = f2.p(-length / 2 + 0.01, 0.0, z + r * 1.65), f2.p(length / 2 - 0.01, 0.0, z + r * 1.65)
-        crust = "CT_Wood" if mat != "CT_PlasterYellow" else "CT_WoodLight"
-        d.face(crust, [b, m2, m1, a])
-        d.face(crust, [e, m1, m2, c])
-        d.face(crust, [a, m1, e])
-        d.face(crust, [c, m2, b])
-        return
-    rings = []
-    for t, k in ((0.0, 0.35), (0.16, 0.85), (0.5, 1.0), (0.84, 0.85), (1.0, 0.35)):
-        xx = -length / 2 + t * length
-        ring = []
-        for j in range(5):
-            a = math.pi * j / 4                              # 0..180 deg: the crust from one side over the top to the other
-            ring.append(f2.p(xx, r * 1.1 * k * math.cos(a), z + r * 0.02 + r * 1.05 * k * math.sin(a)))
-        rings.append(ring)
-    for ra, rb in zip(rings, rings[1:]):
-        for j in range(4):
-            q = [ra[j], ra[j + 1], rb[j + 1], rb[j]]
-            nrm = geom.cross(geom.sub(q[1], q[0]), geom.sub(q[2], q[0]))
-            mid = tuple(sum(pp[i] for pp in q) / 4 for i in range(3))
-            ax = f2.p(-length / 2 + 0.5 * length, 0.0, z)
-            if sum(nrm[i] * (mid[i] - ax[i]) for i in range(3)) < 0:
-                q = q[::-1]
-            d.face(mat, q)
-    for ring_, sgn in ((rings[0], -1), (rings[-1], 1)):      # the ends
-        cap = list(ring_)
-        nrm = geom.cross(geom.sub(cap[1], cap[0]), geom.sub(cap[2], cap[0]))
-        out = geom.sub(f2.p(sgn, 0.0, z), f2.p(0.0, 0.0, z))
-        if sum(nrm[i] * out[i] for i in range(3)) < 0:
-            cap = cap[::-1]
-        d.face(mat, cap)
+    """A loaf lying along u: a domed oval body (a batch loaf's crown, rounded ends), its flat bottom on the board."""
+    c = fr.p(u, w, z + r * 0.15)
+    a = fr.p(u + 1.0, w)
+    yaw = math.degrees(math.atan2(a[1] - c[1], a[0] - c[0]))
+    _ball(d, mat, c, length / 2, r * 1.05, r * 0.85, yaw=yaw, segs=8, lats=(-0.15, 0.45))
 
 
 def _seed_sack(B, x, y, z, mat):
-    """An open sack of seed, rolled down at the mouth: 0.26 m wide, 0.32 m high."""
-    cyl(B.detail, mat, x, y, z, z + 0.3, 0.13, 10, top=False, bottom=True)
-    cyl(B.detail, mat, x, y, z + 0.26, z + 0.32, 0.145, 10, top=False)
-    cyl(B.detail, "CT_WoodLight", x, y, z + 0.28, z + 0.285, 0.12, 10, top=True)
+    """An open sack of seed, rolled down at the mouth: 0.26 m wide, 0.32 m high; a soft bulging body (smooth), the thick
+    roll of the turned-down mouth and the seed heaped a little inside it."""
+    d = B.detail
+    _lathe(d, mat, x, y, [(0.11, z, 0.4, -1), (0.13, z + 0.04, 1, -0.3), (0.135, z + 0.16, 1, 0), (0.125, z + 0.26, 1, 0.2)], 10,
+           cap=False)
+    _lathe(d, mat, x, y, [(0.125, z + 0.26, 0.3, -1), (0.148, z + 0.285, 1, 0), (0.125, z + 0.315, 0.3, 1)], 10, cap=False)
+    _lathe(d, "CT_WoodLight", x, y, [(0.125, z + 0.29, 0.2, 1), (0.06, z + 0.315, 0.3, 1)], 10, cap=True)
 
 
 def stall_goods(B, fr, kind, rnd, n):
@@ -236,23 +192,28 @@ def stall_goods(B, fr, kind, rnd, n):
             fu.bucket(B, px, py, 0.0, 0.24, 0.45, "CT_Steel")
     elif kind in ("veg", "fruit"):
         if kind == "veg":
-            for k in range(5):
+            # five crates, the back ones raised on a riser, each packed with its own vegetable
+            for k, (shape, mats_, r) in enumerate(VEG_CRATES):
                 u = -1.2 + 0.6 * k
-                c = rnd.choice(VEG)
+                lift = 0.07 if k % 2 else 0.0
+                if lift:
+                    lbox(d, "CT_Wood", fr, u - 0.24, u + 0.24, -0.22, 0.22, ZT, ZT + lift, faces="xXyYZ")
                 px, py, _ = fr.p(u, 0.0)
-                fu.crate(B, px, py, ZT, 0.5, 0.5, 0.16, "CT_WoodLight", fill=c, yaw=fr.yaw)
-                px2, py2, _ = fr.p(u, 0.0)
-                _mound(d, c, px2, py2, ZT + 0.12, 0.2, 0.11, rnd, yaw=fr.yaw)
-                for j in range(2):
-                    qx, qy, _ = fr.p(u + rnd.uniform(-0.1, 0.1), rnd.uniform(-0.1, 0.1))
-                    blob(d, c, qx, qy, ZT + 0.25, 0.06, 5)
+                fu.crate(B, px, py, ZT + lift, 0.5, 0.5, 0.16, "CT_WoodLight", fill=None, yaw=fr.yaw)
+                # heaped proud of the rim, the way a seller shows it (a full crate, not one sunk in its box)
+                _heap(d, mats_, px, py, ZT + lift + 0.16 - (1.2 if shape == "cabbage" else 0.9) * r, 0.44, 0.44, r, rnd, shape,
+                      yaw=fr.yaw)
         else:
+            # three raked trays of fruit stacked in rounded pyramids, a crate of something at each end
             for k in range(3):
-                px, py, _ = fr.p(-0.95 + 0.95 * k, 0.0)
-                _fruit_pile(B, px, py, ZT, rnd, ["CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterGreen"] if k != 1 else ["CT_PlasterYellow", "CT_SteelRed"], yaw=fr.yaw)
+                mats_ = FRUIT_TRAYS[(k + n) % len(FRUIT_TRAYS)]
+                _fruit_pile(B, *fr.p(-0.95 + 0.95 * k, 0.0)[:2], ZT, rnd, mats_, yaw=fr.yaw)
             for k in range(2):
                 px, py, _ = fr.p(-1.4 + 2.8 * k, 0.0)
-                fu.crate(B, px, py, ZT, 0.4, 0.45, 0.12, "CT_WoodLight", fill=rnd.choice(VEG), yaw=fr.yaw)
+                fu.crate(B, px, py, ZT, 0.4, 0.45, 0.12, "CT_WoodLight", fill=None, yaw=fr.yaw)
+                shape, mats_, r = VEG_CRATES[(n + 2 * k) % len(VEG_CRATES)]
+                _heap(d, mats_, px, py, ZT + 0.12 - (1.2 if shape == "cabbage" else 0.9) * r, 0.34, 0.39, r, rnd, shape, yaw=fr.yaw,
+                      crown=False)
         for k in range(2):     # crates on the floor behind the seller
             px, py, _ = fr.p(-1.05 + 2.1 * k, -0.9)
             fu.crate(B, px, py, 0.0, 0.5, 0.5, 0.25, "CT_WoodLight", fill=rnd.choice(VEG), yaw=fr.yaw)
@@ -266,7 +227,8 @@ def stall_goods(B, fr, kind, rnd, n):
             for u in (-0.55, 0.55):
                 lbox(d, "CT_WoodLight", fr.sub(-0.7 + 1.4 * k + u, 0.1), -0.02, 0.02, -0.2, 0.2, ZT, ZT + 0.42)
         px, py, _ = fr.p(0.0, -0.05)
-        fu.crate(B, px, py, ZT, 0.45, 0.38, 0.12, "CT_WoodLight", fill="CT_PlasterYellow", yaw=fr.yaw)
+        fu.crate(B, px, py, ZT, 0.45, 0.38, 0.12, "CT_WoodLight", fill=None, yaw=fr.yaw)
+        _heap(d, ["CT_PlasterYellow", "CT_WoodLight"], px, py, ZT + 0.03, 0.4, 0.33, 0.05, rnd, yaw=fr.yaw, crown=False)     # buns
         for k in range(3):     # trays of loaves on a rack behind
             lbox(d, "CT_Steel", fr, -1.2 + 1.2 * k, -0.4 + 1.2 * k, -1.0, -0.7, 0.55 + 0.4 * (k % 2), 0.58 + 0.4 * (k % 2))
             for j in range(3):
@@ -276,31 +238,47 @@ def stall_goods(B, fr, kind, rnd, n):
             px, py, _ = fr.p(-1.25 + 0.5 * k, rnd.uniform(-0.1, 0.1))
             fu.bucket(B, px, py, ZT, 0.13, 0.24, rnd.choice(("CT_Steel", "CT_PlasterBlue", "CT_TileWhite")), fu.FLOWERS, rnd)
     elif kind == "dairy":
-        for k in range(3):     # milk cans with lids, on the floor and the counter
+        for k in range(3):     # milk cans with lids, on the floor behind: a churn's body, shoulder, neck and lid
             px, py, _ = fr.p(-1.3 + 0.38 * k, -0.9)
-            cyl(d, "CT_Steel", px, py, 0.0, 0.55, 0.14, 12, top=True)
-            cyl(d, "CT_PlasterBlue", px, py, 0.55, 0.6, 0.15, 12, top=True)
-        for k in range(4):     # cheese wheels, stacked
-            px, py, _ = fr.p(-1.05 + 0.5 * (k % 2), 0.1 + 0.0 * k)
-            for t in range(2 + k % 2):
-                cyl(d, "CT_PlasterYellow", px + 0.9 * (k // 2), py, ZT + 0.1 * t, ZT + 0.1 * t + 0.09, 0.2 - 0.02 * t, 16, top=True)
-        for k in range(3):
+            _lathe(d, "CT_Steel", px, py, [(0.14, 0.0, 1, 0), (0.14, 0.4, 1, 0), (0.135, 0.44, 1, 0.6), (0.085, 0.5, 1, 0.8),
+                                           (0.08, 0.55, 1, 0)], 8, cap=False)
+            _lathe(d, "CT_PlasterBlue", px, py, [(0.1, 0.55, 1, 0), (0.1, 0.585, 1, 0.3), (0.09, 0.6, 0.5, 1)], 8)
+        for k in range(4):     # cheese wheels, stacked: rounded rinds, the pale paste on top; the last one cut open
+            px, py, _ = fr.p(-1.05 + 0.5 * (k % 2) + 0.9 * (k // 2), 0.1)
+            nt = 2 + k % 2
+            for t in range(nt):
+                r = 0.2 - 0.025 * t
+                _wheel(d, "CT_PlasterYellow", px, py, ZT + 0.1 * t, r, 0.095, 12,
+                       rind="CT_WoodLight" if (k + t) % 3 == 0 else None)
+            if k == 3:     # a wedge cut out of the top wheel and lying in front on a board
+                lbox(d, "CT_WoodLight", fr.sub(0.8, 0.36), -0.12, 0.12, -0.06, 0.06, ZT, ZT + 0.02, faces="xXyYZ")
+                f2 = fr.sub(0.8, 0.36, 15)
+                tri = [f2.p(-0.09, -0.035)[:2], f2.p(0.09, -0.035)[:2], f2.p(0.0, 0.045)[:2]]
+                prism(d, "CT_PlasterYellow", tri[::-1], ZT + 0.02, ZT + 0.1, top=True)     # Fr is left-handed: reversed is CCW
+        for k in range(3):     # milk bottles with foil caps
             px, py, _ = fr.p(0.3 + 0.35 * k, -0.05)
-            cyl(d, "CT_TileWhite", px, py, ZT, ZT + 0.22, 0.07, 6, top=True)
-            cyl(d, "CT_PlasterBlue", px, py, ZT + 0.22, ZT + 0.25, 0.072, 6, top=True)
+            _lathe(d, "CT_TileWhite", px, py, [(0.06, ZT, 1, -0.4), (0.065, ZT + 0.015, 1, 0), (0.065, ZT + 0.14, 1, 0.3),
+                                               (0.04, ZT + 0.2, 1, 0.7), (0.03, ZT + 0.23, 1, 0)], 9, cap=False)
+            _lathe(d, "CT_PlasterBlue" if k != 1 else "CT_PlasterRed", px, py,
+                   [(0.032, ZT + 0.225, 1, 0), (0.032, ZT + 0.245, 1, 0)], 9)
         px, py, _ = fr.p(1.2, 0.15)
         fu.crate(B, px, py, ZT, 0.42, 0.34, 0.2, "CT_WoodLight", fill="CT_TileWhite", yaw=fr.yaw)
     elif kind == "butcher":
         lbox(d, "CT_WoodLight", fr, -0.5, 0.5, -0.25, 0.25, ZT, ZT + 0.12)                       # block
         lbox(d, "CT_Steel", fr, 0.0, 0.25, 0.05, 0.08, ZT + 0.12, ZT + 0.14)                     # cleaver
         lbox(d, "CT_TileWhite", fr, -1.35, -0.6, -0.3, 0.3, ZT, ZT + 0.04)
-        for k in range(5):
-            lbox(d, ("CT_SteelRed", "CT_PlasterPink", "CT_SteelRed")[k % 3], fr.sub(-1.05 + 0.15 * k, 0.0, 20 * k - 40),
-                 -0.1, 0.1, -0.07, 0.07, ZT + 0.04, ZT + 0.11, faces="xXyYZ")
+        for k in range(5):     # cuts on the white tray: rounded slabs of meat, a pale rim of fat on some
+            px, py, _ = fr.p(-1.2 + 0.15 * k, 0.04 * (k % 2) - 0.02)
+            mat = ("CT_SteelRed", "CT_PlasterPink", "CT_SteelRed")[k % 3]
+            _ball(d, mat, (px, py, ZT + 0.045), 0.1, 0.07, 0.035, yaw=fr.yaw + 20 * k - 40, segs=8, lats=(-0.6, 0.1, 0.75))
+            if k % 2 == 0:
+                _ball(d, "CT_TileWhite", (px, py, ZT + 0.042), 0.106, 0.075, 0.03, yaw=fr.yaw + 20 * k - 40, segs=8,
+                      lats=(-0.6, 0.15), top=False)
         lbox(d, "CT_TileWhite", fr, 0.7, 1.4, -0.3, 0.3, ZT, ZT + 0.04)
-        for k in range(4):
-            lbox(d, ("CT_PlasterPink", "CT_SteelRed")[k % 2], fr.sub(0.85 + 0.17 * k, 0.0, 15 * k), -0.08, 0.08, -0.12, 0.12,
-                 ZT + 0.04, ZT + 0.1, faces="xXyYZ")
+        for k in range(4):     # a joint and chops
+            px, py, _ = fr.p(0.85 + 0.17 * k, 0.0)
+            _ball(d, ("CT_PlasterPink", "CT_SteelRed")[k % 2], (px, py, ZT + 0.05), 0.08, 0.12, 0.05 if k else 0.065,
+                  yaw=fr.yaw + 15 * k, segs=8, lats=(-0.6, 0.1, 0.75))
         # hanging rail with sausages and a carcass behind the counter
         for u in (-1.5, 1.5):
             lbox(d, "CT_Steel", fr, u - 0.02, u + 0.02, -0.62, -0.58, 0.0, 2.0, faces="xXyY")
@@ -309,7 +287,7 @@ def stall_goods(B, fr, kind, rnd, n):
             u = -1.2 + 0.3 * k
             f2 = fr.sub(u, -0.6)
             _tube(d, ("CT_SteelRed", "CT_WoodLight", "CT_SteelRed")[k % 3], f2.p(0.0, 0.0, 1.32 - 0.1 * (k % 2)), f2.p(0.0, 0.0, 1.93),
-                  0.035, 10)
+                  0.035, 7, smooth=True)
         hexa_u = fr.sub(0.0, -0.6)
         lbox(d, "CT_PlasterPink", hexa_u, -0.17, 0.17, -0.1, 0.1, 1.05, 1.9, faces="xXyYz")
         lbox(d, "CT_SteelRed", hexa_u, -0.1, 0.1, -0.105, 0.105, 1.3, 1.6, faces="y")
@@ -333,15 +311,16 @@ def stall_goods(B, fr, kind, rnd, n):
     elif kind == "sweets":
         for k in range(5):     # jars of sweets with coloured lids
             px, py, _ = fr.p(-1.2 + 0.32 * k, 0.05)
-            cyl(d, ("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterPink", "CT_PlasterGreen", "CT_PlasterBlue")[k], px, py, ZT, ZT + 0.2,
-                0.09, 8, top=True)
-            cyl(d, "CT_SteelRed" if k % 2 else "CT_Steel", px, py, ZT + 0.2, ZT + 0.24, 0.092, 8, top=True)
+            _lathe(d, ("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterPink", "CT_PlasterGreen", "CT_PlasterBlue")[k], px, py,
+                   [(0.085, ZT, 1, -0.5), (0.09, ZT + 0.015, 1, 0), (0.09, ZT + 0.17, 1, 0.3), (0.07, ZT + 0.2, 1, 0.8)], 9, cap=False)
+            _lathe(d, "CT_SteelRed" if k % 2 else "CT_Steel", px, py, [(0.074, ZT + 0.195, 1, 0), (0.076, ZT + 0.235, 1, 0.4),
+                                                                      (0.06, ZT + 0.245, 0.3, 1)], 9)
         for k in range(3):     # trays of biscuits
             lbox(d, "CT_Steel", fr, 0.55 + 0.28 * k, 0.8 + 0.28 * k, -0.2, 0.2, ZT, ZT + 0.03)
             lbox(d, rnd.choice(LOAF), fr, 0.57 + 0.28 * k, 0.78 + 0.28 * k, -0.17, 0.17, ZT + 0.03, ZT + 0.08, faces="xXyYZ")
         for k in range(6):     # lollipops in a stand
             px, py, _ = fr.p(-1.35 + 0.0, -0.25 + 0.1 * k)
-            blob(d, rnd.choice(FLOWERS_), px, py, ZT + 0.32, 0.05, 6)
+            _sblob(d, rnd.choice(FLOWERS_), px, py, ZT + 0.32, 0.05, 6)
             lbox(d, "CT_Paper", Fr(px, py), -0.004, 0.004, -0.004, 0.004, ZT + 0.05, ZT + 0.3, faces="xXyY")
         lbox(d, "CT_WoodLight", fr, -1.4, -1.3, -0.3, 0.0, ZT, ZT + 0.05)
         for k in range(3):     # boxes of chocolates on a stack
@@ -350,8 +329,9 @@ def stall_goods(B, fr, kind, rnd, n):
     elif kind == "bait":
         for k in range(4):     # tubs with lids, worm and maggot boxes
             px, py, _ = fr.p(-1.25 + 0.4 * k, 0.05)
-            cyl(d, ("CT_PlasterGreen", "CT_PlasterBlue", "CT_PlasterGreen", "CT_PlasterRed")[k], px, py, ZT, ZT + 0.16, 0.11, 8, top=True)
-            cyl(d, "CT_TileWhite", px, py, ZT + 0.16, ZT + 0.18, 0.115, 8, top=True)
+            _lathe(d, ("CT_PlasterGreen", "CT_PlasterBlue", "CT_PlasterGreen", "CT_PlasterRed")[k], px, py,
+                   [(0.1, ZT, 1, -0.2), (0.11, ZT + 0.16, 1, -0.1)], 10, cap=False)      # a tapered tub, its lid's lip
+            _lathe(d, "CT_TileWhite", px, py, [(0.116, ZT + 0.155, 1, 0), (0.116, ZT + 0.18, 1, 0.5), (0.1, ZT + 0.185, 0.2, 1)], 10)
         for k in range(3):
             lbox(d, ("CT_Steel", "CT_PlasterYellow", "CT_Steel")[k], fr.sub(0.4 + 0.35 * k, 0.0, 10 * k), -0.14, 0.14, -0.1, 0.1,
                  ZT, ZT + 0.07, faces="xXyYZ")
@@ -402,7 +382,7 @@ def awning(B, x, y, yaw, kind, n=0):
     """A striped awning over a stall, on two posts behind the counter, struts to the front edge (the lamp is above it)."""
     fr = Fr(x, y, yaw)
     mats = AWN_N.get(n) or AWN[kind]
-    fu.awning(B, fr.sub(0.0, -0.62), -1.7, 1.7, 1.7, 2.4, 2.08, stripe=0.57, mats=mats)
+    _canvas(B.detail, fr.sub(0.0, -0.62), -1.7, 1.7, 1.7, 2.4, 2.08, 0.57, mats)
     for u in (-1.65, 1.65):
         lbox(B.detail, "CT_Steel", fr, u - 0.025, u + 0.025, -0.66, -0.6, 0.0, 2.4, faces="xXyY")
         a, b = fr.p(u, -0.63, 2.05), fr.p(u, 0.9, 1.88)
@@ -417,6 +397,38 @@ def awning(B, x, y, yaw, kind, n=0):
         lbox(B.detail, "CT_TileWhite", fr, -0.7, 0.7, -0.675, -0.67, 1.95, 2.25, faces="y")
 
 
+def _face_to(m, mat, pts, want):
+    """A face turned to look along `want` (the stall frames are left-handed, so winding is checked, not assumed)."""
+    n = geom.cross(geom.sub(pts[1], pts[0]), geom.sub(pts[2], pts[0]))
+    m.face(mat, pts if sum(n[i] * want[i] for i in range(3)) >= 0 else pts[::-1])
+
+
+def _canvas(m, fr, u0, u1, proj, z_wall, z_edge, stripe, mats):
+    """A striped canvas awning (fr on the back posts, w out to the buyer): each stripe sags a little between the back bar
+    and the front edge and is seen from under too; a scalloped valance hangs from the front edge, one lobe per stripe."""
+    n = max(1, int(round((u1 - u0) / stripe)))
+    t = 0.012
+    o = fr.p(0.0, 0.0)
+    out = geom.sub(fr.p(0.0, 1.0), o)
+    up, down = (0, 0, 1), (0, 0, -1)
+    zs = [(0.0, z_wall), (0.5 * proj, 0.5 * (z_wall + z_edge) - 0.04), (proj, z_edge)]
+    for i in range(n):
+        a = u0 + (u1 - u0) * i / n
+        b = u0 + (u1 - u0) * (i + 1) / n
+        mat = mats[i % 2]
+        for (w0, za), (w1, zb) in zip(zs, zs[1:]):
+            _face_to(m, mat, [fr.p(a, w0, za), fr.p(b, w0, za), fr.p(b, w1, zb), fr.p(a, w1, zb)], up)
+            _face_to(m, mat, [fr.p(a, w0, za - t), fr.p(b, w0, za - t), fr.p(b, w1, zb - t), fr.p(a, w1, zb - t)], down)
+        # the valance: a strip 12 cm deep with a lobe 8 cm deeper in its middle, front and back faces
+        steps = 4
+        curve = [(a + (b - a) * k / steps, z_edge - 0.12 - 0.08 * math.sin(math.pi * k / steps)) for k in range(steps + 1)]
+        for wv, want in ((proj + 0.004, out), (proj - 0.004, tuple(-c for c in out))):
+            pts = [fr.p(a, wv, z_edge)] + [fr.p(u, wv, z) for u, z in curve] + [fr.p(b, wv, z_edge)]
+            _face_to(m, mat, pts, want)
+    # the hem: a thin bar along the front edge where the canvas meets the valance
+    lbox(m, "CT_Steel", fr, u0, u1, proj - 0.012, proj + 0.012, z_edge - 0.012, z_edge + 0.006, faces="xXyYz")
+
+
 def _directory(B, x, y, yaw, w=1.3):
     d = B.detail
     c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
@@ -429,28 +441,149 @@ def _directory(B, x, y, yaw, w=1.3):
 
 
 # ------------------------------------------------------------------------------------------------ second pass: depth
-def _tube(m, mat, a, b, r, segs=8, caps=True):
-    """A round bar (n-gon section) from point a to point b, faces turned outward (wheels, hoops, bodies, barrels on their side)."""
+def _tube(m, mat, a, b, r, segs=8, caps=True, smooth=False):
+    """A round bar (n-gon section) from point a to point b, faces turned outward (wheels, hoops, bodies, barrels on their side).
+    smooth: the side is shaded round (normals from the axis), so 6-7 sides read as a loaf or a sausage, not a prism."""
     d = geom.norm(geom.sub(b, a))
     ref = (0, 0, 1) if abs(d[2]) < 0.9 else (1, 0, 0)
     u = geom.norm(geom.cross(d, ref))
     v = geom.cross(d, u)
     cen = tuple((a[i] + b[i]) / 2 for i in range(3))
 
-    def P(p, k):
+    def D(k):
         t = 2 * math.pi * k / segs
-        return tuple(p[i] + r * (u[i] * math.cos(t) + v[i] * math.sin(t)) for i in range(3))
+        return tuple(u[i] * math.cos(t) + v[i] * math.sin(t) for i in range(3))
+
+    def P(p, k):
+        e = D(k)
+        return tuple(p[i] + r * e[i] for i in range(3))
     ra = [P(a, k) for k in range(segs)]
     rb = [P(b, k) for k in range(segs)]
-    quads = [[ra[k], ra[(k + 1) % segs], rb[(k + 1) % segs], rb[k]] for k in range(segs)]
+    quads = [([ra[k], ra[(k + 1) % segs], rb[(k + 1) % segs], rb[k]], [D(k), D(k + 1), D(k + 1), D(k)]) for k in range(segs)]
     if caps:
-        quads += [ra[::-1], rb]
-    for q in quads:
+        quads += [(ra[::-1], None), (rb, None)]
+    for q, nq in quads:
         n = geom.cross(geom.sub(q[1], q[0]), geom.sub(q[2], q[0]))
         mid = tuple(sum(p[i] for p in q) / len(q) for i in range(3))
         if sum(n[i] * (mid[i] - cen[i]) for i in range(3)) < 0:
             q = q[::-1]
-        m.face(mat, q)
+            nq = nq[::-1] if nq else nq
+        m.face(mat, q, nrm=nq if (smooth and nq) else None)
+
+
+def _sblob(m, mat, x, y, z, r, segs=6):
+    """furn_int3.blob's size and cost (4 * segs tris), shaded round."""
+    _ball(m, mat, (x, y, z), r, segs=segs, lats=(-0.3, 0.3), bottom=True)
+
+
+def _ball(m, mat, c, rx, ry=None, rz=None, yaw=0.0, segs=7, lats=(-0.3, 0.55), bottom=False, top=True):
+    """A smooth-shaded ellipsoid (an apple, a potato, a cabbage, a cut of meat): rings at the latitudes `lats` (radians), a fan to
+    the top pole (top=True), open below the first ring unless bottom (a fan to the bottom pole). Its normals are the
+    ellipsoid's own, so 7 sides read round. segs * (2 * (len(lats) - 1) + top + bottom) tris. yaw (degrees) turns the x axis."""
+    ry = ry or rx
+    rz = rz or rx
+    ca, sa = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+
+    def P(lat, lon):
+        lx, ly, lz = rx * math.cos(lat) * math.cos(lon), ry * math.cos(lat) * math.sin(lon), rz * math.sin(lat)
+        nx, ny, nz = lx / (rx * rx), ly / (ry * ry), lz / (rz * rz)
+        ln = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+        return ((c[0] + lx * ca - ly * sa, c[1] + lx * sa + ly * ca, c[2] + lz),
+                ((nx * ca - ny * sa) / ln, (nx * sa + ny * ca) / ln, nz / ln))
+    rings = [[P(lat, 2 * math.pi * k / segs) for k in range(segs)] for lat in lats]
+    for i in range(len(rings) - 1):
+        lo, hi = rings[i], rings[i + 1]
+        for k in range(segs):
+            k2 = (k + 1) % segs
+            q = [lo[k], lo[k2], hi[k2], hi[k]]
+            m.face(mat, [e[0] for e in q], nrm=[e[1] for e in q])
+    if top:
+        pole = P(math.pi / 2, 0.0)
+        hi = rings[-1]
+        for k in range(segs):
+            q = [hi[k], hi[(k + 1) % segs], pole]
+            m.face(mat, [e[0] for e in q], nrm=[e[1] for e in q])
+    if bottom:
+        pole = P(-math.pi / 2, 0.0)
+        lo = rings[0]
+        for k in range(segs):
+            q = [lo[(k + 1) % segs], lo[k], pole]
+            m.face(mat, [e[0] for e in q], nrm=[e[1] for e in q])
+
+
+def _lathe(m, mat, x, y, prof, segs=10, cap=True, cap_mat=None):
+    """A smooth-shaded turned shape round the vertical through (x, y): prof = [(r, z, nr, nz)] from the bottom up, the outward
+    normal (nr, nz) in the profile's plane at each ring (a bevelled cheese rim, a bottle's shoulder). cap: a flat top."""
+    rows = []
+    for r, z, nr, nz in prof:
+        ln = math.hypot(nr, nz) or 1.0
+        row = []
+        for k in range(segs):
+            t = 2 * math.pi * k / segs
+            ct, st = math.cos(t), math.sin(t)
+            row.append(((x + r * ct, y + r * st, z), (nr / ln * ct, nr / ln * st, nz / ln)))
+        rows.append(row)
+    for i in range(len(rows) - 1):
+        lo, hi = rows[i], rows[i + 1]
+        for k in range(segs):
+            k2 = (k + 1) % segs
+            q = [lo[k], lo[k2], hi[k2], hi[k]]
+            m.face(mat, [e[0] for e in q], nrm=[e[1] for e in q])
+    if cap:
+        m.face(cap_mat or mat, [e[0] for e in rows[-1]])
+
+
+def _wheel(m, mat, x, y, z, r, h, segs=12, rind=None):
+    """A cheese wheel: a bulging rind (smooth) rounding over into the top, the flat top in the paste's colour when rind is
+    given. It stands on something, so it has no bottom."""
+    b = min(0.022, h * 0.3)
+    _lathe(m, rind or mat, x, y, [(r, z, 1.0, -0.2), (r * 1.015, z + h * 0.45, 1.0, 0.0), (r, z + h - b, 1.0, 0.35),
+                                  (r - b, z + h, 0.35, 1.0)], segs, cap=True, cap_mat=mat)
+
+
+def _heap(m, mats, cx, cy, z, w, dd, r, rnd, shape="round", yaw=0.0, crown=True):
+    """Produce filling a crate or a tray of w x dd (yaw: the crate's u axis): a packed layer of it and a crown of a smaller layer
+    lying in the hollows of the first, each one its own size, colour (from mats) and turn; a bed of mats[0] below hides the
+    crate's floor in the gaps. shape: round (apples, tomatoes, onions), potato, cucumber, cabbage."""
+    ca, sa = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    pitch = 2 * r * (1.25 if shape == "cucumber" else 1.0)
+    nu = max(1, int(w / (2 * r * (2.3 if shape == "cucumber" else 1.0))))
+    nw = max(1, int(dd / pitch))
+    su, sw = w / nu, dd / nw
+
+    def at(u, v):
+        return (cx + u * ca - v * sa, cy + u * sa + v * ca)
+
+    def one(u, v, zc, k):
+        px, py = at(u + rnd.uniform(-0.12, 0.12) * r, v + rnd.uniform(-0.12, 0.12) * r)
+        mat = mats[k % len(mats)] if len(mats) > 1 and rnd.random() < 0.7 else mats[0]
+        s = rnd.uniform(0.88, 1.08) * r
+        if shape == "potato":
+            _ball(m, mat, (px, py, zc), s * 1.3, s * 0.95, s * 0.75, yaw=rnd.uniform(0, 180), segs=6, lats=(-0.4, 0.45))
+        elif shape == "cucumber":
+            _ball(m, mat, (px, py, zc), s * 2.3, s * 0.75, s * 0.75, yaw=yaw + rnd.uniform(-14, 14), segs=6, lats=(-0.5, 0.4))
+        elif shape == "cabbage":
+            _ball(m, mat, (px, py, zc + s * 0.1), s * 0.86, segs=8, lats=(-0.2, 0.5))
+            # the loose outer leaves: a wider cup of a darker green, open at the top
+            _ball(m, "CT_Leaf", (px, py, zc), s, s * 1.04, s * 0.9, yaw=rnd.uniform(0, 90), segs=8, lats=(-0.45, 0.1, 0.42), top=False)
+        else:
+            _ball(m, mat, (px, py, zc), s, s, s * 0.92, yaw=rnd.uniform(0, 90), segs=7, lats=(-0.2, 0.55))
+    lift = {"potato": 0.45, "cucumber": 0.4}.get(shape, 0.6) * r
+    k = 0
+    for i in range(nu):
+        for j in range(nw):
+            one(-w / 2 + (i + 0.5) * su, -dd / 2 + (j + 0.5) * sw, z + lift, k)
+            k += 1
+    if crown and nu > 1 and nw > 1 and shape != "cabbage":
+        for i in range(nu - 1):
+            for j in range(nw - 1):
+                if (i in (0, nu - 2) or j in (0, nw - 2)) and rnd.random() < 0.7:
+                    continue          # a rounded crown: most of its rim left out
+                one(-w / 2 + (i + 1) * su, -dd / 2 + (j + 1) * sw, z + lift + r * 1.2, k)
+                k += 1
+    bx, by = at(0, 0)
+    fr = Fr(bx, by, yaw)
+    lbox(m, mats[0], fr, -w / 2, w / 2, -dd / 2, dd / 2, z, z + lift * 0.9, faces="Z")
 
 
 def _barrel(B, x, y, z, r, h, mat="CT_Wood", fill=None):
@@ -486,7 +619,7 @@ def _braid(B, fr, u, w, z_top, n, mat, length=0.5):
     lbox(d, "CT_Paper", fr, u - 0.006, u + 0.006, w - 0.006, w + 0.006, z_top - length, z_top, faces="xXyY")
     for k in range(n):
         x, y, _ = fr.p(u + (0.035 if k % 2 else -0.035), w)
-        blob(d, mat, x, y, z_top - 0.06 - k * length / n, 0.055, 6)
+        _sblob(d, mat, x, y, z_top - 0.06 - k * length / n, 0.055, 6)
 
 
 # atlas goods labels (label_NN = GOODS[NN % 30] of tools/city/atlas.py) that fit each trade, so a dairy stall never hangs "glue"
@@ -585,12 +718,12 @@ def stall_extra(B, fr, n, kind, rg):
     elif n == 9:    # pumpkins and a barrel of cabbage
         for k in range(4):
             px, py, _ = fr.p(-1.35 + 0.3 * k, -0.95 + 0.1 * (k % 2))
-            blob(d, "CT_PlasterYellow", px, py, 0.16, 0.17, 6)
+            _sblob(d, "CT_PlasterYellow", px, py, 0.16, 0.17, 6)
         px, py, _ = fr.p(1.3, -0.95)
         _barrel(B, px, py, 0.0, 0.26, 0.6, fill="CT_Leaf")
         for k in range(3):
             px, py, _ = fr.p(0.2 + 0.28 * k, -0.9)
-            blob(d, "CT_PlasterGreen", px, py, 0.12, 0.12, 6)
+            _sblob(d, "CT_PlasterGreen", px, py, 0.12, 0.12, 6)
     elif n == 14:   # the jam stall: shelf of jars with ribbons, pots of honey
         _shelf_jars(B, fr, -1.2, 1.2, -0.7, 1.15, ("CT_PlasterRed", "CT_SteelRed", "CT_PlasterYellow", "CT_PlasterGreen", "CT_PlasterPink"), posts=True)
         for k in range(3):
@@ -690,7 +823,7 @@ def _cat(B, x, y, z, yaw, mat="CT_Wood"):
     fr = Fr(x, y, yaw, z)
     d = B.detail
     _tube(d, mat, fr.p(-0.12, 0.0, 0.09), fr.p(0.1, 0.0, 0.09), 0.09, 8)
-    blob(d, mat, *fr.p(0.17, 0.0)[:2], z + 0.1, 0.075, 6)
+    _sblob(d, mat, *fr.p(0.17, 0.0)[:2], z + 0.1, 0.075, 6)
     for s in (-1, 1):
         lbox(d, mat, fr, 0.16, 0.2, s * 0.05 - 0.015, s * 0.05 + 0.015, 0.15, 0.21, faces="xXyYZ")
     fu.rod(d, mat, fr.p(-0.12, 0.0, 0.06), fr.p(-0.1, 0.16, 0.04), 0.03)
@@ -702,7 +835,7 @@ def _pigeon(B, x, y, yaw, mat="CT_ConcreteDark"):
     fr = Fr(x, y, yaw)
     d = B.detail
     _tube(d, mat, fr.p(-0.06, 0.0, 0.06), fr.p(0.06, 0.0, 0.07), 0.035, 6)
-    blob(d, "CT_Steel", *fr.p(0.09, 0.0)[:2], 0.1, 0.027, 5)
+    _sblob(d, "CT_Steel", *fr.p(0.09, 0.0)[:2], 0.1, 0.027, 5)
     lbox(d, mat, fr, -0.1, -0.05, -0.02, 0.02, 0.05, 0.06, faces="xXyYZ")
 
 
@@ -813,7 +946,7 @@ def _herb_corner(B, x, y):
             px, py, _ = fr.p(-0.4 + 0.4 * k, -0.1 + 0.2 * t)
             z0 = 0.23 + 0.25 * t
             cyl(d, ("CT_PlasterRed", "CT_PlasterBlue", "CT_TileWhite")[(k + t) % 3], px, py, z0, z0 + 0.1, 0.06, 6, top=True)
-            blob(d, mats[k % 3], px, py, z0 + 0.18, 0.09, 5)
+            _sblob(d, mats[k % 3], px, py, z0 + 0.18, 0.09, 5)
     for k in range(3):
         px, py, _ = fr.p(-0.6 + 0.55 * k, 0.55)
         fu.bucket(B, px, py, 0.0, 0.14, 0.26, ("CT_Steel", "CT_PlasterBlue", "CT_TileWhite")[k], fu.FLOWERS, rr)
@@ -898,7 +1031,7 @@ def _bunch(B, fr, u, w, z, mat, leaf, n=5, length=0.26, spread=14):
         _cone(d, mat, base, tip, 0.022, 5, cap=False)
     for k in range(2):
         px, py, _ = fr.p(u - length * 0.5, w + 0.02 * (k - 0.5) * 2)
-        blob(d, leaf, px, py, z + 0.05, 0.045 + 0.01 * k, 5)
+        _sblob(d, leaf, px, py, z + 0.05, 0.045 + 0.01 * k, 5)
     _tube(d, "CT_Paper", fr.p(u, w - 0.05, z + 0.045), fr.p(u, w + 0.05, z + 0.045), 0.011, 4, caps=False)
 
 
@@ -1089,7 +1222,7 @@ def _ice_bed(B, x, y):
         lbox(d, "CT_Steel", fr, -0.34, 0.34, w - 0.012, w + 0.012, 0.88, 0.95, faces="xXyYZ")
     r = random.Random(41)
     for k in range(14):
-        blob(d, "CT_TileWhite", x + r.uniform(-0.26, 0.26), y + r.uniform(-0.46, 0.46), 0.92 + r.uniform(0, 0.03), 0.07 + r.uniform(0, 0.025), 5)
+        _sblob(d, "CT_TileWhite", x + r.uniform(-0.26, 0.26), y + r.uniform(-0.46, 0.46), 0.92 + r.uniform(0, 0.03), 0.07 + r.uniform(0, 0.025), 5)
     for k, (u, w, a, mat, ln) in enumerate(((-0.15, -0.36, 80.0, "CT_Steel", 0.3), (0.12, -0.2, 100.0, "CT_PlasterBlue", 0.26),
                                            (-0.1, -0.02, 70.0, "CT_ConcreteDark", 0.28), (0.15, 0.14, 105.0, "CT_Steel", 0.3),
                                            (-0.08, 0.3, 85.0, "CT_WoodLight", 0.26), (0.14, 0.42, 95.0, "CT_PlasterBlue", 0.24))):
@@ -1134,7 +1267,7 @@ def _hook_rack(B, x, y):
                                (1.28, 1.40, 0.068, mat), (1.18, 1.28, 0.045, mat), (1.10, 1.18, 0.028, "CT_SteelRed")):
             cyl(d, mm, px, py, z0, z1, rr, 8, top=(z1 > 1.6), bottom=True)
         cyl(d, "CT_Paper", px, py, 1.03, 1.10, 0.014, 6, top=True)
-        blob(d, "CT_Paper", px, py, 1.03, 0.026, 5)
+        _sblob(d, "CT_Paper", px, py, 1.03, 0.026, 5)
         lbox(d, "CT_WoodLight", fr, 0.0, 0.1, w - 0.015, w + 0.015, 1.7, 1.72, faces="xXyYZ")
     lbox(d, "CT_Paper", fr, 0.05, 0.065, 0.58, 0.68, 1.2, 1.3, faces="xXyYZ")          # a tag on the post
 
@@ -1148,7 +1281,7 @@ def _bone_bowl(B, x, y):
     _tube(d, "CT_Paper", fr.p(-0.1, 0.0, 0.09), fr.p(0.1, 0.0, 0.09), 0.022, 6)
     for s_ in (-1, 1):
         for t_ in (-1, 1):
-            blob(d, "CT_Paper", *fr.p(s_ * 0.108, t_ * 0.018)[:2], 0.092, 0.026, 5)
+            _sblob(d, "CT_Paper", *fr.p(s_ * 0.108, t_ * 0.018)[:2], 0.092, 0.026, 5)
     lbox(d, "CT_Brick", Fr(x + 0.28, y + 0.05, 10.0), -0.1, 0.1, -0.05, 0.05, 0.0, 0.07, faces="xXyYZ")
 
 
@@ -1162,9 +1295,9 @@ def _bell_post(B, x, y):
     cyl(d, "CT_Brass", bx, y, 1.84, 1.93, 0.095, 12, top=False)
     cyl(d, "CT_Brass", bx, y, 1.93, 1.99, 0.045, 10, top=True)
     fu.rod(d, "CT_Steel", (bx, y, 1.99), (bx, y, 2.08), 0.012)
-    blob(d, "CT_Steel", bx, y, 1.72, 0.03, 5)
+    _sblob(d, "CT_Steel", bx, y, 1.72, 0.03, 5)
     fu.rod(d, "CT_Paper", (bx, y, 1.72), (bx, y + 0.0, 1.0), 0.012)
-    blob(d, "CT_Paper", bx, y, 1.04, 0.025, 5)
+    _sblob(d, "CT_Paper", bx, y, 1.04, 0.025, 5)
     cyl(d, "CT_Brass", x, y, 1.3, 1.34, 0.06, 8, top=True)
 
 
@@ -1278,7 +1411,7 @@ def _corners(B, ums):
         _bird(B, 0.35 + 0.46 * math.cos(a) * (0.6 + 0.4 * pr.random()), 26.7 + 0.46 * math.sin(a) * (0.6 + 0.4 * pr.random()),
               math.degrees(a) + 180 + pr.uniform(-40, 40), "CT_ConcreteDark" if k % 3 else "CT_Steel", head_up=0.02 * (k % 2), peck=k % 2 == 1)
     for k in range(9):
-        blob(d, "CT_WoodLight" if k % 2 else "CT_PlasterYellow", 0.35 + pr.uniform(-0.25, 0.25), 26.7 + pr.uniform(-0.25, 0.25), 0.006, 0.012, 4)
+        _sblob(d, "CT_WoodLight" if k % 2 else "CT_PlasterYellow", 0.35 + pr.uniform(-0.25, 0.25), 26.7 + pr.uniform(-0.25, 0.25), 0.006, 0.012, 4)
     B.thing("pigeon_crumbs", "board", (0.35, 26.7, 0.2), 0.0, topic="pigeons")
     B.spot("pigeon_stand", "stand", (0.35, 25.7, 0), 0)
     # the complaint book by the office, the day board at the entrance, the tea stand's radio

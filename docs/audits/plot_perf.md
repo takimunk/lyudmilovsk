@@ -18,7 +18,7 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-RISER2 | terrace_riser_housing | 4734 | 65116 | 248 | 2658 (19) | garden_breakfast 1120 | 72756 | 7 | 7 / 6 | 74 | 18 | flat_radio |  |
 | P-RISER1 | terrace_riser_housing | 4710 | 64763 | 248 | 2450 (15) | garden_breakfast 1120 | 72171 | 7 | 9 / 6 | 71 | 18 | flat_radio |  |
 | P-CLUB2 | workers_club | 2264 | 60887 | 136 | 5976 (16) | cloak_winter 1400 | 69263 | 32 | 31 / 13 | 60 | 384 | hall_quiet | 31 lamps lit in reach > 24 |
-| P-MARKET | shell_market | 15180 | 45135 | 0 | 1546 (6) | weekend_bunting 576 | 61861 | 22 | 22 / 17 | 94 | 74 | shop_room |  |
+| P-MARKET | shell_market | 7068 | 53446 | 0 | 1546 (6) | weekend_bunting 576 | 62060 | 22 | 22 / 17 | 94 | 74 | shop_room |  |
 | P-CLUB3 | cog_club | 6740 | 44307 | 380 | 7268 (16) | day_buffet 2440 | 58695 | 29 | 31 / 20 | 94 | 73 | hall_quiet | dress set day_buffet 2440 tris > 1500 (a day/night swap); 31 lamps lit in reach > 24 |
 | P-T4H1 | pilotis_curve_slab | 9348 | 45337 | 344 | 2910 (19) | lobby_rain 875 | 57939 | 18 | 18 / 9 | 73 | 10 | flat_radio |  |
 | P-SCHOOL | school | 6746 | 46279 | 696 | 3859 (11) | door_rain 1051 | 57580 | 27 | 30 / 13 | 117 | 88 | hall_quiet | 30 lamps lit in reach > 24 |
@@ -127,6 +127,6 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-STREET-DOMINO | street_domino | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 1 / 0 | 1 | 0 |  |  |
 | S-SAIL-SCHOOL | sail_boathouse | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 2 / 0 | 31 | 0 |  |  |
 
-Totals: 120 places, 2407694 tris at the worst dressing, 688 lamps, 4049 things.
+Totals: 120 places, 2407893 tris at the worst dressing, 688 lamps, 4049 things.
 
 Exports on no place (the stations' halls, the wall dwellings' block, kit pieces): `plain_block` 17938 tris, 4 lamps, `tr_hall__arches` 6496 tris, `tr_hall__dome` 5858 tris, `tr_hall__folded` 6200 tris, `tr_hall__lantern` 5161 tris, `tr_hall__saucer` 6695 tris, `tr_hall__star` 5364 tris, `tr_hall__wing` 2553 tris

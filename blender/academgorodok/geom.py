@@ -13,20 +13,28 @@ class Mesh:
         self.verts = []          # (x, y, z)
         self.uvs = []            # per face-corner, parallel to the corners in self.faces
         self.faces = []          # (material, [vertex indices], [uv per corner])
+        self.nrm = {}            # vertex index -> unit normal, for corners that are shaded smooth (absent: flat face)
 
-    def face(self, mat, pts, uvs=None):
-        """pts: 3+ points, counter-clockwise seen from the side the face points to."""
+    def face(self, mat, pts, uvs=None, nrm=None):
+        """pts: 3+ points, counter-clockwise seen from the side the face points to.
+        nrm: optional normal per corner (a rounded thing shaded smooth: fruit, cheese); the build writes them as the
+        mesh's custom normals. Every face has its own corners, so a face with nrm never changes its neighbours."""
         if uvs is None:
             uvs = auto_uv(pts)
         base = len(self.verts)
         self.verts.extend(pts)
         self.faces.append((mat, list(range(base, base + len(pts))), list(uvs)))
+        if nrm is not None:
+            for k, n in enumerate(nrm):
+                self.nrm[base + k] = n
 
     def extend(self, other):
         base = len(self.verts)
         self.verts.extend(other.verts)
         for mat, idx, uv in other.faces:
             self.faces.append((mat, [i + base for i in idx], uv))
+        for i, n in getattr(other, "nrm", {}).items():
+            self.nrm[i + base] = n
 
     def transformed(self, fn):
         m = Mesh()
