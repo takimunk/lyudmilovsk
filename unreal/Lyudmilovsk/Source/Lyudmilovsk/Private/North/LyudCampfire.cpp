@@ -444,7 +444,9 @@ void ALyudCampfire::Tick(float DeltaTime)
 	{
 		if (ULyudSoundscapeSubsystem* S = ULyudSoundscapeSubsystem::Get(this))
 		{
-			Crackle = S->AttachLoop(TEXT("north_campfire"), RootComponent, 0.7f);
+			// faded in as the flames catch (it came in at full volume in one frame); arriving at a fire already burning it
+			// fades in over a moment too
+			Crackle = S->AttachLoop(TEXT("north_campfire"), RootComponent, 0.7f, false, 2.f);
 		}
 	}
 	else if (Crackle && (!bNear || Burn < 0.1f))
