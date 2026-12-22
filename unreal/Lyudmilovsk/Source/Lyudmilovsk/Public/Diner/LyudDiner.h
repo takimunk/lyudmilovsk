@@ -218,6 +218,7 @@ private:
 	/** The view turning to the counter or the table as he sits (SitHero starts it, TickSeats runs it). */
 	FLyudLookEase SeatLook;
 	float SeatPollIn = 0.f;
+	/** Above 0 right after he sat down: the "stand up" line is put up whoever holds the slot (afterwards only into a free one). */
 	float StandPromptFor = 0.f;
 	int32 SeatLooked = -1;
 	FString SeatPromptLanguage;         // the language the "sit" line was written in

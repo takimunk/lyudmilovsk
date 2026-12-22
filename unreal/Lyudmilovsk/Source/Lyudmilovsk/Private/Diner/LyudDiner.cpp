@@ -1533,7 +1533,7 @@ void ALyudDiner::TickSeats(float DeltaTime)
 	if (!Hero || !PC || Seats.Num() == 0)
 	{
 		// not the hero any more (a bird's flight): neither "sit" nor "stand up" stays on the screen
-		if (UI && (SeatLooked >= 0 || StandPromptFor > 0.f))
+		if (UI && (SeatLooked >= 0 || UI->GetPromptOwner() == SeatPromptKey.Get()))
 		{
 			UI->SetPrompt(SeatPromptKey, FText::GetEmpty());
 		}
@@ -1566,16 +1566,16 @@ void ALyudDiner::TickSeats(float DeltaTime)
 	const bool bBusy = (Bite && Bite->IsEating()) || (UI && UI->IsOpen()) || Pour != EPour::None || bCoffeePrompt;
 	if (HeroSeat >= 0)
 	{
-		// "E: stand up" for a moment after sitting down; then the table's own prompts (eat, drink) have the line
-		if (StandPromptFor > 0.f)
+		// "E: stand up" while he sits (the prompt rule): put up as he sits, again whenever the slot comes free (a dish's eat or
+		// drink line looked away from, the meal put down), rewritten after a language switch only while it is ours; a dish
+		// looked at or a meal takes the line over. (It went after three seconds: sitting on, nothing said how to get up.)
+		const UObject* SeatLineOwner = UI ? UI->GetPromptOwner() : nullptr;
+		if (UI && !bBusy && (StandPromptFor > 0.f || !SeatLineOwner
+			|| (SeatLineOwner == SeatPromptKey.Get() && SeatPromptLanguage != LyudText::Language())))
 		{
-			// put up on its first frame and taken down on its last (not the line looked up every frame of the three seconds)
-			const bool bFirst = StandPromptFor >= 3.f;
-			StandPromptFor -= DeltaTime;
-			if (UI && (bFirst || StandPromptFor <= 0.f))
-			{
-				UI->SetPrompt(SeatPromptKey, StandPromptFor > 0.f ? LyudText::Get(TEXT("ui.diner.stand")) : FText::GetEmpty());
-			}
+			StandPromptFor = 0.f;
+			SeatPromptLanguage = LyudText::Language();
+			UI->SetPrompt(SeatPromptKey, LyudText::Get(TEXT("ui.diner.stand")));
 		}
 		// (not the press that moves a talk on: it doesn't get him up too; someone merely in front of him doesn't keep him seated)
 		if (!bBusy && ANpcTalkDirector::UsePressed(PC, true))
