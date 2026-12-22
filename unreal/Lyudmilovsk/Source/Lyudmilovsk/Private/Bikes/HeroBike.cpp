@@ -344,7 +344,9 @@ void UHeroBikeComponent::UpdateKeys()
 		{
 			Prompt = TEXT("ui.bike.prompt_lead");
 			const ULyudDoorSubsystem* Doors = bE ? ULyudDoorSubsystem::Get(this) : nullptr;
-			if (bE && !(Doors && Doors->DoorInView()))
+			// (only while the bike's line, or none, is showing: walking it past a bench, a ticket box or a postbox whose line
+			// is up, one E did that thing and put him in the saddle unseen)
+			if (bE && !(Doors && Doors->DoorInView()) && (!UI || UI->PromptAllows(this)))
 			{
 				Mount(Bike.Get());
 			}
