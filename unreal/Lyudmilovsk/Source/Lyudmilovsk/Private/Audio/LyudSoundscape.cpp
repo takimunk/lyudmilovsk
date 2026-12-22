@@ -873,7 +873,10 @@ void ULyudSoundscapeSubsystem::PlayUIKind(ELyudUISound Kind, float Value)
 	const FUISpec& Spec = Specs[K];
 	// real time: the pause menu stops the world's clock
 	const double Now = FPlatformTime::Seconds();
-	if (Now - UILast[K] < Spec.Cooldown || (Spec.bPress && Now - UIPressLast < 0.09) || (Spec.bToast && Now - UIToastLast < 0.3))
+	// (a focus tick right after a press is what the press led to: the menu opening, a page opened or gone back to puts the
+	// focus on its first item by navigation, which ticked over the click)
+	const bool bAfterPress = Spec.bPress || Kind == ELyudUISound::Tick;
+	if (Now - UILast[K] < Spec.Cooldown || (bAfterPress && Now - UIPressLast < 0.09) || (Spec.bToast && Now - UIToastLast < 0.3))
 	{
 		return;
 	}
