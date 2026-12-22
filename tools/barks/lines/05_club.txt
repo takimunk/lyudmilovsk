@@ -17,7 +17,7 @@ say town.gamer.9 | Глаза слипаются. Это не я сплю, эт�
 say town.gamer.10 | Я тут живу. Ну, почти. | I live here. Well, almost. | ここに住んでるようなもんだ。
 say town.gamer.11 | Если долго играть, кажется, что это игра играет в тебя. | Play long enough and it feels like the game is playing you. | ずっとやってると、ゲームのほうがこっちで遊んでる気がしてくる。
 say town.gamer.12 | Хозяин, ещё часик можно? | Boss, can I have another hour? | 店長、もう一時間いい？
-say town.gamer.13 | Минус один. Ой, это был я. | One down. Oh, that was me. | 一人倒した。…あ、自分だった。
+say town.gamer.13 | Минус один. Ой, это же я. | One down. Oh, that was me. | 一人倒した。…あ、自分だった。
 say town.gamer.14 | Подожди, подожди, загружается… Всё, грузится вечно. | Wait, wait, it's loading... That's it, it's loading forever. | 待って待って、ロード中…永遠にロード中。
 say town.gamer.15 | Кто мне мышь инвертировал?! | Who inverted my mouse?! | マウスの上下を逆にしたの誰？！
 say town.gamer.16 | Рекорд! Ну почти рекорд. Ну мой рекорд. | A record! Well, nearly. Well, my record. | 新記録！…ほぼ。…自己ベスト。

@@ -79,6 +79,7 @@ say town.greet_new_day.4 | Добрый день! Заблудишься — с�
 say town.greet_new_day.5 | Здравствуй. Нравится у нас? Погоди, ещё не то увидишь. | Hello. Like it here? Wait, you haven't seen anything yet. | こんにちは。この町、気に入った？まだまだこれからだよ。
 
 [greet_rain]
+at = outdoors
 to = hero
 age = adult elder
 hours = 6-23
@@ -96,6 +97,7 @@ say town.greet_snow.1 | Здравствуй! Видал, снегу сколь�
 say town.greet_snow.2 | Привет! Отряхнись, ты весь белый. | Hi! Brush yourself off, you're white all over. | やあ！雪をはらいな、真っ白だよ。
 
 [greet_cold]
+at = outdoors
 to = hero
 age = adult elder
 hours = 6-20
@@ -106,6 +108,7 @@ say town.greet_cold.3 | Здравствуй! Беги, беги, на ходу 
 say town.greet_cold.4 | Привет! Нос красный — как у снегиря. | Hi! Your nose is red as a bullfinch. | やあ！鼻がウソの胸みたいに真っ赤だ。
 
 [greet_fog]
+at = outdoors
 to = hero
 age = adult elder
 weather = fog
@@ -123,6 +126,7 @@ say town.greet_warm.1 | Привет! На пляж? Правильно, так�
 say town.greet_warm.2 | Здравствуй. Жарко, да? Воды попей. | Hello. Hot, isn't it? Have some water. | こんにちは。暑いね。水飲みなよ。
 
 [greet_windy]
+at = outdoors
 to = hero
 age = adult elder
 weather = windy
@@ -147,6 +151,7 @@ say town.greet_monday.1 | Доброе утро. Понедельник… ни�
 say town.greet_monday.2 | Утро понедельника. Держимся, держимся. | Monday morning. Hanging on, hanging on. | 月曜の朝だね。がんばろう、がんばろう。
 
 [greet_sunset]
+at = outdoors
 to = hero
 age = adult elder
 hours = 15-22
@@ -223,6 +228,7 @@ say town.greet_seller.2 | Здравствуйте! Для вас — со ск�
 ## ---------------------------------------------------------------------------------------------------------------
 
 [greet_rain_b]
+at = outdoors
 to = hero
 age = adult elder
 weather = rain
@@ -231,6 +237,7 @@ say town.greet_rain_b.2 | Привет. Мокро сегодня, да? Под 
 say town.greet_rain_b.3 | Добрый день. В такой дождь только мы с тобой и гуляем. | Hello. In rain like this it's only you and me out walking. | こんにちは。こんな雨の中、出歩いてるのは君とこっちくらいだね。
 
 [greet_cold_b]
+at = outdoors
 to = hero
 age = adult elder
 weather = cold snow
@@ -238,6 +245,7 @@ say town.greet_cold_b.1 | Брр, здравствуй. Нос не отморо
 say town.greet_cold_b.2 | Привет. Руки в карманы, и шагом марш домой греться. | Hi. Hands in your pockets and quick march home to warm up. | やあ。手はポケット、さっさと帰ってあったまりな。
 
 [greet_clear_morning]
+at = outdoors
 to = hero
 age = adult elder
 weather = clear
@@ -245,6 +253,7 @@ hours = 7-12
 say town.greet_clear_morning.1 | Утро-то какое! Небо будто вымыли. Здравствуй. | What a morning! The sky looks freshly washed. Hello. | なんていい朝！空を洗ったみたいだ。おはよう。
 
 [greet_sunset_b]
+at = outdoors
 to = hero
 sun = low
 hours = 15-20
@@ -292,6 +301,7 @@ say town.greet_kid_school.1 | Привет! Я в школу, у нас сего
 say town.greet_kid_school.2 | Привет! Не говори маме, что я по лужам. | Hi! Don't tell Mum I went through the puddles. | おはよう！水たまり歩いたの、ママには内緒ね。
 
 [greet_kid_rain]
+at = outdoors
 to = hero
 age = kid
 weather = rain wet
@@ -318,7 +328,7 @@ age = teen
 weekday = mon tue wed thu fri
 hours = 13-17
 say town.greet_teen_school.1 | Привет. Наконец-то уроки всё. Ты куда? | Hi. School's finally done. Where are you off to? | よう。やっと授業終わった。どこ行くの？
-say town.greet_teen_school.2 | Здоров. Контрольную завалил, а настроение норм. | Hey. Flunked the test, but I'm in a decent mood. | よっ。テストはだめだったけど、気分は悪くない。
+say town.greet_teen_school.2 | Здоров. Контрольная мимо, а настроение норм. | Hey. Flunked the test, but I'm in a decent mood. | よっ。テストはだめだったけど、気分は悪くない。
 
 [greet_teen_weather]
 to = hero
@@ -339,7 +349,7 @@ age = teen
 met = known
 weight = 2
 say town.greet_teen_known.1 | О, здоров! Слушай, ты где пропадаешь всё время? | Oh, hey! Listen, where do you keep disappearing to? | お、よっ！ねえ、いつもどこ行ってんの？
-say town.greet_teen_known.2 | Привет. Наши спрашивали, кто ты такой. Сказал, свой. | Hi. Our lot were asking who you are. I said you're one of us. | よう。みんなが君のこと聞いてきたから、仲間だって言っといた。
+say town.greet_teen_known.2 | Привет. Наши спрашивали, кто ты такой. Говорю: свой. | Hi. Our lot were asking who you are. I said you're one of us. | よう。みんなが君のこと聞いてきたから、仲間だって言っといた。
 
 [greet_elder_rain]
 to = hero
@@ -446,6 +456,7 @@ say town.greet_kid_weekend.2 | Привет! Папа обещал змея за
 to = hero
 age = kid
 weather = clear
+sun = day low
 say town.greet_kid_clear.1 | Привет! Смотри, у меня солнечный зайчик! Лови! | Hi! Look, I've got a sunbeam! Catch it! | こんにちは！見て、光の反射！つかまえて！
 
 [greet_teen_weekend]
