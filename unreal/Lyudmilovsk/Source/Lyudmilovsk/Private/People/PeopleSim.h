@@ -136,6 +136,10 @@ namespace LyudPeople
 		bool bChore = false;
 		std::string Chore;
 		int SeatRegulars = 0;       // a club seat: how many people have its tag as their usual station (FWorld::Index)
+		/** Seats of other places on this very seat (FWorld::LinkSameSeats: two scripts gave one bench to two places), and how
+		 *  many of them are held now (Reserve, Unreserve): while one is, this one is not free. */
+		std::vector<int> SameSeat;
+		int Blocked = 0;
 		bool Free(int Person) const;
 	};
 
@@ -1329,6 +1333,8 @@ namespace LyudPeople
 		bool Hops(int From, int To, std::vector<FHop>& Out) const;
 		/** On the sea island: ends the activity in time for a train back (the walk to the halt and a minute to spare). */
 		void CatchTrainBack(FPerson& P);
+		/** At a boarding point somebody already waits on: on to a free one along the platform (true), else false. */
+		bool ToFreeBoarding(FPerson& P);
 		void BoardTrain(FPerson& P);
 		/** A step of a visitor standing at a spot of a walked room: on to another free spot now and then. */
 		void Browse(FPerson& P);
@@ -1339,6 +1345,7 @@ namespace LyudPeople
 		/** Two seats of one place on the one spot (a booth's bench given as two seats a hand apart, an armchair on a bed's
 		 *  point): one seat. The later one is closed (capacity 0), a pair of the same kind sits at their middle (Index). */
 		void MergeTwinSeats();
+		void LinkSameSeats();
 		V3 SpotOf(const FPerson& P, int Slot) const;
 		/** Where they stand at a slot they hold: their own spot of it (FSlot::Stands), else its approach. */
 		V3 StandAt(const FPerson& P, int Slot) const;
@@ -1358,6 +1365,11 @@ namespace LyudPeople
 		std::vector<int> SepLook;               // the walkers who look this step (Separate; kept: no allocation)
 		float YawAt(const FPerson& P, int Slot, EPose Pose) const;
 		void Unreserve(FPerson& P);
+		/** Somebody drawn stands within a body's reach of At (or is on their way to stand there), but Who and With. */
+		bool TalkSpotTaken(const V3& At, int Who, int With);
+		static int64_t TalkCellKey(const V3& P) { return ((int64_t)(int32_t)std::floor(P.X) << 32) ^ (int64_t)(uint32_t)(int32_t)std::floor(P.Y); }
+		std::unordered_map<int64_t, std::vector<int>> TalkCells;
+		double TalkCellsTime = -1.0;
 		void TalkPairs();
 		float PairTimer = 0.f;
 		/** The lines move: the front served for a minute or two, the rest wait and step up (docs/counters.md). */

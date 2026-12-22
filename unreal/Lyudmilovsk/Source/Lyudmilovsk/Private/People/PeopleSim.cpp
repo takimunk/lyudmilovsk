@@ -51,10 +51,12 @@ namespace LyudPeople
 		bool Same(const V3& A, const V3& B) { return (A - B).Len() < 0.02f; }
 
 		/** A bench out of doors with no approach of its own: they come up to stand before it (the seat clips' standing
-		 *  point, 30 cm in front: blender/humans/life_anims.py), never onto the seat's own point through the bench. */
+		 *  point, 30 cm in front: blender/humans/life_anims.py), never onto the seat's own point through the bench. So
+		 *  too a bench of another place's (the promenade's kerb seats, the pond's, a yard's, a kiosk's): a walk's stop
+		 *  there stood on the seat's point, in the bench (run.sh soak, furniture). */
 		void SeatApproach(const FPlace& Pl, FSlot& Sl, bool bGiven)
 		{
-			if (!bGiven && !Pl.bIndoor && Sl.Height > 0.f && (Pl.Kind == "bench" || Pl.Kind == "fountain"))
+			if (!bGiven && !Pl.bIndoor && Sl.Height > 0.f && (Pl.Kind == "bench" || Pl.Kind == "fountain" || Sl.Kind == "bench"))
 			{
 				const float A = Sl.Yaw / 57.29578f;
 				Sl.Approach = Sl.Pos + V3(std::cos(A) * 0.3f, std::sin(A) * 0.3f, 0.f);
@@ -128,7 +130,8 @@ namespace LyudPeople
 		{
 			return true;
 		}
-		return (int)Users.size() < Capacity;
+		// (a seat of another place's on this very seat taken: the one seat is somebody's already, FWorld::LinkSameSeats)
+		return (int)Users.size() < Capacity && Blocked <= 0;
 	}
 
 	// --- loading ------------------------------------------------------------------------------------------
@@ -2150,6 +2153,7 @@ namespace LyudPeople
 		FlatLit.assign(Places.size(), -1);
 		IndexPursuits();
 		MergeTwinSeats();     // (before the stands are laid: a closed seat is no point to keep clear of)
+		LinkSameSeats();
 		LayStands();
 		Indexed = Places.size();
 	}
@@ -2204,6 +2208,59 @@ namespace LyudPeople
 					}
 					B.Capacity = 0;
 					TwinSeats++;
+				}
+			}
+		}
+	}
+
+	void FWorld::LinkSameSeats()
+	{
+		// two places' seats on one seat (the sanatorium's lobby bench is a bench of its plot's and the cure's waiting seat,
+		// two places made by two scripts): whoever sits on one takes the other (FSlot::Free), or the two sit in each other
+		// (run.sh soak, two in one seat). Out of doors and in the public rooms; a flat's seats are its household's.
+		std::unordered_map<int64_t, std::vector<int>> Cells;
+		auto Key = [](int X, int Y) { return ((int64_t)X << 32) ^ (int64_t)(uint32_t)Y; };
+		auto Seat = [&](const FSlot& Sl)
+		{
+			return Sl.Place >= 0 && Sl.Height > 0.f && Sl.Capacity > 0 && Sl.Seat < 0 && Sl.Kind != "bed" && !Sl.bBack
+				&& Places[(size_t)Sl.Place].Kind != "flat" && !Places[(size_t)Sl.Place].bShell;
+		};
+		for (int S = 0; S < (int)Slots.size(); S++)
+		{
+			Slots[(size_t)S].SameSeat.clear();
+			if (Seat(Slots[(size_t)S]))
+			{
+				Cells[Key((int)std::floor(Slots[(size_t)S].Pos.X), (int)std::floor(Slots[(size_t)S].Pos.Y))].push_back(S);
+			}
+		}
+		for (int S = 0; S < (int)Slots.size(); S++)
+		{
+			FSlot& A = Slots[(size_t)S];
+			if (!Seat(A))
+			{
+				continue;
+			}
+			const int CX = (int)std::floor(A.Pos.X), CY = (int)std::floor(A.Pos.Y);
+			for (int DX = -1; DX <= 1; DX++)
+			{
+				for (int DY = -1; DY <= 1; DY++)
+				{
+					const auto It = Cells.find(Key(CX + DX, CY + DY));
+					if (It == Cells.end())
+					{
+						continue;
+					}
+					for (const int T : It->second)
+					{
+						const FSlot& B = Slots[(size_t)T];
+						// (a bench for two sits its two 0.36 m to either side of its point: within a body of either half)
+						const float Reach = (A.Capacity > 1 ? 0.36f : 0.f) + (B.Capacity > 1 ? 0.36f : 0.f) + 0.42f;
+						// (and a seat's height apart at most: the seeded town's benches stand at the seat, a room's on the floor)
+						if (T != S && B.Place != A.Place && (B.Pos - A.Pos).Len2D() < Reach && std::fabs(B.Pos.Z - A.Pos.Z) <= 0.6f)
+						{
+							A.SameSeat.push_back(T);
+						}
+					}
 				}
 			}
 		}
@@ -2469,6 +2526,8 @@ namespace LyudPeople
 					Sl.StandTurn.push_back((Roll(S, 50 + K) - 0.5f) * 12.f);
 					Add(C, S);
 				}
+				// (no room for all it was given here either: as many as stand apart, or two would stand on one point)
+				Sl.Capacity = std::min(Sl.Capacity, (int)Sl.Stands.size() + 1);
 				continue;
 			}
 			float A = Sl.Yaw / 57.29578f;
@@ -4291,6 +4350,10 @@ namespace LyudPeople
 			}
 			Sl.Users.push_back(P.Id);
 			P.Reserved = Slot;
+			for (const int L : Sl.SameSeat)
+			{
+				Slots[(size_t)L].Blocked++;
+			}
 		}
 	}
 
@@ -4300,7 +4363,15 @@ namespace LyudPeople
 		if (P.Reserved >= 0 && P.Reserved < (int)Slots.size())
 		{
 			std::vector<int>& U = Slots[P.Reserved].Users;
+			const size_t Was = U.size();
 			U.erase(std::remove(U.begin(), U.end(), P.Id), U.end());
+			if (U.size() != Was)
+			{
+				for (const int L : Slots[P.Reserved].SameSeat)
+				{
+					Slots[(size_t)L].Blocked = std::max(0, Slots[(size_t)L].Blocked - 1);
+				}
+			}
 		}
 		P.Reserved = -1;
 		P.StandI = -1;
@@ -5817,8 +5888,73 @@ namespace LyudPeople
 		}
 	}
 
+	bool FWorld::ToFreeBoarding(FPerson& P)
+	{
+		// somebody waits on this very boarding point already (two whose ids fell on one point, a crowd for the last train):
+		// along the platform to the nearest point nobody waits on, by a boarding point, and wait there
+		FPerson::FWay& W = P.Path[(size_t)P.PathI];
+		const int Halt = W.RailFrom;
+		if (Halt < 0 || Halt >= (int)Places.size())
+		{
+			return false;
+		}
+		auto Taken = [&](const V3& At)
+		{
+			for (const FPerson& Q : People)
+			{
+				if (Q.Id != P.Id && Q.State == EState::Waiting && Q.RailFrom == Halt && (Q.Pos - At).Len() < 0.5f)
+				{
+					return true;
+				}
+			}
+			return false;
+		};
+		if (!Taken(W.P))
+		{
+			return false;
+		}
+		// (by a door, as people wait for a train: each boarding point and a step or two either way along the platform)
+		const std::vector<int>& On = Places[(size_t)Halt].Slots;
+		if (On.empty())
+		{
+			return false;
+		}
+		V3 Along = On.size() >= 2 ? (Slots[(size_t)On.back()].Pos - Slots[(size_t)On.front()].Pos).Flat() : V3();
+		if (Along.Len2D() < 0.1f)
+		{
+			const float A = Slots[(size_t)On.front()].Yaw / 57.29578f;
+			Along = V3(-std::sin(A), std::cos(A), 0.f);
+		}
+		Along = Along * (0.7f / Along.Len2D());
+		V3 Best;
+		float BestD = 8.f;
+		for (const int S : On)
+		{
+			for (const int K : { 0, 1, -1, 2, -2 })
+			{
+				const V3 C = Slots[(size_t)S].Pos + Along * (float)K;
+				const float D = (C - W.P).Len();
+				if (D > 0.05f && D < BestD && !Taken(C))
+				{
+					BestD = D;
+					Best = C;
+				}
+			}
+		}
+		if (BestD >= 8.f)
+		{
+			return false;       // (the platform full: they wait where they came up)
+		}
+		W.P = Best;
+		return true;
+	}
+
 	void FWorld::BoardTrain(FPerson& P)
 	{
+		if (ToFreeBoarding(P))
+		{
+			return;             // (on along the platform first: Move brings them to it)
+		}
 		const FPerson::FWay& W = P.Path[P.PathI];
 		P.bTrain = true;
 		P.RailFrom = W.RailFrom;
@@ -6482,6 +6618,13 @@ namespace LyudPeople
 		{
 			return EPose::Stand;
 		}
+		// and the other way: a standing activity at a chair indoors (waiting out the rain in the hall, whose seats are its
+		// "visit" slots): they sit on it, not stand at its approach in the row behind, in whoever sits there (run.sh soak)
+		if (A.Pose == EPose::Stand && Slot >= 0 && Slot < (int)Slots.size() && Slots[(size_t)Slot].Height > 0.f
+			&& Slots[(size_t)Slot].Seat < 0 && Slots[(size_t)Slot].Kind != "bed" && Places[(size_t)Slots[(size_t)Slot].Place].bIndoor)
+		{
+			return EPose::Sit;
+		}
 		return A.Pose;
 	}
 
@@ -6934,6 +7077,56 @@ namespace LyudPeople
 		}
 	}
 
+	bool FWorld::TalkSpotTaken(const V3& At, int Who, int With)
+	{
+		// everybody drawn by the cell they stand in (or are going to stand in), built once a step when first asked
+		if (TalkCellsTime != Time)
+		{
+			TalkCellsTime = Time;
+			TalkCells.clear();
+			for (const FPerson& Q : People)
+			{
+				if (Q.Pose == EPose::Hidden || Q.State == EState::Away || Q.State == EState::Riding)
+				{
+					continue;
+				}
+				const V3 Q1 = Q.Pos;
+				const V3 Q2 = !Q.Path.empty() ? Q.Path.back().P : Q.Pos;
+				TalkCells[TalkCellKey(Q1)].push_back(Q.Id);
+				if (TalkCellKey(Q2) != TalkCellKey(Q1))
+				{
+					TalkCells[TalkCellKey(Q2)].push_back(Q.Id);
+				}
+			}
+		}
+		const int CX = (int)std::floor(At.X), CY = (int)std::floor(At.Y);
+		for (int DX = -1; DX <= 1; DX++)
+		{
+			for (int DY = -1; DY <= 1; DY++)
+			{
+				const auto It = TalkCells.find(((int64_t)(CX + DX) << 32) ^ (int64_t)(uint32_t)(CY + DY));
+				if (It == TalkCells.end())
+				{
+					continue;
+				}
+				for (const int I : It->second)
+				{
+					const FPerson& Q = People[(size_t)I];
+					if (I == Who || I == With)
+					{
+						continue;
+					}
+					const V3 Q2 = !Q.Path.empty() ? Q.Path.back().P : Q.Pos;
+					if (((Q.Pos - At).Len2D() < 0.55f && std::fabs(Q.Pos.Z - At.Z) < 1.2f) || ((Q2 - At).Len2D() < 0.55f && std::fabs(Q2.Z - At.Z) < 1.2f))
+					{
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
 	void FWorld::TalkPairs()
 	{
 		// people who came to talk find somebody free at the same place within a few metres; friends first.
@@ -6990,19 +7183,67 @@ namespace LyudPeople
 			if (Best >= 0)
 			{
 				FPerson& Q = People[Best];
-				P.Partner = Q.Id;
-				Q.Partner = P.Id;
-				// the one who came walks up to the other: they stand ~1 m apart facing each other
+				// the one who came walks up to the other: they stand ~1 m apart facing each other, on the side they come from
+				// or a little round them, where nobody stands or is going to stand (a holiday's crowd: not onto a third)
 				const V3 D = (Q.Pos - P.Pos).Flat();
 				const float L = D.Len();
-				if (L > 1.1f && !IsSeated(P.Pose))
+				const bool bWalkUp = L > 1.1f && !IsSeated(P.Pose);
+				V3 Up;
+				if (bWalkUp)
+				{
+					const V3 U = D * (1.f / L);
+					static const float Turns[] = { 0.f, 0.45f, -0.45f, 0.9f, -0.9f, 1.4f, -1.4f };
+					bool bFound = false;
+					for (const float T : Turns)
+					{
+						const float C = std::cos(T), Sn = std::sin(T);
+						const V3 Cand = Q.Pos - V3(U.X * C - U.Y * Sn, U.X * Sn + U.Y * C, 0.f);
+						if (!P.bIndoors && bHasGround && !OffWalkGrid(Cand) && !Ground.Walkable(Cand.X, Cand.Y))
+						{
+							continue;
+						}
+						// (nor onto a seat or a spot of their places that somebody may come to: the promenade's kerb seats, a
+						// gathering's spots, as JoinHuddle keeps off them; whoever comes to theirs would stand in them)
+						bool bSeat = false;
+						for (const int Pl : { P.Place, Q.Place })
+						{
+							for (size_t K = 0; Pl >= 0 && K < Places[(size_t)Pl].Slots.size() && !bSeat; K++)
+							{
+								const FSlot& Sl = Slots[(size_t)Places[(size_t)Pl].Slots[K]];
+								if (Sl.bBack || std::fabs(Sl.Pos.Z - Q.Pos.Z) > 1.f)
+								{
+									continue;
+								}
+								bSeat = (Sl.Pos - Cand).Len2D() < 0.45f;
+								for (size_t J = 0; J < Sl.Stands.size() && !bSeat; J++)
+								{
+									bSeat = (Sl.Stands[J] - Cand).Len2D() < 0.45f;
+								}
+							}
+						}
+						if (!bSeat && !TalkSpotTaken(Cand, P.Id, Q.Id))
+						{
+							Up = V3(Cand.X, Cand.Y, Q.Pos.Z);
+							bFound = true;
+							break;
+						}
+					}
+					if (!bFound)
+					{
+						continue;       // (no room by them now: another, or later)
+					}
+				}
+				P.Partner = Q.Id;
+				Q.Partner = P.Id;
+				if (bWalkUp)
 				{
 					P.Path.clear();
 					FPerson::FWay W;
-					W.P = Q.Pos - D * (1.f / L);
+					W.P = Up;
 					W.Kind = P.bIndoors ? 1 : 0;
 					P.Path.push_back(W);
 					P.PathI = 0;
+					TalkCells[TalkCellKey(Up)].push_back(P.Id);     // (taken: the next pair this step goes elsewhere)
 				}
 				if (!IsSeated(P.Pose))
 				{
@@ -7360,6 +7601,16 @@ namespace LyudPeople
 					{
 						DropCompany(P, false);
 					}
+					// (and the word they were going to have: the other talks to nobody, as Start lets go of it; kept, the
+					// other's next partner had them talking to a third: run.sh unique)
+					if (P.Partner >= 0 && People[(size_t)P.Partner].Partner == P.Id)
+					{
+						FPerson& Q = People[(size_t)P.Partner];
+						Q.Partner = -1;
+						Q.Pose = Q.Pose == EPose::Talk ? EPose::Stand : Q.Pose;
+						Emit(EEvent::TalkEnd, Q, P.Id);
+					}
+					P.Partner = -1;
 					Unreserve(P);
 					P.Path.clear();
 					P.PathI = 0;
@@ -7706,6 +7957,7 @@ namespace LyudPeople
 		for (FSlot& S : Slots)
 		{
 			S.Users.clear();
+			S.Blocked = 0;
 		}
 		Walkers.clear();
 		for (FPerson& P : People)

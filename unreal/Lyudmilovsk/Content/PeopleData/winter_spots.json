@@ -329,7 +329,7 @@
     -41.5
    ],
    "yaw": 90.0,
-   "seats": 8,
+   "seats": 16,
    "slots": [
     {
      "pos": [
@@ -379,7 +379,8 @@
      ],
      "yaw": 90.0,
      "height": 0.0,
-     "kind": "stand"
+     "kind": "stand",
+     "capacity": 1
     },
     {
      "pos": [
@@ -389,7 +390,8 @@
      ],
      "yaw": 90.0,
      "height": 0.0,
-     "kind": "stand"
+     "kind": "stand",
+     "capacity": 1
     },
     {
      "pos": [
@@ -399,7 +401,8 @@
      ],
      "yaw": 90.0,
      "height": 0.0,
-     "kind": "stand"
+     "kind": "stand",
+     "capacity": 1
     },
     {
      "pos": [
@@ -409,7 +412,96 @@
      ],
      "yaw": 90.0,
      "height": 0.0,
-     "kind": "stand"
+     "kind": "stand",
+     "capacity": 1
+    },
+    {
+     "pos": [
+      298.9,
+      917.15,
+      -41.5
+     ],
+     "yaw": 90.0,
+     "height": 0.0,
+     "kind": "stand",
+     "capacity": 1
+    },
+    {
+     "pos": [
+      300.0,
+      917.15,
+      -41.5
+     ],
+     "yaw": 90.0,
+     "height": 0.0,
+     "kind": "stand",
+     "capacity": 1
+    },
+    {
+     "pos": [
+      301.1,
+      917.15,
+      -41.5
+     ],
+     "yaw": 90.0,
+     "height": 0.0,
+     "kind": "stand",
+     "capacity": 1
+    },
+    {
+     "pos": [
+      302.2,
+      917.15,
+      -41.5
+     ],
+     "yaw": 90.0,
+     "height": 0.0,
+     "kind": "stand",
+     "capacity": 1
+    },
+    {
+     "pos": [
+      298.35,
+      916.4,
+      -41.5
+     ],
+     "yaw": 90.0,
+     "height": 0.0,
+     "kind": "stand",
+     "capacity": 1
+    },
+    {
+     "pos": [
+      299.45,
+      916.4,
+      -41.5
+     ],
+     "yaw": 90.0,
+     "height": 0.0,
+     "kind": "stand",
+     "capacity": 1
+    },
+    {
+     "pos": [
+      300.55,
+      916.4,
+      -41.5
+     ],
+     "yaw": 90.0,
+     "height": 0.0,
+     "kind": "stand",
+     "capacity": 1
+    },
+    {
+     "pos": [
+      301.65,
+      916.4,
+      -41.5
+     ],
+     "yaw": 90.0,
+     "height": 0.0,
+     "kind": "stand",
+     "capacity": 1
     }
    ],
    "season": "winter",
