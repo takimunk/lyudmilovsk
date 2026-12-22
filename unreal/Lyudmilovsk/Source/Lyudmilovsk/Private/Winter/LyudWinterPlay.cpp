@@ -36,6 +36,8 @@
 #include "Misc/Paths.h"
 #include "NpcDialogue.h"
 #include "People/PeopleLife.h"
+#include "People/TownTalk.h"
+#include "Photo/LyudPhoto.h"
 #include "Plants/GameCalendar.h"
 #include "Sea/LyudBeach.h"
 #include "Sea/LyudSwim.h"
@@ -90,6 +92,20 @@ using namespace LyudWinterPlayImpl;
 bool ULyudIceFallCamera::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPOV)
 {
 	Super::ModifyCamera(DeltaTime, InOutPOV);
+	// on his feet: the sway of a turn too hard for the edge, a little more view with the speed, a crack's jolt (each eased,
+	// so nothing snaps; all three die to nothing off the ice, where the rink sets them to 0)
+	WobbleEased = FMath::FInterpTo(WobbleEased, Phase < 0.f ? Wobble : 0.f, DeltaTime, 6.f);
+	SpeedEased = FMath::FInterpTo(SpeedEased, Phase < 0.f ? SpeedShare : 0.f, DeltaTime, 2.5f);
+	Jolt = FMath::Max(0.f, Jolt - DeltaTime * 5.f);
+	if (WobbleEased > 0.005f || SpeedEased > 0.005f || Jolt > 0.f)
+	{
+		SwayT = FMath::Fmod(SwayT + DeltaTime, 100.f);
+		const float W = WobbleEased * WobbleEased;
+		InOutPOV.Rotation.Roll += W * 6.f * FMath::Sin(SwayT * 8.5f);
+		InOutPOV.Rotation.Pitch += W * 1.8f * FMath::Sin(SwayT * 12.7f) - 2.2f * Jolt;
+		InOutPOV.Location.Z -= 5.f * Jolt;
+		InOutPOV.FOV += 4.f * SpeedEased;
+	}
 	if (Phase < 0.f)
 	{
 		return false;
@@ -894,6 +910,29 @@ void ULyudWinterPlay::EnterIce(AHeroCharacter* Hero)
 		bLandScaled = false;
 	}
 	bLastFeet = false;
+	// a new time on the ice: its own distance and longest glide
+	SessionM = 0.f;
+	SessionBestGlide = 0.f;
+	M->Glides = FGlideWatch();
+	RecordBefore = (float)M->Skater.BestGlideM;
+	bSkidHeard = false;
+	const ULyudInventory* Inv = ULyudInventory::Get(this);
+	static const FName SkatesOn(TEXT("skates"));
+	if (Inv && Inv->IsWorn(SkatesOn))
+	{
+		// the view's sway, speed and jolts ride on the fall's modifier: made here once, kept
+		APlayerController* PC = Cast<APlayerController>(Hero->GetController());
+		if (!FallCam && PC && PC->PlayerCameraManager)
+		{
+			FallCam = Cast<ULyudIceFallCamera>(PC->PlayerCameraManager->AddNewCameraModifier(ULyudIceFallCamera::StaticClass()));
+		}
+		// never skated yet: how it goes, once, as he steps on
+		if (!bFirstGlide && !bHowToSaid)
+		{
+			bHowToSaid = true;
+			Say(TEXT("winter.skate.howto"));
+		}
+	}
 }
 
 void ULyudWinterPlay::LeaveIce(AHeroCharacter* Hero)
@@ -922,6 +961,8 @@ void ULyudWinterPlay::LeaveIce(AHeroCharacter* Hero)
 	if (FallCam)
 	{
 		FallCam->Phase = -1.f;
+		FallCam->Wobble = 0.f;
+		FallCam->SpeedShare = 0.f;
 	}
 	Hero->SetAnimSpeedScale(1.f);
 	if (Glide && Glide->IsPlaying())
@@ -929,6 +970,56 @@ void ULyudWinterPlay::LeaveIce(AHeroCharacter* Hero)
 		Glide->FadeOut(0.3f, 0.f);
 	}
 	GlideVolume = 0.f;
+}
+
+void ULyudWinterPlay::EndSkate()
+{
+	// a real skate (not a step across a corner of the ice): what it came to, and the diary's skating day
+	if (SessionM >= 80.f)
+	{
+		Say(TEXT("winter.skate.session"), { FString::FromInt(FMath::RoundToInt(SessionM)), FString::FromInt(FMath::RoundToInt(SessionBestGlide)) });
+		Event(TEXT("skate"));
+	}
+	SessionM = 0.f;
+	SessionBestGlide = 0.f;
+}
+
+bool ULyudWinterPlay::BarkNearRink(const FVector& At, const TCHAR* InEvent)
+{
+	UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
+	ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this);
+	if (!People || !Talk)
+	{
+		return false;
+	}
+	if (SkateActs[0] == -2)
+	{
+		SkateActs[0] = People->FindActivity(TEXT("skate"));
+		SkateActs[1] = People->FindActivity(TEXT("skate_busy"));
+	}
+	// only at a moment (a fall, a record), never per frame: a pass over the town's people is fine here
+	int32 Best = -1;
+	double BestD = FMath::Square(1500.0);
+	const int32 N = People->NumPeople();
+	for (int32 Id = 0; Id < N; ++Id)
+	{
+		int32 Act = -1;
+		bool bDoing = false;
+		EPersonPose Pose;
+		FVector Loc;
+		if (!People->GetActivityState(Id, Act, bDoing, Pose, Loc) || !bDoing || Act < 0 || (Act != SkateActs[0] && Act != SkateActs[1]))
+		{
+			continue;
+		}
+		const double D = FVector::DistSquared(Loc, At);
+		if (D < BestD && People->GetShownBody(Id))
+		{
+			BestD = D;
+			Best = Id;
+		}
+	}
+	AActor* Body = Best >= 0 ? People->GetShownBody(Best) : nullptr;
+	return Body && Talk->SayEvent(Body, FName(InEvent), Best);
 }
 
 void ULyudWinterPlay::ShowBlades(AHeroCharacter* Hero, bool bShow)
@@ -987,6 +1078,8 @@ void ULyudWinterPlay::TickRink(AHeroCharacter* Hero, float Dt)
 	else if (!bOn && bOnIce && !M->Skater.bDown)
 	{
 		LeaveIce(Hero);
+		// skated off onto the bank: the skate's end (not when the game or the rink turns off under him)
+		EndSkate();
 	}
 	// skates on land: he totters
 	const bool bTotter = bWorn && !bOnIce && !bSwimming && !Hero->IsSeated();
@@ -1034,7 +1127,12 @@ void ULyudWinterPlay::TickRink(AHeroCharacter* Hero, float Dt)
 	}
 	LastFeet = Feet;
 	bLastFeet = true;
+	if (!M->Glides.bOpen)
+	{
+		RecordBefore = (float)K.BestGlideM;
+	}
 	const ESkateEvent Ev = StepSkate(K, In, M->P);
+	const double Ended = bWorn ? GlideEnded(M->Glides, K) : 0.0;
 	Move->Velocity.X = K.Vel.X * 100.0;
 	Move->Velocity.Y = K.Vel.Y * 100.0;
 	switch (Ev)
@@ -1044,6 +1142,10 @@ void ULyudWinterPlay::TickRink(AHeroCharacter* Hero, float Dt)
 		break;
 	case ESkateEvent::Crack:
 		PlaySfx(TEXT("ice_crack"), Feet, 0.8f);
+		if (FallCam)
+		{
+			FallCam->Jolt = FMath::Clamp((float)K.Speed() / (float)M->P.MaxSpeed, 0.3f, 1.f);
+		}
 		break;
 	case ESkateEvent::Stop:
 		PlaySfx(TEXT("skate_stop"), Feet, 0.9f);
@@ -1069,7 +1171,31 @@ void ULyudWinterPlay::TickRink(AHeroCharacter* Hero, float Dt)
 			FallCam->Phase = 0.f;
 		}
 		bWasDown = true;
-		SayOne(TEXT("winter.skate.fall"), 5);
+		// what threw him: a crack (the second line), a turn too hard (the third), else one of the others; a second fall
+		// soon after brings the one tip about it, once a visit
+		const bool bByCrack = In.bCrack;
+		const bool bSoon = WorldTime - LastFallTime < 90.0;
+		LastFallTime = WorldTime;
+		if (bSoon && bByCrack && !bTipCrackSaid)
+		{
+			bTipCrackSaid = true;
+			Say(TEXT("winter.skate.tip_crack"));
+		}
+		else if (bSoon && !bByCrack && !bTipTurnSaid)
+		{
+			bTipTurnSaid = true;
+			Say(TEXT("winter.skate.tip_turn"));
+		}
+		else
+		{
+			// (nothing but a crack or a turn throws him: the turn's own line half the time, the plain ones the rest)
+			static const int32 Others[3] = { 1, 4, 5 };
+			const uint32 Pick = M->Rng.Next();
+			const int32 Line = bByCrack ? 2 : ((Pick & 1u) ? 3 : Others[(Pick >> 1) % 3u]);
+			Say(FString::Printf(TEXT("winter.skate.fall.%d"), Line));
+		}
+		// a skater near says something kind (or wise)
+		BarkNearRink(Feet, TEXT("skate_fall_help"));
 		Stamp(TEXT("fell_on_ice"));
 		Event(TEXT("fall"));
 		break;
@@ -1092,6 +1218,32 @@ void ULyudWinterPlay::TickRink(AHeroCharacter* Hero, float Dt)
 	if (FallCam && K.bDown)
 	{
 		FallCam->Phase += Dt;
+	}
+	// the sway of a turn the edge can hardly hold, felt before it throws him, and the blade's skid as it passes half
+	const float Wobble = bWorn ? (float)SkateWobble(K, M->P) : 0.f;
+	if (FallCam)
+	{
+		FallCam->Wobble = Wobble;
+		FallCam->SpeedShare = bWorn && !K.bDown && !ULyudPhoto::IsUp(this) ? FMath::Clamp((float)(K.Speed() / M->P.MaxSpeed), 0.f, 1.f) : 0.f;
+	}
+	if (Wobble > 0.5f && !bSkidHeard)
+	{
+		bSkidHeard = true;
+		PlaySfx(TEXT("skate_stop"), Feet, 0.35f);
+	}
+	else if (Wobble <= 0.f)
+	{
+		bSkidHeard = false;
+	}
+	// a glide that ended further than any before it: a beat, and somebody near may say so
+	if (Ended > 0.0)
+	{
+		SessionBestGlide = FMath::Max(SessionBestGlide, (float)Ended);
+		if (Ended >= 12.0 && Ended > RecordBefore + 0.5)
+		{
+			Say(TEXT("winter.skate.record"), { FString::FromInt(FMath::RoundToInt((float)Ended)) });
+			BarkNearRink(Feet, TEXT("skate_glide_cheer"));
+		}
 	}
 	// the legs: slow long strides while pushing, still while gliding
 	const double V = K.Speed();
@@ -1135,6 +1287,7 @@ void ULyudWinterPlay::TickRink(AHeroCharacter* Hero, float Dt)
 	if (bWorn && !K.bDown)
 	{
 		SkatedM += (float)(V * Dt);
+		SessionM += (float)(V * Dt);
 		if (!bFirstGlide && SkatedM > 50.f)
 		{
 			bFirstGlide = true;

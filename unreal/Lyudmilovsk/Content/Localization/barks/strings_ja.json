@@ -3072,5 +3072,17 @@
  "line.town.feed_buy_lard.2": "ひどい寒さだ。今は鳥に脂身がないと。",
  "line.town.feed_hang_feeder.1": "猫が届かないように、高めに吊るそう。",
  "line.town.feed_hang_feeder.2": "四十雀がもう物干し綱で待ってる。",
- "line.town.feed_hang_feeder.3": "冬にえさをやれば、春に歌ってくれる。"
+ "line.town.feed_hang_feeder.3": "冬にえさをやれば、春に歌ってくれる。",
+ "line.town.skate_fall_help_kid.1": "だいじょうぶ！ぼくなんか今日三回ころんだ。",
+ "line.town.skate_fall_help_kid.2": "立って立って！ひざを曲げれば転ばないよ。",
+ "line.town.skate_fall_help_kid.3": "いたっ！痛い？そこにひびがあるの、ぼくはよけてる。",
+ "line.town.skate_fall_help.1": "大丈夫？みんな転ぶよ、氷ってそういうものだから。",
+ "line.town.skate_fall_help.2": "スピードが出てるときはゆっくり曲がって。エッジは急な動きに耐えられない。",
+ "line.town.skate_fall_help.3": "手を貸そうか？まあ、自分で立つほうが確かだね。",
+ "line.town.skate_fall_help.4": "今年の氷はひびが多い。ゆっくり越えたほうがいい。",
+ "line.town.skate_glide_cheer_kid.1": "すごい！池の向こうまで！",
+ "line.town.skate_glide_cheer_kid.2": "教えて！押してもいないのに！",
+ "line.town.skate_glide_cheer.1": "いいすべりだ。定規みたいにまっすぐ。",
+ "line.town.skate_glide_cheer.2": "たいしたすべりだ。昔ここでそうすべれたのは番人さんだけだった。",
+ "line.town.skate_glide_cheer.3": "きれいだね。かかとでブレーキだけはしないで。"
 }

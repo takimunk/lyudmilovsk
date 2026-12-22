@@ -7193,3 +7193,30 @@ say = town.feed_buy_lard.1..2
 [feed_hang_feeder]
 doing = hang_feeder
 say = town.feed_hang_feeder.1..3
+
+# --- the rink (docs/winter_play.md "The rink", ULyudWinterPlay::BarkNearRink -> ULyudTownTalkSubsystem::SayEvent): a skater
+# near the hero says something when he goes down on the ice, and when he has just glided further than ever before.
+
+[skate_fall_help_kid]
+on = skate_fall_help
+doing = skate skate_busy
+age = kid
+say = town.skate_fall_help_kid.1..3
+
+[skate_fall_help]
+on = skate_fall_help
+doing = skate skate_busy
+age = teen adult elder
+say = town.skate_fall_help.1..4
+
+[skate_glide_cheer_kid]
+on = skate_glide_cheer
+doing = skate skate_busy
+age = kid
+say = town.skate_glide_cheer_kid.1..2
+
+[skate_glide_cheer]
+on = skate_glide_cheer
+doing = skate skate_busy
+age = teen adult elder
+say = town.skate_glide_cheer.1..3

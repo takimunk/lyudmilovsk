@@ -120,6 +120,31 @@
   "en": "A long glide, half the pond.",
   "ja": "池の半分まで、長いすべり。"
  },
+ "winter.skate.howto": {
+  "ru": "Держите направление — толчок за толчком; отпустите — накат. S против хода — торможение.",
+  "en": "Hold a direction to push, stroke by stroke; let go to glide. S against the way brakes.",
+  "ja": "方向キーを押し続けるとひと蹴りずつ進み、離すとすべる。進む向きと逆のSでブレーキ。"
+ },
+ "winter.skate.tip_turn": {
+  "ru": "На скорости поворачивайте плавно: ребро держит не всё.",
+  "en": "At speed, turn gently: the edge only holds so much.",
+  "ja": "スピードが出ているときはゆっくり曲がろう。エッジには限りがある。"
+ },
+ "winter.skate.tip_crack": {
+  "ru": "Трещины лучше переезжать медленно — или объезжать.",
+  "en": "Cross the cracks slowly, or go round them.",
+  "ja": "ひびはゆっくり越えるか、よけて通ろう。"
+ },
+ "winter.skate.record": {
+  "ru": "Новый лучший накат: {0} м.",
+  "en": "A new best glide: {0} m.",
+  "ja": "最長のすべりを更新：{0} m。"
+ },
+ "winter.skate.session": {
+  "ru": "Накатался: {0} м по льду, самый долгий накат {1} м.",
+  "en": "A good skate: {0} m on the ice, the longest glide {1} m.",
+  "ja": "よくすべった。氷の上を{0} m、いちばん長いすべりは{1} m。"
+ },
  "winter.banya.prompt_steam": {
   "ru": "E — плеснуть на камни · Пробел — выйти",
   "en": "E — pour on the stones · Space — go out",

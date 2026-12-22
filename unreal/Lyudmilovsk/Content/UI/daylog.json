@@ -96,6 +96,61 @@
    "topic": "kite"
   },
   {
+   "event": "sail",
+   "target": "race_win",
+   "topic": "sail_race"
+  },
+  {
+   "event": "sail",
+   "target": "podium",
+   "topic": "sail_race"
+  },
+  {
+   "event": "sail",
+   "target": "race",
+   "topic": "sail_race"
+  },
+  {
+   "event": "sail",
+   "target": "cup *",
+   "topic": "sail_race"
+  },
+  {
+   "event": "sail",
+   "target": "capsize",
+   "topic": "sail_capsize"
+  },
+  {
+   "event": "sail",
+   "target": "lesson *",
+   "topic": "sail"
+  },
+  {
+   "event": "sail",
+   "target": "hire",
+   "topic": "sail"
+  },
+  {
+   "event": "sail",
+   "target": "miles *",
+   "topic": "sail"
+  },
+  {
+   "event": "sail",
+   "target": "join",
+   "topic": "sail"
+  },
+  {
+   "event": "sail",
+   "target": "certificate",
+   "topic": "sail"
+  },
+  {
+   "event": "sail",
+   "target": "rank *",
+   "topic": "sail"
+  },
+  {
    "event": "win",
    "target": "",
    "topic": "win"
@@ -801,6 +856,39 @@
   {
    "id": "kite",
    "rank": 60,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "sail_race",
+   "rank": 72,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "sail",
+   "rank": 62,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "sail_capsize",
+   "rank": 52,
    "slot": "",
    "doodle": "",
    "once": false,

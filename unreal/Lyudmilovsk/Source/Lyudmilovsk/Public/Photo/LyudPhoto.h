@@ -13,6 +13,7 @@ class USceneCaptureComponent2D;
 class UTexture2D;
 class UTextureRenderTarget2D;
 class SWidget;
+struct FSlateBrush;
 class FLyudHeldProp;
 namespace PhotoModel
 {
@@ -91,6 +92,14 @@ public:
 	int32 DarkroomBath() const { return Bath; }
 	float DarkroomSeconds() const { return BathSeconds; }
 	float DarkroomIdeal() const;
+	/** The print on its line to dry after the fixer: a short beat before the darkroom gives the prints over. */
+	bool IsDrying() const { return Bath >= 3; }
+	/** How far the picture has come up in the tray (PhotoModel::TrayDensity of the developer's seconds so far). */
+	float TrayDensityNow() const;
+	/** The frame coming up in the tray (the film's sharpest), nullptr when its picture is gone or none was loaded. */
+	const FSlateBrush* TrayImage() const;
+	/** The film's quality as the baths have gone so far (the drying print's tone). */
+	float TrayQuality() const;
 	void ToggleAlbum();
 	bool IsAlbumOpen() const { return Album.IsValid(); }
 	/** Developer mode: every film, in the camera or the pocket or at the studio, becomes prints now. */
@@ -157,6 +166,10 @@ private:
 	void Today(int32& Year, int32& Month, int32& Day) const;
 	void CloseAlbum();
 	void FinishDarkroom();
+	/** Esc or Tab in the darkroom before the print is on the line: the film goes back in the pocket undeveloped. */
+	void CancelDarkroom();
+	/** Lets the tray's picture go (the texture and the brush's hold on it). */
+	void FreeTray();
 	void LockHero(bool bLock);
 	/** The camera down at once, the view's angle given back (a screen of ours opens over it). */
 	void DropCamera();
@@ -186,6 +199,11 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<UTexture2D>> PagePrints;
 
+	/** The darkroom's frame in the tray, loaded once when the darkroom starts and freed when it ends. */
+	UPROPERTY()
+	TObjectPtr<UTexture2D> TrayPrint;
+	TSharedPtr<FSlateBrush> TrayBrush;
+
 	TPimplPtr<PhotoModel::FState> Model;
 	TPimplPtr<PhotoContest::FState> ContestModel;
 	/** The camera's body in his hands (SM_Prop_camera) while it is raised. */
@@ -205,5 +223,9 @@ private:
 	int32 Bath = -1;
 	float BathSeconds = 0.f;
 	float BathTimes[3] = { 0.f, 0.f, 0.f };
+	/** Seconds left of the print's beat on the drying line (Bath 3). */
+	float DryingLeft = 0.f;
+	/** The darkroom timer's click at the bath's ideal second has been heard (once a bath). */
+	bool bBathClicked = false;
 	bool bLocked = false;
 };

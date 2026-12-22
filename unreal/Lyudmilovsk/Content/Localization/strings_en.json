@@ -2575,5 +2575,7 @@
  "dev.tp.kite_poplar": "The poplar with the kite (Sun Square)",
  "ui.kite.rescue.tyoma": "Got it down! Tyoma's diamond. I'll take it to him at the club.",
  "transport.prompt.seat_up_read": "E — stand up   R — read",
- "ui.dev.wx.ph.meltout": "Spring melt (patches)"
+ "ui.dev.wx.ph.meltout": "Spring melt (patches)",
+ "ui.kite.home": "Wound in. The kite was up {0} min and climbed to {1} m.",
+ "ui.kite.home_short": "Wound in. The kite is back in my hand."
 }

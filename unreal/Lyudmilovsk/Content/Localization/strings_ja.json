@@ -2575,5 +2575,7 @@
  "dev.tp.kite_poplar": "凧のかかったポプラ（太陽広場）",
  "ui.kite.rescue.tyoma": "取れた！チョーマのひし形凧だ。クラブへ持っていこう。",
  "transport.prompt.seat_up_read": "E：立つ　R：読む",
- "ui.dev.wx.ph.meltout": "春の雪解け（まだら）"
+ "ui.dev.wx.ph.meltout": "春の雪解け（まだら）",
+ "ui.kite.home": "巻き取った。凧は{0}分空にいて、{1} mまで上がった。",
+ "ui.kite.home_short": "巻き取った。凧がまた手の中に。"
 }

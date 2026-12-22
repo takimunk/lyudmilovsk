@@ -39,6 +39,10 @@ album; sharp frames of the right subjects earn stamps, bird sightings and the vi
 - **The hero's darkroom.** E at `P-CLUB3/darkroom_bench`: the red lamp, three baths (developer 12 s, stop 4 s, fixer
   8 s), E takes the film out of each. Within 10 % of the time is a perfect bath; the worst bath sets the film's quality;
   under 0.25 the film is ruined. A pale film prints grey in the album. Free and immediate, one film at a time.
+  The film's sharpest frame comes up on the paper in the tray as the developer works (`PhotoModel::TrayDensity`: 1 at the
+  ideal time, darker past it), with a pour, a slosh between baths and the timer's click at each bath's mark; after the
+  fixer the print hangs on the line for a beat in plain light. Esc or Tab leaves with the film undeveloped. A film short
+  of its best brings one tip naming the bath (`PhotoModel::WorstBath`); a developed one sends `do photo_darkroom`.
 - **The album.** Four prints a page with a handwritten date and place, newest page first.
 - **Goals.** Collections filled by code (`"by": "code"` in tools/city/content/photo.json): `photo_birds` (39 species),
   `photo_sky` (the sunset of each of the 8 weather regimes, the aurora), `photo_life` (a fish, Maru, each festival, the

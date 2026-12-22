@@ -159,15 +159,35 @@
   "ja": "定着液",
   "ru": "Фиксаж"
  },
+ "ui.photo.dark.bath.3": {
+  "en": "Hung on the line to dry",
+  "ja": "ひもに吊るして乾かしている",
+  "ru": "Сушится на верёвке"
+ },
+ "ui.photo.dark.cancel": {
+  "en": "The film is still in your pocket: develop it another time.",
+  "ja": "フィルムはポケットに残した。また今度現像しよう。",
+  "ru": "Плёнка осталась в кармане: проявите её в другой раз."
+ },
  "ui.photo.dark.done": {
   "en": "The film is developed, the prints are dry: {0}. They are in the album (P).",
   "ja": "現像できた。乾いたプリントは{0}枚。アルバム（P）に入れた。",
   "ru": "Плёнка проявлена, отпечатки высохли: {0}. Они в альбоме (P)."
  },
- "ui.photo.dark.hint": {
-  "en": "E — take the film out",
-  "ja": "E：フィルムを引き上げる",
-  "ru": "E — вынуть плёнку"
+ "ui.photo.dark.hint.0": {
+  "en": "Watch the picture come up. E takes it out when it's ready   ·   Esc leaves",
+  "ja": "像が浮かんでくるのを見て、できたらEで引き上げる　Esc：やめる",
+  "ru": "Смотрите, как проступает снимок. E — вынуть, когда он готов   ·   Esc — выйти"
+ },
+ "ui.photo.dark.hint.1": {
+  "en": "A few seconds to stop the developing. E moves on",
+  "ja": "数秒で現像を止める。E：次へ",
+  "ru": "Несколько секунд, чтобы остановить проявку. E — дальше"
+ },
+ "ui.photo.dark.hint.2": {
+  "en": "The fixer makes it safe in the light. E takes it out",
+  "ja": "定着液で光に強くする。E：引き上げる",
+  "ru": "Фиксаж закрепит снимок на свету. E — вынуть"
  },
  "ui.photo.dark.nothing": {
   "en": "Nothing to develop: no exposed films.",
@@ -188,6 +208,36 @@
   "en": "{0} s   (needs {1})",
   "ja": "{0} 秒   （目安 {1}）",
   "ru": "{0} с   (нужно {1})"
+ },
+ "ui.photo.dark.tip.0.long": {
+  "en": "Too long in the developer: the picture went dark. Take it out as soon as it has come up.",
+  "ja": "現像液に長く入れすぎて、像が黒くなった。浮かんだらすぐ引き上げよう。",
+  "ru": "В проявителе передержали: снимок ушёл в черноту. Вынимайте, как только он проступит."
+ },
+ "ui.photo.dark.tip.0.short": {
+  "en": "Out of the developer too soon: the picture hadn't come up. Give it time.",
+  "ja": "現像液から早く出しすぎて、像が出きらなかった。もう少し待とう。",
+  "ru": "Из проявителя вынули рано: снимок не успел проступить. Дайте ему время."
+ },
+ "ui.photo.dark.tip.1.long": {
+  "en": "The stop bath is short: a few seconds and on.",
+  "ja": "停止液は短くていい。数秒で次へ。",
+  "ru": "Стоп-ванна держит недолго: несколько секунд, и дальше."
+ },
+ "ui.photo.dark.tip.1.short": {
+  "en": "The stop bath was skipped past: the developing went on. Leave it there a couple of seconds.",
+  "ja": "停止液をすぐ通りすぎて、現像が止まらなかった。数秒は入れておこう。",
+  "ru": "Стоп-ванну проскочили: проявка шла дальше. Подержите там пару секунд."
+ },
+ "ui.photo.dark.tip.2.long": {
+  "en": "Too long in the fixer: the prints bleached. The time it says is enough.",
+  "ja": "定着液に長すぎて、プリントが色あせた。目安の時間で十分。",
+  "ru": "В фиксаже передержали: отпечатки побледнели. Хватит и положенного."
+ },
+ "ui.photo.dark.tip.2.short": {
+  "en": "The fixer hadn't finished: the prints darkened in the light. Let it run its time.",
+  "ja": "定着が足りず、光でプリントが暗くなった。時間いっぱい入れておこう。",
+  "ru": "Фиксаж не успел: снимки потемнели на свету. Дайте ему досидеть."
  },
  "ui.photo.film_end": {
   "en": "The film is finished. R to rewind.",
