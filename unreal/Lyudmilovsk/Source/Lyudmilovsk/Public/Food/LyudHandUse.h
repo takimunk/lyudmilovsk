@@ -19,7 +19,9 @@ enum class ELyudMouthUse : uint8
 /**
  * One thing the hero holds in the right hand and takes to the mouth with the left mouse button: food (bites), a cigarette
  * (puffs), a cup (sips). The caller spawns the actor and fills this in; ULyudHandUse carries it, plays the hand and calls back.
- * Frames: the palm's frame is X along the fingers (wrist to knuckles), Z out of the palm, origin the palm's middle on the skin;
+ * Frames: the palm's frame is X along the fingers (wrist to knuckles), Z out of the palm, Y = Z x X (the right hand's thumb
+ * side in Unreal's frame), origin the palm's middle on the bone line, the skin 1.7 cm out (a thing set in it is lifted onto the
+ * skin: ULyudHandUse::SkinLift);
  * look frames are (forward, right, up) from the eyes, turned with the look's yaw (and PitchFollow of its pitch).
  */
 struct FLyudHandThing
