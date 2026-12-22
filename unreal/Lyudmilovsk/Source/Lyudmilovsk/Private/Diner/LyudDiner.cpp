@@ -29,6 +29,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "People/PeopleLife.h"
+#include "Photo/LyudPhoto.h"
 #include "People/TownTalk.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -481,7 +482,8 @@ void ALyudDinerDish::Tick(float DeltaTime)
 	// close by and looked at (a cone that widens a little as it comes nearer)
 	const bool bLooked = Dist < 175.f && FVector::DotProduct(Look, (At - Eye) / FMath::Max(Dist, 1.f)) > FMath::Lerp(0.95f, 0.88f, FMath::Clamp((175.f - Dist) / 120.f, 0.f, 1.f));
 	ShowPrompt(bLooked);
-	if (bLooked && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+	// (not the shutter's click with the film camera at the eye: one click took the picture and began the meal)
+	if (bLooked && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton) && !ULyudPhoto::IsUp(PC))
 	{
 		StartEating();
 	}
