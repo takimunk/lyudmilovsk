@@ -1131,7 +1131,7 @@ def _r4(B):
     ck.wall_newspaper(B, -7.65, 11.6, 0.0, 270.0, w=1.3, h=0.72, zc=2.17, seed=6, cells=("news_1", "notice_0", "paper_letter"))
     # nature corner: the aquarium under the world map, a stepped flower stand at the window end of the west wall
     kit.aquarium(B, -18.6 + 0.21, 13.1, 0.0, 90.0, w=0.9, seed=3)
-    sk.plant_stand(B, -18.6, 6.95, 0.0, 90.0, w=0.85, steps=3, seed=5)
+    sk.plant_stand(B, -17.95, 6.3, 0.0, 180.0, w=0.74, steps=3, seed=5)        # before the west window
     # the teacher's desk: flowers, the green lamp lit warm
     kit.vase(B, -13.08, 13.14, 0.91, 0.0, mat="CT_TileWhite", seed=6)
     kit.lamp_green(B, -13.82, 13.16, 0.91, 200.0)
