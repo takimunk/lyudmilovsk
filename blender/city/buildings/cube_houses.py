@@ -25,6 +25,7 @@ import furn_int3 as fu
 import interior_kit as kit
 import dress_kit as dk
 import _homekit as hk
+import _homes3kit as h3
 from _surrounds import add_surrounds
 
 INFO = {
@@ -36,7 +37,7 @@ INFO = {
 
 COUNT = 7
 VARIANTS = {"P-T1H1": {"COUNT": 5, "WHO": "a", "DEEP2": 4, "STORY": "berzins"},   # the plan's two plots: 40 m and 60 m
-            "P-T2H1": {"COUNT": 7, "WHO": "b", "DEEP": True}}   # fronts; one cube (c2) is open in each: "a" two flatmates,
+            "P-T2H1": {"COUNT": 7, "WHO": "b", "DEEP": True, "DEEP2": None, "STORY": "dubovik"}}   # fronts; one cube (c2) is open in each: "a" two flatmates,
 #                                                                 "b" the Dubovik family; on P-T1H1 the last cube (c5) too
 DEEP2 = None                 # index of a second open cube built as a deep home (its things renamed by _i)
 STORY = "dubovik"            # the deep home's household: "dubovik" (P-T2H1, c2) or "berzins" (P-T1H1, c5)
@@ -332,7 +333,7 @@ def _deck(B, P, th, Lp, Rp, Q, t1):
             if i == 0:
                 x, y, _ = W(0.8, DECK_HALF - 0.38, Z)
                 _bike(B, x, y, yw + 90.0, mat="CT_PlasterBlue", z=Z)
-        x, y, _ = W(2.4, -DECK_HALF + 0.4, Z)                    # a plant at the street rail
+        x, y, _ = W(2.4, -DECK_HALF + 0.58, Z)                   # a plant at the street rail (2026-12-22: its leaves were through it)
         kit.plant(B, x, y, Z, 0.0, kind=("fern", "ficus")[i % 2], pot="CT_PlasterBlue", h=0.9, seed=i + 7)
     # boards on the pillars' back faces (inland side), facing +v
     for i in range(n):
@@ -415,7 +416,7 @@ def _deck_touches(B, P, th):
         pl.box("CT_TileWhite", -0.11, 0.11, -0.025, -0.02, 1.58, 1.72, f="y")
         pl.done()
         if i % 2 == 0:
-            x, y, _ = fr((0.85, -1.78, 0.0))
+            x, y, _ = fr((1.15, -2.0, 0.0))                  # 2026-12-22: clear of the pillar
             kit.plant(B, x, y, Z, 0.0, kind=("ficus", "palm", "fern", "monstera")[(i // 2) % 4], pot="CT_PlasterRed", h=1.0,
                       seed=60 + i)
     # the bicycle rack at the east end, inland side: a steel hoop per bike, two bikes in it
@@ -801,6 +802,7 @@ def _open_house(B, fr, th, zb, who):
     _street_room(B, fr, th, who)
     _living(B, fr, th, zb, who)
     _tip(B, fr, th, zb, who)
+    _homes3_open(B, fr, th, zb, who)
 
 
 def _street_room(B, fr, th, who):
@@ -810,7 +812,7 @@ def _street_room(B, fr, th, who):
     _lift_door(B, fr, 0.0, v1, 0.0)
     h.thing("lift_g", "door", 0.0, v1 - 0.06, 1.1, 0.0, to="lift")
     # the light switch on the doorway wall, a slate and a clock on the back wall
-    p = h.piece(0.0, "hall_switch")
+    p = h.piece(0.0, "hall_switch", "wall")
     p.box("CT_ConcreteWhite", -0.89, -0.81, v0, v0 + 0.025, 1.2, 1.4)
     p.box("CT_Steel", -0.86, -0.84, v0 + 0.025, v0 + 0.035, 1.27, 1.33)
     p.done()
@@ -825,11 +827,11 @@ def _street_room(B, fr, th, who):
     h.kp(kit.hat_stand, -0.82, 1.05, 0.0, 0.0)
     h.thing("cu_hall_hooks", "board", -0.82, 1.05, 1.3, 0.0, topic="hooks")
     # the right wall: a bench with the boots under it, a mirror over it, a fern in the corner
-    h.kp(kit.bench, u1 - 0.22, 0.35, 0.0, 270.0, w=0.8, kind="park")
+    h.kp(kit.bench, u1 - 0.27, 0.4, 0.0, 270.0, w=0.75, kind="park")      # 2026-12-22: its back was in the wall
     h.thing("cu_hall_bench", "seat", u1 - 0.22, 0.35, 0.45, 270.0, height=0.45)
     h.kp(kit.mirror, u1, 0.35, 0.0, 270.0, zc=1.5, w=0.5, h=0.9)
     h.thing("cu_hall_mirror", "board", u1 - 0.03, 0.35, 1.5, 270.0, topic="mirror")
-    h.kp(kit.plant, 0.88, 1.12, 0.0, 0.0, kind="fern", pot="CT_PlasterBlue" if A else "CT_PlasterYellow", h=0.8, seed=3)
+    h.kp(h3.pot_plant, 0.9, 1.1, 0.0, 0.0, pot="CT_PlasterBlue" if A else "CT_PlasterYellow", kind="flower", seed=3)   # 2026-12-22: the fern was through the walls
     h.thing("cu_hall_plant", "board", 0.88, 1.12, 0.6, 0.0, topic="hall_plant")
     B.lamp(h.w(0.0, 0.45, 2.35), lumens=240, colour="#FFD9A8", kind="public", radius=3.6)
     h.spot("cu_hall", "stand", 0.0, 0.5, 0.0, 180.0)
@@ -926,7 +928,7 @@ def _living(B, fr, th, zb, who):
     h.thing("cu_liv_table", "play", 0.0, -1.05, F + 0.47, 90.0, what="dominoes")
     # --- the right nook: a palm, the light switch on the core's side
     h.kp(kit.plant, 1.05, 2.1, F, 0.0, kind="monstera", pot="CT_PlasterBlue" if A else "CT_PlasterGreen", h=1.2, seed=13)
-    p = h.piece(F, "living_switch")
+    p = h.piece(F, "living_switch", "wall")
     p.box("CT_ConcreteWhite", CORE_U, CORE_U + 0.025, 1.78, 1.86, 1.2, 1.4)
     p.box("CT_Steel", CORE_U + 0.025, CORE_U + 0.035, 1.8, 1.84, 1.27, 1.33)
     p.done()
@@ -947,7 +949,7 @@ def _tip(B, fr, th, zb, who):
     h.thing("lift_tip", "door", 0.0, CORE_V - 0.06, F + 1.1, 0.0, to="lift")
     h.kp(kit.wall_clock, 0.0, CORE_V, F, 0.0, zc=2.52, r=0.14, face="clock_2")
     h.thing("cu_tip_clock", "board", 0.0, CORE_V - 0.04, F + 2.52, 0.0, topic="clock")
-    p = h.piece(F, "tip_switch")
+    p = h.piece(F, "tip_switch", "wall")
     p.box("CT_ConcreteWhite", -0.64, -0.56, CORE_V - 0.025, CORE_V, 1.2, 1.4)       # on the core's face (the garden bench
     p.box("CT_Steel", -0.61, -0.59, CORE_V - 0.035, CORE_V - 0.025, 1.27, 1.33)     # fills the floor beside it)
     p.done()
@@ -1147,6 +1149,7 @@ def _deep_house(B, fr, th, zb):
     _deep_living(B, fr, th, zb)
     _deep_bedroom(B, fr, th, zb)
     _deep_nook(B, fr, th, zb)
+    _homes3_deep(B, fr, th, zb)
     _IN_DEEP = False
 
 
@@ -1174,7 +1177,7 @@ def _deep_street(B, fr, th):
     p.done()
     h.thing("stair_g", "door", 0.1, 1.0, 1.1, 0.0, to="stair_living")
     # the switch on the doorway wall, the clock over the stair's foot, the slate over the shoes
-    p = h.piece(0.0, "hall_switch")
+    p = h.piece(0.0, "hall_switch", "wall")
     p.box("CT_ConcreteWhite", -0.89, -0.81, v0, v0 + 0.025, 1.2, 1.4)
     p.box("CT_Steel", -0.86, -0.84, v0 + 0.025, v0 + 0.035, 1.27, 1.33)
     p.done()
@@ -1187,11 +1190,11 @@ def _deep_street(B, fr, th):
     h.thing("cu_hall_note", "board", u0 + 0.04, 0.35, 1.6, 90.0, topic="note")
     h.kp(kit.hat_stand, -0.9, 1.05, 0.0, 0.0)
     h.thing("cu_hall_hooks", "board", -0.9, 1.05, 1.3, 0.0, topic="hooks")
-    h.kp(kit.bench, u1 - 0.22, 0.42, 0.0, 270.0, w=0.5, kind="park")
+    h.kp(kit.bench, u1 - 0.27, 0.42, 0.0, 270.0, w=0.5, kind="park")      # 2026-12-22: its back was in the wall
     h.thing("cu_hall_bench", "seat", u1 - 0.22, 0.42, 0.45, 270.0, height=0.45)
     h.kp(kit.mirror, u1, 0.42, 0.0, 270.0, zc=1.5, w=0.45, h=0.8)
     h.thing("cu_hall_mirror", "board", u1 - 0.03, 0.42, 1.5, 270.0, topic="mirror")
-    h.kp(kit.plant, 0.92, 0.06, 0.0, 0.0, kind="fern", pot="CT_PlasterYellow", h=0.75, seed=3)
+    h.kp(h3.pot_plant, 0.92, 0.06, 0.0, 0.0, pot="CT_PlasterYellow", kind="geranium", seed=3)   # 2026-12-22: a pot by the door (the fern blocked it)
     h.thing("cu_hall_plant", "board", 0.92, 0.06, 0.6, 270.0, topic="hall_plant")
     p = h.piece(0.0, "under_stair")                  # Thibault's bucket and Mette's scooter under the high treads
     p.cyl("CT_SteelWhite", 0.55, 1.0, 0.0, 0.32, 0.16, 10, r1=0.18, top=False)
@@ -1351,9 +1354,10 @@ def _deep_living(B, fr, th, zb):
     else:
         p = h.piece(F, "rods")                              # rods leaning on the slope beside the flight
         for k, vv in enumerate((0.7, 0.95, 1.2)):
-            p.rod(kit.WOODL if k % 2 else "CT_Plaster", (-1.36, vv, 0.03), (-1.36 - 0.6, vv + 0.08, 1.85), 0.012, 4)
-            p.cyl("CT_Leather", -1.36 - 0.6 * 0.12, vv + 0.01, 0.2, 0.42, 0.02, 6)
-        p.done()
+            # 2026-12-22: lying along the timber slope (it leans out: wall at u = -(1.35 + z)), feet on the floor's edge
+            p.rod(kit.WOODL if k % 2 else "CT_Plaster", (-1.3, vv, 0.012), (-2.6, vv + 0.08, 1.26), 0.012, 4)
+            p.cyl("CT_Leather", -1.42, vv + 0.01, 0.1, 0.32, 0.02, 6)
+        p.done(footprint=(-1.42, -1.24, 0.65, 1.35))          # their feet on the floor; the rest lies on the slope
     h.lamp(0.0, -1.0, F + 1.8, 420, 6.0)
     h.lamp(0.1, 1.0, F + 1.8, 360, 5.5, "#FFE0B0")
     h.spot("cu_window", "view", 0.0, -1.6, F, 0.0)
@@ -1522,3 +1526,35 @@ def _deep_nook(B, fr, th, zb):
             p.rod(kit.WOODL, (uu, LOFT_V + 0.03, 0.0), (uu, LOFT_V + 0.03, 0.3), 0.03, 4)
     p.done()
     h.lamp(0.0, 1.7, F + 0.95, 160, 3.5, "#FFD0A0")
+
+
+# ================================================================================================ homes2 look pass (2026-12-22)
+# Small things that tell who lives in an open cube, in its own (u, v) frame: slippers in the street room, the kitchen in
+# use, a throw on the bed and slippers beside it, the children's teddy. Looks only: no thing, spot or lamp added or moved.
+def _homes3_open(B, fr, th, zb, who):
+    A = who == "a"
+    h = _House(B, fr, th, zb)
+    h.kp(h3.slippers, -0.5, 0.2, 0.0, 70.0, mat="CT_PlasterGreen" if A else "CT_PlasterPink")
+    h.kp(h3.kitchen_life, 1.48, 0.6, F1, 270.0, modules="cupboard,sink,stove", board=False,
+         towel_mat="CT_PlasterRed" if A else "CT_PlasterBlue", seed=7 if A else 8)
+    h.kp(h3.throw, 1.4, 0.55, F2 + 0.53, 0.0, w=1.04, d=0.42, mat="CT_PlasterBlue" if A else "CT_PlasterGreen",
+         stripe="CT_ShipCream")
+    h.kp(h3.slippers, 0.6, 0.75, F2, 90.0, mat="CT_Leather" if A else "CT_PlasterRed")
+
+
+def _homes3_deep(B, fr, th, zb):
+    h = _House(B, fr, th, zb)
+    berz = STORY == "berzins"
+    h.kp(h3.slippers, -0.5, 0.2, 0.0, 70.0, mat="CT_PlasterPink")
+    h.kp(h3.shoe_pair, -0.55, 0.62, 0.0, 85.0, mat="CT_Leather")
+    kx, ky = h.xy(1.33, 0.95)
+    h3.kitchen_life(B, kx, ky, zb + DF1, h.a + 270.0, "fridge,sink,stove,cupboard", board=False,
+                    towel_mat="CT_PlasterGreen" if berz else "CT_PlasterRed", seed=11 if berz else 12)
+    # the parents' low bed: a throw across its foot (under the right slope), slippers on the room side
+    h.kp(h3.throw, 1.35, 0.62, DF2 + 0.48, 0.0, w=1.4, d=0.4, mat="CT_ShipNavy" if berz else "CT_PlasterRed",
+         stripe="CT_PlasterYellow")
+    h.kp(h3.slippers, 0.35, 1.05, DF2, 270.0, mat="CT_Leather")
+    h.kp(h3.slippers, 0.35, 1.55, DF2, 250.0, mat="CT_PlasterPink")
+    # the child's bed: the teddy against the pillow, a ball on the floor
+    h.kp(h3.teddy, 1.45, -0.8, DF2 + 0.45, 180.0, mat="CT_PlasterYellow" if berz else "CT_Wood")
+    h.kp(h3.ball, 0.55, -1.55, DF2, 0.0, r=0.09)
