@@ -1424,8 +1424,8 @@ bool ALyudDiner::SitHero(int32 Index)
 	}
 	Hero->SitOn(Base, Local, S.SeatZ * 100.f, ExitLocal);
 	HeroSeat = Index;
-	// the view sits down too: to the table (or the counter), a little down
-	PC->SetControlRotation(FRotator(-14.f, W.Rotator().Yaw, 0.f));
+	// the view sits down too: to the table (or the counter), a little down, turning there as he sits (it snapped there)
+	SeatLook.Start(PC, FRotator(-14.f, W.Rotator().Yaw, 0.f));
 	StandPromptFor = 3.f;
 	UE_LOG(LogTemp, Display, TEXT("DINERTEST sit %d %s"), Index, *DescribeSeat(Index));
 	return true;
@@ -1472,6 +1472,18 @@ void ALyudDiner::TickSeats(float DeltaTime)
 		SeatLooked = -1;
 		StandPromptFor = 0.f;
 		return;
+	}
+	// the view on its way to the table (only while he still sits: up again, the look is his)
+	if (SeatLook.IsRunning())
+	{
+		if (HeroSeat >= 0 && Hero->IsSeated())
+		{
+			SeatLook.Tick(DeltaTime);
+		}
+		else
+		{
+			SeatLook.Stop();
+		}
 	}
 	if (HeroSeat >= 0 && !Hero->IsSeated())
 	{
