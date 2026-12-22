@@ -2898,6 +2898,24 @@ void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 
 	GamePanel->SetTitle(GameTitle);
 	GamePanel->SetKeys(LyudText::Get(LyudCityThingsImpl::Str(D->Keys.empty() ? std::string("city.game.title") : D->Keys)));
 	UpdateGamePanel(true);
+	// a duel at the table he sits at: the view settles down onto the board over half a second (the seat's own turn, still
+	// going as he has just sat, ends there instead of on the level look), the seat's yaw and look cone kept
+	if (bSeated && D->Type == LyudCity::EGameType::Duel && Hero && SeatedOn >= 0)
+	{
+		APlayerController* BoardPC = Cast<APlayerController>(Hero->GetController());
+		const FVector ToBoard = ThingLocation(Thing) - Hero->EyeLocation();
+		if (BoardPC && ToBoard.Size2D() > 10.0 && ToBoard.Size2D() < 250.0)
+		{
+			const double BoardPitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(ToBoard.Z, ToBoard.Size2D())), -38.0, -8.0);
+			if (SitViewT < 0.f)
+			{
+				SitViewPC = BoardPC;
+				SitViewFrom = BoardPC->GetControlRotation();
+				SitViewT = 0.f;
+			}
+			SitViewTo.Pitch = BoardPitch;
+		}
+	}
 	UE_LOG(LogLyudCity, Display, TEXT("CityThings: game %s on %s against %s (seed %llu, %d min)"),
 		D->Type == LyudCity::EGameType::Aim ? TEXT("aim") : D->Type == LyudCity::EGameType::Rally ? TEXT("rally") : TEXT("duel"),
 		*LyudCityThingsImpl::Str(Model->Things[(size_t)Thing].Id), R ? *LyudCityThingsImpl::Str(R->Id) : TEXT("nobody"),
