@@ -405,6 +405,9 @@ private:
 	float Embers = 1.f;
 	/** 0..1 the straw doll burning down once its time has come; 0 before. */
 	float EffigyBurn = 0.f;
+	/** The sky whose opened exposure the flames hold back from (LyudFireLight.h), looked up once. */
+	TWeakObjectPtr<class ALyudSky> Sky;
+	bool bSkyLooked = false;
 };
 
 /** Shooting stars (the Perseids): now and then a short bright streak high across the sky, seen from wherever the hero is. */

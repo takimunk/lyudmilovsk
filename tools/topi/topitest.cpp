@@ -359,6 +359,21 @@ int main(int Argc, char** Argv)
 		}
 		return 0;
 	}
+	if (Cmd == "grid" && Argc > 5)
+	{
+		// run.sh grid x0 y0 size step: rows of "x y z grass" over a square (tools/topi/marram_view.py reads them)
+		const double X0 = std::atof(Argv[2]), Y0 = std::atof(Argv[3]), Size = std::atof(Argv[4]), Step = std::atof(Argv[5]);
+		for (double Y = Y0; Y <= Y0 + Size + 1e-9; Y += Step)
+		{
+			for (double X = X0; X <= X0 + Size + 1e-9; X += Step)
+			{
+				FSample S;
+				M.Sample(X, Y, 0.0, S);
+				std::printf("%.2f %.2f %.3f %.3f\n", X, Y, S.Z, S.Grass);
+			}
+		}
+		return 0;
+	}
 	if (Cmd == "view" && Argc > 6)
 	{
 		// run.sh view out.ppm x y tx ty [sun azimuth, degrees from north toward east] [sun elevation] [eye height]
@@ -366,6 +381,6 @@ int main(int Argc, char** Argv)
 			Argc > 7 ? std::atof(Argv[7]) : 230.0, Argc > 8 ? std::atof(Argv[8]) : 28.0, Argc > 9 ? std::atof(Argv[9]) : 1.7);
 		return 0;
 	}
-	std::printf("usage: run.sh test|map|profile|section|view\n");
+	std::printf("usage: run.sh test|map|profile|section|grid|view\n");
 	return 1;
 }

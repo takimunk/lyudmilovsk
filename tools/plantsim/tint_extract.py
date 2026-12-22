@@ -10,6 +10,7 @@ def body(path, name):
     code = re.sub(r"\.(rgb|xy|yzx)\b", r".\1()", code)
     code = re.sub(r"\.r\b", ".x", code)
     code = re.sub(r"\.g\b", ".y", code)
+    code = re.sub(r"\.b\b", ".z", code)
     return code
 
 

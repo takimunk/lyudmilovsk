@@ -53,6 +53,10 @@ namespace
 		TEXT("Force the mean sea level's offset, cm (as SetLevelOffset, at once; below -9000: what the game set)."));
 	TAutoConsoleVariable<float> CVarSeaLookSeconds(TEXT("lyud.Sea.LookSeconds"), 120.f,
 		TEXT("How many seconds the sea's colour takes to follow the weather and the light (0 = at once)."));
+	TAutoConsoleVariable<int32> CVarUnderShafts(TEXT("lyud.Underwater.Shafts"), 0,
+		TEXT("Samples along each view ray for the sun's shafts under the water (0: none; graphics levels: Effects, 0 / 0 / 3 / 4)."), ECVF_Scalability);
+	TAutoConsoleVariable<float> CVarUnderCaustics(TEXT("lyud.Underwater.Caustics"), 1.f,
+		TEXT("How strongly the waves' caustics play over things under the water (0: none)."));
 	TAutoConsoleVariable<float> CVarTideSpeed(TEXT("lyud.TideSpeed"), 1.f,
 		TEXT("The tide's clock runs this many times faster than the sky's (1 = with it; 3600 = an hour a second)."));
 
@@ -132,6 +136,12 @@ namespace
 		FName SeaWave = TEXT("SeaWave");
 		FName SeaWaveOmega = TEXT("SeaWaveOmega");
 		FName SeaWavePhase = TEXT("SeaWavePhase");
+		// PP_LyudUnderwater (and the sea's underside: UnderWaterColor)
+		FName WaterColor = TEXT("WaterColor");
+		FName UnderWaterColor = TEXT("UnderWaterColor");
+		FName Tint = TEXT("Tint");
+		FName UnderK = TEXT("UnderK");
+		FName Open = TEXT("Open");
 	};
 	const FLyudSeaParamNames& LyudSeaNames()
 	{
@@ -363,6 +373,8 @@ void ALyudSea::EnsureMaterial()
 	if (UnderwaterMaterial && !UnderMID)
 	{
 		UnderMID = UMaterialInstanceDynamic::Create(UnderwaterMaterial, this);
+		// the water's own colour as the material has it (tools/sea/sea_hlsl.py UNDER_WATER_COLOR): the weather tints it
+		UnderMID->GetVectorParameterValue(FHashedMaterialParameterInfo(LyudSeaNames().WaterColor), UnderBaseColor);
 		Underwater->Settings.WeightedBlendables.Array.Reset();
 		Underwater->Settings.WeightedBlendables.Array.Add(FWeightedBlendable(1.f, UnderMID));
 	}
@@ -945,6 +957,40 @@ void ALyudSea::UpdateLook(float DeltaSeconds)
 	}
 }
 
+void ALyudSea::UpdateUnderLook(float LowSun, bool bOpen)
+{
+	// the water round a diver follows the same look as its colour from above (LookNow: overcast, storm, season,
+	// night), eased over the same minutes:
+	// - under cloud the light is the sky's alone: dimmer, greyer, and no sun to make caustics or shafts;
+	// - a storm stirs up silt: murkier (shorter sight), a paler grey-green;
+	// - the season: the summer's bloom turns the water a yellower green and cuts the sight a little; the winter's water
+	//   is clearest and bluest;
+	// - at night what light there is (the moon's) is a cold blue-grey; a low sun warms the light that comes down.
+	const float Overcast = FMath::Clamp(LookNow.R, 0.f, 1.f);
+	const float Storm = FMath::Clamp(LookNow.G, 0.f, 1.f);
+	const float Summer = FMath::Clamp(-LookNow.B, 0.f, 1.f);
+	const float Winter = FMath::Clamp(LookNow.B, 0.f, 1.f);
+	const float Night = FMath::Clamp(LookNow.A, 0.f, 1.f);
+	const FLinearColor Base(UnderBaseColor.R, UnderBaseColor.G, UnderBaseColor.B, 1.f);
+	FLinearColor C = Base;
+	C = FMath::Lerp(C, FLinearColor(0.17f, 0.27f, 0.17f, 1.f), 0.35f * Summer);
+	C = FMath::Lerp(C, FLinearColor(0.13f, 0.24f, 0.26f, 1.f), 0.3f * Winter);
+	const float Grey = (C.R + C.G + C.B) / 3.f;
+	C = FMath::Lerp(C, FLinearColor(Grey, Grey, Grey, 1.f), FMath::Min(0.35f * Overcast + 0.3f * Storm, 0.6f));
+	C *= (1.f - 0.25f * Overcast) * (1.f + 0.15f * Storm);
+	const float Warm = LowSun * (1.f - Overcast) * 0.7f;
+	C *= FMath::Lerp(FLinearColor::White, FLinearColor(1.25f, 1.f, 0.75f, 1.f), Warm);
+	C = FMath::Lerp(C, FLinearColor(0.10f, 0.18f, 0.30f, 1.f), 0.6f * Night);
+	C.A = 1.f;
+	UnderFog = C;
+	const float SunShare = bOpen ? FMath::Square(1.f - Overcast) * (1.f - 0.7f * Storm) * (1.f - Night) : 0.f;
+	const FLinearColor SunTint = FMath::Lerp(FLinearColor::White, FLinearColor(1.2f, 0.95f, 0.7f, 1.f), LowSun);
+	UnderSun = FLinearColor(SunTint.R, SunTint.G, SunTint.B, SunShare);
+	const float Turbid = 0.25f * Storm + 0.06f * Summer;
+	UnderK = FLinearColor(Turbid, (float)FMath::Clamp(CVarUnderShafts.GetValueOnGameThread(), 0, 8),
+		FMath::Max(CVarUnderCaustics.GetValueOnGameThread(), 0.f), 0.35f);
+}
+
 double ALyudSea::WaveClock() const
 {
 	return Field->Wrap(Clock);
@@ -1265,15 +1311,27 @@ void ALyudSea::Tick(float DeltaSeconds)
 			}
 			const float Alt = Sky.IsValid() ? Sky->SunAltitude() : 30.f;
 			Light = 0.03f + 0.97f * FMath::SmoothStep(-4.f, 12.f, Alt);
+			// under the sea bed (the flooded airlock and its shafts): lamps, not the sun, light it
+			const bool bOpen = Eye.Z > SeaLevel() - S.Depth - 60.f;
+			UpdateUnderLook(Sky.IsValid() ? Sky->LowSun() : 0.f, bOpen);
 			if (UnderMID)
 			{
 				UnderMID->SetScalarParameterValue(LyudSeaNames().Light, Light);
+				UnderMID->SetVectorParameterValue(LyudSeaNames().WaterColor, UnderFog);
+				UnderMID->SetVectorParameterValue(LyudSeaNames().Tint, UnderSun);
+				UnderMID->SetVectorParameterValue(LyudSeaNames().UnderK, UnderK);
+				UnderMID->SetScalarParameterValue(LyudSeaNames().Open, bOpen ? 1.f : 0.f);
 			}
 		}
 		if (SeaMID)
 		{
 			// the surface's underside (Snell's window, total reflection) is drawn while the camera is under
 			SeaMID->SetVectorParameterValue(LyudSeaNames().UnderLight, FLinearColor(Light, bCameraUnder ? 1.f : 0.f, 0.f, 0.f));
+			if (bCameraUnder)
+			{
+				// the deep water the underside mirrors outside Snell's window: the same water as the fog
+				SeaMID->SetVectorParameterValue(LyudSeaNames().UnderWaterColor, UnderFog);
+			}
 		}
 	}
 	if (SeaMID)

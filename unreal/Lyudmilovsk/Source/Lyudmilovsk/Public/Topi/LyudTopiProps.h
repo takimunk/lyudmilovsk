@@ -33,6 +33,14 @@ public:
 	/** What was placed (the lyud.Topi.Props command logs it). */
 	FString Report() const;
 
+	/**
+	 * Night 0..1 (more in the dive; ALyudTopi::UpdateLook, when it changes): the board «Урал», the towels and the stakes near the
+	 * water take a faint light of their own, the river's light given back by the pale sand round them (material parameter
+	 * NightFill of the props' masters, unreal/scripts/import_topi.py), so that they no longer stand as black cut-outs against
+	 * the river. Nothing by day; the plates at the town's edge never get it.
+	 */
+	void SetNightFill(float Night);
+
 protected:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
@@ -59,6 +67,9 @@ private:
 	void OnLanguageChanged(IConsoleVariable* Variable);
 	/** Gives every TP_Sign* slot of a part its own material instance (the picture is set by ApplySignLanguage). */
 	void MakeSignMaterials(UStaticMeshComponent* Part);
+	/** Every slot of a part near the water gets a material instance of its own (the sign's are reused) for SetNightFill; Share
+	 *  0..1 is how much of the river's light reaches it. */
+	void AddNightFill(UStaticMeshComponent* Part, float Share);
 
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> WarnMesh;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> UralMesh;
@@ -67,6 +78,11 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> TowelMeshes;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> PlacedParts;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> SignMIDs;
+
+	/** The instances SetNightFill writes, and each one's share of the light. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> FillMIDs;
+	TArray<float> FillShares;
+	float NightFillNow = 0.f;
 
 	/** The picture name of each of SignMIDs (T_Sign_<name>). */
 	TArray<FString> SignNames;
