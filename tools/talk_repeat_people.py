@@ -23,6 +23,7 @@ Bonds rise through the week (new -> seen -> known; none -> friendly -> friend), 
 
   python3 tools/talk_repeat_people.py            # the report (markdown) on stdout
   python3 tools/talk_repeat_people.py --seeds 40 # more runs averaged (default 20)
+  python3 tools/talk_repeat_people.py --ref 8646f3ad   # the numbers as a commit had them (this pass's before)
 """
 import argparse
 import json
@@ -30,6 +31,7 @@ import os
 import random
 import re
 import statistics
+import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTENT = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content")
@@ -43,12 +45,33 @@ NOW_KEYS = {"hours", "months", "weekday", "sun", "weather", "festival", "phase"}
 # conditions a meeting in this simulation can never satisfy are left as they are: such a set is not a candidate
 SKIP = {"weight", "say", "talk", "to", "on", "job2", "age2", "sex2", "doing2"}
 
+REF = None  # --ref: read the tables as a git commit has them (the numbers before a change)
+
+
+def open_text(path):
+    if REF is None:
+        return open(path, encoding="utf-8")
+    import io
+    rel = os.path.relpath(path, ROOT)
+    return io.StringIO(subprocess.run(["git", "-C", ROOT, "show", "%s:%s" % (REF, rel)], capture_output=True, text=True,
+                                      check=True).stdout)
+
+
+def list_dir(path):
+    if REF is None:
+        return sorted(os.listdir(path))
+    rel = os.path.relpath(path, ROOT)
+    out = subprocess.run(["git", "-C", ROOT, "ls-tree", "--name-only", "%s:%s" % (REF, rel)], capture_output=True,
+                         text=True, check=True).stdout
+    return sorted(out.split())
+
+
 # --- the barks book ----------------------------------------------------------------------------------------------------
 
 
 def read_book(path=BARKS):
     sets, cur = [], None
-    for raw in open(path, encoding="utf-8"):
+    for raw in open_text(path):
         line = raw.split("#", 1)[0].rstrip()
         if not line.strip():
             continue
@@ -144,7 +167,9 @@ def matches(s, who, now):
 
 
 def chance(s):
-    n = sum(1 for k in s["cond"] if k not in SKIP and k != "near") + (1 if "near" in s["cond"] else 0)
+    # TownBarks.cpp: every key but on and weight counts (to = hero too); at = outdoors / indoors alone does not
+    n = sum(1 for k, v in s["cond"].items() if k not in SKIP and not (k == "at" and set(v) <= {"outdoors", "indoors"}))
+    n += 1 if s["to"] else 0
     return s["weight"] * (1 + 0.5 * n)
 
 
@@ -305,7 +330,7 @@ def repeat_stats(said):
 
 def read_npc(path=NPC):
     out, cur = {}, None
-    for raw in open(path, encoding="utf-8"):
+    for raw in open_text(path):
         line = raw.strip()
         m = re.match(r"\[(.+)\]$", line)
         if m:
@@ -359,10 +384,10 @@ def run_npc(npc, seed):
 
 def staff_talk():
     """Every content file's topics (talk.json and the x_*.json that add to an act); a topic set counts once."""
-    files = [os.path.join(os.path.dirname(TALK), f) for f in sorted(os.listdir(os.path.dirname(TALK))) if f.endswith(".json")]
+    files = [os.path.join(os.path.dirname(TALK), f) for f in list_dir(os.path.dirname(TALK)) if f.endswith(".json")]
     sets, acts = {}, {}
     for f in files:
-        d = json.load(open(f, encoding="utf-8"))
+        d = json.load(open_text(f))
         sets.update({k: v for k, v in d.get("topic_sets", {}).items() if not k.startswith("_")})
         for act, topics in d.get("topics", {}).items():
             if not act.startswith("_") and isinstance(topics, list):
@@ -400,7 +425,7 @@ def staff_talk():
 
 def tea_lines():
     path = os.path.join(ROOT, "tools", "friends", "content.py")
-    keys = re.findall(r'T\("(friends\.tea\.[a-z]+\.(?:welcome|a\d|bye))"', open(path, encoding="utf-8").read())
+    keys = re.findall(r'T\("(friends\.tea\.[a-z]+\.(?:welcome|a\d|bye))"', open_text(path).read())
     hosts = {}
     for k in keys:
         hosts.setdefault(k.split(".")[2], []).append(k)
@@ -429,33 +454,34 @@ def families(sets):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", type=int, default=20)
+    ap.add_argument("--ref", help="read the tables as this git commit has them")
     a = ap.parse_args()
+    global REF
+    REF = a.ref
     sets = read_book()
     p = print
 
     p("## Barks the hero meets in a week (mean over %d runs)\n" % a.seeds)
     runs = [run_barks(sets, s) for s in range(a.seeds)]
-    p("| who / moment | lines heard | distinct | first repeat after (meetings) | (game hours) | generic share |")
-    p("| --- | ---: | ---: | ---: | ---: | ---: |")
-    allrep, allgen, alln = [], 0, 0
+    p("| who / moment | lines heard | distinct | repeated | first repeat at meeting (none = heard + 1) | (game hours) | generic share |")
+    p("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
+    allrep, allgen, alln, alldist = [], 0, 0, 0
     for name in runs[0]:
         heard = statistics.mean(len(r[name]["said"]) for r in runs)
         dist = statistics.mean(len(set(k for _, k in r[name]["said"])) for r in runs)
         reps = [repeat_stats(r[name]["said"]) for r in runs]
-        n = [x[0] for x in reps if x[0] is not None]
+        n = [x[0] if x[0] is not None else len(r[name]["said"]) + 1 for x, r in zip(reps, runs)]
         m = [x[1] for x in reps if x[1] is not None]
         gen = sum(r[name]["generic"] for r in runs) / max(1, sum(len(r[name]["said"]) for r in runs))
         allgen += sum(r[name]["generic"] for r in runs)
         alln += sum(len(r[name]["said"]) for r in runs)
-        rep_n = "%.1f" % statistics.mean(n) if n else "none"
-        rep_h = "%.0f" % (statistics.mean(m) / 60) if m else "-"
-        never = len(reps) - len(n)
-        if never:
-            rep_n += " (%d/%d runs none)" % (never, len(reps))
+        alldist += sum(len(set(k for _, k in r[name]["said"])) for r in runs)
         allrep += n
-        p("| %s | %.1f | %.1f | %s | %s | %.0f%% |" % (name, heard, dist, rep_n, rep_h, gen * 100))
-    p("\nAll barks: first repeat after %.1f meetings on average; %.0f%% of what is heard comes from generic sets.\n"
-      % (statistics.mean(allrep) if allrep else 0, 100 * allgen / max(1, alln)))
+        p("| %s | %.1f | %.1f | %.0f%% | %.1f | %s | %.0f%% |" % (name, heard, dist, 100 * (heard - dist) / max(1, heard),
+          statistics.mean(n), "%.0f" % (statistics.mean(m) / 60) if m else "-", gen * 100))
+    p("\nAll barks: %.0f%% of the lines heard in the week are repeats; the first repeat comes at meeting %.1f on average; "
+      "%.0f%% of what is heard comes from generic sets.\n" % (100 * (alln - alldist) / max(1, alln), statistics.mean(allrep),
+                                                              100 * allgen / max(1, alln)))
 
     p("### Sets and lines by moment, bond levels and conditions\n")
     p("| moment | sets | lines | generic lines | bond levels with no set of their own | conditions used |")
@@ -478,18 +504,18 @@ def main():
     p("## Named residents' plain talk (npc_dialogue.txt, quests left out; %d runs)\n" % a.seeds)
     npc = read_npc()
     nr = [run_npc(npc, s) for s in range(a.seeds)]
-    p("| resident | again | sun states | talks in the week | distinct | first repeat (talk no.) | (game hours) |")
+    p("| resident | again | sun states | talks in the week | distinct | first repeat at later talk (none = talks + 1) | (game hours) |")
     p("| --- | ---: | --- | ---: | ---: | ---: | ---: |")
     rep_all = []
     for who in nr[0]:
         r0 = nr[0][who]
         talks = statistics.mean(r[who]["talks"] for r in nr)
         dist = statistics.mean(r[who]["distinct"] for r in nr)
-        n = [r[who]["repeat_at"] for r in nr if r[who]["repeat_at"] is not None]
+        n = [r[who]["repeat_at"] if r[who]["repeat_at"] is not None else r[who]["talks"] + 1 for r in nr]
         m = [r[who]["repeat_min"] for r in nr if r[who]["repeat_min"] is not None]
         rep_all += n
         p("| %s | %d | %s | %.1f | %.1f | %s | %s |" % (who, r0["again"], ",".join(r0["sun"]) or "-", talks, dist,
-          "%.1f" % statistics.mean(n) if n else "none", "%.0f" % (statistics.mean(m) / 60) if m else "-"))
+          "%.1f" % statistics.mean(n), "%.0f" % (statistics.mean(m) / 60) if m else "-"))
     p("\nNamed residents: first repeat at talk %.1f on average; %d of %d have all four sun states.\n"
       % (statistics.mean(rep_all), sum(1 for w in nr[0] if len(nr[0][w]["sun"]) == 4), len(nr[0])))
 
