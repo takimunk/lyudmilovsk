@@ -529,10 +529,18 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 	];
 #endif
 
-	// comfort: the view's sway aboard the motor ship and its shake in the spacecraft cabin (motion sickness)
+	// comfort: the view's motion, its sway aboard the motor ship and its shake in the spacecraft cabin (motion sickness)
 	Box->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 4.f)
 	[
 		SNew(STextBlock).Text(LyudText::Get(TEXT("ui.settings.comfort"))).Font(LyudUI::Font(14)).ColorAndOpacity(LyudMenuStyle::Dim)
+	];
+	// the view's own motion on foot and everywhere else: steps, landings, rungs, the skates' sway (LyudMotion::CameraMotion)
+	Box->AddSlot().AutoHeight()
+	[
+		MakeCycler(LyudText::Get(TEXT("ui.settings.camera_motion")),
+			[] { return FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::CameraMotion) * 1000.f); },
+			[] { return LyudText::Get(FString::Printf(TEXT("ui.settings.camera_motion.%d"), FMath::Clamp(FMath::RoundToInt(LyudSettings::Tune(LyudSettings::ETune::CameraMotion) * 2.f), 0, 2))); },
+			[](int32 Dir) { LyudSettings::StepTune(LyudSettings::ETune::CameraMotion, Dir); })
 	];
 	Box->AddSlot().AutoHeight()
 	[

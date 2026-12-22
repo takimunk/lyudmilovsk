@@ -70,7 +70,9 @@ hides it. Prompts ("[E] ...") go through `ULyudInventoryUI::SetPrompt`, never on
 The game menu (Esc / F10) has a Settings page on the main and the pause menu: the language (Русский, English, 日本語; every menu
 screen is rebuilt at once), four sound volumes (master, surroundings, music, effects; `ULyudSoundscapeSubsystem::SetVolumes`,
 applied as the slider moves), the HUD, sun glare and (Mac) AirPods head steering on or off, and under Comfort and Gameplay a few
-stepped values: the sway aboard the motor ship (`lyud.Cruise.Sway`) and the cabin shake in spaceflight (`lyud.Flight.Shake`), the
+stepped values: camera motion, full / reduced / off (`lyud.Camera.Motion` 1 / 0.5 / 0: every bob, dip and sway of the view, the
+hero's steps, landings and rungs, the skates, the dinghy, the ship and the cabin with it; docs/audits/hero_camera_feel_1222.md),
+the sway aboard the motor ship (`lyud.Cruise.Sway`) and the cabin shake in spaceflight (`lyud.Flight.Shake`), the
 diary's speed (`lyud.Diary.Speed`), how long the bird's controls stay on screen (`lyud.Bird.HintSeconds`) and help at the dinghy's
 helm (`lyud.Sail.Easy`); the page scrolls above its Graphics and Back buttons. They are kept per machine, not per save, in
 GameUserSettings.ini (`[Lyudmilovsk.Settings]`, `LyudSettings` in `Private/UI/LyudSettings.cpp`): the language, the toggles and

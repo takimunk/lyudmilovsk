@@ -1,4 +1,5 @@
 #include "Cruise/LyudCruiseScenery.h"
+#include "LyudMotion.h"
 
 #include "Audio/LyudSoundscape.h"
 #include "Birds/BirdActor.h"
@@ -92,8 +93,10 @@ ULyudCruiseScenery* ULyudCruiseScenery::Get(const UObject* WorldContext)
 bool ULyudShipSwayCamera::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPOV)
 {
 	Super::ModifyCamera(DeltaTime, InOutPOV);
-	InOutPOV.Rotation.Roll += RollDeg;
-	InOutPOV.Rotation.Pitch += PitchDeg;
+	// lyud.Cruise.Sway's roll, under Settings > Comfort > Camera motion as well (off there is off everywhere)
+	const float ViewMotion = LyudMotion::CameraMotion();
+	InOutPOV.Rotation.Roll += RollDeg * ViewMotion;
+	InOutPOV.Rotation.Pitch += PitchDeg * ViewMotion;
 	return false;
 }
 

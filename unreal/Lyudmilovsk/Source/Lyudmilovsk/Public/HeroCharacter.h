@@ -269,4 +269,30 @@ private:
 	mutable int32 EyeBoneL = INDEX_NONE;
 	mutable int32 EyeBoneR = INDEX_NONE;
 	mutable bool bEyeSockets = false;
+
+	/** The view's own feel on foot, laid over the eyes in CalcCamera (docs/audits/hero_camera_feel_1222.md; lyud.Camera.*):
+	 *  the walk clip's head bob kept only in part (the eyes over the feet, split by a low pass into the slow movement and the
+	 *  step's bob), a stair's step or a kerb taken in a glide instead of a jump (FloorOffset), a landing's dip by the fall's
+	 *  speed and a small settle as a run stops (Dip), a ladder's rhythm per rung. All off (the bare eyes, as before) while
+	 *  seated, getting up, on a bicycle or on a ladder's blend; every amplitude scales with LyudMotion::CameraMotion. */
+	void FeelCamera(float DeltaTime, struct FMinimalViewInfo& OutResult);
+	/** The eyes over the feet in the body's frame (right, up), low-passed, and the low pass's own velocity. */
+	FVector2D FeelLow = FVector2D::ZeroVector;
+	FVector2D FeelLowVel = FVector2D::ZeroVector;
+	/** How much of the bob's split applies (0 standing still or not on foot, 1 walking). */
+	float FeelWeight = 0.f;
+	/** A step's height still to be glided (cm, view below/above the eyes) and its spring's velocity. */
+	float FloorOffset = 0.f;
+	float FloorOffsetVel = 0.f;
+	/** The landing's and the stop's dip (cm, down negative) and its spring's velocity. */
+	float FeelDip = 0.f;
+	float FeelDipVel = 0.f;
+	/** Last view's feet height, capsule half height, vertical speed, movement mode, eased ground speed, game time. */
+	double FeelFeetZ = 0.0;
+	float FeelHalfH = 0.f;
+	float FeelVelZ = 0.f;
+	uint8 FeelMode = 0;
+	float FeelRecentSpeed = 0.f;
+	bool bFeelSettleArmed = false;
+	double FeelTime = -1.0;
 };

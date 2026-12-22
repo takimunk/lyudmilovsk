@@ -2,6 +2,7 @@
 #include "LyudStr.h"
 #include "Sky/LyudSkyFind.h"
 #include "LyudMath.h"
+#include "LyudMotion.h"
 #include "LyudPrimitive.h"
 #include "LyudPlayer.h"
 #include "LyudJson.h"
@@ -458,9 +459,11 @@ bool ULyudFlightCamera::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPOV
 		return false;
 	}
 	InOutPOV.Location = FMath::Lerp(InOutPOV.Location, EyeAt, FMath::Clamp(EyeAlpha, 0.f, 1.f)) + Offset;
-	InOutPOV.Rotation.Pitch += Shake.Pitch;
-	InOutPOV.Rotation.Yaw += Shake.Yaw;
-	InOutPOV.Rotation.Roll += Shake.Roll;
+	// lyud.Flight.Shake's shake, under Settings > Comfort > Camera motion as well (off there is off everywhere)
+	const float ViewMotion = LyudMotion::CameraMotion();
+	InOutPOV.Rotation.Pitch += Shake.Pitch * ViewMotion;
+	InOutPOV.Rotation.Yaw += Shake.Yaw * ViewMotion;
+	InOutPOV.Rotation.Roll += Shake.Roll * ViewMotion;
 	InOutPOV.FOV += FovAdd;
 	return false;
 }
