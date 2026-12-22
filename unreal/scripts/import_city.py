@@ -42,10 +42,10 @@ FOLDER = "Outside/City/Buildings"
 # ALyudCityBuilding::LampKinds: 0 open hours, 1 dusk to dawn (stair, lobby, ...), 2 the night lamp of a closed room
 LAMP_KINDS = {"public": 0, "closed": 2}
 # slots that glow more by night (make_city_materials.night_glow): slot -> (DayEmissive, NightGain). The opal glass of
-# every lamp fixture (B.lamp, the street-door lamps' bowls): a pale glow by day (0.6), 3 x 1.6 = 4.8 at night (the
-# lane lamps' lenses are 8; indoors a bowl must not bloom into a white blot under the night's exposure); the neon
-# letters: a faint tube by day, 6 x 1.5 = 9 at night
-NIGHT_GLOW_SLOTS = {"CT_Opal": (0.6, 1.6), "CT_Neon": (1.0, 1.5)}
+# the OUTDOOR lamps (CT_OpalOut: the street-door lamps' bowls, the harbour lanterns): a pale glow by day (0.6),
+# 3 x 1.6 = 4.8 at night (the lane lamps' lenses are 8); the neon letters: a faint tube by day, 6 x 1.5 = 9 at night.
+# Indoor fixtures (CT_Opal: B.lamp, interior_kit) keep their plain glow of 3 all day: a lit room's lamp is as bright at noon.
+NIGHT_GLOW_SLOTS = {"CT_OpalOut": (0.6, 1.6), "CT_Neon": (1.0, 1.5)}
 
 # public rooms' open hours by building type (the rest: 8..21)
 HOURS = {"shell_market": (7, 19), "department_store": (9, 20), "saucer_pavilion": (8, 22), "workers_club": (10, 23),
@@ -274,7 +274,7 @@ def make_materials():
             AM._set(mi, "v", "Color", unreal.LinearColor(c[0], c[1], c[2], 1))
             AM._set(mi, "s", "Roughness", rough)
             AM._set(mi, "s", "Metallic", 0.0)
-            AM._set(mi, "s", "Emissive", {"CT_Neon": 6.0, "CT_Opal": 3.0}[slot])
+            AM._set(mi, "s", "Emissive", {"CT_Neon": 6.0, "CT_OpalOut": 3.0}[slot])
             AM._set(mi, "s", "DayEmissive", day)
             AM._set(mi, "s", "NightGain", gain)
         else:
@@ -282,7 +282,7 @@ def make_materials():
             AM._set(mi, "v", "Color", unreal.LinearColor(c[0], c[1], c[2], 1))
             AM._set(mi, "s", "Roughness", rough)
             AM._set(mi, "s", "Metallic", getattr(CM, "METALLIC", {}).get(slot, 0.3 if "Steel" in slot else 0.0))
-            AM._set(mi, "s", "Emissive", {"CT_Neon": 6.0, "CT_Opal": 3.0}.get(slot, 0.0))
+            AM._set(mi, "s", "Emissive", {"CT_Neon": 6.0, "CT_Opal": 3.0, "CT_OpalOut": 3.0}.get(slot, 0.0))
         mel.update_material_instance(mi)
         eal.save_loaded_asset(mi, False)
         out[slot] = mi

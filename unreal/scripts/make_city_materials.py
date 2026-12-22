@@ -24,7 +24,7 @@
                far lamps past FadeFrom..FadeTo cm from the camera): additive, unlit, Color x Intensity x a soft
                ellipse; no light component.
 
-  M_City_NightGlow the street-door lamps' opal bowls (CT_Opal) and neon (CT_Neon) of the Blender buildings
+  M_City_NightGlow the street-door lamps' and harbour lanterns' opal bowls (CT_OpalOut) and neon (CT_Neon) of the Blender buildings
                (import_city.py): M_Academ_Flat's inputs (Color, Roughness, Metallic, Emissive) but the emission is
                DayEmissive by day and Emissive x NightGain once the sun is down, after SkyAtmosphereLightDirection(0)
                (global, no parameter set per frame).
