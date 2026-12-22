@@ -1,4 +1,5 @@
 #include "Plants/ProceduralForest.h"
+#include "Plants/LyudPlantInstances.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -165,7 +166,7 @@ int32 AProceduralForest::GroupFor(FName Species, uint32 BakeSeed, float Age)
 	const UWorld* World = GetWorld();
 	G.FirstLod = World && World->IsGameWorld() ? FMath::Clamp(CVarForestBakeFirstLod.GetValueOnGameThread(), 0, 2) : 0;
 	G.bInteractive = Interactive(Species);
-	UInstancedStaticMeshComponent* NewComp = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
+	UInstancedStaticMeshComponent* NewComp = NewObject<ULyudTreeInstances>(this, NAME_None, RF_Transient);
 	G.Comp = NewComp;
 	G.Comp->SetMobility(EComponentMobility::Movable);
 	G.Comp->SetupAttachment(RootComponent);
