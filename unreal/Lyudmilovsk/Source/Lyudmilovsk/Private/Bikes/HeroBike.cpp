@@ -1,5 +1,6 @@
 #include "Bikes/HeroBike.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "NpcDialogue.h"
 #include "Bikes/LyudBikeSubsystem.h"
 #include "CollisionQueryParams.h"
@@ -17,6 +18,7 @@
 #include "HeroReachComponent.h"
 #include "LyudInventory.h"
 #include "LyudMath.h"
+#include "LyudMotion.h"
 #include "LyudText.h"
 #include "Photo/LyudPhoto.h"
 #include "Railway/LyudTrain.h"
@@ -702,6 +704,16 @@ void UHeroBikeComponent::Ride(float DeltaSeconds)
 	}
 	if (bBlocked)
 	{
+		// stopped dead from a ride: the front wheel knocks and the rider is thrown forward a little (it stopped in silence)
+		if (Speed > 150.f)
+		{
+			Jolt = FMath::Clamp(Speed / 750.f, 0.25f, 1.f);
+			JoltAge = 0.f;
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Scape->PlayEffect(TEXT("sail_bump_wood"), Ground + R0.RotateVector(FVector(G.AxleF.X, 0.f, 30.f)), 0.35f + 0.5f * Jolt);
+			}
+		}
 		Speed = 0.f;
 		Next = Ground;
 	}
@@ -891,6 +903,13 @@ FVector UHeroBikeComponent::SmoothEye(const FVector& Eye, float DeltaSeconds)
 	{
 		// leaning over the bars the eyes come forward of the collar a little (the camera would see the overshirt's inside)
 		Want += Bike->GetActorForwardVector() * 7.f * (Act == ELyudBikeAct::Ride ? 1.f : (Act == ELyudBikeAct::Dismount ? 1.f - Phase : Phase));
+		// a knock into a wall: forward and down over the bars within a few hundredths, then back over half a second
+		if (JoltAge < 1.f)
+		{
+			JoltAge += DeltaSeconds;
+			const float Kick = Jolt * FMath::Min(1.f, JoltAge / 0.06f) * FMath::Exp(-7.f * JoltAge) * LyudMotion::CameraMotion();
+			Want += (Bike->GetActorForwardVector() * 6.f - FVector::UpVector * 3.f) * Kick;
+		}
 	}
 	if (!bEyeValid || !bGlide)
 	{

@@ -122,6 +122,10 @@ private:
 	/** Seconds the riding keys are still shown for after getting on (then only "get off", while slow). */
 	float RideHint = 0.f;
 	// the eye
+	/** Ridden into a wall, a kerb or the sea's edge: how hard (0..1) and how long ago (s): the view is thrown forward and
+	 *  eases back (LyudMotion::CameraMotion). */
+	float Jolt = 0.f;
+	float JoltAge = 10.f;
 	FVector LastEye = FVector::ZeroVector;
 	float EyeEase = 0.f;
 	bool bEyeValid = false;
