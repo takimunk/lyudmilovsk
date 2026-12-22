@@ -2396,6 +2396,12 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 			Stamp(TEXT("snowball_fight"));
 		}
 		Event(TEXT("snowball_fight"));
+		// the children still in it close the fight where they stand: a clap for him if he gave as good as he got, else a
+		// wave (the fight used to stop with nobody so much as looking up)
+		for (const LyudWinterPlay::FFight::FKid& Kid : F.Kids)
+		{
+			People->ReactManner(Kid.Id, F.HeroHits >= F.KidHits ? TEXT("clap") : TEXT("wave"), 2.f);
+		}
 		F.End();
 		return;
 	}
