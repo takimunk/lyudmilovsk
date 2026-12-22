@@ -32,6 +32,8 @@
  "line.yard.goal.m": "ゴール！",
  "line.yard.hero_join.f": "いっしょにやろう！早く隠れて！",
  "line.yard.hero_join.m": "いっしょにやろう！早く隠れて！",
+ "line.yard.hero_left.f": "ねえ、どこ行くの？まだ終わってないよ！",
+ "line.yard.hero_left.m": "ねえ、どこ行くの？まだ終わってないよ！",
  "line.yard.miss.hopscotch.f": "あっ、線ふんだ！",
  "line.yard.miss.hopscotch.m": "あっ、線ふんだ！",
  "line.yard.miss.rope.f": "引っかかった！回す番だ。",
