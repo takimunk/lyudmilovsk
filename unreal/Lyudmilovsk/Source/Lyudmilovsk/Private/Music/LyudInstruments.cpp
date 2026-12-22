@@ -122,6 +122,9 @@ void ULyudInstruments::OnWorldBeginPlay(UWorld& InWorld)
 		Saves->RegisterSaveObject(TEXT("Instruments"), this);
 		LoadHandle = Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
 		{
+			// loaded over the keyboard (the pause menu's load): the loaded game starts with the instrument put away and the
+			// view where the save has it (not eased back to the pitch before playing, which belongs to the other game)
+			PutAwayNow();
 			if (Save && !Save->Records.Contains(TEXT("Instruments")))
 			{
 				// a save from before the instruments: only the tunes everybody knows
@@ -216,8 +219,15 @@ int32 ULyudInstruments::FindTune(const FString& Id) const
 	return Book->Tunes.IndexOfByPredicate([&Want](const LyudTunes::FTune& T) { return T.Id == Want; });
 }
 
+void ULyudInstruments::PutAwayNow()
+{
+	Close();
+	LookT = 1.f;
+}
+
 void ULyudInstruments::StartOver()
 {
+	PutAwayNow();
 	Learned.Reset();
 	Played.Reset();
 	AfterLoad();
@@ -349,6 +359,11 @@ bool ULyudInstruments::Open(bool bGuitar)
 			Delay += LyudInstrImpl::Rate / 40;
 		}
 	}
+	else
+	{
+		// the piano's fallboard lifted off the keys (the act's own chord has no sound yet: it opened in silence)
+		FallboardKnock(0.2f);
+	}
 	UE_LOG(LogLyudInstr, Display, TEXT("Instruments: %s open%s, %d tunes known"), bGuitar ? TEXT("guitar") : TEXT("piano"),
 		bByFire ? TEXT(" by a bonfire") : TEXT(""), Learned.Num());
 	return true;
@@ -373,6 +388,21 @@ void ULyudInstruments::Close()
 		Synth->NoteOff(Off.Value);
 	}
 	NoteOffs.Reset();
+	if (bGuitarNow)
+	{
+		// put down, the strings brush his sleeve again: fainter than taking it up, ringing out on their own
+		int32 Delay = LyudInstrImpl::Rate / 8;
+		for (const int32 OpenString : { 50, 45, 40 })
+		{
+			Synth->NoteOn(OpenString, 0.08f, Delay);
+			Delay += LyudInstrImpl::Rate / 35;
+		}
+	}
+	else
+	{
+		// the fallboard let down over the keys
+		FallboardKnock(0.16f);
+	}
 	if (UWorld* World = GetWorld())
 	{
 		if (UGameViewportClient* Viewport = World->GetGameViewport())
@@ -389,6 +419,17 @@ void ULyudInstruments::Close()
 	Lock(false);
 	EaseLook(PitchBefore);
 	UE_LOG(LogLyudInstr, Display, TEXT("Instruments: closed"));
+}
+
+void ULyudInstruments::FallboardKnock(float Volume)
+{
+	ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+	if (Scape && Pawn)
+	{
+		// a soft knock of wood a little before him and below the eyes, where the keys are
+		Scape->PlayEffect(TEXT("sail_bump_wood"), Pawn->GetPawnViewLocation() + Pawn->GetActorForwardVector() * 40.f - FVector(0.f, 0.f, 45.f), Volume);
+	}
 }
 
 void ULyudInstruments::Lock(bool bLock)
@@ -1144,6 +1185,7 @@ void ULyudInstruments::Applause(int32 Stars)
 	const FVector At = Pawn->GetActorLocation();
 	int32 Clappers = 0;
 	int32 First = INDEX_NONE;
+	FVector ClapSum = FVector::ZeroVector;
 	const int32 N = Life->NumPeople();
 	for (int32 Id = 0; Id < N; ++Id)
 	{
@@ -1160,6 +1202,7 @@ void ULyudInstruments::Applause(int32 Stars)
 		if (FMath::FRand() < 0.35f * Stars + 0.3f * Life->GetTrait(Id, TEXT("warmth")) && Life->ReactManner(Id, TEXT("clap"), 1.5f + Stars))
 		{
 			++Clappers;
+			ClapSum += Where;
 			if (First == INDEX_NONE)
 			{
 				First = Id;
@@ -1169,6 +1212,14 @@ void ULyudInstruments::Applause(int32 Stars)
 	if (First != INDEX_NONE)
 	{
 		Life->OnPersonEvent.Broadcast(First, TEXT("hero_played"), -1);
+	}
+	if (Clappers > 0)
+	{
+		// the clapping is heard from where the clappers stand, louder the more of them (their hands moved in silence)
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Scape->PlayEffect(TEXT("sail_prize_claps"), ClapSum / float(Clappers) + FVector(0.f, 0.f, 120.f), FMath::Min(0.25f + 0.1f * float(Clappers), 0.75f));
+		}
 	}
 	UE_LOG(LogLyudInstr, Display, TEXT("Instruments: %d people clap"), Clappers);
 }

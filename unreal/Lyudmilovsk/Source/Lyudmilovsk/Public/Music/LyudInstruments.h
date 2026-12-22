@@ -126,6 +126,8 @@ private:
 	bool bGuitarNow = false;
 	bool bLocked = false;
 	void Lock(bool bLock);
+	/** The piano's fallboard lifted or let down: a soft knock of wood where the keys are. */
+	void FallboardKnock(float Volume);
 	int32 Base = 60;
 	/** The volume the voice was last set to (the menu's master slider); -1 = not set yet. */
 	float VoiceLevel = -1.f;
@@ -192,4 +194,6 @@ private:
 	FDelegateHandle SaveHandle;
 	void StartOver();
 	void AfterLoad();
+	/** Closed with no ease of the view back (a loaded or new game has its own view). */
+	void PutAwayNow();
 };
