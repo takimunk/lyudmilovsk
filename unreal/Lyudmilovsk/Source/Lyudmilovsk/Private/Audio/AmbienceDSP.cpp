@@ -185,15 +185,28 @@ namespace LyudAudio
 		Breaks.resize(6);
 		Strikes.resize(4);
 		Crick.resize(10);
+		CrickSeed = Seed;
+		bCrickDrawn = false;
+		SeedCrickets(Seed);
+		LapF.Set(800.f, 1.4f, Rate);
+	}
+
+	void FAmbience::SeedCrickets(uint32_t Seed)
+	{
+		FRng C(Seed * 2246822519u + 0x5EED0C41u);
 		for (size_t I = 0; I < Crick.size(); I++)
 		{
-			FCricket& C = Crick[I];
-			C.Pan = R.White() * 0.9f;
-			PanGains(C.Pan, 1.f, C.GainL, C.GainR);
-			C.Freq = 4300.f + 700.f * R.Uniform();
-			C.Clock = R.Uniform();
-			C.RateJit = 0.9f + 0.2f * R.Uniform();
-			C.Gain = 0.25f + 0.75f * R.Uniform() * R.Uniform();
+			FCricket& K = Crick[I];
+			// pairs: the odd one answers the even one from the other side, about as loud
+			const bool bOdd = (I & 1) != 0;
+			const float Side = bOdd ? -Crick[I - 1].Pan / std::max(std::fabs(Crick[I - 1].Pan), 1e-3f) : (C.Uniform() < 0.5f ? -1.f : 1.f);
+			K.Pan = Side * (0.15f + 0.75f * C.Uniform());
+			PanGains(K.Pan, 1.f, K.GainL, K.GainR);
+			K.Freq = 4300.f + 700.f * C.Uniform();
+			K.Clock = C.Uniform();
+			K.RateJit = 0.9f + 0.2f * C.Uniform();
+			K.Gain = bOdd ? Crick[I - 1].Gain * (0.75f + 0.5f * C.Uniform()) : 0.25f + 0.75f * C.Uniform() * C.Uniform();
+			K.Phase = 0.f;
 		}
 	}
 
@@ -282,6 +295,7 @@ namespace LyudAudio
 	{
 		const float BlockRate = Rate / Block;
 		float H = SSurfH.Y, D = SSurfD.Y, Pan = SSurfPan.Y, Near = 1.f, Roar = 0.f, Single = 1.f;
+		const float Lap = Clamp(P.OverWater, 0.f, 1.f);
 		for (int I = 0; I < Num; I++)
 		{
 			if ((I & (Block - 1)) == 0)
@@ -318,11 +332,19 @@ namespace LyudAudio
 						}
 					}
 				}
-				// close to calm water: little slaps on the stones and sand
+				// close to calm water: little slaps on the stones and sand, each a little different
 				if (H < 0.3f && D < 60.f && R.Uniform() < (1.8f * Block / Rate) * (1.f - H / 0.3f))
 				{
 					SlapEnv = (0.4f + 0.6f * R.Uniform()) * (1.f - D / 60.f);
 					SlapPan = Pan + 0.4f * R.White();
+					SlapF.Set(700.f + 450.f * R.Uniform(), 1.2f, Rate);
+				}
+				// water under the listener (a pier, a boat): the swell slops round the piles or the hull, more in a sea
+				if (Lap > 0.f && R.Uniform() < (2.f * Block / Rate) * Lap * std::min(0.35f + H, 1.5f))
+				{
+					LapEnv = (0.35f + 0.65f * R.Uniform()) * std::min(0.45f + 0.5f * H, 1.1f);
+					LapPan = 0.85f * R.White();
+					LapF.Set(380.f + 800.f * R.Uniform() * R.Uniform(), 1.3f, Rate);
 				}
 				const float Cutoff = 12000.f / (1.f + D / 40.f) + 250.f;
 				for (FBreak& B : Breaks)
@@ -380,8 +402,16 @@ namespace LyudAudio
 			const float Dec = R.White() * 0.3f;
 			PanTo(Side * (1.f + Dec), Pan - 0.3f, 0.5f, OutL, OutR);
 			PanTo(Side * (1.f - Dec), Pan + 0.3f, 0.5f, OutL, OutR);
-			L[I] += Near * OutL * P.Gain[Surf];
-			R2[I] += Near * OutR * P.Gain[Surf];
+			float LapL = 0.f, LapR = 0.f;
+			if (LapEnv > 1e-4f)
+			{
+				// right under the feet: not rolled off with the surf's distance
+				LapF.Process(R.White());
+				PanTo(1.1f * LapEnv * LapF.Band, LapPan, 0.8f, LapL, LapR);
+				LapEnv *= 0.9998f;
+			}
+			L[I] += (Near * OutL + LapL) * P.Gain[Surf];
+			R2[I] += (Near * OutR + LapR) * P.Gain[Surf];
 		}
 	}
 
@@ -464,6 +494,13 @@ namespace LyudAudio
 			if ((I & (Block - 1)) == 0)
 			{
 				Act = SCrick.Step(Target);
+				// a new night: other crickets, drawn while none is singing (never mid-chirp)
+				if (Act < 1e-3f && (!bCrickDrawn || P.Night != CrickNight))
+				{
+					SeedCrickets(CrickSeed ^ (uint32_t(P.Night) * 0x9E3779B1u));
+					CrickNight = P.Night;
+					bCrickDrawn = true;
+				}
 			}
 			if (Act < 1e-3f)
 			{
