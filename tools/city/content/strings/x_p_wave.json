@@ -283,32 +283,32 @@
  "city.wave.feed.prompt": {
   "ru": "E — прочитать совет про кормушки",
   "en": "E — read the feeder advice",
-  "ja": "E：餌台のアドバイスを読む"
+  "ja": "E：えさ台のアドバイスを読む"
  },
  "city.wave.feed.w1": {
   "ru": "Зимой кормушку вешают на высоте человеческого роста, подальше от кошек. На столе карточка: «Сало несолёное, подсолнух, пшено. Хлеб не давать: птицам от него плохо».",
   "en": "In winter the feeder hangs at human height, away from cats. A card on the table: \"Unsalted lard, sunflower seed, millet. No bread: it makes birds ill.\"",
-  "ja": "冬の餌台は、猫の届かない、人の背の高さに掛けます。テーブルのカードには「塩のない脂身、ヒマワリの種、きび。パンはだめ、鳥の体に悪い」とある。"
+  "ja": "冬のえさ台は、猫の届かない、人の背の高さに掛けます。テーブルのカードには「塩のない脂身、ヒマワリの種、きび。パンはだめ、鳥の体に悪い」とある。"
  },
  "city.wave.feed.w2": {
   "ru": "Карточка у кормушек: «Начали кормить с первым снегом — кормите до оттепели и не бросайте посреди зимы. Птицы привыкают».",
   "en": "A card by the feeders: \"If you began with the first snow, keep feeding until the thaw and don't stop midwinter. The birds get used to it.\"",
-  "ja": "餌台のそばのカード。「初雪から始めたなら雪どけまで続けて、真冬に途中でやめないで。鳥は慣れてしまうから」"
+  "ja": "えさ台のそばのカード。「初雪から始めたなら雪どけまで続けて、真冬に途中でやめないで。鳥は慣れてしまうから」"
  },
  "city.wave.feed.s1": {
   "ru": "Весной кормушки надо мыть щёткой и кипятком. На столе таз и щётка на цепочке: «Мыть после каждой стаи». С апреля сало убирают: птицам нужны личинки, а не жир.",
   "en": "In spring feeders must be scrubbed with a brush and boiling water. A basin and a brush on a chain: \"Wash after every flock.\" From April the lard goes away: birds need grubs, not fat.",
-  "ja": "春は餌台をブラシと熱湯で洗います。テーブルには洗い桶と鎖につないだブラシ。「群れが来るたびに洗うこと」。四月からは脂身をやめます。鳥に必要なのは脂ではなく幼虫です。"
+  "ja": "春はえさ台をブラシと熱湯で洗います。テーブルには洗い桶と鎖につないだブラシ。「群れが来るたびに洗うこと」。四月からは脂身をやめます。鳥に必要なのは脂ではなく幼虫です。"
  },
  "city.wave.feed.s2": {
   "ru": "Карточка: «С апреля меньше корма, больше воды. Пусть учатся добывать сами. Скворечники вешают до середины марта».",
   "en": "A card: \"From April less food, more water. Let them learn to find their own. Nest boxes go up before mid-March.\"",
-  "ja": "カード。「四月からは餌を減らして水を多く。自分で探すことを覚えさせて。巣箱は三月なかばまでに掛けます」"
+  "ja": "カード。「四月からはえさを減らして水を多く。自分で探すことを覚えさせて。巣箱は三月なかばまでに掛けます」"
  },
  "city.wave.feed.u1": {
   "ru": "Летом кормушки почти пустые: кругом полно корма. Зато на столе стопка поилок: блюдце с водой и камешками, чтобы пчёлы не тонули.",
   "en": "In summer the feeders stand almost empty: there is food everywhere. But on the table lies a stack of drinkers: a saucer of water with pebbles so bees don't drown.",
-  "ja": "夏の餌台はほとんど空です。あたりに餌がたくさんあるから。そのかわりテーブルには水飲みが山積み。ミツバチがおぼれないよう小石を入れた水の皿です。"
+  "ja": "夏のえさ台はほとんど空です。あたりにえさがたくさんあるから。そのかわりテーブルには水飲みが山積み。ミツバチがおぼれないよう小石を入れた水の皿です。"
  },
  "city.wave.feed.u2": {
   "ru": "Карточка: «Летом вода. Блюдце в тень, воду менять каждое утро. Зерно — только для птенцов, которых выкормили не мы».",
@@ -318,17 +318,17 @@
  "city.wave.feed.a1": {
   "ru": "Осенью кормушки вывешивают в конце октября, когда птицы начинают заглядывать. Табличка: «Сначала пустую, пусть привыкнут. Корм через неделю».",
   "en": "In autumn feeders go up at the end of October, when the birds start to look in. A sign: \"Empty at first, let them get used to it. Food a week later.\"",
-  "ja": "秋の餌台は十月の終わり、鳥がのぞきに来はじめるころに掛けます。札には「最初は空のまま、慣れさせて。餌は一週間後から」とある。"
+  "ja": "秋のえさ台は十月の終わり、鳥がのぞきに来はじめるころに掛けます。札には「最初は空のまま、慣れさせて。えさは一週間後から」とある。"
  },
  "city.wave.feed.a2": {
   "ru": "На столе пакеты с кормом: пшено, подсолнух, арахис в скорлупе, сало. Записка: «Берите понемногу, а то вся стая потом на вас».",
   "en": "On the table, packs of feed: millet, sunflower seed, peanuts in the shell, lard. A note: \"Take a little at a time, or the whole flock will be after you.\"",
-  "ja": "テーブルには餌の袋。きび、ヒマワリの種、殻つきのピーナッツ、脂身。メモ。「少しずつ買ってください。でないと群れ全部があなたについてきます」"
+  "ja": "テーブルにはえさの袋。きび、ヒマワリの種、殻つきのピーナッツ、脂身。メモ。「少しずつ買ってください。でないと群れ全部があなたについてきます」"
  },
  "city.wave.feeders.prompt": {
   "ru": "E — присмотреться к кормушкам",
   "en": "E — look at the feeders",
-  "ja": "E：餌台をよく見る"
+  "ja": "E：えさ台をよく見る"
  },
  "city.wave.feeders.1": {
   "ru": "Домик на столбе, для синиц и воробьёв. Крыша красная, чтобы было видно с неба. На ценнике: «Ставить подальше от окон, а то птицы бьются».",
@@ -348,7 +348,7 @@
  "city.wave.feeders.4": {
   "ru": "Самодельная кормушка из молочного пакета: образец, не продаётся. Рядом приколот чертёж и подпись: «Сделай сам. Будет как у всех, но своя».",
   "en": "A homemade feeder from a milk carton: a sample, not for sale. A drawing is pinned beside it: \"Make your own. It will be like everyone's, but yours.\"",
-  "ja": "牛乳パックで作った手作りの餌台。見本で、売り物ではありません。図面が留めてあり、「自分で作ろう。みんなと同じで、でも自分のもの」"
+  "ja": "牛乳パックで作った手作りのえさ台。見本で、売り物ではありません。図面が留めてあり、「自分で作ろう。みんなと同じで、でも自分のもの」"
  },
  "city.wave.nails.prompt": {
   "ru": "E — взвесить гвозди",
