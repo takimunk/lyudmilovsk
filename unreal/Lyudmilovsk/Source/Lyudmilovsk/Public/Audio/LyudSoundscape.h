@@ -12,7 +12,7 @@ class USoundConcurrency;
 class UReverbEffect;
 class ULyudAmbienceSynth;
 class ALyudSea;
-namespace LyudAudio { struct FAmbienceParams; }
+namespace LyudAudio { struct FAmbienceParams; namespace Day { struct FDayInput; } }
 namespace LyudWeather { struct FWeatherState; }
 
 /** The interface's sounds (ULyudSoundscapeSubsystem::PlayUI): short, soft, all at one low level. */
@@ -236,6 +236,16 @@ private:
 	float Leafy = 0.f, Conifer = 0.f, LeafSeason = 1.f, LeafDry = 0.f;
 	bool bHaveShore = false;
 	FVector Shore = FVector::ZeroVector;
+	/** Water under the listener (a pier's deck, a boat, swimming out): the surf is where the waves break toward the beach,
+	 *  and the water slops round the piles below (UpdateSurf). */
+	bool bOverWater = false;
+	/** The town's murmur: when its fade-in ends (no level change cuts into it), and its slow wander (a loop of 20 s heard
+	 *  all day: its level drifts a little, so the loop's shape is not what is heard). */
+	double TownFadeInEnds = 0.0;
+	float TownDrift = 1.f;
+	double TownDriftNext = 0.0;
+	/** The day's rules' inputs (Private/Audio/SoundscapeDay.h) from the clock, the sky, the weather and the listener. */
+	void FillDay(LyudAudio::Day::FDayInput& In) const;
 	float SurfHeight = 0.f, SurfPeriod = 6.f;
 	float Roof = 0.f;
 	// the weather's own voices: the umbrella and windows hooks, the air's cooling, the lighthouse, the feet

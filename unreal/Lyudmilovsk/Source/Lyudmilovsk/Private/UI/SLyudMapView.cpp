@@ -408,8 +408,19 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 	FVector2D HeroAt, HeroFacing;
 	const bool bHideNearHero = bGuide && Owner.IsValid() && Owner->PlayerOnMap(HeroAt, HeroFacing);
 	const FVector2D HeroS = bHideNearHero ? ToScreen(HeroAt, Size) : FVector2D::ZeroVector;
+	// two passes: the towns, the sea and the land first (their names are the map's frame), then the places; a place's name
+	// that would lie over a name already written is left out (its ring and picture stay; closer in, there is room for it)
+	PlacedNames.Reset();
+	static const FName TownKind(TEXT("town")), WaterKind(TEXT("water")), LandKind(TEXT("land"));
+	for (int32 PlacePass = 0; PlacePass < 2; ++PlacePass)
+	{
 	for (const FLyudMapPlace& P : ULyudQuests::Places())
 	{
+		const bool bAreaPass = P.Kind == TownKind || P.Kind == WaterKind || P.Kind == LandKind;
+		if (bAreaPass != (PlacePass == 0))
+		{
+			continue;
+		}
 		const FVector2D S = ToScreen(P.At, Size);
 		if (S.X < -200 || S.Y < -50 || S.X > Size.X + 200 || S.Y > Size.Y + 50)
 		{
@@ -420,7 +431,7 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 			continue;
 		}
 		const bool bFound = P.bKnown || (Quests && Quests->IsFound(P.Id));
-		const bool bArea = P.Kind == TEXT("town") || P.Kind == TEXT("water") || P.Kind == TEXT("land");
+		const bool bArea = bAreaPass;
 		if (!bFound)
 		{
 			if (!bArea)
@@ -457,7 +468,22 @@ int32 SLyudMapView::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 		{
 			At.Y -= 8.f;
 		}
-		Label(PlaceWords(P.Id), At, PlaceFont(P.Kind, bInk), PlaceColor(P.Kind, bInk), LayerId + 3);
+		const FString& Name = PlaceWords(P.Id);
+		const FSlateFontInfo NameFont = PlaceFont(P.Kind, bInk);
+		const FVector2D NameSize = Measure->Measure(Name, NameFont);
+		const FSlateRect NameRect((float)(At.X - NameSize.X * 0.5 - 3.0), (float)(At.Y - NameSize.Y * 0.5), (float)(At.X + NameSize.X * 0.5 + 3.0), (float)(At.Y + NameSize.Y * 0.5));
+		bool bCovered = false;
+		for (const FSlateRect& Taken : PlacedNames)
+		{
+			bCovered = bCovered || FSlateRect::DoRectanglesIntersect(NameRect, Taken);
+		}
+		if (bCovered && !bArea)
+		{
+			continue;
+		}
+		PlacedNames.Add(NameRect);
+		Label(Name, At, NameFont, PlaceColor(P.Kind, bInk), LayerId + 3);
+	}
 	}
 
 	// the cable car (ULyudTransportSubsystem): the lines in their colours, the stations, the cabins on the move

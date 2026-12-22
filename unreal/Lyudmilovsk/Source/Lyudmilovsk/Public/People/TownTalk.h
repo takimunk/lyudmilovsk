@@ -7,6 +7,7 @@
 #include "TownTalk.generated.h"
 
 class AActor;
+class ANpcTalkDirector;
 class SWidget;
 class UGameViewportClient;
 class USkeletalMeshComponent;
@@ -62,6 +63,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Town talk")
 	FString Report() const;
 
+	/** A line is up over this actor's head now (the talk director leaves out its name plate: the bubble names them). */
+	bool HasBubble(const AActor* Actor) const;
+
 	/** The townsperson nearest the player who could speak now (-1 none): console tests. */
 	int32 NearestSpeaker(AActor*& OutActor) const;
 
@@ -113,6 +117,9 @@ private:
 	};
 	static constexpr int32 MaxBubbles = 4;
 	FBubble Bubbles[MaxBubbles];
+	/** The level's talk director (UpdateView: who is talked to, who is in front of the hero), looked for every DirectorLookAt s. */
+	TWeakObjectPtr<ANpcTalkDirector> TalkDirector;
+	float DirectorLookAt = 0.f;
 
 	/** The exchange going on (one at a time): the keys in the book, who says the next one, when. */
 	struct FExchange
