@@ -8,7 +8,7 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 |---|---|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---|---|
 | P-WAVE | wave_tower | 50488 | 95709 | 3804 | 1955 (8) | arcade_umbrellas 429 | 151956 | 26 | 26 / 9 | 247 | 105 | shop_room | tris above the plots' fence 142983; things above the plots' fence 199; 26 lamps lit in reach > 24 |
 | P-SERPENTINE | serpentine_slab | 31988 | 100200 | 3324 | 3760 (19) | bauer_hall_winter 740 | 139272 | 23 | 17 / 11 | 111 | 25 | flat_radio |  |
-| P-UNITE | unite_block | 40824 | 82399 | 3740 | 1689 (10) | lobby1_stand_winter 440 | 128652 | 29 | 28 / 15 | 153 | 56 | flat_radio | 28 lamps lit in reach > 24 |
+| P-UNITE | unite_block | 40824 | 82359 | 3740 | 1689 (10) | lobby1_stand_winter 440 | 128612 | 29 | 28 / 15 | 153 | 56 | flat_radio | 28 lamps lit in reach > 24 |
 | P-STORE | department_store | 4486 | 112738 | 216 | 7887 (16) | day_cafe 1840 | 125327 | 32 | 31 / 21 | 93 | 53 | store_floor | dress set day_cafe 1840 tris > 1500 (a day/night swap); 31 lamps lit in reach > 24 |
 | P-SHIP | motor_ship | 23255 | 81657 | 584 | 0 (0) |  | 105496 | 24 | 24 / 19 | 223 | 479 | ship_room | things above the plots' fence 199 |
 | P-T3H2 | stacked_boxes | 19032 | 66563 | 2032 | 2396 (15) | lobby_a_stand_winter 440 | 90023 | 14 | 14 / 7 | 95 | 27 | flat_radio |  |
@@ -127,6 +127,6 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-STREET-DOMINO | street_domino | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 1 / 0 | 1 | 0 |  |  |
 | S-SAIL-SCHOOL | sail_boathouse | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 2 / 0 | 31 | 0 |  |  |
 
-Totals: 120 places, 2478189 tris at the worst dressing, 695 lamps, 4049 things.
+Totals: 120 places, 2478149 tris at the worst dressing, 695 lamps, 4049 things.
 
 Exports on no place (the stations' halls, the wall dwellings' block, kit pieces): `plain_block` 17938 tris, 4 lamps, `tr_hall__arches` 6496 tris, `tr_hall__dome` 5858 tris, `tr_hall__folded` 6200 tris, `tr_hall__lantern` 5161 tris, `tr_hall__saucer` 6695 tris, `tr_hall__star` 5364 tris, `tr_hall__wing` 2553 tris
