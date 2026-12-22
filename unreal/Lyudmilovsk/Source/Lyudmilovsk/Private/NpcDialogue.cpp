@@ -1096,6 +1096,12 @@ void ANpcTalkDirector::Interact()
 		// this press is the talk's, also when it ends it (IsEngaged)
 		bTookPress = true;
 		TookPressAt = GFrameCounter;
+		// a second tap a moment after the line came up (a key bounced, E pressed twice) does not skip it unread
+		const double Real = GetWorld()->GetRealTimeSeconds();
+		if (Real - LineShownAt < 0.25 && Real >= LineShownAt)
+		{
+			return;
+		}
 		if (++LineIndex >= Lines.Num())
 		{
 			Close();
@@ -1178,6 +1184,7 @@ void ANpcTalkDirector::UpdateLineText()
 void ANpcTalkDirector::ShowLine()
 {
 	View->bTalking = true;
+	LineShownAt = GetWorld()->GetRealTimeSeconds();
 	UpdateLineText();
 	if (TSharedPtr<SLyudFade> LineFade = View->LineFade.Pin())
 	{
