@@ -20,6 +20,7 @@
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
 #include "HeroReachComponent.h"
+#include "LyudMath.h"
 #include "InputCoreTypes.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
@@ -348,6 +349,10 @@ void ULyudBeach::Deinitialize()
 		Widget.Reset();
 	}
 	Hud.Reset();
+	if (UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(GetWorld()))
+	{
+		Reach->ClearOverrideHold(this);
+	}
 	Super::Deinitialize();
 }
 
@@ -676,7 +681,7 @@ void ULyudBeach::Tick(float DeltaTime)
 		UpdateRace(*Hero, *Sea, DeltaTime);
 	}
 	// nothing else runs away from the water
-	if (Shore.bOnSand || bSwinging || bBuilding || bEDown || SearchLeft >= 0.f)
+	if (Shore.bOnSand || bSwinging || FollowThrough >= 0.f || bBuilding || bEDown || SearchLeft >= 0.f)
 	{
 		UpdateInput(*Hero, *Sea, *PC, DeltaTime);
 	}
@@ -1553,6 +1558,53 @@ namespace LyudBeachImpl
 	}
 }
 
+void ULyudBeach::ThrowArm(AHeroCharacter& Hero, float Dt)
+{
+	UHeroReachComponent* Reach = UHeroReachComponent::Get(&Hero);
+	if (!Reach)
+	{
+		return;
+	}
+	if (FollowThrough >= 0.f)
+	{
+		FollowThrough += Dt;
+		if (FollowThrough > 0.32f)
+		{
+			FollowThrough = -1.f;
+		}
+	}
+	if (!bSwinging && FollowThrough < 0.f)
+	{
+		if (Reach->OverrideIsFrom(this))
+		{
+			Reach->ClearOverrideHold(this);
+		}
+		return;
+	}
+	// a skimming throw from the side: the flat stone between the thumb and the fingers, the palm down; drawn back low by
+	// the hip as the swing is held, then whipped forward and across, level with the water (the arm did not move at all)
+	const FVector Rest(42.f, 20.f, -48.f), Back(4.f, 40.f, -60.f), Through(64.f, -10.f, -52.f);
+	FHeroHoldPose P;
+	if (bSwinging)
+	{
+		const float W = LyudMath::Ease(SwingHeld / 0.45f);
+		P.Pos = FMath::Lerp(Rest, Back, W);
+		P.FingerDir = FMath::Lerp(FVector(1.f, 0.1f, -0.2f), FVector(0.6f, 0.7f, -0.25f), W).GetSafeNormal();
+	}
+	else
+	{
+		const float W = LyudMath::Ease(FollowThrough / 0.18f);
+		P.Pos = FMath::Lerp(Back, Through, W);
+		P.FingerDir = FMath::Lerp(FVector(0.6f, 0.7f, -0.25f), FVector(1.f, -0.4f, 0.f), W).GetSafeNormal();
+	}
+	P.PalmNormal = (FVector(0.f, 0.f, -1.f) - P.FingerDir * -P.FingerDir.Z).GetSafeNormal();
+	// (let go at the end of the swing: the fingers open as the stone leaves)
+	P.Curl = bSwinging ? 0.75f : FMath::Lerp(0.75f, 0.2f, LyudMath::Ease(FollowThrough / 0.12f));
+	P.PitchFollow = 0.f;
+	P.BlendTime = 0.18f;
+	Reach->SetOverrideHold(P, this, EHeroHoldPriority::Grip);
+}
+
 bool ULyudBeach::TakesG() const
 {
 	const ULyudBeachBook* Book = ULyudBeachBook::Get(this);
@@ -1562,6 +1614,7 @@ bool ULyudBeach::TakesG() const
 void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerController& PC, float Dt)
 {
 	ULyudBeachBook* Book = ULyudBeachBook::Get(this);
+	ThrowArm(Hero, Dt);
 	if (!Book || PC.IsMoveInputIgnored())
 	{
 		bEDown = bBuilding = bSwinging = false;
@@ -1596,6 +1649,7 @@ void ULyudBeach::UpdateInput(AHeroCharacter& Hero, ALyudSea& Sea, APlayerControl
 			if (bCanAct && Shore.bWaterAhead)
 			{
 				Throw(static_cast<float>(LyudBeach::ReleaseQuality(Swing)), Sea);
+				FollowThrough = bFlying ? 0.f : -1.f;
 			}
 		}
 	}

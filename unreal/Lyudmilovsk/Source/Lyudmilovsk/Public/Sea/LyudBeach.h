@@ -213,6 +213,10 @@ private:
 	// the throw
 	bool bSwinging = false;
 	float SwingHeld = 0.f;
+	/** Seconds into the arm's follow-through after a throw (-1: none): the hand swings on across and lets go. */
+	float FollowThrough = -1.f;
+	/** The throwing arm: drawn back low at his side while G is held, swung across as the stone goes (the hand's override). */
+	void ThrowArm(AHeroCharacter& Hero, float Dt);
 	bool bFlying = false;
 	float FlightT = 0.f;
 	int32 FlightTouch = 0;
