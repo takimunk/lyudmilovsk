@@ -38,7 +38,9 @@ take, per pool and per group, the outliers, takes within a pool far apart, and e
 6. **The pause menu stopped every sound dead.** `SetGamePaused` pauses every non-UI sound, the music and the bed with
    it, mid-phrase. **Fixed**: the music components and the bed are UI sounds now; `ULyudGameMenuSubsystem` calls
    `SetMenuPause`: the music goes on ~5 dB lower, the outdoors is heard muffled as through a window (enclosure 0.8,
-   -3 dB), and both come back on close. The world's one-shots and loops still pause, as they should.
+   -3 dB), and both come back on close. The world's one-shots and loops still pause, as they should. The other way
+   round, `SpawnSound2D` / `CreateSound2D` make UI sounds: a talk's line, a quest speech and the room tones went on at
+   full under the menu; they are world sounds now and pause with it.
 7. **Room tones cut between rooms.** `ULyudCityThings::SetTone` stopped the old room's loop dead before fading the next
    in: a moment of silence at each door between two different rooms. **Fixed**: a crossfade (the old component fades
    out auto-destroying while a new one comes up; at most two alive).
@@ -66,22 +68,22 @@ take, per pool and per group, the outliers, takes within a pool far apart, and e
 11. **The fireworks' booms were 2D UI sounds.** `ALyudFireworks::Boom` used `PlaySound2D` (a UI sound by default):
     inside the head, from no direction, and booming on under the pause menu. **Fixed**: placed at the burst (direction
     only: its level already falls with the distance and it arrives at 343 m/s), pausing with the world.
-11b. **The underwater loop came in at half its level.** `ULyudSwimComponent` faded it in to 0.7 on top of its own 0.7.
+12. **The underwater loop came in at half its level.** `ULyudSwimComponent` faded it in to 0.7 on top of its own 0.7.
     **Fixed** (fade level 1).
-12. **Loop seams: clean.** No committed loop jumps at its seam (the worst is 1.9x the take's 99th-percentile step,
+13. **Loop seams: clean.** No committed loop jumps at its seam (the worst is 1.9x the take's 99th-percentile step,
     `xing_bell`, a bell's strike). The ends that differ in level are rhythmic loops whose bar ends quieter than it
     starts (`drums_loop` -24 dB, `wfair_organ` -13, `sc_beacon` -15, `north_spring` -19.5): heard as the music they are,
     not a seam (`north_spring`'s quarter-second envelope is steady, -23..-39 dB round -29: its last 50 ms fall in a
     bubble's gap). One take peaks at 0 dBFS:
     `station_wheel_01` (fine at its 0.5-0.6 call volumes).
-13. **Still silent** (`tools/city/silent_sounds_audit.py`): 16 ids play nothing yet, all waiting on recipes Dima hears
+14. **Still silent** (`tools/city/silent_sounds_audit.py`): 16 ids play nothing yet, all waiting on recipes Dima hears
     first or on the Mac's import (docs/sound_backlog.md): `bag_punch bees_hive birds_morning brush_strokes choir_hum
     foosball_rattle footsteps_run frogs_reed leaves_rustle piano_chord plane_wood pool_splash radio_wall weights_clank`,
     and two unpooled act ids with no stand-in, `file_rasp` and `tools_clank`. Open (no new wavs on this branch).
-14. **UI sounds.** The diary's sounds are the only UI sounds; they play through `PlayEffect` at the book (close, 3D),
+15. **UI sounds.** The diary's sounds are the only UI sounds; they play through `PlayEffect` at the book (close, 3D),
     consistent, now levelled (8). The game menu, its buttons and the toasts make no sound at all. Open: a menu click and
     a page sound for the menu want a sound of their own first (no new assets here).
-15. **Leaked loops: none found.** Every `AttachLoop` caller lets its loop go through `ReleaseLoop`, destroys it, or
+16. **Leaked loops: none found.** Every `AttachLoop` caller lets its loop go through `ReleaseLoop`, destroys it, or
     keeps one for good on its owner (the lift's hum, the station halls' loops, played and stopped by distance).
 
 ## What to hear in the engine (the Mac build)

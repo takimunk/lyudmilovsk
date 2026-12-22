@@ -856,7 +856,15 @@ void ULyudQuestDirector::TickSpeech()
 		{
 			// at the player's volume sliders, as the soundscape plays a voice (PlayVoiceAt)
 			ULyudSoundscapeSubsystem* VoiceScape = ULyudSoundscapeSubsystem::Get(this);
-			S.Voice = UGameplayStatics::SpawnSound2D(this, Sound, VoiceScape ? VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f);
+			// made, then started as a world sound: SpawnSound2D makes a UI sound, which went on talking under the pause menu
+			UAudioComponent* Line = UGameplayStatics::CreateSound2D(this, Sound, VoiceScape ? VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f,
+				1.f, 0.f, nullptr, false, true);
+			if (Line)
+			{
+				Line->bIsUISound = false;
+				Line->Play();
+			}
+			S.Voice = Line;
 			if (VoiceScape)
 			{
 				// the music and the bed make room for the words while they are said

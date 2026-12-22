@@ -5487,6 +5487,11 @@ void ULyudCityThings::SetTone(int32 Tone)
 	{
 		// made once and kept (never destroyed by itself): the next tones reuse it
 		ToneAudio = UGameplayStatics::CreateSound2D(World, Loop, 1.f, 1.f, 0.f, nullptr, false, false);
+		if (ToneAudio)
+		{
+			// a world sound, paused with the world under the menu (CreateSound2D makes a UI sound, which played on at full)
+			ToneAudio->bIsUISound = false;
+		}
 	}
 	if (!ToneAudio)
 	{
@@ -5516,6 +5521,7 @@ void ULyudCityThings::SetTone(int32 Tone)
 				ToneLevelSet = -1.f;
 				return;
 			}
+			ToneAudio->bIsUISound = false;
 		}
 		else
 		{

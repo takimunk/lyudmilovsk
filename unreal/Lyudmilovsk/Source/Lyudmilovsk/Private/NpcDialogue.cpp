@@ -1027,7 +1027,14 @@ void ANpcTalkDirector::ShowLine()
 		// at the player's volume sliders, as the soundscape plays a voice (PlayVoiceAt): spawned straight, the line was
 		// spoken at full level with the volume turned down
 		ULyudSoundscapeSubsystem* VoiceScape = ULyudSoundscapeSubsystem::Get(this);
-		Voice = UGameplayStatics::SpawnSound2D(this, Sound, VoiceScape ? VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f);
+		// made, then started as a world sound: SpawnSound2D makes a UI sound, which went on talking under the pause menu
+		Voice = UGameplayStatics::CreateSound2D(this, Sound, VoiceScape ? VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f, 1.f, 0.f,
+			nullptr, false, true);
+		if (Voice)
+		{
+			Voice->bIsUISound = false;
+			Voice->Play();
+		}
 		if (VoiceScape)
 		{
 			// the music and the bed make room for the words while they are said
