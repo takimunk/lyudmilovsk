@@ -1587,9 +1587,16 @@ void ALyudRestaurant::OpenMenu()
 	}
 	UI->Lock(true);
 	UI->SetExternalScreen(this);
-	if (const AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld()))
+	if (AHeroCharacter* H = LyudPlayer::PawnHero(GetWorld()))
 	{
-		Effect(TEXT("rest_menu"), H->EyeLocation() + H->GetActorForwardVector() * 40.f, 0.6f);
+		// the hand goes to the card on the table as it is opened (it opened with the hand idle in the lap); none when the
+		// hand is taken or the card is out of reach (TouchToward says so)
+		const AStaticMeshActor* Card = Tables.IsValidIndex(HeroTableIx) ? Tables[HeroTableIx].MenuCard.Get() : nullptr;
+		if (UHeroReachComponent* Reach = Card && !H->IsHandTaken() ? UHeroReachComponent::Get(H) : nullptr)
+		{
+			Reach->TouchToward(Card->GetActorLocation() + FVector(0.f, 0.f, 1.f), 0.6f, 0.45f, this, 85.f);
+		}
+		Effect(TEXT("rest_menu"), Card ? Card->GetActorLocation() : H->EyeLocation() + H->GetActorForwardVector() * 40.f, 0.6f);
 	}
 	UE_LOG(LogTemp, Display, TEXT("RESTTEST menu open (%d dishes, festival %d)"), Menu().Num(), IsFestival(this) ? 1 : 0);
 }
@@ -1612,6 +1619,12 @@ void ALyudRestaurant::CloseMenu()
 	{
 		UI->SetExternalScreen(nullptr);
 		UI->Lock(false);
+	}
+	// the card put back down on the table: its paper heard, as it was opening it
+	const AStaticMeshActor* Card = Tables.IsValidIndex(HeroTableIx) ? Tables[HeroTableIx].MenuCard.Get() : nullptr;
+	if (Card && HeroSeatIx >= 0)
+	{
+		Effect(TEXT("rest_menu"), Card->GetActorLocation(), 0.4f);
 	}
 	UE_LOG(LogTemp, Display, TEXT("RESTTEST menu closed"));
 }
