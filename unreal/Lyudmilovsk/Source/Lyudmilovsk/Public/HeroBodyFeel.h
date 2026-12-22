@@ -32,6 +32,10 @@ class UHeroReachComponent;
  * Dazzled by the sun (ULyudSunGlare: a stare into the unadapted star, or a flash blind) the left hand comes up over the
  * brow, the palm down over the eyes, and goes down a moment after he looks away or the eye adapts.
  *
+ * Standing still at a lit fire (the North's campfire, ALyudCampfire::IsLit; a beach bonfire, ALyudBonfire, there only while
+ * it burns), facing it, with both hands free, he holds both palms out to it (an ordinary hold for the right, the left
+ * hand's own); he dries sooner there and does not shiver. A step away and they come down.
+ *
  * Nothing is allocated per frame and nothing is saved; the heavier looks (the air, the railings, the fires) run a few
  * times a second. lyud.Hero.Feel 0 turns it all off (the body as the clips and the holds alone make it).
  */
@@ -125,6 +129,17 @@ private:
 	/** The left hand over the brow against the sun; seconds it stays up after the glare lets go. */
 	bool ShadeEyes(AHeroCharacter* Hero, UHeroReachComponent* Reach, bool bLeftFree, float Dt);
 	float SunKeep = 0.f;
+
+	/** Both palms to a fire he stands at; the fire found (twice a second), how long he has stood still. */
+	bool WarmHands(AHeroCharacter* Hero, UHeroReachComponent* Reach, bool bRightFree, bool bLeftFree, float Dt);
+	FVector FireAt = FVector::ZeroVector;
+	float FireNear = 0.f;
+	float FireFar = 0.f;
+	float FireDist = 0.f;
+	bool bFire = false;
+	float FireScan = 0.f;
+	float StillFor = 0.f;
+	bool bWarmOn = false;
 
 	IConsoleVariable* MotionVar = nullptr;
 	float MotionRetry = 0.f;

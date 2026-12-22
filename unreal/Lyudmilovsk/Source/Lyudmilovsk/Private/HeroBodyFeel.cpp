@@ -11,7 +11,9 @@
 #include "HeroCharacter.h"
 #include "HeroReachComponent.h"
 #include "EngineUtils.h"
+#include "Festival/LyudFestival.h"
 #include "LyudInventory.h"
+#include "North/LyudCampfire.h"
 #include "Sea/LyudSwim.h"
 #include "Sky/LyudSky.h"
 #include "Sky/LyudSunGlare.h"
@@ -334,6 +336,76 @@ bool UHeroBodyFeelSubsystem::ShadeEyes(AHeroCharacter* Hero, UHeroReachComponent
 	return true;
 }
 
+bool UHeroBodyFeelSubsystem::WarmHands(AHeroCharacter* Hero, UHeroReachComponent* Reach, bool bRightFree, bool bLeftFree, float Dt)
+{
+	const FVector P = Hero->GetActorLocation();
+	FireScan -= Dt;
+	if (FireScan <= 0.f)
+	{
+		// the nearest burning fire within a few metres (a handful of actors at most, twice a second)
+		FireScan = 0.5f;
+		bFire = false;
+		double Best = FMath::Square(500.0);
+		for (TActorIterator<ALyudCampfire> It(GetWorld()); It; ++It)
+		{
+			const double D = FVector::DistSquared2D(It->GetActorLocation(), P);
+			if (It->IsLit() && It->GetBurn() > 0.5f && D < Best && FMath::Abs(It->GetActorLocation().Z - P.Z) < 250.0)
+			{
+				Best = D;
+				FireAt = It->GetActorLocation();
+				// a campsite's ring of stones: close in
+				FireNear = 70.f;
+				FireFar = 300.f;
+				bFire = true;
+			}
+		}
+		for (TActorIterator<ALyudBonfire> It(GetWorld()); It; ++It)
+		{
+			const double D = FVector::DistSquared2D(It->GetActorLocation(), P);
+			if (D < Best && FMath::Abs(It->GetActorLocation().Z - P.Z) < 300.0)
+			{
+				Best = D;
+				FireAt = It->GetActorLocation();
+				// a beach bonfire is big and hot: further off
+				FireNear = 140.f;
+				FireFar = 500.f;
+				bFire = true;
+			}
+		}
+	}
+	const float Dist = bFire ? (float)FVector::Dist2D(FireAt, P) : 1e9f;
+	FireDist = bFire ? Dist : 0.f;
+	bByFire = bFire && Dist < FireFar;
+	const float Speed = (float)Hero->GetVelocity().Size2D();
+	StillFor = Speed < 12.f ? StillFor + Dt : 0.f;
+	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
+	const FVector Look = FRotator(0.f, PC ? PC->GetControlRotation().Yaw : Hero->GetActorRotation().Yaw, 0.f).Vector();
+	const bool bFacing = FVector::DotProduct((FireAt - P).GetSafeNormal2D(), Look) > 0.64f;     // within ~50 degrees
+	// it starts after a moment standing still at it, and ends with a step away or a turn from it
+	const bool bWant = bByFire && Dist > FireNear && bFacing && bRightFree && bLeftFree && (bWarmOn ? Speed < 45.f : StillFor > 1.2f);
+	bWarmOn = bWant;
+	if (!bWant)
+	{
+		return false;
+	}
+	// both palms out to the fire, a little apart, forward and down toward the flames, the fingers loose and up
+	FHeroHoldPose R;
+	R.Pos = FVector(40.f, 13.f, -52.f);
+	R.PalmNormal = FVector(0.85f, 0.f, -0.5f).GetSafeNormal();
+	R.FingerDir = FVector(0.5f, -0.12f, 0.85f).GetSafeNormal();
+	R.Curl = 0.12f;
+	R.PitchFollow = 0.f;
+	R.BlendTime = 0.9f;
+	Reach->SetHold(R, this, EHeroHoldPriority::Carry);
+	FHeroHoldPose L = R;
+	L.Pos.Y = -R.Pos.Y;
+	L.FingerDir.Y = -R.FingerDir.Y;
+	Reach->SetLeftHold(L, this);
+	bUsedHold = true;
+	bUsedLeft = true;
+	return true;
+}
+
 void UHeroBodyFeelSubsystem::ReleaseUnused(UHeroReachComponent* Reach)
 {
 	if (Reach)
@@ -456,7 +528,10 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 	const bool bOthersHold = Reach->HoldTakenByOther(this) || (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this));
 	const bool bRightFree = !bTaken && !bOthersHold && (!Inv || Inv->EquippedItem().IsNone());
 	const bool bLeftFree = !bTaken && !bOthersHold && (bLeftMine || Reach->LeftHoldWeight() <= 0.f);
-	HandOnRail(Hero, Reach, bRightFree, bLeftFree, Dt);
+	if (!WarmHands(Hero, Reach, bRightFree, bLeftFree, Dt))
+	{
+		HandOnRail(Hero, Reach, bRightFree, bLeftFree, Dt);
+	}
 	ShadeEyes(Hero, Reach, bLeftFree && !bUsedLeft, Dt);
 	ReleaseUnused(Reach);
 
@@ -476,6 +551,6 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 
 FString UHeroBodyFeelSubsystem::GetDebugLine() const
 {
-	return FString::Printf(TEXT("FEEL breath %.2f (x%.2f) swap %.1fs | air %.1fC wind %.1f outdoors %d cold %.2f | wet %.2f shiver %.2f | rails %d on %d side %+.0f | sun %.1f"),
-		BreathPhase, 1.f + 1.6f * Exertion, SinceSwap, AirC, WindMs, bOutdoors ? 1 : 0, ColdNow, Wet, ShiverNow, Rails.Num(), bRailOn ? 1 : 0, RailSide, SunKeep);
+	return FString::Printf(TEXT("FEEL breath %.2f (x%.2f) swap %.1fs | air %.1fC wind %.1f outdoors %d cold %.2f | wet %.2f shiver %.2f | rails %d on %d side %+.0f | sun %.1f | fire %d %.0fcm warm %d"),
+		BreathPhase, 1.f + 1.6f * Exertion, SinceSwap, AirC, WindMs, bOutdoors ? 1 : 0, ColdNow, Wet, ShiverNow, Rails.Num(), bRailOn ? 1 : 0, RailSide, SunKeep, bFire ? 1 : 0, FireDist, bWarmOn ? 1 : 0);
 }
