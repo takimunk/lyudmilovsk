@@ -1,6 +1,7 @@
 #include "GameMenu/SLyudGameMenu.h"
 #include "UI/LyudUIStyle.h"
 #include "Audio/LyudSoundscape.h"
+#include "Birds/HeadTracker.h"
 
 #include "Brushes/SlateColorBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -782,19 +783,23 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 	];
 	TagRow(TEXT("hints"));
 #if PLATFORM_MAC
-	// flying as a bird: AirPods' head tilt banks the bird (the tracker is a small Mac app, FHeadTracker)
-	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
-	[
-		Focusable(SNew(SButton)
-		.ButtonStyle(&LyudMenuStyle::Button())
-		.HAlign(HAlign_Center)
-		.OnClicked_Lambda([] { LyudSettings::SetHeadSteerOn(!LyudSettings::HeadSteerOn()); return FReply::Handled(); })
+	// flying as a bird: AirPods' head tilt banks the bird (the tracker is a small Mac app, FHeadTracker). Only where the helper
+	// can start: a package has no tools/headtracker to build it from (docs/audits/packaging_1222_runtime.md R6)
+	if (FHeadTracker::HelperAvailable())
+	{
+		Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
 		[
-			SNew(STextBlock).Font(LyudUI::Font(18)).ColorAndOpacity(LyudMenuStyle::Text)
-			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::HeadSteerOn() ? TEXT("ui.settings.head_steer_on") : TEXT("ui.settings.head_steer_off")); })
-		])
-	];
-	TagRow(TEXT("head_steer"));
+			Focusable(SNew(SButton)
+			.ButtonStyle(&LyudMenuStyle::Button())
+			.HAlign(HAlign_Center)
+			.OnClicked_Lambda([] { LyudSettings::SetHeadSteerOn(!LyudSettings::HeadSteerOn()); return FReply::Handled(); })
+			[
+				SNew(STextBlock).Font(LyudUI::Font(18)).ColorAndOpacity(LyudMenuStyle::Text)
+				.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::HeadSteerOn() ? TEXT("ui.settings.head_steer_on") : TEXT("ui.settings.head_steer_off")); })
+			])
+		];
+		TagRow(TEXT("head_steer"));
+	}
 #endif
 
 	// comfort: the view's motion, its sway aboard the motor ship and its shake in the spacecraft cabin (motion sickness)

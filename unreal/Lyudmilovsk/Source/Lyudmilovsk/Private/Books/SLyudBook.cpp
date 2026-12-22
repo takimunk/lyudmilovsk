@@ -677,6 +677,9 @@ void SLyudBookCatalog::Construct(const FArguments& InArgs)
 	{
 		Note = Reading->Advice();
 	}
+	// the classics are fetched per machine (docs/books.md): a build made without Content/Books has none at all
+	ULyudBooks* const Shelf = Books.Get();
+	EmptyText = LyudText::Get(bAtDesk && Shelf && Shelf->Catalog().Num() == 0 ? TEXT("ui.books.shelf_empty") : TEXT("ui.books.none_found"));
 	const FSlateFontInfo Big = LyudUI::Font(22, "Bold");
 	const FSlateFontInfo Normal = LyudUI::Font(15);
 	TWeakPtr<SLyudBookCatalog> WeakSelf = SharedThis(this);
@@ -746,10 +749,23 @@ void SLyudBookCatalog::Construct(const FArguments& InArgs)
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[Langs]
 						+ SVerticalBox::Slot().FillHeight(1.f)
 						[
-							SAssignNew(List, SListView<TSharedPtr<FString>>)
-							.ListItemsSource(&Rows)
-							.SelectionMode(ESelectionMode::None)
-							.OnGenerateRow(this, &SLyudBookCatalog::MakeRow)
+							SNew(SOverlay)
+							+ SOverlay::Slot()
+							[
+								SAssignNew(List, SListView<TSharedPtr<FString>>)
+								.ListItemsSource(&Rows)
+								.SelectionMode(ESelectionMode::None)
+								.OnGenerateRow(this, &SLyudBookCatalog::MakeRow)
+							]
+							// nothing to list: a line instead of a blank panel. The texts are fetched per machine
+							// (tools/books/fetch_books.py, not in git): a build made without them has empty shelves.
+							+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(40.f)
+							[
+								SNew(STextBlock).Font(LyudUI::Font(16)).ColorAndOpacity(LyudUI::Dim).AutoWrapText(true)
+								.Justification(ETextJustify::Center)
+								.Text(EmptyText)
+								.Visibility_Lambda([WeakSelf] { TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin(); return S && S->Rows.IsEmpty() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+							]
 						]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)
 						[

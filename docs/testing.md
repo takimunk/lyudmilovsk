@@ -77,6 +77,12 @@ Setup: `clang++`, `python3` (PIL for `underwater.bed`), and the two LFS worlds t
    deck's middle lane clear, no piece on a seat, standing slot, stroll path, kit bench or bin, nothing solid at the
    rowing boat's landing, no dev teleport on a piece. **`tools/check_fire_light.py`**: the open fires' candelas and flame glow against the sky's sun,
    the street lamps and the night's opened exposure (`Public/World/LyudFireLight.h`).
+8. **`tools/check_packaging.py`**: what a cooked, staged build will lack that the editor forgives (about a second, no
+   content needed): every run-time read under `Content` is in a staged folder and in git with that letter case, every
+   path-loaded asset folder is always-cooked, no read outside `Content`, no write under it, `#include` case, backslashes,
+   ru/en/ja complete, the ICU preset. `--strict` on the cooking machine: the per-checkout files (built json, books,
+   films, the forest mask) must be there too. `tools/check_package_paths.py` is its slower companion that also lists
+   the assets an import script must make (docs/packaging.md).
 
 ## Tonight's features together (tools/togethersim)
 

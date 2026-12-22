@@ -55,6 +55,12 @@ Result on the audited tree (before the config fixes: 36 cook/stage problems; aft
 
 Run it before every cook, and add it to whatever CI the project gets (`--names-only` there).
 
+Its fast companion, `tools/check_packaging.py` (2026-12-22, ~1.5 s, a row of `tools/run_all_suites.sh`), checks against
+`git ls-files` what this one cannot see: `ProjectContentDir() / TEXT(..) / TEXT(..)` chains, the soundscape's
+registry-only pools, writes under `Content`, reads outside it, `#include` case, ru/en/ja completeness, the ICU preset and
+the game mode named only in config; `--strict` on the cooking machine fails on missing per-checkout files. Findings:
+`docs/audits/packaging_1222_files.md`.
+
 ## What the config now says (`Config/DefaultGame.ini`, `Lyudmilovsk.uproject`, `Lyudmilovsk.Build.cs`)
 
 - **Staged loose folders** (`DirectoriesToAlwaysStageAsNonUFS`): `Dialogue Localization BirdsData AnimalsData UI

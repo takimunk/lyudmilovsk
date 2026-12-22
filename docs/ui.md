@@ -117,7 +117,7 @@ step it by 5 % (the slider inside is for the mouse). `lyud.Menu settings <row>` 
 with that row focused (ringed) and scrolled to, for shots; an unknown id logs the page's ids. Row ids:
 
 * Settings: `language_ru`, `language_en`, `language_ja` (`language`: the current one), `volume_master`, `volume_ambience`,
-  `volume_music`, `volume_effects` (`volume`), `hud`, `sun_glare`, `hints`, `head_steer` (Mac only), `camera_motion` (`comfort`, `camera`; with PR #180's
+  `volume_music`, `volume_effects` (`volume`), `hud`, `sun_glare`, `hints`, `head_steer` (Mac only, and only where the AirPods helper can start: not in a package without Saved/HeadTracker), `camera_motion` (`comfort`, `camera`; with PR #180's
   view-motion row: a cycler row with no tag is found by its label's words, `ui.settings.<row>` / `ui.gfx.<row>`; without that
   row the aliases fall back to `ship_sway`), `ship_sway`, `cabin_shake`, `diary_speed` (`play`), `bird_hints`, `sail_help`, `graphics`, `back`.
 * Graphics: `preset`, `resolution`, `fps`, `vsync`, `window`, `window_size` (the last two where the platform has them),
