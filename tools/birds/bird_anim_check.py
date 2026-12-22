@@ -99,6 +99,8 @@ def check(G, arm, ob, acts):
                 a_ = np.linalg.norm(s[i + 1][0][k] - 2 * s[i][0][k] + s[i - 1][0][k]) * 100
                 if a_ > acc:
                     acc, accb = a_, k
+                    if os.environ.get("BB_POP_DEBUG") == n:
+                        print("POPDBG", n, i, k, round(a_, 2))
         pops[n] = dict(max_cm=round(top[0], 3), bone=top[1], p90_cm=round(p90, 3), acc_cm=round(acc, 3), acc_bone=accb,
                        acc_pct=round(100 * acc / L, 2), frames=len(jumps))
     res["pop"] = pops

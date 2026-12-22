@@ -2702,6 +2702,10 @@ def body_collide_setup(sb):
         for k, x in w.items():
             W[j, bones.index(k)] = x / tot
     lp = [tuple(remap[i] for i in f) for f in polys]
+    # the head and the neck may be among the feathers (preening, sleeping: the bill in the wing): a point whose
+    # nearest skin is theirs is never pushed (the anim check skips them the same way)
+    dom = [max(sb.weights[i], key=sb.weights[i].get) if sb.weights[i] else "" for i in used]
+    headish = {k for k, f in enumerate(lp) if sum(dom[i].startswith(("neck", "head", "jaw")) for i in f) * 2 > len(f)}
     bvh = BVHTree.FromPolygons([mathutils.Vector(v) for v in bp], lp, all_triangles=False)
     top = BONES["body"][0] + V(0, 1.0, 0)
     hit = bvh.find_nearest(mathutils.Vector(top))
@@ -2722,7 +2726,7 @@ def body_collide_setup(sb):
         pts = np.array(pts)
         k = max(1, len(pts) // int(os.environ.get("BB_COL_N", 160)))
         samples[b] = pts[::k]
-    BODY_COL.update(bp=bp, bones=bones, W=W, polys=lp, sign=sign, samples=samples, tol=0.0004 / S, on=False)
+    BODY_COL.update(bp=bp, bones=bones, W=W, polys=lp, sign=sign, samples=samples, tol=0.0004 / S, on=False, headish=headish)
     R, H, _, _ = solve_pose(PERCH)
     _skin(R, H)
     BODY_COL["allowed"] = {b: np.maximum(_depths(R, H, b, pts)[0], 0.0) for b, pts in samples.items()}
@@ -2770,6 +2774,10 @@ def _depths(R, H, b, pts):
             dep[j] = -1.0
             continue
         n = np.array(hit[1]) * sg
+        if hit[2] in BODY_COL["headish"]:
+            dep[j] = -hit[3]
+            nor[j] = n
+            continue
         out_n = np.dot(x - np.array(hit[0]), n) > 0
         if out_n and hit[3] > BODY_COL["tol"] * 4:   # clearly outside by the nearest face: no rays
             dep[j] = -hit[3]
@@ -3439,7 +3447,7 @@ def build_actions(arm):
     # the tail twisted toward it, the plumage raised; a shake at the end (body fluffed, rolled side to side, wings
     # quivering) and everything laid smooth again (3 s)
     def preen(t):
-        e = ease(t / 0.13) * (1 - ease((t - 0.72) / 0.1))
+        e = ease(t / 0.22) * (1 - ease((t - 0.66) / 0.16))   # (round over 0.66 s, back over 0.5 s)
         nib = math.sin(TWO_PI * t * 7)
         p = dict(PERCH, yaw=145 * e, neck=PERCH["neck"] - 18 * e, head=PERCH["head"] - 25 * e + 5 * e * nib,
                  tilt=25 * e + 6 * e * math.sin(TWO_PI * t * 3), elevL=10 * e * (0.6 + 0.4 * math.sin(TWO_PI * t * 1.5)),
