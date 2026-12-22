@@ -67,6 +67,27 @@ A closed deck also:
 
 An altostratus is thin (vertical optical depth 0.3-1.5), so the sun shows through it as a dim washed-out disk.
 
+## The day look: white-silver heaps on a clear blue
+
+The star is a red dwarf: its light (`ALyudSky::SunColor`, a peach 1 / 0.83 / 0.68) lit the clouds cream-brown, and the
+atmosphere, with little blue in that light to scatter, gave a dusk-like navy zenith (~1/8 of the horizon's
+luminance), whose captured sky light left the shadowed sides a dark brown-grey. By day:
+
+- **Silver**: `CloudSilver` (0.8, `lyud.Sky.CloudSilver`) of the star's warmth is taken off the light the clouds
+  scatter (the sun's `CloudScatteredLuminanceScale`, luminance kept), fading out from 14 degrees of sun to 4, so
+  sunrise and sunset clouds keep ULyudSunset's warm `CloudTint`.
+- **Softer, luminous shadows**: the multiple-scattering octaves of `M_LyudClouds` raised (contribution 0.55 -> 0.7,
+  occlusion 0.45 -> 0.35, eccentricity 0.6 -> 0.55; still two octaves, no extra cost).
+- **The dome** (`M_LyudSky`, `sky_hlsl.py` `DAY_SKY_HLSL`): the atmosphere's luminance lifted (x(1 + `DaySkyLift`)
+  at the zenith, a third of that at the horizon; `lyud.Sky.DaySkyLift`, 1.5) and paled by `DaySkyPale` (0.3) toward a
+  clear blue, milky low down; gone below 3 degrees of sun. The sky light's capture takes `DaySkyCapture` (0.5) of the
+  change, so the clouds' shadows and the land's ambient get a little bluer and brighter while the exposure (PR #117's
+  tuning) barely moves.
+
+`python3 tools/sky/day_look_view.py check | view out.png [sun deg]` compiles the dome's Custom nodes as C++ and draws
+main's look beside this one (a cumulus heap ray-marched in the star's light, the dome's gradient as measured off an
+in-game shot).
+
 ## Console
 
 - `lyud.Clouds.Preset <name|off>` forces a sky: clear, cu, cucon, cb, sc, st, ns, ac, as, lens, ci, cc, cs,

@@ -55,6 +55,8 @@ static TAutoConsoleVariable<float> CVarSunShafts(TEXT("lyud.Sky.SunShafts"), 1.f
 static TAutoConsoleVariable<float> CVarSunDetail(TEXT("lyud.Sky.SunDetailContrast"), -1.f, TEXT("Overrides ALyudSky::SunDetailContrast when > 0 (tuning)."));
 static TAutoConsoleVariable<float> CVarLowSunDiskGain(TEXT("lyud.Sky.LowSunDiskGain"), -1.f, TEXT("Overrides ALyudSky::LowSunDiskGain when >= 0 (tuning)."));
 static TAutoConsoleVariable<float> CVarLowSunCloud(TEXT("lyud.Sky.LowSunCloud"), -1.f, TEXT("Overrides ALyudSky::LowSunCloudLight when >= 0 (tuning: the share of a low sun's extra light the clouds get)."));
+static TAutoConsoleVariable<float> CVarCloudSilver(TEXT("lyud.Sky.CloudSilver"), -1.f, TEXT("Overrides ALyudSky::CloudSilver when >= 0 (tuning: 0 = the clouds lit in the star's own warm light by day)."));
+static TAutoConsoleVariable<float> CVarDaySkyLift(TEXT("lyud.Sky.DaySkyLift"), -1.f, TEXT("Overrides ALyudSky::DaySkyLift when >= 0 (tuning: 0 = the atmosphere's own navy zenith by day)."));
 static TAutoConsoleVariable<float> CVarSunRimClear(TEXT("lyud.Sky.SunRimClear"), -1.f, TEXT("Overrides ALyudSky::SunRimClear when >= 0 (tuning: the haze's glow taken off round a low disk)."));
 static TAutoConsoleVariable<float> CVarSunLimb(TEXT("lyud.Sky.SunLimb"), -1.f, TEXT("Overrides ALyudSky::SunLimbDarkening when > 0 (tuning)."));
 static TAutoConsoleVariable<float> CVarLowSunMieG(TEXT("lyud.Sky.LowSunMieG"), -1.f, TEXT("Overrides ALyudSky::LowSunMieAnisotropy when > 0 (tuning)."));
@@ -135,6 +137,7 @@ namespace
 		FName MoonLook = TEXT("MoonLook");
 		FName MoonDisk = TEXT("MoonDisk");
 		FName NightGlow = TEXT("NightGlow");
+		FName DaySky = TEXT("DaySky");
 	};
 	const FLyudSkyParamNames& LyudSkyNames()
 	{
@@ -407,7 +410,13 @@ void ALyudSky::UpdateSky()
 	// haze round it washing the setting star out
 	const float CloudShare = CVarLowSunCloud.GetValueOnGameThread() >= 0.f ? CVarLowSunCloud.GetValueOnGameThread() : LowSunCloudLight;
 	const float CloudK = (1.f + LowSunLightGain * Low * CloudShare) / (1.f + LowSunLightGain * Low);
-	const FLinearColor CloudLight = FLinearColor(CloudK, CloudK, CloudK) * Sunset.CloudTint;
+	// by day the star's warmth taken off the clouds' light (white-silver heaps, not cream), back as the sun sinks
+	const float SilverK = bSpaceView ? 0.f : FMath::Clamp(CVarCloudSilver.GetValueOnGameThread() >= 0.f ? CVarCloudSilver.GetValueOnGameThread() : CloudSilver, 0.f, 1.f)
+		* SmoothStep01(4.f, 14.f, SunAlt);
+	const float SunY = FMath::Max(0.2126f * SunColor.R + 0.7152f * SunColor.G + 0.0722f * SunColor.B, 1e-3f);
+	const FLinearColor Silver(FMath::Lerp(1.f, SunY / FMath::Max(SunColor.R, 1e-3f), SilverK), FMath::Lerp(1.f, SunY / FMath::Max(SunColor.G, 1e-3f), SilverK),
+		FMath::Lerp(1.f, SunY / FMath::Max(SunColor.B, 1e-3f), SilverK));
+	const FLinearColor CloudLight = FLinearColor(CloudK, CloudK, CloudK) * Sunset.CloudTint * Silver;
 	if (!SunLight->CloudScatteredLuminanceScale.Equals(CloudLight, 1e-3f))
 	{
 		SunLight->CloudScatteredLuminanceScale = CloudLight;
@@ -827,6 +836,11 @@ void ALyudSky::UpdateSkyMaterial()
 	const float Rim = CVarSunRimClear.GetValueOnGameThread() >= 0.f ? CVarSunRimClear.GetValueOnGameThread() : SunRimClear;
 	const float LimbK = CVarSunLimb.GetValueOnGameThread() > 0.f ? CVarSunLimb.GetValueOnGameThread() : SunLimbDarkening;
 	SkyMID->SetVectorParameterValue(LyudSkyNames().SunLook2, FLinearColor(Detail, FMath::Clamp(Rim * Low, 0.f, 0.9f), LimbK, 0.f));
+	// the day sky out of the red dwarf's navy (SH.DAY_SKY_HLSL): none by night, round sunset or in the space view
+	const float DayLift = CVarDaySkyLift.GetValueOnGameThread() >= 0.f ? CVarDaySkyLift.GetValueOnGameThread() : DaySkyLift;
+	const float DayK = bSpaceView ? 0.f : SmoothStep01(3.f, 12.f, (float)SunPos.AltitudeDeg);
+	SkyMID->SetVectorParameterValue(LyudSkyNames().DaySky, FLinearColor(DayK, FMath::Max(DayLift, 0.f), FMath::Clamp(DaySkyPale, 0.f, 1.f),
+		FMath::Clamp(DaySkyCapture, 0.f, 1.f)));
 	// the star's activity: regions with their spots, prominences, flares (ULyudSunActivity sets their parameters)
 	if (ULyudSunActivity* Activity = ULyudSunActivity::Get(this))
 	{
