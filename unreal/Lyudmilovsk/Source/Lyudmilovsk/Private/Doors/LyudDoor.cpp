@@ -195,7 +195,7 @@ bool ALyudDoorBase::SetOpen(bool bInOpen, AActor* By, bool bForPassage)
 	}
 	if (bInOpen && bLocked)
 	{
-		Play(LockedSound);
+		PlayOr(LockedSound, LockedPool, 0.7f);
 		UE_LOG(LogTemp, Log, TEXT("Door %s is locked"), *GetName());
 		return false;
 	}
@@ -206,7 +206,7 @@ bool ALyudDoorBase::SetOpen(bool bInOpen, AActor* By, bool bForPassage)
 	{
 		// the leaves let everyone through while they move: they never shove a body
 		SetLeavesBlockPawns(false);
-		Play(OpenSound);
+		PlayOr(OpenSound, OpenPool, 0.45f);
 		OnOpening.Broadcast(this, By);
 	}
 	else
@@ -408,6 +408,24 @@ void ALyudDoorBase::Play(USoundBase* Sound) const
 	}
 }
 
+void ALyudDoorBase::PlayOr(USoundBase* Sound, FName Pool, float Volume) const
+{
+	if (Sound)
+	{
+		Play(Sound);
+		return;
+	}
+	if (Pool.IsNone())
+	{
+		return;
+	}
+	// (the soundscape's effects volume and sliders, its near attenuation; a pool with no takes plays nothing)
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(Pool, GetPassageCenter() + FVector(0.f, 0.f, 100.f), Volume);
+	}
+}
+
 void ALyudDoorBase::UpdateTick()
 {
 	const float Target = bOpen ? 1.f : 0.f;
@@ -456,7 +474,7 @@ void ALyudDoorBase::Tick(float DeltaSeconds)
 			}
 			else
 			{
-				Play(ShutSound);
+				PlayOr(ShutSound, ShutPool, 0.55f);
 				OnClosed.Broadcast(this, nullptr);
 			}
 		}

@@ -77,6 +77,14 @@ public:
 	TObjectPtr<USoundBase> ShutSound;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Sound")
 	TObjectPtr<USoundBase> LockedSound;
+	/** The soundscape's pools (audio/sounds.json ids) played when the sounds above are not set (no door in the levels or
+	 *  the builders sets them): the latch on opening, the leaf meeting the frame, a locked door's handle tried. None: silent. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Sound")
+	FName OpenPool = TEXT("sail_cleat_snap");
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Sound")
+	FName ShutPool = TEXT("sail_bump_wood");
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Sound")
+	FName LockedPool = TEXT("sail_rudder_knock");
 
 	/** Starts to open / to close (By: who did it, may be null). */
 	UPROPERTY(BlueprintAssignable, Category = "Door")
@@ -186,6 +194,8 @@ protected:
 	void SetLeavesBlockPawns(bool bBlock);
 	bool SomeoneInSweep() const;
 	void Play(USoundBase* Sound) const;
+	/** Sound if it is set, else a take of Pool (at Volume) from the soundscape. */
+	void PlayOr(USoundBase* Sound, FName Pool, float Volume) const;
 	void UpdateTick();
 
 	float Openness = 0.f;
