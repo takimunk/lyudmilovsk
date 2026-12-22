@@ -14,6 +14,8 @@ first against the take's typical step, and the level of the last 50 ms against t
   python3 tools/audio_levels.py --write-gains   writes them there (the soundscape reads it once: LoadSounds)
   python3 tools/audio_levels.py --voices        also every speaker's level over audio/voice/<lang>/ (git lfs fetch -I
                                                 'audio/voice/**'), and with --write-gains their trims ("voices")
+  python3 tools/audio_levels.py --birds         also the birds' calls (audio/birds/<Species>/S_*.wav), and with
+                                                --write-gains their trims by asset name ("assets")
 
 Measuring only: never re-encode or rewrite a wav; a level fix goes in code or data (docs/audits/sound_polish_1222.md).
 """
@@ -30,6 +32,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SFX = os.path.join(ROOT, "audio", "sfx")
 VOICE = os.path.join(ROOT, "audio", "voice")
+BIRDS = os.path.join(ROOT, "audio", "birds")
 GAINS = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content", "City", "sound_gain.json")
 
 # a pool this far (LU) from its group's median gets a trim, at most MAX_TRIM_DB either way: the callers' own volume
@@ -70,6 +73,37 @@ VOICE_TARGET_LUFS = -20.0
 VOICE_TARGETS = {"transport": -16.0, "flightauto": -16.0}
 VOICE_MAX_CUT_DB = 8.0
 VOICE_MAX_BOOST_DB = 3.0
+
+
+# The birds' calls (tools/birdsim/bird_calls.py, each peak-normalised to -3 dBFS): the tonal songs came out at -5 LUFS,
+# 18 LU over the town's sounds and 15 over a voice, while the clicks and chacks sit at -16..-22; a robin singing on the
+# fence drowned a talk. Each call is trimmed toward BIRD_TARGET_LUFS, at most BIRD_MAX_CUT_DB down and BIRD_MAX_BOOST_DB up
+# (a boost never past PEAK_CEILING_DB; LUFS understates a short click, so they are hardly raised).
+BIRD_TARGET_LUFS = -13.0
+BIRD_MAX_CUT_DB = 8.0
+BIRD_MAX_BOOST_DB = 3.0
+
+
+def bird_trims():
+    """({asset name: linear} for the calls away from the target by more than a dB, missing LFS objects, the levels)."""
+    out, levels, missing = {}, [], 0
+    for species in sorted(os.listdir(BIRDS)) if os.path.isdir(BIRDS) else []:
+        sdir = os.path.join(BIRDS, species)
+        for name in sorted(os.listdir(sdir)) if os.path.isdir(sdir) else []:
+            if not (name.startswith("S_") and name.endswith(".wav")):
+                continue
+            p = lfs_object_path(os.path.join(sdir, name))
+            if not p:
+                missing += 1
+                continue
+            x, rate = read_wav(p)
+            lu, peak = loudness(x, rate), db(float(np.max(np.abs(x))))
+            levels.append((lu, peak, name[:-4]))
+            trim = BIRD_TARGET_LUFS - lu
+            trim = max(-BIRD_MAX_CUT_DB, min(BIRD_MAX_BOOST_DB, trim, PEAK_CEILING_DB - peak if trim > 0 else trim))
+            if abs(trim) >= 1.0:
+                out[name[:-4]] = round(10 ** (trim / 20.0), 3)
+    return out, missing, sorted(levels)
 
 
 def voice_levels():
@@ -200,6 +234,7 @@ def main():
     ap.add_argument("--gains", action="store_true")
     ap.add_argument("--write-gains", action="store_true")
     ap.add_argument("--voices", action="store_true")
+    ap.add_argument("--birds", action="store_true")
     a = ap.parse_args()
 
     takes = []
@@ -319,21 +354,37 @@ def main():
             print("voice trims: %s" % json.dumps(voices, sort_keys=True))
         else:
             print("(not every voice line is here: the voices' trims are left as they are)")
+    assets = None
+    if a.birds:
+        birds, bmissing, blevels = bird_trims()
+        print("\nbird calls (%d, %d have no LFS object here): median %.1f LUFS, %.1f .. %.1f" % (
+            len(blevels), bmissing, float(np.median([l for l, _, _ in blevels])) if blevels else 0.0,
+            blevels[0][0] if blevels else 0.0, blevels[-1][0] if blevels else 0.0))
+        if blevels and not bmissing:
+            assets = birds
+            print("bird trims: %s" % json.dumps(birds, sort_keys=True))
+        else:
+            print("(not every call is here: their trims are left as they are)")
     if a.write_gains:
+        # measured without the voices or the birds: keep the trims the file has for them
+        try:
+            old_doc = json.load(open(GAINS, encoding="utf-8"))
+        except (OSError, ValueError):
+            old_doc = {}
         if voices is None:
-            # measured without the voices: keep the trims the file has
-            try:
-                voices = json.load(open(GAINS, encoding="utf-8")).get("voices", {})
-            except (OSError, ValueError):
-                voices = {}
+            voices = old_doc.get("voices", {})
+        if assets is None:
+            assets = old_doc.get("assets", {})
         doc = {"_comment": "Level trims (linear) for committed sounds far from their group's or pool's level: a key is a pool "
                            "(every take of it) or one take (<pool>_<nn>). Generated by tools/audio_levels.py --write-gains "
                            "(edit POOL_TRIMS_DB there, not this file); ULyudSoundscapeSubsystem reads it once (LoadSounds) and "
                            "multiplies every PlayEffect and AttachLoop of the sound by it. The wavs themselves are never rewritten. "
                            "\"voices\": a speaker's trim (audio/voice/<lang>/line.<speaker>.*, --voices, VOICE_TARGET_LUFS), "
-                           "on every line of theirs the soundscape, the talks and the quests play.",
+                           "on every line of theirs the soundscape, the talks and the quests play. \"assets\": a sound by its "
+                           "asset name that a feature loads itself (the birds' calls, --birds), on its every play.",
                "gains": dict(sorted(gains.items())),
-               "voices": dict(sorted(voices.items()))}
+               "voices": dict(sorted(voices.items())),
+               "assets": dict(sorted(assets.items()))}
         with open(GAINS, "w", encoding="utf-8") as f:
             json.dump(doc, f, indent=1, ensure_ascii=False)
             f.write("\n")

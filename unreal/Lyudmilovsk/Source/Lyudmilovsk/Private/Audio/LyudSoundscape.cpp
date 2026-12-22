@@ -658,7 +658,26 @@ void ULyudSoundscapeSubsystem::LoadAliases()
 			// the longest first: a speaker whose id starts another's (sato_kei, sato_keiko) is found as itself
 			VoiceGains.Sort([](const TPair<FString, float>& A, const TPair<FString, float>& B) { return A.Key.Len() > B.Key.Len(); });
 		}
+		// {"assets": {"<asset name>": linear}}: the sounds features load by path (the birds' calls)
+		const TSharedPtr<FJsonObject>* AssetTable = nullptr;
+		if (GainRoot->TryGetObjectField(TEXT("assets"), AssetTable) && AssetTable && AssetTable->IsValid())
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& AssetPair : (*AssetTable)->Values)
+			{
+				double Linear = 1.0;
+				if (AssetPair.Value.IsValid() && AssetPair.Value->TryGetNumber(Linear))
+				{
+					AssetGains.Add(FName(*AssetPair.Key), FMath::Clamp(float(Linear), 0.1f, 4.f));
+				}
+			}
+		}
 	}
+}
+
+float ULyudSoundscapeSubsystem::AssetGain(const USoundBase* Sound) const
+{
+	const float* Trim = Sound && AssetGains.Num() > 0 ? AssetGains.Find(Sound->GetFName()) : nullptr;
+	return Trim ? *Trim : 1.f;
 }
 
 float ULyudSoundscapeSubsystem::VoiceGain(const USoundBase* Voice)
@@ -869,7 +888,7 @@ void ULyudSoundscapeSubsystem::PlaySoundAt(USoundBase* Sound, const FVector& Whe
 	{
 		LooseLimit = MakeLimit(12);
 	}
-	UGameplayStatics::PlaySoundAtLocation(this, Sound, Where, FRotator::ZeroRotator, Volume * MasterVolume * EffectsVolume, Pitch, 0.f,
+	UGameplayStatics::PlaySoundAtLocation(this, Sound, Where, FRotator::ZeroRotator, Volume * AssetGain(Sound) * MasterVolume * EffectsVolume, Pitch, 0.f,
 		NearAttenuation, LooseLimit);
 }
 

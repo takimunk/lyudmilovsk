@@ -108,6 +108,9 @@ public:
 	 *  speakers were made up to 10 LU apart), 1 for a line of nobody listed. Every player of a voice multiplies by it
 	 *  (PlayVoiceAt does). */
 	float VoiceGain(const USoundBase* Voice);
+	/** The level trim of a sound a feature loads itself, by its asset's name (sound_gain.json "assets", tools/audio_levels.py
+	 *  --birds: the birds' calls), 1 when it has none. PlaySoundAt applies it; the birds' own players multiply by it. */
+	float AssetGain(const USoundBase* Sound) const;
 	/** A voice line someone else plays (a talk's line, a quest's speech): while it plays the music dips ~6 dB and the
 	 *  bed and the room tone ~2 dB, easing back after it, so the words sit on top. Weak: the line's component goes as it likes. */
 	void NoteVoice(UAudioComponent* Voice);
@@ -205,6 +208,8 @@ private:
 	TMap<FName, float> SoundGains;
 	/** ... and its "voices": the asset name's start (V_line_<speaker>_) and the trim, the longest first. */
 	TArray<TPair<FString, float>> VoiceGains;
+	/** ... and its "assets": by the asset's name (S_Blackbird_song_fluty). */
+	TMap<FName, float> AssetGains;
 	bool bSoundAliasesRead = false;
 	void LoadAliases();
 	/** The pools' concurrency limits and PlaySoundAt's, for the GC. */
