@@ -63,3 +63,31 @@ Blender -b -P blender/humans/audit_clips.py -- --only Walk,Walk_Child,Walk_Old,W
 The `--sheets all` contact sheets of `Walk` and `StandIdle` are the "before", the new clips' the "after" on the real
 body. Check `Idle_Back`, `Idle_Cold`, `Walk_Pockets`, `Walk_Back` and `Walk_Bag` for hands sinking into the coat on
 Guy_a (tuned on the stand-in's capsules): the offsets are named in the scripts.
+
+## Round 2: setting off, stopping, turning, sitting, talking (branch people-moves-1222)
+
+- **Setting off** starts the walk at a toe-off (left 0.77 or right 0.27 by the body), not at a random moment.
+- **Stopping** finishes the step under way (the walk goes on small and slow until a heel is just down, at most 0.4 s),
+  then blends into the idle from two planted feet.
+- **Turning on the spot** (facing turning faster than ~60 deg/s while standing) steps round in short quick steps
+  (the person's walk at stride 0.3) instead of swinging the body on planted feet.
+- **Sitting** (`blender/humans/sit_idles.py`, source `sit`): Sit_Upright, Sit_Lean (needs a back: sofa, armchair,
+  read_seat, bench, booth, club_seat), Sit_Forward, Sit_Cross, Sit_Prim, Sit_Kid. `MannersOf` picks a set (PeopleGait::
+  SitSets) by age, sex, build and the seat (`SlotSeat`, from FSlot::Kind once at load): children Sit_Kid, older women
+  Sit_Prim, at a table upright, heavy people the poses whose hands sink least, young men Sit_Forward, with a back
+  mostly Sit_Lean. SitIdle stays among them.
+- **Talking** (`blender/humans/talk_clips.py`, source `talk`): Talk_Calm / Talk_Lively / Talk_Explain while speaking
+  (reserved / warm / practical by persona warmth, nerve, sex), Listen_Clasp / Listen_Hip / Listen_Chin among nods while
+  listening (polite / sceptical / thoughtful, children their own mix); heavy builds get the `_Heavy` variants (hands
+  posed against a heavy belly and hip).
+- Stand-in bodies: `standin_rig.build(kind=adult|child|slim|heavy|old)`, `audit_clips.py --body KIND`.
+
+Stand-in audit: talk clips 0-1.6 on every body with the `_Heavy` variants for heavy ones; sitting 0 on adult, child
+and slim; on the heavy stand-in every seated clip has a forearm or hand 3-8 cm into the belly or thighs (Sit_Lean
+worst: heavy people don't get it), on the old one Sit_Cross / Sit_Prim a hand 3-4 cm into a thigh. To check on the Mac
+on the real heavy residents; the fix would be `_Heavy` sitting variants like the talk ones.
+
+Mac: as above, plus `sit_idles.py` and `talk_clips.py` before the full `retarget_clips.py`, then the audit with
+`--only Sit_Upright,Sit_Lean,Sit_Forward,Sit_Cross,Sit_Prim,Sit_Kid,Talk_Calm,Talk_Lively,Talk_Explain,Talk_Explain_Heavy,Listen_Clasp,Listen_Clasp_Heavy,Listen_Hip,Listen_Hip_Heavy,Listen_Chin,Listen_Chin_Heavy --sheets all`
+and the import. In the game check: a walker stopping at a counter (no slide over the blend), two people turning to
+talk, a child and an older woman on a bench, heavy people sitting, the 0.7 s blend from SitDown into each sit.

@@ -216,6 +216,45 @@ namespace PeopleGait
 		{ IdleCold, IdleShift, PeopleClip::FoldArms, IdleCold, PeopleClip::StandIdle },
 		{ IdleLook, IdleShift, PeopleClip::StandIdle, IdleLook, PeopleClip::FoldArms } };
 
+	/** The ways of sitting (sit_idles.py) a seated idle takes turns among: 0 adult, 1 a seat with a back, 2 at a table,
+	 *  3 an older woman's tidy sit, 4 a child, 5 a heavy build (the poses whose hands sink least into a belly), 6 a young
+	 *  man. The shared SitIdle stays among them (and stands in for any not imported yet). */
+	static const FName SitUpright(TEXT("Sit_Upright")), SitLean(TEXT("Sit_Lean")), SitForward(TEXT("Sit_Forward")),
+		SitCross(TEXT("Sit_Cross")), SitPrim(TEXT("Sit_Prim")), SitKid(TEXT("Sit_Kid"));
+	enum : uint8 { SitAdult = 0, SitBacked, SitTable, SitTidy, SitChild, SitHeavy, SitYoung, NumSit };
+	static const FName SitSets[NumSit][5] = {
+		{ PeopleClip::SitIdle, SitUpright, SitForward, SitCross, PeopleClip::SitIdle },
+		{ SitLean, PeopleClip::SitIdle, SitCross, SitLean, SitUpright },
+		{ PeopleClip::SitIdle, SitUpright, PeopleClip::SitIdle, SitUpright, PeopleClip::SitIdle },
+		{ SitPrim, PeopleClip::SitIdle, SitPrim, SitUpright, SitPrim },
+		{ SitKid, PeopleClip::SitIdle, SitKid, SitKid, PeopleClip::SitIdle },
+		{ PeopleClip::SitIdle, SitUpright, SitForward, PeopleClip::SitIdle, SitUpright },
+		{ SitForward, PeopleClip::SitIdle, SitCross, SitForward, PeopleClip::SitIdle } };
+	/** Talking (talk_clips.py): how one speaks (0 reserved, 1 warm, 2 practical) and listens (0 polite, 1 sceptical, 2
+	 *  thoughtful, 3 a child), each with a heavy build's set ([1]: the clips posed against a heavy body's belly and hips). */
+	static const FName TalkCalm(TEXT("Talk_Calm")), TalkLively(TEXT("Talk_Lively")), TalkExplain(TEXT("Talk_Explain")),
+		TalkExplainH(TEXT("Talk_Explain_Heavy")), ListenClasp(TEXT("Listen_Clasp")), ListenClaspH(TEXT("Listen_Clasp_Heavy")),
+		ListenHip(TEXT("Listen_Hip")), ListenHipH(TEXT("Listen_Hip_Heavy")), ListenChin(TEXT("Listen_Chin")),
+		ListenChinH(TEXT("Listen_Chin_Heavy"));
+	enum : uint8 { SpeakReserved = 0, SpeakWarm, SpeakPractical, NumSpeak };
+	enum : uint8 { ListenPolite = 0, ListenSceptic, ListenThoughtful, ListenChild, NumListen };
+	static const FName SpeakSets[2][NumSpeak][5] = {
+		{ { TalkCalm, PeopleClip::Talk, TalkCalm, TalkCalm, PeopleClip::Talk },
+		  { TalkLively, PeopleClip::Talk, TalkLively, TalkCalm, TalkLively },
+		  { TalkExplain, TalkCalm, TalkExplain, PeopleClip::Talk, TalkExplain } },
+		{ { TalkCalm, PeopleClip::Talk, TalkCalm, TalkCalm, PeopleClip::Talk },
+		  { TalkLively, PeopleClip::Talk, TalkLively, TalkCalm, TalkLively },
+		  { TalkExplainH, TalkCalm, TalkExplainH, PeopleClip::Talk, TalkExplainH } } };
+	static const FName ListenSets[2][NumListen][6] = {
+		{ { ListenClasp, PeopleClip::Nod, ListenClasp, PeopleClip::StandIdle, PeopleClip::Nod, ListenClasp },
+		  { ListenHip, PeopleClip::Nod, PeopleClip::ShakeHead, ListenHip, PeopleClip::FoldArms, ListenHip },
+		  { ListenChin, PeopleClip::Nod, ListenChin, PeopleClip::StandIdle, PeopleClip::FoldArms, ListenChin },
+		  { PeopleClip::Nod, PeopleClip::StandIdle, IdleLook, PeopleClip::Nod, PeopleClip::StandIdle, IdleShift } },
+		{ { ListenClaspH, PeopleClip::Nod, ListenClaspH, PeopleClip::StandIdle, PeopleClip::Nod, ListenClaspH },
+		  { ListenHipH, PeopleClip::Nod, PeopleClip::ShakeHead, ListenHipH, PeopleClip::FoldArms, ListenHipH },
+		  { ListenChinH, PeopleClip::Nod, ListenChinH, PeopleClip::StandIdle, PeopleClip::FoldArms, ListenChinH },
+		  { PeopleClip::Nod, PeopleClip::StandIdle, IdleLook, PeopleClip::Nod, PeopleClip::StandIdle, IdleShift } } };
+
 	static bool IsWalk(FName N)
 	{
 		for (const FWalk& W : Walks)
@@ -1692,9 +1731,11 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			Body->SetFidgetPersona(FidgetOf ? FidgetOf->Nerve : 0.5f, FidgetOf ? FidgetOf->Curiosity : 0.5f, FidgetOf ? FidgetOf->Tidy : 0.5f,
 				FidgetOf && FidgetOf->bLeftHanded, (uint32)P.Id * 2654435761u + 1u);
 			// and how they walk and stand (docs/people_gaits.md)
-			uint8 GaitWalk = 0, GaitCalm = 0;
+			uint8 GaitWalk = 0, GaitCalm = 0, SitWay = 0, SpeakWay = 0, ListenWay = 0;
+			bool bHeavyBuild = false;
 			GaitOf(P, FidgetOf, GaitWalk, GaitCalm);
-			Body->SetGait(GaitWalk, GaitCalm);
+			MannersOf(P, FidgetOf, P.Slot, SitWay, SpeakWay, ListenWay, bHeavyBuild);
+			Body->SetGait(GaitWalk, GaitCalm, SitWay, SpeakWay, ListenWay, bHeavyBuild);
 		}
 		// with their bicycle in hand (Bikes/LyudBikeSubsystem): the bike's side places the body on it or beside it
 		if (BikeSys && P.Bike >= 0 && (P.BikeMode > 0 || P.BikeAct != LP::EBikeAct::None))
@@ -4263,7 +4304,9 @@ FName ANpcBody::ReachHandBone() const
 void ANpcBody::ResetForNewPerson()
 {
 	// the last wearer's walk and idles: the next is told theirs (SetGait) before their first Drive, or walks the shared way
-	GaitWalk = GaitCalm = WalkShown = 0;
+	GaitWalk = GaitCalm = WalkShown = SitStyle = TalkSpeak = TalkListen = GaitHeavy = 0;
+	StopHeld = 0.f;
+	bStepFinish = bTurnStep = WasTurnStep = false;
 	ReachUntil = -1.f;
 	ReachGripUntil = -1.f;
 	bSurface = false;
@@ -4519,6 +4562,16 @@ void UPeopleLifeSubsystem::LoadGaitHints()
 	const int32 N = Sim ? (int32)Sim->People.size() : 0;
 	GaitWeight.Init(255, N);
 	GaitCarry.Init(0, N);
+	// the seats: with a back to lean on, at a table (kinds of people_places.json / the flats' furniture)
+	const int32 NS = Sim ? (int32)Sim->Slots.size() : 0;
+	SlotSeat.Init(0, NS);
+	for (int32 I = 0; I < NS; I++)
+	{
+		const std::string& K = Sim->Slots[I].Kind;
+		const bool bBacked = K == "sofa" || K == "armchair" || K == "read_seat" || K == "bench" || K == "booth" || K == "club_seat";
+		const bool bTable = K == "dining_seat" || K == "kitchen_seat" || K == "desk_seat" || K == "booth";
+		SlotSeat[I] = (bBacked ? 1 : 0) | (bTable ? 2 : 0);
+	}
 	std::string Text;
 	if (!N || !LyudSimFiles::Read(LyudSimFiles::ContentDir(TEXT("PeopleData")) + "/town_gaits.json", Text))
 	{
@@ -4622,6 +4675,76 @@ void UPeopleLifeSubsystem::GaitOf(const LP::FPerson& P, const LP::FPersona* Pers
 	OutCalm = Calm;
 }
 
+void UPeopleLifeSubsystem::MannersOf(const LP::FPerson& P, const LP::FPersona* Persona, int32 Slot, uint8& OutSit, uint8& OutSpeak,
+	uint8& OutListen, bool& bOutHeavy) const
+{
+	using namespace PeopleGait;
+	const uint32 H = (uint32)P.Id * 2246822519u + 0x7f4a7c15u;
+	const uint32 Roll = (H >> 11) % 100u;
+	const int32 Weight = GaitWeight.IsValidIndex(P.Id) ? GaitWeight[P.Id] : 255;
+	const bool bHeavy = Weight != 255 && Weight >= 72;
+	const bool bChild = P.bChild || P.Age < 13;
+	const float Warmth = Persona ? Persona->Warmth : 0.5f, Nerve = Persona ? Persona->Nerve : 0.5f,
+		Curiosity = Persona ? Persona->Curiosity : 0.5f;
+	const uint8 Seat = SlotSeat.IsValidIndex(Slot) ? SlotSeat[Slot] : 0;
+	// sitting: a child swings the legs; an older woman sits tidily; at a table upright; heavy people the poses that keep
+	// the hands off the belly; young men lean on their knees; with a back to lean on, most lean back
+	uint8 Sit = SitAdult;
+	if (bChild)
+	{
+		Sit = SitChild;
+	}
+	else if (P.bFemale && P.Age >= 55 && Roll < 70)
+	{
+		Sit = SitTidy;
+	}
+	else if (Seat & 2)
+	{
+		Sit = SitTable;
+	}
+	else if (bHeavy)
+	{
+		Sit = SitHeavy;
+	}
+	else if (!P.bFemale && P.Age < 35 && Roll < 55)
+	{
+		Sit = SitYoung;
+	}
+	else if ((Seat & 1) && Roll < 75)
+	{
+		Sit = SitBacked;
+	}
+	// talking: warm people talk with both hands, the nervous and practical explain with one, the rest reserved; children
+	// as the warm do. Listening: children their own, the curious and the old thoughtfully, the cool or impatient with a
+	// hand on the hip, the rest politely
+	uint8 Speak = SpeakReserved;
+	if (bChild || Warmth > 0.62f)
+	{
+		Speak = SpeakWarm;
+	}
+	else if (P.Age < 70 && (Nerve > 0.6f || (!P.bFemale && Roll < 35)))
+	{
+		Speak = SpeakPractical;
+	}
+	uint8 Listen = ListenPolite;
+	if (bChild)
+	{
+		Listen = ListenChild;
+	}
+	else if (Curiosity > 0.65f || P.Age >= 65)
+	{
+		Listen = ListenThoughtful;
+	}
+	else if (Warmth < 0.4f || Nerve > 0.68f)
+	{
+		Listen = ListenSceptic;
+	}
+	OutSit = Sit;
+	OutSpeak = Speak;
+	OutListen = Listen;
+	bOutHeavy = bHeavy;
+}
+
 /** A clip by role: the shared set (/Game/Characters/Humans/Anims/A_Human_<Name>), else the owner's, else none. */
 UAnimSequence* ANpcBody::Clip(FName Name)
 {
@@ -4699,9 +4822,13 @@ void ANpcBody::Play(FName Name, bool bLoop, float Rate, float BlendTime)
 					// (every walk of PeopleGait lands the left foot at 0.156 too: one walk into another keeps the phase)
 					const bool bGait = Name == PeopleClip::Run || PeopleGait::IsWalk(Name);
 					const bool bFromGait = Was == PeopleClip::Run || PeopleGait::IsWalk(Was);
+					// setting off from standing: at a toe-off (the left's at 0.77 of a walk, the right's at 0.27; the run's half
+					// a cycle earlier), so the first thing seen is one foot lifting while the other stands, not a blend into a
+					// stride caught mid-air
+					const float SetOff = (GetUniqueID() & 1u) ? 0.27f : 0.77f;
 					const float Phase = bGait && bFromGait && Was != Name
 						? Anim->CurrentClipPhase() + (Name == PeopleClip::Run ? -0.156f : 0.f) + (Was == PeopleClip::Run ? 0.156f : 0.f)
-						: GetUniqueID() * 0.6180339f;
+						: (bGait ? SetOff - (Name == PeopleClip::Run ? 0.156f : 0.f) : GetUniqueID() * 0.6180339f);
 					Start = FMath::Frac(Phase) * A->GetPlayLength();
 				}
 				if (BlendTime < 0.f)
@@ -4774,7 +4901,7 @@ void ANpcBody::PlayVaried(FName InRole, std::initializer_list<FName> Variants, f
 	Play(bOurs && Clip(Playing) ? Playing : *Variants.begin(), true, Rate);
 }
 
-void ANpcBody::PlayCalm(FName InRole, TConstArrayView<FName> Variants, float Rate)
+void ANpcBody::PlayCalm(FName InRole, TConstArrayView<FName> Variants, float Rate, FName Fallback)
 {
 	// the set as PlayVaried's list, its clips not imported yet left out (the shared StandIdle stands in for an empty set)
 	FName Have[8];
@@ -4788,7 +4915,7 @@ void ANpcBody::PlayCalm(FName InRole, TConstArrayView<FName> Variants, float Rat
 	}
 	switch (N)
 	{
-	case 0: PlayVaried(InRole, { PeopleClip::StandIdle, PeopleClip::StandIdle, PeopleClip::FoldArms }, Rate); break;
+	case 0: PlayVaried(InRole, { Fallback.IsNone() ? PeopleClip::StandIdle : Fallback }, Rate); break;
 	case 1: PlayVaried(InRole, { Have[0] }, Rate); break;
 	case 2: PlayVaried(InRole, { Have[0], Have[1] }, Rate); break;
 	case 3: PlayVaried(InRole, { Have[0], Have[1], Have[2] }, Rate); break;
@@ -5080,6 +5207,36 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		{
 			Pose = Pose == EPersonPose::Walk ? EPersonPose::Stand : EPersonPose::Walk;
 		}
+		// stopping: the step under way is finished first (the walk goes on, small and slow, until a heel is just down and
+		// both feet are under the body, at most 0.4 s), so the idle blends in from two planted feet and not from a stride
+		// caught mid-air (the feet slid together over the blend)
+		const ULyudBodyAnimInstance* PhaseOf = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance());
+		const bool bStandNow = Pose == EPersonPose::Stand || Pose == EPersonPose::Look || Pose == EPersonPose::Talk;
+		bStepFinish = false;
+		if (bFeet && bStandNow && bWasGait && Playing != PeopleClip::Run && !bMoving && PhaseOf && StopHeld < 0.4f)
+		{
+			const float Ph = PhaseOf->CurrentClipPhase();
+			const bool bLanded = FMath::Frac(Ph - 0.156f) < 0.12f || FMath::Frac(Ph - 0.656f) < 0.12f;
+			if (!bLanded)
+			{
+				StopHeld += DeltaTime;
+				bStepFinish = true;
+				Pose = EPersonPose::Walk;
+			}
+		}
+		else if (bMoving || !bWasGait)
+		{
+			StopHeld = 0.f;
+		}
+		// turning round on the spot (to talk to somebody, to face the counter): small steps round, not the whole body
+		// swung on planted feet; from ~60 deg/s of turn, on until it is under ~25
+		bTurnStep = !bStepFinish && bFeet && bStandNow && !bMoving && Clip(PeopleClip::Walk)
+			&& FMath::Abs(FacingVel) > (bWasGait && WasTurnStep ? 25.f : 60.f);
+		WasTurnStep = bTurnStep;
+		if (bTurnStep)
+		{
+			Pose = EPersonPose::Walk;
+		}
 	}
 	PlacePusher(Transit == 0 && Pose == EPersonPose::Shovel && Clip(PeopleClip::Push) != nullptr);
 	const bool bMannerClip = DriveManner(Pose, Transit, Speed);
@@ -5160,8 +5317,14 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 				TEXT("Scales the ground the walk and run clips are taken to cover at rate 1 (93 and 260 cm/s for a grown-up, each own walk its belt): tuning against foot slide."));
 			const float Ratio = GaitSpeed / (Cover->GetFloat() * (bRun ? 260.f * S : WalkCover * (bShared ? S : 1.f)));
 			float Rate = FMath::Clamp(FMath::Sqrt(FMath::Max(Ratio, 0.f)), bRun ? 0.85f : 0.8f, bRun ? 1.25f : 1.3f);
-			const float Stride = FMath::Clamp(Ratio / Rate, 0.4f, 1.3f);
+			float Stride = FMath::Clamp(Ratio / Rate, 0.4f, 1.3f);
 			Rate = FMath::Clamp(Ratio / Stride, 0.3f, 2.2f);
+			if (bTurnStep || bStepFinish)
+			{
+				// stepping round on the spot, or the last step being put down: short quick steps (the stride scale's floor)
+				Rate = bTurnStep ? 0.85f : 0.9f;
+				Stride = 0.3f;
+			}
 			Play(bRun ? PeopleClip::Run : WalkClip, true, Rate);
 			if (Legs)
 			{
@@ -5185,20 +5348,12 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		static const FName SpeakRole(TEXT("TalkSpeak")), ListenRole(TEXT("TalkListen"));
 		if (TurnTold == 1)
 		{
-			PlayVaried(SpeakRole, { PeopleClip::Talk });
+			PlayCalm(SpeakRole, TConstArrayView<FName>(PeopleGait::SpeakSets[GaitHeavy][TalkSpeak < PeopleGait::NumSpeak ? TalkSpeak : 0]), 1.f, PeopleClip::Talk);
 		}
 		else if (TurnTold == 0)
 		{
-			// (a turn's listening starts with a nod or standing easy by the body's running seed, so not every listener nods
-			// through every turn)
-			if ((Seed >> 12) & 1u)
-			{
-				PlayVaried(ListenRole, { PeopleClip::Nod, PeopleClip::StandIdle, PeopleClip::StandIdle, PeopleClip::FoldArms, PeopleClip::Nod, PeopleClip::ShakeHead });
-			}
-			else
-			{
-				PlayVaried(ListenRole, { PeopleClip::StandIdle, PeopleClip::Nod, PeopleClip::StandIdle, PeopleClip::FoldArms, PeopleClip::Nod, PeopleClip::ShakeHead });
-			}
+			// their own way of listening (SetGait: polite, sceptical, thoughtful, a child's), a nod and standing easy among it
+			PlayCalm(ListenRole, TConstArrayView<FName>(PeopleGait::ListenSets[GaitHeavy][TalkListen < PeopleGait::NumListen ? TalkListen : 0]), 1.f, PeopleClip::Nod);
 		}
 		else
 		{
@@ -5218,7 +5373,7 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		}
 		else
 		{
-			PlayVaried(PeopleClip::Sit, { PeopleClip::SitIdle });
+			PlayCalm(PeopleClip::Sit, TConstArrayView<FName>(PeopleGait::SitSets[SitStyle < PeopleGait::NumSit ? SitStyle : 0]), 1.f, PeopleClip::SitIdle);
 		}
 		break;
 	}
