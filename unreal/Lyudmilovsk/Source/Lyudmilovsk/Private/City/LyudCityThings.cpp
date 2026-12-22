@@ -3062,9 +3062,17 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 
 void ULyudCityThings::HoldGameBat(AHeroCharacter* Hero, float DeltaTime)
 {
-	UHeroReachComponent* Reach = bGameBat && Hero && !Hero->IsHandTaken() ? UHeroReachComponent::Get(Hero) : nullptr;
+	UHeroReachComponent* Reach = bGameBat && Hero ? UHeroReachComponent::Get(Hero) : nullptr;
 	if (!Reach)
 	{
+		return;
+	}
+	// the hand already has something (a bun, a bottle, a cigarette riding on its bone would be swung as the bat), another
+	// system holds it (the camera raised) or the bars or the rungs have it: no grip, the rally is played without it
+	const ULyudHandUse* InHand = ULyudHandUse::Get(this);
+	if (Hero->IsHandTaken() || (InHand && InHand->IsHolding()) || (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this)))
+	{
+		Reach->ClearOverrideHold(this);
 		return;
 	}
 	// a shake-hands grip held low before him, the bat's face toward the table; a hit pushes it forward and up and back
