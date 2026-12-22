@@ -544,8 +544,9 @@ void AVendingMachine::Tick(float DeltaSeconds)
 		if (T >= 1.f)
 		{
 			// he walked off while it dropped (or got on the bike, into the water): it waits on the tray for him, not taken
-			// by an arm thrown out across the hall
-			if (Goods && !HeroAtTray(Hero))
+			// by an arm thrown out across the hall. Nor under the diary opened (Tab) while it dropped: the reach went on under
+			// the page, the right hand off the diary's cover and the view turned to the tray behind it (OnTray waits for it)
+			if (Goods && (!HeroAtTray(Hero) || UI->IsOpen()))
 			{
 				State = EState::OnTray;
 				UE_LOG(LogTemp, Display, TEXT("VENDING left on the tray"));
