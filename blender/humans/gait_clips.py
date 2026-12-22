@@ -43,34 +43,35 @@ from poser import X, Y, Z, FPS, ROOT, Poser  # noqa: E402
 TAU = 2 * math.pi
 STRIKE_L = 0.156                 # the left heel's touch-down, phase of the cycle (A_Human_Walk's)
 PREFIX = "Gait_"
-NH = 6                           # harmonics of the pelvis height curve
+NH = 8                           # harmonics of the pelvis height curve (6 couldn't follow the double support's dip: the
+                                 # whole curve went down with it and every stance knee bent 23-34 deg, a crouch)
 
 # per clip: belt m/s, frames per cycle (two steps), duty (share of the cycle a foot is down), the foot's roll (heel
 # strike pitch, toe-off pitch, deg + toes up), swing lift (m, the ankle over its rest early in the swing), track (x the
 # hips' width), toe-out deg, kmin (the straightest knee, deg), dip (m: the knees' give after each heel strike, at
 # dip_at of the cycle after it, dip_w wide), sway (m), yaw/roll (deg), lean (deg, + forward),
 # and the arms
-BASE = dict(duty=0.61, p_hs=13.0, p_to=-34.0, flat=0.18, rise=0.55, lift=0.11, track=1.0, toe_out=7.0, kmin=9.0,
-            peel=0.0, arc=0.7, dip=0.006, dip_at=0.07, dip_w=0.09, sway=0.021, yaw=4.0, roll=3.0, tilt=0.0, lean=2.0, side_lean=0.0, counter=0.5,
+BASE = dict(duty=0.61, p_hs=13.0, p_to=-34.0, flat=0.18, rise=0.55, lift=0.11, track=1.0, toe_out=7.0, kmin=4.0,
+            peel=0.0, arc=0.8, dip=0.006, dip_at=0.07, dip_w=0.09, sway=0.021, yaw=4.0, roll=3.0, tilt=0.0, lean=2.0, side_lean=0.0, counter=0.5,
             head=0.0, head_bob=0.0, foot_fwd=0.0, shrug=0.0, retract=0.0, fingers="relax",
             arm=dict(abd=6.0, amp=16.0, off=3.0, elbow0=16.0, elbow1=10.0, lag=0.04, inward=0.015, wrist=12.0))
 STYLES = {
     "Walk_Child": dict(belt=1.50, frames=24, duty=0.57, p_hs=7.0, p_to=-30.0, lift=0.14, track=0.95, toe_out=5.0,
-                       kmin=9.0, dip=0.005, dip_w=0.06, arc=0.8, peel=0.55, sway=0.017, yaw=5.0, roll=3.0, lean=2.0, head_bob=2.5, counter=0.4,
+                       dip=0.005, peel=0.55, sway=0.017, yaw=5.0, roll=3.0, lean=2.0, head_bob=2.5, counter=0.4,
                        skip=0.35, arm=dict(abd=12.0, amp=19.0, off=3.0, elbow0=17.0, elbow1=9.0, lag=0.05,
                                            inward=0.0, wrist=10.0, uneven=0.12)),
     "Walk_Old": dict(belt=0.70, frames=38, duty=0.66, p_hs=5.0, p_to=-17.0, flat=0.16, rise=0.62, lift=0.055,
-                     track=1.1, toe_out=11.0, kmin=12.0, dip=0.005, arc=0.45, sway=0.03, yaw=3.0, roll=2.0, tilt=6.0, lean=15.0,
+                     track=1.1, toe_out=11.0, kmin=10.0, dip=0.005, arc=0.75, sway=0.03, yaw=3.0, roll=2.0, tilt=6.0, lean=15.0,
                      head=6.0, foot_fwd=-0.035, counter=0.3, shrug=2.0,
                      arm=dict(abd=10.0, amp=8.0, off=3.0, elbow0=20.0, elbow1=6.0, lag=0.06, inward=0.01, wrist=14.0)),
     "Walk_Heavy": dict(belt=0.85, frames=35, duty=0.64, p_hs=12.0, p_to=-26.0, flat=0.22, lift=0.09, track=1.45,
-                       toe_out=12.0, kmin=10.0, arc=0.6, dip=0.012, dip_at=0.11, dip_w=0.08, sway=0.045, yaw=3.0, roll=2.0, lean=-2.0,
+                       toe_out=12.0, dip=0.012, dip_at=0.11, dip_w=0.08, sway=0.045, yaw=3.0, roll=2.0, lean=-2.0,
                        counter=0.35, arm=dict(abd=17.0, amp=13.0, off=3.0, elbow0=18.0, elbow1=10.0, lag=0.06,
                                               inward=-0.02, wrist=10.0)),
     "Walk_Hurry": dict(belt=1.45, frames=29, duty=0.59, p_hs=16.0, p_to=-40.0, lift=0.125, track=0.9, toe_out=6.0,
-                       kmin=8.0, dip=0.006, arc=0.55, sway=0.015, yaw=6.0, roll=3.5, lean=5.0, head=-3.0, neck_fwd=7.0,
+                       dip=0.006, sway=0.015, yaw=6.0, roll=3.5, lean=5.0, head=-3.0, neck_fwd=7.0,
                        counter=0.55, fingers="fist",
-                       arm=dict(abd=7.0, amp=24.0, off=4.0, elbow0=71.0, elbow1=9.0, lag=0.03, inward=0.03, wrist=5.0)),
+                       arm=dict(abd=7.0, amp=24.0, off=4.0, elbow0=60.0, elbow1=9.0, lag=0.03, inward=0.03, wrist=5.0)),
     "Walk_Pockets": dict(belt=0.85, frames=35, duty=0.62, p_hs=12.0, p_to=-32.0, lift=0.1, toe_out=8.0, dip=0.006,
                          sway=0.022, yaw=4.0, roll=3.0, lean=4.0, head=2.0, shrug=7.0, counter=0.45,
                          arm=dict(kind="pockets")),
