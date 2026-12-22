@@ -22,6 +22,7 @@ One person:
 import argparse
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -39,7 +40,14 @@ LOOKS = os.path.join(HERE, "cache", "looks.json")
 SCAN = os.path.join(HERE, "cache", "wardrobe")
 ATLASES = os.path.join(HERE, "atlases")
 EXPORT = os.path.join(HERE, "export")
-BUILD_VERSION = 4          # bump when the build itself changes (forces every model to rebuild)
+BUILD_VERSION = 7          # bump when the build itself changes (forces every model to rebuild)
+#                            5: rest_fix.py after the export (eyes/jaw/feet rest as the clips expect, soles lifted
+#                            onto the floor); it
+#                            upgrades models of build 4 in place (sidecar build 4 -> 5), so 4 -> 5 needs no rebuild
+#                            6: look pass 2026-12-22 (hair shaped off the eyes and under hats, coat cuts, skin undertone
+#                            in the tint, beard colour): every model rebuilds
+#                            7: look pass round 2 (open eyes, resting expression, feathered beards, hats on the
+#                            skull, autumn coats and tights for everyone, even hems)
 
 MAX_BODY_M = 1.88          # CharacterStandard.h MaxNpcHeight 195 cm with hair, shoes and headroom
 BUDGET = 24000             # docs/characters.md: 24k triangles for an adult (18k for a hi3d child; MakeHuman children
@@ -169,6 +177,7 @@ def make_body(look, name):
         bm.name = name
         for rel, w in sorted(look["targets"].items()):
             s["TargetService"].load_target(bm, os.path.join(troot, rel + ".target.gz"), weight=float(w))
+        add_expression(bm, look, troot)
         h = body_height(bm)
         if h <= MAX_BODY_M or attempt == 3:
             return bm, h
@@ -177,6 +186,25 @@ def make_body(look, name):
         bpy.data.objects.remove(bm, do_unlink=True)
         bpy.data.meshes.remove(mesh)
     return bm, h
+
+
+def expression_units(look):
+    """[(unit, race, weight)] of the person's resting expression (looks.py `expression`, MakeHuman expression units in
+    their ancestry mix): baked into the base shape like the modelling targets, so the six morphs work on top of it."""
+    race = look["macro"]["race"]
+    return [(u, r, float(w) * rw) for u, w in sorted(look.get("expression", {}).items())
+            for r, rw in sorted(race.items()) if rw > 1e-3 and abs(float(w)) > 1e-4]
+
+
+def add_expression(bm, look, troot):
+    s = P().services()
+    for unit, r, w in expression_units(look):
+        name = "expr_%s_%s" % (unit, r)
+        s["TargetService"].load_target(bm, os.path.join(troot, "expression", "units", r, unit + ".target.gz"),
+                                       weight=0.0, name=name)
+        kb = bm.data.shape_keys.key_blocks[name]
+        kb.slider_min = -1.0             # a negative weight is the unit run backwards (a closure opens the lids)
+        kb.value = w
 
 
 def body_height(bm):
@@ -299,6 +327,12 @@ def body_morphs(data, bm, look):
                 part = data.unit_deltas(bm, unit, r) * (w * rw)
                 d = part if d is None else d + part
         out[morph] = d
+    # a blink closes the lids from where the resting expression put them: its eye units are taken off the closure
+    # (eye-left-closure lands where it lands on a neutral face), so a wider or narrower resting eye still shuts
+    for morph, side in (("eyeBlinkLeft", "eye-left-"), ("eyeBlinkRight", "eye-right-")):
+        for unit, r, w in expression_units(look):
+            if unit.startswith(side):
+                out[morph] = out[morph] - data.unit_deltas(bm, unit, r) * w
     return out
 
 
@@ -340,6 +374,59 @@ def transfer_morphs(src_co, src_morphs, obj, k=4, exact=False):
         key = obj.shape_key_add(name=name, from_mix=False)
         key.data.foreach_set("co", (co + dd).reshape(-1))
         key.value = 0.0
+
+
+def proxy_bindings(name, subdir):
+    """[(refs (3,), weights (3,))] per vertex of a proxy's .mhclo (basemesh vertex indices), in MPFB's load order."""
+    mhclo = P().find_mhclo(name, subdir)
+    refs, wts, on = [], [], False
+    for line in open(mhclo, encoding="utf-8", errors="replace"):
+        t = line.split()
+        if not t:
+            continue
+        if t[0] == "verts":
+            on = True
+            continue
+        if on:
+            if not t[0].lstrip("-").isdigit():
+                break
+            if len(t) == 1:
+                refs.append((int(t[0]),) * 3), wts.append((1.0, 0.0, 0.0))
+            else:
+                refs.append(tuple(int(x) for x in t[:3])), wts.append(tuple(float(x) for x in t[3:6]))
+    return np.array(refs, int), np.array(wts)
+
+
+def bound_morphs(obj, morphs_full, bm_full_co):
+    """The morphs of a proxy through its own .mhclo bindings (the basemesh vertices MPFB fitted it to, helpers
+    included): exact for the eyelashes, whose nearest skin vertex changes when the resting expression moves the lids.
+    False (nothing done) when the proxy's vertices don't match its bindings."""
+    try:
+        refs, w = proxy_bindings(obj["res_name"], obj["res_kind"])
+    except Exception:                                       # noqa: BLE001
+        return False
+    n = len(obj.data.vertices)
+    if len(refs) != n or refs.max() >= len(bm_full_co):
+        return False
+    co = np.empty(n * 3)
+    obj.data.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    fit = (bm_full_co[refs] * w[..., None]).sum(1)
+    if os.environ.get("RES_DEBUG"):
+        print("bound_morphs %s: fit error %.5f m" % (obj["res_name"], np.abs(world(obj, co) - fit).max()))
+    if np.abs(world(obj, co) - fit).max() > 0.008:        # offsets are tiny for lashes; anything else: not ours
+        return False
+    inv = np.linalg.inv(np.array(obj.matrix_world)[:3, :3])
+    if obj.data.shape_keys is None:
+        obj.shape_key_add(name="Basis", from_mix=False)
+    for name, d in morphs_full.items():
+        dd = (d[refs] * w[..., None]).sum(1) @ inv.T
+        if not np.any(np.abs(dd) > 1e-6):
+            continue
+        key = obj.shape_key_add(name=name, from_mix=False)
+        key.data.foreach_set("co", (co + dd).reshape(-1))
+        key.value = 0.0
+    return True
 
 
 def jaw_rigid(src_co, src_morphs, obj, lower_only=True, share=1.0):
@@ -461,7 +548,12 @@ def build_one(look, data, mats, out_dir):
     if look.get("hair"):
         parts.append((add(bm, look["hair"], "hair", "Hair"), "hair"))
     for g in look["clothes"]:
-        parts.append((add(bm, g, "clothes", "Clothes"), "clothes"))
+        cut = look.get("cuts", {}).get(g)
+        before = delete_members(bm) if cut else None
+        obj = add(bm, g, "clothes", "Clothes")
+        if cut:
+            cut_garment(obj, bm, g, cut, before)
+        parts.append((obj, "clothes"))
     parts += add_accessories(look, bm, arm)
 
     # the body as the face morphs see it: positions (world) of every basemesh vertex, before deletions
@@ -469,7 +561,8 @@ def build_one(look, data, mats, out_dir):
     in_body = body_group_mask(bm)
     src_idx = np.nonzero(in_body)[0]
     src_co = full_co[src_idx]
-    src_morphs = {m: world_delta(bm, d)[src_idx] for m, d in morph_src.items()}
+    full_morphs = {m: world_delta(bm, d) for m, d in morph_src.items()}
+    src_morphs = {m: d[src_idx] for m, d in full_morphs.items()}
     from mathutils.bvhtree import BVHTree
     body_tree = BVHTree.FromPolygons(full_co.tolist(), [tuple(pp.vertices) for pp in bm.data.polygons
                                                         if all(in_body[v] for v in pp.vertices)])
@@ -477,6 +570,7 @@ def build_one(look, data, mats, out_dir):
     # fold everything, delete the hidden body and the helpers
     for o in [bm] + [p for p, _ in parts]:
         fold_keys(o)
+    shape_hair(parts, body_tree)
     oidx = bm.data.attributes.new("oidx", "INT", "POINT")
     oidx.data.foreach_set("value", np.arange(len(bm.data.vertices)))
     apply_modifiers(bm, {"MASK"})
@@ -490,10 +584,18 @@ def build_one(look, data, mats, out_dir):
     for p, k in parts:
         if k == "clothes" and W.GARMENTS.get(p["res_name"], {}).get("kind") in ("dress", "top"):
             relax_garment(p, arm, W.GARMENTS[p["res_name"]]["kind"], kept_tree)
+        elif k == "clothes" and p["res_name"] in SKIRT_SUITS:
+            relax_garment(p, arm, "skirt", kept_tree)
+
+    # tights: the visible legs under a skirt or a dress become a knit garment of their own (Cloth section)
+    tights = split_tights(bm, look)
+    if tights is not None:
+        parts.append((tights, "tights"))
 
     # UVs, tints, materials (before the budget: the decimation carries UVs and tints along, island by island)
     skin_t = float(look["skin_tint"]) * 0.5
-    sec = set_uvs(bm, data, "skins/" + look["skin"], uniform(len(bm.data.polygons), (skin_t, skin_t, skin_t), 1.0))
+    skin_rgb = tuple(skin_t * k for k in look.get("skin_rgb", (1.0, 1.0, 1.0)))     # the person's undertone
+    sec = set_uvs(bm, data, "skins/" + look["skin"], uniform(len(bm.data.polygons), skin_rgb, 1.0))
     assign(bm, mats, sec)
     for p, k in parts:
         me = p.data
@@ -510,6 +612,9 @@ def build_one(look, data, mats, out_dir):
             sec = set_uvs(p, data, "hair/" + p["res_name"], uniform(nf, look["hair_rgb"], 1.0))
         elif k == "clothes":
             sec = set_uvs(p, data, "clothes/" + p["res_name"], garment_tints(p, look, data))
+        elif k == "tights":
+            sec = set_uvs(p, data, TIGHTS_TILE["kid" if look["age"] < 13 else "adult"],
+                          uniform(nf, lin(look["tights"]), 1.0))
         else:
             sec = accessory_uvs(p, look, data)
         assign(p, mats, sec)
@@ -540,14 +645,22 @@ def build_one(look, data, mats, out_dir):
             before = tris(bm)
             decimate(bm, (before - cut) / before, protect=HEAD_BONES, soft=("hand_l", "hand_r"))
             over -= before - tris(bm)
-    if over > 200:
-        # then clothes and hair, each by its share, never below 55 % of what it has
-        cl = [p for p, k in parts if k in ("clothes", "hair") and tris(p) > 400]
+    for _ in range(3):
+        # then clothes and hair (the budget is a hard cap), each by its share, never below 55 % of what it has in one
+        # round; another round when a floor held some back
+        over = tris(bm) + sum(tris(p) for p, _ in parts) - budget      # measured, not estimated
+        if over <= 0:
+            break
+        cl = [p for p, k in parts if k in ("clothes", "hair", "tights") and tris(p) > 400]
         tot_cl = sum(tris(p) for p in cl) or 1
+        before = sum(tris(p) for p in cl)
         for p in cl:
             t = tris(p)
-            target = max(0.55 * t, t - over * t / tot_cl)
+            target = max(0.55 * t, t - over * 1.02 * t / tot_cl)
             decimate(p, target / t)
+        done = before - sum(tris(p) for p in cl)
+        if done <= 0:
+            break
     if os.environ.get("RES_DEBUG"):
         print("budget %s: %d -> %d (budget %d)" % (name, total, tris(bm) + sum(tris(p) for p, _ in parts), budget))
     hide_under_layers(parts, body_tree, height, delete=False)   # decimation flattened the covers: again
@@ -560,13 +673,17 @@ def build_one(look, data, mats, out_dir):
         kind = k if k != "accessory" else ("facial_hair" if p.get("tint_slot") == "facial_hair" else "accessory")
         if kind in ("teeth", "tongue"):
             jaw_rigid(src_co, src_morphs, p, lower_only=(kind == "teeth"), share=1.0 if kind == "teeth" else 0.8)
+        elif kind == "eyelashes" and bound_morphs(p, full_morphs, full_co):
+            pass
         elif kind in MORPH_TO:
             transfer_morphs(src_co, src_morphs, p, k={"eyelashes": 1, "eyebrows": 2}.get(kind, 4))
 
     # one mesh
     mesh = join([bm] + [p for p, _ in parts], bm)
     clean_groups(mesh, arm)
+    triangulate(mesh)           # the exporter's own split of n-gons gave a zero-area triangle now and then
     drop_flat_faces(mesh)
+    uv0_into_tiles(mesh, data)
     mesh.name = mesh.data.name = "SK_" + name
     for poly in mesh.data.polygons:
         poly.use_smooth = True
@@ -579,6 +696,10 @@ def build_one(look, data, mats, out_dir):
         stats["sections"][mesh.data.materials[p.material_index].name] += len(p.vertices) - 2
     path = os.path.join(out_dir, name + ".glb")
     export(arm, mesh, path)
+    import rest_fix
+    _, lift = rest_fix.fix_glb(path, rest_fix.reference())
+    stats["rest_fix"] = rest_fix.REST_VERSION
+    stats["lift_cm"] = round(lift * 100, 2)
     stats["seconds"] = round(time.time() - t0, 2)
     with open(os.path.join(out_dir, name + ".json"), "w", encoding="utf-8") as f:
         json.dump(stats, f, indent=1)
@@ -743,6 +864,7 @@ def _to_hull(xy, c, hull):
 
 
 NO_SKIRT_RELAX = {"mindfront_f_beach_dress_01"}     # a two-layer skirt: one convex slice would merge the layers
+SKIRT_SUITS = {"female_elegantsuit01"}              # a blouse and a skirt in one: the skirt hangs like a dress's
 
 
 def relax_garment(obj, arm, kind, body):
@@ -773,7 +895,7 @@ def relax_garment(obj, arm, kind, body):
             if any(ring[j] == r - 1 for j in nb[i]):
                 ring[i] = r
     zt = None
-    if kind == "dress" and "thigh_l" in arm.data.bones and obj["res_name"] not in NO_SKIRT_RELAX:
+    if kind in ("dress", "skirt") and "thigh_l" in arm.data.bones and obj["res_name"] not in NO_SKIRT_RELAX:
         am = np.array(arm.matrix_world)
         hip = np.array(arm.data.bones["thigh_l"].head_local)
         zt = float((am[:3, :3] @ hip + am[:3, 3])[2]) + 0.02
@@ -806,10 +928,39 @@ def relax_garment(obj, arm, kind, body):
                 Q[i, :2] = _to_hull(P[i, :2], c, hull)
         return Q
 
-    Q = taubin(P, ring >= 2, 20)                                # the body's bumps, away from the edges
+    def level_hem(Q, hem):
+        """An even hem: every hem vertex to the hem's median height, and the skirt above it stretched or squeezed
+        with it, column by column (by the angle around the skirt's axis), fading out towards the hips. MakeHuman's
+        skirts hang in points between the legs, and the convex slices tore such a hem into a zigzag."""
+        hi = np.nonzero(hem)[0]
+        if len(hi) < 8:
+            return Q
+        Q = Q.copy()
+        target = float(np.median(Q[hi, 2]))
+        c = Q[hi, :2].mean(0)
+        ang = np.arctan2(Q[hi, 1] - c[1], Q[hi, 0] - c[0])
+        dz = target - Q[hi, 2]
+        o = np.argsort(ang)
+        ang, dz = ang[o], dz[o]
+        k = 3                                                   # a little smoothing of the deltas round the hem
+        dzs = np.convolve(np.concatenate([dz[-k:], dz, dz[:k]]), np.ones(2 * k + 1) / (2 * k + 1), "valid")
+        sk = np.nonzero(Q[:, 2] < zt)[0]
+        a = np.arctan2(Q[sk, 1] - c[1], Q[sk, 0] - c[0])
+        d = np.interp(a, ang, dzs, period=2 * np.pi)
+        span = max(zt - target, 0.05)
+        w = np.clip((zt - Q[sk, 2]) / span, 0.0, 1.0) ** 1.5
+        Q[sk, 2] += w * d
+        Q[hi, 2] = target
+        return Q
+
+    if kind == "skirt":                                         # a suit's skirt: the blouse above the hips stays
+        Q = taubin(P, (ring >= 2) & (P[:, 2] < (zt if zt is not None else -1e9)), 20)
+    else:
+        Q = taubin(P, ring >= 2, 20)                            # the body's bumps, away from the edges
     if zt is not None:
         skirt = (P[:, 2] < zt) & ~edge
         hem = edge & (P[:, 2] < zt - 0.05)
+        Q = level_hem(Q, hem)
         for _ in range(2):
             Q = convex_skirt(Q)
             for _ in range(3):
@@ -821,9 +972,10 @@ def relax_garment(obj, arm, kind, body):
                     if e:
                         R[i, 2] = Q[i, 2] + 0.5 * (Q[e, 2].mean() - Q[i, 2])
                 Q = R
+        Q = level_hem(Q, hem)
         Q = convex_skirt(Q)
         w = np.clip((zt - P[:, 2]) / 0.06, 0.0, 1.0)[:, None]    # fade in below the hips
-        sm = taubin(P, ring >= 2, 20)
+        sm = taubin(P, (ring >= 2) & ((P[:, 2] < zt) if kind == "skirt" else True), 20)
         Q = sm + w * (Q - sm)
     # where the body is still there (MakeHuman deletes it only well under the garment): never closer to it than
     # before or than 6 mm
@@ -842,6 +994,74 @@ def relax_garment(obj, arm, kind, body):
     loc = Q @ inv[:3, :3].T + inv[:3, 3]
     me.vertices.foreach_set("co", loc.reshape(-1))
     me.update()
+
+
+TIGHTS_TILE = {"adult": "acc/canvas", "kid": "acc/knit"}     # a fine weave for women, ribbed knit for children
+LEG_BONES = ("thigh_", "calf_", "foot_", "ball_")
+TIGHTS_UV_SCALE = 0.25
+
+
+def split_tights(bm, look):
+    """look["tights"] (sRGB): the body's leg faces that are still there (under a skirt or a dress, above the shoes) go
+    to an object of their own, skinned like the body, that build_one maps into a fabric tile of the Cloth atlas and
+    tints: dark tights instead of bare legs in October. None without tights."""
+    import bmesh
+    if not look.get("tights"):
+        return None
+    me = bm.data
+    n = len(me.vertices)
+    arm = next((m.object for m in bm.modifiers if m.type == "ARMATURE" and m.object), None)
+    bones = set(arm.data.bones.keys()) if arm else set()
+    bone_gi = {g.index for g in bm.vertex_groups if g.name in bones}
+    leg_gi = {g.index for g in bm.vertex_groups if g.name in bones and g.name.startswith(LEG_BONES)}
+    if not n or not leg_gi:
+        return None
+    share = np.zeros(n)
+    for v in me.vertices:
+        tot = leg = 0.0
+        for g in v.groups:
+            if g.group not in bone_gi:                          # skinning only (not Left/Mid/Right, helpers...)
+                continue
+            tot += g.weight
+            if g.group in leg_gi:
+                leg += g.weight
+        share[v.index] = leg / tot if tot > 0 else 0.0
+    legs = np.array([share[list(p.vertices)].mean() > 0.5 for p in me.polygons])
+    if arm is not None and "thigh_l" in arm.data.bones:       # the hips stay skin (under the skirt anyway)
+        am = np.array(arm.matrix_world)
+        hip_z = float((am[:3, :3] @ np.array(arm.data.bones["thigh_l"].head_local) + am[:3, 3])[2])
+        co = np.empty(n * 3)
+        me.vertices.foreach_get("co", co)
+        z = world(bm, co.reshape(-1, 3))[:, 2]
+        legs &= np.array([z[list(p.vertices)].mean() < hip_z for p in me.polygons])
+    if not legs.any():
+        return None
+    t = bm.copy()
+    t.data = me.copy()
+    for c in bm.users_collection:
+        c.objects.link(t)
+    t.name = t.data.name = "tights"
+    t["res_kind"] = "tights"
+    t["res_name"] = "tights"
+    for obj, drop in ((t, ~legs), (bm, legs)):
+        b = bmesh.new()
+        b.from_mesh(obj.data)
+        b.faces.ensure_lookup_table()
+        bmesh.ops.delete(b, geom=[b.faces[i] for i in np.nonzero(drop)[0]], context="FACES")
+        loose = [v for v in b.verts if not v.link_faces]
+        if loose:
+            bmesh.ops.delete(b, geom=loose, context="VERTS")
+        b.to_mesh(obj.data)
+        b.free()
+        obj.data.update()
+    if look["age"] >= 13:          # a woman's tights: the weave magnified to a soft, nearly plain cloth (the ribbed
+        uvl = t.data.uv_layers.active     # knit of the children's keeps the body's UV scale)
+        uv = np.empty(len(t.data.loops) * 2)
+        uvl.data.foreach_get("uv", uv)
+        uvl.data.foreach_set("uv", 0.5 + (uv - 0.5) * TIGHTS_UV_SCALE)
+    if os.environ.get("RES_DEBUG"):
+        print("tights: %d leg faces" % int(legs.sum()))
+    return t
 
 
 def hide_body_under(bm, garments):
@@ -983,6 +1203,9 @@ def garment_tints(obj, look, data):
     g = obj["res_name"]
     scan = data.scan.get("clothes/" + g, {})
     slots = scan.get("slots")
+    if slots and "res_face_keep" in obj:                      # a cut garment (cut_garment): the faces it kept
+        keep = list(obj["res_face_keep"])
+        slots = [slots[i] for i in keep] if len(slots) > max(keep, default=-1) else None
     nf = len(obj.data.polygons)
     if not slots or len(slots) != nf:
         print("build: %s: slot scan missing or stale (%s faces, scan %s): one tint" % (g, nf, len(slots or [])))
@@ -995,6 +1218,265 @@ def garment_tints(obj, look, data):
             cache[s] = (lin(rgb) + (1.0,)) if rgb and not s.startswith("keep") else (0.5, 0.5, 0.5, 0.0)
         out.append(cache[s])
     return out
+
+
+# ---------------------------------------------------------------------------------------------- hair
+
+HAT_KINDS = ("flat_cap", "knit_beanie", "baseball_cap", "sun_hat", "headscarf", "chef_toque")
+
+
+def _smooth(a, b, x):
+    t = np.clip((np.asarray(x, dtype=np.float64) - a) / (b - a), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def _set_world(obj, co):
+    m = np.linalg.inv(np.array(obj.matrix_world))
+    loc = co @ m[:3, :3].T + m[:3, 3]
+    obj.data.vertices.foreach_set("co", loc.reshape(-1))
+    obj.data.update()
+
+
+def shape_hair(parts, body_tree):
+    """The hair after fitting (rest pose, keys folded): a fringe never hangs over the eyes (bob01/bob02 and short02
+    on small heads covered one eye: it is lifted and swept to just above the brows), and hair under a hat is pressed
+    in under the crown and rim (it poked through, and the hats were made big enough to hold it: helmets); faces that
+    end up wholly under the crown go (fewer triangles)."""
+    hair = next((p for p, k in parts if k == "hair"), None)
+    eyes = next((p for p, k in parts if k == "eyes"), None)
+    if hair is None or eyes is None or not len(hair.data.vertices):
+        return
+    n = len(hair.data.vertices)
+    co = np.empty(n * 3)
+    hair.data.vertices.foreach_get("co", co)
+    co = world(hair, co.reshape(-1, 3))
+    ne = len(eyes.data.vertices)
+    ec = np.empty(ne * 3)
+    eyes.data.vertices.foreach_get("co", ec)
+    ec = world(eyes, ec.reshape(-1, 3))
+    le, re = ec[ec[:, 0] > 0], ec[ec[:, 0] <= 0]
+    moved = np.zeros(n, bool)
+    if len(le) and len(re):
+        ez = 0.5 * (le[:, 2].mean() + re[:, 2].mean())
+        ex = 0.5 * (le[:, 0].mean() - re[:, 0].mean())
+        ey = float(ec[:, 1].min())                      # the front of the eyeballs (front is -Y)
+        brow = ez + 0.029
+        x, y, z = co[:, 0], co[:, 1], co[:, 2]
+        w = (1 - _smooth(ex + 0.020, ex + 0.036, np.abs(x))) * (1 - _smooth(ey + 0.022, ey + 0.045, y))
+        below = np.maximum(brow - z, 0.0)
+        # below the brow line: squeezed to a band of a few mm (the strand lies swept up against the forehead), with
+        # a soft start above it so the fringe bends rather than folds
+        w = w * _smooth(-0.004, 0.006, below)
+        dz = w * below * 0.86
+        moved = dz > 1e-5
+        co[:, 2] = z + dz
+    # out of the forehead: what moved stays 3 mm off the skin
+    if moved.any():
+        from mathutils import Vector
+        for i in np.nonzero(moved)[0]:
+            loc, nrm, _, dist = body_tree.find_nearest(Vector(co[i]), 0.06)
+            if loc is None:
+                continue
+            loc, nrm = np.array(loc), np.array(nrm)
+            if np.dot(co[i] - loc, nrm) < 0.003:
+                co[i] = loc + nrm * 0.003
+    if hair.get("res_name") in HAIR_SLIM:
+        slim_hair(co, body_tree, *HAIR_SLIM[hair["res_name"]])
+    gone = press_under_hat(parts, co)
+    _set_world(hair, co)
+    if gone is not None and gone.any():
+        import bmesh
+        b = bmesh.new()
+        b.from_mesh(hair.data)
+        b.verts.ensure_lookup_table()
+        dead = [f for f in b.faces if all(gone[v.index] for v in f.verts)]
+        if len(dead) == len(b.faces):
+            dead = dead[1:]
+        if dead:
+            bmesh.ops.delete(b, geom=dead, context="FACES")
+            loose = [v for v in b.verts if not v.link_faces]
+            bmesh.ops.delete(b, geom=loose, context="VERTS")
+            b.to_mesh(hair.data)
+            hair.data.update()
+        b.free()
+
+
+# styles that stood off the head like a helmet: (share of their height over the scalp kept, irregularity)
+HAIR_SLIM = {"afro01": (0.72, 0.22), "short04": (0.85, 0.12)}
+
+
+def slim_hair(co, body_tree, keep, rough):
+    """Less bulk and an uneven outline: every vertex keeps `keep` of its height over the scalp, times a smooth
+    lumpy field over the directions (+-rough), so the silhouette is no longer one hard dome."""
+    from mathutils import Vector
+    c = co.mean(0)
+    for i in range(len(co)):
+        loc, nrm, _, dist = body_tree.find_nearest(Vector(co[i]), 0.2)
+        if loc is None:
+            continue
+        loc, nrm = np.array(loc), np.array(nrm)
+        h = float(np.dot(co[i] - loc, nrm))
+        if h <= 0.002:
+            continue
+        d = co[i] - c
+        d = d / (np.linalg.norm(d) + 1e-9)
+        lump = (math.sin(9.0 * d[0] + 1.3) * math.sin(8.0 * d[1] + 0.4) * math.sin(7.0 * d[2] + 2.1)
+                + 0.5 * math.sin(17.0 * d[0] - 13.0 * d[2] + 0.7) * math.sin(15.0 * d[1] + 1.9))
+        k = keep * (1.0 + rough * lump / 1.5)
+        co[i] = co[i] - (co[i] - loc) + (co[i] - loc) * 1.0 - nrm * h * (1.0 - k)
+
+
+def press_under_hat(parts, co):
+    """Hair vertices outside the hat (rays from the head centre) go 4 mm inside it; under the rim the hair may stand
+    out a little more the further below it is (it comes out from under the hat). -> mask of vertices deep under the
+    crown (their faces can go), or None without a hat."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    hat = next((p for p, k in parts if k == "accessory" and p.get("kind") in HAT_KINDS and "head_c" in p.keys()), None)
+    if hat is None:
+        return None
+    nh = len(hat.data.vertices)
+    hc = np.empty(nh * 3)
+    hat.data.vertices.foreach_get("co", hc)
+    hc = world(hat, hc.reshape(-1, 3))
+    tree = BVHTree.FromPolygons(hc.tolist(), [tuple(pp.vertices) for pp in hat.data.polygons])
+    c = np.array(hat["head_c"], dtype=np.float64)
+    deep = np.zeros(len(co), bool)
+    up = np.array([0.0, 0.0, 1.0])
+    for i in range(len(co)):
+        d = co[i] - c
+        r = float(np.linalg.norm(d))
+        if r < 1e-6:
+            continue
+        u = d / r
+        lim = None
+        for k, ang in enumerate((0.0, 0.10, 0.20, 0.32, 0.45)):
+            v = u if ang == 0 else u * math.cos(ang) + _unit3(up - u * np.dot(up, u)) * math.sin(ang)
+            hit = tree.ray_cast(Vector(c), Vector(v), 0.5)
+            if hit[0] is not None:
+                lim = hit[3] - 0.004 + 0.035 * ang          # below the rim: hair may stand out a little
+                if k == 0:
+                    # deep under the crown: the ray 0.25 rad lower hits the hat too
+                    v2 = u * math.cos(0.25) - _unit3(up - u * np.dot(up, u)) * math.sin(0.25)
+                    deep[i] = tree.ray_cast(Vector(c), Vector(v2), 0.5)[0] is not None and r <= hit[3] + 0.03
+                break
+        if lim is not None and r > lim:
+            co[i] = c + u * max(lim, 0.02)
+    return deep
+
+
+def _unit3(v):
+    nv = float(np.linalg.norm(v))
+    return v / nv if nv > 1e-9 else np.array([0.0, 0.0, 1.0])
+
+
+# ---------------------------------------------------------------------------------------------- garment cuts
+
+_REST_Y = {}
+
+
+def garment_rest_y(name):
+    """Rest height (y up, the asset's .obj units) of every vertex of a garment's .obj, in the order MPFB loads them."""
+    if name not in _REST_Y:
+        mhclo = P().find_mhclo(name, "clothes")
+        objf = None
+        for line in open(mhclo, encoding="utf-8", errors="replace"):
+            if line.startswith("obj_file"):
+                objf = os.path.join(os.path.dirname(mhclo), line.split(None, 1)[1].strip())
+                break
+        ys = []
+        if objf and os.path.isfile(objf):
+            for line in open(objf, encoding="utf-8", errors="replace"):
+                if line.startswith("v "):
+                    ys.append(float(line.split()[2]))
+        _REST_Y[name] = np.array(ys)
+    return _REST_Y[name]
+
+
+def delete_members(bm):
+    """Body vertices in the delete groups that the MASK modifiers hide: {group name: set of vertex indices}."""
+    names = {m.vertex_group for m in bm.modifiers if m.type == "MASK" and m.vertex_group}
+    names |= {g.name for g in bm.vertex_groups if g.name.lower().startswith("delete")}
+    out = {}
+    for n in names:
+        vg = bm.vertex_groups.get(n)
+        if vg is None:
+            continue
+        gi = vg.index
+        out[n] = {v.index for v in bm.data.vertices if any(g.group == gi and g.weight > 0.5 for g in v.groups)}
+    return out
+
+
+def cut_garment(obj, bm, name, cut, before):
+    """A shorter or beltless cut of a MakeHuman garment (wardrobe.CUTS): its faces under the hem's rest height go, and
+    the loose belt pieces unless the cut keeps them. The body under what went comes back: the garment's delete group
+    hid the legs under the whole coat. obj["res_face_keep"] lists the faces kept (the wardrobe scan's slots are per
+    face of the whole garment)."""
+    import bmesh
+    spec = W.CUTS.get(name, {}).get(cut)
+    if not spec:
+        return
+    me = obj.data
+    ry = garment_rest_y(name)
+    if len(ry) != len(me.vertices):
+        print("build: %s: %d vertices, its .obj %d: not cut" % (name, len(me.vertices), len(ry)))
+        return
+    nf = len(me.polygons)
+    drop = np.zeros(nf, bool)
+    if spec.get("hem") is not None:
+        for p in me.polygons:
+            if float(np.mean(ry[list(p.vertices)])) < spec["hem"]:
+                drop[p.index] = True
+    if not spec.get("belt", True):
+        # connected parts: the biggest is the garment, the others (belt, strap, buckle) go
+        par = list(range(len(me.vertices)))
+
+        def find(a):
+            while par[a] != a:
+                par[a] = par[par[a]]
+                a = par[a]
+            return a
+        for e in me.edges:
+            a, b = find(e.vertices[0]), find(e.vertices[1])
+            if a != b:
+                par[a] = b
+        comp = np.array([find(p.vertices[0]) for p in me.polygons])
+        ids, counts = np.unique(comp, return_counts=True)
+        main = ids[np.argmax(counts)]
+        drop |= comp != main
+    keep = np.nonzero(~drop)[0]
+    if drop.any():
+        b = bmesh.new()
+        b.from_mesh(me)
+        b.faces.ensure_lookup_table()
+        bmesh.ops.delete(b, geom=[b.faces[i] for i in np.nonzero(drop)[0]], context="FACES")
+        loose = [v for v in b.verts if not v.link_faces]
+        if loose:
+            bmesh.ops.delete(b, geom=loose, context="VERTS")
+        b.to_mesh(me)
+        b.free()
+        me.update()
+    obj["res_face_keep"] = [int(i) for i in keep]
+    obj["res_cut"] = cut
+    # the body under the part that went: out of the delete group again (just under the hem it stays hidden)
+    if spec.get("hem") is None or before is None:
+        return
+    after = delete_members(bm)
+    co = world(obj, mixed_coords(obj))
+    if not len(co):
+        return
+    hem_z = float(co[:, 2].min())
+    bco = world(bm, mixed_coords(bm))
+    freed = 0
+    for gname, members in after.items():
+        new = members - before.get(gname, set())
+        back = [i for i in new if bco[i, 2] < hem_z + 0.03]
+        if back:
+            bm.vertex_groups[gname].remove(back)
+            freed += len(back)
+    if os.environ.get("RES_DEBUG"):
+        print("cut %s %s: %d of %d faces kept, hem at %.2f m, %d body vertices back" % (
+            name, cut, len(keep), nf, hem_z, freed))
 
 
 # ---------------------------------------------------------------------------------------------- accessories
@@ -1018,7 +1500,10 @@ def add_accessories(look, bm, arm):
         A._img_cache.clear()                               # its images went with the last person's scene
     hair_vol = W.HAIR.get(look.get("hair") or "", {}).get("volume", 0.0)
     ctx = dict(basemesh=bm, armature=arm, hair_volume=hair_vol, sex=look["sex"], age=look["age"])
-    seed = int(look["hash"][:6], 16)
+    # the accessories' seed: the look's hash without the resting expression (as it was before looks had one), so a
+    # change of expression doesn't recolour glasses or reshape hats
+    seed = int(hashlib.sha1(json.dumps({k: v for k, v in look.items() if k not in ("genes", "hash", "expression")},
+                                       sort_keys=True).encode()).hexdigest()[:6], 16)
     kinds, params = [], {}
     hands = ["r", "l"]                                     # a cane and a bag: one in each hand
     for a in acc:
@@ -1040,6 +1525,10 @@ def add_accessories(look, bm, arm):
         params[kind] = p
     try:
         objs = A.add_many(kinds, ctx, params)
+    except ImportError:
+        # the environment, not this person (the Mac's Blender has no Pillow): every model would lose its hats,
+        # glasses, bags and beards without a word, so the model fails instead
+        raise
     except Exception:                                       # noqa: BLE001
         import traceback
         traceback.print_exc()
@@ -1052,6 +1541,19 @@ def add_accessories(look, bm, arm):
     return out
 
 
+def beard_rgb(look):
+    """Facial hair: the hair's colour where it is natural (the brows' where it is dyed, or gone), a touch darker and
+    now and then warmer (beards often grow redder than the hair), drawn from the key."""
+    nat = look.get("hair") and look.get("hair_color") == look.get("hair_natural")
+    rgb = np.array(look["hair_rgb"] if nat else look["brow_rgb"], dtype=np.float64)
+    h = int(hashlib.sha256(("beard|" + look["key"]).encode()).hexdigest()[:8], 16)
+    dark = 0.84 + 0.14 * ((h & 0xFF) / 255.0)
+    rgb = rgb * dark
+    if (h >> 8) % 10 < 3 and rgb.max() > 0.12:          # warmer
+        rgb = rgb * np.array([1.08, 0.99, 0.90])
+    return [float(c) for c in np.clip(rgb, 0, 1)]
+
+
 def accessory_uvs(obj, look, data):
     if obj.get("res_kind") == "clothes":                   # an MPFB asset among the accessories (glasses)
         return set_uvs(obj, data, "clothes/" + obj["res_name"], uniform(len(obj.data.polygons), (0.5, 0.5, 0.5), 0.0))
@@ -1059,8 +1561,7 @@ def accessory_uvs(obj, look, data):
     tile = "acc/" + obj["tile"]
     a = obj["res_name"]
     if obj.get("tint_slot") == "facial_hair":
-        rgb = look["brow_rgb"]
-        f = [tuple(rgb) + (1.0,)] * nf
+        f = [tuple(beard_rgb(look)) + (1.0,)] * nf
     elif obj.get("tintable"):
         t = look.get("accessory_tints", {}).get(a) or list(obj.get("tint_rgb", (0.5, 0.5, 0.5)))
         f = [lin(t) + (1.0,)] * nf
@@ -1071,7 +1572,54 @@ def accessory_uvs(obj, look, data):
 
 # ------------------------------------------------------------------------------------------------ join
 
-def drop_flat_faces(obj, eps=1e-10):
+def triangulate(obj):
+    import bmesh
+    b = bmesh.new()
+    b.from_mesh(obj.data)
+    bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 3], quad_method="BEAUTY", ngon_method="BEAUTY")
+    b.to_mesh(obj.data)
+    b.free()
+
+
+def uv0_into_tiles(obj, data):
+    """A UV0 point outside every tile of its section (1 in ~1000 people after the cuts and the decimation, a few mm
+    past a tile's edge) goes to the nearest point of the nearest tile: the import shows a neighbour's texels there and
+    check_export.py fails the model. -> points moved"""
+    me = obj.data
+    uvl = me.uv_layers["UVMap"]
+    n = len(me.loops)
+    uv = np.empty(n * 2)
+    uvl.data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2)
+    mi = np.empty(len(me.polygons), int)
+    me.polygons.foreach_get("material_index", mi)
+    loop_face = np.empty(n, int)
+    me.polygons.foreach_get("loop_start", np.empty(len(me.polygons), int))
+    for poly in me.polygons:
+        loop_face[poly.loop_start:poly.loop_start + poly.loop_total] = poly.index
+    lmat = mi[loop_face]
+    moved = 0
+    for k, m in enumerate(me.materials):
+        sec = m.name.split(".")[0]
+        rects = np.array([r for s, r in data.tile.values() if s == sec], float)
+        if not len(rects):
+            continue
+        sel = np.nonzero(lmat == k)[0]
+        u = uv[sel]
+        inside = ((u[:, :1] >= rects[:, 0]) & (u[:, :1] <= rects[:, 2]) &
+                  (u[:, 1:] >= rects[:, 1]) & (u[:, 1:] <= rects[:, 3])).any(1)
+        for i in np.nonzero(~inside)[0]:
+            cu = np.clip(u[i, 0], rects[:, 0], rects[:, 2])
+            cv = np.clip(u[i, 1], rects[:, 1], rects[:, 3])
+            j = int(np.argmin((cu - u[i, 0]) ** 2 + (cv - u[i, 1]) ** 2))
+            uv[sel[i]] = (cu[j], cv[j])
+            moved += 1
+    if moved:
+        uvl.data.foreach_set("uv", uv.reshape(-1))
+    return moved
+
+
+def drop_flat_faces(obj, eps=1e-9):
     """Triangles of no area go (an accessory pressed flat onto itself: backpacks, bag straps). Nobody sees them, but
     importers warn about them and check_export.py fails on them. Only polygons holding one are cut into triangles, so
     a quad with a collapsed edge keeps its other half. -> triangles removed"""
@@ -1161,6 +1709,9 @@ def main():
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args(argv)
     shard, nshards = (int(x) for x in a.shard.split("/"))
+    # the accessories' tiles (atlases.py writes them): stop here, once, rather than fail every model that wears one
+    import accessories as A
+    A.require_tiles()
     with open(a.looks, encoding="utf-8") as f:
         looks = json.load(f)["looks"]
     keys = sorted(looks)
