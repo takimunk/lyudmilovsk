@@ -211,7 +211,6 @@ private:
 	void FinishUISounds();
 
 	UPROPERTY(Transient) TObjectPtr<AActor> Holder;
-	UPROPERTY(Transient) TObjectPtr<AActor> Holder;
 	UPROPERTY(Transient) TObjectPtr<ULyudAmbienceSynth> Bed;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> MusicA;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> MusicB;
