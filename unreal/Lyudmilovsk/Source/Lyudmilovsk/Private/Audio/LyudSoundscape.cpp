@@ -45,6 +45,7 @@
 #include "Sea/LyudSea.h"
 #include "Sky/LyudSky.h"
 #include "Terrain/LyudTerrain.h"
+#include "Topi/LyudTopi.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundConcurrency.h"
@@ -1749,6 +1750,12 @@ int32 ULyudSoundscapeSubsystem::BuiltGroundOf(const UPrimitiveComponent* Comp, i
 	if (!Comp)
 	{
 		return -1;
+	}
+	// Topi's dunes are its own ground, built in chunks round the camera (ALyudTopi's procedural meshes, not the landscape):
+	// sand, not the paving every other built thing is taken for
+	if (Comp->GetOwner() && Comp->GetOwner()->IsA<ALyudTopi>())
+	{
+		return LyudAudio::GroundSand;
 	}
 	// the town's paving blocks say their skin (the promenade's slabs, the square's, granite, the park's gravel paths)
 	if (const ALyudPublicSpaces* Spaces = Cast<ALyudPublicSpaces>(Comp->GetOwner()))
