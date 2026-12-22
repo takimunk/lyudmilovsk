@@ -3692,7 +3692,7 @@
  "city.game.chess.title": "A game of chess",
  "city.game.chess.win.1": "{0} stares at the board a long while, then lays the king down. \"Mate. A clean one. That goes in my notebook.\"",
  "city.game.chess.win.2": "The game's mine. {0} shakes my hand, and the three people round the table nod in silence as if they'd seen it a hundred times. They haven't.",
- "city.game.cycle": "\"{0}\" beats \"{2}\", \"{2}\" beats \"{1}\", \"{1}\" beats \"{0}\". Watch your opponent, not the board.",
+ "city.game.cycle": "\"{0}\" beats \"{2}\", \"{2}\" beats \"{1}\", \"{1}\" beats \"{0}\". Watch your opponent.",
  "city.game.darts.draw.1": "Level with {0}, point for point. We agreed not to play it off: it's prettier this way.",
  "city.game.darts.lose.1": "{0} throws without looking, as if flicking water off their fingers. Twenty every time.",
  "city.game.darts.lose.2": "{0} pulls the darts out of the board, but one of mine is still stuck in the door frame. Let it stay, as a keepsake.",

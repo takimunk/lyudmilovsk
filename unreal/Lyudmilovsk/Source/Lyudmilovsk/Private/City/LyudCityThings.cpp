@@ -2860,9 +2860,10 @@ void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 
 	bGameCycle = D && D->Type == LyudCity::EGameType::Duel && Playing->Act >= 0 && Playing->Act < (int32)Model->Acts.size()
 		&& Model->TotalUses(Model->Acts[(size_t)Playing->Act].Id) <= 2;
 	const LyudCity::FRegular* R = Model->RegularOf(*Playing);
-	// a regular he has beaten before (the win's stamp of them is there) greets him as a rival, not as a stranger
+	// a regular he has beaten before at a club's game (the win's stamp of them, "<game>_wins/{opponent}", is there) greets him
+	// as a rival, not as a stranger (a dance partner's or a stall's stamp is no win over them)
 	GameRematch = 0;
-	if (R && D)
+	if (R && D && D->Collect.find("_wins/") != std::string::npos)
 	{
 		std::string Beaten = D->Collect;
 		const size_t At = Beaten.find("{opponent}");
