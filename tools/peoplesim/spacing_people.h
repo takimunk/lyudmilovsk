@@ -100,10 +100,20 @@ static void SpacingSample(const FWorld& W, FSpacingStats& S, float Close, bool b
 					}
 					if (bVerbose && bStill)
 					{
-						std::printf("  %02d:%02d %-14s %-14s %.2f m at %s (%s/%s, %s/%s)\n", (int)W.Hour, (int)(std::fmod(W.Hour, 1.f) * 60.f),
+						std::printf("  %02d:%02d %-14s %-14s %.2f m at %s (%s/%s, %s/%s; slots %d/%d held %d/%d spots %d/%d)\n", (int)W.Hour, (int)(std::fmod(W.Hour, 1.f) * 60.f),
 							P.Key.c_str(), Q.Key.c_str(), D, Pl >= 0 ? W.Places[(size_t)Pl].Id.c_str() : "-",
 							P.Activity >= 0 ? W.Activities[(size_t)P.Activity].Id.c_str() : "-",
-							Q.Activity >= 0 ? W.Activities[(size_t)Q.Activity].Id.c_str() : "-", PoseName(P.Pose), PoseName(Q.Pose));
+							Q.Activity >= 0 ? W.Activities[(size_t)Q.Activity].Id.c_str() : "-", PoseName(P.Pose), PoseName(Q.Pose),
+							P.Slot, Q.Slot, P.Reserved, Q.Reserved, (int)P.StandI, (int)Q.StandI);
+						for (const FPerson* R : { &P, &Q })
+						{
+							if (R->Pose == EPose::Walk)
+							{
+								std::printf("      %s: speed %.2f side %.2f pace %.2f path %d/%d kind %d tether %d walkwith %d\n", R->Key.c_str(), R->Speed,
+									R->SepSide, R->SepPace, R->PathI, (int)R->Path.size(),
+									R->PathI < (int)R->Path.size() ? (int)R->Path[(size_t)R->PathI].Kind : -1, (int)R->bTether, R->WalkWith);
+							}
+						}
 					}
 				}
 			}
