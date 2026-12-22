@@ -78,6 +78,8 @@ variant() {
         floorsh0)      echo "lyud.ForestFloor.Shadows 0" ;;
         sp50)          echo "r.ScreenPercentage 50" ;;
         fdist90)       echo "lyud.Forest.DistanceScale 0.9" ;;
+        fshadow130)    echo "lyud.Forest.ShadowDistance 130" ;;
+        rmask0)        echo "r.Shadow.Virtual.UseReceiverMaskDirectional 0" ;;
         # engine switches marked preview or experimental: left out of the set (a crash ends the whole run), run them on their own
         occlq)         echo "r.InstanceCulling.OcclusionCull 1;r.InstanceCulling.OcclusionQueries 1" ;;
         ezp1)          echo "r.EarlyZPass 1" ;;
@@ -87,11 +89,11 @@ variant() {
 ALL="tsr100 sp67 wind0 wind250 fdist70 vsmbias10 smrt4 shadowlod2 lodscale125 clouds075 grass085 sea1"
 # The Epic forest set (docs/perfhunt/epic_forest_1222.md): references first (Low as far as one process can make it, no trees,
 # no forest shadows), then Low's ten groups one at a time, then the single settings inside the big ones, then the candidate
-# fixes that should not show. 43 passes with base, twice: ~86 runs of ~23 s (6 s standing + the 16 s walk), ~35 min with the
+# fixes that should not show. 45 passes with base, twice: 90 runs of ~23 s (6 s standing + the 16 s walk), ~40 min with the
 # start. basestats is base again, traced for Insights (counters: stat initviews / scenerendering / instanceculling, GPU
 # passes, the virtual shadow map's page stats) and with the VSM stats on: read its timings apart (tracing costs).
 # Every run also records a CSV with per-pass GPU timings and the VSM category (CSV=0: none).
-EPICFOREST="basestats lowall lowallbake notrees noshadow vd0 sh0 gi0 refl0 fol0 fx0 pp0 aa0 tex0 shade0 vds04 lod14 lodlow minlod1 fdist90 vsmbias1 smrt0 fshadow120 rigid1 cloudsh05 still0 wind75 wind90 wvel1 wvel0 maxlive3 grass04 floor05 floorsh0 clouds05 sp50 tsr100 vsmbias10 smrt4 shadowlod2 coarse0 occl1"
+EPICFOREST="basestats lowall lowallbake notrees noshadow vd0 sh0 gi0 refl0 fol0 fx0 pp0 aa0 tex0 shade0 vds04 lod14 lodlow minlod1 fdist90 vsmbias1 smrt0 fshadow120 rigid1 cloudsh05 still0 wind75 wind90 wvel1 wvel0 maxlive3 grass04 floor05 floorsh0 clouds05 sp50 tsr100 vsmbias10 smrt4 shadowlod2 coarse0 rmask0 fshadow130 occl1"
 LIST="${*:-$ALL}"
 if [ "$LIST" = "epicforest" ]; then
     LIST="$EPICFOREST"
