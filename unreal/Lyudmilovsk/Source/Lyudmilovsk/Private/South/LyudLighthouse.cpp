@@ -38,6 +38,7 @@
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #include "Weather/LyudWeather.h"
+#include "UI/LyudLeaveKey.h"
 
 int32 ALyudLighthouse::Forced = -1;
 float ALyudLighthouse::ForcedVisibilityM = -1.f;
@@ -866,7 +867,7 @@ void ALyudLighthouseLog::Tick(float DeltaTime)
 		// (the log's own hold is not another screen; Esc shuts it too)
 		const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(this);
 		const bool bOther = (GameScreen && GameScreen->IsOpen()) || (UI && UI->IsShopOpen());
-		if (!bClose || bOther || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab))
+		if (!bClose || bOther || LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
 			ClosePage();
 			return;

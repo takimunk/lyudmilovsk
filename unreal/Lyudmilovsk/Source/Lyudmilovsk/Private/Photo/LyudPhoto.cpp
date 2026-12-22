@@ -70,6 +70,7 @@
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 #include "UI/LyudFonts.h"
+#include "UI/LyudLeaveKey.h"
 
 const FName ULyudPhoto::CameraId(TEXT("camera"));
 const FName ULyudPhoto::FilmId(TEXT("photo_film"));
@@ -915,7 +916,7 @@ void ULyudPhoto::Tick(float DeltaTime)
 	}
 	if (Album.IsValid())
 	{
-		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q)
+		if (PC->WasInputKeyJustPressed(EKeys::P) || LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Q)
 			|| PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
 			// the album's cover shut (it opened and shut in silence while its leaves were heard)
@@ -966,14 +967,14 @@ void ULyudPhoto::Tick(float DeltaTime)
 		{
 			// the print hangs on its line a moment, under the plain light, before the prints are given over (E or Esc hurries it)
 			DryingLeft -= DeltaTime;
-			if (DryingLeft <= 0.f || PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Escape))
+			if (DryingLeft <= 0.f || PC->WasInputKeyJustPressed(EKeys::E) || LyudLeave::Pressed(PC))
 			{
 				FinishDarkroom();
 			}
 			return;
 		}
 		// Esc or Tab: out of the darkroom with the film undeveloped (the screen is ours: it closes itself)
-		if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab))
+		if (LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
 			CancelDarkroom();
 			return;

@@ -30,6 +30,7 @@
 #include "World/LyudPrefetch.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudLeaveKey.h"
 #if __has_include("Dev/LyudDev.h")
 #include "Dev/LyudDev.h"
 #define LYUD_KITCHEN_DEV 1
@@ -699,7 +700,7 @@ void ULyudKitchen::TickPage(APlayerController* PC)
 	{
 		return;
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Y)
+	if (LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Y)
 		|| PC->WasInputKeyJustPressed(EKeys::Tab))
 	{
 		ClosePage();
