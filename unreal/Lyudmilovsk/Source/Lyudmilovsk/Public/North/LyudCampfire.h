@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "North/LyudNorth.h"
+#include "World/LyudFireLight.h"
 #include "LyudCampfire.generated.h"
 
 class AHeroCharacter;
@@ -30,8 +31,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "North") float LightSunAltitude = 2.f;
 	/** Put out at this local hour after midnight. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "North") float OutHour = 1.5f;
-	/** The light at full fire, candelas. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "North") float LightCandelas = 900.f;
+	/** The light at full fire, candelas (LyudFireLight.h: a street lamp's pool a few metres out, not three noon suns). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "North") float LightCandelas = LyudFireLight::CampfireCandelas;
 
 	UFUNCTION(BlueprintPure, Category = "North") bool IsLit() const { return bLit; }
 	/** 0 out .. 1 burning (it takes a few seconds to catch and to die down). */
@@ -89,6 +90,8 @@ private:
 	/** Seconds left of the white-grey gush off the embers the hero has just put out (raked apart and smothered). */
 	float Smother = 0.f;
 	float SmotherDebt = 0.f;
+	/** The exposure the embers' glow was last set for (it is set again only when that moves). */
+	float EmberOpenEV = 0.f;
 	uint32 Rng = 77u;
 	int32 Forced = -1;
 	bool bLit = false;

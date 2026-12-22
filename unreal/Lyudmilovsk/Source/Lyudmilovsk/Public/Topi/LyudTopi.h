@@ -83,7 +83,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Topi|Detail") int32 SpareChunks = 24;
 	/** Marram grass on the fore dunes and round the edge (AProceduralGrass patches on the finest chunks). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Topi|Detail") bool bGrass = true;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Topi|Detail") FName GrassSpecies = TEXT("MarramGrass");
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Topi|Detail") FName GrassSpecies = TEXT("TopiMarram");
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Topi") TObjectPtr<USceneComponent> Root;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Topi") TObjectPtr<UProceduralMeshComponent> River;

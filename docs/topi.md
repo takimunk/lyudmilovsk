@@ -41,7 +41,7 @@ LY -775, Topi toward -LY): `FModel::ToLocal` / `FromLocal`, map X = LY - 400, ma
   (`python3 tools/topi.py --check` fails when the committed table is stale).
 - `tools/topi/run.sh test | map | profile | section`: checks (the sand covers the map's edge, no steps, slopes, the
   path is walkable and ends in water deep enough, the pressure rules) and pictures (`Saved/Topi/topi_near.png`, 1 m per
-  pixel with the path in red; `topi_far.png`). `run.sh view out.ppm x y tx ty [sun azimuth] [sun elevation] [eye height]`
+  pixel with the path in red; `topi_far.png`). `run.sh grid x0 y0 size step` prints the ground and the marram over a square. `run.sh view out.ppm x y tx ty [sun azimuth] [sun elevation] [eye height]`
   draws the model from a standing eye looking at (tx, ty), ray-marched with a sun and cast shadows (~40 s): the way to
   judge silhouettes and near relief without the engine.
 - `ALyudTopi` (`Public/Topi/LyudTopi.h`): spawned at play by `ULyudTopiSubsystem` in any world with `ALyudSky`
@@ -73,6 +73,25 @@ LY -775, Topi toward -LY): `FModel::ToLocal` / `FromLocal`, map X = LY - 400, ma
   Tuning without rebuilding: `lyud.Topi.RiverBright` scales the water, the curtain and the motes together.
   `lyud.Topi.Motes` (scalability, Effects: 0.5 / 0.75 / 1 / 1 / 1, phones 0.35..0.75) is the share of the 7 900 motes
   drawn: the rest fold to a point in the material's vertex shader (no pixels: the additive overdraw is their cost).
+- **The land's look, round 4** (2026-12-22):
+  - *Marram in tussocks.* Topi grows its own grass preset `TopiMarram` (`GrassSpecies.cpp`), not the beach's `MarramGrass`:
+    34 stiff leaves of four vertex rows from a 0.2 m base (12 of five before), fountaining out, about a third of them last
+    years' dead straw (`FGrassSpecies::DeadShare`: those blades lie further out and shorter and carry vertex colour B = 1,
+    which `M_PlantGrass` takes to the dry colour in every season), the green the glaucous grey-green of the real plant.
+    `ALyudTopi::GrowGrass` asks for under half the tufts (DensityScale 2.6 -> 1.2), so a patch draws ~7 % fewer
+    triangles (170 a tuft against 84) in half the instances: clumps on the hummocks instead of a scatter of thin tufts.
+    `FGrassSpecies::BladeRows` (0 = by height, as before) and `DeadShare` (0) leave every other grass as it was.
+    `python3 tools/topi/marram_view.py out.png both[_close]` renders a patch of the real dunes with both (Cycles, `pip install bpy`).
+  - *Ripples.* They lie in fields with smoother wind-packed sand between (a 23 m noise), and at night they are let down to
+    40 %: the river's light comes in low across the sand and turned full-height ripples into black and white bars.
+  - *The props by the water at night.* The board «Урал», the towels and the stakes within ~150 m of the water take a faint
+    light of their own (`ULyudTopiProps::SetNightFill`, material parameter `NightFill` of `M_TP_Baked`, `M_TP_BakedCloth`,
+    `M_TP_SignWorn`): the river's light given back by the pale sand round them, full on the bank, half 40 m off. They stood
+    as black cut-outs against the river. No light is added: it is the props' own emissive, 0 by day.
+  - `python3 tools/topi/hlsl_view.py sand out.png [day|night] [bank|path|sign|dunes|low] [exposure] [fill]` draws the
+    real ground (TopiModel) with the sand's own HLSL, the river, the three bank lights and the Ural board (a stand-in)
+    with its night fill; `TOPI_HLSL=<another topi_hlsl.py>` draws with another copy (main's, for before/after).
+    Previews: `/mnt/project-files/round4-1222/topi/`.
 - Props: `blender/topi/props.py`, `tools/make_topi_signs.py`, `unreal/scripts/import_topi.sh`.
 - Sound: `audio/sounds.json` ids `topi_1`, `ural_1` (music), `topi_heart`, `ural_hum` (loops).
 
@@ -104,6 +123,9 @@ history folder, and not to go past them. It names neither the river nor the ligh
 
 ## Known gaps
 
+- The board «Урал» is painted on its front only: from the water one sees its plain plank back (lit at night by the fill).
+  Painting the back too needs a back slot of its own in `props.py` (the picture slot's baked AO is laid out 0..1 and
+  may not be shared by mirrored faces) and its import.
 - The forest of the inland ridge (X -1300..-880) stands in the first ~60 m of the sand: its trees rise out of the
   dune's face, half buried.
 - Past the map's north and south ends the sand's edge goes on with the ground of the map's last row.

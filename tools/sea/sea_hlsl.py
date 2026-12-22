@@ -461,3 +461,133 @@ def clear_hlsl():
     return ("float k = saturate((B.x - %g) / %g); float3 g = dot(K, 1.0 / 3.0);"
             " return lerp(lerp(g, K, saturate(B.x / %g)) * %g, K, pow(k, %g)) * 0.01;"
             % (SHALLOW_PALE_M, SHALLOW_CLEAR_M - SHALLOW_PALE_M, SHALLOW_HUE_M, SHALLOW_CLARITY, SHALLOW_POW))
+
+
+# ---- under the water: PP_LyudUnderwater (make_sea_materials.underwater_material) ----------------------------------
+# The light pattern the waves focus onto everything under them (caustics) and, blurred, into the water itself (the
+# shafts). Two sums of three plane waves 120 degrees apart over a twice domain-warped plane, one turned and finer: their
+# zero sets cross into a web of thin bright lines round darker cells, ~0.5-1 m across near the surface, drifting and
+# rearranging with the waves' clock.
+# Pasted at the head of PP_LyudUnderwater's Custom node; called as UW.Net(...).
+UNDERWATER_LIB = r"""
+struct FLyudCaustic
+{
+    // two wave sums at q (m on the surface plane, scaled), t the waves' clock (s): each is three plane waves 120 deg
+    // apart over one shared, twice warped plane; the caustic lines lie on their zero sets
+    float2 Warp(float2 q, float t)
+    {
+        q += 1.1 * float2(sin(q.y * 0.37 + t * 0.11), sin(q.x * 0.41 - t * 0.13));
+        return q + 0.55 * float2(sin(q.y * 1.31 + t * 0.83), sin(q.x * 1.17 - t * 0.71))
+                 + 0.25 * float2(sin(q.y * 2.9 - t * 1.3 + q.x * 0.7), sin(q.x * 2.7 + t * 1.1 - q.y * 0.6));
+    }
+    float First(float2 w, float t) { return cos(w.x * 2.0 + t * 0.9) + cos(-w.x + w.y * 1.732 - t * 0.7) + cos(-w.x - w.y * 1.732 + t * 0.5); }
+    float2 Net(float2 q, float t)
+    {
+        float2 w = Warp(q, t);
+        float a = First(w, t);
+        // the second: turned 30 deg, 1.27 times finer
+        float2 v = float2(w.x * 0.868 - w.y * 0.497, w.x * 0.497 + w.y * 0.868) * 1.27 + float2(1.7, -0.9);
+        float b = cos(v.x * 2.0 + t * 0.99 + 1.3) + cos(-v.x + v.y * 1.732 - t * 0.77 + 2.6) + cos(-v.x - v.y * 1.732 + t * 0.55 - 1.3);
+        return float2(a, b);
+    }
+    // a line's brightness 0..1 at a level offset (the colour fringes); Sharp 9 a crisp line .. 2 a broad glow
+    float Line(float a, float off, float sharp) { return pow(saturate(1.0 - abs(a + off) * 0.6), sharp); }
+    // (the web is both sets of lines: its mean is ~(1.3 + 0.15 Sharp) / Sharp)
+};
+"""
+
+# The water's look round the eye, everything it sees (the surface's underside included: the sea material shades it,
+# shading model 10) fading into the water's own light over the path. All per metre; P / Cam / Sea.x in world cm.
+#  - Downwelling: the light reaching a thing came down through the water over it, red first, then blue (yellow
+#    substance): the scene's own lighting (lit as if in air) is dimmed by its depth z (half the light's own dimming,
+#    a quarter of its hue). A bed 10 m down is green-grey and dim, a frond near the surface keeps its colour.
+#  - The water's light (in-scattering) along the ray, with the light at each depth on it, integrated in closed form:
+#    brighter looking up toward the surface, darker looking down into the deep, the same as before looking level.
+#  - Forward scattering round the sun's refracted direction: the water toward the sun glows.
+#  - Caustics on whatever faces the sun, projected along the refracted sun ray to the surface (they slide over slopes
+#    and stones as the sun moves), crisp and colour-fringed in the shallows, broad and faint deeper, weaker in a rough
+#    sea, none under an overcast sky (Tint.a: the direct sun's share) or at night. Cells redistribute the light
+#    (bright lines, darker cells), so the bed's mean brightness is kept.
+#  - Shafts (UK.y samples, 0 = off; lyud.Underwater.Shafts by graphics level): the same pattern blurred, sampled at a
+#    few jittered points along the ray as the light that comes down through each, so beams fan out from the sun's
+#    side and sway with the waves.
+#  - A diver's eye adapts: the whole picture is lifted by part of the eye depth's dimming (UK.w).
+# Inputs: Scene, N (world normal), SM (shading model id), P, Cam, Sea (MPC Sea: level cm, waves' clock s, Hs m, peak
+# wavelength m), WaterColor (ALyudSea::UnderFogColor: the weather, the season, the night), Bright, Light (the light
+# coming down 0..1), Tint (rgb: the sun's colour on caustics and shafts; a: the direct sun's share 0..1),
+# UK = (turbidity per metre, shaft samples, caustic gain, adaptation), Open (1 open water; 0 under the sea bed, the
+# flooded airlock: lit by its lamps, no downwelling, adaptation, caustics or shafts: Tint.a is 0 there too), Pix (pixel
+# position, for the shafts' jitter).
+UNDERWATER_HLSL = r"""
+FLyudCaustic UW;
+float3 dv = P - Cam;
+float dist = length(dv);
+float3 dir = dv / max(dist, 1e-3);
+float d = min(dist * 0.01, 400.0);
+float lev = Sea.x * 0.01;
+float z0 = max(lev - Cam.z * 0.01, 0.0);
+float zp = max(lev - P.z * 0.01, 0.0);
+float3 absorb = float3(%f, %f, %f);
+float turb = UK.x;
+float3 sigma = absorb + float3(%f, %f, %f) + turb;
+// the light's own dimming per metre of depth (a little more than the absorption: its paths slant)
+float3 kd = absorb * 1.1 + turb * 0.4;
+// the sun (or the moon: the view's directional light) refracted into the water
+float3 L = View.DirectionalLightDirection.xyz;
+float2 lh = L.xy / 1.33;
+float3 sw = float3(lh, -sqrt(saturate(1.0 - dot(lh, lh))));
+float sun = Tint.a * saturate(-L.z * 4.0);
+float cg = dot(dir, -sw);
+float hg = max((1.0 - 0.5625) / pow(1.5625 - 1.5 * cg, 1.5) - 0.11, 0.0);
+float3 fe = WaterColor.rgb * Bright * Light * exp(-kd * (z0 + 0.5));
+// in-scattering over the path, the light at each depth on it: depth z0 + a t
+float a = -dir.z;
+float3 x = max(sigma + kd * a, 0.02);
+float3 ins = fe * sigma * (1.0 - exp(-x * d)) / x * (1.0 + 0.35 * hg * sun);
+float3 T = exp(-sigma * d);
+float3 col = Scene.rgb;
+float t = Sea.y;
+if (abs(SM.x - 10.0) > 0.5)
+{
+    // (half the slant path's dimming and a quarter of its hue: the sky's light comes from all over the window, and the
+    // eye adapts to the hue: the sand stays a greenish grey, not a green)
+    col *= exp(-(0.5 * kd.g + 0.25 * (kd - kd.g)) * zp * Open);
+    // caustics: only where they would show (lit by the sun, not lost in the water)
+    float facing = saturate(dot(N.xyz, -sw));
+    // (fading out by 30 m from the eye, where their lines would shimmer on a few pixels)
+    float g = UK.z * sun * facing * exp(-0.1 * zp) / (1.0 + 0.6 * Sea.z) * saturate(1.5 - d / 20.0);
+    if (g * T.g > 0.004)
+    {
+        float2 q = (P.xy * 0.01 + sw.xy * (zp / sw.z)) * (4.0 / (1.0 + 0.06 * zp));
+        float2 n = UW.Net(q, t);
+        float sharp = lerp(8.0, 2.5, saturate(max(zp / 10.0, d / 25.0)));
+        float fr = 0.05 * saturate(1.0 - zp / 8.0);
+        // (the colour fringes on the first set of lines only: four pows, not six)
+        float3 c = float3(UW.Line(n.x, -fr, sharp), UW.Line(n.x, 0.0, sharp), UW.Line(n.x, fr, sharp)) + UW.Line(n.y, 0.0, sharp);
+        // over the web's mean: lines over 1, cells under it, the bed's mean light kept
+        col *= max(1.0 + g * (c * (sharp / (1.3 + 0.15 * sharp)) - 1.0) * 0.6 * Tint.rgb, 0.0);
+    }
+}
+float3 shafts = 0.0;
+if (UK.y > 0.5 && sun * Light > 0.02)
+{
+    int ns = (int)UK.y;
+    // interleaved gradient noise, moved every frame so the temporal AA blends the few samples into a smooth beam
+    float2 pj = Pix + 5.588238 * float(View.StateFrameIndexMod8);
+    float jit = frac(52.9829189 * frac(dot(pj, float2(0.06711056, 0.00583715))));
+    float tm = min(d, 22.0);
+    float acc = 0.0;
+    for (int i = 0; i < ns; ++i)
+    {
+        float s = tm * (i + jit) / ns;
+        float3 X = Cam * 0.01 + dir * s;
+        float zx = max(lev - X.z, 0.0);
+        float2 q = (X.xy + sw.xy * (zx / sw.z)) * 1.2;
+        float b = UW.Line(UW.First(UW.Warp(q, t * 0.6), t * 0.6), 0.0, 2.0);
+        acc += b * exp(-kd.g * (zx - z0) - sigma.g * s);
+    }
+    acc *= tm / ns;
+    shafts = fe * Tint.rgb * sigma * acc * sun * (0.15 + 1.2 * hg) * 0.6;
+}
+return (col * T + ins + shafts) * exp(UK.w * Open * kd.g * z0);
+"""

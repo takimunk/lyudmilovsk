@@ -525,7 +525,17 @@
    "yaw": 0
   },
   {
-   "id": "sbench_t2w0_13",
+   "id": "sbench_t2e1_13",
+   "kind": "bench",
+   "pos": [
+    18.067,
+    9.37,
+    4.7
+   ],
+   "yaw": 0
+  },
+  {
+   "id": "sbench_t2w0_14",
    "kind": "bench",
    "pos": [
     -18.667,
@@ -535,7 +545,7 @@
    "yaw": 0
   },
   {
-   "id": "sbench_t3e0_14",
+   "id": "sbench_t3e0_15",
    "kind": "bench",
    "pos": [
     5.05,
@@ -545,7 +555,7 @@
    "yaw": 0
   },
   {
-   "id": "sbench_t3e1_15",
+   "id": "sbench_t3e1_16",
    "kind": "bench",
    "pos": [
     17.65,
@@ -555,7 +565,7 @@
    "yaw": 0
   },
   {
-   "id": "sbench_t3w0_16",
+   "id": "sbench_t3w0_17",
    "kind": "bench",
    "pos": [
     -12.9,
@@ -634,7 +644,7 @@
   },
   {
    "pos": [
-    -12.633,
+    -5.433,
     3.85,
     6.7
    ],
@@ -3759,8 +3769,8 @@
   }
  ],
  "tris": {
-  "shell": 3896,
-  "detail": 41026,
+  "shell": 4734,
+  "detail": 64634,
   "windows": 248,
   "dress": 4845
  },
