@@ -30,6 +30,7 @@ from _surrounds import add_surrounds
 from furn_int2 import Furn
 import interior_kit as kit
 import dress_kit as dk
+import _culturekit as ck
 
 INFO = {
     "name_ru": "Дом собраний «Своды»", "name_en": "Shell Chapel Hall",
@@ -398,7 +399,7 @@ def hall_b(B, F):
         k = 1 if xx < xc else 2
         B.spot("lobby_bench_%d" % k, "bench", (xx, 4.2, 0.0), 180.0)
         T("lobby_bench_%d" % k, "seat", (xx, 4.2, 0.45), 180.0, height=0.45)
-    kit.plant(B, v["cl"] + 0.6, 3.7, kind="palm", pot="CT_TileWhite", h=1.8)
+    kit.plant(B, v["cl"] + 0.65, 4.05, kind="palm", pot="CT_TileWhite", h=1.4)
     kit.plant(B, v["cr"] - 0.6, 4.1, kind="ficus", pot="CT_TileWhite", h=1.8)
     B.spot("lobby_stand_1", "stand", (xc - 1.6, 5.4, 0.0), 0.0)
     B.spot("lobby_stand_2", "stand", (xc + 1.6, 5.6, 0.0), 0.0)
@@ -537,8 +538,8 @@ def hall_c(B, F):
     kit.stool(B, 8.3, yn - 0.95, yaw=0.0, h=0.5)
     T("dance_piano_stool", "seat", (8.3, yn - 0.95, 0.5), 180.0, height=0.5)
     T("dance_piano", "play", (8.3, yn - 0.4, 1.0), 0.0, what="piano")
-    kit.plant(B, 10.0, 18.6, kind="palm", pot="CT_PlasterRed", h=1.8)
-    kit.plant(B, 2.85, 18.7, kind="ficus", pot="CT_TileWhite", h=1.8)
+    kit.plant(B, 9.8, 18.3, kind="palm", pot="CT_PlasterRed", h=1.6)
+    kit.plant(B, 2.95, 18.5, kind="ficus", pot="CT_TileWhite", h=1.8)
     # dance mirrors on the west wall between the doorways; banner and pictures on the east wall
     kit.mirror(B, cl, 13.2, yaw=90.0, zc=1.5, w=1.0, h=1.5)
     kit.mirror(B, cl, 14.8, yaw=90.0, zc=1.5, w=1.0, h=1.5)
@@ -784,7 +785,7 @@ def deepen(B, F):
     # ---- the lobby: the weekly programme of the evenings, a pennant over the doors
     kit.notice_stand(B, xc + 2.1, 4.95, yaw=0.0, w=1.2, h=0.85, front="notice_0", back="poster_cons_4", seed=2)
     T("programme_wall", "board", (xc + 2.1, 4.95, 1.4), 0.0, topic="programme")
-    kit.banner(B, cr, 3.6, yaw=270.0, name="poster_sun_2", w=0.75, zc=2.4)
+    kit.banner(B, cr, 3.75, yaw=270.0, name="poster_sun_2", w=0.6, zc=2.05)   # under the vault's foot
     kit.notice_board(B, cr, 6.45, yaw=270.0, w=0.55, zc=1.45, seed=12)
     T("rehearsal_board", "board", (cr - 0.2, 6.45, 1.45), 270.0, topic="rehearsal")
     # ---- the foyer: exhibition lights and plaques, a case, a statue, the guest book
@@ -820,14 +821,14 @@ def deepen(B, F):
     kit.menu_board(B, C["cr"], 5.9, yaw=270.0, name="menu", w=0.7, zc=1.7, seed=7)
     T("bar_chalk", "board", (C["cr"] - 0.2, 5.9, 1.7), 270.0, topic="bar_chalk")
     bs = kit._P(B, C["cr"], 8.1, 0.0, 270.0, "back_shelf")
-    bs.kind = "prop"
+    bs.kind = "wall"          # boards on brackets on the wall (was "prop": the audit took it for floating)
     for zt_ in (1.75, 2.1):
-        bs.box("CT_WoodLight", -1.3, 1.3, -0.2, 0.0, zt_ - 0.025, zt_, f="xXyYZz")
+        bs.box("CT_WoodLight", -1.3, 1.3, -0.12, 0.0, zt_ - 0.025, zt_, f="xXyYZz")
         for bx in (-1.2, 0.0, 1.2):
-            bs.box("CT_Steel", bx - 0.015, bx + 0.015, -0.18, 0.0, zt_ - 0.14, zt_ - 0.025, f="xXyZ")
+            bs.box("CT_Steel", bx - 0.015, bx + 0.015, -0.1, 0.0, zt_ - 0.14, zt_ - 0.025, f="xXyZ")
     bs.done()
     for zt_, sd in ((1.75, 8), (2.1, 9)):
-        kit.bottles(B, C["cr"] - 0.12, 7.4 + 0.4 * (sd - 8), zt_, 0.0, n=3, seed=sd)
+        kit.bottles(B, C["cr"] - 0.065, 7.4 + 0.4 * (sd - 8), zt_, 0.0, n=3, seed=sd)
     # ---- the kitchen: pots on a rail, a samovar and a radio on the staff table
     D = VAULTS[3]
     yn = D["yb"] - 0.3
@@ -1048,6 +1049,7 @@ def build(B):
     hall_d(B, F)
     deepen(B, F)
     deepen2(B, F)
+    _polish(B)
     _dress(B)
     if os.environ.get("KITCHECK"):
         print("KITCHECK", kit.check(B))
@@ -1055,6 +1057,33 @@ def build(B):
     B.height = max(v["Hr"] for v in VAULTS) + ZW
     add_surrounds(B, bounds=(-16.9, 16.9, 0.35, 3.0), entrances=["main"], kinds=("street",), seed=3, max_lamps=3, hedges=False)
     B.note("4 parabolic vaults; hall B with stage, C dance room + bar, A foyer, D kitchen")
+
+
+def _polish(B):
+    """Looks-only pass (interiors 12/22): the kitchen gets its tiles and its working clutter (a blue tile dado with a
+    white rail, a rubber runner along the run, the pot rail by the cooker, a spice shelf, the tear-off calendar, a tea
+    towel over the oven rail, a jar of spoons, a pail and a broom by the staff door) and a lamp over the staff table;
+    an umbrella bin by the main doors. No things or spots: the kitchen's things and spots all stay where they were."""
+    d = B.detail
+    D = VAULTS[3]
+    cl, cr = D["cl"], D["cr"]
+    yi = D["yb"] - 0.3                         # inner face of the kitchen's back wall
+    ys = 8.3                                   # by the street-end infill
+    tile = dict(mat="CT_Tile", rail="CT_TileWhite", pitch=50.0, skirting="CT_ConcreteDark")
+    ck.floor_rect(d, "CT_Rubber", 11.55, 15.0, 14.95, 15.38, 0.006)         # the cooks' rubber runner along the run
+    ck.wainscot(d, (cl, yi), (cl, ys), 0.0, h=1.5, gaps=((yi - 12.5, yi - 10.0),), **tile)        # west, door to C
+    ck.wainscot(d, (cr, yi), (cl, yi), 0.0, h=1.5, **tile)                                       # back, behind the run
+    ck.wainscot(d, (cr, ys), (cr, yi), 0.0, h=0.85, gaps=((12.0 - ys, 13.3 - ys),), **tile)      # east: under the sills
+    ck.pot_rail(B, cl, 14.65, yaw=90.0, zc=1.9, w=1.3, n=5, seed=4)
+    kit.wall_shelf(B, cl, 9.0, yaw=90.0, w=1.0, zt=1.8, props=True, seed=4)
+    ck.wall_calendar(B, 15.6, yi, yaw=0.0, zc=1.9, head="CT_PlasterBlue")
+    ck.tea_towel(B, 14.05, 15.38, 0.685, 0.0)
+    ck.utensil_jar(B, 13.62, 15.72, 0.9, 0.0)
+    ck.bucket(B, 16.3, 13.75, 0.0, 30.0)
+    ck.broom(B, 16.33, 14.05, 0.0, 270.0)
+    ck.pendant_saucer(B, 15.6, 10.2, sof_z(D, 15.6), drop=1.0, style="dome", mat="CT_PlasterGreen", light=True,
+                      lumens=520, colour="#FFD2A0", radius=5.0)
+    ck.umbrella_bin(B, -5.5, 3.62, 0.0, 0.0, n=3, seed=2)
 
 
 def _dress(B):
