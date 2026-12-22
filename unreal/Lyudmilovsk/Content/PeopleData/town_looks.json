@@ -117,10 +117,6 @@
    "hash": "d9837e0a6286",
    "model": "Town/R_ship_zoya"
   },
-  "t_abdullina_raisa": {
-   "hash": "06492ca03e80",
-   "model": "Town/R_abdullina_raisa"
-  },
   "t_abenov_caio": {
    "hash": "7916d5feeb03",
    "model": "Town/R_abenov_caio"
@@ -376,10 +372,6 @@
   "t_bekele_wei": {
    "hash": "60031b5be0d0",
    "model": "Town/R_bekele_wei"
-  },
-  "t_beketov_yuri": {
-   "hash": "a6e7f67204b2",
-   "model": "Town/R_beketov_yuri"
   },
   "t_belousov_alejandro": {
    "hash": "5cf53ba51712",
@@ -1133,10 +1125,6 @@
    "hash": "d545a88d1b1b",
    "model": "Town/R_grabowski_dawit"
   },
-  "t_gromov_pyotr": {
-   "hash": "9f9eb767079c",
-   "model": "Town/R_gromov_pyotr"
-  },
   "t_haddad_arkady": {
    "hash": "485911f20eed",
    "model": "Town/R_haddad_arkady"
@@ -1653,14 +1641,6 @@
    "hash": "15de80e45aa8",
    "model": "Town/R_kovacs_nino"
   },
-  "t_kovalchuk_asya": {
-   "hash": "b9fc67064c08",
-   "model": "Town/R_kovalchuk_asya"
-  },
-  "t_kovalchuk_lidia": {
-   "hash": "ee9c595357ab",
-   "model": "Town/R_kovalchuk_lidia"
-  },
   "t_kovalenko_arturs": {
    "hash": "1706a690283a",
    "model": "Town/R_kovalenko_arturs"
@@ -1740,10 +1720,6 @@
   "t_krause_yasmin": {
    "hash": "f2e35a47c4de",
    "model": "Town/R_krause_yasmin"
-  },
-  "t_krylova_zinaida": {
-   "hash": "b52c8e01ec0a",
-   "model": "Town/R_krylova_zinaida"
   },
   "t_laaksonen_francesca": {
    "hash": "5a11bb080223",
@@ -1828,14 +1804,6 @@
   "t_levi_eero": {
    "hash": "15a81e0fb62b",
    "model": "Town/R_levi_eero"
-  },
-  "t_levin_arkady": {
-   "hash": "34b99d634995",
-   "model": "Town/R_levin_arkady"
-  },
-  "t_levina_tamara": {
-   "hash": "74c07ffa3141",
-   "model": "Town/R_levina_tamara"
   },
   "t_liepa_klaus": {
    "hash": "75bb0f741ee8",
@@ -2013,10 +1981,6 @@
    "hash": "62771a71f582",
    "model": "Town/R_mansour_soren"
   },
-  "t_matsumoto_haruo": {
-   "hash": "b11f731dea3a",
-   "model": "Town/R_matsumoto_haruo"
-  },
   "t_mcmartin_pyotr": {
    "hash": "9fd24b90b9b1",
    "model": "Town/R_mcmartin_pyotr"
@@ -2076,10 +2040,6 @@
   "t_mensah_tesfaye": {
    "hash": "236da256c95d",
    "model": "Town/R_mensah_tesfaye"
-  },
-  "t_mironova_sonya": {
-   "hash": "7302db500772",
-   "model": "Town/R_mironova_sonya"
   },
   "t_mizrahi_alesya": {
    "hash": "3f1da5fcf796",
@@ -2961,10 +2921,6 @@
    "hash": "033dae40d028",
    "model": "Town/R_savitsky_shirin"
   },
-  "t_sazonov_nikolai": {
-   "hash": "a01a477db676",
-   "model": "Town/R_sazonov_nikolai"
-  },
   "t_schneider_astrid": {
    "hash": "9f52468c7a53",
    "model": "Town/R_schneider_astrid"
@@ -3160,10 +3116,6 @@
   "t_takahashi_ursula": {
    "hash": "42a9381c3e04",
    "model": "Town/R_takahashi_ursula"
-  },
-  "t_tamm_boris": {
-   "hash": "8af1efd181c7",
-   "model": "Town/R_tamm_boris"
   },
   "t_tamm_daisuke": {
    "hash": "ff5653596250",
