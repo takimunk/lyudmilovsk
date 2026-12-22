@@ -818,7 +818,7 @@ void ULyudHeroRoom::BeginChoice(int32 Slot)
 				FOption O;
 				O.Kind = FOption::PlantIn;
 				O.What = LyudStr::Str(Sp);
-				O.Label = LyudText::Get(TEXT("city.myroom.pot.plant"), { FStringFormatArg(LyudText::Get(TEXT("city.myroom.plant.") + O.What).ToString()) });
+				O.Label = OptionLabel(O);
 				Options.Add(O);
 			}
 		}
@@ -830,7 +830,7 @@ void ULyudHeroRoom::BeginChoice(int32 Slot)
 			{
 				FOption O;
 				O.Kind = V.Key;
-				O.Label = LyudText::Get(V.Value);
+				O.Label = OptionLabel(O);
 				Options.Add(O);
 			}
 			if (Model->WateredToday(Day))
@@ -847,9 +847,7 @@ void ULyudHeroRoom::BeginChoice(int32 Slot)
 			FOption O;
 			O.Kind = FOption::Take;
 			O.What = Here;
-			O.Label = LyudText::Get(Here.StartsWith(TEXT("item:")) ? TEXT("city.myroom.ui.take") : Here.StartsWith(TEXT("print:")) ? TEXT("city.myroom.ui.take_print")
-				: TEXT("city.myroom.ui.take_trophy"),
-				{ FStringFormatArg(NameOf(Here).ToString()) });
+			O.Label = OptionLabel(O);
 			Options.Add(O);
 		}
 		auto Offer = [this](const FString& What)
@@ -857,7 +855,7 @@ void ULyudHeroRoom::BeginChoice(int32 Slot)
 			FOption O;
 			O.Kind = FOption::Put;
 			O.What = What;
-			O.Label = LyudText::Get(TEXT("city.myroom.ui.put"), { FStringFormatArg(NameOf(What).ToString()) });
+			O.Label = OptionLabel(O);
 			Options.Add(O);
 		};
 		// the trophies he has won and has not put anywhere, then what is in his pockets that goes on such a place
@@ -918,6 +916,7 @@ void ULyudHeroRoom::BeginChoice(int32 Slot)
 	ChoiceSlot = Slot;
 	ChoiceSel = 0;
 	ChoiceFrame = GFrameCounter;
+	ChoiceLang = LyudText::Language();
 	NoteUntil = 0.0;
 	// the keys are the chooser's: nothing else of the game opens over it, and A and D do not walk him off
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
@@ -930,6 +929,27 @@ void ULyudHeroRoom::BeginChoice(int32 Slot)
 		MoveHeldOn = PC;
 	}
 	ShowChoice();
+}
+
+FText ULyudHeroRoom::OptionLabel(const FOption& O) const
+{
+	switch (O.Kind)
+	{
+	case FOption::PlantIn:
+		return LyudText::Get(TEXT("city.myroom.pot.plant"), { FStringFormatArg(LyudText::Get(TEXT("city.myroom.plant.") + O.What).ToString()) });
+	case FOption::Water:
+		return LyudText::Get(TEXT("city.myroom.pot.water"));
+	case FOption::Look:
+		return LyudText::Get(TEXT("city.myroom.pot.look"));
+	case FOption::Uproot:
+		return LyudText::Get(TEXT("city.myroom.pot.uproot"));
+	case FOption::Take:
+		return LyudText::Get(O.What.StartsWith(TEXT("item:")) ? TEXT("city.myroom.ui.take") : O.What.StartsWith(TEXT("print:")) ? TEXT("city.myroom.ui.take_print")
+			: TEXT("city.myroom.ui.take_trophy"), { FStringFormatArg(NameOf(O.What).ToString()) });
+	case FOption::Put:
+	default:
+		return LyudText::Get(TEXT("city.myroom.ui.put"), { FStringFormatArg(NameOf(O.What).ToString()) });
+	}
 }
 
 FString ULyudHeroRoom::ChoiceLine() const
@@ -1123,6 +1143,16 @@ void ULyudHeroRoom::TickChoice()
 	if (GFrameCounter == ChoiceFrame)
 	{
 		return;     // the E that opened it
+	}
+	// the language changed while it is up (the console's lyud.Language): the options are worded again (they kept the old words)
+	if (ChoiceLang != LyudText::Language())
+	{
+		ChoiceLang = LyudText::Language();
+		for (FOption& O : Options)
+		{
+			O.Label = OptionLabel(O);
+		}
+		ShowChoice();
 	}
 	if (PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Enter))
 	{
