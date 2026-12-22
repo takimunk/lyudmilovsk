@@ -87,6 +87,10 @@ namespace LyudAudio
 
 	enum EVoice { Wind = 0, Leaves, Surf, Rain, Crickets, Thunder, Snow, Drips, Ice, Signal, Steps, NumVoices };
 
+	/** Outdoors, the ground underfoot (FAmbienceParams::Ground): the land's own (a track or bare earth, sand, the forest's
+	 *  litter, grass) or something built (boards, paving, gravel). Lying snow, slush, puddles and ice still win over it. */
+	enum EGround { GroundEarth = 0, GroundBoards, GroundPaving, GroundGravel, GroundSand, GroundWetSand, GroundLitter, GroundGrass, NumGrounds };
+
 	/** What the world sounds like here and now; set from the game thread, read by the audio thread. */
 	struct FAmbienceParams
 	{
@@ -114,6 +118,10 @@ namespace LyudAudio
 		/** 0 .. 1 water right under the listener (a pier's deck, a boat, swimming out): the waves slop round the piles or
 		 *  the hull, by the sea's height, while the surf breaks where the water shoals (SurfDistance). */
 		float OverWater = 0.f;
+		/** Outdoors, what the feet walk on (EGround; Footstep): boards on a boardwalk or a jetty, paving on the promenade
+		 *  and the pier, gravel on the park's paths, sand on the beach (wet below the tide's line), needles and twigs in the
+		 *  woods, grass on a meadow; earth on a track. Indoors Floor decides. */
+		int Ground = GroundEarth;
 		/** What falls besides plain rain: share of drizzle (fine drops, a soft mist hiss), hail or graupel 0..1, how
 		 *  showery (rain coming in waves with the gusts) 0..1. */
 		float Drizzle = 0.f;
