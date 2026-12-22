@@ -133,6 +133,8 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Hogs;
 	/** Each hedgehog's waddle, 0..1: eased in and out as it starts and stops shuffling. */
 	TArray<float> HogWaddle;
+	/** Each hedgehog's stopping to sniff, eased 0..1: its nose goes down and works (TickHedgehogs). */
+	TArray<float> HogSniff;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> HogMesh;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> HogBall;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> Cylinder;
