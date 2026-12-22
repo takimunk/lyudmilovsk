@@ -350,6 +350,16 @@ static void LoadFeetClipRest()
 }
 static int32 LyudAnimLayerBits() { return CVarLyudAnimLayers.GetValueOnAnyThread(); }
 static TAutoConsoleVariable<int32> CVarEyesShut(TEXT("lyud.Face.Shut"), 0, TEXT("1: every face keeps its eyes shut (tests)."));
+/**
+ * A suspected UE 5.8 fault (assert `Index == 1` in FMorphVertexBufferPool::GetMorphVertexBufferForReading at Epic, where
+ * LOD0 with the face's morphs is drawn): 5.8 rewrote the morph update for weights going to and from all-zero (UE-359709),
+ * and a face sits at exactly 0 between blinks. Above 0 every face curve stays at least this much, so the weights never
+ * pass through all-zero. 0.001 of a blink or a smile is far below a pixel; the curves are written only where the body's
+ * pose is evaluated (bodies hidden or not rendered skip it: OnlyTickPoseWhenRendered), so nothing more runs for them.
+ * 0: off (as before).
+ */
+static TAutoConsoleVariable<float> CVarFaceMorphFloor(TEXT("lyud.Face.MorphFloor"), 0.f,
+	TEXT("Every face curve (blinks, mouth, brows) at least this much, so morph weights never return to all-zero (workaround for a 5.8 morph buffer assert at Epic; 0.001 is invisible). 0: off."));
 
 const TArray<FName>& FaceCurveNames()
 {
@@ -506,9 +516,10 @@ bool FLyudBodyAnimProxy::Evaluate(FPoseContext& Output)
 	// the face's morph targets as curves (SK_Human_Skeleton marks them morph target curves, import_character.py)
 	if (bFaceCurves)
 	{
+		const float MorphFloor = FMath::Clamp(CVarFaceMorphFloor.GetValueOnAnyThread(), 0.f, 0.05f);
 		for (int32 I = 0; I < (int32)UE_ARRAY_COUNT(FaceCurves); I++)
 		{
-			Output.Curve.Set(FaceCurveNames()[I], FaceCurves[I]);
+			Output.Curve.Set(FaceCurveNames()[I], FMath::Max(FaceCurves[I], MorphFloor));
 		}
 	}
 	Procedural(Output);
@@ -582,7 +593,13 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 		{
 			const float Low = FMath::Min(Read.GetComponentSpaceTransform(FCompactPoseBoneIndex(BoneIdx[BB_FootL])).GetLocation().Z,
 				Read.GetComponentSpaceTransform(FCompactPoseBoneIndex(BoneIdx[BB_FootR])).GetLocation().Z);
-			const float Drop = FMath::Clamp((float)Low - RestAnkleZ, -6.f, 14.f) * W;
+			// both feet well off the ground (a jump, a step up, the swing of a run) teach it nothing
+			const float Off = (float)Low - RestAnkleZ;
+			if (Off < 18.f)
+			{
+				HipDrop += (FMath::Clamp(Off, -6.f, 14.f) - HipDrop) * 0.05f;
+			}
+			const float Drop = HipDrop * W;
 			if (FMath::Abs(Drop) > 0.05f)
 			{
 				FTransform Want = T;
