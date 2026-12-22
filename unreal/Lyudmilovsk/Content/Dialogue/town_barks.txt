@@ -1669,6 +1669,9 @@ talk = town.chat6.1 | town.chat6.2 | town.chat6.3
 talk = town.chat7.1 | town.chat7.2 | town.chat7.3
 talk = town.chat10.1 | town.chat10.2 | town.chat10.3 | town.chat10.4
 talk = town.chat12.1 | town.chat12.2 | town.chat12.3
+talk = town.chat17.1 | town.chat17.2 | town.chat17.3
+talk = town.chat18.1 | town.chat18.2 | town.chat18.3
+talk = town.chat19.1 | town.chat19.2 | town.chat19.3
 
 [chat_evening_sun]
 doing = chat gather_mingle sit_bench
@@ -1686,6 +1689,25 @@ near = hero
 weight = 4
 talk = town.chat9.1 | town.chat9.2 | town.chat9.3 | town.chat9.4
 
+[chat_about_hero_more]
+doing = chat gather_mingle
+age = adult elder
+age2 = adult elder
+near = hero
+weight = 3
+talk = town.chat_hero2.1 | town.chat_hero2.2
+talk = town.chat_hero3.1 | town.chat_hero3.2 | town.chat_hero3.3 | town.chat_hero3.4
+
+[chat_about_hero_known]
+doing = chat gather_mingle
+age = adult elder
+age2 = adult elder
+met = seen known
+near = hero
+weight = 4
+talk = town.chat_hero4.1 | town.chat_hero4.2 | town.chat_hero4.3
+talk = town.chat_hero5.1 | town.chat_hero5.2
+
 [chat_morning]
 doing = chat gather_mingle sit_bench
 age = teen adult elder
@@ -1701,6 +1723,51 @@ age2 = teen adult elder
 weather = cold
 weight = 3
 talk = town.chat13.1 | town.chat13.2 | town.chat13.3 | town.chat13.4
+talk = town.chat20.1 | town.chat20.2 | town.chat20.3
+talk = town.chat21.1 | town.chat21.2 | town.chat21.3
+talk = town.chat22.1 | town.chat22.2 | town.chat22.3
+
+[chat_rain_now]
+doing = chat gather_mingle
+age = teen adult elder
+age2 = teen adult elder
+weather = rain
+weight = 3
+talk = town.chat23.1 | town.chat23.2 | town.chat23.3 | town.chat23.4
+talk = town.chat24.1 | town.chat24.2 | town.chat24.3
+
+[chat_weekend]
+doing = chat gather_mingle
+age = teen adult elder
+age2 = teen adult elder
+weekday = sat sun
+weight = 3
+talk = town.chat25.1 | town.chat25.2
+talk = town.chat26.1 | town.chat26.2 | town.chat26.3
+
+[chat_summer]
+doing = chat gather_mingle
+age = teen adult elder
+age2 = teen adult elder
+months = 6-8
+weight = 3
+talk = town.chat27.1 | town.chat27.2 | town.chat27.3 | town.chat27.4
+
+[chat_winter]
+doing = chat gather_mingle
+age = teen adult elder
+age2 = teen adult elder
+months = 12-2
+weight = 3
+talk = town.chat28.1 | town.chat28.2 | town.chat28.3
+
+[chat_evening_round]
+doing = chat gather_mingle
+age = teen adult elder
+age2 = teen adult elder
+hours = 19-23
+weight = 3
+talk = town.chat29.1 | town.chat29.2 | town.chat29.3 | town.chat29.4
 
 [chat_rain]
 doing = chat gather_mingle sit_bench
