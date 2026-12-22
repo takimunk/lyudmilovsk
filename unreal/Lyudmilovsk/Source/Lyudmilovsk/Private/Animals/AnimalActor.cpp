@@ -916,7 +916,10 @@ void AAnimalActor::UpdateClip(float BlendTime)
 	}
 	// (not unseen: a body just made, sitting or asleep from the start, played SitDown/LieDown, and Tick's hand-over then
 	// faded the loop in from the transition's standing first frame as it came into view)
-	else if (Want != PlayingClip && BlendTime > 0.f && LyudMotion::Smooth() && Body->WasRecentlyRendered(0.25f))
+	// (nor a body not yet placed for the animal it shows: a spare body handed to another animal in the frame it was let
+	// go is still "rendered", and with a coat to change SetBreed put it in the old animal's clip first: the new one stood
+	// up or lay down from the last one's pose as it appeared)
+	else if (Want != PlayingClip && BlendTime > 0.f && bReal && Body->WasRecentlyRendered(0.25f))
 	{
 		const FName T = TransitionFor(PlayingClip, Want);
 		if (UAnimSequence* TSeq = T.IsNone() ? nullptr : Clip(T))
