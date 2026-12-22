@@ -22,6 +22,14 @@ namespace
 		TEXT("a shiver after a cold swim, a hand on a railing, against the sun, to a fire). 0: off."));
 	TAutoConsoleVariable<float> CVarHeroFeelAirC(TEXT("lyud.Hero.Feel.AirC"), -100.f,
 		TEXT("The air's temperature the hero's body feels, C (-100: the weather's). E.g. -10 to see the breath's mist."));
+	FAutoConsoleCommandWithWorld CmdHeroFeelWet(TEXT("lyud.Hero.Feel.Wet"), TEXT("The hero as if just out of the sea: wet, he shivers in cold air or wind."),
+		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+		{
+			if (UHeroBodyFeelSubsystem* Feel = UHeroBodyFeelSubsystem::Get(World))
+			{
+				Feel->SetWet(1.f);
+			}
+		}));
 	TAutoConsoleVariable<int32> CVarHeroFeelDebug(TEXT("lyud.Hero.Feel.Debug"), 0, TEXT("1: the hero's body feel on screen (FEEL line)."));
 }
 
@@ -197,12 +205,27 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 	}
 	bBreathingOut = bOut;
 
+	// wet from the sea, drying; shivering while wet in cold air or wind (an easing amount: it comes and goes over a second)
+	if (bSwimming)
+	{
+		Wet = 1.f;
+	}
+	else
+	{
+		const float DryPerSecond = (bOutdoors ? 1.f : 3.f) * (AirC > 20.f ? 2.f : 1.f) * (bByFire ? 3.f : 1.f) / 120.f;
+		Wet = FMath::Max(0.f, Wet - Dt * DryPerSecond);
+	}
+	const float Chill = FMath::Clamp((18.f - AirC) / 12.f + FMath::Max(WindMs - 4.f, 0.f) / 10.f, 0.f, 1.f) * (bOutdoors ? 1.f : 0.3f);
+	const float WantShiver = bSwimming || bByFire ? 0.f : FMath::Clamp(Wet * 1.4f, 0.f, 1.f) * Chill;
+	ShiverNow = FMath::FInterpTo(ShiverNow, WantShiver, Dt, 1.5f);
+
 	FHeroBodyFeel& Feel = Anim->Feel;
 	Feel.Breath = 0.5f - 0.5f * FMath::Cos(Ph * 2.f * PI);
 	Feel.BreathDepth = 1.f + 1.6f * Exertion;
 	Feel.Motion = MotionScale();
 	Feel.bOrdinaryHold = Reach->IsHolding() && !Reach->HasOverrideHold() && !Reach->IsBusy();
 	Feel.SwitchAge = SinceSwap;
+	Feel.Shiver = ShiverNow;
 
 	if (CVarHeroFeelDebug.GetValueOnGameThread() != 0 && GEngine)
 	{
@@ -212,6 +235,6 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 
 FString UHeroBodyFeelSubsystem::GetDebugLine() const
 {
-	return FString::Printf(TEXT("FEEL breath %.2f (x%.2f) swap %.1fs | air %.1fC wind %.1f outdoors %d cold %.2f"), BreathPhase,
-		1.f + 1.6f * Exertion, SinceSwap, AirC, WindMs, bOutdoors ? 1 : 0, ColdNow);
+	return FString::Printf(TEXT("FEEL breath %.2f (x%.2f) swap %.1fs | air %.1fC wind %.1f outdoors %d cold %.2f | wet %.2f shiver %.2f"),
+		BreathPhase, 1.f + 1.6f * Exertion, SinceSwap, AirC, WindMs, bOutdoors ? 1 : 0, ColdNow, Wet, ShiverNow);
 }

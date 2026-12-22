@@ -20,6 +20,10 @@ class UHeroReachComponent;
  * faint mist from the mouth: the cigarettes' puff pool (ALyudSmokeFx, a fixed instanced pool that sleeps when empty), one
  * of its own, made at the first cold breath.
  *
+ * Out of the sea into cold air or wind he shivers for a while: there is no "wet" or "cold" state in the game, so it is
+ * worked out here from the ones there are (ULyudSwimComponent::IsSwimming, the weather's air and wind, the open sky) and
+ * not saved: wet when he leaves the water, dry in about two minutes (sooner indoors, in warm air, at a fire).
+ *
  * Nothing is allocated per frame and nothing is saved; the heavier looks (the air, the railings, the fires) run a few
  * times a second. lyud.Hero.Feel 0 turns it all off (the body as the clips and the holds alone make it).
  */
@@ -35,6 +39,9 @@ public:
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
+
+	/** Wet from the sea, 0..1 (lyud.Hero.Feel.Wet: as if just out of it). */
+	void SetWet(float InWet) { Wet = FMath::Clamp(InWet, 0.f, 1.f); }
 
 	/** The state in one line (lyud.Hero.Feel.Debug, tests). */
 	FString GetDebugLine() const;
@@ -71,6 +78,11 @@ private:
 	TWeakObjectPtr<ALyudSmokeFx> Mist;
 	bool bBreathingOut = false;
 	float ColdNow = 0.f;
+
+	/** Wet from the sea (1 just out of it) and the shiver it gives now (eased, 0..1); by a fire it dries sooner. */
+	float Wet = 0.f;
+	float ShiverNow = 0.f;
+	bool bByFire = false;
 
 	IConsoleVariable* MotionVar = nullptr;
 	float MotionRetry = 0.f;
