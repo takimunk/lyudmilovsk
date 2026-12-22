@@ -2296,6 +2296,7 @@
  "ui.books.credit.source": "出典：{0}",
  "ui.bench.sit": "E：ベンチに座る",
  "ui.bench.read": "E：本を読む",
+ "ui.bench.up": "移動キーかスペース：立ち上がる",
  "dev.group.books": "図書館の本",
  "dev.action.books.desk": "貸出カウンターへ・目録",
  "dev.action.books.read": "本を借りて読む",

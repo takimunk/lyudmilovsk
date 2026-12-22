@@ -2296,6 +2296,7 @@
  "ui.books.credit.source": "Source: {0}",
  "ui.bench.sit": "E — sit on the bench",
  "ui.bench.read": "E — read a while",
+ "ui.bench.up": "A step or Space — get up",
  "dev.group.books": "Library: books",
  "dev.action.books.desk": "To the lending desk, catalogue",
  "dev.action.books.read": "Borrow a book and read",

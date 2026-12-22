@@ -2296,6 +2296,7 @@
  "ui.books.credit.source": "Источник: {0}",
  "ui.bench.sit": "E — сесть на скамейку",
  "ui.bench.read": "E — почитать",
+ "ui.bench.up": "Шаг или пробел — встать",
  "dev.group.books": "Библиотека: книги",
  "dev.action.books.desk": "К абонементу и каталог",
  "dev.action.books.read": "Взять книгу и читать",

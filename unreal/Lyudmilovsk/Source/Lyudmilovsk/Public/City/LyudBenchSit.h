@@ -9,6 +9,7 @@
 class AActor;
 class AHeroCharacter;
 class USceneComponent;
+class APlayerController;
 
 /**
  * The hero sits down on the town's public benches (the promenade, the park, the squares: the "bench" spots of
@@ -57,7 +58,12 @@ private:
 	TObjectPtr<AActor> Anchor;
 	UPROPERTY(Transient)
 	TObjectPtr<USceneComponent> AnchorRoot;
-	/** What the prompt says now (0 none, 1 sit, 2 read): the prompt is set only when it changes. */
+	/** Sitting down the view turns onto the bench's facing over half a second (eased), not in one frame. */
+	TWeakObjectPtr<APlayerController> SitViewPC;
+	FRotator SitViewFrom = FRotator::ZeroRotator;
+	FRotator SitViewTo = FRotator::ZeroRotator;
+	float SitViewT = -1.f;
+	/** What the prompt says now (0 none, 1 sit, 2 read, 3 how to get up): the prompt is set only when it changes. */
 	int32 PromptShown = 0;
 	/** The language the prompt was last written in (a switch writes it again). */
 	FString BenchPromptLang;
