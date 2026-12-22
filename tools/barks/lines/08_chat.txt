@@ -47,7 +47,7 @@ talk
 talk
 - town.chat17.1 | Видели, на углу новую скамейку поставили? | Seen they've put a new bench on the corner? | 角に新しいベンチができたの、見た？
 - town.chat17.2 | Ага. Уже кто-то сидит. | Yes. Someone's already sitting on it. | 見た見た。もうだれか座ってる。
-- town.chat17.3 | Быстро у нас. | Quick, round here. | この町は早いねえ。
+- town.chat17.3 | Быстро у нас. | Things move fast round here. | この町は早いねえ。
 talk
 - town.chat18.1 | Сестра звонила. | My sister rang. | 姉から電話があったの。
 - town.chat18.2 | И что? | And? | それで？
@@ -93,11 +93,11 @@ talk
 - town.chat_hero3.1 | Тише, вон он идёт. | Shh, here he comes. | しっ、来たよ。
 - town.chat_hero3.2 | Кто? | Who? | だれが？
 - town.chat_hero3.3 | Тот, новенький. | The new boy. | あの新しい子。
-- town.chat_hero3.4 | А, здравствуй-здравствуй! | Oh, hello, hello! | あら、こんにちは！
+- town.chat_hero3.4 | А, здравствуй-здравствуй! | Oh, hello, hello! | やあ、こんにちは！
 talk
-- town.chat_hero6.1 | Тот мальчик с биноклем опять тут. | That boy with the binoculars is here again. | あの双眼鏡の子、またいるよ。
+- town.chat_hero6.1 | Тот мальчик опять тут стоит, в небо смотрит. | That boy's standing here again, looking at the sky. | あの子、またここで空を見てるよ。
 - town.chat_hero6.2 | Птиц смотрит. В его годы все птиц смотрят. | Watching birds. Everyone watches birds at his age. | 鳥を見てるのさ。あの年ごろはみんな鳥を見る。
-- town.chat_hero6.3 | Не все. Кто-то и на моряков засматривается. | Not everyone. Some of us had eyes for the sailors. | みんなじゃないよ。船乗りに見とれる子もいる。
+- town.chat_hero6.3 | Не все. Кто-то и на моряков засматривается. | Not everyone. Some watch the sailors instead. | みんなじゃないよ。船乗りに見とれる子もいる。
 
 [chat_about_hero_known]
 doing = chat gather_mingle
@@ -147,7 +147,7 @@ talk
 talk
 - town.chat22.1 | Скамейка ледяная. | The bench is ice cold. | ベンチが氷みたい。
 - town.chat22.2 | Постоим тогда. | Let's stand, then. | じゃあ立ってよう。
-- town.chat22.3 | Постоим. Новости-то всё равно рассказать надо. | We'll stand. The news still needs telling. | そうね。でも話はしなきゃ。
+- town.chat22.3 | Постоим. Новости-то всё равно рассказать надо. | We'll stand. The news still needs telling. | そうだね。でも話はしなきゃ。
 
 [chat_rain_now]
 doing = chat gather_mingle
