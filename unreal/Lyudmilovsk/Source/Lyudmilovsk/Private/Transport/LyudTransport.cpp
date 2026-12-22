@@ -1824,7 +1824,8 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	}
 	// (only while the cable car's line, or none, is showing: another line up over it, a bench's, a ticket box's, the bike's
 	// own while it is led by the bars, has that press, or one E did that and opened the map or a cabin's door unseen)
-	const bool bE = PromptCooldown <= 0.f && ANpcTalkDirector::UsePressed(PC, true) && !UI->IsOpen() && UI->PromptAllows(this);
+	const bool bEAny = PromptCooldown <= 0.f && ANpcTalkDirector::UsePressed(PC, true) && !UI->IsOpen();
+	const bool bE = bEAny && UI->PromptAllows(this);
 	if (bE && DoorCabin >= 0)
 	{
 		LT::FCabin& C = Net->Cabins[DoorCabin];
@@ -1836,7 +1837,9 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 		}
 		PromptCooldown = 0.3f;
 	}
-	else if (bE && SeatedCabin >= 0)
+	// (up from the cabin's bench on E whatever line is up, as on the train: none offers E to a seated hero, but a bun or a
+	// cigarette taken out while he sits puts its own line over the seat's, and E then never got him up)
+	else if (bEAny && SeatedCabin >= 0)
 	{
 		StandUp();
 		PromptCooldown = 0.3f;
