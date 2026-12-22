@@ -287,7 +287,7 @@ namespace
 	 * only while the diary is out (ULyudBirdBook::ReleaseDrawings unroots it); the brush outlives it, so the pointers handed
 	 * to the pages never dangle. bMissing marks a name with no asset, so that it is not looked for again.
 	 */
-	struct FBirdDrawing { TSharedPtr<FSlateBrush> Brush; UTexture2D* Tex = nullptr; bool bMissing = false; };
+	struct FBirdDrawing { TSharedPtr<FSlateBrush> Brush; TObjectPtr<UTexture2D> Tex = nullptr; bool bMissing = false; };
 
 	TMap<FString, FBirdDrawing>& BirdDrawings()
 	{

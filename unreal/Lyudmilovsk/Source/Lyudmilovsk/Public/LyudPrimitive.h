@@ -35,11 +35,13 @@ namespace LyudPrimitive
 		return C;
 	}
 
-	/** The engine's BasicShapeMaterial, loaded on the first call and rooted (a raw static: without the root it would hang on
-	 *  only through the instances made from it, and dangle after a world reload if none had been made yet). */
+	/** The engine's BasicShapeMaterial, loaded on the first call and rooted (a static: without the root it would hang on
+	 *  only through the instances made from it, and dangle after a world reload if none had been made yet). A TObjectPtr,
+	 *  not a raw pointer: its store is a GC barrier, so a load that finds the material already in memory during an
+	 *  incremental reachability pass marks it reachable (docs/perfhunt/hitches_1222.md "Incremental GC audit"). */
 	inline UMaterialInterface* BasicShapeMaterial()
 	{
-		static UMaterialInterface* Basic = nullptr;
+		static TObjectPtr<UMaterialInterface> Basic = nullptr;
 		if (!Basic)
 		{
 			Basic = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));

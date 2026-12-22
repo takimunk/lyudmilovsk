@@ -61,7 +61,7 @@ namespace
 	/** While the sailing clips are not baked: any seated loop the people have. */
 	UAnimSequence* DinghySeatedStandIn()
 	{
-		static UAnimSequence* Found = nullptr;
+		static TObjectPtr<UAnimSequence> Found = nullptr;
 		static bool bLooked = false;
 		if (!bLooked)
 		{
@@ -104,8 +104,8 @@ namespace LyudSailKit
 {
 	UAnimSequence* Clip(const FString& Name)
 	{
-		static TMap<FString, UAnimSequence*> Cache;
-		if (UAnimSequence** Found = Cache.Find(Name))
+		static TMap<FString, TObjectPtr<UAnimSequence>> Cache;
+		if (const TObjectPtr<UAnimSequence>* Found = Cache.Find(Name))
 		{
 			return *Found;
 		}

@@ -154,7 +154,7 @@ FText ULyudAnimalFriends::DisplayName(const FLyudAnimalFriend& F)
 namespace
 {
 	/** A portrait's brush and texture, rooted only while the diary is out, like the bird drawings (ULyudBirdBook::Drawing). */
-	struct FFriendPortrait { TSharedPtr<FSlateBrush> Brush; UTexture2D* Tex = nullptr; bool bMissing = false; };
+	struct FFriendPortrait { TSharedPtr<FSlateBrush> Brush; TObjectPtr<UTexture2D> Tex = nullptr; bool bMissing = false; };
 
 	TMap<FName, FFriendPortrait>& FriendPortraits()
 	{

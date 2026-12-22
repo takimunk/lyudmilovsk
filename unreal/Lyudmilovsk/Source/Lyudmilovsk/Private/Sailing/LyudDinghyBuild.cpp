@@ -67,8 +67,8 @@ namespace LyudSailKit
 
 	UStaticMesh* AssetAt(const FString& Path)
 	{
-		static TMap<FString, UStaticMesh*> Cache;
-		if (UStaticMesh** Found = Cache.Find(Path))
+		static TMap<FString, TObjectPtr<UStaticMesh>> Cache;
+		if (const TObjectPtr<UStaticMesh>* Found = Cache.Find(Path))
 		{
 			return *Found;
 		}
@@ -92,8 +92,8 @@ namespace LyudSailKit
 
 	UMaterialInterface* MaterialAt(const FString& Path)
 	{
-		static TMap<FString, UMaterialInterface*> Cache;
-		if (UMaterialInterface** Found = Cache.Find(Path))
+		static TMap<FString, TObjectPtr<UMaterialInterface>> Cache;
+		if (const TObjectPtr<UMaterialInterface>* Found = Cache.Find(Path))
 		{
 			return *Found;
 		}
