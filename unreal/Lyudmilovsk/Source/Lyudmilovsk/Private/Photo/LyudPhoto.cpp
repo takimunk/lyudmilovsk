@@ -463,6 +463,10 @@ void ULyudPhoto::Deinitialize()
 		}
 	}
 	ReleaseCamera();
+	if (CameraHands.IsValid())
+	{
+		CameraHands->Destroy(GetWorld(), this);
+	}
 	Finder.Reset();
 	Album.Reset();
 	PagePrints.Reset();

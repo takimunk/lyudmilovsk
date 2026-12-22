@@ -208,6 +208,23 @@ job = pensioner
 weight = 5
 say town.rumour_catch_near.1 | Это тот, что с пирса таскает. Удачливый, шельмец. | That's the one who keeps landing them off the pier. A lucky rascal. | あの子だよ、桟橋で釣りまくってるの。運のいいやつだ。
 
+## --- his first dish without a slip (the kitchen, docs/kitchen.md)
+
+[rumour_cook_greet]
+to = hero
+heard_of = cook
+age = adult elder
+weight = 6
+say town.rumour_cook_greet.1 | Говорят, ты сам готовишь, и на славу! Мне бы такого внука. | They say you cook for yourself, and splendidly! I wish I had a grandson like that. | 自分で料理して、それが見事だって？そんな孫がほしいねえ。
+say town.rumour_cook_greet.2 | Повар растёт! Что в следующий раз сваришь? | A cook in the making! What will you make next time? | 料理人の卵だね！次は何を作るの？
+
+[rumour_cook_near]
+near = hero
+heard_of = cook
+age = adult elder
+weight = 4
+say town.rumour_cook_near.1 | Это тот мальчик, что сам у плиты стоит. Не каждый взрослый так умеет. | That's the boy who does his own cooking. Not every grown-up can. | あの子だよ、自分でコンロに立つの。大人でもなかなかできないのに。
+
 ## --- his kite seen over the cliff
 
 [rumour_kite_greet]

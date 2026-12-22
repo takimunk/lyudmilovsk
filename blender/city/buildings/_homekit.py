@@ -4,6 +4,7 @@ terrace_riser_housing, stacked_boxes): a bank of mailboxes, a bicycle, a pram, a
 import math
 
 import interior_kit as kit
+import moving_parts as mp
 
 
 def mailboxes(B, x, y, z=0.0, yaw=0.0, cols=4, rows=3, mat="CT_Steel", door="CT_SteelRed"):
@@ -172,12 +173,13 @@ def tap_thing(B, tid, x, y, yaw, z=0.0):
     B.thing(tid, "machine", (x + fx * 0.3, y + fy * 0.3, z + 0.95), yaw, what="tap")
 
 
-def window_latch(B, tid, near, z=0.0, what="window", reach=5.0, room=None):
+def window_latch(B, tid, near, z=0.0, what="window", reach=5.0, room=None, sash=True):
     """A window that opens (docs/city_interiors.md "Windows that open"): of B's window cards with their middle 0.9..2.6 m
     over the floor z, the one nearest `near` (x, y) gets a handle on the inner face of its wall and the thing `tid` 0.25 m
     in front of that face, facing into the room. what: "window" (a casement), "vent" (a top-hung vent), "balcony_door".
     room: a test (x, y) -> bool, true inside the room (a Home's inside test): the inner face is where it starts to hold
-    along the window's inward normal (without it: 0.3 m in from the card)."""
+    along the window's inward normal (without it: 0.3 m in from the card). sash: the inner window with the leaf that
+    opens is drawn here (moving_parts.sash); False: the building makes its own part (twin_cylinder_house's hexagons)."""
     best = None
     for w_ in B.windows:
         c, n = w_["centre"], w_["normal"]
@@ -196,15 +198,11 @@ def window_latch(B, tid, near, z=0.0, what="window", reach=5.0, room=None):
     _, w_, depth = best
     c, n, (ww, wh) = w_["centre"], w_["normal"], w_["size"]
     yaw = yaw_facing(-n[0], -n[1])
-    # the handle: a short lever on the side of the frame, on the wall's inner face
+    # the inner sash with its lever, in the reveal at the wall's inner face: a part that swings (a vent: tilts) into the
+    # room as the window opens (moving_parts.sash; docs/city_interiors.md "Doors, drawers and sashes that move")
     hx, hy = c[0] - n[0] * depth, c[1] - n[1] * depth
-    p = kit._P(B, hx, hy, z, yaw, "window_handle")
-    p.kind = "prop"
-    side = max(0.05, ww / 2 - 0.07)
-    hz = min(c[2], z + 1.45) - z
-    p.box("CT_SteelWhite", side - 0.015, side + 0.015, -0.02, 0.0, hz - 0.04, hz + 0.04, f="xXyzZ")
-    p.box("CT_SteelWhite", side - 0.012, side + 0.012, -0.05, -0.02, hz - 0.11, hz - 0.08, f="xXyzZ")
-    p.done()
+    if sash:
+        mp.sash(B, tid, hx, hy, z, yaw, ww, wh, c[2] - z, what=what)
     k = depth + 0.25
     B.thing(tid, "board", (c[0] - n[0] * k, c[1] - n[1] * k, min(c[2], z + 1.5)), yaw, what=what)
     return w_["id"]
@@ -225,6 +223,7 @@ def wardrobe_thing(B, tid, x, y, yaw, z=0.0, d=0.58):
     """The thing of a kit.wardrobe(x, y, z, yaw) (what=wardrobe): before its doors at handle height."""
     px, py = _local(x, y, yaw, 0.0, -d - 0.12)
     B.thing(tid, "board", (px, py, z + 1.2), yaw, what="wardrobe")
+    mp.wardrobe_doors(B, tid, x, y, z, yaw)          # its leaves open with the act (moving_parts.py)
 
 
 def cupboard_thing(B, tid, x, y, yaw, z=0.0, modules="cupboard,stove,sink,fridge", k=0):
@@ -233,6 +232,7 @@ def cupboard_thing(B, tid, x, y, yaw, z=0.0, modules="cupboard,stove,sink,fridge
     assert mods[k] == "cupboard", "cupboard_thing %s: module %d is %s" % (tid, k, mods[k])
     px, py = _local(x, y, yaw, -0.3 * len(mods) + 0.6 * k + 0.3, -0.75)
     B.thing(tid, "board", (px, py, z + 0.6), yaw, what="cupboard")
+    mp.cupboard_door(B, tid, x, y, z, yaw, k)        # its door opens with the act (moving_parts.py)
 
 
 def kettle(B, tid, x, y, yaw, z=0.0, modules="cupboard,stove,sink,fridge"):

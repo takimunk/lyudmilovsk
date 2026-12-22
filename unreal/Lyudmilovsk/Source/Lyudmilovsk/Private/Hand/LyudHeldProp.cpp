@@ -38,13 +38,15 @@ void FLyudHeldProp::Hold(AHeroCharacter* Hero, const FLyudHeldPropPose& Pose, co
 	bHeld = true;
 	const FTransform Frame = LookFrame(Hero);
 
-	// the prop: loaded off the game thread first (a LoadObject of a package not in memory would stop the game for it)
+	// the prop: loaded off the game thread first (a LoadObject of a package not in memory would stop the game for it),
+	// made once and kept hidden between holds (Release), so raising the camera or opening a book again spawns nothing
 	AStaticMeshActor* A = Actor.Get();
 	if (!A && Pose.bShowProp && !bMissing && (Mesh.IsValid() || ULyudPrefetch::Ready(Hero, Path)))
 	{
 		if (!Mesh.IsValid())
 		{
-			Mesh = LoadObject<UStaticMesh>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+			// in memory by now (Ready): this finds it; held here so it is not collected while the prop is put away
+			Mesh.Reset(LoadObject<UStaticMesh>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet));
 		}
 		if (UStaticMesh* M = Mesh.Get())
 		{
@@ -62,6 +64,7 @@ void FLyudHeldProp::Hold(AHeroCharacter* Hero, const FLyudHeldPropPose& Pose, co
 				C->bAffectDistanceFieldLighting = false;
 				C->bAffectDynamicIndirectLighting = false;
 				C->SetCastShadow(false);
+				C->SetVisibleInRayTracing(false);
 				Actor = A;
 			}
 		}
@@ -107,7 +110,7 @@ void FLyudHeldProp::Hold(AHeroCharacter* Hero, const FLyudHeldPropPose& Pose, co
 
 void FLyudHeldProp::Release(UWorld* World, const UObject* Owner)
 {
-	if (!bHeld && !Actor.IsValid())
+	if (!bHeld)
 	{
 		return;
 	}
@@ -117,9 +120,23 @@ void FLyudHeldProp::Release(UWorld* World, const UObject* Owner)
 		Reach->ClearOverrideHold(Owner);
 		Reach->ClearLeftHold(Owner);
 	}
+	// put away, not destroyed: the next Hold shows it again (Destroy when the owner goes)
+	if (AStaticMeshActor* A = Actor.Get())
+	{
+		if (!A->IsHidden())
+		{
+			A->SetActorHiddenInGame(true);
+		}
+	}
+}
+
+void FLyudHeldProp::Destroy(UWorld* World, const UObject* Owner)
+{
+	Release(World, Owner);
 	if (AStaticMeshActor* A = Actor.Get())
 	{
 		A->Destroy();
 	}
 	Actor.Reset();
+	Mesh.Reset();
 }

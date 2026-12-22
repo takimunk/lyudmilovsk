@@ -188,6 +188,16 @@ private:
 	TArray<FString> ThanksLines;
 	/** The box whose prompt shows (null none). */
 	TWeakObjectPtr<ALyudPostbox> OfferedWeak;
+	/** The street box the chooser was opened at (where a posted card goes). */
+	TWeakObjectPtr<ALyudPostbox> UsedBox;
+	/** Posting: the card in the right hand on its way into UsedBox's slot (the postcard's own goods look), the seconds since
+	 *  it was posted (-1: nothing in the hand). */
+	TWeakObjectPtr<ALyudGoodsItem> HandCard;
+	float PostHandT = -1.f;
+	/** The posted card from the pocket to the slot: the hand to the slot, the card in its fingers, in through the slot. */
+	void StartPostHand();
+	void TickPostHand(const AHeroCharacter* Hero, float DeltaTime);
+	void EndPostHand();
 	/** The unread count the mailbox's prompt was last said with (0 for a street box or none). */
 	int32 OfferedUnread = 0;
 	float StepClock = 0.f;

@@ -4,7 +4,7 @@
   "farlight_launch_out": {
    "prompt": "city.farlight.launch.prompt",
    "any_hour": true,
-   "sound": "ship_creak",
+   "sound": "wood_creak",
    "flag": "cruise_ashore_open",
    "no_flag": "farlight_launch_words",
    "lines": [
@@ -46,7 +46,7 @@
   "farlight_launch_back": {
    "prompt": "city.farlight.back.prompt",
    "any_hour": true,
-   "sound": "ship_creak",
+   "sound": "wood_creak",
    "lines": [
     "city.farlight.back.1"
    ]
@@ -96,8 +96,7 @@
    "lines": [
     "city.farlight.clockwork.1",
     "city.farlight.clockwork.2"
-   ],
-   "sound": "clock_tick"
+   ]
   },
   "farlight_watch_desk": {
    "prompt": "city.act.look.prompt",
@@ -250,7 +249,7 @@
    "prompt": "city.farlight.wind.prompt",
    "any_hour": true,
    "minutes": 5,
-   "sound": "clock_tick",
+   "sound": "reel_click",
    "lines": [
     "city.farlight.wind.1",
     {

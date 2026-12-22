@@ -14527,9 +14527,33 @@
   }
  ],
  "tris": {
-  "shell": 18876,
-  "detail": 52833,
+  "shell": 18888,
+  "detail": 53027,
   "windows": 2032,
   "dress": 3730
+ },
+ "parts": [
+  {
+   "id": "sol_cupboard/door",
+   "thing": "sol_cupboard",
+   "type": "cupboard_door_6d30c8",
+   "pos": [
+    -23.37,
+    26.292,
+    9.12
+   ],
+   "yaw": 180.0,
+   "swing": 100.0,
+   "grip": [
+    -22.9,
+    26.31,
+    9.88
+   ]
+  }
+ ],
+ "part_types": {
+  "cupboard_door_6d30c8": {
+   "tris": 20
+  }
  }
 }
