@@ -204,6 +204,10 @@ private:
 		float HandBack = 0.f;                  // cm the palm stays off the item, along -PalmNormal
 		float Weight = 1.f;
 		float Curl = 0.f;
+		/** A drink's keys at the mouth (bHead only): above 0 the key is in the look's frame (the yaw and the look's pitch held
+		 *  to -45..20) rather than the level yaw frame, so the bottle keeps its distance from the lens however the view is
+		 *  pitched, and the head tips up toward DrinkViewPitch by this share (lyud.Camera.Motion of the way). */
+		float Look = 0.f;
 	};
 	struct FStep
 	{
@@ -231,6 +235,13 @@ private:
 	void Finish();
 	void PushPose();
 	FTransform YawFrame() const;
+	/** YawFrame pitched with the look (its pitch held to -45..20): a key with Look above 0 is placed in it. */
+	FTransform LookFrame() const;
+	/** A drink tips the head up while the bottle is at the mouth (the keys' Look), from the pitch it began at, and back. */
+	bool bDrinkLift = false;
+	float DrinkPitch0 = 0.f;
+	/** The item came out of the pocket (Drink, Eat): made hidden by the caller, it is shown when the fingers close on it. */
+	bool bPocketItem = false;
 
 	TObjectPtr<AHeroCharacter> Hero;
 	TArray<FStep> Steps;

@@ -1,5 +1,6 @@
 #include "HeroReachComponent.h"
 #include "LyudMath.h"
+#include "LyudMotion.h"
 
 #include "Components/PrimitiveComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -20,8 +21,18 @@ namespace
 	const FVector PocketPos(-2.f, 33.f, -72.f);
 	const FVector PocketWay(14.f, 37.f, -46.f);
 	const FVector MouthPos(8.f, 1.5f, -8.5f);
+	// a drink's bottle neck at the mouth, in the look's frame (forward, right, up from the eyes along the view): 18 cm from
+	// the eye, its glass no nearer than 13 cm in depth. At the lips themselves (MouthPos, in the level frame) the tipped
+	// bottle's bottom came within 2.6 cm of the lens with the view pitched 38 degrees down, inside the 4 cm near plane:
+	// cut open and see-through (tools/camfeelsim/fpview_sim.py)
+	const FVector DrinkNeckPos(15.f, 2.f, -10.5f);
 	const FVector NeckUpright = FVector(-0.1f, -0.5f, 0.85f).GetSafeNormal();
-	const FVector NeckTipped = FVector(-0.25f, -0.55f, -0.8f).GetSafeNormal();
+	// tipped back toward the mouth and to the left, the bottom up ahead (not up across the lens)
+	const FVector NeckTipped = FVector(-0.45f, -0.45f, -0.75f).GetSafeNormal();
+	/** The view's pitch while a drink is at the mouth: the head tipped back a little (lyud.Camera.Motion of the way). */
+	constexpr float DrinkViewPitch = 8.f;
+	/** The share of that tip on the way up with the bottle still upright, and at the sip. */
+	constexpr float DrinkLookUpright = 0.6f;
 
 	/** Seconds a hand already up takes to go from one hold (or a hold to a reach) to the next. */
 	constexpr float SwitchBlendTime = 0.3f;
@@ -114,6 +125,13 @@ FQuat UHeroReachComponent::HeldRotation(const FReachItem& It, const FVector& New
 	return FRotationMatrix::MakeFromZX(NewUp, Face.GetSafeNormal()).ToQuat();
 }
 
+FTransform UHeroReachComponent::LookFrame() const
+{
+	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
+	const FRotator Look = PC ? PC->GetControlRotation() : Hero->GetActorRotation();
+	return FTransform(FRotator(FMath::Clamp(FRotator::NormalizeAxis(Look.Pitch), -45.f, 20.f), Look.Yaw, 0.f), Hero->StandingEyeLocation());
+}
+
 void UHeroReachComponent::EvalKey(const FKey& K, FVector& OutPos, FQuat& OutRot) const
 {
 	if (!K.bHead)
@@ -122,7 +140,7 @@ void UHeroReachComponent::EvalKey(const FKey& K, FVector& OutPos, FQuat& OutRot)
 		OutRot = K.Rot;
 		return;
 	}
-	const FTransform Frame = YawFrame();
+	const FTransform Frame = K.Look > 0.f ? LookFrame() : YawFrame();
 	OutPos = Frame.TransformPosition(K.Pos);
 	OutRot = Frame.GetRotation() * K.Rot;
 }
@@ -144,10 +162,11 @@ UHeroReachComponent::FKey UHeroReachComponent::MouthKey(const FReachItem& It, fl
 	FKey K;
 	K.bHead = true;
 	const FVector Neck = FMath::Lerp(NeckUpright, NeckTipped, Tilt).GetSafeNormal();
-	K.Pos = MouthPos - Neck * FMath::Max((It.MouthDistance > 0.f ? It.MouthDistance : It.HalfLength) - 1.f, 0.f);
+	K.Pos = DrinkNeckPos - Neck * FMath::Max((It.MouthDistance > 0.f ? It.MouthDistance : It.HalfLength) - 1.f, 0.f);
 	K.Rot = HeldRotation(It, Neck, -FVector::ForwardVector);
 	K.Weight = Weight;
 	K.Curl = 1.f;
+	K.Look = FMath::Lerp(DrinkLookUpright, 1.f, Tilt);
 	return K;
 }
 
@@ -315,6 +334,8 @@ void UHeroReachComponent::Begin(const FReachItem& It, bool bFromPocket)
 	MouthStep = INDEX_NONE;
 	SipStep = INDEX_NONE;
 	bCut = false;
+	bDrinkLift = false;
+	bPocketItem = bFromPocket;
 	// the hand leaves the hold it was in for the reach smoothly (it dropped to the animation's in one frame) ...
 	StartSwitchBlend();
 	// ... and the hold blends back in after the move
@@ -409,6 +430,12 @@ bool UHeroReachComponent::Drink(const FReachItem& It, float Seconds, TFunction<v
 		return false;
 	}
 	Begin(It, true);
+	// the head tips up to drink from where the look was, and back down to it (the look is locked while the hand moves)
+	if (const APlayerController* PC = LockedPC.Get())
+	{
+		bDrinkLift = true;
+		DrinkPitch0 = FRotator::NormalizeAxis(PC->GetControlRotation().Pitch);
+	}
 	FKey Reach;
 	Reach.Pos = It.Center;
 	Reach.Rot = Item0Rot;
@@ -509,6 +536,8 @@ bool UHeroReachComponent::Eat(const FReachItem& It, int32 Bites, TFunction<void(
 		Steps.Add(S);
 	}
 	FKey Near = MouthKey(It, 0.f);
+	// (a bite is at the lips, in the level frame, the head kept as it is)
+	Near.Look = 0.f;
 	Near.Pos = MouthPos + FVector(5.f, 0.f, -3.f);
 	Near.Rot = HeldRotation(It, FVector(0.f, -0.3f, 0.95f).GetSafeNormal(), -FVector::ForwardVector);
 	FKey At = Near;
@@ -553,6 +582,13 @@ void UHeroReachComponent::AttachHeld()
 		for (UPrimitiveComponent* P : Prims)
 		{
 			P->SetLightingChannels(Body->LightingChannels.bChannel0, Body->LightingChannels.bChannel1, Body->LightingChannels.bChannel2);
+		}
+		// out of the pocket: drawn from the moment the fingers have it, at the hip, already in the hand and lit as the hand is
+		// (shown as it was made it stood unheld beside the hip, the cap in the corner of a view pitched down, dark on the
+		// outdoor lighting channel indoors, until the hand got there a second later)
+		if (bPocketItem && A->IsHidden())
+		{
+			A->SetActorHiddenInGame(false);
 		}
 		Held = A;
 		// up again with it in the hand
@@ -1068,6 +1104,19 @@ void UHeroReachComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	ApplySwitchBlend(DeltaTime);
 	PushPose();
 
+	if (bDrinkLift && (From.Look > 0.f || Step.Target.Look > 0.f))
+	{
+		// the head up with the bottle at the mouth and down again with it, eased with the hand (nothing else turns the look
+		// meanwhile: it is locked); a drink cut short sends every key to the carry (Look 0), so the head comes back with it
+		if (APlayerController* PC = LockedPC.Get())
+		{
+			const float LookW = FMath::Lerp(From.Look, Step.Target.Look, S);
+			const float Up = FMath::Lerp(DrinkPitch0, DrinkViewPitch, LyudMotion::CameraMotion());
+			FRotator Now = PC->GetControlRotation();
+			Now.Pitch = FMath::Lerp(DrinkPitch0, Up, LookW);
+			PC->SetControlRotation(Now);
+		}
+	}
 	if (Step.bAimCamera)
 	{
 		if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
