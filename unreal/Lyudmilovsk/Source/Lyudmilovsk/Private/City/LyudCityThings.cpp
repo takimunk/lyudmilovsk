@@ -2079,6 +2079,10 @@ void ULyudCityThings::Tick(float DeltaTime)
 				TalkDirector = It ? *It : nullptr;
 			}
 		}
+		else if (Hero && Model->OpenAir() > 0.f)
+		{
+			TrackPlot(Hero);     // out of town: no plot round him, so the windows he left open are shut (TrackPlot)
+		}
 		TickTone(Hero, LyudCityThingsImpl::PickEvery);
 	}
 	// E is the talk's while he faces somebody or is talking (one press must not both talk and buy)
