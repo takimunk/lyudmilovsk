@@ -29,6 +29,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "People/PeopleLife.h"
+#include "People/TownTalk.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Sky/LyudSky.h"
@@ -276,6 +277,12 @@ void ALyudDinerDish::SetPoured(float Share)
 	}
 }
 
+void ALyudDinerDish::SetDown()
+{
+	SettleT = 0.f;
+	SetActorLocation(Rest.GetLocation() + FVector(0.f, 0.f, 5.f));
+}
+
 void ALyudDinerDish::ShowPrompt(bool bOn)
 {
 	// put up again once the one slot is free after a door or another line borrowed it (the eat / drink line stayed gone
@@ -379,6 +386,23 @@ void ALyudDinerDish::OnMealEnd(float InLeft)
 void ALyudDinerDish::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (SettleT >= 0.f && !bEating)
+	{
+		// set down: eased onto its place, and the plate's (the glass's) knock as it lands
+		constexpr float DishSettleSeconds = 0.3f;
+		SettleT += DeltaTime;
+		const float K = (float)LyudMath::Ease(FMath::Clamp(SettleT / DishSettleSeconds, 0.f, 1.f));
+		SetActorLocation(Rest.GetLocation() + FVector(0.f, 0.f, 5.f * (1.f - K)));
+		if (SettleT >= DishSettleSeconds)
+		{
+			SettleT = -1.f;
+			SetActorTransform(Rest);
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Scape->PlayEffect(IsCup() ? TEXT("rest_glass") : TEXT("rest_plate"), Rest.GetLocation(), 0.6f);
+			}
+		}
+	}
 	if (Left <= 0.f && !bEating)
 	{
 		ShowPrompt(false);
@@ -810,17 +834,43 @@ ALyudDinerDish* ALyudDiner::Serve(FName Item)
 		{
 			Screen->Toast(LyudText::Get(TEXT("ui.diner.served"), { FStringFormatArg(ULyudInventory::ItemName(Item).ToString()) }));
 		}
-		if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_plate_01")))
-		{
-			// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-			{
-				Scape->PlaySoundAt(S, D->GetActorLocation(), 0.6f);
-			}
-		}
+		Served(D);
 		UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *Item.ToString(), Spot);
 	}
 	return D;
+}
+
+void ALyudDiner::Served(ALyudDinerDish* Dish)
+{
+	// set down, not appearing on the counter: eased onto its place and heard landing (S_diner_plate_01 was never made: every
+	// dish came in silence)
+	Dish->SetDown();
+	// the waitress on shift says a word, through the town talk's own moment (the restaurant waiter's "enjoy your meal"),
+	// once for dishes served close together, and only near him
+	const float Now = GetWorld()->GetTimeSeconds();
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
+	ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this);
+	const UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(this);
+	if (!Hero || !Talk || !People || Now - LastServeWord < 25.f)
+	{
+		return;
+	}
+	for (const FString& Key : Staff)
+	{
+		const int32 Id = People->FindPerson(Key);
+		FPersonInfo Who;
+		if (Id < 0 || !People->GetPerson(Id, Who) || Who.Activity != TEXT("work_diner"))
+		{
+			continue;
+		}
+		AActor* Body = People->GetPersonActor(Id);
+		if (IsValid(Body) && !Body->IsHidden() && FVector::DistSquared(Body->GetActorLocation(), Hero->GetActorLocation()) < FMath::Square(1200.f)
+			&& Talk->SayEvent(Body, TEXT("rest_serve"), Id, TEXT("waiter")))
+		{
+			LastServeWord = Now;
+			return;
+		}
+	}
 }
 
 void ALyudDiner::DishGone(ALyudDinerDish* Dish)
@@ -984,6 +1034,7 @@ void ALyudDiner::Tick(float DeltaTime)
 			{
 				Screen->Toast(LyudText::Get(TEXT("ui.diner.served"), { FStringFormatArg(ULyudInventory::ItemName(P.Item).ToString()) }));
 			}
+			Served(D);
 			UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *P.Item.ToString(), Spot);
 		}
 		else if (ULyudInventory* Inv = ULyudInventory::Get(this))

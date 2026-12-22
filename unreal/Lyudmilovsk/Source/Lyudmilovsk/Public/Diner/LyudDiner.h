@@ -60,6 +60,8 @@ public:
 	void SetReady(bool bIn) { bReady = bIn; }
 	/** The fill shows (coffee being poured): 0..1 of the vessel. */
 	void SetPoured(float Share);
+	/** Set down on the counter by the waitress: from a few centimetres over its place onto it, the china heard as it lands. */
+	void SetDown();
 	/** The roubles the hero paid for it (-1: not known, the item's usual price is given back for it untouched on a save). */
 	int32 PaidRoubles = -1;
 	/** The hero's own fish the cook fried for it (none: not a fried fish) and its grams: a save gives the fish back with the fee. */
@@ -99,6 +101,8 @@ private:
 	/** Seconds it has stood unfinished with the hero far from it (cleared away after a while, as an empty one is). */
 	float LeftAloneFor = 0.f;
 	float FoodZ = 0.f;
+	/** Seconds into SetDown's settle (below 0: standing). */
+	float SettleT = -1.f;
 
 	void ShowPrompt(bool bOn);
 	void OnMealEnd(float InLeft);
@@ -221,6 +225,9 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<USceneComponent> SeatPromptKey;
 	TArray<FString> Staff;
+	/** A dish set down for him (a word from the waitress on shift, not for every plate of a tray; the world's seconds). */
+	void Served(ALyudDinerDish* Dish);
+	float LastServeWord = -100.f;
 	TArray<FVector> InsideBox;          // x0 x1 / y0 y1 / z0 z1 (local metres): the car, then the kitchen
 	FVector CoffeeTap, CoffeeCup, CoffeeMugs, CoffeeStand;
 	TArray<TWeakObjectPtr<ALyudDoorBase>> Doors;
