@@ -261,7 +261,7 @@ def _furnish(B, rnd):
     kx0, kx1, ky0, ky1 = 0.6, 2.8, 2.2, 4.2
     # ---- the bench under the roof (back to the wall) with a newspaper left on it, a pot, a notice board above
     bn = kit.bench(B, -1.25, 3.86, 0.0, 0.0, w=2.0, kind="park")       # its back clear of the wall
-    B.thing("shelter_bench", "seat", (-1.25, 3.95, 0.45), 0.0, height=0.45)
+    B.thing("shelter_bench", "seat", (-1.25, 3.86, 0.45), 0.0, height=0.45)
     kit.newspaper(B, -0.55, 3.78, 0.45, 12, seed=3)
     kit.plant(B, -2.65, 3.7, 0.0, 0.0, h=0.9, kind="cactus", pot="CT_PlasterYellow")
     kit.notice_board(B, -2.6, 4.2, 0.0, 0.0, w=0.55, zc=1.45)
