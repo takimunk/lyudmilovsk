@@ -15,6 +15,17 @@ static TAutoConsoleVariable<float> CVarPrefetchForgetFolder(TEXT("lyud.Prefetch.
 	TEXT("A prefetched body folder (a bird species, an animal breed) nobody asked for in this many minutes is let go: the ")
 	TEXT("garbage collector frees what no body holds, and the next body loads it in the background again. 0: held until the world ends (old)."));
 
+// a body's model asked for with Ready(bLetGo) (a townsperson's own look, a rider's, a guest's) is held until its body is
+// made and holds it (Release). A person who went out of reach while it loaded never got the body, and their model was
+// held to the end of the world: over an evening's walk, a share of the ~900 residents' own meshes (docs/perfhunt/
+// memory_bodies_1222.md). Those no one asked for again are let go; the ones still asked for (a body waiting) never are.
+static TAutoConsoleVariable<int32> CVarBodyAssetCache(TEXT("lyud.People.BodyAssetCache"), 32,
+	TEXT("Body models (a townsperson's own look) loaded for a body that wasn't made yet, held at most: past it the least ")
+	TEXT("recently asked for (not in the last 2 s) are let go. 0: held until the world ends (old)."));
+static TAutoConsoleVariable<float> CVarBodyAssetSeconds(TEXT("lyud.People.BodyAssetSeconds"), 30.f,
+	TEXT("A body model loaded for a body that wasn't made is let go after this many seconds without being asked for ")
+	TEXT("again (its person went out of reach; coming back, it loads again in the background). 0: only the cap (lyud.People.BodyAssetCache)."));
+
 bool ULyudPrefetch::DoesSupportWorldType(const EWorldType::Type WorldType) const
 {
 	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
@@ -27,10 +38,12 @@ void ULyudPrefetch::Deinitialize()
 	Missing.Reset();
 	Singles.Reset();
 	Folders.Reset();
+	LetGo.Reset();
+	DropOnArrival.Reset();
 	Super::Deinitialize();
 }
 
-bool ULyudPrefetch::Ready(const UObject* WorldContext, const FString& ObjectPath)
+bool ULyudPrefetch::Ready(const UObject* WorldContext, const FString& ObjectPath, bool bLetGo)
 {
 	if (CVarPrefetch.GetValueOnGameThread() == 0)
 	{
@@ -43,7 +56,25 @@ bool ULyudPrefetch::Ready(const UObject* WorldContext, const FString& ObjectPath
 		return true;
 	}
 	const FName Package(FPackageName::ObjectPathToPackageName(ObjectPath));
+	if (CVarBodyAssetCache.GetValueOnGameThread() > 0)
+	{
+		const double Now = FPlatformTime::Seconds();
+		if (!bLetGo)
+		{
+			Self->LetGo.Remove(Package);       // somebody wants it held: held as before
+		}
+		else if (FLetGo* Entry = Self->LetGo.Find(Package))
+		{
+			Entry->AskedAt = Now;
+		}
+		else if (!Self->Singles.Contains(Package))
+		{
+			Self->LetGo.Add(Package, FLetGo{ ObjectPath, Now });
+		}
+		Self->ForgetOldModels(Now);
+	}
 	Self->Singles.Add(Package);
+	Self->DropOnArrival.Remove(Package);
 	return Self->ReadyPackage(Package, ObjectPath);
 }
 
@@ -72,10 +103,15 @@ bool ULyudPrefetch::ReadyPackage(FName Package, const FString& ObjectPath)
 				return;
 			}
 			Self->Loading.Remove(Name);
+			// let go of while it loaded (Release): nobody waits for it any more
+			const bool bDrop = Self->DropOnArrival.Remove(Name) > 0;
 			UObject* Asset = Loaded && Result == EAsyncLoadingResult::Succeeded ? FindObject<UObject>(nullptr, *ObjectPath) : nullptr;
 			if (Asset)
 			{
-				Self->Held.Add(Asset);   // or the garbage collector takes it back before the body is made
+				if (!bDrop)
+				{
+					Self->Held.Add(Asset);   // or the garbage collector takes it back before the body is made
+				}
 			}
 			else
 			{
@@ -89,10 +125,72 @@ void ULyudPrefetch::Release(const UObject* WorldContext, const FString& ObjectPa
 {
 	const UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
 	ULyudPrefetch* Self = World ? World->GetSubsystem<ULyudPrefetch>() : nullptr;
-	if (UObject* Asset = Self ? FindObject<UObject>(nullptr, *ObjectPath) : nullptr)
+	if (!Self)
+	{
+		return;
+	}
+	const FName Package(FPackageName::ObjectPathToPackageName(ObjectPath));
+	Self->LetGo.Remove(Package);
+	if (Self->Loading.Contains(Package))
+	{
+		// still loading: not held when it arrives (it was, to the end of the world)
+		Self->DropOnArrival.Add(Package);
+		Self->Singles.Remove(Package);
+	}
+	if (UObject* Asset = FindObject<UObject>(nullptr, *ObjectPath))
 	{
 		Self->Held.RemoveSwap(Asset, EAllowShrinking::No);
-		Self->Singles.Remove(FName(FPackageName::ObjectPathToPackageName(ObjectPath)));
+		Self->Singles.Remove(Package);
+	}
+}
+
+void ULyudPrefetch::ForgetOldModels(double Now)
+{
+	if (LetGo.IsEmpty() || Now - ModelsSweptAt < 2.0)
+	{
+		return;
+	}
+	ModelsSweptAt = Now;
+	const int32 Cap = FMath::Max(0, CVarBodyAssetCache.GetValueOnGameThread());
+	const double MaxAge = FMath::Max(0.f, CVarBodyAssetSeconds.GetValueOnGameThread());
+	// the loaded ones, the least recently asked for first (one still loading is looked at once it is in)
+	TArray<TPair<double, FName>, TInlineAllocator<64>> Order;
+	for (const TPair<FName, FLetGo>& E : LetGo)
+	{
+		if (!Loading.Contains(E.Key))
+		{
+			Order.Emplace(E.Value.AskedAt, E.Key);
+		}
+	}
+	Order.Sort([](const TPair<double, FName>& A, const TPair<double, FName>& B) { return A.Key < B.Key; });
+	int32 Over = LetGo.Num() - Cap;
+	int32 Gone = 0;
+	for (const TPair<double, FName>& O : Order)
+	{
+		const double Age = Now - O.Key;
+		// not asked for in a while (nobody waits for its body), or past the cap and not asked for this moment (a body
+		// waiting asks every frame it is wanted: never let go under it)
+		const bool bStale = MaxAge > 0.0 && Age > MaxAge;
+		const bool bOver = Over > 0 && Age > 2.0;
+		if (!bStale && !bOver)
+		{
+			break;      // the rest were asked for later still
+		}
+		if (const FLetGo* Entry = LetGo.Find(O.Value))
+		{
+			if (UObject* Asset = FindObject<UObject>(nullptr, *Entry->Path))
+			{
+				Held.RemoveSwap(Asset, EAllowShrinking::No);
+			}
+		}
+		Singles.Remove(O.Value);
+		LetGo.Remove(O.Value);
+		Over--;
+		Gone++;
+	}
+	if (Gone > 0)
+	{
+		UE_LOG(LogTemp, Verbose, TEXT("Prefetch: let go of %d body models with no body (%d still held for one)"), Gone, LetGo.Num());
 	}
 }
 

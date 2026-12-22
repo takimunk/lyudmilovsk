@@ -250,6 +250,8 @@ public:
 private:
 	UPROPERTY(Transient) TMap<int32, TObjectPtr<AAnimalActor>> Bodies;
 	UPROPERTY(Transient) TArray<TObjectPtr<AAnimalActor>> Spare;
+	/** When each of Spare was handed back (real seconds), oldest first: lyud.Animals.SpareSeconds. */
+	TArray<double> SpareSince;
 
 	/** Past 50 m a body is driven every third frame (Draw): the time each animal's body is owed since it was last
 	 *  driven, by the animal's id, and the frame count that spreads them over the three frames. */

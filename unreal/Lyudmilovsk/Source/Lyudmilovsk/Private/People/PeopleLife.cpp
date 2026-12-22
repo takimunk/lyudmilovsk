@@ -1192,8 +1192,11 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id, bool bNear)
 		{
 			return nullptr;
 		}
-		// their model and the shared clips loaded in the background first: a body made on the spot stalls the frame
-		const bool bModel = ULyudPrefetch::Ready(this, PeopleModelPath(Model));
+		// their model and the shared clips loaded in the background first: a body made on the spot stalls the frame. A
+		// townsperson's own look is let go again if they go out of reach before their body is made (bLetGo; released below
+		// once the body holds it)
+		const bool bOwnLook = P.bTown && Model != UTF8_TO_TCHAR(P.Mesh.c_str());
+		const bool bModel = ULyudPrefetch::Ready(this, PeopleModelPath(Model), bOwnLook);
 		const bool bClips = ULyudPrefetch::FolderReady(this, TEXT("/Game/Characters/Humans/Anims"));
 		if (!bModel || !bClips)
 		{
@@ -1216,7 +1219,7 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id, bool bNear)
 			UE_LOG(LogTemp, Warning, TEXT("PeopleLife: no model for %s (%s)"), UTF8_TO_TCHAR(P.Key.c_str()), *Model);
 		}
 		// a townsperson's own look: the body holds its mesh now; once the body goes (ReleaseBody) it can be freed
-		if (P.bTown && Model != UTF8_TO_TCHAR(P.Mesh.c_str()))
+		if (bOwnLook)
 		{
 			ULyudPrefetch::Release(this, PeopleModelPath(Model));
 		}
@@ -4722,7 +4725,8 @@ void ANpcBody::UseCrowdUpdateRate()
 
 bool ANpcBody::IsModelReady(const UObject* WorldContext, const FString& Model)
 {
-	const bool bModel = ULyudPrefetch::Ready(WorldContext, PeopleLifeLocal::PeopleModelPath(Model));
+	// (bLetGo: every caller releases it once its body holds it; one that never makes the body doesn't hold it forever)
+	const bool bModel = ULyudPrefetch::Ready(WorldContext, PeopleLifeLocal::PeopleModelPath(Model), true);
 	const bool bClips = ULyudPrefetch::FolderReady(WorldContext, TEXT("/Game/Characters/Humans/Anims"));
 	return bModel && bClips;
 }
