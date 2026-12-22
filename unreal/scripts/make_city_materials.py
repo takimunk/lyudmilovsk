@@ -15,6 +15,20 @@
                SkyAtmosphereLightDirection(0) (ALyudSky's sun): global, no parameter set per frame or per building.
                import_city.py makes it too.
 
+  M_City_WindowGlow  the wall flats' and promenade shops' lit panes (ALyudCityWindows): unlit, opaque, Color x
+               Intensity (the tint's MID) shaded as a room from per-instance custom data (kind, hash, lamp strength, size,
+               centre height): curtains, an open room, a kitchen's strip light, a TV's jumping blue, blinds, a shop, a
+               lamp's lens. HLSL in city_night_hlsl.py (checked offline by tools/city_night/window_view.py).
+
+  M_City_LampPool  the fake pool of light on the ground under a lamp (ALyudCityWindows' lane lamps, ALyudPublicSpaces'
+               far lamps past FadeFrom..FadeTo cm from the camera): additive, unlit, Color x Intensity x a soft
+               ellipse; no light component.
+
+  M_City_NightGlow the street-door lamps' opal bowls (CT_Opal) and neon (CT_Neon) of the Blender buildings
+               (import_city.py): M_Academ_Flat's inputs (Color, Roughness, Metallic, Emissive) but the emission is
+               DayEmissive by day and Emissive x NightGain once the sun is down, after SkyAtmosphereLightDirection(0)
+               (global, no parameter set per frame).
+
 ALyudPublicSpaces sets Glow. Run headless:
   UnrealEditor-Cmd <uproject> -run=pythonscript -script=unreal/scripts/make_city_materials.py -unattended
 """
@@ -26,6 +40,7 @@ import unreal
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import make_sea_materials as S  # noqa: E402
+import city_night_hlsl as NH  # noqa: E402
 
 DEST = "/Game/City"
 X = unreal
@@ -538,12 +553,93 @@ def window_in(dest=DEST + "/Materials"):
     return g.finish()
 
 
+def window_glow(dest=DEST + "/Materials"):
+    """M_City_WindowGlow (see the module doc). Emptied in place on a re-run, so ALyudCityWindows' MIDs stay valid."""
+    import academ_materials as AM
+    if not S.eal.does_directory_exist(dest):
+        S.eal.make_directory(dest)
+    g = _InPlace(AM.master(dest + "/M_City_WindowGlow"))
+    uv0 = g.node(X.MaterialExpressionTextureCoordinate, coordinate_index=0)
+    cd = [g.node(X.MaterialExpressionPerInstanceCustomData, data_index=i) for i in range(6)]
+    wp = g.node(X.MaterialExpressionWorldPosition, world_position_shader_offset=S.EXCL)
+    t = g.node(X.MaterialExpressionTime)
+    col = g.custom(NH.WINDOW_GLOW, [("UV", uv0), ("Kind", cd[0]), ("Hash", cd[1]), ("Level", cd[2]), ("Wm", cd[3]),
+                                    ("Hm", cd[4]), ("Cz", cd[5]), ("WP", wp), ("T", t),
+                                    ("Col", (g.vparam("Color", (1.0, 0.58, 0.24, 1.0)), "RGB")),
+                                    ("Int", g.param("Intensity", 3.2))], out=F3, desc="WindowGlow")
+    g.out(col, MP.MP_EMISSIVE_COLOR)
+    m = g.m
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    m.set_editor_property("two_sided", False)
+    AM.set_usage(m)
+    return g.finish()
+
+
+def lamp_pool(dest=DEST + "/Materials"):
+    """M_City_LampPool (see the module doc): additive, unlit, no depth write; it lights nothing."""
+    import academ_materials as AM
+    if not S.eal.does_directory_exist(dest):
+        S.eal.make_directory(dest)
+    g = _InPlace(AM.master(dest + "/M_City_LampPool"))
+    uv0 = g.node(X.MaterialExpressionTextureCoordinate, coordinate_index=0)
+    wp = g.node(X.MaterialExpressionWorldPosition, world_position_shader_offset=S.EXCL)
+    cam = g.node(X.MaterialExpressionCameraPositionWS)
+    col = g.custom(NH.LAMP_POOL, [("UV", uv0), ("Col", (g.vparam("Color", (1.0, 0.72, 0.42, 1.0)), "RGB")),
+                                  ("Int", g.param("Intensity", 0.55)), ("WP", wp), ("Cam", cam),
+                                  ("FadeFrom", g.param("FadeFrom", 0.0)), ("FadeTo", g.param("FadeTo", 0.0))],
+                   out=F3, desc="LampPool")
+    g.out(col, MP.MP_EMISSIVE_COLOR)
+    m = g.m
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    m.set_editor_property("two_sided", False)
+    AM.set_usage(m)
+    return g.finish()
+
+
+def night_glow(dest=DEST + "/Materials"):
+    """M_City_NightGlow (see the module doc): lit, opaque; the parameters of M_Academ_Flat (Color, Roughness, Metallic,
+    Emissive) so import_city.py sets it the same way, plus DayEmissive (an opal bowl by day is pale glass, not a lamp)
+    and NightGain (Emissive x NightGain once the sun is down); import_city.NIGHT_GLOW_SLOTS sets both per slot."""
+    import academ_materials as AM
+    if not S.eal.does_directory_exist(dest):
+        S.eal.make_directory(dest)
+    g = _InPlace(AM.master(dest + "/M_City_NightGlow"))
+    sun = g.node(X.MaterialExpressionSkyAtmosphereLightDirection, light_index=0)
+    color = g.vparam("Color", (0.9, 0.88, 0.82, 1.0))
+    emis = g.custom(NIGHT_GLOW, [("L", sun), ("Col", (color, "RGB")), ("Emissive", g.param("Emissive", 3.0)),
+                                 ("DayEmissive", g.param("DayEmissive", 0.6)), ("NightGain", g.param("NightGain", 1.6))],
+                    out=F3, desc="NightGlow")
+    g.out(color, MP.MP_BASE_COLOR, "RGB")
+    g.out(g.param("Roughness", 0.5), MP.MP_ROUGHNESS)
+    g.out(g.param("Metallic", 0.0), MP.MP_METALLIC)
+    g.out(emis, MP.MP_EMISSIVE_COLOR)
+    m = g.m
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    AM.set_usage(m)
+    return g.finish()
+
+
+# the sun's height from its direction: by day (sun 6 degrees up) DayEmissive, from the sun 2 degrees under the horizon
+# Emissive x NightGain; the colour is the glass's own (warm opal, the neon's tube)
+NIGHT_GLOW = r"""
+float night = 1.0 - smoothstep(-0.035, 0.10, L.z);
+float k = lerp(DayEmissive, Emissive * NightGain, night);
+return Col * k;
+"""
+
+
 def build():
     if not S.eal.does_directory_exist(DEST):
         S.eal.make_directory(DEST)
     prop()
     atlas()
     window_in()
+    window_glow()
+    lamp_pool()
+    night_glow()
     unreal.log_warning("CITY MATERIALS done")
 
 

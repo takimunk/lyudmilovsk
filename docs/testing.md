@@ -72,7 +72,10 @@ Setup: `clang++`, `python3` (PIL for `underwater.bed`), and the two LFS worlds t
    or landing under the ground, risers, its keep_flat corridor), the cliff stair on the Aton coast (the manifest's
    flights and ramps against the ground), the square's stage steps (their colliders read from `CityKit.cpp` `Stage()`),
    the town's stairs' pitch, and the dev teleports `cliff_stair` (the head of the first flight) and `city.p_pier`
-   (outside the tower). **`tools/check_fire_light.py`**: the open fires' candelas and flame glow against the sky's sun,
+   (outside the tower). **`tools/city/check_harbour.py`**: the harbour's dressing on the pier (`_harbour.py`, built in
+   memory): a harbour lamp standard under every pier light of `public_spaces.json` and no kit lamp left there, the
+   deck's middle lane clear, no piece on a seat, standing slot, stroll path, kit bench or bin, nothing solid at the
+   rowing boat's landing, no dev teleport on a piece. **`tools/check_fire_light.py`**: the open fires' candelas and flame glow against the sky's sun,
    the street lamps and the night's opened exposure (`Public/World/LyudFireLight.h`).
 
 ## Tonight's features together (tools/togethersim)

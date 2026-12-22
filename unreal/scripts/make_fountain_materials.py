@@ -6,6 +6,9 @@
   M_FountainDrops   splashes and drips: quads moved along their parabolas and turned to the camera in the vertex shader
   M_FountainLeaves  the drained basins' floor: a damp stain and drifts of fallen leaves
 
+At night the stream and the drops glow a warm white, lit from below by lamps under the water (city_night_hlsl
+FOUNTAIN_GLOW / DROP_GLOW, the sun's height from SkyAtmosphereLightDirection: nothing set per frame; NightGlow 0 = off).
+
 ALyudFountain (Private/World/LyudFountain.cpp) builds the meshes and sets the parameters. Run headless:
   UnrealEditor-Cmd <uproject> -run=pythonscript -script=unreal/scripts/make_fountain_materials.py -unattended
 """
@@ -17,6 +20,7 @@ import unreal
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import make_sea_materials as S  # noqa: E402
+import city_night_hlsl as NH  # noqa: E402
 
 DEST = "/Game/Academgorodok/Fountain"
 X = unreal
@@ -191,6 +195,9 @@ def stream():
     g.out(g.custom(STREAM_OPACITY, ins + [("N", n), ("V", v)], desc="StreamOpacity"), MP.MP_OPACITY)
     g.out(g.custom(STREAM_NORMAL, ins, out=F3, desc="StreamNormal"), MP.MP_NORMAL)
     g.out(g.custom(STREAM_COLOR, ins, out=F3, desc="StreamColor"), MP.MP_BASE_COLOR)
+    sun = g.node(X.MaterialExpressionSkyAtmosphereLightDirection, light_index=0)
+    g.out(g.custom(NH.FOUNTAIN_GLOW, ins + [("L", sun), ("Glow", g.param("NightGlow", 1.6))], out=F3, desc="StreamNight"),
+          MP.MP_EMISSIVE_COLOR)
     g.out(g.const(0.06), MP.MP_ROUGHNESS)
     g.out(g.const(0.7), MP.MP_SPECULAR)
     return g.finish()
@@ -208,6 +215,9 @@ def drops():
     op = g.custom("float r2 = dot(C, C); return saturate(1.0 - r2) * 0.8;", [("C", _uv(g, 0))], desc="DropShape")
     g.out(op, MP.MP_OPACITY)
     g.out(g.const((0.75, 0.78, 0.8)), MP.MP_BASE_COLOR)
+    sun = g.node(X.MaterialExpressionSkyAtmosphereLightDirection, light_index=0)
+    g.out(g.custom(NH.DROP_GLOW, [("L", sun), ("Glow", g.param("NightGlow", 1.2))], out=F3, desc="DropNight"),
+          MP.MP_EMISSIVE_COLOR)
     g.out(g.const(0.1), MP.MP_ROUGHNESS)
     g.out(g.const(0.8), MP.MP_SPECULAR)
     return g.finish()
