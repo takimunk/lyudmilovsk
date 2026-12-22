@@ -5609,8 +5609,12 @@ namespace LyudPeople
 		if (P.SepSide != 0.f && !P.bIndoors && P.PathI < (int)P.Path.size() && P.Path[(size_t)P.PathI].Kind == 0)
 		{
 			// a step aside from whoever is in the way (Separate), on ground one can walk on: back onto the line by the next point
+			// (never more than a third of the way left to the point they walk to: a step longer than that, a second's step
+			// in the time-scaled game or the tools, carried them across the point and back each step, round and round a
+			// point somebody stands near, never at it; run.sh soakflow)
 			const float A = P.Yaw / 57.29578f;
-			const V3 To = P.Pos + V3(-std::sin(A), std::cos(A), 0.f) * (P.SepSide * Dt);
+			const float Most = (P.Path[(size_t)P.PathI].P - P.Pos).Len2D() / 3.f;
+			const V3 To = P.Pos + V3(-std::sin(A), std::cos(A), 0.f) * std::max(-Most, std::min(Most, P.SepSide * Dt));
 			if (!bHasGround || OffWalkGrid(To) || Ground.Walkable(To.X, To.Y))
 			{
 				P.Pos = To;
