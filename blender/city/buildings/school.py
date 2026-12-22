@@ -1105,7 +1105,7 @@ def _r4(B):
     Hall: a square parquet (light and dark squares) with a red runner from the street door to the court
     door, ochre walls over the blue dado with a white frieze, two honour boards, a bust on a pedestal and a fan palm in
     the east half, a two-sided photo screen in the west half (breaking the long view), bunting under the ceiling, plaster
-    roses round the ceiling lights, warmer light. Canteen: pink and white floor tiles in a red frame, cream walls over the
+    roses round the ceiling lights, warmer light. Canteen: red and white floor tiles in a dark frame, green curtains, cream walls over the
     blue tiles with an ochre frieze, oilcloth on every table with bread, salt and kompot, a fruit table between two palms in
     the middle, three enamel pendants and a warm lamp over the serving line, warmer hall light."""
     import _schoolkit as sk
@@ -1155,6 +1155,9 @@ def _r4(B):
               prail=2.95, frieze="CT_Plaster", B=B)
     sk.finish(d, (-7.35, 6.3), (7.35, 6.3), H1, holes=((0.35, 5.45, 0.3, 3.0), (6.15, 8.55, 0.0, 2.4), (9.25, 14.35, 0.3, 3.0)),
               lower="CT_PlasterBlue", dado=0.28, upper=Y, prail=2.95, frieze="CT_Plaster", rail=ck.WOOD, B=B)
+    for cx_ in (-4.45, 4.45):                                         # red curtains framing the two street sidelights
+        kit.curtains(B, cx_, 6.3, 0.0, 180.0, w=5.3, h=3.05, mat="CT_PlasterRed", open_=0.7)
+        ck.pelmet(B, cx_, 6.3, 0.0, 180.0, w=5.3, zt=3.22, mat="CT_PlasterRed", trim="CT_PlasterYellow", swags=4, drop=0.2)
     ck.honour_board(B, 7.35, 14.65, 0.0, 270.0, w=1.6, h=1.2, zc=1.95, cols=5, rows=2, seed=2)
     ck.honour_board(B, -7.35, 14.65, 0.0, 90.0, w=1.6, h=1.2, zc=1.95, cols=4, rows=2, field="CT_PlasterBlue", seed=5)
     sk.plinth_bust(B, 2.85, 11.0, 0.0, 300.0)
@@ -1173,7 +1176,7 @@ def _r4(B):
         if 20.3 < x < 29.7 and 15.7 < y < 40.0:
             lp["lumens"], lp["colour"] = 850, "#FFE2C0"
     # ============================================================ canteen  x 20.3..29.7, y 15.76..39.94
-    sk.checker(d, 20.3, 29.7, 15.76, 39.94, Z, s=0.5, mats=("CT_TileWhite", "CT_PlasterPink"), border="CT_PlasterRed", bw=0.25)
+    sk.checker(d, 20.3, 29.7, 15.76, 39.94, Z, s=0.4, mats=("CT_TileWhite", "CT_PlasterRed"), border="CT_ConcreteDark", bw=0.22)
     P = "CT_Plaster"
     win_e = [(lo - 15.76, hi - 15.76, 0.9, 3.0) for lo, hi in _ribbon_bays_y(6.0, 50.0, 3.7) if hi > 15.76 and lo < 39.94]
     cyb = [(lo, hi) for lo, hi in _ribbon_bays_y(16.0, 40.0, GRID) if abs((lo + hi) / 2 - 26.0) >= 2.0]
@@ -1184,6 +1187,13 @@ def _r4(B):
     sk.finish(d, (20.3, 15.76), (29.7, 15.76), H1, lower=None, dado=1.53, upper=P, prail=2.95, frieze="CT_PlasterYellow", B=B)
     sk.finish(d, (29.7, 39.94), (20.3, 39.94), H1, lower="CT_Tile", dado=1.5, upper=P, prail=2.95, frieze="CT_PlasterYellow",
               rail="CT_TileWhite", B=B)
+    for (lo, hi, _h0, _h1) in win_e:                                  # green curtains on the windows of both long walls
+        if lo < 0.2 or hi > 39.94 - 15.76 - 0.2:
+            continue                                                  # a bay cut by an end wall
+        kit.curtains(B, 29.7, 15.76 + (lo + hi) / 2, 0.0, 270.0, w=hi - lo + 0.24, h=3.05, mat="CT_PlasterGreen", open_=0.66)
+    for (lo, hi, h0, _h1) in win_w:
+        if h0 > 0.5:
+            kit.curtains(B, 20.3, 39.94 - (lo + hi) / 2, 0.0, 90.0, w=hi - lo + 0.24, h=3.05, mat="CT_PlasterGreen", open_=0.66)
     for ci, cx in enumerate((22.9, 26.7)):
         for k, y in enumerate((17.8, 20.8, 29.0, 32.0)):
             sk.oilcloth(B, cx, y, 0.75, 90.0, w=2.4, d=0.8, cell=("fabric_4", "fabric_2")[(ci + k) % 2])
