@@ -132,7 +132,11 @@ def flag_ok(v):
 WEATHER = ("rain", "snow", "fog", "cold", "warm", "clear", "wet", "dry")
 # the content sections a content file may have
 SECTIONS = ("acts", "shops", "rules", "defaults", "defaults_by_plot_kind", "quests", "collections", "closed_by", "regulars",
-            "texts", "topics", "topic_sets", "tones", "tone_by", "sound_alias", "stays", "tournaments", "rewards", "dev_points", "places", "piece_names")
+            "texts", "topics", "topic_sets", "tones", "tone_by", "sound_alias", "stays", "tournaments", "rewards", "dev_points", "places", "piece_names",
+            "after")
+# "after": {"<quest id>": [{"act": "<act id>" | "topic": "<topic id>", "k": "<line key>", "once": true?}]}: what the town
+# remembers of a finished quest (docs/city_interiors.md "After a quest"): each line is put at the end of that act's (or staff
+# topic's) lines with the condition "quest": "<quest id>.done", so a thing of the quest's place shows it once the quest is done
 # what a complete collection gives (docs/city_interiors.md "A complete set pays"): a reward's fields
 REWARD_FIELDS = ("name", "note", "pay", "item", "count", "item_from", "like", "free", "days")
 # the staff talk (docs/city_interiors.md "Staff talk"): a topic's fields besides its line conditions (when it is offered)
@@ -386,7 +390,7 @@ def load_strings():
 
 CONTENT_EXTRA = {"places": {}, "collections": {}, "closed_by": {}, "quests": [], "regulars": {}, "texts": {}, "topics": {}, "topic_sets": {},
                  "tones": {}, "tone_by": {}, "sound_alias": {}, "stays": {}, "tournaments": {}, "rewards": {},
-                 "dev_points": {}, "piece_names": {}}
+                 "dev_points": {}, "piece_names": {}, "after": {}}
 
 
 def content_files():
@@ -430,6 +434,7 @@ def load_content():
                               ("sound_alias", CONTENT_EXTRA["sound_alias"]), ("stays", CONTENT_EXTRA["stays"]),
                               ("tournaments", CONTENT_EXTRA["tournaments"]), ("rewards", CONTENT_EXTRA["rewards"]),
                               ("dev_points", CONTENT_EXTRA["dev_points"]), ("piece_names", CONTENT_EXTRA["piece_names"]),
+                              ("after", CONTENT_EXTRA["after"]),
                               ("places", CONTENT_EXTRA["places"])):
             for k, v in (data.get(section) or {}).items():
                 if k.startswith("_doc"):
@@ -1343,6 +1348,86 @@ def build_topics(acts, strings):
     for sid, ts in CONTENT_EXTRA["topic_sets"].items():
         if not sid.startswith("_"):
             topics_of(ts, "topic set " + sid, strings)
+
+
+AFTER_FIELDS = ("act", "topic", "k", "once", "hide", "show")
+
+
+def apply_after(acts, strings):
+    """The "after" section: a line for a finished quest at the end of an act's or a staff topic's lines, shown while
+    "quest": "<quest>.done" holds (the quest itself is checked with the other quest conditions, QUEST_USED). Only an act that
+    shows its lines: not a game, a procedure, a reading view, a screen or another system's screen."""
+    for qid in sorted(CONTENT_EXTRA["after"]):
+        entries = CONTENT_EXTRA["after"][qid]
+        for e in entries if isinstance(entries, list) else [entries]:
+            where = "after %s" % qid
+            if not isinstance(e, dict) or not isinstance(e.get("k", ""), str) or bool(e.get("act")) == bool(e.get("topic")):
+                err("%s: an entry is {\"act\" or \"topic\": id, \"k\": line key, \"once\": true?}" % where)
+                continue
+            for k in e:
+                if k not in AFTER_FIELDS:
+                    err("%s: unknown field %s (%s)" % (where, k, ", ".join(AFTER_FIELDS)))
+            if e.get("k") and not has_string(e["k"], strings):
+                err("%s: line string %s is missing" % (where, e["k"]))
+            line = {"k": e.get("k", ""), "quest": qid + ".done"}
+            if e.get("once"):
+                line["once"] = True
+            QUEST_USED.append((where, line["quest"]))
+            if any(e.get(f) and (not e.get("act") or not isinstance(e[f], list)) for f in ("hide", "show")):
+                err("%s: hide and show are lists of the act's line keys (an act's entry only)" % where)
+                continue
+            if not e.get("k") and not e.get("show") and not e.get("hide"):
+                err("%s: an entry needs its own line (k), or lines of the act to show or hide" % where)
+                continue
+            if e.get("act"):
+                a = acts.get(e["act"])
+                if a is None:
+                    err("%s: no act %s" % (where, e["act"]))
+                    continue
+                if a.get("game") or a.get("proc") or a.get("read") or a.get("open") or a.get("screen"):
+                    err("%s: act %s does not show its lines (a game, procedure, reading view or screen)" % (where, e["act"]))
+                    continue
+                if e.get("k") and any(line_key(l) == e["k"] for l in a["lines"]):
+                    err("%s: act %s already has the line %s" % (where, e["act"], e["k"]))
+                    continue
+                # "hide": the act's lines that the quest made untrue (the clock that stood still, the empty saucer): shown
+                # only while the quest is not done
+                # "show": the act's lines of a running story that the quest's deed settles (the sandal back with its owner, the
+                # second fish in the tank): shown once the quest is done instead of on a day of the calendar ("after"/"before"
+                # are dropped), so the town answers what the hero did, not the date
+                for sk in e.get("show") or []:
+                    at = [i for i, l in enumerate(a["lines"]) if line_key(l) == sk]
+                    if not at:
+                        err("%s: act %s has no line %s to show" % (where, e["act"], sk))
+                    for i in at:
+                        l = a["lines"][i]
+                        if isinstance(l, dict) and "quest" in l:
+                            err("%s: line %s of act %s already has a quest condition" % (where, sk, e["act"]))
+                            continue
+                        c = {k: v for k, v in (l.items() if isinstance(l, dict) else []) if k not in ("k", "after", "before")}
+                        a["lines"][i] = dict({"k": sk}, **c, quest=qid + ".done")
+                for hk in e.get("hide") or []:
+                    at = [i for i, l in enumerate(a["lines"]) if line_key(l) == hk]
+                    if not at:
+                        err("%s: act %s has no line %s to hide" % (where, e["act"], hk))
+                    for i in at:
+                        l = a["lines"][i]
+                        if isinstance(l, dict) and "quest" in l:
+                            err("%s: line %s of act %s already has a quest condition" % (where, hk, e["act"]))
+                            continue
+                        a["lines"][i] = dict({"k": hk}, **{k: v for k, v in (l.items() if isinstance(l, dict) else []) if k != "k"},
+                                             quest="!" + qid + ".done")
+                if e.get("k"):
+                    a["lines"].append(line)
+            else:
+                t = TOPICS.get(e["topic"])
+                if t is None:
+                    err("%s: no staff topic %s" % (where, e["topic"]))
+                    continue
+                if not e.get("k"):
+                    err("%s: a topic's entry needs its line (k)" % where)
+                    continue
+                t["lines"].append(line)
 
 
 # ------------------------------------------------------------------ sounds and room tones
@@ -2793,6 +2878,7 @@ def main():
     texts = build_texts(CONTENT_EXTRA["texts"], strings)
     acts = build_acts(acts_src, shops_src, strings, items)
     build_topics(acts, strings)
+    apply_after(acts, strings)
     reg = sound_registry()
     unknown_sounds = resolve_sounds(acts, reg)
     for k, a in list(defaults.items()) + [(k, a) for d in by_plot_kind.values() for k, a in d.items()]:
