@@ -191,6 +191,8 @@ namespace
 		FName Play = TEXT("Play"), Beg = TEXT("Beg"), SniffHand = TEXT("SniffHand"), Petted = TEXT("Petted"), RollOver = TEXT("RollOver");
 		FName Howl = TEXT("Howl"), HowlStand = TEXT("HowlStand");
 		FName SitDown = TEXT("SitDown"), StandUp = TEXT("StandUp"), LieDown = TEXT("LieDown"), GetUp = TEXT("GetUp");
+		// 2026-12-22 pets: a cat rubbing the legs on the spot; Maru's moments (AAnimalLifeRenderer::Drive)
+		FName RubStand = TEXT("RubStand"), Wiggle = TEXT("Wiggle"), SitWag = TEXT("SitWag"), Nestle = TEXT("Nestle"), ChinRest = TEXT("ChinRest");
 	};
 
 	const FClipNames& ClipNames()
@@ -339,27 +341,32 @@ bool AAnimalActor::SetBreed(FName InBreed, int32 InCoat)
 			}
 		}
 	}
-	// the transitions between standing, sitting and lying (gaits.py, 2026-12-22): a breed imported before them has none,
-	// so its packages are looked for once per breed (not a failed load, and a log line, for every body taken)
+	// the transitions between standing, sitting and lying (gaits.py, 2026-12-22), and the clips of the pets' round (a
+	// cat's RubStand, Petted and SniffHand; Maru's moments): a breed imported before them has none, and each breed has
+	// only some, so its packages are looked for once per breed (not a failed load, and a log line, for every body taken)
 	{
-		static TMap<FName, uint8> TransitionMask;
-		const FName Tr[] = { ClipNames().SitDown, ClipNames().StandUp, ClipNames().LieDown, ClipNames().GetUp };
-		const uint8* Mask = TransitionMask.Find(InBreed);
+		static TMap<FName, uint16> OptionalMask;
+		const FClipNames& CN = ClipNames();
+		const FName Tr[] = { CN.SitDown, CN.StandUp, CN.LieDown, CN.GetUp, CN.SniffHand, CN.Petted, CN.RubStand, CN.Wiggle,
+			CN.SitWag, CN.Nestle, CN.ChinRest };
+		constexpr int32 NumOptional = UE_ARRAY_COUNT(Tr);
+		static_assert(NumOptional <= 16, "OptionalMask is 16 bits");
+		const uint16* Mask = OptionalMask.Find(InBreed);
 		if (!Mask)
 		{
-			uint8 M = 0;
-			for (int32 I = 0; I < 4; I++)
+			uint16 M = 0;
+			for (int32 I = 0; I < NumOptional; I++)
 			{
 				if (FPackageName::DoesPackageExist(FString::Printf(TEXT("%s/Anims/A_%s_%s"), *R, *InBreed.ToString(), *Tr[I].ToString())))
 				{
-					M |= 1 << I;
+					M |= (uint16)(1u << I);
 				}
 			}
-			Mask = &TransitionMask.Add(InBreed, M);
+			Mask = &OptionalMask.Add(InBreed, M);
 		}
-		for (int32 I = 0; I < 4; I++)
+		for (int32 I = 0; I < NumOptional; I++)
 		{
-			if (*Mask & (1 << I))
+			if (*Mask & (1u << I))
 			{
 				if (UAnimSequence* Seq = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("%s/Anims/A_%s_%s.A_%s_%s"), *R, *InBreed.ToString(), *Tr[I].ToString(), *InBreed.ToString(), *Tr[I].ToString())))
 				{
@@ -719,13 +726,17 @@ FName AAnimalActor::TransitionFor(FName From, FName To) const
 	const FClipNames& N = ClipNames();
 	// standing still (or about to): a walk stopping to sit or lie counts; into a walk or a run it only cross-fades (the
 	// body moves off at once, and a second of getting up would slide it)
+	// (the pets' round's clips are standing (Wiggle, SniffHand), sitting (SitWag, Nestle, Petted: a cat's and a dog's are
+	// sat) or lying (ChinRest) ones like the rest)
 	const bool bFromStand = From == N.Idle || From == N.Watch || From == N.Sniff || From == N.Eat || From == N.Bark
-		|| From == N.Walk || From == N.Trot;
-	const bool bToStand = To == N.Idle || To == N.Watch || To == N.Sniff || To == N.Eat || To == N.Bark;
-	const bool bFromSit = From == N.Sit || From == N.Beg || From == N.Howl || From == N.Groom;
-	const bool bToSit = To == N.Sit || To == N.Beg || To == N.Howl || To == N.Groom;
-	const bool bFromLie = From == N.Rest || From == N.Sleep;
-	const bool bToLie = To == N.Rest || To == N.Sleep;
+		|| From == N.Walk || From == N.Trot || From == N.Wiggle || From == N.SniffHand;
+	const bool bToStand = To == N.Idle || To == N.Watch || To == N.Sniff || To == N.Eat || To == N.Bark || To == N.Wiggle
+		|| To == N.SniffHand;
+	const bool bFromSit = From == N.Sit || From == N.Beg || From == N.Howl || From == N.Groom || From == N.SitWag || From == N.Nestle
+		|| From == N.Petted;
+	const bool bToSit = To == N.Sit || To == N.Beg || To == N.Howl || To == N.Groom || To == N.SitWag || To == N.Nestle || To == N.Petted;
+	const bool bFromLie = From == N.Rest || From == N.Sleep || From == N.ChinRest;
+	const bool bToLie = To == N.Rest || To == N.Sleep || To == N.ChinRest;
 	if (bFromStand && bToSit)
 	{
 		return N.SitDown;
@@ -797,7 +808,17 @@ void AAnimalActor::UpdateClip(float BlendTime)
 	const bool bWasGait = PlayingClip == TEXT("Walk") || PlayingClip == TEXT("Trot") || PlayingClip == TEXT("Run")
 		|| PlayingClip == TEXT("Stalk") || PlayingClip == TEXT("Rub");
 	const bool bGait = bReal ? S > (bWasGait ? 3.f : 6.f) : Speed > 8.f;
-	if (IsMovingActivity(Act) && bGait)
+	// standing and turning round on the spot (its life turning it to something, Place easing a jump in its heading):
+	// the walk's steps at the turn's pace, as an animal steps round, instead of Idle skating about its middle
+	const bool bStepRound = bReal && bTurnStep && !IsMovingActivity(Act) && bGait && MomentClip.IsNone()
+		&& (Act == EAnimalActivity::Stand || Act == EAnimalActivity::Watch);
+	if (bStepRound)
+	{
+		const float* W = ClipSpeeds.Find(N.Walk);
+		Want = N.Walk;
+		Rate = FMath::Clamp(S / (W ? *W : 60.f), 0.5f, 1.4f);
+	}
+	else if (IsMovingActivity(Act) && bGait)
 	{
 		// the gait by speed (hysteresis round the switch points), at a rate that keeps the feet planted
 		const float* W = ClipSpeeds.Find(N.Walk);
@@ -851,15 +872,21 @@ void AAnimalActor::UpdateClip(float BlendTime)
 	{
 		Want = ClipFor(Act);
 		bLoop = Act != EAnimalActivity::Pounce;
+		// a clip of its own for the moment (Maru's: AAnimalLifeRenderer::Drive), when the breed has it and it stands still
+		if (!MomentClip.IsNone() && !IsMovingActivity(Act) && Act != EAnimalActivity::Pounce && Clip(MomentClip))
+		{
+			Want = MomentClip;
+		}
 		// a still play act for a dog bounces on the spot; stopped mid-walk: stands
 		if (IsMovingActivity(Act))
 		{
 			Want = Act == EAnimalActivity::Play && !IsCat() ? N.Play : (Act == EAnimalActivity::Sniff ? N.Sniff : N.Idle);
 			// a cat rubbing the legs it stands at (its life keeps it on the spot: 6-14 s of Idle with a purr) rubs in place
 			// (lyud.Anim.Smooth 0: Idle, as it was)
-			if (bReal && Act == EAnimalActivity::Rub && Clip(N.Rub))
+			// (its own clip of rubbing on the spot when the breed has one: the walk's steps played in place skated)
+			if (bReal && Act == EAnimalActivity::Rub && (Clip(N.RubStand) || Clip(N.Rub)))
 			{
-				Want = N.Rub;
+				Want = Clip(N.RubStand) ? N.RubStand : N.Rub;
 			}
 			// a stalking cat held up stays low (it stood up tall in Idle between creeps); a dog afloat beside the swimmer
 			// treads water (it hung still in the sea, legs straight down in Idle) (lyud.Anim.Smooth 0: Idle, as it was)
@@ -941,6 +968,9 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 		ShownPitch = PitchDeg;
 		ShownRoll = RollDeg;
 		YawVel = PitchVel = RollVel = 0.f;
+		bTurnStep = false;
+		GroundHeld = (float)Location.Z;
+		GroundHeldFor = 0.f;
 		if (bFresh)
 		{
 			GaitSpeed = Speed;      // a body shown anew: the life's speed till its own is known
@@ -954,7 +984,31 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 	FVector2D Flat(ShownPos.X, ShownPos.Y), FlatVel(ShownVel.X, ShownVel.Y);
 	Flat = LyudMotion::Damp(Flat, FVector2D(Location.X, Location.Y), FlatVel, bFar ? 0.3f : 0.04f, Dt);
 	float Z = (float)ShownPos.Z, ZVel = (float)ShownVel.Z;
-	Z = LyudMotion::Damp(Z, (float)Location.Z, ZVel, bFar ? 0.3f : 0.08f, Dt);
+	// standing still, a jump of its ground (the probe under a body standing on a stair's edge flips between the two
+	// steps from frame to frame: it shook) is taken once it has held for 0.15 s; a flip back cancels it. Moving, up a
+	// tree, leaping or on the lap: at once, as before
+	float ZWant = (float)Location.Z;
+	const bool bStill = GaitSpeed < 15.f && !IsMovingActivity(Act) && Act != EAnimalActivity::Climb && Act != EAnimalActivity::Perch
+		&& Act != EAnimalActivity::Pounce && Act != EAnimalActivity::Lap;
+	if (bStill && FMath::Abs(ZWant - GroundHeld) > 3.f)
+	{
+		GroundHeldFor += Dt;
+		if (GroundHeldFor < 0.15f)
+		{
+			ZWant = GroundHeld;
+		}
+		else
+		{
+			GroundHeld = ZWant;
+			GroundHeldFor = 0.f;
+		}
+	}
+	else
+	{
+		GroundHeld = ZWant;
+		GroundHeldFor = 0.f;
+	}
+	Z = LyudMotion::Damp(Z, ZWant, ZVel, bFar ? 0.3f : 0.08f, Dt);
 	ShownPos = FVector(Flat.X, Flat.Y, Z);
 	ShownVel = FVector(FlatVel.X, FlatVel.Y, ZVel);
 	// a jump in its life's yaw while it is (nearly) standing (Arrive laying it down to face out from a wall, a turn set
@@ -971,6 +1025,7 @@ void AAnimalActor::Place(const FVector& Location, float YawDeg, float PitchDeg, 
 	}
 	const float YawTime = bFar ? 0.3f : (bYawCatchUp ? 0.3f : 0.05f);
 	ShownYaw = FRotator::NormalizeAxis(LyudMotion::DampAngle(ShownYaw, YawDeg, YawVel, YawTime, Dt));
+	bTurnStep = FMath::Abs(YawVel) > (bTurnStep ? 25.f : 60.f);
 	ShownPitch = LyudMotion::Damp(ShownPitch, PitchDeg, PitchVel, 0.22f, Dt);
 	ShownRoll = LyudMotion::Damp(ShownRoll, RollDeg, RollVel, 0.22f, Dt);
 	// the gait's speed: the ground covered, plus a turn on the spot as the steps of the legs round the middle (a cat
@@ -1019,6 +1074,9 @@ void AAnimalActor::ResetMotion()
 	bPlaced = false;
 	PlayingClip = NAME_None;
 	PendingClip = NAME_None;
+	MomentClip = NAME_None;
+	bTurnStep = false;
+	GroundHeldFor = 0.f;
 	bPounceDone = false;
 	bLookActive = false;
 	LookWeight = 0.f;
@@ -1129,7 +1187,10 @@ void AAnimalActor::Tick(float DeltaSeconds)
 	const float LookYaw = FMath::Abs(FMath::RadiansToDegrees(FMath::Atan2((float)LookLocal.Y, (float)LookLocal.X)));
 	// (lyud.Anim.Smooth 0: never let go, as it was)
 	const float Reach = LyudMotion::Smooth() ? 1.f - FMath::Clamp((LookYaw - 115.f) / 35.f, 0.f, 1.f) : 1.f;
-	LookWeight = FMath::FInterpTo(LookWeight, bLookActive ? Reach : 0.f, DeltaSeconds, 4.f);
+	// (the head laid down (ChinRest) or resting against him (Nestle): only the eyes and a little of the head follow, or
+	// the look lifted the chin off the paws)
+	const bool bHeadResting = PlayingClip == ClipNames().ChinRest || PlayingClip == ClipNames().Nestle;
+	LookWeight = FMath::FInterpTo(LookWeight, bLookActive ? Reach * (bHeadResting ? 0.3f : 1.f) : 0.f, DeltaSeconds, 4.f);
 	O.LookWeight = LookWeight;
 	if (LookWeight > 1e-3f)
 	{

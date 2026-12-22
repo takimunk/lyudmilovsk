@@ -65,6 +65,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Animal")
 	void SetMood(float Excite, float Fear, float Friendly);
 
+	/** A clip of its own for what it does now, over the activity's (AAnimalLifeRenderer::Drive, every frame before
+	 *  SetActivity: Maru's moments, docs/animals.md "Maru's moments": Wiggle, SitWag, Nestle, ChinRest); NAME_None for
+	 *  the activity's own. Only a still clip the breed has is taken (a body imported before it keeps the old one). */
+	void SetMomentClip(FName InClip) { MomentClip = InClip; }
+
 	/** A bark, a meow, a hiss, a growl: the mouth opens with it. */
 	UFUNCTION(BlueprintCallable, Category = "Animal")
 	void Vocalize(FName Sound);
@@ -125,6 +130,14 @@ private:
 	FName PendingClip;
 	float PendingBlend = 0.25f;
 	FName TransitionFor(FName From, FName To) const;
+	/** SetMomentClip's. */
+	FName MomentClip;
+	/** Standing and turning fast on the spot (Place's yaw spring over ~60 deg/s, off under 25): the walk's steps are
+	 *  played at the turn's pace instead of Idle skating round (lyud.Anim.Smooth only). */
+	bool bTurnStep = false;
+	/** Its ground's height as Place takes it while it stands still: a jump of the ground probe (a stair's edge under a
+	 *  standing body flipping between two steps) is taken only once it has held for 0.15 s (lyud.Anim.Smooth only). */
+	float GroundHeld = 0.f, GroundHeldFor = 0.f;
 	bool bLookActive = false;
 	FVector LookWorld = FVector::ZeroVector;
 	float LookWeight = 0.f;

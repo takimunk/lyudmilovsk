@@ -114,8 +114,9 @@ roots darker). LODs: shells (12-15) up close, half as many, 3, none.
 Clips (in place, 30 fps, every loop seamless; locomotion clips are one stride, played at speed / their stride speed, the speed being the ground the body really covers through its springs, a turn on the spot counted as steps; below 3-6 cm/s it stands; a jump of over 40 degrees in its life's yaw while it all but stands, as `Arrive` lays it down facing out from its wall, is turned on the spot in about 0.3 s instead of the near spring's 0.05 s): Idle, Walk, Trot, Run
 (a rotary gallop for dogs, a half-bound for cats), Watch, Sniff, Eat, Sit, Rest (a cat's loaf, a dog's sphinx), Sleep
 (curled on the side, nose to tail), Groom (a cat washing, a dog scratching), and for cats Stalk, Crouch, Pounce, Hiss,
-Climb, Perch, Rub; for dogs Bark, PlayBow, Play, Beg; for wolves Howl, HowlStand; the transitions SitDown, StandUp,
-LieDown, GetUp (below, "Clips 2026-12-22"). On top, `UAnimalAnimInstance` turns the head to what the animal
+Climb, Perch, Rub, RubStand, Petted, SniffHand; for dogs Bark, PlayBow, Play, Beg, SniffHand, Petted and Maru's moments'
+Wiggle, SitWag, Nestle, ChinRest (not the wolf); for wolves Howl, HowlStand; the transitions SitDown, StandUp,
+LieDown, GetUp (below, "Clips 2026-12-22" and "Pets 2026-12-22"). On top, `UAnimalAnimInstance` turns the head to what the animal
 looks at, opens the jaw (bark, meow, hiss, panting dogs), lays the ears back in fear and wags the tail (a dog's by how
 friendly and excited it is, a cat's lashing when worked up).
 
@@ -193,6 +194,75 @@ Before / after on the cloud body in `renders/animals-1222/clips/r2_*.jpg`. What 
 
 Weak still: Howl, Groom, Play, PlayBow, Bark untouched; the curled Sleep wants a look on the gen bodies (the neck turned
 1.3 rad and the ring may pinch the fur shells); the transitions still blend the body linearly.
+
+## Pets 2026-12-22 (cats, Maru, the hedgehog, the body's placing)
+
+Before / after on the cloud (procedural) bodies in `renders/animals-1222/pets/` (`cat_*_before_after.jpg`,
+`cat_new_clips.jpg`, `maru_moments_before_after.jpg`, `hedgehog_before_after.jpg`). `clip_check.py --check` passes for
+every breed (slide 0 in the gaits, no seams, nothing in the ground).
+
+**Cat clips** (`gaits.py`, cat branch):
+- Walk: a cat's, not a small dog's: the head carried low about level with the back, the shoulder blades swinging over it
+  (`gait(scap=0.6)`), direct register (`register=True`: the hind paw lands in its fore paw's print, the hind stance moved
+  by the 1-2 cm it missed), the tail low in a gentle curve with the tip curled up and flicking (`tail_tip`). It was held
+  up in a hook over the back. Trot: the same carriage, the tail level. Stalk: lower (0.4 of the withers), the shoulder
+  blades high, the head pushed out low and held still, in the fore paws' prints; the freeze is the engine's (a stalk held
+  up plays Crouch).
+- Crouch: the hind paws tread in turn under a swaying, twisting rear (was a sway with the feet still). Pounce: its life
+  carries the body along an arc 0.35 m high, so the clip only drives off the hind legs, reaches out with both forelegs
+  aimed from the shoulder, trails the hind legs and lands forepaws first, low (the hind feet slid back 12 cm on the
+  ground and the body rose on top of the life's arc, landing tall).
+- Hiss: the Halloween arch: up on straight legs, the feet drawn in, the back an even bow, the coat and the tail
+  fluffed, the tail in an inverted U, broadside with the head turned low to the threat (on its right), two hisses a
+  2 s loop (it hunched like a hare with the chest sunk between the shoulders).
+- Groom (4.8 s): five licks down the raised paw, then three wipes from behind the ear over the eye to the nose, the
+  head turned and tipped into the paw, the ear flattened as it passes.
+- Climb: a bound against the bark (the fore pair reaching up together, the hind pair driving), the back gathering and
+  stretching. Rest and Perch: a loaf (`leg_points` mode `loaf`: the forearms under the chest, the paws folded back),
+  not a dog's sphinx with the paws out in front.
+- New: **RubStand** (rubbing the legs on the spot: the feet planted, the body sliding along them leaning in, the cheek
+  rolled, the tail up hooked and quivering; the engine had played the walk on the spot, skating), **Petted** (sitting,
+  the head pushed up into the hand, the forepaws kneading), **SniffHand** (the weight forward, the neck out, quick
+  sniffs; cats and dogs).
+
+**Maru's moments** (every dog but the wolf bakes them; `AAnimalLifeRenderer::Drive` picks them by `FAnimal::Moment`
+through `AAnimalActor::SetMomentClip`): Welcome greeting him was Sniff, now **Wiggle** (the whole-body wag: the hips
+swinging with the tail, a C each way, the head low the other way, the forepaws prancing); Give **SitWag** (sitting
+looking up, the head tilted, the tail sweeping the ground, a forepaw lifted now and then); Comfort sitting **Nestle**
+(leaning into him on her right, the head turned up and resting) and lying **ChinRest**; Shelter and the long WaitLate
+**ChinRest** (the chin on her forepaws: `nose_to` solves the muzzle onto them). With a resting head the look overlay
+takes only 0.3 of its weight (it lifted the chin off the paws). A dog's **Petted** (sitting, the head up and rolled into
+the hand, the tail sweeping) and SniffHand replace Sit and Sniff for the friends' acts (`ClipFor` already looked for them).
+
+**Placing (`AAnimalActor`)**, all under `lyud.Anim.Smooth` (0 keeps the old path):
+- the optional clips (the transitions, SniffHand, Petted, RubStand, Wiggle, SitWag, Nestle, ChinRest) are looked up once
+  per breed (`OptionalMask`, a package check), so a body imported before them keeps the old ones;
+- turning on the spot: standing or watching with the yaw spring over 60 deg/s (off under 25) plays the walk at the turn's
+  pace (0.5-1.4) instead of Idle skating round its middle;
+- stairs: standing still, a jump of over 3 cm in the probed ground is taken only after it has held 0.15 s (a body on a
+  step's edge flipped between the two steps every frame); moving, climbing, leaping, on the lap: at once as before;
+- the head: an animal at ease (standing, sitting, lying awake, watching) within 4.5 m of the hero, not afraid and not
+  looking at anything of its own, glances at him four seconds in nine, out of step between animals (`Drive`, no cost but
+  a distance). Body pitch on slopes was already there (the walk grid's slope).
+
+**The hedgehog** (`hedgehog.py`): the legs are short and dark and half hidden under a skirt of coarse hair (they were pale
+stilts), the face a brown mask drawn out into a long pointed snout, the ears small, the body lower, finer and thicker
+spines with a visor over the brow (3857 triangles, UV check clean). It stays two static meshes: a rig would cost a
+skeletal mesh per hedgehog for legs nobody sees; instead `ULyudPets::TickHedgehogs` adds a patter (the body bobbing
+3.5 mm four times a waddle, the nose dipping with it) and, stopped to sniff, the nose down working at the ground.
+
+**On the Mac**: `Blender -b --python blender/animals/build_animal.py -- <Breed> --gen` for Cat, Maru, Laika, Mutt,
+Shepherd (Cat and Maru: `export_animal_source.py` first if their raw models are gone), `collar.py -- Maru`, then
+`unreal/scripts/import_animals.sh Cat Maru Laika Mutt Shepherd`; `Blender -b -P blender/animals/hedgehog.py` and
+`PROPS=hedgehog,hedgehog_ball unreal/scripts/import_props.sh`; build the editor (AnimalActor, AnimalLife, LyudPets:
+written in the cloud, not compiled). Look at: a yard cat walking and stalking a sparrow (head low, tail low, the
+crouch's treading, the pounce), a cat hissing at a dog, washing after it, rubbing the hero's legs standing still, stroked;
+Maru running up at dusk (Wiggle), the gift (SitWag), sitting by him on a bench in a storm (Nestle, then ChinRest), under
+the porch in rain; an animal turning on the spot; one standing on stairs; the hedgehog at dusk in July
+(`lyud.Pets.Hedgehogs`).
+
+Weak still: judged on the procedural bodies (the gen Cat and Maru want a look); Nestle leans right (Comfort
+puts her on his left, so he is on her right); the Climb clip cannot know the trunk's radius (the life holds the feet 0.22 m from its middle).
 
 ## Bodies 2026-12-22 (generated dogs and the wolf)
 
@@ -396,7 +466,7 @@ that heel instead of circling him; beside a walking one it keeps his pace (`ULyu
 | **The leash** | One engine cylinder stretched from the owner's `hand_l` to the dog's collar height, no shadow, no collision, out of Lumen, moved only while a dog is out and near. |
 | **Fourteen flats with a cat** | Flats with a west window from `city_plan.json` (the window's place 0.14 m out of the wall is the sill). By the clock: `Sill` by day (it sits and watches facing out, turns its head after birds and the hero; lying down it turns along the ledge), `Door` at feeding time (7:30 to 8:15 and 18:00 to 18:45: it waits at the entrance and goes in with whoever comes), else `Indoors`. A sill cat cannot be reached; a door cat can be stroked like any cat. |
 | **The lady with the bowls** | Nina Korneeva (`pets.json` `lady`) has duties `feed_cats` 7:54 to 8:21 and `feed_cats_late` 18:24 to 18:51 at `S-CAT-FEEDERS`. With her in the town `FWorld::bFeedByPerson` is set and the feeders no longer fill by themselves at eight: `ULyudPets::TickLady` calls `PutFood` when she stands by one and she calls the cats (`cat_call`). In `tools/animalsim` the old clock still fills them. |
-| **Hedgehogs** | Six spots (the yards, the park's orchard corner). Out from April to October, from half an hour before sunset for four and a half hours (`FWorld::HedgehogsOut`, `Month`): they shuffle about their spot, stop and sniff, curl up when the hero or a dog comes within 2.6 m (4.5 m when he runs) and uncurl a while after he has gone. A cat that sees one comes up, sniffs, gets the spines (a `Hiss` event) and trots off. Drawn as two static meshes swapped by state, `SM_Prop_hedgehog` and `SM_Prop_hedgehog_ball` (`blender/animals/hedgehog.py`: about 3 000 triangles each, no UV overlap, checked by the script; `unreal/scripts/import_props.sh hedgehog hedgehog_ball`). |
+| **Hedgehogs** | Six spots (the yards, the park's orchard corner). Out from April to October, from half an hour before sunset for four and a half hours (`FWorld::HedgehogsOut`, `Month`): they shuffle about their spot, stop and sniff, curl up when the hero or a dog comes within 2.6 m (4.5 m when he runs) and uncurl a while after he has gone. A cat that sees one comes up, sniffs, gets the spines (a `Hiss` event) and trots off. Drawn as two static meshes swapped by state, `SM_Prop_hedgehog` and `SM_Prop_hedgehog_ball` (`blender/animals/hedgehog.py`: about 3 900 and 3 300 triangles, no UV overlap, checked by the script; `unreal/scripts/import_props.sh hedgehog hedgehog_ball`). |
 | **Words** | `tools/barks/lines/16_pets.txt`: owners talk to the dog on the walk, about it to the hero, the lady calls the cats, people remark on a sill cat and on a hedgehog (events `pet_talk`, `cat_call`, `cat_sill`, `hedgehog`). The pets' names are `animal.pet.<id>.name` in `Localization/pets/`. |
 | **"Можно погладить?"** | A dog on the leash takes the hero's hand only after its owner said yes: the prompt is `ui.pets.ask`, E asks (`ULyudPets::AskToStroke`), the owner answers (`pet_stroke_yes` / `pet_stroke_no`, one owner in four says no that day), a yes is `FWorld::AllowStroke(Dog)` for 40 s and the stroke is item 1's. A household's pet never follows the hero (`StartWalk` refuses). |
 
