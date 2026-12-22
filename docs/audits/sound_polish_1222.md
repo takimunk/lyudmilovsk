@@ -30,8 +30,9 @@ take, per pool and per group, the outliers, takes within a pool far apart, and e
    fade-in.
 4. **Nothing made room for voices.** Talk lines (`ANpcTalkDirector`), passing remarks and quest speeches
    (`ULyudQuestDirector`) and the cable car's announcements (`PlayVoiceAt`) played over the music and the bed at full.
-   **Fixed**: `NoteVoice` (weak, a handful at most): while a line plays the music dips ~6 dB and the bed ~2 dB, down in
-   a quarter second, back over ~1.5 s after the last word.
+   **Fixed**: `NoteVoice` (weak, a handful at most): while a line plays the music dips ~6 dB, the bed ~2 dB and the
+   room tones (the club's, the town's murmur, `ULyudCityThings`' rooms) ~2.5 dB, down in a quarter second, back over
+   ~1.5 s after the last word.
 5. **A voice cut by the next one clicked.** `StopVoice` and the quest director's three cuts called `Stop()` mid-syllable.
    **Fixed**: an 80 ms fade (the components are spawned auto-destroying, so they go when it ends).
 6. **The pause menu stopped every sound dead.** `SetGamePaused` pauses every non-UI sound, the music and the bed with
@@ -62,12 +63,16 @@ take, per pool and per group, the outliers, takes within a pool far apart, and e
 10. **The bed's master level stepped.** `P.Master` was applied per block as the game set it (10 Hz): a slider dragged
     came out in stairs, and the duck of (4) would have too; `lyud.Sound 0` and Europa's vacuum cut it mid-wave.
     **Fixed**: eased per sample over ~50 ms in `FAmbience::Render` (new audiosim check "a master step is eased, not cut").
-11. **The underwater loop came in at half its level.** `ULyudSwimComponent` faded it in to 0.7 on top of its own 0.7.
+11. **The fireworks' booms were 2D UI sounds.** `ALyudFireworks::Boom` used `PlaySound2D` (a UI sound by default):
+    inside the head, from no direction, and booming on under the pause menu. **Fixed**: placed at the burst (direction
+    only: its level already falls with the distance and it arrives at 343 m/s), pausing with the world.
+11b. **The underwater loop came in at half its level.** `ULyudSwimComponent` faded it in to 0.7 on top of its own 0.7.
     **Fixed** (fade level 1).
 12. **Loop seams: clean.** No committed loop jumps at its seam (the worst is 1.9x the take's 99th-percentile step,
     `xing_bell`, a bell's strike). The ends that differ in level are rhythmic loops whose bar ends quieter than it
     starts (`drums_loop` -24 dB, `wfair_organ` -13, `sc_beacon` -15, `north_spring` -19.5): heard as the music they are,
-    not a seam; `north_spring` is the one worth an ear (a simmer should be steady). One take peaks at 0 dBFS:
+    not a seam (`north_spring`'s quarter-second envelope is steady, -23..-39 dB round -29: its last 50 ms fall in a
+    bubble's gap). One take peaks at 0 dBFS:
     `station_wheel_01` (fine at its 0.5-0.6 call volumes).
 13. **Still silent** (`tools/city/silent_sounds_audit.py`): 16 ids play nothing yet, all waiting on recipes Dima hears
     first or on the Mac's import (docs/sound_backlog.md): `bag_punch bees_hive birds_morning brush_strokes choir_hum
@@ -94,6 +99,7 @@ take, per pool and per group, the outliers, takes within a pool far apart, and e
   no longer piercing.
 - Drag the master or ambience slider outdoors: smooth, no stairs.
 - Diving: the underwater hum a little louder than before.
+- A festival's fireworks: the booms come from where the shells burst (turn the head), and stop under Esc.
 - Compile risks (written blind): `USynthComponent::bIsUISound` (LyudSoundscape.cpp, `Bed->bIsUISound = true`),
   `USoundConcurrency::Concurrency.MaxCount` / `.ResolutionRule = EMaxConcurrentResolutionRule::StopFarthestThenOldest`
   (include `Sound/SoundConcurrency.h`), `FJsonObject::TryGetObjectField(TEXT(...), const TSharedPtr<FJsonObject>*&)`.
