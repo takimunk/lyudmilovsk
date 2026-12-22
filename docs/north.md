@@ -62,18 +62,32 @@ Everything north of Y 1450 is the North's (the east and south-east south of it a
   it into the real volcano land (BLEND) and cuts the river's valley (`north_river.apply`).
 - **River**: `tools/north_river.py`. A middle line (COURSE, running west all the way: a point belongs to the line's
   point of its own X), the gravel plain's half width and floor along it, two named streams (THREADS) and the braids
-  (zero lines of a noise drawn out along the flow). `gravel`/`wet` feed TerrainGen's `gravel` mask (stone and sand
-  mixed, silt on the beds; no layer of its own), `protect` keeps the plain's exact shape, `outlet` breaks the beach's
-  berm, a tide channel continues it (world_map.TIDE_CHANNELS). It must not meet the Topi's river Ural: it starts as
-  seeps west of X -1190.
-- **For the game** (`north.json`): `river` {water [[x, y, z, half]] downstream, threads, mouth}; `things` (the
+  (zero lines of a noise drawn out along the flow, `BRAID`: each a few metres wide, measured in metres off the zero
+  line). Every channel has a flat bed and steep banks; between them the bars rise from the water's edge on convex backs
+  to crests up to `BAR` 0.95 m over the datum (~1.25 m over the water), higher and coarse at their heads (where the
+  braids part), low and sandy at their tails (where they meet), a cut step up to 0.35 m where the current swings in;
+  the broadest bars are islands (grass and willow). The last ~330 m are a **delta** (`DELTA`): the bars sink and turn
+  to sand, a finer braid of shallow creeks runs through them, and three distributaries (`DISTRIB`) leave the threads
+  and fan out to the bay's shore, where the beach's berm gives way to the plain's level (`outlet`) and the tidal flat
+  carries each on as a tide channel (world_map.TIDE_CHANNELS). `info()` gives each point's height over the water sheet
+  (`above`) and its sand. `gravel`/`wet` feed TerrainGen's `gravel` mask, `above` and the sand its `bar` / `barsand`
+  masks (terrain.py `BAR_RANGE`): pale dry cobbles (the Rock layer) on the bars' backs, a dark wet band (Mud) a hand or
+  two over the water's edge, silt among the cobbles under the water, sand on the tails and over the delta.
+  `protect` keeps the plain's exact shape. It must not meet the Topi's river Ural: it starts as seeps west of X -1190.
+  A look at eye level without Unreal: `python3 tools/north_sim/river_window.py OUT` (the generator on a window of the
+  map, a minute) then `python3 tools/north_sim/river_view.py OUT prefix` (eye-level views and a map).
+- **For the game** (`north.json`): `river` {water [[x, y, z, half]] downstream, threads, mouth, branches}; `things` (the
   footbridges: kind `log_bridge`, variant 0/1/2 = spans to 11/16/26 m, `z` = the deck's map height, yaw 0 = the deck, the mesh's X,
   along map Y); `spring` {x, y, r, seats [{x, y, yaw}], surface_z}: the pool is a basin in the ground 1.05 m deep.
 - **Woods**: `north.wood(x, y)` -> (mix, cover) draws them between Y 1450 and 2700; `world_map.forest_cover(x, y)`
   dispatches (east.py's part, the North's, 1 elsewhere); `tools/forest_cover.py` writes
   `Content/World/forest_cover.fcv` (import_world.py runs it; not in git) and AProceduralForest drops the trees the
   mask leaves out. The tiles there (`north.forests`) only say which mix grows where. The forest-floor layer follows
-  the same cover (`terrain._north_floor`).
+  the same cover (`terrain._north_floor`). The cover is near 0 or 1, masses and groves rather than a thin even scatter
+  (a thinned cell also turns young in AProceduralForest): the ridge's old forest in broad masses (`MASS`) with clumps
+  inside, pine-led (`ridge_pine`) on the dry rises, spruce-led (`ridge_spruce`) on the north falls and in the hollows
+  (`_ridge_mix`, a 32 m lattice); stone birch in groves (`GROVE`) with open grass between; `WOOD_DENSITY` holds the
+  trees to no more than before (`python3 tools/north_sim/wood_look.py out.png` counts them and draws the mixes).
 - **Coast**: `north.shore_shift(y)` moves world_map's water line north of Y 1500: coves and points, a bay at the
   river's mouth between two headlands, the lava field's cape.
 - A look without Unreal: `bash tools/north_sim/run.sh ground -1000` (the whole map's ground).
@@ -192,8 +206,12 @@ mono loops, 48 kHz, numpy) -> `import_audio.py` (`IMPORT_ONLY=sfx/north`) -> `/G
 `ULyudSoundscapeSubsystem` (`AttachLoop`, released with `bAutoDestroy` before `FadeOut`). Only things *near* (70 m) play.
 
 **River water (game side).** `north.json` `"river": {"water": [[x, y, z, half], ...], "threads": [[[x, y], ...], ...],
-"mouth": [x, y]}` (map metres; `water` is the centre line every ~15 m from the east edge to the mouth with the water's
-surface z and the sheet's half width; `threads` are the channels, informational; all optional: no `river`, no water).
+"mouth": [x, y], "branches": [[[x, y, z, half], ...], ...]}` (map metres; `water` is the centre line every ~15 m from the
+east edge to where the plain meets the sea (never over the tidal flat: the sheet lies over high water) with the water's
+surface z and the sheet's half width; `threads` are the channels, informational; `branches` the channels that run on
+through the delta to the bay's shore, a narrow sheet each that fades in over the same 5 m the river's sheet fades out
+over (`north_river.branches`); all optional: no `river`, no water). Each branch is one more `ALyudNorthRiver`
+(`bSilent`: no loop of its own, `FoamScale` 0.4 like the brook), a sleeper like the river.
 `ULyudNorthSubsystem` reads it in `LoadData` and spawns one `ALyudNorthRiver` (tagged North, `GetRiver()`): a flat sheet
 along the centre line, flat across at each sample's z, the plan smoothed by Catmull-Rom (3 steps a sample, z and width
 linear; an edge on the inside of a tight bend waits instead of folding back), built once as transient static meshes of
@@ -213,7 +231,7 @@ from its water's edge (`ALyudNorthThing::RangeDistanceCm`): near (70 m) it plays
 the centre line's point nearest the camera four times a second (its tick while awake), full within 6 m and falling off
 over 70 m, louder where fast and wide; asleep: no tick, no sound. Missing sound or material: a log line, no failure.
 `IsInWater(location)` for quests and swimming. `lyud.North.Report` / `DebugReport()` end with
-`river samples N length L m parts P threads T awake A near N sound S`; `test_north.py` logs it at the end.
+`river samples N length L m parts P threads T awake A near N sound S branches B`; `test_north.py` logs it at the end.
 
 **Console** (each a plain static of `ULyudNorthSubsystem` a dev panel can call): `lyud.North 0|1` hides / shows everything
 tagged North (asleep while hidden), `lyud.North.Goto <place id>` (onto the ground by a trace), `lyud.North.Fire -1|0|1`
@@ -286,7 +304,9 @@ import_world sets):
 
 | Mix | Species (weight) | Where | Density | Drawn to |
 |---|---|---|---|---|
-| `stonebirch` | StoneBirch .7, Rowan .18, DwarfBirch .12 | Y 2330..2700 | 0.085 | 500 m |
+| `ridge_pine` | ScotsPine .62, NorwaySpruce .24, SilverBirch .08, Rowan .06 (world_map "old"'s ages: its bakes are shared) | the ridge Y 1450..2040 south of the river, dry rises and the sunny side, in masses | 0.95 of a tree per 5 m cell x cover | 500 m |
+| `ridge_spruce` | NorwaySpruce .62, ScotsPine .2, SilverBirch .1, Rowan .08 | the ridge's north falls (slope over 4 degrees facing north) and hollows (1 m under the ground 40 m round) | 0.95 x cover | 500 m |
+| `stonebirch` | StoneBirch .7, Rowan .18, DwarfBirch .12 | north of the river to Y 2700 in groves (`GROVE`); the Old Cone | 0.7 x cover (the Old Cone 0.05) | 500 m |
 | `dwarfpine` | SiberianDwarfPine .6, DwarfBirch .2, Juniper .12, Rowan .08 | the belt, Y 2700..3060, dry cells | 0.2 thinning upward | 350 m |
 | `alder` | DwarfAlder .65, DwarfBirch .2, Rowan .15 | the belt's wet cells (`_wet_site`: `_hollow` < -0.8 m, or a north-facing slope that is not a rise): the real land's gullies, old lava channels and the cones' shaded feet | belt x 1.25, slope 0.1 | 350 m |
 | `shrub` | DwarfBirch .4, SiberianDwarfPine .3, Juniper .2, DwarfAlder .1 | the belt, Y 3060..3420, dry cells | down to 0.045 | 300 m |
@@ -297,7 +317,10 @@ row. `world_map` carves out snow, cinder, lava, steaming ground and the pads (`t
 gullies, so alder follows the big hollows only; TerrainGen's own runnels are not known to Python.
 
 Instances: the North had 5132 (stone birch 1813, shrub 3319); now 9634 (stone birch 1813, dwarf pine 3220, alder 1157,
-shrub 1142, rhodo 2302) in 103 actors. The whole map: 191 tiles / 110 715 trees before, 230 / 115 217 after
+shrub 1142, rhodo 2302) in 103 actors. The woods between the town and the meadows (Y 1450..2700, `wood_look.py`'s
+estimate of the trees standing after the cover mask): 14 654 with the thin scatter, 13 713 in masses and groves
+(2026-12-22; within 150 m of the trail 4617 -> 3551). The ridge, the groves and the galleries spread their trees'
+sizes +-21 % (`FOREST_DETAIL` `scale_spread`, AProceduralForest `ScaleSpread`; 0.16 elsewhere): no extra bake. The whole map: 191 tiles / 110 715 trees before, 230 / 115 217 after
 (`python3 -c "import sys; sys.path.insert(0,'tools'); import world_map as W; f=W.forests(); print(len(f), sum(r[5] for r in f))"`).
 
 **Herb patches.** `AForestFloor` draws its herbs only in wild woods, so the meadow flowers come from `AProceduralGrass`:

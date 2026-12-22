@@ -269,7 +269,7 @@ def main():
                 add("Meadow", (x, y, T.ground_z(x, y) + 0.02), radius=BN.MEADOW_SITE[0], cap=BN.MEADOW_SITE[1])
                 continue
             z = T.ground_z(x, y)
-            if slope(x, y) > 0.35 or forest_at(x, y, z, tiles) in ("old", "wet", "dune"):
+            if slope(x, y) > 0.35 or forest_at(x, y, z, tiles) in ("old", "ridge_pine", "ridge_spruce", "wet", "dune"):
                 continue
             if math.hypot(x - W.TOWN_CENTER[0], y - W.TOWN_CENTER[1]) < W.TOWN_R - 40 or near_house(x, y, 6.0):
                 continue
@@ -383,7 +383,7 @@ def main():
                 h = CANOPY[mix] * nrnd.uniform(0.8, 1.1)
                 add(BN.tree_kind(mix, nrnd), (x, y, z + h * 0.7), radius=2.5 if mix != "riverbar" else 2.0, cap=6,
                     flags=FLAG_GUESSED_TREE)
-                floor = {"old": 0.5, "gallery": 0.2}.get(mix, 0.0)
+                floor = {"old": 0.5, "ridge_pine": 0.5, "ridge_spruce": 0.5, "gallery": 0.2}.get(mix, 0.0)
                 if floor and nrnd.random() < floor and not BN.hot(x + 4, y + 4):
                     add("ForestFloor", (x + 4, y + 4, T.ground_z(x + 4, y + 4) + 0.02), radius=6.0, cap=10)
     for x, y, sp, seed, age in W.alley_trees() + W.coast_plants():
