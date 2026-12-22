@@ -26,6 +26,7 @@
 #include "HeroCharacter.h"
 #include "HeroReachComponent.h"
 #include "LyudMath.h"
+#include "LyudMotion.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
@@ -97,14 +98,16 @@ bool ULyudIceFallCamera::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPO
 	WobbleEased = FMath::FInterpTo(WobbleEased, Phase < 0.f ? Wobble : 0.f, DeltaTime, 6.f);
 	SpeedEased = FMath::FInterpTo(SpeedEased, Phase < 0.f ? SpeedShare : 0.f, DeltaTime, 2.5f);
 	Jolt = FMath::Max(0.f, Jolt - DeltaTime * 5.f);
+	// (all of it scaled by Settings > Comfort > Camera motion: LyudMotion::CameraMotion)
+	const float ViewMotion = LyudMotion::CameraMotion();
 	if (WobbleEased > 0.005f || SpeedEased > 0.005f || Jolt > 0.f)
 	{
 		SwayT = FMath::Fmod(SwayT + DeltaTime, 100.f);
-		const float W = WobbleEased * WobbleEased;
+		const float W = WobbleEased * WobbleEased * ViewMotion;
 		InOutPOV.Rotation.Roll += W * 6.f * FMath::Sin(SwayT * 8.5f);
-		InOutPOV.Rotation.Pitch += W * 1.8f * FMath::Sin(SwayT * 12.7f) - 2.2f * Jolt;
-		InOutPOV.Location.Z -= 5.f * Jolt;
-		InOutPOV.FOV += 4.f * SpeedEased;
+		InOutPOV.Rotation.Pitch += W * 1.8f * FMath::Sin(SwayT * 12.7f) - 2.2f * Jolt * ViewMotion;
+		InOutPOV.Location.Z -= 5.f * Jolt * ViewMotion;
+		InOutPOV.FOV += 4.f * SpeedEased * ViewMotion;
 	}
 	if (Phase < 0.f)
 	{
@@ -114,7 +117,8 @@ bool ULyudIceFallCamera::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPO
 	const float Down = FMath::Clamp(Phase / 0.35f, 0.f, 1.f);
 	const float Up = FMath::Clamp((Phase - FallS) / FMath::Max(0.1f, GetupS), 0.f, 1.f);
 	const float A = FMath::SmoothStep(0.f, 1.f, Down) * (1.f - FMath::SmoothStep(0.f, 1.f, Up));
-	InOutPOV.Rotation.Roll += Side * 24.f * A;
+	// (the fall's tip to the side is motion, its drop and the look at the ice are the story: only the tip scales)
+	InOutPOV.Rotation.Roll += Side * 24.f * A * ViewMotion;
 	InOutPOV.Rotation.Pitch -= 18.f * A;
 	InOutPOV.Location.Z -= 95.f * A;
 	return false;
