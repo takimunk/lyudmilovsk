@@ -40,6 +40,15 @@ in by itself. The interaction prompt draws a leading key ("E — ...", ja "E：.
 Пробел, 左クリック...) are listed per language in `ui.prompt.key_words`. Money in lines drawn with the UI font is "{0} руб." /
 "{0} rub." / "{0}ルーブル": its Roboto faces have no ₽.
 
+**Japanese line breaks.** Slate (ICU) breaks Japanese between any two characters, so a label in a box that is too narrow
+comes out as "目覚 / め" or "Tabまたは / I". Short texts therefore never rely on AutoWrapText in a box sized by its own words
+(it takes last frame's width): the HUD's quest box (420 wide) and notes (500) wrap at a fixed width (`WrapTextAt`) and a
+title or headline first shrinks a point or two to stay on one line (`LyudHudFit::Fit`); the keys card's key column is
+measured to its widest keys and never wraps (keys wider than 178 are not split off); a menu row's label takes 0.62 of the
+row in Japanese. No word joiners (U+2060) in the tables: not checked that Slate draws them as nothing. `python3
+tools/ui_text_fit.py --ja` wraps the Japanese of these boxes as Slate would and lists every word broken in two (run it after
+changing a ja string shown in one of them).
+
 The diary does not pause the game: walking and looking stop and the mouse shows (as the inventory always did). The to-do list and
 the map open as a bird too (no hands: the pages just fade in); the things need the hero. Keys are polled, so nothing else loses a key.
 

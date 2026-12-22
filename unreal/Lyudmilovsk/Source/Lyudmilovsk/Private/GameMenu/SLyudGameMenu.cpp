@@ -868,15 +868,17 @@ TSharedRef<SWidget> SLyudGameMenu::MakeCycler(const FText& Label, TFunction<int3
 				SNew(STextBlock).Text(LyudText::Get(Key)).Font(LyudUI::Font(15, "Bold")).ColorAndOpacity(LyudMenuStyle::Text)
 			];
 	};
+	// Japanese labels are long and its values short ("オフ", "5秒"); a label there wraps anywhere, so it gets more room
+	const float LabelShare = LyudText::Language() == TEXT("ja") ? 0.62f : 0.5f;
 	TSharedRef<SLyudMenuCycler> Row = SNew(SLyudMenuCycler, Step)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(0.5f).VAlign(VAlign_Center)
+			+ SHorizontalBox::Slot().FillWidth(LabelShare).VAlign(VAlign_Center)
 			[
 				SNew(STextBlock).Text(Label).Font(LyudUI::Font(15)).ColorAndOpacity(LyudMenuStyle::Text).AutoWrapText(true)
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ArrowButton(TEXT("ui.gfx.prev"), -1)]
-			+ SHorizontalBox::Slot().FillWidth(0.5f).VAlign(VAlign_Center).Padding(6.f, 0.f)
+			+ SHorizontalBox::Slot().FillWidth(1.f - LabelShare).VAlign(VAlign_Center).Padding(6.f, 0.f)
 			[
 				// (wraps too: some values are long in Russian and Japanese)
 				SNew(STextBlock).Font(LyudUI::Font(15)).ColorAndOpacity(LyudUI::Bright).Justification(ETextJustify::Center).AutoWrapText(true)

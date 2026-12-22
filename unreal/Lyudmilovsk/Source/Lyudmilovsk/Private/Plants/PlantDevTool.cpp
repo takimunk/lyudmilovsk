@@ -7,6 +7,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Fonts/FontMeasure.h"
 #include "EngineUtils.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/IConsoleManager.h"
@@ -17,6 +18,7 @@
 #include "Plants/GameCalendar.h"
 #include "Plants/PlantSpecies.h"
 #include "Plants/ProceduralPlant.h"
+#include "Rendering/SlateRenderer.h"
 #include "PlantDevWidgets.h"
 #include "UI/LyudUIStyle.h"
 #include "UI/SLyudFade.h"
@@ -225,12 +227,41 @@ private:
 		{
 			Keys.Add(TEXT("ui.help.dev"));
 		}
+		// The keys' column is as wide as its widest keys (measured; 118 at least, so the columns line up as before) and
+		// never wraps: "TabまたはI" or "釣り竿を持って" in a narrow column broke in the middle of a word. Keys wider than
+		// KeysMax are not split off: the whole line is written as one.
+		const FSlateFontInfo KeyFont = LyudUI::Font(13, "Bold");
+		const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+		constexpr float KeysMin = 118.f - 12.f;
+		constexpr float KeysMax = 190.f - 12.f;
+		struct FRow
+		{
+			FString Line;
+			FString Left;
+			FString Right;
+			bool bSplit = false;
+		};
+		TArray<FRow, TInlineAllocator<16>> Rows;
+		float KeysWidth = KeysMin;
 		for (const TCHAR* Key : Keys)
 		{
-			const FString Line = LyudText::Get(Key).ToString();
-			FString Left, Right;
-			const bool bSplit = (Line.Split(TEXT(" \u2014 "), &Left, &Right) || Line.Split(TEXT("\uFF1A"), &Left, &Right)) && Left.Len() <= 12 && !Right.IsEmpty();
-			if (!bSplit)
+			FRow& Row = Rows.AddDefaulted_GetRef();
+			Row.Line = LyudText::Get(Key).ToString();
+			Row.bSplit = (Row.Line.Split(TEXT(" \u2014 "), &Row.Left, &Row.Right) || Row.Line.Split(TEXT("\uFF1A"), &Row.Left, &Row.Right))
+				&& Row.Left.Len() <= 12 && !Row.Right.IsEmpty();
+			if (Row.bSplit)
+			{
+				const float W = static_cast<float>(Measure->Measure(Row.Left, KeyFont).X);
+				Row.bSplit = W <= KeysMax;
+				KeysWidth = Row.bSplit ? FMath::Max(KeysWidth, W + 2.f) : KeysWidth;
+			}
+		}
+		for (const FRow& Row : Rows)
+		{
+			const FString& Line = Row.Line;
+			const FString& Left = Row.Left;
+			const FString& Right = Row.Right;
+			if (!Row.bSplit)
 			{
 				Lines->AddSlot().AutoHeight().Padding(0, 3)
 				[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(Line)).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Body).LineHeightPercentage(1.05f)];
@@ -241,8 +272,8 @@ private:
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)
 				[
-					SNew(SBox).WidthOverride(118.f).HAlign(HAlign_Right).Padding(FMargin(0.f, 0.f, 12.f, 0.f))
-					[SNew(STextBlock).Text(FText::FromString(Left)).Font(LyudUI::Font(13, "Bold")).ColorAndOpacity(LyudUI::Text).Justification(ETextJustify::Right).AutoWrapText(true)]
+					SNew(SBox).WidthOverride(KeysWidth + 12.f).HAlign(HAlign_Right).Padding(FMargin(0.f, 0.f, 12.f, 0.f))
+					[SNew(STextBlock).Text(FText::FromString(Left)).Font(KeyFont).ColorAndOpacity(LyudUI::Text).Justification(ETextJustify::Right)]
 				]
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Top)
 				[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(Right)).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Body).LineHeightPercentage(1.05f)]
