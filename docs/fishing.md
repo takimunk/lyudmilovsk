@@ -38,8 +38,12 @@ rig; X changes to the next bait in the pocket. Then, standing at the sea (the pi
 | spoon | LMB held winds it in; a hit while winding hooks itself half of the time, else LMB strikes. |
 | a fish on | LMB held winds the reel (the rod bends, the tension climbs); let go and the clutch gives line. Wind through a strong run and the line breaks (the fish and the hook gone, a spoon lost); leave it slack over ~2 s and the hook may come out. At 1.8 m it is lifted out, shown in the hand for a moment and goes into the pocket. |
 | RMB | wind the line in (gives up a wait) |
-| Q | the rod away (only with the line in) |
+| Q | the rod away (only with the line in): lowered to the hip, then put away |
 
+The hands: the right holds the rod by the reel seat; from the cast's flight until the line is wound in the left is on the
+reel's knob and goes round with it; a fish landed is swung in to the left hand (unhooked there), held up a moment and
+taken down to the bag at the hip. While the line is out a bike or the boat doesn't take E (wind in first), and walking
+30 m off winds it in with a word. The blank is a light spring: it whips back when the line snaps or goes slack.
 With the rod in the hand the right mouse button is the rod's, not the binoculars'. The prompt at the bottom says what to do now.
 The first of a species and every record writes a line to the screen; the angler's log is saved.
 
