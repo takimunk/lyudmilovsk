@@ -3,6 +3,8 @@
 
 #include <cstring>
 #include <algorithm>
+#include <iterator>
+#include <type_traits>
 #include <cmath>
 #include <limits>
 #include <cstdio>
@@ -223,6 +225,22 @@ namespace LyudPeople
 		{
 			return false;
 		}
+		// the tables are whole: what their doubling as they were read left over given back (~5 MB of the slots' rows, the
+		// places' and the activities'), a little room kept for the few added later (UpdateSnowSlots' place and its six)
+		auto Trim = [](auto& Rows, size_t More)
+		{
+			if (Rows.capacity() > Rows.size() + More)
+			{
+				std::remove_reference_t<decltype(Rows)> Kept;
+				Kept.reserve(Rows.size() + More);
+				Kept.insert(Kept.end(), std::make_move_iterator(Rows.begin()), std::make_move_iterator(Rows.end()));
+				Rows.swap(Kept);
+			}
+		};
+		Trim(Slots, 16);
+		Trim(Places, 4);
+		Trim(Activities, 0);
+		Trim(People, 0);
 		Index();
 		return true;
 	}
@@ -2119,7 +2137,267 @@ namespace LyudPeople
 		TodayDay = INT_MIN;     // (worked out again by the next Step or Resettle: the plans name activities and places)
 		FlatLit.assign(Places.size(), -1);
 		IndexPursuits();
+		MergeTwinSeats();     // (before the stands are laid: a closed seat is no point to keep clear of)
+		LayStands();
 		Indexed = Places.size();
+	}
+
+	void FWorld::MergeTwinSeats()
+	{
+		// (once per load: a closed seat is never looked at again, a merged pair's survivor has no twin left)
+		auto Closable = [](const FSlot& S) { return S.Users.empty() && S.Owner < 0; };
+		for (const FPlace& Pl : Places)
+		{
+			for (size_t I = 0; I < Pl.Slots.size(); I++)
+			{
+				FSlot& A = Slots[(size_t)Pl.Slots[I]];
+				for (size_t J = I + 1; J < Pl.Slots.size() && A.Height > 0.f && A.Capacity == 1 && A.Seat < 0; J++)
+				{
+					FSlot& B = Slots[(size_t)Pl.Slots[J]];
+					if (B.Height <= 0.f || B.Capacity != 1 || B.Seat >= 0 || (B.Pos - A.Pos).Len2D() >= 0.42f || std::fabs(B.Pos.Z - A.Pos.Z) > 0.3f)
+					{
+						continue;
+					}
+					const bool bBedA = A.Kind == "bed", bBedB = B.Kind == "bed";
+					if (bBedA && bBedB)
+					{
+						continue;       // (beds are the households' own: AssignHomes, double beds' Spots)
+					}
+					// a bed's point with a chair on it: the chair goes
+					if (bBedA || bBedB)
+					{
+						FSlot& Chair = bBedA ? B : A;
+						if (Closable(Chair))
+						{
+							Chair.Capacity = 0;
+							TwinSeats++;
+						}
+						continue;
+					}
+					// two seats a hand apart: the later goes; of one kind, the one left sits between them
+					if (!Closable(B))
+					{
+						continue;
+					}
+					if (B.Kind == A.Kind && A.Users.empty())
+					{
+						// (the way in ends on the approach: it moves with it)
+						const V3 Mid = (B.Pos - A.Pos) * 0.5f;
+						if (!A.Inside.empty() && (A.Inside.back() - A.Approach).Len() < 0.05f)
+						{
+							A.Inside.back() = A.Inside.back() + Mid;
+						}
+						A.Pos = A.Pos + Mid;
+						A.Approach = A.Approach + Mid;
+					}
+					B.Capacity = 0;
+					TwinSeats++;
+				}
+			}
+		}
+	}
+
+	void FWorld::LayStands()
+	{
+		// docs/people_spacing.md. Two things, once the slots are all in:
+		// 1. a standing slot on the very point of another (a trail's spots walked out and back, a vendor's spot given twice
+		//    by two places) is moved a step aside, to its right (so the way back keeps to the other side of the way out);
+		// 2. a standing slot for more than one (the promenade's spots of three, the fair's, a lookout's, the eight round a
+		//    spot of its own) had all of them on its one point: each one after the first gets a spot of their own (Stands) in
+		//    a row across the way it faces, 0.7 m apart, then a row half a step behind staggered between the first, then
+		//    wider; never nearer than MinGap to any other slot's point or spot, never off the walk grid or onto another height
+		//    (a kerb, a terrace's edge, the pier's side). A slot with fewer spots than its capacity takes no more than fit.
+		// Seats, beds, queues, a ride's seats, the ice's and the snow's spots and anything out of sight keep their points.
+		const float MinGap = 0.62f, OnOne = 0.42f;
+		struct FTaken { int64_t Key; V3 P; int Slot; };
+		std::vector<FTaken> Taken;
+		auto CellKey = [](float X, float Y) { return ((int64_t)(int32_t)std::floor(X) << 32) ^ (int64_t)(uint32_t)(int32_t)std::floor(Y); };
+		auto ByKey = [](const FTaken& A, const FTaken& B) { return A.Key < B.Key; };
+		auto Seen = [&](const FSlot& Sl)
+		{
+			return Sl.Place >= 0 && Sl.Place < (int)Places.size() && !Sl.bBack && !Places[(size_t)Sl.Place].bShell;
+		};
+		auto Standing = [&](const FSlot& Sl)
+		{
+			return Seen(Sl) && Sl.Height <= 0.f && Sl.Spots.size() <= 1 && Sl.Reach.empty() && Sl.SnowJob < 0 && Sl.Queue < 0
+				&& Sl.Seat < 0 && Sl.Kind != "board" && Sl.Kind != "bed";
+		};
+		for (int S = 0; S < (int)Slots.size(); S++)
+		{
+			FSlot& Sl = Slots[(size_t)S];
+			Sl.Stands.clear();
+			if (!Seen(Sl))
+			{
+				continue;
+			}
+			if (Sl.Capacity == 2 && Sl.Kind == "bench" && Sl.Height > 0.f)
+			{
+				// (a bench for two: its two halves, SpotOf)
+				const float A = Sl.Yaw / 57.29578f;
+				const V3 Along(-std::sin(A) * 0.36f, std::cos(A) * 0.36f, 0.f);
+				Taken.push_back({ 0, Sl.Pos + Along, S });
+				Taken.push_back({ 0, Sl.Pos - Along, S });
+				continue;
+			}
+			for (const V3& Sp : Sl.Spots)
+			{
+				Taken.push_back({ 0, Sp, S });
+			}
+			if (Sl.Spots.empty())
+			{
+				Taken.push_back({ 0, Sl.Pos, S });
+			}
+		}
+		for (FTaken& T : Taken)
+		{
+			T.Key = CellKey(T.P.X, T.P.Y);
+		}
+		std::stable_sort(Taken.begin(), Taken.end(), ByKey);
+		// the first point within R of C, of a slot Ok says counts (nullptr: none)
+		auto Near = [&](const V3& C, float R, const auto& Ok) -> const FTaken*
+		{
+			const int CX = (int)std::floor(C.X), CY = (int)std::floor(C.Y);
+			for (int DX = -1; DX <= 1; DX++)
+			{
+				for (int DY = -1; DY <= 1; DY++)
+				{
+					const FTaken Probe{ CellKey((float)(CX + DX), (float)(CY + DY)), V3(), -1 };
+					for (auto It = std::lower_bound(Taken.begin(), Taken.end(), Probe, ByKey); It != Taken.end() && It->Key == Probe.Key; ++It)
+					{
+						if (std::fabs(It->P.Z - C.Z) < 1.2f && (It->P - C).Len2D() < R && Ok(*It))
+						{
+							return &*It;
+						}
+					}
+				}
+			}
+			return nullptr;
+		};
+		auto Add = [&](const V3& P, int S)
+		{
+			const FTaken T{ CellKey(P.X, P.Y), P, S };
+			Taken.insert(std::upper_bound(Taken.begin(), Taken.end(), T, ByKey), T);
+		};
+		// across (+ to the slot's right), forward (- behind): the row, the staggered row behind, wider, a third row, at last in front
+		static const float Pattern[][2] = {
+			{ 0.7f, 0.f }, { -0.7f, 0.f }, { 0.35f, -0.7f }, { -0.35f, -0.7f }, { 1.4f, 0.f }, { -1.4f, 0.f },
+			{ 1.05f, -0.7f }, { -1.05f, -0.7f }, { 0.f, -1.4f }, { 0.7f, -1.4f }, { -0.7f, -1.4f }, { 1.75f, -0.7f },
+			{ -1.75f, -0.7f }, { 2.1f, 0.f }, { -2.1f, 0.f }, { 1.4f, -1.4f }, { -1.4f, -1.4f }, { 0.35f, 0.7f }, { -0.35f, 0.7f },
+		};
+		const int NPattern = (int)(sizeof Pattern / sizeof Pattern[0]);
+		// the K-th point of the pattern round a slot, if one can stand there (on the walk grid, on its height); Tries: how far
+		// into the pattern this slot may go (indoors, aboard, on a deck: no grid to ask about walls and rails, a step to
+		// either side only)
+		auto Spot = [&](const FSlot& Sl, int K, V3& C, int& Tries)
+		{
+			const FPlace& Pl = Places[(size_t)Sl.Place];
+			bool bPatchHere = false;
+			for (const FPatch& Pa : Patches)
+			{
+				bPatchHere = bPatchHere || Pa.Has(Sl.Pos.X, Sl.Pos.Y);
+			}
+			const bool bBlind = Pl.bIndoor || OffWalkGrid(Sl.Pos) || !bHasGround;
+			const bool bOnGrid = !bBlind && !bPatchHere && Ground.Walkable(Sl.Pos.X, Sl.Pos.Y);
+			const float Here = GroundAt(Sl.Pos);
+			const bool bDeck = !bBlind && std::fabs(Here - Sl.Pos.Z) > 0.3f;
+			Tries = bBlind || bDeck || (!bOnGrid && !bPatchHere) ? 2 : NPattern;
+			const float A = Sl.Yaw / 57.29578f;
+			const V3 Fwd(std::cos(A), std::sin(A), 0.f), Right(-std::sin(A), std::cos(A), 0.f);
+			C = Sl.Pos + Right * Pattern[K][0] + Fwd * Pattern[K][1];
+			C.Z = Sl.Pos.Z;
+			if (bBlind || bDeck)
+			{
+				return true;
+			}
+			if (bOnGrid)
+			{
+				const V3 Mid = (C + Sl.Pos) * 0.5f;
+				if (!Ground.Walkable(C.X, C.Y) || !Ground.Walkable(Mid.X, Mid.Y))
+				{
+					return false;
+				}
+			}
+			else
+			{
+				bool bPatch = false;
+				for (const FPatch& Pa : Patches)
+				{
+					bPatch = bPatch || Pa.Has(C.X, C.Y);
+				}
+				if (!bPatch)
+				{
+					return false;
+				}
+			}
+			const float Z = GroundAt(C);
+			if (std::fabs(Z - Here) > 0.35f)
+			{
+				return false;       // (a step up or down: a kerb, a terrace's edge)
+			}
+			C.Z = Sl.Pos.Z + (Z - Here);
+			return true;
+		};
+		// 1. off another's point (outdoors only: an indoor slot's way in ends at its very approach)
+		for (int S = 0; S < (int)Slots.size(); S++)
+		{
+			FSlot& Sl = Slots[(size_t)S];
+			if (!Standing(Sl) || Places[(size_t)Sl.Place].bIndoor || !Sl.Thing.empty())
+			{
+				continue;
+			}
+			auto Before = [&](const FTaken& T) { return T.Slot != S && (T.Slot < S || !Standing(Slots[(size_t)T.Slot])); };
+			if (!Near(Sl.Pos, OnOne, Before))
+			{
+				continue;
+			}
+			auto Other = [&](const FTaken& T) { return T.Slot != S; };
+			int Tries = NPattern;
+			for (int K = 0; K < Tries; K++)
+			{
+				V3 C;
+				if (!Spot(Sl, K, C, Tries) || Near(C, MinGap, Other))
+				{
+					continue;
+				}
+				const V3 By = C - Sl.Pos;
+				Taken.erase(std::remove_if(Taken.begin(), Taken.end(), [S](const FTaken& T) { return T.Slot == S; }), Taken.end());
+				Sl.Pos = C;
+				Sl.Approach = Sl.Approach + By;
+				Add(C, S);
+				break;
+			}
+		}
+		// 2. a spot each
+		const int MostSpots = 12;
+		for (int S = 0; S < (int)Slots.size(); S++)
+		{
+			FSlot& Sl = Slots[(size_t)S];
+			// (indoors the rooms' ways are walked to the very approach: a step off them is into a wall or a counter)
+			if (Sl.Capacity < 2 || !Standing(Sl) || Places[(size_t)Sl.Place].bIndoor)
+			{
+				continue;
+			}
+			auto Other = [&](const FTaken& T) { return T.Slot != S; };
+			auto Mine = [&](const FTaken& T) { return T.Slot == S; };
+			const int Want = std::min(Sl.Capacity, MostSpots) - 1;
+			int Tries = NPattern;
+			for (int K = 0; K < Tries && (int)Sl.Stands.size() < Want; K++)
+			{
+				V3 C;
+				if (!Spot(Sl, K, C, Tries) || Near(C, MinGap, Other) || Near(C, MinGap, Mine))
+				{
+					continue;
+				}
+				Sl.Stands.push_back(C);
+				Add(C, S);
+			}
+			// (no room for all it was given: as many as stand apart; where only a step to either side may be tried
+			// (indoors, a deck, aboard) the capacity stays, the ones past the spots sharing them as before)
+			if (Tries == NPattern)
+			{
+				Sl.Capacity = std::min(Sl.Capacity, (int)Sl.Stands.size() + 1);
+			}
+		}
 	}
 
 	const FDuty* FWorld::DutyFor(const FPerson& P, const FActivity& A) const
@@ -3014,8 +3292,18 @@ namespace LyudPeople
 					}
 				}
 			}
+			// the most the score below can be lowered from the walk to a slot of this place (the rest only adds; their own club
+			// seat aside): a slot whose walk alone, less all of that, is a metre over the best so far can't be chosen, and isn't
+			// looked at (SlotFits is the costly part; a kid to mind or a meeting here score otherwise, and are always looked at)
+			const bool bBound = Best >= 0 && MindKid < 0 && !(bOuting && PiIdx == MeetAt);
+			const float Off = Company + (bPull ? std::max(0.f, Pull * Opt.PullMeters) : 0.f) + (bFond ? std::max(0.f, Fondness) : 0.f);
 			for (const int S : Pl.Slots)
 			{
+				if (bBound && (Slots[S].Approach - From).Len2D() - Off > BestScore + 1.f
+					&& !(Slots[S].Kind == "club_seat" && Slots[S].Tag == P.ClubSeat))
+				{
+					continue;
+				}
 				if (!SlotFits(P, A, S))
 				{
 					continue;
@@ -3515,7 +3803,29 @@ namespace LyudPeople
 			}
 			return Sl.Pos + Along * Side;
 		}
-		return Sl.Pos;
+		return P.StandI > 0 && P.Reserved == Slot && P.StandI <= (int)Sl.Stands.size() ? Sl.Stands[(size_t)P.StandI - 1] : Sl.Pos;
+	}
+
+	V3 FWorld::StandAt(const FPerson& P, int Slot) const
+	{
+		const FSlot& Sl = Slots[(size_t)Slot];
+		if (Sl.Capacity == 2 && Sl.Kind == "bench" && Sl.Height > 0.f && P.Reserved == Slot && P.StandI >= 0)
+		{
+			// (a bench for two, stood by: each before their own half of it, as they'd sit)
+			const float A = Sl.Yaw / 57.29578f;
+			const V3 Along(-std::sin(A) * 0.36f, std::cos(A) * 0.36f, 0.f);
+			return Sl.Approach + Along * (P.StandI == 1 ? 1.f : -1.f);
+		}
+		return P.StandI > 0 && P.Reserved == Slot && P.StandI <= (int)Sl.Stands.size() ? Sl.Stands[(size_t)P.StandI - 1] : Sl.Approach;
+	}
+
+	void FWorld::EndAtStand(const FPerson& P, int Slot, std::vector<FPerson::FWay>& Path) const
+	{
+		if (Slot < 0 || P.StandI < 0 || P.Reserved != Slot || Path.empty() || !Same(Path.back().P, Slots[(size_t)Slot].Approach))
+		{
+			return;
+		}
+		Path.back().P = StandAt(P, Slot);
 	}
 
 	void FWorld::Reserve(FPerson& P, int Slot)
@@ -3523,7 +3833,41 @@ namespace LyudPeople
 		Unreserve(P);
 		if (Slot >= 0)
 		{
-			Slots[Slot].Users.push_back(P.Id);
+			FSlot& Sl = Slots[Slot];
+			// their own spot of it (LayStands): the first not held by another of its users, kept till they let it go
+			if (!Sl.Stands.empty())
+			{
+				uint32_t Held = 0;
+				for (const int U : Sl.Users)
+				{
+					const FPerson& Q = People[(size_t)U];
+					if (Q.Reserved == Slot && Q.StandI >= 0 && Q.StandI < 32)
+					{
+						Held |= 1u << Q.StandI;
+					}
+				}
+				int16_t Mine = 0;
+				while (Mine <= (int16_t)Sl.Stands.size() && (Held >> Mine) & 1u)
+				{
+					Mine++;
+				}
+				// (more than it has spots: one of them twice, only when somebody put them there over its capacity)
+				P.StandI = Mine <= (int16_t)Sl.Stands.size() ? Mine : (int16_t)(Sl.Users.size() % (Sl.Stands.size() + 1));
+			}
+			else if (Sl.Capacity == 2 && Sl.Kind == "bench" && Sl.Height > 0.f)
+			{
+				// (a bench for two: the half the other has not)
+				P.StandI = 0;
+				for (const int U : Sl.Users)
+				{
+					P.StandI = People[(size_t)U].Reserved == Slot && People[(size_t)U].StandI == 0 ? 1 : P.StandI;
+				}
+			}
+			else
+			{
+				P.StandI = 0;
+			}
+			Sl.Users.push_back(P.Id);
 			P.Reserved = Slot;
 		}
 	}
@@ -3537,6 +3881,7 @@ namespace LyudPeople
 			U.erase(std::remove(U.begin(), U.end(), P.Id), U.end());
 		}
 		P.Reserved = -1;
+		P.StandI = -1;
 	}
 
 	/** The outdoor way to a slot's approach; to a bench from a step out in front of it, so that the last of the way runs
@@ -3864,7 +4209,7 @@ namespace LyudPeople
 			P.Path.clear();
 			P.PathI = 0;
 			const EPose SnapPose = PoseAt(A, Slot);
-			P.Pos = IsSeated(SnapPose) || SnapPose == EPose::Sleep || SnapPose == EPose::Work ? SpotOf(P, Slot) : Sl.Approach;
+			P.Pos = IsSeated(SnapPose) || SnapPose == EPose::Sleep || SnapPose == EPose::Work ? SpotOf(P, Slot) : StandAt(P, Slot);
 			P.Yaw = YawAt(P, Slot, A.Pose);
 			P.bIndoors = Roofed(Sl.Place);
 			P.Island = std::max(0, Places[Sl.Place].Island);
@@ -3887,6 +4232,7 @@ namespace LyudPeople
 			P.Think = 30.f;
 			return false;
 		}
+		EndAtStand(P, Slot, P.Path);
 		P.OffGrid = -1;     // (the way starts with the way off the ice, out of the water)
 		P.PathI = 0;
 		P.State = EState::Going;
@@ -4645,6 +4991,143 @@ namespace LyudPeople
 		return A.Pace > 1.5f ? std::max(2.3f, P.WalkSpeed * A.Pace) : P.WalkSpeed * A.Pace;
 	}
 
+	void FWorld::Separate()
+	{
+		// docs/people_spacing.md. Who is drawn out of doors goes into a bucket grid of 1 m cells (a hash of 4096 heads and
+		// a next per person, kept between steps: nothing allocated). Each walker on the ground then looks at whoever is
+		// within 0.9 m: somebody in front or beside them nearer than 0.65 m across the way makes them step aside (to the
+		// side away from them; straight in front: to the right, so two coming at each other pass left side to left side;
+		// two side by side on one line: the lower id to the right), and somebody standing right in front slows them while
+		// they get round. Nobody standing is ever moved. Half the walkers look each step (the step aside holds between).
+		const int NB = 4096;
+		if (SepHead.size() != (size_t)NB)
+		{
+			SepHead.assign((size_t)NB, -1);
+		}
+		else
+		{
+			std::fill(SepHead.begin(), SepHead.end(), -1);
+		}
+		SepNext.resize(People.size());
+		auto Cell = [](float X, float Y)
+		{
+			const uint32_t CX = (uint32_t)(int32_t)std::floor(X), CY = (uint32_t)(int32_t)std::floor(Y);
+			return (int)((CX * 73856093u ^ CY * 19349663u) & 4095u);
+		};
+		int Walking = 0;
+		// (the walkers whose turn it is to look, gathered here: the look below goes over them alone, not over the town again)
+		const int LookTick = SepTick ^ 1;
+		SepLook.clear();
+		for (FPerson& P : People)
+		{
+			const bool bWalker = (P.State == EState::Going || (P.State == EState::Doing && !P.Path.empty() && P.WalkWith < 0))
+				&& P.Pose == EPose::Walk && !P.bTether && P.Bike < 0;
+			if (!bWalker)
+			{
+				P.SepSide = 0.f;
+				P.SepPace = 1.f;
+			}
+			else if ((P.Id & 1) == LookTick)
+			{
+				SepLook.push_back(P.Id);
+			}
+			Walking += bWalker ? 1 : 0;
+			if (P.bIndoors || P.Pose == EPose::Hidden || P.State == EState::Away || P.State == EState::Riding)
+			{
+				continue;
+			}
+			const int C = Cell(P.Pos.X, P.Pos.Y);
+			SepNext[(size_t)P.Id] = SepHead[(size_t)C];
+			SepHead[(size_t)C] = P.Id;
+		}
+		SepTick ^= 1;
+		if (Walking == 0)
+		{
+			return;
+		}
+		for (const int Looker : SepLook)
+		{
+			FPerson& P = People[(size_t)Looker];
+			if ((P.Id & 1) != SepTick || !(P.State == EState::Going || (P.State == EState::Doing && P.WalkWith < 0))
+				|| P.Pose != EPose::Walk || P.bTether || P.Bike >= 0 || P.bIndoors
+				|| P.OffGrid >= 0 || P.PathI >= (int)P.Path.size() || P.Path[(size_t)P.PathI].Kind != 0)
+			{
+				continue;
+			}
+			// (on the last stretch to their own spot: straight onto it, nobody to step round there but whoever is beyond it;
+			// a step aside there would circle the spot)
+			const bool bLast = P.PathI == (int)P.Path.size() - 1;
+			const float ToEnd = bLast ? (P.Path.back().P - P.Pos).Len2D() : 1e9f;
+			if (ToEnd < 1.2f)
+			{
+				P.SepSide = 0.f;
+				P.SepPace = 1.f;
+				continue;
+			}
+			const float A = P.Yaw / 57.29578f;
+			const V3 Fwd(std::cos(A), std::sin(A), 0.f), Right(-std::sin(A), std::cos(A), 0.f);
+			const float Ahead = std::min(1.2f, ToEnd - 0.3f);
+			float Side = 0.f, Keep = 1.f;
+			const int CX = (int)std::floor(P.Pos.X), CY = (int)std::floor(P.Pos.Y);
+			for (int DX = -1; DX <= 1; DX++)
+			{
+				for (int DY = -1; DY <= 1; DY++)
+				{
+					for (int J = SepHead[(size_t)Cell((float)(CX + DX), (float)(CY + DY))]; J >= 0; J = SepNext[(size_t)J])
+					{
+						if (J == P.Id)
+						{
+							continue;
+						}
+						const FPerson& Q = People[(size_t)J];
+						const V3 Rel = Q.Pos - P.Pos;
+						if (std::fabs(Rel.X) > 0.9f || std::fabs(Rel.Y) > 0.9f || std::fabs(Rel.Z) > 1.2f)
+						{
+							continue;   // (a hash cell of another place, or out of reach)
+						}
+						const float Along = Rel.X * Fwd.X + Rel.Y * Fwd.Y;
+						const float Lat = Rel.X * Right.X + Rel.Y * Right.Y;
+						const float Abs = std::fabs(Lat);
+						if (Along < -0.3f || Along > Ahead || Abs > 0.65f)
+						{
+							continue;
+						}
+						const bool bWalks = Q.Pose == EPose::Walk && Q.Speed > 0.05f;
+						const float QA = Q.Yaw / 57.29578f;
+						const bool bSameWay = bWalks && std::cos(QA) * Fwd.X + std::sin(QA) * Fwd.Y > 0.5f;
+						const float Way = Abs > 0.02f ? (Lat > 0.f ? -1.f : 1.f) : (bSameWay ? (P.Id < Q.Id ? 1.f : -1.f) : 1.f);
+						const float W = (0.65f - Abs) / 0.65f * (1.f - std::max(0.f, Along) / 1.2f);
+						Side += Way * 0.9f * W;
+						if (!bWalks && Along > 0.f && Along < 0.55f && Abs < 0.4f)
+						{
+							Keep = std::min(Keep, 0.45f);   // (somebody standing just in front: slower round them)
+						}
+						else if (bSameWay && Along > 0.f && Along < 0.6f && Abs < 0.35f)
+						{
+							Keep = std::min(Keep, 0.8f);    // (somebody in front going the same way: not into their back)
+						}
+					}
+				}
+			}
+			P.SepSide = std::max(-0.9f, std::min(0.9f, Side));
+			P.SepPace = Keep;
+		}
+	}
+
+	void FWorld::StepAside(FPerson& P, float Dt)
+	{
+		if (P.SepSide != 0.f && !P.bIndoors && P.PathI < (int)P.Path.size() && P.Path[(size_t)P.PathI].Kind == 0)
+		{
+			// a step aside from whoever is in the way (Separate), on ground one can walk on: back onto the line by the next point
+			const float A = P.Yaw / 57.29578f;
+			const V3 To = P.Pos + V3(-std::sin(A), std::cos(A), 0.f) * (P.SepSide * Dt);
+			if (!bHasGround || OffWalkGrid(To) || Ground.Walkable(To.X, To.Y))
+			{
+				P.Pos = To;
+			}
+		}
+	}
+
 	void FWorld::Move(FPerson& P, float Dt)
 	{
 		// a stop with the bike (taking it, getting on or off, parking): they stand there till it's done
@@ -4701,6 +5184,22 @@ namespace LyudPeople
 				P.Speed = 0.f;
 				P.Yaw = PeopleSimYawTo(P.Pos, Q->Pos);
 				P.Pose = P.DoorFor > 0.f ? EPose::Stand : EPose::Talk;
+				if (P.MeetFor > 0.f && !P.bIndoors)
+				{
+					// a word is had a step apart (docs/people_spacing.md): met further off they step up to ~1 m (each half of
+					// it), met nearer they step back; out of doors on ground one can walk on
+					const V3 D = (Q->Pos - P.Pos).Flat();
+					const float L = D.Len2D();
+					const float Off = L > 1.15f ? std::min(0.55f * Dt, (L - 1.f) * 0.5f) : (L < 0.85f && L > 0.01f ? -std::min(0.35f * Dt, (1.f - L) * 0.5f) : 0.f);
+					const V3 To = P.Pos + D * (Off / std::max(0.01f, L));
+					if (Off != 0.f && (!bHasGround || OffWalkGrid(To) || Ground.Walkable(To.X, To.Y)))
+					{
+						P.Pos = To;
+						P.Pos.Z = GroundAt(P.Pos);
+						P.Speed = std::fabs(Off) / std::max(0.001f, Dt);
+						P.Pose = Off > 0.f ? EPose::Walk : EPose::Talk;
+					}
+				}
 				return;
 			}
 			if (P.Partner >= 0 && P.Partner == P.MeetWith)
@@ -4722,10 +5221,11 @@ namespace LyudPeople
 			}
 			P.BreathAt = -1;
 		}
-		const float Speed = Pace(P);
+		const float Speed = Pace(P) * P.SepPace;
 		float Budget = Speed * Dt;
 		P.Speed = Speed;
 		bool bLine = false;
+		StepAside(P, Dt);
 		while (Budget > 0.f && P.PathI < (int)P.Path.size())
 		{
 			const FPerson::FWay& W = P.Path[P.PathI];
@@ -5052,6 +5552,10 @@ namespace LyudPeople
 		P.State = EState::Doing;
 		P.Pose = PoseAt(A, P.Slot);
 		P.Yaw = A.Pose == EPose::Look ? (A.bSunrise ? SunriseYaw : SunYaw) : Sl.Yaw;
+		if (P.Pose == EPose::Talk && P.StandI > 0 && (Sl.Pos - P.Pos).Len2D() > 0.3f)
+		{
+			P.Yaw = PeopleSimYawTo(P.Pos, Sl.Pos);       // (a word with whoever stands at the slot's own point: turned to it)
+		}
 		// on the ice, in the water: the way out goes back by a slot's way on
 		P.OffGrid = Sl.Reach.empty() ? -1 : Sl.Place;
 		if (A.LoopMax > 0.f && !Places[Sl.Place].Loop.empty())
@@ -5191,10 +5695,25 @@ namespace LyudPeople
 					{
 						const FSlot& Past = Slots[(size_t)Round[(size_t)(((It - Round.begin()) + J) % N)]];
 						WayToSlot(From, Past, P.Path);
-						From = Past.Approach;
+						// (by it, not onto whoever stands there: a step to its side, the side away from where they'll stand)
+						if (!P.Path.empty() && !Past.Users.empty())
+						{
+							const float PastYaw = Past.Yaw / 57.29578f;
+							for (const float Side : { -0.8f, 0.8f })
+							{
+								const V3 By = Past.Approach + V3(-std::sin(PastYaw), std::cos(PastYaw), 0.f) * Side;
+								if (!bHasGround || OffWalkGrid(By) || Ground.Walkable(By.X, By.Y))
+								{
+									P.Path.back().P = V3(By.X, By.Y, Past.Approach.Z);
+									break;
+								}
+							}
+						}
+						From = P.Path.empty() ? Past.Approach : P.Path.back().P;
 					}
 					WayToSlot(From, Slots[Next], P.Path);
 				}
+				EndAtStand(P, Next, P.Path);
 				P.PathI = 0;
 				P.Pose = EPose::Walk;
 				return;
@@ -5327,6 +5846,7 @@ namespace LyudPeople
 		P.Place = Slots[S].Place;
 		P.Path.clear();
 		WayToSlot(P.Pos, Slots[S], P.Path);
+		EndAtStand(P, S, P.Path);
 		P.PathI = 0;
 		P.Pose = EPose::Walk;
 	}
@@ -5680,6 +6200,7 @@ namespace LyudPeople
 		}
 		Push(To.Approach);
 		Reserve(P, Best);
+		EndAtStand(P, Best, P.Path);
 		P.Slot = Best;
 		P.Pose = EPose::Walk;
 		P.WanderAt = Time + 1e9;
@@ -6250,6 +6771,7 @@ namespace LyudPeople
 			SocialTimer = 4.f;
 			Socials();
 		}
+		Separate();
 		for (FPerson& P : People)
 		{
 			UpdateNeeds(P, Dt);
@@ -6413,9 +6935,10 @@ namespace LyudPeople
 				{
 					// a step within the activity (walking up to the one they talk to, a walk's next spot)
 					const EPose Keep = P.Pose;
-					const float Go = ActPace(P, Activities[P.Activity]) * CompanyKeep(P);
+					const float Go = ActPace(P, Activities[P.Activity]) * CompanyKeep(P) * P.SepPace;
 					float Budget = Go * Dt;
 					bool bLine = false;
+					StepAside(P, Dt);
 					while (Budget > 0.f && P.PathI < (int)P.Path.size())
 					{
 						V3 D = P.Path[P.PathI].P - P.Pos;
@@ -6570,7 +7093,7 @@ namespace LyudPeople
 					P.Think = 0.f;
 					if (P.Slot >= 0)
 					{
-						P.Pos = Slots[P.Slot].Approach;
+						P.Pos = StandAt(P, P.Slot);
 					}
 					Emit(EEvent::Back, P);
 				}

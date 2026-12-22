@@ -21,13 +21,17 @@ Every `Call` and `Song` event of the model carries a voice (`LyudBirds::EVoice`,
 **The dawn chorus.** Each singer starts at its own minutes from that day's sunrise, in the order field guides give for
 northern Europe: robin 60 min before, blackbird 50, song thrush 40, woodpigeon 30, great tit 25, blue tit 20, swallow
 15, chaffinch 10, goldfinch and bullfinch 5, wagtail and starling at sunrise, the sparrows 5 min after, town pigeons 10
-after. Full song lasts 1 h 45 min from the start, a quarter of it until four hours after sunrise, a trickle through the
-day, and the robin, the blackbird and the song thrush sing again round sunset. Song seasons are per species (great tit
+after. Each eases in over ~12 minutes from its turn; full song lasts about 1 h 45 min from the start (down to a quarter
+over its last half hour), a quarter of it until the morning's fourth hour, a trickle through the day (eased over that
+hour), and the robin, the blackbird and the song thrush sing again round sunset (up over 20 minutes, quiet half an hour
+after). Nothing switches: a fading song hands over to the bird's calls, and the quiet night calls ease over the half
+hour round first and last light (tools/birdsim `BIRD_ONLY=voices`: a blackbird's rate never moves more than 0.4 a minute
+in a minute). Song seasons are per species (great tit
 from 15 January, chaffinch from 1 March, most stop in July); the robin alone sings in autumn and winter, more quietly.
 The table is `VoiceDetail::Rows()` in BirdVoice.cpp. Males on a nest's song post keep their own song (BirdNest.cpp).
 
-**Weather.** Rain quiets everything (a drizzle a little, 2.5 mm/h and more nearly all, and nobody sings); so does the
-midday heat (from 24 C between 11:30 and 16:00, most at 30 C). The game fills `FWorld::Rain` and `TempC` from the
+**Weather.** Rain quiets everything (a drizzle a little, 2.5 mm/h and more nearly all, and nobody sings); so does a
+strong wind (from 8 m/s, most gone by 14) and the midday heat (from 24 C between 11:30 and 16:00, most at 30 C). The game fills `FWorld::Rain` and `TempC` from the
 weather every 5 s.
 
 **The alarm spreads.** A scolding bird calls every second or two for as long as it sees the danger. Each call is taken

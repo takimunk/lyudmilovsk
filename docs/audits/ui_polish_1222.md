@@ -120,3 +120,52 @@ APIs used for the first time here (least sure): `SWidget::GetTickSpaceGeometry()
 `StaticCastSharedPtr<SScrollBox>` on a parent found by `GetParentWidget()`; `SScrollBox::GetScrollOffset()`;
 `APlayerController::GetInputAnalogKeyState(EKeys::Gamepad_LeftX / _RightTriggerAxis)` and `GetMousePosition`;
 `FFontData(FString, EFontHinting, EFontLoadingPolicy)` (LyudDiaryStyle.cpp); `SBorder::BorderImage_Lambda`.
+
+## Round 3 (branch `polish3-ui-1222`, on rounds 1 + 2): what a player sees most
+
+Traced from New game to the first minutes: the main menu (front end or over the town) → New game closes it (or opens the
+town) → 2 s quiet → the HUD names Awakening → the hero stands in the club (`walk` 2.5 m finishes "Get up and look around")
+→ the owner's name plate and "E — talk" → his lines → the club door → the alley → the cable car, where Awakening ends and
+four quests begin in the same frame. Then the talks, the town's lines over heads, the diary's pockets, to-do list and map.
+
+| # | Where | Finding | Status |
+|---|---|---|---|
+| R3-1 | First minutes: keys | Nothing told a new player any key: no hint for walking, the diary, the menu or the keys card (H) | Done: one hint plate at a time, bottom centre with key caps, only on a new game: W A S D / mouse until he walks, then J / M / Tab until the diary opens, ~45 s later H / Esc; never while the diary, a menu, a shop or a talk is up |
+| R3-2 | HUD notes at the end of Awakening | Five notes in one frame (done + four begun), four allowed: "Quest done" was pushed off before it was read; five chimes at once | Done: a queue, one note every 0.55 s, the sound with it; quests begun together share one note; over the cap plain notes go first |
+| R3-3 | HUD quest notes | "Quest updated: Awakening" said nothing of what to do | Done: the next step under the headline (also under "New quest"); a done quest's bar is green |
+| R3-4 | HUD item notes | The same thing picked up five times was five notes | Done: counts up in the note that is up ("+ Rowan berries ×5"); identical words twice stay one note |
+| R3-5 | Keys card (H) | Black square, dev-panel font, editor talk first ("F10 ... in the editor Esc stops"), the F7 dev line for everyone | Done: menu panel, keys in their own warm column, fades in; "Esc — game menu (F10 in the editor)"; F7 only in developer mode |
+| R3-6 | Words | J was "дневник заданий / journal / 日誌" while the diary's tab says "Дела / To do / やること"; English Awakening lines stiff ("is deleted", "a little town shows"); en fishing line not in "key — action" form; "K: птицы" | Done (all three languages where the line exists) |
+| R3-7 | Main menu | Continue gave no hint which game it resumes | Done: the newest save's name, date and time played under it; ja slot lines use a full-width space |
+| R3-8 | Talk panel | Vanished on the last line; no sense of how long the talk is; "E — дальше" plain dim text | Done: fades out with its last line (0.22 s); "2 / 5" on the left; E as a key cap; a second tap within 0.25 s does not skip a line unread |
+| R3-9 | Name plates over heads | No cap: a crowd was a stack of overlapping plates (a far one's text drawn over a near one's plate); faded only in the last 1.2 m; others' names as bright during a talk; a plate under a bubble that already names them | Done: five nearest at most (target and talker always), a plate that would overlap a nearer one is left out, fade from 2/3 of the range, 40 % during a talk, none under a bubble |
+| R3-10 | Town bubbles | Square; two neighbours' bubbles drawn on each other; the person talked to also had a bubble; the one in front of the hero had bubble and plate in the same spot | Done: rounded, stacked when they would overlap, none for the one talked to, lifted over the plate of the one in front |
+| R3-11 | Reading time | Talk lines wait for E (voice or not); bubbles 2.2 s + 18 chars/s (ja 9), 2.5-7 s, the answer after 80 % of it: fine, kept | Checked |
+| R3-12 | Map | Place names written over each other (dense town at low zoom) | Done: areas first, then places; a name that would cover a written one is left out at that zoom |
+| R3-13 | Diary: to do | The list was titles only: the current step only on the right page | Done: each open quest's current step under its name in pencil; done ones struck and faint |
+| R3-14 | Diary: things | The chosen thing did not say it is worn / in hand or how many; empty lines took a line of space; with empty pockets both pages said "pockets are empty" | Done: green "worn / in hand", "в карманах: 3", empty lines left out, left page "Whatever I find, I'll write it down here" |
+
+**Open (round 3).** The prompt (bottom 120) and the talk panel (bottom 60, ~140 tall) can be up together if something else
+offers E during a talk: not seen in code, check in the engine. Hints name keyboard keys only (no device detection, as before).
+A hint "seen" flag per machine (so a second new game is quiet) would go in `LyudSettings`; not done. Town bubbles keep the words
+of the language they came up in when it is switched (they live 7 s at most). The map's name culling has no priority for the
+followed quest's place (it is circled in red either way).
+
+### What to look at in the engine (round 3)
+
+1. **New game** (Main menu → New game; ru, en, ja; 1280x720 and 3440x1440; keyboard): "New quest: Awakening" with "Get up and
+   look around" under it; ~3 s later the W A S D / Mouse plate above the prompt area; it goes when he walks; then J / M / Tab;
+   open the diary and it goes; later H / Esc. Press H: the keys card, keys in a column, ja keys split at "：".
+2. **End of Awakening** (`Quest.Advance awakening` to the cable car): "Quest done" (green bar), then one "New quests: ..." note,
+   half a second apart, each with its chime.
+3. **Talk to the owner**: "1 / 3" and the E cap at the panel's foot; double-tap E; the last line fades out. Stand among people
+   (the square at noon): five plates at most, none overlapping; a barking person has a bubble and no plate; two talking
+   neighbours' bubbles stacked.
+4. **Diary**: To do lists steps under titles; Things: a worn item says "надето", berries "в карманах: 5"; Map zoomed out: no
+   names on names.
+5. **Main menu with saves**: the line under Continue.
+
+APIs used for the first time here: `FSlateRect::DoRectanglesIntersect` (NpcDialogue.cpp, SLyudMapView.cpp);
+`SBox::SetContent` with `SNullWidget::NullWidget` (SLyudHud hint); `TArray::Pop(EAllowShrinking::No)` /
+`RemoveAt(i, 1, EAllowShrinking::No)`; `UWorld::GetRealTimeSeconds` (talk double tap); `FString::Split(const TCHAR*, ...)`
+with " \u2014 " and "\uFF1A"; `SBorder::ColorAndOpacity_Lambda` returning `FLinearColor`.

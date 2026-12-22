@@ -32,6 +32,7 @@
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SCanvas.h"
+#include "Widgets/SNullWidget.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -476,7 +477,7 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsLeft()
 	const FLyudItemDef* Def = ULyudInventory::FindDef(Selected);
 	if (!Def)
 	{
-		Box->AddSlot().AutoHeight().Padding(0, 30, 0, 0)[DiaryKey(TEXT("ui.inventory.empty"), 30.f, LyudDiary::PencilFaint, false, true)];
+		Box->AddSlot().AutoHeight().Padding(0, 30, 0, 0)[DiaryKey(TEXT("ui.inventory.none_chosen"), 30.f, LyudDiary::PencilFaint, false, true)];
 		return Box;
 	}
 	const FName Id = Def->Id;
@@ -585,6 +586,15 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsLeft()
 			}
 		});
 	}
+	// a line that is there only when it has words (an empty one would still take a line of the hand's height)
+	auto Line = [](const FText& T, const FLinearColor& Color, bool bBold) -> TSharedRef<SWidget>
+	{
+		return T.IsEmpty() ? SNullWidget::NullWidget : StaticCastSharedRef<SWidget>(Words(T, 24.f, Color, bBold));
+	};
+	const FText Status = Inv->IsWorn(Id) ? LyudText::Get(TEXT("ui.inventory.badge_on"))
+		: Inv->EquippedItem() == Id ? LyudText::Get(TEXT("ui.inventory.badge_hand")) : FText::GetEmpty();
+	const int32 Have = Inv->Count(Id);
+	const FText HowMany = Have > 1 ? LyudText::Get(TEXT("ui.inventory.count"), { FStringFormatArg(Have) }) : FText::GetEmpty();
 	Box->AddSlot().AutoHeight().Padding(0, 26, 0, 0)
 	[
 		SNew(SHorizontalBox)
@@ -595,8 +605,11 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsLeft()
 			+ SVerticalBox::Slot().AutoHeight()[Marked(Words(ULyudInventory::ItemName(Id), 40.f, LyudDiary::Ink, true, true), LyudDiary::EMark::Underline, LyudDiary::InkSoft, SeedOf(Id, 3))]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
 			[
-				Words(Def->Slot != ELyudEquipSlot::None ? ULyudInventory::SlotName(Def->Slot) : FText::GetEmpty(), 24.f, LyudDiary::PencilFaint)
+				Line(Def->Slot != ELyudEquipSlot::None ? ULyudInventory::SlotName(Def->Slot) : FText::GetEmpty(), LyudDiary::PencilFaint, false)
 			]
+			// worn or in the hand (green, as on its cell), and how many of it are in the pockets
+			+ SVerticalBox::Slot().AutoHeight()[Line(Status, LyudDiary::Green, true)]
+			+ SVerticalBox::Slot().AutoHeight()[Line(HowMany, LyudDiary::Pencil, false)]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 12)[Words(ULyudInventory::ItemDescription(Id), 28.f, LyudDiary::Pencil, false, true)]
 			+ SVerticalBox::Slot().AutoHeight()[Actions]
 		]
@@ -776,6 +789,28 @@ TSharedRef<SWidget> SLyudDiarySpread::QuestsLeft()
 					+ SOverlay::Slot()[SNew(SLyudInkMark).Kind(LyudDiary::EMark::Tick).Color(LyudDiary::Ink).Seed(SeedOf(Q, 5)).Thickness(3.f).Show(bDone)]
 				];
 			TSharedRef<SWidget> Label = Words(Name, bMain ? 34.f : 31.f, bDone ? LyudDiary::PencilFaint : LyudDiary::Ink, bMain, true);
+			// an open quest says what it waits for now under its name, in pencil (the list reads as a to-do list, not
+			// only titles); a done one is struck through and faint
+			FText Step;
+			if (!bDone)
+			{
+				for (const TPair<const FLyudQuestObjective*, int32>& O : Quests->CurrentObjectives(Q))
+				{
+					if (O.Key && O.Value < O.Key->Need)
+					{
+						Step = ULyudQuests::ObjectiveText(Q, *O.Key, O.Value);
+						break;
+					}
+				}
+			}
+			TSharedRef<SWidget> Entry = Label;
+			if (!Step.IsEmpty())
+			{
+				TSharedRef<SVerticalBox> TwoLines = SNew(SVerticalBox);
+				TwoLines->AddSlot().AutoHeight()[Label];
+				TwoLines->AddSlot().AutoHeight().Padding(2, 0, 0, 2)[Words(Step, 24.f, LyudDiary::Pencil, false, true)];
+				Entry = TwoLines;
+			}
 			List->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
 			[
 				SNew(SHorizontalBox)
@@ -786,13 +821,13 @@ TSharedRef<SWidget> SLyudDiarySpread::QuestsLeft()
 						SNew(SLyudInkMark).Kind(LyudDiary::EMark::Arrow).Color(LyudDiary::Red).Seed(SeedOf(Q, 6)).Thickness(2.4f).Show(bShown)
 					]
 				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 12, 0)[Box2]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(Step.IsEmpty() ? VAlign_Center : VAlign_Top).Padding(0, Step.IsEmpty() ? 0 : 8, 12, 0)[Box2]
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 				[
 					SNew(SLyudInkButton).HoverMark(LyudDiary::EMark::Underline).SelectedMark(LyudDiary::EMark::Highlight).Selected(Q == Selected).Seed(SeedOf(Q, 8))
 					.OnClicked_Lambda([this, Q]() { State->SelectedQuest = Q; Changed(); })
 					[
-						bDone ? Marked(Label, LyudDiary::EMark::Strike, LyudDiary::InkSoft, SeedOf(Q, 9), 1.8f) : Label
+						bDone ? Marked(Label, LyudDiary::EMark::Strike, LyudDiary::InkSoft, SeedOf(Q, 9), 1.8f) : Entry
 					]
 				]
 			];

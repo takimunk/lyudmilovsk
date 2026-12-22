@@ -41,6 +41,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LyudSave.h"
 #include "Misc/PackageName.h"
+#include "Misc/ScopeExit.h"
 #include "Misc/Paths.h"
 #include "UObject/UObjectIterator.h"
 #include "NpcDialogue.h"
@@ -114,6 +115,10 @@ static TAutoConsoleVariable<int32> CVarPeopleSpawnsPerFrame(TEXT("lyud.People.Sp
 	TEXT("New townsfolk bodies made at most per frame beyond 30 m of the camera (nearer ones are made at once; the rest wait a frame or two, unseen)."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarPeopleParkedMinutes(TEXT("lyud.People.ParkedMinutes"), 3.f,
 	TEXT("A hidden townsfolk body unused for this many minutes is destroyed, unless it is one of the last two of its look."), ECVF_Default);
+// a long lens from afar (the trailer's drone shots over the promenade): a body past 50 m placed every third frame steps
+// visibly at 20 Hz through a telephoto; for captures, every drawn body is placed every frame
+static TAutoConsoleVariable<int32> CVarPeopleDriveAll(TEXT("lyud.People.DriveEveryFrame"), 0,
+	TEXT("1: every drawn person is placed every frame, however far (captures with a long lens). 0: past 50 m or out of sight every third frame."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarPeopleTownDraw(TEXT("lyud.People.TownDrawDistance"), 110.f,
 	TEXT("Townsfolk are drawn within this many metres of the camera (the story's people: lyud.People.DrawDistance; graphics levels: View distance)."), ECVF_Scalability);
 // graphics levels (Config/DefaultScalability.ini, Shadows): a skinned body moves every frame, so in the virtual shadow
@@ -130,6 +135,12 @@ static float LyudPeopleShadowCm()
 }
 static TAutoConsoleVariable<int32> CVarPeopleAnyMap(TEXT("lyud.People.AnyMap"), 0,
 	TEXT("1: run the people's life in any game map (the town's data), not only Lvl_Scene01."));
+// the bodies drawn on their feet out of doors keep out of one another (Present, SepPush): a crowd's people a body's width
+// apart, a walker stepping round whoever stands or walks in the way. Only where they are drawn, not in the life.
+static TAutoConsoleVariable<int32> CVarPeopleSeparate(TEXT("lyud.People.Separate"), 1,
+	TEXT("1: people drawn on their feet out of doors keep out of one another (a crowd a body's width apart, walkers step round); 0: drawn on their life's points as they are."));
+static TAutoConsoleVariable<float> CVarPeopleSeparateRadius(TEXT("lyud.People.SeparateRadius"), 29.f,
+	TEXT("A grown-up's body radius for lyud.People.Separate, cm (two stand at least twice this apart, centre to centre; a child by their size)."));
 
 namespace PeopleLifeLocal
 {
@@ -1282,6 +1293,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 	}
 	PlacedShown.Reset();
 	TownSpawnsLeft = CVarPeopleSpawnsPerFrame.GetValueOnGameThread();
+	const bool bDriveAll = CVarPeopleDriveAll.GetValueOnGameThread() != 0;
 	// manners (docs/town_manners.md): whoever is drawn by Drive below keeps or picks theirs
 	LP::FManners* Mn = Manners.Get();
 	LP::FMannerNow MNow;
@@ -1307,6 +1319,18 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 		MNow.SkyShow = SkyShow;
 	}
 	PresentFrame++;
+	// last frame's drawn bodies, for keeping this frame's out of one another (SepPush)
+	const bool bSeparate = CVarPeopleSeparate.GetValueOnGameThread() != 0;
+	const float SepRadius = FMath::Clamp(CVarPeopleSeparateRadius.GetValueOnGameThread(), 5.f, 60.f);
+	if (bSeparate)
+	{
+		SepBuild();
+	}
+	else if (SepNow.Num() > 0 || SepPrev.Num() > 0)
+	{
+		SepNow.Reset();
+		SepPrev.Reset();
+	}
 	bool bOwnerHere = false;
 	if (KiteFlyActs.Num() != (int32)S.Activities.size())
 	{
@@ -1495,7 +1519,57 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			ShownPose = P.Pose == LP::EPose::Read ? LP::EPose::Look : LP::EPose::Stand;
 			Transit = 0;
 		}
-		FVector At = Loc;
+		// out of one another (lyud.People.Separate): on their feet out of doors, not on a ride's seat or with a bike in hand,
+		// not sitting down or getting up. The offset springs out of whoever it overlaps (last frame's bodies) and eases back
+		// to the life's point when nobody presses; a body that appears is put out of the others at once.
+		FVector2f SepOff = FVector2f::ZeroVector;
+		if (bSeparate)
+		{
+			if (SepOffset.Num() <= P.Id)
+			{
+				SepOffset.SetNumZeroed(P.Id + 1);
+			}
+			FVector2f& Off = SepOffset[P.Id];
+			const bool bSepFeet = Transit == 0 && !P.bIndoors && P.OffGrid < 0 && !(Sl && Sl->Seat >= 0 && bAtSlot)
+				&& !(BikeSys && P.Bike >= 0 && (P.BikeMode > 0 || P.BikeAct != LP::EBikeAct::None))
+				&& (ShownPose == LP::EPose::Stand || ShownPose == LP::EPose::Look || ShownPose == LP::EPose::Talk || ShownPose == LP::EPose::Walk);
+			if (!bSepFeet)
+			{
+				Off = FVector2f::ZeroVector;
+			}
+			else
+			{
+				// (on the way somewhere, or wandering about where they are: the fair's lane, a browse)
+				const bool bMoving = ShownPose == LP::EPose::Walk && P.Speed > 0.2f;
+				const float Radius = SepRadius * (P.bChild ? 0.72f : 1.f);
+				const FVector Fwd3 = FRotator(0.f, P.Yaw, 0.f).Vector();
+				const FVector2f Fwd((float)Fwd3.X, (float)Fwd3.Y);
+				const FVector2f Base((float)Loc.X, (float)Loc.Y);
+				const bool bFresh = bWasHidden || bNewBody;
+				if (bFresh)
+				{
+					Off = FVector2f::ZeroVector;
+				}
+				Off += SepPush(P.Id, Base + Off, Radius, Fwd, bMoving) * (bFresh ? 1.f : FMath::Min(1.f, 10.f * DeltaTime));
+				// back to their own point when nobody presses: a walker soon (the way is clear again), somebody standing slowly
+				Off *= 1.f - FMath::Min(1.f, (bMoving ? 1.2f : 0.3f) * DeltaTime);
+				const float MaxOff = bMoving ? 90.f : 70.f;
+				const float Off2 = Off.SizeSquared();
+				if (Off2 > MaxOff * MaxOff)
+				{
+					Off *= MaxOff / FMath::Sqrt(Off2);
+				}
+				SepOff = Off;
+				FSepBody& Now = SepNow.AddDefaulted_GetRef();
+				Now.At = Base + Off;
+				Now.Fwd = Fwd;
+				Now.Radius = Radius;
+				Now.Id = P.Id;
+				Now.bMoving = bMoving;
+			}
+		}
+		const FVector Spot = Loc + FVector(SepOff.X, SepOff.Y, 0.f);
+		FVector At = Spot;
 		if (P.Pose == LP::EPose::Walrus)
 		{
 			// in the ice hole: the water's surface now (the sea's level with the tide; the slot stands on the sea's datum),
@@ -1535,7 +1609,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			// street of walkers traced every frame each was most of this loop's cost.
 			// (out of sight nearer, as further off: it is driven every third frame then, and nobody sees the kerb)
 			const float Moved = Dist < 2500.f && (bNearSeen || bWasHidden || bNewBody) ? 0.5f : 15.f;
-			if (!G.At.Equals(Loc, Moved) || G.Age > (bOnSeat ? 3.f : 0.25f))
+			if (!G.At.Equals(Spot, Moved) || G.Age > (bOnSeat ? 3.f : 0.25f))
 			{
 				FHitResult Hit;
 				FCollisionQueryParams Q(SCENE_QUERY_STAT(PeopleGround), false);
@@ -1544,7 +1618,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				{
 					const FVector Ahead = FRotator(0.f, P.Yaw, 0.f).Vector() * 75.f;
 					G.bHit = false;
-					for (const FVector& From : { Loc + Ahead, Loc - Ahead })
+					for (const FVector& From : { Spot + Ahead, Spot - Ahead })
 					{
 						if (World->LineTraceSingleByChannel(Hit, From + FVector(0, 0, 120), From - FVector(0, 0, 250), ECC_Visibility, Q)
 							&& (!G.bHit || Hit.ImpactPoint.Z < G.Z))
@@ -1556,10 +1630,10 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				}
 				else
 				{
-					G.bHit = World->LineTraceSingleByChannel(Hit, Loc + FVector(0, 0, 120), Loc - FVector(0, 0, 250), ECC_Visibility, Q);
+					G.bHit = World->LineTraceSingleByChannel(Hit, Spot + FVector(0, 0, 120), Spot - FVector(0, 0, 250), ECC_Visibility, Q);
 					G.Z = G.bHit ? (float)Hit.ImpactPoint.Z : 0.f;
 				}
-				G.At = Loc;
+				G.At = Spot;
 				G.Age = 0.f;
 			}
 			if (G.bHit)
@@ -1673,7 +1747,8 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 					}
 					if (bTarget)
 					{
-						Body->LookAtPoint(Target, St.LookUntil - MNow.Clock);
+						// (a goodbye or an answer to someone behind may reach over the shoulder; LookAt >= 0 is a person)
+						Body->LookAtPoint(Target, St.LookUntil - MNow.Clock, St.LookAt >= 0);
 						if (St.bTurn)
 						{
 							Yaw = (float)(Target - At).Rotation().Yaw;
@@ -1701,7 +1776,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			}
 			float& Owed = DriveOwed[P.Id];
 			Owed = bWasHidden || bNewBody ? DeltaTime : Owed + DeltaTime;
-			if (bWasHidden || bNewBody || bNearSeen || (PresentFrame + (uint32)P.Id) % 3u == 0u || Owed > 0.25f)
+			if (bWasHidden || bNewBody || bNearSeen || bDriveAll || (PresentFrame + (uint32)P.Id) % 3u == 0u || Owed > 0.25f)
 			{
 				// two talking (each the other's Partner, standing or seated): they take turns to speak, the same turns seen
 				// from both sides - the pair's own slow, uneven rhythm (two waves of its own period and phase, ~4-8 s a turn)
@@ -1787,6 +1862,106 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			}
 		}
 	}
+}
+
+// --- separation of the drawn bodies (lyud.People.Separate) ----------------------------------------------------------------
+
+namespace PeopleSep
+{
+	static constexpr int32 Buckets = 1024;      // (a power of two)
+	static constexpr float Cell = 100.f;        // cm: a body's diameter and a half; the nine cells round one hold whoever touches it
+	static FORCEINLINE int32 Bucket(int32 Cx, int32 Cy)
+	{
+		return (int32)(((uint32)Cx * 73856093u ^ (uint32)Cy * 19349663u) & (uint32)(Buckets - 1));
+	}
+	static FORCEINLINE int32 CellOf(float V)
+	{
+		return FMath::FloorToInt32(V / Cell);
+	}
+}
+
+void UPeopleLifeSubsystem::SepBuild()
+{
+	// last frame's drawn bodies into the hash (SepHead: the first of each bucket, SepNext: the next in it); no memory is
+	// taken after the first frames (SetNum keeps what the arrays have)
+	Swap(SepPrev, SepNow);
+	SepNow.Reset();
+	SepHead.SetNumUninitialized(PeopleSep::Buckets);
+	FMemory::Memset(SepHead.GetData(), 0xFF, PeopleSep::Buckets * sizeof(int32));
+	SepNext.SetNumUninitialized(SepPrev.Num());
+	for (int32 I = 0; I < SepPrev.Num(); I++)
+	{
+		const int32 B = PeopleSep::Bucket(PeopleSep::CellOf(SepPrev[I].At.X), PeopleSep::CellOf(SepPrev[I].At.Y));
+		SepNext[I] = SepHead[B];
+		SepHead[B] = I;
+	}
+}
+
+FVector2f UPeopleLifeSubsystem::SepPush(int32 Id, const FVector2f& At, float Radius, const FVector2f& Fwd, bool bMoving) const
+{
+	// out of everybody it overlaps (last frame's places of the others): each of two standing takes half the way out, a walker
+	// most of it from somebody standing (who gives a little); two exactly on one point part along a way of their pair's own
+	FVector2f Push = FVector2f::ZeroVector;
+	if (SepPrev.Num() == 0 || SepHead.Num() != PeopleSep::Buckets)
+	{
+		return Push;
+	}
+	// a walker looks ahead too: whoever is in its way a step or so on (where it will be in ~0.6 s) is passed on the right,
+	// stepped round, not walked into and pushed back from
+	const FVector2f Ahead = At + Fwd * 70.f;
+	const int32 Cx0 = PeopleSep::CellOf(FMath::Min(At.X, bMoving ? Ahead.X : At.X)) - 1, Cx1 = PeopleSep::CellOf(FMath::Max(At.X, bMoving ? Ahead.X : At.X)) + 1;
+	const int32 Cy0 = PeopleSep::CellOf(FMath::Min(At.Y, bMoving ? Ahead.Y : At.Y)) - 1, Cy1 = PeopleSep::CellOf(FMath::Max(At.Y, bMoving ? Ahead.Y : At.Y)) + 1;
+	for (int32 Cx = Cx0; Cx <= Cx1; Cx++)
+	{
+		for (int32 Cy = Cy0; Cy <= Cy1; Cy++)
+		{
+			for (int32 I = SepHead[PeopleSep::Bucket(Cx, Cy)]; I >= 0; I = SepNext[I])
+			{
+				const FSepBody& O = SepPrev[I];
+				// (a bucket holds other cells' bodies too: each is met once, from its own cell)
+				if (O.Id == Id || PeopleSep::CellOf(O.At.X) != Cx || PeopleSep::CellOf(O.At.Y) != Cy)
+				{
+					continue;
+				}
+				const float R = Radius + O.Radius;
+				const FVector2f D = At - O.At;
+				const float Dist2 = D.SizeSquared();
+				if (Dist2 < R * R)
+				{
+					const float Dist = FMath::Sqrt(Dist2);
+					FVector2f Dir;
+					if (Dist > 1.f)
+					{
+						Dir = D / Dist;
+					}
+					else
+					{
+						// on one point: a way of the pair's own, opposite for the two
+						const uint32 Lo = (uint32)FMath::Min(Id, O.Id), Hi = (uint32)FMath::Max(Id, O.Id);
+						const float A = (float)((Lo * 2654435761u ^ Hi * 40503u) % 6283u) * 0.001f;
+						Dir = FVector2f(FMath::Cos(A), FMath::Sin(A)) * (Id == (int32)Lo ? 1.f : -1.f);
+					}
+					const float Share = bMoving == O.bMoving ? 0.5f : (bMoving ? 0.85f : 0.15f);
+					Push += Dir * ((R - Dist) * Share);
+				}
+				if (bMoving)
+				{
+					const FVector2f E = O.At - Ahead;
+					const float Ahead2 = E.SizeSquared();
+					// (only whoever is in front, not somebody already passed or walking the same way ahead of them faster)
+					if (Ahead2 < R * R && FVector2f::DotProduct(O.At - At, Fwd) > 0.f && !(O.bMoving && FVector2f::DotProduct(O.Fwd, Fwd) > 0.7f))
+					{
+						const FVector2f Side(-Fwd.Y, Fwd.X);       // to the right of the way they go (UE: X forward, Y right)
+						const float Cross = FVector2f::DotProduct(O.At - At, Side);
+						// the other on their right: round them on the left; ahead or on their left: on the right
+						const float Way = Cross > 8.f ? -1.f : 1.f;
+						Push += Side * (Way * (R - FMath::Sqrt(Ahead2)) * 0.6f);
+					}
+				}
+			}
+		}
+	}
+	return Push;
 }
 
 void UPeopleLifeSubsystem::DispatchEvents()
@@ -2761,6 +2936,50 @@ TMap<FString, FString> UPeopleLifeSubsystem::Flats() const
 	return Out;
 }
 
+FString UPeopleLifeSubsystem::OverlapReport(float MinCm) const
+{
+	if (!Sim)
+	{
+		return TEXT("not running");
+	}
+	const LP::FWorld& S = *Sim;
+	TArray<TPair<FVector, int32>> On;
+	for (int32 Id = 0; Id < Bodies.Num() && Id < (int32)S.People.size(); Id++)
+	{
+		const ANpcBody* B = Bodies[Id].Get();
+		const LP::FPerson& P = S.People[(size_t)Id];
+		if (B && !B->IsHidden() && !P.bIndoors && (P.Pose == LP::EPose::Stand || P.Pose == LP::EPose::Look || P.Pose == LP::EPose::Talk
+			|| P.Pose == LP::EPose::Walk) && P.State != LP::EState::Settling && P.State != LP::EState::Leaving)
+		{
+			On.Emplace(B->GetActorLocation(), Id);
+		}
+	}
+	int32 Close = 0;
+	float Nearest = FLT_MAX;
+	int32 NearA = -1, NearB = -1;
+	for (int32 I = 0; I < On.Num(); I++)
+	{
+		for (int32 J = I + 1; J < On.Num(); J++)
+		{
+			if (FMath::Abs(On[I].Key.Z - On[J].Key.Z) > 120.0)
+			{
+				continue;
+			}
+			const float D = (float)FVector::Dist2D(On[I].Key, On[J].Key);
+			Close += D < MinCm ? 1 : 0;
+			if (D < Nearest)
+			{
+				Nearest = D;
+				NearA = On[I].Value;
+				NearB = On[J].Value;
+			}
+		}
+	}
+	return FString::Printf(TEXT("separate %d: %d drawn on their feet out of doors, %d pairs nearer than %.0f cm; nearest %.0f cm (%hs and %hs)"),
+		CVarPeopleSeparate.GetValueOnGameThread(), On.Num(), Close, MinCm, Nearest == FLT_MAX ? -1.f : Nearest,
+		NearA >= 0 ? S.People[(size_t)NearA].Key.c_str() : "-", NearB >= 0 ? S.People[(size_t)NearB].Key.c_str() : "-");
+}
+
 FString UPeopleLifeSubsystem::Report() const
 {
 	return Sim ? FString(UTF8_TO_TCHAR(Sim->Report().c_str())) : FString(TEXT("the people's life is not running"));
@@ -3475,6 +3694,8 @@ void ANpcBody::SetActorHiddenInGame(bool bNewHidden)
 	// far off doesn't cast for the quarter second till ShadeBodies and one shown near casts at once (no hysteresis here)
 	if (!bNewHidden && IsHidden() && Mesh)
 	{
+		// (its pose is worked out afresh at the next Drive: hidden, it worked out none)
+		bPoseStale = true;
 		bool bNear = true;
 		const float Near = LyudPeopleShadowCm();
 		const UWorld* World = GetWorld();
@@ -3540,13 +3761,13 @@ void ANpcBody::SetManner(uint8 InManner, uint8 InProp, float Since, float Left, 
 	}
 }
 
-void ANpcBody::LookAtPoint(const FVector& Where, float Seconds)
+void ANpcBody::LookAtPoint(const FVector& Where, float Seconds, bool bOverShoulder)
 {
 	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 	{
 		Anim->SetLookCandidate(Where, true);
 		Anim->HoldLookCandidate(Seconds);
-		Anim->Attend(Seconds);
+		Anim->Attend(Seconds, bOverShoulder);
 		bLookGiven = true;
 		LookGivenUntil = Clock + Seconds;
 	}
@@ -4402,6 +4623,37 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	{
 		UseCrowdUpdateRate();
 	}
+	// Never posed yet (a body just made, one handed on to somebody new: ForgetPose) or shown again after a while hidden (back
+	// from the pool, out of a building, off a train: SetActorHiddenInGame): the pose is worked out now, once this Drive has
+	// started its clip, not left to the mesh's next tick. Hidden it worked out none (OnlyTickPoseWhenRendered), so for the
+	// frame or two till it was drawn again it stood where it was put in its bind pose (a new body: arms out in a T, on top
+	// of whoever stands by) or in its last wearer's last pose (seated on the pavement, mid-stride in a queue). Once per
+	// appearance, as the animals' and the birds' new bodies are (AnimalLife, BirdLife): no cost on the frames between. At
+	// most 12 a frame (a load, a jump across the town shows a whole street at once): the rest are posed at their next Drive.
+	const bool bPoseNow = bPoseStale || !bPlaced;
+	bPoseStale = false;
+	ON_SCOPE_EXIT
+	{
+		if (bPoseNow && Mesh && Mesh->GetSkeletalMeshAsset() && !IsHidden())
+		{
+			static uint64 PoseNowFrame = 0;
+			static int32 PoseNowCount = 0;
+			if (PoseNowFrame != GFrameCounter)
+			{
+				PoseNowFrame = GFrameCounter;
+				PoseNowCount = 0;
+			}
+			if (PoseNowCount++ < 12)
+			{
+				Mesh->TickAnimation(0.f, false);
+				Mesh->RefreshBoneTransforms();
+			}
+			else
+			{
+				bPoseStale = true;
+			}
+		}
+	};
 	const bool bSmooth = LyudMotion::Smooth();
 	// a tilting seat's turn is this Drive's only (TiltNextDrive)
 	const bool bTilted = bCarryTilt;
@@ -4983,6 +5235,16 @@ static FAutoConsoleCommandWithWorldAndArgs GPeopleReport(TEXT("lyud.People.Repor
 		}
 	}));
 
+static FAutoConsoleCommandWithWorldAndArgs GPeopleOverlaps(TEXT("lyud.People.Overlaps"),
+	TEXT("lyud.People.Overlaps [cm]: how many of the people drawn on their feet out of doors stand nearer than cm (45) to another (A/B of lyud.People.Separate)."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (const UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(World))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("People: %s"), *People->OverlapReport(Args.Num() > 0 ? FCString::Atof(*Args[0]) : 45.f));
+		}
+	}));
+
 static FAutoConsoleCommandWithWorldAndArgs GPeopleManner(TEXT("lyud.People.Manner"),
 	TEXT("lyud.People.Manner <manner|next|auto>: everybody drawn does this one (fold_arms, phone_call, smoke, umbrella, ...; docs/town_manners.md)."),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
@@ -5042,6 +5304,28 @@ static FAutoConsoleCommandWithWorldAndArgs GPeopleOrder(TEXT("lyud.People.Order"
 			const bool bOk = People->Order(People->FindPerson(Args[0]), Args[1], Args.Num() > 2 ? Args[2] : FString());
 			UE_LOG(LogTemp, Warning, TEXT("People: order %s %s: %s"), *Args[0], *Args[1], bOk ? TEXT("going") : TEXT("can't"));
 		}
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GPeopleLookTest(TEXT("lyud.People.LookTest"),
+	TEXT("lyud.People.LookTest <key> <yaw deg> [seconds 8] [over shoulder 0|1]: the drawn body looks at a head-high point 2 m away, ")
+	TEXT("turned by yaw from its facing (+ = its left); tests of how far the neck, chest and back go (people_lineup.py LINEUP_LOOK)."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(World);
+		ANpcBody* Body = People && Args.Num() >= 2 ? Cast<ANpcBody>(People->GetShownBody(People->FindPerson(Args[0]))) : nullptr;
+		if (!Body)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("People: look test %s: not drawn"), Args.Num() ? *Args[0] : TEXT("?"));
+			return;
+		}
+		const float Yaw = FCString::Atof(*Args[1]);
+		const float Seconds = Args.Num() > 2 ? FCString::Atof(*Args[2]) : 8.f;
+		const bool bOver = Args.Num() > 3 ? FCString::Atoi(*Args[3]) != 0 : true;
+		// the mesh faces +Y in its own space, its left is +X: turn the facing by yaw about up (positive yaw = to its left)
+		const FVector Fwd = Body->GetActorForwardVector().RotateAngleAxis(-Yaw, FVector::UpVector);
+		const FVector Where = Body->GetActorLocation() + Fwd * 200.f + FVector(0.f, 0.f, 70.f);
+		Body->LookAtPoint(Where, Seconds, bOver);
+		UE_LOG(LogTemp, Warning, TEXT("People: look test %s yaw %.0f for %.0f s%s"), *Args[0], Yaw, Seconds, bOver ? TEXT(" over shoulder") : TEXT(""));
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GPeopleCondition(TEXT("lyud.People.Condition"),

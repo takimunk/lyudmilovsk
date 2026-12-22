@@ -1288,7 +1288,8 @@ namespace LyudPeople
 	{
 		// by them, free for an hour or more, at nothing that can't be left (a duty, a date, an errand, a gathering's chat)
 		if (Q.Id == P.Id || (Q.State != EState::Doing && Q.State != EState::Idle) || Q.WalkWith >= 0 || Q.CompanyCall >= 0 || Q.WalkMate[0] >= 0
-			|| Q.WalkMate[1] >= 0 || Q.Huddle >= 0 || Q.Island != P.Island || (Q.Pos - P.Pos).Len2D() > 25.f || (Q.Today & TodayCold))
+			|| Q.WalkMate[1] >= 0 || Q.Huddle >= 0 || Q.Island != P.Island || (Q.Pos - P.Pos).Len2D() > 25.f || (Q.Today & TodayCold)
+			|| Q.Why == "ordered")      // (sent to it by the game, a test, the console: kept till its time is up, as Interrupt keeps it)
 		{
 			return false;
 		}
@@ -1427,6 +1428,7 @@ namespace LyudPeople
 					P.Path.clear();
 					WayToSlot(P.Pos, Slots[(size_t)P.Slot], P.Path);
 				}
+				EndAtStand(P, P.Slot, P.Path);
 			}
 		}
 		// (stood at the leader's spot without holding it: theirs now if it has room, else the free one next to it, or they go)
@@ -1544,6 +1546,7 @@ namespace LyudPeople
 					P.Path.clear();
 					WayToSlot(P.Pos, Slots[(size_t)P.Slot], P.Path);
 				}
+				EndAtStand(P, P.Slot, P.Path);
 			}
 			P.bTether = false;
 			if (P.State == EState::Doing)
@@ -1727,14 +1730,81 @@ namespace LyudPeople
 				}
 			}
 			bSeat = Seat >= 0 && HuddleSitAct >= 0 && Start(J, HuddleSitAct, Seat, Minutes, false, "sat down with theirs");
-			// else stood before them
-			To = A.Pos + F * 1.15f + R * (N == 0 ? 0.f : (N == 1 ? 0.75f : -0.75f));
 		}
-		else
+		if (!bSeat)
 		{
-			// a ring: the first across from them, the next at the sides
-			const V3 C = A.Pos + F * 0.6f;
-			To = N == 0 ? C + F * 0.6f : C + R * (N == 1 ? 0.6f : -0.6f);
+			// a ring 1.2 m across (stood before them if they sit): the first across from them, the next at the sides. The
+			// place in it is the first nobody stands on: not one of the ring's (one gone left a gap: the next comes into
+			// it, not onto whoever stands at the side), nor somebody standing by (docs/people_spacing.md)
+			// (and a wider ring after it, 1.5 m across, for when the near one is crowded)
+			V3 Ring[8];
+			if (IsSeated(A.Pose))
+			{
+				Ring[0] = A.Pos + F * 1.15f;
+				Ring[1] = Ring[0] + R * 0.75f;
+				Ring[2] = Ring[0] - R * 0.75f;
+				Ring[3] = A.Pos + F * 1.45f;
+				Ring[4] = Ring[3] + R * 0.85f;
+				Ring[5] = Ring[3] - R * 0.85f;
+				Ring[6] = A.Pos + F * 0.6f + R * 1.3f;
+				Ring[7] = A.Pos + F * 0.6f - R * 1.3f;
+			}
+			else
+			{
+				const V3 C = A.Pos + F * 0.6f;
+				Ring[0] = C + F * 0.6f;
+				Ring[1] = C + R * 0.6f;
+				Ring[2] = C - R * 0.6f;
+				const V3 C2 = A.Pos + F * 0.75f;
+				Ring[3] = C2 + F * 0.75f;
+				Ring[4] = C2 + R * 0.75f;
+				Ring[5] = C2 - R * 0.75f;
+				// (or at their side, turned to them)
+				Ring[6] = A.Pos + R * 0.9f;
+				Ring[7] = A.Pos - R * 0.9f;
+			}
+			// (the cost of a place: one of the ring on it, somebody standing there or on their way to stand there, a spot of
+			// the place's that somebody may come to)
+			int Pick = -1, PickCost = 1 << 30;
+			const FPlace& Here = Places[(size_t)Slots[(size_t)A.Slot].Place];
+			for (int K = 0; K < 8; K++)
+			{
+				int Cost = K < 3 ? 0 : 2;
+				for (const FPerson& Q : People)
+				{
+					if (Q.Id == J.Id || Q.Id == A.Id || Q.Pose == EPose::Hidden || Q.State == EState::Away || Q.State == EState::Riding)
+					{
+						continue;
+					}
+					// (on the way: where they will stand)
+					const V3 At = Q.State == EState::Going && !Q.Path.empty() ? Q.Path.back().P : Q.Pos;
+					if (std::fabs(At.X - Ring[K].X) < 0.5f && std::fabs(At.Y - Ring[K].Y) < 0.5f && (At - Ring[K]).Len2D() < 0.5f)
+					{
+						Cost += Q.Huddle == A.Id ? 1000 : 10;
+					}
+				}
+				for (const int SI : Here.Slots)
+				{
+					// (a spot somebody may come to: theirs to stand on, 10)
+					const FSlot& Sl = Slots[(size_t)SI];
+					const int Held = 10;
+					Cost += (Sl.Pos - Ring[K]).Len2D() < 0.55f ? Held : 0;
+					for (const V3& St : Sl.Stands)
+					{
+						Cost += (St - Ring[K]).Len2D() < 0.55f ? Held : 0;
+					}
+				}
+				if (Cost < PickCost)
+				{
+					PickCost = Cost;
+					Pick = K;
+				}
+			}
+			if (Pick < 0 || PickCost >= 10)
+			{
+				return false;       // (no room for one more here)
+			}
+			To = Ring[Pick];
 		}
 		if (!bSeat)
 		{
@@ -1852,7 +1922,8 @@ namespace LyudPeople
 			else if (P.State == EState::Going && P.Pose == EPose::Walk && P.Bike < 0 && P.BikeAct == EBikeAct::None && !P.bHurry && !P.bTrain
 				&& P.MeetFor <= 0.f && P.DoorFor <= 0.f && P.HoldFor <= 0.f && P.WatchFor <= 0.f && Time >= P.SocialAgainAt && P.WalkMate[0] < 0
 				&& P.WalkMate[1] < 0 && P.PathI < (int)P.Path.size() && P.Path[(size_t)P.PathI].Kind == 0 && PursuitIdle(*this, P)
-				&& !AppointmentNear(P, 0.6f) && FreeHoursLeft(P) > 0.75f && Comers.size() < 400 && !WithTheirs(*this, P))
+				&& !AppointmentNear(P, 0.6f) && FreeHoursLeft(P) > 0.75f && Comers.size() < 400 && !WithTheirs(*this, P)
+				&& !P.bOnBreak)     // (on their way to a bite in a break from work: not stopped for a chat, then off for it again)
 			{
 				Comers.push_back(P.Id);
 			}

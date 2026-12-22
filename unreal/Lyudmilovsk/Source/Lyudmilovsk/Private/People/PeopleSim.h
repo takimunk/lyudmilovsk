@@ -98,6 +98,10 @@ namespace LyudPeople
 		std::string Tag;            // club seats: the station index; flats: the room kind
 		std::string Thing;          // a city thing whoever is at the slot holds (UPeopleLifeSubsystem::UpdateThingHolds): a sanatorium guest's chair
 		std::vector<V3> Spots;      // a double bed: where each sleeper lies
+		/** A spot to stand for more than one (the promenade's, the fair's, a lookout's: "capacity" > 1, no seat): where the
+		 *  second, third, ... of them stands, each their own for as long as they hold it (FPerson::StandI, Reserve); laid
+		 *  out by FWorld::LayStands (docs/people_spacing.md). Empty: everybody on Pos. */
+		std::vector<V3> Stands;
 		std::vector<V3> Inside;     // the way from the place's door (Portal) to Approach; empty outdoors
 		/** A slot off the walk grid (on the rink's ice, in the ice hole's water): the way onto it from a point people walk
 		 *  to (front: the kerb, the deck) to the slot (back), walked as a line in 3D; out the same way back (LoadSpots). */
@@ -382,6 +386,11 @@ namespace LyudPeople
 		std::string HomeId;         // townsfolk.json: their flat (a place id) given by the generator
 		bool bExternal = false;     // drawn by somebody else's actor now (the restaurant's waiter on shift)
 		int Reserved = -1;          // the slot they hold (one at a time: Reserve)
+		int16_t StandI = -1;        // their own spot at it (FSlot::Stands): 0 its Pos, K Stands[K - 1]; -1 none (Reserve)
+		// keeping out of others' way on foot (FWorld::Separate, docs/people_spacing.md): a step aside (m/s, + to the right
+		// of the way they go) and how much of their pace they keep (somebody slow just in front), till the next look
+		float SepSide = 0.f;
+		float SepPace = 1.f;
 		double DutyBlockedUntil = -1e18;    // a duty with nowhere to be done: not called to it again till then
 		std::vector<FDuty> Duties;
 		std::string ClubSeat;       // their usual station in the club ("4"); "" none
@@ -1026,6 +1035,7 @@ namespace LyudPeople
 		void StreetMeets();
 		float MeetTimer = 0.f;
 		int Meets = 0, Nods = 0, Holds = 0;    // counts for the tests
+		int TwinSeats = 0;                     // seats closed as another's twin (MergeTwinSeats)
 		/** At a door: somebody bound for the same door a few steps behind has it held for them. */
 		void HoldDoor(FPerson& P);
 		/** Developer mode and the tests: gives somebody a day (bits of ETodayBit) till the next roll. */
@@ -1282,7 +1292,23 @@ namespace LyudPeople
 		bool BrowseArrive(FPerson& P);
 		/** When they next think of moving on (never, once they have moved their few times). */
 		void BrowseWait(FPerson& P);
+		/** Two seats of one place on the one spot (a booth's bench given as two seats a hand apart, an armchair on a bed's
+		 *  point): one seat. The later one is closed (capacity 0), a pair of the same kind sits at their middle (Index). */
+		void MergeTwinSeats();
 		V3 SpotOf(const FPerson& P, int Slot) const;
+		/** Where they stand at a slot they hold: their own spot of it (FSlot::Stands), else its approach. */
+		V3 StandAt(const FPerson& P, int Slot) const;
+		/** A way to a slot they hold that ends at its approach: ends at their own spot of it instead (StandAt). */
+		void EndAtStand(const FPerson& P, int Slot, std::vector<FPerson::FWay>& Path) const;
+		/** Lays out FSlot::Stands for every standing slot of more than one (Index; docs/people_spacing.md). */
+		void LayStands();
+		/** Walkers out of doors keep out of each other's way and of whoever stands (FPerson::SepSide, SepPace). */
+		void Separate();
+		/** This step's part of their step aside (Separate), out of doors on the ground only. */
+		void StepAside(FPerson& P, float Dt);
+		int SepTick = 0;
+		std::vector<int> SepHead, SepNext;      // a bucket grid of who is drawn out of doors, kept between looks (no allocation)
+		std::vector<int> SepLook;               // the walkers who look this step (Separate; kept: no allocation)
 		float YawAt(const FPerson& P, int Slot, EPose Pose) const;
 		void Unreserve(FPerson& P);
 		void TalkPairs();

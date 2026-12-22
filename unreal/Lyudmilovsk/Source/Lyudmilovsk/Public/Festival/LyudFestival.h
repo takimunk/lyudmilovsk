@@ -208,8 +208,14 @@ private:
 	void StartMusic(FName Key, const FLyudVenue& V);
 	/** A sound of a phase (drums, bells, the crowd) from /Game/Audio/Festival, looping by being started again. */
 	void StartSound(FName Key, const TCHAR* Asset, const FVector& At, float Volume, float Size);
-	/** Those sounds by asset name, looked for once (null: not imported). */
+	/** Those sounds by asset name, looked for once (null: not imported); emptied when the festivals' shows are over. */
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<USoundBase>> LoopSounds;
+	/** The shows' sounds, tunes and materials are asked from ULyudPrefetch only while a festival with shows (or the weekend
+	 *  fair's Sunday fireworks) is on or less than a game day away, and let go after (UpdateShowPrefetch, once a game hour). */
+	bool bShowsPrefetched = false;
+	int64 ShowPrefetchHour = MIN_int64;
+	void UpdateShowPrefetch(const FDateTime& Now);
+	bool ShowsWithinADay(const FDateTime& Now) const;
 	/** The day's note (festival.<id>.today), once a day; Note "eve": the evening before's (festival.<id>.eve). */
 	void Announce(const FString& Day, const FString& Id, const TCHAR* Note = TEXT("today"));
 	/** The hero at the festival: prompts (light a sky lantern), what he watched and where he went (quest events). */

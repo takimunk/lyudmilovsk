@@ -180,6 +180,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "People")
 	FString Report() const;
 
+	/** The bodies drawn on their feet out of doors that stand in one another (console lyud.People.Overlaps; lyud.People.Separate's
+	 *  A/B): how many are drawn, how many pairs of them are nearer than MinCm centre to centre, the nearest pair. */
+	FString OverlapReport(float MinCm = 45.f) const;
+
 	UFUNCTION(BlueprintCallable, Category = "People")
 	FString Describe(int32 Id) const;
 
@@ -515,6 +519,16 @@ private:
 	 *  and the frame count that spreads them over the three frames. */
 	TArray<float> DriveOwed;
 	uint32 PresentFrame = 0;
+	/** Present's separation of the bodies drawn on their feet (lyud.People.Separate): nobody drawn stands in anybody, a
+	 *  walker steps round whoever is in the way. Each body keeps an offset from its life's point (cm, by person id) that is
+	 *  pushed out of the others' bodies and eases back when free; the others are last frame's drawn bodies, found through a
+	 *  small spatial hash (1 m cells). The arrays keep their memory from frame to frame. */
+	struct FSepBody { FVector2f At = FVector2f::ZeroVector; FVector2f Fwd = FVector2f::ZeroVector; float Radius = 30.f; int32 Id = -1; bool bMoving = false; };
+	TArray<FSepBody> SepPrev, SepNow;
+	TArray<int32> SepHead, SepNext;
+	TArray<FVector2f> SepOffset;
+	void SepBuild();
+	FVector2f SepPush(int32 Id, const FVector2f& At, float Radius, const FVector2f& Fwd, bool bMoving) const;
 	/** Per activity: 1 if it is flying a kite (fly_kite, _delta, _stunt, _dragon): Present turns them downwind. Built once
 	 *  (again only if the number of activities changes). */
 	TArray<uint8> KiteFlyActs;
@@ -622,7 +636,7 @@ public:
 	 *  made yet), StandMesh: what stands before them (a painter's easel). Drive does the gesture and holds the prop. */
 	void SetManner(uint8 Manner, uint8 Prop, float Since, float Left, bool bLeftHanded, class UStaticMesh* PropMesh, class UStaticMesh* StandMesh);
 	/** What they look at for the next Seconds (somebody passing, the player running by), then nothing in particular again. */
-	void LookAtPoint(const FVector& Where, float Seconds);
+	void LookAtPoint(const FVector& Where, float Seconds, bool bOverShoulder = false);
 	/** Drops a look given and not yet seen by the body's anim update. Seldom needed: a look lasts one anim update, so one not
 	 *  given again is gone by itself (give LookAtPoint every frame it should hold). The life itself never calls it: it would
 	 *  wipe other features' looks given the same frame. */
@@ -704,6 +718,8 @@ private:
 	FName Playing;
 	/** Set by ForgetPose: the next clip starts with no blend, the manner prop waits a frame for the new pose's bones. */
 	bool bPoseFresh = false;
+	/** Shown again after being hidden (SetActorHiddenInGame): the next Drive works the pose out at once (no stale frame). */
+	bool bPoseStale = false;
 	/** The hands, fingers and head as the mesh's bone indices (the prop in the hands and the snow pusher every frame). */
 	FLyudBodyBones Bones;
 	bool bOnBike = false;

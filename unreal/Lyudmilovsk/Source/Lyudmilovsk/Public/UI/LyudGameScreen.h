@@ -8,6 +8,7 @@
 #include "LyudGameScreen.generated.h"
 
 class ALyudDiaryBook;
+class ANpcTalkDirector;
 class SLyudDiaryScreen;
 class SLyudHud;
 class USpotLightComponent;
@@ -112,6 +113,10 @@ protected:
 private:
 	void OnNews(ELyudQuestNews What, FName Id);
 	void OnItemAdded(FName Id, int32 Count);
+	/** What the quest waits for now (its stage's first objective not met), for its HUD note. */
+	FText NextStepText(FName Quest) const;
+	/** A new game's first hints on the HUD, one at a time (FirstStep). */
+	void UpdateFirstSteps(APlayerController* PC, float DeltaTime);
 	void UpdateWear(float DeltaTime);
 	void UpdateHud();
 	void UpdateDiary(float DeltaTime);
@@ -148,6 +153,12 @@ private:
 	float QuietFor = 2.f;
 	/** The new game's first quest was named on the HUD (or a load made that moot). */
 	bool bAnnounced = false;
+	/** A new game's first hints: 0 none (a load), 1-6 walking, the diary's keys, all the keys (each waits, then is up), 7 done. */
+	int32 FirstStep = 0;
+	float FirstStepAt = 0.f;
+	/** The level's talk director (a hint waits while a talk is on), looked for at most every 2 s while there is none. */
+	TWeakObjectPtr<ANpcTalkDirector> TalkDirector;
+	float TalkDirectorLookAt = 0.f;
 	/** Where the player stood when the level began; "walk" is reported once he is 2.5 m from it. */
 	FVector WalkFrom = FVector::ZeroVector;
 	bool bWalkFromSet = false;

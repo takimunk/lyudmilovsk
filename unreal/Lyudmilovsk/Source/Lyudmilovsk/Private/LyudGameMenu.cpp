@@ -14,6 +14,7 @@
 #include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
+#include "NpcDialogue.h"
 #include "UI/LyudGraphics.h"
 #include "UI/LyudSettings.h"
 #include "UI/LyudUIStyle.h"
@@ -326,6 +327,14 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 			if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World); UI && UI->IsOpen())
 			{
 				return false;
+			}
+			// a talk going on: Esc is its "leave" (the talk box says so; ANpcTalkDirector reads it), the next Esc opens the menu
+			for (TActorIterator<ANpcTalkDirector> It(World); It; ++It)
+			{
+				if (It->TalkingTo())
+				{
+					return false;
+				}
 			}
 		}
 		for (TActorIterator<AAtonComputer> It(World); It; ++It)

@@ -18,6 +18,7 @@
 #include <cstring>
 #include <fstream>
 #include <map>
+#include <unordered_map>
 #include <memory>
 #include <set>
 #include <sstream>
@@ -233,7 +234,8 @@ static void Run(FWorld& W, FClock& C, float Hours, float Dt, FWatch& Watch, cons
 				if (Last != Watch.BreakAt.end() && W.Time - Last->second < 600.0 && Watch.BreakAct[P.Key] == P.Activity)
 				{
 					Watch.BreakLoops++;
-					Watch.BreakLoopWho = P.Key;
+					Watch.BreakLoopWho = P.Key + " " + W.Activities[(size_t)P.Activity].Id + " (" + P.Why + ", "
+						+ std::to_string((int)(W.Time - Last->second)) + " s after the last)";
 				}
 				Watch.BreakAt[P.Key] = W.Time;
 				Watch.BreakAct[P.Key] = P.Activity;
@@ -2152,6 +2154,7 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 #include "sailing_people.h"
 #include "room_people.h"
 #include "bench_people.h"
+#include "spacing_people.h"
 
 int main(int Argc, char** Argv)
 {
@@ -2163,6 +2166,12 @@ int main(int Argc, char** Argv)
 	if (Mode == "bench")
 	{
 		return BenchTown(Argc, Argv);
+	}
+	if (Mode == "spacing")
+	{
+		const int R = Spacing(Argc - 2, Argv + 2);
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return R || Failures ? 1 : 0;
 	}
 	if (Mode == "town")
 	{

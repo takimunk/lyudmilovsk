@@ -13,7 +13,9 @@
  * - Game thread only (the readers are BeginPlay and the dev panel); a lock guards it anyway.
  * - The entry is checked against the file's time stamp and size on every Get (one stat), so a file rewritten by the
  *   tools (tools/city_plan.py) while the editor runs is parsed again on the next Get. Dev.Reload also drops everything.
- * - Kept for the run: Continue or Load opens the map again (docs/startup.md finding 1) and the second world reuses it.
+ * - Kept while it is read: an entry nobody has asked for in a minute is let go of (the DOM is ~6x its file, ~6 MB for
+ *   city_plan.json; docs/perfhunt/heap_1222.md). The readers are BeginPlay's, so the world built again within that minute
+ *   (Continue or Load, docs/startup.md finding 1) reuses it; a later reader (the festival's street bunting) parses again.
  */
 namespace LyudJsonCache
 {

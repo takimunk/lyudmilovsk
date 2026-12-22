@@ -73,6 +73,8 @@ static TAutoConsoleVariable<int32> CVarBirdsDoorFlock(TEXT("lyud.Birds.DoorFlock
 	TEXT("Town pigeons that always feed on the terrace just out of the club's door (read when the birds start; 0: none)."));
 static TAutoConsoleVariable<int32> CVarBirdsAnyMap(TEXT("lyud.Birds.AnyMap"), 0,
 	TEXT("Start the bird life in any game map, not only Lvl_Scene01."));
+static TAutoConsoleVariable<int32> CVarBirdsBodiesPerFrame(TEXT("lyud.Birds.BodiesPerFrame"), 2,
+	TEXT("New wild bird bodies made in one frame at most (the others come in the next frames, drawn instanced meanwhile)."), ECVF_Default);
 static TAutoConsoleVariable<int32> CVarBirdsBodies(TEXT("lyud.Birds.Bodies"), 12,
 	TEXT("Most birds near the camera drawn as animated bodies (ABirdActor) at once (graphics levels: View distance)."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarBirdsIgnorePlayer(TEXT("lyud.Birds.IgnorePlayer"), 0,
@@ -2640,6 +2642,10 @@ void ABirdLifeRenderer::Draw(const LyudBirds::FWorld& World, const FVector& Came
 	// bodies
 	Near.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });
 	Keep.Reset();
+	// new bodies made this frame: a flock settling round the camera (the pigeons at the club's door) could make up to a dozen
+	// skeletal bodies in one frame; the rest wait a frame, drawn instanced meanwhile as a body still loading is
+	const int32 NewBodiesMax = FMath::Max(1, CVarBirdsBodiesPerFrame.GetValueOnGameThread());
+	int32 NewBodies = 0;
 	for (int32 K = 0; K < Near.Num() && Keep.Num() < MaxBodies; K++)
 	{
 		const int32 Id = Near[K].Value;
@@ -2653,6 +2659,14 @@ void ABirdLifeRenderer::Draw(const LyudBirds::FWorld& World, const FVector& Came
 		if (!BodyOf(Id) && !ULyudPrefetch::FolderReady(this, Species[World.Birds[Id].Species].Folder, TEXT("_Hero"), true))
 		{
 			continue;
+		}
+		if (!BodyOf(Id) && World.Birds[Id].Act != LyudBirds::EAct::Approach && World.Birds[Id].Act != LyudBirds::EAct::Eat)
+		{
+			if (NewBodies >= NewBodiesMax)
+			{
+				continue;
+			}
+			NewBodies++;
 		}
 		Keep.Add(Id);
 		AActor* Body = EnsureBody(World, Id);
