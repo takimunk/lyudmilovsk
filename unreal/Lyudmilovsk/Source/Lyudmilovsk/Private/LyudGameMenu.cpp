@@ -1,6 +1,7 @@
 #include "LyudGameMenu.h"
 
 #include "AtonComputer.h"
+#include "AtonLab.h"
 #include "Audio/LyudSoundscape.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -290,6 +291,25 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 	if (Saves && Saves->IsTravelling())
 	{
 		return false;
+	}
+	// at one of the lab's terminals (ATON OS on a desk, no chair: only «Встать» left it) Esc and Tab get up from it. The
+	// key is taken here, before the OS and the game see it, so the same press neither opens this menu nor the diary. Esc
+	// closes the OS start menu first, and in the editor it still stops PIE.
+	if (!bOpen && (Key == EKeys::Escape || Key == EKeys::Tab) && GameHasFocus() && !LyudWorld::IsFrontEnd(World))
+	{
+		for (TActorIterator<ALyudLabTerminal> It(World); It; ++It)
+		{
+			if (!It->IsActive())
+			{
+				continue;
+			}
+			if (Key == EKeys::Escape && (It->IsOSMenuOpen() || World->WorldType == EWorldType::PIE))
+			{
+				return false;
+			}
+			It->StopUsing();
+			return true;
+		}
 	}
 	// the gamepad's B steps back like Esc, but only inside the open menu (in the game B is the game's)
 	const bool bEsc = Key == EKeys::Escape || Key == EKeys::Android_Back || (bOpen && Key == EKeys::Gamepad_FaceButton_Right);
