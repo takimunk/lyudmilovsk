@@ -528,6 +528,18 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::SunGlareOn() ? TEXT("ui.settings.sun_glare_on") : TEXT("ui.settings.sun_glare_off")); })
 		])
 	];
+	// the first-use hints (a key's hint once, when it first helps) on or off
+	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+	[
+		Focusable(SNew(SButton)
+		.ButtonStyle(&LyudMenuStyle::Button())
+		.HAlign(HAlign_Center)
+		.OnClicked_Lambda([] { LyudSettings::SetHintsOn(!LyudSettings::HintsOn()); return FReply::Handled(); })
+		[
+			SNew(STextBlock).Font(LyudUI::Font(18)).ColorAndOpacity(LyudMenuStyle::Text)
+			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::HintsOn() ? TEXT("ui.settings.hints_on") : TEXT("ui.settings.hints_off")); })
+		])
+	];
 #if PLATFORM_MAC
 	// flying as a bird: AirPods' head tilt banks the bird (the tracker is a small Mac app, FHeadTracker)
 	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
