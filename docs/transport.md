@@ -362,7 +362,9 @@ ring like a real station hall with the town's interior kit (`blender/city/interi
   "away" (never met in town), each with its pool model as fallback. T at the barista: the buffet (`lobby.json` stock
   `buffet`, title `ui.shop.title_station_buffet`); E at the attendant: the route diagram; both greet once a visit
   (`line.transport.barista|attendant.*`). The old kiosk box, bench box and the grid of room lights are off in a v3 hall.
-- Console: `Transport.Hall [station]`, `lyud.Transport.HallPeople 0|1`, `lyud.Transport.HallBodiesPerFrame N` (0: all in one frame).
+- Console: `Transport.Hall [station]`, `lyud.Transport.HallPeople 0|1`, `lyud.Transport.HallBodiesPerFrame N` (0: all in one frame), `lyud.Transport.HallWalk 0|1` (the walkers round the
+  furniture and the people, or the old straight walks), `lyud.Transport.HallWalkDebug 1` (their routes drawn). The walkers:
+  `Private/Transport/HallWalk.h`, `tools/hallwalk/run.sh`, docs/audits/people-spacing/station_hall.md.
 
 ## Station life: the stations by the town's day (2026-11-21, backlog item 41)
 
