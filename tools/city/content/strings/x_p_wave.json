@@ -631,9 +631,9 @@
   "ja": "ウェーブ・タワーの下のアーケードにメモが留めてある。12号室のニーナおばさんが、貯蓄銀行で自分のシリーズ7、番号318が当たったか調べてほしいと頼んでいる。階段が彼女にはつらい。"
  },
  "quest.wave_bond.ticket.log": {
-  "ru": "В сберкассе без талона не подойдёшь к окошку.",
-  "en": "At the savings bank you can't reach the window without a ticket.",
-  "ja": "貯蓄銀行では、券がないと窓口へ行けない。"
+  "ru": "Сберкасса — в пассаже под «Волной». Без талона к окошку не подойдёшь.",
+  "en": "The savings bank is in the arcade under the Wave. You can't reach the window without a queue ticket.",
+  "ja": "貯蓄銀行は「波」の下のアーケードにある。整理券がないと窓口へ行けない。"
  },
  "quest.wave_bond.take.obj": {
   "ru": "Взять талон в сберкассе",

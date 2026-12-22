@@ -1352,8 +1352,8 @@ def apply_after(acts, strings):
             if any(e.get(f) and (not e.get("act") or not isinstance(e[f], list)) for f in ("hide", "show")):
                 err("%s: hide and show are lists of the act's line keys (an act's entry only)" % where)
                 continue
-            if not e.get("k") and not e.get("show"):
-                err("%s: an entry needs its own line (k) or lines of the act to show" % where)
+            if not e.get("k") and not e.get("show") and not e.get("hide"):
+                err("%s: an entry needs its own line (k), or lines of the act to show or hide" % where)
                 continue
             if e.get("act"):
                 a = acts.get(e["act"])

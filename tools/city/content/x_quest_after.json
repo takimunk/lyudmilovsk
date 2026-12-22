@@ -19,6 +19,44 @@
     "k": "city.after.cafe_kesha.1"
    }
   ],
+  "capsule_cassette": [
+   {
+    "act": "t5h1_news",
+    "k": "city.after.capsule_cassette.1",
+    "show": [
+     "city.t5.news.4"
+    ],
+    "hide": [
+     "city.t5.news.2",
+     "city.t5.news.3"
+    ]
+   }
+  ],
+  "capsule_qsl": [
+   {
+    "act": "cap3_qsl",
+    "hide": [
+     "city.cap3.qsl.3"
+    ]
+   },
+   {
+    "act": "cap3_radiolog",
+    "k": "city.after.capsule_qsl.2"
+   }
+  ],
+  "capsule_reel": [
+   {
+    "act": "cap_news",
+    "k": "city.after.capsule_reel.1",
+    "show": [
+     "city.cap.news.4"
+    ],
+    "hide": [
+     "city.cap.news.2",
+     "city.cap.news.3"
+    ]
+   }
+  ],
   "chess_ladder": [
    {
     "act": "look_chess_ladder",
@@ -78,6 +116,43 @@
    {
     "act": "cog_cart",
     "k": "city.after.cog_reader.1"
+   }
+  ],
+  "commune_cat": [
+   {
+    "act": "cm_board_b",
+    "k": "city.after.commune_cat.1",
+    "show": [
+     "city.cm.boardB.5"
+    ],
+    "hide": [
+     "city.cm.boardB.1",
+     "city.cm.boardB.2",
+     "city.cm.boardB.3"
+    ]
+   },
+   {
+    "act": "cm_lost_b",
+    "show": [
+     "city.cm.lostB.3"
+    ],
+    "hide": [
+     "city.cm.lostB.1"
+    ]
+   }
+  ],
+  "commune_cloud": [
+   {
+    "act": "cm_board_a",
+    "k": "city.after.commune_cloud.1",
+    "show": [
+     "city.cm.boardA.5"
+    ],
+    "hide": [
+     "city.cm.boardA.1",
+     "city.cm.boardA.2",
+     "city.cm.boardA.3"
+    ]
    }
   ],
   "dnc_white_dance": [
@@ -329,10 +404,64 @@
     "k": "city.after.lifeguard_thesis.1"
    }
   ],
+  "px_bottle": [
+   {
+    "act": "px_bottlepost",
+    "k": "city.after.px_bottle.1"
+   }
+  ],
+  "px_evening": [
+   {
+    "act": "px_moor",
+    "k": "city.after.px_evening.1"
+   }
+  ],
+  "px_maria": [
+   {
+    "act": "keeper_signal",
+    "k": "city.after.px_maria.1"
+   }
+  ],
+  "px_tea": [
+   {
+    "act": "keeper_stove",
+    "k": "city.after.px_tea.1"
+   }
+  ],
   "rassvet_reel": [
    {
     "act": "look_rassvet",
     "k": "city.after.rassvet_reel.1"
+   }
+  ],
+  "sanatorium_course": [
+   {
+    "act": "san_walk",
+    "k": "city.after.sanatorium_course.1"
+   }
+  ],
+  "sanatorium_cure": [
+   {
+    "act": "sanatorium_quiet",
+    "k": "city.after.sanatorium_cure.1"
+   }
+  ],
+  "sanatorium_guests": [
+   {
+    "act": "look_pump_clock",
+    "k": "city.after.sanatorium_guests.1"
+   }
+  ],
+  "sanatorium_regime": [
+   {
+    "act": "sanatorium_mugs",
+    "k": "city.after.sanatorium_regime.1"
+   }
+  ],
+  "sanatorium_springs": [
+   {
+    "act": "sanatorium_watering",
+    "k": "city.after.sanatorium_springs.1"
    }
   ],
   "school_bag": [
@@ -390,6 +519,69 @@
     "show": [
      "city.ps.umbstand.y4"
     ]
+   }
+  ],
+  "un_parcel": [
+   {
+    "act": "un_t_parcel",
+    "k": "city.after.un_parcel.1"
+   },
+   {
+    "act": "un_t_desk",
+    "hide": [
+     "city.un.desk.1"
+    ]
+   }
+  ],
+  "wave_bond": [
+   {
+    "act": "look_arcade_board",
+    "k": "city.after.wave_bond.1",
+    "hide": [
+     "city.reg.wave.3"
+    ]
+   }
+  ],
+  "wave_catch": [
+   {
+    "act": "wave_rh_pipe",
+    "k": "city.after.wave_catch.1"
+   }
+  ],
+  "wave_loco": [
+   {
+    "act": "look_arcade_board",
+    "show": [
+     "city.reg.wave.10"
+    ],
+    "hide": [
+     "city.reg.wave.4",
+     "city.reg.wave.9"
+    ]
+   }
+  ],
+  "wave_net": [
+   {
+    "act": "wave_mv_note",
+    "k": "city.after.wave_net.1"
+   }
+  ],
+  "wave_record": [
+   {
+    "act": "wave_hiscores",
+    "k": "city.after.wave_record.1"
+   }
+  ],
+  "wave_roof": [
+   {
+    "act": "wave_roof_town",
+    "k": "city.after.wave_roof.1"
+   }
+  ],
+  "wave_shops": [
+   {
+    "act": "wave_bakery_bread_day",
+    "k": "city.after.wave_shops.1"
    }
   ],
   "wf_bosun": [

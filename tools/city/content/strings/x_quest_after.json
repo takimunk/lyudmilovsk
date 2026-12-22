@@ -15,6 +15,21 @@
   "en": "Kesha sees me and, without waiting, announces: \"Terminus!\" Then he looks at my pocket. The barista laughs: \"He's learnt you.\"",
   "ja": "ケーシャは僕を見ると、待たずに言う。「終点！」それから僕のポケットを見る。バリスタが笑う。「すっかり覚えられたね」。"
  },
+ "city.after.capsule_cassette.1": {
+  "ru": "Свежая записка рукой Норы: «Вопрос четырнадцать: прибой. Сдала на пять. Печенье — в коробке у лифта, первая горсть тому, кто принёс кассету».",
+  "en": "A fresh note in Nora's hand: \"Question fourteen: surf. Passed with top marks. Biscuits in the box by the lift; the first handful to whoever brought the cassette back.\"",
+  "ja": "ノーラの字の新しいメモ。「問十四は、波の音。満点で合格。ビスケットはエレベーターの横の箱に。最初のひとつかみは、カセットを届けてくれた人へ」"
+ },
+ "city.after.capsule_qsl.2": {
+  "ru": "Новая строка в журнале: «20 м, дальний берег, слышимость 5 и 7. Поймал гость дежурки, рука лёгкая. 73!»",
+  "en": "A new line in the log: \"20 m, the far shore, heard 5 and 7. Caught by a guest of the front desk, light hand. 73!\"",
+  "ja": "日誌に新しい一行。「二〇メートル、遠い岸、明瞭度五・強度七。受付の客がつかまえた。いい手だ。73！」"
+ },
+ "city.after.capsule_reel.1": {
+  "ru": "Приписка карандашом внизу листка: «Катушку нашёл и принёс жилец с моста. Чай по четвергам ему без очереди. И. С.»",
+  "en": "A pencil postscript at the bottom of the sheet: \"The reel was found and brought down by a resident of the bridge. Thursday tea for him, no queue. I. S.\"",
+  "ja": "紙のすみに鉛筆の追記。「テープは橋の住人が見つけて届けてくれた。木曜のお茶、その人は並ばなくてよし。I・S」"
+ },
  "city.after.chess_ladder.1": {
   "ru": "На строчке «место для смелых» стоит моё имя, мелом, мелко. Никто не стёр, а Кирилл нарисовал от него стрелку вверх.",
   "en": "On the line \"a place for the brave\" my name stands in small chalk. Nobody has rubbed it out, and Kirill has drawn an arrow up from it.",
@@ -54,6 +69,16 @@
   "ru": "На тележке с возвратом сверху мой журнал, со штампом «Клуб „Шестерня“. Библиотека». Тамара Ильинична положила его отдельно: «Читательский».",
   "en": "On top of the returns trolley lies my magazine, stamped \"Cog Club. Library\". Tamara Ilyinichna has put it apart: \"A reader's.\"",
   "ja": "返却ワゴンのいちばん上に僕の雑誌。「歯車クラブ　図書室」のはんこつき。タマーラ・イリイニチナは別に置いた。「読者のぶん」。"
+ },
+ "city.after.commune_cat.1": {
+  "ru": "Под объявлением про Маркиза — рисунок карандашом: кот на скамейке домкома, рядом кто-то поменьше, и два блюдца. Подпись: «Зрители».",
+  "en": "Under the notice about Markiz, a pencil drawing: the cat on the committee's bench, someone smaller beside him, and two saucers. The caption: \"Viewers.\"",
+  "ja": "マルキーズの貼り紙の下に鉛筆の絵。委員会のベンチに猫、となりに小さな誰か、受け皿がふたつ。題は「観客」"
+ },
+ "city.after.commune_cloud.1": {
+  "ru": "Внизу доски новая записка: «Облачко в 1-05 официально принято на баланс дома. Экскурсии — по субботам, после фильма, чайник вместо указки».",
+  "en": "A new slip at the bottom of the board: \"The little cloud in 1-05 is officially on the house's books. Tours on Saturdays after the film, kettle for a pointer.\"",
+  "ja": "掲示板のいちばん下に新しい紙。「一〇五号室の天井の雲は、正式に建物の財産となりました。見学は土曜の映画のあと。指し棒のかわりにやかん」"
  },
  "city.after.dnc_white_dance.1": {
   "ru": "Под пятницей кто-то приписал карандашом: «Белый танец в десять. Стоять у колонны и не прятаться». Похоже, совет оставили для меня.",
@@ -220,10 +245,55 @@
   "en": "A typed footnote is taped to the deck chair's arm: \"The sea is in no hurry, and that is fine (an observation by the helper).\"",
   "ja": "デッキチェアのひじかけに、タイプした脚注がテープで貼ってある。「海はどこへも急がない。それでいい（助手の観察）」。"
  },
+ "city.after.px_bottle.1": {
+  "ru": "В ящике на одну бутылку меньше, а на бирке новая строчка: «Отправлено: 1. Адрес: море. Ответ: ждём».",
+  "en": "One bottle fewer in the chest, and a new line on the tag: \"Sent: 1. Address: the sea. Reply: awaited.\"",
+  "ja": "箱のびんが一本へって、札に一行ふえた。「発送　一通。あて先　海。返事　待つ」"
+ },
+ "city.after.px_evening.1": {
+  "ru": "Среди записей журнала есть и моя, вечерняя: почерк скачет, но всё по порядку. Рядом смотритель поставил галочку и приписал: «Вахту доверил бы снова».",
+  "en": "Among the entries in the log is mine, from that evening: the handwriting jumps, but everything is in order. Beside it the keeper has made a tick and added: \"Would hand over the watch again.\"",
+  "ja": "日誌のなかに、あの晩の僕の記録がある。字ははねているけれど、順番はまちがっていない。横に灯台守のチェックと書きこみ。「また当直をまかせたい」"
+ },
+ "city.after.px_maria.1": {
+  "ru": "У лампы приколота открытка с маяком — такая же, как у меня. На обороте рукой Аркадия: «Мария пришла. Свет держали втроём».",
+  "en": "A lighthouse postcard is pinned beside the lamp, the twin of mine. On the back, in Arkady's hand: \"Maria is in. Three of us kept the light.\"",
+  "ja": "灯りのそばに灯台の絵はがきがとめてある。僕がもらったのと同じだ。裏にアルカージーの字。「マリア帰港。灯りは三人で守った」"
+ },
+ "city.after.px_tea.1": {
+  "ru": "На ручке чайника теперь висит бирка: «Кто заварит — тот свой». Под ней мелко, другим почерком: «Арам, это не про тебя».",
+  "en": "A tag hangs on the kettle handle now: \"Whoever brews is one of us.\" Under it, smaller, in another hand: \"Aram, that doesn't mean you.\"",
+  "ja": "やかんの取っ手に札が下がっている。「お茶をいれた人は、仲間」。その下に別の字で小さく。「アラム、きみのことではない」"
+ },
  "city.after.rassvet_reel.1": {
   "ru": "Под благодарностью карандаш киномеханика: «Первый ряд, четвёртое место: тот, кто сыграл вальс с афиши. В следующий раз бесплатно».",
   "en": "Under the thank-you, the projectionist's pencil: \"Front row, seat four: whoever played the waltz from the poster. Free next time.\"",
   "ja": "お礼の言葉の下に、映写技師の鉛筆。「最前列、四番の席：ポスターのワルツを弾いた人。次回は無料」。"
+ },
+ "city.after.sanatorium_course.1": {
+  "ru": "Зелёный маршрут, уже без путёвки. Ноги сами считают: две тысячи шагов до беседки и обратно, как положено «практически здоровому».",
+  "en": "The green route, without a voucher now. My legs count by themselves: two thousand steps to the gazebo and back, as befits the \"practically healthy\".",
+  "ja": "緑のコース、もう療養券なしで。足がひとりでに数える。あずまやまで行って帰って二千歩。「ほぼ健康」にふさわしく。"
+ },
+ "city.after.sanatorium_cure.1": {
+  "ru": "На подлокотнике кресла записка от врача: «Курсу — тишина. Заходите и без штампов». Я посидел просто так, и это тоже было лечение.",
+  "en": "A note from the doctor on the armrest: \"Prescription for the course: quiet. Do come without stamps too.\" I sat for no reason, and that was treatment as well.",
+  "ja": "ひじかけに医師のメモ。「療養の処方は、静けさ。スタンプがなくても、いらっしゃい」。わけもなく座っていた。それもまた治療だった。"
+ },
+ "city.after.sanatorium_guests.1": {
+  "ru": "Часы над бюветом идут. Под табличкой «Не трогать» кто-то заложил нотный лист из той тетрадки: наверное, чтобы время не забывало мелодию.",
+  "en": "The clock over the pump room is running. Someone has tucked a page from that music notebook under the \"Do not touch\" plate: so that time won't forget the tune, I suppose.",
+  "ja": "ポンプ室の上の時計が動いている。「さわらないで」の札の下に、あの楽譜帳の一枚が誰かの手ではさんである。時間がメロディーを忘れないように、だろう。"
+ },
+ "city.after.sanatorium_regime.1": {
+  "ru": "У кружки без бирки теперь есть бирка — моим почерком. Санитарка сказала: раз прожил день по режиму, кружка положена.",
+  "en": "The mug without a tag has a tag now, in my handwriting. The orderly said that whoever lives a day by the regime is entitled to a mug.",
+  "ja": "名札のなかったマグに、今は名札がある。僕の字で。看護助手が言った。「日課どおりに一日すごした人には、マグがつくのよ」"
+ },
+ "city.after.sanatorium_springs.1": {
+  "ru": "Садовник, проходя, кивнул на пальму: «Видал? Распрямилась. Это твоя вода, по анализу». Канарейка подтвердила.",
+  "en": "The gardener, passing, nodded at the palm: \"See that? She's straightened up. That's your water, by the analysis.\" The canary confirmed it.",
+  "ja": "通りかかった庭師がヤシにあごをしゃくった。「見たか？　背がのびた。分析どおりの、おまえの水だ」。カナリアもそうだと鳴いた。"
  },
  "city.after.school_bag.1": {
   "ru": "Записки про спортзал на ящике больше нет. Вместо неё старательный почерк шестиклассника: «Сумку нашли. Спасибо, неизвестный человек. Л. К., 6 «Б»».",
@@ -264,6 +334,41 @@
   "ru": "На бирке у ручки с утиной головой теперь рукой гардеробщицы: «Хозяйка найдена через громкоговоритель. Бюро благодарит диктора».",
   "en": "The tag on the duck-headed handle now says, in the cloakroom attendant's hand: \"Owner found over the loudspeaker. The bureau thanks the announcer.\"",
   "ja": "アヒルの頭の柄の札に、今はクロークの係の字。「持ち主は拡声器で見つかりました。遺失物係より、アナウンサーへ感謝」。"
+ },
+ "city.after.un_parcel.1": {
+  "ru": "На красной салфетке яблоко в газете и записка: «Тому, кто ходил на почту. Алма-атинское, не мельче прошлогодних, что бы Айгерим ни писала. П.»",
+  "en": "On the red napkin, an apple in newspaper and a note: \"For whoever went to the post. Alma-Ata, no smaller than last year's, whatever Aigerim writes. P.\"",
+  "ja": "赤いナプキンの上に、新聞にくるんだりんごとメモ。「郵便局へ行ってくれた人へ。アルマ・アタのりんご。アイゲリムがなんと書こうと、去年より小さくはありません。P」"
+ },
+ "city.after.wave_bond.1": {
+  "ru": "СБЕРКАССА. Записка тёти Нины снята, на её месте другая, тем же почерком: «Выиграла! Спасибо тому, кто сходил вместо моих ступенек. Н., кв. 12».",
+  "en": "SAVINGS BANK. Aunt Nina's note is gone; in its place another, in the same hand: \"I won! Thank you to whoever went down instead of my stairs. N., flat 12.\"",
+  "ja": "貯蓄銀行。ニーナおばさんの貼り紙ははがされ、同じ字の新しい紙。「当たりました！　わたしの階段のかわりに行ってくれた人、ありがとう。十二号室　N」"
+ },
+ "city.after.wave_catch.1": {
+  "ru": "Стучу по стояку два раза. Снизу сразу три: «иди есть». Похоже, в этом телеграфе у меня теперь свой позывной.",
+  "en": "I knock on the riser twice. From below, at once, three: \"come and eat\". It seems I have my own call sign on this telegraph now.",
+  "ja": "配管を二回たたく。下からすぐに三回。「ごはんよ」。この電信で、僕にも呼び出し符号ができたらしい。"
+ },
+ "city.after.wave_net.1": {
+  "ru": "«Рута, задачу про бассейн проверила — верно. Скажи помощнику: пирог был с капустой, следующий будет с яблоками. Бабушка».",
+  "en": "\"Ruta, I checked the swimming-pool problem: it's right. Tell your helper the pie was cabbage; the next one will be apple. Gran.\"",
+  "ja": "「ルタ、プールの問題、たしかめました。合っています。手伝ってくれた子に伝えて。こないだのパイはキャベツ、次はりんごよ。おばあちゃん」"
+ },
+ "city.after.wave_record.1": {
+  "ru": "HIGH SCORES. В четвёртой строке мелом — моё имя. Кто-то уже приписал снизу: «Вызов принят. В.»",
+  "en": "HIGH SCORES. In chalk on the fourth line: my name. Someone has already added underneath: \"Challenge accepted. V.\"",
+  "ja": "HIGH SCORES。四行目にチョークで僕の名前。その下に、もう誰かが書きたしている。「挑戦、受けた。V」"
+ },
+ "city.after.wave_roof.1": {
+  "ru": "Отсюда я нахожу свои места: башню на пирсе, санаторий, свой двор. Весь мой город помещается в ладонь.",
+  "en": "From here I can pick out my places: the tower on the pier, the sanatorium, my own yard. My whole town fits in one palm.",
+  "ja": "ここから僕の場所が見わけられる。桟橋の塔、サナトリウム、うちの中庭。僕の町がまるごと手のひらにのる。"
+ },
+ "city.after.wave_shops.1": {
+  "ru": "Внизу доски мелом: «Тёте Нине из 12-й — булка отложена. Её помощнику — тоже».",
+  "en": "At the bottom of the board, in chalk: \"For Aunt Nina, flat 12: a bun put by. For her helper too.\"",
+  "ja": "黒板のいちばん下にチョークで。「十二号室のニーナおばさんに、パンをとりおき。お手伝いさんにも」"
  },
  "city.after.wf_bosun.1": {
   "ru": "В корзине на синей подушке лежит целый мячик, уже слегка пожёванный. Рядом половинка старого: Кнехт хранит обе, на всякий случай.",

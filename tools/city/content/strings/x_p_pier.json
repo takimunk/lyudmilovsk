@@ -1016,9 +1016,9 @@
   "ja": "水位標を読む"
  },
  "quest.px_bottle.bottle.log": {
-  "ru": "Бутылка, записка, море. Бросаю.",
-  "en": "A bottle, a note, the sea. Here goes.",
-  "ja": "瓶、手紙、海。さあ、投げよう。"
+  "ru": "Просмолённый ящик у перил галереи: бутылка, записка, море. Бросаю.",
+  "en": "The tarred chest by the gallery rail: a bottle, a note, the sea. Here goes.",
+  "ja": "回廊の手すりのそばの、タールを塗った箱。瓶、手紙、海。さあ、投げよう。"
  },
  "quest.px_bottle.bottle.obj": {
   "ru": "Отправить бутылку с запиской",
