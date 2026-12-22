@@ -379,6 +379,39 @@ The townsfolk's wake and bed hours are fitted to their duties (`fit_day` in the 
 tools/town/town_life.py --refit-days` refits the town already made without making it again (its people's keys are
 their models' in `town_looks.json`).
 
+## Alive
+
+What keeps a watched street from looking like clockwork (audit: docs/audits/people-alive/sim_days.md). All of it is
+deterministic from a person's key and persona (`MakePersona`: Nerve, Curiosity, Tidy, the umbrella habit):
+
+- **Own clock**: larks start outdoor pastimes ~20 min earlier and owls ~25 min later (`HourShift`, ±15 min more by
+  key). It applies only to free outdoor activities without set hours (`bSoftHours`). Everybody else keeps the data's
+  hours.
+- **Setting off**: a person leaves for a duty `SetOff` hours early (0.17 to 0.45 h: the fidgety and the tidy go
+  sooner). A shift of 2 h or more ends a few minutes late, 1.5 to 7.5 min by key and day, longer for the calm. School
+  and the station's shift change no longer empty out on a single minute.
+- **Not the same thing again**: the last four free outdoor activities are remembered (`RecentAct`, `NoteLeft`), and
+  `SoonAgain` takes a fading penalty off a repeat. The penalty is bigger at the same place, and bigger for the curious.
+  A short errand (20 min or less) is penalised hard for 3 h. Home, meets, gatherings and mind activities are free.
+- **The sun**: watchers of sunrise and sunset linger by curiosity (up to ~20 min).
+- **Talk without anybody**: whoever stands at a free talk activity with no partner or company rethinks after
+  5 to 12 min (by Social).
+- **Rain**: past a drizzle (Rain > 0.25) walkers outdoors walk briskly. In a downpour some run: the fidgety and the
+  children more often, umbrella holders seldom, people 65 and over never. Umbrella holders stay at a stroll or a look
+  in a drizzle.
+- **Meals**: no meal at home that the next duty would cut short. A shop's seller eats in the shop.
+
+`tools/peoplesim/run.sh alive` (a few minutes; `alive quick` is Wednesday 10-16 and the downpour only) watches Wednesday and Saturday from 8 busy outdoor
+spots, with the manners on and the hero standing at one. It fails on the old behaviour:
+- 45 or more leave home in one minute;
+- more than half in view start something in the same minute;
+- one outdoor activity more than 15 times a day, or 2% of starts that repeat the last at the same place;
+- 15 min alone at a talk activity;
+- no greetings in view;
+- fewer than 60% reacting to a downpour within 5 min;
+- old people running in the rain;
+- no runners in a downpour, or most running in a drizzle.
+
 ## Known gaps
 
 - Buildings' flats and the promenade units' windows come from branches not yet in main; rerun the generator after they
