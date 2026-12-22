@@ -866,7 +866,11 @@ void ULyudPhoto::SetRaised(bool bUp)
 		return;
 	}
 	const APlayerController* Player = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-	if (bUp && Player && Player->IsInputKeyDown(EKeys::RightMouseButton))
+	// (or the binoculars' view is still up without the button: a lookout's coin viewer holds it, ULyudGameScreen::HoldViewer,
+	// or they are still coming down from the eyes. Raised over the viewer, the camera took its narrow view for the normal one:
+	// lowered, the view zoomed in as it came down, and the viewer's view came back narrowed again by that much)
+	const ULyudGameScreen* GlassScreen = ULyudGameScreen::Get(this);
+	if (bUp && ((Player && Player->IsInputKeyDown(EKeys::RightMouseButton)) || (GlassScreen && GlassScreen->BinocularsAmount() > 0.f)))
 	{
 		// the binoculars are at the eyes: both would turn the view's angle and each take the other's for the normal one
 		return;
