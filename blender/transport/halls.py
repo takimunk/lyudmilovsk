@@ -21,6 +21,12 @@ the town's interior kit (blender/city/interior_kit.py, the CT_* materials and th
     two-faced station clock over the way out, mats at the doors, a painted frieze with a picture rail, four posters
     more. Each piece is placed only where nothing of the hall's is (seats and their fronts, stands, staff, the counter
     and its morning line, the diagram, the doors, the kept pieces) and the walk to the railing stays clear.
+  * (2026-12-22, round 5, "a station a traveller remembers": mural(), terrazzo(), sconces(), leap(), decor only) the wall
+    painted in the hall's colour over the dado with stone pilasters and opal sconces, the centrepiece (the town's plan,
+    the coast chart or a mosaic) curved along the wall nearest the core's exit under a picture light (+1 real lamp),
+    terrazzo bays between brass strips on the ring's floor, a compass star where the lift comes up, black and white
+    squares before the buffet; the ring's lamps lower and warmer so the buffet, the desk and the mural are the pools.
+    Previews: HALL_AUTOCAMS=1 (the player's views), HALL_NIGHT=1, HALL_CAMS="x,y,z,yaw,pitch;...", HALL_TAG.
   * the wall samples are kept in hall_walls.json: without the vestibule models (the cloud) the hall dresses the same;
     the wainscot, frieze and floor band follow the room's straight facets (merged samples: a third of the faces).
 The hall's vending machine and its signature piece (vestibules.json "furniture": Vending, CoffeeBar, Stove, AmberCase,
@@ -87,6 +93,21 @@ LOOK = {
     "arches":  {"front": "CT_Leather", "seat": "CT_PlasterYellow", "panel": "CT_Wood", "tile": "tile_6", "pend": "cone"},
     "folded":  {"front": "CT_PlasterPink", "seat": "CT_PlasterBlue", "panel": "CT_WoodLight", "tile": "tile_7", "pend": "opal"},
 }
+# round 5 (2026-12-22, "a station a traveller remembers"): the wall's painted field between the dado and the frieze
+# (only colours the hall's detail already has: no new material slot), the hall's centrepiece on the wall the arriving
+# traveller sees first (cell, width, height: a curved panel following the wall, under a picture light), the compass
+# star's short points
+LEAP = {
+    "wing":    {"field": "CT_PlasterBlue", "mural": ("map_town", 1.9, 1.42), "short": "CT_PlasterRed"},
+    "dome":    {"field": "CT_PlasterYellow", "mural": ("tile_6", 1.55, 1.55), "short": "CT_PlasterBlue"},
+    "saucer":  {"field": "CT_PlasterGreen", "mural": ("map_coast", 1.9, 1.42), "short": "CT_PlasterYellow"},
+    "star":    {"field": "CT_PlasterYellow", "mural": ("tile_9", 1.5, 1.5), "short": "CT_PlasterGreen"},
+    "lantern": {"field": "CT_PlasterYellow", "mural": ("tile_6", 1.5, 1.5), "short": "CT_PlasterRed"},
+    "arches":  {"field": "CT_PlasterPink", "mural": ("tile_9", 1.5, 1.5), "short": "CT_PlasterYellow"},
+    "folded":  {"field": "CT_PlasterBlue", "mural": ("tile_6", 1.5, 1.5), "short": "CT_PlasterPink"},
+}
+TERRAZZO = "tile_7"         # the speckled terrazzo cell: the ring's floor in bays between brass strips
+CHECKER = "tile_2"          # black and white squares: the floor before the buffet
 
 
 def log(*a):
@@ -154,6 +175,41 @@ class Hall:
             return min(tx, ty)
         return self.R
 
+    def wall_i(self, a):
+        """The distance to the wall along a, on the straight line between the two samples either side (the nearest
+        sample's distance, wall(), steps along a flat wall)."""
+        if not self.walls:
+            return self.wall(a)
+        ws = getattr(self, "_ws", None)
+        if ws is None:
+            ws = self._ws = sorted(self.walls)
+        n = len(ws)
+        aa = a % (2 * math.pi)
+        k = 0
+        while k < n and ws[k][0] % (2 * math.pi) <= aa:
+            k += 1
+        a0, r0, _ = ws[(k - 1) % n]
+        a1, r1, _ = ws[k % n]
+        p0 = (math.cos(a0) * r0, math.sin(a0) * r0)
+        p1 = (math.cos(a1) * r1, math.sin(a1) * r1)
+        dx, dy = math.cos(a), math.sin(a)
+        ex, ey = p1[0] - p0[0], p1[1] - p0[1]
+        den = dx * ey - dy * ex
+        if abs(den) < 1e-9:
+            return self.wall(a)
+        t = (p0[0] * ey - p0[1] * ex) / den
+        return t if t > 0 else self.wall(a)
+
+    def core_off(self, a, off):
+        """The distance along a to the outline `off` m outside the stairwell's opening."""
+        x0, x1, y0, y1 = self.hole
+        x0, x1, y0, y1 = x0 - off, x1 + off, y0 - off, y1 + off
+        c, s = math.cos(a), math.sin(a)
+        ox, oy = self.rc
+        ts = [t for t in ((x1 - ox) / c if c > 1e-6 else None, (x0 - ox) / c if c < -1e-6 else None,
+                          (y1 - oy) / s if s > 1e-6 else None, (y0 - oy) / s if s < -1e-6 else None) if t is not None and t > 0]
+        return min(ts) if ts else 0.0
+
     def solid(self, a, half=0.0):
         """Is the wall solid (no window, no door) over the angles a +- half?"""
         if not self.walls:
@@ -203,6 +259,7 @@ class Dresser:
         self.taken = []            # (angle, half-angle) spans of the wall used
         self.rail_taken = []       # (angle, half-width m) along the railing
         self.rail_keep = []        # (angle, why): the railing kept clear (the core's exit)
+        self.big_wall = []         # (angle, half-angle, z0, z1): the centrepiece's wall
         self.out = {"lamps": [], "planters": [], "staff": [], "seats": [], "stands": [], "counter": None,
                     "keep": [k["item"] for k in self.h.keep], "notes": []}
         h = self.h
@@ -531,6 +588,9 @@ class Dresser:
         run = []
         frieze = look["front"] if look["front"] != "CT_Leather" else look["seat"]
         zf = min(h.H - 0.36, 3.0)
+        field = LEAP[h.style]["field"]
+        pil = []                   # the pilasters: (the point on the wall, the normal into the room)
+        moulds = []                # the field's framed panels: (facet ends, length, normal, from, to along it)
 
         def simplify(run, tol=0.008):
             """Drop the samples that lie on the straight stretch between their neighbours (the room is a polygon of
@@ -554,6 +614,8 @@ class Dresser:
             if len(run) < 2:
                 return
             run = simplify(run)
+            acc = [0.0, 0.9]                # the run's length so far, where the next pilaster goes
+            pil0 = len(pil)
             for (a0, r0, _), (a1, r1, _) in zip(run, run[1:]):
                 p0 = h.at(a0, r0 - 0.012)
                 p1 = h.at(a1, r1 - 0.012)
@@ -573,6 +635,41 @@ class Dresser:
                 t0, t1 = h.at(a0, r0 - 0.06), h.at(a1, r1 - 0.06)
                 m.face(kit.BRASS, [(t1[0], t1[1], 0.95), (t0[0], t0[1], 0.95), (t0[0], t0[1], 0.99), (t1[0], t1[1], 0.99)])
                 m.face(kit.BRASS, [(t0[0], t0[1], 0.99), (p0[0], p0[1], 0.99), (p1[0], p1[1], 0.99), (t1[0], t1[1], 0.99)])
+                # (round 5) the wall painted in the hall's colour between the dado's rail and the picture rail, and
+                # slim pilasters in the panel's wood every ~1.7 m: the white stretches read as a finished wall
+                e0, e1 = h.at(a0, r0 - 0.005), h.at(a1, r1 - 0.005)
+                m.face(field, [(e1[0], e1[1], 0.99), (e0[0], e0[1], 0.99), (e0[0], e0[1], zf - 0.03), (e1[0], e1[1], zf - 0.03)])
+                L = math.dist(e0, e1)
+                if L > 0.05:
+                    nx, ny = -(e1[1] - e0[1]) / L, (e1[0] - e0[0]) / L        # the segment's normal toward the room
+                    mx, my = (e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2
+                    if (h.rc[0] - mx) * nx + (h.rc[1] - my) * ny < 0:
+                        nx, ny = -nx, -ny
+                    # a pilaster every 1.7 m along the run (counted over its facets), never within 0.15 m of a facet's end
+                    while acc[0] + L >= acc[1]:
+                        tm = (acc[1] - acc[0]) / L
+                        if 0.15 / L < tm < 1 - 0.15 / L:
+                            ta, tb = tm - 0.06 / L, tm + 0.06 / L
+                            A = (e0[0] + (e1[0] - e0[0]) * ta + nx * 0.012, e0[1] + (e1[1] - e0[1]) * ta + ny * 0.012)
+                            Bq = (e0[0] + (e1[0] - e0[0]) * tb + nx * 0.012, e0[1] + (e1[1] - e0[1]) * tb + ny * 0.012)
+                            m.face("CT_Stone", [(Bq[0], Bq[1], 0.99), (A[0], A[1], 0.99), (A[0], A[1], zf - 0.03), (Bq[0], Bq[1], zf - 0.03)])
+                            pil.append(((e0[0] + (e1[0] - e0[0]) * tm, e0[1] + (e1[1] - e0[1]) * tm), (nx, ny)))
+                            acc[1] += 1.7
+                        else:
+                            acc[1] += 0.2
+                    acc[0] += L
+                    # brass panel mouldings in the field: one framed panel per stretch between pilasters and facet ends
+                    ux_, uy_ = (e1[0] - e0[0]) / L, (e1[1] - e0[1]) / L
+                    cuts_t = [0.0] + sorted(math.dist(e0, q_) / L for q_, nn in pil[pil0:]
+                                            if abs((q_[0] - e0[0]) * uy_ - (q_[1] - e0[1]) * ux_) < 0.01 and
+                                            0.0 < (q_[0] - e0[0]) * ux_ + (q_[1] - e0[1]) * uy_ < L) + [1.0]
+                    for ta, tb in zip(cuts_t, cuts_t[1:]):
+                        ia = 0.1 if ta == 0.0 else 0.14
+                        ib = 0.1 if tb == 1.0 else 0.14
+                        u0, u1 = ta * L + ia, tb * L - ib
+                        if u1 - u0 < 0.45:
+                            continue
+                        moulds.append((e0, e1, L, nx, ny, u0, u1))
         for i in range(n):
             a, r, s = ws[i]
             door = any(adiff(h.ang(d), a) < math.atan2(1.0, r) for d in h.doors)
@@ -585,9 +682,19 @@ class Dresser:
             flush(run + [ws[0]])
         else:
             flush(run)
+        zb_, zt_ = 1.13, zf - 0.17
+        for e0, e1, L, nx, ny, u0, u1 in moulds:
+            tx, ty = (e1[0] - e0[0]) / L, (e1[1] - e0[1]) / L
+            P = lambda u, z, o=0.009: (e0[0] + tx * u + nx * o, e0[1] + ty * u + ny * o, z)
+            w_ = 0.022
+            for (ua, za, ub, zb2) in ((u0, zb_, u1, zb_ + w_), (u0, zt_ - w_, u1, zt_), (u0, zb_, u0 + w_, zt_), (u1 - w_, zb_, u1, zt_)):
+                m.face(kit.BRASS, [P(ub, za), P(ua, za), P(ua, zb2), P(ub, zb2)])
         # posters and mosaic panels on solid wall over the wainscot, where nothing stands in front
         cells = ["travel", "map", look["tile"], "poster_birds", "travel", "poster_sun"]
         used = set()
+        mc = self.mural(zf)
+        if mc:
+            used.add(mc)
         rx = random.Random(sum(map(ord, h.style)) * 31)
         extra = ["travel_2", "travel_0", "travel_1", "travel_3", "travel_4", "poster_cons_0", "poster_cons_2",
                  "poster_sun_1", "poster_sun_0", "poster_birds_0", "poster_birds_1", "poster_birds_2", "map_coast"]
@@ -600,6 +707,8 @@ class Dresser:
             if any(adiff(a, b) < math.atan2(0.4, R) + hb for b, hb, why in self.taken if why in ("buffet", "rack", "door", "exit")):
                 continue
             if any(adiff(a, b) < math.atan2(0.9, R) for b in getattr(self, "_hung", [])):
+                continue
+            if any(adiff(a, b) < hb + math.atan2(0.45, R) for b, hb, z0_, z1_ in self.big_wall):
                 continue
             x, y = self.wall_point(a, 0.04)
             if posters < 6:
@@ -623,6 +732,116 @@ class Dresser:
             posters += 1
             if posters >= 10:
                 break
+        self.sconces(pil, zf)
+
+    def sconces(self, pil, zf):
+        """(round 5) An opal sconce on every other pilaster that has the wall free over the pictures (decor: no light)."""
+        h, B = self.h, self.B
+        zc = min(2.28, zf - 0.32)
+        busy = []
+        for it in getattr(B, "kit_items", []):
+            if it["kind"] == "ceiling" or it["z1"] < zc - 0.2 or it["z0"] > zc + 0.2:
+                continue
+            busy.append([tuple(q[:2]) for q in it["foot"]])
+        n = 0
+        for k, (q, (nx, ny)) in enumerate(pil):
+            a = h.ang(q)
+            if any(adiff(a, b) < hb for b, hb, z0, z1 in self.big_wall if z0 < zc + 0.2 and z1 > zc - 0.2):
+                continue
+            if any(adiff(a, b) < hb + 0.03 for b, hb, why in self.taken if why in ("door", "exit", "diagram", "kiosk", "buffet") or why in KEEP):
+                continue
+            probe = [(q[0] + nx * 0.1 + ny * t, q[1] + ny * 0.1 - nx * t) for t in (-0.2, 0.0, 0.2)]
+            if any(self._in_poly(pp, f) for pp in probe for f in busy):
+                continue
+            hk.sconce(B, q[0] + nx * 0.013, q[1] + ny * 0.013, 0.0, facing_yaw(nx, ny), zc=zc)
+            self.big_wall.append((a, math.atan2(0.12, h.wall(a)), zc - 0.15, zc + 0.18))
+            n += 1
+        if n:
+            log(h.style, "sconces", n)
+
+    # -------------------------------------------------------------- (round 5) the hall's centrepiece
+    def mural(self, zf):
+        """The hall's centrepiece on the solid wall nearest the way the traveller arrives (the core's exit; outside its
+        concourse): a big panel of an atlas cell (the town's plan at Aton, a sea mosaic, the coast chart) curved along
+        the wall in strips, a brass frame, a gallery light over it with one real lamp (the hall's one new light).
+        Returns the cell (the posters never repeat it)."""
+        h, B = self.h, self.B
+        self.big_wall = []
+        if not h.walls:
+            return None
+        cell, W, Hm = LEAP[h.style]["mural"]
+        if cell not in kit.ATLAS:
+            return None
+        z1 = min(zf - 0.26, 2.75)
+        z0 = z1 - Hm
+        if z0 < 1.08:
+            z0 = 1.08
+            Hm = z1 - z0
+            W = Hm * (LEAP[h.style]["mural"][1] / LEAP[h.style]["mural"][2])
+        busy = []
+        for it in getattr(B, "kit_items", []):
+            if it["kind"] == "ceiling" or it["z1"] < z0 - 0.1 or it["z0"] > z1 + 0.15 or it["name"] in ("rug",):
+                continue
+            xs = [q[0] for q in it["foot"]]
+            ys = [q[1] for q in it["foot"]]
+            cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
+            if math.dist((cx, cy), h.rc) < h.wall(h.ang((cx, cy))) - 1.0:
+                continue
+            busy.append((h.ang((cx, cy)), max(adiff(h.ang(q[:2]), h.ang((cx, cy))) for q in it["foot"]) + 0.03))
+        best = None
+        for k in range(144):
+            a = 2 * math.pi * k / 144
+            R = h.wall(a)
+            half = math.atan2(W / 2 + 0.12, R)
+            if not h.solid(a, half):
+                continue
+            if any(adiff(a, b) < half + hb for b, hb, why in self.taken
+                   if why in ("exit", "door", "diagram", "kiosk", "buffet", "rack", "planter") or why in KEEP):
+                continue
+            if any(adiff(a, b) < half + hb for b, hb in busy):
+                continue
+            sc = adiff(a, self.exit_a)
+            if best is None or sc < best[0]:
+                best = (sc, a, half)
+        if best is None:
+            self.out["notes"].append("mural: no free wall")
+            return None
+        _, a, half = best
+        hw = math.atan2(W / 2, h.wall(a))
+        n = max(2, int(math.ceil(W / 0.35)))
+        m = B.detail
+        angs = [a + hw - 2 * hw * j / n for j in range(n + 1)]        # left to right seen from the room
+        pts = [h.at(q, h.wall_i(q) - 0.02) for q in angs]
+        for j in range(n):
+            pL, pR = pts[j], pts[j + 1]
+            hk.atlas_quad(m, cell, [(pL[0], pL[1], z0), (pR[0], pR[1], z0), (pR[0], pR[1], z1), (pL[0], pL[1], z1)],
+                          rect=(j / n, 0.0, (j + 1) / n, 1.0))
+        # the frame: brass bands over and under it, a brass edge either side, 1 cm proud of the picture
+        fr = [h.at(q, h.wall_i(q) - 0.03) for q in angs]
+        bk = [h.at(q, h.wall_i(q) - 0.006) for q in angs]
+        for j in range(n):
+            for za, zb in ((z0 - 0.06, z0), (z1, z1 + 0.06)):
+                m.face(kit.BRASS, [(fr[j][0], fr[j][1], za), (fr[j + 1][0], fr[j + 1][1], za), (fr[j + 1][0], fr[j + 1][1], zb), (fr[j][0], fr[j][1], zb)])
+            hk.two_sided(m, kit.BRASS, [(bk[j][0], bk[j][1], z1 + 0.06), (fr[j][0], fr[j][1], z1 + 0.06), (fr[j + 1][0], fr[j + 1][1], z1 + 0.06), (bk[j + 1][0], bk[j + 1][1], z1 + 0.06)])
+        for q, sgn in ((angs[0], 1), (angs[-1], -1)):
+            R = h.wall_i(q)
+            t = (-math.sin(q) * sgn, math.cos(q) * sgn)                  # outward along the wall
+            pA, pB = h.at(q, R - 0.03), h.at(q, R - 0.006)
+            o = (pA[0] + t[0] * 0.05, pA[1] + t[1] * 0.05)
+            hk.two_sided(m, kit.BRASS, [(o[0], o[1], z0 - 0.06), (pA[0], pA[1], z0 - 0.06), (pA[0], pA[1], z1 + 0.06), (o[0], o[1], z1 + 0.06)])
+            ob = (pB[0] + t[0] * 0.05, pB[1] + t[1] * 0.05)
+            hk.two_sided(m, kit.BRASS, [(o[0], o[1], z0 - 0.06), (o[0], o[1], z1 + 0.06), (ob[0], ob[1], z1 + 0.06), (ob[0], ob[1], z0 - 0.06)])
+        # the picture light and its lamp: a warm wash down the mural
+        pc, n_, yw = self.wall_frame(a)
+        zl = min(z1 + 0.2, zf - 0.06)
+        hk.picture_light(B, pc[0] + n_[0] * 0.01, pc[1] + n_[1] * 0.01, 0.0, yw, w=min(1.3, W * 0.7), zc=zl)
+        self.out["lamps"].append({"at": to_ue((pc[0] + n_[0] * 0.55, pc[1] + n_[1] * 0.55, 0), zl - 0.15), "lumens": 520,
+                                  "colour": "#FFC98C", "radius": 380})
+        self.big_wall.append((a, half, z0 - 0.1, zl + 0.08))
+        self._hung = getattr(self, "_hung", []) + [a]
+        self.mural_at = (a, W, z0, z1)
+        log(h.style, "mural", cell, "at %d deg" % round(math.degrees(a)))
+        return cell
 
     # -------------------------------------------------------------- floor and ceiling: a stone border round the stairwell, a
     # dark band along the wall, a wooden cove with a glowing strip round the opening under a low ceiling
@@ -666,6 +885,7 @@ class Dresser:
             p0, p1 = h.at(a0, h.wall(a0) - 0.06), h.at(a1, h.wall(a1) - 0.06)
             q0, q1 = h.at(a0, h.wall(a0) - 0.36), h.at(a1, h.wall(a1) - 0.36)
             m.face("CT_ConcreteDark", [(q0[0], q0[1], 0.004), (q1[0], q1[1], 0.004), (p1[0], p1[1], 0.004), (p0[0], p0[1], 0.004)])
+        self.terrazzo(keep)
         # the cove round the opening under a low ceiling: a wooden fascia, its underside glowing
         if h.H < 4.5:
             zt, zb = h.H - 0.02, h.H - 0.32
@@ -678,6 +898,145 @@ class Dresser:
                 m.face(self.look["panel"], [(c1[k][0], c1[k][1], zb), (c1[j][0], c1[j][1], zb), (c1[j][0], c1[j][1], zt), (c1[k][0], c1[k][1], zt)][::-1])
                 m.face(self.look["panel"], [(c0[k][0], c0[k][1], zb), (c0[j][0], c0[j][1], zb), (c0[j][0], c0[j][1], zt), (c0[k][0], c0[k][1], zt)])
                 m.face("CT_Opal", [(c0[k][0], c0[k][1], zb), (c1[k][0], c1[k][1], zb), (c1[j][0], c1[j][1], zb), (c0[j][0], c0[j][1], zb)][::-1])
+
+    # -------------------------------------------------------------- (round 5) the floor a traveller remembers
+    def terrazzo(self, keep):
+        """The ring's floor as terrazzo bays (the speckled atlas cell, under everything else: 2 mm) from the stone border
+        round the railing to the dark band along the wall, brass strips between the bays (every ~1.3 m along the wall
+        and at the stairwell's corners), stone dots along the dark band."""
+        h, m = self.h, self.B.detail
+        x0, x1, y0, y1 = h.hole
+        inner = RAIL + 0.30
+        corners = [h.ang(q) % (2 * math.pi) for q in ((x0 - inner, y0 - inner), (x1 + inner, y0 - inner),
+                                                     (x1 + inner, y1 + inner), (x0 - inner, y1 + inner))]
+        base = sorted({round(a % (2 * math.pi), 5) for a in keep} | {round(c, 5) for c in corners})
+        cuts = []
+        for k in range(len(base)):
+            a0, a1 = base[k], base[(k + 1) % len(base)]
+            if a1 <= a0:
+                a1 += 2 * math.pi
+            L = math.dist(h.at(a0, h.wall_i(a0)), h.at(a1, h.wall_i(a1)))
+            nsub = max(1, int(round(L / 1.3)))
+            for j in range(nsub):
+                cuts.append(a0 + (a1 - a0) * j / nsub)
+        strips = set(round(c % (2 * math.pi), 5) for c in corners)
+        nb = len(cuts)
+        for k in range(nb):
+            a0, a1 = cuts[k], cuts[(k + 1) % nb]
+            if a1 <= a0:
+                a1 += 2 * math.pi
+            i0, i1 = h.at(a0, h.core_off(a0, inner)), h.at(a1, h.core_off(a1, inner))
+            o0, o1 = h.at(a0, h.wall_i(a0) - 0.34), h.at(a1, h.wall_i(a1) - 0.34)
+            hk.atlas_quad(m, TERRAZZO, [(i0[0], i0[1], 0.002), (o0[0], o0[1], 0.002), (o1[0], o1[1], 0.002), (i1[0], i1[1], 0.002)])
+        # brass strips across the ring at every second cut and the corners (a bay of two cells between them)
+        for k, a in enumerate(cuts):
+            if k % 2 and round(a % (2 * math.pi), 5) not in strips:
+                continue
+            i0, o0 = h.at(a, h.core_off(a, inner + 0.04)), h.at(a, h.wall_i(a) - 0.34)
+            L = math.dist(i0, o0) or 1.0
+            tx, ty = -(o0[1] - i0[1]) / L * 0.012, (o0[0] - i0[0]) / L * 0.012
+            m.face(kit.BRASS, [(i0[0] - tx, i0[1] - ty, 0.003), (o0[0] - tx, o0[1] - ty, 0.003), (o0[0] + tx, o0[1] + ty, 0.003),
+                               (i0[0] + tx, i0[1] + ty, 0.003)])
+        # a brass line along the inner edge of the dark band, stone dots in it every ~0.9 m (not at the doors)
+        nk = len(keep)
+        for k in range(nk):
+            a0, a1 = keep[k], keep[(k + 1) % nk]
+            if a1 <= a0:
+                a1 += 2 * math.pi
+            if any(adiff(h.ang(d), (a0 + a1) / 2) < math.atan2(0.9, h.wall(a0)) + (a1 - a0) / 2 for d in h.doors):
+                continue
+            p0, p1 = h.at(a0, h.wall(a0) - 0.36), h.at(a1, h.wall(a1) - 0.36)
+            q0, q1 = h.at(a0, h.wall(a0) - 0.385), h.at(a1, h.wall(a1) - 0.385)
+            m.face(kit.BRASS, [(q0[0], q0[1], 0.005), (q1[0], q1[1], 0.005), (p1[0], p1[1], 0.005), (p0[0], p0[1], 0.005)])
+            c0, c1 = h.at(a0, h.wall(a0) - 0.21), h.at(a1, h.wall(a1) - 0.21)
+            L = math.dist(c0, c1)
+            nd = int(L / 0.9)
+            for j in range(nd):
+                t = (j + 0.5) / nd
+                cx, cy = c0[0] + (c1[0] - c0[0]) * t, c0[1] + (c1[1] - c0[1]) * t
+                ux, uy = (c1[0] - c0[0]) / L * 0.06, (c1[1] - c0[1]) / L * 0.06
+                m.face("CT_Stone", [(cx - uy, cy + ux, 0.006), (cx - ux, cy - uy, 0.006), (cx + uy, cy - ux, 0.006), (cx + ux, cy + uy, 0.006)])
+
+    def leap(self):
+        """(round 5, decor only, after everything of the game's is decided): the compass star in the floor of the core's
+        exit concourse, black and white squares before the buffet, a seat pad left on a row; the light given a mood
+        (the ring's lamps lower, the pools over the buffet, the desk and the mural warm)."""
+        h, B, m = self.h, self.B, self.B.detail
+        made = []
+        flats = []
+        for it in getattr(B, "kit_items", []):
+            if it["kind"] == "flat" or it["name"] in ("rug",):
+                flats.append([tuple(q[:2]) for q in it["foot"]])
+        def clear(pts, pad_doors=1.1, out=0.4):
+            for q in pts:
+                a = h.ang(q)
+                r = math.dist(q, h.rc)
+                if r < h.core_off(a, RAIL + 0.36) or r > h.wall_i(a) - out:
+                    return False
+                if any(self._in_poly(q, f) for f in flats):
+                    return False
+                if any(math.dist(q, h.at(h.ang(d), h.wall(h.ang(d)) - 0.55)) < pad_doors for d in h.doors):
+                    return False
+            return True
+        # the compass star where the lift and the stair come up: the concourse's middle (else a little round the ring)
+        ea = self.exit_a
+        for da in (0.0, 0.12, -0.12, 0.24, -0.24):
+            a = ea + da
+            dep = h.wall_i(a) - h.core_off(a, RAIL + 0.36) - 0.4
+            r = min(0.85, dep / 2 - 0.04)
+            if r < 0.32:
+                continue
+            c = h.at(a, h.core_off(a, RAIL + 0.36) + dep / 2)
+            ring = [(c[0] + math.cos(t) * r, c[1] + math.sin(t) * r) for t in [2 * math.pi * k / 12 for k in range(12)]]
+            if not clear(ring + [c]):
+                continue
+            hk.compass_star(m, c[0], c[1], 0.007, r, rot=math.atan2(h.exit[1], h.exit[0]), short=LEAP[h.style]["short"])
+            flats.append(ring)
+            made.append("compass star r%.2f" % r)
+            break
+        # the black and white squares on the floor before the buffet (the counter's customer side)
+        cnt = self.out["counter"]
+        if cnt:
+            ca = (cnt["at"][0] / 100.0, -cnt["at"][1] / 100.0)
+            cu = (cnt["customer"][0] / 100.0, -cnt["customer"][1] / 100.0)
+            fx, fy = cu[0] - ca[0], cu[1] - ca[1]
+            n = math.hypot(fx, fy) or 1.0
+            fx, fy = fx / n, fy / n
+            tx, ty = -fy, fx
+            wdt = 2.4 if cnt.get("lobby") else (self.buffet_at["w"] + 0.4 if getattr(self, "buffet_at", None) else 2.0)
+            tries = [(d_, c_, w_, sh) for d_, c_, w_ in ((1.6, 0.8, 1.0), (1.2, 0.6, 1.0), (0.9, 0.45, 1.0), (0.9, 0.3, 1.0),
+                                                       (0.9, 0.3, 0.75), (0.6, 0.3, 0.75)) for sh in (0.0, -0.3, 0.3, -0.6, 0.6)]
+            for dep, cs, wk, sh in tries:
+                nu = max(1, int(round(wdt * wk / cs)))
+                nv = max(1, int(round(dep / cs)))
+                u0 = -nu * cs / 2
+                s0 = n - 0.45 if not cnt.get("lobby") else 0.45    # from the counter's front
+                P = lambda u, v: (ca[0] + tx * (u + sh) + fx * v, ca[1] + ty * (u + sh) + fy * v)
+                box = [P(u0, s0), P(-u0, s0), P(-u0, s0 + nv * cs), P(u0, s0 + nv * cs)]
+                if not clear(box, pad_doors=1.0, out=0.08):
+                    continue
+                for i in range(nu):
+                    for j in range(nv):
+                        q = [P(u0 + i * cs, s0 + j * cs), P(u0 + (i + 1) * cs, s0 + j * cs),
+                             P(u0 + (i + 1) * cs, s0 + (j + 1) * cs), P(u0 + i * cs, s0 + (j + 1) * cs)]
+                        hk.atlas_quad(m, CHECKER, [(x, y, 0.006) for x, y in q])
+                # a brass edge round the squares
+                for (ax, ay), (bx, by) in zip(box, box[1:] + box[:1]):
+                    L = math.dist((ax, ay), (bx, by)) or 1.0
+                    ox, oy = (by - ay) / L * 0.03, -(bx - ax) / L * 0.03          # outward (the box is CCW)
+                    m.face(kit.BRASS, [(ax, ay, 0.0065), (ax + ox, ay + oy, 0.0065), (bx + ox, by + oy, 0.0065), (bx, by, 0.0065)][::-1])
+                flats.append(box)
+                made.append("checker %dx%d" % (nu, nv))
+                break
+        # the light's mood: the ring's lamps lower and warmer (darker edges), the pools stay
+        for l in self.out["lamps"]:
+            if l["lumens"] == 800:                       # round the stairwell
+                l["lumens"], l["colour"] = 480, "#FFD6A0"
+            elif l["lumens"] == 1000:                    # over the waiting seats
+                l["lumens"], l["colour"] = 780, "#FFD3A0"
+            elif l["lumens"] == 700:                     # the attendant's desk
+                l["lumens"], l["colour"] = 760, "#FFD8A8"
+        log(h.style, "leap:", ", ".join(made))
 
     # -------------------------------------------------------------- lamps round the stairwell and spots by the railing
     def ring(self):
@@ -773,6 +1132,8 @@ class Dresser:
         for b, hb, why in self.taken:
             if why in ("door", "diagram"):
                 self.life_wall.append((b, hb, 0.0, 9.0))
+        for b, hb, z0, z1 in getattr(self, "big_wall", []):
+            self.life_wall.append((b, hb, z0, z1))
 
     @staticmethod
     def _in_poly(p, poly):
@@ -1078,11 +1439,13 @@ class Dresser:
         self.finish()
         self.ring()
         self.life()
+        self.leap()
         self.out["zones"] = sorted(done)
         notes = kit.check(self.B) if hasattr(kit, "check") else []
         self.out["notes"] += [str(n) for n in notes][:20]
         log(self.h.style, "zones", sorted(done), "lamps", len(self.out["lamps"]), "seats", len(self.out["seats"]),
-            "stands", len(self.out["stands"]), "detail tris", self.B.detail.tri_count(), "notes", self.out["notes"][:6])
+            "stands", len(self.out["stands"]), "detail tris", self.B.detail.tri_count(),
+            "mats", len({f[0] for f in self.B.detail.faces}), "notes", self.out["notes"][:6])
         return self
 
 
@@ -1260,10 +1623,11 @@ def render(style, B, obs, D, samples):
     world = bpy.data.worlds.new("w")
     scn.world = world
     world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.55, 0.68, 0.85, 1)
-    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.6
+    night = os.environ.get("HALL_NIGHT") == "1"          # preview only: a dark sky, the hall's own lamps
+    world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.05, 0.07, 0.16, 1) if night else (0.55, 0.68, 0.85, 1)
+    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.08 if night else 0.6
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-    sun.data.energy = 2.5
+    sun.data.energy = 0.0 if night else 2.5
     sun.rotation_euler = (math.radians(55), 0, math.radians(30))
     scn.collection.objects.link(sun)
     for i, l in enumerate(D.out["lamps"]):
@@ -1303,13 +1667,66 @@ def render(style, B, obs, D, samples):
         scn.collection.objects.link(po)
     shots = []
     ea = D.exit_a
+    cams = os.environ.get("HALL_CAMS")                   # "x,y,z,yaw,pitch;..." (kit yaw: 0 looks toward -y, 90 toward +x)
+    if os.environ.get("HALL_AUTOCAMS") == "1":          # the player's views: off the lift, in at the door, at the counter, the mural
+        cl = []
+        def add(p, q, pitch=-4.0):
+            cl.append("%.3f,%.3f,1.6,%.2f,%.1f" % (p[0], p[1], facing_yaw(q[0] - p[0], q[1] - p[1]), pitch))
+        a = ea
+        p0 = h.at(a, h.core(a) + 0.35)
+        add(p0, h.at(a + 0.9, (h.core(a + 0.9) + h.wall(a + 0.9)) / 2))
+        add(p0, h.at(a - 0.9, (h.core(a - 0.9) + h.wall(a - 0.9)) / 2))
+        for d in h.doors[:1]:
+            ad = h.ang(d)
+            p1 = h.at(ad, h.wall(ad) - 0.7)
+            add(p1, h.at(ad + 1.0, h.core(ad + 1.0) + 0.3))
+        c = D.out["counter"]
+        if c and c.get("lobby"):
+            sts = [st_ for st_ in D.out["seats"] if not st_.get("table")]
+            if sts:
+                sp = (sts[0]["at"][0] / 100.0, -sts[0]["at"][1] / 100.0)
+                asp = h.ang(sp)
+                add(h.at(asp - 0.7, h.core(asp - 0.7) + 0.3), h.at(asp + 0.1, h.wall(asp + 0.1)), -6.0)
+        elif c:
+            cu = (c["customer"][0] / 100.0, -c["customer"][1] / 100.0)
+            ca = (c["at"][0] / 100.0, -c["at"][1] / 100.0)
+            ux, uy = cu[0] - ca[0], cu[1] - ca[1]
+            back = (cu[0] + ux * 0.6 - uy * 1.1, cu[1] + uy * 0.6 + ux * 1.1)
+            add(back, ca, -8.0)
+        mu = getattr(D, "mural_at", None)
+        if mu:
+            am = mu[0]
+            pm = h.at(am + 0.55, h.core(am + 0.55) + 0.3)
+            add(pm, h.at(am, h.wall(am)), 2.0)
+        cams = ";".join(cl)
+        log(style, "cams", cams)
+    if cams:
+        tag = os.environ.get("HALL_TAG", "")
+        for k, c in enumerate(cams.split(";")):
+            x, y, z, yw, pt = (float(v) for v in c.split(","))
+            cam = bpy.data.objects.new("vc%d" % k, bpy.data.cameras.new("vc%d" % k))
+            cam.data.lens = float(os.environ.get("HALL_LENS", "16"))
+            cam.location = Vector((x, y, z))
+            cam.rotation_euler = (math.radians(90 + pt), 0.0, math.radians(180 + yw))
+            scn.collection.objects.link(cam)
+            scn.camera = cam
+            os.makedirs(RENDERS, exist_ok=True)
+            scn.render.filepath = os.path.join(RENDERS, "%s%s_c%d.jpg" % (style, tag, k))
+            bpy.ops.render.render(write_still=True)
+            shots.append(scn.render.filepath)
+        if os.environ.get("HALL_PLAN") != "1":
+            return shots
+        views = []
+    else:
+        views = None
     # eye-height views along the ring (it is 1.2..2.8 m wide: across the stairwell one sees little): from the four
     # corners of the core, each way round, turned a little toward the wall
-    views = []
-    for k in range(4):
-        a_from = ea + math.pi / 4 + k * math.pi / 2
-        for sgn in (1, -1):
-            views.append((a_from, sgn))
+    if views is None:
+        views = []
+        for k in range(4):
+            a_from = ea + math.pi / 4 + k * math.pi / 2
+            for sgn in (1, -1):
+                views.append((a_from, sgn))
     for k, (a_from, sgn) in enumerate(views):
         r0 = h.core(a_from) + 0.35
         p0 = h.at(a_from, r0)

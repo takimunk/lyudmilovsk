@@ -29,7 +29,14 @@ the Soviet seaside restaurants of the 1960s ("Поплавок", "Чайка") a
 - **Finishing layer** (`blender/restaurant/_rest_dress.py`, 2026-12-22; nothing in layout.json): aspidistras in the central planter
   (`RS_Bottle` leaves, two faces 3 mm apart), an amber relief of tile fins (a sea swell under a sun) on the chord wall over the pass
   and the bar, an amber bud vase with a white flower on every table (round: the middle; square: the free side, never a seat's place),
-  coats on the cloakroom rail.
+  coats on the cloakroom rail. Round 5 (same file, still nothing in layout.json): amber drapes (`RS_AmberTile`, two faces
+  3 mm apart) gathered at 18 mullions of the drum (not the door's), cinched by a bronze tie at 1.15 m, on a bronze track
+  under the head band; a walnut board capping the sill band; walnut panelling with a dark rail to 1.05 m on the chord
+  wall's free stretches; a dark terrazzo border 13 mm proud along the glass with an amber line; an amber runner on every
+  cloth (8 mm over it, between the plate places); the central column clad in amber tile fins with bronze collars
+  (0.95 .. 3.25 m). The table pendants are bronze domes with an opal bowl (building.py
+  `lamps`; the lights themselves, at 2.15, are unchanged). Inside 5578 -> 11378 tris, Lamps 4034 -> 3534, the building
+  23138 -> 28438; material slots per mesh unchanged.
 
 ## Where
 

@@ -576,7 +576,10 @@ def lamps(lam, plan):
         lathe(lam, [(0.06, top - 0.04), (0.06, top + 0.01)], [M("RS_Bronze")], seg=12, c=(c.x, c.y, 0), cap0=True, cap1=False)
         tube(lam, (c.x, c.y, top - 0.04), (c.x, c.y, 2.33), 0.005, M("RS_Bronze"), seg=6, caps=False)
         lathe(lam, [(0.04, 2.31), (0.03, 2.35)], [M("RS_Bronze")], seg=12, c=(c.x, c.y, 0), cap0=False, cap1=True)
-        sphere(lam, (c.x, c.y, 2.15), 0.17, M("RS_Opal"), seg=16, rings=8)
+        # a dark bronze dome with an opal bowl closing its mouth: the glow looks down on the cloth (round 5: was a globe)
+        lathe(lam, [(0.245, 2.05), (0.25, 2.065), (0.232, 2.14), (0.175, 2.245), (0.095, 2.305), (0.03, 2.32)],
+              [M("RS_Bronze")], seg=16, c=(c.x, c.y, 0), cap0=False, cap1=False)       # its top ends inside the fitting
+        lathe(lam, [(0.13, 2.035), (0.244, 2.052)], [M("RS_Opal")], seg=16, c=(c.x, c.y, 0), cap0=True, cap1=False)
         lights.append({"at": [c.x, c.y, 2.15], "lumens": 600, "colour": "#FFE2B8", "kind": "inside", "table": t["id"]})
     for a in (0.0, 90.0, 180.0, 270.0):               # four opal drums on the ceiling
         p = U(a) * 3.0
@@ -856,7 +859,9 @@ def main():
     plan = table_plan()
     furniture(fur, plan)
     _rest_dress.build(ins, fur, plan, dict(PLANTER_IN=PLANTER_IN, COLUMN_R=COLUMN_R, CX_HALL=CX_HALL, TABLE_Z=TABLE_Z, R_SQUARE=R_SQUARE,
-                                      CLOAK=CLOAK))         # the finishing layer: looks only, nothing in the layout
+                                      CLOAK=CLOAK, R_IN=R_IN, SILL_Z=SILL_Z, HEAD_Z=HEAD_Z, BY=BY, BAR=BAR,
+                                      PASS_COUNTER=PASS_COUNTER, KDOOR_Y=KDOOR_Y, DOOR_HOLE=DOOR_HOLE, hall_r=hall_r,
+                                      RING=RING))         # the finishing layer: looks only, nothing in the layout
     lights = lamps(lam, plan)
     nodes, edges = walk_graph(plan)
     fails, worst = check(plan, nodes, edges)
