@@ -347,32 +347,59 @@ void ALyudRailTrack::BuildHalt(const TSharedPtr<FJsonObject>& St)
 	FLyudMeshKit K;
 	auto L = [&](double Sx, double SideCm, double Zcm) { return R->LineToWorld(Sx, SideCm / 100.0, 0.0) + FVector(0, 0, Zcm) - FVector(0, 0, R->RailZ(Sx)) - O; };
 	auto Deck = [&](double Sx) { return R->RailZ(Sx) + Up; };
-	// the deck: planks across 1 m bays, a white edge, piles down to the bed every 3 m, a railing at the back
+	// the deck: planks across 1 m bays, a white edge, fascia boards boxing in both long edges, two stringers under the
+	// boards; a railing at the back (square posts every 1.5 m, a flat handrail, a mid rail, a kick board); headstocks
+	// across each pile pair every 3 m, the piles under them braced crosswise where they stand tall. Nothing here collides
+	// but the planks and the railing's box. (blender/railway/halt_preview.py builds the same for a look without the engine.)
+	const double Yr = Edge + Wd - 6.0;          // the railing's line
 	for (double Sa = P0; Sa < P1 - 0.01; Sa += 1.0)
 	{
 		const double Sb = FMath::Min(Sa + 1.0, P1);
 		const double Za = Deck(Sa), Zb = Deck(Sb);
 		const double Ym = Side * (Edge + Wd * 0.5);
 		const double Pitch = FMath::RadiansToDegrees(FMath::Atan2(Za - Zb, (Sb - Sa) * 100.0));
-		K.Box(TEXT("tx_planks"), FTransform(FRotator(Pitch, 0.0, 0.0), L((Sa + Sb) * 0.5, Ym, (Za + Zb) * 0.5 - 6.0)),
-			FVector((Sb - Sa) * 50.0 - 1.0, Wd * 0.5, 6.0), true);
-		K.Box(TEXT("white"), FTransform(FRotator(Pitch, 0.0, 0.0), L((Sa + Sb) * 0.5, Side * (Edge + 12.0), (Za + Zb) * 0.5 + 0.5)), FVector((Sb - Sa) * 50.0, 6.0, 0.6), false);
+		const double Sm = (Sa + Sb) * 0.5, Zm = (Za + Zb) * 0.5, Hl = (Sb - Sa) * 50.0;
+		const FRotator Rp(Pitch, 0.0, 0.0);
+		K.Box(TEXT("tx_planks"), FTransform(Rp, L(Sm, Ym, Zm - 6.0)), FVector(Hl - 1.0, Wd * 0.5, 6.0), true);
+		K.Box(TEXT("white"), FTransform(Rp, L(Sm, Side * (Edge + 12.0), Zm + 0.5)), FVector(Hl, 6.0, 0.6), false);
+		K.Box(TEXT("pile"), FTransform(Rp, L(Sm, Side * (Edge - 2.0), Zm - 16.0)), FVector(Hl, 2.0, 14.0), false);
+		K.Box(TEXT("pile"), FTransform(Rp, L(Sm, Side * (Edge + Wd + 2.0), Zm - 16.0)), FVector(Hl, 2.0, 14.0), false);
+		for (const double Yo : { Edge + 30.0, Edge + Wd - 30.0 })
+		{
+			K.Box(TEXT("pile"), FTransform(Rp, L(Sm, Side * Yo, Zm - 22.0)), FVector(Hl, 8.0, 10.0), false);
+		}
+		K.Box(TEXT("wood"), FTransform(Rp, L(Sm, Side * Yr, Zm + 108.0)), FVector(Hl + 0.5, 6.5, 2.25), false);
+		K.Box(TEXT("wood"), FTransform(Rp, L(Sm, Side * (Yr - 5.0), Zm + 58.0)), FVector(Hl, 1.75, 4.5), false);
+		K.Box(TEXT("pile"), FTransform(Rp, L(Sm, Side * (Yr - 5.0), Zm + 9.0)), FVector(Hl, 1.5, 8.0), false);
+	}
+	// the deck's two ends boxed in
+	for (const double Se : { P0, P1 })
+	{
+		K.Box(TEXT("pile"), FTransform(L(Se + (Se == P0 ? -0.02 : 0.02), Side * (Edge + Wd * 0.5), Deck(Se) - 16.0)), FVector(2.0, Wd * 0.5 + 4.0, 14.0), false);
+	}
+	for (double Sx = P0 + 0.05; Sx <= P1 - 0.04; Sx += 1.5)
+	{
+		K.Box(TEXT("wood"), FTransform(L(Sx, Side * Yr, Deck(Sx) + 53.0)), FVector(4.5, 4.5, 53.0), false);
 	}
 	for (double Sx = P0 + 0.5; Sx <= P1; Sx += 3.0)
 	{
-		for (const double Yo : { Edge + 30.0, Edge + Wd - 30.0 })
+		K.Box(TEXT("pile"), FTransform(L(Sx, Side * (Edge + Wd * 0.5), Deck(Sx) - 42.0)), FVector(11.0, Wd * 0.5 - 5.0, 10.0), false);
+		const double G = FMath::Max(R->GroundZ(Sx), SeaZcm - 1200.0);
+		if (Deck(Sx) - G > 30.0)
 		{
-			const double G = FMath::Max(R->GroundZ(Sx), SeaZcm - 1200.0);
-			if (Deck(Sx) - G > 30.0)
+			for (const double Yo : { Edge + 30.0, Edge + Wd - 30.0 })
 			{
-				K.Rod(TEXT("pile"), L(Sx, Side * Yo, Deck(Sx) - 12.0), L(Sx, Side * Yo, G - 50.0), 12.f, 8, false, false);
+				K.Rod(TEXT("pile"), L(Sx, Side * Yo, Deck(Sx) - 52.0), L(Sx, Side * Yo, G - 50.0), 12.f, 8, false, false);
+				K.Rod(TEXT("pile"), L(Sx, Side * Yo, Deck(Sx) - 52.0), L(Sx, Side * Yo, Deck(Sx) - 62.0), 14.f, 8, false, false);
+			}
+			// cross braces between the pair, from under the headstock down to the water (or the sand)
+			const double Top = Deck(Sx) - 60.0, Bot = FMath::Max(G, SeaZcm - 20.0);
+			if (Top - Bot > 60.0)
+			{
+				K.Rod(TEXT("pile"), L(Sx + 0.15, Side * (Edge + 30.0), Top), L(Sx + 0.15, Side * (Edge + Wd - 30.0), Bot), 5.f, 6, false, false);
+				K.Rod(TEXT("pile"), L(Sx + 0.15, Side * (Edge + 30.0), Bot), L(Sx + 0.15, Side * (Edge + Wd - 30.0), Top), 5.f, 6, false, false);
 			}
 		}
-		K.Rod(TEXT("wood"), L(Sx, Side * (Edge + Wd - 8.0), Deck(Sx)), L(Sx, Side * (Edge + Wd - 8.0), Deck(Sx) + 100.0), 3.f, 6, true, false);
-	}
-	for (const double Hr : { 55.0, 100.0 })
-	{
-		K.Rod(TEXT("wood"), L(P0 + 0.5, Side * (Edge + Wd - 8.0), Deck(P0 + 0.5) + Hr), L(P1, Side * (Edge + Wd - 8.0), Deck(P1) + Hr), 3.f, 6, false, false);
 	}
 	K.CollideBox(FTransform(L((P0 + P1) * 0.5, Side * (Edge + Wd - 8.0), Deck((P0 + P1) * 0.5) + 55.0)), FVector((P1 - P0) * 50.0, 4.0, 55.0));
 	// the ramp off the land end down to the beach (or the island's ground)
@@ -404,6 +431,23 @@ void ALyudRailTrack::BuildHalt(const TSharedPtr<FJsonObject>& St)
 				}
 			}
 		}
+	}
+	// the lamps' posts, brackets and shades go into the deck's mesh (their globes are one glowing mesh below): a square
+	// post, a bent iron bracket reaching over the track with a brace, a dark green enamel shade, white inside
+	const double Tk = -Side;                    // toward the track, in Y
+	// 3 m in from the deck's ends, the far one kept clear of the shelter (S + 1.9 .. 5.1: the beach halt's deck ends
+	// 7 m past its middle, where a post 3 m in stood in the shelter's back wall and through its roof)
+	const double LampS[2] = { P0 + 3.0, FMath::Min(P1 - 1.0, FMath::Max(P1 - 3.0, S + 5.8)) };
+	for (const double Ls : LampS)
+	{
+		const FVector B = L(Ls, Side * (Edge + Wd - 25.0), Deck(Ls));
+		K.Box(TEXT("wood"), FTransform(B + FVector(0, 0, 165.0)), FVector(6.5, 6.5, 165.0), false);
+		K.Box(TEXT("pile"), FTransform(B + FVector(0, 0, 333.0)), FVector(8.5, 8.5, 3.0), false);
+		K.Rod(TEXT("black"), B + FVector(0, Tk * 7.0, 315.0), B + FVector(0, Tk * 50.0, 315.0), 2.2f, 6, false, false);
+		K.Rod(TEXT("black"), B + FVector(0, Tk * 50.0, 315.0), B + FVector(0, Tk * 62.0, 305.0), 2.2f, 6, true, false);
+		K.Rod(TEXT("black"), B + FVector(0, Tk * 7.0, 280.0), B + FVector(0, Tk * 40.0, 315.0), 1.6f, 6, false, false);
+		K.Lathe(FTransform(B + FVector(0, Tk * 62.0, 293.0)), { FVector2D(0.0, 0.0), FVector2D(23.0, 0.0), FVector2D(24.0, 1.5), FVector2D(6.0, 11.0), FVector2D(0.0, 12.0) },
+			{ TEXT("white"), TEXT("green"), TEXT("green"), TEXT("green") }, 14, false, false);
 	}
 	AddKit(K, FName(*FString::Printf(TEXT("Halt_%s"), *Id)), O, false, true);
 
@@ -479,24 +523,26 @@ void ALyudRailTrack::BuildHalt(const TSharedPtr<FJsonObject>& St)
 		Wc->SetComponentTickInterval(1.f);
 		AddInstanceComponent(Wc);
 	}
-	// lamps: a post with a warm globe at either end of the deck, lit at dusk
-	for (const double Ls : { P0 + 3.0, P1 - 3.0 })
+	// lamps: a bare warm globe under each shade (one mesh, one glowing material for both), lit at dusk
 	{
-		const FVector Base = R->LineToWorld(Ls, Side * (Edge + Wd - 25.0) / 100.0, 0.0);
-		const FVector B(Base.X, Base.Y, Deck(Ls));
-		FLyudMeshKit Lk;
-		Lk.Rod(TEXT("wood"), FVector::ZeroVector, FVector(0, 0, 330.0), 6.f, 8, true, false);
-		Lk.Rod(TEXT("black"), FVector(0, 0, 320.0), FVector(0, -Side * 60.0, 320.0), 2.5f, 6, false, false);
-		AddKit(Lk, NAME_None, B, false, false);
 		FLyudMeshKit Gk;
-		Gk.Lathe(FTransform(FVector(0, -Side * 60.0, 290.0)), { FVector2D(0.0, 0.0), FVector2D(11.0, 6.0), FVector2D(13.0, 18.0), FVector2D(8.0, 28.0), FVector2D(0.0, 30.0) },
-			{ TEXT("glow_lamp"), TEXT("glow_lamp"), TEXT("glow_lamp"), TEXT("glow_lamp") }, 12, false, false);
-		if (UStaticMeshComponent* G = AddKit(Gk, NAME_None, B, false, false))
+		for (const double Ls : LampS)
+		{
+			Gk.Lathe(FTransform(L(Ls, Side * (Edge + Wd - 25.0), Deck(Ls)) + FVector(0, -Side * 62.0, 279.0)),
+				{ FVector2D(0.0, 0.0), FVector2D(6.0, 3.0), FVector2D(7.5, 8.0), FVector2D(4.0, 13.0), FVector2D(0.0, 14.0) },
+				{ TEXT("glow_lamp"), TEXT("glow_lamp"), TEXT("glow_lamp"), TEXT("glow_lamp") }, 12, false, false);
+		}
+		if (UStaticMeshComponent* G = AddKit(Gk, NAME_None, O, false, false))
 		{
 			UMaterialInstanceDynamic* M = LyudRailMat::Glow(this, FLinearColor(1.f, 0.74f, 0.42f), 0.f);
 			G->SetMaterial(0, M);
 			LampGlows.Add(M);
 		}
+	}
+	for (const double Ls : LampS)
+	{
+		const FVector Base = R->LineToWorld(Ls, Side * (Edge + Wd - 25.0) / 100.0, 0.0);
+		const FVector B(Base.X, Base.Y, Deck(Ls));
 		UPointLightComponent* Pt = NewObject<UPointLightComponent>(this);
 		Pt->SetupAttachment(RootComponent);
 		Pt->SetMobility(EComponentMobility::Movable);
@@ -507,7 +553,7 @@ void ALyudRailTrack::BuildHalt(const TSharedPtr<FJsonObject>& St)
 		Pt->SetCastShadows(false);
 		Pt->LightingChannels.bChannel1 = true;
 		Pt->RegisterComponent();
-		Pt->SetWorldLocation(B + FVector(0, -Side * 60.0, 280.0));
+		Pt->SetWorldLocation(B + FVector(0, -Side * 62.0, 280.0));
 		AddInstanceComponent(Pt);
 		Lamps.Add(Pt);
 	}

@@ -127,11 +127,22 @@ twice a second (synthesized).
 
 ## The halts
 
-A timber deck on piles (3.2 m wide, 1.10 m over the rails, its edge 1.55 m from the centreline, a white edge line), a
-railing at the back, a small wooden shelter with a bench open to the track, the nameboard (the halt's name big, the
-neighbours either way: `rail.stop.*`) as a widget in the player's language, two lamp posts lit from a little before
-sunset. The beach halt's ramp comes down to the beach path by the crossing; the island halt's to the island's levelled
-ground.
+A timber deck on piles (3.2 m wide, 1.10 m over the rails, its edge 1.55 m from the centreline, a white edge line),
+built in code (`ALyudRailTrack::BuildHalt`, one mesh per halt): planks across 1 m bays, dark fascia boards boxing in
+both long edges and the ends, two stringers under the boards, a headstock across each pile pair every 3 m (a collar on
+each pile under it) and, where the piles stand more than 0.6 m out of the water or the sand, a cross brace between
+them; at the back a railing of square posts every 1.5 m, a flat handrail, a mid rail and a kick board. A small wooden
+shelter open to the track (`rail_kit.py` `shelter()`: four posts with knee braces, a corrugated tin roof leaning back
+to a gutter and a downpipe, lapped weatherboard held by battens, a small window in each side, a slatted bench on
+brackets with a backrest rail, a framed timetable board), the nameboard (the halt's name big, the neighbours either
+way: `rail.stop.*`) as a widget in the player's language, two lamp posts lit from a little before sunset (a square post,
+a bent iron bracket with a brace over the track, a dark green enamel shade white inside, a bare warm globe; the far one
+kept clear of the shelter). The posts and shades are part of the deck's mesh, both globes one glowing mesh. The beach
+halt's ramp comes down to the beach path by the crossing; the island halt's to the island's levelled ground.
+
+Look without the engine: `python3 blender/railway/halt_preview.py OUT [--old] [platform|shelter|from_sea|lamp]` (pip
+`bpy`, Cycles on the CPU): the kit's shelter and nameboard on a deck rebuilt there to `BuildHalt`'s measures (keep
+the two in step), and the shelter's glitch check.
 
 ## People on the train
 

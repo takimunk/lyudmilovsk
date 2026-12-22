@@ -1133,25 +1133,145 @@ def crossing_gate():
 
 
 def shelter():
-    """The halt's little wooden shelter: back wall, two side walls, a tin roof leaning back, a bench. Origin on the deck,
-    open toward +Y (the track), 3.2 m long (X), 1.5 m deep."""
+    """The halt's little wooden shelter (machiaishitsu of a Showa country halt): four posts with knee braces under a
+    corrugated tin roof that leans back to a gutter and a downpipe, the back and the sides clad in lapped weatherboard
+    (shitamiita) held by battens, a small window in each side, a slatted bench on brackets with a backrest rail, a
+    framed timetable board on the back wall. Origin on the deck, open toward +Y (the track), 3.2 m long (X), 1.5 m
+    deep; the roof overhangs the open front by 0.4 m. One shelter's own materials: wood, dark wood, tin, white."""
     b = Builder()
-    w, d, h = 3.2, 1.5, 2.35
-    for x in (-w / 2, w / 2):
-        b.box("RL_wood", (x, -d / 2, h / 2), (0.08, d, h))
-    b.box("RL_wood", (0, -d + 0.04, h / 2), (w - 0.08, 0.08, h))
-    for i in range(12):
-        b.box("RL_wood_dark", (-w / 2 + 0.13 + i * (w - 0.2) / 11, -d + 0.09, h / 2), (0.02, 0.01, h - 0.1))
-    roof = Matrix.Rotation(math.radians(-8), 3, "X")
-    for i in range(9):
-        cx = -w / 2 - 0.15 + i * (w + 0.3) / 8.5
-        b.box("RL_tin", (cx, -d / 2 + 0.1, h + 0.12), (0.4, d + 0.5, 0.03))
-    b.box("RL_wood_dark", (0, -d / 2 + 0.1, h + 0.06), (w + 0.2, d + 0.3, 0.08))
-    # the bench
-    b.box("RL_wood", (0, -d + 0.45, 0.43), (w - 0.4, 0.42, 0.05))
-    for x in (-w / 2 + 0.4, 0, w / 2 - 0.4):
-        b.box("RL_wood_dark", (x, -d + 0.45, 0.2), (0.06, 0.38, 0.4))
-    b.box("RL_wood", (0, -d + 0.2, 0.75), (w - 0.4, 0.04, 0.3))
+    w, d = 3.2, 1.5
+    hf, hb = 2.52, 2.20                 # the plates' tops at the front and the back
+    px = w / 2 - 0.06
+    yf, yb = -0.06, -d + 0.06            # the post lines
+    k = (hf - hb) / (yf - yb)            # the roof's rise per metre toward the front
+
+    def roof_z(y):
+        return hb + (y - yb) * k
+
+    # posts, plates, the side rails under the roof
+    for x in (-px, px):
+        b.box("RL_wood_dark", (x, yf, (hf - 0.01) / 2), (0.11, 0.11, hf - 0.01))
+        b.box("RL_wood_dark", (x, yb, (hb - 0.01) / 2), (0.11, 0.11, hb - 0.01))
+    b.box("RL_wood_dark", (0, yb, (hb - 0.01) / 2), (0.10, 0.10, hb - 0.01))
+    b.box("RL_wood_dark", (0, yf, hf - 0.08), (w + 0.04, 0.12, 0.16))
+    b.box("RL_wood_dark", (0, yb, hb - 0.08), (w + 0.04, 0.12, 0.16))
+    tilt = math.atan(k)
+    for x in (-px, px):
+        yc = (yf + yb) / 2
+        b.obox("RL_wood_dark", (x, yc, roof_z(yc) - 0.10), (0, 1, k), (1, 0, 0), (0, -k, 1),
+               (abs(yf - yb) / math.cos(tilt) + 0.1, 0.10, 0.12))
+    # knee braces from the front posts to the plate
+    for x, sx in ((-px, 1), (px, -1)):
+        b.obox("RL_wood_dark", (x + sx * 0.22, yf, hf - 0.38), (sx, 0, 1), (0, 1, 0), (-sx, 0, 1), (0.62, 0.08, 0.07))
+    # rafters and the corrugated tin over them
+    y0, y1 = 0.40, -d - 0.22
+    for i in range(6):
+        x = -w / 2 + 0.05 + i * (w - 0.1) / 5
+        yc = (y0 + y1) / 2
+        b.obox("RL_wood", (x, yc, roof_z(yc) + 0.035), (0, 1, k), (1, 0, 0), (0, -k, 1),
+               ((y0 - y1) / math.cos(tilt), 0.06, 0.09))
+    pitch, amp, seg = 0.076, 0.011, 6
+    xs0, xs1 = -w / 2 - 0.16, w / 2 + 0.16
+    n = int((xs1 - xs0) / pitch)
+    zt = 0.085                           # the sheet's underside over the roof line
+    for j in range(n * seg):
+        xa = xs0 + j * pitch / seg
+        xb = xs0 + (j + 1) * pitch / seg
+        za = amp * math.cos(2 * math.pi * (xa - xs0) / pitch)
+        zb = amp * math.cos(2 * math.pi * (xb - xs0) / pitch)
+        p = [(xa, y1, roof_z(y1) + zt + za), (xb, y1, roof_z(y1) + zt + zb),
+             (xb, y0, roof_z(y0) + zt + zb), (xa, y0, roof_z(y0) + zt + za)]
+        b.face(p, "RL_tin")
+        q = [(x, y, z - 0.004) for x, y, z in p]
+        b.face([q[0], q[3], q[2], q[1]], "RL_tin")
+    for yy in (y0, y1):
+        pts = []
+        for j in range(n * seg + 1):
+            xa = xs0 + j * pitch / seg
+            pts.append((xa, yy, roof_z(yy) + zt + amp * math.cos(2 * math.pi * (xa - xs0) / pitch)))
+        for j in range(n * seg):
+            a, c = pts[j], pts[j + 1]
+            f = [a, c, (c[0], c[1], c[2] - 0.004), (a[0], a[1], a[2] - 0.004)]
+            b.face(f if yy == y0 else list(reversed(f)), "RL_tin")
+    # the front fascia and the barge boards along the slope
+    b.box("RL_wood", (0, y0 - 0.01, roof_z(y0) + 0.02), (xs1 - xs0 + 0.04, 0.025, 0.15))
+    for x in (xs0 - 0.012, xs1 + 0.012):
+        yc = (y0 + y1) / 2
+        b.obox("RL_wood", (x, yc, roof_z(yc) + 0.02), (0, 1, k), (1, 0, 0), (0, -k, 1),
+               ((y0 - y1) / math.cos(tilt) + 0.02, 0.025, 0.15))
+    # the gutter along the low edge and its downpipe to the deck
+    gz = roof_z(y1) - 0.02
+    b.cyl("RL_tin", (xs0, y1 - 0.06, gz), (xs1, y1 - 0.06, gz), 0.055, n=10)
+    b.cyl("RL_tin", (xs1 - 0.15, y1 - 0.06, gz), (xs1 - 0.15, y1 - 0.06, 0.12), 0.035, n=8)
+    b.cyl("RL_tin", (xs1 - 0.15, y1 - 0.06, 0.12), (xs1 - 0.15, y1 + 0.08, 0.03), 0.035, n=8)
+
+    # weatherboard: lapped boards 21 cm, each leaning out 5 degrees; battens over them on the outside
+    def clad(x0, x1, y, out, ztop_at, windows=()):
+        """Boards along X (or along Y when x0 is a tuple: a side wall at x = x0[0] from y = x1[0] to x1[1])."""
+        z, row = 0.02, 0
+        while True:
+            ztop = z + 0.21
+            e = 0.004 * (row % 2)        # every other row a hair shorter: the lapped ends never coincide
+            row += 1
+            side = isinstance(x0, tuple)
+            if side:
+                xw, (ya, yb2) = x0[0], x1
+                lo, hi = min(ya, yb2), max(ya, yb2)
+                spans = [(lo, hi)]
+            else:
+                spans = [(x0, x1)]
+            for wa, wb, wz0, wz1 in windows:
+                if ztop > wz0 and z < wz1:
+                    spans = [s for sp in spans for s in ((sp[0], wa), (wb, sp[1])) if s[1] - s[0] > 0.02]
+            for a, c in spans:
+                a, c = a + e, c - e
+                zz = min(ztop, ztop_at((a + c) / 2))
+                if zz - z < 0.04:
+                    continue
+                h = zz - z
+                if side:
+                    b.obox("RL_wood", (xw + out * 0.012, (a + c) / 2, z + h / 2), (0, 1, 0), (1, 0, 0),
+                           (out * math.sin(0.09), 0, 1), (c - a, 0.022, h + 0.02))
+                else:
+                    b.obox("RL_wood", ((a + c) / 2, y + out * 0.012, z + h / 2), (1, 0, 0), (0, 1, 0),
+                           (0, out * math.sin(0.09), 1), (c - a, 0.022, h + 0.02))
+            z = ztop
+            if z > ztop_at(0 if not isinstance(x0, tuple) else (x1[0] + x1[1]) / 2) - 0.02:
+                break
+
+    clad(-px + 0.055, px - 0.055, yb, -1, lambda u: hb - 0.16)
+    for xside, sgn in ((-px, -1), (px, 1)):
+        win = [(-1.0, -0.55, 1.25, 1.75)]
+        clad((xside,), (yb + 0.055, yf - 0.055), None, sgn, lambda u: roof_z(u) - 0.16, win)
+        # a sloping head board under the side rail, closing the cladding's stepped top
+        yc = (yf + yb) / 2
+        b.obox("RL_wood", (xside + sgn * 0.048, yc, roof_z(yc) - 0.27), (0, 1, k), (1, 0, 0), (0, -k, 1),
+               (abs(yf - yb) / math.cos(tilt) - 0.12, 0.022, 0.26))
+        # the window's frame: sill, head, jambs; a cross bar
+        wy0, wy1, wz0, wz1 = win[0]
+        for zz in (wz0, wz1):
+            b.box("RL_wood_dark", (xside, (wy0 + wy1) / 2, zz), (0.10, wy1 - wy0 + 0.12, 0.05))
+        for yy in (wy0, wy1):
+            b.box("RL_wood_dark", (xside, yy, (wz0 + wz1) / 2), (0.10, 0.05, wz1 - wz0))
+        b.box("RL_wood_dark", (xside, (wy0 + wy1) / 2, (wz0 + wz1) / 2), (0.05, 0.035, wz1 - wz0))
+    for x in (-0.95, -0.48, 0.48, 0.95):
+        b.box("RL_wood_dark", (x, yb - 0.045, (hb - 0.16) / 2 + 0.01), (0.05, 0.022, hb - 0.18))
+    # the inside: a rail along the back (the cladding's nailer) and the bench
+    b.box("RL_wood_dark", (0, yb + 0.07, 1.02), (w - 0.25, 0.04, 0.09))
+    for x in (-1.1, 0.0, 1.1):
+        # the bracket: a leg and an arm under the seat back to the wall
+        b.box("RL_wood_dark", (x, -d + 0.52, 0.2), (0.06, 0.06, 0.40))
+        b.box("RL_wood_dark", (x, -d + 0.31, 0.385), (0.05, 0.40, 0.05))
+    for i in range(4):
+        b.box("RL_wood", (0, -d + 0.15 + i * 0.105, 0.43), (w - 0.36, 0.085, 0.03))
+    for zz in (0.72, 0.86):
+        b.box("RL_wood", (0, yb + 0.115, zz), (w - 0.36, 0.03, 0.09))
+    # the timetable board on the back wall, framed, its rows ruled (the words are the game's)
+    tx, tz = 0.95, 1.62
+    b.box("RL_wood_dark", (tx, yb + 0.11, tz), (0.64, 0.025, 0.50))
+    b.box("RL_white", (tx, yb + 0.125, tz), (0.56, 0.008, 0.42))
+    for i in range(5):
+        b.box("RL_wood_dark", (tx, yb + 0.13, tz + 0.15 - i * 0.07), (0.50, 0.004, 0.006))
     return b.to_object("SM_RL_Shelter")
 
 
@@ -1471,4 +1591,5 @@ def main():
         print("RAILKIT  %-20s %6d tris" % (o.name, sum(len(p.vertices) - 2 for p in o.data.polygons)))
 
 
-main()
+if __name__ == "__main__":
+    main()
