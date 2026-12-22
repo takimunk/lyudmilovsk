@@ -68,6 +68,9 @@ class Building:
         self.notes = []
         self.inside_windows = "all"        # which windows get a room-side card: "all" | "public" | None | {ids}
         self.dresses = []                  # {id, when, mesh}: swappable room dressing (B.dress, docs/city_dress.md)
+        self.parts = []                    # {id, thing, type, pos, yaw, swing|tilt|slide, grip}: moving parts (moving_parts.py)
+        self.part_meshes = {}              # part type -> Mesh in the part's own frame (pivot at 0): SM_CityPart_<type>
+        self.part_cuts = []                # (mesh, [face records]) to take out of the detail: the parts drawn there before
         self._wn = {}
         self._dressing = None
 
@@ -287,6 +290,16 @@ class Building:
     def note(self, s):
         self.notes.append(s)
 
+    def cut_parts(self):
+        """Takes the faces of the moving parts (moving_parts.make_part) out of the meshes they were drawn into, by
+        identity (whatever was drawn, filtered or moved after them). build_city.py calls it once the type is built."""
+        by_mesh = {}
+        for mesh, faces in self.part_cuts:
+            by_mesh.setdefault(id(mesh), (mesh, set()))[1].update(id(f) for f in faces)
+        for mesh, ids in by_mesh.values():
+            mesh.faces = [f for f in mesh.faces if id(f) not in ids]
+        self.part_cuts = []
+
     # ---------------------------------------------------------------- export data
     def data(self, info):
         return {
@@ -300,7 +313,15 @@ class Building:
                       for d in self.dresses],
             "tris": {"shell": self.m.tri_count(), "detail": self.detail.tri_count(), "windows": self.win.tri_count(),
                      "dress": sum(d["mesh"].tri_count() for d in self.dresses)},
+            **self._parts_out(),
         }
+
+    def _parts_out(self):
+        """The moving parts (docs/city_interiors.md "Doors, drawers and sashes that move"), only when there are some."""
+        if not self.parts:
+            return {}
+        return {"parts": self.parts,
+                "part_types": {k: {"tris": m.tri_count()} for k, m in sorted(self.part_meshes.items())}}
 
 
 # ------------------------------------------------------------------------------------------------ dressing conditions

@@ -238,6 +238,30 @@ def world_yaw(plot_yaw, local_yaw):
     return round(w - 360.0 if w > 180.0 else w, 1)
 
 
+PART_MOTIONS = ("swing", "tilt", "slide")
+
+
+def part_record(pl, q):
+    """A moving part of a thing (blender/city/moving_parts.py, the export's "parts") in Unreal terms: its mesh type
+    (/Game/City/Parts/SM_CityPart_<type>), the pivot (cm), the mesh's yaw (Unreal degrees: the building's yaw - 90 less
+    the kit yaw; the glTF import turns Blender y into Unreal -Y), the motion in the part's own frame (swing: degrees about
+    its Z, tilt: about its X, both of Unreal's sense; slide: cm along its +Y, the piece's front) and where the hand takes it
+    (cm). ULyudCityParts reads it."""
+    w = local_to_world(pl["front"], pl["yaw"], q["pos"])
+    y = (pl["yaw"] - 90.0 - q["yaw"]) % 360.0
+    out = {"type": q["type"], "ue": [round(v * 100, 1) for v in w], "yaw": round(y - 360.0 if y > 180.0 else y, 2)}
+    motions = [k for k in PART_MOTIONS if k in q]
+    if len(motions) != 1:
+        err("%s/%s: part %s needs one of swing, tilt, slide" % (pl["id"], q.get("thing"), q.get("id")))
+        return out
+    k = motions[0]
+    out[k] = round(q[k] * 100, 1) if k == "slide" else round(-q[k], 2)
+    if "grip" in q:
+        g = local_to_world(pl["front"], pl["yaw"], q["grip"])
+        out["grip"] = [round(v * 100, 1) for v in g]
+    return out
+
+
 def step(p, yaw, d):
     a = math.radians(yaw)
     return [p[0] + math.cos(a) * d, p[1] + math.sin(a) * d, p[2]]
@@ -1960,6 +1984,9 @@ def build_things(plan, rules, defaults, by_plot_kind, acts, strings=None, closed
             rec = {"id": tid, "plot": pl["id"], "kind": kind, "ue": [round(w[0] * 100, 1), round(w[1] * 100, 1), round(w[2] * 100, 1)],
                    "yaw": world_yaw(pl["yaw"], t["yaw"]), "props": {k: props[k] for k in sorted(props)}, "act": act,
                    "hours": list(hours), "days": days}
+            parts = [part_record(pl, q) for q in ex.get("parts") or [] if q.get("thing") == t["id"]]
+            if parts:
+                rec["parts"] = parts
             if auto:
                 rec["auto"] = 1
             if extra.get("collect"):

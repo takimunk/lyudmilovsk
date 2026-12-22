@@ -12886,6 +12886,7 @@
  "dev.action.interiors.game_win": "Интерьеры: выиграть текущую игру",
  "dev.action.interiors.lie_nearest": "Интерьеры: лечь на ближайшую кровать",
  "dev.action.interiors.lift_nearest": "Лифты: ближайший лифт или лестница",
+ "dev.action.interiors.parts_open": "Интерьеры: открыть все шкафы, дверцы, створки и ящики рядом",
  "dev.action.interiors.proc_nearest": "Интерьеры: процедура санатория (ближайшая)",
  "dev.action.interiors.read_all": "Интерьеры: всё прочитано / сброшено",
  "dev.action.interiors.read_list": "Интерьеры: список прочитанного",

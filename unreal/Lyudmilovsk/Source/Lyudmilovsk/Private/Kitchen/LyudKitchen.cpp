@@ -27,6 +27,7 @@
 #include "LyudText.h"
 #include "Misc/PackageName.h"
 #include "Plants/GameCalendar.h"
+#include "World/LyudPrefetch.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #if __has_include("Dev/LyudDev.h")
@@ -102,10 +103,18 @@ namespace LyudKitchenImpl
 		return TEXT("/Game/Restaurant/Meshes/SM_RT_StockPot");
 	}
 
+	/** CookVesselPath's package as an object path (/Game/X/SM_X.SM_X), for ULyudPrefetch and FindObject. */
+	FString CookVesselObject(const TCHAR* Package)
+	{
+		const FString Path(Package);
+		return Path + TEXT(".") + FPackageName::GetShortName(Path);
+	}
+
 	/**
 	 * The fire's sound, played as a one-shot every SoundEvery seconds. The recipes name the sounds wanted (pan_sizzle,
 	 * steam_hiss), which have no imported take (pan_sizzle has no pool; steam_hiss stands in as the Winter banya's ladle,
-	 * not imported either), and the only frying sounds (rest_sizzle, wfair_sizzle) are loops, never for PlayEffect. Until
+	 * imported since 2026-12-22 but a splash on the stones, too much every few seconds: it is the boil-over's, TickPot),
+	 * and the only frying sounds (rest_sizzle, wfair_sizzle) are loops, never for PlayEffect. Until
 	 * real one-shots are imported these play instead: a drag's soft crackle of burning paper for the fat in the pan (2.5 s,
 	 * not a loop), a slow stream of bubbles for the simmering pot (2 s, not a loop; muffled, as through the lid).
 	 */
@@ -559,6 +568,11 @@ void ULyudKitchen::OpenPage(int32 Spot, uint8 Heat)
 	PageSpot = Spot;
 	PageHeat = Heat;
 	PageFrame = GFrameCounter;
+	// the pan, the pot and the bowl load in the background while he reads the page: ShowVessel finds them in memory
+	// instead of stopping the game thread for a package read when he picks a dish
+	ULyudPrefetch::Ready(this, CookVesselObject(CookVesselPath("pan_sizzle")));
+	ULyudPrefetch::Ready(this, CookVesselObject(CookVesselPath("steam_hiss")));
+	ULyudPrefetch::Ready(this, CookVesselObject(CookVesselPath(std::string())));
 	SetPrompt(FText::GetEmpty());
 	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
 	if (PC && !MoveBlockedBy.IsValid())
@@ -800,11 +814,14 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 		// the pot calls: on the prompt line, and aloud once when he has walked off
 		SetPrompt(Line);
 		bAwayWarned = false;
-		// (steam_hiss has no imported take: a cigarette's hiss on the wet ring, the pot boiling over, the fat spitting)
+		// the pot boiling over: steam_hiss (its pool has no take of its own; Content/City/sound_alias.json gives it the banya
+		// ladle's hiss on the stones, a 2.6 s one-shot imported with Winter on the Mac); the fat spitting in the pan: a
+		// cigarette's hiss on the wet ring; a cold dish's bowl only knocks: the spoon against it
 		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 		{
-			// (a cold dish's bowl only knocks: the spoon against it)
-			Sound->PlayEffect(R.Sound.empty() ? TEXT("rest_clink") : TEXT("cig_putout"), Vessel.IsValid() ? VesselAt : PotAt, R.Sound.empty() ? 0.5f : 0.9f);
+			const bool bSteam = R.Sound == "steam_hiss";
+			Sound->PlayEffect(R.Sound.empty() ? TEXT("rest_clink") : (bSteam ? TEXT("steam_hiss") : TEXT("cig_putout")), Vessel.IsValid() ? VesselAt : PotAt,
+				R.Sound.empty() ? 0.5f : (bSteam ? 0.55f : 0.9f));
 		}
 	}
 	if (Dist > AwayCm && !bAwayWarned && (Pot->OpenStep >= 0 || LyudKitchen::CanTakeOff(*Pot)))
@@ -879,6 +896,20 @@ void ULyudKitchen::TickVessel(float DeltaTime, AHeroCharacter* Hero, APlayerCont
 {
 	StirLook.Tick(DeltaTime);
 	AStaticMeshActor* A = Vessel.Get();
+	if (!A && bVesselWaiting)
+	{
+		// the mesh was still loading when the dish began: put it on once it is in (one FindObject a frame meanwhile)
+		if (Pot && Pot->Busy())
+		{
+			const FVector WaitAt = VesselWaitAt;
+			ShowVessel(WaitAt);
+			A = Vessel.Get();
+		}
+		else
+		{
+			bVesselWaiting = false;
+		}
+	}
 	if (!A)
 	{
 		if (bStirHand)
@@ -961,15 +992,29 @@ void ULyudKitchen::ShowVessel(const FVector& At)
 	{
 		return;
 	}
-	const FString Path = CookVesselPath(LyudKitchen::Recipes()[(size_t)Pot->Recipe].Sound);
-	if (!FPackageName::DoesPackageExist(Path))
-	{
-		return;
-	}
-	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *(Path + TEXT(".") + FPackageName::GetShortName(Path)));
+	const TCHAR* Path = CookVesselPath(LyudKitchen::Recipes()[(size_t)Pot->Recipe].Sound);
+	const FString ObjectPath = CookVesselObject(Path);
+	// prefetched when the page opened (OpenPage); still on its way (a dish begun the moment the page came up, or from
+	// the dev panel), it is shown by TickVessel once it is in, not loaded here on the spot
+	UStaticMesh* Mesh = FindObject<UStaticMesh>(nullptr, *ObjectPath);
 	if (!Mesh)
 	{
-		return;
+		if (!ULyudPrefetch::Ready(this, ObjectPath))
+		{
+			bVesselWaiting = true;
+			VesselWaitAt = At;
+			return;
+		}
+		// Ready with nothing in memory: the package doesn't exist, or lyud.Prefetch 0 (the old load on the spot, A/B)
+		if (!FPackageName::DoesPackageExist(Path))
+		{
+			return;
+		}
+		Mesh = LoadObject<UStaticMesh>(nullptr, *ObjectPath);
+		if (!Mesh)
+		{
+			return;
+		}
 	}
 	// the stove's top under its point: a flat face from a little over the point down to a little under it (not the floor
 	// under a stove whose point is its middle, not a hood over it); none found, nothing is shown
@@ -1003,6 +1048,8 @@ void ULyudKitchen::ShowVessel(const FVector& At)
 	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	C->bAffectDynamicIndirectLighting = false;
 	C->bAffectDistanceFieldLighting = false;
+	// (it settles and jostles while it stands there: out of the ray-traced scene as well)
+	C->SetVisibleInRayTracing(false);
 	C->SetCanEverAffectNavigation(false);
 	Vessel = A;
 	VesselT = 0.f;
@@ -1022,6 +1069,7 @@ void ULyudKitchen::HideVessel()
 	Vessel.Reset();
 	VesselT = -1.f;
 	StirT = -1.f;
+	bVesselWaiting = false;
 }
 
 void ULyudKitchen::TakeOffNow()

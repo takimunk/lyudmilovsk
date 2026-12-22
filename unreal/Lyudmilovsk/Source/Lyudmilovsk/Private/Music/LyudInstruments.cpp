@@ -148,7 +148,7 @@ void ULyudInstruments::Deinitialize()
 	Close();
 	if (Hands.IsValid())
 	{
-		Hands->Release(GetWorld(), this);
+		Hands->Destroy(GetWorld(), this);
 	}
 	if (Voice)
 	{

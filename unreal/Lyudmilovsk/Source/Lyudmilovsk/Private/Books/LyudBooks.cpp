@@ -520,7 +520,7 @@ void ULyudBookScreen::Deinitialize()
 	Close();
 	if (BookHands.IsValid())
 	{
-		BookHands->Release(GetWorld(), this);
+		BookHands->Destroy(GetWorld(), this);
 	}
 	Super::Deinitialize();
 }
@@ -762,10 +762,14 @@ void ULyudBookScreen::HoldBook(float DeltaTime)
 		BookHands = MakePimpl<FLyudHeldProp>(TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"), Open);
 	}
 	// from the lap up to before the chest, the pages toward the eyes (+Z), the top edge up (+Y), its width across (+X to
-	// his left); the page on the screen is over it while it is read, the book is what is seen coming up and going down
+	// his left); the page on the screen is over it while it is read, the book is what is seen coming up and going down.
+	// Seated (a bench, a train or cabin seat), it comes up off the thighs, further out and flatter, and is read a little
+	// lower, the forearms resting on the legs; standing, from the right hip, where it was carried.
+	const bool bSeatedRead = Hero->IsSeated();
 	const float K = FMath::SmoothStep(0.f, 1.f, BookUp);
-	const FVector At = FMath::Lerp(FVector(26.f, 3.f, -62.f), FVector(36.f, 0.f, -27.f), K);
-	const FVector Face = FMath::Lerp(FVector(-0.25f, 0.f, 0.97f), FVector(-0.8f, 0.f, 0.6f), K).GetSafeNormal();
+	const FVector At = bSeatedRead ? FMath::Lerp(FVector(34.f, 1.f, -60.f), FVector(37.f, 0.f, -31.f), K)
+		: FMath::Lerp(FVector(24.f, 9.f, -60.f), FVector(36.f, 0.f, -27.f), K);
+	const FVector Face = FMath::Lerp(bSeatedRead ? FVector(-0.1f, 0.f, 1.f) : FVector(-0.25f, 0.f, 0.97f), FVector(-0.8f, 0.f, 0.6f), K).GetSafeNormal();
 	FLyudHeldPropPose Pose;
 	Pose.Prop = FTransform(FRotationMatrix::MakeFromXZ(FVector(0.f, -1.f, 0.f), Face).ToQuat(), At);
 	const FVector Across = Pose.Prop.GetUnitAxis(EAxis::X), Up = Pose.Prop.GetUnitAxis(EAxis::Y), Pages = Pose.Prop.GetUnitAxis(EAxis::Z);

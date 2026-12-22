@@ -285,8 +285,11 @@ private:
 	/** A drink from the pocket (Use): how much is left in it (OnLevel), the swallows heard so far, its "Tab — stop" line up
 	 *  (and the language it was written in), and Tab / Esc cutting it short (UHeroReachComponent::CutShort). */
 	bool bDrinking = false;
+	/** The bottle's level now (1 full; an open one put back earlier starts lower) and the swallows heard so far. */
 	float DrinkLeft = 1.f;
 	int32 Gulps = 0;
+	/** How many of the drink's four swallows are due once the level is down to Level. */
+	static int32 SwallowsDue(float Level);
 	bool bDrinkLine = false;
 	FString DrinkLineLang;
 	void OnSip(float Left);

@@ -1344,11 +1344,16 @@ void ULyudInventoryUI::Tick(float)
 	TickDrink(PC);
 }
 
+int32 ULyudInventoryUI::SwallowsDue(float Level)
+{
+	return FMath::Clamp(FMath::FloorToInt((1.f - Level) * 4.f - 0.2f) + 1, 0, 4);
+}
+
 void ULyudInventoryUI::OnSip(float Left)
 {
 	DrinkLeft = Left;
 	// four swallows over the drink, the first a moment after the bottle tips (one-shots of the food's own pool, at the lips)
-	const int32 Due = FMath::Clamp(FMath::FloorToInt((1.f - Left) * 4.f - 0.2f) + 1, 0, 4);
+	const int32 Due = SwallowsDue(Left);
 	if (Due <= Gulps)
 	{
 		return;
@@ -1746,16 +1751,34 @@ void ULyudInventoryUI::Use(FName Id)
 	{
 		if (UHeroReachComponent* R = WeakReach.Get())
 		{
-			// put down after a sip or none (Tab, Esc): the bottle goes back into the pocket as it was, nothing drunk counted
-			if (R->WasCut() && Self.IsValid() && Self->DrinkLeft > 0.4f)
+			// put down after a sip or none (Tab, Esc): the bottle goes back into the pocket with what is left in it (the open
+			// bottle's share in Started, as an open pack's or a bitten food's; saved with the pocket), nothing drunk counted
+			if (R->WasCut() && Self.IsValid() && Self->DrinkLeft > 0.15f)
 			{
+				const float Kept = Self->DrinkLeft;
+				if (ULyudInventory* I = ULyudInventory::Get(Self.Get()); I && I->Count(Id) > 0)
+				{
+					if (Kept < 0.999f)
+					{
+						I->Started.Add(Id, Kept);
+					}
+					else
+					{
+						I->Started.Remove(Id);
+					}
+				}
 				R->Stow(nullptr);
 				return;
 			}
 			R->Stow([Self, Id, Leaves]()
 			{
 				// gone from the pocket meanwhile (given away, sold): no "eat" and no empty bottle out of nothing
-				if (ULyudInventory* I = Self.IsValid() ? ULyudInventory::Get(Self.Get()) : nullptr; I && I->Remove(Id))
+				ULyudInventory* I = Self.IsValid() ? ULyudInventory::Get(Self.Get()) : nullptr;
+				if (I && I->Count(Id) > 0)
+				{
+					I->Started.Remove(Id);     // the open one is finished: the next of them is full
+				}
+				if (I && I->Remove(Id))
 				{
 					// drunk or eaten to the end ("use" is sent for anything that leaves the pocket, a thing handed over too)
 					ULyudQuests::Notify(I, TEXT("eat"), Id.ToString());
@@ -1770,18 +1793,27 @@ void ULyudInventoryUI::Use(FName Id)
 	bool bStarted = false;
 	if (Def->Kind == ELyudItemKind::Drink)
 	{
-		DrinkLeft = 1.f;
-		Gulps = 0;
-		bStarted = Reach->Drink(Item, 4.5f,
-			[WeakHeld, Self](float Left)
+		// an open bottle put back earlier comes out as it went in (it came back full): its level, a shorter drink, and the
+		// swallows already had not heard again
+		const float* OpenShare = Inv->Started.Find(Id);
+		const float Start = OpenShare ? FMath::Clamp(*OpenShare, 0.05f, 1.f) : 1.f;
+		DrinkLeft = Start;
+		Gulps = SwallowsDue(Start);
+		if (ABottleItem* Opened = Cast<ABottleItem>(Held))
+		{
+			Opened->SetLevel(Start);
+		}
+		bStarted = Reach->Drink(Item, 4.5f * FMath::Max(Start, 0.3f),
+			[WeakHeld, Self, Start](float Left)
 			{
+				const float Level = Start * Left;
 				if (ABottleItem* B = Cast<ABottleItem>(WeakHeld.Get()))
 				{
-					B->SetLevel(Left);
+					B->SetLevel(Level);
 				}
 				if (ULyudInventoryUI* UI = Self.Get())
 				{
-					UI->OnSip(Left);
+					UI->OnSip(Level);
 				}
 			},
 			Consumed);

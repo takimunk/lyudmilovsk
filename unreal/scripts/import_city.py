@@ -5,6 +5,8 @@
           mesh, no collision, no shadow, M_City_Window); the materials /Game/City/Materials/MI_CT_<slot> from
           blender/city/citymats.py on the Academgorodok's masters and textures, plus M_City_Window (the window from
           outside) and M_City_WindowIn (the same window from its room: make_city_materials.window_in).
+          Then blender/export/city/parts/<type>.glb (every part type a json's "part_types" names) -> /Game/City/Parts/
+          SM_CityPart_<type>: the moving leaves, doors, sashes and drawers (ULyudCityParts), always all of them.
   place:  place(face_y) puts an ALyudCityBuilding on every plot of unreal/Lyudmilovsk/Content/City/city_plan.json
           whose "building" type has been built (origin = the plot's "front", yaw = the plot's yaw: the way the front
           faces), fills its window table from blender/export/city/<type>.json, and fits a door in every street
@@ -30,6 +32,7 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 import world_map as W  # noqa: E402
 
 EXPORT = os.path.join(REPO, "blender", "export", "city")
+PARTS = os.path.join(EXPORT, "parts")
 PLAN = os.path.join(REPO, "unreal", "Lyudmilovsk", "Content", "City", "city_plan.json")
 DEST = "/Game/City"
 MATS = DEST + "/Materials"
@@ -300,10 +303,68 @@ def import_type(type_id, mats):
     log("imported %s: %d meshes" % (type_id, n))
 
 
+def part_types():
+    """The moving parts the committed jsons name ("part_types": blender/city/moving_parts.py) whose glb is built."""
+    out = set()
+    for f in os.listdir(EXPORT) if os.path.isdir(EXPORT) else []:
+        if f.endswith(".json"):
+            with open(os.path.join(EXPORT, f)) as fh:
+                out.update(json.load(fh).get("part_types") or [])
+    return sorted(t for t in out if os.path.exists(os.path.join(PARTS, t + ".glb")))
+
+
+def import_parts(mats, only=None):
+    """blender/export/city/parts/<type>.glb -> /Game/City/Parts/SM_CityPart_<type>: the wardrobes' leaves, the cupboards'
+    doors, the sashes, the drawers (ULyudCityParts moves them; docs/city_interiors.md "Doors, drawers and sashes that
+    move"). Small classic meshes (no Nanite: a handful of movable components near the hero), exact collision (a leaf
+    blocks the pawn). A type is its geometry's hash, so a rebuilt part is a new asset; stale ones are left (unused)."""
+    dest = DEST + "/Parts"
+    n = 0
+    for t in part_types():
+        if only is not None and t not in only:
+            continue
+        tmp = "%s/_import_%s" % (dest, t)
+        target = "%s/SM_CityPart_%s" % (dest, t)
+        if eal.does_asset_exist(target):
+            eal.delete_asset(target)
+        src = unreal.InterchangeManager.create_source_data(os.path.join(PARTS, t + ".glb"))
+        params = unreal.ImportAssetParameters()
+        params.is_automated = True
+        mgr = unreal.InterchangeManager.get_interchange_manager_scripted()
+        mgr.import_asset(tmp, src, params)
+        mgr.wait_until_all_tasks_done(True)
+        for path in eal.list_assets(tmp, True):
+            sm = eal.load_asset(path)
+            if not isinstance(sm, unreal.StaticMesh):
+                continue
+            for i, sl in enumerate(sm.get_editor_property("static_materials")):
+                key = str(sl.material_slot_name)
+                mi = mats.get(key) or next((mats[k] for k in sorted(mats, key=len, reverse=True) if key.startswith(k)), None)
+                if mi is not None:
+                    sm.set_material(i, mi)
+                else:
+                    log("no material for slot %s on part %s" % (key, t))
+            body = sm.get_editor_property("body_setup")
+            if body:
+                body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+            settings = sm.get_editor_property("nanite_settings")
+            settings.enabled = False
+            sm.set_editor_property("nanite_settings", settings)
+            eal.save_loaded_asset(sm)
+            eal.rename_asset(sm.get_path_name(), target)
+            n += 1
+            break
+        eal.delete_directory(tmp)
+    eal.save_directory(dest)
+    log("imported %d moving parts under %s" % (n, dest))
+
+
 def import_all(types=None):
     mats = make_materials()
     for t in (types or built_types()):
         import_type(t, mats)
+    # the parts with them: a building's detail has its leaves cut out, so the two go in together
+    import_parts(mats)
     eal.save_directory(DEST)
 
 

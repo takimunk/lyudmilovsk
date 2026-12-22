@@ -12886,6 +12886,7 @@
  "dev.action.interiors.game_win": "Interiors: win the current game",
  "dev.action.interiors.lie_nearest": "Interiors: lie on the nearest bed",
  "dev.action.interiors.lift_nearest": "Lifts: the nearest lift or stair",
+ "dev.action.interiors.parts_open": "Interiors: open every wardrobe, cupboard door, sash and drawer nearby",
  "dev.action.interiors.proc_nearest": "Interiors: sanatorium procedure (nearest)",
  "dev.action.interiors.read_all": "Interiors: every text read / cleared",
  "dev.action.interiors.read_list": "Interiors: the list of texts read",

@@ -3159,9 +3159,33 @@
   }
  ],
  "tris": {
-  "shell": 6372,
-  "detail": 21153,
+  "shell": 6384,
+  "detail": 21347,
   "windows": 232,
   "dress": 1578
+ },
+ "parts": [
+  {
+   "id": "studio_cupboard/door",
+   "thing": "studio_cupboard",
+   "type": "cupboard_door_e90e4a",
+   "pos": [
+    -10.53,
+    10.368,
+    6.87
+   ],
+   "yaw": 0.0,
+   "swing": 100.0,
+   "grip": [
+    -11.0,
+    10.35,
+    7.63
+   ]
+  }
+ ],
+ "part_types": {
+  "cupboard_door_e90e4a": {
+   "tris": 20
+  }
  }
 }

@@ -233,6 +233,8 @@ private:
 	/** The right hand: down into the snow and packing it while he scoops, up behind the shoulder, then over and forward
 	 *  with the throw (the hand's override); let go once the throw is through. */
 	void SnowArm(AHeroCharacter* Hero, float Dt);
+	/** The packed ball on the right palm (bShow), or put away; moved only while shown. */
+	void HandBall(const AHeroCharacter* Hero, bool bShow);
 	float Splat = 0.f;
 	int32 Rolling = -1;            // the snowman whose next ball is being rolled (-1: none)
 	float RollR = 0.f;
@@ -274,6 +276,8 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> BallPool;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> PuffPool;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> RollPart;
+	/** The snowball in the right fist from the packing to the throw (the flying ball's mesh, kept on the palm by SnowArm). */
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> HandBallPart;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> ManParts;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Glide;
 	UPROPERTY(Transient) TObjectPtr<ULyudIceFallCamera> FallCam;

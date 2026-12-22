@@ -3278,7 +3278,7 @@
    "loop": "station_hall",
    "volume": 0.08,
    "shots": [
-    "cat_purr",
+    "cat_meow",
     "buoy_bell",
     "foghorn_far",
     "ship_horn_far"
@@ -3299,9 +3299,7 @@
    "loop": "station_hall",
    "volume": 0.1,
    "shots": [
-    "radio_static",
     "radio_tune",
-    "radio_static",
     "radio_pips",
     "foghorn_far",
     "ship_horn_far",

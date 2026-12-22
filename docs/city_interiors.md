@@ -631,8 +631,33 @@ line says how it feels by the weather and the hour (`city.window.<open|shut>.<ra
 (`ULyudSoundscapeSubsystem::SetOpenAir`): its indoor/outdoor mix leans toward the outside by up to 0.35 (the wind, the
 sea, the rain and the birds come in less muffled, the room tone goes quieter), never far enough to change the music's mood.
 The windows shut behind him when he walks into another plot or starts over (`FModel::ShutWindows`, like the switches'
-lamps); not saved. The windows are not drawn open (no moving sash yet). Developer mode: `interiors.window_nearest`.
+lamps); not saved. Where the window has a sash (below) it is drawn open too. Developer mode: `interiors.window_nearest`.
 Checked in citysim ("small things that answer a touch").
+
+### Doors, drawers and sashes that move
+
+A wardrobe's two leaves, a kitchen cupboard's door, an inner window's casement or vent (and the round house's hex sashes),
+a capsule bed's drawer move when the hero uses them. Blender (`blender/city/moving_parts.py`, called from `_homekit.py`'s
+`wardrobe_thing`, `cupboard_thing`, `window_latch`, `twin_cylinder_house.py`, `capsule_tower.py`) cuts each moving piece out
+of the building's detail mesh, leaves an inside behind it (the wardrobe's coats on their rail and a shelf, the cupboard's jars
+and a pan, the drawer's blanket, the sky behind the casement; the hidden collision core is cut back to the back and sides)
+and exports the piece once per shape as `blender/export/city/parts/<type>.glb` (`<type>` = kind + hash of the geometry, pivot
+at the hinge or the slide's start). The building json lists them (`"parts"`, `"part_types"`) and `tools/city/interiors.py`
+puts them on their things in `interiors.json`: `"parts": [{"type", "ue" (cm, world), "yaw", "swing"|"tilt" (degrees) |
+"slide" (cm), "grip" (cm, world)}]`. `unreal/scripts/import_city.py import` brings them in as `/Game/City/Parts/SM_CityPart_<type>`
+with the buildings (always together: a building's detail without its leaves needs the parts, and the other way round).
+
+In the game `ULyudCityParts` (`Private/City/LyudCityParts.cpp`) makes a plot's parts only while the hero is within 25 m (gone
+past 35 m): plain movable static mesh components, no navigation, out of Lumen and the distance fields, the interior draw
+distance; a leaf, door or drawer blocks the pawn only, a sash nothing. Every tenth of a second it asks the thing
+(`ULyudCityThings::IsThingOpen`): a window is open while it is open this visit (`FModel::ToggleWindow`, shut behind him as he
+leaves), a wardrobe, cupboard or drawer while its page is up. Then the part eases there in about half a second (0.5 s a leaf,
+0.55 s a sash, 0.42 s a drawer, shorter from half way; opening waits 0.12 s for the hand, which `TouchThing` sends to the
+part's grip). It ticks only while one moves. A leaf, door or drawer knocks softly shut (`sail_bump_wood`); the opening
+sounds are the acts' own (the wardrobe's creak, the cupboard's doors, the window's latch). Nothing is saved; the
+townsfolk don't run acts, so they move nothing. Console `lyud.City.Parts.Report`, `lyud.City.Parts.Open 1|0|-1`; developer
+mode `interiors.parts_open`. Citysim "doors, drawers and sashes that move". The motor ship's cabins have no parts yet (their
+own builder).
 
 ### Things to open and pick up
 

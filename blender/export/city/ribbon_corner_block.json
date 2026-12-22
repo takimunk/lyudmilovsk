@@ -6912,9 +6912,93 @@
   }
  ],
  "tris": {
-  "shell": 14332,
-  "detail": 48343,
+  "shell": 14368,
+  "detail": 48787,
   "windows": 724,
   "dress": 1263
+ },
+ "parts": [
+  {
+   "id": "flat_window/sash",
+   "thing": "flat_window",
+   "type": "window_sash_deb3de",
+   "pos": [
+    -18.655,
+    3.004,
+    9.3
+   ],
+   "yaw": 90.0,
+   "swing": -78.0,
+   "grip": [
+    -18.615,
+    3.627,
+    10.69
+   ]
+  },
+  {
+   "id": "flat_cupboard/door",
+   "thing": "flat_cupboard",
+   "type": "cupboard_door_82f6c4",
+   "pos": [
+    -13.692,
+    3.33,
+    9.3
+   ],
+   "yaw": 270.0,
+   "swing": 100.0,
+   "grip": [
+    -13.71,
+    3.8,
+    10.06
+   ]
+  },
+  {
+   "id": "flat_wardrobe/door_l",
+   "thing": "flat_wardrobe",
+   "type": "wardrobe_leaf_l_a28e66",
+   "pos": [
+    -15.28,
+    5.608,
+    9.3
+   ],
+   "yaw": 0.0,
+   "swing": -100.0,
+   "grip": [
+    -14.845,
+    5.588,
+    10.3
+   ]
+  },
+  {
+   "id": "flat_wardrobe/door_r",
+   "thing": "flat_wardrobe",
+   "type": "wardrobe_leaf_r_e1a3f6",
+   "pos": [
+    -14.32,
+    5.608,
+    9.3
+   ],
+   "yaw": 0.0,
+   "swing": 100.0,
+   "grip": [
+    -14.755,
+    5.588,
+    10.3
+   ]
+  }
+ ],
+ "part_types": {
+  "cupboard_door_82f6c4": {
+   "tris": 20
+  },
+  "wardrobe_leaf_l_a28e66": {
+   "tris": 48
+  },
+  "wardrobe_leaf_r_e1a3f6": {
+   "tris": 48
+  },
+  "window_sash_deb3de": {
+   "tris": 68
+  }
  }
 }

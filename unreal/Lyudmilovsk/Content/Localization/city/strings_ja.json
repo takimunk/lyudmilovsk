@@ -12886,6 +12886,7 @@
  "dev.action.interiors.game_win": "内装：今のゲームに即勝利",
  "dev.action.interiors.lie_nearest": "内装：一番近いベッドに横になる",
  "dev.action.interiors.lift_nearest": "エレベーター：いちばん近いエレベーターか階段",
+ "dev.action.interiors.parts_open": "内装：近くの洋服だんす・戸棚の扉・窓のサッシ・引き出しをすべて開ける",
  "dev.action.interiors.proc_nearest": "内装：療養所の療法（一番近い物）",
  "dev.action.interiors.read_all": "内装：全部読了／リセット",
  "dev.action.interiors.read_list": "内装：読み終えたものの一覧",

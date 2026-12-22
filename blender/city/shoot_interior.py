@@ -14,6 +14,7 @@ Lights: the building's own lamps (B.lamp), as in the game; day sky outside. Writ
 game moment "month=1,weekday=2,hour=9,since=4,weather=rain+wet,festival=new_year,open=1" (the sets whose condition holds
 then; the names go into the file name as _d<tag> when --dress-tag is given). visit=H: every set with a visit condition
 had its visit end H hours ago (docs/city_dress.md "Traces of a visit"); without it no trace shows.
+--open F: the moving parts (wardrobe leaves, cupboard doors, sashes, drawers: moving_parts.py) opened by F (0 shut, 1 open).
 --night: a dark sky and no sun, and only the lamps a shut building keeps (kinds other than "public": the "closed" night
 lamp, the stairs); pair it with --dress "hour=23,open=0" (docs/city_night.md).
 """
@@ -143,6 +144,7 @@ def main():
         out_id = bc.variant_name(type_id, plot)
     B = citykit.Building(type_id)
     mod.build(B)
+    B.cut_parts()
     bc.lint(B)
     cams = []
     for c in opts("--cam"):
@@ -208,6 +210,8 @@ def shoot(B, out_id, cams, samples=32, res="1120x700", lens=20.0, out=None, expo
     for d in B.dresses:
         if d["id"] in (dress or ()):
             bc.to_object("SM_%s_Dress_%s" % (out_id, d["id"]), d["mesh"])
+    if B.parts:                     # the moving parts (moving_parts.py), shut or --open 0..1
+        bc.to_object("Parts_%s" % out_id, bc.moving_parts.posed(B, float(opt("--open", 0.0))))
 
     scn = bpy.context.scene
     scn.render.engine = "CYCLES"

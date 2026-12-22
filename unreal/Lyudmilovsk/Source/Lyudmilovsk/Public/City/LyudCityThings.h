@@ -22,6 +22,7 @@ class SLyudCityProc;
 class SLyudCityPage;
 class USceneComponent;
 struct FLyudCityLoad;
+struct FLyudCityPartDef;
 namespace LyudCity { class FModel; class FCups; struct FGameState; struct FPageTurn; struct FProcState; }
 
 /** A club tournament as the town paper prints it (ULyudCityThings::GetCupNews): its name, venue and first round (keys, minutes
@@ -326,6 +327,17 @@ public:
 	/** A thing is in view with its prompt up (others who use E, the park's benches, step aside). */
 	bool HasThingInView() const { return Picked >= 0; }
 
+	// --- moving parts (docs/city_interiors.md "Doors, drawers and sashes that move"; ULyudCityParts places and moves them)
+
+	/** Goes up each time the data is taken (interiors.json read): ULyudCityParts asks GetParts again. */
+	int32 PartsVersion() const { return PartsDataVersion; }
+	/** Every moving part of every thing (a wardrobe's leaves, a cupboard's door, a window's sash, a drawer), appended to Out.
+	 *  A pass over all things: once per PartsVersion. */
+	void GetParts(TArray<FLyudCityPartDef>& Out) const;
+	/** Is the thing open now: a window opened on this visit (FModel::IsWindowOpen; shut behind him as he leaves the plot), or
+	 *  the thing whose page is up (a wardrobe, a cupboard, a drawer: open while what is inside is read). Not saved. */
+	bool IsThingOpen(int32 Thing) const;
+
 	// --- room tones
 
 	/** "tone cafe_room (loop rest_room, 0.30) at P-CAFE" or "silence": logs and returns it. */
@@ -613,6 +625,8 @@ private:
 	/** The page shown: its thing, lines left to show this time ("E — next"), where the hero stood. */
 	TSharedPtr<SLyudCityPage> Page;
 	int32 PageThing = -1;
+	/** PartsVersion: up by one at every AdoptLoaded. */
+	int32 PartsDataVersion = 0;
 	int32 PageLeft = 0;
 	FVector PageFrom = FVector::ZeroVector;
 	FText PageTitle;

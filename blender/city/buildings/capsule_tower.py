@@ -8,6 +8,7 @@ import dress_kit as drs
 import furn_int3 as fu
 import interior_kit as kit
 import _homekit as hk
+import moving_parts as mp
 from citykit import box, prism, ring, DOOR_W, DOOR_H
 from _surrounds import add_surrounds
 
@@ -759,8 +760,9 @@ def _bed_drawer(B, x, y0, y1, z=0.0):
     p = kit._P(B, x, (y0 + y1) / 2, z, 270.0, "bed_drawer")
     p.kind = "wall"
     h = (y1 - y0) / 2
-    p.box("CT_WoodLight", -h, h, -0.02, 0.0, 0.06, 0.3, f="xXyZz")
-    p.box("CT_Steel", -0.12, 0.12, -0.04, -0.02, 0.17, 0.19, f="xXyZz")
+    with p.group("front"):              # it slides out (moving_parts.drawer, _round3)
+        p.box("CT_WoodLight", -h, h, -0.02, 0.0, 0.06, 0.3, f="xXyZz")
+        p.box("CT_Steel", -0.12, 0.12, -0.04, -0.02, 0.17, 0.19, f="xXyZz")
     return p.done()
 
 
@@ -828,6 +830,10 @@ def _round3(B, lob):
     # the drawer in the bed's side
     _bed_drawer(B, 5.955, 3.9, 4.7)
     B.thing("capsule_drawer", "board", (5.8, 4.3, 0.35), 270.0, topic="drawer")
+    it = mp.find_piece(B, "bed_drawer", 5.955, 4.3, 0.0, 270.0)
+    if it is not None:                  # the drawer slides out while its page is up (moving_parts.py)
+        mp.drawer(B, "capsule_drawer", it, "front", (0.0, 0.0, 0.0), 0.8, 0.45, 0.06, 0.3,
+                  contents="CT_PlasterGreen" if radio else "CT_PlasterPink", grip=(0.0, -0.04, 0.18))
     # the photo on the bookshelf's top, the note of the day on the fold-down table
     hk.photo_frame(B, "capsule_photo", ix0 + 0.16, 3.2, 90.0, top=1.9, side=0.0)
     hk.note_left(B, "capsule_note", 6.14, 2.6, 0.75, 10.0)

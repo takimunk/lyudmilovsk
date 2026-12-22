@@ -6,9 +6,12 @@
 How an id plays: docs/sound.md; the town's `sound_alias`: docs/city_interiors.md "Room tones".
 
 Stand-ins added 2026-12-22 (docs/audits/sound_polish_1222.md, round 2; tools/city/content/talk.json `sound_alias`):
-`file_rasp` -> `skate_stop`, `tools_clank` and `weights_clank` -> `rest_tray`, `bag_punch` -> `snowball_hit`,
-`pool_splash` -> `swim_dive`, `leaves_rustle` and `brush_strokes` -> `venik_swish`, `plane_wood` -> `snow_scoop`,
-`foosball_rattle` -> `pingpong_ball`; the flats' tone loop `radio_wall` -> `rest_music` (Content/City/sound_alias.json).
+`file_rasp` -> `skate_stop`, `tools_clank` and `weights_clank` -> `rest_tray`, `bag_punch` -> `sail_bump_wood` (as
+`mat_thud`, and as the C++ table has it: docs/audits/combined_ui_interactives_1222.md), `pool_splash` -> `swim_dive` (the
+C++ table too), `leaves_rustle` and `brush_strokes` -> `venik_swish`, `plane_wood` -> `snow_scoop`, `foosball_rattle` ->
+`pingpong_ball`; the flats' tone loop `radio_wall` -> `rest_music` (Content/City/sound_alias.json). `skate_stop`,
+`venik_swish`, `snow_scoop` and `pingpong_ball` have no imported asset yet (the Winter group is not in Content/Audio), so
+those five ids still play nothing until Winter is imported (`silent_sounds_audit.py`, "stand-ins with no imported asset").
 Still silent, nothing committed close enough: `birds_morning`, `choir_hum`, `piano_chord`, `footsteps_run` (and
 `bees_hive`, `frogs_reed`, which nothing plays yet). The interface's own sounds (`/Game/Audio/UI/S_ui_<kind>_01`) are
 not made: the spacecraft panel's and the diary's takes stand in (docs/sound.md "The interface").
@@ -122,7 +125,7 @@ Interactions people use; each plays nothing now (the **Made** ones until the Mac
 - `kettle_whistle`: a stovetop kettle coming to the boil, the whistle rising (10 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
 - `sewing_rattle`: a treadle or electric sewing machine running a seam, a fast rattle (6 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
 - `phone_dial`: a rotary dial turned and running back, a few digits (payphones: 3 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
-- `projector_whirr`: a 35 mm film projector running, the clatter of the gate and the fan (cinema: 5 acts; a loop). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
+- `projector_whirr`: a 35 mm film projector running, the clatter of the gate and the fan (cinema: 5 acts; a loop). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top). No act names it now (an act's sound is a one-shot: the cinema act played a loop that never stopped, 2026-12-22): it wants a caller that loops, the cinema hall's tone or the projector itself.
 - `music_box`: a small wind-up music box playing a few bars, slowing (carousels, fortune machines, a cot mobile: 10 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
 
 **Music and voices**

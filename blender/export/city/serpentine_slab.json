@@ -23674,9 +23674,150 @@
   }
  ],
  "tris": {
-  "shell": 31820,
-  "detail": 70072,
+  "shell": 31892,
+  "detail": 70978,
   "windows": 3324,
   "dress": 5910
+ },
+ "parts": [
+  {
+   "id": "bauer_cupboard/door",
+   "thing": "bauer_cupboard",
+   "type": "cupboard_door_6d30c8",
+   "pos": [
+    15.4399,
+    10.9182,
+    3.21
+   ],
+   "yaw": 358.607,
+   "swing": 100.0,
+   "grip": [
+    14.97,
+    10.912,
+    3.97
+   ]
+  },
+  {
+   "id": "bauer_wardrobe/door_l",
+   "thing": "bauer_wardrobe",
+   "type": "wardrobe_leaf_l_76c5f2",
+   "pos": [
+    12.2613,
+    2.705,
+    3.21
+   ],
+   "yaw": 88.607,
+   "swing": -100.0,
+   "grip": [
+    12.294,
+    3.239,
+    4.21
+   ]
+  },
+  {
+   "id": "bauer_wardrobe/door_r",
+   "thing": "bauer_wardrobe",
+   "type": "wardrobe_leaf_r_c3be0a",
+   "pos": [
+    12.2895,
+    3.8647,
+    3.21
+   ],
+   "yaw": 88.607,
+   "swing": 100.0,
+   "grip": [
+    12.297,
+    3.329,
+    4.21
+   ]
+  },
+  {
+   "id": "pem_window/sash",
+   "thing": "pem_window",
+   "type": "window_sash_53537c",
+   "pos": [
+    33.7424,
+    -0.4869,
+    3.21
+   ],
+   "yaw": 178.912,
+   "swing": -78.0,
+   "grip": [
+    33.121,
+    -0.435,
+    4.6
+   ]
+  },
+  {
+   "id": "pem_wardrobe/door_l",
+   "thing": "pem_wardrobe",
+   "type": "wardrobe_leaf_l_a28e66",
+   "pos": [
+    28.9781,
+    6.0891,
+    3.21
+   ],
+   "yaw": 268.914,
+   "swing": -100.0,
+   "grip": [
+    28.95,
+    5.655,
+    4.21
+   ]
+  },
+  {
+   "id": "pem_wardrobe/door_r",
+   "thing": "pem_wardrobe",
+   "type": "wardrobe_leaf_r_e1a3f6",
+   "pos": [
+    28.96,
+    5.1293,
+    3.21
+   ],
+   "yaw": 268.914,
+   "swing": 100.0,
+   "grip": [
+    28.948,
+    5.565,
+    4.21
+   ]
+  },
+  {
+   "id": "pem_cupboard/door",
+   "thing": "pem_cupboard",
+   "type": "cupboard_door_6d30c8",
+   "pos": [
+    30.5757,
+    10.5877,
+    3.21
+   ],
+   "yaw": 358.914,
+   "swing": 100.0,
+   "grip": [
+    30.105,
+    10.579,
+    3.97
+   ]
+  }
+ ],
+ "part_types": {
+  "cupboard_door_6d30c8": {
+   "tris": 20
+  },
+  "wardrobe_leaf_l_76c5f2": {
+   "tris": 48
+  },
+  "wardrobe_leaf_l_a28e66": {
+   "tris": 48
+  },
+  "wardrobe_leaf_r_c3be0a": {
+   "tris": 48
+  },
+  "wardrobe_leaf_r_e1a3f6": {
+   "tris": 48
+  },
+  "window_sash_53537c": {
+   "tris": 68
+  }
  }
 }

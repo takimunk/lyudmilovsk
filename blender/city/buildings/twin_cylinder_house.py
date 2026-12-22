@@ -27,9 +27,10 @@ import math
 
 import dress_kit as dk
 import interior_kit as kit
-from citykit import prism, triangulate, DOOR_W
+from citykit import geom, prism, triangulate, DOOR_W
 from _surrounds import add_surrounds
 import _homekit as hk
+import moving_parts as mp
 
 INFO = {
     "name_ru": "Дом из двух цилиндров", "name_en": "Twin-Cylinder House",
@@ -175,6 +176,66 @@ def _hex(uc, zc, k=1.0):
     return [(uc - a, zc), (uc - b, zc - c), (uc + b, zc - c), (uc + a, zc), (uc + b, zc + c), (uc - b, zc + c)]
 
 
+def _hex_sash(B, tid, wid, what="window"):
+    """The room's hexagon of window `wid` (its white ring and opal pane on the wall's inner face) becomes the leaf that
+    opens (moving_parts.py): a casement hinged on the hexagon's left point swinging in, or a vent tilting in on its flat
+    bottom edge; an aluminium lever on the free side."""
+    info = getattr(B, "hex_panes", {}).get(wid)
+    if not info:
+        return None
+    W, uc, zc, dd = info["W"], info["uc"], info["zc"], info["dd"]
+    a, c = HA * 1.12, HC * 1.12
+    nin = (-W.n[0], -W.n[1])                                  # into the room
+    yaw = hk.yaw_facing(*nin)
+    if what == "vent":
+        pv = W.w(uc, zc - c, dd)
+    else:
+        pv = W.w(uc - a, zc, dd)
+    r = math.radians(yaw)
+    cs, sn = math.cos(r), math.sin(r)
+
+    def loc(p):
+        dx, dy = p[0] - pv[0], p[1] - pv[1]
+        return (dx * cs + dy * sn, -dx * sn + dy * cs, p[2] - pv[2])
+    m = geom.Mesh()
+    for mat, idx, uv in info["faces"]:
+        pts = [loc(B.detail.verts[i]) for i in idx]
+        m.face(mat, pts, list(uv))
+        m.face(mat, list(reversed(pts)), list(reversed(uv)))     # seen from behind when it is open
+    free = loc(W.w(uc + a, zc, dd))
+    s = 1.0 if free[0] > 0 else -1.0
+    if what == "vent":
+        top = loc(W.w(uc, zc + c, dd))
+        hx, hz = top[0], top[2] - 0.08
+    else:
+        hx, hz = free[0] - s * 0.16, free[2]
+    lev = geom.Mesh()
+    geom.box(lev, "CT_Aluminium", hx - 0.015, hx + 0.015, -0.03, -0.005, hz - 0.04, hz + 0.04, faces="xXyzZ")
+    geom.box(lev, "CT_Aluminium", hx - 0.012, hx + 0.012, -0.06, -0.03, hz - 0.11, hz - 0.08, faces="xXyzZ")
+    m.extend(lev)
+    motion = {"tilt": mp.VENT_TILT} if what == "vent" else {"swing": -s * mp.CASEMENT_SWING}
+    B.part_cuts.append((B.detail, list(info["faces"])))
+    # behind the leaf the room's closed sheet gets the hexagon's hole and a reveal out to the wall's own (DEPTH..INNER)
+    if info.get("sheet") is not None:
+        B.part_cuts.append((B.m, [info["sheet"]]))
+        L, z0, z1 = info["L"], info["z0"], info["z1"]
+        zb, zt = zc - HC, zc + HC
+        pieces = [[(0, z0), (L, z0), (L, zb), (0, zb)], [(0, zb), (uc - HB, zb), (uc - HA, zc), (uc - HB, zt), (0, zt)],
+                  [(uc + HB, zb), (L, zb), (L, zt), (uc + HB, zt), (uc + HA, zc)], [(0, zt), (L, zt), (L, z1), (0, z1)]]
+        for poly in pieces:
+            if abs(poly[2][1] - poly[0][1]) < 1e-6 and len(poly) == 4:
+                continue
+            for i, j, k in triangulate(poly):
+                B.m.face("CT_Interior", [W.w(*poly[k], INNER), W.w(*poly[j], INNER), W.w(*poly[i], INNER)])
+        H = _hex(uc, zc)
+        for i in range(6):
+            p0, p1 = H[i], H[(i + 1) % 6]
+            B.m.face("CT_Interior", [W.w(p0[0], p0[1], DEPTH), W.w(p1[0], p1[1], DEPTH), W.w(p1[0], p1[1], INNER),
+                                     W.w(p0[0], p0[1], INNER)])
+    return mp.add_part(B, tid, "sash", "hex_sash", m, (pv[0], pv[1], pv[2], yaw), (0.0, 0.0, 0.0), motion,
+                       grip=(hx, -0.05, hz - 0.06))
+
+
 def _panel(B, p0, p1, z0, z1, centres, mat="CT_Plaster", flat_of=None, kind="flat", glow=((-1.0, None),)):
     """A cylinder facet with hexagonal holes at the heights `centres` (centred in the facet) and cards behind. glow: the
     floors (z from, z to; None = the ground floor's ceiling) inside which a hexagon shines into a furnished room."""
@@ -206,20 +267,30 @@ def _panel(B, p0, p1, z0, z1, centres, mat="CT_Plaster", flat_of=None, kind="fla
             # a furnished floor: the hexagon shines into the room (frame ring + opal pane)
             Ho, Hg = _hex(uc, zc, 1.12), _hex(uc, zc, 0.97)
             dd = INNER + 0.006
+            recs = []
             for i in range(6):
                 a, b = Ho[i], Ho[(i + 1) % 6]
                 a2, b2 = Hg[i], Hg[(i + 1) % 6]
                 B.detail.face("CT_FrameWhite", [W.w(b[0], b[1], dd), W.w(a[0], a[1], dd), W.w(a2[0], a2[1], dd),
                                                 W.w(b2[0], b2[1], dd)])
+                recs.append(B.detail.faces[-1])
             B.detail.face("CT_Opal", [W.w(p[0], p[1], dd + 0.002) for p in reversed(Hg)])
+            recs.append(B.detail.faces[-1])
         card = [W.w(uc - HA, zc - HC), W.w(uc + HA, zc - HC), W.w(uc + HA, zc + HC), W.w(uc - HA, zc + HC)]
         fid = flat_of(zc) if flat_of else None
-        B.window(card, flat=fid, kind=kind, inset=0.20, frame=0)
+        wid = B.window(card, flat=fid, kind=kind, inset=0.20, frame=0)
+        if any(lo <= zc - HC and zc + HC <= (CEIL if hi is None else hi) for lo, hi in glow):
+            # the room's hexagon (ring + opal pane) is the leaf of a window that may open (_hex_sash)
+            B.hex_panes = getattr(B, "hex_panes", {})
+            B.hex_panes[wid] = {"faces": recs, "W": W, "uc": uc, "zc": zc, "dd": dd, "L": L, "z0": z0, "z1": z1}
     if z1 > zcur + 1e-6:
         _poly_uz(m, mat, W, [(0, zcur), (L, zcur), (L, z1), (0, z1)])
     # inner sheet (the shell is closed; nobody sees it)
     q = [W.w(L, z0, INNER), W.w(0, z0, INNER), W.w(0, z1, INNER), W.w(L, z1, INNER)]
     m.face("CT_Interior", q)
+    for info in getattr(B, "hex_panes", {}).values():
+        if info["W"] is W:
+            info["sheet"] = m.faces[-1]          # a hexagon that opens cuts its hole in this sheet (_hex_sash)
 
 
 def build(B):
@@ -846,7 +917,9 @@ def _interior(B, outline_cut):
     kx, ky, kyw = wall_s(90, back=0.2)
     r = math.radians(kyw)
     hk.tap_thing(B, "studio_tap", kx - 0.3 * math.cos(r), ky - 0.3 * math.sin(r), kyw)
-    hk.window_latch(B, "studio_vent", free_s(150, SR, 0)[:2], what="vent", room=lambda x_, y_: inside(x_, y_, 0.02))
+    wid = hk.window_latch(B, "studio_vent", free_s(150, SR, 0)[:2], what="vent", room=lambda x_, y_: inside(x_, y_, 0.02),
+                          sash=False)
+    _hex_sash(B, "studio_vent", wid, "vent")
     _dress(B, locals())
     H.check("twin")
 
@@ -950,8 +1023,9 @@ def _living_drum(B, f, H, S, Y, Yphi, wall_s, free_s, cu, cv, SR, L, TP, up_poly
     H.seat("living_armchair", arm)
     H.seat("living_chair", chs[1])
     B.thing("living_bed", "bed", bd["pos"][:2] + (Z + 0.5,), bd["yaw"], height=0.5, rest="private")
-    hk.window_latch(B, "living_window", free_s(214, SR, 0)[:2], z=Z, what="window",
-                    room=lambda x_, y_: inside(x_, y_, 0.02))
+    wid = hk.window_latch(B, "living_window", free_s(214, SR, 0)[:2], z=Z, what="window",
+                          room=lambda x_, y_: inside(x_, y_, 0.02), sash=False)
+    _hex_sash(B, "living_window", wid, "window")
 
 def _dress(B, L):
     """Swappable sets (docs/city_dress.md): the painter's breakfast, flowers and a book on the lobby coffee table, mittens

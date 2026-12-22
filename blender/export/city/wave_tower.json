@@ -27904,9 +27904,161 @@
   }
  ],
  "tris": {
-  "shell": 50416,
-  "detail": 93531,
+  "shell": 50488,
+  "detail": 94491,
   "windows": 3804,
   "dress": 2384
+ },
+ "parts": [
+  {
+   "id": "mv_window/sash",
+   "thing": "mv_window",
+   "type": "window_sash_3d9b0b",
+   "pos": [
+    4.6844,
+    5.8482,
+    21.6
+   ],
+   "yaw": 193.411,
+   "swing": -78.0,
+   "grip": [
+    4.07,
+    5.743,
+    22.99
+   ]
+  },
+  {
+   "id": "mv_wardrobe/door_l",
+   "thing": "mv_wardrobe",
+   "type": "wardrobe_leaf_l_a28e66",
+   "pos": [
+    6.808,
+    15.123,
+    21.6
+   ],
+   "yaw": 270.0,
+   "swing": -100.0,
+   "grip": [
+    6.788,
+    14.688,
+    22.6
+   ]
+  },
+  {
+   "id": "mv_wardrobe/door_r",
+   "thing": "mv_wardrobe",
+   "type": "wardrobe_leaf_r_e1a3f6",
+   "pos": [
+    6.808,
+    14.163,
+    21.6
+   ],
+   "yaw": 270.0,
+   "swing": 100.0,
+   "grip": [
+    6.788,
+    14.598,
+    22.6
+   ]
+  },
+  {
+   "id": "mv_cupboard/door",
+   "thing": "mv_cupboard",
+   "type": "cupboard_door_82f6c4",
+   "pos": [
+    5.3754,
+    16.7928,
+    21.6
+   ],
+   "yaw": 13.419,
+   "swing": 100.0,
+   "grip": [
+    4.922,
+    16.666,
+    22.36
+   ]
+  },
+  {
+   "id": "rh_window/sash",
+   "thing": "rh_window",
+   "type": "window_sash_3d9b0b",
+   "pos": [
+    4.6844,
+    5.8482,
+    24.6
+   ],
+   "yaw": 193.411,
+   "swing": -78.0,
+   "grip": [
+    4.07,
+    5.743,
+    25.99
+   ]
+  },
+  {
+   "id": "rh_wardrobe/door_l",
+   "thing": "rh_wardrobe",
+   "type": "wardrobe_leaf_l_a28e66",
+   "pos": [
+    6.808,
+    17.523,
+    24.6
+   ],
+   "yaw": 270.0,
+   "swing": -100.0,
+   "grip": [
+    6.788,
+    17.088,
+    25.6
+   ]
+  },
+  {
+   "id": "rh_wardrobe/door_r",
+   "thing": "rh_wardrobe",
+   "type": "wardrobe_leaf_r_e1a3f6",
+   "pos": [
+    6.808,
+    16.563,
+    24.6
+   ],
+   "yaw": 270.0,
+   "swing": 100.0,
+   "grip": [
+    6.788,
+    16.998,
+    25.6
+   ]
+  },
+  {
+   "id": "rh_cupboard/door",
+   "thing": "rh_cupboard",
+   "type": "cupboard_door_82f6c4",
+   "pos": [
+    5.3754,
+    16.7928,
+    24.6
+   ],
+   "yaw": 13.419,
+   "swing": 100.0,
+   "grip": [
+    4.922,
+    16.666,
+    25.36
+   ]
+  }
+ ],
+ "part_types": {
+  "cupboard_door_82f6c4": {
+   "tris": 20
+  },
+  "wardrobe_leaf_l_a28e66": {
+   "tris": 48
+  },
+  "wardrobe_leaf_r_e1a3f6": {
+   "tris": 48
+  },
+  "window_sash_3d9b0b": {
+   "tris": 68
+  }
  }
 }

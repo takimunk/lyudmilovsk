@@ -719,7 +719,7 @@
   "t1h1b_metronome": {
    "prompt": "city.t1b.p.metronome",
    "minutes": 1,
-   "sound": "clock_tick",
+   "sound": "reel_click",
    "any_hour": true,
    "collect": "cube_homes/c_metronome",
    "lines": [

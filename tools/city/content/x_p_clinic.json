@@ -751,8 +751,7 @@
     }
    ],
    "any_hour": true,
-   "minutes": 1,
-   "sound": "clock_tick"
+   "minutes": 1
   },
   "clinic_card_book": {
    "prompt": "city.xcl.p.card",
@@ -947,7 +946,6 @@
    ],
    "needs_staff": "doctor",
    "minutes": 6,
-   "sound": "clock_tick",
    "collect": "clinic_card/therapist"
   },
   "clinic_remedies": {
