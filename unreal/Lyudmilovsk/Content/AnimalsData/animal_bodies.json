@@ -219,5 +219,43 @@
    ],
    "tris": 6328
   }
+ },
+ "Wolf": {
+  "kind": "dog",
+  "coats": [
+   "grey",
+   "pale",
+   "dark"
+  ],
+  "eyes": 3,
+  "speeds_cms": {
+   "Walk": 178.1,
+   "Trot": 366.6,
+   "Run": 842.6
+  },
+  "height_cm": 94.24049641401592,
+  "length_cm": 112.52803011516205,
+  "clips": [
+   "Bark",
+   "Beg",
+   "Crouch",
+   "Eat",
+   "Groom",
+   "Hiss",
+   "Howl",
+   "HowlStand",
+   "Idle",
+   "Play",
+   "PlayBow",
+   "Pounce",
+   "Rest",
+   "Run",
+   "Sit",
+   "Sleep",
+   "Sniff",
+   "Trot",
+   "Walk",
+   "Watch"
+  ]
  }
 }

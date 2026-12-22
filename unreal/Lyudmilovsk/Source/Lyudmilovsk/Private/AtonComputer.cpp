@@ -193,6 +193,26 @@ bool AAtonComputer::IsOSMenuOpen() const
 	return Desktop.IsValid() && Desktop->IsMenuOpen();
 }
 
+void AAtonComputer::OpenApp(FName AppId, const FString& Arg)
+{
+	if (Desktop.IsValid() && DesktopLanguage != LyudText::Language())
+	{
+		MakeDesktop();
+	}
+	if (Desktop.IsValid())
+	{
+		Desktop->OpenApp(AppId, Arg);
+	}
+}
+
+void AAtonComputer::CloseApp(FName AppId)
+{
+	if (Desktop.IsValid())
+	{
+		Desktop->CloseApp(AppId);
+	}
+}
+
 void AAtonComputer::OnSitFinished()
 {
 	if (!bActive)

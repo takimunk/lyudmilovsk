@@ -20,7 +20,9 @@ enum class EAnimalActivity : uint8
 	Sleep, Rest, Sit, Groom, Stand, Walk, Trot, Run, Sniff, Eat, Watch, Approach, Greet, Beg, Rub, PlayBow, Play, Stalk, Crouch, Pounce,
 	Chase, Flee, Climb, Perch, Hiss, Bark, Follow,
 	/** With a friend (docs/animals.md "Friends"): nose at the hand held out, stroked, belly up, asleep on the lap, in the water. */
-	SniffHand, Petted, RollOver, Lap, Swim
+	SniffHand, Petted, RollOver, Lap, Swim,
+	/** The North's wolves (ULyudWolvesSubsystem, docs/wolves.md): howling sitting, and on its feet. */
+	Howl, HowlStand
 };
 
 USTRUCT(BlueprintType)

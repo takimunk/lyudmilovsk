@@ -120,6 +120,11 @@ private:
 	/** cm/s the body really covers (Place's springs, a turn on the spot included), eased: what the gait goes by. */
 	float GaitSpeed = 0.f, GaitVel = 0.f;
 	FName PlayingClip;
+	/** A transition playing (SitDown, StandUp, LieDown, GetUp: blender/animals/gaits.py) and the loop it leads into,
+	 *  handed over by Tick when it has played out, with this fade. */
+	FName PendingClip;
+	float PendingBlend = 0.25f;
+	FName TransitionFor(FName From, FName To) const;
 	bool bLookActive = false;
 	FVector LookWorld = FVector::ZeroVector;
 	float LookWeight = 0.f;

@@ -2631,5 +2631,11 @@
  "transport.prompt.seat_up_read": "E — stand up   R — read",
  "ui.dev.wx.ph.meltout": "Spring melt (patches)",
  "ui.kite.home": "Wound in. The kite was up {0} min and climbed to {1} m.",
- "ui.kite.home_short": "Wound in. The kite is back in my hand."
+ "ui.kite.home_short": "Wound in. The kite is back in my hand.",
+ "dev.action.wolves.howl": "Wolves: howl now",
+ "dev.action.wolves.shot": "Wolves: moon shot (trailer)",
+ "dev.tp.wolves_meadow": "Meadow: view of the Old Cone",
+ "dev.tp.wolves_old_cone": "The Old Cone: summit",
+ "dev.tp.wolves_den": "Wolves' den",
+ "dev.group.wolves": "Wolves"
 }

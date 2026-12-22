@@ -2631,5 +2631,11 @@
  "transport.prompt.seat_up_read": "E：立つ　R：読む",
  "ui.dev.wx.ph.meltout": "春の雪解け（まだら）",
  "ui.kite.home": "巻き取った。凧は{0}分空にいて、{1} mまで上がった。",
- "ui.kite.home_short": "巻き取った。凧がまた手の中に。"
+ "ui.kite.home_short": "巻き取った。凧がまた手の中に。",
+ "dev.action.wolves.howl": "オオカミ：いま遠吠え",
+ "dev.action.wolves.shot": "オオカミ：月のショット（予告編）",
+ "dev.tp.wolves_meadow": "草原：古い火山丘の眺め",
+ "dev.tp.wolves_old_cone": "古い火山丘：頂上",
+ "dev.tp.wolves_den": "オオカミの巣穴",
+ "dev.group.wolves": "オオカミ"
 }

@@ -1,0 +1,30 @@
+{
+ "teleports": [
+  {
+   "id": "wolves_meadow",
+   "group": "wolves",
+   "name": "dev.tp.wolves_meadow",
+   "x": 30.0,
+   "y": 2772.0,
+   "yaw": 180.0,
+   "time": "22:30"
+  },
+  {
+   "id": "wolves_old_cone",
+   "group": "wolves",
+   "name": "dev.tp.wolves_old_cone",
+   "x": -340.0,
+   "y": 2779.0,
+   "yaw": 180.0,
+   "time": "22:30"
+  },
+  {
+   "id": "wolves_den",
+   "group": "wolves",
+   "name": "dev.tp.wolves_den",
+   "x": -470.0,
+   "y": 2590.0,
+   "yaw": 180.0
+  }
+ ]
+}

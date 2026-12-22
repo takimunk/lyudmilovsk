@@ -962,6 +962,41 @@
    "prompt": "Old wooden floorboards creaking under two slow steps, quiet house, close"
   },
   {
+   "id": "wolf_howl_low",
+   "group": "wolves",
+   "variants": 6,
+   "duration": 8.0,
+   "prompt": "A single big male grey wolf howling at night: one long, deep, mournful howl that rises slowly, holds a pure clear tone and falls away at the end, outdoors on a hill over a wide valley, natural open-air reverb, no wind, no other animals, no music"
+  },
+  {
+   "id": "wolf_howl_high",
+   "group": "wolves",
+   "variants": 6,
+   "duration": 7.0,
+   "prompt": "A single young female grey wolf howling at night: one long high, clear, haunting howl gliding up and down in pitch, pure tone, outdoors over a moonlit valley, natural open-air reverb, no wind, no other animals, no music"
+  },
+  {
+   "id": "wolf_howl_far",
+   "group": "wolves",
+   "variants": 4,
+   "duration": 9.0,
+   "prompt": "A lone wolf howling far away across forested hills on a still night, long melancholy howl, faint and distant, echoing softly off the hills, quiet night air, no other sounds, no music"
+  },
+  {
+   "id": "wolf_chorus",
+   "group": "wolves",
+   "variants": 4,
+   "duration": 15.0,
+   "prompt": "A wolf pack chorus howling together at night: several wolves of different pitches join one after another, long overlapping harmonious howls, a few short yips of young wolves, outdoors in open hills under the moon, natural reverb, beautiful and eerie, no music, no wind"
+  },
+  {
+   "id": "wolf_yip",
+   "group": "wolves",
+   "variants": 4,
+   "duration": 3.0,
+   "prompt": "Young wolves yipping and giving short excited howls at night, outdoors, close, natural reverb, no other sounds"
+  },
+  {
    "id": "tannoy_chime",
    "group": "city",
    "variants": 2,

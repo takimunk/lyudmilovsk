@@ -8,6 +8,7 @@ Laika: 0 grey-sable (wolf-grey agouti, pale mask and underside), 1 black with a 
 Shepherd: 0 black and tan (black saddle), 1 grey sable.
 Mutt: 0 ginger with white, 1 white with brown patches.
 Maru: 0 cream (white with a pale apricot wash over the back, the head and the tail; the generated texture when built --gen).
+Wolf: 0 grey (the generated texture when built --gen), 1 pale silver, 2 dark with a black saddle.
 Eye colours per coat in EYES (iris inner, outer).
 """
 import numpy as np
@@ -27,6 +28,7 @@ COATS = {
     "Shepherd": ["black_tan", "grey_sable"],
     "Mutt": ["ginger_white", "white_brown"],
     "Maru": ["cream"],
+    "Wolf": ["grey", "pale", "dark"],
 }
 EYES = {
     "Cat": [("#c9b03a", "#7f8f2e"), ("#d89a2a", "#b0701c"), ("#d9a826", "#b98a1e"), ("#8fb04a", "#5f8a30"),
@@ -35,6 +37,7 @@ EYES = {
     "Shepherd": [("#6a3e18", "#3e220c"), ("#7a4a1e", "#4a2a10")],
     "Mutt": [("#6e4018", "#42240e"), ("#6a3c18", "#3c200c")],
     "Maru": [("#7e5c36", "#4a3220")],      # hazel-brown (Dima's photos of her eyes)
+    "Wolf": [("#d9a032", "#a8701c"), ("#e0b040", "#b07c22"), ("#c88a2a", "#8a5a18")],   # amber
 }
 
 
@@ -109,6 +112,22 @@ def white_mask(A, chest=1.0, paws=1.0, muzzle=1.0, belly=1.0, tail_tip=0.0, extr
     return np.clip(m, 0, 1)
 
 
+def regrade(breed, coat, rgb):
+    """A wolf's other coats out of its generated one (linear RGB): pale silver, or dusky with the saddle near black. The
+    painted coats need clean UV islands, and a body taken back out of Unreal has a few faces stretched across them.
+    Saturated amber (the irises) keeps its colour. None: the breed's coats are painted."""
+    if breed != "Wolf":
+        return None
+    lum = rgb[..., :1] * 0.2126 + rgb[..., 1:2] * 0.7152 + rgb[..., 2:3] * 0.0722
+    if COATS[breed][coat] == "pale":
+        out = (lum + (rgb - lum) * 0.55) ** 0.72 * 0.92
+    else:
+        out = (lum + (rgb - lum) * 0.6) ** 1.25 * 0.42
+    sat = (rgb.max(-1, keepdims=True) - rgb.min(-1, keepdims=True)) / np.maximum(rgb.max(-1, keepdims=True), 1e-4)
+    eye = smooth(0.80, 0.92, sat) * smooth(0.02, 0.06, lum)
+    return out * (1 - eye) + rgb * eye
+
+
 def paint(breed, coat, A, scale):
     """RGB (N x 3) of the coat at the points of A; scale = the animal's size (withers height / 0.25 m)."""
     name = COATS[breed][coat]
@@ -161,6 +180,24 @@ def paint(breed, coat, A, scale):
         else:
             c = ticking(A, srgb("#111010"), srgb("#1f1b19"), 300.0, 0.4)
             c = mix(c, srgb("#ece7de"), white_mask(A, chest=1.0, paws=1.0, muzzle=0.6, tail_tip=1.0, belly=0.6))
+    elif breed == "Wolf":
+        # grey: the Eurasian grey wolf's agouti (built --gen: the generated texture); pale: a light, silvery old wolf;
+        # dark: a dusky one with a black saddle
+        if name == "grey":
+            base = ticking(A, srgb("#8a8172"), srgb("#4b453c"), 320.0, 0.7)
+            sad = 0.6
+        elif name == "pale":
+            base = ticking(A, srgb("#b9b1a2"), srgb("#7c7569"), 320.0, 0.6)
+            sad = 0.35
+        else:
+            base = ticking(A, srgb("#55504a"), srgb("#2a2723"), 320.0, 0.6)
+            sad = 0.75
+        saddle = smooth(1.3, 0.55, A.theta + fbm(A.P, 5.0, 13) * 0.3) * A.body
+        c = mix(base, srgb("#26221e"), saddle * sad)
+        pale = np.maximum(belly, smooth(0.45, 0.8, A.legt) * A.leg)
+        pale = np.maximum(pale, A.muzzle * smooth(0.4, -0.2, A.headup) + A.head * smooth(0.1, -0.4, A.headup) * 0.5)
+        c = mix(c, srgb("#e2d9c8"), np.clip(pale, 0, 1) * 0.8)
+        c = mix(c, srgb("#1d1a17"), smooth(0.8, 0.97, A.tailt) * A.tail * 0.8)
     elif breed == "Maru":
         c = ticking(A, srgb("#f1e9dc"), srgb("#fbf6ee"), 300.0, 0.4)
         wash = smooth(1.5, 0.7, A.theta + fbm(A.P, 3.0, 4) * 0.3) * A.body

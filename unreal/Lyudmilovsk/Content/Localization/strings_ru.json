@@ -2631,5 +2631,11 @@
  "transport.prompt.seat_up_read": "E — встать   R — читать",
  "ui.dev.wx.ph.meltout": "Весеннее таяние (проталины)",
  "ui.kite.home": "Смотал. Змей был в небе {0} мин и забирался на {1} м.",
- "ui.kite.home_short": "Смотал. Змей снова в руке."
+ "ui.kite.home_short": "Смотал. Змей снова в руке.",
+ "dev.action.wolves.howl": "Волки: вой сейчас",
+ "dev.action.wolves.shot": "Волки: кадр с луной (трейлер)",
+ "dev.tp.wolves_meadow": "Луг: вид на Старую сопку",
+ "dev.tp.wolves_old_cone": "Старая сопка: вершина",
+ "dev.tp.wolves_den": "Волчье логово",
+ "dev.group.wolves": "Волки"
 }

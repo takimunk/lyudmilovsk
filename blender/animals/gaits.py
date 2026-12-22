@@ -59,10 +59,17 @@ def axis_angle(axis, ang):
                      [z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c)]])
 
 
-def two_bone(a, t, l1, l2, pole):
-    """Joint position of a two-bone chain from a to t (lengths l1, l2), bending toward pole (a direction)."""
+def two_bone(a, t, l1, l2, pole, soft=0.0):
+    """Joint position of a two-bone chain from a to t (lengths l1, l2), bending toward pole (a direction). soft: the
+    last share of the reach eased in (soft IK: a leg straightening onto its target swung its middle joint through the
+    last degrees in a frame or two, the elbow snapping forward as a fore paw reached for the ground)."""
     d = t - a
     L = float(np.linalg.norm(d))
+    if soft > 0.0:
+        Lm = l1 + l2
+        da = Lm * (1.0 - soft)
+        if L > da:
+            L = da + Lm * soft * (1.0 - math.exp(-(L - da) / (Lm * soft)))
     L = min(max(L, abs(l1 - l2) + 1e-4), l1 + l2 - 1e-4)
     dn = d / max(np.linalg.norm(d), 1e-9)
     x = (l1 * l1 - l2 * l2 + L * L) / (2 * L)
@@ -142,12 +149,28 @@ class Rig:
                 rel("eartip_" + s, ry(e[2] if len(e) > 2 else 0.0))
         # tail: base lift, a curl along it, a side curve and a wave
         nt = len(self.tails)
+        floor = pose.get("tail_floor", 0.0)      # the ground's height (None: up a tree, the tail hangs free)
+        tr = b.get("tail_r", (0.02, 0.012))
         for i, n in enumerate(self.tails):
             u = i / max(nt - 1, 1)
             lift = pose["tail_lift"] if i == 0 else 0.0
             curl = pose["tail_curl"] * (0.4 + 1.2 * u) / nt * 2.0
             sidec = pose["tail_side"] / nt + pose["tail_wave"] * math.sin(pose["tail_phase"] - u * 2.2) * (0.4 + u) / nt * 2.0
+            # an up-and-down wave running out along it (the body's bounce followed through, the tip lagging)
+            lift += pose["tail_vwave"] * math.sin(pose["tail_vphase"] - u * 2.0) * (0.5 + u) / nt * 2.0
             rel(n, rz(sidec) @ ry(lift + curl))      # the tail points back: + lifts it
+            if floor is not None:
+                # the ground stops it: a joint that would go under lies along the ground instead (round 2: a sitting
+                # dog's tail went 6-11 cm into the ground, a crouching cat's 10 cm, the tip coming up between the legs)
+                d = D[n] @ self.dir0[n]
+                g = floor + (tr[0] + (tr[1] - tr[0]) * (i + 1) / nt) * 1.4
+                L = float(np.linalg.norm(d))
+                if Pp[n][2] + d[2] < g:
+                    h = math.hypot(d[0], d[1])
+                    sz = max(min((g - Pp[n][2]) / L, 0.6), -0.2)
+                    hd = (d[0] / h, d[1] / h) if h > 1e-6 else (-1.0, 0.0)
+                    want = np.array([hd[0] * math.sqrt(1 - sz * sz), hd[1] * math.sqrt(1 - sz * sz), sz]) * L
+                    D[n] = rot_between(d, want) @ D[n]
         # legs
         for leg in LEGS:
             self.solve_leg(leg, pose["legs"][leg], D, Pp)
@@ -178,7 +201,8 @@ class Rig:
             hdir = np.asarray(L.get("hand", (0.12, 0, -1.0)), float)
             hdir = hdir / np.linalg.norm(hdir)
             wrist = paw_t - hdir * self.len[ha]
-            elbow = two_bone(shoulder, wrist, self.len[ua], self.len[fa], D[sc] @ np.array([-1.0, 0.15 * k, 0.0]))
+            elbow = two_bone(shoulder, wrist, self.len[ua], self.len[fa], D[sc] @ np.array([-1.0, 0.15 * k, 0.0]),
+                             soft=L.get("soft", 0.0))
             self.aim(ua, sc, shoulder, elbow, D, Pp)
             self.aim(fa, ua, elbow, wrist, D, Pp)
             self.aim(ha, fa, wrist, paw_t, D, Pp)
@@ -285,20 +309,34 @@ class Rig:
             return self.head0["paw_" + s].copy()
         return self.head0["toe_" + s].copy()
 
+    def toe_bone(self, leg):
+        s = "l" if leg[0] == "L" else "r"
+        return ("paw_" if leg[1] == "F" else "toe_") + s
+
+    def rest_toes(self, leg):
+        """The toes' direction in the bind pose (flat on the ground: the pads' contact as modelled)."""
+        d = self.dir0[self.toe_bone(leg)].copy()
+        d[1] = 0.0
+        return d / np.linalg.norm(d)
+
+    def rest_hand(self, leg):
+        s = "l" if leg[0] == "L" else "r"
+        hd = self.head0["paw_" + s] - self.head0["hand_" + s]
+        return hd / np.linalg.norm(hd)
+
     def neutral(self):
         legs = {}
         for leg in LEGS:
             f = self.rest_foot(leg)
-            legs[leg] = dict(foot=f, toes=(1.0, 0, -0.08))
+            # (the toes as in the bind pose: a flatter (1, 0, -0.08) lifted a big dog's pads 1-3 cm off the ground)
+            legs[leg] = dict(foot=f, toes=self.rest_toes(leg))
             if leg[1] == "F":
-                s = "l" if leg[0] == "L" else "r"
-                hd = self.head0["paw_" + s] - self.head0["hand_" + s]
-                legs[leg]["hand"] = hd / np.linalg.norm(hd)
+                legs[leg]["hand"] = self.rest_hand(leg)
         return dict(offset=(0.0, 0.0, 0.0), yaw=0.0, pitch=0.0, roll=0.0, spine_flex=0.0, spine_side=0.0, spine_twist=0.0,
                     neck_pitch=0.0, neck_yaw=0.0, head_pitch=0.0, head_yaw=0.0, head_roll=0.0, jaw=0.0,
                     ears=dict(l=[0.0, 0.0, 0.0], r=[0.0, 0.0, 0.0]),
-                    tail_lift=0.0, tail_curl=0.0, tail_side=0.0, tail_wave=0.0, tail_phase=0.0, legs=legs,
-                    scale=dict())
+                    tail_lift=0.0, tail_curl=0.0, tail_side=0.0, tail_wave=0.0, tail_phase=0.0, tail_vwave=0.0,
+                    tail_vphase=0.0, legs=legs, scale=dict())
 
 
 def copy_pose(p):
@@ -323,16 +361,24 @@ def blend(a, b, t):
                 out["ears"][s] = list(lerp(np.asarray(a["ears"][s], float), np.asarray(v[s], float), t))
         elif k == "scale":
             out["scale"] = {n: lerp(a["scale"].get(n, 1.0), v.get(n, 1.0), t) for n in set(a["scale"]) | set(v)}
+        elif v is None or (k in a and a[k] is None):
+            out[k] = v if t > 0.5 else a.get(k)
         elif isinstance(v, (int, float)):
-            out[k] = lerp(a[k], v, t)
+            out[k] = lerp(a.get(k, 0.0), v, t)
         else:
-            out[k] = tuple(lerp(np.asarray(a[k], float), np.asarray(v, float), t))
+            out[k] = tuple(lerp(np.asarray(a.get(k, np.zeros(len(v))), float), np.asarray(v, float), t))
     return out
 
 
 # ====================================================================== clips
 class Library:
-    """Clip name -> (seconds, loop, fn(t) -> pose); speeds of the locomotion clips (m/s)."""
+    """Clip name -> (seconds, loop, fn(t) -> pose); speeds of the locomotion clips (m/s).
+
+    Every looping clip is periodic over its whole length (a whole number of frames at FPS: build_animal bakes the
+    closing frame too, so the engine's wrap is seamless), and every rhythm inside one (breaths, flicks, wags) fits a
+    whole number of times into it."""
+
+    FPS = 30
 
     def __init__(self, rig):
         self.r = rig
@@ -340,89 +386,350 @@ class Library:
         self.H = rig.H
         self.clips = {}
         self.speeds = {}
-        r = rig
-        H = self.H
-        cat = self.cat
-        if cat:
-            self.gait("Walk", period=0.72, stride=0.40, duty=0.62, phases=dict(LH=0.0, LF=0.25, RH=0.5, RF=0.75), lift=0.18, bob=0.006)
-            self.gait("Trot", period=0.46, stride=0.78, duty=0.42, phases=dict(LF=0.0, RH=0.0, RF=0.5, LH=0.5), lift=0.24, bob=0.01)
-            self.gait("Run", period=0.30, stride=1.35, duty=0.30, phases=dict(LH=0.0, RH=0.06, LF=0.48, RF=0.56), lift=0.32, bob=0.03, gallop=1.0)
-            self.gait("Stalk", period=1.6, stride=0.45, duty=0.78, phases=dict(LH=0.0, LF=0.25, RH=0.5, RF=0.75), lift=0.12, bob=0.003, low=0.32)
+        name = rig.b.get("name", "")
+        self.wolf = name == "Wolf"
+        # footfalls (phase of each foot's touch-down): every gait starts with the left hind landing, so the engine's
+        # hand-over between gaits (the incoming clip takes the outgoing one's normalised time) keeps the feet in step
+        walk = dict(LH=0.0, LF=0.25, RH=0.5, RF=0.75)
+        trot = dict(LH=0.0, RF=0.0, RH=0.5, LF=0.5)
+        if self.cat:
+            self.gait("Walk", period=0.73, stride=0.40, duty=0.62, phases=walk, lift=0.2, bob=0.006, track=0.55, side=0.10,
+                      neck=-0.12, head=0.14, tail=(0.6, 0.9), tail_amp=(0.14, 0.10))
+            # (round 2: the trot 0.78 -> 0.64 a stride (2.6 -> 2.1 x the withers) and duty 0.45, the gallop 1.35 -> 1.15
+            # with duty 0.32: a planted paw swept +-35-40 deg under the body, a rocking horse)
+            self.gait("Trot", period=0.43, stride=0.64, duty=0.45, phases=trot, lift=0.26, bob=0.010, track=0.45, side=0.05,
+                      neck=-0.08, head=0.10, tail=(0.45, 0.6), tail_amp=(0.12, 0.14))
+            # a half-bound: the hind feet land almost together, then the fore feet one after the other (a short flight
+            # after the fore feet: the gathered suspension)
+            self.gait("Run", period=0.30, stride=1.15, duty=0.32, phases=dict(LH=0.0, RH=0.06, LF=0.46, RF=0.56), lift=0.3,
+                      bob=0.02, gallop=1.0, track=0.2, side=0.02, flex=0.38, neck=-0.2, head=0.3, tail=(0.1, -0.2),
+                      tail_amp=(0.06, 0.15))
+            self.gait("Stalk", period=1.6, stride=0.45, duty=0.78, phases=walk, lift=0.12, bob=0.002, low=0.32, track=0.45,
+                      side=0.06, neck=-0.3, head=0.32, tail=(-0.2, 0.15), tail_amp=(0.06, 0.03), steady=0.9)
         else:
-            self.gait("Walk", period=0.86, stride=1.0, duty=0.62, phases=dict(LH=0.0, LF=0.25, RH=0.5, RF=0.75), lift=0.16, bob=0.012)
-            self.gait("Trot", period=0.56, stride=1.34, duty=0.42, phases=dict(LF=0.0, RH=0.0, RF=0.5, LH=0.5), lift=0.22, bob=0.02)
-            self.gait("Run", period=0.40, stride=2.2, duty=0.30, phases=dict(RH=0.0, LH=0.1, LF=0.48, RF=0.58), lift=0.3, bob=0.05, gallop=1.0)
+            # a wolf: a longer, lower, reaching walk, and the trot it travels in, single-tracking (the hind paw into the
+            # fore paw's print, the feet converging under the body), the head carried low in line with the back, the tail
+            # straight out behind
+            wolf = self.wolf
+            # (round 2: strides by the leg, not a rocking horse: walk 1.82 -> 1.45 x the withers (wolf 1.93 -> 1.5), trot
+            # 2.44 -> 1.55 (wolf 2.58 -> 1.65) with duty 0.45, gallop 4.0 -> 2.8 with short suspensions; a planted paw
+            # sweeps +-20-25 deg in the walk and the trot, +-30 in the gallop, as filmed. A wolf walks at 1.0-1.3 m/s and
+            # trots at 2.2-2.8 (WolfPack's 1.1 and 2.4 play at rate ~1))
+            self.gait("Walk", period=0.96 if wolf else 0.86, stride=0.83 if wolf else 0.8, duty=0.62, phases=walk, lift=0.16,
+                      bob=0.012, track=0.45 if wolf else 0.25, side=0.09,
+                      neck=-0.2 if wolf else -0.06, head=0.16 if wolf else 0.08, nod=0.05)
+            self.gait("Trot", period=0.53, stride=0.9 if wolf else 0.85, duty=0.45, phases=trot,
+                      lift=0.2 if wolf else 0.22, bob=0.016, track=0.85 if wolf else 0.4, side=0.045,
+                      neck=-0.55 if wolf else -0.1, head=0.3 if wolf else 0.1, nod=0.025)
+            # a rotary gallop: the hind pair, then the fore pair, round the body (LH, RH, RF, LF); the fore feet leave
+            # 0.18 of a cycle before the next hind lands (the gathered flight), the extended one is all but gone
+            self.gait("Run", period=0.40, stride=1.55, duty=0.3, phases=dict(LH=0.0, RH=0.12, RF=0.40, LF=0.52), lift=0.26,
+                      bob=0.026, gallop=1.0, track=0.25, side=0.02, flex=0.22, neck=-0.25 if wolf else -0.18, head=0.25,
+                      tail_amp=(0.08, 0.22))
         self.statics()
 
+    def leg_local(self, pose, leg):
+        """The leg's joints (elbow/knee, wrist/hock, paw/toe joint, toes' end) as a "body" leg's points: in its parent's
+        frame from its top joint, cat-sized (Rig.leg_points), the left side's convention."""
+        r = self.r
+        D, Pp = r.solve(pose)
+        s = "l" if leg[0] == "L" else "r"
+        k = 1.0 if s == "l" else -1.0
+        front = leg[1] == "F"
+        names = [n + "_" + s for n in (("upperarm", "forearm", "hand", "paw") if front else ("thigh", "shin", "foot", "toe"))]
+        par = "chest" if front else "pelvis"
+        top = Pp[names[0]]
+        sb = self.H / 0.25
+        Dinv = D[par].T
+        out = []
+        for n in names:
+            q = Dinv @ (Pp[n] + D[n] @ r.dir0[n] - top) / sb
+            out.append(np.array([q[0], q[1] * k, q[2]]))
+        return out
+
+    def morph(self, pa, pb, e, local=(), legs_e=None, la=None, lb=None):
+        """A pose between pa and pb at e (0..1): the body's numbers eased across, each leg in `local` swung through its
+        joints' places in its parent's frame (between two different leg modes: a stand's IK and a sit's folded hind
+        leg), the rest blended as blend() does; legs_e: a leg's own progress (a paw stepping after the body)."""
+        p = blend(pa, pb, e)
+        legs_e = legs_e or {}
+        for leg in local:
+            el = legs_e.get(leg, e)
+            A = la[leg] if la else self.leg_local(pa, leg)
+            B = lb[leg] if lb else self.leg_local(pb, leg)
+            pts = [tuple(lerp(x, y, el)) for x, y in zip(A, B)]
+            sa, sb_ = pa["legs"][leg].get("scap", 0.0), pb["legs"][leg].get("scap", 0.0)
+            p["legs"][leg] = dict(body=pts, scap=lerp(sa, sb_, el)) if leg[1] == "F" else dict(body=pts)
+        for leg, el in legs_e.items():
+            if leg not in local:
+                la_, lb_ = pa["legs"][leg], pb["legs"][leg]
+                if set(la_) == set(lb_) and la_.get("mode") == lb_.get("mode"):
+                    p["legs"][leg] = {kk: (lb_[kk] if isinstance(lb_[kk], str) else
+                                           lerp(np.asarray(la_[kk], float), np.asarray(lb_[kk], float), el)) for kk in lb_}
+        return p
+
+    def leg_world(self, pose, leg):
+        """(the paw joint (front: the hand's end; hind: the metatarsus' end), the distal bone's direction (hand /
+        metatarsus), the toes' direction), in the world"""
+        r = self.r
+        D, Pp = r.solve(pose)
+        s = "l" if leg[0] == "L" else "r"
+        d, t = (("hand_", "paw_") if leg[1] == "F" else ("foot_", "toe_"))
+        d, t = d + s, t + s
+        dd = D[d] @ r.dir0[d]
+        td = D[t] @ r.dir0[t]
+        return Pp[t].copy(), dd / np.linalg.norm(dd), td / np.linalg.norm(td)
+
+    def ik_morph(self, body, legs_w, scaps=None):
+        """A pose with its legs solved onto world targets: body is the pose of the body (its legs ignored); legs_w:
+        leg -> (paw joint, distal direction, toes direction) in the world. Two-bone IK of the upper bones onto the
+        wrist / hock (the elbow back, the knee forward), given as "body" legs."""
+        r = self.r
+        p = copy_pose(body)
+        for leg in LEGS:
+            p["legs"][leg] = dict(body=[(0, 0, -0.1)] * 4, scap=(scaps or {}).get(leg, 0.0)) if leg[1] == "F" else dict(body=[(0, 0, -0.1)] * 4)
+        D, Pp = r.solve(p)
+        sb = self.H / 0.25
+        for leg, (paw, dd, td) in legs_w.items():
+            s = "l" if leg[0] == "L" else "r"
+            k = 1.0 if s == "l" else -1.0
+            front = leg[1] == "F"
+            names = [n + "_" + s for n in (("upperarm", "forearm", "hand", "paw") if front else ("thigh", "shin", "foot", "toe"))]
+            par = "chest" if front else "pelvis"
+            top = Pp[names[0]]
+            mid = paw - dd * r.len[names[2]]
+            pole = D[par] @ (np.array([-1.0, 0.15 * k, 0.0]) if front else np.array([1.0, 0.1 * k, 0.0]))
+            j1 = two_bone(top, mid, r.len[names[0]], r.len[names[1]], pole)
+            pts = [j1, mid, paw, paw + td * r.len[names[3]]]
+            Dinv = D[par].T
+            out = []
+            for q in pts:
+                q = Dinv @ (q - top) / sb
+                out.append((q[0], q[1] * k, q[2]))
+            p["legs"][leg] = dict(body=out, scap=(scaps or {}).get(leg, 0.0)) if front else dict(body=out)
+        return p
+
+    def chain(self, front, dirs):
+        """A leg's posed joints for a "body" leg (Rig.leg_points) from the directions of its four bones in the body's
+        frame (forward, left/outward, up; the left side's, mirrored for the right), each bone at its own length: the
+        points then fall where the bones end (points at made-up distances overshot and bent the next bone back)."""
+        names = ("upperarm", "forearm", "hand", "paw") if front else ("thigh", "shin", "foot", "toe")
+        sb = self.H / 0.25
+        pos = np.zeros(3)
+        pts = []
+        for n, d in zip(names, dirs):
+            d = np.asarray(d, float)
+            pos = pos + d / np.linalg.norm(d) * self.r.len[n + "_l"] / sb
+            pts.append(tuple(pos))
+        return pts
+
+    @staticmethod
+    def ang(deg, out=0.0):
+        """a direction in the side view, deg above forward (-90 straight down), with a little outward"""
+        a = math.radians(deg)
+        return (math.cos(a), out, math.sin(a))
+
     # --------------------------------------------------------------- gaits
-    def gait(self, name, period, stride, duty, phases, lift, bob, gallop=0.0, low=0.0):
+    def frames(self, seconds, minimum=4):
+        """seconds rounded to a whole number of frames"""
+        return max(int(round(seconds * self.FPS)), minimum) / self.FPS
+
+    def gait(self, name, period, stride, duty, phases, lift, bob, gallop=0.0, low=0.0, track=0.3, side=0.08, flex=0.0,
+             neck=-0.05, head=0.08, nod=0.03, tail=None, tail_amp=(0.1, 0.1), steady=0.6):
+        """One stride cycle in place. stride: the ground the body covers in a cycle (cat- or laika-sized metres, scaled
+        by the withers); duty: the part of the cycle a foot is down; track: how far the feet come in under the body (0
+        as they stand, 1 on the centre line); side: the back's side bend (rad); flex: the back's flexion and extension
+        (galloping); neck, head: their carriage; nod: the head's nod with the fore feet (walk, trot); tail: (lift, curl)
+        for a cat; tail_amp: (side sway, up-and-down) of the tail; steady: how much of the body's pitch the head takes
+        back out (the eyes kept level).
+
+        A planted paw moves back under the body exactly at the clip's speed (no slide once played at rate = speed /
+        clip speed): it is down for duty * period and travels stride * duty. It lands flat, takes the weight (the
+        carpus giving a little), then rolls over its toes (heel first up) and leaves the ground at the ground's speed,
+        swings forward folded (a Hermite curve that leaves and meets the ground at the ground's speed: a reach and a
+        little pull back before the touch-down) and lands flat again. The body rises and falls by the load on the legs
+        (the walk vaults over a planted leg, the trot and the gallop sink into it), pitches by the load fore against
+        hind, rolls and sways towards the loaded side; the back bends sideways by where the feet are (concave on the
+        side whose fore and hind feet are closest), and galloping flexes and stretches with the hind feet reaching
+        under and the fore feet reaching out. The neck nods with the fore feet, the head keeps the eyes level, the
+        ears and the tail follow through, a little late."""
         r, H = self.r, self.H
         size = H / (0.25 if self.cat else 0.55)
+        period = self.frames(period)
         stride *= size
         speed = stride / period
         self.speeds[name] = speed
         base = r.neutral()
+        step = stride * duty
+        walking = duty >= 0.5
+        lowz = -low * H
+        peel = 0.22                     # the last part of the stance: rolling over the toes
+        legs = {}
+        for leg in LEGS:
+            front = leg[1] == "F"
+            f0 = r.rest_foot(leg)
+            if low:
+                # stalking: the legs flexed under a low body, the feet a little wider and further under
+                f0 = f0 + np.array([(-0.02 if front else 0.025) * size, 0.006 * np.sign(f0[1]) * size, 0])
+            d0 = r.rest_toes(leg)
+            lp = r.len[r.toe_bone(leg)]
+            a0 = math.atan2(-d0[2], d0[0])
+            a1 = a0 + (1.0 if front else 0.8)
+            xc = f0[0] + (0.0 if not gallop else (0.06 if front else -0.04) * step)
+            y = f0[1] * (1.0 - track)
+            tipz = f0[2] - lp * math.sin(a0)
+            hd0 = r.rest_hand(leg) if front else None
+            s_ = "l" if leg[0] == "L" else "r"
+            hgt = float(r.head0[("upperarm_" if front else "thigh_") + s_][2] - f0[2])
+            legs[leg] = dict(front=front, f0=f0, d0=d0, lp=lp, a0=a0, a1=a1, xc=xc, y=y, tipz=tipz, hd0=hd0, hgt=hgt)
+
+        def toes_at(a):
+            return np.array([math.cos(a), 0.0, -math.sin(a)])
+
+        def track_at(leg, ph):
+            """(paw target, toes, hand, fore-aft place in -0.5..0.5, load 0..1)"""
+            g = legs[leg]
+            front = g["front"]
+            q = (ph - phases[leg]) % 1.0
+            lp, a0, a1 = g["lp"], g["a0"], g["a1"]
+            if q < duty:
+                u = q / duty
+                tipx = g["xc"] + step * (0.5 - u) + g["d0"][0] * lp
+                k = max(0.0, (u - (1.0 - peel)) / peel)
+                a = a0 + (a1 - a0) * k * k
+                pos = np.array([tipx - lp * math.cos(a), g["y"], g["tipz"] + lp * math.sin(a)])
+                hand = None
+                if front:
+                    # the pastern leans with the leg over the planted paw, the carpus gives under the load, then flexes
+                    # as the paw rolls over
+                    phi = math.atan2((0.5 - u) * step, g["hgt"])
+                    hand = ry(-0.8 * phi) @ g["hd0"] + np.array([0.18 * math.sin(math.pi * u) * (1.3 if gallop else 1.0)
+                                                                  - 0.45 * k * k - 0.9 * low, 0, 0])
+                    hand = hand / np.linalg.norm(hand)
+                return pos, toes_at(a), hand, 0.5 - u, math.sin(math.pi * u)
+            u = (q - duty) / (1.0 - duty)
+            xs = g["xc"] - step * 0.5 + g["d0"][0] * lp - lp * math.cos(a1)
+            zs = g["tipz"] + lp * math.sin(a1)
+            xe = g["xc"] + step * 0.5
+            m = -stride * (1.0 - duty)          # the ground's speed, in the swing's time
+            h00, h10 = 2 * u ** 3 - 3 * u ** 2 + 1, u ** 3 - 2 * u ** 2 + u
+            h01, h11 = -2 * u ** 3 + 3 * u ** 2, u ** 3 - u ** 2
+            x = h00 * xs + h10 * m + h01 * xe + h11 * m
+            # (to the power 1.25: the paw comes down onto the ground softly instead of slamming into it at ~1 m/s)
+            bump = math.sin(math.pi * u ** (0.8 if front else 0.95)) ** 1.25
+            z = g["f0"][2] + (zs - g["f0"][2]) * h00 + lift * H * bump
+            e = smoothstep(u)
+            # (squared: the leg unfolds into the landing smoothly; the plain sine's kink snapped the elbow open)
+            fold = math.sin(math.pi * min(u * 1.2, 1.0)) ** 2
+            toes = toes_at(a1) * (1 - e) + g["d0"] * e + (np.array([-0.8, 0, -0.9]) if front else np.array([-0.2, 0, -0.7])) * fold
+            toes = toes / np.linalg.norm(toes)
+            hand = None
+            if front:
+                phi = math.atan2(-0.5 * step, g["hgt"])
+                hs = ry(-0.8 * phi) @ g["hd0"] + np.array([-0.45, 0, 0])
+                hs = hs / np.linalg.norm(hs)
+                # (it lands as the stance takes it: leaning with the leg reaching forward; landing on the bind pose's
+                # pastern snapped it over at the touch-down, a jolt on every step)
+                hl = ry(-0.8 * math.atan2(0.5 * step, g["hgt"])) @ g["hd0"]
+                hand = hs * (1 - e) + hl * e + np.array([-1.3, 0, 0.55]) * fold * (1.15 if gallop else 1.0)
+                hand = hand / np.linalg.norm(hand)
+            xn = (x - g["xc"]) / max(step, 1e-6)
+            return np.array([x, g["y"], z]), toes, hand, max(-0.5, min(0.5, xn)), 0.0
+
+        # the body's signals over a cycle, for their scale and phase
+        NS = 120
+        ss = [i / NS for i in range(NS)]
+
+        def raw(ph):
+            T = {leg: track_at(leg, ph) for leg in LEGS}
+            fl = T["LF"][4] + T["RF"][4]
+            hl = T["LH"][4] + T["RH"][4]
+            lat = (T["LF"][4] + T["LH"][4]) - (T["RF"][4] + T["RH"][4])
+            bend = (T["LH"][3] - T["RH"][3]) - (T["LF"][3] - T["RF"][3])
+            reach = (T["LH"][3] + T["RH"][3]) - (T["LF"][3] + T["RF"][3])
+            twist = (T["LF"][4] - T["RF"][4]) - (T["LH"][4] - T["RH"][4])
+            return T, np.array([fl, hl, lat, bend, reach, twist])
+
+        S = np.array([raw(x)[1] for x in ss])
+        mean = S.mean(axis=0)
+        amp = np.maximum((S.max(axis=0) - S.min(axis=0)) * 0.5, 1e-6)
+
+        def first_phase(col):
+            c = S[:, col] - mean[col]
+            z_ = np.sum(c * np.exp(-2j * np.pi * np.arange(NS) / NS))
+            return float(np.angle(z_))
+
+        bend_ph = first_phase(3)
+        sgn = 1.0 if walking else -1.0
+        body_len = float(np.linalg.norm(r.head0["chest"] - r.head0["pelvis"]))
+        hb = 0.5 * float((amp[0] + amp[1]) * 0.5 + 1e-6)
+
+        def sig(ph):
+            return (raw(ph % 1.0)[1] - mean) / amp
 
         def fn(t):
             ph = (t / period) % 1.0
-            p = copy_pose(base)
-            lowz = -low * H
-            p["offset"] = (0.0, 0.0, lowz)
-            for leg in LEGS:
-                q = (ph - phases[leg]) % 1.0
-                f0 = r.rest_foot(leg)
-                front = leg[1] == "F"
-                if low:
-                    # stalking: the legs flexed under a low body, the feet a little wider and further under
-                    f0 = f0 + np.array([(-0.02 if front else 0.025) * size, 0.006 * np.sign(f0[1]) * size, 0])
-                if q < duty:
-                    u = q / duty
-                    x = stride * (0.5 - u)
-                    z = 0.0
-                    toes = (1.0, 0, -0.08)
-                    hand = (0.1, 0, -1.0)
-                else:
-                    u = (q - duty) / (1 - duty)
-                    e = smoothstep(u)
-                    x = stride * (-0.5 + e)
-                    z = lift * H * math.sin(math.pi * u) ** (0.8 if front else 1.0)
-                    # the front paw folds back at the wrist in the swing, the hind toes curl
-                    fold = math.sin(math.pi * min(u * 1.3, 1.0))
-                    hand = (0.1 - 1.1 * fold, 0, -1.0 + 0.4 * fold)
-                    toes = (1.0, 0, -0.08 - 1.4 * fold) if front else (1.0, 0, -0.08 - 0.9 * fold)
-                foot = f0 + np.array([x * 0.5, 0, z])
-                p["legs"][leg]["foot"] = foot
-                p["legs"][leg]["toes"] = toes
-                if front:
-                    p["legs"][leg]["hand"] = hand
-                    # the shoulder blade swings with the leg
-                    p["legs"][leg]["scap"] = -0.35 * (x / max(stride, 1e-6)) * (1.0 + gallop * 0.6)
-            # the body: a bob twice a stride (walk, trot), a roll and sway with the hind legs; galloping, the back flexes and
-            # stretches once a stride and the body pitches
             w = 2 * math.pi * ph
-            p["offset"] = (0.0, 0.0, lowz - bob * size * math.cos(2 * w) * (1 - gallop) + gallop * bob * size * math.sin(w))
-            p["roll"] = 0.03 * math.sin(w) * (1 - gallop)
-            p["spine_side"] = 0.06 * math.sin(w) * (1 - gallop)
+            T, _ = raw(ph)
+            n = (raw(ph)[1] - mean) / amp
+            p = copy_pose(base)
+            for leg in LEGS:
+                pos, toes, hand, xn, load = T[leg]
+                L = p["legs"][leg]
+                L["foot"] = pos
+                L["toes"] = toes
+                if legs[leg]["front"]:
+                    L["hand"] = hand
+                    L["soft"] = 0.03
+                    # the shoulder blade swings with the leg
+                    L["scap"] = -0.35 * xn * (1.0 + gallop * 0.6)
+            # up and down: each end of the body by the load on its legs (the walk rises over a planted leg, the
+            # running gaits sink into it), the pitch from the two ends
+            zf = sgn * bob * size * n[0]
+            zh = sgn * bob * size * n[1]
+            ylat = (0.004 if walking else 0.002) * size * n[2]
+            p["offset"] = (0.0, ylat, lowz + (zf + zh) * 0.5)
+            pitch = (zh - zf) / body_len * (0.5 if walking else 1.0)
+            p["pitch"] = pitch
+            # the body leans away from a lifted leg, the shoulders roll against the hips
+            p["roll"] = (0.025 if walking else 0.012) * n[2] * (1 - gallop)
+            p["spine_twist"] = 0.04 * n[5] * (1 - gallop)
+            p["spine_side"] = side * n[3]
             if gallop:
-                p["spine_flex"] = 0.32 * math.sin(w + 0.5) if self.cat else 0.2 * math.sin(w + 0.5)
-                p["pitch"] = 0.06 * math.sin(w - 0.6)
-            # the head: steady (birds of prey and cats keep the eyes level), a nod in the walk
-            p["neck_pitch"] = (-0.25 if low else -0.05) + 0.04 * math.cos(2 * w) * (1 - gallop) - gallop * 0.15
-            p["head_pitch"] = (0.25 if low else 0.08) - p["neck_pitch"] * 0.6 + (0.1 if gallop else 0.0)
+                p["spine_flex"] = flex * n[4]
+            else:
+                # a little give in the back with each step
+                p["spine_flex"] = 0.025 * (n[0] + n[1]) * 0.5 * (-sgn)
+            # the neck: carried, a nod with the fore feet (a little late), the head kept level and looking ahead
+            nl = sig(ph - 0.06)
+            p["neck_pitch"] = neck + nod * nl[0] * sgn - (0.0 if gallop else 0.0)
+            if gallop:
+                p["neck_pitch"] = neck - 0.06 * nl[4]
+            p["head_pitch"] = head + steady * (pitch + p["spine_flex"] * 0.6) - 0.5 * (p["neck_pitch"] - neck)
+            p["neck_yaw"] = -0.45 * p["spine_side"]
+            p["head_yaw"] = -0.35 * p["spine_side"]
             if low:
                 p["ears"] = dict(l=[0.1, 0.0, 0.0], r=[0.1, 0.0, 0.0])
-            # the tail: carried up and curving (cats walking), straight out (running), low (stalking); a laika's curled
+            # the ears follow the head's bounce a moment late (a drop ear's tip flops)
+            el = sig(ph - 0.14)
+            eb = (0.04 if walking else 0.08 + 0.08 * gallop) * (el[0] + el[1]) * 0.5
+            for s_ in ("l", "r"):
+                e = p["ears"][s_]
+                p["ears"][s_] = [e[0] + eb, e[1], e[2] + (3.0 * eb if r.drop_ears else 0.0)]
+            # the tail: its carriage, a side sway against the hips and an up-and-down wave, both running out to the tip
             if self.cat:
-                p["tail_lift"] = -0.35 if low else (0.6 if not gallop else 0.1)
-                p["tail_curl"] = -0.5 if low else (0.9 if not gallop else -0.2)
-                p["tail_wave"] = 0.15
-                p["tail_phase"] = w
+                tl, tc = tail
+                p["tail_lift"], p["tail_curl"] = tl, tc
             else:
-                self.dog_tail(p, w, 0.25 + 0.1 * gallop)
+                self.dog_tail(p, 0.0, 0.0, moving=1.0 + gallop)
+            p["tail_wave"] = tail_amp[0]
+            p["tail_phase"] = w + bend_ph + math.pi * 0.85
+            p["tail_vwave"] = tail_amp[1]
+            p["tail_vphase"] = (w if gallop else 2 * w) - 0.9
             return p
         self.clips[name] = (period, True, fn)
 
-    def dog_tail(self, p, w, wag):
+    def dog_tail(self, p, w, wag, moving=0.0):
         breed = self.r.b.get("name", "")
         if breed == "Maru":
             # her plume is carried up in a loose curve: her generated tail hangs at rest, and bending it much further
@@ -432,9 +739,15 @@ class Library:
         elif breed in ("Laika", "Mutt"):
             p["tail_lift"] = 1.05
             p["tail_curl"] = 2.4 if breed == "Laika" else 1.2
+        elif breed == "Wolf":
+            # a wolf's brush hangs at rest and is carried straight out behind, a little down, on the move
+            # (the v2 generated wolf's brush is rebuilt hanging straight: no rest lift, no curl, or it fans)
+            base = 0.0 if self.r.b.get("gen") else -0.55
+            p["tail_lift"] = base + 0.3 * min(moving, 1.0) + 0.25 * max(moving - 1.0, 0.0)
+            p["tail_curl"] = 0.0 if self.r.b.get("gen") else -0.4 + 0.3 * min(moving, 1.0)
         else:
             # a shepherd's tail hangs low (a generated body's rest tail already hangs: lift it a little off the legs)
-            p["tail_lift"] = 0.35 if self.r.b.get("gen") else -0.55
+            p["tail_lift"] = (0.35 if self.r.b.get("gen") else -0.55) + 0.15 * min(moving, 1.0)
             p["tail_curl"] = -0.4
         p["tail_wave"] = wag
         p["tail_phase"] = w * 1.5
@@ -450,65 +763,178 @@ class Library:
         else:
             self.dog_tail(stand, 0.0, 0.05)
         hip_z = J["thigh"][2]
+        TAU = 2 * math.pi
 
         def loop(name, seconds, fn):
-            self.clips[name] = (seconds, True, fn)
+            # a whole number of frames; fn is periodic over exactly that
+            self.clips[name] = (self.frames(seconds), True, fn)
 
         def once(name, seconds, fn):
             self.clips[name] = (seconds, False, fn)
 
-        # Idle: breathing, weight shifts, a look round, ear flicks, the tail's slow sway
+        def pulse(t, T, at, width):
+            """a bump at `at` seconds, width ~ seconds, repeating every T (no seam)"""
+            d = ((t - at + T * 0.5) % T) - T * 0.5
+            return math.exp(-(d / width) ** 2)
+
+        def breathe(p, ph, amp=1.0):
+            """a breath (ph 0..1 over one): the ribs widen and the back lifts a little as it breathes in"""
+            b = 0.5 - 0.5 * math.cos(TAU * ph)
+            b = b ** 1.4                     # in quicker than out
+            p["scale"] = dict(p.get("scale") or {})
+            p["scale"]["chest"] = p["scale"].get("chest", 1.0) * (1.0 + 0.022 * amp * b)
+            p["scale"]["spine_02"] = p["scale"].get("spine_02", 1.0) * (1.0 + 0.016 * amp * b)
+            p["spine_flex"] = p.get("spine_flex", 0.0) + 0.012 * amp * b
+            return p
+
+        def flick(p, t, T, at, side, amp=0.35):
+            k = pulse(t, T, at, 0.07)
+            e = list(p["ears"][side])
+            e[0] += amp * k
+            if r.drop_ears and len(e) > 2:
+                e[2] += amp * 0.6 * k
+            p["ears"][side] = e
+
+        def wag(p, t, T, cycles, amp):
+            """the tail's own sway, a whole number of times over the clip"""
+            p["tail_wave"] = amp
+            p["tail_phase"] = TAU * cycles * t / T
+
+        # Idle: standing at ease: three breaths, the weight shifting round the four feet (they stay put), a look round,
+        # an ear flicked now and then, the tail's slow sway
+        T_IDLE = 6.0
+
         def idle(t):
             p = copy_pose(stand)
-            w = 2 * math.pi * t / 4.0
-            p["spine_flex"] = 0.015 * math.sin(2 * math.pi * t / 1.6)
-            p["offset"] = (0.004 * size * math.sin(w), 0.0, 0.0)
-            p["head_yaw"] = 0.25 * math.sin(w * 0.5) + 0.12 * math.sin(w * 1.7)
-            p["head_pitch"] = 0.05 + 0.04 * math.sin(w * 0.8)
-            flick = max(0.0, math.sin(2 * math.pi * t / 4.0 * 3.0)) ** 12
-            p["ears"] = dict(l=[0.15 * flick, 0.0, 0.0], r=[0.0, 0.0, 0.0])
-            p["tail_wave"] = 0.18 if cat else 0.08
-            p["tail_phase"] = w * 0.5
+            k = TAU * t / T_IDLE
+            sx = 0.006 * size * math.sin(k)
+            sy = 0.005 * size * math.sin(k + 1.3)
+            p["offset"] = (sx, sy, -0.002 * size * (0.5 - 0.5 * math.cos(2 * k)))
+            p["roll"] = 2.5 * sy / size * (0.25 if cat else 0.55) / max(H, 1e-3) * 0.1
+            p["spine_side"] = -0.6 * sy / size
+            breathe(p, 3 * t / T_IDLE)
+            p["head_yaw"] = 0.22 * math.sin(k) + 0.1 * math.sin(2 * k + 0.7)
+            p["neck_yaw"] = 0.3 * p["head_yaw"]
+            p["head_pitch"] = 0.05 + 0.04 * math.sin(2 * k + 2.0)
+            p["head_roll"] = 0.04 * math.sin(k + 0.5)
+            for s_ in ("l", "r"):
+                p["ears"][s_] = [0.08 * math.sin(k + (1.0 if s_ == "l" else 2.4)), 0.0, 0.0]
+            flick(p, t, T_IDLE, 1.7, "l")
+            flick(p, t, T_IDLE, 4.3, "r")
+            if cat:
+                wag(p, t, T_IDLE, 1, 0.18)
+            else:
+                wag(p, t, T_IDLE, 2, 0.08)
+            p["tail_vwave"] = 0.04
+            p["tail_vphase"] = k
             return p
-        loop("Idle", 4.0, idle)
+        loop("Idle", T_IDLE, idle)
 
-        # Watch: alert, head up and forward, ears pricked, still; the tail tip twitches (cats)
+        # Watch: alert, head up and forward, ears pricked and turning to a sound, held still; the tail tip twitches (cats)
         def watch(t):
             p = copy_pose(stand)
+            k = TAU * t / 2.0
             p["neck_pitch"] = 0.2
             p["head_pitch"] = -0.05
-            p["ears"] = dict(l=[-0.15, 0.0, 0.0], r=[-0.15, 0.0, 0.0])
-            p["offset"] = (0.0, 0.0, 0.01 * size)
-            p["tail_wave"] = 0.06 if not cat else 0.12 * math.sin(2 * math.pi * t * 0.9) ** 2
-            p["tail_phase"] = 2 * math.pi * t * 1.3
+            p["head_yaw"] = 0.05 * math.sin(k)
+            p["ears"] = dict(l=[-0.15, 0.0, 0.0], r=[-0.15 + 0.2 * pulse(t, 2.0, 1.1, 0.25), 0.0, 0.0])
+            p["offset"] = (0.003 * size, 0.0, 0.01 * size)
+            breathe(p, t / 2.0, 0.6)
             if cat:
                 p["tail_lift"], p["tail_curl"] = -0.1, -0.3
+                p["tail_wave"] = 0.06 + 0.1 * math.sin(k) ** 2
+                p["tail_phase"] = 3 * k
+            else:
+                wag(p, t, 2.0, 2, 0.05)
             return p
         loop("Watch", 2.0, watch)
 
-        # Sniff: the nose to the ground, working
-        def sniff(t):
+        def nose_to(p, z, head_deg):
+            """the neck lowered and the head tipped so the muzzle (the lower of the nose and the chin) is z over the
+            ground, the head held head_deg below the horizon (the head turns with the neck: for each neck pitch the
+            head's own pitch is set back to head_deg, so the muzzle's height goes down steadily with the neck and a
+            bisection finds it; the neck no steeper than 72 deg down: past that the skin crumples at the withers)"""
+            ha = math.radians(head_deg)
+
+            def at(npitch):
+                p["neck_pitch"], p["head_pitch"] = npitch, 0.0
+                D, Pp = r.solve(p)
+                hd = D["head"] @ r.dir0["head"]
+                p["head_pitch"] = -ha - math.atan2(hd[2], hd[0])
+                D, Pp = r.solve(p)
+                nd = Pp["head"] - Pp["neck_01"]
+                steep = math.atan2(-nd[2], nd[0]) > math.radians(72)
+                return min((Pp["head"] + D["head"] @ r.dir0["head"])[2], (Pp["jaw"] + D["jaw"] @ r.dir0["jaw"])[2]), steep
+
+            lo, hi = -3.0, 0.6
+            for _ in range(26):
+                mid = (lo + hi) * 0.5
+                nz, steep = at(mid)
+                if nz > z and not steep:
+                    hi = mid
+                else:
+                    lo = mid
+            at(hi)
+            return p
+
+        # Sniff: the neck right down and the nose working along the ground just ahead of the forepaws (quick sniffs,
+        # moving a little side to side), the chest lowered over forelegs a little bent and splayed, the back sloping
+        # down to the shoulders, the tail going. (round 2: the nose had stopped 25-37 cm over the ground: the neck
+        # stayed level and the head hung straight down off it)
+        def sniff_base(eat):
             p = copy_pose(stand)
-            p["neck_pitch"] = -0.85 if not cat else -0.8
-            p["head_pitch"] = -0.6 + 0.06 * math.sin(2 * math.pi * t * 3.0)
-            p["head_yaw"] = 0.2 * math.sin(2 * math.pi * t / 2.0)
-            p["pitch"] = 0.3
-            p["offset"] = (0.015 * size, 0.0, -0.01 * size)
+            p["pitch"] = 0.17 if eat else 0.14
+            p["offset"] = (0.01 * size, 0.0, -(0.03 if eat else 0.022) * size)
             for leg in ("LF", "RF"):
-                p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([0.025 * size, 0, 0])
+                f = r.rest_foot(leg)
+                p["legs"][leg]["foot"] = f + np.array([0.015 * size, 0.008 * size * np.sign(f[1]), 0])
+                p["legs"][leg]["hand"] = r.rest_hand(leg) + np.array([0.12, 0, 0])
             p["spine_flex"] = -0.05
+            p["head_pitch"] = 0.0
+            z, hdeg = (0.055 if eat else 0.06) * H, (74.0 if eat else 64.0)
+            half = 0.5 * float(np.linalg.norm(r.head0["chest"] - r.head0["pelvis"]))
+            for _ in range(12):
+                nose_to(p, z, hdeg)
+                D, Pp = r.solve(p)
+                miss = min((Pp["head"] + D["head"] @ r.dir0["head"])[2], (Pp["jaw"] + D["jaw"] @ r.dir0["jaw"])[2]) - z
+                if miss < 0.002 * size:
+                    break
+                # a short neck (the laika's, a cat's): the forelegs bend more, the chest going down and the back
+                # tipping forward, until the muzzle gets there
+                o = p["offset"]
+                p["offset"] = (o[0], o[1], o[2] - 0.22 * miss)
+                p["pitch"] += 0.2 * miss / half
+            return p
+        sniff0, eat0 = sniff_base(False), sniff_base(True)
+
+        def sniff(t):
+            p = copy_pose(sniff0)
+            k = TAU * t / 2.0
+            # the nose sweeping side to side, quick sniffs bobbing it (up only: it never goes into the ground)
+            p["head_pitch"] += 0.06 * (0.5 + 0.5 * math.sin(6 * k)) + 0.04 * (0.5 - 0.5 * math.cos(k))
+            p["head_yaw"] = 0.22 * math.sin(k)
+            p["neck_yaw"] = 0.14 * math.sin(k)
+            p["head_roll"] = -0.1 * math.sin(k)
+            p["ears"] = dict(l=[-0.1, 0.0, 0.0], r=[-0.1, 0.0, 0.0])
+            if cat:
+                wag(p, t, 2.0, 1, 0.1)
+            else:
+                wag(p, t, 2.0, 3, 0.18)
             return p
         loop("Sniff", 2.0, sniff)
 
-        # Eat: head down to the bowl, chewing
+        # Eat: the muzzle down in the bowl (on the ground), chewing (four bites, the head lifting a little with each),
+        # the ears back a little
         def eat(t):
-            p = sniff(0.0)
-            p["neck_pitch"] = -0.95
-            p["head_pitch"] = -0.75 + 0.05 * math.sin(2 * math.pi * t * 2.2)
-            p["pitch"] = 0.36
-            p["head_yaw"] = 0.04 * math.sin(2 * math.pi * t * 0.5)
-            p["jaw"] = 0.12 * max(0.0, math.sin(2 * math.pi * t * 2.2))
+            p = copy_pose(eat0)
+            k = TAU * t / 2.0
+            p["head_pitch"] += 0.07 * (0.5 + 0.5 * math.sin(4 * k))
+            p["neck_pitch"] += 0.03 * (0.5 + 0.5 * math.sin(4 * k - 0.6))
+            p["head_yaw"] = 0.05 * math.sin(k)
+            p["jaw"] = 0.13 * max(0.0, math.sin(4 * k))
             p["ears"] = dict(l=[0.25, 0.1, 0.0], r=[0.25, 0.1, 0.0])
+            if not cat:
+                wag(p, t, 2.0, 2, 0.08)
             return p
         loop("Eat", 2.0, eat)
 
@@ -518,13 +944,16 @@ class Library:
             ang = 0.62 if cat else 0.55
             p["pitch"] = -ang
             p["pivot"] = (J["pelvis"][0] - r.pivot[0], 0, 0)
-            # drop so the haunches touch the ground
-            p["offset"] = (0.03 * size if cat else 0.06 * size, 0.0, -(hip_z * (0.62 if cat else 0.5)))
+            # drop so the haunches touch the ground; the body settles back over the hind paws (round 2: it went
+            # forward and the hind paws reached far out in front, 0.4 x the withers' shuffle sitting down)
+            p["offset"] = (0.0 if cat else -0.02 * size, 0.0, -(hip_z * (0.62 if cat else 0.5)))
             p["spine_flex"] = 0.12
             p["neck_pitch"] = -0.05 if cat else 0.1
             p["head_pitch"] = -0.35 if cat else -0.3
             for leg in ("LH", "RH"):
-                p["legs"][leg] = dict(mode="sit", thigh=-8.0 if cat else -5.0)
+                # the thigh forward and down, the stifle low, the hock on the ground under the haunch, the metatarsus
+                # flat forward (a thigh level with the hip put the hock 19 cm in front of it)
+                p["legs"][leg] = dict(mode="sit", thigh=12.0 if cat else 30.0)
             for leg in ("LF", "RF"):
                 f = r.rest_foot(leg)
                 p["legs"][leg]["foot"] = f + np.array([-0.045 * size, 0.0, 0.0])
@@ -532,16 +961,23 @@ class Library:
             if cat:
                 p["tail_lift"], p["tail_curl"], p["tail_side"] = -1.2, 0.0, 2.4
             else:
-                p["tail_lift"], p["tail_curl"] = -1.1, -0.2
+                # the tail out behind and round to one side on the ground (-1.1 tucked it forward under the haunches)
+                p["tail_lift"], p["tail_curl"], p["tail_side"] = -0.4, 0.0, 0.6
             return p
         sit = sit_pose()
 
+        # (sitting: three breaths, a look round, the weight settling side to side, an ear flicked, the tail tip)
         def sitf(t):
             p = copy_pose(sit)
-            p["head_yaw"] = 0.3 * math.sin(2 * math.pi * t / 6.0)
-            p["spine_flex"] += 0.015 * math.sin(2 * math.pi * t / 1.7)
-            p["tail_wave"] = 0.05
-            p["tail_phase"] = 2 * math.pi * t / 3.0
+            k = TAU * t / 6.0
+            p["head_yaw"] = 0.3 * math.sin(k) + 0.08 * math.sin(3 * k + 1.0)
+            p["neck_yaw"] = 0.25 * p["head_yaw"]
+            p["head_pitch"] += 0.04 * math.sin(2 * k + 0.4)
+            p["roll"] = 0.012 * math.sin(k + 2.0)
+            breathe(p, 3 * t / 6.0)
+            flick(p, t, 6.0, 3.6, "l", 0.3)
+            p["tail_wave"] = 0.05 if not cat else 0.08 + 0.06 * math.sin(k) ** 2
+            p["tail_phase"] = TAU * 2 * t / 6.0
             return p
         loop("Sit", 6.0, sitf)
 
@@ -550,7 +986,7 @@ class Library:
             p = copy_pose(stand)
             belly = r.b["trunk"][5][2] if cat else r.b["trunk"][6][2]
             p["offset"] = (0.0, 0.0, -belly * 0.92)
-            p["neck_pitch"] = 0.0 if cat else 0.25
+            p["neck_pitch"] = 0.0 if cat else 0.18
             p["head_pitch"] = 0.05
             for leg in ("LF", "RF"):
                 p["legs"][leg] = dict(mode="sphinx", scap=0.0, back=0.6 if cat else 0.8)
@@ -564,132 +1000,274 @@ class Library:
             return p
         rest = rest_pose()
 
+        # (lying: four slow breaths, the head turning to look and dipping, an ear flicked at a fly, the tail tip)
         def restf(t):
             p = copy_pose(rest)
-            p["spine_flex"] = 0.02 * math.sin(2 * math.pi * t / 2.0)
-            p["head_yaw"] = 0.25 * math.sin(2 * math.pi * t / 8.0)
+            k = TAU * t / 8.0
+            breathe(p, 4 * t / 8.0, 1.2)
+            p["head_yaw"] = 0.28 * math.sin(k) + 0.06 * math.sin(3 * k)
+            p["neck_yaw"] = 0.3 * p["head_yaw"]
+            p["head_pitch"] += -0.05 * (0.5 - 0.5 * math.cos(2 * k))
+            p["neck_pitch"] += -0.04 * (0.5 - 0.5 * math.cos(2 * k))
+            flick(p, t, 8.0, 5.2, "r", 0.3)
+            flick(p, t, 8.0, 5.45, "r", 0.2)
+            p["tail_wave"] = 0.06 if cat else 0.03
+            p["tail_phase"] = TAU * 2 * t / 8.0
             return p
         loop("Rest", 8.0, restf)
 
-        # Sleep: curled up on the side, nose to the tail: the body rolled onto its side, the back curled (flexed) round
+        # Transitions (one-shots the engine plays between a standing clip and Sit or Rest, AAnimalActor::UpdateClip):
+        # they start on the first frame of Idle and end on the first frame of Sit / Rest, so the hand-overs are short.
+        # The body moves between the two poses; each paw goes from where it stands to where it will be, on the ground,
+        # lifted only when it steps (IK onto it: no paw through the ground)
+        idle0, sit0, rest0 = idle(0.0), sitf(0.0), restf(0.0)
+        W = {nm: {leg: self.leg_world(q, leg) for leg in LEGS} for nm, q in (("idle", idle0), ("sit", sit0), ("rest", rest0))}
+
+        def window(u, a, b):
+            return smoothstep((u - a) / (b - a))
+
+        def nlerp(a, b, e):
+            v = lerp(a, b, e)
+            return v / np.linalg.norm(v)
+
+        def legs_between(A, B, prog, lift):
+            """each paw from A to B in steps (round 2: it slid along the ground with a little hop in the middle, the
+            planted toes dragging 8-23 cm/s): a step lifts the paw first, carries it and puts it down from above; a
+            long way (over a third of the withers) goes in two steps. The paw's angles turn with the steps."""
+            out = {}
+            for leg in LEGS:
+                e = prog[leg]
+                pa, da, ta = A[leg]
+                pb, db, tb = B[leg]
+                dist = float(np.linalg.norm((pb - pa)[:2]))
+                n = 1 if dist < 0.36 * H else 2
+                k = min(int(e * n), n - 1)
+                sub = e * n - k
+                hx = (k + smoothstep((sub - 0.18) / 0.64)) / n
+                up = lift.get(leg, 0.0) * H * math.sin(math.pi * sub) ** 0.7 if dist > 0.01 * H else 0.0
+                paw = lerp(pa, pb, hx) + np.array([0, 0, up])
+                out[leg] = (paw, nlerp(da, db, e), nlerp(ta, tb, e))
+            return out
+
+        def body_between(a, b, e, eh, et):
+            p = blend(a, b, e)
+            for k_ in ("neck_pitch", "head_pitch", "head_yaw", "neck_yaw"):
+                p[k_] = lerp(a[k_], b[k_], eh)
+            for k_ in ("tail_lift", "tail_curl", "tail_side"):
+                p[k_] = lerp(a[k_], b[k_], et)
+            return p
+
+        def scaps(a, b, e):
+            return {leg: lerp(a["legs"][leg].get("scap", 0.0), b["legs"][leg].get("scap", 0.0), e) for leg in ("LF", "RF")}
+
+        # SitDown: the haunches go down and back, the hind paws shuffling forward under them, the chest comes up, the
+        # fore paws step back under it one after the other, the head and the tail settle last
+        T_SD = 1.0
+
+        def sit_down(t):
+            u = t / T_SD
+            e = window(u, 0.0, 0.85)
+            p = body_between(idle0, sit0, e, window(u, 0.15, 1.0), window(u, 0.35, 1.0))
+            prog = {"LH": window(u, 0.05, 0.6), "RH": window(u, 0.2, 0.75), "LF": window(u, 0.4, 0.66), "RF": window(u, 0.55, 0.81)}
+            return self.ik_morph(p, legs_between(W["idle"], W["sit"], prog, {"LH": 0.06, "RH": 0.06, "LF": 0.06, "RF": 0.06}),
+                                 scaps(idle0, sit0, e))
+        once("SitDown", T_SD, sit_down)
+
+        # StandUp: the same back, quicker (the chest leans forward, the fore paws step out, the haunches rise)
+        T_SU = 0.75
+        once("StandUp", T_SU, lambda t: sit_down(T_SD * (1.0 - smoothstep(t / T_SU))))
+
+        # LieDown: down onto the haunches, then the fore paws walk out and the chest lowers onto the elbows, the hind
+        # legs folding in under the hip
+        T_LD = 1.8
+
+        def lie_down(t):
+            u = t / T_LD
+            if u < 0.45:
+                return sit_down(T_SD * u / 0.45)
+            v = (u - 0.45) / 0.55
+            e = window(v, 0.05, 1.0)
+            p = body_between(sit0, rest0, e, window(v, 0.3, 1.0), window(v, 0.2, 1.0))
+            prog = {"LF": window(v, 0.0, 0.5), "RF": window(v, 0.08, 0.62), "LH": window(v, 0.3, 1.0), "RH": window(v, 0.3, 1.0)}
+            return self.ik_morph(p, legs_between(W["sit"], W["rest"], prog, {"LF": 0.05, "RF": 0.05, "LH": 0.03, "RH": 0.03}),
+                                 scaps(sit0, rest0, e))
+        once("LieDown", T_LD, lie_down)
+
+        # GetUp: the same backwards, quicker: the fore legs push the chest up, then the haunches rise
+        T_GU = 1.1
+        once("GetUp", T_GU, lambda t: lie_down(T_LD * (1.0 - smoothstep(t / T_GU))))
+
+        # Sleep: curled up nose to tail (round 2: rolled flat onto its side with the back flexed it read as a lump):
+        # lying on the belly, the back bent round in a ring, the head turned
+        # back along the flank and laid down on the ground by the hind feet, the forepaws and the hind legs drawn in
+        # inside the ring, the tail wrapped round over the nose; two slow breaths, an ear twitching in a dream
+        SL = dict(roll=0.0, spine_side=1.7 if cat else 1.5, neck_yaw=1.3, head_yaw=0.8, neck_pitch=-0.7 if cat else -1.1,
+                  head_pitch=0.8, head_roll=0.45, tail_side=-3.2 if cat else -2.8)
+
+        # (the legs fold along the bent body: the chest's and the hips' headings, for the leg modes' world forward)
+        _p = copy_pose(rest)
+        _p.update(roll=SL["roll"], spine_side=SL["spine_side"])
+        _D, _ = r.solve(_p)
+        for k_, bn in (("chest_yaw", "chest"), ("hip_yaw", "pelvis")):
+            v_ = _D[bn] @ np.array([1.0, 0.0, 0.0])
+            SL[k_] = math.atan2(v_[1], v_[0])
+
         def sleepf(t):
             p = copy_pose(rest)
-            p["roll"] = 1.42
-            hw = max(q[3] for q in r.b["trunk"])
-            p["offset"] = (0.0, 0.0, -r.pivot[2] + hw * 1.1)
-            p["spine_side"] = 0.0
-            p["spine_flex"] = (1.9 if cat else 1.5) + 0.03 * math.sin(2 * math.pi * t / 3.0)
-            p["neck_pitch"] = -0.8
-            p["neck_yaw"] = 0.0
-            p["head_yaw"] = 0.25
-            p["head_pitch"] = -0.55
-            p["head_roll"] = 0.0
+            p["roll"] = SL["roll"]
+            # (lying flat on the belly: a roll of the hips, turned round the ring, tipped the chest nose-down onto its
+            # shoulders and folded the elbows shut)
+            p["offset"] = rest["offset"]
+            p["spine_side"] = SL["spine_side"]
+            p["spine_flex"] = 0.15
+            breathe(p, t / 3.0, 1.3)
+            p["neck_pitch"] = SL["neck_pitch"]
+            p["neck_yaw"] = SL["neck_yaw"]
+            p["head_yaw"] = SL["head_yaw"]
+            p["head_pitch"] = SL["head_pitch"] + 0.015 * math.sin(TAU * t / 3.0 - 0.6)
+            p["head_roll"] = SL["head_roll"]
             p["ears"] = dict(l=[0.3, 0.2, 0.0], r=[0.3, 0.2, 0.0])
-            p["tail_lift"], p["tail_curl"], p["tail_side"] = -0.5, -2.2, 0.2
+            flick(p, t, 6.0, 4.4, "l", 0.15)
+            p["tail_lift"], p["tail_curl"], p["tail_side"] = -0.3, 0.0, SL["tail_side"]
+            p["tail_wave"] = 0.0
             for leg in ("LF", "RF"):
-                p["legs"][leg] = dict(body=[(-0.02, 0, -0.075), (0.04, 0, -0.09), (0.06, 0, -0.088), (0.085, 0, -0.088)], scap=0.2)
+                p["legs"][leg] = dict(mode="sphinx", scap=0.15, back=0.5, yaw=SL["chest_yaw"] + 0.35)
             for leg in ("LH", "RH"):
-                p["legs"][leg] = dict(body=[(0.085, 0, -0.06), (0.005, 0, -0.075), (0.055, 0, -0.085), (0.08, 0, -0.085)])
+                p["legs"][leg] = dict(mode="tuck", thigh=20.0, yaw=SL["hip_yaw"] + 0.7)
             return p
-        loop("Sleep", 3.0, sleepf)
+        # the head laid down on the flank and the hind legs: the neck lowered until the skull is about as high as the
+        # hip joint lying (its height in the ring varies with the breed's neck and the curl)
+        D_, P_ = r.solve(rest)
+        hz = 0.8 * float(P_["thigh_l"][2])
+        lo, hi = -2.2, 0.4
+        for _ in range(22):
+            SL["neck_pitch"] = (lo + hi) * 0.5
+            D_, P_ = r.solve(sleepf(0.0))
+            if P_["head"][2] > hz:
+                hi = SL["neck_pitch"]
+            else:
+                lo = SL["neck_pitch"]
+        SL["neck_pitch"] = hi
+        loop("Sleep", 6.0, sleepf)
 
-        # Groom: a cat washing its paw and face; a dog scratching behind its ear with a hind foot
+        # Groom: a cat washing: licks the raised forepaw (four licks), then wipes it over the face
         if cat:
             def groom(t):
                 p = copy_pose(sit)
                 c = (t % 2.4) / 2.4
                 lick = c < 0.6
+                lt = c * 2.4                      # seconds into the licking
                 p["legs"]["RF"] = dict(body=[(0.03, 0.005, -0.05), (0.075, -0.004, 0.0), (0.085, -0.004, 0.025), (0.09, -0.004, 0.045)], scap=-0.3)
                 p["neck_pitch"] = -0.1
                 p["neck_yaw"] = -0.15
-                p["head_pitch"] = -0.55 + (0.12 * math.sin(2 * math.pi * t * 3.0) if lick else 0.25 * math.sin(math.pi * (c - 0.6) / 0.4))
-                p["head_yaw"] = -0.25
-                p["jaw"] = 0.12 * max(0.0, math.sin(2 * math.pi * t * 3.0)) if lick else 0.0
-                p["ears"] = dict(l=[0.2, 0.0, 0.0], r=[0.2, 0.0, 0.0])
+                wipe = math.sin(math.pi * (c - 0.6) / 0.4) ** 2 if not lick else 0.0
+                env = math.sin(math.pi * lt / 1.44) if lick else 0.0      # the licks ease in and out
+                p["head_pitch"] = -0.55 + (0.12 * env * math.sin(TAU * 4 * lt / 1.44) if lick else 0.25 * wipe)
+                p["head_yaw"] = -0.25 + 0.1 * wipe
+                p["jaw"] = 0.12 * max(0.0, math.sin(TAU * 4 * lt / 1.44)) if lick else 0.0
+                p["ears"] = dict(l=[0.2 + 0.25 * wipe, 0.0, 0.0], r=[0.2 + 0.25 * wipe, 0.0, 0.0])
+                breathe(p, t / 2.4, 0.5)
                 return p
             loop("Groom", 2.4, groom)
         else:
+            # a dog sitting and scratching behind its ear: the hind leg drawn up and forward (the hip, stifle and hock
+            # all folded), the paw going fast, the head tipped down to it, the eyes half shut (the jaw a little open)
             def scratch(t):
                 p = copy_pose(sit)
-                a = 0.25 * math.sin(2 * math.pi * t * 6.0)
-                p["legs"]["RH"] = dict(body=[(0.10, 0, -0.03 + a * 0.05), (0.12, -0.02, 0.06 + a * 0.08), (0.16, -0.03, 0.12 + a * 0.06), (0.18, -0.03, 0.15 + a * 0.06)])
-                p["head_roll"] = -0.35
-                p["head_yaw"] = -0.3
-                p["neck_yaw"] = -0.2
+                a = math.sin(TAU * t * 6.0)
+                th = 52 + 7 * a                      # the thigh drawn up forward (in the sitting pelvis' frame)
+                sh = th - (112 + 4 * a)              # the stifle folded
+                me = sh + (118 + 6 * a)              # the hock folded the other way: the paw up by the ear
+                A = self.ang
+                p["legs"]["RH"] = dict(body=self.chain(False, [A(th, 0.3), A(sh, 0.1), A(me), A(me + 25)]))
+                p["head_roll"] = -0.38
+                p["head_yaw"] = -0.32
+                p["neck_yaw"] = -0.22
+                p["neck_pitch"] = -0.05
+                p["head_pitch"] = -0.4 + 0.03 * a
                 p["roll"] = 0.12
-                p["jaw"] = 0.05
+                p["jaw"] = 0.06
+                p["ears"] = dict(l=[0.2, 0.1, 0.0], r=[0.35 + 0.1 * a, 0.2, 0.0])
                 return p
             loop("Groom", 1.5, scratch)
 
-        # Crouch: a cat ready to pounce (low, hind feet under, the rear wiggling, the tail tip twitching)
-        def crouch_pose(t):
-            p = copy_pose(stand)
-            p["offset"] = (-0.02 * size, 0.0, -0.4 * H)
-            p["pitch"] = 0.06
-            for leg in ("LF", "RF"):
-                f = r.rest_foot(leg) + np.array([0.02 * size, 0, 0])
-                p["legs"][leg]["foot"] = f
-                p["legs"][leg]["hand"] = (0.35, 0, -1.0)
-            for leg in ("LH", "RH"):
-                p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([0.05 * size, 0, 0])
-            p["neck_pitch"] = -0.2
-            p["head_pitch"] = 0.25
-            p["ears"] = dict(l=[-0.2, 0.0, 0.0], r=[-0.2, 0.0, 0.0])
-            p["spine_side"] = 0.05 * math.sin(2 * math.pi * t * 2.5)
-            p["roll"] = 0.04 * math.sin(2 * math.pi * t * 2.5)
-            p["tail_lift"], p["tail_curl"] = -0.4, -0.6
-            p["tail_wave"] = 0.35
-            p["tail_phase"] = 2 * math.pi * t * 2.0
-            return p
-        loop("Crouch", 1.2, crouch_pose)
-
-        # Pounce: the spring from the crouch: hind legs push, the body flies forward, the forepaws reach and land
-        def pounce(t):
-            T = 0.55
-            u = t / T
-            p = crouch_pose(0.0)
-            if u < 0.25:
-                e = smoothstep(u / 0.25)
-                p["offset"] = (lerp(-0.02, 0.05, e) * size, 0, lerp(-0.4, 0.05, e) * H)
-                p["pitch"] = lerp(0.06, -0.3, e)
-                for leg in ("LH", "RH"):
-                    p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([lerp(0.05, -0.12, e) * size, 0, 0])
-            else:
-                e = smoothstep((u - 0.25) / 0.75)
-                p["offset"] = (lerp(0.05, 0.0, e) * size, 0, (0.05 + 0.25 * math.sin(math.pi * e) - 0.05 * e) * H)
-                p["pitch"] = lerp(-0.3, 0.18, e)
-                p["spine_flex"] = lerp(-0.25, 0.1, e)
-                for leg in ("LF", "RF"):
-                    p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([lerp(0.12, 0.04, e) * size, 0, lerp(0.12, 0.0, e) * H])
-                    p["legs"][leg]["hand"] = (lerp(0.9, 0.3, e), 0, -1.0)
-                for leg in ("LH", "RH"):
-                    p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([lerp(-0.12, 0.0, e) * size, 0, 0.08 * H * math.sin(math.pi * e)])
-            return p
-        once("Pounce", 0.55, pounce)
-
-        # Hiss (cats): the back arched high, up on straight legs, ears flat, mouth open, tail up and puffed
-        def hiss(t):
-            p = copy_pose(stand)
-            p["offset"] = (0.0, 0.0, 0.035 * size)
-            p["spine_flex"] = 1.35
-            for leg in LEGS:
-                p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([(-0.055 if leg[1] == "F" else 0.06) * size, 0, 0])
-            p["neck_pitch"] = -0.55
-            p["head_pitch"] = 0.35
-            p["head_yaw"] = -0.5
-            p["jaw"] = 0.45 + 0.05 * math.sin(2 * math.pi * t * 4.0)
-            p["ears"] = dict(l=[0.9, 0.8, 0.0], r=[0.9, 0.8, 0.0])
-            p["tail_lift"], p["tail_curl"] = 1.3, -0.4
-            p["scale"] = {n: 1.55 for n in r.tails}
-            p["scale"].update({"chest": 1.12, "spine_02": 1.15, "spine_01": 1.15})
-            return p
-        loop("Hiss", 1.0, hiss)
-
-        # Climb (cats): up a trunk, nose up, the legs bounding against it (the actor holds it on the trunk)
         if cat:
+            # Crouch: a cat ready to pounce (low, hind feet under, the rear wiggling, the tail tip twitching)
+            def crouch_pose(t):
+                p = copy_pose(stand)
+                p["offset"] = (-0.02 * size, 0.0, -0.4 * H)
+                p["pitch"] = 0.06
+                for leg in ("LF", "RF"):
+                    f = r.rest_foot(leg) + np.array([0.02 * size, 0, 0])
+                    p["legs"][leg]["foot"] = f
+                    p["legs"][leg]["hand"] = (0.35, 0, -1.0)
+                for leg in ("LH", "RH"):
+                    p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([0.05 * size, 0, 0])
+                p["neck_pitch"] = -0.2
+                p["head_pitch"] = 0.25 - 0.06 * 0.0
+                p["ears"] = dict(l=[-0.2, 0.0, 0.0], r=[-0.2, 0.0, 0.0])
+                w = TAU * t * 2.5
+                p["spine_side"] = 0.05 * math.sin(w)
+                p["roll"] = 0.04 * math.sin(w)
+                p["head_yaw"] = -0.02 * math.sin(w)          # the eyes stay on the bird
+                # the tail straight out behind, low along the ground, the tip twitching (curled down, -0.4/-0.6, it
+                # went in under the body between the hind legs)
+                p["tail_lift"], p["tail_curl"] = -0.12, 0.3
+                p["tail_wave"] = 0.3
+                p["tail_phase"] = w
+                return p
+            loop("Crouch", 1.2, crouch_pose)
+
+            # Pounce: the spring from the crouch: hind legs push, the body flies forward, the forepaws reach and land
+            def pounce(t):
+                T = 0.55
+                u = t / T
+                p = crouch_pose(0.0)
+                if u < 0.25:
+                    e = smoothstep(u / 0.25)
+                    p["offset"] = (lerp(-0.02, 0.05, e) * size, 0, lerp(-0.4, 0.05, e) * H)
+                    p["pitch"] = lerp(0.06, -0.3, e)
+                    for leg in ("LH", "RH"):
+                        p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([lerp(0.05, -0.12, e) * size, 0, 0])
+                else:
+                    e = smoothstep((u - 0.25) / 0.75)
+                    p["offset"] = (lerp(0.05, 0.0, e) * size, 0, (0.05 + 0.25 * math.sin(math.pi * e) - 0.05 * e) * H)
+                    p["pitch"] = lerp(-0.3, 0.18, e)
+                    p["spine_flex"] = lerp(-0.25, 0.1, e)
+                    for leg in ("LF", "RF"):
+                        p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([lerp(0.12, 0.04, e) * size, 0, lerp(0.12, 0.0, e) * H])
+                        p["legs"][leg]["hand"] = (lerp(0.9, 0.3, e), 0, -1.0)
+                    for leg in ("LH", "RH"):
+                        p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([lerp(-0.12, 0.0, e) * size, 0, 0.08 * H * math.sin(math.pi * e)])
+                p["tail_wave"] = 0.0
+                return p
+            once("Pounce", 0.55, pounce)
+
+            # Hiss: the back arched high, up on straight legs, ears flat, mouth open, tail up and puffed, side on
+            def hiss(t):
+                p = copy_pose(stand)
+                k = TAU * t
+                p["offset"] = (0.0, 0.0, 0.035 * size)
+                p["spine_flex"] = 1.35 + 0.03 * math.sin(2 * k)
+                for leg in LEGS:
+                    p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([(-0.055 if leg[1] == "F" else 0.06) * size, 0, 0])
+                p["neck_pitch"] = -0.55
+                p["head_pitch"] = 0.35
+                p["head_yaw"] = -0.5
+                p["jaw"] = 0.45 + 0.05 * math.sin(4 * k)
+                p["ears"] = dict(l=[0.9, 0.8, 0.0], r=[0.9, 0.8, 0.0])
+                p["tail_lift"], p["tail_curl"] = 1.3, -0.4
+                p["tail_wave"] = 0.08
+                p["tail_phase"] = 2 * k
+                p["scale"] = {n: 1.55 for n in r.tails}
+                p["scale"].update({"chest": 1.12, "spine_02": 1.15, "spine_01": 1.15})
+                return p
+            loop("Hiss", 1.0, hiss)
+
+            # Climb: up a trunk, nose up, the legs bounding against it (the actor holds it on the trunk)
             def climb(t):
                 p = copy_pose(stand)
-                w = 2 * math.pi * t / 0.5
+                w = TAU * t / 0.5
                 p["pitch"] = -1.35
                 p["pivot"] = (0.0, 0.0, 0.0)
                 p["offset"] = (-0.12 * size, 0.0, 0.18 * size)
@@ -702,64 +1280,74 @@ class Library:
                     p["legs"][leg]["frame"] = "body"
                 p["neck_pitch"] = 0.6
                 p["tail_lift"], p["tail_curl"] = -0.6, 0.0
+                p["tail_floor"] = None
                 p["tail_wave"] = 0.2
-                p["tail_phase"] = w
+                p["tail_phase"] = w - 0.8
                 return p
             loop("Climb", 0.5, climb)
 
-            # Perch: loafed up a tree, the tail hanging
+            # Perch: loafed up a tree, the tail hanging and its tip swinging
             def perch(t):
                 p = restf(t)
                 p["tail_lift"], p["tail_curl"], p["tail_side"] = -1.3, -0.2, 0.0
+                p["tail_floor"] = None
                 p["tail_wave"] = 0.08
-                p["tail_phase"] = 2 * math.pi * t / 4.0
+                p["tail_phase"] = TAU * 2 * t / 8.0
                 return p
             loop("Perch", 8.0, perch)
 
-            # Rub: walking along the player's legs, head rolled into them, the tail up with its tip hooked
-            walk = self.clips["Walk"][2]
+            # Rub: walking along the player's legs (the walk at half its pace), head rolled into them, the tail up with
+            # its tip hooked
+            walk_T, _, walk = self.clips["Walk"]
 
             def rub(t):
                 p = walk(t * 0.5)
-                p["head_roll"] = 0.55 + 0.15 * math.sin(2 * math.pi * t / 1.44)
+                p["head_roll"] = 0.55 + 0.15 * math.sin(TAU * t / (2 * walk_T))
                 p["head_yaw"] = 0.35
                 p["neck_yaw"] = 0.25
                 p["roll"] = 0.12
                 p["tail_lift"], p["tail_curl"] = 1.2, 1.3
                 p["ears"] = dict(l=[0.15, 0.1, 0.0], r=[0.15, 0.1, 0.0])
                 return p
-            loop("Rub", 1.44, rub)
+            loop("Rub", 2 * walk_T, rub)
         else:
-            # Bark: braced, the head forward, two barks a cycle with a jolt each
+            # (a dog's Crouch, Pounce and Hiss are its PlayBow, Play and Bark: AAnimalActor::ClipFor; none are baked)
+            # Bark: braced, the head forward, two barks a cycle, each a jolt from the chest
             def bark(t):
                 p = copy_pose(stand)
                 c = (t % 0.7) / 0.7
                 k = math.exp(-((c - 0.2) / 0.08) ** 2)
-                p["offset"] = (-0.01 * size - 0.012 * size * k, 0, -0.01 * size)
+                kl = math.exp(-((c - 0.28) / 0.1) ** 2)       # the ears and the tail a moment late
+                p["offset"] = (-0.01 * size - 0.012 * size * k, 0, -0.01 * size + 0.004 * size * k)
+                p["pitch"] = -0.03 * k
                 p["neck_pitch"] = 0.1 + 0.08 * k
                 p["head_pitch"] = 0.1 + 0.12 * k
                 p["jaw"] = 0.5 * k
-                p["ears"] = dict(l=[-0.2 + 0.2 * k, 0.0, 0.0], r=[-0.2 + 0.2 * k, 0.0, 0.0])
+                p["ears"] = dict(l=[-0.2 + 0.25 * kl, 0.0, 0.1 * kl], r=[-0.2 + 0.25 * kl, 0.0, 0.1 * kl])
                 for leg in ("LF", "RF"):
                     p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([0.03 * size, 0, 0])
+                p["scale"] = {"chest": 1.0 + 0.03 * (1 - k) * (1 - c)}
                 p["tail_lift"] = stand["tail_lift"] + 0.2
                 p["tail_wave"] = 0.1
-                p["tail_phase"] = 2 * math.pi * t * 2.0
+                p["tail_phase"] = TAU * t * 2.0 / 1.4 * 2
                 return p
             loop("Bark", 1.4, bark)
 
-            # PlayBow: elbows down, the rear up, the tail wagging high
+            # PlayBow: elbows down, the rear up and bouncing, the tail wagging high
             def bow(t):
                 p = copy_pose(stand)
+                k = TAU * t
                 p["pitch"] = 0.42
                 p["pivot"] = (J["pelvis"][0] - r.pivot[0], 0, 0)
                 p["offset"] = (-0.02 * size, 0, -0.03 * size)
+
                 for leg in ("LF", "RF"):
                     p["legs"][leg] = dict(mode="sphinx", scap=-0.2, back=0.5)
                 p["neck_pitch"] = 0.55
-                p["head_pitch"] = 0.15
+                p["head_pitch"] = 0.15 - 0.02 * math.sin(2 * k)
+                p["head_roll"] = 0.12 * math.sin(k)
                 p["jaw"] = 0.15
-                self.dog_tail(p, 2 * math.pi * t * 3.0, 0.8)
+                self.dog_tail(p, TAU * t * 2.0, 0.8)
                 p["tail_lift"] += 0.3
                 return p
             loop("PlayBow", 1.0, bow)
@@ -767,7 +1355,7 @@ class Library:
             # Play: bounces on the spot, turning side to side (between rushes)
             def play(t):
                 p = copy_pose(stand)
-                w = 2 * math.pi * t / 0.8
+                w = TAU * t / 0.8
                 hop = max(0.0, math.sin(w))
                 p["offset"] = (0.0, 0.0, 0.06 * size * hop)
                 p["yaw"] = 0.35 * math.sin(w * 0.5)
@@ -776,25 +1364,81 @@ class Library:
                     p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([0.04 * size * hop, 0, 0.08 * size * hop])
                     p["legs"][leg]["hand"] = (0.2 - 0.6 * hop, 0, -1.0)
                 p["jaw"] = 0.25
+                p["ears"] = dict(l=[0.15 * hop, 0.0, 0.3 * hop], r=[0.15 * hop, 0.0, 0.3 * hop])
                 self.dog_tail(p, w * 2.0, 0.7)
                 return p
             loop("Play", 1.6, play)
 
-            # Beg: sitting, one forepaw lifted, the head tilted
+            # Beg: sitting up, one forepaw raised and pawing the air, the head tilted. The upper arm swings forward
+            # and down off the shoulder, the elbow folds (the forearm up and forward, as a dog's elbow bends), the wrist
+            # curls the pastern right down and the toes under (round 2: the elbow and the wrist were all but straight,
+            # the forearm and the paw held out level like a pole)
+            Dsit, _ = r.solve(sit)
+            cx = Dsit["chest"] @ np.array([1.0, 0.0, 0.0])
+            c_up = math.degrees(math.atan2(cx[2], cx[0]))      # the chest's frame is pitched up this much sitting
+
             def beg(t):
                 p = copy_pose(sit)
-                p["legs"]["RF"] = dict(body=[(0.04, 0, -0.12), (0.14, 0, -0.10), (0.17, 0, -0.09), (0.21, 0, -0.09)], scap=-0.3)
-                p["head_roll"] = 0.25 * math.sin(2 * math.pi * t / 3.0)
-                p["head_pitch"] = 0.2
-                p["neck_pitch"] = 0.45
+                a = math.sin(TAU * t / 1.0)
+                b_ = math.sin(TAU * t / 1.0 - 0.7)                # the paw a moment behind the arm
+                A = self.ang
+                # world directions (deg over the horizon), into the chest's frame
+                w = [-62 + 8 * a, 24 + 10 * a, -66 + 12 * b_, -112 + 12 * b_]
+                p["legs"]["RF"] = dict(body=self.chain(True, [A(w[0] - c_up, 0.04), A(w[1] - c_up), A(w[2] - c_up),
+                                                              A(w[3] - c_up)]), scap=-0.3 - 0.06 * a)
+                p["head_roll"] = 0.25 * math.sin(TAU * t / 3.0)
+                p["head_pitch"] = -0.12
+                p["neck_pitch"] = 0.18
                 p["ears"] = dict(l=[0.35, 0.1, 0.0], r=[0.35, 0.1, 0.0])
-                p["tail_lift"], p["tail_curl"], p["tail_side"] = -1.1, 0.0, 0.0
+                p["tail_lift"], p["tail_curl"], p["tail_side"] = -0.4, 0.0, 0.3
                 p["tail_wave"] = 0.4
-                p["tail_phase"] = 2 * math.pi * t * 2.5
+                p["tail_phase"] = TAU * t * 3.0
                 return p
             loop("Beg", 3.0, beg)
 
+            if self.wolf:
+                # Howl: sitting up tall, the chest full, the neck stretched up and the muzzle ~55 degrees over the
+                # horizon, the lips rounded (the jaw a little open), the ears laid half back, the throat working (a slow
+                # vibrato in the jaw and the neck). The game holds it as long as the howl's sound lasts and goes back to
+                # Sit between howls (blending in over most of a second: AAnimalActor::SetActivity), so the loop is
+                # even (no breath in it).
+                def howl_head(p, t, base_neck, base_head):
+                    w = TAU * t / 2.0
+                    p["neck_pitch"] = base_neck + 0.025 * math.sin(w)
+                    p["head_pitch"] = base_head + 0.02 * math.sin(2 * w)
+                    p["head_yaw"] = 0.035 * math.sin(w)
+                    p["head_roll"] = 0.02 * math.sin(w + 1.0)
+                    p["jaw"] = 0.27 + 0.04 * math.sin(3 * w)
+                    p["ears"] = dict(l=[0.45, 0.1, 0.0], r=[0.45, 0.1, 0.0])
+                    p["spine_flex"] = p.get("spine_flex", 0.0) + 0.01 * math.sin(w)
+                    p["scale"] = dict(p.get("scale") or {})
+                    p["scale"]["chest"] = 1.035 - 0.005 * math.sin(w)
+                    p["scale"]["spine_02"] = 1.025
+                    return p
+
+                def howl(t):
+                    p = copy_pose(sit)
+                    p["pitch"] = sit["pitch"] - 0.1            # sitting up taller, the chest lifted
+                    howl_head(p, t, 0.32, 0.02)
+                    p["tail_lift"], p["tail_curl"], p["tail_wave"] = -0.35, 0.1, 0.0
+                    return p
+                loop("Howl", 2.0, howl)
+
+                # HowlStand: the same standing square, the front feet a little forward, the tail down
+                def howl_stand(t):
+                    p = copy_pose(stand)
+                    p["offset"] = (-0.01 * size, 0.0, 0.0)
+                    p["pitch"] = -0.04
+                    for leg in ("LF", "RF"):
+                        p["legs"][leg]["foot"] = r.rest_foot(leg) + np.array([0.03 * size, 0, 0])
+                    howl_head(p, t, 0.56, 0.36)
+                    p["tail_lift"], p["tail_curl"], p["tail_wave"] = -0.15, 0.0, 0.0
+                    return p
+                loop("HowlStand", 2.0, howl_stand)
+
     def sample(self, name, fps=30):
         T, looped, fn = self.clips[name]
+        # every clip ends on its closing frame: a loop's last key is its first again (the engine wraps at the length,
+        # (frames - 1) / fps: without it the last frame jumped to the first in no time, and the clip ran fast)
         n = int(round(T * fps))
-        return [fn(i / fps) for i in range(n + (0 if looped else 1))]
+        return [fn((i % n) / fps if looped else i / fps) for i in range(n + 1)]

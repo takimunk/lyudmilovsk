@@ -104,7 +104,8 @@ def orient(ob, B):
     if np.linalg.det(M) < 0:
         Q[:, 1] *= -1
     Q[:, 2] -= Q[:, 2].min()
-    target = float(B["joints"]["ear_end"][2])
+    # the top of the head where the breed's ears end, or the breed's own gen_top (the wolf's smaller ears)
+    target = float(B.get("gen_top", B["joints"]["ear_end"][2]))
     Q *= target / Q[:, 2].max()
     feet = Q[Q[:, 2] < target * 0.06]
     Q[:, 0] -= (feet[:, 0].min() + feet[:, 0].max()) / 2
@@ -183,6 +184,20 @@ def fit(B, Q):
         J[names[-2]] = np.array([paw[0], abs(paw[1]), J[names[-2]][2]])
         J[names[-1]] = J[names[-1]] + np.array([dx, 0, 0])
         J[names[-1]][1] = abs(paw[1])
+    # the hip: the breed's skeleton scaled to the body's back put it only a few cm under the croup (the generated dogs'
+    # legs are longer than the skeleton's), so a swinging thigh dragged the whole rump with it (a web of skin from the
+    # tail root to the stifle on the move). It sits about 40% down the body's depth over it.
+    th = np.array(J["thigh"], float)
+    sec = Q[np.abs(Q[:, 0] - th[0]) < H * 0.05]
+    mid = sec[np.abs(sec[:, 1]) < abs(th[1]) * 0.6]
+    hip_note = (len(sec), len(mid), round(float(th[2]), 3))
+    if len(sec) > 50 and len(mid) > 8:
+        top, bot = float(sec[:, 2].max()), float(mid[:, 2].min())
+        hz = top - B.get("hip_depth", 0.40) * (top - bot)
+        hip_note = hip_note + (round(top, 3), round(bot, 3), round(hz, 3))
+        if hz < th[2]:
+            th[2] = hz
+            J["thigh"] = th
     # the tail: along its own centre line, from where it leaves the rump
     base = np.array([mx(float(T0[0][0])), 0.0, float(T0[0][2]) * zs])
     # the tail's points: behind the rump and near the middle plane (the hind legs are off to the sides)
@@ -205,7 +220,7 @@ def fit(B, Q):
         B[k] = np.array([mx(e[0]), e[1] * ys, e[2] * zs])
     B["trunk_f"] = tuple(mx(f) for f in B["trunk_f"])
     B["trunk"] = [(q[0], q[1] * zs, q[2] * zs, q[3] * ys) for q in B["trunk"]]
-    return dict(paws={k: [float(x) for x in v] for k, v in paws.items()}, zs=zs, ys=ys, nose_x=nose_x, tail_x=tail_x)
+    return dict(hip=hip_note, paws={k: [float(x) for x in v] for k, v in paws.items()}, zs=zs, ys=ys, nose_x=nose_x, tail_x=tail_x)
 
 
 def fit_head(B, Q, spec):
@@ -280,6 +295,8 @@ def clean(ob, weld=0.0005):
     bmesh.ops.delete(bm, geom=list({f for e in bad for f in e.link_faces}), context="FACES")
     bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=64)
     bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
+    # vertices no face uses (the laika's cut-away tail in the wolf's source)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     bm.to_mesh(ob.data)
     bm.free()
 
@@ -352,3 +369,139 @@ def find_eyes(ob, img, B, size=1024):
         n = n / max(np.linalg.norm(n), 1e-6)
         out.append((c, r, n, int(dark.sum())))
     return out
+
+
+# ---------------------------------------------------------------- the tail freed from the thighs
+def _poly_dist(P, pts):
+    """Distance from P to a polyline, and the arc length of the nearest point along it; the polyline's length."""
+    best = np.full(len(P), 1e9)
+    s = np.zeros(len(P))
+    acc = 0.0
+    for a, b in zip(pts[:-1], pts[1:]):
+        ab = b - a
+        L = float(np.linalg.norm(ab))
+        t = np.clip(((P - a) @ ab) / max(L * L, 1e-12), 0, 1)
+        d = np.linalg.norm(P - (a + t[:, None] * ab), axis=1)
+        m = d < best
+        best = np.where(m, d, best)
+        s = np.where(m, acc + t * L, s)
+        acc += L
+    return best, s, acc
+
+
+def tail_classes(B, P):
+    """(tail, free): the tail's own skin, and the part of it past the root that must move apart from the thighs.
+    A generated tail mostly hangs pressed against the backs of the thighs and its skin is joined to theirs there: lifted
+    or swung, it pulled a sheet of skin off the thighs (and a striding thigh pulled one off the tail)."""
+    J = B["joints"]
+    H = float(J["chest"][2])
+    T = [np.array(p, float) for p in J["tail"]]
+    dt, s, Lt = _poly_dist(P, T)
+    dl = np.full(len(P), 1e9)
+    for sk in (1, -1):
+        m = np.array([1, sk, 1])
+        pts = [np.array(J[k], float) * m for k in ("thigh", "shin", "foot", "toe")]
+        pts = [np.array([p[0], abs(p[1]) * sk, p[2]]) for p in pts]
+        dl = np.minimum(dl, _poly_dist(P, pts)[0])
+    far = (s > 0.5 * Lt) & (dt < 0.6 * dl)
+    r = float(np.quantile(dt[far], 0.9)) if far.sum() > 30 else H * 0.06
+    rmax = r * (1.0 + 0.8 * np.clip(1.0 - s / max(Lt, 1e-6), 0, 1))
+    tail = (dt < rmax) & (dt < 0.8 * dl)
+    free = tail & (s > max(r * 1.5, Lt * 0.12))
+    return tail, free, dict(tail_len=round(Lt, 3), tail_r=round(r, 3))
+
+
+def detach_tail(ob, B):
+    """Cuts the faces that join the tail (past its root) to the thighs, and closes both openings."""
+    me = ob.data
+    P = verts(ob)
+    tail, free, info = tail_classes(B, P)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    kill = []
+    for f in bm.faces:
+        ids = [v.index for v in f.verts]
+        if free[ids].any() and (~tail[ids]).any():
+            kill.append(f)
+    cut = set(v.index for f in kill for v in f.verts)
+    bmesh.ops.delete(bm, geom=kill, context="FACES_ONLY")
+    # The cut leaves one long opening round the strip: its edges along the tail and those along the thigh are capped
+    # apart (a fan from the middle of each run), or the cap would be the web again.
+    bm.verts.ensure_lookup_table()
+    uv = bm.loops.layers.uv.active
+    caps = 0
+    for side in (True, False):
+        es = [e for e in bm.edges if e.is_boundary and all(v.index in cut and bool(tail[v.index]) == side for v in e.verts)]
+        adj = {}
+        for e in es:
+            a, b = e.verts
+            adj.setdefault(a, []).append(b)
+            adj.setdefault(b, []).append(a)
+        seen = set()
+        for start in list(adj):
+            if start in seen:
+                continue
+            # a run's end (one neighbour) if there is one, else any vertex of a closed run
+            comp, stack = [], [start]
+            while stack:
+                v = stack.pop()
+                if v in seen:
+                    continue
+                seen.add(v)
+                comp.append(v)
+                stack.extend(adj[v])
+            if len(comp) < 3:
+                continue
+            ends = [v for v in comp if len(adj[v]) == 1]
+            v, prev, run = (ends[0] if ends else comp[0]), None, []
+            while v is not None and v not in run:
+                run.append(v)
+                nxt = [w for w in adj[v] if w is not prev and w not in run]
+                prev, v = v, (nxt[0] if nxt else None)
+            if len(run) < 3:
+                continue
+            # winding: against the faces the run's edges already have
+            vote = 0
+            for a, b in zip(run[:-1], run[1:]):
+                e = bm.edges.get((a, b))
+                if e is None or not e.link_loops:
+                    continue
+                lo = e.link_loops[0]
+                vote += 1 if lo.vert is a else -1
+            if vote > 0:
+                run = run[::-1]
+            # zipped shut from both ends of the run toward its middle (no new vertices: each keeps its own side's
+            # weights, and the cap is a narrow seam, not a fan standing out of the tail)
+            uvs = {}
+            if uv is not None:
+                for v in run:
+                    lo = next(iter(v.link_loops), None)
+                    uvs[v] = lo[uv].uv.copy() if lo is not None else None
+            i, j = 0, len(run) - 1
+            el = sorted((p_.co - q_.co).length for p_, q_ in zip(run[:-1], run[1:]))
+            lmax = 3.0 * el[len(el) // 2]      # a narrow slit is zipped; a wide gap (left thigh to right) stays open
+            while j - i > 1:
+                a, b, c, d = run[i], run[i + 1], run[j - 1], run[j]
+                if (b.co - d.co).length <= (a.co - c.co).length:
+                    tri = (a, b, d)
+                    i += 1
+                else:
+                    tri = (c, d, a)
+                    j -= 1
+                if max((tri[0].co - tri[1].co).length, (tri[1].co - tri[2].co).length, (tri[2].co - tri[0].co).length) > lmax:
+                    continue
+                try:
+                    f = bm.faces.new(tri)
+                except ValueError:
+                    continue
+                caps += 1
+                if uv is not None:
+                    for lo in f.loops:
+                        if uvs.get(lo.vert) is not None:
+                            lo[uv].uv = uvs[lo.vert]
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    info.update(cut_faces=len(kill), cap_faces=caps)
+    return info

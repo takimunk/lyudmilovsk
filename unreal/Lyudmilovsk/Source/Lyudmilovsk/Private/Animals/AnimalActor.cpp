@@ -18,6 +18,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -188,6 +189,8 @@ namespace
 		FName Sleep = TEXT("Sleep"), Groom = TEXT("Groom"), Crouch = TEXT("Crouch"), Pounce = TEXT("Pounce"), Hiss = TEXT("Hiss");
 		FName Climb = TEXT("Climb"), Perch = TEXT("Perch"), Rub = TEXT("Rub"), Bark = TEXT("Bark"), PlayBow = TEXT("PlayBow");
 		FName Play = TEXT("Play"), Beg = TEXT("Beg"), SniffHand = TEXT("SniffHand"), Petted = TEXT("Petted"), RollOver = TEXT("RollOver");
+		FName Howl = TEXT("Howl"), HowlStand = TEXT("HowlStand");
+		FName SitDown = TEXT("SitDown"), StandUp = TEXT("StandUp"), LieDown = TEXT("LieDown"), GetUp = TEXT("GetUp");
 	};
 
 	const FClipNames& ClipNames()
@@ -300,6 +303,7 @@ bool AAnimalActor::SetBreed(FName InBreed, int32 InCoat)
 			UpdateEyes();
 		}
 		PlayingClip = NAME_None;
+		PendingClip = NAME_None;
 		UpdateClip(0.f);
 		return true;
 	}
@@ -323,6 +327,47 @@ bool AAnimalActor::SetBreed(FName InBreed, int32 InCoat)
 			Clips.Add(C, Seq);
 		}
 	}
+	// the howls: a wolf's only (not in the list above: every other breed would look for files it never has)
+	for (const FName& C : { ClipNames().Howl, ClipNames().HowlStand })
+	{
+		const FString Package = FString::Printf(TEXT("%s/Anims/A_%s_%s"), *R, *InBreed.ToString(), *C.ToString());
+		if (InBreed == TEXT("Wolf"))
+		{
+			if (UAnimSequence* Seq = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("%s.A_%s_%s"), *Package, *InBreed.ToString(), *C.ToString())))
+			{
+				Clips.Add(C, Seq);
+			}
+		}
+	}
+	// the transitions between standing, sitting and lying (gaits.py, 2026-12-22): a breed imported before them has none,
+	// so its packages are looked for once per breed (not a failed load, and a log line, for every body taken)
+	{
+		static TMap<FName, uint8> TransitionMask;
+		const FName Tr[] = { ClipNames().SitDown, ClipNames().StandUp, ClipNames().LieDown, ClipNames().GetUp };
+		const uint8* Mask = TransitionMask.Find(InBreed);
+		if (!Mask)
+		{
+			uint8 M = 0;
+			for (int32 I = 0; I < 4; I++)
+			{
+				if (FPackageName::DoesPackageExist(FString::Printf(TEXT("%s/Anims/A_%s_%s"), *R, *InBreed.ToString(), *Tr[I].ToString())))
+				{
+					M |= 1 << I;
+				}
+			}
+			Mask = &TransitionMask.Add(InBreed, M);
+		}
+		for (int32 I = 0; I < 4; I++)
+		{
+			if (*Mask & (1 << I))
+			{
+				if (UAnimSequence* Seq = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("%s/Anims/A_%s_%s.A_%s_%s"), *R, *InBreed.ToString(), *Tr[I].ToString(), *InBreed.ToString(), *Tr[I].ToString())))
+				{
+					Clips.Add(Tr[I], Seq);
+				}
+			}
+		}
+	}
 	ClipSpeeds.Reset();
 	if (const FBreedData* D = Breeds().Find(InBreed))
 	{
@@ -333,6 +378,7 @@ bool AAnimalActor::SetBreed(FName InBreed, int32 InCoat)
 	UpdateEyes();
 	FitAnimRate();
 	PlayingClip = NAME_None;
+	PendingClip = NAME_None;
 	UpdateClip(0.f);
 	return true;
 }
@@ -655,7 +701,10 @@ void AAnimalActor::SetActivity(EAnimalActivity Activity, float SpeedCms)
 	// dog lying down at the door)
 	auto Lying = [](EAnimalActivity X) { return X == EAnimalActivity::Sleep || X == EAnimalActivity::Rest || X == EAnimalActivity::Lap; };
 	// (lyud.Anim.Smooth 0: 0.3 s for every change, as it was)
-	const float Blend = LyudMotion::Smooth() && bChanged && (Lying(Act) || Lying(Activity)) && Activity != EAnimalActivity::Flee ? 0.7f : 0.3f;
+	// a wolf lifting its head into a howl takes most of a second over it (and lowers it as slowly)
+	auto Howling = [](EAnimalActivity X) { return X == EAnimalActivity::Howl || X == EAnimalActivity::HowlStand; };
+	const float Blend = LyudMotion::Smooth() && bChanged && (Howling(Act) || Howling(Activity)) ? 0.8f
+		: LyudMotion::Smooth() && bChanged && (Lying(Act) || Lying(Activity)) && Activity != EAnimalActivity::Flee ? 0.7f : 0.3f;
 	Act = Activity;
 	Speed = SpeedCms;
 	if (bChanged && Activity == EAnimalActivity::Pounce)
@@ -663,6 +712,37 @@ void AAnimalActor::SetActivity(EAnimalActivity Activity, float SpeedCms)
 		PlayingClip = NAME_None;      // restart the one-shot
 	}
 	UpdateClip(bChanged ? Blend : 0.25f);
+}
+
+FName AAnimalActor::TransitionFor(FName From, FName To) const
+{
+	const FClipNames& N = ClipNames();
+	// standing still (or about to): a walk stopping to sit or lie counts; into a walk or a run it only cross-fades (the
+	// body moves off at once, and a second of getting up would slide it)
+	const bool bFromStand = From == N.Idle || From == N.Watch || From == N.Sniff || From == N.Eat || From == N.Bark
+		|| From == N.Walk || From == N.Trot;
+	const bool bToStand = To == N.Idle || To == N.Watch || To == N.Sniff || To == N.Eat || To == N.Bark;
+	const bool bFromSit = From == N.Sit || From == N.Beg || From == N.Howl || From == N.Groom;
+	const bool bToSit = To == N.Sit || To == N.Beg || To == N.Howl || To == N.Groom;
+	const bool bFromLie = From == N.Rest || From == N.Sleep;
+	const bool bToLie = To == N.Rest || To == N.Sleep;
+	if (bFromStand && bToSit)
+	{
+		return N.SitDown;
+	}
+	if (bFromSit && bToStand)
+	{
+		return N.StandUp;
+	}
+	if (bFromStand && bToLie)
+	{
+		return N.LieDown;
+	}
+	if (bFromLie && bToStand)
+	{
+		return N.GetUp;
+	}
+	return NAME_None;
 }
 
 FName AAnimalActor::ClipFor(EAnimalActivity A) const
@@ -691,6 +771,9 @@ FName AAnimalActor::ClipFor(EAnimalActivity A) const
 	case EAnimalActivity::Petted: return Clip(N.Petted) ? N.Petted : N.Sit;
 	case EAnimalActivity::RollOver: return Clip(N.RollOver) ? N.RollOver : N.Rest;
 	case EAnimalActivity::Lap: return N.Sleep;
+	// a wolf (blender/animals/gaits.py: Wolf only); another breed made to howl sits up or watches
+	case EAnimalActivity::Howl: return Clip(N.Howl) ? N.Howl : N.Sit;
+	case EAnimalActivity::HowlStand: return Clip(N.HowlStand) ? N.HowlStand : (Clip(N.Howl) ? N.Howl : N.Watch);
 	default: return N.Idle;
 	}
 }
@@ -798,6 +881,28 @@ void AAnimalActor::UpdateClip(float BlendTime)
 		Seq = Clip(Want);
 		if (!Seq)
 		{
+			return;
+		}
+	}
+	// standing to sitting or lying down and back: a transition clip plays first, Tick hands over to the loop when it is
+	// done (lyud.Anim.Smooth 0: the cross-fade alone, as it was)
+	if (!PendingClip.IsNone())
+	{
+		if (Want == PendingClip)
+		{
+			return;
+		}
+		PendingClip = NAME_None;          // something else is wanted meanwhile: it fades in over the transition
+	}
+	else if (Want != PlayingClip && BlendTime > 0.f && LyudMotion::Smooth())
+	{
+		const FName T = TransitionFor(PlayingClip, Want);
+		if (UAnimSequence* TSeq = T.IsNone() ? nullptr : Clip(T))
+		{
+			A->Play(T, TSeq, 1.f, false, 0.2f, true);
+			PlayingClip = T;
+			PendingClip = Want;
+			PendingBlend = (Want == ClipNames().Howl || Want == ClipNames().HowlStand) ? 0.8f : 0.25f;
 			return;
 		}
 	}
@@ -913,6 +1018,7 @@ void AAnimalActor::ResetMotion()
 {
 	bPlaced = false;
 	PlayingClip = NAME_None;
+	PendingClip = NAME_None;
 	bPounceDone = false;
 	bLookActive = false;
 	LookWeight = 0.f;
@@ -992,6 +1098,18 @@ void AAnimalActor::Tick(float DeltaSeconds)
 	{
 		SetActivity(EAnimalActivity::Groom);
 		bPounceDone = true;
+	}
+	// a transition played out: on into the loop it leads to, from its first frame (the transition ends on it); unseen
+	// (its pose does not tick, the transition would wait to be looked at) at once
+	if (!PendingClip.IsNone() && (A->LeadProgress() >= 1.f || !Body->WasRecentlyRendered(0.25f)))
+	{
+		const FName Next = PendingClip;
+		PendingClip = NAME_None;
+		if (UAnimSequence* Seq = Clip(Next))
+		{
+			A->Play(Next, Seq, 1.f, true, PendingBlend, true);
+			PlayingClip = Next;
+		}
 	}
 	FAnimalOverlay& O = A->Over;
 	// the head: it eases onto the target and off it. The point it looks at follows a new target through a spring (the

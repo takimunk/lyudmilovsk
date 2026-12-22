@@ -1,0 +1,7 @@
+{
+ "breed": "Wolf",
+ "date": "2026-12-18",
+ "requested_by": "Dima (wolves howling at the moon)",
+ "source": "No new generation: the laika's hi3d body (gen/Laika/gen.json, model.json), exported back out of Unreal, warped to a wolf's proportions and its irises painted amber by blender/animals/wolf_from_laika.py",
+ "credits": 0
+}

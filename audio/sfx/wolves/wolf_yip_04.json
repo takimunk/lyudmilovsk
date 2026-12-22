@@ -1,0 +1,23 @@
+{
+ "id": "wolf_yip",
+ "variant": 4,
+ "kind": "sfx",
+ "file": "audio/sfx/wolves/wolf_yip_04.wav",
+ "endpoint": "fal-ai/elevenlabs/sound-effects/v2",
+ "request": {
+  "output_format": "mp3_44100_192",
+  "prompt_influence": 0.45,
+  "text": "Young wolves yipping and giving short excited howls at night, outdoors, close, natural reverb, no other sounds",
+  "duration_seconds": 3.0
+ },
+ "hash": "1b061b09ffc9",
+ "fal_request_id": "01a28a97-69a1-7370-a6e7-d3072d9b4982",
+ "seed": null,
+ "source_url": "https://v3b.fal.media/files/b/0ab6f3e7/ntqI2NAeW-1x_Fo1S4Z-u_sound_effect.mp3",
+ "created": "2026-12-18T19:18:22Z",
+ "postprocess": "afconvert -> 48 kHz mono; silence trimmed (-45 dB), 5/40 ms fades; peak -6 dBFS",
+ "sha256": "f11e2e9008da017e0dd6f0bb3bd376bbb5c6c01922f2865cc698dea2cf552d12",
+ "seconds": 2.71,
+ "license": "Generated with ElevenLabs Sound Effects v2 through fal.ai on a paid account (commercial use granted to the requester); released by the project under CC BY 4.0.",
+ "group": "wolves"
+}

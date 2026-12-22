@@ -1,0 +1,23 @@
+{
+ "id": "wolf_howl_low",
+ "variant": 2,
+ "kind": "sfx",
+ "file": "audio/sfx/wolves/wolf_howl_low_02.wav",
+ "endpoint": "fal-ai/elevenlabs/sound-effects/v2",
+ "request": {
+  "output_format": "mp3_44100_192",
+  "prompt_influence": 0.45,
+  "text": "A single big male grey wolf howling at night: one long, deep, mournful howl that rises slowly, holds a pure clear tone and falls away at the end, outdoors on a hill over a wide valley, natural open-air reverb, no wind, no other animals, no music",
+  "duration_seconds": 8.0
+ },
+ "hash": "de6ffcfdf1ee",
+ "fal_request_id": "01a28a97-1dbd-7d21-ac92-b490c48f4746",
+ "seed": null,
+ "source_url": "https://v3b.fal.media/files/b/0ab6f3e5/0C6V6FsRL1rOmRLuGa-FD_sound_effect.mp3",
+ "created": "2026-12-18T19:18:03Z",
+ "postprocess": "afconvert -> 48 kHz mono; silence trimmed (-45 dB), 5/40 ms fades; peak -6 dBFS",
+ "sha256": "0dec5cb4755cf8cd360db7623ac15b36a4c2da4c36c9ed08cd7f9dee35153e19",
+ "seconds": 5.8,
+ "license": "Generated with ElevenLabs Sound Effects v2 through fal.ai on a paid account (commercial use granted to the requester); released by the project under CC BY 4.0.",
+ "group": "wolves"
+}
