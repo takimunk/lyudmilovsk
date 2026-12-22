@@ -316,7 +316,13 @@ private:
 	FTransform LookFrame() const;
 	FHeroHoldPose PoseNow(float DeltaTime);
 	/** The left hand on the reel's knob while the line is out (it turns with the handle as the line is wound), off otherwise. */
-	void ReelHand(UHeroReachComponent* Reach);
+	void ReelHand(UHeroReachComponent* Reach, float DeltaTime);
+	/** Sets the left hold for Mode (1 the reel, 2 the catch), eased over from the last one when the mode changes (the left
+	 *  hold itself jumps to a new target). */
+	void LeftTo(UHeroReachComponent* Reach, FHeroHoldPose P, uint8 Mode, float DeltaTime);
+	FHeroHoldPose LeftLast, LeftFrom;
+	float LeftBlend = 1.f;
+	uint8 LeftMode = 0;
 	void Sound(FName Pool, const FVector& Where, float Volume = 1.f);
 	void Say(const FText& Text, float Seconds);
 	void Prompt();
@@ -375,8 +381,11 @@ private:
 	float Swing = 0.f;
 	float LastDist = 0.f;
 	float ReelClickIn = 0.f;
-	/** After the catch: the fish shown hanging at the line's end, then into the pocket. */
+	/** After the catch: the fish swung in to the left hand (unhooked there), held up a moment, down into the bag at the hip. */
+	static constexpr float ShowFor = 2.4f;
 	float ShowLeft = -1.f;
+	/** The left palm (look frame) holding the catch now, and the fish's half thickness there (cm). */
+	FVector ShowPalm(float& OutRadius) const;
 	float ShowGrams = 0.f, ShowCm = 0.f;
 	FName ShowSpecies;
 	/** A small fish just landed lies by the hero's feet for a while, where a herring gull may snatch it (the bird habit

@@ -1193,10 +1193,61 @@ FHeroHoldPose ULyudFishing::PoseNow(float DeltaTime)
 	return RodPose(Pos, Elev, Yaw);
 }
 
-void ULyudFishing::ReelHand(UHeroReachComponent* Reach)
+FVector ULyudFishing::ShowPalm(float& OutRadius) const
+{
+	// the body's half thickness from its length (a perch's 2 cm, a big cod's 6)
+	OutRadius = FMath::Clamp(ShowCm * 0.09f, 1.5f, 6.f);
+	// held before the chest a little left of the middle, then (the last 0.4 s) down to the bag at the left hip
+	const float Down = LyudMath::Ease(1.f - ShowLeft / 0.4f);
+	return FMath::Lerp(FVector(34.f, -4.f, -26.f), FVector(16.f, -24.f, -66.f), Down);
+}
+
+void ULyudFishing::LeftTo(UHeroReachComponent* Reach, FHeroHoldPose P, uint8 Mode, float DeltaTime)
+{
+	if (bLeftOnReel && LeftMode != Mode)
+	{
+		LeftFrom = LeftLast;
+		LeftBlend = 0.f;
+	}
+	if (!bLeftOnReel)
+	{
+		LeftBlend = 1.f;
+	}
+	LeftMode = Mode;
+	if (LeftBlend < 1.f)
+	{
+		LeftBlend = FMath::Min(1.f, LeftBlend + DeltaTime / 0.3f);
+		const float E = LyudMath::Ease(LeftBlend);
+		P.Pos = FMath::Lerp(LeftFrom.Pos, P.Pos, E);
+		P.PalmNormal = FMath::Lerp(LeftFrom.PalmNormal, P.PalmNormal, E).GetSafeNormal(UE_SMALL_NUMBER, P.PalmNormal);
+		const FVector F = FMath::Lerp(LeftFrom.FingerDir, P.FingerDir, E);
+		P.FingerDir = (F - P.PalmNormal * FVector::DotProduct(F, P.PalmNormal)).GetSafeNormal(UE_SMALL_NUMBER, P.FingerDir);
+	}
+	LeftLast = P;
+	Reach->SetLeftHold(P, this);
+	bLeftOnReel = true;
+}
+
+void ULyudFishing::ReelHand(UHeroReachComponent* Reach, float DeltaTime)
 {
 	ALyudFishingRod* R = Rod.Get();
 	const LyudF::EState S = Session->State();
+	if (R && bAttached && !bHidden && ShowLeft > 0.f && !ShowSpecies.IsNone())
+	{
+		// the catch: the left hand round its body from above (the palm on its back, the fingers down its far side) while the
+		// hook comes out, then down to the bag with it
+		float Radius = 2.f;
+		FHeroHoldPose P;
+		P.Pos = ShowPalm(Radius);
+		P.PalmNormal = FVector(0.15f, 0.f, -1.f).GetSafeNormal();
+		P.FingerDir = (FVector::ForwardVector - P.PalmNormal * FVector::DotProduct(FVector::ForwardVector, P.PalmNormal)).GetSafeNormal();
+		P.Curl = 0.85f;
+		P.PitchFollow = 0.f;
+		P.BlendTime = 0.3f;
+		P.Shape.AddCapsule(FVector(0.f, 0.f, 1.7f + Radius), FVector(0.f, 1.f, 0.f), FMath::Max(ShowCm * 0.25f, 3.f), Radius);
+		LeftTo(Reach, P, 2, DeltaTime);
+		return;
+	}
 	// on the knob from the cast's flight (the bail closed) to the line wound in; off for the swing and with a fish shown
 	const bool bWant = R && bAttached && !bHidden && ShowLeft <= 0.f && S != LyudF::EState::Idle && S != LyudF::EState::Charging
 		&& S != LyudF::EState::Swing;
@@ -1227,8 +1278,7 @@ void ULyudFishing::ReelHand(UHeroReachComponent* Reach)
 	P.PitchFollow = 0.f;
 	P.BlendTime = 0.3f;
 	P.Shape.AddCapsule(FVector(0.f, 0.f, 1.7f + 1.1f), FVector(0.f, 0.f, 1.f), 1.1f, 0.65f);
-	Reach->SetLeftHold(P, this);
-	bLeftOnReel = true;
+	LeftTo(Reach, P, 1, DeltaTime);
 }
 
 void ULyudFishing::HandleEvents(int32 From)
@@ -1401,7 +1451,7 @@ void ULyudFishing::Caught()
 	ShowSpecies = Species;
 	ShowGrams = F.Grams;
 	ShowCm = F.Length * 100.f;
-	ShowLeft = 2.4f;
+	ShowLeft = ShowFor;
 	// into the pocket now, with the log (shown in the hand for a moment after, only for the look)
 	if (ULyudInventory* Inv = ULyudInventory::Get(this))
 	{
@@ -1629,6 +1679,8 @@ void ULyudFishing::Draw(float DeltaTime)
 		return Base + FVector2D(D) * Session->Distance() * 100.f;
 	};
 	bool bFloat = false, bSpoon = false, bFish = false;
+	// the fish's middle when it is not at the line's end (the catch held: the line is tied at its mouth)
+	FVector FishAt = FVector::ZeroVector;
 	FRotator FishRot = FRotator::ZeroRotator;
 	float Wriggle = 0.f, Lean = 0.f;
 	const float Now = GetWorld()->GetTimeSeconds();
@@ -1639,11 +1691,23 @@ void ULyudFishing::Draw(float DeltaTime)
 	case LyudF::EState::Swing:
 		if (ShowLeft > 0.f)
 		{
-			// the catch hangs from the tip, head up, flapping
-			EndPos = Tip - FVector(0.f, 0.f, 75.f);
+			// the catch swung in from under the tip to the left hand (ShowPalm: the fish under the palm, across the chest, its
+			// head toward the rod), the line from its mouth up to the tip; then down to the bag with the hand
+			const FTransform Look = LookFrame();
+			float Radius = 2.f;
+			const FVector CatchPalm = ShowPalm(Radius);
+			const FVector Nose = Look.TransformVectorNoScale(FVector(0.2f, 1.f, 0.f).GetSafeNormal());
+			const FVector Held = Look.TransformPosition(CatchPalm - FVector(0.f, 0.f, 1.7f + Radius));
+			const FVector Hang = Tip - FVector(0.f, 0.f, 75.f);
+			const float In = LyudMath::Ease((ShowFor - ShowLeft) / 0.45f);
+			const FQuat HangQ = FRotator(88.f, Look.Rotator().Yaw + 90.f + 25.f * FMath::Sin(Now * 2.1f), 0.f).Quaternion();
+			const FQuat HeldQ = FRotationMatrix::MakeFromXZ(Nose, FVector::UpVector).ToQuat();
+			const FVector Center = FMath::Lerp(Hang, Held, In);
+			EndPos = Center + Nose * (ShowCm * 0.5f * In);
 			bFish = true;
-			Wriggle = 0.6f + 0.4f * FMath::Abs(FMath::Sin(Now * 3.f));
-			FishRot = FRotator(88.f, LookFrame().Rotator().Yaw + 90.f + 25.f * FMath::Sin(Now * 2.1f), 0.f);
+			Wriggle = FMath::Lerp(0.6f + 0.4f * FMath::Abs(FMath::Sin(Now * 3.f)), 0.3f, In);
+			FishRot = FQuat::Slerp(HangQ, HeldQ, In).Rotator();
+			FishAt = Center;
 		}
 		else
 		{
@@ -1745,7 +1809,7 @@ void ULyudFishing::Draw(float DeltaTime)
 	R->SetFloat(bFloat, EndPos, Lean);
 	R->SetSinker(bSinker, EndPos);
 	R->SetSpoon(bSpoon, EndPos, Tip - EndPos, Now * 18.f);
-	R->PlaceFish(bFish, EndPos, FishRot, Wriggle, DeltaTime);
+	R->PlaceFish(bFish, FishAt.IsZero() ? EndPos : FishAt, FishRot, Wriggle, DeltaTime);
 	// the reel: wound in, or the clutch giving line
 	const float DistNow = Session->Distance();
 	const float Moved = DistNow - LastDist;
@@ -2087,7 +2151,7 @@ void ULyudFishing::Tick(float DeltaTime)
 	{
 		Draw(DeltaTime);
 	}
-	ReelHand(Reach);
+	ReelHand(Reach, DeltaTime);
 	PrevLook = LookFrame();
 	Prompt();
 }
