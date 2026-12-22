@@ -1016,9 +1016,9 @@
   "ja": "水位標を読む"
  },
  "quest.px_bottle.bottle.log": {
-  "ru": "Бутылка, записка, море. Бросаю.",
-  "en": "A bottle, a note, the sea. Here goes.",
-  "ja": "瓶、手紙、海。さあ、投げよう。"
+  "ru": "Просмолённый ящик у перил галереи: бутылка, записка, море. Бросаю.",
+  "en": "The tarred chest by the gallery rail: a bottle, a note, the sea. Here goes.",
+  "ja": "回廊の手すりのそばの、タールを塗った箱。瓶、手紙、海。さあ、投げよう。"
  },
  "quest.px_bottle.bottle.obj": {
   "ru": "Отправить бутылку с запиской",
@@ -1398,7 +1398,7 @@
  "quest.px_evening.desc": {
   "ru": "На двери башни записка: «Ушли на катер до ночи. Кто умеет: сводка, журнал, флаги, фонарь. Порядок важен». Похоже, это мне.",
   "en": "A note on the tower door: \"Gone out on the launch till night. Whoever can: forecast, log, flags, lantern. Order matters.\" Looks like it's for me.",
-  "ja": "塔の扉にメモ。「夜まで連絡船に出ている。できる人へ。予報、日誌、旗、ランタン。順番が大事」。どうやら私宛てらしい。"
+  "ja": "塔の扉にメモ。「夜まで連絡船に出ている。できる人へ。予報、日誌、旗、ランタン。順番が大事」。どうやら僕宛てらしい。"
  },
  "quest.px_evening.done": {
   "ru": "Фонарь горит, флаги сложены, журнал заполнен. Утром под дверью конверт: «Вахту принял, вахту сдал. Спасибо. Ваши 30 р.».",

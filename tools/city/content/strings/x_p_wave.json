@@ -631,9 +631,9 @@
   "ja": "ウェーブ・タワーの下のアーケードにメモが留めてある。12号室のニーナおばさんが、貯蓄銀行で自分のシリーズ7、番号318が当たったか調べてほしいと頼んでいる。階段が彼女にはつらい。"
  },
  "quest.wave_bond.ticket.log": {
-  "ru": "В сберкассе без талона не подойдёшь к окошку.",
-  "en": "At the savings bank you can't reach the window without a ticket.",
-  "ja": "貯蓄銀行では、券がないと窓口へ行けない。"
+  "ru": "Сберкасса — в арке под Башней-Волной. Без талона к окошку не подойдёшь.",
+  "en": "The savings bank is in the arcade under the Wave Tower. You can't reach the window without a queue ticket.",
+  "ja": "貯蓄銀行はウェーブ・タワーの下のアーケードにある。整理券がないと窓口へ行けない。"
  },
  "quest.wave_bond.take.obj": {
   "ru": "Взять талон в сберкассе",
@@ -651,9 +651,9 @@
   "ja": "債券の掲示板を読む"
  },
  "quest.wave_bond.teller.log": {
-  "ru": "Уточню у кассира, чтобы наверняка.",
-  "en": "I'll ask the teller, to be sure.",
-  "ja": "確かめるために窓口の人に聞いてみよう。"
+  "ru": "Уточню у кассира в окошке, чтобы наверняка: серия 7, номер 318.",
+  "en": "I'll ask the teller at the window, to be sure: series 7, number 318.",
+  "ja": "確かめるために、窓口の人に聞いてみよう。シリーズ7、番号318。"
  },
  "quest.wave_bond.ask.obj": {
   "ru": "Спросить у кассира про серию 7",
@@ -1216,9 +1216,9 @@
   "ja": "屋上から海を眺める"
  },
  "quest.wave_roof.scope.log": {
-  "ru": "Рядом стоит подзорная труба на штативе.",
-  "en": "A coin telescope stands nearby on a tripod.",
-  "ja": "近くに三脚付きの望遠鏡が立っている。"
+  "ru": "Тут же, на крыше, стоит подзорная труба на штативе. Посмотрю в неё вдоль берега.",
+  "en": "Right here on the roof a coin telescope stands on a tripod. I'll look along the coast through it.",
+  "ja": "屋上のすぐそこに、三脚付きの望遠鏡が立っている。のぞいて、海岸ぞいを見てみよう。"
  },
  "quest.wave_roof.scope.obj": {
   "ru": "Посмотреть в подзорную трубу",
@@ -1237,7 +1237,7 @@
  },
  "quest.wave_roof.done": {
   "ru": "Море с одной стороны, город с другой. Теперь понятно, почему башню назвали Волной.",
-  "en": "The sea on one side, the town on the other. Now you see why they called it the Wave.",
+  "en": "The sea on one side, the town on the other. Now I see why they called it the Wave.",
   "ja": "片側は海、反対側は町。この塔がなぜウェーブと呼ばれるか、やっと分かった。"
  },
  "city.wave3.coins.prompt": {
@@ -2438,6 +2438,6 @@
  "quest.wave_catch.done": {
   "ru": "Снизу три стука. Мы спускаемся втроём: Рута впереди, Рохан с рыбой в газете. Одну он сунул мне: «За щепу. Мама говорит, у вас рука лёгкая».",
   "en": "Three knocks from below. The three of us go down: Ruta first, Rohan with the fish in newspaper. He pressed one on me: \"For the chips. Mum says you've a light hand.\"",
-  "ja": "下から三回。三人でおりる。先頭はルタ、新聞紙の魚を持ったロハン。一匹をわたしに押しつけた。「チップのお礼。母さんが、あなたは手が軽いって」"
+  "ja": "下から三回。三人でおりる。先頭はルタ、新聞紙の魚を持ったロハン。一匹を僕に押しつけた。「チップのお礼。母さんが、あなたは手が軽いって」"
  }
 }
