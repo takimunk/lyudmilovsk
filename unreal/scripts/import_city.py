@@ -293,18 +293,49 @@ def make_materials():
 
 
 # ------------------------------------------------------------------------------------------------ import
+
+def interchange_glb(glb, dest):
+    """One glb into dest that has finished when this returns, any number per process (CITY_MULTI=1): AssetTools'
+    import_asset_tasks with an automated AssetImportTask (synchronous). The old InterchangeManager.import_asset +
+    wait_until_all_tasks_done(True) brings in only a process's first glb: True cancels what is still queued (people-1222,
+    interchange_import.py). The pipelines are the project's defaults, as before."""
+    if os.environ.get("CITY_MULTI") == "1":
+        task = unreal.AssetImportTask()
+        for k, v in (("filename", glb), ("destination_path", dest), ("automated", True), ("replace_existing", True),
+                     ("save", False)):
+            task.set_editor_property(k, v)
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        return
+    params = unreal.ImportAssetParameters()
+    params.is_automated = True
+    mgr = unreal.InterchangeManager.get_interchange_manager_scripted()
+    mgr.import_asset(dest, unreal.InterchangeManager.create_source_data(glb), params)
+    mgr.wait_until_all_tasks_done(True)
+
+
+def dump_types(types):
+    """CITYDUMP lines per mesh of these types (compare an import made one way with the other): sections, materials,
+    collision, Nanite, triangles."""
+    for t in types:
+        for path in sorted(eal.list_assets("%s/Buildings/%s" % (DEST, t), False)):
+            sm = eal.load_asset(path)
+            if not isinstance(sm, unreal.StaticMesh):
+                continue
+            mats = [m.material_interface.get_name() if m.material_interface else "-" for m in sm.get_editor_property("static_materials")]
+            body = sm.get_editor_property("body_setup")
+            col = str(body.get_editor_property("collision_trace_flag")) if body else "none"
+            nan = sm.get_editor_property("nanite_settings")
+            log("CITYDUMP %s %s sections=%d tris=%d mats=%s col=%s nanite=%s fb=%.2f bounds=%s" % (
+                t, sm.get_name(), sm.get_num_sections(0), sm.get_num_triangles(0), ",".join(mats), col, nan.enabled,
+                nan.fallback_percent_triangles, sm.get_bounds().box_extent))
+
 def import_type(type_id, mats):
     glb = os.path.join(EXPORT, type_id + ".glb")
     dest = "%s/Buildings/%s" % (DEST, type_id)
     if eal.does_directory_exist(dest):
         eal.delete_directory(dest)
     tmp = dest + "/_import"
-    src = unreal.InterchangeManager.create_source_data(glb)
-    params = unreal.ImportAssetParameters()
-    params.is_automated = True
-    mgr = unreal.InterchangeManager.get_interchange_manager_scripted()
-    mgr.import_asset(tmp, src, params)
-    mgr.wait_until_all_tasks_done(True)
+    interchange_glb(glb, tmp)
     n = 0
     for path in eal.list_assets(tmp, True):
         sm = eal.load_asset(path)
@@ -365,12 +396,7 @@ def import_parts(mats, only=None):
         target = "%s/SM_CityPart_%s" % (dest, t)
         if eal.does_asset_exist(target):
             eal.delete_asset(target)
-        src = unreal.InterchangeManager.create_source_data(os.path.join(PARTS, t + ".glb"))
-        params = unreal.ImportAssetParameters()
-        params.is_automated = True
-        mgr = unreal.InterchangeManager.get_interchange_manager_scripted()
-        mgr.import_asset(tmp, src, params)
-        mgr.wait_until_all_tasks_done(True)
+        interchange_glb(os.path.join(PARTS, t + ".glb"), tmp)
         for path in eal.list_assets(tmp, True):
             sm = eal.load_asset(path)
             if not isinstance(sm, unreal.StaticMesh):
@@ -651,7 +677,15 @@ if __name__ == "__main__":
         make_materials()
         MCM.world_surfaces(MATS)
         log("materials done")
-    if "import" in args:
+    if "dump" in args:
+        dump_types([a for a in args if a != "dump"][0].split(","))
+    if "import" in args and os.environ.get("CITY_NO_PARTS") == "1":
+        rest = [a for a in args if a not in ("import", "place")]
+        mats = make_materials()
+        for t in rest[0].split(","):
+            import_type(t, mats)
+        eal.save_directory(DEST)
+    elif "import" in args:
         rest = [a for a in args if a not in ("import", "place")]
         import_all(rest[0].split(",") if rest else None)
     if "place" in args:
