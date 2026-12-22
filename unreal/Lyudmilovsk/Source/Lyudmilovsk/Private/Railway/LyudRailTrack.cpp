@@ -373,9 +373,10 @@ void ALyudRailTrack::BuildHalt(const TSharedPtr<FJsonObject>& St)
 		K.Box(TEXT("pile"), FTransform(Rp, L(Sm, Side * (Yr - 5.0), Zm + 9.0)), FVector(Hl, 1.5, 8.0), false);
 	}
 	// the deck's two ends boxed in
-	for (const double Se : { P0, P1 })
+	for (int32 E = 0; E < 2; E++)
 	{
-		K.Box(TEXT("pile"), FTransform(L(Se + (Se == P0 ? -0.02 : 0.02), Side * (Edge + Wd * 0.5), Deck(Se) - 16.0)), FVector(2.0, Wd * 0.5 + 4.0, 14.0), false);
+		const double Se = E ? P1 : P0;
+		K.Box(TEXT("pile"), FTransform(L(Se + (E ? 0.02 : -0.02), Side * (Edge + Wd * 0.5), Deck(Se) - 16.0)), FVector(2.0, Wd * 0.5 + 4.0, 14.0), false);
 	}
 	for (double Sx = P0 + 0.05; Sx <= P1 - 0.04; Sx += 1.5)
 	{
