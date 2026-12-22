@@ -260,7 +260,9 @@ namespace PeopleGait
 		TalkExplainH(TEXT("Talk_Explain_Heavy")), ListenClasp(TEXT("Listen_Clasp")), ListenClaspH(TEXT("Listen_Clasp_Heavy")),
 		ListenHip(TEXT("Listen_Hip")), ListenHipH(TEXT("Listen_Hip_Heavy")), ListenChin(TEXT("Listen_Chin")),
 		ListenChinH(TEXT("Listen_Chin_Heavy"));
-	enum : uint8 { SpeakReserved = 0, SpeakWarm, SpeakPractical, NumSpeak };
+	// (SpeakHandFull: a cane or a bag in the model's right hand, a leash in the left: every own talking clip gestures with
+	// the right hand, Talk_Lively with both, Talk_Explain puts the left in a pocket; the shared Talk plays instead)
+	enum : uint8 { SpeakReserved = 0, SpeakWarm, SpeakPractical, NumSpeak, SpeakHandFull = NumSpeak };
 	// (the child's set keeps the hands down: it is also the one for a hand holding a cane, a bag, a leash)
 	enum : uint8 { ListenPolite = 0, ListenSceptic, ListenThoughtful, ListenChild, NumListen, ListenHandFull = ListenChild };
 	static const FName SpeakSets[2][NumSpeak][5] = {
@@ -4767,7 +4769,12 @@ void UPeopleLifeSubsystem::MannersOf(const LP::FPerson& P, const LP::FPersona* P
 	// as the warm do. Listening: children their own, the curious and the old thoughtfully, the cool or impatient with a
 	// hand on the hip, the rest politely
 	uint8 Speak = SpeakReserved;
-	if (bChild || Warmth > 0.62f)
+	const uint8 Carry = GaitCarry.IsValidIndex(P.Id) ? GaitCarry[P.Id] : 0;
+	if (Carry != 0)
+	{
+		Speak = SpeakHandFull;
+	}
+	else if (bChild || Warmth > 0.62f)
 	{
 		Speak = SpeakWarm;
 	}
@@ -4776,7 +4783,6 @@ void UPeopleLifeSubsystem::MannersOf(const LP::FPerson& P, const LP::FPersona* P
 		Speak = SpeakPractical;
 	}
 	uint8 Listen = ListenPolite;
-	const uint8 Carry = GaitCarry.IsValidIndex(P.Id) ? GaitCarry[P.Id] : 0;
 	if (bChild || Carry != 0)
 	{
 		// (a cane or a bag in the hand: listening with the hands down, the child's way)
@@ -5425,7 +5431,15 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		static const FName SpeakRole(TEXT("TalkSpeak")), ListenRole(TEXT("TalkListen"));
 		if (TurnTold == 1)
 		{
-			PlayCalm(SpeakRole, TConstArrayView<FName>(PeopleGait::SpeakSets[GaitHeavy][TalkSpeak < PeopleGait::NumSpeak ? TalkSpeak : 0]), 1.f, PeopleClip::Talk);
+			// (a cane, a bag or a leash in a hand: the shared Talk, as before the own clips, which wave that hand about)
+			if (TalkSpeak == PeopleGait::SpeakHandFull || Clock < LeashUntil)
+			{
+				PlayVaried(SpeakRole, { PeopleClip::Talk });
+			}
+			else
+			{
+				PlayCalm(SpeakRole, TConstArrayView<FName>(PeopleGait::SpeakSets[GaitHeavy][TalkSpeak < PeopleGait::NumSpeak ? TalkSpeak : 0]), 1.f, PeopleClip::Talk);
+			}
 		}
 		else if (TurnTold == 0)
 		{
