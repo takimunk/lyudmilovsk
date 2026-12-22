@@ -1818,7 +1818,15 @@ void ULyudWinterPlay::TickSnow(AHeroCharacter* Hero, float Dt)
 	const FVector Feet = Hero->GetActorLocation() - FVector(0.0, 0.0, Half);
 	const bool bFree = PC && !bInSteam && Pending == 0 && (!UI || !UI->IsOpen()) && !Hero->IsSeated() && !M->Skater.bDown;
 	// a scoop under way: down for the snow, then the throw
-	if (ScoopT >= 0.f)
+	if (ScoopT >= 0.f && (!bFree || Hero->IsHandTaken()))
+	{
+		// cut short while down for the snow (the inventory's screen came up, he sat, fell on the ice, a fade began, he got on
+		// a bike or into the water): the handful is let fall and he straightens up; no ball flies out from under a screen or
+		// from the saddle when the scoop's time is up
+		ScoopT = -1.f;
+		Hero->SetReachCrouch(0.f);
+	}
+	else if (ScoopT >= 0.f)
 	{
 		ScoopT += Dt;
 		if (ScoopT >= (float)M->P.ScoopS)
