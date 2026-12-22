@@ -159,6 +159,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Sea") float WaveHeight() const;
 	UFUNCTION(BlueprintCallable, Category = "Sea") float SeaWindSpeed() const;
 	UFUNCTION(BlueprintCallable, Category = "Sea") bool IsCameraUnderwater() const { return bCameraUnder; }
+	/** The water's own light round a diver now (PP_LyudUnderwater's WaterColor: the weather, season and night on the
+	 *  material's colour); set while the camera is under. The motes take it. */
+	FLinearColor UnderFogColor() const { return UnderFog; }
 	/** Is this point in the sea's water (under the wavy surface, over the bed, on the sea side)? */
 	UFUNCTION(BlueprintCallable, Category = "Sea") bool IsSwimmable(const FVector& Location) const;
 	/** World boxes the sea leaves out (ALyudAirlock: a dry room under the bed): no swimming and no underwater look in
@@ -311,6 +314,14 @@ private:
 	FLinearColor LookNow = FLinearColor(0.f, 0.f, 0.f, 0.f);
 	bool bLookSet = false;
 	void UpdateLook(float DeltaSeconds);
+	/** The underwater look from LookNow (UnderFog, UnderSun, UnderK); bOpen: open water (not under the bed). */
+	void UpdateUnderLook(float LowSun, bool bOpen);
+	FLinearColor UnderBaseColor = FLinearColor(0.15f, 0.25f, 0.23f, 1.f);
+	FLinearColor UnderFog = FLinearColor(0.15f, 0.25f, 0.23f, 1.f);
+	/** rgb the sun's colour on caustics and shafts, a the direct sun's share 0..1 */
+	FLinearColor UnderSun = FLinearColor(1.f, 1.f, 1.f, 1.f);
+	/** turbidity per m, shaft samples, caustic gain, the eye's adaptation */
+	FLinearColor UnderK = FLinearColor(0.f, 0.f, 1.f, 0.35f);
 
 	int32 AppliedQuality = -2;
 	int32 Segments = 128;

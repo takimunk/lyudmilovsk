@@ -310,42 +310,11 @@ def sea_material(coll):
     return g.finish()
 
 
-UNDERWATER_HLSL = r"""
-float3 dir = normalize(P - Cam);
-float camDepth = max((Sea.x - Cam.z) * 0.01, 0.0);
-float3 absorb = float3(%f, %f, %f);
-float3 sigma = absorb + float3(%f, %f, %f);
-float3 lightDown = exp(-absorb * (camDepth + 0.5));
-float3 fogc = WaterColor.rgb * Bright * Light * lightDown;
-// the water toward the sun glows (forward scattering round the sun's refracted direction, Henyey-Greenstein g 0.75)
-float3 sw = refract(View.DirectionalLightDirection.xyz, float3(0.0, 0.0, 1.0), 1.0 / 1.33);
-float cg = dot(dir, -sw);
-float hg = (1.0 - 0.5625) / pow(1.5625 - 1.5 * cg, 1.5) - 0.11;
-fogc *= 1.0 + 0.35 * max(hg, 0.0) * saturate(View.DirectionalLightDirection.z * -4.0);
-// everything seen, the surface's underside too (the sea material shades it from the water side: Snell's window,
-// total reflection), fades into the water's colour over the path from the eye
-float d = length(P - Cam) * 0.01;
-float3 T = exp(-sigma * d);
-float3 col = Scene.rgb;
-if (abs(SM.x - 10.0) > 0.5)
-{
-    // caustics: sunlight focused by the waves dancing over the bed, fading with depth (not on the surface itself:
-    // shading model 10 is the single-layer water)
-    float bed = max((Sea.x - P.z) * 0.01, 0.0);
-    float2 q = P.xy * 0.01;
-    float c1 = sin(q.x * 3.1 + Sea.y * 1.7 + sin(q.y * 2.3 + Sea.y)) * sin(q.y * 2.9 - Sea.y * 1.3 + sin(q.x * 1.9 - Sea.y * 0.7));
-    float c2 = sin(q.x * 4.7 - Sea.y * 1.1 + sin(q.y * 3.7 - Sea.y * 0.9)) * sin(q.y * 5.3 + Sea.y * 1.4);
-    float caustic = (pow(1.0 - abs(c1), 8.0) + 0.6 * pow(1.0 - abs(c2), 10.0)) * 1.4 * exp(-0.25 * bed) * saturate(N.z) * Light;
-    col *= 1.0 + caustic;
-}
-return col * T + fogc * (1.0 - T);
-"""
-
-
 def underwater_material(coll):
-    """Under the surface: the scene fades into the water's own colour by distance, the light dims the deeper
-    the eye is and glows toward the sun, the bed carries caustics. The surface overhead (Snell's window) is the sea
-    material's own underside."""
+    """Under the surface (tools/sea/sea_hlsl.py UNDERWATER_HLSL): the light that came down to everything, the water's
+    own light along the ray (brighter toward the surface, darker into the deep), the glow toward the sun, caustics on
+    whatever faces the sun and the sun's shafts in the water. The surface overhead (Snell's window) is the sea
+    material's own underside. ALyudSea sets WaterColor, Light, Tint, UnderK and Open while the camera is under."""
     g = Graph("PP_LyudUnderwater", None)
     g.m.set_editor_property("material_domain", unreal.MaterialDomain.MD_POST_PROCESS)
     g.m.set_editor_property("blendable_location", unreal.BlendableLocation.BL_SCENE_COLOR_BEFORE_DOF)
@@ -355,10 +324,13 @@ def underwater_material(coll):
     cam = g.node(X.MaterialExpressionCameraPositionWS)
     sea = g.mpc(coll, "Sea")
     sm = g.node(X.MaterialExpressionSceneTexture, scene_texture_id=unreal.SceneTextureId.PPI_SHADING_MODEL_ID)
-    em = g.custom(UNDERWATER_HLSL % (ABSORPTION + SCATTERING),
+    pix = g.node(X.MaterialExpressionScreenPosition)
+    em = g.custom(H.UNDERWATER_LIB + H.UNDERWATER_HLSL % (ABSORPTION + SCATTERING),
                   [("Scene", (scene, "Color")), ("N", (normal, "Color")), ("SM", (sm, "Color")), ("P", pos), ("Cam", cam), ("Sea", sea),
                    ("WaterColor", g.vparam("WaterColor", UNDER_WATER_COLOR + (1.0,))),
-                   ("Bright", g.param("Brightness", 1.0)), ("Light", g.param("Light", 1.0))],
+                   ("Bright", g.param("Brightness", 1.0)), ("Light", g.param("Light", 1.0)),
+                   ("Tint", g.vparam("Tint", (1.0, 1.0, 1.0, 1.0))), ("UK", g.vparam("UnderK", (0.0, 0.0, 1.0, 0.35))),
+                   ("Open", g.param("Open", 1.0)), ("Pix", (pix, "PixelPosition"))],
                   out=unreal.CustomMaterialOutputType.CMOT_FLOAT3, desc="Underwater")
     g.out(em, MP.MP_EMISSIVE_COLOR)
     return g.finish()

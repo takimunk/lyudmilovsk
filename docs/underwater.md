@@ -54,6 +54,36 @@ Before (to 2026-11-01) the post process drew a flat window of its own (a fixed t
 within 60 cm under the still level, and the real surface (an opaque sheet of scattered light) wherever a trough
 dipped lower: the blotches seen looking up.
 
+## The water round the eye (`PP_LyudUnderwater`, `tools/sea/sea_hlsl.py` UNDERWATER_LIB / UNDERWATER_HLSL)
+
+Round 4 (2026-12-22): the water was one flat murk the same in every direction, the bed lit as if in air (a pale bed
+glowing out of the dark green), a grid of sine blobs for caustics, and no shafts. Now, per pixel under the water:
+
+- **Light that came down**: everything is dimmed by the water over it (half the light's own dimming, a quarter of its
+  hue: the sand 10 m down is a dim greenish grey, a frond near the surface keeps its colour).
+- **The water's own light along the ray**, with the light at each depth on it, integrated in closed form: brighter
+  looking up toward the surface, darker looking down into the deep, as before looking level; the glow toward the sun.
+- **Caustics**: two sums of three plane waves over a twice-warped plane, their zero sets crossing into a web of lines
+  round darker cells (~0.5-1 m), projected along the refracted sun ray (they slide over stones as the sun moves), crisp
+  with colour fringes in the shallows, broad and faint deeper, fading by 30 m from the eye, weaker in a rough sea, on
+  whatever faces the sun; they redistribute the light (lines over, cells under), so the bed's mean is kept.
+- **Shafts** (`lyud.Underwater.Shafts`, samples a pixel: 0 Low/Medium, 3 High, 4 Epic, phones 0): the same pattern,
+  blurred, taken at a few jittered points along the ray as the light coming down through each (the jitter moves every
+  frame; the temporal AA makes it a smooth beam): beams fan out round the sun's side and sway with the waves.
+- **The weather, season and night** (`ALyudSea::UpdateUnderLook`, from the sea's own `SeaLook`, eased over minutes):
+  under cloud dimmer and greyer, no caustics or shafts; a storm's silt murkier and paler; the summer's bloom a yellower
+  green, a little murkier; winter clearest and bluest; night a cold blue-grey; a low sun warms caustics and shafts. The
+  sea's underside (outside Snell's window) and the motes take the same water colour.
+- **A diver's eye adapts**: the picture is lifted by a third of the eye depth's dimming.
+- **Under the sea bed** (the flooded airlock and its shafts, `Open` 0): lamps light it; no downwelling, adaptation,
+  caustics or shafts.
+
+Cost: only while the camera is under; caustics only where they show (sunlit, facing the sun, not lost in the water,
+within 30 m), shafts only in clear daylight and from High on. Console: `lyud.Underwater.Shafts <n>`,
+`lyud.Underwater.Caustics <gain>` (0: none). Without the engine: `python3 tools/sea/hlsl_view.py under out.png` (the
+old look | this one, compiled from the Custom node's code: a diver's views by day, toward the sun, down onto the bed,
+under cloud, at dusk, in summer's murk).
+
 ## Plants (the plant system: `Private/Plants/PlantAlga.cpp`)
 
 A new herb form, `EPlantHerbForm::Alga` with `FPlantAlga` (ribbons, sheet, forked fronds flat or round with a midrib, air
@@ -117,7 +147,8 @@ Nothing runs or is drawn unless the eye is under the water or within 5 m over it
 the instances and the fish are freed. The weed and stones are rebuilt only when the eye crosses an 8 m tile; the fish move
 their instances in place every frame (no render state rebuild), out of Lumen and the distance fields, without shadows.
 Console: `lyud.SeaLife 0`, `lyud.SeaLife.Fish 0`, `lyud.SeaLife.Motes 0`, `lyud.SeaLife.Density`, `lyud.SeaLife.Debug 1`,
-`lyud.Current.Speed <m/s>` (forced along the coast), `lyud.Seabed 0`, `lyud.Seabed.Radius <m>`.
+`lyud.Current.Speed <m/s>` (forced along the coast), `lyud.Seabed 0`, `lyud.Seabed.Radius <m>`, `lyud.Underwater.Shafts`,
+`lyud.Underwater.Caustics`.
 
 Measured 2026-11-01 (offscreen, the shared Mac under load, so absolute times are high): the bench route with
 `lyud.SeaLife 0; lyud.Seabed 0` against everything on, one process, two rounds: 0% everywhere (hall to flight: the life is
