@@ -1418,8 +1418,11 @@ void UBirdFlightSubsystem::TickEncounter(float Dt)
 			// cached in BirdLife: not a LoadObject per call
 			if (USoundBase* Snd = Life ? Life->CallSound(Meet.Species, Row->Calls[0]) : nullptr)
 			{
-				const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-				UGameplayStatics::PlaySoundAtLocation(this, Snd, Where, Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f);
+				// placed and fading with distance (played straight it had no attenuation: as loud from across the park)
+				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Scape->PlaySoundAt(Snd, Where);
+				}
 			}
 		}
 	};
