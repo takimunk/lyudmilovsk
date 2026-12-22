@@ -1399,7 +1399,7 @@ bool ULyudCityThings::IsThingOpen(int32 Thing) const
 	{
 		return false;
 	}
-	return Model->IsWindowOpen(Thing) || (Page.IsValid() && PageThing == Thing);
+	return Model->IsWindowOpen(Thing) || (Page.IsValid() && PageThing == Thing && bPageOpensThing);
 }
 
 void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
@@ -1834,6 +1834,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	if (!Line.IsEmpty())
 	{
 		PageThing = Thing;
+		// (a shut plot's words on the page: the wardrobe or the cupboard stays shut under them, ULyudCityParts)
+		bPageOpensThing = !O.bClosed;
 		// the music's words are one page: no turning through the act's other lines under them
 		PageLeft = bHooked ? 0 : FMath::Max(0, O.NumLines - 1);
 		PageTitle = Title;
