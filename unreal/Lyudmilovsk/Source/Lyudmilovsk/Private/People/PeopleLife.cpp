@@ -5306,7 +5306,7 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		const float WalkCover = bShared ? PeopleGait::Walks[GaitWant].Cover : 75.f;
 		// a run (our jog, ~2.6 m/s at rate 1) from ~1.9 m/s, back to the walk under ~1.6 (a body's size scales both);
 		// a child's quick walk goes on to ~2.1 m/s first
-		const float RunFrom = Want == PeopleGait::Child ? 215.f : 190.f;
+		const float RunFrom = GaitWant == PeopleGait::Child ? 215.f : 190.f;
 		const bool bRun = Clip(PeopleClip::Run) && GaitSpeed > (Playing == PeopleClip::Run ? 160.f : RunFrom) * S;
 		if (bSmooth)
 		{
