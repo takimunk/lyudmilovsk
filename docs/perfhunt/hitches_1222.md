@@ -155,3 +155,71 @@ default purge spread. Also `gc.NumRetriesBeforeForcingGC` and `gc.LowMemory.*`. 
 Sources: https://dev.epicgames.com/documentation/en-us/unreal-engine/incremental-garbage-collection-in-unreal-engine ;
 https://forums.unrealengine.com/t/crash-in-garbage-colleciton-with-incrementalgather-enabled/2707623 ;
 https://forums.unrealengine.com/t/gc-with-incremental-reachability-never-destroying-uworld-objects-from-world-partition-streaming/2661346
+
+## Incremental GC audit
+
+Branch `perf-1222-gc-audit`, from `perf-1222-hitch-main` (f3f40fca9 sets `gc.AllowIncrementalReachability=1`,
+`gc.AllowIncrementalGather=1`, `gc.IncrementalReachabilityTimeLimit=0.002` in `DefaultEngine.ini`). Read, not run: no
+Unreal in the container, and the engine source (EpicGames/UnrealEngine, private) could not be reached from it.
+
+**Verdict: DROP f3f40fca9** (revert it, or keep the block out of `DefaultEngine.ini` and A/B it from the console as the
+section above says). Our code is clean, and the one conversion below makes it cleaner. The engine is the problem, and the
+risk is a rare crash, not a wrong frame:
+
+- Epic's page says incremental reachability is "not fully thread safe": "an object that is being manipulated on a worker
+  thread will not be marked as reachable". It recommends it "in single-threaded builds only (for example, dedicated
+  servers)". This game is a client with parallel animation, async loading (`LoadPackageAsync`, `FStreamableManager`
+  for the soundscape and the prefetch), audio and Niagara threads. Most of that is engine code we cannot audit or fix.
+- Epic staff on the forums: the flag `GIsIncrementalReachabilityPending` is not guarded against races, so a worker can read
+  a stale value and skip the barrier (Robert Manuszewski). The feature is "experimental and not supported", only used
+  internally for single-threaded servers (Johan Torp). It "was only validated in a single server target", with "no plan
+  to bring it to a usable state in a regular game target" (Martin Sevigny). That thread is a game with crashes about 5 s
+  after a menu-to-level change, gone with the feature off. We change levels the same way (`OpenLevel` on loading a save).
+- UE-220719 (levels stuck loading with incremental GC, packaged builds) is backlogged, target 6.0.
+- A short Mac run proves nothing here: the race needs a worker's store to land inside a 2 ms slice of a pass.
+
+**What the engine requires of game code (Epic's page, the object-pointer page, UE-386406):** every `UPROPERTY` object
+reference must be a `TObjectPtr`. Its store is the write barrier: inline, it checks `GIsIncrementalReachabilityPending`
+and calls `UE::GC::MarkAsReachable`. In 5.8 `UE_OBJECT_PTR_GC_BARRIER` is hard-wired to 1, so the barrier is compiled into
+game builds (UE-386406 compiles it out in 5.9 unless asked for). The same barrier covers `TSubclassOf`. Epic says the
+engine's own `AddReferencedObjects` and `FGCObject` paths already use `TObjectPtr`. The page says nothing on
+memcpy/relocation, objects made during a pass, `AddToRoot` or weak pointers. UE-220719 shows that looking up an object
+in memory during a pass marks it reachable (level streaming's request of a dead package kept it alive).
+
+**Our code (`unreal/Lyudmilovsk/Source`, the only module; there is no `Plugins` folder):**
+
+| category | count | finding |
+|---|---|---|
+| `UPROPERTY` declarations (comments stripped, parsed up to the `;`) | 2415 | **0** with a raw pointer in the type, containers and `USTRUCT` members included. 1095 `TObjectPtr` uses. `TSubclassOf` (5) holds a `TObjectPtr<UClass>`. |
+| `AddReferencedObjects` / `FReferenceCollector` | 1 | `FLyudBodyAnimProxy::AddReferencedObjects` (`LyudBodyAnim.cpp:462`) reports `Cur.Seq` / `Prev.Seq`, `TObjectPtr<UAnimSequence>` (`LyudBodyAnim.h:22`). The GC calls it through the anim instance's own ARO, not from the animation workers. Every store to `Cur`/`Prev` is in `PlayClip` (`LyudBodyAnim.cpp:753-799`) on the game thread (`GetProxyOnGameThread`). The workers' `Update`/`Evaluate` only read. Safe. |
+| `FGCObject`, `TStrongObjectPtr` | 0 | |
+| Non-reflected `TObjectPtr` in anim proxies | 3 proxies | `FHeroAnimProxy` (`HeroAnimInstance.h:61-67`) copies from the instance's `UPROPERTY`s in `PreUpdate` (game thread). `FBirdAnimProxy::FoldSeq/TuckSeq` (`BirdAnimInstance.h:119-120`, raw) copy the instance's `UPROPERTY` `FoldSeq` (`:174`) in `PreUpdate`. The instance keeps the clip alive in both modes. |
+| Non-reflected raw pointers held across frames | ~70 members | Each is backed by a reflected `TObjectPtr` holder whose store comes first (`BirdLife.h:367/370` by `SoundRefs`, `LyudFishing.h:215-216` and `LyudRowBoat.h:68` by `Mids`, `FLyudMeal` by `ALyudBite::MealAssets`, the dinghy's components by the actor), or is a compare-only scratch set (`LyudDoor.h:454`, `LyudCityBuilding.h:197`, `PeopleLife.h:515`), or is rooted. The GC cannot see a raw pointer in either mode. The only new incremental hazard is a reference moved, without a barrier, from a holder not yet scanned to one already scanned. A raw-only pointer cannot do that: it was never a GC path. |
+| `AddToRoot` | 27 | Objects made with `NewObject` and rooted (meshes, MIDs, textures) are new. Those found by `LoadObject`/`FindObject` and rooted through a raw static may exist before the pass and not be reached yet. Five of those caches, and the two diary textures that are unrooted and rooted again, now store a `TObjectPtr` (below). `LyudTerrain.cpp:50/83` and `LyudWidgetComponent.cpp:26` hold the object in a `TWeakObjectPtr`. They rely on the lookup marking it (see UE-220719). |
+| memcpy / Memmove / reinterpret casts | 51 | None touch an object reference. They are pixels, floats, headers, `FMemory::Memzero` of `ProcessEvent` parameter frames on the stack, and the wave upload buffer. No `BulkSerialize`. Bitwise moves inside `TArray` reallocation are not stores to new holders, so no barrier is needed. |
+| Worker jobs (`UE::Tasks`, `Async`, `ParallelFor`) | 23 sites | No `UObject` is created, assigned or stored. The plant shape job (`ProceduralPlant.cpp:1811`, from 542abc1ad) works on `FPlantSkeleton`, `FPlantBark` (plain floats and enums) and `FMeshDescription`. The meshes and the scar mask are made in `FinishShapeJob` -> `FinishWood` on the game thread. The tree-bake, perch, people-sim, lip-sync, text-table, city, book, topography, winter and polar jobs are data only. The winter `ParallelFor` traces (`LyudWinter.cpp:649/663`) are read-only scene queries. |
+| Static / global containers of objects | 9 | LyudPrimitive, GoodsItem, YardGames, DinghyBuild, DinghyCrew: all rooted. Plant caches: weak, rooted. |
+
+**Conversion commit e5fe47df5:** `LyudPrimitive.h` `BasicShapeMaterial`'s static, `LyudDinghyBuild.cpp` `AssetAt` /
+`MaterialAt` caches, `LyudDinghyCrew.cpp` `DinghySeatedStandIn` and `LyudSailKit::Clip`, and `BirdBook.cpp`
+`FBirdDrawing::Tex` / `AnimalFriends.cpp` `FFriendPortrait::Tex` now hold a `TObjectPtr` instead of a raw pointer. The
+diary's drawings are the one real round trip: unrooted when the diary is put away, then found again by `LoadObject` and
+rooted on the next open, possibly mid-pass. The store into the `TObjectPtr` is the barrier, so nothing depends on
+`AddToRoot` marking it reachable. `FSlateBrush::SetResourceObject` stores into a `TObjectPtr` too. Each static
+`TObjectPtr` has a trivial destructor, so the exit-order problem of a static `TStrongObjectPtr` does not apply.
+
+**Residual risk if someone turns it on anyway:** engine worker-thread stores (the documented race); level changes;
+async-loaded objects; `LyudDiaryStyle.cpp` `Keep()` roots a `LoadObject` result through a raw pointer (fonts and
+textures loaded once at the diary's first open, which also go into a `TObjectPtr` in Slate brushes). Before any
+re-enable: run `gc.VerifyNoUnreachableObjects 1` and `gc.ContinuousIncrementalGC 1` over a full bench, with saves and
+loads, on Mac and Windows.
+
+Sources: https://dev.epicgames.com/documentation/en-us/unreal-engine/incremental-garbage-collection-in-unreal-engine ;
+https://dev.epicgames.com/documentation/unreal-engine/object-pointers-in-unreal-engine ;
+https://issues.unrealengine.com/issue/UE-386406 ;
+https://forums.unrealengine.com/t/regarding-tobjectptr-performance-regression/2743135 ;
+https://issues.unrealengine.com/issue/UE-220719 ;
+https://forums.unrealengine.com/t/gc-with-incremental-reachability-never-destroying-uworld-objects-from-world-partition-streaming/2661346 ;
+https://forums.unrealengine.com/t/crash-in-garbage-colleciton-with-incrementalgather-enabled/2707623 ;
+https://forums.unrealengine.com/t/enabling-allowincrementalreachability-causes-freezes-in-levelstreaming/2706959 ;
+https://forums.unrealengine.com/t/knowledge-base-garbage-collector-internals/501800
