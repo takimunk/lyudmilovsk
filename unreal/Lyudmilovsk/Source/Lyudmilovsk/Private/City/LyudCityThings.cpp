@@ -4148,6 +4148,7 @@ void ULyudCityThings::ShowSleepChoice()
 	Page->SetPage(LyudText::Get(TEXT("city.sleep.title")),
 		LyudText::Get(TEXT("city.sleep.body"), { FStringFormatArg(LyudCityThingsImpl::HourText(SleepHour)), FStringFormatArg(Hours) }),
 		LyudText::Get(TEXT("city.sleep.keys")));
+	SleepChoiceLang = LyudText::Language();
 }
 
 void ULyudCityThings::TickSleepChoice(AHeroCharacter* Hero, APlayerController* PC, bool bTalk)
@@ -4180,6 +4181,11 @@ void ULyudCityThings::TickSleepChoice(AHeroCharacter* Hero, APlayerController* P
 	if (Delta != 0)
 	{
 		SleepHour = LyudCity::FModel::SleepStep(SleepHour, Delta, LyudCityThingsImpl::When(World, false).Hour);
+		ShowSleepChoice();
+	}
+	else if (SleepChoiceLang != LyudText::Language())
+	{
+		// the language switched in the menu while the chooser is up: its title, hour and keys in the new one at once
 		ShowSleepChoice();
 	}
 }
