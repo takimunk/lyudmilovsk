@@ -543,7 +543,9 @@ bool ALyudLighthouseStair::Go(AHeroCharacter* H, bool bForce)
 		{
 			const APlayerController* LookPC = Cast<APlayerController>(H->GetController());
 			const FVector Ahead = FRotator(0.f, LookPC ? LookPC->GetControlRotation().Yaw : H->GetActorRotation().Yaw, 0.f).Vector();
-			DoorHand->TouchToward(H->EyeLocation() + Ahead * 58.f - FVector(0.f, 0.f, 45.f), 0.6f, 0.5f, this);
+			// the touch is held at a world point: through an open door it ends with the fade-out, or after the move he would
+			// reach back toward the old step during the fade-in; a locked door's rattle keeps the hand on it a little longer
+			DoorHand->TouchToward(H->EyeLocation() + Ahead * 58.f - FVector(0.f, 0.f, 45.f), 0.6f, IsOpen() ? LhFadeOut : 0.5f, this);
 		}
 	}
 	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
