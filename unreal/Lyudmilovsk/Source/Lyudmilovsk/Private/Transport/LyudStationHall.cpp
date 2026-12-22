@@ -2230,6 +2230,9 @@ void ALyudStationHall::TickWalks(float DeltaTime, const FVector& Cam, const FVec
 		FillWalkBodies();
 	}
 	const FRotator FrameRot = Frame.Rotator();
+	// one held-up walker's search for another place a frame (each is up to five routes, ~0.1-0.25 ms apiece): two stuck
+	// on the same frame (usually face to face) take turns, a frame apart
+	bool bStuckSearched = false;
 	for (int32 I = 0; I < People.Num(); I++)
 	{
 		FPerson& P = People[I];
@@ -2266,10 +2269,11 @@ void ALyudStationHall::TickWalks(float DeltaTime, const FVector& Cam, const FVec
 				// held up for good: another free place they can get to (the counter's line and its front excepted); none
 				// for long, out to the platform when nobody sees (as the churn sends passengers)
 				P.StuckLeft -= DeltaTime;
-				if (W->BlockedFor > LyudHallWalk::FNav::StuckSeconds && P.StuckLeft <= 0.f && P.Role == TEXT("passenger"))
+				if (!bStuckSearched && W->BlockedFor > LyudHallWalk::FNav::StuckSeconds && P.StuckLeft <= 0.f && P.Role == TEXT("passenger"))
 				{
 					P.StuckLeft = LyudHallWalk::FNav::StuckSeconds;
 					const bool bInLine = Slots.IsValidIndex(P.Slot) && (Slots[P.Slot].Kind == 2 || Slots[P.Slot].Kind == 8);
+					bStuckSearched = !bInLine;
 					int32 Other = -1;
 					for (int32 K = 0, Tries = 0; K < Slots.Num() && Other < 0 && !bInLine && Tries < 4; K++)
 					{
