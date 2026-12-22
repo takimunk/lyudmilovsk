@@ -74,6 +74,8 @@ PUBLIC_KINDS_SKIP = ("residential", "square", "park", "pool")
 # their teleport is OUTSIDE_TP_M metres out in front of the street door, facing it, not inside it
 OUTSIDE_TP_KINDS = ("pier",)
 OUTSIDE_TP_M = 2.5
+# kinds out at sea with no street door (the cruise's motor ship, the Far Light's rock): their teleport stands aboard
+AFLOAT_KINDS = ("ship",)
 QUEST_EVENTS = ("do", "win", "visit", "get", "use", "have", "wear", "reach", "talk", "bird", "walk", "leave_computer", "ask",
                "round_start", "round_done", "photo")  # round_*: the bicycle rounds (ULyudRounds, docs/rounds.md); photo: the film camera
 # (photo <map place | maru | resident key>: a sharp developed frame taken there, or of the dog, or of that resident)
@@ -2426,6 +2428,65 @@ def thing_floor(t, floors):
     return min(near, key=lambda z: (abs(z - base), z)) if near else base
 
 
+# a teleport this high (m) over its building's ground stands on an upper storey: off its floor is a fall
+UPPER_TP_M = 1.5
+
+
+def dist_poly_edge(pt, poly):
+    """The distance to the outline (m), inside or out."""
+    best = 1e9
+    for i in range(len(poly)):
+        ax, ay = poly[i]
+        bx, by = poly[(i + 1) % len(poly)]
+        dx, dy = bx - ax, by - ay
+        k = max(0.0, min(1.0, ((pt[0] - ax) * dx + (pt[1] - ay) * dy) / ((dx * dx + dy * dy) or 1e-9)))
+        best = min(best, math.hypot(pt[0] - ax - k * dx, pt[1] - ay - k * dy))
+    return best
+
+
+def floor_marks(pls, things):
+    """Per plot: (x m, y m, floor cm) of every thing (where a storey's floor reaches), and its footprint in world metres."""
+    floors_of = {pl["id"]: spot_floors(pl) for pl in pls}
+    marks = collections.defaultdict(list)
+    for t in things:
+        marks[t["plot"]].append((t["ue"][0] / 100.0, t["ue"][1] / 100.0, thing_floor(t, floors_of.get(t["plot"], []))))
+    feet = {pl["id"]: [local_to_world(pl["front"], pl["yaw"], [p[0], p[1], 0.0])[:2] for p in (pl["export"] or {}).get("footprint") or []]
+            for pl in pls}
+    return marks, feet
+
+
+def stand_point(t, floor, d, pl, marks, feet):
+    """Where the hero stands to use thing t on an upper storey: d m in front of it (the caller's own spot) unless that is off
+    the storey's floor - outside the building's footprint, or farther out from the middle of the storey's things than the
+    farthest of them (a gallery bench facing the sea: 0.8 m in front was over the pier tower's rail; the lifeguard's
+    deck ring: in front of the cabin in mid-air) - then half as far, behind it, or toward the middle. [x, y, z m] and the
+    yaw facing the thing, or None: the caller's spot stands."""
+    if pl is None or floor / 100.0 - pl["front"][2] < UPPER_TP_M:
+        return None
+    x, y = t["ue"][0] / 100.0, t["ue"][1] / 100.0
+    fp = feet.get(pl["id"]) or []
+    same = [(mx, my) for mx, my, mf in marks.get(pl["id"], []) if abs(mf - floor) <= 100.0]
+    mid = reach = None
+    if len(same) >= 3:
+        mid = (sum(p[0] for p in same) / len(same), sum(p[1] for p in same) / len(same))
+        reach = max(math.dist(mid, p) for p in same)
+
+    def on_floor(p):
+        return (not fp or (inside_poly(p, fp) and dist_poly_edge(p, fp) >= 0.3)) and (mid is None or math.dist(mid, p) <= reach)
+
+    base = [x, y, floor / 100.0]
+    if on_floor(step(base, t["yaw"], d)[:2]):
+        return None
+    tries = [step(base, t["yaw"], d / 2.0) if d / 2.0 >= 0.5 else None, step(base, t["yaw"], -d)]
+    if mid is not None and math.dist(mid, (x, y)) > 0.1:
+        tries.append(step(base, math.degrees(math.atan2(mid[1] - y, mid[0] - x)), d))
+    for p in tries:
+        if p is not None and on_floor(p[:2]):
+            yaw = math.degrees(math.atan2(y - p[1], x - p[0]))
+            return p, round(yaw - 360.0 if yaw > 180.0 else yaw, 1)
+    return None
+
+
 def build_teleports(plan, things, strings, gen_strings):
     """One teleport per enterable building (inside its street door, facing in) and one per upper storey that has things."""
     tps = []
@@ -2433,6 +2494,7 @@ def build_teleports(plan, things, strings, gen_strings):
     for t in things:
         by_plot[t["plot"]].append(t)
     pf = plan["portal_face_y"] / 100.0
+    marks, feet = floor_marks(places(plan), things)
     for pl in places(plan):
         if (pl.get("unit") and not pl.get("variant")) or pl["kind"] in PUBLIC_KINDS_SKIP or not pl["export"]:
             continue
@@ -2459,10 +2521,18 @@ def build_teleports(plan, things, strings, gen_strings):
             local = [ent["pos"][0], ent["pos"][1] + 1.5, ent["pos"][2]]
         else:  # an open hall or a kiosk: in front of it, facing it
             local = [0.0, -2.0, 0.0]
+        yaw = world_yaw(pl["yaw"], 180.0)
+        board = sorted((sp for sp in ex.get("spots", []) if sp.get("kind") == "stand" and sp["pos"][2] >= 0.0),
+                       key=lambda sp: (sp["pos"][2], sp["id"])) if pl["kind"] in AFLOAT_KINDS and not ent else []
+        if board:
+            # no street door: 2 m "in front" was the open sea beside the hull or the rock (the cruise's launch fished him out
+            # as a man overboard); the lowest standing spot aboard or on the jetty instead
+            local = list(board[0]["pos"])
+            yaw = world_yaw(pl["yaw"], board[0].get("yaw", 180.0))
         w = local_to_world(pl["front"], pl["yaw"], local)
         tid = "city." + key
         tps.append({"id": tid, "group": "interiors", "name": "dev.tp." + tid, "x": round(w[0], 2), "y": round(w[1] - pf, 2),
-                    "z": round(w[2] * 100, 1), "yaw": world_yaw(pl["yaw"], 180.0)})
+                    "z": round(w[2] * 100, 1), "yaw": yaw})
         gen_strings["dev.tp." + tid] = {l: strings[name_key][l] for l in LANGS}
         ground = pl["front"][2] * 100
         storeys = collections.OrderedDict()
@@ -2483,10 +2553,13 @@ def build_teleports(plan, things, strings, gen_strings):
         for i, (h, t, floor) in enumerate(merged):
             n = i + 2
             # 1.2 m in front of the thing, 0.8 m in front of a seat (2.1 m off a gallery's bench was over the pier's void)
-            p = step([t["ue"][0] / 100.0, t["ue"][1] / 100.0, floor / 100.0], t["yaw"], 1.2 if t["kind"] != "seat" else 0.8)
+            d = 1.2 if t["kind"] != "seat" else 0.8
+            p = step([t["ue"][0] / 100.0, t["ue"][1] / 100.0, floor / 100.0], t["yaw"], d)
+            yaw = round(((t["yaw"] + 180.0) % 360.0) - (360.0 if (t["yaw"] + 180.0) % 360.0 > 180 else 0), 1)
+            p, yaw = stand_point(t, floor, d, pl, marks, feet) or (p, yaw)
             sid = "%s.%d" % (tid, n)
             tps.append({"id": sid, "group": "interiors", "name": "dev.tp." + sid, "x": round(p[0], 2), "y": round(p[1] - pf, 2),
-                        "z": round(floor, 1), "yaw": round(((t["yaw"] + 180.0) % 360.0) - (360.0 if (t["yaw"] + 180.0) % 360.0 > 180 else 0), 1)})
+                        "z": round(floor, 1), "yaw": yaw})
             gen_strings["dev.tp." + sid] = {l: "%s: %s" % (strings[name_key][l], storey_name(n, l)) if l != "ja"
                                             else "%s・%s" % (strings[name_key][l], storey_name(n, l)) for l in LANGS}
     return tps
@@ -2561,6 +2634,8 @@ def dev_points(points, things, plan, strings, gen_strings):
     pf = plan["portal_face_y"] / 100.0
     by_id = {t["id"]: t for t in things}
     floors_of = {pl["id"]: spot_floors(pl) for pl in places(plan)}
+    pl_of = {pl["id"]: pl for pl in places(plan)}
+    marks, feet = floor_marks(places(plan), things)
     tps = []
     for pid, pt in sorted(points.items()):
         if not isinstance(pt, dict) or not pt.get("thing") or not pt.get("name"):
@@ -2582,6 +2657,7 @@ def dev_points(points, things, plan, strings, gen_strings):
         else:
             p = step([t["ue"][0] / 100.0, t["ue"][1] / 100.0, floor / 100.0], t["yaw"], d)
             yaw = (t["yaw"] + 180.0) % 360.0
+            p, yaw = stand_point(t, floor, d, pl_of.get(t["plot"]), marks, feet) or (p, yaw)
         tid = "city.pt." + pid
         tp = {"id": tid, "group": "interiors", "name": "dev.tp." + tid, "x": round(p[0], 2), "y": round(p[1] - pf, 2),
               "z": round(floor, 1), "yaw": round(yaw - 360.0 if yaw > 180.0 else yaw, 1)}
@@ -2611,6 +2687,8 @@ def quest_dev(quests, things, acts, shops, plan, strings, gen_strings):
     for pl in places(plan):
         staff_of[pl["id"]] = {r[0] for r in pl["staff"]}
         floors_of[pl["id"]] = spot_floors(pl)
+    pl_of = {pl["id"]: pl for pl in places(plan)}
+    marks, feet = floor_marks(places(plan), things)
 
     def staffed(t):
         a = acts[t["act"]]
@@ -2681,9 +2759,11 @@ def quest_dev(quests, things, acts, shops, plan, strings, gen_strings):
             if first:
                 kind = first["kind"]
                 floor = thing_floor(first, floors_of.get(first["plot"], []))
-                p = step([first["ue"][0] / 100.0, first["ue"][1] / 100.0, floor / 100.0], first["yaw"], 1.2 if kind not in ("seat", "bed") else 0.9)
+                d = 1.2 if kind not in ("seat", "bed") else 0.9
+                p = step([first["ue"][0] / 100.0, first["ue"][1] / 100.0, floor / 100.0], first["yaw"], d)
                 tid = "city.q.%s.%d" % (q["id"], n)
                 yaw = (first["yaw"] + 180.0) % 360.0
+                p, yaw = stand_point(first, floor, d, pl_of.get(first["plot"]), marks, feet) or (p, yaw)
                 tps.append({"id": tid, "group": "interiors", "name": "dev.tp." + tid, "x": round(p[0], 2), "y": round(p[1] - pf, 2),
                             "z": round(floor, 1), "yaw": round(yaw - 360.0 if yaw > 180.0 else yaw, 1)})
                 if title in strings:
