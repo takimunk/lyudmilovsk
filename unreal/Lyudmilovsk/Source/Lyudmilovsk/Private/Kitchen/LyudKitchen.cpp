@@ -620,7 +620,8 @@ void ULyudKitchen::TickPage(APlayerController* PC)
 	{
 		return;
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Y))
+	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Y)
+		|| PC->WasInputKeyJustPressed(EKeys::Tab))
 	{
 		ClosePage();
 		return;

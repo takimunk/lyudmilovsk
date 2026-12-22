@@ -435,10 +435,10 @@ void ALyudSouthUse::Tick(float DeltaTime)
 	const float Dist = float(FVector::Dist2D(Feet, Here));
 	if (PageIndex >= 0)
 	{
-		// reading: E turns the page, a step away, Esc or the inventory shuts it (the page's own hold is not another screen)
+		// reading: E turns the page, a step away, Esc, Tab or the inventory shuts it (the page's own hold is not another screen)
 		const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(this);
 		const bool bOther = (GameScreen && GameScreen->IsOpen()) || (UI && UI->IsShopOpen());
-		if (bOther || Dist > Reach + PageLetGo || PC->WasInputKeyJustPressed(EKeys::Escape))
+		if (bOther || Dist > Reach + PageLetGo || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
 			ClosePage();
 			return;

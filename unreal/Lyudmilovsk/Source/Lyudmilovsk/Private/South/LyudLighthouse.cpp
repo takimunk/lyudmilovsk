@@ -828,7 +828,7 @@ void ALyudLighthouseLog::Tick(float DeltaTime)
 		// (the log's own hold is not another screen; Esc shuts it too)
 		const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(this);
 		const bool bOther = (GameScreen && GameScreen->IsOpen()) || (UI && UI->IsShopOpen());
-		if (!bClose || bOther || PC->WasInputKeyJustPressed(EKeys::Escape))
+		if (!bClose || bOther || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
 			ClosePage();
 			return;
