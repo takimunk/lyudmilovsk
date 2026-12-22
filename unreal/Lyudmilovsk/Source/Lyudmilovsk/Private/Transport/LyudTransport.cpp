@@ -1728,6 +1728,14 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 			bClubBoard = false;
 		}
 	}
+	// in the saddle E is the bike's (it gets him off): no panel, board or cabin door offered over it, or one press got him
+	// down and opened the route map (or shut a cabin's door) as well
+	if (bOnBike && Want.X != PNone)
+	{
+		Want = FIntVector(PNone, 0, 0);
+		DoorCabin = WhereCabin = PanelStation = SeatK = -1;
+		bClubBoard = false;
+	}
 	if (RidingCabin >= 0 && Want.X == PNone)
 	{
 		Want = FIntVector(PRide, RidingCabin, Net->Destination(RidingCabin));
@@ -1767,7 +1775,9 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 		UI->SetPrompt(this, PromptText);
 		PromptRefresh = 0.25f;
 	}
-	const bool bE = PromptCooldown <= 0.f && ANpcTalkDirector::UsePressed(PC, true) && !UI->IsOpen();
+	// (only while the cable car's line, or none, is showing: another line up over it, a bench's, a ticket box's, the bike's
+	// own while it is led by the bars, has that press, or one E did that and opened the map or a cabin's door unseen)
+	const bool bE = PromptCooldown <= 0.f && ANpcTalkDirector::UsePressed(PC, true) && !UI->IsOpen() && UI->PromptAllows(this);
 	if (bE && DoorCabin >= 0)
 	{
 		LT::FCabin& C = Net->Cabins[DoorCabin];
