@@ -107,12 +107,12 @@
  },
  "ui.cook.hint": {
   "ru": "Y — к плите: готовить из своего",
-  "en": "Y — to the stove: cook from my own",
+  "en": "Y — to the stove: cook with what I have",
   "ja": "Y：コンロへ（自分の材料で作る）"
  },
  "ui.cook.hint_plate": {
   "ru": "Y — к плитке: готовить из своего",
-  "en": "Y — to the hot plate: cook from my own",
+  "en": "Y — to the hot plate: cook with what I have",
   "ja": "Y：電熱器へ（自分の材料で作る）"
  },
  "ui.cook.busy": {
@@ -277,7 +277,7 @@
  },
  "city.do.hot_plate.prompt": {
   "ru": "E — плитка: готовить из своего",
-  "en": "E — the hot plate: cook from my own",
+  "en": "E — the hot plate: cook with what I have",
   "ja": "E：電熱器（自分の材料で作る）"
  },
  "city.do.hot_plate.1": {

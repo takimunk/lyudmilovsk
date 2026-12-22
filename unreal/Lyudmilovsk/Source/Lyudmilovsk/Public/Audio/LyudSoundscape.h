@@ -12,7 +12,7 @@ class USoundConcurrency;
 class UReverbEffect;
 class ULyudAmbienceSynth;
 class ALyudSea;
-namespace LyudAudio { struct FAmbienceParams; namespace Day { struct FDayInput; } }
+namespace LyudAudio { struct FAmbienceParams; }
 namespace LyudWeather { struct FWeatherState; }
 
 /** The interface's sounds (ULyudSoundscapeSubsystem::PlayUI): short, soft, all at one low level. */
@@ -244,8 +244,10 @@ private:
 	double TownFadeInEnds = 0.0;
 	float TownDrift = 1.f;
 	double TownDriftNext = 0.0;
-	/** The day's rules' inputs (Private/Audio/SoundscapeDay.h) from the clock, the sky, the weather and the listener. */
-	void FillDay(LyudAudio::Day::FDayInput& In) const;
+	/** Fills the day's rules' inputs (Private/Audio/SoundscapeDay.h) from the clock, the sky, the weather and the listener.
+	 *  A friend, not a member taking LyudAudio::Day::FDayInput: a forward declaration of a nested namespace's type in this
+	 *  UCLASS header is not something UHT is known to take. */
+	friend struct FLyudSoundscapeDayFill;
 	float SurfHeight = 0.f, SurfPeriod = 6.f;
 	float Roof = 0.f;
 	// the weather's own voices: the umbrella and windows hooks, the air's cooling, the lighthouse, the feet
