@@ -19,6 +19,10 @@ namespace LyudMotion
 	 *  are still posed every frame, as a share of the townsfolk's own bands (1 at High and up, 0.5 at Low). */
 	LYUDMILOVSK_API float AnimRateScale();
 
+	/** lyud.Anim.InterpRate (scalability, View distance; game thread): the update-rate bands interpolate the frames between
+	 *  evaluations for a body posed every Nth frame while N is below this (4 at every level today: all bands). */
+	LYUDMILOVSK_API int32 AnimInterpRate();
+
 	/** A body's animation update rate by distance (the engine's update rate optimisations, the frames between
 	 *  interpolated): every frame within ~20 m, every second to ~45 m, every third beyond, those distances x
 	 *  AnimRateScale (for a person's size: a smaller body steps down nearer). bAlways (the townsfolk): so at every level;
