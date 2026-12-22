@@ -15,6 +15,7 @@
 #include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
+#include "NpcDialogue.h"
 #include "UI/LyudGraphics.h"
 #include "UI/LyudSettings.h"
 #include "UI/LyudUIStyle.h"
@@ -346,6 +347,15 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 			if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World); UI && UI->IsOpen())
 			{
 				return false;
+			}
+			// a talk with a resident going on: Esc is its "leave" (the hint under the line says so), taken here, or the pause
+			// menu opened over the talk and the talk went on under it after the menu was shut. F10 still opens the menu.
+			for (TActorIterator<ANpcTalkDirector> It(World); It; ++It)
+			{
+				if (It->LeaveByEsc())
+				{
+					return true;
+				}
 			}
 		}
 		for (TActorIterator<AAtonComputer> It(World); It; ++It)
