@@ -3223,7 +3223,8 @@ void ULyudSpaceflightSubsystem::Tick(float DeltaTime)
 	// (nor under the game menu or a game screen: E there must not unbuckle, open the hatch or launch behind it)
 	const ULyudGameMenuSubsystem* GameMenu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
 	const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(this);
-	if (ANpcTalkDirector::UsePressed(PC) && !Action.IsEmpty() && !(ScreenUI && ScreenUI->IsOpen())
+	// (and only while the cockpit's line is the one showing: another line up over it has that press)
+	if (ANpcTalkDirector::UsePressed(PC) && !Action.IsEmpty() && !(ScreenUI && ScreenUI->IsOpen()) && !(ScreenUI && !ScreenUI->PromptAllows(this))
 		&& !(GameMenu && GameMenu->IsOpen()) && !(GameScreen && GameScreen->IsOpen()))
 	{
 		Use();
