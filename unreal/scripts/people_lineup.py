@@ -11,6 +11,9 @@ Env:
   LINEUP_B="c1;c2"        a second pass B over the same subjects after these commands (front + side only)
   LINEUP_HOUR=12.5        game time of day (2026-10-21)
   LINEUP_RES=1280x720, LINEUP_FOV=40, LINEUP_VIEWS=front,side,back,three
+  LINEUP_SETUP="c1;c2"    console commands before the settle wait (e.g. "Dev.TpAt 1634 91290;lyud.Festival.Go sun_day zenith")
+  LINEUP_OUTDOOR=1        only people whose body stands under the open sky (no desks, no classrooms)
+  LINEUP_CROWD=1          per pass also 3 wide crowd shots round the subjects' middle (eye height, 6-9 m)
 Screenshots: Saved/Screenshots/<platform>/lineup_<pass>_<n>_<key>_<view>.png (HighResShot in the order of "shot" lines).
 """
 import math
@@ -85,6 +88,11 @@ def bodies(w):
         m = mesh_of(a)
         if not m or not m.is_visible():
             continue
+        try:
+            if a.get_editor_property("hidden"):  # parked in the pool: actor hidden, mesh left "visible"
+                continue
+        except Exception:  # noqa: BLE001
+            pass
         loc = a.get_actor_location()
         best, d0 = None, 1e9
         for r in recs:
@@ -221,6 +229,21 @@ def step(fn, wait):
     st["steps"].append((fn, wait))
 
 
+def find_key(w, key):
+    """The body drawn for this person now (a pooled body can go to somebody else between steps)."""
+    for b in bodies(w):
+        if b[2] == key:
+            return b[0]
+    return None
+
+
+def outdoors(w, a):
+    p = a.get_actor_location()
+    hit = unreal.SystemLibrary.line_trace_single(w, p + V(0, 0, 220), p + V(0, 0, 450), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1,
+                                                 False, [a], unreal.DrawDebugTrace.NONE, True)
+    return not (hit and (hit[0] if isinstance(hit, tuple) else hit.to_tuple()[0]))
+
+
 def pick(w):
     pc = unreal.GameplayStatics.get_player_controller(w, 0)
     c = pc.player_camera_manager.get_camera_location()
@@ -231,8 +254,14 @@ def pick(w):
         bs.sort(key=lambda b: (b[0].get_actor_location() - c).length())
         out, seen = [], {}
         for b in bs:
-            if b[1] not in POSES and b[1] != "?":
+            if b[1] not in POSES:
                 continue
+            if os.environ.get("LINEUP_OUTDOOR", "1") != "0":
+                try:
+                    if not outdoors(w, b[0]):
+                        continue
+                except Exception as e:  # noqa: BLE001
+                    log("outdoor test failed: %s" % e)
             if seen.get(b[1], 0) >= max(2, N // 3):
                 continue
             seen[b[1]] = seen.get(b[1], 0) + 1
@@ -268,32 +297,75 @@ def start(w):
     log("start people=%d" % life(w).num_people())
 
 
+def crowd_shots(tag):
+    for k, (ang, dist, up) in enumerate([(0.0, 700.0, 160.0), (100.0, 600.0, 150.0), (200.0, 900.0, 220.0)]):
+        def setc(w, ang=ang, dist=dist, up=up):
+            subj = [a for a in (find_key(w, s[2]) for s in st["subj"]) if a]
+            if not subj:
+                # the drawn bodies nearest the camera instead
+                pc = unreal.GameplayStatics.get_player_controller(w, 0)
+                cam = pc.player_camera_manager.get_camera_location()
+                subj = sorted((b[0] for b in bodies(w)), key=lambda a: (a.get_actor_location() - cam).length())[:20]
+            if not subj:
+                return
+            c = V(sum(a.get_actor_location().x for a in subj) / len(subj), sum(a.get_actor_location().y for a in subj) / len(subj),
+                  sum(a.get_actor_location().z for a in subj) / len(subj))
+            r = math.radians(ang)
+            look(w, c + V(math.cos(r) * dist, math.sin(r) * dist, up), c + V(0, 0, 100))
+        def shoot(w, k=k):
+            cmd(w, "lyud.People.Overlaps")
+            cmd(w, "HighResShot %s" % RES)
+            log("shot lineup_%s_crowd_%d" % (tag, k))
+        step(setc, 0.5)
+        step(shoot, 2.0)
+
+
+LOOKS = [y for y in os.environ.get("LINEUP_LOOK", "").split(",") if y]   # yaws for lyud.People.LookTest (+ = their left)
+
+
 def add_pass(tag, views):
+    if os.environ.get("LINEUP_CROWD", "1") != "0":
+        crowd_shots(tag)
     for n in range(N if not KEYS else len(KEYS)):
-        for v in views:
-            def setv(w, n=n, v=v):
-                if n < len(st["subj"]):
-                    view(w, st["subj"][n][0], v)
-            def shoot(w, n=n, v=v):
-                if n < len(st["subj"]):
-                    a, p, k = st["subj"][n]
-                    measure(w, a, k, "%s %s" % (tag, v))
-                    cmd(w, "HighResShot %s" % RES)
-                    log("shot lineup_%s_%02d_%s_%s" % (tag, n, k, v))
-            step(setv, 0.3)
-            step(setv, 0.6)   # once more: the body moved a little while the camera went there
-            step(shoot, 1.6)
+        for y in (LOOKS or [None]):
+            if y is not None:
+                def lookat(w, n=n, y=y):
+                    if n < len(st["subj"]):
+                        cmd(w, "lyud.People.LookTest %s %s 12 1" % (st["subj"][n][2], y))
+                step(lookat, 0.2)
+                step(lambda w: None, 1.8)   # the head, then the chest, get there
+            suffix = "" if y is None else "_look%s" % y.replace("-", "m")
+            for v in views:
+                def setv(w, n=n, v=v):
+                    if n < len(st["subj"]):
+                        a = find_key(w, st["subj"][n][2])
+                        if a:
+                            view(w, a, v)
+                def shoot(w, n=n, v=v, suffix=suffix):
+                    if n < len(st["subj"]):
+                        _, p, k = st["subj"][n]
+                        a = find_key(w, k)
+                        if not a:
+                            log("%s %s %s%s: not drawn now" % (tag, v, k, suffix))
+                            return
+                        measure(w, a, k + suffix, "%s %s" % (tag, v))
+                        cmd(w, "HighResShot %s" % RES)
+                        log("shot lineup_%s_%02d_%s%s_%s" % (tag, n, k, suffix, v))
+                step(setv, 0.3)
+                step(setv, 0.6)   # once more: the body moved a little while the camera went there
+                step(shoot, 1.6)
 
 
 step(start, 1.0)
-step(go_busy, 1.0)
+step(lambda w: [cmd(w, c) for c in os.environ.get("LINEUP_SETUP", "").split(";") if c], 1.0)
+step(lambda w: None if os.environ.get("LINEUP_SETUP") else go_busy(w), 1.0)
 step(lambda w: None, float(os.environ.get("LINEUP_SETTLE", "45")))
 step(pick, 1.0)
 add_pass("A", VIEWS)
 if os.environ.get("LINEUP_B"):
     step(lambda w: [cmd(w, c) for c in os.environ["LINEUP_B"].split(";") if c], 1.0)
     step(lambda w: None, 8.0)
-    add_pass("B", ["front", "side"])
+    add_pass("B", os.environ.get("LINEUP_BVIEWS", "front,side").split(","))
 step(lambda w: (log("done"), cmd(w, "quit")), 2.0)
 
 
