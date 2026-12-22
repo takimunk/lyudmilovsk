@@ -1503,17 +1503,6 @@ void ANpcTalkDirector::StopVoice(const float FadeSeconds)
 	}
 }
 
-bool ANpcTalkDirector::LeaveByEsc()
-{
-	if (TalkingIndex == INDEX_NONE)
-	{
-		return false;
-	}
-	Close();
-	UpdatePrompt();
-	return true;
-}
-
 void ANpcTalkDirector::Close()
 {
 	StopVoice(0.18f);
