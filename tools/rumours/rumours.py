@@ -156,8 +156,8 @@ PAPER = {
     ],
     "radio": [
         ("«Волна Людмиловска» сыграла заявку юного слушателя. Город слушал и подпевал.",
-         "“Volna Lyudmilovska” played a young listener's request. The town listened and sang along.",
-         "「ヴォルナ・リュドミロフスカ」が若い聴取者のリクエストを流した。町じゅうが聴き、口ずさんだ。"),
+         "“Lyudmilovsk Wave” played a young listener's request. The town listened and sang along.",
+         "「リュドミロフスクの波」が若い聴取者のリクエストを流した。町じゅうが聴き、口ずさんだ。"),
     ],
     "fine": [
         ("В поезде оштрафовали безбилетника. Говорят, школьник. Кассы на платформах работают, пять рублей.",

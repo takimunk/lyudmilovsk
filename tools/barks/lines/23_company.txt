@@ -81,7 +81,7 @@ weather = rain
 weight = 5
 talk
 - town.company_talk7.1 | Зонт надо было взять. | We should have brought an umbrella. | 傘、持ってくればよかった。
-- town.company_talk7.2 | Надо было. Зато теперь будет что вспомнить. | We should. But now we've got a story. | ほんとにね。でも、思い出になった。
+- town.company_talk7.2 | Надо было. Зато теперь будет что вспомнить. | We should have. But now we've got a story. | ほんとにね。でも、思い出になった。
 
 [company_talk_cold]
 doing = company
@@ -233,7 +233,7 @@ say town.feed_toss_scraps.3 | Каждый раз одна и та же чайк
 
 [feed_buy_lard]
 doing = buy_lard
-say town.feed_buy_lard.1 | Кусочек сала, несолёного. Синицам, в кормушку. | A bit of lard, unsalted. For the tits, in the feeder. | 塩なしの脂身をひとかけ。四十雀のえさ台用に。
+say town.feed_buy_lard.1 | Кусочек сала, несолёного. Синицам, в кормушку. | A bit of lard, unsalted. For the tits, in the feeder. | 塩なしの脂身をひとかけ。シジュウカラのえさ台用に。
 say town.feed_buy_lard.2 | Мороз какой. Птицам сейчас без сала никак. | What a frost. The birds can't do without lard now. | ひどい寒さだ。今は鳥に脂身がないと。
 
 [feed_hang_feeder]
