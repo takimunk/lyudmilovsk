@@ -437,10 +437,32 @@ void ULyudBiteSubsystem::PoseHand(float)
 	else if (Utensil)
 	{
 		Utensil->SetActorLocationAndRotation(ItemPos, ItemRot);
-		// the handle across the palm, the palm on the handle's right, the fingers closing over it from above
+		// over the plate: the handle across the palm, the palm on the handle's right, the fingers closing over it from above
 		const FVector Up = ItemRot.GetAxisZ();
-		Normal = -FVector::CrossProduct(Up, Axis).GetSafeNormal();
-		Finger = Up;
+		const FVector OverNormal = -FVector::CrossProduct(Up, Axis).GetSafeNormal();
+		// at the lips the wrist turns (docs/diner.md "Open"): the palm up toward the face, the thumb along the handle toward
+		// the tines or the bowl, the fingers curled under it, instead of the fist held over it that pointed the knuckles
+		// at the mouth; blended in on the way up and out on the way back, every frame from the phase
+		const float Turn = Phase == EPhase::Up ? A : Phase == EPhase::Mouth ? 1.f : Phase == EPhase::Back ? 1.f - A : 0.f;
+		const FVector FaceUp = Yaw.GetRotation().RotateVector(FVector(-0.15f, -0.55f, 0.8f));
+		FVector UnderNormal = (FaceUp - Axis * FVector::DotProduct(FaceUp, Axis)).GetSafeNormal();
+		if (UnderNormal.IsNearlyZero())
+		{
+			UnderNormal = OverNormal;
+		}
+		Normal = FMath::Lerp(OverNormal, UnderNormal, Turn).GetSafeNormal();
+		if (Normal.IsNearlyZero())
+		{
+			Normal = OverNormal;
+		}
+		// the fingers across the handle in the palm's plane; the thumb (normal x fingers) then lies along the handle
+		const FVector UnderFinger = FVector::CrossProduct(Axis, Normal).GetSafeNormal();
+		Finger = Turn > 0.f ? FMath::Lerp(Up, UnderFinger, Turn).GetSafeNormal() : Up;
+		Finger = (Finger - Normal * FVector::DotProduct(Finger, Normal)).GetSafeNormal();
+		if (Finger.IsNearlyZero())
+		{
+			Finger = Up;
+		}
 		Palm = ItemPos - Axis * 5.f - Normal * 1.4f;
 		Shape.AddCapsule(ItemPos - Axis * 5.f, Axis, 5.f, 0.7f);
 	}
