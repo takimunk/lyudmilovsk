@@ -144,6 +144,10 @@ def sea_yaw(y):
     return C.seaward_yaw(y)
 
 
+# the bonfire place: its crowd stands from this far from the middle (behind the guitar circle's ring at 2.4 m)
+BONFIRE_CROWD_R = 3.1
+
+
 def stand(L, x, y, z, yaw, kind="stand"):
     return {"pos": L.ue(x, y, z), "yaw": round(yaw, 2), "height": 0.0, "kind": kind}
 
@@ -1213,8 +1217,16 @@ def build():
             continue
         x, y, z = s["map"]
         n = max(1, s.get("seats", 0))
-        ring = [stand(L, x + math.cos(2.4 * k) * (0.6 + 0.35 * math.sqrt(k)), y + math.sin(2.4 * k) * (0.6 + 0.35 * math.sqrt(k)),
-                      z, s["yaw"]) for k in range(n)]
+        if s["kind"] == "bonfire":
+            # the crowd round a fire: the logs stand in the middle (ALyudBonfire, a collision box 1.8 m across) and the
+            # guitar's circle stands at 2.4 m (town_pursuits.py fire_ring), so the crowd starts behind it, turned to the fire
+            def at(k):
+                r = BONFIRE_CROWD_R + 0.3 * math.sqrt(k)
+                return x + math.cos(2.4 * k) * r, y + math.sin(2.4 * k) * r
+            ring = [stand(L, *at(k), z, math.degrees(math.atan2(y - at(k)[1], x - at(k)[0]))) for k in range(n)]
+        else:
+            ring = [stand(L, x + math.cos(2.4 * k) * (0.6 + 0.35 * math.sqrt(k)), y + math.sin(2.4 * k) * (0.6 + 0.35 * math.sqrt(k)),
+                          z, s["yaw"]) for k in range(n)]
         L.spot(sid, s["kind"], x, y, z, s["yaw"], seats=n, slots=ring, name_ru=s.get("name_ru"),
                name_en=s.get("name_en"), notes=s.get("notes", ""), furnished=False)
     doc = {"_doc": "Built by tools/public_spaces.py from Content/City/city_plan.json (docs/city/public_spaces.md); "
