@@ -2,6 +2,7 @@
 
 #include "AtonComputer.h"
 #include "Audio/LyudSoundscape.h"
+#include "City/LyudCityThings.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -324,6 +325,12 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 		if (Key == EKeys::Escape)
 		{
 			if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World); UI && UI->IsOpen())
+			{
+				return false;
+			}
+			// Lying on a bed or a bench (the sleep's fade, the ceiling after it, a nap): Esc gets him up (TickLie reads it),
+			// as it does in the editor, where Esc never reaches the menu. F10 still opens the menu.
+			if (const ULyudCityThings* Things = ULyudCityThings::Get(World); Things && Things->IsLyingOnThing())
 			{
 				return false;
 			}

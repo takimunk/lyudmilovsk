@@ -978,6 +978,8 @@
  "place.upland.name": "Sambian Upland",
  "place.north_hills.name": "the northern hills",
  "place.sea.name": "Baltic Sea",
+ "place.beach_halt.name": "The Beach halt",
+ "place.island_halt.name": "The island halt",
  "quest.awakening.title": "Awakening",
  "quest.awakening.desc": "I came to in a computer club and remember nothing. I need to find out where I am.",
  "quest.awakening.wake.log": "I came to on my feet in the middle of the hall, between rows of monitors. My heart is pounding. The nearest screen says my profile has been deleted, and I can't remember who I am.",

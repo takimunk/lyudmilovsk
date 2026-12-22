@@ -471,24 +471,24 @@
   "ja": "六つの仕事と、いつあるかを書き留めた。市場は土曜だけ、灯台は夜だけ。大人みたいに時間割どおりに暮らさなきゃ。"
  },
  "quest.job_book.papers.obj": {
-  "ru": "Помочь с утренними газетами в киоске",
-  "en": "Help with the morning papers at the kiosk",
-  "ja": "キオスクで朝刊の手伝いをする"
+  "ru": "Помочь с утренними газетами в киоске у остановки (ср–вс 8–10)",
+  "en": "Help with the morning papers at the bus-stop kiosk (Wed–Sun 8–10)",
+  "ja": "バス停のキオスクで朝刊の手伝いをする（水〜日8〜10時）"
  },
  "quest.job_book.market.obj": {
-  "ru": "Взвешивать покупателям на рынке в субботу",
-  "en": "Weigh for the customers at the Saturday market",
-  "ja": "土曜の市場で客の品を量る"
+  "ru": "Взвешивать покупателям на рынке (суббота 7–13)",
+  "en": "Weigh for the customers at the market (Saturday 7–13)",
+  "ja": "市場で客の品を量る（土曜7〜13時）"
  },
  "quest.job_book.tower.obj": {
-  "ru": "Отстоять смену на спасательной вышке",
-  "en": "Do a shift on the lifeguard tower",
-  "ja": "監視塔で当番をする"
+  "ru": "Отстоять смену на спасательной вышке № 1 (ср–вс 10–19)",
+  "en": "Do a shift on lifeguard tower No. 1 (Wed–Sun 10–19)",
+  "ja": "第一監視塔で当番をする（水〜日10〜19時）"
  },
  "quest.job_book.watch.obj": {
-  "ru": "Записать вахту в журнал маяка",
-  "en": "Write the watch in the lighthouse log",
-  "ja": "灯台の日誌に当直を記す"
+  "ru": "Записать вахту в журнал маяка на пирсе (18–7)",
+  "en": "Write the watch in the lighthouse log on the pier (18–7)",
+  "ja": "桟橋の灯台の日誌に当直を記す（18〜7時）"
  },
  "quest.job_book.icecream.obj": {
   "ru": "Помочь с мороженым в «Тарелке»",
@@ -496,9 +496,9 @@
   "ja": "「ソーサー」でアイスの手伝いをする"
  },
  "quest.job_book.door.obj": {
-  "ru": "Постоять на контроле в «Рассвете»",
-  "en": "Take the door at the Rassvet",
-  "ja": "「ラスヴェート」でもぎりをする"
+  "ru": "Постоять на контроле в «Рассвете» (ср–вс 17–20)",
+  "en": "Take the door at the Rassvet (Wed–Sun 17–20)",
+  "ja": "「ラスヴェート」でもぎりをする（水〜日17〜20時）"
  },
  "quest.job_book.done": {
   "ru": "Шесть работ, шесть отметок в трудовой книжке. Деньги разошлись быстро, а отметки остались. Оказывается, город держится на людях, которые встают раньше всех и ложатся позже всех.",
