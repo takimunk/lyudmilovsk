@@ -70,3 +70,12 @@ void LyudMotion::ApplyAnimRate(USkeletalMeshComponent* Mesh, bool bAlways)
 	Rate->BaseVisibleDistanceFactorThesholds = { 0.05f / Scale, 0.022f / Scale };
 	Rate->MaxEvalRateForInterpolation = AnimInterpRate();
 }
+
+static TAutoConsoleVariable<float> CVarCameraMotion(TEXT("lyud.Camera.Motion"), 1.f,
+	TEXT("Settings > Comfort > Camera motion: 1 full, 0.5 reduced, 0 off. Scales every bob, dip, sway and shake of the player's ")
+	TEXT("view (steps, landings, rungs, skates, the dinghy's heel, the ship's roll, the cabin's shake); not the eases onto a thing."));
+
+float LyudMotion::CameraMotion()
+{
+	return FMath::Clamp(CVarCameraMotion.GetValueOnGameThread(), 0.f, 1.f);
+}
