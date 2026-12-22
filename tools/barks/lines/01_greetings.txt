@@ -111,6 +111,8 @@ age = adult elder
 weather = fog
 say town.greet_fog.1 | Ой, здравствуй! В тумане и не узнать сразу. | Oh, hello! Couldn't tell who you were in this fog. | おっと、こんにちは！霧でだれだかわからなかった。
 say town.greet_fog.2 | Здравствуй. Осторожно, края набережной совсем не видно. | Hello. Careful, you can't see the edge of the promenade at all. | こんにちは。気をつけて、遊歩道の端が見えないから。
+say town.greet_fog.3 | Ой, напугал! Из тумана вынырнул. Здравствуй. | Oh, you made me jump! Popped out of the fog. Hello. | わっ、びっくりした！霧から急に出てきたね。こんにちは。
+say town.greet_fog.4 | Здравствуй. Держись перил, в тумане лестницы длиннее. | Hello. Hold the rail, stairs are longer in the fog. | こんにちは。手すりにつかまって。霧の日は階段が長くなるから。
 
 [greet_warm]
 to = hero
@@ -126,6 +128,7 @@ age = adult elder
 weather = windy
 say town.greet_windy.1 | Здравствуй! Держись, а то сдует! | Hello! Hold on, or you'll get blown away! | こんにちは！飛ばされないようにね！
 say town.greet_windy.2 | Привет. Ветрище сегодня — змеи сами летают. | Hi. What a wind today. The kites are flying by themselves. | やあ。すごい風だ。凧が勝手に飛んでくよ。
+say town.greet_windy.3 | Здравствуй! Держись крепче, а то унесёт к маяку. | Hello! Hold on tight, or it'll blow you to the lighthouse. | こんにちは！しっかりつかまって。灯台まで飛ばされちゃうよ。
 
 [greet_weekend]
 to = hero
@@ -141,6 +144,7 @@ age = adult
 hours = 7-12
 weekday = mon
 say town.greet_monday.1 | Доброе утро. Понедельник… ничего, переживём. | Morning. Monday... never mind, we'll survive. | おはよう。月曜日か。まあ、なんとかなるさ。
+say town.greet_monday.2 | Утро понедельника. Держимся, держимся. | Monday morning. Hanging on, hanging on. | 月曜の朝だね。がんばろう、がんばろう。
 
 [greet_sunset]
 to = hero
@@ -218,33 +222,20 @@ say town.greet_seller.2 | Здравствуйте! Для вас — со ск�
 ## Pass 1222: greetings that notice the sky, the sun, the day of the week and how well they know him
 ## ---------------------------------------------------------------------------------------------------------------
 
-[greet_rain]
+[greet_rain_b]
 to = hero
 age = adult elder
 weather = rain
-say town.greet_rain.1 | Здравствуй. Капюшон надень, льёт ведь. | Hello. Put your hood up, it's pouring. | こんにちは。フードかぶりなよ、どしゃ降りだよ。
-say town.greet_rain.2 | Привет. Мокро сегодня, да? Под балконами иди, там сухо. | Hi. Wet today, isn't it? Walk under the balconies, it's dry there. | やあ。今日はぬれるね。バルコニーの下を歩くと、ぬれないよ。
-say town.greet_rain.3 | Добрый день. В такой дождь только мы с тобой и гуляем. | Hello. In rain like this it's only you and me out walking. | こんにちは。こんな雨の中、出歩いてるのは君とこっちくらいだね。
+say town.greet_rain_b.1 | Здравствуй. Капюшон надень, льёт ведь. | Hello. Put your hood up, it's pouring. | こんにちは。フードかぶりなよ、どしゃ降りだよ。
+say town.greet_rain_b.2 | Привет. Мокро сегодня, да? Под балконами иди, там сухо. | Hi. Wet today, isn't it? Walk under the balconies, it's dry there. | やあ。今日はぬれるね。バルコニーの下を歩くと、ぬれないよ。
+say town.greet_rain_b.3 | Добрый день. В такой дождь только мы с тобой и гуляем. | Hello. In rain like this it's only you and me out walking. | こんにちは。こんな雨の中、出歩いてるのは君とこっちくらいだね。
 
-[greet_fog]
-to = hero
-age = adult elder
-weather = fog
-say town.greet_fog.1 | Ой, напугал! Из тумана вынырнул. Здравствуй. | Oh, you made me jump! Popped out of the fog. Hello. | わっ、びっくりした！霧から急に出てきたね。こんにちは。
-say town.greet_fog.2 | Здравствуй. Держись перил, в тумане лестницы длиннее. | Hello. Hold the rail, stairs are longer in the fog. | こんにちは。手すりにつかまって。霧の日は階段が長くなるから。
-
-[greet_cold]
+[greet_cold_b]
 to = hero
 age = adult elder
 weather = cold snow
-say town.greet_cold.1 | Брр, здравствуй. Нос не отморозь. | Brr, hello. Don't let your nose freeze. | ぶるる、こんにちは。鼻が凍らないようにね。
-say town.greet_cold.2 | Привет. Руки в карманы, и шагом марш домой греться. | Hi. Hands in your pockets and quick march home to warm up. | やあ。手はポケット、さっさと帰ってあったまりな。
-
-[greet_windy]
-to = hero
-age = adult elder
-weather = windy
-say town.greet_windy.1 | Здравствуй! Держись крепче, а то унесёт к маяку. | Hello! Hold on tight, or it'll blow you to the lighthouse. | こんにちは！しっかりつかまって。灯台まで飛ばされちゃうよ。
+say town.greet_cold_b.1 | Брр, здравствуй. Нос не отморозь. | Brr, hello. Don't let your nose freeze. | ぶるる、こんにちは。鼻が凍らないようにね。
+say town.greet_cold_b.2 | Привет. Руки в карманы, и шагом марш домой греться. | Hi. Hands in your pockets and quick march home to warm up. | やあ。手はポケット、さっさと帰ってあったまりな。
 
 [greet_clear_morning]
 to = hero
@@ -253,13 +244,13 @@ weather = clear
 hours = 7-12
 say town.greet_clear_morning.1 | Утро-то какое! Небо будто вымыли. Здравствуй. | What a morning! The sky looks freshly washed. Hello. | なんていい朝！空を洗ったみたいだ。おはよう。
 
-[greet_sunset]
+[greet_sunset_b]
 to = hero
 sun = low
 hours = 15-20
 weight = 2
-say town.greet_sunset.1 | Добрый вечер. Гляди, солнце в окнах горит. | Good evening. Look, the sun's burning in the windows. | こんばんは。見て、窓に夕日が燃えてる。
-say town.greet_sunset.2 | Здравствуй. Ты к морю? Успеешь, солнце ещё не село. | Hello. Off to the sea? You'll make it, the sun isn't down yet. | こんにちは。海へ行くの？間に合うよ、まだ日は沈んでない。
+say town.greet_sunset_b.1 | Добрый вечер. Гляди, солнце в окнах горит. | Good evening. Look, the sun's burning in the windows. | こんばんは。見て、窓に夕日が燃えてる。
+say town.greet_sunset_b.2 | Здравствуй. Ты к морю? Успеешь, солнце ещё не село. | Hello. Off to the sea? You'll make it, the sun isn't down yet. | こんにちは。海へ行くの？間に合うよ、まだ日は沈んでない。
 
 [greet_sunrise]
 to = hero
@@ -267,13 +258,6 @@ sun = low
 hours = 5-11
 weight = 2
 say town.greet_sunrise.1 | Доброе утро. Видал, какое сегодня солнце встало? Розовое. | Good morning. Did you see the sun come up today? Pink. | おはよう。今日の日の出、見た？ピンクだったよ。
-
-[greet_monday]
-to = hero
-age = adult
-weekday = mon
-hours = 7-12
-say town.greet_monday.1 | Утро понедельника. Держимся, держимся. | Monday morning. Hanging on, hanging on. | 月曜の朝だね。がんばろう、がんばろう。
 
 [greet_sunday]
 to = hero

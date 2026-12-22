@@ -122,7 +122,7 @@ say = town.greet_cold.1..4
 to = hero
 age = adult elder
 weather = fog
-say = town.greet_fog.1..2
+say = town.greet_fog.1..4
 
 [greet_warm]
 to = hero
@@ -135,7 +135,7 @@ say = town.greet_warm.1..2
 to = hero
 age = adult elder
 weather = windy
-say = town.greet_windy.1..2
+say = town.greet_windy.1..3
 
 [greet_weekend]
 to = hero
@@ -149,7 +149,7 @@ to = hero
 age = adult
 hours = 7-12
 weekday = mon
-say = town.greet_monday.1
+say = town.greet_monday.1..2
 
 [greet_sunset]
 to = hero
@@ -208,29 +208,17 @@ job = seller fishmonger butcher vendor
 doing = work
 say = town.greet_seller.1..2
 
-[greet_rain]
+[greet_rain_b]
 to = hero
 age = adult elder
 weather = rain
-say = town.greet_rain.1..3
+say = town.greet_rain_b.1..3
 
-[greet_fog]
-to = hero
-age = adult elder
-weather = fog
-say = town.greet_fog.1..2
-
-[greet_cold]
+[greet_cold_b]
 to = hero
 age = adult elder
 weather = cold snow
-say = town.greet_cold.1..2
-
-[greet_windy]
-to = hero
-age = adult elder
-weather = windy
-say = town.greet_windy.1
+say = town.greet_cold_b.1..2
 
 [greet_clear_morning]
 to = hero
@@ -239,12 +227,12 @@ weather = clear
 hours = 7-12
 say = town.greet_clear_morning.1
 
-[greet_sunset]
+[greet_sunset_b]
 to = hero
 sun = low
 hours = 15-20
 weight = 2
-say = town.greet_sunset.1..2
+say = town.greet_sunset_b.1..2
 
 [greet_sunrise]
 to = hero
@@ -252,13 +240,6 @@ sun = low
 hours = 5-11
 weight = 2
 say = town.greet_sunrise.1
-
-[greet_monday]
-to = hero
-age = adult
-weekday = mon
-hours = 7-12
-say = town.greet_monday.1
 
 [greet_sunday]
 to = hero
