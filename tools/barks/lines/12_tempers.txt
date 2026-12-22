@@ -6,10 +6,14 @@
 [temper_warm]
 temper = warm
 at = outdoors
+weight = 0.7
 age = adult elder
 say town.temper_warm.1 | Какой сегодня народ хороший на улице. Все здороваются. | Such nice people out today. Everyone says hello. | 今日は外にいい人ばかり。みんな挨拶してくれる。
 say town.temper_warm.2 | Заходи как-нибудь на чай. Я серьёзно, не из вежливости. | Come round for tea some time. I mean it, I'm not just being polite. | そのうちお茶に来てね。社交辞令じゃなくて、本気で。
 say town.temper_warm.3 | Люблю, когда на набережной людно. Город как будто дышит. | I love it when the promenade's busy. It's as if the town were breathing. | 遊歩道がにぎやかなのが好き。町が息をしてるみたいで。
+say town.temper_warm.4 | Ой, хорошо-то как! Всех бы обнять, да руки заняты. | Oh, isn't it lovely! I'd hug everyone if my hands weren't full. | あらあら、いいねえ。手がふさがってなきゃ、みんな抱きしめたいくらい。
+say town.temper_warm.5 | Соседке бы пирожков отнести. Она одна, ей приятно будет. | I ought to take the neighbour some pies. She's on her own, she'd like that. | お隣さんにピロシキ持っていこうかねえ。ひとりだから喜ぶよ。
+say town.temper_warm.6 | Улыбнись, золотко, — кто-нибудь да улыбнётся в ответ. | Smile, love, and somebody always smiles back. | 笑ってごらん。誰かがきっと笑い返してくれるからねえ。
 
 [temper_warm_hello]
 temper = warm
@@ -21,10 +25,14 @@ say town.temper_warm_hello.2 | О, какие люди! Хорошего теб�
 [temper_reserved]
 temper = reserved
 at = outdoors
+weight = 0.7
 age = adult elder
 say town.temper_reserved.1 | Хороший день. Тихий. | A good day. Quiet. | いい日だ。静かで。
 say town.temper_reserved.2 | Я не молчу. Я просто не говорю лишнего. | I'm not being silent. I just don't say more than's needed. | 黙ってるんじゃない。余計なことを言わないだけ。
 say town.temper_reserved.3 | Людей много. Пойду туда, где поменьше. | A lot of people. I'll go where there are fewer. | 人が多いな。少ないほうへ行くよ。
+say town.temper_reserved.4 | Ну. Погуляли — и хватит. | Right. That's enough of a walk. | まあ、散歩はこれくらいで。
+say town.temper_reserved.5 | Со всеми говорить не обязательно. Кивнуть — и хватит. | No need to talk to everyone. A nod will do. | みんなと話す必要はない。会釈で十分。
+say town.temper_reserved.6 | Шумно. Бывает. | Noisy. Fair enough. | 騒がしい。…まあ、そういう日もある。
 
 [temper_reserved_hello]
 temper = reserved
@@ -36,26 +44,38 @@ say town.temper_reserved_hello.2 | Добрый. | Hello. | どうも。
 [temper_nervy]
 temper = nervy
 at = outdoors
+weight = 0.7
 age = teen adult elder
 say town.temper_nervy.1 | Утюг. Утюг выключен? Выключен. Наверное. | The iron. Did I switch the iron off? I did. Probably. | アイロン。アイロン、切ったっけ？切った。たぶん。
 say town.temper_nervy.2 | Который час? Нет, я не опаздываю. Я просто хочу знать. | What's the time? No, I'm not late. I just want to know. | いま何時？いや、遅れてるわけじゃない。知りたいだけ。
 say town.temper_nervy.3 | Канатка сегодня скрипит не так, как вчера. Никто не замечает? | The cable car's creaking differently from yesterday. Does nobody notice? | 今日のロープウェイ、昨日ときしみ方が違う。誰も気づかないの？
+say town.temper_nervy.4 | Так, так, так. Кошелёк, ключи, очки… Очки! А, на мне. | Right, right, right. Purse, keys, glasses... Glasses! Oh, I'm wearing them. | えっと、えっと。財布、鍵、眼鏡…眼鏡！あ、かけてた。
+say town.temper_nervy.5 | Чайки так кричат — к шторму? Или к гостям? Ой, не знаю. | The gulls are screaming so... a storm coming? Or visitors? Oh dear, I don't know. | カモメがあんなに鳴いて…嵐かな？お客さんかな？どうしよう。
+say town.temper_nervy.6 | Только бы канатку не остановили. Только бы не сегодня. | Please don't let them stop the cable car. Not today. | ロープウェイ、止まりませんように。今日だけは。
 
 [temper_calm]
 temper = calm
 at = outdoors
+weight = 0.7
 age = adult elder
 say town.temper_calm.1 | Успеется. Тут всё всегда успевается. | There's time. There's always time for everything here. | 間に合うよ。ここでは何だっていつも間に合う。
 say town.temper_calm.2 | Прилив придёт, отлив уйдёт. Чего волноваться. | The tide comes in, the tide goes out. Why worry. | 潮は満ちて、また引く。心配することなんてないさ。
 say town.temper_calm.3 | Я никуда не спешу уже лет двадцать. И опозданий за мной не числится. | I haven't hurried anywhere in twenty years. And not once been late. | もう二十年、どこへも急いでない。それで一度も遅れたことがない。
+say town.temper_calm.4 | Всё своим чередом. Сначала чай, потом всё остальное. | All in good time. Tea first, the rest after. | なんでも順番さ。まずお茶、それから残り。
+say town.temper_calm.5 | Кто спешит, тот по лестнице два раза ходит. Успеется. | Rush, and you climb the stairs twice. There's time. | 急ぐと階段を二回のぼるはめになる。急がない、急がない。
+say town.temper_calm.6 | Чайка не торопится, а рыбу всё равно ловит. | A gull never hurries, and it still catches its fish. | カモメは急がないけど、ちゃんと魚をとる。
 
 [temper_curious]
 temper = curious
 at = outdoors
+weight = 0.7
 age = teen adult elder
 say town.temper_curious.1 | А ты видел, что у пирса новую лодку привязали? Чья, интересно. | Did you see there's a new boat tied up at the pier? Whose, I wonder. | 桟橋に新しいボートがつないであるの、見た？誰のだろうね。
 say town.temper_curious.2 | Вон в том окне третий вечер свет до утра. Я не подглядываю, я наблюдаю. | That window's had a light on till morning three nights running. I'm not spying, I'm observing. | あの窓、三晩続けて朝まで明かりがついてる。のぞきじゃないよ、観察。
 say town.temper_curious.3 | Куда это все идут? Пойду посмотрю. | Where's everyone going? I'll go and see. | みんなどこへ行くんだろう。見てこよう。
+say town.temper_curious.4 | А вот интересно: кто в городе раньше всех встаёт? Булочник или маячник? | Now I wonder: who's up first in this town? The baker or the lighthouse keeper? | 町で一番早起きなのは、パン屋かな、灯台守かな。気にならない？
+say town.temper_curious.5 | В киоске новый журнал. Надо полистать, просто посмотреть. | There's a new magazine at the kiosk. I must have a flick through, just to see. | キオスクに新しい雑誌が入ってる。ちょっとめくってみなきゃ。
+say town.temper_curious.6 | Видишь, на крыше антенну поменяли? А зачем? Вот бы узнать. | See, they've changed the aerial on that roof? What for? Now I wonder. | 屋根のアンテナ、替わってるの見た？なんでだろう。気になる。
 
 [temper_curious_hero]
 temper = curious
@@ -66,16 +86,374 @@ say town.temper_curious_hero.1 | А ты откуда идёшь? А куда? �
 [temper_tidy]
 temper = tidy
 at = outdoors
+weight = 0.7
 age = adult elder
 say town.temper_tidy.1 | Зонт, платок, ключи, запасные ключи. Всё при мне. | Umbrella, handkerchief, keys, spare keys. All present. | 傘、ハンカチ、鍵、予備の鍵。ぜんぶ持ってる。
 say town.temper_tidy.2 | Скамейку опять сдвинули. Она стояла на ладонь левее. | Somebody's moved the bench again. It stood a hand's width to the left. | またベンチが動かされてる。手のひら一つ分、左にあったのに。
+say town.temper_tidy.3 | Урну опять поставили криво. Ну кто так ставит? | They've put the bin back crooked again. Who puts a bin down like that? | ゴミ箱がまた曲がって置いてある。誰がこんな置き方を。
+say town.temper_tidy.4 | Список: хлеб, кефир, газета. Хлеб есть. Кефир есть. Порядок. | The list: bread, kefir, paper. Bread, yes. Kefir, yes. All in order. | リスト。パン、ケフィア、新聞。パンよし。ケフィアよし。きちんと。
+say town.temper_tidy.5 | Ступенек здесь сто двенадцать. Каждый раз считаю — сходится. | There are a hundred and twelve steps here. I count them every time, and it always comes out right. | ここの階段は百十二段。毎回数えるけど、ちゃんと合う。
+say town.temper_tidy.6 | Море, маяк, лавочка — всё на своих местах. Порядок. | The sea, the lighthouse, the bench: everything where it should be. All in order. | 海、灯台、ベンチ。ぜんぶ定位置。よし、きちんと。
 
 [temper_careless]
 temper = careless
 at = outdoors
+weight = 0.7
 age = teen adult elder
 say town.temper_careless.1 | Где-то тут был мой шарф. Или не тут. Или не шарф. | My scarf was round here somewhere. Or not here. Or not a scarf. | この辺にマフラーがあったはず。ここじゃないかも。マフラーじゃないかも。
 say town.temper_careless.2 | Зонт? Зачем. Дождь либо будет, либо нет. | An umbrella? What for. It'll either rain or it won't. | 傘？なんで。雨は降るか降らないか、どっちかでしょ。
+say town.temper_careless.3 | Ключи? Где-то есть. Найдутся. А, ладно. | Keys? Somewhere. They'll turn up. Ah, never mind. | 鍵？どっかにある。そのうち出てくる。ま、いっか。
+say town.temper_careless.4 | В магазин надо было… А тут море. Ну и ладно, потом. | I was meant to go to the shop... But here's the sea. Ah, never mind, later. | 店に行くはずだったんだけど…海があるし。ま、いっか、あとで。
+say town.temper_careless.5 | Шнурок развязался. Пусть отдохнёт. | My shoelace has come undone. Let it have a rest. | 靴ひもがほどけた。休ませてやろう。
+say town.temper_careless.6 | Сдача осталась у продавщицы. Да и ладно, на счастье. | Left my change at the counter. Ah well, call it luck. | おつり、置いてきちゃった。ま、いっか、縁起物だ。
+
+## Each temper has its own way of putting things, kept the same in every line of theirs (and in the sets below):
+##   warm      ru «золотко», «ой, хорошо-то как»; en "love", "lovely"; ja 〜ねえ, あらあら
+##   reserved  ru short, «Бывает.», «Ну.»; en clipped, "Fair enough."; ja 「…まあ」, ends flat
+##   nervy     ru «Так, так, так…», asks twice; en "Right, right, right…", "oh dear"; ja 「えっと、えっと」「どうしよう」
+##   calm      ru «Успеется.», «Всё своим чередом.»; en "There's time.", "All in good time."; ja 「急がない、急がない」
+##   curious   ru «А вот интересно…»; en "Now I wonder…"; ja 「気にならない？」「〜かな」
+##   tidy      ru «Порядок.», counts and lists; en "All in order."; ja 「よし、きちんと。」
+##   careless  ru «А, ладно.», «Да ну.»; en "Ah, never mind.", "Nah."; ja 「ま、いっか。」
+
+[temper_warm_rain]
+temper = warm
+at = outdoors
+age = adult elder
+weather = rain
+weight = 0.5
+say town.temper_warm_rain.1 | Ой, промокнешь, золотко! Иди под мой зонт, тут на двоих хватит. | Oh, you'll get soaked, love! Come under my umbrella, there's room for two. | あらあら、濡れちゃうよ。傘に入りな、二人ぶんあるからねえ。
+say town.temper_warm_rain.2 | Дождик — это ничего. Зато вечером чай будет вкуснее. | A drop of rain's nothing. The tea tastes better after, that's all. | 雨くらい平気。そのぶん夜のお茶がおいしくなるからねえ。
+say town.temper_warm_rain.3 | Все под козырьками жмутся, а мне нравится. Пахнет-то как хорошо! | Everyone's huddling under the awnings, but I like it. Doesn't it smell lovely! | みんな軒下で縮こまってるけど、雨っていい匂いだねえ。
+
+[temper_warm_cold]
+temper = warm
+at = outdoors
+age = adult elder
+weather = cold snow
+weight = 0.5
+say town.temper_warm_cold.1 | Ой, мороз! Дома чайник поставлю и всех позову. | Oh, it's freezing! I'll put the kettle on at home and call everyone round. | あらあら、冷えるねえ。帰ったらお湯を沸かして、みんなを呼ぼう。
+say town.temper_warm_cold.2 | Холодно, а люди всё равно улыбаются. Вот за это я наш город и люблю. | It's cold and people still smile. That's what I love about this town. | 寒いのに、みんな笑ってる。だからこの町が好きなんだよねえ。
+say town.temper_warm_cold.3 | Шарф поправь, золотко, с моря тянет. | Fix your scarf, love, there's a draught off the sea. | マフラー、ちゃんと巻きなね。海から冷たい風が来るよ。
+
+[temper_warm_sun]
+temper = warm
+at = outdoors
+age = adult elder
+weather = warm
+weight = 0.5
+say town.temper_warm_sun.1 | Жара, золотко! Квасу бы всем по кружке. | What a scorcher, love! A mug of kvass for everyone, that's what we need. | 暑いねえ！みんなにクワスを一杯ずつあげたいよ。
+say town.temper_warm_sun.2 | Панамку надень, голову напечёт. Это я всем говорю. | Put a sun hat on or you'll bake. I'm telling everyone. | 帽子をかぶりな、頭が焼けちゃうよ。みんなに言ってるの。
+
+[temper_warm_morning]
+temper = warm
+at = outdoors
+age = adult elder
+hours = 6-11
+weather = !rain !snow
+weight = 0.5
+say town.temper_warm_morning.1 | Доброе утро всем-всем! Сегодня точно хороший день будет. | Morning, everyone! It's going to be a lovely day, I can tell. | みんな、おはよう！今日はきっといい日になるねえ。
+say town.temper_warm_morning.2 | Булочная уже открылась, пахнет на всю улицу. Ой, хорошо-то как! | The bakery's open already, you can smell it down the street. Oh, lovely! | パン屋さん、もう開いてる。通りじゅういい匂いだねえ。
+say town.temper_warm_morning.3 | Утром все такие сонные и милые. Каждому бы по пирожку. | Everyone's so sleepy and sweet in the mornings. A bun for each of them, that's what they need. | 朝はみんな眠そうで、かわいいねえ。ひとりずつパンを配りたいよ。
+
+[temper_warm_evening]
+temper = warm
+at = outdoors
+age = adult elder
+hours = 17-23
+sun = low night
+weight = 0.5
+say town.temper_warm_evening.1 | Вечер-то какой! Посидеть бы со всеми на лавочке, как раньше. | What an evening! We should all sit out on the bench, like in the old days. | いい晩だねえ。昔みたいに、みんなでベンチに座りたいよ。
+say town.temper_warm_evening.2 | Домой не тороплюсь. Дома хорошо, а тут люди. | I'm in no hurry home. Home's lovely, but out here there are people. | 急いで帰らないよ。家もいいけど、ここには人がいるからねえ。
+say town.temper_warm_evening.3 | Окна зажглись — значит, все дома. Хорошо-то как. | The windows are lighting up, so everyone's home. Isn't that lovely. | 窓に明かりがついた。みんな家に帰ったんだねえ。いいねえ。
+
+[temper_warm_hello_seen]
+temper = warm
+to = hero
+met = seen known
+say town.temper_warm_hello_seen.1 | Ой, это опять ты! Хорошо-то как. Ну, как ты? | Oh, it's you again! Lovely. Well, how are you, love? | あらあら、また会えたねえ。元気にしてた？
+say town.temper_warm_hello_seen.2 | Золотко, здравствуй! Поел сегодня? Бледный ты какой-то. | Hello, love! Have you eaten today? You look a bit pale. | こんにちは！今日はちゃんと食べた？顔色が白いよ。
+say town.temper_warm_hello_seen.3 | Иди сюда, дай погляжу. Вырос, что ли? | Come here, let me look at you. Have you grown? | ちょっと見せてごらん。背、伸びたんじゃないかねえ。
+
+[temper_reserved_rain]
+temper = reserved
+at = outdoors
+age = adult elder
+weather = rain
+weight = 0.5
+say town.temper_reserved_rain.1 | Дождь. Ну и ладно. Меньше разговоров. | Rain. Fine. Less chatter. | 雨か。…まあいい。話しかけられずに済む。
+say town.temper_reserved_rain.2 | Зонт есть. Капюшон есть. Чего ещё. | Umbrella. Hood. What else do you need. | 傘はある。フードもある。…まあ、十分だ。
+
+[temper_reserved_cold]
+temper = reserved
+at = outdoors
+age = adult elder
+weather = cold snow
+weight = 0.5
+say town.temper_reserved_cold.1 | Холодно. Бывает. | Cold. It happens. | 寒い。…まあ、そういう時期だ。
+say town.temper_reserved_cold.2 | Шарф до глаз — и никто не заговорит. Удобно. | Scarf up to the eyes and nobody talks to you. Handy. | マフラーを目元まで巻けば、誰も話しかけてこない。便利だ。
+
+[temper_reserved_morning]
+temper = reserved
+at = outdoors
+age = adult elder
+hours = 5-9
+weight = 0.5
+say town.temper_reserved_morning.1 | Утро. Пусто. Хорошо. | Morning. Empty streets. Good. | 朝。人がいない。…いいな。
+say town.temper_reserved_morning.2 | Пока все спят, можно пройти всю набережную и ни с кем не здороваться. | While everyone's asleep you can walk the whole promenade without a single hello. | みんなが寝てるうちなら、誰にも挨拶せずに遊歩道を歩ける。
+
+[temper_reserved_evening]
+temper = reserved
+at = outdoors
+age = adult elder
+hours = 17-23
+sun = low night
+weight = 0.5
+say town.temper_reserved_evening.1 | Вечером все высыпают на улицу. А я — домой. | In the evening everyone pours outside. And I go home. | 夕方になるとみんな外に出てくる。こっちは家に帰る。
+say town.temper_reserved_evening.2 | Фонари. Тишина. Вот это я понимаю. | Street lamps. Quiet. Now that's more like it. | 街灯。静けさ。…こういうのがいい。
+
+[temper_reserved_hello_seen]
+temper = reserved
+to = hero
+met = seen known
+say town.temper_reserved_hello_seen.1 | А. Ты. Здравствуй. | Ah. You. Hello. | ああ、君か。どうも。
+say town.temper_reserved_hello_seen.2 | Опять ты. Ну, привет. | You again. Well, hi. | また君か。…まあ、やあ。
+say town.temper_reserved_hello_seen.3 | Ты уже свой. Можно и поздороваться. | You're one of ours now. Worth a hello. | もう顔なじみだ。挨拶くらいはする。
+
+[temper_nervy_rain]
+temper = nervy
+at = outdoors
+age = teen adult elder
+weather = rain
+weight = 0.5
+say town.temper_nervy_rain.1 | Так, так, так, зонт… Зонт дома. Конечно, дома. | Right, right, right, umbrella... The umbrella's at home. Of course it is. | えっと、えっと、傘…家だ。そりゃ家だよね。
+say town.temper_nervy_rain.2 | А если ливень до вечера? А если подвал зальёт? Ой-ой-ой. | What if it pours till evening? What if the cellar floods? Oh dear, oh dear. | 夜まで降ったらどうしよう。地下室が水浸しになったら？どうしよう。
+say town.temper_nervy_rain.3 | Лужи, лужи… Промочу ноги и слягу, точно. | Puddles, puddles... I'll get my feet wet and end up in bed, I just know it. | 水たまり、水たまり…足が濡れて寝込むんだ、絶対。
+
+[temper_nervy_cold]
+temper = nervy
+at = outdoors
+age = teen adult elder
+weather = cold snow
+weight = 0.5
+say town.temper_nervy_cold.1 | Скользко! Так, так, мелкими шажками… | It's slippery! Right, right, little steps... | すべる！えっと、えっと、小さい歩幅で…
+say town.temper_nervy_cold.2 | Трубы бы не перемёрзли. Проверю. Ещё раз проверю. | I hope the pipes don't freeze. I'll check. I'll check again. | 水道管、凍らないかな。確かめよう。もう一回確かめよう。
+
+[temper_nervy_wind]
+temper = nervy
+at = outdoors
+age = teen adult elder
+weather = windy
+weight = 0.5
+say town.temper_nervy_wind.1 | Ветрище! А форточка? Форточка закрыта? Ой. | What a wind! And the window? Is the window shut? Oh dear. | すごい風！窓は？窓、閉めたっけ？どうしよう。
+say town.temper_nervy_wind.2 | Бельё! Сдует ведь бельё, так, так, так… | The washing! It'll blow away, right, right, right... | 洗濯物！飛ばされちゃう、えっと、えっと…
+
+[temper_nervy_morning]
+temper = nervy
+at = outdoors
+age = teen adult elder
+hours = 7-10
+weight = 0.5
+say town.temper_nervy_morning.1 | Так, так. Без пяти. Нет, без трёх. Бегу! | Right, right. Five to. No, three to. I'm running! | えっと、五分前。いや、三分前。走らなきゃ！
+say town.temper_nervy_morning.2 | Будильник звенел, а в голове одно: а вдруг он спешит? | The alarm went off, and all I could think was: what if it's fast? | 目覚ましが鳴っても、進んでるんじゃないかって考えちゃう。
+
+[temper_nervy_evening]
+temper = nervy
+at = outdoors
+age = teen adult elder
+hours = 17-23
+sun = low night
+weight = 0.5
+say town.temper_nervy_evening.1 | Темнеет. Так, так, фонарик в сумке? В сумке. | It's getting dark. Right, right, torch in the bag? In the bag. | 暗くなってきた。えっと、懐中電灯はかばんに…ある。
+say town.temper_nervy_evening.2 | Вечером всегда кажется, будто что-то не сделано. Что? Вот бы вспомнить. | Every evening I feel there's something I haven't done. What? If only I knew. | 夜になると、何かやり忘れた気がする。何だっけ。どうしよう。
+
+[temper_nervy_hello]
+temper = nervy
+to = hero
+say town.temper_nervy_hello.1 | Ой! Ты так тихо подошёл. Здравствуй, здравствуй. | Oh! You crept up so quietly. Hello, hello. | わっ！静かに来るから。こ、こんにちは。
+say town.temper_nervy_hello.2 | Здравствуй! Который час, не знаешь? Нет-нет, я не спешу. | Hello! Do you know the time? No, no, I'm not in a hurry. | こんにちは！今何時かわかる？いや、急いでないけど。
+
+[temper_calm_rain]
+temper = calm
+at = outdoors
+age = adult elder
+weather = rain
+weight = 0.5
+say town.temper_calm_rain.1 | Дождь пройдёт. Они всегда проходят. | The rain will pass. It always does. | 雨はやむよ。いつだってやむ。
+say town.temper_calm_rain.2 | Промокнуть не страшно. Высохнем. Успеется. | Getting wet's nothing. We'll dry. There's time. | 濡れても平気。乾くさ。急がない、急がない。
+say town.temper_calm_rain.3 | Под дождём даже чайки молчат. И мне хорошо. | Even the gulls go quiet in the rain. Suits me fine. | 雨の日はカモメも静か。それがいい。
+
+[temper_calm_winter]
+temper = calm
+at = outdoors
+age = adult elder
+weather = cold snow
+months = 11-3
+weight = 0.5
+say town.temper_calm_winter.1 | Холодно — значит, оденемся теплее. Вот и вся беда. | Cold? Then we wrap up warmer. That's all there is to it. | 寒けりゃ着こめばいい。それだけのことさ。
+say town.temper_calm_winter.2 | Зима всегда кончается. Даже здесь. | Winter always ends. Even here. | 冬はいつか終わる。ここでもね。
+
+[temper_calm_fog]
+temper = calm
+at = outdoors
+age = adult elder
+weather = fog
+weight = 0.5
+say town.temper_calm_fog.1 | Туман. Ничего не видно, и спешить некуда. | Fog. Can't see a thing, and nowhere to hurry. | 霧だ。何も見えない。急ぐこともない。
+say town.temper_calm_fog.2 | Туман сойдёт, когда сойдёт. Подождём, успеется. | The fog will lift when it lifts. We'll wait. There's time. | 霧は晴れるときに晴れる。待とう、急がない。
+
+[temper_calm_wind]
+temper = calm
+at = outdoors
+age = adult elder
+weather = windy
+weight = 0.5
+say town.temper_calm_wind.1 | Ветер дует — пусть дует. Нам-то что. | The wind blows, let it blow. What's it to us. | 風が吹くなら吹かせておけ。なるようになるさ。
+say town.temper_calm_wind.2 | В такой ветер лучше идти медленно. Всё равно дойдёшь. | In a wind like this it's best to walk slowly. You'll get there all the same. | こういう風の日は、ゆっくり歩くのがいい。どうせ着くんだから。
+
+[temper_calm_evening]
+temper = calm
+at = outdoors
+age = adult elder
+hours = 17-23
+sun = low night
+weight = 0.5
+say town.temper_calm_evening.1 | День прошёл. Хороший был день. Завтра будет ещё один. | The day's done. It was a good one. There'll be another tomorrow. | 一日が終わった。いい日だった。明日もまた来る。
+say town.temper_calm_evening.2 | Звёзды выйдут, когда выйдут. Успеется. | The stars will come out when they're ready. There's time. | 星は出るときに出る。急がない、急がない。
+
+[temper_calm_hello]
+temper = calm
+to = hero
+say town.temper_calm_hello.1 | Здравствуй. Куда торопишься? Успеешь. | Hello. What's the hurry? There's time. | やあ。そんなに急いでどこへ？間に合うさ。
+say town.temper_calm_hello.2 | Здравствуй. Идёшь не спеша — правильно. | Hello. Taking it slowly? That's the way. | やあ。ゆっくり歩いてるね。それでいい。
+
+[temper_curious_rain]
+temper = curious
+at = outdoors
+age = teen adult elder
+weather = rain
+weight = 0.5
+say town.temper_curious_rain.1 | А вот интересно, куда в дождь деваются голуби? | Now I wonder where the pigeons go when it rains. | 雨の日、ハトってどこにいるんだろう。気にならない？
+say town.temper_curious_rain.2 | Сколько капель на одну лужу? Кто-нибудь считал? | How many drops make one puddle? Has anyone counted? | 水たまり一つに、雨粒は何個かな。誰か数えた？
+
+[temper_curious_fog]
+temper = curious
+at = outdoors
+age = teen adult elder
+weather = fog
+weight = 0.5
+say town.temper_curious_fog.1 | В тумане всё звучит иначе. Слышишь? Кто-то идёт, а кто — не видно. | Everything sounds different in fog. Hear that? Someone's coming, but who? | 霧の中だと音が違う。聞こえる？誰か来るけど、誰だろう。
+say town.temper_curious_fog.2 | А вот интересно, маяк туман насквозь пробивает? | Now I wonder, does the lighthouse beam go right through the fog? | 灯台の光って、霧の向こうまで届くのかな。気になる。
+
+[temper_curious_morning]
+temper = curious
+at = outdoors
+age = teen adult elder
+hours = 6-10
+weight = 0.5
+say town.temper_curious_morning.1 | Кто это так рано с удочкой? И куда, интересно? | Who's that out so early with a rod? And where to, I wonder? | こんな朝早くに釣り竿持って、誰だろう。どこ行くのかな。
+say town.temper_curious_morning.2 | Молоко привезли? А почему с другой стороны? Интересно. | Has the milk come? Why from the other side, though? Now I wonder. | 牛乳、もう来た？なんで反対側から？気になる。
+
+[temper_curious_evening]
+temper = curious
+at = outdoors
+age = teen adult elder
+hours = 17-23
+sun = low night
+weight = 0.5
+say town.temper_curious_evening.1 | В том окне опять кто-то смотрит в телескоп. На что, интересно? | Someone's at the telescope in that window again. Looking at what, I wonder? | あの窓、また誰か望遠鏡をのぞいてる。何を見てるのかな。
+say town.temper_curious_evening.2 | А вот интересно, сколько в городе горит окон? Сто? Тысяча? | Now I wonder how many windows are lit in town. A hundred? A thousand? | ねえ、町で明かりのついてる窓って、いくつあるかな。百？千？
+
+[temper_curious_hello]
+temper = curious
+to = hero
+say town.temper_curious_hello.1 | Привет! Ты откуда? А что в клубе нового? | Hi! Where've you come from? What's new at the club? | やあ！どこから来たの？クラブで何か新しいことあった？
+say town.temper_curious_hello.2 | Здравствуй! А ты что сегодня видел интересного? | Hello! Seen anything interesting today? | こんにちは！今日は何かおもしろいもの見た？
+
+[temper_tidy_rain]
+temper = tidy
+at = outdoors
+age = adult elder
+weather = rain
+weight = 0.5
+say town.temper_tidy_rain.1 | Зонт — раз, боты — два. Прогноз читать надо, граждане. | Umbrella, one. Overshoes, two. You have to read the forecast, people. | 傘、一。長靴、二。天気予報は読まないとね。
+say town.temper_tidy_rain.2 | Мокрые следы по всему подъезду. Опять мыть. | Wet footprints all over the stairwell. Mopping again. | 階段じゅう濡れた足あと。また拭かなきゃ。
+
+[temper_tidy_cold]
+temper = tidy
+at = outdoors
+age = adult elder
+weather = cold snow
+weight = 0.5
+say town.temper_tidy_cold.1 | Шарф в два оборота, варежки на резинке. Порядок. | Scarf wound twice, mittens on a string. All in order. | マフラー二重巻き、手袋はひもつき。よし、きちんと。
+say town.temper_tidy_cold.2 | Дорожку надо было посыпать ещё с вечера. Кто так работает? | The path should've been gritted last night. Who works like that? | 道に砂をまくなら前の晩に。誰がこんな仕事を。
+
+[temper_tidy_morning]
+temper = tidy
+at = outdoors
+age = adult elder
+hours = 7-10
+weight = 0.5
+say town.temper_tidy_morning.1 | До канатки ровно семь минут ходу. Выйти вовремя — и порядок. | Exactly seven minutes' walk to the cable car. Leave on time and all's in order. | ロープウェイまでちょうど七分。時間どおりに出れば、きちんと。
+say town.temper_tidy_morning.2 | Газета — в семь пятнадцать, хлеб — в семь тридцать. Так и живём. | The paper at a quarter past seven, bread at half past. That's how we live. | 新聞は七時十五分、パンは七時半。毎日そうしてる。
+
+[temper_tidy_evening]
+temper = tidy
+at = outdoors
+age = adult elder
+hours = 17-23
+sun = low night
+weight = 0.5
+say town.temper_tidy_evening.1 | Одежда на завтра — на стуле, ботинки — у двери. Можно и погулять. | Tomorrow's clothes on the chair, shoes by the door. Now I can have a walk. | 明日の服は椅子に、靴は玄関に。これで散歩できる。
+say town.temper_tidy_evening.2 | Фонари зажгли на четыре минуты позже вчерашнего. Непорядок. | The street lamps came on four minutes later than yesterday. Not in order. | 街灯が昨日より四分遅れてついた。きちんとしてない。
+
+[temper_tidy_hello]
+temper = tidy
+to = hero
+say town.temper_tidy_hello.1 | Здравствуй. Пуговица верхняя расстегнулась. Вот, теперь порядок. | Hello. Your top button's undone. There. All in order now. | こんにちは。上のボタン、外れてる。…よし、きちんと。
+say town.temper_tidy_hello.2 | Здравствуй. Шнурок завяжи, а то упадёшь. | Hello. Tie that lace or you'll trip. | こんにちは。靴ひも、結んで。転ぶよ。
+
+[temper_careless_rain]
+temper = careless
+at = outdoors
+age = teen adult elder
+weather = rain
+weight = 0.5
+say town.temper_careless_rain.1 | Дождь? Да ну, это не дождь, это морось. | Rain? Nah, that's not rain, that's drizzle. | 雨？いやいや、こんなの霧雨だよ。ま、いっか。
+say town.temper_careless_rain.2 | Насквозь. Ну и ладно, мокрее уже не станешь. | Soaked through. Ah well, can't get any wetter. | びしょ濡れ。ま、いっか。これ以上は濡れない。
+
+[temper_careless_cold]
+temper = careless
+at = outdoors
+age = teen adult elder
+weather = cold snow
+weight = 0.5
+say town.temper_careless_cold.1 | Шапка? Где-то в рукаве была. Или дома. А, ладно. | Hat? It was up my sleeve somewhere. Or at home. Ah, never mind. | 帽子？袖の中にあったような。家かも。ま、いっか。
+say town.temper_careless_cold.2 | Холодно? Да ну. Вроде нормально. | Cold? Nah. Seems all right to me. | 寒い？そう？普通じゃない？
+
+[temper_careless_sun]
+temper = careless
+at = outdoors
+age = teen adult elder
+weather = warm
+weight = 0.5
+say town.temper_careless_sun.1 | Сгорю? Да ну. Ну, может, немножко. | Sunburn? Nah. Well, maybe a bit. | 日焼け？しないって。…まあ、ちょっとはするか。
+say town.temper_careless_sun.2 | Жарко — значит, в тенёк. Дела подождут. А, ладно, и не было дел. | Hot means shade. Jobs can wait. Ah, there weren't any jobs anyway. | 暑いなら日陰。用事は後回し。ま、もともと用事なんてないか。
+
+[temper_careless_morning]
+temper = careless
+at = outdoors
+age = teen adult elder
+hours = 6-11
+weight = 0.5
+say town.temper_careless_morning.1 | Будильник звенел? Может, и звенел. Кто теперь разберёт. | Did the alarm go off? Maybe it did. Who can say now. | 目覚まし鳴った？鳴ったかもね。今となっちゃわからない。
+say town.temper_careless_morning.2 | Завтрак — это когда встаёшь. Значит, сейчас. Ну, почти. | Breakfast is whenever you get up. So, now. Well, nearly. | 朝ごはんは起きたときに食べるもの。つまり今。…だいたい。
+
+[temper_careless_hello]
+temper = careless
+to = hero
+say town.temper_careless_hello.1 | О, привет. Или мы уже здоровались? А, ладно — привет! | Oh, hi. Or have we said hi already? Ah, never mind. Hi! | お、やあ。もう挨拶したっけ？ま、いっか。やあ！
+say town.temper_careless_hello.2 | Хай. Как дела? Можешь не отвечать. | Hiya. How's things? You don't have to answer. | よっ。元気？答えなくていいよ。
 
 ## ---------------------------------------------------------------------------------------------------------------
 ## A fine evening on the sea front (the town comes out to walk: docs/town_manners.md, the weather in the choices)
