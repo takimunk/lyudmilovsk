@@ -42,6 +42,17 @@ def _noise2(rng, shape, octaves, base):
     return out / norm
 
 
+def _blur(a, r):
+    """Three box blurs of radius r (about a Gaussian), edges clamped."""
+    for _ in range(3):
+        for ax in (0, 1):
+            p = np.pad(a, [(r + 1, r) if k == ax else (0, 0) for k in range(2)], mode="edge")
+            c = np.cumsum(p, axis=ax, dtype=np.float64)
+            a = ((np.take(c, range(2 * r + 1, c.shape[ax]), axis=ax) - np.take(c, range(0, c.shape[ax] - 2 * r - 1), axis=ax))
+                 / (2 * r + 1)).astype(np.float32)
+    return a
+
+
 def _angle_noise(rng, theta, octaves, base):
     """Periodic noise of the angle, -1..1."""
     out = np.zeros_like(theta)
@@ -124,9 +135,16 @@ def texture(v, rng, seed):
     z = shape(v, t, th, np.random.default_rng(seed))
     gy, gx = np.gradient(z, 2 * R / TEX)
     slope = np.hypot(gx, gy)
-    # how far into a gully: the angular curvature of the height (hollows hold snow lower down, ribs lose it)
-    lap = (np.roll(z, 1, 0) + np.roll(z, -1, 0) + np.roll(z, 1, 1) + np.roll(z, -1, 1) - 4 * z) / (2 * R / TEX) ** 2
+    # how far into a gully: the curvature of the height (hollows hold snow lower down, ribs lose it). Taken on the
+    # height blurred to what the mesh itself can carry (192 spokes: ~25 m apart at the snow line), or every fine
+    # flute of shape() paints a thin white line the mesh has no gully for: the "vertical stripes" of the first frames
+    px = 2 * R / TEX
+    zb = _blur(z, max(2, int(round(45.0 / px))))
+    lap = (np.roll(zb, 1, 0) + np.roll(zb, -1, 0) + np.roll(zb, 1, 1) + np.roll(zb, -1, 1) - 4 * zb) / px ** 2
     hollow = np.clip(lap * 220.0, -1, 1)
+    zw = _blur(z, max(3, int(round(160.0 / px))))          # the big hollows: the few broad barrancos that carry snow far
+    lap_w = (np.roll(zw, 1, 0) + np.roll(zw, -1, 0) + np.roll(zw, 1, 1) + np.roll(zw, -1, 1) - 4 * zw) / px ** 2
+    hollow_w = np.clip(lap_w * 900.0, -1, 1)
     n1 = _noise2(rng, (TEX, TEX), 5, 6)
     n2 = _noise2(rng, (TEX, TEX), 4, 40)
     zz = z + v["base"]
@@ -141,11 +159,19 @@ def texture(v, rng, seed):
     veg_line = 420.0 + 160.0 * n1 - 120.0 * hollow
     g = np.clip((veg_line - zz) / 180.0, 0, 1)[..., None] * np.clip((0.55 - slope) / 0.25, 0, 1)[..., None]
     col = col * (1 - g) + green * g
-    # the snow: solid over the snow line, reaching far down the gullies in streaks, gone from the steep ribs
-    line = v["snow"] + 260.0 * n1 + 90.0 * n2 - 520.0 * np.clip(hollow, 0, 1) + 300.0 * np.clip(-hollow, 0, 1) \
-        + 260.0 * np.clip((slope - 0.75) / 0.3, 0, 1)
-    s = np.clip((zz - line) / 120.0, 0, 1)[..., None]
-    snow = np.stack([0.93 + 0.03 * n2, 0.95 + 0.03 * n2, 0.99 + 0.0 * n2], -1)
+    # the snow: a solid cap over a ragged snow line; a handful of tongues down the broad barrancos (some long, some
+    # short: the angle's own slow noise decides which), patchy firn in the smaller hollows just under the line, the
+    # steep ribs bare. Not a comb of equal streaks round the whole cone
+    reach = 0.35 + 0.65 * np.clip(0.5 + 0.9 * _angle_noise(rng, th, 2, 2), 0, 1)
+    line = v["snow"] - 60.0 + 200.0 * n1 + 70.0 * n2 \
+        - 560.0 * reach * np.clip(hollow_w, 0, 1) - 160.0 * np.clip(hollow, 0, 1) \
+        + 70.0 * np.clip(-hollow_w, 0, 1) + 40.0 * np.clip(-hollow, 0, 1) + 260.0 * np.clip((slope - 0.75) / 0.3, 0, 1)
+    s = np.clip((zz - line) / 140.0, 0, 1)
+    # under the line the snow breaks into patches (wind-scoured, sun-cupped), never a clean edge
+    patch = np.clip((n2 * 0.5 + 0.5 - 0.45 + 0.9 * s) * 3.0, 0, 1)
+    s = (s * (0.7 + 0.3 * patch))[..., None]
+    snow = np.stack([0.90 + 0.03 * n2, 0.93 + 0.03 * n2, 0.97 + 0.0 * n2], -1)
+    snow = snow * (0.92 + 0.08 * np.clip(-hollow_w, 0, 1))[..., None] + 0.04 * np.clip(hollow, 0, 1)[..., None] * -1.0
     col = col * (1 - s) + snow * s
     # a little relief painted in (far away the mesh's own shading is too smooth to read the gullies)
     shade = np.clip(1.0 + 0.16 * hollow * -1.0 + 0.5 * (gx * 0.5 - gy * 0.3) * 0.25, 0.75, 1.15)[..., None]
