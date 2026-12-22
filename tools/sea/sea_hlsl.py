@@ -408,6 +408,7 @@ float wash = smoothstep(0.1, 0.6, off) * (1.0 - smoothstep(0.8, 2.5, off)) * (0.
 // shore's own edge (there the depth map is as shallow as the scene) and never in a mirror calm
 float th = max(Depth * 0.01, 0.0);
 float stand = (1.0 - smoothstep(0.04, 0.7, th)) * smoothstep(0.5, 1.2, Bed.x - th) * smoothstep(0.0, 0.015, th);
+stand *= Rect.z > 0.0 ? 1.0 : 0.0;      // no depth map yet (ALyudSea reads it over the first seconds of play): Bed.x is the open sea's
 float contact = stand * (0.3 + 0.55 * patchy) * saturate(hs * 1.5 + 0.1);
 return saturate(max(max(breakers, wash) * smoothstep(0.005, 0.04, d), contact)) * Bed.y;
 """
