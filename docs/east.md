@@ -14,6 +14,11 @@ plain under square forest tiles that lay behind the town, and the straight ramp 
   with lone trees ahead of it, the pass open, and the trees thinning out from X -1100 to nothing at X -1200 where
   Topi's sand begins. Tiles in `world_map.forests`: old forest X -1160..-700, dune pines and juniper X -1300..-1040
   (mixed where they overlap).
+- **No ruled edges from the tiles** (round 8): where the old-forest and dune-pine tiles overlap (X -1160..-1040)
+  their trees added up into a band of double wood with straight sides; `_tile_even` thins it so the density runs
+  from the old forest's to the dune pines' over a wavering line. South of Y 400 the upland's tiles are a quarter
+  denser: they thin to the dune country's density before the tiles change, and the dune country's own woods take over
+  along a wavering line (`_south_edge`), not along Y 400. ~9 % fewer trees in the East.
 - **Track**: `terrain.TRACKS` has `town_east -> topi`, from the back of the upper terrace (-730, 905) to the start of
   Topi's path (-1170, 905); the router takes the pass by itself.
 - **Topi's side**: after any change here rerun `python3 tools/topi.py` and `bash tools/topi/run.sh test`. Where the

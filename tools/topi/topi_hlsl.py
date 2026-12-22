@@ -6,8 +6,8 @@ Parameters (ALyudTopi sets them on its dynamic materials):
 and from /Game/Weather/MPC_LyudWeather: Wind = (dir x, dir y, speed m/s, gustiness), WindDrift = (drift x m, drift y m,
 gust clock s, day stir).
 
-Vertex colours of the sand (LyudTopi.cpp BuildChunk): r = marram density, g = the river's bed, a = how much of Topi is
-here (0 on the skirt hidden under the map's own ground).
+Vertex colours of the sand (LyudTopi.cpp BuildChunk): r = marram density, g = the river's bed and the wet sand at its
+edge, b = the strand line, a = how much of Topi is here (0 on the skirt hidden under the map's own ground).
 """
 
 # Pasted at the head of a Custom node's code; called as Topi.Heave(...) etc.
@@ -22,6 +22,15 @@ struct FLyudTopiFn
         h = (h ^ (h >> 12)) * 0x297a2d39u;
         h ^= h >> 15;
         return float(h >> 8) * (1.0 / 16777215.0);
+    }
+    // How much of the landscape's own sand colour Topi's sand takes on at its foot, 0..1: 1 out to where the sand comes
+    // up out of the map's ground at the latest (TopiModel.cpp Region: the sand's line, 45..117 m before its foot),
+    // fading over the next ~100 m into Topi's own paler, greyer quartz. p: map metres.
+    float FootBlend(float2 p)
+    {
+        float lx = 1188.0 - p.y;
+        float start = -775.0 + 22.0 * sin(lx / 140.0) + 10.0 * sin(lx / 53.0 + 1.0);
+        return 1.0 - smoothstep(120.0, 220.0, start - (p.x + 400.0));
     }
     // value noise 0..1
     float Noise(float2 x, uint s)
@@ -129,12 +138,27 @@ c = lerp(c, float3(0.30, 0.29, 0.20), 0.5 * litter);
 float bed = VC.g;
 c = lerp(c, lerp(float3(0.66, 0.63, 0.55), float3(0.19, 0.21, 0.24), Look.y), bed);
 float rough = lerp(0.92, 0.35, bed * Look.y);
+// the strand line along the river (VC.b, TopiModel Strand): dead straw and bits the water left at its highest, in
+// little clumps along it, grey-brown
+// (only along the river: the rest of the sand pays nothing for it)
+if (VC.b > 0.002)
+{
+    float wrack = VC.b * smoothstep(0.45, 0.75, Topi.Noise(p / 1.7, 17u)) * (0.5 + 0.5 * smoothstep(0.3, 0.6, Topi.Noise(p / 9.0, 18u)));
+    c = lerp(c, float3(0.27, 0.24, 0.18), 0.7 * wrack);
+    rough = lerp(rough, 0.95, wrack);
+}
 // sand streaming over the surface in a fresh wind: long pale ribbons running down the wind, snaking, fading in and out
 float blow = saturate((Wind.z - 4.0) / 8.0) * (0.5 + 0.5 * Wind.w) + 0.25 * Look.x;
 float2 q = float2(dot(p, w) * 0.035 - T * (0.25 + 0.03 * Wind.z), dot(p, float2(w.y, -w.x)) * 0.5 + 1.5 * Topi.Noise(p * 0.04 - T * 0.1, 11u));
 float ribbon = smoothstep(0.55, 0.9, Topi.Noise(q, 12u)) * smoothstep(0.3, 0.7, Topi.Noise(p * 0.02 + T * 0.03, 13u));
 float stream = ribbon * blow * saturate(1.0 - foot / 1.5) * (1.0 - bed) * saturate((n.z - 0.7) / 0.2);
 c = lerp(c, float3(0.76, 0.73, 0.64), 0.6 * stream);
+// at the foot the sand is the blown sand the landscape has on its side of the line (M_Ground's Sand layer: its photo's
+// mean x LOOK["Sand"] in import_terrain.py, linear 0.54 0.46 0.36, roughness 0.82; tools/topi.py drift), so the two
+// meet without a seam; Topi's own paler, greyer quartz takes over within ~100 m of it (the tone noise is kept)
+float footK = Topi.FootBlend(p) * (1.0 - bed);
+c *= lerp(float3(1.0, 1.0, 1.0), float3(0.944, 0.836, 0.736), footK);
+rough = lerp(rough, 0.82, footK);
 // seen from far off the dunes go paler and lose their warmth: they could be made of light
 float dist = length(Pos.xy - Cam.xy) * 0.01;
 float farK = saturate(dist / 12000.0);
@@ -154,14 +178,19 @@ float wet = bed * (0.7 + 0.3 * Topi.Noise(p / 3.0 + T * 0.02, 15u));
 return float3(0.75, 0.86, 1.00) * wet * 0.025 * night * (1.0 + 4.0 * dissolve);
 """
 
-# The river: a stream made of whiteness. UV = (metres along, -1..1 across); returns rgb = light, a = opacity.
+# The river: a stream made of whiteness. UV = (metres along, across: 0 over the deepest water, -1 / 1 at the water's
+# edge on either side; the ribbon runs on under the sand past it); Depth = metres of water under the pixel (from the
+# scene depth); returns rgb = light, a = opacity.
 # Milky white light, whitest down the middle, a faint cold blue toward the banks and in the troughs between its slow
-# luminous currents; sparks of three sizes carried by the stream, almost all white, a few pale blue.
+# luminous currents; sparks of three sizes carried by the stream, almost all white, a few pale blue. Where the water
+# runs out over the sand it thins out by its depth (a point bar shoals over metres, a cut bank drops at once): a
+# film of pale blue light over the wet sand with a faint lapping line where it ends, never a ruled edge.
 RIVER = r"""
 float night = Look.x, dissolve = Look.y;
-float across = UV.y;
+float across = clamp(UV.y, -1.0, 1.0);
 float a2 = across * across;
-float edge = smoothstep(1.0, 0.72, abs(across));
+// the shallows: how much water there is to glow (0 at the sand's edge .. 1 from ~0.7 m deep)
+float shallow = smoothstep(0.0, 0.7, Depth);
 // the stream is fastest in the middle (TopiModel RiverFlow)
 float speed = 2.4 * (1.0 - 0.75 * a2);
 // how steeply the eye looks at the water (0 grazing .. 1 straight down): fine sparks squash into lines when grazing
@@ -206,9 +235,26 @@ for (int layer = 0; layer < 3; ++layer)
     light += sc * spark * (layer == 0 ? 2.0 : (layer == 1 ? 3.0 : 4.0)) * fade;
     cover += spark * fade;
 }
-float k = night * VC.a * edge;
+// over the shallows the light thins to a pale blue film through which the wet sand shows
+light *= lerp(float3(0.62, 0.78, 1.00), float3(1.0, 1.0, 1.0), shallow);
+cover *= lerp(0.12, 1.0, shallow);
+// and where it ends, a faint lapping line, coming and going along the edge
+float lapAt = 0.025 * (1.0 + sin(T * 0.7 + UV.x * 0.21 + 5.0 * Topi.Noise(float2(UV.x * 0.05, across * 3.0), 24u)));
+float lap = exp(-abs(Depth - lapAt) / 0.02) * (1.0 - shallow);
+light += float3(0.80, 0.89, 1.00) * 0.45 * lap;
+cover += 0.3 * lap;
+float k = night * VC.a * step(0.002, Depth);
 light *= k * Bright * (1.0 + 7.0 * dissolve);
 return float4(light, saturate(cover * k * (0.75 + dissolve)));
+"""
+
+# Metres of water under a pixel of the river (its vertical depth, from how far behind it the scene's own depth is).
+# Scene, Pixel: SceneDepth and PixelDepth (cm); V: the camera vector.
+# (a platform that gives a translucent material no scene depth reads 0 or less behind the water: deep water there,
+# so the river shows whole, only without its thinning shallows)
+WATER_DEPTH = r"""
+if (Scene <= Pixel + 0.5 && Scene <= 1.0) return 10.0;
+return max(Scene - Pixel, 0.0) * abs(V.z) * 0.01;
 """
 
 # The glow standing over the river, seen from far off. UV = (metres along, 0 foot .. 1 top); returns the light.

@@ -89,8 +89,11 @@ def river():
     look = (g.vparam("TopiLook", (1.0, 0.0, 0.0, 0.0)), "RGBA")
     foot = g.custom("return max(length(ddx(UV)), length(ddy(UV)));", [("UV", uv)], desc="Footprint")
     view = g.node(X.MaterialExpressionCameraVectorWS)
+    # how deep the water is under each pixel: the shallows thin out over the sand by it (no ruled edge)
+    depth = g.custom(T.WATER_DEPTH, [("Scene", g.node(X.MaterialExpressionSceneDepth)), ("Pixel", g.node(X.MaterialExpressionPixelDepth)),
+                                     ("V", view)], desc="TopiWaterDepth")
     out = g.custom(T.LIB + T.RIVER, [("UV", uv), ("T", t), ("Look", look), ("VC", _vc(g)), ("Foot", foot), ("Bright", g.param("Bright", 1.8)),
-                                     ("V", view)],
+                                     ("V", view), ("Depth", depth)],
                    out=F4, desc="TopiRiver")
     g.out(_mask(g, out, r=True, gg=True, b=True), MP.MP_EMISSIVE_COLOR)
     g.out(_mask(g, out, a=True), MP.MP_OPACITY)

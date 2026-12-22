@@ -138,7 +138,9 @@ def build(face_y, textures_dir=None, plants=True, report=False):
                     _log("PLANT " + p.debug_report(age, 293.67))
             _log("%s: %d plants" % (group, len(items)))
         grass_cls = unreal.load_class(None, "/Script/Lyudmilovsk.ProceduralGrass")
-        for i, (x, y, hx, hy, species, seed, density, zmin, zmax) in enumerate(W.grass_patches()):
+        grass_rows = W.grass_patches()
+        for i, row in enumerate(grass_rows):
+            x, y, hx, hy, species, seed, density, zmin, zmax = row[:9]
             g = eas.spawn_actor_from_class(grass_cls, to_ue(x, y, T.ground_z(x, y), face_y))
             g.set_actor_label("Grass_%02d_%s" % (i, species))
             for k, v in (("species", species), ("seed", seed), ("half_extent", unreal.Vector2D(hx * 100, hy * 100)),
@@ -148,8 +150,17 @@ def build(face_y, textures_dir=None, plants=True, report=False):
             # herb patches (the North's fireweed, cotton grass ...): plants per m2, habitat, age
             for k, v in W.grass_patch_settings(species).items():
                 g.set_editor_property(k, getattr(unreal.GrassHabitat, v.upper()) if k == "herb_habitat" else v)
+            # band patches (the North's sward along its trail, tools/north.py sward_patches): the line they follow, about the
+            # patch, cm (z: the half width), the stretch of it they own, and the traces' reach over the trail's rise and fall
+            band = row[9] if len(row) > 9 else {}
+            if band:
+                g.set_editor_property("band_spine", [unreal.Vector(float(px), float(py), float(pw)) for px, py, pw in band["band_spine"]])
+                g.set_editor_property("band_owned", unreal.Vector2D(*band["band_owned"]))
+                g.set_editor_property("band_blend", band["band_blend"])
+                g.set_editor_property("trace_up", float(band["trace_up"]))
+                g.set_editor_property("trace_down", float(band["trace_down"]))
             g.set_folder_path("Outside/Grass")
-        _log("grass: %d patches" % len(W.grass_patches()))
+        _log("grass: %d patches (%d bands)" % (len(grass_rows), sum(1 for r in grass_rows if len(r) > 9)))
         # the woods' cover mask (the drawn woods' outlines; AProceduralForest reads it when it bakes its trees)
         import forest_cover
         _log("forest cover: %s, %d x %d, %.0f%% kept" % forest_cover.write())

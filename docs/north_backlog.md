@@ -53,6 +53,11 @@ finished".
    2..6 m from the pool, `tools/north_sim/run.sh ground`): `keep_flat` now holds the spring's pad exact to 7 m,
    fading over 9 m, and the pad is 6.5 m. Offline the pool's surroundings are now flat to ~7 m; one gouge ~3 m deep
    remains 7..8 m to the north-west (not the drops' erosion: open). Check the seated view again.
+   *2026-12-22 (look/r8-north-1222):* the gouge was TerrainGen's coastal bluff: the steep bank the pad is cut into
+   uphill (south, ~0.9 slope at ~11 m) seeded a "face", and the bluff's gullies (up to 4.8 m, every vertex within 25 m
+   of a face) skip only fully protected vertices, so they dug 2..4 m single-vertex pits all round the pad's partly
+   protected edge. `keep_flat` now holds the spring exact to 12 m (fading over 9): no face, no pits
+   (`river_window.py` on the spring: bluff 0 vertices shaped, was 1616; the deepest pit 6..10 m from the pool 3.2 m -> none).
 5. **Ranger's hut**: `hut` and `hut_interior` were never imported: a grey placeholder box stands there. Build or
    import the hut model and its interior (an enterable building is rebuilt by us in Blender, per the asset rule).
 6. **Woods**: the ridge forest round the Polar brow is thin and sparse, not broad masses; the valley's sides carry
@@ -64,12 +69,23 @@ finished".
    town's old forest's species and ages: shared bakes), 14 % deciduous (was 25 %); stone birch in groves with open
    grass between (`GROVE`); sizes spread +-21 % (`ScaleSpread`). Fewer trees than before (13 713 vs 14 654 in the
    woods, 3551 vs 4617 near the trail). Not seen in the engine yet.
+   *2026-12-22 (look/r8-north-1222):* the last squares: the shrub belt north of Y 2700 was 130 x 120 m cells of even
+   scatter at stepped densities with 40 m staircase holes round the snow, cinder, lava and the camp (a square clearing
+   round the fire ring); now thickets with meadow between, drawn by the cover with frayed edges (docs/north.md
+   "Woods"). The east's old forest ended on the ruled line Y 1450 over ~400 m (X -800..-1200) and stood double in a
+   120 m band X -1160..-1040 from Y 400 to 1450: now a lobed edge short of the line and one density. No tree on the
+   trail (a lane along every North track); the Polar glades are lobed, not two circles. Woods 13 713 -> 12 023 trees,
+   3551 -> 3221 near the trail (wood_look.py).
 7. **Far volcanoes**: the snow shows vertical white stripes (the snow mask's UVs on the cone, `tools/north_far.py`).
    *2026-12-22 (look/views-1222):* not UVs: the snow line followed the curvature of every fine flute of `shape()`
    (up to ~73 round the cone, finer than the mesh's 192 spokes). Now from the height blurred to the mesh's scale: a
    ragged cap, a few long tongues down the broad barrancos, patchy firn under the line. Rerun `tools/north_far.py`.
 8. **Polar brow view**: the river valley cannot be seen from the bench at eye height; move the bench to the edge or
    open the view.
+   *2026-12-22 (look/r8-north-1222):* the bluff under the bench falls ~50 m to the river in spruce 20..30 m tall
+   (cover 0.6..0.96 from 35 to 130 m out), whose crowns stood over every sight line to the valley's floor. A vista
+   is thinned down the fall in front of it (`north.VISTA`: 165 m out, ~24 degrees either side of north, lobed; 14 %
+   of the cover left as a few young trees). Check from the seat in the engine.
 9. **Sea stacks**: the shapes are blocky prisms; the cape viewpoint near (760, 2665) is down on the sand flat, not on
    a cliff. Rework the meshes and check each stack against the real seabed and tide.
    *2026-12-22 (look/views-1222):* columns now built in weathered courses (shifted, pinched joint rings, knocked-off

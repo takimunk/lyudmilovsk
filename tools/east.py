@@ -137,12 +137,44 @@ def _glades(x, y):
     return _smooth((g - 0.31) / 0.1)
 
 
+# world_map.forests() lays two sets of tiles over the dune country: old forest X -1160..-700 at 0.75 of the full
+# density, dune pines X_EDGE..-1040 at 0.45 (OLD_TILES, DUNE_TILES). Where both lie the trees add up: a band of
+# double wood with ruled edges at X -1040 and -1160. _tile_even() thins that band so the density falls smoothly from
+# the old forest's to the dune pines' over a wavering line instead.
+OLD_TILES, DUNE_TILES = (-1160.0, -700.0, 0.75), (X_EDGE, -1040.0, 0.45)
+
+
+def _tile_even(x, y):
+    """0..1: the share of the tiles' trees to keep so the summed density runs smoothly from the old forest to the dune
+    pines (1 where only one set of tiles lies)."""
+    o0, o1, od = OLD_TILES
+    d0, d1, dd = DUNE_TILES
+    has_old, has_dune = o0 <= x <= o1, d0 <= x <= d1
+    if not (has_old and has_dune) or not 400.0 <= y <= Y_NORTH:
+        return 1.0
+    # the density wanted: the old forest's, going over to the dune pines' across the overlap, along a line that wavers
+    mid = 0.5 * (o0 + d1) + 30.0 * (noise(y / 110.0, 9.0, 27) - 0.5) + 12.0 * (noise(y / 37.0, 4.0, 28) - 0.5)
+    t = _smooth((mid + 0.5 * (d1 - o0) - x) / (d1 - o0))
+    want = od + (dd - od) * t
+    return want / (od + dd)
+
+
+def _south_edge(x):
+    """Y where the dune country's own woods take over from the upland's forest: not a ruled line along Y 400 but a
+    wavering one (the tiles change there; the cover does not)."""
+    return 400.0 + 70.0 * (noise(x / 130.0, 2.0, 29) - 0.5) + 25.0 * (noise(x / 41.0, 6.0, 30) - 0.5)
+
+
 def wood(x, y):
     """0..1: the share of the forest's trees that stand here."""
     if y > Y_NORTH:
         return 1.0
-    cover = _glades(x, y)
-    k = _smooth((y - 400.0) / 120.0) if x <= -640.0 else 0.0
+    cover = _glades(x, y) * _tile_even(x, y)
+    if y < 400.0 and x <= -560.0:
+        # the upland's tiles are a quarter denser than the dune country's old forest north of Y 400: let them thin to
+        # it before the tiles change, so no ruled line of denser wood stands along Y 400
+        cover *= 0.75 + 0.25 * _smooth((_south_edge(x) - 60.0 - y) / 140.0)
+    k = _smooth((y - _south_edge(x) + 40.0) / 160.0) if x <= -640.0 else 0.0
     if k > 0.0:
         # the dune country: pines on the ridges, heath in the slacks, the pass kept open
         _, ridge = dunes(x, y)
