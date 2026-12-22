@@ -52,6 +52,8 @@ TRANSITIONS = {"SitDown", "StandUp", "LieDown", "GetUp"}
 MOVING = {"Walk": WALK, "Run": RUN, "Push": None}
 STANDING = {"StandIdle", "Talk", "Nod", "ShakeHead", "FoldArms", "Phone", "Idle_Shift", "Idle_Look", "Idle_Cold",
             "Idle_Back"}
+# our folded arms (stand_holds.py) and the calm idles' _Heavy variants (posed for a heavy build's surface)
+STANDING |= {"Fold_Arms", "Fold_Arms_Heavy", "Idle_Cold_Heavy", "Idle_Back_Heavy"}
 # the conversation clips (talk_clips.py), the _Heavy variants posed for a heavy build's surface
 TALKS = ("Talk_Calm", "Talk_Lively", "Talk_Explain", "Listen_Clasp", "Listen_Hip", "Listen_Chin")
 STANDING |= set(TALKS) | {n + "_Heavy" for n in TALKS}
@@ -71,6 +73,9 @@ TOUCH_OK = {"Idle_Back": 3.0, "Idle_Cold": 2.5, "Walk_Pockets": 2.5, "Walk_Back"
 for _n in SIT_HEAVY:
     TOUCH_OK[_n + "_Heavy"] = 2.5
 TOUCH_OK["Sit_Prim_Old"] = 2.5
+# hands on/behind the body (a coat's 2-4 cm over it: touching, not sunk), the forearms of the folded arms resting on it
+for _n in ("Fold_Arms", "Fold_Arms_Heavy", "Idle_Back_Heavy", "Idle_Cold_Heavy", "Walk_Pockets_Heavy", "Walk_Back_Heavy"):
+    TOUCH_OK[_n] = 2.5
 for _n in ("Talk_Explain", "Listen_Clasp", "Listen_Hip", "Listen_Chin"):
     TOUCH_OK[_n] = TOUCH_OK[_n + "_Heavy"] = 2.5
 

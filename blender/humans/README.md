@@ -84,6 +84,8 @@ Numbers at Guy_a's size (the game scales by body size); belt = ground covered at
 | `Walk_Pockets` | 0.85 | 1.71 | 35 | hands in the front pockets (riding on the pelvis and thighs), shoulders up as in the cold |
 | `Walk_Back` | 0.75 | 1.54 | 39 | a stroll, hands clasped at the small of the back (the left holds the right wrist), chest open |
 | `Walk_Bag` | 0.90 | 1.82 | 33 | a bag in the right hand: arm near straight (elbow 10 deg) 8 cm off the thigh, +-6 deg, trunk 3 deg left |
+| `Walk_Pockets_Heavy` | 0.85 | 1.71 | 35 | `Walk_Pockets` for heavy builds: the hands in the pockets of a heavy body's front (measured on standin_rig's heavy body, scaled to the rig), elbows further out |
+| `Walk_Back_Heavy` | 0.75 | 1.54 | 39 | `Walk_Back` for heavy builds: the hands on a heavy body's back, the elbows wide round its hips |
 
 Every walk: the left heel strikes at phase 0.156 (A_Human_Walk's, so walk<->run swap on the same foot), one cycle = two
 steps, a seamless loop (periodic in the phase; the swing joins the stance with its own velocity). The foot rolls
@@ -112,6 +114,12 @@ the floor between the feet, facing -Y in Blender:
 | `Idle_Look` | 12 s | looking round: left (a glance up), ahead, right, back over the right shoulder, ahead; the chest follows the head a beat later, the weight goes toward the side looked to |
 | `Idle_Cold` | 9 s | shoulders up, rubbing the palms in front of the chest, one breath blown into the cupped hands, a small bounce on the knees/toes |
 | `Idle_Back` | 10 s | an older man waiting: the right hand holds the left wrist at the small of the back, chest open, slow weight shift, once up onto the toes |
+| `Idle_Cold_Heavy`, `Idle_Back_Heavy` | 9 s, 10 s | the same for heavy builds: the hands rub before a heavy chest (as far out again as its front is: measured, `build_dz`) with the elbows out, and rest on a heavy back with the elbows wide |
+
+Heavy builds: the plain `Idle_Cold`'s hands and forearms sink 5-9 cm into a heavy chest and belly; the game picks the
+`_Heavy` variant for heavy builds as for the talk clips. The `_Heavy` variants are the plain clips with the reach
+moved out by how far a heavy body's front, back and sides stand out of the posing body's (rays onto standin_rig's heavy
+body scaled to the rig, and onto the rig's own mesh), so on the Mac they measure Guy_a against that heavy shape.
 
 Every motion is a periodic function of the loop's time (sines with whole cycles per loop, or `pkeys`, a
 smooth periodic curve through keys), so loops are seamless in pose and velocity. Feet: the ball of each
@@ -223,6 +231,38 @@ for k in adult child slim heavy old; do
 done
 # the Mac: pose on Guy_a (writes Saved/ClipSources/talk_clips.glb), then the bake (retarget_clips.py) and the audit
 Blender -b -P blender/humans/talk_clips.py
+```
+
+## Folded arms (`A_Human_Fold_Arms*`, `stand_holds.py`)
+
+Our own folded-arms loop instead of UAL's `Idle_FoldArms_Loop` (`FoldArms`, retargeted: fitted to Guy_a's chest, its
+hands end up off the arms with the fingers spread on a broad chest, the arms sinking into heavy backs and sides).
+Posed procedurally on the clips' body with `poser.py` (clips.json source `hold`, actions `Hold_<Clip>` in
+`Saved/ClipSources/stand_holds.glb`), feet and body as the calm idles.
+
+| Clip | Length | Who | What |
+|---|---|---|---|
+| `Fold_Arms` | 12 s | adults, slim and old (not children: their shorter arms put the hands into their own forearms; the game keeps FoldArms off children) | the forearms crossed over the chest, the left above and behind, the right below and in front; each hand ON the other arm above the elbow, its fingers wrapped round it; a slow weight shift, breathing that lifts the fold, the forearms drifting a few degrees, once a hitch of the shoulders that lifts and settles the fold, the right fingers tapping twice, the head looking about a little |
+| `Fold_Arms_Heavy` | 12 s | heavy builds | the same person on a heavy body: elbows out and forward, the forearms crossed resting on the upper belly's front, each hand on the other arm at the elbow of a broad arm |
+
+How a hand goes on the other arm: both arms are laid out first (the elbow from the shoulder, the forearm from the
+elbow, as directions in the chest's frame; IK exact), then each hand is bent at the wrist toward the other upper arm (the
+least bend that puts the palm's middle 3 mm off its skin, the arm's radius measured on the build's mesh, the arm's parts
+blended by a soft minimum so the contact never jumps), its palm facing the arm and its fingers turned round it, and then
+each finger curled until it lies on the arm (a bisection per finger: no spread fingers, none into the arm). The plain
+clip is posed against the rig's own arms and checked against an old body's torso too; `Fold_Arms_Heavy` against
+standin_rig's heavy body scaled to the rig (as `talk_clips.heavy_surface`). The game should pick `Fold_Arms` for
+adult/slim/old and `Fold_Arms_Heavy` for heavy builds (replacing `FoldArms`).
+
+```sh
+# the cloud (no Guy_a): pose on the stand-in, previews on five bodies (sheets + looping webps), close-ups, audit per body
+python3 tools/residents/bpyrun.py blender/humans/stand_holds.py -- --standin --preview /tmp/hold --loops
+python3 tools/residents/bpyrun.py blender/humans/stand_holds.py -- --standin --no-export --close 0,6.5 --close-bodies adult,heavy
+for k in adult child slim heavy old; do
+  python3 tools/residents/bpyrun.py blender/humans/audit_clips.py -- --body $k --glb Saved/ClipSources/stand_holds.glb --prefix Hold_ --out /tmp/hold/audit --tag $k
+done
+# the Mac: pose on Guy_a (writes Saved/ClipSources/stand_holds.glb), then the bake (retarget_clips.py) and the audit
+Blender -b -P blender/humans/stand_holds.py
 ```
 
 ## Character editor (MakeHuman sliders + house rules)
