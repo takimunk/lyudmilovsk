@@ -2,6 +2,7 @@
 
 One-off audit, review and test-merge reports, newest first. Each is a record of one pass; it is not kept up to date.
 
+- [quests_pass_1222.md](quests_pass_1222.md): the hand-written quests (2026-12-22, branch `quests-polish-hand-1222`): the split from the generated ones, 63 quests scored on clarity, map, ending and aftermath, the festival quests' venues and hours, Lange's and Ivan's markers, 29 done remarks, findings for the first-hour review.
 - [sound_polish_1222.md](sound_polish_1222.md): sound polish pass (2026-12-22, branch `sound-polish-1222`): ranked findings (unattenuated doors, no concurrency, music fades, ducking, pause, room tones, levels measured with `tools/audio_levels.py`), what was fixed, what to hear on the Mac.
 - [interactives_core_1222.md](interactives_core_1222.md): interactives pass, 2026-12-22 (branch `interact-1222-core`): doors, the town's things and seats, benches, the hero's chair, the hand, ladders, the strip curtain; what failed, the fixes, what to check in the engine.
 - [silent_sounds_1222.md](silent_sounds_1222.md): every sound id that reaches the soundscape with no imported asset (2026-12-22, branch `interact-1222-sounds`): the stand-ins added, the loops taken off one-shot acts, what stays silent and what each needs.

@@ -940,6 +940,21 @@ from the trails, the routed tracks and the beach (a 2 m flood over `world_map.he
 four houses were named nowhere (P-SERPENTINE, P-T2H1, P-T3H1, P-UNITE): the town notice board's own lines
 `city.look.lost.6..9` (`strings/boards.json`, `tools/paper/paper.py` BOARDS) now point to each.
 
+### After a quest
+
+A finished quest leaves a trace at its place: the `"after"` section of a content file, `{"<quest id>": [{"act": "<act id>"
+| "topic": "<staff topic id>", "k": "<line key>", "once": true?}]}`, puts each line at the end of that act's (or staff
+topic's) lines with the condition `"quest": "<quest id>.done"` (`interiors.py` `apply_after`): the aquarium shows two fish
+once the Head Doctor has a friend, the notice board a thank-you, the cashier's answer remembers who brought the news. The act
+must show its lines (no game, procedure, reading view or screen) and should be the quest place's own (an act on things in
+other buildings would show the line there too); the line takes its turn in the act's rotation like any other (`"once"`: shown
+once per thing, else for good). `"hide": [<line keys of that act>]` makes the lines the quest proved untrue (the clock
+that stood still, the empty saucer) wait for `"quest": "!<quest id>.done"`, and `"show": [<line keys>]` makes the lines of a running story that the
+quest settles (the sandal back with its owner, the second fish in the tank) wait for `"quest": "<quest id>.done"` instead of
+their day of the calendar (their `after`/`before` are dropped): the town answers what the hero did, not the date. An entry
+may be `show`/`hide` only, without a line of its own. The quests' traces are in `x_quest_after.json` (words in `strings/x_quest_after.json`);
+`--check` fails on an unknown act, topic, quest or string.
+
 ### Staff talk
 
 At a counter whose act (or thing) has `topics` and whose staff is on shift, E opens a chooser on the page instead of the
