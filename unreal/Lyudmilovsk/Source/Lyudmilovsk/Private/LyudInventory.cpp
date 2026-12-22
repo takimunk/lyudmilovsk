@@ -1364,6 +1364,12 @@ void ULyudInventoryUI::OnSip(float Left)
 		return;
 	}
 	Gulps = Due;
+	// the pocket knows the level at every swallow, not only when the bottle is put back: a game saved with it at the lips
+	// loaded it as it was before the drink (the food's bites do the same, ULyudFoodSubsystem)
+	if (ULyudInventory* Pocket = ULyudInventory::Get(this); Pocket && !DrinkId.IsNone() && Pocket->Count(DrinkId) > 0 && Left > 0.f && Left < 0.999f)
+	{
+		Pocket->Started.Add(DrinkId, Left);
+	}
 	const AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(GetWorld(), 0));
 	if (ULyudSoundscapeSubsystem* Sound = Hero ? ULyudSoundscapeSubsystem::Get(this) : nullptr)
 	{
@@ -1811,6 +1817,7 @@ void ULyudInventoryUI::Use(FName Id)
 		const float Start = OpenShare ? FMath::Clamp(*OpenShare, 0.05f, 1.f) : 1.f;
 		DrinkLeft = Start;
 		Gulps = SwallowsDue(Start);
+		DrinkId = Id;
 		if (ABottleItem* Opened = Cast<ABottleItem>(Held))
 		{
 			Opened->SetLevel(Start);
