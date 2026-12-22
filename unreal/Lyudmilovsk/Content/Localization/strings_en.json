@@ -1390,7 +1390,7 @@
  "ui.guide.n_flying": "{0} flying",
  "ui.guide.total": "Birds: {0}, species: {1}",
  "ui.guide.none": "No birds to be seen nearby. Try the sea, the woods or the town.",
- "ui.guide.hint": "Point at a bird to name it · mouse wheel: zoom · B or Esc: close",
+ "ui.guide.hint": "Point at a bird to name it · mouse wheel: zoom · arrows: down the list · B or Esc: close",
  "ui.guide.flying": "flying",
  "ui.guide.perched": "perched",
  "ui.guide.swimming": "on the water",

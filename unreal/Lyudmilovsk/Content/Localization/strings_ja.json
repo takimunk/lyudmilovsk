@@ -1390,7 +1390,7 @@
  "ui.guide.n_flying": "飛行中{0}",
  "ui.guide.total": "全{0}羽・{1}種",
  "ui.guide.none": "近くに鳥は見えない。海や森、町へ行ってみよう。",
- "ui.guide.hint": "鳥にカーソルを合わせると名前が出る・ホイールで拡大・BかEscで閉じる",
+ "ui.guide.hint": "鳥にカーソルを合わせると名前が出る・ホイールで拡大・矢印キーで一覧を選ぶ・BかEscで閉じる",
  "ui.guide.flying": "飛んでいる",
  "ui.guide.perched": "とまっている",
  "ui.guide.swimming": "水の上",

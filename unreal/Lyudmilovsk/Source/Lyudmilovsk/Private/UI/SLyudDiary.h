@@ -10,6 +10,8 @@
 #include "Widgets/SLeafWidget.h"
 
 class SBox;
+class SScrollBox;
+class SLyudInkButton;
 class SLyudMapView;
 class UTextureRenderTarget2D;
 class ULyudInventory;
@@ -78,6 +80,23 @@ struct FLyudDiaryState
 	TMap<FName, float> Scrolls;
 };
 
+/** What the live spread holds for the keyboard and the gamepad (filled while it is built; the pictures of pages add nothing):
+ *  the buttons on its pages in the order they were made (left page first, top down), and its keyed lists that scroll. */
+struct FLyudDiaryPad
+{
+	TArray<TWeakPtr<SLyudInkButton>> Targets;
+	TArray<TPair<FName, TWeakPtr<SScrollBox>>> Scrolls;
+	/** Targets [First, End) made one after another in a list or a grid that scrolls, Columns a row: up and down go along it
+	 *  by its order (a row out of sight has no place on the screen to go by). */
+	struct FRun
+	{
+		int32 First = 0;
+		int32 End = 0;
+		int32 Columns = 1;
+	};
+	TArray<FRun> Runs;
+};
+
 /** A hand-drawn mark over whatever it is laid over (an overlay slot): an underline, a circle, a tick... */
 class SLyudInkMark : public SLeafWidget
 {
@@ -108,7 +127,7 @@ class SLyudInkButton : public SCompoundWidget
 {
 public:
 	SLATE_BEGIN_ARGS(SLyudInkButton) : _HoverMark(LyudDiary::EMark::Underline), _SelectedMark(LyudDiary::EMark::Highlight), _Selected(false),
-		_Seed(1), _MarkColor(LyudDiary::Ink), _SelectedColor(LyudDiary::Highlight), _Inset(FMargin(0.f)) {}
+		_Seed(1), _MarkColor(LyudDiary::Ink), _SelectedColor(LyudDiary::Highlight), _Inset(FMargin(0.f)), _PadTarget(true) {}
 		SLATE_DEFAULT_SLOT(FArguments, Content)
 		SLATE_ARGUMENT(LyudDiary::EMark, HoverMark)
 		SLATE_ARGUMENT(LyudDiary::EMark, SelectedMark)
@@ -118,6 +137,8 @@ public:
 		SLATE_ARGUMENT(FLinearColor, SelectedColor)
 		/** The mark goes round the content less this. */
 		SLATE_ARGUMENT(FMargin, Inset)
+		/** False: the keyboard's and the gamepad's cursor passes it by (the index tabs, the dog-ears: the pages turn by keys). */
+		SLATE_ARGUMENT(bool, PadTarget)
 		SLATE_EVENT(FSimpleDelegate, OnClicked)
 	SLATE_END_ARGS()
 
@@ -128,11 +149,18 @@ public:
 	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FCursorReply OnCursorQuery(const FGeometry& MyGeometry, const FPointerEvent& CursorEvent) const override;
 
+	/** The keyboard's or the gamepad's cursor is on it: a warm ring round it (the game menu's focus ring) and its hover mark. */
+	void SetPadCursor(bool bOn);
+	bool IsSelected() const { return bSelected; }
+	/** What a click does (the cursor's Enter / A). */
+	void Press();
+
 private:
 	LyudDiary::EMark HoverMark = LyudDiary::EMark::Underline;
 	LyudDiary::EMark SelectedMark = LyudDiary::EMark::Highlight;
 	bool bSelected = false;
 	bool bPressed = false;
+	bool bPadCursor = false;
 	uint32 Seed = 1;
 	FLinearColor MarkColor, SelectedColor;
 	FMargin Inset;
@@ -254,6 +282,16 @@ public:
 	void ShowPlace(FName Place);
 	void CenterMapOnPlayer();
 
+	/** The keyboard's and the gamepad's cursor on the pages: shown by the first key that moves it, hidden when the mouse moves.
+	 *  PadMove goes to the nearest button that way (up and down also along a list that scrolls); false if there is none there
+	 *  (left and right then turn the page). PadUse presses the one under the cursor (or shows the cursor). */
+	bool PadShown() const { return bPadShown; }
+	bool PadMove(int32 DX, int32 DY);
+	void PadUse();
+	void PadHide();
+	/** The map on a gamepad: the stick moves it (Stick -1..1, up is north), the triggers zoom (Zoom -1..1). */
+	void PadMap(const FVector2D& Stick, float Zoom, float DeltaTime);
+
 	/** Draws a spread's two pages into a render target (the picture on the 3D book, the pages of a turn). */
 	void DrawSpread(int32 I, UTextureRenderTarget2D* Target);
 
@@ -273,6 +311,8 @@ private:
 	void PaginateFriends();
 	void PaginateDays();
 	void Refresh();
+	void PadSet(int32 I);
+	int32 PadDefault() const;
 	FVector2D LocalPos() const;
 	float LocalScale() const;
 
@@ -285,6 +325,9 @@ private:
 	TSharedPtr<SLyudDiarySpread> Live;
 	TSharedPtr<SLyudDiaryFlip> Flip;
 	TUniquePtr<FWidgetRenderer> Renderer;
+	FLyudDiaryPad Pad;
+	int32 PadIndex = INDEX_NONE;
+	bool bPadShown = false;
 
 	FVector2D RectPos = FVector2D::ZeroVector, RectSize = FVector2D::ZeroVector;
 	FVector2D ViewSize = FVector2D(1920, 1080);
