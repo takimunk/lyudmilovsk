@@ -169,10 +169,11 @@ def main(argv):
                        if not os.path.basename(f).startswith("_"))
     with open(KNOWN) as f:
         known = {k: v for k, v in json.load(f).items() if not k.startswith("_")}
-    fails, listed, seen = [], [], set()
+    fails, listed, seen, skipped = [], [], set(), set()
     for tid, B, skip in builds(types):
         if B is None:
             print("%-28s %s" % (tid, skip))
+            skipped.add(tid.split("/")[0])
             continue
         probs = check_building(B)
         for rule, pid, text in probs:
@@ -185,12 +186,14 @@ def main(argv):
         print("%-28s %d sitting points, %d problems" % (tid, len(sitting_points(B)), len(probs)))
     for s in listed:
         print("known  " + s)
-    stale = sorted(k for k in known if k.split(" ")[0].split("/")[0] in types and k not in seen)
+    stale = sorted(k for k in known if k.split(" ")[0].split("/")[0] in types
+                   and k.split(" ")[0].split("/")[0] not in skipped and k not in seen)
     for k in stale:
         print("gone   %s (fixed: take it off %s)" % (k, os.path.relpath(KNOWN, ROOT)))
     for s in fails:
         print("FAIL   " + s)
-    print("check_bench_seats: %d failures, %d known, %d gone from the known list" % (len(fails), len(listed), len(stale)))
+    print("check_bench_seats: %d failures, %d known, %d gone from the known list, %d types skipped (no bpy/mathutils: not checked)"
+          % (len(fails), len(listed), len(stale), len(skipped)))
     return 1 if fails else 0
 
 
