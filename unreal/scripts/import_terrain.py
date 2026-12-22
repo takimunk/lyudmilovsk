@@ -190,26 +190,108 @@ UVY = float2(P.x, -P.z) * s;
 return float2(P.x, P.y) * s;
 """
 
+# The bluff's face (docs/terrain.md "The coastal bluff"): a Baltic till cliff. Low down the grey-brown boulder clay with
+# cobbles and boulders set in it (granite, grey and pink), over it bedded sands and silts in wavy strata, ochre and pale,
+# a loamy brown under the brow; rain-wash streaks run down the face; the foot is damp and dark where the spray and the
+# storms reach it, a little green at the very bottom; where the rock layer lies gentle (scree, slump benches, the fans)
+# it is strewn with pebbles. W = the Rock layer's weight: everything is skipped where there is no rock (most of the map).
+# SeaZ = the datum, world cm (the zones are measured from it; they fade out over the land higher than the coast).
 TRIPLANAR_MIX_HLSL = """
+struct FCliffLib
+{
+    float H(float2 c) { return frac(sin(dot(c, float2(127.1, 311.7))) * 43758.5453); }
+    float N(float2 x)
+    {
+        float2 i = floor(x), f = frac(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return lerp(lerp(H(i), H(i + float2(1, 0)), f.x), lerp(H(i + float2(0, 1)), H(i + float2(1, 1)), f.x), f.y);
+    }
+    // stones in a plane: 0..1 coverage, the dome's slope in xy (plane units), its colour pick in z; q in metres
+    float3 Stones(float2 q, float cellM, float prob, out float pick)
+    {
+        float2 g = q / cellM;
+        float2 cid = floor(g);
+        float2 f = g - cid - 0.5;
+        float h = H(cid + 17.0);
+        float2 off = (float2(H(cid + 3.1), H(cid + 9.7)) - 0.5) * 0.45;
+        float r = lerp(0.18, 0.42, H(cid + 5.3));
+        float2 d = (f - off) / r;
+        float dd = dot(d, d);
+        pick = H(cid + 23.9);
+        float on = step(h, prob) * (1.0 - smoothstep(0.75, 1.0, dd));
+        return float3(on, d * on * 1.1);
+    }
+};
+FCliffLib CL;
 // the facing from the pixel's own slope (a landscape's vertex normal is not reliable in its pixel shader)
 float3 Nw = normalize(cross(ddx(P), ddy(P)));
+float foot = max(length(ddx(P)), length(ddy(P))) * 0.01;     // metres a pixel covers
 float3 w = pow(abs(Nw), 4.0);
 w /= (w.x + w.y + w.z);
-// the side views' tangent space is only roughly the landscape's: their bumps at half strength
-Nrm = normalize(NZ * w.z + float3(NX.xy * 0.5, 1) * w.x + float3(NY.xy * 0.5, 1) * w.y);
-float3 c = CX * w.x + CY * w.y + CZ * w.z;
-// strata on the side views: wavy bands of pale sand and dark silt through the clay, a metre or two apart
-float side = saturate(1.0 - w.z * 2.0);
-float wav = sin(P.x * 0.0007 + P.y * 0.0005) * 140.0 + sin(P.x * 0.0031 - P.y * 0.0023) * 35.0;
-float sand = smoothstep(0.55, 0.95, sin((P.z + wav) * 0.0042));
-float silt = smoothstep(0.75, 0.98, sin((P.z + wav * 0.7) * 0.0097 + 1.3));
-c = lerp(c, c * float3(1.35, 1.22, 0.92), sand * 0.7 * side);
-c = lerp(c, c * 0.55, silt * 0.6 * side);
+Nrm = NZ;
+float3 c = CZ;
+[branch] if (W > 0.005)
+{
+    // the side views' tangent space is only roughly the landscape's: their bumps at half strength
+    Nrm = normalize(NZ * w.z + float3(NX.xy * 0.5, 1) * w.x + float3(NY.xy * 0.5, 1) * w.y);
+    c = CX * w.x + CY * w.y + CZ * w.z;
+    float side = saturate(1.0 - w.z * 2.0);
+    // the coordinate across the face (horizontal, metres) for the side views
+    float u = (P.y * w.x + P.x * w.y) / max(w.x + w.y, 1e-3) * 0.01;
+    float zm = (P.z - SeaZ) * 0.01;                         // metres over the datum
+    float coast = 1.0 - smoothstep(48.0, 70.0, zm);          // the bluff's own height; inland faces keep the photo
+    // strata: wavy bands of pale sand and dark silt through the clay, a metre or two apart, thinning and thickening
+    float wav = sin(P.x * 0.0007 + P.y * 0.0005) * 140.0 + sin(P.x * 0.0031 - P.y * 0.0023) * 35.0;
+    float sandB = smoothstep(0.55, 0.95, sin((P.z + wav) * 0.0042 + CL.N(float2(u * 0.08, 0.0)) * 1.5));
+    float silt = smoothstep(0.75, 0.98, sin((P.z + wav * 0.7) * 0.0097 + 1.3));
+    float thin = smoothstep(0.8, 0.97, sin((P.z + wav * 1.3) * 0.023 + 0.4)) * CL.N(float2(u * 0.3, zm * 0.5));
+    // the zones: till under ~15 m over the sea, the bedded sands over it, a loamy brown at the top (wandering edges)
+    float edge = (CL.N(float2(u * 0.02, 1.3)) - 0.5) * 6.0 + wav * 0.01;
+    float till = (1.0 - smoothstep(13.0, 17.0, zm + edge)) * coast;
+    float loam = smoothstep(30.0, 36.0, zm + edge) * coast;
+    float sands = (1.0 - till - loam) * coast;
+    float lum = dot(c, float3(0.3, 0.59, 0.11));
+    float3 tillC = lerp(c, lum * float3(0.9, 0.86, 0.82), 0.65);   // grey-brown boulder clay
+    float3 sandC = c * float3(1.16, 1.03, 0.82);             // ochre
+    float3 loamC = c * float3(0.92, 0.8, 0.7);               // brown
+    float3 zc = tillC * till + sandC * sands + loamC * loam + c * (1.0 - coast);
+    c = lerp(c, zc, side * 0.85 + 0.15);
+    c = lerp(c, c * float3(1.35, 1.22, 0.92), sandB * 0.7 * side * (1.0 - till * 0.6));
+    c = lerp(c, c * 0.55, silt * 0.6 * side);
+    c = lerp(c, c * float3(1.25, 1.12, 0.95), thin * 0.5 * side * sands);
+    // rain-wash: streaks running down the face, sand washed over the till, darker runnels between
+    float st = CL.N(float2(u * 2.2, zm * 0.12)) * 0.6 + CL.N(float2(u * 7.0, zm * 0.3 + 4.0)) * 0.4;
+    c *= lerp(1.0, lerp(0.84, 1.1, st), side);
+    c = lerp(c, sandC * 0.95, smoothstep(0.62, 0.8, st) * till * side * 0.35);
+    // stones: cobbles and boulders set in the till (sparser up in the sands) on the faces, pebbles strewn on the
+    // gentle ground; near the eye only (they would shimmer)
+    float fade = 1.0 - smoothstep(0.012, 0.04, foot);
+    [branch] if (fade > 0.0)
+    {
+        float pick;
+        float3 sf = CL.Stones(float2(u, zm), 0.55, lerp(0.05, 0.3, till) * coast, pick) * side;
+        float pick2;
+        float3 sg = CL.Stones(P.xy * 0.01, 0.22, 0.45, pick2) * saturate(w.z * 2.0 - 0.6);
+        float3 stoneC = lerp(lerp(float3(0.42, 0.42, 0.43), float3(0.55, 0.42, 0.38), step(0.6, pick)),
+                             float3(0.22, 0.22, 0.23), step(0.85, pick));
+        float3 pebC = lerp(lerp(float3(0.5, 0.48, 0.45), float3(0.34, 0.33, 0.33), pick2), float3(0.6, 0.5, 0.44),
+                           step(0.8, pick2));
+        c = lerp(c, stoneC, sf.x * fade);
+        c = lerp(c, pebC, sg.x * fade);
+        // stones bulge out of the face: their dome tilts the normal
+        Nrm = normalize(Nrm + float3(sf.yz + sg.yz, 0.0) * fade * 0.8);
+        c *= 1.0 - (sf.x + sg.x) * 0.15 * (1.0 - smoothstep(0.0, 0.6, length(sf.yz + sg.yz))) * fade;
+    }
+    // the damp foot: darker where the storms and the spray reach, a film of green algae at the very bottom
+    float damp = (1.0 - smoothstep(1.5, 4.5, zm + (st - 0.5) * 1.5)) * coast;
+    c *= lerp(1.0, 0.68, damp);
+    c = lerp(c, c * float3(0.8, 0.95, 0.75), (1.0 - smoothstep(0.2, 1.0, zm + (st - 0.5))) * coast * 0.35);
+}
 return c;
 """
 
 
-def _triplanar(m, d, nm, tile, x, y, shared):
+def _triplanar(m, d, nm, tile, x, y, shared, weight):
     """Colour and normal of a photo projected along world X, Y and Z, mixed by the surface's facing."""
     pos = _node(m, unreal.MaterialExpressionWorldPosition, x - 700, y)
     uv = _node(m, unreal.MaterialExpressionCustom, x - 450, y, code=TRIPLANAR_UV_HLSL,
@@ -222,7 +304,7 @@ def _triplanar(m, d, nm, tile, x, y, shared):
     _link(tile_c, "", uv, "Tile")
     mix = _node(m, unreal.MaterialExpressionCustom, x + 300, y, code=TRIPLANAR_MIX_HLSL,
                 output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, description="TriplanarMix",
-                inputs=[_custom_input(n) for n in ("CX", "CY", "CZ", "NX", "NY", "NZ", "P")],
+                inputs=[_custom_input(n) for n in ("CX", "CY", "CZ", "NX", "NY", "NZ", "P", "W", "SeaZ")],
                 additional_outputs=[_custom_output("Nrm", unreal.CustomMaterialOutputType.CMOT_FLOAT3)])
     for k, out in enumerate(("UVX", "UVY", "")):
         axis = "XYZ"[k]
@@ -234,6 +316,8 @@ def _triplanar(m, d, nm, tile, x, y, shared):
         _link(c, "RGB", mix, "C" + axis)
         _link(t, "RGB", mix, "N" + axis)
     _link(pos, "", mix, "P")
+    _link(weight, "", mix, "W")
+    _link(_node(m, unreal.MaterialExpressionConstant, x - 700, y + 400, r=T.W.SEA_Z * 100.0), "", mix, "SeaZ")
     return mix                                        # outputs: "" colour, "Nrm" normal
 
 
@@ -490,9 +574,40 @@ def _wet_node(m, blend):
     return wet
 
 
+def patch_triplanar():
+    """Brings M_Ground's TriplanarMix (the bluff's face) up to this script in place: its code, the Rock weight and the
+    datum as inputs. patch_wet() runs it first."""
+    m = unreal.load_asset(DEST + "/M_Ground")
+    exprs = [e for e in unreal.ObjectIterator(unreal.MaterialExpression) if e.get_outer() == m]
+    mix = [e for e in exprs if isinstance(e, unreal.MaterialExpressionCustom)
+           and e.get_editor_property("description") == "TriplanarMix"]
+    rock = [e for e in exprs if isinstance(e, unreal.MaterialExpressionLandscapeLayerSample)
+            and str(e.get_editor_property("parameter_name")) == "Rock"]
+    if not mix or not rock:
+        raise RuntimeError("M_Ground has no TriplanarMix or Rock layer: rebuild the ground")
+    mix = mix[0]
+    mix.set_editor_property("code", TRIPLANAR_MIX_HLSL)
+    # append the missing inputs to the node's own list (its structs keep their links; a fresh list would drop them)
+    ins = list(mix.get_editor_property("inputs"))
+    have = set(str(c.get_editor_property("input_name")) for c in ins)
+    ins += [_custom_input(n) for n in ("W", "SeaZ") if n not in have]
+    mix.set_editor_property("inputs", ins)
+    _link(rock[0], "", mix, "W")
+    x = mix.get_editor_property("material_expression_editor_x")
+    y = mix.get_editor_property("material_expression_editor_y")
+    for e in exprs:                                   # an earlier patch's datum constant
+        if isinstance(e, unreal.MaterialExpressionConstant) and \
+                e.get_editor_property("material_expression_editor_x") == x - 1000 and \
+                e.get_editor_property("material_expression_editor_y") == y + 400:
+            mel.delete_material_expression(m, e)
+    _link(_node(m, unreal.MaterialExpressionConstant, x - 1000, y + 400, r=T.W.SEA_Z * 100.0), "", mix, "SeaZ")
+    _log("M_Ground bluff face patched")
+
+
 def patch_wet():
     """Rebuilds only M_Ground's wet sand and pools in place (the landscape keeps its material), for tuning WET_HLSL
     without rebuilding the ground: TERRAIN_WET_ONLY=1."""
+    patch_triplanar()
     m = unreal.load_asset(DEST + "/M_Ground")
     blend = None
     for e in [e for e in unreal.ObjectIterator(unreal.MaterialExpression) if e.get_outer() == m]:
@@ -590,7 +705,7 @@ def make_material(layers, textures):
             _link(t, "RGB", blend, "N%d" % i)
             continue
         if name in TRIPLANAR:
-            mix = _triplanar(m, d, nm, TRIPLANAR[name], -1800, y, shared)
+            mix = _triplanar(m, d, nm, TRIPLANAR[name], -1800, y, shared, w)
             _link(w, "", blend, "W%d" % i)
             _link(mix, "", blend, "A%d" % i)
             _link(mix, "", blend, "F%d" % i)
