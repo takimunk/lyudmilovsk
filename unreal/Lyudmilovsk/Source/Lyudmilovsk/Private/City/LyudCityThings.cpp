@@ -97,6 +97,8 @@ namespace LyudCityThingsImpl
 	/** The plot round the hero: the nearest thing within this (cm) on his floor. */
 	constexpr double PlotRadius = 400.0;
 	constexpr double PlotFloor = 250.0;
+	/** Off the last plot (no plot round him) this far (cm) from where he came into it: the windows he opened there are shut. */
+	constexpr double WindowsLeftBehind = 6000.0;
 	/** How far from a seat a screen is watched, and how far a seat must be for "sit down first" (cm). */
 	constexpr double ScreenRadius = 2500.0;
 	/** Time passing in steps: how long it takes (real s), the most a frame passes (game s: the people's life steps 1 s at
@@ -691,7 +693,16 @@ void ULyudCityThings::TrackPlot(const AHeroCharacter* Hero)
 	const int32 Near = Model->NearestThing(LyudCityThingsImpl::Vec(Hero->GetActorLocation()), LyudCityThingsImpl::PlotRadius, LyudCityThingsImpl::PlotFloor);
 	if (Near < 0)
 	{
-		return;     // between buildings: the last plot stays (walking out and back in is not a new visit)
+		// between buildings: the last plot stays (walking out and back in is not a new visit); but gone off well away from it,
+		// the windows he opened there are shut behind him (their open air came with him into the diner, the club, a station
+		// hall, any room that is no plot of ours, until he next walked into a plot)
+		if (Model->OpenAir() > 0.f && PlotThing >= 0 && PlotThing < NumThings()
+			&& FVector::Dist2D(Hero->GetActorLocation(), ThingLocation(PlotThing)) > LyudCityThingsImpl::WindowsLeftBehind)
+		{
+			Model->ShutWindows();
+			ApplyOpenAir();
+		}
+		return;
 	}
 	if (PlotThing >= 0 && PlotThing < NumThings() && Model->Things[PlotThing].Plot == Model->Things[Near].Plot)
 	{
@@ -2067,6 +2078,10 @@ void ULyudCityThings::Tick(float DeltaTime)
 				TActorIterator<ANpcTalkDirector> It(World);
 				TalkDirector = It ? *It : nullptr;
 			}
+		}
+		else if (Hero && Model->OpenAir() > 0.f)
+		{
+			TrackPlot(Hero);     // out of town: no plot round him, so the windows he left open are shut (TrackPlot)
 		}
 		TickTone(Hero, LyudCityThingsImpl::PickEvery);
 	}
