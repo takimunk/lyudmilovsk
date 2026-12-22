@@ -449,6 +449,9 @@ private:
 	void TickShow(AHeroCharacter* Hero, APlayerController* PC, bool bTalk);
 	/** The staff of a counter say hello once a visit (town talk, "counter_hello"). */
 	void Greet(int32 Thing);
+	/** The hero's right hand goes out to the thing he used and back (UHeroReachComponent::TouchToward): a switch pressed with
+	 *  the fingers, a latch, a tap, a door or a drawer taken; only when it is within an arm of him and the hand is free. */
+	void TouchThing(int32 Thing);
 	void DrawLabels() const;
 	FVector ThingLocation(int32 Thing) const;
 	/** "+N roubles" for a small job's pay (city.job.paid). */

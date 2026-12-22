@@ -32,6 +32,7 @@
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "World/LyudLadder.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
@@ -1304,6 +1305,39 @@ void ULyudCityThings::Greet(int32 Thing)
 	}
 }
 
+void ULyudCityThings::TouchThing(int32 Thing)
+{
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (!Model || !Hero || Hero->IsSeated() || Thing < 0 || Thing >= NumThings())
+	{
+		return;
+	}
+	const LyudCity::FThing& T = Model->Things[(size_t)Thing];
+	if (LyudCity::FModel::IsSeatThing(T))
+	{
+		return;     // a seat is sat on, not touched
+	}
+	// how the fingers close by what it is: a switch is pressed with them nearly straight, a latch, a tap or a handle is taken
+	const std::string What = T.Prop("what");
+	float TouchCurl = 0.45f;
+	if (What == "switch")
+	{
+		TouchCurl = 0.12f;
+	}
+	else if (What == "window" || What == "vent" || What == "balcony_door" || What == "tap" || What == "kettle")
+	{
+		TouchCurl = 0.62f;
+	}
+	else if (What == "photo" || What == "note")
+	{
+		TouchCurl = 0.7f;
+	}
+	if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
+	{
+		Reach->TouchToward(ThingLocation(Thing), TouchCurl, 0.55f, this);
+	}
+}
+
 void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 {
 	UWorld* World = GetWorld();
@@ -1327,6 +1361,10 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	if (!bShutWords && Model->IsWindowOpen(Thing))
 	{
 		ToggleWindow(Thing);
+		if (!bFromConsole)
+		{
+			TouchThing(Thing);
+		}
 		return;
 	}
 	// a procedure (docs/sanatorium_procedures.md): its scene first; the act runs when it is over (FinishProcedure runs it again
@@ -1482,6 +1520,11 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	if (!bFromConsole)
 	{
 		Greet(Thing);
+		// the hand goes to what he uses (not a counter he only talks across, a game, a show or a seat: they have their own)
+		if (!bFromSeat && TalkOffer.empty() && O.Game < 0 && O.Shop.empty() && O.Screen.empty() && O.Pose != "sit" && O.Pose != "lie")
+		{
+			TouchThing(Thing);
+		}
 	}
 	if (!O.bClosed && LyudCity::FModel::SwitchRadiusCm(T) > 0.0)
 	{
