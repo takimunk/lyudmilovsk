@@ -10,7 +10,7 @@
     -42.767
    ],
    "yaw": 175.5,
-   "seats": 103,
+   "seats": 105,
    "name_ru": "ДЮСШ парусного спорта «Луч»",
    "name_en": "The sailing school «Luch»",
    "slots": [
@@ -2158,6 +2158,28 @@
      "yaw": 355.5,
      "height": 0.0,
      "capacity": 4
+    },
+    {
+     "kind": "sail_trestle",
+     "pos": [
+      158.756,
+      898.416,
+      -42.839
+     ],
+     "yaw": 355.5,
+     "height": 0.0,
+     "capacity": 2
+    },
+    {
+     "kind": "sail_trestle",
+     "pos": [
+      158.936,
+      900.709,
+      -42.839
+     ],
+     "yaw": 355.5,
+     "height": 0.0,
+     "capacity": 2
     },
     {
      "kind": "sail_trestle",
