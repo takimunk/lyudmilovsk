@@ -477,7 +477,7 @@ def _lobby(B, j, xa, xb):
     with B.dress(pre + "rain", weather=("rain", "wet")):
         dk.boots(B, ie - 0.25, 1.15, z, 270.0, kind="rubber", seed=j + 3)
         if door:
-            dk.floor_wet(B, door[0]["pos"][0], 1.0, z, 0.0, w=1.0, d=1.2, seed=j)
+            dk.floor_wet(B, door[0]["pos"][0], 1.0, z + 0.006, 0.0, w=1.0, d=1.2, seed=j)    # over the lobby's red runner
 
 
 def _prop_at(B, fn, x, y, z, yaw, **kw):
