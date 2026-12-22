@@ -2621,5 +2621,11 @@
   "school_nature": {
    "pay": 20
   }
+ },
+ "dev_points": {
+  "sch_nature": {
+   "thing": "P-SCHOOL/class_aquarium",
+   "name": "city.sch.dev.nature"
+  }
  }
 }

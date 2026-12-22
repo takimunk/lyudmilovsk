@@ -2103,5 +2103,10 @@
   "ru": "Покормил рыбок, полил цветы, навестил хомяка. Учительница биологии приколола мне значок «Юный натуралист» и дала двадцать рублей «на корм, если что».",
   "en": "Fed the fish, watered the flowers, visited the hamster. The biology teacher pinned a \"Young Naturalist\" badge on me and gave me twenty roubles \"for fish food, just in case\".",
   "ja": "魚にえさ、花に水、ハムスターにもあいさつ。生物の先生が「少年ナチュラリスト」のバッジをつけてくれて、「えさ代にでも」と20ルーブルくれた。"
+ },
+ "city.sch.dev.nature": {
+  "ru": "Школа: живой уголок и учительская лампа",
+  "en": "School: the nature corner and the teacher's lamp",
+  "ja": "学校：生き物コーナーと先生のスタンド"
  }
 }

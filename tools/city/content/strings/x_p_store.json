@@ -1694,5 +1694,10 @@
   "ru": "Перепробовал в отделе спорттоваров всё, что можно потрогать. Продавец снял со стены вымпел «Лучшему покупателю» и вернул тридцать рублей «за испытания».",
   "en": "Tried everything in the sports department that can be touched. The seller took the \"Best customer\" pennant off the wall and gave me thirty roubles back \"for the testing\".",
   "ja": "スポーツ用品売り場でさわれるものは全部ためした。店員さんが壁から「最優秀のお客さま」のペナントを外してくれて、「テスト代」と30ルーブルくれた。"
+ },
+ "city.ps.dev.sports": {
+  "ru": "Универмаг: спорттовары (стол, велосипед, палатка)",
+  "en": "Department store: sports (the table, the bicycle, the tent)",
+  "ja": "百貨店：スポーツ用品（卓球台・自転車・テント）"
  }
 }

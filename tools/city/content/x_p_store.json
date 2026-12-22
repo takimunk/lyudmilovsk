@@ -1815,5 +1815,11 @@
   "store_sports": {
    "pay": 30
   }
+ },
+ "dev_points": {
+  "ps_sports": {
+   "thing": "P-STORE/f1_pingpong",
+   "name": "city.ps.dev.sports"
+  }
  }
 }
