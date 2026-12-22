@@ -82,6 +82,15 @@ private:
 	int32 PromptBox = -1;
 	/** The language the ticket box's prompt was written in: said again when it changes. */
 	FString PromptBoxLanguage;
+	/** A ticket being bought (TickBuy): the box, seconds since E, its beats done (the coins, the print), the ticket coming out
+	 *  of the mouth until the hand takes it. Only the look: the fare and the ticket changed hands at E. */
+	void TickBuy(class AHeroCharacter* Hero, float DeltaTime);
+	void EndBuy();
+	int32 BuyBox = -1;
+	float BuyClock = 0.f;
+	bool bBuyCoins = false;
+	bool bBuyTaken = false;
+	UPROPERTY(Transient) TObjectPtr<AActor> BuyTicket;
 
 	// the hero's ride: which train, its last state
 	int32 RideTrain = -1;
