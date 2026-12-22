@@ -889,6 +889,7 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 			const LyudYard::FGame& G = Model->Games[(size_t)Near];
 			HeroGameUid = G.Uid;
 			bHeroFoundThisRound = false;
+			bHeroCalledBack = false;
 			const int32 Who = G.Seeker >= 0 ? G.Seeker : G.Leader;
 			const LyudYard::FKid* H = G.Find(LyudYard::HeroId);
 			if (GS)
@@ -904,7 +905,23 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 	const LyudYard::FGame& G = Model->Games[(size_t)Gi];
 	HeroGameUid = G.Uid;
 	const LyudYard::FArea& A = Model->Areas[(size_t)G.Area];
-	if ((Model->HeroPos - A.C).Len() > A.Catch + 12.f)
+	const float FromMiddle = (Model->HeroPos - A.C).Len();
+	// walking off mid-game: past the yard's edge the one who seeks (else the one who started it) calls after him, once, while
+	// he can still turn back (12 m on he is out of it); back inside, a later walk-off is called after again
+	if (FromMiddle > A.Catch && !bHeroCalledBack)
+	{
+		bHeroCalledBack = true;
+		const int32 Caller = G.Seeker >= 0 ? G.Seeker : G.Leader;
+		if (Caller >= 0)
+		{
+			SayLine(Caller, TEXT("line.yard.hero_left"));
+		}
+	}
+	else if (FromMiddle < A.Catch - 4.f)
+	{
+		bHeroCalledBack = false;
+	}
+	if (FromMiddle > A.Catch + 12.f)
 	{
 		Model->HeroLeave();
 		HeroGameUid = -1;

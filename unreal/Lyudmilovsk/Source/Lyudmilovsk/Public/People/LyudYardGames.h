@@ -110,6 +110,8 @@ private:
 	int32 HeroGameUid = -1;
 	float HeroCountShown = -1.f;
 	bool bHeroWasCounting = false;
+	/** Called after as he walked past the yard's edge mid-game (once until he is back inside). */
+	bool bHeroCalledBack = false;
 	FText LastPrompt;
 	/** PromptByKey's last key (a literal's address: compared, never read) and number. */
 	const TCHAR* PromptKey = nullptr;

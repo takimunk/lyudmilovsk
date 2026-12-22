@@ -196,6 +196,11 @@
   "en": "Come on, play with us! Quick, hide!",
   "ja": "いっしょにやろう！早く隠れて！"
  },
+ "line.yard.hero_left": {
+  "ru": "Эй, ты куда? Мы же ещё не доиграли!",
+  "en": "Hey, where are you going? We haven't finished!",
+  "ja": "ねえ、どこ行くの？まだ終わってないよ！"
+ },
  "dev.group.yard": {
   "ru": "Дворовые игры",
   "en": "Yard games",

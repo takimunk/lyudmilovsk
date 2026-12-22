@@ -32,6 +32,8 @@
  "line.yard.goal.m": "Goal!",
  "line.yard.hero_join.f": "Come on, play with us! Quick, hide!",
  "line.yard.hero_join.m": "Come on, play with us! Quick, hide!",
+ "line.yard.hero_left.f": "Hey, where are you going? We haven't finished!",
+ "line.yard.hero_left.m": "Hey, where are you going? We haven't finished!",
  "line.yard.miss.hopscotch.f": "Oops, on the line!",
  "line.yard.miss.hopscotch.m": "Oops, on the line!",
  "line.yard.miss.rope.f": "Tripped! My turn to turn.",
