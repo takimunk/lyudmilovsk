@@ -24,8 +24,8 @@ namespace LyudKitchen { struct FPot; }
  *
  * The rules are LyudKitchen (Private/Kitchen/KitchenModel, plain C++, tools/kitchensim). Stamps "cook/<piece>", quest events
  * "cook dish" and "cook <recipe>", diary notes. A thing with what=hot_plate opens the same page with E (act "hot_plate",
- * "open": "cook"), as a one-ring plate (no jam). Nothing is placed in the level and nothing is drawn: the stoves are the
- * town's own things. The pot is not saved: a game loaded mid-cooking gives back what went into it (PotBack*).
+ * "open": "cook"), as a one-ring plate (no jam). Nothing is placed in the level: the stoves are the town's own things;
+ * while a dish cooks its vessel (the restaurant's pan or pot, the diner's bowl) stands on the stove's top. The pot is not saved: a game loaded mid-cooking gives back what went into it (PotBack*).
  *
  * Console: lyud.Kitchen.Info, lyud.Kitchen.Open, lyud.Kitchen.Cook <recipe>, lyud.Kitchen.Finish, lyud.Kitchen.Kit.
  */
