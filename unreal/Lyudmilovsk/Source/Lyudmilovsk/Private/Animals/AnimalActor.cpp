@@ -894,7 +894,9 @@ void AAnimalActor::UpdateClip(float BlendTime)
 		}
 		PendingClip = NAME_None;          // something else is wanted meanwhile: it fades in over the transition
 	}
-	else if (Want != PlayingClip && BlendTime > 0.f && LyudMotion::Smooth())
+	// (not unseen: a body just made, sitting or asleep from the start, played SitDown/LieDown, and Tick's hand-over then
+	// faded the loop in from the transition's standing first frame as it came into view)
+	else if (Want != PlayingClip && BlendTime > 0.f && LyudMotion::Smooth() && Body->WasRecentlyRendered(0.25f))
 	{
 		const FName T = TransitionFor(PlayingClip, Want);
 		if (UAnimSequence* TSeq = T.IsNone() ? nullptr : Clip(T))
