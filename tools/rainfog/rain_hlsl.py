@@ -117,7 +117,7 @@ FRings Rings;
 WET_LIB = r"""
 struct FWet
 {
-    float4 Layer(float nz, float th, float flat, float wet, float puddles, float sea, out float rough, out float up)
+    float4 Layer(float nz, float th, float flat, float wet, float puddles, float sea, float sheen, out float rough, out float up)
     {
         float on = step(0.01, puddles) * flat * step(sea, 1.5);
         // the water inside, the soaked dark rim just outside its edge
@@ -125,6 +125,13 @@ struct FWet
         float rim = smoothstep(th - 0.07, th + 0.015, nz) * on;
         float ow = wet * lerp(0.5, 0.72, flat);
         float3 cw = lerp(0.085, 0.06, flat) * float3(1.04, 1.0, 0.93);
+        // lyud.Rain.Sheen < 1 (a uniform: Wet.w): the soaked ground as main laid it, black at a low opacity, so its
+        // roughness stays over Lumen's 0.4 tracing limit (only the puddles and their rims are traced); 1 is the sheen
+        if (sheen < 1.0)
+        {
+            ow = lerp(wet * lerp(0.32, 0.55, flat), ow, sheen);
+            cw = cw * sheen;
+        }
         float orim = lerp(ow, 0.88, rim);
         float3 crim = lerp(cw, float3(0.035, 0.033, 0.03), rim);
         float op = lerp(orim, 0.95, body);
@@ -169,7 +176,7 @@ float k11 = frac(sin(dot(g2i + float2(1, 1), float2(269.5, 183.3))) * 43758.5453
 nz = nz * 0.7 + 0.3 * lerp(lerp(k00, k10, g2f.x), lerp(k01, k11, g2f.x), g2f.y);
 float th = 1.0 - 0.3 * Wet.y;
 float rough, up;
-float4 L = WetLayer.Layer(nz, th, flat, Wet.x, Wet.y, roof.g, rough, up);
+float4 L = WetLayer.Layer(nz, th, flat, Wet.x, Wet.y, roof.g, Wet.w, rough, up);
 float2 tilt = Rings.Tilt(P.xy / 22.0, T, Wet.z) * 0.5 * Wet.z * up;
 float3 nn = normalize(lerp(n, float3(0.0, 0.0, 1.0), up) + float3(tilt, 0.0));
 Rough = rough;

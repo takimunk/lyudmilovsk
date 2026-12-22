@@ -107,7 +107,7 @@ def wet():
     pos = g.node(X.MaterialExpressionWorldPosition)
     view = g.node(X.MaterialExpressionCameraVectorWS)
     t = g.node(X.MaterialExpressionTime)
-    wetp = g.vparam("Wet", (0.0, 0.0, 0.0, 0.0))
+    wetp = g.vparam("Wet", (0.0, 0.0, 0.0, 1.0))      # w: lyud.Rain.Sheen (LyudRainFog.cpp sets it)
     rp = g.vparam("RoofP", (0.0, 0.0, 150.0, 64.0))
     roof = g.tparam("Roof")
     c = g.custom(R.WET_HLSL, [("P", pos), ("V", view), ("T", t), ("Wet", wetp), ("RoofP", rp), ("Roof", roof)],

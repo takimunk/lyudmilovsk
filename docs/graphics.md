@@ -340,6 +340,7 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | GlobalIllumination | `r.SkyLight.RealTimeReflectionCapture` | 1 | 1 | 1 | 1 | 1 |
 | Reflection | `r.SSR.Quality` | 1 | - | - | 2 | - |
 | Reflection | `r.SSR.HalfResSceneColor` | - | - | - | 1 | - |
+| Reflection | `lyud.Rain.Sheen` | 1 | 1 | 0 | 1 | 1 |
 | Texture | `r.Streaming.MipBias` | 1 | - | - | - | - |
 | Texture | `r.Streaming.PoolSize` | 300 | 500 | 600 | 700 | 1200 |
 | Texture | `r.Streaming.MaxEffectiveScreenSize` | 720 | 1080 | 0 | 0 | 0 |
