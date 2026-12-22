@@ -28,6 +28,7 @@ import furn_int3 as fu
 import interior_kit as kit
 import _homekit as hk
 import _homes2kit as h2
+import _homes6kit as h6
 import geom
 from citykit import box, prism, DOOR_W, DOOR_H
 from geom import Facade, extrude_profile
@@ -316,6 +317,7 @@ def build(B):
     _depth_pass(B)
     _third_pass(B)
     _homes_pass(B)
+    _r6_holm(B)
     _dress(B)
     B.footprint = [(-19.1, 1.9), (XE + 0.3, 1.9), (XE + 0.3, 16.7), (-19.1, 16.7)]
     B.height = roof_top(15.1) + 0.0
@@ -508,16 +510,16 @@ def _furnish_flat(B):
     B.lamp((-8.8, 6.0, 2.85), lumens=380, colour="#FFE0B0", kind="lobby", radius=4.5)
     B.lamp((-9.4, 10.8, 2.85), lumens=480, colour="#FFE0B0", kind="lobby", radius=5.5)
     # living room
-    sf = kit.sofa(B, -13.2, 5.6, 0.0, 90.0, seats=3, mat="CT_PlasterGreen")
+    sf = kit.sofa(B, -13.2, 5.6, 0.0, 90.0, seats=3, mat="CT_Leather")              # r6: his old leather, not mint
     B.thing("flat_sofa", "seat", (-13.15, 5.6, 0.45), 90.0, height=0.45)
     kit.picture(B, -13.7, 5.6, 0.0, 90.0, name="painting_sea_storm", w=1.1, zc=1.75)
     B.thing("flat_painting", "board", (-13.65, 5.6, 1.75), 90.0, topic="painting")
-    kit.rug(B, -12.0, 5.6, 0.0, 90.0, w=2.2, d=3.0, name="rug_6")
+    kit.rug(B, -12.0, 5.6, 0.0, 90.0, w=2.2, d=3.0, name="rug_4")                    # r6: a rug from a far port
     ct = kit.coffee_table(B, -12.1, 5.6, 0.0, 90.0)
     kit.chess_set(B, -12.1, 5.6, ct["top"], 0.0, board=0.4, seed=2)
     kit.cup(B, -12.1, 5.2, ct["top"], 0.0)
     B.thing("flat_chess", "play", (-12.1, 5.6, ct["top"]), 90.0, what="chess")
-    kit.armchair(B, -10.9, 5.6, 0.0, 270.0, mat="CT_PlasterYellow")
+    kit.armchair(B, -10.9, 5.6, 0.0, 270.0, mat="CT_ShipNavy")
     B.thing("flat_armchair", "seat", (-10.9, 5.6, 0.45), 270.0, height=0.45)
     kit.floor_lamp(B, -10.9, 6.9, 0.0, 0.0)
     bs = kit.bookshelf(B, -9.95, 4.45, 0.0, 270.0, w=1.2, h=2.0, topic="sea", seed=11)
@@ -926,13 +928,13 @@ def _homes_pass(B):
     bookcase, a throw and slippers by the bed, the family on the bedroom wall, a pan on the hob and a towel on the oven,
     geraniums on the kitchen sill; in the lobby the concierge's key board, her thermos and the mat at the yard door."""
     # ---- Holm's living room
-    kit.curtains(B, -11.95, YL + 0.3, 0.0, 180.0, w=3.6, h=2.85, mat="CT_PlasterYellow", open_=0.62)
+    kit.curtains(B, -11.95, YL + 0.3, 0.0, 180.0, w=3.6, h=2.85, mat="CT_ShipNavy", open_=0.62)
     h2.ship_model(B, -10.11, 4.45, 2.0, 270.0)
-    h2.cushion_pair(B, -13.42, 5.6, 0.45, 90.0, gap=1.3, mats=("CT_PlasterRed", "CT_PlasterYellow"))
+    h2.cushion_pair(B, -13.42, 5.6, 0.45, 90.0, gap=1.3, mats=("CT_ShipNavy", "CT_PlasterRed"))
     h2.cardigan(B, -10.55, 5.6, 0.8, 270.0, mat="CT_ShipNavy", w=0.42)
     # ---- the bedroom nook
     kit.curtains(B, -8.85, YL + 0.3, 0.0, 180.0, w=1.9, h=2.65, mat="CT_PlasterBlue", open_=0.5)
-    h2.throw(B, -8.3, 5.5, 0.53, 180.0, w=1.04, d=0.45, mat="CT_ShipNavy", stripe="CT_PlasterRed")
+    h2.throw(B, -8.3, 5.5, 0.56, 180.0, w=1.12, d=0.45, mat="CT_ShipNavy", stripe="CT_PlasterRed")
     h2.slippers(B, -9.0, 5.25, 0.0, 280.0, mat="CT_Leather")
     h2.photo_wall(B, -9.85, 5.25, 0.0, 90.0, zc=1.65, n=5, w=0.8, seed=17)
     # ---- the hall: a mat inside the door, slippers waiting by the shoe rack, the key board
@@ -951,6 +953,55 @@ def _homes_pass(B):
     h2.thermos(B, 3.75, 12.15, 0.75, 0.0, mat="CT_PlasterGreen")
     h2.stacked_paper(B, 4.15, 11.3, 0.75, 270.0, n=4, seed=5)
     h2.pot_plant(B, 3.8, 11.35, 0.75, 0.0, pot="CT_PlasterYellow", kind="flower", seed=3)
+
+
+# ====================================================================== round 6 (2026-12-22): a navigator's wardroom
+def _r6_holm(B):
+    """Viktor Sergeevich Holm, a retired ship's navigator who lives by the watch and the chart: his flat 0-01 dressed like
+    a wardroom. Varnished panelling to the rail and ship's cream above in the living room, a beamed cream ceiling, deck
+    planks with dark seams; a white-tiled galley with a black-and-white chequered floor and a runner worn by the door;
+    the bed nook in navy ticking over a navy dado, a green tartan bedspread; navy curtains and armchair, an old leather
+    sofa; the lamps warmer and lower in the rooms, whiter over the galley table. Looks only: no thing, spot or lamp added
+    or moved (lumens / colour / radius retuned)."""
+    m, F = B.detail, h6.Fr()
+    W0, E0, S0, N0, XP, YP = -13.7, -7.7, YL + 0.3, YB - 0.3, -9.95, 8.05      # walls; the nook's partition faces
+    zc = ZF[1] - SL
+    liv = dict(lower=h6.WOOD, upper="CT_ShipCream", dado=1.1, rail="CT_Brass", prail=2.45, frieze="CT_ShipCream",
+               skirt=h6.WOOD, frames=h6.WOOD)
+    gal = dict(lower="CT_TileWhite", upper="CT_ShipCream", dado=1.45, rail="CT_ShipNavy", skirt="CT_ShipNavy", frames=h6.WOOD)
+    nook = dict(lower="CT_ShipNavy", upper="fabric_1", dado=0.95, rail=h6.WOOD, prail=2.45, frieze="CT_ShipCream",
+                skirt=h6.WOOD, frames=h6.WOOD, tile=0.55)
+    # living room (y < 8.6): west wall, the loggia wall with its big window, the partition's west face
+    h6.wall_finish(m, F, (W0, 8.6), (W0, S0), 0.0, zc, **liv)
+    h6.wall_finish(m, F, (W0, S0), (XP, S0), 0.0, zc, holes=[(0.05, 3.45, 0.15, 2.75)], **liv)
+    h6.wall_finish(m, F, (XP, S0), (XP, YP), 0.0, zc, **liv)
+    # the galley and hall (y > 8.6): west wall to the door, the back wall with the window and the door, the east wall
+    h6.wall_finish(m, F, (W0, N0), (W0, 8.6), 0.0, zc, **gal)
+    h6.wall_finish(m, F, (E0, N0), (W0, N0), 0.0, zc, holes=[(2.1, 3.7, 1.0, 2.0), (4.6, 5.7, 0.0, 2.2)], **gal)
+    h6.wall_finish(m, F, (E0, YP), (E0, N0), 0.0, zc, **gal)
+    h6.wall_finish(m, F, (XP, YP), (-8.7, YP), 0.0, zc, **gal)
+    # the bed nook: its partition, the window wall, the east wall, the short north wall west of the doorway
+    h6.wall_finish(m, F, (-9.85, 7.95), (-9.85, S0), 0.0, zc, **nook)
+    h6.wall_finish(m, F, (-9.85, S0), (E0, S0), 0.0, zc, holes=[(0.1, 1.9, 0.9, 2.5)], **nook)
+    h6.wall_finish(m, F, (E0, S0), (E0, YP), 0.0, zc, **nook)
+    h6.wall_finish(m, F, (-8.7, 7.95), (-9.85, 7.95), 0.0, zc, **nook)
+    # floors: deck planks with dark seams in the rooms, the chequered galley, a hall runner from the door
+    h6.boards(m, F, (W0, S0, XP, 8.6), 0.003, w=0.13, mats=(h6.WOODL, h6.WOODL, h6.WOOD), gap=0.012, along="v", seed=52)
+    h6.boards(m, F, (-9.85, S0, E0, 7.95), 0.003, w=0.13, mats=(h6.WOODL, h6.WOODL, h6.WOOD), gap=0.012, along="v", seed=53)
+    h6.boards(m, F, (-9.85, 7.95, E0, 8.6), 0.003, w=0.13, mats=(h6.WOODL, h6.WOODL, h6.WOOD), gap=0.012, along="v", seed=54)
+    h6.floor_tiles(m, F, (W0, 8.6, E0, N0), 0.003, cell="tile_2", tile=1.2)
+    h6.runner(B, -12.75, 11.2, 0.0, 0.0, w=0.75, d=2.6, cell="rug_3", border="CT_ShipNavy")
+    # the ceiling: ship's cream with varnished beams across the living room
+    h6.ceiling_finish(m, F, (W0, S0, XP, 8.6), zc, mat="CT_ShipCream", cove=0.1, cove_mat=h6.WOOD)
+    for k in range(5):
+        y = S0 + 0.55 + k * 1.0
+        box(m, h6.WOOD, W0 + 0.01, XP - 0.01, y, y + 0.1, zc - 0.14, zc - 0.006, faces="xXyYz")
+    # the bed: a green tartan spread over the house's blanket
+    h6.quilt(B, -8.3, 4.85, 0.0, 180.0, cell="fabric_2", side="CT_ShipNavy", fold="CT_ShipCream")
+    # light: warmer and lower in the rooms, whiter over the galley table
+    h6.relamp(B, (-11.8, 6.4, 2.85), lumens=400, colour="#FFC98C", radius=5.0)
+    h6.relamp(B, (-8.8, 6.0, 2.85), lumens=260, colour="#FFBE80", radius=4.0)
+    h6.relamp(B, (-9.4, 10.8, 2.85), lumens=520, colour="#FFF0DA", radius=5.5)
 
 
 # ====================================================================== lived-in dressing (docs/city_dress.md)

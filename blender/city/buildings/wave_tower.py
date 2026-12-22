@@ -29,6 +29,7 @@ import random
 import interior_kit as kit
 import dress_kit as dk
 import _homekit as hk
+import _homes6kit as h6
 from citykit import box, prism, DOOR_W, DOOR_H
 import furn_int3 as fu
 from furn_int3 import Fr, lbox, cyl, blob
@@ -2047,8 +2048,9 @@ def _flat_vinogradova(B):
     T("mv_homework", "board", (tx - 0.15, ty - 0.75, rt["top"] + 0.05), 0.0, topic="homework")
     _satchel(B, tx, ty + 0.7, z + 0.45, 180.0)
     T("mv_tea_chair", "seat", (tx + 0.7, ty, z + 0.45), 270.0, height=0.45)
-    kit.pendant(B, tx, ty, z + 2.7, drop=0.6, kind="cone", light=True, lumens=600, colour="#FFD9A8", lamp_kind="lobby",
-                radius=6.0)
+    # r6: her red silk abazhur over the tea table instead of the house's enamel cone; the lamp stays exactly where it was
+    h6.abazhur(B, tx, ty, z + 2.7, drop=0.6, mat="CT_PlasterRed", fringe="CT_PlasterYellow", r=0.34, light=False)
+    B.lamp((tx, ty, z + 2.7 - 0.6), lumens=520, colour="#FFB46E", kind="lobby", radius=5.5, fixture=False)
     # the east wall: bed with its head to the wall, bedside table with the photo, the wardrobe
     yb_ = yc(7.4) + 0.4
     kit.bed(B, xe - 1.03, yb_, z, 270.0, size="single", blanket="CT_PlasterYellow")
@@ -2180,7 +2182,7 @@ def _flat_rohan(B):
     hk.window_latch(B, "rh_window", (3.7, yfi(3.7)), z=z, what="window", room=inside)
     # the middle: his sofa facing the sea, the table with the day's note
     sx, sy = 5.2, yc(5.2) + 1.0
-    so = kit.sofa(B, sx, sy, z, 0.0, seats=3, mat="CT_PlasterGreen")
+    so = kit.sofa(B, sx, sy, z, 0.0, seats=3, mat="CT_PlasterBlue")                # r6: a faded blue, not the mint
     T("rh_sofa", "bed", (sx, sy - 0.1, z + 0.45), 0.0, height=0.45)
     kit.rug(B, sx, sy - 1.3, z, 0.0, w=1.8, d=1.2, name="rug", seed=84)
     ct = kit.coffee_table(B, sx, sy - 1.25, z, 0.0, w=1.0, d=0.55)
@@ -2236,3 +2238,92 @@ def _house(B):
         _landing(B, s)
     _flat_vinogradova(B)
     _flat_rohan(B)
+    _r6_flats(B)
+
+
+# ================================================================================================ round 6 (2026-12-22)
+def _r6_room(B, z, wall_kw, front_kw=None, ceil="CT_Paper", seams=None):
+    """The finishes of one open flat (x 2.6..7.4 between the partitions, the window wall and the back wall each two
+    chords, bent at x 5.0): walls with the sea windows, the back windows and the door left open, a ceiling."""
+    m, F = B.detail, h6.Fr()
+    xw, xe = XS[16] + 0.1, XS[18] - 0.1
+    zc = z + 2.7
+
+    def chord(fn, x0, x1, wins, h0, h1, rev=False):
+        a, b = (x0, fn(x0)), (x1, fn(x1) if x1 < XS[17] else fn(x1))
+        if rev:
+            a, b = b, a
+        L = math.dist(a, b)
+        holes = []
+        for xc, w in wins:
+            if x0 < xc < x1:
+                sc = math.dist(a, (xc, fn(xc)))
+                holes.append((sc - w / 2, sc + w / 2, h0, h1))
+        return a, b, holes
+    fy = lambda x: (yfi(x - 1e-6) if x >= XS[17] - 1e-9 and x > XS[17] else yfi(x))
+    for x0, x1 in ((xw, XS[17] - 0.001), (XS[17] + 0.001, xe)):
+        a, b, holes = chord(yfi, x0, x1, ((3.75, 2.12), (6.25, 2.11)), 0.58, 2.47)
+        h6.wall_finish(m, F, a, b, z, zc, holes=holes, **(front_kw or wall_kw))
+        if seams:
+            h6.board_lines(m, F, a, b, z, 0.1, seams[0], mat=seams[1], holes=holes)
+        a, b, holes = chord(ybi, x0, x1, ((3.75, 1.42), (6.25, 1.41)), 0.83, 2.27, rev=True)
+        h6.wall_finish(m, F, a, b, z, zc, holes=holes, **wall_kw)
+        if seams:
+            h6.board_lines(m, F, a, b, z, 0.1, seams[0], mat=seams[1], holes=holes)
+    ydoor = yc(XS[16])
+    dh = [(ybi(xw) - ydoor - 0.52, ybi(xw) - ydoor + 0.52, 0.0, 2.2)]
+    h6.wall_finish(m, F, (xw, ybi(xw)), (xw, yfi(xw)), z, zc, holes=dh, **wall_kw)
+    h6.wall_finish(m, F, (xe, yfi(xe)), (xe, ybi(xe)), z, zc, **wall_kw)
+    if seams:
+        h6.board_lines(m, F, (xw, ybi(xw)), (xw, yfi(xw)), z, 0.1, seams[0], mat=seams[1], holes=dh)
+        h6.board_lines(m, F, (xe, yfi(xe)), (xe, ybi(xe)), z, 0.1, seams[0], mat=seams[1])
+    for x0, x1 in ((xw, XS[17]), (XS[17], xe)):
+        h6.poly_ceiling(m, [(x0, yfi(x0)), (x1, yfi(x1 - 1e-6)), (x1, ybi(x1 - 1e-6)), (x0, ybi(x0))], zc, mat=ceil)
+    return [(xw, yfi(xw)), (XS[17], yfi(XS[17] - 1e-6)), (xe, yfi(xe)), (xe, ybi(xe)), (XS[17], ybi(XS[17] - 1e-6)), (xw, ybi(xw))]
+
+
+def _r6_flats(B):
+    """Round 6: two flats one above the other must never be confused. Looks only: no thing, spot or lamp added or moved.
+    7-05, Malgorzata Vinogradova, 76, a lark who mends her son's nets and pours Ruta's tea: a bottle-green dado under a
+    cream paper with red flowers, a picture rail, a dark old parquet worn pale from the door to her armchair and round
+    the tea table, a red silk abazhur glowing amber over the table, her old carpet of a
+    bedspread.
+    8-04, Rohan (34, a fisherman) and Ruta (11): tarred boards to the rail and a limewashed blue above, grey deck paint on
+    the floor boards gone white with salt and wet by the door where the oilskins drip, a hard bright light; Ruta's corner
+    papered in red polka dots behind her bed, her bed under a striped spread."""
+    m, F = B.detail, h6.Fr()
+    xw, xe = XS[16] + 0.1, XS[18] - 0.1
+    # ---- 7-05
+    z = _zs(7) + 0.1
+    poly = _r6_room(B, z, dict(lower="CT_PlasterGreen", upper="fabric_3", dado=0.95, rail=h6.WOOD, prail=2.25,
+                               frieze="CT_Paper", skirt=h6.WOOD, frames=h6.WOOD, tile=0.55))
+    clip = [(x, y + (0.004 if k < 3 else -0.004)) for k, (x, y) in enumerate(poly)]
+    rect = (xw, min(p[1] for p in poly), xe, max(p[1] for p in poly))
+    h6.herringbone(m, F, rect, z + 0.003, mats=(h6.WOOD, h6.WOOD, h6.WOODL, h6.WOOD), border=h6.WOOD, bb=0.0, seed=75,
+                   clip=[clip[0], clip[2], clip[3], clip[5]])
+    ydoor = yc(XS[16])
+    for k, (u, v, ru, rv) in enumerate(((2.95, ydoor, 0.45, 0.4), (3.5, ydoor - 1.6, 0.42, 0.5), (3.65, yfi(3.6) + 1.45, 0.5, 0.42),
+                                        (4.6, yc(4.6) - 0.6, 1.15, 0.95))):
+        h6.blob(m, F, u, v, z + 0.0045, ru, rv, mat="CT_WoodLight", seed=70 + k)     # worn pale on her daily round
+    yb_ = yc(7.4) + 0.4
+    h6.quilt(B, xe - 1.03, yb_, z, 270.0, cell="rug_4", side="CT_PlasterRed", fold="CT_Paper")
+    h6.relamp(B, (5.0, ybi(5.0) - 1.5, z + 2.4), maxd=0.1, lumens=360, colour="#FFD7A6", radius=4.5)
+    # ---- 8-04
+    z = _zs(8) + 0.1
+    poly = _r6_room(B, z, dict(lower="CT_Rubber", upper="CT_PlasterBlue", dado=1.25, rail="CT_PlasterYellow",
+                               skirt="CT_Rubber", frames="CT_SteelWhite"), ceil="CT_SteelWhite", seams=(1.25, "CT_Steel"))
+    clip = [poly[0], poly[2], poly[3], poly[5]]
+    rect = (xw, min(p[1] for p in poly), xe, max(p[1] for p in poly))
+    h6.boards(m, F, rect, z + 0.003, w=0.15, mats=("CT_ConcreteDark", "CT_ConcreteDark", "CT_PlasterGrey", "CT_ConcreteDark"), gap=0.01,
+              along="v", seed=84, clip=clip)
+    ydoor = yc(XS[16])
+    for k, (u, v, ru, rv) in enumerate(((2.95, ydoor + 1.5, 0.35, 0.55), (3.1, ydoor + 0.4, 0.45, 0.4), (3.0, ydoor - 0.7, 0.3, 0.35))):
+        h6.blob(m, F, u, v, z + 0.0045, ru, rv, mat="CT_Wet", seed=80 + k)           # sea water off the oilskins and boots
+    for k, (u, v, ru, rv) in enumerate(((3.7, ydoor - 0.3, 0.5, 0.4), (4.0, yfi(3.9) + 1.7, 0.4, 0.3))):
+        h6.blob(m, F, u, v, z + 0.004, ru, rv, mat="CT_Paper", seed=90 + k)          # salt gone white in the paint
+    # Ruta's corner: red polka-dot paper over the east wall from her desk to the wardrobe, above the tarred boards
+    dy = yc(7.4) + 1.3
+    h6.wall_band(m, F, (xe, dy - 0.55), (xe, dy + 2.45), z, 1.27, 2.7, "fabric_0", off=0.003, tile=0.45)
+    h6.quilt(B, xe - 1.03, dy + 1.6, z, 270.0, cell="rug_3", side="CT_PlasterRed", fold="CT_TileWhite")
+    h6.relamp(B, (5.0, ybi(5.0) - 1.5, z + 2.4), maxd=0.1, lumens=520, colour="#F4F1EA", radius=5.0)
+    h6.relamp(B, (5.2, yc(5.2), z + 2.1), maxd=0.6, lumens=560, colour="#FFF2DE", radius=6.0)
