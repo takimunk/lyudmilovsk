@@ -36,6 +36,7 @@ The map keeps stations (17 m) and pylons (4 m) flat via `world_map.keep_flat` an
 - Stations (docs/transport.md "Stations v2"): the vestibule (vestibules.json v2) on its tower between the tracks spread to
   its gap G; geometry in `Private/Transport/LyudStationBuild.cpp` (tower core, kit stacking, sheave posts, wheel, depot,
   panels) with `LyudMeshKit` (metre UVs, box collision, textures `Mat("tx_<name>")`); the rope spread in transport.py
+  The vestibules' outsides: `blender/transport/exteriors.py` -> `SM_TR_Exterior_<Style>` + `exteriors.json` (docs "Exteriors").
   (`geo` per station in network_built.json). Kit sizes in `Content/Transport/kit.json` (`blender/transport/optimize.py`).
 - Sounds go through `ULyudSoundscapeSubsystem` (`PlayEffect`, `AttachLoop`, `PlayVoiceAt`); new sfx in `audio/sounds.json`
   (group `transport`), `tools/gen_sounds.py --sfx <ids>`.
