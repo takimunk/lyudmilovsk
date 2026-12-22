@@ -560,23 +560,23 @@
    "pos": [
     5.2,
     7.6,
-    3.1
+    2.78
    ],
    "lumens": 560,
    "colour": "#FFE6C8",
    "kind": "public",
-   "radius": 6
+   "radius": 6.0
   },
   {
    "pos": [
     8.7,
     7.6,
-    3.1
+    2.78
    ],
    "lumens": 420,
    "colour": "#F4ECE0",
    "kind": "public",
-   "radius": 6
+   "radius": 6.0
   },
   {
    "pos": [
@@ -2989,7 +2989,7 @@
  ],
  "tris": {
   "shell": 2024,
-  "detail": 29182,
+  "detail": 29458,
   "windows": 136,
   "dress": 3174
  }

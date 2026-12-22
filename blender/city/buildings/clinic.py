@@ -88,7 +88,11 @@ def _furnish(B, cx):
     f.border(3.6, 13.7, 11.3, 15.7, w=0.25, mat="CT_ConcreteDark")
     box(d, "CT_PlasterGrey", -6.0, -3.5, 4.3, 5.2, 0.02, 0.032, faces="Z")          # doormat (over the floor slab's top)
     # ---- lamps: each doctor's room, the hall, the corridor
-    for c in cx:
+    for i, c in enumerate(cx):
+        if i < 2:                  # round 4: rooms 1 and 2 get an opal globe on a stem (the same lamp, softer, lower)
+            kit.pendant(B, c, 7.6, H1, drop=0.62, kind="opal", light=True, lumens=(560, 420)[i],
+                        colour=("#FFE6C8", "#F4ECE0")[i], radius=6.0)
+            continue
         B.lamp((c, 7.6, 3.1), lumens=800, colour=C, kind="public", radius=6)
     for x in (-11.0, -6.5, -2.0):
         for y in (7.0, 12.8):
@@ -984,14 +988,10 @@ def _r4(B, cx):
     for x in (7.05, 10.0):
         ck.sconce(B, x, 11.3, 0.0, 180.0, zc=2.3, kind="tulip")
     # ---------------------------------------------------------------- light: rooms 0 and 1 and the corridor softer and warmer
+    for c in cx[:2]:                                     # plaster roses over the rooms' globes (_furnish)
+        ck.ceiling_rose(B, c, 7.6, H1 - 0.005, r=0.3, mat="CT_Paper")
     for lp in B.lamps:
         x, y, z = lp["pos"]
-        if z > 3.0 and abs(y - 7.6) < 0.1 and abs(x - cx[0]) < 0.1:
-            lp["lumens"], lp["colour"] = 560, "#FFE6C8"
-            ck.ceiling_rose(B, x, y, H1 - 0.005, r=0.36, mat="CT_Paper")
-        elif z > 3.0 and abs(y - 7.6) < 0.1 and abs(x - cx[1]) < 0.1:
-            lp["lumens"], lp["colour"] = 420, "#F4ECE0"
-            ck.ceiling_rose(B, x, y, H1 - 0.005, r=0.36, mat="CT_Paper")
-        elif z > 3.0 and abs(y - 13.5) < 0.1 and 3.6 < x < 11.5:
+        if z > 3.0 and abs(y - 13.5) < 0.1 and 3.6 < x < 11.5:
             lp["lumens"], lp["colour"] = 600, "#FFE8CC"
             ck.ceiling_rose(B, x, y, H1 - 0.005, r=0.36, mat="CT_Paper")

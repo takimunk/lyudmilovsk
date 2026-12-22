@@ -164,14 +164,14 @@ def _furnish(B, IY0, IY1):
     f.skirting([(-1.2, 15.7), (-7.35, 15.7)], h=0.12)
     f.skirting([(-7.35, 15.7), (-7.35, 13.6)], h=0.12)
     f.skirting([(-7.35, 12.4), (-7.35, 6.3)], h=0.12)
-    for x in (-4.0, 0.0, 4.0):
+    for x in (-4.0, 0.0, 4.0):                 # round 4: opal globes on stems (the same six lamps, a little lower)
         for y in (8.8, 13.2):
-            B.lamp((x, y, 3.1), lumens=800, colour=C, kind="public", radius=7)
+            kit.pendant(B, x, y, H1, drop=0.62, kind="opal", light=True, lumens=560, colour="#FFE0B8", radius=7.0)
     # ------------------------------------------------------------ classroom  x -18.6..-7.65, y 6.3..14.3
     f.border(-18.6, -7.65, 6.3, 14.3, w=0.3, mat="CT_ConcreteDark")
-    for x in (-15.5, -11.5):
+    for x in (-15.5, -11.5):                   # round 4: opal globes on stems (the same four lamps, a little lower)
         for y in (8.4, 12.0):
-            B.lamp((x, y, 3.1), lumens=900, colour=C, kind="public", radius=7)
+            kit.pendant(B, x, y, H1, drop=0.7, kind="opal", light=True, lumens=720, colour="#FFE6C6", radius=7.0)
     # ------------------------------------------------------------ staff room  x 7.65..14.85, y 6.3..14.3
     f.border(7.65, 14.85, 6.3, 14.3, w=0.3, mat="CT_ConcreteDark")
     for x, y in ((9.6, 8.6), (13.0, 8.6), (11.2, 12.2)):
@@ -1162,14 +1162,15 @@ def _r4(B):
     sk.photo_screen(B, -1.6, 10.6, 0.0, 90.0, w=1.5, h=1.15, zb=0.65, mat="CT_PlasterGreen", seed=8,
                     front=("travel_1", "poster_cons_3"), back=("travel_4",))
     ck.bunting(B, (-7.3, 9.6, 3.25), (7.3, 9.6, 3.25), sag=0.4, n=22, seed=3)
+    for x in (-4.0, 0.0, 4.0):                                       # plaster roses over the hall's globes
+        for y in (8.8, 13.2):
+            ck.ceiling_rose(B, x, y, H1 - 0.005, r=0.4, mat="CT_Paper")
+    for x in (-15.5, -11.5):
+        for y in (8.4, 12.0):
+            ck.ceiling_rose(B, x, y, H1 - 0.005, r=0.26, mat="CT_Paper")
     for lp in B.lamps:
         x, y, z = lp["pos"]
-        if z > 3.0 and -7.35 < x < 7.35 and 6.3 < y < 15.7:
-            lp["lumens"], lp["colour"] = 560, "#FFE0B8"
-            ck.ceiling_rose(B, x, y, H1 - 0.005, r=0.4, mat="CT_Paper")
-        elif z > 3.0 and -18.6 < x < -7.65 and 6.3 < y < 14.3:
-            lp["lumens"], lp["colour"] = 720, "#FFE6C6"
-        elif 20.3 < x < 29.7 and 15.7 < y < 40.0:
+        if 20.3 < x < 29.7 and 15.7 < y < 40.0:
             lp["lumens"], lp["colour"] = 850, "#FFE2C0"
     # ============================================================ canteen  x 20.3..29.7, y 15.76..39.94
     sk.checker(d, 20.3, 29.7, 15.76, 39.94, Z, s=0.5, mats=("CT_TileWhite", "CT_PlasterPink"), border="CT_PlasterRed", bw=0.25)
