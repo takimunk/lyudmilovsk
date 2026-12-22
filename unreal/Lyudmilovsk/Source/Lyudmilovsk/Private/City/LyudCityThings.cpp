@@ -2725,9 +2725,11 @@ void ULyudCityThings::ToggleWindow(int32 Thing)
 	}
 	const bool bOpen = Model->ToggleWindow(Thing);
 	ApplyOpenAir();
+	// opening: the latch turned and the sash let go; shutting: the sash meeting the frame (the restaurant's door played for
+	// both, its swing and its closing thud a second later, under a window that was opening)
 	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 	{
-		Sound->PlayEffect(TEXT("rest_door"), ThingLocation(Thing), 0.5f);
+		Sound->PlayEffect(bOpen ? TEXT("sail_cleat_snap") : TEXT("sail_bump_wood"), ThingLocation(Thing), bOpen ? 0.45f : 0.35f);
 	}
 	const LyudCity::FWhen Now = LyudCityThingsImpl::When(GetWorld());
 	UE_LOG(LogLyudCity, Display, TEXT("CityThings: window %s %s (open air %.2f)"), *LyudCityThingsImpl::Str(Model->Things[(size_t)Thing].Id),
