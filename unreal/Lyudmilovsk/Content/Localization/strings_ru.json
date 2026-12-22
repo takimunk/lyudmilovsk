@@ -1014,6 +1014,7 @@
  "ui.inventory.badge_on": "надето",
  "ui.seat.prompt": "E — сесть за компьютер",
  "ui.menu.settings": "Настройки",
+ "ui.menu.keys": "Клавиши (H)",
  "ui.settings.language": "Язык",
  "ui.settings.lang.ru": "Русский",
  "ui.settings.lang.en": "English",

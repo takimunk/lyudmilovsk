@@ -1014,6 +1014,7 @@
  "ui.inventory.badge_on": "着用",
  "ui.seat.prompt": "E：パソコンの前に座る",
  "ui.menu.settings": "設定",
+ "ui.menu.keys": "キー一覧（H）",
  "ui.settings.language": "言語",
  "ui.settings.lang.ru": "Русский",
  "ui.settings.lang.en": "English",

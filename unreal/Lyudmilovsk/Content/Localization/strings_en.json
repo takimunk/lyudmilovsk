@@ -1014,6 +1014,7 @@
  "ui.inventory.badge_on": "worn",
  "ui.seat.prompt": "E — sit down at the computer",
  "ui.menu.settings": "Settings",
+ "ui.menu.keys": "Keys (H)",
  "ui.settings.language": "Language",
  "ui.settings.lang.ru": "Русский",
  "ui.settings.lang.en": "English",
