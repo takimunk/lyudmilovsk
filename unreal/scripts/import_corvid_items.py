@@ -5,7 +5,7 @@
   /Game/Birds/Items/T_CorvidItem_<Name>           albedo (256, Fish 512)
   /Game/Birds/Items/MI_CorvidItem_<Name>          instance with the item's roughness / metal
   /Game/Birds/Items/SM_CorvidItem_<Name>          static mesh, LOD0 + LOD1, nanite off, no collision (1 uu = 1 cm, origin at the centre of mass)
-  /Game/Inventory/Localized/<lang>/T_Icon_find_<id>   textures/localized/<lang>/icon_find_<id>.jpg (UI textures, no mips) for every language folder
+  /Game/Inventory/Localized/<lang>/T_Icon_find_<id>   textures/localized/<lang>/icon_find_<id>.jpg (UI textures, BC1 with mips) for every language folder
 
 Everything goes through the legacy FBX / texture factories (Interchange imports only once per process here), so one process does it all:
   tools/wait_ue_queue.sh
@@ -47,8 +47,9 @@ def import_texture(path, dest, name, ui=False):
     if tex is None:
         raise RuntimeError("texture import failed: " + path)
     if ui:
-        tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
-        tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+        # the same settings as every inventory icon (import_hall_assets.py, which imports these icons too): BC1 with mips
+        tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
+        tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
         tex.set_editor_property("never_stream", True)
         tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
     else:
