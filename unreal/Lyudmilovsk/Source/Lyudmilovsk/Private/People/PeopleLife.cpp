@@ -260,7 +260,9 @@ namespace PeopleGait
 		TalkExplainH(TEXT("Talk_Explain_Heavy")), ListenClasp(TEXT("Listen_Clasp")), ListenClaspH(TEXT("Listen_Clasp_Heavy")),
 		ListenHip(TEXT("Listen_Hip")), ListenHipH(TEXT("Listen_Hip_Heavy")), ListenChin(TEXT("Listen_Chin")),
 		ListenChinH(TEXT("Listen_Chin_Heavy"));
-	enum : uint8 { SpeakReserved = 0, SpeakWarm, SpeakPractical, NumSpeak };
+	// (SpeakHandFull: a cane or a bag in the model's right hand, a leash in the left: every own talking clip gestures with
+	// the right hand, Talk_Lively with both, Talk_Explain puts the left in a pocket; the shared Talk plays instead)
+	enum : uint8 { SpeakReserved = 0, SpeakWarm, SpeakPractical, NumSpeak, SpeakHandFull = NumSpeak };
 	// (the child's set keeps the hands down: it is also the one for a hand holding a cane, a bag, a leash)
 	enum : uint8 { ListenPolite = 0, ListenSceptic, ListenThoughtful, ListenChild, NumListen, ListenHandFull = ListenChild };
 	static const FName SpeakSets[2][NumSpeak][5] = {
@@ -4767,7 +4769,12 @@ void UPeopleLifeSubsystem::MannersOf(const LP::FPerson& P, const LP::FPersona* P
 	// as the warm do. Listening: children their own, the curious and the old thoughtfully, the cool or impatient with a
 	// hand on the hip, the rest politely
 	uint8 Speak = SpeakReserved;
-	if (bChild || Warmth > 0.62f)
+	const uint8 Carry = GaitCarry.IsValidIndex(P.Id) ? GaitCarry[P.Id] : 0;
+	if (Carry != 0)
+	{
+		Speak = SpeakHandFull;
+	}
+	else if (bChild || Warmth > 0.62f)
 	{
 		Speak = SpeakWarm;
 	}
@@ -4776,7 +4783,6 @@ void UPeopleLifeSubsystem::MannersOf(const LP::FPerson& P, const LP::FPersona* P
 		Speak = SpeakPractical;
 	}
 	uint8 Listen = ListenPolite;
-	const uint8 Carry = GaitCarry.IsValidIndex(P.Id) ? GaitCarry[P.Id] : 0;
 	if (bChild || Carry != 0)
 	{
 		// (a cane or a bag in the hand: listening with the hands down, the child's way)
@@ -5265,13 +5271,26 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		{
 			Pose = Pose == EPersonPose::Walk ? EPersonPose::Stand : EPersonPose::Walk;
 		}
-		// stopping: the step under way is finished first (the walk goes on, small and slow, until a heel is just down and
-		// both feet are under the body, at most 0.4 s), so the idle blends in from two planted feet and not from a stride
-		// caught mid-air (the feet slid together over the blend)
 		const ULyudBodyAnimInstance* PhaseOf = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance());
 		const bool bStandNow = Pose == EPersonPose::Stand || Pose == EPersonPose::Look || Pose == EPersonPose::Talk;
+		// turning round on the spot (to talk to somebody, to face the counter): small steps round, not the whole body
+		// swung on planted feet; from ~60 deg/s of turn, on until it is under ~25
+		// (not while a manner plays its own standing clip, a phone call, a smoke: the walk took its place for the turn and
+		// the clip started again from its beginning once they faced round, a gesture cut and begun anew at every turn; it
+		// turns on its feet as before)
+		// (worked out before the step-finish below: that took the turn's steps for a stop's last one, and the turn lost its
+		// hold down to ~25 deg/s and stood still on planted feet at the first heel down under 60)
+		const LyudPeople::EManner MannerNow = Manner < (uint8)LyudPeople::EManner::Num ? (LyudPeople::EManner)Manner : LyudPeople::EManner::None;
+		const FName MannerOwn = MannerNow != LyudPeople::EManner::None ? LyudGesture::ClipFor(MannerNow) : NAME_None;
+		const bool bMannerClipNow = !MannerOwn.IsNone() && Clip(MannerOwn) != nullptr;
+		bTurnStep = !bMannerClipNow && bFeet && bStandNow && !bMoving && Clip(PeopleClip::Walk)
+			&& FMath::Abs(FacingVel) > (bWasGait && WasTurnStep ? 25.f : 60.f);
+		WasTurnStep = bTurnStep;
+		// stopping: the step under way is finished first (the walk goes on, small and slow, until a heel is just down and
+		// both feet are under the body, at most 0.4 s), so the idle blends in from two planted feet and not from a stride
+		// caught mid-air (the feet slid together over the blend); after a turn's steps as after a walk
 		bStepFinish = false;
-		if (bFeet && bStandNow && bWasGait && Playing != PeopleClip::Run && !bMoving && PhaseOf && StopHeld < 0.4f)
+		if (!bTurnStep && bFeet && bStandNow && bWasGait && Playing != PeopleClip::Run && !bMoving && PhaseOf && StopHeld < 0.4f)
 		{
 			const float Ph = PhaseOf->CurrentClipPhase();
 			const bool bLanded = FMath::Frac(Ph - 0.156f) < 0.12f || FMath::Frac(Ph - 0.656f) < 0.12f;
@@ -5279,25 +5298,13 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 			{
 				StopHeld += DeltaTime;
 				bStepFinish = true;
-				Pose = EPersonPose::Walk;
 			}
 		}
-		else if (bMoving || !bWasGait)
+		else if (bMoving || !bWasGait || bTurnStep)
 		{
 			StopHeld = 0.f;
 		}
-		// turning round on the spot (to talk to somebody, to face the counter): small steps round, not the whole body
-		// swung on planted feet; from ~60 deg/s of turn, on until it is under ~25
-		// (not while a manner plays its own standing clip, a phone call, a smoke: the walk took its place for the turn and
-		// the clip started again from its beginning once they faced round, a gesture cut and begun anew at every turn; it
-		// turns on its feet as before)
-		const LyudPeople::EManner MannerNow = Manner < (uint8)LyudPeople::EManner::Num ? (LyudPeople::EManner)Manner : LyudPeople::EManner::None;
-		const FName MannerOwn = MannerNow != LyudPeople::EManner::None ? LyudGesture::ClipFor(MannerNow) : NAME_None;
-		const bool bMannerClipNow = !MannerOwn.IsNone() && Clip(MannerOwn) != nullptr;
-		bTurnStep = !bStepFinish && !bMannerClipNow && bFeet && bStandNow && !bMoving && Clip(PeopleClip::Walk)
-			&& FMath::Abs(FacingVel) > (bWasGait && WasTurnStep ? 25.f : 60.f);
-		WasTurnStep = bTurnStep;
-		if (bTurnStep)
+		if (bTurnStep || bStepFinish)
 		{
 			Pose = EPersonPose::Walk;
 		}
@@ -5425,7 +5432,15 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		static const FName SpeakRole(TEXT("TalkSpeak")), ListenRole(TEXT("TalkListen"));
 		if (TurnTold == 1)
 		{
-			PlayCalm(SpeakRole, TConstArrayView<FName>(PeopleGait::SpeakSets[GaitHeavy][TalkSpeak < PeopleGait::NumSpeak ? TalkSpeak : 0]), 1.f, PeopleClip::Talk);
+			// (a cane, a bag or a leash in a hand: the shared Talk, as before the own clips, which wave that hand about)
+			if (TalkSpeak == PeopleGait::SpeakHandFull || Clock < LeashUntil)
+			{
+				PlayVaried(SpeakRole, { PeopleClip::Talk });
+			}
+			else
+			{
+				PlayCalm(SpeakRole, TConstArrayView<FName>(PeopleGait::SpeakSets[GaitHeavy][TalkSpeak < PeopleGait::NumSpeak ? TalkSpeak : 0]), 1.f, PeopleClip::Talk);
+			}
 		}
 		else if (TurnTold == 0)
 		{
