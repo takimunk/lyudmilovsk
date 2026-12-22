@@ -2316,8 +2316,12 @@ namespace LyudPeople
 				Sl.Stands.push_back(C);
 				Add(C, S);
 			}
-			// (no room for all it was given: as many as stand apart)
-			Sl.Capacity = std::min(Sl.Capacity, (int)Sl.Stands.size() + 1);
+			// (no room for all it was given: as many as stand apart; where only a step to either side may be tried
+			// (indoors, a deck, aboard) the capacity stays, the ones past the spots sharing them as before)
+			if (Tries == NPattern)
+			{
+				Sl.Capacity = std::min(Sl.Capacity, (int)Sl.Stands.size() + 1);
+			}
 		}
 	}
 
@@ -4957,8 +4961,19 @@ namespace LyudPeople
 			{
 				continue;
 			}
+			// (on the last stretch to their own spot: straight onto it, nobody to step round there but whoever is beyond it;
+			// a step aside there would circle the spot)
+			const bool bLast = P.PathI == (int)P.Path.size() - 1;
+			const float ToEnd = bLast ? (P.Path.back().P - P.Pos).Len2D() : 1e9f;
+			if (ToEnd < 1.2f)
+			{
+				P.SepSide = 0.f;
+				P.SepPace = 1.f;
+				continue;
+			}
 			const float A = P.Yaw / 57.29578f;
 			const V3 Fwd(std::cos(A), std::sin(A), 0.f), Right(-std::sin(A), std::cos(A), 0.f);
+			const float Ahead = std::min(1.2f, ToEnd - 0.3f);
 			float Side = 0.f, Keep = 1.f;
 			const int CX = (int)std::floor(P.Pos.X), CY = (int)std::floor(P.Pos.Y);
 			for (int DX = -1; DX <= 1; DX++)
@@ -4980,7 +4995,7 @@ namespace LyudPeople
 						const float Along = Rel.X * Fwd.X + Rel.Y * Fwd.Y;
 						const float Lat = Rel.X * Right.X + Rel.Y * Right.Y;
 						const float Abs = std::fabs(Lat);
-						if (Along < -0.3f || Along > 1.2f || Abs > 0.65f)
+						if (Along < -0.3f || Along > Ahead || Abs > 0.65f)
 						{
 							continue;
 						}
@@ -5076,6 +5091,22 @@ namespace LyudPeople
 				P.Speed = 0.f;
 				P.Yaw = PeopleSimYawTo(P.Pos, Q->Pos);
 				P.Pose = P.DoorFor > 0.f ? EPose::Stand : EPose::Talk;
+				if (P.MeetFor > 0.f && !P.bIndoors)
+				{
+					// a word is had a step apart (docs/people_spacing.md): met further off they step up to ~1 m (each half of
+					// it), met nearer they step back; out of doors on ground one can walk on
+					const V3 D = (Q->Pos - P.Pos).Flat();
+					const float L = D.Len2D();
+					const float Off = L > 1.15f ? std::min(0.55f * Dt, (L - 1.f) * 0.5f) : (L < 0.85f && L > 0.01f ? -std::min(0.35f * Dt, (1.f - L) * 0.5f) : 0.f);
+					const V3 To = P.Pos + D * (Off / std::max(0.01f, L));
+					if (Off != 0.f && (!bHasGround || OffWalkGrid(To) || Ground.Walkable(To.X, To.Y)))
+					{
+						P.Pos = To;
+						P.Pos.Z = GroundAt(P.Pos);
+						P.Speed = std::fabs(Off) / std::max(0.001f, Dt);
+						P.Pose = Off > 0.f ? EPose::Walk : EPose::Talk;
+					}
+				}
 				return;
 			}
 			if (P.Partner >= 0 && P.Partner == P.MeetWith)
@@ -5574,10 +5605,10 @@ namespace LyudPeople
 						// (by it, not onto whoever stands there: a step to its side, the side away from where they'll stand)
 						if (!P.Path.empty() && !Past.Users.empty())
 						{
-							const float A = Past.Yaw / 57.29578f;
+							const float PastYaw = Past.Yaw / 57.29578f;
 							for (const float Side : { -0.8f, 0.8f })
 							{
-								const V3 By = Past.Approach + V3(-std::sin(A), std::cos(A), 0.f) * Side;
+								const V3 By = Past.Approach + V3(-std::sin(PastYaw), std::cos(PastYaw), 0.f) * Side;
 								if (!bHasGround || OffWalkGrid(By) || Ground.Walkable(By.X, By.Y))
 								{
 									P.Path.back().P = V3(By.X, By.Y, Past.Approach.Z);
@@ -6076,6 +6107,7 @@ namespace LyudPeople
 		}
 		Push(To.Approach);
 		Reserve(P, Best);
+		EndAtStand(P, Best, P.Path);
 		P.Slot = Best;
 		P.Pose = EPose::Walk;
 		P.WanderAt = Time + 1e9;
