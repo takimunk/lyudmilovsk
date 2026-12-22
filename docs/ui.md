@@ -40,6 +40,19 @@ in by itself. The interaction prompt draws a leading key ("E — ...", ja "E：.
 Пробел, 左クリック...) are listed per language in `ui.prompt.key_words`. Money in lines drawn with the UI font is "{0} руб." /
 "{0} rub." / "{0}ルーブル": its Roboto faces have no ₽.
 
+**Fonts.** `LyudUI::Font`, `AtonStyle::Font/Mono`, the dev panels and the railway's signs all go through
+`LyudFonts::Get(Face, Size)` (`Private/UI/LyudFonts.cpp`): one composite font made in code from the engine's default font
+(Roboto: Latin, Cyrillic, Greek, so Russian and English look as before) and M PLUS 1p (`fonts/MPLUS1p-*.ttf`, SIL OFL 1.1,
+`fonts/OFL-MPLUS1p.txt`) for kana, kanji, full-width forms and the signs Roboto lacks (★ ♂ ♀ ✓ ▶ ◀ ↖ ─ ≡ ℃), listed between
+`LYUD_FONT_RANGES_BEGIN/END`. Before, those came from the engine's last-resort fallback, which a package may not have.
+The faces `/Game/UI/Fonts/FF_MPLUS1p_Regular` and `_Bold` are made by `unreal/scripts/import_ui_fonts.py` (no hand work;
+`/Game/UI` is always cooked); Bold, Black and Medium faces of the default font map to the Bold face, the rest to Regular.
+Without the faces `LyudFonts::Get` is `FCoreStyle::GetDefaultFontStyle`, as before (logged once). Memory: the faces are
+held inline, about 1.8 MB each, loaded with the first text drawn; Japanese glyphs then fill Slate's font atlas pages as
+they are drawn (as they did with the fallback). The diary keeps its handwriting (`LyudDiaryStyle.cpp`); the restaurant's
+card keeps Roboto-Medium for ₽. `python3 tools/check_ui_glyphs.py` checks every character of the ru/en/ja tables and of the
+source's `TEXT("…")` literals against these fonts (M PLUS 1p's cmap read from the file; Roboto by a conservative list).
+
 **Japanese line breaks.** Slate (ICU) breaks Japanese between any two characters, so a label in a box that is too narrow
 comes out as "目覚 / め" or "Tabまたは / I". Short texts therefore never rely on AutoWrapText in a box sized by its own words
 (it takes last frame's width): the HUD's quest box (420 wide) and notes (500) wrap at a fixed width (`WrapTextAt`) and a

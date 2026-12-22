@@ -83,6 +83,9 @@ Setup: `clang++`, `python3` (PIL for `underwater.bed`), and the two LFS worlds t
    ru/en/ja complete, the ICU preset. `--strict` on the cooking machine: the per-checkout files (built json, books,
    films, the forest mask) must be there too. `tools/check_package_paths.py` is its slower companion that also lists
    the assets an import script must make (docs/packaging.md).
+7. **`tools/check_ui_glyphs.py`**: every character in the ru/en/ja string tables and the source's `TEXT("…")` literals has
+   a glyph in the interface's font (M PLUS 1p for the ranges `Private/UI/LyudFonts.cpp` sends to it, else the engine's
+   Roboto by a conservative list; ₽ is the restaurant card's own). Standard library only, under a second.
 
 ## Tonight's features together (tools/togethersim)
 

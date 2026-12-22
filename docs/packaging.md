@@ -130,6 +130,7 @@ The repository alone is not enough to cook. In this order, on the cooking Mac:
    | `Food/Meshes/SM_Fork`, `SM_Spoon` | `Food/LyudBite.cpp:447` | `unreal/scripts/import_food.sh` |
    | `Restaurant/Meshes/**`, `Materials/MI_RS_SignPlaque`, `Localized/**` | `Restaurant/LyudRestaurant.cpp:261-288,1323,1331` | `unreal/scripts/import_restaurant.py` (docs/restaurant.md) |
    | `UI/Diary/M_DiaryPage`, `T_PaperLeft/Right`, `T_MapInk`, `Fonts/FF_*` | `UI/LyudDiaryBook.cpp:221`, `UI/LyudDiaryStyle.cpp:35,131,132,183`, `UI/LyudGameScreen.cpp:126-127` | `unreal/scripts/import_diary_assets.py` (docs/diary.md) |
+   | `UI/Fonts/FF_MPLUS1p_Regular`, `FF_MPLUS1p_Bold` | `UI/LyudFonts.cpp` (every printed UI line; without them Japanese falls back as before) | `unreal/scripts/import_ui_fonts.py` (docs/ui.md "Fonts") |
 
    Most of this code tolerates a missing asset in `-game` (a plain box, no sound). A package made without the
    import would simply ship that way, silently. Decide per row: commit the assets to LFS, or make the import a

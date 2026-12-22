@@ -4,6 +4,7 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateTypes.h"
+#include "UI/LyudFonts.h"
 
 /** The look of the game screen and the HUD: warm lamp light on dark painted metal, like the corridor and the game menu. */
 namespace LyudUI
@@ -20,7 +21,7 @@ namespace LyudUI
 
 	inline FSlateFontInfo Font(int32 Size, const char* Face = "Regular")
 	{
-		return FCoreStyle::GetDefaultFontStyle(Face, Size);
+		return LyudFonts::Get(Face, Size);
 	}
 
 	inline const FSlateBrush* ShadeBrush()

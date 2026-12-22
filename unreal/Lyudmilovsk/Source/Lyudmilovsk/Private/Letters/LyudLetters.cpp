@@ -1237,7 +1237,7 @@ void ULyudLetters::ShowList(const FText& Title, const TArray<FText>& Entries, co
 	FString Body = Head.IsEmpty() ? FString() : Head.ToString() + TEXT("\n\n");
 	for (int32 I = First; I < NumEntries && I < First + LyudLettersImpl::PageSize; ++I)
 	{
-		Body += FString::Printf(TEXT("%s%d. %s\n"), I == Sel ? TEXT("▸ ") : TEXT("   "), I - First + 1, *Entries[I].ToString());
+		Body += FString::Printf(TEXT("%s%d. %s\n"), I == Sel ? TEXT("▶ ") : TEXT("   "), I - First + 1, *Entries[I].ToString());
 	}
 	const int32 After = NumEntries - (First + LyudLettersImpl::PageSize);
 	if (After > 0)

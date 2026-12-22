@@ -69,6 +69,7 @@
 #include "Widgets/SLeafWidget.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
+#include "UI/LyudFonts.h"
 
 const FName ULyudPhoto::CameraId(TEXT("camera"));
 const FName ULyudPhoto::FilmId(TEXT("photo_film"));
@@ -802,7 +803,7 @@ void ULyudPhoto::EnsureOverlay()
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 14)
 				[
-					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Mono", 40)).ColorAndOpacity(FLinearColor(1.f, 0.55f, 0.42f))
+					SNew(STextBlock).Font(LyudFonts::Get("Mono", 40)).ColorAndOpacity(FLinearColor(1.f, 0.55f, 0.42f))
 					.Text_Lambda([Self, Cache = MakeShared<LyudPhotoDetail::FFinderTextCache>()]
 					{
 						if (!Self.IsValid() || !Self->InDarkroom() || Self->IsDrying())
