@@ -2431,39 +2431,68 @@ def solve_pose(P):
                     Rl = Rl @ ry(math.radians(P["fingers"] * (i - (P_N - 1) * 0.6) * 1.2 * (1 - f)))
             Rl = Mx @ Rl @ Mx
             deform(f"{b}.{side}", Rb @ Rl)
-    perch = P.get("perch", 1.0)
+    perch = min(1.0, max(0.0, P.get("perch", 1.0)))
     tuck = P.get("tuck", 0.0)
     reach = math.radians(P.get("reach", 0.0))
+
+    def rest_off(b, par):
+        return BONES[b][0] - BONES[par][0]
+
+    def legs_stand(side, Rth, knee):
+        """Feet on the ground (IK): (rotation, head) per leg bone."""
+        hip, k0, a0, f0 = LEG[side]
+        a_len, b_len = np.linalg.norm(a0 - k0), np.linalg.norm(f0 - a0)
+        step = P.get(f"step{side}", 0.0)        # foot forward (+) / back (-), template m
+        raise_ = P.get(f"raise{side}", 0.0)     # foot lift
+        foot = f0 + V(0, raise_, step) + V(0, 0, P.get("feetfwd", 0.0))
+        ankle = two_bone(knee, foot, a_len, b_len, Rb @ V(0, -0.2, -1))
+        foot = ankle + nrm(foot - ankle) * b_len   # out of reach (the body sprung up): the leg hangs straight toward it
+        out = {f"shin.{side}": (rot_between(BONES[f"shin.{side}"][1] - BONES[f"shin.{side}"][0], ankle - knee), knee),
+               f"tarsus.{side}": (rot_between(BONES[f"tarsus.{side}"][1] - BONES[f"tarsus.{side}"][0], foot - ankle), ankle)}
+        curl = math.radians(P.get(f"curl{side}", 0.0))
+        out[f"toes.{side}"] = (rx(curl) @ rx(math.radians(P.get("toepitch", 0.0))), foot)
+        out[f"hallux.{side}"] = (rx(-curl * 0.5), foot)
+        return out
+
+    def legs_fly(side, Rth, knee):
+        # songbirds fold the feet forward under the belly; long-legged birds (fly_trail) stretch them back past the tail
+        trail = M["fly_trail"] * tuck
+        Rsh = Rb @ nose_up(-30 * tuck * (1 - trail) - 80 * trail)
+        ank = knee + Rsh @ rest_off(f"tarsus.{side}", f"shin.{side}")
+        Rtar = Rb @ rx(math.radians(-66 * tuck * (1 - trail) + 92 * trail) + reach)
+        ft = ank + Rtar @ rest_off(f"toes.{side}", f"tarsus.{side}")
+        # raptors (fly_clench) close the feet into a fist under the tail coverts instead of a heron's straight toes
+        clench = M.get("fly_clench", 0.0) * tuck
+        curl = math.radians(P.get(f"curl{side}", 0.0))
+        return {f"shin.{side}": (Rsh, knee), f"tarsus.{side}": (Rtar, ank),
+                f"toes.{side}": (Rtar @ rx(math.radians(70 * tuck * (1 - trail) + 88 * trail + 75 * clench) + curl), ft),
+                f"hallux.{side}": (Rtar @ rx(math.radians(-40 * tuck * (1 - trail) - 122 * trail + 30 * clench) - curl * 0.5), ft)}
+
+    def qblend(Ra, Rb_, t):
+        qa = mathutils.Matrix(Ra.tolist()).to_quaternion()
+        qb = mathutils.Matrix(Rb_.tolist()).to_quaternion()
+        return np.array(qa.slerp(qb, t).to_matrix())
+
     for side, sx in (("L", 1), ("R", -1)):
         deform(f"thigh.{side}", Rb @ nose_up(-25 * tuck))
         knee = H[f"thigh.{side}"] + R[f"thigh.{side}"] @ (BONES[f"shin.{side}"][0] - BONES[f"thigh.{side}"][0])
-        hip, k0, a0, f0 = LEG[side]
-        a_len, b_len = np.linalg.norm(a0 - k0), np.linalg.norm(f0 - a0)
-        crouch = P.get("crouch", 0.0)
-        if perch > 0.5:
-            step = P.get(f"step{side}", 0.0)        # foot forward (+) / back (-), template m
-            raise_ = P.get(f"raise{side}", 0.0)     # foot lift
-            foot = f0 + V(0, raise_, step) + V(0, 0, P.get("feetfwd", 0.0))
-            ankle = two_bone(knee, foot, a_len, b_len, Rb @ V(0, -0.2, -1))
-            if crouch:
-                ankle = two_bone(knee, foot, a_len, b_len * 1.0, Rb @ V(0, -0.2, -1))
-            d_rest = BONES[f"shin.{side}"][1] - BONES[f"shin.{side}"][0]
-            deform(f"shin.{side}", rot_between(d_rest, ankle - knee), head=knee)
-            t_rest = BONES[f"tarsus.{side}"][1] - BONES[f"tarsus.{side}"][0]
-            deform(f"tarsus.{side}", rot_between(t_rest, foot - ankle), head=ankle)
-            curl = math.radians(P.get(f"curl{side}", 0.0))
-            deform(f"toes.{side}", rx(curl) @ rx(math.radians(P.get("toepitch", 0.0))), head=foot)
-            deform(f"hallux.{side}", rx(-curl * 0.5), head=foot)
-        else:
-            # songbirds fold the feet forward under the belly; long-legged birds (fly_trail) stretch them back past the tail
-            trail = M["fly_trail"] * tuck
-            deform(f"shin.{side}", Rb @ nose_up(-30 * tuck * (1 - trail) - 80 * trail), head=knee)
-            Rtar = Rb @ rx(math.radians(-66 * tuck * (1 - trail) + 92 * trail) + reach)
-            deform(f"tarsus.{side}", Rtar)
-            # raptors (fly_clench) close the feet into a fist under the tail coverts instead of a heron's straight toes
-            clench = M.get("fly_clench", 0.0) * tuck
-            deform(f"toes.{side}", Rtar @ rx(math.radians(70 * tuck * (1 - trail) + 88 * trail + 75 * clench)))
-            deform(f"hallux.{side}", Rtar @ rx(math.radians(-40 * tuck * (1 - trail) - 122 * trail + 30 * clench)))
+        # standing and flying legs blend (a hard switch at perch 0.5 was a one-frame pop in Hop, Takeoff and Land)
+        st = legs_stand(side, None, knee) if perch > 0.0 else None
+        fl = legs_fly(side, None, knee) if perch < 1.0 else None
+        w = ease(perch)
+        for bn in (f"shin.{side}", f"tarsus.{side}", f"toes.{side}", f"hallux.{side}"):
+            if st is None:
+                Rr, hh = fl[bn]
+            elif fl is None:
+                Rr, hh = st[bn]
+            else:
+                Rr, hh = qblend(fl[bn][0], st[bn][0], w), fl[bn][1] * (1 - w) + st[bn][1] * w
+            deform(bn, Rr, head=hh)
+        if st is not None and fl is not None:   # keep the toes on the blended tarsus' end
+            th, tR = H[f"tarsus.{side}"], R[f"tarsus.{side}"]
+            tip = th + tR @ (BONES[f"tarsus.{side}"][1] - BONES[f"tarsus.{side}"][0])
+            for bn in (f"toes.{side}", f"hallux.{side}"):
+                deform(bn, R[bn], head=tip)
     for side in ("L", "R"):
         deform(f"toetip.{side}", R[f"toes.{side}"])
         deform(f"halluxtip.{side}", R[f"hallux.{side}"])
@@ -2519,27 +2548,74 @@ FLAP = {  # amplitude (deg), offset, upstroke fold, hand flick
     "Flapping": (52, -8, 0.38, -14), "Bounding": (62, -4, 0.55, -22), "Undulating": (54, -6, 0.42, -16),
     "Clapping": (64, 2, 0.30, -10), "Soaring": (40, -6, 0.32, -10), "Flicker": (34, -10, 0.18, -26),
 }[FS]
+TWO_PI = 2 * math.pi
+SIZE = SP["lengthCm"]
+# how fast the head jumps from one look to the next (s): a tit's saccade is a blink, a heron's a slow turn
+SACCADE = 0.035 if SIZE < 20 else (0.06 if SIZE < 35 else (0.10 if SIZE < 65 else 0.16))
+BREATH_HZ = 2.2 if SIZE < 20 else (1.4 if SIZE < 35 else (0.9 if SIZE < 65 else 0.55))
+
+
+def wave(t, k, ph=0.0):
+    """A loop-safe sine: k whole cycles over the clip."""
+    return math.sin(TWO_PI * (k * t + ph))
+
+
+def cycles(hz, seconds):
+    """Whole cycles of a rate over a loop (at least one), so the loop closes."""
+    return max(1, int(round(hz * seconds)))
 
 
 def flap_pose(ph):
+    """One wingbeat, phase 0 = wings at the top. Downstroke 0..0.5: the arm sweeps forward and down, the wing pronated
+    (leading edge down), fully spread; upstroke 0.5..1: the wrist flexes, the hand sweeps back and the primaries part
+    (they let the air through), the arm swings back: the tip draws a figure-eight seen from the side. The body rises on
+    the downstroke and sinks on the upstroke (counter to the wings); the head is held steady against it."""
     amp, off, upf, flick = FLAP
-    c = math.cos(2 * math.pi * ph)
+    f = TWO_PI * ph
+    c = math.cos(f)
     p = dict(FLIGHT)
     p["elev"] = amp * c + off
-    p["sweep"] = 6 * math.sin(2 * math.pi * ph) + M["glide_sweep"] * 0.3
-    p["twist"] = -10 * math.sin(2 * math.pi * ph)
-    up_t = 0.0 if ph < 0.55 else math.sin(math.pi * (ph - 0.55) / 0.45)
+    p["sweep"] = -9 * math.sin(f) + 4 * math.sin(2 * f) + M["glide_sweep"] * 0.3
+    p["twist"] = 12 * math.sin(f)
+    up_t = 0.0 if ph < 0.5 else math.sin(math.pi * (ph - 0.5) / 0.5) ** 1.5
     p["fold"] = upf * up_t
     p["handtwist"] = flick * up_t
-    p["lift"] = -0.0025 * math.sin(2 * math.pi * ph)
-    p["tailspread"] = 0.5
+    p["handsweep"] = 22 * up_t * (upf / 0.4)
+    p["handelev"] = -6 * math.sin(f)              # the hand lags the arm: bent up on the downstroke, down on the upstroke
+    p["fingers"] = M["fingers"] + 1.6 * up_t
+    bob = 0.0028
+    p["lift"] = -bob * c
+    p["pitch"] = FLIGHT["pitch"] + 2.0 * math.sin(f)
+    p["headup"] = bob * 0.7 * c                   # the head stays level while the body bobs
+    p["head"] = FLIGHT["head"] - 2.0 * math.sin(f)
+    p["tailspread"] = 0.55 + 0.2 * c
+    p["tailpitch"] = 3 * math.sin(f)
     return p
 
 
+GLIDE_S = 2.0
+
+
 def glide_pose(t):
-    g = dict(FLIGHT, elev=M["glide_elev"] + 2.0 * math.sin(2 * math.pi * t), sweep=M["glide_sweep"], handsweep=M["glide_hand"], twist=-2,
-             tailspread=0.9 if FS not in ("Flicker",) else 0.3, roll=2.5 * math.sin(2 * math.pi * t), head=FLIGHT["head"] + 1.5 * math.sin(2 * math.pi * t),
-             fingers=M["fingers"], handelev=M["glide_handelev"])
+    """Gliding is never still: the wings trim one against the other (the bird rolls a little), the hands flex, the tail
+    twists and fans, the head looks about. Every term is whole cycles over the 2 s loop; t = 0 is the plain glide."""
+    base = dict(FLIGHT, elev=M["glide_elev"], sweep=M["glide_sweep"], handsweep=M["glide_hand"], twist=-2,
+                tailspread=0.9 if FS not in ("Flicker",) else 0.3, fingers=M["fingers"], handelev=M["glide_handelev"])
+    g = dict(base)
+    trim = 1.8 * wave(t, 1) + 0.9 * wave(t, 3, 0.15)
+    g["elevL"] = base["elev"] + 1.5 * wave(t, 2) + trim
+    g["elevR"] = base["elev"] + 1.5 * wave(t, 2) - trim
+    g["roll"] = 2.5 * wave(t, 1)
+    g["sweep"] = base["sweep"] + 1.5 * wave(t, 2, 0.3)
+    g["handelev"] = base["handelev"] + 1.5 * wave(t, 3)
+    g["twist"] = -2 + 1.0 * wave(t, 2, 0.6)
+    g["tailyaw"] = 3.0 * wave(t, 1, 0.25)
+    g["tailspread"] = base["tailspread"] * (1 + 0.12 * wave(t, 2, 0.5))
+    g["tailpitch"] = 2.0 * wave(t, 3, 0.4)
+    g["yaw"] = 8 * wave(t, 1, 0.1) * abs(wave(t, 1, 0.1))
+    g["head"] = FLIGHT["head"] + 1.5 * wave(t, 2)
+    g["pitch"] = FLIGHT["pitch"] + 1.0 * wave(t, 1, 0.5)
+    # t = 0 must be the plain glide pose (Land starts there, Unreal reads its legs at 0)
     return g
 
 
@@ -2582,182 +2658,324 @@ def keyed(track, t):
     return track[-1][1]
 
 
+def saccades(holds, t, seconds, dur=None):
+    """Hold-and-jump track: [(t_start, value), ...] (t_start 0..1 ascending, the first at 0); each new value is reached
+    in `dur` seconds (default: the species' saccade) and held. Loops: the value before t's first jump is the last one."""
+    dur = (dur or SACCADE) / seconds
+    v = holds[-1][1]
+    for i, (ts, val) in enumerate(holds):
+        prev = holds[i - 1][1] if i else holds[-1][1]
+        if t >= ts:
+            v = prev + (val - prev) * ease((t - ts) / dur)
+    return v
+
+
+def breath(t, seconds, amt=0.02):
+    return amt * wave(t, cycles(BREATH_HZ, seconds))
+
+
 def build_actions(arm):
     acts = []
-    gait = SP["gait"]
-    # Idle: 4 s loop: breathing, small head turns (one eye then the other), a tail flick
-    yaw = [(0, 0), (0.15, 0), (0.22, 30), (0.42, 30), (0.48, -10), (0.62, -10), (0.68, -35), (0.85, -35), (0.93, 0), (1, 0)]
+    small = SIZE < 22
+    big = SIZE > 60
+
+    # Idle: 4 s loop. Breathing at the species' rate, the head in saccades (one eye, then the other; a small bird's
+    # jumps are quick and many, a big bird's few and slow), a tail flick, a wing settled into place, the weight shifting
+    # from foot to foot. Frame 0 is the plain perched pose (Unreal folds the wings to it).
+    if small:
+        yaw = [(0, 0), (0.08, 28), (0.2, -12), (0.31, 34), (0.38, 10), (0.5, -30), (0.62, -8), (0.7, 22), (0.84, -20), (0.93, 0)]
+        tilt = [(0, 0), (0.08, 14), (0.2, -6), (0.31, -12), (0.38, 6), (0.5, 12), (0.62, 0), (0.7, -10), (0.84, 8), (0.93, 0)]
+    elif big:
+        yaw = [(0, 0), (0.2, 22), (0.45, -16), (0.7, 0), (0.85, 8), (0.95, 0)]
+        tilt = [(0, 0), (0.2, 6), (0.45, -5), (0.7, 0), (0.85, 0), (0.95, 0)]
+    else:
+        yaw = [(0, 0), (0.12, 30), (0.3, 8), (0.42, -26), (0.6, -36), (0.72, 0), (0.82, 18), (0.93, 0)]
+        tilt = [(0, 0), (0.12, 12), (0.3, 0), (0.42, -10), (0.6, 14), (0.72, 0), (0.82, -6), (0.93, 0)]
+    neck_t = [(0, 0), (0.3, 3), (0.62, -2), (0.93, 0)]
 
     def idle(t):
         p = dict(PERCH)
-        p["breath"] = 0.02 * math.sin(2 * math.pi * t * 7)
-        p["yaw"] = keyed(yaw, t)
-        p["tilt"] = 0.3 * p["yaw"]
-        p["head"] = PERCH["head"] + 3 * math.sin(2 * math.pi * t * 2)
-        flick = math.exp(-((t - 0.72) / 0.02) ** 2) * M["tail_flick"]
-        p["tailpitch"] = PERCH["tailpitch"] + 18 * flick
+        p["breath"] = breath(t, 4.0)
+        p["yaw"] = saccades(yaw, t, 4.0)
+        p["tilt"] = saccades(tilt, t, 4.0)
+        p["neck"] = PERCH["neck"] + saccades(neck_t, t, 4.0)
+        p["head"] = PERCH["head"] + 1.5 * wave(t, 2)
+        flick = math.exp(-((t - 0.76) / 0.018) ** 2) * M["tail_flick"]
+        p["tailpitch"] = PERCH["tailpitch"] + 16 * flick - 4 * math.exp(-((t - 0.73) / 0.02) ** 2) * M["tail_flick"]
+        p["tailspread"] = 0.25 * flick
         if M["tail_wag"]:  # wagtail: the tail pumps all the time
-            p["tailpitch"] = PERCH["tailpitch"] + 14 * max(0, math.sin(2 * math.pi * t * 6))
-        p["fold"] = 1.0 - 0.05 * flick
+            p["tailpitch"] = PERCH["tailpitch"] + 14 * max(0, math.sin(TWO_PI * t * 6))
+        # the wing settled: lifted off the flank a hair and pressed back (the right one, the left later)
+        sh = math.exp(-((t - 0.55) / 0.025) ** 2)
+        sh2 = math.exp(-((t - 0.22) / 0.025) ** 2) * 0.6
+        p["foldR"] = 1.0 - 0.06 * sh - 0.03 * flick
+        p["foldL"] = 1.0 - 0.06 * sh2 - 0.03 * flick
+        p["elevR"] = 3 * sh
+        p["elevL"] = 3 * sh2
+        # weight from foot to foot, slow
+        p["roll"] = 1.5 * wave(t, 1, 0.25) - 1.5 * wave(0, 1, 0.25)
+        p["lift"] = PERCH["lift"] - 0.0004 * (1 - math.cos(TWO_PI * t))
+        p["fluffup"] = 0.006 * (1 - math.cos(TWO_PI * 2 * t))
         return p
     acts.append(clip(arm, "Idle", 4.0, idle))
 
-    # Look: quick head jerks, one eye on the thing, tilted
-    look = [(0, 0), (0.08, 55), (0.30, 55), (0.36, -40), (0.55, -40), (0.6, 20), (0.8, 20), (0.86, 0), (1, 0)]
+    # Look: a quick string of saccades at something, one eye on it (head tilted), neck up a little, holding between
+    look = [(0, 0), (0.06, 55), (0.24, 40), (0.36, -42), (0.5, -55), (0.62, 20), (0.78, 28), (0.88, 0)]
+    look_tilt = [(0, 0), (0.06, 26), (0.24, 18), (0.36, -20), (0.5, -28), (0.62, 8), (0.78, 14), (0.88, 0)]
 
     def lookf(t):
         p = dict(PERCH)
-        p["yaw"] = keyed(look, t)
-        p["tilt"] = 0.45 * p["yaw"]
-        p["neck"] = PERCH["neck"] + 6
-        p["breath"] = 0.02 * math.sin(2 * math.pi * t * 5)
+        p["yaw"] = saccades(look, t, 3.0)
+        p["tilt"] = saccades(look_tilt, t, 3.0)
+        stretch = math.sin(math.pi * t) ** 0.5
+        p["neck"] = PERCH["neck"] + 7 * stretch
+        p["headup"] = 0.0015 * stretch
+        p["breath"] = breath(t, 3.0)
+        p["tailpitch"] = PERCH["tailpitch"] + 4 * math.exp(-((t - 0.36) / 0.03) ** 2)
         return p
     acts.append(clip(arm, "Look", 3.0, lookf))
 
-    # Alert: tall, sleek, tail up, small jerks
+    # Alert: tall, sleek, tail up, quick scanning jerks, fast shallow breath
+    al_yaw = [(0, 0), (0.15, 22), (0.4, -18), (0.62, 12), (0.85, 0)]
+
     def alert(t):
         p = dict(PERCH, pitch=PERCH["pitch"] + 12, neck=PERCH["neck"] + 16, head=PERCH["head"] - 4, tailpitch=PERCH["tailpitch"] - 6,
                  fluffup=-0.04, headup=0.003)
-        p["yaw"] = 18 * math.sin(2 * math.pi * t * 2) * (abs(math.sin(2 * math.pi * t * 2)) > 0.6)
-        p["breath"] = 0.03 * math.sin(2 * math.pi * t * 10)
+        p["yaw"] = saccades(al_yaw, t, 1.5)
+        p["tilt"] = 0.35 * p["yaw"]
+        p["breath"] = 0.03 * wave(t, cycles(BREATH_HZ * 1.6, 1.5))
+        p["tailpitch"] += 5 * math.exp(-((t - 0.4) / 0.03) ** 2) * M["tail_flick"]
         return p
     acts.append(clip(arm, "Alert", 1.5, alert))
 
-    # Hop: one hop over 1 s (in place): crouch, spring up, land
+    # Hop: one hop over 1 s, in place (Unreal moves the body). Crouch, spring (the feet push until the legs are straight),
+    # in the air the feet drawn up a little and the wings flicked half open, land on bending legs, settle. Feet on the
+    # ground stay where they are (IK all the way, no pose switch).
+    HOP_H = 0.020
+
     def hop(t):
         p = dict(PERCH)
-        if t < 0.25:
-            p["crouch"] = ease(t / 0.25)
-            p["pitch"] = PERCH["pitch"] - 8 * ease(t / 0.25)
-            p["lift"] = PERCH["lift"] - 0.004 * ease(t / 0.25)
-        elif t < 0.8:
-            u = (t - 0.25) / 0.55
-            air = math.sin(math.pi * u)
-            p.update(perch=0.0, tuck=0.35 * air, lift=PERCH["lift"] + 0.022 * air, pitch=PERCH["pitch"] - 8 + 4 * air, fold=0.92, elev=6 * air,
-                     tailpitch=PERCH["tailpitch"] + 10 * air, reach=-20 * air)
-        else:
-            u = (t - 0.8) / 0.2
-            p["lift"] = PERCH["lift"] - 0.004 * (1 - ease(u))
+        crouch = keyed([(0, 0), (0.2, 1.0), (0.3, 0.0), (0.72, 0.0), (0.8, 0.9), (1.0, 0.0)], t)
+        air = 0.0
+        if 0.28 < t < 0.76:
+            air = math.sin(math.pi * (t - 0.28) / 0.48)
+        p["lift"] = PERCH["lift"] - 0.005 * crouch + HOP_H * air
+        p["crouch"] = crouch
+        p["pitch"] = PERCH["pitch"] - 10 * crouch + 4 * air
+        draw = HOP_H * air * 0.75          # the feet follow the body up, a little drawn in
+        for sd in "LR":
+            p[f"raise{sd}"] = draw
+            p[f"curl{sd}"] = 30 * air
+        p["fold"] = 1.0 - 0.12 * air
+        p["elev"] = 10 * air
+        p["tailpitch"] = PERCH["tailpitch"] + 8 * crouch - 10 * air
+        p["tailspread"] = 0.35 * air
+        p["neck"] = PERCH["neck"] - 4 * crouch + 3 * air
+        p["head"] = PERCH["head"] + 6 * crouch - 3 * air   # the head held level while the body tips
         return p
     acts.append(clip(arm, "Hop", 1.0, hop))
 
-    # Walk: one stride over 1 s, feet alternate; pigeons and others with a head bob hold the head still, then thrust it
-    stride = 0.020
+    # Walk: one stride over 1 s (Unreal plays it at speed / strideCm, so the body travels strideCm in it). Each foot is
+    # on the ground 60% of the stride and moves back under the body at exactly the body's speed (no slide); it swings
+    # forward lifted, toes curled. Head-bobbers (pigeons, wagtails) hold the head still in the world while the body walks
+    # under it, then thrust it forward while the other foot swings.
+    stride_t = SP.get("strideCm", 6) / 100.0 / S
+    DUTY = 0.6
+
+    def foot_track(u):
+        if u < DUTY:
+            return stride_t * DUTY * (0.5 - u / DUTY), 0.0, 0.0
+        w = (u - DUTY) / (1 - DUTY)
+        return stride_t * DUTY * (-0.5 + ease(w)), 0.007 * math.sin(math.pi * w) ** 0.8, 40 * math.sin(math.pi * w)
 
     def walk(t):
         p = dict(PERCH)
         for side, ph in (("L", 0.0), ("R", 0.5)):
-            u = (t + ph) % 1.0
-            if u < 0.5:   # stance: the foot slides back under the body
-                p[f"step{side}"] = stride * (0.5 - 2 * u)
-                p[f"raise{side}"] = 0.0
-                p[f"curl{side}"] = 0.0
-            else:         # swing: lift and bring forward
-                w = (u - 0.5) / 0.5
-                p[f"step{side}"] = stride * (-0.5 + w)
-                p[f"raise{side}"] = 0.006 * math.sin(math.pi * w)
-                p[f"curl{side}"] = 35 * math.sin(math.pi * w)
-        p["lift"] = PERCH["lift"] + 0.0015 * abs(math.sin(2 * math.pi * t))
-        p["roll"] = 4 * math.sin(2 * math.pi * t)
+            st_, rs, cl = foot_track((t + ph) % 1.0)
+            p[f"step{side}"], p[f"raise{side}"], p[f"curl{side}"] = st_, rs, cl
+        # high over the planted foot (mid-stance at t = 0.3 and 0.8), the weight rolled onto it
+        p["lift"] = PERCH["lift"] + 0.0012 * math.cos(TWO_PI * 2 * (t - 0.3))
+        p["roll"] = 3.5 * math.cos(TWO_PI * (t - 0.3))
+        p["bodyyaw"] = 2.0 * math.cos(TWO_PI * (t - 0.3))
         if M["head_bob"]:
-            for k in (0.0, 0.5):
-                u = (t - k) % 0.5 / 0.5
-                if u < 0.6:
-                    p["headfwd"] = M["head_bob"] * (-u / 0.6 + 0.5)
-                else:
-                    p["headfwd"] = M["head_bob"] * (-0.5 + (u - 0.6) / 0.4)
-        p["tailpitch"] = PERCH["tailpitch"] + 4 * math.sin(4 * math.pi * t)
+            hold = 0.62
+            amp = stride_t * hold / 4 / max(0.5, math.cos(math.radians(PERCH["pitch"])))   # 2 amp over hold / 2 of the clip = the body's travel
+            u = (t - 0.1) % 0.5 / 0.5      # one bob per step; the thrust starts as a foot lifts (t = 0.1, 0.6)
+            if u < 1 - hold:
+                fwd = amp * (-1 + 2 * ease(u / (1 - hold)))
+                p["headup"] = 0.0008 * math.sin(math.pi * u / (1 - hold))
+            else:   # held: going back against the body exactly as fast as the body goes forward
+                fwd = amp * (1 - 2 * (u - (1 - hold)) / hold)
+            p["headfwd"] = fwd
+            p["yaw"] = -p["bodyyaw"]
+        else:
+            p["head"] = PERCH["head"] + 2 * math.cos(TWO_PI * 2 * (t - 0.3))
+            p["yaw"] = -0.7 * p["bodyyaw"]
+        p["tailpitch"] = PERCH["tailpitch"] + 3 * math.sin(4 * math.pi * t)
+        p["tailyaw"] = -2.5 * math.cos(TWO_PI * (t - 0.3))
         return p
     acts.append(clip(arm, "Walk", 1.0, walk))
 
-    # Peck: 0.6 s, body tips, neck and head jab
+    # Peck: 0.6 s, body tips, neck and head jab, the bill opens at the bottom, the tail rises to balance
     def peck(t):
         k = math.sin(math.pi * min(1, t / 0.75)) if t < 0.75 else 0.0
-        jab = ease(t / 0.35) if t < 0.5 else 1 - ease((t - 0.5) / 0.3)
+        jab = ease(t / 0.3) if t < 0.48 else 1 - ease((t - 0.48) / 0.32)
         return dict(PERCH, pitch=PERCH["pitch"] - M["peck_depth"] * k, neck=PERCH["neck"] - 30 * jab, head=PERCH["head"] - 25 * jab,
-                    tailpitch=PERCH["tailpitch"] + 20 * k, crouch=0.4 * k, gape=8 * math.exp(-((t - 0.42) / 0.06) ** 2))
+                    tailpitch=PERCH["tailpitch"] - 6 * k, crouch=0.4 * k, gape=8 * math.exp(-((t - 0.4) / 0.06) ** 2),
+                    tailspread=0.15 * k)
     acts.append(clip(arm, "Peck", 0.6, peck))
 
-    # Eat: peck, lift, three mandible works, swallow (2 s)
+    # Eat: peck, lift, three mandible works, a toss and swallow (2 s)
     def eat(t):
         if t < 0.3:
             return peck(t / 0.3 * 0.999)
         u = (t - 0.3) / 0.7
-        p = dict(PERCH, head=PERCH["head"] + 10 * ease(u * 3), neck=PERCH["neck"] + 6 * ease(u * 3))
-        p["gape"] = 14 * max(0.0, math.sin(2 * math.pi * u * 3)) * (u < 0.75)
-        p["headup"] = 0.002 * math.exp(-((u - 0.85) / 0.05) ** 2)
-        p["breath"] = 0.02 * math.sin(2 * math.pi * u * 4)
+        up = ease(u * 3) * (1 - ease((u - 0.86) / 0.14))   # head raised to work the food, lowered again at the end
+        p = dict(PERCH, head=PERCH["head"] + 10 * up, neck=PERCH["neck"] + 6 * up)
+        p["gape"] = 14 * max(0.0, math.sin(TWO_PI * u * 3)) * (u < 0.75)
+        p["head"] += 6 * math.exp(-((u - 0.8) / 0.04) ** 2)          # the toss
+        p["headup"] = 0.002 * math.exp(-((u - 0.82) / 0.05) ** 2)
+        p["breath"] = 0.02 * math.sin(math.pi * u) * math.sin(TWO_PI * u * 4)
         return p
     acts.append(clip(arm, "Eat", 2.0, eat))
 
-    # Preen: head turns back to the wing, the beak works through the feathers, the wing lifts a little (3 s)
+    # Preen: the head turns back into the wing and nibbles along the feathers, the wing lifted and drooped off the body,
+    # the tail twisted toward it, the plumage raised; a shake at the end (body fluffed, rolled side to side, wings
+    # quivering) and everything laid smooth again (3 s)
     def preen(t):
-        e = ease(t / 0.15) * (1 - ease((t - 0.85) / 0.15))
-        p = dict(PERCH, yaw=150 * e, neck=PERCH["neck"] - 20 * e, head=PERCH["head"] - 25 * e + 6 * e * math.sin(2 * math.pi * t * 6),
-                 tilt=25 * e, elevL=8 * e * max(0, math.sin(2 * math.pi * t * 2)), foldL=1 - 0.12 * e, fluffup=0.04 * e)
-        p["gape"] = 6 * e * max(0, math.sin(2 * math.pi * t * 9))
+        e = ease(t / 0.13) * (1 - ease((t - 0.72) / 0.1))
+        nib = math.sin(TWO_PI * t * 7)
+        p = dict(PERCH, yaw=145 * e, neck=PERCH["neck"] - 18 * e, head=PERCH["head"] - 25 * e + 5 * e * nib,
+                 tilt=25 * e + 6 * e * math.sin(TWO_PI * t * 3), elevL=10 * e * (0.6 + 0.4 * math.sin(TWO_PI * t * 1.5)),
+                 foldL=1 - 0.16 * e, fluffup=0.035 * e, tailyaw=8 * e, tailspread=0.3 * e, roll=-4 * e)
+        p["headfwd"] = 0.002 * e * max(0.0, nib)
+        p["gape"] = 7 * e * max(0, math.sin(TWO_PI * t * 14))
+        shake = math.sin(math.pi * min(1, max(0, (t - 0.8) / 0.12)))
+        if shake > 0:
+            p["fluffup"] += 0.05 * shake
+            p["roll"] += 9 * shake * math.sin(TWO_PI * t * 18)
+            p["yaw"] += 25 * shake * math.sin(TWO_PI * t * 18 + 1.0)
+            p["foldL"] = p.get("foldL", 1.0) - 0.05 * shake
+            p["foldR"] = 1 - 0.05 * shake
+            p["tailyaw"] = 10 * shake * math.sin(TWO_PI * t * 18 + 2.0)
         return p
     acts.append(clip(arm, "Preen", 3.0, preen))
 
-    # Call: head up, beak open, the body pumps (1 s)
+    # Call: head up, bill open with each note, the body pumps, the tail jerks (1 s)
     def call(t):
         e = math.sin(math.pi * t)
-        return dict(PERCH, head=PERCH["head"] + 18 * e, neck=PERCH["neck"] + 8 * e, gape=M["call_gape"] * max(0, math.sin(2 * math.pi * t * 3)) * e,
-                    tailpitch=PERCH["tailpitch"] - 8 * e, breath=0.04 * math.sin(2 * math.pi * t * 6))
+        notes = max(0, math.sin(TWO_PI * t * 3))
+        return dict(PERCH, head=PERCH["head"] + 18 * e, neck=PERCH["neck"] + 8 * e, gape=M["call_gape"] * notes * e,
+                    tailpitch=PERCH["tailpitch"] - 8 * e + 5 * notes * e, breath=0.04 * math.sin(TWO_PI * t * 6) * e,
+                    pitch=PERCH["pitch"] - 4 * notes * e, fluffup=0.015 * notes * e)
     acts.append(clip(arm, "Call", 1.0, call))
 
-    # Takeoff: 0.5 s, crouch, spring, wings open into the first downstroke; ends in flight pose (flap phase 0)
+    # Takeoff: 0.5 s. Crouch (0-0.16), spring: the legs straighten and push while the wings sweep up fully open (to 0.36),
+    # then the first powerful downstrokes, wings fully spread, tail fanned, legs tucking. A small bird fits two or three
+    # beats, a crow one. Ends exactly on Flap's frame 0 (wings at the top).
+    t_hz = min(SP["wingbeatHz"] * 0.9, 7.0)
+    n_beats = max(1, int(round(0.3 * t_hz)))
+    T_SPRING, T_OFF = 0.16, 0.36
+    crouch_p = dict(PERCH, crouch=1.0, pitch=PERCH["pitch"] - 12, lift=PERCH["lift"] - 0.006, fold=0.92, elev=6,
+                    tailpitch=PERCH["tailpitch"] + 6, neck=PERCH["neck"] - 6, head=PERCH["head"] + 8)
+    f0 = flap_pose(0.0)
+    up_p = dict(f0, elev=FLAP[0] + FLAP[1] + 14, sweep=-6, fold=0.0, pitch=26, tailspread=1.3, tailpitch=8, perch=1.0, tuck=0.0,
+                lift=PERCH["lift"] + 0.016, neck=FLIGHT["neck"] + 6, head=FLIGHT["head"] - 12, fingers=M["fingers"] + 1.5)
+
     def takeoff(t):
-        if t < 0.25:
-            u = ease(t / 0.25)
-            return mixp(PERCH, dict(PERCH, crouch=1.0, pitch=10, fold=0.85, elev=10, tailpitch=-2, lift=-0.004), u)
-        if t < 0.5:
-            u = ease((t - 0.25) / 0.25)
-            p = mixp(dict(PERCH, crouch=1.0, pitch=10, fold=0.85, elev=10, tailpitch=-2, perch=0.0),
-                     dict(FLIGHT, pitch=14, elev=FLAP[0] + 4, fold=0.1, sweep=-10, tuck=0.2, lift=0.02, tailspread=1.2), u)
-            p["perch"] = 0.0
-            p["tuck"] = 0.2 * u
+        if t < T_SPRING:
+            return mixp(PERCH, crouch_p, ease(t / T_SPRING))
+        if t < T_OFF:
+            u = ease((t - T_SPRING) / (T_OFF - T_SPRING))
+            p = mixp(crouch_p, up_p, u)
+            p["perch"] = 1.0
+            p["crouch"] = 1.0 - u
             return p
-        u = (t - 0.5) / 0.5
-        p = mixp(dict(FLIGHT, pitch=14, elev=FLAP[0] + 4, fold=0.1, sweep=-10, tuck=0.2, lift=0.02, tailspread=1.2), flap_pose(0.0), ease(u))
-        p["elev"] = (FLAP[0] + 4) * (1 - ease(u)) + flap_pose(0.0)["elev"] * ease(u) - 50 * math.sin(math.pi * u)
-        p["perch"] = 0.0
+        u = (t - T_OFF) / (1 - T_OFF)
+        fp = flap_pose((n_beats * u) % 1.0 if u < 1 else 0.0)
+        boost = 1.0 - ease(u)
+        p = dict(fp)
+        p["elev"] = fp["elev"] * (1 + 0.18 * boost) + 6 * boost
+        p["fold"] = fp["fold"] * (1 - 0.6 * boost)         # the first strokes stay wide open
+        p["pitch"] = fp["pitch"] + 26 * boost
+        p["tailspread"] = fp["tailspread"] + 0.75 * boost
+        p["tailpitch"] = fp["tailpitch"] + 8 * boost
+        p["neck"] = fp["neck"] + 6 * boost
+        p["head"] = fp["head"] - 12 * boost
+        p["lift"] = fp["lift"] + (PERCH["lift"] + 0.016 - fp["lift"]) * boost
+        lt = ease(min(1.0, u / 0.55))                       # off the ground, the legs fold up
+        p["perch"] = 1.0 - lt
+        p["tuck"] = lt
+        p["reach"] = 25 * (1 - lt) * lt                      # trailing back as they leave
+        if u == 0:
+            p.update({k: up_p[k] for k in ("elev", "fold", "sweep")})
         return p
     acts.append(clip(arm, "Takeoff", 0.5, takeoff))
 
     acts.append(clip(arm, "Flap", 1.0, flap_pose))
-    acts.append(clip(arm, "Glide", 2.0, glide_pose, step=3))
+    acts.append(clip(arm, "Glide", GLIDE_S, glide_pose, step=2))
 
-    # Bound: the closed-wing dip of tits and finches (and a swift's flick between glides opens wings instead)
+    # Bound: the closed-wing dip of tits and finches: wings pressed tight, a slow pitch, the head level
     def bound(t):
-        return dict(FLIGHT, fold=1.0, elev=0, pitch=-4 + 3 * math.sin(2 * math.pi * t), tailspread=0.0, tuck=1.0)
-    acts.append(clip(arm, "Bound", 1.0, bound, step=3))
+        return dict(FLIGHT, fold=1.0, elev=0, pitch=-4 + 3 * wave(t, 1), head=FLIGHT["head"] + 3 - 3 * wave(t, 1), tailspread=0.0, tuck=1.0,
+                    tailpitch=-2 * wave(t, 1))
+    acts.append(clip(arm, "Bound", 1.0, bound, step=2))
 
-    # Land: 0.7 s, glide -> flare -> perched
+    # Land: 0.7 s. Unreal drives it by distance: glide at 4 m (0) .. the full flare 1 m out (0.45) .. feet on the spot
+    # (0.7) .. the settle. Flare: body pitched up, wings cupped forward braking (the hands down, primaries parted), tail
+    # fanned and pressed down, legs swinging forward; two braking strokes; touch down on bending legs, the wings lifted,
+    # then folded with a last shake; the tail closes.
+    flare = dict(FLIGHT, pitch=42, elev=26, sweep=-20, twist=-6, handelev=-18, handsweep=-6, fingers=M["fingers"] + 1.6,
+                 tailspread=2.0, tailpitch=14, tuck=0.0, reach=-55, perch=0.0, fold=0.0,
+                 neck=FLIGHT["neck"] + 10, head=FLIGHT["head"] - 30, lift=0.004)
+    touch = dict(PERCH, pitch=PERCH["pitch"] + 18, elev=40, fold=0.25, sweep=-4, tailspread=1.4, tailpitch=PERCH["tailpitch"] + 10,
+                 crouch=1.0, lift=PERCH["lift"] - 0.006, feetfwd=0.004, neck=PERCH["neck"] + 4, head=PERCH["head"] - 14, perch=1.0,
+                 fingers=M["fingers"] + 1.0)
+    g0 = glide_pose(0)
+
     def land(t):
         if t < 0.45:
             u = ease(t / 0.45)
-            p = mixp(glide_pose(0), dict(FLIGHT, elev=48, sweep=-22, twist=24, pitch=38, tailspread=2.2, tailpitch=-24, neck=-24, head=-14,
-                                         tuck=0.0, reach=-40), u)
+            p = mixp(g0, flare, u)
             p["perch"] = 0.0
             p["tuck"] = 1.0 - u
             return p
         if t < 0.7:
             u = (t - 0.45) / 0.25
-            p = dict(FLIGHT, elev=48 * math.cos(math.pi * u) - 4, sweep=-22 + 10 * u, twist=24 - 20 * u, pitch=38 - 6 * u, tailspread=2.2,
-                     tailpitch=-24, neck=-24, head=-14, tuck=0.0, reach=-40 + 40 * u, perch=0.0, fold=0.15 * u)
-            p["lift"] = 0.012 * (1 - u)
+            p = dict(flare)
+            # backpedal: a stroke forward and down, the wings coming up fast after it
+            st_ = math.sin(math.pi * min(1.0, u / 0.75)) ** 2
+            p["elev"] = flare["elev"] - 34 * st_ * (1 - 0.3 * u)
+            p["sweep"] = flare["sweep"] - 10 * st_
+            p["fold"] = 0.12 * (1 - st_)
+            p["pitch"] = flare["pitch"] + 4 * math.sin(math.pi * u)
+            p["reach"] = flare["reach"] - 10 * math.sin(math.pi * u)
+            # legs meet the ground: blend into the standing legs over the last 40%
+            k = ease((u - 0.6) / 0.4)
+            if k > 0:
+                q = mixp(p, touch, k)
+                q["perch"] = k
+                q["tuck"] = 0.0
+                return q
             return p
-        u = ease((t - 0.7) / 0.3)
-        p = mixp(dict(PERCH, elev=-4, pitch=32, tailspread=1.5, tailpitch=-20, fold=0.25, crouch=1.0, neck=-24, head=-14), PERCH, u)
+        u = (t - 0.7) / 0.3
+        e = ease(u)
+        p = mixp(touch, PERCH, e)
         p["perch"] = 1.0
+        # wings held up a moment, then fold with a quiver; the body dips and rises on the legs
+        hold = ease(min(1, u / 0.6))
+        p["elev"] = touch["elev"] * (1 - hold) + 3 * math.sin(math.pi * min(1, u / 0.9)) * math.sin(TWO_PI * u * 4)
+        p["fold"] = touch["fold"] + (1 - touch["fold"]) * hold
+        p["crouch"] = 1.0 - ease(u / 0.8) if u < 0.8 else 0.0
+        p["head"] = p["head"] + 6 * math.sin(math.pi * min(1, u / 0.5)) * (u < 0.5)
         return p
     acts.append(clip(arm, "Land", 0.7, land))
 
-    # Sleep: head turned back into the scapulars, fluffed (4 s loop, slow breathing)
+    # Sleep: head turned back into the scapulars, fluffed (4 s loop, slow deep breathing, a stir)
     def sleep(t):
-        return dict(PERCH, pitch=PERCH["pitch"] - 6, yaw=165, neck=PERCH["neck"] - 24, head=PERCH["head"] - 30, tilt=30, fluffup=0.07,
-                    breath=0.025 * math.sin(2 * math.pi * t * 2), lift=PERCH["lift"] - 0.004, crouch=1.0)
+        return dict(PERCH, pitch=PERCH["pitch"] - 6, yaw=165, neck=PERCH["neck"] - 24, head=PERCH["head"] - 30 + 1.5 * wave(t, 1), tilt=30,
+                    fluffup=0.05 + 0.006 * wave(t, cycles(BREATH_HZ * 0.6, 4.0)), breath=0.028 * wave(t, cycles(BREATH_HZ * 0.6, 4.0)),
+                    lift=PERCH["lift"] - 0.004, crouch=1.0)
     acts.append(clip(arm, "Sleep", 4.0, sleep, step=2))
     return acts
 
@@ -2999,6 +3217,16 @@ def main():
     if "--lint" in FLAGS:
         import lint_bird
         LINT["LOD0" if not HERO else "Hero"] = lint_bird.lint(ob, ATL, f"{TAG} {'Hero' if HERO else 'LOD0'}", sb.names)
+    if FLAGS & {"--anim-check", "--anim-sheet", "--model-sheet"}:   # tools/birds/bird_anim_check.py: clip numbers and sheets
+        sys.path.insert(0, os.path.join(C.ROOT, "tools", "birds"))
+        import bird_anim_check as BAC
+        G = dict(SP=SP, SPECIES=SPECIES, M=M, S=S, OUTDIR=OUTDIR, names=sb.names, C=C)
+        if "--anim-check" in FLAGS:
+            BAC.check(G, arm, ob, Acts)
+        if "--model-sheet" in FLAGS:
+            BAC.model_sheet(G, arm, Acts)
+        if "--anim-sheet" in FLAGS:
+            BAC.anim_sheet(G, arm, Acts)
     if "--debug-top" in FLAGS:
         show(arm, Acts["Idle"], 0)
         dg = bpy.context.evaluated_depsgraph_get()
