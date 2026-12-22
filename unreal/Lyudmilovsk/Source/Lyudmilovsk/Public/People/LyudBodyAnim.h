@@ -156,6 +156,8 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 	/** This mesh's rest ankle height (foot_l in component space): a standing or walking clip's lower ankle is brought to
 	 *  it (lyud.Anim.Fix 128). The clips carry Guy_a's pelvis height; on other legs the soles hung 5-9 cm in the air. */
 	float RestAnkleZ = 0.f;
+	/** The hips' drop, eased over ~0.3 s: a stride's own rise and fall stays, a jump's or a step's lift isn't pulled down. */
+	float HipDrop = 0.f;
 
 private:
 	/** Breathing, lean, the head's turn and the feet on the ground, on top of the clip, in component space. */
