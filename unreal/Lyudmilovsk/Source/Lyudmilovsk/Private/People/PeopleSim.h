@@ -136,6 +136,10 @@ namespace LyudPeople
 		bool bChore = false;
 		std::string Chore;
 		int SeatRegulars = 0;       // a club seat: how many people have its tag as their usual station (FWorld::Index)
+		/** Seats of other places on this very seat (FWorld::LinkSameSeats: two scripts gave one bench to two places), and how
+		 *  many of them are held now (Reserve, Unreserve): while one is, this one is not free. */
+		std::vector<int> SameSeat;
+		int Blocked = 0;
 		bool Free(int Person) const;
 	};
 
@@ -1339,6 +1343,7 @@ namespace LyudPeople
 		/** Two seats of one place on the one spot (a booth's bench given as two seats a hand apart, an armchair on a bed's
 		 *  point): one seat. The later one is closed (capacity 0), a pair of the same kind sits at their middle (Index). */
 		void MergeTwinSeats();
+		void LinkSameSeats();
 		V3 SpotOf(const FPerson& P, int Slot) const;
 		/** Where they stand at a slot they hold: their own spot of it (FSlot::Stands), else its approach. */
 		V3 StandAt(const FPerson& P, int Slot) const;

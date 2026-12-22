@@ -130,7 +130,8 @@ namespace LyudPeople
 		{
 			return true;
 		}
-		return (int)Users.size() < Capacity;
+		// (a seat of another place's on this very seat taken: the one seat is somebody's already, FWorld::LinkSameSeats)
+		return (int)Users.size() < Capacity && Blocked <= 0;
 	}
 
 	// --- loading ------------------------------------------------------------------------------------------
@@ -2152,6 +2153,7 @@ namespace LyudPeople
 		FlatLit.assign(Places.size(), -1);
 		IndexPursuits();
 		MergeTwinSeats();     // (before the stands are laid: a closed seat is no point to keep clear of)
+		LinkSameSeats();
 		LayStands();
 		Indexed = Places.size();
 	}
@@ -2206,6 +2208,59 @@ namespace LyudPeople
 					}
 					B.Capacity = 0;
 					TwinSeats++;
+				}
+			}
+		}
+	}
+
+	void FWorld::LinkSameSeats()
+	{
+		// two places' seats on one seat (the sanatorium's lobby bench is a bench of its plot's and the cure's waiting seat,
+		// two places made by two scripts): whoever sits on one takes the other (FSlot::Free), or the two sit in each other
+		// (run.sh soak, two in one seat). Out of doors and in the public rooms; a flat's seats are its household's.
+		std::unordered_map<int64_t, std::vector<int>> Cells;
+		auto Key = [](int X, int Y) { return ((int64_t)X << 32) ^ (int64_t)(uint32_t)Y; };
+		auto Seat = [&](const FSlot& Sl)
+		{
+			return Sl.Place >= 0 && Sl.Height > 0.f && Sl.Capacity > 0 && Sl.Seat < 0 && Sl.Kind != "bed" && !Sl.bBack
+				&& Places[(size_t)Sl.Place].Kind != "flat" && !Places[(size_t)Sl.Place].bShell;
+		};
+		for (int S = 0; S < (int)Slots.size(); S++)
+		{
+			Slots[(size_t)S].SameSeat.clear();
+			if (Seat(Slots[(size_t)S]))
+			{
+				Cells[Key((int)std::floor(Slots[(size_t)S].Pos.X), (int)std::floor(Slots[(size_t)S].Pos.Y))].push_back(S);
+			}
+		}
+		for (int S = 0; S < (int)Slots.size(); S++)
+		{
+			FSlot& A = Slots[(size_t)S];
+			if (!Seat(A))
+			{
+				continue;
+			}
+			const int CX = (int)std::floor(A.Pos.X), CY = (int)std::floor(A.Pos.Y);
+			for (int DX = -1; DX <= 1; DX++)
+			{
+				for (int DY = -1; DY <= 1; DY++)
+				{
+					const auto It = Cells.find(Key(CX + DX, CY + DY));
+					if (It == Cells.end())
+					{
+						continue;
+					}
+					for (const int T : It->second)
+					{
+						const FSlot& B = Slots[(size_t)T];
+						// (a bench for two sits its two 0.36 m to either side of its point: within a body of either half)
+						const float Reach = (A.Capacity > 1 ? 0.36f : 0.f) + (B.Capacity > 1 ? 0.36f : 0.f) + 0.42f;
+						// (and a seat's height apart at most: the seeded town's benches stand at the seat, a room's on the floor)
+						if (T != S && B.Place != A.Place && (B.Pos - A.Pos).Len2D() < Reach && std::fabs(B.Pos.Z - A.Pos.Z) <= 0.6f)
+						{
+							A.SameSeat.push_back(T);
+						}
+					}
 				}
 			}
 		}
@@ -4295,6 +4350,10 @@ namespace LyudPeople
 			}
 			Sl.Users.push_back(P.Id);
 			P.Reserved = Slot;
+			for (const int L : Sl.SameSeat)
+			{
+				Slots[(size_t)L].Blocked++;
+			}
 		}
 	}
 
@@ -4304,7 +4363,15 @@ namespace LyudPeople
 		if (P.Reserved >= 0 && P.Reserved < (int)Slots.size())
 		{
 			std::vector<int>& U = Slots[P.Reserved].Users;
+			const size_t Was = U.size();
 			U.erase(std::remove(U.begin(), U.end(), P.Id), U.end());
+			if (U.size() != Was)
+			{
+				for (const int L : Slots[P.Reserved].SameSeat)
+				{
+					Slots[(size_t)L].Blocked = std::max(0, Slots[(size_t)L].Blocked - 1);
+				}
+			}
 		}
 		P.Reserved = -1;
 		P.StandI = -1;
@@ -7779,6 +7846,7 @@ namespace LyudPeople
 		for (FSlot& S : Slots)
 		{
 			S.Users.clear();
+			S.Blocked = 0;
 		}
 		Walkers.clear();
 		for (FPerson& P : People)
