@@ -25,8 +25,22 @@ finished".
 2. **Gravel bars**: at eye level the plain between the channels is one flat brown surface. The braids, bars and
    islands of `tools/north_river.py` do not read: too little relief, one texture, no wet edges, no cobbles. The
    driftwood, boulders, willows and sedge are too few to break it up.
+   *2026-12-22 (look/north-river-1222d):* every channel now has a flat bed and steep banks, the braids are 2..6 m wide
+   (measured in metres, not noise units) and hold water; the bars rise on convex backs to crests up to ~1.25 m over the
+   water, higher at their heads, low and sandy at their tails, with a cut step where the current swings in. Tones by
+   the bar's height over the water (new TerrainGen inputs `bar` / `barsand`): pale dry cobbles on the backs, a dark wet
+   band at the edge, silt under the water, sand on the tails. The 44 driftwood pieces and 70 boulder groups (same
+   counts) moved to where a river leaves them and people look: a step over the water at the bars' edges and heads,
+   half within 130 m of the crossing and the delta; islands a little more common (bar willow 467 trees, was 574).
+   No cobble photo exists: the Rock layer's is a clay cliff (an open point if it reads wrong up close).
 3. **River mouth**: from about (247, 2121) it is a wide empty sand flat with no water in sight; the rowboat reads as a
    dark box. Check the outlet through the beach berm against the tide, the water sheet's reach, and the boat's material.
+   *2026-12-22 (look/north-river-1222d):* the sheet lay over high water and reached 45 m past the mouth, out over the
+   tidal flat (the tide only falls from the datum: at low water it floated metres over the sand). Now it ends where the
+   plain meets the shore, and the last ~330 m are a delta: low sand bars awash, creeks, three distributaries fanning
+   to the bay's shore as `river.branches` sheets, the berm lowered to the plain where the delta meets it, a tide
+   channel across the flat for each. Wrack driftwood on the bay's beach (perches for the birds). The boat's material
+   is not looked at.
 4. **Hot spring**: the basin is a deep dark pit with a small square of water at the bottom (the water quad is not the
    pool's shape or size); `spring_deck` and `spring_steps` overlap with crossing railings; seated, the hero faces the
    basin wall. Rework the basin (shallower, a lip at the water line), make the water a disc of the pool's radius, and
@@ -45,6 +59,11 @@ finished".
    hundreds of small uniform bare trees. Raise the cover and vary age and size in `north.wood` / `WOOD_DENSITY`, mass
    the trees in groves with open grass between, and check the mixes in the season the game starts in (late October:
    bare birch and larch are right, but pines and spruces should carry the ridge).
+   *2026-12-22 (look/north-river-1222d):* cover is now near 0 or 1: the ridge in broad masses with clumps (`MASS`),
+   pine-led on the dry rises, spruce-led on the north falls and in hollows (new mixes `ridge_pine` / `ridge_spruce`, the
+   town's old forest's species and ages: shared bakes), 14 % deciduous (was 25 %); stone birch in groves with open
+   grass between (`GROVE`); sizes spread +-21 % (`ScaleSpread`). Fewer trees than before (13 713 vs 14 654 in the
+   woods, 3551 vs 4617 near the trail). Not seen in the engine yet.
 7. **Far volcanoes**: the snow shows vertical white stripes (the snow mask's UVs on the cone, `tools/north_far.py`).
    *2026-12-22 (look/views-1222):* not UVs: the snow line followed the curvature of every fine flute of `shape()`
    (up to ~73 round the cone, finer than the mesh's 192 spokes). Now from the height blurred to the mesh's scale: a

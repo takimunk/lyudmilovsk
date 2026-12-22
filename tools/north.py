@@ -355,6 +355,13 @@ FOREST_MIX = {
     # the belt above it on the drier rises: Siberian dwarf pine (кедровый стланик) with dwarf birch and juniper
     "dwarfpine": [("SiberianDwarfPine", 0.6, 15, 60), ("DwarfBirch", 0.2, 6, 20), ("Juniper", 0.12, 10, 30),
                   ("Rowan", 0.08, 6, 14)],
+    # the ridge between the town and the river: old forest of the town's upland's species and ages (world_map "old":
+    # their baked trees are shared), pine-led on the dry rises and the sunny side, spruce-led on the shaded north falls
+    # and in the hollows; little birch and rowan, so in late October the ridge stays dark green
+    "ridge_pine": [("ScotsPine", 0.62, 20, 80), ("NorwaySpruce", 0.24, 15, 70), ("SilverBirch", 0.08, 12, 45),
+                   ("Rowan", 0.06, 8, 25)],
+    "ridge_spruce": [("NorwaySpruce", 0.62, 15, 70), ("ScotsPine", 0.2, 20, 80), ("SilverBirch", 0.1, 12, 45),
+                     ("Rowan", 0.08, 8, 25)],
     # gullies, hollows and the Ridge's wet north slope: dwarf alder thickets (ольховник)
     "alder": [("DwarfAlder", 0.65, 8, 30), ("DwarfBirch", 0.2, 6, 20), ("Rowan", 0.15, 6, 14)],
     # the thin scatter over the upper meadows: a dwarf pine or birch here and there, a juniper
@@ -371,7 +378,11 @@ FOREST_MIX = {
 # the forests' draw distance by mix, cm (AProceduralForest.CullDistance; 500 m when not named): knee-high shrubs go
 # sooner than trees (import_world sets it)
 FOREST_DETAIL = {"riverbar": {"cull_distance": 35000.0}, "dwarfpine": {"cull_distance": 35000.0}, "alder": {"cull_distance": 35000.0},
-                 "shrub": {"cull_distance": 30000.0}, "rhodo": {"cull_distance": 15000.0}}
+                 "shrub": {"cull_distance": 30000.0}, "rhodo": {"cull_distance": 15000.0},
+                 # woods of uneven age: each tree's size spreads +-21 % about its baked age's (AProceduralForest
+                 # ScaleSpread; the default 0.16 elsewhere), so two baked ages read as many
+                 "ridge_pine": {"scale_spread": 0.42}, "ridge_spruce": {"scale_spread": 0.42},
+                 "stonebirch": {"scale_spread": 0.42}, "gallery": {"scale_spread": 0.36}}
 
 BELT = (2700.0, 4190.0)         # the shrub belt: dense at its foot by the birches, thinning north over the lava plain
 BELT_DENSITY = (0.17, 0.05)
@@ -434,13 +445,34 @@ def _glades():
     return GLADES + [(p, 14.0, 22.0) for p in _crossing()[:2]] + [((HUT[0], HUT[1] + 6.0), 14.0, 16.0), (GATE, 8.0, 14.0)]
 
 
+RIDGE_SITE_STEP = 32.0          # the ridge's sites (dry pine or moist spruce) are judged on a lattice this fine
+
+
+@functools.lru_cache(maxsize=None)
+def _ridge_site_at(i, j):
+    """True where the ridge is moist (spruce rather than pine): a slope facing north over 4 degrees (the valley's
+    bluff, the ridge's north fall: shaded, the snow lies late) or a hollow 1 m under the ground 40 m round it."""
+    x, y = i * RIDGE_SITE_STEP, j * RIDGE_SITE_STEP
+    gy = (W.height(x, y + 24.0) - W.height(x, y - 24.0)) / 48.0
+    ring = sum(W.height(x + 40.0 * math.cos(k * math.pi / 4), y + 40.0 * math.sin(k * math.pi / 4)) for k in range(8)) / 8.0
+    return gy < -0.07 or W.height(x, y) - ring < -1.0
+
+
+def _ridge_mix(x, y):
+    i, j = int(round(x / RIDGE_SITE_STEP)), int(round(y / RIDGE_SITE_STEP))
+    return "ridge_spruce" if _ridge_site_at(i, j) else "ridge_pine"
+
+
 @functools.lru_cache(maxsize=65536)
 def wood(x, y):
     """(mix, cover 0..1) of the woods between the town and the meadows (WOODS_Y): how much of a forest tile's trees
     stand here. No squares: old pine and spruce forest on the ridge between the town and the river, in broad masses
-    with glades, frayed at its edges; alder, aspen and birch galleries on the river's terraces and islands; stone birch
-    groves over grass on the sunny north side, thinning into the meadows. The game reads it as a mask
-    (tools/forest_cover.py -> Content/World/forest_cover.fcv), world_map lays the tiles the mask thins."""
+    with glades, frayed at its edges, pine on the dry rises and the sunny side, spruce on the shaded north falls and in
+    the hollows (_ridge_mix); alder, aspen and birch galleries on the river's terraces and islands; stone birch in
+    groves over grass on the sunny north side, open grass between them, thinning into the meadows. Cover is near 0 or
+    1 (masses and groves, not a thin even scatter: a thinned cell also turns young in AProceduralForest). The game
+    reads it as a mask (tools/forest_cover.py -> Content/World/forest_cover.fcv), world_map lays the tiles the mask
+    thins."""
     if not (WOODS_Y[0] < y < WOODS_Y[1]):
         return ("", 1.0)
     i = R.info(x, y)
@@ -448,19 +480,23 @@ def wood(x, y):
     wave = L.fbm(x, y, 300.0, 3, 72)
     if north:
         mix = "stonebirch"
-        c = _smooth((L.fbm(x, y, 210.0, 3, 73) + 0.04) / 0.26)
+        was = _smooth((L.fbm(x, y, 210.0, 3, 73) + 0.04) / 0.26)          # the thin scatter's cover (galleries' rule)
+        g = L.fbm(x, y, GROVE[0], 3, 73) + 0.35 * L.fbm(x, y, 420.0, 2, 77) + 0.08 * L.fbm(x, y, 18.0, 2, 78)
+        c = _smooth((g - GROVE[1]) / 0.07)
         c *= 1.0 - 0.75 * _smooth((y - 2520.0) / 180.0)                  # groves get rarer toward the meadows
     else:
-        mix = "old"
+        mix = _ridge_mix(x, y)
         edge = 1505.0 + 45.0 * L.fbm(x, 3.0, 260.0, 2, 74)               # the wood's wavering foot over the town
-        c = _smooth((wave + 0.2) / 0.26) * _smooth((y - edge) / 60.0)
+        was = _smooth((wave + 0.2) / 0.26) * _smooth((y - edge) / 60.0)
+        c = _smooth((wave + 0.1 * L.fbm(x, y, 45.0, 2, 75) - MASS[0]) / 0.07) * _smooth((y - edge) / 40.0)
+        c *= MASS[1] + (1.0 - MASS[1]) * _smooth((L.fbm(x, y, 38.0, 2, 76) + 0.15) / 0.3)    # clumps inside the mass
     if i is not None:
         e = i["e"]
         if e <= 0.0:
             mix, c = "riverbar", 0.9 * _smooth((i["island"] - 0.3) / 0.4)
         elif e < 100.0:
             g = _smooth(e / 9.0) * _smooth((L.fbm(x, y, 110.0, 2, 71) + 0.22) / 0.3) * (1.0 - _smooth((e - 55.0) / 45.0))
-            if g > c:
+            if g > max(c, was):                                          # the galleries keep their old ground
                 mix, c = "gallery", g
             else:
                 c *= _smooth(e / 20.0)
@@ -478,7 +514,12 @@ def cover(x, y):
     return wood(x, y)[1]
 
 
-WOOD_DENSITY = {"old": 1.0, "gallery": 0.5, "riverbar": 1.6, "stonebirch": 0.2}
+# the ridge's masses (MASS: the threshold of their wave, the thinnest a clump inside them gets) and the stone birch's
+# groves (GROVE: their noise's scale m, its threshold): cover is near 0 or 1, and the densities are set so the
+# woods stand no more trees than the thin even scatter before them (tools/north_sim/wood_look.py counts them)
+MASS = (-0.13, 0.75)
+GROVE = (95.0, 0.13)
+WOOD_DENSITY = {"ridge_pine": 0.95, "ridge_spruce": 0.95, "gallery": 0.5, "riverbar": 1.6, "stonebirch": 0.7}
 
 
 def forests(tiles):
@@ -725,6 +766,56 @@ def _trail_marks(step=170.0):
     return out
 
 
+RIVER_DRESS = (44, 70)          # driftwood pieces, boulder groups on the river (each a mesh actor: the count stays)
+DRESS_NEAR = 130.0              # half of them within this of the crossing's middle and the delta's spots
+
+
+@functools.lru_cache(maxsize=1)
+def _dress_centres():
+    """Where people look at the river from: (x, y, r) the crossing's middle, the delta's north and south sides."""
+    a, b, _ = _crossing()
+    return [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, DRESS_NEAR), (250.0, 2060.0, DRESS_NEAR), (260.0, 1860.0, DRESS_NEAR * 0.8)]
+
+
+def _water_near(x, y, r):
+    """True when the water's edge (the river's sheet) is within r metres of (x, y): looks round at 8 points."""
+    for k in range(8):
+        i = R.info(round(x + r * math.cos(k * math.pi / 4), 1), round(y + r * math.sin(k * math.pi / 4), 1))
+        if i is not None and i["e"] <= 0.0 and i["above"] < 0.0:
+            return True
+    return False
+
+
+def _drift_site(x, y, rnd):
+    """(yaw, variant) for a piece of driftwood at (x, y), or None: on the river's plain a step over the water near
+    its edge (not on an island's grass), or on the bay's beach over the high water's wrack line."""
+    i = R.info(x, y)
+    if i is None:
+        return None
+    k = W.inland(x, y)
+    if i["e"] <= 0.0 and R.delta(i["s"]) > 0.5 and 8.0 < k < W.BEACH_W - 3.0:
+        return rnd.uniform(0.0, 360.0), rnd.choice((0, 1, 2, 2))   # the wrack on the bay's beach
+    if i["e"] > -5.0 or i["island"] > 0.3 or not (0.15 < i["above"] < 0.9) or k < W.BEACH_W:
+        return None
+    if not _water_near(x, y, 5.0):
+        return None
+    big = x > -500.0 and rnd.random() < 0.45
+    # trunks lie along the flood (the river runs to +X), roots upstream, a few slewed across
+    return (90.0 + rnd.gauss(0.0, 25.0), 0) if big else (rnd.uniform(0.0, 360.0), rnd.choice((1, 2, 2)))
+
+
+def _boulder_site(x, y, rnd):
+    """(yaw, variant) for a boulder group at (x, y), or None: in the shallows and on the channels' edges (a few
+    centimetres under to half a metre over the water), most under the south bluff that sheds them."""
+    i = R.info(x, y)
+    if i is None or i["e"] > -2.0 or i["island"] > 0.3 or not (-0.25 < i["above"] < 0.5) or W.inland(x, y) < W.BEACH_W:
+        return None
+    south = i["v"] < 0.0 and i["e"] > -25.0
+    if not south and rnd.random() > 0.45:
+        return None
+    return rnd.uniform(0.0, 360.0), 0 if south and rnd.random() < 0.5 else rnd.choice((1, 2, 2))
+
+
 def _dressing():
     """The river's, the spring's and the trail's small things (blender/north/props_river.py). Yaw is the front's
     (the mesh's -Y) heading in map axes, as the camp's."""
@@ -736,31 +827,31 @@ def _dressing():
         out.append({"id": "%s_%d" % (kind, n), "kind": kind, "x": round(x, 2), "y": round(y, 2),
                     "yaw": round(yaw % 360.0, 1), "variant": variant})
 
-    # driftwood: stranded on the dry bars (the big trunks at the bars' heads, in the lower river); boulders: on the
-    # gravel and in the shallows, most under the south bluff that sheds them
-    tries = 0
-    drift = stones = 0
-    while tries < 6000 and (drift < 44 or stones < 70):
-        tries += 1
-        x = round(rnd.uniform(R.SOURCE_X + 60.0, R.MOUTH_X - 20.0), 1)
-        y = round(rnd.uniform(1700.0, 2300.0), 1)
-        i = R.info(x, y)
-        if i is None or i["e"] > -5.0 or any(math.hypot(x - b[0], y - b[1]) < 14.0 for b in _crossing()[2]):
-            continue
-        if abs(x - CROSSING_X) < 5.0:
-            continue                                         # the way across stays clear
-        dry = i["wet"] < 0.05 and i["relief"] > 0.25
-        if drift < 44 and dry and i["island"] < 0.5 and i["e"] < -10.0 and rnd.random() < 0.5:
-            big = x > -500.0 and rnd.random() < 0.4
-            # trunks lie along the flood (the river runs to +X), roots upstream, a few slewed across
-            put("driftwood", x, y, 90.0 + rnd.gauss(0.0, 28.0) if big else rnd.uniform(0.0, 360.0),
-                0 if big else rnd.choice((1, 2, 2)))
-            drift += 1
-        elif stones < 70 and i["island"] < 0.3 and i["wet"] < 0.7:
-            south = i["v"] < 0.0 and i["e"] > -22.0
-            if south or rnd.random() < 0.3:
-                put("river_boulder", x, y, rnd.uniform(0.0, 360.0), 0 if south and rnd.random() < 0.5 else rnd.choice((1, 2, 2)))
-                stones += 1
+    # driftwood and boulders: the same numbers as ever (RIVER_DRESS), put where they are seen and where a river
+    # leaves them: the wood stranded along the bars' upper edges a step over the water, the big trunks lying with the
+    # flow at the bars' heads, most of it in the lower river and the delta, a wrack of it on the bay's beach; the
+    # boulders shed by the south bluff, in the shallows and on the edges of the channels, a few on the bars round the
+    # crossing. Half of each is kept within DRESS_NEAR of the crossing and the mouth, where people stand
+    for kind, total, site in (("driftwood", RIVER_DRESS[0], _drift_site), ("river_boulder", RIVER_DRESS[1], _boulder_site)):
+        placed, tries = 0, 0
+        while placed < total and tries < 40000:
+            tries += 1
+            near = placed < total // 2
+            if near:
+                cx, cy, r = rnd.choice(_dress_centres())
+                a, d = rnd.uniform(0.0, 2.0 * math.pi), r * math.sqrt(rnd.random())
+                x, y = round(cx + d * math.cos(a), 1), round(cy + d * math.sin(a), 1)
+            else:
+                x, y = round(rnd.uniform(R.SOURCE_X + 60.0, R.MOUTH_X + 80.0), 1), round(rnd.uniform(1700.0, 2300.0), 1)
+            if abs(x - CROSSING_X) < 5.0 or any(math.hypot(x - b[0], y - b[1]) < 14.0 for b in _crossing()[2]):
+                continue                                         # the way across stays clear
+            if any(math.hypot(x - o["x"], y - o["y"]) < 7.0 for o in out if o["kind"] in ("driftwood", "river_boulder")):
+                continue
+            v = site(x, y, rnd)
+            if v is None:
+                continue
+            put(kind, x, y, v[0], v[1])
+            placed += 1
     # the water gauge in the main channel's edge, just below the longest footbridge, its board to the water
     spans = [b for b in _crossing()[2] if b[3] >= 4.0]
     if spans:
@@ -847,9 +938,10 @@ def _sea_stacks():
 
 def river():
     """The river for the game (north.json river): the water sheet's ribbon [x, y, z, half width], the channels' middle
-    lines, the mouth."""
+    lines, the mouth, and the branches: a narrow ribbon each for the channels that run on past the sheet's end through
+    the delta to the bay's shore (north_river.branches)."""
     m = R.mouth()
-    return {"water": R.water(), "threads": R.threads(), "mouth": [round(m[0], 1), round(m[1], 1)]}
+    return {"water": R.water(), "threads": R.threads(), "mouth": [round(m[0], 1), round(m[1], 1)], "branches": R.branches()}
 
 
 def spring_seats():

@@ -41,7 +41,7 @@ def rules():
     ring = [(r * math.cos(a * math.pi / 8), r * math.sin(a * math.pi / 8)) for r in (5.0, 10.0, KEEP - 0.5) for a in range(16)]
     towers = cc["towers"]
     boxes = AM.academ_boxes() + AM.town_boxes()
-    tiles = [t for t in W.forests() if t[4] in ("old", "wet")]
+    tiles = [t for t in W.forests() if t[4] in ("old", "ridge_pine", "ridge_spruce", "wet")]
     x0, x1, y0, y1 = W.ACADEM_RECT
 
     def academ(x, y):
