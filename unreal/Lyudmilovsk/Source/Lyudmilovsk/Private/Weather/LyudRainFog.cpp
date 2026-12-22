@@ -1,4 +1,5 @@
 #include "Weather/LyudRainFog.h"
+#include "Weather/FogHue.h"
 #include "LyudMath.h"
 #include "LyudPlayer.h"
 
@@ -27,6 +28,7 @@
 #include "Sea/LyudSea.h"
 #include "Sky/LyudClouds.h"
 #include "Sky/LyudSky.h"
+#include "Sky/LyudSunset.h"
 #include "Transport/LyudCableway.h"
 #include "Transport/LyudTransport.h"
 #include "Weather/LyudWeather.h"
@@ -559,6 +561,20 @@ float ALyudRainFx::SkyLuminance(const FLyudRainFogWeather& W) const
 	return Diffuse * Day + 0.006f;
 }
 
+FLinearColor ALyudRainFx::DuskHue(const FLyudRainFogWeather& W) const
+{
+	const ALyudSky* S = Sky.Get();
+	const ULyudSunset* Sunset = ULyudSunset::Get(this);
+	if (!S || !Sunset || Sunset->GetLook().Weight <= 0.f || S->IsSpaceView())
+	{
+		return FLinearColor::White;
+	}
+	const FLyudSunsetLook& L = Sunset->GetLook();
+	const LyudFogHue::FRGB3 H = LyudFogHue::DuskHue({ L.LightTint.R, L.LightTint.G, L.LightTint.B },
+		{ L.CloudAmbientTint.R, L.CloudAmbientTint.G, L.CloudAmbientTint.B }, L.Weight, S->SunAltitude(), FMath::Max(W.Cloud, W.Fog));
+	return FLinearColor(H.R, H.G, H.B, 1.f);
+}
+
 void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& Camera, float DeltaSeconds)
 {
 	const bool bOn = CVarRainFx.GetValueOnGameThread() > 0;
@@ -709,11 +725,13 @@ void ALyudRainFx::UpdateFog(const FLyudRainFogWeather& W, float DeltaSeconds)
 	// thick snow in the air scatters white
 	Tint = FMath::Lerp(Tint, FLinearColor(0.86f, 0.88f, 0.9f), W.Snow * FMath::SmoothStep(400.f, 40.f, W.VisibilityM));
 	const FLinearColor In = FMath::Lerp(FogBase.Inscatter, Tint * Light, A);
+	// at dawn and dusk the haze takes the hue of the light that lights it (FogHue.h; neutral outside the sunset's band)
+	const FLinearColor InHued = In * DuskHue(W);
 	const FLinearColor& Was = C->FogInscatteringLuminance;
 	const float InTol = FMath::Max(FMath::Max3(In.R, In.G, In.B) * 1e-3f, 1e-6f);
-	if (!FMath::IsNearlyEqual(Was.R, In.R, InTol) || !FMath::IsNearlyEqual(Was.G, In.G, InTol) || !FMath::IsNearlyEqual(Was.B, In.B, InTol))
+	if (!FMath::IsNearlyEqual(Was.R, InHued.R, InTol) || !FMath::IsNearlyEqual(Was.G, InHued.G, InTol) || !FMath::IsNearlyEqual(Was.B, InHued.B, InTol))
 	{
-		C->SetFogInscatteringColor(In);
+		C->SetFogInscatteringColor(InHued);
 	}
 	// the haze lies over the star dome too (the horizon sinks into it); ALyudSky draws the star behind it
 }

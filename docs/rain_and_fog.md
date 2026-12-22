@@ -51,3 +51,14 @@ UnrealEditor-Cmd <uproject> -run=pythonscript -script=unreal/scripts/make_sea_ma
 ```
 
 `/Game/Weather` must be cooked in a packaged build (materials are loaded by path at BeginPlay).
+
+## The haze at dawn and dusk (2026-12-22)
+
+The height fog's inscatter was one blue-grey (grey in the wet) times the sky's light at every hour, so a clear orange
+or pink sunset sank at the horizon into a cold grey band and a dawn sea fog stayed grey under a golden sky. While the
+day's sunset look holds (`ULyudSunset`, its `Weight`: the sun within ~-9..11 degrees), `ALyudRainFx::DuskHue` tints it
+with the light that lights the haze: the low sun's (`FLyudSunsetLook::LightTint`) while it is up, the afterglow's
+(`CloudAmbientTint`) from -1 to -6 degrees, fading by -8 (the deep twilight's haze is the blue sky's). Hue only
+(`Private/Weather/FogHue.h`, pure: luminance kept at 1, no channel over 1.6x), at most 75% toward it, muted to a
+quarter under a deck or in thick fog. Nights and the club (weight 0, the level's own fog) are untouched. Check:
+`tools/sky/foghue/run.sh out.ppm` (every kind of sunset; luminance kept, no jumps, neutral outside the band).
