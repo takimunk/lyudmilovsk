@@ -23,6 +23,9 @@ album; sharp frames of the right subjects earn stamps, bird sightings and the vi
 - **In the hands.** Raised, the camera (`SM_Prop_camera`) is in both hands, rising from the chest to just under the eye as
   the view narrows (at the eye it is out of the narrowed view); the strap's buckle is heard going up and down. With the rod,
   food or a cigarette in the right hand the camera comes up without the hands (those ride on the hand's bone).
+  A talk going on takes it down (eased, the buckle heard), and V does not raise it over one.
+- **Winding on.** After each frame the thumb winds the film on: the lever's ratchet is heard as the finder opens again,
+  and the shutter fires again only once it is wound (0.7 s from shot to shot). After the last frame the lever stops short.
 - **Buying.** The counter `photo_desk` of the three studios (W1-U08, W1-U20, W1-U32) has the shop `photo`: a camera 240,
   a film 18 (six a day).
 - **Shooting.** With the camera up the view narrows to a 50 mm lens and bright frame lines show what the film takes. A
