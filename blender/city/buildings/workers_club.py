@@ -177,6 +177,7 @@ def build(B):
     _deepen(B)
     _polish(B)
     _leap(B)
+    _floor_fix(B)
     # ------------------------------------------------------------ interior: hall
     y0 = 14.55
     rows, going, rise = 10, 1.3, 0.16
@@ -785,7 +786,8 @@ def _leap(B):
     # ---------------------------------------------------------------- the windows: curtains on rods under pelmets
     for a, b in ((-16.8, -10.0), (-9.3, -2.7), (2.7, 9.3), (10.0, 16.8)):
         a_, b_ = (a, b) if b < 16.0 else (a, 16.3)             # the east drape stops short of the piano
-        kit.curtains(B, (a_ + b_) / 2, yw, 0.0, 180.0, w=b_ - a_, h=4.56, mat="CT_SteelRed", open_=0.64)
+        ck.soft_curtains(B, (a_ + b_) / 2, yw, 0.0, 180.0, w=b_ - a_, h=4.56, mat="CT_SteelRed", open_=0.64, tie=0.36, depth=0.6,
+                         pleat=0.16)
         box(det, ck.WOOD, a - 0.3, b + 0.3, yw, yw + 0.2, 4.6, ZF - 0.01, faces="xXYz")
         box(det, "CT_Brass", a - 0.3, b + 0.3, yw + 0.2, yw + 0.212, 4.63, 4.65, faces="Yz")
     # ---------------------------------------------------------------- ceiling: beams over the columns, a rose round the chandelier
@@ -827,8 +829,10 @@ def _leap(B):
     kit.armchair(B, 14.45, 9.75, 0.0, 90.0, mat="CT_PlasterYellow", solid=False)
     kit.plant(B, 13.45, 10.55, 0.0, 0.0, kind="ficus", pot="CT_PlasterBlue", h=1.9)
     # ---------------------------------------------------------------- the club's display: trophy cabinets back to back, a vitrine
-    ck.trophy_cabinet(B, -11.3, 8.45, 0.0, 270.0, w=1.2, seed=11)      # its cups toward the chess corner and the door
-    ck.trophy_cabinet(B, -11.3, 8.45, 0.0, 90.0, w=1.2, seed=12)       # and toward the ticket window
+    # (fix pass: the two tall trophy cabinets back to back stood like a black shelf's back before the ticket window
+    # from the west end; now two low cup vitrines back to back in the same footprint, the window seen over them)
+    ck.vitrine(B, -11.51, 8.45, 0.0, 270.0, w=1.2, d=0.42, contents="cups", seed=11)
+    ck.vitrine(B, -11.09, 8.45, 0.0, 90.0, w=1.2, d=0.42, contents="medals", seed=12)
     ck.vitrine(B, -11.3, 9.62, 0.0, 270.0, w=0.95, d=0.55, contents="ship", seed=3)
     ck.exhibition_screen(B, 11.7, 10.0, 0.0, 0.0, w=1.4, mat="CT_PlasterBlue", seed=3)          # the photo circle's screen
     # ---------------------------------------------------------------- the buffet: a warm island
@@ -859,3 +863,32 @@ def _leap(B):
     kit.pendant(B, 7.2, 5.0, ZF, drop=2.2, kind="cone")
     ck.mirror_ball(B, 13.9, 6.5, ZF, drop=1.25, r=0.24)
     kit.floor_lamp(B, 16.65, 10.8, 0.0, 0.0, shade="CT_PlasterYellow")
+
+
+def _floor_fix(B):
+    """Review fix 2026-12-22: the foyer's floor was one flat brown sheet. Now a terrazzo field in the middle framed in
+    red, with a dark square round the compass star; herringbone parquet («ёлочка») under the west lounge and chess
+    corner and round the east dance floor; a red runner from the street door to the star and two worn runners before
+    the hall doors. All flat floor cards a few millimetres high (the townsfolk's ways walk over them)."""
+    det = B.detail
+    yw, yp = YF + 0.4, YD - 0.4
+    y0, y1 = yw + 0.65, yp - 0.65                 # inside the terrazzo border of _leap (4.05 .. 11.55)
+    xm = 9.4
+    sq = (-1.32, 1.32, 6.58, 9.22)                # the square round the compass star (0, 7.9)
+    ck.terrazzo_field(det, (-xm, xm, y0, y1), 0.002, holes=(sq,), tile=1.05)
+    det.face("CT_ConcreteDark", [(sq[0], sq[2], 0.002), (sq[1], sq[2], 0.002), (sq[1], sq[3], 0.002), (sq[0], sq[3], 0.002)])
+    ck.flat_frame(det, "CT_Brass", sq, 0.0035, 0.04)
+    ck.flat_frame(det, "CT_PlasterRed", (-xm, xm, y0, y1), 0.0035, 0.12)
+    ck.flat_frame(det, "CT_ConcreteDark", (-xm + 0.12, xm - 0.12, y0 + 0.12, y1 - 0.12), 0.0035, 0.03)
+    # herringbone: the west lounge and the chess corner; round the dance floor in the east
+    F = ck.AxisFrame()
+    ck.herringbone(det, F, (X0 + 0.85, y0, -xm, y1), 0.002, bl=0.6, bw=0.12, gap=0.005,
+                   mats=(ck.WOOD, ck.WOOD, ck.WOODL), border=ck.WOODL, bb=0.12, seed=5)
+    ck.herringbone(det, F, (xm, 8.6, X1 - 0.85, y1), 0.002, bl=0.6, bw=0.12, gap=0.005,
+                   mats=(ck.WOOD, ck.WOOD, ck.WOODL), border=ck.WOODL, bb=0.12, seed=6)
+    ck.herringbone(det, F, (xm, y0, 10.9, 8.6), 0.002, bl=0.6, bw=0.12, gap=0.005,
+                   mats=(ck.WOOD, ck.WOOD, ck.WOODL), border=ck.WOODL, bb=0.12, seed=7)
+    # runners: from the street door to the star, and worn ones before the two hall doors
+    ck.runner(B, 0.0, (yw + 0.05 + sq[2]) / 2, 0.0, 0.0, w=1.5, d=sq[2] - yw - 0.1, cell="fabric_0", border="CT_SteelRed")
+    ck.runner(B, -13.0, 10.55, 0.0, 0.0, w=1.1, d=2.0, cell="rug_2", border="CT_PlasterRed")
+    ck.runner(B, 12.75, 10.55, 0.0, 0.0, w=1.0, d=2.0, cell="rug_2", border="CT_PlasterRed")

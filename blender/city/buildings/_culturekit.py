@@ -1267,3 +1267,225 @@ def ceiling_battens(m, x0, x1, y0, y1, z, pitch=0.3, w=0.08, d=0.06, mat=WOODL, 
             m.face(mat, [(x0, b0, z - d), (x0, b1, z - d), (x1, b1, z - d), (x1, b0, z - d)])
             m.face(mat, [(x0, b0, z - d), (x1, b0, z - d), (x1, b0, z - 0.004), (x0, b0, z - 0.004)])
             m.face(mat, [(x0, b1, z - d), (x0, b1, z - 0.004), (x1, b1, z - 0.004), (x1, b1, z - d)])
+
+
+def soft_curtains(B, x, y, z=0.0, yaw=0.0, w=1.6, h=2.4, mat="CT_PlasterRed", open_=0.6, tie=0.42, pleat=0.15,
+                  tie_mat="CT_Brass", rod_mat="CT_Brass", over=0.15, depth=1.0, solid=False):
+    """[wall] Velvet drapes on a rod, held back (fix pass 2026-12-22: the kit's curtains read as folded card up close):
+    each drape a soft wave of round pleats (`pleat` m each, four facets a pleat, deepening toward the hem), its inner
+    edge sweeping in a curve from the rod to a brass tie-back at tie x h, falling below it to a hem that lifts toward
+    the opening; finials on the rod. Two-sided (3 mm apart) so the street sees the lining. Wall at local y 0."""
+    p = kit._P(B, x, y, z, yaw, "soft_curtains")
+    p.kind = "wall"
+    p.rod(rod_mat, (-w / 2 - over, -0.1, h), (w / 2 + over, -0.1, h), 0.03, 6)
+    for s in (-1, 1):
+        p.cyl(rod_mat, s * (w / 2 + over - 0.03), -0.1, h - 0.035, h + 0.035, 0.035, 6, bottom=True)
+    dw = w * (1 - open_) / 2 + 0.12
+    zt = h * tie
+    seg = 4
+    n = max(4, int(round(dw / pleat)))
+    cols = n * seg
+    # rows from the rod down: (z at the outer edge, z at the inner edge, share of the drape's width, pleat depth)
+    rows = [(h - 0.04, h - 0.04, 1.0, 0.022 * depth),
+            (zt + (h - zt) * 0.5, zt + (h - zt) * 0.5, 0.74, 0.036 * depth),
+            (zt, zt, 0.36, 0.045 * depth),
+            (zt * 0.45, zt * 0.5, 0.74, 0.05 * depth),
+            (0.025, 0.025 + min(0.16, h * 0.04), 0.94, 0.055 * depth)]
+    for s in (-1, 1):
+        x_out = s * (w / 2 + min(0.12, over - 0.02))
+        rr = []
+        for zo, zi, share, amp in rows:
+            row = []
+            for k in range(cols + 1):
+                t = k / cols
+                xx = x_out - s * dw * share * t
+                zz = zo + (zi - zo) * t * t
+                yy = -0.1 - amp * (0.5 - 0.5 * math.cos(2 * math.pi * k / seg)) - 0.008 * t * depth
+                row.append((xx, yy, zz))
+            rr.append(row if s < 0 else row[::-1])        # every row by increasing x
+        for up, lo in zip(rr, rr[1:]):
+            for k in range(cols):
+                q = [lo[k], lo[k + 1], up[k + 1], up[k]]
+                p.face(mat, q)
+                p.face(mat, [(a, b + 0.003, c) for a, b, c in q][::-1])
+        # the tie-back: a brass band round the gathered drape, its hook on the wall
+        tr = rr[2]
+        xa, xb = min(v[0] for v in tr), max(v[0] for v in tr)
+        p.box(tie_mat, xa - 0.02, xb + 0.02, -0.1 - rows[2][3] - 0.025, -0.085, zt - 0.03, zt + 0.03, f="xXyYZz")
+        p.box(tie_mat, x_out - s * 0.03 - 0.02, x_out - s * 0.03 + 0.02, -0.085, 0.0, zt - 0.02, zt + 0.02, f="xXyZz")
+    return p.done(solid=solid)
+
+
+# ------------------------------------------------------------------------------------------------ floors (fix pass, copied from _homes2kit)
+class AxisFrame:
+    """The identity frame for herringbone(): u = x, v = y."""
+    @staticmethod
+    def p(u, v):
+        return (u, v)
+
+
+def _clip_poly(poly, x0, x1, y0, y1):
+    """Sutherland-Hodgman of a 2D polygon against an axis rectangle."""
+    def clip(pts, inside, cut):
+        out = []
+        for i in range(len(pts)):
+            p, q = pts[i], pts[(i + 1) % len(pts)]
+            pi, qi = inside(p), inside(q)
+            if pi:
+                out.append(p)
+            if pi != qi:
+                out.append(cut(p, q))
+        return out
+    pts = list(poly)
+    for k, lim in ((0, x0), (0, x1), (1, y0), (1, y1)):
+        if not pts:
+            break
+        lo = lim in (x0, y0)
+        inside = (lambda p, k=k, lim=lim, lo=lo: p[k] >= lim if lo else p[k] <= lim)
+
+        def cut(p, q, k=k, lim=lim):
+            t = (lim - p[k]) / (q[k] - p[k])
+            return (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+        pts = clip(pts, inside, cut)
+    return pts
+
+
+def _clip_convex(pts, poly):
+    """Clip a 2D polygon by a convex CCW polygon (Sutherland-Hodgman, half-plane by half-plane)."""
+    out = list(pts)
+    n = len(poly)
+    for i in range(n):
+        if not out:
+            break
+        a, b = poly[i], poly[(i + 1) % n]
+        side = lambda p: (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+        src, out = out, []
+        for k in range(len(src)):
+            p, q = src[k], src[(k + 1) % len(src)]
+            sp, sq = side(p), side(q)
+            if sp >= 0:
+                out.append(p)
+            if (sp >= 0) != (sq >= 0):
+                t = sp / (sp - sq)
+                out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+    return out
+
+
+def herringbone(m, F, rect, z, bl=0.42, bw=0.084, gap=0.004, mats=(WOOD, WOOD, WOOD, WOODL), border=WOOD, bb=0.1, seed=0,
+                along="v", clip=None):
+    """A herringbone («ёлочка») parquet over the axis rectangle (u0, v0, u1, v1) of frame F at z: blocks bl x bw at 45
+    degrees in rows along `along`, gaps showing the screed below, clipped to the rectangle less a border frieze bb wide
+    of long boards. Top faces only (2 tris a block, more where clipped)."""
+    rnd = random.Random(seed)
+    u0, v0, u1, v1 = rect
+    up = (0.0, 0.0, 1.0)
+
+    def W(u, v):
+        x, y = F.p(u, v)
+        return (x, y, z)
+    iu0, iv0, iu1, iv1 = u0 + bb, v0 + bb, u1 - bb, v1 - bb
+    # local herringbone axes: rows run along `along`
+    if along == "v":
+        conv = lambda s, t: (t, s)         # s along v, t along u
+        s_lo, s_hi, t_lo, t_hi = iv0, iv1, iu0, iu1
+    else:
+        conv = lambda s, t: (s, t)
+        s_lo, s_hi, t_lo, t_hi = iu0, iu1, iv0, iv1
+    r2 = math.sqrt(0.5)
+    step = bw / r2                         # along the row, each block advances
+    rowp = 2 * bl * r2                     # the width of one row (a V of two blocks)
+    t = t_lo - rowp
+    row = 0
+    while t < t_hi + rowp:
+        s = s_lo - bl - (row % 2) * step * 0.5
+        k = 0
+        while s < s_hi + bl:
+            for side in (-1, 1):
+                # a block leaning left (side -1) or right (+1) of the row's spine at t
+                ds, dt = r2, side * r2               # its long axis
+                ns, nt = -r2 * side, r2              # its short axis
+                if side < 0:
+                    o = (s + step * 0.5, t)
+                else:
+                    o = (s, t)
+                g = gap / 2
+                c = [(o[0] + ns * g, o[1] + nt * g), (o[0] + ds * (bl - g) + ns * g, o[1] + dt * (bl - g) + nt * g),
+                     (o[0] + ds * (bl - g) + ns * (bw - g), o[1] + dt * (bl - g) + nt * (bw - g)),
+                     (o[0] + ns * (bw - g), o[1] + nt * (bw - g))]
+                cl = _clip_poly(c, s_lo, s_hi, t_lo, t_hi)
+                if clip and len(cl) >= 3:
+                    cl = [(q[1], q[0]) if along == "v" else q for q in
+                          _clip_convex([(q[1], q[0]) if along == "v" else q for q in cl], clip)]
+                if len(cl) >= 3:
+                    mat = rnd.choice(mats)
+                    pts = [W(*conv(p[0], p[1])) for p in cl]
+                    _ft(m, mat, pts, up)
+            s += step
+            k += 1
+        t += rowp
+        row += 1
+    # the border frieze: long boards round the field
+    for (a0, a1, b0, b1) in ((u0, u1, v0, iv0), (u0, u1, iv1, v1), (u0, iu0, iv0, iv1), (iu1, u1, iv0, iv1)):
+        if a1 - a0 > 1e-3 and b1 - b0 > 1e-3:
+            _ft(m, border, [W(a0, b0), W(a1, b0), W(a1, b1), W(a0, b1)], up)
+
+
+
+
+def runner(B, x, y, z=0.0, yaw=0.0, w=0.8, d=2.6, cell="fabric_2", border="CT_PlasterRed", solid=False):
+    """[flat] A long hall runner: an atlas pattern repeated along it (square repeats w x w), a plain border."""
+    p = kit._P(B, x, y, z, yaw, "runner")
+    p.kind = "flat"
+    zz = 0.008
+    p.box(border, -w / 2, w / 2, -d / 2, d / 2, 0.0, zz, f="xXyYZ")
+    iw = w - 0.1
+    n = max(1, round((d - 0.1) / iw))
+    step = (d - 0.1) / n
+    for k in range(n):
+        p.card_top(cell, -iw / 2, iw / 2, -d / 2 + 0.05 + k * step, -d / 2 + 0.05 + (k + 1) * step, zz + 0.002)
+    return p.done()
+
+
+
+def rects_minus(rect, holes):
+    """The axis rectangle (x0, x1, y0, y1) less the hole rectangles, as a list of rectangles."""
+    out = [rect]
+    for hx0, hx1, hy0, hy1 in holes:
+        nxt = []
+        for x0, x1, y0, y1 in out:
+            if hx1 <= x0 or hx0 >= x1 or hy1 <= y0 or hy0 >= y1:
+                nxt.append((x0, x1, y0, y1))
+                continue
+            cx0, cx1, cy0, cy1 = max(x0, hx0), min(x1, hx1), max(y0, hy0), min(y1, hy1)
+            for r in ((x0, cx0, y0, y1), (cx1, x1, y0, y1), (cx0, cx1, y0, cy0), (cx0, cx1, cy1, y1)):
+                if r[1] - r[0] > 1e-3 and r[3] - r[2] > 1e-3:
+                    nxt.append(r)
+        out = nxt
+    return out
+
+
+def flat_frame(m, mat, rect, z, bw, holes=()):
+    """[flat] A border strip bw wide round the axis rectangle, less the holes."""
+    x0, x1, y0, y1 = rect
+    for r in ((x0, x1, y0, y0 + bw), (x0, x1, y1 - bw, y1), (x0, x0 + bw, y0 + bw, y1 - bw), (x1 - bw, x1, y0 + bw, y1 - bw)):
+        for a0, a1, b0, b1 in rects_minus(r, holes):
+            m.face(mat, [(a0, b0, z), (a1, b0, z), (a1, b1, z), (a0, b1, z)])
+
+
+def terrazzo_field(m, rect, z, holes=(), cell="tile_7", tile=1.1, skip=None):
+    """[flat] Terrazzo of atlas cell tiles (square repeats ~tile m, the cell cropped square), less the holes; skip(x, y)
+    leaves a tile out."""
+    u0, v0, u1, v1 = kit._uvrect(cell)
+    for x0, x1, y0, y1 in rects_minus(rect, holes):
+        nx, ny = max(1, int(round((x1 - x0) / tile))), max(1, int(round((y1 - y0) / tile)))
+        sx, sy = (x1 - x0) / nx, (y1 - y0) / ny
+        asp, fa = (u1 - u0) / max(1e-6, v1 - v0), sx / sy
+        ua, va, ub, vb = ((1 - fa / asp) / 2, 0.0, (1 + fa / asp) / 2, 1.0) if fa < asp else (0.0, (1 - asp / fa) / 2, 1.0, (1 + asp / fa) / 2)
+        uvs = [(u0 + (u1 - u0) * ua, v0 + (v1 - v0) * va), (u0 + (u1 - u0) * ub, v0 + (v1 - v0) * va),
+               (u0 + (u1 - u0) * ub, v0 + (v1 - v0) * vb), (u0 + (u1 - u0) * ua, v0 + (v1 - v0) * vb)]
+        for i in range(nx):
+            for j in range(ny):
+                a, b, c, d = x0 + i * sx, x0 + (i + 1) * sx, y0 + j * sy, y0 + (j + 1) * sy
+                if skip and skip((a + b) / 2, (c + d) / 2):
+                    continue
+                m.face("CT_Atlas", [(a, c, z), (b, c, z), (b, d, z), (a, d, z)], uvs)
