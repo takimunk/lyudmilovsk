@@ -422,7 +422,8 @@ FVector AVendingMachine::TrayRestFor(const AActor* Item) const
 
 bool AVendingMachine::HeroAtTray(const AHeroCharacter* Hero) const
 {
-	if (!Hero || Hero->IsHidden() || Hero->IsHandTaken())
+	// (not from a seat: a bench or a waiting room's chair beside a machine; the goods wait on the tray till he is up)
+	if (!Hero || Hero->IsHidden() || Hero->IsHandTaken() || Hero->IsSeated())
 	{
 		return false;
 	}
@@ -612,8 +613,9 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	// ladder's rungs or the water: IsHandTaken covers all of them, and the reach's Take would fight the arm's own pose there)
 	// (and a door in view takes E: one press must not both open it and pay)
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
+	// (and not seated: E on a bench is the bench's, a book to read; the machine is used on his feet)
 	const bool bFree = !UI->IsOpen() && !(Reach && Reach->IsBusy()) && !Hero->IsHidden() && !Hero->IsHandTaken()
-		&& !(Doors && Doors->DoorInView());
+		&& !Hero->IsSeated() && !(Doors && Doors->DoorInView());
 	if (bNear && bFront && bLooking && bFree)
 	{
 		const FKey Keys[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
