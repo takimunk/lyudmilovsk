@@ -3246,6 +3246,9 @@ namespace LyudCity
 		static constexpr double AimPause = 0.9;
 		static constexpr double RallyPause = 1.0;
 		static constexpr double DuelPause = 1.4;
+		/** A regular who lost a duel's turn plays the move that beats a repeat of the hero's this often: base + skill x this. */
+		static constexpr double DuelAdaptBase = 0.4;
+		static constexpr double DuelAdaptSkill = 0.4;
 		static constexpr double EndPause = 1.3;
 		/** An aim throw not made in this long (s) is a miss. */
 		static constexpr double AimRoundLimit = 8.0;
@@ -4788,6 +4791,12 @@ namespace LyudCity
 				{
 					Roll -= Lean[Move];
 					++Move;
+				}
+				// the hero's last move won the turn: a regular may expect it again and play the one that beats it (the better
+				// they are, the likelier); their look still betrays the move they settle on as often as ever
+				if (R && G.Round > 0 && G.HeroMove >= 0 && G.Beat == EGameBeat::TurnWon && G.Rng.Unit() < DuelAdaptBase + DuelAdaptSkill * (double)R->Skill)
+				{
+					Move = (G.HeroMove + 1) % 3;
 				}
 				G.OppMove = Move;
 				const bool bHonest = G.Rng.Unit() < (R ? R->Honesty : 0.6);
