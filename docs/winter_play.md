@@ -14,6 +14,11 @@ of `docs/city/public_spaces.md`.
   from full speed), turns held by the edge's grip, **S** against the way is a hockey stop. A crack crossed fast or a hard
   turn at speed throws him: down for 1.5 s, up in 1.1 s (the view tips). In boots the ice is slippery; in skates on land
   he totters at 42 % speed.
+  The first time on the ice in skates a line says how it goes; a hard turn sways the view (and the blade skids) before it
+  throws him (`SkateWobble`), speed widens the view a little, a crack jolts it; a second fall soon after brings one tip.
+  A glide longer than any before (12 m or more, `GlideEnded`) is called out, and a skater near may cheer or help after a
+  fall (barks `skate_glide_cheer`, `skate_fall_help`, `tools/barks/lines/24_rink.txt`); stepping off after 80 m sums the
+  skate up and sends `winter skate` (the diary's skating day).
 - **The banya** stands on the sand under the seawall by the pier's root: a log cabin built in code, a dressing room and a
   steam room with a stove, its stones and two shelves; heated Wed, Fri, Sat, Sun 14-22, New Year's Eve 10-18 and New
   Year's Day 9-15 (the window glows after dark). At the door **E** pays 20 rub. and seats him on the upper shelf, **T**
