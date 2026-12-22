@@ -122,6 +122,9 @@ void ULyudInstruments::OnWorldBeginPlay(UWorld& InWorld)
 		Saves->RegisterSaveObject(TEXT("Instruments"), this);
 		LoadHandle = Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
 		{
+			// loaded over the keyboard (the pause menu's load): the loaded game starts with the instrument put away and the
+			// view where the save has it (not eased back to the pitch before playing, which belongs to the other game)
+			PutAwayNow();
 			if (Save && !Save->Records.Contains(TEXT("Instruments")))
 			{
 				// a save from before the instruments: only the tunes everybody knows
@@ -216,8 +219,15 @@ int32 ULyudInstruments::FindTune(const FString& Id) const
 	return Book->Tunes.IndexOfByPredicate([&Want](const LyudTunes::FTune& T) { return T.Id == Want; });
 }
 
+void ULyudInstruments::PutAwayNow()
+{
+	Close();
+	LookT = 1.f;
+}
+
 void ULyudInstruments::StartOver()
 {
+	PutAwayNow();
 	Learned.Reset();
 	Played.Reset();
 	AfterLoad();

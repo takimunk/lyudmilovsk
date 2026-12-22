@@ -192,4 +192,6 @@ private:
 	FDelegateHandle SaveHandle;
 	void StartOver();
 	void AfterLoad();
+	/** Closed with no ease of the view back (a loaded or new game has its own view). */
+	void PutAwayNow();
 };
