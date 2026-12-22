@@ -97,3 +97,62 @@ The script keeps who has the jobs ("night_job" in townsfolk.json) and puts its p
 - Shots at 23:00 (chairs up, the one lamp, the windows faint) and 7:30 (the cleaner at the café), the watchman at night.
 - A bench run against main (the dress meshes are a few thousand triangles a building, drawn only while shown; one torch
   light).
+
+# The town after dark (look/r6-night-1222)
+
+What a night view over the terraces showed before: every lit flat window one flat sheet of one of three colours at one
+brightness (the warm and cool ones clipping to the same near-white), the shops dark from closing time, the lane lamps
+glowing lenses over unlit asphalt, the squares' far lamps dots without a pool, the street-door lamps' opal bowls and the
+neon letters glowing the same by noon as by midnight. No new light component anywhere; all of it is emissive material
+and instance data set once (or on a change).
+
+| What | Where |
+|---|---|
+| The lit panes as rooms | `M_City_WindowGlow` (`unreal/scripts/make_city_materials.py window_glow`, HLSL in `unreal/scripts/city_night_hlsl.py`), per-instance custom data from `ALyudCityWindows::Build/RebuildInstances` |
+| The lamps' pools | `M_City_LampPool` (additive quad); `ALyudCityWindows` (lane lamps, lit with their lens), `ALyudPublicSpaces::FakePools` (promenade, park and square lamps past 80..140 m; nearer the pooled point lights do it). `lyud.CityWindows.Pools` (Effects Low 0) |
+| Shut shops | `ALyudCityWindows::ScheduleLit`: after closing six in ten shops keep the window display lit (custom data level < 0: the tubes off, a spot or two on the goods) till 23:00..01:30, a quarter of those all night |
+| Opal bowls, neon | `M_City_NightGlow` (make_city_materials `night_glow`), slots `NIGHT_GLOW_SLOTS` in `import_city.py`: opal 0.6 by day, 4.8 at night (was 3 always); neon 1 by day, 9 at night (was 6 always); the sun's height from `SkyAtmosphereLightDirection`, nothing per frame |
+| The Blender buildings' windows | `M_City_Window` (import_city `_window_master`): a `RoomTone` Custom node (city_night_hlsl `BUILDING_TONE`) turns one lit window in eight into a TV room (blue, cutting) and one in ten into a kitchen's strip light, by the window's warmth draw (the Lights texture's G); the rest keep the warm..cool lamp, the curtain and the height gradient |
+| Fountains and the Cascade | `M_FountainStream` / `M_FountainDrops` (make_fountain_materials, city_night_hlsl `FOUNTAIN_GLOW` / `DROP_GLOW`): lit from below by lamps under the water, a warm white on the strands and the drops once the sun is down (`NightGlow` 1.6 / 1.2); the Sun fountain, the Academgorodok's, the Cascade's sheets |
+| Offline check and pictures | `python3 tools/city_night/window_view.py check` (the HLSL compiled as C++ with -Werror; every kind has its windows), `gallery OUT.png` (every kind, six windows), `view OUT.png --eye lane --hour 21 [--before]` (a W3 lane at a game hour with the schedule ported) |
+
+The rooms (kind = custom data 0; the draws are the window id's hash, `window_view.window_look` keeps the same):
+
+| Kind | Share of the 1560 wall-flat windows | Look |
+|---|---|---|
+| 0 curtains | 519 | drapes to the sides in one of four cloths (red, ochre, olive, rose) glowing with the lamp through them, tulle in the gap; one in five drawn shut |
+| 1 open room | 365 | tulle, the ceiling lamp's shade hanging in view, its patch on the back wall, a wardrobe's dark side in half of them |
+| 2 kitchen | 218 (lower windows only) | the cool strip light under dark wall cupboards, a tiled wall, a warmer lamp in three in ten |
+| 3 TV | 221 | a dark room lit blue by the screen, cutting every ~0.6 s (the material's Time: GPU only), a table lamp's warmth low down |
+| 6 blinds | 237 | venetian slats let down to a height of their own, the room under them |
+| 4 shop | the 32 promenade units | tube lights along the top, shelves of coloured goods, a counter, the shop front's posts; shut: the display only |
+| 5 lens | the 153 lane lamps | a hot middle in a frosted rim |
+
+Every flat window keeps the Soviet frame (two leaves, a transom with the fortochka over one, a sill), half have a pot
+plant on the sill against the light; the lamp's strength runs 0.55..1.25 and one window in ten shows only the hall light
+through an open door (0.3). Distant panes fade the fine patterns (tulle, folds, slats, tiles) to their mean by the
+pixel's size on the pane (ddx/ddy), so a far facade does not shimmer.
+
+Which windows burn: the schedule is the same, but each window now draws its room-by-room chance again once an hour at a
+minute of its own (`Frac(WinHash, 17)` of an hour) instead of all on the hour: on the walls' 1560 windows on a December
+evening main flipped up to 599 at once at 19:00, 20:00, ...; now ~11 a minute, at most 24 (`window_view.py` port). The room's up comes from the pane's centre height (custom data 5) and the world position,
+so it holds whichever way the engine plane's UVs run. Which windows burn when is unchanged (the schedule and the town's
+life); the twilight boost still scales each tint's Intensity.
+
+Perf: the panes stay five instanced meshes (the kitchens moved into the cool one); custom data 6 floats an instance
+(~37 KB over all), written once at the start and one float when a shop opens or shuts; the pane shader is a few dozen
+ALU over windows a few pixels each. The pools: one instanced mesh of 153 quads (lit with their lamp, culled at 400 m)
+and one of the squares' 143, both additive, no depth write, hidden by day and at Low. No tick added, no light added.
+
+## On the Mac (owed)
+
+1. `UnrealEditor-Cmd <uproject> -run=pythonscript -script=unreal/scripts/make_city_materials.py -unattended`
+   (M_City_WindowGlow, M_City_LampPool, M_City_NightGlow; the others are rebuilt in place), and
+   `make_fountain_materials.py` the same way (the stream and the drops glow at night).
+2. `import_city.py` materials step (M_City_Window gets its RoomTone; MI_CT_Opal, MI_CT_Neon move under
+   M_City_NightGlow; no mesh changes).
+3. C++ build (LyudCityWindows, LyudPublicSpaces).
+4. Look: `lyud.Birds.Time 21 30` then `Dev.TpMap -556 425 90` (the W3 lane under the flats, looking along it), the
+   promenade (`Dev.Tp promenade.evening`) at `lyud.Birds.Time 23` (shut shops' displays, the far lamps' pools), the
+   town from the cable car or the cliff at 20:00 (pools on the lanes and squares), a street door at noon (no opal glow
+   by day). `lyud.CityWindows.All 1` lights every window; `lyud.CityWindows.Pools 0` takes the pools off.

@@ -67,8 +67,11 @@ def windows():
         s = find(w, r"^\t" + re.escape(name), name)
         out.append(block(w, s).replace("for (TCHAR C : S)", "for (TCHAR C : S.S)"))
     s = find(w, r"^bool ALyudCityWindows::ScheduleLit\(", "ScheduleLit")
-    out.append(block(w, s).replace("bool ALyudCityWindows::ScheduleLit(const FWindow& W, const FDateTime& Now, float SunAltitude) const",
-                                   "bool ScheduleLit(const FWindow& W, const FDateTime& Now, float SunAltitude)"))
+    out.append(block(w, s).replace(
+        "bool ALyudCityWindows::ScheduleLit(const FWindow& W, const FDateTime& Now, float SunAltitude, bool& bOutShut) const",
+        "bool ScheduleLitShut(const FWindow& W, const FDateTime& Now, float SunAltitude, bool& bOutShut)"))
+    out.append("inline bool ScheduleLit(const FWindow& W, const FDateTime& Now, float SunAltitude)\n"
+               "{\n\tbool bShut = false;\n\treturn ScheduleLitShut(W, Now, SunAltitude, bShut);\n}")
     s = find(b, r"^\tbool InHours\(float Hour, float From, float To\)", "InHours")
     out.append(block(b, s))
     s = find(b, r"^float ULyudWindowLights::SeededFlat\(", "SeededFlat")

@@ -77,6 +77,11 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> Comps;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Parts;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GlowMid;
+	/** The far lamps' fake pools of light on the paving (M_City_LampPool, additive quads; faded out near the camera,
+	 *  where the pooled lights do the work; docs/city_night.md). Null without the material. */
+	UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> FakePools;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> FakePoolMid;
+	bool bFakePoolsWanted = true;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> PropMaterial;
 	UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> Pool;
 	/** The hi3d props' instanced sets (Content/City/hi3d_props.json), hidden by lyud.City.Hi3d 0 for A/B. */

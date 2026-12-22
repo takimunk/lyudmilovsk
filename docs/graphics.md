@@ -84,6 +84,7 @@ What the game changes against the engine's levels (everything else is the engine
 | rain's roof map: share of its slow refresh re-traced a frame (`lyud.Rain.RoofRefresh`; 64 traces of 180 m at 1 while wet, 16 while dry) | 0.25 | 0.5 | 1 | 1 | 1 |
 | first snow of a session reads the world, game-thread ms a frame (`lyud.Winter.TraceMs`) | 3 | 4 | 6 | 6 | 6 |
 | the river Ural's motes of light drawn at night, share (`lyud.Topi.Motes`; additive sparks, the rest fold to a point in the material) | 0.5 | 0.75 | 1 | 1 | 1 |
+| the town's fake lamp pools on the ground at night (`lyud.CityWindows.Pools`: one additive quad a lamp, lane lamps and the squares' far lamps; no light) | off | on | on | on | on |
 | Post process | engine | light shafts on (`r.LightShaftQuality` 1) | engine | engine | engine |
 | Plants: grass tufts (`lyud.GrassDensity`), forest floor (`lyud.ForestFloor.Density`), live plants' shaping ms a frame (`lyud.Plants.ShapeBudgetMs`) | 0.4, 0.5, 1 | 0.65, 0.75, 1.5 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
 | forest floor's logs, stumps, boulders, branches, roots cast shadows (`lyud.ForestFloor.Shadows`) | no | yes | yes | yes | yes |
@@ -372,6 +373,7 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | Effects | `lyud.Winter.TraceMs` | 3 | 4 | 6 | 6 | 6 |
 | Effects | `lyud.Winter.Flakes` | 0.5 | 0.75 | 1 | 1 | 1 |
 | Effects | `lyud.Topi.Motes` | 0.5 | 0.75 | 1 | 1 | 1 |
+| Effects | `lyud.CityWindows.Pools` | 0 | 1 | 1 | 1 | 1 |
 | PostProcess | `r.LightShaftQuality` | - | 1 | - | - | - |
 | Foliage | `lyud.GrassDensity` | 0.4 | 0.65 | 0.85 | 1 | 1 |
 | Foliage | `lyud.ForestFloor.Density` | 0.5 | 0.75 | 1 | 1 | 1 |
@@ -669,7 +671,7 @@ the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`
 `lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.ShadowDistance`, `lyud.Forest.Variants`,
 `lyud.Forest.BakeFirstLod`,
 `lyud.Gfx.DistanceFieldAtlasDepth`, `lyud.Academ.LampShadowCm`, `lyud.Anim.RateScale`, `lyud.People.EyeDistance`, `lyud.People.ShadowDistance`, `lyud.Rain.RoofRefresh`,
-`lyud.Winter.TraceMs`, `lyud.Topi.Motes` (all 32, the same list as the table above). Not in the levels: `lyud.Winter.ReleaseSeconds`
+`lyud.Winter.TraceMs`, `lyud.Topi.Motes`, `lyud.CityWindows.Pools` (all 33, the same list as the table above). Not in the levels: `lyud.Winter.ReleaseSeconds`
 (600; the winter's grids let go out of season, 0 keeps them) and the start queue's `lyud.Startup.Defer`, `.BudgetMs`,
 `.MenuBudgetMs`, `.NearM` ([startup.md](startup.md), Finding 2).
 
