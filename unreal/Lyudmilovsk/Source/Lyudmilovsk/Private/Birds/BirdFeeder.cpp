@@ -393,6 +393,10 @@ void UBirdFeederSubsystem::OnGameSaving_Implementation()
 
 void UBirdFeederSubsystem::OnGameLoaded_Implementation()
 {
+	// a feeder being taken back as the save was loaded is not taken from the loaded ones (its index is the old list's; the
+	// pocket it went into is the loaded one too)
+	TakeIndex = -1;
+	TakeLeft = 0.f;
 	// a corrupt or hand-edited slot must not put a feeder at a NaN place or feed NaN handfuls to the bird life
 	States.RemoveAll([](const FBirdFeederState& F) { return F.Location.ContainsNaN(); });
 	for (FBirdFeederState& F : States)
