@@ -1116,8 +1116,17 @@ USoundBase* ULyudSoundscapeSubsystem::PickPool(FName Pool, float& OutGain, FPool
 	FPool* P = Pools.Find(Pool);
 	if (P && !P->bLoaded)
 	{
-		// still coming in (or a place's pool asked for the first time: it and its group start loading now): nothing yet
-		AskPool(Pool, *P);
+		// a place's or a pastime's pool asked for: its own takes now, as a lazy pool's first take always waited (its event
+		// often comes once: the Europa hatch, the airlock's beep), its group's others in the background;
+		// a town pool still coming in at the start: nothing yet
+		if (P->bLazy)
+		{
+			RequirePool(Pool, *P);
+		}
+		else
+		{
+			AskPool(Pool, *P);
+		}
 		P = Pools.Find(Pool);
 		if (!P || !P->bLoaded)
 		{
@@ -1132,7 +1141,14 @@ USoundBase* ULyudSoundscapeSubsystem::PickPool(FName Pool, float& OutGain, FPool
 		P = StandIn ? Pools.Find(PoolId) : nullptr;
 		if (P && !P->bLoaded)
 		{
-			AskPool(PoolId, *P);
+			if (P->bLazy)
+			{
+				RequirePool(PoolId, *P);
+			}
+			else
+			{
+				AskPool(PoolId, *P);
+			}
 			P = Pools.Find(PoolId);
 		}
 		if (!P || !P->bLoaded || P->Sounds.Num() == 0)
