@@ -130,7 +130,12 @@ The rooms (kind = custom data 0; the draws are the window id's hash, `window_vie
 
 Every flat window keeps the Soviet frame (two leaves, a transom with the fortochka over one, a sill), half have a pot
 plant on the sill against the light; the lamp's strength runs 0.55..1.25 and one window in ten shows only the hall light
-through an open door (0.3). The room's up comes from the pane's centre height (custom data 5) and the world position,
+through an open door (0.3). Distant panes fade the fine patterns (tulle, folds, slats, tiles) to their mean by the
+pixel's size on the pane (ddx/ddy), so a far facade does not shimmer.
+
+Which windows burn: the schedule is the same, but each window now draws its room-by-room chance again once an hour at a
+minute of its own (`Frac(WinHash, 17)` of an hour) instead of all on the hour: on the walls' 1560 windows on a December
+evening main flipped up to 599 at once at 19:00, 20:00, ...; now ~11 a minute, at most 24 (`window_view.py` port). The room's up comes from the pane's centre height (custom data 5) and the world position,
 so it holds whichever way the engine plane's UVs run. Which windows burn when is unchanged (the schedule and the town's
 life); the twilight boost still scales each tint's Intensity.
 

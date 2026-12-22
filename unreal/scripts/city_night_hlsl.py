@@ -28,6 +28,10 @@ float lvl = abs(Level) > 0.05 ? abs(Level) : 1.0;
 float shut = Level < 0.0 ? 1.0 : 0.0;                         // a shop after hours: only its window display left on
 float k = Kind + 0.5;
 float3 c = Col;
+// the pixel's size on the pane, m: fine patterns (tulle, folds, slats, tiles) fade to their mean before they would
+// shimmer (a window 100 m off is a dozen pixels)
+float fpx = max(max(abs(ddx(u)), abs(ddy(u))) * w, max(abs(ddx(WP.z)), abs(ddy(WP.z))) * 0.01);
+float fine = saturate(1.5 - fpx * 30.0);        // 1 under ~1.7 cm a pixel, 0 past 5 cm
 float x = u * w, y = v * h;                                  // metres from the opening's bottom left
 float3 e = c;
 if (k > 5.0 && k < 6.0)                                      // a street lamp's lens: a hot middle in a frosted rim
@@ -81,8 +85,10 @@ else if (k > 2.0 && k < 3.0)                                 // a kitchen: a str
     // the tiled wall over the worktop (15 cm tiles, a faint grout), the dark wall cupboards with their doors' edges,
     // the strip light under them; a warmer room lamp left on in a few (r3 > 0.7)
     float2 tl = abs(frac(float2(x, y) / 0.15) - 0.5);
-    float tiles = (v > 0.38 && v < 0.66) ? 0.92 - 0.12 * step(0.44, max(tl.x, tl.y)) : 0.78;
-    e = c * lerp(tube, float3(1.0, 0.8, 0.55), step(0.7, r3)) * lerp(0.6, 0.8, v) * tiles;
+    float tiles = (v > 0.38 && v < 0.66) ? 0.92 - 0.12 * step(0.44, max(tl.x, tl.y)) * fine : 0.78;
+    // the strip light's cool white whatever the flat's lamp tint (the cool tint's brightness, its colour mostly gone)
+    float3 cool = tube * dot(c, float3(0.3, 0.59, 0.11));
+    e = lerp(lerp(c * tube, cool, 0.8), c * float3(1.0, 0.8, 0.55), step(0.7, r3)) * lerp(0.6, 0.8, v) * tiles;
     float doorEdge = step(0.47, abs(frac(x / 0.5) - 0.5));
     float cup = (v > 0.68 && v < 0.94) ? 0.1 + 0.06 * doorEdge : 1.0;
     e *= cup;
@@ -90,14 +96,14 @@ else if (k > 2.0 && k < 3.0)                                 // a kitchen: a str
 }
 else if (k > 6.0 && k < 7.0)                                 // venetian blinds half down: slats lit edge on
 {
-    float slat = 0.25 + 0.75 * smoothstep(0.1, 0.45, abs(frac(y / 0.05) - 0.5));
+    float slat = lerp(0.62, 0.25 + 0.75 * smoothstep(0.1, 0.45, abs(frac(y / 0.05) - 0.5)), fine);
     float down = v > 0.12 + 0.5 * r2 ? 1.0 : 0.0;           // let down to here, the room open under them
     float bar = abs(v - (0.12 + 0.5 * r2)) < 0.012 ? 0.15 : 1.0;   // the bottom rail
     e = c * room * lerp(1.0, slat * 0.7, down) * bar;
 }
 else if (k > 1.0 && k < 2.0)                                 // an open room: tulle, a wardrobe, the lamp seen
 {
-    float tulle = 0.82 + 0.1 * sin(x * 31.0 + sin(x * 7.0 + r * 9.0) * 2.0);
+    float tulle = 0.82 + 0.1 * fine * sin(x * 31.0 + sin(x * 7.0 + r * 9.0) * 2.0);
     float wx = r3 < 0.5 ? x : w - x;
     float ward = (r3 > 0.25 && r3 < 0.75 && wx < 0.42 && y < 1.05) ? 0.18 : 1.0;   // a wardrobe's dark side
     e = c * room * tulle * ward;
@@ -111,9 +117,9 @@ else                                                         // curtains drawn t
     float gap = r2 > 0.82 ? 0.0 : 0.12 + 0.3 * r2;           // half the gap between the curtains (closed for some)
     float dx = abs(u - 0.5);
     float drape = smoothstep(gap - 0.015, gap + 0.015, dx);
-    float folds = 0.75 + 0.25 * sin(x * 38.0 + r * 20.0) * sin(x * 13.0 + 1.3);
+    float folds = 0.75 + 0.25 * fine * sin(x * 38.0 + r * 20.0) * sin(x * 13.0 + 1.3);
     float3 through = c * cloth * (0.32 + 0.18 * v) * folds;   // lamplight through the cloth
-    float tulle = 0.85 + 0.08 * sin(x * 29.0 + r * 3.0);
+    float tulle = 0.85 + 0.08 * fine * sin(x * 29.0 + r * 3.0);
     e = lerp(c * room * tulle, through, drape);
 }
 // the Soviet frame: a mullion (two leaves), a transom with the fortochka over one leaf, dark sashes and a sill

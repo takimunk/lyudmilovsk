@@ -84,7 +84,7 @@ def schedule_lit(flat_id, win_id, upper, hour, day):
     if not awake:
         return False
     p = 0.55 if upper else 0.85
-    return frac(wh, day * 7 + int(hour)) < p
+    return frac(wh, day * 7 + int(hour + frac(wh, 17))) < p
 
 
 VIEW = r"""
@@ -244,6 +244,7 @@ int main(int argc, char** argv)
 """
 
 EXTRA = r"""
+static inline float ddy(float) { return 0.f; }
 static inline float2 abs(float2 a) { return float2{std::fabs(a.x), std::fabs(a.y)}; }
 static inline float atan2(float y, float x) { return std::atan2(y, x); }
 """

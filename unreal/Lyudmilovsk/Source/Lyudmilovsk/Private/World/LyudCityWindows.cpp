@@ -315,9 +315,11 @@ bool ALyudCityWindows::ScheduleLit(const FWindow& W, const FDateTime& Now, float
 	{
 		return false;
 	}
-	// not every room at once: the lower (kitchen) window most evenings, the upper rooms now and then
+	// not every room at once: the lower (kitchen) window most evenings, the upper rooms now and then. Each window
+	// draws again once an hour at a minute of its own (not all of them on the hour: a street of windows blinking at
+	// 21:00 sharp), so over an evening a light goes on or off somewhere every minute or two
 	const float P = W.bUpper ? 0.55f : 0.85f;
-	return Frac(W.WinHash, Day * 7 + uint32(H)) < P;
+	return Frac(W.WinHash, Day * 7 + uint32(H + Frac(W.WinHash, 17))) < P;
 }
 
 void ALyudCityWindows::Refresh(bool bForceRebuild)
