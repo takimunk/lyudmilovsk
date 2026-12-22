@@ -23,6 +23,7 @@
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
+#include "LyudMath.h"
 #include "LyudText.h"
 #include "Plants/GameCalendar.h"
 #include "Rendering/DrawElements.h"
@@ -118,6 +119,8 @@ namespace LyudScopeImpl
 	const int32 MaxStars = 320;
 	/** Seconds the field takes to close and the view to blend back to the eyes when he steps back. */
 	const float StepBackSeconds = 0.3f;
+	/** Out of the sun's white: the glare fades off the eye while the view comes back to his own eyes. */
+	const float GlareBackSeconds = 0.9f;
 
 	double Wrap180(double A)
 	{
@@ -771,7 +774,8 @@ void ULyudTelescope::StepBack()
 	// the eye comes off the tube: the field closes and the view eases back to his own eyes (it snapped back in one frame)
 	bSteppingBack = true;
 	SteppedBackAt = World->GetTimeSeconds();
-	PC->SetViewTargetWithBlend(Pawn, LyudScopeImpl::StepBackSeconds, VTBlend_Cubic);
+	StepBackLen = WhiteOut >= 0.f ? LyudScopeImpl::GlareBackSeconds : LyudScopeImpl::StepBackSeconds;
+	PC->SetViewTargetWithBlend(Pawn, StepBackLen, VTBlend_Cubic);
 }
 
 void ULyudTelescope::AimAt(double AltDeg, double AzDeg)
@@ -1327,8 +1331,13 @@ void ULyudTelescope::Tick(float DeltaTime)
 	}
 	if (bSteppingBack)
 	{
-		const float Back = static_cast<float>(World->GetTimeSeconds() - SteppedBackAt) / LyudScopeImpl::StepBackSeconds;
+		const float Back = static_cast<float>(World->GetTimeSeconds() - SteppedBackAt) / FMath::Max(StepBackLen, 0.05f);
 		View->Open = FMath::Min(View->Open, FMath::Clamp(1.f - Back, 0.f, 1.f));
+		if (WhiteOut >= 0.f)
+		{
+			// the glare goes off the eye as the view comes back (it was cut away with the field in one frame)
+			View->White = FMath::Min(View->White, 1.f - LyudMath::Ease(Back));
+		}
 		if (Back >= 1.f)
 		{
 			End();
@@ -1360,9 +1369,10 @@ void ULyudTelescope::Tick(float DeltaTime)
 		// blinded: the view whites out, the tube is let go, and after a moment he steps back
 		WhiteOut += DeltaTime;
 		View->White = FMath::Clamp(WhiteOut / 0.12f, 0.f, 1.f);
-		if (WhiteOut > 1.6f)
+		if (WhiteOut > 1.f)
 		{
-			End();
+			// he lets go of the tube: the white fades as the view eases back to his eyes (it ended in a cut)
+			StepBack();
 			return;
 		}
 		UpdateCamera(DeltaTime);

@@ -1901,6 +1901,38 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 	const LyudKite::EState Was = (LyudKite::EState)PrevState;
 	const bool bWasUp = Was == LyudKite::EState::Flying || Was == LyudKite::EState::Spinning;
 	PrevState = (int32)Now;
+	// what the kite does is heard (only the hum was): it takes the wind as it goes up, knocks on the ground coming down, the
+	// line goes taut over a branch or snaps; one-shot pools with imported takes (sail_*) and the rod's line_snap
+	if (Now != Was)
+	{
+		const TCHAR* SoundPool = nullptr;
+		FVector SoundAt = KiteToCm(Sim.Pos);
+		float SoundVolume = 0.45f;
+		if (Now == LyudKite::EState::Flying && (Was == LyudKite::EState::Wound || Was == LyudKite::EState::Grounded || Was == LyudKite::EState::Held))
+		{
+			SoundPool = TEXT("sail_fill");
+			SoundVolume = 0.35f;
+		}
+		else if (Now == LyudKite::EState::Grounded && bWasUp)
+		{
+			SoundPool = Hero.bWater ? TEXT("sail_wave_slap_small") : TEXT("sail_bump_plastic");
+		}
+		else if (Now == LyudKite::EState::Snagged)
+		{
+			SoundPool = TEXT("sail_rope_creak");
+		}
+		else if (Now == LyudKite::EState::Broken)
+		{
+			SoundPool = TEXT("line_snap");
+			SoundAt = Hero.Hand;
+			SoundVolume = 0.7f;
+		}
+		ULyudSoundscapeSubsystem* KiteSound = SoundPool ? ULyudSoundscapeSubsystem::Get(this) : nullptr;
+		if (KiteSound)
+		{
+			KiteSound->PlayEffect(FName(SoundPool), SoundAt, SoundVolume);
+		}
+	}
 	if (Now == LyudKite::EState::Snagged)
 	{
 		Lose(TEXT("ui.kite.snagged"));

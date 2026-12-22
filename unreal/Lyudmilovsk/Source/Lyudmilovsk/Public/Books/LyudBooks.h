@@ -4,11 +4,13 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
+#include "Templates/PimplPtr.h"
 #include "World/LyudFrontEnd.h"
 #include "LyudBooks.generated.h"
 
 class SWidget;
 class SLyudBookReader;
+class FLyudHeldProp;
 
 /** A sentence copied from a book into the diary's «Цитаты» (docs/books.md "Quotes"). */
 USTRUCT()
@@ -229,4 +231,8 @@ private:
 	double PendingSeconds = 0.0;
 	/** Characters read forward since the book was opened (the diary's line when it shuts). */
 	int32 SessionChars = 0;
+	/** The book in both hands while it is read (SM_Prop_book): up from the lap as it opens, down again as it shuts. */
+	TPimplPtr<FLyudHeldProp> BookHands;
+	float BookUp = 0.f;
+	void HoldBook(float DeltaTime);
 };
