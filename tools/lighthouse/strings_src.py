@@ -16,7 +16,7 @@ def put(key, ru, en, ja):
 
 # ---- the keeper ------------------------------------------------------------------------------------------------------
 put("npc.vetrov_gordey.name", "Гордей Васильевич Ветров", "Gordey Vasilyevich Vetrov", "ゴルデイ・ヴァシリエヴィチ・ヴェトロフ")
-put("npc.vetrov_gordey.role", "смотритель маяка «Маяк»", "keeper of the Mayak lighthouse", "マヤーク灯台の灯台守")
+put("npc.vetrov_gordey.role", "смотритель маяка «Маяк»", "lighthouse keeper", "灯台守")
 
 # the first talk of every day after the first ever (npc_dialogue "first" is said once: his greeting to a known face)
 put("line.vetrov_gordey.first.1", "Ветров. Смотритель. По делу — говори. Без дела — смотри на море, оно тоже без дела.",
@@ -104,8 +104,8 @@ put("line.vetrov_gordey.paraffin_done.1", "Огонь полный, газета
 
 put("quest.lighthouse_paraffin.title", "Керосин для маяка", "Paraffin for the lighthouse", "灯台の灯油")
 put("quest.lighthouse_paraffin.desc", "Смотритель маяка на мысу за станцией «Маяк» не может дойти до города: у него кончается керосин для запасной лампы.",
-    "The keeper of the lighthouse on the headland beyond Mayak station can't walk to town, and his spare lamp is running out of paraffin.",
-    "マヤーク駅の先の岬にいる灯台守は町まで歩けない。予備ランプの灯油が切れかけている。")
+    "The keeper of the lighthouse on the headland beyond Lighthouse station can't walk to town, and his spare lamp is running out of paraffin.",
+    "「灯台」駅の先の岬にいる灯台守は町まで歩けない。予備ランプの灯油が切れかけている。")
 put("quest.lighthouse_paraffin.ask.log", "Смотритель маяка, Ветров, просит купить ему керосин и свежую газету: у него болит нога, а запасная лампа должна быть полной.",
     "The keeper, Vetrov, asked me to buy him paraffin and today's paper: his leg hurts, and the spare lamp must be kept full.",
     "灯台守のヴェトロフに、灯油と今日の新聞を買ってきてくれと頼まれた。足が痛むのに、予備ランプは満タンにしておかなきゃならないらしい。")
@@ -138,8 +138,8 @@ put("lh.tower.locked", "Заперто. На двери мелом: «Посет
 
 # ---- the weather log -------------------------------------------------------------------------------------------------
 put("lh.log.head", "Вахтенный журнал маяка «Маяк». Огонь белый проблесковый, период 10 с. Ревун: 2 гудка, период 30 с.",
-    "Watch log of the Mayak lighthouse. Light: white flashing, period 10 s. Horn: 2 blasts, period 30 s.",
-    "マヤーク灯台 当直日誌。灯質：白色閃光 周期10秒。霧笛：2吹鳴 周期30秒。")
+    "Lighthouse watch log. Light: white flashing, period 10 s. Horn: 2 blasts, period 30 s.",
+    "灯台 当直日誌。灯質：白色閃光 周期10秒。霧笛：2吹鳴 周期30秒。")
 MONTHS = [("января", "January", "1月"), ("февраля", "February", "2月"), ("марта", "March", "3月"), ("апреля", "April", "4月"),
           ("мая", "May", "5月"), ("июня", "June", "6月"), ("июля", "July", "7月"), ("августа", "August", "8月"),
           ("сентября", "September", "9月"), ("октября", "October", "10月"), ("ноября", "November", "11月"),

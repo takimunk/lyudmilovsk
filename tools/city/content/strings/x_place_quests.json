@@ -47,8 +47,8 @@
  },
  "city.ask.cable.sunset.2": {
   "ru": "— Съезди за меня? Сядь у окна со стороны моря, а на станции «Маяк» щёлкни, пока солнце не ушло в воду. Плёнку проявят в фотоателье.",
-  "en": "\"Would you go for me? Sit by a window on the sea side, and at Mayak Station take a picture before the sun goes into the water. The photo studio will develop the film.\"",
-  "ja": "「わたしの代わりに行ってくれる？海側の窓ぎわに座って、マヤーク駅で、太陽が海に沈む前に一枚撮って。フィルムは写真館で現像してくれるから」"
+  "en": "\"Would you go for me? Sit by a window on the sea side, and at Lighthouse station take a picture before the sun goes into the water. The photo studio will develop the film.\"",
+  "ja": "「わたしの代わりに行ってくれる？海側の窓ぎわに座って、『灯台』駅で、太陽が海に沈む前に一枚撮って。フィルムは写真館で現像してくれるから」"
  },
  "city.ask.cable.sunset.3": {
   "ru": "— Положу под стекло рядом с рассветом. Будет у меня целый день.",
@@ -142,8 +142,8 @@
  },
  "quest.mayak_sunset.ride.log": {
   "ru": "Доехать до станции «Маяк» к закату. Сесть у окна со стороны моря.",
-  "en": "Get to Mayak Station by sunset. Sit by a window on the sea side.",
-  "ja": "日没までにマヤーク駅へ行く。海側の窓ぎわに座る。"
+  "en": "Get to Lighthouse station by sunset. Sit by a window on the sea side.",
+  "ja": "日没までに「灯台」駅へ行く。海側の窓ぎわに座る。"
  },
  "quest.mayak_sunset.shot.log": {
   "ru": "Снять станцию на закате и проявить плёнку: в фотоателье или самому.",
@@ -157,13 +157,13 @@
  },
  "quest.mayak_sunset.station.obj": {
   "ru": "Станция «Маяк»",
-  "en": "Mayak Station",
-  "ja": "マヤーク駅"
+  "en": "Lighthouse station",
+  "ja": "「灯台」駅"
  },
  "quest.mayak_sunset.frame.obj": {
   "ru": "Снимок станции «Маяк»",
-  "en": "A print of Mayak Station",
-  "ja": "マヤーク駅の写真"
+  "en": "A print of Lighthouse station",
+  "ja": "「灯台」駅の写真"
  },
  "quest.mayak_sunset.clerk.obj": {
   "ru": "Отдать снимок справщице",
