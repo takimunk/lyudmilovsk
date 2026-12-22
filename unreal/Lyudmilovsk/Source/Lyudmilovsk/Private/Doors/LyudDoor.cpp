@@ -19,6 +19,7 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
+#include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -989,12 +990,77 @@ void ULyudDoorSubsystem::Tick(float DeltaTime)
 			PlayerInteract();
 		}
 	}
+	UpdatePrompt(UGameplayStatics::GetPlayerController(this, 0));
 	AgentClock += DeltaTime;
 	if (AgentClock >= 0.1f)
 	{
 		UpdateAgents(AgentClock);
 		AgentClock = 0.f;
 	}
+}
+
+void ULyudDoorSubsystem::Deinitialize()
+{
+	if (PromptShown != 0)
+	{
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+		}
+		PromptShown = 0;
+	}
+	Super::Deinitialize();
+}
+
+void ULyudDoorSubsystem::UpdatePrompt(const APlayerController* PC)
+{
+	ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	if (!UI)
+	{
+		return;
+	}
+	ALyudDoorBase* Door = PC ? DoorInView() : nullptr;
+	if (Door)
+	{
+		// a talk offered (somebody in front of him) or going on has the E (UsePressed gives the door none then): no door line
+		UWorld* World = GetWorld();
+		if (!TalkDirector.IsValid() && World && World->GetTimeSeconds() >= TalkLookAt)
+		{
+			TalkLookAt = World->GetTimeSeconds() + 2.0;
+			TActorIterator<ANpcTalkDirector> It(World);
+			TalkDirector = It ? *It : nullptr;
+		}
+		if (const ANpcTalkDirector* Talk = TalkDirector.Get(); Talk && Talk->IsEngaged())
+		{
+			Door = nullptr;
+		}
+	}
+	const int32 Want = !Door ? 0 : (Door->bLocked && !Door->IsOpen()) ? 3 : (Door->IsOpen() ? 2 : 1);
+	if (Want == 0)
+	{
+		if (PromptShown != 0)
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+			PromptShown = 0;
+			PromptDoor.Reset();
+		}
+		return;
+	}
+	// written when it first comes or says something else (another door, opened, shut), again once the slot is free (another
+	// line came up over ours and went: not taken back while it is up, or the two would trade the slot every frame), and after
+	// a language switch while it is ours
+	const UObject* LineOwner = UI->GetPromptOwner();
+	const bool bChanged = Want != PromptShown || PromptDoor.Get() != Door;
+	const bool bLangChanged = LineOwner == this && PromptLang != LyudText::Language();
+	if (!bChanged && LineOwner && !bLangChanged)
+	{
+		return;
+	}
+	PromptShown = Want;
+	PromptDoor = Door;
+	PromptLang = LyudText::Language();
+	static const TCHAR* const Keys[] = { TEXT(""), TEXT("ui.door.open"), TEXT("ui.door.close"), TEXT("ui.door.locked") };
+	UI->SetPrompt(this, LyudText::Get(Keys[Want]));
 }
 
 void ULyudDoorSubsystem::UpdateAgents(float DeltaTime)

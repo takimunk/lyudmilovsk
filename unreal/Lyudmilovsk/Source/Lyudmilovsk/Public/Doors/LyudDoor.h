@@ -407,6 +407,7 @@ public:
 	bool AnyBody(TFunctionRef<bool(const FVector& At, float Radius)> Visit) const;
 
 	virtual void Tick(float DeltaTime) override;
+	virtual void Deinitialize() override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudDoorSubsystem, STATGROUP_Tickables); }
 
 protected:
@@ -427,6 +428,17 @@ private:
 	};
 
 	void UpdateAgents(float DeltaTime);
+	/** The prompt line for the door in view ("[E] Open the door", "Close", "Locked"): doors keep the E's priority, so the
+	 *  line takes the one slot when it first comes or changes, comes back once the slot is free, and is written again after
+	 *  a language switch while it is ours. Not while a talk has the E. */
+	void UpdatePrompt(const APlayerController* PC);
+	/** What the line says now (0 none, 1 open, 2 close, 3 locked), for which door and in which language. */
+	int32 PromptShown = 0;
+	TWeakObjectPtr<ALyudDoorBase> PromptDoor;
+	FString PromptLang;
+	/** The level's talk director (a talk offered or going on has the E), looked for again now and then while there is none. */
+	TWeakObjectPtr<class ANpcTalkDirector> TalkDirector;
+	double TalkLookAt = 0.0;
 
 	TArray<TWeakObjectPtr<ALyudDoorBase>> Doors;
 	TArray<FAgent> Agents;
