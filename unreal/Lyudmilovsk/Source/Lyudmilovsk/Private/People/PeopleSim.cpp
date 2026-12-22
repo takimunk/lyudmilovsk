@@ -7581,6 +7581,16 @@ namespace LyudPeople
 					{
 						DropCompany(P, false);
 					}
+					// (and the word they were going to have: the other talks to nobody, as Start lets go of it; kept, the
+					// other's next partner had them talking to a third: run.sh unique)
+					if (P.Partner >= 0 && People[(size_t)P.Partner].Partner == P.Id)
+					{
+						FPerson& Q = People[(size_t)P.Partner];
+						Q.Partner = -1;
+						Q.Pose = Q.Pose == EPose::Talk ? EPose::Stand : Q.Pose;
+						Emit(EEvent::TalkEnd, Q, P.Id);
+					}
+					P.Partner = -1;
 					Unreserve(P);
 					P.Path.clear();
 					P.PathI = 0;
