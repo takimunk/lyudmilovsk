@@ -61,15 +61,30 @@ The diary's spreads, in the order they are in the book (each section's key opens
 Top right: the date and time (`UGameCalendar`), the followed quest and its next step. Top left: short notes for a few seconds
 (new quest, quest updated or done, new place, an item got): they queue and come up 0.55 s apart with their sound, a quest's note
 has its next step under it, quests begun together share a note, the same item again counts up in its note (`SLyudHud::Toast`,
-`QuestToast`, `NewQuestToast`, `ItemToast`). Bottom centre, on a new game only: the first keys, one plate at a time
-(`ULyudGameScreen::UpdateFirstSteps`: walk and look, then J / M / Tab, then H / Esc). H shows the keys card (`APlantDevTool`). Hidden while the diary, the menu or a trade is open; `lyud.Hud 0`
+`QuestToast`, `NewQuestToast`, `ItemToast`). Bottom centre: the first-use hints (below). H shows the keys card
+(`APlantDevTool`, `SLyudKeysCard`; also the pause menu's "Keys (H)"): reworded at once on a language switch while it is up, the
+F7 line only in developer mode. Hidden while the diary, the menu or a trade is open; `lyud.Hud 0`
 hides it. Prompts ("[E] ...") go through `ULyudInventoryUI::SetPrompt`, never on-screen debug text.
+
+### First-use hints
+
+Each main key gets one plate, once per game, at the moment it first helps (`ULyudGameScreen::UpdateHints`, table
+`LyudFirstHints::HintDefs`), one at a time with 4 s between, never over a talk, the diary, the menu, a trade or another page, a
+pause, a seat's cutscene or the camera at the eye (`HintsBusy`). In order of precedence: W A S D / mouse (from the start, until
+he walks), E (the first prompt line that offers it), J / Tab (once he has walked), H / Esc (25 s after the diary's hint, so early
+in Awakening), M (once a quest's step moves on), Shift / C (outdoors with a bird within 15 m), F / G (the same, feed in the
+hand), the right button (binoculars worn, birds within 50 m outdoors), B (the bird guide in the pocket), V (the camera in the
+pocket). A hint whose key the player has already used is dropped unseen, and the plate goes as soon as its key is used. The
+shown ones go with the save (`HintsShown`, `HintsKept` in the screen's `GameScreen` record): a new game starts with none
+shown, a load brings its game's back, and a save from before they were kept (or with no `GameScreen` record) counts as a game
+under way with all of them shown. Settings: "Hints: On/Off" (`lyud.Hints`). The birds are looked for once a second
+(`UBirdLifeSubsystem::FindBirdsNear`) and only while a bird's hint is still to come.
 
 ## Settings
 
 The game menu (Esc / F10) has a Settings page on the main and the pause menu: the language (Русский, English, 日本語; every menu
 screen is rebuilt at once), four sound volumes (master, surroundings, music, effects; `ULyudSoundscapeSubsystem::SetVolumes`,
-applied as the slider moves), the HUD, sun glare and (Mac) AirPods head steering on or off, and under Comfort and Gameplay a few
+applied as the slider moves), the HUD, sun glare, the first-use hints (`lyud.Hints`) and (Mac) AirPods head steering on or off, and under Comfort and Gameplay a few
 stepped values: the sway aboard the motor ship (`lyud.Cruise.Sway`) and the cabin shake in spaceflight (`lyud.Flight.Shake`), the
 diary's speed (`lyud.Diary.Speed`), how long the bird's controls stay on screen (`lyud.Bird.HintSeconds`) and help at the dinghy's
 helm (`lyud.Sail.Easy`); the page scrolls above its Graphics and Back buttons. They are kept per machine, not per save, in
