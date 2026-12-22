@@ -22,6 +22,7 @@ MOUTH_X = 330.0                 # about where the water line is
 FLOOR = (-15.0, -22.5, -42.6)   # the valley floor at the east edge, at the source, at the mouth
 HALF = [(0.0, 26.0), (0.18, 62.0), (0.45, 100.0), (0.75, 128.0), (1.0, 185.0)]   # the gravel plain's half width down the river
 WATER = -0.3                    # the water sheet under the floor's datum: channels dip below it, bars stand over it
+WATER_SHORE = 6.0               # the sheet keeps to the plain this many metres inland of the water line (the beach's slope)
 BANK = (8.0, 2.2)               # the cut bank at the plain's edge: metres wide, metres high
 TERRACE = (30.0, 60.0)          # the low terrace behind it (old flood plain): its width wanders between these
 BLUFF = (0.4, 0.52)             # the south side's slope (the river undercuts it: 22..27 degrees)
@@ -31,7 +32,20 @@ THREADS = [
     (0.50, 330.0, 97.0, 0.3, 7.5, 1.35),       # the main stream
     (0.85, 250.0, 71.0, 2.1, 4.5, 0.95),       # the second one
 ]
-BRAID = (190.0, 34.0, 0.085, 0.7)               # the braids: a bar's length and width m, the channels' share, depth m
+BRAID = (190.0, 34.0, 4.2, 0.78)                # the braids: a bar's length and width m, a braid's half width m, depth m
+BRIDGE_DEPTH = 0.45                             # water deeper than this over the crossing gets a footbridge (m)
+BAR = (0.95, 9.0)                               # a bar's crest over the datum at its most, m; metres from a channel's
+                                                # edge to the crest (convex backs: steep at the water, broad on top)
+# the delta (the last ~330 m: the plain sinks to the sea, its bars turn to sand, the water spreads into distributaries
+# fanning out to the bay's shore): the reach where it starts and where it is whole
+DELTA = (0.79, 0.95)
+# the distributaries: (parent thread, reach where it leaves it, map Y where it meets the bay's shore, half width m
+# there, depth m). Each leaves its parent's line slowly and swings out to the shore over the delta
+DISTRIB = [
+    (1, 0.80, 2092.0, 5.5, 0.95),               # the north one, along the delta's north side to the bay's far shore
+    (1, 0.88, 2012.0, 4.5, 0.85),
+    (0, 0.86, 1812.0, 4.0, 0.8),                # the south one, under the south headland
+]
 
 
 def _smooth(t):
@@ -140,30 +154,116 @@ def thread_v(k, s):
     return w * swing * (0.68 * math.sin(s / l1 + ph) + 0.32 * math.sin(s / l2 + 2.3 * ph))
 
 
+def delta(s):
+    """0 above the delta .. 1 where it is whole (DELTA): the plain sinks to the sea, the bars turn to sand."""
+    return _smooth((reach(s) - DELTA[0]) / (DELTA[1] - DELTA[0]))
+
+
+def water_level(s):
+    """The water sheet's height over the plain's datum at s (north.json river water: flat across): WATER, held a
+    little over the sea's mean at the mouth (so the delta's low bars are awash)."""
+    return max(WATER, SEA_Z + 0.25 - floor(s))
+
+
+@functools.lru_cache(maxsize=1)
+def _distrib_ends():
+    """Per distributary: (s where it leaves its parent, s where it meets the shore, v there)."""
+    import world_map as W                                # imports this module: only at call time
+    s_src, s_mouth, _ = _marks()
+    out = []
+    for parent, r0, y_end, _, _ in DISTRIB:
+        s_e, v_e = locate(W.shore_x(y_end) - 3.0, y_end)
+        out.append((s_src + r0 * (s_mouth - s_src), s_e, v_e))
+    return out
+
+
+def distrib_v(k, s):
+    """Where distributary k runs at s (metres off the middle line), and how far along its way it is (0..1); None
+    above where it leaves its parent."""
+    parent = DISTRIB[k][0]
+    s0, s_e, v_e = _distrib_ends()[k]
+    if s < s0:
+        return None
+    t = min(1.0, (s - s0) / (s_e - s0))
+    vp = thread_v(parent, min(s, s_e))
+    return vp + (v_e - vp) * _smooth(t ** 0.8) + 6.0 * math.sin(math.pi * t) * math.sin(s / 41.0 + 1.7 * k), t
+
+
+def _cut(d, w, depth, bank):
+    """A channel's bed under the bar's foot: flat across its middle, its banks over bank metres to its edge (d = w)."""
+    return depth * (1.0 - _smooth((d - (w - bank)) / bank))
+
+
+def _braid_n(s, v):
+    return L.vnoise(s / BRAID[0], v / BRAID[1], 44) + 0.45 * L.vnoise(s / (0.45 * BRAID[0]) + 9.0, v / (0.45 * BRAID[1]), 45)
+
+
 def _plain(s, v):
-    """(relief over the datum, island 0..1, wet 0..1, metres the bed lies under the datum) on the gravel plain."""
+    """What the gravel plain is at (s, v): (relief over the datum, island 0..1, wet 0..1 (under the water sheet),
+    water depth m over the bed (0 when dry), sand 0..1 (the bars' tails and the delta: fine stuff over the cobbles)).
+
+    Channels (the threads, the braids, the delta's distributaries) have flat beds and steep banks; between them the
+    bars rise from the water's edge on convex backs to a crest up to BAR[0] over the datum, higher and coarser at their
+    heads (upstream), low and sandy at their tails; the broadest have stood dry long enough to be islands."""
     gather = _smooth((reach(s) + 0.02) / 0.1)            # at the source the channels are only starting
+    dl = delta(s)
     h = half(s)
-    cut, dmin = 0.0, 1e9
+    wl = water_level(s)
+    x, y, nx, ny = at(s)
+    px, py = x + nx * v, y + ny * v
+    cut, edge_d, dmin = 0.0, 1e9, 1e9
     for k, (_, _, _, _, w, depth) in enumerate(THREADS):
         d = abs(v - thread_v(k, s))
         dmin = min(dmin, d - w)
-        cut = max(cut, depth * (0.35 + 0.65 * gather) * (1.0 - _smooth((d - 0.5 * w) / (1.1 * w))))
+        edge_d = min(edge_d, d - w)
+        cut = max(cut, _cut(d, w * 1.25, depth * (0.35 + 0.65 * gather), 0.45 * w))
+    for k, (_, _, _, w, depth) in enumerate(DISTRIB):
+        dv = distrib_v(k, s)
+        if dv is None:
+            continue
+        t = dv[1]
+        wk = w * (0.4 + 0.6 * t)
+        d = abs(v - dv[0])
+        edge_d = min(edge_d, d - wk)
+        cut = max(cut, _cut(d, wk, depth * (0.55 + 0.45 * t) * _smooth(t / 0.15), 0.5 * wk))
     # the braids: the lesser channels part and join round lens-shaped bars (the zero lines of a noise drawn out along
-    # the flow), each a few metres wide and knee-deep
-    n = L.vnoise(s / BRAID[0], v / BRAID[1], 44) + 0.45 * L.vnoise(s / (0.45 * BRAID[0]) + 9.0, v / (0.45 * BRAID[1]), 45)
+    # the flow), a few metres wide (measured in metres off the zero line: the noise's slope across), knee-deep
+    n = _braid_n(s, v)
+    slope = abs(_braid_n(s, v + 1.5) - _braid_n(s, v - 1.5)) / 3.0
+    bd = abs(n) / math.sqrt(slope * slope + 0.025 * 0.025)     # never steeper than 1 m a metre, smooth over the bars' crests
     inside = _smooth((h - abs(v) - 4.0) / 14.0) * gather
-    braid = (1.0 - _smooth(abs(n) / BRAID[2])) * inside
-    cut = max(cut, BRAID[3] * braid)
-    x, y, nx, ny = at(s)
-    px, py = x + nx * v, y + ny * v
+    wander = 0.5 + 0.5 * L.vnoise(s / 120.0 + 3.1, v / 60.0, 46)
+    wb = BRAID[2] * (0.55 + 0.9 * wander) * (1.0 + 0.7 * dl)
+    if inside > 0.0:
+        edge_d = min(edge_d, bd - wb)
+        cut = max(cut, _cut(bd, wb, BRAID[3] * (0.7 + 0.3 * wander) * inside, 0.45 * wb))
+    # the delta's runnels: a finer braid of shallow creeks through its low sand bars, the ebb's and the floods' ways
+    if dl > 0.0:
+        n2 = L.vnoise(s / 85.0 + 5.0, v / 15.0, 48)
+        bd2 = abs(n2) / math.sqrt((abs(L.vnoise(s / 85.0 + 5.0, (v + 1.0) / 15.0, 48) - L.vnoise(s / 85.0 + 5.0, (v - 1.0) / 15.0, 48)) / 2.0) ** 2
+                                  + 0.05 * 0.05)
+        w2 = 1.2 + 1.6 * wander
+        edge_d = min(edge_d, bd2 - w2 + 2.0 * (1.0 - dl))
+        cut = max(cut, _cut(bd2, w2, 0.45 * dl * _smooth((h - abs(v) - 2.0) / 6.0) * gather, 0.6 * w2))
+    # the bar between: from the water's edge up a convex back to its crest; heads (where the braids part: |n| grows
+    # downstream) higher and coarse, tails (where they meet again) low and sandy
     lump = L.fbm(px, py, 34.0, 2, 41)
-    high = _smooth((abs(n) - 0.22) / 0.3)                 # the bars' backs, away from any channel
-    bar = 0.12 + 0.45 * high + 0.14 * lump
+    trend = (abs(_braid_n(s + 12.0, v)) - abs(_braid_n(s - 12.0, v))) / 24.0 * BRAID[0]
+    tail = _smooth(-trend / 1.2) * inside
+    head = _smooth(trend / 1.2) * inside
+    crest = BAR[0] * (0.62 + 0.38 * lump) * (1.0 + 0.2 * head - 0.45 * tail) * (1.0 - 0.62 * dl)
+    up = min(1.0, max(0.0, edge_d) / (BAR[1] * (1.0 + 0.6 * tail)))
+    # a cut step at the water's edge where the current swings in (a scarp up to ~0.35 m), a gentle slip elsewhere
+    scarp = 0.35 * _smooth((L.vnoise(s / 70.0, v / 25.0, 47) - 0.05) / 0.4) * _smooth(max(0.0, edge_d) / 1.6) * (1.0 - dl)
+    bar = 0.06 + crest * (1.0 - (1.0 - up) ** 2) + scarp * (1.0 - up) ** 0.5 + 0.12 * lump * up
     # the islands: the broadest bars have stood dry for years: a metre higher, grass and alder on them
-    isle = _smooth((dmin - 10.0) / 10.0) * _smooth((abs(n) - 0.42) / 0.2) * _smooth((L.fbm(px, py, 150.0, 2, 43) + 0.3) / 0.3) * inside
+    isle = _smooth((dmin - 8.0) / 8.0) * _smooth((edge_d - 4.0) / 6.0) * _smooth((L.fbm(px, py, 150.0, 2, 43) + 0.3) / 0.3) \
+        * inside * (1.0 - dl)
     bar += 0.95 * isle
-    return bar - cut, isle, _smooth((cut - 0.25) / 0.2), cut
+    relief = bar - cut
+    depth = max(0.0, wl - relief)
+    sand = max(0.85 * tail * (1.0 - head), 0.85 * dl, 0.45 * _smooth((-lump - 0.25) / 0.3) * up)
+    return relief, isle, _smooth((wl - relief + 0.02) / 0.12), depth, min(1.0, sand) * (1.0 - isle)
 
 
 @functools.lru_cache(maxsize=1)
@@ -197,13 +297,16 @@ def info(x, y):
     e = abs(v) - h
     if e > 600.0:
         return None
-    out = {"s": s, "v": v, "e": e, "half": h, "floor": floor(s), "relief": 0.0, "island": 0.0, "wet": 0.0}
+    out = {"s": s, "v": v, "e": e, "half": h, "floor": floor(s), "relief": 0.0, "island": 0.0, "wet": 0.0,
+           "above": 1.0, "sand": 0.0}
     if e < 4.0:
-        r, isle, wet, _ = _plain(s, v)
+        r, isle, wet, _, sand = _plain(s, v)
         edge = _smooth((-e - 0.0) / 10.0)                 # the plain's rim: a strip of dry gravel under the bank
-        out["relief"] = r * edge + 0.5 * (1.0 - edge)
+        out["relief"] = r * edge + (0.5 + 0.5 * (water_level(s) - WATER)) * (1.0 - edge)
         out["island"] = isle * edge
         out["wet"] = wet * edge
+        out["above"] = out["relief"] - water_level(s)     # metres over the water sheet (< 0 under it)
+        out["sand"] = sand * edge
     return out
 
 
@@ -263,18 +366,42 @@ def wet(x, y):
     return i["wet"] if i is not None else 0.0
 
 
+def _channels(s):
+    """The channels at s that may reach the sea: [(v, half width, depth)]: the two threads and the distributaries."""
+    out = [(thread_v(k, s), w, depth) for k, (_, _, _, _, w, depth) in enumerate(THREADS)]
+    for k, (_, _, _, w, depth) in enumerate(DISTRIB):
+        dv = distrib_v(k, s)
+        if dv is not None:
+            out.append((dv[0], w * (0.4 + 0.6 * dv[1]), depth * (0.55 + 0.45 * dv[1])))
+    return out
+
+
 def outlet(x, y):
-    """The main stream's bed where it breaks through the beach's berm to the sea (world_map._height takes the lower
-    of this and the beach): a height, 1e9 away from the stream."""
+    """The channels' beds where they break through the beach's berm to the sea (world_map._height takes the lower
+    of this and the beach): a height, 1e9 away from them."""
     if x < MOUTH_X - 90.0 or not (1700.0 < y < 2150.0):
         return 1e9
+    import world_map as W                                # imports this module: only at call time
     s, v = locate(x, y)
-    d = abs(v - thread_v(0, s))
-    w = THREADS[0][4] + 2.0
-    if d > 3.0 * w:
-        return 1e9
-    bed = floor(s) - THREADS[0][5] * 0.8
-    return bed + 2.2 * _smooth((d - 0.6 * w) / (1.6 * w)) + (1e9 if d > 2.2 * w else 0.0)
+    best = 1e9
+    # where the delta meets the bay the beach's berm gives way: the beach slopes from the water line up to the
+    # plain's own level (its bars run out onto the sand) instead of rising to the berm's top
+    k = W.inland(x, y)
+    if 0.0 < k < W.BEACH_W + 20.0:                       # the beach and the foot of the slope behind it
+        i = info(x, y)
+        f = _smooth(-i["e"] / 12.0) * delta(s) if i is not None else 0.0
+        if f > 0.0:
+            lo = W.SEA_Z - 0.3
+            berm = lo + min(k, W.BEACH_W) / W.BEACH_W * 1.8
+            flat = lo + (i["floor"] + i["relief"] - lo) * _smooth(k / W.BEACH_W)
+            best = berm + (min(flat, berm) - berm) * f
+    for vk, w0, depth in _channels(s):
+        d = abs(v - vk)
+        w = w0 + 2.0
+        if d > 2.2 * w:
+            continue
+        best = min(best, floor(s) - depth * 0.8 + 2.2 * _smooth((d - 0.6 * w) / (1.6 * w)))
+    return best
 
 
 def mouth():
@@ -285,20 +412,78 @@ def mouth():
     return x + nx * v, y + ny * v
 
 
-def water():
-    """The water sheet for the game: [x, y, z, half width] every ~15 m from the source to the mouth (one ribbon mesh,
-    flat across; the ground's bars rise through it)."""
-    s_src, s_mouth, s_end = _marks()
-    out, s = [], s_src + 6.0
+def _sheet_end():
+    """s of the water sheet's last sample: the last on the 15 m grid whose whole cross-section of the plain is more
+    than WATER_SHORE m inland (the sheet is flat at the river's level, over the sea's high water: past the shore it
+    would float over the tidal flat when the tide is out)."""
+    import world_map as W                                # imports this module: only at call time
+    s_src, s_mouth, _ = _marks()
+    s = s_src + 6.0
     while s < s_mouth + 45.0:
+        x, y, nx, ny = at(s + 15.0)
+        h = half(s + 15.0) + 1.0
+        if any(W.inland(x + nx * v, y + ny * v) < WATER_SHORE for v in (-h, -0.5 * h, 0.0, 0.5 * h, h)):
+            return s
+        s += 15.0
+    return s
+
+
+def water():
+    """The water sheet for the game: [x, y, z, half width] every ~15 m from the source to where the plain meets the
+    sea (_sheet_end: one ribbon mesh, flat across; the ground's bars rise through it)."""
+    s_src, _, _ = _marks()
+    end = _sheet_end()
+    out, s = [], s_src + 6.0
+    while s <= end + 0.01:
         x, y, _, _ = at(s)
-        out.append([round(x, 1), round(y, 1), round(max(floor(s) + WATER, SEA_Z + 0.25), 2), round(half(s) + 1.0, 1)])
+        out.append([round(x, 1), round(y, 1), round(floor(s) + water_level(s), 2), round(half(s) + 1.0, 1)])
         s += 15.0
     return out
 
 
+def branches():
+    """The water of the channels that run on past the sheet's end to the sea (the threads and the delta's
+    distributaries), a ribbon each in water()'s form: [[x, y, z, half], ...] from 5 m before the sheet's end (where
+    the sheet fades out over its last 5 m and each branch fades in over the same 5 m) to WATER_SHORE m short of the
+    shore. A branch no longer than 20 m is left out."""
+    import world_map as W                                # imports this module: only at call time
+    end = _sheet_end()
+    out = []
+    lines = [(lambda s, k=k: (thread_v(k, s), THREADS[k][4])) for k in range(len(THREADS))]
+    for k, (_, _, _, w, _) in enumerate(DISTRIB):
+        lines.append(lambda s, k=k, w=w: (distrib_v(k, s)[0], w * (0.4 + 0.6 * distrib_v(k, s)[1])) if distrib_v(k, s) else None)
+    def point(f, s):
+        c = f(s)
+        if c is None:
+            return None
+        x, y, nx, ny = at(s)
+        px, py = x + nx * c[0], y + ny * c[0]
+        return [round(px, 1), round(py, 1), round(floor(s) + water_level(s), 2), round(c[1] + 2.0, 1)]
+
+    for f in lines:
+        pts, last = [], None
+        for s in [end - 5.0] + [end + 10.0 + 15.0 * i for i in range(30)]:
+            p = point(f, s)
+            if p is None or W.inland(p[0], p[1]) < WATER_SHORE:
+                if last is not None and p is not None:            # the last stretch up to WATER_SHORE
+                    a, b = last, s
+                    for _ in range(12):
+                        m = 0.5 * (a + b)
+                        q = point(f, m)
+                        a, b = (m, b) if q is not None and W.inland(q[0], q[1]) >= WATER_SHORE else (a, m)
+                    if a - last > 2.0:
+                        pts.append(point(f, a))
+                break
+            pts.append(p)
+            last = s
+        if len(pts) >= 2 and math.hypot(pts[-1][0] - pts[0][0], pts[-1][1] - pts[0][1]) > 12.0:
+            out.append(pts)
+    return out
+
+
 def threads():
-    """The channels' middle lines as polylines of [x, y] (for sound, foam, bridges)."""
+    """The channels' middle lines as polylines of [x, y] (for sound, foam, bridges): the two threads, then the
+    delta's distributaries from where they leave their parent to the shore."""
     s_src, s_mouth, _ = _marks()
     out = []
     for k in range(len(THREADS)):
@@ -306,6 +491,14 @@ def threads():
         while s < s_mouth + 20.0:
             x, y, nx, ny = at(s)
             v = thread_v(k, s)
+            pts.append([round(x + nx * v, 1), round(y + ny * v, 1)])
+            s += 12.0
+        out.append(pts)
+    for k, (s0, s_e, _) in enumerate(_distrib_ends()):
+        pts, s = [], s0
+        while s < s_e + 6.0:
+            x, y, nx, ny = at(s)
+            v = distrib_v(k, s)[0]
             pts.append([round(x + nx * v, 1), round(y + ny * v, 1)])
             s += 12.0
         out.append(pts)
@@ -322,7 +515,7 @@ def crossing(x_at):
     ends = ((x, y - ny * (h + 14.0)), (x, y + ny * (h + 14.0)))
     out, v, start = [], -h, None
     while v <= h:
-        wet = _plain(s, v)[3] > 0.6                       # the knee-deep braids are waded
+        wet = _plain(s, v)[3] > BRIDGE_DEPTH              # the knee-deep braids are waded
         if wet and start is None:
             start = v
         if (not wet or v + 0.5 > h) and start is not None:

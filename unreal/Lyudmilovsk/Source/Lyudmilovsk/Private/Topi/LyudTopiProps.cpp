@@ -43,6 +43,12 @@ namespace
 	const float RetrySeconds = 1.f;
 	const double GiveUpSeconds = 30.0;
 	const double TraceReachCm = 30000.0;
+	/** NightFill at full night for a prop on the bank (tools/topi/hlsl_view.py sand ... sign: readable, still darker than the sand),
+	 *  and how the share falls off with the distance from the water: half at FillHalfM, a twentieth at ~4.4 times that. */
+	const float NightFillFull = 0.2f;
+	const double FillHalfM = 40.0;
+	const float FillLeast = 0.05f;
+	const TCHAR* const NightFillParam = TEXT("NightFill");
 
 	UStaticMesh* LoadTopiMesh(const FString& Name)
 	{
@@ -294,6 +300,7 @@ void ULyudTopiProps::PlaceStakes(ALyudTopi* Topi)
 	}
 	FRandomStream Rand(3302);
 	const double Length = LyudTopi::FModel::PathLength();
+	const LyudTopi::FVec2 WaterMid = LyudTopi::FModel::RiverPoint(0.0);
 	for (double Along = FirstStakeAlong; Along <= Length; Along += StakeSpacing)
 	{
 		const LyudTopi::FVec2 P = LyudTopi::FModel::PathPoint(Along);
@@ -312,9 +319,16 @@ void ULyudTopiProps::PlaceStakes(ALyudTopi* Topi)
 		At.Z = Topi->SandZ(At);
 		const FQuat Rotation = Stand(Rand.FRandRange(-20.f, 20.f), Rand.FRandRange(2.f, 7.f), Rand.FRandRange(0.f, 360.f));
 		UStaticMesh* const Mesh = StakeMeshes[Rand.RandRange(0, StakeMeshes.Num() - 1)];
-		if (Spawn(Mesh, At, Rotation, false))
+		if (UStaticMeshComponent* StakePart = Spawn(Mesh, At, Rotation, false))
 		{
 			NumStakes++;
+			// the last stakes before the water catch some of its light
+			const double FromWater = FMath::Max(0.0, FMath::Sqrt(FMath::Square(P.X - WaterMid.X) + FMath::Square(P.Y - WaterMid.Y)) - LyudTopi::RiverHalfWidth);
+			const float StakeShare = float(1.0 / (1.0 + FMath::Square(FromWater / FillHalfM)));
+			if (StakeShare >= FillLeast)
+			{
+				AddNightFill(StakePart, StakeShare);
+			}
 		}
 	}
 }
@@ -339,6 +353,7 @@ void ULyudTopiProps::PlaceRiverBank(ALyudTopi* Topi)
 		{
 			bUral = true;
 			MakeSignMaterials(PlacedParts.Last());
+			AddNightFill(PlacedParts.Last(), 1.f);
 		}
 	}
 	double TowelDown = -3.0;
@@ -350,9 +365,10 @@ void ULyudTopiProps::PlaceRiverBank(ALyudTopi* Topi)
 		}
 		FVector At = Bank(TowelDown, Rand.FRandRange(3.0f, 6.0f));
 		At.Z = Topi->SandZ(At);
-		if (Spawn(TowelMeshes[K], At, FQuat(FRotator(0.f, Rand.FRandRange(0.f, 360.f), 0.f)), false))
+		if (UStaticMeshComponent* TowelPart = Spawn(TowelMeshes[K], At, FQuat(FRotator(0.f, Rand.FRandRange(0.f, 360.f), 0.f)), false))
 		{
 			NumTowels++;
+			AddNightFill(TowelPart, 1.f);
 		}
 		TowelDown += Rand.FRandRange(2.0f, 4.0f);
 	}
@@ -380,6 +396,43 @@ void ULyudTopiProps::MakeSignMaterials(UStaticMeshComponent* Part)
 	}
 }
 
+void ULyudTopiProps::AddNightFill(UStaticMeshComponent* Part, float Share)
+{
+	for (int32 SlotIndex = 0; SlotIndex < Part->GetNumMaterials(); SlotIndex++)
+	{
+		UMaterialInterface* Current = Part->GetMaterial(SlotIndex);
+		if (!Current)
+		{
+			continue;
+		}
+		UMaterialInstanceDynamic* MID = Cast<UMaterialInstanceDynamic>(Current);
+		if (!MID || MID->GetOuter() != Part)          // the sign's picture slot already has its own (MakeSignMaterials)
+		{
+			MID = UMaterialInstanceDynamic::Create(Current, Part);
+			Part->SetMaterial(SlotIndex, MID);
+		}
+		MID->SetScalarParameterValue(NightFillParam, NightFillFull * Share * NightFillNow);
+		FillMIDs.Add(MID);
+		FillShares.Add(Share);
+	}
+}
+
+void ULyudTopiProps::SetNightFill(float Night)
+{
+	if (FMath::Abs(Night - NightFillNow) < 0.002f && (Night != 0.f || NightFillNow == 0.f))      // the last step back to day is always written
+	{
+		return;
+	}
+	NightFillNow = Night;
+	for (int32 I = 0; I < FillMIDs.Num(); I++)
+	{
+		if (FillMIDs[I])
+		{
+			FillMIDs[I]->SetScalarParameterValue(NightFillParam, NightFillFull * FillShares[I] * Night);
+		}
+	}
+}
+
 void ULyudTopiProps::ApplySignLanguage()
 {
 	for (int32 I = 0; I < SignMIDs.Num(); I++)
@@ -400,8 +453,8 @@ void ULyudTopiProps::OnLanguageChanged(IConsoleVariable*)
 FString ULyudTopiProps::Report() const
 {
 	const ALyudTopi* Topi = Cast<ALyudTopi>(GetOwner());
-	FString Out = FString::Printf(TEXT("%d warning plates (%d waiting for the ground, %d traced), %d stakes, ural sign %s, %d towels, %d parts"),
-		NumSigns, Pending.Num(), NumTraced, NumStakes, bUral ? TEXT("yes") : TEXT("no"), NumTowels, PlacedParts.Num());
+	FString Out = FString::Printf(TEXT("%d warning plates (%d waiting for the ground, %d traced), %d stakes, ural sign %s, %d towels, %d parts, night fill %.2f on %d slots"),
+		NumSigns, Pending.Num(), NumTraced, NumStakes, bUral ? TEXT("yes") : TEXT("no"), NumTowels, PlacedParts.Num(), NightFillNow, FillMIDs.Num());
 	if (Topi && bPlaced)
 	{
 		for (const TObjectPtr<UStaticMeshComponent>& C : PlacedParts)

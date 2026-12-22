@@ -405,7 +405,8 @@ void AProceduralForest::Scatter()
 			// where the cover thins (a wood's edge, a glade, the tree line) more of the trees are young: woods spread outward
 			const float YoungNow = FMath::Min(1.f, M.YoungShare + 0.5f * (1.f - Cover));
 			const float Age = Hash01(U, Cx, Cy, 15) < YoungNow ? M.YoungAge : M.MatureAge;
-			AddTree(M.Species, P, Age, FMath::FloorToInt(Hash01(U, Cx, Cy, 16) * Variants), Hash01(U, Cx, Cy, 17) * 360.f, 0.92f + 0.16f * Hash01(U, Cx, Cy, 18));
+			AddTree(M.Species, P, Age, FMath::FloorToInt(Hash01(U, Cx, Cy, 16) * Variants), Hash01(U, Cx, Cy, 17) * 360.f,
+				1.f + ScaleSpread * (Hash01(U, Cx, Cy, 18) - 0.5f));
 		}
 	}
 }

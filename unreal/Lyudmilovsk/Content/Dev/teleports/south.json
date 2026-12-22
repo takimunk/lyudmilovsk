@@ -76,9 +76,10 @@
    "id": "cliff_stair",
    "group": "south",
    "name": "dev.tp.cliff_stair",
-   "x": 71.9,
-   "y": 38.0,
-   "yaw": 0.0
+   "x": 81.51,
+   "y": 41.4,
+   "yaw": -90.0,
+   "z": 3.0
   },
   {
    "id": "cliff_lookout",

@@ -206,6 +206,7 @@ void ULyudNorthSubsystem::Deinitialize()
 	Plumes.Reset();
 	River = nullptr;
 	Brook = nullptr;
+	Branches.Reset();
 	Super::Deinitialize();
 }
 
@@ -215,6 +216,7 @@ void ULyudNorthSubsystem::LoadData()
 	Places.Reset();
 	FarVolcanoes.Reset();
 	RiverWater.Reset();
+	RiverBranches.Reset();
 	RiverThreads = 0;
 	RiverMouth = FVector::ZeroVector;
 	FString Text;
@@ -320,6 +322,29 @@ void ULyudNorthSubsystem::LoadData()
 				}
 			}
 		}
+		// the delta's branches: [[x, y, z, half], ...] each, as "water"
+		const TArray<TSharedPtr<FJsonValue>>* BranchArr = nullptr;
+		if ((*RiverObj)->TryGetArrayField(TEXT("branches"), BranchArr))
+		{
+			for (const TSharedPtr<FJsonValue>& BranchV : *BranchArr)
+			{
+				const TArray<TSharedPtr<FJsonValue>>* BranchSamples = nullptr;
+				if (!BranchV.IsValid() || !BranchV->TryGetArray(BranchSamples))
+				{
+					continue;
+				}
+				TArray<FVector4>& Branch = RiverBranches.AddDefaulted_GetRef();
+				for (const TSharedPtr<FJsonValue>& V : *BranchSamples)
+				{
+					const TArray<TSharedPtr<FJsonValue>>* Sample = nullptr;
+					if (V.IsValid() && V->TryGetArray(Sample) && Sample->Num() >= 4)
+					{
+						const FVector W = NorthMapToWorld((*Sample)[0]->AsNumber(), (*Sample)[1]->AsNumber(), (*Sample)[2]->AsNumber());
+						Branch.Add(FVector4(W, 100.0 * (*Sample)[3]->AsNumber()));
+					}
+				}
+			}
+		}
 		const TArray<TSharedPtr<FJsonValue>>* ThreadArr = nullptr;
 		if ((*RiverObj)->TryGetArrayField(TEXT("threads"), ThreadArr))
 		{
@@ -376,6 +401,23 @@ void ULyudNorthSubsystem::SpawnRiver()
 		NewRiver->Setup(RiverWater);
 		NewRiver->SetActorHiddenInGame(!bShown);
 		River = NewRiver;
+	}
+	// the delta's branches: each a narrow sheet fading in where the river's fades out, silent (the river plays), calm
+	// like the brook (narrow would read as fast foam by the river's rule)
+	for (const TArray<FVector4>& BranchWater : RiverBranches)
+	{
+		if (BranchWater.Num() < 2)
+		{
+			continue;
+		}
+		if (ALyudNorthRiver* NewBranch = World->SpawnActor<ALyudNorthRiver>(FVector(BranchWater[0]), FRotator::ZeroRotator, Params))
+		{
+			NewBranch->FoamScale = 0.4f;
+			NewBranch->bSilent = true;
+			NewBranch->Setup(BranchWater);
+			NewBranch->SetActorHiddenInGame(!bShown);
+			Branches.Add(NewBranch);
+		}
 	}
 }
 
@@ -703,7 +745,8 @@ FString ULyudNorthSubsystem::DebugReport() const
 		+ FString::Printf(TEXT(" river samples %d length %.0f m parts %d threads %d mouth (%.0f, %.0f) awake %d near %d sound %d"),
 			RiverWater.Num(), River ? River->LengthM() : 0.f, River ? River->NumParts() : 0, RiverThreads, RiverMouth.X / 100.0,
 			(RiverMouth.Y - NorthFaceY) / 100.0, River && River->IsAwake() ? 1 : 0, River && River->IsNear() ? 1 : 0,
-			River && River->IsSounding() ? 1 : 0);
+			River && River->IsSounding() ? 1 : 0)
+		+ FString::Printf(TEXT(" branches %d"), Branches.Num());
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

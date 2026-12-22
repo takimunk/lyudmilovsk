@@ -8,11 +8,11 @@
    "kind": "park_lamp",
    "variant": 0,
    "file": "park_lamp_v0.glb",
-   "tris": 336,
+   "tris": 904,
    "size": [
-    0.52,
-    0.837,
-    4.5
+    0.55,
+    0.865,
+    4.54
    ],
    "collision": "box",
    "seats": [],
@@ -40,14 +40,14 @@
     }
    ],
    "bounds_min": [
-    -0.26,
-    -0.667,
+    -0.275,
+    -0.695,
     -0.3
    ],
    "bounds_max": [
-    0.26,
+    0.275,
     0.17,
-    4.2
+    4.24
    ],
    "materials": [
     "M_North_Atlas"
@@ -58,7 +58,7 @@
    "kind": "park_lamp",
    "variant": 1,
    "file": "park_lamp_v1.glb",
-   "tris": 500,
+   "tris": 1348,
    "size": [
     1.34,
     0.34,
@@ -207,23 +207,23 @@
    "kind": "flower_bed",
    "variant": 0,
    "file": "flower_bed.glb",
-   "tris": 452,
+   "tris": 704,
    "size": [
-    1.6,
-    1.6,
+    1.62,
+    1.62,
     1.257
    ],
    "collision": "box",
    "seats": [],
    "notes": "round concrete flower bowl 1.6 m across (rim r 0.8, rim top z 0.58) on a short round foot (r 0.30, buried 0.2 m), origin on the ground under the middle; dark earth mounded inside the rim and 24 low tufts (green blades, flower heads in yellow, red, orange and white, the tallest in the middle, highest flower head z 1.06); round, no front; Collision: box",
    "bounds_min": [
-    -0.8,
-    -0.8,
+    -0.81,
+    -0.81,
     -0.2
    ],
    "bounds_max": [
-    0.8,
-    0.8,
+    0.81,
+    0.81,
     1.057
    ],
    "materials": [
@@ -235,24 +235,24 @@
    "kind": "litter_urn",
    "variant": 0,
    "file": "litter_urn.glb",
-   "tris": 190,
+   "tris": 656,
    "size": [
-    0.58,
-    0.552,
-    0.85
+    0.584,
+    0.584,
+    0.872
    ],
    "collision": "box",
    "seats": [],
    "notes": "concrete urn-shaped litter bin 0.7 m high (foot r 0.21 buried 0.15 m, belly r 0.27 at z 0.52, rim r 0.29 at z 0.70, mouth r 0.20 with a dark bottom), origin on the ground under the middle; round, no front; Collision: box",
    "bounds_min": [
-    -0.29,
-    -0.276,
+    -0.292,
+    -0.292,
     -0.15
    ],
    "bounds_max": [
-    0.29,
-    0.276,
-    0.7
+    0.292,
+    0.292,
+    0.722
    ],
    "materials": [
     "M_North_Atlas"

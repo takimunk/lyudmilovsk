@@ -82,27 +82,54 @@ namespace LyudPassengerImpl
 
 	FText Key(const std::string& S) { return LyudText::Get(LyudStr::Str(S)); }
 
-	/** The ticket box: a post, a green cabinet with a cream face, the coin slot and the ticket's mouth, a little roof, an amber
-	 *  lamp on top (glows from UV2, the material's Glow). Front +X, origin on the deck, metres. */
+	/** The ticket box, a Showa country halt's machine: an iron foot, a green pedestal and cabinet with a rounded lid, the
+	 *  cream face in a chrome frame (a lit price strip at its top, the coin slot on a chrome plate, three brass buttons,
+	 *  the ticket's mouth over a chrome lip, the coin return cup), an amber lamp with a little iron hat on top (the lamp
+	 *  and the strip glow from UV2, the material's Glow). One mesh, one material. Front +X, origin on the deck, metres. */
 	void BuildTicketBox(CityKit::FMesh& M)
 	{
 		using namespace CityKit;
 		const FSkin Green = Paint(46, 92, 64, 0.5f);
 		const FSkin Cream = Paint(232, 222, 196, 0.6f);
 		const FSkin Dark = Paint(30, 30, 30, 0.4f);
-		FSkin Brass = Paint(180, 130, 50, 0.3f);
+		const FSkin Chrome = Paint(196, 198, 200, 0.22f);
+		const FSkin Brass = Paint(180, 130, 50, 0.3f);
 		FSkin Lamp = Paint(255, 190, 90, 0.2f);
 		Lamp.Glow = 1.f;
-		M.Box(FVector(0, 0, 0.45), FVector(0.06, 0.06, 0.45), Iron(), FRotator::ZeroRotator, true);
-		M.Box(FVector(0, 0, 0.02), FVector(0.2, 0.2, 0.02), Iron());
+		FSkin Strip = Paint(250, 236, 200, 0.3f);
+		Strip.Glow = 1.f;
+		Strip.GlowTint = 1.f;
+		const FSkin Foot = Iron();
+		M.Box(FVector(0, 0, 0.03), FVector(0.17, 0.25, 0.03), Foot, FRotator::ZeroRotator, true);
+		M.Box(FVector(0, 0, 0.47), FVector(0.08, 0.13, 0.41), Green);
+		M.Box(FVector(0, 0, 0.9), FVector(0.15, 0.25, 0.02), Green);
 		M.Box(FVector(0, 0, 1.22), FVector(0.17, 0.27, 0.34), Green);
-		M.Box(FVector(0.172, 0, 1.28), FVector(0.004, 0.22, 0.22), Cream);
-		M.Box(FVector(0.178, 0.12, 1.36), FVector(0.004, 0.03, 0.006), Dark);       // the coin slot
-		M.Box(FVector(0.178, -0.08, 1.02), FVector(0.006, 0.07, 0.012), Dark);      // where the ticket comes out
-		M.Box(FVector(0.18, 0.0, 1.18), FVector(0.01, 0.025, 0.025), Brass);        // the button
-		M.Box(FVector(0.03, 0, 1.6), FVector(0.24, 0.33, 0.025), Green);            // the roof
-		M.Sphere(FVector(0.0, 0, 1.69), 0.06, 10, Lamp);
-		M.Collide(FVector(0, 0, 0.85), FVector(0.2, 0.3, 0.85));
+		M.Tube(FVector(0, -0.272, 1.56), FVector(0, 0.272, 1.56), 0.17, 0.17, 16, Green, true, true);
+		// the face and its frame
+		M.Box(FVector(0.172, 0, 1.25), FVector(0.004, 0.22, 0.25), Cream);
+		for (const float Zf : { 0.995f, 1.505f })
+		{
+			M.Bar(FVector(0.178, -0.235, Zf), FVector(0.178, 0.235, Zf), 0.012f, 0.02f, Chrome);
+		}
+		for (const float Yf : { -0.228f, 0.228f })
+		{
+			M.Bar(FVector(0.178, Yf, 0.985), FVector(0.178, Yf, 1.515), 0.02f, 0.012f, Chrome, FVector::ForwardVector);
+		}
+		M.Box(FVector(0.179, 0.0, 1.44), FVector(0.003, 0.16, 0.035), Strip);                // the price strip
+		M.Box(FVector(0.178, 0.12, 1.34), FVector(0.002, 0.05, 0.035), Chrome);              // the coin plate
+		M.Box(FVector(0.182, 0.12, 1.345), FVector(0.002, 0.028, 0.005), Dark);              // the coin slot
+		for (const float Yb : { -0.1f, 0.0f, 0.1f })
+		{
+			M.Tube(FVector(0.176, Yb, 1.2), FVector(0.192, Yb, 1.2), 0.018f, 0.016f, 10, Brass, false, true);
+		}
+		M.Box(FVector(0.179, -0.06, 1.05), FVector(0.003, 0.08, 0.012), Dark);               // where the ticket comes out
+		M.Box(FVector(0.2, -0.06, 1.03), FVector(0.025, 0.09, 0.006), Chrome);               // its lip
+		M.Box(FVector(0.19, 0.13, 1.04), FVector(0.016, 0.04, 0.028), Dark);                 // the coin return cup
+		// the lamp on the lid
+		M.Tube(FVector(0, 0, 1.70), FVector(0, 0, 1.74), 0.045f, 0.04f, 10, Foot, false, true);
+		M.Sphere(FVector(0.0, 0, 1.79), 0.055f, 10, Lamp);
+		M.Tube(FVector(0, 0, 1.835), FVector(0, 0, 1.87), 0.07f, 0.015f, 10, Foot, true, true);
+		M.Collide(FVector(0, 0, 0.88), FVector(0.2, 0.3, 0.88));
 	}
 }
 

@@ -42,6 +42,8 @@ struct FGrassSpecies
 	/** Blade width at its base, m (it tapers to a point). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuft") float BladeWidth = 0.012f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuft", meta = (ClampMin = "3", ClampMax = "40")) int32 Blades = 11;
+	/** Rows of vertices up a blade (3..5); 0: by its height (3 under 0.3 m, else 5). A stiff blade needs fewer. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuft", meta = (ClampMin = "0", ClampMax = "5")) int32 BladeRows = 0;
 	/** Blades rise from a ring this wide, m. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuft") float TuftRadius = 0.07f;
 	/** Angle off the vertical a blade leaves the ground at, degrees (stiff upright grass: small), and how far it arches over by its tip. */
@@ -51,6 +53,9 @@ struct FGrassSpecies
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuft") float Density = 5.f;
 	/** How far the blade tips swing in the wind, cm. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuft") float Sway = 7.f;
+	/** Share of the tuft's blades that are last year's dead leaves: straw-coloured all year, lying further out and shorter (vertex
+	 *  colour B = 1 on them, M_PlantGrass takes them to the dry colour). 0 for a clean sward; a marram tussock is full of them. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuft", meta = (ClampMin = "0", ClampMax = "1")) float DeadShare = 0.f;
 	/** Fraction of its height it stands at in the dead of winter (flattened by snow: low; reed and marram stay up). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tuft") float WinterHeight = 0.5f;
 

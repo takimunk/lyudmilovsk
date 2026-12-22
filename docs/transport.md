@@ -236,6 +236,25 @@ core_exit, tower {base, foot, shafts, decks, neck, neck_top, door}). The rest is
 - Checks: `unreal/scripts/test_stations.sh` (views, `Transport.Probe` traces at landings and along the edges, a lift
   ride up on every station); `tools/transportsim/run.sh test`, `tools/peoplesim/run.sh test`.
 
+## Exteriors: the vestibules' outsides dressed (2026-12-22)
+
+The owner: Aton seen from the club's alley was "a plain white box" (the wing's room: a baked box with a ribbon window;
+the wings are edge-on from there). `blender/transport/exteriors.py` (pip's bpy in the cloud, or Blender; no hi3d input)
+builds `SM_TR_Exterior_<Style>` (wing only for now, 1.65k triangles) in the vestibule's own frame, laid over the room so
+the room, its door hole, panes and everything inside stay vestibules.py's: a concrete plinth with a dark drip flashing,
+enamel pilasters with square corner columns and mosaic bays, a concrete sill, steel mullions and a transom in the ribbon
+window's reveal, the cornice (concrete soffit, amber fascia over the roof slab's edge, parapet, concrete coping), an
+amber door surround and a cantilevered canopy (0.95 m, at 2.47 m) over the door, a signboard on the face toward the
+approach (-x: the club's alley), four drainpipes with hopper heads, brackets and shoes. Metre UVs, slots `TR_Tx_*`.
+It writes `design/transport/game/SM_TR_Exterior_<Style>.glb` (pack.py packs it) and the committed
+`Content/Transport/exteriors.json` (mesh, tris, the sign's at / yaw / w in the vestibule's frame, UE cm); the room's
+sizes are checked against vestibules.json. `--preview <dir>` renders before/after (Cycles). The game
+(`PlaceVestibule`) puts the mesh on the vestibule (complex collision: `import_transport.py`), and BuildStation hangs
+the station's own name sign (SLyudStationSign, string tables) on the board instead of the tower's second cross-line
+sign (the same number of widgets). The sheave posts' sheaves got a housing (cheek plate the arm comes through, a cowl
+over the rim, an amber stripe, a bearing cap; `BuildRopeGear`, all on the post's side above the rope).
+Remake: `exteriors.py`, then `pack.py`, then `unreal/scripts/import_transport.sh`. Lint: `lint_mesh.py` on the glb.
+
 ## Pylons (our own models, 2026-10-26)
 
 Dima: the hi3d pylons (design/transport/gen/pylon_*.glb) are only the reference; `blender/transport/pylons.py` builds
