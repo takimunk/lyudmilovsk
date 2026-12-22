@@ -710,7 +710,7 @@ say = town.carousel_old.1
 [lifeguard_work]
 job = lifeguard
 doing = work
-say = town.lifeguard.1
+say = town.lifeguard.1..3
 
 [lifeguard_summer]
 job = lifeguard
@@ -722,15 +722,25 @@ say = town.lifeguard_summer.1..2
 at = beach promenade pier
 job = lifeguard
 months = 10-4
-say = town.lifeguard_off.1
+say = town.lifeguard_off.1..2
 
 [keeper]
 job = lighthouse_keeper
-say = town.keeper.1..3
+say = town.keeper.1..5
+
+[keeper_fog]
+job = lighthouse_keeper
+weather = fog
+say = town.keeper_fog.1
 
 [janitor]
 job = janitor caretaker cleaner
-say = town.janitor.1..2
+say = town.janitor.1..4
+
+[janitor_snow]
+job = janitor caretaker cleaner
+weather = snow
+say = town.janitor_snow.1
 
 [janitor_autumn]
 job = janitor caretaker cleaner
@@ -740,7 +750,7 @@ say = town.janitor_autumn.1
 [guard]
 hours = 6-12
 job = guard
-say = town.guard.2
+say = town.guard.2..3
 
 [guard_hero]
 job = guard
@@ -750,7 +760,13 @@ say = town.guard.1
 [teacher]
 job = teacher
 doing = free
-say = town.teacher.2
+say = town.teacher.2..4
+
+[teacher_rain]
+job = teacher
+doing = free
+weather = rain
+say = town.teacher_rain.1
 
 [teacher_hero]
 job = teacher
@@ -766,7 +782,7 @@ say = town.teacher_sun.1
 
 [doctor]
 job = doctor nurse
-say = town.doctor.1..2
+say = town.doctor.1..4
 
 [doctor_cold]
 job = doctor nurse
@@ -776,7 +792,7 @@ say = town.doctor_cold.1
 
 [librarian]
 job = librarian
-say = town.librarian.2
+say = town.librarian.2..4
 
 [librarian_hero]
 job = librarian
@@ -786,7 +802,13 @@ say = town.librarian.1
 [barista]
 job = barista
 doing = free
-say = town.barista.2..3
+say = town.barista.2..4
+
+[barista_morning]
+job = barista
+doing = free
+hours = 6-10
+say = town.barista_morning.1
 
 [barista_evening]
 job = barista
@@ -797,11 +819,17 @@ say = town.barista.1
 [cashier]
 job = cashier
 doing = free
-say = town.cashier.1..2
+say = town.cashier.1..3
 
 [coach]
 job = coach
 say = town.coach.1
+say = town.coach.3
+
+[coach_morning]
+job = coach
+hours = 6-9
+say = town.coach_morning.1
 
 [coach_hero]
 job = coach
@@ -811,6 +839,7 @@ say = town.coach.2
 [dance_teacher]
 job = dance_teacher
 say = town.dance.1
+say = town.dance.3
 
 [dance_teacher_hero]
 job = dance_teacher
@@ -819,40 +848,41 @@ say = town.dance.2
 
 [choir_leader]
 job = choir_leader
-say = town.choir.1..2
+say = town.choir.1..3
 
 [projectionist]
 job = projectionist
-say = town.projectionist.1..2
+say = town.projectionist.1..3
 
 [clerk]
 job = clerk
 doing = free
-say = town.clerk_off.1..2
+say = town.clerk_off.1..3
 
 [receptionist]
 job = receptionist
 doing = free
-say = town.receptionist.1..2
+say = town.receptionist.1..3
 
 [manager]
 job = manager
 doing = free
-say = town.manager.1..2
+say = town.manager.1..3
 
 [director]
 job = director
-say = town.director.1..2
+say = town.director.1..3
 
 [master]
 job = repairman
-say = town.master.1..2
+say = town.master.1..3
 
 [cook_off]
 hours = 17-24
 job = cook
 doing = free
 say = town.cook_off.1
+say = town.cook_off.3
 
 [cook_off_hero]
 job = cook
@@ -864,7 +894,7 @@ say = town.cook_off.2
 hours = 17-24
 job = waiter
 doing = free
-say = town.waiter_off.1..2
+say = town.waiter_off.1..3
 
 [seller_off]
 hours = 16-24

@@ -73,6 +73,8 @@ say town.carousel_old.1 | Двадцать лет её кручу, а голов
 job = lifeguard
 doing = work
 say town.lifeguard.1 | Всё вижу. Работа такая. | I see everything. That's the job. | 全部見てるよ。それが仕事だから。
+say town.lifeguard.2 | Свисток — лучший друг спасателя. Второй — бинокль. | A whistle is a lifeguard's best friend. Binoculars come second. | 笛はライフガードの親友。二番目は双眼鏡。
+say town.lifeguard.3 | Флаг жёлтый — купаемся у берега. Не спорим. | Yellow flag: swim close to shore. No arguing. | 黄色い旗は岸の近くで泳ぐこと。文句なし。
 
 [lifeguard_summer]
 job = lifeguard
@@ -86,17 +88,32 @@ at = beach promenade pier
 job = lifeguard
 months = 10-4
 say town.lifeguard_off.1 | Не сезон. Сижу, на волны смотрю. | Off season. I sit and watch the waves. | シーズンオフだ。座って波を見てる。
+say town.lifeguard_off.2 | Зимой спасаю только чаек. От скуки. | In winter the only ones I rescue are the gulls. From boredom. | 冬に助けるのはカモメだけ。退屈からね。
 
 [keeper]
 job = lighthouse_keeper
 say town.keeper.1 | Маяк — это просто свет, который не спит. | A lighthouse is just a light that doesn't sleep. | 灯台ってのは、眠らない明かりのことさ。
 say town.keeper.2 | Ночью опять кто-то сигналил с моря. Три коротких. | Someone was signalling from the sea again last night. Three short. | ゆうべも沖から誰かが合図してた。短く三回。
 say town.keeper.3 | Стекло протереть надо. Соль садится. | I must wipe the glass. The salt settles on it. | レンズを拭かなきゃ。塩がつくんだ。
+say town.keeper.4 | Маяку всё равно, кто на него смотрит. Он светит всем. | The lighthouse doesn't care who's looking. It shines for everyone. | 灯台はだれが見てても気にしない。みんなを照らす。
+say town.keeper.5 | Двести двенадцать ступенек каждый вечер. Лучше любой зарядки. | Two hundred and twelve steps every evening. Better than any exercises. | 毎晩二百十二段。どんな体操よりいい。
+
+[keeper_fog]
+job = lighthouse_keeper
+weather = fog
+say town.keeper_fog.1 | Туман — значит, ревун на всю ночь. Соседи опять будут ворчать. | Fog means the horn all night. The neighbours will grumble again. | 霧ってことは、一晩じゅう霧笛だ。近所がまた文句を言う。
 
 [janitor]
 job = janitor caretaker cleaner
 say town.janitor.1 | Ноги вытираем! | Wipe your feet! | 足をふいてね！
 say town.janitor.2 | Кто опять прилепил жвачку на ступеньку? | Who's stuck gum on the step again? | また誰か階段にガムをつけたな。
+say town.janitor.3 | Подметёшь — ветер принесёт. Не подметёшь — принесёт ещё больше. | Sweep it and the wind brings more. Leave it and the wind brings even more. | 掃いても風が運んでくる。掃かなきゃもっと運んでくる。
+say town.janitor.4 | Урну для кого поставили? Для красоты? | Who's the bin for, then? Decoration? | ゴミ箱はだれのために置いてると思ってるんだ。飾りか？
+
+[janitor_snow]
+job = janitor caretaker cleaner
+weather = snow
+say town.janitor_snow.1 | Снег — это хорошо. Только не у моего подъезда. | Snow's lovely. Just not outside my door. | 雪はいいもんだ。うちの玄関前以外ならな。
 
 [janitor_autumn]
 job = janitor caretaker cleaner
@@ -107,6 +124,7 @@ say town.janitor_autumn.1 | Листья, листья... Осенью метл�
 hours = 6-12
 job = guard
 say town.guard.2 | Ночная смена была. Теперь бы поспать. | I was on the night shift. Now if only I could sleep. | 夜勤明けだ。寝たいな。
+say town.guard.3 | Тут ходить не положено. Ну ладно, проходи, только быстро. | No walking through here. Oh, all right, go on, but be quick. | ここは通行禁止。…まあいい、さっさと通りな。
 
 [guard_hero]
 job = guard
@@ -118,6 +136,14 @@ say town.guard.1 | Проходите, не задерживайтесь. | Move
 job = teacher
 doing = free
 say town.teacher.2 | Самое трудное в школе — звонок. Особенно последний. | The hardest thing at school is the bell. Especially the last one. | 学校でいちばん難しいのはチャイムだね。特に最後の。
+say town.teacher.3 | Опять «ложить». Кладут, дорогие мои, кладут! | "Me and him went"... It's "he and I", my dears, "he and I"! | また「見れる」…「見られる」でしょ、みなさん！
+say town.teacher.4 | Каникулы — это когда учитель тоже человек. | The holidays are when a teacher's a person too. | 休みのあいだは、先生も人間に戻る。
+
+[teacher_rain]
+job = teacher
+doing = free
+weather = rain
+say town.teacher_rain.1 | Дождь — значит, на перемене все в коридоре. Держитесь, стены. | Rain means everyone's in the corridor at break. Hold on, walls. | 雨の日は休み時間にみんな廊下。壁よ、がんばれ。
 
 [teacher_hero]
 job = teacher
@@ -136,6 +162,8 @@ say town.teacher_sun.1 | Тридцать тетрадей проверить. �
 job = doctor nurse
 say town.doctor.1 | Больше гуляйте и спите. Лучшего рецепта не знаю. | Walk more and sleep more. I don't know a better prescription. | よく歩いて、よく眠る。それにまさる処方はないね。
 say town.doctor.2 | Солнце — лучший доктор. Только его не выпишешь. | The sun's the best doctor. Only you can't prescribe it. | 太陽は最高の医者だ。処方箋は書けないけどね。
+say town.doctor.3 | Чай с мёдом, шерстяные носки — и ко мне не приходите. | Tea with honey, woolly socks, and you won't need to come and see me. | はちみつ入りのお茶と毛糸の靴下。そうすれば病院に来なくて済む。
+say town.doctor.4 | Половина болезней от нервов. Вторая половина — от сквозняков. | Half of all illness is nerves. The other half's draughts. | 病気の半分は気のせい。残りの半分はすきま風。
 
 [doctor_cold]
 job = doctor nurse
@@ -146,6 +174,8 @@ say town.doctor_cold.1 | Шарф надень, сквозит. | Put a scarf on
 [librarian]
 job = librarian
 say town.librarian.2 | В библиотеке все книги пахнут морем. Не спрашивай почему. | All the books in the library smell of the sea. Don't ask why. | 図書館の本はみんな海のにおいがする。理由は聞かないで。
+say town.librarian.3 | Тише, пожалуйста. Ой, мы же на улице. Привычка. | Quiet, please. Oh, we're outside. Habit. | お静かに。…あ、ここ外だった。くせで。
+say town.librarian.4 | Кто взял третий том и не вернул — я знаю. Я всё знаю. | Whoever took volume three and didn't bring it back: I know. I know everything. | 三巻を借りて返さない人、わかってるからね。全部わかってる。
 
 [librarian_hero]
 job = librarian
@@ -158,6 +188,13 @@ job = barista
 doing = free
 say town.barista.2 | Все пьют капучино. Хоть бы кто попросил что-нибудь странное. | Everyone drinks cappuccino. If only someone would ask for something strange. | みんなカプチーノ。誰か変わった注文してくれないかな。
 say town.barista.3 | На пенке рисую сердечко или солнышко. Солнышко просят чаще. | I draw a heart or a little sun in the foam. People ask for the sun more. | ラテアートはハートか太陽。太陽のほうが人気なんだ。
+say town.barista.4 | Кофе — это не напиток, это характер. Вот вы какой пьёте? | Coffee isn't a drink, it's a character. What's yours? | コーヒーは飲み物じゃなくて性格。あなたは何を飲む？
+
+[barista_morning]
+job = barista
+doing = free
+hours = 6-10
+say town.barista_morning.1 | С утра все одинаковые: «двойной, пожалуйста». Потом оттаивают. | In the morning they're all the same: "a double, please". They thaw out later. | 朝はみんな同じ。『ダブルで』。あとでだんだんほぐれてくる。
 
 [barista_evening]
 job = barista
@@ -170,10 +207,17 @@ job = cashier
 doing = free
 say town.cashier.1 | Пик, пик, пик... Мне это ночью снится. | Beep, beep, beep... I dream about it at night. | ピッ、ピッ、ピッ…夢にまで出てくる。
 say town.cashier.2 | Пакет нужен? Ой, я же не на работе. Привычка. | Need a bag? Oh, I'm not at work. Habit. | 袋いりますか？あ、仕事じゃなかった。くせで。
+say town.cashier.3 | Сдача — сорок семь копеек. Ой. Я же гуляю. | Forty-seven kopecks change. Oh. I'm out for a walk. | おつり四十七コペイカ。…あ、散歩中だった。
 
 [coach]
 job = coach
 say town.coach.1 | Утром пробежка до маяка и обратно. Кто со мной? | A morning run to the lighthouse and back. Who's with me? | 朝は灯台まで往復ラン。一緒にどう？
+say town.coach.3 | Ноги на ширине плеч! Это я себе, не пугайтесь. | Feet shoulder-width apart! That's to myself, don't worry. | 足は肩幅！…自分に言ってるの、気にしないで。
+
+[coach_morning]
+job = coach
+hours = 6-9
+say town.coach_morning.1 | Раз-два, раз-два! Утро — для тех, кто бегает. | One-two, one-two! Mornings are for runners. | いち、に、いち、に！朝は走る人のもの。
 
 [coach_hero]
 job = coach
@@ -184,6 +228,7 @@ say town.coach.2 | Спину ровно! Это я не тебе, это себ
 [dance_teacher]
 job = dance_teacher
 say town.dance.1 | Раз-два-три, раз-два-три... Вальс — это просто ходить красиво. | One-two-three, one-two-three... A waltz is just walking beautifully. | ワン、ツー、スリー…ワルツは、きれいに歩くことなんだ。
+say town.dance.3 | Не смотрите на ноги, смотрите на партнёра. Ноги сами разберутся. | Don't look at your feet, look at your partner. The feet will sort themselves out. | 足もとじゃなくて相手を見て。足は勝手についてくる。
 
 [dance_teacher_hero]
 job = dance_teacher
@@ -195,45 +240,53 @@ say town.dance.2 | В субботу танцы в ДК. Приходи, нау�
 job = choir_leader
 say town.choir.1 | Хор собираем по вечерам в зале. Голоса нужны, особенно мужские. | Choir in the hall in the evenings. We need voices, men's especially. | 夕方はホールで合唱。声が足りないんだ、特に男声。
 say town.choir.2 | Когда поёшь хором, даже море подпевает. | When you sing in a choir, even the sea joins in. | みんなで歌うと、海まで一緒に歌いだす。
+say town.choir.3 | Ля-а-а… Нет, у моря ля всегда чуть выше. | La-a-a... No, by the sea an A always comes out a little sharp. | ラー…いや、海辺だとラはいつも少し高くなる。
 
 [projectionist]
 job = projectionist
 say town.projectionist.1 | Сегодня крутим старое кино. Плёнка шуршит, как прибой. | We're showing an old film tonight. The reel rustles like the surf. | 今夜は古い映画。フィルムが波みたいにさらさら鳴る。
 say town.projectionist.2 | В кино главное — темнота. И чтобы кто-то рядом. | The main thing in a cinema is the dark. And someone next to you. | 映画で大事なのは暗さ。それと隣に誰かいること。
+say town.projectionist.3 | Плёнка порвалась — весь зал свистит. А я клею и улыбаюсь. | The film snaps and the whole hall whistles. I splice it and smile. | フィルムが切れると客席じゅう口笛。こっちはつなぎながらにっこり。
 
 [clerk]
 job = clerk
 doing = free
 say town.clerk_off.1 | Отчёт сдан. Отчёт сдан! Можно жить. | The report's in. The report's in! I can live again. | 報告書を出した。出したぞ！生き返った。
 say town.clerk_off.2 | Печать, подпись, ещё печать. Город стоит на бумагах. | Stamp, signature, another stamp. The town runs on paper. | はんこ、サイン、またはんこ。町は書類でできてる。
+say town.clerk_off.3 | Справку о справке? Можно. В трёх экземплярах. | A certificate for a certificate? Certainly. In triplicate. | 証明書の証明書？できますよ。三通でね。
 
 [receptionist]
 job = receptionist
 doing = free
 say town.receptionist.1 | В санатории заезд. Сорок человек, и все хотят окно на море. | New arrivals at the sanatorium. Forty people, and they all want a sea view. | 療養所に四十人到着。全員が海の見える部屋をご希望。
 say town.receptionist.2 | «Добро пожаловать». Я это даже во сне говорю. | "Welcome." I say it even in my sleep. | 「ようこそ」って、寝言でも言ってる。
+say town.receptionist.3 | Номер с видом на море — это у всех. С видом во двор — это у меня. | A room with a sea view: that's everyone else. A view of the yard: that's me. | 海の見える部屋はお客さん全員。中庭の見える部屋はわたし。
 
 [manager]
 job = manager
 doing = free
 say town.manager.1 | Поставки, графики, жалобы. А хотелось бы просто пообедать. | Deliveries, rotas, complaints. And I'd just like to have lunch. | 納品、シフト、クレーム。ただお昼を食べたいだけなのに。
 say town.manager.2 | Если все довольны — значит, что-то упущено. | If everyone's happy, something's been missed. | みんな満足してるなら、何か見落としてる。
+say town.manager.3 | Планёрка в восемь. В восемь пятнадцать — планёрка о планёрке. | Meeting at eight. At quarter past, a meeting about the meeting. | 八時に会議。八時十五分に、会議についての会議。
 
 [director]
 job = director
 say town.director.1 | Пришло письмо сверху: чтобы дети чаще бывали на солнце. Странное письмо. | A letter came from above: the children are to spend more time in the sun. A strange letter. | 上から通達が来た。子どもたちをもっと日に当てるように、だって。妙な通達だ。
 say town.director.2 | Ремонт спортзала обещали к лету. К какому лету — не уточнили. | They promised to fix the gym by summer. Which summer, they didn't say. | 体育館の修理は夏までにって。どの夏かは言ってなかった。
+say town.director.3 | В школе ремонт, в кабинете ремонт, в голове ремонт. | Repairs at school, repairs in my office, repairs in my head. | 学校も工事、部屋も工事、頭の中も工事中。
 
 [master]
 job = repairman
 say town.master.1 | Всё можно починить. Кроме времени. | Everything can be fixed. Except time. | 何でも直せる。時間以外はね。
 say town.master.2 | Принесли часы, а они идут назад. Говорю: так и задумано. | Someone brought me a clock that runs backwards. I said: that's how it's meant to be. | 逆に回る時計を持ってきた人がいてね。それで正しいんですよって言っといた。
+say town.master.3 | Тут подкрутить, там подтянуть — и снова как новый. Почти как люди. | Tighten this, adjust that, and it's good as new. Just like people. | ここを締めて、あそこを直せば新品同様。人間と同じだ。
 
 [cook_off]
 hours = 17-24
 job = cook
 doing = free
 say town.cook_off.1 | Весь день у плиты, а дома — бутерброд. Классика. | All day at the stove, and at home a sandwich. Classic. | 一日じゅうコンロの前、家ではサンドイッチ。お決まりだ。
+say town.cook_off.3 | Дома я не готовлю. Дома я ем то, что готовят другие. | I don't cook at home. At home I eat what other people cook. | 家では料理しない。家では人が作ったものを食べる。
 
 [cook_off_hero]
 job = cook
@@ -248,6 +301,7 @@ job = waiter
 doing = free
 say town.waiter_off.1 | Ноги гудят. Сегодня был полный зал. | My feet are buzzing. Full house today. | 足が棒だ。今日は満席だった。
 say town.waiter_off.2 | Самый вежливый человек на свете — официант после смены. Он молчит. | The politest person in the world is a waiter after a shift. They say nothing at all. | 世界一礼儀正しいのは、仕事終わりのウェイター。何も言わないから。
+say town.waiter_off.3 | Улыбок на сегодня больше нет. Завтра завезут. | That's all the smiles for today. More delivered tomorrow. | 今日の笑顔は売り切れ。明日また入荷します。
 
 [seller_off]
 hours = 16-24
