@@ -5,7 +5,11 @@
 #include "Audio/LyudSoundscape.h"
 #include "City/LyudCityThings.h"
 #include "City/SLyudCityPage.h"
+#include "CollisionQueryParams.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Fishing/LyudFishing.h"
@@ -14,12 +18,14 @@
 #include "Garden/LyudGarden.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
+#include "Misc/PackageName.h"
 #include "Plants/GameCalendar.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
@@ -81,6 +87,40 @@ namespace LyudKitchenImpl
 		return nullptr;
 	}
 
+	/** What the dish is cooked in, by the fire's sound: the restaurant's frying pan or its stock pot (imported with the
+	 *  restaurant, docs/restaurant.md), the diner's bowl for a cold dish. */
+	const TCHAR* CookVesselPath(const std::string& Sound)
+	{
+		if (Sound == "pan_sizzle")
+		{
+			return TEXT("/Game/Restaurant/Meshes/SM_RT_FryPan");
+		}
+		if (Sound.empty())
+		{
+			return TEXT("/Game/Diner/Meshes/SM_Diner_Bowl");
+		}
+		return TEXT("/Game/Restaurant/Meshes/SM_RT_StockPot");
+	}
+
+	/**
+	 * The fire's sound, played as a one-shot every SoundEvery seconds. The recipes name the sounds wanted (pan_sizzle,
+	 * steam_hiss), which have no imported take (pan_sizzle has no pool; steam_hiss stands in as the Winter banya's ladle,
+	 * not imported either), and the only frying sounds (rest_sizzle, wfair_sizzle) are loops, never for PlayEffect. Until
+	 * real one-shots are imported these play instead: a drag's soft crackle of burning paper for the fat in the pan (2.5 s,
+	 * not a loop), a slow stream of bubbles for the simmering pot (2 s, not a loop; muffled, as through the lid).
+	 */
+	FName CookFirePool(const std::string& Sound)
+	{
+		return Sound == "pan_sizzle" ? FName(TEXT("cig_drag")) : FName(TEXT("swim_bubbles"));
+	}
+
+	/** Seconds the vessel takes to settle onto the stove, and how far over it it starts (cm). */
+	constexpr float VesselSettle = 0.3f;
+	constexpr float VesselDrop = 6.f;
+	/** A tended step: how long the hand stays at the vessel (s), how far the arm reaches from the eyes (cm). */
+	constexpr float StirSeconds = 0.9f;
+	constexpr float ArmCm = 62.f;
+
 	FText RecipeName(const LyudKitchen::FRecipe& R)
 	{
 		return LyudText::Get(TEXT("ui.cook.recipe.") + LyudStr::Str(R.Id));
@@ -131,6 +171,7 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 			{
 				*Pot = LyudKitchen::FPot();
 			}
+			HideVessel();
 			CookedBits = Dishes = Burnt = VegTaken = VegRoubles = 0;
 			VegDay = -1;
 			PotBackItems.Reset();
@@ -147,6 +188,18 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 				PotBackSpecies.Reset();
 				PotBackGrams.Reset();
 			}
+		});
+		// the live pot is the game being left: emptied before the save comes in (its things were taken from pockets the
+		// load replaces; left on, it cooked a free dish, or one of a save made with the same pot on gave its things back twice)
+		BeforeLoadHandle = Saves->OnBeforeLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
+		{
+			ClosePage();
+			if (Pot)
+			{
+				*Pot = LyudKitchen::FPot();
+			}
+			HideVessel();
+			SetPrompt(FText::GetEmpty());
 		});
 		AfterLoadHandle = Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
 		{
@@ -185,6 +238,7 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 void ULyudKitchen::Deinitialize()
 {
 	ClosePage();
+	HideVessel();
 	SetPrompt(FText::GetEmpty());
 	if (ULyudCityThings* Things = ULyudCityThings::Get(this))
 	{
@@ -195,6 +249,7 @@ void ULyudKitchen::Deinitialize()
 		Saves->OnNewGame.Remove(NewGameHandle);
 		Saves->OnBeforeSave.Remove(BeforeSaveHandle);
 		Saves->OnAfterLoad.Remove(AfterLoadHandle);
+		Saves->OnBeforeLoad.Remove(BeforeLoadHandle);
 	}
 	bBegun = false;
 	Super::Deinitialize();
@@ -340,6 +395,7 @@ void ULyudKitchen::Tick(float DeltaTime)
 		}
 	}
 	TickPot(DeltaTime, Hero);
+	TickVessel(DeltaTime, Hero, PC);
 	if (Page)
 	{
 		TickPage(PC);
@@ -368,7 +424,9 @@ void ULyudKitchen::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudCityThings* City = ULyudCityThings::Get(World);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
-	const bool bCalm = UI && UI->CanOpen(true) && !(City && City->HasModeUp()) && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored();
+	// (not from the saddle or with a bicycle led by hand: the hands are on its bars)
+	const bool bCalm = UI && UI->CanOpen(true) && !(City && City->HasModeUp()) && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored()
+		&& !Hero->IsOnBike() && !Hero->IsLeadingBike();
 	if (!bCalm || !PC->WasInputKeyJustPressed(EKeys::Y))
 	{
 		return;
@@ -385,6 +443,7 @@ void ULyudKitchen::Tick(float DeltaTime)
 		}
 		if (LyudKitchen::Tend(*Pot))
 		{
+			StartStir(Hero, PC);
 			// the spoon (or the spatula) against the pot or the pan: the step heard as done
 			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 			{
@@ -561,7 +620,8 @@ void ULyudKitchen::TickPage(APlayerController* PC)
 	{
 		return;
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Y))
+	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Y)
+		|| PC->WasInputKeyJustPressed(EKeys::Tab))
 	{
 		ClosePage();
 		return;
@@ -677,6 +737,7 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 	}
 	LyudKitchen::Begin(*Pot, Recipe, static_cast<LyudKitchen::EHeat>(Heat));
 	PotAt = At;
+	ShowVessel(At);
 	SoundIn = 0.f;
 	bAwayWarned = false;
 	const FString Name = RecipeName(R).ToString();
@@ -706,7 +767,8 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 			SoundIn = SoundEvery;
 			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 			{
-				Sound->PlayEffect(FName(*LyudStr::Str(R.Sound)), PotAt, 0.8f);
+				const FName Pool = CookFirePool(R.Sound);
+				Sound->PlayEffect(Pool, Vessel.IsValid() ? VesselAt : PotAt, Pool == FName(TEXT("swim_bubbles")) ? 0.45f : 0.6f);
 			}
 		}
 	}
@@ -738,9 +800,11 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 		// the pot calls: on the prompt line, and aloud once when he has walked off
 		SetPrompt(Line);
 		bAwayWarned = false;
+		// (steam_hiss has no imported take: a cigarette's hiss on the wet ring, the pot boiling over, the fat spitting)
 		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 		{
-			Sound->PlayEffect(TEXT("steam_hiss"), PotAt, 1.f);
+			// (a cold dish's bowl only knocks: the spoon against it)
+			Sound->PlayEffect(R.Sound.empty() ? TEXT("rest_clink") : TEXT("cig_putout"), Vessel.IsValid() ? VesselAt : PotAt, R.Sound.empty() ? 0.5f : 0.9f);
 		}
 	}
 	if (Dist > AwayCm && !bAwayWarned && (Pot->OpenStep >= 0 || LyudKitchen::CanTakeOff(*Pot)))
@@ -793,12 +857,180 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 	}
 }
 
+void ULyudKitchen::StartStir(AHeroCharacter* Hero, APlayerController* PC)
+{
+	StirT = 0.f;
+	// the hand only when it is free (not a bottle, a meal, the diary, a ladder or the water) and he stands within arm's
+	// length of the vessel; the view eases down to it from close by
+	const AStaticMeshActor* A = Vessel.Get();
+	const FVector At = A ? VesselAt : PotAt;
+	const FVector Eye = Hero ? Hero->EyeLocation() : FVector::ZeroVector;
+	const float Dist = Hero ? (float)FVector::Dist2D(Eye, At) : 1.e6f;
+	const UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+	bStirHand = A && Reach && !Hero->IsHandTaken() && !(Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this)) && Dist < 140.f;
+	if (PC && A && Dist < 250.f)
+	{
+		const FRotator To = (At - Eye).Rotation();
+		StirLook.Start(PC, FRotator(FMath::Clamp((float)To.Pitch, -60.f, 5.f), (float)To.Yaw, 0.f), 0.3f);
+	}
+}
+
+void ULyudKitchen::TickVessel(float DeltaTime, AHeroCharacter* Hero, APlayerController* PC)
+{
+	StirLook.Tick(DeltaTime);
+	AStaticMeshActor* A = Vessel.Get();
+	if (!A)
+	{
+		if (bStirHand)
+		{
+			if (UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr)
+			{
+				Reach->ClearOverrideHold(this);
+			}
+			bStirHand = false;
+		}
+		return;
+	}
+	// set down: from a few centimetres over the ring onto it
+	if (VesselT >= 0.f)
+	{
+		VesselT += DeltaTime;
+		const float K = (float)LyudMath::Ease(FMath::Clamp(VesselT / VesselSettle, 0.f, 1.f));
+		A->SetActorLocation(VesselAt + FVector(0.f, 0.f, VesselDrop * (1.f - K)));
+		if (VesselT >= VesselSettle)
+		{
+			VesselT = -1.f;
+		}
+	}
+	if (StirT < 0.f)
+	{
+		return;
+	}
+	StirT += DeltaTime;
+	const float Left = FMath::Clamp(1.f - StirT / StirSeconds, 0.f, 1.f);
+	// the vessel jostled by the spoon or the spatula, dying away
+	A->SetActorRotation(FRotator(0.f, VesselYaw + 5.f * FMath::Sin(StirT * 17.f) * Left, 0.f));
+	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+	if (StirT >= StirSeconds || !Reach || !PC)
+	{
+		StirT = -1.f;
+		A->SetActorRotation(FRotator(0.f, VesselYaw, 0.f));
+		if (Reach && bStirHand)
+		{
+			Reach->ClearOverrideHold(this);
+		}
+		bStirHand = false;
+		return;
+	}
+	if (!bStirHand)
+	{
+		return;
+	}
+	if (Hero->IsHandTaken())
+	{
+		Reach->ClearOverrideHold(this);
+		bStirHand = false;
+		return;
+	}
+	// the fist over the vessel's middle, toward him, going round in a small circle (the spoon in the pot, the spatula in
+	// the pan), as far as the arm reaches; thumb up, the palm toward his middle, the fingers forward and down
+	const FTransform Frame(FRotator(0.f, PC->GetControlRotation().Yaw, 0.f), Hero->EyeLocation());
+	const FVector Toward = (Hero->GetActorLocation() - VesselAt).GetSafeNormal2D();
+	const float Round = StirT * 2.f * PI * 1.6f;
+	const FVector Target = VesselAt + FVector(0.f, 0.f, 11.f) + Toward * 6.f + FVector(FMath::Cos(Round), FMath::Sin(Round), 0.f) * 3.5f;
+	FVector Local = Frame.InverseTransformPosition(Target);
+	if (Local.Size() > ArmCm)
+	{
+		Local = Local.GetSafeNormal() * ArmCm;
+	}
+	FHeroHoldPose H;
+	H.Pos = Local;
+	H.FingerDir = FVector(0.8f, 0.f, -0.6f);
+	H.PalmNormal = FVector(0.f, -1.f, 0.f);
+	H.Curl = 0.8f;
+	H.PitchFollow = 0.f;
+	H.BlendTime = 0.2f;
+	Reach->SetOverrideHold(H, this, EHeroHoldPriority::Offer);
+}
+
+void ULyudKitchen::ShowVessel(const FVector& At)
+{
+	HideVessel();
+	UWorld* World = GetWorld();
+	if (!World || !Pot || Pot->Recipe < 0)
+	{
+		return;
+	}
+	const FString Path = CookVesselPath(LyudKitchen::Recipes()[(size_t)Pot->Recipe].Sound);
+	if (!FPackageName::DoesPackageExist(Path))
+	{
+		return;
+	}
+	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *(Path + TEXT(".") + FPackageName::GetShortName(Path)));
+	if (!Mesh)
+	{
+		return;
+	}
+	// the stove's top under its point: a flat face from a little over the point down to a little under it (not the floor
+	// under a stove whose point is its middle, not a hood over it); none found, nothing is shown
+	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(KitchenTop), false);
+	if (Pawn)
+	{
+		Q.AddIgnoredActor(Pawn);
+	}
+	FHitResult Hit;
+	if (!World->LineTraceSingleByChannel(Hit, At + FVector(0.f, 0.f, 70.f), At - FVector(0.f, 0.f, 30.f), ECC_Visibility, Q)
+		|| Hit.ImpactNormal.Z < 0.8f)
+	{
+		return;
+	}
+	FActorSpawnParameters SP;
+	SP.ObjectFlags |= RF_Transient;
+	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	// the handle toward the cook, a little to his right
+	VesselYaw = Pawn ? (float)(Pawn->GetActorLocation() - Hit.ImpactPoint).GetSafeNormal2D().Rotation().Yaw + 25.f : 0.f;
+	VesselAt = Hit.ImpactPoint + FVector(0.f, 0.f, 0.3f);
+	AStaticMeshActor* A = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(),
+		FTransform(FRotator(0.f, VesselYaw, 0.f), VesselAt + FVector(0.f, 0.f, VesselDrop)), SP);
+	if (!A)
+	{
+		return;
+	}
+	A->SetMobility(EComponentMobility::Movable);
+	UStaticMeshComponent* C = A->GetStaticMeshComponent();
+	C->SetStaticMesh(Mesh);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->bAffectDynamicIndirectLighting = false;
+	C->bAffectDistanceFieldLighting = false;
+	C->SetCanEverAffectNavigation(false);
+	Vessel = A;
+	VesselT = 0.f;
+	// set down on the ring
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("rest_plate"), VesselAt, 0.45f);
+	}
+}
+
+void ULyudKitchen::HideVessel()
+{
+	if (AStaticMeshActor* A = Vessel.Get())
+	{
+		A->Destroy();
+	}
+	Vessel.Reset();
+	VesselT = -1.f;
+	StirT = -1.f;
+}
+
 void ULyudKitchen::TakeOffNow()
 {
 	const int32 Recipe = Pot->Recipe;
 	const LyudKitchen::FRecipe& R = LyudKitchen::Recipes()[(size_t)Recipe];
 	const FString Name = RecipeName(R).ToString();
 	const LyudKitchen::FResult Out = LyudKitchen::TakeOff(*Pot);
+	HideVessel();
 	PotBackItems.Reset();
 	PotBackSpecies.Reset();
 	PotBackGrams.Reset();

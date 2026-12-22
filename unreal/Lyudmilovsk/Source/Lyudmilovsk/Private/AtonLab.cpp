@@ -3,6 +3,7 @@
 
 #include "AtonOS/AtonApps.h"
 #include "AtonOS/Lab/LabNet.h"
+#include "Audio/LyudSoundscape.h"
 #include "Camera/CameraComponent.h"
 #include "City/CityKit.h"
 #include "Components/StaticMeshComponent.h"
@@ -294,6 +295,11 @@ void ALyudLabTerminal::Use(APlayerController* PC)
 	}
 	PC->SetViewTargetWithBlend(this, 0.6f, VTBlend_Cubic);
 	Activate(PC);
+	// the terminal answers the key pressed: the panel's two low beeps and its relay
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("airlock_beep"), ScreenPoint(), 0.35f);
+	}
 	UE_LOG(LogTemp, Display, TEXT("ATONLAB terminal %s in use"), *TerminalId.ToString());
 }
 
@@ -313,6 +319,10 @@ void ALyudLabTerminal::OnLeft(APlayerController* Player)
 	if (Player && Player->GetPawn())
 	{
 		Player->SetViewTargetWithBlend(Player->GetPawn(), 0.45f, VTBlend_Cubic);
+	}
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("airlock_beep"), ScreenPoint(), 0.2f);
 	}
 	UE_LOG(LogTemp, Display, TEXT("ATONLAB terminal %s left"), *TerminalId.ToString());
 }
@@ -434,6 +444,15 @@ void ULyudAtonLab::OnGameSaving_Implementation()
 
 void ULyudAtonLab::OnGameLoaded_Implementation()
 {
+	// a terminal in use when the save was loaded (from the game menu over it): the load put him where the save stood, so
+	// the view, the mouse and the keys come back to him instead of staying on the screen with the OS holding the input
+	for (ALyudLabTerminal* T : Terminals)
+	{
+		if (T && T->IsActive())
+		{
+			T->StopUsing();
+		}
+	}
 	AtonLab::FLabState Loaded;
 	if (!Saved.IsEmpty() && Loaded.Restore(TCHAR_TO_UTF8(*Saved)))
 	{

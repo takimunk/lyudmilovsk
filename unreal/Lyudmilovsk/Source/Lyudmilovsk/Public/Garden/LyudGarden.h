@@ -119,6 +119,9 @@ private:
 	void Work(FName Pool, float Volume, bool bBend);
 	double BendUntil = -1.0;
 	TWeakObjectPtr<AHeroCharacter> Bender;
+	/** The hand down at the bed while he is bent over it (an override hold of ours), and when the bend began. */
+	bool bBendHand = false;
+	double BendFrom = 0.0;
 	void Note(const FString& Key, const TArray<FString>& Args = TArray<FString>()) const;
 
 	// the neighbour, the jam, the market

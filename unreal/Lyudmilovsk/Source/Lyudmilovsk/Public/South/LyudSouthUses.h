@@ -12,8 +12,8 @@ class SLyudCityPage;
 /**
  * A thing to do on the Aton coast (docs/south.md "Things to do", backlog item 39), spawned at runtime by ULyudSouthUses from
  * Content/South/south_uses.json (tools/south_uses.py):
- *  - "drink": the spring's trough or the alley's drinking fountain. [E] he bends down and drinks from his hands (a crouch for
- *    a moment, a line of what it tastes like); at the spring with an empty bottle in the pocket [E] fills it instead
+ *  - "drink": the spring's trough or the alley's drinking fountain. [E] he bends down and drinks from his hands (a crouch, both
+ *    hands cupped down into the water and up to the mouth, a line of what it tastes like); at the spring with an empty bottle in the pocket [E] fills it instead
  *    (empty_bottle -> water). Quests hear "use" with the spot's water ("spring", "fountain") and "get" water.
  *  - "read": a notice board, the stele, the belvedere's view. [E] shows its pages one at a time on the city's page widget
  *    (SLyudCityPage: the title, the lines, "E — next" / "E — close"); a step out of reach shuts it. Quests hear "read" with
@@ -53,6 +53,10 @@ protected:
 private:
 	void SetPrompt(const TCHAR* Key);
 	void Drink(AHeroCharacter* Hero);
+	/** The hands of a drink: cupped down to the water and up to the mouth (or the fist round the bottle under the spout),
+	 *  T the share of the drink gone (0..1). EndDrinkHands lets go of both. */
+	void PoseDrinkHands(AHeroCharacter& Hero, float T);
+	void EndDrinkHands(AHeroCharacter* Hero);
 	void ShowPage(int32 Index);
 	void ClosePage();
 
@@ -64,6 +68,10 @@ private:
 	double StandAt = 0.0;
 	TWeakObjectPtr<AHeroCharacter> Drinker;
 	int32 Sip = 0;
+	/** This drink fills a bottle (the fist round it under the spout), its hands are ours, the swallow was heard. */
+	bool bFilling = false;
+	bool bDrinkHands = false;
+	bool bSwallowed = false;
 };
 
 /**
