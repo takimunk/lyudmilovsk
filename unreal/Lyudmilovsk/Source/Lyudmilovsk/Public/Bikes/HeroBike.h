@@ -55,7 +55,11 @@ public:
 	/** The same for any actor, when the caller has no component at hand: false unless it is a hero with a bike. */
 	static bool DropBike(AActor* OfHero);
 	bool Lead(ALyudBike* Which);
+	/** Let go of a led bike at once (sat down, in the water, the floor going). */
 	void LetGo();
+	/** R while leading: the stand kicked down and the bike leant onto it with the hands still on the bars (StandSeconds),
+	 *  then let go. */
+	void StandIt();
 	/** Tests: ride with this input for a while (throttle -1..1, steer -1..1) as if the keys were held. */
 	void SetAutopilot(float Throttle, float SteerIn, float Seconds) { AutoThrottle = Throttle; AutoSteer = SteerIn; AutoUntil = Seconds; }
 
@@ -79,6 +83,13 @@ private:
 	bool GroundAt(const FVector& At, float& OutZ, bool& bLoose) const;
 
 	TWeakObjectPtr<ALyudBike> Bike;
+	/** Standing a led bike (StandIt): the seconds left, the lean it had. */
+	float StandLeft = -1.f;
+	float StandFromLean = 0.f;
+	/** After letting go (off the saddle, or a led bike stood): the hands ease off the bars of FadeBike (1 -> 0) instead of
+	 *  jumping to the sides in one frame. */
+	float LetGoFade = 0.f;
+	TWeakObjectPtr<ALyudBike> FadeBike;
 	UPROPERTY(Transient) TObjectPtr<ALyudSea> Sea;
 	bool bSeaLooked = false;
 	ELyudBikeAct Act = ELyudBikeAct::None;
