@@ -973,12 +973,24 @@ void ULyudSoundscapeSubsystem::UpdateMusicLevel(float DeltaTime)
 	}
 	// down quickly with the first word, back slowly a breath after the last
 	VoiceDuck = FMath::FInterpConstantTo(VoiceDuck, bSpeaking ? 1.f : 0.f, DeltaTime, bSpeaking ? 4.f : 0.7f);
+	// under water the music is heard as through it: its highs gone (both components, the fading one too), lower
+	const ALyudSea* Sea = ALyudSea::Get(GetWorld());
+	const bool bUnder = Sea && Sea->IsCameraUnderwater() && !bMenuPaused;
+	if (bUnder != bMusicUnder && MusicA && MusicB)
+	{
+		bMusicUnder = bUnder;
+		for (UAudioComponent* M : { MusicA.Get(), MusicB.Get() })
+		{
+			M->SetLowPassFilterFrequency(650.f);
+			M->SetLowPassFilterEnabled(bUnder);
+		}
+	}
 	UAudioComponent* Cur = bMusicOnA ? MusicA : MusicB;
 	if (!Cur || CurrentCue.IsNone())
 	{
 		return;
 	}
-	const float Target = MasterVolume * MusicVolume * (1.f - 0.5f * VoiceDuck) * (bMenuPaused ? 0.55f : 1.f);
+	const float Target = MusicTarget();
 	if (FMath::Abs(Target - MusicLevel) < 0.002f)
 	{
 		return;
@@ -988,6 +1000,11 @@ void ULyudSoundscapeSubsystem::UpdateMusicLevel(float DeltaTime)
 	const float Ramp = FMath::Max(bMenuPaused ? 0.6f : 0.3f, float(MusicFadeInEnds - PlayTime));
 	Cur->AdjustVolume(Ramp, Target);
 	MusicLevel = Target;
+}
+
+float ULyudSoundscapeSubsystem::MusicTarget() const
+{
+	return MasterVolume * MusicVolume * (1.f - 0.5f * VoiceDuck) * (bMenuPaused ? 0.55f : 1.f) * (bMusicUnder ? 0.5f : 1.f);
 }
 
 float ULyudSoundscapeSubsystem::PanOf(const FVector& Where) const
@@ -1735,7 +1752,13 @@ FName ULyudSoundscapeSubsystem::ComputeMood() const
 	}
 	if (Outdoors < 0.4f)
 	{
-		return TEXT("club");
+		// a cable car's cabin, a carriage, a kiosk: a roof over the head but the open sky all round, so the outdoor moods go
+		// on (a ride is not a room); the club's mood is for the rooms inside buildings
+		const ULyudRainFogSubsystem* RainFog = ULyudRainFogSubsystem::Get(this);
+		if (!RainFog || RainFog->GetOpenSky() < 0.75f)
+		{
+			return TEXT("club");
+		}
 	}
 	const UWorld* World = GetWorld();
 	const ULyudWeatherSubsystem* Weather = World->GetSubsystem<ULyudWeatherSubsystem>();
@@ -1803,11 +1826,29 @@ void ULyudSoundscapeSubsystem::UpdateMusic()
 		return;
 	}
 	MusicHolds.RemoveAllSwap([](const TWeakObjectPtr<const UObject>& H) { return !H.IsValid(); });
-	const bool bOn = CVarSound.GetValueOnGameThread() > 0 && CVarMusic.GetValueOnGameThread() > 0 && Cues.Num() > 0 && !bVacuum && MusicHolds.Num() == 0;
+	const bool bHeld = MusicHolds.Num() > 0;
+	if (bMusicWasHeld && !bHeld)
+	{
+		// a record, a band, a festival's tune just stopped (or was walked away from): a breath of quiet before the ambient
+		// music comes back, not a cue fading in over the last bars
+		SilenceUntil = FMath::Max(SilenceUntil, PlayTime + 12.0);
+	}
+	bMusicWasHeld = bHeld;
+	const bool bOn = CVarSound.GetValueOnGameThread() > 0 && CVarMusic.GetValueOnGameThread() > 0 && Cues.Num() > 0 && !bVacuum && !bHeld;
 	UAudioComponent* Cur = bMusicOnA ? MusicA : MusicB;
+	// the mood changes once the moment has asked for it for a few seconds: a step through a door and back, a gust over
+	// the storm's line, does not end a cue and start another
 	const FName NewMood = ComputeMood();
-	const bool bMoodChanged = NewMood != Mood;
-	Mood = NewMood;
+	if (NewMood != PendingMood)
+	{
+		PendingMood = NewMood;
+		PendingMoodSince = PlayTime;
+	}
+	const bool bMoodChanged = NewMood != Mood && (Mood.IsNone() || PlayTime - PendingMoodSince >= 3.0);
+	if (bMoodChanged)
+	{
+		Mood = NewMood;
+	}
 	if (!bOn)
 	{
 		// once: restarted every half second the fade never ends, and the held cue never stops
@@ -1819,7 +1860,7 @@ void ULyudSoundscapeSubsystem::UpdateMusic()
 		return;
 	}
 	// the level the cue comes in at; after that UpdateMusicLevel follows the sliders, the voices and the menu
-	const float Volume = MasterVolume * MusicVolume * (1.f - 0.5f * VoiceDuck) * (bMenuPaused ? 0.55f : 1.f);
+	const float Volume = MusicTarget();
 	if (!CurrentCue.IsNone())
 	{
 		const FCue* Playing = Cues.FindByPredicate([this](const FCue& C) { return C.Name == CurrentCue; });

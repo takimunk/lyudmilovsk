@@ -182,6 +182,10 @@ private:
 	/** Shows running, by festival.phase.show. */
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<AActor>> Shows;
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<UAudioComponent>> Music;
+	/** A festival tune is within hearing: the ambient music is held off (ULyudSoundscapeSubsystem::SetMusicHold). */
+	bool bTuneHoldsMusic = false;
+	/** Every update: holds the ambient music while the hero is near a tune playing, lets go farther off. */
+	void HoldAmbientMusic();
 	/** The calendar's seconds at the last update (0 before the first): a jump of the clock takes the old shows away. */
 	double LastCal = 0.0;
 

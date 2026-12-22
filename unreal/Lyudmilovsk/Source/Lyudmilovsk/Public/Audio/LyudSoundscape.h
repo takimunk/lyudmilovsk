@@ -248,6 +248,15 @@ private:
 	double MusicFadeInEnds = 0.0;
 	/** Every tenth of a second: the voice duck, and the music's level following the sliders, the duck and the menu. */
 	void UpdateMusicLevel(float DeltaTime);
+	/** The level the music is asked for now: the sliders, a voice's duck, the menu, under water. */
+	float MusicTarget() const;
+	/** The camera under water: the music comes through it low-passed and lower. */
+	bool bMusicUnder = false;
+	/** A mood the moment asks for but has not held long enough to change the music (a step through a door and back). */
+	FName PendingMood;
+	double PendingMoodSince = 0.0;
+	/** Some holder held the music off at the last update (SetMusicHold). */
+	bool bMusicWasHeld = false;
 	/** The interface's sounds by ELyudUISound (null: not imported, silent), loaded at the start; when each last played
 	 *  (real seconds: the menu pauses the world's clock), the last press, the slider's last twentieth. */
 	UPROPERTY(Transient) TArray<TObjectPtr<USoundBase>> UISounds;
