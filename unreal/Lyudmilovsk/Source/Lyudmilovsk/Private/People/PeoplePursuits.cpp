@@ -1448,6 +1448,7 @@ namespace LyudPeople
 		P.WalkWith = -1;
 		P.CompanyCall = bLeaving ? P.CompanyCall : -1;
 		P.bTether = false;
+		P.bStood = false;
 		// a leader: the ones beside them stop with them (a word, and they go a few seconds after)
 		for (int& M : P.WalkMate)
 		{
@@ -1509,6 +1510,58 @@ namespace LyudPeople
 		}
 	}
 
+	void FWorld::StandBy(FPerson& P, FPerson& L)
+	{
+		// docs/people_spacing.md 4: a couple close (0.5-0.6 m), a child by their own grown-up, a friend a step off; on the
+		// side they walked on, else the other, else a little behind; not onto anybody else standing there (or coming to)
+		const bool bHouse = !P.Household.empty() && P.Household == L.Household;
+		const bool bKid = bHouse && (P.Age < 14 || L.Age < 14);
+		const bool bCouple = bHouse && !bKid && P.Age >= 18 && L.Age >= 18 && std::abs(P.Age - L.Age) <= 15;
+		const uint32_t H = PursuitMix((uint32_t)P.Id, (uint32_t)L.Id, 0x57a9du);
+		const float U1 = PursuitUnit(H), U2 = PursuitUnit(PursuitMix(H, 1u, 2u)), U3 = PursuitUnit(PursuitMix(H, 3u, 4u));
+		const float Gap = bCouple ? 0.5f + 0.1f * U1 : (bKid ? 0.55f + 0.12f * U1 : 0.72f + 0.25f * U1);
+		const float Back = bKid ? 0.05f + 0.1f * U2 : (U2 - 0.5f) * 0.3f;
+		const float First = P.WalkSide ? -1.f : 1.f;
+		const V3 F = PursuitFwd(L.Yaw), R = PursuitSide(L.Yaw);
+		const float Tries[4][2] = { { First * Gap, Back }, { -First * Gap, Back }, { First * 0.5f, 0.65f }, { -First * 0.5f, 0.65f } };
+		int Pick = 0;
+		for (int K = 0; K < 4; K++)
+		{
+			const V3 C = L.Pos + R * Tries[K][0] - F * Tries[K][1];
+			bool bClear = !bHasGround || OffWalkGrid(C) || Ground.Walkable(C.X, C.Y);
+			for (const FPerson& Q : People)
+			{
+				if (!bClear)
+				{
+					break;
+				}
+				if (Q.Id == P.Id || Q.Id == L.Id || Q.Pose == EPose::Hidden || Q.State == EState::Away || Q.State == EState::Riding
+					|| std::fabs(Q.Pos.X - C.X) > 3.f || std::fabs(Q.Pos.Y - C.Y) > 3.f)
+				{
+					continue;
+				}
+				// (where they stand, or will: another of the leader's stood by them already, one walking to their spot)
+				const V3 At = Q.WalkWith == L.Id && Q.bStood ? Q.StoodAt : (Q.State == EState::Going && !Q.Path.empty() ? Q.Path.back().P : Q.Pos);
+				bClear = (At - C).Len2D() >= 0.6f || std::fabs(At.Z - C.Z) > 1.2f;
+			}
+			if (bClear)
+			{
+				Pick = K;
+				break;
+			}
+		}
+		P.bStood = true;
+		P.StoodAt = L.Pos + R * Tries[Pick][0] - F * Tries[Pick][1];
+		// turned to them a little (more a friend, who talks; a couple look the same way)
+		const float Mag = bCouple ? 6.f + 10.f * U3 : 12.f + 18.f * U3;
+		P.StoodTurn = (Tries[Pick][0] > 0.f ? -1.f : 1.f) * Mag;
+		// and the leader a few degrees to them, as they come up (a look or a stand: a talk is turned already)
+		if (L.Pose == EPose::Look || L.Pose == EPose::Stand)
+		{
+			L.Yaw += (Tries[Pick][0] > 0.f ? 1.f : -1.f) * (3.f + 5.f * U2);
+		}
+	}
+
 	void FWorld::Accompany(FPerson& P, float Dt)
 	{
 		if (P.State == EState::Doing && P.StateStart >= Time && P.Reserved >= 0)
@@ -1558,10 +1611,28 @@ namespace LyudPeople
 			return;
 		}
 		P.bTether = true;
-		// their place: a step to one side of them (a little more room standing: they turn to each other now and then)
+		// their place: walking, a step to one side of them (one behind, a little to the side, where there is no ground
+		// beside them: a narrow way); stood, a place by them picked once as the leader stops (StandBy) and kept
 		const bool bWalking = L.Speed > 0.05f && L.Pose == EPose::Walk;
-		const float Side = (P.WalkSide ? -1.f : 1.f) * (bWalking ? 0.7f : 0.85f);
-		const V3 To = L.Pos + PursuitSide(L.Yaw) * Side;
+		V3 To;
+		if (bWalking)
+		{
+			P.bStood = false;
+			const float Side = (P.WalkSide ? -1.f : 1.f) * 0.7f;
+			To = L.Pos + PursuitSide(L.Yaw) * Side;
+			if (bHasGround && !OffWalkGrid(To) && !Ground.Walkable(To.X, To.Y))
+			{
+				To = L.Pos - PursuitFwd(L.Yaw) * 0.85f + PursuitSide(L.Yaw) * (Side * 0.3f);
+			}
+		}
+		else
+		{
+			if (!P.bStood)
+			{
+				StandBy(P, L);
+			}
+			To = V3(P.StoodAt.X, P.StoodAt.Y, L.Pos.Z);
+		}
 		const V3 D = (To - P.Pos).Flat();
 		const float Far = D.Len2D();
 		// (fallen behind: a quicker step till they are level again)
@@ -1577,15 +1648,15 @@ namespace LyudPeople
 		if (bWalking || Far > 0.25f)
 		{
 			P.Pose = EPose::Walk;
-			P.Yaw = Far > 1.f ? PursuitYawTo(P.Pos, To) : L.Yaw;
+			P.Yaw = Far > 1.f ? PursuitYawTo(P.Pos, To) : (bWalking ? L.Yaw : PursuitYawTo(P.Pos, To));
 		}
 		else
 		{
-			// stood beside them: looking where they look, now and then turned to them for a word
+			// stood by them: looking where they look, a little turned to them, now and then fully to them for a word
 			const bool bWord = ((int64_t)(Time / 25.0) + P.Id) % 3 == 0;
 			P.Speed = 0.f;
 			P.Pose = bWord ? EPose::Talk : (L.Pose == EPose::Look ? EPose::Look : EPose::Stand);
-			P.Yaw = bWord ? PursuitYawTo(P.Pos, L.Pos) : L.Yaw;
+			P.Yaw = bWord ? PursuitYawTo(P.Pos, L.Pos) : L.Yaw + P.StoodTurn;
 		}
 		if (P.State == EState::Going && L.State == EState::Doing && Far < 1.5f)
 		{
@@ -1675,7 +1746,9 @@ namespace LyudPeople
 	{
 		const FActivity& AA = Activities[(size_t)A.Activity];
 		const int K = A.WalkMate[0] < 0 ? 0 : (A.WalkMate[1] < 0 ? 1 : -1);
-		if (K < 0 || A.Slot < 0 || J.Age < AA.MinAge || J.Age > AA.MaxAge || (J.Age < 12 && Kin(J, A) != 2) || A.Until - Time < 600.0)
+		// (nor one sent somewhere by the game, a test, the console: kept as CanAsk keeps it)
+		if (K < 0 || A.Slot < 0 || J.Age < AA.MinAge || J.Age > AA.MaxAge || (J.Age < 12 && Kin(J, A) != 2) || A.Until - Time < 600.0
+			|| J.Why == "ordered")
 		{
 			return false;
 		}
@@ -1699,7 +1772,8 @@ namespace LyudPeople
 	{
 		const int N = A.Huddle == A.Id ? A.HuddleN : 0;
 		// (four at most; and a chat on for twenty minutes is nearly over: nobody new comes up to it)
-		if (N >= 3 || (N == 0 && A.Partner >= 0) || HuddleAct < 0 || A.Slot < 0 || (N > 0 && Time - A.HuddleFrom > 1200.0))
+		// (nobody sent somewhere by the game, a test, the console: kept as CanAsk keeps it)
+		if (N >= 3 || (N == 0 && A.Partner >= 0) || HuddleAct < 0 || A.Slot < 0 || (N > 0 && Time - A.HuddleFrom > 1200.0) || J.Why == "ordered")
 		{
 			return false;
 		}
@@ -1762,6 +1836,12 @@ namespace LyudPeople
 				// (or at their side, turned to them)
 				Ring[6] = A.Pos + R * 0.9f;
 				Ring[7] = A.Pos - R * 0.9f;
+			}
+			// (not a ruled ring: each place a hand's width this way or that, by who comes, docs/people_spacing.md 4)
+			for (int K = 0; K < 8; K++)
+			{
+				const uint32_t RH = PursuitMix((uint32_t)J.Id, (uint32_t)A.Id, 0x41a7u + (uint32_t)K);
+				Ring[K] = Ring[K] + F * ((PursuitUnit(RH) - 0.5f) * 0.2f) + R * ((PursuitUnit(PursuitMix(RH, 7u, 9u)) - 0.5f) * 0.2f);
 			}
 			// (the cost of a place: one of the ring on it, somebody standing there or on their way to stand there, a spot of
 			// the place's that somebody may come to)
