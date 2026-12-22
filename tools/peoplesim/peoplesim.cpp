@@ -1300,6 +1300,7 @@ struct AtonWatch
 	float Farthest = 0.f;
 	std::vector<V3> Trail;
 	std::set<int> OnWalk;       // walkers who have reached the trail (on their way up to it they are still in the streets)
+	std::map<std::string, std::set<int>> Who;   // who was at each (the picnic's minutes are a handful of people's)
 	explicit AtonWatch(const FWorld& W)
 	{
 		const int Square = W.FindPlace("S-SQUARE");
@@ -1341,6 +1342,7 @@ struct AtonWatch
 		if (P.State == EState::Doing)
 		{
 			Min[Act] += 1.0;
+			Who[Act].insert(P.Id);
 			Night += W.Hour >= 22.f || W.Hour < 5.f ? 1 : 0;
 			LateNets += Act == "mend_nets" && W.Hour > 13.f ? 1 : 0;
 			HideOff += Act == "watch_starlings" && std::fabs(W.Hour - W.Sunset) > 1.5f ? 1 : 0;
@@ -1363,6 +1365,8 @@ struct AtonWatch
 	{
 		std::printf("  the Aton coast, %s:", When);
 		for (const auto& M : Min) std::printf(" %s %.0f", M.first.c_str(), M.second);
+		std::printf("\n    by:");
+		for (const auto& M : Who) std::printf(" %s %d", M.first.c_str(), (int)M.second.size());
 		std::printf("\n");
 	}
 };
@@ -1370,6 +1374,11 @@ struct AtonWatch
 static int Town()
 {
 	FWorld W;
+	// PEOPLESIM_SEED: the town's dice from another seed (a thin check's spread across seeds)
+	if (std::getenv("PEOPLESIM_SEED") && *std::getenv("PEOPLESIM_SEED"))
+	{
+		W.Opt.Seed = (uint32_t)std::strtoul(std::getenv("PEOPLESIM_SEED"), nullptr, 10);
+	}
 	if (!W.Load(DataDir, AnimalsDir))
 	{
 		std::printf("load failed: %s\n", W.LastError.c_str());

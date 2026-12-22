@@ -6335,6 +6335,18 @@ namespace LyudPeople
 				Pen += 0.9f * (1.f - (float)(Ago / 1200.0));
 			}
 		}
+		// what is theirs above all (a like: the beekeeper and his hives, the painter and the island) wants hardly any change:
+		// the hives were left half the warm Saturday for a bench (peoplesim town, "the beekeeper at the hives")
+		if (Pen > 0.f && !bShort)
+		{
+			for (const auto& L : P.Likes)
+			{
+				if (L.first == A.Id && L.second > 0.f)
+				{
+					Pen /= 1.f + 2.f * L.second;
+				}
+			}
+		}
 		return Pen;
 	}
 
