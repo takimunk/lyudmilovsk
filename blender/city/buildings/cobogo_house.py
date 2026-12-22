@@ -27,6 +27,7 @@ import dress_kit as dk
 import furn_int3 as fu
 import interior_kit as kit
 import _homekit as hk
+import _homes2kit as h2
 import geom
 from citykit import box, prism, DOOR_W, DOOR_H
 from geom import Facade, extrude_profile
@@ -314,6 +315,7 @@ def build(B):
     _furnish_flat(B)
     _depth_pass(B)
     _third_pass(B)
+    _homes_pass(B)
     _dress(B)
     B.footprint = [(-19.1, 1.9), (XE + 0.3, 1.9), (XE + 0.3, 16.7), (-19.1, 16.7)]
     B.height = roof_top(15.1) + 0.0
@@ -466,13 +468,13 @@ def _furnish_lobby(B):
     B.thing("concierge_desk", "counter", (4.0, 11.8, 1.0), 270.0, role="concierge", service="reception")
     B.spot("concierge_chair", "seat", (4.85, 11.8, 0.0), 270)
     kit.wall_clock(B, 3.1, yb, 0.0, 0.0, zc=2.55, face="clock_1")
-    kit.plant(B, xe - 0.35, 12.75, 0.0, 0.0, kind="fern", pot="CT_PlasterRed", h=1.0, seed=4)
+    kit.plant(B, xe - 0.42, 12.6, 0.0, 0.0, kind="fern", pot="CT_PlasterRed", h=1.0, seed=4)
     kit.picture(B, 0.8, yb, 0.0, 0.0, name="painting_still_life", w=0.55, zc=1.7)
     kit.mirror(B, xe, 5.1, 0.0, 270.0, zc=1.5, w=0.55, h=0.9)
     # front wall: poster either side of the door, hat stand
     kit.poster(B, -0.4, yf, 0.0, 180.0, name="poster_birds_1", w=0.55, zc=1.7)
     kit.hat_stand(B, 4.4, 4.2, 0.0, 0.0)
-    kit.plant(B, -0.6, 4.4, 0.0, 0.0, kind="palm", pot="CT_PlasterBlue", h=1.6, seed=5)
+    kit.plant(B, 0.5, 4.55, 0.0, 0.0, kind="palm", pot="CT_PlasterBlue", h=1.6, seed=5)   # clear of the pram
 
 
 def _furnish_garden(B):
@@ -916,6 +918,39 @@ def _third_pass(B):
     # ------------------------------------------------------------ the lobby: the house's own post boxes, the shared pram
     T("lobby_mailboxes", "board", (bx(2) + 0.22, 7.0, 1.3), 90.0, topic="local")
     T("lobby_pram", "board", (bx(2) + 0.6, 4.8, 0.7), 90.0, topic="local")
+
+
+# ====================================================================== homes look pass (2026-12-22): Holm lives here
+def _homes_pass(B):
+    """What tells at a glance that a retired navigator lives in 0-01: drapes at the windows, a model barque on the
+    bookcase, a throw and slippers by the bed, the family on the bedroom wall, a pan on the hob and a towel on the oven,
+    geraniums on the kitchen sill; in the lobby the concierge's key board, her thermos and the mat at the yard door."""
+    # ---- Holm's living room
+    kit.curtains(B, -11.95, YL + 0.3, 0.0, 180.0, w=3.6, h=2.85, mat="CT_PlasterYellow", open_=0.62)
+    h2.ship_model(B, -10.11, 4.45, 2.0, 270.0)
+    h2.cushion_pair(B, -13.42, 5.6, 0.45, 90.0, gap=1.3, mats=("CT_PlasterRed", "CT_PlasterYellow"))
+    h2.cardigan(B, -10.55, 5.6, 0.8, 270.0, mat="CT_ShipNavy", w=0.42)
+    # ---- the bedroom nook
+    kit.curtains(B, -8.85, YL + 0.3, 0.0, 180.0, w=1.9, h=2.65, mat="CT_PlasterBlue", open_=0.5)
+    h2.throw(B, -8.3, 5.5, 0.53, 180.0, w=1.04, d=0.45, mat="CT_ShipNavy", stripe="CT_PlasterRed")
+    h2.slippers(B, -9.0, 5.25, 0.0, 280.0, mat="CT_Leather")
+    h2.photo_wall(B, -9.85, 5.25, 0.0, 90.0, zc=1.65, n=5, w=0.8, seed=17)
+    # ---- the hall: a mat inside the door, slippers waiting by the shoe rack, the key board
+    h2.doormat(B, -12.75, 12.62, 0.0, 0.0, w=0.8, d=0.5)
+    h2.slippers(B, -13.12, 11.15, 0.0, 85.0, mat="CT_PlasterGreen")
+    h2.key_board(B, -13.6, 13.04, 0.0, 0.0, zc=1.45, n=2, seed=6)
+    # ---- the kitchen in use
+    h2.kitchen_life(B, -9.6, 12.74, 0.0, 0.0, "cupboard,stove,sink,fridge", board=False, towel_mat="CT_PlasterBlue", seed=5)
+    kit.curtains(B, -10.6, YB - 0.3, 0.0, 0.0, w=1.7, h=2.15, mat="CT_PlasterRed", open_=0.7)
+    for k, (gx, kind) in enumerate(((-11.15, "geranium"), (-10.55, "cactus"), (-10.05, "geranium"))):
+        h2.pot_plant(B, gx, YB - 0.16, 1.0, 0.0, pot=("CT_PlasterRed", "CT_TileWhite", "CT_PlasterYellow")[k], kind=kind, seed=k)
+    h2.fruit_bowl(B, -9.15, 10.4, 0.75, 0.0, seed=2)
+    # ---- the lobby: the concierge's corner, a mat at the yard door
+    h2.doormat(B, XLOB, YB - 0.62, 0.0, 0.0, w=1.0, d=0.6)
+    h2.key_board(B, bx(3) - 0.1, 11.8, 0.0, 270.0, zc=1.75, n=3, seed=9)
+    h2.thermos(B, 3.75, 12.15, 0.75, 0.0, mat="CT_PlasterGreen")
+    h2.stacked_paper(B, 4.15, 11.3, 0.75, 270.0, n=4, seed=5)
+    h2.pot_plant(B, 3.8, 11.35, 0.75, 0.0, pot="CT_PlasterYellow", kind="flower", seed=3)
 
 
 # ====================================================================== lived-in dressing (docs/city_dress.md)
