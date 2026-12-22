@@ -80,8 +80,8 @@ namespace LyudCirclesImpl
 		{ "painters", 4, 35.f, 0.8f, nullptr, 0.f },                       // wet the sheet
 		{ "painters", 5, 25.f, 0.6f, nullptr, 0.f },                       // tilt the board
 		{ "painters", 101, 5.f, 0.6f, TEXT("sail_bump_wood"), 0.3f },      // hang a picture
-		{ "painters", 103, 35.f, 0.85f, TEXT("rest_menu"), 0.35f },        // write the first comment
-		{ "naturalists", 3, 35.f, 0.85f, TEXT("rest_menu"), 0.35f },       // write it in the notebook
+		{ "painters", 103, 35.f, 0.85f, TEXT("pencil_scratch"), 0.35f },   // write the first comment (imported with City on the Mac)
+		{ "naturalists", 3, 35.f, 0.85f, TEXT("pencil_scratch"), 0.35f },  // write it in the notebook
 		{ "naturalists", 4, 60.f, 0.3f, nullptr, 0.f },                    // crouch by the tracks
 		{ "naturalists", 5, 35.f, 0.6f, TEXT("food_wrap"), 0.45f },        // pour in the seed
 		{ "naturalists", 101, 60.f, 0.7f, TEXT("rest_clink"), 0.25f },     // turn over a stone (the beach's stone on stone)
