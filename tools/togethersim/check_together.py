@@ -116,8 +116,29 @@ for cid, c in sorted(cups.items()):
         if c["game"] in r["plays"] and name.startswith("npc.") and name[4:-5] in folk:
             roles.setdefault(name[4:-5], []).append((c["weekday"], span[0], span[1], "the cup %s (%s)" % (cid, rid)))
 post = rounds["post"]
-for wd in post["days"]:
-    roles.setdefault(post["postman"], []).append((wd, post["from"], post["until"], "the post round's postman"))
+POST_ROLE = "the post round's postman"
+POST_DAYS = [(w - 1) % 7 for w in post["days"]]      # rounds.json: Monday 1 .. Sunday 7 (ULyudRounds); here Monday 0
+for wd in POST_DAYS:
+    roles.setdefault(post["postman"], []).append((wd, post["from"], post["until"], POST_ROLE))
+# the round's postman is in the people's life as his duty post_wait at R-POSTMAN-STEP (tools/rounds/rounds.py writes it;
+# ULyudRounds counts on him standing there): that duty is the round itself, so it must be there with exactly the round's
+# hours and days, and it is not a second place against the round (every other duty and role of his still is)
+POST_DUTY = ("post_wait", "R-POSTMAN-STEP")
+
+
+def is_post_duty(d):
+    return (d.get("activity"), d.get("place")) == POST_DUTY
+
+
+pm = folk.get(post["postman"], {})
+own = [d for d in pm.get("duties", []) if is_post_duty(d)]
+others = sorted(p["key"] for p in folk.values() if p["key"] != post["postman"] and any(is_post_duty(d) for d in p["duties"]))
+check(len(own) == 1 and list(own[0]["hours"]) == [post["from"], post["until"]] and sorted(own[0]["days"]) == sorted(POST_DAYS)
+      and own[0].get("role") == "postman" and not others,
+      "the post round's postman waits on his step through the round (%s %s-%s, duty %s at %s)"
+      % (",".join(WD[d] for d in POST_DAYS), hm(post["from"]), hm(post["until"]), *POST_DUTY),
+      *(["%s has %d such duties: %s" % (post["postman"], len(own), [(d["hours"], d["days"], d.get("role")) for d in own])]
+        + ["%s also has the postman's duty" % k for k in others]))
 nb = garden["neighbour"]
 for d in nb["days"]:
     roles.setdefault(nb["person"], []).append((WD.index(d), nb["hours"][0], nb["hours"][1], "the allotment's neighbour"))
@@ -130,6 +151,8 @@ for key, rs in sorted(roles.items()):
     duties = bookings(key)
     for i, (wd, a, b, what) in enumerate(rs):
         for (wd2, a2, b2, what2) in duties + rs[i + 1:]:
+            if what == POST_ROLE and key == post["postman"] and what2 == "%s %s" % POST_DUTY and (a2, b2) == (a, b):
+                continue    # his round's own duty, checked above to be exactly the round
             if wd2 == wd and overlap((a, b), (a2, b2)) > 0.01:
                 clash.append("%s %s: %s %s-%s and %s %s-%s" % (WD[wd], key, what, hm(a), hm(b), what2, hm(a2), hm(b2)))
         if asleep(key, wd, a, b):
