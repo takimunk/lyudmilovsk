@@ -227,7 +227,9 @@ void ULyudCounterTradeSubsystem::Tick(float)
 	// (the boy himself: a bird the player has become buys and sells nothing; a town mode up, a page, a game, a text being
 	// typed, has the keys: its T or Y must not open the shop or sell the catch)
 	const ULyudCityThings* City = ULyudCityThings::Get(World);
-	if (!PC || !UI || UI->IsOpen() || Pawn->IsHidden() || !Pawn->IsA<AHeroCharacter>() || (City && City->HasModeUp()))
+	// (nor from the saddle or with a bike led by the bars: the shop's screen would take the walk and the look from the ride)
+	const AHeroCharacter* Shopper = Cast<AHeroCharacter>(Pawn);
+	if (!PC || !UI || UI->IsOpen() || Pawn->IsHidden() || !Shopper || Shopper->IsOnBike() || Shopper->IsLeadingBike() || (City && City->HasModeUp()))
 	{
 		SetPrompted(-1);
 		return;
@@ -258,6 +260,8 @@ void ULyudCounterTradeSubsystem::Tick(float)
 		return;
 	}
 	SetPrompted(Best);
+	// (T and Y are not gated by PromptAllows: E is the key the other lines act on, and a city counter's E line in front of
+	// the same seller may hold the slot for as long as he looks at it: gated, the trade there could not be opened)
 	if (Best >= 0 && Deal != EFishDeal::None && PC->WasInputKeyJustPressed(EKeys::Y))
 	{
 		ULyudFishingState* State = ULyudFishingState::Get(this);
