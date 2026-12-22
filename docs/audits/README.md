@@ -2,6 +2,33 @@
 
 One-off audit, review and test-merge reports, newest first. Each is a record of one pass; it is not kept up to date.
 
+- [hero_grips_1222.md](hero_grips_1222.md): hero grips, 2026-12-22 (branch `interact-1222-grip`): every held item's grip fitted to its real shape.
+- [hero_camera_feel_1222.md](hero_camera_feel_1222.md): the hero's camera feel, 2026-12-22 (branch `interact-1222-cam`): calm first-person camera and the Camera motion setting.
+- [hero_hands_motion_1222.md](hero_hands_motion_1222.md): the hero's hands and small bodily responses (branch `interact-1222-body`): hands at rest and in motion, breath, shiver, rails, fire.
+- [fp_drink_read_1222.md](fp_drink_read_1222.md): first person, drinking and reading (2026-12-22, branch `interact-1222-fpfix`).
+- [scenes_fishing_bike_1222.md](scenes_fishing_bike_1222.md): scenes played through, 2026-12-22: fishing and riding the bike.
+- [scenes_cooking_table_1222.md](scenes_cooking_table_1222.md): scenes played through, round 6: cooking at a stove, eating at a table (2026-12-22).
+- [scenes_camera_music_fire_1222.md](scenes_camera_music_fire_1222.md): scenes played through: the film camera, the instruments, the fires (round 6, 2026-12-22).
+- [residents_talk_1222.md](residents_talk_1222.md): residents' talk, 2026-12-22: barks and town small talk.
+- [activity_arcs_A_1222.md](activity_arcs_A_1222.md): activity arcs A, 2026-12-22: fishing, cooking, the weekend fair, the table games.
+- [activity_arcs_B_1222.md](activity_arcs_B_1222.md): activity arcs B, 2026-12-22: kites, sailing, skating, the darkroom.
+- [moving_parts_1222.md](moving_parts_1222.md): moving parts audit: wardrobe leaves, cupboard doors, sashes, drawers (2026-12-22).
+- [quests_pass_1222_city.md](quests_pass_1222_city.md): quest pass 2026-12-22, the generated quests (city, ship, wall flats, sailing, kites).
+- [look_1222_round4_mac.md](look_1222_round4_mac.md): look round 4 + walk fixes 2026-12-22: one Mac session for branch `look/combined4-1222`.
+- [look_1222_mac.md](look_1222_mac.md): look pass 2026-12-22: one Mac session for branch `look/combined-1222`.
+- [text_pass_1222.md](text_pass_1222.md): text pass, 2026-12-22: what a player reads in the first hours.
+- [compile_review_1222.md](compile_review_1222.md): compile review 2026-12-22: rounds 1-3 of the UI and sound polish, read for the Mac's clang.
+- [interactives_core2_1222.md](interactives_core2_1222.md): interactives audit, round 2: getting up, drinking from the pocket, swing doors, lifts, talking (2026-12-22).
+- [interactives_shops2_1222.md](interactives_shops2_1222.md): everyday interactives, round 2: the kitchen, drinking and eating, the fair, the ship, the lab, Europa (2026-12-22).
+- [interactives_rides2_1222.md](interactives_rides2_1222.md): interactives audit, round 2: rides, reading, pastimes (2026-12-22).
+- [interactives_play_1222.md](interactives_play_1222.md): interactives: play, friends, animals and birds, rounds, the south, the cockpit (2026-12-22).
+- [interactives_shops_1222.md](interactives_shops_1222.md): everyday interactives: shops, food, smoking, counters (audit and fixes, 2026-12-22).
+- [interactives_rides_1222.md](interactives_rides_1222.md): interactives audit: rides, reading, pastimes (2026-12-22).
+- [ui_polish_1222.md](ui_polish_1222.md): UI polish audit, 2026-12-22.
+- [aton_trailer_brightness.md](aton_trailer_brightness.md): why the club «Атон» is bright in the trailer and dark in the game (2026-12-22).
+- [people-spacing/](people-spacing/): residents' spacing reports (2026-12-22, branch `people-spacing`).
+- [people-1222/](people-1222/): residents' bodies and limbs report (2026-12-22).
+- [anim-1212/](anim-1212/): people's body animation pass, 2026-12-12 (branch `anim-life-1212`).
 - [sound_polish_1222.md](sound_polish_1222.md): sound polish pass (2026-12-22, branch `sound-polish-1222`): ranked findings (unattenuated doors, no concurrency, music fades, ducking, pause, room tones, levels measured with `tools/audio_levels.py`), what was fixed, what to hear on the Mac.
 - [interactives_core_1222.md](interactives_core_1222.md): interactives pass, 2026-12-22 (branch `interact-1222-core`): doors, the town's things and seats, benches, the hero's chair, the hand, ladders, the strip curtain; what failed, the fixes, what to check in the engine.
 - [silent_sounds_1222.md](silent_sounds_1222.md): every sound id that reaches the soundscape with no imported asset (2026-12-22, branch `interact-1222-sounds`): the stand-ins added, the loops taken off one-shot acts, what stays silent and what each needs.
