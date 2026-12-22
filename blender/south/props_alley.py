@@ -92,16 +92,22 @@ def lamp_r(z):
     return lerp(LAMP_R0, LAMP_R1, (z - LAMP_Z0) / (LAMP_Z1 - LAMP_Z0))
 
 
-def globe(b, c, r, seg=10):
-    prof = [(0.0, -r), (r * 0.707, -r * 0.707), (r, 0.0), (r * 0.707, r * 0.707), (0.0, r)]
+def globe(b, c, r, seg=16, rings=8):
+    """An opal glass globe, round to the eye: rings of 22.5 degrees (under the kit's 44-degree crease angle, so it shades
+    smooth instead of showing the facets of a coarse lathe), a short neck at the bottom where it sits in its holder."""
+    prof = [(r * math.sin(math.pi * k / rings), -r * math.cos(math.pi * k / rings)) for k in range(rings + 1)]
+    prof[0] = (r * 0.28, -r * 0.96)                    # the neck's rim instead of a pole
+    prof.insert(0, (r * 0.28, -r * 1.04))
     lathe(b, prof, c, seg=seg, tile="enamel_white")
+    lathe(b, [(0.0, -r * 1.04), (r * 0.28, -r * 1.04)], c, seg=seg, tile="enamel_white")
 
 
 def park_lamp(variant):
     b = PB("park_lamp_v%d" % variant)
     rnd = random.Random(7 + variant)
     # cast foot (buried 0.3 m) and the post, tapered, painted park green
-    lathe(b, [(0.17, LAMP_Z0), (0.17, 0.02), (0.14, 0.12), (0.10, 0.24), (0.074, 0.40)], V(0, 0, 0), seg=8, tile="metal")
+    lathe(b, [(0.17, LAMP_Z0), (0.17, 0.02), (0.165, 0.06), (0.14, 0.12), (0.115, 0.18), (0.10, 0.24), (0.085, 0.32), (0.074, 0.40)],
+          V(0, 0, 0), seg=12, tile="metal")
     pole(b, V(0, 0, LAMP_Z0), V(0, 0, LAMP_Z1), LAMP_R0, LAMP_R1, seg=8, tile="bag_green", cap0=False, cap1=False)
     # peeled paint: rust and bare-steel patches on the flat faces of the post (the post is an octagon: face centres at (i+0.5)*45 deg)
     for k in range(7):
@@ -114,7 +120,8 @@ def park_lamp(variant):
         flat_patch(b, d * (lamp_r(z) * math.cos(math.pi / 8) + 0.003) + V(0, 0, z), t, V(0, 0, 1),
                    rnd.uniform(0.025, 0.04), rnd.uniform(0.07, 0.2), tile, d)
     # a cast collar under the bracket
-    lathe(b, [(0.046, 3.38), (0.074, 3.43), (0.074, 3.5), (0.05, 3.56)], V(0, 0, 0), seg=8, tile="metal")
+    lathe(b, [(0.046, 3.38), (0.062, 3.4), (0.074, 3.43), (0.076, 3.465), (0.074, 3.5), (0.062, 3.535), (0.05, 3.56)], V(0, 0, 0),
+          seg=12, tile="metal")
     if variant == 0:
         # one globe under a conical shade at the end of a curved arm falling to the front (-Y)
         pts = [V(0, 0, 3.52), V(0, 0, 3.95)]
@@ -124,8 +131,9 @@ def park_lamp(variant):
         pts.append(V(0, -0.40, 4.15))
         tube(b, pts, 0.02, seg=5, tile="metal", caps=False, rscale=lambda i, n: 1.15 - 0.3 * i / (n - 1))
         cx, cy = 0.0, -0.42
-        lathe(b, [(0.0, 4.2), (0.26, 4.03)], V(cx, cy, 0), seg=10, tile="metal")                 # the conical shade
-        lathe(b, [(0.0, 4.03), (0.26, 4.03)], V(cx, cy, 0), seg=10, tile="enamel_white")         # its white underside
+        lathe(b, [(0.0, 4.24), (0.03, 4.23), (0.12, 4.15), (0.22, 4.07), (0.27, 4.035), (0.275, 4.02)], V(cx, cy, 0), seg=16,
+              tile="metal")                                                                          # the conical shade
+        lathe(b, [(0.0, 4.03), (0.275, 4.02)], V(cx, cy, 0), seg=16, tile="enamel_white")       # its white underside
         globe(b, V(cx, cy, 3.855), 0.17)
         lamps = [[cx, cy, 3.855]]
         notes_arm = "one globe (diameter 0.34) under a conical shade (top z 4.20, diameter 0.52) on a curved arm that falls to the front (-Y)"
@@ -137,7 +145,8 @@ def park_lamp(variant):
         lamps = []
         for sx in (-1, 1):
             x = sx * 0.5
-            lathe(b, [(0.03, 3.84), (0.09, 3.92), (0.12, 4.0), (0.12, 4.04)], V(x, 0, 0), seg=8, tile="metal")
+            lathe(b, [(0.03, 3.84), (0.07, 3.88), (0.1, 3.93), (0.118, 3.98), (0.12, 4.0), (0.125, 4.03), (0.115, 4.04)],
+                  V(x, 0, 0), seg=12, tile="metal")
             globe(b, V(x, 0, 4.03), 0.17)
             lamps.append([x, 0.0, 4.03])
         notes_arm = "two globes (diameter 0.34 each) in cast cups on a T-bar 1.12 m wide along X (bar z 3.67..3.97)"
@@ -222,9 +231,10 @@ def park_bench(variant):
 def flower_bed(variant):
     b = PB("flower_bed")
     rnd = random.Random(21)
-    seg = 12
+    seg = 16
     # the bowl: a short foot (r 0.30, buried 0.2 m), a flaring bowl to the rim (r 0.8, top z 0.58) and the rim's flat top
-    lathe(b, [(0.30, -0.2), (0.30, 0.12), (0.50, 0.20), (0.72, 0.34), (0.80, 0.50), (0.80, 0.58), (0.68, 0.58)], V(0, 0, 0), seg=seg, tile="ash")
+    lathe(b, [(0.30, -0.2), (0.30, 0.10), (0.34, 0.15), (0.42, 0.18), (0.50, 0.20), (0.62, 0.26), (0.72, 0.34), (0.77, 0.41),
+              (0.80, 0.50), (0.81, 0.545), (0.80, 0.575), (0.775, 0.585), (0.68, 0.58)], V(0, 0, 0), seg=seg, tile="ash")
     # the earth, a low mound inside the rim
     lathe(b, [(0.0, 0.67), (0.36, 0.64), (0.68, 0.58)], V(0, 0, 0), seg=seg, tile="ground_dark")
     # tufts: a stem of leaf-blades and a flower head on top, in rings from the centre out (taller in the middle)
@@ -255,11 +265,15 @@ def flower_bed(variant):
 
 def litter_urn(variant):
     b = PB("litter_urn")
-    seg = 10
-    prof = [(0.21, -0.15), (0.21, 0.04), (0.16, 0.08), (0.15, 0.20), (0.24, 0.38), (0.27, 0.52), (0.26, 0.64), (0.29, 0.70)]
+    seg = 16
+    # a cast urn in the Soviet park manner: a square-edged foot, a waisted stem, a full belly, a neck and a rolled lip
+    # (profile steps under the kit's 44-degree crease angle where the surface should read round)
+    prof = [(0.21, -0.15), (0.21, 0.035), (0.19, 0.06), (0.165, 0.085), (0.15, 0.13), (0.152, 0.19), (0.175, 0.25), (0.21, 0.32),
+            (0.243, 0.39), (0.263, 0.46), (0.268, 0.52), (0.258, 0.58), (0.25, 0.625), (0.262, 0.655), (0.282, 0.675),
+            (0.292, 0.695), (0.288, 0.712)]
     lathe(b, prof, V(0, 0, 0), seg=seg, tile="ash")
-    lathe(b, [(0.29, 0.70), (0.2, 0.70)], V(0, 0, 0), seg=seg, tile="ash")                   # the rim's flat top
-    lathe_in(b, [(0.2, 0.70), (0.19, 0.60)], V(0, 0, 0), seg, "ash")                          # the inside wall
+    lathe(b, [(0.288, 0.712), (0.26, 0.722), (0.225, 0.718), (0.205, 0.705)], V(0, 0, 0), seg=seg, tile="ash")   # the lip's round top
+    lathe_in(b, [(0.205, 0.705), (0.192, 0.50)], V(0, 0, 0), seg, "ash")                     # the inside wall
     lathe(b, [(0.0, 0.5), (0.19, 0.5)], V(0, 0, 0), seg=seg, tile="black_paint")             # the dark of the inside
     notes = ("concrete urn-shaped litter bin 0.7 m high (foot r 0.21 buried 0.15 m, belly r 0.27 at z 0.52, rim r 0.29 at z 0.70, mouth r 0.20 "
              "with a dark bottom), origin on the ground under the middle; round, no front; Collision: box")
