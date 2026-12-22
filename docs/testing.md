@@ -62,6 +62,10 @@ Setup: `clang++`, `python3` (PIL for `underwater.bed`), and the two LFS worlds t
    (the cook sat on the air at the range), the station halls' seats have a seat's height and the stands none, an
    interior act taken for a radio only by a `*_radio` wildcard is a machine (the radio club's note), the life jacket's
    own Vest slot and every slot's name key.
+6. **`tools/city/check_bench_seats.py`**: the town buildings' benches and seats, built in memory (seconds per type): a
+   seat surface under every sitting point, a bench's board in the same mesh as its legs (the school's courtyard benches
+   had their board in the Detail mesh: two concrete legs and the pupils on air between them in the game), and no
+   sitting point in a door's way. Points already known go in `tools/city/bench_seats_known.json` with why.
 
 ## Tonight's features together (tools/togethersim)
 

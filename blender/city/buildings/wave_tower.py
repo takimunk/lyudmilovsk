@@ -765,7 +765,7 @@ def _lobby(B, rnd, a, b, name):
     # bench and a plant by the west wall, notice board and clock on the east wall
     bn = kit.bench(B, xl + 0.35, yy + 3.6, 0.0, 90, w=1.5, kind="park")
     B.thing("%s_bench" % name, "seat", (bn["pos"][0], bn["pos"][1], 0.45), 90, height=0.45)
-    B.spot("%s_bench" % name, "bench", (xl + 0.9, yy + 3.6, 0.0), 90)
+    B.spot("%s_bench" % name, "bench", (bn["pos"][0], bn["pos"][1], 0.0), 90)      # on the seat (xl + 0.9 was 0.55 m off it)
     kit.notice_board(B, xr + 0.005, yy + 3.4, 0.0, 270, w=1.0, zc=1.7, seed=int(n))
     B.thing("%s_notices" % name, "board", (xr - 0.1, yy + 3.4, 1.7), 270, topic="rules")
     kit.wall_clock(B, xr + 0.005, yy + 2.2, 0.0, 270, zc=2.6, r=0.2)
@@ -1677,12 +1677,14 @@ def build(B):
     # ---------------------------------------------------------------- arcade columns, benches, signs
     for i in range(0, N + 1, 2):
         B.column_round(XS[i], yf(XS[i]) - 0.65, 0.0, 3.2, 0.22, mat="CT_ConcreteWhite", segs=12)
-    for bx in (-33.0, 17.5):
+    # clear of the shop doors beside them (shop_a at x -33.75, shop_e at 16.25: at -33 and 17.5 the boards stood across
+    # the doorways; tools/city/check_bench_seats.py)
+    for bx in (-30.5, 19.0):
         by = yf(bx) + 1.2
         box(B.detail, "CT_Wood", bx - 0.9, bx + 0.9, by, by + 0.45, 0.4, 0.5)
         box(B.detail, "CT_Steel", bx - 0.8, bx - 0.7, by + 0.05, by + 0.4, 0.0, 0.4)
         box(B.detail, "CT_Steel", bx + 0.7, bx + 0.8, by + 0.05, by + 0.4, 0.0, 0.4)
-        B.spot("arcade_bench_%d" % int(bx), "bench", (bx, by + 0.7, 0.0), 0.0)
+        B.spot("arcade_bench_%d" % int(bx), "bench", (bx, by + 0.22, 0.0), 0.0)        # on the board (0.7: behind it)
 
     # ---------------------------------------------------------------- ground units
     for a, b, name in UNITS:
