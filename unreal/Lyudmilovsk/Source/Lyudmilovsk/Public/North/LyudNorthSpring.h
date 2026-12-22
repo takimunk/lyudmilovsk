@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "LyudLookEase.h"
 #include "North/LyudNorth.h"
 #include "LyudNorthSpring.generated.h"
 
@@ -123,6 +124,8 @@ private:
 	float SteamDebt = 0.f;
 	uint32 SteamRng = 4243u;
 	int32 HeroSeat = -1;
+	/** The view turning across the water as he wades in (SitHero starts it, UpdateHero runs it). */
+	FLyudLookEase SeatLook;
 	/** 0 none, 1 sit, 2 get out. */
 	int32 Prompted = 0;
 	/** The language the prompt's words were put up in (a language switch rewrites them). */

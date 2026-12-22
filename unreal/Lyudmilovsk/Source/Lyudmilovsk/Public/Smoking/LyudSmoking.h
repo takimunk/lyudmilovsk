@@ -23,12 +23,18 @@ class LYUDMILOVSK_API ULyudSmokingState : public UGameInstanceSubsystem
 public:
 	static ULyudSmokingState* Get(const UObject* WorldContext);
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
-	void Reset() { bTerraceTaken = false; bUnlitOut = false; }
+	void Reset() { bTerraceTaken = false; bUnlitOut = false; bCigInHand = false; bCigLit = false; CigLeft = 1.f; }
 
 	UPROPERTY(SaveGame) bool bTerraceTaken = false;
 	/** An unlit cigarette was out of the pack (the lips, the fingers) when the game was saved: the pack is already one short,
 	 *  and a load has no hand to hold it, so it goes back into the pack after the load (ULyudSmoking). */
 	UPROPERTY(SaveGame) bool bUnlitOut = false;
+	/** A cigarette was between his fingers (or at his lips being lit) when the game was saved: after the load it is put back
+	 *  between them as it was, lit or not, with what was left of it (ULyudSmoking::RestoreCigarette). An older save without
+	 *  these settles it as bUnlitOut says. */
+	UPROPERTY(SaveGame) bool bCigInHand = false;
+	UPROPERTY(SaveGame) bool bCigLit = false;
+	UPROPERTY(SaveGame) float CigLeft = 1.f;
 	/** How many the terrace's pack still has. */
 	static constexpr int32 TerraceLeft = 7;
 };
@@ -98,6 +104,9 @@ private:
 	};
 
 	void Go(EStep Next);
+	/** After a load: the cigarette he held when he saved, between the fingers again (lit: smouldering); false if the hand
+	 *  could not take it (the caller settles it the old way). */
+	bool RestoreCigarette(bool bWasLit, float WasLeft);
 	FLyudHandThing CigaretteThing(bool bFromMouth);
 	void HoldCigarette(bool bFromMouth);
 	void HoldPack();

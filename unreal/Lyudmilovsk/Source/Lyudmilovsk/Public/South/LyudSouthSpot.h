@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "LyudLookEase.h"
 #include "North/LyudNorth.h"
 #include "LyudSouthSpot.generated.h"
 
@@ -52,6 +53,8 @@ private:
 
 	TWeakObjectPtr<AHeroCharacter> User;
 	bool bUsing = false;
+	/** The view turning to the spot's look as he sits or steps up to the viewer (Use starts it, Tick runs it). */
+	FLyudLookEase UseLook;
 	int32 Prompted = 0;
 	FString PromptedLanguage;
 };
