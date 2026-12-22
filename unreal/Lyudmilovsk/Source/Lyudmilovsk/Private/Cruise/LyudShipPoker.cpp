@@ -3,6 +3,7 @@
 
 #include "Cruise/LyudShipPoker.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "City/LyudCityThings.h"
 #include "Cruise/LyudCruise.h"
 #include "Cruise/PokerModel.h"
@@ -11,6 +12,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
@@ -696,6 +698,8 @@ void ULyudShipPoker::Sit(bool bInRoubles)
 			return;
 		}
 		Record->Night.Net += Stakes.BuyIn;
+		// the buy-in counted out onto the cloth
+		TableSound(TEXT("rest_coins"), 0.6f);
 	}
 	bRoubles = bInRoubles;
 	Table->bSharp = SharpWanted();
@@ -742,10 +746,25 @@ void ULyudShipPoker::NextHand()
 	Refresh();
 }
 
+void ULyudShipPoker::TableSound(FName Pool, float Volume) const
+{
+	// at the table: the hero sits at it (the page is up over the saloon's table, he has not walked off)
+	const UWorld* World = GetWorld();
+	const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (ULyudSoundscapeSubsystem* Scape = Pawn ? ULyudSoundscapeSubsystem::Get(this) : nullptr)
+	{
+		Scape->PlayEffect(Pool, Pawn->GetActorLocation() + Pawn->GetActorForwardVector() * 60.f, Volume);
+	}
+}
+
 float ULyudShipPoker::TakeEvents()
 {
 	float Pause = LyudPokerImpl::PaceMove;
 	int32 Wins = 0;
+	// heard once a batch, however many seats moved: the cards dealt or drawn (paper), the stakes put in or a pot raked
+	// (coins in roubles; matches are a light cardboard rattle, the pack's flip-top click)
+	bool bCards = false, bStake = false, bPot = false;
 	for (; LogSeen < (int32)Table->Log.size(); ++LogSeen)
 	{
 		const LyudPoker::FEvent& E = Table->Log[(size_t)LogSeen];
@@ -756,21 +775,26 @@ float ULyudShipPoker::TakeEvents()
 		switch (E.Type)
 		{
 		case LyudPoker::EEv::Deal:
+			bCards = true;
 			AddLog(bHero ? LyudPokerImpl::Tx(TEXT("poker.log.you_deal")) : LyudPokerImpl::Tx(TEXT("poker.log.deal"), Name));
 			break;
 		case LyudPoker::EEv::Ante:
+			bStake = true;
 			AddLog(LyudPokerImpl::Tx(TEXT("poker.log.ante"), Chips));
 			break;
 		case LyudPoker::EEv::Check:
 			AddLog(LyudPokerImpl::Tx(bHero ? TEXT("poker.act.you.check") : TEXT("poker.act.check"), Name));
 			break;
 		case LyudPoker::EEv::Bet:
+			bStake = true;
 			AddLog(LyudPokerImpl::Tx(bHero ? TEXT("poker.act.you.bet") : TEXT("poker.act.bet"), Name, Chips));
 			break;
 		case LyudPoker::EEv::Call:
+			bStake = true;
 			AddLog(LyudPokerImpl::Tx(bHero ? TEXT("poker.act.you.call") : TEXT("poker.act.call"), Name, Chips));
 			break;
 		case LyudPoker::EEv::Raise:
+			bStake = true;
 			AddLog(LyudPokerImpl::Tx(bHero ? TEXT("poker.act.you.raise") : TEXT("poker.act.raise"), Name, Chips));
 			break;
 		case LyudPoker::EEv::Fold:
@@ -779,6 +803,7 @@ float ULyudShipPoker::TakeEvents()
 		case LyudPoker::EEv::Draw:
 			if (E.A > 0)
 			{
+				bCards = true;
 				AddLog(LyudPokerImpl::Tx(bHero ? TEXT("poker.act.you.draw") : TEXT("poker.act.draw"), Name, FString::FromInt(E.A)));
 			}
 			else
@@ -801,6 +826,7 @@ float ULyudShipPoker::TakeEvents()
 			break;
 		}
 		case LyudPoker::EEv::Win:
+			bPot = true;
 			AddLog(bHero ? LyudPokerImpl::Tx(TEXT("poker.log.you_win"), Chips) : LyudPokerImpl::Tx(TEXT("poker.log.win"), Name, Chips));
 			if (++Wins == 2)
 			{
@@ -832,6 +858,19 @@ float ULyudShipPoker::TakeEvents()
 		case LyudPoker::EEv::Missed:
 			break;   // said by Watch
 		}
+	}
+	const FName Chips = bRoubles ? FName(TEXT("rest_coins")) : FName(TEXT("pack_open"));
+	if (bCards)
+	{
+		TableSound(TEXT("rest_menu"), 0.45f);
+	}
+	if (bPot)
+	{
+		TableSound(Chips, 0.7f);
+	}
+	else if (bStake)
+	{
+		TableSound(Chips, 0.45f);
 	}
 	return Pause;
 }
@@ -969,6 +1008,10 @@ void ULyudShipPoker::Settle(bool bQuiet)
 			if (Stack > 0)
 			{
 				Inv->Earn(Stack);
+				if (!bQuiet)
+				{
+					TableSound(TEXT("rest_coins"), 0.6f);
+				}
 			}
 		}
 		Record->Night.Net -= Stack;

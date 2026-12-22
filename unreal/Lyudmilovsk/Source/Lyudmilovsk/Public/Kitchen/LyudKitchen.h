@@ -2,12 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "LyudLookEase.h"
 #include "Templates/PimplPtr.h"
 #include "World/LyudFrontEnd.h"
 #include "LyudKitchen.generated.h"
 
 class APlayerController;
 class AHeroCharacter;
+class AStaticMeshActor;
 class SLyudCityPage;
 namespace LyudKitchen { struct FPot; }
 
@@ -22,8 +24,8 @@ namespace LyudKitchen { struct FPot; }
  *
  * The rules are LyudKitchen (Private/Kitchen/KitchenModel, plain C++, tools/kitchensim). Stamps "cook/<piece>", quest events
  * "cook dish" and "cook <recipe>", diary notes. A thing with what=hot_plate opens the same page with E (act "hot_plate",
- * "open": "cook"), as a one-ring plate (no jam). Nothing is placed in the level and nothing is drawn: the stoves are the
- * town's own things. The pot is not saved: a game loaded mid-cooking gives back what went into it (PotBack*).
+ * "open": "cook"), as a one-ring plate (no jam). Nothing is placed in the level: the stoves are the town's own things;
+ * while a dish cooks its vessel (the restaurant's pan or pot, the diner's bowl) stands on the stove's top. The pot is not saved: a game loaded mid-cooking gives back what went into it (PotBack*).
  *
  * Console: lyud.Kitchen.Info, lyud.Kitchen.Open, lyud.Kitchen.Cook <recipe>, lyud.Kitchen.Finish, lyud.Kitchen.Kit.
  */
@@ -110,6 +112,15 @@ private:
 	bool Start(int32 Recipe, uint8 Heat, int32 Spot, const FVector& At);
 	void TickPot(float DeltaTime, const AHeroCharacter* Hero);
 	void TakeOffNow();
+	/** The pan, the pot or the bowl of the dish put on the stove's top (a restaurant's or the diner's mesh, traced onto the
+	 *  surface under the stove's point); nothing when no top is found or the mesh is not imported. Gone when it comes off. */
+	void ShowVessel(const FVector& At);
+	void HideVessel();
+	/** The vessel settling onto the ring, and a tended step: the view eased to it, the hand at it stirring (or turning),
+	 *  the vessel jostled. Runs only while one of them does. */
+	void TickVessel(float DeltaTime, AHeroCharacter* Hero, APlayerController* PC);
+	/** Y tended a step: the hand goes to the vessel for a moment. */
+	void StartStir(AHeroCharacter* Hero, APlayerController* PC);
 	void SetPrompt(const FText& Text);
 	void Toast(const FText& Text) const;
 	int32 Today() const;
@@ -140,10 +151,20 @@ private:
 	FVector PotAt = FVector::ZeroVector;
 	int32 PotBerries = 2;
 	float SoundIn = 0.f;
+	/** The vessel on the fire (ShowVessel), where it stands, and its yaw at rest. */
+	TWeakObjectPtr<AStaticMeshActor> Vessel;
+	FVector VesselAt = FVector::ZeroVector;
+	float VesselYaw = 0.f;
+	/** Seconds since it was put on (below 0: settled), since a step was tended (below 0: none), the view's ease to it. */
+	float VesselT = -1.f;
+	float StirT = -1.f;
+	bool bStirHand = false;
+	FLyudLookEase StirLook;
 	bool bAwayWarned = false;
 	FText PromptText;
 	FDelegateHandle OpenHandle;
 	FDelegateHandle NewGameHandle;
 	FDelegateHandle BeforeSaveHandle;
 	FDelegateHandle AfterLoadHandle;
+	FDelegateHandle BeforeLoadHandle;
 };
