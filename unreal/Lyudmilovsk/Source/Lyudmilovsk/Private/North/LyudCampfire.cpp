@@ -157,7 +157,7 @@ void ALyudCampfire::Build()
 	AddInstanceComponent(Light);
 }
 
-bool ALyudCampfire::Scheduled()
+bool ALyudCampfire::Scheduled(float* SeenHour)
 {
 	float SunAlt = 10.f;
 	FDateTime Now = UGameCalendar::NowIn(GetWorld());
@@ -178,7 +178,28 @@ bool ALyudCampfire::Scheduled()
 		SunAlt = (H >= 20.f || H < 5.f) ? -5.f : 10.f;
 	}
 	const float Hour = Now.GetHour() + Now.GetMinute() / 60.f;
+	if (SeenHour)
+	{
+		*SeenHour = Hour;
+	}
 	return LyudNorthModel::FireScheduled(bScheduled, SunAlt, Hour, LightSunAltitude, OutHour);
+}
+
+void ALyudCampfire::CheckSchedule()
+{
+	float Hour = 0.f;
+	const bool bNow = Scheduled(&Hour);
+	const double At = (UGameCalendar::NowIn(GetWorld()) - FDateTime(2000, 1, 1)).GetTotalHours();
+	// the evening came or the night ended: the hero's last choice gives way to the schedule. Also when the fire slept
+	// through it (the hero far off, a night slept through): he lit it by day, walked to town and came back by day a day
+	// later, and it still burned; put it out at night and it was still out the next night
+	if (bNow != bScheduled || (ScheduleSeenAt >= 0.0 && LyudNorthModel::FireScheduleChanged(bScheduled, bNow, ScheduleSeenHour, At - ScheduleSeenAt, OutHour)))
+	{
+		bHeroChose = false;
+	}
+	bScheduled = bNow;
+	ScheduleSeenAt = At;
+	ScheduleSeenHour = Hour;
 }
 
 void ALyudCampfire::Toggle()
@@ -323,7 +344,7 @@ void ALyudCampfire::SetAwake(bool bInAwake, bool bInNear)
 	{
 		// arriving at night finds it burning already: the schedule now, the fire at its level
 		ScheduleTimer = 0.f;
-		bScheduled = Scheduled();
+		CheckSchedule();
 		const bool bWant = Forced >= 0 ? Forced == 1 : (bHeroChose ? bHeroLit : bScheduled);
 		bLit = bWant;
 		Burn = bWant ? 1.f : 0.f;
@@ -463,13 +484,7 @@ void ALyudCampfire::Tick(float DeltaTime)
 	if (ScheduleTimer <= 0.f)
 	{
 		ScheduleTimer = 2.f;
-		const bool bNow = Scheduled();
-		if (bNow != bScheduled)
-		{
-			// the evening came or the night ended: the hero's last choice gives way to the schedule
-			bScheduled = bNow;
-			bHeroChose = false;
-		}
+		CheckSchedule();
 	}
 	bLit = Forced >= 0 ? Forced == 1 : (bHeroChose ? bHeroLit : bScheduled);
 	// it takes a few seconds to catch and longer to die down (not before the hand is at the logs: the flames rose, or

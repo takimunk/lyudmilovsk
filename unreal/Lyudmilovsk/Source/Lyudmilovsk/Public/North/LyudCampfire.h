@@ -64,7 +64,11 @@ private:
 	};
 
 	void Build();
-	bool Scheduled();
+	/** The schedule now (SeenHour: the local hour it went by). */
+	bool Scheduled(float* SeenHour = nullptr);
+	/** A look at the schedule (every 2 s while awake, and on waking): bScheduled follows it, and the hero's choice gives
+	 *  way once it has changed since the last look, however long ago that was (LyudNorthModel::FireScheduleChanged). */
+	void CheckSchedule();
 	void UpdatePrompt();
 	void ShowFire(bool bOn);
 	void SetPrompt(bool bOn);
@@ -103,6 +107,10 @@ private:
 	UPROPERTY(SaveGame) bool bScheduled = false;
 	UPROPERTY(SaveGame) bool bHeroChose = false;
 	UPROPERTY(SaveGame) bool bHeroLit = false;
+	/** The last look at the schedule (CheckSchedule): the calendar's hours since 2000 (-1 none yet) and the local hour it
+	 *  went by. Saved: a save made with the hero far off (the fire asleep) still knows when it was last seen. */
+	UPROPERTY(SaveGame) double ScheduleSeenAt = -1.0;
+	UPROPERTY(SaveGame) float ScheduleSeenHour = 0.f;
 	bool bPrompt = false;
 	bool bPromptLit = false;
 	/** The language the prompt's words were put up in (a language switch rewrites them). */
