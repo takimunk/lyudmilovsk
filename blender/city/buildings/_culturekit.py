@@ -1489,3 +1489,277 @@ def terrazzo_field(m, rect, z, holes=(), cell="tile_7", tile=1.1, skip=None):
                 if skip and skip((a + b) / 2, (c + d) / 2):
                     continue
                 m.face("CT_Atlas", [(a, c, z), (b, c, z), (b, d, z), (a, d, z)], uvs)
+
+
+# ------------------------------------------------------------------------------------------------ the grand evening room (r4)
+def pelmet(B, x, y, z=0.0, yaw=0.0, w=9.8, zt=5.0, h=0.55, swags=7, dip=0.32, mat="CT_PlasterRed", fringe="CT_Brass",
+           tassel="CT_PlasterYellow", solid=False):
+    """[ceiling] A theatre pelmet (valance) across a proscenium: a straight velvet head board from zt - h to zt, under it a
+    row of swags (each a soft festoon whose hem dips `dip` m between two hanging points and bellies out toward the
+    audience), a brass fringe line along every hem and a tassel at every point where two swags meet. Seen from the front
+    and from below (no back). Local y 0 = the hanging line, the body toward -y. ~30 tris a swag."""
+    p = kit._P(B, x, y, z, yaw, "pelmet")
+    p.kind = "ceiling"                     # hung high across the opening: the drapes under it are the wall piece
+    zb = zt - h
+    p.box(mat, -w / 2, w / 2, -0.08, 0.0, zb, zt, f="xXyz")                 # head board: front, ends, underside
+    p.box(fringe, -w / 2, w / 2, -0.095, -0.08, zb, zb + 0.035, f="xXyz")     # brass bottom rail
+    p.box(fringe, -w / 2, w / 2, -0.095, -0.08, zt - 0.06, zt - 0.035, f="xXyz")
+    seg = 8
+    sw = w / swags
+    for i in range(swags):
+        x0 = -w / 2 + i * sw
+        top, hem, rim = [], [], []
+        for k in range(seg + 1):
+            t = k / seg
+            xx = x0 + sw * t
+            bell = math.sin(math.pi * t)
+            top.append((xx, -0.09, zb + 0.02))
+            hem.append((xx, -0.1 - 0.07 * bell, zb - dip * bell - 0.03))
+            rim.append((xx, -0.1 - 0.075 * bell, zb - dip * bell - 0.065))
+        for k in range(seg):
+            _ft(p, mat, [top[k], top[k + 1], hem[k + 1], hem[k]], (0.0, -1.0, 0.0))
+            _ft(p, fringe, [hem[k], hem[k + 1], rim[k + 1], rim[k]], (0.0, -1.0, 0.0))
+            # the swag's underside back to the board (seen from the stalls below)
+            _ft(p, mat, [(hem[k][0], -0.08, hem[k][2] + 0.01), (hem[k + 1][0], -0.08, hem[k + 1][2] + 0.01),
+                         hem[k + 1], hem[k]], (0.0, 0.0, -1.0))
+        if 0 < i:
+            p.cyl(fringe, x0, -0.12, zb - 0.06, zb + 0.02, 0.025, 5, top=False)
+            p.cyl(tassel, x0, -0.12, zb - 0.32, zb - 0.06, 0.035, 5, r1=0.012, top=False, bottom=True)
+    return p.done(solid=solid)
+
+
+def footlights(B, x, y, z=0.0, yaw=0.0, w=6.0, n=9, solid=False):
+    """[prop] The stage's footlight strip along its lip: a low black-steel trough whose hood faces the audience and
+    opens toward the stage (local +y), opal lamps glowing in it (decor: the module's lamp does the light)."""
+    p = kit._P(B, x, y, z, yaw, "footlights")
+    p.kind = "prop"                        # a low fitting on the stage's lip (the drapes' rod spans over it)
+    p.box("CT_Steel", -w / 2, w / 2, -0.06, 0.06, 0.0, 0.025, f="xXyYZ")
+    p.slab("CT_Steel", (-w / 2, -0.06, 0.025), (w / 2, -0.06, 0.025), (w / 2, -0.02, 0.11), (-w / 2, -0.02, 0.11), 0.012)
+    for k in range(n):
+        u = -w / 2 + w * (k + 0.5) / n
+        p.lathe("CT_Opal", u, 0.01, [(0.0, 0.025), (0.035, 0.04), (0.03, 0.075), (0.0, 0.085)], 6, top=False)
+    return p.done(solid=solid)
+
+
+def crest(B, x, y, z=0.0, yaw=0.0, zc=7.4, r=0.85, s=1.0, solid=False):
+    """[wall] The town's coat of arms over a stage: a heater shield (red field, brass rim) charged with a white vault
+    arch over blue waves and a yellow star, set in a brass laurel wreath tied with a blue ribbon. All flat layers 5 mm
+    apart on the wall face (local y 0, facing -y). ~140 tris."""
+    p = kit._P(B, x, y, z, yaw, "crest")
+    p.kind = "wall"
+    Y = lambda k: -0.004 - 0.006 * k                               # layer depth
+
+    def q(mat, pts, k):                                            # (u, v) drawn at scale s round (0, zc)
+        _ft(p, mat, [(u * s, Y(k), zc + (v - zc) * s) for u, v in pts], (0.0, -1.0, 0.0))
+
+    def shield(sc_, k, mat):
+        """A heater shield: straight sides for the upper half, then curving in to the point."""
+        top = zc + 0.62 * sc_
+        rhs = []
+        for i in range(9):
+            t = i / 8
+            u = 0.55 * sc_ if t <= 0.45 else 0.55 * sc_ * math.sqrt(max(0.0, 1 - ((t - 0.45) / 0.55) ** 2))
+            rhs.append((u, top - 1.24 * sc_ * t))
+        poly = rhs + [(-u, v) for u, v in reversed(rhs[:-1])]
+        cx_, cz_ = 0.0, zc - 0.1 * sc_
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            q(mat, [(cx_, cz_), a, b], k)
+    # a blue roundel ringed in brass behind it all, so the arms read against the white wall from the back rows
+    for i in range(20):
+        a0, a1 = 2 * math.pi * i / 20, 2 * math.pi * (i + 1) / 20
+        q("CT_PlasterBlue", [(0.0, zc), (r * 1.12 * math.cos(a0), zc + r * 1.12 * math.sin(a0)),
+                             (r * 1.12 * math.cos(a1), zc + r * 1.12 * math.sin(a1))], 0)
+        q("CT_Brass", [(r * 1.12 * math.cos(a0), zc + r * 1.12 * math.sin(a0)), (r * 1.2 * math.cos(a0), zc + r * 1.2 * math.sin(a0)),
+                       (r * 1.2 * math.cos(a1), zc + r * 1.2 * math.sin(a1)), (r * 1.12 * math.cos(a1), zc + r * 1.12 * math.sin(a1))], 0)
+    # the wreath: two arcs of brass leaves round the shield
+    for sg in (-1, 1):
+        for i in range(9):
+            a = math.radians(-100 + i * 21)
+            rx, rz = sg * (r * 0.92) * math.cos(a), zc - 0.05 + r * 0.95 * math.sin(a)
+            ta = a + math.pi / 2
+            lx, lz = sg * 0.2 * math.cos(ta + 0.5), 0.2 * math.sin(ta + 0.5)
+            q("CT_PlasterYellow", [(rx - 0.04, rz), (rx + lx * 0.5 + 0.03, rz + lz * 0.5), (rx + lx, rz + lz), (rx + lx * 0.5 - 0.03, rz + lz * 0.5)], 1)
+    shield(1.0, 2, "CT_Brass")
+    shield(0.9, 3, "CT_PlasterRed")
+    # the charges: waves, the vault, the star
+    for j in range(3):
+        zz = zc - 0.42 + j * 0.09
+        for i in range(6):
+            u0, u1 = -0.42 + i * 0.14, -0.42 + (i + 1) * 0.14
+            q("CT_PlasterBlue", [(u0, zz), (u1, zz), ((u0 + u1) / 2 + 0.03, zz + 0.05)], 4)
+    arch = [(0.34 * math.cos(math.pi * i / 10), zc - 0.15 + 0.5 * math.sin(math.pi * i / 10)) for i in range(11)]
+    inner = [(0.24 * math.cos(math.pi * i / 10), zc - 0.15 + 0.38 * math.sin(math.pi * i / 10)) for i in range(11)]
+    for i in range(10):
+        q("CT_TileWhite", [inner[i], arch[i], arch[i + 1], inner[i + 1]], 4)
+    sc, sz, rs = 0.0, zc + 0.13, 0.11
+    for k in range(5):
+        a = math.radians(90 + 72 * k)
+        b0, b1 = math.radians(90 + 72 * k - 36), math.radians(90 + 72 * k + 36)
+        q("CT_PlasterYellow", [(sc, sz), (sc + 0.42 * rs * math.cos(b0), sz + 0.42 * rs * math.sin(b0)),
+                               (sc + rs * math.cos(a), sz + rs * math.sin(a)), (sc + 0.42 * rs * math.cos(b1), sz + 0.42 * rs * math.sin(b1))], 4)
+    # the ribbon under the point
+    zr = zc - r * 0.98
+    q("CT_PlasterBlue", [(-0.62, zr - 0.05), (0.62, zr - 0.05), (0.66, zr + 0.06), (-0.66, zr + 0.06)], 2)
+    for sg in (-1, 1):
+        q("CT_PlasterBlue", [(sg * 0.62, zr - 0.05), (sg * 0.86, zr - 0.1), (sg * 0.78, zr), (sg * 0.86, zr + 0.1), (sg * 0.66, zr + 0.06)], 1)
+    return p.done(solid=solid)
+
+
+def wall_banner(B, x, y, z=0.0, yaw=0.0, ztop=9.0, w=0.9, h=2.6, mat="CT_PlasterRed", trim="CT_PlasterYellow",
+                pole="CT_Brass", star=True, solid=False):
+    """[wall] A long hanging banner on a brass pole with finials: a cloth falling to a swallowtail, a yellow border
+    stripe down both edges and a star near the top. Hung 6 cm off the wall (local y 0), two-sided (3 mm)."""
+    p = kit._P(B, x, y, z, yaw, "wall_banner")
+    p.kind = "wall"
+    yy = -0.06
+    p.rod(pole, (-w / 2 - 0.08, yy, ztop), (w / 2 + 0.08, yy, ztop), 0.025, 5)
+    for s in (-1, 1):
+        p.cyl(pole, s * (w / 2 + 0.1), yy, ztop - 0.04, ztop + 0.04, 0.04, 6, top=True, bottom=True)
+        p.rod(pole, (s * w * 0.3, yy, ztop), (0.0, -0.005, ztop + 0.25), 0.01, 3)
+    zb, zn = ztop - h, ztop - h + 0.35
+    body = [(-w / 2, zb), (0.0, zn), (w / 2, zb), (w / 2, ztop - 0.03), (-w / 2, ztop - 0.03)]
+    two_sided(p, mat, [(u, yy, v) for u, v in [(-w / 2, ztop - 0.03), (-w / 2, zb), (0.0, zn)]][::-1])
+    two_sided(p, mat, [(u, yy, v) for u, v in [(-w / 2, ztop - 0.03), (0.0, zn), (w / 2, ztop - 0.03)]][::-1])
+    two_sided(p, mat, [(u, yy, v) for u, v in [(w / 2, ztop - 0.03), (0.0, zn), (w / 2, zb)]][::-1])
+    for s in (-1, 1):
+        u0, u1 = s * (w / 2 - 0.14), s * (w / 2 - 0.08)
+        _ft(p, trim, [(u0, yy - 0.004, zb + 0.18), (u1, yy - 0.004, zb + 0.1), (u1, yy - 0.004, ztop - 0.12), (u0, yy - 0.004, ztop - 0.12)],
+            (0.0, -1.0, 0.0))
+    if star:
+        sz, rs = ztop - 0.55, w * 0.28
+        for k in range(5):
+            a = math.radians(90 + 72 * k)
+            b0, b1 = math.radians(90 + 72 * k - 36), math.radians(90 + 72 * k + 36)
+            _ft(p, trim, [(0.0, yy - 0.004, sz), (0.42 * rs * math.cos(b0), yy - 0.004, sz + 0.42 * rs * math.sin(b0)),
+                          (rs * math.cos(a), yy - 0.004, sz + rs * math.sin(a)),
+                          (0.42 * rs * math.cos(b1), yy - 0.004, sz + 0.42 * rs * math.sin(b1))], (0.0, -1.0, 0.0))
+    return p.done(solid=solid)
+
+
+def poster_column(B, x, y, z=0.0, yaw=0.0, cells=("cinema_0", "cinema_1", "cinema_2", "cinema_3"), r=0.42, h=2.3,
+                  mat="CT_PlasterGreen", solid=True):
+    """[floor] An advertising column («тумба» with the evening's bills): an octagonal drum on a dark plinth, a
+    projecting cornice and a domed cap with a finial; bills pasted round it (one atlas cell per pair of facets, every
+    second pair left as painted drum with a notice strip)."""
+    p = kit._P(B, x, y, z, yaw, "poster_column")
+    p.kind = "floor"
+    n = 8
+    p.cyl("CT_ConcreteDark", 0, 0, 0.0, 0.22, r + 0.06, n, top=True)
+    p.cyl(mat, 0, 0, 0.22, h, r, n, top=False, a0=math.pi / n)
+    p.cyl(mat, 0, 0, h, h + 0.08, r + 0.08, n, top=False, bottom=True, a0=math.pi / n)
+    p.lathe(mat, 0, 0, [(r + 0.08, h + 0.08), (r * 0.9, h + 0.22), (r * 0.55, h + 0.36), (0.08, h + 0.44)], n, top=True,
+            a0=math.pi / n)
+    p.lathe("CT_Brass", 0, 0, [(0.07, h + 0.44), (0.05, h + 0.56), (0.0, h + 0.6)], 6, top=False)
+    p.cyl("CT_Brass", 0, 0, h - 0.04, h, r + 0.012, n, top=False, a0=math.pi / n)
+    ro = r * math.cos(math.pi / n) + 0.004                       # facet distance
+    fw = 2 * r * math.sin(math.pi / n) * 0.96
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        ca, sa = math.cos(a), math.sin(a)
+        cxk, cyk = ro * ca, ro * sa
+        tx, ty = -sa, ca                                            # along the facet, CCW seen from above
+
+        def P(u, v):
+            return (cxk + tx * u, cyk + ty * v * 0 + ty * u, v) if False else (cxk + tx * u, cyk + ty * u, v)
+        if k % 2 == 0:
+            cn = cells[(k // 2) % len(cells)]
+            # one bill over two facets: this facet shows the left half, the next the right half
+            for half in (0, 1):
+                kk = k + half
+                b = 2 * math.pi * kk / n
+                cb, sb = math.cos(b), math.sin(b)
+                ox, oy, ux, uy = ro * cb, ro * sb, -sb, cb
+                z0, z1 = 0.55, 1.95
+                p.card(cn, (ox - ux * fw / 2, oy - uy * fw / 2, z0), (ox + ux * fw / 2, oy + uy * fw / 2, z0),
+                       (ox + ux * fw / 2, oy + uy * fw / 2, z1), (ox - ux * fw / 2, oy - uy * fw / 2, z1),
+                       rect=(0.5 * half, 0.0, 0.5 * half + 0.5, 1.0))
+        p.card("notice_%d" % (k % 3), (cxk - tx * fw / 2, cyk - ty * fw / 2, 2.0), (cxk + tx * fw / 2, cyk + ty * fw / 2, 2.0),
+               (cxk + tx * fw / 2, cyk + ty * fw / 2, 2.2), (cxk - tx * fw / 2, cyk - ty * fw / 2, 2.2), rect=(0.0, 0.6, 1.0, 0.8))
+    p.core(-r * 0.7, r * 0.7, -r * 0.7, r * 0.7, 0.0, h)
+    return p.done(solid=solid, footprint=(-r - 0.06, r + 0.06, -r - 0.06, r + 0.06))
+
+
+def tablecloth(B, x, y, z, r=0.5, drop=0.28, mat="CT_TileWhite", hem="CT_PlasterRed", segs=12, solid=False):
+    """[prop] A round tablecloth laid over a round table top at z: a disc 3 mm over the top and a skirt falling `drop`
+    with soft folds (alternate rim points pushed out) and a coloured hem band."""
+    p = kit._P(B, x, y, z, 0.0, "tablecloth")
+    p.kind = "prop"
+    zt = 0.004
+    top = [(r * math.cos(2 * math.pi * k / segs), r * math.sin(2 * math.pi * k / segs), zt) for k in range(segs)]
+    for k in range(segs):
+        _ft(p, mat, [(0.0, 0.0, zt), top[k], top[(k + 1) % segs]], (0.0, 0.0, 1.0))
+    ring_ = []
+    for k in range(segs * 2):
+        a = 2 * math.pi * k / (segs * 2)
+        rr = r + 0.008 + (0.014 if k % 2 else 0.0)
+        ring_.append((rr * math.cos(a), rr * math.sin(a)))
+    def at(k, zz):
+        return (ring_[k % len(ring_)][0], ring_[k % len(ring_)][1], zz)
+    for k in range(segs):
+        a0 = 2 * math.pi * k / segs
+        a1 = 2 * math.pi * (k + 1) / segs
+        t0 = top[k]
+        t1 = top[(k + 1) % segs]
+        for j in (0, 1):
+            ka, kb = 2 * k + j, 2 * k + j + 1
+            ta = t0 if j == 0 else ((t0[0] + t1[0]) / 2 * 1.0, (t0[1] + t1[1]) / 2, zt)
+            tb = ((t0[0] + t1[0]) / 2, (t0[1] + t1[1]) / 2, zt) if j == 0 else t1
+            _ft(p, mat, [ta, tb, at(kb, -drop + 0.05), at(ka, -drop + 0.05)], (math.cos((a0 + a1) / 2), math.sin((a0 + a1) / 2), 0.0))
+            _ft(p, hem, [at(ka, -drop + 0.05), at(kb, -drop + 0.05), at(kb, -drop), at(ka, -drop)],
+                (math.cos((a0 + a1) / 2), math.sin((a0 + a1) / 2), 0.0))
+    return p.done(solid=solid, pin=(-r - 0.025, r + 0.025, -r - 0.025, r + 0.025, 0.0, 0.01))
+
+
+def plank_floor(m, rect, z, w=0.16, mats=(WOOD, WOODL, WOOD), lengths=(2.6, 3.4, 4.1), holes=(), seed=0):
+    """[flat] A board floor over the axis rectangle (x0, x1, y0, y1): boards w wide running along y, laid in
+    staggered lengths of the given materials, each 4 mm narrower than its pitch (the dark screed shows as the joint).
+    Top faces only: 2 tris a board."""
+    rnd = random.Random(seed)
+    x0, x1, y0, y1 = rect
+    n = max(1, int(round((x1 - x0) / w)))
+    pw = (x1 - x0) / n
+    for i in range(n):
+        a0, a1 = x0 + i * pw + 0.002, x0 + (i + 1) * pw - 0.002
+        yy = y0 - rnd.uniform(0.0, lengths[0])
+        while yy < y1:
+            L = rnd.choice(lengths)
+            b0, b1 = max(y0, yy + 0.003), min(y1, yy + L - 0.003)
+            if b1 - b0 > 0.05:
+                for r_ in rects_minus((a0, a1, b0, b1), holes):
+                    m.face(rnd.choice(mats), [(r_[0], r_[2], z), (r_[1], r_[2], z), (r_[1], r_[3], z), (r_[0], r_[3], z)])
+            yy += L
+
+
+def parquet_herringbone(m, rect, z, bl=0.48, bw=0.096, gap=0.004, mats=(WOOD, WOOD, WOODL), border=WOOD, bb=0.16, seed=0):
+    """[flat] A true herringbone parquet (r4; herringbone() above lets neighbouring blocks overlap, which the export then
+    lifts apart): blocks bl x bw (bl a whole multiple of bw) laid as staircases - a block along, the next across, each
+    one bw further - the staircases repeating every (bl, -bl), the whole turned 45 degrees so the zig-zag spine runs
+    along y; clipped to the axis rectangle (x0, x1, y0, y1) less a border frieze bb wide of long boards. No two blocks
+    share any area (the gap shows the screed). Top faces only, ~2 tris a block."""
+    rnd = random.Random(seed)
+    x0, x1, y0, y1 = rect
+    ix0, ix1, iy0, iy1 = x0 + bb, x1 - bb, y0 + bb, y1 - bb
+    r2 = math.sqrt(0.5)
+    cx, cy = (ix0 + ix1) / 2, (iy0 + iy1) / 2
+    R = math.hypot(ix1 - ix0, iy1 - iy0) / 2 + bl
+
+    def world(u, v):                       # pattern frame -> floor: turn +45 degrees about the field's middle
+        return (cx + (u - v) * r2, cy + (u + v) * r2)
+    g = gap / 2
+    n_strip = int(2 * R / (bl * math.sqrt(2))) + 2
+    n_step = int(2 * R / bw) + 2
+    for k in range(-n_strip, n_strip + 1):
+        ox, oy = k * bl, -k * bl
+        for i in range(-n_step, n_step + 1):
+            bx, by = ox + i * bw, oy + i * bw
+            for (a0, a1, b0, b1) in ((bx, bx + bl, by, by + bw), (bx, bx + bw, by + bw, by + bw + bl)):
+                mu, mv = (a0 + a1) / 2, (b0 + b1) / 2
+                if abs(mu - mv) * r2 > R or abs(mu + mv) * r2 > R:
+                    continue
+                quad = [world(a0 + g, b0 + g), world(a1 - g, b0 + g), world(a1 - g, b1 - g), world(a0 + g, b1 - g)]
+                cl = _clip_poly(quad, ix0, ix1, iy0, iy1)
+                if len(cl) >= 3:
+                    _ft(m, rnd.choice(mats), [(p[0], p[1], z) for p in cl], (0.0, 0.0, 1.0))
+    for (a0, a1, b0, b1) in ((x0, x1, y0, iy0), (x0, x1, iy1, y1), (x0, ix0, iy0, iy1), (ix1, x1, iy0, iy1)):
+        if a1 - a0 > 1e-3 and b1 - b0 > 1e-3:
+            _ft(m, border, [(a0, b0, z), (a1, b0, z), (a1, b1, z), (a0, b1, z)], (0.0, 0.0, 1.0))
