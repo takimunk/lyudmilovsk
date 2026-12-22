@@ -14,6 +14,8 @@ static TAutoConsoleVariable<FString> CVarCloudPreset(TEXT("lyud.Clouds.Preset"),
 	TEXT("Forces a cloud sky: clear, cu, cucon, cb, sc, st, ns, ac, as, lens, ci, cc, cs, warmfront, coldfront, showers (empty or off = the weather's)."));
 static TAutoConsoleVariable<float> CVarCloudCover(TEXT("lyud.Clouds.Cover"), 1.f, TEXT("Multiplies every cloud layer's cover (tests)."));
 static TAutoConsoleVariable<float> CVarCloudDrift(TEXT("lyud.Clouds.Drift"), 1.f, TEXT("Multiplies how fast the clouds drift with their winds."));
+static TAutoConsoleVariable<float> CVarCloudScud(TEXT("lyud.Clouds.Scud"), 1.f,
+	TEXT("Scalability (Effects): scud, the ragged shreds under a raining deck (0 off at Low and Medium, 1 on)."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarCloudDebug(TEXT("lyud.Clouds.Debug"), 0, TEXT("1 prints the cloud layers on screen and in the log every few seconds."));
 
 namespace
@@ -311,7 +313,11 @@ ULyudCloudSubsystem::FShape ULyudCloudSubsystem::ShapeOf(const FLyudCloudLayer& 
 	S.A = FVector4f(Cover, L.BaseM * 1e-3f, (L.BaseM + ThickM) * 1e-3f, Density);
 	S.B = FVector4f(R.Cell, R.Sheet, R.Round, R.Anvil);
 	S.C = FVector4f(R.Erosion, R.Stretch, R.Ragged, Cluster);
-	S.E = FVector4f(Shafts, R.Dark, R.Boil, 0.f);
+	// scud under a raining low deck (stratus, nimbostratus, a thick stratocumulus): ragged shreds below the base, more
+	// in a steadier rain; none in the middle layer
+	const float Scud = Smooth(0.35f, 0.85f, Sheet) * Smooth(0.3f, 3.f, PrecipRate) * (1.f - Smooth(1800.f, 2600.f, L.BaseM)) * (bDraw ? 1.f : 0.f)
+		* FMath::Clamp(CVarCloudScud.GetValueOnGameThread(), 0.f, 1.f);
+	S.E = FVector4f(Shafts, R.Dark, R.Boil, Scud);
 	return S;
 }
 

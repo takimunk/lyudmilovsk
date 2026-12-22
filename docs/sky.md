@@ -101,6 +101,13 @@ prints the phase angle, the law and the light (over full at the zenith) beside t
 `COSMIC_PHASE=1` in shoot_cosmic.py shoots the town path, the beach and the disk at new, crescent, quarter,
 gibbous and full.
 
+**The day's eye, noon and rain** (2026-12-22). Two more terms in `ALyudSky::UpdateExposure`'s day adaptation, both only
+ever closing the eye and both x (1 - night), so the nights (and the club's PP_Darkness, never blended outdoors) are as
+they were: under a high sun in clear air (35 -> 55 degrees up, x (1 - deck opacity)) `lyud.Sky.HighSunEV` (0.3 stops)
+keeps noon's pale sand, sea and roofs from washing out; in steady rain (0.2 -> 2 mm/h of rain, snow excluded)
+`lyud.Sky.RainEV` (0.6 stops, x the deck's opacity) takes back part of the overcast's +2 opening, so a wet day reads dim
+and deep, not a bright grey. At 3 mm/h under a full deck the day opens 1.4 stops instead of 2.
+
 **Night glow**: `NightSkyGlow` adds airglow to the dome at night (brighter toward the horizon), which the sky light
 captures, so a moonless night is dark blue and readable. The outdoor exposure opens up by `NightExposureEV` after
 sunset, as before; the club inside is untouched (lighting channels).

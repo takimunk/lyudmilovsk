@@ -29,19 +29,17 @@ namespace LyudWinter
 			const float Knee = 0.6f * MaxM, Room = MaxM - Knee;
 			return D <= Knee ? D : Knee + Room * (1.f - std::exp(-(D - Knee) / Room));
 		}
-		/** The melt-out's share of a cell's drifted snow (Factor x this): with Rest of the pack's peak left (level / peak),
-		 *  a cell keeps Peak x Factor x saturate((Rest - Out) / (1 - Out)), Out being the point of the melt where it goes
-		 *  bare: early on south-facing slopes and open sunny ground, late (or with the last of it) in the shade of houses
-		 *  and hills (Sx toward the south: the horizon the low sun has to clear), under the forest and in deep drifts;
-		 *  patchy (a 6 m noise). Divided by Rest: Factor multiplies the level now, which falls as Rest does, so the depth
-		 *  is bounded and goes smoothly to nothing everywhere when the level does (no snow lingers after the weather's). */
-		float MeltOutShare(float Rest, float Southness, float ShadeDeg, float Noise, float Factor, bool bForest)
+		/** The melt-out's point for a cell: Out, the share of the pack's peak gone when it goes bare (with Rest of the peak
+		 *  left, level / peak, a cell keeps Peak x Factor x saturate((Rest - Out) / (1 - Out))): early on south-facing
+		 *  slopes and open sunny ground, late (or with the last of it) in the shade of houses and hills (Sx toward the
+		 *  south: the horizon the low sun has to clear), under the forest and in deep drifts; patchy (a 6 m noise). It
+		 *  does not depend on how far the melt has got: worked out once with the factor, stored a byte a cell
+		 *  (FSnowField::MeltAt), and the melt's share applied as the field is composed (MeltKeepTable). */
+		float MeltOutPoint(float Southness, float ShadeDeg, float Noise, float Factor, bool bForest)
 		{
-			float Out = 0.38f + 0.42f * Southness - 0.5f * SmoothStepW(6.f, 28.f, ShadeDeg) + 0.8f * (Noise - 0.5f)
-			          - 0.12f * std::clamp(Factor - 1.f, 0.f, 2.f) - (bForest ? 0.16f : 0.f);
-			Out = std::clamp(Out, 0.f, 0.85f);
-			const float Keep = Sat((Rest - Out) / (1.f - Out));
-			return Keep / Rest;
+			const float Out = 0.38f + 0.42f * Southness - 0.5f * SmoothStepW(6.f, 28.f, ShadeDeg) + 0.8f * (Noise - 0.5f)
+			                - 0.12f * std::clamp(Factor - 1.f, 0.f, 2.f) - (bForest ? 0.16f : 0.f);
+			return std::clamp(Out, 0.f, FSnowField::MeltOutMax);
 		}
 		// the upwind distances the shelter looks at, m
 		const float ShelterRanges[] = { 2.f, 3.f, 4.f, 6.f, 8.f, 11.f, 14.f, 18.f, 23.f, 29.f, 36.f, 45.f, 56.f, 70.f, 85.f, 100.f };
@@ -422,7 +420,21 @@ namespace LyudWinter
 		}
 	}
 
-	void FSnowField::ComputeFactor(const FCover& C, const FDriftBasis& B, const FSnowInputs& In, const FParallel& Par, std::vector<float>& Factor)
+	void FSnowField::MeltKeepTable(float MeltOut, float Keep[256])
+	{
+		// Divided by Rest: Factor multiplies the level now, which falls as Rest does, so the depth is bounded and goes
+		// smoothly to nothing everywhere when the level does (no snow lingers after the weather's)
+		const float Melt = Sat(MeltOut);
+		const float Rest = std::max(1.f - Melt, 1e-3f);
+		for (int Q = 0; Q < 256; Q++)
+		{
+			const float Out = std::min(float(Q) * (MeltOutMax / 254.f), MeltOutMax);
+			Keep[Q] = Melt > 0.f ? Sat((Rest - Out) / (1.f - Out)) / Rest : 1.f;
+		}
+	}
+
+	void FSnowField::ComputeFactor(const FCover& C, const FDriftBasis& B, const FSnowInputs& In, const FParallel& Par, std::vector<float>& Factor,
+	                               std::vector<uint8_t>* MeltOutAt)
 	{
 		const size_t N = size_t(C.W) * C.H;
 		std::vector<float> F(N, 0.f);
@@ -507,10 +519,12 @@ namespace LyudWinter
 		}
 		const float Mean = Count ? float(Sum / Count) : 1.f;
 		const float T = Sat(In.Transport);
-		// the spring's patchy melt (FSnowInputs::MeltOut): Rest = how much of the pack's peak is left (level / peak)
-		const float Melt = Sat(In.MeltOut);
-		const float Rest = std::max(1.f - Melt, 1e-3f);
+		// the spring's patchy melt (FSnowInputs::MeltOut): each cell's point of going bare, once (not per step of the melt)
 		Factor.assign(N, 0.f);
+		if (MeltOutAt)
+		{
+			MeltOutAt->assign(N, 0);
+		}
 		Par(C.H, [&](int Y)
 		{
 			for (int X = 0; X < C.W; X++)
@@ -528,7 +542,7 @@ namespace LyudWinter
 				{
 					V *= In.ForestGain;
 				}
-				if (Melt > 0.f)
+				if (MeltOutAt)
 				{
 					// which way the ground faces (north = +Y: a south-facing slope rises toward +Y) and the shade to the south
 					auto GAt = [&C, X, Y](int DX, int DY)
@@ -540,14 +554,15 @@ namespace LyudWinter
 					const float SX = (GAt(1, 0) - GAt(-1, 0)) / (2.f * C.Cell), SY = (GAt(0, 1) - GAt(0, -1)) / (2.f * C.Cell);
 					const float South = std::clamp(2.5f * SY / std::sqrt(1.f + SX * SX + SY * SY), -1.f, 1.f);
 					const double WXm = (C.X0 + X * C.Cell) * 0.01, WYm = (C.Y0 + Y * C.Cell) * 0.01;
-					V *= MeltOutShare(Rest, South, float(B.Sx[4][I]), Fbm(WXm, WYm, 6.0, 77u), V, K == CellForest);
+					const float Out = MeltOutPoint(South, float(B.Sx[4][I]), Fbm(WXm, WYm, 6.0, 77u), V, K == CellForest);
+					(*MeltOutAt)[I] = uint8_t(std::lround(Out * (254.f / MeltOutMax)));
 				}
 				Factor[I] = V;
 			}
 		});
 	}
 
-	float FSnowField::FactorAt(const FCover& C, double WX, double WY) const
+	float FSnowField::FactorAt(const FCover& C, double WX, double WY, const float* MeltKeep) const
 	{
 		if (Factor.empty())
 		{
@@ -565,7 +580,7 @@ namespace LyudWinter
 			// only the open neighbours: a drift runs right up to the wall instead of fading into the roof's zero
 			if (C.Kind[Ix[K]] == CellOpen || C.Kind[Ix[K]] == CellForest)
 			{
-				S += Factor[Ix[K]] * Ww[K];
+				S += Factor[Ix[K]] * (MeltKeep ? MeltKeep[MeltAt[Ix[K]]] : 1.f) * Ww[K];
 				Wt += Ww[K];
 			}
 		}
@@ -595,12 +610,19 @@ namespace LyudWinter
 
 	float FSnowField::DriftedM(const FCover& C, const FSnowInputs& In, int X, int Y) const
 	{
+		float Keep[256];
+		MeltKeepTable(In.MeltOut, Keep);
+		return DriftedM(C, In, X, Y, MeltKeepFor(In) ? Keep : nullptr);
+	}
+
+	float FSnowField::DriftedM(const FCover& C, const FSnowInputs& In, int X, int Y, const float* MeltKeep) const
+	{
 		const size_t I = size_t(Y) * W + X;
 		if (!Open[I] || In.LevelCm <= 0.f)
 		{
 			return 0.f;
 		}
-		return SoftClamp(In.LevelCm * 0.01f * FactorAt(C, X0 + X * Cell, Y0 + Y * Cell), CapAt(C, In, X0 + X * Cell, Y0 + Y * Cell));
+		return SoftClamp(In.LevelCm * 0.01f * FactorAt(C, X0 + X * Cell, Y0 + Y * Cell, MeltKeep), CapAt(C, In, X0 + X * Cell, Y0 + Y * Cell));
 	}
 
 	void FSnowField::Compose(const FCover& C, const FSnowInputs& In, const FSnowPaths* P, int RX0, int RY0, int RX1, int RY1, const FParallel& Par)
@@ -614,13 +636,17 @@ namespace LyudWinter
 			return;
 		}
 		const bool bPaths = P && P->Valid() && P->Patch.size() == Depth.size();
+		// the melt's share by each cell's point of going bare, for this much melt (a table of 256, once a compose)
+		float KeepTable[256];
+		MeltKeepTable(In.MeltOut, KeepTable);
+		const float* MeltKeep = MeltKeepFor(In) ? KeepTable : nullptr;
 		Par(RY1 - RY0 + 1, [&](int Row)
 		{
 			const int Y = RY0 + Row;
 			for (int X = RX0; X <= RX1; X++)
 			{
 				const size_t I = size_t(Y) * W + X;
-				float D = DriftedM(C, In, X, Y);
+				float D = DriftedM(C, In, X, Y, MeltKeep);
 				if (bPaths && D > 0.f)
 				{
 					const int Pk = P->Patch[I];

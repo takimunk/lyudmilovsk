@@ -335,6 +335,12 @@ std::string ReadInputs(const std::string& Dir, FInputs& Out)
 		// written since the North's river (older inputs have none: no gravel plain)
 		Out.Gravel.resize(N);
 		if (!Ok || std::fread(Out.Gravel.data(), 1, N, F) != N) Out.Gravel.assign(N, 0);
+		// written since the river's bars got their tones (older inputs have none: the plain is one gravel)
+		for (std::vector<uint8_t>* A : {&Out.Bar, &Out.BarSand})
+		{
+			A->resize(N);
+			if (!Ok || std::fread(A->data(), 1, N, F) != N) A->assign(N, 0);
+		}
 	}
 	std::fclose(F);
 	return Ok ? std::string() : "bad or short " + Path;
@@ -783,7 +789,11 @@ void Generate(const FInputs& In, FOutputs& Out)
 			// the river's gravel plain: pebbles and cobbles in sand (stone and sand mixed, no layer of its own), darker
 			// silt on the channels' beds; nothing grows on it but what the islands keep
 			const float GravelM = In.Kind[I] == Land ? Mask(In.Gravel, I) : 0.f;
-			const float GravelV = Smooth(0.05f, 0.45f, GravelM), BedV = Smooth(0.7f, 0.95f, GravelM);
+			const float GravelAll = Smooth(0.05f, 0.45f, GravelM);
+			// where the inputs give the bars' height over the water (the North's river) the plain is laid by its own
+			// rule below and blended over the rest by GravelAll; elsewhere (the brook) the plain's terms stay in the chain
+			const bool bBar = GravelAll > 0.f && Mask(In.Bar, I) > 0.f;
+			const float GravelV = bBar ? 0.f : GravelAll, BedV = bBar ? 0.f : Smooth(0.7f, 0.95f, GravelM);
 			SandV = std::max(SandV, GravelV * (0.38f - 0.22f * Fine - 0.2f * BedV));
 
 			float W[NumLayers] = {};
@@ -806,6 +816,25 @@ void Generate(const FInputs& In, FOutputs& Out)
 			Take(ELayer::Forest, ForestV);
 			Take(ELayer::Meadow, MeadowV);
 			W[Grass] += Rem;
+			if (bBar)
+			{
+				// the river's plain (tools/north_river.py): pale dry cobbles on the bars' backs, a dark wet band a hand or
+				// two over the water's edge, silt among the cobbles under the water, sand on the bars' tails and over the
+				// delta; a little fine earth between the cobbles on the bars' lower backs, none on the crests
+				const float Above = (In.Bar[I] - 1) / 254.f * 2.4f - 0.6f;
+				const float SandB = In.BarSand[I] / 255.f;
+				const float Under = 1.f - Smooth(-0.06f, 0.02f, Above);
+				const float Margin = (1.f - Under) * (1.f - Smooth(0.08f, 0.3f + 0.12f * Fine, Above));
+				const float Crest = Smooth(0.4f, 0.95f, Above + 0.2f * Patch);
+				float RW[NumLayers] = {};
+				RW[ELayer::Sand] = Clamp01(SandB * (0.75f + 0.25f * Fine) + 0.1f * Smooth(0.2f, 0.5f, Patch) * (1.f - Crest)) * (1.f - 0.55f * Under)
+					* (1.f - 0.45f * Margin);                         // wet sand at the edge: darker by the silt's share
+				const float RestS = 1.f - RW[ELayer::Sand];
+				RW[ELayer::Mud] = RestS * Clamp01(0.6f * Under + 0.55f * Margin);
+				RW[ELayer::Dirt] = RestS * (1.f - Under) * (1.f - Margin) * (1.f - Crest) * (0.1f + 0.08f * Fine);
+				RW[ELayer::Rock] = std::max(0.f, RestS - RW[ELayer::Mud] - RW[ELayer::Dirt]);
+				for (int L = 0; L < NumLayers; ++L) W[L] = W[L] * (1.f - GravelAll) + RW[L] * GravelAll;
+			}
 
 			// to bytes summing to 255
 			int Sum = 0, Big = 0;

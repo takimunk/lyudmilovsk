@@ -102,6 +102,8 @@ private:
 	void UpdateMaterials(const FLyudRainFogWeather& W, const FVector& Camera, float DeltaSeconds);
 	void UpdateFog(const FLyudRainFogWeather& W, float DeltaSeconds);
 	float SkyLuminance(const FLyudRainFogWeather& W) const;
+	/** The haze's hue at dawn and dusk (the low sun's light, then the afterglow; luminance 1, white outside the sunset's band). */
+	FLinearColor DuskHue(const FLyudRainFogWeather& W, float SnowAir) const;
 
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> DropMID;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SplashMID;

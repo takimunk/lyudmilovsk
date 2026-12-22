@@ -77,7 +77,7 @@ def _tiles():
     return _TILES
 
 
-WOOD_CODE = {"old": 1.0, "dune": 0.55, "wet": 0.7, "town": 0.35, "stonebirch": 0.6, "dwarfpine": 0.8, "alder": 0.65,
+WOOD_CODE = {"old": 1.0, "ridge_pine": 1.0, "ridge_spruce": 1.0, "dune": 0.55, "wet": 0.7, "town": 0.35, "stonebirch": 0.6, "dwarfpine": 0.8, "alder": 0.65,
              "shrub": 0.4, "rhodo": 0.3, "gallery": 0.6, "riverbar": 0.35}
 
 

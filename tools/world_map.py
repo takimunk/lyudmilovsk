@@ -237,8 +237,9 @@ def height(x, y):
 # the flat, and shallow hollows that keep their water at low tide (ALyudSea finds them).
 FLAT_W = 350.0
 FLAT_SLOPE = 1.0 / 80.0
-TIDE_CHANNELS = (-620.0, -180.0, 260.0, 720.0, 1180.0, 1700.0, 1897.0)    # map Y where the channels leave the beach
-# (the last is the river's: tools/north_river.py mouth(), less the channel's own first swing)
+TIDE_CHANNELS = (-620.0, -180.0, 260.0, 720.0, 1180.0, 1700.0, 1897.0, 2012.0, 2092.0)    # map Y where the channels leave the beach
+# (1897 is the river's: tools/north_river.py mouth(), less the channel's own first swing; the last two its delta's
+# distributaries, north_river.DISTRIB)
 # The Europa hatch's spot on the bed (another thread builds the hatch): 11 m under the datum (6.5 m at the lowest
 # spring water), on plain sand ~110 m out from the spring-low waterline off the club's beach, between the railway's bank
 # and the next channel north; the bed is kept plain round it (tools/terrain.py sea_keep, no reef or stones)
