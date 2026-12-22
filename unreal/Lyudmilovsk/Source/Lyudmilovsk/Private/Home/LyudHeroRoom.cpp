@@ -1027,6 +1027,11 @@ void ULyudHeroRoom::Do(int32 Slot, const FOption& Option)
 	{
 		const bool bItem = Option.What.StartsWith(TEXT("item:"));
 		const FText Name = TakeBack(Slot);
+		// taken down as it was put up: the shelf's clink, the card's paper (it came off in silence)
+		if (Sound && !Name.IsEmpty())
+		{
+			Sound->PlayEffect(S.Type == "shelf" ? TEXT("rest_clink") : TEXT("diary_page"), At, 0.6f);
+		}
 		Note(LyudText::Get(bItem ? TEXT("city.myroom.ui.taken") : Option.What.StartsWith(TEXT("print:")) ? TEXT("city.myroom.ui.taken_print")
 			: TEXT("city.myroom.ui.taken_trophy"), { FStringFormatArg(Name.ToString()) }));
 		break;
