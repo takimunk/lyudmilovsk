@@ -857,6 +857,8 @@ void ULyudPhoto::SetRaised(bool bUp)
 	if (Inv && !State().HasFilm() && Inv->Count(FilmId) > 0 && Inv->Remove(FilmId) && State().LoadFilm())
 	{
 		Say(TEXT("ui.photo.loaded"));
+		// the film's carton opened and the cassette clicked in (it went in in silence)
+		PlayPhotoSound(TEXT("pack_open"), 0.4f);
 	}
 }
 
@@ -1164,9 +1166,17 @@ bool ULyudPhoto::Rewind()
 	PlayPhotoSound(TEXT("reel_click"), 0.5f);
 	// the next film, if the pocket has one
 	ULyudInventory* Inv = ULyudInventory::Get(this);
-	if (Inv && Inv->Count(FilmId) > 0 && Inv->Remove(FilmId))
+	if (Inv && Inv->Count(FilmId) > 0 && Inv->Remove(FilmId) && State().LoadFilm())
 	{
-		State().LoadFilm();
+		// its carton opened and the cassette clicked in, once the crank has wound the old one back
+		if (UWorld* World = GetWorld())
+		{
+			FTimerHandle Loaded;
+			World->GetTimerManager().SetTimer(Loaded, FTimerDelegate::CreateWeakLambda(this, [this]()
+			{
+				PlayPhotoSound(TEXT("pack_open"), 0.4f);
+			}), 0.8f, false);
+		}
 	}
 	return true;
 }
