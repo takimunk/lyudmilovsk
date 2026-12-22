@@ -19,6 +19,7 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
+#include "UI/LyudFonts.h"
 
 namespace
 {
@@ -441,7 +442,7 @@ void ALyudRailTrack::BuildHalt(const TSharedPtr<FJsonObject>& St)
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
-					SNew(STextBlock).Text(LyudText::Get(Key)).Font(FCoreStyle::GetDefaultFontStyle("Bold", 46)).ColorAndOpacity(FLinearColor(0.02f, 0.02f, 0.02f))
+					SNew(STextBlock).Text(LyudText::Get(Key)).Font(LyudFonts::Get("Bold", 46)).ColorAndOpacity(FLinearColor(0.02f, 0.02f, 0.02f))
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
 				[
@@ -451,12 +452,12 @@ void ALyudRailTrack::BuildHalt(const TSharedPtr<FJsonObject>& St)
 						+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Left)
 						[
 							SNew(STextBlock).Text(FText::FromString(FString(TEXT("← ")) + LyudText::Get(bTrack == (Side < 0) ? Prev : Next).ToString()))
-								.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20)).ColorAndOpacity(FLinearColor::White)
+								.Font(LyudFonts::Get("Regular", 20)).ColorAndOpacity(FLinearColor::White)
 						]
 						+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Right)
 						[
 							SNew(STextBlock).Text(FText::FromString(LyudText::Get(bTrack == (Side < 0) ? Next : Prev).ToString() + TEXT(" →")))
-								.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20)).ColorAndOpacity(FLinearColor::White)
+								.Font(LyudFonts::Get("Regular", 20)).ColorAndOpacity(FLinearColor::White)
 						]
 					]
 				]

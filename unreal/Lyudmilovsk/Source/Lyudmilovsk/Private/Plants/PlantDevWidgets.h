@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "LyudText.h"
 #include "Styling/CoreStyle.h"
+#include "UI/LyudFonts.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBox.h"
@@ -15,7 +16,7 @@ class APlantDevTool;
 
 namespace PlantDevUI
 {
-	inline FSlateFontInfo Font(int32 Size = 11) { return FCoreStyle::GetDefaultFontStyle("Regular", Size); }
+	inline FSlateFontInfo Font(int32 Size = 11) { return LyudFonts::Get("Regular", Size); }
 	inline const FLinearColor Heading(1.f, 0.85f, 0.5f);
 
 	inline TSharedRef<SWidget> Label(const FText& Text, float Width)

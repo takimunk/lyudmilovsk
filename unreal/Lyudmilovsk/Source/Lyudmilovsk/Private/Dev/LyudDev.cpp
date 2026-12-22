@@ -41,6 +41,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudFonts.h"
 
 namespace LyudDev
 {
@@ -1105,7 +1106,7 @@ namespace LyudDevBuiltins
 		GOverlay.Widget = SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(FMargin(0.f, 6.f)).Visibility(EVisibility::HitTestInvisible)
 		[
 			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.55f)).Padding(FMargin(10.f, 3.f))
-			[SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 10)).ColorAndOpacity(FLinearColor::White).Text_Static(&OverlayLine)]
+			[SNew(STextBlock).Font(LyudFonts::Get("Regular", 10)).ColorAndOpacity(FLinearColor::White).Text_Static(&OverlayLine)]
 		];
 		// over the HUD (40), under the dev panel (95)
 		Viewport->AddViewportWidgetContent(GOverlay.Widget.ToSharedRef(), 90);

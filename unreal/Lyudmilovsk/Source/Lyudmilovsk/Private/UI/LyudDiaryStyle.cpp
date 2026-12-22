@@ -4,6 +4,7 @@
 #include "Engine/Texture2D.h"
 #include "Fonts/CompositeFont.h"
 #include "LyudText.h"
+#include "UI/LyudFonts.h"
 #include "Misc/Paths.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
@@ -168,7 +169,7 @@ namespace LyudDiary
 		const FHandFonts& F = Fonts(bJa);
 		if (!F.Font)
 		{
-			return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", FMath::RoundToInt(Size * 0.75f));
+			return LyudFonts::Get(bBold ? "Bold" : "Regular", FMath::RoundToInt(Size * 0.75f));
 		}
 		// Caveat is small on its body; Yomogi's kanji fill the em
 		return FSlateFontInfo(F.Font, Size * (bJa ? 0.8f : 1.f), bBold ? FName(TEXT("Bold")) : FName(TEXT("Regular")));

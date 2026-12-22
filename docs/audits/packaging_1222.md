@@ -36,3 +36,23 @@ Follow docs/packaging.md "Checklist: the first cooked Mac build" (game target co
 4. Esc in a talk, during a nap, on the ceiling after sleep, during a sanatorium procedure: none opens the pause menu; F10 still does.
 5. Library desk on a build without fetched books: the empty-shelf line shows; cinema without films: `city.film.missing`.
 6. Alt-tab away: does the sound go quiet (R10)?
+
+## Japanese font (R2), batch 8
+
+Done in code: `Private/UI/LyudFonts.cpp` builds one composite font (engine Roboto + M PLUS 1p for kana, kanji, full-width
+forms and ★♂♀✓▶◀↖─≡℃), used by every interface font helper; the faces come from `unreal/scripts/import_ui_fonts.py`.
+Without the faces the game draws exactly as before. `tools/check_ui_glyphs.py` (run_all_suites row): 2304 characters
+outside ASCII in the tables and source literals, 0 without a glyph. Text fixes it found: five kanji M PLUS 1p lacks
+(颶風→ハリケーン, 生け簀→生けす, 檣灯→マスト灯, 刺繡→刺繍, 蠟→蝋, 簀の子→すのこ; no voiced line) and `▸` (in no font we
+ship) → `▶` in the lift and letters lists. Licence: SIL OFL 1.1 (`fonts/OFL-MPLUS1p.txt`) allows bundling in a game;
+ship the `fonts/OFL-*.txt` files with a release (a licences folder or the credits). Memory: about 3.5 MB for the two
+inline faces, loaded once.
+
+Mac step (editor closed, repository root), then restart the editor or game:
+
+    UnrealEditor-Cmd "$PWD/unreal/Lyudmilovsk/Lyudmilovsk.uproject" -run=pythonscript -script="$PWD/unreal/scripts/import_ui_fonts.py"
+
+It logs `UIFONTS done: 2 of 2 faces` and writes `Content/UI/Fonts/FF_MPLUS1p_Regular.uasset` and `_Bold.uasset`.
+Look at: Japanese menus, quest box, map names and dialogue (no Chinese-style kanji, no boxes); ★ in the bird book, ♂♀ in
+the diary's lists, ✓ and ▶ in lists; Russian and English text unchanged (Roboto). In a package: the log must not say
+`Fonts: /Game/UI/Fonts/FF_MPLUS1p_Regular is missing`.
