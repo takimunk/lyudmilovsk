@@ -1220,11 +1220,6 @@ def press_under_hat(parts, co):
     hc = world(hat, hc.reshape(-1, 3))
     tree = BVHTree.FromPolygons(hc.tolist(), [tuple(pp.vertices) for pp in hat.data.polygons])
     c = np.array(hat["head_c"], dtype=np.float64)
-    if hat.get("kind") == "headscarf":
-        # a headscarf hides the hair altogether (what showed was a band of fringe and locks down the cheeks): all of
-        # it goes into the skull's centre, its faces go (shape_hair keeps one, flat: drop_flat_faces takes it)
-        co[:] = c
-        return np.ones(len(co), bool)
     deep = np.zeros(len(co), bool)
     up = np.array([0.0, 0.0, 1.0])
     for i in range(len(co)):
