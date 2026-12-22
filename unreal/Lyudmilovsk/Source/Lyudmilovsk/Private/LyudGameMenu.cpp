@@ -27,6 +27,7 @@
 #include "Widgets/SViewport.h"
 #include "Widgets/Text/STextBlock.h"
 #include "World/LyudFrontEnd.h"
+#include "UI/LyudLeaveKey.h"
 
 static TAutoConsoleVariable<int32> CVarMainMenuOnStart(
 	TEXT("lyud.MainMenuOnStart"), -1,
@@ -296,8 +297,8 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 	}
 	// at one of the lab's terminals (ATON OS on a desk, no chair: only «Встать» left it) Esc and Tab get up from it. The
 	// key is taken here, before the OS and the game see it, so the same press neither opens this menu nor the diary. Esc
-	// closes the OS start menu first, and in the editor it still stops PIE.
-	if (!bOpen && (Key == EKeys::Escape || Key == EKeys::Tab) && GameHasFocus() && !LyudWorld::IsFrontEnd(World))
+	// closes the OS start menu first, and in the editor it still stops PIE. B and Android's Back do what Esc does (LyudLeave).
+	if (!bOpen && (LyudLeave::IsKey(Key) || Key == EKeys::Tab) && GameHasFocus() && !LyudWorld::IsFrontEnd(World))
 	{
 		for (TActorIterator<ALyudLabTerminal> It(World); It; ++It)
 		{
@@ -309,11 +310,16 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 			{
 				return false;
 			}
+			if (Key != EKeys::Escape && LyudLeave::IsKey(Key) && It->IsOSMenuOpen())
+			{
+				return false;
+			}
 			It->StopUsing();
 			return true;
 		}
 	}
-	// the gamepad's B steps back like Esc, but only inside the open menu (in the game B is the game's)
+	// the gamepad's B steps back like Esc inside the open menu; with the menu shut it never opens it (in play B is the game's:
+	// it puts a bottle down), but it reaches every page and scene that closes on Esc (they read LyudLeave::Pressed)
 	const bool bEsc = Key == EKeys::Escape || Key == EKeys::Android_Back || (bOpen && Key == EKeys::Gamepad_FaceButton_Right);
 	const bool bToggle = Key == EKeys::F10 || Key == EKeys::Gamepad_Special_Right;
 	if (!bEsc && !bToggle)
@@ -343,7 +349,9 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 	{
 		// A page is up (the game screen, a shop, the transit diagram, a book, the restaurant's card...): Esc is its "close",
 		// read by the page itself; taken here it opened the menu over the page instead. F10 still opens the menu.
-		if (Key == EKeys::Escape)
+		// Android's Back is the same key (LyudLeave): it closes the page, ends the talk, gets him up, and opens the menu
+		// only when nothing is up.
+		if (Key == EKeys::Escape || Key == EKeys::Android_Back)
 		{
 			if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World); UI && (UI->IsOpen() || UI->CanPutDrinkDown()))
 			{

@@ -44,6 +44,7 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Text/STextBlock.h"
 
+#include "UI/LyudLeaveKey.h"
 #if __has_include("Birds/BirdLife.h")
 #include "Birds/BirdLife.h"
 #define LYUD_SCOPE_HAS_BIRDS 1
@@ -1409,7 +1410,7 @@ void ULyudTelescope::Tick(float DeltaTime)
 		return;
 	}
 	// E, Esc or Tab: step back (not the press that began the look)
-	if (GFrameCounter != BeginFrame && (PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab)))
+	if (GFrameCounter != BeginFrame && (PC->WasInputKeyJustPressed(EKeys::E) || LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Tab)))
 	{
 		StepBack();
 		return;

@@ -41,6 +41,7 @@
 #include "UI/SLyudDiary.h"
 #include "UI/SLyudHud.h"
 #include "World/LyudPrefetch.h"
+#include "UI/LyudLeaveKey.h"
 
 namespace
 {
@@ -1078,7 +1079,7 @@ void ULyudGameScreen::Tick(float DeltaTime)
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	if (IsOpen())
 	{
-		if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right) || (Menu && Menu->IsOpen()))
+		if (LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right) || (Menu && Menu->IsOpen()))
 		{
 			Close();
 		}
