@@ -743,6 +743,8 @@ private:
 	int32 SleepThing = -1;
 	FString SleepLine;
 	FText SleepTitle;
+	/** The language the hour chooser was written in (a switch in the menu while it is up writes it again). */
+	FString SleepChoiceLang;
 	bool bSleeping = false;
 	/** A paid bed's act and the roubles it took (Run), given back with its day's use when the chooser is left without sleep. */
 	int32 SleepPaidAct = -1;
