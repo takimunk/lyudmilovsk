@@ -113,7 +113,8 @@ namespace LyudKitchenImpl
 	/**
 	 * The fire's sound, played as a one-shot every SoundEvery seconds. The recipes name the sounds wanted (pan_sizzle,
 	 * steam_hiss), which have no imported take (pan_sizzle has no pool; steam_hiss stands in as the Winter banya's ladle,
-	 * not imported either), and the only frying sounds (rest_sizzle, wfair_sizzle) are loops, never for PlayEffect. Until
+	 * imported since 2026-12-22 but a splash on the stones, too much every few seconds: it is the boil-over's, TickPot),
+	 * and the only frying sounds (rest_sizzle, wfair_sizzle) are loops, never for PlayEffect. Until
 	 * real one-shots are imported these play instead: a drag's soft crackle of burning paper for the fat in the pan (2.5 s,
 	 * not a loop), a slow stream of bubbles for the simmering pot (2 s, not a loop; muffled, as through the lid).
 	 */
@@ -813,11 +814,14 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 		// the pot calls: on the prompt line, and aloud once when he has walked off
 		SetPrompt(Line);
 		bAwayWarned = false;
-		// (steam_hiss has no imported take: a cigarette's hiss on the wet ring, the pot boiling over, the fat spitting)
+		// the pot boiling over: steam_hiss (its pool has no take of its own; Content/City/sound_alias.json gives it the banya
+		// ladle's hiss on the stones, a 2.6 s one-shot imported with Winter on the Mac); the fat spitting in the pan: a
+		// cigarette's hiss on the wet ring; a cold dish's bowl only knocks: the spoon against it
 		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 		{
-			// (a cold dish's bowl only knocks: the spoon against it)
-			Sound->PlayEffect(R.Sound.empty() ? TEXT("rest_clink") : TEXT("cig_putout"), Vessel.IsValid() ? VesselAt : PotAt, R.Sound.empty() ? 0.5f : 0.9f);
+			const bool bSteam = R.Sound == "steam_hiss";
+			Sound->PlayEffect(R.Sound.empty() ? TEXT("rest_clink") : (bSteam ? TEXT("steam_hiss") : TEXT("cig_putout")), Vessel.IsValid() ? VesselAt : PotAt,
+				R.Sound.empty() ? 0.5f : (bSteam ? 0.55f : 0.9f));
 		}
 	}
 	if (Dist > AwayCm && !bAwayWarned && (Pot->OpenStep >= 0 || LyudKitchen::CanTakeOff(*Pot)))

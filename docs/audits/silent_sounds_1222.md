@@ -169,3 +169,43 @@ nothing stops:
    `flat_radio` tone's volume).
 6. The festival's drum phase is silent now, where it used to play the fanfare over and over. It plays once the Festival
    group is imported.
+
+## After the Mac import (2026-12-22, evening)
+
+integrate-1222 e11e73f1 imported the wavs that were committed and never imported: City (chalk, jukebox_click,
+kettle_whistle, music_box, pencil_scratch, phone_dial, pingpong_ball, projector_whirr, radio_tune, scissors, sewing_rattle,
+vinyl_crackle), Diary (the five), Festival (bells, bonfire_loop, cheer, crowd_loop, drums_loop, firecrackers, firework_boom,
+firework_launch), North (campfire, mudpot, river, spring, vent), Rounds (door_bell, paper_land), Ship (eleven) and Winter
+(banya_door, banya_ladle, ice, skates, snow, snowball, venik_swish).
+
+How the stand-ins apply (checked in the code, so nothing is hidden): ULyudSoundscapeSubsystem::PickPool uses
+Content/City/sound_alias.json only when the id's own pool has no sound (`!P || P->Sounds.Num() == 0`), LoadOrStandIn only
+when the path's own asset doesn't load, and interiors.py's resolve_sounds/alias_sound only when the id is not playable
+(an imported asset, or a wav in audio/sfx). So an alias never overrode an id that has its own asset: the lines for the
+imported ids were dead, not masking. They are taken out anyway, so the table says only what still stands in:
+
+- Content/City/sound_alias.json: 21 lines retired (banya_door, bells, bonfire_loop, cheer, crowd_loop, diary_close,
+  diary_open, diary_page, diary_pages, diary_take, door_bell, firecrackers, firework_boom, firework_launch, jukebox_click,
+  north_river, paper_land, phone_dial, ship_bell, ship_creak, ship_hum); 44 remain, all for ids still without an asset.
+  None of the real sounds is the wrong kind for its caller: bonfire_loop, crowd_loop, north_river (LoadOrStandIn into a
+  looping component), ship_hum and ship_creak (ALyudCruiseScenery Loop) are loops played as loops; the rest are one-shots
+  played by PlayEffect or as one-shots.
+- tools/city/content/talk.json sound_alias: no line hides a real sound (none of its keys has an asset); the round-2 targets
+  that were wavs waiting for the import (snow_scoop for plane_wood, skate_stop for file_rasp, venik_swish for the brushes and
+  leaves, banya_ladle for steam_hiss) now actually sound. Content/City/interiors.json regenerated: unchanged (interiors.py
+  already counted the wavs as playable).
+- Kitchen: the pot's boil-over (a step opening on a "steam_hiss" dish) now plays steam_hiss (its stand-in banya_ladle, a
+  2.6 s one-shot, imported) instead of the cigarette's putout; the pan keeps cig_putout. The simmer every few seconds keeps
+  swim_bubbles (the ladle's splash is too much that often).
+- tools/city/silent_sounds_audit.py already reads the imported assets from `git ls-files` (LFS pointers count), so it needed
+  no change: it now reports "0 now have a sound of their own".
+
+Numbers now (silent_sounds_audit.py): 277 ids referenced; ok 143, alias 70, lazy 46, missing 15, unpooled 3; silent 18
+(bees_hive bike_whirr birds_morning choir_hum dance_square dryer_hum fire_crackle footsteps_run fridge_hum frogs_reed
+pan_sizzle piano_chord tape_hiss tv_hiss waltz washer_hum wheel_hum wind_soft). --strict: 0 stand-ins of the wrong kind,
+0 with no imported asset, 0 interiors.json one-shots that are loops. Still no asset: MU_festival_1/2 (stand-in rest_music).
+
+Must be heard in the engine: open and shut the diary (Tab), turn a page (its own diary sounds, not the menu's paper);
+the winter banya door; a festival evening (cheer, bells, the bonfire's crackle loop, fireworks); the north river near the
+water; aboard the motor ship (hum and creak loops); the paper round's door bell and a paper landing; cook ukha at a stove
+and let a step open (the ladle's hiss, not too loud at 0.55).
