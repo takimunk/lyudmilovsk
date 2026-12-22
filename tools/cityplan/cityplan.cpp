@@ -402,8 +402,22 @@ int main(int Argc, char** Argv)
 		Sh.Hash = Win::HashName(FString("W1-U01"));
 		if (Win::ScheduleLit(Sh, Win::At(100, 12.f), 20.f)) Lamp.push_back("shop lit by day");
 		if (!Win::ScheduleLit(Sh, Win::At(355, 17.f), -5.f)) Lamp.push_back("shop dark on a winter evening while open");
-		if (Win::ScheduleLit(Sh, Win::At(355, 23.f), -20.f) || Win::ScheduleLit(Sh, Win::At(355, 8.f), -5.f)) Lamp.push_back("shop lit while shut");
-		Report("windows: street lamps lit in the dark only, shops lit while open in the dark", Lamp);
+		// after hours: only a shut display (never the open shop's light), six in ten shops, none at 08:00
+		int Display = 0, Shops = 0;
+		for (int U = 1; U <= 32; U++)
+		{
+			FWindow S2;
+			S2.bShop = true;
+			S2.Hash = Win::HashName(FString(F("W1-U%02d", U).c_str()));
+			bool bShut = false;
+			const bool b23 = Win::ScheduleLitShut(S2, Win::At(355, 23.f), -20.f, bShut);
+			if (b23 && !bShut) Lamp.push_back(F("shop W1-U%02d open-lit at 23:00", U));
+			Display += b23;
+			Shops++;
+			if (Win::ScheduleLit(S2, Win::At(355, 8.f), -5.f)) Lamp.push_back(F("shop W1-U%02d lit at 08:00 while shut", U));
+		}
+		if (Display < Shops / 4 || Display > Shops * 3 / 4) Lamp.push_back(F("%d of %d shut shops keep a display lit at 23:00 (want ~6 in 10)", Display, Shops));
+		Report("windows: street lamps lit in the dark only, shops lit while open in the dark, a shut display after", Lamp);
 	}
 
 	// ---- the buildings' seeded evenings (ULyudWindowLights::SeededFlat, InHours)
