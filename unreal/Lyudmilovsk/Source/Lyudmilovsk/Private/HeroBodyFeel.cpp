@@ -478,7 +478,8 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 	}
 	ReachFor = Reach;
 	const float Dt = FMath::Clamp(DeltaTime, 0.f, 0.1f);
-	Clock += Dt;
+	// (wrapped at the slow breath swing's own period, so hours of play never cost the float its seconds)
+	Clock = FMath::Fmod(Clock + Dt, UE_TWO_PI / 0.13f);
 	const float Speed = (float)Hero->GetVelocity().Size2D();
 
 	// out of breath after walking (a little) and running (a lot), as the residents are (LyudBodyAnim)
