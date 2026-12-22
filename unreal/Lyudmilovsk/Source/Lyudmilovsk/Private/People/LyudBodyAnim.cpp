@@ -582,7 +582,13 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 		{
 			const float Low = FMath::Min(Read.GetComponentSpaceTransform(FCompactPoseBoneIndex(BoneIdx[BB_FootL])).GetLocation().Z,
 				Read.GetComponentSpaceTransform(FCompactPoseBoneIndex(BoneIdx[BB_FootR])).GetLocation().Z);
-			const float Drop = FMath::Clamp((float)Low - RestAnkleZ, -6.f, 14.f) * W;
+			// both feet well off the ground (a jump, a step up, the swing of a run) teach it nothing
+			const float Off = (float)Low - RestAnkleZ;
+			if (Off < 18.f)
+			{
+				HipDrop += (FMath::Clamp(Off, -6.f, 14.f) - HipDrop) * 0.05f;
+			}
+			const float Drop = HipDrop * W;
 			if (FMath::Abs(Drop) > 0.05f)
 			{
 				FTransform Want = T;
