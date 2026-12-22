@@ -3,6 +3,7 @@
 #include "LyudPlayer.h"
 #include "LyudJson.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "City/SLyudCityPage.h"
 #include "Dev/LyudDev.h"
 #include "Doors/LyudDoor.h"
@@ -553,6 +554,11 @@ bool ALyudLighthouseStair::Go(AHeroCharacter* H, bool bForce)
 		PC->PlayerCameraManager->StartCameraFade(0.f, 1.f, LhFadeOut, FLinearColor::Black, false, true);
 	}
 	ArriveAt = World->GetTimeSeconds() + LhFadeOut;
+	// the tower's door as he goes in (or out onto the gallery) before the dark
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("rest_door"), GetActorLocation() + FVector(0.0, 0.0, 100.0), 0.5f);
+	}
 	FTimerHandle Handle;
 	World->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateUObject(this, &ALyudLighthouseStair::Arrive), LhFadeOut + 0.05f, false);
 	return true;
@@ -575,6 +581,11 @@ void ALyudLighthouseStair::Arrive()
 	}
 	const float Half = H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	H->TeleportTo(To + FVector(0.0, 0.0, Half + 3.0), FRotator(0.f, ToYaw, 0.f), false, true);
+	// the last of the iron stair's steps under his feet as the light comes back
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("ladder_step"), To + FVector(0.0, 0.0, 10.0), 0.6f);
+	}
 	if (APlayerController* PC = Cast<APlayerController>(H->GetController()))
 	{
 		PC->SetControlRotation(FRotator(bUp ? -4.f : 0.f, ToYaw, 0.f));
@@ -781,6 +792,11 @@ void ALyudLighthouseLog::ShowPage(int32 Index)
 	FText Title, Body;
 	PageText(Index, Title, Body);
 	Page->SetPage(Title, Body, LyudText::Get(Index + 1 < LhLogDays ? TEXT("city.page.next") : TEXT("city.page.close")));
+	// the log's page turned (the menu card's paper, the one paper take that is imported)
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("rest_menu"), GetActorLocation() + FVector(0.0, 0.0, 100.0), 0.4f);
+	}
 	if (Index == 0)
 	{
 		ULyudQuests::Notify(this, TEXT("read"), TEXT("lighthouse_log"));
