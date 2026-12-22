@@ -1253,6 +1253,18 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 	const FVector TrayC = ToWorld(CoffeeMugs) + FVector(0.f, 0.f, HH);
 	const FVector TapC = ToWorld(CoffeeCup) + FVector(0.f, 0.f, HH);
 	const FVector Lever = ToWorld(CoffeeTap) + FVector(0.f, 0.f, 9.f);
+	if (FVector::Dist2D(Hero->GetActorLocation(), ToWorld(CoffeeStand)) > 260.f || Hero->IsHandTaken())
+	{
+		// walked off mid-pour (or the hands went onto a led bike's bars): the hand let go of the lever or the mug, which
+		// stands under the tap filled, as paid for (the arm stretched after the urn from across the room)
+		Stream->SetVisibility(false);
+		Mug->SetActorLocationAndRotation(TapC, Mug->RestTransform().GetRotation());
+		Mug->SetPoured(1.f);
+		Mug->SetReady(true);
+		Reach->ClearOverrideHold(this);
+		Pour = EPour::None;
+		UE_LOG(LogTemp, Display, TEXT("DINERTEST coffee: poured (he walked off)"));
+	}
 	switch (Pour)
 	{
 	case EPour::ToTray:
