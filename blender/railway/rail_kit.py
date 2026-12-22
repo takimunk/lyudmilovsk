@@ -1280,9 +1280,17 @@ def nameboard():
     widget per language). Origin on the deck, the board's face toward +Y."""
     b = Builder()
     for x in (-0.95, 0.95):
-        b.cyl("RL_white", (x, 0, 0), (x, 0, 2.1), 0.045, n=10)
+        # square posts (as the railing's), a cap, a black foot band against the deck's dirt
+        b.box("RL_white", (x, -0.06, 1.15), (0.08, 0.07, 2.06))
+        b.box("RL_white", (x, -0.06, 2.195), (0.10, 0.09, 0.03))
+        b.box("RL_black", (x, -0.06, 0.06), (0.09, 0.08, 0.12))
     b.box("RL_white", (0, 0, 1.75), (2.3, 0.05, 0.8))
     b.box("RL_black", (0, 0.027, 1.4), (2.2, 0.002, 0.012))
+    # a slim black frame round the board, outside the widget's face (2.18 x 0.74 m)
+    for z in (1.335, 2.165):
+        b.box("RL_black", (0, 0, z), (2.36, 0.064, 0.03))
+    for x in (-1.165, 1.165):
+        b.box("RL_black", (x, 0, 1.75), (0.03, 0.064, 0.80))
     return b.to_object("SM_RL_NameBoard")
 
 

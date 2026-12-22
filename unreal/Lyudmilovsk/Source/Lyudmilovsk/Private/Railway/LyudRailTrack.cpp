@@ -419,11 +419,13 @@ void ALyudRailTrack::BuildHalt(const TSharedPtr<FJsonObject>& St)
 		for (int32 Sd = -1; Sd <= 1; Sd += 2)
 		{
 			const FVector Off = FRotator(0.0, Rot.Yaw, 0.0).RotateVector(FVector(0, Sd * 78.0, 0));
-			K.Rod(TEXT("wood"), A + Off + FVector(0, 0, 95.0), B + Off + FVector(0, 0, 95.0), 3.f, 6, false, false);
+			// the deck's railing carried down: a flat handrail and a mid rail on square posts
+			K.Box(TEXT("wood"), FTransform(Rot, M + Off + FVector(0, 0, 103.0)), FVector(D.Size() * 0.5 + 4.0, 6.5, 2.25), false);
+			K.Box(TEXT("wood"), FTransform(Rot, M + Off * 0.94 + FVector(0, 0, 56.0)), FVector(D.Size() * 0.5, 1.75, 4.5), false);
 			for (double T = 0.0; T <= 1.0; T += 0.25)
 			{
 				const FVector Pp = FMath::Lerp(A, B, T) + Off;
-				K.Rod(TEXT("wood"), Pp, Pp + FVector(0, 0, 95.0), 3.f, 6, true, false);
+				K.Box(TEXT("wood"), FTransform(FRotator(0.0, Rot.Yaw, 0.0), Pp + FVector(0, 0, 48.5)), FVector(4.5, 4.5, 48.5), false);
 				const double G = FMath::Max(R->GroundZ(FMath::Lerp(P0 - Len / 100.0, P0, 1.0 - T)), SeaZcm - 1200.0) - O.Z;
 				if (Pp.Z - G > 40.0)
 				{

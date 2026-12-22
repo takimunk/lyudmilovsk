@@ -96,6 +96,36 @@ def deck_new(b):
         b.sphere("RL_lamp", c - Vector((0, 0, 0.17)), 0.07, n=12, m=6)
 
 
+def ticket_box(old):
+    """LyudTrainPassenger.cpp BuildTicketBox (CityKit, front +X, metres), mirrored for a look (CityKit's Y is Unreal's)."""
+    b = rk.Builder()
+    G, C, D, I, Ch, Br, Lp = "RL_green", "RL_cream", "RL_black", "RL_under", "RL_chrome", "RL_yellow", "RL_lamp"
+    def bx(mat, c, h):
+        b.box(mat, (c[0], -c[1], c[2]), (h[0] * 2, h[1] * 2, h[2] * 2))
+    if old:
+        bx(I, (0, 0, 0.45), (0.06, 0.06, 0.45)); bx(I, (0, 0, 0.02), (0.2, 0.2, 0.02)); bx(G, (0, 0, 1.22), (0.17, 0.27, 0.34))
+        bx(C, (0.172, 0, 1.28), (0.004, 0.22, 0.22)); bx(D, (0.178, 0.12, 1.36), (0.004, 0.03, 0.006))
+        bx(D, (0.178, -0.08, 1.02), (0.006, 0.07, 0.012)); bx(Br, (0.18, 0, 1.18), (0.01, 0.025, 0.025))
+        bx(G, (0.03, 0, 1.6), (0.24, 0.33, 0.025)); b.sphere(Lp, (0, 0, 1.69), 0.06, n=10, m=6)
+        return b.to_object("ticket")
+    bx(I, (0, 0, 0.03), (0.17, 0.25, 0.03)); bx(G, (0, 0, 0.47), (0.08, 0.13, 0.41)); bx(G, (0, 0, 0.9), (0.15, 0.25, 0.02))
+    bx(G, (0, 0, 1.22), (0.17, 0.27, 0.34)); b.cyl(G, (0, -0.272, 1.56), (0, 0.272, 1.56), 0.17, n=16)
+    bx(C, (0.172, 0, 1.25), (0.004, 0.22, 0.25))
+    for zf in (0.995, 1.505):
+        bx(Ch, (0.178, 0, zf), (0.006, 0.235, 0.01))
+    for yf in (-0.228, 0.228):
+        bx(Ch, (0.178, yf, 1.25), (0.006, 0.01, 0.265))
+    bx("RL_sign", (0.179, 0, 1.44), (0.003, 0.16, 0.035)); bx(Ch, (0.178, 0.12, 1.34), (0.002, 0.05, 0.035))
+    bx(D, (0.182, 0.12, 1.345), (0.002, 0.028, 0.005))
+    for yb in (-0.1, 0.0, 0.1):
+        b.cyl(Br, (0.176, -yb, 1.2), (0.192, -yb, 1.2), 0.018, n=10, r2=0.016)
+    bx(D, (0.179, -0.06, 1.05), (0.003, 0.08, 0.012)); bx(Ch, (0.2, -0.06, 1.03), (0.025, 0.09, 0.006))
+    bx(D, (0.19, 0.13, 1.04), (0.016, 0.04, 0.028))
+    b.cyl(I, (0, 0, 1.70), (0, 0, 1.74), 0.045, n=10, r2=0.04); b.sphere(Lp, (0, 0, 1.79), 0.055, n=10, m=6)
+    b.cyl(I, (0, 0, 1.835), (0, 0, 1.87), 0.07, n=10, r2=0.015)
+    return b.to_object("ticket")
+
+
 def scene_round(b):
     """The track, the sand and the water for context."""
     b.box("RL_rock", (-15, 0, -0.35), (80, 5.2, 0.5))
@@ -122,6 +152,9 @@ def main():
     for o, s, y in ((shel, 3.5, EDGE + WD - 1.6), (nb, -9.0, EDGE + WD - 0.45)):
         o.location = (s, y, UP)
         o.rotation_euler = (0, 0, math.pi)
+    tb = ticket_box(old)
+    tb.location = (-4.5, EDGE + WD - 0.45, UP)
+    tb.rotation_euler = (0, 0, -math.pi / 2)
     scn = bpy.context.scene
     sea = bpy.data.meshes.new("sea")
     sea.from_pydata([(-200, -200, SEA), (200, -200, SEA), (200, 200, SEA), (-200, 200, SEA)], [], [(0, 1, 2, 3)])
@@ -156,6 +189,7 @@ def main():
         "platform": ((-14, 3.0, UP + 1.6), (8, 3.3, UP + 1.0), 26),
         "shelter": ((0.2, 1.2, UP + 1.6), (4.0, 4.0, UP + 1.0), 20),
         "from_sea": ((-6, -16, 1.2), (-4, 3, 0.6), 28),
+        "ticket": ((-3.4, 2.2, UP + 1.55), (-4.5, 4.3, UP + 1.15), 30),
         "lamp": ((9.0, 1.2, UP + 1.6), (5.8, 4.2, UP + 2.7), 24),
     }
     only = [a for a in argv[1:] if not a.startswith("--")]

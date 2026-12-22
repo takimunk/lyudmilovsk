@@ -134,11 +134,12 @@ each pile under it) and, where the piles stand more than 0.6 m out of the water 
 them; at the back a railing of square posts every 1.5 m, a flat handrail, a mid rail and a kick board. A small wooden
 shelter open to the track (`rail_kit.py` `shelter()`: four posts with knee braces, a corrugated tin roof leaning back
 to a gutter and a downpipe, lapped weatherboard held by battens, a small window in each side, a slatted bench on
-brackets with a backrest rail, a framed timetable board), the nameboard (the halt's name big, the neighbours either
-way: `rail.stop.*`) as a widget in the player's language, two lamp posts lit from a little before sunset (a square post,
+brackets with a backrest rail, a framed timetable board), the nameboard (a black-framed board on square white posts;
+the halt's name big, the neighbours either way: `rail.stop.*`, a widget in the player's language), two lamp posts lit from a little before sunset (a square post,
 a bent iron bracket with a brace over the track, a dark green enamel shade white inside, a bare warm globe; the far one
 kept clear of the shelter). The posts and shades are part of the deck's mesh, both globes one glowing mesh. The beach
-halt's ramp comes down to the beach path by the crossing; the island halt's to the island's levelled ground.
+halt's ramp comes down to the beach path by the crossing, the island halt's to the island's levelled ground; their
+railings carry the deck's down (square posts, a flat handrail, a mid rail).
 
 Look without the engine: `python3 blender/railway/halt_preview.py OUT [--old] [platform|shelter|from_sea|lamp]` (pip
 `bpy`, Cycles on the CPU): the kit's shelter and nameboard on a deck rebuilt there to `BuildHalt`'s measures (keep
@@ -220,8 +221,9 @@ data `Content/Railway/passenger.json` and words `Content/Localization/rail/` fro
 (checks: `tools/railsim/tickets.sh`).
 
 - **The ticket box**: one on each halt's deck against the railing, 4.5 m before the halt's middle (between the nameboard and
-  the shelter), built in code from the public spaces' kit (`CityKit`, `M_CityProp`: a post, a green cabinet with a cream face,
-  the coin slot, the ticket's mouth, an amber lamp). Facing it within 1.7 m: `[E] Купить билет — 5 ₽`; E pays and a
+  the shelter), built in code from the public spaces' kit (`CityKit`, `M_CityProp`, one mesh: an iron foot, a green pedestal
+  and cabinet with a rounded lid, the cream face in a chrome frame with a lit price strip, the coin slot on a chrome plate,
+  three brass buttons, the ticket's mouth over a chrome lip, the coin return cup, an amber lamp with an iron hat). Facing it within 1.7 m: `[E] Купить билет — 5 ₽`; E pays and a
   `rail_ticket` goes into the pocket (a card Edmondson ticket, one ride).
 - **The conductor**: once the doors have shut and the train has left a halt (12 s later), the day's conductor walks down the
   car's aisle from the end farther from the hero (a shared crowd body, `ANpcBody`, along the line's centre at the floor) and
