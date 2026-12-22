@@ -13,6 +13,8 @@
  "bird.hud.returning": "Возвращаюсь в героя…",
  "ui.inventory.money": "Деньги: {0} руб.",
  "ui.inventory.empty": "В карманах пусто.",
+ "ui.inventory.none_chosen": "Что найду — запишу сюда.",
+ "ui.inventory.count": "в карманах: {0}",
  "ui.use.drink": "Выпить",
  "ui.use.eat": "Съесть",
  "ui.vending.buy": "E — купить «{0}», {1} руб.",

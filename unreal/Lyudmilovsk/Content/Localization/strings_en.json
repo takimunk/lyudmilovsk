@@ -13,6 +13,8 @@
  "bird.hud.returning": "Back to the hero…",
  "ui.inventory.money": "Money: {0} rub.",
  "ui.inventory.empty": "Your pockets are empty.",
+ "ui.inventory.none_chosen": "Whatever I find, I'll write it down here.",
+ "ui.inventory.count": "{0} in my pockets",
  "ui.use.drink": "Drink",
  "ui.use.eat": "Eat",
  "ui.vending.buy": "E — buy \"{0}\", {1} rub.",

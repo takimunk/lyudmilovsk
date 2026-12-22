@@ -13,6 +13,8 @@
  "bird.hud.returning": "主人公に戻っています…",
  "ui.inventory.money": "所持金：{0}ルーブル",
  "ui.inventory.empty": "ポケットは空っぽだ。",
+ "ui.inventory.none_chosen": "何か見つけたら、ここに書いておこう。",
+ "ui.inventory.count": "ポケットに{0}個",
  "ui.use.drink": "飲む",
  "ui.use.eat": "食べる",
  "ui.vending.buy": "E：「{0}」を買う（{1}ルーブル）",
