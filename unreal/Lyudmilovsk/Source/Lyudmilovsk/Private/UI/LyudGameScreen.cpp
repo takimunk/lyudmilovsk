@@ -802,14 +802,15 @@ void ULyudGameScreen::Tick(float DeltaTime)
 	// the keys: a section's key takes the diary out on it, turns to it, or (on it) puts the diary away
 	ELyudScreenTab Want = Tab;
 	bool bKey = false;
-	if (PC->WasInputKeyJustPressed(EKeys::Tab) || PC->WasInputKeyJustPressed(EKeys::I)) { Want = ELyudScreenTab::Inventory; bKey = true; }
+	// (the gamepad's View/Back button is the diary's Tab)
+	if (PC->WasInputKeyJustPressed(EKeys::Tab) || PC->WasInputKeyJustPressed(EKeys::I) || PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left)) { Want = ELyudScreenTab::Inventory; bKey = true; }
 	else if (PC->WasInputKeyJustPressed(EKeys::J)) { Want = ELyudScreenTab::Journal; bKey = true; }
 	else if (PC->WasInputKeyJustPressed(EKeys::M)) { Want = ELyudScreenTab::Map; bKey = true; }
 	else if (PC->WasInputKeyJustPressed(EKeys::K)) { Want = ELyudScreenTab::Birds; bKey = true; }
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	if (IsOpen())
 	{
-		if (PC->WasInputKeyJustPressed(EKeys::Escape) || (Menu && Menu->IsOpen()))
+		if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right) || (Menu && Menu->IsOpen()))
 		{
 			Close();
 		}
@@ -895,8 +896,11 @@ void ULyudGameScreen::TurnBy(int32 N)
 bool ULyudGameScreen::KeysOnDiary(APlayerController* PC)
 {
 	// a page forward or back; C finds the hero on the map
-	const bool bNext = PC->WasInputKeyJustPressed(EKeys::D) || PC->WasInputKeyJustPressed(EKeys::Right) || PC->WasInputKeyJustPressed(EKeys::PageDown);
-	const bool bPrev = PC->WasInputKeyJustPressed(EKeys::A) || PC->WasInputKeyJustPressed(EKeys::Left) || PC->WasInputKeyJustPressed(EKeys::PageUp);
+	// (on a gamepad: the shoulders or the d-pad)
+	const bool bNext = PC->WasInputKeyJustPressed(EKeys::D) || PC->WasInputKeyJustPressed(EKeys::Right) || PC->WasInputKeyJustPressed(EKeys::PageDown)
+		|| PC->WasInputKeyJustPressed(EKeys::Gamepad_RightShoulder) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right);
+	const bool bPrev = PC->WasInputKeyJustPressed(EKeys::A) || PC->WasInputKeyJustPressed(EKeys::Left) || PC->WasInputKeyJustPressed(EKeys::PageUp)
+		|| PC->WasInputKeyJustPressed(EKeys::Gamepad_LeftShoulder) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left);
 	if (bNext || bPrev)
 	{
 		const int32 To = Screen->CurrentSpread() + (bNext ? 1 : -1);
@@ -908,7 +912,8 @@ bool ULyudGameScreen::KeysOnDiary(APlayerController* PC)
 		}
 		return true;
 	}
-	if (PC->WasInputKeyJustPressed(EKeys::C) && Screen->SpreadAt(Screen->CurrentSpread()).Section == LyudDiary::ESection::Map)
+	if ((PC->WasInputKeyJustPressed(EKeys::C) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top))
+		&& Screen->SpreadAt(Screen->CurrentSpread()).Section == LyudDiary::ESection::Map)
 	{
 		Screen->CenterMapOnPlayer();
 		return true;
