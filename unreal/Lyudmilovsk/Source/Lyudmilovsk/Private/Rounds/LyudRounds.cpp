@@ -18,6 +18,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kite/LyudKite.h"
@@ -93,6 +94,25 @@ namespace LyudRoundsImpl
 	constexpr float PaperLife = 45.f;
 	constexpr float ThrowSpeed = 1050.f;
 	constexpr float Gravity = 980.f;
+
+	/** The hero's hand put out to a point for a moment (a bell's button, the parcels taken, one handed over); nothing when
+	 *  it is out of reach or the hand is not free (the bars, a bag in it: UHeroReachComponent::Touch refuses). */
+	void HandTo(const UObject* Owner, const FVector& Where, float Curl, float Seconds)
+	{
+		if (UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(Owner))
+		{
+			Reach->TouchToward(Where, Curl, Seconds, Owner, 80.f);
+		}
+	}
+
+	/** A one-shot of an imported pool at Where. */
+	void Heard(const UObject* Owner, const TCHAR* Pool, const FVector& Where, float Volume)
+	{
+		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(Owner))
+		{
+			Sound->PlayEffect(Pool, Where, Volume);
+		}
+	}
 }
 
 ULyudRounds::ULyudRounds() = default;
@@ -638,7 +658,11 @@ void ULyudRounds::TickDoors()
 			// only while the bundle's line is the one showing: another line up over it (a bench, a talk offer) has that press
 			if ((!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 			{
-				StartPaper(false);
+				if (StartPaper(false))
+				{
+					// the papers lifted off the step into the bag
+					Heard(this, TEXT("rest_menu"), Data->Bundle, 0.8f);
+				}
 			}
 			return;
 		}
@@ -661,6 +685,10 @@ void ULyudRounds::TickDoors()
 			{
 				if (StartPost(false))
 				{
+					// the parcels taken from him at his door
+					const FVector Door = At(Data->PostmanDoor);
+					HandTo(this, Door + FVector(0.0, 0.0, 105.0), 0.7f, 0.8f);
+					Heard(this, TEXT("food_wrap"), Door + FVector(0.0, 0.0, 100.0), 0.7f);
 					if (UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this))
 					{
 						const int32 Id = Life->FindPerson(Data->Postman);
@@ -766,10 +794,9 @@ void ULyudRounds::TickDoors()
 				&& (Pose == EPersonPose::Sleep || (Act == Sleep && Sleep >= 0));
 			RingingEntry = I;
 			RingWait = (float)LyudRounds::WaitSeconds(Nerve, bAsleep, Day * 31 + I);
-			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
-			{
-				Sound->PlayEffect(TEXT("door_bell"), At(S), 0.8f);
-			}
+			// his finger on the button by the door
+			HandTo(this, At(S) + FVector(0.0, 0.0, 125.0), 0.75f, 0.6f);
+			Heard(this, TEXT("door_bell"), At(S), 0.8f);
 			SetPrompt(-4, LyudText::Get(TEXT("rounds.prompt.rang")));
 		}
 		return;
@@ -818,6 +845,9 @@ void ULyudRounds::Answer(int32 Entry)
 		Pose == EPersonPose::Sleep || (Act == Sleep && Sleep >= 0));
 	R.Set(Entry, LyudRounds::EResult::Perfect);
 	Life->NoteMet(Id);
+	// the parcel handed over at the door: his hand goes out with it, its paper rustles
+	LyudRoundsImpl::HandTo(this, LyudRoundsImpl::At(S) + FVector(0.0, 0.0, 100.0), 0.65f, 0.9f);
+	LyudRoundsImpl::Heard(this, TEXT("food_wrap"), LyudRoundsImpl::At(S) + FVector(0.0, 0.0, 100.0), 0.7f);
 	if (GS)
 	{
 		const FText Line = LyudText::Get(FString::Printf(TEXT("rounds.answer.%s.%d"), UTF8_TO_TCHAR(Set), 1 + (Day + Entry) % 3));
@@ -924,6 +954,10 @@ void ULyudRounds::Throw()
 	F.bLying = false;
 	PaperMeshes[FreeFlight]->SetWorldLocationAndRotation(F.At, F.Spin);
 	PaperMeshes[FreeFlight]->SetVisibility(true);
+	// the arm flung out along the throw (on foot; on the bicycle the hands keep the bars), the paper pulled from the bag
+	const FVector Flung = Eye + Dir * 72.f + FRotationMatrix(View).GetUnitAxis(EAxis::Y) * 17.f - FVector(0.f, 0.f, 12.f);
+	LyudRoundsImpl::HandTo(this, Flung, 0.7f, 0.3f);
+	LyudRoundsImpl::Heard(this, TEXT("rest_menu"), F.At, 0.4f);
 	NextFlight = (FreeFlight + 1) % MaxFlights;
 	--Round->Papers;
 }

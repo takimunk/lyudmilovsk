@@ -1,5 +1,6 @@
 #include "South/LyudLighthouse.h"
 #include "LyudMath.h"
+#include "Audio/LyudSoundscape.h"
 #include "LyudPlayer.h"
 #include "LyudJson.h"
 
@@ -20,6 +21,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "South/LighthouseModel.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
@@ -533,8 +535,25 @@ bool ALyudLighthouseStair::Go(AHeroCharacter* H, bool bForce)
 	{
 		return false;
 	}
+	// the tower's door: his hand on it (ahead of him at the step: the door is the thing in view); the gallery's hatch is
+	// under his feet, no hand for that
+	if (bUp && !bForce)
+	{
+		if (UHeroReachComponent* DoorHand = H->FindReach())
+		{
+			const APlayerController* LookPC = Cast<APlayerController>(H->GetController());
+			const FVector Ahead = FRotator(0.f, LookPC ? LookPC->GetControlRotation().Yaw : H->GetActorRotation().Yaw, 0.f).Vector();
+			DoorHand->TouchToward(H->EyeLocation() + Ahead * 58.f - FVector(0.f, 0.f, 45.f), 0.6f, 0.5f, this);
+		}
+	}
+	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
 	if (!bForce && !IsOpen())
 	{
+		// it rattles in its frame and stays shut
+		if (Sound)
+		{
+			Sound->PlayEffect(TEXT("sail_rudder_knock"), GetActorLocation() + FVector(0.f, 0.f, 100.f), 0.6f);
+		}
 		if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 		{
 			Screen->Toast(LyudText::Get(TEXT("lh.tower.locked")));
@@ -548,6 +567,7 @@ bool ALyudLighthouseStair::Go(AHeroCharacter* H, bool bForce)
 	}
 	Climber = H;
 	SetPrompt(nullptr);
+	// (the door heard opening as he goes through is played once, just before the fade below: not here as well)
 	APlayerController* PC = Cast<APlayerController>(H->GetController());
 	if (PC && PC->PlayerCameraManager)
 	{

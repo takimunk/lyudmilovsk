@@ -497,12 +497,14 @@ void ULyudCircles::Tick(float DeltaTime)
 		const ULyudFishing* Fishing = ULyudFishing::Get(World);
 		const ULyudInstruments* Music = ULyudInstruments::Get(World);
 		const ULyudPhoto* Photo = ULyudPhoto::Get(World);
-		const bool bFree = UI && UI->CanOpen(true) && !Hero->IsOnBike() && !(Doors && Doors->DoorInView()) && !(City && (City->HasModeUp() || City->HasThingInView()))
+		const bool bFree = UI && UI->CanOpen(true) && !Hero->IsOnBike() && !Hero->IsLeadingBike() && !(Doors && Doors->DoorInView()) && !(City && (City->HasModeUp() || City->HasThingInView()))
 			&& !(Friends && Friends->HasModeUp()) && !(Fishing && Fishing->IsLineOut()) && !(Music && Music->IsOpen()) && !(Photo && Photo->IsRaised());
 		if (bFree)
 		{
 			SetPrompt(Offer, Offer == 1 ? Model->By : Model->In, Model->PromptRound() > 0 ? Model->WordsOf(Model->In, Day, Model->PromptRound()) : 0);
-			if (ANpcTalkDirector::UsePressed(PC))
+			// only while the circle's line is the one showing: another line up over it (a bench, a pick-up, a talk offer)
+			// has that press, or one E did that and joined the circle unseen
+			if (UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 			{
 				SetPrompt(0);
 				TookFrame = GFrameCounter;

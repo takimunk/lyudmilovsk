@@ -1,5 +1,6 @@
 #include "People/LyudFriends.h"
 #include "People/LyudCircles.h"
+#include "Audio/LyudSoundscape.h"
 #include "LyudMath.h"
 #include "LyudStr.h"
 
@@ -19,6 +20,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Garden/LyudGarden.h"
@@ -981,6 +983,14 @@ void ULyudFriends::PlaceTeaThings(const LyudFriends::FHost& Host)
 			TeaThings.Add(Item);
 		}
 	}
+	// the tea poured for him as he sits down
+	if (TeaThings.Num() > 0 && TeaThings[0])
+	{
+		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Sound->PlayEffect(TEXT("rest_pour"), TeaThings[0]->GetActorLocation(), 0.6f);
+		}
+	}
 }
 
 void ULyudFriends::ClearTeaThings()
@@ -1414,6 +1424,13 @@ void ULyudFriends::TickMode(APlayerController* PC, float DeltaTime)
 	{
 		return;
 	}
+	// Tab shuts the page, whatever is on it (the page holds the screen, so the diary's key did nothing under it; the
+	// closing press opens nothing else this frame: SetExternalScreen)
+	if (PC->WasInputKeyJustPressed(EKeys::Tab))
+	{
+		EndMode();
+		return;
+	}
 	if (Mode == EMode::Talk)
 	{
 		TalkKeys(PC);
@@ -1482,6 +1499,20 @@ void ULyudFriends::TickMode(APlayerController* PC, float DeltaTime)
 		{
 			TeaAsked[I] = true;
 			TeaShown = I;
+			// he takes a sip while he listens: the hand goes to his cup, which clinks on its saucer
+			if (TeaThings.Num() > 0 && TeaThings[0])
+			{
+				const FVector Cup = TeaThings[0]->GetActorLocation() + FVector(0.0, 0.0, 4.0);
+				AHeroCharacter* Sipper = Cast<AHeroCharacter>(PC->GetPawn());
+				if (UHeroReachComponent* Reach = Sipper ? Sipper->FindReach() : nullptr)
+				{
+					Reach->TouchToward(Cup, 0.6f, 0.9f, this, 80.f);
+				}
+				if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Sound->PlayEffect(TEXT("rest_clink"), Cup, 0.55f);
+				}
+			}
 			const FString Nick = NickOf(TeaPerson);
 			TeaLine = LyudText::Get(FString::Printf(TEXT("friends.tea.%s.a%d"), *TeaHost, I + 1),
 				{ FStringFormatArg(Nick.IsEmpty() ? LyudText::Get(TEXT("friends.nick.neighbour")).ToString() : Nick) });

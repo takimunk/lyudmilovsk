@@ -8,6 +8,7 @@
 #include "Animals/AnimalLife.h"
 #include "Animals/LyudPets.h"
 #include "AnimationRuntime.h"
+#include "Audio/LyudSoundscape.h"
 #include "BirdTame.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -949,8 +950,17 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 		FoodActor->SetActorLocation(Reach->HoldPalm() + Reach->HoldNormal() * 2.5);
 		// placed where the palm will be (the hold's target): shown once the hand is there (from 0.6 of the blend it lay up
 		// to a hand's length ahead of the fingers, in the air), then kept in the hand until the animal has eaten it
+		const bool bWasShown = bFoodShown;
 		bFoodShown |= Reach->HoldWeight() >= 0.97f;
 		FoodActor->SetActorHiddenInGame(!bFoodShown || bFoodTaken);
+		if (bFoodShown && !bWasShown)
+		{
+			// out of its paper onto the palm: a rustle, once
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("food_wrap"), Reach->HoldPalm(), 0.5f);
+			}
+		}
 	}
 }
 
@@ -1067,7 +1077,10 @@ void UAnimalFriendSubsystem::Tick(float DeltaTime)
 	{
 		EAction = EKeyAction::None;
 	}
-	if (ANpcTalkDirector::UsePressed(PC) && TakesE() && InSight(*Hero, Target))
+	// only while the hand's line is the one showing (or none is up): another system's line over it (a bench, a fruit to pick
+	// up, a talk offer) has that press, or one E did that and held a hand out or stroked unseen; F is on the same line
+	const bool bLineOurs = !UI || UI->PromptAllows(this);
+	if (bLineOurs && ANpcTalkDirector::UsePressed(PC) && TakesE() && InSight(*Hero, Target))
 	{
 		switch (EAction)
 		{
@@ -1084,7 +1097,7 @@ void UAnimalFriendSubsystem::Tick(float DeltaTime)
 		default: break;
 		}
 	}
-	else if (PC->WasInputKeyJustPressed(EKeys::F) && FAction != EKeyAction::None)
+	else if (bLineOurs && PC->WasInputKeyJustPressed(EKeys::F) && FAction != EKeyAction::None)
 	{
 		if (FAction == EKeyAction::LapStroke)
 		{
