@@ -54,6 +54,64 @@ def _sign_quad(m, name, cx, cy, cz, w, h, n, off=0.006):
     m.face("AC_Sign_" + name, pts, [(0, 0), (1, 0), (1, 1), (0, 1)])
 
 
+ARCH_W = 0.22          # the architrave's band, 4 cm proud, with a 5 cm bead 7 cm proud round its outside
+
+
+def _architrave(m, u0, u1, z0, z1, ears=True, key=False, low=False):
+    """An eared architrave round the opening u0..u1 x z0..z1 (facade frame: y out of the wall); low: a head band of
+    0.14 and no bead over it."""
+    W, B = ARCH_W, 0.05
+    if low:
+        geom.box(m, "AC_Trim", u0 - W, u0, 0.0, 0.04, z0, z1)
+        geom.box(m, "AC_Trim", u1, u1 + W, 0.0, 0.04, z0, z1)
+        geom.box(m, "AC_Trim", u0 - W - B, u1 + W + B, 0.0, 0.04, z1, z1 + 0.14)
+        for a, b in ((u0 - W - B, u0 - W), (u1 + W, u1 + W + B)):
+            geom.box(m, "AC_Trim", a, b, 0.0, 0.07, z0, z1)
+        return
+    geom.box(m, "AC_Trim", u0 - W, u0, 0.0, 0.04, z0, z1)
+    geom.box(m, "AC_Trim", u1, u1 + W, 0.0, 0.04, z0, z1)
+    geom.box(m, "AC_Trim", u0 - W, u1 + W, 0.0, 0.04, z1, z1 + W)
+    # the bead: up the jambs, round the ears, across the head
+    e = 0.12 if ears else 0.0
+    ez = z1 + W - 0.3 if ears else z1 + W
+    for a, b in ((u0 - W - B, u0 - W), (u1 + W, u1 + W + B)):
+        geom.box(m, "AC_Trim", a, b, 0.0, 0.07, z0, ez)
+    if ears:
+        for a, b in ((u0 - W - B - e, u0 - W), (u1 + W, u1 + W + B + e)):
+            geom.box(m, "AC_Trim", a, b, 0.0, 0.07, ez - B, ez)                          # the ear's foot
+        for a, b in ((u0 - W - B - e, u0 - W - e), (u1 + W + e, u1 + W + B + e)):
+            geom.box(m, "AC_Trim", a, b, 0.0, 0.07, ez, z1 + W + B)                       # the ear's side
+        geom.box(m, "AC_Trim", u0 - W - e, u0 - W, 0.0, 0.04, ez, z1 + W)               # the ear's field
+        geom.box(m, "AC_Trim", u1 + W, u1 + W + e, 0.0, 0.04, ez, z1 + W)
+    geom.box(m, "AC_Trim", u0 - W - B - e, u1 + W + B + e, 0.0, 0.07, z1 + W, z1 + W + B)
+    if key:                                                                             # a keystone over the head
+        uc = (u0 + u1) / 2
+        geom.box(m, "AC_Trim", uc - 0.11, uc + 0.11, 0.0, 0.1, z1 - 0.06, z1 + W + B + 0.08)
+
+
+def _sill(m, u0, u1, z0):
+    """A white sill block under a window and its sheet-zinc drip."""
+    geom.box(m, "AC_Trim", u0 - ARCH_W - 0.1, u1 + ARCH_W + 0.1, 0.0, 0.1, z0 - 0.16, z0 - 0.02)
+    geom.box(m, "AC_Zinc", u0 - 0.04, u1 + 0.04, 0.0, 0.12, z0 - 0.02, z0)
+
+
+def _hood(m, u0, u1, z):
+    """A cornice hood on two consoles over a door, its top at z + 0.36."""
+    a, b = u0 - ARCH_W - 0.2, u1 + ARCH_W + 0.2
+    geom.box(m, "AC_Trim", a, b, 0.0, 0.26, z + 0.08, z + 0.2)
+    geom.box(m, "AC_Trim", a - 0.04, b + 0.04, 0.0, 0.32, z + 0.2, z + 0.3)
+    geom.box(m, "AC_Zinc", a - 0.06, b + 0.06, 0.0, 0.34, z + 0.3, z + 0.33)
+    for c in (a + 0.12, b - 0.12):
+        geom.box(m, "AC_Trim", c - 0.07, c + 0.07, 0.0, 0.22, z - 0.3, z + 0.08)          # the console
+        geom.box(m, "AC_Trim", c - 0.07, c + 0.07, 0.0, 0.1, z - 0.5, z - 0.3)            # its tail
+
+
+def _lesenes(m, length):
+    """White lesenes at both ends of a facade, from the plinth to the cornice band."""
+    for a, b in ((0.0, 0.45), (length - 0.45, length)):
+        geom.box(m, "AC_Trim", a, b, 0.0, 0.04, PLINTH_H - 0.05, EAVES - 0.35)
+
+
 def build():
     h = plan.House("Gastronom", frame())
     h.interiors = False
@@ -67,12 +125,18 @@ def build():
         ops.append(plan.Opening(cu(cx), sill, w, ht, unit="shop", surround=None, room=False))
 
     def front_details(m):
-        # the white trim round the openings and a cornice band under the eaves, as on Novikova 1's ground floor
+        # eared architraves round the openings as on the houses' ground floors (refs: academ_photo_shop), sills
+        # under the shop windows, a hood on consoles over the hall door, lesenes at the corners, the cornice band
         for o in ops:
             u0, u1, z0, z1 = o.rect
-            geom.box(m, "AC_Trim", u0 - 0.18, u1 + 0.18, 0.0, 0.05, z1, z1 + 0.18)
-            geom.box(m, "AC_Trim", u0 - 0.18, u0, 0.0, 0.05, max(z0, PLINTH_H), z1)
-            geom.box(m, "AC_Trim", u1, u1 + 0.18, 0.0, 0.05, max(z0, PLINTH_H), z1)
+            entrance = o.kind == "door" and abs(o.uc - cu(G.ENTRANCE[0])) < 0.01
+            # the entrance's head stays low: the enamel sign hangs right over it
+            _architrave(m, u0, u1, max(z0, PLINTH_H), z1, ears=not entrance, key=o.kind != "door", low=entrance)
+            if o.kind != "door":
+                _sill(m, u0, u1, z0)
+        hu0, hu1, _, hz1 = [o for o in ops if o.kind == "door"][1].rect
+        _hood(m, hu0, hu1, hz1 + ARCH_W)
+        _lesenes(m, X1 - X0)
         geom.box(m, "AC_Trim", -0.1, X1 - X0 + 0.1, 0.0, 0.12, EAVES - 0.35, EAVES - 0.1)
         # the sign's white enamel plate on its iron frame (the picture is a quad in front of it)
         sx, sz, sw, sh = SIGN
@@ -82,11 +146,23 @@ def build():
         if o.kind == "door":
             h.detail(fac, "steps", o.uc, 0.0, 0.0, w=o.w + 0.6, n=STEPS, rise=o.z0 / STEPS, tread=0.35)
     # --- the plain ends and the back ---------------------------------------------------------------------
-    def band(length):
-        return lambda m: geom.box(m, "AC_Trim", -0.1, length + 0.1, 0.0, 0.12, EAVES - 0.35, EAVES - 0.1)
+    def band(length, blind):
+        def extra(m):
+            geom.box(m, "AC_Trim", -0.1, length + 0.1, 0.0, 0.12, EAVES - 0.35, EAVES - 0.1)
+            _lesenes(m, length)
+            # blind windows on the ends (the hall's and the vestibule's walls have no room for real ones): an eared
+            # architrave round a shallow plastered panel, a sill, in the rhythm of the shop windows
+            for uc in blind:
+                w, z0, z1 = G.SHOP_WINDOWS[0][2] * 0.75, G.SHOP_WINDOWS[0][1], G.SHOP_WINDOWS[0][1] + G.SHOP_WINDOWS[0][3]
+                geom.box(m, "AC_Wall", uc - w / 2, uc + w / 2, 0.0, 0.015, z0, z1)
+                _architrave(m, uc - w / 2, uc + w / 2, z0, z1, ears=True, key=True)
+                _sill(m, uc - w / 2, uc + w / 2, z0)
+        return extra
     for p0, p1 in (((X1, Y0), (X1, Y1)), ((X1, Y1), (X0, Y1)), ((X0, Y1), (X0, Y0))):
         f = Facade(p0, p1)
-        plan.build_facade(h, f, EAVES, [], extra=band(f.length))
+        ends = p0[0] == p1[0]
+        L = f.length
+        plan.build_facade(h, f, EAVES, [], extra=band(L, (L * 0.3, L * 0.7) if ends else ()))
     # --- the roof, and a lid over the unbuilt space behind the vestibule (seen from nowhere, closes the box) --
     geom.hip_roof(h.mesh, "AC_Roof", "AC_Timber", "AC_Trim", X0, X1, Y0, Y1, EAVES, PITCH, OVER)
     h.mesh.face("AC_Trim", [(X0, Y1, EAVES), (X1, Y1, EAVES), (X1, Y0, EAVES), (X0, Y0, EAVES)])

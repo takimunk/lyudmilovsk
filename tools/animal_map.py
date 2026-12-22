@@ -158,7 +158,7 @@ def main():
                 c = SAND
             in_town = math.hypot(x - W.TOWN_CENTER[0], y - W.TOWN_CENTER[1]) < W.TOWN_R + 30 or W.academ_flat(x, y) > 0.0
             for tx, ty, hx, hy, mix, *_ in () if in_town else tiles:
-                if abs(x - tx) <= hx and abs(y - ty) <= hy and mix in ("old", "wet") and W.inland(x, y) > W.BEACH_W + 3:
+                if abs(x - tx) <= hx and abs(y - ty) <= hy and mix in ("old", "ridge_pine", "ridge_spruce", "wet") and W.inland(x, y) > W.BEACH_W + 3:
                     c = FOREST | COVER
                     break
             if on_street(x, y):

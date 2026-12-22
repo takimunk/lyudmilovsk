@@ -296,9 +296,12 @@ struct FRiverNoise
         float v1 = m.y - fmod(T * Flow, Rep);
         float v2 = m.y - fmod(T * Flow * 0.75, Rep);
         float v3 = m.y - fmod(T * Flow * 1.25, Rep);
-        return 0.55 * N(float2(m.x * 0.45, v1 * 0.25), Rep * 0.25)
-             + 0.30 * N(float2(m.x * 1.4 + 7.0, v2 * 1.0), Rep * 1.0)
-             + (0.15 + 0.3 * Fast) * Fine * N(float2(m.x * 4.5 + 3.0, v3 * 3.0), Rep * 3.0);
+        float h = 0.55 * N(float2(m.x * 0.45, v1 * 0.25), Rep * 0.25)
+                + 0.30 * N(float2(m.x * 1.4 + 7.0, v2 * 1.0), Rep * 1.0);
+        // the fine ripples only where they show (Fine 0 in the distance: the same sum without them)
+        if (Fine > 0.0)
+            h += (0.15 + 0.3 * Fast) * Fine * N(float2(m.x * 4.5 + 3.0, v3 * 3.0), Rep * 3.0);
+        return h;
     }
 };
 FRiverNoise Rv;

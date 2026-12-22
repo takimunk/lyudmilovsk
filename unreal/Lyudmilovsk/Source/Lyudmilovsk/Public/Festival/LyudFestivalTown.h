@@ -90,7 +90,8 @@ private:
  * tools/town_poplars.py) through the procedural plant system, as one forest of hand-placed trees.
  * What has fallen lies in drifts along the lanes' kerbs and at the walls' feet (Content/City/fluff_drifts.json,
  * tools/town_fluff.py): clumps laid on the lines within ~55 m of the camera (one instanced mesh, laid again only when
- * the camera has gone ~25 m; how much shows is the material's, from how much has fallen and not been rained flat).
+ * the camera has gone ~6 m, and then only the blocks of a line that came within reach or left it are written, a few
+ * a frame, into a fixed pool of instances: never a rebuild; how much shows is the material's, from how much has fallen and not been rained flat).
  * Console: lyud.Fluff 0 off; lyud.Fluff.Amount 0..1 forces the amount (negative: the season's); lyud.Fluff.Lying
  * (scalability: 0 at Low) how many drifts are laid; lyud.Fluff.LyingAmount forces how much lies; lyud.Fluff.Report.
  */
@@ -141,6 +142,16 @@ private:
 	float LyingAmount = 0.f, LyingTarget = 0.f, LyingSent = -1.f;
 	FVector LaidAt = FVector(1e12);
 	float LaidShare = -1.f;
+	/** The drifts' fixed pool: slot S holds the clumps of one block of a line (DriftBlockKey, or -1 empty) in its
+	 *  instances S*DriftBlockClumps.. (made once, written in place as blocks come within reach and go). */
+	TArray<int64> PoolBlock;
+	/** Blocks wanted by the last pass and not laid yet (key, slot), laid a few a frame; the slots let go and not taken. */
+	struct FDriftLay { int64 Key = -1; int32 Slot = -1; double D2 = 0.0; };
+	TArray<FDriftLay> DriftWant, DriftPending;
+	TArray<int32> DriftFreeSlots;
+	TArray<bool> PoolKeep;
+	TArray<FTransform> BlockXf;
+	TArray<float> BlockCd;
 	UPROPERTY(Transient) TObjectPtr<AActor> LyingHolder;
 	UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> Lying;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> LyingMat;
@@ -152,7 +163,11 @@ private:
 	void UpdateAmount();
 	void ReadDriftLines();
 	void MakeLying();
-	/** Lays the clumps on the lines within reach of Eye (a share of them by lyud.Fluff.Lying). */
+	/** Works out which blocks of the lines are within reach of Eye and queues the ones that are not laid yet (a share
+	 *  of their clumps by lyud.Fluff.Lying); a Share change lays every block again. */
 	void LayLying(const FVector& Eye, float Share);
+	/** Writes up to Budget queued blocks into their slots (in place, no rebuild). */
+	void WriteLyingBlocks(int32 Budget);
+	void WriteLyingBlock(int64 Key, int32 Slot);
 	void StepLying(const FVector& Eye, float DeltaTime);
 };

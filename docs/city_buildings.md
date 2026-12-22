@@ -54,16 +54,47 @@ it into texture row 63 - r (`TexelOf`).
 Console: `lyud.City 0|1`, `lyud.City.Lights 0|1|2` (auto / all on / all off), `lyud.City.LampBudget N`, `lyud.City.Report`
 (windows lit per building, lamps in reach, pool lights on).
 
+## Roof clutter (look/town-roofs-1222)
+
+`blender/city/roofkit.py`, called by build_city.py after a type's `build(B)`: what a flythrough sees on the flat roofs.
+Brick and concrete vent stacks with caps, aluminium mushroom vents, steel hatches on their kerbs and TV masts with
+crossbars, on the open CT_Roof / CT_Gravel faces over 2.5 m (6 m2 and more), 0.8 m in from their edges, clear of the
+life sim's spots, things, lamps, doors, skylights and of anything of the building standing over the spot up to 4 m
+(pergolas, canopies, higher wings, dressing sets). Into B.detail (no collision), seeded by the type/variant and the
+face, the budget shared over a building's roofs by area: at most 40 items (~4 k triangles) a building; 15 types get
+some (~23 k triangles over all of them, Nanite detail). `ROOF_CLUTTER = False` in a module (or a variant's
+VARIANTS entry) keeps its roofs bare. The lint prints `roof clutter: N items`.
+
 ## Unreal
 
 ```sh
 Blender -b -P blender/city/build_city.py -- all --no-render
 unreal/scripts/import_city.sh                 # import (/Game/City) then place on the plots of Lvl_Scene01
+STEPS=materials unreal/scripts/import_city.sh # only the materials (M_City_Surface, MI_CT_*, the world's MI_CW_*)
 ```
 
 Moving parts (wardrobe leaves, cupboard doors, sashes, drawers: docs/city_interiors.md "Doors, drawers and sashes that move") are written beside the buildings to `blender/export/city/parts/` and imported with them to `/Game/City/Parts`; a building rebuilt with its parts must be imported with them (its detail has the holes).
 
 `unreal/scripts/shoot_city_buildings.py` (quits on a Python error) takes offscreen day and night shots of a plot from the street.
+
+## Weathering (look/town-views-1222)
+
+* **M_City_Surface** (`unreal/scripts/make_city_materials.py` `city_surface`, `SURFACE`): the master of every textured
+  `CT_*` slot (it replaces M_Academ_Master for the town; same parameters, so instances and meshes keep their paths).
+  On top of the texture and the old world-aligned streaks, all from the world position (nothing per frame, one Custom
+  node, one extra texture sample): a tiling breaker (the texture a second time, turned, faded in over ~3 m world
+  blotches); slow macro tones (~5 m, stretched down the walls like rain-washed bands, and ~20 m); a tone per building
+  (hash of the actor's position: one block a shade warmer, the next cooler); a damp splash band with a ragged top at
+  the foot of the walls (height over the actor = the plot's front point); on faces looking up, tar and fresh-concrete
+  repair patches and rings where puddles dried, lichen dots only on slots that are never indoors (Weather.y > 0.7:
+  CT_Roof, CT_Gravel); soffits a shade sooty; on CT_Tile a 15 cm grout grid with a tone per tile. Per slot:
+  `Weather` = (base band, top weathering, tile grid m, tones), table `SURFACE_WEATHER`. CT_Tile and CT_Louvre now carry
+  texture sets (citymats.py); CT_TileWhite and CT_Cobogo stay flat (sinks, baths, the ship's canvas use them).
+* **The terrace concrete** of `tools/city_mesh.py` (walls, stairs, seawall, lanes: glTF `City_Concrete`,
+  `City_ConcreteDark`, `City_Asphalt`) gets the same master (MI_CW_*, no base band, lichen on the tops):
+  `world_surfaces()`, run by import_world.py after the world's import and by `STEPS=materials import_city.sh`.
+* Offline look without the engine: `python3 tools/city/surface_preview.py OUT` (a numpy port of SURFACE and of
+  M_CityProp's paving; keep the constants in step).
 
 ## The types
 

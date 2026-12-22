@@ -150,6 +150,16 @@ public:
 	/** The share of a low sun's extra light (LowSunLightGain) the clouds get: lit by all of it they shone as bright as
 	 * the setting disk and washed it out where they cross it. The sky and the haze get none of it. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Sun") float LowSunCloudLight = 0.3f;
+	/** By day the share of the star's own warmth (SunColor) taken off the light the clouds scatter: lit by the red
+	 * dwarf's peach light they were a cream brown; this turns their lit sides white-silver. It goes as the sun sinks
+	 * (fully back by 4 degrees up), so sunrise and sunset clouds keep their warm colours (ULyudSunset's CloudTint). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Sun") float CloudSilver = 0.8f;
+	/** By day the dome's zenith is this much brighter (x(1 + lift) overhead, a third of that at the horizon) and paled
+	 * by DaySkyPale toward a clear blue (SH.DAY_SKY_HLSL): the atmosphere under a red dwarf alone gives a dusk-like navy.
+	 * The sky light's capture takes DaySkyCapture of the change. All fade out below 12 degrees of sun (gone by 3). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Sun") float DaySkyLift = 1.5f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Sun") float DaySkyPale = 0.3f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Sun") float DaySkyCapture = 0.5f;
 	/** Round a low sun this share of the haze's glow is taken off just outside the disk (fading over a radius): the
 	 * forward glow round a capped disk this big is as bright as the disk and blurs its limb. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Sun") float SunRimClear = 0.5f;
@@ -373,6 +383,8 @@ private:
 	float LastShift = 0.f;
 	/** The level's own exposure bias (the club's post process volume), read at BeginPlay. */
 	float BaseExposureBias = 0.f;
+	/** World time the clouds' light was last pushed to the sun (UpdateSky's hysteresis). */
+	double LastCloudLightSet = -1.e9;
 	float OutdoorWeight = 0.f;
 	/** The day's adaptation to overcast and a low sun, stops (eased). */
 	float DayAdaptEV = 0.f;

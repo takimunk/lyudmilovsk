@@ -73,6 +73,13 @@ def build(face_y, textures_dir=None, plants=True, report=False):
         settings.enabled = False
         sm.set_editor_property("nanite_settings", settings)
     eal.save_directory(DEST)                         # meshes, their materials and textures
+    # the town's terrace walls, stairs, seawall and lanes: the weathered city master in place of the plain glTF
+    # materials (make_city_materials.world_surfaces; needs the Academgorodok's textures, else they stay as they are)
+    try:
+        import make_city_materials as MCM
+        MCM.world_surfaces(world=DEST)
+    except Exception as e:      # noqa: BLE001
+        _log("town concrete keeps its glTF materials: %s" % e)
 
     actors = [a for a in eas.get_all_level_actors() if a.get_name() not in before]
     for a in actors:

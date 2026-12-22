@@ -29,9 +29,10 @@ struct UTreeBakeCache::FJob
 	bool bRebake = false;
 	/** The date jumped far from this bake's: the old one shows the wrong season, so it is redone first and without the usual pauses. */
 	bool bUrgent = false;
+	bool bSpread = true;
 };
 
-const FTreeBaked* UTreeBakeCache::Request(FName Species, uint32 Seed, float Age, float Day, float RebakeDays, const FVector& LodDistances, int32 FirstLod)
+const FTreeBaked* UTreeBakeCache::Request(FName Species, uint32 Seed, float Age, float Day, float RebakeDays, const FVector& LodDistances, int32 FirstLod, bool bSpread)
 {
 	const FTreeBakeKey Key{ Species, Seed, FMath::RoundToInt(Age * 10.f), FMath::Clamp(FirstLod, 0, 3) };
 	FTreeBaked* Have = FindOrRevive(Key);
@@ -41,6 +42,29 @@ const FTreeBaked* UTreeBakeCache::Request(FName Species, uint32 Seed, float Age,
 	const float Apart = Have ? FMath::Abs(Day - Have->Day) : 0.f;
 	const float DaysApart = FMath::Min(Apart, FMath::Max(0.f, 365.f - Apart));
 	const bool bStale = Have && DaysApart > RebakeDays;
+	// between rebakes the colours follow the date (materials only): a timelapse's crowns turn smoothly instead of every
+	// RebakeDays at once. A quarter of a day is ~1% of an autumn's turn; at most a few kinds a frame (a jump of the calendar
+	// recolours every kind of the world over a few frames, not in one)
+	if (Have && Have->Mesh)
+	{
+		const float CApart = FMath::Abs(Day - Have->ColourDay);
+		if (FMath::Min(CApart, FMath::Max(0.f, 365.f - CApart)) >= 0.25f)
+		{
+			if (ColourFrame != GFrameCounter)
+			{
+				ColourFrame = GFrameCounter;
+				ColoursThisFrame = 0;
+			}
+			if (ColoursThisFrame < 8)
+			{
+				if (const FPlantSpecies* CS = PlantSpeciesLibrary::Find(Species))
+				{
+					ColoursThisFrame++;
+					ApplyColours(*Have, *CS, Seed, Day);
+				}
+			}
+		}
+	}
 	if ((!Have || bStale) && !Queued.Contains(Key))
 	{
 		const FPlantSpecies* S = PlantSpeciesLibrary::Find(Species);
@@ -52,6 +76,7 @@ const FTreeBaked* UTreeBakeCache::Request(FName Species, uint32 Seed, float Age,
 		Job->Species = *S;
 		Job->bRebake = bStale;
 		Job->bUrgent = bStale && DaysApart > UrgentDays;
+		Job->bSpread = Have ? Have->bSpread : bSpread;
 		Queued.Add(Key);
 		if (!LodsOf.Contains(Key)) LodsOf.Add(Key, LodDistances);
 		if (Job->bUrgent)
@@ -105,6 +130,7 @@ FTreeBaked* UTreeBakeCache::FindOrRevive(const FTreeBakeKey& Key)
 	Back.Bloom = Bloom;
 	Back.Day = Gone->Day;
 	Back.Version = Gone->Version;
+	Back.bSpread = Gone->bSpread;
 	for (int32 I = 0; I < 4; I++) Back.Triangles[I] = Gone->Triangles[I];
 	for (UObject* O : { (UObject*)Mesh, (UObject*)Wood, (UObject*)Leaf, (UObject*)Card, (UObject*)Bloom }) KeepAlive.Add(O);
 	LodsOf.Add(Key, Gone->Lods);
@@ -230,24 +256,10 @@ void UTreeBakeCache::Finish(FJob& Job)
 		Out.Leaf->SetScalarParameterValue(TEXT("Bend"), S.WindBend);
 		Out.Leaf->SetScalarParameterValue(TEXT("Flutter"), 0.6f);
 	}
-	const FPlantSeason Season = PlantModel::Season(S, Job.Key.Seed, Job.Day);
-	// where the winter runs, the bark takes the branches' snow from MPC_LyudWinter as it is now (docs/winter.md): the
-	// calendar's guess baked in here would keep every far tree's wood white from December to March, snow or none
-	Out.Wood->SetScalarParameterValue(TEXT("Snow"), ULyudWinterSubsystem::SnowOnBranches(GetWorld(), -1.f) < 0.f ? Season.Snow : 0.f);
-	// in bloom, the crown and twigs seen from afar take on the colour of the flowers (the real ones are on the nearest LODs only)
-	FLinearColor LeafColour = Season.Colour[1], TwigColour = S.Bark.TwigColour;
-	if (S.Blossom.Form != EPlantBlossomForm::None && Season.Bloom > 0.f)
-	{
-		const float Mix = S.Blossom.FarTint * Season.Bloom;
-		LeafColour = FMath::Lerp(LeafColour, Season.BloomLook, Mix * 0.8f * Season.BloomOpen);
-		TwigColour = FMath::Lerp(TwigColour, Season.BloomLook, FMath::Min(1.f, Mix * 1.6f));
-		Out.Bloom->SetVectorParameterValue(TEXT("Color"), Season.BloomTint);
-	}
-	Out.Wood->SetVectorParameterValue(TEXT("TwigColour"), TwigColour);
-	Out.Leaf->SetVectorParameterValue(TEXT("Color"), LeafColour);
-	Out.Card->SetVectorParameterValue(TEXT("Color"), LeafColour);
 	Out.Mesh = Bake.Mesh;
 	Out.Day = Job.Day;
+	Out.bSpread = Job.bSpread;
+	ApplyColours(Out, S, Job.Key.Seed, Job.Day);
 	Out.Version = NextVersion++;
 	Out.LastAsked = FPlatformTime::Seconds();
 	for (int32 I = 0; I < 4; I++) Out.Triangles[I] = Bake.Triangles[I];
@@ -263,6 +275,29 @@ void UTreeBakeCache::Finish(FJob& Job)
 	for (int32 I = 0; I < 4; I++) TotalTris[I] += Bake.Triangles[I];
 	// the next one waits eight times as long as this took; after a jump of the calendar, no wait at all
 	NextFinishTime = UrgentJobs > 0 ? 0.0 : FPlatformTime::Seconds() + Ms * 8.0 * 0.001;
+}
+
+void UTreeBakeCache::ApplyColours(FTreeBaked& Out, const FPlantSpecies& S, uint32 Seed, float Day)
+{
+	if (!Out.Wood || !Out.Leaf || !Out.Card || !Out.Bloom) return;
+	Out.ColourDay = Day;
+	const PlantModel::FFarColours C = PlantModel::FarColours(S, Seed, Day, Out.Day);
+	// where the winter runs, the bark takes the branches' snow from MPC_LyudWinter as it is now (docs/winter.md): the
+	// calendar's guess baked in here would keep every far tree's wood white from December to March, snow or none
+	Out.Wood->SetScalarParameterValue(TEXT("Snow"), ULyudWinterSubsystem::SnowOnBranches(GetWorld(), -1.f) < 0.f ? C.Snow : 0.f);
+	Out.Wood->SetVectorParameterValue(TEXT("TwigColour"), C.Twig);
+	if (C.bBloom) Out.Bloom->SetVectorParameterValue(TEXT("Color"), C.BloomTint);
+	for (UMaterialInstanceDynamic* M : { Out.Leaf.Get(), Out.Card.Get() })
+	{
+		M->SetVectorParameterValue(TEXT("Color"), C.Crown);
+		M->SetVectorParameterValue(TEXT("ColorEarly"), C.Early);
+		M->SetVectorParameterValue(TEXT("ColorLate"), C.Late);
+		// a forest's kind: each tree its own place between them by where it stands (M_PlantLeaf's PerTree hash)
+		M->SetScalarParameterValue(TEXT("PerTree"), Out.bSpread ? 1.f : 0.f);
+		M->SetScalarParameterValue(TEXT("Spread"), Out.bSpread ? 1.f : 0.f);
+		M->SetScalarParameterValue(TEXT("Variety"), Out.bSpread ? C.Variety : 0.f);
+	}
+	Out.Card->SetScalarParameterValue(TEXT("Thin"), C.Thin);
 }
 
 void UTreeBakeCache::Deinitialize()
@@ -330,6 +365,7 @@ void UTreeBakeCache::EvictUnused(double Now)
 		Gone.Bloom = B.Bloom.Get();
 		Gone.Day = B.Day;
 		Gone.Version = B.Version;
+		Gone.bSpread = B.bSpread;
 		for (int32 I = 0; I < 4; I++) Gone.Triangles[I] = B.Triangles[I];
 		const FVector* Lods = LodsOf.Find(It.Key());
 		Gone.Lods = Lods ? *Lods : FVector(45.0, 120.0, 300.0);

@@ -402,7 +402,16 @@ float breakers = (front * 0.85 + trail * 0.5) * (0.3 + 0.7 * patchy) * sqrt(zone
 float perD = max(length(float2(ddx(Bed.x), ddy(Bed.x))) / foot, 0.002);  // depth per metre (the smooth depth map's)
 float off = max(Bed.x, 0.0) / perD;                                       // metres from the still-water edge
 float wash = smoothstep(0.1, 0.6, off) * (1.0 - smoothstep(0.8, 2.5, off)) * (0.15 + 0.45 * patchy) * saturate(hs * 4.0 + 0.3);
-return saturate(max(breakers, wash)) * smoothstep(0.005, 0.04, d) * Bed.y;
+// foam round what stands in the water (pier piles, boulders, the breakwater, a hull): the scene under the surface is
+// much nearer than the bed the depth map knows (it holds only the landscape), so something solid rises there. The
+// waves slap on it and leave a ring of foam that thins out ~0.5 m off it, more in a fresher sea, never at the
+// shore's own edge (there the depth map is as shallow as the scene) and never in a mirror calm. th is measured under
+// the moving surface and Bed.x from still water, so a trough over a shallow bar would read as "something standing":
+// the gap needed grows with the wave height
+float th = max(Depth * 0.01, 0.0);
+float stand = (1.0 - smoothstep(0.04, 0.7, th)) * smoothstep(0.5 + hs, 1.2 + 1.5 * hs, Bed.x - th) * smoothstep(0.0, 0.015, th);
+float contact = stand * (0.3 + 0.55 * patchy) * saturate(hs * 1.5 + 0.1);
+return saturate(max(max(breakers, wash) * smoothstep(0.005, 0.04, d), contact)) * Bed.y;
 """
 
 # Weed on the bed swaying with the passing waves: the dominant train's orbital motion at this depth
@@ -425,3 +434,29 @@ FISH_HLSL = r"""
 float w = R * R * Wiggle;
 return Side * sin(T * 13.0 + Rnd * 6.2831853 - R * 5.0) * 1.1 * w;
 """
+
+
+# The water's body (M_LyudSea's single-layer water and PP_LyudUnderwater), per metre: a Baltic sea, greenish
+# grey-blue. Red goes first (the water itself), blue well before green (the Baltic's yellow substance, CDOM), so
+# deep water is a dark grey-green that the sky's reflection turns grey-blue at a distance; the scattering is low
+# and nearly grey (silt, not plankton), so the deep stays dark and never glows aquamarine.
+ABSORPTION = (0.42, 0.12, 0.17)
+SCATTERING = (0.009, 0.014, 0.014)
+UNDER_WATER_COLOR = (0.15, 0.25, 0.23)   # the underwater fog's colour (PP_LyudUnderwater WaterColor)
+# Over the shallows the water thins to SHALLOW_CLARITY of the open sea's coefficients in the first SHALLOW_PALE_M,
+# its hue (grey at the very edge, so no green film on the wet sand) reaching the full yellow-green by SHALLOW_HUE_M,
+# and grows to the open sea's by SHALLOW_CLEAR_M: the sand shows through a sandy-green veil that deepens offshore.
+# The depth is the depth map's plus the tide (Lyud.Water), so the shallows move with the tide.
+SHALLOW_CLARITY = 0.12
+SHALLOW_PALE_M = 0.25
+SHALLOW_HUE_M = 1.0
+SHALLOW_CLEAR_M = 6.0
+SHALLOW_POW = 0.9
+
+
+def clear_hlsl():
+    """M_LyudSea's Absorption / Scattering Custom node: K (per metre, after the weather's SeaLook) by the depth B.x
+    (m) to the water output's per-centimetre coefficients"""
+    return ("float k = saturate((B.x - %g) / %g); float3 g = dot(K, 1.0 / 3.0);"
+            " return lerp(lerp(g, K, saturate(B.x / %g)) * %g, K, pow(k, %g)) * 0.01;"
+            % (SHALLOW_PALE_M, SHALLOW_CLEAR_M - SHALLOW_PALE_M, SHALLOW_HUE_M, SHALLOW_CLARITY, SHALLOW_POW))

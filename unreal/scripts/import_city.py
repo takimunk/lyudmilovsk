@@ -214,6 +214,13 @@ def make_materials():
     m_flat = eal.load_asset(ACADEM_MATS + "/M_Academ_Flat")
     if m_tex is None or m_flat is None:
         raise RuntimeError("the Academgorodok's masters are missing: run import_academgorodok.sh import first")
+    # the town's own weathering master (make_city_materials.city_surface): same parameters as M_Academ_Master plus
+    # Weather; the town's textured slots hang under it (docs/city_buildings.md "Weathering")
+    import make_city_materials as MCM
+    try:
+        m_tex = MCM.city_surface(MATS)
+    except Exception as e:      # noqa: BLE001  (an old engine without ActorPositionWS: keep the Academgorodok's master)
+        log("M_City_Surface not built (%s): the town keeps M_Academ_Master" % e)
     out = {}
     for slot, (hx, rough, texname, tile, what) in CM.MATERIALS.items():
         path = "%s/MI_%s" % (MATS, slot)
@@ -238,6 +245,8 @@ def make_materials():
             AM._set(mi, "s", "RoughnessScale", rough / max(info.get(texname, {}).get("roughness", rough), 0.05))
             AM._set(mi, "s", "AOStrength", 0.5)
             AM._set(mi, "s", "GrimeAmount", 0.35 if slot.startswith("CT_Concrete") else 0.15)
+            if m_tex.get_name() == "M_City_Surface":
+                AM._set(mi, "v", "Weather", unreal.LinearColor(*MCM.surface_weather(slot)))
         else:
             mi = AM.instance(path, m_flat)
             AM._set(mi, "v", "Color", unreal.LinearColor(c[0], c[1], c[2], 1))
@@ -248,7 +257,6 @@ def make_materials():
         eal.save_loaded_asset(mi, False)
         out[slot] = mi
     out["CT_Window"] = _window_master(MATS + "/M_City_Window")
-    import make_city_materials as MCM
     out["CT_WindowIn"] = MCM.window_in(MATS)
     log("%d materials under %s" % (len(out), MATS))
     return out
@@ -606,6 +614,13 @@ def place_street_machines(face_y, eas, cls):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    if "materials" in args:
+        # only the materials (STEPS=materials import_city.sh): the MI_CT_* the imported meshes already use are rebuilt in
+        # place on M_City_Surface, and the world's terrace concrete (/Game/Scene01/World) is pointed at MI_CW_*
+        import make_city_materials as MCM
+        make_materials()
+        MCM.world_surfaces(MATS)
+        log("materials done")
     if "import" in args:
         rest = [a for a in args if a not in ("import", "place")]
         import_all(rest[0].split(",") if rest else None)
