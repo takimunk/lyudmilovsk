@@ -33,3 +33,4 @@ Branch reviews:
 - [branch_fest.md](branch_fest.md): branch review of fest (restaurant, festivals).
 - [branch_fish.md](branch_fish.md): branch review of fishing and underwater-eco.
 - [branch_town.md](branch_town.md): branch review of town (town-life, public-spaces, city-terrain, city-buildings).
+- [hitches_1222.md](hitches_1222.md): single long frames, 2026-12-22 (sources, fixes, Mac checks, incremental GC)
