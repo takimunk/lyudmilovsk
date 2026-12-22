@@ -1,0 +1,74 @@
+{
+ "_doc": "SK_Guy_a's rest orientation (glTF world, columns = bone axes) of the feet: the shared A_Human_* clips are baked on it; tools/characters/feet_rest.py gives every rigged hi3d body these (positions kept, mesh unmoved)",
+ "source": "lyudmilovsk-wt/anim-check/blender/characters/guy_a/export/human_guy_a.glb",
+ "world": {
+  "foot_l": [
+   [
+    0.999791,
+    0.019374,
+    -0.006499
+   ],
+   [
+    0.003006,
+    -0.454001,
+    -0.890996
+   ],
+   [
+    -0.020211,
+    0.89079,
+    -0.453966
+   ]
+  ],
+  "foot_r": [
+   [
+    0.999791,
+    -0.019376,
+    0.006489
+   ],
+   [
+    -0.003016,
+    -0.454002,
+    -0.890996
+   ],
+   [
+    0.020212,
+    0.89079,
+    -0.453965
+   ]
+  ],
+  "ball_l": [
+   [
+    0.687708,
+    -0.054497,
+    -0.723939
+   ],
+   [
+    -0.717559,
+    0.100482,
+    -0.689212
+   ],
+   [
+    0.110304,
+    0.993445,
+    0.029996
+   ]
+  ],
+  "ball_r": [
+   [
+    0.687785,
+    0.054506,
+    0.723865
+   ],
+   [
+    0.717485,
+    0.100484,
+    -0.689289
+   ],
+   [
+    -0.110306,
+    0.993445,
+    0.030006
+   ]
+  ]
+ }
+}
