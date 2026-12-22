@@ -11,5 +11,5 @@ PROJ="$ROOT/unreal/Lyudmilovsk/Lyudmilovsk.uproject"
 CMD="$UE/Engine/Binaries/Mac/UnrealEditor-Cmd"
 for STEP in textures nests chicks; do
 	"${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200
-	NESTS_STEP=$STEP "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_nests.py" -unattended -nosplash -stdout | grep -E "NESTS|Error" | grep -v LogInit || true
+	NESTS_STEP=$STEP "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_nests.py" -unattended -nosplash -stdout | grep -E "NESTS|Error" | grep -v LogInit || true
 done

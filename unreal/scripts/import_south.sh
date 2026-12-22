@@ -16,7 +16,7 @@ EXPORT="$ROOT/blender/export/south"
 BLENDER="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}"
 run() {
     sh "${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200
-    nice -n 19 "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_south.py $1" -unattended -nosplash -stdout 2>&1 \
+    nice -n 19 "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_south.py $1" -unattended -nosplash -stdout 2>&1 \
         | grep -E "SOUTH|NORTH|Python: Error|Error:|Traceback|  File" | grep -v LogInit || true
 }
 for step in ${STEPS:-materials import place}; do

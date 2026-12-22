@@ -14,5 +14,5 @@ if [ ! -f "$ROOT/design/ship/game/seascape_kit.glb" ] || [ -n "$REBUILD_KIT" ]; 
 fi
 [ -f "$ROOT/audio/sfx/ship/ship_horn_01.wav" ] || python3 "$ROOT/tools/ship/ship_sounds.py"
 "${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200
-"$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_cruise.py" -unattended -nosplash -stdout | grep -E "CRUISE|Error" | grep -v LogInit || true
-IMPORT_ONLY=sfx/ship/ "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_audio.py" -unattended -nosplash -stdout | grep -E "AUDIO|Error" | grep -v LogInit || true
+"$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_cruise.py" -unattended -nosplash -stdout | grep -E "CRUISE|Error" | grep -v LogInit || true
+IMPORT_ONLY=sfx/ship/ "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_audio.py" -unattended -nosplash -stdout | grep -E "AUDIO|Error" | grep -v LogInit || true

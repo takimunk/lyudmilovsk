@@ -22,7 +22,7 @@ else
   fi
 fi
 "$ROOT/tools/wait_ue_queue.sh" 7200
-run() { "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_sailing.py $*" -unattended -nosplash -stdout | grep -E "SAILING|Error" | grep -v LogInit || true; }
+run() { "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_sailing.py $*" -unattended -nosplash -stdout | grep -E "SAILING|Error" | grep -v LogInit || true; }
 run materials
 for kit in sailing_boats.glb sailing_gear.glb sailing_house.glb; do
   run import "$kit"
