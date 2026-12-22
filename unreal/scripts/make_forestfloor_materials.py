@@ -113,7 +113,8 @@ float3 sway = float3(dir * (gust + 0.3 * sin(T * 4.7 + P.x * 0.05 + P.y * 0.03))
 float l = Loose * D1;
 float stir = l * saturate((spd - 3.0) / 6.0) * (0.5 + 0.5 * sin(T * 2.3 + D1 * 40.0));
 sway += float3(dir * stir * 6.0, abs(sin(T * 7.0 + D1 * 90.0)) * stir * 1.5);
-return sway + (Fade - 1.0) * lp;
+// under the coming snow (Sink 0..1, a grass patch's low mats): flattened toward the ground, then hidden by the patch
+return sway * (1.0 - Sink) + (Fade - 1.0) * lp - float3(0, 0, Sink * Fade * lp.z);
 """
 
 
@@ -135,7 +136,8 @@ def plant_material():
     mel.connect_material_property(ps, "Rough", MP.MP_ROUGHNESS)
     vs = custom(m, PLANT_VS, [("P", c["P"]), ("O", c["O"]), ("T", c["T"]), ("Wd", c["Wd"]), ("Fade", c["Fade"]),
                               ("HRef", scalar(m, "HeightRef", -1100, 900, 30.0)), ("Amp", scalar(m, "SwayAmp", -1100, 1000, 3.0)),
-                              ("Loose", scalar(m, "Loose", -1100, 0, 0.0)), ("D1", cdata(m, 1, -1100, 1100))], -500, 700, "FloorPlantWind")
+                              ("Loose", scalar(m, "Loose", -1100, 0, 0.0)), ("D1", cdata(m, 1, -1100, 1100)),
+                              ("Sink", scalar(m, "Sink", -1100, 1200, 0.0))], -500, 700, "FloorPlantWind")
     mel.connect_material_property(vs, "", MP.MP_WORLD_POSITION_OFFSET)
     finish(m)
 

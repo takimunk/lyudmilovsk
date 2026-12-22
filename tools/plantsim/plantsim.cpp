@@ -184,10 +184,14 @@ namespace
 }
 
 int RenderMain(int Argc, char** Argv);
+int TintMain(int Argc, char** Argv);
+int GrassMain(int Argc, char** Argv);
 
 int main(int Argc, char** Argv)
 {
 	if (Argc > 1 && std::strcmp(Argv[1], "render") == 0) return RenderMain(Argc - 1, Argv + 1);
+	if (Argc > 1 && std::strcmp(Argv[1], "tint") == 0) return TintMain(Argc - 1, Argv + 1);
+	if (Argc > 1 && std::strcmp(Argv[1], "grass") == 0) return GrassMain(Argc - 1, Argv + 1);
 	// Name or Name:age:day (one age and day of the year only)
 	std::vector<std::string> Names;
 	std::vector<float> OnlyAges, OnlyDays;

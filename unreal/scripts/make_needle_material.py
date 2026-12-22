@@ -9,6 +9,7 @@ import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import winter_snow  # noqa: E402
+import leaf_tint  # noqa: E402
 
 mel = unreal.MaterialEditingLibrary
 eal = unreal.EditorAssetLibrary
@@ -59,28 +60,30 @@ m.set_editor_property("two_sided", True)
 m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
 m.set_editor_property("opacity_mask_clip_value", 0.5)
 m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
-color = node(m, unreal.MaterialExpressionVectorParameter, -900, -300, parameter_name="Color", default_value=unreal.LinearColor(0.1, 0.2, 0.04, 1))
 detail = node(m, unreal.MaterialExpressionTextureSampleParameter2D, -900, 0, parameter_name="LeafDetail",
               texture=unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
+# the colour per tree (leaf_tint.py: a forest's trees of one kind each a few days apart in the season, their own hue);
+# with its defaults Color, and each leaf cluster a little lighter or darker: 0.8 + 0.4 * PerInstanceRandom
+tintc = leaf_tint.tint(m, node, link, -1100, -300)
 leaf = node(m, unreal.MaterialExpressionMultiply, -600, -200)
-link(color, "", leaf, "A")
+link(tintc, "", leaf, "A")
 link(detail, "RGB", leaf, "B")
-# each leaf cluster a little lighter or darker: 0.8 + 0.4 * PerInstanceRandom
-rnd = node(m, unreal.MaterialExpressionPerInstanceRandom, -900, 300)
-shade = node(m, unreal.MaterialExpressionMultiply, -700, 300, const_b=0.4)
-link(rnd, "", shade, "A")
-shade1 = node(m, unreal.MaterialExpressionAdd, -550, 300, const_b=0.8)
-link(shade, "", shade1, "A")
-base = node(m, unreal.MaterialExpressionMultiply, -350, -100)
-link(leaf, "", base, "A")
-link(shade1, "", base, "B")
+shaded = node(m, unreal.MaterialExpressionMultiply, -450, -100)
+link(leaf, "", shaded, "A")
+link(tintc, "Shade", shaded, "B")
+# wet in the rain: a little darker, a sheen on the needles
+base = leaf_tint.wet(m, node, link, shaded, 0.8, 0.55, 0.3, -350, -100)
 # snow on the branches (MPC_LyudWinter, ULyudWinterSubsystem: fresh snow sticks, wind and thaw shake it off)
 mel.connect_material_property(winter_snow.leaf_snow(m, base), "", MP.MP_BASE_COLOR)
 # the alpha is anti-aliased coverage: a blue-noise dither (the temporal AA resolves it) turns it into a soft edge
 # instead of a hard stepped cut: mask = alpha - noise + 0.5, clipped at 0.5
 noise = node(m, unreal.MaterialExpressionScalarBlueNoise, -700, 520)
+# the cards of a far tree that have let go since its bake (Thin): their coverage cut, Keep 1 otherwise
+keep = node(m, unreal.MaterialExpressionMultiply, -620, 450)
+link(detail, "A", keep, "A")
+link(tintc, "Keep", keep, "B")
 diff = node(m, unreal.MaterialExpressionSubtract, -520, 500)
-link(detail, "A", diff, "A")
+link(keep, "", diff, "A")
 link(noise, "", diff, "B")
 dmask = node(m, unreal.MaterialExpressionAdd, -380, 500, const_b=0.5)
 link(diff, "", dmask, "A")
@@ -89,8 +92,7 @@ mel.connect_material_property(dmask, "", MP.MP_OPACITY_MASK)
 sss = node(m, unreal.MaterialExpressionMultiply, -350, 150, const_b=0.7)
 link(leaf, "", sss, "A")
 mel.connect_material_property(sss, "", MP.MP_SUBSURFACE_COLOR)
-rough = node(m, unreal.MaterialExpressionConstant, -300, 400, r=0.55)
-mel.connect_material_property(rough, "", MP.MP_ROUGHNESS)
+mel.connect_material_property(base, "Rough", MP.MP_ROUGHNESS)
 # swinging with the twig (per-instance data 0, set by the tree) and a little flutter of its own
 leaf_amp = node(m, unreal.MaterialExpressionScalarParameter, -1500, 800, parameter_name="SwayAmp", default_value=0.0)
 leaf_w = node(m, unreal.MaterialExpressionPerInstanceCustomData, -1300, 700, data_index=0)
