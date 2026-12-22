@@ -27,6 +27,14 @@ namespace
 	/** Between a leaf and the lining or the other leaf, cm. */
 	constexpr float DoorGap = 0.3f;
 
+	/** Where the leaves stand for an openness (0..1, which runs at a steady SwingSpeed): a swing starts from the latch
+	 *  softly, carries through the middle and settles against its stop or into the frame, not a constant-speed slide that
+	 *  starts and stops dead. 0 and 1 are themselves (the rest poses and IsPassable are unchanged). */
+	float DoorSwingEase(float Openness01)
+	{
+		return FMath::InterpEaseInOut(0.f, 1.f, FMath::Clamp(Openness01, 0.f, 1.f), 1.7f);
+	}
+
 	/** Ray (Origin, unit Dir) against an axis-aligned box: entry distance in OutT (0 when Origin is inside). */
 	bool RayBox(const FBox& Box, const FVector& Origin, const FVector& Dir, float MaxT, float& OutT)
 	{
@@ -436,7 +444,7 @@ void ALyudDoorBase::Tick(float DeltaSeconds)
 		{
 			Openness = Target;
 		}
-		ApplyOpenness(Openness);
+		ApplyOpenness(DoorSwingEase(Openness));
 		if (Openness == Target)
 		{
 			// a leaf that swung open onto somebody standing beside the doorway must not start to block inside him (he
@@ -707,7 +715,7 @@ void ALyudDoor::Rebuild()
 		Lay(HingeB, LeafB, HandlesB, -HingeYSign, false);
 	}
 	ApplyLooks();
-	ApplyOpenness(Openness);
+	ApplyOpenness(DoorSwingEase(Openness));
 }
 
 void ALyudDoor::ApplyLooks()
