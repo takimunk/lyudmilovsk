@@ -2,6 +2,7 @@
 // bubbles (timing, where they pop, how often), the camp fire's schedule, the vents' column heights.
 #include "NorthModel.h"
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 
@@ -93,6 +94,83 @@ int main()
 		FFire Night = Load(Eve, 2.5f, 21.f);
 		Check(Night, -10.f, 2.f);
 		CHECK(!Night.bHeroChose && !Lit(Night));
+	}
+
+	// the hero's choice while the fire sleeps (ALyudCampfire::CheckSchedule: looked at every 2 s while the hero is within
+	// ~300 m, and on waking; asleep nobody looks). A sun model by the hour (dark 20:00..06:00), the clock in hours.
+	{
+		auto SunAlt = [](double T) { const double H = std::fmod(T, 24.0); return (H >= 20.0 || H < 6.0) ? -5.f : 10.f; };
+		auto HourOf = [](double T) { return (float)std::fmod(T, 24.0); };
+		struct FFire { bool bScheduled = false, bHeroChose = false, bHeroLit = false; double SeenAt = -1.0; float SeenHour = 0.f; };
+		// bOld: the rule before (only a look that differs from the last one gives way; waking only took the schedule)
+		auto Look = [&](FFire& F, double T, bool bOld, bool bWaking)
+		{
+			const bool bNow = FireScheduled(F.bScheduled, SunAlt(T), HourOf(T), 2.f, 1.5f);
+			if (bOld)
+			{
+				if (bNow != F.bScheduled && !bWaking)
+				{
+					F.bHeroChose = false;
+				}
+			}
+			else if (bNow != F.bScheduled || (F.SeenAt >= 0.0 && FireScheduleChanged(F.bScheduled, bNow, F.SeenHour, T - F.SeenAt, 1.5f)))
+			{
+				F.bHeroChose = false;
+			}
+			F.bScheduled = bNow;
+			F.SeenAt = T;
+			F.SeenHour = HourOf(T);
+		};
+		auto Lit = [](const FFire& F) { return F.bHeroChose ? F.bHeroLit : F.bScheduled; };
+		// near the fire from Start to Leave (a look every 2 s), away until Back (asleep), then near again
+		auto Play = [&](double Choose, bool bLitByHero, double Leave, double Back, bool bOld)
+		{
+			FFire F;
+			bool bChosen = false;
+			for (double T = Choose - 0.1; T <= Leave; T += 2.0 / 3600.0)
+			{
+				Look(F, T, bOld, false);
+				if (T >= Choose && !bChosen)
+				{
+					bChosen = true;
+					F.bHeroChose = true;
+					F.bHeroLit = bLitByHero;
+				}
+			}
+			Look(F, Back, bOld, true);
+			return F;
+		};
+		// lit at 15:00, off to town, back at 15:00 the next day: the evening and the night went by, so it is out by now
+		CHECK(Lit(Play(15.0, true, 15.2, 39.0, true)));            // (before: still burning a day later)
+		CHECK(!Lit(Play(15.0, true, 15.2, 39.0, false)));
+		// put out at 22:00, back at 22:00 the next night: the night's end and the next dusk went by, so it burns
+		CHECK(!Lit(Play(22.0, false, 22.2, 46.0, true)));          // (before: still out, the camp dark at night)
+		CHECK(Lit(Play(22.0, false, 22.2, 46.0, false)));
+		// put out at 22:00, back at 23:30 the same night: nothing changed, still out
+		CHECK(!Lit(Play(22.0, false, 22.2, 23.5, false)));
+		// lit at 15:00, back at 18:00 (before dusk): nothing changed, still burning
+		CHECK(Lit(Play(15.0, true, 15.2, 18.0, false)));
+		// lit at 03:00 (out by the schedule), back at 14:00 the same day: nothing changed, still burning
+		CHECK(Lit(Play(27.0, true, 27.2, 38.0, false)));
+		// ... and back at 03:00 the next night: the evening went by whole, out with the schedule
+		CHECK(!Lit(Play(27.0, true, 27.2, 51.0, false)));
+		// a night slept through by the fire (awake, the clock jumping 8 h in one look): put out at 23:00, up at 07:00 and
+		// back at 21:00 the next evening: burning (the choice went at 01:30 while he slept)
+		{
+			FFire F;
+			Look(F, 23.0, false, false);
+			F.bHeroChose = true;
+			F.bHeroLit = false;
+			Look(F, 31.0, false, false);
+			CHECK(!F.bHeroChose && !Lit(F));
+			Look(F, 45.0, false, false);
+			CHECK(Lit(F));
+		}
+		// the plain rule: two looks 2 s apart give way exactly when they differ
+		CHECK(!FireScheduleChanged(true, true, 23.f, 2.0 / 3600.0, 1.5f));
+		CHECK(!FireScheduleChanged(false, false, 15.f, 2.0 / 3600.0, 1.5f));
+		CHECK(FireScheduleChanged(true, false, 1.49f, 2.0 / 3600.0, 1.5f));
+		CHECK(!FireScheduleChanged(false, false, 3.f, -5.0, 1.5f));
 	}
 
 	// vents: the jet alone 6..15 m over the sizes north.json uses (0.7..1.8)

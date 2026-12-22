@@ -106,6 +106,46 @@ namespace LyudNorthModel
 		return bDark && bHours;
 	}
 
+	/**
+	 * Did the schedule change between two looks at it, GapHours apart (the first at the local hour FromHour, saying
+	 * bThen; the second saying bNow)? The hero's lit/put-out choice holds only until it does. Two looks 2 s apart
+	 * (the fire awake) differ exactly when it changed; but the fire sleeps while the hero is far off, and the clock jumps
+	 * over a night slept through, so a whole evening can go by between two looks that say the same: lit at dusk and out
+	 * again at OutHour. The schedule is out every day from OutHour to noon, whatever the sun does:
+	 *  - lit by the schedule then: it went out at the next OutHour at the latest;
+	 *  - out then, in the afternoon or evening (FromHour >= 12, not dark yet): that evening's dusk lit it, and OutHour
+	 *    put it out again;
+	 *  - out then, in the small hours or the morning: the next evening (noon to OutHour) went by whole.
+	 * (An evening that never got dark, a white night, counts as a change too: the choice lapsing after a day away is
+	 * the fire as the schedule has it.)
+	 */
+	inline bool FireScheduleChanged(bool bThen, bool bNow, float FromHour, double GapHours, float OutHour)
+	{
+		if (bThen != bNow)
+		{
+			return true;
+		}
+		if (!(GapHours > 0.0))
+		{
+			return false;
+		}
+		// hours from FromHour forward to the next time the clock shows Hour (a full day if it shows it now)
+		auto Until = [FromHour](float Hour)
+		{
+			float D = std::fmod(Hour - FromHour, 24.f);
+			if (D <= 0.f)
+			{
+				D += 24.f;
+			}
+			return (double)D;
+		};
+		if (bThen || FromHour >= 12.f)
+		{
+			return GapHours >= Until(OutHour);
+		}
+		return GapHours >= Until(12.f) + (24.0 - 12.0 + OutHour);
+	}
+
 	/** Puffs a second a vent gives (Size 0.7..1.8), times the air's density (1 normal, up to ~2 cold and damp). */
 	inline float VentRate(float Size, float Density) { return (2.5f + 2.5f * Size) * (0.7f + 0.3f * Density); }
 	/** The jet's starting speed, cm/s, and the drag that stops it: a column of ~6..15 m before it drifts. */
