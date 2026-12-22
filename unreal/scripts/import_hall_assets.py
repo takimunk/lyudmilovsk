@@ -4,7 +4,8 @@
   /Game/Hall/M_BottleLabel           Label (texture) x Color, glossy paper
   /Game/Hall/M_BottleGlass           translucent glass tinted by Color
   /Game/Hall/M_BottleLiquid          translucent drink tinted by Color
-  /Game/Inventory/Localized/<lang>/T_Icon_<item id>   textures/localized/<lang>/icon_<item id>.jpg  (UI textures, no mips)
+  /Game/Inventory/Localized/<lang>/T_Icon_<item id>   textures/localized/<lang>/icon_<item id>.jpg  (UI textures: block
+                                     compressed with mips, never streamed; see import_texture)
 
 Run with the editor closed:
   UnrealEditor-Cmd Lyudmilovsk.uproject -run=pythonscript -script=unreal/scripts/import_hall_assets.py
@@ -12,6 +13,8 @@ Run with the editor closed:
 Only some icons (no labels, no materials; safe in a worktree without the LFS pictures of the others):
   ICONS=icon_a,icon_b UnrealEditor-Cmd Lyudmilovsk.uproject -run=pythonscript -script=unreal/scripts/import_hall_assets.py
   (ids with or without the icon_ prefix; tools/icons_from_sheets.py prints this line with the ids it wrote)
+Every icon and nothing else (no labels, no materials), e.g. after the icon settings below changed:
+  ICONS=all UnrealEditor-Cmd Lyudmilovsk.uproject -run=pythonscript -script=unreal/scripts/import_hall_assets.py
 """
 import glob
 import os
@@ -25,9 +28,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 
 
-# ICONS=icon_a,icon_b: import just these icons and skip the labels and the bottle materials
-ONLY = {i.strip()[len("icon_"):] if i.strip().startswith("icon_") else i.strip()
-        for i in os.environ.get("ICONS", "").split(",") if i.strip()}
+# ICONS=icon_a,icon_b: import just these icons and skip the labels and the bottle materials; ICONS=all: every icon, still
+# without the labels and the materials
+ALL_ICONS = os.environ.get("ICONS", "").strip().lower() == "all"
+ONLY = set() if ALL_ICONS else {i.strip()[len("icon_"):] if i.strip().startswith("icon_") else i.strip()
+                                for i in os.environ.get("ICONS", "").split(",") if i.strip()}
+ICONS_ONLY = ALL_ICONS or bool(ONLY)
 
 
 def log(msg):
@@ -48,8 +54,14 @@ def import_texture(src, folder, name, ui=False):
         log("could not import %s" % src)
         return None
     if ui:
-        tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
-        tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+        # An icon is a 512 px opaque JPEG (tools/icons_from_sheets.py) drawn at 46-190 px (hotbar 72, menu 46, the
+        # diary's page 190) and on held goods' labels. UI textures never stream, so whatever is built stays whole in
+        # memory for as long as the icon is loaded (ULyudInventoryUI keeps every icon it has shown). It was uncompressed
+        # BGRA8 without mips: 1 MB an icon (272 icons, 272 MB if all are shown). Block compressed (BC1: the JPEGs have no
+        # alpha) with a mip chain: 0.17 MB, and the small draws sample a smaller mip instead of skipping texels.
+        # docs/perfhunt/memory_assets_1222.md
+        tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
+        tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
         tex.set_editor_property("never_stream", True)
         tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
     eal.save_loaded_asset(tex)
@@ -58,7 +70,7 @@ def import_texture(src, folder, name, ui=False):
 
 for lang_dir in sorted(glob.glob(os.path.join(ROOT, "textures", "localized", "*"))):
     lang = os.path.basename(lang_dir)
-    for path in [] if ONLY else sorted(glob.glob(os.path.join(lang_dir, "label_*.jpg"))):
+    for path in [] if ICONS_ONLY else sorted(glob.glob(os.path.join(lang_dir, "label_*.jpg"))):
         flavor = os.path.basename(path)[len("label_"):-4]
         import_texture(path, "/Game/Hall/Localized/" + lang, "T_Label_" + flavor)
         log("label %s %s" % (lang, flavor))
@@ -125,7 +137,7 @@ def build_materials():
     log("materials done")
 
 
-if ONLY:
-    log("icons only: %d ids, labels and materials skipped" % len(ONLY))
+if ICONS_ONLY:
+    log("icons only: %s, labels and materials skipped" % ("all" if ALL_ICONS else "%d ids" % len(ONLY)))
 else:
     build_materials()
