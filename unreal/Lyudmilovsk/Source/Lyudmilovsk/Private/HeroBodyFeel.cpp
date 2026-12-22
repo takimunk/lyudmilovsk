@@ -106,6 +106,13 @@ void UHeroBodyFeelSubsystem::LookAtAir(UWorld* World)
 	}
 	// under a roof (the sky's own roof trace), or no sky at all (a place of its own): no open air
 	bOutdoors = Sky.IsValid() && Sky->IsPlayerOutdoors();
+	// on Europa's ice (the sky's space view, ALyudEuropaSubsystem): no air at all, so no mist and nothing to shiver in; the
+	// town's weather (read above) is not the air there
+	bNoAir = Sky.IsValid() && Sky->IsSpaceView();
+	if (bNoAir)
+	{
+		bOutdoors = false;
+	}
 }
 
 void UHeroBodyFeelSubsystem::BreatheOut(AHeroCharacter* Hero, float Cold)
@@ -519,7 +526,7 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 		Wet = FMath::Max(0.f, Wet - Dt * DryPerSecond);
 	}
 	const float Chill = FMath::Clamp((18.f - AirC) / 12.f + FMath::Max(WindMs - 4.f, 0.f) / 10.f, 0.f, 1.f) * (bOutdoors ? 1.f : 0.3f);
-	const float WantShiver = bSwimming || bByFire ? 0.f : FMath::Clamp(Wet * 1.4f, 0.f, 1.f) * Chill;
+	const float WantShiver = bSwimming || bByFire || bNoAir ? 0.f : FMath::Clamp(Wet * 1.4f, 0.f, 1.f) * Chill;
 	ShiverNow = FMath::FInterpTo(ShiverNow, WantShiver, Dt, 1.5f);
 
 	// the hands' answers, one at a time: only a free hand (nothing in it, no reach, no other owner's hold or override, not on the

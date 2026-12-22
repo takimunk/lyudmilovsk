@@ -82,6 +82,8 @@ private:
 	float AirC = 10.f;
 	float WindMs = 0.f;
 	bool bOutdoors = false;
+	/** No air where he is (Europa: the sky's space view): no breath's mist, no shiver. */
+	bool bNoAir = false;
 	TWeakObjectPtr<ALyudSky> Sky;
 	float SkyRetry = 0.f;
 
