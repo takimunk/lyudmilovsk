@@ -23,6 +23,15 @@ struct FLyudTopiFn
         h ^= h >> 15;
         return float(h >> 8) * (1.0 / 16777215.0);
     }
+    // How much of the landscape's own sand colour Topi's sand takes on at its foot, 0..1: 1 out to where the sand comes
+    // up out of the map's ground at the latest (TopiModel.cpp Region: the sand's line, 45..117 m before its foot),
+    // fading over the next ~100 m into Topi's own paler, greyer quartz. p: map metres.
+    float FootBlend(float2 p)
+    {
+        float lx = 1188.0 - p.y;
+        float start = -775.0 + 22.0 * sin(lx / 140.0) + 10.0 * sin(lx / 53.0 + 1.0);
+        return 1.0 - smoothstep(120.0, 220.0, start - (p.x + 400.0));
+    }
     // value noise 0..1
     float Noise(float2 x, uint s)
     {
@@ -144,6 +153,12 @@ float2 q = float2(dot(p, w) * 0.035 - T * (0.25 + 0.03 * Wind.z), dot(p, float2(
 float ribbon = smoothstep(0.55, 0.9, Topi.Noise(q, 12u)) * smoothstep(0.3, 0.7, Topi.Noise(p * 0.02 + T * 0.03, 13u));
 float stream = ribbon * blow * saturate(1.0 - foot / 1.5) * (1.0 - bed) * saturate((n.z - 0.7) / 0.2);
 c = lerp(c, float3(0.76, 0.73, 0.64), 0.6 * stream);
+// at the foot the sand is the blown sand the landscape has on its side of the line (M_Ground's Sand layer: its photo's
+// mean x LOOK["Sand"] in import_terrain.py, linear 0.54 0.46 0.36, roughness 0.82; tools/topi.py drift), so the two
+// meet without a seam; Topi's own paler, greyer quartz takes over within ~100 m of it (the tone noise is kept)
+float footK = Topi.FootBlend(p) * (1.0 - bed);
+c *= lerp(float3(1.0, 1.0, 1.0), float3(0.944, 0.836, 0.736), footK);
+rough = lerp(rough, 0.82, footK);
 // seen from far off the dunes go paler and lose their warmth: they could be made of light
 float dist = length(Pos.xy - Cam.xy) * 0.01;
 float farK = saturate(dist / 12000.0);
