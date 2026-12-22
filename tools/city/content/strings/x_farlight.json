@@ -370,6 +370,11 @@
   "en": "\"I came for one year. The relief did not arrive. Later I stopped asking.\"",
   "ja": "「一年のつもりで来た。交代が来なかった。そのうち聞くのをやめた」"
  },
+ "city.ask.farlight.winters.3": {
+  "ru": "«Холодно? Это не холодно. Холодно было в семьдесят девятом, когда залив встал до горизонта. Я ходил к буям пешком».",
+  "en": "\"Cold? This isn't cold. Cold was seventy-nine, when the bay froze to the horizon. I walked to the buoys.\"",
+  "ja": "「寒い？これは寒くない。寒かったのは七九年、湾が水平線まで凍ったときだ。ブイまで歩いて行った」"
+ },
  "city.ask.farlight.alone": {
   "ru": "Не страшно одному?",
   "en": "Is it not frightening alone?",
@@ -384,6 +389,11 @@
   "ru": "«И я не один. Есть кот. Есть Лев по четвергам. Есть вы по субботам, четырнадцать человек. Это много».",
   "en": "\"And I am not alone. There is the cat. There is Lev on Thursdays. There are you on Saturdays, fourteen persons. That is a great many.\"",
   "ja": "「それに、ひとりではない。猫がいる。木曜にはレフがいる。土曜にはあなたがたが十四人。大勢だ」"
+ },
+ "city.ask.farlight.alone.3": {
+  "ru": "«Ночью я говорю с маяком. Он отвечает раз в десять секунд. Это хороший собеседник: не перебивает».",
+  "en": "\"At night I talk to the light. It answers every ten seconds. A good companion: it doesn't interrupt.\"",
+  "ja": "「夜は灯台と話す。十秒に一度、返事をする。いい話し相手だ。口をはさまない」"
  },
  "city.ask.farlight.light": {
   "ru": "Как зажигают маяк?",
@@ -454,6 +464,11 @@
   "ru": "«В тумане хуже. В шторм тебя хотя бы видно. В тумане остаётся колокол. Заводить каждые восемь часов. Сорок оборотов».",
   "en": "\"Fog is worse. In a storm one can at least be seen. In fog there is only the bell. To be wound every eight hours. Forty turns.\"",
   "ja": "「霧のほうが悪い。嵐ならまだ見てもらえる。霧では鐘しか残らない。八時間ごとに巻く。四十回」"
+ },
+ "city.ask.farlight.storm.3": {
+  "ru": "«Сегодня? Сегодня ещё не шторм. Сегодня море разминается». Тамм смотрит в окно и чуть заметно кивает.",
+  "en": "\"Today? Today isn't a storm yet. Today the sea is stretching.\" Tamm looks out of the window and gives the slightest nod.",
+  "ja": "「今日か。今日はまだ嵐じゃない。海が準備体操をしているだけだ」。タムは窓の外を見て、かすかにうなずく。"
  },
  "city.ask.farlight.town": {
   "ru": "Вы бываете в Людмиловске?",
