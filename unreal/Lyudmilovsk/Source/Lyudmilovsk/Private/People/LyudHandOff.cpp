@@ -34,6 +34,11 @@ namespace LyudHandOffImpl
 	/** The coins: a moment after he paid (after the first thing's hand-over reach), for a few seconds. */
 	constexpr float CoinsAfter = 1.6f;
 	constexpr float CoinsStay = 3.5f;
+	/** His hand goes for the change once they have lain this long and his hand is free; they are in his fingers SweepGone
+	 *  into the touch, and only within SweepCm of him (on the floor). */
+	constexpr float SweepAfter = 0.4f;
+	constexpr float SweepGone = 0.3f;
+	constexpr double SweepCm = 120.0;
 
 	USkeletalMeshComponent* SkelOf(AActor* Body)
 	{
@@ -564,14 +569,44 @@ void ULyudHandOff::TickCoins(float DeltaTime)
 					Coins.Add(Coin);
 				}
 				CoinsLeft = LyudHandOffImpl::CoinsStay;
+				bCoinsSwept = false;
+				// the change put down on the counter (heard at once with his payment before, while the counter was still bare)
+				if (ULyudSoundscapeSubsystem* Sound = Coins.Num() > 0 ? ULyudSoundscapeSubsystem::Get(this) : nullptr)
+				{
+					Sound->PlayEffect(TEXT("rest_coins"), CoinsAt, 0.3f);
+				}
 			}
 		}
 	}
 	if (Coins.Num() > 0)
 	{
 		CoinsLeft -= DeltaTime;
+		// his hand takes the change off the counter once it is free (the goods taken, nothing in it) and he is still there:
+		// they lay a few seconds and were gone by themselves
+		if (!bCoinsSwept && CoinsLeft < LyudHandOffImpl::CoinsStay - LyudHandOffImpl::SweepAfter && CoinsLeft > LyudHandOffImpl::SweepGone)
+		{
+			AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+			// (not behind a screen opened again meanwhile: the trade's, the diary)
+			const ULyudInventoryUI* Screen = ULyudInventoryUI::Get(this);
+			UHeroReachComponent* Hand = Hero && !Hero->IsHidden() && !(Screen && Screen->IsOpen()) ? Hero->FindReach() : nullptr;
+			if (Hand && !Hand->IsBusy() && !Hand->IsTouching() && FVector::DistSquared2D(Hero->GetActorLocation(), CoinsAt) < FMath::Square(LyudHandOffImpl::SweepCm)
+				&& Hand->TouchToward(CoinsAt + FVector(0.0, 0.0, 2.0), 0.75f, 0.55f, this, 80.f))
+			{
+				bCoinsSwept = true;
+				CoinsLeft = LyudHandOffImpl::SweepGone;
+			}
+		}
 		if (CoinsLeft <= 0.f)
 		{
+			if (bCoinsSwept)
+			{
+				// into his fingers
+				if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Sound->PlayEffect(TEXT("rest_coins"), CoinsAt, 0.22f);
+				}
+				bCoinsSwept = false;
+			}
 			for (AActor* Coin : Coins)
 			{
 				if (IsValid(Coin))
