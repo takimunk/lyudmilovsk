@@ -457,6 +457,20 @@ void AProceduralGrass::Scatter()
 			{
 				continue;
 			}
+			if (Herb)
+			{
+				// a herb patch (the North's fireweed, meadowsweet, sedge ...) is a drift, not its rectangle: fewer plants
+				// toward the rim of a lobed ellipse inside it, none at the rectangle's edge (grass patches tile, so not them)
+				const float HerbEdgeU = (float)(Local.X / FMath::Max(HalfExtent.X, 1.0)), HerbEdgeV = (float)(Local.Y / FMath::Max(HalfExtent.Y, 1.0));
+				const float HerbEdgeAngle = FMath::Atan2(HerbEdgeV, HerbEdgeU);
+				const float HerbEdgeRim = FMath::Max(FMath::Sqrt(HerbEdgeU * HerbEdgeU + HerbEdgeV * HerbEdgeV)
+					- 0.12f * FMath::Sin(3.f * HerbEdgeAngle + Seed * 1.3f) - 0.07f * FMath::Sin(5.f * HerbEdgeAngle + Seed * 0.6f),
+					0.97f * FMath::Max(FMath::Abs(HerbEdgeU), FMath::Abs(HerbEdgeV)));
+				if (Hash01(U, (uint32)Cx, (uint32)Cy, 10) >= 1.f - PlantModel::SmoothStep(0.55f, 1.02f, HerbEdgeRim))
+				{
+					continue;
+				}
+			}
 			// a patchy sward: clumps and thin places on a scale of tens of metres
 			float Lush = 1.f;
 			if (DensityAt)

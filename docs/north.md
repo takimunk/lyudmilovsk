@@ -335,7 +335,9 @@ sizes +-21 % (`FOREST_DETAIL` `scale_spread`, AProceduralForest `ScaleSpread`; 0
 (`python3 -c "import sys; sys.path.insert(0,'tools'); import world_map as W; f=W.forests(); print(len(f), sum(r[5] for r in f))"`).
 
 **Herb patches.** `AForestFloor` draws its herbs only in wild woods, so the meadow flowers come from `AProceduralGrass`:
-when its `Species` names a plant system herb instead of a grass it scatters that herb (`HerbDensity` plants per m2
+when its `Species` names a plant system herb instead of a grass it scatters that herb (as a drift: thinning toward the
+rim of a lobed ellipse inside the patch's rectangle, none at its edge, about half the rectangle's plants; grass patches
+tile and keep their rectangles) (`HerbDensity` plants per m2
 times `DensityScale`, by `HerbHabitat` on the terrain masks: none on snow, lava, full cinder or steam), as hierarchical
 instances of the herb's own two-LOD mesh (`PlantHerbs::BuildMeshLods`: LOD1 is the lite build), two seeds of ages
 `HerbAge` and twice that, no shadows, no collision, drawn only to `HerbDistance` (0: 45 x the herb's height, 25..70 m).
