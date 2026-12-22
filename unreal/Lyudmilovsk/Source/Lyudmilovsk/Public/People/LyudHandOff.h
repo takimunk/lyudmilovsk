@@ -19,7 +19,8 @@ class UStaticMesh;
  *   (ANpcBody::ReachToward) and his hand takes it (UHeroReachComponent::Take): it leaves their palm as his fingers close.
  * - HeroGives: the hero gives somebody something (a quest's "bring", a friend's gift). His right hand holds it out (an Offer
  *   hold), their hand comes for it, it passes from his palm to theirs and is gone from it 1.5 s later.
- * - ShowChange: the coins of the change lie on the counter for a moment after he paid (SM_CorvidItem_Coin).
+ * - ShowChange: the coins of the change are put on the counter one by one after he paid (SM_CorvidItem_Coin), a clink
+ *   each, the server's hand over them; his hand then sweeps them off the counter into the pocket.
  *
  * One hand-off runs at a time (the hero has one hand for them); the rest wait in turn. A thing with no world look, or a
  * person not drawn or too far off, is skipped: nothing is shown.
@@ -91,4 +92,13 @@ private:
 	bool bCoinReached = false;
 	UPROPERTY(Transient) TArray<TObjectPtr<AActor>> Coins;
 	float CoinsLeft = 0.f;
+	/** The coins are put down one by one (each with its clink, the server's hand over them): how many so far, the clock. */
+	int32 CoinsLaid = 0;
+	float LayClock = 0.f;
+	/** His hand sweeps them off the counter (a touch): -1 not yet, else seconds since it went; where each coin lay. */
+	float SweepT = -1.f;
+	FVector CoinFrom[3];
+	/** One coin of the change on the counter (its look, standing on its bottom). */
+	AActor* LayCoin(int32 Index);
+	void ClearCoins();
 };
