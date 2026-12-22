@@ -52,7 +52,12 @@ STEP = 5.0
 HEADING_FREE = 35.0
 
 # Europa and the flight (UE cm unless said)
-STAGE_OFFSET_M = 60.0        # the stage stands this far from Europa's hatch, toward the planet's azimuth
+STAGE_OFFSET_M = 60.0        # the stage stands this far from Europa's hatch,
+STAGE_SIDE_DEG = 120.0       # this far clockwise of the planet's azimuth (compass degrees): the view from the hatch to
+                             # the planet is the ice and the planet alone, the craft is found by turning round (and
+                             # there the ice is level: 1.3 m of relief over its 8 m footprint against 3.7 m straight
+                             # under the planet, the nearest boulder 70 m off; tools/europa/moon_terrain.py's ground).
+                             # The craft still faces the planet (its big porthole that way: the model's flight frame)
 REAL_ASCENT_ALT_M = 3000.0   # the cabin really climbs over the real ice up to here (the terrain's rim then lies on
                              # the model's limb: atan(3/16) = 10.6 deg, acos(200/203) = 9.9 deg), then the ice is swapped
                              # for the impostor sphere and the cabin stays here: the "stage spot" of the whole space flight
@@ -134,9 +139,15 @@ def island_block(x, y):
     if not isl:
         return {"centre_lat_deg": 54.96, "centre_lon_deg": 20.4, "extent_km": 25.6, "splash_east_km": 0.0, "splash_north_km": 0.0}
     cx, cy = isl["centre_map_m"]
+    # how big the baked map is drawn as the flight sets off (the planet 26 degrees across, as from Europa): its island's
+    # long axis (island_map's outline, BLOB_B each way of BLOB_C, north-south) as long as the planet texture's island
+    # seen from Europa, so the swap from Europa's planet to the flight's shows no jump; it then eases to its true size
+    import island_map as IM
+    long_km = math.radians(isl["planet_texture_island"]["size_deg"]) * PLANET_RADIUS_KM
+    start_km = long_km / (2.0 * IM.BLOB_B / IM.EXTENT_M)
     return {
         "centre_lat_deg": isl["centre_lat_lon_true_scale"][0], "centre_lon_deg": isl["centre_lat_lon_true_scale"][1],
-        "extent_km": isl["extent_km"],
+        "extent_km": isl["extent_km"], "start_km": round(start_km, 1),
         # map X runs west: east = -(X - centre X)
         "splash_east_km": round(-(x - cx) / 1000.0, 4), "splash_north_km": round((y - cy) / 1000.0, 4),
     }
@@ -230,7 +241,7 @@ def build(log=None):
         "terrain": "built" if T._OUT is not None else "macro",
         "min_depth_play_m": 3.0,
         "nudge_step_m": 20.0,
-        "stage": {"offset_m": STAGE_OFFSET_M, "pad_trace_cm": 3000.0},
+        "stage": {"offset_m": STAGE_OFFSET_M, "side_deg": STAGE_SIDE_DEG, "pad_trace_cm": 3000.0},
         "flight_spot": {"real_ascent_alt_cm": stage_alt * 100.0, "blend_seconds": 12.0,
                         "europa_origin_cm": origin},
         "draw": {"planet_cm": PLANET_DRAW_CM, "europa_cm": EUROPA_DRAW_CM, "stars_radius_cm": STARS_RADIUS_CM,
@@ -253,8 +264,8 @@ def report(data, F, beach, log):
         % (data["from_hatch_m"], HATCH_CLEAR, data["from_railway_m"], RAIL_CLEAR, data["from_pier_m"], PIER_CLEAR))
     log("  heading %.0f deg (the town's promenade bears %.0f deg; the model arrives on %.0f): Unreal yaw %.1f"
         % (data["splash_heading_deg"], data["town_bearing_deg"], float(F["flight"]["planet"]["arrival_heading_deg"]), data["splash_yaw_deg"]))
-    log("stage: %.0f m from Europa's hatch toward the planet's azimuth; the real ascent to %.0f m, the flight's spot there"
-        % (data["stage"]["offset_m"], data["flight_spot"]["real_ascent_alt_cm"] / 100.0))
+    log("stage: %.0f m from Europa's hatch, %.0f deg clockwise of the planet's azimuth; the real ascent to %.0f m, the flight's spot there"
+        % (data["stage"]["offset_m"], data["stage"]["side_deg"], data["flight_spot"]["real_ascent_alt_cm"] / 100.0))
 
 
 def main():

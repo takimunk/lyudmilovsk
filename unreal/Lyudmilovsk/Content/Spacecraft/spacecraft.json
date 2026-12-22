@@ -25,6 +25,7 @@
  "nudge_step_m": 20.0,
  "stage": {
   "offset_m": 60.0,
+  "side_deg": 120.0,
   "pad_trace_cm": 3000.0
  },
  "flight_spot": {
@@ -47,6 +48,7 @@
   "centre_lat_deg": 55.0148,
   "centre_lon_deg": 20.40735,
   "extent_km": 25.6,
+  "start_km": 279.9,
   "splash_east_km": -1.44,
   "splash_north_km": -6.9
  },

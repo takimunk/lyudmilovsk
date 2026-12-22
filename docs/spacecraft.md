@@ -12,7 +12,9 @@ with fire. Beautiful, but cheap in memory.
 ## The craft
 
 «Ласточка» ("Lastochka", the Swallow; ja ツバメ号): a small Soviet-flavoured two-part vehicle standing on Europa's ice
-about 60 m from the hatch, on the planet's side of it.
+about 60 m from the hatch, 120 degrees clockwise of the planet's azimuth (`spacecraft.json` stage.side_deg, from
+`tools/spacecraft/site.py` STAGE_SIDE_DEG; until 2026-12-22 it stood right under the planet, in every look at it from
+the hatch): the hero finds it by turning round; it still faces the planet.
 
 - **Landing stage** (stays on Europa): octagonal truss, four legs with foot pads, engine bell, a ladder up to the hatch,
   gold foil, frost on the shaded side. After a flight the cabin is simply standing on it again (the world is a simulation;
@@ -123,7 +125,10 @@ each guessed sign or axis, is in ENGINE_NOTES "Unverified" and CABIN_NOTES.
 - The real world starts 755 m above the sea (the whiteout moved from 840..860 to 826..842, right after the main canopy;
   was 364.5 m): 55 s under the canopy over the real island instead of 38.
 - From orbit the island stays on the horizon until the fire (the model's arc); it is drawn at least 0.4 of its distance
-  across (`lyud.Flight.IslandScale`) so it shows as a sliver there, and is true-sized again behind the plasma.
+  across (`lyud.Flight.IslandScale`) so it shows as a sliver there, and is true-sized again behind the plasma. As the
+  flight sets off (the planet 26 degrees across) the baked map is drawn `island.start_km` (280 km: its island's long
+  axis as long as the planet texture's 5.2-degree island seen from Europa, `site.py` island_block) and the cap grows
+  from there to 1000 km by 70 degrees (was 1000 km from the start: three times the island Europa had just shown).
 - Records: licences were read on mirrors, the files themselves were never downloaded in the cloud; «Clair de lune»'s
   licence page could not be opened and the Rachmaninoff is CC BY-SA (see RECORDS_NOTES). The fetch script refuses a
   file whose licence on the host is not PD/CC0/CC BY/CC BY-SA.

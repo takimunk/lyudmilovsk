@@ -95,6 +95,20 @@ and the exposure follow Europa's own sky, which wheels round once a month. The i
 real latitude and longitude, with its night lights in `T_EU_clouds` G) faces Europa only while Europa stands over the
 town's horizon; otherwise the planet shows ocean and clouds, and the hero's line waits for a look at the island.
 
+**The island as seen from Europa** (2026-12-22, the owner: "smaller, a natural shape, like Mauritius, not a blot"):
+`tools/europa/europa_textures.py` grows a volcanic island of the Mauritius kind, 5.2 degrees of the planet long
+(`ISLAND_A` / `ISLAND_B` / `ISLAND_TILT`; was a 9-degree blot): an egg broader to the south warped at three scales, with
+seeded coves and points, a deep harbour on the north-west, a broad bay on the south-east and a hooked peninsula with its
+peak to the south-west; a worn central plateau, a rim of dark ridges, a south-western massif, river valleys running off
+the plateau to every side, relief shading; cane-green lowlands, forest, bare rock on the peaks, two towns; a fringing
+reef (white surf, passes where the rivers come out) round a turquoise lagoon, narrow on the west, wide on the east;
+six islets (rocks to the north-east with reefs of their own); the deep ocean a little lighter over the island's bank
+(`SHELF_DEG`). Its texels are supersampled 4 x 4. `T_EU_clouds` B is the island's land (`M_EU_Planet`: no sun glint on it),
+and `M_EU_Planet` holds the cover still within 5..10 degrees of the island (cumulus on its mountains, a clear sky
+round it) while the rest drifts. Pictures without the engine: `python3 tools/europa/planet_preview.py [dir]` (the disc,
+the disc at its size on screen, the island's texels, the generator's island). The texture sizes are as before
+(2048 x 1024 each).
+
 No air: no atmosphere, clouds (`ULyudCloudSubsystem` keeps them off, and the dome's high clouds), fog, grade or the dome's
 own stars. The stars are `M_EU_Space` on a 100 km sphere round the site (three procedural layers, the Milky Way band
 and bulge with dark lanes, each star twinkling subtly at its own beat, none over the star's disk). The planet's air is
@@ -108,7 +122,8 @@ terminator, nothing in its shadow.
   `Content/Europa/kit.json` (the measures the game reads). The clear opening of every hatch and shaft is 1.20 m (over the
   character standard's 1.08); the room is 4 m across and 2.6 m clear.
 - Textures: `tools/europa/europa_textures.py` (procedural, seed 4417) -> `textures/europa/` (painted steel, steel,
-  concrete, algae, ice + normal, the planet and its clouds: ocean all round, one island at lon 0, lat 18).
+  concrete, algae, ice + normal, the planet and its clouds: ocean all round, one small island at the town's latitude
+  and longitude, 54.96 N 20.40 E).
 - `unreal/scripts/import_europa.sh`: meshes, textures and materials into `/Game/Europa`, then the sounds and the voice.
 - Sounds (`audio/sounds.json`, group `europa`, ElevenLabs through fal): `hatch_open`, `hatch_close`, `airlock_drain`
   and `airlock_fill` (loops), `airlock_beep`, `ladder_step`, `europa_breath` (loop), `europa_step`. Music:
