@@ -24,6 +24,8 @@
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NpcDialogue.h"
+#include "Audio/LyudSoundscape.h"
+#include "Components/AudioComponent.h"
 
 namespace
 {
@@ -274,6 +276,8 @@ void AVendingMachine::StockShelves()
 
 void AVendingMachine::EndPlay(const EEndPlayReason::Type Reason)
 {
+	ULyudSoundscapeSubsystem::ReleaseLoop(Hum, 0.f);
+	Hum = nullptr;
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(this, FText::GetEmpty());
@@ -376,6 +380,11 @@ void AVendingMachine::Buy()
 		Goods = Bag;
 	}
 	UE_LOG(LogTemp, Warning, TEXT("VENDING bought %s for %d, rubles left %d"), *Sold.ToString(), PriceOf(Flavor), Inv->Rubles);
+	// the spiral's motor and the thud into the tray
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Sound->PlayEffect(TEXT("vending_drop"), Start, 0.7f);
+	}
 	State = EState::Dispensing;
 	Clock = 0.f;
 	// the slide out of the flap is animated per frame
@@ -408,6 +417,20 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	if (PrimaryActorTick.TickInterval != Want)
 	{
 		SetActorTickInterval(Want);
+	}
+	// its hum within ~10 m (the close attenuation: gone by ~16 m), let go past 14 m; started faded, from the machine's top
+	const bool bHumNear = Hero && HeroDistSq < FMath::Square(Hum ? 1400.0 : 1000.0);
+	if (bHumNear && !Hum)
+	{
+		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Hum = Sound->AttachLoop(TEXT("vending_hum"), GetRootComponent(), 0.3f, true, 1.5f);
+		}
+	}
+	else if (!bHumNear && Hum)
+	{
+		ULyudSoundscapeSubsystem::ReleaseLoop(Hum, 1.5f);
+		Hum = nullptr;
 	}
 	if (Hero && State == EState::Idle && !bPromptShown && HeroDistSq > FMath::Square(UseDistance + 100.f))
 	{
