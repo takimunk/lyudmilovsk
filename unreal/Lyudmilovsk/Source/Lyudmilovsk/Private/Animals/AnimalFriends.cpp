@@ -867,6 +867,9 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	// (or the hands went to a bicycle's bars, a ladder's rungs or the water)
 	// (or another thing took the hand's override: a bun or a cigarette from the pocket, the diary)
 	bool bOver = HandLeft <= 0.f || Reach->IsBusy() || Hero.IsHandTaken() || (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this));
+	// the back of the fingers is held out low, at a crouch's height: stood up (C again), the arm went on reaching for a point
+	// a hand's breadth over the ground for the rest of its 18 s, straight down and past what it can reach
+	bOver |= Hand == EHand::Offer && !Hero.bIsCrouched && HandTime > 0.2f;
 	if (bHandHeld && HandTime > 0.4f)
 	{
 		switch (Hand)
