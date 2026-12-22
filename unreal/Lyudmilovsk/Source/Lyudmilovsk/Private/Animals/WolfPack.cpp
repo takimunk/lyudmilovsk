@@ -551,7 +551,9 @@ namespace LyudWolves
 			const float Ahead = std::max(0.f, std::cos(AngleDiff(YawOf(D), W.Yaw)));
 			const float Step = std::min(L, W.Speed * Dt * Ahead);
 			W.Pos = W.Pos + V2(std::cos(W.Yaw), std::sin(W.Yaw)) * Step;
-			W.Pose = W.Speed > 1.6f ? EPose::Trot : EPose::Walk;
+			// (the body's clips switch about here too: a wolf walks at 1.0-1.3 m/s and trots at 2.2-2.8 (gaits.py), and
+			// AAnimalActor goes walk -> trot half way between the two clips' speeds, ~1.9 m/s for a wolf of size 1)
+			W.Pose = W.Speed > 1.9f ? EPose::Trot : EPose::Walk;
 		}
 	}
 

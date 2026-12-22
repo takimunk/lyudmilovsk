@@ -26,8 +26,22 @@ person is 60 m off for 20 s. Wolves are never seen by day unless one goes to the
 
 ## In the game (`ULyudWolvesSubsystem`, `Public/Animals/LyudWolves.h`)
 
+- **Body v2 (2026-12-22, Dima: the trailer's wolves looked like dogs)**: `blender/animals/wolf_from_laika.py` warps the
+  laika's generated body (gen/Laika/ue) into a grey wolf's: legs 12% longer and fuller about each leg's own column (big
+  paws, slim wrists), the head 10% bigger about the poll with the muzzle 36% longer and 22% broader, the ears smaller,
+  lower and set wider, the neck's mane and throat ruff in the shape itself, the chest narrower with a tuck-up, and the
+  laika's thin tail with its lumpy tuft rebuilt as a bend into a straight, evenly bushy brush hanging low. It prints a
+  lint (faces stretched over 2x, folds; the tail's turned faces against the laika's own). `wolf_coat.py` repaints the
+  coat from each texel's place on the body: the husky mask softened (white brows and cheeks to buff-grey, the dark
+  lines lifted), a grizzled dark saddle, the coat cooler and greyer, a pale underside, clean amber irises round the
+  laika's pupils (hand-read on its coat). In anatomy.py: `gen_top` (the body's top, so the withers come out ~83 cm),
+  shorter neck/cheek shell fur, `face_fade` (the shells taper to nothing toward the bare face: no rim of plates),
+  a coarser `shell_proxy` (LOD0 51.0k, LOD1 29.8k triangles, under the first wolf's 51.6k/30.3k).
+  Rebuild: `python3 blender/animals/wolf_from_laika.py blender/animals/gen/Laika/ue`, then the build below, then
+  `unreal/scripts/import_animals.sh Wolf` (or wolves_tools/import_wolves.py).
 - **Bodies**: `AAnimalActor`, breed `Wolf` (`blender/animals`: `_derive("Shepherd", "Wolf")`, coats grey/pale/dark,
-  clips Howl (sitting, muzzle ~55 deg up, the mouth an O) and HowlStand; the generated body in `gen/Wolf`), drawn within
+  clips Howl (sitting up tall, chest full, muzzle ~57 deg up, the mouth an O, ears back; from standing it sits
+  down first: SitDown) and HowlStand (~55 deg), fading in over 0.8 s, a single-tracking trot with the head low (animals.md, "Clips 2026-12-22"); the generated body in `gen/Wolf`), drawn within
   `lyud.Wolves.DrawDistance` (1500 m) of the camera, traced onto the ground (from just over where each stood, never from
   the sky), along the slope near the camera, shadows within ~80 m. Before the Wolf breed is imported they are grey shepherds.
 - **Voices**: `/Game/Audio/Wolves/S_wolf_howl_low_NN`, `_high_`, `wolf_yip`, `wolf_chorus`, `wolf_howl_far` (`audio/sounds.json`,
