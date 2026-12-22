@@ -217,7 +217,10 @@ What the game changes against the engine's levels (everything else is the engine
   them lit; a tile's shadows appear as the camera comes within the distance of its nearest tree (a tile is ~260 m
   across, so its far trees cast from up to ~350 m). A tile's components carry the engine's automatic
   `ShadowCacheInvalidationBehavior`: trees past the wind distance have no vertex motion and stay cached, nearer ones
-  sway and must re-draw, so a Static or Rigid setting would freeze swaying shadows. To measure: `stat initviews` and
+  sway and must re-draw, so a Static or Rigid setting would freeze swaying shadows. Since 2026-12-22 a tile out of the wind's reach (the
+  wind distance, at most the material's own 90 m fade, + 30 m) also turns `bEvaluateWorldPositionOffset` off on its
+  kinds (`lyud.Forest.StillTiles`, every level, nothing on screen changes), and `lyud.Forest.ShadowRigid` (proposed for
+  Low) freezes the near trees' shadows instead of redrawing them: see [perfhunt/render_forest_1222.md](perfhunt/render_forest_1222.md). To measure: `stat initviews` and
   `stat gpu` (ShadowDepths) at Low on the bench route, `tools/bench_gfx.sh fshadow0` with `PRESET=0`, and screenshots
   from the club's upland over the forest at dusk (long shadows show the line most).
 - Material quality stays High and detail mode Epic at every level: the game's materials have no quality switches,
