@@ -36,6 +36,10 @@ static TAutoConsoleVariable<float> CVarOvercastEV(TEXT("lyud.Sky.OvercastEV"), 2
 	TEXT("By day the eye opens up by this many stops under a thick dark overcast (scaled by how opaque the weather's cloud is)."));
 static TAutoConsoleVariable<float> CVarLowSunEV(TEXT("lyud.Sky.LowSunEV"), 0.7f,
 	TEXT("By day the eye opens up by this many stops when the sun is low (25 degrees down to 5), as in a winter noon."));
+static TAutoConsoleVariable<float> CVarRainEV(TEXT("lyud.Sky.RainEV"), 0.6f,
+	TEXT("By day in steady rain the eye opens this many stops less than the overcast alone asks (a wet day stays dim and deep, not a bright grey)."));
+static TAutoConsoleVariable<float> CVarHighSunEV(TEXT("lyud.Sky.HighSunEV"), 0.3f,
+	TEXT("By day under a high sun in clear air (35 to 55 degrees up) the eye closes by this many stops: noon's pale sand and sea keep their colour."));
 static TAutoConsoleVariable<float> CVarSunDiskGain(TEXT("lyud.Sky.SunDiskGain"), 1.f, TEXT("Multiplies the sun disk's brightness (tuning)."));
 static TAutoConsoleVariable<float> CVarMoonDiskGain(TEXT("lyud.Sky.MoonDiskGain"), 1.f, TEXT("Multiplies Europa's brightness on the sky (tuning)."));
 static TAutoConsoleVariable<float> CVarSunSpecular(TEXT("lyud.Sky.SunSpecular"), 1.f, TEXT("Multiplies the sunlight's specular (tuning: the sea's glitter path)."));
@@ -931,6 +935,16 @@ void ALyudSky::UpdatePlayerChannels(float DeltaSeconds)
 	}
 }
 
+namespace
+{
+	/** How much the day is a rainy one for the eye, 0..1: drizzle hardly, steady rain (2 mm/h) and more fully. */
+	float DaylightRainShare(float PrecipMmH)
+	{
+		const float T = FMath::Clamp((PrecipMmH - 0.2f) / 1.8f, 0.f, 1.f);
+		return T * T * (3.f - 2.f * T);
+	}
+}
+
 void ALyudSky::UpdateExposure(float DeltaSeconds)
 {
 	OutdoorWeight = FMath::FInterpConstantTo(OutdoorWeight, bPlayerOutdoors ? 1.f : 0.f, DeltaSeconds, 1.f / FMath::Max(EyeAdaptSeconds, 0.01f));
@@ -938,15 +952,20 @@ void ALyudSky::UpdateExposure(float DeltaSeconds)
 	// a quarter of a stop wider per stop of moonlight lost, up to MoonlessExposureEV
 	const float Moonless = FMath::Clamp(-FMath::Log2(MoonLight01 + 0.03f) / 4.f, 0.f, MoonlessExposureEV);
 	// by day the eye adapts too: under a thick overcast and to a low winter sun (the weather's cloud, eased)
-	float Opacity = 0.f;
+	float Opacity = 0.f, Rain = 0.f;
 	if (const ULyudWeatherSubsystem* Weather = bSpaceView ? nullptr : ULyudWeatherSubsystem::Get(this))
 	{
 		const LyudWeather::FWeatherState& W = Weather->GetModelState();
 		Opacity = 1.f - (1.f - W.Low.Cover * FMath::Clamp(W.Low.Density * 1.2f, 0.f, 1.f)) * (1.f - 0.7f * W.Mid.Cover * W.Mid.Density);
+		// rain, not snow: falling snow and a white ground are the winter's bright look (docs/winter.md)
+		Rain = DaylightRainShare(W.PrecipRate * (1.f - FMath::Clamp(W.SnowFraction, 0.f, 1.f)));
 	}
 	DeckOpacity = Opacity;
 	const float LowSun = SmoothStep01(25.f, 5.f, (float)SunPos.AltitudeDeg);
-	const float DayEV = (1.f - Night) * (CVarOvercastEV.GetValueOnGameThread() * Opacity + CVarLowSunEV.GetValueOnGameThread() * LowSun);
+	const float HighSun = SmoothStep01(35.f, 55.f, (float)SunPos.AltitudeDeg) * (1.f - Opacity);
+	// only ever closes the eye by day (never by night: the night's exposure and the club's PP_Darkness are untouched)
+	const float DayEV = (1.f - Night) * (CVarOvercastEV.GetValueOnGameThread() * Opacity + CVarLowSunEV.GetValueOnGameThread() * LowSun
+		- FMath::Max(CVarRainEV.GetValueOnGameThread(), 0.f) * Rain * Opacity - FMath::Max(CVarHighSunEV.GetValueOnGameThread(), 0.f) * HighSun);
 	// (a first pawn marks it far out of range: taken at once)
 	DayAdaptEV = DayAdaptEV < -1.e5f ? DayEV : FMath::FInterpTo(DayAdaptEV, DayEV, DeltaSeconds, 0.5f);
 	// the day's sunset holds the eye back while the twilight glows (ULyudSunset)

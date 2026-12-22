@@ -229,6 +229,7 @@ suite sailfleetsim.quick          - bash tools/sailfleetsim/run.sh quick
 suite sailfleetsim.test           slow bash tools/sailfleetsim/run.sh test
 suite sea.test                    - bash tools/sea/run.sh test
 suite skyeventsim.test            - bash tools/skyeventsim/run.sh test
+suite sky.foghue                  - bash tools/sky/foghue/run.sh Saved/FogHue/foghue.ppm
 suite spacecraftsim.test         - bash tools/spacecraftsim/run.sh
 suite spacecraftsim.cabin        - python3 tools/spacecraftsim/cabincheck.py
 suite sea.days                    - bash tools/sea/run.sh days
