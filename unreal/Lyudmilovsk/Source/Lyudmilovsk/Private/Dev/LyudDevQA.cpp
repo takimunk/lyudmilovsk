@@ -8,6 +8,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/PhysicsVolume.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -31,23 +32,51 @@ namespace LyudDevQA
 		FTSTicker::FDelegateHandle Tick;
 		FVector Target = FVector::ZeroVector;
 		bool bPending = false;
+		/** Looks again at a point whose ground is not there yet (Topi's sand cooks its collision asynchronously). */
+		int32 Rechecks = 0;
 	};
+	/** A point with no ground (or in the air) is looked at this many more times, Wait apart, before it is called bad. */
+	constexpr int32 MaxRechecks = 3;
+	/** Feet this far (cm) under a point's own floor height: it fell, there is no floor where the point stands. */
+	constexpr double FellCm = 250.0;
 	FTeleportRun GRun;
 
-	/** Is there something solid (or the sea) within Reach below the pawn's feet? Returns the gap in cm (negative: none found). */
+	/** Is there something solid (or the sea) within Reach below the pawn's feet? Returns the gap in cm (negative: none found).
+	 *  "Solid" is what blocks the hero's own capsule: the town's buildings collide as WorldDynamic (ALyudCityBuilding's
+	 *  Shell, as the ships' decks and the code-built floors), so a WorldStatic-only trace went through every upper floor to
+	 *  the terrain under it and called the hero "in the air" one storey up (3.4 m in a W-row house). */
 	double GapBelow(UWorld* World, APawn* Pawn, double Reach)
 	{
 		const ACharacter* Char = Cast<ACharacter>(Pawn);
-		const double Half = Char && Char->GetCapsuleComponent() ? Char->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 0.0;
+		const UCapsuleComponent* Capsule = Char ? Char->GetCapsuleComponent() : nullptr;
+		const double Half = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 0.0;
 		const FVector Feet = Pawn->GetActorLocation() - FVector(0.0, 0.0, Half);
+		const FVector From = Feet + FVector(0.0, 0.0, 20.0);
+		const FVector To = Feet - FVector(0.0, 0.0, Reach);
 		FHitResult Hit;
 		FCollisionQueryParams Params(SCENE_QUERY_STAT(LyudDevQA), false, Pawn);
+		const ALyudSea* Sea = ALyudSea::Get(World);
+		if (Sea)
+		{
+			// the sea is judged by its level below, not by its surface mesh or its water volume
+			Params.AddIgnoredActor(Sea);
+			if (APhysicsVolume* Vol = Sea->GetWaterVolume())
+			{
+				Params.AddIgnoredActor(Vol);
+			}
+		}
 		double Gap = -1.0;
-		if (World->LineTraceSingleByObjectType(Hit, Feet + FVector(0.0, 0.0, 20.0), Feet - FVector(0.0, 0.0, Reach), FCollisionObjectQueryParams(ECC_WorldStatic), Params))
+		FCollisionObjectQueryParams Solid;
+		Solid.AddObjectTypesToQuery(ECC_WorldStatic);
+		Solid.AddObjectTypesToQuery(ECC_WorldDynamic);
+		const bool bHit = Capsule
+			? World->LineTraceSingleByChannel(Hit, From, To, Capsule->GetCollisionObjectType(), Params, FCollisionResponseParams(Capsule->GetCollisionResponseToChannels()))
+			: World->LineTraceSingleByObjectType(Hit, From, To, Solid, Params);
+		if (bHit)
 		{
 			Gap = FMath::Max(0.0, Feet.Z - Hit.ImpactPoint.Z);
 		}
-		if (const ALyudSea* Sea = ALyudSea::Get(World))
+		if (Sea)
 		{
 			const double Water = Feet.Z - Sea->SeaLevel();
 			if (Water > -300.0 && Water < Reach && (Gap < 0.0 || Water < Gap))
@@ -92,10 +121,19 @@ namespace LyudDevQA
 			APawn* Pawn = PC->GetPawn();
 			const double Moved = FVector::Dist2D(Pawn->GetActorLocation(), GRun.Target);
 			const double Gap = GapBelow(World, Pawn, 1000.0);
+			const ACharacter* Char = Cast<ACharacter>(Pawn);
+			const double Half = Char && Char->GetCapsuleComponent() ? Char->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 0.0;
+			// a fixed point's Z is the floor it stands on (interiors, the city plan, files): far under it, it fell through a
+			// floor that is not there (a stale building mesh) or stood over a void (off a gallery's rail)
+			const double Fell = T.Z.IsSet() && !T.Where ? T.Z.GetValue() - (Pawn->GetActorLocation().Z - Half) : 0.0;
 			FString Verdict = TEXT("ok");
 			if (Moved > 300.0)
 			{
 				Verdict = FString::Printf(TEXT("MOVED %.0f m"), Moved / 100.0);
+			}
+			else if (Fell > FellCm)
+			{
+				Verdict = FString::Printf(TEXT("FELL %.1f m under its floor"), Fell / 100.0);
 			}
 			else if (Gap < 0.0)
 			{
@@ -105,6 +143,14 @@ namespace LyudDevQA
 			{
 				Verdict = FString::Printf(TEXT("IN THE AIR %.1f m"), Gap / 100.0);
 			}
+			if ((Gap < 0.0 || Gap > 200.0) && Moved <= 300.0 && Fell <= FellCm && GRun.Rechecks < MaxRechecks)
+			{
+				// ground that streams in or cooks late (Topi's sand: HoldHero keeps him up meanwhile): look again
+				++GRun.Rechecks;
+				GRun.CheckAt = Now + GRun.Wait;
+				return true;
+			}
+			GRun.Rechecks = 0;
 			UE_LOG(LogTemp, Warning, TEXT("DEVQA tp %s group %s at %.0f %.0f %.0f gap %.0f: %s"), *T.Id.ToString(), *T.Group.ToString(),
 				Pawn->GetActorLocation().X, Pawn->GetActorLocation().Y, Pawn->GetActorLocation().Z, Gap, *Verdict);
 			if (Verdict == TEXT("ok"))
