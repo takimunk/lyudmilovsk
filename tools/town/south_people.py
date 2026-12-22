@@ -77,6 +77,7 @@ FISHERMEN, BEEKEEPERS, BIRDERS = 3, 1, 8
 BUSY_LIKES = {"tend_allotment", "water_allotment", "play_piano", "san_cure", "dominoes"}
 # the walk: every this many metres along the trail a spot (the round goes up and back down by them)
 WALK_STEP = 16.0
+WALK_KEEP = 0.35        # off the trail's middle to the walker's side: up and down 0.7 m apart
 # the brook: the stones within this of the footbridge, and the spring's trough
 BROOK_R = 70.0
 
@@ -242,6 +243,11 @@ def walk(c):
     slots = []
     for i, p in enumerate(there_back):
         q = there_back[(i + 1) % len(there_back)]
+        # each keeps to their right of the trail's middle: the way up and the way back down are the same points otherwise,
+        # and a walker paused on one stood in whoever paused there coming the other way (check_slot_spacing.py)
+        dx, dy = q[0] - p[0], q[1] - p[1]
+        n = math.hypot(dx, dy) or 1.0
+        p = (p[0] - dy / n * WALK_KEEP, p[1] + dx / n * WALK_KEEP)
         slots.append(OD([("kind", "trail"), ("pos", c.at(p[0], p[1], T.ground_z(*p))), ("yaw", heading(p, q))]))
     return place("S-ATON-WALK", "aton_walk", c, (line[0][0], line[0][1], T.ground_z(*line[0])), slots)
 
