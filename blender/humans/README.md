@@ -172,6 +172,44 @@ the same 56 bones and bone directions, other lengths and clay; the pelvis transl
 kind's pelvis height, as UE's AnimationScaled does), to see where a shared clip's hands sink into a
 heavy body or float off a slim one.
 
+
+## Conversation clips (`A_Human_Talk_*`, `A_Human_Listen_*`, `talk_clips.py`)
+
+Standing talk, each a different person, posed procedurally on the clips' body with `poser.py` (clips.json source
+`talk`, actions `Talk_<Clip>` in `Saved/ClipSources/talk_clips.glb`), in place, feet planted as the calm idles
+(ankles ~21 cm across, knees >= 6 deg). For the speaker's turn and the listener's (ANpcBody::Drive
+`EPersonPose::Talk`, `SetTalkTurn`); the game adds the head's look at the partner, the breathing and the mouth on
+top, so the clips keep the face ahead and move the head only in small nods and tilts. Hands change shape with the
+gesture (open palm offering, a pinch, a loose point, a loose fist); wrists stay near the forearm's line.
+
+| Clip | Length | Who | What |
+|---|---|---|---|
+| `Talk_Calm` | 10 s | reserved, older or cool persona, low warmth; any sex | small gestures from the waist, one hand at a time (the other hangs), a palm turned up once, a pinch to make a point; the stresses nod in head and chest |
+| `Talk_Lively` | 10 s | warm, talkative (high warmth), younger adults; women and men; children too | both hands up, palms open and up to offer, a count on the fingers (one, two, three), a shrug with the palms up, leaning in |
+| `Talk_Explain` | 11 s | confident, practical persona (high nerve), men more often; giving directions | the left hand in the trouser pocket, weight on the left leg; the right shapes a thing, points off once (the head goes with it), chops "here ... and there" |
+| `Listen_Clasp` | 10 s | polite, reserved listener, older people, shop staff | hands loosely clasped before the belt (right over left), small nods, slow weight shift, a thumb fidgets |
+| `Listen_Hip` | 9 s | self-assured, impatient or sceptical listener (high nerve), adults | right fist's knuckles on the right hip, weight on the right leg, head tilted, a nod now and then |
+| `Listen_Chin` | 12 s | thoughtful, older or intellectual listener | right forearm across the waist holding the left elbow, left fingers at the chin, rubbing it once, one slow nod |
+
+Heavy builds: the clips are posed once and played on every body, so a hand placed on an average body's hip,
+pocket, belt or across the waist sinks 6-12 cm into a heavy belly. The four touching clips therefore come twice:
+`<Clip>_Heavy` (`Talk_Explain_Heavy`, `Listen_Clasp_Heavy`, `Listen_Hip_Heavy`, `Listen_Chin_Heavy`) is posed on the
+same rig against standin_rig's heavy body surface (scaled to the rig), so on a heavy body the hands touch (the clasp
+rests on the belly's front, the hip fist sits out on the wide hip, the hanging arm swings wider). Pick `_Heavy` for
+heavy builds and the plain one for the rest; the touching clips are `fit: false` (no clearing on the fit bodies),
+the two free-handed speaking clips are cleared as usual. Children: Listen_Chin and Listen_Hip read adult (like
+FoldArms) - better left to grown-ups.
+
+```sh
+# the cloud (no Guy_a): pose on the stand-in, previews on five bodies (sheets + looping webps), audit per body
+python3 tools/residents/bpyrun.py blender/humans/talk_clips.py -- --standin --preview /tmp/talk --loops
+for k in adult child slim heavy old; do
+  python3 tools/residents/bpyrun.py blender/humans/audit_clips.py -- --body $k --glb Saved/ClipSources/talk_clips.glb --prefix Talk_ --out /tmp/talk/audit --tag $k
+done
+# the Mac: pose on Guy_a (writes Saved/ClipSources/talk_clips.glb), then the bake (retarget_clips.py) and the audit
+Blender -b -P blender/humans/talk_clips.py
+```
+
 ## Character editor (MakeHuman sliders + house rules)
 
 MPFB2 is the editor: Sims-style sliders (gender, age, weight, height, ethnicity) plus ~1000 face and
