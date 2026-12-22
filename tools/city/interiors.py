@@ -1326,7 +1326,7 @@ def build_topics(acts, strings):
             topics_of(ts, "topic set " + sid, strings)
 
 
-AFTER_FIELDS = ("act", "topic", "k", "once", "hide")
+AFTER_FIELDS = ("act", "topic", "k", "once", "hide", "show")
 
 
 def apply_after(acts, strings):
@@ -1337,20 +1337,23 @@ def apply_after(acts, strings):
         entries = CONTENT_EXTRA["after"][qid]
         for e in entries if isinstance(entries, list) else [entries]:
             where = "after %s" % qid
-            if not isinstance(e, dict) or not isinstance(e.get("k"), str) or bool(e.get("act")) == bool(e.get("topic")):
+            if not isinstance(e, dict) or not isinstance(e.get("k", ""), str) or bool(e.get("act")) == bool(e.get("topic")):
                 err("%s: an entry is {\"act\" or \"topic\": id, \"k\": line key, \"once\": true?}" % where)
                 continue
             for k in e:
                 if k not in AFTER_FIELDS:
                     err("%s: unknown field %s (%s)" % (where, k, ", ".join(AFTER_FIELDS)))
-            if not has_string(e["k"], strings):
+            if e.get("k") and not has_string(e["k"], strings):
                 err("%s: line string %s is missing" % (where, e["k"]))
-            line = {"k": e["k"], "quest": qid + ".done"}
+            line = {"k": e.get("k", ""), "quest": qid + ".done"}
             if e.get("once"):
                 line["once"] = True
             QUEST_USED.append((where, line["quest"]))
-            if e.get("hide") and (not e.get("act") or not isinstance(e["hide"], list)):
-                err("%s: hide is a list of the act's line keys (an act's entry only)" % where)
+            if any(e.get(f) and (not e.get("act") or not isinstance(e[f], list)) for f in ("hide", "show")):
+                err("%s: hide and show are lists of the act's line keys (an act's entry only)" % where)
+                continue
+            if not e.get("k") and not e.get("show"):
+                err("%s: an entry needs its own line (k) or lines of the act to show" % where)
                 continue
             if e.get("act"):
                 a = acts.get(e["act"])
@@ -1360,11 +1363,25 @@ def apply_after(acts, strings):
                 if a.get("game") or a.get("proc") or a.get("read") or a.get("open") or a.get("screen"):
                     err("%s: act %s does not show its lines (a game, procedure, reading view or screen)" % (where, e["act"]))
                     continue
-                if any(line_key(l) == e["k"] for l in a["lines"]):
+                if e.get("k") and any(line_key(l) == e["k"] for l in a["lines"]):
                     err("%s: act %s already has the line %s" % (where, e["act"], e["k"]))
                     continue
                 # "hide": the act's lines that the quest made untrue (the clock that stood still, the empty saucer): shown
                 # only while the quest is not done
+                # "show": the act's lines of a running story that the quest's deed settles (the sandal back with its owner, the
+                # second fish in the tank): shown once the quest is done instead of on a day of the calendar ("after"/"before"
+                # are dropped), so the town answers what the hero did, not the date
+                for sk in e.get("show") or []:
+                    at = [i for i, l in enumerate(a["lines"]) if line_key(l) == sk]
+                    if not at:
+                        err("%s: act %s has no line %s to show" % (where, e["act"], sk))
+                    for i in at:
+                        l = a["lines"][i]
+                        if isinstance(l, dict) and "quest" in l:
+                            err("%s: line %s of act %s already has a quest condition" % (where, sk, e["act"]))
+                            continue
+                        c = {k: v for k, v in (l.items() if isinstance(l, dict) else []) if k not in ("k", "after", "before")}
+                        a["lines"][i] = dict({"k": sk}, **c, quest=qid + ".done")
                 for hk in e.get("hide") or []:
                     at = [i for i, l in enumerate(a["lines"]) if line_key(l) == hk]
                     if not at:
@@ -1374,12 +1391,17 @@ def apply_after(acts, strings):
                         if isinstance(l, dict) and "quest" in l:
                             err("%s: line %s of act %s already has a quest condition" % (where, hk, e["act"]))
                             continue
-                        a["lines"][i] = dict({"k": hk}, **(l if isinstance(l, dict) else {}), quest="!" + qid + ".done")
-                a["lines"].append(line)
+                        a["lines"][i] = dict({"k": hk}, **{k: v for k, v in (l.items() if isinstance(l, dict) else []) if k != "k"},
+                                             quest="!" + qid + ".done")
+                if e.get("k"):
+                    a["lines"].append(line)
             else:
                 t = TOPICS.get(e["topic"])
                 if t is None:
                     err("%s: no staff topic %s" % (where, e["topic"]))
+                    continue
+                if not e.get("k"):
+                    err("%s: a topic's entry needs its line (k)" % where)
                     continue
                 t["lines"].append(line)
 

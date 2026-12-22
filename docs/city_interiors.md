@@ -938,7 +938,10 @@ once the Head Doctor has a friend, the notice board a thank-you, the cashier's a
 must show its lines (no game, procedure, reading view or screen) and should be the quest place's own (an act on things in
 other buildings would show the line there too); the line takes its turn in the act's rotation like any other (`"once"`: shown
 once per thing, else for good). `"hide": [<line keys of that act>]` makes the lines the quest proved untrue (the clock
-that stood still, the empty saucer) wait for `"quest": "!<quest id>.done"`. The quests' traces are in `x_quest_after.json` (words in `strings/x_quest_after.json`);
+that stood still, the empty saucer) wait for `"quest": "!<quest id>.done"`, and `"show": [<line keys>]` makes the lines of a running story that the
+quest settles (the sandal back with its owner, the second fish in the tank) wait for `"quest": "<quest id>.done"` instead of
+their day of the calendar (their `after`/`before` are dropped): the town answers what the hero did, not the date. An entry
+may be `show`/`hide` only, without a line of its own. The quests' traces are in `x_quest_after.json` (words in `strings/x_quest_after.json`);
 `--check` fails on an unknown act, topic, quest or string.
 
 ### Staff talk

@@ -1,5 +1,85 @@
 {
  "_doc": "Strings of x_quest_after.json (city.after.<quest>.<n>): what a quest's place shows once the quest is done. Russian is the source.",
+ "city.after.cafe_guest.1": {
+  "ru": "Возле моей записи бариста приклеила крошечную наклейку-блюдце и подписала: «Наш».",
+  "en": "Beside my entry the barista has stuck a tiny saucer sticker and written: \"One of ours.\"",
+  "ja": "僕の書きこみのそばに、バリスタが小さなソーサーのシールを貼って書いた。「うちの人」。"
+ },
+ "city.after.cafe_kefir.1": {
+  "ru": "Повар не оборачивается: «Кефир был что надо. Если опять сметаны не будет, знаю, кого звать».",
+  "en": "The cook doesn't turn round: \"The kefir was just right. If we're out of sour cream again, I know who to call.\"",
+  "ja": "コックは振り向かない。「あのケフィア、ちょうどよかった。またサワークリームがなくなったら、だれを呼べばいいか分かってる」。"
+ },
+ "city.after.cafe_kesha.1": {
+  "ru": "Кеша видит меня и, не дожидаясь, объявляет: «Конечная!» Потом смотрит на мой карман. Бариста смеётся: «Он тебя выучил».",
+  "en": "Kesha sees me and, without waiting, announces: \"Terminus!\" Then he looks at my pocket. The barista laughs: \"He's learnt you.\"",
+  "ja": "ケーシャは僕を見ると、待たずに言う。「終点！」それから僕のポケットを見る。バリスタが笑う。「すっかり覚えられたね」。"
+ },
+ "city.after.chess_ladder.1": {
+  "ru": "На строчке «место для смелых» стоит моё имя, мелом, мелко. Никто не стёр, а Кирилл нарисовал от него стрелку вверх.",
+  "en": "On the line \"a place for the brave\" my name stands in small chalk. Nobody has rubbed it out, and Kirill has drawn an arrow up from it.",
+  "ja": "「勇気ある人の席」の行に、僕の名前がチョークで小さく書いてある。だれも消していない。キリルがそこから上向きの矢印を描いた。"
+ },
+ "city.after.clinic_card_book.1": {
+  "ru": "На обороте карточки регистраторша вывела: «За выслугу в очереди. Без храпа». И нарисовала рядом маленькую медаль.",
+  "en": "On the back of the card the registrar has written: \"For long service in the queue. No snoring.\" And drawn a little medal beside it.",
+  "ja": "カードの裏に受付の人が書いた。「行列での長年の勤務に。いびきなし」。横に小さなメダルの絵。"
+ },
+ "city.after.clinic_fish.1": {
+  "ru": "Под табличкой «Главврач» появилась вторая, тем же детским почерком: «ДРУГ. ИЗ БАНКИ». Вода прозрачная, отстоянная, как любят рыбьи нервы.",
+  "en": "Under the \"Head Doctor\" plate a second one has appeared, in the same child's capitals: \"FRIEND. FROM THE JAR\". The water is clear and settled, the way a fish's nerves like it.",
+  "ja": "「院長」の札の下に、同じ子どもの字で二枚目の札。「ともだち。びんのおかねで」。水はくみ置きで澄んでいる。金魚の神経が好むとおりに。"
+ },
+ "city.after.clinic_mitten.1": {
+  "ru": "Рядом с детскими рисунками новый, взрослой рукой няни: красные варежки на шнурке, на шее у мальчика. Подпись: «Нашёлся хозяин. Тепло».",
+  "en": "Beside the children's drawings is a new one, in the nurse's grown-up hand: red mittens on a cord round a boy's neck. Caption: \"An owner turned up. Warm.\"",
+  "ja": "子どもたちの絵のとなりに、保母さんのおとなの字で新しい一枚。ひもでつないだ赤いミトンが、男の子の首にかかっている。題は「持ち主が見つかった。あったかい」。"
+ },
+ "city.after.clinic_sharp.1": {
+  "ru": "Над матом приколот листок «Здоровая сборная (неофициально)». В нём одна фамилия, моя, и три галочки: глаза, линейка, мяч.",
+  "en": "Pinned above the mat: a sheet headed \"Healthy team (unofficial)\". There is one name on it, mine, and three ticks: eyes, ruler, ball.",
+  "ja": "マットの上に紙がとめてある。「健康チーム（非公式）」。名前は一つだけ、僕の名前。チェックが三つ。目、ものさし、ボール。"
+ },
+ "city.after.clinic_ticket.1": {
+  "ru": "На ровном стуле у кабинета 4 теперь лежит подушечка, а под ней записка рукой медсестры: «Для смелых. Давление как у космонавта — садитесь».",
+  "en": "The squared-up chair by Room 4 now has a little cushion on it, and under it a note in the nurse's hand: \"For the brave. Blood pressure like a cosmonaut's: do sit down.\"",
+  "ja": "四番診察室の前のまっすぐな椅子に、今は小さなクッションが置いてある。下に看護師の字のメモ。「勇気のある人へ。宇宙飛行士なみの血圧の方は、どうぞおかけください」。"
+ },
+ "city.after.cog_clock.1": {
+  "ru": "«Шахматные часы вернулись на стол. Сами, по-хорошему. Вопросов не задаём». Подпись: буфет.",
+  "en": "\"The chess clock is back on the table. By itself, the proper way. No questions asked.\" Signed: the buffet.",
+  "ja": "「チェス時計がテーブルに戻りました。ひとりでに、まっとうなやり方で。質問はしません」。署名：ビュッフェ。"
+ },
+ "city.after.cog_reader.1": {
+  "ru": "На тележке с возвратом сверху мой журнал, со штампом «Клуб „Шестерня“. Библиотека». Тамара Ильинична положила его отдельно: «Читательский».",
+  "en": "On top of the returns trolley lies my magazine, stamped \"Cog Club. Library\". Tamara Ilyinichna has put it apart: \"A reader's.\"",
+  "ja": "返却ワゴンのいちばん上に僕の雑誌。「歯車クラブ　図書室」のはんこつき。タマーラ・イリイニチナは別に置いた。「読者のぶん」。"
+ },
+ "city.after.dnc_white_dance.1": {
+  "ru": "Под пятницей кто-то приписал карандашом: «Белый танец в десять. Стоять у колонны и не прятаться». Похоже, совет оставили для меня.",
+  "en": "Under Friday someone has pencilled: \"Ladies' choice at ten. Stand by the pillar and don't hide.\" It looks like advice left for me.",
+  "ja": "金曜日の下に、だれかが鉛筆で書き足した。「十時に女性からの申しこみ。柱のそばに立って、かくれないこと」。僕あての助言らしい。"
+ },
+ "city.after.fair_record.1": {
+  "ru": "Рядом с табличкой среди снимков приколот и мой: я у силомера, колокол над головой. Внизу рукой фотографа: «Третье место ждёт».",
+  "en": "Among the prints by the plaque mine is pinned too: me at the gauge, the bell overhead. Underneath, in the photographer's hand: \"Third place is waiting.\"",
+  "ja": "記録板のそばの写真のなかに、僕のもとめてある。力だめしの前の僕、頭の上に鐘。下に写真屋の字。「三位の席、空いてます」。"
+ },
+ "city.after.first_chess.1": {
+  "ru": "Новое объявление рукой Тамары Ильиничны: «Проигравшим наливают чай. Новенькому налили. Ждём ещё».",
+  "en": "A new notice in Tamara Ilyinichna's hand: \"Losers are poured tea. The newcomer has been poured tea. Come again.\"",
+  "ja": "タマーラ・イリイニチナの字で新しいお知らせ。「負けた人にはお茶。新入りにも注ぎました。またどうぞ」。"
+ },
+ "city.after.hall_dance_night.1": {
+  "ru": "В книге отзывов на столике у зеркала моя строчка: «Зашёл на минутку, остался на вальс». Под ней уже чужая: «Я тоже».",
+  "en": "In the guest book on the table by the mirror there is my line: \"Came in for a minute, stayed for a waltz.\" Under it someone else's already: \"Me too.\"",
+  "ja": "鏡のそばの台の芳名録に、僕の一行。「ちょっと寄って、ワルツまでいた」。その下に、もうほかの人の字。「わたしも」。"
+ },
+ "city.after.hall_premiere.1": {
+  "ru": "Коробка, где лежали треснутые шахматные часы, пуста, бирка перевёрнута: «Возвращены в клуб. Шахматистам сказали».",
+  "en": "The box where the cracked chess clock lay is empty, its tag turned over: \"Returned to the club. The chess players were told.\"",
+  "ja": "ひびの入ったチェス時計が入っていた箱は空で、札が裏返してある。「クラブへ返却。チェスの人たちに伝達ずみ」。"
+ },
  "city.after.home_aoki.1": {
   "ru": "Льняное платье под иглой готово: все солнца по подолу дошиты. Последнее того жёлтого, что на катушке подписано «как в семь вечера».",
   "en": "The linen dress under the needle is finished: every sun round the hem is sewn. The last is the yellow whose reel is labelled \"like seven in the evening\".",
@@ -104,6 +184,86 @@
   "ru": "За рамкой под запиской Хэмиша вторая, другой рукой: «И гость, который знает, молчит». Внизу Хэмиш дописал: «Осталось одиннадцать».",
   "en": "Behind the frame, under Hamish's note, a second one in another hand: \"And the guest who knows keeps quiet.\" Below, Hamish has added: \"Eleven to go.\"",
   "ja": "額の裏、ヘイミッシュのメモの下に、別の字でもう一枚。「知っている客人も、だまっている」。その下にヘイミッシュが書き足した。「あと十一枚」。"
+ },
+ "city.after.kiosk_circuit.1": {
+  "ru": "Рядом со штампом записка продавщицы: «Паспорт остановки: подписан одному. Два киоска ещё без печати. Сам знаешь какие».",
+  "en": "Beside the stamp, the seller's note: \"Bus-stop passport: signed for one. Two kiosks still unstamped. You know which.\"",
+  "ja": "スタンプのそばに売り子のメモ。「停留所パスポート：一人ぶんサイン済み。まだはんこのない売店が二つ。どこかは分かるでしょ」。"
+ },
+ "city.after.kiosk_crossword.1": {
+  "ru": "Кроссворд под стеклом разгадан до последней клетки. Слово из восьми букв вписано другим карандашом, а рядом ровным чертёжным почерком: «спасибо».",
+  "en": "The crossword under the glass is solved to the last square. The eight-letter word is in another pencil, and beside it, in the even draughtsman's hand: \"thanks\".",
+  "ja": "ガラスの下のクロスワードは最後のますまで埋まっている。八文字の言葉だけ別の鉛筆で、そのとなりに製図工のようなそろった字。「ありがとう」。"
+ },
+ "city.after.kiosk_watch.1": {
+  "ru": "Карманных часов «Л. от Л.» на подносе больше нет. На их месте две пустые чашки, одна в другой.",
+  "en": "The pocket watch \"To L. from L.\" is no longer on the tray. In its place stand two empty cups, one inside the other.",
+  "ja": "「Ｌへ、Ｌより」の懐中時計は、もう盆の上にない。そのあとに、空のカップが二つ、重ねて置いてある。"
+ },
+ "city.after.library_1968.1": {
+  "ru": "В «Путеводителе» стоит моя открытка, надписью наружу: «Спасибо. Приду». По вторникам у чайника теперь ставят вторую чашку, не спрашивая.",
+  "en": "My postcard stands in the Guide, writing outward: \"Thank you. I will come.\" On Tuesdays a second cup is now set by the kettle without anyone asking.",
+  "ja": "「日時計の手引き」に僕の絵はがきが、字を表にして立っている。「ありがとう。行きます」。火曜日には今、だれに言われるでもなく、やかんのそばに二つめのカップが置かれる。"
+ },
+ "city.after.library_chess_note.1": {
+  "ru": "Между страницами закладка из «Шестерни»: «Тетрадь партий. Чистая страница ждёт имени. Т. И.»",
+  "en": "Between the pages, a bookmark from the Cog: \"The game notebook. A blank page is waiting for a name. T. I.\"",
+  "ja": "ページのあいだに「歯車」のしおり。「対局ノート。白いページが名前を待っています。Ｔ・И」。"
+ },
+ "city.after.lifeguard_rounds.1": {
+  "ru": "На перилах тетрадь студента, раскрытая: «Чай доставлен. n = 3, чайки; n = 1, помощники».",
+  "en": "The student's notebook lies open on the rail: \"Tea delivered. n = 3, gulls; n = 1, helpers.\"",
+  "ja": "手すりに学生のノートが開いて置いてある。「お茶、到着。n＝3、カモメ。n＝1、助手」。"
+ },
+ "city.after.lifeguard_thesis.1": {
+  "ru": "К подлокотнику шезлонга приклеена машинописная сноска: «Море никуда не торопится, и это нормально (наблюдение помощника)».",
+  "en": "A typed footnote is taped to the deck chair's arm: \"The sea is in no hurry, and that is fine (an observation by the helper).\"",
+  "ja": "デッキチェアのひじかけに、タイプした脚注がテープで貼ってある。「海はどこへも急がない。それでいい（助手の観察）」。"
+ },
+ "city.after.rassvet_reel.1": {
+  "ru": "Под благодарностью карандаш киномеханика: «Первый ряд, четвёртое место: тот, кто сыграл вальс с афиши. В следующий раз бесплатно».",
+  "en": "Under the thank-you, the projectionist's pencil: \"Front row, seat four: whoever played the waltz from the poster. Free next time.\"",
+  "ja": "お礼の言葉の下に、映写技師の鉛筆。「最前列、四番の席：ポスターのワルツを弾いた人。次回は無料」。"
+ },
+ "city.after.school_bag.1": {
+  "ru": "Записки про спортзал на ящике больше нет. Вместо неё старательный почерк шестиклассника: «Сумку нашли. Спасибо, неизвестный человек. Л. К., 6 «Б»».",
+  "en": "The note about the gym is gone from the box. In its place, in a careful sixth-former's hand: \"Bag found. Thank you, unknown person. L.K., 6B.\"",
+  "ja": "箱から体育館のメモがなくなった。代わりに六年生のていねいな字。「かばん、見つかりました。知らない人、ありがとう。Ｌ・Ｋ、６Ｂ」。"
+ },
+ "city.after.school_break.1": {
+  "ru": "В углу стенда приколото: «Шашки на перемене: новенький выиграл, не чисто, зато красиво. Реванш на любой перемене». Без подписи, но почерк дежурного учителя.",
+  "en": "Pinned in the corner of the stand: \"Break-time checkers: the new boy won, not cleanly but beautifully. Rematch at any break.\" Unsigned, but the hand is the duty teacher's.",
+  "ja": "掲示板の隅に紙がとめてある。「休み時間のチェッカー：転校生の勝ち。きれいではないが、美しく。再戦はどの休み時間でも」。署名はないが、当番の先生の字だ。"
+ },
+ "city.after.school_concert.1": {
+  "ru": "Поверх приписки про второго пианиста приколота полоска бумаги: «Второй пианист нашёлся. Репетиции как прежде». Рядом нарисован значок.",
+  "en": "Over the note about a second pianist a strip of paper is pinned: \"Second pianist found. Rehearsals as before.\" A badge is drawn beside it.",
+  "ja": "二人めのピアニスト募集の書き足しの上に、細い紙がとめてある。「二人めのピアニスト、見つかりました。練習はこれまでどおり」。横にバッジの絵。"
+ },
+ "city.after.school_hamster.1": {
+  "ru": "В тетради дежурных по живому уголку строчка: «Полито заменяющим. Замечаний нет». Пончик спит, цветы стоят прямо.",
+  "en": "In the nature corner's duty book there is a line: \"Watered by the substitute. No remarks.\" Doughnut sleeps, the plants stand up straight.",
+  "ja": "生き物コーナーの当番ノートに一行。「代わりの人が水やり。指摘なし」。ドーナツは眠り、植物はしゃんと立っている。"
+ },
+ "city.after.school_lesson.1": {
+  "ru": "На последней парте, где я сидел, кто-то тихо написал мелом: «Новенький. Четыре». Учительница не стёрла.",
+  "en": "On the back desk, where I sat, someone has chalked lightly: \"New boy. B.\" The teacher hasn't rubbed it off.",
+  "ja": "僕が座ったいちばん後ろの机に、だれかがチョークでそっと書いた。「転校生。４」。先生は消さずにおいてくれた。"
+ },
+ "city.after.school_rounds.1": {
+  "ru": "На столбе с термометром висит журнал дежурных, в нём новая строчка: «Термометр снял новенький. В пятницу генеральная уборка, он тоже».",
+  "en": "The duty log hangs on the thermometer post, with a new line in it: \"Thermometer read by the new boy. Friday: the big clean, him too.\"",
+  "ja": "温度計の柱に当番日誌が下がっていて、新しい一行がある。「温度計の読みは転校生。金曜は大掃除、彼も」。"
+ },
+ "city.after.store_fitting.1": {
+  "ru": "Продавщица у кабины кивает мне, как постоянному: «Покупатель, который ничего не покупает. Ваш вальс уже на проигрывателе».",
+  "en": "The assistant at the booth nods to me as to a regular: \"The customer who buys nothing. Your waltz is already on the turntable.\"",
+  "ja": "試聴ブースの店員が、常連にするようにうなずく。「何も買わないお客さま。あなたのワルツ、もうターンテーブルに載ってますよ」。"
+ },
+ "city.after.store_umbrella.1": {
+  "ru": "На бирке у ручки с утиной головой теперь рукой гардеробщицы: «Хозяйка найдена через громкоговоритель. Бюро благодарит диктора».",
+  "en": "The tag on the duck-headed handle now says, in the cloakroom attendant's hand: \"Owner found over the loudspeaker. The bureau thanks the announcer.\"",
+  "ja": "アヒルの頭の柄の札に、今はクロークの係の字。「持ち主は拡声器で見つかりました。遺失物係より、アナウンサーへ感謝」。"
  },
  "city.after.wf_bosun.1": {
   "ru": "В корзине на синей подушке лежит целый мячик, уже слегка пожёванный. Рядом половинка старого: Кнехт хранит обе, на всякий случай.",
