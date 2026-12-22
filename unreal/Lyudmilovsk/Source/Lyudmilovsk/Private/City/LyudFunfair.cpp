@@ -1287,7 +1287,8 @@ void ALyudFunfair::PlaceHeroSeat()
 void ALyudFunfair::Board(int32 Ride)
 {
 	AHeroCharacter* H = Hero();
-	if (!H || !Rides.IsValidIndex(Ride) || HeroRide != INDEX_NONE || H->IsSeated())
+	// (not from the saddle or with a bicycle led by hand: E there is the bike's)
+	if (!H || !Rides.IsValidIndex(Ride) || HeroRide != INDEX_NONE || H->IsSeated() || H->IsOnBike() || H->IsLeadingBike())
 	{
 		return;
 	}
