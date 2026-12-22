@@ -397,6 +397,8 @@ private:
 	/** 0..1: the last of it after its time is up, dying down over a few real seconds before it goes (it vanished at once,
 	 *  its crackle cut off); back up if somebody feeds it again meanwhile (KeepUntil). */
 	float Embers = 1.f;
+	/** 0..1 the straw doll burning down once its time has come; 0 before. */
+	float EffigyBurn = 0.f;
 };
 
 /** Shooting stars (the Perseids): now and then a short bright streak high across the sky, seen from wherever the hero is. */

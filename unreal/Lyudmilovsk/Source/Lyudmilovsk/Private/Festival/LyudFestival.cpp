@@ -3633,11 +3633,20 @@ void ALyudBonfire::Tick(float DeltaTime)
 		CrackleSet = CrackleNow;
 		CrackleLoop->SetVolumeMultiplier(CrackleNow);
 	}
-	// the doll goes up in a third of the burn
-	if (Effigy && Now - StartsAt > (EndsAt - StartsAt) * 0.33)
+	// the doll goes up in a third of the burn: it burns down into the fire over some seconds (it vanished in one frame)
+	if (Effigy && (EffigyBurn > 0.f || Now - StartsAt > (EndsAt - StartsAt) * 0.33))
 	{
-		Effigy->SetVisibility(false);
-		Effigy = nullptr;
+		EffigyBurn += DeltaTime / 8.f;
+		if (EffigyBurn >= 1.f)
+		{
+			Effigy->SetVisibility(false);
+			Effigy = nullptr;
+		}
+		else
+		{
+			const float Down = FMath::SmoothStep(0.f, 1.f, EffigyBurn);
+			Effigy->SetRelativeScale3D(FVector(1.f - 0.3f * Down, 1.f - 0.3f * Down, FMath::Max(0.02f, 1.f - Down)));
+		}
 	}
 	if (Now >= EndsAt && Embers <= 0.f)
 	{
