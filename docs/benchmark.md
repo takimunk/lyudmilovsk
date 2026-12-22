@@ -276,6 +276,13 @@ one the console held before gets its old value:
 | rigid1 | `lyud.Forest.ShadowRigid 1`: forest shadows ignore the wind (cached; proposed for Low) |
 | coarse0 | `r.Shadow.Virtual.NonNanite.IncludeInCoarsePages 0`: non-Nanite casters (all the trees) left out of the coarse VSM pages |
 | occl1 | `r.InstanceCulling.OcclusionCull 1`: GPU occlusion culling of non-Nanite instances (trees behind hills and trunks) |
+| epicforest (a set) | `tools/bench_gfx.sh epicforest`: Epic's forest segment against each of Low's differences, one at a time (the ten groups as `sg.*Quality 0`, then their parts, then candidate fixes), twice in one process, ~40 min; `bench_report.py --passes` adds each pass's share of the base-to-`lowall` gap. Passes, what each result means and the counters: [perfhunt/epic_forest_1222.md](perfhunt/epic_forest_1222.md) |
+
+Switches for long sets (all optional): `-LyudBenchRunSettle=<s>` (a run's first segment stands this long before it
+records; default 3; `SETTLE=` in bench_gfx.sh), `-LyudBenchTracePass=<pass>` (that pass's first run is traced for
+Unreal Insights into `Saved/Profiling/bench_<pass>.utrace` with `stat initviews`, `scenerendering`, `instanceculling`
+on; `-LyudBenchTraceChannels=` for other channels). A pass that sets a whole group (`sg.`) is followed by the preset
+applied again, forced. The JSON is written after every run, so a set that stops keeps the runs it finished.
 
 - **Results from cdeeade0 (2026-10-31) until branch gfx ran every preset at 75%**: `r.ScreenPercentage=75` in
   `DefaultEngine.ini` beats the scalability levels. The levels' own resolution came with the graphics settings; to
