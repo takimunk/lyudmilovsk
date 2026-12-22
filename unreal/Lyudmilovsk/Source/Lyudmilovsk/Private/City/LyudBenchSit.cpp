@@ -16,6 +16,7 @@
 #include "LyudText.h"
 #include "NpcDialogue.h"
 #include "People/LyudCircles.h"
+#include "People/PeopleLife.h"
 #include "World/LyudLadder.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudBench, Log, All);
@@ -77,6 +78,9 @@ int32 ULyudBenchSit::FindSeat(const AHeroCharacter* Hero, const FVector& ViewDir
 	{
 		return -1;
 	}
+	// the town sits on the same benches (the life's places of the same id, seat for seat): a seat somebody sits on, sits
+	// down on or walks to is theirs (he sat down in them)
+	const UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
 	const FVector Feet = Hero->GetActorLocation() - FVector(0.f, 0.f, Hero->GetSimpleCollisionHalfHeight());
 	int32 Best = -1;
 	float BestD = MaxCm;
@@ -94,7 +98,7 @@ int32 ULyudBenchSit::FindSeat(const AHeroCharacter* Hero, const FVector& ViewDir
 		{
 			continue;
 		}
-		if (Spots->FreePlaces(S.Spot) <= 0)
+		if (Spots->FreePlaces(S.Spot) <= 0 || (Life && Life->IsSeatTaken(S.Spot, S.Index)))
 		{
 			continue;
 		}
@@ -112,23 +116,15 @@ bool ULyudBenchSit::SitOn(int32 Seat, AHeroCharacter* Hero)
 	{
 		return false;
 	}
-	// the spot gives him one of its free places: the seat of that place on the same bench
+	// the spot's place taken for him; he sits on the seat he was offered (FindSeat: one nobody of the town sits on or walks
+	// to). The spot's own first free place was always the bench's first seat, a resident sitting on it or not
 	const FName Spot = Seats[Seat].Spot;
 	const int32 Place = Spots->Reserve(Spot, Hero);
 	if (Place < 0)
 	{
 		return false;
 	}
-	int32 Use = Seat;
-	for (int32 I = 0; I < Seats.Num(); ++I)
-	{
-		if (Seats[I].Spot == Spot && Seats[I].Index == Place)
-		{
-			Use = I;
-			break;
-		}
-	}
-	const FSeat& S = Seats[Use];
+	const FSeat& S = Seats[Seat];
 	if (!IsValid(Anchor) || !IsValid(AnchorRoot))
 	{
 		// one anchor at the world origin for every bench: the seat's frame is given to SitOn in world terms
@@ -168,10 +164,16 @@ bool ULyudBenchSit::SitOn(int32 Seat, AHeroCharacter* Hero)
 		Sound->PlayEffect(TEXT("sail_bump_wood"), S.At, 0.3f);
 	}
 	SpotId = Spot;
-	SeatIndex = Place;
+	SeatIndex = S.Index;
 	SeatAt = S.At;
 	SeatedHero = Hero;
-	UE_LOG(LogLyudBench, Display, TEXT("Benches: sits on %s seat %d (cushion %.0f cm)"), *Spot.ToString(), Place, S.Height);
+	// the seat is his for the town's life too: nobody is sent to it to sit down in him (a friend coming to sit with him
+	// takes the next one)
+	if (UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this))
+	{
+		Life->HoldHeroSeat(Spot, SeatIndex);
+	}
+	UE_LOG(LogLyudBench, Display, TEXT("Benches: sits on %s seat %d (cushion %.0f cm)"), *Spot.ToString(), SeatIndex, S.Height);
 	return true;
 }
 
@@ -184,6 +186,10 @@ void ULyudBenchSit::Release()
 	if (ULyudPublicSpotsSubsystem* Spots = ULyudPublicSpotsSubsystem::Get(this))
 	{
 		Spots->Release(SpotId, SeatedHero.Get());
+	}
+	if (UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this))
+	{
+		Life->HoldHeroSeat(NAME_None, -1);
 	}
 	UE_LOG(LogLyudBench, Display, TEXT("Benches: up from %s"), *SpotId.ToString());
 	SpotId = NAME_None;

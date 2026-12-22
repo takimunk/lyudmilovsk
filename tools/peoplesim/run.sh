@@ -6,6 +6,7 @@
 #   tools/peoplesim/run.sh week                  the town over a simulated week: invariants (docs/town_life.md, Tests)
 #   tools/peoplesim/run.sh guests                the sanatorium's guests over three weeks: the Saturday trains, rooms, chairs
 #   tools/peoplesim/run.sh winter                winter play on the town (also part of test): the rink, the ice hole, the banya
+#   tools/peoplesim/run.sh herobench             the hero on a public bench: his seat held for the life, a friend beside him (also part of test)
 #   tools/peoplesim/run.sh days [n] [off]        the town over n days (7): diaries, how alike the days are, colds, plans, errands (town_days.h; off: as before)
 #   tools/peoplesim/run.sh pursuits [n] [off]    the town over n days (7): things carried, errands for them, the circles, onlookers (town_pursuits.h)
 #                                                and what keeps out of whose way (14 days: books back, nobody stuck; ~5 min)

@@ -984,6 +984,7 @@ static void Bikes(FWorld& W)
 }
 
 static int Winter();     // winter_people.h
+static int HeroBench();  // hero_bench_people.h
 static int BookClub();   // book_club_people.h
 static int StreetLife(); // street_people.h
 
@@ -1038,6 +1039,8 @@ static int Test()
 	{
 		std::printf("winter play (the town: the rink, the ice hole, the banya; docs/people.md):\n");
 		Winter();
+		std::printf("the hero on a public bench (ULyudBenchSit): his seat is not the town's while he sits on it:\n");
+		HeroBench();
 	}
 	std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 	return Failures ? 1 : 0;
@@ -2139,6 +2142,7 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 
 #include "town_week.h"
 #include "winter_people.h"
+#include "hero_bench_people.h"
 #include "indoor_weather.h"
 #include "book_club_people.h"
 #include "cruise_people.h"
@@ -2258,6 +2262,12 @@ int main(int Argc, char** Argv)
 		const int R = GuestsRota();
 		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 		return R || Failures ? 1 : 0;
+	}
+	if (Mode == "herobench")
+	{
+		const int R = HeroBench();
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return R;
 	}
 	if (Mode == "winter")
 	{

@@ -272,6 +272,15 @@ public:
 	void SetPresentedExternally(int32 Id, bool bExternal);
 
 	/**
+	 * The hero sits on a public bench's seat (ULyudBenchSit: City/public_spaces.json's benches are the life's places of the
+	 * same id, seat for seat): Seat of PlaceId is taken for the life while he sits there, so nobody is sent or wanders to it
+	 * to sit down in him (a friend asked to sit beside him takes the next seat). NAME_None or a Seat below 0: he is up again.
+	 */
+	void HoldHeroSeat(FName PlaceId, int32 Seat);
+	/** Somebody of the life sits on Seat of PlaceId, is sitting down or is on the way to it: no seat for the hero. */
+	bool IsSeatTaken(FName PlaceId, int32 Seat) const;
+
+	/**
 	 * The sailing school's people (docs/yacht_school.md "People (part F)"): everybody bound to a school slot who is at a part of
 	 * a session now (walking to it, at it), with bAfloat for those out on the water. The life follows the school's timetable
 	 * (Private/People/SailPeople.h, SailSchoolModel.h) while the engine's conditions say so: sail_season, sail_kids,
