@@ -7,6 +7,7 @@
 #include "HeroCharacter.h"
 
 #include "Audio/LyudSoundscape.h"
+#include "Books/LyudBooks.h"
 #include "CablewaySim.h"
 #include "StationLife.h"
 #include "Festival/LyudFestival.h"
@@ -28,6 +29,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformProcess.h"
 #include "Misc/Paths.h"
@@ -1688,7 +1690,9 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	}
 	else if (SeatedCabin >= 0)
 	{
-		Want = FIntVector(PSeatUp, 0, 0);
+		// (with a library book on loan the line says R reads it: the seat's own line holds the prompt, so "E — read" never showed)
+		const ULyudBooks* Books = ULyudBooks::Get(World);
+		Want = FIntVector(PSeatUp, Books && Books->Borrowed().Num() > 0 ? 1 : 0, 0);
 	}
 	else if (SeatK >= 0)
 	{
@@ -1758,7 +1762,7 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 				PromptText = LyudText::Get(Want.Z ? TEXT("transport.prompt.cabin_shut") : TEXT("transport.prompt.cabin_open"),
 					{ FStringFormatArg(LyudText::Get(LyudStr::Str(Net->Cabins[Want.Y].Name)).ToString()) });
 				break;
-			case PSeatUp: PromptText = LyudText::Get(TEXT("transport.prompt.seat_up")); break;
+			case PSeatUp: PromptText = LyudText::Get(Want.Y ? TEXT("transport.prompt.seat_up_read") : TEXT("transport.prompt.seat_up")); break;
 			case PSeatSit: PromptText = LyudText::Get(TEXT("transport.prompt.seat_sit")); break;
 			case PWhere: PromptText = LyudText::Get(TEXT("transport.prompt.cabin_where")); break;
 			case PCall: PromptText = LyudText::Get(TEXT("transport.prompt.call")); break;
@@ -1792,6 +1796,16 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	else if (bE && SeatedCabin >= 0)
 	{
 		StandUp();
+		PromptCooldown = 0.3f;
+	}
+	else if (SeatedCabin >= 0 && Want.X == PSeatUp && Want.Y && PromptCooldown <= 0.f && !UI->IsOpen() && UI->PromptAllows(this)
+		&& PC->WasInputKeyJustPressed(EKeys::R))
+	{
+		// R on the cabin's bench: the book on loan opens (the light is judged there)
+		if (ULyudBookScreen* BookScreen = ULyudBookScreen::Get(World))
+		{
+			BookScreen->OpenReader(FString());
+		}
 		PromptCooldown = 0.3f;
 	}
 	else if (bE && SeatK >= 0)

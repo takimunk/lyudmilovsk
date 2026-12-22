@@ -63,7 +63,7 @@ the engine-free rules in `Private/Books/ReadingModel.h`.
 - **Any seat, any ride.** Seated anywhere other than a park bench (benches keep their own `E — read`): a café's or the
   sanatorium lounge's chair (`ULyudCityThings::IsSittingOnThing`), a public spot's seat, the train's window seat, a cable car
   cabin's bench, the rowing boat (`AHeroCharacter::IsSeated`), with a library book on loan, `E — read` shows while no other
-  prompt holds the line (`ULyudInventory::GetPromptOwner`). Reading moves the clock as it always did, so a train ride passes
+  prompt holds the line (`ULyudInventory::GetPromptOwner`). The train's and the cable car's seats keep their own stand-up line, so there the line says `R — read` with it (`ui.train.stand_read`, `transport.prompt.seat_up_read`) and R opens the book. Reading moves the clock as it always did, so a train ride passes
   in pages.
 - **The light** (`LyudReading::Judge`): under a roof (open sky below 0.3) always; outdoors by day; through the dusk (sun
   3° down to −6°) the page dims (an overlay on the reader); at night only with the headlamp (L) on or a lit street lamp

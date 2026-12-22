@@ -2,6 +2,7 @@
 
 #include "NpcDialogue.h"
 #include "Birds/BirdActor.h"
+#include "Books/LyudBooks.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
@@ -1035,6 +1036,7 @@ void ALyudTrain::BeginPlay()
 		{
 			// several actors listen for E (doors, the hero's seat, the train): none may swallow it
 			InputComponent->BindKey(EKeys::E, IE_Pressed, this, &ALyudTrain::OnUse).bConsumeInput = false;
+			InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ALyudTrain::OnRead).bConsumeInput = false;
 		}
 	}
 }
@@ -1158,6 +1160,23 @@ void ALyudTrain::OnUse()
 	}
 }
 
+void ALyudTrain::OnRead()
+{
+	// only from this train's seat, with a book on loan, under no page and while the seat's line (or none) is showing
+	const AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+	const ULyudBooks* Books = ULyudBooks::Get(this);
+	if (PlayerSeat < 0 || !Hero || !Hero->IsSeated() || !Books || Books->Borrowed().Num() == 0 || (UI && (UI->IsOpen() || !UI->PromptAllows(this))))
+	{
+		return;
+	}
+	if (ULyudBookScreen* Screen = ULyudBookScreen::Get(this))
+	{
+		// (the light is judged there: too dark in the car at night with its lamps out, it says so and stays shut)
+		Screen->OpenReader(FString());
+	}
+}
+
 void ALyudTrain::UpdateSeatPrompt(float DeltaSeconds)
 {
 	const AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
@@ -1180,7 +1199,9 @@ void ALyudTrain::UpdateSeatPrompt(float DeltaSeconds)
 		{
 			// written on a change (sit / stand / none, or the language), and again once the line is free after another
 			// prompt took it: not taken back from a line that is up, or the two traded the slot every refresh
-			const int32 Kind = bSeated ? 2 : (bCan ? 1 : 0);
+			// (seated with a library book on loan the line says R reads it: a train ride passes in pages)
+			const ULyudBooks* Books = bSeated ? ULyudBooks::Get(this) : nullptr;
+			const int32 Kind = bSeated ? (Books && Books->Borrowed().Num() > 0 ? 3 : 2) : (bCan ? 1 : 0);
 			const UObject* LineOwner = UI->GetPromptOwner();
 			if (Kind == 0)
 			{
@@ -1188,7 +1209,7 @@ void ALyudTrain::UpdateSeatPrompt(float DeltaSeconds)
 			}
 			else if (Kind != SeatPromptKind || !LineOwner || (LineOwner == this && SeatPromptLanguage != LyudText::Language()))
 			{
-				UI->SetPrompt(this, LyudText::Get(Kind == 2 ? TEXT("ui.train.stand") : TEXT("ui.train.sit")));
+				UI->SetPrompt(this, LyudText::Get(Kind == 3 ? TEXT("ui.train.stand_read") : (Kind == 2 ? TEXT("ui.train.stand") : TEXT("ui.train.sit"))));
 				SeatPromptLanguage = LyudText::Language();
 			}
 			SeatPromptKind = Kind;
