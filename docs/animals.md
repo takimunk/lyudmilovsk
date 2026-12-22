@@ -194,6 +194,40 @@ Before / after on the cloud body in `renders/animals-1222/clips/r2_*.jpg`. What 
 Weak still: Howl, Groom, Play, PlayBow, Bark untouched; the curled Sleep wants a look on the gen bodies (the neck turned
 1.3 rad and the ring may pinch the fur shells); the transitions still blend the body linearly.
 
+## Bodies 2026-12-22 (generated dogs and the wolf)
+
+Before/after pages: `renders/animals-1222/<Breed>_r2_before_after.jpg` (round 1 left, round 2 right).
+
+- **The skin web behind the hind legs / under the tail.** Four causes, four fixes in `build_animal.py` / `gen_fit.py`:
+  - the hip was fitted ~3 cm under the croup (every joint height scaled by the body's): `fit()` now refits it on the
+    section through the thighs, `hip_depth` (0.40) of the way down from the top (Mutt 0.317 -> 0.273 m);
+  - the hi3d tail hangs fused to the backs of the thighs: `GF.detach_tail` (dogs, `tail_cut` default on) cuts the faces
+    joining the free tail to anything else (`GF.tail_classes`: tail = within the tail's radius of its own centre line,
+    free = past the root) and zips the narrow slits shut without new vertices; a cap triangle longer than 3x the
+    slit's edges is left out (a zip from the left thigh to the right one was a web of its own), so a wide gap stays
+    open behind the tail;
+  - weights: distances unclamped (the generated skin lies inside several primitives), the deepest wins with a short
+    falloff, then blended along the mesh's own edges (`mesh_diffuse`, heat diffusion ~7 % of the chest height wide: no
+    leak across a gap), the tail's bones only on the tail's skin and nothing else on the free tail (`tail_only`), and
+    a leg's bones only on its own side (`one_side`: the diffusion had carried the left thigh onto the right one where the
+    skin joins them behind);
+  - measured on the bare skin (`--no-shells`, edge stretch p99.5 over the hind leg/belly, Trot/Run): Mutt 14.3/16.8 ->
+    3.3/3.2; tail/rump 5.3/5.0 -> 3.7/3.9.
+- **The jagged white frill under the chin** was bare chin skin showing through a jagged hole in the shells (they were
+  deleted 8 cm under the lips). The shells are now cut only above the lip line in front of the eyes, and the chin keeps
+  short fur (`fur["chin"]`, tapering along `face_fade`: Wolf 0.08, the other dogs 0.06).
+- **Opening the mouth stretched the nose**: the nose (the muzzle's front, above the slit) is on the skull now.
+- **The wolf's brush** (`wolf_from_laika.py` + `wolf_tail.py`): the laika's tail was torn flaps that grew fur in two
+  lobes. It is replaced by a tube along the bent centre line (30 rings x 14, a brush profile thickest past the middle,
+  root 5 cm inside the rump), painted in its own strip of free texture space (grizzled top, pale underside, the dark
+  gland spot, a black tip), and its bones are laid on its centre line (`head.json` "tail"). Its tail fur is 6.2 cm.
+- Triangles: the chin's shells cost ~150; the generated dogs' LOD0 body is 13700 (was 14000), so LOD0 with shells is
+  under the round-1 count (Mutt 23483 -> 23391, Shepherd 24202 -> ~24050; the wolf 50434 -> 49173).
+
+Rebuild: `python3 blender/animals/wolf_from_laika.py blender/animals/gen/Laika/ue` (the wolf's source from the laika's),
+then `Blender -b --python blender/animals/build_animal.py -- <Breed> --gen --previews --sheet` for Wolf, Mutt, Shepherd,
+Laika, then `unreal/scripts/import_animals.sh Wolf Laika Shepherd Mutt`.
+
 ## LOD and cost
 
 Animals within 50 m of the camera think every 0.15 s and see with line-of-sight traces, within 160 m every 0.5 s, within

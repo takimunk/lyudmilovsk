@@ -253,6 +253,31 @@ def tail_only(W, P):
     return {n: W[n] / tot for n in names}
 
 
+def one_side(W, W0, P):
+    """A leg's bones only on its own side: the diffusion carried the left thigh onto the right one where the hi3d skin
+    joins the backs of the thighs (and the armpits), and a stride tore a sheet of skin between them."""
+    H = float(B["joints"]["chest"][2])
+    margin = H * 0.025
+    names = list(W)
+    for n in names:
+        if not (n.endswith("_l") or n.endswith("_r")):
+            continue
+        own = W0[n] > 0.5
+        if own.sum() < 10:
+            continue
+        sgn = np.sign(np.median(P[own, 1]))
+        if sgn == 0:
+            continue
+        W[n] = np.where(P[:, 1] * sgn < -margin, 0.0, W[n] * np.clip((P[:, 1] * sgn + margin) / margin, 0, 1))
+    tot = sum(W[n] for n in names)
+    lone = tot < 1e-6
+    if lone.any():
+        for n in names:
+            W[n] = np.where(lone, W0[n], W[n])
+        tot = sum(W[n] for n in names)
+    return {n: W[n] / tot for n in names}
+
+
 def weights_for(P, piece, ob=None):
     """bone -> weights (N) from the distance to each bone's primitives; the mouth's two lips are split by the slit."""
     d = piece.bone_distances(P)
@@ -276,6 +301,7 @@ def weights_for(P, piece, ob=None):
         if B.get("_tail_cut"):
             W0 = tail_only(W0, P)
         W = mesh_diffuse(W0, ob, float(B["joints"]["chest"][2]) * 0.07)
+        W = one_side(W, W0, P)
         if B.get("_tail_cut"):
             W = tail_only(W, P)
     else:

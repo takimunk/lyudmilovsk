@@ -479,6 +479,8 @@ def detach_tail(ob, B):
                     lo = next(iter(v.link_loops), None)
                     uvs[v] = lo[uv].uv.copy() if lo is not None else None
             i, j = 0, len(run) - 1
+            el = sorted((p_.co - q_.co).length for p_, q_ in zip(run[:-1], run[1:]))
+            lmax = 3.0 * el[len(el) // 2]      # a narrow slit is zipped; a wide gap (left thigh to right) stays open
             while j - i > 1:
                 a, b, c, d = run[i], run[i + 1], run[j - 1], run[j]
                 if (b.co - d.co).length <= (a.co - c.co).length:
@@ -487,6 +489,8 @@ def detach_tail(ob, B):
                 else:
                     tri = (c, d, a)
                     j -= 1
+                if max((tri[0].co - tri[1].co).length, (tri[1].co - tri[2].co).length, (tri[2].co - tri[0].co).length) > lmax:
+                    continue
                 try:
                     f = bm.faces.new(tri)
                 except ValueError:
