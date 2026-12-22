@@ -901,10 +901,15 @@ void AAnimalActor::UpdateClip(float BlendTime)
 		const FName T = TransitionFor(PlayingClip, Want);
 		if (UAnimSequence* TSeq = T.IsNone() ? nullptr : Clip(T))
 		{
-			A->Play(T, TSeq, 1.f, false, 0.2f, true);
+			// the transitions start on Idle's, Sit's or Rest's first frame and end on Sit's, Rest's or Idle's: from or into
+			// anything else (curled asleep, begging, howling, grooming) the activity's own fade (0.7 s for sleep, 0.8 for a
+			// howl), not a snap (LieDown into the curled ring in 0.25 s, the ring to GetUp's first frame in 0.2)
+			const bool bFromItsStart = PlayingClip != N.Sleep && PlayingClip != N.Beg && PlayingClip != N.Howl && PlayingClip != N.Groom;
+			const bool bToItsEnd = Want != N.Sleep && Want != N.Beg && Want != N.Howl && Want != N.Groom;
+			A->Play(T, TSeq, 1.f, false, bFromItsStart ? 0.2f : FMath::Max(BlendTime, 0.2f), true);
 			PlayingClip = T;
 			PendingClip = Want;
-			PendingBlend = (Want == ClipNames().Howl || Want == ClipNames().HowlStand) ? 0.8f : 0.25f;
+			PendingBlend = bToItsEnd ? 0.25f : FMath::Max(BlendTime, 0.25f);
 			return;
 		}
 	}
