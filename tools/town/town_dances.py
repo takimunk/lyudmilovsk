@@ -45,6 +45,11 @@ WAY = [(-3.75, 4.4, 0.0), (-3.75, 6.7, 0.0), (1.75, 6.9, 0.0), (1.75, 10.5, 0.0)
 # the middles of the dancing pairs on the tile floor (x 4.8..9.4, y 12.3..17.2); each pair 0.55 m apart along PAIR_AXIS
 PAIRS = [(5.0, 13.6), (9.2, 12.5), (9.3, 13.9), (8.0, 15.9), (5.4, 15.2), (6.6, 17.1), (8.4, 17.2), (9.3, 15.8), (7.0, 12.4), (7.9, 14.4)]
 PAIR_HALF = 0.28
+# a dancer this near a watcher's seat dances in its sitter (check_slot_spacing.py): the pair moves PAIR_NUDGE at a time
+# over the tile floor (x0, x1, y0, y1) to the nearest middle clear of them, the other pairs and the hero's things
+SEAT_CLEAR = 0.5
+PAIR_NUDGE = 0.2
+FLOOR = (4.8, 9.4, 12.3, 17.2)
 # the hero's own things on the floor: no pair within this of them (m)
 HERO_THINGS = ["dance_1", "dance_2", "dance_3", "dance_4", "dance_floor_centre", "dance_steps"]
 HERO_CLEAR = 0.75
@@ -73,7 +78,29 @@ def dance_floor(plan, things, by_id):
     f = TA.Frame("P-HALL", plan, things)
     loc = {t["id"]: t["pos"] for t in f.export["things"]}
     slots = []
+    # the old ones' seats: a pair standing on one would dance in its sitter
+    watch = []
+    for sid in WATCH_SPOTS:
+        sp = f.spot(sid)
+        x, y, z = sp["pos"]
+        watch.append(OD([("kind", "watch_seat"), ("pos", f.world((x, y, z))), ("yaw", f.wyaw(sp.get("yaw", 0.0))), ("height", 0.45)]))
+    for tid in WATCH_THINGS:
+        watch.append(TA.seat_slot("watch_seat", TA.need(things, "P-HALL/" + tid)))
+    seats = [w["pos"][:2] for w in watch]
+    placed = []
     for cx, cy in PAIRS:
+        # (off the tables' chairs: else the nearest free middle of the floor's grid, PAIR_NUDGE a step, else where it was)
+        grid = [(FLOOR[0] + PAIR_NUDGE * i, FLOOR[2] + PAIR_NUDGE * j) for i in range(int((FLOOR[1] - FLOOR[0]) / PAIR_NUDGE) + 1)
+                for j in range(int((FLOOR[3] - FLOOR[2]) / PAIR_NUDGE) + 1)]
+        for mx, my in [(cx, cy)] + sorted(grid, key=lambda g: (math.hypot(g[0] - cx, g[1] - cy), g)):
+            feet = [(mx + side * PAIR_HALF, my) for side in (-1, 1)]
+            if all(math.hypot(w[0] - q[0], w[1] - q[1]) >= SEAT_CLEAR for x, y in feet for w in [f.world((x, y, 0.0))] for q in seats) \
+                    and all(math.hypot(mx - q[0], my - q[1]) >= 1.0 for q in placed) \
+                    and all(math.hypot(x - loc[h][0], y - loc[h][1]) >= HERO_CLEAR for x, y in feet for h in HERO_THINGS) \
+                    and FLOOR[0] <= mx <= FLOOR[1] and FLOOR[2] <= my <= FLOOR[3]:
+                cx, cy = mx, my
+                break
+        placed.append((cx, cy))
         for side in (-1, 1):
             x, y = cx + side * PAIR_HALF, cy
             near = min(math.hypot(x - loc[h][0], y - loc[h][1]) for h in HERO_THINGS)
@@ -82,12 +109,7 @@ def dance_floor(plan, things, by_id):
             # the export's yaws (as the seats facing each other across a little table: 90 on the low x side, 270 on the
             # high), turned into the world's by the frame: the two face each other
             slots.append(OD([("kind", "dance_spot"), ("pos", f.world((x, y, 0.0))), ("yaw", f.wyaw(270.0 if side > 0 else 90.0))]))
-    for sid in WATCH_SPOTS:
-        s = f.spot(sid)
-        x, y, z = s["pos"]
-        slots.append(OD([("kind", "watch_seat"), ("pos", f.world((x, y, z))), ("yaw", f.wyaw(s.get("yaw", 0.0))), ("height", 0.45)]))
-    for tid in WATCH_THINGS:
-        slots.append(TA.seat_slot("watch_seat", TA.need(things, "P-HALL/" + tid)))
+    slots += watch
     return TA.walked("P-HALL-DANCE", "dance_floor", by_id["P-HALL"], [f.world(p) for p in WAY], slots)
 
 

@@ -455,16 +455,21 @@ def book_titles():
 
 def build_places(text):
     """The bonfire place gets a ring to stand in round the fire (kind fire_ring: nine spots 2.4 m from its middle, each
-    turned to it), for the guitar's circle; the place's own spots (the holidays' crowd) stay."""
+    turned to it, each off the crowd's spots), for the guitar's circle; the place's own spots (the holidays' crowd) stay."""
     pd = json.loads(text, object_pairs_hook=OD)
     for p in pd["places"]:
         if p["id"] != "S-BONFIRE":
             continue
         p["slots"] = [sl for sl in p["slots"] if sl.get("kind") != "fire_ring"]
         cx, cy, cz = p["pos"]
+        crowd = [sl["pos"] for sl in p["slots"] if sl.get("pos")]
         for k in range(9):
-            a = math.radians(20.0 + k * 40.0)
-            x, y = cx + 2.4 * math.cos(a), cy + 2.4 * math.sin(a)
+            # (a little round the ring off the crowd's spots: two on one point stand in one body, check_slot_spacing.py)
+            for turn in (0.0, 6.0, -6.0, 12.0, -12.0, 18.0, -18.0):
+                a = math.radians(20.0 + k * 40.0 + turn)
+                x, y = cx + 2.4 * math.cos(a), cy + 2.4 * math.sin(a)
+                if all(math.hypot(x - q[0], y - q[1]) >= 0.5 for q in crowd):
+                    break
             p["slots"].append(OD([("kind", "fire_ring"), ("yaw", round(math.degrees(math.atan2(cy - y, cx - x)), 1)), ("height", 0.0),
                                   ("pos", [round(x, 3), round(y, 3), cz]), ("capacity", 1)]))
     return json.dumps(pd, ensure_ascii=False, indent=1) + "\n"

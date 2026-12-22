@@ -208,6 +208,7 @@ namespace LyudPeople
 			W.Kind = 1;
 			P.Path.push_back(W);
 		}
+		EndAtStand(P, Pick, P.Path);
 		P.PathI = 0;
 		P.Pose = EPose::Walk;
 		P.BrowseLeg = 1;

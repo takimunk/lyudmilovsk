@@ -3,6 +3,7 @@
 #include "FestivalCalendar.h"
 #include "FestivalParts.h"
 #include "../People/PeopleSim.h"
+#include "../People/StreetLifeModel.h"
 #include "../Transport/LyudMeshKit.h"
 #include "Audio/LyudSoundscape.h"
 #include "../World/LyudJsonCache.h"
@@ -79,6 +80,26 @@ namespace
 		FLinearColor(1.0f, 0.62f, 0.18f), FLinearColor(1.0f, 0.12f, 0.08f), FLinearColor(0.2f, 1.0f, 0.3f),
 		FLinearColor(0.25f, 0.45f, 1.0f), FLinearColor(1.0f, 0.95f, 0.85f), FLinearColor(0.75f, 0.3f, 1.0f),
 		FLinearColor(1.0f, 0.35f, 0.7f),
+	};
+
+	/** The shows' sounds, the tunes and the decorations' materials: asked from ULyudPrefetch while shows are near
+	 *  (ULyudFestivalSubsystem::UpdateShowPrefetch), so the LoadObjects of a show's start only find them. */
+	const TCHAR* const FestivalShowAssets[] = {
+		TEXT("/Game/Audio/Festival/S_firework_launch_01.S_firework_launch_01"),
+		TEXT("/Game/Audio/Festival/S_firework_boom_01.S_firework_boom_01"),
+		TEXT("/Game/Audio/Festival/S_firework_boom_02.S_firework_boom_02"),
+		TEXT("/Game/Audio/Festival/S_firework_boom_03.S_firework_boom_03"),
+		TEXT("/Game/Audio/Festival/S_cheer_01.S_cheer_01"),
+		TEXT("/Game/Audio/Festival/S_bonfire_loop_01.S_bonfire_loop_01"),
+		TEXT("/Game/Audio/Festival/S_firecrackers_01.S_firecrackers_01"),
+		TEXT("/Game/Audio/Festival/S_firecrackers_02.S_firecrackers_02"),
+		TEXT("/Game/Audio/Festival/S_drums_loop_01.S_drums_loop_01"),
+		TEXT("/Game/Audio/Festival/S_bells_01.S_bells_01"),
+		TEXT("/Game/Audio/Festival/S_crowd_loop_01.S_crowd_loop_01"),
+		TEXT("/Game/Audio/Music/MU_festival_1.MU_festival_1"),
+		TEXT("/Game/Audio/Music/MU_festival_2.MU_festival_2"),
+		FestivalPaintPath,
+		FestivalGlowPath,
 	};
 
 	FDateTime ToDateTime(const LyudFest::FDate& D) { return FDateTime(D.Y, D.M, D.D); }
@@ -365,33 +386,89 @@ void ULyudFestivalSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Timer = 1.5f;       // after the people's life has started
 	// the city plan is about 1 MB of JSON: parsed now, behind the loading screen, not when the first festival's hour comes
 	PlanSpots(TEXT("City/city_plan.json"));
-	// the shows' sounds, the tunes and the decorations' materials start loading in the background now: each was a
-	// LoadObject on the spot when a festival's hour came (the music's start, the first firework, the bonfire), a hitch
-	// in the middle of the evening. ULyudPrefetch holds them until the world ends, so those LoadObjects only find them.
+	// the shows' sounds, the tunes and the decorations' materials load in the background once a show is less than a game
+	// day away (UpdateShowPrefetch, from Update): asked at every start all year they were ~4 MB held for nothing
+	ShowPrefetchHour = MIN_int64;
+	UE_LOG(LogTemp, Display, TEXT("Festivals: %d in the calendar"), (int32)Calendar->Festivals.size());
+}
+
+bool ULyudFestivalSubsystem::ShowsWithinADay(const FDateTime& Now) const
+{
+	const LyudFest::FDate Today = ToDate(Now);
+	const float Hour = (float)Now.GetTimeOfDay().GetTotalHours();
+	auto HasShows = [](const LyudFest::FFestival& Fest)
 	{
-		const TCHAR* const Prefetch[] = {
-			TEXT("/Game/Audio/Festival/S_firework_launch_01.S_firework_launch_01"),
-			TEXT("/Game/Audio/Festival/S_firework_boom_01.S_firework_boom_01"),
-			TEXT("/Game/Audio/Festival/S_firework_boom_02.S_firework_boom_02"),
-			TEXT("/Game/Audio/Festival/S_firework_boom_03.S_firework_boom_03"),
-			TEXT("/Game/Audio/Festival/S_cheer_01.S_cheer_01"),
-			TEXT("/Game/Audio/Festival/S_bonfire_loop_01.S_bonfire_loop_01"),
-			TEXT("/Game/Audio/Festival/S_firecrackers_01.S_firecrackers_01"),
-			TEXT("/Game/Audio/Festival/S_firecrackers_02.S_firecrackers_02"),
-			TEXT("/Game/Audio/Festival/S_drums_loop_01.S_drums_loop_01"),
-			TEXT("/Game/Audio/Festival/S_bells_01.S_bells_01"),
-			TEXT("/Game/Audio/Festival/S_crowd_loop_01.S_crowd_loop_01"),
-			TEXT("/Game/Audio/Music/MU_festival_1.MU_festival_1"),
-			TEXT("/Game/Audio/Music/MU_festival_2.MU_festival_2"),
-			FestivalPaintPath,
-			FestivalGlowPath,
-		};
-		for (const TCHAR* const Asset : Prefetch)
+		for (const LyudFest::FPhase& Ph : Fest.Phases)
 		{
-			ULyudPrefetch::Ready(&InWorld, Asset);
+			if (!Ph.Show.empty())
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+	// on now (its decorations up: the evening's shows are hours away at most)
+	for (const LyudFest::FActive& On : Calendar->At(Today, Hour))
+	{
+		if (HasShows(Calendar->Festivals[On.Festival]))
+		{
+			return true;
 		}
 	}
-	UE_LOG(LogTemp, Display, TEXT("Festivals: %d in the calendar"), (int32)Calendar->Festivals.size());
+	// starting today or tomorrow, with a show less than a day from now
+	for (const std::pair<LyudFest::FDate, int>& Start : Calendar->Upcoming(Today, 2))
+	{
+		const LyudFest::FFestival& Fest = Calendar->Festivals[Start.second];
+		for (const LyudFest::FPhase& Ph : Fest.Phases)
+		{
+			const double FromHours = FMath::Max(Ph.Day, 0) * 24.0 + Ph.From;
+			if (!Ph.Show.empty() && (ToDateTime(Start.first) + FTimespan::FromHours(FromHours) - Now).GetTotalHours() <= 24.0)
+			{
+				return true;
+			}
+		}
+	}
+	// the weekend fair's Sunday fireworks (ALyudFunfair -> LaunchFireworks: the same shells and the cheer)
+	const int32 ToSunday = (6 - (int32)Now.GetDayOfWeek() + 7) % 7;
+	const FDateTime Fireworks = ToDateTime(LyudFest::AddDays(Today, ToSunday)) + FTimespan::FromHours(LyudStreet::WfairFireworksAt);
+	const double HoursTo = (Fireworks - Now).GetTotalHours();
+	return HoursTo <= 24.0 && HoursTo >= -1.0;
+}
+
+void ULyudFestivalSubsystem::UpdateShowPrefetch(const FDateTime& Now)
+{
+	// looked at once a game hour (and after a jump of the clock: a new hour), not at every update
+	const int64 HourKey = Now.GetTicks() / ETimespan::TicksPerHour;
+	if (HourKey == ShowPrefetchHour || !Calendar)
+	{
+		return;
+	}
+	ShowPrefetchHour = HourKey;
+	const bool bWant = ShowsWithinADay(Now);
+	if (bWant)
+	{
+		// (asked again each hour: one that was still loading at the last ask is only found)
+		for (const TCHAR* const Asset : FestivalShowAssets)
+		{
+			ULyudPrefetch::Ready(this, Asset);
+		}
+		bShowsPrefetched = true;
+	}
+	else if (bShowsPrefetched)
+	{
+		// over: let go, and of what the shows looked up for themselves (looked up again at the next festival)
+		for (const TCHAR* const Asset : FestivalShowAssets)
+		{
+			ULyudPrefetch::Release(this, Asset);
+		}
+		if (Shows.Num() == 0 && Music.Num() == 0)
+		{
+			LoopSounds.Reset();
+			MusicSounds.Reset();
+			bMusicLooked = false;
+			bShowsPrefetched = false;
+		}
+	}
 }
 
 void ULyudFestivalSubsystem::Deinitialize()
@@ -599,6 +676,7 @@ void ULyudFestivalSubsystem::Update()
 	CheckAfterStorm(Now);
 	const LyudFest::FDate Today = ToDate(Now);
 	const float Hour = (float)Now.GetTimeOfDay().GetTotalHours();
+	UpdateShowPrefetch(Now);
 	// the sky of a festival's day: the star stands nearer, the weather is held fair (eased in over days by the calendar)
 	{
 		const LyudFest::FSky Sky = CVarFestivalSky.GetValueOnGameThread() != 0 ? Calendar->SkyAt(Today, Hour) : LyudFest::FSky();

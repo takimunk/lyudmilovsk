@@ -888,8 +888,9 @@ void ULyudPoplarFluffSubsystem::LayLying(const FVector& Eye, float Share)
 	Lying->ClearInstances();
 	TArray<FTransform> Xf;
 	TArray<float> Cd;
-	Xf.Reserve(1024);
-	Cd.Reserve(2048);
+	// (the cap up front: a full lay grew both arrays twice more)
+	Xf.Reserve(FluffLyingMax);
+	Cd.Reserve(FluffLyingMax * 2);
 	const FVector2D E(Eye);
 	for (int32 Li = 0; Li < DriftLines.Num() && Xf.Num() < FluffLyingMax; ++Li)
 	{
@@ -939,8 +940,8 @@ void ULyudPoplarFluffSubsystem::LayLying(const FVector& Eye, float Share)
 	Lying->AddInstances(Xf, false, true);
 	for (int32 I = 0; I < Xf.Num(); ++I)
 	{
-		Lying->SetCustomDataValue(I, 0, Cd[I * 2], false);
-		Lying->SetCustomDataValue(I, 1, Cd[I * 2 + 1], false);
+		// (both floats in one call: half the per-instance bookkeeping of two SetCustomDataValue)
+		Lying->SetCustomData(I, TArrayView<const float>(Cd.GetData() + I * 2, 2), false);
 	}
 	Lying->MarkRenderStateDirty();
 }

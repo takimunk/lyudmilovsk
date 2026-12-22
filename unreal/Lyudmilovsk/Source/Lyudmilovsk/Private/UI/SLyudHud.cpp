@@ -1,6 +1,8 @@
 #include "UI/SLyudHud.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "Engine/Texture2D.h"
+#include "LyudInventory.h"
 #include "LyudText.h"
 #include "Plants/GameCalendar.h"
 #include "UI/LyudGameScreen.h"
@@ -12,6 +14,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/SNullWidget.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -20,7 +23,12 @@ namespace
 {
 	const double ToastLife = 6.0;
 	const double QuestToastLife = 8.0;
-	const int32 MaxToasts = 4;
+	const int32 MaxToasts = 5;
+	/** A burst of notes comes up one by one, this many seconds apart. */
+	const double ToastGap = 0.55;
+	/** At most this many notes wait: the queue only drains while the HUD is drawn (hidden under the diary, a shop, the
+	 *  menu, or turned off in the settings it does not tick), so it must not grow without end meanwhile. */
+	const int32 MaxPending = 8;
 }
 
 void SLyudHud::Construct(const FArguments& InArgs)
@@ -67,6 +75,11 @@ void SLyudHud::Construct(const FArguments& InArgs)
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(FMargin(26, 22, 0, 0))
 		[
 			SNew(SBox).WidthOverride(460.f)[SAssignNew(ToastBox, SVerticalBox)]
+		]
+		// first steps' hints: bottom centre, over the use prompt (bottom 120) and the talk panel's top (about bottom 200)
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0, 0, 0, 226))
+		[
+			SAssignNew(HintBox, SBox)
 		]
 	];
 	RefreshQuest();
@@ -143,45 +156,242 @@ void SLyudHud::RefreshQuest()
 	];
 }
 
+FText SLyudHud::ItemWords(FName Id, int32 Count)
+{
+	const FString Name = ULyudInventory::ItemName(Id).ToString();
+	return Count > 1 ? LyudText::Get(TEXT("ui.toast.items"), { FStringFormatArg(Name), FStringFormatArg(Count) })
+	                 : LyudText::Get(TEXT("ui.toast.item"), { FStringFormatArg(Name) });
+}
+
+FText SLyudHud::NewQuestWords(const FToast& T)
+{
+	if (T.Titles.Num() <= 1)
+	{
+		return LyudText::Get(TEXT("ui.toast.quest_new"), { FStringFormatArg(T.Titles.Num() == 1 ? T.Titles[0] : FString()) });
+	}
+	return LyudText::Get(TEXT("ui.toast.quests_new"), { FStringFormatArg(FString::Join(T.Titles, *LyudText::Get(TEXT("ui.toast.list_sep")).ToString())) });
+}
+
+SLyudHud::FToast& SLyudHud::AddPending()
+{
+	while (Pending.Num() >= MaxPending)
+	{
+		const int32 Drop = Pending.IndexOfByPredicate([](const FToast& T) { return !IsQuestKind(T.Kind); });
+		Pending.RemoveAt(Drop == INDEX_NONE ? 0 : Drop);
+	}
+	return Pending.AddDefaulted_GetRef();
+}
+
 void SLyudHud::Toast(const FText& T, bool bQuest)
 {
-	const double Born = FPlatformTime::Seconds();
-	const double Life = bQuest ? QuestToastLife : ToastLife;
+	const FString Words = T.ToString();
+	const double Now = FPlatformTime::Seconds();
+	// the same words still up (a door's "locked" pressed twice): that note stays up longer, no second one
+	for (FToast& Old : Toasts)
+	{
+		if (Old.Words.Equals(Words, ESearchCase::CaseSensitive) && Old.Life->Left(Now) > 1.2)
+		{
+			Old.Life->Born = Now;
+			return;
+		}
+	}
+	for (const FToast& Old : Pending)
+	{
+		if (Old.Words.Equals(Words, ESearchCase::CaseSensitive))
+		{
+			return;
+		}
+	}
+	FToast& New = AddPending();
+	New.Kind = bQuest ? ELyudToast::Quest : ELyudToast::Note;
+	New.Words = Words;
+	New.Headline = T;
+}
+
+void SLyudHud::QuestToast(ELyudToast Kind, const FText& Headline, const FText& Step)
+{
+	FToast& New = AddPending();
+	New.Kind = Kind;
+	New.Words = Headline.ToString();
+	New.Headline = Headline;
+	New.Step = Step;
+}
+
+void SLyudHud::NewQuestToast(const FString& Title, const FText& Step)
+{
+	// begun in the same moment as the one before it (a quest's reward starts several): one note names them all
+	if (Pending.Num() > 0 && Pending.Last().Kind == ELyudToast::QuestNew)
+	{
+		FToast& Last = Pending.Last();
+		Last.Titles.Add(Title);
+		Last.Step = FText::GetEmpty();
+		Last.Headline = NewQuestWords(Last);
+		Last.Words = Last.Headline.ToString();
+		return;
+	}
+	FToast& New = AddPending();
+	New.Kind = ELyudToast::QuestNew;
+	New.Titles.Add(Title);
+	New.Headline = NewQuestWords(New);
+	New.Words = New.Headline.ToString();
+	New.Step = Step;
+}
+
+void SLyudHud::ItemToast(FName Id, int32 Count)
+{
+	const double Now = FPlatformTime::Seconds();
+	// the same thing again while its note is up (a handful of berries one by one): the note counts up and nudges in again
+	for (FToast& Old : Toasts)
+	{
+		if (Old.Kind == ELyudToast::Item && Old.Item == Id && Old.Life->Left(Now) > 1.2)
+		{
+			Old.Count += Count;
+			Old.Headline = ItemWords(Id, Old.Count);
+			Old.Words = Old.Headline.ToString();
+			Old.Life->Born = Now;
+			if (Old.Line)
+			{
+				Old.Line->SetText(Old.Headline);
+			}
+			if (Old.Fade)
+			{
+				Old.Fade->Restart();
+			}
+			return;
+		}
+	}
+	for (FToast& Old : Pending)
+	{
+		if (Old.Kind == ELyudToast::Item && Old.Item == Id)
+		{
+			Old.Count += Count;
+			Old.Headline = ItemWords(Id, Old.Count);
+			Old.Words = Old.Headline.ToString();
+			return;
+		}
+	}
+	FToast& New = AddPending();
+	New.Kind = ELyudToast::Item;
+	New.Item = Id;
+	New.Count = Count;
+	New.Headline = ItemWords(Id, Count);
+	New.Words = New.Headline.ToString();
+}
+
+void SLyudHud::ShowToast(FToast& T)
+{
+	const bool bQuest = IsQuestKind(T.Kind);
+	const double Now = FPlatformTime::Seconds();
+	T.Life = MakeShared<FLife>();
+	T.Life->Born = Now;
+	// a note with a step under it has two lines to read
+	T.Life->Seconds = bQuest ? QuestToastLife + (T.Step.IsEmpty() ? 0.0 : 1.5) : ToastLife;
+	TSharedRef<FLife> Life = T.Life.ToSharedRef();
 	// out over the last second (the way in is the slide's)
-	auto FadeOut = [Born, Life]() { const double Left = Life - (FPlatformTime::Seconds() - Born);
-		return FLinearColor(1, 1, 1, FMath::Clamp(Left / 1.0, 0.0, 1.0)); };
-	TSharedRef<SWidget> Widget = SNew(SBox).Padding(FMargin(0, 0, 0, 6)).HAlign(HAlign_Left)
+	auto FadeOut = [Life]() { return FLinearColor(1, 1, 1, FMath::Clamp(Life->Left(FPlatformTime::Seconds()) / 1.0, 0.0, 1.0)); };
+	TSharedRef<SVerticalBox> Words = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SAssignNew(T.Line, STextBlock).Text(T.Headline).Font(LyudUI::Font(bQuest ? 16 : 15, bQuest ? "Bold" : "Regular"))
+			.ColorAndOpacity(bQuest ? LyudUI::Text : LyudUI::Body).AutoWrapText(true)
+			.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.4f))
+		];
+	if (!T.Step.IsEmpty())
+	{
+		// what the quest waits for now: the note says it, not only that something changed
+		Words->AddSlot().AutoHeight().Padding(0, 2, 0, 0)
+		[
+			SNew(STextBlock).Text(T.Step).Font(LyudUI::Font(14)).ColorAndOpacity(LyudUI::Body).AutoWrapText(true)
+			.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.4f))
+		];
+	}
+	TSharedRef<SWidget> Plate = SNew(SBox).Padding(FMargin(0, 0, 0, 6)).HAlign(HAlign_Left)
 		[
 			// slides in from the left while it fades in; the toasts already up stay where they are
-			SNew(SLyudFade).Duration(0.28f).Offset(FVector2f(-28.f, 0.f))
+			SAssignNew(T.Fade, SLyudFade).Duration(0.28f).Offset(FVector2f(-28.f, 0.f))
 			[
 				SNew(SBorder).BorderImage(LyudUI::HudBrush()).Padding(FMargin(bQuest ? 0 : 12, 6, 14, 6))
 				.ColorAndOpacity_Lambda(FadeOut).BorderBackgroundColor_Lambda([FadeOut]() { return FSlateColor(FadeOut()); })
 				[
 					SNew(SHorizontalBox)
-					// a quest's news: a warm bar in front
+					// a quest's news: a warm bar in front (a done quest's in the green of a tick)
 					+ SHorizontalBox::Slot().AutoWidth().Padding(8, 1, 10, 1)
 					[
 						SNew(SBox).WidthOverride(3).Visibility(bQuest ? EVisibility::Visible : EVisibility::Collapsed)
 						[
-							SNew(SBorder).BorderImage(LyudUI::RoundBrush()).BorderBackgroundColor(LyudUI::Text)
+							SNew(SBorder).BorderImage(LyudUI::RoundBrush()).BorderBackgroundColor(T.Kind == ELyudToast::QuestDone ? LyudUI::Good : LyudUI::Text)
 						]
 					]
-					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-					[
-						SNew(STextBlock).Text(T).Font(LyudUI::Font(bQuest ? 16 : 15, bQuest ? "Bold" : "Regular"))
-						.ColorAndOpacity(bQuest ? LyudUI::Text : LyudUI::Body).AutoWrapText(true)
-						.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.4f))
-					]
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[Words]
 				]
 			]
 		];
-	Toasts.Add({ T, bQuest, Born, Widget });
-	ToastBox->AddSlot().AutoHeight()[Widget];
-	while (Toasts.Num() > MaxToasts)
+	T.Widget = Plate;
+	ToastBox->AddSlot().AutoHeight()[Plate];
+	ULyudGameScreen* O = Owner.Get();
+	if (T.Kind == ELyudToast::QuestDone)
 	{
-		ToastBox->RemoveSlot(Toasts[0].Widget.ToSharedRef());
-		Toasts.RemoveAt(0);
+		ULyudSoundscapeSubsystem::PlayUI(O, ELyudUISound::Done);
+	}
+	ULyudSoundscapeSubsystem::PlayUI(O, bQuest ? ELyudUISound::Quest : ELyudUISound::Note);
+}
+
+void SLyudHud::Hint(const TArray<FText>& Chips, float Seconds)
+{
+	if (!HintBox || Chips.IsEmpty())
+	{
+		return;
+	}
+	HintLife = MakeShared<FLife>();
+	HintLife->Born = FPlatformTime::Seconds();
+	HintLife->Seconds = FMath::Max(1.0, (double)Seconds);
+	TSharedRef<FLife> Life = HintLife.ToSharedRef();
+	TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+	for (int32 I = 0; I < Chips.Num(); ++I)
+	{
+		// "W A S D — идти" / "J：任務": the key as a cap, the words after it
+		const FString Line = Chips[I].ToString();
+		FString Key, Rest;
+		if (!Line.Split(TEXT(" \u2014 "), &Key, &Rest) && !Line.Split(TEXT("\uFF1A"), &Key, &Rest))
+		{
+			Key.Reset();
+			Rest = Line;
+		}
+		Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(I > 0 ? 22.f : 0.f, 0.f, 0.f, 0.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+			[
+				SNew(SBorder).BorderImage(LyudUI::KeyCapBrush()).Padding(FMargin(7.f, 1.f, 7.f, 2.f))
+				.Visibility(Key.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible)
+				[
+					SNew(STextBlock).Text(FText::FromString(Key)).Font(LyudUI::Font(14, "Bold")).ColorAndOpacity(LyudUI::Text)
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(STextBlock).Text(FText::FromString(Rest)).Font(LyudUI::Font(16)).ColorAndOpacity(LyudUI::Bright)
+				.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.5f))
+			]
+		];
+	}
+	// rises in softly; goes over its last 0.6 s (EndHint shortens its life to that)
+	auto FadeOut = [Life]() { return FLinearColor(1, 1, 1, FMath::Clamp(Life->Left(FPlatformTime::Seconds()) / 0.6, 0.0, 1.0)); };
+	TSharedRef<SWidget> Plate = SNew(SLyudFade).Duration(0.45f).Offset(FVector2f(0.f, 10.f))
+		[
+			SNew(SBorder).BorderImage(LyudUI::HudBrush()).Padding(FMargin(16.f, 9.f, 18.f, 9.f))
+			.ColorAndOpacity_Lambda(FadeOut).BorderBackgroundColor_Lambda([FadeOut]() { return FSlateColor(FadeOut()); })
+			[Row]
+		];
+	HintBox->SetContent(Plate);
+}
+
+void SLyudHud::EndHint()
+{
+	if (HintLife.IsValid())
+	{
+		const double Now = FPlatformTime::Seconds();
+		HintLife->Seconds = FMath::Min(HintLife->Seconds, (Now - HintLife->Born) + 0.6);
 	}
 }
 
@@ -191,12 +401,33 @@ void SLyudHud::Tick(const FGeometry& AllottedGeometry, const double InCurrentTim
 	const double Now = FPlatformTime::Seconds();
 	for (int32 I = Toasts.Num() - 1; I >= 0; --I)
 	{
-		const FToast& Old = Toasts[I];
-		if (Now - Old.Born > (Old.bQuest ? QuestToastLife : ToastLife))
+		if (Toasts[I].Life->Left(Now) <= 0.0)
 		{
-			ToastBox->RemoveSlot(Old.Widget.ToSharedRef());
+			ToastBox->RemoveSlot(Toasts[I].Widget.ToSharedRef());
 			Toasts.RemoveAt(I);
 		}
+	}
+	// the next waiting note, one at a time
+	if (Pending.Num() > 0 && Now - LastToastAt >= ToastGap)
+	{
+		LastToastAt = Now;
+		FToast Next = MoveTemp(Pending[0]);
+		Pending.RemoveAt(0);
+		ShowToast(Next);
+		Toasts.Add(MoveTemp(Next));
+		// too many up: a plain note goes first, a quest's news last
+		while (Toasts.Num() > MaxToasts)
+		{
+			int32 Drop = Toasts.IndexOfByPredicate([](const FToast& T) { return !IsQuestKind(T.Kind); });
+			Drop = Drop == INDEX_NONE ? 0 : Drop;
+			ToastBox->RemoveSlot(Toasts[Drop].Widget.ToSharedRef());
+			Toasts.RemoveAt(Drop);
+		}
+	}
+	if (HintLife.IsValid() && HintLife->Left(Now) <= 0.0)
+	{
+		HintLife.Reset();
+		HintBox->SetContent(SNullWidget::NullWidget);
 	}
 	if (Language != LyudText::Language())
 	{

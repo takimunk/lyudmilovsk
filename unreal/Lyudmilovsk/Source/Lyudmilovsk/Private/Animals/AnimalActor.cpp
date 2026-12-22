@@ -358,7 +358,7 @@ void AAnimalActor::FitAnimRate()
 	// scaled by the square of its radius to a person's, never above a person's, to keep the same distances.
 	const float K = FMath::Clamp(SK->GetBounds().SphereRadius * Size / 100.f, 0.1f, 1.f);
 	Rate->BaseVisibleDistanceFactorThesholds = { 0.05f * K * K, 0.022f * K * K };
-	Rate->MaxEvalRateForInterpolation = 4;
+	Rate->MaxEvalRateForInterpolation = LyudMotion::AnimInterpRate();
 }
 
 void AAnimalActor::SetFarTick(bool bFar)

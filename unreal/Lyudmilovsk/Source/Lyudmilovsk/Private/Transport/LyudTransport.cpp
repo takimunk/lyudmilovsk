@@ -14,6 +14,7 @@
 #include "Festival/LyudFestival.h"
 #include "Plants/GameCalendar.h"
 #include "Weather/LyudWeather.h"
+#include "World/LyudPrefetch.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/WidgetComponent.h"
@@ -687,7 +688,54 @@ bool ULyudTransportSubsystem::RiderPose(int32 Person, FVector& Location, float& 
 	if (Rd.State == LT::ERiderState::Waiting)
 	{
 		const LT::FLeg& G = Rd.Legs[Rd.LegI];
-		const FTransform T = Cableway->WaitSpot(G.From, G.Line, *R % 6);
+		// a spot of their own on the platform: the town's riders waiting there for this line take theirs in the order of their
+		// rider numbers, each its own spot of eight (the number's own if free, else the next free one). By the number mod 6
+		// alone two of them six numbers apart stood on one spot, one inside the other, for the whole wait. Only a collision
+		// moves anybody: the rest keep their own spot as others come and go. (The town's riders are a handful: no allocation.)
+		auto WaitsHereForLine = [this, &G](int32 RiderIndex)
+		{
+			if (!SimValid(Net->Riders, RiderIndex))
+			{
+				return false;
+			}
+			const LT::FRider& Other = Net->Riders[RiderIndex];
+			if (Other.State != LT::ERiderState::Waiting || !SimValid(Other.Legs, Other.LegI))
+			{
+				return false;
+			}
+			const LT::FLeg& OtherLeg = Other.Legs[Other.LegI];
+			return OtherLeg.From == G.From && OtherLeg.Line == G.Line;
+		};
+		uint32 SpotsTaken = 0;
+		int32 MySpot = *R % 8;
+		for (int32 After = -1;;)
+		{
+			int32 NextWaiter = MAX_int32;
+			for (const TPair<int32, int32>& Ride : PeopleRides)
+			{
+				if (Ride.Value > After && Ride.Value < NextWaiter && Ride.Value <= *R && WaitsHereForLine(Ride.Value))
+				{
+					NextWaiter = Ride.Value;
+				}
+			}
+			if (NextWaiter == MAX_int32)
+			{
+				break;
+			}
+			int32 Spot = NextWaiter % 8;
+			for (int32 Tries = 0; Tries < 8 && (SpotsTaken & (1u << Spot)); Tries++)
+			{
+				Spot = (Spot + 1) % 8;
+			}
+			SpotsTaken |= 1u << Spot;
+			if (NextWaiter == *R)
+			{
+				MySpot = Spot;
+				break;
+			}
+			After = NextWaiter;
+		}
+		const FTransform T = Cableway->WaitSpot(G.From, G.Line, MySpot);
 		Location = T.GetLocation();
 		Yaw = T.Rotator().Yaw;
 		bSeated = false;
@@ -901,6 +949,9 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 		Mood.bRain = WS.PrecipRate > 0.1f;
 	}
 	bKidAtGlass = false;
+	// a cabin coming within reach made all its riders' bodies in one frame (spawn, mesh, anim instance: a few ms each, up to
+	// eight aboard); one a frame now, the rest in the next frames, while the cabin is still ~90 m off
+	int32 NewRiderBodies = 0;
 	for (int32 C = 0; C < Cabins.Num() && C < SimNum(Net->Cabins); C++)
 	{
 		ALyudCabin* A = Cabins[C];
@@ -960,6 +1011,10 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				{
 					continue;       // no model to show them by: not tried again every frame
 				}
+				if (NewRiderBodies >= 1)
+				{
+					continue;       // made in a later frame
+				}
 				// their own face: the model the town shows them by, else their pool model
 				const FString Key = UTF8_TO_TCHAR(Life->Riders[Rider].Key.c_str());
 				const int32 Pid = People ? People->FindPerson(Key) : -1;
@@ -977,6 +1032,7 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				SP.ObjectFlags |= RF_Transient;
 				SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 				Body = GetWorld()->SpawnActor<ANpcBody>(T.GetLocation(), T.Rotator(), SP);
+				NewRiderBodies++;
 				if (Body && !Body->Setup(Model, FString()))
 				{
 					Body->Destroy();
@@ -991,14 +1047,12 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				Body->Tags.Add(TEXT("StationLife"));
 				// the book in the hands of those who read on the way (the Read clip held its two hands round nothing: only the
 				// town's life gives its bodies their book)
-				if (!bRiderBookLooked)
+				// (loaded in the background: the first rider's synchronous load of it stalled that frame; the riders made
+				// meanwhile go without it)
+				if (!bRiderBookLooked && ULyudPrefetch::Ready(this, TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book")))
 				{
 					bRiderBookLooked = true;
 					RiderBook = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"));
-					if (!RiderBook)
-					{
-						RiderBook = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-					}
 				}
 				Body->SetPoseProps(RiderBook, nullptr);
 				// seated in a cabin seen mostly from the ground below or the next pylon: posed every frame only within ~20 m
@@ -1783,7 +1837,8 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	}
 	// (only while the cable car's line, or none, is showing: another line up over it, a bench's, a ticket box's, the bike's
 	// own while it is led by the bars, has that press, or one E did that and opened the map or a cabin's door unseen)
-	const bool bE = PromptCooldown <= 0.f && ANpcTalkDirector::UsePressed(PC, true) && !UI->IsOpen() && UI->PromptAllows(this);
+	const bool bEAny = PromptCooldown <= 0.f && ANpcTalkDirector::UsePressed(PC, true) && !UI->IsOpen();
+	const bool bE = bEAny && UI->PromptAllows(this);
 	if (bE && DoorCabin >= 0)
 	{
 		LT::FCabin& C = Net->Cabins[DoorCabin];
@@ -1795,7 +1850,9 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 		}
 		PromptCooldown = 0.3f;
 	}
-	else if (bE && SeatedCabin >= 0)
+	// (up from the cabin's bench on E whatever line is up, as on the train: none offers E to a seated hero, but a bun or a
+	// cigarette taken out while he sits puts its own line over the seat's, and E then never got him up)
+	else if (bEAny && SeatedCabin >= 0)
 	{
 		StandUp();
 		PromptCooldown = 0.3f;

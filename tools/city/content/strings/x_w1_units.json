@@ -1047,7 +1047,7 @@
  },
  "quest.unit_regatta.title": {
   "ru": "Гонка до буя",
-  "en": "The Race to the Buoy",
+  "en": "The race to the buoy",
   "ja": "浮標までのレース"
  },
  "quest.unit_valve.ask_barista.obj": {
@@ -1518,7 +1518,7 @@
  "city.pu.pu_bakery_starter.prompt": {
   "ru": "E — подкормить закваску",
   "en": "E — feed the starter",
-  "ja": "E：パン種に餌をやる"
+  "ja": "E：パン種にえさをやる"
  },
  "city.pu.pu_bakery_starter.1": {
   "ru": "Горшок с закваской под полотенцем и бечёвкой. Пахнет хлебом, который ещё не стал хлебом. Подсыпаю ложку муки: пекарь кивает, будто я сдал экзамен.",
@@ -2558,7 +2558,7 @@
  "city.pu.pu_bakery_shifts.3": {
   "ru": "{time}. График закрыт: «Печь вымыта, закваска накормлена, свет оставить в окне». Подпись пекаря, как всегда, с завитушкой.",
   "en": "{time}. The schedule is closed: \"Oven cleaned, starter fed, leave the light in the window.\" The baker's signature, as always, has a flourish.",
-  "ja": "{time}。予定表は閉じられている。「窯は洗い、種には餌をやり、窓の灯りは残すこと」。パン職人の署名は、いつものように渦巻き付き。"
+  "ja": "{time}。予定表は閉じられている。「窯は洗い、種にはえさをやり、窓の灯りは残すこと」。パン職人の署名は、いつものように渦巻き付き。"
  },
  "city.pu.pu_bakery_shifts.4": {
   "ru": "{time}. В графике на завтра только одно слово, написанное крупно: «ЗАМЕС». Остальное пока пусто.",

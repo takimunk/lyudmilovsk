@@ -931,7 +931,8 @@ void AProceduralPlant::SyncFallenFruit(const FPlantSkeleton::FInstances& Out)
 		const FVector Scatter((PlantModel::Hash01(Seed, F.Id, 0, 31) - 0.5f) * 120.f, (PlantModel::Hash01(Seed, F.Id, 0, 32) - 0.5f) * 120.f, 0.f);
 		FHitResult Hit;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(FruitGround), false, this);
-		if (GetWorld()->LineTraceSingleByChannel(Hit, At + Scatter, At + Scatter - FVector(0, 0, 3000), ECC_Visibility, Q))
+		const bool bOnGround = GetWorld()->LineTraceSingleByChannel(Hit, At + Scatter, At + Scatter - FVector(0, 0, 3000), ECC_Visibility, Q);
+		if (bOnGround)
 		{
 			At = Hit.ImpactPoint + FVector(0, 0, S.FruitSize * 50.f);
 		}
@@ -942,6 +943,11 @@ void AProceduralPlant::SyncFallenFruit(const FPlantSkeleton::FInstances& Out)
 		Fruit->Tree = this;
 		Fruit->Key = Key;
 		Fruit->Init(FruitMesh, FruitMaterial, F.Hung.GetScale3D().X * 100.f, F.Data, N);
+		// laid on the ground the trace found: it has nowhere to fall, so no physics to run (one that found no ground drops)
+		if (bOnGround)
+		{
+			Fruit->Settle();
+		}
 		GroundFruit.Add(Key, Fruit);
 	}
 	// rotted (it sinks into the grass), or the calendar went back
@@ -1361,7 +1367,7 @@ void AProceduralPlant::OnInteract()
 		PickedFruit.Remove(Fruit->Key);
 		GroundFruit.Add(Fruit->Key, Fruit);
 		Fruit->Body->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-		Fruit->Body->SetSimulatePhysics(true);
+		// it lies as it lay (AFallenFruit::Settle): no physics woken for a fruit at rest
 	}
 }
 
@@ -1602,11 +1608,14 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 		// (only the hero picks: a bird the player has become gets no "pick up" line it cannot use)
 		// (nor with the hands on a bicycle's bars, a ladder's rungs or in the water, nor while the hand is already taking
 		// something: OnInteract refuses there, so the line offered what E would not do)
-		const UHeroReachComponent* PickReach = UHeroReachComponent::GetForPlayer(this);
-		const AHeroCharacter* PickHero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
-		const bool bAimed = bAllowPick && !GetSpecies().FruitItem.IsNone() && PickReach && !PickReach->IsBusy()
+		// (the lookups only for a plant whose fruit can be picked, the UI's only when the line changes or is up: every
+		// tree with fruit on the ground ticks this)
+		const bool bFruitPickable = bAllowPick && !GetSpecies().FruitItem.IsNone();
+		const UHeroReachComponent* PickReach = bFruitPickable ? UHeroReachComponent::GetForPlayer(this) : nullptr;
+		const AHeroCharacter* PickHero = bFruitPickable ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)) : nullptr;
+		const bool bAimed = bFruitPickable && PickReach && !PickReach->IsBusy()
 			&& !(PickHero && PickHero->IsHandTaken()) && AimedFruit() != nullptr;
-		ULyudInventoryUI* PickUI = ULyudInventoryUI::Get(this);
+		ULyudInventoryUI* PickUI = bAimed || bPickPrompt ? ULyudInventoryUI::Get(this) : nullptr;
 		// put up when it first shows; again once the one slot came free after a door or a bench took it (the line was gone
 		// for good while E still picked); rewritten after a language switch only while it is still the plant's
 		const UObject* PickLineOwner = PickUI ? PickUI->GetPromptOwner() : nullptr;

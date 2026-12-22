@@ -291,8 +291,8 @@ What the game changes against the engine's levels (everything else is the engine
 - **Every key a level sets is set at all five levels** (here or in the engine's file). Scalability only sets the
   keys a level lists, so a key missing at one level keeps whatever the level before left there (Epic's shadows
   would stay on Low until a restart).
-- **The game's own knobs carry `ECVF_Scalability`** where Source defines them (all 32 `lyud.*` keys the levels set
-  do, 2026-12-05). The engine drops a scalability line
+- **The game's own knobs carry `ECVF_Scalability`** where Source defines them (all 36 `lyud.*` keys the levels set
+  do, 2026-12-22). The engine drops a scalability line
   for any variable without the flag (an ensure, and the value is ignored: `UE::ConfigUtilities::OnSetCVarFromIniEntry`);
   until 2026-11-07 eleven of the sixteen `lyud.*` knobs lacked it, so the birds, people, animals, forest floor, sea,
   sea life, clouds and plant-shaping lines did nothing.
@@ -325,6 +325,8 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | ViewDistance | `lyud.People.TownDrawDistance` | 60 | 85 | 110 | 110 | 110 |
 | ViewDistance | `lyud.Anim.RateScale` | 0.5 | 0.75 | 1 | 1 | 1 |
 | ViewDistance | `lyud.People.EyeDistance` | 12 | 20 | 0 | 0 | 0 |
+| ViewDistance | `lyud.Transport.RopeSwayM` | 300 | 400 | 900 | 900 | 900 |
+| ViewDistance | `lyud.Anim.InterpRate` | 3 | 4 | 4 | 4 | 4 |
 | Shadow | `r.ShadowQuality` | 3 | - | - | - | - |
 | Shadow | `r.Shadow.Virtual.MaxPhysicalPages` | 1024 | 1024 | - | - | - |
 | Shadow | `r.Shadow.Virtual.ResolutionLodBiasDirectional` | 1 | 0.5 | - | - | - |
@@ -353,6 +355,7 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | Effects | `lyud.Rain.RoofRefresh` | 0.25 | 0.5 | 1 | 1 | 1 |
 | Effects | `lyud.Winter.TraceMs` | 3 | 4 | 6 | 6 | 6 |
 | Effects | `lyud.Topi.Motes` | 0.5 | 0.75 | 1 | 1 | 1 |
+| Effects | `lyud.Winter.Flakes` | 0.5 | 0.75 | 1 | 1 | 1 |
 | PostProcess | `r.LightShaftQuality` | - | 1 | - | - | - |
 | Foliage | `lyud.GrassDensity` | 0.4 | 0.65 | 0.85 | 1 | 1 |
 | Foliage | `lyud.ForestFloor.Density` | 0.5 | 0.75 | 1 | 1 | 1 |

@@ -361,7 +361,9 @@ the cost of a step (~0.3 ms for ~930 people). `run.sh test` (the residents) runs
 `tools/peoplesim/run.sh week` (~2 min) first checks the generated data (`tools/peoplesim/check_town_data.py`: unique
 keys and ids, homes that exist and sleep their household, duties at places of the right kind with a staff slot for
 everybody on shift, a night of 7 to 10.5 hours that no duty cuts into, friends and counter sellers who exist, names and
-jobs in ru/en/ja in each one's script), then runs the town from the new game (Tuesday 20 October 16:00) to Monday 13:00
+jobs in ru/en/ja in each one's script; and `check_slot_spacing.py`: no two drawn slots of any places file nearer than a
+body, 0.45 m, nor an approach on another's seat; the generators keep their slots apart, and what is left by design is
+listed there with why), then runs the town from the new game (Tuesday 20 October 16:00) to Monday 13:00
 through what the game does to it (`tools/peoplesim/town_week.h`): a clock jump on Wednesday, Thursday a public holiday,
 a save loaded on Friday 12:30 (twice: the same town two hours on), a gathering on Saturday cleared early, saves loaded
 on Monday at 02:00 and 03:00, steps of a second and of four (a fast clock), over the night European clocks go back (the

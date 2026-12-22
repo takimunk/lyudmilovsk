@@ -182,8 +182,13 @@ else
     float up = smoothstep(0.35, 0.72, ng.z);
     // a warm roof, a dark sun-warmed rail or bench bares well before the ground (at ~40-60% of the melt, patchy);
     // divided by rest as the ground's factor is (S.x falls with it): the snow goes smoothly, never all at once
-    float outAt = 0.32 + 0.3 * w.Fbm(m, 4.0, 13u);
-    float level = S.x * 100.0 * saturate((rest - outAt) / (1.0 - outAt)) / rest;
+    // (before the spring's melt, Spring.x = 0, the factor is 1: the noise only for the melt)
+    float level = S.x * 100.0;
+    if (Sp.x > 0.0)
+    {
+        float outAt = 0.32 + 0.3 * w.Fbm(m, 4.0, 13u);
+        level = level * saturate((rest - outAt) / (1.0 - outAt)) / rest;
+    }
     float thr = 0.6 + 2.5 * w.Fbm(m, 0.9, 12u);
     cover = up * (1.0 - sheltered) * smoothstep(thr * 0.4, thr, level);
     n = normalize(lerp(ng, float3(0, 0, 1), 0.65));

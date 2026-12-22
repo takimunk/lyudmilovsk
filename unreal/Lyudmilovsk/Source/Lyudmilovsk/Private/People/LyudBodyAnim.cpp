@@ -270,6 +270,18 @@ static TAutoConsoleVariable<float> CVarEyeDistance(TEXT("lyud.People.EyeDistance
 	ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarLyudFidgets(TEXT("lyud.Anim.Fidgets"), 1,
 	TEXT("1: people idle with no manner fidget now and then (BodyGestures' EvalFidget, docs/town_manners.md); 0: never."));
+// people-1222: the body layers' fixes, as bits, so each can be told from the old way in one run (A/B); and the layers
+// themselves, as bits, to see a body with one of them off
+static TAutoConsoleVariable<int32> CVarLyudAnimFix(TEXT("lyud.Anim.Fix"), 0x1F,
+	TEXT("Bits (1-16 on by default; 0: as before people-1222): 1 knees bend forward under the foot IK, 2 only an over-the-shoulder ")
+	TEXT("look twists the back (20 deg on the feet), 4 gesture/fidget hands go round the shoulder and out of the torso at full ")
+	TEXT("weight, 8 hand goals and the elbow turn with the head and chest, 16 the neck's total turn within 75 deg, ")
+	TEXT("32 the palm's side by the hand, not the thumb's tip."));
+static TAutoConsoleVariable<int32> CVarLyudAnimLayers(TEXT("lyud.Anim.Layers"), 0xFF,
+	TEXT("Bits (A/B, all on by default): 1 foot IK, 2 desk hands, 4 breathing and lean, 8 the head's look, 16 the back's twist, ")
+	TEXT("32 gestures and fidgets."));
+int32 LyudAnimFixBits() { return CVarLyudAnimFix.GetValueOnAnyThread(); }
+static int32 LyudAnimLayerBits() { return CVarLyudAnimLayers.GetValueOnAnyThread(); }
 static TAutoConsoleVariable<int32> CVarEyesShut(TEXT("lyud.Face.Shut"), 0, TEXT("1: every face keeps its eyes shut (tests)."));
 
 const TArray<FName>& FaceCurveNames()
@@ -434,9 +446,9 @@ bool FLyudBodyAnimProxy::Evaluate(FPoseContext& Output)
 	}
 	Procedural(Output);
 	// a manner's gesture: the arms to where it wants the hands, the head and the back (BodyGestures.cpp)
-	if (Gesture.IsActive())
+	if ((LyudAnimLayerBits() & 32) && Gesture.IsActive())
 	{
-		LyudGesture::Apply(Output.Pose, Gesture, GestureBones);
+		LyudGesture::Apply(Output.Pose, Gesture, GestureBones, HeadYaw + ChestYaw, ChestYaw);
 	}
 	// on a bicycle: the hips on the saddle, the feet on the pedals, the hands on the bars (Bikes/LyudBikeRider)
 	if (Bike.IsActive())
@@ -483,7 +495,26 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 	};
 	// the feet first (they move the pelvis), then the upper body on top
 	const FCompactPoseBoneIndex Pelvis = Bone(BB_Pelvis);
-	if (FootIKAlpha > 0.01f && Pelvis.IsValid())
+	const int32 Layers = LyudAnimLayerBits();
+	const bool bKneeFix = (LyudAnimFixBits() & 1) != 0;
+	// the knee's way for the leg IK: the clip's own bend only when it is clearly forward; else eased onto the body's
+	// forward across the leg (the mesh faces +Y). The re-planted idles stand nearly straight, and a few mm of "bend",
+	// sideways or back, folded the knee that way when the hips came down to a lower foot (retarget_clips' KNEE_FWD)
+	auto KneeBend = [bKneeFix](const FVector& HipAt, const FVector& KneeAt, const FVector& AnkleAt)
+	{
+		const FVector Mid = (HipAt + AnkleAt) * 0.5f;
+		const FVector Own = KneeAt - Mid;
+		if (!bKneeFix)
+		{
+			return Own.SizeSquared() < 1.f ? FVector(0.f, 10.f, 0.f) : Own;
+		}
+		const FVector LegDir = (AnkleAt - HipAt).GetSafeNormal(UE_SMALL_NUMBER, -FVector::UpVector);
+		const FVector Fwd = (FVector::YAxisVector - LegDir * LegDir.Y).GetSafeNormal(UE_SMALL_NUMBER, FVector::YAxisVector);
+		const float Trust = FMath::Clamp(((float)Own.Size() - 1.f) / 2.f, 0.f, 1.f)
+			* FMath::SmoothStep(-0.2f, 0.4f, (float)FVector::DotProduct(Own.GetSafeNormal(), Fwd));
+		return FMath::Lerp(Fwd, Own.GetSafeNormal(UE_SMALL_NUMBER, Fwd), Trust);
+	};
+	if ((Layers & 1) && FootIKAlpha > 0.01f && Pelvis.IsValid())
 	{
 		FCompactPoseBoneIndex Leg[2][3];
 		bool bOk = true;
@@ -541,12 +572,7 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 				Knee[S].AddToTranslation(Move);
 				Ankle[S].AddToTranslation(Move);
 				// the knee bends the way it already bends
-				const FVector Mid = (Hip[S].GetLocation() + Ankle[S].GetLocation()) * 0.5f;
-				FVector Bend = Knee[S].GetLocation() - Mid;
-				if (Bend.SizeSquared() < 1.f)
-				{
-					Bend = FVector(0.f, 10.f, 0.f);
-				}
+				const FVector Bend = KneeBend(Hip[S].GetLocation(), Knee[S].GetLocation(), Ankle[S].GetLocation());
 				const FVector Pole = Knee[S].GetLocation() + Bend.GetSafeNormal() * 60.f;
 				const FQuat FootRot = Ankle[S].GetRotation();
 				AnimationCore::SolveTwoBoneIK(Hip[S], Knee[S], Ankle[S], Pole, Want[S], false, 1.0, 1.0);
@@ -579,12 +605,7 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 				FTransform Ankle = CS.GetComponentSpaceTransform(Leg[S][2]);
 				const FVector Want = Ankle.GetLocation() + FVector(0.f, 0.f, (FootOffset[S] * Plant[S] - Down) * FootIKAlpha);
 				// the knee bends the way it already bends
-				const FVector Mid = (Hip.GetLocation() + Ankle.GetLocation()) * 0.5f;
-				FVector Bend = Knee.GetLocation() - Mid;
-				if (Bend.SizeSquared() < 1.f)
-				{
-					Bend = FVector(0.f, 10.f, 0.f);
-				}
+				const FVector Bend = KneeBend(Hip.GetLocation(), Knee.GetLocation(), Ankle.GetLocation());
 				const FVector Pole = Knee.GetLocation() + Bend.GetSafeNormal() * 60.f;
 				const FQuat FootRot = Ankle.GetRotation();
 				AnimationCore::SolveTwoBoneIK(Hip, Knee, Ankle, Pole, Want, false, 1.0, 1.0);
@@ -608,7 +629,7 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 		// where the clip puts the hand, for the game side's desk traces (read after this evaluation)
 		ClipHand[S] = Arm[S][2].IsValid() ? CS.GetComponentSpaceTransform(Arm[S][2]).GetLocation() : FVector::ZeroVector;
 	}
-	if (HandIKAlpha > 0.01f)
+	if ((Layers & 2) && HandIKAlpha > 0.01f)
 	{
 		// a desk further than the clip's (its keyboard 47 cm ahead of the seat): the body leans in toward it instead of the
 		// arms reaching out straight; the head keeps most of its look at the screen
@@ -670,16 +691,17 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 		}
 	}
 	// breathing: the chest lifts and opens, the shoulders rise a little, the head keeps still
-	const float B = (Breath - 0.5f) * BreathDepth;
+	const float B = (Layers & 4) ? (Breath - 0.5f) * BreathDepth : 0.f;
+	const float Lean = (Layers & 4) ? 1.f : 0.f;
 	Turn(Bone(BB_Spine2), FVector::XAxisVector, -0.9f * B);
 	Turn(Bone(BB_Spine3), FVector::XAxisVector, -1.3f * B);
 	Turn(Bone(BB_ClavicleL), FVector::YAxisVector, -1.6f * B);
 	Turn(Bone(BB_ClavicleR), FVector::YAxisVector, 1.6f * B);
 	Turn(Bone(BB_Neck), FVector::XAxisVector, 1.6f * B);
 	// leaning with the motion: forward into a start or uphill, back when stopping, into a turn
-	Turn(Bone(BB_Spine1), FVector::XAxisVector, -LeanPitch * 0.6f);
-	Turn(Bone(BB_Spine1), FVector::YAxisVector, LeanRoll * 0.6f);
-	Turn(Bone(BB_Spine3), FVector::XAxisVector, -LeanPitch * 0.4f);
+	Turn(Bone(BB_Spine1), FVector::XAxisVector, -LeanPitch * 0.6f * Lean);
+	Turn(Bone(BB_Spine1), FVector::YAxisVector, LeanRoll * 0.6f * Lean);
+	Turn(Bone(BB_Spine3), FVector::XAxisVector, -LeanPitch * 0.4f * Lean);
 	// HeadYaw and ChestYaw are toward the character's left (+X); a turn about +Z by a positive angle takes +Y (the face)
 	// toward -X, the right (as the hero's look: "look-right is +Z yaw"), so both are turned by minus their angle. (It was
 	// plus: everybody looking at the player turned the head away from them, the eyes the other way.)
@@ -687,7 +709,7 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 	// (set safely: the spine, the clavicles, the arms and the neck are already in the cache here (ClipHand, the breathing),
 	// and a plain set left them where they were: the chest took only spine_03's 0.35 share, the neck, the head and the
 	// arms none, so the head and the eyes reached ~88 deg, not 125, and the nod's axis below was off by the twist)
-	if (FMath::Abs(ChestYaw) > 0.05f)
+	if ((Layers & 16) && FMath::Abs(ChestYaw) > 0.05f)
 	{
 		const TPair<int32, float> Twist[] = { TPair<int32, float>(BB_Spine1, 0.3f), TPair<int32, float>(BB_Spine2, 0.35f), TPair<int32, float>(BB_Spine3, 0.35f) };
 		for (const TPair<int32, float>& W : Twist)
@@ -703,11 +725,11 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 		}
 	}
 	// the head's turn toward what the person looks at, a third in the neck and the rest in the head
-	if (FMath::Abs(HeadYaw) + FMath::Abs(HeadPitch) > 0.05f)
+	if ((Layers & 8) && FMath::Abs(HeadYaw) + FMath::Abs(HeadPitch) > 0.05f)
 	{
 		// (the nod about the head's own sideways axis as turned so far, the back's twist and the neck's share: about the
 		// mesh's X it became a tilt toward the shoulder once the head faced far round)
-		float YawSoFar = ChestYaw;
+		float YawSoFar = (Layers & 16) ? ChestYaw : 0.f;
 		for (const TPair<int32, float>& N : { TPair<int32, float>(BB_Neck, 0.35f), TPair<int32, float>(BB_Head, 0.65f) })
 		{
 			const FCompactPoseBoneIndex I = Bone(N.Key);
@@ -937,6 +959,7 @@ void ULyudBodyAnimInstance::ResetForNewPerson()
 	GestureHeadVel[0] = GestureHeadVel[1] = GestureHeadVel[2] = 0.f;
 	Chest = ChestVel = 0.f;
 	Head = FVector2D::ZeroVector;
+	bWideAsked = false;
 	BikePose = FBikeRiderPose();       // a cook's pan grip, a rider's bars: the next person's hands are their own
 	// the last person's fidget gone, the next one timed afresh; the persona the next person's (SetFidgetPersona) or average
 	FidgetKind = 0;
@@ -1669,7 +1692,8 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 	bool bTarget = false;
 	// a look somebody asked for (ANpcBody::LookAtPoint: a goodbye to a friend just passed, an answer to a wave, a talk)
 	// reaches round to 125 deg, over the shoulder, the back twisting; the camera taken by default only within 70
-	const bool bWide = bLookExplicit && bAttending && Clock < AttendUntil && BikePose.Weight <= 0.f;
+	const bool bWideFix = (LyudAnimFixBits() & 2) != 0;
+	const bool bWide = bLookExplicit && bAttending && Clock < AttendUntil && BikePose.Weight <= 0.f && (bWideAsked || !bWideFix);
 	if (bCandidate && !bEyesShut)
 	{
 		const FVector D = C.InverseTransformVectorNoScale(Candidate - HeadAt);
@@ -1708,7 +1732,9 @@ void ULyudBodyAnimInstance::UpdateLook(USkeletalMeshComponent* Mesh, float Dt)
 	// a wide look past 50 deg off: the back takes a share, up to 45 deg; the head as ever, but past what it and the eyes
 	// (35 + 28) reach, round with the rest, up to 60: 125 deg = 45 + 52 + 28
 	const float Far = FMath::Abs(Want.X) - 50.f;
-	const float ChestWant = bTarget && bWide && Far > 0.f ? FMath::Sign(Want.X) * FMath::Min(Far * 0.7f, 45.f) : 0.f;
+	// (on the feet the back turns 20 at most: past that the shoulders faced away from the hips over still legs)
+	const float ChestMax = bWideFix && bOnFeet ? 20.f : 45.f;
+	const float ChestWant = bTarget && bWide && Far > 0.f ? FMath::Sign(Want.X) * FMath::Min(Far * 0.7f, ChestMax) : 0.f;
 	if (LyudMotion::Smooth())
 	{
 		Chest = LyudMotion::Damp(Chest, ChestWant, ChestVel, 0.35f, Dt);
