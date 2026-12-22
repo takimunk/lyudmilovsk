@@ -186,10 +186,10 @@ private:
 		// the journal first: what was caught where, the records, how they bite today
 		List->AddSlot().AutoHeight().Padding(0, 0, 8, 8)
 		[
-			SNew(SButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder")).ContentPadding(FMargin(6.f, 3.f))
+			SNew(SButton).ButtonStyle(&LyudUI::FlatButton()).ContentPadding(FMargin(6.f, 3.f))
 			.OnClicked_Lambda([this]() { Select(-1); return FReply::Handled(); })
 			[
-				SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+				SNew(SBorder).BorderImage(LyudUI::RoundBrush())
 				.BorderBackgroundColor(Selected < 0 ? FLinearColor(0.2f, 0.3f, 0.5f, 0.14f) : FLinearColor::Transparent).Padding(FMargin(4.f, 6.f))
 				[
 					SNew(STextBlock).Font(LyudUI::Font(18, Selected < 0 ? "Bold" : "Italic")).ColorAndOpacity(BookPencil)
@@ -204,10 +204,10 @@ private:
 			const bool bSel = C == Selected;
 			List->AddSlot().AutoHeight().Padding(0, 0, 8, 3)
 			[
-				SNew(SButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder")).ContentPadding(FMargin(6.f, 3.f))
+				SNew(SButton).ButtonStyle(&LyudUI::FlatButton()).ContentPadding(FMargin(6.f, 3.f))
 				.OnClicked_Lambda([this, C]() { Select(C); return FReply::Handled(); })
 				[
-					SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+					SNew(SBorder).BorderImage(LyudUI::RoundBrush())
 					.BorderBackgroundColor(bSel ? FLinearColor(0.2f, 0.3f, 0.5f, 0.14f) : FLinearColor::Transparent).Padding(FMargin(4.f, 2.f))
 					[
 						SNew(SHorizontalBox)
@@ -221,8 +221,9 @@ private:
 						]
 						+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 						[
+							// a long name ("Three-spined stickleback") goes on to a second line
 							SNew(STextBlock).Font(LyudUI::Font(17, bSel ? "Bold" : "Regular")).ColorAndOpacity(R ? BookInk : BookInkFaint)
-							.Text(ULyudInventory::ItemName(Item))
+							.AutoWrapText(true).Text(ULyudInventory::ItemName(Item))
 						]
 						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 						[

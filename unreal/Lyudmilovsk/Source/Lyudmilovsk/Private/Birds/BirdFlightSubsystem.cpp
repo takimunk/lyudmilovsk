@@ -29,6 +29,7 @@
 #include "Sea/LyudSea.h"
 #include "Sound/SoundBase.h"
 #include "UI/LyudGameScreen.h"
+#include "UI/LyudUIStyle.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -1139,9 +1140,11 @@ void UBirdFlightSubsystem::SetHeroHint(const FText& Text)
 	{
 		HeroHint = SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0.f, 0.f, 0.f, 170.f)).Visibility(EVisibility::HitTestInvisible)
 		[
-			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.5f)).Padding(FMargin(18.f, 8.f))
+			// the HUD's plate and type, like every other hint line
+			SNew(SBorder).BorderImage(LyudUI::HudBrush()).Padding(FMargin(18.f, 8.f))
 			[
-				SAssignNew(HeroHintText, STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 20)).ColorAndOpacity(FLinearColor(1.f, 0.92f, 0.75f))
+				SAssignNew(HeroHintText, STextBlock).Font(LyudUI::Font(20)).ColorAndOpacity(LyudUI::Bright)
+				.ShadowOffset(FVector2D(1.f, 1.f)).ShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.6f))
 			]
 		];
 		GEngine->GameViewport->AddViewportWidgetContent(HeroHint.ToSharedRef(), 45);
