@@ -125,6 +125,9 @@ namespace LyudCityThingsImpl
 	constexpr float LiftFadeIn = 0.5f;
 	constexpr double LiftHold = 0.35;
 	constexpr double LiftSeconds = 20.0;
+	/** A table-tennis rally: the bat's stroke at a hit (s) and how far it pushes forward (cm). */
+	constexpr float BatStroke = 0.3f;
+	constexpr float BatPush = 16.f;
 
 	FString Str(const std::string& S)
 	{
@@ -1350,13 +1353,14 @@ void ULyudCityThings::TouchThing(int32 Thing)
 	{
 		TouchCurl = 0.12f;
 	}
-	else if (What == "window" || What == "vent" || What == "balcony_door" || What == "tap" || What == "kettle")
+	else if (What == "window" || What == "vent" || What == "balcony_door" || What == "tap" || What == "kettle" || What == "bicycle"
+		|| What == "watering")
 	{
-		TouchCurl = 0.62f;
+		TouchCurl = 0.62f;     // (a bicycle's grip, a watering can's handle)
 	}
-	else if (What == "photo" || What == "note")
+	else if (What == "photo" || What == "note" || What == "aquarium")
 	{
-		TouchCurl = 0.7f;
+		TouchCurl = 0.7f;      // (a pinch of the fish food)
 	}
 	// a thing with a moving part is taken by its handle (the wardrobe's leaf, the sash's lever, the drawer's pull), not its
 	// middle; the act's own point otherwise
@@ -2879,6 +2883,9 @@ void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 
 			GameRematch = (int32)(Playing->Seed % 3) + 1;
 		}
 	}
+	// a table-tennis rally: the right hand takes a bat's grip (kept by TickGame, let go by EndGame)
+	bGameBat = D->Type == LyudCity::EGameType::Rally && Model->Things[(size_t)Thing].Prop("what") == "table_tennis";
+	GameStroke = 0.f;
 	const FText Title = LyudText::Get(LyudCityThingsImpl::Str(D->Title));
 	GameOpponent = R ? LyudText::Get(LyudCityThingsImpl::Str(R->Name)) : FText::GetEmpty();
 	GameTitle = R ? LyudText::Get(TEXT("city.game.title_vs"), { FStringFormatArg(Title.ToString()), FStringFormatArg(GameOpponent.ToString()) }) : Title;
@@ -3005,6 +3012,10 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 		{
 			Sound->PlayEffect(LyudCityThingsImpl::Name(Pool), ThingLocation(G.Thing));
 		}
+		if (bGameBat && (G.Beat == LyudCity::EGameBeat::Hit || G.Beat == LyudCity::EGameBeat::Bull))
+		{
+			GameStroke = LyudCityThingsImpl::BatStroke;     // the bat goes forward to meet the ball
+		}
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: game beat %s %d:%d round %d"), UTF8_TO_TCHAR(LyudCity::GameBeatName(G.Beat)), G.Score, G.OppScore, G.Round);
 		// two turns of a duel lost in a row: stuck, so the cycle of the moves is spelt out from now on
 		if (D->Type == LyudCity::EGameType::Duel)
@@ -3017,6 +3028,7 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 	const bool bTellNow = D->Type == LyudCity::EGameType::Duel && !G.bOver && G.Clock >= G.Wait;
 	const bool bTellTurned = bTellNow != bGameTellUp;
 	bGameTellUp = bTellNow;
+	HoldGameBat(Hero, DeltaTime);
 	// the language switched mid-game: the keys and the texts again in the new words (no beat, so no sound)
 	const bool bRelang = LyudText::Language() != GameLang;
 	if (bRelang)
@@ -3044,6 +3056,32 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 	{
 		FinishGame();
 	}
+}
+
+void ULyudCityThings::HoldGameBat(AHeroCharacter* Hero, float DeltaTime)
+{
+	UHeroReachComponent* Reach = bGameBat && Hero && !Hero->IsHandTaken() ? UHeroReachComponent::Get(Hero) : nullptr;
+	if (!Reach)
+	{
+		return;
+	}
+	// a shake-hands grip held low before him, the bat's face toward the table; a hit pushes it forward and up and back
+	// (0 -> 1 -> 0 over the stroke). The pose and its handle are made once; only the place changes (nothing allocated).
+	GameStroke = FMath::Max(0.f, GameStroke - DeltaTime);
+	const float Swing = FMath::Sin(PI * GameStroke / LyudCityThingsImpl::BatStroke);
+	if (GameBatPose.Shape.IsEmpty())
+	{
+		GameBatPose.FingerDir = FVector(0.45f, 0.f, -0.89f);
+		GameBatPose.PalmNormal = FVector(0.f, -1.f, 0.f);
+		GameBatPose.Curl = 0.72f;
+		GameBatPose.OuterCurl = 0.85f;
+		GameBatPose.PitchFollow = 0.3f;
+		GameBatPose.BlendTime = 0.25f;
+		// the handle in the fist (palm frame: X the fingers, Z out of the palm, Y along the grip)
+		GameBatPose.Shape.AddCapsule(FVector(0.f, 0.f, 1.6f), FVector(0.f, 1.f, 0.f), 5.f, 1.3f);
+	}
+	GameBatPose.Pos = FVector(44.f + LyudCityThingsImpl::BatPush * Swing, 20.f - 6.f * Swing, -40.f + 6.f * Swing);
+	Reach->SetOverrideHold(GameBatPose, this, EHeroHoldPriority::Grip);
 }
 
 void ULyudCityThings::UpdateGamePanel(bool bTexts)
@@ -3305,6 +3343,15 @@ void ULyudCityThings::EndGame(bool bFinished)
 	if (GamePanel.IsValid())
 	{
 		GamePanel->SetVisibility(EVisibility::Collapsed);
+	}
+	if (bGameBat)
+	{
+		bGameBat = false;
+		GameStroke = 0.f;
+		if (UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(this))
+		{
+			Reach->ClearOverrideHold(this);
+		}
 	}
 	GameBeatShown = -1;
 	GamePaid = 0;

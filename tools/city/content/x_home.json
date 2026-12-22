@@ -1,5 +1,5 @@
 {
- "_doc": "The hero's own room behind the club's hall (docs/hero_room.md, plot P-HOME of tools/city/extra_places.json, building hero_room). The bed sleeps until an hour he chooses; the places for his own things, the flower pot and the switch open ULyudHeroRoom's choosers (\"open\": \"home\"); Maru's basket and the map of the coast say a line.",
+ "_doc": "The hero's own room behind the club's hall (docs/hero_room.md, plot P-HOME of tools/city/extra_places.json, building hero_room). The bed sleeps until an hour he chooses; the places for his own things, the flower pot and the switch open ULyudHeroRoom's choosers (\"open\": \"home\"); Maru's basket and the map of the coast say a line. Round 9: the green desk lamp's switch (its own lamp, saved), his books on the upper shelf (\"open\": \"books_home\": the books he has on loan), the ship's bell (rung: the watch by the hour), his guitar (\"open\": \"guitar\").",
  "acts": {
   "myroom_sleep": {
    "like": "sleep_night",
@@ -97,6 +97,14 @@
       6,
       21
      ]
+    },
+    {
+     "k": "city.myroom.basket.bell.1",
+     "did": "myroom_bell",
+     "h": [
+      21,
+      6
+     ]
     }
    ]
   },
@@ -122,6 +130,87 @@
      ]
     }
    ]
+  },
+  "myroom_desk_lamp": {
+   "prompt": "city.myroom.desk.prompt",
+   "open": "home",
+   "any_hour": true
+  },
+  "myroom_books": {
+   "prompt": "city.myroom.books.prompt",
+   "open": "books_home",
+   "sound": "page_turn",
+   "any_hour": true
+  },
+  "myroom_bell": {
+   "prompt": "city.myroom.bell.prompt",
+   "minutes": 0,
+   "sound": "ship_bell",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.myroom.bell.first",
+     "once": true
+    },
+    {
+     "k": "city.myroom.bell.w0",
+     "h": [
+      0,
+      4
+     ]
+    },
+    {
+     "k": "city.myroom.bell.w4",
+     "h": [
+      4,
+      8
+     ]
+    },
+    {
+     "k": "city.myroom.bell.w8",
+     "h": [
+      8,
+      12
+     ]
+    },
+    {
+     "k": "city.myroom.bell.w12",
+     "h": [
+      12,
+      16
+     ]
+    },
+    {
+     "k": "city.myroom.bell.w16",
+     "h": [
+      16,
+      20
+     ]
+    },
+    {
+     "k": "city.myroom.bell.w20",
+     "h": [
+      20,
+      0
+     ]
+    },
+    {
+     "k": "city.myroom.bell.newyear",
+     "date": [
+      "12-31",
+      "01-01"
+     ],
+     "h": [
+      23,
+      1
+     ]
+    }
+   ]
+  },
+  "myroom_guitar": {
+   "prompt": "city.myroom.guitar.prompt",
+   "open": "guitar",
+   "any_hour": true
   }
  },
  "rules": {
@@ -151,6 +240,18 @@
   },
   "hero_room/coast_map": {
    "act": "myroom_map"
+  },
+  "hero_room/desk_lamp": {
+   "act": "myroom_desk_lamp"
+  },
+  "hero_room/home_books": {
+   "act": "myroom_books"
+  },
+  "hero_room/ship_bell": {
+   "act": "myroom_bell"
+  },
+  "hero_room/guitar": {
+   "act": "myroom_guitar"
   }
  }
 }

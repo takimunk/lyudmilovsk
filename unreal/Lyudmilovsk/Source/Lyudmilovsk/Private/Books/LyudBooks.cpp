@@ -516,6 +516,20 @@ void ULyudBookScreen::Initialize(FSubsystemCollectionBase& Collection)
 			{
 				Self->OpenCatalog(true);
 			}
+			else if (Self.IsValid() && Screen == TEXT("books_home"))
+			{
+				// the shelf of his room (docs/hero_room.md): the books he has on loan (one opens at its bookmark, several
+				// show his list); none: a word that the library lends them
+				const ULyudBooks* Lent = ULyudBooks::Get(Self.Get());
+				if (Lent && Lent->Borrowed().Num() > 0)
+				{
+					Self->OpenReader(FString());
+				}
+				else if (ULyudGameScreen* Toaster = ULyudGameScreen::Get(Self.Get()))
+				{
+					Toaster->Toast(LyudText::Get(TEXT("city.myroom.books.none")));
+				}
+			}
 		});
 	}
 }

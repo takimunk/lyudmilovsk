@@ -414,5 +414,95 @@
   "ru": "Растение: 8 дней без воды",
   "en": "The plant: 8 days without water",
   "ja": "植物：8日間水なし"
+ },
+ "city.myroom.desk.prompt": {
+  "ru": "E — настольная лампа",
+  "en": "E — the desk lamp",
+  "ja": "E：卓上ランプ"
+ },
+ "city.myroom.desk.on": {
+  "ru": "Зелёная лампа горит над столом",
+  "en": "The green lamp is on over the desk",
+  "ja": "机の上の緑のランプをつけた"
+ },
+ "city.myroom.desk.off": {
+  "ru": "Настольная лампа погашена",
+  "en": "The desk lamp is off",
+  "ja": "卓上ランプを消した"
+ },
+ "city.myroom.books.prompt": {
+  "ru": "E — мои книги",
+  "en": "E — my books",
+  "ja": "E：自分の本"
+ },
+ "city.myroom.books.none": {
+  "ru": "Провёл пальцем по корешкам: всё читано-перечитано. Новое можно взять в библиотеке, там дают до пяти книг.",
+  "en": "I ran a finger along the spines: all of them read and read again. Something new can be borrowed at the library: they lend up to five books.",
+  "ja": "背表紙を指でなぞった。どれも何度も読んだ本だ。新しいのは図書館で借りられる。五冊まで貸してくれる。"
+ },
+ "city.myroom.bell.prompt": {
+  "ru": "E — ударить в рынду",
+  "en": "E — ring the ship's bell",
+  "ja": "E：号鐘を鳴らす"
+ },
+ "city.myroom.bell.first": {
+  "ru": "Снял колокол с полки и покачал в руке: латунь холодная, язык на плетёном шнурке. Ударил разок, и звон пошёл по всей комнате.",
+  "en": "I took the bell off the shelf and weighed it in my hand: cold brass, the clapper on a plaited cord. I struck it once, and the ring went round the whole room.",
+  "ja": "棚から鐘を下ろして手のひらで重さを確かめた。冷たい真鍮、舌は編んだ紐に下がっている。一度鳴らすと、音が部屋じゅうに広がった。"
+ },
+ "city.myroom.bell.w0": {
+  "ru": "Отбил склянки тихо, придерживая язык: {time}, собачья вахта. За стеной в зале никто не проснулся.",
+  "en": "I struck the bells softly, holding the clapper: {time}, the middle watch. Nobody behind the wall in the hall woke up.",
+  "ja": "舌を押さえて静かに時鐘を打った。{time}、夜半の当直だ。壁の向こうのホールでは誰も起きなかった。"
+ },
+ "city.myroom.bell.w4": {
+  "ru": "Отбил склянки: {time}, утренняя вахта. В такую рань звон кажется громче, чем он есть.",
+  "en": "I struck the bells: {time}, the morning watch. This early the ring sounds louder than it is.",
+  "ja": "時鐘を打った。{time}、朝の当直。こんなに早いと、音は実際より大きく聞こえる。"
+ },
+ "city.myroom.bell.w8": {
+  "ru": "Отбил склянки: {time}, дневная вахта. Подержал колокол, пока не стих: он звенит дольше, чем думаешь.",
+  "en": "I struck the bells: {time}, the forenoon watch. I held the bell until it went quiet: it rings longer than you would think.",
+  "ja": "時鐘を打った。{time}、午前の当直。鳴りやむまで鐘を持っていた。思ったより長く響く。"
+ },
+ "city.myroom.bell.w12": {
+  "ru": "Отбил склянки: {time}, послеобеденная вахта. Звон ушёл в дверной проём, в зале кто-то оглянулся.",
+  "en": "I struck the bells: {time}, the afternoon watch. The ring went out through the doorway, and someone in the hall looked round.",
+  "ja": "時鐘を打った。{time}、午後の当直。音が戸口から出ていき、ホールで誰かが振り向いた。"
+ },
+ "city.myroom.bell.w16": {
+  "ru": "Отбил склянки: {time}, вечерняя вахта. Звон смешался с музыкой из зала и пропал в ней.",
+  "en": "I struck the bells: {time}, the evening watch. The ring mixed with the music from the hall and was lost in it.",
+  "ja": "時鐘を打った。{time}、夕方の当直。音はホールの音楽に混ざって消えた。"
+ },
+ "city.myroom.bell.w20": {
+  "ru": "Отбил склянки: {time}, первая ночная вахта. Отпустил язык, и колокол ещё долго гудел в ладони.",
+  "en": "I struck the bells: {time}, the first watch. I let the clapper go, and the bell hummed in my palm for a long while.",
+  "ja": "時鐘を打った。{time}、宵の当直。舌を放すと、鐘はしばらく手のひらで唸っていた。"
+ },
+ "city.myroom.bell.newyear": {
+  "ru": "В новогоднюю ночь отбил шестнадцать склянок, как на флоте: восемь старому году, восемь новому. Из зала крикнули «ура».",
+  "en": "On New Year's night I struck sixteen bells, as they do in the navy: eight for the old year, eight for the new. Someone in the hall shouted hurrah.",
+  "ja": "大晦日の夜、海軍のように十六点鐘を打った。古い年に八つ、新しい年に八つ。ホールから誰かが万歳と叫んだ。"
+ },
+ "city.myroom.basket.bell.1": {
+  "ru": "Мару подняла голову и посмотрела на полку с колоколом: запомнила, что он звенит. Ночью звонить не стал.",
+  "en": "Maru lifted her head and looked at the shelf with the bell: she remembers that it rings. I didn't ring it at night.",
+  "ja": "マルは頭を上げて鐘のある棚を見た。あれが鳴ることを覚えている。夜は鳴らさなかった。"
+ },
+ "city.myroom.guitar.prompt": {
+  "ru": "E — взять гитару",
+  "en": "E — take up the guitar",
+  "ja": "E：ギターを手に取る"
+ },
+ "city.myroom.guitar.none": {
+  "ru": "Взял гитару из угла: две струны из шести, колки не держат. Поставил обратно. Хорошую гитару продают в «Волне», в магазине пластинок.",
+  "en": "I took the guitar out of the corner: two strings out of six, and the pegs won't hold. I put it back. A good guitar is sold at Volna Records.",
+  "ja": "隅からギターを取った。弦は六本中二本、糸巻きも緩い。元に戻した。いいギターはレコード店「ヴォルナ」で売っている。"
+ },
+ "city.myroom.guitar.hands": {
+  "ru": "Руки заняты: гитару так не возьмёшь.",
+  "en": "My hands are full: I can't take up the guitar like this.",
+  "ja": "手がふさがっている。これではギターを持てない。"
  }
 }

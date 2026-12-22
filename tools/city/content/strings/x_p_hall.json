@@ -1583,5 +1583,55 @@
   "ru": "Корешок «Хор» повис на гвозде, красный, чуть мятый. Эхо в зале подхватило последнюю ноту и вернуло её мне, чуть ниже. Значит, договорились.",
   "en": "The \"Choir\" stub hangs on its nail, red and a little crumpled. The echo in the hall caught my last note and gave it back to me, a little lower. So we have an understanding.",
   "ja": "「合唱」の半券が釘に掛かった。赤くて、少ししわがある。ホールのエコーは最後の音を拾い、少し低くして返してくれた。つまり、話はついたということだ。"
+ },
+ "city.xh.bills.prompt": {
+  "ru": "E — посмотреть афиши на тумбе",
+  "en": "E — look at the bills on the column",
+  "ja": "E：広告塔のポスターを見る"
+ },
+ "city.xh.bills.first": {
+  "ru": "Обошёл тумбу кругом. Афиши наклеены внахлёст, края отстают; под верхней видна прошлогодняя, а под ней ещё одна, совсем жёлтая.",
+  "en": "I walked round the column. The bills are pasted over each other, their edges lifting; under the top one last year's shows, and under that another, gone quite yellow.",
+  "ja": "広告塔のまわりを一周した。ポスターは重ね貼りで、端がめくれている。一番上の下に去年のが見え、その下にもう一枚、すっかり黄ばんだのがある。"
+ },
+ "city.xh.bills.1": {
+  "ru": "Свежая афиша: «Рассвет» привозит в «Своды» фильм на один вечер. Клей ещё не высох, я отдёрнул палец.",
+  "en": "A fresh bill: the Rassvet club is bringing a film to the Vaults for one evening. The paste was still wet; I pulled my finger back.",
+  "ja": "新しいポスター。「ラスヴェート」が一晩だけ「ヴォールト」で映画を上映する。糊がまだ乾いていなくて、指を引っ込めた。"
+ },
+ "city.xh.bills.2": {
+  "ru": "Афиша лекции о птицах залива: нарисована чайка с очень строгим взглядом. Внизу приписка: «Бинокли не приносить, всё покажем».",
+  "en": "A bill for a lecture on the birds of the bay: a gull is drawn on it, with a very stern look. A note at the bottom: \"Leave your binoculars at home, we will show you everything.\"",
+  "ja": "湾の鳥についての講演のポスター。とても厳しい目つきのカモメが描いてある。下に書き添えてある。「双眼鏡は不要、全部お見せします」。"
+ },
+ "city.xh.bills.3": {
+  "ru": "Старая киноафиша, выгоревшая до голубого. Название уже не прочесть, зато видно, что герой в шляпе и что всё кончится хорошо.",
+  "en": "An old film poster, faded to blue. The title can no longer be read, but you can see the hero wears a hat and that it will all end well.",
+  "ja": "青く色あせた古い映画のポスター。題名はもう読めないが、主人公が帽子をかぶっていて、すべてうまく終わることはわかる。"
+ },
+ "city.xh.bills.4": {
+  "ru": "Угол афиши кто-то заклеил листком: «Хор «Прибой» ищет басы. Спросить руководителя после репетиции в четверг». Басов, видимо, всё нет.",
+  "en": "Someone has pasted a slip over a corner of a bill: \"The Surf choir is looking for basses. Ask the choir leader after Thursday's rehearsal.\" Still no basses, it seems.",
+  "ja": "誰かがポスターの角に紙を貼っていた。「合唱団『寄せ波』バス募集。木曜の練習のあとで指揮者まで」。バスはまだ見つからないらしい。"
+ },
+ "city.xh.bills.dance": {
+  "ru": "Поверх всего наклеена узкая полоска: «Сегодня танцы!». Её клеят по пятницам и субботам, а в воскресенье смотритель аккуратно снимает.",
+  "en": "A narrow strip is pasted over everything: \"Dancing tonight!\" They put it up on Fridays and Saturdays, and on Sunday the caretaker takes it down carefully.",
+  "ja": "いちばん上に細い紙が貼ってある。「今夜ダンス！」金曜と土曜に貼られ、日曜に管理人がていねいにはがす。"
+ },
+ "city.xh.bills.premiere": {
+  "ru": "На афише премьеры «Время, вперёд!» кто-то карандашом вписал фамилии актёров. Я был на премьере и узнал почти всех.",
+  "en": "On the bill for the premiere of Time, Forward! someone has pencilled in the actors' names. I was at the premiere and knew nearly all of them.",
+  "ja": "『時よ、進め』初演のポスターに、誰かが鉛筆で役者の名前を書き込んでいた。僕は初演を見ていて、ほとんど全員がわかった。"
+ },
+ "city.xh.bills.rain": {
+  "ru": "С улицы зашли переждать дождь и стоят у тумбы, читают афиши по второму кругу. Я прочитал вместе с ними.",
+  "en": "People who came in out of the rain stand at the column reading the bills a second time round. I read them along with them.",
+  "ja": "雨宿りに入ってきた人たちが広告塔の前で、ポスターを二周目に読んでいる。僕も一緒に読んだ。"
+ },
+ "city.xh.bills.fest": {
+  "ru": "К празднику на тумбу наклеили бумажные флажки, а на верхушку кто-то надел бумажную корону.",
+  "en": "For the holiday they pasted paper flags on the column, and someone put a paper crown on its top.",
+  "ja": "祝日に合わせて広告塔に紙の小旗が貼られ、てっぺんには誰かが紙の王冠をかぶせていた。"
  }
 }

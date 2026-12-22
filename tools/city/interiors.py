@@ -107,6 +107,9 @@ OPEN_SCREENS = ("books", "piano", "photo_lab", "photo_darkroom", "photo_contest"
 QUEST_EVENTS += ("beach",)
 # the kitchen (ULyudKitchen, docs/kitchen.md): a hot plate opens its recipes; its quest event: cook dish | ukha | fried_potatoes | fried_fish | salad | jam
 OPEN_SCREENS += ("cook",)
+# the hero's room (docs/hero_room.md): his guitar in the corner (ULyudInstruments) and his books on the shelf (ULyudBookScreen: the
+# books he has on loan, or a word that there are none)
+OPEN_SCREENS += ("guitar", "books_home")
 QUEST_EVENTS += ("cook",)
 # a stamp of a collection given (ULyudCityThings::GiveStamp tells the quests stamp <set/piece>; docs/promenade.md: the band's whole
 # programme, the lighthouse coming on)

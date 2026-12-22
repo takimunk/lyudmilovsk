@@ -1233,6 +1233,23 @@ void ULyudInstruments::OnCityOpen(FName InScreen, int32)
 	{
 		Open(false);
 	}
+	else if (InScreen == TEXT("guitar"))
+	{
+		// his guitar in the corner of his room (docs/hero_room.md): played when he has one of his own; else the old one
+		// there, two strings out of six, says where a good one is sold; with his hands full, that he must free them
+		const ULyudInventory* Inv = ULyudInventory::Get(this);
+		const AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+		const bool bHas = Inv && Inv->Count(GuitarItem) > 0;
+		const bool bHandsFull = bHas && Hero && Hero->IsHandTaken();
+		if (bHas && !bHandsFull)
+		{
+			Open(true);
+		}
+		else if (ULyudGameScreen* Toaster = ULyudGameScreen::Get(this))
+		{
+			Toaster->Toast(LyudText::Get(bHandsFull ? TEXT("city.myroom.guitar.hands") : TEXT("city.myroom.guitar.none")));
+		}
+	}
 }
 
 bool ULyudInstruments::OnCityAct(const FCityActInfo& Info, FText& Line)

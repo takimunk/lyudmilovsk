@@ -1148,6 +1148,8 @@ def _leap(B):
     kit.rug(B, -13.3, 7.35, w=1.9, d=2.9, yaw=90.0, name="rug_4")
     kit.rug(B, -14.45, 15.35, w=2.1, name="rug_round_1", round=True)
     ck.poster_column(B, *_COLUMN, cells=("cinema_0", "cinema_2", "cinema_4", "poster_birds_1"))
+    # round 9: its bills are read (x_p_hall.json hall_bills: a new one pasted up every day), on the face toward the foyer
+    B.thing("bills_column", "board", (_COLUMN[0], _COLUMN[1] - 0.46, 1.55), 0.0, topic="bills")
     # ---------------------------------------------------------------- dance room: the bar as a warm island
     ck.wainscot(d, (C["cr"], 6.4), (C["cr"], 9.95), 0.0, h=2.3, pitch=0.6, **oak)
     ck.plank_floor(d, (C["cl"] + 0.3, C["cr"] - 0.3, C["ym"] + 0.55, 10.95), 0.003, w=0.16, seed=5)

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "LyudSave.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "HeroReachComponent.h"
 #include "Templates/PimplPtr.h"
 #include "Tickable.h"
 #include "World/LyudFrontEnd.h"
@@ -492,6 +493,7 @@ private:
 	// --- mini-games
 	void BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 GameAct = -1);
 	void TickGame(AHeroCharacter* Hero, APlayerController* PC, bool bTalk, float DeltaTime);
+	void HoldGameBat(AHeroCharacter* Hero, float DeltaTime);
 	/** The panel's texts (only when a beat, a round or the score changed) and its bar (every frame). */
 	void UpdateGamePanel(bool bTexts);
 	/** The game is over: the result page, the stamp, the prize, the minutes. */
@@ -724,6 +726,11 @@ private:
 	int32 GameRematch = 0;
 	FText GameTitle;
 	FText GameOpponent;
+	/** A table-tennis rally: the right hand keeps a bat's grip (the override hold, ours, set every tick of the game, let go in
+	 *  EndGame); the stroke of the last hit has this long left (s); the pose, made once. */
+	bool bGameBat = false;
+	float GameStroke = 0.f;
+	FHeroHoldPose GameBatPose;
 	/** The procedure being played (Def < 0: none; made once), its panel (made once, collapsed between scenes), where the hero
 	 *  stood, whether he sat or lay for it, the frame it began, the beat the panel shows, a cut's dark is down; and for the act's
 	 *  run after it: the flag Run reads (no procedure asked again, no talk chooser), the result's words on top of the act's line,
