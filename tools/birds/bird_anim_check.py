@@ -14,6 +14,8 @@
     headhold  head-bobbing walkers: how far the head moves in the world during its hold (cm)
     join      ends that must meet: Takeoff starts at Idle 0 and ends at Flap 0, Land starts at Glide 0 and ends at Idle 0
     inside    wing and tail feather vertices inside the body skin (count, deepest mm) at a few frames of each clip
+    headin    Sleep / Preen / Idle: head, bill and eye vertices inside the trunk's skin (the head turned back into the
+              shoulder), beyond Idle frame 0
 --anim-sheet renders <out>/sheets/<Id>_clips_side.png and _front.png: rows = clips, columns = phases.
 --model-sheet renders <out>/sheets/<Id>_model.png: perched side, 3/4, front, back, open wings from above and below.
 """
@@ -183,10 +185,11 @@ def check(G, arm, ob, acts):
             res[f"pitch_{n}"] = tr
     res["strays"] = strays(G, arm, ob, acts)
     res["inside"] = inside(G, arm, ob, acts)
+    res["headin"] = headin(G, arm, ob, acts)
     path = os.path.join(G["OUTDIR"], f"{SPECIES}_anim.json")
     os.makedirs(G["OUTDIR"], exist_ok=True)
     json.dump(res, open(path, "w"), indent=1, default=float)
-    for k in ("seam", "pop", "feet", "join", "strays", "inside", "pitch_Takeoff", "pitch_Land"):
+    for k in ("seam", "pop", "feet", "join", "strays", "inside", "headin", "pitch_Takeoff", "pitch_Land"):
         print("ANIM", SPECIES, k, json.dumps(res.get(k), default=float))
     return res
 
@@ -357,6 +360,65 @@ def inside(G, arm, ob, acts, phases=(0.0, 0.25, 0.5, 0.75)):
     return out
 
 
+def headin(G, arm, ob, acts, clips=("Sleep", "Preen", "Idle"), phases=(0.0, 0.25, 0.5, 0.75)):
+    """The head turned back (Sleep, Preen) pushed into the shoulders: vertices carried mostly by head / jaw / eye bones
+    (skin, head feathers, bill) inside the body skin that is not the head's or the neck's own (ray parity up and down),
+    beyond what Idle frame 0 has there. Deepest mm, count, phase."""
+    names = G["names"]
+    if "lint_part" not in ob.data.attributes:
+        return {}
+    pp = _parts(ob, names)
+    me = ob.data
+    body_parts = {k for k, v in names.items() if v in ("body", "scanbody")}
+    body_polys = [i for i, p in enumerate(pp) if p in body_parts]
+    dom = {}
+    for v in me.vertices:
+        g = max(v.groups, key=lambda g: g.weight, default=None)
+        dom[v.index] = ob.vertex_groups[g.group].name if g else ""
+    headv = np.array([i for i, b in dom.items() if b.startswith(("head", "jaw", "eye"))])
+    trunk = [i for i in body_polys if sum(not dom[v].startswith(("neck", "head", "jaw", "eye")) for v in me.polygons[i].vertices) * 2
+             > len(me.polygons[i].vertices)]
+    if not len(headv) or not trunk:
+        return {"note": "no head or trunk"}
+
+    def probe(act, fr):
+        arm.animation_data.action = act
+        bpy.context.scene.frame_set(fr)
+        dg = bpy.context.evaluated_depsgraph_get()
+        ev = ob.evaluated_get(dg)
+        em = ev.to_mesh()
+        co = np.empty(len(em.vertices) * 3)
+        em.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        polys = [tuple(em.polygons[i].vertices) for i in trunk]
+        ev.to_mesh_clear()
+        bvh = BVHTree.FromPolygons([mathutils.Vector(c) for c in co], polys, all_triangles=False)
+        got = {}
+        for v in headv:
+            pv = mathutils.Vector(co[v])
+            hit = bvh.find_nearest(pv)
+            if hit[0] is None or hit[3] < 0.001:
+                continue
+            if _odd(bvh, pv, UP) and _odd(bvh, pv, -UP):
+                got[int(v)] = hit[3]
+        return got
+
+    rest = probe(acts["Idle"], _frames(acts["Idle"])[0])
+    out = {"rest": len(rest)}
+    for n in clips:
+        if n not in acts:
+            continue
+        f0, f1 = _frames(acts[n])
+        worst = (0, 0.0, None)
+        for ph in phases:
+            got = probe(acts[n], int(round(f0 + ph * (f1 - f0))))
+            extra = [d for v, d in got.items() if v not in rest and d > 0.002]
+            if extra and max(extra) > worst[1]:
+                worst = (len(extra), max(extra), ph)
+        out[n] = dict(verts=worst[0], deepest_mm=round(worst[1] * 1000, 2), phase=worst[2])
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ sheets
 def _cam(name="ACam"):
     sc = bpy.context.scene
@@ -463,6 +525,7 @@ def anim_sheet(G, arm, acts, phases=(0.0, 0.17, 0.33, 0.5, 0.67, 0.83), clips=No
     views = os.environ.get("BB_VIEWS", ",".join(views)).split(",")
     for view in views:
         files = {}
+        _ground(G, view != "below")   # (the ground hid everything from under it)
         for r, n in enumerate(clips):
             arm.animation_data.action = acts[n]
             f0, f1 = _frames(acts[n])
@@ -478,6 +541,10 @@ def anim_sheet(G, arm, acts, phases=(0.0, 0.17, 0.33, 0.5, 0.67, 0.83), clips=No
                     loc, look = (0.0, 0.0, 6.0), (0.0, 0.0, 0.0)
                 elif view == "q":    # three-quarter from the front left, above
                     loc, look = (4.0, 4.0, cz + 2.5), (0.0, 0.0, cz)
+                elif view == "qb":   # three-quarter from behind on the left, above (a sleeping bird's head on its back)
+                    loc, look = (-4.0, 4.0, cz + 3.0), (0.0, 0.0, cz)
+                elif view == "below":   # straight from under the bird (the underwing)
+                    loc, look = (0.0, 0.0, cz - 6.0), (0.0, 0.0, cz)
                 else:
                     loc, look = (6.0, 0.0, cz + 0.6), (0.0, 0.0, cz)
                 f = os.path.join(tmp, f"{n}_{view}_{c}.png")

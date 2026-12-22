@@ -64,7 +64,18 @@ textures and import, one Unreal process each: Interchange imports only once per 
   LOD screen sizes 1 / 0.16 / 0.06 / 0.02. `Anims/A_<Id>_<Clip>`. `SM_<Id>_<Pose>`: Perch Peck Hop Walk Glide Sleep Flap0-3.
 * `ABirdActor` (`Public/Birds/BirdActor.h`): one bird up close, animated by state (see the header). It never moves itself.
   `Bird.Spawn <Id> [State]` in the console. A bird of bird life coming in to land plays Land by its distance to the spot
-  (`SetLandingDistance`: glide, flare a metre out, feet down on the spot) and settles before its next state (`LandThen`).
+  (`SetLandingDistance`, distances by the bird's size: the glide from ~3x the full flare, the full flare 0.7 m out for a
+  sparrow, 1 m a pigeon, 2.2 m a swan, the braking stroke on the clip's own clock but held with the legs reaching forward
+  until the last 0.16-0.5 m, the feet on the spot as the body gets there) and settles before its next state (`LandThen`).
+  Takeoff crouches and springs on the spot (bird life holds a near bird there 0.18 s, `LyudBirds::TakeoffSpring`, the
+  clip's feet leaving at 0.36 of its 0.5 s); a bird that is off the ground at once (a flush) plays it from the legs' last
+  push (`Launch`). Takeoff ends on Flap's frame 0 and Land on Idle's: the loop after them starts there (other loops start
+  somewhere random). In flight (`TickFlight`) it beats when climbing or slow (just up, braking, coming to the hand) and a
+  little faster then; going down a glider sets its wings at once and glides on, even the steady flappers (crows, the
+  starling, the swan) glide down; tits and finches keep their bursts and closed-wing dips. Standing about, a hopper turns
+  in hops (up to ~100 degrees each, the toes letting go of the branch), a walker at its size's pace (`Place`). A watching
+  bird looks at the hero with one eye, the bill ~60 degrees off him (a pigeon 70, a hawk 15), switching eyes now and then
+  at a saccade; what is close (food, the palm) it takes in over the bill.
   Its toes close round the real branch its perch check put it on (`ABirdLifeRenderer::NoteBranch`, then `SetGrip` while the
   feet stay on that branch) and round a wire; a bird the check never looked at half closes them on a tree's or bush's spot
   above the ground (`SetGrip`'s Amount); they stay open on roofs, the water and the ground. Eating from the palm (Eat) the

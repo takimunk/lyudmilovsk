@@ -2157,6 +2157,16 @@ def covert_var(row, i, n, taper=True):
     return 1.0 + 0.07 * h1 - 0.22 * end, 0.06 * (1 if (i + row) % 2 else -1), 3.0 * h2
 
 
+def sec_var(i):
+    """Per-feather variation of the inner secondaries and tertials (deterministic; none on the outer secondaries, which
+    the coverts and the hand frame): length factor, twist (template units at the tip edge, x k; negative turns the outer
+    edge down like the shingle), droop factor on the camber."""
+    w = smooth(0.3 * S_N, 0.85 * S_N, i) if i < S_N + 3 else 0.0   # (not the humerals: hidden, and their wobble cost pops)
+    h1 = math.sin(i * 12.9898 + 4.1) * 43758.5453 % 1.0 * 2 - 1
+    h2 = math.sin(i * 39.3468 + 7.7) * 24634.6345 % 1.0 * 2 - 1
+    return 1.0 + 0.035 * w * h1, -0.00045 * w * (1.0 + 0.45 * h2), 1.0 + 0.35 * w * h2
+
+
 def build_wing(sb, lod=0):
     """Left wing (+X) in the bind (spread) pose; mirrored to the right."""
     W = WING
@@ -2182,12 +2192,20 @@ def build_wing(sb, lod=0):
         wc = max(Lp * 96 / 576 * 1.05 * pw, spacing(proots, i) * 2.0)
         card(sb, proots[i], p_dir(i), up, Lp, wc, cell("primary", tract("primary", i)), {f"p{i + 1}.L": 1}, camber=-0.004 * k,
              segs=fseg or (8 if HERO else 5), **FL("primary", k))
+    s_len = []
     for i in range(S_TOTAL):
         kind = "tertial" if i >= S_N else "secondary"
         cw = max(W["S_LEN"][i] * (96 / 416 if kind == "tertial" else 96 / 480) * 1.08 * M["sec_width"], spacing(sroots, i) * 2.2)
         nm = tract(kind, i - S_N if kind == "tertial" else i)
-        card(sb, sroots[i], s_dir(i), up, W["S_LEN"][i], cw, cell(kind, nm), {f"s{i + 1}.L": 1}, camber=-0.002 * k,
-             segs=fseg or (8 if HERO else 5), **FL(kind, k))
+        # the inner secondaries and tertials one by one, not one flat panel from below: each a little longer or shorter
+        # (a trailing edge of separate tips), its outer edge turned down a different amount toward the tip (a louvre in
+        # the shingle's own sense, so neighbours never cut into each other) and its own droop: every feather catches the
+        # light a shade apart. Same cards, same triangles
+        lf, tw_, dr = sec_var(i)
+        s_len.append(W["S_LEN"][i] * lf)
+        fa = FL(kind, k)
+        card(sb, sroots[i], s_dir(i), up, s_len[i], cw, cell(kind, nm), {f"s{i + 1}.L": 1}, camber=-0.002 * k * dr,
+             segs=fseg or (8 if HERO else 5), tw=tw_ * k, **fa)
     # the coverts: rows that shingle over the flight feathers like roof tiles. Every row is laid on a height field of
     # everything under it (plan x/z -> top height), a gap above, sloping from the arm down to its tip: the wing reads
     # as one smooth airfoil (not a stack of shelves), and no covert lies in the plane of a feather under it
@@ -2204,8 +2222,8 @@ def build_wing(sb, lod=0):
     for i in range(S_TOTAL):
         cw = W["S_LEN"][i] * 0.23
         r = sroots[i]
-        top.stamp(r, s_dir(i), sides(s_dir(i), up), W["S_LEN"][i], cw * 0.8, lambda t, r=r: r[1] + FL_RIDGE * k)
-        bot.stamp(r, s_dir(i), sides(s_dir(i), up), W["S_LEN"][i], cw * 0.8, lambda t, r=r, cw=cw: -(r[1] - under - FL_XCAM * cw * 0.5))
+        top.stamp(r, s_dir(i), sides(s_dir(i), up), s_len[i], cw * 0.8, lambda t, r=r: r[1] + FL_RIDGE * k)
+        bot.stamp(r, s_dir(i), sides(s_dir(i), up), s_len[i], cw * 0.8, lambda t, r=r, cw=cw: -(r[1] - under - FL_XCAM * cw * 0.5))
     rows = []   # per row: [(root, d, off, L, Wc, key, weights, kw)]
     gk = [(sroots[i], s_dir(i), V(0, 0, 0.003) * ck, 0.026 * ck * M["covert"], max(0.026 * 128 / 384 * 1.25 * ck, spacing(sroots, i) * 2.0),
            cell("gcovert", tract("gcovert", i), (i * 2 + i // 3) % 3), {f"s{i + 1}.L": 1}, dict(segs=fseg or 3, vane="gcovert" if lod < 3 else None)) for i in range(S_TOTAL)]
@@ -2726,7 +2744,16 @@ def body_collide_setup(sb):
         pts = np.array(pts)
         k = max(1, len(pts) // int(os.environ.get("BB_COL_N", 160)))
         samples[b] = pts[::k]
-    BODY_COL.update(bp=bp, bones=bones, W=W, polys=lp, sign=sign, samples=samples, tol=0.0004 / S, on=False, headish=headish)
+    # the head (skin, bill, its feathers: what the head, jaw and eye bones carry) against the trunk's skin (not the
+    # neck's or the head's own): a sleeping bird's head turned back lies on the shoulder, not in it
+    trunk = [k for k, f in enumerate(lp) if sum(not dom[i].startswith(("neck", "head", "jaw", "eye")) for i in f) * 2 > len(f)]
+    hpts = np.array([p for p, w in zip(sb.verts, sb.weights) if w and max(w, key=w.get).startswith(("head", "jaw", "eye"))])
+    hpts = hpts[::max(1, len(hpts) // int(os.environ.get("BB_COL_N", 160)))] if len(hpts) else hpts
+    hpolys = [f for f in lp if sum(dom[i].startswith(("head", "jaw", "eye")) for i in f) * 2 > len(f)]
+    hc = bp[sorted({i for f in hpolys for i in f})].mean(axis=0) if hpolys else BONES["head"][0]
+    hr = float(np.max(np.linalg.norm(bp[sorted({i for f in hpolys for i in f})] - hc, axis=1))) * 1.3 if hpolys else 0.0
+    BODY_COL.update(bp=bp, bones=bones, W=W, polys=lp, sign=sign, samples=samples, tol=0.0004 / S, on=False, headish=headish,
+                    trunk=trunk, head_pts=hpts, head_polys=hpolys, head_c=hc, head_r=hr)
     R, H, _, _ = solve_pose(PERCH)
     _skin(R, H)
     BODY_COL["allowed"] = {b: np.maximum(_depths(R, H, b, pts)[0], 0.0) for b, pts in samples.items()}
@@ -2745,6 +2772,7 @@ def _skin(R, H):
         bb = b if b in R else "body"
         out += w[:, None] * (H[bb] + (bp - BONES[bb][0]) @ R[bb].T)
     BODY_COL["bvh"] = BVHTree.FromPolygons([mathutils.Vector(v) for v in out], BODY_COL["polys"], all_triangles=False)
+    BODY_COL["skin_now"] = out
 
 
 _UP = mathutils.Vector((0, 1, 0))   # template up
@@ -2824,6 +2852,114 @@ COLLIDE_CLIPS = ("Takeoff", "Flap", "Glide", "Bound", "Land", "Sleep")   # (Pree
 # made every fix a jolt of the wrist feathers; left as it was)
 
 
+def _tail_out(R, H, D):
+    samples, allowed_all, tol = BODY_COL["samples"], BODY_COL["allowed"], BODY_COL["tol"]
+    tfs = [b for b in samples if b.startswith("tf.") and b in R]
+    if not tfs:
+        return
+    cap = 0.03 * SP["lengthCm"] / 100 / S
+    total = 0.0
+    dirs = {b: nrm(R[b] @ (BONES[b][1] - BONES[b][0])) for b in tfs}
+    for _ in range(3):   # (the skin is not square to the feathers: what one step leaves, the next takes)
+        need = max(float(np.max(_depths(R, H, b, samples[b])[0] - allowed_all[b])) for b in tfs)
+        step = min(max(0.0, need - tol * 0.5), cap - total)
+        if step <= 0.0:
+            break
+        total += step
+        for b in tfs:
+            H[b] = H[b] + dirs[b] * step
+    if total > 0.0:
+        for b in tfs:
+            D[b] = lambda p, Rw=R[b], head=H[b], h0=BONES[b][0]: head + Rw @ (np.asarray(p) - h0)
+    BODY_COL.setdefault("tail_out", {})[BODY_COL.get("key", ("", -1))] = total
+
+
+HEAD_OUT_CLIPS = {"Sleep": 0.025}   # clip: how deep the head may stay (x length)
+
+
+def _head_out(R, H, D):
+    """The head lifted off the trunk's skin it was turned back into (Sleep): moved as a whole (head, jaw, eyes) toward the skin from the pressed-in points by the deepest
+    point's depth, found again up to five times; continuous in the
+    pose (a max of depths, a weighted mean of normals), never more than 6% of the bird's length."""
+    from mathutils.bvhtree import BVHTree
+    pts = BODY_COL.get("head_pts")
+    if pts is None or not len(pts) or not BODY_COL.get("trunk"):
+        return
+    out = BODY_COL["skin_now"]
+    polys = [BODY_COL["polys"][k] for k in BODY_COL["trunk"]]
+    bvh = BVHTree.FromPolygons([mathutils.Vector(v) for v in out], polys, all_triangles=False)
+    hb = [b for b in ("head", "jaw", "eye_l", "eye_r") if b in R]
+    h_skin = H["head"].copy()   # (where the head was when the skin was posed)
+    cap = float(os.environ.get("BB_HEAD_CAP", 0.1)) * SP["lengthCm"] / 100 / S
+    # (asleep the face stays tucked in the scapulars, ~2.5% of the bird's length deep: lifted right out, the head lay
+    # on the folded wing with the tertials through it; preening, the bill stays at the feathers' roots)
+    allow = HEAD_OUT_CLIPS.get(BODY_COL.get("key", ("", -1))[0], 0.0) * SP["lengthCm"] / 100 / S
+    total = 0.0
+    tol = BODY_COL["tol"]
+    for _ in range(5):
+        posed = H["head"] + (pts - BONES["head"][0]) @ R["head"].T
+        acc, deep = np.zeros(3), 0.0
+        for x in posed:
+            xv = mathutils.Vector(x)
+            hit = bvh.find_nearest(xv)
+            if hit[0] is None or hit[3] < 1e-7:
+                continue
+            if not (_odd(bvh, xv, _UP) and _odd(bvh, xv, -_UP)):
+                continue
+            acc += hit[3] * nrm(np.array(hit[0]) - x)   # (inside: out is toward the nearest skin)
+            deep = max(deep, hit[3])
+        step = min(max(0.0, deep - allow - tol * 0.5), cap - total)
+        if step <= 0.0 or np.linalg.norm(acc) < 1e-12:
+            break
+        dirn = nrm(acc)
+        total += step
+        for b in hb:
+            H[b] = H[b] + dirn * step
+    # ... and onto the folded wing, not through it: lifted out of the shoulder the head lay where the wing lies on it,
+    # the outer secondaries through the head. Up (the body's up) by as much as the deepest wing point under the head's
+    # bottom needs to clear it (how far straight down from it the head's underside is)
+    hpolys = BODY_COL.get("head_polys") if BODY_COL.get("key", ("", -1))[0] == "Sleep" else None   # (preening, the bill is meant to be in the wing)
+    if hpolys:
+        upv = R["body"] @ V(0, 1, 0)
+        hverts = out.copy()
+        rest_h, Rh = h_skin, R["head"]
+        hbvh = None
+        lift = 0.0
+        for _ in range(2):
+            ctr = H["head"] + (BODY_COL["head_c"] - BONES["head"][0]) @ Rh.T
+            # the head skin where the head now is (moved rigidly with the head bone from its skinned place)
+            hv = hverts + (H["head"] - rest_h)
+            hbvh = BVHTree.FromPolygons([mathutils.Vector(v) for v in hv], hpolys, all_triangles=False)
+            need = 0.0
+            for b, pts in BODY_COL["samples"].items():
+                if b not in R or not b.startswith(("s", "p")) or b.startswith("primaries"):
+                    continue
+                posed = H[b] + (pts - BONES[b][0]) @ R[b].T
+                near = np.linalg.norm(posed - ctr, axis=1) < BODY_COL["head_r"]
+                for x in posed[near]:
+                    xv = mathutils.Vector(x)
+                    dn = hbvh.ray_cast(xv, mathutils.Vector(-upv))
+                    if dn[0] is None or np.dot(np.array(dn[1]) * BODY_COL["sign"], -upv) <= 0:
+                        continue
+                    upc = hbvh.ray_cast(xv, mathutils.Vector(upv))
+                    if upc[0] is None or np.dot(np.array(upc[1]) * BODY_COL["sign"], upv) <= 0:
+                        continue
+                    need = max(need, dn[3])
+            if os.environ.get("BB_HEAD_DEBUG"):
+                print("HEADOUT", BODY_COL.get("key"), "total", round(total * S * 1000, 1), "need", round(need * S * 1000, 1), "r", round(BODY_COL["head_r"] * S * 1000, 1))
+            step = min(max(0.0, need - tol * 0.5), cap - total)
+            if step <= 0.0:
+                break
+            total += step
+            lift += step
+            for b in hb:
+                H[b] = H[b] + upv * step
+    if total > 0.0:
+        for b in hb:
+            D[b] = lambda p, Rw=R[b], head=H[b], h0=BONES[b][0]: head + Rw @ (np.asarray(p) - h0)
+    BODY_COL.setdefault("head_out", {})[BODY_COL.get("key", ("", -1))] = total
+
+
 def body_collide(R, H, D, P=None):
     """Two passes, each a single continuous amount along a direction that is itself a weighted mean (no jumps when
     another point becomes the deepest): 1) the whole wing shifted off the skin along the pressed-in points' normals
@@ -2831,14 +2967,29 @@ def body_collide(R, H, D, P=None):
     away from the skin, for what lies further out."""
     if not BODY_COL.get("on"):
         return
-    # where wings and tertials swing against the body (flight), and sleep, which presses a folded wing into it;
-    # on the ground the fixes cost more in jolts (a breath or a step toggling them) than the few mm they save
     clip_ = BODY_COL.get("key", ("", -1))[0]
-    if clip_ not in COLLIDE_CLIPS:
+    if not clip_:
         return
     BODY_COL["skip_head"] = clip_ == "Preen"   # the bill is meant to be in the wing
     BODY_COL["P"] = P or {}
     _skin(R, H)
+    # the tail feathers slid out of the rump, in every clip: the body fluffed, crouched or pitched against the tail, the
+    # legs tucked for flight, the tail closed out of its perched roof, all carried the rump skin back over the roots
+    # (up to 17 mm in an eagle's or an albatross's flight). One amount for the whole fan along each feather's own way
+    # back, the deepest point's excess over its depth at rest: a max of continuous depths, no search and no turning,
+    # so no flicking from frame to frame (turning the tail about its base did flick)
+    _tail_out(R, H, D)
+    if clip_ in HEAD_OUT_CLIPS:
+        _head_out(R, H, D)
+        # asleep the wing keeps off the trunk alone: the head is laid on the wing by _head_out (pushed off the head too, or
+        # skipped wherever the head's skin was nearest, the feathers under it flicked from frame to frame)
+        from mathutils.bvhtree import BVHTree
+        BODY_COL["bvh"] = BVHTree.FromPolygons([mathutils.Vector(v) for v in BODY_COL["skin_now"]],
+                                               [BODY_COL["polys"][k] for k in BODY_COL["trunk"]], all_triangles=False)
+    # where wings and tertials swing against the body (flight), and sleep, which presses a folded wing into it;
+    # on the ground the fixes cost more in jolts (a breath or a step toggling them) than the few mm they save
+    if clip_ not in COLLIDE_CLIPS:
+        return
     tol = BODY_COL["tol"]
     samples, allowed_all = BODY_COL["samples"], BODY_COL["allowed"]
     if "groups" not in BODY_COL:
@@ -3593,8 +3744,14 @@ def build_actions(arm):
     acts.append(clip(arm, "Land", 0.7, land))
 
     # Sleep: head turned back into the scapulars, fluffed (4 s loop, slow deep breathing, a stir)
+    # the bill laid back along the shoulder into the scapulars (head -16), not pointing down the flank (it was -30 below
+    # the perched head: from above the bill stuck out beside the breast; at -6 an eagle's stood up off its back), the neck not drawn down into the shoulder (it was
+    # -24: the head sank 30-60 mm into the scapulars, body_collide's _head_out then had to lift it out of the wing it lay
+    # in); BB_SLEEP=head,neck,tilt to try others
+    SL_HEAD, SL_NECK, SL_TILT = (float(x) for x in os.environ.get("BB_SLEEP", "-16,0,28").split(","))
+
     def sleep(t):
-        return dict(PERCH, pitch=PERCH["pitch"] - 6, yaw=165, neck=PERCH["neck"] - 24, head=PERCH["head"] - 30 + 1.5 * wave(t, 1), tilt=30,
+        return dict(PERCH, pitch=PERCH["pitch"] - 6, yaw=165, neck=PERCH["neck"] + SL_NECK, head=PERCH["head"] + SL_HEAD + 1.5 * wave(t, 1), tilt=SL_TILT,
                     fluffup=0.05 + 0.006 * wave(t, cycles(BREATH_HZ * 0.6, 4.0)), breath=0.028 * wave(t, cycles(BREATH_HZ * 0.6, 4.0)),
                     lift=PERCH["lift"] - 0.004, crouch=1.0)
     acts.append(clip(arm, "Sleep", 4.0, sleep, step=2))
