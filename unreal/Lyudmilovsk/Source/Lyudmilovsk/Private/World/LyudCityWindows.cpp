@@ -25,6 +25,9 @@ static TAutoConsoleVariable<int32> CVarCityWindowsAll(TEXT("lyud.CityWindows.All
 static TAutoConsoleVariable<float> CVarCityWindowsRoom(TEXT("lyud.CityWindows.RoomDistance"), 45.f,
 	TEXT("Metres: nearer than this a promenade unit's lit pane steps aside and the real room shows through the shop "
 		 "glass (back 6 m further out). 0: the pane always covers the glass."));
+static TAutoConsoleVariable<int32> CVarCityWindowsPools(TEXT("lyud.CityWindows.Pools"), 1,
+	TEXT("1: a lit lane lamp lays a soft pool of light on the lane under it (an additive quad, no light), 0: none "
+		 "(the Low effects level)."), ECVF_Scalability);
 
 namespace
 {
@@ -38,6 +41,11 @@ namespace
 		{ FLinearColor(1.f, 0.72f, 0.42f), 8.f },      // street lamps (warm LED)
 	};
 	constexpr int32 NumTints = UE_ARRAY_COUNT(CityWindowsTints);
+	// M_City_WindowGlow's room kinds (unreal/scripts/city_night_hlsl.py) and its per-instance custom data
+	enum ECityWindowKind : int8 { CWK_Curtains = 0, CWK_Open = 1, CWK_Kitchen = 2, CWK_TV = 3, CWK_Shop = 4, CWK_Lens = 5, CWK_Blinds = 6 };
+	constexpr int32 CityWindowsCustomFloats = 6;     // kind, hash, level, width m, height m, centre height cm
+	constexpr float CityWindowsPoolRadiusM = 4.6f;   // the pool's half length along the lane (0.8 of it across)
+	constexpr float CityWindowsPoolIntensity = 0.55f;
 
 	uint32 HashName(const FString& S)
 	{
@@ -113,6 +121,33 @@ bool ALyudCityWindows::Build()
 				const uint32 WH = HashName(Win.Id.ToString());
 				Win.WinHash = WH;
 				Win.Tint = bShop ? 3 : (Frac(WH, 7) < 0.15f ? 2 : (Frac(FlatHash, 3) < 0.7f ? 0 : 1));
+				Win.Size = FVector2f(float(Scale.X), float(Scale.Y));
+				// what room it is (tools/city_night/window_view.py window_look keeps the same draws): a shop; a TV in
+				// the dark; the lower window half the time the kitchen under its strip light (the cool lamps' mesh);
+				// otherwise a room with curtains, an open room or blinds, its lamp from a 40 W bulb to a chandelier,
+				// and one in ten only the hall light through the open door
+				if (bShop)
+				{
+					Win.Kind = CWK_Shop;
+					Win.Level = 0.85f + 0.3f * Frac(WH, 29);
+				}
+				else if (Win.Tint == 2)
+				{
+					Win.Kind = CWK_TV;
+					Win.Level = 0.8f + 0.4f * Frac(WH, 29);
+				}
+				else if (!Win.bUpper && Frac(WH, 21) < 0.5f)
+				{
+					Win.Kind = CWK_Kitchen;
+					Win.Tint = 1;
+					Win.Level = 0.85f + 0.3f * Frac(WH, 29);
+				}
+				else
+				{
+					const float RoomDraw = Frac(WH, 23);
+					Win.Kind = RoomDraw < 0.5f ? CWK_Curtains : (RoomDraw < 0.8f ? CWK_Open : CWK_Blinds);
+					Win.Level = Frac(WH, 31) < 0.1f ? 0.3f : 0.55f + 0.7f * Frac(WH, 29);
+				}
 				const int32 Index = Windows.Add(Win);
 				ById.Add(Win.Id, Index);
 				ByFlat.FindOrAdd(FName(*O->GetStringField(TEXT("id")))).Add(Index);
@@ -148,12 +183,25 @@ bool ALyudCityWindows::Build()
 			Lamp.Tint = 4;
 			Lamp.Pane = FTransform(FRotationMatrix::MakeFromZX(FVector(0.0, 0.0, -1.0), Along).Rotator(),
 				CityWindowsV3(*Head) - FVector(0.0, 0.0, 9.0), FVector(0.4, 0.55, 1.0));
+			Lamp.Kind = CWK_Lens;
+			Lamp.Size = FVector2f(0.4f, 0.55f);
+			// its pool: on the lane under the head (4 cm up, over the asphalt's grain), long along the lane
+			const TArray<TSharedPtr<FJsonValue>>* Foot = nullptr;
+			const double GroundZ = L->TryGetArrayField(TEXT("foot_ue"), Foot) && Foot->Num() >= 3 ? (*Foot)[2]->AsNumber() : CityWindowsV3(*Head).Z - 540.0;
+			const FVector Under(CityWindowsV3(*Head).X, CityWindowsV3(*Head).Y, GroundZ + 4.0);
+			Lamp.Pool = FTransform(Along.Rotation(), Under, FVector(2.f * CityWindowsPoolRadiusM, 1.6f * CityWindowsPoolRadiusM, 1.0));
 			ById.Add(Lamp.Id, Windows.Add(Lamp));
 		}
 	}
 
 	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
-	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Transport/Materials/M_TR_Glow.M_TR_Glow"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	// the rooms' own glow (make_city_materials.window_glow); without it the transport's flat glow, as before
+	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/City/Materials/M_City_WindowGlow.M_City_WindowGlow"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	bGlowMaterial = Base != nullptr;
+	if (!Base)
+	{
+		Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Transport/Materials/M_TR_Glow.M_TR_Glow"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
 	if (!Base)
 	{
 		Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
@@ -162,6 +210,10 @@ bool ALyudCityWindows::Build()
 	{
 		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, *FString::Printf(TEXT("Panes%d"), T), RF_Transient | RF_DuplicateTransient);
 		C->SetStaticMesh(Plane);
+		if (bGlowMaterial)
+		{
+			C->SetNumCustomDataFloats(CityWindowsCustomFloats);
+		}
 		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Base, this);
 		M->SetVectorParameterValue(TEXT("Color"), CityWindowsTints[T].Color);
 		M->SetScalarParameterValue(TEXT("Intensity"), CityWindowsTints[T].Intensity);
@@ -177,14 +229,37 @@ bool ALyudCityWindows::Build()
 		Panes.Add(C);
 		Mids.Add(M);
 	}
+	// the lamps' pools: one more instanced mesh, additive, lit only with its lamp
+	if (UMaterialInterface* PoolMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/City/Materials/M_City_LampPool.M_City_LampPool"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, TEXT("LampPools"), RF_Transient | RF_DuplicateTransient);
+		C->SetStaticMesh(Plane);
+		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(PoolMat, this);
+		M->SetVectorParameterValue(TEXT("Color"), CityWindowsTints[4].Color);
+		M->SetScalarParameterValue(TEXT("Intensity"), CityWindowsPoolIntensity);
+		C->SetMaterial(0, M);
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetCastShadow(false);
+		C->SetAffectDistanceFieldLighting(false);
+		C->bAffectDynamicIndirectLighting = false;
+		C->bVisibleInRayTracing = false;
+		C->SetMobility(EComponentMobility::Movable);
+		C->SetCullDistances(0, 40000);         // a pool 400 m off is a few pixels: not drawn
+		C->SetupAttachment(RootComponent);
+		C->RegisterComponent();
+		bPoolsShown = CVarCityWindowsPools.GetValueOnGameThread() != 0;
+		C->SetVisibility(bPoolsShown);
+		Pools = C;
+	}
 	bDirty = true;
 	Refresh(true);
 	UE_LOG(LogTemp, Log, TEXT("CITY windows: %d windows from %s"), Windows.Num(), *Path);
 	return Windows.Num() > 0;
 }
 
-bool ALyudCityWindows::ScheduleLit(const FWindow& W, const FDateTime& Now, float SunAltitude) const
+bool ALyudCityWindows::ScheduleLit(const FWindow& W, const FDateTime& Now, float SunAltitude, bool& bOutShut) const
 {
+	bOutShut = false;
 	const float H = Now.GetHour() + Now.GetMinute() / 60.f;
 	const bool bDark = SunAltitude < 2.f;
 	const uint32 Day = uint32(Now.GetDayOfYear());
@@ -194,7 +269,21 @@ bool ALyudCityWindows::ScheduleLit(const FWindow& W, const FDateTime& Now, float
 	}
 	if (W.bShop)
 	{
-		return bDark && H >= 9.f && H < 21.f + Frac(W.Hash, 11) * 1.5f;
+		const float Close = 21.f + Frac(W.Hash, 11) * 1.5f;
+		if (!bDark)
+		{
+			return false;
+		}
+		if (H >= 9.f && H < Close)
+		{
+			return true;
+		}
+		// after hours six shops in ten leave the window display lit (a spot or two on the goods, the tubes off) until
+		// between 23:00 and 01:30, a quarter of those all night; none from 06:00 until opening
+		const float HH = H < 12.f ? H + 24.f : H;
+		const float Off = Frac(W.Hash, 12) < 0.25f ? 30.f : 23.f + Frac(W.Hash, 14) * 2.5f;
+		bOutShut = Frac(W.Hash, 13) < 0.6f && HH >= Close && HH < Off;
+		return bOutShut;
 	}
 	if (!bDark)
 	{
@@ -245,6 +334,16 @@ void ALyudCityWindows::Refresh(bool bForceRebuild)
 		SunAlt = It->SunAltitude();
 	}
 	const bool bAll = CVarCityWindowsAll.GetValueOnGameThread() != 0;
+	// the pools follow the effects level (a parameter read every CheckSeconds, a visibility set only on a change)
+	if (Pools)
+	{
+		const bool bPoolsWanted = CVarCityWindowsPools.GetValueOnGameThread() != 0;
+		if (bPoolsWanted != bPoolsShown)
+		{
+			bPoolsShown = bPoolsWanted;
+			Pools->SetVisibility(bPoolsShown);
+		}
+	}
 	// the twilight's glow (the sun 4 degrees up to 12 down, most round -3..-7): set on the few tints' materials only
 	// when it has moved by 2%
 	{
@@ -291,10 +390,13 @@ void ALyudCityWindows::Refresh(bool bForceRebuild)
 			}
 		}
 		// a window the town's life has set stays as it set it; every other window (and every lamp) keeps the schedule
-		const bool bLit = bAll || (W.External >= 0 ? W.External == 1 : ScheduleLit(W, Now, SunAlt));
-		if (bLit != W.bLit)
+		bool bShut = false;
+		const bool bLit = bAll || (W.External >= 0 ? W.External == 1 : ScheduleLit(W, Now, SunAlt, bShut));
+		bShut = bShut && !bAll && W.External < 0;
+		if (bLit != W.bLit || bShut != W.bShut)
 		{
 			W.bLit = bLit;
+			W.bShut = bShut;
 			W.bChanged = true;
 			bDirty = true;
 		}
@@ -324,6 +426,15 @@ void ALyudCityWindows::ApplyChanges()
 		}
 		W.bChanged = false;
 		Panes[W.Tint]->UpdateInstanceTransform(W.Instance, W.bLit && !W.bNear ? W.Pane : Hidden(W.Pane), true, false, true);
+		if (bGlowMaterial && W.bShop)
+		{
+			// a shop's open / shut display: one float of its instance, only when it changes (twice an evening)
+			Panes[W.Tint]->SetCustomDataValue(W.Instance, 2, PaneLevel(W), false);
+		}
+		if (Pools && W.PoolInstance >= 0)
+		{
+			Pools->UpdateInstanceTransform(W.PoolInstance, W.bLit ? W.Pool : Hidden(W.Pool), true, false, true);
+		}
 	}
 }
 
@@ -338,6 +449,7 @@ void ALyudCityWindows::RebuildInstances()
 	bDirty = false;
 	TArray<TArray<FTransform>> ByTint;
 	ByTint.SetNum(Panes.Num());
+	TArray<FTransform> PoolXf;
 	for (FWindow& W : Windows)
 	{
 		W.bChanged = false;
@@ -345,6 +457,7 @@ void ALyudCityWindows::RebuildInstances()
 		{
 			W.Instance = ByTint[W.Tint].Add(W.bLit && !W.bNear ? W.Pane : Hidden(W.Pane));
 		}
+		W.PoolInstance = Pools && W.bLamp ? PoolXf.Add(W.bLit ? W.Pool : Hidden(W.Pool)) : -1;
 	}
 	for (int32 T = 0; T < Panes.Num(); T++)
 	{
@@ -352,6 +465,33 @@ void ALyudCityWindows::RebuildInstances()
 		if (ByTint[T].Num())
 		{
 			Panes[T]->AddInstances(ByTint[T], false, true);
+		}
+	}
+	if (Pools)
+	{
+		Pools->ClearInstances();
+		if (PoolXf.Num())
+		{
+			Pools->AddInstances(PoolXf, false, true);
+		}
+	}
+	// each pane's room, once (M_City_WindowGlow reads it; afterwards only a shop's level changes, open or shut)
+	if (bGlowMaterial)
+	{
+		float Cd[CityWindowsCustomFloats];
+		for (const FWindow& W : Windows)
+		{
+			if (!Panes.IsValidIndex(W.Tint) || W.Instance < 0)
+			{
+				continue;
+			}
+			Cd[0] = float(W.Kind);
+			Cd[1] = Frac(W.WinHash, 5);
+			Cd[2] = PaneLevel(W);
+			Cd[3] = W.Size.X;
+			Cd[4] = W.Size.Y;
+			Cd[5] = float(W.Pane.GetLocation().Z);
+			Panes[W.Tint]->SetCustomData(W.Instance, MakeArrayView(Cd, CityWindowsCustomFloats), false);
 		}
 	}
 }
