@@ -16,6 +16,10 @@ popping.
     top. Rain shafts hang under the cells.
   - Stratocumulus: a lumpy deck in rolls.
   - Stratus and nimbostratus: even decks; nimbostratus has a ragged base and rain shafts.
+  - Scud (fractus, pannus) under a raining low deck: dark ragged shreds 50-600 m under the base, torn by the low
+    wind and running faster than the deck (`LxE.w`; a few ALU per sample in that band, only while it rains; off at Low
+    and Medium and on phones, `lyud.Clouds.Scud`). They keep only 30 % of the deck's glow (`DeckGlow` x the volume's
+    `w`), so they show dark against the bright base.
   - Altocumulus: small cloudlets in patches.
   - Altostratus: a thin sheet that shows a watery sun.
   - Lens clouds: smooth stacked saucers, fixed over the ground and long across the upper wind.
