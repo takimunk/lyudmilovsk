@@ -10,6 +10,7 @@
 #include "InputCoreTypes.h"
 #include "DefaultLevelSequenceInstanceData.h"
 #include "Engine/World.h"
+#include "Camera/PlayerCameraManager.h"
 #include "LevelSequence.h"
 #include "LevelSequenceActor.h"
 #include "LevelSequencePlayer.h"
@@ -175,6 +176,12 @@ void AHeroSeat::StandUp(bool bKeepSequence)
 		}
 		SequenceActor->Destroy();
 		SequenceActor = nullptr;
+		// the view comes back from the screen to his eyes in one cut: it comes up out of a short dip to black instead
+		APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+		if (PC && PC->PlayerCameraManager)
+		{
+			PC->PlayerCameraManager->StartCameraFade(1.f, 0.f, 0.5f, FLinearColor::Black, false, false);
+		}
 	}
 }
 
