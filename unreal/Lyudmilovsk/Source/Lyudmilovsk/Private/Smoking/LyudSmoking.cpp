@@ -17,6 +17,7 @@
 #include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
+#include "Sea/LyudSwim.h"
 #include "Smoking/SmokingKit.h"
 #include "UnrealClient.h"
 #include "World/LyudPrefetch.h"
@@ -1058,6 +1059,16 @@ void ULyudSmoking::Tick(float DeltaTime)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 	const bool bFree = !(UI && UI->IsOpen()) && !(Menu && Menu->IsOpen()) && !PC->IsMoveInputIgnored();
+	// into the sea with a lit one (the hand hidden for the strokes, the cigarette with it): the water puts it out and the wet
+	// stub goes. It smouldered on hidden and came back out of the sea (or up on Europa's ice) alight, to be drawn on again
+	if (bLit && Step == EStep::Held && Hero->GetSwim() && Hero->GetSwim()->IsSwimming())
+	{
+		ThrowButt(LastCigXf, false);
+		bInternal = true;
+		Hand->PutAway();
+		bInternal = false;
+		Go(EStep::None);
+	}
 
 	switch (Step)
 	{
