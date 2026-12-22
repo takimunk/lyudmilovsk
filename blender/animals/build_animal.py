@@ -1,6 +1,6 @@
 """One animal breed (Cat, Laika, Shepherd, Mutt), sculpted, furred, rigged and animated, for Unreal.
 
-    Blender -b --python blender/animals/build_animal.py -- Cat [--previews] [--no-export] [--quick]
+    Blender -b --python blender/animals/build_animal.py -- Cat [--previews] [--no-export] [--quick] [--blend=<file.blend>]
 
 The body is a signed-distance sculpt over the breed's skeleton (anatomy.py), meshed with OpenVDB and decimated to
 four LODs that share one UV layout; the coat is painted procedurally in 3-d (coats.py) into one texture per coat;
@@ -1294,7 +1294,7 @@ def main():
         if skin is not None:
             bpy.data.objects.remove(skin)
     log("built %.1fs" % (time.time() - t0), "LOD0 with shells", sum(len(p.vertices) - 2 for p in lods[0].data.polygons), "tris")
-    if "--previews" in FLAGS or QUICK:
+    if "--previews" in FLAGS or (QUICK and not any(a.startswith("--blend=") for a in FLAGS)):
         L = 2.6 * H
         render("fur_side", (0.0, -L * 1.6, H * 1.0), (0.0, 0.0, H * 0.75), lens=55)
         render("fur_34", (L * 1.0, -L * 1.1, H * 1.5), (0.02, 0.0, H * 0.7), lens=55)
@@ -1341,6 +1341,10 @@ def main():
     if "--sheet" in FLAGS:
         sheet(arm, acts, lib, H)
 
+    blend = next((a.split("=", 1)[1] for a in FLAGS if a.startswith("--blend=")), None)
+    if blend:
+        # the built body and armature for looking at clips (tools/animalsim/clip_sheet.py)
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(blend))
     if "--no-export" in FLAGS:
         return
     export(arm, lods, acts, lib, eye_mat)
