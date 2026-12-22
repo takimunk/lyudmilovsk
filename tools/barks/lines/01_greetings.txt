@@ -328,7 +328,7 @@ age = teen
 weekday = mon tue wed thu fri
 hours = 13-17
 say town.greet_teen_school.1 | Привет. Наконец-то уроки всё. Ты куда? | Hi. School's finally done. Where are you off to? | よう。やっと授業終わった。どこ行くの？
-say town.greet_teen_school.2 | Здоров. Контрольную завалил, а настроение норм. | Hey. Flunked the test, but I'm in a decent mood. | よっ。テストはだめだったけど、気分は悪くない。
+say town.greet_teen_school.2 | Здоров. Контрольная мимо, а настроение норм. | Hey. Flunked the test, but I'm in a decent mood. | よっ。テストはだめだったけど、気分は悪くない。
 
 [greet_teen_weather]
 to = hero
@@ -349,7 +349,7 @@ age = teen
 met = known
 weight = 2
 say town.greet_teen_known.1 | О, здоров! Слушай, ты где пропадаешь всё время? | Oh, hey! Listen, where do you keep disappearing to? | お、よっ！ねえ、いつもどこ行ってんの？
-say town.greet_teen_known.2 | Привет. Наши спрашивали, кто ты такой. Сказал, свой. | Hi. Our lot were asking who you are. I said you're one of us. | よう。みんなが君のこと聞いてきたから、仲間だって言っといた。
+say town.greet_teen_known.2 | Привет. Наши спрашивали, кто ты такой. Говорю: свой. | Hi. Our lot were asking who you are. I said you're one of us. | よう。みんなが君のこと聞いてきたから、仲間だって言っといた。
 
 [greet_elder_rain]
 to = hero

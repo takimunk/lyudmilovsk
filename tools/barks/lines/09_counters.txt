@@ -280,7 +280,7 @@ say town.counter_give_baker.3 | Бери. Завтра будет с тмино�
 on = counter_give
 job = fishmonger
 weight = 2
-say town.counter_give_fishmonger.1 | Завернул в газету, в два слоя. Дома сразу на холод. | Wrapped it in newspaper, two layers. Straight into the cold when you get home. | 新聞紙で二重に包んだよ。帰ったらすぐ冷やしな。
+say town.counter_give_fishmonger.1 | Завёрнуто в газету, в два слоя. Дома сразу на холод. | Wrapped it in newspaper, two layers. Straight into the cold when you get home. | 新聞紙で二重に包んだよ。帰ったらすぐ冷やしな。
 say town.counter_give_fishmonger.2 | Держи. Хвостом вниз неси, так не протечёт. | Here. Carry it tail down, that way it won't drip. | ほら。しっぽを下にして持ちな。そうすりゃ汁がたれない。
 
 [counter_give_barista]
@@ -303,7 +303,7 @@ on = counter_give
 job = cook butcher
 weight = 2
 say town.counter_give_cook.1 | С пылу с жару. Подуй сначала, язык не обожги. | Piping hot. Blow on it first, don't burn your tongue. | できたてだよ。まずふうふうして、舌をやけどしないように。
-say town.counter_give_cook.2 | Держи, сметаны положил не жалея. | Here, I didn't skimp on the sour cream. | はい、サワークリームはけちらずにのせといたよ。
+say town.counter_give_cook.2 | Держи, сметаны не пожалели. | Here, I didn't skimp on the sour cream. | はい、サワークリームはけちらずにのせといたよ。
 
 [counter_give_rain]
 on = counter_give
