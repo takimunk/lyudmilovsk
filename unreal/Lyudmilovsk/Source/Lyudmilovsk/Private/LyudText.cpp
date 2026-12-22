@@ -143,6 +143,7 @@ namespace
 				}
 			}
 		}
+		Job.Table.Shrink();     // ~32k keys added one by one: the slack the growth left goes (kept for the run)
 		Job.Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
 	}
 
@@ -338,6 +339,18 @@ namespace LyudText
 	void Reload()
 	{
 		Missing().Reset();
+		// a table of a language left behind by a switch (neither the current one nor Russian, the fallback) goes: ~8 MB
+		// each; switching back reads it again, as a first switch does
+		{
+			const FString Lang = Language();
+			for (auto It = Tables().CreateIterator(); It; ++It)
+			{
+				if (It.Key() != Lang && It.Key() != TEXT("ru"))
+				{
+					It.RemoveCurrent();
+				}
+			}
+		}
 		// every table already read is re-checked on a worker (re-parsed only if one of its files changed); one still being read
 		// stays as it is. Language switches keep working: the new language is not cached, so Prefetch starts it.
 		for (const TPair<FString, FCachedTable>& KV : Tables())
