@@ -1296,16 +1296,18 @@ def build(B):
         ya = 40.0 + 4 * k + 4.0
         for (a, b) in ((-13.4, -4.5), (-4.2, 4.2), (4.5, 13.4)):
             B.window([(b, ya, 9.0), (a, ya, 9.0), (a, ya, 10.6), (b, ya, 10.6)], kind="public", cols=3, inset=-0.03, frame=0.05)
-    # courtyard: benches along the wings and planters
-    for i, (x, y, yaw) in enumerate(((-19.2, 22.0, 90.0), (-19.2, 34.0, 90.0), (19.2, 22.0, 270.0), (19.2, 34.0, 270.0),
+    # courtyard: benches along the wings and planters. The west wing's two sit between its doors (bio at y 22, music at
+    # y 34: in front of them they blocked both), the east wing's clear of the canteen door (y 26). The board goes into
+    # the shell with its legs (one piece, one mesh, as the hall's benches: in Detail it was not drawn in the game, two
+    # concrete legs with the pupils sitting on air between them; tools/city/check_bench_seats.py)
+    for i, (x, y, yaw) in enumerate(((-19.2, 26.6, 90.0), (-19.2, 29.4, 90.0), (19.2, 22.0, 270.0), (19.2, 34.0, 270.0),
                                       (-6.0, 40.0 - 0.9, 0.0), (6.0, 40.0 - 0.9, 0.0))):
         if abs(yaw) in (90.0, 270.0):
-            sx = 1 if yaw == 90.0 else -1
-            box(d, "CT_Wood", x - 0.2 if sx > 0 else x - 0.2, x + 0.25, y - 1.0, y + 1.0, 0.42, 0.47)
+            box(m, "CT_Wood", x - 0.2, x + 0.25, y - 1.0, y + 1.0, 0.42, 0.47)
             box(m, "CT_Concrete", x - 0.2, x + 0.25, y - 0.9, y - 0.7, 0.0, 0.42)
             box(m, "CT_Concrete", x - 0.2, x + 0.25, y + 0.7, y + 0.9, 0.0, 0.42)
         else:
-            box(d, "CT_Wood", x - 1.0, x + 1.0, y - 0.25, y + 0.2, 0.42, 0.47)
+            box(m, "CT_Wood", x - 1.0, x + 1.0, y - 0.25, y + 0.2, 0.42, 0.47)
             box(m, "CT_Concrete", x - 0.9, x - 0.7, y - 0.2, y + 0.15, 0.0, 0.42)
             box(m, "CT_Concrete", x + 0.7, x + 0.9, y - 0.2, y + 0.15, 0.0, 0.42)
         B.spot("court_bench_%d" % i, "bench", (x, y, 0.0), yaw)

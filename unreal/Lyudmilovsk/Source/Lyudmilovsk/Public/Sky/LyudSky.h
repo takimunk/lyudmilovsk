@@ -239,6 +239,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Sky") float SunAltitude() const { return SunPos.AltitudeDeg; }
 	UFUNCTION(BlueprintCallable, Category = "Sky") float SunAzimuth() const { return SunPos.AzimuthDeg; }
 	UFUNCTION(BlueprintCallable, Category = "Sky") bool IsPlayerOutdoors() const { return bPlayerOutdoors; }
+	/** How many stops the outdoor exposure is open over the club's fixed one now (night, moonless, the day's adaptation,
+	 *  weighted by how far the eye has adapted to being outside): what a glow holds back to keep its look (LyudFireLight.h). */
+	float GetExposureOpenEV() const;
 	UFUNCTION(BlueprintCallable, Category = "Sky") float MoonAltitude() const { return MoonPos.AltitudeDeg; }
 	/** Europa's lit fraction, 0 new .. 1 full. */
 	UFUNCTION(BlueprintCallable, Category = "Sky") float MoonLitFraction() const { return float(MoonPhase); }

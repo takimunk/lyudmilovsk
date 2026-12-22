@@ -1349,7 +1349,7 @@ UStaticMesh* PlantMeshes::BuildGrassTuft(UObject* Outer, const FGrassSpecies& G)
 {
 	FPlantMeshesMeshData D;
 	// a short blade needs fewer rows: a carpet of them is many thousands of tufts
-	const int32 Rows = G.Height < 0.3f ? 3 : 5;
+	const int32 Rows = G.BladeRows > 0 ? FMath::Clamp(G.BladeRows, 3, 5) : (G.Height < 0.3f ? 3 : 5);
 	const int32 Count = FMath::Clamp(G.Blades, 3, 40);
 	for (int32 B = 0; B < Count; B++)
 	{
@@ -1357,9 +1357,11 @@ UStaticMesh* PlantMeshes::BuildGrassTuft(UObject* Outer, const FGrassSpecies& G)
 		const float Around = B * PlantMeshesGoldenAngle;
 		const float R0 = G.TuftRadius * FMath::Sqrt((B + 0.5f) / Count) * (0.6f + 0.4f * Hash01(5, B, 1));
 		const float Heading = Around + (Hash01(5, B, 2) - 0.5f) * 1.4f;
-		const float Len = G.Height * (0.55f + 0.45f * Hash01(5, B, 3));
-		const float Lean0 = FMath::DegreesToRadians(G.Lean * (0.4f + 0.9f * Hash01(5, B, 4)));
-		const float Arch = FMath::DegreesToRadians(G.Arch * (0.4f + 0.8f * Hash01(5, B, 5)));
+		// last year's dead leaves (DeadShare): shorter, lying further out, straw in every season (vertex colour B)
+		const bool bDead = Hash01(5, B, 9) < G.DeadShare;
+		const float Len = G.Height * (0.55f + 0.45f * Hash01(5, B, 3)) * (bDead ? 0.8f : 1.f);
+		const float Lean0 = FMath::DegreesToRadians(G.Lean * (0.4f + 0.9f * Hash01(5, B, 4)) * (bDead ? 1.9f : 1.f));
+		const float Arch = FMath::DegreesToRadians(G.Arch * (0.4f + 0.8f * Hash01(5, B, 5)) * (bDead ? 1.6f : 1.f));
 		const float Width = G.BladeWidth * (0.8f + 0.4f * Hash01(5, B, 6));
 		const float Twist = (Hash01(5, B, 7) - 0.5f) * 1.6f;
 		const float Shade = Hash01(5, B, 8);
@@ -1382,7 +1384,7 @@ UStaticMesh* PlantMeshes::BuildGrassTuft(UObject* Outer, const FGrassSpecies& G)
 			if (FVector3f::DotProduct(Face, Out) < 0.f) Face = -Face;
 			// shaded as a soft, upward-looking surface rather than a hard flat strip
 			const FVector3f Nrm = (Face + FVector3f::UpVector * 0.8f).GetSafeNormal();
-			const FVector4f Col(T, Shade, 0.f, 1.f);
+			const FVector4f Col(T, Shade, bDead ? 1.f : 0.f, 1.f);
 			if (K == Rows - 1)
 			{
 				D.Add(P * 100.f, Nrm, Side, FVector2f(0.5f, 1.f - T), Col);

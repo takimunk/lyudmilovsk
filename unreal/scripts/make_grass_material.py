@@ -70,6 +70,8 @@ float tr = 4.0 * Dryness * (1.0 - Dryness);
 float d = Dryness + p * (0.35 + 0.6 * tr);
 float hay = saturate(Summer + Wx.z * 0.3) * saturate(0.2 + p * 2.2) * (0.55 + 0.45 * VC.r);
 d = saturate(max(d, hay));
+// last year's dead leaves in a tussock (vertex colour B, FGrassSpecies::DeadShare): straw whatever the season
+d = max(d, VC.b);
 float3 col = lerp(green, dry, d) * (0.8 + 0.4 * VC.g);
 col *= lerp(1.0, 0.7, saturate(Wx.x));
 col = lerp(col, float3(0.6, 0.64, 0.7), saturate(Wx.y) * (0.15 + 0.85 * VC.r) * 0.6);
