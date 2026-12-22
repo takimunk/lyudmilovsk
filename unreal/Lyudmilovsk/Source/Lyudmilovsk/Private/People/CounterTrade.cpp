@@ -1,6 +1,7 @@
 #include "People/CounterTrade.h"
 
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "Audio/LyudSoundscape.h"
 #include "City/LyudCityThings.h"
 #include "Dom/JsonObject.h"
@@ -296,6 +297,12 @@ void ULyudCounterTradeSubsystem::Tick(float)
 			if (ANpcBody* Seller = People && CachePerson.IsValidIndex(Best) ? Cast<ANpcBody>(People->GetShownBody(CachePerson[Best])) : nullptr)
 			{
 				Seller->ReachToward(Pawn->GetActorLocation(), 1.2f);
+				// and his hand gives it over the counter, halfway to theirs (the catch left him with his arms hanging still)
+				if (UHeroReachComponent* Hand = Shopper->FindReach())
+				{
+					const FVector Halfway = FMath::Lerp(Pawn->GetActorLocation(), Seller->GetActorLocation(), 0.5) + FVector(0.0, 0.0, 25.0);
+					Hand->TouchToward(Halfway, 0.55f, 0.6f, this, 80.f);
+				}
 			}
 			// money changed hands (the catch paid for, or the frying paid): coins on the counter between them
 			if (ULyudSoundscapeSubsystem* Sound = bFishTaken ? ULyudSoundscapeSubsystem::Get(this) : nullptr)
