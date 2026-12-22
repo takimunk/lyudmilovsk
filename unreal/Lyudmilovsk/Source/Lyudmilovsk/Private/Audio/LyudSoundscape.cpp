@@ -1600,7 +1600,7 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 	if (TownLoop && TownLoop->GetSound())
 	{
 		const float Day = LyudMath::SmoothRange(-4.f, 10.f, Sun);
-		const float Target = MasterVolume * EffectsVolume * 0.18f * Day * Out * LyudMath::SmoothRange(80.f, 400.f, SeaDist) * (CVarSound.GetValueOnGameThread() > 0 ? 1.f : 0.f)
+		const float Target = MasterVolume * AmbienceVolume * 0.18f * Day * Out * LyudMath::SmoothRange(80.f, 400.f, SeaDist) * (CVarSound.GetValueOnGameThread() > 0 ? 1.f : 0.f)
 			* (1.f - 0.25f * VoiceDuck);
 		if (Target > 0.01f && !TownLoop->IsPlaying())
 		{
