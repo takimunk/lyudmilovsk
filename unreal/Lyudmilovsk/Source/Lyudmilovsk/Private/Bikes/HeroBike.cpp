@@ -299,6 +299,9 @@ bool UHeroBikeComponent::DropNow()
 	// (put somewhere else now: no hands left reaching for the bars where he was)
 	LetGoFade = 0.f;
 	FadeBike.Reset();
+	// (Release posed the arms on the bars for the fade: cleared now, as nothing feeds the body again until the next bike)
+	FeedBody();
+	JoltAge = 10.f;
 	// nothing of the ride is left over for the next frames: no braking to a stop, no held input, and the eye doesn't
 	// glide from where the bike was to wherever the hero is put next (SmoothEye starts again from the new eye)
 	bWantOff = false;
