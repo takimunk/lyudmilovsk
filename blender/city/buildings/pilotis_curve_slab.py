@@ -562,7 +562,7 @@ def _furnish(B, th, Fc, W, LC, VB, f0):
     B.thing("house_notices", "board", (*Lw.p(0.25, 1.3), 1.75), Lw.yaw(1, 0), topic="lost")
     x, y = Lw.p(0.5, 1.76)
     kit.bench(B, x, y, Z, Lw.yaw(1, 0), w=1.0, kind="park")       # 2026-12-22: shorter, clear of the V leg
-    B.thing("lobby_bench_west", "seat", (*Lw.p(0.45, 1.3), 0.45 + Z), Lw.yaw(1, 0), height=0.45)
+    B.thing("lobby_bench_west", "seat", (x, y, 0.45 + Z), Lw.yaw(1, 0), height=0.45)
     x, y = Lw.p(0.2, 7.4)
     kit.picture(B, x, y, Z, Lw.yaw(1, 0), name="painting_sea_calm", w=0.6, zc=1.8)
     x, y = Lw.p(0.6, 7.9)
@@ -722,7 +722,8 @@ def _common_room(B, th, Z):
     B.thing("common_tv", "screen", (x, y, 0.9 + Z), Rw.yaw(-1, 0), what="tv")
     hk.switch(B, "common_switch", *Lw.p(0.2, 0.8), Lw.yaw(1, 0), z=Z)
     x, y = Rw.p(-0.7, 2.0)
-    kit.armchair(B, x - 0.25 * Rw.eu[0], y - 0.25 * Rw.eu[1], Z, Rw.yaw(-1, 1), mat="CT_PlasterGreen")
+    x, y = x - 0.25 * Rw.eu[0], y - 0.25 * Rw.eu[1]          # the seat goes with the armchair
+    kit.armchair(B, x, y, Z, Rw.yaw(-1, 1), mat="CT_PlasterGreen")
     B.thing("common_armchair", "seat", (x, y, 0.45 + Z), Rw.yaw(-1, 1), height=0.45)
     x, y = Rw.p(-0.5, 4.4)
     # back wall: sideboard with a record player under a picture, clock, door side coat rack
@@ -796,8 +797,8 @@ def _caretaker_room(B, th, Z):
     # right wall: cot, wardrobe, key and rules board, shelf
     x, y = Rw.p(-0.55, 6.9)
     bx_, by_ = Rw.p(-0.82, 6.72)
-    kit.bed(B, bx_, by_, Z, st, size="single", blanket="CT_PlasterGreen")   # off the wall (its thing stays)
-    B.thing("caretaker_cot", "bed", (x, y, 0.5 + Z), st, rest="private", height=0.5)
+    kit.bed(B, bx_, by_, Z, st, size="single", blanket="CT_PlasterGreen")   # off the wall (its thing with it)
+    B.thing("caretaker_cot", "bed", (bx_, by_, 0.5 + Z), st, rest="private", height=0.5)
     x, y = Rw.p(-0.5, 2.5)
     kit.wardrobe(B, x, y, Z, Rw.yaw(-1, 0), w=1.0)
     x, y = Rw.p(-0.2, 6.9)

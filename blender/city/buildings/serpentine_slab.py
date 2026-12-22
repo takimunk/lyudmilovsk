@@ -534,8 +534,8 @@ def _dress_lobby(B, i, cid, p0, p1, nl, Lb, D):
         px, py = at(sa, 0.08, 4.0)
     kit.notice_board(B, px, py, Z, fy, w=1.0, zc=1.75, seed=7 + cid)
     B.thing(pre + "notices", "board", (*at(sa, 0.05, 4.0), 1.75), fy, topic=("lost", "club", "lost")[cid % 3])
-    bx_, by_ = at(sa, 0.25, 4.0)
-    kit.bench(B, *at(sa, 0.37, 4.0), Z, fy, w=1.5, kind="park")     # homes pass: its back was in the wall
+    bx_, by_ = at(sa, 0.37, 4.0)                 # the seat and the residents' spot go with the bench
+    kit.bench(B, bx_, by_, Z, fy, w=1.5, kind="park")     # homes pass: its back was in the wall
     B.thing(pre + "bench_a", "seat", (bx_, by_, 0.46), fy, height=0.45)
     B.spot("lobby_bench_%d" % cid, "bench", (bx_, by_, 0.0), fy)
     names = ["painting_sea_calm", "painting_dunes", "painting_pines", "painting_lighthouse", "painting_abstract", "painting_portrait"]
