@@ -540,10 +540,11 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	const bool bLooking = FVector::DotProduct(PC->GetControlRotation().Vector(), ToMachine) > 0.55f;
 	const bool bNear = Flat < UseDistance && Flat > 35.f && FMath::Abs((Hero->GetActorLocation() - Flap).Z) < 130.f;
 	UHeroReachComponent* Reach = Hero->FindReach();
-	// (not from the bicycle or leading it: E there is the bike's, getting off or on, and the hands are on the bars)
+	// (not from the bicycle or leading it: E there is the bike's, getting off or on, and the hands are on the bars; nor from a
+	// ladder's rungs or the water: IsHandTaken covers all of them, and the reach's Take would fight the arm's own pose there)
 	// (and a door in view takes E: one press must not both open it and pay)
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(World);
-	const bool bFree = !UI->IsOpen() && !(Reach && Reach->IsBusy()) && !Hero->IsHidden() && !Hero->IsOnBike() && !Hero->IsLeadingBike()
+	const bool bFree = !UI->IsOpen() && !(Reach && Reach->IsBusy()) && !Hero->IsHidden() && !Hero->IsHandTaken()
 		&& !(Doors && Doors->DoorInView());
 	if (bNear && bFront && bLooking && bFree)
 	{
