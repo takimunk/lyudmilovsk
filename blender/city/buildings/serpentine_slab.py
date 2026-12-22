@@ -27,6 +27,7 @@ import dress_kit as dk
 import furn_int3 as fu
 import interior_kit as kit
 import _homekit as hk
+import _homes2kit as h2
 from citykit import (box, offset_polyline, band, extrude_profile, Frame, Mesh, DOOR_W, DOOR_H)
 import geom
 
@@ -529,15 +530,19 @@ def _dress_lobby(B, i, cid, p0, p1, nl, Lb, D):
     kit.rug(B, x, y, Z, F.yaw(0, 1), w=1.4, d=8.0, name="rug_%d" % (cid + 1), seed=cid)
     # --- side A: house notice board over a bench, pictures, radio shelf, concierge desk, plant
     (px, py), fy = wall(sa, 4.0)
+    if cid == 2:                                 # homes pass: the side walls lean in a few cm here
+        px, py = at(sa, 0.08, 4.0)
     kit.notice_board(B, px, py, Z, fy, w=1.0, zc=1.75, seed=7 + cid)
     B.thing(pre + "notices", "board", (*at(sa, 0.05, 4.0), 1.75), fy, topic=("lost", "club", "lost")[cid % 3])
     bx_, by_ = at(sa, 0.25, 4.0)
-    kit.bench(B, bx_, by_, Z, fy, w=1.6, kind="park")
+    kit.bench(B, *at(sa, 0.37, 4.0), Z, fy, w=1.5, kind="park")     # homes pass: its back was in the wall
     B.thing(pre + "bench_a", "seat", (bx_, by_, 0.46), fy, height=0.45)
     B.spot("lobby_bench_%d" % cid, "bench", (bx_, by_, 0.0), fy)
     names = ["painting_sea_calm", "painting_dunes", "painting_pines", "painting_lighthouse", "painting_abstract", "painting_portrait"]
     r.shuffle(names)
     (px, py), fy = wall(sa, 5.8)
+    if cid == 2:
+        px, py = at(sa, 0.08, 5.8)
     kit.picture(B, px, py, Z, fy, name=names[0], w=0.8, zc=1.75)
     (px, py), fy = wall(sa, 7.0)
     ws_x, ws_y = px, py
@@ -561,6 +566,8 @@ def _dress_lobby(B, i, cid, p0, p1, nl, Lb, D):
     sfx, sfy = at(sb, 0.45, 6.0)
     kit.sofa(B, sfx, sfy, Z, fy, seats=2, mat=pal[1])
     B.thing(pre + "sofa", "seat", (sfx, sfy, 0.46), fy, height=0.45)
+    if cid == 2:
+        px, py = at(sb, 0.08, 6.0)
     kit.picture(B, px, py, Z, fy, name=names[2], w=1.0, zc=1.8)
     x, y = at(sb, 1.7, 6.0)
     ct = kit.coffee_table(B, x, y, Z, fy)
@@ -788,7 +795,7 @@ def _bauer_flat(B, FP, BP, GP, ctx, zs):
     kit.radio(B, rx, ry, Zf + 1.2, E)
     B.thing("bauer_radio", "machine", (rx, ry, Zf + 1.35), E, what="radio")
     x, y = at(3.55, 7.7)
-    kit.picture(B, x, y, Zf, S, name="painting_portrait", w=0.7, zc=1.65)
+    h2.photo_wall(B, x, y, Zf, S, zc=1.65, n=6, w=0.8, seed=23)      # homes pass: her husband's boat, the daughters
     B.thing("bauer_photos", "board", (x, y, Zf + 1.65), S, topic="photos")
     x, y = at(4.55, 7.7)
     kit.wall_clock(B, x, y, Zf, S, zc=2.1, face="clock_2")
@@ -872,6 +879,7 @@ def _bauer_flat(B, FP, BP, GP, ctx, zs):
     # ---- the door from the gallery (a caption for the hero standing at the threshold)
     B.thing("bauer_door", "door", _p3(F, 1.45 + 0.0, D - 0.1, Z0 + 1.1), N, to="flat")
     # ---- townsfolk: Colette's places
+    _bauer_homes(B, F, Lb, D, Zf, Z0, ct, rx, ry, v1)
     B.spot("bauer_sofa_spot", "bench", (*at(Lb - 1.25, 5.35), Zf), W)
     B.spot("bauer_window_spot", "view", (*at(6.1, 1.0), Zf), S)
     B.spot("bauer_table_spot", "table", (*at(5.75, 10.0), Zf), E)
@@ -949,12 +957,12 @@ def _gallery(B, FP, cores, zs):
     F2, L2 = _bay_frame(FP, c + 2)
     # bench by the core door
     x, y = Fc.p(5.1, VW)
-    kit.bench(B, x, y, Z, Fc.yaw(0, 1), w=1.5, kind="park")
+    kit.bench(B, *Fc.p(5.1, VW + 0.06), Z, Fc.yaw(0, 1), w=1.25, kind="park")     # homes pass: clear of the curved wall
     B.thing("gallery_bench_core", "seat", (x, y, Z + 0.46), Fc.yaw(0, 1), height=0.45)
     B.spot("gallery_bench_core_spot", "bench", (*Fc.p(5.1, VW + 0.45), Z), Fc.yaw(0, 1))
     # bench with the cat, in front of flat 1-16
     x, y = F1.p(2.4, VW)
-    kit.bench(B, x, y, Z, F1.yaw(0, 1), w=1.5, kind="park")
+    kit.bench(B, *F1.p(2.4, VW + 0.06), Z, F1.yaw(0, 1), w=1.25, kind="park")     # homes pass: clear of the curved wall
     B.thing("gallery_bench", "seat", (x, y, Z + 0.46), F1.yaw(0, 1), height=0.45)
     B.spot("gallery_bench_spot", "bench", (*F1.p(2.4, VW + 0.45), Z), F1.yaw(0, 1))
     cx, cy = F1.p(2.95, VW + 0.02)
@@ -1097,14 +1105,14 @@ def _gallery_far(B, FP, cores, zs):
     kit.rug(B, x, y, Z + 0.01, F3.yaw(0, 1), w=0.9, d=0.55, name="rug_3", seed=3)
     x, y = F3.p(6.95, BODY + 0.3)
     dk.boots(B, x, y, Z, F3.yaw(0, 1), kind="rubber", seed=12)
-    x, y = F3.p(5.05, BODY + 0.3)
+    x, y = F3.p(5.05, BODY + 0.48)
     kit.plant(B, x, y, Z, 0.0, kind="fern", pot="CT_PlasterGreen", h=0.7, seed=13)
     _airer(B, F3, 1.7, 3.1, VP - 0.32, Z)
     B.thing("gallery_airer", "machine", (*F3.p(2.4, VP - 0.32), Z + 0.9), F3.yaw(0, -1), what="drying_rack")
     # the Pembertons' door
     x, y = F4.p(1.45, BODY + 0.45)
     kit.rug(B, x, y, Z + 0.01, F4.yaw(0, 1), w=0.9, d=0.55, name="rug_6", seed=6)
-    x, y = F4.p(0.45, BODY + 0.3)
+    x, y = F4.p(0.45, BODY + 0.48)
     kit.plant(B, x, y, Z, 0.0, kind="fern", pot="CT_PlasterRed", h=0.55, seed=14)
     bx, by = F4.p(2.55, BODY + 0.25)                # the enamel bucket and the siphon hose for the tank's weekly water
     p = kit._P(B, bx, by, Z, F4.yaw(0, 1), "bucket")
@@ -1125,7 +1133,7 @@ def _gallery_far(B, FP, cores, zs):
     assert bb not in cores and bb > c + 4
     Fb, Lb_ = _bay_frame(FP, bb)
     x, y = Fb.p(3.0, VW)
-    kit.bench(B, x, y, Z, Fb.yaw(0, 1), w=1.5, kind="park")
+    kit.bench(B, *Fb.p(3.0, VW + 0.06), Z, Fb.yaw(0, 1), w=1.25, kind="park")     # homes pass: clear of the curved wall
     B.thing("gallery_bend_bench", "seat", (x, y, Z + 0.46), Fb.yaw(0, 1), height=0.45)
     B.spot("gallery_bend_bench_spot", "bench", (*Fb.p(3.0, VW + 0.45), Z), Fb.yaw(0, 1))
     x, y = Fb.p(5.0, VP - 0.15)
@@ -1242,7 +1250,7 @@ def _pemberton_flat(B, FP, BP, ctx, zs):
     kit.radio(B, rx, ry, Zf + 0.95, S)
     B.thing("pem_radio", "machine", (*at(4.5, 7.4), Zf + 1.1), S, what="radio")
     x, y = at(4.1, 7.7)
-    kit.picture(B, x, y, Zf, S, name="painting_portrait", w=0.6, zc=1.85)
+    h2.photo_wall(B, x, y, Zf, S, zc=1.9, n=5, w=0.7, seed=31)       # homes pass: the ship's crew, the class of '78
     B.thing("pem_photos", "board", (*at(4.1, 7.65), Zf + 1.85), S, topic="photos")
     x, y = at(4.95, 7.7)
     kit.poster(B, x, y, Zf, S, name="paper_typed", w=0.32, zc=1.6)
@@ -1308,12 +1316,74 @@ def _pemberton_flat(B, FP, BP, ctx, zs):
                                   ("summer", (6, 7, 8), "sandals", "summer")):
         with B.dress("pem_hall_" + nm, months=months):
             dk.boots(B, *at(1.25, 10.25), Zf, E, kind=kind, seed=6)
-            dk.wall_hooks(B, *at(u0, 11.5), Zf, E, w=0.7, season=sea, seed=7)
+            dk.wall_hooks(B, *at(u0, 11.45), Zf, E, w=0.55, season=sea, seed=7)
     # ---- the townsfolk's places at home
+    _pemberton_homes(B, F, Lb, D, Zf, Z0, rx, ry, u1, v1)
     B.spot("pem_armchair_spot", "bench", (*at(4.2, 4.6), Zf), W)
     B.spot("pem_sofa_spot", "bench", (*at(u1 - 1.25, 2.6), Zf), W)
     B.spot("pem_table_spot", "table", (*at(5.75, 10.0), Zf), E)
     B.spot("pem_aquarium_spot", "view", (*at(4.0, 5.3), Zf), W)
+
+
+# ================================================================================================ homes pass (2026-12-22)
+# What tells at a glance who lives here: in Colette's flat cushions, a throw and slippers by the bed, the family photos,
+# geraniums on the sills, a pan on the hob, the towel on the oven, jars on a shelf; in the Pembertons' the same kitchen in
+# use, his model barque on the sill, her calendar, doilies under the radio. Sills: the street windows' reveals are at
+# z0 + 0.85 (v 0..WALL), the kitchen window's at z0 + 1.0 (v D-WALL..D).
+KM_FLAT = "cupboard,sink,stove,fridge"
+
+
+def _bauer_homes(B, F, Lb, D, Zf, Z0, ct, rx, ry, v1):
+    E, W, S, N = F.yaw(1, 0), F.yaw(-1, 0), F.yaw(0, -1), F.yaw(0, 1)
+    at = F.p
+    # living room
+    h2.cushion_pair(B, *at(Lb - 0.41, 5.35), Zf + 0.45, W, gap=0.9, mats=("CT_PlasterYellow", "CT_PlasterRed"))
+    h2.doily(B, *at(5.75, 5.35), ct["top"], 0.0, r=0.16)
+    h2.doily(B, *at(3.12, 3.7), Zf + 1.2, 0.0, r=0.15)
+    h2.knitting(B, *at(5.62, 2.15), Zf + 0.45, E + 20.0, mat="CT_PlasterBlue")
+    for k, (u, kind, pot) in enumerate(((3.3, "geranium", "CT_PlasterRed"), (3.75, "cactus", "CT_TileWhite"),
+                                        (4.25, "geranium", "CT_PlasterYellow"), (0.75, "flower", "CT_PlasterBlue"))):
+        h2.pot_plant(B, *at(u, 0.17), Z0 + 0.85, 0.0, pot=pot, kind=kind, seed=40 + k)
+    # bedroom: its own ceiling light (it had none: the room was black at dusk), a throw over the foot of the bed, slippers
+    B.lamp(_p3(F, 1.4, 3.6, Z0 + 2.35), lumens=300, colour="#FFD9A8", kind="public", radius=4.5)
+    h2.throw(B, *at(2.33, 6.0), Zf + 0.53, S, w=1.04, d=0.42, mat="CT_PlasterRed", stripe="CT_ShipCream")
+    h2.slippers(B, *at(1.6, 6.3), Zf, F.yaw(-1, 0.3), mat="CT_PlasterPink")
+    # hall
+    h2.slippers(B, *at(0.72, 9.55), Zf, F.yaw(-1, -0.2), mat="CT_PlasterGreen")
+    h2.key_board(B, *at(2.85, 10.85), Zf, W, zc=1.45, n=3, seed=17)
+    # kitchen in use
+    h2.kitchen_life(B, *at(4.4, v1), Zf, S, KM_FLAT, towel_mat="CT_PlasterBlue", seed=4)
+    for k, u in enumerate((3.55, 4.62)):
+        h2.pot_plant(B, *at(u, v1 + 0.16), Z0 + 1.0, 0.0, pot=("CT_PlasterRed", "CT_PlasterYellow")[k], kind="geranium", seed=50 + k)
+    ws = kit.wall_shelf(B, *at(Lb - 0.2, 8.7), Zf, W, w=0.8, zt=1.55, props=False)
+    h2.jar_row(B, *at(Lb - 0.31, 8.7), ws["top"], W, n=5, seed=12)
+    h2.wall_calendar(B, *at(4.1, 7.82), Zf, N, zc=1.6)
+
+
+def _pemberton_homes(B, F, Lb, D, Zf, Z0, rx, ry, u1, v1):
+    E, W, S, N = F.yaw(1, 0), F.yaw(-1, 0), F.yaw(0, -1), F.yaw(0, 1)
+    at = F.p
+    # living room
+    h2.cushion_pair(B, *at(u1 - 0.21, 2.6), Zf + 0.45, W, gap=1.3, mats=("CT_PlasterRed", "CT_ShipCream"))
+    h2.doily(B, rx, ry, Zf + 0.95, 0.0, r=0.15)
+    h2.cardigan(B, *at(5.02, 4.6), Zf + 0.8, E, mat="CT_ShipNavy", w=0.42)       # his, over the armchair's back
+    h2.ship_model(B, *at(5.75, 0.15), Z0 + 0.85, S)                             # on the sill of the big window
+    for k, (u, kind, pot) in enumerate(((3.35, "geranium", "CT_PlasterRed"), (3.8, "flower", "CT_TileWhite"),
+                                        (4.3, "cactus", "CT_PlasterYellow"))):
+        h2.pot_plant(B, *at(u, 0.17), Z0 + 0.85, 0.0, pot=pot, kind=kind, seed=60 + k)
+    # bedroom
+    h2.throw(B, *at(1.92, 3.6), Zf + 0.53, E, w=1.74, d=0.42, mat="CT_ShipNavy", stripe="CT_PlasterRed")
+    h2.slippers(B, *at(1.85, 4.75), Zf, N, mat="CT_Leather")
+    h2.slippers(B, *at(1.85, 2.45), Zf, S, mat="CT_PlasterPink")
+    # hall
+    h2.slippers(B, *at(0.72, 9.55), Zf, F.yaw(-1, -0.2), mat="CT_Leather")
+    h2.key_board(B, *at(2.85, 10.85), Zf, W, zc=1.45, n=2, seed=19)
+    # kitchen in use
+    h2.kitchen_life(B, *at(4.4, v1), Zf, S, KM_FLAT, towel_mat="CT_PlasterRed", seed=6)
+    for k, u in enumerate((3.55, 4.62)):
+        h2.pot_plant(B, *at(u, v1 + 0.16), Z0 + 1.0, 0.0, pot=("CT_TileWhite", "CT_PlasterRed")[k], kind=("geranium", "tuft")[k], seed=70 + k)
+    ws = kit.wall_shelf(B, *at(4.1, 7.82), Zf, N, w=0.8, zt=1.55, props=False)
+    h2.jar_row(B, *at(4.1, 7.93), ws["top"], N, n=4, seed=14)
 
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)
