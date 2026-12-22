@@ -1092,6 +1092,7 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 	// Esc ends a talk where it is (Tab does too: the screen it opens closes the talk above)
 	if (TalkingIndex != INDEX_NONE && PC->WasInputKeyJustPressed(EKeys::Escape))
 	{
+		EscLeftAt = GFrameCounter;
 		Close();
 	}
 	TickTurn(PC, DeltaSeconds);
