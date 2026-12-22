@@ -26,7 +26,7 @@
  "beach.picked.shell_tellin": "ニッコウガイ。爪みたいに薄くて桜色。",
  "beach.picked.shell_whelk": "エゾバイ！欠けていない巻貝。耳に当てると、ごうごう鳴る。",
  "beach.prompt.castle": "E長押し：城づくりを続ける",
- "beach.prompt.find": "E：拾う（{0}）",
+ "beach.prompt.find": "E：{0}を拾う",
  "beach.prompt.post": "札：「ブイまで泳いで往復。水切り：浜の記録11回、グリーシャ、1998年」 E：位置について",
  "beach.prompt.post_mine": "{0}\nその下にチョークでぼくの記録：水切り{1}回、競泳{2}、勝ち{3}回",
  "beach.prompt.sand": "E：平たい石を探す・E長押し：砂の城をつくる",
