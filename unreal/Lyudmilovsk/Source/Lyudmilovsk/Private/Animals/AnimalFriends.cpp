@@ -1066,7 +1066,10 @@ void UAnimalFriendSubsystem::Tick(float DeltaTime)
 	{
 		EAction = EKeyAction::None;
 	}
-	if (ANpcTalkDirector::UsePressed(PC) && TakesE() && InSight(*Hero, Target))
+	// only while the hand's line is the one showing (or none is up): another system's line over it (a bench, a fruit to pick
+	// up, a talk offer) has that press, or one E did that and held a hand out or stroked unseen; F is on the same line
+	const bool bLineOurs = !UI || UI->PromptAllows(this);
+	if (bLineOurs && ANpcTalkDirector::UsePressed(PC) && TakesE() && InSight(*Hero, Target))
 	{
 		switch (EAction)
 		{
@@ -1083,7 +1086,7 @@ void UAnimalFriendSubsystem::Tick(float DeltaTime)
 		default: break;
 		}
 	}
-	else if (PC->WasInputKeyJustPressed(EKeys::F) && FAction != EKeyAction::None)
+	else if (bLineOurs && PC->WasInputKeyJustPressed(EKeys::F) && FAction != EKeyAction::None)
 	{
 		if (FAction == EKeyAction::LapStroke)
 		{
