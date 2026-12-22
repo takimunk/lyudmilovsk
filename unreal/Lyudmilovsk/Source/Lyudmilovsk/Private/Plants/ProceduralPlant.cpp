@@ -1,5 +1,6 @@
 #include "Plants/ProceduralPlant.h"
 #include "World/LyudDrawDistance.h"
+#include "Audio/LyudSoundscape.h"
 #include "NpcDialogue.h"
 #include "Winter/LyudWinter.h"
 
@@ -1347,6 +1348,12 @@ void AProceduralPlant::OnInteract()
 			if (ULyudInventory* Inv = Context ? ULyudInventory::Get(Context) : nullptr)
 			{
 				Inv->Add(Item);
+			}
+			// into the pocket with a rustle, at his hip
+			const APawn* Pocketer = Context ? UGameplayStatics::GetPlayerPawn(Context, 0) : nullptr;
+			if (ULyudSoundscapeSubsystem* Sound = Pocketer ? ULyudSoundscapeSubsystem::Get(Context) : nullptr)
+			{
+				Sound->PlayEffect(TEXT("food_wrap"), Pocketer->GetActorLocation(), 0.45f);
 			}
 		}))
 	{
