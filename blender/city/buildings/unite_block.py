@@ -912,7 +912,7 @@ def _flat(B):
     A, Zb = FL2, FL1
     xm = (FX0 + FX1) / 2
     # ---------------------------------------------------------------- level 1: the double-height living room
-    kit.curtains(B, xm, YC0, Zb, 180.0, w=2.6, h=5.5, mat="CT_PlasterYellow")
+    h2.soft_curtains(B, xm, YC0, Zb, 180.0, w=2.6, h=5.5, mat="CT_PlasterYellow")
     kit.tv_set(B, FX0 + 0.3, 7.6, Zb, 90.0)
     B.thing("tul_tv", "screen", (FX0 + 0.3, 7.6, Zb + 0.85), 90.0, what="tv")
     kit.sofa(B, FX1 - 0.45, 7.5, Zb, 270.0, seats=2, mat="CT_PlasterRed")
@@ -955,7 +955,7 @@ def _flat(B):
     B.thing("tul_nook", "seat", (-8.3, 18.8, Zb + 0.47), 180.0, height=0.45)
     kit.floor_lamp(B, FX1 - 0.3, 17.6, Zb, 0.0, light=True)
     kit.books_stack(B, -8.3, 18.0, Zb, 0.0, n=3, seed=2)
-    kit.curtains(B, -9.0, YE, Zb + 0.6, 0.0, w=1.6, h=1.85, mat="CT_PlasterBlue")
+    h2.soft_curtains(B, -9.0, YE, Zb + 0.6, 0.0, w=1.6, h=1.85, mat="CT_PlasterBlue")
     # ---------------------------------------------------------------- level 2: the gallery over the living room
     tb = kit.table(B, -9.3, 7.95, A, 0.0, w=1.0, d=0.5)
     kit.table_lamp(B, -9.65, 7.9, tb["top"], 0.0)
@@ -1126,7 +1126,7 @@ def _tul_leap(B, A, Zb):
     h2.ceiling_rose(B, -9.3, 16.8, ZC2, r=0.15)
     B.lamp((-9.3, 16.8, ZC2 - 0.9), lumens=380, colour="#FFD9A8", kind="public", radius=5.0, fixture=False)
     h2.wall_cupboard(B, FX1, 16.6, A, 270.0, w=1.6, z0=1.55, h=0.6)
-    kit.curtains(B, -9.0, YE, A + 0.6, 0.0, w=1.6, h=1.85, mat="CT_PlasterRed")
+    h2.soft_curtains(B, -9.0, YE, A + 0.6, 0.0, w=1.6, h=1.85, mat="CT_PlasterRed")
     h2.pot_plant(B, -8.7, YE + 0.15, A + 0.9, 0.0, pot="CT_PlasterRed", kind="geranium", seed=81)
     h2.pot_plant(B, -9.35, YE + 0.15, A + 0.9, 0.0, pot="CT_TileWhite", kind="cactus", seed=82)
 

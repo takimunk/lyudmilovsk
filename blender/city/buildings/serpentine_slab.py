@@ -803,7 +803,7 @@ def _bauer_flat(B, FP, BP, GP, ctx, zs):
     kit.floor_lamp(B, x, y, Zf, 0.0)
     for cu, cw in ((3.85, 1.6), (6.1, 1.9), (1.55, 2.0)):
         x, y = at(cu, v0)
-        kit.curtains(B, x, y, Zf, N, w=cw, h=2.3, mat="CT_PlasterYellow" if cu < 2 else "CT_PlasterRed")
+        h2.soft_curtains(B, x, y, Zf, N, w=cw, h=2.3, mat="CT_PlasterYellow" if cu < 2 else "CT_PlasterRed", depth=0.7)
     x, y = at(4.3, 0.75)
     kit.plant(B, x, y, Zf, 0.0, kind="fern", pot="CT_PlasterBlue", h=0.9, seed=2)
     x, y = at(6.1, v0)
@@ -1255,7 +1255,7 @@ def _pemberton_flat(B, FP, BP, ctx, zs):
     B.thing("pem_diploma", "board", (*at(4.95, 7.65), Zf + 1.6), S, topic="diploma")
     for cu, cw in ((3.85, 1.6), (6.1, 1.9), (1.55, 2.0)):
         x, y = at(cu, v0)
-        kit.curtains(B, x, y, Zf, N, w=cw, h=2.3, mat="CT_PlasterGreen" if cu < 2 else "CT_PlasterYellow")
+        h2.soft_curtains(B, x, y, Zf, N, w=cw, h=2.3, mat="CT_PlasterGreen" if cu < 2 else "CT_PlasterYellow", depth=0.7)
     x, y = at(4.3, 0.75)
     kit.plant(B, x, y, Zf, 0.0, kind="ficus", pot="CT_PlasterRed", h=0.8, seed=22)
     hk.window_latch(B, "pem_window", F.p(6.1, v0), z=Zf)
@@ -1432,7 +1432,7 @@ def _bauer_leap(B, F, Lb, D, Zf, Z0, ZC, tb):
         "liv": ("CT_PlasterGreen", "fabric_3", "CT_ShipCream", 0.9, 2.3, "CT_Wood", None, 0.3),
         "bed": ("CT_PlasterBlue", "fabric_4", "CT_Paper", 0.85, 2.3, "CT_WoodLight", None),
         "kit": ("CT_TileWhite", "CT_PlasterYellow", None, 1.5, None, "CT_Tile", None),
-        "hall": ("CT_Wood", "CT_ShipCream", None, 1.05, None, "CT_Wood", None),
+        "hall": ("CT_WoodLight", "CT_ShipCream", None, 1.05, None, "CT_Wood", None),     # (fix: lighter panelling)
         "kit_floor": "tile_7"})
     # ---- living room: the round table at the middle window under the абажур (the room's light), two chairs, a cloth
     tx, ty = at(4.05, 2.25)
@@ -1491,6 +1491,12 @@ def _bauer_leap(B, F, Lb, D, Zf, Z0, ZC, tb):
     # ---- hall: a runner to the rooms, a sconce by the mirror
     h2.runner(B, *at(1.75, 9.6), Zf + 0.004, 0.0 + F.yaw(0, -1), w=0.7, d=2.4, cell="fabric_2", border="CT_PlasterGreen")
     h2.sconce(B, *at(0.2, 9.75), Zf, E, zc=1.75, shade="CT_PlasterYellow")
+    # (review fix 2026-12-22: the hall read too dark) an opal ceiling light on a rose over the runner, its warm light
+    # the hall's own (+1 lamp), the panelling a lighter wood
+    hx, hy = at(1.55, (7.82 + v1) / 2)
+    h2.ceiling_rose(B, hx, hy, ZC, r=0.18)
+    kit.pendant(B, hx, hy, ZC, drop=0.32, kind="opal")
+    B.lamp((hx, hy, ZC - 0.42), lumens=340, colour="#FFE0B4", kind="public", radius=4.2, fixture=False)
 
 
 def _pemberton_leap(B, F, Lb, D, Zf, Z0, ZC, tb, ct):

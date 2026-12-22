@@ -1656,3 +1656,50 @@ def wall_hanging(B, x, y, z=0.0, yaw=0.0, cell="rug_1", w=1.3, h=1.8, zc=2.8, fr
         _ft(p.m, fringe, [(u - 0.025, -0.032, z0), (u + 0.025, -0.032, z0), (u + 0.012, -0.032, z0 - 0.12), (u - 0.012, -0.032, z0 - 0.12)],
             (0, -1, 0))
     return p.done()
+
+
+def soft_curtains(B, x, y, z=0.0, yaw=0.0, w=1.6, h=2.4, mat="CT_PlasterRed", open_=0.6, tie=0.42, pleat=0.15,
+                  tie_mat="CT_Brass", rod_mat="CT_Brass", over=0.15, depth=1.0, solid=False):
+    """[wall] Velvet drapes on a rod, held back (fix pass 2026-12-22: the kit's curtains read as folded card up close):
+    each drape a soft wave of round pleats (`pleat` m each, four facets a pleat, deepening toward the hem), its inner
+    edge sweeping in a curve from the rod to a brass tie-back at tie x h, falling below it to a hem that lifts toward
+    the opening; finials on the rod. Two-sided (3 mm apart) so the street sees the lining. Wall at local y 0."""
+    p = kit._P(B, x, y, z, yaw, "soft_curtains")
+    p.kind = "wall"
+    p.rod(rod_mat, (-w / 2 - over, -0.1, h), (w / 2 + over, -0.1, h), 0.03, 6)
+    for s in (-1, 1):
+        p.cyl(rod_mat, s * (w / 2 + over - 0.03), -0.1, h - 0.035, h + 0.035, 0.035, 6, bottom=True)
+    dw = w * (1 - open_) / 2 + 0.12
+    zt = h * tie
+    seg = 4
+    n = max(4, int(round(dw / pleat)))
+    cols = n * seg
+    # rows from the rod down: (z at the outer edge, z at the inner edge, share of the drape's width, pleat depth)
+    rows = [(h - 0.04, h - 0.04, 1.0, 0.022 * depth),
+            (zt + (h - zt) * 0.5, zt + (h - zt) * 0.5, 0.74, 0.036 * depth),
+            (zt, zt, 0.36, 0.045 * depth),
+            (zt * 0.45, zt * 0.5, 0.74, 0.05 * depth),
+            (0.025, 0.025 + min(0.16, h * 0.04), 0.94, 0.055 * depth)]
+    for s in (-1, 1):
+        x_out = s * (w / 2 + min(0.12, over - 0.02))
+        rr = []
+        for zo, zi, share, amp in rows:
+            row = []
+            for k in range(cols + 1):
+                t = k / cols
+                xx = x_out - s * dw * share * t
+                zz = zo + (zi - zo) * t * t
+                yy = -0.1 - amp * (0.5 - 0.5 * math.cos(2 * math.pi * k / seg)) - 0.008 * t * depth
+                row.append((xx, yy, zz))
+            rr.append(row if s < 0 else row[::-1])        # every row by increasing x
+        for up, lo in zip(rr, rr[1:]):
+            for k in range(cols):
+                q = [lo[k], lo[k + 1], up[k + 1], up[k]]
+                p.face(mat, q)
+                p.face(mat, [(a, b + 0.003, c) for a, b, c in q][::-1])
+        # the tie-back: a brass band round the gathered drape, its hook on the wall
+        tr = rr[2]
+        xa, xb = min(v[0] for v in tr), max(v[0] for v in tr)
+        p.box(tie_mat, xa - 0.02, xb + 0.02, -0.1 - rows[2][3] - 0.025, -0.085, zt - 0.03, zt + 0.03, f="xXyYZz")
+        p.box(tie_mat, x_out - s * 0.03 - 0.02, x_out - s * 0.03 + 0.02, -0.085, 0.0, zt - 0.02, zt + 0.02, f="xXyZz")
+    return p.done(solid=solid)

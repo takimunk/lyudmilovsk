@@ -961,7 +961,7 @@ def _flat_studio(B, th):
     st, into = M.yaw(0, -1), M.yaw(0, 1)
     # ---- the street windows: drapes, geraniums on the sills
     for k, u in enumerate((-2.15, 2.15)):
-        kit.curtains(B, *M.p(u, 0.3), Z, into, w=3.1, h=2.35, mat=("CT_PlasterRed", "CT_PlasterYellow")[k], open_=0.62)
+        h2.soft_curtains(B, *M.p(u, 0.3), Z, into, w=3.1, h=2.35, mat=("CT_PlasterRed", "CT_PlasterYellow")[k], open_=0.62)
         for j, du in enumerate((-0.9, 0.95)):
             h2.pot_plant(B, *M.p(u + du, 0.17), ZS[0] + 0.805, 0.0, pot=("CT_PlasterRed", "CT_TileWhite")[(j + k) % 2],
                          kind=("geranium", "tuft", "cactus", "geranium")[2 * k + j], seed=5 + 2 * k + j)
