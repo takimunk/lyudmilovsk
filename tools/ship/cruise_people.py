@@ -272,6 +272,9 @@ def room_of(x, y, deck):
 
 
 # ------------------------------------------------------------------------------------------------ the export, the stand-in
+EDGE_ALONG = 0.55        # m: a berth's edge seat from its middle along it
+
+
 class Item:
     """A spot or a seat/bed thing of the ship (ship frame). The export gives a seat's or a berth's point on its top (the
     things, the berths of decks C and D) or on the floor under it (the spots of decks B and A): the floor is the deck
@@ -460,6 +463,13 @@ class Fittings:
         self.berths = {}
         for n in sorted(BERTHS):
             got = sorted((i for i in beds if room_of(i.pos[0], i.pos[1], i.deck) == cabin_room(n)), key=lambda i: (i.height > 1.0, i.id))
+            # (a berth the export gives twice, as a spot and as a thing on the same point, is one berth: the thing's, which is
+            # held while slept in; two slots on it put two sleepers in one body, check_slot_spacing.py)
+            one = []
+            for i in sorted(got, key=lambda i: not i.thing):
+                if not any(math.dist(i.pos, o.pos) < 0.05 for o in one):
+                    one.append(i)
+            got = [i for i in got if i in one]
             if len(got) < min(BERTHS[n], 2):
                 if n not in HERO_CABINS:
                     self.standin.append("cabin %d berths" % n)
@@ -1063,6 +1073,12 @@ def build(want_doc=False):
                     sys.exit("cruise_people: t_%s has a duty on the cruise's days (%s): choose somebody else" % (name, d["activity"]))
             twins.append((si, n, o, cabin))
 
+    def edge(b, along):
+        """The edge of a berth to sit on, along it from its middle toward its foot: not on the middle, where its sleeper
+        lies, nor on the one point the berth over it would give (check_slot_spacing.py)."""
+        a = math.radians(b.yaw)
+        return Item(b.id + "_edge", "seat", (b.pos[0] + math.cos(a) * along, b.pos[1] + math.sin(a) * along, b.floor + 0.45), b.yaw + 90.0, 0.45)
+
     # ---- homes: the passengers' cabins, the crew's berths
     used_cabins = sorted(set(CABINS.values()) | {c for _s, _n, _o, c in twins})
     for n in used_cabins:
@@ -1071,15 +1087,16 @@ def build(want_doc=False):
         slots = [PL.slot(b, "bed") for b in fit.berths[n]]
         low = fit.berths[n][0]
         # (the edge of the lower berth to sit on: no chair's thing is held, the desk stays the hero's to look at)
-        slots.append(PL.slot(Item(low.id + "_edge", "seat", (low.pos[0], low.pos[1], low.floor + 0.45), low.yaw + 90.0, 0.45), "armchair", hold=False))
+        slots.append(PL.slot(edge(low, EDGE_ALONG), "armchair", hold=False))
         PL.place("%s/c-%02d" % (PLOT, n), "flat", slots, private=1)
     crew_all = CREW + BAND
     crew_home = {}
     for k, p in enumerate(crew_all):
         b = fit.crew_berths[k]
         pid = "%s/k-%02d" % (PLOT, k + 1)
+        # (an upper berth's sleeper sits on the lower one's head end, its own sleeper on its foot end)
         PL.place(pid, "flat", [PL.slot(b, "bed"),
-                               PL.slot(Item(b.id + "_edge", "seat", (b.pos[0], b.pos[1], b.floor + 0.45), b.yaw + 90.0, 0.45), "armchair", hold=False)],
+                               PL.slot(edge(b, -EDGE_ALONG if b.height > 1.0 else EDGE_ALONG), "armchair", hold=False)],
                  private=1)
         crew_home[p["key"]] = pid
 

@@ -158,6 +158,8 @@ def h01(*parts):
     return (zlib.crc32(":".join(parts).encode()) & 0xFFFFFF) / float(0x1000000)
 
 
+APART = 0.45        # m: two slots nearer than this put two people in one body (check_slot_spacing.py)
+
 # --- the school's places ------------------------------------------------------------------------------------------------
 
 def poly_in(p, poly, margin=0.0):
@@ -227,6 +229,11 @@ def build_spots(s):
         return [p[0] + d * math.cos(a) - side * math.sin(a), p[1] + d * math.sin(a) + side * math.cos(a), p[2]]
 
     slots = []
+
+    def clear(p):
+        """Nobody's slot nearer than APART on this floor: two there would stand in one body (check_slot_spacing.py)."""
+        return all(math.hypot(o["pos"][0] - p[0], o["pos"][1] - p[1]) >= APART or abs(o["pos"][2] - o["height"] - p[2]) >= 1.0 for o in slots)
+
     # pupils
     for q in pt["changing"]["slots"]:
         slots.append(slot("sail_changing", q["pos"], q["yaw"], cap=2, reach=via_boat_door(q["pos"])))
@@ -262,7 +269,8 @@ def build_spots(s):
         p = ahead(pod, yaw("podium"), 3.0 + 1.3 * (k // 4), (k % 4 - 1.5) * 1.5)
         slots.append(slot("sail_podium_crowd", p, yaw("podium") + 180.0, cap=4))
     for q in pt["paint_trestle"]["slots"]:
-        slots.append(slot("sail_trestle", q["pos"], q["yaw"], cap=2))
+        if clear(q["pos"]):         # (not on a pupil's place on the lawn)
+            slots.append(slot("sail_trestle", q["pos"], q["yaw"], cap=2))
     for k in range(3):
         p = [bdoor[0] + 1.2 * (k - 1), bdoor[1] - 2.0, bdoor[2]]
         slots.append(slot("sail_boatdoor", p, yaw("boat_door") + 180.0, cap=2, reach=via_boat_door(p)))
@@ -278,7 +286,8 @@ def build_spots(s):
     tt = at("tea_table")
     for k in range(3):
         p = [tt[0] + 0.7 * (k - 1), tt[1] - 0.8, tt[2]]
-        slots.append(slot("sail_tea_table", p, yaw("tea_table") + 180.0, cap=1, reach=via_door(p)))
+        if clear(p):                # (not on a classroom chair)
+            slots.append(slot("sail_tea_table", p, yaw("tea_table") + 180.0, cap=1, reach=via_door(p)))
     slots.append(slot("sail_coach_shore", at("coach_shore"), yaw("coach_shore"), cap=1))
     slots.append(slot("sail_blackboard", at("blackboard"), yaw("blackboard"), cap=1, reach=via_door(at("blackboard"))))
     slots.append(slot("sail_coach_board", ahead(nb, yaw("notice_board") + 180.0, 0.7), yaw("notice_board") + 180.0, cap=1,
@@ -289,7 +298,8 @@ def build_spots(s):
     slots.append(slot("sail_bosun_park", gate, yaw("gate"), cap=1, reach=[entrance, gate]))
     slots.append(slot("sail_bosun_park", at("bosun"), yaw("bosun"), cap=1, reach=via_gate(at("bosun"))))
     for q in pt["knot_bench"]["slots"]:
-        slots.append(slot("sail_bench", q["pos"], q["yaw"], height=0.45, cap=1, reach=via_gate(q["pos"])))
+        if clear(q["pos"]):         # (not on the wash's hose)
+            slots.append(slot("sail_bench", q["pos"], q["yaw"], height=0.45, cap=1, reach=via_gate(q["pos"])))
     # the staff's own duties (bStaff: a slot tagged with their role at S-SAIL-SCHOOL): the bosun by his place in the aisle,
     # the head coach at the notice board (where the hero finds him in his office hours)
     slots.append(slot("staff", at("bosun"), yaw("bosun"), cap=1, tag="bosun", reach=via_gate(at("bosun"))))
