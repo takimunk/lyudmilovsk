@@ -192,7 +192,7 @@ static void puddles(const char* path)
             float nz = puddleNoise(p);
             float th = 1.f - 0.3f * wetp.y, flat = smoothstep(0.86f, 0.97f, n.z);
             float rough, up;
-            float4 L = half ? WetLayer.Layer(nz, th, flat, wetp.x, wetp.y, 0.f, rough, up) : MainWet(nz, th, flat, wetp, rough, up);
+            float4 L = half ? WetLayer.Layer(nz, th, flat, wetp.x, wetp.y, 0.f, 1.f, rough, up) : MainWet(nz, th, flat, wetp, rough, up);
             float3 nn = normalize(lerp(n, float3{0.f, 0.f, 1.f}, up));
             float3 base = lerp(ground, float3{L.x, L.y, L.z}, L.w);
             float R = lerp(0.8f, rough, L.w);
