@@ -24,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import restaurant_common as C  # noqa: E402
 from restaurant_common import M, U, bx, tube, sphere, oq, lathe, lathe_p, Opening, wall, poly48, exit_dist, angles, strips  # noqa: E402
+import _rest_dress  # noqa: E402
 
 LAYOUT = os.path.join(C.ROOT, "unreal", "Lyudmilovsk", "Content", "Restaurant", "layout.json")
 NOTES = os.path.join(C.ROOT, "design", "restaurant", "building_notes.md")
@@ -854,6 +855,8 @@ def main():
     sign_at = sign(sg, sh)
     plan = table_plan()
     furniture(fur, plan)
+    _rest_dress.build(ins, fur, plan, dict(PLANTER_IN=PLANTER_IN, COLUMN_R=COLUMN_R, CX_HALL=CX_HALL, TABLE_Z=TABLE_Z, R_SQUARE=R_SQUARE,
+                                      CLOAK=CLOAK))         # the finishing layer: looks only, nothing in the layout
     lights = lamps(lam, plan)
     nodes, edges = walk_graph(plan)
     fails, worst = check(plan, nodes, edges)

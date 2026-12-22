@@ -36,9 +36,9 @@ the main door.
 | mesh | tris |
 |---|---|
 | SM_Rest_Shell | 6144 |
-| SM_Rest_Inside | 4520 |
+| SM_Rest_Inside | 5578 |
 | SM_Rest_Glass | 592 |
-| SM_Rest_Furniture | 5612 |
+| SM_Rest_Furniture | 6526 |
 | SM_Rest_Lamps | 4034 |
 | SM_Rest_Sign | 264 |
-| building | 21166 |
+| building | 23138 |
