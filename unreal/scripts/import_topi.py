@@ -122,12 +122,26 @@ def import_baked():
     return n
 
 
+def _night_fill(m, src, pin, x, y):
+    """Emissive = the surface's colour x NightFill x a cold white: ULyudTopiProps sets NightFill at night on the props by the river
+    (the river's light given back by the pale sand round them; they stood as black cut-outs against the water). 0 by day."""
+    fill = A.scalar(m, "NightFill", x, y, 0.0)
+    tint = A.node(m, unreal.MaterialExpressionConstant3Vector, x, y + 120, constant=lin(0.80, 0.88, 1.0))
+    k = A.node(m, unreal.MaterialExpressionMultiply, x + 220, y)
+    A.link(fill, "", k, "A")
+    A.link(tint, "", k, "B")
+    e = A.node(m, unreal.MaterialExpressionMultiply, x + 420, y)
+    A.link(src, pin, e, "A")
+    A.link(k, "", e, "B")
+    mel.connect_material_property(e, "", MP.MP_EMISSIVE_COLOR)
+
+
 def _tex(m, name, x, y, sampler):
     return A.node(m, unreal.MaterialExpressionTextureSampleParameter2D, x, y, parameter_name=name, sampler_type=sampler)
 
 
 def build_baked(path, cloth):
-    """Albedo + Normal + ORM. cloth: two-sided, masked by the albedo's alpha (frayed rags, towel edges)."""
+    """Albedo + Normal + ORM (+ the night fill). cloth: two-sided, masked by the albedo's alpha (frayed rags, towel edges)."""
     m = A.master(path)
     S = unreal.MaterialSamplerType
     alb = _tex(m, "Albedo", -700, -200, S.SAMPLERTYPE_COLOR)
@@ -138,6 +152,7 @@ def build_baked(path, cloth):
     mel.connect_material_property(orm, "R", MP.MP_AMBIENT_OCCLUSION)
     mel.connect_material_property(orm, "G", MP.MP_ROUGHNESS)
     mel.connect_material_property(orm, "B", MP.MP_METALLIC)
+    _night_fill(m, alb, "RGB", -400, 650)
     if cloth:
         mel.connect_material_property(alb, "A", MP.MP_OPACITY_MASK)
     A.finish(m)
@@ -163,6 +178,7 @@ def build_sign_worn(path):
     A.link(wear, "RGB", lerp, "B")
     A.link(wear, "A", lerp, "Alpha")
     mel.connect_material_property(lerp, "", MP.MP_BASE_COLOR)
+    _night_fill(m, lerp, "", -200, 650)
     mel.connect_material_property(nrm, "RGB", MP.MP_NORMAL)
     mel.connect_material_property(orm, "R", MP.MP_AMBIENT_OCCLUSION)
     mel.connect_material_property(orm, "G", MP.MP_ROUGHNESS)
