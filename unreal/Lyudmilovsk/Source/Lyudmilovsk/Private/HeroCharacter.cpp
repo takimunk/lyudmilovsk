@@ -940,6 +940,33 @@ void AHeroCharacter::FeelCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	const float BobUp = FMath::Clamp(float(FeelLow.Y - Raw.Y) * (1.f - KeepUp), -5.f, 5.f);
 	OutResult.Location += BodyQuat.RotateVector(FVector(0.f, BobSide, BobUp));
 
+	// 2. a stair's step, a kerb: the capsule jumps up (or snaps down) in one frame, the view glides after it. Only what a
+	// slope's steady climb can't explain is taken; in the water all of the rise and fall under him (and the way in and out
+	// of it) is smoothed
+	if (!bFoot || bCut)
+	{
+		FloorOffset = 0.f;
+		FloorOffsetVel = 0.f;
+	}
+	else
+	{
+		const bool bWater = NowMode == MOVE_Swimming || WasMode == MOVE_Swimming;
+		const float StepTime = FMath::Max(0.f, CVarHeroCamStep.GetValueOnGameThread());
+		if (bWater)
+		{
+			FloorOffset -= DZ;
+		}
+		else if (NowMode == MOVE_Walking && WasMode == MOVE_Walking && StepTime > 0.f && !bResized)
+		{
+			const float Allow = 2.5f + 0.25f * Speed2D * Dt;
+			FloorOffset -= DZ - FMath::Clamp(DZ, -Allow, Allow);
+		}
+		const float MaxLag = bWater ? 8.f : FMath::Max(0.f, CVarHeroCamStepMax.GetValueOnGameThread());
+		FloorOffset = FMath::Clamp(FloorOffset, -MaxLag, MaxLag);
+		FloorOffset = LyudMotion::Damp(FloorOffset, 0.f, FloorOffsetVel, bWater ? CVarHeroCamSwim.GetValueOnGameThread() : StepTime, Dt);
+	}
+	OutResult.Location.Z += FloorOffset;
+
 	// 5. a low ceiling, a door's lintel: nothing above lifts the view out of the capsule's top
 	const double Top = GetActorLocation().Z + HalfH - 8.0;
 	if (OutResult.Location.Z > Eye.Z && OutResult.Location.Z > Top)
