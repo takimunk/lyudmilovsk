@@ -833,6 +833,7 @@ void ULyudFishing::TakeOut()
 	HoldTime = 0.f;
 	ShowLeft = -1.f;
 	LowerLeft = -1.f;
+	BendNow = BendVel = 0.f;
 	Session->Reset();
 	if (ULyudFishingState* State = ULyudFishingState::Get(this))
 	{
@@ -1801,7 +1802,14 @@ void ULyudFishing::Draw(float DeltaTime)
 	// the rod bends toward the line with its tension (and, on the bottom rig, knocks and pulls round with a bite)
 	const float Bend = 0.04f + 1.2f * Session->Tension() + (bFish && S != LyudF::EState::Fighting ? 0.18f : 0.f)
 		+ (bBottom && bOnWater ? 0.1f + 0.35f * Session->FloatDip() : 0.f);
-	R->SetBend(Bend, EndPos - Tip);
+	// the blank as a spring (about 3 Hz, lightly damped): it follows a pull within a tenth of a second and whips back past
+	// straight when the pull is gone (a snap, the fish off the hook, the line slack) before it settles
+	{
+		const float Dt = FMath::Min(DeltaTime, 1.f / 30.f);
+		BendVel += (355.f * (Bend - BendNow) - 13.f * BendVel) * Dt;
+		BendNow = FMath::Clamp(BendNow + BendVel * Dt, -0.3f, 1.6f);
+	}
+	R->SetBend(BendNow, EndPos - Tip);
 	{
 		const float Slack = bOnWater && !bLure ? (bBottom ? 0.08f : 0.35f) : FMath::Clamp(1.f - Session->Tension() * 2.5f, 0.f, 1.f) * 0.5f;
 		R->SetLine(EndPos + (bFloat ? FVector(0.f, 0.f, 7.5f) : FVector::ZeroVector), Slack, WaterZ);

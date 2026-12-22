@@ -397,6 +397,9 @@ private:
 	float GullGrams = 0.f;
 	void UpdateGullMorsel(float DeltaTime);
 	float FishWriggle = 0.f;
+	/** The blank's bend now and its speed: a spring after the line's pull (it springs back and shivers when the line goes slack
+	 *  or snaps, instead of straightening in one frame). */
+	float BendNow = 0.f, BendVel = 0.f;
 	FVector EndPos = FVector::ZeroVector;
 	FName ForcedHook;
 	/** Where the fish was hooked (the web's cell it came from, the diver's fish it was), and the ground the cast fell on. */
