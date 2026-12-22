@@ -22,6 +22,7 @@
 #include "LyudText.h"
 #include "EngineUtils.h"
 #include "TransportKit.h"
+#include "../World/LyudDrawDistance.h"
 
 using namespace LyudTransportKit;
 
@@ -78,6 +79,10 @@ UStaticMeshComponent* ALyudCableway::Furniture(const FString& Item, const FTrans
 	}
 	const bool bCollide = Item != TEXT("Rug") && Item != TEXT("Poster") && Item != TEXT("Sconce");
 	UStaticMeshComponent* C = Single(M, At, bCollide);
+	// inside a station (the vestibule's planters and chairs, the posters and sconces up the tower's stair): like the
+	// lobby's things (LobbyMesh) and the dressed halls, the interior draw distance (World/LyudDrawDistance.h: 40..80 m,
+	// 16..32 m on Low) instead of being tested and drawn, with their shadows, from across the map
+	LyudDraw::Apply(C, LyudDraw::InteriorCm(LyudDraw::RadiusCm(M, (float)At.GetScale3D().GetAbsMax())));
 	const TArray<FName> Slots = C->GetMaterialSlotNames();
 	for (int32 I = 0; I < Slots.Num(); I++)
 	{
