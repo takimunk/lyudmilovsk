@@ -200,6 +200,9 @@ void ALyudNorthRiver::BuildParts()
 		FMeshDescription MD;
 		FStaticMeshAttributes Attr(MD);
 		Attr.Register();
+		// UV0 (0..1 across, V along) for the edges' fade; UV1 (metres across from the centre line, V) for the water's
+		// pattern: the sheet is up to 400 m wide, and a pattern on 0..1 across stretched into radial streaks
+		Attr.GetVertexInstanceUVs().SetNumChannels(2);
 		const FPolygonGroupID PG = MD.CreatePolygonGroup();
 		Attr.GetPolygonGroupMaterialSlotNames()[PG] = TEXT("Water");
 		TArray<FVertexInstanceID> LeftI, RightI;
@@ -220,6 +223,7 @@ void ALyudNorthRiver::BuildParts()
 				Attr.GetVertexInstanceTangents()[VI] = Tangent;
 				Attr.GetVertexInstanceBinormalSigns()[VI] = -1.f;
 				Attr.GetVertexInstanceUVs().Set(VI, 0, FVector2f(S == 0 ? 0.f : 1.f, VAt[I] - VBase));
+				Attr.GetVertexInstanceUVs().Set(VI, 1, FVector2f((S == 0 ? -P.Half : P.Half) / 100.f, VAt[I] - VBase));
 				Attr.GetVertexInstanceColors()[VI] = Colour;
 				(S == 0 ? LeftI : RightI).Add(VI);
 			}

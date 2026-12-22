@@ -199,11 +199,14 @@ along the centre line, flat across at each sample's z, the plan smoothed by Catm
 linear; an edge on the inside of a tight bend waits instead of folding back), built once as transient static meshes of
 64 points (~320 m) each so parts off screen are culled, drawn to 1.5 km, no collision, no shadow, out of Lumen, the
 distance fields and ray tracing. UV0: U across 0..1, V along = metres / the local speed factor (0.6..1.8 from the fall
-over the neighbours and the narrowness), restarting at a multiple of 64 in every part (full-precision UVs); vertex
+over the neighbours and the narrowness), restarting at a multiple of 64 in every part (full-precision UVs); UV1: metres across
+from the centre line, the same V (the water's pattern runs on UV1, near isotropic in metres: the sheet is up to 420 m wide
+and a pattern on UV0's 0..1 across drew the radial streaks of the first frames); vertex
 colour R = fast 0..1, G = 1 at the two ends (fade). Material `/Game/North/Materials/M_North_River`
 (`import_north.py` `build_river()`, in the `materials` step or alone with `river`: lit translucent, forward shaded,
 two-sided; the flow runs on the GPU clock at `Flow` V/s with noise repeating every 64 V; opacity from the water's
-thickness along the view, so gravel shows through at the banks; foam and rougher glints where fast; `Shallow`/`Deep`
+thickness along the view, so gravel shows through at the banks with a faint lace where it laps; nearly glassy where slow,
+foam flecks and rougher glints where fast, the fine ripples faded by the pixel's footprint; `Shallow`/`Deep`
 colours), else `M_North_Water`, else the engine's basic shape material. It sleeps like any North thing but is measured
 from its water's edge (`ALyudNorthThing::RangeDistanceCm`): near (70 m) it plays `/Game/Audio/North/S_north_river_01`
 (`tools/north_sounds.py` `north_river_01`: rush over gravel, gurgles, splashes; 6 s loop) from one audio component put on

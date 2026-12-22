@@ -19,6 +19,9 @@ finished".
 1. **River water**: the water sheet draws as stretched radial streaks (the flow texture's UVs along the ribbon,
    `north.json` `river.water`, the river mesh and its material). Wanted: calm clear water with a slow flow and soft
    edges on the gravel.
+   *2026-12-22 (look/views-1222):* the pattern now runs on UV1 in metres (the sheet is 60..420 m wide, so 0..1
+   across had stretched every noise cell 20..40 times): near-isotropic swells, glassy where slow, sin-free hash, fine
+   ripples faded by pixel footprint, a faint lace where it laps the gravel. Needs the C++ build + `import_north.py river`.
 2. **Gravel bars**: at eye level the plain between the channels is one flat brown surface. The braids, bars and
    islands of `tools/north_river.py` do not read: too little relief, one texture, no wet edges, no cobbles. The
    driftwood, boulders, willows and sedge are too few to break it up.
@@ -28,6 +31,11 @@ finished".
    pool's shape or size); `spring_deck` and `spring_steps` overlap with crossing railings; seated, the hero faces the
    basin wall. Rework the basin (shallower, a lip at the water line), make the water a disc of the pool's radius, and
    choose either the deck or the steps on the entry side.
+   *2026-12-22 (look/views-1222):* the cause of the "square": the Spring fumarole stood on the trace at the pool's
+   centre, the bottom of the basin, so its water disc was ~1 m down under the terrain's triangles. It now stands at
+   the rim (a ring of six traces) minus 15 cm (= north.json surface_z), its water a 32-sided disc with a stone lip
+   turning down into it; `spring_steps` dropped (the deck's own two steps are the way in). The basin's rough
+   surroundings (the pad's fade, relief) are not reworked; check the seated view again.
 5. **Ranger's hut**: `hut` and `hut_interior` were never imported: a grey placeholder box stands there. Build or
    import the hut model and its interior (an enterable building is rebuilt by us in Blender, per the asset rule).
 6. **Woods**: the ridge forest round the Polar brow is thin and sparse, not broad masses; the valley's sides carry
@@ -35,10 +43,16 @@ finished".
    the trees in groves with open grass between, and check the mixes in the season the game starts in (late October:
    bare birch and larch are right, but pines and spruces should carry the ridge).
 7. **Far volcanoes**: the snow shows vertical white stripes (the snow mask's UVs on the cone, `tools/north_far.py`).
+   *2026-12-22 (look/views-1222):* not UVs: the snow line followed the curvature of every fine flute of `shape()`
+   (up to ~73 round the cone, finer than the mesh's 192 spokes). Now from the height blurred to the mesh's scale: a
+   ragged cap, a few long tongues down the broad barrancos, patchy firn under the line. Rerun `tools/north_far.py`.
 8. **Polar brow view**: the river valley cannot be seen from the bench at eye height; move the bench to the edge or
    open the view.
 9. **Sea stacks**: the shapes are blocky prisms; the cape viewpoint near (760, 2665) is down on the sand flat, not on
    a cliff. Rework the meshes and check each stack against the real seabed and tide.
+   *2026-12-22 (look/views-1222):* columns now built in weathered courses (shifted, pinched joint rings, knocked-off
+   corners), a wave-cut notch with a lower ragged salt band, fallen blocks awash round the foot. The viewpoint and
+   the seabed check are still open.
 
 ## Not verified yet
 

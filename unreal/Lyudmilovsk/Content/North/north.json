@@ -3227,14 +3227,6 @@
    "variant": 0
   },
   {
-   "id": "spring_steps_1",
-   "kind": "spring_steps",
-   "x": -293.51,
-   "y": 3500.84,
-   "yaw": 155.0,
-   "variant": 0
-  },
-  {
    "id": "spring_bench_1",
    "kind": "spring_bench",
    "x": -297.65,

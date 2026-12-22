@@ -47,11 +47,15 @@ def pface(b, rnd, pts, tile, flat=False):
     b.face(pts, uvs, smooth=False)
 
 
-def column(b, rnd, c, r, H, n=6, taper=0.84, jit=0.3, tilt=(0.0, 0.0), band=1.1, lean=(0.0, 0.0), guano=0.0, bottom=BOTTOM,
+def column(b, rnd, c, r, H, n=6, taper=0.84, jit=0.3, tilt=(0.0, 0.0), band=0.7, lean=(0.0, 0.0), guano=0.0, bottom=BOTTOM,
            xf=None, pts_out=None, beam=False):
     """A basalt column: centre c = (x, y), mean radius r, top at H over the water (ragged by jit, tilted by `tilt` = metres of rise per metre
     toward +X / +Y), leaning by `lean` (m per m of height over the water). beam: a horizontal one (built along local Z, no waterline band)
-    and moved by `xf`."""
+    and moved by `xf`.
+
+    Weathered, not a clean prism: the column is built in courses between cross-joints (~2.4 m), each joint ring a little shifted, swollen or
+    pinched and its corners rounded off unevenly (frost wedges the joints, blocks drop out), a wave-cut notch eaten into the salt band at the
+    waterline (the rock overhangs it), and the band's top edge ragged where the spray reaches higher on some faces."""
     ph = rnd.uniform(0, 6.28)
     ang = [ph + 2 * math.pi * (i + rnd.uniform(-0.12, 0.12)) / n for i in range(n)]
     rad = [r * rnd.uniform(0.88, 1.1) for _ in range(n)]
@@ -59,10 +63,14 @@ def column(b, rnd, c, r, H, n=6, taper=0.84, jit=0.3, tilt=(0.0, 0.0), band=1.1,
     hc = H + rnd.uniform(-jit, jit) * 0.6
     minh = min(ha)
 
-    def P(i, z, k=None):
+    def P(i, z, ring=None):
         t = (z - bottom) / max(H - bottom, 1e-6)
         k_ = lerp(1.0, taper, min(1.0, max(0.0, t)))
-        p = V(c[0] + math.cos(ang[i]) * rad[i] * k_, c[1] + math.sin(ang[i]) * rad[i] * k_, z)
+        rr, ox, oy = rad[i], 0.0, 0.0
+        if ring is not None:
+            rr *= ring[0][i]
+            ox, oy = ring[1], ring[2]
+        p = V(c[0] + ox + math.cos(ang[i]) * rr * k_, c[1] + oy + math.sin(ang[i]) * rr * k_, z)
         if not beam:
             zz = max(z, 0.0)
             p = V(p.x + lean[0] * zz, p.y + lean[1] * zz, p.z)
@@ -72,37 +80,55 @@ def column(b, rnd, c, r, H, n=6, taper=0.84, jit=0.3, tilt=(0.0, 0.0), band=1.1,
             pts_out.append(p)
         return p
 
-    levels = [bottom]
+    def joint(scale=1.0, shift=0.06, rough=0.07):
+        """One cross-joint ring: per-corner radius factors (a corner knocked off here and there), a small sideways shift."""
+        f = [scale * rnd.uniform(1.0 - rough, 1.0 + rough * 0.4) * (rnd.uniform(0.72, 0.86) if rnd.random() < 0.25 else 1.0) for _ in range(n)]
+        return (f, rnd.uniform(-shift, shift) * r, rnd.uniform(-shift, shift) * r)
+
+    # levels: (z per corner, ring)
+    levels = [([bottom] * n, joint(1.0, 0.0, 0.03))]
     bt = None
     if beam:
         if minh > 2.2:
-            levels.append(bottom + (minh - bottom) * 0.5)
+            zm = bottom + (minh - bottom) * 0.5
+            levels.append(([zm] * n, joint(0.97, 0.04, 0.06)))
     elif minh > 0.5:
         bt = min(band * rnd.uniform(0.8, 1.3), 0.45 * minh)
-        levels += [-0.6, bt]
+        # the notch: pinched over the band, the course above it full (an overhang), the band's top ragged per corner
+        levels.append(([-0.6] * n, joint(0.95, 0.03, 0.04)))
+        levels.append(([bt + rnd.uniform(-0.25, 0.3) * min(1.0, bt) for _ in range(n)], joint(0.8, 0.04, 0.05)))
         z = bt
+        if z + 0.55 < minh - 0.8:
+            z += rnd.uniform(0.35, 0.55)
+            levels.append(([z] * n, joint(1.02, 0.03, 0.05)))
         while z + 2.5 < minh - 0.8:
             z += rnd.uniform(2.1, 2.7)
-            levels.append(z)
+            levels.append(([z + rnd.uniform(-0.18, 0.18) for _ in range(n)], joint(rnd.uniform(0.9, 1.04), 0.1, 0.12)))
+    rings = [[P(i, zs[i], rg) for i in range(n)] for zs, rg in levels]
     for k in range(len(levels) - 1):
-        z0, z1 = levels[k], levels[k + 1]
-        tile = SALT if (bt is not None and z0 >= -0.6 - 1e-6 and z1 <= bt + 1e-6) else BASALT
+        z0, z1 = levels[k][0], levels[k + 1][0]
+        salt = bt is not None and min(z0) >= -0.6 - 1e-6 and max(z1) <= bt + 0.31
         for i in range(n):
             j = (i + 1) % n
-            pface(b, rnd, [P(i, z0), P(j, z0), P(j, z1), P(i, z1)], tile)
-    zl = levels[-1]
-    top = [P(i, ha[i]) for i in range(n)]
+            q = [rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]]
+            tile = SALT if salt else BASALT
+            # two triangles: the joint rings make the quads non-planar
+            pface(b, rnd, [q[0], q[1], q[2]], tile)
+            pface(b, rnd, [q[0], q[2], q[3]], tile)
+    last = rings[-1]
+    top_ring = joint(0.94, 0.07, 0.14)
+    top = [P(i, ha[i], top_ring) for i in range(n)]
     for i in range(n):                                        # last course up to the ragged top
         j = (i + 1) % n
-        pface(b, rnd, [P(i, zl), P(j, zl), top[j], top[i]], BASALT)
+        pface(b, rnd, [last[i], last[j], top[j]], BASALT)
+        pface(b, rnd, [last[i], top[j], top[i]], BASALT)
     axis = (xf(V(0, 0, 1)) - xf(V(0, 0, 0))).normalized() if xf else V(0, 0, 1)
     ctr = sum(top, Vector()) / n + axis * (hc - sum(ha) / n)      # the top's centre point, raised or sunk along the column's axis
     for i in range(n):
         j = (i + 1) % n
         tile = SALT if rnd.random() < guano else BASALT
         pface(b, rnd, [top[i], top[j], ctr], tile)
-    bot = [P(i, bottom) for i in range(n)][::-1]
-    pface(b, rnd, bot, BASALT)
+    pface(b, rnd, rings[0][::-1], BASALT)
 
 
 def stack_group(b, rnd, cols, lean=(0.0, 0.0), grp=None, groups=None):
@@ -131,6 +157,28 @@ def boxes_from(groups, inset=0.15):
         out.append({"name": name, "center": [round((mn.x + mx.x) / 2, 3), round((mn.y + mx.y) / 2, 3), round((mn.z + mx.z) / 2, 3)],
                     "size": [round(mx.x - mn.x, 3), round(mx.y - mn.y, 3), round(mx.z - mn.z, 3)]})
     return out
+
+
+def apron(b, rnd, groups, seed):
+    """Fallen blocks round a stack's foot: rounded basalt boulders half awash at the waterline, so the columns do not stand
+    straight out of the water like posts. Placed on a ring just outside the columns' footprint at the waterline, none in the
+    arch's opening (the sill group); kept low (tops under ~ 0.9 m), so the collision boxes (columns only) still hold."""
+    foot = [p for name, pts in groups.items() if name not in ("sill", "lintel") for p in pts if -0.7 <= p.z <= 1.5]
+    if not foot:
+        return
+    cx = sum(p.x for p in foot) / len(foot)
+    cy = sum(p.y for p in foot) / len(foot)
+    for i in range(9):
+        a = rnd.uniform(0, 2 * math.pi)
+        # the footprint's reach in that direction
+        reach = max((p.x - cx) * math.cos(a) + (p.y - cy) * math.sin(a) for p in foot)
+        d = reach + rnd.uniform(0.1, 0.9)
+        x, y = cx + math.cos(a) * d, cy + math.sin(a) * d
+        if "sill" in groups and abs(x - cx) < 1.8:          # the arch's way through stays open
+            continue
+        sz = rnd.uniform(0.9, 1.8)
+        rock(b, V(x, y, rnd.uniform(-0.5, -0.1)), (sz * rnd.uniform(1.0, 1.4), sz, sz * rnd.uniform(0.7, 1.0)), seed=seed + i, subdiv=1,
+             flatten=0.0, rough=0.14, tile=BASALT)
 
 
 def sea_stack(variant):
@@ -216,7 +264,9 @@ def sea_stack(variant):
             rock(b, V(x, y, -0.4), sz, seed=40 + i, subdiv=1, flatten=0.0, rough=0.1, tile=BASALT)
         note = ("four small basalt skerries 1.5..3 m high (A 3.0 m at x -4.2, B 2.0 m, C 2.6 m, D 1.6 m at x +5), spread ~ 11 m along X, "
                 "with four awash boulders between them (tops 0..0.5 m); guano on some tops")
+    if variant < 3:
+        apron(b, rnd, groups, 30 + 10 * variant)
     boxes = boxes_from(groups)
     return b, {"notes": note + "; origin on the water line under the middle (z 0 = sea at mid tide), rock to z -3 so tides of +-1 m show no bottom; "
-                              "dark basalt (atlas 'stone_soot') with a pale salt band to ~ 1 m (atlas 'ash'); round, no front; no seats",
+                              "dark basalt (atlas 'stone_soot') with a pale salt band to ~ 0.7 m (atlas 'ash') in a wave-cut notch, weathered cross-joints, fallen blocks awash round the foot; round, no front; no seats",
                "manifest": {"collision_boxes": boxes}}

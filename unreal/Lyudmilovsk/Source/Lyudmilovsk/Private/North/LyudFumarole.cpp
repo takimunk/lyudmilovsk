@@ -16,6 +16,8 @@ namespace
 {
 	const TCHAR* FumPaintPath = TEXT("/Game/Transport/Materials/M_TR_Paint.M_TR_Paint");
 	const TCHAR* FumMudPath = TEXT("/Game/North/Materials/M_North_Mud.M_North_Mud");
+	/** The hot spring's water stands this far under the rim of its basin (tools/north.py: surface_z = pad - 0.15 m). */
+	constexpr float SpringLipCm = 15.f;
 	const TCHAR* FumWaterPath = TEXT("/Game/North/Materials/M_North_Water.M_North_Water");
 
 	/** Small things a few hundred metres off are not worth drawing. */
@@ -61,7 +63,31 @@ void ALyudFumarole::BeginPlay()
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(FumaroleGround), false, this);
 		FHitResult Hit;
 		const FVector At = GetActorLocation();
-		if (World->LineTraceSingleByChannel(Hit, At + FVector(0.0, 0.0, 300.0), At - FVector(0.0, 0.0, 1000.0), ECC_Visibility, Q)
+		if (Kind == ELyudFumaroleKind::Spring)
+		{
+			// the spring stands at its water line, not at the bottom of its basin (tools/north.py cuts the basin ~1 m
+			// into the pad; the water stands 15 cm under the rim, as north.json spring.surface_z): the rim's height is the
+			// mean of a ring of traces just outside the pool
+			const double Out = double(PoolRadius()) + 90.0;
+			double Sum = 0.0;
+			int32 Hits = 0;
+			for (int32 I = 0; I < 6; I++)
+			{
+				const double A = I * (UE_DOUBLE_PI / 3.0);
+				const FVector P(At.X + FMath::Cos(A) * Out, At.Y + FMath::Sin(A) * Out, At.Z);
+				if (World->LineTraceSingleByChannel(Hit, P + FVector(0.0, 0.0, 400.0), P - FVector(0.0, 0.0, 800.0), ECC_Visibility, Q)
+					&& FMath::Abs(Hit.ImpactPoint.Z - At.Z) < 400.0)
+				{
+					Sum += Hit.ImpactPoint.Z;
+					Hits++;
+				}
+			}
+			if (Hits >= 3)
+			{
+				SetActorLocation(FVector(At.X, At.Y, Sum / Hits - double(SpringLipCm)));
+			}
+		}
+		else if (World->LineTraceSingleByChannel(Hit, At + FVector(0.0, 0.0, 300.0), At - FVector(0.0, 0.0, 1000.0), ECC_Visibility, Q)
 			&& FMath::Abs(Hit.ImpactPoint.Z - At.Z) < 400.0)
 		{
 			SetActorLocation(FVector(At.X, At.Y, Hit.ImpactPoint.Z));
@@ -194,14 +220,17 @@ void ALyudFumarole::Build()
 	}
 	case ELyudFumaroleKind::Spring:
 	{
-		// a ring of stones round still green water
+		// a low stone collar round still green water. The actor stands at the water line (BeginPlay), the rim SpringLipCm
+		// over it: the collar lies on the rim (under spring_deck's ring of boulders) and turns down into the water as a
+		// lip, the water a disc out under it
 		FLyudMeshKit K;
-		const TArray<FVector2D> P = { { R + 70.f, -4.f }, { R + 24.f, 16.f }, { R + 4.f, 12.f }, { R - 6.f, 4.f } };
-		const TArray<FName> M = { TEXT("stone"), TEXT("stone"), TEXT("stone") };
-		K.Lathe(FTransform::Identity, P, M, 24, false, false);
-		const TArray<FVector2D> W = { { R, 7.f }, { 0.f, 7.f } };
+		const float L = SpringLipCm;
+		const TArray<FVector2D> P = { { R + 45.f, L - 6.f }, { R + 14.f, L + 4.f }, { R - 2.f, L }, { R - 8.f, 1.f }, { R - 14.f, -30.f } };
+		const TArray<FName> M = { TEXT("stone"), TEXT("stone"), TEXT("stone"), TEXT("stone") };
+		K.Lathe(FTransform::Identity, P, M, 32, false, false);
+		const TArray<FVector2D> W = { { R - 2.f, 0.f }, { 0.f, 0.f } };
 		const TArray<FName> WM = { TEXT("water") };
-		K.Lathe(FTransform::Identity, W, WM, 24, false, false);
+		K.Lathe(FTransform::Identity, W, WM, 32, false, false);
 		UStaticMeshComponent* C = AddPart(K.Build(this, TEXT("NorthSpring"), Slots), nullptr, false);
 		UMaterialInstanceDynamic* Water = MakeMat(FumWaterPath, FumPaintPath, FLinearColor(0.05f, 0.2f, 0.17f), 0.04f);
 		if (Water)
@@ -209,7 +238,7 @@ void ALyudFumarole::Build()
 			Water->SetScalarParameterValue(TEXT("Opacity"), 0.72f);
 		}
 		Assign(C, { { TEXT("stone"), MakeMat(FumPaintPath, nullptr, FLinearColor(0.24f, 0.22f, 0.2f), 0.9f) }, { TEXT("water"), Water } });
-		SurfaceZ = 7.f;
+		SurfaceZ = 0.f;
 		break;
 	}
 	default:
