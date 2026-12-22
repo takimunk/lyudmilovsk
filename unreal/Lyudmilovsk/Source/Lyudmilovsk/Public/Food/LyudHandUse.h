@@ -19,7 +19,9 @@ enum class ELyudMouthUse : uint8
 /**
  * One thing the hero holds in the right hand and takes to the mouth with the left mouse button: food (bites), a cigarette
  * (puffs), a cup (sips). The caller spawns the actor and fills this in; ULyudHandUse carries it, plays the hand and calls back.
- * Frames: the palm's frame is X along the fingers (wrist to knuckles), Z out of the palm, origin the palm's middle on the skin;
+ * Frames: the palm's frame is X along the fingers (wrist to knuckles), Z out of the palm, Y = Z x X (the right hand's thumb
+ * side in Unreal's frame), origin the palm's middle on the bone line, the skin 1.7 cm out (a thing set in it is lifted onto the
+ * skin: ULyudHandUse::SkinLift);
  * look frames are (forward, right, up) from the eyes, turned with the look's yaw (and PitchFollow of its pitch).
  */
 struct FLyudHandThing
@@ -176,6 +178,8 @@ private:
 	/** The thing's scale (food shrinks as it is eaten): what the hold's shapes and InPalmNow are made for. InPalm and Shape
 	 *  are a whole one's (scale 1); a smaller one keeps its place on the palm and the fingers close on its real size. */
 	float ShapeScale = 1.f;
+	/** cm the thing is lifted along the palm's normal so it rests on the palm's skin, not in it (RefreshShape). */
+	float SkinLift = 0.f;
 	void RefreshShape(const AActor* A);
 	FTransform InPalmNow() const;
 	/** The palm's frame on the hand bone when the thing was attached (it is put back on the palm when it shrinks). */

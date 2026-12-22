@@ -1888,7 +1888,9 @@ void ULyudWinterPlay::HandBall(const AHeroCharacter* Hero, bool bShow)
 	{
 		Out = -Out;
 	}
-	Ball->SetWorldLocation(Palm + Out * (M->P.BallRadius * 100.0 * 0.85));
+	// (its underside on the palm's skin, 1.7 cm out of the bone line: at 0.85 of its radius out of the bone line the 9 cm ball
+	// sat 2.4 cm deep in the hand)
+	Ball->SetWorldLocation(Palm + Out * (1.7 + M->P.BallRadius * 100.0));
 	if (!Ball->IsVisible())
 	{
 		Ball->SetVisibility(true);
@@ -1999,6 +2001,13 @@ void ULyudWinterPlay::SnowArm(AHeroCharacter* Hero, float Dt)
 	P.FingerDir = (Fingers - P.PalmNormal * FVector::DotProduct(Fingers, P.PalmNormal)).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
 	P.PitchFollow = 0.f;
 	P.BlendTime = 0.15f;
+	// the fingers close round the ball (or the handful being packed into one) on the palm, not into a fist through it
+	const float BallCm = (float)M->P.BallRadius * 100.f;
+	FReachPrim HeldSnowBall;
+	HeldSnowBall.Kind = FReachPrim::EKind::Sphere;
+	HeldSnowBall.Xf = FTransform(FVector(0.f, 0.f, 1.7f + BallCm));
+	HeldSnowBall.Radius = BallCm;
+	P.Shape.Prims.Add(HeldSnowBall);
 	Reach->SetOverrideHold(P, this, EHeroHoldPriority::Grip);
 }
 

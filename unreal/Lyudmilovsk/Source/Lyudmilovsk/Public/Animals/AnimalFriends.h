@@ -153,6 +153,8 @@ private:
 	bool bHandHeld = false;
 	FName FoodItem;
 	UPROPERTY(Transient) TObjectPtr<AActor> FoodActor;
+	/** cm from the palm frame's origin (the bone line) to FoodActor's origin: the palm's skin plus how far it reaches below its origin. */
+	float FoodOnPalm = 2.5f;
 	/** The treat stays in the hand once it got there (it vanished the moment the hand began to come down): shown from the
 	 *  hold's 0.97 on, hidden when the animal has eaten it (bFoodTaken). A hand that ends without the animal taking it puts
 	 *  the treat on the hand's bone (LoweringFood) until the hand is most of the way down. */

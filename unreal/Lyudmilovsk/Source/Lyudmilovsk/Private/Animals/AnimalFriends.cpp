@@ -782,6 +782,10 @@ bool UAnimalFriendSubsystem::StartHand(EHand Mode, int32 Id)
 			{
 				FoodActor->SetActorEnableCollision(false);
 				FoodActor->SetActorScale3D(FVector(0.6));
+				// it lies on the palm's skin (1.7 cm out of the bone line HoldPalm is on), its underside there: at a fixed 2.5 cm
+				// a 5 cm treat sank 1.6 cm into the open hand
+				const FBox B = FoodActor->GetComponentsBoundingBox(true);
+				FoodOnPalm = 1.7f + (B.IsValid ? FMath::Clamp(float(FoodActor->GetActorLocation().Z - B.Min.Z), 0.f, 8.f) : 0.8f);
 			}
 		}
 	}
@@ -947,7 +951,7 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	Reach->SetOverrideHold(Pose, this);
 	if (FoodActor)
 	{
-		FoodActor->SetActorLocation(Reach->HoldPalm() + Reach->HoldNormal() * 2.5);
+		FoodActor->SetActorLocation(Reach->HoldPalm() + Reach->HoldNormal() * FoodOnPalm);
 		// placed where the palm will be (the hold's target): shown once the hand is there (from 0.6 of the blend it lay up
 		// to a hand's length ahead of the fingers, in the air), then kept in the hand until the animal has eaten it
 		const bool bWasShown = bFoodShown;

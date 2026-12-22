@@ -677,13 +677,14 @@ void UHeroReachComponent::SetLeftHold(const FHeroHoldPose& InHold, const UObject
 	{
 		return;      // another owner's this frame
 	}
-	// (no shape: the left fingers are folded, not closed on a surface; a copy without the array, nothing allocated)
+	// (the shape too: the left fingers close on it; its few primitives are inline, nothing is allocated)
 	LeftHold.Pos = InHold.Pos;
 	LeftHold.FingerDir = InHold.FingerDir;
 	LeftHold.PalmNormal = InHold.PalmNormal;
 	LeftHold.Curl = InHold.Curl;
 	LeftHold.PitchFollow = InHold.PitchFollow;
 	LeftHold.BlendTime = InHold.BlendTime;
+	LeftHold.Shape = InHold.Shape;
 	LeftOwner = InOwner;
 	bLeftHold = true;
 	LeftIdle = 0.f;
@@ -727,6 +728,8 @@ void UHeroReachComponent::WriteLeft()
 	if (LeftW <= 0.f)
 	{
 		Pose.LeftWeight = 0.f;
+		Pose.LeftCurl = 0.f;
+		Pose.bHasLeftShape = false;
 		return;
 	}
 	const FTransform ToMesh = Hero->GetMesh()->GetComponentTransform().Inverse();
@@ -735,7 +738,21 @@ void UHeroReachComponent::WriteLeft()
 	Pose.LeftPalm = ToMesh.TransformPosition(LeftPalmW);
 	Pose.LeftFingerDir = ToMesh.TransformVectorNoScale(LeftFingerW).GetSafeNormal();
 	Pose.LeftPalmNormal = ToMesh.TransformVectorNoScale(LeftNormalW).GetSafeNormal();
-	Pose.LeftFist = FMath::Max(Pose.LeftFist, LeftHold.Curl * W);
+	// with a shape the fingers close on it (ApplyLeftArm), each stopping on its surface, closing as the hand comes up (W);
+	// without one they fold into the fist by Curl as before
+	Pose.bHasLeftShape = !LeftHold.Shape.IsEmpty();
+	if (Pose.bHasLeftShape)
+	{
+		const FTransform LeftPalmFrame(FRotationMatrix::MakeFromXZ(LeftFingerW, LeftNormalW).ToQuat(), LeftPalmW);
+		Pose.LeftShape = LeftHold.Shape.Transformed(LeftPalmFrame).Transformed(ToMesh);
+		Pose.LeftCurl = LeftHold.Curl * W;
+	}
+	else
+	{
+		Pose.LeftShape.Prims.Reset();
+		Pose.LeftCurl = 0.f;
+		Pose.LeftFist = FMath::Max(Pose.LeftFist, LeftHold.Curl * W);
+	}
 }
 
 void UHeroReachComponent::StartSwitchBlend()

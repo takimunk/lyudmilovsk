@@ -45,6 +45,11 @@ namespace
 {
 	TAutoConsoleVariable<int32> CVarFishing(TEXT("lyud.Fishing"), 1, TEXT("The fishing rod's mouse buttons (0: the rod comes out but does nothing)."));
 
+	/** The rod's axis out of the palm frame's origin (on the bone line): the palm's skin (1.7 cm, HandReach's PalmSkin) plus
+	 *  the reel seat's radius (1.08, FishingRod.cpp's SM_RodSeat). At 1.7 the seat sank its whole radius into the palm and
+	 *  the fingers, closing on the capsule where the hold put it, stood that far off the cork. */
+	constexpr float RodAxisOut = 1.7f + 1.1f;
+
 	/**
 	 * The rod in the palm: a hammer grip on the reel seat, the reel's foot between the middle and ring fingers. The rod runs
 	 * along the palm's Y (across the palm, thumb side forward), the reel hangs on the fingers' side (palm -X), the rod's axis a
@@ -52,7 +57,7 @@ namespace
 	 */
 	FTransform RodInPalm()
 	{
-		return FTransform(FRotationMatrix::MakeFromXZ(FVector(0.f, 1.f, 0.f), FVector(-1.f, 0.f, 0.f)).ToQuat(), FVector(0.f, 0.f, 1.7f));
+		return FTransform(FRotationMatrix::MakeFromXZ(FVector(0.f, 1.f, 0.f), FVector(-1.f, 0.f, 0.f)).ToQuat(), FVector(0.f, 0.f, RodAxisOut));
 	}
 
 	/** The hand holding the rod at Pos (look frame: forward, right, up from the eyes), the rod raised Elev degrees and turned Yaw. */
@@ -70,7 +75,7 @@ namespace
 		P.PitchFollow = 0.5f;
 		P.BlendTime = 0.35f;
 		// the fingers close on the reel seat
-		P.Shape.AddCapsule(FVector(0.f, 0.f, 1.7f), FVector(0.f, 1.f, 0.f), 5.f, 1.1f);
+		P.Shape.AddCapsule(FVector(0.f, 0.f, RodAxisOut), FVector(0.f, 1.f, 0.f), 5.f, 1.1f);
 		return P;
 	}
 
