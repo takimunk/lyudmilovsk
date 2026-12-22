@@ -48,6 +48,11 @@ namespace
 		TEXT("0.25 at Low: a full pass in ~8 s instead of ~2 s at 30 fps). Only what moved over the camera's ground (a cabin, a train) ")
 		TEXT("is noticed later; new ground at the map's edges is traced as before."),
 		ECVF_Scalability);
+	TAutoConsoleVariable<float> CVarRainSheen(TEXT("lyud.Rain.Sheen"), 1.f,
+		TEXT("Scalability (Reflections): 1 the soaked ground's wet sheen (its roughness ~0.34 on the flat, under Lumen's 0.4 limit: ")
+		TEXT("Lumen traces reflections for most of the ground near the camera in a steady rain); 0 the soaked ground as before ")
+		TEXT("(roughness ~0.45, only the puddles and their rims traced). M_WetGround's Wet.w."),
+		ECVF_Scalability);
 
 	const TCHAR* DropMaterialPath = TEXT("/Game/Weather/M_RainDrops.M_RainDrops");
 	const TCHAR* SplashMaterialPath = TEXT("/Game/Weather/M_RainSplash.M_RainSplash");
@@ -648,7 +653,8 @@ void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& C
 	if (WetMID && WetDecal->IsVisible())
 	{
 		// puddles come after the ground is soaked; rings on them while it rains
-		WetMID->SetVectorParameterValue(WetName, FLinearColor(Wet * Outside, RainFogSmooth(0.45f, 0.95f, Wet) * Outside, FMath::Clamp(Rate / 8.f, 0.f, 1.f) * (1.f - 0.7f * Drizzle) * Outside, 0.f));
+		WetMID->SetVectorParameterValue(WetName, FLinearColor(Wet * Outside, RainFogSmooth(0.45f, 0.95f, Wet) * Outside, FMath::Clamp(Rate / 8.f, 0.f, 1.f) * (1.f - 0.7f * Drizzle) * Outside,
+			FMath::Clamp(CVarRainSheen.GetValueOnGameThread(), 0.f, 1.f)));
 		WetMID->SetVectorParameterValue(RoofPName, RoofP);
 	}
 	// the sea draws its own rings (M_LyudSea reads Rain from the collection)
