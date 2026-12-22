@@ -87,7 +87,8 @@ void AHeroSeat::OnInteract()
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	// a door in view takes E (the door listens for the same key): the chair steps aside
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
-	if (!bInRange || bSitting || (UI && UI->IsOpen()) || (Doors && Doors->DoorInView()))
+	// (and only while the chair's line is the one showing: another line up over it, a talk's or a thing's, has the press)
+	if (!bInRange || bSitting || (UI && (UI->IsOpen() || !UI->PromptAllows(this))) || (Doors && Doors->DoorInView()))
 	{
 		return;
 	}
