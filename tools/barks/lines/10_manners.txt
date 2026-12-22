@@ -266,7 +266,7 @@ to = hero
 met = seen known
 age = adult elder
 hours = 17-23
-say town.greet_seen_evening.1 | Добрый вечер. Что-то ты сегодня поздно гуляешь. | Evening. You're out late today. | こんばんは。今日は遅くまで歩いてるね。
+say town.greet_seen_evening.1 | Добрый вечер. Всё гуляешь? | Evening. Still out and about? | こんばんは。まだ歩いてるんだね。
 say town.greet_seen_evening.2 | А, это ты. Вечер добрый. Домой не пора? | Ah, it's you. Evening. Isn't it time you were home? | ああ、君か。こんばんは。そろそろ帰る時間じゃない？
 
 [greet_seen_rain]

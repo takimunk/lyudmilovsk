@@ -573,7 +573,7 @@
  "quest.wave_loco.desc": {
   "ru": "На доске объявлений в арке под Башней-Волной: в магазине игрушек пропал зелёный паровоз. В арке много чего теряется, но эта пропажа какая-то особенная.",
   "en": "On the notice board in the arcade under the Wave Tower: a green locomotive has gone missing from the toy shop. Things get lost in the arcade, but this one feels special.",
-  "ja": "ウェーブ・タワーの下のアーケードの掲示板に、おもちゃ店の緑の機関車がなくなったという知らせ。アーケードでは物がなくなるものだけれど、これはどこか特別な気がする。"
+  "ja": "ヴォルナ・タワーの下のアーケードの掲示板に、おもちゃ店の緑の機関車がなくなったという知らせ。アーケードでは物がなくなるものだけれど、これはどこか特別な気がする。"
  },
  "quest.wave_loco.notice.log": {
   "ru": "Доска объявлений в арке. Посмотрю, что на ней пишут.",
@@ -628,12 +628,12 @@
  "quest.wave_bond.desc": {
   "ru": "В арке под Башней-Волной приколота записка: тётя Нина из 12-й квартиры просит узнать в сберкассе, вышла ли её серия 7, номер 318. Лестница ей тяжела.",
   "en": "A note is pinned up in the arcade under the Wave Tower: Aunt Nina from flat 12 asks someone to check at the savings bank whether her series 7, number 318 has come up. The stairs are hard for her.",
-  "ja": "ウェーブ・タワーの下のアーケードにメモが留めてある。12号室のニーナおばさんが、貯蓄銀行で自分のシリーズ7、番号318が当たったか調べてほしいと頼んでいる。階段が彼女にはつらい。"
+  "ja": "ヴォルナ・タワーの下のアーケードにメモが留めてある。12号室のニーナおばさんが、貯蓄銀行で自分のシリーズ7、番号318が当たったか調べてほしいと頼んでいる。階段が彼女にはつらい。"
  },
  "quest.wave_bond.ticket.log": {
   "ru": "Сберкасса — в арке под Башней-Волной. Без талона к окошку не подойдёшь.",
   "en": "The savings bank is in the arcade under the Wave Tower. You can't reach the window without a queue ticket.",
-  "ja": "貯蓄銀行はウェーブ・タワーの下のアーケードにある。整理券がないと窓口へ行けない。"
+  "ja": "貯蓄銀行はヴォルナ・タワーの下のアーケードにある。整理券がないと窓口へ行けない。"
  },
  "quest.wave_bond.take.obj": {
   "ru": "Взять талон в сберкассе",
@@ -1158,7 +1158,7 @@
  "quest.wave_record.desc": {
   "ru": "В проходе у Башни-Волны висит таблица рекордов, и кто-то явно хочет, чтобы её дополнили.",
   "en": "A high-score board hangs in the alley under the Wave Tower, and somebody clearly wants it added to.",
-  "ja": "ウェーブ・タワーの通りにハイスコア表が掛かっていて、誰かが書き足してほしがっている。"
+  "ja": "ヴォルナ・タワーの通りにハイスコア表が掛かっていて、誰かが書き足してほしがっている。"
  },
  "quest.wave_record.board.log": {
   "ru": "Рекорды Хироси, Дины и Валеры: до них далеко, но попробовать можно.",
@@ -1198,7 +1198,7 @@
  "quest.wave_roof.title": {
   "ru": "Крыша Башни-Волны",
   "en": "On top of the Wave",
-  "ja": "ウェーブの屋上"
+  "ja": "ヴォルナ・タワーの屋上"
  },
  "quest.wave_roof.desc": {
   "ru": "В среднем подъезде есть лифт на крышу. Говорят, оттуда видно всё побережье.",
@@ -1238,7 +1238,7 @@
  "quest.wave_roof.done": {
   "ru": "Море с одной стороны, город с другой. Теперь понятно, почему башню назвали Волной.",
   "en": "The sea on one side, the town on the other. Now I see why they called it the Wave.",
-  "ja": "片側は海、反対側は町。この塔がなぜウェーブと呼ばれるか、やっと分かった。"
+  "ja": "片側は海、反対側は町。この塔がなぜ「ヴォルナ」（波）と呼ばれるか、やっと分かった。"
  },
  "city.wave3.coins.prompt": {
   "ru": "E — пересчитать монеты",
@@ -2033,12 +2033,12 @@
  "quest.wave_net.desc": {
   "ru": "В Башне-Волне на седьмом этаже всегда открыта дверь 7-05: там живёт Малгожата Виноградова. Её сын-рыбак и внучка живут этажом выше, а сеть сына лежит у неё на раме с дырой от тюленя.",
   "en": "On the seventh floor of the Wave Tower the door of 7-05 is always open: Malgorzata Vinogradova lives there. Her fisherman son and her granddaughter live one floor up, and her son's net hangs on her frame with a hole a seal made.",
-  "ja": "波の塔の七階、7-05のドアはいつも開いている。マウゴジャタ・ヴィノグラードワの住まいだ。漁師の息子と孫娘は一階上に住み、息子の網はアザラシの開けた穴のまま彼女の枠にかかっている。"
+  "ja": "ヴォルナ・タワーの七階、7-05のドアはいつも開いている。マウゴジャタ・ヴィノグラードワの住まいだ。漁師の息子と孫娘は一階上に住み、息子の網はアザラシの開けた穴のまま彼女の枠にかかっている。"
  },
  "quest.wave_net.note.log": {
   "ru": "Лифт в среднем вестибюле Башни-Волны ходит на седьмой. Дверь 7-05 открыта, на круглом столе записка.",
   "en": "The lift in the Wave Tower's middle lobby goes to the seventh. The door of 7-05 is open; there's a note on the round table.",
-  "ja": "波の塔の真ん中のロビーのエレベーターは七階に止まる。7-05のドアは開いていて、丸テーブルにメモがある。"
+  "ja": "ヴォルナ・タワーの真ん中のロビーのエレベーターは七階に止まる。7-05のドアは開いていて、丸テーブルにメモがある。"
  },
  "quest.wave_net.read.obj": {
   "ru": "Прочесть записку на столе в квартире 7-05",
@@ -2108,27 +2108,27 @@
  "city.wave.dev.lobby": {
   "ru": "Башня-Волна: средний вестибюль и лифт",
   "en": "Wave Tower: the middle lobby and the lift",
-  "ja": "波の塔：真ん中のロビーとエレベーター"
+  "ja": "ヴォルナ・タワー：真ん中のロビーとエレベーター"
  },
  "city.wave.dev.l5": {
   "ru": "Башня-Волна: площадка 5-го этажа",
   "en": "Wave Tower: the 5th-floor landing",
-  "ja": "波の塔：5階の踊り場"
+  "ja": "ヴォルナ・タワー：5階の踊り場"
  },
  "city.wave.dev.l7": {
   "ru": "Башня-Волна: площадка 7-го этажа",
   "en": "Wave Tower: the 7th-floor landing",
-  "ja": "波の塔：7階の踊り場"
+  "ja": "ヴォルナ・タワー：7階の踊り場"
  },
  "city.wave.dev.l9": {
   "ru": "Башня-Волна: площадка 9-го этажа",
   "en": "Wave Tower: the 9th-floor landing",
-  "ja": "波の塔：9階の踊り場"
+  "ja": "ヴォルナ・タワー：9階の踊り場"
  },
  "city.wave.dev.flat": {
   "ru": "Башня-Волна: квартира 7-05 (Малгожата Виноградова)",
   "en": "Wave Tower: flat 7-05 (Malgorzata Vinogradova)",
-  "ja": "波の塔：7-05号室（マウゴジャタ・ヴィノグラードワ）"
+  "ja": "ヴォルナ・タワー：7-05号室（マウゴジャタ・ヴィノグラードワ）"
  },
  "city.wave.mv.pipe.w": {
   "ru": "Тук-тук-тук. Сверху в ответ один сонный стук: по выходным Рута спит до обеда. «После двух, — говорит Малгожата. — Раньше её и пушкой не поднять».",
@@ -2143,12 +2143,12 @@
  "city.wave.dev.l8": {
   "ru": "Башня-Волна: площадка 8-го этажа",
   "en": "Wave Tower: the 8th-floor landing",
-  "ja": "波の塔：8階の踊り場"
+  "ja": "ヴォルナ・タワー：8階の踊り場"
  },
  "city.wave.dev.flat8": {
   "ru": "Башня-Волна: квартира 8-04 (Рохан и Рута)",
   "en": "Wave Tower: flat 8-04 (Rohan and Ruta)",
-  "ja": "波の塔：8-04号室（ロハンとルタ）"
+  "ja": "ヴォルナ・タワー：8-04号室（ロハンとルタ）"
  },
  "city.wave.h.p.hop": {
   "ru": "E — попрыгать по классикам",
@@ -2338,7 +2338,7 @@
  "city.wave.rh.draw.2": {
   "ru": "Солнце садится в море, а Башня-Волна изогнута, как настоящая волна. На восьмом этаже окно с крестиком: «мы».",
   "en": "The sun setting into the sea and the Wave Tower curved like a real wave. A window on the eighth floor marked with a cross: \"us\".",
-  "ja": "海に沈む夕日と、本物の波のように曲がった波の塔。八階の窓にばつ印、「わたしたち」。"
+  "ja": "海に沈む夕日と、本物の波のように曲がったヴォルナ・タワー。八階の窓にばつ印、「わたしたち」。"
  },
  "city.wave.rh.draw.3": {
   "ru": "Бабушка за рамой с сетью, а внизу подпись: «Бабушка чинит дыру от тюленя. Тюлень не виноват».",
@@ -2437,7 +2437,7 @@
  },
  "quest.wave_catch.done": {
   "ru": "Снизу три стука. Мы спускаемся втроём: Рута впереди, Рохан с рыбой в газете. Одну он сунул мне: «За щепу. Мама говорит, у вас рука лёгкая».",
-  "en": "Three knocks from below. The three of us go down: Ruta first, Rohan with the fish in newspaper. He pressed one on me: \"For the chips. Mum says you've a light hand.\"",
-  "ja": "下から三回。三人でおりる。先頭はルタ、新聞紙の魚を持ったロハン。一匹を僕に押しつけた。「チップのお礼。母さんが、あなたは手が軽いって」"
+  "en": "Three knocks from below. The three of us go down: Ruta first, Rohan with the fish in newspaper. He pressed one on me: \"For the chips. Mum says you've got a lucky hand.\"",
+  "ja": "下から三回。三人でおりる。先頭はルタ、新聞紙の魚を持ったロハン。一匹を僕に押しつけた。「チップのお礼。母さんが、あなたは運のいい手をしてるって」"
  }
 }

@@ -57,7 +57,7 @@ say town.gamer_night.2 | Если сейчас выйти, чайки решат
 doing = play_club
 weekday = sat sun
 say town.gamer_weekend.1 | Выходной! Сидим до закрытия. | Day off! We're here till closing. | 休みだ！閉店までいるぞ。
-say town.gamer_weekend.2 | В выходные тут очередь за компьютерами. Как за дефицитом. | At weekends there's a queue for the computers. Like for something scarce in the shops. | 週末はパソコン待ちの行列。品薄の店みたい。
+say town.gamer_weekend.2 | В выходные тут очередь за компьютерами. Как за дефицитом. | At weekends there's a queue for the computers. Like for something you can't get in the shops. | 週末はパソコン待ちの行列。品薄の店みたい。
 
 [gamer_winter]
 doing = play_club

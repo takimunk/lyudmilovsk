@@ -88,7 +88,7 @@ at = beach promenade pier
 job = lifeguard
 months = 10-4
 say town.lifeguard_off.1 | Не сезон. Сижу, на волны смотрю. | Off season. I sit and watch the waves. | シーズンオフだ。座って波を見てる。
-say town.lifeguard_off.2 | Зимой спасаю только чаек. От скуки. | In winter the only ones I rescue are the gulls. From boredom. | 冬に助けるのはカモメだけ。退屈からね。
+say town.lifeguard_off.2 | Не сезон: спасаю только чаек. От скуки. | Out of season the only ones I rescue are the gulls. From boredom. | シーズンオフに助けるのはカモメだけ。退屈からね。
 
 [keeper]
 job = lighthouse_keeper
@@ -96,7 +96,7 @@ say town.keeper.1 | Маяк — это просто свет, который н
 say town.keeper.2 | Ночью опять кто-то сигналил с моря. Три коротких. | Someone was signalling from the sea again last night. Three short. | ゆうべも沖から誰かが合図してた。短く三回。
 say town.keeper.3 | Стекло протереть надо. Соль садится. | I must wipe the glass. The salt settles on it. | レンズを拭かなきゃ。塩がつくんだ。
 say town.keeper.4 | Маяку всё равно, кто на него смотрит. Он светит всем. | The lighthouse doesn't care who's looking. It shines for everyone. | 灯台はだれが見てても気にしない。みんなを照らす。
-say town.keeper.5 | Двести двенадцать ступенек каждый вечер. Лучше любой зарядки. | Two hundred and twelve steps every evening. Better than any exercises. | 毎晩二百十二段。どんな体操よりいい。
+say town.keeper.5 | Двести двенадцать ступенек каждый вечер. Лучше любой зарядки. | Two hundred and twelve steps every evening. Better than any workout. | 毎晩二百十二段。どんな体操よりいい。
 
 [keeper_fog]
 job = lighthouse_keeper
