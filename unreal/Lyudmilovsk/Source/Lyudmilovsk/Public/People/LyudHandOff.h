@@ -91,4 +91,6 @@ private:
 	bool bCoinReached = false;
 	UPROPERTY(Transient) TArray<TObjectPtr<AActor>> Coins;
 	float CoinsLeft = 0.f;
+	/** His hand has gone for the change (a touch on the coins): they go into it a moment later, heard. */
+	bool bCoinsSwept = false;
 };
