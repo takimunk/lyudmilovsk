@@ -272,6 +272,7 @@ void ULyudWinterPlay::Deinitialize()
 	if (UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(GetWorld()))
 	{
 		Reach->ClearOverrideHold(this);
+		Reach->ClearLeftHold(this);
 	}
 	if (UWorld* World = GetWorld())
 	{
@@ -1722,14 +1723,52 @@ void ULyudWinterPlay::SnowArm(AHeroCharacter* Hero, float Dt)
 			ArmThrowT = -1.f;
 		}
 	}
-	if (ScoopT < 0.f && ArmThrowT < 0.f)
+	const bool bRoll = ScoopT < 0.f && ArmThrowT < 0.f && Rolling >= 0 && RollPart && RollR > 0.f;
+	if (ScoopT < 0.f && ArmThrowT < 0.f && !bRoll)
 	{
 		if (Reach->OverrideIsFrom(this))
 		{
 			Reach->ClearOverrideHold(this);
 		}
+		Reach->ClearLeftHold(this);
+		if (bRollCrouch)
+		{
+			Hero->SetReachCrouch(0.f);
+			bRollCrouch = false;
+		}
 		return;
 	}
+	if (bRoll)
+	{
+		// both palms on the back of the ball he rolls ahead, low while it is small, up on it as it grows (he walked behind
+		// it with his arms at his sides)
+		const APlayerController* RollPC = Cast<APlayerController>(Hero->GetController());
+		const float Yaw = RollPC ? RollPC->GetControlRotation().Yaw : Hero->GetActorRotation().Yaw;
+		const FTransform Look(FRotator(0.f, Yaw, 0.f), Hero->EyeLocation());
+		const float Rcm = RollR * 100.f;
+		Hero->SetReachCrouch(FMath::GetMappedRangeValueClamped(FVector2f(0.15f, 0.5f), FVector2f(0.85f, 0.f), RollR));
+		bRollCrouch = true;
+		FHeroHoldPose Hands[2];
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			const float S = Side ? 1.f : -1.f;
+			const FVector Back = Look.InverseTransformPosition(RollAt) + FVector(-Rcm * 0.72f, S * Rcm * 0.42f, Rcm * 0.42f);
+			FHeroHoldPose& Hd = Hands[Side];
+			Hd.Pos = FVector(FMath::Clamp((float)Back.X, 28.f, 64.f), FMath::Clamp((float)Back.Y, -30.f, 30.f), FMath::Clamp((float)Back.Z, -95.f, -30.f));
+			// the palm against the snow, toward the ball's middle; the fingers up over it
+			const FVector Into = (Look.InverseTransformPosition(RollAt) - Hd.Pos).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+			const FVector Up(0.f, 0.f, 1.f);
+			Hd.PalmNormal = Into;
+			Hd.FingerDir = (Up - Into * FVector::DotProduct(Up, Into)).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+			Hd.Curl = 0.25f;
+			Hd.PitchFollow = 0.f;
+			Hd.BlendTime = 0.3f;
+		}
+		Reach->SetOverrideHold(Hands[1], this, EHeroHoldPriority::Grip);
+		Reach->SetLeftHold(Hands[0], this);
+		return;
+	}
+	Reach->ClearLeftHold(this);
 	// the look frame (forward, right, up from the eyes, level): the snow is low ahead of him as he crouches for it
 	const FVector Down(46.f, 14.f, -92.f), Shoulder(-4.f, 30.f, 4.f), Through(62.f, 6.f, -34.f);
 	FHeroHoldPose P;
