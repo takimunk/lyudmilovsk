@@ -665,6 +665,8 @@ void ULyudFriends::TickBench(AHeroCharacter* Hero)
 	{
 		return;
 	}
+	// (the seat he sits on held for the life first, whatever seat it is: the friend is given the next one, not his)
+	Life->SyncHeroSeat();
 	for (const auto& KV : Model->Bonds)
 	{
 		if (Model->Level(KV.first) < Model->Data.R.BenchLevel || KV.second.BenchDay == Day)

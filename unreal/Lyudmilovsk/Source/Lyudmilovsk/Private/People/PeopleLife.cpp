@@ -2102,6 +2102,8 @@ void UPeopleLifeSubsystem::Tick(float DeltaTime)
 	const double Was = S.Time;
 	const bool bJumped = UpdateClock(false);
 	UpdateRailway();
+	// the seat he sits on, whatever it is, is not the town's while he sits there
+	SyncHeroSeat();
 	// the sailing school's sessions (docs/yacht_school.md "People (part F)"): what its groups do now
 	SailTimer -= DeltaTime;
 	if (SailTimer <= 0.f)
@@ -2957,10 +2959,40 @@ namespace PeopleLifeSeats
 
 void UPeopleLifeSubsystem::HoldHeroSeat(FName PlaceId, int32 Seat)
 {
+	bHeroSeatPinned = !PlaceId.IsNone() && Seat >= 0;
+	bHeroSeatAuto = false;
 	if (Sim)
 	{
 		Sim->HoldHeroSlot(PeopleLifeSeats::SlotOf(*Sim, PlaceId, Seat));
 	}
+}
+
+void UPeopleLifeSubsystem::SyncHeroSeat()
+{
+	if (!Sim || bHeroSeatPinned)
+	{
+		return;
+	}
+	const AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(GetWorld(), 0));
+	if (!Hero || !Hero->IsSeated())
+	{
+		if (bHeroSeatAuto)
+		{
+			bHeroSeatAuto = false;
+			Sim->HoldHeroSlot(-1);
+		}
+		return;
+	}
+	// (his seat where it was, held as it was: nothing to look for; a train's or a cabin's seat moves, and is looked for again)
+	const FVector Front = Hero->SeatWorld().GetLocation();
+	if (bHeroSeatAuto && Sim->HeroSlot == HeroSeatSlot && FVector::DistSquared(Front, HeroSeatFront) < 4.0)
+	{
+		return;
+	}
+	bHeroSeatAuto = true;
+	HeroSeatFront = Front;
+	HeroSeatSlot = Sim->SeatSlotNear(LyudSimUnits::FromUE<LP::V3>(Front));
+	Sim->HoldHeroSlot(HeroSeatSlot);
 }
 
 bool UPeopleLifeSubsystem::IsSeatTaken(FName PlaceId, int32 Seat) const
