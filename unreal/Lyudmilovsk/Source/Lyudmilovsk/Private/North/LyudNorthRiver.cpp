@@ -1,6 +1,7 @@
 #include "North/LyudNorthRiver.h"
 
 #include "Audio/LyudSoundscape.h"
+#include "LyudMath.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -13,6 +14,7 @@
 #include "North/LyudNorthFx.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
+#include "Weather/LyudWeather.h"
 #include "StaticMeshAttributes.h"
 
 namespace
@@ -374,16 +376,16 @@ void ALyudNorthRiver::StartLoop()
 	S.bAttenuate = true;
 	S.bSpatialize = true;
 	S.AttenuationShape = EAttenuationShape::Sphere;
-	S.AttenuationShapeExtents = FVector(RiverInnerCm, 0.f, 0.f);
-	S.FalloffDistance = RiverHearCm;
+	S.AttenuationShapeExtents = FVector(RiverInnerCm * HearScale, 0.f, 0.f);
+	S.FalloffDistance = RiverHearCm * HearScale;
 	S.DistanceAlgorithm = EAttenuationDistanceModel::NaturalSound;
 	S.dBAttenuationAtMax = -50.f;
 	// standing in it or on its bank it is all round you
 	S.NonSpatializedRadiusStart = 500.f;
 	S.NonSpatializedRadiusEnd = 200.f;
 	S.bAttenuateWithLPF = true;
-	S.LPFRadiusMin = 1500.f;
-	S.LPFRadiusMax = RiverHearCm;
+	S.LPFRadiusMin = 1500.f * HearScale;
+	S.LPFRadiusMax = RiverHearCm * HearScale;
 	S.LPFFrequencyAtMin = 20000.f;
 	S.LPFFrequencyAtMax = 2500.f;
 	S.bEnableOcclusion = false;
@@ -438,6 +440,14 @@ void ALyudNorthRiver::UpdateLoop()
 	}
 	Loop->SetWorldLocation(At + FVector(0.0, 0.0, 30.0));
 	float Volume = RiverLoopBase * FMath::Lerp(0.55f, 1.15f, Fast) * FMath::Clamp(FMath::Sqrt(HalfCm / 500.f), 0.6f, 1.3f);
+	if (bFreezes)
+	{
+		// a hard frost lids the slow water with ice: the reed reach goes still, a riffle chuckles on under it, muffled
+		const ULyudWeatherSubsystem* Weather = World->GetSubsystem<ULyudWeatherSubsystem>();
+		const float TempC = Weather ? Weather->GetSky().TempC : 10.f;
+		const float Ice = LyudMath::SmoothRange(-2.f, -9.f, TempC) * (1.f - 0.7f * Fast);
+		Volume *= 1.f - 0.85f * Ice;
+	}
 	if (const ULyudSoundscapeSubsystem* Sc = ULyudSoundscapeSubsystem::Get(this))
 	{
 		Volume *= Sc->MasterVolume * Sc->EffectsVolume;

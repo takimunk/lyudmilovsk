@@ -197,6 +197,18 @@ namespace
 			P.WindSpeed = 1.5f; P.TempC = 8.f; P.Wet = 1.f; P.Puddles = 1.f; P.Enclosure = 1.f;
 			P.Floor = G < 4 ? G + 1 : 0;
 			if (T >= Next) { A.Footstep(1.f, Foot ? 0.12f : -0.12f); Foot ^= 1; Next += 0.55f; } } });
+		S.push_back({ "ground_steps", 60.f, [](float T, FAmbienceParams& P, FAmbience& A) {
+			// outdoors, 6 s each: earth, boards (a boardwalk), paving (the promenade), gravel (the park's paths), dry sand,
+			// wet sand (below the tide's line), the forest's litter in a dry autumn, grass; then wet paving and wet grass
+			static float Next = 0.f;
+			static int Foot = 0;
+			if (T < 0.02f) { Next = 0.5f; Foot = 0; }
+			const int G = int(T / 6.f);
+			P.WindSpeed = 1.5f; P.TempC = 12.f; P.Wet = 0.f; P.Puddles = 0.f; P.LeafDry = 0.f;
+			P.Ground = G < 8 ? G : (G == 8 ? GroundPaving : GroundGrass);
+			if (G == 6) P.LeafDry = 1.f;
+			if (G >= 8) P.Wet = 0.9f;
+			if (T >= Next) { A.Footstep(1.f, Foot ? 0.12f : -0.12f); Foot ^= 1; Next += 0.55f; } } });
 		S.push_back({ "thunder_approach", 90.f, [](float T, FAmbienceParams& P, FAmbience& A) {
 			// a storm cell comes in from 12 km, passes 500 m off and moves away
 			P.WindSpeed = Lerp(4.f, 11.f, T / 40.f); P.WindGustiness = 0.45f; P.Leaves = 0.5f; P.Rain = T > 30.f && T < 70.f ? 10.f : 0.5f; P.Showery = 1.f;
@@ -457,6 +469,42 @@ namespace
 			Check(Bright(9.f, 16.f) > 2.f * Bright(25.f, 32.f), "tiles click brighter than carpet pads", Bright(25.f, 32.f), Bright(9.f, 16.f));
 		}
 		{
+			// outdoors each ground is heard underfoot, about as loud as the earth: sand and grass the softest, paving the
+			// brightest (a click and grit), boards the hollowest; a wet slab and wet grass still heard
+			const FResult R = Run(Find("ground_steps"));
+			const char* Grounds[10] = { "earth", "boards", "paving", "gravel", "dry sand", "wet sand", "forest litter", "grass", "wet paving", "wet grass" };
+			float Lv[10];
+			for (int G = 0; G < 10; G++)
+			{
+				Lv[G] = MeanOf(R.VoiceRmsPerSecond[Steps], G * 6 + 1, G * 6 + 6);
+				char Line[96];
+				std::snprintf(Line, sizeof Line, "footsteps outdoors on %s are heard, near the earth's level", Grounds[G]);
+				Check(Lv[G] > 0.4f * Lv[0] && Lv[G] < 2.5f * Lv[0], Line, Lv[G], Lv[0]);
+			}
+			auto Bright = [&R](float From, float To)
+			{
+				double Hi = 0, All = 0;
+				float Lp = 0.f;
+				const float A = 1.f - std::exp(-2.f * 3.14159265f * 2000.f / SR);
+				for (int I = int(From * SR); I < int(To * SR); I++)
+				{
+					Lp += A * (R.L[I] - Lp);
+					const double H = R.L[I] - Lp;
+					Hi += H * H;
+					All += double(R.L[I]) * R.L[I];
+				}
+				return float(Hi / std::fmax(All, 1e-12));
+			};
+			float Br[10];
+			for (int G = 0; G < 10; G++) Br[G] = Bright(G * 6.f + 1.f, G * 6.f + 6.f);
+			std::printf("ground steps, level / share over 2 kHz:");
+			for (int G = 0; G < 10; G++) std::printf("  %s %.4f/%.2f", Grounds[G], Lv[G], Br[G]);
+			std::printf("\n");
+			Check(Br[2] > 1.5f * Br[4] && Br[2] > 1.5f * Br[0], "paving clicks brighter than sand and earth", Br[2], std::fmax(Br[4], Br[0]));
+			Check(Br[3] > 1.3f * Br[5], "gravel crunches brighter than wet sand thuds", Br[3], Br[5]);
+			Check(Lv[4] < Lv[2] && Lv[7] < Lv[2], "sand and grass are softer than paving", std::fmax(Lv[4], Lv[7]), Lv[2]);
+		}
+		{
 			// the storm coming: the far strikes only rumble low and late, the near one cracks at once
 			const FResult R = Run(Find("thunder_approach"));
 			auto One = [&](float Dist)
@@ -602,5 +650,6 @@ int main(int Argc, char** Argv)
 	if (!std::strcmp(Cmd, "day")) return DayMain(Argc, Argv);
 	if (!std::strcmp(Cmd, "walk")) return DayMain(Argc, Argv);
 	if (!std::strcmp(Cmd, "places")) return PlacesMain(Argc, Argv);
+	if (!std::strcmp(Cmd, "outdoor")) return DayMain(Argc, Argv);
 	return Test();
 }

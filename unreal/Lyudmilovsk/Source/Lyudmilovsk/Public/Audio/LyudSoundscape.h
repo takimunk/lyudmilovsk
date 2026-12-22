@@ -13,6 +13,7 @@ class USoundConcurrency;
 class UReverbEffect;
 class ULyudAmbienceSynth;
 class ALyudSea;
+class UPrimitiveComponent;
 struct FStreamableHandle;
 namespace LyudAudio { struct FAmbienceParams; }
 namespace LyudWeather { struct FWeatherState; }
@@ -292,6 +293,20 @@ private:
 	/** Water under the listener (a pier's deck, a boat, swimming out): the surf is where the waves break toward the beach,
 	 *  and the water slops round the piles below (UpdateSurf). */
 	bool bOverWater = false;
+	/** The ground underfoot outdoors (LyudAudio::EGround: the steps' sound; UpdateGround), and the built thing it was last
+	 *  found on with what that is made of (worked out once per thing, not per step). */
+	int32 Ground = 0;
+	TWeakObjectPtr<const UPrimitiveComponent> GroundComp;
+	int32 GroundItem = INDEX_NONE;
+	int32 GroundBuilt = -1;
+	void UpdateGround();
+	static int32 BuiltGroundOf(const UPrimitiveComponent* Comp, int32 Item);
+	/** People out of doors where the town gathers (UpdateCrowds): the promenade's summer evening stroll, the market's
+	 *  morning. One loop each at the nearest point of the place, faded in and out. */
+	struct FCrowdLoop { TWeakObjectPtr<UAudioComponent> Loop; float Level = 0.f; double FadeEnds = 0.0; };
+	FCrowdLoop PromCrowd, MarketCrowd;
+	void UpdateCrowds(float Rain, float DayOfYearNow, float HourNow, int32 DayOfWeek);
+	void DriveCrowd(FCrowdLoop& Crowd, float Level, const FVector& At);
 	/** The town's murmur: when its fade-in ends (no level change cuts into it), and its slow wander (a loop of 20 s heard
 	 *  all day: its level drifts a little, so the loop's shape is not what is heard). */
 	double TownFadeInEnds = 0.0;

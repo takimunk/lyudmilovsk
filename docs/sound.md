@@ -18,12 +18,13 @@ Starts by itself in every game world and spawns a transient holder actor with:
 | Leaves: grains of bright noise, rate ~ wind squared, crisper when dry; pine needle hiss | trees within ~35 m (`AProceduralForest::ForEachTree` + `AProceduralPlant`, 20 m grid built once), aspens/poplars louder; season: leaves from May, dry from September, mostly down by mid-November |
 | Surf: each wave breaking (crash then wash), in sets, at the sea's period; calm-water slaps; the roar of the shore from afar; air absorption with distance; on a pier's deck or a boat the swell slopping round the piles below | `ALyudSea::DepthAt` rings around the listener find the nearest water deeper than 20 cm, then the edge itself along each ray (`LyudAudio::Day::FindShore`, 1 Hz); over water, where it shoals under 1.3 Hs toward the beach (the waves break there; `OverWater`); `WaveHeight()` x 0.8 breakers, period 2 + 3.6 sqrt(Hs) |
 | Rain: bed + drops (ticks, puddle plips, leaf patter), roof drumming; snow nearly silent | `ULyudWeatherSubsystem::GetSky()`; an upward trace (10 m) for a roof |
-| Field crickets, rate by Dolbear's law; each night other singers, in pairs across the ears | summer (mid-June .. mid-September) evenings and nights (sun from +4 to -6 deg), over 11-15 C, dry, not in a wind over ~9 m/s, not at the water's edge or on a pier, 0.6..1 of the chorus by a seeded night (`Day::CricketChorus`) |
+| Field crickets, rate by Dolbear's law; each night other singers, in pairs across the ears | summer (mid-June .. mid-September) evenings and nights (sun from +4 to -6 deg), over 11-15 C, dry, not in a wind over ~9 m/s, not at the water's edge or on a pier, hardly under a wood's closed crowns (~0.15), 0.6..1 of the chorus by a seeded night (`Day::CricketChorus`) |
 | Thunder: a train of claps when near, rolling rumble after distance / 343 m/s | `ULyudWeatherSubsystem::OnLightning`; the storm comes and goes with its episode (below) |
 | The weather's own voices: hail, umbrella, windows, blizzard, snow hush, drips, iced twigs, sea ice, fog signal, footsteps | `ULyudWeatherSubsystem::GetModelState()`, see "Weather" below |
 | Indoors: all of the above through walls (low-pass 18 kHz -> 280 Hz, -20 dB); under water nearly gone | `ALyudSky::IsPlayerOutdoors`, eased over ~1 s; `ALyudSea::IsCameraUnderwater` |
 | Cats and dogs: bark (by breed), growl, whine, meow, hiss, purr where the animal is | `UAnimalLifeSubsystem::OnAnimalEvent`; puppies and kittens pitched up; max 4 a second, none past 120 m |
 | Far one-shots placed 300 m off in their direction: ship horn, ships' foghorns (in mist), bell buoy (waves), dogs across the valley at night (most in the evening, half as often in the small hours, some nights restless, some quiet, none in a gale); at most six of any take an hour. The town's murmur by the town's clock (5:30 .. 1:00, a long summer evening), round the town (full within 700 m of its centre, gone past 1.8 km), less by the surf, in heavy rain and fog; its level wanders, each fade-in starts elsewhere in the loop | Poisson clocks per kind, `Day::FarRates` and `Day::TownMurmur` (Private/Audio/SoundscapeDay.h) from the clock, the sun, the weather, the distance to the sea and to the town |
+| People out of doors: the promenade's summer evening stroll and the market's morning (the weekend fair's wordless crowd `wfair_crowd`, quieter), from the nearest point of the promenade's walk or at the market shell, gone ~80 m off | `UpdateCrowds`: the street life's `prom_evening`; `Day::MarketCrowd` (7-14 h, weekends full, weekdays half, thinner in winter and heavy rain) |
 | The computer club: room tone where its people are; typing, clicking, old consoles at the people | humans' `ASkeletalMeshActor`s (`/Characters/Humans/`) found once |
 
 Volumes for the settings menu: `SetVolumes(Master, Ambience, Music, Effects)`. The ambience slider takes the bed, the
@@ -142,6 +143,14 @@ turns the state into the bed's inputs.
 A change of what falls (drizzle to rain, showers, hail with a thunderstorm: the weather's types switch) eases over ~12 s
 in the bed, never inside a buffer.
 
+Outdoors the steps sound on the ground underfoot (`FAmbienceParams::Ground`, `UpdateGround` from the character's movement
+floor, `Day::GroundOf`): paving (the promenade's and the square's slabs, granite steps, the pier's concrete deck, any
+built ground: the heel's click and grit), gravel (the park's paths: `ALyudPublicSpaces::GetBlockSkin`), boards (a thing
+whose part or mesh is named boardwalk, plank, board, jetty, deck, belvedere, bird hide), and on the land's own ground by
+`ULyudTerrainMask`: the forest floor's litter (twigs snapping, dry leaves crackling in the autumn), meadow grass (a
+swish), sand on the dunes and within 2.5 m of high water (a soft hiss; wet sand's thud under the hour's wet line), else
+earth. Snow, slush, ice and puddles still win; the rain soaks sand, grass and litter (docs/audits/sound_places_1222.md).
+
 Footsteps take the snow underfoot from `ULyudWinterSubsystem::GetSnowDepthAt` (drifts; a cleared path keeps a thin
 crunching crust while the winter's snow lies) and walk on the sea ice where `IsIceWalkable`. Indoors the steps are on
 the room's floor and the rain ticks on its windows ("Indoors" above).
@@ -162,7 +171,7 @@ pools list in `LoadSounds` needs the group's ids added), and generating `bees_hi
 
 Ambient cues (`/Game/Audio/Music/MU_<mood>_<n>`, Stable Audio 2.5, seeded, all in or around D minor / D major / F major
 so moods meet without clashing). The mood: `flight` (a bird), `club` (indoors), `storm`, `rain`/`snow`, `night`
-(`snow` in winter), `dawn`/`dusk` (sun under 10 degrees), `sea` (within 60 m of the surf), `day`. A cue plays once,
+(`snow` in winter), `dawn`/`dusk` (sun under 10 degrees), `sea` (within 60 m of the surf, or out over the water: the pier, a boat), `day`. A cue plays once,
 then a silence of 50-160 s (15-40 s in the air); a big change of place (into the club, into the air, a storm) fades
 the cue out and the next fitting one comes after a breath. Cues aren't repeated within the last four; a mood without a
 fresh cue borrows from its neighbours (`MoodFallbacks`). A cue never starts under a voice line (it waits for the words
@@ -199,7 +208,10 @@ Puddles=1 FogSignal=1"` (tests: forces those inputs). Weather: `lyud.Weather.*`
   head, the forest's edge over the club) on seven of the weather engine's own days (a clear summer and winter day, a
   windy and a rainy autumn day, a summer thunderstorm, a foggy and a snowy day), each layer's level every half hour, the
   town's murmur, the far one-shots' rates, the stereo balance, old rules beside new; `Saved/AudioSim/day.csv`.
-  `run.sh walk`: the surf from the cliff top down the stair to the water, metre by metre.
+  `run.sh walk`: the surf from the cliff top down the stair to the water, metre by metre. `run.sh outdoor [place]`: the
+  promenade, the town's beach, the pier, the market, the Aton coast (its plank bridge, boardwalk, brook mouth, belvedere)
+  and the upland wood at 9, 13, 20 and 0:30 h on six kinds of day, the hero walking: the bed and its loudest layer, the
+  murmur, the crickets, the crowds, what the steps sound on and how far over the bed, the music's mood.
 - `tools/audiosim/run.sh test` builds the DSP with clang and checks it in seconds (levels, silence, monotony,
   thunder delay, muffling); `run.sh render [scene]` writes `Saved/AudioSim/<scene>.wav`;
   `tools/audiosim/spectrogram.py <wav>` (Blender's python, numpy) draws a spectrogram PNG. Tune the voices there.

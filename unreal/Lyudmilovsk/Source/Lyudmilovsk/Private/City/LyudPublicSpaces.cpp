@@ -108,6 +108,11 @@ ALyudPublicSpaces::ALyudPublicSpaces()
 	Tags.Add(TEXT("City"));
 }
 
+FName ALyudPublicSpaces::GetBlockSkin(const UPrimitiveComponent* Comp, int32 Item) const
+{
+	return Comp && Comp == BlocksColl.Get() && BlockSkins.IsValidIndex(Item) ? BlockSkins[Item] : NAME_None;
+}
+
 UInstancedStaticMeshComponent* ALyudPublicSpaces::MakeIsm(UStaticMesh* Mesh, const FString& Name, bool bCollide, UMaterialInterface* Mat, float CullCm)
 {
 	UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, *Name);
@@ -200,6 +205,8 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 			Coll->SetCastShadow(false);
 			Coll->bAffectDistanceFieldLighting = false;
 			Coll->bAffectDynamicIndirectLighting = false;
+			BlocksColl = Coll;
+			BlockSkins.Reset(Boxes->Num());
 			for (const TSharedPtr<FJsonValue>& V : *Boxes)
 			{
 				const TSharedPtr<FJsonObject> B = V->AsObject();
@@ -211,6 +218,7 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 				if (Ce.M.Pos.Num() == 0) Ce.Origin = FVector(CellXY.X * 100.0 + 50.0, CellXY.Y * 100.0 + 50.0, C.Z);
 				CityKit::AddBlock(Ce.M, C - Ce.Origin, Yaw, S, Skin, C.Z);
 				Coll->AddInstance(FTransform(FRotator(0.f, Yaw, 0.f), C * 100.0, S), true);
+				BlockSkins.Add(FName(*Skin));
 				NumBlocks++;
 			}
 		}
