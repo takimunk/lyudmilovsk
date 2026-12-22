@@ -5490,14 +5490,35 @@ void ULyudCityThings::SetTone(int32 Tone)
 	{
 		return;
 	}
-	if (PlayingLoop == Loop && ToneAudio->IsPlaying())
+	const bool bToneFading = ToneAudio->GetPlayState() == EAudioComponentPlayState::FadingOut;
+	if (PlayingLoop == Loop && ToneAudio->IsPlaying() && !bToneFading)
 	{
 		// the same loop in the next room (a cafe after a cafe): only the level moves
 		ToneAudio->AdjustVolume(LyudCityThingsImpl::ToneFadeIn, Level);
 	}
 	else
 	{
-		ToneAudio->Stop();
+		if (ToneAudio->IsPlaying() && World)
+		{
+			// another room's air: the old tone fades out by itself (and goes when it has) under the new one coming up. Cut
+			// dead, the step from the cafe into its kitchen dropped the room into silence for a moment first. At most two
+			// tones are ever alive: one leaving, one here.
+			ToneAudio->bAutoDestroy = true;
+			if (!bToneFading)
+			{
+				ToneAudio->FadeOut(LyudCityThingsImpl::ToneFadeOut, 0.f);
+			}
+			ToneAudio = UGameplayStatics::CreateSound2D(World, Loop, 1.f, 1.f, 0.f, nullptr, false, false);
+			if (!ToneAudio)
+			{
+				ToneLevelSet = -1.f;
+				return;
+			}
+		}
+		else
+		{
+			ToneAudio->Stop();
+		}
 		ToneAudio->SetSound(Loop);
 		ToneAudio->FadeIn(LyudCityThingsImpl::ToneFadeIn, Level);
 	}

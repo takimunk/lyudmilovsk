@@ -360,7 +360,8 @@ void ULyudSwimComponent::SetState(ELyudSwimState New)
 				UnderLoop = S->AttachLoop(TEXT("swim_underwater"), GetOwner()->GetRootComponent(), 0.7f);
 				if (UnderLoop)
 				{
-					UnderLoop->FadeIn(0.5f, 0.7f);
+					// (the fade's level multiplies the loop's own 0.7: at 0.7 here it came in at half the level asked)
+					UnderLoop->FadeIn(0.5f, 1.f);
 				}
 			}
 		}
