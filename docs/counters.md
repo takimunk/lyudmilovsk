@@ -13,12 +13,19 @@ have lines that residents wait in.
 - **Hello.** `ULyudCityThings::Greet` already says `counter_hello` when he steps up and tells the service
   (`NoteGreeted`). A shop opened any other way gets the hello from the service. The same person does not say hello again
   within 5 minutes. The `counter_hello` sets in `tools/barks/lines/09_counters.txt` choose a line in this order of weight:
-  - a friend's line with his nickname (`bond = friend close`, weight 6);
+  - a close friend's (`bond = close`, weight 8) and a friend's line with his nickname (`bond = friend close`, 6);
   - `bond = friendly` (4);
-  - `met = known`, for a resident who has greeted him on many days (3);
-  - lines for the hour: morning 4–9, noon 12–15 and evening 18–4 (2 each);
+  - `met = known`, for a resident who has greeted him on many days (3), and `met = seen` (2);
+  - the server's trade, in its own words (`job = baker`, `seller cashier`, `fishmonger`, `barista bartender`, `cook butcher`,
+    `bookseller librarian`, `vendor renter`: 2, the baker's dawn 3);
+  - the server's own day (`today = birthday | payday | cold | sleepy`, `need = tired`: 2-3);
+  - lines for the hour: morning 4–9, noon 12–15, evening 18–4, late 21–4, the low sun (2 each); Monday morning, the weekend;
+  - the sky: rain, cold or snow, fog, wind (2 each), and the fishmonger's when the boats stay in (3);
   - lines for festival days (2);
   - the plain lines.
+  `counter_give` has the same layers (trade, sky, hour, weekday, `met = known`, `bond = friendly | friend | close`), and
+  `queue_next` / `queue_join` have the baker's and the fishmonger's call, the evening, an elder, a child and the rain
+  (pass 1222: docs/audits/residents_talk_1222_people.md).
 - **The handover.** When the shop shuts, `ULyudFoodSubsystem` hands over what he bought. Each item is now put on the
   counter: halfway between him and the server, at most 55 cm from his feet, about a metre up, with items side by side
   (`ULyudCounterService::HandoverPoint`; the height is the counter's traced top, the item stands on it by its bottom).
