@@ -269,8 +269,9 @@ def build_spots(s):
         p = ahead(pod, yaw("podium"), 3.0 + 1.3 * (k // 4), (k % 4 - 1.5) * 1.5)
         slots.append(slot("sail_podium_crowd", p, yaw("podium") + 180.0, cap=4))
     for q in pt["paint_trestle"]["slots"]:
-        if clear(q["pos"]):         # (not on a pupil's place on the lawn)
-            slots.append(slot("sail_trestle", q["pos"], q["yaw"], cap=2))
+        # (all three, though two stand on the shore lesson's lawn spots: the trestles are only used at the fitting-out in
+        # April, the lawn only in season, so nobody is ever there at once; check_slot_spacing.py KNOWN)
+        slots.append(slot("sail_trestle", q["pos"], q["yaw"], cap=2))
     for k in range(3):
         p = [bdoor[0] + 1.2 * (k - 1), bdoor[1] - 2.0, bdoor[2]]
         slots.append(slot("sail_boatdoor", p, yaw("boat_door") + 180.0, cap=2, reach=via_boat_door(p)))
