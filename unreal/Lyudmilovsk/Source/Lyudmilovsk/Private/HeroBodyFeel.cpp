@@ -1,6 +1,8 @@
 #include "HeroBodyFeel.h"
 
 #include "Components/SkeletalMeshComponent.h"
+#include "City/LyudPublicSpaces.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -30,6 +32,9 @@ namespace
 				Feel->SetWet(1.f);
 			}
 		}));
+	/** How far beside him (from the capsule's middle, cm) and how high over his floor (cm) a handrail is taken. */
+	constexpr float HeroRailNear = 28.f, HeroRailFar = 62.f, HeroRailLow = 80.f, HeroRailHigh = 125.f;
+	constexpr float HeroRailScanEvery = 0.12f;
 	TAutoConsoleVariable<int32> CVarHeroFeelDebug(TEXT("lyud.Hero.Feel.Debug"), 0, TEXT("1: the hero's body feel on screen (FEEL line)."));
 }
 
@@ -131,8 +136,204 @@ void UHeroBodyFeelSubsystem::BreatheOut(AHeroCharacter* Hero, float Cold)
 	}
 }
 
+void UHeroBodyFeelSubsystem::ReadRails(UWorld* World)
+{
+	TActorIterator<ALyudPublicSpaces> It(World);
+	ALyudPublicSpaces* Spaces = It ? *It : nullptr;
+	if (!Spaces)
+	{
+		return;     // (looked for again in a while: the public spaces are built at play start; other places have none)
+	}
+	bRailsRead = true;
+	Rails.Reset();
+	TInlineComponentArray<UInstancedStaticMeshComponent*> Comps(Spaces);
+	for (const UInstancedStaticMeshComponent* C : Comps)
+	{
+		// the kit's sets are named Props_<kind>_<variant> (ALyudPublicSpaces::Build)
+		const FString Name = C ? C->GetName() : FString();
+		const bool bPost = Name.StartsWith(TEXT("Props_railing_post"));
+		if (!bPost && !Name.StartsWith(TEXT("Props_railing_")))
+		{
+			continue;
+		}
+		// CityKit: a railing is a 2 m run along X with its timber handrail's top 1.09 m up; a post's rail is 1.6 m long, 1.005 m up
+		const float Half = bPost ? 80.f : 100.f;
+		const float Top = bPost ? 100.5f : 109.f;
+		for (int32 I = 0; I < C->GetInstanceCount(); ++I)
+		{
+			FTransform T;
+			if (C->GetInstanceTransform(I, T, true))
+			{
+				FRail R;
+				R.A = T.TransformPosition(FVector(-Half, 0.f, Top));
+				R.B = T.TransformPosition(FVector(Half, 0.f, Top));
+				Rails.Add(R);
+			}
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("HeroBodyFeel: %d handrails"), Rails.Num());
+}
+
+bool UHeroBodyFeelSubsystem::FindRail(const AHeroCharacter* Hero, int32& OutIdx, float& OutSide) const
+{
+	const FVector P = Hero->GetActorLocation();
+	const double Floor = P.Z - Hero->GetSimpleCollisionHalfHeight();
+	const FVector Right = Hero->GetActorRightVector();
+	float Best = HeroRailFar;
+	OutIdx = INDEX_NONE;
+	for (int32 I = 0; I < Rails.Num(); ++I)
+	{
+		const FRail& R = Rails[I];
+		// a run is 2 m at most: with neither end within 3 m no point of it is within reach
+		if (FVector::DistSquared2D(R.A, P) > 9e4 && FVector::DistSquared2D(R.B, P) > 9e4)
+		{
+			continue;
+		}
+		const FVector C = FMath::ClosestPointOnSegment(P, R.A, R.B);
+		const double H = C.Z - Floor;
+		const float D = (float)FVector::Dist2D(C, P);
+		if (H < HeroRailLow || H > HeroRailHigh || D < HeroRailNear || D > Best)
+		{
+			continue;
+		}
+		Best = D;
+		OutIdx = I;
+		OutSide = FVector::DotProduct(C - P, Right) >= 0.0 ? 1.f : -1.f;
+	}
+	return OutIdx != INDEX_NONE;
+}
+
+bool UHeroBodyFeelSubsystem::HandOnRail(AHeroCharacter* Hero, UHeroReachComponent* Reach, bool bRightFree, bool bLeftFree, float Dt)
+{
+	if (!bRailsRead)
+	{
+		RailsRetry -= Dt;
+		if (RailsRetry <= 0.f)
+		{
+			RailsRetry = 5.f;
+			ReadRails(GetWorld());
+		}
+	}
+	if (Rails.Num() == 0)
+	{
+		bRailOn = false;
+		return false;
+	}
+	const FVector Vel = Hero->GetVelocity();
+	const float Speed = (float)Vel.Size2D();
+	RailScan -= Dt;
+	if (RailScan <= 0.f)
+	{
+		RailScan = HeroRailScanEvery;
+		bool bOk = false;
+		int32 Idx = INDEX_NONE;
+		float Side = 0.f;
+		// not running (a hand trailing on a rail at a run reads wrong)
+		if (Speed < 330.f && FindRail(Hero, Idx, Side))
+		{
+			if (bRailOn)
+			{
+				// on: from run to run along the same side, also when he stops beside it
+				bOk = Side == RailSide;
+			}
+			else
+			{
+				// it starts only walking along the rail, not crossing past its end or stopping by it
+				const FVector Along = (Rails[Idx].B - Rails[Idx].A).GetSafeNormal2D();
+				bOk = Speed > 40.f && FMath::Abs(FVector::DotProduct(Along, Vel.GetSafeNormal2D())) > 0.7f;
+			}
+			if (bOk)
+			{
+				RailIdx = Idx;
+				RailSide = Side;
+			}
+		}
+		RailLost = bOk ? 0.f : RailLost + HeroRailScanEvery;
+	}
+	const bool bHandFree = RailSide > 0.f ? bRightFree : bLeftFree;
+	if (!Rails.IsValidIndex(RailIdx) || RailLost > 0.2f || !bHandFree)
+	{
+		bRailOn = false;
+		RailIdx = RailLost > 0.2f ? INDEX_NONE : RailIdx;
+		return false;
+	}
+	// the hand a little ahead of him the way he walks (the arm reaches along the rail, not straight out), on the rail's top
+	const FRail& R = Rails[RailIdx];
+	const FVector P = Hero->GetActorLocation();
+	const FVector AB = R.B - R.A;
+	const double Len = FMath::Max(AB.Size(), 1.0);
+	double T = FVector::DotProduct(P - R.A, AB) / (Len * Len);
+	if (Speed > 30.f)
+	{
+		T += (FVector::DotProduct(Vel, AB) >= 0.0 ? 10.0 : -10.0) / Len;
+	}
+	const FVector OnRail = R.A + AB * FMath::Clamp(T, 0.0, 1.0);
+	FVector Across = OnRail - P;
+	Across.Z = 0.0;
+	if (Across.Size() > HeroRailFar + 8.f)
+	{
+		bRailOn = false;
+		return false;
+	}
+	Across = Across.GetSafeNormal(UE_SMALL_NUMBER, Hero->GetActorRightVector() * RailSide);
+	// the palm on the top (its frame is inside the hand, 3 cm over the skin), the fingers over the far side, closing round it
+	const FVector Palm = OnRail + FVector(0.0, 0.0, 3.0);
+	const FVector Down(0.0, 0.0, -1.0);
+	constexpr float RailCurl = 0.5f;
+	if (RailSide > 0.f)
+	{
+		bRailOn = Reach->Touch(Palm, Across, Down, RailCurl, 0.3f, this);
+		bUsedTouch |= bRailOn;
+	}
+	else
+	{
+		// the left hand's own hold, placed exactly in the look's frame (yaw only): the world point put into it every frame
+		const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
+		const FTransform Frame(FRotator(0.f, PC ? PC->GetControlRotation().Yaw : Hero->GetActorRotation().Yaw, 0.f), Hero->EyeLocation());
+		FHeroHoldPose H;
+		H.Pos = Frame.InverseTransformPositionNoScale(Palm);
+		H.FingerDir = Frame.InverseTransformVectorNoScale(Across);
+		H.PalmNormal = Frame.InverseTransformVectorNoScale(Down);
+		H.Curl = RailCurl;
+		H.PitchFollow = 0.f;
+		H.BlendTime = 0.3f;
+		Reach->SetLeftHold(H, this);
+		bUsedLeft = true;
+		bRailOn = true;
+	}
+	return bRailOn;
+}
+
+void UHeroBodyFeelSubsystem::ReleaseUnused(UHeroReachComponent* Reach)
+{
+	if (Reach)
+	{
+		// (a touch lapses by itself within its 0.3 s once it is not renewed; cleared now it may be set again for that long)
+		if (bTouchMine && !bUsedTouch)
+		{
+			Reach->ClearOverrideHold(this);
+		}
+		if (bLeftMine && !bUsedLeft)
+		{
+			Reach->ClearLeftHold(this);
+		}
+		if (bHoldMine && !bUsedHold)
+		{
+			Reach->ClearHold(this);
+		}
+	}
+	bTouchMine = bUsedTouch;
+	bLeftMine = bUsedLeft;
+	bHoldMine = bUsedHold;
+	bUsedTouch = bUsedLeft = bUsedHold = false;
+}
+
 void UHeroBodyFeelSubsystem::LetGo()
 {
+	bUsedTouch = bUsedLeft = bUsedHold = false;
+	ReleaseUnused(ReachFor.Get());
+	bRailOn = false;
+	RailIdx = INDEX_NONE;
 	ReachFor.Reset();
 	bBreathingOut = false;
 	if (UHeroAnimInstance* Anim = HeroFor.IsValid() && HeroFor->GetMesh() ? Cast<UHeroAnimInstance>(HeroFor->GetMesh()->GetAnimInstance()) : nullptr)
@@ -219,6 +420,15 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 	const float WantShiver = bSwimming || bByFire ? 0.f : FMath::Clamp(Wet * 1.4f, 0.f, 1.f) * Chill;
 	ShiverNow = FMath::FInterpTo(ShiverNow, WantShiver, Dt, 1.5f);
 
+	// the hands' answers, one at a time: only a free hand (nothing in it, no reach, no other owner's hold or override, not on the
+	// bars, a rung, a seat or in the water)
+	const bool bTaken = Hero->IsHandTaken() || Hero->IsSeated() || Reach->IsBusy();
+	const bool bOthersHold = Reach->HoldTakenByOther(this) || (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this));
+	const bool bRightFree = !bTaken && !bOthersHold && (!Inv || Inv->EquippedItem().IsNone());
+	const bool bLeftFree = !bTaken && !bOthersHold && (bLeftMine || Reach->LeftHoldWeight() <= 0.f);
+	HandOnRail(Hero, Reach, bRightFree, bLeftFree, Dt);
+	ReleaseUnused(Reach);
+
 	FHeroBodyFeel& Feel = Anim->Feel;
 	Feel.Breath = 0.5f - 0.5f * FMath::Cos(Ph * 2.f * PI);
 	Feel.BreathDepth = 1.f + 1.6f * Exertion;
@@ -235,6 +445,6 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 
 FString UHeroBodyFeelSubsystem::GetDebugLine() const
 {
-	return FString::Printf(TEXT("FEEL breath %.2f (x%.2f) swap %.1fs | air %.1fC wind %.1f outdoors %d cold %.2f | wet %.2f shiver %.2f"),
-		BreathPhase, 1.f + 1.6f * Exertion, SinceSwap, AirC, WindMs, bOutdoors ? 1 : 0, ColdNow, Wet, ShiverNow);
+	return FString::Printf(TEXT("FEEL breath %.2f (x%.2f) swap %.1fs | air %.1fC wind %.1f outdoors %d cold %.2f | wet %.2f shiver %.2f | rails %d on %d side %+.0f"),
+		BreathPhase, 1.f + 1.6f * Exertion, SinceSwap, AirC, WindMs, bOutdoors ? 1 : 0, ColdNow, Wet, ShiverNow, Rails.Num(), bRailOn ? 1 : 0, RailSide);
 }

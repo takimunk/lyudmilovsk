@@ -24,6 +24,11 @@ class UHeroReachComponent;
  * worked out here from the ones there are (ULyudSwimComponent::IsSwimming, the weather's air and wind, the open sky) and
  * not saved: wet when he leaves the water, dry in about two minutes (sooner indoors, in warm air, at a fire).
  *
+ * Walking along a railing (the promenade's, the pier's, the old stair up to the club: ALyudPublicSpaces' "railing" and
+ * "railing_post" runs from Content/City/public_spaces.json, read once as segments of their handrails) the near hand rests
+ * on it and slides along it: the right one through UHeroReachComponent::Touch (renewed every frame, so it lapses a moment
+ * after he leaves the rail), the left one through SetLeftHold. Only a free hand: nothing in it, no reach, no other hold.
+ *
  * Nothing is allocated per frame and nothing is saved; the heavier looks (the air, the railings, the fires) run a few
  * times a second. lyud.Hero.Feel 0 turns it all off (the body as the clips and the holds alone make it).
  */
@@ -83,6 +88,36 @@ private:
 	float Wet = 0.f;
 	float ShiverNow = 0.f;
 	bool bByFire = false;
+
+	/** What this put into the hand this frame (Used*) and keeps now (*Mine): what is no longer used is let go at the end of
+	 *  the frame. */
+	bool bTouchMine = false;
+	bool bLeftMine = false;
+	bool bHoldMine = false;
+	bool bUsedTouch = false;
+	bool bUsedLeft = false;
+	bool bUsedHold = false;
+	void ReleaseUnused(UHeroReachComponent* Reach);
+
+	/** A railing's handrail, world cm: its top from end to end. */
+	struct FRail
+	{
+		FVector A = FVector::ZeroVector;
+		FVector B = FVector::ZeroVector;
+	};
+	TArray<FRail> Rails;
+	bool bRailsRead = false;
+	float RailsRetry = 0.f;
+	void ReadRails(UWorld* World);
+	/** The nearest handrail beside him at a hand's height and reach, and on which side (+1 right, -1 left). */
+	bool FindRail(const AHeroCharacter* Hero, int32& OutIdx, float& OutSide) const;
+	/** The near hand on the rail while he walks along it (and stays beside it); false when it is not. */
+	bool HandOnRail(AHeroCharacter* Hero, UHeroReachComponent* Reach, bool bRightFree, bool bLeftFree, float Dt);
+	int32 RailIdx = INDEX_NONE;
+	float RailSide = 0.f;
+	float RailScan = 0.f;
+	float RailLost = 1.f;
+	bool bRailOn = false;
 
 	IConsoleVariable* MotionVar = nullptr;
 	float MotionRetry = 0.f;
