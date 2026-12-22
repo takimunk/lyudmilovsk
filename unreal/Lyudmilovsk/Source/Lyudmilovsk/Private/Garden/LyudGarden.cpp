@@ -9,6 +9,7 @@
 #include "../Weather/WindModel.h"
 #include "Audio/LyudSoundscape.h"
 #include "City/LyudCityThings.h"
+#include "HeroReachComponent.h"
 #include "City/SLyudCityPage.h"
 #include "Components/StaticMeshComponent.h"
 #include "CollisionQueryParams.h"
@@ -438,8 +439,42 @@ void ULyudGarden::Tick(float DeltaTime)
 		if (AHeroCharacter* Bent = Bender.Get())
 		{
 			Bent->SetReachCrouch(0.f);
+			if (UHeroReachComponent* BentReach = bBendHand ? UHeroReachComponent::Get(Bent) : nullptr)
+			{
+				BentReach->ClearOverrideHold(this);
+			}
 		}
+		bBendHand = false;
 		Bender.Reset();
+	}
+	else if (BendUntil >= 0.0 && bBendHand)
+	{
+		// the hand down in the soil while he is bent over the bed: out in front, low, going down to it and working there
+		// (a small push and pull), in the eyes' frame turning with the look's yaw
+		AHeroCharacter* Bent = Bender.Get();
+		UHeroReachComponent* BentReach = Bent ? UHeroReachComponent::Get(Bent) : nullptr;
+		const APlayerController* BentPC = Bent ? Cast<APlayerController>(Bent->GetController()) : nullptr;
+		if (BentReach && BentPC && !Bent->IsHandTaken())
+		{
+			const float T = float(Real - BendFrom);
+			const float Down = FMath::Clamp(T / 0.3f, 0.f, 1.f);
+			FHeroHoldPose BendPose;
+			BendPose.Pos = FVector(40.f + 4.f * FMath::Sin(T * 11.f) * Down, 6.f, -40.f - 22.f * Down);
+			BendPose.FingerDir = FVector(0.7f, 0.f, -0.7f);
+			BendPose.PalmNormal = FVector(0.f, -0.25f, -1.f);
+			BendPose.Curl = 0.6f;
+			BendPose.PitchFollow = 0.f;
+			BendPose.BlendTime = 0.2f;
+			BentReach->SetOverrideHold(BendPose, this, EHeroHoldPriority::Offer);
+		}
+		else
+		{
+			if (BentReach)
+			{
+				BentReach->ClearOverrideHold(this);
+			}
+			bBendHand = false;
+		}
 	}
 	if (Real >= StepClock)
 	{
@@ -1558,7 +1593,10 @@ void ULyudGarden::Work(FName Pool, float Volume, bool bBend)
 	{
 		Hero->SetReachCrouch(0.75f);
 		Bender = Hero;
-		BendUntil = World->GetTimeSeconds() + 0.9;
+		BendFrom = World->GetTimeSeconds();
+		BendUntil = BendFrom + 0.9;
+		const UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+		bBendHand = Reach && !(Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this));
 	}
 }
 
