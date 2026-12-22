@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CoreGlobals.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
@@ -209,6 +210,8 @@ public:
 	/** The game screen (inventory, journal, map) or a trader's screen is up (the hero can neither walk nor look). */
 	bool IsOpen() const;
 	bool IsShopOpen() const { return bShop; }
+	/** A shop or another system's screen (SetExternalScreen) shut this frame: the press that shut it is spent. */
+	bool ScreenShutThisFrame() const { return ShopClosedFrame == GFrameCounter; }
 	/** A drink from the pocket runs and Tab / Esc would still put it down (the game menu lets that Esc through). */
 	bool CanPutDrinkDown() const;
 	/** Opens the game screen on the inventory (ULyudGameScreen). */
