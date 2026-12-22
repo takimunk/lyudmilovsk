@@ -235,7 +235,10 @@ return float4(light, saturate(cover * k * (0.75 + dissolve)));
 
 # Metres of water under a pixel of the river (its vertical depth, from how far behind it the scene's own depth is).
 # Scene, Pixel: SceneDepth and PixelDepth (cm); V: the camera vector.
+# (a platform that gives a translucent material no scene depth reads 0 or less behind the water: deep water there,
+# so the river shows whole, only without its thinning shallows)
 WATER_DEPTH = r"""
+if (Scene <= Pixel + 0.5 && Scene <= 1.0) return 10.0;
 return max(Scene - Pixel, 0.0) * abs(V.z) * 0.01;
 """
 
