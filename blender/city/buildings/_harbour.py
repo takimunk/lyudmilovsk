@@ -405,6 +405,27 @@ def hull(p, L, Bm, D, T, paint, trim="CT_TileWhite", bottom="CT_SteelRed", wheel
     ring = [sec(0.0, -1, f, 0.025) for f in reversed(fs)] + [sec(0.0, 1, f, 0.025) for f in fs[1:]]
     ring = [_add(v, geom.sub(T(0, 0.03, 0), T(0, 0, 0))) for v in ring]
     oface(p, WOODL, ring, geom.sub(T(0, 1, 0), T(0, 0, 0)))
+    # clinker lands (a lapped strake's edge every few bands) and the rubbing strake under the sheer, both sides
+    for side in (-1, 1):
+        def lap(f, w, mat, out=0.008):
+            pts = []
+            for t in ts[:-1] + [0.985]:
+                q = sec(t, side, f)
+                c = T(0.0, (t - 0.5) * L, sheer(t) * 0.55)
+                v = geom.norm(geom.sub(q, c))
+                pts.append(tuple(q[k] + v[k] * out for k in range(3)))
+            p.tube(mat, pts, w=w, sides=3)
+        for f in (0.5, 0.64, 0.78):
+            lap(f, 0.02, paint)
+        lap(0.93, 0.05, WOOD, out=0.02)
+        # rowlocks on the gunwale at the oarsman's thwart
+        if seats and not wheel:
+            q = sec(0.4, side, 1.0)
+            up = geom.sub(T(0, 0, 1), T(0, 0, 0))
+            p.rod(STEEL, q, tuple(q[k] + up[k] * 0.09 for k in range(3)), w=0.02, sides=4)
+    # the stem post rising over the bow
+    p.tube(WOOD, [T(0.0, L / 2 - 0.05, keel(1.0)), T(0.0, L / 2 + 0.02, sheer(1.0) * 0.6), T(0.0, L / 2 + 0.03, sheer(1.0) + 0.07)],
+           w=0.07, sides=4)
     # the keel and stem: a strip under the centreline
     pts = [T(0.0, (t - 0.5) * L, keel(t) - 0.035) for t in ts[:-1]] + [T(0.0, L / 2 + 0.03, sheer(1.0) + 0.04)]
     p.tube(WOOD, pts, w=0.06, sides=4)
@@ -461,7 +482,7 @@ def davit_boat(B, P, side, d0, d1):
     its falls and blocks; a cover-strap over the middle."""
     HH = HL.PIER_HEAD / 2
     ub = side * (HH - 0.45)
-    reach = 1.65
+    reach = 1.85
     p = P.piece(B, 0.0, 0.0, 0.0, "harbour_davits", kind="detail")
     for d in (d0, d1):
         p.box(STEEL, ub - 0.2, ub + 0.2, d - 0.2, d + 0.2, 0.0, 0.05)
