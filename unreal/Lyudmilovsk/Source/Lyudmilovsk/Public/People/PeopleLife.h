@@ -704,6 +704,8 @@ private:
 	FName Playing;
 	/** Set by ForgetPose: the next clip starts with no blend, the manner prop waits a frame for the new pose's bones. */
 	bool bPoseFresh = false;
+	/** Shown again after being hidden (SetActorHiddenInGame): the next Drive works the pose out at once (no stale frame). */
+	bool bPoseStale = false;
 	/** The hands, fingers and head as the mesh's bone indices (the prop in the hands and the snow pusher every frame). */
 	FLyudBodyBones Bones;
 	bool bOnBike = false;

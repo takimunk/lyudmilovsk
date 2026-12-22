@@ -41,6 +41,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LyudSave.h"
 #include "Misc/PackageName.h"
+#include "Misc/ScopeExit.h"
 #include "Misc/Paths.h"
 #include "UObject/UObjectIterator.h"
 #include "NpcDialogue.h"
@@ -114,6 +115,10 @@ static TAutoConsoleVariable<int32> CVarPeopleSpawnsPerFrame(TEXT("lyud.People.Sp
 	TEXT("New townsfolk bodies made at most per frame beyond 30 m of the camera (nearer ones are made at once; the rest wait a frame or two, unseen)."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarPeopleParkedMinutes(TEXT("lyud.People.ParkedMinutes"), 3.f,
 	TEXT("A hidden townsfolk body unused for this many minutes is destroyed, unless it is one of the last two of its look."), ECVF_Default);
+// a long lens from afar (the trailer's drone shots over the promenade): a body past 50 m placed every third frame steps
+// visibly at 20 Hz through a telephoto; for captures, every drawn body is placed every frame
+static TAutoConsoleVariable<int32> CVarPeopleDriveAll(TEXT("lyud.People.DriveEveryFrame"), 0,
+	TEXT("1: every drawn person is placed every frame, however far (captures with a long lens). 0: past 50 m or out of sight every third frame."), ECVF_Default);
 static TAutoConsoleVariable<float> CVarPeopleTownDraw(TEXT("lyud.People.TownDrawDistance"), 110.f,
 	TEXT("Townsfolk are drawn within this many metres of the camera (the story's people: lyud.People.DrawDistance; graphics levels: View distance)."), ECVF_Scalability);
 // graphics levels (Config/DefaultScalability.ini, Shadows): a skinned body moves every frame, so in the virtual shadow
@@ -1282,6 +1287,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 	}
 	PlacedShown.Reset();
 	TownSpawnsLeft = CVarPeopleSpawnsPerFrame.GetValueOnGameThread();
+	const bool bDriveAll = CVarPeopleDriveAll.GetValueOnGameThread() != 0;
 	// manners (docs/town_manners.md): whoever is drawn by Drive below keeps or picks theirs
 	LP::FManners* Mn = Manners.Get();
 	LP::FMannerNow MNow;
@@ -1701,7 +1707,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			}
 			float& Owed = DriveOwed[P.Id];
 			Owed = bWasHidden || bNewBody ? DeltaTime : Owed + DeltaTime;
-			if (bWasHidden || bNewBody || bNearSeen || (PresentFrame + (uint32)P.Id) % 3u == 0u || Owed > 0.25f)
+			if (bWasHidden || bNewBody || bNearSeen || bDriveAll || (PresentFrame + (uint32)P.Id) % 3u == 0u || Owed > 0.25f)
 			{
 				// two talking (each the other's Partner, standing or seated): they take turns to speak, the same turns seen
 				// from both sides - the pair's own slow, uneven rhythm (two waves of its own period and phase, ~4-8 s a turn)
@@ -3475,6 +3481,8 @@ void ANpcBody::SetActorHiddenInGame(bool bNewHidden)
 	// far off doesn't cast for the quarter second till ShadeBodies and one shown near casts at once (no hysteresis here)
 	if (!bNewHidden && IsHidden() && Mesh)
 	{
+		// (its pose is worked out afresh at the next Drive: hidden, it worked out none)
+		bPoseStale = true;
 		bool bNear = true;
 		const float Near = LyudPeopleShadowCm();
 		const UWorld* World = GetWorld();
@@ -4402,6 +4410,37 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 	{
 		UseCrowdUpdateRate();
 	}
+	// Never posed yet (a body just made, one handed on to somebody new: ForgetPose) or shown again after a while hidden (back
+	// from the pool, out of a building, off a train: SetActorHiddenInGame): the pose is worked out now, once this Drive has
+	// started its clip, not left to the mesh's next tick. Hidden it worked out none (OnlyTickPoseWhenRendered), so for the
+	// frame or two till it was drawn again it stood where it was put in its bind pose (a new body: arms out in a T, on top
+	// of whoever stands by) or in its last wearer's last pose (seated on the pavement, mid-stride in a queue). Once per
+	// appearance, as the animals' and the birds' new bodies are (AnimalLife, BirdLife): no cost on the frames between. At
+	// most 12 a frame (a load, a jump across the town shows a whole street at once): the rest are posed at their next Drive.
+	const bool bPoseNow = bPoseStale || !bPlaced;
+	bPoseStale = false;
+	ON_SCOPE_EXIT
+	{
+		if (bPoseNow && Mesh && Mesh->GetSkeletalMeshAsset() && !IsHidden())
+		{
+			static uint64 PoseNowFrame = 0;
+			static int32 PoseNowCount = 0;
+			if (PoseNowFrame != GFrameCounter)
+			{
+				PoseNowFrame = GFrameCounter;
+				PoseNowCount = 0;
+			}
+			if (PoseNowCount++ < 12)
+			{
+				Mesh->TickAnimation(0.f, false);
+				Mesh->RefreshBoneTransforms();
+			}
+			else
+			{
+				bPoseStale = true;
+			}
+		}
+	};
 	const bool bSmooth = LyudMotion::Smooth();
 	// a tilting seat's turn is this Drive's only (TiltNextDrive)
 	const bool bTilted = bCarryTilt;
