@@ -231,6 +231,18 @@ void ULyudYardGames::OnWorldBeginPlay(UWorld& InWorld)
 		// the bushes are planted one a tick near the camera, most of them after the load is applied: their records wait
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
 		{
+			// a game he was in (hiding, counting, seeking) is not in the save: he is out of it quietly, not told "you left the
+			// game" a tick later from wherever the load put him, and the count or find line goes with it
+			if (Model.IsValid() && Model->HeroGame() >= 0)
+			{
+				Model->HeroLeave();
+			}
+			HeroGameUid = -1;
+			bHeroWasCounting = false;
+			bHeroFoundThisRound = false;
+			bHeroCalledBack = false;
+			FoundLook.Stop();
+			PromptByKey(nullptr);
 			BushRecords.Reset();
 			if (!Save)
 			{
@@ -781,6 +793,23 @@ void ULyudYardGames::HandleEvents()
 			{
 				bHeroFoundThisRound = true;
 				if (GS) GS->Toast(LyudText::Get(TEXT("yard.toast.found_you")));
+				// "found you!": the view turns round to the one who found him (they called from behind as often as not), unless
+				// a screen is up or he has gone off on a bike meanwhile
+				const FShown* Finder = Shown.Find(E.Other);
+				const ANpcBody* FinderBody = Finder ? Finder->Body.Get() : nullptr;
+				APlayerController* FoundPC = GetWorld()->GetFirstPlayerController();
+				const AHeroCharacter* FoundHero = FoundPC ? Cast<AHeroCharacter>(FoundPC->GetPawn()) : nullptr;
+				const ULyudInventoryUI* FoundUI = ULyudInventoryUI::Get(GetWorld());
+				if (FinderBody && FoundHero && !FoundHero->IsOnBike() && !(FoundUI && FoundUI->IsOpen()) && !FoundPC->IsLookInputIgnored())
+				{
+					const FVector ToFinder = FinderBody->GetActorLocation() + FVector(0.0, 0.0, 120.0) - FoundHero->EyeLocation();
+					if (ToFinder.Size2D() > 50.0 && ToFinder.Size2D() < 1500.0)
+					{
+						FRotator Look = ToFinder.Rotation();
+						Look.Pitch = FMath::Clamp(Look.Pitch, -25.0, 15.0);
+						FoundLook.Start(FoundPC, Look, 0.55f);
+					}
+				}
 			}
 			else if (E.Other != LyudYard::HeroId)
 			{
@@ -836,7 +865,7 @@ void ULyudYardGames::HandleEvents()
 
 void ULyudYardGames::UpdateHero(float DeltaTime)
 {
-	(void)DeltaTime;
+	FoundLook.Tick(DeltaTime);
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	ULyudGameScreen* GS = ULyudGameScreen::Get(this);
 	UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
@@ -879,6 +908,7 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 			const LyudYard::FGame& G = Model->Games[(size_t)Near];
 			HeroGameUid = G.Uid;
 			bHeroFoundThisRound = false;
+			bHeroCalledBack = false;
 			const int32 Who = G.Seeker >= 0 ? G.Seeker : G.Leader;
 			const LyudYard::FKid* H = G.Find(LyudYard::HeroId);
 			if (GS)
@@ -894,7 +924,23 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 	const LyudYard::FGame& G = Model->Games[(size_t)Gi];
 	HeroGameUid = G.Uid;
 	const LyudYard::FArea& A = Model->Areas[(size_t)G.Area];
-	if ((Model->HeroPos - A.C).Len() > A.Catch + 12.f)
+	const float FromMiddle = (Model->HeroPos - A.C).Len();
+	// walking off mid-game: past the yard's edge the one who seeks (else the one who started it) calls after him, once, while
+	// he can still turn back (12 m on he is out of it); back inside, a later walk-off is called after again
+	if (FromMiddle > A.Catch && !bHeroCalledBack)
+	{
+		bHeroCalledBack = true;
+		const int32 Caller = G.Seeker >= 0 ? G.Seeker : G.Leader;
+		if (Caller >= 0)
+		{
+			SayLine(Caller, TEXT("line.yard.hero_left"));
+		}
+	}
+	else if (FromMiddle < A.Catch - 4.f)
+	{
+		bHeroCalledBack = false;
+	}
+	if (FromMiddle > A.Catch + 12.f)
 	{
 		Model->HeroLeave();
 		HeroGameUid = -1;
