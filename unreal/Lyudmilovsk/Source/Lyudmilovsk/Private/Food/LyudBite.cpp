@@ -244,7 +244,7 @@ void ULyudBiteSubsystem::Tick(float DeltaTime)
 	case EPhase::Rest:
 		// Q puts it down between bites: the fork, the spoon or the cup back, what is left stays on the plate for later (seated
 		// at a table nothing else ended a meal before the plate was empty: E to get up waits while he eats)
-		if (PC->WasInputKeyJustPressed(EKeys::Q) && !(UI && UI->IsOpen()))
+		if (PC->WasInputKeyJustPressed(EKeys::Q) && !(UI && UI->IsOpen()) && !ULyudPhoto::IsUp(World))
 		{
 			UE_LOG(LogTemp, Display, TEXT("Bite: put down %s, left %.2f"), *Meal.Item.ToString(), Meal.Amount);
 			Finish(false);
