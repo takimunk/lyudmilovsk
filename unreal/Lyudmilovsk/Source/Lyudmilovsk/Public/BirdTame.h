@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Templates/PimplPtr.h"
 #include "Tickable.h"
 #include "World/LyudFrontEnd.h"
 #include "BirdTame.generated.h"
@@ -9,6 +10,7 @@
 class ABirdFeedBag;
 class AHeroCharacter;
 class ASeedHandful;
+class FLyudHeldProp;
 class SLyudHeldItem;
 struct FSlateBrush;
 
@@ -109,6 +111,9 @@ private:
 	void UpdateBinoculars(float DeltaTime);
 	/** The arm's swing of a throw (OnFeedThrown), an override of this subsystem's own over the bag's hold. */
 	void UpdateThrow(AHeroCharacter* Hero, float DeltaTime);
+	/** The binoculars (ULyudGameScreen::BinocularsAmount) brought up to the eyes in both hands as the view narrows. */
+	void UpdateGlassHands(AHeroCharacter* Hero);
+	void ReleaseGlassHands();
 
 	UPROPERTY(Transient) TObjectPtr<ABirdFeedBag> Bag;
 	UPROPERTY(Transient) TObjectPtr<ASeedHandful> Handful;
@@ -154,6 +159,11 @@ private:
 	float ThrowT = -1.f;
 	FVector ThrowAt = FVector::ZeroVector;
 	bool bThrowLet = false;
+	// the binoculars in the hands: the prop and both holds, whether this raise has the hands (decided as it starts), the
+	// raise's amount last frame
+	TPimplPtr<FLyudHeldProp> GlassHands;
+	bool bGlassHands = false;
+	float GlassWas = 0.f;
 	// the bird the binoculars rest on, and for how long
 	int32 GlassBird = -1;
 	float GlassTime = 0.f;

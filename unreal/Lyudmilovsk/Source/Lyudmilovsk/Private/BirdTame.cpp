@@ -15,6 +15,8 @@
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
 #include "HeroReachComponent.h"
+#include "Hand/LyudHeldProp.h"
+#include "Food/LyudHandUse.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudGameMenu.h"
@@ -305,6 +307,10 @@ void UBirdTameSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 void UBirdTameSubsystem::Deinitialize()
 {
 	UnbindBirds();
+	if (GlassHands.IsValid())
+	{
+		GlassHands->Destroy(GetWorld(), this);
+	}
 	if (UWorld* World = GetWorld())
 	{
 		if (UGameViewportClient* Viewport = World->GetGameViewport(); Viewport && Hud)
@@ -1077,6 +1083,7 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 				}
 			}
 		}
+		ReleaseGlassHands();
 		UpdateHud(nullptr);
 		return;
 	}
@@ -1085,6 +1092,7 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 	if (!Hero || Hero->IsHidden())
 	{
 		// flying as the bird (or sitting at the computer): the hero's hand waits as it was
+		ReleaseGlassHands();
 		UpdateHud(nullptr);
 		// (but a word said to the hero does not stay on the screen: its countdown below is skipped here)
 		if (SayLeft > 0.f)
@@ -1115,6 +1123,7 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 		SetOffering(!bWantOffer);
 	}
 	UpdateBinoculars(DeltaTime);
+	UpdateGlassHands(Hero);
 	DriveDebugWalk(Hero, DeltaTime);
 	UpdateThrow(Hero, DeltaTime);
 	UpdateHand(Hero, DeltaTime);
@@ -1459,6 +1468,85 @@ void UBirdTameSubsystem::UpdateBinoculars(float DeltaTime)
 		GlassTime = -1e6f;
 	}
 #endif
+}
+
+void UBirdTameSubsystem::ReleaseGlassHands()
+{
+	if (GlassHands.IsValid())
+	{
+		GlassHands->Release(GetWorld(), this);
+	}
+	bGlassHands = false;
+}
+
+void UBirdTameSubsystem::UpdateGlassHands(AHeroCharacter* Hero)
+{
+	const ULyudGameScreen* Screen = ULyudGameScreen::Get(this);
+	const float Amount = Screen ? Screen->BinocularsAmount() : 0.f;
+	const float Was = GlassWas;
+	GlassWas = Amount;
+	if (Amount <= 0.f)
+	{
+		if (Was > 0.f || bGlassHands)
+		{
+			ReleaseGlassHands();
+		}
+		return;
+	}
+	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+	if (Was <= 0.f)
+	{
+		// a raise begins: the hands take them up only when they are free (not the bag's palm held out to a bird, one on it or
+		// a friend called, a throw's swing, a bun or a cup in the hand, a stroke of a cat, the bars or the rungs); else the view
+		// narrows as before, without the hands
+		const ULyudHandUse* InHand = ULyudHandUse::Get(this);
+		bGlassHands = Reach && !Hero->IsHandTaken() && !Reach->IsBusy() && !Reach->HasOverrideHold() && Phase == EPhase::Idle && !bWantOffer
+			&& ThrowT < 0.f && !(InHand && InHand->IsHolding());
+		// the strap and the leather of the case: a soft handling sound as they come up
+		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Sound->PlayEffect(TEXT("diary_take"), Hero->EyeLocation() - FVector(0.0, 0.0, 25.0), 0.3f);
+		}
+	}
+	// something else took the hand meanwhile (a reach, the bars), or the hold was lost: the rest of this raise without the hands
+	if (bGlassHands && (!Reach || Reach->IsBusy() || Hero->IsHandTaken() || (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this))))
+	{
+		ReleaseGlassHands();
+	}
+	if (!bGlassHands)
+	{
+		return;
+	}
+	if (!GlassHands.IsValid())
+	{
+		// what the fingers close on: the two barrels (blender/humans/props.py binoculars(): 3.4 cm either side of the middle,
+		// their wide part 2.4..2.8 cm round from 1 to 8 cm before the eyepieces)
+		FReachShape Barrels;
+		Barrels.AddCapsule(FVector(3.4f, 0.f, -4.f), FVector(0.f, 0.f, 1.f), 3.f, 2.6f);
+		Barrels.AddCapsule(FVector(-3.4f, 0.f, -4.f), FVector(0.f, 0.f, 1.f), 3.f, 2.6f);
+		GlassHands = MakePimpl<FLyudHeldProp>(TEXT("/Game/Characters/Humans/Props/SM_Prop_binoculars.SM_Prop_binoculars"), Barrels);
+	}
+	// from before the chest (looked down at, the eyepieces tipped up toward the face) up to the eyes as the view narrows into
+	// them; in the last of it they are at the eye, where the round mask shows them, and the prop itself is not drawn (its
+	// eyepieces would come through the lens). The barrels across between the hands (+X to his left), the eyepieces toward the
+	// face (+Z), the top up (+Y), as the film camera is held (ULyudPhoto::HoldCamera)
+	const float K = FMath::SmoothStep(0.f, 1.f, Amount);
+	const FVector At = FMath::Lerp(FVector(30.f, 4.f, -34.f), FVector(14.f, 0.f, -3.f), K);
+	const FVector Face = FMath::Lerp(FVector(-0.6f, 0.f, 0.8f), FVector(-1.f, 0.f, 0.02f), K).GetSafeNormal();
+	FLyudHeldPropPose Pose;
+	Pose.Prop = FTransform(FRotationMatrix::MakeFromXZ(FVector(0.f, -1.f, 0.f), Face).ToQuat(), At);
+	Pose.bShowProp = Amount < 0.85f;
+	const FVector Left = Pose.Prop.GetUnitAxis(EAxis::X), Top = Pose.Prop.GetUnitAxis(EAxis::Y), Back = Pose.Prop.GetUnitAxis(EAxis::Z);
+	// a hand round each barrel from its outer side, the fingers over its top toward the far end, the thumbs under it
+	Pose.Right.Pos = Pose.Prop.TransformPosition(FVector(-6.4f, -0.6f, -4.f));
+	FLyudHeldProp::Square(Pose.Right, Top * 0.7f - Back * 0.7f, Left);
+	Pose.Right.Curl = 0.75f;
+	Pose.Right.BlendTime = 0.2f;
+	Pose.Left.Pos = Pose.Prop.TransformPosition(FVector(6.4f, -0.6f, -4.f));
+	FLyudHeldProp::Square(Pose.Left, Top * 0.7f - Back * 0.7f, -Left);
+	Pose.Left.Curl = 0.75f;
+	Pose.Left.BlendTime = 0.2f;
+	GlassHands->Hold(Hero, Pose, this, EHeroHoldPriority::Grip);
 }
 
 // ------------------------------------------------------------------ scripted approach (offscreen recordings, tests)
