@@ -158,6 +158,8 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 	float RestAnkleZ = 0.f;
 	/** This mesh's rest pelvis height (component space): a clip stands where its pelvis is near it (AnimationScaled). */
 	float RestPelvisZ = 0.f;
+	/** The hips' drop, eased over ~0.3 s: a stride's own rise and fall stays, a jump's or a step's lift isn't pulled down. */
+	float HipDrop = 0.f;
 
 private:
 	/** Breathing, lean, the head's turn and the feet on the ground, on top of the clip, in component space. */
