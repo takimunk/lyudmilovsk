@@ -315,6 +315,7 @@ suite check_data              - python3 tools/check_data.py
 suite check_localization      - python3 tools/check_localization.py
 suite check_console_names     - python3 tools/check_console_names.py
 suite check_engine_data       - python3 tools/check_engine_data.py
+suite check_packaging         - python3 tools/check_packaging.py
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo

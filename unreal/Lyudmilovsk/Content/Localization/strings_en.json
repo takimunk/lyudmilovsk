@@ -2342,6 +2342,8 @@
  "ui.books.catalog.note": "No more than five books at a time. The texts are in the public domain: Project Gutenberg, Aozora Bunko, Wikisource.",
  "ui.books.loading": "Opening the book…",
  "ui.books.missing": "The text of this book is missing.",
+ "ui.books.shelf_empty": "The classics shelves are empty for now: the library's books have not arrived yet.",
+ "ui.books.none_found": "No books here.",
  "ui.books.keys": "A/D — turn pages · Q — contents · +/− — type size · Esc — close",
  "ui.books.contents": "Contents",
  "ui.books.the_end": "The end",

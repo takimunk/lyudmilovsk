@@ -595,6 +595,11 @@ void ULyudBookScreen::OpenReader(const FString& InKey)
 	if (!Book)
 	{
 		UE_LOG(LogLyudBooks, Warning, TEXT("Books: no book %s"), *Key);
+		// a loan from a save made where the texts were fetched, opened in a build without them: say so, not nothing
+		if (ULyudGameScreen* G = ULyudGameScreen::Get(World))
+		{
+			G->Toast(LyudText::Get(TEXT("ui.books.missing")));
+		}
 		return;
 	}
 	// the light first (docs/books.md "Reading anywhere"): too dark or raining outdoors, the book stays shut

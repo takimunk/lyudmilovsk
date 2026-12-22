@@ -62,6 +62,12 @@ Setup: `clang++`, `python3` (PIL for `underwater.bed`), and the two LFS worlds t
    (the cook sat on the air at the range), the station halls' seats have a seat's height and the stands none, an
    interior act taken for a radio only by a `*_radio` wildcard is a machine (the radio club's note), the life jacket's
    own Vest slot and every slot's name key.
+6. **`tools/check_packaging.py`**: what a cooked, staged build will lack that the editor forgives (about a second, no
+   content needed): every run-time read under `Content` is in a staged folder and in git with that letter case, every
+   path-loaded asset folder is always-cooked, no read outside `Content`, no write under it, `#include` case, backslashes,
+   ru/en/ja complete, the ICU preset. `--strict` on the cooking machine: the per-checkout files (built json, books,
+   films, the forest mask) must be there too. `tools/check_package_paths.py` is its slower companion that also lists
+   the assets an import script must make (docs/packaging.md).
 
 ## Tonight's features together (tools/togethersim)
 
