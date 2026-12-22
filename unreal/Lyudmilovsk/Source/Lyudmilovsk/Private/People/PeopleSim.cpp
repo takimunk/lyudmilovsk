@@ -6916,6 +6916,56 @@ namespace LyudPeople
 		}
 	}
 
+	bool FWorld::TalkSpotTaken(const V3& At, int Who, int With)
+	{
+		// everybody drawn by the cell they stand in (or are going to stand in), built once a step when first asked
+		if (TalkCellsTime != Time)
+		{
+			TalkCellsTime = Time;
+			TalkCells.clear();
+			for (const FPerson& Q : People)
+			{
+				if (Q.Pose == EPose::Hidden || Q.State == EState::Away || Q.State == EState::Riding)
+				{
+					continue;
+				}
+				const V3 Q1 = Q.Pos;
+				const V3 Q2 = !Q.Path.empty() ? Q.Path.back().P : Q.Pos;
+				TalkCells[TalkCellKey(Q1)].push_back(Q.Id);
+				if (TalkCellKey(Q2) != TalkCellKey(Q1))
+				{
+					TalkCells[TalkCellKey(Q2)].push_back(Q.Id);
+				}
+			}
+		}
+		const int CX = (int)std::floor(At.X), CY = (int)std::floor(At.Y);
+		for (int DX = -1; DX <= 1; DX++)
+		{
+			for (int DY = -1; DY <= 1; DY++)
+			{
+				const auto It = TalkCells.find(((int64_t)(CX + DX) << 32) ^ (int64_t)(uint32_t)(CY + DY));
+				if (It == TalkCells.end())
+				{
+					continue;
+				}
+				for (const int I : It->second)
+				{
+					const FPerson& Q = People[(size_t)I];
+					if (I == Who || I == With)
+					{
+						continue;
+					}
+					const V3 Q2 = !Q.Path.empty() ? Q.Path.back().P : Q.Pos;
+					if (((Q.Pos - At).Len2D() < 0.55f && std::fabs(Q.Pos.Z - At.Z) < 1.2f) || ((Q2 - At).Len2D() < 0.55f && std::fabs(Q2.Z - At.Z) < 1.2f))
+					{
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
 	void FWorld::TalkPairs()
 	{
 		// people who came to talk find somebody free at the same place within a few metres; friends first.
@@ -6972,19 +7022,58 @@ namespace LyudPeople
 			if (Best >= 0)
 			{
 				FPerson& Q = People[Best];
-				P.Partner = Q.Id;
-				Q.Partner = P.Id;
-				// the one who came walks up to the other: they stand ~1 m apart facing each other
+				// the one who came walks up to the other: they stand ~1 m apart facing each other, on the side they come from
+				// or a little round them, where nobody stands or is going to stand (a holiday's crowd: not onto a third)
 				const V3 D = (Q.Pos - P.Pos).Flat();
 				const float L = D.Len();
-				if (L > 1.1f && !IsSeated(P.Pose))
+				const bool bWalkUp = L > 1.1f && !IsSeated(P.Pose);
+				V3 Up;
+				if (bWalkUp)
+				{
+					const V3 U = D * (1.f / L);
+					static const float Turns[] = { 0.f, 0.45f, -0.45f, 0.9f, -0.9f, 1.4f, -1.4f };
+					bool bFound = false;
+					for (const float T : Turns)
+					{
+						const float C = std::cos(T), Sn = std::sin(T);
+						const V3 Cand = Q.Pos - V3(U.X * C - U.Y * Sn, U.X * Sn + U.Y * C, 0.f);
+						if (!P.bIndoors && bHasGround && !OffWalkGrid(Cand) && !Ground.Walkable(Cand.X, Cand.Y))
+						{
+							continue;
+						}
+						// (nor onto a seat of theirs: the promenade's kerb seats, a bench, a table's chairs)
+						bool bSeat = false;
+						for (const int Pl : { P.Place, Q.Place })
+						{
+							for (size_t K = 0; Pl >= 0 && K < Places[(size_t)Pl].Slots.size() && !bSeat; K++)
+							{
+								const FSlot& Sl = Slots[(size_t)Places[(size_t)Pl].Slots[K]];
+								bSeat = Sl.Height > 0.f && (Sl.Pos - Cand).Len2D() < 0.45f && std::fabs(Sl.Pos.Z - Q.Pos.Z) < 1.f;
+							}
+						}
+						if (!bSeat && !TalkSpotTaken(Cand, P.Id, Q.Id))
+						{
+							Up = V3(Cand.X, Cand.Y, Q.Pos.Z);
+							bFound = true;
+							break;
+						}
+					}
+					if (!bFound)
+					{
+						continue;       // (no room by them now: another, or later)
+					}
+				}
+				P.Partner = Q.Id;
+				Q.Partner = P.Id;
+				if (bWalkUp)
 				{
 					P.Path.clear();
 					FPerson::FWay W;
-					W.P = Q.Pos - D * (1.f / L);
+					W.P = Up;
 					W.Kind = P.bIndoors ? 1 : 0;
 					P.Path.push_back(W);
 					P.PathI = 0;
+					TalkCells[TalkCellKey(Up)].push_back(P.Id);     // (taken: the next pair this step goes elsewhere)
 				}
 				if (!IsSeated(P.Pose))
 				{

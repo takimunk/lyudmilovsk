@@ -1358,6 +1358,11 @@ namespace LyudPeople
 		std::vector<int> SepLook;               // the walkers who look this step (Separate; kept: no allocation)
 		float YawAt(const FPerson& P, int Slot, EPose Pose) const;
 		void Unreserve(FPerson& P);
+		/** Somebody drawn stands within a body's reach of At (or is on their way to stand there), but Who and With. */
+		bool TalkSpotTaken(const V3& At, int Who, int With);
+		static int64_t TalkCellKey(const V3& P) { return ((int64_t)(int32_t)std::floor(P.X) << 32) ^ (int64_t)(uint32_t)(int32_t)std::floor(P.Y); }
+		std::unordered_map<int64_t, std::vector<int>> TalkCells;
+		double TalkCellsTime = -1.0;
 		void TalkPairs();
 		float PairTimer = 0.f;
 		/** The lines move: the front served for a minute or two, the rest wait and step up (docs/counters.md). */
