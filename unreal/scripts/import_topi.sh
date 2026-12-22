@@ -9,7 +9,10 @@ ROOT="$HERE/../.."
 PROJ="$ROOT/unreal/Lyudmilovsk/Lyudmilovsk.uproject"
 CMD="$UE/Engine/Binaries/Mac/UnrealEditor-Cmd"
 QUIET="-unattended -nosplash -nosound"
-for STEP in textures SM_Topi_WarnSign SM_Topi_UralSign SM_Topi_Towel_A SM_Topi_Towel_B SM_Topi_Towel_C SM_Topi_Stake SM_Topi_Stake_A SM_Topi_Stake_B SM_Topi_Stake_C SM_Topi_Stake_D; do
+ALL="textures SM_Topi_WarnSign SM_Topi_UralSign SM_Topi_Towel_A SM_Topi_Towel_B SM_Topi_Towel_C SM_Topi_Stake SM_Topi_Stake_A SM_Topi_Stake_B SM_Topi_Stake_C SM_Topi_Stake_D"
+# TOPI_STEP=textures (or a comma list of steps) runs only those; unset or "all": every step, as before
+STEPS="${TOPI_STEP:-all}"; [ "$STEPS" = all ] && STEPS=$ALL
+for STEP in $(echo "$STEPS" | tr ',' ' '); do
 	"${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200
-	TOPI_STEP=$STEP "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_topi.py" $QUIET -stdout | grep -E "TOPI|Error" | grep -v LogInit || true
+	TOPI_STEP=$STEP "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_topi.py" $QUIET -stdout | grep -E "TOPI|Error" | grep -v LogInit || true
 done

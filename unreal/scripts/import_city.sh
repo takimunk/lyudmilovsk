@@ -9,7 +9,7 @@ PROJ="$HERE/../Lyudmilovsk/Lyudmilovsk.uproject"
 # Interchange imports only the first glb of a process: one process per type
 [ -z "$TYPES" ] && TYPES=$(ls "$HERE/../../blender/export/city/" 2>/dev/null | sed -n 's/\.glb$//p' | tr '\n' ',')
 run() {
-    nice -n 19 taskpolicy -b "$UE/Engine/Binaries/Mac/UnrealEditor-Cmd" "$PROJ" -run=pythonscript \
+    nice -n 19 taskpolicy -b "$HERE/../../tools/ue_run.sh" "$UE/Engine/Binaries/Mac/UnrealEditor-Cmd" "$PROJ" -run=pythonscript \
         -script="$HERE/import_city.py $1" -unattended -nosplash -stdout 2>&1 \
         | grep -E "CITY|Python: Error|Error:|Traceback|  File" | grep -v LogInit || true
 }

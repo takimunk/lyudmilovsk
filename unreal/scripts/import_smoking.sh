@@ -11,5 +11,5 @@ CMD="$UE/Engine/Binaries/Mac/UnrealEditor-Cmd"
 QUIET=$("$ROOT/tools/ue_quiet_args.sh" 2>/dev/null || echo "-unattended -nosplash -nosound")
 for STEP in textures meshes; do
 	"${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200
-	SMOKING_STEP=$STEP "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_smoking.py" $QUIET -stdout | grep -E "SMOKING|Error" | grep -v LogInit || true
+	SMOKING_STEP=$STEP "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_smoking.py" $QUIET -stdout | grep -E "SMOKING|Error" | grep -v LogInit || true
 done
