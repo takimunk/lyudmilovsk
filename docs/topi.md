@@ -3,7 +3,8 @@
 **Topi** is the dune land east of the town: Baltic sand dunes with marram grass that go on for ever, a place the mind
 cannot bear. Warning signs stand where it begins. By day the hero cannot get far: the place presses on him and he
 turns back by himself. At night one path leads through the dunes to the **Ural**, a river of light that is only there
-in the dark. He can walk into it; he dissolves in it and wakes at the computer in the club.
+in the dark. He can walk into it; he dissolves in it and wakes at the computer in the club. The river is white: milky, glowing
+light with a faint cold blue at its edges, sparks and little lights rising from it.
 
 Topi lies along the whole east (inland) edge of the map: walk east out of the town along its main axis (Y 905),
 ~850 m from the centre. The sand starts at about map X -1175 (it shows over the ground from ~X -1240), has climbed
@@ -56,9 +57,22 @@ LY -775, Topi toward -LY): `FModel::ToLocal` / `FromLocal`, map X = LY - 400, ma
 - `ULyudTopiProps` (component "Props"): the signs, the stakes along the path, the Ural sign, the towels.
 - Materials: `unreal/scripts/make_topi_materials.py` (HLSL in `tools/topi/topi_hlsl.py`) makes `/Game/Topi/M_TopiSand`
   (wind ripples, mineral streaks, sand streaming in the wind from `MPC_LyudWeather.Wind`, and the far dunes' slow
-  heave: a world position offset past ~450 m that grows with distance and with the hero's unrest), `M_TopiRiver`
-  (three sizes of sparks in cells moving with the stream, each with its own shifting colour), `M_TopiGlow`,
-  `M_TopiMotes`.
+  heave: a world position offset past ~450 m that grows with distance and with the hero's unrest; at night the wet
+  bed and its margin give a faint cold-white light of their own), `M_TopiRiver`, `M_TopiGlow`, `M_TopiMotes`.
+  `python3 tools/topi/hlsl_view.py check` compiles every Custom node's HLSL as C++ (clang vectors stand in for HLSL's:
+  typos and type clashes fail here before the Mac); `hlsl_view.py river out.png [bank|air|along] [t s] [exposure]`
+  draws the river's material from the bank or the air over dark sand (colour and structure, not the game's exposure).
+- **The river's look** (2026-12-22, the owner: "white, a bluish white, glowing, as if made of whiteness, with sparks and
+  little lights, a few of them pale blue"): the water is milky white light, whitest down the middle, going a faint
+  cold blue toward the banks and in the troughs between its slow luminous currents (broad soft veins drifting at a
+  third of the stream's speed, bent by a slower noise, and a slow breath running down the river); it is nearly opaque
+  mid-stream. Three sizes of sparks ride the stream in cells, almost all white, about one in six pale blue, each
+  drifting toward ice and back. The motes rise up to ~3 m off the water, white with a few pale blue, the big soft
+  ones a cold white; the curtain is white at its foot and pale blue as it rises; the three lights by the path's end,
+  the dive's whiteout and its post process tint are the same cold white (was teal / sea-green / cyan).
+  Tuning without rebuilding: `lyud.Topi.RiverBright` scales the water, the curtain and the motes together.
+  `lyud.Topi.Motes` (scalability, Effects: 0.5 / 0.75 / 1 / 1 / 1, phones 0.35..0.75) is the share of the 7 900 motes
+  drawn: the rest fold to a point in the material's vertex shader (no pixels: the additive overdraw is their cost).
 - Props: `blender/topi/props.py`, `tools/make_topi_signs.py`, `unreal/scripts/import_topi.sh`.
 - Sound: `audio/sounds.json` ids `topi_1`, `ural_1` (music), `topi_heart`, `ural_hum` (loops).
 
@@ -86,7 +100,7 @@ history folder, and not to go past them. It names neither the river nor the ligh
 
 `lyud.Topi 0` (hide, for A/B benchmarks), `lyud.Topi.Night 1` (the river now; -1 = by the sun), `lyud.Topi.Calm 1`
 (no pressure), `lyud.Topi.TurnBack`, `lyud.Topi.Dissolve`, `lyud.Topi.Debug 1`, `lyud.Topi.Heave`, `lyud.Topi.Grass`,
-`lyud.Topi.Props`. Teleports: `Content/Dev/teleports/topi.json` (`topi_edge`, `topi_dunes`, `topi_path`, `ural_bank`).
+`lyud.Topi.Props`, `lyud.Topi.RiverBright`, `lyud.Topi.Motes`. Teleports: `Content/Dev/teleports/topi.json` (`topi_edge`, `topi_dunes`, `topi_path`, `ural_bank`).
 
 ## Known gaps
 

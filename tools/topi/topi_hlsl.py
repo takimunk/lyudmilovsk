@@ -122,7 +122,7 @@ float litter = VC.r * (0.35 + 0.65 * Topi.Noise(p / 2.3, 10u));
 c = lerp(c, float3(0.30, 0.29, 0.20), 0.5 * litter);
 // the river's bed: by day a pale dry crust, at night wet under the light
 float bed = VC.g;
-c = lerp(c, lerp(float3(0.66, 0.63, 0.55), float3(0.20, 0.24, 0.22), Look.y), bed);
+c = lerp(c, lerp(float3(0.66, 0.63, 0.55), float3(0.19, 0.21, 0.24), Look.y), bed);
 float rough = lerp(0.92, 0.35, bed * Look.y);
 // sand streaming over the surface in a fresh wind: long pale ribbons running down the wind, snaking, fading in and out
 float blow = saturate((Wind.z - 4.0) / 8.0) * (0.5 + 0.5 * Wind.w) + 0.25 * Look.x;
@@ -137,24 +137,45 @@ c = lerp(c, float3(0.70, 0.68, 0.63), 0.5 * farK);
 return float4(c, rough);
 """
 
-# The river: particles of light in a smooth fast stream. UV = (metres along, -1..1 across); returns rgb = light, a = opacity.
+# The banks' own faint light at night: the wet sand of the bed and its margin take the river's whiteness (the three
+# point lights by the path's end do the broad glow). Look: TopiLook of the sand; VC: vertex colour (g = the bed).
+SAND_EMISSIVE = r"""
+float night = Look.y, dissolve = Look.z;
+float2 p = Pos.xy * 0.01;
+float bed = VC.g * VC.a;
+float wet = bed * (0.7 + 0.3 * Topi.Noise(p / 3.0 + T * 0.02, 15u));
+return float3(0.75, 0.86, 1.00) * wet * 0.025 * night * (1.0 + 4.0 * dissolve);
+"""
+
+# The river: a stream made of whiteness. UV = (metres along, -1..1 across); returns rgb = light, a = opacity.
+# Milky white light, whitest down the middle, a faint cold blue toward the banks and in the troughs between its slow
+# luminous currents; sparks of three sizes carried by the stream, almost all white, a few pale blue.
 RIVER = r"""
 float night = Look.x, dissolve = Look.y;
 float across = UV.y;
+float a2 = across * across;
 float edge = smoothstep(1.0, 0.72, abs(across));
 // the stream is fastest in the middle (TopiModel RiverFlow)
-float speed = 2.4 * (1.0 - 0.75 * across * across);
-float3 light = 0.0;
-float cover = 0.0;
-// the body: a soft band of teal, with long threads of brighter light drawn out by the flow
-float thread = Topi.Noise(float2(UV.x * 0.06 - T * speed * 0.06, across * 3.5), 21u);
-float thread2 = Topi.Noise(float2(UV.x * 0.21 - T * speed * 0.21, across * 9.0 + 3.0), 22u);
-// low contrast: at a grazing angle long bright threads smear into scan lines
-float body = 0.45 + 0.25 * smoothstep(0.35, 0.8, thread) + 0.15 * smoothstep(0.5, 0.9, thread2);
+float speed = 2.4 * (1.0 - 0.75 * a2);
 // how steeply the eye looks at the water (0 grazing .. 1 straight down): fine sparks squash into lines when grazing
 float graze = abs(V.z);
-light += float3(0.035, 0.30, 0.33) * body;   // a dim sea-green body (the sparks carry the colour, not a turquoise slab)
-cover += 0.5 * body;
+// how far into the middle: 1 there, 0 at the banks
+float core = smoothstep(0.1, 0.9, 1.0 - a2);
+// the body's slow luminous currents: broad soft veins drifting at a third of the water's speed, bent by a slower
+// noise so they never run on as straight lines (at a grazing angle long straight threads smear into scan lines)
+float2 q = float2((UV.x - T * speed * 0.33) * 0.045, across * 2.2);
+float warp = Topi.Noise(q * float2(0.45, 0.8) + float2(T * 0.004, 7.0), 23u);
+float vein = Topi.Noise(q + float2(warp * 1.7, warp * 0.9), 21u);
+float vein2 = Topi.Noise(float2((UV.x - T * speed * 0.55) * 0.15, across * 6.0 + warp * 2.0), 22u);
+float flow = 0.66 + 0.30 * smoothstep(0.30, 0.85, vein) + 0.12 * smoothstep(0.45, 0.95, vein2);
+// and a slow breath running down the river
+flow *= 0.94 + 0.06 * sin(T * 0.35 - UV.x * 0.012);
+float3 milk = float3(0.97, 0.98, 1.00);
+float3 deep = float3(0.34, 0.56, 1.00);
+float3 col = lerp(deep, milk, core * (0.78 + 0.22 * vein));
+col = lerp(col, deep, 0.28 * core * smoothstep(0.55, 0.15, vein));     // the troughs show a little blue depth
+float3 light = col * (0.30 + 0.70 * core) * flow * 0.66;
+float cover = 0.52 + 0.38 * core;                                       // milky: the bed hardly shows mid-stream
 // the particles: three sizes, each cell of a grid moving with the stream holds one spark or none
 for (int layer = 0; layer < 3; ++layer)
 {
@@ -166,17 +187,16 @@ for (int layer = 0; layer < 3; ++layer)
     float has = Topi.Hash(id, s);
     float2 at = 0.25 + 0.5 * float2(Topi.Hash(id, s + 1u), Topi.Hash(id, s + 2u));
     float twinkle = 0.55 + 0.45 * sin(T * (1.5 + 4.0 * Topi.Hash(id, s + 3u)) + 6.2831853 * Topi.Hash(id, s + 4u));
-    float2 d = (f - at) * float2(1.0, 1.0);
+    float2 d = f - at;
     float r = lerp(0.10, 0.22, Topi.Hash(id, s + 5u)) * (layer == 0 ? lerp(1.5, 1.0, smoothstep(0.05, 0.3, graze)) : 1.0);
     float spark = exp(-dot(d, d) / (r * r)) * step(0.45, has) * twinkle;
-    // each spark has its own colour between teal, aquamarine, pale violet and a rare gold: they shift as they go
-    float hue = Topi.Hash(id, s + 6u) + 0.08 * sin(T * 0.7 + UV.x * 0.05);
-    float3 col = lerp(float3(0.10, 1.00, 0.85), float3(0.35, 0.75, 1.00), smoothstep(0.2, 0.6, hue));
-    col = lerp(col, float3(0.80, 0.60, 1.00), smoothstep(0.6, 0.85, hue));
-    col = lerp(col, float3(1.00, 0.90, 0.55), smoothstep(0.92, 1.0, hue));
+    // almost all white, about one in six pale blue; each drifts a little toward ice and back as it goes
+    float hue = Topi.Hash(id, s + 6u);
+    float3 sc = lerp(float3(1.00, 0.99, 0.97), float3(0.55, 0.76, 1.00), smoothstep(0.80, 0.90, hue));
+    sc = lerp(sc, float3(0.82, 0.91, 1.00), 0.3 * (0.5 + 0.5 * sin(T * 0.7 + UV.x * 0.05 + hue * 6.2831853)));
     float fade = layer == 2 ? saturate(1.0 - Foot / 0.25) * smoothstep(0.08, 0.3, graze)
                : (layer == 1 ? saturate(1.0 - Foot / 0.8) * smoothstep(0.03, 0.15, graze) : 1.0);
-    light += col * spark * (layer == 0 ? 2.0 : (layer == 1 ? 3.0 : 4.0)) * fade;
+    light += sc * spark * (layer == 0 ? 2.0 : (layer == 1 ? 3.0 : 4.0)) * fade;
     cover += spark * fade;
 }
 float k = night * VC.a * edge;
@@ -196,12 +216,14 @@ float fall = pow(1.0 - up, 2.6) * smoothstep(0.0, 0.03, up) * lerp(1.0, 0.5, up)
 float focus = 0.3 + 0.7 * exp(-(UV.x * UV.x) / (520.0 * 520.0));
 // near the river the curtain goes: there the river itself is the light
 float nearK = smoothstep(120.0, 700.0, Dist * 0.01);
-float3 col = lerp(float3(0.12, 0.55, 0.52), float3(0.30, 0.45, 0.85), up * 1.4);
+// white at its foot, going a pale cold blue as it rises
+float3 col = lerp(float3(0.46, 0.50, 0.56), float3(0.28, 0.38, 0.68), saturate(up * 1.4));
 return col * fall * rays * shimmer * focus * nearK * night * VC.a * Bright * (1.0 + 2.0 * dissolve);
 """
 
 # A mote of light: the quad's corner offset. Pos: the mote's place (world cm, all four corners); UV: its corner
-# (-1..1); VC: (speed, phase, size, kind 0 wind / 1 riser); Right, Up: the camera's axes in the world.
+# (-1..1); VC: (speed, phase, size, kind 0 wind / 1 riser); Right, Up: the camera's axes in the world; Share: 0..1 of
+# the motes drawn (by the quality level).
 MOTE_WPO = r"""
 float night = Look.x, dissolve = Look.y;
 float rate = 0.035 + 0.05 * VC.r;
@@ -212,13 +234,16 @@ float2 w = normalize(Wind.xy + float2(1e-4, 0.0));
 float riser = step(0.75, VC.a);
 float streamer = step(0.25, VC.a) * (1.0 - riser);
 float3 wind = float3(w * (life - 0.5) * (500.0 + 90.0 * Wind.z), 35.0 * sin(life * 6.2831853 + VC.b * 20.0));
-float3 rise = float3(260.0 * (life - 0.5) + 30.0 * sin(life * 9.0 + VC.g * 30.0), 25.0 * sin(life * 7.0 + VC.r * 40.0), 170.0 * life);
+// risers: sparks lifting off the water, swaying, up to ~3 m before they go out
+float3 rise = float3(260.0 * (life - 0.5) + 30.0 * sin(life * 9.0 + VC.g * 30.0), 25.0 * sin(life * 7.0 + VC.r * 40.0), 280.0 * life);
 // 240 cm/s: the stream's speed (TopiModel RiverFlow)
 float3 flow = float3(normalize(Flow.xy + float2(1e-4, 0.0)) * (life - 0.5) * 240.0 / rate, 4.0 * sin(life * 40.0 + VC.g * 30.0));
 float3 drift = riser > 0.5 ? rise : (streamer > 0.5 ? flow : wind);
 // mostly sparks of 3..6 cm, one in ten a larger soft one; the streaming ones tiny
 float big = step(0.9, VC.b) * (1.0 - streamer);
 float size = lerp(lerp(1.5 + 1.5 * VC.b / 0.9, 6.0, big), 0.8 + 1.4 * VC.b, streamer) * sin(3.14159 * life) * night * (1.0 + 2.5 * dissolve);
+// the quality level's share of the motes (Share, lyud.Topi.Motes): the rest fold to a point and draw nothing
+size *= step(Topi.Hash(int2(VC.rg * 255.0 + 0.5), 51u), Share);
 return drift + (UV.x * Right + UV.y * Up) * size;
 """
 
@@ -230,12 +255,11 @@ float streamer = step(0.25, VC.a) * (1.0 - riser);
 float big = step(0.9, VC.b) * (1.0 - streamer);
 d = lerp(d * d * d, d * d * 0.35, big);       // sparks: a sharp point; the big ones soft and dim
 float tw = 0.6 + 0.4 * sin(T * (2.0 + 5.0 * VC.r) + VC.g * 40.0);
-float3 col = lerp(float3(0.15, 1.0, 0.85), float3(0.85, 0.95, 1.0), VC.b * VC.b);
-// the streaming sparks take the river's colours: teal, aquamarine, pale violet, a rare gold
+// the river's whiteness: almost all white, about one in six pale blue; the big soft lights a cold white
 float hue = frac(VC.r * 7.13 + VC.g * 3.71);
-float3 sc = lerp(float3(0.10, 1.00, 0.85), float3(0.35, 0.75, 1.00), smoothstep(0.2, 0.6, hue));
-sc = lerp(sc, float3(0.80, 0.60, 1.00), smoothstep(0.6, 0.85, hue));
-sc = lerp(sc, float3(1.00, 0.90, 0.55), smoothstep(0.95, 1.0, hue));
-col = lerp(col, sc * 1.6, streamer);
+float3 col = lerp(float3(1.00, 0.98, 0.95), float3(0.58, 0.78, 1.00), smoothstep(0.80, 0.92, hue));
+col = lerp(col, float3(0.80, 0.88, 1.00), big);
+// the streaming sparks ride on the bright water: they must outshine it
+col *= 1.0 + 0.6 * streamer;
 return col * d * tw * night * Bright * (1.0 + 3.0 * dissolve);
 """

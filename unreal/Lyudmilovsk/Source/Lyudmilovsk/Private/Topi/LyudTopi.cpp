@@ -39,6 +39,10 @@ namespace
 	TAutoConsoleVariable<int32> CVarTopiWorkers(TEXT("lyud.Topi.Workers"), 3, TEXT("How many chunks of Topi's ground are built at once on worker threads."));
 	TAutoConsoleVariable<float> CVarTopiHeave(TEXT("lyud.Topi.Heave"), 1.f, TEXT("Scale of the far dunes' slow heave (0: still)."));
 	TAutoConsoleVariable<int32> CVarTopiGrass(TEXT("lyud.Topi.Grass"), 1, TEXT("0: no marram grass on Topi's dunes."));
+	TAutoConsoleVariable<float> CVarTopiMotes(TEXT("lyud.Topi.Motes"), 1.f,
+		TEXT("Share 0..1 of the river Ural's motes of light drawn (the rest fold to a point in the material: no pixels). Set by the effects quality."),
+		ECVF_Scalability);
+	TAutoConsoleVariable<float> CVarTopiRiverBright(TEXT("lyud.Topi.RiverBright"), 1.f, TEXT("Scale of the river Ural's light (its water, glow curtain and motes); 1 = as the materials are made."));
 	FAutoConsoleCommandWithWorld CmdTopiReport(TEXT("lyud.Topi.Report"), TEXT("Logs Topi's state (the lyud.Topi.Debug line) once: TOPIREPORT ..."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
 		{
@@ -201,6 +205,9 @@ struct ALyudTopi::FState
 	bool bRiverShown = false;
 	FLinearColor SandLook = FLinearColor(-1.f, -1.f, -1.f, -1.f);
 	FLinearColor RiverLook = FLinearColor(-1.f, -1.f, -1.f, -1.f);
+	float MotesShare = -1.f;
+	float RiverBright = -1.f;
+	float RiverBase[3] = { 1.8f, 0.5f, 14.f };       // the materials' own Bright (river, glow, motes), read at the first write
 	int32 ReadyChunks = 0;
 };
 
@@ -966,7 +973,7 @@ void ALyudTopi::BuildRiver()
 		Light->SetRelativeLocation(ToWorld(At.X, At.Y, LyudTopi::RiverZ + 6.0));
 		Light->SetIntensityUnits(ELightUnits::Candelas);
 		Light->SetIntensity(0.f);
-		Light->SetLightColor(FLinearColor(0.35f, 1.f, 0.85f));
+		Light->SetLightColor(FLinearColor(0.80f, 0.90f, 1.f));      // the river's whiteness, a little cold
 		Light->SetAttenuationRadius(16000.f);
 		Light->SetSourceRadius(1500.f);
 		Light->SetCastShadows(false);
@@ -1033,6 +1040,30 @@ void ALyudTopi::UpdateLook(float DeltaSeconds, const FVector& Eye)
 				Light->SetIntensity(Candelas);
 			}
 		}
+	}
+	// the quality level's share of the motes, and the river's brightness: written only when they change
+	const float Share = FMath::Clamp(CVarTopiMotes.GetValueOnGameThread(), 0.f, 1.f);
+	if (MotesMID && Share != State->MotesShare)
+	{
+		State->MotesShare = Share;
+		MotesMID->SetScalarParameterValue(TEXT("Share"), Share);
+	}
+	const float Bright = FMath::Max(0.f, CVarTopiRiverBright.GetValueOnGameThread());
+	if (Bright != State->RiverBright)
+	{
+		UMaterialInstanceDynamic* const MIDs[3] = { RiverMID.Get(), GlowMID.Get(), MotesMID.Get() };
+		for (int32 I = 0; I < 3; ++I)
+		{
+			if (MIDs[I])
+			{
+				if (State->RiverBright < 0.f)
+				{
+					MIDs[I]->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Bright")), State->RiverBase[I]);
+				}
+				MIDs[I]->SetScalarParameterValue(TEXT("Bright"), State->RiverBase[I] * Bright);
+			}
+		}
+		State->RiverBright = Bright;
 	}
 	const bool bShow = NightNow > 0.01f;
 	if (bShow != State->bRiverShown)
