@@ -90,7 +90,7 @@ composite, whose fallback (Droid Sans Fallback) has kana and kanji: no tofu, one
 ja all Yomogi (only two rare kanji, 繡 and 蠟, are missing, and they are in city texts drawn in the UI font), ru / en Caveat with
 Yomogi for arrows, kana, kanji and now symbols, Roboto for Vietnamese. The restaurant's ₽ face had none (fixed). World signs
 (rail signs, the level crossing) and the photo counter's Mono use the default composite too. The transit screen's close
-button is "✕" (U+2715): not in Roboto; whether the fallback has it is to be seen on the Mac.
+button was "✕" (U+2715, not in Roboto): now "×" (U+00D7) on LyudUI's flat button.
 
 **Window sizes (R2 item 4).** Left the DPI curve at the engine's default (no [/Script/Engine.UserInterfaceSettings] in
 Config): it scales by the shortest side, linear, 1080 = 1.0, so every landscape window is 1080 units tall and 1280x720 lays out
