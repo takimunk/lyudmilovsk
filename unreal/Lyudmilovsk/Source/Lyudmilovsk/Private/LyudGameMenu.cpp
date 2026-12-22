@@ -15,6 +15,7 @@
 #include "LyudText.h"
 #include "UI/LyudGraphics.h"
 #include "UI/LyudSettings.h"
+#include "UI/LyudUIStyle.h"
 #include "UI/LyudUIText.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
@@ -84,10 +85,11 @@ void ULyudGameMenuSubsystem::OnWorldBeginPlay(UWorld& World)
 			.Padding(FMargin(0.f, 24.f, 24.f, 0.f))
 			[
 				SNew(SButton)
+				.ButtonStyle(&LyudUI::Button())
 				.OnClicked_Lambda([Self] { if (Self.IsValid() && !Self->IsOpen()) { Self->Open(false); } return FReply::Handled(); })
 				[
 					// (follows a language switched in the menu's settings: the button stays up under the menu)
-					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
+					SNew(STextBlock).Font(LyudUI::Font(20)).ColorAndOpacity(LyudUI::Text)
 					.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>(), Key = FString(TEXT("ui.menu.button"))] { return Words->Get(Key); })
 				]
 			];
@@ -279,7 +281,8 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 	{
 		return false;
 	}
-	const bool bEsc = Key == EKeys::Escape || Key == EKeys::Android_Back;
+	// the gamepad's B steps back like Esc, but only inside the open menu (in the game B is the game's)
+	const bool bEsc = Key == EKeys::Escape || Key == EKeys::Android_Back || (bOpen && Key == EKeys::Gamepad_FaceButton_Right);
 	const bool bToggle = Key == EKeys::F10 || Key == EKeys::Gamepad_Special_Right;
 	if (!bEsc && !bToggle)
 	{
