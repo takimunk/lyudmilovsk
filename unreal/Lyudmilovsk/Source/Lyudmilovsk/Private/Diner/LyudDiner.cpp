@@ -331,6 +331,12 @@ bool ALyudDinerDish::StartEating()
 	{
 		return false;
 	}
+	if (SettleT >= 0.f)
+	{
+		// taken up while still being set down: on its place first (the settle would go on after the meal from mid-air)
+		SettleT = -1.f;
+		SetActorTransform(Rest);
+	}
 	ShowPrompt(false);
 	if (Def.Utensil == TEXT("hand"))
 	{
