@@ -487,7 +487,35 @@ class Kit:
             p.R = np.clip(0.5 - x / self.Lr, 0, 1)
             p.G = np.clip(self.flex(p.R) + p.gadd, 0, 1)
             p.B = np.full(len(p.V), p.Bval)
+        limb_weights(parts)
         return parts
+
+
+def limb_weights(parts):
+    """B on the paired appendages (legs, claws, pleopods, flippers, feet) becomes the stroke's weight: the distance from
+    the body over the farthest tip's (0 where a limb meets the body .. 1 at the farthest tip), so the shader swings each
+    limb about its root like a hinge instead of lifting it off the body. A distance field is continuous, so a claw on its
+    arm or a foot on its leg stays joined."""
+    limbs = [p for p in parts if p.Bval > 0.5]
+    rest = [p for p in parts if p.Bval <= 0.5]
+    if not limbs or not rest:
+        return
+    vol = [float(np.prod(np.maximum(p.V.max(0) - p.V.min(0), 1e-5))) for p in rest]
+    big = max(vol)
+    body = np.concatenate([p.V for p, v in zip(rest, vol) if v >= 0.15 * big])
+    def dist(P):
+        out = np.empty(len(P))
+        for i in range(0, len(P), 512):
+            d = P[i:i + 512, None, :] - body[None, :, :]
+            out[i:i + 512] = np.sqrt((d * d).sum(-1).min(1))
+        return out
+    ds = [dist(p.V) for p in limbs]
+    D = max(float(d.max()) for d in ds)
+    for p, d in zip(limbs, ds):
+        p.B = np.clip(d / max(D, 1e-6), 0.0, 1.0) * p.Bval
+        if p.B.max() < 0.05:
+            # a limb lying along the body (a seal's fore flipper held in): weight by its own extent from its root
+            p.B = np.clip(d / max(float(d.max()), 1e-6), 0.0, 1.0) * 0.5 * p.Bval
 
 
 # ------------------------------------------------------------------ helpers for species

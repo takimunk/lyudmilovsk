@@ -38,22 +38,33 @@ namespace
 	TAutoConsoleVariable<float> CVarCurrentSpeed(TEXT("lyud.Current.Speed"), -99.f, TEXT("Forces the current along the coast, m/s (+ north); -99 = the tide's and the wind's."));
 	TAutoConsoleVariable<int32> CVarMotes(TEXT("lyud.SeaLife.Motes"), 1, TEXT("0: no motes drifting in the water (graphics levels: Effects)."), ECVF_Scalability);
 
-	/** How each species' mesh swims in M_LyudFish (the generator's species are blender/fish/species/<Id>.py). */
+	/** How each species' mesh swims in M_LyudFish (the generator's species are blender/fish/species/<Id>.py; the same
+	 *  numbers are in blender/fish/swim_preview.py's look(), which plays the shader offline). */
 	struct FUnderwaterLook
 	{
 		float Silver;
 		float Amp;
+		/** 1: the wave runs up and down (a porpoise's flukes), not side to side. */
+		float Dorsal = 0.f;
+		/** The paired fins', legs' or feet's stroke (x the fish's), its rate against the beat, and the legs' gait (1: left
+		 *  against right in a wave running forward; 0: together). */
+		float Paddle = 1.f, PadRate = 0.5f, Gait = 0.f;
 	};
+
 	FUnderwaterLook UnderwaterLookOf(const LyudFish::FSpecies& S)
 	{
 		using LyudFish::EWay;
 		const FString Id = ANSI_TO_TCHAR(S.Id);
 		const bool bSilver = (S.Way == EWay::School || S.Way == EWay::Surface || Id == TEXT("SeaTrout") || Id == TEXT("Salmon")
 			|| Id == TEXT("Whitefish") || Id == TEXT("Roach") || Id == TEXT("Vimba"));
-		// the crustaceans barely bend (a flick of the tail fan), a mysid glints, a seal sweeps its hind flippers
-		if (S.Way == EWay::Crawler) return { 0.f, 0.02f };
-		if (S.Way == EWay::Swarm) return { 0.2f, 0.05f };
-		if (S.bBreathes) return { 0.f, 0.09f };
+		// the crustaceans barely bend (a flick of the tail fan) and walk or paddle on their legs, a mysid glints and
+		// beats its legs; a diving bird holds its body still and kicks with both feet at once; a porpoise beats its flukes
+		// up and down; a grey seal sweeps its hind flippers side to side (a true seal), fore flippers held in
+		if (S.Way == EWay::Crawler) return { 0.f, 0.02f, 0.f, 1.6f, 1.f, 1.f };
+		if (S.Way == EWay::Swarm) return { 0.2f, 0.05f, 0.f, 1.6f, 1.f, 1.f };
+		if (S.bBird) return { 0.f, 0.012f, 0.f, 2.6f, 1.f, 0.f };
+		if (Id == TEXT("Porpoise")) return { 0.f, 0.1f, 1.f, 0.35f, 0.5f, 0.f };
+		if (S.bBreathes) return { 0.f, 0.09f, 0.f, 0.35f, 0.5f, 0.f };
 		return { bSilver ? 0.35f : 0.f, S.Bend > 0.8f ? 0.07f : 0.11f };
 	}
 
@@ -282,6 +293,10 @@ UInstancedStaticMeshComponent* ALyudSeaLife::SpeciesMesh(int32 Species)
 			M->SetScalarParameterValue(TEXT("Amp"), L.Amp);
 			M->SetScalarParameterValue(TEXT("Flat"), S.Way == LyudFish::EWay::Flat ? 1.f : 0.f);
 			M->SetScalarParameterValue(TEXT("Silver"), L.Silver);
+			M->SetScalarParameterValue(TEXT("Dorsal"), L.Dorsal);
+			M->SetScalarParameterValue(TEXT("Paddle"), L.Paddle);
+			M->SetScalarParameterValue(TEXT("PadRate"), L.PadRate);
+			M->SetScalarParameterValue(TEXT("Gait"), L.Gait);
 			C->SetMaterial(Slot, M);
 		}
 	}

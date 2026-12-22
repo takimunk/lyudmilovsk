@@ -36,7 +36,8 @@ rasteriser / sliver threshold), `species/<Id>.py` (`SPEC` dict + `build(K)`).
 - One 1024x512 RGBA texture `<Id>_D.png`; A = card opacity on `Fins` (1 elsewhere).
 - `Col` (COLOR_0): R = clip(0.5 - x / r_len, 0, 1) (`r_len` defaults to `length`; antenna tips past the nose clamp to 0),
   G = flexibility from `SPEC["flex"]` keypoints over R plus a per-part `gadd` (crustaceans 0..0.2, more on the tail fan; seal 0 on the
-  head rising to 1 at the hind-flipper tips; crab ~0), B = 1 on legs / pleopods / claws / seal fore-flippers (the shader may paddle them).
+  head rising to 1 at the hind-flipper tips; crab ~0), B on legs / pleopods / claws / seal fore-flippers / bird feet = the stroke's weight, 0 where the limb meets the body .. 1 at the
+  farthest tip (`sealife_geo.limb_weights`, a distance field, so a claw stays on its arm); 0 elsewhere. M_LyudFish swings them about their roots.
 - UVs: one rect per part key at a common texel density (`dens` boost, `minpx` floor for hair-thin legs), 4 px apart. Bilateral bodies are
   half-unwrapped (+Y half real, -Y half mirrored onto the same texels, v proportional to the arc round the section so the density is even);
   left legs / eyes mirror the right ones; repeated pieces (seal claws, antennules) are instances on the same texels. Every rect is painted
@@ -68,6 +69,6 @@ LOD0 over `tris` (+12 %, or `tris_max`), LOD1 ratio outside 18-45 %, real size o
 Crab carapace teeth and the seal's whiskers are not modelled (painted pores only). Glassy translucency (mysid, shrimp) can only be suggested
 by pale colours: `Body` is opaque. Leg joints are smooth bends of one tube, not separate articles.
 Birds: plumage is painted on a smooth body (no feather geometry); folded / half-open wings are flattened tubes. Their feet (and the eider's
-wings) are the paddles: B = 1, feet in the flexible rear. The porpoise's flukes are horizontal (true shape) but the shader bends sideways,
-so its G stays low (0.35 max at the flukes). Mitten crab hair is painted only (the shared material has no fuzz). Previews of these five:
+wings) are the paddles: B = 1, feet in the flexible rear. The porpoise's flukes are horizontal and since 2026-12-22 the shader beats them up and down
+(`Dorsal`); its G stays low (0.35 max at the flukes, only the margin ripple reads it). Mitten crab hair is painted only (the shared material has no fuzz). Previews of these five:
 `export/contact_sealife2.png`.
