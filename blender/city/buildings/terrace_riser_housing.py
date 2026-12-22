@@ -24,6 +24,7 @@ import interior_kit as kit
 from citykit import box, prism, extrude_profile, DOOR_W, DOOR_H
 from _surrounds import add_surrounds
 import _homekit as hk
+import _homes3kit as h3
 
 INFO = {
     "name_ru": "Террасный дом у лестницы", "name_en": "Terrace Riser Housing",
@@ -488,6 +489,8 @@ def _gardens(B):
         px = x + (0.95 if i % 2 else -0.95)
         if any(abs(px - qx) < 1.0 and abs(y - qy) < 1.0 for qx, qy in pots):
             px = x + (-0.95 if i % 2 else 0.95)
+        if any(abs(abs(px) - edge) < 0.35 for edge in (SX, WING_X)):     # 2026-12-22: not astride the stair/wing wall
+            px = 2 * x - px
         pots.append((px, y))
         f(kit.plant, px, y - 0.45, 0.0, z=z, kind=("fern", "cactus", "ficus")[i % 3], pot=DOOR_COLOURS[i % len(DOOR_COLOURS)], h=0.65, seed=i)
         f(kit.rug, x, y - 0.55, 0.0, z=z + 0.002, w=0.9, d=0.6, name="rug_%d" % (i % 8))
@@ -671,6 +674,18 @@ def _maisonette(B):
         drs.umbrella_closed(B, xi1, 12.75, z, 270.0, seed=7)
         drs.floor_wet(B, xi1 - 0.65, 13.45, z + 0.012, 90.0, w=0.8, d=0.9, seed=8)
     _maisonette_touch(B, H, z, xi0, xi1, yi0, yi1, seam)
+    # homes2 look pass (2026-12-22): the bed made with a throw at its foot and slippers both sides, cushions on the sofa,
+    # the kitchen in use (a pan on the back burner, the towel on the oven, the bread board out), a mug left on the desk
+    f(h3.throw, 4.0, 15.7, 90.0, z=z + 0.53, w=1.72, d=0.45, mat="CT_PlasterGreen" if seam else "CT_PlasterRed",
+      stripe="CT_PlasterYellow")
+    f(h3.slippers, 3.25, 14.62, 0.0, z=z, mat="CT_PlasterPink" if seam else "CT_Leather")
+    f(h3.slippers, 3.25, 16.78, 180.0, z=z, mat="CT_Leather" if seam else "CT_PlasterBlue")
+    f(h3.cushion_pair, 11.3, yi1 - 0.33, 0.0, z=z + 0.45, gap=1.45,
+      mats=("CT_PlasterRed", "CT_PlasterBlue") if seam else ("CT_PlasterYellow", "CT_PlasterRed"))
+    h3.kitchen_life(B, 15.8, yi1 - 0.02, z, 0.0, "fridge,cupboard,sink,stove", towel_mat="CT_PlasterBlue", seed=5)
+    f(h3.mug, 7.8, yi1 - 0.72, 20.0, z=z + 0.75, mat="CT_PlasterBlue" if seam else "CT_TileWhite")
+    if not seam:
+        f(h3.ball, 9.35, 14.7, 0.0, z=z)
     H.check("riser-maisonette", overlaps=False)
 
 
@@ -776,6 +791,7 @@ def _dress_on_form(B, x, y, z, yaw, stage):
     """The dress on the form by its day (stage 0 pattern paper pinned on, 1 the muslin toile, 2 the linen dress with the
     first suns on the hem, 3 finished: all seven suns and a bow with its tag)."""
     p = _prop(B, x, y, z, yaw, "form_dress_%d" % stage)
+    p.kind = "hung"                                    # 2026-12-22: it is worn by the form, not stood on the floor
     if stage == 0:
         # three paper pattern pieces pinned to the front, a little off the torso (the front is -y local)
         for (u0, u1, z0, z1, off) in ((-0.13, -0.01, 0.95, 1.4, 0.0), (0.01, 0.13, 0.95, 1.4, 0.004), (-0.08, 0.08, 1.05, 1.22, 0.008)):
