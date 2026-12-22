@@ -257,9 +257,11 @@ void ABoothOwner::TickTrade()
 	// he trades when he stands at the window and the player at it looks at him
 	const FVector Eye = Pawn->GetPawnViewLocation();
 	const FVector ToOwner = (Pos + FVector(0.f, 0.f, 150.f) - Eye).GetSafeNormal();
-	// (the boy himself: a bird the player has become, perched at the window, buys nothing)
-	const bool bReady = State == EState::AtWindow && PlayerAtWindow() && !UI->IsOpen() && !Pawn->IsHidden() && Pawn->IsA<AHeroCharacter>()
-		&& FVector::DotProduct(PC->GetControlRotation().Vector(), ToOwner) > 0.5f;
+	// (the boy himself: a bird the player has become, perched at the window, buys nothing; nor from the saddle or with a bike led:
+	// the trade screen would take the walk and the look from the ride)
+	const AHeroCharacter* Buyer = Cast<AHeroCharacter>(Pawn);
+	const bool bReady = State == EState::AtWindow && PlayerAtWindow() && !UI->IsOpen() && !Pawn->IsHidden() && Buyer
+		&& !Buyer->IsOnBike() && !Buyer->IsLeadingBike() && FVector::DotProduct(PC->GetControlRotation().Vector(), ToOwner) > 0.5f;
 	if (!bReady)
 	{
 		if (bTradePrompt)
