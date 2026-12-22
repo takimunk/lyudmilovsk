@@ -345,7 +345,7 @@
  "quest.owner_supper.desc": "小川健二は正午から夜中の二時までブースに座っている。どうやら夕ごはん抜きで。",
  "quest.owner_supper.back.log": "クラブのオーナーは正午から夜中の二時までブースに座っている。食べているところを一度も見たことがない。クラブに戻って聞いてみよう。",
  "quest.owner_supper.return_club.obj": "クラブに戻る",
- "quest.owner_supper.ask.log": "クラブに着いた。ブースの窓は昼間と同じように光っている。今日は何か食べたのか、オーナーに聞いてみよう。",
+ "quest.owner_supper.ask.log": "クラブに着いた。ブースの窓に明かりがついている。オーナーはいる。今日は何か食べたのか、聞いてみよう。",
  "quest.owner_supper.hear_owner.obj": "クラブのオーナーと話す",
  "quest.owner_supper.buy.log": "食べていなかった。三つ編みチーズと「バイカル」を一本頼まれた。チーズはクラブの入口のテントでアスランが売っている。火曜から日曜、夜の八時まで。「バイカル」はホールの自販機にある。合わせて五十ルーブル。",
  "quest.owner_supper.get_cheese.obj": "クラブ前のアスランから三つ編みチーズを買う",

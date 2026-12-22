@@ -1,6 +1,8 @@
 #include "Railway/LyudRailway.h"
 
 #include "Dom/JsonObject.h"
+#include "CollisionQueryParams.h"
+#include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "LyudSave.h"
@@ -295,14 +297,26 @@ void ULyudRailwaySubsystem::WatchYellowArrow(int32 I, const FLyudTrainInfo& Info
 	{
 		return;
 	}
-	// seen: from aboard, or out of the tunnel within 700 m of the camera and in front of it (within ~35 degrees)
+	// seen: from aboard, or out of the tunnel within 700 m of the camera and in front of it (within ~35 degrees), with
+	// nothing solid between the eye and the middle of the train (one trace, only once the cheap test passes: not through
+	// the club's walls while it comes out under the club). The cars do not collide; he and the train are left out anyway.
 	bool bSeen = bInside;
 	if (!bSeen && PC->PlayerCameraManager)
 	{
 		const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
-		const FVector To = LineToWorld(Info.S, 0.0, 2.0) - Eye;
+		const FVector Mid = LineToWorld(Info.S, 0.0, 2.0);
+		const FVector To = Mid - Eye;
 		const double Dist = To.Size();
 		bSeen = Dist < 70000.0 && (Dist < 2500.0 || FVector::DotProduct(To / Dist, PC->PlayerCameraManager->GetCameraRotation().Vector()) > 0.82);
+		UWorld* World = GetWorld();
+		if (bSeen && World)
+		{
+			// (the query's ignore list is an inline array: no allocation)
+			FCollisionQueryParams Sight(SCENE_QUERY_STAT(YellowArrowSight), false, Pawn);
+			Sight.AddIgnoredActor(T);
+			FHitResult Hit;
+			bSeen = !World->LineTraceSingleByChannel(Hit, Eye, Mid, ECC_Visibility, Sight);
+		}
 	}
 	if (bSeen)
 	{
