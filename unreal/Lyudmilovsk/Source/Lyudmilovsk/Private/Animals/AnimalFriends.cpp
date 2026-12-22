@@ -1217,6 +1217,25 @@ void UAnimalFriendSubsystem::OnAnimalEvent(int32 AnimalId, FName Event)
 			if (FoodActor)
 			{
 				FoodActor->SetActorHiddenInGame(true);
+				// taken off the palm: a soft bite at the hand (the treat went from the hand in silence; the paper's rustle when it
+				// came out was the last thing heard)
+				if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Sound->PlayEffect(TEXT("food_bite_soft"), FoodActor->GetActorLocation(), 0.35f);
+				}
+			}
+			// somebody near who saw it eat from his hand says a word (the town talk's onlooker moment, never a chorus)
+			if (RemarkCooldown <= 0.f)
+			{
+				RemarkCooldown = 12.f;
+				const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+				ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this);
+				AActor* Speaker = nullptr;
+				const int32 Person = Talk && Pawn ? Talk->NearestSpeaker(Speaker) : -1;
+				if (Speaker && FVector::Dist2D(Speaker->GetActorLocation(), Pawn->GetActorLocation()) < 900.0 && Talk->SayEvent(Speaker, TEXT("watch"), Person))
+				{
+					RemarkCooldown = 150.f;
+				}
 			}
 			if (ULyudInventory* Inv = ULyudInventory::Get(this))
 			{
