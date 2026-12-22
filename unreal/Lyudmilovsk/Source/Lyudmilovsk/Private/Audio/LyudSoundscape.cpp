@@ -2147,6 +2147,15 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 			{
 				TownLoop->FadeOut(0.8f, 0.f);
 			}
+			// the promenade's and the market's people are loops too, driven only below (UpdateCrowds): let go here
+			for (FCrowdLoop* Crowd : { &PromCrowd, &MarketCrowd })
+			{
+				if (UAudioComponent* CrowdLoop = Crowd->Loop.Get())
+				{
+					ReleaseLoop(CrowdLoop, 0.8f);
+				}
+				Crowd->Loop = nullptr;
+			}
 		}
 		return;
 	}
