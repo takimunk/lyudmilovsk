@@ -122,6 +122,10 @@ nb = garden["neighbour"]
 for d in nb["days"]:
     roles.setdefault(nb["person"], []).append((WD.index(d), nb["hours"][0], nb["hours"][1], "the allotment's neighbour"))
 
+# a role's own duty in townsfolk.json is that role, not a second place: the postman waits on his step in the round's hours
+# (duty post_wait at R-POSTMAN-STEP, written by tools/rounds/rounds.py; LyudRounds puts him there)
+OWN_DUTY = {"the post round's postman": "post_wait"}
+
 clash = []
 for key, rs in sorted(roles.items()):
     if key not in folk:
@@ -130,6 +134,8 @@ for key, rs in sorted(roles.items()):
     duties = bookings(key)
     for i, (wd, a, b, what) in enumerate(rs):
         for (wd2, a2, b2, what2) in duties + rs[i + 1:]:
+            if what2.split(" ")[0] == OWN_DUTY.get(what):
+                continue
             if wd2 == wd and overlap((a, b), (a2, b2)) > 0.01:
                 clash.append("%s %s: %s %s-%s and %s %s-%s" % (WD[wd], key, what, hm(a), hm(b), what2, hm(a2), hm(b2)))
         if asleep(key, wd, a, b):

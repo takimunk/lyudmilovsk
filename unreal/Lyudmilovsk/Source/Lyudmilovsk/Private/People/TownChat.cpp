@@ -182,6 +182,12 @@ namespace LyudTownChat
 
 	std::string NameId(const std::string& PersonKey)
 	{
+		// (f_: a cruising townsperson's twin ashore on the Farlight rock for the Saturday, tools/ship/cruise_people.py
+		// f_<key>: again the same person, f_c_<surname>_<name>)
+		if (PersonKey.compare(0, 2, "f_") == 0)
+		{
+			return NameId(PersonKey.substr(2));
+		}
 		const size_t At = PersonKey.rfind('_');
 		// (c_: a cruising townsperson's twin aboard the motor ship, ship_people.json's twin_of: the same person, the same name)
 		const bool bTownsperson = PersonKey.compare(0, 2, "t_") == 0 || PersonKey.compare(0, 2, "c_") == 0;
