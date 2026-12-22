@@ -2,7 +2,10 @@
 unreal/scripts/import_city.py (game materials) both read this table, so both engines agree.
 
 slot: (base colour sRGB hex, roughness, texture set in textures/academ or textures/city or None, tile metres, what it is)
-Texture sets are <set>_D/_N/_R.jpg. UV 0 of every mesh is in metres.
+Texture sets are <set>_D/_N/_R.jpg. UV 0 of every mesh is in metres. In the game the textured slots hang under
+M_City_Surface (unreal/scripts/make_city_materials.py): world-space weathering on top of the texture, and on the blue
+glazed tile a grout grid (SURFACE_WEATHER there). CT_TileWhite and CT_Cobogo stay flat: sinks, baths and the ship's
+canvas use them. The Blender preview shows the texture and tint only.
 """
 MATERIALS = {
     # raw concrete
@@ -17,10 +20,10 @@ MATERIALS = {
     "CT_PlasterGreen":  ("#6E9473", 0.85, "plaster_white", 2.0, "faded green plaster (loggia panels)"),
     "CT_PlasterRed":    ("#A8483A", 0.8, "plaster_white", 2.0, "constructivist red (accents, signs, stair towers)"),
     "CT_Brick":         ("#9C5040", 0.85, "brick_red", 1.0, "red brick"),
-    "CT_Tile":          ("#3E6D8E", 0.3, None, 1.0, "blue glazed tile mosaic (azulejo murals, pilotis cladding)"),
+    "CT_Tile":          ("#3E6D8E", 0.3, "plaster_white", 1.0, "blue glazed tile mosaic (azulejo murals, pilotis cladding)"),
     "CT_TileWhite":     ("#E9EDEE", 0.3, None, 1.0, "white glazed tile"),
     "CT_Cobogo":        ("#D8D2C4", 0.85, None, 1.0, "cement breeze-block screen (cobogó): perforated, opaque core"),
-    "CT_Louvre":        ("#CFC9BD", 0.8, None, 1.0, "concrete brise-soleil fins"),
+    "CT_Louvre":        ("#CFC9BD", 0.8, "concrete", 1.0, "concrete brise-soleil fins"),
     "CT_Steel":         ("#2E3133", 0.55, None, 1.0, "dark painted steel: railings, frames, canopies"),
     "CT_SteelRed":      ("#A3322A", 0.5, None, 1.0, "red painted steel"),
     "CT_SteelWhite":    ("#E6E6E2", 0.5, None, 1.0, "white painted steel (Shukhov lattice, capsule frames)"),
