@@ -593,7 +593,17 @@ def pillows(B, x, y, z, yaw=0.0, w=0.62, mat="CT_TileWhite", cushion="CT_Plaster
     the bed runs toward -y local): a big square pillow standing up, a smaller embroidered cushion leaning in front."""
     p = kit._P(B, x, y, z, yaw, "pillows")
     p.kind = "prop"
-    kit._soft(p, mat, -w / 2, w / 2, -0.17, -0.04, 0.0, 0.5, puff=0.03, c=0.07, k=2, crown=0.5)
+    # the big pillow: a soft square standing on its edge, its middle swelling (a lathe-free loft of rounded rings)
+    rings = []
+    for zz, sw, sd in ((0.0, 0.42, 0.25), (0.06, 0.92, 0.7), (0.2, 1.0, 1.0), (0.32, 1.0, 1.0), (0.44, 0.9, 0.65), (0.48, 0.5, 0.3)):
+        hw, hd, cy = w / 2 * sw, 0.075 * sd, -0.105
+        ring = []
+        for k in range(10):
+            t = 2 * math.pi * k / 10
+            ring.append((hw * math.copysign(abs(math.cos(t)) ** 0.45, math.cos(t)),
+                         cy + hd * math.copysign(abs(math.sin(t)) ** 0.8, math.sin(t)), zz))
+        rings.append(ring)
+    p.loft(mat, rings, top=True)
     # the cushion: a soft square leaning back, its face a pattern cell
     cw = 0.36
     kit._soft(p, cushion, -0.14 - cw / 2, -0.14 + cw / 2, -0.3, -0.18, 0.0, 0.34, puff=0.025, c=0.06, k=2, crown=0.5)
@@ -760,6 +770,46 @@ def upper_shelves(B, x, y, yaw, w=1.3, d=0.26, z0=1.26, tops=(1.7, 2.06), seed=3
 
 
 # ------------------------------------------------------------------------------------------------ small life
+def guitar(B, x, y, yaw=0.0, lean=14.0, solid=False):
+    """[wall] An acoustic guitar standing on the floor, leaning back against the wall (x, y = the wall point it leans
+    on, yaw = the way the wall faces): a figure-eight body (spruce top, dark sides and back), the sound hole, the bridge,
+    the neck and the head. ~150 tris."""
+    p = kit._P(B, x, y, 0.0, yaw, "guitar")
+    p.kind = "wall"
+    L = 1.0
+    ca, sa = math.cos(math.radians(lean)), math.sin(math.radians(lean))
+    foot = -(L * sa + 0.06)                  # the bottom stands this far out from the wall
+
+    def A(u, t, n=0.0):
+        """u across, t along the guitar from its bottom (0..L), n out of its top face."""
+        return (u, foot + t * sa - n * ca, t * ca + n * sa + 0.01)
+    prof = [(0.0, 0.1), (0.03, 0.155), (0.1, 0.18), (0.18, 0.165), (0.26, 0.115), (0.3, 0.11), (0.36, 0.135),
+            (0.42, 0.13), (0.47, 0.09), (0.5, 0.05)]
+    th = 0.09
+    for (ta, wa), (tb, wb) in zip(prof, prof[1:]):
+        p.face("CT_WoodLight", [A(-wa, ta, 0.0), A(wa, ta, 0.0), A(wb, tb, 0.0), A(-wb, tb, 0.0)][::-1])
+        p.face(WOOD, [A(-wa, ta, -th), A(-wb, tb, -th), A(wb, tb, -th), A(wa, ta, -th)][::-1])
+        for sg in (-1, 1):
+            q = [A(sg * wa, ta, 0.0), A(sg * wa, ta, -th), A(sg * wb, tb, -th), A(sg * wb, tb, 0.0)]
+            p.face(WOOD, q if sg < 0 else q[::-1])
+    p.face(WOOD, [A(-0.1, 0.0, 0.0), A(-0.1, 0.0, -th), A(0.1, 0.0, -th), A(0.1, 0.0, 0.0)])
+    # the sound hole with its ring, the bridge
+    hole = [A(0.055 * math.cos(2 * math.pi * k / 8), 0.32 + 0.055 * math.sin(2 * math.pi * k / 8), 0.003) for k in range(8)]
+    p.face("CT_ConcreteDark", hole[::-1])
+    p.face(WOOD, [A(-0.07, 0.1, 0.004), A(0.07, 0.1, 0.004), A(0.07, 0.125, 0.004), A(-0.07, 0.125, 0.004)][::-1])
+    # the neck, the head with its pegs
+    p.rod(WOOD, A(0.0, 0.48, -0.02), A(0.0, 0.88, -0.02), 0.05, 4)
+    p.face("CT_Lacquer", [A(-0.025, 0.48, 0.006), A(0.025, 0.48, 0.006), A(0.022, 0.88, 0.006), A(-0.022, 0.88, 0.006)][::-1])
+    p.rod("CT_Lacquer", A(0.0, 0.88, -0.02), A(0.0, 1.0, -0.025), 0.07, 4)
+    for t in (0.91, 0.95):
+        p.rod(BRASS, A(-0.05, t, -0.02), A(0.05, t, -0.02), 0.012, 3)
+    # strings: three pale lines (six read as three at any distance)
+    for u in (-0.012, 0.0, 0.012):
+        p.face("CT_Aluminium", [A(u - 0.0015, 0.115, 0.01), A(u + 0.0015, 0.115, 0.01), A(u + 0.0015, 0.88, 0.01),
+                                A(u - 0.0015, 0.88, 0.01)][::-1])
+    return p.done(footprint=(-0.18, 0.18, foot - 0.1, 0.0))
+
+
 def alarm_clock(B, x, y, z, yaw=0.0, mat="CT_SteelRed", solid=False):
     """[prop] A twin-bell wind-up alarm clock (face toward -y)."""
     p = kit._P(B, x, y, z, yaw, "alarm_clock")

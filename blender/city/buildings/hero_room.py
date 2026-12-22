@@ -236,6 +236,7 @@ def build(B):
     hk.drapes(B, X1, 1.55, 270.0, 0.9, 1.98, 0.86, mat="CT_PlasterRed", over=0.2, tie=0.52, frame=(1.55, 0.8, 0.6))
     hk.scallop(B, X1 - 0.07, 1.28, 1.2, 250.0, mat="CT_PlasterPink")
     kit.poster(B, X0, 1.05, 0.0, 90.0, name="poster_sun_2", w=0.62, zc=1.56)
+    hk.guitar(B, X0, 1.12, 90.0)                       # his guitar, leaning in the corner by the bed's foot
     B.thing("coast_map", "board", (X1 - 0.02, 1.55, 1.55), 270.0, topic="home_map")
 
     # ---- the kitchen corner on the right wall, past the map: a small table, the hot plate (the cooking's own act
