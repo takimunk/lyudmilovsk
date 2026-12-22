@@ -1367,7 +1367,7 @@ void AProceduralPlant::OnInteract()
 		PickedFruit.Remove(Fruit->Key);
 		GroundFruit.Add(Fruit->Key, Fruit);
 		Fruit->Body->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-		Fruit->Body->SetSimulatePhysics(true);
+		// it lies as it lay (AFallenFruit::Settle): no physics woken for a fruit at rest
 	}
 }
 
