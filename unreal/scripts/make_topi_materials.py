@@ -1,7 +1,9 @@
 """Topi's material assets under /Game/Topi (small, committed):
 
-  M_TopiSand    the dunes: wind ripples, sand streaming in the wind, the far dunes' slow heave (ALyudTopi's ground)
-  M_TopiRiver   the river Ural: particles of light in a fast smooth stream (shows only at night)
+  M_TopiSand    the dunes: wind ripples, sand streaming in the wind, the far dunes' slow heave, the banks' faint
+                light at night (ALyudTopi's ground)
+  M_TopiRiver   the river Ural: a stream made of whiteness, slow luminous currents, white and pale blue sparks
+                (shows only at night)
   M_TopiGlow    the curtain of glow over the river, seen from far off
   M_TopiMotes   motes of light over the river and along the path to it
 
@@ -75,6 +77,7 @@ def sand(coll):
     g.out(_mask(g, col, r=True, gg=True, b=True), MP.MP_BASE_COLOR)
     g.out(_mask(g, col, a=True), MP.MP_ROUGHNESS)
     g.out(g.const(0.35), MP.MP_SPECULAR)
+    g.out(g.custom(T.LIB + T.SAND_EMISSIVE, ins, out=F3, desc="TopiBankGlow"), MP.MP_EMISSIVE_COLOR)
     return g.finish()
 
 
@@ -125,7 +128,7 @@ def motes(coll):
 
     flow = g.node(X.MaterialExpressionVertexNormalWS)       # the streaming sparks carry the stream's direction here
     ins = [("UV", uv), ("T", t), ("Look", look), ("VC", vc), ("Wind", wind), ("Right", axis((1.0, 0.0, 0.0))), ("Up", axis((0.0, 1.0, 0.0))),
-           ("Flow", flow)]
+           ("Flow", flow), ("Share", g.param("Share", 1.0))]
     g.out(g.custom(T.LIB + T.MOTE_WPO, ins, out=F3, desc="TopiMote"), MP.MP_WORLD_POSITION_OFFSET)
     out = g.custom(T.LIB + T.MOTE_LIGHT, [("UV", uv), ("T", t), ("Look", look), ("VC", vc), ("Bright", g.param("Bright", 14.0))],
                    out=F3, desc="TopiMoteLight")

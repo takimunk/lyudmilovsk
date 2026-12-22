@@ -65,7 +65,7 @@ namespace
 	constexpr float TopiClearSeconds = 4.f;
 	constexpr float TopiSequenceEndsAt = TopiLightEndsAt + TopiWhiteHold + TopiClearSeconds + 0.3f;
 	constexpr float TopiChestDepthCm = 110.f;
-	const FLinearColor TopiWhiteTeal(0.75f, 1.f, 0.95f);
+	const FLinearColor TopiRiverWhite(0.90f, 0.95f, 1.f);      // the river's milky, faintly cold white
 
 	/** True when he is on his own feet. A rider is asked off (the bike's own dismount takes a moment: false until he
 	 *  stands), a led bike is let go, a seated hero stands up. Neither sequence may start on a bike: the bike would keep
@@ -598,7 +598,7 @@ void ULyudTopiMind::UpdateDissolve(float DeltaTime, AHeroCharacter& Hero, APlaye
 			bWhiteStarted = true;
 			if (PC.PlayerCameraManager)
 			{
-				PC.PlayerCameraManager->StartCameraFade(0.f, 1.f, TopiLightEndsAt - TopiWhiteFrom, TopiWhiteTeal, false, true);
+				PC.PlayerCameraManager->StartCameraFade(0.f, 1.f, TopiLightEndsAt - TopiWhiteFrom, TopiRiverWhite, false, true);
 			}
 		}
 		if (DissolveTime >= TopiLightEndsAt)
@@ -613,7 +613,7 @@ void ULyudTopiMind::UpdateDissolve(float DeltaTime, AHeroCharacter& Hero, APlaye
 		bClearStarted = true;
 		if (PC.PlayerCameraManager)
 		{
-			PC.PlayerCameraManager->StartCameraFade(1.f, 0.f, TopiClearSeconds, TopiWhiteTeal, false, false);
+			PC.PlayerCameraManager->StartCameraFade(1.f, 0.f, TopiClearSeconds, TopiRiverWhite, false, false);
 		}
 	}
 	if (!bWakeSaid && DissolveTime >= TopiLightEndsAt + TopiWhiteHold + 1.6f)
@@ -718,7 +718,7 @@ void ULyudTopiMind::Wake(AHeroCharacter& Hero, APlayerController& PC)
 	// the white stays on (the fade holds) while the place changes round him
 	if (PC.PlayerCameraManager)
 	{
-		PC.PlayerCameraManager->StartCameraFade(1.f, 1.f, TopiWhiteHold, TopiWhiteTeal, false, true);
+		PC.PlayerCameraManager->StartCameraFade(1.f, 1.f, TopiWhiteHold, TopiRiverWhite, false, true);
 	}
 	TimesDissolved++;
 	UE_LOG(LogTemp, Log, TEXT("LyudTopi: woke at the computer (%s, times %d)"), bFound ? TEXT("found the spot") : TEXT("no spot"), TimesDissolved);
@@ -853,9 +853,9 @@ void ULyudTopiMind::UpdateLook(float DeltaTime)
 	S.FilmGrainIntensity = 0.65f * P;
 	S.BloomIntensity = BaseBloom + 0.35f * P + 7.f * D;
 	S.AutoExposureBias = BaseBias + 3.f * TopiSmooth01(D);
-	// bleached and warm as it presses; cyan-white as the river takes him
+	// bleached and warm as it presses; a milky, faintly cold white as the river takes him
 	const FLinearColor Warm = FMath::Lerp(FLinearColor::White, FLinearColor(1.05f, 1.f, 0.88f), P);
-	const FLinearColor Light = FLinearColor(0.8f, 1.15f, 1.1f) * (1.f + 1.2f * D);
+	const FLinearColor Light = FLinearColor(0.95f, 1.f, 1.1f) * (1.f + 1.2f * D);
 	S.SceneColorTint = FMath::Lerp(Warm, Light, TopiSmooth01(D * 1.4f));
 	const float Weight = FMath::Max(TopiSmooth01(P), TopiSmooth01(D * 3.f));
 	Post->BlendWeight = FMath::FInterpTo(Post->BlendWeight, Weight, DeltaTime, 4.f);
