@@ -59,10 +59,17 @@ def axis_angle(axis, ang):
                      [z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c)]])
 
 
-def two_bone(a, t, l1, l2, pole):
-    """Joint position of a two-bone chain from a to t (lengths l1, l2), bending toward pole (a direction)."""
+def two_bone(a, t, l1, l2, pole, soft=0.0):
+    """Joint position of a two-bone chain from a to t (lengths l1, l2), bending toward pole (a direction). soft: the
+    last share of the reach eased in (soft IK: a leg straightening onto its target swung its middle joint through the
+    last degrees in a frame or two, the elbow snapping forward as a fore paw reached for the ground)."""
     d = t - a
     L = float(np.linalg.norm(d))
+    if soft > 0.0:
+        Lm = l1 + l2
+        da = Lm * (1.0 - soft)
+        if L > da:
+            L = da + Lm * soft * (1.0 - math.exp(-(L - da) / (Lm * soft)))
     L = min(max(L, abs(l1 - l2) + 1e-4), l1 + l2 - 1e-4)
     dn = d / max(np.linalg.norm(d), 1e-9)
     x = (l1 * l1 - l2 * l2 + L * L) / (2 * L)
@@ -180,7 +187,8 @@ class Rig:
             hdir = np.asarray(L.get("hand", (0.12, 0, -1.0)), float)
             hdir = hdir / np.linalg.norm(hdir)
             wrist = paw_t - hdir * self.len[ha]
-            elbow = two_bone(shoulder, wrist, self.len[ua], self.len[fa], D[sc] @ np.array([-1.0, 0.15 * k, 0.0]))
+            elbow = two_bone(shoulder, wrist, self.len[ua], self.len[fa], D[sc] @ np.array([-1.0, 0.15 * k, 0.0]),
+                             soft=L.get("soft", 0.0))
             self.aim(ua, sc, shoulder, elbow, D, Pp)
             self.aim(fa, ua, elbow, wrist, D, Pp)
             self.aim(ha, fa, wrist, paw_t, D, Pp)
@@ -371,11 +379,14 @@ class Library:
         if self.cat:
             self.gait("Walk", period=0.73, stride=0.40, duty=0.62, phases=walk, lift=0.2, bob=0.006, track=0.55, side=0.10,
                       neck=-0.12, head=0.14, tail=(0.6, 0.9), tail_amp=(0.14, 0.10))
-            self.gait("Trot", period=0.47, stride=0.78, duty=0.42, phases=trot, lift=0.26, bob=0.010, track=0.45, side=0.05,
+            # (round 2: the trot 0.78 -> 0.64 a stride (2.6 -> 2.1 x the withers) and duty 0.45, the gallop 1.35 -> 1.15
+            # with duty 0.32: a planted paw swept +-35-40 deg under the body, a rocking horse)
+            self.gait("Trot", period=0.43, stride=0.64, duty=0.45, phases=trot, lift=0.26, bob=0.010, track=0.45, side=0.05,
                       neck=-0.08, head=0.10, tail=(0.45, 0.6), tail_amp=(0.12, 0.14))
-            # a half-bound: the hind feet land almost together, then the fore feet one after the other
-            self.gait("Run", period=0.30, stride=1.35, duty=0.30, phases=dict(LH=0.0, RH=0.06, LF=0.48, RF=0.58), lift=0.32,
-                      bob=0.022, gallop=1.0, track=0.2, side=0.02, flex=0.42, neck=-0.2, head=0.3, tail=(0.1, -0.2),
+            # a half-bound: the hind feet land almost together, then the fore feet one after the other (a short flight
+            # after the fore feet: the gathered suspension)
+            self.gait("Run", period=0.30, stride=1.15, duty=0.32, phases=dict(LH=0.0, RH=0.06, LF=0.46, RF=0.56), lift=0.3,
+                      bob=0.02, gallop=1.0, track=0.2, side=0.02, flex=0.38, neck=-0.2, head=0.3, tail=(0.1, -0.2),
                       tail_amp=(0.06, 0.15))
             self.gait("Stalk", period=1.6, stride=0.45, duty=0.78, phases=walk, lift=0.12, bob=0.002, low=0.32, track=0.45,
                       side=0.06, neck=-0.3, head=0.32, tail=(-0.35, -0.5), tail_amp=(0.06, 0.03), steady=0.9)
@@ -384,15 +395,20 @@ class Library:
             # fore paw's print, the feet converging under the body), the head carried low in line with the back, the tail
             # straight out behind
             wolf = self.wolf
-            self.gait("Walk", period=0.9 if wolf else 0.86, stride=1.06 if wolf else 1.0, duty=0.62, phases=walk, lift=0.16,
+            # (round 2: strides by the leg, not a rocking horse: walk 1.82 -> 1.45 x the withers (wolf 1.93 -> 1.5), trot
+            # 2.44 -> 1.55 (wolf 2.58 -> 1.65) with duty 0.45, gallop 4.0 -> 2.8 with short suspensions; a planted paw
+            # sweeps +-20-25 deg in the walk and the trot, +-30 in the gallop, as filmed. A wolf walks at 1.0-1.3 m/s and
+            # trots at 2.2-2.8 (WolfPack's 1.1 and 2.4 play at rate ~1))
+            self.gait("Walk", period=0.96 if wolf else 0.86, stride=0.83 if wolf else 0.8, duty=0.62, phases=walk, lift=0.16,
                       bob=0.012, track=0.45 if wolf else 0.25, side=0.09,
                       neck=-0.2 if wolf else -0.06, head=0.16 if wolf else 0.08, nod=0.05)
-            self.gait("Trot", period=0.57 if wolf else 0.56, stride=1.42 if wolf else 1.34, duty=0.42, phases=trot,
-                      lift=0.2 if wolf else 0.22, bob=0.018, track=0.85 if wolf else 0.4, side=0.045,
+            self.gait("Trot", period=0.53, stride=0.9 if wolf else 0.85, duty=0.45, phases=trot,
+                      lift=0.2 if wolf else 0.22, bob=0.016, track=0.85 if wolf else 0.4, side=0.045,
                       neck=-0.55 if wolf else -0.1, head=0.3 if wolf else 0.1, nod=0.025)
-            # a rotary gallop: the hind pair, then the fore pair, round the body (LH, RH, RF, LF)
-            self.gait("Run", period=0.40, stride=2.2, duty=0.30, phases=dict(LH=0.0, RH=0.1, RF=0.38, LF=0.48), lift=0.28,
-                      bob=0.03, gallop=1.0, track=0.25, side=0.02, flex=0.26, neck=-0.25 if wolf else -0.18, head=0.25,
+            # a rotary gallop: the hind pair, then the fore pair, round the body (LH, RH, RF, LF); the fore feet leave
+            # 0.18 of a cycle before the next hind lands (the gathered flight), the extended one is all but gone
+            self.gait("Run", period=0.40, stride=1.55, duty=0.3, phases=dict(LH=0.0, RH=0.12, RF=0.40, LF=0.52), lift=0.26,
+                      bob=0.026, gallop=1.0, track=0.25, side=0.02, flex=0.22, neck=-0.25 if wolf else -0.18, head=0.25,
                       tail_amp=(0.08, 0.22))
         self.statics()
 
@@ -583,10 +599,12 @@ class Library:
             h00, h10 = 2 * u ** 3 - 3 * u ** 2 + 1, u ** 3 - 2 * u ** 2 + u
             h01, h11 = -2 * u ** 3 + 3 * u ** 2, u ** 3 - u ** 2
             x = h00 * xs + h10 * m + h01 * xe + h11 * m
-            bump = math.sin(math.pi * u ** (0.8 if front else 0.95))
+            # (to the power 1.25: the paw comes down onto the ground softly instead of slamming into it at ~1 m/s)
+            bump = math.sin(math.pi * u ** (0.8 if front else 0.95)) ** 1.25
             z = g["f0"][2] + (zs - g["f0"][2]) * h00 + lift * H * bump
             e = smoothstep(u)
-            fold = math.sin(math.pi * min(u * 1.2, 1.0))
+            # (squared: the leg unfolds into the landing smoothly; the plain sine's kink snapped the elbow open)
+            fold = math.sin(math.pi * min(u * 1.2, 1.0)) ** 2
             toes = toes_at(a1) * (1 - e) + g["d0"] * e + (np.array([-0.8, 0, -0.9]) if front else np.array([-0.2, 0, -0.7])) * fold
             toes = toes / np.linalg.norm(toes)
             hand = None
@@ -594,7 +612,10 @@ class Library:
                 phi = math.atan2(-0.5 * step, g["hgt"])
                 hs = ry(-0.8 * phi) @ g["hd0"] + np.array([-0.45, 0, 0])
                 hs = hs / np.linalg.norm(hs)
-                hand = hs * (1 - e) + g["hd0"] * e + np.array([-1.3, 0, 0.55]) * fold * (1.15 if gallop else 1.0)
+                # (it lands as the stance takes it: leaning with the leg reaching forward; landing on the bind pose's
+                # pastern snapped it over at the touch-down, a jolt on every step)
+                hl = ry(-0.8 * math.atan2(0.5 * step, g["hgt"])) @ g["hd0"]
+                hand = hs * (1 - e) + hl * e + np.array([-1.3, 0, 0.55]) * fold * (1.15 if gallop else 1.0)
                 hand = hand / np.linalg.norm(hand)
             xn = (x - g["xc"]) / max(step, 1e-6)
             return np.array([x, g["y"], z]), toes, hand, max(-0.5, min(0.5, xn)), 0.0
@@ -643,6 +664,7 @@ class Library:
                 L["toes"] = toes
                 if legs[leg]["front"]:
                     L["hand"] = hand
+                    L["soft"] = 0.03
                     # the shoulder blade swings with the leg
                     L["scap"] = -0.35 * xn * (1.0 + gallop * 0.6)
             # up and down: each end of the body by the load on its legs (the walk rises over a planted leg, the
