@@ -55,8 +55,12 @@ its seed and its inputs, so a change to the plan, the buildings or the public sp
   greying from 35, dyed now and then; men may go bald from 30, grow a moustache or a beard.
 - **Clothes** (`wardrobe.py`): style from the job (cook, waiter, doctor's white coat, worker's overalls...), age (kid,
   elder) and temper (sporty, smart); a dress, a suit or a top with a bottom, a coat for some (the game begins in late
-  October on the Baltic; everybody in straps, a crop top or a sleeveless dress gets one, children too, a third of the
-  town in all), shoes or winter boots. No shorts: MakeHuman's tee-and-denim-shorts suit is swapped for the tee and
+  October on the Baltic: everybody in short sleeves, straps, a skirt or a dress gets one, children always; long sleeves
+  alone only for some sporty young people and indoor jobs, ~96 % of the town wears an outer layer), shoes or winter
+  boots. Under a skirt or a dress: tights (look field `tights`, `build_residents.split_tights`: the visible leg faces
+  of the body become a Cloth part mapped into the `acc/canvas` tile, ribbed `acc/knit` for children) and boots or plain
+  shoes (no trainers with light socks). A suit's skirt (`SKIRT_SUITS`) hangs like a dress's, and every skirt's hem is
+  levelled (`relax_garment` `level_hem`: no points between the legs, no zigzag). No shorts: MakeHuman's tee-and-denim-shorts suit is swapped for the tee and
   jeans after the draw (`AUTUMN_SWAP`). Every tinted part of a garment gets a colour from a palette (elders quieter, kids brighter).
 - **Accessories** (`accessories.py`, our own meshes): flat caps, knit beanies, baseball caps, sun hats, headscarves,
   chef's toques, backpacks, shoulder bags, string bags (avoska), shopping bags, scarves, aprons, round/rectangular
