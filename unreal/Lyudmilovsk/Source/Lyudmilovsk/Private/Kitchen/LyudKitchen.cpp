@@ -1334,6 +1334,8 @@ void ULyudKitchen::TakeOffNow()
 	}
 	ULyudQuests::Notify(this, TEXT("cook"), TEXT("dish"));
 	ULyudQuests::Notify(this, TEXT("cook"), LyudStr::Str(R.Id));
+	// the diary's line of a day he cooked, by the dish's own name (tools/daylog/content.py, topic "cook")
+	ULyudQuests::Notify(this, TEXT("cooked"), LyudStr::Str(Out.Dish));
 	// a recipe the town taught him (quest "kitchen_recipes": cook what people showed him)
 	if (!R.Learn.empty())
 	{
