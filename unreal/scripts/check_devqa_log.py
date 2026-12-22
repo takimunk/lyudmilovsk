@@ -15,6 +15,13 @@ if not tps:
 tp_bad = [l[l.index("DEVQA"):] for l in lines if "DEVQA teleports problem" in l]
 (notes if "--allow-teleport-problems" in sys.argv else bad).extend(tp_bad)
 summary = [l[l.index("DEVQA"):] for l in quests + tps]
+# the bad points by kind (LyudDevQA.cpp's verdicts): FELL = under its own floor, MOVED, NO GROUND, IN THE AIR, could not jump
+kinds = {}
+for l in tp_bad:
+    m = re.search(r"DEVQA teleports problem \S+: (FELL|MOVED|NO GROUND|IN THE AIR|could not jump)", l)
+    kinds[m.group(1) if m else "other"] = kinds.get(m.group(1) if m else "other", 0) + 1
+if kinds:
+    summary.append("teleport problems by kind: " + ", ".join("%s %d" % (k, n) for k, n in sorted(kinds.items())))
 print("DEVQA check: %s; %d problems" % ("; ".join(summary) or "no summary", len(bad)))
 for b in bad:
     print("  " + b)
