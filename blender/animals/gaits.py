@@ -703,9 +703,10 @@ class Library:
             p["tail_curl"] = 2.4 if breed == "Laika" else 1.2
         elif breed == "Wolf":
             # a wolf's brush hangs at rest and is carried straight out behind, a little down, on the move
-            base = 0.35 if self.r.b.get("gen") else -0.55
-            p["tail_lift"] = base + 0.3 * min(moving, 1.0) + 0.15 * max(moving - 1.0, 0.0)
-            p["tail_curl"] = -0.4 + 0.3 * min(moving, 1.0)
+            # (the v2 generated wolf's brush is rebuilt hanging straight: no rest lift, no curl, or it fans)
+            base = 0.0 if self.r.b.get("gen") else -0.55
+            p["tail_lift"] = base + 0.3 * min(moving, 1.0) + 0.25 * max(moving - 1.0, 0.0)
+            p["tail_curl"] = 0.0 if self.r.b.get("gen") else -0.4 + 0.3 * min(moving, 1.0)
         else:
             # a shepherd's tail hangs low (a generated body's rest tail already hangs: lift it a little off the legs)
             p["tail_lift"] = (0.35 if self.r.b.get("gen") else -0.55) + 0.15 * min(moving, 1.0)
