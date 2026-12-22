@@ -6,6 +6,8 @@
 #   tools/mannersim/run.sh day        the mild day hour by hour: how many do what
 #   tools/mannersim/run.sh who [key]  personas: everybody's (a summary) or one person's
 #   tools/mannersim/run.sh friends    the friends among the residents (docs/friends.md)
+#   tools/mannersim/run.sh alive      what somebody who stops and watches sees: the same manner twice running, a view starting
+#                                     one gesture in one second, the rain, the low sun, greetings, the player near (a weekday, a Saturday; ~3 min)
 #   tools/mannersim/run.sh fair       the weekend fair's crew at work: Friday's set-up and a Saturday (docs/weekend_fair.md)
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
