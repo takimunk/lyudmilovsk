@@ -220,6 +220,8 @@ private:
 	void PutAway();
 	void Lose(const TCHAR* Why);
 	void Say(const TCHAR* Key, float Seconds = 3.f);
+	/** Say with the line's {0}, {1}... filled in. */
+	void SayWith(const TCHAR* Key, const TArray<FStringFormatArg>& Args, float Seconds);
 	void Stamp(const TCHAR* Piece);
 	/** A quest event "kite <What>" (docs/kites.md lists them). */
 	void Event(const TCHAR* What);
@@ -305,6 +307,10 @@ private:
 	bool bStampDragon = false;
 	/** The kite out now has been up a while since it was last on its reel (wound in whole after that: "kite landed"). */
 	bool bFlewSinceWound = false;
+	/** This flight: the longest it has been up in one go (s) and its greatest height over the hand (m), for the line as it
+	 *  comes home on the reel. */
+	float FlightUpS = 0.f;
+	float FlightTopM = 0.f;
 	int32 ForcedReel = 0;
 	bool bForced = false;
 	float ForcedSteer = 0.f;

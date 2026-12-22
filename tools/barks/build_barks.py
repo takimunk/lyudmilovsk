@@ -55,7 +55,10 @@ EVENTS = {"rest_sit", "rest_carry", "rest_serve", "rest_bill", "rest_bye",
           # loops, somebody it passes low over
           "kite_hold_yes", "kite_hold_go", "kite_lesson", "kite_rescue_thanks", "kite_loop_cheer", "kite_low_pass",
           # whose kite hangs in a tree asks him to get it down as he comes by (the quest kite_tree)
-          "kite_snag_ask"}
+          "kite_snag_ask",
+          # the rink (docs/winter_play.md, ULyudWinterPlay::BarkNearRink): a skater near when the hero falls, or after his
+          # longest glide yet
+          "skate_fall_help", "skate_glide_cheer"}
 # a talk with the hero (docs/town_talk.md "A talk"): the events are listed with its data (tools/townchat/content.py)
 sys.path.insert(0, os.path.join(HERE, "..", "townchat"))
 import content as townchat_content  # noqa: E402
