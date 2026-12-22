@@ -8,6 +8,7 @@
 #include "LyudGameMenu.h"
 #include "LyudSave.h"
 #include "LyudText.h"
+#include "Plants/PlantDevTool.h"
 #include "UI/LyudGraphics.h"
 #include "UI/LyudSettings.h"
 #include "UI/LyudUIText.h"
@@ -398,6 +399,19 @@ TSharedRef<SWidget> SLyudGameMenu::MakePause()
 		+ SVerticalBox::Slot().AutoHeight()[MakeButton(LyudText::Get(TEXT("ui.menu.save")), [this] { Show(EScreen::Save); })]
 		+ SVerticalBox::Slot().AutoHeight()[MakeButton(LyudText::Get(TEXT("ui.menu.load")), [this] { Show(EScreen::Load); })]
 		+ SVerticalBox::Slot().AutoHeight()[MakeButton(LyudText::Get(TEXT("ui.menu.settings")), [this] { Show(EScreen::Settings); })]
+		// the keys card (H): the menu goes and the card comes up over the game (H takes it away)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeButton(LyudText::Get(TEXT("ui.menu.keys")), [O]
+			{
+				if (O.IsValid())
+				{
+					UWorld* MenuWorld = O->GetWorld();
+					O->Close();
+					APlantDevTool::ShowHelp(MenuWorld);
+				}
+			})
+		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeButton(LyudText::Get(TEXT("ui.menu.main_menu")), [this] { Show(EScreen::Main); })];
 }
 
@@ -512,6 +526,18 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 		[
 			SNew(STextBlock).Font(LyudUI::Font(18)).ColorAndOpacity(LyudMenuStyle::Text)
 			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::SunGlareOn() ? TEXT("ui.settings.sun_glare_on") : TEXT("ui.settings.sun_glare_off")); })
+		])
+	];
+	// the first-use hints (a key's hint once, when it first helps) on or off
+	Box->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+	[
+		Focusable(SNew(SButton)
+		.ButtonStyle(&LyudMenuStyle::Button())
+		.HAlign(HAlign_Center)
+		.OnClicked_Lambda([] { LyudSettings::SetHintsOn(!LyudSettings::HintsOn()); return FReply::Handled(); })
+		[
+			SNew(STextBlock).Font(LyudUI::Font(18)).ColorAndOpacity(LyudMenuStyle::Text)
+			.Text_Lambda([Words = MakeShared<LyudUIText::FKeyedText>()] { return Words->Get(LyudSettings::HintsOn() ? TEXT("ui.settings.hints_on") : TEXT("ui.settings.hints_off")); })
 		])
 	];
 #if PLATFORM_MAC

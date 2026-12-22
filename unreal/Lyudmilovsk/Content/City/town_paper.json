@@ -622,6 +622,24 @@
    "days": [
     0
    ]
+  },
+  {
+   "k": "paper.rail.arrow.tue",
+   "days": [
+    1
+   ]
+  },
+  {
+   "k": "paper.rail.arrow.wed",
+   "days": [
+    2
+   ]
+  },
+  {
+   "k": "paper.rail.arrow.thu",
+   "days": [
+    3
+   ]
   }
  ],
  "market": [

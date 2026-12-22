@@ -27,6 +27,8 @@
 #include "Audio/LyudSoundscape.h"
 #include "Animals/AnimalFriends.h"
 #include "Birds/BirdBook.h"
+#include "Birds/BirdFeeder.h"
+#include "Birds/BirdLife.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Fishing/LyudFishing.h"
 #include "Food/LyudBite.h"
@@ -34,6 +36,7 @@
 #include "Photo/LyudPhoto.h"
 #include "Slate/WidgetRenderer.h"
 #include "Smoking/LyudSmoking.h"
+#include "UI/LyudBirdGuide.h"
 #include "UI/LyudDiaryBook.h"
 #include "UI/SLyudDiary.h"
 #include "UI/SLyudHud.h"
@@ -42,6 +45,8 @@
 namespace
 {
 	TAutoConsoleVariable<int32> CVarHud(TEXT("lyud.Hud"), 1, TEXT("The HUD: the date and time, the followed quest, short notes (0 = hidden)."));
+
+	TAutoConsoleVariable<int32> CVarFirstHints(TEXT("lyud.Hints"), 1, TEXT("First-use hints: each main key once, when it first helps (0 = none; the Settings page)."));
 
 	TAutoConsoleVariable<int32> CVarBinoculars(TEXT("lyud.BinocularsHold"), 0, TEXT("Holds the binoculars up as if the right mouse button were down (headless checks)."));
 
@@ -92,6 +97,59 @@ namespace
 	}
 }
 
+// named: unity builds merge the anonymous namespaces of neighbouring files
+namespace LyudFirstHints
+{
+	/** The first-use hints, in the order they go when two are due at once (docs/ui.md "First-use hints"). */
+	enum class EHint : uint8 { Walk, Use, Diary, Keys, Map, Sneak, Feed, Binoculars, Guide, Camera, Count };
+	constexpr int32 NumHints = static_cast<int32>(EHint::Count);
+
+	/** A hint's id (kept in the save), the "key — words" chips it shows, and how long it stays up at most. */
+	struct FHintDef
+	{
+		const TCHAR* Id;
+		const TCHAR* Chips[2];
+		float Seconds;
+	};
+
+	const FHintDef HintDefs[] =
+	{
+		{ TEXT("walk"), { TEXT("ui.hint.walk"), TEXT("ui.hint.look") }, 14.f },
+		{ TEXT("use"), { TEXT("ui.hint.use"), nullptr }, 9.f },
+		{ TEXT("diary"), { TEXT("ui.hint.journal"), TEXT("ui.hint.things") }, 11.f },
+		{ TEXT("keys"), { TEXT("ui.hint.keys"), TEXT("ui.hint.menu") }, 10.f },
+		{ TEXT("map"), { TEXT("ui.hint.map_quest"), nullptr }, 10.f },
+		{ TEXT("sneak"), { TEXT("ui.hint.walk_slow"), TEXT("ui.hint.crouch") }, 10.f },
+		{ TEXT("feed"), { TEXT("ui.hint.feed"), TEXT("ui.hint.throw") }, 11.f },
+		{ TEXT("binoculars"), { TEXT("ui.hint.binoculars"), nullptr }, 9.f },
+		{ TEXT("guide"), { TEXT("ui.hint.guide"), nullptr }, 9.f },
+		{ TEXT("camera"), { TEXT("ui.hint.camera"), nullptr }, 9.f },
+	};
+	static_assert(static_cast<int32>(UE_ARRAY_COUNT(HintDefs)) == NumHints, "one HintDefs entry per EHint");
+
+	/** The ids as names, made once (this is asked every frame a hint waits). */
+	const FName& HintId(EHint Which)
+	{
+		static const TArray<FName> HintNames = []
+		{
+			TArray<FName> Made;
+			for (const FHintDef& Def : HintDefs)
+			{
+				Made.Add(FName(Def.Id));
+			}
+			return Made;
+		}();
+		return HintNames[static_cast<int32>(Which)];
+	}
+
+	/** Seconds between one hint going and the next coming up; and from the diary's hint to the keys card's. */
+	constexpr float HintPause = 4.f;
+	constexpr float KeysAfterDiary = 25.f;
+	/** Birds this near (cm) are near enough to creep up on and feed; this near, to look at through the binoculars. */
+	constexpr float BirdNearCm = 1500.f;
+	constexpr float BirdFarCm = 5000.f;
+}
+
 ULyudGameScreen* ULyudGameScreen::Get(const UObject* WorldContext)
 {
 	const UWorld* World = GEngine ? GEngine->GetWorldFromContextObject(WorldContext, EGetWorldErrorMode::ReturnNull) : nullptr;
@@ -132,20 +190,36 @@ void ULyudGameScreen::OnWorldBeginPlay(UWorld& InWorld)
 	}
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(&InWorld))
 	{
-		// the head lamp switched off stays off over a save (bLampOn is this object's one SaveGame field)
+		// the head lamp switched off stays off over a save, and the first-use hints shown are not shown again (bLampOn,
+		// HintsShown and HintsKept are this object's SaveGame fields)
 		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
 		{
 			if (Save)
 			{
+				HintsKept = 1;
 				Save->WriteObject(TEXT("GameScreen"), this);
 			}
 		});
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
 		{
 			bAnnounced = true;
-			if (Save)
+			HintsShown.Reset();
+			HintsKept = 0;
+			const bool bRead = Save && Save->ReadObject(TEXT("GameScreen"), this);
+			if (!bRead || HintsKept == 0)
 			{
-				Save->ReadObject(TEXT("GameScreen"), this);
+				// a save from before the hints were kept (or with no record of this screen at all): a game under way,
+				// whose player has found the keys by now
+				for (int32 I = 0; I < static_cast<int32>(LyudFirstHints::EHint::Count); ++I)
+				{
+					HintsShown.AddUnique(LyudFirstHints::HintId(static_cast<LyudFirstHints::EHint>(I)));
+				}
+			}
+			DiaryHintAt = -1.f;
+			bQuestMoved = false;
+			if (HintUp != INDEX_NONE && Hud)
+			{
+				Hud->EndHint();
 			}
 		});
 	}
@@ -156,7 +230,14 @@ void ULyudGameScreen::OnWorldBeginPlay(UWorld& InWorld)
 	}
 	QuietFor = 2.f;
 	bAnnounced = false;
-	FirstStep = 0;
+	// the first-use hints start over with the level (a new game; a load brings the shown ones back in OnAfterLoad)
+	HintsShown.Reset();
+	HintUp = INDEX_NONE;
+	HintGap = 3.f;
+	HintClock = 0.f;
+	DiaryHintAt = -1.f;
+	bQuestMoved = false;
+	BirdLookAt = 0.f;
 	bWalked = false;
 	bWalkFromSet = false;
 	// what the diary's first opening loads (its handwriting, paper, page material, the maps): read in the background
@@ -647,6 +728,7 @@ void ULyudGameScreen::OnNews(ELyudQuestNews What, FName Id)
 		}
 		break;
 	case ELyudQuestNews::Stage:
+		bQuestMoved = bQuestMoved || QuietFor <= 0.f;
 		Hud->QuestToast(ELyudToast::Quest, LyudText::Get(TEXT("ui.toast.quest_stage"), { FStringFormatArg(Title) }), NextStepText(Id));
 		break;
 	case ELyudQuestNews::Done:
@@ -669,96 +751,160 @@ void ULyudGameScreen::OnItemAdded(FName Id, int32 Count)
 	Hud->ItemToast(Id, Count);
 }
 
-void ULyudGameScreen::UpdateFirstSteps(APlayerController* PC, float DeltaTime)
+bool ULyudGameScreen::HintsBusy(APlayerController* PC)
 {
-	// A new game's first minutes, one hint at a time and only when nothing else asks for the eyes: how to walk and look
-	// (until he walks), then the diary's keys (until it is opened), later where all the keys are listed (H). A load
-	// shows none (FirstStep stays 0).
-	if (FirstStep <= 0 || FirstStep >= 7 || !Hud || !PC)
+	UWorld* World = GetWorld();
+	const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
+	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
+	// (the diary, the menu, a trade or another system's page, a pause, a seat's cutscene or a scripted walk, the camera at the eye)
+	if (IsOpen() || (Menu && Menu->IsOpen()) || (UI && UI->IsOpen()) || UGameplayStatics::IsGamePaused(World) || PC->IsMoveInputIgnored()
+		|| ULyudPhoto::IsUp(World))
+	{
+		return true;
+	}
+	// (a talk's panel is where the hint would be read; the director is kept, not iterated for each frame a hint waits:
+	// TActorIterator gathers the class's objects into a new array each time)
+	if (!TalkDirector.IsValid() && TalkDirectorLookAt <= 0.f)
+	{
+		TalkDirectorLookAt = 2.f;
+		TActorIterator<ANpcTalkDirector> DirectorIt(World);
+		TalkDirector = DirectorIt ? *DirectorIt : nullptr;
+	}
+	const ANpcTalkDirector* Director = TalkDirector.Get();
+	return Director && Director->IsTalking();
+}
+
+void ULyudGameScreen::UpdateHints(APlayerController* PC, float DeltaTime)
+{
+	// Each main key once, at the moment it first helps, one at a time and never over a talk, the diary, a menu or a trade:
+	// walking and looking (until he walks), E (the first line that offers it), the diary's keys (once he walks), the map
+	// (once a quest moves on), the keys card H (a while after the diary's), creeping and feeding (birds near; feed in the
+	// hand), the binoculars (worn, birds about outdoors), the bird guide and the camera (once he has them). A hint whose
+	// key the player has used already is never shown. The shown ones go with the save (HintsShown); lyud.Hints 0 (the
+	// Settings page) shows none.
+	using namespace LyudFirstHints;
+	UWorld* World = GetWorld();
+	if (!Hud || !World || QuietFor > 0.f)
 	{
 		return;
 	}
-	UWorld* World = GetWorld();
-	auto Busy = [this, World]()
-	{
-		const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
-		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
-		if (IsOpen() || (Menu && Menu->IsOpen()) || (UI && UI->IsOpen()) || UGameplayStatics::IsGamePaused(World))
-		{
-			return true;
-		}
-		// (a talk's panel is where the hint would be read; the director is kept, not iterated for each frame a hint waits:
-		// TActorIterator gathers the class's objects into a new array each time)
-		if (!TalkDirector.IsValid() && TalkDirectorLookAt <= 0.f)
-		{
-			TalkDirectorLookAt = 2.f;
-			TActorIterator<ANpcTalkDirector> DirectorIt(World);
-			TalkDirector = DirectorIt ? *DirectorIt : nullptr;
-		}
-		const ANpcTalkDirector* Director = TalkDirector.Get();
-		return Director && Director->IsTalking();
-	};
-	auto Show = [this](std::initializer_list<const TCHAR*> Keys, float Seconds)
-	{
-		TArray<FText> Chips;
-		for (const TCHAR* Key : Keys)
-		{
-			Chips.Add(LyudText::Get(Key));
-		}
-		Hud->Hint(Chips, Seconds);
-	};
-	FirstStepAt -= DeltaTime;
 	TalkDirectorLookAt -= DeltaTime;
-	switch (FirstStep)
+	HintClock += DeltaTime;
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(PC->GetPawn());
+	const ULyudInventory* Inv = ULyudInventory::Get(World);
+	auto IsShown = [this](EHint Which) { return HintsShown.Contains(HintId(Which)); };
+	auto MarkShown = [this](EHint Which)
 	{
-	case 1:
-		if (bWalked)
+		HintsShown.AddUnique(HintId(Which));
+		if (Which == EHint::Diary)
 		{
-			FirstStep = 3;
-			FirstStepAt = 4.f;
+			DiaryHintAt = HintClock;
 		}
-		else if (FirstStepAt <= 0.f && !Busy())
+	};
+	// the player found the key by himself (or did what the hint asks): that hint has done its work
+	auto Learned = [&](EHint Which) -> bool
+	{
+		switch (Which)
 		{
-			Show({ TEXT("ui.hint.walk"), TEXT("ui.hint.look") }, 14.f);
-			FirstStep = 2;
+		case EHint::Walk: return bWalked;
+		case EHint::Use: return PC->WasInputKeyJustPressed(EKeys::E);
+		case EHint::Diary: return IsOpen();
+		case EHint::Keys: return PC->WasInputKeyJustPressed(EKeys::H);
+		case EHint::Map: return IsOpen() && Tab == ELyudScreenTab::Map;
+		case EHint::Sneak: return Hero && (Hero->bIsCrouched || PC->IsInputKeyDown(EKeys::LeftShift));
+		case EHint::Feed: return PC->WasInputKeyJustPressed(EKeys::F) || PC->WasInputKeyJustPressed(EKeys::G);
+		case EHint::Binoculars: return Binoculars > 0.f;
+		case EHint::Guide: return PC->WasInputKeyJustPressed(EKeys::B) && ULyudBirdGuide::IsOwned(World);
+		case EHint::Camera: return PC->WasInputKeyJustPressed(EKeys::V) && Inv && Inv->Count(ULyudPhoto::CameraId) > 0;
+		default: return false;
 		}
-		break;
-	case 2:
-		if (bWalked || !Hud->HasHint())
+	};
+	for (int32 I = 0; I < NumHints; ++I)
+	{
+		const EHint Which = static_cast<EHint>(I);
+		if (!IsShown(Which) && Learned(Which))
 		{
-			Hud->EndHint();
-			FirstStep = 3;
-			FirstStepAt = 4.f;
+			MarkShown(Which);
 		}
-		break;
-	case 3:
-		if (bWalked && FirstStepAt <= 0.f && !Busy())
-		{
-			Show({ TEXT("ui.hint.journal"), TEXT("ui.hint.map"), TEXT("ui.hint.things") }, 11.f);
-			FirstStep = 4;
-		}
-		break;
-	case 4:
-		if (IsOpen() || !Hud->HasHint())
-		{
-			Hud->EndHint();
-			FirstStep = 5;
-			FirstStepAt = 45.f;
-		}
-		break;
-	case 5:
-		if (FirstStepAt <= 0.f && !Busy())
-		{
-			Show({ TEXT("ui.hint.keys"), TEXT("ui.hint.menu") }, 9.f);
-			FirstStep = 6;
-		}
-		break;
-	default:
-		if (PC->WasInputKeyJustPressed(EKeys::H) || !Hud->HasHint())
+	}
+
+	const bool bOn = CVarFirstHints.GetValueOnGameThread() != 0;
+	const bool bBusy = HintsBusy(PC);
+	if (HintUp != INDEX_NONE)
+	{
+		// the one up goes when its key is used, when something else takes the eyes, or when its time is over
+		if (!bOn || bBusy || Learned(static_cast<EHint>(HintUp)))
 		{
 			Hud->EndHint();
-			FirstStep = 7;
 		}
+		if (!Hud->HasHint())
+		{
+			HintUp = INDEX_NONE;
+			HintGap = HintPause;
+		}
+		return;
+	}
+	HintGap -= DeltaTime;
+	if (!bOn || bBusy || HintGap > 0.f || !Hero)
+	{
+		return;
+	}
+
+	// birds about (outdoors), looked for once a second while a bird's hint is still to come
+	static const FName BinocularsItem(TEXT("binoculars"));
+	const bool bWantBirds = !IsShown(EHint::Sneak) || !IsShown(EHint::Feed) || (!IsShown(EHint::Binoculars) && Inv && Inv->IsWorn(BinocularsItem));
+	if (bWantBirds && (BirdLookAt -= DeltaTime) <= 0.f)
+	{
+		BirdLookAt = 1.f;
+		bBirdNear = bBirdFar = false;
+		const ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(World);
+		const UBirdLifeSubsystem* Life = UBirdLifeSubsystem::Get(World);
+		if (Life && Life->IsRunning() && Sound && Sound->GetOutdoors() > 0.5f && !Hero->IsHidden())
+		{
+			const FVector At = Hero->GetActorLocation();
+			bBirdNear = Life->FindBirdsNear(At, BirdNearCm).Num() > 0;
+			bBirdFar = bBirdNear || Life->FindBirdsNear(At, BirdFarCm).Num() > 0;
+		}
+	}
+	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
+	const bool bHandFree = !Hero->IsHandTaken();
+	auto Ready = [&](EHint Which) -> bool
+	{
+		switch (Which)
+		{
+		case EHint::Walk: return true;
+		case EHint::Use: return UI && UI->GetPromptOwner() != nullptr;
+		case EHint::Diary: return bWalked;
+		case EHint::Keys: return IsShown(EHint::Diary) && (DiaryHintAt < 0.f || HintClock - DiaryHintAt >= KeysAfterDiary);
+		case EHint::Map: return bQuestMoved;
+		case EHint::Sneak: return bBirdNear;
+		case EHint::Feed: return bBirdNear && bHandFree && Inv && LyudBirdFeeds::IsFeed(Inv->EquippedItem());
+		case EHint::Binoculars: return bBirdFar && bHandFree && Inv && Inv->IsWorn(BinocularsItem);
+		case EHint::Guide: return ULyudBirdGuide::IsOwned(World);
+		case EHint::Camera: return Inv && Inv->Count(ULyudPhoto::CameraId) > 0;
+		default: return false;
+		}
+	};
+	for (int32 I = 0; I < NumHints; ++I)
+	{
+		const EHint Which = static_cast<EHint>(I);
+		if (IsShown(Which) || !Ready(Which))
+		{
+			continue;
+		}
+		const FHintDef& Def = HintDefs[I];
+		TArray<FText> Chips;
+		for (const TCHAR* Key : Def.Chips)
+		{
+			if (Key)
+			{
+				Chips.Add(LyudText::Get(Key));
+			}
+		}
+		Hud->Hint(Chips, Def.Seconds);
+		HintUp = I;
+		MarkShown(Which);
+		UE_LOG(LogTemp, Log, TEXT("GameScreen: hint %s"), Def.Id);
 		break;
 	}
 }
@@ -916,11 +1062,9 @@ void ULyudGameScreen::Tick(float DeltaTime)
 		{
 			Hud->NewQuestToast(ULyudQuests::QuestTitle(Q->ShownQuest()).ToString(), NextStepText(Q->ShownQuest()));
 		}
-		// ...and then, one at a time, the few keys the first minutes need (FirstSteps)
-		FirstStep = 1;
-		FirstStepAt = 3.f;
 	}
-	UpdateFirstSteps(PC, DeltaTime);
+	// ...and, one at a time, the keys as they first help (a load's too: the ones its game has not shown yet)
+	UpdateHints(PC, DeltaTime);
 
 	// the keys: a section's key takes the diary out on it, turns to it, or (on it) puts the diary away
 	ELyudScreenTab Want = Tab;
