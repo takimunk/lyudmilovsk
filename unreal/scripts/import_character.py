@@ -105,13 +105,10 @@ def import_character(cid):
             if f != "Anims":
                 q = os.path.join(disk, f)
                 shutil.rmtree(q) if os.path.isdir(q) else os.remove(q)
-    params = unreal.ImportAssetParameters()
-    params.is_automated = True
-    params.override_pipelines.append(unreal.SoftObjectPath("/Interchange/Pipelines/DefaultGLTFPipeline.DefaultGLTFPipeline"))
-    params.override_pipelines.append(unreal.SoftObjectPath(pipeline()))
-    mgr = unreal.InterchangeManager.get_interchange_manager_scripted()
-    mgr.import_asset(tmp, unreal.InterchangeManager.create_source_data(glb), params)
-    mgr.wait_until_all_tasks_done(True)
+    # interchange_import: an import that finishes before it returns, so one process takes any number of people
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import interchange_import
+    interchange_import.import_glb(glb, tmp, [pipeline()])
 
     mesh, textures = None, []
     for p in eal.list_assets(tmp, True):

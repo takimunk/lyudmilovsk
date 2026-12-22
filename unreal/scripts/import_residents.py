@@ -577,13 +577,10 @@ def clear(folder):
 
 
 def interchange(glb, tmp):
-    params = unreal.ImportAssetParameters()
-    params.is_automated = True
-    params.override_pipelines.append(unreal.SoftObjectPath("/Interchange/Pipelines/DefaultGLTFPipeline.DefaultGLTFPipeline"))
-    params.override_pipelines.append(unreal.SoftObjectPath(PIPELINE + "." + PIPELINE.split("/")[-1]))
-    mgr = unreal.InterchangeManager.get_interchange_manager_scripted()
-    mgr.import_asset(tmp, unreal.InterchangeManager.create_source_data(glb), params)
-    mgr.wait_until_all_tasks_done(WAIT_CANCEL)
+    # interchange_import: an import that finishes before it returns (the old wait_until_all_tasks_done(True) cancelled
+    # every import after a process's first), so a run takes its whole chunk
+    import interchange_import
+    interchange_import.import_glb(glb, tmp, [PIPELINE + "." + PIPELINE.split("/")[-1]])
     mesh, phys = None, None
     for p in eal.list_assets(tmp, True):
         a = eal.load_asset(p)
