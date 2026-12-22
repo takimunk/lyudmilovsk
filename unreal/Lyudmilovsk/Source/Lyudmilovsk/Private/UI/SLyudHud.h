@@ -30,6 +30,8 @@ private:
 		FText Text;
 		bool bQuest = false;
 		double Born = 0.0;
+		/** Its row in ToastBox (made once, removed when it expires: the others do not slide in again). */
+		TSharedPtr<SWidget> Widget;
 	};
 
 	TWeakObjectPtr<ULyudGameScreen> Owner;
@@ -38,7 +40,6 @@ private:
 	TArray<FToast> Toasts;
 	TSharedPtr<FSlateBrush> MaskBrush;
 	FString Language;
-	bool bToastsDirty = false;
 	mutable FText ClockCache;
 	mutable FString ClockLanguage;
 	mutable int64 ClockMinute = -1;
