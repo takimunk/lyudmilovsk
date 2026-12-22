@@ -14,6 +14,7 @@
 #include "Festival/LyudFestival.h"
 #include "Plants/GameCalendar.h"
 #include "Weather/LyudWeather.h"
+#include "World/LyudPrefetch.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/WidgetComponent.h"
@@ -999,14 +1000,12 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				Body->Tags.Add(TEXT("StationLife"));
 				// the book in the hands of those who read on the way (the Read clip held its two hands round nothing: only the
 				// town's life gives its bodies their book)
-				if (!bRiderBookLooked)
+				// (loaded in the background: the first rider's synchronous load of it stalled that frame; the riders made
+				// meanwhile go without it)
+				if (!bRiderBookLooked && ULyudPrefetch::Ready(this, TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book")))
 				{
 					bRiderBookLooked = true;
 					RiderBook = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"));
-					if (!RiderBook)
-					{
-						RiderBook = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-					}
 				}
 				Body->SetPoseProps(RiderBook, nullptr);
 				// seated in a cabin seen mostly from the ground below or the next pylon: posed every frame only within ~20 m
