@@ -35,7 +35,7 @@ BONES = {
     "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r",
 } | {"%s_0%d_%s" % (f, i, s) for f in ("thumb", "index", "middle", "ring", "pinky") for i in (1, 2, 3) for s in "lr"}
 MORPHS = {"eyeBlinkLeft", "eyeBlinkRight", "jawOpen", "mouthFunnel", "mouthSmile", "browUp"}   # ULyudBodyAnimInstance
-SECTIONS = {"Skin", "Cloth", "Hair", "Eyes"}
+SECTIONS = {"Skin", "Cloth", "Hair", "Eyes"}       # without layout.json; with it, its sections (no Eyes: eyes_in_skin)
 ATTRS = ("POSITION", "NORMAL", "TEXCOORD_0", "TEXCOORD_1", "TEXCOORD_2", "JOINTS_0", "WEIGHTS_0")
 NCOMP = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 CTYPE = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
@@ -106,7 +106,8 @@ def check(path, tiles=None):
     if any(abs(w) > 1e-6 for w in mesh.get("weights", [])):
         out.append("morphs on by default (mesh weights %s)" % mesh["weights"])
     sections = [js["materials"][p["material"]]["name"] if "material" in p else None for p in mesh["primitives"]]
-    if len(sections) != len(SECTIONS) or set(sections) != SECTIONS:
+    want = set(tiles) if tiles else SECTIONS         # three when the eyes are in the Skin atlas (layout.json)
+    if len(sections) != len(want) or set(sections) != want:
         out.append("sections %s" % sections)
     for prim, sec in zip(mesh["primitives"], sections):
         at = prim["attributes"]
