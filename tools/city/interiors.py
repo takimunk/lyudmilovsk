@@ -74,6 +74,8 @@ PUBLIC_KINDS_SKIP = ("residential", "square", "park", "pool")
 # their teleport is OUTSIDE_TP_M metres out in front of the street door, facing it, not inside it
 OUTSIDE_TP_KINDS = ("pier",)
 OUTSIDE_TP_M = 2.5
+# kinds out at sea with no street door (the cruise's motor ship, the Far Light's rock): their teleport stands aboard
+AFLOAT_KINDS = ("ship",)
 QUEST_EVENTS = ("do", "win", "visit", "get", "use", "have", "wear", "reach", "talk", "bird", "walk", "leave_computer", "ask",
                "round_start", "round_done", "photo")  # round_*: the bicycle rounds (ULyudRounds, docs/rounds.md); photo: the film camera
 # (photo <map place | maru | resident key>: a sharp developed frame taken there, or of the dog, or of that resident)
@@ -2492,10 +2494,18 @@ def build_teleports(plan, things, strings, gen_strings):
             local = [ent["pos"][0], ent["pos"][1] + 1.5, ent["pos"][2]]
         else:  # an open hall or a kiosk: in front of it, facing it
             local = [0.0, -2.0, 0.0]
+        yaw = world_yaw(pl["yaw"], 180.0)
+        board = sorted((sp for sp in ex.get("spots", []) if sp.get("kind") == "stand" and sp["pos"][2] >= 0.0),
+                       key=lambda sp: (sp["pos"][2], sp["id"])) if pl["kind"] in AFLOAT_KINDS and not ent else []
+        if board:
+            # no street door: 2 m "in front" was the open sea beside the hull or the rock (the cruise's launch fished him out
+            # as a man overboard); the lowest standing spot aboard or on the jetty instead
+            local = list(board[0]["pos"])
+            yaw = world_yaw(pl["yaw"], board[0].get("yaw", 180.0))
         w = local_to_world(pl["front"], pl["yaw"], local)
         tid = "city." + key
         tps.append({"id": tid, "group": "interiors", "name": "dev.tp." + tid, "x": round(w[0], 2), "y": round(w[1] - pf, 2),
-                    "z": round(w[2] * 100, 1), "yaw": world_yaw(pl["yaw"], 180.0)})
+                    "z": round(w[2] * 100, 1), "yaw": yaw})
         gen_strings["dev.tp." + tid] = {l: strings[name_key][l] for l in LANGS}
         ground = pl["front"][2] * 100
         storeys = collections.OrderedDict()

@@ -3,9 +3,9 @@
  "teleports": [
   {"id": "city.p_pier", "group": "interiors", "name": "dev.tp.city.p_pier", "x": 325.1, "y": 904.36, "z": -3950.0, "yaw": 175.3},
   {"id": "city.p_pier.2", "group": "interiors", "name": "dev.tp.city.p_pier.2", "x": 320.43, "y": 905.57, "z": -1950.0, "yaw": 10.3},
-  {"id": "city.p_ship", "group": "interiors", "name": "dev.tp.city.p_ship", "x": 26000.0, "y": 4007.0, "z": -4150.0, "yaw": -90.0},
+  {"id": "city.p_ship", "group": "interiors", "name": "dev.tp.city.p_ship", "x": 25970.4, "y": 4000.0, "z": -4020.0, "yaw": 180.0},
   {"id": "city.p_ship.2", "group": "interiors", "name": "dev.tp.city.p_ship.2", "x": 26008.05, "y": 4000.0, "z": -3760.0, "yaw": 0.0},
-  {"id": "city.p_farlight", "group": "interiors", "name": "dev.tp.city.p_farlight", "x": 25976.0, "y": 4405.0, "z": -4150.0, "yaw": -90.0},
+  {"id": "city.p_farlight", "group": "interiors", "name": "dev.tp.city.p_farlight", "x": 25997.92, "y": 4270.24, "z": -4070.0, "yaw": -105.5},
   {"id": "city.p_farlight.2", "group": "interiors", "name": "dev.tp.city.p_farlight.2", "x": 25955.78, "y": 4320.76, "z": -3760.0, "yaw": 102.0},
   {"id": "city.p_kiosk1", "group": "interiors", "name": "dev.tp.city.p_kiosk1", "x": 96.92, "y": 469.84, "z": -3950.0, "yaw": 177.9},
   {"id": "city.p_kiosk2", "group": "interiors", "name": "dev.tp.city.p_kiosk2", "x": 103.94, "y": 639.79, "z": -3950.0, "yaw": 177.3},

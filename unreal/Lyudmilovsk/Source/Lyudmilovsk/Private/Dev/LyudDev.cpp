@@ -265,7 +265,10 @@ namespace LyudDev
 				{
 					const TSharedPtr<FJsonObject> O = V->AsObject();
 					FVector Front, Middle;
-					if (O && PlanPoint(O, TEXT("front"), Front) && PlanPoint(O, TEXT("map"), Middle))
+					// a ship-kind plot (the cruise's motor ship, the Far Light's rock) has no street: a few metres out from its
+					// front is the open sea, where the cruise fishes him out as a man overboard (interiors' city.p_ship and
+					// city.p_farlight stand aboard instead)
+					if (O && O->GetStringField(TEXT("kind")) != TEXT("ship") && PlanPoint(O, TEXT("front"), Front) && PlanPoint(O, TEXT("map"), Middle))
 					{
 						// a few metres out from the front, looking at the building
 						const FVector2D In = FVector2D(Middle - Front).GetSafeNormal();
