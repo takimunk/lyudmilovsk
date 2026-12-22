@@ -1,0 +1,53 @@
+{
+ "_doc": "Strings of x_quest_after.json (city.after.<quest>.<n>): what a quest's place shows once the quest is done. Russian is the source.",
+ "city.after.wf_bosun.1": {
+  "ru": "В корзине на синей подушке лежит целый мячик, уже слегка пожёванный. Рядом половинка старого: Кнехт хранит обе, на всякий случай.",
+  "en": "On the blue cushion in the basket lies a whole ball, already a little chewed. The half of the old one is beside it: Bollard keeps both, just in case.",
+  "ja": "かごの青いクッションに、もう少しかじられた丸ごとのボールが置いてある。そばには古いボールの半分。ボラードは念のため両方とっておくらしい。"
+ },
+ "city.after.wf_clocks.1": {
+  "ru": "Напольные часы идут. Маятник ходит в стекле ровно, как дыхание, а на дверце новая бумажка: «Подвес. Шурупы латунные, принесли. Сверено, отстают на одиннадцать дней. Догонят».",
+  "en": "The long-case clock is going. The pendulum swings behind the glass as evenly as breathing, and there is a new slip on the door: \"Suspension. Brass screws, brought. Checked: eleven days slow. It'll catch up.\"",
+  "ja": "置き時計が動いている。ガラスの向こうで振り子が息をするように規則正しく揺れ、扉には新しい紙切れ。「吊り金具。真ちゅうの木ねじ、届いた。照合済み、十一日遅れ。いずれ追いつく」。"
+ },
+ "city.after.wf_coder.1": {
+  "ru": "Последняя папка полная: свежий «Космос и мы» на месте, статья Лан заложена трамвайным билетом. На папке новая записка: «Лан: купил во вторник?! Кавех: во вторник. Просто долго нёс».",
+  "en": "The last folder is full: the new \"Cosmos and Us\" is in place, with a tram ticket marking Lan's article. A new note on the folder: \"Lan: you bought it on Tuesday?! Kaveh: on Tuesday. I just took a long time bringing it.\"",
+  "ja": "最後のファイルがそろった。新しい「宇宙と私たち」が収まり、ランの記事には市電の切符がはさんである。ファイルには新しいメモ。「ラン：火曜に買ったの？！　カヴェー：火曜に。持ってくるのに時間がかかっただけ」。"
+ },
+ "city.after.wf_doctor.1": {
+  "ru": "На столе две тетради. На новой крупно: «Том второй». Первая запись: «Чайка субботняя. Поместилась». А ниже, мельче: «Вид: редкий. Поведение: помогает».",
+  "en": "Two exercise books on the desk. The new one says in big letters: \"Volume Two\". The first entry: \"Saturday's gull. It fitted.\" And below, smaller: \"Species: rare. Behaviour: helpful.\"",
+  "ja": "机にノートが二冊。新しいほうには大きく「第二巻」。最初の記録は「土曜日のカモメ。入った」。その下に小さく「種：まれ。習性：手伝ってくれる」。"
+ },
+ "city.after.wf_fisher.1": {
+  "ru": "В пустой ячейке теперь блестит блесна. Надпись на дне зачёркнута, сверху приписано: «Окунь умнее. Я тоже».",
+  "en": "A spoon lure glints in the cell that was empty. The pencil on the bottom is crossed out, and above it: \"The perch is cleverer. So am I.\"",
+  "ja": "空だった仕切りに、今はスプーンがきらりと光る。底の鉛筆書きは線で消され、その上に「スズキは利口だ。こっちもだ」。"
+ },
+ "city.after.wf_keeper.1": {
+  "ru": "Кормушки на столе нет, остались только стружки и кисточка. На листке приписано: «Висит у двери. Первой была синица. Скворцы присматриваются».",
+  "en": "The feeder is gone from the table; only shavings and a brush are left. On the sheet, added: \"Hanging by the door. A tit came first. The starlings are still making up their minds.\"",
+  "ja": "テーブルに巣箱はもうなく、かんなくずと刷毛だけが残っている。紙に書き足してある。「戸口に掛けた。最初はシジュウカラ。ムクドリはまだ様子見」。"
+ },
+ "city.after.wf_photo.1": {
+  "ru": "Подшивка «Берегов» стоит без пробела: февраль, март, апрель, май, июнь. Из лиссабонского номера торчит закладка, а на ней карандашом: «Канатка. Снять так же».",
+  "en": "The file of \"Shores\" stands without a gap: February, March, April, May, June. A bookmark sticks out of the Lisbon issue, pencilled: \"Cable car. Shoot it the same way.\"",
+  "ja": "「岸辺」の綴りはもう抜けがない。二月、三月、四月、五月、六月。リスボンの号からしおりがのぞき、鉛筆で「ロープウェイ。同じように撮る」。"
+ },
+ "city.after.wf_piano.1": {
+  "ru": "Банка на пианино полна фруктовых карамелек. Если тряхнуть, они звенят почти чистым «ля».",
+  "en": "The jar on the piano is full of fruit candies. Shake it and they ring an almost clean A.",
+  "ja": "ピアノの上の瓶はフルーツキャンディーでいっぱいだ。振ると、ほとんど澄んだ「ラ」の音で鳴る。"
+ },
+ "city.after.wf_toys.1": {
+  "ru": "Медведя на столике уже нет: он на ярмарке, в первом ряду. Вместо него лежит выкройка второго, и на ней пуговицы, четыре штуки, про запас.",
+  "en": "The bear is no longer on the low table: he is at the fair, in the front row. In his place lies the pattern for a second one, with buttons on it, four of them, to spare.",
+  "ja": "低いテーブルにもうクマはいない。市の最前列に並んでいるのだ。代わりに二匹目の型紙が置かれ、その上にボタンが四つ、予備に。"
+ },
+ "city.after.wf_writer.1": {
+  "ru": "Корзина пустая. На машинке лист, напечатанный до конца: «Заметка № 214. В город приехал мальчик, который носит соседям газету, хотя его никто не просил».",
+  "en": "The basket is empty. A sheet in the typewriter is typed to the end: \"Piece No. 214. A boy has come to town who brings his neighbours the paper, though nobody asked him to.\"",
+  "ja": "くずかごは空っぽだ。タイプライターの紙は最後まで打ってある。「コラム第二一四回。頼まれもしないのに近所に新聞を届ける少年が、町にやって来た」。"
+ }
+}

@@ -1,0 +1,103 @@
+{
+ "_doc": "What the town remembers of a finished quest (docs/city_interiors.md \"After a quest\"): a line at the quest's place, shown once the quest is done; hide = the act's lines the quest made untrue. Words in strings/x_quest_after.json.",
+ "after": {
+  "wf_bosun": [
+   {
+    "act": "wf_bosun_basket",
+    "k": "city.after.wf_bosun.1",
+    "hide": [
+     "city.wf.bosun.basket.1"
+    ]
+   }
+  ],
+  "wf_clocks": [
+   {
+    "act": "wf_clocks_longcase",
+    "k": "city.after.wf_clocks.1",
+    "hide": [
+     "city.wf.clocks.longcase.1",
+     "city.wf.clocks.longcase.2",
+     "city.wf.clocks.longcase.3"
+    ]
+   }
+  ],
+  "wf_coder": [
+   {
+    "act": "wf_coder_mags",
+    "k": "city.after.wf_coder.1",
+    "hide": [
+     "city.wf.coder.mags.1",
+     "city.wf.coder.mags.2"
+    ]
+   }
+  ],
+  "wf_doctor": [
+   {
+    "act": "wf_doctor_diary",
+    "k": "city.after.wf_doctor.1",
+    "hide": [
+     "city.wf.doctor.diary.2"
+    ]
+   }
+  ],
+  "wf_fisher": [
+   {
+    "act": "wf_fisher_tackle",
+    "k": "city.after.wf_fisher.1",
+    "hide": [
+     "city.wf.fisher.tackle.2"
+    ]
+   }
+  ],
+  "wf_keeper": [
+   {
+    "act": "wf_keeper_feeder",
+    "k": "city.after.wf_keeper.1",
+    "hide": [
+     "city.wf.keeper.feeder.1",
+     "city.wf.keeper.feeder.2"
+    ]
+   }
+  ],
+  "wf_photo": [
+   {
+    "act": "wf_photo_mags",
+    "k": "city.after.wf_photo.1",
+    "hide": [
+     "city.wf.photo.mags.1",
+     "city.wf.photo.mags.2"
+    ]
+   }
+  ],
+  "wf_piano": [
+   {
+    "act": "wf_piano_jar",
+    "k": "city.after.wf_piano.1",
+    "hide": [
+     "city.wf.piano.jar.1",
+     "city.wf.piano.jar.2"
+    ]
+   }
+  ],
+  "wf_toys": [
+   {
+    "act": "wf_toys_bear",
+    "k": "city.after.wf_toys.1",
+    "hide": [
+     "city.wf.toys.bear.1",
+     "city.wf.toys.bear.2"
+    ]
+   }
+  ],
+  "wf_writer": [
+   {
+    "act": "wf_writer_basket",
+    "k": "city.after.wf_writer.1",
+    "hide": [
+     "city.wf.writer.basket.1",
+     "city.wf.writer.basket.2"
+    ]
+   }
+  ]
+ }
+}
