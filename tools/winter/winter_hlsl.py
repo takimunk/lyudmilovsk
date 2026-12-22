@@ -12,7 +12,14 @@ Frame: world centimetres; the noises take metres. MPC_LyudWinter (ULyudWinterSub
   Ice        open strip m, its raggedness m, cover 0..1 (0 = no ice drawn), thickness cm
   IceRail    rail line Y cm, X from, X to, half width m
   IceDrift   floes' drift x, y cm, still water z cm, seed
+  Blow       drifting snow over the ground 0..1, the wind's direction x, y (unit, downwind), the flow's phase 0..1
+             (ULyudWinterSubsystem::StepFlakes: the distance the spindrift has run over FlowM, wrapped; two layers
+             cross-faded so the wrap never shows)
+  Spring     how much of the pack has melted since its peak 0..1 (FSnowInputs::MeltOut), 0, 0, 0
 """
+
+# metres one cycle of the spindrift's flow runs (the layers' cross-fade period): LyudWinter.cpp's WinterBlowFlowM
+FLOW_M = 24.0
 
 NOISE = r"""
     float Hash01(int x, int y, uint seed)
@@ -58,7 +65,7 @@ return float3(0, 0, d * (1.0 - 0.95 * saturate(pm * 4.0)) * 100.0);
 """
 
 # --- the snow decal over the whole map: returns base colour, Opacity, Normal (world), Roughness
-DECAL = r"""
+DECAL = ("const float FLOWM = %.1f;\n" % FLOW_M) + r"""
 struct LW
 {
 """ + NOISE + r"""
@@ -89,6 +96,9 @@ float depth = w.Depth(P.xy, FRect, Dep, View.SharedBilinearClampedSampler);
 float2 m = P.xy * 0.01;
 float cover = 0.0;
 float pressed = 0.0;
+float spin = 0.0;
+// the spring's melt (Spring.x: how much of the pack is gone since its peak): roofs, rails and benches go first
+float rest = max(1.0 - Sp.x, 0.001);
 float3 n = ng;
 if (ground > -1.0e8 && P.z < ground - 60.0)
 {
@@ -123,6 +133,33 @@ if (ground > -1.0e8 && P.z < surf + 45.0 && ng.z > 0.3)
         float k = 100.0 * depth * 0.85 / (2.0 * pe) * nearW;
         n = normalize(n + float3(px * k, py * k, 0.0));
     }
+    // spindrift: in a wind that lifts the snow, wisps of it snake over the surface along the wind (two layers of
+    // stretched, meandering noise slid downwind and cross-faded, so the flow never jumps when its phase wraps)
+    if (Bl.x > 0.01)
+    {
+        float2 dw = Bl.yz;
+        float2 q = float2(dot(m, dw), dot(m, float2(-dw.y, dw.x)));
+        float ph = frac(Bl.w);
+        float phb = frac(Bl.w + 0.5);
+        float wa = 1.0 - abs(1.0 - 2.0 * ph);
+        float wisps = 0.0;
+        for (int k = 0; k < 2; k++)
+        {
+            float off = (k == 0 ? ph : phb) * FLOWM + (k == 0 ? 0.0 : 37.0);
+            float2 r = float2(q.x - off, q.y + (k == 0 ? 0.0 : 11.0));
+            r.y += 0.9 * sin(r.x * 0.31 + 6.0 * w.Value(r, 9.0, 41u));
+            float a = w.Value(float2(r.x * 0.16, r.y * 1.7), 1.0, 42u + uint(k));
+            float b = w.Value(float2(r.x * 0.45, r.y * 4.0), 1.0, 44u + uint(k));
+            float v = smoothstep(0.5, 0.78, a) * (0.55 + 0.45 * b);
+            wisps += v * (k == 0 ? wa : 1.0 - wa);
+        }
+        // more of it toward the ridges and the open ground; none where the snow is gone
+        float drift = saturate(wisps * 1.4) * saturate(Bl.x * 1.3) * saturate(depth * 40.0 + 0.2);
+        cover = max(cover, drift * 0.75);
+        n = normalize(lerp(n, float3(0, 0, 1), drift * 0.6));
+        pressed *= 1.0 - drift;
+        spin = drift;
+    }
     // the wind's ripples and the snow's soft lumps (cm scale relief the 1 m field can't hold)
     float3 rip = float3(w.Value(P.xy, 90.0, 31u) - 0.5, w.Value(P.yx, 115.0, 33u) - 0.5, 0.0)
                + 0.6 * float3(w.Value(P.xy, 23.0, 34u) - 0.5, w.Value(P.yx, 29.0, 35u) - 0.5, 0.0);
@@ -143,7 +180,10 @@ else
     }
     float sheltered = (roof > 1.8 && ground > -1.0e8 && P.z < ground + roof * 100.0 - 60.0) ? 1.0 : 0.0;
     float up = smoothstep(0.35, 0.72, ng.z);
-    float level = S.x * 100.0;
+    // a warm roof, a dark sun-warmed rail or bench bares well before the ground (at ~40-60% of the melt, patchy);
+    // divided by rest as the ground's factor is (S.x falls with it): the snow goes smoothly, never all at once
+    float outAt = 0.32 + 0.3 * w.Fbm(m, 4.0, 13u);
+    float level = S.x * 100.0 * saturate((rest - outAt) / (1.0 - outAt)) / rest;
     float thr = 0.6 + 2.5 * w.Fbm(m, 0.9, 12u);
     cover = up * (1.0 - sheltered) * smoothstep(thr * 0.4, thr, level);
     n = normalize(lerp(ng, float3(0, 0, 1), 0.65));
@@ -159,9 +199,11 @@ float3 col = lerp(old, fresh, S.y);
 col *= (1.0 - 0.25 * S.z) * (0.94 + 0.06 * w.Fbm(m, 3.0, 24u));
 // pressed snow (footprints) a little greyer and glossier
 col *= 1.0 - 0.12 * pressed;
+// the drifting snow: loose, bright and matt
+col = lerp(col, float3(0.93, 0.95, 0.98), spin * 0.7);
 Opacity = cover;
 Normal = n;
-Roughness = lerp(0.72, 0.42, S.z) - 0.08 * S.y - 0.15 * pressed;
+Roughness = lerp(lerp(0.72, 0.42, S.z) - 0.08 * S.y - 0.15 * pressed, 0.9, spin);
 return col;
 """
 
@@ -333,7 +375,11 @@ return float3(0.86, 0.89, 0.93);
 """
 
 # --- falling snow (ALyudSnowFx): every flake a quad at the camera; P the actor (the camera), C its corner (UV0),
-# R1, R2 its randoms (UV1, UV2), T the time; Box (x, y, z sizes cm, density 0..1), Wind (cm/s)
+# R1, R2 its randoms (UV1, UV2), T the time. Box (x, y, z sizes cm, density 0..1);
+# Drift (how far the air has carried the flakes x, y cm, wrapped at DriftWrap boxes; how far they have fallen, cm,
+#        wrapped at DriftWrap box heights: ALyudSnowFx integrates both, so a change of the wind or of the fall's speed
+#        never jumps them; each flake's own speed is a twentieth step, so the wraps never show);
+# Air (the wind now x, y cm/s, its gustiness 0..1, the fall's speed now cm/s): the eddies and the streaks
 FLAKES_WPO = r"""
 struct LWF
 {
@@ -347,16 +393,23 @@ struct LWF
 LWF w;
 float id = frac(R1.x * 37.13 + R2.x * 91.71 + R1.y * 13.37);
 if (id > Box.w) return float3(0, 0, 0);    // not falling now: a quad of no size at the camera
-// Style: x flake size, y fall speed, z sway, w the share swept along near the ground (blowing snow)
-float speed = lerp(65.0, 135.0, R2.y) * Style.y;
+// Style: x flake size, y fall speed (in Drift.z and Air.w already), z sway, w the share swept along near the ground
+float fs = (13.0 + floor(R2.y * 14.999)) / 20.0;             // 0.65 .. 1.35 in twentieths (Drift.z wraps at 20 heights)
 float3 base = float3(R1.x, R1.y, R2.x) * Box.xyz;
 bool low = frac(id * 7.31) < Style.w;
-float gust = low ? 1.35 : 0.9;
-float3 pos = base + float3(Wind.x * T * gust, Wind.y * T * gust, low ? 0.0 : -speed * T);
+float gust = low ? 1.35 : 0.9;                               // 27 / 20 and 18 / 20 (Drift.xy wraps at 20 boxes)
+float3 pos = base + float3(Drift.xy * gust, low ? 0.0 : -Drift.z * fs);
 float ph = R1.x * 61.0 + R2.y * 17.0;
 pos.xy += float2(sin(T * 1.3 + ph), cos(T * 1.1 + ph * 1.7)) * 18.0 * Style.z;
 float3 rel = (frac((pos - P) / Box.xyz + 0.5) - 0.5) * Box.xyz;
 float3 wp = P + rel;
+// the gusts' eddies: a swirling field in the world (neighbouring flakes swirl together), stronger the gustier and
+// the harder it blows; the low sheet is tossed up and down too
+float ms = length(Air.xy) * 0.01;
+float amp = (low ? 95.0 : 55.0) * saturate(ms / 12.0) * (0.35 + 0.65 * Air.z);
+float2 sw = float2(sin(wp.y * 0.0045 + T * 1.9 + 2.0 * sin(wp.x * 0.0021 - T * 0.7)),
+                   cos(wp.x * 0.0040 - T * 1.6 + 2.0 * sin(wp.y * 0.0026 + T * 0.5)));
+wp.xy += sw * amp;
 // none under the snow's surface, none under a roof
 float ground = w.Ground(wp.xy, CRect, Cov, View.SharedBilinearClampedSampler, B.z);
 if (ground > -1.0e8)
@@ -364,8 +417,8 @@ if (ground > -1.0e8)
     float2 fuv = (wp.xy - FRect.xy) * FRect.zw;
     float d = (all(fuv > 0.0) && all(fuv < 1.0)) ? max(Dep.SampleLevel(View.SharedBilinearClampedSampler, fuv, 0).r, 0.0) : 0.0;
     float surf = ground + d * 100.0;
-    // blowing snow: a sheet streaming along a metre or two over the snow, thickest at the bottom
-    if (low) wp.z = surf + 5.0 + 160.0 * R2.x * R2.x + 6.0 * sin(T * 3.1 + ph);
+    // blowing snow: a sheet streaming along a metre or two over the snow, thickest at the bottom, tossed by the gusts
+    if (low) wp.z = surf + 5.0 + 160.0 * R2.x * R2.x + 6.0 * sin(T * 3.1 + ph) + amp * 0.35 * (1.0 + sw.x) * R2.x;
     if (wp.z < surf) return float3(0, 0, 0);
     float2 cuv = (wp.xy - CRect.xy) * CRect.zw;
     float roof = Cov.SampleLevel(View.SharedPointClampedSampler, cuv, 0).g;
@@ -376,7 +429,17 @@ float3 Uv = ResolvedView.ViewToTranslatedWorld[1].xyz;
 float dist = length(rel);
 // ~2 cm flakes (clumps); far ones kept at least ~a pixel and fainter (the pixel shader)
 float size = max(1.1, dist * 0.0022) * lerp(0.6, 1.4, R1.y) * Style.x;
-wp += (Rv * C.x + Uv * C.y) * size;
+// a driven flake is a streak: drawn stretched along its motion across the view by what it covers in ~1/45 s (a
+// blizzard's flakes fly by as lines, a calm snow's drift down as flecks), a little thinner the longer
+float3 v = float3(Air.xy * gust, low ? 0.0 : -Air.w * fs);
+float2 vs = float2(dot(v, Rv), dot(v, Uv));
+float vl = length(vs);
+float streak = min(vl * 0.022, 70.0);
+float2 dv = vl > 1.0 ? vs / vl : float2(0.0, 1.0);
+float3 along = Rv * dv.x + Uv * dv.y;
+float3 across = Uv * dv.x - Rv * dv.y;
+float thin = lerp(1.0, 0.55, saturate(streak / (6.0 * size)));
+wp += along * C.y * (size + 0.5 * streak) + across * C.x * size * thin;
 return wp - P;
 """
 

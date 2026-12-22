@@ -32,6 +32,9 @@ struct LYUDMILOVSK_API FLyudWinterNow
 	UPROPERTY(BlueprintReadOnly, Category = "Winter") float DriftFromDeg = 0.f;
 	UPROPERTY(BlueprintReadOnly, Category = "Winter") float SnowAgeDays = 0.f;
 	UPROPERTY(BlueprintReadOnly, Category = "Winter") float Melt = 0.f;
+	/** How much of this snow pack has melted since its peak 0..1: the spring's melt goes in patches (south slopes,
+	 *  roofs and sunny open ground first; the shade, the forest and the drifts last). */
+	UPROPERTY(BlueprintReadOnly, Category = "Winter") float MeltOut = 0.f;
 	/** Sea ice: how much of the open sea is frozen 0..1 and how thick, cm. */
 	UPROPERTY(BlueprintReadOnly, Category = "Winter") float IceCover = 0.f;
 	UPROPERTY(BlueprintReadOnly, Category = "Winter") float IceCm = 0.f;
@@ -150,6 +153,10 @@ private:
 	/** The sky (is it the space view?), found once: not an actor iteration every snowy frame. */
 	TWeakObjectPtr<ALyudSky> SkyRef;
 	UPROPERTY(Transient) TObjectPtr<class ALyudSnowFx> Flakes;
+	/** The spindrift snaking over the snow (MPC Blow): how much 0..1, downwind, the flow's phase 0..1 (StepFlakes). */
+	float BlowAmount = 0.f;
+	FVector2D BlowDir = FVector2D(0.0, 1.0);
+	float BlowPhase = 0.f;
 	TWeakObjectPtr<ALyudSea> Sea;
 	float SeaWindScale = -1.f;
 	float WadeSpeed = -1.f;
@@ -322,17 +329,25 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Snow") TObjectPtr<UStaticMeshComponent> Flakes;
 
-	/** Follows the camera; Density 0..1 of the flakes shown, Wind cm/s, Style: flake size x, fall speed x, sway x,
-	 * share swept along near the ground (blowing snow). */
-	void Drive(const FVector& Camera, float Density, const FVector& Wind, const FLinearColor& Style, float DeltaSeconds);
+	/** Follows the camera; Density 0..1 of the flakes shown, Wind cm/s (with the gust at the camera), Gustiness 0..1,
+	 * Style: flake size x, fall speed x, sway x, share swept along near the ground (blowing snow). FadeSeconds: how
+	 * fast the density eases (a cabin's roof: at once); the drift is integrated by the frame's DeltaSeconds. */
+	void Drive(const FVector& Camera, float Density, const FVector& Wind, float Gustiness, const FLinearColor& Style, float DeltaSeconds, float FadeSeconds);
 
 	static constexpr int32 Count = 40000;
 	static constexpr float BoxCm = 2200.f;
 	static constexpr float BoxHeightCm = 1200.f;
+	/** The integrated drift and fall wrap at this many boxes (every flake's speed is a twentieth step: no jump). */
+	static constexpr double DriftWrap = 20.0;
 
 private:
 	UPROPERTY(Transient) TObjectPtr<class UMaterialInstanceDynamic> MID;
 	float Shown = 0.f;
 	FLinearColor ShownStyle = FLinearColor(1.f, 1.f, 1.f, 0.f);
+	/** How far the air has carried the flakes (cm, x y) and how far they have fallen (cm), wrapped: the material moves
+	 * them by these, so a change of the wind or of the fall's speed eases them on instead of jumping them all
+	 * (Wind x time jumped every flake by metres when the wind changed by a hair). */
+	double DriftX = 0.0, DriftY = 0.0, Fallen = 0.0;
+	FVector2D ShownWind = FVector2D::ZeroVector;
 	void BuildMesh();
 };

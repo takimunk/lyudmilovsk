@@ -48,9 +48,10 @@ def decal_material(mpc, rts):
     cov = W._node(m, X.MaterialExpressionTextureObject, -1200, 360, texture=rts["RT_SnowCover"])
     ins = [("WP", pos), ("Cam", cam), ("Dep", dep), ("Cov", cov)]
     for i, (pin, name) in enumerate((("FRect", "FieldRect"), ("FT", "FieldTexel"), ("CRect", "CoverRect"), ("CT", "CoverTexel"),
-                                     ("S", "Snow"), ("B", "SnowB"), ("N", "NearRect"), ("TR", "NearTrail"))):
+                                     ("S", "Snow"), ("B", "SnowB"), ("N", "NearRect"), ("TR", "NearTrail"),
+                                     ("Bl", "Blow"), ("Sp", "Spring"))):
         ins.append((pin, W.mpc_node(m, mpc, name, -1200, 480 + i * 120)))
-    ins.append(("Tt", W._node(m, X.MaterialExpressionTextureObject, -1200, 1500, texture=rts["RT_SnowTrail"])))
+    ins.append(("Tt", W._node(m, X.MaterialExpressionTextureObject, -1200, 1800, texture=rts["RT_SnowTrail"])))
     c = W._custom(m, H.DECAL, ins, -500, 0, "WinterSnowDecal", out=F3,
                   extra=(("Opacity", F1), ("Normal", F3), ("Roughness", F1)))
     mel.connect_material_property(c, "", MP.MP_BASE_COLOR)
@@ -136,9 +137,13 @@ def flakes_material(mpc, rts):
     uv = [W._node(m, X.MaterialExpressionTextureCoordinate, -1400, 120 + i * 120, coordinate_index=i) for i in range(3)]
     t = W._node(m, X.MaterialExpressionTime, -1400, 480)
     box = W._node(m, X.MaterialExpressionVectorParameter, -1400, 600, parameter_name="Box", default_value=unreal.LinearColor(2600, 2600, 1600, 0))
-    wind = W._node(m, X.MaterialExpressionVectorParameter, -1400, 720, parameter_name="Wind", default_value=unreal.LinearColor(0, 0, 0, 0))
+    # Drift: how far the air has carried the flakes and how far they have fallen (integrated by ALyudSnowFx, wrapped);
+    # Air: the wind now, its gustiness and the fall's speed (the eddies and the streaks)
+    drift = W._node(m, X.MaterialExpressionVectorParameter, -1400, 720, parameter_name="Drift", default_value=unreal.LinearColor(0, 0, 0, 0))
+    air = W._node(m, X.MaterialExpressionVectorParameter, -1800, 720, parameter_name="Air", default_value=unreal.LinearColor(0, 0, 0, 100))
     style = W._node(m, X.MaterialExpressionVectorParameter, -1600, 720, parameter_name="Style", default_value=unreal.LinearColor(1, 1, 1, 0))
-    ins = [("P", vpos), ("C", (uv[0], "")), ("R1", (uv[1], "")), ("R2", (uv[2], "")), ("T", t), ("Box", (box, "RGBA")), ("Wind", (wind, "RGBA")), ("Style", (style, "RGBA")),
+    ins = [("P", vpos), ("C", (uv[0], "")), ("R1", (uv[1], "")), ("R2", (uv[2], "")), ("T", t), ("Box", (box, "RGBA")),
+           ("Drift", (drift, "RGBA")), ("Air", (air, "RGBA")), ("Style", (style, "RGBA")),
            ("Cov", W._node(m, X.MaterialExpressionTextureObject, -1400, 840, texture=rts["RT_SnowCover"])),
            ("Dep", W._node(m, X.MaterialExpressionTextureObject, -1400, 960, texture=rts["RT_SnowDepth"])),
            ("CRect", W.mpc_node(m, mpc, "CoverRect", -1400, 1080)), ("FRect", W.mpc_node(m, mpc, "FieldRect", -1400, 1200)),

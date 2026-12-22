@@ -25,7 +25,8 @@ EXCL = unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS
 VECTORS = [("FieldRect", (0, 0, 0, 0)), ("FieldTexel", (0, 0, 100, 0)), ("CoverRect", (0, 0, 0, 0)), ("CoverTexel", (0, 0, 200, 0)),
            ("IceRect", (0, 0, 0, 0)), ("Snow", (0, 1, 0, 0)), ("SnowB", (0, 0, -43, 0)), ("Ice", (10, 3, 0, 0)),
            ("IceRail", (0, 0, -1, 4)), ("IceDrift", (0, 0, -4300, 1947)),
-           ("NearRect", (0, 0, 0, 400)), ("NearGround", (0, 0, 100, 48)), ("NearTrail", (5, 4000, 0, 0))]
+           ("NearRect", (0, 0, 0, 400)), ("NearGround", (0, 0, 100, 48)), ("NearTrail", (5, 4000, 0, 0)),
+           ("Blow", (0, 1, 0, 0)), ("Spring", (0, 0, 0, 0))]
 # render targets: name, format, filter
 TARGETS = [("RT_SnowDepth", "RTF_R16F"), ("RT_SnowCover", "RTF_RG16F"), ("RT_SeaIce", "RTF_R16F"), ("RT_NearGround", "RTF_RG32F"),
            ("RT_SnowTrail", "RTF_R8")]

@@ -151,8 +151,12 @@ int main(int Argc, char** Argv)
 		const double T6 = Now();
 		Ice.Update(SeaZ, 0.4f, Threads);
 		const double T7 = Now();
-		std::printf("cover %.0f ms (made up), basis %.0f ms, factor %.0f ms, paths %.0f ms (%zu patches), compose %.0f ms, ice dt %.0f ms\n",
-			(T1 - T0) * 1e3, (T2 - T1) * 1e3, (T3 - T2) * 1e3, (T4 - T3) * 1e3, P.Patches.size(), (T5 - T4) * 1e3, (T7 - T6) * 1e3);
+		// the spring's patchy melt folded into the factor (a worker recomputes it every 2% of the melt)
+		In.MeltOut = 0.5f;
+		F.UpdateFactor(C, B, In, Threads);
+		const double T8 = Now();
+		std::printf("cover %.0f ms (made up), basis %.0f ms, factor %.0f ms (melting %.0f ms), paths %.0f ms (%zu patches), compose %.0f ms, ice dt %.0f ms\n",
+			(T1 - T0) * 1e3, (T2 - T1) * 1e3, (T3 - T2) * 1e3, (T8 - T7) * 1e3, (T4 - T3) * 1e3, P.Patches.size(), (T5 - T4) * 1e3, (T7 - T6) * 1e3);
 		return 0;
 	}
 
@@ -184,6 +188,10 @@ int main(int Argc, char** Argv)
 	Check(Inside == 0.f, "no snow inside the house", Inside);
 	Check(Lee <= 0.16f && Open <= 0.16f, "the town's snow no deeper than ~15 cm (lee, open)", Lee, Open);
 	Check(Windward <= Open + 0.01f, "the windward foot scooped", Windward, Open);
+	// right against the lee wall (its foot, off the paths) the drift piles up deeper than the town's cap
+	const float WallFoot = Depth(-136.6, -2.0), WallFootWindward = Depth(-103.4, -2.0);
+	Check(WallFoot > 0.25f && WallFoot <= In.MaxWallM + 0.01f, "a drift against the lee wall (deeper than the town's)", WallFoot, In.MaxWallM);
+	Check(WallFootWindward < WallFoot * 0.5f, "none against the windward wall", WallFootWindward, WallFoot);
 	const float Forest = Depth(-420.0, 0.0), ForestEdge = Depth(-466.0, 0.0), Wild = Depth(-330.0, -60.0);
 	Check(Forest > 0.6f && Forest > Wild * 1.6f, "the forest keeps deep snow", Forest, Wild);
 	Check(ForestEdge > 0.9f && ForestEdge <= 1.5f, "a drift up to 1.5 m in the forest edge's lee", ForestEdge);
@@ -247,6 +255,57 @@ int main(int Argc, char** Argv)
 		}
 	}
 	Check(Cleared > 0 && Snowy == 0, "far patches cleared by somebody unseen", Cleared, Snowy);
+
+	// the spring's melt: patchy, the south-facing slopes first, the deep drifts and the forest last, and smooth (the
+	// level falls from its peak to nothing in 2% steps: no cell's snow jumps, nothing left when the level is gone)
+	{
+		FSnowInputs M = In;
+		M.SnowfallCmPerHour = 0.f;
+		const float Peak = In.LevelCm;
+		std::vector<float> Prev;
+		float MaxStep = 0.f, SouthAt60 = 0.f, NorthAt60 = 0.f, ForestAt60 = 0.f, OpenAt60 = 0.f, LastMax = 0.f;
+		int Bare60 = 0, Cells60 = 0;
+		for (int K = 0; K <= 49; K++)
+		{
+			M.MeltOut = K / 50.f;
+			M.LevelCm = Peak * (1.f - M.MeltOut);
+			F.UpdateFactor(C, B, M, Threads);
+			F.ComposeAll(C, M, &P, Threads);
+			if (!Prev.empty())
+			{
+				for (size_t I = 0; I < F.Depth.size(); I++)
+				{
+					MaxStep = std::max(MaxStep, std::fabs(F.Depth[I] - Prev[I]));
+				}
+			}
+			Prev = F.Depth;
+			if (K == 30)
+			{
+				SouthAt60 = Depth(-260.0, 85.0);
+				NorthAt60 = Depth(-260.0, 155.0);
+				ForestAt60 = Depth(-420.0, 0.0);
+				OpenAt60 = Depth(-330.0, -60.0);
+				for (int Y = 0; Y < F.H; Y += 3)
+					for (int X = 0; X < F.W; X += 3)
+						if (F.Open[size_t(Y) * F.W + X] && P.Patch[size_t(Y) * F.W + X] < 0)
+						{
+							Cells60++;
+							Bare60 += F.Depth[size_t(Y) * F.W + X] < 0.005f ? 1 : 0;
+						}
+			}
+			if (K == 49)
+			{
+				for (float D : F.Depth) LastMax = std::max(LastMax, D);
+			}
+		}
+		Check(SouthAt60 < NorthAt60 * 0.6f, "the melt: the south slope bares before the north", SouthAt60, NorthAt60);
+		Check(ForestAt60 > OpenAt60 * 2.f, "the melt: the forest keeps its snow longer", ForestAt60, OpenAt60);
+		Check(Bare60 > Cells60 / 10 && Bare60 < Cells60 * 9 / 10, "the melt: patches bare, patches white at 60%", Bare60, Cells60);
+		Check(MaxStep < 0.12f, "the melt: no cell jumps in a 2% step", MaxStep);
+		Check(LastMax < 0.05f, "the melt: nearly nothing left with the level at 2%", LastMax);
+		F.UpdateFactor(C, B, In, Threads);
+		F.ComposeAll(C, In, &P, Threads);
+	}
 
 	// sea ice: the strip along the shore stays open; the tide moves it; the bank keeps a lead
 	FIceMask Ice;

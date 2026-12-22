@@ -29,6 +29,20 @@ namespace LyudWinter
 			const float Knee = 0.6f * MaxM, Room = MaxM - Knee;
 			return D <= Knee ? D : Knee + Room * (1.f - std::exp(-(D - Knee) / Room));
 		}
+		/** The melt-out's share of a cell's drifted snow (Factor x this): with Rest of the pack's peak left (level / peak),
+		 *  a cell keeps Peak x Factor x saturate((Rest - Out) / (1 - Out)), Out being the point of the melt where it goes
+		 *  bare: early on south-facing slopes and open sunny ground, late (or with the last of it) in the shade of houses
+		 *  and hills (Sx toward the south: the horizon the low sun has to clear), under the forest and in deep drifts;
+		 *  patchy (a 6 m noise). Divided by Rest: Factor multiplies the level now, which falls as Rest does, so the depth
+		 *  is bounded and goes smoothly to nothing everywhere when the level does (no snow lingers after the weather's). */
+		float MeltOutShare(float Rest, float Southness, float ShadeDeg, float Noise, float Factor, bool bForest)
+		{
+			float Out = 0.38f + 0.42f * Southness - 0.5f * SmoothStepW(6.f, 28.f, ShadeDeg) + 0.8f * (Noise - 0.5f)
+			          - 0.12f * std::clamp(Factor - 1.f, 0.f, 2.f) - (bForest ? 0.16f : 0.f);
+			Out = std::clamp(Out, 0.f, 0.85f);
+			const float Keep = Sat((Rest - Out) / (1.f - Out));
+			return Keep / Rest;
+		}
 		// the upwind distances the shelter looks at, m
 		const float ShelterRanges[] = { 2.f, 3.f, 4.f, 6.f, 8.f, 11.f, 14.f, 18.f, 23.f, 29.f, 36.f, 45.f, 56.f, 70.f, 85.f, 100.f };
 	}
@@ -143,12 +157,12 @@ namespace LyudWinter
 			G[I] = Kind[I] == CellRoof ? 0.f : 1e20f;
 		}
 		DistanceTransform(G, W, H, Par);
-		Urban.assign(G.size(), 0);
+		RoofDist.assign(G.size(), 255);
 		const float CellM = Cell * 0.01f;
 		for (size_t I = 0; I < G.size(); I++)
 		{
 			const float D = G[I] >= 1e19f ? 1e4f : std::sqrt(G[I]) * CellM;
-			Urban[I] = uint8_t(std::lround((1.f - SmoothStepW(50.f, 110.f, D)) * 255.f));
+			RoofDist[I] = uint8_t(std::min(std::lround(D / RoofDistStepM), 255l));
 		}
 	}
 
@@ -493,6 +507,9 @@ namespace LyudWinter
 		}
 		const float Mean = Count ? float(Sum / Count) : 1.f;
 		const float T = Sat(In.Transport);
+		// the spring's patchy melt (FSnowInputs::MeltOut): Rest = how much of the pack's peak is left (level / peak)
+		const float Melt = Sat(In.MeltOut);
+		const float Rest = std::max(1.f - Melt, 1e-3f);
 		Factor.assign(N, 0.f);
 		Par(C.H, [&](int Y)
 		{
@@ -510,6 +527,20 @@ namespace LyudWinter
 				if (K == CellForest)
 				{
 					V *= In.ForestGain;
+				}
+				if (Melt > 0.f)
+				{
+					// which way the ground faces (north = +Y: a south-facing slope rises toward +Y) and the shade to the south
+					auto GAt = [&C, X, Y](int DX, int DY)
+					{
+						const float G0 = C.Ground[C.Index(X, Y)];
+						const float V0 = C.Ground[C.Index(std::clamp(X + DX, 0, C.W - 1), std::clamp(Y + DY, 0, C.H - 1))];
+						return V0 == FCover::NoGround ? G0 : V0;
+					};
+					const float SX = (GAt(1, 0) - GAt(-1, 0)) / (2.f * C.Cell), SY = (GAt(0, 1) - GAt(0, -1)) / (2.f * C.Cell);
+					const float South = std::clamp(2.5f * SY / std::sqrt(1.f + SX * SX + SY * SY), -1.f, 1.f);
+					const double WXm = (C.X0 + X * C.Cell) * 0.01, WYm = (C.Y0 + Y * C.Cell) * 0.01;
+					V *= MeltOutShare(Rest, South, float(B.Sx[4][I]), Fbm(WXm, WYm, 6.0, 77u), V, K == CellForest);
 				}
 				Factor[I] = V;
 			}
@@ -543,7 +574,7 @@ namespace LyudWinter
 
 	float FSnowField::CapAt(const FCover& C, const FSnowInputs& In, double WX, double WY) const
 	{
-		if (C.Urban.empty())
+		if (C.RoofDist.empty())
 		{
 			return In.MaxDepthM;
 		}
@@ -551,10 +582,15 @@ namespace LyudWinter
 		const int IX = std::clamp(int(std::floor(U)), 0, C.W - 1), IY = std::clamp(int(std::floor(V)), 0, C.H - 1);
 		const int JX = std::min(IX + 1, C.W - 1), JY = std::min(IY + 1, C.H - 1);
 		const float FX = float(std::clamp(U - IX, 0.0, 1.0)), FY = float(std::clamp(V - IY, 0.0, 1.0));
-		const float A = C.Urban[C.Index(IX, IY)] + (C.Urban[C.Index(JX, IY)] - C.Urban[C.Index(IX, IY)]) * FX;
-		const float B = C.Urban[C.Index(IX, JY)] + (C.Urban[C.Index(JX, JY)] - C.Urban[C.Index(IX, JY)]) * FX;
-		const float Town = (A + (B - A) * FY) / 255.f;
-		return In.MaxDepthM + (In.MaxTownM - In.MaxDepthM) * Town;
+		const float A = C.RoofDist[C.Index(IX, IY)] + (float(C.RoofDist[C.Index(JX, IY)]) - C.RoofDist[C.Index(IX, IY)]) * FX;
+		const float B = C.RoofDist[C.Index(IX, JY)] + (float(C.RoofDist[C.Index(JX, JY)]) - C.RoofDist[C.Index(IX, JY)]) * FX;
+		const float DistM = (A + (B - A) * FY) * FCover::RoofDistStepM;
+		// the town (within ~50 m of a roof, fading out by ~110 m) keeps its snow low; at a wall's foot (the cell next to
+		// it, ~2 m, fading by ~4 m) the lee drift piles up against the house, the shed, the fence
+		const float Town = 1.f - SmoothStepW(50.f, 110.f, DistM);
+		const float Wall = 1.f - SmoothStepW(2.f, 4.f, DistM);
+		const float Cap = In.MaxDepthM + (In.MaxTownM - In.MaxDepthM) * Town;
+		return std::max(Cap, Cap + (In.MaxWallM - Cap) * Wall);
 	}
 
 	float FSnowField::DriftedM(const FCover& C, const FSnowInputs& In, int X, int Y) const
@@ -601,7 +637,9 @@ namespace LyudWinter
 						const FPatch& Pt = P->Patches[P->Near[I]];
 						const float Dist = P->NearDist[I] * 0.1f;
 						const float Bump = std::exp(-((Dist - 0.9f) / 0.65f) * ((Dist - 0.9f) / 0.65f));
-						D = std::min(D + Bump * Pt.RemovedCm * 0.01f * 0.9f, CapAt(C, In, X0 + X * Cell, Y0 + Y * Cell) + 0.12f);
+						// the berms melt with the pack (they went all at once when the snow beside them did)
+						const float BermMelt = Sat(1.25f * (1.f - Sat(In.MeltOut)));
+						D = std::min(D + Bump * Pt.RemovedCm * 0.01f * 0.9f * BermMelt, CapAt(C, In, X0 + X * Cell, Y0 + Y * Cell) + 0.12f);
 					}
 				}
 				Depth[I] = D;

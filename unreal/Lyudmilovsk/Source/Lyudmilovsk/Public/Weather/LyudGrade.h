@@ -50,6 +50,6 @@ private:
 	float Outdoor = 0.f;
 	float HazeScale = -1.f;
 	// what the grade's inputs were last tick (debug)
-	float WinterNight = 0.f, SummerDay = 0.f, Golden = 0.f, Grey = 0.f, Haze = 0.f;
+	float WinterNight = 0.f, BlueHour = 0.f, SummerDay = 0.f, Golden = 0.f, Grey = 0.f, Haze = 0.f;
 	double NextLook = 0.0;
 };

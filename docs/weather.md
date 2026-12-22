@@ -69,7 +69,8 @@ Nothing the engine gives moves in steps (Dima, 2026-10-29: "every change of weat
 `ULyudGradeSubsystem` (`Public/Weather/LyudGrade.h`): an unbound post-process (priority 1001) with colour grading only,
 so faint the player never sees it change, and gone indoors (eases with `ALyudSky::IsPlayerOutdoors`). Winter dusks and
 nights: shadows and middle tones a few percent towards deep blue, the highlights (the lamps' sodium orange) a touch
-more saturated and warm; a summer day lighter and airier with the faintest ultramarine in the shade; a low summer sun
+more saturated and warm; the winter's blue hour over snow a little stronger (docs/winter.md "Winter evenings"); a summer day lighter and
+airier with the faintest ultramarine in the shade; a low summer sun
 warms the highlights; grey and wet weather mutes colour, fog flattens contrast. The sky's haze (the atmosphere's Mie
 scattering) follows the season, the humidity and the visibility: crisp in winter, milky in humid summer air.
 By day the eye also adapts in ALyudSky's outdoor exposure (never in the grade): up to `lyud.Sky.OvercastEV` (2) stops under a thick dark deck (from the weather's low and middle layers' cover x density) and `lyud.Sky.LowSunEV` (0.7) to a low winter sun (25 deg down to 5), eased; a January noon under Sc was nearly black without it.
