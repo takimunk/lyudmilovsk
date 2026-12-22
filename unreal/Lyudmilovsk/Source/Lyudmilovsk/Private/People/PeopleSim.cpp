@@ -3720,12 +3720,19 @@ namespace LyudPeople
 	V3 FWorld::StandAt(const FPerson& P, int Slot) const
 	{
 		const FSlot& Sl = Slots[(size_t)Slot];
+		if (Sl.Capacity == 2 && Sl.Kind == "bench" && Sl.Height > 0.f && P.Reserved == Slot && P.StandI >= 0)
+		{
+			// (a bench for two, stood by: each before their own half of it, as they'd sit)
+			const float A = Sl.Yaw / 57.29578f;
+			const V3 Along(-std::sin(A) * 0.36f, std::cos(A) * 0.36f, 0.f);
+			return Sl.Approach + Along * (P.StandI == 1 ? 1.f : -1.f);
+		}
 		return P.StandI > 0 && P.Reserved == Slot && P.StandI <= (int)Sl.Stands.size() ? Sl.Stands[(size_t)P.StandI - 1] : Sl.Approach;
 	}
 
 	void FWorld::EndAtStand(const FPerson& P, int Slot, std::vector<FPerson::FWay>& Path) const
 	{
-		if (Slot < 0 || P.StandI <= 0 || P.Reserved != Slot || Path.empty() || !Same(Path.back().P, Slots[(size_t)Slot].Approach))
+		if (Slot < 0 || P.StandI < 0 || P.Reserved != Slot || Path.empty() || !Same(Path.back().P, Slots[(size_t)Slot].Approach))
 		{
 			return;
 		}
@@ -3757,6 +3764,15 @@ namespace LyudPeople
 				}
 				// (more than it has spots: one of them twice, only when somebody put them there over its capacity)
 				P.StandI = Mine <= (int16_t)Sl.Stands.size() ? Mine : (int16_t)(Sl.Users.size() % (Sl.Stands.size() + 1));
+			}
+			else if (Sl.Capacity == 2 && Sl.Kind == "bench" && Sl.Height > 0.f)
+			{
+				// (a bench for two: the half the other has not)
+				P.StandI = 0;
+				for (const int U : Sl.Users)
+				{
+					P.StandI = People[(size_t)U].Reserved == Slot && People[(size_t)U].StandI == 0 ? 1 : P.StandI;
+				}
 			}
 			else
 			{
@@ -5555,7 +5571,21 @@ namespace LyudPeople
 					{
 						const FSlot& Past = Slots[(size_t)Round[(size_t)(((It - Round.begin()) + J) % N)]];
 						WayToSlot(From, Past, P.Path);
-						From = Past.Approach;
+						// (by it, not onto whoever stands there: a step to its side, the side away from where they'll stand)
+						if (!P.Path.empty() && !Past.Users.empty())
+						{
+							const float A = Past.Yaw / 57.29578f;
+							for (const float Side : { -0.8f, 0.8f })
+							{
+								const V3 By = Past.Approach + V3(-std::sin(A), std::cos(A), 0.f) * Side;
+								if (!bHasGround || OffWalkGrid(By) || Ground.Walkable(By.X, By.Y))
+								{
+									P.Path.back().P = V3(By.X, By.Y, Past.Approach.Z);
+									break;
+								}
+							}
+						}
+						From = P.Path.empty() ? Past.Approach : P.Path.back().P;
 					}
 					WayToSlot(From, Slots[Next], P.Path);
 				}

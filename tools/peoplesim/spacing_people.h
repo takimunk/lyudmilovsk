@@ -33,7 +33,8 @@ static bool SpacingDrawn(const FWorld& W, const FPerson& P)
 
 static bool SpacingStill(const FPerson& P)
 {
-	return P.State == EState::Doing || P.State == EState::Settling || P.State == EState::Waiting;
+	// (a walk's step between two of its spots is Doing too, but walking: a moment, as any walker's)
+	return (P.State == EState::Doing || P.State == EState::Settling || P.State == EState::Waiting) && P.Pose != EPose::Walk;
 }
 
 /** One look at everybody drawn: the pairs standing in each other. Bucketed by 1 m cells so a sample stays cheap. */

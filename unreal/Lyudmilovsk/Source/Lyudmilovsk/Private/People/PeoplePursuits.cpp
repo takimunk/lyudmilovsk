@@ -1735,12 +1735,16 @@ namespace LyudPeople
 			// a ring 1.2 m across (stood before them if they sit): the first across from them, the next at the sides. The
 			// place in it is the first nobody stands on: not one of the ring's (one gone left a gap: the next comes into
 			// it, not onto whoever stands at the side), nor somebody standing by (docs/people_spacing.md)
-			V3 Ring[3];
+			// (and a wider ring after it, 1.5 m across, for when the near one is crowded)
+			V3 Ring[6];
 			if (IsSeated(A.Pose))
 			{
 				Ring[0] = A.Pos + F * 1.15f;
 				Ring[1] = Ring[0] + R * 0.75f;
 				Ring[2] = Ring[0] - R * 0.75f;
+				Ring[3] = A.Pos + F * 1.45f;
+				Ring[4] = Ring[3] + R * 0.85f;
+				Ring[5] = Ring[3] - R * 0.85f;
 			}
 			else
 			{
@@ -1748,14 +1752,18 @@ namespace LyudPeople
 				Ring[0] = C + F * 0.6f;
 				Ring[1] = C + R * 0.6f;
 				Ring[2] = C - R * 0.6f;
+				const V3 C2 = A.Pos + F * 0.75f;
+				Ring[3] = C2 + F * 0.75f;
+				Ring[4] = C2 + R * 0.75f;
+				Ring[5] = C2 - R * 0.75f;
 			}
 			// (the cost of a place: one of the ring on it, somebody standing there or on their way to stand there, a spot of
 			// the place's that somebody may come to)
 			int Pick = -1, PickCost = 1 << 30;
 			const FPlace& Here = Places[(size_t)Slots[(size_t)A.Slot].Place];
-			for (int K = 0; K < 3; K++)
+			for (int K = 0; K < 6; K++)
 			{
-				int Cost = 0;
+				int Cost = K < 3 ? 0 : 2;
 				for (const FPerson& Q : People)
 				{
 					if (Q.Id == J.Id || Q.Id == A.Id || Q.Pose == EPose::Hidden || Q.State == EState::Away || Q.State == EState::Riding)
@@ -1771,11 +1779,13 @@ namespace LyudPeople
 				}
 				for (const int SI : Here.Slots)
 				{
+					// (one somebody holds: they may be on their way there, or come back to it, 10; one free 1)
 					const FSlot& Sl = Slots[(size_t)SI];
-					Cost += (Sl.Pos - Ring[K]).Len2D() < 0.5f ? 1 : 0;
+					const int Held = Sl.Users.empty() ? 1 : 10;
+					Cost += (Sl.Pos - Ring[K]).Len2D() < 0.55f ? Held : 0;
 					for (const V3& St : Sl.Stands)
 					{
-						Cost += (St - Ring[K]).Len2D() < 0.5f ? 1 : 0;
+						Cost += (St - Ring[K]).Len2D() < 0.55f ? Held : 0;
 					}
 				}
 				if (Cost < PickCost)
@@ -1784,9 +1794,9 @@ namespace LyudPeople
 					Pick = K;
 				}
 			}
-			if (Pick < 0 || PickCost >= 1000)
+			if (Pick < 0 || PickCost >= 10)
 			{
-				return false;
+				return false;       // (no room for one more here)
 			}
 			To = Ring[Pick];
 		}
