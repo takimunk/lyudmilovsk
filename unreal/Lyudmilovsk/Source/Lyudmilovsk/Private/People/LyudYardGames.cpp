@@ -231,6 +231,16 @@ void ULyudYardGames::OnWorldBeginPlay(UWorld& InWorld)
 		// the bushes are planted one a tick near the camera, most of them after the load is applied: their records wait
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
 		{
+			// a game he was in (hiding, counting, seeking) is not in the save: he is out of it quietly, not told "you left the
+			// game" a tick later from wherever the load put him, and the count or find line goes with it
+			if (Model.IsValid() && Model->HeroGame() >= 0)
+			{
+				Model->HeroLeave();
+			}
+			HeroGameUid = -1;
+			bHeroWasCounting = false;
+			bHeroFoundThisRound = false;
+			PromptByKey(nullptr);
 			BushRecords.Reset();
 			if (!Save)
 			{
