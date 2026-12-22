@@ -616,12 +616,8 @@ def forest_cover(x, y):
             return c
     east = _east()                                   # the east and south-east (tools/east.py)
     if east.claims(x, y):                            # (giving out short of the North's edge: north.south_edge)
-        c = east.wood(x, y) * _north().south_edge(x, y)
-        if EAST_OLD[0] < x < EAST_DUNE[1] and y > 400.0:
-            # where the old forest's tiles and the dune pines' overlap, both stand: as thick there as the old forest
-            # beside it, not a 120 m band of double wood with ruled sides
-            c *= EAST_OLD[2] / (EAST_OLD[2] + EAST_DUNE[2])
-        return c
+        # (the old forest's and the dune pines' overlapping tiles are evened out in east.wood: east._tile_even)
+        return east.wood(x, y) * _north().south_edge(x, y)
     return _north().cover(x, y) if y > 1450.0 else 1.0
 
 
