@@ -1098,11 +1098,11 @@ class Library:
         once("GetUp", T_GU, lambda t: lie_down(T_LD * (1.0 - smoothstep(t / T_GU))))
 
         # Sleep: curled up nose to tail (round 2: rolled flat onto its side with the back flexed it read as a lump):
-        # lying on the belly with the hips rolled over onto one side, the back bent round in a ring, the head turned
+        # lying on the belly, the back bent round in a ring, the head turned
         # back along the flank and laid down on the ground by the hind feet, the forepaws and the hind legs drawn in
         # inside the ring, the tail wrapped round over the nose; two slow breaths, an ear twitching in a dream
-        SL = dict(roll=-0.3, spine_side=1.7 if cat else 1.5, neck_yaw=1.3, head_yaw=0.8, neck_pitch=-0.7 if cat else -1.1,
-                  head_pitch=-0.1, head_roll=0.45, tail_side=-3.2 if cat else -2.8)
+        SL = dict(roll=0.0, spine_side=1.7 if cat else 1.5, neck_yaw=1.3, head_yaw=0.8, neck_pitch=-0.7 if cat else -1.1,
+                  head_pitch=0.8, head_roll=0.45, tail_side=-3.2 if cat else -2.8)
 
         # (the legs fold along the bent body: the chest's and the hips' headings, for the leg modes' world forward)
         _p = copy_pose(rest)
@@ -1115,7 +1115,9 @@ class Library:
         def sleepf(t):
             p = copy_pose(rest)
             p["roll"] = SL["roll"]
-            p["offset"] = (0.0, 0.0, rest["offset"][2] - 0.02 * size)
+            # (lying flat on the belly: a roll of the hips, turned round the ring, tipped the chest nose-down onto its
+            # shoulders and folded the elbows shut)
+            p["offset"] = rest["offset"]
             p["spine_side"] = SL["spine_side"]
             p["spine_flex"] = 0.15
             breathe(p, t / 3.0, 1.3)
@@ -1133,6 +1135,19 @@ class Library:
             for leg in ("LH", "RH"):
                 p["legs"][leg] = dict(mode="tuck", thigh=20.0, yaw=SL["hip_yaw"] + 0.7)
             return p
+        # the head laid down on the flank and the hind legs: the neck lowered until the skull is about as high as the
+        # hip joint lying (its height in the ring varies with the breed's neck and the curl)
+        D_, P_ = r.solve(rest)
+        hz = 0.8 * float(P_["thigh_l"][2])
+        lo, hi = -2.2, 0.4
+        for _ in range(22):
+            SL["neck_pitch"] = (lo + hi) * 0.5
+            D_, P_ = r.solve(sleepf(0.0))
+            if P_["head"][2] > hz:
+                hi = SL["neck_pitch"]
+            else:
+                lo = SL["neck_pitch"]
+        SL["neck_pitch"] = hi
         loop("Sleep", 6.0, sleepf)
 
         # Groom: a cat washing: licks the raised forepaw (four licks), then wipes it over the face

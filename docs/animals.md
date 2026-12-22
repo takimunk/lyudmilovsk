@@ -156,6 +156,44 @@ speeds, which changed by up to 5%: the wolf's trot is longer). Weak still: the t
 forward sitting, as the Sit pose wants it); no blink (no eyelid bones); the procedural cloud body hides the neck's
 motion, so the gen bodies want a look in the game.
 
+### Round 2 (the same day, from the gen bodies' sheets)
+
+Before / after on the cloud body in `renders/animals-1222/clips/r2_*.jpg`. What the hi3d sheets showed and what changed
+(gaits.py; speeds below are the cloud bodies', the gen bodies' are ~1.2x):
+
+- **Strides** were a rocking horse (a planted paw swept +-34-39 deg under the body, the fore paws far out while the hind
+  were far back). Now by the leg: walk 1.45x the withers (wolf 1.5x, period 0.97 s), trot 1.55x (wolf 1.65x) with duty
+  0.45 at 0.53 s, gallop 2.8x with duty 0.3 and the fore pair later (the gathered flight 0.18 of a cycle, the extended
+  one gone); cat trot 2.1x, run duty 0.32. Speeds (m/s, walk / trot / run): dogs -21 / -33 / -30% (Laika 0.82 / 1.42 /
+  3.45, Shepherd 0.90 / 1.56 / 3.80, Mutt 0.43 / 0.75 / 1.82, Maru 0.79 / 1.36 / 3.30), wolf 1.07 / 2.11 / 4.85 (gen
+  ~1.3 / 2.6 / 5.9, was 1.8 / 3.8 / 8.4: at WolfPack's 2.4 m/s the actor played a walk at x1.3), cat 0.48 / 1.31 / 3.40.
+  Slide stays 0. The fore leg's IK eases the last 3% of its reach (soft IK: the elbow snapped open in a frame as the paw
+  reached for the ground), the paw comes down softly and lands on the pastern the stance takes (it snapped over at the
+  touch-down), the swing's fold unfolds smoothly.
+- **Eat / Sniff**: the muzzle (the lower of the nose and the chin) is solved onto the ground (eat 5.5%, sniff 6% of the
+  withers over it), the head 74 / 64 deg down, the neck at most 72 deg down; when the neck is too short (Laika, Maru,
+  the cat) the chest goes down over bent, slightly splayed forelegs and the back slopes. Was 25-37 cm up.
+- **Beg**: the upper arm forward and down, the elbow folded (forearm up), the wrist curling the pastern right down and
+  the toes under, pawing with the paw a beat behind.
+- **Tails** stop at the ground (`Rig.solve`, `tail_floor`, off up a tree): sitting ones went 6-11 cm into it, a cat's
+  Crouch and Stalk 10 cm, curling forward between the legs. A sitting dog's tail lies out behind and to one side; the
+  crouching cat's straight out low.
+- **Sleep**: curled nose to tail: on the belly, the back bent round (1.5 rad, cat 1.7), the neck and head turned back
+  along the flank (1.3 + 0.8 rad) and laid down on the hind legs (the neck lowered till the skull is at 0.8 of the hip's
+  height), the forelegs tucked by the chest's own heading, the tail wrapped round to the nose. (A roll of the hips,
+  turned round the ring, tipped the chest onto its shoulders and folded the elbows shut: it lies flat.)
+- **Sit and the transitions**: the sit's thigh goes forward and down (30 deg; cat 12), so the hock rests under the haunch
+  instead of 19 cm in front of it, and the body settles back over the hind paws: a sitting wolf's hind paws are 18 cm
+  ahead of where it stood (was 52). In SitDown / LieDown / GetUp / StandUp every paw steps (lifts first, comes down from
+  above; over a third of the withers in two steps), the fore paws step early enough that no leg is stretched past its
+  reach: slide 0 (was up to 11-39 cm/s; a hind paw 0.5 m).
+- clip_check: the slide is measured per end of the toes (the lowest of the two jumped a toe's length when the paw lay
+  flat), the joints' bend about their own girdle's side axis (the root's misread a leg folded on a curled body).
+- WolfPack labels a wolf trotting over 1.9 m/s (was 1.6), where the body's clips switch.
+
+Weak still: Howl, Groom, Play, PlayBow, Bark untouched; the curled Sleep wants a look on the gen bodies (the neck turned
+1.3 rad and the ring may pinch the fur shells); the transitions still blend the body linearly.
+
 ## LOD and cost
 
 Animals within 50 m of the camera think every 0.15 s and see with line-of-sight traces, within 160 m every 0.5 s, within
