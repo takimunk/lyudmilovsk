@@ -708,9 +708,10 @@ public:
 	 *  Sit: their way of sitting (PeopleGait::SitSets), Speak / Listen: of talking and of listening (SpeakSets,
 	 *  ListenSets), bHeavy: a heavy build (the conversation clips posed for one). A clip not imported yet plays as the
 	 *  shared Walk / StandIdle / SitIdle / Talk. A few bytes: nothing else is kept or worked out. */
-	void SetGait(uint8 InWalk, uint8 InCalm, uint8 InSit = 0, uint8 InSpeak = 0, uint8 InListen = 0, bool bHeavy = false)
+	void SetGait(uint8 InWalk, uint8 InCalm, uint8 InSit = 0, uint8 InSpeak = 0, uint8 InListen = 0, bool bHeavy = false, uint8 InCarry = 0)
 	{
 		GaitWalk = InWalk; GaitCalm = InCalm; SitStyle = InSit; TalkSpeak = InSpeak; TalkListen = InListen; GaitHeavy = bHeavy ? 1 : 0;
+		HandCarry = InCarry;
 	}
 
 	/** What a manner puts in the hands (SM_Prop_*), and what stands before them. */
@@ -859,6 +860,9 @@ private:
 	uint8 TalkSpeak = 0;
 	uint8 TalkListen = 0;
 	uint8 GaitHeavy = 0;
+	/** SetGait's InCarry: what the model itself holds in the right hand (0 nothing, 1 a bag, 2 a cane; town_gaits.json):
+	 *  no fidget, manner or seated pose takes that hand elsewhere. */
+	uint8 HandCarry = 0;
 	/** Drive: the last step finished before standing (StopHeld s of it so far), and stepping round on the spot. */
 	float StopHeld = 0.f;
 	bool bStepFinish = false;

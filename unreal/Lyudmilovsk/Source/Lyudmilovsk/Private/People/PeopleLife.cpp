@@ -242,7 +242,9 @@ namespace PeopleGait
 		SitCross(TEXT("Sit_Cross")), SitPrim(TEXT("Sit_Prim")), SitKid(TEXT("Sit_Kid")), SitUprightH(TEXT("Sit_Upright_Heavy")),
 		SitLeanH(TEXT("Sit_Lean_Heavy")), SitForwardH(TEXT("Sit_Forward_Heavy")), SitCrossH(TEXT("Sit_Cross_Heavy")),
 		SitPrimH(TEXT("Sit_Prim_Heavy")), SitPrimOld(TEXT("Sit_Prim_Old"));
-	enum : uint8 { SitAdult = 0, SitBacked, SitTable, SitTidy, SitChild, SitHeavy, SitYoung, SitTableHeavy, SitTidyHeavy, SitTidyOld, NumSit };
+	// (10, 11: a cane or a bag in the model's right hand, a leash: upright, that hand resting where it is, plain and heavy)
+	enum : uint8 { SitAdult = 0, SitBacked, SitTable, SitTidy, SitChild, SitHeavy, SitYoung, SitTableHeavy, SitTidyHeavy, SitTidyOld,
+		SitHandFull, SitHandFullHeavy, NumSit };
 	static const FName SitSets[NumSit][5] = {
 		{ PeopleClip::SitIdle, SitUpright, SitForward, SitCross, PeopleClip::SitIdle },
 		{ SitLean, PeopleClip::SitIdle, SitCross, SitLean, SitUpright },
@@ -253,7 +255,9 @@ namespace PeopleGait
 		{ SitForward, PeopleClip::SitIdle, SitCross, SitForward, PeopleClip::SitIdle },
 		{ SitUprightH, SitUprightH, SitUprightH, SitUprightH, SitUprightH },
 		{ SitPrimH, SitUprightH, SitPrimH, SitUprightH, SitPrimH },
-		{ SitPrimOld, PeopleClip::SitIdle, SitPrimOld, SitUpright, SitPrimOld } };
+		{ SitPrimOld, PeopleClip::SitIdle, SitPrimOld, SitUpright, SitPrimOld },
+		{ SitUpright, SitUpright, SitUpright, SitUpright, SitUpright },
+		{ SitUprightH, SitUprightH, SitUprightH, SitUprightH, SitUprightH } };
 	/** Talking (talk_clips.py): how one speaks (0 reserved, 1 warm, 2 practical) and listens (0 polite, 1 sceptical, 2
 	 *  thoughtful, 3 a child), each with a heavy build's set ([1]: the clips posed against a heavy body's belly and hips). */
 	static const FName TalkCalm(TEXT("Talk_Calm")), TalkLively(TEXT("Talk_Lively")), TalkExplain(TEXT("Talk_Explain")),
@@ -1762,7 +1766,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			bool bHeavyBuild = false;
 			GaitOf(P, FidgetOf, GaitWalk, GaitCalm);
 			MannersOf(P, FidgetOf, P.Slot, SitWay, SpeakWay, ListenWay, bHeavyBuild);
-			Body->SetGait(GaitWalk, GaitCalm, SitWay, SpeakWay, ListenWay, bHeavyBuild);
+			Body->SetGait(GaitWalk, GaitCalm, SitWay, SpeakWay, ListenWay, bHeavyBuild, GaitCarry.IsValidIndex(P.Id) ? GaitCarry[P.Id] : 0);
 		}
 		// with their bicycle in hand (Bikes/LyudBikeSubsystem): the bike's side places the body on it or beside it
 		if (BikeSys && P.Bike >= 0 && (P.BikeMode > 0 || P.BikeAct != LP::EBikeAct::None))
@@ -3862,7 +3866,8 @@ void ANpcBody::SetManner(uint8 InManner, uint8 InProp, float Since, float Left, 
 	MannerLeft = Left;
 	// (a dog's leash in the left fist, ULyudPets: a left-hander's umbrella or phone goes to the right hand, not into the fist
 	// with the leash, and the gesture works the right arm)
-	bMannerLeft = bLeftHanded && !(Clock < LeashUntil);
+	// (a cane or a bag of the model's own in the right hand: the left does the manner, as a left-hander's)
+	bMannerLeft = (bLeftHanded || HandCarry != 0) && !(Clock < LeashUntil);
 	if (MannerProp->GetStaticMesh() != PropMesh)
 	{
 		MannerProp->SetStaticMesh(PropMesh);
@@ -3954,6 +3959,13 @@ bool ANpcBody::DriveManner(EPersonPose Pose, int32 Transit, float Speed)
 		B.bSkyDir = bMannerSky && (M == EManner::LookSky || M == EManner::PointSky || M == EManner::Photo);
 		B.SkyYaw = B.bSkyDir ? FMath::FindDeltaAngleDegrees(Facing, MannerSkyYaw) : 0.f;
 		LyudGesture::Eval(M, MannerSince, MannerLeft, B, G);
+		// a cane or a bag in the model's right hand (no leash in the left): whatever the manner does with both hands, the
+		// right stays where the clip has it, the cane on the ground, the bag hanging (Arm[1]: the right)
+		if (HandCarry != 0 && !(Clock < LeashUntil))
+		{
+			G.Arm[1].Weight = 0.f;
+			G.Fist[1] = 0.f;
+		}
 		if (B.bSeated && (M == EManner::Piano || M == EManner::Dominoes))
 		{
 			HandsOnSurface(M == EManner::Piano, G);
@@ -4338,7 +4350,7 @@ FName ANpcBody::ReachHandBone() const
 void ANpcBody::ResetForNewPerson()
 {
 	// the last wearer's walk and idles: the next is told theirs (SetGait) before their first Drive, or walks the shared way
-	GaitWalk = GaitCalm = WalkShown = SitStyle = TalkSpeak = TalkListen = GaitHeavy = 0;
+	GaitWalk = GaitCalm = WalkShown = SitStyle = TalkSpeak = TalkListen = GaitHeavy = HandCarry = 0;
 	StopHeld = 0.f;
 	bStepFinish = bTurnStep = WasTurnStep = false;
 	ReachUntil = -1.f;
@@ -5232,6 +5244,8 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		// a walrus swimmer (in the ice hole, or going in and out of it in trunks): no collar, sleeve or watch fidget, no hand
 		// up out of the water to the face; every other pose (and the body's next person) fidgets again
 		Anim->SetFidgetsOff(Pose == EPersonPose::Walrus);
+		// (a cane or a bag of the model's own, a leash: only the fidgets that keep the hands where they are)
+		Anim->SetFidgetHandFull(HandCarry != 0 || Clock < LeashUntil);
 		// lying down and getting up (on their side, eyes open) the head doesn't turn to the player on the pillow: no look
 		// candidate till they are down or up; then back to whatever is given (LookAtPoint) or the player now and then
 		if (Transit == 3 || Transit == 4)
@@ -5459,13 +5473,15 @@ void ANpcBody::Drive(const FVector& InLocation, float Yaw, EPersonPose Pose, int
 		// the seated talking clip only for one with somebody to talk to, in their turn (alone on a bench a third of the time
 		// they talked with their hands at nobody)
 		static const FName SitSpeakRole(TEXT("SitSpeak"));
-		if (TurnTold == 1 && Clip(PeopleClip::SitTalk))
+		// (a cane or a bag in the hand, a leash: upright with that hand resting, no seated talk waving it; SitHandFull)
+		const bool bSitHandFull = HandCarry != 0 || Clock < LeashUntil;
+		if (TurnTold == 1 && Clip(PeopleClip::SitTalk) && !bSitHandFull)
 		{
 			PlayVaried(SitSpeakRole, { PeopleClip::SitTalk });
 		}
 		else
 		{
-			PlayCalm(PeopleClip::Sit, TConstArrayView<FName>(PeopleGait::SitSets[SitStyle < PeopleGait::NumSit ? SitStyle : 0]), 1.f, PeopleClip::SitIdle);
+			PlayCalm(PeopleClip::Sit, TConstArrayView<FName>(PeopleGait::SitSets[bSitHandFull ? (GaitHeavy ? PeopleGait::SitHandFullHeavy : PeopleGait::SitHandFull) : (SitStyle < PeopleGait::NumSit ? SitStyle : 0)]), 1.f, PeopleClip::SitIdle);
 		}
 		break;
 	}
