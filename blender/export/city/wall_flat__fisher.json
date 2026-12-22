@@ -637,9 +637,73 @@
   }
  ],
  "tris": {
-  "shell": 512,
-  "detail": 7027,
+  "shell": 548,
+  "detail": 7447,
   "windows": 0,
   "dress": 1668
+ },
+ "parts": [
+  {
+   "id": "fisher_cupboard/door",
+   "thing": "fisher_cupboard",
+   "type": "cupboard_door_68727b",
+   "pos": [
+    -2.858,
+    2.17,
+    0.05
+   ],
+   "yaw": 90.0,
+   "swing": 100.0,
+   "grip": [
+    -2.84,
+    1.7,
+    0.81
+   ]
+  },
+  {
+   "id": "fisher_wardrobe/door_l",
+   "thing": "fisher_wardrobe",
+   "type": "wardrobe_leaf_l_3ceb7a",
+   "pos": [
+    -0.292,
+    1.73,
+    3.4
+   ],
+   "yaw": 270.0,
+   "swing": -100.0,
+   "grip": [
+    -0.312,
+    1.295,
+    4.4
+   ]
+  },
+  {
+   "id": "fisher_wardrobe/door_r",
+   "thing": "fisher_wardrobe",
+   "type": "wardrobe_leaf_r_53b5f0",
+   "pos": [
+    -0.292,
+    0.77,
+    3.4
+   ],
+   "yaw": 270.0,
+   "swing": 100.0,
+   "grip": [
+    -0.312,
+    1.205,
+    4.4
+   ]
+  }
+ ],
+ "part_types": {
+  "cupboard_door_68727b": {
+   "tris": 20
+  },
+  "wardrobe_leaf_l_3ceb7a": {
+   "tris": 48
+  },
+  "wardrobe_leaf_r_53b5f0": {
+   "tris": 48
+  }
  }
 }

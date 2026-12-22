@@ -582,9 +582,73 @@
   }
  ],
  "tris": {
-  "shell": 524,
-  "detail": 5445,
+  "shell": 560,
+  "detail": 5865,
   "windows": 0,
   "dress": 1575
+ },
+ "parts": [
+  {
+   "id": "photo_cupboard/door",
+   "thing": "photo_cupboard",
+   "type": "cupboard_door_7e1a73",
+   "pos": [
+    -2.858,
+    2.17,
+    0.05
+   ],
+   "yaw": 90.0,
+   "swing": 100.0,
+   "grip": [
+    -2.84,
+    1.7,
+    0.81
+   ]
+  },
+  {
+   "id": "photo_wardrobe/door_l",
+   "thing": "photo_wardrobe",
+   "type": "wardrobe_leaf_l_36ac0b",
+   "pos": [
+    -0.292,
+    1.73,
+    3.4
+   ],
+   "yaw": 270.0,
+   "swing": -100.0,
+   "grip": [
+    -0.312,
+    1.295,
+    4.4
+   ]
+  },
+  {
+   "id": "photo_wardrobe/door_r",
+   "thing": "photo_wardrobe",
+   "type": "wardrobe_leaf_r_71cc67",
+   "pos": [
+    -0.292,
+    0.77,
+    3.4
+   ],
+   "yaw": 270.0,
+   "swing": 100.0,
+   "grip": [
+    -0.312,
+    1.205,
+    4.4
+   ]
+  }
+ ],
+ "part_types": {
+  "cupboard_door_7e1a73": {
+   "tris": 20
+  },
+  "wardrobe_leaf_l_36ac0b": {
+   "tris": 48
+  },
+  "wardrobe_leaf_r_71cc67": {
+   "tris": 48
+  }
  }
 }
