@@ -753,6 +753,26 @@ FReply SLyudMapView::OnMouseMove(const FGeometry& MyGeometry, const FPointerEven
 	return FReply::Handled();
 }
 
+void SLyudMapView::PadNudge(const FVector2D& Move, float ZoomSteps)
+{
+	if (ZoomSteps != 0.f)
+	{
+		Zoom = FMath::Clamp(Zoom * FMath::Pow(1.25f, ZoomSteps), bGuide ? 0.3f * FMath::Min(LastSize.X, LastSize.Y) / ULyudBirdGuide::Radius() : MinZoom(LastSize), MaxZoom);
+	}
+	if (!bGuide)
+	{
+		// west (+X) is to the left and north (+Y) up: the view goes the stick's way
+		Center += FVector2D(-Move.X, Move.Y) / Zoom;
+		const FLyudMapFrame& F = ULyudQuests::Frame();
+		Center.X = FMath::Clamp(Center.X, F.XMin, F.XMax);
+		Center.Y = FMath::Clamp(Center.Y, F.YMin, F.YMax);
+	}
+	if (OnMoved)
+	{
+		OnMoved(Center, Zoom);
+	}
+}
+
 void SLyudMapView::OnMouseLeave(const FPointerEvent& MouseEvent)
 {
 	SLeafWidget::OnMouseLeave(MouseEvent);
@@ -874,6 +894,12 @@ void SLyudMapView::DrawBirds(FSlateWindowElementList& Out, int32 LayerId, const 
 				Pts = { S + FVector2D(-R * 1.4f, R * 1.3f), S + FVector2D(-R * 0.5f, R * 0.9f), S + FVector2D(R * 0.5f, R * 1.3f), S + FVector2D(R * 1.4f, R * 0.9f) };
 				FSlateDrawElement::MakeLines(Out, LayerId + 2, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, Fade * FLinearColor(0.2f, 0.34f, 0.56f, 0.8f), true, 1.4f);
 			}
+		}
+		if (bGuide && !Picked.IsNone() && B.Species == Picked)
+		{
+			// the species picked in the guide's list by keys: each of its birds ringed
+			Circle(Pts, S, R + 6.f, 16);
+			FSlateDrawElement::MakeLines(Out, LayerId + 5, G.ToPaintGeometry(), Pts, ESlateDrawEffect::None, Fade * FLinearColor(0.08f, 0.2f, 0.14f), true, 2.f);
 		}
 		if (bGuide && Mouse.X >= 0.0)
 		{

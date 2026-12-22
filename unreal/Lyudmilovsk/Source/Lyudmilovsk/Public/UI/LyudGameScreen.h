@@ -133,6 +133,9 @@ private:
 
 	float PlaceTimer = 0.f;
 	bool bWasBird = false;
+	/** Where the mouse was on the last frame of reading (it moving hides the keys' cursor on the pages). */
+	FVector2D DiaryMouse = FVector2D::ZeroVector;
+	bool bDiaryMouseSeen = false;
 	/** The head lamp is switched on (L); kept over a save (written by hand in OnBeforeSave: this is a world subsystem). */
 	UPROPERTY(SaveGame) bool bLampOn = true;
 	float Binoculars = 0.f;
