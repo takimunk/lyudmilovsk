@@ -1,5 +1,6 @@
 #include "South/LyudSouthSpot.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
 #include "Doors/LyudDoor.h"
@@ -9,6 +10,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "NpcDialogue.h"
@@ -114,6 +116,16 @@ void ALyudSouthSpot::EndPlay(const EEndPlayReason::Type EndPlayReason)
 			Screen->ReleaseViewer(this);
 		}
 	}
+	if (bViewHands)
+	{
+		AHeroCharacter* Looker = User.Get();
+		if (UHeroReachComponent* Reach = Looker ? UHeroReachComponent::Get(Looker) : nullptr)
+		{
+			Reach->ClearOverrideHold(this);
+			Reach->ClearLeftHold(this);
+		}
+		bViewHands = false;
+	}
 	bUsing = false;
 	Super::EndPlay(EndPlayReason);
 }
@@ -176,6 +188,11 @@ bool ALyudSouthSpot::Use(AHeroCharacter* H)
 		{
 			UseLook.Start(PC, FRotator(-5.0, GetActorRotation().Yaw, 0.0));
 		}
+		// the bench (or the boat's thwart) takes his weight
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Scape->PlayEffect(TEXT("wfair_creak"), GetActorLocation(), 0.3f);
+		}
 	}
 	else
 	{
@@ -189,6 +206,13 @@ bool ALyudSouthSpot::Use(AHeroCharacter* H)
 		{
 			UseLook.Start(PC, FRotator(-3.0, GetActorRotation().Yaw, 0.0), 0.35f);
 		}
+		// the coin in the slot and the shutter's click as the view opens; the hands go up to the eyepieces
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Scape->PlayEffect(TEXT("rest_coins"), GetActorLocation() + FVector(0.0, 0.0, 120.0), 0.35f);
+			Scape->PlayEffect(TEXT("sail_block_click"), GetActorLocation() + FVector(0.0, 0.0, 140.0), 0.5f);
+		}
+		bViewHands = !H->IsHandTaken();
 	}
 	User = H;
 	bUsing = true;
@@ -217,6 +241,15 @@ void ALyudSouthSpot::Leave()
 	else if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 	{
 		Screen->ReleaseViewer(this);
+	}
+	if (bViewHands)
+	{
+		bViewHands = false;
+		if (UHeroReachComponent* Reach = H ? UHeroReachComponent::Get(H) : nullptr)
+		{
+			Reach->ClearOverrideHold(this);
+			Reach->ClearLeftHold(this);
+		}
 	}
 	SetPrompt(0);
 	UE_LOG(LogTemp, Display, TEXT("SOUTH %s: left"), *Kind.ToString());
@@ -264,6 +297,26 @@ void ALyudSouthSpot::Tick(float DeltaTime)
 			return;
 		}
 		UseLook.Tick(DeltaTime);
+		if (bViewHands)
+		{
+			// the hands on the eyepieces either side of the eyes, the palms in, the fingers forward round them
+			UHeroReachComponent* Reach = UHeroReachComponent::Get(H);
+			if (Reach && !H->IsHandTaken())
+			{
+				FHeroHoldPose Grip;
+				Grip.Pos = FVector(20.f, 9.f, -9.f);
+				Grip.FingerDir = FVector(1.f, 0.f, 0.15f);
+				Grip.PalmNormal = FVector(0.f, -1.f, 0.f);
+				Grip.Curl = 0.7f;
+				Grip.PitchFollow = 1.f;
+				Grip.BlendTime = 0.3f;
+				FHeroHoldPose GripL = Grip;
+				GripL.Pos.Y = -Grip.Pos.Y;
+				GripL.PalmNormal = FVector(0.f, 1.f, 0.f);
+				Reach->SetOverrideHold(Grip, this, EHeroHoldPriority::Offer);
+				Reach->SetLeftHold(GripL, this);
+			}
+		}
 		SetPrompt(bScreen ? 0 : 2);
 		if (!bScreen && ANpcTalkDirector::UsePressed(PC, true))
 		{
