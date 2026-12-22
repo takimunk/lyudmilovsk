@@ -62,6 +62,7 @@ void FLyudHeldProp::Hold(AHeroCharacter* Hero, const FLyudHeldPropPose& Pose, co
 				C->bAffectDistanceFieldLighting = false;
 				C->bAffectDynamicIndirectLighting = false;
 				C->SetCastShadow(false);
+				C->SetVisibleInRayTracing(false);
 				Actor = A;
 			}
 		}
