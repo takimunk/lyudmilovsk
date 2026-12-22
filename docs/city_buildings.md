@@ -65,6 +65,29 @@ face, the budget shared over a building's roofs by area: at most 40 items (~4 k 
 some (~23 k triangles over all of them, Nanite detail). `ROOF_CLUTTER = False` in a module (or a variant's
 VARIANTS entry) keeps its roofs bare. The lint prints `roof clutter: N items`.
 
+## Street furniture at the doors (look/r4-cablecar-streets-1222)
+
+`buildings/_surrounds.py` (14 types call `add_surrounds`) dressed every street door with boxes: a three-slab bench, a
+grey box for a bin, green boxes for shrubs and hedges, a square pole with an orange lens glowing day and night. Now,
+from `blender/city/streetkit.py` (pure Python lathes, bent tubes, lofts and lumpy blobs with metre UVs; every face is
+turned away from its shape's axis, so the door frames' mirror cannot turn a part inside out):
+
+* the yard bench: cast-iron side frames (curved front leg, rear leg running up into the back stay, seat rail, armrest
+  on a post, cast feet), five rounded timber seat slats and three back slats on the stay's slope;
+* the lamp: a tapered concrete pole on a dark plinth ring, or a steel pole on a cast base with two rings; a steel swan
+  neck out over the street to a dished shade with an opal bowl (CT_Opal: warm white, as the B.lamp fixtures);
+* a cast-concrete tulip urn for litter, four bent-tube bike hoops on a sleeper, concrete flower vases with a clipped
+  shrub, clipped hedges (rounded section, gentle lumps, rounded ends) in the new flat slot `CT_Shrub` (#34502A);
+* the doorstep: the apron edged with a dark concrete kerb, a cast-stone sill across the doorway (flush with the apron,
+  so an outward leaf still clears it) and a steel foot grate set in the apron past the leaf's sweep;
+* the house number plate: navy enamel (CT_ShipNavy) with a white rim and the number in white strokes (digits only, no
+  words in a texture), a stable number per building and door.
+
+Every door's own way in (its width + 0.35 m each side, 2.2 m out) is reserved before anything is placed, so a bench
+or a vase no longer lands in front of the next door. Collision stays cheap: the shell (exact collision) gets only the
+poles and coarse cores inside each vase (six-sided) and hedge (octagonal); what is seen is in `B.detail` (Nanite).
+Shell +50..+400 triangles a type, detail +1..+21 k (twin_cylinder_house the most); 0 stretched UVs, 0 degenerate.
+
 ## Unreal
 
 ```sh
