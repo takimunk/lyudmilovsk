@@ -974,6 +974,32 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 	}
 }
 
+void UAnimalFriendSubsystem::Beckon(bool bAway)
+{
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	UHeroReachComponent* Reach = Hero ? Hero->FindReach() : nullptr;
+	const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
+	if (!Reach || !PC || Hand != EHand::None || Reach->IsBusy() || Reach->IsTouching())
+	{
+		return;
+	}
+	// in the look's yaw frame from the eyes (forward, right, up), as the hand's own poses: "come here" low before him, the palm
+	// up and the fingers curling toward him; "off home" a little higher, the palm turned out and the fingers up. Touch says
+	// no by itself when the hand is not free (a thing in it, the bars, the rungs, the water)
+	const FTransform Frame(FRotator(0.0, PC->GetControlRotation().Yaw, 0.0), Hero->EyeLocation());
+	const double Low = Hero->bIsCrouched ? -32.0 : -55.0;
+	if (bAway)
+	{
+		Reach->Touch(Frame.TransformPosition(FVector(50.0, 16.0, Low + 20.0)), Frame.TransformVectorNoScale(FVector(0.3, 0.0, 1.0)),
+			Frame.TransformVectorNoScale(FVector(1.0, 0.0, -0.2)), 0.1f, 0.6f, this);
+	}
+	else
+	{
+		Reach->Touch(Frame.TransformPosition(FVector(44.0, 16.0, Low)), Frame.TransformVectorNoScale(FVector(1.0, 0.0, 0.35)),
+			Frame.TransformVectorNoScale(FVector(0.0, 0.0, 1.0)), 0.6f, 0.7f, this);
+	}
+}
+
 void UAnimalFriendSubsystem::TickWalk(const AHeroCharacter& Hero)
 {
 	UAnimalLifeSubsystem* Life = UAnimalLifeSubsystem::Get(this);
@@ -1112,8 +1138,15 @@ void UAnimalFriendSubsystem::Tick(float DeltaTime)
 			{
 				Say(TEXT("ui.friend.not_now"));
 			}
+			else
+			{
+				Beckon(false);
+			}
 			break;
-		case EKeyAction::Home: Life->EndWalk(true); break;
+		case EKeyAction::Home:
+			Life->EndWalk(true);
+			Beckon(true);
+			break;
 		default: break;
 		}
 	}
