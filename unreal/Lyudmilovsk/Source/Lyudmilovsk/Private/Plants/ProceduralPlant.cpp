@@ -931,7 +931,8 @@ void AProceduralPlant::SyncFallenFruit(const FPlantSkeleton::FInstances& Out)
 		const FVector Scatter((PlantModel::Hash01(Seed, F.Id, 0, 31) - 0.5f) * 120.f, (PlantModel::Hash01(Seed, F.Id, 0, 32) - 0.5f) * 120.f, 0.f);
 		FHitResult Hit;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(FruitGround), false, this);
-		if (GetWorld()->LineTraceSingleByChannel(Hit, At + Scatter, At + Scatter - FVector(0, 0, 3000), ECC_Visibility, Q))
+		const bool bOnGround = GetWorld()->LineTraceSingleByChannel(Hit, At + Scatter, At + Scatter - FVector(0, 0, 3000), ECC_Visibility, Q);
+		if (bOnGround)
 		{
 			At = Hit.ImpactPoint + FVector(0, 0, S.FruitSize * 50.f);
 		}
@@ -942,6 +943,11 @@ void AProceduralPlant::SyncFallenFruit(const FPlantSkeleton::FInstances& Out)
 		Fruit->Tree = this;
 		Fruit->Key = Key;
 		Fruit->Init(FruitMesh, FruitMaterial, F.Hung.GetScale3D().X * 100.f, F.Data, N);
+		// laid on the ground the trace found: it has nowhere to fall, so no physics to run (one that found no ground drops)
+		if (bOnGround)
+		{
+			Fruit->Settle();
+		}
 		GroundFruit.Add(Key, Fruit);
 	}
 	// rotted (it sinks into the grass), or the calendar went back
@@ -1361,7 +1367,7 @@ void AProceduralPlant::OnInteract()
 		PickedFruit.Remove(Fruit->Key);
 		GroundFruit.Add(Fruit->Key, Fruit);
 		Fruit->Body->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-		Fruit->Body->SetSimulatePhysics(true);
+		// it lies as it lay (AFallenFruit::Settle): no physics woken for a fruit at rest
 	}
 }
 
