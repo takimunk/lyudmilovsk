@@ -578,7 +578,7 @@ def rocking_horse(B, x, y, z=0.0, yaw=0.0, mat="CT_PlasterRed", solid=False):
 
 
 # ------------------------------------------------------------------------------------------------ laundry
-def laundry_line(B, a, b, z, items=6, seed=0, mats=("CT_TileWhite", "CT_PlasterBlue", "CT_TileWhite", "CT_PlasterPink",
+def laundry_line(B, a, b, z, items=6, seed=0, maxh=1.0, mats=("CT_TileWhite", "CT_PlasterBlue", "CT_TileWhite", "CT_PlasterPink",
                                                        "CT_PlasterYellow", "CT_TileWhite")):
     """A washing line from world point a to b at height z (two hooks), sagging a little, with `items` things pegged
     on it: sheets, shirts, towels, socks (two-sided cards). Straight into B.detail, no kit item (hung, never in the
@@ -602,7 +602,7 @@ def laundry_line(B, a, b, z, items=6, seed=0, mats=("CT_TileWhite", "CT_PlasterB
     while s < L - 0.3 and k < items:
         kind = rnd.choice(("sheet", "shirt", "towel", "towel", "socks")) if k else "sheet"
         w = {"sheet": 1.0, "shirt": 0.5, "towel": 0.45, "socks": 0.25}[kind]
-        h = {"sheet": 1.0, "shirt": 0.62, "towel": 0.6, "socks": 0.26}[kind]
+        h = min(maxh, {"sheet": 1.0, "shirt": 0.62, "towel": 0.6, "socks": 0.26}[kind])
         if s + w > L - 0.15:
             w = L - 0.15 - s
             if w < 0.2:
@@ -898,3 +898,36 @@ def still_life(B, x, y, z, yaw=0.0, cloth="CT_TileWhite", seed=0, solid=False):
     q.lathe("CT_Glass", 0.17, 0.12, [(0.035, 0.0), (0.037, 0.18), (0.012, 0.26), (0.012, 0.3)], 6, top=True)
     q.lathe("CT_PlasterYellow", -0.02, -0.2, [(0.0, 0.0), (0.03, 0.02), (0.0, 0.05)], 5, top=False)
     return q.done()
+
+
+def ceiling_airer(B, xs, y0, y1, z, ceiling, seed=0, maxh=0.9):
+    """A laundry's ceiling airer: two steel crossbars along x (at y0 and y1) hung on rods from the ceiling, a washing line
+    along y at every x of xs, washing pegged on them (laundry_line). Straight into B.detail (hung over people's heads:
+    keep z - maxh over 1.9 m)."""
+    m = B.detail
+    x0, x1 = min(xs) - 0.12, max(xs) + 0.12
+    for yy in (y0, y1):
+        for (a, b) in (((x0, yy, z), (x1, yy, z)),):
+            _rod_w(m, STEEL, a, b, 0.03)
+        for xx in (x0 + 0.05, x1 - 0.05):
+            _rod_w(m, STEEL, (xx, yy, z), (xx, yy, ceiling), 0.016)
+    for k, xx in enumerate(xs):
+        laundry_line(B, (xx, y0 + 0.04), (xx, y1 - 0.04), z - 0.01, items=7, seed=seed + k, maxh=maxh)
+
+
+def _rod_w(m, mat, a, b, w):
+    """A square bar of side w between world points a and b, into mesh m (4 sides, no caps)."""
+    d = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    L = math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2) or 1.0
+    t = (d[0] / L, d[1] / L, d[2] / L)
+    up = (0.0, 0.0, 1.0) if abs(t[2]) < 0.9 else (1.0, 0.0, 0.0)
+    u = (t[1] * up[2] - t[2] * up[1], t[2] * up[0] - t[0] * up[2], t[0] * up[1] - t[1] * up[0])
+    lu = math.sqrt(sum(c * c for c in u)) or 1.0
+    u = tuple(c / lu * w / 2 for c in u)
+    v = (t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0])
+    corners = [(u[0] + v[0], u[1] + v[1], u[2] + v[2]), (-u[0] + v[0], -u[1] + v[1], -u[2] + v[2]),
+               (-u[0] - v[0], -u[1] - v[1], -u[2] - v[2]), (u[0] - v[0], u[1] - v[1], u[2] - v[2])]
+    for i in range(4):
+        c0, c1 = corners[i], corners[(i + 1) % 4]
+        m.face(mat, [(a[0] + c0[0], a[1] + c0[1], a[2] + c0[2]), (a[0] + c1[0], a[1] + c1[1], a[2] + c1[2]),
+                     (b[0] + c1[0], b[1] + c1[1], b[2] + c1[2]), (b[0] + c0[0], b[1] + c0[1], b[2] + c0[2])])
