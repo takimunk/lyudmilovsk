@@ -59,7 +59,8 @@ to strike), the rhythm judging. `run.sh wav <dir>` writes every tune played perf
 Every 1.5 s while he has been playing for two seconds or more, the townsfolk within 10 m (11 m by a fire) may sway to it
 (`ReactManner sway`, the warm more readily), and one of them may say a word (town talk `hero_plays`, sets in
 `tools/barks/lines/14_instruments.txt`). A tune played with a star or more ends in applause (`clap`, more people for more
-stars) and a word (`hero_played`). With the guitar by a lit bonfire (`ALyudBonfire` of the festivals, a lit `ALyudCampfire`
+stars) and a word (`hero_played`); the clapping is heard from where the clappers stand, louder the more of them
+(`sail_prize_claps`). With the guitar by a lit bonfire (`ALyudBonfire` of the festivals, a lit `ALyudCampfire`
 of the north) the people round the fire sing the tune's words with him, one line, one voice at a time (`hero_sing_<tune>`,
 tunes with `sing = yes`; the sung words are public domain in their own language and our own translations elsewhere).
 

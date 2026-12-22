@@ -1144,6 +1144,7 @@ void ULyudInstruments::Applause(int32 Stars)
 	const FVector At = Pawn->GetActorLocation();
 	int32 Clappers = 0;
 	int32 First = INDEX_NONE;
+	FVector ClapSum = FVector::ZeroVector;
 	const int32 N = Life->NumPeople();
 	for (int32 Id = 0; Id < N; ++Id)
 	{
@@ -1160,6 +1161,7 @@ void ULyudInstruments::Applause(int32 Stars)
 		if (FMath::FRand() < 0.35f * Stars + 0.3f * Life->GetTrait(Id, TEXT("warmth")) && Life->ReactManner(Id, TEXT("clap"), 1.5f + Stars))
 		{
 			++Clappers;
+			ClapSum += Where;
 			if (First == INDEX_NONE)
 			{
 				First = Id;
@@ -1169,6 +1171,14 @@ void ULyudInstruments::Applause(int32 Stars)
 	if (First != INDEX_NONE)
 	{
 		Life->OnPersonEvent.Broadcast(First, TEXT("hero_played"), -1);
+	}
+	if (Clappers > 0)
+	{
+		// the clapping is heard from where the clappers stand, louder the more of them (their hands moved in silence)
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Scape->PlayEffect(TEXT("sail_prize_claps"), ClapSum / float(Clappers) + FVector(0.f, 0.f, 120.f), FMath::Min(0.25f + 0.1f * float(Clappers), 0.75f));
+		}
 	}
 	UE_LOG(LogLyudInstr, Display, TEXT("Instruments: %d people clap"), Clappers);
 }
