@@ -44,6 +44,7 @@ namespace LyudCinemaImpl
 	const TCHAR* BeamMat = TEXT("/Game/Cinema/M_FilmBeam.M_FilmBeam");
 	const FName SaveKey(TEXT("Cinema"));
 	constexpr double CardSeconds = 4.0;       // the title card before each film
+	constexpr float LightSeconds = 1.2f;      // the projector's lamp coming up for a film, going down for the card
 	constexpr double OpenTimeout = 10.0;      // a copy that will not start is skipped
 	constexpr double StallSeconds = 1.5;      // stopped this long without the end reached: over
 	constexpr float LineSeconds = 7.f;        // how long a lecturer's line stays
@@ -258,6 +259,7 @@ bool ULyudCinema::StartFilms(int32 Cinema, const TArray<int32>& Films, bool bSea
 		FilmTexture->UpdateResource();
 		Source = NewObject<UFileMediaSource>(this, NAME_None, RF_Transient);
 	}
+	LightNow = LightGoal = 0.f;
 	BuildRig(Cinema);
 	UE_LOG(LogLyudCinema, Display, TEXT("Cinema: the newsreel, %d films%s"), Queue.Num(), bLoose ? TEXT(" (no session)") : TEXT(""));
 	StartCard();
@@ -397,14 +399,7 @@ void ULyudCinema::StartCard()
 	PhaseStart = World->GetTimeSeconds();
 	Caption = -2;
 	PlayedShare = 0.f;
-	if (ScreenMID)
-	{
-		ScreenMID->SetScalarParameterValue(TEXT("Brightness"), 0.15f);
-	}
-	if (BeamMID)
-	{
-		BeamMID->SetScalarParameterValue(TEXT("Intensity"), 0.35f);
-	}
+	FadeLight(0.f);
 	ShowCaption(LyudText::Get(TEXT("city.film.title")), LyudText::Get(TEXT("city.film.card"), {
 		FStringFormatArg(LyudText::Get(LyudStr::Str(F.Title)).ToString()),
 		FStringFormatArg(LyudText::Get(LyudStr::Str(F.Maker)).ToString()),
@@ -428,13 +423,29 @@ void ULyudCinema::StartFilm()
 		return;
 	}
 	Player->SetLooping(false);
+	// the lamp comes up as the film starts (it jumped from the card's dim to full in one frame)
+	FadeLight(1.f);
+}
+
+void ULyudCinema::FadeLight(float Goal)
+{
+	LightGoal = Goal;
+	if (LightNow == LightGoal)
+	{
+		ApplyLight();       // (the first card of a run: the beam is lit at once from the rig's dark)
+	}
+}
+
+void ULyudCinema::ApplyLight()
+{
+	const float L = FMath::SmoothStep(0.f, 1.f, LightNow);
 	if (ScreenMID)
 	{
-		ScreenMID->SetScalarParameterValue(TEXT("Brightness"), 1.f);
+		ScreenMID->SetScalarParameterValue(TEXT("Brightness"), FMath::Lerp(0.15f, 1.f, L));
 	}
 	if (BeamMID)
 	{
-		BeamMID->SetScalarParameterValue(TEXT("Intensity"), 1.f);
+		BeamMID->SetScalarParameterValue(TEXT("Intensity"), FMath::Lerp(0.35f, 1.f, L));
 	}
 }
 
@@ -562,13 +573,20 @@ void ULyudCinema::Tick(float DeltaTime)
 		// (the frames it takes to start again are not a stall)
 		LastProgress = World->GetTimeSeconds();
 	}
+	if (LightNow != LightGoal)
+	{
+		LightNow = FMath::FInterpConstantTo(LightNow, LightGoal, DeltaTime, 1.f / LyudCinemaImpl::LightSeconds);
+		ApplyLight();
+	}
 	// he leaves: E or Esc, up from the seat, a screen comes up, walks off (any run he stands for: a session watched on foot
 	// would else follow him out of the hall with its captions, and the city's things offer nothing while it is held)
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
 	const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(World);
-	const bool bKey = PC && GFrameCounter != StartFrame && (PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Escape));
+	// (Tab too: the run holds the screen, so the diary could not open over it and Tab did nothing at all)
+	const bool bKey = PC && GFrameCounter != StartFrame && (PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Escape)
+		|| PC->WasInputKeyJustPressed(EKeys::Tab));
 	// (the run's own hold of the screen is not "a screen up": only the game screen or a shop over it)
 	if (!Hero || !PC || bKey || (UI && UI->IsShopOpen()) || (GameScreen && GameScreen->IsOpen()) || (bSeatedRun && !Hero->IsSeated())
 		|| (!bSeatedRun && FVector::Dist(Hero->GetActorLocation(), StartAt) > LyudCinemaImpl::LooseWalkAway))
