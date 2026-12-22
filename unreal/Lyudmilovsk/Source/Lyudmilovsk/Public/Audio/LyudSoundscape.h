@@ -9,6 +9,7 @@ class UAudioComponent;
 class USoundAttenuation;
 class USoundBase;
 class USoundConcurrency;
+class UReverbEffect;
 class ULyudAmbienceSynth;
 class ALyudSea;
 namespace LyudAudio { struct FAmbienceParams; }
@@ -268,6 +269,12 @@ private:
 	FDelegateHandle UIFocusHandle;
 	void LoadUISounds();
 	void PlayUIKind(ELyudUISound Kind, float Value);
+	/** The rooms' reverbs by floor (1 boards .. 4 carpet), made once; which is on (-1: none, outdoors; -2: not set yet, so
+	 *  the first update also clears one an earlier world left on the audio device). The effects played in a room (doors,
+	 *  its things, its one-shots) ring in it; the music, the bed and the interface are 2D and stay dry. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UReverbEffect>> RoomReverbs;
+	int32 RoomReverbOn = -2;
+	void UpdateRoomReverb();
 	/** SetMusicHold's holders. */
 	TArray<TWeakObjectPtr<const UObject>> MusicHolds;
 	TMap<FIntPoint, FTreeCell> TreeGrid;

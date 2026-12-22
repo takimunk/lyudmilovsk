@@ -34,6 +34,7 @@
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundConcurrency.h"
+#include "Sound/ReverbEffect.h"
 #include "South/LyudLighthouse.h"
 #include "Transport/LyudTransport.h"
 #include "Weather/LyudRainFog.h"
@@ -54,6 +55,7 @@ namespace
 	TAutoConsoleVariable<float> CVarWindows(TEXT("lyud.Sound.Windows"), -1.f, TEXT("Force windows near the listener indoors 0..1 (rain ticks on the glass); -1 = as SetNearWindows says."));
 	TAutoConsoleVariable<FString> CVarForce(TEXT("lyud.Sound.Force"), TEXT(""),
 		TEXT("Force the weather voices' inputs (tests): \"Hail=0.8 Melt=1 Glaze=1 Drip=1 IceRate=-1.5 Puddles=1 FogSignal=1\"; empty = from the weather."));
+	TAutoConsoleVariable<int32> CVarRoomReverb(TEXT("lyud.Sound.Reverb"), 1, TEXT("1: indoors the effects ring in the room (a reverb by its floor: boards, tiles, linoleum, carpet); 0: dry (A/B)."));
 	TAutoConsoleVariable<int32> CVarBed(TEXT("lyud.Sound.Bed"), 1, TEXT("1: the procedural outdoor bed (wind, leaves, surf, rain, crickets, thunder); 0: off."));
 
 	FAutoConsoleCommandWithWorld NextCommand(TEXT("lyud.Music.Next"), TEXT("Play a music cue for the current mood now."),
@@ -167,6 +169,12 @@ void ULyudSoundscapeSubsystem::Deinitialize()
 		FSlateApplication::Get().OnFocusChanging().Remove(UIFocusHandle);
 	}
 	UIFocusHandle.Reset();
+	// the reverb lives on the audio device, not in the world: let go of this world's (its effect objects go with it)
+	if (RoomReverbOn >= 0)
+	{
+		UGameplayStatics::DeactivateReverbEffect(this, TEXT("LyudRoom"));
+		RoomReverbOn = -1;
+	}
 	if (Holder)
 	{
 		Holder->Destroy();
@@ -1436,6 +1444,53 @@ void ULyudSoundscapeSubsystem::SetNearWindows(float Amount)
 	NearWindows = FMath::Clamp(Amount, 0.f, 1.f);
 }
 
+void ULyudSoundscapeSubsystem::UpdateRoomReverb()
+{
+	static const FName RoomTag(TEXT("LyudRoom"));
+	const int32 Want = CVarRoomReverb.GetValueOnGameThread() > 0 && CVarSound.GetValueOnGameThread() > 0 && Outdoors < 0.5f && !bBirdFlying
+		&& !bVacuum && !bMusicUnder ? (IndoorFloor > 0 ? IndoorFloor : 3) : -1;
+	if (Want == RoomReverbOn)
+	{
+		return;
+	}
+	RoomReverbOn = Want;
+	if (Want < 0)
+	{
+		UGameplayStatics::DeactivateReverbEffect(this, RoomTag);
+		return;
+	}
+	if (RoomReverbs.Num() == 0)
+	{
+		// by what the room is made of: tiles ring longest and brightest, boards warmer, linoleum drier, a carpeted room
+		// hardly at all (a town's rooms are small: early reflections close, decays under a second and a bit)
+		struct FRoomSpace { float Decay, HFRatio, Gain, GainHF, Early, EarlyDelay, Late, LateDelay; };
+		static const FRoomSpace Spaces[4] = {
+			{ 0.75f, 0.7f, 0.32f, 0.7f, 0.5f, 0.008f, 1.f, 0.012f },       // boards
+			{ 1.1f, 0.9f, 0.35f, 0.85f, 0.8f, 0.006f, 1.2f, 0.011f },      // tiles, stone
+			{ 0.6f, 0.75f, 0.3f, 0.7f, 0.55f, 0.007f, 0.9f, 0.01f },       // linoleum
+			{ 0.4f, 0.5f, 0.25f, 0.5f, 0.3f, 0.007f, 0.6f, 0.01f },        // carpet
+		};
+		for (const FRoomSpace& Space : Spaces)
+		{
+			UReverbEffect* Room = NewObject<UReverbEffect>(this);
+			Room->Density = 0.8f;
+			Room->Diffusion = 0.9f;
+			Room->Gain = Space.Gain;
+			Room->GainHF = Space.GainHF;
+			Room->DecayTime = Space.Decay;
+			Room->DecayHFRatio = Space.HFRatio;
+			Room->ReflectionsGain = Space.Early;
+			Room->ReflectionsDelay = Space.EarlyDelay;
+			Room->LateGain = Space.Late;
+			Room->LateDelay = Space.LateDelay;
+			Room->AirAbsorptionGainHF = 0.994f;
+			RoomReverbs.Add(Room);
+		}
+	}
+	// the same tag: the next room's space fades in over the last one's
+	UGameplayStatics::ActivateReverbEffect(this, RoomReverbs[Want - 1], RoomTag, 1.f, 0.5f, 1.f);
+}
+
 void ULyudSoundscapeSubsystem::SetIndoorFloor(int32 Floor)
 {
 	IndoorFloor = FMath::Clamp(Floor, 0, 4);
@@ -1965,6 +2020,7 @@ void ULyudSoundscapeSubsystem::Tick(float DeltaTime)
 		ParamTimer = 0.1f;
 		UpdateMusicLevel(0.1f);
 		UpdateBed();
+		UpdateRoomReverb();
 	}
 	UpdateFar(DeltaTime);
 	UpdateSteps(DeltaTime);
