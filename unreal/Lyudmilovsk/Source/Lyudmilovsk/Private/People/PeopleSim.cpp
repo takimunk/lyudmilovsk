@@ -5772,8 +5772,9 @@ namespace LyudPeople
 			for (const int SI : Pl.Slots)
 			{
 				const FSlot& Sl = Slots[SI];
-				// (a friend's spot at the weekend fair is kept for the friend the game orders there: nobody wanders onto it)
-				if (SI == P.Slot || !Sl.Free(P.Id) || (Pl.Kind == "snow" && Sl.SnowJob < 0) || (Pl.Kind.size() == 5 && Pl.Kind == "wfair" && Sl.Kind == "friend_spot"))
+				// (a friend's spot at the weekend fair is kept for the friend the game orders there: nobody wanders onto it; nor onto
+				// the bench seat the hero sits on: HoldHeroSlot)
+				if (SI == P.Slot || !Sl.Free(P.Id) || Sl.bHeld || (Pl.Kind == "snow" && Sl.SnowJob < 0) || (Pl.Kind.size() == 5 && Pl.Kind == "wfair" && Sl.Kind == "friend_spot"))
 				{
 					continue;
 				}
@@ -6507,6 +6508,28 @@ namespace LyudPeople
 			}
 		}
 		return true;
+	}
+
+	void FWorld::HoldHeroSlot(int Slot)
+	{
+		if (Slot >= (int)Slots.size() || (Slot >= 0 && Slots[(size_t)Slot].Queue >= 0))
+		{
+			Slot = -1;
+		}
+		if (HeroSlot >= 0 && HeroSlot != Slot && HeroSlot < (int)Slots.size() && Slots[(size_t)HeroSlot].Queue < 0)
+		{
+			Slots[(size_t)HeroSlot].bHeld = false;
+		}
+		HeroSlot = Slot;
+		if (Slot >= 0)
+		{
+			Slots[(size_t)Slot].bHeld = true;
+		}
+	}
+
+	bool FWorld::SlotTaken(int Slot) const
+	{
+		return Slot >= 0 && Slot < (int)Slots.size() && !Slots[(size_t)Slot].Users.empty();
 	}
 
 	void FWorld::SetHeroAt(const V3& P, bool bOn)
