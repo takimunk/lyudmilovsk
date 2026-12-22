@@ -119,10 +119,10 @@ void ALyudSouthSpot::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (bViewHands)
 	{
 		AHeroCharacter* Looker = User.Get();
-		if (UHeroReachComponent* Reach = Looker ? UHeroReachComponent::Get(Looker) : nullptr)
+		if (UHeroReachComponent* Arm = Looker ? UHeroReachComponent::Get(Looker) : nullptr)
 		{
-			Reach->ClearOverrideHold(this);
-			Reach->ClearLeftHold(this);
+			Arm->ClearOverrideHold(this);
+			Arm->ClearLeftHold(this);
 		}
 		bViewHands = false;
 	}
@@ -245,10 +245,10 @@ void ALyudSouthSpot::Leave()
 	if (bViewHands)
 	{
 		bViewHands = false;
-		if (UHeroReachComponent* Reach = H ? UHeroReachComponent::Get(H) : nullptr)
+		if (UHeroReachComponent* Arm = H ? UHeroReachComponent::Get(H) : nullptr)
 		{
-			Reach->ClearOverrideHold(this);
-			Reach->ClearLeftHold(this);
+			Arm->ClearOverrideHold(this);
+			Arm->ClearLeftHold(this);
 		}
 	}
 	SetPrompt(0);
@@ -300,8 +300,8 @@ void ALyudSouthSpot::Tick(float DeltaTime)
 		if (bViewHands)
 		{
 			// the hands on the eyepieces either side of the eyes, the palms in, the fingers forward round them
-			UHeroReachComponent* Reach = UHeroReachComponent::Get(H);
-			if (Reach && !H->IsHandTaken())
+			UHeroReachComponent* Arm = UHeroReachComponent::Get(H);
+			if (Arm && !H->IsHandTaken())
 			{
 				FHeroHoldPose Grip;
 				Grip.Pos = FVector(20.f, 9.f, -9.f);
@@ -313,8 +313,8 @@ void ALyudSouthSpot::Tick(float DeltaTime)
 				FHeroHoldPose GripL = Grip;
 				GripL.Pos.Y = -Grip.Pos.Y;
 				GripL.PalmNormal = FVector(0.f, 1.f, 0.f);
-				Reach->SetOverrideHold(Grip, this, EHeroHoldPriority::Offer);
-				Reach->SetLeftHold(GripL, this);
+				Arm->SetOverrideHold(Grip, this, EHeroHoldPriority::Offer);
+				Arm->SetLeftHold(GripL, this);
 			}
 		}
 		SetPrompt(bScreen ? 0 : 2);

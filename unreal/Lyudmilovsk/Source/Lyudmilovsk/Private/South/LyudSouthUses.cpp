@@ -263,8 +263,8 @@ void ALyudSouthUse::Drink(AHeroCharacter* H)
 
 void ALyudSouthUse::PoseDrinkHands(AHeroCharacter& Hero, float T)
 {
-	UHeroReachComponent* Reach = bDrinkHands ? UHeroReachComponent::Get(&Hero) : nullptr;
-	if (!Reach || Hero.IsHandTaken())
+	UHeroReachComponent* Arm = bDrinkHands ? UHeroReachComponent::Get(&Hero) : nullptr;
+	if (!Arm || Hero.IsHandTaken())
 	{
 		EndDrinkHands(&Hero);
 		return;
@@ -282,7 +282,7 @@ void ALyudSouthUse::PoseDrinkHands(AHeroCharacter& Hero, float T)
 		R.PalmNormal = FVector(0.f, -1.f, 0.f);
 		R.Curl = 0.75f;
 		R.Shape.AddCapsule(FVector(0.f, 0.f, 3.6f), FVector(0.f, 1.f, 0.f), 9.f, 3.2f);
-		Reach->SetOverrideHold(R, this, EHeroHoldPriority::Offer);
+		Arm->SetOverrideHold(R, this, EHeroHoldPriority::Offer);
 		return;
 	}
 	// both hands cupped side by side: down into the water (0 .. 0.35), up to the mouth (.. 0.55), the mouthful there
@@ -316,8 +316,8 @@ void ALyudSouthUse::PoseDrinkHands(AHeroCharacter& Hero, float T)
 	R.Curl = 0.4f;
 	FHeroHoldPose L = R;
 	L.Pos.Y = -R.Pos.Y;
-	Reach->SetOverrideHold(R, this, EHeroHoldPriority::Offer);
-	Reach->SetLeftHold(L, this);
+	Arm->SetOverrideHold(R, this, EHeroHoldPriority::Offer);
+	Arm->SetLeftHold(L, this);
 }
 
 void ALyudSouthUse::EndDrinkHands(AHeroCharacter* Hero)
@@ -327,10 +327,10 @@ void ALyudSouthUse::EndDrinkHands(AHeroCharacter* Hero)
 		return;
 	}
 	bDrinkHands = false;
-	if (UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr)
+	if (UHeroReachComponent* Arm = Hero ? UHeroReachComponent::Get(Hero) : nullptr)
 	{
-		Reach->ClearOverrideHold(this);
-		Reach->ClearLeftHold(this);
+		Arm->ClearOverrideHold(this);
+		Arm->ClearLeftHold(this);
 	}
 }
 
