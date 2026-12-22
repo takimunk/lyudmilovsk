@@ -13,6 +13,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -161,6 +162,11 @@ void ULyudSoundscapeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 void ULyudSoundscapeSubsystem::Deinitialize()
 {
+	if (UIFocusHandle.IsValid() && FSlateApplication::IsInitialized())
+	{
+		FSlateApplication::Get().OnFocusChanging().Remove(UIFocusHandle);
+	}
+	UIFocusHandle.Reset();
 	if (Holder)
 	{
 		Holder->Destroy();
@@ -244,6 +250,22 @@ void ULyudSoundscapeSubsystem::Start(UWorld& World)
 	}
 
 	LoadSounds();
+	LoadUISounds();
+	// the focus moving between a screen's items by the keys or a pad ticks (a click's focus does not: the click sounds;
+	// nor the game putting the focus somewhere)
+	if (FSlateApplication::IsInitialized())
+	{
+		const TWeakObjectPtr<ULyudSoundscapeSubsystem> WeakScape(this);
+		UIFocusHandle = FSlateApplication::Get().OnFocusChanging().AddLambda(
+			[WeakScape](const FFocusEvent& FocusEvent, const FWeakWidgetPath&, const TSharedPtr<SWidget>& OldFocus, const FWidgetPath&, const TSharedPtr<SWidget>& NewFocus)
+			{
+				ULyudSoundscapeSubsystem* Scape = WeakScape.Get();
+				if (Scape && FocusEvent.GetCause() == EFocusCause::Navigation && NewFocus.IsValid() && NewFocus != OldFocus)
+				{
+					Scape->PlayUIKind(ELyudUISound::Tick, -1.f);
+				}
+			});
+	}
 
 	if (UAnimalLifeSubsystem* Animals = World.GetSubsystem<UAnimalLifeSubsystem>())
 	{
@@ -473,6 +495,102 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 			RoomTone->SetSound(S);
 		}
 	}
+}
+
+void ULyudSoundscapeSubsystem::LoadUISounds()
+{
+	// each kind: its own sound once one is made (/Game/Audio/UI/S_ui_<kind>_01), else the committed take that fits: the
+	// spacecraft panel's tick, toggle and relay (tools/spacecraft/sounds.py: dry, short, mechanical), the diary's page, the
+	// panel's chime of good news (sc_chime 02: three notes rising)
+	struct FUISource { const TCHAR* Own; const TCHAR* StandIn; };
+	static const FUISource Sources[] = {
+		{ TEXT("tick"), TEXT("/Game/Audio/Spacecraft/S_sc_lamp_tick_01.S_sc_lamp_tick_01") },
+		{ TEXT("click"), TEXT("/Game/Audio/Spacecraft/S_sc_toggle_01.S_sc_toggle_01") },
+		{ TEXT("back"), TEXT("/Game/Audio/Spacecraft/S_sc_relay_01.S_sc_relay_01") },
+		{ TEXT("slider"), TEXT("/Game/Audio/Spacecraft/S_sc_lamp_tick_02.S_sc_lamp_tick_02") },
+		{ TEXT("open"), TEXT("/Game/Audio/Spacecraft/S_sc_toggle_02.S_sc_toggle_02") },
+		{ TEXT("close"), TEXT("/Game/Audio/Spacecraft/S_sc_relay_01.S_sc_relay_01") },
+		{ TEXT("note"), TEXT("/Game/Audio/Spacecraft/S_sc_lamp_tick_01.S_sc_lamp_tick_01") },
+		{ TEXT("quest"), TEXT("/Game/Audio/Diary/S_diary_page_04.S_diary_page_04") },
+		{ TEXT("done"), TEXT("/Game/Audio/Spacecraft/S_sc_chime_02.S_sc_chime_02") },
+	};
+	static_assert(int32(UE_ARRAY_COUNT(Sources)) == int32(ELyudUISound::Num), "a sound for every ELyudUISound");
+	static_assert(int32(ELyudUISound::Num) <= 16, "UILast (16) holds every kind");
+	UISounds.SetNum(int32(ELyudUISound::Num));
+	for (int32 I = 0; I < int32(ELyudUISound::Num); I++)
+	{
+		USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/UI/S_ui_%s_01.S_ui_%s_01"), Sources[I].Own, Sources[I].Own),
+			nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!S)
+		{
+			S = LoadObject<USoundBase>(nullptr, Sources[I].StandIn, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		}
+		UISounds[I] = S;
+	}
+	UILimit = MakeLimit(3);
+}
+
+void ULyudSoundscapeSubsystem::PlayUI(const UObject* WorldContext, ELyudUISound Kind, float Value)
+{
+	if (ULyudSoundscapeSubsystem* Scape = Get(WorldContext))
+	{
+		Scape->PlayUIKind(Kind, Value);
+	}
+}
+
+void ULyudSoundscapeSubsystem::PlayUIKind(ELyudUISound Kind, float Value)
+{
+	const int32 K = int32(Kind);
+	USoundBase* S = UISounds.IsValidIndex(K) ? UISounds[K].Get() : nullptr;
+	if (!S || CVarSound.GetValueOnGameThread() <= 0)
+	{
+		return;
+	}
+	// how loud (the takes measured with tools/audio_levels.py: all of them about -30 LUFS, a tick a little under), the
+	// pitch, the least time between two of a kind, s, and whether it is a press (one sound for a press and what follows)
+	struct FUISpec { float Volume, Pitch, Cooldown; bool bPress, bToast; };
+	static const FUISpec Specs[] = {
+		{ 0.7f, 1.f, 0.07f, false, false },      // Tick: sc_lamp_tick -32 LUFS
+		{ 0.45f, 1.f, 0.07f, true, false },      // Click: sc_toggle -23
+		{ 0.5f, 0.94f, 0.1f, true, false },      // Back: sc_relay -25
+		{ 0.5f, 1.f, 0.04f, false, false },      // Slider: the pitch follows the value
+		{ 0.42f, 0.9f, 0.3f, true, false },      // Open: sc_toggle 02 -22
+		{ 0.45f, 0.88f, 0.3f, true, false },     // Close
+		{ 0.55f, 0.8f, 0.4f, false, true },      // Note: a lower, softer tick
+		{ 1.f, 1.f, 1.f, false, true },          // Quest: diary_page 04 -29
+		{ 0.32f, 1.f, 2.f, false, true },        // Done: sc_chime 02 -19
+	};
+	static_assert(int32(UE_ARRAY_COUNT(Specs)) == int32(ELyudUISound::Num), "a spec for every ELyudUISound");
+	const FUISpec& Spec = Specs[K];
+	// real time: the pause menu stops the world's clock
+	const double Now = FPlatformTime::Seconds();
+	if (Now - UILast[K] < Spec.Cooldown || (Spec.bPress && Now - UIPressLast < 0.09) || (Spec.bToast && Now - UIToastLast < 0.3))
+	{
+		return;
+	}
+	float Pitch = Spec.Pitch * FMath::FRandRange(0.985f, 1.015f);
+	if (Kind == ELyudUISound::Slider)
+	{
+		// a tick a twentieth of the travel, higher as it goes up (heard at the new level: dragging the effects slider is its preview)
+		const float At = FMath::Clamp(Value, 0.f, 1.f);
+		const int32 Step = FMath::RoundToInt(At * 20.f);
+		if (Step == UISliderStep)
+		{
+			return;
+		}
+		UISliderStep = Step;
+		Pitch = 0.85f + 0.35f * At;
+	}
+	const float Volume = Spec.Volume * MasterVolume * EffectsVolume;
+	if (Volume < 0.005f)
+	{
+		return;
+	}
+	UILast[K] = Now;
+	UIPressLast = Spec.bPress ? Now : UIPressLast;
+	UIToastLast = Spec.bToast ? Now : UIToastLast;
+	// a UI sound: heard under the paused menu, never placed
+	UGameplayStatics::PlaySound2D(this, S, Volume, Pitch, 0.f, UILimit);
 }
 
 void ULyudSoundscapeSubsystem::LoadAliases()
@@ -828,6 +946,7 @@ void ULyudSoundscapeSubsystem::SetMenuPause(bool bPaused)
 		return;
 	}
 	bMenuPaused = bPaused;
+	PlayUIKind(bPaused ? ELyudUISound::Open : ELyudUISound::Close, -1.f);
 	// the world's tick stands still under the menu: the music's level and the bed's muffling are set here, now
 	UpdateMusicLevel(0.f);
 	if (Holder)

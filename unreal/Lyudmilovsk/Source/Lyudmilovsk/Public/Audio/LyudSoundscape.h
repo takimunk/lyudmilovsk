@@ -14,6 +14,21 @@ class ALyudSea;
 namespace LyudAudio { struct FAmbienceParams; }
 namespace LyudWeather { struct FWeatherState; }
 
+/** The interface's sounds (ULyudSoundscapeSubsystem::PlayUI): short, soft, all at one low level. */
+enum class ELyudUISound : uint8
+{
+	Tick,       // the focus moves to another item (keys, d-pad, stick)
+	Click,      // a button pressed, a choice stepped
+	Back,       // a screen back (Esc, B)
+	Slider,     // a slider moved (Value: where it is now, 0..1)
+	Open,       // the pause menu comes up
+	Close,      // ... and goes
+	Note,       // a note on the HUD (an item, a place)
+	Quest,      // a quest's news (new, the next step)
+	Done,       // a quest done
+	Num
+};
+
 /**
  * Everything the world sounds like around the player, and the music (docs/sound.md):
  *
@@ -97,6 +112,12 @@ public:
 	 *  under the menu a little lower and the outdoor bed is heard muffled, as through a window, instead of everything
 	 *  stopping dead; both come back when it closes. */
 	void SetMenuPause(bool bPaused);
+	/** An interface sound (the game menu's buttons and sliders, the HUD's notes and quest news): played as a UI sound, so it
+	 *  is heard under the paused menu, at the effects volume, at one low level for all of them. Each kind keeps a short
+	 *  cooldown (a held d-pad ticks, it does not rattle), and a press and what it leads to (a click, then the screen going
+	 *  back) are one sound. Silent when its sound is not imported. A slider ticks once a twentieth of its travel, its pitch
+	 *  rising with Value. The focus moving between items by keys or a pad ticks by itself (Slate's focus change). */
+	static void PlayUI(const UObject* WorldContext, ELyudUISound Kind, float Value = -1.f);
 	/** The floor of the room the player is in (ULyudCityThings, from its room tone): 1 wooden boards, 2 tiles or stone,
 	 *  3 linoleum, 4 carpet; 0 not known (indoors the steps then sound on linoleum). */
 	UFUNCTION(BlueprintCallable, Category = "Sound") void SetIndoorFloor(int32 Floor);
@@ -227,6 +248,17 @@ private:
 	double MusicFadeInEnds = 0.0;
 	/** Every tenth of a second: the voice duck, and the music's level following the sliders, the duck and the menu. */
 	void UpdateMusicLevel(float DeltaTime);
+	/** The interface's sounds by ELyudUISound (null: not imported, silent), loaded at the start; when each last played
+	 *  (real seconds: the menu pauses the world's clock), the last press, the slider's last twentieth. */
+	UPROPERTY(Transient) TArray<TObjectPtr<USoundBase>> UISounds;
+	UPROPERTY(Transient) TObjectPtr<USoundConcurrency> UILimit;
+	double UILast[16] = {};   // (16: room for every ELyudUISound, checked in LoadUISounds)
+	double UIPressLast = 0.0;
+	double UIToastLast = 0.0;
+	int32 UISliderStep = -1;
+	FDelegateHandle UIFocusHandle;
+	void LoadUISounds();
+	void PlayUIKind(ELyudUISound Kind, float Value);
 	/** SetMusicHold's holders. */
 	TArray<TWeakObjectPtr<const UObject>> MusicHolds;
 	TMap<FIntPoint, FTreeCell> TreeGrid;
