@@ -345,7 +345,7 @@
  "quest.owner_supper.desc": "Kenji Ogawa sits in his booth from noon till two in the morning. Without supper, it seems.",
  "quest.owner_supper.back.log": "The club owner sits in his booth from noon till two in the morning. I have never once seen him eat. I'll go back to the club and ask.",
  "quest.owner_supper.return_club.obj": "Go back to the club",
- "quest.owner_supper.ask.log": "I'm at the club. The booth window glows the same as it did by day. Ask the owner whether he has eaten today.",
+ "quest.owner_supper.ask.log": "I'm at the club. There's a light in the booth window: the owner is in. Ask him whether he has eaten today.",
  "quest.owner_supper.hear_owner.obj": "Talk to the club owner",
  "quest.owner_supper.buy.log": "He hasn't. He asked for a cheese braid and a bottle of Baikal. Aslan sells the braids at the tent by the club door, Tuesday to Sunday, until eight in the evening. The Baikal is in the machine in the hall. Fifty roubles for the lot.",
  "quest.owner_supper.get_cheese.obj": "Buy a cheese braid from Aslan by the club",

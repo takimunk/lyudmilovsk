@@ -1,5 +1,5 @@
 {
- "comment": "The quests (docs/quests.md: how to write one; docs/ui.md). Words: quest.<id>.title|desc, quest.<id>.<stage>.log, quest.<id>.<objective>.obj, quest.<id>.done in strings_<lang>.json. Events: talk <npc>, leave_computer, reach <place in map.json>, get|have|use|wear <item>, bird, feeder_fill <feed>, feeder_fill_at <feed>@<place>, feeder_visit <Species>, bird_tamed <Species>, bird_call <Species>.<Npc>, corvid_*; bring <item>@<Npc> is met by a talk with that person with the item in the pocket (they take it). A target ending in * matches by prefix. A stage's \"dev\" block is the developer mode's (where a jump to the stage lands: tp, give, time, exec) and is ignored by the game.",
+ "comment": "The quests (docs/quests.md: how to write one; docs/ui.md). Words: quest.<id>.title|desc, quest.<id>.<stage>.log, quest.<id>.<objective>.obj, quest.<id>.done in strings_<lang>.json. Events: talk <npc>, leave_computer, reach <place in map.json>, get|have|use|wear|eat <item> (use: anything that leaves the pocket, a thing handed over too; eat: eaten or drunk to the end), bird, feeder_fill <feed>, feeder_fill_at <feed>@<place>, feeder_visit <Species>, bird_tamed <Species>, bird_call <Species>.<Npc>, corvid_*; bring <item>@<Npc> is met by a talk with that person with the item in the pocket (they take it). A target ending in * matches by prefix. A stage's \"dev\" block is the developer mode's (where a jump to the stage lands: tp, give, time, exec) and is ignored by the game.",
  "quests": [
   {
    "id": "awakening",
@@ -26,7 +26,7 @@
    "kind": "side",
    "start_on": {"event": "leave_computer"},
    "stages": [
-    {"id": "drink", "objectives": [{"id": "drink_any", "event": "use", "target": "drink_*", "place": "club"}]}
+    {"id": "drink", "objectives": [{"id": "drink_any", "event": "eat", "target": "drink_*", "place": "club"}]}
    ]
   },
   {
