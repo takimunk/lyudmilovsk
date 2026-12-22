@@ -24,6 +24,7 @@
 #include "HAL/PlatformProperties.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Kismet/GameplayStatics.h"
+#include "TimerManager.h"
 #include "LyudAmbienceSynth.h"
 #include "SoundscapeDay.h"
 #include "Dom/JsonObject.h"
@@ -1967,8 +1968,26 @@ void ULyudSoundscapeSubsystem::OnAnimalEvent(int32 AnimalId, FName Event)
 		float TakeGain = 1.f;
 		if (USoundBase* S = Pick(Pool, &TakeGain))
 		{
-			UGameplayStatics::PlaySoundAtLocation(this, S, Mouth, FRotator::ZeroRotator, Volume * TakeGain * Muffle * MasterVolume * EffectsVolume,
-				FMath::FRandRange(0.95f, 1.05f) + Pitch, 0.f, NearAttenuation);
+			const float Gain = Volume * TakeGain * Muffle * MasterVolume * EffectsVolume;
+			const float PitchNow = FMath::FRandRange(0.95f, 1.05f) + Pitch;
+			if (S->IsLooping())
+			{
+				// a purr's take is a seamless loop (audio/sfx/animals/cat_purr_01: imported looping): through
+				// PlaySoundAtLocation it never ended, and every purr (each 5 s on the lap or under the hand) added one more,
+				// left purring on where the cat had been for the rest of the session. Faded out before the next purr is due
+				if (UAudioComponent* Once = UGameplayStatics::SpawnSoundAtLocation(this, S, Mouth, FRotator::ZeroRotator, Gain, PitchNow, 0.f, NearAttenuation))
+				{
+					FTimerHandle FadeLater;
+					GetWorld()->GetTimerManager().SetTimer(FadeLater, FTimerDelegate::CreateWeakLambda(Once, [Once]()
+					{
+						Once->FadeOut(0.8f, 0.f);       // (spawned auto-destroying: gone once faded)
+					}), 4.2f, false);
+				}
+			}
+			else
+			{
+				UGameplayStatics::PlaySoundAtLocation(this, S, Mouth, FRotator::ZeroRotator, Gain, PitchNow, 0.f, NearAttenuation);
+			}
 		}
 	}
 }
