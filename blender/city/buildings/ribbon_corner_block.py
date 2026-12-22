@@ -38,6 +38,8 @@ import furn_int3 as fu
 import geom
 import interior_kit as kit
 import dress_kit as dk
+import _homekit as hk_  # noqa: F401
+import _homes3kit as h3
 import _homekit as hk
 
 INFO = {
@@ -641,7 +643,7 @@ def _roof(B):
     kit.table(B, 0.5, 7.2, zd, 0.0, w=1.6, d=0.9)
     kit.samovar(B, 0.2, 7.2, zd + 0.75, 0.0)
     kit.cup(B, 0.8, 7.0, zd + 0.75, 0.0)
-    kit.plates(B, 0.9, 7.45, zd + 0.75, 0.0, n=2)
+    kit.plates(B, -0.2, 6.95, zd + 0.75, 0.0, n=2)         # 2026-12-22: room for the radio on the table
     for k, (x, y, yw) in enumerate(((-0.1, 6.3, 0.0), (1.1, 6.3, 0.0), (-0.1, 8.1, 180.0), (1.1, 8.1, 180.0))):
         kit.chair(B, x, y, zd, yw, mat="CT_PlasterRed" if k % 2 else "CT_PlasterYellow")
     B.thing("roof_table_seats", "seat", (0.5, 6.3, zd + 0.45), 0.0, height=0.45)
@@ -651,7 +653,7 @@ def _roof(B):
         B.spot("roof_bench_%d" % (k + 1), "bench", (x, 10.3, zd), 0.0)
     kit.plant(B, 10.6, 4.2, zd, 0.0, kind="ficus", pot="CT_PlasterRed", h=1.4)
     kit.plant(B, -6.2, 9.0, zd, 0.0, kind="palm", pot="CT_PlasterYellow", h=1.6)
-    kit.radio(B, 1.5, 7.3, zd + 0.75, 20.0)
+    kit.radio(B, 1.0, 7.48, zd + 0.75, 20.0)               # 2026-12-22: on the table (it stood in the air past its end)
     B.thing("roof_view", "board", (5.0, 3.0, ZR + 1.3), 0.0, topic="view")
     B.thing("roof_solarium", "board", (-6.0, 7.0, zd + 1.3), 90.0, topic="sun")
     for x in (-8.5, 14.5):
@@ -660,7 +662,7 @@ def _roof(B):
             box(m, "CT_Grass", x - 0.45, x + 0.45, y - 0.45, y + 0.45, ZR + 0.5, ZR + 0.54, faces="Z")
             box(det, "CT_Grass", x - 0.25, x + 0.25, y - 0.25, y + 0.25, ZR + 0.54, ZR + 1.0)
     # ventilation stacks
-    for x in (-12.0, -9.0):
+    for x in (-12.0, -10.2):          # 2026-12-22: the east stack stood inside the dahlia tub (-8.5, 10.5)
         box(m, "CT_Concrete", x - 0.3, x + 0.3, 10.2, 10.8, ZR, ZR + 1.4)
 
 
@@ -726,6 +728,7 @@ def _mangle(B, x, y, z=0.0, yaw=0.0, solid=True):
 def _sock_line(B, pts, z):
     """A rope across the laundry (building coords) with pegs, a forgotten shirt and a handful of lone socks."""
     p = kit._P(B, 0.0, 0.0, 0.0, 0.0, "sock_line")
+    p.kind = "hung"
     for a, b in zip(pts, pts[1:]):
         p.rod(kit.STEEL, (a[0], a[1], z + a[2]), (b[0], b[1], z + b[2]), 0.012, 5)
     for (x, y, _) in (pts[0], pts[-1]):
@@ -852,8 +855,8 @@ def _tub_dressing(B, x, y, kind, zt):
             p.box("CT_PlasterYellow", sx - 0.09, sx + 0.09, sy - 0.09, sy + 0.09, 0.82, 0.88)
         for sx, sy in ((0.1, -0.3), (-0.35, 0.05)):
             p.box("CT_Leaf", sx - 0.1, sx + 0.1, sy - 0.1, sy + 0.1, 0.0, 0.22)
-    p.rod(kit.WOOD, (0.0, -0.46, -0.45), (0.0, -0.46, 0.3), 0.025, 4)
-    p.box("CT_Paper", -0.13, 0.13, -0.475, -0.46, 0.15, 0.3)
+    p.rod(kit.WOOD, (0.0, -0.4, -0.04), (0.0, -0.4, 0.3), 0.025, 4)      # 2026-12-22: in the soil, not the concrete
+    p.box("CT_Paper", -0.13, 0.13, -0.415, -0.4, 0.15, 0.3)
     return p.done()
 
 
@@ -908,7 +911,7 @@ def _depth_laundry(B):
     T = B.thing
     f = Furn(B)
     # a forgotten-sock line over the folding table, under the front window
-    _sock_line(B, [(-6.8, 2.6, 0.0), (-5.1, 2.6, -0.1), (-3.5, 2.6, 0.0)], 2.18)
+    _sock_line(B, [(-6.8, 2.6, 0.0), (-4.0, 2.6, -0.12), (-1.2, 2.6, 0.0)], 2.18)     # wall to wall
     T("laundry_sock_line", "board", (-5.1, 2.6, 2.0), 0.0, topic="socks")
     # mangle at the west wall, magazines at the east wall
     _mangle(B, -6.5, 4.2, 0.0, 90.0)
@@ -1313,7 +1316,7 @@ def _printout(B, x, y, z, yaw):
         p.box("CT_PlasterGreen", -0.19, 0.19, -0.12 + k * 0.09, -0.1 + k * 0.09, 0.07, 0.072, f="Z")
     p.face("CT_Paper", [(-0.19, -0.14, 0.07), (0.19, -0.14, 0.07), (0.19, -0.2, -0.2), (-0.19, -0.2, -0.2)])
     p.face("CT_Paper", [(-0.19, -0.2, -0.2), (0.19, -0.2, -0.2), (0.19, -0.14, 0.07), (-0.19, -0.14, 0.07)])
-    return p.done(top=0.07)
+    return p.done(top=0.07, pin=(-0.19, 0.19, -0.2, 0.14, 0.0, 0.07))     # the stack stands on the desk
 
 
 def _page_line(B, x0, x1, y, z):
@@ -1395,8 +1398,7 @@ def _flat_mansour(B):
     hk.note_left(B, "flat_note", -16.2, 4.45, rt["top"], 10.0)
     T("flat_tea_chair", "seat", (-15.45, 4.3, z + 0.45), 270.0, height=0.45)
     kit.vase(B, -16.12, 4.5, rt["top"], 0.0, seed=8)
-    kit.pendant(B, -16.0, 4.3, z + 2.8, drop=0.6, z=0.0, kind="cone", light=True, lumens=600, colour="#FFD9A8",
-                lamp_kind="lobby", radius=6.0)
+    # (the lamp over the tea table: the leap pass hangs the абажур there, _mansour_leap)
     # the door stands open into the flat (its leaf against the wall east of the doorway), the mat outside it
     xd = X0 + 0.5 * BAY
     box(B.detail, "CT_PlasterRed", xd + 0.48, xd + 0.52, yn - 0.98, yn - 0.02, z + 0.03, z + 2.18, faces="xXyYzZ")
@@ -1414,3 +1416,98 @@ def _house(B):
     _stair_notices(B)
     _door_leaves(B)
     _flat_mansour(B)
+    _homes3(B)
+
+
+# ================================================================================================ homes2 look pass (2026-12-22)
+# Who lives here at a glance: the Mansours' flat 3-01 (Ilze writes, Soren programs) gets a cloth for their tea, a kitchen
+# in use, her draft and his thermos, cushions and a throw on the sofa bed, slippers, the family's photos, plants on the
+# sill of the end window, a calendar; every closed flat door on the corridors its mat, some a pair of shoes or a pot.
+# Looks only: no thing, spot or lamp is added, moved or removed.
+def _homes3(B):
+    _mansour_home(B)
+    _mansour_leap(B)
+    _corridor_mats(B)
+
+
+def _mansour_home(B):
+    z = ZF[3]
+    xw, xe, ys, yn = X0 + WT, X0 + BAY - 0.1, YF + WT, YC0
+    # the tea table: a cloth under the teapot and the cups
+    h3.tablecloth(B, -16.1, 4.3, z + 0.75, 0.0, round_r=0.4, drop=0.25, mat="CT_TileWhite", border="CT_PlasterRed")
+    # her desk: the draft in a pile, his: a thermos and a mug
+    h3.stacked_paper(B, -16.3, ys + 0.5, z + 0.75, 5.0, n=5, cover=("CT_Paper", "CT_PlasterBlue", "CT_Paper"), seed=4)
+    h3.thermos(B, -13.98, ys + 0.12, z + 0.75, 0.0, mat="CT_PlasterGreen")
+    h3.mug(B, -14.72, ys + 0.48, z + 0.75, 30.0, mat="CT_PlasterRed")
+    # the kitchen in use (fridge, sink, stove, cupboard along the partition)
+    h3.kitchen_life(B, xe, 4.5, z, 270.0, "fridge,sink,stove,cupboard", board=True, towel_mat="CT_PlasterBlue", seed=5)
+    # the sofa bed: cushions and a throw folded on its arm, slippers before it
+    h3.cushion_pair(B, -17.9, yn - 0.22, z + 0.45, 0.0, gap=0.85, mats=("CT_PlasterRed", "CT_PlasterYellow"))
+    h3.throw(B, -18.45, yn - 0.45, z + 0.62, 90.0, w=0.62, d=0.34, mat="CT_PlasterBlue", stripe="CT_ShipCream")
+    h3.slippers(B, -17.55, yn - 1.05, z + 0.005, 10.0, mat="CT_Leather")
+    h3.slippers(B, -16.55, yn - 0.75, z + 0.005, 170.0, mat="CT_PlasterPink")
+    # photos between the wardrobe and the kitchen, a calendar by the fridge, plants on the window seat's sill
+    h3.photo_wall(B, -13.75, yn, z, 0.0, zc=1.75, n=4, w=0.55, seed=12)
+    h3.wall_calendar(B, xe, 5.55, z, 270.0, zc=1.65, head="CT_PlasterBlue")
+    for k, (x, y) in enumerate(((xw + 0.2, 3.05), (-17.25, ys + 0.2))):
+        h3.pot_plant(B, x, y, z + 0.47, 0.0, pot=("CT_PlasterRed", "CT_TileWhite")[k], kind=("geranium", "cactus")[k], seed=30 + k)
+
+
+def _corridor_mats(B):
+    """A mat before every closed flat door of the corridors; by some a pair of shoes or a pot (the flat's number decides)."""
+    for s in range(1, 5):
+        z = ZF[s]
+        for b in range(NB):
+            for back in (False, True):
+                fl = back_flat(s, b) if back else front_flat(s, b)
+                if fl == OPEN_FLAT:
+                    continue
+                xc = X0 + (b + 0.5) * BAY
+                y = YC0 + 0.42 if not back else YC1 - 0.42
+                h3.doormat(B, xc, y, z + 0.005, 0.0, w=0.75, d=0.45,
+                           mat=("CT_Wood", "CT_PlasterRed", "CT_PlasterGreen", "CT_Wood", "CT_PlasterBlue")[(s * 7 + b * 3 + back) % 5])
+                k = (s * 5 + b * 3 + back * 2) % 6
+                yy = YC0 + 0.3 if not back else YC1 - 0.3
+                if k == 0:
+                    h3.shoe_pair(B, xc + 0.68, yy, z, 0.0 if back else 180.0, mat="CT_Leather")
+                elif k == 3:
+                    dk.boots(B, xc - 0.7, yy, z, 0.0 if back else 180.0, kind="rubber", seed=s + b)
+
+
+# ================================================================================================ leap pass (2026-12-22, round 3)
+# The Mansours' corner flat was white plaster over a grey floor with a cone lamp. Now: a cornflower dado to a wooden rail,
+# navy-and-cream ticking above to a picture rail at the ribbon's head and a cream frieze, skirting, architraves; the
+# kitchen wall tiled to 1.5 m over a black-and-white floor; herringbone parquet; a cream ceiling with a cove. The warm
+# heart is the yellow silk абажур low over their tea table (the old cone's lamp, warmer and lower); her desk lamp a
+# small pool under the ribbon for the evening (Soren's terminal glows beside it); curtains gathered at the ribbon's ends
+# and at the end window; a kitchen dresser of their china by his desk; her chapter spread over the window seat.
+def _mansour_leap(B):
+    z = ZF[3]
+    xw, xe, ys, yn = X0 + WT, X0 + BAY - 0.1, YF + WT, YC0
+    zc = ZF[4] - 0.3
+    m = B.detail
+    F = h3.Fr()
+    xd = X0 + 0.5 * BAY
+    kw = dict(lower="CT_PlasterBlue", upper="fabric_1", frieze="CT_Paper", dado=0.85, prail=2.34, rail="CT_Wood", tile=0.8)
+    h3.wall_finish(m, F, (xw, ys), (xe, ys), z, zc, holes=[(0.0, X0 + 5.7 - xw, 0.9, 2.3)], **kw)
+    h3.wall_finish(m, F, (xe, ys), (xe, yn), z, zc, **dict(kw, lower="CT_TileWhite", dado=1.5))
+    h3.wall_finish(m, F, (xe, yn), (xw, yn), z, zc, holes=[(xe - (xd + 0.5), xe - (xd - 0.5), 0.0, 2.2)], **kw)
+    h3.wall_finish(m, F, (xw, yn), (xw, ys), z, zc, holes=[(yn - 4.4, yn - 3.0, 0.9, 2.3)], **kw)
+    h3.ceiling_finish(m, F, (xw, ys, xe, yn), zc, mat="CT_Paper", cove=0.1)
+    h3.herringbone(m, F, (xw, ys, xe, yn), z + 0.003, seed=5, along="u")
+    h3.floor_tiles(m, F, (xe - 0.85, 3.2, xe, 5.85), z + 0.0045, cell="tile_2", tile=0.6)
+    # ---- the warm heart: the абажур low over the tea table (the old cone's lamp: same kind, warmer, lower)
+    h3.abazhur(B, -16.05, 4.3, zc, drop=0.85, r=0.38, mat="CT_PlasterRed", fringe="CT_ShipCream", light=True,
+               lumens=480, colour="#FFC285", radius=5.5, kind="lobby")
+    # her desk lamp: the evening pool under the ribbon (the kit's table lamp is only a shade)
+    B.lamp((-15.37, ys + 0.18, z + 1.15), lumens=180, colour="#FFD29A", kind="public", radius=3.2, fixture=False)
+    # ---- curtains gathered at the ends of the ribbon and at the end window
+    kit.curtains(B, (xw + X0 + 5.7) / 2, ys, z + 0.9, 180.0, w=X0 + 5.7 - xw, h=1.5, mat="CT_PlasterRed", open_=0.84)
+    kit.curtains(B, xw, 3.62, z + 0.9, 90.0, w=1.2, h=1.5, mat="CT_PlasterRed", open_=0.62)
+    # ---- the kitchen dresser by his desk: their china, cookery books below
+    h3.china_cabinet(B, xe, 2.78, z, 270.0, w=0.8, d=0.38, h=1.95, back="CT_PlasterYellow", seed=27)
+    # ---- the rug under the whole tea group; her chapter over the window seat; his manuals by the desk
+    h3.stacked_paper(B, -17.3, ys + 0.24, z + 0.47, 8.0, n=6, cover=("CT_Paper", "CT_Paper", "CT_PlasterRed"), seed=11)
+    h3.book_open(B, xw + 0.22, 3.55, z + 0.47, 95.0, cover="CT_PlasterGreen")
+    kit.books_stack(B, -13.45, ys + 1.05, z, 20.0, n=4, seed=13)
+    h3.pot_plant(B, -18.42, 5.85, z, 0.0, pot="CT_PlasterYellow", kind="fern", seed=52)

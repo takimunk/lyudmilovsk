@@ -176,6 +176,8 @@ def build(B):
     _hall_decor(B)
     _deepen(B)
     _polish(B)
+    _leap(B)
+    _floor_fix(B)
     # ------------------------------------------------------------ interior: hall
     y0 = 14.55
     rows, going, rise = 10, 1.3, 0.16
@@ -227,10 +229,8 @@ def build(B):
     B.railing(det_pts, zl, h=0.95, mat="CT_Steel", post=1.2)
     B.footprint = [(X0, -3.5), (X1, -3.5), (X1, yx - 1.1), (X1 + 1.0, yx - 1.1), (X1 + 1.0, yx + 2.6), (X1, yx + 2.6),
                    (X1, YB + 0.45), (X0, YB + 0.45)]
-    # lamps: foyer 2 x 6, hall 3 x 5, warm
-    for lx in (-15.0, -9.0, -3.0, 3.0, 9.0, 15.0):
-        for ly in (5.5, 10.0):
-            B.lamp((lx, ly, ZF - 0.3), lumens=800, colour="#FFD2A0", radius=7.5)
+    # lamps: the foyer's are pools over its places (_leap_lamps: 12 that were a flat grid + 2), hall 3 x 5, warm
+    _leap_lamps(B)
     for lx in (-12.0, -6.0, 0.0, 6.0, 12.0):
         for ly in (16.5, 21.5, 26.5):
             B.lamp((lx, ly, HZ - 0.3), lumens=650, colour="#FFC890", radius=9.0)
@@ -397,9 +397,7 @@ def _foyer(B):
         kit.poster(B, 6.55 + 1.35 * k, yp, 0.0, 0.0, name=nm, w=1.05, zc=1.95)
     box(det, "CT_Steel", 5.75, 11.05, yp - 0.02, yp, 0.95, 1.03)                       # poster-wall rail
     B.thing("poster_wall", "board", (8.4, yp - 0.02, 1.95), 0.0, topic="cinema")
-    kit.banner(B, -9.0, yp, 0.0, 0.0, name="poster_cons_0", w=1.4, zc=3.6)
-    kit.banner(B, 0.0, yp, 0.0, 0.0, name="poster_cons_1", w=1.4, zc=3.9)
-    kit.banner(B, 8.4, yp, 0.0, 0.0, name="poster_cons_2", w=1.4, zc=3.7)
+    # (the three cloth banners that hung here gave way to the mosaic frieze, _leap)
     kit.sign_plate(B, -13.0, yp, 0.0, 0.0, name="sign_cinema", w=1.6, zc=2.85)
     kit.sign_plate(B, 13.0, yp, 0.0, 0.0, name="sign_quiet", w=1.6, zc=2.85)
     kit.wall_clock(B, 4.9, yp, 0.0, 0.0, zc=3.0, face="clock_2")
@@ -493,9 +491,7 @@ def _foyer(B):
                     kit.chair(B, tx, ty + yy, 0.0, yw, kind="wood")
         B.thing("cafe_seat_%d" % (k + 1), "seat", (cs[0]["seats"][0][0], cs[0]["seats"][0][1], 0.45), cs[0]["seats"][0][3],
                 height=0.45)
-    # pendants over the buffet and the corners (no light: the building's own lamps stay)
-    for px, py in ((-2.5, 9.1), (2.5, 9.1), (-14.0, 7.0), (14.0, 7.0)):
-        kit.pendant(B, px, py, ZF, drop=0.9, kind="cone", light=False)
+    # (the cone pendants over the buffet and the corners: now the globes, green shades and mirror ball of _leap)
 
 
 def _rod(m, x, y, z0, z1, r, mat, segs):
@@ -614,15 +610,11 @@ def _third(B):
     for k in range(4):
         box(det, "CT_Steel", 3.1 + 0.28 * k, 3.1 + 0.28 * k + 0.24, yb - 0.3, yb - 0.06, 5.0, 5.05 + 0.05 * (k % 2))
         box(det, "CT_Brass", 3.2 + 0.28 * k, 3.2 + 0.28 * k + 0.04, yb - 0.2, yb - 0.16, 5.05, 5.07 + 0.05 * (k % 2))
-    # ---- buffet: tumblers in holders, buns under a glass dome
+    # ---- buffet: tumblers in holders, a honey cake under a wire cloche
     for k, hx in enumerate((-3.2, -3.0)):
         _rod(det, hx, 10.55, 1.05, 1.12, 0.035, "CT_Steel", 8)
         _rod(det, hx, 10.55, 1.07, 1.13, 0.028, "CT_Glass", 8)
-    for k in range(4):
-        _rod(det, 2.82 + 0.1 * (k % 2) + 0.0, 10.35 + 0.1 * (k // 2), 1.05, 1.09, 0.05, "CT_PlasterYellow", 8)
-    box(det, "CT_Steel", 2.7, 3.1, 10.2, 10.6, 1.05, 1.055)
-    _rod(det, 2.92, 10.4, 1.055, 1.23, 0.18, "CT_Glass", 12)
-    _rod(det, 2.92, 10.4, 1.23, 1.27, 0.07, "CT_Glass", 10)
+    ck.cloche(B, 2.92, 10.4, 1.05, 0.0, cake="CT_PlasterYellow", icing="CT_Paper", r=0.15)   # the buns' wire cloche
     # ---- radio room: QSL-card stand with diplomas on its back
     xs_, ys_ = -8.6, 4.62
     box(det, "CT_Plaster", xs_ - 0.8, xs_ + 0.8, ys_ - 0.03, ys_ + 0.03, 0.85, 2.0)         # pale back: the diplomas read against it
@@ -637,7 +629,7 @@ def _third(B):
     for k, nm in enumerate(("paper_letter", "paper_typed", "paper_drawing")):
         kit.picture(B, xs_ - 0.52 + 0.52 * k, ys_ - 0.03, 0.0, 0.0, name=nm, w=0.4, zc=1.5)
     # ---- dance shoes on a rack by the floor
-    kit.shoe_rack(B, 11.35, YF + 0.4, 0.0, 180.0, w=0.9, rows=3)
+    kit.shoe_rack(B, 11.58, YF + 0.4, 0.0, 180.0, w=0.8, rows=3)     # (2026-12-22: clear of the new curtains)
 
 
 def _dress(B):
@@ -714,17 +706,14 @@ def _polish(B):
     # ---- banquettes round the two columns
     for x in (-6.0, 6.0):
         ck.column_seat(B, x, 8.0, 0.0, rc=0.35, r=0.95, mat="CT_Leather" if x < 0 else "CT_PlasterRed")
-    # ---- the photo circle's exhibition, two screens facing the door lane
-    ck.exhibition_screen(B, -3.75, 4.95, 0.0, 90.0, w=1.4, mat="CT_PlasterBlue", seed=3)
-    ck.exhibition_screen(B, 3.75, 4.95, 0.0, 270.0, w=1.4, mat="CT_PlasterGreen", seed=4)
+    # ---- (the photo circle's two screens moved to the display corners, _leap)
     # ---- tall palms in tubs before the two middle piers of the glazed front
     for x in (-9.65, 9.65):
         kit.palm(B, x, YF + 0.75, 0.0, 0.0, h=2.9, fronds=9, pot="CT_ConcreteWhite", seed=int(x))
     # ---- walls: the wall newspaper over the chess shelves, the honour board over the lounge
     ck.wall_newspaper(B, X0 + 0.4, 5.0, 0.0, 90.0, w=2.4, h=1.0, zc=2.75, seed=2,
                       cells=("paper_typed", "news_1", "notice_0", "paper_letter"))
-    ck.honour_board(B, 15.7, yp, 0.0, 0.0, w=2.2, h=1.15, zc=3.25, cols=6, rows=2, seed=7)
-    ck.pennant_row(B, -9.0, yp, 0.0, 0.0, zt=4.75, n=7, seed=1)
+    ck.honour_board(B, 15.7, yp, 0.0, 0.0, w=2.2, h=1.15, zc=2.3, cols=6, rows=2, seed=7)   # under the frieze
     # ---- the ticket clerk's things: a cardigan on her chair, a flask and a mug, her photo
     ck.cardigan(B, -10.2, 11.95, 0.86, 0.0, mat="CT_PlasterGreen", w=0.38, hang=0.28)
     ck.thermos(B, -10.05, 11.3, 1.05, 0.0, mat="CT_PlasterRed")
@@ -742,3 +731,164 @@ def _polish(B):
         ck.sconce(B, X1 - 0.4, y, 0.0, 270.0, zc=4.3, kind="tulip")
     # the evening's spare chairs stacked in the west aisle by the screen
     ck.chair_stack(B, -16.55, 15.3, 0.0, 90.0, n=6, mat="CT_PlasterRed")
+
+
+def _leap_lamps(B):
+    """The foyer's light as pools over its places instead of a flat grid (2026-12-22, round 3): the twelve ceiling lamps
+    of the grid moved down to the buffet's globes, the bottle wall, the ticket window, the cloakroom, the chess shades,
+    the radio set's table lamp, the two lounge groups' floor lamps, the dominoes, the dance floor, the poster wall and
+    the lounge, plus two new (the second lounge group, the club's display). Warm, softer, the corners left darker. The
+    fixtures are drawn by _leap (fixture=False here)."""
+    for pos, lm, col, rad in (
+            ((-1.6, 10.3, 3.0), 600, "#FFB46A", 5.0),      # the buffet's globes
+            ((1.6, 10.3, 3.0), 600, "#FFB46A", 5.0),
+            ((0.0, 11.5, 1.95), 320, "#FFC27A", 3.2),      # the lit bottle wall
+            ((-9.0, 11.0, 3.0), 420, "#FFD2A0", 4.5),      # the ticket window
+            ((-15.8, 10.9, 3.1), 360, "#FFD2A0", 4.0),     # the cloakroom
+            ((-14.0, 6.2, 2.4), 520, "#FFE2B0", 4.8),      # the green shades over the chess
+            ((-9.6, 5.4, 1.15), 240, "#FFD08A", 3.0),      # the radio amateurs' table lamp
+            ((-10.3, 4.8, 1.5), 400, "#FFC890", 4.0),    # the west lounge's floor lamp
+            ((-4.65, 6.4, 1.5), 320, "#FFC890", 3.5),      # the reading nook's floor lamp (new)
+            ((7.2, 5.0, 2.75), 360, "#FFD8A8", 3.8),       # the dominoes table
+            ((13.9, 6.5, 4.1), 650, "#FFC4B8", 6.0),       # the dance floor, round the mirror ball
+            ((8.4, 11.6, 2.7), 480, "#FFE6C8", 4.2),       # tonight's posters under their spot bar
+            ((16.65, 10.8, 1.5), 360, "#FFC890", 3.8),     # the lounge's floor lamp
+            ((-12.7, 8.45, 2.7), 380, "#FFE0C0", 4.0)):    # the club's display, before its cups (new)
+        B.lamp(pos, lumens=lm, colour=col, radius=rad, fixture=False)
+
+
+def _leap(B):
+    """Round 3 (2026-12-22): the town's grand evening foyer. Wood dado round the walls and a long constructivist mosaic
+    frieze over the doors and the buffet (skyline, sun, sea, gear and film reel); red velvet curtains with pelmets
+    framing the four big windows; the columns dressed (capitals, brass bands) and a beamed ceiling; a dark terrazzo
+    border round the floor. Two lounge groups (armchairs, low table, rug, floor lamp, tall plant) round the window
+    benches; the club's display island (trophy cabinets back to back between two vitrines) between the chess corner and
+    the ticket window; the photo circle's screens now part the dance floor and the poster wall. The buffet as a warm
+    island: a lit bottle wall in a wooden frame, a glow strip under the counter's lip, globes low over it, bar stools,
+    cakes under cloches. A spot bar over tonight's posters and a sandwich board in the lane; green shades over the
+    chess; a mirror ball over the dance floor. No things, no spots (all stay where they were)."""
+    det = B.detail
+    yp, yw = YD - 0.4, YF + 0.4
+    xw, xe = X0 + 0.4, X1 - 0.4
+    # ---------------------------------------------------------------- walls: dado, frieze
+    ck.wainscot(det, (xe, yp), (xw, yp), 0.0, h=1.0, mat=ck.WOOD, rail=ck.WOODL, pitch=0.95,
+                gaps=[(xe - 14.05, xe - 11.95), (xe + 11.95, xe + 14.05)])
+    ck.wainscot(det, (xw, yp), (xw, 11.1), 0.0, h=1.0, mat=ck.WOOD, rail=ck.WOODL)                   # west, by the cloakroom
+    ck.wainscot(det, (xw, 11.1), (xw, 6.6), 0.0, h=0.72, mat=ck.WOOD, rail=ck.WOODL)                 # under the window
+    ck.wainscot(det, (xw, 6.6), (xw, yw), 0.0, h=1.0, mat=ck.WOOD, rail=ck.WOODL)
+    ck.wainscot(det, (xe, yw), (xe, 6.5), 0.0, h=1.0, mat=ck.WOOD, rail=ck.WOODL)                    # east, by the piano
+    ck.wainscot(det, (xe, 6.5), (xe, 10.5), 0.0, h=0.72, mat=ck.WOOD, rail=ck.WOODL)
+    ck.wainscot(det, (xe, 10.5), (xe, yp), 0.0, h=1.0, mat=ck.WOOD, rail=ck.WOODL)
+    ck.frieze(det, (xe, yp), (xw, yp), 3.3, 4.62, seed=27)
+    # sconces flanking the two hall doors (decor)
+    for x in (-14.35, -11.75, 11.65, 14.35):
+        ck.sconce(B, x, yp, 0.0, 0.0, zc=2.45, kind="tulip")
+    # ---------------------------------------------------------------- the windows: curtains on rods under pelmets
+    for a, b in ((-16.8, -10.0), (-9.3, -2.7), (2.7, 9.3), (10.0, 16.8)):
+        a_, b_ = (a, b) if b < 16.0 else (a, 16.3)             # the east drape stops short of the piano
+        ck.soft_curtains(B, (a_ + b_) / 2, yw, 0.0, 180.0, w=b_ - a_, h=4.56, mat="CT_SteelRed", open_=0.64, tie=0.36, depth=0.6,
+                         pleat=0.16)
+        box(det, ck.WOOD, a - 0.3, b + 0.3, yw, yw + 0.2, 4.6, ZF - 0.01, faces="xXYz")
+        box(det, "CT_Brass", a - 0.3, b + 0.3, yw + 0.2, yw + 0.212, 4.63, 4.65, faces="Yz")
+    # ---------------------------------------------------------------- ceiling: beams over the columns, a rose round the chandelier
+    for (x0, x1) in ((xw, -6.3), (6.3, xe)):
+        box(det, "CT_Plaster", x0, x1, 7.8, 8.2, ZF - 0.32, ZF - 0.005, faces="yYzxX")
+    for x in (-12.0, -6.0, 6.0, 12.0):
+        box(det, "CT_Plaster", x - 0.2, x + 0.2, yw, yp, ZF - 0.32, ZF - 0.005, faces="xXz")
+    for r0, r1, mat, dz in ((0.0, 1.15, "CT_Plaster", 0.008), (1.15, 1.22, "CT_Brass", 0.006), (0.25, 0.32, "CT_Brass", 0.012)):
+        for i in range(24):
+            t0, t1 = 2 * math.pi * i / 24, 2 * math.pi * (i + 1) / 24
+            q = [(r0 * math.cos(t0), r0 * math.sin(t0)), (r1 * math.cos(t0), r1 * math.sin(t0)),
+                 (r1 * math.cos(t1), r1 * math.sin(t1)), (r0 * math.cos(t1), r0 * math.sin(t1))]
+            if r0 == 0.0:
+                q = q[1:]
+            det.face(mat, [(px, 7.9 + py, ZF - dz) for px, py in q][::-1])
+    for x in (-6.0, 6.0):
+        ck.column_dress(det, x, 8.0, 0.35, ZF, band_z=2.1)
+    # ---------------------------------------------------------------- floor: a dark terrazzo border inset round the foyer
+    zb = 0.003
+    for (a0, a1, b0, b1) in ((xw + 0.45, xe - 0.45, yw + 0.45, yw + 0.63), (xw + 0.45, xe - 0.45, yp - 0.63, yp - 0.45),
+                             (xw + 0.45, xw + 0.63, yw + 0.63, yp - 0.63), (xe - 0.63, xe - 0.45, yw + 0.63, yp - 0.63)):
+        det.face("CT_ConcreteDark", [(a0, b0, zb), (a1, b0, zb), (a1, b1, zb), (a0, b1, zb)])
+    # ---------------------------------------------------------------- seating where the townsfolk's ways leave room
+    # (tools/town/rooms_ways.json: the foyer's middle is all ways from the door, so the groups sit off them)
+    # the west lounge by the chess corner: two armchairs across a low table on a rug, a floor lamp, a tall plant
+    kit.rug(B, -11.0, 5.6, 0.0, 90.0, w=1.9, d=2.3, name="rug_6")
+    ct = kit.coffee_table(B, -11.1, 5.6, 0.0, 90.0, w=0.8, d=0.5, solid=False)
+    kit.armchair(B, -11.85, 5.6, 0.0, 90.0, mat="CT_PlasterGreen", solid=False)
+    kit.armchair(B, -10.4, 5.6, 0.0, 270.0, mat="CT_Leather", solid=False)
+    kit.floor_lamp(B, -10.3, 4.8, 0.0, 0.0, shade="CT_Paper")
+    kit.newspaper(B, -11.1, 5.45, ct["top"], 80.0, seed=4)
+    ck.mug(B, -11.05, 5.85, ct["top"], 20.0)
+    # a reading nook facing the window west of the door lane: an armchair, a floor lamp, a monstera
+    kit.rug(B, -5.15, 5.75, 0.0, 0.0, w=1.3, d=1.9, name="rug_2")
+    kit.armchair(B, -5.15, 5.55, 0.0, 0.0, mat="CT_PlasterYellow", solid=False)
+    kit.floor_lamp(B, -4.65, 6.4, 0.0, 0.0, shade="CT_PlasterYellow")
+    kit.plant(B, -5.6, 6.45, 0.0, 0.0, kind="monstera", pot="CT_PlasterRed", h=1.7)
+    # the east lounge closed into a circle: an armchair across the coffee table from the sofa, a plant
+    kit.armchair(B, 14.45, 9.75, 0.0, 90.0, mat="CT_PlasterYellow", solid=False)
+    kit.plant(B, 13.45, 10.55, 0.0, 0.0, kind="ficus", pot="CT_PlasterBlue", h=1.9)
+    # ---------------------------------------------------------------- the club's display: trophy cabinets back to back, a vitrine
+    # (fix pass: the two tall trophy cabinets back to back stood like a black shelf's back before the ticket window
+    # from the west end; now two low cup vitrines back to back in the same footprint, the window seen over them)
+    ck.vitrine(B, -11.51, 8.45, 0.0, 270.0, w=1.2, d=0.42, contents="cups", seed=11)
+    ck.vitrine(B, -11.09, 8.45, 0.0, 90.0, w=1.2, d=0.42, contents="medals", seed=12)
+    ck.vitrine(B, -11.3, 9.62, 0.0, 270.0, w=0.95, d=0.55, contents="ship", seed=3)
+    ck.exhibition_screen(B, 11.7, 10.0, 0.0, 0.0, w=1.4, mat="CT_PlasterBlue", seed=3)          # the photo circle's screen
+    # ---------------------------------------------------------------- the buffet: a warm island
+    bz0, bz1 = 1.0, 1.98
+    yb = yp - 0.006
+    ck._ft(det, "CT_Opal", [(4.3, yb, bz0), (-4.3, yb, bz0), (-4.3, yb, bz1), (4.3, yb, bz1)], (0.0, -1.0, 0.0))   # lit back
+    for x0, x1 in ((-4.5, -4.3), (4.3, 4.5)):
+        box(det, ck.WOOD, x0, x1, yp - 0.5, yp, 0.9, bz1 + 0.05)
+    box(det, ck.WOOD, -4.55, 4.55, yp - 0.55, yp, bz1 + 0.05, bz1 + 0.2)                           # cornice
+    box(det, "CT_Opal", -4.3, 4.3, yp - 0.5, yp - 0.1, bz1 + 0.045, bz1 + 0.05, faces="z")          # its glowing underside
+    box(det, "CT_Brass", -4.55, 4.55, yp - 0.565, yp - 0.55, bz1 + 0.17, bz1 + 0.19, faces="yZz")
+    box(det, "CT_Opal", -4.2, 4.2, 10.4 - 0.38, 10.4 - 0.365, 1.0, 1.045, faces="yz")              # glow under the counter's lip
+    for x in (-3.2, -1.6, 0.0, 1.6, 3.2):
+        kit.pendant(B, x, 10.3, ZF, drop=2.0, kind="opal")
+    for x in (-3.3, -2.45, -1.6, 1.6, 2.45):
+        kit.bar_stool(B, x, 9.64, 0.0, 0.0, mat="CT_PlasterRed")
+    ck.cloche(B, -0.15, 10.22, 1.05, 0.0, cake="CT_PlasterPink", icing="CT_TileWhite")
+    ck.cloche(B, 1.65, 10.22, 1.05, 0.0, cake="CT_Wood", icing="CT_Paper", r=0.13)
+    # ---------------------------------------------------------------- tonight: the poster wall's spot bar, a board in the lane
+    ck.spot_bar(B, 8.4, yp, 0.0, 0.0, w=4.6, zc=3.05, n=4)
+    kit.sandwich_board(B, 5.0, 8.55, 0.0, 345.0, name="cinema_5")
+    # ---------------------------------------------------------------- fixtures of the light pools (lamps: _leap_lamps)
+    for x in (-10.6, -7.4):
+        kit.pendant(B, x, 11.0, ZF, drop=1.9, kind="cone")
+    kit.pendant(B, -15.8, 10.9, ZF, drop=1.8, kind="opal")
+    for x in (-15.2, -12.8):
+        kit.pendant(B, x, 6.2, ZF, drop=2.45, kind="green")
+    kit.pendant(B, 7.2, 5.0, ZF, drop=2.2, kind="cone")
+    ck.mirror_ball(B, 13.9, 6.5, ZF, drop=1.25, r=0.24)
+    kit.floor_lamp(B, 16.65, 10.8, 0.0, 0.0, shade="CT_PlasterYellow")
+
+
+def _floor_fix(B):
+    """Review fix 2026-12-22: the foyer's floor was one flat brown sheet. Now a terrazzo field in the middle framed in
+    red, with a dark square round the compass star; herringbone parquet («ёлочка») under the west lounge and chess
+    corner and round the east dance floor; a red runner from the street door to the star and two worn runners before
+    the hall doors. All flat floor cards a few millimetres high (the townsfolk's ways walk over them)."""
+    det = B.detail
+    yw, yp = YF + 0.4, YD - 0.4
+    y0, y1 = yw + 0.65, yp - 0.65                 # inside the terrazzo border of _leap (4.05 .. 11.55)
+    xm = 9.4
+    sq = (-1.32, 1.32, 6.58, 9.22)                # the square round the compass star (0, 7.9)
+    ck.terrazzo_field(det, (-xm, xm, y0, y1), 0.002, holes=(sq,), tile=1.05)
+    det.face("CT_ConcreteDark", [(sq[0], sq[2], 0.002), (sq[1], sq[2], 0.002), (sq[1], sq[3], 0.002), (sq[0], sq[3], 0.002)])
+    ck.flat_frame(det, "CT_Brass", sq, 0.0035, 0.04)
+    ck.flat_frame(det, "CT_PlasterRed", (-xm, xm, y0, y1), 0.0035, 0.12)
+    ck.flat_frame(det, "CT_ConcreteDark", (-xm + 0.12, xm - 0.12, y0 + 0.12, y1 - 0.12), 0.0035, 0.03)
+    # herringbone: the west lounge and the chess corner; round the dance floor in the east
+    F = ck.AxisFrame()
+    ck.herringbone(det, F, (X0 + 0.85, y0, -xm, y1), 0.002, bl=0.6, bw=0.12, gap=0.005,
+                   mats=(ck.WOOD, ck.WOOD, ck.WOODL), border=ck.WOODL, bb=0.12, seed=5)
+    ck.herringbone(det, F, (xm, 8.6, X1 - 0.85, y1), 0.002, bl=0.6, bw=0.12, gap=0.005,
+                   mats=(ck.WOOD, ck.WOOD, ck.WOODL), border=ck.WOODL, bb=0.12, seed=6)
+    ck.herringbone(det, F, (xm, y0, 10.9, 8.6), 0.002, bl=0.6, bw=0.12, gap=0.005,
+                   mats=(ck.WOOD, ck.WOOD, ck.WOODL), border=ck.WOODL, bb=0.12, seed=7)
+    # runners: from the street door to the star, and worn ones before the two hall doors
+    ck.runner(B, 0.0, (yw + 0.05 + sq[2]) / 2, 0.0, 0.0, w=1.5, d=sq[2] - yw - 0.1, cell="fabric_0", border="CT_SteelRed")
+    ck.runner(B, -13.0, 10.55, 0.0, 0.0, w=1.1, d=2.0, cell="rug_2", border="CT_PlasterRed")
+    ck.runner(B, 12.75, 10.55, 0.0, 0.0, w=1.0, d=2.0, cell="rug_2", border="CT_PlasterRed")

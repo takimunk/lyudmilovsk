@@ -15,6 +15,10 @@ Enterable:
     steel railing.
 Spots: 11 tables ("table" + "seat"), bar "counter", 5 stools ("seat"), 3 "work", 2 "view" + ice-cream/lounge/telescope.
 Furnished with interior_kit: tables+chairs, lounge, jukebox, ice-cream counter, telescope, 28 things.
+Leap pass (2026-12-22, _leap() with the private pieces of _cafekit.py): terrazzo with brass lines inside, a parquet ring
+under the window tables, a red runner from the stair to the bar, cloths and flowers on the tables, banquettes and drapes
+along the glass, a blue ceiling band with wooden ribs, the bar as the warm heart (glowing front, canopy, one warm lamp),
+one low pendant (a light pool) over every table instead of the even ring of lights.
 Ideas for later: an outdoor terrace ring on the plaza, awnings, a kiosk window, neon sign on the lantern.
 Kit wishes: a revolve helper (done here: revolve()), curved glazing cards (a card per facet is used).
 """
@@ -29,6 +33,7 @@ import interior_kit as kit
 import dress_kit as dk
 import night_kit as nk
 import _shopkit as sk
+import _cafekit as ck
 
 INFO = {
     "name_ru": "Кафе «Летающая тарелка»", "name_en": "Saucer Café",
@@ -235,7 +240,7 @@ def _dress(B, zf):
                     best = (gap, x, y, a_)
         if best:
             _, x, y, a_ = best
-            nk.wet_floor(B, x, y, zf + 0.004, a_ + 90.0, w=1.8, d=1.2, seed=4)    # over the wooden ring band
+            nk.wet_floor(B, x, y, zf + 0.014, a_ + 90.0, w=1.8, d=1.2, seed=4)    # over the wooden ring band
             bx, by, _ = P(math.hypot(x - CX, y - CY) + 0.2, a_ + 7.0)
             nk.mop_bucket(B, bx, by, zf, a_ + 20.0, seed=4)
     # the guests' things while the café is open (interiors pass 2026-12-22): a cardigan over a chair back, shopping from
@@ -398,33 +403,24 @@ def build(B):
         vp = P(9.7, a_, zf)
         B.spot("view_%d" % a_, "view", (vp[0], vp[1], zf), yaw_to(vp, (CX, CY)) + 180)
     _bar_and_kitchen(B, rnd, zf)
-    # pendant lamps: a real point light in each shade; plus a ring of ceiling lights and the kitchen
-    # the hall's pendants: space-age "saucer" shades in white enamel with a brass rim, every third one a coloured
-    # enamel dome (the old identical opal boxes); the same ten lights, a little warmer over the domes
-    k_ = 0
-    for i in range(12):
-        a_ = 30 * i + 15
-        if 45 < a_ < 135:
-            continue
-        lp_ = P(6.8, a_)
-        ceil_ = _ceil_z(6.8)
-        if k_ % 3 == 1:
-            sk.pendant_saucer(B, lp_[0], lp_[1], ceil_, drop=ceil_ - 6.55, style="dome",
-                              mat=("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterBlue")[(k_ // 3) % 3])
-            col_ = "#FFC890"
+    # pendant lamps (leap pass): one low pendant over every table, each a small warm pool of light (the old even ring of
+    # ten pendants between the tables and six cones by the glass went: the glass ring now stays darker than the tables);
+    # the two kitchen lights of the old glass ring stay
+    for ti, t in enumerate(_TBL):
+        cx_, cy_ = t["c"][0], t["c"][1]
+        rr_ = math.hypot(cx_ - CX, cy_ - CY)
+        ceil_ = _ceil_z(rr_)
+        low = zf + (1.95 if rr_ > 6 else 2.05)
+        if ti % 3 == 1:
+            sk.pendant_saucer(B, cx_, cy_, ceil_, drop=ceil_ - low, style="dome",
+                              mat=("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterBlue")[(ti // 3) % 3])
         else:
-            sk.pendant_saucer(B, lp_[0], lp_[1], ceil_, drop=ceil_ - 6.5, style="saucer", mat="CT_SteelWhite")
-            col_ = "#FFD2A0"
-        B.lamp((lp_[0], lp_[1], 6.35), lumens=700, colour=col_, radius=7.5, fixture=False)
-        k_ += 1
-    # the ring of lights by the glass: short brass-lined enamel cones instead of bare opal boxes
-    for k_, a_ in enumerate((0, 60, 120, 180, 240, 300)):
+            sk.pendant_saucer(B, cx_, cy_, ceil_, drop=ceil_ - low, style="saucer" if ti % 3 == 0 else "cone",
+                              mat=("CT_SteelWhite", "CT_PlasterGreen")[ti % 2])
+        B.lamp((cx_, cy_, low - 0.08), lumens=520, colour="#FFC080" if ti % 3 == 1 else "#FFCC94", radius=3.4, fixture=False)
+    for a_ in (60, 120):
         lp_ = P(9.4, a_)
-        ceil_ = _ceil_z(9.4)
-        if not 45 < a_ < 135:
-            sk.pendant_saucer(B, lp_[0], lp_[1], ceil_, drop=ceil_ - 7.05, style="cone",
-                              mat=("CT_SteelWhite", "CT_PlasterGreen")[k_ % 2])
-        B.lamp((lp_[0], lp_[1], 7.05), lumens=500, colour="#FFD2A0", radius=6.5, fixture=45 < a_ < 135)
+        B.lamp((lp_[0], lp_[1], 7.05), lumens=500, colour="#FFD2A0", radius=6.5, fixture=True)
     for a_ in (75, 105):
         lp_ = P(9.2, a_)
         B.lamp((lp_[0], lp_[1], 7.25 - 0.0), lumens=600, colour="#FFF0DC", radius=5.0)
@@ -592,9 +588,10 @@ def _hall(B, rnd, zf):
     day = []        # what stands at the tables in the open hours (dress "day_tables"); after hours the chairs go up
     for ti, (r_, a_) in enumerate(layout):
         c = P(r_, a_, zf)
-        if r_ < 6:
-            kit.rug(B, c[0], c[1], zf, 0.0, w=2.5, d=2.5, round=True, seed=ti)
         t = kit.table_round(B, c[0], c[1], zf, 0.0, r=0.5, mat="CT_WoodLight" if ti % 2 else "CT_TileWhite")
+        # leap pass: every table under a white cloth with a coloured square laid on it (the striped round rugs went)
+        ck.tablecloth(d, c[0], c[1], t["top"], cell=("fabric_4", "fabric_0", "fabric_2")[ti % 3], rot=17.0 * ti)
+        t = dict(t, top=t["top"] + 0.004)
         B.spot("table_%d" % (ti + 1), "table", (c[0], c[1], zf), 0.0)
         ns = 3 if ti % 3 else 2
         a_chair = rnd.uniform(0, 360)
@@ -885,7 +882,7 @@ def _third_layer(B, zf):
     layout = [(8.4, a) for a in (-32, 4, 38, 160, 178, 214, 250)] + [(4.8, a) for a in (150, 195, 345, 20)]
     for ti, (r_, a_) in enumerate(layout):
         c = P(r_, a_, zf)
-        tz = zf + 0.75
+        tz = zf + 0.754                  # on the cloth
         ox, oy = c[0] + 0.17, c[1] - 0.14
         k = ti % 5
         if k == 0:        # sugar bowl with a lid and a spoon
@@ -991,7 +988,7 @@ def _polish(B, zf):
                 pts.append((CX + rr * math.cos(aa), CY + rr * math.sin(aa), _ceil_z(rr) - 0.006))
             d.face("CT_Brass", pts)             # (r0 -> r0 -> r1 -> r1 along +angle: clockwise from above = faces down)
     # ---- the sputnik over the stair well: the hall's showpiece, seen from the stair as one comes up
-    sk.sputnik(B, CX, CY, _ceil_z(0.0), drop=1.6, arms=12, r=0.8, light=True, lumens=900, colour="#FFD8A8", radius=7.5)
+    sk.sputnik(B, CX, CY, _ceil_z(0.0), drop=1.6, arms=12, r=0.8, light=True, lumens=650, colour="#FFD0A0", radius=7.0)
     # ---- the barista's corner behind the bar, by the end of the back bar: a stool with her cardigan, a thermos of her
     # own tea, a mug, a broom against the partition
     st = P(7.3, 124.0, zf)
@@ -1003,3 +1000,122 @@ def _polish(B, zf):
     sk.mug(B, mg[0], mg[1], zf + 1.05, 200.0, mat="CT_PlasterYellow")
     br = P(7.75, 56.0, zf)
     sk.broom(B, br[0], br[1], zf, yaw_to(br, P(8.2, 56.0)) + 180.0)
+    _leap(B, zf)
+
+
+# the free arcs of the window ring (no plant, no seat, no stored way within 0.3 m: found by a search over kit pieces,
+# spots, things and tools/town/rooms_ways.json, then fixed here so that the ways never chase the furniture)
+_BANQ = ((144.5, 168.5), (219.0, 226.0), (238.0, 246.5), (253.0, 261.0), (317.0, 326.0), (351.5, 358.5), (364.0, 377.0),
+         (385.0, 396.5))
+_SILL_THINGS = (6, 34, 150, 168, 184, 214, 248, 302, 318, 352)
+
+
+def _leap(B, zf):
+    """Leap pass 2026-12-22 (the trailer standard): floor zones (terrazzo with brass lines inside, a parquet ring under
+    the window tables, a red runner from the stair round the well to the bar), cloths and flowers on the tables, red
+    banquettes in the free arcs of the glass with drapes framing the windows behind them and hanging plants over them, a
+    wooden pelmet ring, a blue band and wooden ribs on the ceiling (the ring by the glass reads darker), the bar as the
+    warm heart (a fluted wooden front over a glowing strip, a brass foot rail, a wooden canopy with a glowing edge and
+    one warm lamp), panelling on the bar's back wall and the kitchen walls."""
+    d = B.detail
+    # ---- floors
+    ck.terrazzo(d, CX, CY, CORE_R + 0.54, 7.22, 0.0, 360.0, zf + 0.003, rows=4)
+    ck.terrazzo(d, CX, CY, 7.22, 7.88, 50.0, 130.0, zf + 0.003, rows=1)
+    ck.brass_lines(d, CX, CY, (4.0, 6.1), CORE_R + 0.54, 7.22, [15.0 + 30.0 * k for k in range(12)], zf + 0.005,
+                   a_skip=(40.0, 140.0))
+    ck.parquet(d, CX, CY, 7.3, R_GLASS - 0.3, 130.0, 410.0, zf + 0.005, rows=4, n=84)
+    ck.runner_arc(d, CX, CY, 3.0, 3.6, 272.0, 450.0, zf + 0.007)
+    ck.runner_radial(d, CX, CY, 90.0, 3.58, 5.0, 0.6, zf + 0.007)
+    # ---- the tables: a bud vase with a flower on each while the café is open (off when the chairs go up)
+    with B.dress("table_flowers", open=True):
+        for ti, t in enumerate(_TBL):
+            if ti % 3 == 1:
+                continue                         # these already have the day's vase (dress day_tables)
+            ang = math.radians(t["a"] + 360.0 * 0.5 / t["ns"] + 180.0 / t["ns"] * 0.0)
+            ck.bud_vase(B.detail, t["c"][0] + 0.13 * math.cos(ang + 1.3), t["c"][1] + 0.13 * math.sin(ang + 1.3), t["top"],
+                        bloom=("CT_PlasterRed", "CT_PlasterPink", "CT_PlasterYellow")[ti % 3], seed=ti)
+    # ---- the window ring: banquettes, drapes framing the glass behind them, a plant hung over the long ones
+    for k, (a0, a1) in enumerate(_BANQ):
+        ck.banquette(d, CX, CY, a0, a1, zf, seat_mat=("CT_PlasterRed", "CT_PlasterRed", "CT_PlasterGreen")[k % 3],
+                     name="banquette_%d" % k)
+        L = math.radians(a1 - a0) * 9.9
+        if L > 2.0:
+            hp_ = P(9.75, (a0 + a1) / 2)
+            sk.hanging_pot(B, hp_[0], hp_[1], _ceil_z(9.75), drop=1.45, pot=("CT_PlasterYellow", "CT_TileWhite")[k % 2], seed=k)
+    # drapes: a tied-back pair framing every other two-facet window of the ring (not where a pot stands on the sill)
+    for k in range(9):
+        mA = 142.5 + 30.0 * k
+        for m_, side in ((mA, 1), (mA + 15.0, -1)):
+            if any(abs(((m_ + side * 1.2) - s_ + 180.0) % 360.0 - 180.0) < 2.6 for s_ in _SILL_THINGS):
+                continue
+            ck.drape(d, CX, CY, 10.3, m_, side, 7.1, zf + 0.45, w=1.05, z_tie=zf + 1.2, folds=8)
+    ck.arc_box(d, "CT_Wood", CX, CY, 10.12, 10.24, 132.0, 408.0, 7.12, 7.42, n=46, top=False, bottom=True, outer=False)
+    ck.arc_box(d, "CT_Brass", CX, CY, 10.105, 10.12, 132.0, 408.0, 7.12, 7.14, n=46, top=False, outer=False, ends=False)
+    # ---- the ceiling: a deep blue band over the window ring, wooden ribs from the dome's ring to the glass
+    ck.ceiling_band(d, "CT_PlasterBlue", CX, CY, 8.72, R_GLASS - 0.02, _ceil_z)
+    ck.ceiling_band(d, "CT_PlasterBlue", CX, CY, 4.1, 4.84, _ceil_z)
+    ck.ceiling_band(d, "CT_Brass", CX, CY, 0.62, 0.78, _ceil_z, n=24)          # a brass ceiling rose round the sputnik's stem
+    ck.ceiling_band(d, "CT_PlasterBlue", CX, CY, 0.78, 1.25, _ceil_z, n=24)
+    for k in range(24):
+        ck.ceiling_rib(d, "CT_Wood", CX, CY, 7.5 + 15.0 * k, 5.14, R_GLASS - 0.05, _ceil_z)
+    # ---- the bar: the warm heart
+    ck.arc_box(d, "CT_Wood", CX, CY, 5.775, 5.8, 50.0, 130.0, zf + 0.1, zf + 0.93, n=20, top=False, outer=False, ends=False)
+    for k in range(31):                          # the flutes
+        a_ = 51.25 + 2.5 * k
+        ck.arc_box(d, "CT_WoodLight", CX, CY, 5.752, 5.775, a_ - 0.32, a_ + 0.32, zf + 0.12, zf + 0.91, n=1, top=False,
+                   outer=False)
+    ck.arc_box(d, "CT_Opal", CX, CY, 5.77, 5.8, 50.0, 130.0, zf + 0.93, zf + 1.0, n=20, top=False, outer=False, ends=False)
+    ck.arc_box(d, "CT_WoodLight", CX, CY, 5.66, 5.8, 49.6, 130.4, zf + 1.0, zf + 1.056, n=20, bottom=True, outer=False)
+    ck.arc_box(d, "CT_Brass", CX, CY, 5.775, 5.8, 50.0, 130.0, zf, zf + 0.1, n=20, top=False, outer=False, ends=False)
+    ck.arc_box(d, "CT_Brass", CX, CY, 5.6, 5.635, 53.0, 127.0, zf + 0.19, zf + 0.225, n=18, bottom=True)
+    for a_ in (53.5, 68.0, 82.5, 97.5, 112.0, 126.5):
+        ck.arc_box(d, "CT_Brass", CX, CY, 5.635, 5.775, a_ - 0.25, a_ + 0.25, zf + 0.192, zf + 0.222, n=1, bottom=True)
+    ck.FOOT.append(("bar_foot_rail", ck.arc_poly(CX, CY, 5.6, 5.8, 53.0, 127.0, 12)))
+    ck.arc_box(d, "CT_Wood", CX, CY, 5.7, 7.86, 48.0, 132.0, zf + 2.72, zf + 2.84, n=21, bottom=True)
+    ck.arc_box(d, "CT_Opal", CX, CY, 5.685, 5.7, 48.0, 132.0, zf + 2.74, zf + 2.82, n=21, top=False, outer=False, ends=False)
+    ck.arc_box(d, "CT_Brass", CX, CY, 5.68, 5.7, 48.0, 132.0, zf + 2.82, zf + 2.845, n=21, outer=False)
+    for a_ in (58.0, 74.0, 90.0, 106.0, 122.0):
+        q = P(6.25, a_)
+        ck.face_out(d, "CT_Opal", [(q[0] + 0.09 * math.cos(2 * math.pi * j / 6), q[1] + 0.09 * math.sin(2 * math.pi * j / 6),
+                                    zf + 2.714) for j in range(6)], (0, 0, -1))
+    # two tall palms off the two ends of the bar (clear of the ways behind it): tall pieces that break the sightline
+    for r_, a_, h_ in ((6.8, 20.0, 2.1), (6.6, 150.0, 1.9)):
+        q = P(r_, a_)
+        kit.plant(B, q[0], q[1], zf, a_, kind="palm", pot="CT_TileWhite", h=h_, seed=int(a_))
+        ck.FOOT.append(("palm_%d" % a_, [(q[0] + 0.32 * math.cos(2 * math.pi * j / 8), q[1] + 0.32 * math.sin(2 * math.pi * j / 8))
+                                         for j in range(8)]))
+    # the cake vitrine glows: an opal light shelf under each of its two trays
+    v = P(6.2, 70.0)
+    va = math.radians(70.0 + 90.0)
+    for zz in (0.215, 0.435):
+        ck.face_out(d, "CT_Opal", [(v[0] + math.cos(va) * sx * 0.53 - math.sin(va) * sy * 0.24,
+                                    v[1] + math.sin(va) * sx * 0.53 + math.cos(va) * sy * 0.24, zf + 1.05 + zz)
+                                   for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], (0, 0, -1))
+    bl_ = P(6.5, 90.0)
+    B.lamp((bl_[0], bl_[1], zf + 2.6), lumens=1200, colour="#FFB070", radius=5.5, fixture=False)
+    # ---- life on the banquettes: a cushion here, a paper there, somebody's string bag
+    for k, (a0, a1) in enumerate(_BANQ):
+        am = (a0 + a1) / 2
+        if k % 2 == 0:
+            ck.arc_box(d, ("CT_PlasterYellow", "CT_PlasterBlue", "CT_PlasterGreen", "CT_PlasterPink")[k // 2 % 4], CX, CY, 9.74, 9.86,
+                       a0 + 1.0, a0 + 3.0, zf + 0.44, zf + 0.75, n=1)
+        if k in (1, 4, 6):
+            q = P(9.75, am + 1.5)
+            kit.newspaper(B, q[0], q[1], zf + 0.44, am + 75.0, seed=90 + k)
+        if k == 3:
+            q = P(9.78, a1 - 2.0)
+            sk.paper_bag(B, q[0], q[1], zf + 0.44, am, fill="CT_Leaf", seed=k)
+    # ---- walls: wooden panelling under the back bar's shelves, a dado and green paint on the kitchen walls' café faces
+    for a0, a1 in ((52.0, 85.4), (94.6, 128.0)):
+        # (inside the partition's own facets: its chords sag 14 mm, so the panels stand 30 mm off its arc)
+        ck.arc_box(d, "CT_Wood", CX, CY, 7.865, 7.87, a0, a1, zf, zf + 1.4, n=8, top=False, outer=False, ends=False)
+        ck.arc_box(d, "CT_Brass", CX, CY, 7.85, 7.875, a0, a1, zf + 1.4, zf + 1.43, n=8, outer=False, ends=False)
+    for a_w, side in ((52.0, -1), (128.0, 1)):
+        ar = math.radians(a_w)
+        tx, ty = -math.sin(ar), math.cos(ar)
+        nrm = (tx * side, ty * side)
+        p0 = P(8.25, a_w)
+        p1 = P(R_GLASS - 0.1, a_w)
+        q0 = (p0[0] + nrm[0] * 0.08, p0[1] + nrm[1] * 0.08)
+        q1 = (p1[0] + nrm[0] * 0.08, p1[1] + nrm[1] * 0.08)
+        ck.dado(d, q0, q1, zf, nrm, h=0.95, upper="CT_PlasterGreen", top=2.88)

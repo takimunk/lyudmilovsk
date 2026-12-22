@@ -1385,3 +1385,374 @@ def towel_basket(B, x, y, z=0.0, yaw=0.0, mat="CT_WoodLight", solid=False):
     for k, (u, v, mt) in enumerate(((-0.1, -0.05, "CT_TileWhite"), (0.08, 0.04, "CT_PlasterBlue"), (0.0, -0.02, "CT_TileWhite"))):
         p.rod(mt, (u - 0.12, v, 0.38 + 0.03 * k), (u + 0.12, v + 0.02, 0.4 + 0.03 * k), 0.09, 6)
     return p.done(footprint=(-0.26, 0.26, -0.19, 0.19))
+
+
+# ================================================================================================ leap pass (round 3)
+# Trailer-level pieces for the sanatorium's salon and dining hall and the clinic's hall: curved parquet, atlas lino,
+# ceiling bands and roses, the fabric lampshade, swagged pelmets, a sideboard, framed seaside photos, a standard lamp,
+# toys. Some copied from the flats' leap kit (_homes2kit, another branch) so the branches merge independently.
+
+def _quad_uv(m, pts, uvs, want):
+    a, b, c = pts[0], pts[1], pts[2]
+    u = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    v = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+    nn = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    if nn[0] * want[0] + nn[1] * want[1] + nn[2] * want[2] < 0:
+        pts, uvs = pts[::-1], uvs[::-1]
+    m.face(kit.ATLAS_SLOT, list(pts), list(uvs))
+
+
+def parquet_sector(m, cx, cy, r0, r1, a0, a1, z, plank=0.84, pw=0.14, mats=(WOOD, WOOD, WOODL, WOOD, WOODL),
+                   border=WOOD, bw=0.16, seed=0):
+    """A board parquet laid in rings round (cx, cy) over the ring sector r0..r1, a0..a1 (degrees): rings of planks pw
+    wide, each ring's joints staggered, a random mix of the two woods; a frieze of long dark boards (bw) round it.
+    Top faces only, 2 tris a plank (the planks of a ring are cut at the sector's ends)."""
+    rnd = random.Random(seed)
+    up = (0.0, 0.0, 1.0)
+
+    def P(r, a, zz=z):
+        t = math.radians(a)
+        return (cx + r * math.cos(t), cy + r * math.sin(t), zz)
+    ri0, ri1 = r0 + bw, r1 - bw
+    r = ri0
+    k = 0
+    while r < ri1 - 1e-3:
+        rb = min(ri1, r + pw)
+        rm = (r + rb) / 2
+        da = math.degrees(plank / rm)
+        e0 = a0 + math.degrees(bw / rm)
+        e1 = a1 - math.degrees(bw / rm)
+        s = e0 - da * ((k * 0.37) % 1.0)
+        while s < e1 - 1e-3:
+            sa, sb = max(s, e0), min(s + da, e1)
+            if sb - sa > 1e-3:
+                _ft(m, rnd.choice(mats), [P(r, sa), P(rb, sa), P(rb, sb), P(r, sb)], up)
+            s += da
+        r = rb
+        k += 1
+    n = max(2, int(abs(a1 - a0) / 3.0))
+    zb = z + 0.001
+    for (q0, q1) in ((r0, ri0), (ri1, r1)):
+        for i in range(n):
+            t0 = a0 + (a1 - a0) * i / n
+            t1 = a0 + (a1 - a0) * (i + 1) / n
+            _ft(m, border, [P(q0, t0, zb), P(q1, t0, zb), P(q1, t1, zb), P(q0, t1, zb)], up)
+    for (q0, q1, rr) in ((a0, a0 + math.degrees(bw / ((ri0 + ri1) / 2)), None), (a1 - math.degrees(bw / ((ri0 + ri1) / 2)), a1, None)):
+        _ft(m, border, [P(ri0, q0, zb), P(ri1, q0, zb), P(ri1, q1, zb), P(ri0, q1, zb)], up)
+
+
+def ring_band(m, cx, cy, r0, r1, a0, a1, z, mat, down=True, n=None):
+    """A flat ring-sector band at z facing down (a painted ceiling band) or up."""
+    n = n or max(2, int(abs(a1 - a0) / 4.0))
+    want = (0.0, 0.0, -1.0 if down else 1.0)
+    for i in range(n):
+        t0 = math.radians(a0 + (a1 - a0) * i / n)
+        t1 = math.radians(a0 + (a1 - a0) * (i + 1) / n)
+        _ft(m, mat, [(cx + r0 * math.cos(t0), cy + r0 * math.sin(t0), z), (cx + r1 * math.cos(t0), cy + r1 * math.sin(t0), z),
+                     (cx + r1 * math.cos(t1), cy + r1 * math.sin(t1), z), (cx + r0 * math.cos(t1), cy + r0 * math.sin(t1), z)], want)
+
+
+def atlas_floor(m, x0, x1, y0, y1, z, cell="tile_7", tile=1.2):
+    """A patterned linoleum over the axis rectangle at z: the atlas cell repeated every `tile` m (cut at the edges)."""
+    cu0, cv0, cu1, cv1 = kit._uvrect(cell)
+    x = x0
+    while x < x1 - 1e-4:
+        xb = min(x1, x + tile)
+        y = y0
+        while y < y1 - 1e-4:
+            yb = min(y1, y + tile)
+            fa, fb = 0.0, (xb - x) / tile
+            ga, gb = 0.0, (yb - y) / tile
+            pts = [(x, y, z), (xb, y, z), (xb, yb, z), (x, yb, z)]
+            uvs = [(cu0 + (cu1 - cu0) * fa, cv0 + (cv1 - cv0) * ga), (cu0 + (cu1 - cu0) * fb, cv0 + (cv1 - cv0) * ga),
+                   (cu0 + (cu1 - cu0) * fb, cv0 + (cv1 - cv0) * gb), (cu0 + (cu1 - cu0) * fa, cv0 + (cv1 - cv0) * gb)]
+            _quad_uv(m, pts, uvs, (0.0, 0.0, 1.0))
+            y = yb
+        x = xb
+
+
+def ceiling_rose(B, x, y, ceiling, r=0.24, mat="CT_Paper"):
+    """[ceiling] A moulded plaster rose round a lamp's hook: stepped rings and a bead."""
+    p = kit._P(B, x, y, ceiling, 0.0, "ceiling_rose")
+    p.kind = "ceiling"
+    p.lathe(mat, 0, 0, [(r, -0.004), (r * 0.98, -0.014), (r * 0.8, -0.02), (r * 0.72, -0.032), (r * 0.45, -0.036),
+                        (r * 0.3, -0.05), (0.0, -0.055)], 12, top=False)
+    return p.done()
+
+
+def ceiling_medallion(B, x, y, ceiling, r=1.1, mat="CT_Paper", ring_mat="CT_PlasterYellow"):
+    """[ceiling] A big moulded medallion over a salon's middle: a coloured ring band, a petal rosette of 12 leaves
+    and a stepped boss (decor, ~120 tris)."""
+    p = kit._P(B, x, y, ceiling, 0.0, "ceiling_medallion")
+    p.kind = "ceiling"
+    n = 24
+    zz = -0.006
+    for i in range(n):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        _ft(p, ring_mat, [(r * math.cos(a0), r * math.sin(a0), zz), (r * 0.9 * math.cos(a0), r * 0.9 * math.sin(a0), zz),
+                          (r * 0.9 * math.cos(a1), r * 0.9 * math.sin(a1), zz), (r * math.cos(a1), r * math.sin(a1), zz)], (0, 0, -1))
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        ca, sa = math.cos(a), math.sin(a)
+        rr0, rr1, wd = r * 0.32, r * 0.78, r * 0.13
+        tip = (rr1 * ca, rr1 * sa, -0.01)
+        base = (rr0 * ca, rr0 * sa, -0.03)
+        mid1 = ((rr0 + rr1) / 2 * ca - wd * sa, (rr0 + rr1) / 2 * sa + wd * ca, -0.02)
+        mid2 = ((rr0 + rr1) / 2 * ca + wd * sa, (rr0 + rr1) / 2 * sa - wd * ca, -0.02)
+        _ft(p, mat, [base, mid1, tip, mid2], (0, 0, -1))
+    p.lathe(mat, 0, 0, [(r * 0.36, -0.005), (r * 0.33, -0.03), (r * 0.22, -0.05), (r * 0.12, -0.075), (0.0, -0.08)], 12, top=False)
+    return p.done()
+
+
+def abazhur(B, x, y, ceiling, drop=1.05, mat="CT_PlasterRed", fringe="CT_PlasterYellow", r=0.36, light=False, lumens=420,
+            colour="#FFC48A", radius=5.0, kind="public", rose=True, rose_mat="CT_Paper"):
+    """[ceiling] The fabric lampshade over a table («абажур»): a silk bell on a cord, its lining glowing (CT_Opal), a
+    fringe round the hem, a plaster rose on the ceiling. light=True: a real lamp in the shade (B.lamp, the budget!)."""
+    p = kit._P(B, x, y, ceiling, 0.0, "abazhur")
+    p.kind = "ceiling"
+    zb = -drop
+    p.rod(STEEL, (0, 0, -0.03), (0, 0, zb + 0.4), 0.01, 3)
+    prof = [(r * 0.33, zb + 0.4), (r * 0.42, zb + 0.36), (r * 0.62, zb + 0.27), (r * 0.86, zb + 0.15), (r, zb + 0.06), (r * 1.03, zb)]
+    p.lathe(mat, 0, 0, prof, 12, top=True, a0=0.0)
+    p.lathe("CT_Opal", 0, 0, [(q[0] - 0.008, q[1]) for q in prof[::-1]], 12, top=False, a0=0.0)
+    p.lathe(fringe, 0, 0, [(r * 1.03 + 0.004, zb + 0.004), (r * 1.06, zb - 0.09)], 12, top=False, a0=0.0)
+    p.lathe(fringe, 0, 0, [(r * 1.06 - 0.006, zb - 0.09), (r * 1.03 - 0.002, zb + 0.004)], 12, top=False, a0=0.0)
+    p.lathe("CT_Opal", 0, 0, [(0.0, zb + 0.08), (0.05, zb + 0.12), (0.04, zb + 0.18), (0.0, zb + 0.2)], 6, top=False)
+    out = p.done(pin=(-r, r, -r, r, zb - 0.09, 0.0))
+    if rose:
+        ceiling_rose(B, x, y, ceiling, mat=rose_mat)
+    if light:
+        B.lamp((x, y, ceiling - drop + 0.12), lumens=lumens, colour=colour, kind=kind, radius=radius, fixture=False)
+    return out
+
+
+def pelmet(B, x, y, z=0.0, yaw=0.0, w=3.2, zt=3.95, mat="CT_PlasterRed", trim="CT_PlasterYellow", swags=3, drop=0.38,
+           solid=False):
+    """[wall] A swagged pelmet over a window («ламбрекен»): a flat valance board and `swags` fabric festoons sagging
+    under it, a fringe line along each swag's hem, tails falling at both ends. (x, y) on the wall, w across."""
+    p = kit._P(B, x, y, z, yaw, "pelmet")
+    p.kind = "wall"
+    hw = w / 2
+    p.box(mat, -hw - 0.05, hw + 0.05, -0.16, -0.12, zt - 0.16, zt, f="yYzZxX")
+    sw = w / swags
+    n = 6
+    for s in range(swags):
+        u0 = -hw + s * sw
+        top = [(u0 + sw * i / n, -0.17, zt - 0.14) for i in range(n + 1)]
+        bot = [(u0 + sw * i / n, -0.2 - 0.05 * math.sin(math.pi * i / n), zt - 0.14 - drop * math.sin(math.pi * i / n) ** 1.2 - 0.03)
+               for i in range(n + 1)]
+        hem = [(q[0], q[1] - 0.004, q[2] + 0.045) for q in bot]
+        for i in range(n):
+            _ft(p, mat, [top[i], top[i + 1], bot[i + 1], bot[i]], (0, -1, 0))
+            _ft(p, trim, [hem[i], hem[i + 1], (bot[i + 1][0], bot[i + 1][1] - 0.004, bot[i + 1][2]),
+                          (bot[i][0], bot[i][1] - 0.004, bot[i][2])], (0, -1, 0))
+    for sgn in (-1, 1):
+        u = sgn * (hw + 0.02)
+        uu = u - sgn * 0.24
+        _ft(p, mat, [(u, -0.175, zt - 0.14), (uu, -0.175, zt - 0.14), (uu + sgn * 0.08, -0.19, zt - 0.14 - drop * 1.9),
+                     (u, -0.19, zt - 0.14 - drop * 2.3)], (0, -1, 0))
+    return p.done()
+
+
+def sideboard(B, x, y, z=0.0, yaw=0.0, w=1.6, d=0.45, h=0.9, mat=WOOD, panel=WOODL, legs=True, seed=0, solid=True):
+    """[wall] A sideboard («буфет»): drawers over two-door cupboards, panels proud of the carcass, brass pulls,
+    tapered legs. (x, y) = the middle of its back at the wall. Returns top for props."""
+    p = kit._P(B, x, y, z, yaw, "sideboard")
+    p.kind = "wall"
+    zl = 0.14 if legs else 0.0
+    p.bev(mat, -w / 2, w / 2, -d, 0.0, h - 0.03, h, 0.008)
+    p.box(mat, -w / 2 + 0.01, w / 2 - 0.01, -d + 0.02, -0.01, zl, h - 0.03, f="xXyz")
+    nd = 2 if w < 1.2 else 3
+    cw = (w - 0.06) / nd
+    for k in range(nd):
+        a = -w / 2 + 0.03 + k * cw
+        p.box(panel, a + 0.012, a + cw - 0.012, -d + 0.012, -d + 0.02, h - 0.2, h - 0.05, f="y")
+        p.box(BRASS, a + cw / 2 - 0.05, a + cw / 2 + 0.05, -d + 0.003, -d + 0.012, h - 0.135, h - 0.115, f="yZ")
+        p.box(panel, a + 0.012, a + cw - 0.012, -d + 0.012, -d + 0.02, zl + 0.03, h - 0.23, f="y")
+        p.box(BRASS, a + (cw - 0.06 if k % 2 == 0 else 0.04), a + (cw - 0.04 if k % 2 == 0 else 0.06), -d + 0.003, -d + 0.012,
+              zl + 0.3, zl + 0.42, f="yxX")
+    if legs:
+        for sx in (-w / 2 + 0.06, w / 2 - 0.06):
+            for sy in (-d + 0.06, -0.06):
+                p.rod(mat, (sx, sy, zl), (sx * 1.02, sy - 0.01, 0.0), 0.035, 4)
+    p.core(-w / 2 + 0.03, w / 2 - 0.03, -d + 0.04, -0.03, zl + 0.05, h - 0.1)
+    return p.done(solid=solid, top=h)
+
+
+def photo_frames(B, x, y, z=0.0, yaw=0.0, zc=1.7, cells=("travel_0",), w=1.4, frame=WOOD, mat="CT_TileWhite", seed=0,
+                 solid=False):
+    """[wall] A hung gallery of framed seaside photos / posters (atlas cells, each once), salon style: a lower row and
+    an upper row staggered within w, each in a frame with a pale mount."""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, z, yaw, "photo_frames")
+    p.kind = "wall"
+    n = len(cells)
+    top = (n + 1) // 2
+    for k, cn in enumerate(cells):
+        row = 0 if k < top else 1
+        cnt = top if row == 0 else n - top
+        j = k if row == 0 else k - top
+        u = -w / 2 + w * (j + 0.5) / cnt + (0.0 if row == 0 else rnd.uniform(-0.05, 0.05))
+        u0_, v0_, u1_, v1_ = kit._uvrect(cn)
+        asp = (v1_ - v0_) / max(1e-6, (u1_ - u0_))
+        fw = min(w / cnt - 0.1, 0.42 if asp > 1.1 else 0.5)
+        fh = fw * asp
+        zz = zc + (fh / 2 + 0.06 if row == 0 else -fh / 2 - 0.06)
+        f, mm = 0.03, 0.035
+        p.box(frame, u - fw / 2 - f - mm, u + fw / 2 + f + mm, -0.022, 0.0, zz - fh / 2 - f - mm, zz + fh / 2 + f + mm, f="xXyzZ")
+        p.box(mat, u - fw / 2 - mm, u + fw / 2 + mm, -0.025, -0.022, zz - fh / 2 - mm, zz + fh / 2 + mm, f="y")
+        p.card_front(cn, u - fw / 2, u + fw / 2, zz - fh / 2, zz + fh / 2, -0.027)
+    return p.done()
+
+
+def standard_lamp(B, x, y, z=0.0, yaw=0.0, shade="CT_PlasterYellow", fringe="CT_PlasterRed", h=1.65, light=False,
+                  lumens=380, colour="#FFC890", radius=4.5, solid=False):
+    """A tall salon standard lamp («торшер»): a tripod foot, a brass stem, a wide pleated fabric shade with a fringe,
+    a small round side tray halfway up. light=True: a real warm lamp in the shade (the budget!)."""
+    p = kit._P(B, x, y, z, yaw, "standard_lamp")
+    for k in range(3):
+        a = 2 * math.pi * k / 3
+        p.rod(WOOD, (0, 0, 0.32), (0.24 * math.cos(a), 0.24 * math.sin(a), 0.0), 0.022, 4)
+    p.rod(BRASS, (0, 0, 0.3), (0, 0, h - 0.25), 0.024, 6)
+    p.cyl(WOOD, 0, 0, 0.78, 0.8, 0.17, 10)
+    n = 12
+    prof_o = [(0.34, h - 0.34), (0.2, h + 0.02)]
+    for i in range(n):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        rr = 1.0 if i % 2 == 0 else 0.94
+        q = [(prof_o[0][0] * math.cos(a0), prof_o[0][0] * math.sin(a0), prof_o[0][1]),
+             (prof_o[0][0] * rr * math.cos(a1), prof_o[0][0] * rr * math.sin(a1), prof_o[0][1]),
+             (prof_o[1][0] * rr * math.cos(a1), prof_o[1][0] * rr * math.sin(a1), prof_o[1][1]),
+             (prof_o[1][0] * math.cos(a0), prof_o[1][0] * math.sin(a0), prof_o[1][1])]
+        two_sided(p, shade, q[::-1])
+    p.lathe("CT_Opal", 0, 0, [(0.31, h - 0.335), (0.0, h - 0.33)], 10, top=False)
+    p.lathe(fringe, 0, 0, [(0.35, h - 0.34), (0.355, h - 0.42)], 12, top=False)
+    out = p.done(solid=solid, top=h, footprint=(-0.25, 0.25, -0.25, 0.25))
+    if light:
+        B.lamp(p.w(0, 0, h - 0.2), lumens=lumens, colour=colour, kind="public", radius=radius, fixture=False)
+    return out
+
+
+def side_table(B, x, y, z=0.0, yaw=0.0, r=0.24, h=0.56, mat=WOOD, solid=False):
+    """A small round wooden side table on a pedestal (between armchairs)."""
+    p = kit._P(B, x, y, z, yaw, "side_table")
+    p.cyl(mat, 0, 0, h - 0.03, h, r, 12)
+    p.rod(mat, (0, 0, 0.04), (0, 0, h - 0.03), 0.035, 6)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.5
+        p.rod(mat, (0, 0, 0.08), (0.2 * math.cos(a), 0.2 * math.sin(a), 0.0), 0.022, 4)
+    return p.done(top=h, footprint=(-r, r, -r, r))
+
+
+def cushion_pair(B, x, y, z, yaw=0.0, gap=0.9, mats=("CT_PlasterYellow", "CT_PlasterBlue"), solid=False):
+    """[prop] Two square cushions leaning on a sofa's back at its two ends."""
+    p = kit._P(B, x, y, z, yaw, "cushions")
+    p.kind = "prop"
+    for k, s in enumerate((-1, 1)):
+        u = s * gap / 2
+        p.hexa(mats[k % len(mats)], [(u - 0.2, -0.13, 0.0), (u + 0.2, -0.13, 0.0), (u + 0.2, 0.0, 0.0), (u - 0.2, 0.0, 0.0)],
+               [(u - 0.19, 0.0, 0.36), (u + 0.19, 0.0, 0.36), (u + 0.19, 0.1, 0.36), (u - 0.19, 0.1, 0.36)])
+    return p.done()
+
+
+def throw(B, x, y, z, yaw=0.0, w=0.6, d=0.45, drop=0.22, mat="CT_PlasterRed", stripe="CT_PlasterYellow", solid=False):
+    """[prop] A folded woollen blanket over a chair's arm or a sofa's end, falling `drop` on both sides along x."""
+    p = kit._P(B, x, y, z, yaw, "throw")
+    p.kind = "hung"
+    t = 0.035
+    hw, hd = w / 2, d / 2
+    p.cushion(mat, -hw, hw, -hd, hd, -0.004, t, 0.008)
+    for s in (-1, 1):
+        x0, x1 = (hw + 0.004, hw + 0.03) if s > 0 else (-hw - 0.03, -hw - 0.004)
+        p.box(mat, x0, x1, -hd, hd, -drop, t * 0.6, f=("XyYz" if s > 0 else "xyYz"))
+    for v in (-hd * 0.55, hd * 0.45):
+        p.box(stripe, -hw + 0.01, hw - 0.01, v, v + 0.05, t - 0.003, t + 0.003, f="Z")
+    return p.done()
+
+
+def teddy(B, x, y, z=0.0, yaw=0.0, mat="CT_Wood", solid=False):
+    """[prop] A sitting teddy bear (0.28 m)."""
+    p = kit._P(B, x, y, z, yaw, "teddy")
+    p.kind = "prop"
+    p.lathe(mat, 0, 0, [(0.0, 0.0), (0.075, 0.03), (0.08, 0.1), (0.055, 0.16), (0.0, 0.17)], 6, top=False)
+    p.lathe(mat, 0, -0.01, [(0.0, 0.16), (0.06, 0.19), (0.06, 0.24), (0.0, 0.28)], 6, top=False)
+    p.lathe("CT_PlasterYellow", 0, -0.065, [(0.0, 0.195), (0.025, 0.205), (0.0, 0.225)], 4, top=False)
+    for s in (-1, 1):
+        p.lathe(mat, s * 0.045, -0.005, [(0.0, 0.25), (0.022, 0.265), (0.0, 0.29)], 4, top=False)
+        p.rod(mat, (s * 0.045, -0.02, 0.03), (s * 0.055, -0.14, 0.03), 0.05, 4, caps=True)
+        p.rod(mat, (s * 0.07, -0.01, 0.13), (s * 0.09, -0.07, 0.07), 0.04, 4, caps=True)
+    return p.done(footprint=(-0.09, 0.09, -0.17, 0.08))
+
+
+def ball(B, x, y, z=0.0, yaw=0.0, r=0.1, mats=("CT_PlasterRed", "CT_PlasterBlue"), solid=False):
+    """[prop] A child's rubber ball, two-coloured halves."""
+    p = kit._P(B, x, y, z, yaw, "ball")
+    p.kind = "prop"
+    p.lathe(mats[0], 0, 0, [(0.0, 0.0), (r * 0.7, r * 0.3), (r, r)], 8, top=False)
+    p.lathe(mats[1], 0, 0, [(r, r), (r * 0.7, r * 1.7), (0.0, 2 * r)], 8, top=False)
+    return p.done()
+
+
+def toy_blocks(B, x, y, z=0.0, yaw=0.0, n=7, seed=0, solid=False):
+    """[prop] Wooden building blocks: a little tower and a few scattered."""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, z, yaw, "toy_blocks")
+    p.kind = "prop"
+    cols = ("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterBlue", "CT_PlasterGreen", "CT_WoodLight")
+    s = 0.06
+    for k in range(n):
+        if k < 3:
+            u, v, h = 0.0, 0.0, k * s
+        else:
+            u, v, h = rnd.uniform(-0.2, 0.2), rnd.uniform(-0.15, 0.15), 0.0
+        a = math.radians(rnd.uniform(0, 40))
+        ca, sa = math.cos(a), math.sin(a)
+        ring = lambda hh: [(u + dx * ca - dy * sa, v + dx * sa + dy * ca, hh) for dx, dy in ((-s / 2, -s / 2), (s / 2, -s / 2), (s / 2, s / 2), (-s / 2, s / 2))]
+        p.loft(cols[k % len(cols)], [ring(h), ring(h + s)], top=True)
+    return p.done()
+
+
+def rocking_horse(B, x, y, z=0.0, yaw=0.0, mat="CT_PlasterRed", solid=False):
+    """A child's wooden rocking horse (0.8 m long) on two curved rockers, facing -y."""
+    p = kit._P(B, x, y, z, yaw, "rocking_horse")
+    for s in (-0.14, 0.14):
+        pts = [(s, -0.4 + 0.8 * k / 8, 0.06 * ((k - 4) / 4.0) ** 2 + 0.01) for k in range(9)]
+        p.tube(WOODL, pts, 0.03, 4)
+        p.rod(WOODL, (s, -0.18, 0.02), (s * 0.5, -0.12, 0.36), 0.03, 4)
+        p.rod(WOODL, (s, 0.2, 0.02), (s * 0.5, 0.14, 0.36), 0.03, 4)
+    p.bev(mat, -0.08, 0.08, -0.2, 0.22, 0.34, 0.5, 0.02, 0.02)
+    p.rod(mat, (0.0, -0.18, 0.46), (0.0, -0.3, 0.68), 0.08, 4)
+    p.bev(mat, -0.05, 0.05, -0.42, -0.24, 0.64, 0.74, 0.015, 0.01)
+    p.box("CT_ConcreteDark", -0.015, 0.015, -0.32, -0.12, 0.66, 0.78, f="xXyYZ")
+    p.box("CT_PlasterYellow", -0.09, 0.09, -0.06, 0.08, 0.5, 0.52, f="xXyYZ")
+    p.rod("CT_ConcreteDark", (0.0, 0.22, 0.47), (0.0, 0.32, 0.3), 0.035, 4)
+    p.rod(BRASS, (-0.12, -0.26, 0.64), (0.12, -0.26, 0.64), 0.015, 4)
+    return p.done()
+
+
+def mobile(B, x, y, ceiling, drop=0.9, seed=0, mats=("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterBlue", "CT_PlasterGreen")):
+    """[ceiling] A child's hanging mobile: a cross of two wire arms on a string, little birds / stars dangling."""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, ceiling, 0.0, "mobile")
+    p.kind = "ceiling"
+    zb = -drop
+    p.rod(STEEL, (0, 0, 0.0), (0, 0, zb), 0.004, 3)
+    for a in (0.0, 90.0):
+        t = math.radians(a + rnd.uniform(-10, 10))
+        p.rod(STEEL, (-0.3 * math.cos(t), -0.3 * math.sin(t), zb), (0.3 * math.cos(t), 0.3 * math.sin(t), zb), 0.004, 3)
+        for k, s in enumerate((-1, 1)):
+            ex, ey = s * 0.3 * math.cos(t), s * 0.3 * math.sin(t)
+            hz = zb - rnd.uniform(0.12, 0.3)
+            p.rod(STEEL, (ex, ey, zb), (ex, ey, hz + 0.05), 0.003, 3)
+            mat = mats[(k + int(a / 90) * 2) % len(mats)]
+            two_sided(p, mat, [(ex - 0.07, ey, hz), (ex + 0.07, ey, hz + 0.02), (ex + 0.02, ey, hz + 0.08)])
+    return p.done(pin=(-0.35, 0.35, -0.35, 0.35, zb - 0.35, 0.0))
+
+
+def table_topper(B, x, y, z, yaw=0.0, s=0.7, cell="fabric_4", solid=False):
+    """[prop] A square checked cloth laid corner-wise over a white tablecloth (an atlas fabric cell), 2 mm proud."""
+    p = kit._P(B, x, y, z, yaw, "table_topper")
+    p.kind = "prop"
+    h = s / 2
+    p.card_top(cell, -h, h, -h, h, 0.002)
+    return p.done(top=0.002)

@@ -476,9 +476,11 @@ def _hall(B, rnd):
     # ---- furniture
     _furnish(B, rnd)
     # lamps in the hall
-    for (lx, ly, lm, rad) in ((-5.0, 7.5, 1250, 10.0), (5.0, 7.5, 1250, 10.0), (-9.0, 22.0, 720, 8.5), (9.0, 22.0, 720, 8.5),
-                              (-9.0, 15.0, 720, 8.5), (9.0, 15.0, 720, 8.5)):      # the front hall's three lamps merged into two
-        B.lamp((lx, ly, HALL_H - 0.3), lumens=lm, colour="#FFD8A0", kind="public", radius=rad)
+    # (2026-12-22, round 3: the reading room's two ceiling lamps came down into pools over its tables, _leap_lamps; the
+    # stacks' lamp is lower and warmer, so the stacks stay a little darker than the places where people read)
+    for (lx, ly, lm, rad, col) in ((-5.0, 7.5, 1250, 10.0, "#FFD8A0"), (5.0, 7.5, 1250, 10.0, "#FFD8A0"),
+                                   (-9.0, 15.0, 620, 8.0, "#FFD29A"), (9.0, 15.0, 460, 7.0, "#FFCC90")):
+        B.lamp((lx, ly, HALL_H - 0.3), lumens=lm, colour=col, kind="public", radius=rad)
     return y_bot
 
 
@@ -720,7 +722,7 @@ def _furnish(B, rnd):
     for (px, py, kd, pot) in ((-12.2, 26.0, "ficus", "CT_PlasterRed"), (-5.6, 25.8, "palm", "CT_PlasterBlue"),
                               (0.0, 25.9, "monstera", "CT_Concrete"), (5.4, 25.9, "ficus", "CT_PlasterYellow")):
         K.plant(B, px, py, 0.0, 0.0, kind=kd, pot=pot, h=1.2, seed=int(py))
-    K.globe(B, 0.3, 21.4, 0.0, 0.0, floor=True)
+    K.globe(B, 4.7, 19.65, 0.0, 0.0, floor=True)        # 2026-12-22: out of the way of the new low island
 
 
 def _dominoes(B, x, y, z, yaw):
@@ -987,6 +989,7 @@ def build(B):
     _hall(B, rnd)
     _dress(B)
     _polish(B)
+    _leap(B)
     B.footprint = [(HX0, HY0), (HX1, HY0), (HX1, HY1), (HX0, HY1)]
     B.height = 19.0
     B.note("%d reading pods on 3 levels round an octagonal core; glazed hall; open stair to level 1" % n_pods)
@@ -1035,3 +1038,77 @@ def _polish(B):
         ck.pendant_saucer(B, x, y, HALL_H, drop=0.75, style="dome", mat="CT_PlasterRed")
     # ---- the lounge's chandelier
     ck.sputnik(B, 4.0, 9.2, HALL_H, drop=0.75, arms=10, r=0.55, light=False, seed=8)
+
+
+def _leap_lamps(B):
+    """The reading room lit by its tables (round 3): the two ceiling lamps that were over it now burn low over the
+    green-shaded reading lamps, two more join them (one a table), so every table is a pool of warm light and the shelves
+    between stay dim."""
+    for (lx, ly, lz, lm, rad) in ((-9.5, 22.25, 1.35, 520, 4.6),      # the two west tables (was the ceiling lamp at -9, 22)
+                                  (7.4, 23.0, 1.2, 380, 3.8),         # the east table (was the ceiling lamp at 9, 22)
+                                  (-2.4, 23.5, 1.2, 380, 3.8),        # new
+                                  (3.2, 23.5, 1.2, 380, 3.8)):        # new
+        B.lamp((lx, ly, lz), lumens=lm, colour="#FFD69A", kind="public", radius=rad, fixture=False)
+
+
+def _leap(B):
+    """Round 3 (2026-12-22): the reading room as a loved library. A tall double-sided stack (with a rolling ladder and
+    lettered ends) parts the west tables from the middle ones, a short tall fin gives each west table its own alcove,
+    low bookcases run under the west glass, a low island of new books closes the room toward the core; a warm parquet
+    floor with a dark border and a timber batten ceiling over the whole room; the light comes from the tables
+    (_leap_lamps). Everything off the townsfolk's ways (tools/town/rooms_ways.json). No things, no spots."""
+    K = kit
+    det = B.detail
+    _leap_lamps(B)
+    x0, x1, y0, y1 = HX0 + 0.3, 9.48, 19.25, HY1 - 0.3
+    # ---- floor and ceiling
+    ck.floor_rect(det, "CT_WoodLight", x0, x1, y0, y1, 0.002, border="CT_Wood", bw=0.14)
+    ck.ceiling_battens(det, x0, x1, y0, y1, HALL_H - 0.005, pitch=0.32, w=0.07, d=0.07, mat=ck.WOOD, back=ck.WOODL)
+    # green curtains over the low bookcases at the north and west glass (drawn to the mullions, the rod under the head)
+    bw = (HX1 - HX0) / 9
+    for i in range(8):
+        a, b = HX0 + bw * i, HX0 + bw * (i + 1)
+        a, b = max(a, x0) + 0.05, min(b, x1) - 0.05
+        if b - a > 1.5:
+            ck.soft_curtains(B, (a + b) / 2, y1, 1.12, 180.0, w=b - a - 0.3, h=2.1, mat="CT_PlasterGreen", open_=0.7, tie=0.45, pleat=0.11, over=0.1, depth=0.7)
+    for (a, b) in ((19.3, 20.95), (24.05, 26.4)):              # (the middle bay holds the alcove fin)
+        ck.soft_curtains(B, x0, (a + b) / 2, 1.12, 90.0, w=b - a - 0.3, h=2.1, mat="CT_PlasterGreen", open_=0.7, tie=0.45, pleat=0.11, over=0.1, depth=0.7)
+    # ---- the tall stack between the west tables and the middle ones (x -5.5, y 19.8..24.8)
+    sx, sy0, n = -5.5, 19.8, 5
+    for i in range(n):
+        for yaw, off in ((90.0, 0.012), (270.0, -0.012)):
+            K.bookshelf(B, sx + off, sy0 + 0.5 + i, 0.0, yaw, w=1.0, h=2.3, levels=5,
+                        topic=("old", "collected", "encyclopaedia", "modern", "paperback")[(i + (yaw > 100)) % 5],
+                        seed=90 + i + (7 if yaw > 100 else 0))
+    ye = sy0 + n
+    box(det, ck.WOOD, sx - 0.36, sx + 0.36, sy0 - 0.03, ye + 0.03, 2.3, 2.37)                           # cornice
+    for yy, face in ((sy0 - 0.03, "y"), (ye + 0.03, "Y")):                                              # end boards
+        y_a, y_b = (yy, yy + 0.03) if face == "y" else (yy - 0.03, yy)
+        box(det, ck.WOOD, sx - 0.35, sx + 0.35, y_a, y_b, 0.0, 2.3, faces="xX" + face + "Z")
+    K.poster(B, sx, sy0 - 0.03, 0.0, 0.0, name="label_12", w=0.36, zc=1.62)                             # the stack's letters
+    K.poster(B, sx, ye + 0.03, 0.0, 180.0, name="label_13", w=0.36, zc=1.62)
+    ck.sconce(B, sx, sy0 - 0.03, 0.0, 0.0, zc=1.98, kind="globe")
+    ck.rolling_ladder(B, sx + 0.35 + 0.42, 22.3, 0.0, 90.0, h=2.25, lean=0.42)
+    # ---- the west alcoves: a short tall fin off the west glass between the two west tables
+    for i, cx in enumerate((-12.3, -11.6)):
+        K.bookshelf(B, cx, 22.25 - 0.012, 0.0, 0.0, w=0.7, h=2.0, levels=4, topic="old", seed=110 + i)
+        K.bookshelf(B, cx, 22.25 + 0.012, 0.0, 180.0, w=0.7, h=2.0, levels=4, topic="collected", seed=114 + i)
+    box(det, ck.WOOD, -12.68, -11.22, 21.9, 22.6, 2.0, 2.06)
+    ck.pot_plant(B, -11.5, 22.25, 2.06, 0.0, pot="CT_PlasterGreen", kind="tuft", seed=5)
+    # low bookcases under the west glass, plants and a lamp on them
+    for k, y in enumerate((19.85, 20.85, 23.35, 24.35)):
+        K.bookshelf(B, x0, y, 0.0, 90.0, w=1.0, h=1.1, levels=3, topic=("old", "paperback", "modern")[k % 3], seed=120 + k)
+    ck.pot_plant(B, x0 + 0.16, 20.4, 1.1, 0.0, pot="CT_PlasterYellow", kind="flower", seed=7)
+    K.books_stack(B, x0 + 0.16, 23.8, 1.1, 30.0, n=3, seed=31)
+    K.table_lamp(B, x0 + 0.16, 24.55, 1.1, 90.0, shade="CT_PlasterGreen")
+    # ---- the low island of new books toward the core (y 21.0, x 0.7..3.7)
+    for i in range(3):
+        cx = 1.2 + i * 1.0
+        K.bookshelf(B, cx, 21.0 - 0.012, 0.0, 0.0, w=1.0, h=1.15, levels=3, topic="modern", seed=130 + i)
+        K.bookshelf(B, cx, 21.0 + 0.012, 0.0, 180.0, w=1.0, h=1.15, levels=3, topic="paperback", seed=134 + i)
+    box(det, ck.WOODL, 0.66, 3.74, 20.64, 21.36, 1.15, 1.19)
+    K.lamp_green(B, 1.0, 21.0, 1.19, 0.0)
+    K.books_stack(B, 1.9, 20.92, 1.19, 15.0, n=4, seed=41)
+    K.books_stack(B, 2.4, 21.1, 1.19, -20.0, n=2, seed=42)
+    ck.pot_plant(B, 3.35, 21.0, 1.19, 0.0, pot="CT_PlasterRed", kind="flower", seed=9)
+    K.poster(B, 2.2, 20.64, 0.0, 0.0, name="label_20", w=0.5, zc=1.05)        # «new books» card on the island's front
