@@ -424,7 +424,11 @@ namespace LyudAlive
 				{
 					const FMannerDef* Def = M.DefOf(S);
 					const bool bPick = !S.bReact && Def && !Def->bForce;
-					if (IdleFrom[(size_t)Id] >= 0.f && bPick)
+					// (the persona's tempo is the idle stretch in their own time: at work the work sets it, 5-14 s for anybody,
+					// so counting those measured who was at work that day, not how calm they are)
+					const bool bAtWork = P.State == EState::Doing && P.Activity >= 0 && P.Activity < (int)W.Activities.size()
+						&& !W.Activities[(size_t)P.Activity].bFree;
+					if (IdleFrom[(size_t)Id] >= 0.f && bPick && !bAtWork)
 					{
 						Tn.IdleGapSum += Now.Clock - IdleFrom[(size_t)Id];
 						Tn.IdleGaps++;
