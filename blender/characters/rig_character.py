@@ -204,8 +204,7 @@ def optimize(m, spec):
     bsdf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
     base = next((l.from_node for l in mat.node_tree.links if l.to_socket == bsdf.inputs["Base Color"]), None)
     if base is not None and base.image and base.image.size[0] > tex:
-        base.image.scale(tex, tex)
-        log("base colour scaled to %d" % tex)
+        downscale(base.image, m, tex)
     for l in list(mat.node_tree.links):                      # metal/roughness: the master has fixed values
         if l.to_socket in (bsdf.inputs["Metallic"], bsdf.inputs["Roughness"]):
             mat.node_tree.links.remove(l)
@@ -215,8 +214,26 @@ def optimize(m, spec):
         PENDING_BAKE[:] = [high, mat, bsdf, tex]
 
 
+def downscale(img, m, tex):
+    """8K -> `tex`: each texel the average of the covered big texels under it only (the gutter's black or a
+    neighbouring island never enters an island's edge), then the gutter filled from the nearest island (texfill.py)."""
+    import texfill
+    W, H = img.size
+    f = W // tex
+    px = texfill.image_px(img)
+    mask = texfill.covered(m.data, W, H)
+    small, ok = texfill.masked_downscale(px, mask, f)
+    del px
+    small[..., 3] = 1.0
+    texfill.fill(small, ok)
+    small[..., 3] = 1.0
+    img.scale(tex, tex)
+    texfill.set_px(img, small)
+    log("base colour %d -> %d over the islands only (%.0f%% gutter refilled)" % (W, tex, 100 * (1 - ok.mean())))
+
+
 PENDING_BAKE = []
-FLAT_UV = []        # texels the grafted hands use (replace_hands): flat in the normal map
+HAND_NORMALS = []   # (x0, y0, normals) of the grafted hands' own texels (replace_hands): pasted over the baked map
 
 
 def bake_pending(m):
@@ -244,24 +261,29 @@ def bake_normal(low, high, mat, bsdf, size):
     low.select_set(True)
     bpy.context.view_layer.objects.active = low
     bpy.ops.object.bake(type="NORMAL", use_selected_to_active=True, cage_extrusion=0.006, max_ray_distance=0.02,
-                        margin=8, normal_space="TANGENT")
+                        margin=16, normal_space="TANGENT")
     # rays that hit the wrong surface (layered cloth, the cut-off mittens) leave texels pointing sideways (yellow-green
-    # in the map, blue under 0.6): dark blotches under a low sun in the game (Tanya Orlova's apron) -> flat
+    # in the map, blue under 0.6): dark blotches under a low sun in the game (Tanya Orlova's apron) -> refilled from
+    # the good texels round them (2026-12-22; were set flat, which left shards on a bent knee where the neighbours lean)
     px = np.empty(size * size * 4, np.float32)
     img.pixels.foreach_get(px)
     px = px.reshape(size, size, 4)
     bad = px[:, :, 2] < 0.6
-    px[bad, :3] = (0.5, 0.5, 1.0)
+    log("normal map: %d sideways texels refilled" % bad.sum())
+    # the grafted hands' texels: their own relief (replace_hands), not whatever the rays found round the cut
+    for x0, y0, nrm in HAND_NORMALS:
+        px[y0:y0 + nrm.shape[0], x0:x0 + nrm.shape[1], :3] = nrm
+    # the gutter: the nearest island's normals (mips of the edge texels stay the island's own)
+    import texfill
+    m = texfill.covered(low.data, size, size, 1) & ~bad
+    for x0, y0, nrm in HAND_NORMALS:
+        m[y0:y0 + nrm.shape[0], x0:x0 + nrm.shape[1]] = True
+    px[..., 3] = 1.0
+    texfill.fill(px, m)
+    v = px[..., :3] * 2 - 1
+    v /= np.maximum(np.linalg.norm(v, axis=2, keepdims=True), 1e-6)
+    px[..., :3] = v * 0.5 + 0.5
     img.pixels.foreach_set(px.ravel())
-    log("normal map: %d sideways texels flattened" % bad.sum())
-    if FLAT_UV:
-        px = np.empty(size * size * 4, np.float32)
-        img.pixels.foreach_get(px)
-        px = px.reshape(size, size, 4)
-        for u, v in FLAT_UV:
-            x, y = int(u * size), int(v * size)
-            px[max(y - 4, 0):y + 5, max(x - 4, 0):x + 5, :3] = (0.5, 0.5, 1.0)
-        img.pixels.foreach_set(px.ravel())
     img.file_format = "PNG"
     nm = nodes.new("ShaderNodeNormalMap")
     mat.node_tree.links.new(tn.outputs["Color"], nm.inputs["Color"])
@@ -542,7 +564,7 @@ def vertex_colours(m, img, px):
     return px[y, x, :3]
 
 
-def find_cuff(m, sign, px, img, step=0.005):
+def find_cuff(m, sign, px, img, step=0.005, bare=None, wrist=None):
     """Where the sleeve ends, walking in from the fingertips: the first slice where under half the vertices are
     skin-coloured (warm: red over blue; a grey jacket or a green cuff is not, the painted finger gaps are only darker),
     if that lies 12-28 cm from the tips; otherwise (a beige cardigan is as warm as skin) where the arm's thickness jumps
@@ -553,21 +575,55 @@ def find_cuff(m, sign, px, img, step=0.005):
     tip = a.max()
     like = (col[:, 0] - col[:, 2] > 0.07) & (col[:, 0] > 0.3)
     skin = np.median(col[(a > tip - 0.06) & like], 0)
+    # 2026-12-22: skin = the fingertips' own hue (chromaticity within 0.018), not just "warm": a cream cardigan is warm
+    # too (Crowd_12, Galina), and the walk ran past its cuff up the forearm
+    chroma = lambda c: c[..., :2] / np.maximum(c.sum(-1, keepdims=True), 1e-4)
+    like = like & (np.linalg.norm(chroma(col) - chroma(skin), axis=-1) < 0.025)
     lo, hi = tip - 0.28, tip - 0.12
-    x = tip - 0.03
+    if wrist is not None:              # the fitted donor's wrist joint (sign * x): the cuff lies 9 cm up to 1.5 cm past it
+        lo, hi = wrist - 0.09, wrist + 0.015
+    # a bare forearm (Nao's short sleeves): no sleeve to cut at -> None. Told by character.json hands.bare, else:
+    # the forearm is the fingertips' own colour nearly all the way, and its thickness never steps (a cuff stands off)
+    if bare is None:
+        fore = (a > lo) & (a < tip - 0.03)
+        close = np.linalg.norm(col - skin, axis=1) < 0.09
+        xs_ = np.arange(tip - 0.03, lo, -0.01)
+        th_ = np.array([np.percentile(co[(a > x - 0.01) & (a <= x), 2], 95) - np.percentile(co[(a > x - 0.01) & (a <= x), 2], 5)
+                        if ((a > x - 0.01) & (a <= x)).sum() > 4 else np.nan for x in xs_])
+        steps = np.diff(th_)
+        steps = steps[~np.isnan(steps)]
+        bare = bool(close[fore].mean() > 0.85 and (steps.max() if len(steps) else 0) < 0.012)
+        log("arm %s: %.0f%% of the forearm skin-coloured, biggest thickness step %.1f mm -> %s" % (
+            "l" if sign > 0 else "r", 100 * close[fore].mean(), 1000 * (steps.max() if len(steps) else 0), "bare" if bare else "sleeve"))
+    if bare:
+        return None, skin
+    x = min(tip - 0.03, hi)            # from the wrist up (the mitten's painted gaps are not skin either)
+    prof = []
+    seen = False
     while x > lo:
         s = (a > x - step) & (a <= x)
-        if s.sum() > 10 and like[s].mean() < 0.5:
-            if x <= hi:
-                return sign * x, skin
-            break
+        prof.append("%.0f" % (100 * like[s].mean()) if s.sum() > 3 else "-")
+        if s.sum() > 3 and like[s].mean() >= 0.5:
+            seen = True
+        elif s.sum() > 3 and seen:                       # skin first, then the sleeve
+            log("cuff by colour at %.3f (skin %% from the wrist up: %s)" % (x, " ".join(prof)))
+            return sign * x, skin
         x -= step
+    log("no cuff by colour (skin %% from the wrist up: %s)" % " ".join(prof))
+    if wrist is not None and not seen:   # no skin anywhere up the forearm: the sleeve reaches the hand (Crowd_12, Galina)
+        log("cuff at the wrist joint")
+        return sign * (wrist - 0.005), skin
+    step = max(step, 0.01)                               # a decimated forearm has few vertices per 5 mm
     xs = np.arange(tip - 0.03, lo - step, -step)
     th = []
     for x in xs:
         s = (a > x - step) & (a <= x)
-        th.append(np.percentile(co[s, 2], 95) - np.percentile(co[s, 2], 5) if s.sum() > 10 else 0.0)
+        th.append(np.percentile(co[s, 2], 95) - np.percentile(co[s, 2], 5) if s.sum() > 4 else np.nan)
     th = np.array(th)
+    for i in range(1, len(th)):                          # an empty slice takes its neighbour's (no fake 0 -> 5 cm jump)
+        if np.isnan(th[i]):
+            th[i] = th[i - 1]
+    th = np.nan_to_num(th, nan=np.nanmin(th) if not np.isnan(th).all() else 0.0)
     jump = np.diff(th)                                   # inward: positive where the next slice is thicker
     ok = (xs[1:] <= hi) & (xs[1:] >= lo)
     k = int(np.argmax(np.where(ok, jump, -1)))
@@ -603,51 +659,72 @@ def paint_uv_tris(px, uv_tris, colour, grow=4):
 def replace_hands(model, body, arm, spec):
     """The generator fuses the fingers into mittens (hi3d, every adult so far): each hand is cut off at the wrist and
     the donor's own hand (MakeHuman skin, five fingers, its 15 finger bones) is set in its place, a few centimetres of
-    its wrist reaching back into the sleeve. Its colour comes from the cut-off hand (UVs by nearest surface onto the
-    model's own texture), its weights from the donor like the rest (transfer_weights). The high copy for the normal
-    bake loses the mitten too, so the fingers don't take its folds."""
+    its wrist reaching back into the sleeve. Its weights come from the donor like the rest (transfer_weights).
+
+    Its look (2026-12-22; before, every corner pointed at one texel of flat skin: rubber gloves): the hand keeps the
+    donor's own UV layout, moved into the biggest free square of the model's atlas (the mittens' islands are free
+    now), and that square is painted with the donor's skin picture (nails, knuckles, palm lines, the palm lighter than
+    the back) re-toned to this model's wrist (the skin the model shows just past its cuff, so the seam carries on in
+    the same colour); its normal map texels are a relief from the same picture (HAND_NORMALS, pasted over the bake).
+    The cut is made at the cuff itself (`cut` 0 by default), so the sleeve's own edge hides the join. The high copy for
+    the normal bake loses the mitten too, so the fingers don't take its folds."""
     import re                                    # "<donor>.body", or ".body.001" when a donor was loaded before
-    skin = next(s.material.name for s in body.material_slots if s.material and re.search(r"\.body(\.\d+)?$", s.material.name))
-    cutoff, overlap = spec.get("cut", 0.005), spec.get("overlap", 0.04)
+    import texfill
+    slot = next(s for s in body.material_slots if s.material and re.search(r"\.body(\.\d+)?$", s.material.name))
+    skin = slot.material.name
+    dimg = next(n.image for n in slot.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image
+                and n.image.colorspace_settings.name != "Non-Color")
+    dpx = texfill.image_px(dimg)[..., :3]
+    cutoff, overlap = spec.get("cut", 0.0), spec.get("overlap", 0.04)
     high = PENDING_BAKE[0] if PENDING_BAKE else None
     img = base_image(model)
     W, H = img.size
-    px = np.empty(W * H * 4, np.float32)
-    img.pixels.foreach_get(px)
-    px = px.reshape(H, W, 4)
+    px = texfill.image_px(img)
+    sides = []
+    pts = bone_points(arm)
+    found = {}
     for side, sign in (("l", 1), ("r", -1)):
-        cuff, tone = find_cuff(model, sign, px, img)
+        found[side] = find_cuff(model, sign, px, img, bare=spec.get("bare"), wrist=sign * pts["hand_" + side][0].x)
+    # the sleeves are a pair: where the two cuffs (measured from each wrist joint) disagree by over 2.5 cm, both take
+    # the one nearer its wrist (a stray colour or thickness step sent one up the forearm: Galina, Crowd_12)
+    if all(found[s][0] is not None for s in "lr"):
+        off = {s: abs(found[s][0]) - abs(pts["hand_" + s][0].x) for s in "lr"}
+        if abs(off["l"] - off["r"]) > 0.025:
+            keep = min("lr", key=lambda s: abs(off[s]))
+            for s, sign in (("l", 1), ("r", -1)):
+                found[s] = (sign * (abs(pts["hand_" + s][0].x) + off[keep]), found[s][1])
+            log("cuffs disagreed (%+.3f / %+.3f m from the wrists): both at %+.3f" % (off["l"], off["r"], off[keep]))
+    for side, sign in (("l", 1), ("r", -1)):
+        cuff, tone = found[side]
+        bare = cuff is None
+        if bare:                       # no sleeve: cut on the forearm 2 cm short of the wrist joint, the rings matched
+            cuff = pts["hand_" + side][0].x - sign * spec.get("bare_back", 0.02)
         cut = cuff + sign * cutoff
-        # the old hand: kept apart as the colour source, then dropped from the model and the bake copy
-        old = model.copy()
-        old.data = model.data.copy()
-        bpy.context.scene.collection.objects.link(old)
-        delete_verts(old, ~select_beyond(old, cut, sign))
-        # the mitten's texels become one even skin tone: the new fingers take UVs from it by nearest surface, across
-        # its islands' seams, which would bring the seams' padding (jacket grey) and the painted finger gaps along
-        uv = np.empty(len(old.data.loops) * 2)
-        old.data.uv_layers[0].data.foreach_get("uv", uv)
-        uv = uv.reshape(-1, 2)
-        tris = [uv[list(p.loop_indices)] for p in old.data.polygons if p.loop_total == 3]
-        mask = paint_uv_tris(px, np.array(tris) % 1.0, tone)
-        # the texel deepest inside the painted area: every new hand corner points at it
-        inner = mask.copy()
-        for _ in range(64):
-            nxt = inner.copy()
-            nxt[1:] &= inner[:-1]
-            nxt[:-1] &= inner[1:]
-            nxt[:, 1:] &= inner[:, :-1]
-            nxt[:, :-1] &= inner[:, 1:]
-            if not nxt.any():
-                break
-            inner = nxt
-        ys, xs = np.nonzero(inner)
-        spot = ((xs[0] + 0.5) / W, (ys[0] + 0.5) / H)
-        FLAT_UV.append(spot)
-        delete_verts(model, select_beyond(model, cut, sign))
+        # the wrist's colour: warm texels of the model's own skin just past the cuff
+        co = world_co(model)
+        col = vertex_colours(model, img, px)
+        a = sign * co[:, 0]
+        hue = lambda c: c[..., :2] / np.maximum(c.sum(-1, keepdims=True), 1e-4)
+        near = (a > sign * cut) & (a < sign * cut + 0.035)
+        if bare:                       # past a bare cut it is all skin, whatever its hue (Nao's pale arm vs pink mitten)
+            near &= (col[:, 0] - col[:, 2] > 0.05) & (col[:, 0] > 0.25)
+        else:                          # past a cuff: only the fingertips' hue, not the cuff's cream wool (Galina)
+            near &= np.linalg.norm(hue(col) - hue(tone), axis=-1) < 0.025
+        wrist = np.median(col[near], 0) if near.sum() > 8 else tone      # not the cuff's cream wool (Galina)
+        if bare:
+            bisect_x(model, cut, sign)
+        delete_verts(model, select_beyond(model, cut + sign * 0.0002, sign))
         if high is not None:
             delete_verts(high, select_beyond(high, cut, sign))
-        # the donor's hand (skin faces only), joined into the model
+        sides.append((side, sign, cuff, cut, wrist, bare))
+    # room for the two hands' texels where the mittens were (or any other gap in the atlas)
+    taken = texfill.covered(model.data, W, H, 2)
+    squares = []
+    for _ in sides:
+        x0, y0, n = texfill.free_square(taken, spec.get("texels", 256))
+        squares.append((x0, y0, n))
+        taken[max(y0 - 3, 0):y0 + n + 3, max(x0 - 3, 0):x0 + n + 3] = True
+    for (side, sign, cuff, cut, wrist, bare), (x0, y0, n) in zip(sides, squares):
         hand = body.copy()
         hand.data = body.data.copy()
         bpy.context.scene.collection.objects.link(hand)
@@ -655,7 +732,11 @@ def replace_hands(model, body, arm, spec):
             hand.modifiers.remove(md)
         hand.parent = None
         hand.matrix_world = body.matrix_world.copy()
-        delete_verts(hand, ~select_beyond(hand, cut - sign * overlap, sign, skin))
+        if bare:
+            bisect_x(hand, cut, sign)
+        delete_verts(hand, ~select_beyond(hand, cut - sign * (0.0002 if bare else overlap), sign, skin))
+        if bare:
+            match_ring(hand, model, cut, sign)
         n_hand = len(hand.data.vertices)
         for p in hand.data.polygons:
             p.material_index = 0
@@ -664,31 +745,216 @@ def replace_hands(model, body, arm, spec):
         hand.data.materials.append(model.data.materials[0])
         for g in list(hand.vertex_groups):
             hand.vertex_groups.remove(g)
-        hand.vertex_groups.new(name="graft").add(list(range(n_hand)), 1.0, "REPLACE")
         while len(hand.data.uv_layers) > 1:
             hand.data.uv_layers.remove(hand.data.uv_layers[-1])
         hand.data.uv_layers[0].name = model.data.uv_layers[0].name
+        # the donor's UVs of this hand -> the free square (one scale, aspect kept, a 3-texel border)
+        huv = np.empty(len(hand.data.loops) * 2)
+        hand.data.uv_layers[0].data.foreach_get("uv", huv)
+        huv = huv.reshape(-1, 2)
+        inner = n - 6
+        # the donor's islands of this hand, packed into the square (one scale for all: the hand's proportions kept)
+        tuv = pack_islands(hand.data, huv) * inner                    # tile pixels
+        sq = np.array([x0 + 3, y0 + 3], float)
+        hand.data.uv_layers[0].data.foreach_set("uv", ((sq + tuv) / (W, H)).ravel())
+        # the square's texels: each triangle drawn from the donor's picture under its own donor UVs, re-toned to the wrist
+        samp, hmask = draw_tile(hand.data, tuv, huv, dpx, inner)
+        t4 = np.concatenate([samp, np.ones(samp.shape[:2] + (1,), np.float32)], 2)
+        texfill.fill(t4, hmask, rings=6)
+        # keep the donor's detail (nails, knuckles, palm lines: the picture over its own ~1 cm average), drop its
+        # tone (the MakeHuman forearm is darker than its hand: a band at the wrist) and give it the model's wrist
+        low = texfill.blur(t4[..., :3], max(2, inner // 24))
+        detail = np.clip(t4[..., :3] / np.maximum(low, 1e-3), 0.55, 1.4)
+        tile = np.clip(detail * np.asarray(wrist, np.float32), 0, 1).astype(np.float32)
+        px[y0 + 3:y0 + 3 + inner, x0 + 3:x0 + 3 + inner, :3] = tile
+        texfill.KEEP.append((x0 + 3, y0 + 3, x0 + 3 + inner, y0 + 3 + inner))
+        samp = tile
+        # relief from the picture: creases and the nails' edges darker = lower (a gentle height)
+        lum = samp.mean(2)
+        blur = lum.copy()
+        for _ in range(3):
+            blur = (np.roll(blur, 1, 0) + np.roll(blur, -1, 0) + np.roll(blur, 1, 1) + np.roll(blur, -1, 1) + blur) / 5
+        hgt = (lum - blur) * spec.get("relief", 6.0)
+        gxh = (np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1)) / 2
+        gyh = (np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)) / 2
+        nrm = np.stack([-gxh, -gyh, np.ones_like(hgt)], 2)
+        nrm /= np.linalg.norm(nrm, axis=2, keepdims=True)
+        HAND_NORMALS.append((x0 + 3, y0 + 3, (nrm * 0.5 + 0.5).astype(np.float32)))
         bpy.ops.object.select_all(action="DESELECT")
         hand.select_set(True)
         model.select_set(True)
         bpy.context.view_layer.objects.active = model
         bpy.ops.object.join()
-        gi = model.vertex_groups["graft"].index
-        graft = np.array([any(g.group == gi for g in v.groups) for v in model.data.vertices])
-        li = np.empty(len(model.data.loops), int)
-        model.data.loops.foreach_get("vertex_index", li)
-        uv = np.empty(len(model.data.loops) * 2)
-        lay = model.data.uv_layers[0]
-        lay.data.foreach_get("uv", uv)
-        uv = uv.reshape(-1, 2)
-        uv[graft[li]] = spot
-        lay.data.foreach_set("uv", uv.ravel())
-        model.vertex_groups.remove(model.vertex_groups["graft"])
-        bpy.data.objects.remove(old)
-        log("hand %s: sleeve ends at x=%.3f, cut at %.3f, donor hand set in (%d verts), %d texels of skin %s"
-            % (side, cuff, cut, n_hand, mask.sum(), np.round(tone, 3).tolist()))
-    img.pixels.foreach_set(px.ravel())
-    img.update()
+        log("hand %s: sleeve ends at x=%.3f, cut at %.3f, donor hand set in (%d verts), its own %d px square at "
+            "(%d, %d), wrist tone %s" % (side, cuff, cut, n_hand, n, x0, y0, np.round(wrist, 3).tolist()))
+    px[..., 3] = 1.0
+    texfill.set_px(img, px)
+
+
+def bisect_x(o, cut, sign):
+    """Cuts `o` by the plane x = cut (near the arm's end only), so deleting past it leaves a clean ring."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    mw = o.matrix_world
+    inv = mw.inverted()
+    geom = [f for f in bm.faces if any(sign * (mw @ v.co).x > sign * cut - 0.05 for v in f.verts)]
+    geom = list({v for f in geom for v in f.verts}) + list({e for f in geom for e in f.edges}) + geom
+    p = inv @ Vector((cut, 0, 0))
+    n = (inv.to_3x3() @ Vector((1, 0, 0))).normalized()
+    bmesh.ops.bisect_plane(bm, geom=geom, plane_co=p, plane_no=n, dist=0.0001)
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def match_ring(hand, model, cut, sign, blend=0.035):
+    """A bare forearm shows the join: both meshes are cut on the same plane, and the donor's wrist ring is fitted onto
+    the model's (radius by angle round the arm, from the ring's centre), fading back to the donor's own shape over
+    `blend` toward the fingers; so the two rings lie on each other."""
+    mco = world_co(model)
+    hco = world_co(hand)
+    a_m = sign * mco[:, 0]
+    a_h = sign * hco[:, 0]
+    c0 = sign * cut
+    ring_m = mco[np.abs(a_m - c0) < 0.0015]
+    ring_h = hco[np.abs(a_h - c0) < 0.0015]
+    if len(ring_m) < 6 or len(ring_h) < 6:
+        log("ring match skipped (%d / %d vertices)" % (len(ring_m), len(ring_h)))
+        return
+    cm = ring_m[:, 1:].mean(0)
+    ch = ring_h[:, 1:].mean(0)
+
+    def polar(pts, c):
+        d = pts[:, 1:] - c
+        return np.arctan2(d[:, 1], d[:, 0]), np.linalg.norm(d, axis=1)
+
+    def interp(ang, r, at):
+        o = np.argsort(ang)
+        return np.interp(at, ang[o], r[o], period=2 * np.pi)
+    am, rm = polar(ring_m, cm)
+    ah, rh = polar(ring_h, ch)
+    d = hco[:, 1:] - ch
+    ang = np.arctan2(d[:, 1], d[:, 0])
+    k = interp(am, rm, ang) / np.maximum(interp(ah, rh, ang), 1e-4)
+    w = np.clip(1 - (a_h - c0) / blend, 0, 1)
+    w = w * w * (3 - 2 * w)
+    k = 1 + (np.clip(k, 0.6, 1.6) - 1) * w
+    new = hco.copy()
+    new[:, 1:] = ch + (cm - ch) * w[:, None] + d * k[:, None]
+    set_world_co(hand, new)
+    log("ring matched: donor wrist %.1f mm -> model %.1f mm across, centre moved %.1f mm"
+        % (2000 * np.median(rh), 2000 * np.median(rm), 1000 * np.linalg.norm(cm - ch)))
+
+
+def uv_islands(me, uv):
+    """Face islands of `me` under per-loop uv (faces joined across an edge whose two corners match on both sides)."""
+    import bmesh
+    edge_faces = {}
+    for p in me.polygons:
+        li = list(p.loop_indices)
+        vs = list(p.vertices)
+        for k in range(len(vs)):
+            a, b = vs[k], vs[(k + 1) % len(vs)]
+            ua, ub = uv[li[k]], uv[li[(k + 1) % len(vs)]]
+            key = (min(a, b), max(a, b))
+            edge_faces.setdefault(key, []).append((p.index, {a: tuple(np.round(ua, 6)), b: tuple(np.round(ub, 6))}))
+    parent = list(range(len(me.polygons)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for key, fs in edge_faces.items():
+        if len(fs) == 2 and fs[0][1] == fs[1][1]:
+            parent[find(fs[0][0])] = find(fs[1][0])
+    return np.array([find(i) for i in range(len(me.polygons))])
+
+
+def pack_islands(me, uv, margin=0.012):
+    """Per-loop positions (0..1 of a square) for `me`'s UV islands, shelf-packed at one common scale (the largest that
+    fits), no rotation; returns (n_loops, 2)."""
+    isl = uv_islands(me, uv)
+    loop_isl = np.empty(len(me.loops), int)
+    for p in me.polygons:
+        loop_isl[list(p.loop_indices)] = isl[p.index]
+    ids = np.unique(isl)
+    box = {i: (uv[loop_isl == i].min(0), uv[loop_isl == i].max(0)) for i in ids}
+    order = sorted(ids, key=lambda i: -(box[i][1][1] - box[i][0][1]))
+
+    def place(sc):
+        x = y = shelf = 0.0
+        at = {}
+        for i in order:
+            w, h = (box[i][1] - box[i][0]) * sc
+            if x + w > 1.0:
+                x, y, shelf = 0.0, y + shelf + margin, 0.0
+            at[i] = (x, y)
+            x += w + margin
+            shelf = max(shelf, h)
+        return at, y + shelf <= 1.0
+    lo, hi = 0.1, 200.0
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if place(mid)[1] else (lo, mid)
+    at, _ = place(lo)
+    out = np.empty_like(uv)
+    for i in ids:
+        m = loop_isl == i
+        out[m] = (uv[m] - box[i][0]) * lo + at[i]
+    return out
+
+
+def draw_tile(me, tuv, duv, dpx, n):
+    """An n x n tile: every triangle of `me` rasterised at its tile position tuv (pixels), coloured from the donor
+    picture dpx at the matching donor UVs duv (bilinear). Returns (rgb, covered mask)."""
+    DH, DW = dpx.shape[:2]
+    out = np.zeros((n, n, 3), np.float32)
+    mask = np.zeros((n, n), bool)
+    for p in me.polygons:
+        li = list(p.loop_indices)
+        for t in range(1, len(li) - 1):
+            tri = [li[0], li[t], li[t + 1]]
+            P = tuv[tri]
+            D = duv[tri]
+            x0, y0 = np.floor(P.min(0)).astype(int) - 1
+            x1, y1 = np.ceil(P.max(0)).astype(int) + 1
+            x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, n - 1), min(y1, n - 1)
+            if x1 < x0 or y1 < y0:
+                continue
+            (ax, ay), (bx, by), (cx, cy) = P
+            d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+            if abs(d) < 1e-12:
+                continue
+            gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+            l1 = ((by - cy) * (gx - cx) + (cx - bx) * (gy - cy)) / d
+            l2 = ((cy - ay) * (gx - cx) + (ax - cx) * (gy - cy)) / d
+            l3 = 1 - l1 - l2
+            ins = (l1 >= -0.05) & (l2 >= -0.05) & (l3 >= -0.05)
+            if not ins.any():
+                continue
+            du = l1 * D[0, 0] + l2 * D[1, 0] + l3 * D[2, 0]
+            dv = l1 * D[0, 1] + l2 * D[1, 1] + l3 * D[2, 1]
+            fx = np.clip(du * DW - 0.5, 0, DW - 1.001)
+            fy = np.clip(dv * DH - 0.5, 0, DH - 1.001)
+            ix, iy = fx.astype(int), fy.astype(int)
+            tx, ty = (fx - ix)[..., None], (fy - iy)[..., None]
+            c = (dpx[iy, ix] * (1 - tx) * (1 - ty) + dpx[iy, ix + 1] * tx * (1 - ty) +
+                 dpx[iy + 1, ix] * (1 - tx) * ty + dpx[iy + 1, ix + 1] * tx * ty)
+            sub = out[y0:y1 + 1, x0:x1 + 1]
+            sub[ins] = c[ins]
+            mask[y0:y1 + 1, x0:x1 + 1] |= ins
+    return out, mask
+
+
+def uv_tris_of(me, uv, span, inner):
+    """(n, 3, 2) triangles of mesh `me` with per-loop uv (already shifted), in 0..1 of an inner x inner tile."""
+    out = []
+    for p in me.polygons:
+        li = list(p.loop_indices)
+        for t in range(1, len(li) - 1):
+            out.append(uv[[li[0], li[t], li[t + 1]]] / span)
+    return np.array(out)
 
 
 def transfer_weights(model, body, arm, skirt):
@@ -970,12 +1236,17 @@ def inner_follow(model, zones, body):
         for i, v in enumerate(cloth):
             kd.insert(Vector(co[v]), i)
         kd.balance()
+        fade = z.get("fade", 0.0)          # from the box's bottom up: own weights -> the cloth's over `fade` metres
         for v in np.nonzero(inner)[0]:
             _, j, _ = kd.find(Vector(co[v]))
             src = {g.group: g.weight for g in model.data.vertices[int(cloth[j])].groups}
+            t = 1.0 if fade <= 0 else float(np.clip((co[v, 2] - z0) / fade, 0, 1))
+            t = t * t * (3 - 2 * t)
+            own = {g.group: g.weight for g in model.data.vertices[int(v)].groups}
             for gi in range(len(names)):
-                if gi in src:
-                    model.vertex_groups[gi].add([int(v)], src[gi], "REPLACE")
+                w = (1 - t) * own.get(gi, 0.0) + t * src.get(gi, 0.0)
+                if w > 1e-4:
+                    model.vertex_groups[gi].add([int(v)], w, "REPLACE")
                 else:
                     model.vertex_groups[gi].remove([int(v)])
             n += 1
@@ -1124,6 +1395,9 @@ def main():
         if PENDING_BAKE and spec.get("face", {}).get("eyes", True):
             face_rig.smooth_eyes(PENDING_BAKE[0], marks["eyes"], iterations=8)
     bake_pending(model)
+    import texfill                     # the final gutter: hands, the mouth's spot and the repainted eyes are in now
+    texfill.fill_image(base_image(model), model.data, log=log)
+    base_image(model).pack()
     if "no_shadow" in spec:
         no_shadow(model, spec["no_shadow"])
     if "--preview" in argv:
