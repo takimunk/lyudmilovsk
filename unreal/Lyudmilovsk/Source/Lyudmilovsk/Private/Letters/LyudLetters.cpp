@@ -11,6 +11,7 @@
 #include "City/SLyudCityPage.h"
 #include "CollisionQueryParams.h"
 #include "Components/SceneComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Doors/LyudDoor.h"
 #include "Engine/Engine.h"
@@ -23,11 +24,13 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudGameMenu.h"
 #include "LyudGoodsItem.h"
 #include "LyudInventory.h"
+#include "LyudMath.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -189,6 +192,7 @@ void ULyudLetters::OnWorldBeginPlay(UWorld& InWorld)
 
 void ULyudLetters::Deinitialize()
 {
+	EndPostHand();
 	EndMode();
 	SetPrompt(nullptr);
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(GetWorld()))
@@ -287,6 +291,7 @@ void ULyudLetters::OnGameSaving_Implementation()
 
 void ULyudLetters::OnGameLoaded_Implementation()
 {
+	EndPostHand();
 	EndMode();
 	if (!bLoaded)
 	{
@@ -485,6 +490,10 @@ void ULyudLetters::Tick(float DeltaTime)
 		{
 			PromptUI->SetPrompt(this, FText::GetEmpty());
 		}
+	}
+	if (PostHandT >= 0.f)
+	{
+		TickPostHand(Hero, DeltaTime);
 	}
 	if (Mode != EMode::None)
 	{
@@ -983,7 +992,68 @@ void ULyudLetters::Use(ALyudPostbox* Box)
 		OpenMailbox();
 		return;
 	}
+	UsedBox = Box;
 	OpenMenu();
+}
+
+void ULyudLetters::StartPostHand()
+{
+	EndPostHand();
+	UWorld* World = GetWorld();
+	const ALyudPostbox* Box = UsedBox.Get();
+	AHeroCharacter* Hero = World ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
+	UHeroReachComponent* Arm = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+	// the hand to the slot (it stays out of a hand that holds something: then the card just goes, as before)
+	if (!Box || !Arm || Hero->IsHandTaken() || !Arm->TouchToward(Box->UsePoint(), 0.45f, 0.8f, this, 80.f))
+	{
+		return;
+	}
+	FActorSpawnParameters P;
+	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	P.ObjectFlags |= RF_Transient;
+	ALyudGoodsItem* Card = World->SpawnActor<ALyudGoodsItem>(ALyudGoodsItem::StaticClass(), Hero->GetActorLocation(), FRotator::ZeroRotator, P);
+	if (!Card)
+	{
+		return;
+	}
+	Card->Init(TEXT("postcard"));
+	Card->SetActorEnableCollision(false);
+	ALyudGoodsItem::SetShelfStock(Card);     // not to be taken back off the hand
+	HandCard = Card;
+	PostHandT = 0.f;
+	TickPostHand(Hero, 0.f);
+}
+
+void ULyudLetters::TickPostHand(const AHeroCharacter* Hero, float DeltaTime)
+{
+	ALyudGoodsItem* Card = HandCard.Get();
+	const ALyudPostbox* Box = UsedBox.Get();
+	const USkeletalMeshComponent* Body = Hero ? Hero->GetMesh() : nullptr;
+	static const FName HandR(TEXT("hand_r")), Middle1R(TEXT("middle_01_r"));
+	PostHandT += DeltaTime;
+	// in through the slot by 0.6 s (the touch lasts 0.8: the empty hand comes back after it)
+	if (!Card || !Box || !Body || PostHandT > 0.6f || Body->GetBoneIndex(HandR) == INDEX_NONE || Body->GetBoneIndex(Middle1R) == INDEX_NONE)
+	{
+		EndPostHand();
+		return;
+	}
+	// between the fingers: past the palm's middle toward the knuckles, lying flat, its long side across the slot
+	const FVector Wrist = Body->GetBoneLocation(HandR), Knuckle = Body->GetBoneLocation(Middle1R);
+	const FVector InFingers = Wrist + (Knuckle - Wrist) * 1.1f;
+	const FVector BoxFwd = Box->GetActorForwardVector();
+	const FVector Slot = Box->UsePoint() - BoxFwd * 10.0;
+	const float W = LyudMath::Ease(FMath::Clamp((PostHandT - 0.3f) / 0.3f, 0.f, 1.f));
+	Card->SetActorLocationAndRotation(FMath::Lerp(InFingers, Slot, W), FRotator(-90.f, Box->GetActorRotation().Yaw + 180.f, 0.f));
+}
+
+void ULyudLetters::EndPostHand()
+{
+	PostHandT = -1.f;
+	if (ALyudGoodsItem* Card = HandCard.Get())
+	{
+		Card->Destroy();
+	}
+	HandCard.Reset();
 }
 
 void ULyudLetters::OpenPage()
@@ -1450,10 +1520,12 @@ void ULyudLetters::PostTheCard()
 			Sound->PlayEffect(TEXT("sail_cleat_snap"), Pawn->GetActorLocation() + Pawn->GetActorForwardVector() * 50.f, 0.3f);
 		}
 	}
+
 	const int32 Day = Model->DeliveryDay(T);
 	const FText When = Day == T.Day + 1 ? LyudText::Get(TEXT("letters.when.tomorrow")) : LyudText::Get(FString::Printf(TEXT("letters.when.%d"), LyudLetters::Weekday(Day)));
 	UE_LOG(LogLyudLetters, Display, TEXT("Letters: a card to %s (%s), carried on day %d"), *To.Id, *LyudStr::Str(Pic), Day);
 	EndMode();
+	StartPostHand();     // the card itself goes in by hand once the page is down
 	if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 	{
 		Screen->Toast(LyudText::Get(TEXT("letters.posted"), { FStringFormatArg(When.ToString()) }));
@@ -1482,6 +1554,7 @@ void ULyudLetters::PostTheAnswer()
 	ULyudQuests::Notify(this, TEXT("do"), TEXT("pen_answer"));
 	UE_LOG(LogLyudLetters, Display, TEXT("Letters: answered Tonya (%s %s)"), *AnswerKinds[AnswerSel], *AnswerFacts[AnswerSel]);
 	EndMode();
+	StartPostHand();     // the answer is a card too, into the same slot
 	if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 	{
 		Screen->Toast(LyudText::Get(TEXT("letters.posted_pen")));

@@ -1,5 +1,6 @@
 {
  "_doc": "Small things that answer a touch (tools/city/content/x_touch.json, docs/city_interiors.md \"Small things that answer a touch\"). city.window.<open|shut>.<rain|snow|fog|cold|warm|night|day>: the prompt line as a window opens or shuts (LyudCity::FModel::WindowNote).",
+ "dev.action.interiors.parts_open": {"ru": "Интерьеры: открыть все шкафы, дверцы, створки и ящики рядом", "en": "Interiors: open every wardrobe, cupboard door, sash and drawer nearby", "ja": "内装：近くの洋服だんす・戸棚の扉・窓のサッシ・引き出しをすべて開ける"},
  "dev.action.interiors.window_nearest": {"ru": "Окна: открыть или закрыть ближайшее", "en": "Windows: open or shut the nearest", "ja": "窓：いちばん近い窓を開け閉め"},
  "city.act.window.prompt": {"ru": "E — открыть окно", "en": "E — open the window", "ja": "E：窓を開ける"},
  "city.act.vent.prompt": {"ru": "E — открыть форточку", "en": "E — open the vent", "ja": "E：小窓を開ける"},

@@ -9,6 +9,7 @@
 #include "City/SLyudCityProc.h"
 #include "City/SLyudCityPage.h"
 #include "City/LyudCinema.h"
+#include "City/LyudCityParts.h"
 #include "Audio/LyudSoundscape.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -434,6 +435,7 @@ void ULyudCityThings::AdoptLoaded()
 		return;
 	}
 	*Model = std::move(Job->Model);
+	++PartsDataVersion;     // ULyudCityParts takes the things' moving parts again
 	LoadCups();
 	// items the data names that the item table doesn't know (they are skipped when given or sold)
 	int32 Unknown = 0;
@@ -1351,10 +1353,53 @@ void ULyudCityThings::TouchThing(int32 Thing)
 	{
 		TouchCurl = 0.7f;
 	}
+	// a thing with a moving part is taken by its handle (the wardrobe's leaf, the sash's lever, the drawer's pull), not its
+	// middle; the act's own point otherwise
+	LyudCity::FVec Grip;
+	const FVector Target = Model->PartGrip(Thing, Grip) ? FVector(Grip.X, Grip.Y, Grip.Z) : ThingLocation(Thing);
 	if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
 	{
-		Reach->TouchToward(ThingLocation(Thing), TouchCurl, 0.55f, this);
+		Reach->TouchToward(Target, TouchCurl, 0.55f, this);
 	}
+}
+
+void ULyudCityThings::GetParts(TArray<FLyudCityPartDef>& Out) const
+{
+	if (!Model)
+	{
+		return;
+	}
+	for (int32 I = 0; I < NumThings(); ++I)
+	{
+		const LyudCity::FThing& T = Model->Things[(size_t)I];
+		if (T.Parts.empty())
+		{
+			continue;
+		}
+		const FName Plot = LyudCityThingsImpl::Name(T.Plot);
+		const bool bWindow = Model->WindowShare(I) > 0.f;
+		for (const LyudCity::FPart& P : T.Parts)
+		{
+			FLyudCityPartDef& D = Out.AddDefaulted_GetRef();
+			D.Thing = I;
+			D.Plot = Plot;
+			D.Type = LyudCityThingsImpl::Name(P.Type);
+			D.At = FVector(P.At.X, P.At.Y, P.At.Z);
+			D.Yaw = P.Yaw;
+			D.Motion = (uint8)P.Motion;
+			D.Amount = P.Amount;
+			D.bWindow = bWindow;
+		}
+	}
+}
+
+bool ULyudCityThings::IsThingOpen(int32 Thing) const
+{
+	if (!Model || Thing < 0 || Thing >= NumThings())
+	{
+		return false;
+	}
+	return Model->IsWindowOpen(Thing) || (Page.IsValid() && PageThing == Thing);
 }
 
 void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)

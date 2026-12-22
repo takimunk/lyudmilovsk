@@ -139,6 +139,11 @@ private:
 	/** How long this step back takes: longer out of the sun's white, which fades off the eye as the view comes back. */
 	float StepBackLen = 0.3f;
 	void StepBack();
+	/** Both hands on the instrument while the eye is at it (the right on the focuser, the left steadying the tube ahead),
+	 *  placed toward the mount from the eyes in the look's yaw frame (the look is locked meanwhile); bOn false lets go. */
+	void HoldTube(bool bOn);
+	/** From the eyes toward the mount at Begin, in the look's yaw frame (unit). */
+	FVector TubeLocal = FVector::ForwardVector;
 	/** The sun came into the unfiltered field: the white-out's clock (>= 0 while it runs). */
 	float WhiteOut = -1.f;
 	bool bBlocked = false;

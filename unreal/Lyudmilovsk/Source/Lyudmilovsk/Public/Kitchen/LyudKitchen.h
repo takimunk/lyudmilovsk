@@ -155,6 +155,9 @@ private:
 	TWeakObjectPtr<AStaticMeshActor> Vessel;
 	FVector VesselAt = FVector::ZeroVector;
 	float VesselYaw = 0.f;
+	/** The dish began before its mesh was in memory (prefetched from OpenPage): TickVessel shows it at VesselWaitAt once it is. */
+	bool bVesselWaiting = false;
+	FVector VesselWaitAt = FVector::ZeroVector;
 	/** Seconds since it was put on (below 0: settled), since a step was tended (below 0: none), the view's ease to it. */
 	float VesselT = -1.f;
 	float StirT = -1.f;

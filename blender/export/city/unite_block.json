@@ -26118,9 +26118,33 @@
   }
  ],
  "tris": {
-  "shell": 40812,
-  "detail": 69658,
+  "shell": 40824,
+  "detail": 69864,
   "windows": 3740,
   "dress": 2565
+ },
+ "parts": [
+  {
+   "id": "tul_cupboard/door",
+   "thing": "tul_cupboard",
+   "type": "cupboard_door_6d30c8",
+   "pos": [
+    -8.292,
+    17.23,
+    21.0
+   ],
+   "yaw": 270.0,
+   "swing": 100.0,
+   "grip": [
+    -8.31,
+    17.7,
+    21.76
+   ]
+  }
+ ],
+ "part_types": {
+  "cupboard_door_6d30c8": {
+   "tris": 20
+  }
  }
 }

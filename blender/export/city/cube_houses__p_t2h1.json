@@ -2639,9 +2639,53 @@
  ],
  "dress": [],
  "tris": {
-  "shell": 2320,
-  "detail": 18357,
+  "shell": 2332,
+  "detail": 18611,
   "windows": 204,
   "dress": 0
+ },
+ "parts": [
+  {
+   "id": "cu_d_window/sash",
+   "thing": "cu_d_window",
+   "type": "window_sash_1d9a7f",
+   "pos": [
+    -14.9611,
+    5.4966,
+    7.95
+   ],
+   "yaw": 176.274,
+   "swing": -78.0,
+   "grip": [
+    -15.58,
+    5.577,
+    9.34
+   ]
+  },
+  {
+   "id": "cu_d_cupboard/door",
+   "thing": "cu_d_cupboard",
+   "type": "cupboard_door_82f6c4",
+   "pos": [
+    -15.278,
+    7.6565,
+    7.95
+   ],
+   "yaw": 266.25,
+   "swing": 100.0,
+   "grip": [
+    -15.265,
+    8.127,
+    8.71
+   ]
+  }
+ ],
+ "part_types": {
+  "cupboard_door_82f6c4": {
+   "tris": 20
+  },
+  "window_sash_1d9a7f": {
+   "tris": 68
+  }
  }
 }
