@@ -26,6 +26,7 @@ import os
 from citykit import box
 import dress_kit as dk
 import interior_kit as kit
+import _promkit as pk
 from interior_kit import _P, WOOD, WOODL, STEEL, ALU, BRASS, LAQ
 
 INFO = {
@@ -53,14 +54,14 @@ STYLE = {
     "fish": ("CT_Plaster", "CT_Tile", "CT_Floor"),
     "rental": ("CT_PlasterYellow", "CT_WoodLight", "CT_Floor"),
     "workshop": ("CT_PlasterGrey", "CT_PlasterGreen", "CT_ConcreteDark"),
-    "dumplings": ("CT_Plaster", "CT_TileWhite", "CT_Floor"),
+    "dumplings": ("CT_PlasterYellow", "CT_Tile", "CT_Floor"),
     "souvenirs": ("CT_PlasterPink", "CT_WoodLight", "CT_Floor"),
     "bakery": ("CT_PlasterYellow", "CT_TileWhite", "CT_Floor"),
     "photo": ("CT_Plaster", "CT_PlasterGrey", "CT_Floor"),
     "barber": ("CT_PlasterGreen", "CT_TileWhite", "CT_Floor"),
-    "books": ("CT_PlasterGreen", "CT_Wood", "CT_Floor"),
-    "beer": ("CT_Brick", "CT_Wood", "CT_Floor"),
-    "pasty": ("CT_PlasterPink", "CT_TileWhite", "CT_Floor"),
+    "books": ("CT_PlasterGreen", "CT_Wood", "CT_WoodLight"),
+    "beer": ("CT_Brick", "CT_Wood", "CT_WoodLight"),
+    "pasty": ("CT_PlasterPink", "CT_PlasterRed", "CT_Floor"),
 }
 # the signboard over the shop window (atlas sign_* cells; every trade has its word since the atlas' late cells of 2026-11-21)
 SIGN = {"cafe": "sign_buffet", "beer": "sign_buffet", "dumplings": "sign_canteen", "pasty": "sign_canteen",
@@ -667,7 +668,7 @@ def photo(B):
     camera_tripod(B, -3.0, 2.5, 0.0, 180.0)
     B.spot("staff_photographer_camera", "work", (-3.0, 2.0, 0.0), 180.0)
     softbox(B, -1.1, 4.2, 0.0, 293.0)
-    softbox(B, -4.5, 3.4, 0.0, 137.0)
+    softbox(B, -4.15, 3.45, 0.0, 137.0)          # 0.35 m off the left wall (its head went into it)
     d = kit.reception_desk(B, 1.6, 3.5, 0.0, 0.0, w=1.8, front="CT_PlasterGrey")
     kit.telephone(B, 1.2, 3.65, 0.75, 0.0)
     kit.books_stack(B, 2.0, 3.7, 0.75, 0.0, n=2, seed=3)
@@ -716,7 +717,6 @@ def barber(B):
     kit.notice_board(B, XR, 4.5, 0.0, 270.0, w=0.9, zc=1.6)
     B.thing("barber_prices", "board", (XR - 0.04, 4.5, 1.6), 270.0, topic="prices")
     kit.hat_stand(B, 4.4, 2.4, 0.0, 0.0)
-    kit.plant(B, -0.4, 0.85, 0.0, 0.0, h=1.0, kind="fern", pot="CT_TileWhite")
     # QA: the room's middle and the back wall were bare
     kit.rug(B, 1.4, 5.0, FLOOR, 0.0, w=2.0, d=1.3, name="rug_1", seed=9)
     kit.picture(B, -1.2, YB, 0.0, 0.0, name="painting_sea_calm", w=0.7, zc=1.7)
@@ -747,7 +747,7 @@ def books(B):
     ac = kit.armchair(B, 0.4, 5.6, 0.0, 0.0, mat="CT_PlasterGreen")
     _seat(B, "reading_chair", ac, 0.45)
     kit.floor_lamp(B, 1.05, 5.95, 0.0, 0.0)
-    kit.rug(B, 0.4, 5.0, 0.0, 0.0, w=1.6, d=1.2, name="rug_3", seed=2)
+    kit.rug(B, 0.4, 5.0, FLOOR, 0.0, w=1.6, d=1.2, name="rug_3", seed=2)       # (was at z 0: under the floor)
     c = kit.shop_counter(B, 3.1, 4.3, 0.0, 0.0, w=1.6, front="CT_PlasterGreen", top="CT_WoodLight")
     kit.books_stack(B, 2.7, 4.3, c["top"], 10.0, n=3, seed=31)
     B.thing("book_counter", "counter", (3.1, 4.3, 1.1), 0.0, shop="book_stall", service="shop", role="bookseller")
@@ -961,7 +961,7 @@ def photo_more(B):
 def barber_more(B):
     kit.wall_shelf(B, 0.2, YB, 0.0, 0.0, w=1.0, zt=1.5, props=False)
     kit.radio(B, 0.0, YB - 0.14, 1.5, 0.0)
-    kit.bottles(B, 0.4, YB - 0.12, 1.5, 0.0, n=2, seed=9)
+    pk.towel_stack(B, 0.45, YB - 0.13, 1.5, 0.0, n=3, w=0.28, d=0.2)       # look pass: towels for the bottles
     B.thing("barber_radio", "machine", (0.1, YB - 0.2, 1.65), 0.0, what="radio")
     strop(B, XL, 3.25, 0.0, 90.0)
     B.thing("barber_strop", "craft", (XL + 0.1, 3.25, 1.1), 90.0, what="strop")
@@ -1563,16 +1563,20 @@ def film_boxes(B, x, y, z=0.0, yaw=0.0, n=9):
 
 
 def barber_pole(B, x, y, z=0.0, yaw=0.0, h=1.15):
-    """A barber's pole on a round foot: a glass cylinder with red, white and blue bands, brass caps."""
+    """A barber's pole on a round foot: a cylinder with red, white and blue stripes winding round it, brass caps."""
     p = _P(B, x, y, z, yaw, "barber_pole")
-    p.lathe(BRASS, 0, 0, [(0.16, 0.0), (0.16, 0.05), (0.07, 0.09)], 10, bottom=True)
+    p.lathe(BRASS, 0, 0, [(0.16, 0.0), (0.16, 0.05), (0.07, 0.09)], 8, bottom=True)
     cols = ("CT_PlasterRed", "CT_Plaster", "CT_PlasterBlue")
-    n = 9
-    for k in range(n):
-        z0 = 0.09 + (h - 0.2) * k / n
-        z1 = 0.09 + (h - 0.2) * (k + 1) / n
-        p.cyl(cols[k % 3], 0, 0, z0, z1, 0.07, 8)
-    p.lathe(BRASS, 0, 0, [(0.075, h - 0.11), (0.09, h - 0.1), (0.09, h - 0.06), (0.04, h - 0.03), (0.0, h)], 10)
+    segs, lv, r = 6, 6, 0.07
+    z0, z1 = 0.09, h - 0.11
+    ring = lambda k: [(r * math.cos(2 * math.pi * (i + k * 0.5) / segs), r * math.sin(2 * math.pi * (i + k * 0.5) / segs),
+                       z0 + (z1 - z0) * k / lv) for i in range(segs)]
+    for k in range(lv):                    # each level turned half a facet: the columns' colours wind into stripes
+        a, b = ring(k), ring(k + 1)
+        for i in range(segs):
+            j = (i + 1) % segs
+            p.face(cols[i % 3], [a[i], a[j], b[j], b[i]])
+    p.lathe(BRASS, 0, 0, [(0.075, h - 0.11), (0.09, h - 0.1), (0.09, h - 0.06), (0.04, h - 0.03), (0.0, h)], 8)
     p.core(-0.05, 0.05, -0.05, 0.05, 0.1, h - 0.15)
     return p.done(solid=True)
 
@@ -1662,7 +1666,7 @@ def shell_bowl(B, x, y, z=0.0, yaw=0.0):
     """[prop] A wooden bowl heaped with seashells and a pair of amber pebbles."""
     p = _P(B, x, y, z, yaw, "shell_bowl")
     p.kind = "prop"
-    p.lathe(WOOD, 0, 0, [(0.05, 0.0), (0.11, 0.05), (0.13, 0.08), (0.12, 0.08)], 10, top=False, bottom=True)
+    p.lathe(WOOD, 0, 0, [(0.05, 0.0), (0.11, 0.05), (0.13, 0.08), (0.12, 0.08)], 8, top=False, bottom=True)
     for k in range(6):
         a = k * 1.05
         p.lathe("CT_Plaster", 0.05 * math.cos(a), 0.05 * math.sin(a), [(0.0, 0.06), (0.03, 0.075), (0.025, 0.1), (0.0, 0.105)], 5)
@@ -1699,9 +1703,7 @@ def souvenirs_more2(B):
 
 
 def books_more2(B):
-    t = kit.table(B, 0.9, 1.1, 0.0, 0.0, w=1.5, d=0.6, mat="CT_Wood")
-    for k, dx in enumerate((-0.5, -0.17, 0.17, 0.5)):
-        kit.books_stack(B, 0.9 + dx, 1.1 + (0.08 if k % 2 else -0.08), t["top"], 25.0 * k - 20, n=3 + k % 2, seed=50 + k)
+    """(The sale table by the door that stood where the rain-day umbrella opens became the window display: books_window.)"""
 
 
 DEEP2 = {"photo": photo_more2, "barber": barber_more2, "rental": rental_more2, "workshop": workshop_more2,
@@ -2021,6 +2023,166 @@ def _beer_dress(B):
 DRESS_EXTRA = {"cafe": _cafe_dress, "bakery": _bakery_dress, "books": _books_dress, "dumplings": _dumplings_dress,
                "pasty": _pasty_dress, "beer": _beer_dress}
 
+# ------------------------------------------------------------------------------------------------ the window (look pass)
+# Look pass 2026-12-22: what the promenade sees first is the shop window, so every unit dresses its window for its trade
+# (a valance, a display just inside the glass, things on the sill facing the street) and gets the person who runs it
+# (an apron on its hook, towels, a cape, the repair tags). Pieces in _promkit.py; no new things, spots or lamps.
+SILL_Z = WIN[2] + 0.005          # the inner window sill's top
+SILL_Y = 0.42                    # its middle (y 0.36..0.48 is in the room behind the glass)
+VALANCE = {"cafe": "fabric_1", "fish": "fabric_5", "rental": "fabric_1", "dumplings": "fabric_0", "souvenirs": "fabric_5",
+           "bakery": "fabric_3", "barber": "fabric_5", "books": "fabric_2", "pasty": "fabric_0"}
+
+
+def _valance(B, cell):
+    pk.valance(B, WIN[0] - 0.08, WIN[1] + 0.08, YF + 0.07, ztop=WIN[3] + 0.01, drop=0.3, cell=cell)
+
+
+def cafe_window(B):
+    for tx, ty in ((-3.6, 1.55), (-1.4, 1.55), (-3.6, 3.65), (-1.4, 3.65)):
+        pk.tablecloth(B, tx, ty, 0.75, w=0.86, d=0.86, cell="fabric_4", drop=0.16)
+    pk.cake_stand(B, -0.55, SILL_Y, SILL_Z, 0.0)
+    pk.cake_stand(B, 2.45, 4.42, 1.05, 30.0, mats=("CT_Paper", "CT_PlasterPink", "CT_PlasterYellow"))   # and on the bar
+    pk.pot_plant(B, -1.75, SILL_Y, SILL_Z, 0.0, pot="CT_TileWhite", kind="flower", seed=2)
+    pk.window_card(B, 1.45, SILL_Y, SILL_Z, 0.0, cell="menu_1", h=0.34)
+    pk.apron(B, XL, 5.9, 0.0, 90.0, zc=1.85)                                 # the cook's, by the kitchen corner
+
+
+def fish_window(B):
+    pk.fish_string(B, -3.7, 1.7, YF + 0.16, 2.28, n=9)
+    pk.slate(B, 0.1, 0.72, 0.0, 0.0, writing="board_3")
+    pk.apron(B, 2.75, YB, 0.0, 0.0, zc=1.8, mat="CT_PlasterBlue")          # the fishmonger's oilcloth apron and boots
+    pk.boots(B, 2.95, YB - 0.12, 0.0, 0.0)
+
+
+def rental_window(B):
+    pk.parasol(B, -2.7, 1.3, 0.0, 0.0, r=0.95, h=2.0, mats=("CT_PlasterBlue", "CT_TileWhite"))
+    pk.bunting(B, (XL + 0.02, 2.2, 2.75), (XR - 0.02, 2.2, 2.75), sag=0.35, n=16)
+
+
+def workshop_window(B):
+    r = pk.riser(B, -2.5, 0.74, 0.0, 0.0, w=2.0, d=0.5, mat="CT_PlasterGrey", skirt=None)
+    lo, hi = r["low"], r["high"]
+    pk.tagged(B, kit.radio, -3.05, lo[1], lo[2], 10.0, (0.18, -0.12, 0.28), mat=WOODL)
+    pk.tagged(B, radio_set, -1.95, lo[1], lo[2], -8.0, (0.16, -0.1, 0.19))
+    pk.tagged(B, kit.radio, -2.55, hi[1], hi[2], 0.0, (0.2, -0.12, 0.28))
+    pk.tagged(B, kit.telephone, -3.2, hi[1], hi[2], 15.0, (0.1, -0.1, 0.1))
+    pk.tagged(B, kit.tv_set, -0.75, 0.82, 0.0, 0.0, (0.28, -0.24, 0.98), screen="screen_tv_test")
+    pk.window_card(B, 0.9, SILL_Y, SILL_Z, 0.0, cell="paper_typed", h=0.3)
+
+
+def dumplings_window(B):
+    pots(B, -3.05, SILL_Y + 0.03, SILL_Z, 0.0, n=1)
+    pk.dumpling_tray(B, -2.55, SILL_Y, SILL_Z, 0.0)
+    pk.sour_cream_jar(B, -2.15, SILL_Y, SILL_Z, 0.0)
+    pk.window_card(B, -0.85, SILL_Y, SILL_Z, 0.0, cell="menu_0", h=0.34)
+    pk.apron(B, 3.0, YB, 0.0, 0.0, zc=1.8)
+
+
+def souvenirs_window(B):
+    r = pk.riser(B, -2.75, 0.72, 0.0, 0.0, w=2.2, d=0.5, skirt="fabric_5")
+    lo, hi = r["low"], r["high"]
+    pk.model_boat(B, -3.35, hi[1], hi[2], 15.0, hull="CT_PlasterBlue")
+    pk.model_boat(B, -2.25, hi[1], hi[2], -20.0, hull="CT_PlasterRed", L=0.3)
+    for k, (u, h, m) in enumerate(((-3.6, 0.2, "CT_PlasterRed"), (-3.42, 0.16, "CT_PlasterYellow"), (-3.28, 0.12, "CT_PlasterGreen"))):
+        pk.matryoshka(B, u, lo[1], lo[2], 0.0, h=h, mat=m)
+    pk.shell_heap(B, -2.6, lo[1], lo[2], 10.0)
+    pk.matryoshka(B, -1.95, lo[1], lo[2], -10.0, h=0.18, mat="CT_PlasterBlue")
+    pk.card_line(B, -3.9, -1.15, YF + 0.12, 2.28, ["travel_0", "painting_lighthouse", "travel_4", "painting_sea_night",
+                                                    "travel_1", "painting_pines", "travel_3"], h=0.13)
+
+
+def bakery_window(B):
+    r = pk.riser(B, -1.0, 0.72, 0.0, 0.0, w=2.2, d=0.5, skirt="fabric_3")
+    lo, hi = r["low"], r["high"]
+    pk.loaf_basket(B, -1.6, lo[1], lo[2], 5.0)
+    pk.loaf_basket(B, -0.45, lo[1], lo[2], -8.0, mats=("CT_Wood", "CT_WoodLight", "CT_WoodLight"))
+    pk.karavai(B, -1.0, hi[1], hi[2], 0.0)
+    _loaf_rack = _P(B, -0.25, hi[1], hi[2], 0.0, "loaf_row")
+    _loaf_rack.kind = "prop"
+    _loaf_row(_loaf_rack, -0.3, 0.3, -0.08, 0.08, 0.0, ["CT_PlasterYellow", "CT_WoodLight"], step=0.15, round_=True)
+    _loaf_rack.done()
+    pk.bublik_garland(B, -3.9, 1.0, YF + 0.14, 2.3, n=8)
+    pk.apron(B, 2.4, YB, 0.0, 0.0, zc=1.8)
+
+
+def photo_window(B):
+    # sample prints on the back of the cutout board (it faces the room; its back is what the promenade sees)
+    p = _P(B, -1.9, 1.55, 0.0, 0.0, "sample_prints")
+    p.kind = "hung"
+    for k, (cn, u, z0) in enumerate((("painting_portrait", -0.25, 0.62), ("painting_still_life", 0.22, 0.62),
+                                     ("travel_3", -0.25, 0.2), ("painting_dunes", 0.22, 0.2))):
+        a0, b0, a1, b1 = kit._uvrect(cn)
+        hh = 0.34
+        ww = min(0.4, hh * (a1 - a0) / max(1e-6, b1 - b0))
+        p.box("CT_TileWhite", u - ww / 2 - 0.03, u + ww / 2 + 0.03, -0.022, -0.016, z0 - 0.03, z0 + hh + 0.03, f="yxXzZ")
+        p.card_front(cn, u - ww / 2, u + ww / 2, z0, z0 + hh, -0.024)
+    p.done()
+    pk.portrait_easel(B, -3.35, 0.9, 0.0, 0.0, cell="painting_portrait", h=0.6)
+    pk.thermos(B, 0.85, 3.78, 0.75, 0.0, mat="CT_PlasterGreen")             # the photographer's own on the desk
+    pk.mug(B, 1.02, 3.82, 0.75, 40.0, mat="CT_PlasterRed")
+
+
+def barber_window(B):
+    r = pk.riser(B, -2.45, 0.74, 0.0, 0.0, w=1.7, d=0.46, skirt="fabric_1")
+    lo, hi = r["low"], r["high"]
+    pk.wig_head(B, -2.95, hi[1], hi[2], 10.0, hair="CT_Leather")
+    pk.wig_head(B, -2.1, hi[1], hi[2], -15.0, hair="CT_PlasterYellow")
+    pk.towel_stack(B, -2.5, lo[1], lo[2], 5.0, n=3)
+    pk.window_card(B, -3.4, SILL_Y, SILL_Z, 0.0, cell="price_0", h=0.3)
+    # the salon corner: a hood dryer behind a chair by the back wall, a towel rail by the sink, capes and swept hair
+    kit.chair(B, -1.95, 5.75, 0.0, 0.0, kind="tube", mat="CT_PlasterPink")
+    pk.hood_dryer(B, -1.4, 5.98, 0.0, 300.0)
+    rail = pk.wall_rail(B, -2.65, YB, 0.0, 0.0, zc=1.45, w=0.5)
+    pk.towel_rail(B, rail["rail"][0], rail["rail"][1], rail["rail"][2], 0.0, w=0.3, hang=0.32)
+    pk.cape(B, XL + 1.36, 4.3, 1.3, 90.0, mat="CT_PlasterBlue")
+    pk.towel_rail(B, XL + 1.36, 2.2, 1.3, 90.0, w=0.3, hang=0.28, stripe="CT_PlasterRed")
+    for cy in (2.2, 4.3):
+        pk.hair_clippings(B, XL + 0.95, cy, FLOOR, r=0.45)
+
+
+def books_window(B):
+    r = pk.riser(B, -1.6, 0.72, 0.0, 0.0, w=2.2, d=0.5, skirt="fabric_2")
+    lo, hi = r["low"], r["high"]
+    for k, u in enumerate((-2.5, -2.05, -1.15, -0.7)):
+        kit.books_stack(B, u, lo[1], lo[2], 15.0 * k - 20, n=2 + k % 3, seed=60 + k)
+    for k, u in enumerate((-2.35, -1.75, -0.95)):
+        kit.books_stack(B, u, hi[1], hi[2], -10.0 * k + 5, n=3 + k % 2, seed=70 + k)
+    cat(B, -1.45, hi[1] + 0.02, hi[2], 100.0, mat="CT_PlasterYellow")
+    pk.cardigan(B, 0.4, 5.93, 0.8, 0.0, mat="CT_PlasterRed")                 # the bookseller's, over the reading chair
+    pk.thermos(B, 3.8, 4.5, 1.05, 0.0)
+
+
+def beer_window(B):
+    pk.fish_string(B, -3.9, 1.8, YF + 0.16, 2.3, n=14, mats=("CT_Wood", "CT_WoodLight"))
+    for k, u in enumerate((-2.75, -2.55, -2.35)):
+        pk.beer_mug(B, u, SILL_Y, SILL_Z, 30.0 * k, full=(k != 1))
+    pk.mug_rail(B, -1.0, YB, 0.0, 0.0, zc=2.1, w=1.3, n=5)
+
+
+def pasty_window(B):
+    pastries(B, -2.75, SILL_Y, SILL_Z, 0.0, n=5, mat="CT_WoodLight")
+    kit.samovar(B, -3.4, SILL_Y + 0.02, SILL_Z, 0.0)
+    for k, u in enumerate((-2.25, -2.1)):
+        kit.glass(B, u, SILL_Y, SILL_Z, 0.0)
+    pk.window_card(B, -0.95, SILL_Y, SILL_Z, 0.0, cell="menu_0", h=0.34)
+    pk.apron(B, 2.9, YB, 0.0, 0.0, zc=1.8)
+
+
+WINDOW = {"cafe": cafe_window, "fish": fish_window, "rental": rental_window, "workshop": workshop_window,
+          "dumplings": dumplings_window, "souvenirs": souvenirs_window, "bakery": bakery_window, "photo": photo_window,
+          "barber": barber_window, "books": books_window, "beer": beer_window, "pasty": pasty_window}
+
+
+FLOOR_TILES = {"cafe": "tile_2", "dumplings": "tile_7", "fish": "tile_4", "pasty": "tile_7", "bakery": "tile_7", "barber": "tile_2"}
+
+
+def _window(B):
+    if VARIANT in FLOOR_TILES:
+        pk.floor_tiles(B, XL, XR, YF, YB, FLOOR, cell=FLOOR_TILES[VARIANT], size=1.2)
+    if VARIANT in VALANCE:
+        _valance(B, VALANCE[VARIANT])
+    WINDOW[VARIANT](B)
+
 
 def build(B):
     wall, dado, floor = STYLE[VARIANT]
@@ -2033,6 +2195,7 @@ def build(B):
         DEEP2[VARIANT](B)
     if VARIANT in DEEP3:
         DEEP3[VARIANT](B)
+    _window(B)
     _dress(B)
     B.note("promenade unit room, variant %s: placed at each W1 unit whose plan variant is %s" % (VARIANT, VARIANT))
     if os.environ.get("KIT_CHECK"):
