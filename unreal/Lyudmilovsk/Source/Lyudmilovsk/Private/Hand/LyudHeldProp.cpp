@@ -100,6 +100,12 @@ void FLyudHeldProp::Hold(AHeroCharacter* Hero, const FLyudHeldPropPose& Pose, co
 	{
 		FHeroHoldPose L = Pose.Left;
 		L.PitchFollow = 1.f;
+		// the left fingers close on the same prop, seen from the left palm (the camera's other end, the book's other half)
+		if (!Shape.IsEmpty())
+		{
+			const FTransform LeftPalm(FRotationMatrix::MakeFromXZ(L.FingerDir, L.PalmNormal).ToQuat(), L.Pos);
+			L.Shape = Shape.Transformed(Pose.Prop * LeftPalm.Inverse());
+		}
 		Reach->SetLeftHold(L, Owner);
 	}
 	else
