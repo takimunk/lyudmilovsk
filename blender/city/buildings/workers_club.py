@@ -648,8 +648,8 @@ def _dress(B):
         dk.coats_on_rail(B, -15.8, 11.75, 0.0, 0.0, w=2.4, share=0.12, season="summer", seed=5)
     # ---- the main door: wet mats, umbrellas drying, a stand, galoshes
     with B.dress("door_rain", weather=("rain", "wet")):
-        dk.doormat_wet(B, -0.7, 4.05, 0.0, 0.0)
-        dk.doormat_wet(B, 0.7, 4.05, 0.0, 0.0)
+        dk.doormat_wet(B, -0.7, 4.05, 0.01, 0.0)          # over the red runner and the terrazzo (2026-12-22 floor), not in them
+        dk.doormat_wet(B, 0.7, 4.05, 0.01, 0.0)
         dk.umbrella_open(B, -2.7, 5.0, 0.0, 30, seed=1)
         dk.umbrella_open(B, 2.6, 5.2, 0.0, 200, seed=2)
         dk.umbrella_stand(B, -1.9, 3.75, 0.0, 0, n=3, seed=3)
@@ -685,7 +685,7 @@ def _dress(B):
         dk.book_face_down(B, 15.55, 9.3, 0.42, 15.0, seed=10)
     # ---- the cleaner's morning before the doors open (7..10): the foyer between the buffet tables mopped (docs/city_night.md)
     with B.dress("night_cleaner", hours=(7, 10), open=False):
-        nk.wet_floor(B, 0.0, 6.1, 0.0, 0.0, w=2.6, d=1.4, seed=11)
+        nk.wet_floor(B, 0.0, 6.1, 0.014, 0.0, w=2.6, d=1.4, seed=11)     # over the star and the runner (floor cards up to 12 mm)
         nk.mop_bucket(B, 1.75, 5.55, 0.0, 30.0, seed=11)
     with B.dress("festive_flowers", festival="any"):
         kit.vase(B, -9.8, 10.95, 1.05, 0.0, seed=31)
