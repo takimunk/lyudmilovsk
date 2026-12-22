@@ -94,3 +94,48 @@ overwritten, its sidecar keeps every run).
 - New species requested by the brook item: **Kingfisher** and **White-throated Dipper** (sheet + hi3d, ~90 points).
 - MuteSwan and GreyHeron from sheet 11.
 - Scan legs instead of procedural ones; scapular card row over the shoulder seam.
+
+## 2026-12-22: clips reworked, skin-weight fix, clip checks
+
+Done in the cloud (no scan data there: `scan_raw/` is local, so every check ran on the procedural bodies; the clips and
+the rig are the same in scan mode). Sheets: `renders/birds-1222/`.
+
+- **Skin weights after `separate()`** (`bake_mesh`): when lint's separate left a crowded body feather out it deleted its
+  vertices, and the weights, looked up by vertex position afterwards, slid onto the wrong bones for every later vertex:
+  BlueTit, GreatTit and TreeSparrow had coverts, underwing coverts and humerals standing up to 0.36 body lengths off the
+  folded wing (spikes over the head, sticks round the feet; spread wings looked fine). Each vertex now carries its builder
+  index through separate. BlueTit is one of the old-body species, so this was in the game.
+- **Legs** blend between standing (IK) and flying (tucked) instead of switching at perch 0.5: Hop, Takeoff and Land had a
+  one-frame leg pop.
+- **Walk**: a foot is planted 60% of the stride and moves back exactly strideCm per clip (Unreal plays Walk at speed /
+  strideCm); before it slid (grey heron 11.8 cm per step, herring gull 3.1, rook 1.7, sparrow 0.9; now 0). A stride too long
+  for the legs lowers the body (magpie). Head-bobbers (`head_bob`) hold the head still in the world while the body walks
+  under it (drift 0.001 cm per frame), then thrust.
+- **Takeoff** (0.5 s, ends on Flap's frame 0): crouch, the legs push while the wings sweep up fully open, then 1-2 whole
+  first downstrokes (by wingbeatHz, at most 7 Hz so they read at 30 fps), tail fanned, legs folding up.
+- **Land** (0.7 s, Unreal's distance mapping 0 / 0.45 / 0.7 kept): flare with the body pitched up, wings raised and the hands
+  cupped, tail fanned down, legs swinging forward; one backpedal stroke; touchdown on bending legs, wings held up, folded
+  with a quiver.
+- **Flap**: the arm sweeps forward on the downstroke and back on the upstroke (a figure-eight at the tip), pronated on
+  the downstroke, wrist flexed and hand swept back with the primaries parted on the upstroke; the body rises on the
+  downstroke, the head held level. Loops close (seam kink <= 1.02 of the clip's own largest velocity change).
+- **Glide** trims all the time (wing against wing, a little roll, hands, tail twist and fan, head), whole cycles over 2 s.
+- **Idle / Look / Alert**: head saccades by size (35 ms for small birds .. 160 ms for a swan), held between; breathing at a
+  size rate; tail flick; a wing settled into place; weight from foot to foot. **Preen** ends in a shake. Idle frame 0 is
+  still the plain perched pose (Unreal's fold reference).
+
+Tools: `tools/birds/bpy_run.py` runs build_bird.py on the pip `bpy` (Cycles CPU renders);
+`tools/birds/bird_anim_check.py` (build_bird `--anim-check`, `--anim-sheet`, `--model-sheet`): loop seams and kinks, pops,
+planted-foot slide, held head, clip joins (Idle-Takeoff-Flap, Glide-Land-Idle), cards standing off the folded bird,
+wing/tail vertices pushed into the body; clip contact sheets (`BB_CLIPS`, `BB_PHASES`, `BB_VIEWS=side,front,q,top`).
+
+**Rebuild on the Mac**: every species (the clips are in each species' glb). Scan species with their heroes:
+`tools/birds/morning_run.sh` followed by the 34 ids of `night_run.sh`'s SP list (species and hero imported and committed
+together). The five old-body species, procedural:
+`for s in MuteSwan GreyHeron CommonSwift BlueTit CommonBuzzard; do /Applications/Blender.app/Contents/MacOS/Blender -b
+--python blender/birds/build_bird.py -- $s --previews --lint; done; tools/birds/import_queue.sh MuteSwan GreyHeron
+CommonSwift BlueTit CommonBuzzard`, then commit `unreal/Lyudmilovsk/Content/Birds/<Id>`.
+
+Still weak: the spread wing's covert rows read as flat blocks from above (big birds most); the gull's pale block and grey
+streak (scan wing photo) could not be checked without `scan_raw`; preening and sleeping still bury a few wing feathers
+under the lifted wing (up to 7 mm on a tit); legs procedural.
