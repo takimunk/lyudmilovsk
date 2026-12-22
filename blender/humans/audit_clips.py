@@ -23,7 +23,10 @@ blender/humans/clips.json (its skinned mesh too) and measures, frame by frame:
 --standin audits a hand-made source glb directly on standin_rig.py's body (the cloud, where Guy_a's glb isn't): the
 stand-in is built instead of loading clips.json's target, and the actions taken are those named --prefix<Clip> (e.g.
 `--standin --glb Saved/ClipSources/gaits.glb --prefix Gait_`); the source must have been posed on the stand-in
-(the same bone rests). A walking clip's belt: Walk/Run/Push from MOVING; any other clips.json clip with "walk": true
+(the same bone rests). `--body KIND` (implies --standin; adult | child | slim | heavy | old) plays the clips on
+standin_rig.build(kind)'s body instead, as the game plays a shared clip on every body: the bones' local turns as they
+are, the pelvis' translation scaled by the kind's pelvis height (UE's AnimationScaled); the floor is judged against that
+body's own feet. Give each body its own --tag (e.g. `--tag heavy`). A walking clip's belt: Walk/Run/Push from MOVING; any other clips.json clip with "walk": true
 is judged against its own "belt" (m/s at rate 1; "stride" there is retarget_clips' step scale, not a speed).
 
 Writes <out>/audit_<tag>.json and .md (the clips sorted by severity) and, for clips with a defect, contact sheets
@@ -74,14 +77,40 @@ def set_action(arm, act):
         arm.animation_data.action_slot = act.slots[0]
 
 
-def load(target, glb, prefix="Life_"):
-    """target None: standin_rig.py's body instead of a glb's."""
+def fcurves(act):
+    """An action's F-curves, the legacy list or (Blender 4.4+ layered actions) every channelbag's."""
+    if getattr(act, "fcurves", None) is not None and len(act.fcurves):
+        return list(act.fcurves)
+    out = []
+    for ly in getattr(act, "layers", []):
+        for st in ly.strips:
+            for cb in getattr(st, "channelbags", []):
+                out.extend(cb.fcurves)
+    return out
+
+
+def scale_pelvis(acts, k):
+    """UE's AnimationScaled on the pelvis (life_retarget.py): the clip's pelvis translation times the target's pelvis
+    height over the clip body's (the stand-in kinds keep the pelvis right over the root, so its pose offset scales
+    the same way)."""
+    for act in acts.values():
+        for fc in fcurves(act):
+            if fc.data_path == 'pose.bones["pelvis"].location':
+                for kp in fc.keyframe_points:
+                    kp.co.y *= k
+                    kp.handle_left.y *= k
+                    kp.handle_right.y *= k
+                fc.update()
+
+
+def load(target, glb, prefix="Life_", kind="adult"):
+    """target None: standin_rig.py's body (of `kind`) instead of a glb's."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
     if target is None:
         sys.path.insert(0, HERE)
         import standin_rig
-        standin_rig.build()
+        standin_rig.build(kind)
     else:
         bpy.ops.import_scene.gltf(filepath=target, bone_heuristic="BLENDER")
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
@@ -109,6 +138,8 @@ def load(target, glb, prefix="Life_"):
         n = a.name.split("|")[-1]
         if n.startswith(prefix):
             acts[n[len(prefix):]] = a
+    if target is None and kind != "adult":
+        scale_pelvis(acts, standin_rig.pelvis_scale(kind))
     return arm, body, clips_arm, acts
 
 
@@ -602,9 +633,11 @@ def main():
     for n, c in cfg["clips"].items():
         if c.get("walk") and c.get("belt") and n not in MOVING:
             MOVING[n] = float(c["belt"])
-    standin = "--standin" in argv
-    arm, body_obj, clips_arm, acts = load(None if standin else resolve(cfg["target"]), glb, opt("--prefix", "Life_"))
-    log("%s body, %d clips from %s" % ("stand-in" if standin else cfg["target"], len(acts), os.path.relpath(glb, ROOT)))
+    kind = opt("--body", "adult")
+    standin = "--standin" in argv or "--body" in argv
+    arm, body_obj, clips_arm, acts = load(None if standin else resolve(cfg["target"]), glb, opt("--prefix", "Life_"), kind)
+    log("%s body, %d clips from %s" % ("stand-in (%s)" % kind if standin else cfg["target"], len(acts),
+                                       os.path.relpath(glb, ROOT)))
     rest = {}
     for b in ("foot_l", "foot_r", "ball_l", "ball_r"):
         rest[b] = arm.data.bones[b].head_local.z

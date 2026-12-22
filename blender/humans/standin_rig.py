@@ -8,6 +8,18 @@ Finger bones are rolled so a turn about their local +X curls them toward the pal
 Blender character space: faces -Y, its left is +X, up +Z; metres.
 
     import standin_rig; arm = standin_rig.build()      (in an empty scene)
+    arm = standin_rig.build(kind="heavy")                  # adult (default) | child | slim | heavy | old
+
+Body kinds, to play a shared clip on the bodies the game plays it on (a clip is posed ONCE on the adult and played on
+the others: that's where hands sink into a heavy belly or float off a slim one): the same 56 bones, names, rolls and
+bone DIRECTIONS (only lengths, the hips' and shoulders' spread and the clay change), so a pose's local rotations mean
+the same turn on every kind, as in UE where the shared skeleton plays the clips with root = Animation, pelvis =
+AnimationScaled, every other bone = Skeleton (unreal/scripts/life_retarget.py). Playing a clip on a kind, scale its
+pelvis translation by pelvis_scale(kind) (audit_clips.py --body does): AnimationScaled.
+    child  ~0.62 of the adult (1.1 m), a child's proportions: shorter legs, a bigger head, slight limbs
+    slim   thinner capsules everywhere, the hips and shoulders a little narrower
+    heavy  torso/belly/thigh/upper-arm capsules ~1.5-1.8x wider, the belly forward, wider hips
+    old    a little shorter, a rounder upper back, a thicker waist, a lower chest
 """
 
 import bpy
@@ -51,13 +63,91 @@ def _mirror(v):
     return Vector((-v[0], v[1], v[2]))
 
 
-def build():
+# per kind: s = overall scale; seg = segment length factors (on top of s); hip/sh = the hips' and shoulders' spread;
+# w = capsule radius factors (on top of s); torso = per blob (size x, size y, shift y) factors; belly = an extra blob
+KINDS = {
+    "adult": {},
+    "child": {"s": 0.62, "seg": {"leg": 0.86, "foot": 0.95, "spine": 1.08, "neck": 0.9, "head": 1.42, "arm": 0.94,
+                                 "hand": 0.95},
+              "w": {"thigh": 0.95, "calf": 0.95, "upperarm": 0.95, "forearm": 0.95, "neck": 1.05, "head": 1.42,
+                    "hand": 1.0},
+              "torso": {"pelvis": (1.0, 1.05, 0.0), "spine_01": (0.98, 1.1, -0.005), "spine_02": (0.95, 1.05, 0.0),
+                        "spine_03": (0.92, 1.0, 0.0)}},
+    "slim": {"s": 1.01, "hip": 0.93, "sh": 0.96,
+             "w": {"thigh": 0.78, "calf": 0.82, "upperarm": 0.78, "forearm": 0.85, "neck": 0.85, "hand": 0.95},
+             "torso": {"pelvis": (0.85, 0.8, 0.0), "spine_01": (0.8, 0.72, 0.008), "spine_02": (0.82, 0.78, 0.0),
+                       "spine_03": (0.88, 0.82, 0.0)}},
+    "heavy": {"s": 1.0, "hip": 1.15, "sh": 1.05,
+              "w": {"thigh": 1.6, "calf": 1.35, "upperarm": 1.6, "forearm": 1.3, "neck": 1.35, "hand": 1.15,
+                    "head": 1.06},
+              "torso": {"pelvis": (1.35, 1.55, -0.02), "spine_01": (1.4, 1.8, -0.055), "spine_02": (1.3, 1.65, -0.045),
+                        "spine_03": (1.15, 1.45, -0.02)},
+              "belly": ("spine_01", (0.0, -0.075, -0.03), (0.19, 0.15, 0.15))},
+    "old": {"s": 0.97, "seg": {"spine": 0.95, "neck": 0.92},
+            "w": {"thigh": 0.92, "calf": 0.9, "upperarm": 0.92, "forearm": 0.95},
+            "torso": {"pelvis": (1.08, 1.1, 0.0), "spine_01": (1.18, 1.25, -0.015), "spine_02": (1.1, 1.18, 0.0),
+                      "spine_03": (1.0, 1.25, 0.03)},
+            "hump": ("spine_03", (0.0, 0.055, 0.03), (0.13, 0.09, 0.1))},
+}
+# each joint's parent joint and the segment factor that scales the offset to it (attach: per-axis, not a bone line)
+TREE = {
+    "spine_01": ("pelvis", "spine"), "spine_02": ("spine_01", "spine"), "spine_03": ("spine_02", "spine"),
+    "neck_01": ("spine_03", "spine"), "head": ("neck_01", "neck"), "head_end": ("head", "head"),
+    "jaw": ("head", "head"), "eye_l": ("head", "head"), "clavicle_l": ("spine_03", "attach_sh"),
+    "upperarm_l": ("clavicle_l", "sh"), "lowerarm_l": ("upperarm_l", "arm"), "hand_l": ("lowerarm_l", "arm"),
+    "thigh_l": ("pelvis", "attach_hip"), "calf_l": ("thigh_l", "leg"), "foot_l": ("calf_l", "leg"),
+    "ball_l": ("foot_l", "foot"), "ball_end_l": ("ball_l", "foot"),
+}
+
+
+def _kind(kind):
+    if kind not in KINDS:
+        raise ValueError("standin_rig: kind %r not in %s" % (kind, sorted(KINDS)))
+    k = KINDS[kind]
+    seg = dict(k.get("seg", {}))
+    return k, k.get("s", 1.0), (lambda r: k.get("s", 1.0) * seg.get(r, 1.0))
+
+
+def joints(kind="adult"):
+    """The kind's joint positions (left side), the feet on the floor as the adult's."""
+    if kind == "adult":
+        return {n: Vector(v) for n, v in J.items()}
+    k, s, sc = _kind(kind)
+    out = {"root": Vector(J["root"]), "pelvis": Vector((0.0, 0.0, 0.0))}
+    for n in TREE:                                     # parents come first in TREE's order
+        par, r = TREE[n]
+        d = Vector(J[n]) - Vector(J[par])
+        if r == "attach_hip":
+            d = Vector((d.x * k.get("hip", 1.0) * s, d.y * sc("leg"), d.z * sc("spine")))
+        elif r == "attach_sh":
+            d = Vector((d.x * k.get("sh", 1.0) * s, d.y * sc("spine"), d.z * sc("spine")))
+        elif r == "sh":
+            d = d * sc("arm") * k.get("sh", 1.0)
+        else:
+            d = d * sc(r)
+        out[n] = out[par] + d
+    lift = J["ball_l"][2] * sc("foot") - out["ball_l"].z
+    for n in out:
+        if n != "root":
+            out[n] = out[n] + Vector((0.0, 0.0, lift))
+    return out
+
+
+def pelvis_scale(kind="adult"):
+    """The kind's pelvis height over the adult's: UE's AnimationScaled factor for the pelvis' translation."""
+    return joints(kind)["pelvis"].z / J["pelvis"][2]
+
+
+def build(kind="adult"):
     arm_data = bpy.data.armatures.new("SK_Standin")
     arm = bpy.data.objects.new("Standin", arm_data)
     bpy.context.scene.collection.objects.link(arm)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode="EDIT")
     eb = arm_data.edit_bones
+    J = joints(kind)
+    k, s, sc = _kind(kind)
+    hs = sc("hand")
 
     def bone(name, head, tail, parent=None, roll_z=None):
         b = eb.new(name)
@@ -85,9 +175,9 @@ def build():
         bone("upperarm_" + s, mir(J["upperarm_l"]), mir(J["lowerarm_l"]), "clavicle_" + s, roll_z=(0, -1, 0))
         bone("lowerarm_" + s, mir(J["lowerarm_l"]), mir(J["hand_l"]), "upperarm_" + s, roll_z=(0, -1, 0))
         wrist = mir(J["hand_l"])
-        bone("hand_" + s, wrist, wrist + Vector((side * 0.095, -0.006, 0.002)), "lowerarm_" + s, roll_z=(0, 0, -1))
+        bone("hand_" + s, wrist, wrist + Vector((side * 0.095, -0.006, 0.002)) * hs, "lowerarm_" + s, roll_z=(0, 0, -1))
         for f, (base, segs) in FING.items():
-            p = wrist + Vector((side * base[0], base[1], base[2]))
+            p = wrist + Vector((side * base[0], base[1], base[2])) * hs
             parent = "hand_" + s
             d = Vector((side, 0.0, 0.0))
             for i, ln in enumerate(segs):
@@ -95,10 +185,10 @@ def build():
                 x = d.cross(Vector((0, 0, -1))).normalized()
                 z = x.cross(d)
                 nm = "%s_0%d_%s" % (f, i + 1, s)
-                bone(nm, p, p + d * ln, parent, roll_z=z)
+                bone(nm, p, p + d * ln * hs, parent, roll_z=z)
                 parent = nm
-                p = p + d * ln
-        p = wrist + Vector((side * THUMB[0][0], THUMB[0][1], THUMB[0][2]))
+                p = p + d * ln * hs
+        p = wrist + Vector((side * THUMB[0][0], THUMB[0][1], THUMB[0][2])) * hs
         d = Vector((side * THUMB_DIR.x, THUMB_DIR.y, THUMB_DIR.z))
         bend = Vector((side * 0.15, 0.55, -0.8)).normalized()          # toward the palm's middle, under the hand
         parent = "hand_" + s
@@ -106,19 +196,20 @@ def build():
             x = d.cross(bend).normalized()
             z = x.cross(d)
             nm = "thumb_0%d_%s" % (i + 1, s)
-            bone(nm, p, p + d * ln, parent, roll_z=z)
+            bone(nm, p, p + d * ln * hs, parent, roll_z=z)
             parent = nm
-            p = p + d * ln
+            p = p + d * ln * hs
         bone("thigh_" + s, mir(J["thigh_l"]), mir(J["calf_l"]), "pelvis", roll_z=(0, -1, 0))
         bone("calf_" + s, mir(J["calf_l"]), mir(J["foot_l"]), "thigh_" + s, roll_z=(0, -1, 0))
         bone("foot_" + s, mir(J["foot_l"]), mir(J["ball_l"]), "calf_" + s, roll_z=(0, 0, 1))
         bone("ball_" + s, mir(J["ball_l"]), mir(J["ball_end_l"]), "foot_" + s, roll_z=(0, 0, 1))
     bpy.ops.object.mode_set(mode="OBJECT")
-    _body(arm)
+    _body(arm, kind)
+    arm["standin_kind"] = kind
     return arm
 
 
-def _body(arm):
+def _body(arm, kind="adult"):
     """Clay capsules on the bones, one mesh, each part weighted wholly to its bone."""
     bm = bmesh.new()
     dl = bm.verts.layers.deform.verify()
@@ -149,31 +240,58 @@ def _body(arm):
         bmesh.ops.transform(bm, matrix=Matrix.Translation(Vector(c)) @ Matrix.Diagonal((size[0], size[1], size[2], 1.0)), verts=s["verts"])
         add(s["verts"], bone)
 
-    blob((0, 0.01, 0.92), (0.165, 0.11, 0.11), "pelvis")
-    blob((0, 0.0, 1.05), (0.15, 0.10, 0.10), "spine_01")
-    blob((0, 0.0, 1.19), (0.16, 0.105, 0.12), "spine_02")
-    blob((0, 0.01, 1.33), (0.175, 0.11, 0.12), "spine_03")
-    capsule((0, 0.015, 1.43), (0, 0.01, 1.55), 0.055, 0.05, "neck_01")
-    blob((0, -0.005, 1.65), (0.085, 0.105, 0.115), "head")
-    blob((0, -0.105, 1.63), (0.016, 0.03, 0.02), "head")                  # the nose: which way the face looks
-    for s in "lr":
-        sign = 1.0 if s == "l" else -1.0
-        capsule(heads["clavicle_" + s] + Vector((0, 0.01, 0)), heads["upperarm_" + s], 0.05, 0.055, "clavicle_" + s)
-        capsule(heads["upperarm_" + s], heads["lowerarm_" + s], 0.055, 0.042, "upperarm_" + s)
-        capsule(heads["lowerarm_" + s], heads["hand_" + s], 0.04, 0.03, "lowerarm_" + s, flat=0.85)
-        w = heads["hand_" + s]
-        blob(w + Vector((sign * 0.05, -0.004, 0.0)), (0.05, 0.042, 0.016), "hand_" + s)
+    k, s, sc = _kind(kind)
+    W = k.get("w", {})
+    TO = k.get("torso", {})
+
+    def wr(part, r):
+        return r * s * W.get(part, 1.0)
+
+    def tblob(bone, c, size):
+        """a torso/head blob given in the adult's space: kept at its offset from the bone's joint, scaled."""
+        J0 = Vector(J["head" if bone == "head" else bone])
+        f = sc("head") if bone == "head" else sc("spine")
+        fx, fy, dy = TO.get(bone, (1.0, 1.0, 0.0))
+        if bone == "head":
+            fx = fy = 1.0
+        hx = s * W.get("head", 1.0) if bone == "head" else s
+        cc = heads[bone] + (Vector(c) - J0) * f + Vector((0.0, dy * s, 0.0))
+        blob(cc, (size[0] * hx * fx, size[1] * hx * fy, size[2] * (hx if bone == "head" else f)), bone)
+
+    tblob("pelvis", (0, 0.01, 0.92), (0.165, 0.11, 0.11))
+    tblob("spine_01", (0, 0.0, 1.05), (0.15, 0.10, 0.10))
+    tblob("spine_02", (0, 0.0, 1.19), (0.16, 0.105, 0.12))
+    tblob("spine_03", (0, 0.01, 1.33), (0.175, 0.11, 0.12))
+    for extra in ("belly", "hump"):
+        if extra in k:
+            bn, off, size = k[extra]
+            blob(heads[bn] + Vector(off) * s, Vector(size) * s, bn)
+    capsule(heads["neck_01"] + Vector((0, 0, -0.02)) * sc("spine"), heads["head"] + Vector((0, 0.01, 0)) * s,
+            wr("neck", 0.055), wr("neck", 0.05), "neck_01")
+    tblob("head", (0, -0.005, 1.65), (0.085, 0.105, 0.115))
+    tblob("head", (0, -0.105, 1.63), (0.016, 0.03, 0.02))                  # the nose: which way the face looks
+    for s_ in "lr":
+        sign = 1.0 if s_ == "l" else -1.0
+        capsule(heads["clavicle_" + s_] + Vector((0, 0.01, 0)) * s, heads["upperarm_" + s_], wr("upperarm", 0.05), wr("upperarm", 0.055), "clavicle_" + s_)
+        capsule(heads["upperarm_" + s_], heads["lowerarm_" + s_], wr("upperarm", 0.055), wr("forearm", 0.042), "upperarm_" + s_)
+        capsule(heads["lowerarm_" + s_], heads["hand_" + s_], wr("forearm", 0.04), wr("hand", 0.03), "lowerarm_" + s_, flat=0.85)
+        w = heads["hand_" + s_]
+        hs = sc("hand")
+        hw = s * W.get("hand", 1.0)
+        blob(w + Vector((sign * 0.05, -0.004, 0.0)) * hs, (0.05 * hs, 0.042 * hs, 0.016 * hw), "hand_" + s_)
         for f in ("index", "middle", "ring", "pinky", "thumb"):
             for i in (1, 2, 3):
-                nm = "%s_0%d_%s" % (f, i, s)
+                nm = "%s_0%d_%s" % (f, i, s_)
                 r = 0.0095 if f != "pinky" else 0.008
                 if f == "thumb":
                     r = 0.011
+                r = wr("hand", r)
                 capsule(heads[nm], tails[nm], r, r * 0.92, nm, seg=8)
-        capsule(heads["thigh_" + s], heads["calf_" + s], 0.08, 0.055, "thigh_" + s)
-        capsule(heads["calf_" + s], heads["foot_" + s], 0.05, 0.035, "calf_" + s)
-        capsule(heads["foot_" + s] + Vector((0, 0.03, -0.03)), heads["ball_" + s] + Vector((0, 0, -0.0)), 0.04, 0.03, "foot_" + s, flat=0.7)
-        capsule(heads["ball_" + s], tails["ball_" + s], 0.03, 0.025, "ball_" + s, flat=0.7)
+        capsule(heads["thigh_" + s_], heads["calf_" + s_], wr("thigh", 0.08), max(wr("calf", 0.055), wr("thigh", 0.055) * 0.8), "thigh_" + s_)
+        capsule(heads["calf_" + s_], heads["foot_" + s_], wr("calf", 0.05), wr("calf", 0.035), "calf_" + s_)
+        fs = sc("foot")
+        capsule(heads["foot_" + s_] + Vector((0, 0.03, -0.03)) * fs, heads["ball_" + s_], 0.04 * fs, 0.03 * fs, "foot_" + s_, flat=0.7)
+        capsule(heads["ball_" + s_], tails["ball_" + s_], 0.03 * fs, 0.025 * fs, "ball_" + s_, flat=0.7)
     me = bpy.data.meshes.new("StandinBody")
     o = bpy.data.objects.new("StandinBody", me)
     for n in names:
