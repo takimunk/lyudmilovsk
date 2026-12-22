@@ -326,6 +326,7 @@ suite check_stairs            - python3 tools/check_stairs.py
 suite check_harbour           - python3 tools/city/check_harbour.py
 # the open fires' light and flames on the sky's exposure scale (Public/World/LyudFireLight.h)
 suite check_fire_light        - python3 tools/check_fire_light.py
+suite check_packaging         - python3 tools/check_packaging.py
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo

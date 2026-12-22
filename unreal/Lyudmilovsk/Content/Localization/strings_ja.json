@@ -2358,6 +2358,8 @@
  "ui.books.catalog.note": "一度に借りられるのは五冊まで。本文はパブリックドメイン（プロジェクト・グーテンベルク、青空文庫、ウィキソース）。",
  "ui.books.loading": "本を開いている…",
  "ui.books.missing": "この本の本文が見つからない。",
+ "ui.books.shelf_empty": "古典の棚はまだ空っぽだ。図書館に本がまだ届いていない。",
+ "ui.books.none_found": "ここには本が一冊もない。",
  "ui.books.keys": "A／D：ページをめくる・Q：目次・＋／−：文字の大きさ・Esc：閉じる",
  "ui.books.contents": "目次",
  "ui.books.the_end": "おわり",
