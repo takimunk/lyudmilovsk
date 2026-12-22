@@ -756,7 +756,15 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 	// a move of the hand (buying a drink, drinking) takes it over; the feed waits in the pocket meanwhile (and while the hand is
 	// on a bike's bars, a ladder's rungs or swimming: the bag rode on the bar, the seeds sat on the rung)
 	// ... and while another system keeps the hand's hold (a snagged kite's line in the fist): one thing in the hand at a time
-	const bool bFree = !Reach->IsBusy() && !Reach->HasOverrideHold() && !Hero->IsHandTaken() && !Reach->HoldTakenByOther(this) && !Hero->IsHidden();
+	// ... save the feeder's own moment with the bag: tipped over its tray as a handful goes in (UBirdFeederSubsystem::TickPour),
+	// the bag stays in the hand and the hold under it
+#if LYUD_HAS_BIRDLIFE
+	const UBirdFeederSubsystem* Feeders = UBirdFeederSubsystem::Get(this);
+	const bool bPouring = Feeders && Reach->OverrideIsFrom(Feeders);
+#else
+	const bool bPouring = false;
+#endif
+	const bool bFree = !Reach->IsBusy() && (!Reach->HasOverrideHold() || bPouring) && !Hero->IsHandTaken() && !Reach->HoldTakenByOther(this) && !Hero->IsHidden();
 	// in a cable-car cabin the bag may be carried, but no palm is held out to birds through its walls
 	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(GetWorld());
 	const bool bInCabin = Cable && Cable->IsSeated();
@@ -782,7 +790,7 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 
 	// what the hand shows: the bag while carried, the handful while held out
 	// (they are fixed on the hand where its palm is when they appear)
-	const bool bShowBag = bCarry && Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.95f;
+	const bool bShowBag = bCarry && (Reach->HoldIsFrom(this) || (bPouring && Bag)) && Reach->HoldWeight() > 0.95f;
 	// the seeds as soon as the palm, coming out, is turned up. The palm's bones are read only when that is the question:
 	// this runs every frame the hero is about, and the hand is held out with seeds only now and then
 	auto PalmUp = [&]()
@@ -812,7 +820,16 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 	}
 	else if (!bShowSeeds && Handful && Phase != EPhase::Eating)
 	{
-		Handful->Destroy();
+		// the palm tipped over the feeder's tray: what lay on it goes in (falls off the hand) instead of vanishing
+		if (bPouring && Handful->GetAttachParentActor())
+		{
+			Handful->Spill();
+			SpillCooldown = 0.6f;
+		}
+		else
+		{
+			Handful->Destroy();
+		}
 		Handful = nullptr;
 	}
 	if (!Handful)

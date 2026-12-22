@@ -142,6 +142,14 @@ private:
 	void SpawnAll();
 	void Register();
 	void UpdatePrompt(class APlayerController* PC);
+	/** The hand with the feed bag in it tipped over the tray for a moment as a handful goes in (the hand's touch says no while
+	 *  the bag is carried: the seeds went in with the hand still at the hip). */
+	void StartPour(const FVector& TrayAt);
+	void TickPour(float DeltaTime);
+	float PourLeft = 0.f;
+	FVector PourAt = FVector::ZeroVector;
+	/** The palm held out with seeds on it (not the bag): it is the open palm that tips over the tray. */
+	bool bPourPalm = false;
 	float Ready(const FBirdFeederState& S) const;
 
 	UPROPERTY(SaveGame) TArray<FBirdFeederState> States;
