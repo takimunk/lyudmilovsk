@@ -11,7 +11,9 @@
 //   - the lighthouse's fog signal: a diaphone (a deep tone that ends in its grunt), two blasts a minute, from where the
 //     lighthouse is, darker the farther, echoing off the coast;
 //   - footsteps on the weather's ground: snow crunching (squeaking when it is very cold and dry, a soft "pff" in fresh
-//     fluff), slush squelching, puddles splashing, ice clicking, wet and dry earth; indoors on the room's floor: boards
+//     fluff), slush squelching, puddles splashing, ice clicking, wet and dry earth; on the ground found underfoot:
+//     boards, paving (the heel's click, grit under the sole), gravel crunching, dry sand's hiss and wet sand's thud, the
+//     forest's needles and twigs, grass brushing the shoe; indoors on the room's floor: boards
 //     knocking over their hollow (now and then one creaks), tiles clicking with the hard room's slap, linoleum's soft
 //     slap (a rubber squeak at times), carpet's muffled pad.
 // Everything is deterministic from the seed and the parameters. Included by AmbienceDSP.h (it needs its types first).
@@ -56,6 +58,8 @@ namespace LyudAudio
 			/** Floors: 1 if this step creaks (a board) or squeaks (rubber on linoleum), the stick-slip's rate and phase;
 			 *  when a tiled room's walls throw the heel's click back, s. */
 			float Creak = 0.f, CreakHz = 100.f, CreakPhase = 0.f, SlapAt = 0.015f;
+			/** Outdoor grounds: how wet the ground is and how dry the fallen leaves are, 0..1, as the step landed. */
+			float Wet = 0.f, Dry = 0.f;
 			FSvf Crunch, Body, Sq1, Sq2, Hi;
 		};
 		struct FChirp

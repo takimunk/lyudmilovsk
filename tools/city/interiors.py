@@ -145,7 +145,7 @@ OPEN_SCREENS += ("barber", "clothes", "fitting")
 TOPIC_FIELDS = ("id", "k", "lines", "once", "gives", "everywhere")
 MAX_TOPICS = 8
 # room tones (docs/city_interiors.md "Room tones")
-TONE_FIELDS = ("loop", "volume", "shots", "every", "shot_volume", "closed", "weather", "windows", "floor", "about")
+TONE_FIELDS = ("loop", "volume", "shots", "every", "shot_volume", "closed", "weather", "night", "night_hours", "windows", "floor", "about")
 # what the hero's steps sound on in a room of the tone (ULyudSoundscapeSubsystem::SetIndoorFloor; no floor: linoleum)
 TONE_FLOORS = ("wood", "tile", "lino", "carpet")
 # the reading view (docs/city_interiors.md "The reading page"): what a text is, how long a page takes, the kinds a reading act is for
@@ -1532,6 +1532,20 @@ def build_tones(plan_places, reg):
             if t["closed"] not in src:
                 err("%s: closed tone %s is not a tone" % (where, t["closed"]))
             rec["closed"] = t["closed"]
+        # the room at night (docs/audits/sound_places_1222.md): "night": tone id plays instead between "night_hours"
+        # [from, to] (default 23 .. 7): a neighbour's radio off, the house asleep
+        if t.get("night"):
+            if t["night"] not in src or t["night"] == tid:
+                err("%s: night tone %s is not another tone" % (where, t["night"]))
+            else:
+                rec["night"] = t["night"]
+                hours = t.get("night_hours", [23, 7])
+                if not (isinstance(hours, list) and len(hours) == 2 and all(isinstance(x, (int, float)) and 0 <= x <= 24 for x in hours)):
+                    err("%s: night_hours is [from, to] hours 0..24" % where)
+                    hours = [23, 7]
+                rec["night_hours"] = [float(hours[0]), float(hours[1])]
+        elif "night_hours" in t:
+            err("%s: night_hours without a night tone" % where)
         # the room in a weather (docs/indoor_weather.md): {"rain": tone id, ...} plays instead while open and so
         wx = t.get("weather") or {}
         if not isinstance(wx, dict):

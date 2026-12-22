@@ -23,6 +23,8 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Audio/LyudSoundscape.h"
+#include "../Audio/SoundscapePlaces.h"
+#include "Components/AudioComponent.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -79,12 +81,6 @@ namespace LyudDiner
 		if (Dish == TEXT("tea_glass")) { return { 4.2f, 5.25f, 1.3f, true }; }
 		if (Dish == TEXT("bowl")) { return { 8.0f, 3.25f, 1.2f, false }; }
 		return { 12.f, 0.7f, 1.4f, false };       // the plate: the food stands on its top (1.4 cm)
-	}
-
-	USoundBase* Sound(const TCHAR* Name)
-	{
-		const FString Pkg = FString::Printf(TEXT("/Game/Audio/Food/%s"), Name);
-		return FPackageName::DoesPackageExist(Pkg) ? LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("%s.%s"), *Pkg, Name)) : nullptr;
 	}
 
 	/** ALyudDiner::DinerMesh's lookups (weak: the dishes hold their meshes) and the names found to have no mesh (cleared at
@@ -505,6 +501,17 @@ void ALyudDiner::BeginPlay()
 
 void ALyudDiner::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->SetPlace(this, 0);
+	}
+	for (UAudioComponent* Loop : { RoomLoop.Get(), GrillLoop.Get(), CaseLoop.Get() })
+	{
+		ULyudSoundscapeSubsystem::ReleaseLoop(Loop, 0.f);
+	}
+	RoomLoop = nullptr;
+	GrillLoop = nullptr;
+	CaseLoop = nullptr;
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->OnShopBought.RemoveAll(this);
@@ -710,6 +717,78 @@ void ALyudDiner::UpdateState()
 	ApplyLights();
 }
 
+void ALyudDiner::UpdateSound()
+{
+	ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+	if (!Scape || !bLayout)
+	{
+		return;
+	}
+	// the place: the checkered tiles under the feet, a long car of booths and upholstery that rings a little, the windows
+	// along the street (rain ticks on them)
+	const bool bIn = IsHeroInside();
+	Scape->SetPlace(this, bIn ? 2 : 0, 3, 0.6f);
+	if (SoundSpots.Num() == 0)
+	{
+		// the room's middle under the lamps, the grill on the back bar, the pie case at its east end (the car's metres)
+		for (const FVector& M : { FVector(1.4f, 0.f, 1.8f), FVector(-0.5f, 2.1f, 1.1f), FVector(3.2f, 2.1f, 1.0f) })
+		{
+			USceneComponent* Spot = NewObject<USceneComponent>(this);
+			Spot->SetupAttachment(RootComponent);
+			Spot->RegisterComponent();
+			Spot->SetWorldLocation(ToWorld(M));
+			SoundSpots.Add(Spot);
+		}
+	}
+	const AHeroCharacter* Hero = LyudPlayer::PawnHero(GetWorld());
+	const double D2 = Hero ? FVector::DistSquared(Hero->GetActorLocation(), SoundSpots[0]->GetComponentLocation()) : 1e18;
+	const bool bAny = RoomLoop || GrillLoop || CaseLoop;
+	const bool bNear = D2 < FMath::Square(bAny ? 4000.0 : 3000.0);
+	// heard from the street through the open door and the glass, lower; inside the whole of it
+	const float Through = bIn ? 1.f : 0.4f;
+	auto Keep = [Scape](TObjectPtr<UAudioComponent>& Loop, bool bOn, FName Pool, USceneComponent* At, float Volume)
+	{
+		if (bOn && !Loop)
+		{
+			Loop = Scape->AttachLoop(Pool, At, Volume, true, 2.5f);
+		}
+		else if (!bOn && Loop)
+		{
+			ULyudSoundscapeSubsystem::ReleaseLoop(Loop, 3.f);
+			Loop = nullptr;
+		}
+	};
+	Keep(CaseLoop, bNear, TEXT("vending_hum"), SoundSpots[2], 0.2f);
+	Keep(RoomLoop, bNear && bOpen, TEXT("rest_room"), SoundSpots[0], 0.3f);
+	Keep(GrillLoop, bNear && bOpen, TEXT("rest_sizzle"), SoundSpots[1], 0.25f);
+	// in and out of the door, and the room's murmur breathing slowly (its 20 s loop is heard through a whole meal); never
+	// during a loop's fade-in (an adjustment cuts it short)
+	RoomDriftIn -= 1.f;
+	const bool bRedrift = RoomDriftIn <= 0.f;
+	if (bRedrift)
+	{
+		LyudAudio::Places::Drift(FMath::FRand(), FMath::FRand(), 0.85f, 1.1f, 7.f, 14.f, RoomDrift, RoomDriftIn);
+	}
+	const bool bInChanged = SoundInside != (bIn ? 1 : 0);
+	SoundInside = bIn ? 1 : 0;
+	for (UAudioComponent* Loop : { RoomLoop.Get(), GrillLoop.Get(), CaseLoop.Get() })
+	{
+		if (Loop && Loop->GetPlayState() == EAudioComponentPlayState::Playing && (bInChanged || (bRedrift && Loop == RoomLoop)))
+		{
+			Loop->AdjustVolume(1.5f, Through * (Loop == RoomLoop ? RoomDrift : 1.f));
+		}
+	}
+	// cups, plates, a glass, the till behind the counter now and then while the hero is in and the car is open
+	ShotIn -= 1.f;
+	if (bIn && bOpen && ShotIn <= 0.f)
+	{
+		static const FName Shots[] = { TEXT("rest_clink"), TEXT("rest_plate"), TEXT("rest_glass"), TEXT("rest_clink"), TEXT("rest_coins") };
+		const FVector Where = ToWorld(FVector(FMath::FRandRange(-4.4f, 3.6f), FMath::FRandRange(1.3f, 2.1f), 1.05f));
+		Scape->PlayEffect(Shots[FMath::RandRange(0, (int32)UE_ARRAY_COUNT(Shots) - 1)], Where, 0.35f);
+		ShotIn = FMath::FRandRange(6.f, 16.f);
+	}
+}
+
 void ALyudDiner::ApplyOpen(bool bInOpen)
 {
 	bOpen = bInOpen;
@@ -810,13 +889,11 @@ ALyudDinerDish* ALyudDiner::Serve(FName Item)
 		{
 			Screen->Toast(LyudText::Get(TEXT("ui.diner.served"), { FStringFormatArg(ULyudInventory::ItemName(Item).ToString()) }));
 		}
-		if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_plate_01")))
+		// the plate set down: its own take once made (diner_plate), the restaurant's plates meanwhile (sound_alias.json);
+		// the S_diner_* sounds looked up here were never made, so nothing was heard
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 		{
-			// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-			{
-				Scape->PlaySoundAt(S, D->GetActorLocation(), 0.6f);
-			}
+			Scape->PlayEffect(TEXT("diner_plate"), D->GetActorLocation(), 0.6f);
 		}
 		UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *Item.ToString(), Spot);
 	}
@@ -951,6 +1028,7 @@ void ALyudDiner::Tick(float DeltaTime)
 	{
 		StateEvery = 1.f;
 		UpdateState();
+		UpdateSound();
 		if (SignLanguage != LyudText::Language())
 		{
 			ApplySigns();
@@ -1188,13 +1266,10 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			Mug->SetActorLocation(TapC);
 			Pour = EPour::Lever;
 			PourT = 0.f;
-			if (USoundBase* S = LyudDiner::Sound(TEXT("S_clink_01")))
+			// the mug under the tap (a pool of its own once made, the restaurant's clink meanwhile: sound_alias.json)
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 			{
-				// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-				{
-					Scape->PlaySoundAt(S, TapC, 0.4f);
-				}
+				Scape->PlayEffect(TEXT("diner_clink"), TapC, 0.4f);
 			}
 		}
 		break;
@@ -1209,13 +1284,9 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 		{
 			Pour = EPour::Pour;
 			PourT = 0.f;
-			if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_pour_01")))
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 			{
-				// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-				{
-					Scape->PlaySoundAt(S, TapC, 0.7f);
-				}
+				Scape->PlayEffect(TEXT("diner_pour"), TapC, 0.7f);
 			}
 		}
 		if (Pour == EPour::Pour)

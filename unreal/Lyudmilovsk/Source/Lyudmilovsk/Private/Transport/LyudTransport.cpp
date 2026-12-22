@@ -9,6 +9,7 @@
 #include "Audio/LyudSoundscape.h"
 #include "CablewaySim.h"
 #include "StationLife.h"
+#include "../Audio/SoundscapePlaces.h"
 #include "Festival/LyudFestival.h"
 #include "Plants/GameCalendar.h"
 #include "Weather/LyudWeather.h"
@@ -1113,6 +1114,41 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 	}
 	WarmNextAnnouncement();
 	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
+	if (SupportTrains.Num() != SimNum(Net->Lines))
+	{
+		// each line's supports along its loop, once: the ends of its free spans (pylons, a station's ends, a convergence's
+		// sheaves), those a few metres apart one sheave train
+		SupportTrains.SetNum(SimNum(Net->Lines));
+		for (int32 L = 0; L < SimNum(Net->Lines); L++)
+		{
+			TArray<float> Ends;
+			for (const std::pair<float, float>& Span : Net->Lines[L].Spans)
+			{
+				Ends.Add(Span.first);
+				Ends.Add(Span.second);
+			}
+			Ends.Sort();
+			TArray<float>& Trains = SupportTrains[L];
+			Trains.Reset();
+			for (const float E : Ends)
+			{
+				if (Trains.Num() == 0 || E - Trains.Last() > LyudAudio::Places::SheaveTrainM)
+				{
+					Trains.Add(E);
+				}
+			}
+		}
+	}
+	if (CabinLastS.Num() != Cabins.Num())
+	{
+		CabinLastS.Init(-1.f, Cabins.Num());
+	}
+	// aboard: the cabin's terrazzo under the feet, its glass all round (the rain ticks on it), a small hard box that
+	// hardly rings (docs/sound.md "Indoors")
+	if (Sound)
+	{
+		Sound->SetPlace(this, RidingCabin >= 0 ? 2 : 0, 5, 1.f);
+	}
 	for (int32 I = 0; I < Cabins.Num() && I < SimNum(Net->Cabins); I++)
 	{
 		ALyudCabin* A = Cabins[I];
@@ -1190,6 +1226,30 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 			A->HumPitch = 0.8f + 0.04f * C.Speed;
 			A->Hum->SetPitchMultiplier(A->HumPitch);
 		}
+		// the player's own cabin: the drive's 12 s loop is heard for minutes, so its level breathes a little, slowly
+		// (never during its spin-up: an adjustment would cut the fade short)
+		if (I == RidingCabin && A->Hum && A->Hum->GetPlayState() == EAudioComponentPlayState::Playing)
+		{
+			HumDriftIn -= DeltaTime;
+			if (HumDriftIn <= 0.f)
+			{
+				float Level = 1.f;
+				LyudAudio::Places::Drift(FMath::FRand(), FMath::FRand(), 0.85f, 1.05f, 5.f, 11.f, Level, HumDriftIn);
+				A->Hum->AdjustVolume(4.f, Level);
+			}
+		}
+		// the grip rolling over a support's sheave train (a pylon, a station's end): its clack-clack and the hanger's creak,
+		// for the cabins near the view (aboard, on a platform, under a pylon)
+		if (Sound && C.State == LT::ECabinState::Moving && Dist < 8000.f && CabinLastS[I] >= 0.f && SupportTrains.IsValidIndex(C.Line)
+			&& SimValid(Net->Lines, C.Line))
+		{
+			const TArray<float>& Trains = SupportTrains[C.Line];
+			if (LyudAudio::Places::SupportsCrossed(Trains.GetData(), Trains.Num(), CabinLastS[I], C.S, Net->Lines[C.Line].Length) > 0)
+			{
+				Sound->PlayEffect(TEXT("cabin_sheave"), A->GetActorLocation() + FVector(0, 0, ALyudCabin::GripOverFloor()), I == RidingCabin ? 0.7f : 0.55f);
+			}
+		}
+		CabinLastS[I] = C.S;
 		A->Lamp->SetVisibility(Dist < 8000.f);
 		// the cabin's widgets draw into render targets: the inside board and posters only near or aboard, the hull plates
 		// within 300 m (a few pixels further), like UpdateBoards does for the stations' boards

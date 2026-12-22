@@ -1121,6 +1121,25 @@ static void RealChecks(const std::string& Path)
 		}
 		const int Reading = M.FindTone("reading_room");
 		CHECK(NoFloor == 0 && Reading >= 0 && M.ToneAt(Reading)->Floor == 1, "every room tone has a floor underfoot (%d without), the reading room's boards", NoFloor);
+		// the flats at night (docs/audits/sound_places_1222.md): the neighbour's radio from 7 to 23, only a fridge after
+		int Flat = -1;
+		for (int I = 0; I < (int)M.Things.size() && Flat < 0; ++I)
+		{
+			Flat = M.ToneNow(I, Dry, true) == M.FindTone("flat_radio") ? I : -1;
+		}
+		FWhen Late = Dry, Small = Dry, Morning = Dry;
+		Late.Hour = 23.5f;
+		Small.Hour = 3.f;
+		Morning.Hour = 7.5f;
+		const int Radio = M.FindTone("flat_radio"), Quiet = M.FindTone("flat_night");
+		CHECK(Flat >= 0 && Quiet >= 0 && M.ToneNow(Flat, Late, true) == Quiet && M.ToneNow(Flat, Small, true) == Quiet && M.ToneNow(Flat, Morning, true) == Radio
+			&& M.ToneAt(Quiet)->Volume < M.ToneAt(Radio)->Volume, "a block of flats: the radio through the wall by day, only a fridge from 23 to 7");
+		int BadNight = 0;
+		for (const FTone& T : M.Tones)
+		{
+			BadNight += T.Night >= (int)M.Tones.size() ? 1 : 0;
+		}
+		CHECK(BadNight == 0, "every night tone is a tone (%d bad)", BadNight);
 	}
 	int Lifts = 0, NoWayBack = 0;
 	std::string FirstOneWay;
