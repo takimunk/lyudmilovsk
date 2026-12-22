@@ -27,6 +27,14 @@ sex, persona, mood); these are only the clips.
                        beside the thighs, the lower legs swinging in turn, the feet off the floor (the floor check is
                        waived for this clip ONLY), a fidgety turn of the head and the body
 
+    Sit_<X>_Heavy  Upright, Lean, Forward, Cross, Prim again for a heavy build: posed on the same rig against
+                   standin_rig's heavy body (scaled to the rig's pelvis height, as talk_clips.heavy_surface): its
+                   thighs' top for the hands' height, audit_clips' proxies of its torso/thighs (carried on the rig's
+                   bones) to keep the forearms off the belly (the elbow swung out) and the hands off the thighs (the
+                   wrist lifted); the hands further toward the knees, the elbows out, the feet wider
+    Sit_Prim_Old   Sit_Prim with the folded hands 2.8 cm higher: an old body's shorter spine lowers the shoulders and
+                   so the hands into its thighs (the plain clip would hover them ~5 cm over an adult's lap)
+
 The chair is the house's (seat_anims.py, sit_pc.py): the actor origin on the floor under the seat's centre, facing -Y,
 seat top 0.47 m, the seat's front edge 0.22 m ahead, a backrest at its back edge (0.22 m behind) 0.40 m tall, tilted
 back 10 deg. The pelvis is the shared seated pelvis (0, -0.01, 0.567) of SitIdle/SitDown/StandUp (and sit_pc's), the
@@ -68,6 +76,13 @@ CLEAR = 0.013                                 # a resting forearm over the surfa
 FORE_CLEAR = 0.02                             # a forearm resting on a thigh
 HAND_CLEAR = 0.025                            # a resting palm over a thigh: the same clip sinks it ~2 cm into a heavy
                                               # or an old body's thighs (audit_clips.py --body heavy|old)
+FWD_ELBOW_U = {False: ELBOW_U, True: 0.86}     # Sit_Forward's elbows along the thighs (a heavy build's nearer the knees)
+LEAN_HEAVY_U, LEAN_HEAVY_OUT = 0.50, 0.05       # Sit_Lean_Heavy's hands: along the thighs, out on their outer top
+HEAVY_FEET = 0.035                            # a heavy build's feet this much further out (m), its knees out over them
+# the resting left hand higher: an old body's shorter spine lowers the shoulders (and so the hands, by local turns) ~2 cm
+# toward the thighs. Sit_Cross takes it in the shared clip (the hands on the knee still touch on the adult); Sit_Prim's
+# folded hands would hover ~5 cm over an adult's lap, so it has a Sit_Prim_Old variant instead
+OLD_LIFT = {"Sit_Cross": 0.010, "Sit_Prim": 0.028}
 RELAX = {"index": 14.0, "middle": 18.0, "ring": 22.0, "pinky": 26.0}
 
 
@@ -120,25 +135,25 @@ class Body:
             return v[min(len(v) - 1, int(len(v) * f))] if v else 0.0
         from mathutils.bvhtree import BVHTree
         bvh = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
-        self.front = {}
-        for s in "lr":
-            h, k = p.head("thigh_" + s), p.head("calf_" + s)
-            ax = (k - h).normalized()
-            prof = []
-            for i in range(10):                                  # a ray from the front onto the thigh, per tenth
-                c = h + ax * (self.thigh * (i + 0.5) / 10)
-                hit = bvh.ray_cast(c + Vector((0, -0.5, 0)), Vector((0, 1, 0)), 0.6)
-                prof.append(c.y - hit[0].y if hit[0] is not None else 0.07)
-            self.front[s] = prof
-        hv = owned.get("hand_l", [])
-        w0 = p.head("hand_l")
-        self.palm_half = pc([abs(q.z - w0.z) for q in hv], 0.95) if hv else 0.016
-        fv = owned.get("lowerarm_l", [])
-        e0, ax = p.head("lowerarm_l"), (p.head("hand_l") - p.head("lowerarm_l")).normalized()
-        self.fore_r = pc([((q - e0) - ax * (q - e0).dot(ax)).length for q in fv], 0.9) if fv else 0.04
+        self.front = thigh_fronts(bvh, {s: (p.head("thigh_" + s), p.head("calf_" + s)) for s in "lr"})
+        self.palm_half, self.fore_r = hand_sizes(owned, {n: p.head(n) for n in ("hand_l", "lowerarm_l")})
+        self.surf = None                                         # the heavy build's proxies (a _Heavy variant)
+        self.heavy = False
+        self.old = False                                         # posing the _Old variant
         log("leg %.3f+%.3f, arm %.3f+%.3f, hand %.3f, pelvis %.3f, ankle %.3f, thigh top r %.3f..%.3f, palm %.3f, "
             "forearm r %.3f" % (self.thigh, self.shin, self.upper, self.fore, self.hand, self.pelvis.z, self.ankle["l"].z,
                                 self.front["l"][1], self.front["l"][8], self.palm_half, self.fore_r))
+
+    def wear(self, sf):
+        """Pose against another build's surface (None: the rig's own): its thighs' front, palm, forearm, proxies."""
+        if not hasattr(self, "own"):
+            self.own = (self.front, self.palm_half, self.fore_r)
+        if sf is None:
+            self.front, self.palm_half, self.fore_r = self.own
+            self.surf, self.heavy = None, False
+        else:
+            self.front, self.palm_half, self.fore_r = sf["front"], sf["palm_half"], sf["fore_r"]
+            self.surf, self.heavy = sf["proxy"], True
 
     def thigh_top(self, s, u, lift=0.0):
         """The seated thigh's top surface `u` (0 hip .. 1 knee) along the thigh as posed now, `lift` m above it."""
@@ -150,7 +165,133 @@ class Body:
         return h + (k - h) * u + up * (self.front[s][i] + lift)
 
 
+def _pc(v, f):
+    v = sorted(v)
+    return v[min(len(v) - 1, int(len(v) * f))] if v else 0.0
+
+
+def thigh_fronts(bvh, legs):
+    """The thighs' front (the seated thigh's top) per tenth along the bone: a ray from the front onto the rest mesh."""
+    out = {}
+    for s, (h, k) in legs.items():
+        ax = (k - h).normalized()
+        ln = (k - h).length
+        prof = []
+        for i in range(10):
+            c = h + ax * (ln * (i + 0.5) / 10)
+            hit = bvh.ray_cast(c + Vector((0, -0.5, 0)), Vector((0, 1, 0)), 0.6)
+            prof.append(c.y - hit[0].y if hit[0] is not None else 0.07)
+        out[s] = prof
+    return out
+
+
+def hand_sizes(owned, heads):
+    """The palm's half thickness and the forearm's radius: the 95th/90th percentile of the rest mesh around the bone."""
+    hv = owned.get("hand_l", [])
+    w0 = heads["hand_l"]
+    palm = _pc([abs(q.z - w0.z) for q in hv], 0.95) if hv else 0.016
+    fv = owned.get("lowerarm_l", [])
+    e0, ax = heads["lowerarm_l"], (heads["hand_l"] - heads["lowerarm_l"]).normalized()
+    fore = _pc([((q - e0) - ax * (q - e0).dot(ax)).length for q in fv], 0.9) if fv else 0.04
+    return palm, fore
+
+
+class Proxy:
+    """Another build's torso and thighs as audit_clips.Body's solid proxies (per bone, 4 bins along it: an ellipse
+    across), carried on the posing rig's bones: a point's depth inside them as the clip played on that build puts it
+    (the same local turns). Sizes scaled to the posing rig's pelvis height."""
+
+    def __init__(self, segs, k):
+        self.segs = [(region, bone, ln * k, [(cx * k, cz * k, hx * k, hz * k) for cx, cz, hx, hz in bins])
+                     for region, bone, ln, bins in segs if region != "head"]
+
+    def depth(self, p, q, r=0.0, regions=None):
+        """The deepest a ball of radius r at q goes into the proxies (m; 0 outside), and the region."""
+        best, where = 0.0, None
+        for region, bone, ln, bins in self.segs:
+            if regions and region not in regions:
+                continue
+            ql = (p.arm.matrix_world @ p.pb[bone].matrix).inverted() @ Vector(q)
+            if ql.y < 0.0 or ql.y >= ln:
+                continue
+            # between the bins' middles the ellipse is interpolated (the audit's steps would make the posing jump)
+            fi = min(len(bins) - 1.0, max(0.0, ql.y / ln * len(bins) - 0.5))
+            i0 = int(fi)
+            i1 = min(len(bins) - 1, i0 + 1)
+            cx, cz, hx, hz = (a + (c - a) * (fi - i0) for a, c in zip(bins[i0], bins[i1]))
+            hx, hz = hx + r, hz + r
+            e = math.sqrt(((ql.x - cx) / hx) ** 2 + ((ql.z - cz) / hz) ** 2)
+            if e < 1.0:
+                d = (1.0 - e) * min(hx, hz)
+                if d > best:
+                    best, where = d, region
+        return best, where
+
+
+def build_surface(b, kind="heavy"):
+    """standin_rig's `kind` body (scaled to the posing rig's pelvis height, as talk_clips.heavy_surface) measured as
+    Body measures the rig: its thighs' front profile, palm and forearm, and audit_clips' proxies of its torso/thighs."""
+    import standin_rig
+    import audit_clips
+    before = set(bpy.data.objects)
+    arm = standin_rig.build(kind)
+    bpy.context.view_layer.update()
+    k = b.pelvis.z / standin_rig.J["pelvis"][2]
+    mesh = max((o for o in bpy.data.objects if o.type == "MESH" and o.parent == arm), key=lambda o: len(o.data.vertices))
+    from mathutils.bvhtree import BVHTree
+    bvh = BVHTree.FromObject(mesh, bpy.context.evaluated_depsgraph_get())
+    hd = {bn.name: arm.matrix_world @ bn.head_local for bn in arm.data.bones}
+    front = thigh_fronts(bvh, {s: (hd["thigh_" + s], hd["calf_" + s]) for s in "lr"})
+    gi = {g.index: g.name for g in mesh.vertex_groups}
+    owned = {}
+    for v in mesh.data.vertices:
+        best, w = None, 0.0
+        for g in v.groups:
+            if g.weight > w:
+                best, w = gi.get(g.group), g.weight
+        if best:
+            owned.setdefault(best, []).append(mesh.matrix_world @ v.co)
+    palm, fore = hand_sizes(owned, hd)
+    proxy = Proxy(audit_clips.Body(mesh, arm).segs, k)
+    for o in set(bpy.data.objects) - before:
+        bpy.data.objects.remove(o, do_unlink=True)
+    sf = {"front": {s: [v * k for v in front[s]] for s in "lr"}, "palm_half": palm * k, "fore_r": fore * k,
+          "proxy": proxy}
+    log("the %s build's surface (x%.3f): thigh top %.3f..%.3f, palm %.3f, forearm r %.3f" % (
+        kind, k, sf["front"]["l"][1], sf["front"]["l"][8], sf["palm_half"], sf["fore_r"]))
+    return sf
+
+
+BUILD_CLEAR = (0.014, 0.012)                  # posing against a heavy build: the forearm kept this far off its torso,
+                                              # the hand off its thighs (the proxies are a few mm thinner than the skin)
+
+
+def arm_depth(p, b, s, extra=(0.0, 0.0)):
+    """How deep the forearm and the hand go into the worn build's proxies (m): (forearm into the torso, hand or
+    forearm into the thighs); `extra` inflates the arm for each."""
+    if b.surf is None:
+        return 0.0, 0.0
+    e, w, m = p.head("lowerarm_" + s), p.head("hand_" + s), p.head("middle_01_" + s)
+    tip = p.arm.matrix_world @ p.pb["middle_03_" + s].tail
+    tips = [p.arm.matrix_world @ p.pb[f + "_03_" + s].tail for f in ("thumb", "index", "pinky")]
+    knuck = [p.head(f + "_01_" + s) for f in ("index", "pinky")]
+    fore = [e.lerp(w, f) for f in (0.15, 0.35, 0.55, 0.75, 0.95)]
+    a, c = extra
+    torso = max(b.surf.depth(p, q, b.fore_r * 0.9 + a, ("torso",))[0] for q in fore)
+    torso = max(torso, max(b.surf.depth(p, q, b.palm_half + a, ("torso",))[0] for q in (w, m)))
+    th = max(b.surf.depth(p, q, b.fore_r * 0.9 + c, ("thigh_l", "thigh_r"))[0] for q in fore[2:])
+    th = max(th, max(b.surf.depth(p, q, b.palm_half + c, ("thigh_l", "thigh_r"))[0] for q in [w, w.lerp(m, 0.5), m, tip] + tips + knuck))
+    return torso, th
+
+
 # ---------------------------------------------------------------------------------------------- the seated body
+
+def heavy_knees(b):
+    """A heavy build's knees a little out over the wider feet (None: the default)."""
+    if not b.heavy:
+        return None
+    return {s: Vector((sign * 0.22, -1.0, 0.45)) for s, sign in (("l", 1), ("r", -1))}
+
 
 def leg_ik(p, s, ankle, knee_dir):
     """Two-bone IK for a leg (the knee toward knee_dir from the hip-ankle line), then the thigh rolled about its own
@@ -218,9 +359,32 @@ def rest_hand(p, b, s, at, fing, palm, pole, curl=None, thumb=12.0, share=0.5, c
     r0, r1 = 0.93 * full, 0.985 * full
     if d > r0:
         wrist = sh + (wrist - sh).normalized() * (r0 + (r1 - r0) * math.tanh((d - r0) / (r1 - r0)))
-    arm_ik(p, s, wrist, Vector(pole))
-    p.hand(s, fing, palm, share)
-    p.curl(s, curl or RELAX, thumb=thumb)
+
+    def pose(wrist, pole):
+        arm_ik(p, s, wrist, pole)
+        p.hand(s, fing, palm, share)
+        p.curl(s, curl or RELAX, thumb=thumb)
+    pole = Vector(pole).normalized()
+    pose(wrist, pole)
+    clear_build(p, b, s, wrist, pole, pose)
+
+
+def clear_build(p, b, s, wrist, pole, pose, margin=0.002, tries=20):
+    """Posing against another build (b.surf): the elbow swung out while the forearm is in its belly, the wrist lifted
+    while the hand is in its thighs (smooth in the inputs: the same steps every frame, the amounts from the depths)."""
+    if b.surf is None:
+        return
+    sign = 1 if s == "l" else -1
+    out = Vector((sign, 0.0, 0.0))
+    # the steps are continuous in the depths (zero at the margin), so the corrected pose moves smoothly frame to frame
+    for _ in range(tries):
+        torso, th = arm_depth(p, b, s, BUILD_CLEAR)
+        dt, dh = max(0.0, torso - margin), max(0.0, th - margin)
+        if dt < 2e-4 and dh < 2e-4:
+            return
+        wrist = wrist + Vector((0, 0, 1.2 * dh)) + out * (0.4 * dt)
+        pole = (pole + out * (2.0 * dt / 0.05)).normalized()
+        pose(wrist, pole)
 
 
 def chest_fwd(p, b):
@@ -255,9 +419,11 @@ def back_gap(p, b):
 CLIPS = {}
 
 
-def clip(name, T):
+def clip(name, T, heavy=False, old=False):
+    """heavy: also a <name>_Heavy variant, posed against a heavy build's surface (b.heavy, b.surf); old: also a
+    <name>_Old variant (b.old) for an old body's lower shoulders."""
     def deco(fn):
-        CLIPS[name] = (fn, T)
+        CLIPS[name] = (fn, T, heavy, old)
         return fn
     return deco
 
@@ -266,13 +432,14 @@ def std_feet(b, x=FEET[0], y=FEET[1], toe=8.0, heel=(0.0, 0.0), dy=(0.0, 0.0), d
     return {s: plant(b, s, sign * x + dx[i], y + dy[i], toe, heel[i]) for i, (s, sign) in enumerate((("l", 1), ("r", -1)))}
 
 
-@clip("Sit_Upright", 12.0)
+@clip("Sit_Upright", 12.0, heavy=True)
 def sit_upright(p, b, t, T):
     # the weight: once onto the left buttock (the right hip lifts a hair), back
+    H = b.heavy
     w = pkeys(t, T, [(0.0, 0.0), (3.0, 0.0), (4.0, 1.0), (6.2, 0.9), (7.3, 0.0)])
     br = wave(t, T, 3, 0.15)
-    seat(p, b, std_feet(b, heel=(0.0, 2.0 * w)), dx=0.008 * w, roll=-2.5 * w, yaw=1.0 * w,
-         pitch=1.0 + 0.4 * wave(t, T, 1, 0.2))
+    seat(p, b, std_feet(b, x=FEET[0] + (HEAVY_FEET if H else 0.0), heel=(0.0, 2.0 * w), toe=12.0 if H else 8.0),
+         dx=0.008 * w, roll=-2.5 * w, yaw=1.0 * w, pitch=1.0 + 0.4 * wave(t, T, 1, 0.2), knees=heavy_knees(b))
     trunk(p, pitch=2.0 + 0.5 * wave(t, T, 2, 0.3), roll=3.2 * w, yaw=-1.0 * w + 0.8 * wave(t, T, 1, 0.7))
     breathe(p, br)
     shoulders(p, up=0.5 * w, fwd=2.0)
@@ -282,15 +449,19 @@ def sit_upright(p, b, t, T):
     slide = pkeys(t, T, [(0.0, 0.0), (8.0, 0.0), (8.8, 1.0), (9.9, 1.0), (10.9, 0.0)])
     tap = pkeys(t, T, [(0.0, 0.0), (9.0, 0.0), (9.25, 1.0), (9.5, 0.0), (9.7, 1.0), (9.95, 0.0)])
     for s, sign in (("l", 1), ("r", -1)):
-        u = 0.66 + (0.14 * slide if s == "r" else 0.0) + 0.01 * wave(t, T, 1, 0.3 if s == "l" else 0.8)
-        at = b.thigh_top(s, u) + Vector((sign * 0.012, 0.0, 0.0))
-        fing = Vector((-sign * 0.10, -1.0, -0.12))
+        # a heavy build: the hands further toward the knees, the elbows out (the forearms clear of the belly)
+        u = (0.76 if H else 0.66) + ((0.10 if H else 0.14) * slide if s == "r" else 0.0) + \
+            0.01 * wave(t, T, 1, 0.3 if s == "l" else 0.8)
+        at = b.thigh_top(s, u) + Vector((sign * (0.022 if H else 0.012), 0.0, 0.0))
+        fing = Vector((-sign * (0.22 if H else 0.10), -1.0, -0.12))
         curl = {k: v - (12.0 * tap if s == "r" and k in ("index", "middle") else 0.0) for k, v in RELAX.items()}
-        rest_hand(p, b, s, at, fing, (0, 0, -1), (sign * 0.9, 0.5, -0.2), curl=curl)
+        rest_hand(p, b, s, at, fing, (0, 0, -1), (sign * 1.0, 0.2, -0.15) if H else (sign * 0.9, 0.5, -0.2), curl=curl)
 
 
-@clip("Sit_Lean", 12.0)
+@clip("Sit_Lean", 12.0, heavy=True)
 def sit_lean(p, b, t, T):
+    if b.heavy:
+        return sit_lean_heavy(p, b, t, T)
     reach = pkeys(t, T, [(0.0, 0.0), (5.0, 0.0), (6.1, 1.0), (8.4, 1.0), (9.6, 0.0)])     # the right hand to the left knee
     br = wave(t, T, 3, 0.4)
     feet = std_feet(b, x=FEET[0] + 0.01, y=FEET[1] - 0.06, toe=11.0, dy=(0.0, -0.015))
@@ -312,15 +483,40 @@ def sit_lean(p, b, t, T):
     rest_hand(p, b, "r", at, fr, (-0.05, 0, -1), pole, curl={k: v + 6 - 4 * reach for k, v in RELAX.items()})
 
 
-@clip("Sit_Forward", 11.0)
+def sit_lean_heavy(p, b, t, T):
+    """Sit_Lean for a heavy build: the hands on the thighs (no lap before a belly), and the right hand goes to its own
+    knee instead of across the belly to the left one."""
+    reach = pkeys(t, T, [(0.0, 0.0), (5.0, 0.0), (6.1, 1.0), (8.4, 1.0), (9.6, 0.0)])
+    br = wave(t, T, 3, 0.4)
+    feet = std_feet(b, x=FEET[0] + 0.01 + HEAVY_FEET, y=FEET[1] - 0.06, toe=13.0, dy=(0.0, -0.015))
+    seat(p, b, feet, dz=-0.005, pitch=LEAN_PELVIS, roll=-0.5 * reach, yaw=-0.6 * reach, knees=heavy_knees(b))
+    trunk(p, pitch=-b.lean_back + 0.6 * wave(t, T, 1, 0.1) + 6.0 * reach, roll=0.8 * reach, yaw=-1.5 * reach,
+          w=(0.45, 0.35, 0.2))
+    breathe(p, br, 1.2)
+    shoulders(p, up=-0.5, fwd=0.5 + 3.0 * reach)
+    head_to(p, b, yaw=5.0 * wave(t, T, 1, 0.6) - 3.0 * reach, pitch=6.0 + 2.0 * wave(t, T, 2, 0.2) + 6.0 * reach,
+            roll=1.0 * wave(t, T, 1, 0.1))
+    # the hands on the thighs' outer top toward the hips, the forearms down the belly's sides, the elbows back and out
+    al = b.thigh_top("l", LEAN_HEAVY_U) + Vector((LEAN_HEAVY_OUT, 0.0, 0.0))
+    rest_hand(p, b, "l", al, (-0.2, -0.95, -0.2), (0.25, 0, -1), (1.0, 0.7, -0.3), curl={k: v + 8 for k, v in RELAX.items()})
+    ar = b.thigh_top("r", LEAN_HEAVY_U) + Vector((-LEAN_HEAVY_OUT, 0.0, 0.0))
+    knee_r = b.thigh_top("r", 0.86) + Vector((-0.02, 0.0, 0.0))
+    at = ar.lerp(knee_r, reach) + Vector((0, 0, 0.03 * math.sin(math.pi * reach)))
+    fr = Vector((0.2, -0.95, -0.2)).lerp(Vector((0.15, -1.0, -0.35)), reach)
+    rest_hand(p, b, "r", at, fr, Vector((-0.25, 0, -1)).lerp(Vector((-0.05, 0, -1)), reach),
+              Vector((-1.0, 0.7, -0.3)).lerp(Vector((-1.0, 0.2, -0.2)), reach), curl={k: v + 8 - 6 * reach for k, v in RELAX.items()})
+
+
+@clip("Sit_Forward", 11.0, heavy=True)
 def sit_forward(p, b, t, T):
     br = wave(t, T, 3, 0.7)
     YAW = [(0.0, 0.0), (1.5, 0.0), (2.6, 24.0), (4.4, 22.0), (5.4, 0.0), (6.6, -4.0), (7.6, -30.0), (8.8, -28.0),
            (9.8, 0.0)]
     hy = pkeys(t, T, YAW)
     sway = 0.18 * pkeys(t - 0.35, T, YAW)
-    feet = std_feet(b, x=FEET[0] + 0.02, y=FEET[1] + 0.03, toe=12.0)
-    seat(p, b, feet, dy=-0.008, pitch=FWD_PELVIS, yaw=0.1 * sway)
+    H = b.heavy
+    feet = std_feet(b, x=FEET[0] + 0.02 + (HEAVY_FEET if H else 0.0), y=FEET[1] + 0.03, toe=14.0 if H else 12.0)
+    seat(p, b, feet, dy=-0.008, pitch=FWD_PELVIS, yaw=0.1 * sway, knees=heavy_knees(b))
     trunk(p, pitch=b.lean_fwd + 0.8 * wave(t, T, 1, 0.3), yaw=0.6 * sway, w=(0.35, 0.35, 0.3))
     breathe(p, br, 1.1)
     shoulders(p, up=2.0, fwd=4.0)
@@ -328,30 +524,39 @@ def sit_forward(p, b, t, T):
     head_to(p, b, yaw=hy, pitch=-8.0 + 3.0 * wave(t, T, 2, 0.4) - 0.1 * abs(hy), roll=0.06 * hy, neck=0.5)
     # forearms along the thighs' tops near the knees, the hands loosely together between the knees
     for s, sign in (("l", 1), ("r", -1)):
-        el = b.thigh_top(s, ELBOW_U, b.fore_r + FORE_CLEAR)
-        mid = Vector((0.0, (p.head("calf_l").y + p.head("calf_r").y) / 2 - 0.05, 0.0))
-        wr = Vector((sign * 0.052, mid.y + 0.012 * wave(t, T, 2, 0.2 if s == "l" else 0.7), el.z - 0.055))
+        # a heavy build: the elbows on the thighs' outer top near the knees, the hands out past the knees (the belly
+        # between the thighs)
+        el = b.thigh_top(s, FWD_ELBOW_U[H], b.fore_r + FORE_CLEAR) + Vector((sign * (0.02 if H else 0.0), 0.0, 0.0))
+        mid = Vector((0.0, (p.head("calf_l").y + p.head("calf_r").y) / 2 - (0.10 if H else 0.05), 0.0))
+        wr = Vector((sign * (0.075 if H else 0.052), mid.y + 0.012 * wave(t, T, 2, 0.2 if s == "l" else 0.7),
+                     el.z - (0.04 if H else 0.055)))
         d = (wr - el)
         wr = el + d.normalized() * min(d.length, b.fore)
         sh = p.head("upperarm_" + s)
         pole = (el - sh) - (wr - sh).normalized() * (el - sh).dot((wr - sh).normalized())
-        arm_ik(p, s, wr, pole)
-        fd = (wr - p.head("lowerarm_" + s)).normalized()
-        fing = (fd + Vector((-sign * 0.22, 0.0, -0.55))).normalized()
-        p.hand(s, fing, Vector((-sign * 0.85, 0.15, -0.35)), 0.5)
-        p.curl(s, {"index": 22.0, "middle": 28.0, "ring": 33.0, "pinky": 38.0}, thumb=14.0)
+
+        def pose(wr, pole, s=s, sign=sign):
+            arm_ik(p, s, wr, pole)
+            fd = (wr - p.head("lowerarm_" + s)).normalized()
+            fing = (fd + Vector((-sign * 0.22, 0.0, -0.55))).normalized()
+            p.hand(s, fing, Vector((-sign * 0.85, 0.15, -0.35)), 0.5)
+            p.curl(s, {"index": 22.0, "middle": 28.0, "ring": 33.0, "pinky": 38.0}, thumb=14.0)
+        pose(wr, pole)
+        clear_build(p, b, s, wr, pole.normalized(), pose)
 
 
-@clip("Sit_Cross", 12.0)
+@clip("Sit_Cross", 12.0, heavy=True)
 def sit_cross(p, b, t, T):
     br = wave(t, T, 3, 0.9)
     bob = wave(t, T, 9, 0.0)                                     # the top foot's slow bob, ~0.75 Hz
     bob2 = wave(t, T, 18, 0.15)
     look = pkeys(t, T, [(0.0, 0.0), (2.5, 0.0), (3.6, 14.0), (5.6, 12.0), (6.6, 0.0), (9.0, -6.0), (10.6, 0.0)])
     # the left (bottom) foot flat a little inward; the right knee on the left knee, its shin down past the left one
-    lf = plant(b, "l", FEET[0] - 0.01, FEET[1], 10.0)
+    H = b.heavy
+    lf = plant(b, "l", FEET[0] - 0.01 + (HEAVY_FEET if H else 0.0), FEET[1], 10.0)
     # where the knees go: the left knee forward as usual; the right over it
-    seat(p, b, {"l": lf, "r": plant(b, "r", -FEET[0], FEET[1], 8.0)}, dx=0.012, roll=2.0, yaw=-4.0, pitch=0.0)
+    seat(p, b, {"l": lf, "r": plant(b, "r", -FEET[0], FEET[1], 8.0)}, dx=0.012, roll=2.0, yaw=-4.0, pitch=0.0,
+         knees=heavy_knees(b))
     kl = p.head("calf_l")
     knee_r = kl + Vector((-0.01, 0.02, 0.0)) + Vector((0, 0, 1)) * (b.front["l"][9] + b.front["r"][9] * 0.9)
     hip_r = p.head("thigh_r")
@@ -370,23 +575,28 @@ def sit_cross(p, b, t, T):
     shoulders(p, up=0.0, fwd=2.0)
     head_to(p, b, yaw=look + 2.0 * wave(t, T, 2, 0.3), pitch=3.0 + 1.5 * wave(t, T, 1, 0.8), roll=0.05 * look)
     # the hands on the top knee, clasped: the left over the knee's top, the right over the left's back
+    # (OLD_LIFT: an old body's shorter spine lowers the shoulders and so the hands ~2 cm onto the knee; a heavy build:
+    # the hands on the knee's front, the elbows out over the belly's sides)
     ktop = p.head("calf_r") + Vector((0, 0, b.front["r"][9]))
-    rest_hand(p, b, "l", ktop + Vector((0.03, -0.01, 0.0)), (-0.75, -0.55, -0.3), (0.05, 0.0, -1.0), (0.7, 0.5, -0.2),
+    rest_hand(p, b, "l", ktop + (Vector((0.035, -0.045, 0.0)) if H else Vector((0.03, -0.01, OLD_LIFT["Sit_Cross"]))),
+              (-0.75, -0.55, -0.3), (0.05, 0.0, -1.0), (0.9, 0.3, -0.2) if H else (0.7, 0.5, -0.2),
               curl={"index": 20.0, "middle": 26.0, "ring": 30.0, "pinky": 34.0})
     r_on = p.head("hand_l") + (p.head("middle_01_l") - p.head("hand_l")) * 0.4 + Vector((-0.02, -0.03, 0.0))
     r_on.z = p.head("hand_l").z + b.palm_half
-    rest_hand(p, b, "r", r_on, (0.8, -0.5, -0.3), (0.0, 0.0, -1.0), (-0.7, 0.5, -0.3),
+    rest_hand(p, b, "r", r_on, (0.8, -0.5, -0.3), (0.0, 0.0, -1.0), (-1.0, 0.25, -0.3) if H else (-0.7, 0.5, -0.3),
               curl={"index": 24.0, "middle": 28.0, "ring": 32.0, "pinky": 36.0}, clear=0.022)
 
 
-@clip("Sit_Prim", 12.0)
+@clip("Sit_Prim", 12.0, heavy=True, old=True)
 def sit_prim(p, b, t, T):
     br = wave(t, T, 4, 0.25)
     YAW = [(0.0, 0.0), (2.0, 0.0), (2.9, 14.0), (4.6, 13.0), (5.4, 0.0), (7.6, 0.0), (8.4, -11.0), (9.8, -10.0),
            (10.6, 0.0)]
     hy = pkeys(t, T, YAW)
-    feet = {s: plant(b, s, sign * 0.055, FEET[1] + 0.03, 3.0) for s, sign in (("l", 1), ("r", -1))}
-    knees = {s: Vector((-sign * 0.25, -1.0, 0.45)) for s, sign in (("l", 1), ("r", -1))}
+    H = b.heavy
+    # a heavy build: the knees can't meet; the feet together-ish, the knees apart over them
+    feet = {s: plant(b, s, sign * (0.10 if H else 0.055), FEET[1] + 0.03, 6.0 if H else 3.0) for s, sign in (("l", 1), ("r", -1))}
+    knees = {s: Vector((sign * 0.05 if H else -sign * 0.25, -1.0, 0.45)) for s, sign in (("l", 1), ("r", -1))}
     seat(p, b, feet, dy=-0.005, pitch=2.0, knees=knees)
     trunk(p, pitch=-1.0 + 0.3 * wave(t, T, 1, 0.2), yaw=0.08 * hy)
     breathe(p, br, 0.8)
@@ -394,15 +604,18 @@ def sit_prim(p, b, t, T):
     head_to(p, b, yaw=hy + 1.0 * wave(t, T, 2, 0.6), pitch=2.0 + 1.0 * wave(t, T, 1, 0.4) - 0.05 * abs(hy),
             roll=0.08 * hy)
     # the hands folded in the lap: the left resting across both thighs, the right over it
-    l_on = (b.thigh_top("l", 0.68) + b.thigh_top("r", 0.68)) / 2
-    l_on.z = max(b.thigh_top("l", 0.68).z, b.thigh_top("r", 0.68).z) + 0.004
-    rest_hand(p, b, "l", l_on + Vector((0.035, -0.01, 0.0)), (-1.0, -0.35, -0.02), (0.0, 0.0, -1.0), (1.0, 0.3, -0.3),
+    # (a heavy build: folded further toward the knees, the elbows out past the belly; the _Old variant: OLD_LIFT)
+    u = 0.80 if H else 0.68
+    l_on = (b.thigh_top("l", u) + b.thigh_top("r", u)) / 2
+    l_on.z = max(b.thigh_top("l", u).z, b.thigh_top("r", u).z) + 0.004 + (OLD_LIFT["Sit_Prim"] if b.old else 0.0)
+    rest_hand(p, b, "l", l_on + Vector((0.055 if H else 0.035, -0.01, 0.0)), (-1.0, -0.35, -0.02), (0.0, 0.0, -1.0),
+              (1.0, 0.15, -0.2) if H else (1.0, 0.3, -0.3),
               curl={"index": 12.0, "middle": 15.0, "ring": 18.0, "pinky": 21.0}, thumb=8.0)
     r_on = p.head("hand_l") + Vector((-0.045, -0.035, 0.0))
     r_on.z = p.head("hand_l").z + b.palm_half
     rest_hand(p, b, "r", r_on, (1.0, -0.25, -0.05), (0.0, 0.0, -1.0),
-              (-1.0, 0.3, -0.3), curl={"index": 14.0, "middle": 17.0, "ring": 20.0, "pinky": 23.0}, thumb=10.0,
-              clear=0.006)
+              (-1.0, 0.15, -0.2) if H else (-1.0, 0.3, -0.3),
+              curl={"index": 14.0, "middle": 17.0, "ring": 20.0, "pinky": 23.0}, thumb=10.0, clear=0.006)
 
 
 @clip("Sit_Kid", 10.0)
@@ -463,19 +676,26 @@ def fit(p, b):
         else:
             hi = mid
     b.lean_back = lo
+    fit_forward(p, b)
+    log("lean back %.1f deg (to the backrest), lean forward %.1f deg" % (b.lean_back, b.lean_fwd))
+
+
+def fit_forward(p, b):
+    """Sit_Forward's lean: the shoulders over the elbows resting on the (worn build's) thighs."""
+    H = b.heavy
     lo, hi = 0.0, 60.0
     for _ in range(14):
         mid = (lo + hi) / 2
-        seat(p, b, std_feet(b, x=FEET[0] + 0.02, y=FEET[1] + 0.03, toe=12.0), dy=-0.008, pitch=FWD_PELVIS)
+        seat(p, b, std_feet(b, x=FEET[0] + 0.02 + (HEAVY_FEET if H else 0.0), y=FEET[1] + 0.03, toe=12.0), dy=-0.008,
+             pitch=FWD_PELVIS, knees=heavy_knees(b))
         trunk(p, pitch=mid, w=(0.35, 0.35, 0.3))
         shoulders(p, up=2.0, fwd=4.0)
-        el = b.thigh_top("l", ELBOW_U, b.fore_r + FORE_CLEAR)
+        el = b.thigh_top("l", FWD_ELBOW_U[H], b.fore_r + FORE_CLEAR) + Vector((0.02 if H else 0.0, 0.0, 0.0))
         if (p.head("upperarm_l") - el).length > b.upper * 0.97:
             lo = mid
         else:
             hi = mid
     b.lean_fwd = hi
-    log("lean back %.1f deg (to the backrest), lean forward %.1f deg" % (b.lean_back, b.lean_fwd))
 
 
 # ---------------------------------------------------------------------------------------------- checks
@@ -485,6 +705,8 @@ def seated_measure(p, b):
     m["pelvis"] = p.head("pelvis").copy()
     m["ankle"] = {s: p.head("foot_" + s).copy() for s in "lr"}
     m["foot_low"] = {s: min(p.head("foot_" + s).z - b.ankle[s].z, p.head("ball_" + s).z - b.ball[s].z) for s in "lr"}
+    d = [arm_depth(p, b, s) for s in "lr"]
+    m["build"] = (max(x[0] for x in d), max(x[1] for x in d))
     return m
 
 
@@ -672,9 +894,24 @@ def main():
     b = Body(p)
     fit(p, b)
     acts = []
-    for name, (fn, T) in CLIPS.items():
+    jobs = []
+    for name, (fn, T, heavy, old) in CLIPS.items():
+        jobs.append((name, fn, T, False, False))
+        if heavy:
+            jobs.append((name + "_Heavy", fn, T, True, False))
+        if old:
+            jobs.append((name + "_Old", fn, T, False, True))
+    heavy_sf = None
+    for name, fn, T, heavy, old in jobs:
         if only and name not in only:
             continue
+        if heavy and heavy_sf is None:
+            heavy_sf = build_surface(b, "heavy")
+        b.wear(heavy_sf if heavy else None)
+        b.old = old
+        if name.startswith("Sit_Forward"):
+            fit_forward(p, b)
+            log("%s: lean forward %.1f deg" % (name, b.lean_fwd))
         n = int(round(T * FPS))
         frames, ms = [], []
         for i in range(n + 1):
@@ -686,9 +923,11 @@ def main():
         feet = max((m0["ankle"][s] - Vector((FEET[0] * (1 if s == "l" else -1), FEET[1], b.ankle[s].z))).length
                    for s in "lr") * 100
         log("%s: %.1f s, %d frames; knee >= %.1f deg, elbow >= %.1f deg, hands into each other %.1f cm; pelvis off the "
-            "seat point <= %.1f cm; start ankles off the house spots %.1f cm; lowest foot %+.1f/%+.1f cm" % (
+            "seat point <= %.1f cm; start ankles off the house spots %.1f cm; lowest foot %+.1f/%+.1f cm%s" % (
                 name, T, n + 1, min(m["knee"] for m in ms), min(m["elbow"] for m in ms), max(m["hands"] for m in ms),
-                pel, feet, min(m["foot_low"]["l"] for m in ms) * 100, min(m["foot_low"]["r"] for m in ms) * 100))
+                pel, feet, min(m["foot_low"]["l"] for m in ms) * 100, min(m["foot_low"]["r"] for m in ms) * 100,
+                "; into the heavy build: forearm/belly %.1f, hand/thighs %.1f cm" % (
+                    max(m["build"][0] for m in ms) * 100, max(m["build"][1] for m in ms) * 100) if heavy else ""))
         acts.append(poser.bake(arm, p, name, frames, prefix=PREFIX))
         arm.animation_data.action = None
     p.reset()

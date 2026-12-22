@@ -155,6 +155,20 @@ the seated thigh's top) plus 2.5 cm (forearms 2 cm), so the same clip played on 
 sinks them less; arms never reach full stretch (eased onto 98.5% of the reach). Lean angles are fitted on
 the rig (the back's skin onto the backrest's plane; the shoulders over the elbows on the thighs).
 
+Heavy builds and old bodies: a clip is posed once and played on every body, so hands placed on an average
+body's thighs went 3-8 cm into a heavy body's belly (the forearms) and thighs (the hands). So five clips also come
+as `<Clip>_Heavy` (`Sit_Upright_Heavy`, `Sit_Lean_Heavy`, `Sit_Forward_Heavy`, `Sit_Cross_Heavy`,
+`Sit_Prim_Heavy`), posed on the same rig against standin_rig's heavy body (scaled to the rig's pelvis height, as
+talk_clips.py does): its thighs' top surface (the same ray profile) for the hands' height, and audit_clips' proxies
+of its torso and thighs carried on the rig's bones, the elbow swung out / the wrist lifted while the forearm or hand
+would be inside them. The hands rest further toward the knees, the elbows out past the belly, the feet 3.5 cm wider
+and the knees out over them (Sit_Lean_Heavy: the hands on the thighs, the right hand to its own knee instead of across
+the belly; Sit_Forward_Heavy leans 37 deg instead of 45, the elbows near the knees, the hands past them; Sit_Prim_Heavy:
+knees apart, the folded hands nearer the knees). Pick `_Heavy` for heavy builds. An old body's shorter spine lowers the
+shoulders ~2 cm, and the hands with them: Sit_Cross's resting hand is 1 cm higher on the knee for everyone, but
+Sit_Prim's folded hands would hover ~5 cm over an adult's lap, so `Sit_Prim_Old` (the hands 2.8 cm higher) is for old
+bodies and the plain Sit_Prim for the rest.
+
 ```sh
 # the cloud (no Guy_a): pose on the stand-in, four-body contact sheets + looping webps, audit on each body
 python3 tools/residents/bpyrun.py blender/humans/sit_idles.py -- --standin --preview /tmp/sit --loops --loop-step 1
@@ -164,7 +178,8 @@ for k in adult child slim heavy old; do
 done
 # the Mac: pose on Guy_a (writes Saved/ClipSources/sit_idles.glb), bake, audit
 Blender -b -P blender/humans/sit_idles.py
-Blender -b -P blender/humans/retarget_clips.py -- --only Sit_Upright,Sit_Lean,Sit_Forward,Sit_Cross,Sit_Prim,Sit_Kid
+Blender -b -P blender/humans/retarget_clips.py -- --only Sit_Upright,Sit_Lean,Sit_Forward,Sit_Cross,Sit_Prim,Sit_Kid,\
+Sit_Upright_Heavy,Sit_Lean_Heavy,Sit_Forward_Heavy,Sit_Cross_Heavy,Sit_Prim_Heavy,Sit_Prim_Old
 ```
 
 `audit_clips.py --body KIND` plays a clip on `standin_rig.build(kind)` (adult, child, slim, heavy, old:

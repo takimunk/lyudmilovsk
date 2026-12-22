@@ -706,9 +706,25 @@
    "clear": 2.5,
    "fit": false
   },
+  "Sit_Upright_Heavy": {
+   "source": "sit",
+   "action": "Seat_Sit_Upright_Heavy",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
   "Sit_Lean": {
    "source": "sit",
    "action": "Seat_Sit_Lean",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Sit_Lean_Heavy": {
+   "source": "sit",
+   "action": "Seat_Sit_Lean_Heavy",
    "pelvis": "abs",
    "floor": true,
    "clear": 2.5,
@@ -722,6 +738,14 @@
    "clear": 2.5,
    "fit": false
   },
+  "Sit_Forward_Heavy": {
+   "source": "sit",
+   "action": "Seat_Sit_Forward_Heavy",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
   "Sit_Cross": {
    "source": "sit",
    "action": "Seat_Sit_Cross",
@@ -730,9 +754,33 @@
    "clear": 2.5,
    "fit": false
   },
+  "Sit_Cross_Heavy": {
+   "source": "sit",
+   "action": "Seat_Sit_Cross_Heavy",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
   "Sit_Prim": {
    "source": "sit",
    "action": "Seat_Sit_Prim",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Sit_Prim_Heavy": {
+   "source": "sit",
+   "action": "Seat_Sit_Prim_Heavy",
+   "pelvis": "abs",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Sit_Prim_Old": {
+   "source": "sit",
+   "action": "Seat_Sit_Prim_Old",
    "pelvis": "abs",
    "floor": true,
    "clear": 2.5,
