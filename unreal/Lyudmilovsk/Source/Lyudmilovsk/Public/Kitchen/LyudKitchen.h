@@ -114,7 +114,9 @@ private:
 	void TickPage(APlayerController* PC);
 	bool Start(int32 Recipe, uint8 Heat, int32 Spot, const FVector& At);
 	void TickPot(float DeltaTime, const AHeroCharacter* Hero);
-	void TakeOffNow();
+	/** Off the fire (Y on a done or burnt pot): the dish into the pockets, the lift, the result told (ResultInstead's words, if
+	 *  given, for the plain result line). */
+	void TakeOffNow(const FText* ResultInstead = nullptr);
 	/** The pan, the pot or the bowl of the dish put on the stove's top (a restaurant's or the diner's mesh, traced onto the
 	 *  surface under the stove's point); nothing when no top is found or the mesh is not imported. Gone when it comes off. */
 	void ShowVessel(const FVector& At);

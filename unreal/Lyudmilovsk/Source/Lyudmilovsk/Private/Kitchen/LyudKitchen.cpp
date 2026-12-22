@@ -914,6 +914,16 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 				FMath::Min(1.f, (R.Sound.empty() ? 0.5f : (bSteam ? 0.55f : 0.9f)) * Up));
 		}
 	}
+	// burnt with him gone off: nothing is left to save, and a pot that stays on (Busy) keeps every other stove from him ("first
+	// I take off what is on the fire") until he walks all the way back to this one. It is taken off by itself, told so.
+	if (Pot->State == LyudKitchen::EPot::Burnt && Dist > AwayCm && !Page)
+	{
+		// (the vessel goes first: nobody is there to lift it, and the line is told at once)
+		const FText Gone = LyudText::Get(TEXT("ui.cook.burnt_away"), { FStringFormatArg(DishName()) });
+		HideVessel();
+		TakeOffNow(&Gone);
+		return;
+	}
 	if (Dist > AwayCm && !bAwayWarned && (Pot->OpenStep >= 0 || LyudKitchen::CanTakeOff(*Pot)))
 	{
 		bAwayWarned = true;
@@ -1334,7 +1344,7 @@ void ULyudKitchen::HideVessel()
 	}
 }
 
-void ULyudKitchen::TakeOffNow()
+void ULyudKitchen::TakeOffNow(const FText* ResultInstead)
 {
 	const int32 Recipe = Pot->Recipe;
 	const LyudKitchen::FRecipe& R = LyudKitchen::Recipes()[(size_t)Recipe];
@@ -1348,9 +1358,9 @@ void ULyudKitchen::TakeOffNow()
 	// result line; the dish is in the pocket at once (a save during the lift keeps it)
 	APlayerController* LiftPC = UGameplayStatics::GetPlayerController(this, 0);
 	bLiftOk = Out.bOk;
-	LiftResult = Out.bOk
+	LiftResult = ResultInstead ? *ResultInstead : (Out.bOk
 		? LyudText::Get(FString::Printf(TEXT("ui.cook.result.%d"), FMath::Clamp(Out.Quality, 1, 3)), { FStringFormatArg(Name), FStringFormatArg(Out.Count) })
-		: LyudText::Get(TEXT("ui.cook.result.0"));
+		: LyudText::Get(TEXT("ui.cook.result.0")));
 	// and, a moment later, the taste (by how it came out; the lines turn with the dishes cooked)
 	static const int32 Tastes[4] = { 0, 2, 2, 3 };
 	const int32 Q = Out.bOk ? FMath::Clamp(Out.Quality, 1, 3) : 0;
