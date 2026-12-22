@@ -1361,7 +1361,9 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 		SetPromptKey(bVenik ? TEXT("winter.banya.prompt_steam_venik") : TEXT("winter.banya.prompt_steam"));
 		if (PC && Pending == 0 && (!UI || !UI->IsOpen()))
 		{
-			if (ANpcTalkDirector::UsePressed(PC))
+			// (only while the steam's line is the one showing: a talk offer up over it has that press, or one E did that and
+			// ladled the stones as well, unseen)
+			if ((!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 			{
 				Room.Ladle(M->P);
 				PlaySfx(TEXT("banya_ladle"), BanyaPoint(M->P.Stove) + FVector(0.0, 0.0, 95.0), 1.f);

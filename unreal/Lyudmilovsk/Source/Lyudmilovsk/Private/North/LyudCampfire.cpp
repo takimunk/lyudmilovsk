@@ -303,6 +303,16 @@ void ALyudCampfire::SetForced(int32 Mode)
 	ScheduleTimer = 0.f;
 }
 
+void ALyudCampfire::OnGameLoaded_Implementation()
+{
+	// the hero's choice came back with the schedule it was made under (the clock came back with them): the fire at its level
+	// at once, the next schedule check two seconds on (a restored bScheduled equal to the schedule now keeps the choice)
+	ScheduleTimer = 2.f;
+	bLit = Forced >= 0 ? Forced == 1 : (bHeroChose ? bHeroLit : bScheduled);
+	Burn = bLit ? 1.f : 0.f;
+	bTendSound = false;
+}
+
 void ALyudCampfire::SetAwake(bool bInAwake, bool bInNear)
 {
 	const bool bWasAwake = bAwake;
@@ -431,7 +441,9 @@ void ALyudCampfire::UpdatePrompt()
 	SetPrompt(bShow);
 	// polled, never consumed: E belongs to several things at once (a talk in front of him keeps it); and only while the fire's
 	// line is the one showing (another line up over it, a talk offer or a bench, has that press: one E lit it unseen)
-	if (bShow && !(UI && !UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
+	// (not again while the hand is still at the logs: a quick second E lit it and put it straight out again, the strike
+	// never heard)
+	if (bShow && !FireTender.IsValid() && !(UI && !UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		// the hand first (so its sound waits for it), then the fire's change
 		StartTend(Cast<AHeroCharacter>(PC->GetPawn()));

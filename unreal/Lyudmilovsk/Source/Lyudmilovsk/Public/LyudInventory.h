@@ -296,6 +296,8 @@ private:
 	/** The bottle's level now (1 full; an open one put back earlier starts lower) and the swallows heard so far. */
 	float DrinkLeft = 1.f;
 	int32 Gulps = 0;
+	/** The item being drunk (its open level goes into the pocket's Started at each swallow, as a bitten food's at each bite). */
+	FName DrinkId;
 	/** How many of the drink's four swallows are due once the level is down to Level. */
 	static int32 SwallowsDue(float Level);
 	bool bDrinkLine = false;

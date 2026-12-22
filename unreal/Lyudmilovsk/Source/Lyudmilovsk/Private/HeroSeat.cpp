@@ -92,7 +92,10 @@ void AHeroSeat::OnInteract()
 	// a door in view takes E (the door listens for the same key): the chair steps aside
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
 	// (and only while the chair's line is the one showing: another line up over it, a talk's or a thing's, has the press)
-	if (!bInRange || bSitting || (UI && (UI->IsOpen() || !UI->PromptAllows(this))) || (Doors && Doors->DoorInView()))
+	// (nor while the hero is held still: a reach of the hand, a bottle at the lips; the cutscene hid him with the bottle up)
+	const APlayerController* SitPC = GetWorld()->GetFirstPlayerController();
+	if (!bInRange || bSitting || (UI && (UI->IsOpen() || !UI->PromptAllows(this))) || (Doors && Doors->DoorInView())
+		|| (SitPC && SitPC->IsMoveInputIgnored()))
 	{
 		return;
 	}
@@ -122,7 +125,8 @@ void AHeroSeat::Tick(float DeltaSeconds)
 	bInRange = Pawn && !bBike && !UBirdFlightSubsystem::IsBird(this) && Trigger->Bounds.GetBox().IsInside(Pawn->GetActorLocation());
 	// the prompt line the other interactables use (it goes under the game screen and the menu)
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
-	const bool bPrompt = bInRange && !bSitting && !(Doors && Doors->DoorInView());
+	// (and not over a reach that holds him: the drink's own "Tab — stop" line needs the slot)
+	const bool bPrompt = bInRange && !bSitting && !(Doors && Doors->DoorInView()) && !(PC && PC->IsMoveInputIgnored());
 	if (bPrompt || bPromptShown)
 	{
 		// written when it comes up, when the language was switched while it is ours (shows at once), and again once the

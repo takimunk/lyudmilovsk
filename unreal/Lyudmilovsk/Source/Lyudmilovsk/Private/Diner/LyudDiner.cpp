@@ -31,6 +31,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "People/PeopleLife.h"
+#include "Photo/LyudPhoto.h"
 #include "People/TownTalk.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -458,7 +459,8 @@ void ALyudDinerDish::Tick(float DeltaTime)
 	// close by and looked at (a cone that widens a little as it comes nearer)
 	const bool bLooked = Dist < 175.f && FVector::DotProduct(Look, (At - Eye) / FMath::Max(Dist, 1.f)) > FMath::Lerp(0.95f, 0.88f, FMath::Clamp((175.f - Dist) / 120.f, 0.f, 1.f));
 	ShowPrompt(bLooked);
-	if (bLooked && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+	// (not the shutter's click with the film camera at the eye: one click took the picture and began the meal)
+	if (bLooked && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton) && !ULyudPhoto::IsUp(PC))
 	{
 		StartEating();
 	}
@@ -1314,6 +1316,18 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 	const FVector TrayC = ToWorld(CoffeeMugs) + FVector(0.f, 0.f, HH);
 	const FVector TapC = ToWorld(CoffeeCup) + FVector(0.f, 0.f, HH);
 	const FVector Lever = ToWorld(CoffeeTap) + FVector(0.f, 0.f, 9.f);
+	if (FVector::Dist2D(Hero->GetActorLocation(), ToWorld(CoffeeStand)) > 260.f || Hero->IsHandTaken())
+	{
+		// walked off mid-pour (or the hands went onto a led bike's bars): the hand let go of the lever or the mug, which
+		// stands under the tap filled, as paid for (the arm stretched after the urn from across the room)
+		Stream->SetVisibility(false);
+		Mug->SetActorLocationAndRotation(TapC, Mug->RestTransform().GetRotation());
+		Mug->SetPoured(1.f);
+		Mug->SetReady(true);
+		Reach->ClearOverrideHold(this);
+		Pour = EPour::None;
+		UE_LOG(LogTemp, Display, TEXT("DINERTEST coffee: poured (he walked off)"));
+	}
 	switch (Pour)
 	{
 	case EPour::ToTray:
