@@ -2299,6 +2299,10 @@ def bake_mesh(sb, mats, name, skull=False):
                 uvl.data[li].uv = ATL.resolve(ATL.uv_rect("body", 0.5, 0.5))
     pa = me.attributes.new("lint_part", "INT", "FACE")   # removed before export
     pa.data.foreach_set("value", [f[3] for f in sb.faces])
+    # each vertex's builder index: separate() may delete a crowded card's vertices, and the skin weights below are
+    # looked up by it (by position in the mesh they slid onto the wrong bones: a tit's coverts flew off the folded wing)
+    ov = me.attributes.new("orig_v", "INT", "POINT")
+    ov.data.foreach_set("value", list(range(len(sb.verts))))
     if "--no-separate" not in FLAGS:
         import lint_bird
         tmp = bpy.data.objects.new(name + "_tmp", me)
@@ -2306,6 +2310,9 @@ def bake_mesh(sb, mats, name, skull=False):
         bpy.data.objects.remove(tmp)
     if me.validate(clean_customdata=False):
         print("WARNING validate changed", name)
+    src = np.empty(len(me.vertices), int)
+    me.attributes["orig_v"].data.foreach_get("value", src)
+    me.attributes.remove(me.attributes["orig_v"])
     me.update()
     if skull:
         print("SKULL faces", nskull)
@@ -2314,7 +2321,8 @@ def bake_mesh(sb, mats, name, skull=False):
     for m in mats:
         me.materials.append(m)
     groups = {n: ob.vertex_groups.new(name=n) for n in BONES}
-    for i, w in enumerate(sb.weights):
+    for i, j in enumerate(src):
+        w = sb.weights[j]
         tot = sum(w.values()) or 1.0
         for k, val in w.items():
             groups[k].add([i], val / tot, "REPLACE")
@@ -3220,7 +3228,7 @@ def main():
     if FLAGS & {"--anim-check", "--anim-sheet", "--model-sheet"}:   # tools/birds/bird_anim_check.py: clip numbers and sheets
         sys.path.insert(0, os.path.join(C.ROOT, "tools", "birds"))
         import bird_anim_check as BAC
-        G = dict(SP=SP, SPECIES=SPECIES, M=M, S=S, OUTDIR=OUTDIR, names=sb.names, C=C)
+        G = dict(SP=SP, SPECIES=SPECIES, M=M, S=S, OUTDIR=OUTDIR, names=sb.names, C=C, sb=sb)
         if "--anim-check" in FLAGS:
             BAC.check(G, arm, ob, Acts)
         if "--model-sheet" in FLAGS:

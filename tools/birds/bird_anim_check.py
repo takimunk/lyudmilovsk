@@ -4,8 +4,9 @@
     (cloud, no GPU: python3 tools/birds/bpy_run.py blender/birds/build_bird.py -- Rook --no-export --anim-check --anim-sheet)
 
 --anim-check writes <out>/<Id>_anim.json and prints ANIM lines:
-    seam      loops: the largest bone-tip jump (cm) from the clip's last frame back to its first, and the velocity
-              change across the seam (cm/frame), both also as % of the bird's length
+    seam      loops: the largest bone-tip jump (cm) from the clip's last frame back to its first, the velocity change
+              across the seam (cm/frame, % of the bird's length) and kink = that change over the clip's own largest
+              (<= 1: the seam is as smooth as the rest)
     pop       every clip: the largest one-frame bone-tip move against the clip's typical move (a pose switch / flip)
     slide     Walk: how far a planted foot moves on the ground (cm) while the body travels strideCm per clip (the
               engine plays Walk at speed / strideCm); Hop: planted feet against the root (in place)
@@ -73,7 +74,11 @@ def check(G, arm, ob, acts):
         j, bn = jump(s[-1], s[0])
         # velocity across the seam: (f1 - f0) vs (fn - fn-1)
         dv = max(np.linalg.norm((s[1][0][k] - s[0][0][k]) - (s[-1][0][k] - s[-2][0][k])) for k in names) * 100
-        seam[n] = dict(jump_cm=round(j, 3), bone=bn, dvel_cm=round(dv, 3), jump_pct=round(100 * j / L, 2), dvel_pct=round(100 * dv / L, 2))
+        # against the clip's own largest frame-to-frame velocity change (a fast smooth beat turns hard at its top too):
+        # <= 1 is as smooth as the rest of the clip, > 1 a kink at the seam
+        inner = max(np.linalg.norm(s[i + 1][0][k] - 2 * s[i][0][k] + s[i - 1][0][k]) for i in range(1, len(s) - 1) for k in names) * 100
+        seam[n] = dict(jump_cm=round(j, 3), bone=bn, dvel_cm=round(dv, 3), jump_pct=round(100 * j / L, 2), dvel_pct=round(100 * dv / L, 2),
+                       kink=round(dv / max(inner, 1e-6), 2))
     res["seam"] = seam
     # pops: the largest one-frame move vs the clip's 90th percentile move
     pops = {}
@@ -156,13 +161,69 @@ def check(G, arm, ob, acts):
             j, bn = jump(samples[a][ia], samples[b][ib])
             join[f"{a}[{ia}]-{b}[{ib}]"] = dict(cm=round(j, 3), bone=bn, pct=round(100 * j / L, 2))
     res["join"] = join
+    # the wingtip's path in Flap, seen from the side (forward, up; cm from the shoulder): a figure-eight, not a line
+    if "Flap" in samples:
+        tip = []
+        for fr in samples["Flap"]:
+            d = fr[0]["p%d.L" % G["M"]["n_prim"]] - fr[1]["humerus.L"]
+            tip.append((round(float(d[0]) * 100, 1), round(float(d[2]) * 100, 1)))
+        res["flap_tip"] = tip
+        xs = [t[0] for t in tip]
+        res["flap_tip_fwd_range_cm"] = round(max(xs) - min(xs), 1)
+    res["strays"] = strays(G, arm, ob, acts)
     res["inside"] = inside(G, arm, ob, acts)
     path = os.path.join(G["OUTDIR"], f"{SPECIES}_anim.json")
     os.makedirs(G["OUTDIR"], exist_ok=True)
     json.dump(res, open(path, "w"), indent=1, default=float)
-    for k in ("seam", "pop", "feet", "join", "inside"):
+    for k in ("seam", "pop", "feet", "join", "strays", "inside"):
         print("ANIM", SPECIES, k, json.dumps(res[k], default=float))
     return res
+
+
+def strays(G, arm, ob, acts, far=0.22):
+    """Cards standing off the folded bird (Idle frame 0): parts with a vertex farther than `far` x length from the body
+    skin (the tail and the legs excepted). Names the part and the bone that carries its farthest vertex."""
+    names = G["names"]
+    if "lint_part" not in ob.data.attributes:
+        return {}
+    pp = _parts(ob, names)
+    me = ob.data
+    L = G["SP"]["lengthCm"] / 100
+    arm.animation_data.action = acts["Idle"]
+    bpy.context.scene.frame_set(_frames(acts["Idle"])[0])
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = ob.evaluated_get(dg)
+    em = ev.to_mesh()
+    co = [mathutils.Vector(v.co) for v in em.vertices]
+    ev.to_mesh_clear()
+    if os.environ.get("BB_STRAY_DEBUG"):
+        for b in ("humerus.R", "s10.R", "s11.R", "s12.R", "p1.R"):
+            pb = arm.pose.bones[b]
+            print("BONE", b, "parent", pb.parent.name, "head", tuple(round(x, 4) for x in pb.head), "tail", tuple(round(x, 4) for x in pb.tail),
+                  "rest", tuple(round(x, 4) for x in pb.bone.head_local), "q", tuple(round(x, 3) for x in pb.rotation_quaternion), "loc", tuple(round(x, 4) for x in pb.location))
+    body = {k for k, v in names.items() if v in ("body", "scanbody")}
+    polys = [tuple(p.vertices) for p, part in zip(me.polygons, pp) if part in body]
+    bvh = BVHTree.FromPolygons(co, polys, all_triangles=False)
+    out = {}
+    for poly, part in zip(me.polygons, pp):
+        nm = names.get(int(part), "?")
+        base = nm.replace("_R", "")
+        if part in body or base.startswith(("tail", "tube", "web", "beak", "mouth", "eye", "lid", "claw", "toe")):
+            continue
+        for v in poly.vertices:
+            hit = bvh.find_nearest(co[v])
+            if hit[0] is not None and hit[3] > far * L:
+                g = max(me.vertices[v].groups, key=lambda g: g.weight, default=None)
+                bn = ob.vertex_groups[g.group].name if g else "?"
+                key = f"{nm}#{int(part)}"
+                d = round(hit[3] / L, 2)
+                if key not in out or out[key][0] < d:
+                    out[key] = (d, bn)
+                    if os.environ.get("BB_STRAY_DEBUG"):
+                        print("STRAY", key, "bind", tuple(round(x, 4) for x in me.vertices[v].co), "posed", tuple(round(x, 4) for x in co[v]),
+                              [(ob.vertex_groups[g.group].name, round(g.weight, 3)) for g in me.vertices[v].groups],
+                              "sb", G["sb"].verts[v] if "sb" in G else None, G["sb"].weights[v] if "sb" in G else None, "S", G["S"])
+    return dict(sorted(out.items(), key=lambda x: -x[1][0])[:12])
 
 
 def _parts(ob, names):
@@ -397,8 +458,8 @@ def model_sheet(G, arm, acts):
              ("Idle", 0, (4.0, 4.0, 2.5), (0, 0, L * 0.3), L * 1.4, "3/4"),
              ("Idle", 0, (6.0, 0.0, L * 0.5), (0, 0, L * 0.35), L * 1.2, "front"),
              ("Idle", 0, (-4.0, 2.5, 3.5), (0, 0, L * 0.3), L * 1.4, "back"),
-             ("Glide", 0, (0.3, 0.0, 6.0), (0, 0, L * 0.3), span * 1.08, "glide top"),
-             ("Glide", 0, (0.5, 0.3, -6.0), (0, 0, L * 0.3), span * 1.08, "glide below")]
+             ("Glide", 0, (-L * 0.1, 0.0, 6.0), (0, 0, L * 0.3), span * 1.08, "glide top"),
+             ("Glide", 0, (-L * 0.1, 0.0, -6.0), (0, 0, L * 0.3), span * 1.08, "glide below")]
     for c, (clipn, fr, loc, look, scl, lab) in enumerate(shots):
         arm.animation_data.action = acts[clipn]
         bpy.context.scene.frame_set(fr)
