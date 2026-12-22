@@ -1275,6 +1275,17 @@ namespace LyudPeople
 		float Score(const FPerson& P, const FActivity& A, int& OutSlot, int* OutLack = nullptr, bool bWant = false) const;
 		int PickSlot(const FPerson& P, const FActivity& A, float& OutMinutes) const;
 		bool SlotFits(const FPerson& P, const FActivity& A, int Slot) const;
+		/** PickSlot's look at a place as a whole: the circle round its slots' Approach points (R < 0: not worked out yet), so
+		 *  a place whose nearest slot can't be near enough to be chosen is passed by without a look at each of its slots.
+		 *  Worked out when first needed (N: the slot count it was worked out for); whatever moves an Approach (Index,
+		 *  SetRailStop, UpdateSnowSlots) clears it. */
+		struct FSlotsRound
+		{
+			float X = 0.f, Y = 0.f, R = -1.f;
+			int N = -1;
+			bool bClubSeats = false;    // (a club seat among them: one may be theirs, scored a long way down)
+		};
+		mutable std::vector<FSlotsRound> SlotsRound;
 		float Trait(const FPerson& P, const std::string& T) const;
 		bool AddPeople(const LyudJson::FValue& J, bool bTown);
 		/** Their duty's own workplace for an activity (-1 none) and role. */
