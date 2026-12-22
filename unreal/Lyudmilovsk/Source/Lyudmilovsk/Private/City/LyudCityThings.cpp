@@ -63,6 +63,7 @@
 #include "Weather/LyudWeather.h"
 #include "World/LyudCityBuilding.h"
 #include <atomic>
+#include "UI/LyudLeaveKey.h"
 #if __has_include("Dev/LyudDev.h")
 #include "Dev/LyudDev.h"
 #define LYUD_CITY_THINGS_DEV 1
@@ -123,6 +124,9 @@ namespace LyudCityThingsImpl
 	constexpr float LiftFadeIn = 0.5f;
 	constexpr double LiftHold = 0.35;
 	constexpr double LiftSeconds = 20.0;
+	/** A table-tennis rally: the bat's stroke at a hit (s) and how far it pushes forward (cm). */
+	constexpr float BatStroke = 0.3f;
+	constexpr float BatPush = 16.f;
 
 	FString Str(const std::string& S)
 	{
@@ -278,7 +282,7 @@ namespace LyudCityThingsImpl
 	/** Esc or Tab: the keys that leave a page, a show, a game or a chooser (the diary's Tab does not open over them). */
 	bool LeavePressed(const APlayerController* PC)
 	{
-		return PC && (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab));
+		return PC && (LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Tab));
 	}
 
 	bool OtherScreenUp(const UObject* WorldContext)
@@ -1135,7 +1139,7 @@ void ULyudCityThings::TickLie(AHeroCharacter* Hero, APlayerController* PC, bool 
 	}
 	const bool bSettled = FadeMinutes == 0 && !bFadingIn && JumpLeft <= 0.0;
 	if (bSettled && !Page && GFrameCounter != PageFrame
-		&& ((!bTalk && PC->WasInputKeyJustPressed(EKeys::E)) || PC->WasInputKeyJustPressed(EKeys::Escape)))
+		&& ((!bTalk && PC->WasInputKeyJustPressed(EKeys::E)) || LyudLeave::Pressed(PC)))
 	{
 		EndLie(true);
 	}
@@ -1343,13 +1347,14 @@ void ULyudCityThings::TouchThing(int32 Thing)
 	{
 		TouchCurl = 0.12f;
 	}
-	else if (What == "window" || What == "vent" || What == "balcony_door" || What == "tap" || What == "kettle")
+	else if (What == "window" || What == "vent" || What == "balcony_door" || What == "tap" || What == "kettle" || What == "bicycle"
+		|| What == "watering")
 	{
-		TouchCurl = 0.62f;
+		TouchCurl = 0.62f;     // (a bicycle's grip, a watering can's handle)
 	}
-	else if (What == "photo" || What == "note")
+	else if (What == "photo" || What == "note" || What == "aquarium")
 	{
-		TouchCurl = 0.7f;
+		TouchCurl = 0.7f;      // (a pinch of the fish food)
 	}
 	if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
 	{
@@ -2810,6 +2815,9 @@ void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 
 	GameBeatShown = -1;
 	const LyudCity::FGameDef* D = Model->GameDef(Playing->Def);
 	const LyudCity::FRegular* R = Model->RegularOf(*Playing);
+	// a table-tennis rally: the right hand takes a bat's grip (kept by TickGame, let go by EndGame)
+	bGameBat = D->Type == LyudCity::EGameType::Rally && Model->Things[(size_t)Thing].Prop("what") == "table_tennis";
+	GameStroke = 0.f;
 	const FText Title = LyudText::Get(LyudCityThingsImpl::Str(D->Title));
 	GameOpponent = R ? LyudText::Get(LyudCityThingsImpl::Str(R->Name)) : FText::GetEmpty();
 	GameTitle = R ? LyudText::Get(TEXT("city.game.title_vs"), { FStringFormatArg(Title.ToString()), FStringFormatArg(GameOpponent.ToString()) }) : Title;
@@ -2908,8 +2916,13 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 		{
 			Sound->PlayEffect(LyudCityThingsImpl::Name(Pool), ThingLocation(G.Thing));
 		}
+		if (bGameBat && (G.Beat == LyudCity::EGameBeat::Hit || G.Beat == LyudCity::EGameBeat::Bull))
+		{
+			GameStroke = LyudCityThingsImpl::BatStroke;     // the bat goes forward to meet the ball
+		}
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: game beat %s %d:%d round %d"), UTF8_TO_TCHAR(LyudCity::GameBeatName(G.Beat)), G.Score, G.OppScore, G.Round);
 	}
+	HoldGameBat(Hero, DeltaTime);
 	// the language switched mid-game: the keys and the texts again in the new words (no beat, so no sound)
 	const bool bRelang = LyudText::Language() != GameLang;
 	if (bRelang)
@@ -2937,6 +2950,40 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 	{
 		FinishGame();
 	}
+}
+
+void ULyudCityThings::HoldGameBat(AHeroCharacter* Hero, float DeltaTime)
+{
+	UHeroReachComponent* Reach = bGameBat && Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+	if (!Reach)
+	{
+		return;
+	}
+	// the hand already has something (a bun, a bottle, a cigarette riding on its bone would be swung as the bat), another
+	// system holds it (the camera raised) or the bars or the rungs have it: no grip, the rally is played without it
+	const ULyudHandUse* InHand = ULyudHandUse::Get(this);
+	if (Hero->IsHandTaken() || (InHand && InHand->IsHolding()) || (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this)))
+	{
+		Reach->ClearOverrideHold(this);
+		return;
+	}
+	// a shake-hands grip held low before him, the bat's face toward the table; a hit pushes it forward and up and back
+	// (0 -> 1 -> 0 over the stroke). The pose and its handle are made once; only the place changes (nothing allocated).
+	GameStroke = FMath::Max(0.f, GameStroke - DeltaTime);
+	const float Swing = FMath::Sin(PI * GameStroke / LyudCityThingsImpl::BatStroke);
+	if (GameBatPose.Shape.IsEmpty())
+	{
+		GameBatPose.FingerDir = FVector(0.45f, 0.f, -0.89f);
+		GameBatPose.PalmNormal = FVector(0.f, -1.f, 0.f);
+		GameBatPose.Curl = 0.72f;
+		GameBatPose.OuterCurl = 0.85f;
+		GameBatPose.PitchFollow = 0.3f;
+		GameBatPose.BlendTime = 0.25f;
+		// the handle in the fist (palm frame: X the fingers, Z out of the palm, Y along the grip)
+		GameBatPose.Shape.AddCapsule(FVector(0.f, 0.f, 1.6f), FVector(0.f, 1.f, 0.f), 5.f, 1.3f);
+	}
+	GameBatPose.Pos = FVector(44.f + LyudCityThingsImpl::BatPush * Swing, 20.f - 6.f * Swing, -40.f + 6.f * Swing);
+	Reach->SetOverrideHold(GameBatPose, this, EHeroHoldPriority::Grip);
 }
 
 void ULyudCityThings::UpdateGamePanel(bool bTexts)
@@ -3168,6 +3215,15 @@ void ULyudCityThings::EndGame(bool bFinished)
 	if (GamePanel.IsValid())
 	{
 		GamePanel->SetVisibility(EVisibility::Collapsed);
+	}
+	if (bGameBat)
+	{
+		bGameBat = false;
+		GameStroke = 0.f;
+		if (UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(this))
+		{
+			Reach->ClearOverrideHold(this);
+		}
 	}
 	GameBeatShown = -1;
 	GamePaid = 0;
@@ -3407,7 +3463,7 @@ void ULyudCityThings::TickProcedure(AHeroCharacter* Hero, APlayerController* PC,
 		Note(LyudText::Get(TEXT("city.proc.walked")));
 		return;
 	}
-	if (GFrameCounter != ProcFrame && PC->WasInputKeyJustPressed(EKeys::Escape))
+	if (GFrameCounter != ProcFrame && LyudLeave::Pressed(PC))
 	{
 		EndProcedure(false);
 		Note(LyudText::Get(TEXT("city.proc.walked")));

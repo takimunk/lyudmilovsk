@@ -1701,6 +1701,15 @@ def _r4(B):
     # a table-tennis table set up in the front of the department, the bats and a ball left on it
     st.pingpong_table(B, -17.6, 21.95, zf, 0.0)
     sk.price_tag(B, -18.05, 23.55, zf, 90.0, cell="label_33", h=0.2, w=0.14)
+    # round 9: the three show pieces answer (tools/city/content/x_p_store.json): a rally at the table, the bell and the
+    # grips of the bicycle, a lie-down in the tent on its sleeping bag; shoppers stop at them (visit spots)
+    _thing(B, "f1_pingpong", "play", (-17.6, 21.95, zf + 0.82), 0.0, what="table_tennis")
+    B.spot("f1_pingpong_a", "stand", (-19.35, 21.95, zf), 90.0)
+    B.spot("f1_pingpong_b", "stand", (-15.85, 21.95, zf), 270.0)
+    _thing(B, "f1_show_bike", "machine", (-16.45, 24.4, zf + 1.0), 300.0, what="bicycle")
+    B.spot("f1_bike_look", "stand", (-15.6, 23.45, zf), 225.0)
+    _thing(B, "f1_tent", "bed", (-19.235, 24.285, zf + 0.1), 90.0, height=0.1)
+    B.spot("f1_tent_look", "stand", (-17.45, 23.75, zf), 270.0)
     # its own light: a green enamel shade over the tent and the bicycle (real), a second one dark over the skis
     sk.pendant_saucer(B, -18.0, 25.4, Z_ROOF0, drop=1.75, style="dome", mat="CT_PlasterGreen", light=True, lumens=900,
                       colour="#FFE4BE", radius=6.0)

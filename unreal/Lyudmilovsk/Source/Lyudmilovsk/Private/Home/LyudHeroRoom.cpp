@@ -33,6 +33,7 @@
 #include "Plants/GameCalendar.h"
 #include "Plants/ProceduralPlant.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudLeaveKey.h"
 #if __has_include("Dev/LyudDev.h")
 #include "Dev/LyudDev.h"
 #define LYUD_HOME_DEV 1
@@ -380,11 +381,12 @@ void ULyudHeroRoom::CutWall()
 
 void ULyudHeroRoom::ApplyLight()
 {
-	for (UPointLightComponent* Light : Lights)
+	// (the lights were made one for each lamp of the data, in its order: the desk lamp has a switch of its own)
+	for (int32 I = 0; I < Lights.Num(); ++I)
 	{
-		if (Light)
+		if (Lights[I] && I < (int32)Model->Lamps.size())
 		{
-			Light->SetVisibility(Model->bLight);
+			Lights[I]->SetVisibility(Model->LampLit(Model->Lamps[(size_t)I]));
 		}
 	}
 }
@@ -795,6 +797,12 @@ bool ULyudHeroRoom::Use(const FString& PlaceId)
 		Note(LyudText::Get(Model->bLight ? TEXT("city.myroom.light.on") : TEXT("city.myroom.light.off")));
 		return true;
 	}
+	if (PlaceId == TEXT("desk_lamp"))
+	{
+		ToggleDesk();
+		Note(LyudText::Get(Model->bDesk ? TEXT("city.myroom.desk.on") : TEXT("city.myroom.desk.off")));
+		return true;
+	}
 	const int32 Slot = Model->FindSlot(LyudStr::Std(PlaceId));
 	if (Slot < 0)
 	{
@@ -1165,7 +1173,7 @@ void ULyudHeroRoom::TickChoice()
 		return;
 	}
 	// (Tab too: the chooser holds the screen, so the diary could not open over it and Tab did nothing)
-	if (PC->WasInputKeyJustPressed(EKeys::S) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::Escape)
+	if (PC->WasInputKeyJustPressed(EKeys::S) || PC->WasInputKeyJustPressed(EKeys::W) || LyudLeave::Pressed(PC)
 		|| PC->WasInputKeyJustPressed(EKeys::Tab) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Up) || PC->WasInputKeyJustPressed(EKeys::Down))
 	{
 		EndChoice(false);
@@ -1291,6 +1299,28 @@ bool ULyudHeroRoom::IsLightOn() const
 	return Model && Model->bLight;
 }
 
+void ULyudHeroRoom::ToggleDesk()
+{
+	if (!Model)
+	{
+		return;
+	}
+	Model->bDesk = !Model->bDesk;
+	ApplyLight();
+	// the push switch on the lamp's base: a small click where the hand is
+	for (const LyudHome::FLamp& L : Model->Lamps)
+	{
+		if (L.bDesk)
+		{
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("mouse_clicks"), FVector(L.X, L.Y, L.Z - 18.0), 0.45f);
+			}
+			break;
+		}
+	}
+}
+
 void ULyudHeroRoom::DevClear()
 {
 	if (!bLoaded)
@@ -1397,7 +1427,7 @@ FString ULyudHeroRoom::Report() const
 	{
 		return TEXT("HeroRoom: no data");
 	}
-	FString Out = FString::Printf(TEXT("HeroRoom: built %d, light %d, %d things"), bBuilt ? 1 : 0, Model->bLight ? 1 : 0, Model->NumPlaced());
+	FString Out = FString::Printf(TEXT("HeroRoom: built %d, light %d, desk lamp %d, %d things"), bBuilt ? 1 : 0, Model->bLight ? 1 : 0, Model->bDesk ? 1 : 0, Model->NumPlaced());
 	for (const LyudHome::FSlot& S : Model->Slots)
 	{
 		const std::string& What = Model->At(S.Id);

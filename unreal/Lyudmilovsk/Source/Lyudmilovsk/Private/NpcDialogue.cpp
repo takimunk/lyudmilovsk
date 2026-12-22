@@ -45,6 +45,7 @@
 #include "Brushes/SlateColorBrush.h"
 #include "UI/LyudUIStyle.h"
 #include "UI/SLyudFade.h"
+#include "UI/LyudLeaveKey.h"
 
 // ---------------------------------------------------------------------------------------------------
 // The dialogue file
@@ -1090,7 +1091,7 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 		}
 	}
 	// Esc ends a talk where it is (Tab does too: the screen it opens closes the talk above)
-	if (TalkingIndex != INDEX_NONE && PC->WasInputKeyJustPressed(EKeys::Escape))
+	if (TalkingIndex != INDEX_NONE && LyudLeave::Pressed(PC))
 	{
 		Close();
 	}

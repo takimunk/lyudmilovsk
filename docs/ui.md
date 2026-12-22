@@ -23,6 +23,15 @@ On a gamepad: View (Back) is Tab, the shoulders turn the diary's pages, Y finds 
 shop or the bird guide; in the game menu (Menu button / F10) the d-pad or the stick moves between items, A presses, left and right
 step a row's value or a slider, B goes back a page. The item with keyboard or gamepad focus has a warm ring.
 
+**Leave: Esc = B = Android Back.** Every page, talk and scene that closes on Esc reads one "leave" through
+`LyudLeave::Pressed(PC)` / `LyudLeave::IsKey(Key)` (`Private/UI/LyudLeaveKey.h`): the diary, shops, the bird guide, books,
+letters, friends, look, garden, kitchen, telescope, instruments, ship poker, cinema, lighthouse, south uses, fish book, hero
+room, city pages and choosers, the bed and the sleep chooser, a procedure, a talk, the darkroom and album, the transit
+diagram, the ATON start menu, the lab terminal. One press closes or ends the topmost thing only. With nothing up, Esc and
+Back open the pause menu and B stays the game's (it puts a drink down). `ULyudGameMenuSubsystem::HandleKey` lets Back through
+wherever it lets Esc through (pages, a drink at the lips, a talk, lying, a procedure); B never opens the menu.
+`tools/check_engine_data.py` fails on a raw Esc poll.
+
 Inside the diary the arrows and the d-pad (and the left stick, off the map) move a cursor over what can be pressed on the pages:
 the first up / down / Enter / A shows it on the chosen thing (or the first), it goes to the nearest button that way, along a list
 or the pockets' grid by their order (scrolling it), and left / right turn the page where there is nothing more that way; Enter

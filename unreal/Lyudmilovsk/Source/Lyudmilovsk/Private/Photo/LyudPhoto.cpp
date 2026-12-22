@@ -64,6 +64,7 @@
 #include "Widgets/SLeafWidget.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
+#include "UI/LyudLeaveKey.h"
 
 const FName ULyudPhoto::CameraId(TEXT("camera"));
 const FName ULyudPhoto::FilmId(TEXT("photo_film"));
@@ -806,7 +807,7 @@ void ULyudPhoto::Tick(float DeltaTime)
 	}
 	if (Album.IsValid())
 	{
-		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q)
+		if (PC->WasInputKeyJustPressed(EKeys::P) || LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Q)
 			|| PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
 			CloseAlbum();
@@ -880,6 +881,11 @@ void ULyudPhoto::Tick(float DeltaTime)
 		if (PC->WasInputKeyJustPressed(EKeys::V))
 		{
 			SetRaised(!bRaised);
+		}
+		else if (bRaised && LyudLeave::Pressed(PC))
+		{
+			// "leave" (Esc, gamepad B, Android Back: LyudLeave) lowers the camera from the eye, as it closes everything else
+			SetRaised(false);
 		}
 		// (not over a page that holds the keys: a letter, the allotment's or the kitchen's page)
 		if (!bRaised && Raise <= 0.f && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::P))

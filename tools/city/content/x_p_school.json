@@ -1,5 +1,5 @@
 {
- "_doc": "School No. 1, second and third pass (depth): the buffet and apples, the timetable by weekday, the bell and the hall clock, the wall newspaper's running stories (the lost bag, the escaped hamster) with weather and festival issues, the lessons of every room (school_subjects stamps), break games and clubs (school_games, school_clubs), staff talk, the watchman and the closed notes. Rules by thing id; words in strings/x_p_school.json.",
+ "_doc": "School No. 1, second and third pass (depth): the buffet and apples, the timetable by weekday, the bell and the hall clock, the wall newspaper's running stories (the lost bag, the escaped hamster) with weather and festival issues, the lessons of every room (school_subjects stamps), break games and clubs (school_games, school_clubs), staff talk, the watchman and the closed notes. Rules by thing id; words in strings/x_p_school.json. Round 9 (2026-12-22): the classroom's nature corner and desk answer: the fish fed once a day, the flower stand watered, the teacher's green lamp switched with the exercise books under it; the set school_nature (fish, plants, hamster: the young naturalist's badge); the pupils look at the fish and the teacher waters the stand and marks at the desk (tools/town/town_rooms.py chores).",
  "shops": {
   "school_canteen": {
    "role": "teacher",
@@ -1055,7 +1055,8 @@
      "k": "city.sch.hamster.4",
      "after": 11
     }
-   ]
+   ],
+   "collect": "school_nature/hamster"
   },
   "school_water_plants": {
    "prompt": "city.sch.p.water",
@@ -1086,7 +1087,8 @@
      "k": "city.sch.water.bio",
      "have": "school_subjects/biology"
     }
-   ]
+   ],
+   "collect": "school_nature/plants"
   },
   "school_glassware": {
    "prompt": "city.sch.p.glass",
@@ -1890,6 +1892,102 @@
      "k": "city.sch.closed.take.1"
     }
    ]
+  },
+  "school_class_fish": {
+   "prompt": "city.sch.p.fish",
+   "minutes": 2,
+   "sound": "aquarium_bubbles",
+   "daily": 1,
+   "collect": "school_nature/fish",
+   "lines": [
+    {
+     "k": "city.sch.fish.first",
+     "once": true
+    },
+    {
+     "k": "city.sch.fish.1"
+    },
+    {
+     "k": "city.sch.fish.2"
+    },
+    {
+     "k": "city.sch.fish.3"
+    },
+    {
+     "k": "city.sch.fish.mon",
+     "d": "mon"
+    },
+    {
+     "k": "city.sch.fish.cold",
+     "weather": "cold"
+    },
+    {
+     "k": "city.sch.fish.known",
+     "have": "school_nature/fish"
+    },
+    {
+     "k": "city.sch.fish.all",
+     "count": [
+      "school_nature",
+      3
+     ]
+    }
+   ]
+  },
+  "school_class_plants": {
+   "like": "school_water_plants",
+   "prompt": "city.sch.p.stand",
+   "daily": 1,
+   "collect": "school_nature/plants",
+   "lines": [
+    {
+     "k": "city.sch.stand.1"
+    },
+    {
+     "k": "city.sch.stand.2"
+    },
+    {
+     "k": "city.sch.stand.3"
+    },
+    {
+     "k": "city.sch.stand.sun",
+     "weather": "warm"
+    },
+    {
+     "k": "city.sch.stand.known",
+     "have": "school_nature/plants"
+    }
+   ]
+  },
+  "school_class_lamp": {
+   "like": "light_switch",
+   "prompt": "city.sch.p.lamp",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.sch.lamp.note",
+     "once": true
+    },
+    {
+     "k": "city.sch.lamp.1"
+    },
+    {
+     "k": "city.sch.lamp.2"
+    },
+    {
+     "k": "city.sch.lamp.3"
+    },
+    {
+     "k": "city.sch.lamp.4"
+    },
+    {
+     "k": "city.sch.lamp.eve",
+     "h": [
+      14,
+      16
+     ]
+    }
+   ]
   }
  },
  "rules": {
@@ -2185,6 +2283,15 @@
   },
   "school/canteen_dishes": {
    "act": "school_canteen_dishes"
+  },
+  "school/class_aquarium": {
+   "act": "school_class_fish"
+  },
+  "school/class_plants": {
+   "act": "school_class_plants"
+  },
+  "school/class_lamp": {
+   "act": "school_class_lamp"
   }
  },
  "quests": [
@@ -2454,6 +2561,14 @@
     "chess",
     "naturalists"
    ]
+  },
+  "school_nature": {
+   "title": "city.coll.school_nature.title",
+   "pieces": [
+    "fish",
+    "plants",
+    "hamster"
+   ]
   }
  },
  "closed_by": {
@@ -2500,6 +2615,17 @@
      "after": 12
     }
    ]
+  }
+ },
+ "rewards": {
+  "school_nature": {
+   "pay": 20
+  }
+ },
+ "dev_points": {
+  "sch_nature": {
+   "thing": "P-SCHOOL/class_aquarium",
+   "name": "city.sch.dev.nature"
   }
  }
 }

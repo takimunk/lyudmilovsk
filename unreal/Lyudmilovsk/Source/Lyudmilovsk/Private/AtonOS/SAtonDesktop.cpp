@@ -13,6 +13,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
+#include "UI/LyudLeaveKey.h"
 
 static constexpr float MenuBarHeight = 30.f;
 
@@ -515,7 +516,7 @@ void SAtonDesktop::Tick(const FGeometry& AllottedGeometry, const double InCurren
 
 FReply SAtonDesktop::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
 {
-	if (InKeyEvent.GetKey() == EKeys::Escape && bMenuOpen)
+	if (LyudLeave::IsKey(InKeyEvent.GetKey()) && bMenuOpen)
 	{
 		bMenuOpen = false;
 		return FReply::Handled();

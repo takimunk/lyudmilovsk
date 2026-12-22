@@ -37,6 +37,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/Text/STextBlock.h"
+#include "UI/LyudLeaveKey.h"
 
 // ------------------------------------------------------------------ the item table
 
@@ -1295,7 +1296,7 @@ void ULyudInventoryUI::Tick(float)
 	{
 		const bool bToggle = PC->WasInputKeyJustPressed(EKeys::Tab) || PC->WasInputKeyJustPressed(EKeys::I);
 		const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
-		if (bToggle || PC->WasInputKeyJustPressed(EKeys::T) || PC->WasInputKeyJustPressed(EKeys::Escape)
+		if (bToggle || PC->WasInputKeyJustPressed(EKeys::T) || LyudLeave::Pressed(PC)
 			|| PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right) || (Menu && Menu->IsOpen()))
 		{
 			CloseShop();
@@ -1385,7 +1386,7 @@ void ULyudInventoryUI::TickDrink(APlayerController* PC)
 	}
 	// Tab or Esc puts the bottle down (the screen does not open over a reach; the menu opening cuts it too)
 	const ULyudGameMenuSubsystem* Menu = GetWorld()->GetSubsystem<ULyudGameMenuSubsystem>();
-	if (PC->WasInputKeyJustPressed(EKeys::Tab) || PC->WasInputKeyJustPressed(EKeys::Escape) || (Menu && Menu->IsOpen()))
+	if (PC->WasInputKeyJustPressed(EKeys::Tab) || LyudLeave::Pressed(PC) || (Menu && Menu->IsOpen()))
 	{
 		Reach->CutShort();
 		return;

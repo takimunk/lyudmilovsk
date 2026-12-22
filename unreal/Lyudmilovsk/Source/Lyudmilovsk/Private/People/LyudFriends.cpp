@@ -38,6 +38,7 @@
 #include "Plants/GameCalendar.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudLeaveKey.h"
 #if __has_include("Dev/LyudDev.h")
 #include "Dev/LyudDev.h"
 #define LYUD_FRIENDS_DEV 1
@@ -1436,7 +1437,7 @@ void ULyudFriends::TickMode(APlayerController* PC, float DeltaTime)
 		TalkKeys(PC);
 		return;
 	}
-	const bool bEsc = PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::SpaceBar);
+	const bool bEsc = LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::SpaceBar);
 	static const FKey Digits[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
 	if (Mode == EMode::Gift)
 	{

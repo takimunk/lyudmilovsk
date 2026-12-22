@@ -26,6 +26,7 @@
 #include "South/LyudSouthSpot.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudLeaveKey.h"
 
 namespace
 {
@@ -438,7 +439,7 @@ void ALyudSouthUse::Tick(float DeltaTime)
 		// reading: E turns the page, a step away, Esc, Tab or the inventory shuts it (the page's own hold is not another screen)
 		const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(this);
 		const bool bOther = (GameScreen && GameScreen->IsOpen()) || (UI && UI->IsShopOpen());
-		if (bOther || Dist > Reach + PageLetGo || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab))
+		if (bOther || Dist > Reach + PageLetGo || LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
 			ClosePage();
 			return;

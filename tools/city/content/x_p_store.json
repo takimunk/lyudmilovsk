@@ -1,5 +1,5 @@
 {
- "_doc": "Second pass on the department store (P-STORE): things to look at, try on, listen to and ask about (no new goods). Words: strings/x_p_store.json.",
+ "_doc": "Second pass on the department store (P-STORE): things to look at, try on, listen to and ask about (no new goods). Words: strings/x_p_store.json. Round 9 (2026-12-22): the sports department's show pieces answer: a rally at the table-tennis table (alone, the seller counting), the touring bicycle's grips and bell on its podium (the order book), a lie-down in the tent; the set store_sports (with the exercise bike, the barbell and the wall bars: the department's pennant); shoppers stop at the three (visit spots), the seller tidies them (stock chore).",
  "acts": {
   "ps_window": {
    "like": "look_misc",
@@ -634,7 +634,8 @@
      "k": "city.ps.barbell.4",
      "once": true
     }
-   ]
+   ],
+   "collect": "store_sports/barbell"
   },
   "ps_bike": {
    "like": "exercise_bike",
@@ -657,7 +658,8 @@
       24
      ]
     }
-   ]
+   ],
+   "collect": "store_sports/exercise_bike"
   },
   "ps_wall_bars": {
    "like": "wall_bars",
@@ -678,7 +680,8 @@
      "k": "city.ps.bars.4",
      "once": true
     }
-   ]
+   ],
+   "collect": "store_sports/wall_bars"
   },
   "ps_birds_board": {
    "like": "look_birds",
@@ -821,6 +824,125 @@
     {
      "k": "city.ps.island.5",
      "festival": "new_year"
+    }
+   ]
+  },
+  "ps_pingpong": {
+   "like": "table_tennis",
+   "prompt": "city.ps.p.pingpong",
+   "minutes": 10,
+   "lines": [
+    {
+     "k": "city.ps.pp.1"
+    },
+    {
+     "k": "city.ps.pp.2"
+    },
+    {
+     "k": "city.ps.pp.3"
+    }
+   ],
+   "game": {
+    "type": "rally",
+    "title": "city.ps.pp.title",
+    "need": 6,
+    "speed": 0.8,
+    "zone": 0.55,
+    "shrink": 0.9,
+    "pace": 1.04,
+    "win": [
+     {
+      "k": "city.ps.pp.win.1"
+     },
+     {
+      "k": "city.ps.pp.win.2",
+      "have": "store_sports/pingpong"
+     }
+    ],
+    "draw": [
+     {
+      "k": "city.ps.pp.draw.1"
+     }
+    ],
+    "lose": [
+     {
+      "k": "city.ps.pp.lose.1"
+     },
+     {
+      "k": "city.ps.pp.lose.2"
+     }
+    ],
+    "collect": "store_sports/pingpong",
+    "sounds": {
+     "hit": "pingpong_ball",
+     "end": "pingpong_ball"
+    }
+   }
+  },
+  "ps_show_bike": {
+   "prompt": "city.ps.p.show_bike",
+   "minutes": 2,
+   "sound": "bicycle_bell",
+   "collect": "store_sports/bicycle",
+   "lines": [
+    {
+     "k": "city.ps.sbike.first",
+     "once": true
+    },
+    {
+     "k": "city.ps.sbike.1"
+    },
+    {
+     "k": "city.ps.sbike.2"
+    },
+    {
+     "k": "city.ps.sbike.3"
+    },
+    {
+     "k": "city.ps.sbike.sat",
+     "d": "sat"
+    },
+    {
+     "k": "city.ps.sbike.rain",
+     "weather": [
+      "rain",
+      "snow"
+     ]
+    },
+    {
+     "k": "city.ps.sbike.listed",
+     "have": "store_sports/bicycle"
+    }
+   ]
+  },
+  "ps_tent": {
+   "prompt": "city.ps.p.tent",
+   "pose": "lie",
+   "minutes": 5,
+   "sound": "sail_climb_in",
+   "any_hour": false,
+   "collect": "store_sports/tent",
+   "lines": [
+    {
+     "k": "city.ps.tent.first",
+     "once": true
+    },
+    {
+     "k": "city.ps.tent.1"
+    },
+    {
+     "k": "city.ps.tent.2"
+    },
+    {
+     "k": "city.ps.tent.3"
+    },
+    {
+     "k": "city.ps.tent.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.ps.tent.again",
+     "have": "store_sports/tent"
     }
    ]
   }
@@ -1001,6 +1123,15 @@
   },
   "P-STORE/g_island_2": {
    "act": "ps_island"
+  },
+  "department_store/f1_pingpong": {
+   "act": "ps_pingpong"
+  },
+  "department_store/f1_show_bike": {
+   "act": "ps_show_bike"
+  },
+  "department_store/f1_tent": {
+   "act": "ps_tent"
   }
  },
  "quests": [
@@ -1666,5 +1797,29 @@
   "ps_lost_desk": [
    "@x_ps_lost"
   ]
+ },
+ "collections": {
+  "store_sports": {
+   "title": "city.coll.store_sports.title",
+   "pieces": [
+    "pingpong",
+    "bicycle",
+    "tent",
+    "exercise_bike",
+    "barbell",
+    "wall_bars"
+   ]
+  }
+ },
+ "rewards": {
+  "store_sports": {
+   "pay": 30
+  }
+ },
+ "dev_points": {
+  "ps_sports": {
+   "thing": "P-STORE/f1_pingpong",
+   "name": "city.ps.dev.sports"
+  }
  }
 }

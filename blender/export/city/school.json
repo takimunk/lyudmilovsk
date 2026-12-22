@@ -935,6 +935,36 @@
    "yaw": 180.0
   },
   {
+   "id": "class_aquarium_stand",
+   "kind": "stand",
+   "pos": [
+    -17.6,
+    13.1,
+    0.0
+   ],
+   "yaw": 270.0
+  },
+  {
+   "id": "class_plants_stand",
+   "kind": "stand",
+   "pos": [
+    -17.95,
+    7.2,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "class_desk_marking",
+   "kind": "stand",
+   "pos": [
+    -14.2,
+    13.7,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
    "id": "court_bench_0",
    "kind": "bench",
    "pos": [
@@ -2847,6 +2877,46 @@
    "yaw": 0.0,
    "props": {
     "topic": "dishes"
+   }
+  },
+  {
+   "id": "class_aquarium",
+   "kind": "machine",
+   "pos": [
+    -18.35,
+    13.1,
+    1.05
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "aquarium"
+   }
+  },
+  {
+   "id": "class_plants",
+   "kind": "craft",
+   "pos": [
+    -17.95,
+    6.55,
+    0.9
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "watering"
+   }
+  },
+  {
+   "id": "class_lamp",
+   "kind": "machine",
+   "pos": [
+    -13.82,
+    13.16,
+    1.15
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "switch",
+    "switch": "1"
    }
   }
  ],

@@ -35,6 +35,7 @@
 #include "Sound/SoundWaveProcedural.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudLeaveKey.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudInstr, Log, All);
 
@@ -560,7 +561,7 @@ void ULyudInstruments::Keys()
 {
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	auto Pressed = [PC](const FKey& K) { return PC->WasInputKeyJustPressed(K); };
-	if (Pressed(EKeys::Escape) || Pressed(EKeys::Tab))
+	if (LyudLeave::Pressed(PC) || Pressed(EKeys::Tab))
 	{
 		if (bList)
 		{
@@ -1167,6 +1168,23 @@ void ULyudInstruments::OnCityOpen(FName InScreen, int32)
 	if (InScreen == TEXT("piano"))
 	{
 		Open(false);
+	}
+	else if (InScreen == TEXT("guitar"))
+	{
+		// his guitar in the corner of his room (docs/hero_room.md): played when he has one of his own; else the old one
+		// there, two strings out of six, says where a good one is sold; with his hands full, that he must free them
+		const ULyudInventory* Inv = ULyudInventory::Get(this);
+		const AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+		const bool bHas = Inv && Inv->Count(GuitarItem) > 0;
+		const bool bHandsFull = bHas && Hero && Hero->IsHandTaken();
+		if (bHas && !bHandsFull)
+		{
+			Open(true);
+		}
+		else if (ULyudGameScreen* Toaster = ULyudGameScreen::Get(this))
+		{
+			Toaster->Toast(LyudText::Get(bHandsFull ? TEXT("city.myroom.guitar.hands") : TEXT("city.myroom.guitar.none")));
+		}
 	}
 }
 

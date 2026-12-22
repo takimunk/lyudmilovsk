@@ -728,7 +728,11 @@ What is a real pose and what is a stand-in:
   seat over 0.35 s (`CalcCamera`). A chair knocks (`sail_bump_wood`), a bed, sofa or armchair rustles (`sheets_rustle`).
 * **The hand.** Using a thing standing (a switch, a latch, a tap, a wardrobe, a mailbox, a photo, a lift's door...) sends
   the right hand to it and back (`TouchThing`: `UHeroReachComponent::TouchToward`, only within an arm and with the hand
-  free; not for seats, games, shows, counters he talks across or console runs). E runs the thing only while its own line is
+  free; not for seats, games, shows, counters he talks across or console runs). The fingers close by `what`: a switch
+  pressed nearly straight, a latch, tap, kettle, bicycle grip or watering can's handle taken, a photo, note or the fish food
+  at an aquarium pinched. A rally game at a `what=table_tennis` thing keeps a shake-hands bat grip low before
+  him while it is played (the override hold at Grip, a handle capsule made once), a hit of his pushes it forward over 0.3 s;
+  `EndGame` lets it go on every way out. No bat mesh is drawn yet (no prop of one). E runs the thing only while its own line is
   the one showing (`PromptAllows`), and nothing of the town's is offered on a ladder.
 * **Lying is a camera stand-in** (the hero has no lying pose; the townsfolk's lying clips are on another skeleton): he sits
   on the bed's edge, hidden, and the view settles over 1.6 s (ease in-out) onto a pooled camera at the pillow, looking toward

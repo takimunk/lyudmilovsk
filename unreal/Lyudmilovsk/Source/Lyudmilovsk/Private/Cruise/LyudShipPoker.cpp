@@ -23,6 +23,7 @@
 #include "Plants/GameCalendar.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudLeaveKey.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudPoker, Log, All);
 
@@ -522,7 +523,7 @@ void ULyudShipPoker::Keys()
 {
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	auto Pressed = [PC](const FKey& K) { return PC->WasInputKeyJustPressed(K); };
-	const bool bEsc = Pressed(EKeys::Escape) || Pressed(EKeys::Tab);
+	const bool bEsc = LyudLeave::Pressed(PC) || Pressed(EKeys::Tab);
 	if (Pressed(EKeys::H))
 	{
 		bHelp = !bHelp;
