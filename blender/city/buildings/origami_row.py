@@ -20,6 +20,7 @@ import dress_kit as dk
 import interior_kit as kit
 from citykit import box, prism, triangulate, DOOR_H
 import _homekit as hk
+import _homes3kit as h3
 import _santos as sk
 from _cons_util import wall, win
 from _sheet import thick_sheet
@@ -319,7 +320,7 @@ def _family(B, i):
         f(kit.floor_lamp, -3.12, 3.4, 0.0)
         sh = f(kit.bookshelf, EW, 6.45, 270.0, w=0.9, h=1.7, levels=4, topic="kids", seed=4)
         cr = f(kit.crate, -3.6, 6.9, 20.0, w=0.5, d=0.35, h=0.3, fill="CT_PlasterBlue", seed=1)
-        f(kit.poster, FW, -5.9, 180.0, name="kids_2", w=0.5, zc=1.6)
+        f(kit.picture, -5.9, FW, 180.0, name="painting_pines", w=0.45, zc=2.0)    # 2026-12-22: was (x, y) swapped -- out in the street; kids_2 is in the weekly drawings
         f(kit.plant, -4.9, 3.55, 0.0, kind="monstera", pot="CT_PlasterRed", h=0.8, seed=3)
         # dining kitchen: table with five chairs, kitchen run on the rear wall
         dt = f(kit.table, -4.3, 9.4, 90.0, w=1.5, d=0.85)
@@ -368,6 +369,13 @@ def _family(B, i):
         B.thing("hall_bags", "board", (-4.8, 3.3, 0.3), 180.0, what="bags")
         sk.door_marks(B, gx - 0.6, gx + 0.6, YF + TH, 0.0, top=DOOR_H + 0.2)
         B.thing("hall_heights", "board", (gx + 0.66, YF + TH + 0.3, 1.15), 180.0, what="marks")
+        # homes2 look pass (2026-12-22): the keys over the shoe rack, Dad's slippers by it, cushions on the sofa, the
+        # soup pan on the back burner and the tea towel on the oven, a lace doily under the radio
+        f(h3.key_board, WW, 3.45, 90.0, zc=1.45, n=4, seed=2)
+        f(h3.slippers, -7.42, 3.2, 100.0, mat="CT_Leather")
+        f(h3.cushion_pair, -5.57, 5.2, 90.0, z=0.45, gap=1.45, mats=("CT_PlasterYellow", "CT_PlasterBlue"))
+        h3.kitchen_life(B, -4.3, RW, 0.0, 0.0, KM, board=False, towel_mat="CT_PlasterBlue", seed=3)
+        f(h3.doily, EW - 0.2, 11.2, 270.0, z=0.801, r=0.16)
     run(0, ground_floor)
 
     # ------------------------------------------------------------------------------------ first floor
@@ -410,6 +418,13 @@ def _family(B, i):
         f(kit.toy_bin, -4.0, 7.62, 180.0, z=z, mat="CT_PlasterBlue", seed=5)
         B.thing("kids_toybox", "board", (-4.0, 7.95, z + 0.5), 180.0, what="toybox")
         B.thing("kids_drawing", "board", (EW - 0.05, 7.62, z + 1.5), 270.0, what="drawing")
+        # homes2 look pass (2026-12-22): the striped throw at the bed's foot, two pairs of slippers, the teddy against the
+        # lower bunk's pillow, the bricks left on the children's rug
+        f(h3.throw, -4.62, 5.3, 90.0, z=z + 0.53, w=1.72, d=0.45, mat="CT_PlasterYellow", stripe="CT_PlasterRed")
+        f(h3.slippers, EW - 1.0, 4.25, 0.0, z=z, mat="CT_PlasterPink")
+        f(h3.slippers, EW - 1.0, 6.33, 180.0, z=z, mat="CT_Leather")
+        f(h3.teddy, EW - 0.58, 11.36, 180.0, z=z + 0.46)
+        f(h3.toy_blocks, -4.25, 9.55, 20.0, z=z, n=7, seed=4)
     run(1, first_floor)
 
     # ------------------------------------------------------------------------------------ the loft
@@ -504,7 +519,7 @@ def _dress(B, i):
     with B.dress("santos_dinner", hours=(18.0, 21.0)):          # five places, the soup in the middle (table.d words)
         for (px, py) in ((-4.55, 8.93), (-4.05, 8.93), (-4.55, 9.8), (-4.05, 9.8), (-4.3, 10.03)):
             kit.plates(B, px, py, ttop, 0.0, n=1)
-        for (gx_, gy_) in ((-4.78, 9.12), (-3.82, 9.12), (-4.78, 9.62), (-3.82, 9.62)):
+        for (gx_, gy_) in ((-4.64, 9.12), (-3.96, 9.12), (-4.64, 9.62), (-3.96, 9.62)):     # 2026-12-22: on the top
             kit.glass(B, gx_, gy_, ttop, 0.0)
         sk.soup_pot(B, -4.52, 9.36, ttop, 0.0)
     with B.dress("santos_bags", hours=(13.0, 8.0)):              # dropped by the door after school, gone in the morning
