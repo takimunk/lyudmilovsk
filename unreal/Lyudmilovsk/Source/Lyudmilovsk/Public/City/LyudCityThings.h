@@ -627,6 +627,8 @@ private:
 	int32 PageThing = -1;
 	/** PartsVersion: up by one at every AdoptLoaded. */
 	int32 PartsDataVersion = 0;
+	/** The page up is PageThing's own act (false: a shut plot's words), so its leaves open (IsThingOpen). */
+	bool bPageOpensThing = false;
 	int32 PageLeft = 0;
 	FVector PageFrom = FVector::ZeroVector;
 	FText PageTitle;
