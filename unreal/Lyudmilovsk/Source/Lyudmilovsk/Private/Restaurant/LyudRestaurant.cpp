@@ -1522,10 +1522,10 @@ bool ALyudRestaurant::SitHero(int32 Seat)
 	const FTransform Local(FRotator(0.f, -S.Yaw, 0.f), FVector(S.At.X * 100.f, -S.At.Y * 100.f, S.At.Z * 100.f));
 	H->SitOn(RootComponent, Local, S.Height * 100.f);
 	H->SetStandUpOffset(StandOffsetFor(Seat));
-	// looking at the table
+	// looking at the table: the view turns down to it as he sits (it snapped there)
 	if (APlayerController* PC = LyudRest::Controller(GetWorld()))
 	{
-		PC->SetControlRotation(FRotator(-28.f, YawToWorld(S.Yaw).Yaw, 0.f));
+		SeatLook.Start(PC, FRotator(-28.f, YawToWorld(S.Yaw).Yaw, 0.f));
 	}
 	if (HeroTableIx != S.Table)
 	{
@@ -1906,6 +1906,18 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 		SetPrompt(FString());       // a bird is flown: "sit" / "stand up" does not stay on the screen
 		CloseMenu();                // nor the menu card, which holds the inventory's lock and nobody is left to put down
 		return;
+	}
+	// the view on its way down to the table (only while he still sits: up again, the look is his)
+	if (SeatLook.IsRunning())
+	{
+		if (HeroSeatIx >= 0 && H->IsSeated())
+		{
+			SeatLook.Tick(DeltaTime);
+		}
+		else
+		{
+			SeatLook.Stop();
+		}
 	}
 	// the seat let go of him another way (Space, a step)
 	if (HeroSeatIx >= 0 && !H->IsSeated())

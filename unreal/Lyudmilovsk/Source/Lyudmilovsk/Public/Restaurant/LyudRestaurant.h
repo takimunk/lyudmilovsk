@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "LyudLookEase.h"
 #include "LyudSave.h"
 #include "LyudRestaurant.generated.h"
 
@@ -291,6 +292,8 @@ private:
 
 	// the hero's visit
 	int32 HeroSeatIx = -1, HeroTableIx = -1;
+	/** The view turning down to the table as he sits (SitHero starts it, TickHero runs it). */
+	FLyudLookEase SeatLook;
 	float SatAt = 0.f;
 	bool bFreeBrought = false;
 	bool bBillAsked = false, bBillServed = false;
