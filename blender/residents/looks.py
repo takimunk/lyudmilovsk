@@ -374,6 +374,36 @@ def tint_for(rnd, garment, slot, style, extras, age):
 
 # ------------------------------------------------------------------------------------------------ a look
 
+def skin_undertone(rnd, anc, age):
+    """The person's own undertone: a multiplier of the skin's tone per channel (linear RGB), riding the skin tint, so
+    two people with one skin tile don't look the same: light skins warm (peach to olive), dark skins a little golden
+    or a little cool, kids and the old a touch rosier. Its own random stream: the look's other draws stay put."""
+    if anc == "african":
+        w, g = rnd.uniform(-0.03, 0.03), rnd.uniform(-0.01, 0.03)
+    elif anc == "asian":
+        w, g = rnd.uniform(0.0, 0.05), rnd.uniform(0.0, 0.035)
+    else:
+        w, g = rnd.uniform(0.025, 0.075), rnd.uniform(-0.01, 0.03)
+    if age < 12 or age >= 70:
+        w += 0.015
+    return [round(1 + w, 3), round(1 + g * 0.5, 3), round(1 - w * 1.1 - g * 0.6, 3)]
+
+
+# eyebrow proxies (wardrobe.EYEBROWS) by how full they are, after atlases.brow_fill: a man or an elder mostly gets a
+# full one (the drawn one stays one choice of several); young women and kids keep the draw.
+BROWS_FULL_M = [("eyebrow004", 3), ("eyebrow010", 3), ("eyebrow002", 2.5), ("eyebrow005", 2), ("eyebrow001", 2),
+                ("eyebrow011", 1), ("eyebrow007", 0.4), ("eyebrow006", 0.25)]
+BROWS_FULL_F = [("eyebrow008", 3), ("eyebrow012", 2), ("eyebrow002", 2), ("eyebrow003", 1.5), ("eyebrow009", 1),
+                ("eyebrow007", 0.5)]
+
+
+def fuller_brows(rnd, sex, age, drawn):
+    if age < 13 or (sex == "f" and age < 55):
+        return drawn
+    table = BROWS_FULL_M if sex == "m" else BROWS_FULL_F
+    return pick(rnd, [(b, w * (1.5 if b == drawn else 1.0)) for b, w in table])
+
+
 def make_look(person, seed, names, parents_looks=None, fixed=None):
     """fixed: a CAST entry; each value replaces its draw after the draw (the order of the draws stays)."""
     fixed = fixed or {}
@@ -453,7 +483,10 @@ def make_look(person, seed, names, parents_looks=None, fixed=None):
     skin = rnd.choice(W.SKINS[(band, anc, sex)])
     # darker for a caucasian or asian skin on a mixed body, lighter for an african one
     shade = tone * (1.0 - 0.45 * mix[0] if anc != "african" else 1.0 + 0.9 * (mix[1] + mix[2])) * rnd.uniform(0.94, 1.06)
-    skin_tint = round(clamp(shade, 0.5, 1.7 if anc == "african" else 1.12), 3)
+    if anc == "caucasian":                # MakeHuman's light skins brightened past 1 read white-grey, not fair
+        shade *= 0.95
+    skin_tint = round(clamp(shade, 0.5, 1.7 if anc == "african" else 1.08), 3)
+    skin_rgb = skin_undertone(rng_for(seed, key, "skin"), anc, age)
 
     # hair
     grey_p = 0.0 if age < 35 else clamp((age - 35) / 40, 0, 0.92)
@@ -492,7 +525,7 @@ def make_look(person, seed, names, parents_looks=None, fixed=None):
         hair = None
     hair_color, hair = fixed.get("hair_color", hair_color), fixed.get("hair", hair)
     # brows, lashes, eyes
-    brows = rnd.choice(W.EYEBROWS_F if sex == "f" else W.EYEBROWS_M)
+    brows = fuller_brows(rng_for(seed, key, "brows"), sex, age, rnd.choice(W.EYEBROWS_F if sex == "f" else W.EYEBROWS_M))
     lashes = rnd.choice(W.EYELASHES_F if sex == "f" else W.EYELASHES_M)
     brow_color = hair_nat if hair_color in ("dyed_purple", "dyed_blue", "dyed_pink", "platinum") else hair_color
     if brow_color in ("white", "silver") and rnd.random() < 0.5:
@@ -561,7 +594,7 @@ def make_look(person, seed, names, parents_looks=None, fixed=None):
 
     look = dict(key=key, model=model_name(key), sex=sex, age=age, occupation=person.get("occupation", ""),
                 style=style, ancestry=mix, tone=tone, genes=genes, macro=macro, targets=targets,
-                skin=skin, skin_tint=skin_tint, iris=iris, eyebrows=brows, eyelashes=lashes,
+                skin=skin, skin_tint=skin_tint, skin_rgb=skin_rgb, iris=iris, eyebrows=brows, eyelashes=lashes,
                 hair=hair, hair_natural=hair_nat, hair_color=hair_color, brow_color=brow_color,
                 hair_rgb=list(W.HAIR_COLORS[hair_color]), brow_rgb=list(W.HAIR_COLORS[brow_color]),
                 clothes=outfit, tints=tints, accessories=acc, accessory_tints=acc_tints)

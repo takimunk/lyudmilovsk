@@ -498,7 +498,8 @@ def build_one(look, data, mats, out_dir):
 
     # UVs, tints, materials (before the budget: the decimation carries UVs and tints along, island by island)
     skin_t = float(look["skin_tint"]) * 0.5
-    sec = set_uvs(bm, data, "skins/" + look["skin"], uniform(len(bm.data.polygons), (skin_t, skin_t, skin_t), 1.0))
+    skin_rgb = tuple(skin_t * k for k in look.get("skin_rgb", (1.0, 1.0, 1.0)))     # the person's undertone
+    sec = set_uvs(bm, data, "skins/" + look["skin"], uniform(len(bm.data.polygons), skin_rgb, 1.0))
     assign(bm, mats, sec)
     for p, k in parts:
         me = p.data
