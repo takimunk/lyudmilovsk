@@ -2,6 +2,7 @@
 #include "UI/LyudQuests.h"
 
 #include "NpcDialogue.h"
+#include "Audio/LyudSoundscape.h"
 #include "BirdSim.h"
 #include "Birds/BirdLife.h"
 #include "Camera/CameraActor.h"
@@ -15,6 +16,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudGameMenu.h"
@@ -524,7 +526,7 @@ int32 UBirdFeederSubsystem::FeederInReach() const
 		{
 			continue;
 		}
-		const FVector Tray = Actors[I]->TrayLocation();
+		const FVector TrayAt = Actors[I]->TrayLocation();
 		const FVector Foot = Actors[I]->GetActorLocation();
 		const float D = FVector::Dist2D(Eye, Foot);
 		// at arm's length and looking at it (anywhere from its foot to its roof)
@@ -603,13 +605,25 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 	// (only while the feeder's line is the one showing: the vending machine's or a talk offer's line up over it has the press)
 	if (UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 	{
-		if (bFeed)
-		{
-			Fill(At, Held, 1);
-		}
-		else
+		// the hand goes to the tray: a handful poured in (the seeds rustle out of the bag), or the feeder lifted off its foot
+		const FVector TrayAt = Actors.IsValidIndex(At) && Actors[At] ? Actors[At]->TrayLocation()
+			: S.Location + FVector(0.f, 0.f, ABirdFeeder::TrayTop);
+		const bool bDone = bFeed ? Fill(At, Held, 1) > 0 : true;
+		if (!bFeed)
 		{
 			TakeBack(At);
+		}
+		if (bDone)
+		{
+			AHeroCharacter* Hand = Cast<AHeroCharacter>(PC->GetPawn());
+			if (UHeroReachComponent* Reach = Hand ? Hand->FindReach() : nullptr)
+			{
+				Reach->TouchToward(TrayAt, bFeed ? 0.35f : 0.7f, bFeed ? 0.8f : 0.6f, this, 80.f);
+			}
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(bFeed ? FName(TEXT("food_wrap")) : FName(TEXT("sail_bump_wood")), TrayAt, bFeed ? 0.7f : 0.4f);
+			}
 		}
 	}
 }
