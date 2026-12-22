@@ -394,12 +394,22 @@ void ULyudCinema::StartCard()
 		Stop(true);
 		return;
 	}
-	const LyudFilm::FFilm& F = Model->Films[(size_t)Queue[QueueAt]];
 	Phase = EPhase::Card;
 	PhaseStart = World->GetTimeSeconds();
 	Caption = -2;
 	PlayedShare = 0.f;
 	FadeLight(0.f);
+	ShowCard();
+}
+
+void ULyudCinema::ShowCard()
+{
+	if (QueueAt < 0 || QueueAt >= Queue.Num())
+	{
+		return;
+	}
+	const LyudFilm::FFilm& F = Model->Films[(size_t)Queue[QueueAt]];
+	CaptionLang = LyudText::Language();
 	ShowCaption(LyudText::Get(TEXT("city.film.title")), LyudText::Get(TEXT("city.film.card"), {
 		FStringFormatArg(LyudText::Get(LyudStr::Str(F.Title)).ToString()),
 		FStringFormatArg(LyudText::Get(LyudStr::Str(F.Maker)).ToString()),
@@ -601,6 +611,11 @@ void ULyudCinema::Tick(float DeltaTime)
 		if (Now - PhaseStart >= LyudCinemaImpl::CardSeconds)
 		{
 			StartFilm();
+		}
+		else if (CaptionLang != LyudText::Language())
+		{
+			// a language switched in the menu over the title card: the card in the new words (it kept the old ones)
+			ShowCard();
 		}
 		return;
 	}

@@ -77,6 +77,8 @@ private:
 	void BuildRig(int32 Cinema);
 	void FreeRig();
 	void StartCard();
+	/** The title card of the film now in the queue, in the language now (again after a switch while it shows). */
+	void ShowCard();
 	void StartFilm();
 	void EndFilm(bool bWatched);
 	void ShowCaption(const FText& Title, const FText& Body);
