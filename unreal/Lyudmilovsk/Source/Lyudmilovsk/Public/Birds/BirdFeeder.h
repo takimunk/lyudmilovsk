@@ -150,6 +150,9 @@ private:
 	FVector PourAt = FVector::ZeroVector;
 	/** The palm held out with seeds on it (not the bag): it is the open palm that tips over the tray. */
 	bool bPourPalm = false;
+	/** A feeder being taken back (E, the hand empty): it goes into the pocket once the hand has reached it. */
+	int32 TakeIndex = -1;
+	float TakeLeft = 0.f;
 	float Ready(const FBirdFeederState& S) const;
 
 	UPROPERTY(SaveGame) TArray<FBirdFeederState> States;

@@ -509,6 +509,15 @@ void UBirdFeederSubsystem::Tick(float DeltaTime)
 	}
 	UpdatePrompt(World->GetFirstPlayerController());
 	TickPour(DeltaTime);
+	if (TakeLeft > 0.f && (TakeLeft -= DeltaTime) <= 0.f)
+	{
+		TakeLeft = 0.f;
+		if (States.IsValidIndex(TakeIndex))
+		{
+			TakeBack(TakeIndex);
+		}
+		TakeIndex = -1;
+	}
 }
 
 void UBirdFeederSubsystem::StartPour(const FVector& TrayAt)
@@ -675,7 +684,8 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 	}
 	bPrompt = true;
 	// (only while the feeder's line is the one showing: the vending machine's or a talk offer's line up over it has the press)
-	if (UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
+	// (not again while the hand is still on its way to a feeder being taken back)
+	if (TakeLeft <= 0.f && UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 	{
 		// the hand goes to the tray: a handful poured in (the seeds rustle out of the bag), or the feeder lifted off its foot
 		const FVector TrayAt = Actors.IsValidIndex(At) && Actors[At] ? Actors[At]->TrayLocation()
@@ -683,7 +693,9 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 		const bool bDone = bFeed ? Fill(At, Held, 1) > 0 : true;
 		if (!bFeed)
 		{
-			TakeBack(At);
+			// taken once the hand is on it (it went in the frame of the press, before the hand had moved)
+			TakeIndex = At;
+			TakeLeft = 0.3f;
 		}
 		if (bDone)
 		{
