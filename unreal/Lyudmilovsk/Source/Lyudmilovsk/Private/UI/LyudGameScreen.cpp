@@ -156,12 +156,13 @@ void ULyudGameScreen::OnWorldBeginPlay(UWorld& InWorld)
 	bAnnounced = false;
 	bWalked = false;
 	bWalkFromSet = false;
-	// what the diary's first opening loads (its handwriting, paper, page material, the maps): read in the background
-	// from the level's start, so that opening only finds them in memory
+	// what the diary's first opening loads (its handwriting, paper, page material, the maps) and the binoculars' mask (the
+	// HUD's first look through them: BinocularsMask): read in the background from the level's start and held by ULyudPrefetch,
+	// so that MapTexture/BinocularsMask's LoadObject only finds them in memory (it still loads them itself if asked sooner)
 	static const TCHAR* const DiaryAssets[] = {
 		TEXT("/Game/UI/Diary/Fonts/FF_Caveat_Regular"), TEXT("/Game/UI/Diary/Fonts/FF_Caveat_Bold"), TEXT("/Game/UI/Diary/Fonts/FF_Yomogi_Regular"),
 		TEXT("/Game/UI/Diary/T_PaperLeft"), TEXT("/Game/UI/Diary/T_PaperRight"), TEXT("/Game/UI/Diary/T_MapInk"), TEXT("/Game/UI/Diary/M_DiaryPage"),
-		TEXT("/Game/UI/T_WorldMap") };
+		TEXT("/Game/UI/T_WorldMap"), TEXT("/Game/UI/T_Binoculars") };
 	for (const TCHAR* Package : DiaryAssets)
 	{
 		if (FPackageName::DoesPackageExist(Package))
