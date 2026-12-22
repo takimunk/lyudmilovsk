@@ -4733,6 +4733,16 @@ bool ULyudCityThings::BeginLift(int32 Dest)
 	LiftMiddle = Middle;
 	LiftYaw = Yaw;
 	bLiftMoved = false;
+	// a lift car (not a stair, a ladder or a gangway: FModel::IsLiftCar): its doors run and its motor starts as the screen
+	// goes black, and it rings and opens at the other floor (the cable car's station lifts' imported one-shots; the act's
+	// own sound, if any, came already)
+	bLiftCar = Model->IsLiftCar(Dest);
+	if (ULyudSoundscapeSubsystem* LiftSound = bLiftCar ? ULyudSoundscapeSubsystem::Get(this) : nullptr)
+	{
+		const FVector Here = Hero->GetActorLocation();
+		LiftSound->PlayEffect(TEXT("lift_doors"), Here + FVector(0.f, 0.f, 40.f), 0.55f);
+		LiftSound->PlayEffect(TEXT("lift_start"), Here + FVector(0.f, 0.f, 120.f), 0.5f);
+	}
 	if (!LiftBlockedBy.IsValid())
 	{
 		PC->SetIgnoreMoveInput(true);
@@ -4779,6 +4789,11 @@ void ULyudCityThings::TickLift(AHeroCharacter* Hero, APlayerController* PC)
 		bLiftMoved = true;
 		PickClock = 0.f;
 		LiftMoveAt = Now + LyudCityThingsImpl::LiftHold;
+		if (ULyudSoundscapeSubsystem* LiftSound = bLiftCar ? ULyudSoundscapeSubsystem::Get(this) : nullptr)
+		{
+			LiftSound->PlayEffect(TEXT("lift_ding"), LiftMiddle + FVector(0.f, 0.f, 150.f), 0.6f);
+			LiftSound->PlayEffect(TEXT("lift_doors"), LiftMiddle + FVector(0.f, 0.f, 40.f), 0.55f);
+		}
 		UE_LOG(LogLyudCity, Display, TEXT("CityThings: lift arrived at %s (%.0f %.0f %.0f)"), Model && LiftDest >= 0 && LiftDest < NumThings()
 			? *LyudCityThingsImpl::Str(Model->Things[(size_t)LiftDest].Id) : TEXT("?"), LiftMiddle.X, LiftMiddle.Y, LiftMiddle.Z);
 		return;

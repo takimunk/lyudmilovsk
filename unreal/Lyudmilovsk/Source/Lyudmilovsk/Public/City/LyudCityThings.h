@@ -797,6 +797,8 @@ private:
 	float LiftYaw = 0.f;
 	double LiftMoveAt = 0.0;
 	bool bLiftMoved = false;
+	/** The trip under way is a lift car's (FModel::IsLiftCar): it rings and its doors run at both ends. */
+	bool bLiftCar = false;
 	TWeakObjectPtr<APlayerController> LiftBlockedBy;
 
 	/** Room tones: the one pooled 2D component (made on first use, kept), the loop sounds of the data's tones (loaded once when
