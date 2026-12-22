@@ -37,3 +37,4 @@ Branch reviews:
 Round 4:
 
 - [render_world_1222.md](render_world_1222.md): render thread at Low outside the forests (doors, stations, suspects per segment).
+- [memory_assets_1222.md](memory_assets_1222.md): memory held by assets (icons, never-streamed textures, sounds, editor-only data in the measurement), content added since 12-05.
