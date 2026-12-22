@@ -19,6 +19,8 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
@@ -644,6 +646,19 @@ bool ULyudTelescope::Begin(const FVector& At, float FacingYaw, const FString& Ki
 	PC->SetIgnoreMoveInput(true);
 	PC->SetIgnoreLookInput(true);
 	LockedPC = PC;
+	// where the tube is from his eyes, in the look's yaw frame (the look stays locked while he is at it): the hands go that way
+	TubeLocal = FVector::ForwardVector;
+	if (const AHeroCharacter* Looker = Cast<AHeroCharacter>(PC->GetPawn()))
+	{
+		const FVector Local = FRotator(0.f, PC->GetControlRotation().Yaw, 0.f).UnrotateVector(Mount - Looker->EyeLocation());
+		if (Local.X > 10.0)
+		{
+			FVector Dir = Local.GetSafeNormal();
+			Dir.Z = FMath::Clamp(Dir.Z, -0.5, 0.3);
+			Dir.Y = FMath::Clamp(Dir.Y, -0.6, 0.6);
+			TubeLocal = Dir.GetSafeNormal();
+		}
+	}
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(this, FText::GetEmpty());
@@ -718,6 +733,7 @@ void ULyudTelescope::End()
 	{
 		return;
 	}
+	HoldTube(false);
 	bLooking = false;
 	bSteppingBack = false;
 	UWorld* World = GetWorld();
@@ -771,7 +787,9 @@ void ULyudTelescope::StepBack()
 		End();
 		return;
 	}
-	// the eye comes off the tube: the field closes and the view eases back to his own eyes (it snapped back in one frame)
+	// the eye comes off the tube: the field closes and the view eases back to his own eyes (it snapped back in one frame);
+	// the hands come off it with the view (their blend out is what shows as the eyes come back)
+	HoldTube(false);
 	bSteppingBack = true;
 	SteppedBackAt = World->GetTimeSeconds();
 	StepBackLen = WhiteOut >= 0.f ? LyudScopeImpl::GlareBackSeconds : LyudScopeImpl::StepBackSeconds;
@@ -1316,6 +1334,40 @@ void ULyudTelescope::UpdateBirds(float DeltaTime)
 #endif
 }
 
+void ULyudTelescope::HoldTube(bool bOn)
+{
+	const APlayerController* PC = LockedPC.Get();
+	AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
+	UHeroReachComponent* Arm = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+	if (!Arm)
+	{
+		return;
+	}
+	if (!bOn || Hero->IsHandTaken())
+	{
+		Arm->ClearOverrideHold(this);
+		Arm->ClearLeftHold(this);
+		return;
+	}
+	// the right fingers round the focuser's knob under the eyepiece, the palm in toward the tube; the left hand under the
+	// tube further along it, the palm up, steadying it (a hand on a telescope is never off it while the eye is at it)
+	const FVector& D = TubeLocal;
+	FHeroHoldPose Focuser;
+	Focuser.Pos = D * 26.f + FVector(0.f, 8.f, -11.f);
+	Focuser.FingerDir = (D + FVector(0.f, 0.f, 0.2f)).GetSafeNormal();
+	Focuser.PalmNormal = FVector(0.f, -1.f, 0.f);
+	Focuser.Curl = 0.6f;
+	Focuser.BlendTime = 0.3f;
+	FHeroHoldPose Tube;
+	Tube.Pos = D * 44.f + FVector(0.f, -6.f, -7.f);
+	Tube.FingerDir = FVector(0.25f, 1.f, 0.f).GetSafeNormal();
+	Tube.PalmNormal = FVector(0.f, 0.f, 1.f);
+	Tube.Curl = 0.75f;
+	Tube.BlendTime = 0.3f;
+	Arm->SetOverrideHold(Focuser, this, EHeroHoldPriority::Offer);
+	Arm->SetLeftHold(Tube, this);
+}
+
 void ULyudTelescope::Tick(float DeltaTime)
 {
 	UWorld* World = GetWorld();
@@ -1363,6 +1415,8 @@ void ULyudTelescope::Tick(float DeltaTime)
 		return;
 	}
 	View->Open = FMath::Clamp(static_cast<float>(World->GetTimeSeconds() - BeganAt) / 0.3f, 0.f, 1.f);
+	// blinded, the tube is let go (below); until then the hands stay on it
+	HoldTube(WhiteOut < 0.f);
 
 	if (WhiteOut >= 0.f)
 	{

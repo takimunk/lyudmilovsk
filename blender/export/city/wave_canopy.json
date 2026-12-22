@@ -2232,9 +2232,11 @@
  "notes": [
   "canopy 123 m long (arc), 28 columns, 5 kiosks, 10 benches"
  ],
+ "dress": [],
  "tris": {
   "shell": 9464,
   "detail": 46226,
-  "windows": 0
+  "windows": 0,
+  "dress": 0
  }
 }
