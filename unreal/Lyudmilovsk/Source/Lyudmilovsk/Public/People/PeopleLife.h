@@ -202,9 +202,26 @@ public:
 	int32 ModelOwner(const FString& Model) const;
 
 	/**
+	 * The look a feature's own body (a cable car cabin's rider, a station hall's passenger) shows somebody in who is not
+	 * that look's owner: Person (-1: somebody of the feature's own, not in the life) in Model, their ShownModel or the
+	 * feature's pick. Every model is one of the story's people's (ResolveModels), and the townsfolk borrow them; the
+	 * life never draws a borrowed look within lyud.People twin range (60 m) of its owner's body (PickTownBodies). A
+	 * feature's body can't be let go of and taken back as the life's are, so the look is chosen once, as it is made:
+	 * Model unless its owner (not Person) is shown within NearCm of At, else the look of another of the story's people
+	 * of the same sex and age (a child, an adult) none of whom is shown within NearCm, the same for the same person.
+	 * docs/audits/people-spacing/twin_body.md.
+	 */
+	FString FeatureLook(int32 Person, const FString& Model, const FVector& At, float NearCm) const;
+	/** Tags a feature's body that shows Person (-1: nobody in the life) in a look that isn't theirs ("TownLook"):
+	 *  InstanceReport counts it as a lookalike, not as the look's owner seen twice. */
+	void MarkBorrowedLook(AActor* Body, int32 Person, const FString& Model) const;
+
+	/**
 	 * Everybody seen in the world now, whatever shows them (the life's bodies, the club's placed actors, the booth's
 	 * owner, any other human model in the level), counted by whose model it is: one line per person seen ("key xN at
-	 * ..."), Duplicates = how many people are seen more than once (console lyud.People.Unique).
+	 * ..."), Duplicates = how many people are seen more than once (console lyud.People.Unique). A feature's body tagged
+	 * "TownLook" (MarkBorrowedLook: somebody else in a borrowed look) is no sighting of the look's owner; within 60 m of
+	 * the owner's shown body it is a "TWIN" line, counted in Duplicates too (a lookalike that close is seen as them).
 	 */
 	UFUNCTION(BlueprintCallable, Category = "People")
 	FString InstanceReport(int32& Duplicates) const;
@@ -809,6 +826,13 @@ private:
 	FVector BedCenter = FVector::ZeroVector;
 	float BedYaw = 0.f;
 	float BedTop = 50.f;
+	/** A double bed shared with somebody (UPeopleLifeSubsystem tells it each Drive): the mattress's middle, where this
+	 *  sleeper's blanket ends on the other's side (BuildBlanket). */
+	bool bBedShared = false;
+	FVector BedShareMid = FVector::ZeroVector;
+public:
+	void SetBedShare(bool bShared, const FVector& Mid) { bBedShared = bShared; BedShareMid = Mid; }
+private:
 	/** On skates (EPersonPose::Skate): how far into the glide's forward lean they are, 0..1 (eased in and out). */
 	float SkateLean = 0.f;
 	/** TiltNextDrive's turn and its pivot, used by the next Drive and then forgotten. */

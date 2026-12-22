@@ -26,8 +26,12 @@
 #   tools/peoplesim/run.sh sailing               the sailing school's members over a May and a July week (sailing_people.h, docs/yacht_school.md)
 #   tools/peoplesim/run.sh bench [weekday hour seconds hz]  ms per step as the game steps it (Wednesday noon, 60 s at 60 Hz) and a checksum (bench_people.h)
 #   tools/peoplesim/run.sh day [start_hour hours] -> Saved/PeopleSim/day.csv + acts.txt
-#   tools/peoplesim/run.sh trace <key> [start_hour hours]
+#   tools/peoplesim/run.sh trace <key> [start_hour hours [weekday]]   (LYUD_TRACE_SCORES=1: every choice's scores too)
+#   tools/peoplesim/run.sh alive [quick]         does the town look alive to somebody who stops and watches: the same minute,
+#                                                the same thing again, standing for nothing, the rain (alive_people.h; ~2 min)
 #   tools/peoplesim/run.sh summary [start_hour hours [weekday]]   a day of the Academgorodok's residents, one line each
+#   tools/peoplesim/run.sh unique [days]         one person, one place: everybody over a week (7) from the game's start, every 5 s:
+#                                                one slot each, company links both ways, nobody leading and following (unique_people.h; ~9 min)
 # The sea railway's timetable (Content/Railway/railway_built.json, python3 tools/railway.py) drives the train rides.
 # The walk grid (Content/AnimalsData/animal_world.bin) is stored in LFS: a checkout without LFS has only its pointer
 # file, and then the grid is built once into Saved/PeopleSim/animals (python3 tools/animal_map.py, ~20 s).

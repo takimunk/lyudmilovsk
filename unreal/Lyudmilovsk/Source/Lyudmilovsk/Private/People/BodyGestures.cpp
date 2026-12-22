@@ -853,7 +853,7 @@ namespace LyudGesture
 		return Fidget != EFidget::Watch && Fidget != EFidget::Collar && Fidget != EFidget::Sleeve && Fidget != EFidget::HandsBack;
 	}
 
-	EFidget PickFidget(const FFidgetTraits& Traits, bool bSeated, float Roll)
+	EFidget PickFidget(const FFidgetTraits& Traits, bool bSeated, float Roll, EFidget Avoid)
 	{
 		const float N = FMath::Clamp(Traits.Nerve, 0.f, 1.f), C = FMath::Clamp(Traits.Curiosity, 0.f, 1.f), Td = FMath::Clamp(Traits.Tidy, 0.f, 1.f);
 		// each one's share: the nervous shift and touch their face, the curious look round, the tidy put their clothes right
@@ -885,6 +885,8 @@ namespace LyudGesture
 			{
 				W[I] = 0.f;
 			}
+			// (the one done last: seldom again straight away)
+			W[I] *= (EFidget)I == Avoid ? 0.15f : 1.f;
 			Sum += W[I];
 		}
 		float Pick = FMath::Clamp(Roll, 0.f, 0.9999f) * Sum;

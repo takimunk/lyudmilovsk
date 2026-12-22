@@ -1703,6 +1703,7 @@ namespace LyudPeople
 			{
 				ThingsOnLeave(J);
 			}
+			NoteLeft(J);
 			J.PrevActivity = J.Activity;
 			J.PrevActivityEnd = Time;
 			Emit(EEvent::Leave, J);

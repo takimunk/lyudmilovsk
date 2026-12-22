@@ -362,6 +362,7 @@ static void Checks(FWorld& W, bool bReal)
 	FWatch Watch;
 	// two days on
 	std::map<std::string, std::string> At3, AtWed10, AtWed12, AtWed2030;
+	std::string OwnerBreak2030;
 	int Pairs = 0;
 	int OnIslandAt3 = 0;
 	Run(W, C, 56.f, 0.5f, Watch, [&]()
@@ -388,7 +389,12 @@ static void Checks(FWorld& W, bool bReal)
 				OnIslandAt3 += P.Island == 2 ? 1 : 0;
 			}
 		}
-		if (Day == 2 && W.Hour >= 20.5f && W.Hour < 20.51f) Snap(AtWed2030);
+		if (Day == 2 && W.Hour >= 20.5f && W.Hour < 20.51f)
+		{
+			Snap(AtWed2030);
+			const FPerson& Owner = Who(W, "owner");
+			OwnerBreak2030 = Owner.BreakAct >= 0 ? W.Activities[(size_t)Owner.BreakAct].Id : std::string();
+		}
 		for (const FPerson& P : W.People)
 		{
 			Pairs += P.Partner >= 0 ? 1 : 0;
@@ -413,8 +419,12 @@ static void Checks(FWorld& W, bool bReal)
 	CHECK(AtWed12["clerk"] == "work_clerk/doing", "Wednesday 12:00: the clerk at work in the club (%s)", AtWed12["clerk"].c_str());
 	CHECK(AtWed12["girl_b"] == "work_library/doing", "Wednesday 12:00: Olya at the library's desk (%s)", AtWed12["girl_b"].c_str());
 	CHECK(AtWed12["owner"] == "work_booth/doing", "Wednesday 12:00: the owner at the booth (%s)", AtWed12["owner"].c_str());
-	CHECK(AtWed2030["owner"] == "work_booth/doing" || AtWed2030["owner"].rfind("eat_", 0) == 0 || AtWed2030["owner"].rfind("snack_club", 0) == 0,
-		"Wednesday 20:30: the owner still at the booth, or out of it only to eat (%s)", AtWed2030["owner"].c_str());
+	{
+		// (or on his way back to it from a meal: a shift's end is no longer on the stroke, so his break can fall here too)
+		const bool bBackFromMeal = AtWed2030["owner"] == "work_booth/going" && (OwnerBreak2030.rfind("eat_", 0) == 0 || OwnerBreak2030 == "snack_club");
+		CHECK(AtWed2030["owner"] == "work_booth/doing" || AtWed2030["owner"].rfind("eat_", 0) == 0 || AtWed2030["owner"].rfind("snack_club", 0) == 0 || bBackFromMeal,
+			"Wednesday 20:30: the owner still at the booth, or out of it only to eat (%s)", AtWed2030["owner"].c_str());
+	}
 	bool bFed = true, bNotStarved = true;
 	for (const FPerson& P : W.People)
 	{
@@ -560,8 +570,9 @@ static void Checks(FWorld& W, bool bReal)
 		}
 	});
 	CHECK(MaxOut > 2.2f, "late for work: the clerk runs outdoors (%.2f m/s)", MaxOut);
-	// rain: people on their way outdoors hurry
+	// rain: people on their way outdoors hurry (a downpour: the young run for it; docs/town_life.md "Alive")
 	W.bRain = true;
+	W.Rain = 0.9f;
 	// (the yard's benches free for him: whoever chats or watches birds there at this moment goes home; which of them it is
 	// is down to the whole made-up town's last hours)
 	for (const FSlot& Sl : W.Slots)
@@ -585,7 +596,13 @@ static void Checks(FWorld& W, bool bReal)
 		}
 	});
 	W.bRain = false;
-	CHECK(MaxOut > 2.2f, "rain: Stas hurries to the bench (%.2f m/s)", MaxOut);}
+	W.Rain = 0.f;
+	{
+		const FPerson& Stas = Who(W, "guy_a");
+		const bool bRuns = Stas.Age < 65 && !Stas.bUmbrella;
+		CHECK(bRuns ? MaxOut > 2.2f : MaxOut > Stas.WalkSpeed * 1.05f, "rain: Stas hurries to the bench (%.2f m/s; %d, %s)", MaxOut, Stas.Age,
+			Stas.bUmbrella ? "with an umbrella: a brisk walk" : "no umbrella: a run");
+	}}
 
 /** The game's case: the life's clock before the start date (negative sim seconds), two people on the island ordered
  *  home: they must wait on the platform for the timetable's train and ride it (never the hidden fallback), and follow the
@@ -2094,6 +2111,10 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 				if (P.Id == Trace)
 				{
 					std::printf("%02d:%02d %s\n", (int)W.Hour, (int)(std::fmod(W.Hour, 1.f) * 60.f), W.Describe(P.Id).c_str());
+					if (std::getenv("LYUD_TRACE_SCORES") && P.State == EState::Going)
+					{
+						std::printf("      scores: %s\n", W.Scores(P.Id).c_str());
+					}
 				}
 			}
 		}
@@ -2155,6 +2176,8 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 #include "room_people.h"
 #include "bench_people.h"
 #include "spacing_people.h"
+#include "alive_people.h"
+#include "unique_people.h"
 
 int main(int Argc, char** Argv)
 {
@@ -2172,6 +2195,16 @@ int main(int Argc, char** Argv)
 		const int R = Spacing(Argc - 2, Argv + 2, Mode == "groups");
 		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 		return R || Failures ? 1 : 0;
+	}
+	if (Mode == "alive")
+	{
+		const int R = Alive(Argc - 2, Argv + 2);
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return R || Failures ? 1 : 0;
+	}
+	if (Mode == "unique")
+	{
+		return Unique(Argc - 2, Argv + 2);
 	}
 	if (Mode == "town")
 	{
