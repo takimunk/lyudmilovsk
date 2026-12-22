@@ -5,7 +5,7 @@
 // the manners updated for them every step as the game does for its drawn bodies, the player standing at the first spot).
 // Then a shower on a Wednesday afternoon: a drizzle and a downpour.
 //   - together: the most people leaving their homes in one minute (the whole town set off for work on the same minute),
-//     and the most people in view of one spot starting something new in the same minute (a companion follows: not counted)
+//     and the most people in view of one spot starting something new in the same minute (a companion follows, a train lets its people out: not counted)
 //   - the same again: the most starts of one out-of-door activity by one person in a day (the shop twenty times), and how
 //     many starts are the same thing at the same place straight after the last (up from the bench, down on it again)
 //   - standing for nothing: the longest a person in view stands at a talk activity with nobody to talk to; the longest
@@ -220,7 +220,10 @@ static void AliveDay(int Weekday, float From, float Hours, FAliveStats& St)
 					HomeNow++;
 				}
 				const bool bFollow = P.WalkWith >= 0 || P.CompanyCall >= 0 || P.Huddle >= 0;
-				if (SpotOf[(size_t)E.Person] >= 0 && !bFollow)
+				// (and those just off a train or back from town: a train lets out all its people on one minute, and each goes
+				// their own way from the halt)
+				const bool bOffTrain = P.PrevActivity >= 0 && W.Activities[(size_t)P.PrevActivity].bAway && W.Time - P.PrevActivityEnd < 120.0;
+				if (SpotOf[(size_t)E.Person] >= 0 && !bFollow && !bOffTrain)
 				{
 					StartsNow[(size_t)SpotOf[(size_t)E.Person]]++;
 				}
