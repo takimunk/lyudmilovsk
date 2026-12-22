@@ -7,6 +7,7 @@
 #include "Animals/AnimalLife.h"
 #include "Animals/LyudPets.h"
 #include "AnimationRuntime.h"
+#include "Audio/LyudSoundscape.h"
 #include "BirdTame.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -948,8 +949,17 @@ void UAnimalFriendSubsystem::TickHand(AHeroCharacter& Hero, const APlayerControl
 		FoodActor->SetActorLocation(Reach->HoldPalm() + Reach->HoldNormal() * 2.5);
 		// placed where the palm will be (the hold's target): shown once the hand is there (from 0.6 of the blend it lay up
 		// to a hand's length ahead of the fingers, in the air), then kept in the hand until the animal has eaten it
+		const bool bWasShown = bFoodShown;
 		bFoodShown |= Reach->HoldWeight() >= 0.97f;
 		FoodActor->SetActorHiddenInGame(!bFoodShown || bFoodTaken);
+		if (bFoodShown && !bWasShown)
+		{
+			// out of its paper onto the palm: a rustle, once
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("food_wrap"), Reach->HoldPalm(), 0.5f);
+			}
+		}
 	}
 }
 
