@@ -1177,6 +1177,16 @@ void ULyudHeroRoom::Tick(float DeltaTime)
 		BindCity();
 	}
 	TickAway();
+	// the room's sound (docs/sound.md "Indoors"): his steps on the floor by the rug, a small furnished room that hardly
+	// rings, the club's fans and keyboards behind the wall
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		const APlayerController* RoomPC = LyudHomeImpl::Player(World);
+		const APawn* RoomPawn = RoomPC ? RoomPC->GetPawn() : nullptr;
+		const FVector At = RoomPawn ? RoomPawn->GetActorLocation() : FVector::ZeroVector;
+		const bool bIn = RoomPawn && RoomPawn->IsA<AHeroCharacter>() && Model->InBox(At.X, At.Y, At.Z, 20.0);
+		Sound->SetPlace(this, bIn ? 3 : 0, 4, 0.f, 1.f);
+	}
 	// the plant grows by the day: its look is set again when the day turns (a sleep, a jump of the clock)
 	if (bBuilt && Model->HasPlant() && Today() != PlantDayShown)
 	{
