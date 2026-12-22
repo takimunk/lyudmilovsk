@@ -3610,11 +3610,6 @@ namespace LyudPeople
 					continue;
 				}
 			}
-			// the most the score below can be lowered from the walk to a slot of this place (the rest only adds; their own club
-			// seat aside): a slot whose walk alone, less all of that, is a metre over the best so far can't be chosen, and isn't
-			// looked at (SlotFits is the costly part; a kid to mind or a meeting here score otherwise, and are always looked at)
-			const bool bBound = Best >= 0 && MindKid < 0 && !(bOuting && PiIdx == MeetAt);
-			const float Off = Company + (bPull ? std::max(0.f, Pull * Opt.PullMeters) : 0.f) + (bFond ? std::max(0.f, Fondness) : 0.f);
 			for (const int S : Pl.Slots)
 			{
 				const FSlot& Sl = Slots[S];
