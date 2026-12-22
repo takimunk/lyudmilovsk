@@ -474,8 +474,17 @@ def make_look(person, seed, names, parents_looks=None, fixed=None):
             w = 4.0
         if sex == "f" and age >= 60 and h in ("braid01", "ponytail01", "bob01"):
             w = 0.3
-        if sex == "m" and h == "short02":
-            w = 1.5
+        if sex == "m":
+            # by age and temper within the men's styles: young men the longer, messier tops (short02, short03),
+            # older men the short back and sides (short01) and the swept-back short04; afro by ancestry (above)
+            w *= {"short01": 0.6 + 0.9 * clamp((age - 30) / 35, 0, 1),
+                  "short02": 1.6 - 0.8 * clamp((age - 25) / 40, 0, 1),
+                  "short03": 1.4 - 0.9 * clamp((age - 30) / 30, 0, 1),
+                  "short04": 0.5 + 1.1 * clamp((age - 40) / 30, 0, 1)}.get(h, 1.0)
+            if h in ("short02", "short03"):              # the social and the gamers grow it out a bit
+                w *= 0.8 + 0.6 * max(temper.get("social", 0.5), temper.get("gamer", 0.5))
+            if h in ("short01", "short04"):              # the outdoor and the studious keep it short
+                w *= 0.8 + 0.6 * max(temper.get("active", 0.5), temper.get("studious", 0.5))
         weights.append((h, w))
     hair = pick(rnd, weights)
     bald_p = 0.0 if sex == "f" or age < 30 else clamp((age - 30) / 50, 0, 0.5)

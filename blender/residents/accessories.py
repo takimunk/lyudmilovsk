@@ -273,15 +273,15 @@ def _t_beard():
     r = np.random.default_rng(61)
     da.rectangle([0, 0, S, int(S * 0.16)], fill=255)          # roots: skin shadow / stubble
     dc.rectangle([0, 0, S, int(S * 0.16)], fill=90)
-    for _ in range(1300):
+    for _ in range(2600):                                      # many fine strands: fewer read as carved wood
         x0 = r.random() * S
         y0 = r.random() * S * 0.20
         ln = S * (0.16 + 0.62 * r.random() ** 1.25)
         y1 = min(S - 2, y0 + ln)
-        wav = (r.random() - 0.5) * 34
+        wav = (r.random() - 0.5) * 40
         ph = r.random() * 6
-        wd = int(r.integers(3, 7))
-        g = int(np.clip(r.normal(128, 30), 40, 230))
+        wd = int(r.integers(2, 5))
+        g = int(np.clip(r.normal(128 + 30 * (ln / S - 0.45), 20), 50, 220))   # longer strands lighter (sun-bleached tips)
         pts = []
         for k in range(14):
             t = k / 13.0
@@ -358,6 +358,8 @@ def _dirv(az, el):
     return np.stack([np.sin(az) * np.cos(el), -np.cos(az) * np.cos(el), np.sin(el) + 0 * az], -1)
 
 
+HAT_HAIR_MAX = 0.0045   # m: hair pressed under a hat (build_residents.press_under_hat keeps it 4 mm inside)
+
 _NOT_CLOTHES = ["high-poly", "eyebrow", "eyelash", "teeth", "tongue", "eyes", "short0", "long0", "bob0", "ponytail",
                 "afro", "braid", "hair"]
 
@@ -371,7 +373,10 @@ class Fit:
         self.ctx = ctx
         bm, arm = ctx["basemesh"], ctx["armature"]
         self.bm, self.arm = bm, arm
-        self.hair_volume = float(ctx.get("hair_volume", 0.0) or 0.0)
+        # build_residents.py presses the hair in under a hat (shape_hair): the hat only needs room for flattened
+        # hair, not for the style's full volume (hats sized for an afro or a bob stood off the head like helmets)
+        self.hair_volume_full = float(ctx.get("hair_volume", 0.0) or 0.0)
+        self.hair_volume = min(self.hair_volume_full, HAT_HAIR_MAX) * (1.0 if self.hair_volume_full < 0.03 else 1.25)
         self.sex = ctx.get("sex", "m")
         self.age = int(ctx.get("age", 30))
         masks = [(m, m.show_viewport, m.show_render) for m in bm.modifiers if m.type == "MASK"]
@@ -986,6 +991,7 @@ def _finish(mb, ctx_fit, kind, name, tile, tintable, matname, params, rough=0.8,
     obj["material_name"] = matname
     obj["tint_rgb"] = [float(c) for c in tint]
     obj["tris"] = int(sum(len(f) - 2 for f in mb.F))
+    obj["head_c"] = [float(v) for v in ctx_fit.c]     # build_residents.press_under_hat: rays from here
     return obj
 
 
@@ -1072,7 +1078,7 @@ def _knob(mb, F, centre, radii, tile, e=1.0, n=(7, 12)):
 
 def b_flat_cap(F, p):
     hs = F.hs
-    base = 0.0065 + 0.003 * hs
+    base = 0.0035 + 0.0015 * hs
     mb = MB()
     mb.tile = "felt"
 
@@ -1083,7 +1089,7 @@ def b_flat_cap(F, p):
 
     def off(az, el, t):
         front = 0.5 + 0.5 * np.cos(az)
-        bulge = 0.022 * hs * np.sin(PI * np.clip(t, 0, 1) ** 0.75) ** 0.9 * (0.35 + 0.65 * front)
+        bulge = 0.017 * hs * np.sin(PI * np.clip(t, 0, 1) ** 0.75) ** 0.9 * (0.35 + 0.65 * front)
         return base + bulge
     rows, az = dome_rows(F, rim, off, 28, 8)
     _dome_mesh(mb, F, rows, "felt")
@@ -1097,7 +1103,7 @@ def b_flat_cap(F, p):
 
 def b_baseball_cap(F, p):
     hs = F.hs
-    base = 0.0075 + 0.003 * hs
+    base = 0.0040 + 0.0015 * hs
     mb = MB()
     mb.tile = "canvas"
 
@@ -1108,7 +1114,7 @@ def b_baseball_cap(F, p):
 
     def off(az, el, t):
         front = 0.5 + 0.5 * np.cos(az)
-        return base + 0.013 * hs * np.sin(PI * np.clip(t, 0, 1) ** 0.9) * (0.6 + 0.4 * front)
+        return base + 0.010 * hs * np.sin(PI * np.clip(t, 0, 1) ** 0.9) * (0.6 + 0.4 * front)
     rows, az = dome_rows(F, rim, off, 28, 8)
     _dome_mesh(mb, F, rows, "canvas")
     ring = rows[-3]
@@ -1121,31 +1127,46 @@ def b_baseball_cap(F, p):
 
 
 def b_knit_beanie(F, p):
+    """A knit beanie that hugs the skull: thin over the (pressed) hair, its folded cuff sitting just above the brows
+    and over the tops of the ears, a soft slouch at the back of the crown (seeded), ribs from the knit tile running
+    up from the cuff."""
     hs = F.hs
-    base = 0.010 + 0.004 * hs
+    base = 0.0030 + 0.0015 * hs
     mb = MB()
     mb.tile = "knit"
-    side_rim = F.ear_el_min - 0.04
+    r = np.random.default_rng(int(p.get("seed", 0)) + 17)
+    slouch = float(p.get("slouch", r.uniform(0.004, 0.014))) * hs
+    side_rim = F.ear_el - D(9)
 
     def rim(az):
         a = np.abs(az)
-        return np.interp(a, [0, D(35), D(80), D(115), D(160), PI], [D(27), D(27), side_rim, side_rim + D(8), D(-3), D(-4)])
-    cuff = p.get("cuff", 0.013)
+        return np.interp(a, [0, D(30), D(62), D(95), D(125), D(160), PI],
+                         [D(29), D(28), side_rim + D(4), side_rim, side_rim + D(2), D(-1), D(-3)])
+    cuff = p.get("cuff", 0.0055) * (0.85 + 0.15 * hs)
+    cuff_h = D(16)
 
     def off(az, el, t):
-        r = rim(az)
-        return base + cuff * (1 - _sm(r + D(13), r + D(16), el))
-    rows, az = dome_rows(F, rim, off, 28, 9, lip=0.0045)
+        rr = rim(az)
+        k = el - rr
+        band = 1 - _sm(cuff_h - D(2.5), cuff_h + D(1.5), k)                  # the fold
+        roll = 0.0012 * np.exp(-((k - cuff_h + D(1.5)) / D(2.0)) ** 2)        # its rolled top edge
+        back = (0.5 - 0.5 * np.cos(az)) ** 1.6
+        sag = slouch * np.exp(-((el - D(48)) / D(20)) ** 2) * back            # slouch at the back of the crown
+        return base + cuff * band + roll + sag
+    rows, az = dome_rows(F, rim, off, 28, 12, lip=0.0, ease=0.8)
+    # the cuff's lower edge: turned in by its own thickness (no paper-thin rim)
+    o = off(az, rim(az), 1.0)
+    rows = np.concatenate([rows, F.HP(az, rim(az), o - cuff - 0.002)[None], F.HP(az, rim(az) + D(9), o - cuff - 0.003)[None]], 0)
     _dome_mesh(mb, F, rows, "knit")
     if p.get("pompom", False):
         top = rows[0][0]
-        _knob(mb, F, top + np.array([0, 0, 0.018 * hs]), (0.03 * hs,) * 3, "knit", n=(7, 12))
+        _knob(mb, F, top + np.array([0, 0, 0.012 * hs]), (0.022 * hs,) * 3, "knit", n=(7, 12))
     return _hat_obj(mb, F, "knit_beanie", p, "knit", rough=0.95)
 
 
 def b_sun_hat(F, p):
     hs = F.hs
-    base = 0.0085 + 0.003 * hs
+    base = 0.0040 + 0.0015 * hs
     mb = MB()
     mb.tile = "straw"
     rim_el = D(33)
@@ -1154,7 +1175,7 @@ def b_sun_hat(F, p):
         return np.full_like(az, rim_el)
 
     def off(az, el, t):
-        lift = 0.030 * hs * _sm(D(40), D(88), el)
+        lift = 0.024 * hs * _sm(D(40), D(88), el)
         band = 0.0045 * np.exp(-((el - rim_el - D(9)) / D(5)) ** 2)
         return base + lift + band
     rows, az = dome_rows(F, rim, off, 28, 8, lip=0.0035)
@@ -1169,7 +1190,7 @@ def b_chef_toque(F, p):
     hs = F.hs
     mb = MB()
     mb.tile = "canvas"
-    base = 0.010 + 0.003 * hs
+    base = 0.0055 + 0.002 * hs
     n_az = 32
     az = -PI + 2 * PI * np.arange(n_az + 1) / n_az
     a_ = np.abs(az)
@@ -1201,7 +1222,7 @@ def b_chef_toque(F, p):
 
 def b_headscarf(F, p):
     hs = F.hs
-    base = 0.0075 + 0.003 * hs
+    base = 0.0035 + 0.0015 * hs
     mb = MB()
     mb.tile = "cotton"
 
@@ -1391,14 +1412,16 @@ def _vmap_fuzzy(t, shift=0.0):
     """v in the beard tile for a row at t (0 top .. 1 bottom of a shell): sparse strands at the top edge, the solid
     roots a third of the way down, ragged tips at the bottom (a shell mapped straight down had a hard top edge)."""
     t = np.asarray(t, dtype=np.float64)
-    up = 0.42 + 0.36 * _smooth01(t / 0.3)
-    down = 0.78 - 0.66 * np.clip((t - 0.3) / 0.7, 0, 1) ** 1.2
-    return np.clip(np.where(t < 0.3, up, down) - shift, 0.01, 0.99)
+    up = 0.16 + 0.62 * _smooth01(t / 0.38)          # the top edge (cheek line) starts in the sparse tips
+    down = 0.78 - 0.66 * np.clip((t - 0.38) / 0.62, 0, 1) ** 1.2
+    return np.clip(np.where(t < 0.38, up, down) - shift, 0.01, 0.99)
 
 
 def _face_shell(F, mb, top_fn, bot_fn, az_max, na, ns, thick, z_hi_ref, z_lo_ref, hang=None, uv_off=(0, 0),
-                uv_scale=(1, 1), weights=None, vmap=None):
-    """Strand shell between bottom_fn(|az|) and top_fn(|az|) following the face (outside-in rays from the head axis)."""
+                uv_scale=(1, 1), weights=None, vmap=None, edge_fade=0.0):
+    """Strand shell between bottom_fn(|az|) and top_fn(|az|) following the face (outside-in rays from the head axis).
+    edge_fade: the share of az_max at each side over which the shell comes down onto the skin and its UVs slide into
+    the tile's sparse strand tips (a beard thinning out over the cheeks instead of ending in a cut edge)."""
     azs = -az_max + 2 * az_max * np.arange(na + 1) / na
     Z = np.zeros((ns + 1, na + 1))
     Rr = np.zeros((ns + 1, na + 1))
@@ -1415,9 +1438,11 @@ def _face_shell(F, mb, top_fn, bot_fn, az_max, na, ns, thick, z_hi_ref, z_lo_ref
     Rs = Rr.copy()
     Rs[:, 1:-1] = 0.25 * Rr[:, :-2] + 0.5 * Rr[:, 1:-1] + 0.25 * Rr[:, 2:]
     Rs = np.maximum(Rs, Rr - 0.0004)
+    e = _smooth01((np.abs(azs) / az_max - (1 - edge_fade)) / max(edge_fade, 1e-6)) if edge_fade else np.zeros_like(azs)
+    th = thick * (1 - 0.75 * e)[None, :]
     P = np.zeros((ns + 1, na + 1, 3))
-    P[..., 0] = F.c[0] + np.sin(azs)[None, :] * (Rs + thick)
-    P[..., 1] = F.c[1] - np.cos(azs)[None, :] * (Rs + thick)
+    P[..., 0] = F.c[0] + np.sin(azs)[None, :] * (Rs + th)
+    P[..., 1] = F.c[1] - np.cos(azs)[None, :] * (Rs + th)
     P[..., 2] = Z
     uv = np.zeros((ns + 1, na + 1, 2))
     uv[..., 0] = np.clip(uv_off[0] + (np.arange(na + 1) / na)[None, :] * uv_scale[0], 0.01, 0.99)
@@ -1426,6 +1451,9 @@ def _face_shell(F, mb, top_fn, bot_fn, az_max, na, ns, thick, z_hi_ref, z_lo_ref
     else:
         vv = np.clip((z_hi_ref - Z) / (z_hi_ref - z_lo_ref), 0, 1)
         uv[..., 1] = np.clip(uv_off[1] + (1 - vv) * uv_scale[1], 0.01, 0.99)
+    if edge_fade:
+        tip = 0.10
+        uv[..., 1] = tip + (uv[..., 1] - tip) * (1 - 0.92 * e)[None, :]
     mb.grid(P, uv, weights or _beard_weights(F), out=lambda cen: np.array([cen[0] - F.c[0], cen[1] - F.c[1], 0]))
 
 
@@ -1456,13 +1484,14 @@ def _beard(F, p, kind, full):
     top, bottom = _beard_regions(F, full)
     hang = (0.028 if full else 0.0) * hs
     az_max = D(100 if full else 90)
-    for li, th in enumerate([0.0035, 0.0105] if full else [0.0030]):
+    for li, th in enumerate([0.0016, 0.0075] if full else [0.0016]):
         hg = hang * (1.0 if li == 0 else 1.5)
         z_ref_hi = (F.c[2] - 0.010) if full else (F.lip_top + 0.010)
         z_ref_lo = F.chin[2] - hg
         _face_shell(F, mb, top, lambda a, hg=hg: bottom(a, hg), az_max, 28 if full else 24, 8 if full else 6, th,
                     z_ref_hi, z_ref_lo, hang=(0.55 if full else None), uv_off=(0.07 * li + 0.12, 0.02), uv_scale=(0.8, 0.95),
-                    vmap=lambda t, li=li: _vmap_fuzzy(t, 0.05 * li))
+                    vmap=lambda t, li=li: _vmap_fuzzy(t, 0.05 * li + (0.10 * li if not full else 0.0)),
+                    edge_fade=0.30 if li == 0 else 0.45)
     if full:
         _mustache_into(F, mb, p, layers=2)
     return _finish(mb, F, kind, kind, "beard", True, "Hair", p, 0.55, uv_fit=False)

@@ -266,6 +266,86 @@ def strands_tile(path, size):
     return np.concatenate([rgb, a[..., None]], -1)
 
 
+# ---------------------------------------------------------------------------------------------- hair tiles
+
+# UV rects (u0, v0 from the top, u1, v1) of curl patches that many square cards of a style share: their solid
+# corners showed as a grid of squares (afro01's outer curls)
+HAIR_CARD_PATCHES = {"afro01": [(0.035, 0.530, 0.130, 0.672)]}
+# strips that every upright card of a style maps whole (u0, v0 from the top, u1, v1): their solid root band and cut
+# ends showed as a grid of dark lines over the head (afro01: 338 cards on its bottom strip)
+HAIR_CARD_STRIPS = {"afro01": [(0.0, 0.69, 1.0, 1.0)]}
+
+
+def _hair_noise(shape, seed, sx, sy):
+    """Zero-mean unit-std noise blurred by gaussian sigmas sx (columns) and sy (rows), in px."""
+    r = np.random.default_rng(seed)
+    a = r.standard_normal(shape)
+    fy = np.fft.fftfreq(shape[0])[:, None]
+    fx = np.fft.fftfreq(shape[1])[None, :]
+    g = np.exp(-2 * np.pi ** 2 * ((sx * fx) ** 2 + (sy * fy) ** 2))
+    a = np.fft.ifft2(np.fft.fft2(a) * g).real
+    return (a - a.mean()) / (a.std() + 1e-9)
+
+
+def hair_tile_fix(name, tile):
+    """A hairstyle's grey-detail tile, less like a helmet: strand-to-strand variation (thin streaks along the strands
+    and broad lighter/darker locks, mean kept, so the tint reads as hair rather than paint), more of the source's own
+    detail where it is near-flat (afro01's dark cap), and card patches shared by many square cards faded to an
+    irregular edge (no grid of squares)."""
+    out = tile.copy()
+    h, w = tile.shape[:2]
+    a = tile[..., 3]
+    m = a > 0.5
+    if not m.any():
+        return out
+    lin = np.clip(tile[..., 0], 0, 1) ** 2.2
+    mean = float(lin[m].mean())
+    seed = sum(map(ord, name))
+    curly = name.startswith("afro")
+    # local contrast where the source is near-flat
+    base = norm_blur(lin[..., None], m, max(2, w // 128))[0][..., 0]
+    det = lin - base
+    sd = float(det[m].std()) / max(mean, 1e-4)
+    if sd < 0.22:
+        lin = base + det * min(3.0, 0.22 / max(sd, 1e-3))
+    # strands and locks
+    if curly:
+        var = 0.12 * _hair_noise((h, w), seed, 2.5, 2.5) + 0.10 * _hair_noise((h, w), seed + 1, w / 40, w / 40)
+    else:
+        var = 0.10 * _hair_noise((h, w), seed, 0.8, w / 18) + 0.09 * _hair_noise((h, w), seed + 1, w / 60, w / 9)
+    lin = np.clip(lin * (1 + var), 0, None)
+    lin *= mean / max(float(lin[m].mean()), 1e-6)
+    g = np.clip(lin, 0.0, 1.0) ** (1 / 2.2)
+    out[..., 0] = out[..., 1] = out[..., 2] = np.where(m | (a > 0.05), g, tile[..., 0])
+    for (u0, v0, u1, v1) in HAIR_CARD_PATCHES.get(name, []):
+        y0, y1, x0, x1 = int(v0 * h), int(v1 * h), int(u0 * w), int(u1 * w)
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        ny = (yy - y0 + 0.5) / max(y1 - y0, 1)
+        nx = (xx - x0 + 0.5) / max(x1 - x0, 1)
+        edge = np.minimum(np.minimum(nx, 1 - nx), np.minimum(ny, 1 - ny))          # 0 at the border, 0.5 centre
+        n = _hair_noise((h, w), seed + 7, 1.5, 1.5)[y0:y1, x0:x1]
+        k = np.clip((edge + 0.06 * n - 0.04) / 0.20, 0, 1)
+        out[y0:y1, x0:x1, 3] = a[y0:y1, x0:x1] * k * k * (3 - 2 * k)
+    for (u0, v0, u1, v1) in HAIR_CARD_STRIPS.get(name, []):
+        y0, y1, x0, x1 = int(v0 * h), int(v1 * h), int(u0 * w), int(u1 * w)
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        ny = (yy - y0 + 0.5) / max(y1 - y0, 1)                    # 0 tips (top) .. 1 roots (bottom)
+        nx = (xx - x0 + 0.5) / max(x1 - x0, 1)
+        n1 = _hair_noise((h, w), seed + 11, 2.0, 2.0)[y0:y1, x0:x1]
+        n2 = _hair_noise((h, w), seed + 12, 6.0, 6.0)[y0:y1, x0:x1]
+        ends = np.clip((np.minimum(nx, 1 - nx) + 0.03 * n2) / 0.10, 0, 1)        # card ends: ragged, not cut
+        root = np.clip((1.0 - ny + 0.05 * n2) / 0.14, 0, 1)                      # the root band: thins out
+        holes = np.clip(0.75 + 0.55 * n1 - 0.45 * _smooth_np(ny), 0, 1)          # the dense lower half: tufts
+        k = ends * root * np.where(ny > 0.35, holes, 1.0)
+        out[y0:y1, x0:x1, 3] = out[y0:y1, x0:x1, 3] * k
+    return out
+
+
+def _smooth_np(t):
+    t = np.clip(t, 0, 1)
+    return t * t * (3 - 2 * t)
+
+
 def plain_tile(path, size, alpha=1.0):
     src = load(path, size)
     src[..., 3] = alpha
@@ -401,7 +481,10 @@ def build(size, pad, out_dir, skin_size=None):
         sections["Cloth"].append(("clothes/" + name, garment_tile(info, size)))
     for sub in ("hair", "eyebrows", "eyelashes"):
         for name, info in scans(sub).items():
-            sections["Hair"].append(("%s/%s" % (sub, name), strands_tile(info["texture_abs"], size)))
+            tile = strands_tile(info["texture_abs"], size)
+            if sub == "hair":
+                tile = hair_tile_fix(name, tile)
+            sections["Hair"].append(("%s/%s" % (sub, name), tile))
     eyes = scans("eyes").get("high-poly") or scans("eyes").get("low-poly")
     if eyes:
         if eyes.get("texture_abs"):

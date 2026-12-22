@@ -22,6 +22,7 @@ One person:
 import argparse
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -480,6 +481,7 @@ def build_one(look, data, mats, out_dir):
     # fold everything, delete the hidden body and the helpers
     for o in [bm] + [p for p, _ in parts]:
         fold_keys(o)
+    shape_hair(parts, body_tree)
     oidx = bm.data.attributes.new("oidx", "INT", "POINT")
     oidx.data.foreach_set("value", np.arange(len(bm.data.vertices)))
     apply_modifiers(bm, {"MASK"})
@@ -1004,6 +1006,161 @@ def garment_tints(obj, look, data):
     return out
 
 
+# ---------------------------------------------------------------------------------------------- hair
+
+HAT_KINDS = ("flat_cap", "knit_beanie", "baseball_cap", "sun_hat", "headscarf", "chef_toque")
+
+
+def _smooth(a, b, x):
+    t = np.clip((np.asarray(x, dtype=np.float64) - a) / (b - a), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def _set_world(obj, co):
+    m = np.linalg.inv(np.array(obj.matrix_world))
+    loc = co @ m[:3, :3].T + m[:3, 3]
+    obj.data.vertices.foreach_set("co", loc.reshape(-1))
+    obj.data.update()
+
+
+def shape_hair(parts, body_tree):
+    """The hair after fitting (rest pose, keys folded): a fringe never hangs over the eyes (bob01/bob02 and short02
+    on small heads covered one eye: it is lifted and swept to just above the brows), and hair under a hat is pressed
+    in under the crown and rim (it poked through, and the hats were made big enough to hold it: helmets); faces that
+    end up wholly under the crown go (fewer triangles)."""
+    hair = next((p for p, k in parts if k == "hair"), None)
+    eyes = next((p for p, k in parts if k == "eyes"), None)
+    if hair is None or eyes is None or not len(hair.data.vertices):
+        return
+    n = len(hair.data.vertices)
+    co = np.empty(n * 3)
+    hair.data.vertices.foreach_get("co", co)
+    co = world(hair, co.reshape(-1, 3))
+    ne = len(eyes.data.vertices)
+    ec = np.empty(ne * 3)
+    eyes.data.vertices.foreach_get("co", ec)
+    ec = world(eyes, ec.reshape(-1, 3))
+    le, re = ec[ec[:, 0] > 0], ec[ec[:, 0] <= 0]
+    moved = np.zeros(n, bool)
+    if len(le) and len(re):
+        ez = 0.5 * (le[:, 2].mean() + re[:, 2].mean())
+        ex = 0.5 * (le[:, 0].mean() - re[:, 0].mean())
+        ey = float(ec[:, 1].min())                      # the front of the eyeballs (front is -Y)
+        brow = ez + 0.029
+        x, y, z = co[:, 0], co[:, 1], co[:, 2]
+        w = (1 - _smooth(ex + 0.020, ex + 0.036, np.abs(x))) * (1 - _smooth(ey + 0.022, ey + 0.045, y))
+        below = np.maximum(brow - z, 0.0)
+        # below the brow line: squeezed to a band of a few mm (the strand lies swept up against the forehead), with
+        # a soft start above it so the fringe bends rather than folds
+        w = w * _smooth(-0.004, 0.006, below)
+        dz = w * below * 0.86
+        moved = dz > 1e-5
+        co[:, 2] = z + dz
+    # out of the forehead: what moved stays 3 mm off the skin
+    if moved.any():
+        from mathutils import Vector
+        for i in np.nonzero(moved)[0]:
+            loc, nrm, _, dist = body_tree.find_nearest(Vector(co[i]), 0.06)
+            if loc is None:
+                continue
+            loc, nrm = np.array(loc), np.array(nrm)
+            if np.dot(co[i] - loc, nrm) < 0.003:
+                co[i] = loc + nrm * 0.003
+    if hair.get("res_name") in HAIR_SLIM:
+        slim_hair(co, body_tree, *HAIR_SLIM[hair["res_name"]])
+    gone = press_under_hat(parts, co)
+    _set_world(hair, co)
+    if gone is not None and gone.any():
+        import bmesh
+        b = bmesh.new()
+        b.from_mesh(hair.data)
+        b.verts.ensure_lookup_table()
+        dead = [f for f in b.faces if all(gone[v.index] for v in f.verts)]
+        if len(dead) == len(b.faces):
+            dead = dead[1:]
+        if dead:
+            bmesh.ops.delete(b, geom=dead, context="FACES")
+            loose = [v for v in b.verts if not v.link_faces]
+            bmesh.ops.delete(b, geom=loose, context="VERTS")
+            b.to_mesh(hair.data)
+            hair.data.update()
+        b.free()
+
+
+# styles that stood off the head like a helmet: (share of their height over the scalp kept, irregularity)
+HAIR_SLIM = {"afro01": (0.72, 0.22), "short04": (0.85, 0.12)}
+
+
+def slim_hair(co, body_tree, keep, rough):
+    """Less bulk and an uneven outline: every vertex keeps `keep` of its height over the scalp, times a smooth
+    lumpy field over the directions (+-rough), so the silhouette is no longer one hard dome."""
+    from mathutils import Vector
+    c = co.mean(0)
+    for i in range(len(co)):
+        loc, nrm, _, dist = body_tree.find_nearest(Vector(co[i]), 0.2)
+        if loc is None:
+            continue
+        loc, nrm = np.array(loc), np.array(nrm)
+        h = float(np.dot(co[i] - loc, nrm))
+        if h <= 0.002:
+            continue
+        d = co[i] - c
+        d = d / (np.linalg.norm(d) + 1e-9)
+        lump = (math.sin(9.0 * d[0] + 1.3) * math.sin(8.0 * d[1] + 0.4) * math.sin(7.0 * d[2] + 2.1)
+                + 0.5 * math.sin(17.0 * d[0] - 13.0 * d[2] + 0.7) * math.sin(15.0 * d[1] + 1.9))
+        k = keep * (1.0 + rough * lump / 1.5)
+        co[i] = co[i] - (co[i] - loc) + (co[i] - loc) * 1.0 - nrm * h * (1.0 - k)
+
+
+def press_under_hat(parts, co):
+    """Hair vertices outside the hat (rays from the head centre) go 4 mm inside it; under the rim the hair may stand
+    out a little more the further below it is (it comes out from under the hat). -> mask of vertices deep under the
+    crown (their faces can go), or None without a hat."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    hat = next((p for p, k in parts if k == "accessory" and p.get("kind") in HAT_KINDS and "head_c" in p.keys()), None)
+    if hat is None:
+        return None
+    nh = len(hat.data.vertices)
+    hc = np.empty(nh * 3)
+    hat.data.vertices.foreach_get("co", hc)
+    hc = world(hat, hc.reshape(-1, 3))
+    tree = BVHTree.FromPolygons(hc.tolist(), [tuple(pp.vertices) for pp in hat.data.polygons])
+    c = np.array(hat["head_c"], dtype=np.float64)
+    if hat.get("kind") == "headscarf":
+        # a headscarf hides the hair altogether (what showed was a band of fringe and locks down the cheeks): all of
+        # it goes into the skull's centre, its faces go (shape_hair keeps one, flat: drop_flat_faces takes it)
+        co[:] = c
+        return np.ones(len(co), bool)
+    deep = np.zeros(len(co), bool)
+    up = np.array([0.0, 0.0, 1.0])
+    for i in range(len(co)):
+        d = co[i] - c
+        r = float(np.linalg.norm(d))
+        if r < 1e-6:
+            continue
+        u = d / r
+        lim = None
+        for k, ang in enumerate((0.0, 0.10, 0.20, 0.32, 0.45)):
+            v = u if ang == 0 else u * math.cos(ang) + _unit3(up - u * np.dot(up, u)) * math.sin(ang)
+            hit = tree.ray_cast(Vector(c), Vector(v), 0.5)
+            if hit[0] is not None:
+                lim = hit[3] - 0.004 + 0.035 * ang          # below the rim: hair may stand out a little
+                if k == 0:
+                    # deep under the crown: the ray 0.25 rad lower hits the hat too
+                    v2 = u * math.cos(0.25) - _unit3(up - u * np.dot(up, u)) * math.sin(0.25)
+                    deep[i] = tree.ray_cast(Vector(c), Vector(v2), 0.5)[0] is not None and r <= hit[3] + 0.03
+                break
+        if lim is not None and r > lim:
+            co[i] = c + u * max(lim, 0.02)
+    return deep
+
+
+def _unit3(v):
+    nv = float(np.linalg.norm(v))
+    return v / nv if nv > 1e-9 else np.array([0.0, 0.0, 1.0])
+
+
 # ---------------------------------------------------------------------------------------------- accessories
 
 def add_accessories(look, bm, arm):
@@ -1063,6 +1220,19 @@ def add_accessories(look, bm, arm):
     return out
 
 
+def beard_rgb(look):
+    """Facial hair: the hair's colour where it is natural (the brows' where it is dyed, or gone), a touch darker and
+    now and then warmer (beards often grow redder than the hair), drawn from the key."""
+    nat = look.get("hair") and look.get("hair_color") == look.get("hair_natural")
+    rgb = np.array(look["hair_rgb"] if nat else look["brow_rgb"], dtype=np.float64)
+    h = int(hashlib.sha256(("beard|" + look["key"]).encode()).hexdigest()[:8], 16)
+    dark = 0.84 + 0.14 * ((h & 0xFF) / 255.0)
+    rgb = rgb * dark
+    if (h >> 8) % 10 < 3 and rgb.max() > 0.12:          # warmer
+        rgb = rgb * np.array([1.08, 0.99, 0.90])
+    return [float(c) for c in np.clip(rgb, 0, 1)]
+
+
 def accessory_uvs(obj, look, data):
     if obj.get("res_kind") == "clothes":                   # an MPFB asset among the accessories (glasses)
         return set_uvs(obj, data, "clothes/" + obj["res_name"], uniform(len(obj.data.polygons), (0.5, 0.5, 0.5), 0.0))
@@ -1070,8 +1240,7 @@ def accessory_uvs(obj, look, data):
     tile = "acc/" + obj["tile"]
     a = obj["res_name"]
     if obj.get("tint_slot") == "facial_hair":
-        rgb = look["brow_rgb"]
-        f = [tuple(rgb) + (1.0,)] * nf
+        f = [tuple(beard_rgb(look)) + (1.0,)] * nf
     elif obj.get("tintable"):
         t = look.get("accessory_tints", {}).get(a) or list(obj.get("tint_rgb", (0.5, 0.5, 0.5)))
         f = [lin(t) + (1.0,)] * nf
