@@ -949,11 +949,22 @@ bool ULyudCityThings::Sit(int32 Thing, AHeroCharacter* Hero, bool bLie)
 	Hero->SetStandUpOffset(StandOffset);
 	if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
 	{
-		PC->SetControlRotation(FRotator(-8.0, (double)SeatYaw, 0.0));
-		// seated he looks round within a cone about the seat's facing (lying, the pillow's camera has the view)
-		if (!bLie)
+		if (bLie)
 		{
-			SetLookCone(PC, SeatYaw, LyudCity::FModel::LookCone(T));
+			// (lying, the pillow's camera has the view: the hero's own is set at once, unseen)
+			PC->SetControlRotation(FRotator(-8.0, (double)SeatYaw, 0.0));
+			SitViewT = -1.f;
+		}
+		else
+		{
+			// the view turns onto the seat's facing as he sits (TickSitView); seated he looks round within a cone about it, set
+			// once the turn is done
+			ClearLookCone();
+			SitViewPC = PC;
+			SitViewFrom = PC->GetControlRotation();
+			SitViewTo = FRotator(-8.0, (double)SeatYaw, 0.0);
+			SitConeHalf = LyudCity::FModel::LookCone(T);
+			SitViewT = 0.f;
 		}
 	}
 	SeatedOn = Thing;
@@ -1999,6 +2010,7 @@ void ULyudCityThings::Tick(float DeltaTime)
 		RecoverFromSeat(Hero);
 		ClearLookCone();
 	}
+	TickSitView(Hero, DeltaTime);
 	// the thing in view, the plot round the hero and the talk, a few times a second; nothing at all outside the town's box
 	PickClock -= DeltaTime;
 	if (PickClock <= 0.f)
@@ -3765,6 +3777,33 @@ void ULyudCityThings::SetLookCone(APlayerController* PC, float Yaw, float Half)
 	Cam->ViewYawMin = Yaw - Half;
 	Cam->ViewYawMax = Yaw + Half;
 	ConeBy = PC;
+}
+
+void ULyudCityThings::TickSitView(const AHeroCharacter* Hero, float DeltaTime)
+{
+	if (SitViewT < 0.f)
+	{
+		return;
+	}
+	APlayerController* PC = SitViewPC.Get();
+	// up again (or the seat gone, the controller on another pawn) before the turn was done: nothing more to turn
+	if (!PC || !Hero || !Hero->IsSeated() || SeatedOn < 0 || PC->GetPawn() != Hero)
+	{
+		SitViewT = -1.f;
+		SitViewPC.Reset();
+		return;
+	}
+	constexpr float SitViewSeconds = 0.5f;
+	SitViewT = FMath::Min(1.f, SitViewT + DeltaTime / SitViewSeconds);
+	const float A = FMath::SmoothStep(0.f, 1.f, SitViewT);
+	const FRotator Delta = (SitViewTo - SitViewFrom).GetNormalized();
+	PC->SetControlRotation(FRotator(SitViewFrom.Pitch + Delta.Pitch * A, SitViewFrom.Yaw + Delta.Yaw * A, 0.0));
+	if (SitViewT >= 1.f)
+	{
+		SitViewT = -1.f;
+		SitViewPC.Reset();
+		SetLookCone(PC, (float)SitViewTo.Yaw, SitConeHalf);
+	}
 }
 
 void ULyudCityThings::ClearLookCone()
