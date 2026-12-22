@@ -47,6 +47,23 @@ void FHeadTracker::Start()
 #endif
 }
 
+bool FHeadTracker::HelperAvailable()
+{
+#if PLATFORM_MAC
+	if (FPaths::DirectoryExists(FPaths::ProjectSavedDir() / TEXT("HeadTracker/LyudHeadTracker.app")))
+	{
+		return true;
+	}
+#if UE_BUILD_SHIPPING
+	return false;
+#else
+	return FPaths::FileExists(FPaths::ProjectDir() / TEXT("../../tools/headtracker/build.sh"));
+#endif
+#else
+	return false;
+#endif
+}
+
 void FHeadTracker::Launch()
 {
 #if PLATFORM_MAC
