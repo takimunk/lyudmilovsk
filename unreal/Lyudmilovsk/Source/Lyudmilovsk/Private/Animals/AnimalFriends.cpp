@@ -780,6 +780,9 @@ bool UAnimalFriendSubsystem::StartHand(EHand Mode, int32 Id)
 			FoodActor = UI->SpawnHeld(FoodItem, Hero->EyeLocation());
 			if (FoodActor)
 			{
+				// made at the eyes, hidden until the hold puts it on the palm (TickHand shows it once the hand is there): a frame
+				// drawn at the lens before the first placement
+				FoodActor->SetActorHiddenInGame(true);
 				FoodActor->SetActorEnableCollision(false);
 				FoodActor->SetActorScale3D(FVector(0.6));
 				// it lies on the palm's skin (1.7 cm out of the bone line HoldPalm is on), its underside there: at a fixed 2.5 cm
