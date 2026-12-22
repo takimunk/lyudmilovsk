@@ -24,6 +24,7 @@ Texels no face uses are filled from their neighbours, so mip maps don't bleed th
 import argparse
 import glob
 import json
+import hashlib
 import os
 import sys
 
@@ -232,6 +233,31 @@ def load_mask(path, size):
     return np.asarray(im) > 96
 
 
+def cloth_wear(grey, mask, seed_name, seam=0.22, fade=0.07):
+    """Worn cloth in a tinted slot's grey detail (no new texture memory): darker seams and hems (the edges of the UV
+    islands, where the pieces are sewn: up to `seam` darker a few texels in) and a slow, uneven fading over the
+    pieces (+-`fade`); the slot's linear mean stays 0.5, so the tint still is the garment's mean colour."""
+    if not mask.any():
+        return grey
+    h, w = mask.shape
+    L = to_linear(grey[..., 0])
+    m = mask.astype(np.float32)
+    r = max(1, int(round(h / 256)))                 # ~2 texels at 512 px
+    inner = soft_blur(m, r)                          # 1 deep inside a piece, falling towards its edges
+    edge = np.clip(1.0 - (inner - 0.5) * 2.0, 0.0, 1.0) * m
+    rs = np.random.RandomState(int(hashlib.sha1(seed_name.encode()).hexdigest()[:8], 16))
+    noise = soft_blur(rs.rand(h, w).astype(np.float32), max(2, h // 48))
+    noise = (noise - noise.mean()) / max(noise.std(), 1e-6)
+    out = L * (1.0 - seam * edge) * (1.0 + fade * np.clip(noise, -2.5, 2.5) / 2.5)
+    mean = float(out[mask].mean())
+    if mean > 1e-4:
+        out = out * (float(L[mask].mean()) / mean)
+    g = to_srgb(np.clip(out, 0.0, 1.0))
+    res = grey.copy()
+    res[mask] = np.stack([g, g, g], -1)[mask]
+    return res
+
+
 def garment_tile(info, size):
     g = W.GARMENTS[info["name"]]
     src = load(info["texture_abs"], size)
@@ -249,7 +275,7 @@ def garment_tile(info, size):
         work = clean_prints(rgb, m) if clean.get(slot) else rgb
         keep = keep_mask(work, g["keep_texels"]) & m if g.get("keep_texels") else np.zeros_like(m)
         tint = m & ~keep
-        d = grey_detail(work, tint)
+        d = cloth_wear(grey_detail(work, tint), tint, info["name"] + ":" + slot)
         out_rgb[tint] = d[tint]
         alpha[tint] = 1.0
     out_rgb = fill_empty(out_rgb, used)

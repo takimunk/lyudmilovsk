@@ -465,7 +465,12 @@ def build_one(look, data, mats, out_dir):
     if look.get("hair"):
         parts.append((add(bm, look["hair"], "hair", "Hair"), "hair"))
     for g in look["clothes"]:
-        parts.append((add(bm, g, "clothes", "Clothes"), "clothes"))
+        cut = look.get("cuts", {}).get(g)
+        before = delete_members(bm) if cut else None
+        obj = add(bm, g, "clothes", "Clothes")
+        if cut:
+            cut_garment(obj, bm, g, cut, before)
+        parts.append((obj, "clothes"))
     parts += add_accessories(look, bm, arm)
 
     # the body as the face morphs see it: positions (world) of every basemesh vertex, before deletions
@@ -993,6 +998,9 @@ def garment_tints(obj, look, data):
     g = obj["res_name"]
     scan = data.scan.get("clothes/" + g, {})
     slots = scan.get("slots")
+    if slots and "res_face_keep" in obj:                      # a cut garment (cut_garment): the faces it kept
+        keep = list(obj["res_face_keep"])
+        slots = [slots[i] for i in keep] if len(slots) > max(keep, default=-1) else None
     nf = len(obj.data.polygons)
     if not slots or len(slots) != nf:
         print("build: %s: slot scan missing or stale (%s faces, scan %s): one tint" % (g, nf, len(slots or [])))
@@ -1160,6 +1168,115 @@ def press_under_hat(parts, co):
 def _unit3(v):
     nv = float(np.linalg.norm(v))
     return v / nv if nv > 1e-9 else np.array([0.0, 0.0, 1.0])
+
+
+# ---------------------------------------------------------------------------------------------- garment cuts
+
+_REST_Y = {}
+
+
+def garment_rest_y(name):
+    """Rest height (y up, the asset's .obj units) of every vertex of a garment's .obj, in the order MPFB loads them."""
+    if name not in _REST_Y:
+        mhclo = P().find_mhclo(name, "clothes")
+        objf = None
+        for line in open(mhclo, encoding="utf-8", errors="replace"):
+            if line.startswith("obj_file"):
+                objf = os.path.join(os.path.dirname(mhclo), line.split(None, 1)[1].strip())
+                break
+        ys = []
+        if objf and os.path.isfile(objf):
+            for line in open(objf, encoding="utf-8", errors="replace"):
+                if line.startswith("v "):
+                    ys.append(float(line.split()[2]))
+        _REST_Y[name] = np.array(ys)
+    return _REST_Y[name]
+
+
+def delete_members(bm):
+    """Body vertices in the delete groups that the MASK modifiers hide: {group name: set of vertex indices}."""
+    names = {m.vertex_group for m in bm.modifiers if m.type == "MASK" and m.vertex_group}
+    names |= {g.name for g in bm.vertex_groups if g.name.lower().startswith("delete")}
+    out = {}
+    for n in names:
+        vg = bm.vertex_groups.get(n)
+        if vg is None:
+            continue
+        gi = vg.index
+        out[n] = {v.index for v in bm.data.vertices if any(g.group == gi and g.weight > 0.5 for g in v.groups)}
+    return out
+
+
+def cut_garment(obj, bm, name, cut, before):
+    """A shorter or beltless cut of a MakeHuman garment (wardrobe.CUTS): its faces under the hem's rest height go, and
+    the loose belt pieces unless the cut keeps them. The body under what went comes back: the garment's delete group
+    hid the legs under the whole coat. obj["res_face_keep"] lists the faces kept (the wardrobe scan's slots are per
+    face of the whole garment)."""
+    import bmesh
+    spec = W.CUTS.get(name, {}).get(cut)
+    if not spec:
+        return
+    me = obj.data
+    ry = garment_rest_y(name)
+    if len(ry) != len(me.vertices):
+        print("build: %s: %d vertices, its .obj %d: not cut" % (name, len(me.vertices), len(ry)))
+        return
+    nf = len(me.polygons)
+    drop = np.zeros(nf, bool)
+    if spec.get("hem") is not None:
+        for p in me.polygons:
+            if float(np.mean(ry[list(p.vertices)])) < spec["hem"]:
+                drop[p.index] = True
+    if not spec.get("belt", True):
+        # connected parts: the biggest is the garment, the others (belt, strap, buckle) go
+        par = list(range(len(me.vertices)))
+
+        def find(a):
+            while par[a] != a:
+                par[a] = par[par[a]]
+                a = par[a]
+            return a
+        for e in me.edges:
+            a, b = find(e.vertices[0]), find(e.vertices[1])
+            if a != b:
+                par[a] = b
+        comp = np.array([find(p.vertices[0]) for p in me.polygons])
+        ids, counts = np.unique(comp, return_counts=True)
+        main = ids[np.argmax(counts)]
+        drop |= comp != main
+    keep = np.nonzero(~drop)[0]
+    if drop.any():
+        b = bmesh.new()
+        b.from_mesh(me)
+        b.faces.ensure_lookup_table()
+        bmesh.ops.delete(b, geom=[b.faces[i] for i in np.nonzero(drop)[0]], context="FACES")
+        loose = [v for v in b.verts if not v.link_faces]
+        if loose:
+            bmesh.ops.delete(b, geom=loose, context="VERTS")
+        b.to_mesh(me)
+        b.free()
+        me.update()
+    obj["res_face_keep"] = [int(i) for i in keep]
+    obj["res_cut"] = cut
+    # the body under the part that went: out of the delete group again (just under the hem it stays hidden)
+    if spec.get("hem") is None or before is None:
+        return
+    after = delete_members(bm)
+    co = world(obj, mixed_coords(obj))
+    if not len(co):
+        return
+    hem_z = float(co[:, 2].min())
+    bco = world(bm, mixed_coords(bm))
+    freed = 0
+    for gname, members in after.items():
+        new = members - before.get(gname, set())
+        back = [i for i in new if bco[i, 2] < hem_z + 0.03]
+        if back:
+            bm.vertex_groups[gname].remove(back)
+            freed += len(back)
+    if os.environ.get("RES_DEBUG"):
+        print("cut %s %s: %d of %d faces kept, hem at %.2f m, %d body vertices back" % (
+            name, cut, len(keep), nf, hem_z, freed))
 
 
 # ---------------------------------------------------------------------------------------------- accessories
