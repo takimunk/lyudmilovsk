@@ -40,10 +40,12 @@ LOOKS = os.path.join(HERE, "cache", "looks.json")
 SCAN = os.path.join(HERE, "cache", "wardrobe")
 ATLASES = os.path.join(HERE, "atlases")
 EXPORT = os.path.join(HERE, "export")
-BUILD_VERSION = 5          # bump when the build itself changes (forces every model to rebuild)
+BUILD_VERSION = 6          # bump when the build itself changes (forces every model to rebuild)
 #                            5: rest_fix.py after the export (eyes/jaw/feet rest as the clips expect, soles lifted
 #                            onto the floor); it
 #                            upgrades models of build 4 in place (sidecar build 4 -> 5), so 4 -> 5 needs no rebuild
+#                            6: look pass 2026-12-22 (hair shaped off the eyes and under hats, coat cuts, skin undertone
+#                            in the tint, beard colour): every model rebuilds
 
 MAX_BODY_M = 1.88          # CharacterStandard.h MaxNpcHeight 195 cm with hair, shoes and headroom
 BUDGET = 24000             # docs/characters.md: 24k triangles for an adult (18k for a hi3d child; MakeHuman children
