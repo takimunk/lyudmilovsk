@@ -193,6 +193,35 @@ showing the pool model in `mesh` until the package exists. The package is
 `/Game/Characters/Humans/Town/R_<key>/SK_R_<key>`: `PeopleModelPath` and `ANpcBody::Setup` take the model's last
 segment for the `SK_` name and `PeopleModelOf` gives `Town/R_<key>` back (town-life 4c32ae3).
 
+## Look pass 2026-12-22 (build 6)
+
+What changed in the generator after the faces were judged plastic, the hats helmets and the coats bathrobes:
+
+- **Hair** (`build_residents.py` `shape_hair`, `slim_hair`, `press_under_hat`): a fringe that falls in front of an
+  eye is lifted above the brows (bob01/bob02/short02 keep their shape otherwise); afro01 and short04 are lowered over
+  the scalp with a lumpy outline; hair under a hat is pressed 4 mm inside it and the hidden part deleted (under a
+  headscarf all of it). `atlases.py` `hair_tile_fix` adds strand and lock variation to the hair tiles. Men's styles
+  follow age and temper (looks.py).
+- **Hats and beards** (`accessories.py`): hats sit on the head (hair allowance capped at `HAT_HAIR_MAX` 4.5 mm),
+  thinner brims; the knit beanie hugs the skull with a rolled cuff above the brows; beard shells 1.6 mm off the skin
+  and fading onto it at the cheek and neck edges (`edge_fade`); beard colour from the natural hair (`beard_rgb`).
+  The headscarf's front edge sits further back with soft folds and more cloth at the back.
+- **Skin and faces** (`atlases.py` `skin_paint`, `brow_fill`, `eye_polish`): a fixed paint layer per skin tile placed
+  in 3D (MakeHuman's base.obj), so it crosses UV seams without lines: flush on cheeks, nose, ears and chin, lip
+  colour, lid creases, smile and age lines, pores, freckles and moles, a stubble shadow on older men's skins; brow
+  tiles filled between the strands; smaller pupils, a limbal ring and an off-white sclera. Each look has `skin_rgb`
+  (undertone): the Skin tint is now `skin_tint / 2 * skin_rgb`. Grey brows are salt and pepper (`brow_rgb`).
+- **Clothes** (`wardrobe.py` `CUTS`, `build_residents.py` `cut_garment`): the one coat is cut per person to jacket,
+  car-coat or long length (the belted trench only through CAST), look field `cuts`; aprons only for food jobs
+  (`apron_for`, by workplace); warm muted autumn palettes with a few accents, kids' coats bright; `atlases.py`
+  `cloth_wear` darkens seams and hems a little. Clothes, tints and accessories draw from their own random stream, so a
+  wardrobe change no longer moves faces or hair.
+- **Bodies** (`looks.py` `body_type`): slim, average, athletic, stocky or round by age, a wider height spread (the
+  1.88 m cap stays).
+
+Budgets, atlas sizes, sections, morphs and the skeleton are as before (24k triangles, check_export 0 problems).
+Open: the headscarf still reads as a bonnet; afro01 keeps a flat top; the long coat cut has a robe-like collar.
+
 ## Limits and next steps
 
 - The Skin atlas has 1024 px tiles (`--skin-tile`, 8192 x 4096, the Mac's MakeHuman skins are 2048 px), the other

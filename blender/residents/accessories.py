@@ -1228,14 +1228,17 @@ def b_headscarf(F, p):
 
     def rim(az):
         a = np.abs(az)
-        front, cheek = D(36), -D(34)
+        front, cheek = D(41), -D(34)     # front edge back at the hairline: a scarf, not a helmet
         r = front + (cheek - front) * _sm(D(30), D(72), a)
         back = cheek + (-D(30) - cheek) * _sm(D(72), D(180), a)
         return np.where(a >= D(72), back, r)
 
     def off(az, el, t):
-        return base + 0.005 * hs * np.sin(PI * np.clip(t, 0, 1))
-    rows, az = dome_rows(F, rim, off, 36, 10, lip=0.0025)
+        # cloth stands off the skull more at the back (gathered under the knot), soft folds round the sides
+        back = _sm(D(70), D(170), np.abs(az))
+        folds = 0.0018 * np.sin(az * 7.0 + 1.3) * np.sin(PI * np.clip(t, 0, 1))
+        return base + (0.005 + 0.010 * back) * hs * np.sin(PI * np.clip(t, 0, 1)) + folds
+    rows, az = dome_rows(F, rim, off, 36, 10, lip=0.0045)
     tile_m = TILE_M["cotton"]
     P = rows
     # hybrid UVs (planar on top, cylindrical on the sides) so the print is not pinched at the crown

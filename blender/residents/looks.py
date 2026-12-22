@@ -499,6 +499,16 @@ BROWS_FULL_F = [("eyebrow008", 3), ("eyebrow012", 2), ("eyebrow002", 2), ("eyebr
                 ("eyebrow007", 0.5)]
 
 
+def brow_rgb(brow_color, hair_nat):
+    """Grey brows are salt and pepper: the grey mixed half and half with the natural colour (the tints are linear,
+    so a plain "grey" brow read chalk white on a face)."""
+    rgb = W.HAIR_COLORS[brow_color]
+    if brow_color in ("grey", "silver", "white") and hair_nat in W.HAIR_COLORS:
+        nat = W.HAIR_COLORS[hair_nat]
+        rgb = tuple(round(0.45 * a + 0.55 * b, 3) for a, b in zip(rgb, nat))
+    return list(rgb)
+
+
 def fuller_brows(rnd, sex, age, drawn):
     if age < 13 or (sex == "f" and age < 55):
         return drawn
@@ -636,8 +646,8 @@ def make_look(person, seed, names, parents_looks=None, fixed=None):
     brows = fuller_brows(rng_for(seed, key, "brows"), sex, age, rnd.choice(W.EYEBROWS_F if sex == "f" else W.EYEBROWS_M))
     lashes = rnd.choice(W.EYELASHES_F if sex == "f" else W.EYELASHES_M)
     brow_color = hair_nat if hair_color in ("dyed_purple", "dyed_blue", "dyed_pink", "platinum") else hair_color
-    if brow_color in ("white", "silver") and rnd.random() < 0.5:
-        brow_color = "grey"
+    if brow_color in ("white", "silver"):     # brows grey later than the hair: salt-and-pepper, never chalk white
+        brow_color = "grey" if rnd.random() < 0.6 else hair_nat
     brow_color = fixed.get("brow_color", brow_color)
 
     # clothes and accessories: their own random stream (the face, hair and body above don't move when the wardrobe
@@ -714,7 +724,7 @@ def make_look(person, seed, names, parents_looks=None, fixed=None):
                 style=style, ancestry=mix, tone=tone, genes=genes, macro=macro, targets=targets,
                 skin=skin, skin_tint=skin_tint, skin_rgb=skin_rgb, iris=iris, eyebrows=brows, eyelashes=lashes,
                 hair=hair, hair_natural=hair_nat, hair_color=hair_color, brow_color=brow_color,
-                hair_rgb=list(W.HAIR_COLORS[hair_color]), brow_rgb=list(W.HAIR_COLORS[brow_color]),
+                hair_rgb=list(W.HAIR_COLORS[hair_color]), brow_rgb=brow_rgb(brow_color, hair_nat),
                 clothes=outfit, tints=tints, accessories=acc, accessory_tints=acc_tints)
     if cuts:
         look["cuts"] = cuts
