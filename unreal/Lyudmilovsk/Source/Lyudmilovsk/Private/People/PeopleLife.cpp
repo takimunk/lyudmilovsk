@@ -2985,12 +2985,17 @@ void UPeopleLifeSubsystem::SyncHeroSeat()
 	}
 	// (his seat where it was, held as it was: nothing to look for; a train's or a cabin's seat moves, and is looked for again)
 	const FVector Front = Hero->SeatWorld().GetLocation();
-	if (bHeroSeatAuto && Sim->HeroSlot == HeroSeatSlot && FVector::DistSquared(Front, HeroSeatFront) < 4.0)
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	// (a seat carried along, a ride's or a cabin's, is looked for again four times a second, not every frame: the look
+	// goes over every slot of the town)
+	if (bHeroSeatAuto && Sim->HeroSlot == HeroSeatSlot
+		&& (FVector::DistSquared(Front, HeroSeatFront) < 4.0 || Now - HeroSeatLookedAt < 0.25))
 	{
 		return;
 	}
 	bHeroSeatAuto = true;
 	HeroSeatFront = Front;
+	HeroSeatLookedAt = Now;
 	HeroSeatSlot = Sim->SeatSlotNear(LyudSimUnits::FromUE<LP::V3>(Front));
 	Sim->HoldHeroSlot(HeroSeatSlot);
 }
