@@ -204,12 +204,15 @@ What changed in the generator after the faces were judged plastic, the hats helm
 - **Hair** (`build_residents.py` `shape_hair`, `slim_hair`, `press_under_hat`): a fringe that falls in front of an
   eye is lifted above the brows (bob01/bob02/short02 keep their shape otherwise); afro01 and short04 are lowered over
   the scalp with a lumpy outline; hair under a hat is pressed 4 mm inside it and the hidden part deleted (under a
-  headscarf all of it). `atlases.py` `hair_tile_fix` adds strand and lock variation to the hair tiles. Men's styles
+  headscarf only what the scarf covers, the front hair shows). `atlases.py` `hair_tile_fix` adds strand and lock variation to the hair tiles. Men's styles
   follow age and temper (looks.py).
-- **Hats and beards** (`accessories.py`): hats sit on the head (hair allowance capped at `HAT_HAIR_MAX` 4.5 mm),
+- **Hats and beards** (`accessories.py`): hats sit on the head (hair allowance capped at `HAT_HAIR_MAX` 3 mm, the
+  head widened only round the ears and brow when it is measured),
   thinner brims; the knit beanie hugs the skull with a rolled cuff above the brows; beard shells 1.6 mm off the skin
-  and fading onto it at the cheek and neck edges (`edge_fade`); beard colour from the natural hair (`beard_rgb`).
-  The headscarf's front edge sits further back with soft folds and more cloth at the back.
+  thinning out strand by strand towards the cheek line and neck (a six-strip density tile, each face picks its
+  strip; thin edge faces lie on the skin); beard colour from the natural hair (`beard_rgb`). The headscarf is a
+  kerchief tied at the nape (knot and two tails), front edge at the hairline. Accessory UVs keep the texture's real
+  scale (faces shifted by whole tiles, `UV_DENSITY` per kind) instead of squeezing a whole strap into one tile.
 - **Skin and faces** (`atlases.py` `skin_paint`, `brow_fill`, `eye_polish`): a fixed paint layer per skin tile placed
   in 3D (MakeHuman's base.obj), so it crosses UV seams without lines: flush on cheeks, nose, ears and chin, lip
   colour, lid creases, smile and age lines, pores, freckles and moles, a stubble shadow on older men's skins; brow
@@ -233,7 +236,11 @@ What changed in the generator after the faces were judged plastic, the hats helm
   a clean warm-white sclera (`SCLERA_MUL`); `skin_paint` mutes the orange-red lid margins to a rose-brown.
 
 Budgets, atlas sizes, sections, morphs and the skeleton are as before (24k triangles, check_export 0 problems).
-Open: the headscarf still reads as a bonnet; afro01 keeps a flat top; the long coat cut has a robe-like collar.
+Round 2 (build 7): eyes open and readable, a resting expression per person, autumn coats and tights for everyone,
+even hems (see the bullets above and the Clothes section). The budget is now a hard cap (no 200-triangle slack).
+
+Open: afro01 keeps a flat top; the long coat cut has a robe-like collar; caps still have some dome height; the
+jacket cut's hem is slightly ragged.
 
 ## Limits and next steps
 
