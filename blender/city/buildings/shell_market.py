@@ -25,6 +25,7 @@ import furn_int3 as fu
 from furn_int3 import Fr, lbox, cyl, blob
 import interior_kit as kit
 import dress_kit as dk
+import _shopkit as sk
 
 INFO = {
     "name_ru": "Рынок под оболочками", "name_en": "Shell Market",
@@ -102,12 +103,36 @@ ZT = 1.03          # counter top
 
 
 def _fish(d, mat, fr, u, w, z, ang, length=0.3, r=0.04):
-    """A fish lying on ice: a round-ish tapered body, a tail fin, a red gill spot."""
+    """A fish lying on its side on the ice: a spindle body (pointed snout, deepest a third back, a narrow wrist), a forked
+    tail and a dorsal fin lying flat, a red gill slit; ~46 tris (the old round bar with a box tail read as a sausage)."""
     f2 = fr.sub(u, w, ang)
-    a, b = f2.p(-length / 2, 0.0, z + r), f2.p(length / 2 - 0.04, 0.0, z + r)
-    _tube(d, mat, a, b, r, 10)
-    lbox(d, mat, f2, -length / 2 - 0.07, -length / 2, -0.03, 0.03, z + r - 0.012, z + r + 0.012, faces="xXyYZ")
-    lbox(d, "CT_SteelRed", f2, length / 2 - 0.045, length / 2 - 0.03, -r * 0.8, r * 0.8, z + r - 0.02, z + r + 0.02, faces="xXyY")
+    L = length
+    zc = z + r * 0.55
+    # rings along the fish (local x = along, from the snout at +L/2), section wide (the fish's depth) and flat (its thickness)
+    rings = []
+    for t, k in ((0.0, 0.0), (0.18, 0.8), (0.42, 1.0), (0.72, 0.6), (0.9, 0.22)):
+        xx = L / 2 - t * L
+        rings.append([f2.p(xx, r * 1.25 * k * math.cos(2 * math.pi * j / 6), zc + r * 0.55 * k * math.sin(2 * math.pi * j / 6))
+                      for j in range(6)])
+    for a, b in zip(rings, rings[1:]):
+        for j in range(6):
+            j2 = (j + 1) % 6
+            q = [a[j], a[j2], b[j2], b[j]]
+            if a is rings[0]:
+                q = [a[0], b[j2], b[j]]
+            n = geom.cross(geom.sub(q[1], q[0]), geom.sub(q[2], q[0]))
+            mid = tuple(sum(pp[i] for pp in q) / len(q) for i in range(3))
+            ax = f2.p(L / 2 - 0.5 * L, 0.0, zc)
+            if sum(n[i] * (mid[i] - ax[i]) for i in range(3)) < 0:
+                q = q[::-1]
+            d.face(mat, q)
+    xt = L / 2 - 0.9 * L
+    for s_ in (1, -1):                                       # the forked tail, both faces
+        tri = [f2.p(xt, 0.0, zc), f2.p(xt - 0.08, s_ * r * 1.3, zc + 0.004), f2.p(xt - 0.05, 0.0, zc + 0.004)]
+        sk.two_sided(d, mat, tri)
+    fin = [f2.p(0.02, r * 1.2, zc + 0.002), f2.p(-0.08, r * 1.2, zc + 0.002), f2.p(-0.06, r * 1.75, zc + 0.003)]
+    sk.two_sided(d, mat, fin)
+    lbox(d, "CT_SteelRed", f2, L / 2 - 0.075, L / 2 - 0.068, -r * 0.7, r * 0.7, zc + r * 0.5, zc + r * 0.56, faces="Z")
 
 
 def _mound(m, mat, x, y, z, rx, h, rnd, ry=None, segs=8, yaw=0.0):
@@ -147,8 +172,46 @@ def _fruit_pile(B, x, y, z, rnd, mats, r=0.05, yaw=0.0):
 
 
 def _loaf(d, mat, fr, u, w, z, length=0.26, r=0.06):
-    """A loaf: a rounded body lying along u."""
-    _tube(d, mat, fr.p(u - length / 2, w, z + r), fr.p(u + length / 2, w, z + r), r, 10)
+    """A loaf lying along u: every other one a tin 'brick' (a box with a domed crust, the rye colour), the others a
+    batard (tapered ends, flat bottom, a crust that rises in the middle); ~20 / ~46 tris (the old round bar was 40)."""
+    f2 = fr.sub(u, w)
+    key = int(round((f2.x * 7.3 + f2.y * 3.1) * 10)) % 2
+    if key == 0:
+        hw = r * 0.85
+        lbox(d, "CT_Wood" if mat != "CT_PlasterYellow" else mat, f2, -length / 2, length / 2, -hw, hw, z, z + r * 1.2, faces="xXyY")
+        a, b, c, e = f2.p(-length / 2, -hw, z + r * 1.2), f2.p(length / 2, -hw, z + r * 1.2), f2.p(length / 2, hw, z + r * 1.2), \
+            f2.p(-length / 2, hw, z + r * 1.2)
+        m1, m2 = f2.p(-length / 2 + 0.01, 0.0, z + r * 1.65), f2.p(length / 2 - 0.01, 0.0, z + r * 1.65)
+        crust = "CT_Wood" if mat != "CT_PlasterYellow" else "CT_WoodLight"
+        d.face(crust, [b, m2, m1, a])
+        d.face(crust, [e, m1, m2, c])
+        d.face(crust, [a, m1, e])
+        d.face(crust, [c, m2, b])
+        return
+    rings = []
+    for t, k in ((0.0, 0.35), (0.16, 0.85), (0.5, 1.0), (0.84, 0.85), (1.0, 0.35)):
+        xx = -length / 2 + t * length
+        ring = []
+        for j in range(5):
+            a = math.pi * j / 4                              # 0..180 deg: the crust from one side over the top to the other
+            ring.append(f2.p(xx, r * 1.1 * k * math.cos(a), z + r * 0.02 + r * 1.05 * k * math.sin(a)))
+        rings.append(ring)
+    for ra, rb in zip(rings, rings[1:]):
+        for j in range(4):
+            q = [ra[j], ra[j + 1], rb[j + 1], rb[j]]
+            nrm = geom.cross(geom.sub(q[1], q[0]), geom.sub(q[2], q[0]))
+            mid = tuple(sum(pp[i] for pp in q) / 4 for i in range(3))
+            ax = f2.p(-length / 2 + 0.5 * length, 0.0, z)
+            if sum(nrm[i] * (mid[i] - ax[i]) for i in range(3)) < 0:
+                q = q[::-1]
+            d.face(mat, q)
+    for ring_, sgn in ((rings[0], -1), (rings[-1], 1)):      # the ends
+        cap = list(ring_)
+        nrm = geom.cross(geom.sub(cap[1], cap[0]), geom.sub(cap[2], cap[0]))
+        out = geom.sub(f2.p(sgn, 0.0, z), f2.p(0.0, 0.0, z))
+        if sum(nrm[i] * out[i] for i in range(3)) < 0:
+            cap = cap[::-1]
+        d.face(mat, cap)
 
 
 def _seed_sack(B, x, y, z, mat):
@@ -987,8 +1050,8 @@ def _at_umbrella(B, x, y, ums):
 def _hang_lamp(B, x, y, ums):
     zu = _at_umbrella(B, x, y, ums)
     zl = max(2.35, zu - 0.45)
-    B.lamp((x, y, zl), lumens=760, colour="#FFD9A8", kind="public", radius=7.0)
-    lbox(B.detail, "CT_Steel", Fr(x, y), -0.008, 0.008, -0.008, 0.008, zl + 0.08, zu + 0.02, faces="xXyY")
+    B.lamp((x, y, zl), lumens=760, colour="#FFD9A8", kind="public", radius=7.0, fixture=False)
+    sk.pendant_saucer(B, x, y, zu + 0.02, drop=zu - zl, style="dome", mat="CT_SteelWhite")
 
 
 def _carp_tank(B, x, y):
@@ -1266,12 +1329,15 @@ def build(B):
                 stall_goods(B, fr, kind, rg, n)
                 zu = z_under(cx, cy, ums[(i, j)][2], ums[(i, j)][3], x, y)
                 zl = max(2.62, zu - 0.4)
-                B.lamp((x, y, zl), lumens=820, colour="#FFD2A0", kind="public", radius=8.0)
-                lbox(B.detail, "CT_Steel", Fr(x, y), -0.008, 0.008, -0.008, 0.008, zl + 0.08, zu + 0.02, faces="xXyY")
+                B.lamp((x, y, zl), lumens=820, colour="#FFD2A0", kind="public", radius=8.0, fixture=False)
+                # the stall's lamp: an enamel cone on its cord in the awning's colour (it was a bare opal box)
+                sk.pendant_saucer(B, x, y, zu + 0.02, drop=zu - zl, style="cone" if n % 3 else "dome",
+                                  mat=(AWN_N.get(n) or AWN[kind])[0])
                 awning(B, x, y, fr.yaw % 360, kind, n)
                 stall_extra(B, fr, n, kind, rg)
                 stall_depth(B, fr, n, kind, rg)
                 stall_things(B, fr, n, kind)
+                _stall_life(B, fr, n, kind)
                 _slate_thing(B, fr, n, kind)
                 svc, shop = SHOPS[n]
                 if ax:
@@ -1307,6 +1373,7 @@ def build(B):
             B.thing("seat_bench_%d" % k, "seat", (x, y, 0.45), 180.0, height=0.45)
     _extras(B, hx)
     _corners(B, ums)
+    _life(B)
     _dress(B)
     B.footprint = [(-hx, y_a), (hx, y_a), (hx, y_b), (-hx, y_b)]
     B.height = max(tops) + 0.2
@@ -1362,8 +1429,11 @@ def _extras(B, hx):
         cyl(d, "CT_Steel", bx + 0.9, by, 0.7, 0.74, 0.215, 8, top=True)
     # QA dressing: the wide aisles were bare paving - crate and sack piles, pot plants
     for k, (px, py) in enumerate(((-10.4, 20.0), (10.4, 20.0), (-20.0, 11.5), (20.0, 11.5), (0.0, 13.6), (0.0, 30.4))):
-        kit.crate(B, px, py, 0.0, 12.0 * k, w=0.55, d=0.38, h=0.3, fill=("CT_PlasterRed", "CT_PlasterYellow", "CT_Leaf")[k % 3], seed=k)
-        kit.crate(B, px + 0.62, py + 0.1, 0.0, -8.0 * k, w=0.55, d=0.38, h=0.3, fill="CT_PlasterGreen", seed=k + 9)
+        # heaped produce crates (the second of each pair stacked on a third: a pile, not two boxes side by side)
+        fill = ("CT_PlasterRed", "CT_PlasterYellow", "CT_Leaf")[k % 3]
+        sk.produce_crate(B, px, py, 0.0, 12.0 * k, w=0.55, d=0.38, h=0.28, fill=fill, seed=k)
+        sk.crate_stack(B, px + 0.62, py + 0.1, 0.0, -8.0 * k, n=1, seed=k + 9, lid=True)
+        sk.produce_crate(B, px + 0.62, py + 0.1, 0.27, -8.0 * k + 5.0, w=0.55, d=0.38, h=0.26, fill="CT_PlasterGreen", seed=k + 9)
         kit.sack(B, px - 0.55, py + 0.1, 0.0, 40.0 * k, mat="CT_Paper" if k % 2 else "CT_PlasterYellow")
     for k, (px, py) in enumerate(((-10.4, 31.0), (10.4, 31.0), (-20.4, 28.0), (20.4, 28.0))):
         kit.plant(B, px, py, 0.0, 0.0, kind=("ficus", "palm")[k % 2], pot="CT_Concrete", h=1.3)
@@ -1384,5 +1454,107 @@ def _dress(B):
         dk.umbrella_open(B, -8.7, 14.4, 0.0, 40, seed=4)
     with B.dress("bench_winter", months=(12, 1, 2), weather_not=("rain",), chance=0.6):
         dk.sledge(B, 0.5, 3.53, 0.0, 0.0)
+    # Saturdays and Sundays the hall is a fair: strings of pennants from column to column over the long aisles
+    with B.dress("weekend_bunting", weekdays=(5, 6)):
+        for i in range(NX):
+            cx = (i - (NX - 1) / 2) * PITCH
+            for j in range(NY - 1):
+                y0, y1 = Y0 + j * PITCH + 0.35, Y0 + (j + 1) * PITCH - 0.35
+                sk.bunting(B, (cx, y0, 3.0), (cx, y1, 3.0), sag=0.45, n=18, seed=i + j)
     with B.dress("tea_winter", season="cold_months"):
         dk.boots(B, 11.6, 4.3, 0.0, 180.0, kind="felt", seed=5)
+
+
+def _stall_life(B, fr, n, kind):
+    """Interiors pass 2026-12-22: the sellers' own corners beside some stalls (out past the counter's end, behind the
+    awning post): a stool with a cardigan or a coat thrown on it, a thermos of tea at its foot, a radio on a crate, a
+    broom; chalk price boards standing at the customers' end of others."""
+    corner = {3: ("cardigan", "CT_PlasterBlue"), 8: ("radio", "CT_PlasterRed"), 12: ("coat", "CT_PlasterGrey"),
+              14: ("cardigan", "CT_PlasterPink"), 6: ("broom", None), 16: ("radio", "CT_PlasterGreen")}
+    if n in corner:
+        what, mat = corner[n]
+        sx, sy, _ = fr.p(2.05, -0.75)
+        if what == "broom":
+            bx, by, _ = fr.p(1.85, -0.62)
+            sk.broom(B, bx, by, 0.0, fr.yaw)
+            cx, cy, _ = fr.p(2.1, -0.35)
+            sk.crate_stack(B, cx, cy, 0.0, fr.yaw + 8.0, n=2, seed=n)
+        else:
+            kit.stool(B, sx, sy, 0.0, fr.yaw + 160.0, h=0.45)
+            if what == "radio":
+                cx, cy, _ = fr.p(2.1, -0.15)
+                cr = sk.crate_stack(B, cx, cy, 0.0, fr.yaw - 6.0, n=1, seed=n, lid=True)
+                kit.radio(B, cx, cy, cr["top"], fr.yaw + 180.0)
+                sk.mug(B, sx + 0.06, sy, 0.45, 0.0, mat=mat)
+            else:
+                sk.cardigan(B, sx, sy, 0.47, fr.yaw + 90.0, mat=mat, w=0.3 if what == "cardigan" else 0.36,
+                            hang=0.3 if what == "cardigan" else 0.4)
+            tx, ty, _ = fr.p(2.35, -0.95)
+            sk.thermos(B, tx, ty, 0.0, fr.yaw, mat=("CT_PlasterRed", "CT_PlasterGreen", "CT_PlasterBlue")[n % 3])
+    if n in (1, 4, 9, 12):                # a chalk price board at the customers' end of the counter (greens / bread)
+        bx, by, _ = fr.p(-1.95, 0.75)
+        kit.sandwich_board(B, bx, by, 0.0, fr.yaw - 15.0, w=0.45, name="price_1" if kind == "bread" else "price_0")
+    if n == 9:                            # strings of red peppers and garlic hung from the back rail of the awning
+        for k in range(4):
+            _braid(B, fr, -1.3 + 0.3 * k, -0.6, 1.95, 3, ("CT_SteelRed", "CT_TileWhite", "CT_SteelRed", "CT_PlasterYellow")[k])
+    if kind in ("fruit", "veg") and n in (1, 9):   # crates of the day's produce on the floor before the counter's ends
+        for k, u in enumerate((-1.15, 1.15)):
+            cx, cy, _ = fr.p(u, 0.72)
+            sk.produce_crate(B, cx, cy, 0.0, fr.yaw + (-4.0, 6.0)[k], fill=("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterGreen")[(n + k) % 3],
+                             seed=n * 3 + k)
+
+
+def _life(B):
+    """Interiors pass 2026-12-22: life between the stalls, where the hall was bare paving: the summer watermelon pen,
+    a flower seller with her buckets, porters' carts with potato sacks, milk cans and crates, a honey-and-seeds woman at
+    a folding table, the back corners where the empties wait on pallets and the porters sit with a thermos and the radio,
+    the grannies' shopping trolleys parked by the stalls."""
+    # ---- the watermelon pen (east, back row), its seller's stool and chalk board
+    sk.melon_pen(B, 10.4, 25.5, 0.0, 0.0, w=2.2, d=1.4, seed=3)
+    kit.stool(B, 11.95, 26.2, 0.0, 200.0, h=0.45)
+    kit.sandwich_board(B, 8.85, 24.35, 0.0, -20.0, w=0.5, name="price_0")
+    kit.kitchen_scales(B, 11.9, 25.0, 0.0, 180.0)
+    # ---- the flower seller (west, by the street): buckets in a row, her stool, her trolley bag
+    sk.flower_buckets(B, -20.15, 7.5, 0.0, 90.0, n=4, seed=2)
+    kit.stool(B, -20.95, 7.0, 0.0, 90.0, h=0.42)
+    sk.shopping_trolley(B, -20.95, 8.25, 0.0, 70.0, mat="CT_PlasterBlue")
+    # ---- porters' carts
+    sk.hand_cart(B, -6.6, 13.4, 0.0, 20.0, load="sacks", seed=1)
+    sk.hand_cart(B, 5.2, 13.2, 0.0, -25.0, load="cans", seed=2)
+    sk.hand_cart(B, 15.6, 13.0, 0.0, 15.0, load="crates", mats=["CT_PlasterRed", "CT_PlasterGreen"], seed=3)
+    # ---- honey and sunflower seeds at a folding table (east, by the street)
+    t = sk.folding_table(B, 20.2, 7.0, 0.0, 270.0, w=0.9, d=0.55, cloth="CT_PlasterYellow")
+    for k, (dy, mat) in enumerate(((-0.3, "CT_PlasterYellow"), (-0.15, "CT_WoodLight"), (0.0, "CT_PlasterYellow"), (0.15, "CT_Brass"))):
+        _jar(B, 20.15, 7.0 + dy, t["top"], mat, lid=("CT_Paper", "CT_SteelRed")[k % 2], r=0.045, h=0.12)
+    kit.glass(B, 20.1, 7.32, t["top"], 0.0)
+    _seed_sack(B, 19.95, 7.75, 0.0, "CT_Paper")
+    kit.stool(B, 20.85, 7.0, 0.0, 270.0, h=0.42)
+    sk.thermos(B, 20.95, 7.55, 0.0, 0.0, mat="CT_PlasterRed")
+    kit.newspaper(B, 20.3, 6.62, t["top"], 80.0, seed=5)
+    # ---- the back corners: empties on pallets, the porters' break (two upturned crates, a crate for a table, the radio)
+    sk.pallet(B, -15.6, 33.1, 0.0, 0.0)
+    for k, (dx, dy, nn) in enumerate(((-0.3, 0.0, 3), (0.3, 0.05, 2))):
+        sk.crate_stack(B, -15.6 + dx, 33.1 + dy, 0.13, 4.0 * k, n=nn, seed=10 + k)
+    sk.broom(B, -14.55, 33.35, 0.0, 0.0)
+    kit.cardboard_box(B, -16.75, 33.0, 0.0, 20.0, seed=7)
+    for k, (dx, dy) in enumerate(((-0.75, 0.0), (0.75, 0.05))):
+        sk.crate_stack(B, 5.2 + dx, 33.0 + dy, 0.0, 90.0 + 10.0 * k, n=1, seed=20 + k, lid=True)
+    ct = sk.crate_stack(B, 5.2, 33.1, 0.0, 0.0, n=2, seed=22, lid=True)
+    kit.radio(B, 5.2, 33.1, ct["top"], 180.0)
+    sk.thermos(B, 4.45, 33.0, 0.27, 0.0, mat="CT_PlasterBlue")
+    sk.mug(B, 5.9, 33.0, 0.27, 0.0)
+    kit.newspaper(B, 6.15, 33.15, 0.27, 30.0, seed=8)
+    sk.pallet(B, 7.0, 33.2, 0.0, 90.0)
+    sk.crate_stack(B, 7.0, 33.2, 0.13, 92.0, n=3, seed=23)
+    # ---- advertising drums round three columns: cinema bills and the trade's posters
+    for (cx, cy, cells, mat) in ((-5.2, 17.6, ("cinema_0", "poster_cons_0", "cinema_1", "poster_sun_1"), "CT_PlasterGreen"),
+                                 (5.2, 7.2, ("cinema_2", "poster_cons_1", "travel_0", "poster_health"), "CT_PlasterBlue"),
+                                 (-15.6, 28.0, ("cinema_3", "poster_cons_2", "travel_1", "poster_cons_3"), "CT_PlasterRed")):
+        sk.ad_column(B, cx, cy, 0.0, rc=0.3, r=0.46, h=2.45, cells=cells, mat=mat)
+    # ---- wet paving where the ice melts under the fish rows and the carp tank, and before the tea stand's urn
+    for k, (px, py, r) in enumerate(((-5.4, 21.4, 0.45), (-2.6, 21.0, 0.35), (3.6, 17.0, 0.45), (-2.9, 19.6, 0.3), (9.7, 4.05, 0.3))):
+        sk.puddle(B.detail, px, py, 0.0, r=r, seed=k)
+    # ---- grannies' trolleys parked by the stalls, a full paper bag on a bench
+    sk.shopping_trolley(B, -13.9, 8.4, 0.0, 200.0, mat="CT_PlasterRed")
+    sk.shopping_trolley(B, 7.0, 18.6, 0.0, 160.0, mat="CT_PlasterGreen")
+    sk.paper_bag(B, -9.75, 14.2, 0.45, 10.0, fill="CT_Leaf", seed=3)

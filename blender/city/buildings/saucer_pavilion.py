@@ -28,6 +28,7 @@ import furn_int3 as fu
 import interior_kit as kit
 import dress_kit as dk
 import night_kit as nk
+import _shopkit as sk
 
 INFO = {
     "name_ru": "Кафе «Летающая тарелка»", "name_en": "Saucer Café",
@@ -85,6 +86,13 @@ def _dominoes(B, x, y, z, yaw=0.0):
 def yaw_to(a, b):
     """yaw (deg; 0 faces -y, 90 faces +x) of someone at a looking at b."""
     return math.degrees(math.atan2(b[0] - a[0], -(b[1] - a[1])))
+
+
+def _ceil_z(r):
+    """Height of the hall's ceiling (the underside of the dome) at radius r."""
+    if r <= 5.0:
+        return 9.2 - (9.2 - 8.85) * r / 5.0
+    return 8.85 - (8.85 - Z_CEIL) * (r - 5.0) / (R_GLASS - 5.0)
 
 
 def revolve(m, prof, mats, n=N):
@@ -227,9 +235,27 @@ def _dress(B, zf):
                     best = (gap, x, y, a_)
         if best:
             _, x, y, a_ = best
-            nk.wet_floor(B, x, y, zf, a_ + 90.0, w=1.8, d=1.2, seed=4)
+            nk.wet_floor(B, x, y, zf + 0.004, a_ + 90.0, w=1.8, d=1.2, seed=4)    # over the wooden ring band
             bx, by, _ = P(math.hypot(x - CX, y - CY) + 0.2, a_ + 7.0)
             nk.mop_bucket(B, bx, by, zf, a_ + 20.0, seed=4)
+    # the guests' things while the café is open (interiors pass 2026-12-22): a cardigan over a chair back, shopping from
+    # the Univermag at a chair's foot, a granny's trolley bag parked by the lounge
+    with B.dress("guests_things", hours=(10, 20), open=True):
+        for ti, si, mat in ((1, 0, "CT_PlasterPink"), (5, 1, "CT_PlasterBlue"), (9, 0, "CT_PlasterYellow")):
+            seats = _TBL[ti]["seats"]
+            if not seats:
+                continue
+            sx, sy, sz, syw = seats[min(si, len(seats) - 1)]
+            a = math.radians(syw)
+            sk.cardigan(B, sx - math.sin(a) * 0.21, sy + math.cos(a) * 0.21, zf + 0.86, syw, mat=mat, w=0.34, hang=0.3)
+        for ti, si in ((3, 1), (7, 0)):
+            seats = _TBL[ti]["seats"]
+            sx, sy, sz, syw = seats[min(si, len(seats) - 1)]
+            a = math.radians(syw + 90.0)
+            sk.paper_bag(B, sx + math.sin(a) * 0.38, sy - math.cos(a) * 0.38, zf, syw + 20.0, fill="CT_Leaf" if ti % 2 else None,
+                         seed=ti)
+        tq = P(7.15, 240.0, zf)
+        sk.shopping_trolley(B, tq[0], tq[1], zf, 250.0, mat="CT_PlasterRed")
     with B.dress("towel_summer", season="summer", weather=("warm", "clear")):
         for ti, si in ((3, 0), (8, 1)):
             sx, sy, sz, syaw = _TBL[ti]["seats"][min(si, len(_TBL[ti]["seats"]) - 1)]
@@ -373,22 +399,39 @@ def build(B):
         B.spot("view_%d" % a_, "view", (vp[0], vp[1], zf), yaw_to(vp, (CX, CY)) + 180)
     _bar_and_kitchen(B, rnd, zf)
     # pendant lamps: a real point light in each shade; plus a ring of ceiling lights and the kitchen
+    # the hall's pendants: space-age "saucer" shades in white enamel with a brass rim, every third one a coloured
+    # enamel dome (the old identical opal boxes); the same ten lights, a little warmer over the domes
+    k_ = 0
     for i in range(12):
         a_ = 30 * i + 15
         if 45 < a_ < 135:
             continue
         lp_ = P(6.8, a_)
-        box(d, "CT_Steel", lp_[0] - 0.01, lp_[0] + 0.01, lp_[1] - 0.01, lp_[1] + 0.01, 6.6, 8.45)
-        box(d, "CT_Opal", lp_[0] - 0.22, lp_[0] + 0.22, lp_[1] - 0.22, lp_[1] + 0.22, 6.4, 6.6)
-        B.lamp((lp_[0], lp_[1], 6.35), lumens=700, colour="#FFD2A0", radius=7.5, fixture=False)
-    for a_ in (0, 60, 120, 180, 240, 300):
+        ceil_ = _ceil_z(6.8)
+        if k_ % 3 == 1:
+            sk.pendant_saucer(B, lp_[0], lp_[1], ceil_, drop=ceil_ - 6.55, style="dome",
+                              mat=("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterBlue")[(k_ // 3) % 3])
+            col_ = "#FFC890"
+        else:
+            sk.pendant_saucer(B, lp_[0], lp_[1], ceil_, drop=ceil_ - 6.5, style="saucer", mat="CT_SteelWhite")
+            col_ = "#FFD2A0"
+        B.lamp((lp_[0], lp_[1], 6.35), lumens=700, colour=col_, radius=7.5, fixture=False)
+        k_ += 1
+    # the ring of lights by the glass: short brass-lined enamel cones instead of bare opal boxes
+    for k_, a_ in enumerate((0, 60, 120, 180, 240, 300)):
         lp_ = P(9.4, a_)
-        B.lamp((lp_[0], lp_[1], 7.05), lumens=500, colour="#FFD2A0", radius=6.5)
+        ceil_ = _ceil_z(9.4)
+        if not 45 < a_ < 135:
+            sk.pendant_saucer(B, lp_[0], lp_[1], ceil_, drop=ceil_ - 7.05, style="cone",
+                              mat=("CT_SteelWhite", "CT_PlasterGreen")[k_ % 2])
+        B.lamp((lp_[0], lp_[1], 7.05), lumens=500, colour="#FFD2A0", radius=6.5, fixture=45 < a_ < 135)
     for a_ in (75, 105):
         lp_ = P(9.2, a_)
         B.lamp((lp_[0], lp_[1], 7.25 - 0.0), lumens=600, colour="#FFF0DC", radius=5.0)
     for yy in (4.0, 10.0):                        # QA: the second lobby lamp moved 2 m on, so that the stair core is lit
         B.lamp((0.0, yy, 2.85), lumens=450, colour="#FFD2A0", kind="lobby", radius=5.0)
+
+    _polish(B, zf)
 
     B.footprint = ring(CX, CY, 11.3, N)
     B.footprint = B.footprint[:35] + [(-1.8, 1.2), (1.8, 1.2)] + B.footprint[38:]
@@ -769,12 +812,12 @@ def _extras(B, zf):
         s_ = kit.bar_stool(B, sp[0], sp[1], zf, yw, mat=("CT_PlasterYellow", "CT_PlasterBlue")[k], h=0.68)
         B.spot("ledge_%d" % (k + 1), "seat", (sp[0], sp[1], zf), yw)
         B.thing("ledge_stool_%d" % (k + 1), "seat", (sp[0], sp[1], zf + 0.68), yw, height=0.68)
-    lt = P(r_l, a_l + 6.5, zf + 0.86)
+    lt = P(r_l, a_l + 4.8, zf + 0.86)           # on the ledge (it is 1.9 m long: +-5.4 deg), not past its end
     kit.table_lamp(B, lt[0], lt[1], zf + 0.86, 0.0, shade="CT_PlasterYellow", light=True)
-    for da, kd in ((-3.0, "c"), (2.4, "g"), (4.0, "c")):
+    for da, kd in ((-3.0, "c"), (2.0, "g"), (3.2, "c")):
         q = P(r_l - 0.05, a_l + da, zf + 0.86)
         (kit.cup if kd == "c" else kit.glass)(B, q[0], q[1], zf + 0.86, 0.0)
-    kit.vase(B, *P(r_l + 0.02, a_l - 6.0, zf + 0.86)[:2], zf + 0.86, 0.0, seed=4)
+    kit.vase(B, *P(r_l + 0.02, a_l - 4.8, zf + 0.86)[:2], zf + 0.86, 0.0, seed=4)
     yw_o = yaw_to(P(9.0, a_l), P(11.0, a_l))
     B.thing("window_ledge", "board", (lc_[0], lc_[1], zf + 1.3), yw_o, topic="view")
 
@@ -907,3 +950,56 @@ def _third_layer(B, zf):
     hs = P(7.3, 90, zf)
     B.spot("hatch", "stand", (hs[0], hs[1], zf), yaw_to(hs, (CX, CY + 9.0)))
 
+
+
+def _polish(B, zf):
+    """Interiors pass 2026-12-22: a warm wooden ring under the window tables (the hall was a sea of beige), a darker
+    terrazzo walk round the stair well, a radiator sill under the glass with pots and odds on it, the
+    sputnik over the well (one real lamp: the well was the darkest place), the barista's own corner behind the bar."""
+    d = B.detail
+    # ---- floors: a wooden band r 7.25..10.4 (the window ring of tables), a brass strip at its edge; a dark walk round
+    # the stair well. Flats a few mm over the slab (the mop's wet strokes are lifted over them, see _dress)
+    sk.annulus(d, "CT_Wood", CX, CY, 7.28, R_GLASS - 0.02, 130.0, 410.0, zf + 0.003, n=40)
+    sk.annulus(d, "CT_Brass", CX, CY, 7.22, 7.28, 130.0, 410.0, zf + 0.003, n=40)
+    sk.annulus(d, "CT_ConcreteDark", CX, CY, CORE_R + 0.04, CORE_R + 0.5, 0.0, 360.0, zf + 0.003, n=32)
+    # ---- the sill: a radiator casing all round under the glass (steel front, a wooden top to put things on), open
+    # only at the kitchen
+    sill_z = zf + 0.42
+    arc_band(d, "CT_SteelWhite", R_GLASS - 0.3, R_GLASS - 0.07, 130.0, 410.0, zf, sill_z, n=40, top_mat="CT_WoodLight")
+    rs = R_GLASS - 0.19
+    things = ((6, "pot", "CT_PlasterRed", "tuft"), (34, "books", None, None), (150, "pot", "CT_PlasterYellow", "cactus"),
+              (168, "pot", "CT_PlasterBlue", "flower"), (184, "paper", None, None), (214, "pot", "CT_TileWhite", "tuft"),
+              (248, "pot", "CT_PlasterGreen", "cactus"), (302, "mug", None, None), (318, "pot", "CT_PlasterRed", "flower"),
+              (352, "pot", "CT_PlasterYellow", "cactus"))
+    for k, (a_, what, mat, kind) in enumerate(things):
+        q = P(rs, a_)
+        if what == "pot":
+            sk.pot_plant(B, q[0], q[1], sill_z, a_ * 1.3, pot=mat, kind=kind, seed=k)
+        elif what == "books":
+            kit.books_stack(B, q[0], q[1], sill_z, a_ + 90.0, n=3, seed=40 + k)
+        elif what == "paper":
+            kit.newspaper(B, q[0], q[1], sill_z, a_ + 75.0, seed=70)
+        else:
+            sk.mug(B, q[0], q[1], sill_z, a_, mat="CT_PlasterRed")
+    # ---- a brass ring on the ceiling where the dome changes slope (r 5), and a thin one round the light ring: the bare
+    # ceiling gets a line to read its shape by (faces turned down, following the slope, 6 mm under it)
+    for (r0, r1) in ((4.86, 5.14), (8.62, 8.7)):
+        for k in range(40):
+            a0, a1 = math.radians(9.0 * k), math.radians(9.0 * (k + 1))
+            pts = []
+            for (rr, aa) in ((r0, a0), (r0, a1), (r1, a1), (r1, a0)):
+                pts.append((CX + rr * math.cos(aa), CY + rr * math.sin(aa), _ceil_z(rr) - 0.006))
+            d.face("CT_Brass", pts)             # (r0 -> r0 -> r1 -> r1 along +angle: clockwise from above = faces down)
+    # ---- the sputnik over the stair well: the hall's showpiece, seen from the stair as one comes up
+    sk.sputnik(B, CX, CY, _ceil_z(0.0), drop=1.6, arms=12, r=0.8, light=True, lumens=900, colour="#FFD8A8", radius=7.5)
+    # ---- the barista's corner behind the bar, by the end of the back bar: a stool with her cardigan, a thermos of her
+    # own tea, a mug, a broom against the partition
+    st = P(7.3, 124.0, zf)
+    s_ = kit.stool(B, st[0], st[1], zf, 210.0, h=0.62)
+    sk.cardigan(B, st[0], st[1], zf + 0.64, 214.0, mat="CT_PlasterGreen", w=0.34, hang=0.3)
+    th = P(7.62, 121.0, zf)
+    sk.thermos(B, th[0], th[1], zf, 30.0, mat="CT_PlasterBlue")
+    mg = P(6.35, 126.5, zf + 1.05)
+    sk.mug(B, mg[0], mg[1], zf + 1.05, 200.0, mat="CT_PlasterYellow")
+    br = P(7.75, 56.0, zf)
+    sk.broom(B, br[0], br[1], zf, yaw_to(br, P(8.2, 56.0)) + 180.0)

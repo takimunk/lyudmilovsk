@@ -5,6 +5,7 @@
 
 Building frame (docs/city_buildings.md): x along the street front, y into the plot, z up; yaw in the kit's convention
 (0 = looking toward -y, the street; 90 = +x; 180 = +y, into the plot). z of --cam is the eye (floor + 1.6).
+--rooms N: N wide room views instead (eye up to 7 m back from a spot along its longest free line, looking back at it).
 --auto N (default 4 when no --cam): N cameras picked from the building's own spots (kind counter, work, table, seat,
 stand), standing 2.5 m in front of the spot and looking at it; falls back to the entrances looking inward.
 --top Z0,Z1: one more orthographic plan view from above with everything over Z1 clipped away (furniture layout
@@ -94,6 +95,41 @@ def free_eye(tree, spot, eye, name=""):
     return eye
 
 
+def room_cams(B, n, back=7.0, sep=8.0):
+    """--rooms N: wide views of whole rooms, for judging a room's composition rather than one spot. For spots at
+    least `sep` m apart (every storey), the eye goes up to `back` m from the spot along its longest free horizontal
+    line (16 directions, the shell only), at eye height; spots with no ceiling within 8 m are outdoors and skipped, and looks back at the spot a little downward."""
+    cams = []
+    tree = shell_tree(B)
+    picked = []
+    for s in sorted(B.spots, key=lambda s: (round(s["pos"][2]), s["id"])):
+        p = s["pos"]
+        if any(math.dist(p, q) < sep for q in picked):
+            continue
+        o = Vector((p[0], p[1], p[2] + 1.6))
+        if _hit_dist(tree, o, Vector((0, 0, 1)), 8.0) is None:
+            continue                                # an outdoor spot (terrace, street front): no room to show
+        best = None
+        for k in range(16):
+            a = 2 * math.pi * k / 16
+            d = Vector((math.cos(a), math.sin(a), 0.0))
+            h = _hit_dist(tree, o, d, back + 0.5)
+            free = back + 0.5 if h is None else h
+            if best is None or free > best[0]:
+                best = (free, d)
+        free, d = best
+        dist = min(back, free - 0.5)
+        if dist < 2.5:
+            continue
+        eye = o + d * dist
+        picked.append(p)
+        yaw = math.degrees(math.atan2(-d.x, d.y)) % 360.0      # look along -d (kit yaw: 0 = -y, 90 = +x)
+        cams.append((eye.x, eye.y, eye.z, yaw, -10.0, "room_" + s["id"]))
+        if len(cams) >= n:
+            break
+    return cams
+
+
 def auto_cams(B, n):
     cams = []
     tree = shell_tree(B)
@@ -150,6 +186,8 @@ def main():
     for c in opts("--cam"):
         v = [float(t) for t in c.split(",")]
         cams.append((v[0], v[1], v[2], v[3], v[4] if len(v) > 4 else -5.0, "cam%d" % len(cams)))
+    if not cams and opts("--rooms"):
+        cams = room_cams(B, int(opt("--rooms", 6)))
     if not cams:
         cams = auto_cams(B, int(opt("--auto", 4)))
     top = opt("--top", "")
