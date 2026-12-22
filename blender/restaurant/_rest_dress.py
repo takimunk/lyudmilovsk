@@ -284,13 +284,36 @@ def table_runners(bm, plan, K):
         oq(bm, [Vector((p.x, p.y, TABLE_Z + 0.008)) for p in q], mat, (0, 0, 1))
 
 
+def column_fins(bm, K):
+    """The central column clad from above the aspidistras to under the ceiling's ribs in amber tile fins (the relief's
+    two ambers in turn, 24 round it), a bronze collar at both ends: the hall's centrepiece seen from the door."""
+    R = K["COLUMN_R"]
+    tile, tile2, bronze = M("RS_AmberTile"), M("RS_TerrazzoAmber"), M("RS_Bronze")
+    z0, z1 = 0.95, 3.25
+    n = 24
+    for k in range(n):
+        a0, a1 = 360.0 * (k + 0.12) / n, 360.0 * (k + 0.88) / n
+        am = (a0 + a1) / 2
+        d = 0.045 + (0.02 if k % 3 == 0 else 0.0)
+        ri, ro = R - 0.002, R + d
+        p = [U(a0) * ri, U(a1) * ri, U(a1) * ro, U(a0) * ro]
+        mi = tile if k % 2 else tile2
+        oq(bm, [Vector((p[3].x, p[3].y, z0)), Vector((p[2].x, p[2].y, z0)), Vector((p[2].x, p[2].y, z1)), Vector((p[3].x, p[3].y, z1))],
+           mi, tuple(U(am)) + (0.0,))
+        for (pa, pb, ang) in ((p[0], p[3], a0 - 90.0), (p[1], p[2], a1 + 90.0)):
+            oq(bm, [Vector((pa.x, pa.y, z0)), Vector((pb.x, pb.y, z0)), Vector((pb.x, pb.y, z1)), Vector((pa.x, pa.y, z1))],
+               mi, tuple(U(ang)) + (0.0,))
+    for zc in (z0, z1):
+        lathe(bm, [(R + 0.08, zc - 0.04), (R + 0.08, zc + 0.04)], [bronze], seg=24, cap0=True, cap1=True)
+
+
 def build(ins, fur, plan, K):
     """K: building.py's measures (PLANTER_IN, COLUMN_R, CX_HALL, TABLE_Z, R_SQUARE, CLOAK)."""
     for name, bm, fn in (("planter_plants", ins, planter_plants), ("amber_relief", ins, amber_relief),
                          ("table_vases", fur, lambda b, K: table_vases(b, plan, K)), ("cloak_coats", fur, cloak_coats),
                          ("drum_drapes", ins, drum_drapes), ("walnut_sill", ins, walnut_sill), ("chord_wainscot", ins, chord_wainscot),
                          ("terrazzo_border", ins, terrazzo_border),
-                         ("table_runners", ins, lambda b, K: table_runners(b, plan, K))):
+                         ("table_runners", ins, lambda b, K: table_runners(b, plan, K)), ("column_fins", ins, column_fins)):
         a = _tris(bm)
         fn(bm, K)
         STATS[name] = _tris(bm) - a
