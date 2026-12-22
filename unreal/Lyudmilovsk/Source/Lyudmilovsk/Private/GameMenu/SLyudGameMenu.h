@@ -102,6 +102,8 @@ private:
 		/** Items with the same Row sit side by side (the language buttons). */
 		int32 Row = 0;
 		FName Id;
+		/** A cycler row's label: `lyud.Menu settings <row>` finds an untagged row by its words (ui.settings.<row>). */
+		FText Label;
 	};
 	/** Each page's focusable items in order, filled while BuildContent makes the page BuildingScreen. */
 	TArray<FFocusItem> FocusOrder[6];

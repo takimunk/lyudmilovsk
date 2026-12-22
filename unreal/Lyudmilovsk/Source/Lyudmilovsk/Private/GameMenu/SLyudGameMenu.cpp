@@ -470,6 +470,7 @@ bool SLyudGameMenu::FocusRow(const FString& RowId)
 	}
 	else if (Wanted == TEXT("comfort") || Wanted == TEXT("camera"))
 	{
+		// the comfort section starts with the view's motion where that row exists, else with the ship's sway
 		Wanted = TEXT("camera_motion");
 	}
 	else if (Wanted == TEXT("play") || Wanted == TEXT("gameplay"))
@@ -481,14 +482,23 @@ bool SLyudGameMenu::FocusRow(const FString& RowId)
 		Wanted = TEXT("volume_master");
 	}
 	const FName Id(*Wanted);
+	// a row nobody tagged is found by its label's words: ui.settings.<row> or ui.gfx.<row>
+	const FString SettingsWords = LyudText::Get(TEXT("ui.settings.") + Wanted).ToString();
+	const FString GfxWords = LyudText::Get(TEXT("ui.gfx.") + Wanted).ToString();
 	FString Known;
 	for (int32 I = 0; I < Order.Num(); ++I)
 	{
+		bool bMatch = Order[I].Id == Id;
 		if (Order[I].Id.IsNone())
 		{
-			continue;
+			const FString Words = Order[I].Label.ToString();
+			bMatch = !Words.IsEmpty() && (Words == SettingsWords || Words == GfxWords);
+			if (!bMatch)
+			{
+				continue;
+			}
 		}
-		if (Order[I].Id == Id && Order[I].Visible.Get() != EVisibility::Collapsed)
+		if (bMatch && Order[I].Visible.Get() != EVisibility::Collapsed)
 		{
 			if (const TSharedPtr<SWidget> W = Order[I].Widget.Pin())
 			{
@@ -498,6 +508,11 @@ bool SLyudGameMenu::FocusRow(const FString& RowId)
 			}
 		}
 		Known += TEXT(" ") + Order[I].Id.ToString();
+	}
+	if (Wanted == TEXT("camera_motion") && RowId.ToLower() != TEXT("camera_motion"))
+	{
+		// (a build without the view's motion row: the section's first row is the ship's sway)
+		return FocusRow(TEXT("ship_sway"));
 	}
 	UE_LOG(LogTemp, Warning, TEXT("lyud.Menu: no row '%s' on this page; rows:%s"), *RowId, *Known);
 	return false;
@@ -902,6 +917,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeCycler(const FText& Label, TFunction<int3
 			Row
 		];
 	AddFocusItem(Row, Frame, Visible);
+	FocusOrder[static_cast<int32>(BuildingScreen)].Last().Label = Label;
 	return Frame;
 }
 
