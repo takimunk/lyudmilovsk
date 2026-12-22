@@ -221,7 +221,7 @@
  "ui.plants.stage.gone": "gone",
  "ui.talk.prompt": "[E]  Talk",
  "ui.talk.you": "You",
- "ui.talk.next": "E  next",
+ "ui.talk.next": "E  next     Esc  leave",
  "ui.talk.end": "E  end",
  "npc.owner.name": "Kenji Ogawa",
  "npc.owner.role": "club owner",

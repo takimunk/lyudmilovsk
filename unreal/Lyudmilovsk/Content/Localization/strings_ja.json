@@ -221,7 +221,7 @@
  "ui.plants.stage.gone": "消失",
  "ui.talk.prompt": "[E]  話す",
  "ui.talk.you": "あなた",
- "ui.talk.next": "E  次へ",
+ "ui.talk.next": "E  次へ     Esc  立ち去る",
  "ui.talk.end": "E  終わる",
  "npc.owner.name": "小川 健二",
  "npc.owner.role": "クラブのオーナー",
