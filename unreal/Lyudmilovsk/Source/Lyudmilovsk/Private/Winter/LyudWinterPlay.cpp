@@ -1708,9 +1708,47 @@ void ULyudWinterPlay::TickSnow(AHeroCharacter* Hero, float Dt)
 	TickSnowman(Hero, Dt);
 }
 
+void ULyudWinterPlay::HandBall(const AHeroCharacter* Hero, bool bShow)
+{
+	UStaticMeshComponent* Ball = HandBallPart.Get();
+	if (!Ball)
+	{
+		return;
+	}
+	// the palm's middle from the hand's bones (as HandReach measures it), the ball a little out of it toward the thumb's side
+	static const FName HandR(TEXT("hand_r")), Middle1R(TEXT("middle_01_r")), Thumb1R(TEXT("thumb_01_r")), Pinky1R(TEXT("pinky_01_r")), Thumb3R(TEXT("thumb_03_r"));
+	const USkeletalMeshComponent* Body = bShow && Hero ? Hero->GetMesh() : nullptr;
+	if (!Body || Body->GetBoneIndex(HandR) == INDEX_NONE || Body->GetBoneIndex(Middle1R) == INDEX_NONE
+		|| Body->GetBoneIndex(Thumb1R) == INDEX_NONE || Body->GetBoneIndex(Pinky1R) == INDEX_NONE)
+	{
+		if (Ball->IsVisible())
+		{
+			Ball->SetVisibility(false);
+		}
+		return;
+	}
+	const FVector Wrist = Body->GetBoneLocation(HandR), Knuckle = Body->GetBoneLocation(Middle1R);
+	const FVector Palm = Wrist + (Knuckle - Wrist) * 0.6f;
+	const FVector Fd = (Knuckle - Wrist).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+	FVector Out = FVector::CrossProduct(Body->GetBoneLocation(Thumb1R) - Body->GetBoneLocation(Pinky1R), Fd).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+	if (Body->GetBoneIndex(Thumb3R) != INDEX_NONE && FVector::DotProduct(Body->GetBoneLocation(Thumb3R) - Palm, Out) < 0.f)
+	{
+		Out = -Out;
+	}
+	Ball->SetWorldLocation(Palm + Out * (M->P.BallRadius * 100.0 * 0.85));
+	if (!Ball->IsVisible())
+	{
+		Ball->SetVisibility(true);
+	}
+}
+
 void ULyudWinterPlay::SnowArm(AHeroCharacter* Hero, float Dt)
 {
 	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+	// the ball is in the fist once the handful is packed (past the cupping, the hand on its way up) until the throw lets it
+	// go; the hand taken by something else (a reach, the bars) puts it away with the scoop's pose
+	const float Packed = ScoopT >= 0.f ? ScoopT / FMath::Max((float)M->P.ScoopS, 0.1f) : -1.f;
+	HandBall(Hero, Reach && Packed >= 0.45f && Reach->OverrideIsFrom(this) && !Hero->IsHandTaken());
 	if (!Reach)
 	{
 		return;
@@ -1813,6 +1851,8 @@ void ULyudWinterPlay::SnowArm(AHeroCharacter* Hero, float Dt)
 
 void ULyudWinterPlay::ThrowFromHero(AHeroCharacter* Hero)
 {
+	// the ball leaves the fist (the flying one takes over at once)
+	HandBall(Hero, false);
 	APlayerController* PC = Cast<APlayerController>(Hero->GetController());
 	if (!PC)
 	{

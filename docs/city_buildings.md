@@ -73,6 +73,8 @@ unreal/scripts/import_city.sh                 # import (/Game/City) then place o
 STEPS=materials unreal/scripts/import_city.sh # only the materials (M_City_Surface, MI_CT_*, the world's MI_CW_*)
 ```
 
+Moving parts (wardrobe leaves, cupboard doors, sashes, drawers: docs/city_interiors.md "Doors, drawers and sashes that move") are written beside the buildings to `blender/export/city/parts/` and imported with them to `/Game/City/Parts`; a building rebuilt with its parts must be imported with them (its detail has the holes).
+
 `unreal/scripts/shoot_city_buildings.py` (quits on a Python error) takes offscreen day and night shots of a plot from the street.
 
 ## Weathering (look/town-views-1222)

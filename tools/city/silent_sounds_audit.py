@@ -28,7 +28,8 @@ The act sounds and tone shots in Content/City/interiors.json that are loops are 
 
 Usage: python3 tools/city/silent_sounds_audit.py [--all] [--strict]   (--all lists the ids that play too; --strict exits 1
        when a stand-in, in either alias table, is a loop for a one-shot or a one-shot for a loop: of the kind of neither its
-       callers nor the id's own sound)
+       callers nor the id's own sound; or when Content/City/interiors.json has an act's or a tone shot's one-shot that is a
+       loop, or a tone's loop that is a one-shot)
 """
 import collections
 import contextlib
@@ -364,7 +365,7 @@ def main():
         pass
     print("interiors.json one-shots that are loops (content to fix: an act or a tone's shot names a loop): %d%s" % (
         len(baked), "".join("\n  " + x for x in baked)))
-    if "--strict" in sys.argv and clash:
+    if "--strict" in sys.argv and (clash or baked):
         return 1
     return 0
 
