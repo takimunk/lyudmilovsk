@@ -409,6 +409,13 @@ prints (and goes to) a dog and its owner.
   and `animals_day_acts.txt` (what they do, hour by hour); `run.sh trace <id> <hour> <hours>` follows one animal.
 - `tools/birdsim/run.sh test`: birds flush from a running dog well before a walking cat, a stalking cat gets closest.
 - `unreal/scripts/test_animals.sh`: offscreen, the breeds and coats in a row, faces, poses, a cat and a laika meeting.
+- Clip sheets (Blender only, 2026-12-22): `Blender -b --python blender/animals/build_animal.py -- <Breed> --gen --previews
+  --sheet` renders every clip at 4 phases from the side over a 10 cm grid, the body carried forward at the clip's speed
+  (a planted paw must stay on its square), and writes `export/<Breed>/previews/sheet.json`: per clip the worst paw slide
+  while down (cm, the paw's lowest quarter of the cycle), the paws' lift and the loop seam (cm, and in median frame
+  steps: ~1 is seamless). `python3 blender/animals/contact_sheet.py <Breed> [out] [prefix]` lays them out 6 clips to a
+  JPEG (renders/animals-1222). `body_look.py -- <ue folder> <Breed> <out> [--uv]`: the bare source body from six sides
+  in seconds (`--uv`: a checker over the UVs, for stretch).
 
 ## Eyes
 
