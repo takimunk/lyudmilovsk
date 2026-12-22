@@ -56,6 +56,12 @@ static TAutoConsoleVariable<float> CVarPlantShapeBudget(TEXT("lyud.Plants.ShapeB
 
 namespace
 {
+	/** How far a dropped fruit may roll from where it fell before it settles (AFallenFruit: at most a few seconds). */
+	constexpr float FruitRollCm = 1000.f;
+}
+
+namespace
+{
 	/**
 	 * The fruit skin's noise and dots are the same for every tree: painted once in the transient package and rooted (a
 	 * 128 px texture), not built inside the first plant that asked and lost with it, then painted again by the next one.
@@ -937,7 +943,8 @@ void AProceduralPlant::SyncFallenFruit(const FPlantSkeleton::FInstances& Out)
 		const FVector Scatter((PlantModel::Hash01(Seed, F.Id, 0, 31) - 0.5f) * 120.f, (PlantModel::Hash01(Seed, F.Id, 0, 32) - 0.5f) * 120.f, 0.f);
 		FHitResult Hit;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(FruitGround), false, this);
-		if (GetWorld()->LineTraceSingleByChannel(Hit, At + Scatter, At + Scatter - FVector(0, 0, 3000), ECC_Visibility, Q))
+		const bool bOnGround = GetWorld()->LineTraceSingleByChannel(Hit, At + Scatter, At + Scatter - FVector(0, 0, 3000), ECC_Visibility, Q);
+		if (bOnGround)
 		{
 			At = Hit.ImpactPoint + FVector(0, 0, S.FruitSize * 50.f);
 		}
@@ -948,6 +955,12 @@ void AProceduralPlant::SyncFallenFruit(const FPlantSkeleton::FInstances& Out)
 		Fruit->Tree = this;
 		Fruit->Key = Key;
 		Fruit->Init(FruitMesh, FruitMaterial, F.Hung.GetScale3D().X * 100.f, F.Data, N);
+		NoteFruitAt(At, bOnGround ? 0.f : FruitRollCm);
+		// laid on the ground the trace found: it has nowhere to fall, so no physics to run (one that found no ground drops)
+		if (bOnGround)
+		{
+			Fruit->Settle();
+		}
 		GroundFruit.Add(Key, Fruit);
 	}
 	// rotted (it sinks into the grass), or the calendar went back
@@ -995,6 +1008,7 @@ void AProceduralPlant::DropFruit(const FPendingFruit& P)
 	Fruit->Tree = this;
 	Fruit->Key = P.Key;
 	Fruit->Init(FruitMesh, FruitMaterial, World.GetScale3D().X * 100.f, P.F.Data, N);
+	NoteFruitAt(World.GetLocation(), FruitRollCm);
 	GroundFruit.Add(P.Key, Fruit);
 	LastFruit = HangingKeys.Num();
 }
@@ -1251,8 +1265,19 @@ FString AProceduralPlant::DescribeState() const
 		LastFruit, GroundFruit.Num(), FruitPicked }).ToString();
 }
 
+void AProceduralPlant::NoteFruitAt(const FVector& At, float Margin)
+{
+	FruitReachCm = FMath::Max(FruitReachCm, float(FVector::Dist2D(At, GetActorLocation())) + Margin);
+}
+
+bool AProceduralPlant::PawnNearFruit(const APawn* Pawn, float Within) const
+{
+	return Pawn && FVector::DistSquared2D(Pawn->GetActorLocation(), GetActorLocation()) <= FMath::Square(FruitReachCm + Within);
+}
+
 void AProceduralPlant::ClearFallenFruit()
 {
+	FruitReachCm = 0.f;
 	for (const TPair<int32, TWeakObjectPtr<AFallenFruit>>& F : GroundFruit)
 	{
 		if (AFallenFruit* A = F.Value.Get()) A->Destroy();
@@ -1274,6 +1299,10 @@ AFallenFruit* AProceduralPlant::AimedFruit() const
 		return nullptr;
 	}
 	// only a fruit within PickDistance can be the answer: no trace while none is (a far orchard traced every frame)
+	if (!PawnNearFruit(Pawn, PickDistance))
+	{
+		return nullptr;
+	}
 	const FVector PawnAt = Pawn->GetActorLocation();
 	bool bAnyNear = false;
 	for (const TPair<int32, TWeakObjectPtr<AFallenFruit>>& F : GroundFruit)
@@ -1367,7 +1396,7 @@ void AProceduralPlant::OnInteract()
 		PickedFruit.Remove(Fruit->Key);
 		GroundFruit.Add(Fruit->Key, Fruit);
 		Fruit->Body->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-		Fruit->Body->SetSimulatePhysics(true);
+		// it lies as it lay (AFallenFruit::Settle): no physics woken for a fruit at rest
 	}
 }
 
@@ -1483,6 +1512,8 @@ void AProceduralPlant::UpdateTickRate()
 		const APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 		const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
 		const float Near = PickDistance + 1500.f;
+		// (none of them can be that near while the pawn is farther from the tree than its farthest fruit and that)
+		if (PawnNearFruit(Pawn, Near))
 		for (const TPair<int32, TWeakObjectPtr<AFallenFruit>>& F : GroundFruit)
 		{
 			const AFallenFruit* A = F.Value.Get();

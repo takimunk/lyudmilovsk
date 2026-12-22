@@ -7,6 +7,7 @@
 #include "ProceduralPlant.generated.h"
 
 class AFallenFruit;
+class APawn;
 class UCapsuleComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
@@ -176,6 +177,11 @@ private:
 	void OnInteract();
 	/** The fallen fruit of this tree the player looks at, within PickDistance; null if none. */
 	AFallenFruit* AimedFruit() const;
+	/** How far from the plant (cm, flat) any of its fallen fruit can lie, with room for a dropped one's roll: a pawn
+	 *  farther than this plus the pick's reach is near none of them, so the per-fruit loops are skipped. */
+	float FruitReachCm = 0.f;
+	void NoteFruitAt(const FVector& At, float Margin);
+	bool PawnNearFruit(const APawn* Pawn, float Within) const;
 	bool bPickPrompt = false;
 	/** The language the "[E] pick up" line was written in (rewritten after a switch only while the line is the plant's). */
 	FString PickPromptLanguage;

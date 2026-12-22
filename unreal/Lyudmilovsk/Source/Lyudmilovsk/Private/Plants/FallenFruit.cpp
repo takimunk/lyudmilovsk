@@ -5,6 +5,7 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstance.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "TimerManager.h"
 
 AFallenFruit::AFallenFruit()
 {
@@ -19,10 +20,16 @@ AFallenFruit::AFallenFruit()
 	Body->CanCharacterStepUpOn = ECB_No;
 	// a few cm ball dropping metres from a crown moves farther than its size in a frame: without CCD it could pass through the ground
 	Body->BodyInstance.bUseCCD = true;
+	// nothing listens for a fruit's overlaps (the pick is a trace): without this every awake ball ran UpdateOverlaps on
+	// itself and its mesh each frame it moved, for every fallen fruit of the world
+	Body->SetGenerateOverlapEvents(false);
+	// its sleep is what settles it (OnBodySleep)
+	Body->BodyInstance.bGenerateWakeEvents = true;
 
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(Body);
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mesh->SetGenerateOverlapEvents(false);
 	Mesh->SetCanEverAffectNavigation(false);
 	Mesh->LightingChannels.bChannel0 = true;
 	Mesh->LightingChannels.bChannel1 = true;
@@ -38,8 +45,27 @@ AFallenFruit::AFallenFruit()
 	PrimaryActorTick.bStartWithTickEnabled = false;
 }
 
+void AFallenFruit::Settle()
+{
+	GetWorldTimerManager().ClearTimer(SettleTimer);
+	if (RotTime >= 0.f || !Body->IsSimulatingPhysics())
+	{
+		return;
+	}
+	// it lies where it came to rest and is never moved again (still hit by the pick's trace): a ball left simulating
+	// stays awake on a slope, a kerb or against its neighbours and was moved, with its mesh, every frame
+	Body->SetSimulatePhysics(false);
+}
+
+void AFallenFruit::OnBodySleep(UPrimitiveComponent* /*Sleeper*/, FName /*Bone*/)
+{
+	// not inside the physics scene's notification: the next tick
+	GetWorldTimerManager().SetTimerForNextTick(this, &AFallenFruit::Settle);
+}
+
 void AFallenFruit::Rot()
 {
+	GetWorldTimerManager().ClearTimer(SettleTimer);
 	if (RotTime >= 0.f)
 	{
 		return;
@@ -93,4 +119,7 @@ void AFallenFruit::Init(UStaticMesh* FruitMesh, UMaterialInterface* Material, fl
 	}
 	Mesh->SetMaterial(0, M);
 	Body->SetSimulatePhysics(true);
+	// settles once it sleeps, and in any case a few seconds after it fell (a drop from a crown lands in ~1 s)
+	Body->OnComponentSleep.AddDynamic(this, &AFallenFruit::OnBodySleep);
+	GetWorldTimerManager().SetTimer(SettleTimer, this, &AFallenFruit::Settle, SettleAfterSeconds, false);
 }
