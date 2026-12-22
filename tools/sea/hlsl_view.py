@@ -35,7 +35,7 @@ NODES = [
                                         ("float4", "SP"), ("float4", "Rect"), ("float", "LandX"), ("float", "Tide"), ("float4", "CalmA"),
                                         ("float4", "CalmB")]),
     ("Pixel", H.PIXEL_HLSL, "float4", PIX),
-    ("Surf", H.SURF_HLSL, "float", [("float3", "Pos"), ("float4", "Clock"), ("float", "Depth"), ("float2", "Bed"), ("float4", "SP")]),
+    ("Surf", H.SURF_HLSL, "float", [("float3", "Pos"), ("float4", "Clock"), ("float", "Depth"), ("float2", "Bed"), ("float4", "SP"), ("float4", "Rect")]),
     ("Foam", "float2 p = Pos.xy * 0.01; return Lyud.Lace(p, Clock.x, saturate(max(S, W) * 1.6 * (1.0 + 0.8 * Look.y)), Foot);",
      "float", [("float", "S"), ("float", "W"), ("float3", "Pos"), ("float4", "Clock"), ("float4", "Look"), ("float", "Foot")]),
     ("ClearNew", H.clear_hlsl(), "float3", [("float3", "K"), ("float2", "B")]),
@@ -135,7 +135,7 @@ static void contact(const char* path)
         {
             float3 pos = float3{p.x * 100.f, p.y * 100.f, 0.f};
             float4 clock = float4{40.f, 128.f, 0.25f, 25.f}, sp = float4{0.8f, 1.2f, 64.f, 48.f};
-            float s = Surf(pos, clock, th * 100.f, float2{3.f, 1.f}, sp);
+            float s = Surf(pos, clock, th * 100.f, float2{3.f, 1.f}, sp, float4{0.f, 0.f, 1.f, 1.f});
             float f = Foam(s, 0.f, pos, clock, float4{0.f, 0.f, 0.f, 0.f}, foot);
             c = lerp(water, float3{0.8f, 0.82f, 0.8f}, f * 0.9f);
         }

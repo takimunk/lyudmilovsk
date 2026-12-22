@@ -211,7 +211,7 @@ def sea_material(coll):
                     ("CalmA", calm_a), ("CalmB", calm_b)],
                    out=unreal.CustomMaterialOutputType.CMOT_FLOAT2, desc="Bed")
     surf = g.custom(H.GUST_LIB + H.SURF_HLSL,
-                    [("Pos", ppos), ("Clock", clock), ("Depth", thick), ("Bed", bed), ("SP", sp)],
+                    [("Pos", ppos), ("Clock", clock), ("Depth", thick), ("Bed", bed), ("SP", sp), ("Rect", rect)],
                     desc="Surf")
     wc = g.node(X.MaterialExpressionComponentMask, r=False, g=False, b=False, a=True)
     g.link(pix, wc)
