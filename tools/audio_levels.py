@@ -12,6 +12,8 @@ first against the take's typical step, and the level of the last 50 ms against t
   python3 tools/audio_levels.py --takes         every take
   python3 tools/audio_levels.py --gains         also the pool trims the outliers would want (Content/City/sound_gain.json)
   python3 tools/audio_levels.py --write-gains   writes them there (the soundscape reads it once: LoadSounds)
+  python3 tools/audio_levels.py --voices        also every speaker's level over audio/voice/<lang>/ (git lfs fetch -I
+                                                'audio/voice/**'), and with --write-gains their trims ("voices")
 
 Measuring only: never re-encode or rewrite a wav; a level fix goes in code or data (docs/audits/sound_polish_1222.md).
 """
@@ -27,6 +29,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SFX = os.path.join(ROOT, "audio", "sfx")
+VOICE = os.path.join(ROOT, "audio", "voice")
 GAINS = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content", "City", "sound_gain.json")
 
 # a pool this far (LU) from its group's median gets a trim, at most MAX_TRIM_DB either way: the callers' own volume
@@ -58,6 +61,51 @@ TAKE_OUTLIER_LU = 3.0
 TAKE_TARGET_LU = 1.5
 # a boost never takes a take's peak over this (LUFS understates a click: sail_start_clap reads -34 LUFS at -1 dBFS)
 PEAK_CEILING_DB = -1.0
+# The voices (audio/voice/<lang>/line.<speaker>.<line>.<n>.wav): the speakers were generated 10 LU apart (-23.5 the
+# quietest, -13 the loudest, the same in every language), so a talk went from a murmur to a shout between two people.
+# Each speaker is trimmed toward VOICE_TARGET_LUFS (its median over the three languages), at most VOICE_MAX_CUT_DB down
+# and VOICE_MAX_BOOST_DB up, a boost never past PEAK_CEILING_DB on its loudest line. The public-address voices (the cable
+# car's announcer, the spacecraft's automaton) stay a little louder than a person in the room.
+VOICE_TARGET_LUFS = -20.0
+VOICE_TARGETS = {"transport": -16.0, "flightauto": -16.0}
+VOICE_MAX_CUT_DB = 8.0
+VOICE_MAX_BOOST_DB = 3.0
+
+
+def voice_levels():
+    """{speaker: (median LUFS over every language, loudest peak dBFS, lines)} of the committed voice lines; missing: how
+    many have no LFS object here."""
+    per = {}
+    missing = 0
+    for lang in sorted(os.listdir(VOICE)) if os.path.isdir(VOICE) else []:
+        ldir = os.path.join(VOICE, lang)
+        for name in sorted(os.listdir(ldir)):
+            m = re.match(r"line\.([^.]+)\..+\.wav$", name)
+            if not m:
+                continue
+            p = lfs_object_path(os.path.join(ldir, name))
+            if not p:
+                missing += 1
+                continue
+            x, rate = read_wav(p)
+            lu = loudness(x, rate)
+            if lu > -90.0:
+                per.setdefault(m.group(1), []).append((lu, db(float(np.max(np.abs(x))))))
+    out = {}
+    for spk, v in per.items():
+        out[spk] = (float(np.median([a for a, _ in v])), max(b for _, b in v), len(v))
+    return out, missing
+
+
+def voice_trims(levels):
+    """{speaker: linear} for the speakers away from their target by more than half a dB."""
+    out = {}
+    for spk, (lu, peak, _) in sorted(levels.items()):
+        trim = VOICE_TARGETS.get(spk, VOICE_TARGET_LUFS) - lu
+        trim = max(-VOICE_MAX_CUT_DB, min(VOICE_MAX_BOOST_DB, trim, PEAK_CEILING_DB - peak if trim > 0 else trim))
+        if abs(trim) >= 0.5:
+            out[spk] = round(10 ** (trim / 20.0), 3)
+    return out
 
 
 def lfs_object_path(path):
@@ -151,6 +199,7 @@ def main():
     ap.add_argument("--takes", action="store_true")
     ap.add_argument("--gains", action="store_true")
     ap.add_argument("--write-gains", action="store_true")
+    ap.add_argument("--voices", action="store_true")
     a = ap.parse_args()
 
     takes = []
@@ -259,12 +308,32 @@ def main():
         gains = dict(chosen)
         gains.update(take_gains)
         print("\npool trims: %s" % json.dumps(gains, sort_keys=True))
+    voices = None
+    if a.voices:
+        levels, vmissing = voice_levels()
+        print("\nvoices (median LUFS over every language, loudest peak, lines; %d lines have no LFS object here):" % vmissing)
+        for spk, (lu, peak, n) in sorted(levels.items(), key=lambda kv: kv[1][0]):
+            print("  %-22s %6.1f LUFS  peak %5.1f  %4d lines" % (spk, lu, peak, n))
+        if levels and not vmissing:
+            voices = voice_trims(levels)
+            print("voice trims: %s" % json.dumps(voices, sort_keys=True))
+        else:
+            print("(not every voice line is here: the voices' trims are left as they are)")
     if a.write_gains:
+        if voices is None:
+            # measured without the voices: keep the trims the file has
+            try:
+                voices = json.load(open(GAINS, encoding="utf-8")).get("voices", {})
+            except (OSError, ValueError):
+                voices = {}
         doc = {"_comment": "Level trims (linear) for committed sounds far from their group's or pool's level: a key is a pool "
                            "(every take of it) or one take (<pool>_<nn>). Generated by tools/audio_levels.py --write-gains "
                            "(edit POOL_TRIMS_DB there, not this file); ULyudSoundscapeSubsystem reads it once (LoadSounds) and "
-                           "multiplies every PlayEffect and AttachLoop of the sound by it. The wavs themselves are never rewritten.",
-               "gains": dict(sorted(gains.items()))}
+                           "multiplies every PlayEffect and AttachLoop of the sound by it. The wavs themselves are never rewritten. "
+                           "\"voices\": a speaker's trim (audio/voice/<lang>/line.<speaker>.*, --voices, VOICE_TARGET_LUFS), "
+                           "on every line of theirs the soundscape, the talks and the quests play.",
+               "gains": dict(sorted(gains.items())),
+               "voices": dict(sorted(voices.items()))}
         with open(GAINS, "w", encoding="utf-8") as f:
             json.dump(doc, f, indent=1, ensure_ascii=False)
             f.write("\n")

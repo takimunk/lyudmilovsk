@@ -104,6 +104,10 @@ public:
 	/** A spoken line (LyudText::LoadVoice) at Where, at the effects volume (the cable car's announcements); the music and
 	 *  the bed make room for it (NoteVoice). */
 	UFUNCTION(BlueprintCallable, Category = "Sound") void PlayVoiceAt(USoundBase* Voice, const FVector& Where, float Volume = 1.f);
+	/** The level trim of a spoken line's speaker (Content/City/sound_gain.json "voices", tools/audio_levels.py --voices: the
+	 *  speakers were made up to 10 LU apart), 1 for a line of nobody listed. Every player of a voice multiplies by it
+	 *  (PlayVoiceAt does). */
+	float VoiceGain(const USoundBase* Voice);
 	/** A voice line someone else plays (a talk's line, a quest's speech): while it plays the music dips ~6 dB and the
 	 *  bed and the room tone ~2 dB, easing back after it, so the words sit on top. Weak: the line's component goes as it likes. */
 	void NoteVoice(UAudioComponent* Voice);
@@ -199,6 +203,8 @@ private:
 	/** Content/City/sound_gain.json (tools/audio_levels.py): a level trim by pool id or by take (<id>_<nn>), read with the
 	 *  aliases; folded into FPool::Gains as the takes load. */
 	TMap<FName, float> SoundGains;
+	/** ... and its "voices": the asset name's start (V_line_<speaker>_) and the trim, the longest first. */
+	TArray<TPair<FString, float>> VoiceGains;
 	bool bSoundAliasesRead = false;
 	void LoadAliases();
 	/** The pools' concurrency limits and PlaySoundAt's, for the GC. */

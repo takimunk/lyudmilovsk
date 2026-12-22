@@ -643,7 +643,41 @@ void ULyudSoundscapeSubsystem::LoadAliases()
 				SoundGains.Add(FName(*GainPair.Key), FMath::Clamp(float(Linear), 0.1f, 4.f));
 			}
 		}
+		// {"voices": {"<speaker>": linear}}: a line's asset is V_line_<speaker>_<line>_<n> (LyudText::LoadVoice)
+		const TSharedPtr<FJsonObject>* VoiceTable = nullptr;
+		if (GainRoot->TryGetObjectField(TEXT("voices"), VoiceTable) && VoiceTable && VoiceTable->IsValid())
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& VoicePair : (*VoiceTable)->Values)
+			{
+				double Linear = 1.0;
+				if (VoicePair.Value.IsValid() && VoicePair.Value->TryGetNumber(Linear))
+				{
+					VoiceGains.Emplace(FString::Printf(TEXT("V_line_%s_"), *VoicePair.Key), FMath::Clamp(float(Linear), 0.1f, 4.f));
+				}
+			}
+			// the longest first: a speaker whose id starts another's (sato_kei, sato_keiko) is found as itself
+			VoiceGains.Sort([](const TPair<FString, float>& A, const TPair<FString, float>& B) { return A.Key.Len() > B.Key.Len(); });
+		}
 	}
+}
+
+float ULyudSoundscapeSubsystem::VoiceGain(const USoundBase* Voice)
+{
+	LoadAliases();
+	if (!Voice || VoiceGains.Num() == 0)
+	{
+		return 1.f;
+	}
+	// (a line now and then, a few dozen prefixes: no table by asset needed)
+	const FString Name = Voice->GetName();
+	for (const TPair<FString, float>& Speaker : VoiceGains)
+	{
+		if (Name.StartsWith(Speaker.Key, ESearchCase::CaseSensitive))
+		{
+			return Speaker.Value;
+		}
+	}
+	return 1.f;
 }
 
 void ULyudSoundscapeSubsystem::AddTake(FPool& P, FName Id, int32 N, USoundBase* S)
@@ -931,7 +965,7 @@ void ULyudSoundscapeSubsystem::PlayVoiceAt(USoundBase* Voice, const FVector& Whe
 	if (Voice)
 	{
 		// (auto-destroyed when it ends, as PlaySoundAtLocation's was; kept weakly only to duck under it)
-		NoteVoice(UGameplayStatics::SpawnSoundAtLocation(this, Voice, Where, FRotator::ZeroRotator, Volume * MasterVolume * EffectsVolume, 1.f, 0.f,
+		NoteVoice(UGameplayStatics::SpawnSoundAtLocation(this, Voice, Where, FRotator::ZeroRotator, Volume * VoiceGain(Voice) * MasterVolume * EffectsVolume, 1.f, 0.f,
 			NearAttenuation));
 	}
 }
