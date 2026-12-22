@@ -411,7 +411,9 @@ def accessory_tiles(size, tmp):
     except Exception as e:                                  # noqa: BLE001
         # atlases without them would drop the accessories' tiles and could move every other tile of a section
         sys.exit("atlases: accessories.py doesn't import (%s): run this with Blender (Blender -b -P atlases.py)" % e)
-    paths = A.make_tiles(tmp)
+    # into the build's own folder too (accessories.TILE_DIR): the build reads them there, never makes them (Blender's
+    # Python may have no Pillow)
+    paths = A.make_tiles(A.TILE_DIR)
     out = {}
     for name, p in sorted(paths.items()):
         tintable = A.TILE_TINTABLE.get(name, True)

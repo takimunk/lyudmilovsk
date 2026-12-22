@@ -1709,6 +1709,9 @@ def main():
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args(argv)
     shard, nshards = (int(x) for x in a.shard.split("/"))
+    # the accessories' tiles (atlases.py writes them): stop here, once, rather than fail every model that wears one
+    import accessories as A
+    A.require_tiles()
     with open(a.looks, encoding="utf-8") as f:
         looks = json.load(f)["looks"]
     keys = sorted(looks)

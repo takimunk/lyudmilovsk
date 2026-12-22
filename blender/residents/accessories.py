@@ -16,7 +16,6 @@ Runs under Blender (bpy 4.2+ / 5.x), uses numpy + PIL only.
 """
 import math
 import os
-import tempfile
 
 import numpy as np
 
@@ -347,6 +346,30 @@ def _tile_array(name):
     if name not in _tile_cache:
         _tile_cache[name] = _TILE_FUNCS[name][0]()
     return _tile_cache[name]
+
+
+# the tiles as PNGs, written by atlases.py (plain python3 with Pillow: it imports this module with bpy stubbed) and read
+# by the build. Blender's own Python may have no Pillow (the Mac's: 607 of 940 builds failed), so the build only reads.
+TILE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache", "acc_tiles")
+
+
+def missing_tiles():
+    """The tiles make_tiles would write that are not in TILE_DIR."""
+    return [n for n in _TILE_FUNCS if not os.path.isfile(os.path.join(TILE_DIR, "acc_%s.png" % n))]
+
+
+def require_tiles():
+    """Stops at once, with what to run, when any tile is missing and this Python can't make them (no Pillow)."""
+    miss = missing_tiles()
+    if not miss:
+        return
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        raise SystemExit("accessories: %d accessory tiles missing in %s (%s...) and this Python has no Pillow to make "
+                         "them: run `python3 blender/residents/atlases.py` first (it writes them)" % (
+                             len(miss), TILE_DIR, ", ".join(miss[:3])))
+    make_tiles(TILE_DIR)
 
 
 def make_tiles(out_dir):
@@ -918,10 +941,10 @@ def _tile_image(tile):
     if im is not None and im.name in bpy.data.images:
         return im
     if _tile_dir is None:
-        _tile_dir = os.path.join(tempfile.gettempdir(), "lyud_acc_tiles")
+        _tile_dir = TILE_DIR
     path = os.path.join(_tile_dir, "acc_%s.png" % tile)
     if not _tiles_written:
-        make_tiles(_tile_dir)
+        require_tiles()                                     # made by atlases.py; here only if missing and Pillow is there
         _tiles_written.append(1)
     im = bpy.data.images.load(path, check_existing=True)
     im.colorspace_settings.name = "sRGB"

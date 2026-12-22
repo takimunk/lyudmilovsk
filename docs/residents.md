@@ -15,6 +15,8 @@ Blender -b -P blender/residents/wardrobe_scan.py       # once per asset set: tin
 python3 blender/residents/atlases.py [--tile 512] [--skin-tile 1024]  # the four shared texture atlases (python3
                                                        # with Pillow: the Mac's Blender has none; Blender -b -P works too
                                                        # where its python has Pillow)
+                                                       # it also writes the accessories' tiles to cache/acc_tiles/,
+                                                       # which the build only reads: a build without them stops at once
 for i in 0 1 2 3; do Blender -b -P blender/residents/build_residents.py -- --shard $i/4 & done; wait
 python3 blender/residents/rest_fix.py                  # only for models built before BUILD_VERSION 5 (the build runs it)
 python3 blender/residents/check_export.py              # the models as the import expects them (no Blender needed)
