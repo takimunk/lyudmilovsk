@@ -98,6 +98,9 @@ static TAutoConsoleVariable<float> CVarPeopleDraw(TEXT("lyud.People.DrawDistance
 // the graphics levels (Config/DefaultScalability.ini, View distance) set both: every townsperson drawn is a skinned body with
 // its clothes and materials, held in a pool per look, so their number is what the town's crowd costs in memory and in the
 // render thread's work, whatever the resolution
+static TAutoConsoleVariable<int32> CVarPeopleOwnBodies(TEXT("lyud.People.OwnBodies"), 1,
+	TEXT("1: townsfolk wear their own generated bodies (Humans/Town/R_<key>) where imported; 0: the shared pool's looks only ")
+	TEXT("(A/B of frame time and memory; switching re-picks every townsperson's model and hands their bodies back)."), ECVF_Default);
 static TAutoConsoleVariable<int32> CVarPeopleTownBodies(TEXT("lyud.People.TownBodies"), 48,
 	TEXT("At most this many townsfolk are drawn at once, the nearest to the camera (docs/town_life.md); the rest live unseen (graphics levels: View distance)."), ECVF_Scalability);
 // a body handed back by a townsperson waits, hidden, for the next one of its look to come near: enough are kept for the
@@ -1034,7 +1037,7 @@ static void UPeopleLifeSubsystem_TownModels(const LP::FWorld& S, TArray<FString>
 		}
 		// their own model (the residents generator's, town_looks.json -> "body") once imported, else the pool's look
 		const FString Own = P.Body != P.Mesh ? FString(UTF8_TO_TCHAR(P.Body.c_str())) : FString();
-		if (!Own.IsEmpty() && OwnPackages.Contains(FName(*FPackageName::ObjectPathToPackageName(PeopleModelPath(Own)))))
+		if (!Own.IsEmpty() && CVarPeopleOwnBodies.GetValueOnGameThread() != 0 && OwnPackages.Contains(FName(*FPackageName::ObjectPathToPackageName(PeopleModelPath(Own)))))
 		{
 			ShownModels[P.Id] = Own;
 			continue;
@@ -1276,6 +1279,25 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			{
 				LyudMotion::ApplyAnimRate(Body->Mesh, true);
 			}
+		}
+	}
+	// lyud.People.OwnBodies switched: every townsperson's model picked again, their bodies back to the pool (respawned
+	// in the new look by the next picks)
+	if (const int32 Own = CVarPeopleOwnBodies.GetValueOnGameThread(); Own != AppliedOwnBodies)
+	{
+		const bool bFirst = AppliedOwnBodies < 0;
+		AppliedOwnBodies = Own;
+		if (!bFirst)
+		{
+			for (const LP::FPerson& P : Sim->People)
+			{
+				if (P.bTown)
+				{
+					ReleaseBody(P.Id);
+				}
+			}
+			ResolveModels();
+			UE_LOG(LogTemp, Warning, TEXT("PeopleLife: townsfolk own bodies %s"), Own ? TEXT("on") : TEXT("off"));
 		}
 	}
 	TownPickTimer -= DeltaTime;

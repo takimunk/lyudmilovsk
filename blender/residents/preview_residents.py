@@ -76,7 +76,17 @@ def material(section, image, uv_names):
         except Exception:
             pass
     if section == "Skin":
-        bsdf.inputs["Subsurface Weight"].default_value = 0.15
+        # eyes in the Skin atlas (atlases.py EYES_IN_SKIN): alpha 0 = eye texel, the Eyes look (glossy, no scatter)
+        rmix = N("ShaderNodeMapRange")
+        nt.links.new(tex.outputs["Alpha"], rmix.inputs["Value"])
+        rmix.inputs["To Min"].default_value = 0.2
+        rmix.inputs["To Max"].default_value = 0.5
+        nt.links.new(rmix.outputs["Result"], bsdf.inputs["Roughness"])
+        smix = N("ShaderNodeMath")
+        smix.operation = "MULTIPLY"
+        smix.inputs[1].default_value = 0.15
+        nt.links.new(tex.outputs["Alpha"], smix.inputs[0])
+        nt.links.new(smix.outputs[0], bsdf.inputs["Subsurface Weight"])
         bsdf.inputs["Subsurface Radius"].default_value = (0.4, 0.15, 0.08)
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     m.use_backface_culling = False

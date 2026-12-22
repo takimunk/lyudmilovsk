@@ -68,11 +68,26 @@ TEXTURES = TOWN + "/Textures"
 MATS = TOWN + "/Materials"
 PIPELINE = TOWN + "/Import/IP_ResidentAssets"
 TMP = TOWN + "/_import"                # + "_<i>of<n>" for a shard: parallel runs clear only their own leftovers
-SECTIONS = ("Skin", "Cloth", "Hair", "Eyes")
+SECTIONS_ALL = ("Skin", "Cloth", "Hair", "Eyes")
+
+
+def eyes_in_skin():
+    """atlases.py's layout: irises, teeth and tongue in the Skin atlas (alpha 0 there) and no Eyes section, or the
+    old four sections (atlases.py --eyes-apart)."""
+    try:
+        with open(os.path.join(ATLASES, "layout.json"), encoding="utf-8") as f:
+            return bool(json.load(f).get("eyes_in_skin"))
+    except (OSError, ValueError):
+        return False
+
+
+SECTIONS = SECTIONS_ALL[:3] if eyes_in_skin() else SECTIONS_ALL
 MORPHS = ("eyeBlinkLeft", "eyeBlinkRight", "jawOpen", "mouthFunnel", "mouthSmile", "browUp")
 TAG = "ResidentLook"                   # on SK_R_<key>: the sidecar's "<hash>/<build>/<atlas layout>"
 SPEC = "ResidentSpec"                  # on the shared assets: what they were made from
-MASTER_VERSION = 1                     # bump when the master graphs change: they are rebuilt in place
+MASTER_VERSION = 2                     # bump when the master graphs change: they are rebuilt in place
+#                                        2: AlphaIsEyeMask (eyes in the Skin atlas: roughness/specular/scatter by alpha)
+#                                        2: AlphaIsEyeMask (the eyes in the Skin atlas)
 TINT_FLIP_V = True                     # the masters' TintFlipV default (see above)
 MAX_TRIES = 2                          # a model that fails (or takes the editor down) this often is left out
 CHECKS_PER_RUN = 200                   # meshes a run loads only to read their tag
@@ -87,6 +102,9 @@ LOOK = {
     "Hair": ("Masked", 0.5, 0.3, None, False),
     "Eyes": ("Opaque", 0.2, 0.5, (0.0, 0.0, 0.0), False),     # irises, teeth, tongue: wet, but not a mirror
 }
+# eyes in the Skin atlas: MI_Resident_Skin switches AlphaIsEyeMask on, and where the atlas alpha is 0 (eye, tooth,
+# tongue texels) it takes the Eyes look above: its roughness and specular, no scatter
+EYE_LOOK = {"EyeRoughness": LOOK["Eyes"][1], "EyeSpecular": LOOK["Eyes"][2]}
 
 if unreal:
     eal = unreal.EditorAssetLibrary
@@ -399,9 +417,26 @@ def master(name, masked, force):
         m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_SUBSURFACE)
     t, base = tint_graph(m)
     rough = node(m, unreal.MaterialExpressionScalarParameter, -400, 100, parameter_name="Roughness", default_value=0.6)
-    mel.connect_material_property(rough, "", MP.MP_ROUGHNESS)
     specular = node(m, unreal.MaterialExpressionScalarParameter, -400, 180, parameter_name="Specular", default_value=0.4)
-    mel.connect_material_property(specular, "", MP.MP_SPECULAR)
+    if masked:
+        mel.connect_material_property(rough, "", MP.MP_ROUGHNESS)
+        mel.connect_material_property(specular, "", MP.MP_SPECULAR)
+    else:
+        # AlphaIsEyeMask (Skin with the eyes in its atlas): alpha 1 = skin, 0 = eye/tooth/tongue texel with the eyes'
+        # own roughness and specular and no scatter. Off: the parameters as they are (one shader per switch value)
+        X = unreal
+        for prop, par, pname, y in ((MP.MP_ROUGHNESS, rough, "EyeRoughness", 0), (MP.MP_SPECULAR, specular, "EyeSpecular", 160)):
+            ep = node(m, X.MaterialExpressionScalarParameter, -650, 20 + y, parameter_name=pname,
+                      default_value=EYE_LOOK[pname])
+            mix = node(m, X.MaterialExpressionLinearInterpolate, -300, 40 + y)
+            link(m, ep, "", mix, "A")
+            link(m, par, "", mix, "B")
+            link(m, t, "A", mix, "Alpha")
+            sw = node(m, X.MaterialExpressionStaticSwitchParameter, -120, 40 + y, parameter_name="AlphaIsEyeMask",
+                      default_value=False)
+            link(m, mix, "", sw, "True|A")
+            link(m, par, "", sw, "False|B")
+            mel.connect_material_property(sw, "", prop)
     if masked:
         mel.connect_material_property(t, "A", MP.MP_OPACITY_MASK)
     else:
@@ -411,7 +446,14 @@ def master(name, masked, force):
         link(m, base, "", sss, "A")
         link(m, node(m, unreal.MaterialExpressionVectorParameter, -500, 450, parameter_name="SubsurfaceTint",
                      default_value=unreal.LinearColor(0.0, 0.0, 0.0, 1.0)), "", sss, "B")
-        mel.connect_material_property(sss, "", MP.MP_SUBSURFACE_COLOR)
+        sss_eye = node(m, unreal.MaterialExpressionMultiply, -100, 450)          # no scatter in the eyes
+        link(m, sss, "", sss_eye, "A")
+        link(m, t, "A", sss_eye, "B")
+        sss_sw = node(m, unreal.MaterialExpressionStaticSwitchParameter, 50, 400, parameter_name="AlphaIsEyeMask",
+                      default_value=False)
+        link(m, sss_eye, "", sss_sw, "True|A")
+        link(m, sss, "", sss_sw, "False|B")
+        mel.connect_material_property(sss_sw, "", MP.MP_SUBSURFACE_COLOR)
         scatter = node(m, unreal.MaterialExpressionScalarParameter, -400, 550, parameter_name="Scatter", default_value=1.0)
         mel.connect_material_property(scatter, "", MP.MP_OPACITY)
     mel.recompile_material(m)
@@ -427,7 +469,8 @@ def instance(section, masters, tex, force):
     path = MATS + "/" + name
     parent = masters[kind]
     want = json.dumps([parent.get_path_name(), eal.get_metadata_tag(parent, SPEC), tex.get_path_name(),
-                       eal.get_metadata_tag(tex, SPEC), rough, specular, sss, alpha_mask])
+                       eal.get_metadata_tag(tex, SPEC), rough, specular, sss, alpha_mask,
+                       section == "Skin" and eyes_in_skin()])
     if eal.does_asset_exist(path):
         mi = unreal.load_asset(path)
         if not force and eal.get_metadata_tag(mi, SPEC) == want:
@@ -441,6 +484,15 @@ def instance(section, masters, tex, force):
     if sss is not None:
         ok.append(mel.set_material_instance_vector_parameter_value(mi, "SubsurfaceTint",
                                                                    unreal.LinearColor(sss[0], sss[1], sss[2], 1.0)))
+    eye_mask = section == "Skin" and eyes_in_skin()
+    if eye_mask:                       # the eyes in the Skin atlas: their look where its alpha is 0
+        try:
+            ok.append(mel.set_material_instance_static_switch_parameter_value(mi, "AlphaIsEyeMask", True))
+            for k, v in EYE_LOOK.items():
+                ok.append(mel.set_material_instance_scalar_parameter_value(mi, k, v))
+        except Exception as e:                                          # noqa: BLE001
+            log("  %s: %s" % (name, e))
+            ok.append(False)
     if alpha_mask:                     # Cloth only: an overridden switch compiles the instance shaders of its own
         try:
             ok.append(mel.set_material_instance_static_switch_parameter_value(mi, "AlphaIsTintMask", True))
@@ -457,6 +509,8 @@ def instance(section, masters, tex, force):
         ok.append(max(abs(v.r - sss[0]), abs(v.g - sss[1]), abs(v.b - sss[2])) < 1e-3)
     if alpha_mask:
         ok.append(bool(mel.get_material_instance_static_switch_parameter_value(mi, "AlphaIsTintMask")))
+    if eye_mask:
+        ok.append(bool(mel.get_material_instance_static_switch_parameter_value(mi, "AlphaIsEyeMask")))
     if not all(ok):
         BROKEN.append("%s: parameters Atlas, Roughness, Specular, SubsurfaceTint, AlphaIsTintMask took %s" % (name, ok))
     eal.set_metadata_tag(mi, SPEC, want)
@@ -577,13 +631,10 @@ def clear(folder):
 
 
 def interchange(glb, tmp):
-    params = unreal.ImportAssetParameters()
-    params.is_automated = True
-    params.override_pipelines.append(unreal.SoftObjectPath("/Interchange/Pipelines/DefaultGLTFPipeline.DefaultGLTFPipeline"))
-    params.override_pipelines.append(unreal.SoftObjectPath(PIPELINE + "." + PIPELINE.split("/")[-1]))
-    mgr = unreal.InterchangeManager.get_interchange_manager_scripted()
-    mgr.import_asset(tmp, unreal.InterchangeManager.create_source_data(glb), params)
-    mgr.wait_until_all_tasks_done(WAIT_CANCEL)
+    # interchange_import: an import that finishes before it returns (the old wait_until_all_tasks_done(True) cancelled
+    # every import after a process's first), so a run takes its whole chunk
+    import interchange_import
+    interchange_import.import_glb(glb, tmp, [PIPELINE + "." + PIPELINE.split("/")[-1]])
     mesh, phys = None, None
     for p in eal.list_assets(tmp, True):
         a = eal.load_asset(p)

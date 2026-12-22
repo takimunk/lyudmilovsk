@@ -185,7 +185,9 @@ def build(model, arm, cid, spec):
     # the whole face once (24k triangles leave facets a key light shows; rounding them with smooth > 0 puffed up the
     # lids), then the eyes and the mouth once more; the normal map is baked afterwards, on this final face
     mid_z = (eyes[0]["z"] + m["z"]) / 2
-    if face.get("subdivide", True):     # false: only the eyes and the mouth (glasses: their dense frames would double)
+    # whole face once more: off by default since 2026-12-22 (it quadrupled the face's protected triangles: Nao's head
+    # was 37k of her 57k; the normal map, baked after, carries the roundness); "subdivide": true brings it back
+    if face.get("subdivide", False):
         subdivide_near(model, [(m["x"], mid_z, 0.075 * k, 0.095 * k)], lambda x, z: face_y, levels=1)
     subdivide_near(model, regions, lambda x, z: face_y, levels=1)
     if with_eyes:
@@ -203,7 +205,8 @@ def build(model, arm, cid, spec):
         json.dump(marks, open(os.path.join(HERE, cid, "face_marks.json"), "w"), indent=1)
     if with_eyes:
         eye_mask(model, eyes)
-    shape_keys(model, marks, k, tree0, with_eyes, lower)
+    shape_keys(model, marks, k, tree0, with_eyes, lower, face)
+    seam_normals(model, m, lower)
     return marks
 
 
@@ -386,8 +389,8 @@ def part_lips(model, m, k, face_y):
             lower[v.index] = np.mean([f.calc_center_median().z for f in v.link_faces]) < m["z"]
     # the two copies a hair apart: an importer welding duplicate positions would join the lips again
     for v in bm.verts:
-        if lower[v.index]:
-            v.co.z -= 0.0004
+        if lower[v.index]:          # back, not down (2026-12-22): seen from the front no gap shows the dark sheet
+            v.co.y += 0.0004
     bm.to_mesh(model.data)
     bm.free()
     model.data.update()
@@ -404,12 +407,17 @@ def mouth_bag(model, m, k, sy):
     w, h = img.size
     px = np.empty(w * h * 4, np.float32)
     img.pixels.foreach_get(px)
-    lum = px.reshape(h, w, 4)[:, :, :3].mean(2)
-    # the darkest 9x9 block (a single dark texel would bleed with mips)
-    s = 9
-    blk = lum[: h - h % s, : w - w % s].reshape(h // s, s, w // s, s).max((1, 3))
-    j, i = np.unravel_index(np.argmin(blk), blk.shape)
-    uv = Vector(((i * s + s / 2) / w, (j * s + s / 2) / h))
+    px = px.reshape(h, w, 4)
+    # its own dark block in a free corner of the atlas (2026-12-22: the gutters are filled now, so there is no black
+    # left to borrow, and a light-clothed person's darkest cloth made a grey mouth): 16 x 16 texels, mips keep it dark
+    import texfill
+    x0, y0, n = texfill.free_square(texfill.covered(me, w, h, 2), 16)
+    px[y0:y0 + n, x0:x0 + n, :3] = (0.045, 0.02, 0.02)
+    texfill.KEEP.append((x0, y0, x0 + n, y0 + n))
+    img.pixels.foreach_set(px.ravel())
+    img.update()
+    uv = Vector(((x0 + n / 2) / w, (y0 + n / 2) / h))
+    blk = np.array([0.03])
     mw = m["w"] / 2
     tree = BVHTree.FromObject(model, bpy.context.evaluated_depsgraph_get(), deform=False)
     bm = bmesh.new()
@@ -453,7 +461,114 @@ def smooth(x):
     return x * x * (3 - 2 * x)
 
 
-def shape_keys(model, marks, k, tree0, with_eyes, lower):
+def blink_squeeze(co, e, k):
+    """eyeBlink (the original key, the default): the painted eye is squeezed down into the lower lid line and the
+    upper lid's skin follows it down, so the lashes close over it. The sheet lid (blink_delta, face.blink "sheet") keeps
+    the lid's texture unstretched but only works where the hand-fitted opening covers the whole painted eye (Nao); on a
+    face whose paint is bigger than the opening (Crowd_12) the paint folds onto the closed lid."""
+    a, b = e["w"] / 2, e["h"] / 2
+    u = (co[:, 0] - e["x"]) / a
+    t = (co[:, 2] - e["z"]) / b
+    sy = e["surface_y"]
+    near = (np.abs(u) < 1.3) & (np.abs(co[:, 1] - sy) < 0.012) & (t > -1.6) & (t < 3.0) & (co[:, 2] < e["z"] + 0.022)
+    rim = 0.25 + 0.75 * np.sqrt(np.clip(1 - u * u, 0.0, 1.0))
+    g = smooth((1.3 - np.abs(u)) / 0.3)
+    t2 = t.copy()
+    inside = near & (np.abs(t) <= rim)
+    t2[inside] = -0.85 * rim[inside] + (t[inside] + rim[inside]) * 0.075     # the eye squeezed into a line
+    lid = near & (t > rim)
+    f = np.clip(1 - (t - rim) / 1.3, 0, 1)
+    t2[lid] = t[lid] - 1.7 * rim[lid] * f[lid]                               # the upper lid's skin follows
+    low = near & (t < -rim)
+    f = np.clip(1 - (-t - rim) / 0.6, 0, 1)
+    t2[low] = t[low] + 0.1 * rim[low] * f[low]                               # the lower lid lifts a little
+    d = np.zeros_like(co)
+    d[:, 2] = (t2 - t) * b * g
+    d[:, 1] = -0.0008 * k * g * near * (np.abs(t2 - t) > 1e-6)                # the lid is a touch in front
+    return d
+
+
+def blink_delta(co, e, op, k):
+    """eyeBlink: the upper lid comes down over the opening as a sheet (2026-12-22). The old key squeezed the painted eye
+    into a line and stretched the lid down by an amount that grew toward the lid's edge, so the triangles along the
+    edge sheared by different amounts and the cut (M_HumanFace, in the reference pose) came out as a torn, ragged line
+    (Kid_girl, Crowd_12). Now everything from the lid's edge down moves by the same amount at each x (the opening's
+    own height there, so the corners hardly move), the skin above stretches smoothly up to the crease, the lower lid
+    rises a little to meet it, and the lid rides a hair in front of the lower lid instead of fighting with it.
+    `op` is the hand-fitted opening (character.json face.eye_open: the same almond the material cuts); without it, the
+    face marks' ellipse."""
+    if op:
+        cx, cz, hw, up, lo, tilt = op["cx"], op["cz"], op["hw"], op["up"], op["lo"], op.get("tilt", 0.0)
+    else:
+        cx, cz, hw, up, lo, tilt = e["x"], e["z"], e["w"] / 2, e["h"] / 2, e["h"] / 2, 0.0
+    sy = e["surface_y"]
+    u = (co[:, 0] - cx) / hw
+    q = np.clip(1 - u * u, 0, 1) ** 0.75
+    top = cz + up * q + tilt * u
+    bot = cz - lo * q + tilt * u
+    hgt = top - bot                                              # the opening's height at this x (0 past the corners)
+    near = (np.abs(u) < 1.45) & (np.abs(co[:, 1] - sy) < 0.012)
+    z = co[:, 2]
+    crease = 0.0085 * k                                          # how far above the edge the lid's skin stretches
+    # 1 from the lid's edge down, easing to 0 at the crease
+    band = 0.0025 * k                                            # the lid's edge moves whole this far up
+    lid = smooth((top + band + crease - z) / crease)
+    # inside the opening (cut away in the game): from the full drop at the top down to none at the lower lid, so
+    # the triangles across the lower lid's edge stay where they are and those across the upper one move whole
+    inside = smooth((z - bot) / np.maximum(0.5 * hgt, 1e-5))
+    lid = np.where(z <= top, inside, lid)
+    lid = np.where(z <= bot, 0.0, lid)                           # the lower lid and the cheek don't come down
+    side = smooth((1.45 - np.abs(u)) / 0.45)                     # past the corners, nothing
+    drop = 1.08 * hgt * lid * side * near
+    # the lower lid rises a little to meet it (from the edge down, fading in 3 mm)
+    low = near & (z < bot + 0.0004) & (z > bot - 0.004 * k)
+    rise = np.where(low, 0.12 * hgt * smooth((z - (bot - 0.004 * k)) / (0.004 * k)) * side, 0.0)
+    d = np.zeros_like(co)
+    d[:, 2] = -drop + rise
+    d[:, 1] = -0.0006 * k * smooth(drop / np.maximum(hgt.max(), 1e-6) * 2) * near     # the closing lid in front
+    return d
+
+
+def seam_normals(model, m, lower):
+    """The lips are cut apart (part_lips) and each side of the cut shades from its own faces only: a dark crease
+    across the mouth in the game (Crowd_11). Both copies of each cut vertex get the normal the unbroken face had
+    (the average of the pair's), as custom normals."""
+    me = model.data
+    n = len(lower)
+    co = np.array([v.co[:] for v in me.vertices[:n]])
+    vn = np.array([v.normal[:] for v in me.vertices])
+    on = np.nonzero(lower[:n])[0]
+    if not len(on):
+        return
+    from mathutils.kdtree import KDTree
+    kd = KDTree(n)
+    for i in range(n):
+        kd.insert(Vector(co[i]), i)
+    kd.balance()
+    fix = {}
+    for i in on:
+        best = None
+        for (p, j, dist) in kd.find_n(Vector(co[i]) + Vector((0, -0.0004, 0.0)), 4):
+            if j != i and not lower[j] and (best is None or dist < best[1]):
+                best = (j, dist)
+        if best is None or best[1] > 0.0015:
+            continue
+        nn = vn[i] + vn[best[0]]
+        nn /= max(np.linalg.norm(nn), 1e-9)
+        fix[i] = fix[best[0]] = nn
+    cn = np.empty(len(me.loops) * 3)
+    me.corner_normals.foreach_get("vector", cn)
+    cn = cn.reshape(-1, 3)
+    li = np.empty(len(me.loops), int)
+    me.loops.foreach_get("vertex_index", li)
+    for l, v in enumerate(li):
+        if v in fix:
+            cn[l] = fix[v]
+    me.normals_split_custom_set([tuple(x) for x in cn])
+    log("lip seam: %d vertices share their pair's normal" % len(fix))
+
+
+def shape_keys(model, marks, k, tree0, with_eyes, lower, spec_face=None):
     me = model.data
     if not me.shape_keys:
         model.shape_key_add(name="Basis", from_mix=False)
@@ -466,30 +581,15 @@ def shape_keys(model, marks, k, tree0, with_eyes, lower):
         sk.value = 0.0                  # Blender 5.3 starts a new key at 1 (every morph on in the previews and the glTF)
         log("key %s: %d vertices move (max %.1f mm)" % (name, int((np.abs(delta).sum(1) > 1e-6).sum()), 1000 * np.abs(delta).max()))
 
-    for side, e in zip("lr", marks["eyes"]):
+    opens = (spec_face or {}).get("eye_open") or []
+    for i, (side, e) in enumerate(zip("lr", marks["eyes"])):
         if not with_eyes:
             add("eyeBlinkLeft" if side == "l" else "eyeBlinkRight", np.zeros_like(co))
             continue
-        a, b = e["w"] / 2, e["h"] / 2
-        u = (co[:, 0] - e["x"]) / a
-        t = (co[:, 2] - e["z"]) / b
-        sy = e["surface_y"]
-        near = (np.abs(u) < 1.3) & (np.abs(co[:, 1] - sy) < 0.012) & (t > -1.6) & (t < 3.0) & (co[:, 2] < e["z"] + 0.022)
-        rim = 0.25 + 0.75 * np.sqrt(np.clip(1 - u * u, 0.0, 1.0))
-        g = smooth((1.3 - np.abs(u)) / 0.3)
-        t2 = t.copy()
-        inside = near & (np.abs(t) <= rim)
-        t2[inside] = -0.85 * rim[inside] + (t[inside] + rim[inside]) * 0.075     # the eye squeezed into a line
-        lid = near & (t > rim)
-        f = np.clip(1 - (t - rim) / 1.3, 0, 1)
-        t2[lid] = t[lid] - 1.7 * rim[lid] * f[lid]                               # the upper lid's skin follows
-        low = near & (t < -rim)
-        f = np.clip(1 - (-t - rim) / 0.6, 0, 1)
-        t2[low] = t[low] + 0.1 * rim[low] * f[low]                               # the lower lid lifts a little
-        d = np.zeros_like(co)
-        d[:, 2] = (t2 - t) * b * g
-        d[:, 1] = -0.0008 * k * g * near * (np.abs(t2 - t) > 1e-6)                # the lid is a touch in front
-        add("eyeBlinkLeft" if side == "l" else "eyeBlinkRight", d)
+        if (spec_face or {}).get("blink") == "sheet":
+            add("eyeBlinkLeft" if side == "l" else "eyeBlinkRight", blink_delta(co, e, opens[i] if i < len(opens) else None, k))
+        else:
+            add("eyeBlinkLeft" if side == "l" else "eyeBlinkRight", blink_squeeze(co, e, k))
     m = marks["mouth"]
     mw = m["w"] / 2
     front_m, _ = front_hit(tree0, m["x"], m["z"])

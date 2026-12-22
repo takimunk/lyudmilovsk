@@ -4,7 +4,7 @@
  "model": "model_face",
  "height": 1.65,
  "donor": "blender/humans/export/human_streamer.glb",
- "faces": 40000,
+ "faces": 20000,
  "texture": 2048,
  "bake_normal": true,
  "face": {
@@ -31,5 +31,7 @@
    0.13,
    0.08
   ]
- }
+ },
+ "hands": {},
+ "face_protect": true
 }

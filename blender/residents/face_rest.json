@@ -1,0 +1,24 @@
+{
+ "_doc": "Local rest rotations (glTF quaternion x,y,z,w, relative to the parent `head`) of the face bones as the shared A_Human_* clips key them: every clip holds them still at SK_Guy_a's rest. blender/residents/feet_fix.py gives every resident these, so the clips' absolute local rotations leave the eyeballs and the jaw where the model has them (MPFB's eye bones came out 3-177 deg off: eyeballs rolled back in the game, the red socket showing).",
+ "source": "people-1222_tools/clips/src/r3.glb (= blender/humans clips committed 55b342c58), StandIdle t=0; SK_Guy_a's rest (angle 0.0)",
+ "local": {
+  "eye_l": [
+   0.1745376,
+   0.6452246,
+   0.7332528,
+   0.1247486
+  ],
+  "eye_r": [
+   0.1745301,
+   -0.645226,
+   -0.7332545,
+   0.1247417
+  ],
+  "jaw": [
+   0.9590094,
+   0.0,
+   2e-07,
+   0.2833742
+  ]
+ }
+}

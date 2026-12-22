@@ -12,8 +12,13 @@ python3 tools/residents/mhdata_assets.py               # once: MakeHuman assets 
                                                        # package where the MakeHuman packs can't be downloaded)
 python3 blender/residents/looks.py [--ref origin/town-life] [--summary]   # looks.json + Content/PeopleData/town_looks.json
 Blender -b -P blender/residents/wardrobe_scan.py       # once per asset set: tint slots + masks of every garment
-Blender -b -P blender/residents/atlases.py -- [--tile 512]                # the four shared texture atlases
+python3 blender/residents/atlases.py [--tile 512] [--skin-tile 1024]  # the four shared texture atlases (python3
+                                                       # with Pillow: the Mac's Blender has none; Blender -b -P works too
+                                                       # where its python has Pillow)
+                                                       # it also writes the accessories' tiles to cache/acc_tiles/,
+                                                       # which the build only reads: a build without them stops at once
 for i in 0 1 2 3; do Blender -b -P blender/residents/build_residents.py -- --shard $i/4 & done; wait
+python3 blender/residents/rest_fix.py                  # only for models built before BUILD_VERSION 5 (the build runs it)
 python3 blender/residents/check_export.py              # the models as the import expects them (no Blender needed)
 Blender -b -P blender/residents/preview_residents.py -- --limit 12 --faces    # renders/residents/*.png
 unreal/scripts/import_residents.sh                     # into /Game/Characters/Humans/Town/ (see "Unreal")
@@ -52,8 +57,12 @@ its seed and its inputs, so a change to the plan, the buildings or the public sp
   greying from 35, dyed now and then; men may go bald from 30, grow a moustache or a beard.
 - **Clothes** (`wardrobe.py`): style from the job (cook, waiter, doctor's white coat, worker's overalls...), age (kid,
   elder) and temper (sporty, smart); a dress, a suit or a top with a bottom, a coat for some (the game begins in late
-  October on the Baltic; everybody in straps, a crop top or a sleeveless dress gets one, children too, a third of the
-  town in all), shoes or winter boots. No shorts: MakeHuman's tee-and-denim-shorts suit is swapped for the tee and
+  October on the Baltic: everybody in short sleeves, straps, a skirt or a dress gets one, children always; long sleeves
+  alone only for some sporty young people and indoor jobs, ~96 % of the town wears an outer layer), shoes or winter
+  boots. Under a skirt or a dress: tights (look field `tights`, `build_residents.split_tights`: the visible leg faces
+  of the body become a Cloth part mapped into the `acc/canvas` tile, ribbed `acc/knit` for children) and boots or plain
+  shoes (no trainers with light socks). A suit's skirt (`SKIRT_SUITS`) hangs like a dress's, and every skirt's hem is
+  levelled (`relax_garment` `level_hem`: no points between the legs, no zigzag). No shorts: MakeHuman's tee-and-denim-shorts suit is swapped for the tee and
   jeans after the draw (`AUTUMN_SWAP`). Every tinted part of a garment gets a colour from a palette (elders quieter, kids brighter).
 - **Accessories** (`accessories.py`, our own meshes): flat caps, knit beanies, baseball caps, sun hats, headscarves,
   chef's toques, backpacks, shoulder bags, string bags (avoska), shopping bags, scarves, aprons, round/rectangular
@@ -110,6 +119,12 @@ unreal/scripts/import_residents.sh --only khuazhev_aslan
    brows, lashes and beards take the nearest skin's motion, the lower teeth and the tongue ride the jaw rigidly.
 6. One skinned mesh with four material sections and the tint in UV channels, exported as glb (no images) with a
    sidecar JSON (triangles, height, morphs, hash).
+7. `rest_fix.py` on the glb (numpy, in place): the shared clips play with absolute local rotations, so every bone
+   whose rest is not SK_Guy_a's turns its skin by the difference. Eyes and jaw get the clips' local rest
+   (`face_rest.json`; MPFB's eye bones were 3-177 deg off: eyeballs rolled back, the skin's red-painted socket
+   showing), the feet Guy_a's (`blender/characters/feet_rest.json`, as the hi3d cast), and the model goes up (mesh and
+   every joint but `root`) until its shoes' soles stand on the floor (MPFB stands the body there: soles were up to
+   3.2 cm under it). Played UE-like, StandIdle soles went from -3.7 cm (mean, 60 people) to -0.4.
 
 ### Materials: four for everybody
 
@@ -136,6 +151,16 @@ Tinted cloth in the atlas is grey detail with a linear mean of 0.5 per tint slot
 tint), logos painted out (`clean`), texels that must stay as painted (a white shirt under a suit: `keep_texels`) have
 alpha 0. The skin's tint is half its tone multiplier; hair, brows and beards are grey detail times the hair colour.
 `preview_residents.py` builds the same maths in Blender nodes for the QA renders.
+
+### Three sections (branch residents-3draws-1222, to be tested on the Mac)
+
+`atlases.py` puts the irises, teeth and tongue into the Skin atlas's free cells (20 skins + 11 = 31 of 32 at 1024 px,
+same 8192 x 4096) with alpha 0 there and 1 on the skins (`EYES_IN_SKIN`, layout.json `eyes_in_skin`). The build takes
+a tile's section from the layout, so eyes go into the Skin section: three sections and three draws per resident, and
+`T_Resident_Eyes` goes. `M_Resident_Opaque` (MASTER_VERSION 2) has the static switch `AlphaIsEyeMask`: on (only
+`MI_Resident_Skin`, when the layout says so) the alpha picks `EyeRoughness`/`EyeSpecular` (0.2/0.5) and turns the
+scatter off. Back to four: `atlases.py --eyes-apart`, then a rebuild of every model (the layout id changes) and
+`import_residents.sh --prepare`; `check_export.py` expects the sections that layout.json has.
 
 ## Unreal
 
@@ -184,10 +209,64 @@ showing the pool model in `mesh` until the package exists. The package is
 `/Game/Characters/Humans/Town/R_<key>/SK_R_<key>`: `PeopleModelPath` and `ANpcBody::Setup` take the model's last
 segment for the `SK_` name and `PeopleModelOf` gives `Town/R_<key>` back (town-life 4c32ae3).
 
+## Look pass 2026-12-22 (build 6)
+
+What changed in the generator after the faces were judged plastic, the hats helmets and the coats bathrobes:
+
+- **Hair** (`build_residents.py` `shape_hair`, `slim_hair`, `press_under_hat`): a fringe that falls in front of an
+  eye is lifted above the brows (bob01/bob02/short02 keep their shape otherwise); afro01 and short04 are lowered over
+  the scalp with a lumpy outline; hair under a hat is pressed 4 mm inside it and the hidden part deleted (under a
+  headscarf only what the scarf covers, the front hair shows). `atlases.py` `hair_tile_fix` adds strand and lock variation to the hair tiles. Men's styles
+  follow age and temper (looks.py).
+- **Hats and beards** (`accessories.py`): hats sit on the head (hair allowance capped at `HAT_HAIR_MAX` 3 mm, the
+  head widened only round the ears and brow when it is measured),
+  thinner brims; the knit beanie hugs the skull with a rolled cuff above the brows; beard shells 1.6 mm off the skin
+  thinning out strand by strand towards the cheek line and neck (a six-strip density tile, each face picks its
+  strip; thin edge faces lie on the skin); beard colour from the natural hair (`beard_rgb`). The headscarf is a
+  kerchief tied at the nape (knot and two tails), front edge at the hairline. Accessory UVs keep the texture's real
+  scale (faces shifted by whole tiles, `UV_DENSITY` per kind) instead of squeezing a whole strap into one tile.
+- **Skin and faces** (`atlases.py` `skin_paint`, `brow_fill`, `eye_polish`): a fixed paint layer per skin tile placed
+  in 3D (MakeHuman's base.obj), so it crosses UV seams without lines: flush on cheeks, nose, ears and chin, lip
+  colour, lid creases, smile and age lines, pores, freckles and moles, a stubble shadow on older men's skins; brow
+  tiles filled between the strands; smaller pupils, a limbal ring and an off-white sclera. Each look has `skin_rgb`
+  (undertone): the Skin tint is now `skin_tint / 2 * skin_rgb`. Grey brows are salt and pepper (`brow_rgb`).
+- **Clothes** (`wardrobe.py` `CUTS`, `build_residents.py` `cut_garment`): the one coat is cut per person to jacket,
+  car-coat or long length (the belted trench only through CAST), look field `cuts`; aprons only for food jobs
+  (`apron_for`, by workplace); warm muted autumn palettes with a few accents, kids' coats bright; `atlases.py`
+  `cloth_wear` darkens seams and hems a little. Clothes, tints and accessories draw from their own random stream, so a
+  wardrobe change no longer moves faces or hair.
+- **Bodies** (`looks.py` `body_type`): slim, average, athletic, stocky or round by age, a wider height spread (the
+  1.88 m cap stays).
+- **Eyes and resting faces** (round 2): every look has an `expression` ({MakeHuman expression unit: weight}, looks.py
+  `resting_expression`, its own random stream) that `build_residents.add_expression` bakes into the base shape like
+  the modelling targets: upper lids lifted (`eye-*-opened-up` 0.2-0.55 and `eye-*-closure` run backwards a little,
+  elders less), a hint of a smile by warmth (social, sun, nature; kids more), soft, raised, relaxed or rarely firm
+  brows, now and then a tired mouth. The six morphs stay at 0 and play on top: the blinks take the expression's eye
+  units off the closure (a blink still shuts), and the eyelashes get their morphs through their .mhclo bindings
+  (`bound_morphs`) instead of the nearest skin vertex, which tore the lashes once the lids moved. `eye_polish`: iris
+  10 % smaller on the eyeball (it filled the opening; no white showed at a few metres), dark (brown) irises lifted,
+  a clean warm-white sclera (`SCLERA_MUL`); `skin_paint` mutes the orange-red lid margins to a rose-brown.
+
+Budgets, atlas sizes, sections, morphs and the skeleton are as before (24k triangles, check_export 0 problems).
+Round 2 (build 7): eyes open and readable, a resting expression per person, autumn coats and tights for everyone,
+even hems (see the bullets above and the Clothes section). The budget is now a hard cap (no 200-triangle slack).
+
+afro01 (`round_hair`, `HAIR_ROUND`): after `slim_hair` (now 86 % of the height) the volume is pulled radially from the
+head centre into a soft superellipsoid fitted to its own extent (a dome with a slow lumpy outline, no flat top or square
+shoulders), and its ~340 one-quad curl cards, which stood upright in rows like short fences (the grid), get half their
+root length, a random heading, a 10-35 degree lean off the scalp and jittered tips; cards wholly inside the outer shell go.
+
+Open: the long coat cut has a robe-like collar; caps still have some dome height; the
+jacket cut's hem is slightly ragged.
+
 ## Limits and next steps
 
-- The npm assets have 512 px textures: faces are soft up close. The MakeHuman packs on the Mac have larger skins;
-  `atlases.py --tile 1024` uses them (rebuild the models after changing the atlases: their UVs point into tiles).
+- The Skin atlas has 1024 px tiles (`--skin-tile`, 8192 x 4096, the Mac's MakeHuman skins are 2048 px), the other
+  three 512. A tile's pad scales with it, so the layout's rects (and the models' UVs) don't move: no rebuild. MakeHuman's
+  "brown" iris (378 people) is a saturated red and "deepblue" violet: `atlases.py` IRIS_FIX turns them brown and blue.
+- On the Mac `build_residents.py` needs Pillow in Blender's python for the accessories (hats, glasses, bags,
+  beards): without it every model fails (it used to be exported without them).
 - One outfit all year (autumn clothes); seasonal variants would be a second build per person.
 - The eyeballs are real geometry on the eye bones, but nothing turns those bones yet (the cast's gaze works through
-  their face material); the head still turns toward what they look at.
+  their face material); the head still turns toward what they look at. Since `rest_fix.py` every resident's eye
+  bones share the clips' rest, so one eye-aim in the AnimBP would work on all of them.

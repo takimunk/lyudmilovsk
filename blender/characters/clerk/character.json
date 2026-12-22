@@ -4,7 +4,7 @@
  "model": "model",
  "height": 1.68,
  "donor": "blender/humans/export/human_clerk.glb",
- "faces": 40000,
+ "faces": 20000,
  "texture": 2048,
  "bake_normal": true,
  "face": {
@@ -13,5 +13,7 @@
  },
  "face_project": {
   "skip": true
- }
+ },
+ "hands": {},
+ "face_protect": true
 }
