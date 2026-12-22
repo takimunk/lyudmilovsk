@@ -492,7 +492,12 @@ void ULyudPhoto::StartOver()
 	Contest() = PhotoContest::FState();
 	// a new life gets a folder of its own; the old pictures stay on the disk with their save
 	GameId.Reset();
-	bRaised = false;
+	DropCamera();
+	WindLeft = 0.f;
+	if (Album.IsValid())
+	{
+		CloseAlbum();
+	}
 	if (Bath >= 0)
 	{
 		LockHero(false);
@@ -510,6 +515,21 @@ void ULyudPhoto::OnGameSaving_Implementation()
 
 void ULyudPhoto::OnGameLoaded_Implementation()
 {
+	// a game loaded over the camera at the eye, the album or a bath (the pause menu's load): the loaded game starts with
+	// the camera down and the view's angle its own, no page up, no darkroom running on a film that may not be in it
+	DropCamera();
+	WindLeft = 0.f;
+	if (Album.IsValid())
+	{
+		CloseAlbum();
+	}
+	if (Bath >= 0)
+	{
+		Bath = -1;
+		DryingLeft = 0.f;
+		FreeTray();
+		LockHero(false);
+	}
 	PhotoModel::FState Loaded;
 	if (!Saved.IsEmpty() && Loaded.Restore(LyudPhotoDetail::Utf8(Saved)))
 	{
