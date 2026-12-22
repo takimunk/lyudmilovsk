@@ -92,6 +92,11 @@ private:
 	double LastToastAt = -1e9;
 	TSharedPtr<SBox> HintBox;
 	TSharedPtr<FLife> HintLife;
+	/** The hint plate's height over the screen's foot: HintRest, or over the prompt / talk panel / subtitles under it. */
+	FMargin HintPadding() const;
+	static constexpr float HintRest = 226.f;
+	static constexpr float HintMargin = 26.f;
+	float HintLift = HintRest;
 	TSharedPtr<FSlateBrush> MaskBrush;
 	FString Language;
 	/** What the quest box shows now (its title and steps), to rebuild it only when that changes. */

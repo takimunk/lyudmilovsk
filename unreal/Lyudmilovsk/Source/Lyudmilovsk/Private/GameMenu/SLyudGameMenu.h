@@ -7,6 +7,7 @@ class ULyudGameMenuSubsystem;
 class ULyudSaveSubsystem;
 class SEditableTextBox;
 class SLyudFade;
+class SScrollBox;
 class SVerticalBox;
 class SWidgetSwitcher;
 
@@ -33,9 +34,16 @@ public:
 
 	EScreen GetScreen() const { return Screen; }
 
+	/** Gives keyboard focus to the current page's row RowId (the ids are in docs/ui.md, "Settings") and scrolls it into
+	 *  sight at once (lyud.Menu settings hints); false (with the page's ids in the log) when the page has no such row. */
+	bool FocusRow(const FString& RowId);
+
 	/** The widget keyboard focus should go to. */
 	TSharedPtr<SWidget> GetFocusTarget() const;
 	virtual bool SupportsKeyboardFocus() const override { return true; }
+	/** Settings and Graphics: up / down (arrows, d-pad, stick, Tab) go through the page's rows in order, scrolled into
+	 *  sight (Slate's own navigation only finds what is on screen); left / right between the language buttons. */
+	virtual FNavigationReply OnNavigation(const FGeometry& MyGeometry, const FNavigationEvent& InNavigationEvent) override;
 
 private:
 	/** Builds every screen (again after the language changes). */
@@ -50,6 +58,12 @@ private:
 	/** Takes W into the current page's focus order (arrows, Tab and the d-pad go through it) and frames it with the
 	 *  focus ring; Visible: whether it counts now (a hidden item is skipped when the page takes focus). */
 	TSharedRef<SWidget> Focusable(const TSharedRef<SWidget>& W, TAttribute<EVisibility> Visible = EVisibility::Visible);
+	/** Puts W into the focus order; Frame: what is scrolled into sight for it (W with its ring and margin). */
+	void AddFocusItem(const TSharedRef<SWidget>& W, const TSharedRef<SWidget>& Frame, TAttribute<EVisibility> Visible);
+	/** Names the item added last (lyud.Menu settings <id>). */
+	void TagRow(const TCHAR* Id);
+	/** Scrolls the page's item Index into sight (the first and the last row: to the scroll's start or end). */
+	void ScrollToItem(int32 Page, int32 Index, bool bAnimate);
 	/** Gives keyboard and gamepad focus to the page's first item (or the one it had when a sub-page was opened). */
 	void FocusPage();
 	TSharedRef<SWidget> MakeButton(const FText& Label, TFunction<void()> OnClick, TAttribute<EVisibility> Visible = EVisibility::Visible);
@@ -84,10 +98,19 @@ private:
 	{
 		TWeakPtr<SWidget> Widget;
 		TAttribute<EVisibility> Visible;
+		TWeakPtr<SWidget> Frame;
+		/** Items with the same Row sit side by side (the language buttons). */
+		int32 Row = 0;
+		FName Id;
 	};
 	/** Each page's focusable items in order, filled while BuildContent makes the page BuildingScreen. */
 	TArray<FFocusItem> FocusOrder[6];
 	EScreen BuildingScreen = EScreen::Main;
+	/** The next Focusable item joins the row of the one before it. */
+	bool bJoinRow = false;
+	/** Settings' and Graphics' scrolled rows (others: none) and how many of the page's items are inside it (the first). */
+	TSharedPtr<SScrollBox> PageScroll[6];
+	int32 ScrollEnd[6] = { 0, 0, 0, 0, 0, 0 };
 	/** What had focus on a page when another was opened over it (Back returns there). */
 	TWeakPtr<SWidget> LastFocus[6];
 	/** The first slot on the Load page (made again with the list). */

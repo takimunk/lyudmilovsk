@@ -9,6 +9,13 @@ and Japanese in M PLUS 1p (fonts/, full-width like the fallback); the diary's ha
 
   python3 tools/ui_text_fit.py            # every widget, the ones that do not fit first
   python3 tools/ui_text_fit.py --all      # also list the longest string of each widget that fits
+  python3 tools/ui_text_fit.py --ja       # only the Japanese wrap check (JA_WRAP), with every string it flags
+
+Japanese wrap check (JA_WRAP): Slate breaks Japanese between any two characters (ICU), so a label in a narrow box can
+come out as "目覚 / め" or "Tabまたは / I". For the short Japanese texts of narrow boxes (keys card, HUD quest box, toasts,
+hint plates, menu rows, the diary's to-do list) the line is wrapped as Slate would (greedy: a Latin word whole, any
+CJK character on its own) and a break that falls inside a run (not after a space or Japanese punctuation such as
+、。・：）」) is reported: such a box needs room, a fixed wrap width or a shorter string.
 
 Needs Pillow. Placeholders are filled with typical values ({0} -> a 2-digit number or a place name).
 """
@@ -54,6 +61,30 @@ WIDGETS = [
     ("fish book: totals", "ui", 15, False, 380 + 2 + 560 + 40, 1, r"^ui\.fishbook\.totals$"),
     ("transit screen: footer", "ui", 16, False, 1280, 2, r"^transport\.diagram\..*$"),
 ]
+
+# Japanese wrap check: (screen, face, size, bold, width, key pattern, part[, smallest size]); part "left" = the keys
+# before " — " / "：" (the keys card's column), None = the whole string; smallest size: the box shrinks its font down to
+# that before it wraps (LyudHudFit::Fit). {0} is filled with the longest quest title. Every flagged string is a word
+# broken in two on screen.
+JA_WRAP = [
+    ("keys card: keys column (no wrap, <=178)", "ui", 13, True, 190 - 12, r"^ui\.help\.(?!title|help).*$", "left"),
+    ("HUD quest box: title", "ui", 15, True, 420 - 24, r"^quest\.[a-z0-9_]+\.title$", None, 12),
+    # a sentence wraps where it must (Japanese has no spaces): only a last line of one or two characters is reported
+    ("HUD quest box: step", "ui", 14, False, 420 - 24, r"^quest\.[a-z0-9_]+\.[a-z0-9_]+\.obj$", "sentence"),
+    ("HUD toast: headline", "ui", 16, True, 500 - 40, r"^ui\.toast\.(quest_new|quest_stage|quest_done)$", None, 13),
+    ("hint plate: chip", "ui", 16, False, 900, r"^ui\.hint\..*$", None),
+    ("menu: settings toggle", "ui", 18, False, 580 - 64 - 36 - 6, r"^ui\.settings\.(hud|sun_glare|hints|head_steer)_(on|off)$", None),
+    # ja: the row's label takes 0.62 of the row, the value 0.38 (SLyudGameMenu::MakeCycler)
+    ("menu: row label", "ui", 15, False, 262, r"^ui\.(settings\.(ship_sway|cabin_shake|diary_speed|bird_hints|sail_help)|gfx\.(preset|resolution|fps|vsync|window|window_size|power|motion_blur|brightness|fov|group\.[a-z_]+))$", None),
+    ("menu: row value", "ui", 15, False, 160, r"^ui\.(gfx\.(level\.\d|preset\.(auto|custom)|on|off|percent|resolution\.auto|fps\.(value|none)|window\.[a-z]+|brightness\.(default|value)|fov\.value)|settings\.(sail_help\.\d|speed_value|seconds_value))$", None),
+    ("menu: button", "ui", 20, False, 580 - 64 - 42, r"^ui\.menu\.(?!.*(hint|desc|note|confirm_text|slot|time|title)).*$", None),
+    ("diary to-do: quest title", "hand", 34, True, 840 - 128 - 82, r"^quest\.[a-z0-9_]+\.title$", None),
+]
+
+# a break after these (or before the closing ones) is where Japanese text may break
+JA_BREAK_AFTER = set(" \u3000、。・：，！？）」』】〕…—")
+JA_BREAK_BEFORE = set("（「『【〔")
+JA_NO_BREAK_BEFORE = set("、。・：，！？）」』】〕…ーっゃゅょぁぃぅぇぉッャュョァィゥェォ")
 
 FILL = {"0": "12", "1": "34", "2": "56", "3": "2026", "4": "78", "5": "90"}
 
@@ -106,8 +137,85 @@ def measure(text, face, size, bold, lang):
     return width
 
 
+def ja_tokens(text):
+    """Slate's (ICU's) break units for Japanese: a run of Latin letters/digits stays whole, every other character is one."""
+    return re.findall(r"[A-Za-z0-9.:+\-'/]+|.", text, re.S)
+
+
+def ja_wrap(text, face, size, bold, width):
+    """The lines a greedy wrap at width gives, and the breaks that fall inside a run (a word broken in two)."""
+    lines, cur, cur_w, bad = [], "", 0.0, []
+    for tok in ja_tokens(text):
+        w = measure(tok, face, size, bold, "ja")
+        if cur and cur_w + w > width and not tok.isspace():
+            # kinsoku as ICU does it: no line starts with a closing mark or a small kana, none ends with an opening one
+            # (the character before goes down with it)
+            carry = ""
+            while len(cur) > 1 and (tok[0] in JA_NO_BREAK_BEFORE or (carry and carry[0] in JA_NO_BREAK_BEFORE)
+                                    or cur[-1] in JA_BREAK_BEFORE) and len(carry) < 3:
+                run = re.search(r"[A-Za-z0-9.:+\-'/]+$", cur)
+                n = len(run.group(0)) if run and len(run.group(0)) < len(cur) else 1
+                carry, cur = cur[-n:] + carry, cur[:-n]
+                if cur[-1] not in JA_BREAK_BEFORE and carry[0] not in JA_NO_BREAK_BEFORE:
+                    break
+            prev, nxt = cur[-1], (carry + tok)[0]
+            if prev not in JA_BREAK_AFTER and nxt not in JA_BREAK_BEFORE and nxt not in JA_NO_BREAK_BEFORE and not nxt.isspace():
+                bad.append("%s / %s" % (cur[-6:], (carry + tok)[:6]))
+            lines.append(cur)
+            cur = carry + tok
+            cur_w = measure(cur, face, size, bold, "ja")
+        else:
+            cur += tok
+            cur_w += w
+    lines.append(cur)
+    return lines, bad
+
+
+def ja_check(verbose):
+    ja = load("ja")
+    flagged = 0
+    titles = [v for k, v in ja.items() if re.match(r"^quest\.[a-z0-9_]+\.title$", k)]
+    longest = max(titles, key=len) if titles else "12"
+    for entry in JA_WRAP:
+        name, face, size, bold, width, pattern, part = entry[:7]
+        smallest = entry[7] if len(entry) > 7 else size
+        rx = re.compile(pattern)
+        keys = sorted(k for k in ja if rx.search(k))
+        hits = []
+        for k in keys:
+            text = ja[k].replace("{0}", longest) if name.startswith("HUD toast") else ja[k]
+            text = re.sub(r"\{(\d)\}", lambda m: FILL.get(m.group(1), "00"), text)
+            if part == "left":
+                m = re.split(r" \u2014 |\uff1a", text, maxsplit=1)
+                if len(m) < 2 or len(m[0]) > 12:
+                    continue
+                text = m[0]
+            fit = size
+            while fit > smallest and measure(text, face, fit, bold, "ja") > width:
+                fit -= 1
+            lines, bad = ja_wrap(text, face, fit, bold, width)
+            if part == "sentence":
+                bad = ["... / %s" % lines[-1]] if len(lines) > 1 and len(lines[-1].strip()) <= 2 else []
+            if bad:
+                hits.append((k, text, bad))
+        if part == "sentence":
+            print("info %-40s %d keys, %d with a lone last character or two" % (name, len(keys), len(hits)))
+            for k, text, bad in hits[: (len(hits) if verbose else 3)]:
+                print("       %s: %s  [%s]" % (k, text[:60], bad[0]))
+            continue
+        flagged += len(hits)
+        print("%s %-40s %d keys, %d broken mid-word" % ("ok  " if not hits else "WRAP", name, len(keys), len(hits)))
+        for k, text, bad in hits[: (len(hits) if verbose else 5)]:
+            print("       %s: %s  [%s]" % (k, text[:60], "; ".join(bad[:3])))
+    print("Japanese wrap check: %d strings broken mid-word" % flagged)
+    return flagged
+
+
 def main():
     show_all = "--all" in sys.argv
+    if "--ja" in sys.argv:
+        ja_check(True)
+        return
     tables = {lang: load(lang) for lang in ("ru", "en", "ja")}
     rows = []
     for name, face, size, bold, width, lines, pattern in WIDGETS:
@@ -138,6 +246,7 @@ def main():
             continue
         print("%s %-34s %s" % ("ok  " if fits else "OVER", name, info))
     print("%d widgets, %d may not fit" % (len(rows), bad))
+    ja_check(False)
 
 
 if __name__ == "__main__":
