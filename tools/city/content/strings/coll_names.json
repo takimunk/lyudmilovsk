@@ -8,7 +8,7 @@
  "city.coll.page.where": {
   "ru": "? — ищи: {0}",
   "en": "? — look in: {0}",
-  "ja": "？ — 手がかり:{0}"
+  "ja": "？ — 手がかり：{0}"
  },
  "city.coll.page.clue": {
   "ru": "? — {0}",
@@ -18,7 +18,7 @@
  "city.coll.page.more": {
   "ru": "{0} (дальше)",
   "en": "{0} (continued)",
-  "ja": "{0}(続き)"
+  "ja": "{0}（続き）"
  },
  "city.coll.staff.cog": {
   "ru": "Вахтёр «Шестерни»",
@@ -678,12 +678,12 @@
  "city.coll.cube_homes.a_fridge": {
   "ru": "Записки на холодильнике (А)",
   "en": "Notes on fridge A",
-  "ja": "冷蔵庫のメモ(A)"
+  "ja": "冷蔵庫のメモ（A）"
  },
  "city.coll.cube_homes.a_sky": {
   "ru": "Окно в небо (А)",
   "en": "The sky window, flat A",
-  "ja": "天窓(A)"
+  "ja": "天窓（A）"
  },
  "city.coll.cube_homes.a_postcards": {
   "ru": "Открытки над столом",
@@ -698,12 +698,12 @@
  "city.coll.cube_homes.b_fridge": {
   "ru": "Карта на холодильнике (Б)",
   "en": "The map on fridge B",
-  "ja": "冷蔵庫の地図(B)"
+  "ja": "冷蔵庫の地図（B）"
  },
  "city.coll.cube_homes.b_sky": {
   "ru": "Окно в небо (Б)",
   "en": "The sky window, flat B",
-  "ja": "天窓(B)"
+  "ja": "天窓（B）"
  },
  "city.coll.cube_homes.b_chest": {
   "ru": "Сундучок Метте",
@@ -863,17 +863,17 @@
  "city.coll.nh_calendar.sci_quiz": {
   "ru": "День науки: викторина",
   "en": "Science Day: the quiz",
-  "ja": "科学の日:クイズ"
+  "ja": "科学の日：クイズ"
  },
  "city.coll.nh_calendar.sci_globe": {
   "ru": "День науки: электрический шар",
   "en": "Science Day: the electric globe",
-  "ja": "科学の日:電気の球"
+  "ja": "科学の日：電気の球"
  },
  "city.coll.nh_calendar.sci_cocktail": {
   "ru": "День науки: пенный опыт",
   "en": "Science Day: the foaming test",
-  "ja": "科学の日:泡の実験"
+  "ja": "科学の日：泡の実験"
  },
  "city.coll.nh_calendar.ony_vareniki": {
   "ru": "Вареники в общей кухне",
@@ -893,17 +893,17 @@
  "city.coll.nh_calendar.nep_rope": {
   "ru": "День Нептуна: канат",
   "en": "Neptune Day: the tug of war",
-  "ja": "ネプチューンの日:綱引き"
+  "ja": "ネプチューンの日：綱引き"
  },
  "city.coll.nh_calendar.nep_tube": {
   "ru": "День Нептуна: заплыв на камерах",
   "en": "Neptune Day: the tube race",
-  "ja": "ネプチューンの日:浮き輪競争"
+  "ja": "ネプチューンの日：浮き輪競争"
  },
  "city.coll.nh_calendar.nep_ukha": {
   "ru": "День Нептуна: общая уха",
   "en": "Neptune Day: the shared fish soup",
-  "ja": "ネプチューンの日:みんなのウハー"
+  "ja": "ネプチューンの日：みんなのウハー"
  },
  "city.coll.t1h2_holm.charts": {
   "ru": "Морская карта",
