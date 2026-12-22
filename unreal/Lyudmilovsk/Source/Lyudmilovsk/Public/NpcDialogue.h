@@ -152,6 +152,8 @@ public:
 
 	/** A talk is going on, or its last press was just taken (narrower than IsEngaged: nobody merely in front of him). */
 	bool IsTalking() const { return TalkingIndex != INDEX_NONE || (bTookPress && GFrameCounter - TookPressAt <= 1); }
+	/** The Esc of this frame ended a talk (Tick reads it): another reader of Esc this frame leaves the press to the talk. */
+	bool LeftByEscNow() const { return EscLeftAt == GFrameCounter; }
 
 	/**
 	 * Somebody who is not talked to for now (null: nobody), so E in front of them is free for what they do there: the old
@@ -223,6 +225,8 @@ private:
 	/** The frame Interact last did something with a press of E (IsEngaged). */
 	uint64 TookPressAt = 0;
 	bool bTookPress = false;
+	/** The frame Esc last ended a talk (LeftByEscNow). */
+	uint64 EscLeftAt = 0;
 	TArray<FNpcLine> Lines;
 	int32 LineIndex = 0;
 	/** When the line on screen came up (real seconds): a press in its first quarter second is not taken as "next". */

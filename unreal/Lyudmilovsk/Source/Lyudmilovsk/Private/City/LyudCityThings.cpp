@@ -3515,7 +3515,10 @@ void ULyudCityThings::TickProcedure(AHeroCharacter* Hero, APlayerController* PC,
 		Note(LyudText::Get(TEXT("city.proc.walked")));
 		return;
 	}
-	if (GFrameCounter != ProcFrame && PC->WasInputKeyJustPressed(EKeys::Escape))
+	// Esc while a talk goes on beside a standing procedure (a companion at the samovar spoken to) is the talk's "leave": the
+	// talk ends, the procedure goes on (the talk is asked both ways: whichever of the two ticks first this frame)
+	const bool bEscIsTalks = TalkDirector.IsValid() && (TalkDirector->IsTalking() || TalkDirector->LeftByEscNow());
+	if (GFrameCounter != ProcFrame && !bEscIsTalks && PC->WasInputKeyJustPressed(EKeys::Escape))
 	{
 		EndProcedure(false);
 		Note(LyudText::Get(TEXT("city.proc.walked")));
