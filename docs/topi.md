@@ -22,7 +22,7 @@ LY -775, Topi toward -LY): `FModel::ToLocal` / `FromLocal`, map X = LY - 400, ma
 | Map marker `topi` (known from the start) | (-1225, 905) |
 | The path (`FModel::Path`, 1.1 km) | from (-1170, 905) east over the crest and through the dunes |
 | The river Ural | along X ≈ -2240 (`FModel::RiverPoint`), runs south, endless both ways (14 km of it are drawn) |
-| The path's end: the sign «Урал», the towels | (-2162, 1038) |
+| The path's end: the sign «Урал», the towels | (-2165, 1038) |
 
 ## The parts
 
@@ -98,8 +98,8 @@ LY -775, Topi toward -LY): `FModel::ToLocal` / `FromLocal`, map X = LY - 400, ma
     bends out of sight both ways from the bank); the width swells and narrows (13..30 m from the middle line to either edge) and the edge
     wanders by a metre or two (21 m and 6.5 m noise, the finer one only on ground drawn at <= 3 m cells). In each bend
     the deepest water swings toward the outside under a **cut bank** (a scarp here, a slumped slope there: 0.2..0.9
-    rise; up to ~1.3 m over the plain, its top rising and falling), and on the inside a **point bar** shoals over metres and rises gently
-    (0.06..0.18); scroll bars are stronger there. The path comes out on a point bar: wade-in shallows by the towels.
+    rise; up to ~1.3 m over the plain, its top rising and falling), and on the inside a **point bar** shoals over
+    metres and rises gently (0.06..0.18); scroll bars are stronger there. The path comes out on a point bar: wade-in shallows by the towels.
   - *Wet sand and strand* (vertex colour g, b of the sand): the wet margin is by height over the water (wide on a point
     bar, a line under a cut bank), not a band at a fixed distance; along the highest the water came lies a strand line
     of dead straw in clumps (`SAND_COLOR` "wrack").
