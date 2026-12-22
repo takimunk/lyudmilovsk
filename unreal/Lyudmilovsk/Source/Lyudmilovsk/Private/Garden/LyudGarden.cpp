@@ -7,6 +7,7 @@
 #include "../People/PeopleManners.h"
 #include "../Weather/WeatherModel.h"
 #include "../Weather/WindModel.h"
+#include "Audio/LyudSoundscape.h"
 #include "City/LyudCityThings.h"
 #include "City/SLyudCityPage.h"
 #include "Components/StaticMeshComponent.h"
@@ -430,6 +431,16 @@ void ULyudGarden::Tick(float DeltaTime)
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
 	const double Real = World->GetTimeSeconds();
+	// bent down over the bed for a job: up again
+	if (BendUntil >= 0.0 && Real >= BendUntil)
+	{
+		BendUntil = -1.0;
+		if (AHeroCharacter* Bent = Bender.Get())
+		{
+			Bent->SetReachCrouch(0.f);
+		}
+		Bender.Reset();
+	}
 	if (Real >= StepClock)
 	{
 		StepClock = Real + StepSeconds;
@@ -1153,6 +1164,7 @@ void ULyudGarden::Act(APlayerController* PC)
 			if (Inv && Inv->Spend(Model->Data.R.Rent))
 			{
 				Model->Rent(NowHours());
+				Work(TEXT("rest_coins"), 0.5f, false);
 				Toast(LyudText::Get(TEXT("garden.toast.rented")));
 				Note(TEXT("garden.diary.rented"));
 				ULyudQuests::Notify(this, TEXT("do"), TEXT("garden_rent"));
@@ -1172,6 +1184,7 @@ void ULyudGarden::Act(APlayerController* PC)
 		if (Inv && Inv->Count(TEXT("watering_can")) > 0 && PromptText.ToString() == LyudText::Get(TEXT("garden.prompt.fill")).ToString())
 		{
 			Model->Fill();
+			Work(TEXT("rest_pour"), 0.6f, true);
 			Toast(LyudText::Get(TEXT("garden.toast.filled")));
 		}
 		break;
@@ -1233,6 +1246,9 @@ void ULyudGarden::Act(APlayerController* PC)
 				}
 			}
 			Inv->Earn(Roubles);
+			// weighed on the scales, then paid
+			Work(TEXT("rest_tray"), 0.5f, false);
+			Work(TEXT("rest_coins"), 0.5f, false);
 			Toast(LyudText::Get(TEXT("garden.toast.sold"), { FStringFormatArg(Roubles) }));
 			ULyudQuests::Notify(this, TEXT("do"), TEXT("garden_sell"));
 			if (bFair)
@@ -1283,6 +1299,7 @@ void ULyudGarden::ActCell(int32 Cell)
 	case LyudGarden::ENeed::Dig:
 		if (Inv->Count(TEXT("spade")) > 0 && Model->Dig(Cell))
 		{
+			Work(TEXT("sail_bump_wood"), 0.6f, true);    // the spade into the soil
 			Toast(LyudText::Get(TEXT("garden.toast.dug")));
 			bDone = true;
 		}
@@ -1295,6 +1312,7 @@ void ULyudGarden::ActCell(int32 Cell)
 		{
 			// the can's rest goes on the other thirsty cells
 			Model->WaterAll();
+			Work(TEXT("rest_pour"), 0.6f, true);
 			Toast(LyudText::Get(TEXT("garden.toast.watered")));
 			bDone = true;
 		}
@@ -1302,23 +1320,27 @@ void ULyudGarden::ActCell(int32 Cell)
 	case LyudGarden::ENeed::Weed:
 		if (Model->Weed(Cell))
 		{
+			Work(TEXT("food_wrap"), 0.4f, true);         // pulled up, a rustle of leaves
 			Toast(LyudText::Get(TEXT("garden.toast.weeded")));
 			bDone = true;
 		}
 		break;
 	case LyudGarden::ENeed::Cover:
 		Model->SetCover(true);
+		Work(TEXT("sail_sail_roll"), 0.55f, true);       // the fleece spread over the bed
 		Toast(LyudText::Get(TEXT("garden.toast.covered")));
 		bDone = true;
 		break;
 	case LyudGarden::ENeed::Uncover:
 		Model->SetCover(false);
+		Work(TEXT("sail_sail_roll"), 0.55f, true);
 		Toast(LyudText::Get(TEXT("garden.toast.uncovered")));
 		bDone = true;
 		break;
 	case LyudGarden::ENeed::Clear:
 		if (Model->Clear(Cell))
 		{
+			Work(TEXT("food_wrap"), 0.45f, true);
 			Toast(LyudText::Get(TEXT("garden.toast.cleared")));
 			bDone = true;
 		}
@@ -1330,6 +1352,7 @@ void ULyudGarden::ActCell(int32 Cell)
 		{
 			const FName Item(*LyudStr::Str(H.Item));
 			Inv->Add(Item, H.Count);
+			Work(TEXT("food_wrap"), 0.35f, true);
 			Toast(LyudText::Get(TEXT("garden.toast.picked"), { FStringFormatArg(ULyudInventory::ItemName(Item).ToString()), FStringFormatArg(H.Count) }));
 			// (Inv->Add reports "get" itself: a second one here counted every harvest twice in the diary's day and the quests)
 			ULyudQuests::Notify(this, TEXT("do"), TEXT("garden_pick"));
@@ -1349,6 +1372,7 @@ void ULyudGarden::ActCell(int32 Cell)
 	default:
 		if (Inv->Count(TEXT("garden_compost")) > 0 && Model->Compost(Cell) && Inv->Remove(TEXT("garden_compost")))
 		{
+			Work(TEXT("food_wrap"), 0.4f, true);
 			Toast(LyudText::Get(TEXT("garden.toast.compost")));
 			bDone = true;
 		}
@@ -1469,6 +1493,7 @@ void ULyudGarden::TickSow(APlayerController* PC)
 		if (Inv && Inv->Count(Item) > 0 && Model->Sow(Cell, LyudStr::Std(Item.ToString()), NowHours()) && Inv->Remove(Item))
 		{
 			const FString Crop = LyudText::Get(TEXT("garden.crop.") + LyudStr::Str(Model->Bed.Cells[(size_t)Cell].Crop)).ToString();
+			Work(TEXT("food_wrap"), 0.45f, true);        // the seed packet, the seeds into the row
 			Toast(LyudText::Get(TEXT("garden.toast.sown"), { FStringFormatArg(Crop) }));
 			// (Inv->Remove reported "use" already: not a second time)
 			ShowCells();
@@ -1512,6 +1537,28 @@ void ULyudGarden::OwnJam(int32 Quality)
 	if (Model)
 	{
 		Model->JamJarQuality = FMath::Clamp(Quality, 1, 3);
+	}
+}
+
+void ULyudGarden::Work(FName Pool, float Volume, bool bBend)
+{
+	UWorld* World = GetWorld();
+	AHeroCharacter* Hero = World ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
+	if (!Hero)
+	{
+		return;
+	}
+	const FVector Hands = Hero->GetActorLocation() + Hero->GetActorForwardVector() * 45.f - FVector(0.f, 0.f, 60.f);
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(Pool, Hands, Volume);
+	}
+	// (the reach's own crouch: the body down to the bed and up again, as at a spring's water)
+	if (bBend && !Hero->IsSeated() && !Hero->IsHandTaken())
+	{
+		Hero->SetReachCrouch(0.75f);
+		Bender = Hero;
+		BendUntil = World->GetTimeSeconds() + 0.9;
 	}
 }
 
