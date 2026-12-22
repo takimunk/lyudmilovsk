@@ -111,6 +111,7 @@ bool ABirdActor::SetSpecies(FName Id)
 		const float Guess = Data.LengthCm * 0.12f;
 		HipCm = T.GetLocation().Z > 0.1 ? FMath::Min((float)T.GetLocation().Z, Data.LengthCm * 0.5f) : Guess;
 	}
+	HeadBone = Body->GetBoneIndex(TEXT("head"));
 	if (UBirdAnimInstance* A = Anim())
 	{
 		A->FoldSeq = Clip(TEXT("Idle"));
@@ -330,6 +331,24 @@ void ABirdActor::LandThen(EBirdState Next)
 	}
 }
 
+void ABirdActor::Launch(float FromFrac)
+{
+	SetState(EBirdState::Takeoff, 0.1f);
+	UBirdAnimInstance* A = Anim();
+	if (!A)
+	{
+		return;
+	}
+	const FName Name = UBirdSpeciesLibrary::ClipForState(EBirdState::Takeoff);
+	for (FBirdClipLayer& L : A->Layers)
+	{
+		if (L.Clip == Name && L.Seq)
+		{
+			L.Time = FMath::Max(L.Time, (double)FMath::Clamp(FromFrac, 0.f, 0.9f) * L.Seq->GetPlayLength());
+		}
+	}
+}
+
 void ABirdActor::StartClip(EBirdState S, float BlendTime)
 {
 	UBirdAnimInstance* A = Anim();
@@ -349,12 +368,16 @@ void ABirdActor::StartClip(EBirdState S, float BlendTime)
 		Rate = Data.WingbeatHz;
 		FlightPhase = 0.f;
 		bFlightBurst = true;
-		FlightSegment = 0.f;
+		FlightSegment = 4.f / FMath::Max(Data.WingbeatHz, 1.f);   // a few beats first (0 made the first frame a pause)
 	}
 	// loops start somewhere random, so a flock doesn't breathe and turn its heads together; a loop still fading out (Look
 	// and Alert in turn, a hop and a pause) is taken up where it is: restarted or put somewhere else it jumped
+	// (after a Takeoff or a Land the loop starts at its frame 0, where the one-shot ended: Flap's top of the stroke,
+	// Idle's plain perched pose; somewhere random it was a 0.12 s blend between two different wing beats)
+	const bool bFromStart = bJoinStart;
+	bJoinStart = false;
 	bool bShowing = false;
-	if (!IsOneShot(S))
+	if (!IsOneShot(S) && !bFromStart)
 	{
 		for (const FBirdClipLayer& L : A->Layers)
 		{
@@ -362,7 +385,7 @@ void ABirdActor::StartClip(EBirdState S, float BlendTime)
 		}
 	}
 	A->Play(Name, Seq, Rate * (IsOneShot(S) ? 1.f : Rng.FRandRange(0.92f, 1.08f)), !IsOneShot(S), BlendTime, !bShowing);
-	if (!IsOneShot(S) && !bShowing)
+	if (!IsOneShot(S) && !bShowing && !bFromStart)
 	{
 		for (FBirdClipLayer& L : A->Layers)
 		{
@@ -570,13 +593,45 @@ void ABirdActor::Place(const FVector& Location, float YawDeg, float PitchDeg, bo
 		ShownYaw = YawDeg;
 		ShownPitch = PitchDeg;
 		ShownRoll = YawVel = PitchVel = RollVel = 0.f;
+		TurnHopT = -1.f;
 		SetActorLocationAndRotation(Location, FRotator(PitchDeg, YawDeg, 0.f));
 		return;
 	}
 	const float Speed = (float)FVector::Dist(PlacedAt, Location) / Dt * 0.01f;      // m/s
 	PlacedAt = Location;
-	// on the ground a bird turns in a hop: quick, but a turn, not a cut; in the air the heading eases a little more
-	ShownYaw = FRotator::NormalizeAxis(LyudMotion::DampAngle(ShownYaw, YawDeg, YawVel, bAirborne ? 0.12f : 0.07f, Dt));
+	// a small bird standing about turns in hops (both feet off, the body round by up to ~100 degrees in each, a beat
+	// between), not by spinning on the spot; a walker turns at its own size's pace (a swan's turn is slow), in the air the
+	// heading eases a little more
+	const bool bHopper = Data.Gait == EBirdGait::Hop || Data.Gait == EBirdGait::Both;
+	const bool bStanding = !bAirborne && Speed < 0.05f && (State == EBirdState::Perch || State == EBirdState::Look
+		|| State == EBirdState::Alert || State == EBirdState::Peck || State == EBirdState::Eat || State == EBirdState::Call);
+	float HopLift = 0.f;
+	TurnHopRest -= Dt;
+	if (TurnHopT < 0.f && bHopper && bStanding && TurnHopRest <= 0.f && FMath::Abs(FMath::FindDeltaAngleDegrees(ShownYaw, YawDeg)) > 12.f)
+	{
+		TurnHopT = 0.f;
+		TurnHopFrom = ShownYaw;
+		TurnHopTo = ShownYaw + FMath::Clamp(FMath::FindDeltaAngleDegrees(ShownYaw, YawDeg), -100.f, 100.f);
+		TurnHopLen = 0.1f + 0.0015f * Data.LengthCm;
+	}
+	if (TurnHopT >= 0.f)
+	{
+		TurnHopT += Dt;
+		const float U = FMath::Min(TurnHopT / TurnHopLen, 1.f);
+		ShownYaw = FRotator::NormalizeAxis(TurnHopFrom + (TurnHopTo - TurnHopFrom) * FMath::SmoothStep(0.f, 1.f, U));
+		YawVel = 0.f;
+		HopLift = HipCm * 0.35f * 4.f * U * (1.f - U) * (float)Body->GetComponentScale().Z;
+		if (U >= 1.f || bAirborne)
+		{
+			TurnHopT = -1.f;
+			TurnHopRest = 0.06f + 0.0008f * Data.LengthCm;
+		}
+	}
+	else
+	{
+		const float Ease = bAirborne ? 0.12f : (bHopper ? 0.07f : 0.07f + 0.002f * FMath::Min(Data.LengthCm, 150.f));
+		ShownYaw = FRotator::NormalizeAxis(LyudMotion::DampAngle(ShownYaw, YawDeg, YawVel, Ease, Dt));
+	}
 	ShownPitch = LyudMotion::Damp(ShownPitch, PitchDeg, PitchVel, 0.15f, Dt);
 	// the bank of a coordinated turn (UE: yaw grows turning right, roll is the right wing down), a big bird's less eager
 	float Bank = 0.f;
@@ -586,7 +641,7 @@ void ABirdActor::Place(const FVector& Location, float YawDeg, float PitchDeg, bo
 		Bank = FMath::Clamp(Bank, -60.f, 60.f);
 	}
 	ShownRoll = LyudMotion::Damp(ShownRoll, Bank, RollVel, bAirborne ? 0.25f : 0.1f, Dt);
-	SetActorLocationAndRotation(Location, FRotator(ShownPitch, ShownYaw, ShownRoll));
+	SetActorLocationAndRotation(Location + FVector(0.0, 0.0, HopLift), FRotator(ShownPitch, ShownYaw, ShownRoll));
 }
 
 void ABirdActor::TickFlight(float DeltaSeconds)
@@ -614,13 +669,39 @@ void ABirdActor::TickFlight(float DeltaSeconds)
 	}
 	A->BankDeg = 0.f;
 	A->TailPitchDeg = 0.f;
-	// the flight style: bursts of beats, then a pause (folded dip or open glide), lengths from the species
+	// slow (just up, braking for a perch, coming to the hand): flying costs most there, so it beats, a little faster;
+	// a glide wants speed
+	const float SpeedMs = (float)Velocity.Size() * 0.01f;
+	const float Slow = FMath::Clamp(1.f - SpeedMs / FMath::Max(Data.CruiseMs * 0.6f, 1.f), 0.f, 1.f);
+	const bool bFold = Data.Flight == EBirdFlightStyle::Bounding;
+	const float Hz = FMath::Max(Data.WingbeatHz, 1.f);
+	// going down steeply a glider stops beating at once (after a beat and a half), not at the end of its burst
+	if (bFlightBurst && !bFold && Climb < -0.45f && Slow < 0.3f && FlightPhase > 1.5f / Hz)
+	{
+		FlightSegment = FlightPhase;
+	}
+	// the flight style: bursts of beats, then a pause (folded dip or open glide), lengths from the species. Climbing or
+	// slow it keeps beating; going down the gliders glide on from one pause to the next, and even the steady flappers
+	// (crows, the starling, the swan) set their wings on the way down
 	FlightPhase += DeltaSeconds;
 	if (FlightPhase >= FlightSegment)
 	{
 		FlightPhase = 0.f;
-		bFlightBurst = !bFlightBurst;
-		const float Hz = FMath::Max(Data.WingbeatHz, 1.f);
+		const bool bDown = Climb < -0.3f;
+		bool bNext = !bFlightBurst;
+		if (Data.Flight == EBirdFlightStyle::Flapping)
+		{
+			bNext = !bDown || (!bFlightBurst && Rng.FRand() < 0.3f);
+		}
+		else if (bDown && !bFold)
+		{
+			bNext = !bFlightBurst && Rng.FRand() < 0.25f;      // now and then a few beats to hold the line
+		}
+		if (Climb > 0.3f || Slow > 0.5f)
+		{
+			bNext = true;
+		}
+		bFlightBurst = bNext;
 		auto Beats = [&](int32 Lo, int32 Hi) { return Rng.RandRange(Lo, Hi) / Hz; };
 		switch (Data.Flight)
 		{
@@ -629,15 +710,14 @@ void ABirdActor::TickFlight(float DeltaSeconds)
 		case EBirdFlightStyle::Clapping: FlightSegment = bFlightBurst ? Beats(10, 30) : Rng.FRandRange(0.6f, 1.6f); break;
 		case EBirdFlightStyle::Soaring: FlightSegment = bFlightBurst ? Beats(3, 7) : Rng.FRandRange(2.f, 5.f); break;
 		case EBirdFlightStyle::Flicker: FlightSegment = bFlightBurst ? Beats(4, 9) : Rng.FRandRange(0.6f, 2.f); break;
-		default: bFlightBurst = true; FlightSegment = 5.f; break;
+		default: FlightSegment = bFlightBurst ? Beats(8, 20) : Rng.FRandRange(0.5f, 1.2f); break;
 		}
-		if (Climb > 0.3f)   // climbing: keep beating
+		if (bFlightBurst && bDown)
 		{
-			bFlightBurst = true;
+			FlightSegment = FMath::Min(FlightSegment, 3.f / Hz);
 		}
 	}
-	const bool bFold = Data.Flight == EBirdFlightStyle::Bounding;
-	float Beat = Data.WingbeatHz * (1.f + 0.2f * Climb);
+	float Beat = Data.WingbeatHz * (1.f + 0.15f * Climb + 0.15f * Slow);
 	if (LyudMotion::Smooth())
 	{
 		// a beat needs four frames to be seen as a beat: a sparrow's 13 a second drawn 30 times a second is a wing
@@ -738,16 +818,45 @@ void ABirdActor::Tick(float DeltaSeconds)
 	case EBirdState::Land:
 		if (LandLeft >= 0.f)
 		{
-			// glide 4 m out .. the full flare 1 m out (0.45 of the clip) .. the feet on the spot (0.7); never backward
-			const float D = FMath::Clamp(LandLeft, 0.f, 4.f);
-			const double P = D > 1.f ? 0.45 * (4.f - D) / 3.f : 0.45 + 0.25 * (1.f - D);
+			// by the distance left, at the bird's own size (a sparrow flares well under a metre out, a swan two metres and
+			// more; the sim starts every landing 4 m out): the glide from DStart (clip 0), standing up into the full flare
+			// at DFull (0.45), the braking stroke on the clip's own clock but never past the legs reaching forward (0.6)
+			// before DTouch, the legs onto the spot exactly as the body gets there (0.7). Played by distance alone the
+			// stroke crawled at a quarter speed through the last slow metre; held at 0.6 the bird hangs, legs out, wings
+			// up, as a landing bird does. Never backward
+			const float BodyM = Data.LengthM();
+			const float DFull = FMath::Clamp(0.45f + 1.6f * BodyM, 0.6f, 2.2f);
+			const float DStart = FMath::Min(4.f, DFull * 3.2f);
+			const float DTouch = FMath::Clamp(0.12f + 0.25f * BodyM, 0.12f, 0.5f);
+			constexpr float FlareAt = 0.45f, ReachAt = 0.6f, TouchAt = 0.7f;
+			const float D = FMath::Max(LandLeft, 0.f);
+			float Lo = 0.f, Hi = 0.f;
+			if (D >= DStart)
+			{
+				Lo = Hi = 0.f;
+			}
+			else if (D >= DFull)
+			{
+				Lo = Hi = FlareAt * (DStart - D) / FMath::Max(DStart - DFull, 1e-3f);
+			}
+			else if (D >= DTouch)
+			{
+				Lo = FlareAt + (ReachAt - FlareAt) * (DFull - D) / FMath::Max(DFull - DTouch, 1e-3f);
+				Hi = ReachAt;
+			}
+			else
+			{
+				Lo = Hi = ReachAt + (TouchAt - ReachAt) * (1.f - D / DTouch);
+			}
 			const FName Name = UBirdSpeciesLibrary::ClipForState(EBirdState::Land);
 			for (FBirdClipLayer& L : A->Layers)
 			{
 				if (L.Clip == Name && L.Seq)
 				{
+					const double Len = FMath::Max(1e-3, (double)L.Seq->GetPlayLength());
+					const double Own = L.Time + DeltaSeconds;
 					L.Rate = 0.f;
-					L.Time = FMath::Max(L.Time, P * (double)L.Seq->GetPlayLength());
+					L.Time = FMath::Max(L.Time, FMath::Clamp(Own, (double)Lo * Len, (double)Hi * Len));
 				}
 			}
 		}
@@ -773,14 +882,42 @@ void ABirdActor::Tick(float DeltaSeconds)
 	else if (IsOneShot(State) && A->LeadProgress() >= 0.999f && StateTime > 0.05f)
 	{
 		const EBirdState Done = State;
+		bJoinStart = Done == EBirdState::Takeoff || Done == EBirdState::Land;
 		SetState(Resume, 0.12f);
 		OnActionFinished.Broadcast(this, Done);
 	}
 	// the head: holds still, then jerks to the target (a bird's head moves in saccades), with a tilt for one eye
 	const FTransform CT = Body->GetComponentTransform();
-	const FVector WantCS = CT.InverseTransformPosition(bEatGaze && State == EBirdState::Eat ? GetActorTransform().TransformPositionNoScale(EatGaze) : LookWorld);
+	const bool bEatLook = bEatGaze && State == EBirdState::Eat;
+	FVector WantCS = CT.InverseTransformPosition(bEatLook ? GetActorTransform().TransformPositionNoScale(EatGaze) : LookWorld);
 	LookHold -= DeltaSeconds;
-	if (bLookActive && LookHold <= 0.f)
+	const bool bSaccade = bLookActive && LookHold <= 0.f;
+	if (!bFirstPerson && !bEatLook && HeadBone != INDEX_NONE && bLookActive)
+	{
+		// its eyes are on the sides of its head: something it watches a little way off (the hero, a cat, a hawk) it looks
+		// at with one eye, the bill turned ~60 degrees off it (a pigeon's 70, a hawk's forward-set eyes 15); only what
+		// is close (food on the palm, the ground at its feet) both eyes take in over the bill. Each saccade it may change
+		// eyes: the one that needs the head turned least, now and then the other
+		const FVector HeadCS = Body->GetBoneTransform(HeadBone, FTransform::Identity).GetLocation();
+		const FVector Rel = WantCS - HeadCS;
+		const float Near = FMath::Max(30.f, 2.5f * Data.LengthCm) / FMath::Max((float)CT.GetScale3D().X, 0.01f);
+		if (Rel.SizeSquared() > Near * Near)
+		{
+			const float EyeDeg = Data.bPredator ? 15.f : (Data.Flight == EBirdFlightStyle::Clapping ? 70.f : 60.f);
+			if (bSaccade)
+			{
+				const float Bearing = FMath::RadiansToDegrees(FMath::Atan2((float)Rel.Y, (float)Rel.X));
+				const float Keep = FMath::Abs(FRotator::NormalizeAxis(Bearing + LookEye * EyeDeg));
+				const float Other = FMath::Abs(FRotator::NormalizeAxis(Bearing - LookEye * EyeDeg));
+				if (Other + 40.f < Keep || (Other < 120.f && Rng.FRand() < 0.15f))
+				{
+					LookEye = -LookEye;
+				}
+			}
+			WantCS = HeadCS + FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(LookEye * EyeDeg)).RotateVector(Rel);
+		}
+	}
+	if (bSaccade)
 	{
 		LookHold = Rng.FRandRange(0.25f, 0.9f);
 		LookTilt = Rng.FRandRange(-25.f, 25.f);
@@ -805,7 +942,9 @@ void ABirdActor::Tick(float DeltaSeconds)
 	A->Look.Tilt = LookTilt * LookWeight;
 	A->Look.bDirect = bFirstPerson;
 	// the toes round the branch (fast: a bird's grip closes as it lands)
-	A->Grip.Weight = FMath::FInterpTo(A->Grip.Weight, bGrip ? GripAmount : 0.f, DeltaSeconds, bGrip ? 14.f : 8.f);
+	// (let go for a turning hop, closed again as it comes down)
+	const bool bHolds = bGrip && TurnHopT < 0.f;
+	A->Grip.Weight = FMath::FInterpTo(A->Grip.Weight, bHolds ? GripAmount : 0.f, DeltaSeconds, bHolds ? 14.f : 25.f);
 	if (bGrip)
 	{
 		A->Grip.Centre = CT.InverseTransformPosition(GripPoint);
