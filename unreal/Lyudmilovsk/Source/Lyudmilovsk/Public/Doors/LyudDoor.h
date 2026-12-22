@@ -14,6 +14,8 @@ class USoundBase;
 class UStaticMesh;
 class UStaticMeshComponent;
 class ALyudDoorBase;
+class APawn;
+class APlayerController;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FLyudDoorEvent, ALyudDoorBase*, Door, AActor*, By);
 
@@ -77,6 +79,14 @@ public:
 	TObjectPtr<USoundBase> ShutSound;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Sound")
 	TObjectPtr<USoundBase> LockedSound;
+	/** The soundscape's pools (audio/sounds.json ids) played when the sounds above are not set (no door in the levels or
+	 *  the builders sets them): the latch on opening, the leaf meeting the frame, a locked door's handle tried. None: silent. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Sound")
+	FName OpenPool = TEXT("sail_cleat_snap");
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Sound")
+	FName ShutPool = TEXT("sail_bump_wood");
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Sound")
+	FName LockedPool = TEXT("sail_rudder_knock");
 
 	/** Starts to open / to close (By: who did it, may be null). */
 	UPROPERTY(BlueprintAssignable, Category = "Door")
@@ -167,6 +177,9 @@ public:
 	virtual FBox GetDoorwayLocalBox() const PURE_VIRTUAL(ALyudDoorBase::GetDoorwayLocalBox, return FBox(ForceInit););
 	/** Doorway plus where the leaves swing, actor space. */
 	virtual FBox GetSweepLocalBox() const { return GetDoorwayLocalBox(); }
+	/** Where a hand coming from From takes the door (world): its handle on From's side; by default the doorway's middle at
+	 *  handle height on that side. */
+	virtual FVector GetHandleLocation(const FVector& From) const;
 
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -186,6 +199,8 @@ protected:
 	void SetLeavesBlockPawns(bool bBlock);
 	bool SomeoneInSweep() const;
 	void Play(USoundBase* Sound) const;
+	/** Sound if it is set, else a take of Pool (at Volume) from the soundscape. */
+	void PlayOr(USoundBase* Sound, FName Pool, float Volume) const;
 	void UpdateTick();
 
 	float Openness = 0.f;
@@ -339,6 +354,7 @@ public:
 	virtual float GetClearHeight() const override { return ActualClearHeight; }
 	virtual FBox GetDoorwayLocalBox() const override;
 	virtual FBox GetSweepLocalBox() const override;
+	virtual FVector GetHandleLocation(const FVector& From) const override;
 
 protected:
 	virtual void ApplyOpenness(float InOpenness) override;
@@ -397,6 +413,7 @@ public:
 	bool AnyBody(TFunctionRef<bool(const FVector& At, float Radius)> Visit) const;
 
 	virtual void Tick(float DeltaTime) override;
+	virtual void Deinitialize() override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudDoorSubsystem, STATGROUP_Tickables); }
 
 protected:
@@ -417,6 +434,17 @@ private:
 	};
 
 	void UpdateAgents(float DeltaTime);
+	/** The prompt line for the door in view ("[E] Open the door", "Close", "Locked"): doors keep the E's priority, so the
+	 *  line takes the one slot when it first comes or changes, comes back once the slot is free, and is written again after
+	 *  a language switch while it is ours. Not while a talk has the E. */
+	void UpdatePrompt(const APlayerController* PC);
+	/** What the line says now (0 none, 1 open, 2 close, 3 locked), for which door and in which language. */
+	int32 PromptShown = 0;
+	TWeakObjectPtr<ALyudDoorBase> PromptDoor;
+	FString PromptLang;
+	/** The level's talk director (a talk offered or going on has the E), looked for again now and then while there is none. */
+	TWeakObjectPtr<class ANpcTalkDirector> TalkDirector;
+	double TalkLookAt = 0.0;
 
 	TArray<TWeakObjectPtr<ALyudDoorBase>> Doors;
 	TArray<FAgent> Agents;
@@ -428,4 +456,12 @@ private:
 	TArray<FDoorReach> ReachScratch;
 	/** Updates until the next sweep of every pawn for new unplayed ones (a few times a second, not at every update). */
 	int32 PawnSweepIn = 0;
+	/** DoorInView's last answer and the view it was for: some thirty systems ask it every frame (each offer steps aside for a
+	 *  door), and within one frame the same view gets the same door, so the doors are walked once a frame, not thirty times. */
+	mutable uint64 ViewCacheFrame = 0;
+	mutable FVector ViewCacheEye = FVector::ZeroVector;
+	mutable FRotator ViewCacheRot = FRotator::ZeroRotator;
+	mutable TWeakObjectPtr<const APawn> ViewCachePawn;
+	mutable TWeakObjectPtr<ALyudDoorBase> ViewCacheDoor;
+	mutable int32 ViewCacheDoors = -1;
 };

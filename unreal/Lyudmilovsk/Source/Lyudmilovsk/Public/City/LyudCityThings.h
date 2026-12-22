@@ -449,6 +449,9 @@ private:
 	void TickShow(AHeroCharacter* Hero, APlayerController* PC, bool bTalk);
 	/** The staff of a counter say hello once a visit (town talk, "counter_hello"). */
 	void Greet(int32 Thing);
+	/** The hero's right hand goes out to the thing he used and back (UHeroReachComponent::TouchToward): a switch pressed with
+	 *  the fingers, a latch, a tap, a door or a drawer taken; only when it is within an arm of him and the hand is free. */
+	void TouchThing(int32 Thing);
 	void DrawLabels() const;
 	FVector ThingLocation(int32 Thing) const;
 	/** "+N roubles" for a small job's pay (city.job.paid). */
@@ -718,6 +721,14 @@ private:
 
 	/** The seated view's yaw limits are ours (set by this controller) until let go. */
 	TWeakObjectPtr<APlayerController> ConeBy;
+	/** Sitting down the view turns onto the seat's facing over SitViewSeconds (eased), not in one frame; the seat's look cone
+	 *  is set once it is there (set at once, it clamped the view to its edge in one frame). SitViewT < 0: no turn going on. */
+	void TickSitView(const AHeroCharacter* Hero, float DeltaTime);
+	TWeakObjectPtr<APlayerController> SitViewPC;
+	FRotator SitViewFrom = FRotator::ZeroRotator;
+	FRotator SitViewTo = FRotator::ZeroRotator;
+	float SitViewT = -1.f;
+	float SitConeHalf = 0.f;
 	/** The seat's keys are ours (HookSeatKeys) on this hero. They never change the hero's hooks from inside a hook: they ask,
 	 *  and the tick stands him up (bStandAsked) or shuts the text (bCloseBookAsked). */
 	TWeakObjectPtr<AHeroCharacter> HookedHero;

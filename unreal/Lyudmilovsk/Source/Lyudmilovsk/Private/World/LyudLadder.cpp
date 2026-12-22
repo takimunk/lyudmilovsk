@@ -357,7 +357,9 @@ void ULyudLadderClimber::Pose(float DeltaTime)
 
 	FBikeRiderPose& R = Anim->Ladder;
 	R = FBikeRiderPose();
-	R.Weight = Weight;
+	// the body takes to the rungs and leaves them on an eased curve (Weight itself runs at a steady rate: taking hold and
+	// letting go started and stopped dead)
+	R.Weight = FMath::SmoothStep(0.f, 1.f, Weight);
 	R.Fwd = Dir(Fwd);
 	R.Up = Dir(Up);
 	R.Left = Dir(Left);
@@ -559,9 +561,10 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 	if (!Hero || Ladders.Num() == 0)
 	{
 		// not the hero any more (a bird's flight, a seat that takes the pawn): the prompt does not stay on the screen
-		if (bPrompt)
+		if (bPrompt || bClimbLine)
 		{
 			bPrompt = false;
+			bClimbLine = false;
 			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 			{
 				UI->SetPrompt(this, FText::GetEmpty());
@@ -578,15 +581,29 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 		{
 			Climber->LetGo();
 		}
-		if (bPrompt)
+		// on the rungs the line says what the keys do (the grab's line is gone with the grab): taken when the climb begins,
+		// back once the slot is free, rewritten after a language switch while it is ours
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 		{
-			bPrompt = false;
-			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+			const UObject* ClimbOwner = UI->GetPromptOwner();
+			if (!bClimbLine || bPrompt || !ClimbOwner || (ClimbOwner == this && PromptLanguage != LyudText::Language()))
 			{
-				UI->SetPrompt(this, FText::GetEmpty());
+				UI->SetPrompt(this, LyudText::Get(TEXT("ui.ladder.on")));
+				PromptLanguage = LyudText::Language();
 			}
 		}
+		bClimbLine = true;
+		bPrompt = false;
 		return;
+	}
+	if (bClimbLine)
+	{
+		// off the ladder (let go, over the top, down on the floor): the keys' line goes
+		bClimbLine = false;
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+		}
 	}
 	// the interactive ladder the player stands at and looks toward
 	const FVector Eye = PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraLocation() : Hero->GetPawnViewLocation();
@@ -633,7 +650,9 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 		}
 	}
 	// from a seat or a saddle the ladder is not taken (GrabByPlayer): no prompt offers what E would not do
-	if (const AHeroCharacter* Sitter = Cast<AHeroCharacter>(Hero); Sitter && (Sitter->IsSeated() || Sitter->IsOnBike()))
+	// nor while he leads a bicycle by the bars: E there is the bike's (it mounted the bike while the same press let go of it
+	// and put him on the rungs); R stands it on its stand first
+	if (const AHeroCharacter* Sitter = Cast<AHeroCharacter>(Hero); Sitter && (Sitter->IsSeated() || Sitter->IsOnBike() || Sitter->IsLeadingBike()))
 	{
 		Best = nullptr;
 	}

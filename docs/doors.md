@@ -11,14 +11,15 @@ Every door in the game is one of two classes that share one core, `ALyudDoorBase
 
 | | |
 |---|---|
-| Player | **E** while looking at the door (the shut leaf, the open hole or the open leaf) within 2.2 m opens or shuts it. E is polled by `ULyudDoorSubsystem`, never consumed, and goes to the one door the view meets first. `ASwingDoor` keeps its old rule: anywhere in its `Zone`. |
+| Player | **E** while looking at the door (the shut leaf, the open hole or the open leaf) within 2.2 m opens or shuts it. E is polled by `ULyudDoorSubsystem`, never consumed, and goes to the one door the view meets first. `ASwingDoor` keeps its old rule: anywhere in its `Zone`. The prompt line names it (`ui.door.open` / `ui.door.close` / `ui.door.locked`; doors keep E's priority, so the line takes the slot when it first comes, and is hidden while a talk has the E), and the right hand takes the handle on his side (`GetHandleLocation`, `UHeroReachComponent::TouchToward`; not out of reach or with the hand full). `DoorInView` is answered once a frame for the same view (some thirty offers ask it). |
+| Swing | The leaves are posed through an ease-in-out curve of the openness (`DoorSwingEase`); the openness itself still runs at `SwingSpeed`, so `IsPassable` and the sweep are unchanged. |
 | NPCs | Any pawn the player doesn't control, and any actor registered with `ULyudDoorSubsystem::RegisterAgent` (animals, extras), gets a door opened when it walks up to the doorway (within 1.6 m, moving toward it). A door that was shut is shut again behind it once the doorway is clear (`bCloseBehindNpcs`). |
 | Planners | `FindDoorOnSegment(From, To)` finds the door on a straight move; `RequestPassage(Agent)` opens it and holds it, `IsPassable()` says when the leaves are fully open, `GetWaitPoint(From, Radius)` is where to stand meanwhile (out of the sweep), `ReleasePassage(Agent)` lets it shut. |
 | Navmesh | Leaves never affect navigation: a navmesh runs through doorways and the agent opens the door on arrival. |
 | Nobody gets shoved | Leaves ignore pawns while they swing and block them only at rest. A door never shuts on a body standing where its leaves sweep: it waits until they step out. |
 | Locks | `bLocked`: nobody opens it (E plays `LockedSound`), NPCs treat it as a wall. `SetLocked`. |
 | Save | `bOpen`, `bLocked` (and whether an NPC opened it) are saved through `ILyudSaveable`, by actor name, and snap back on load. |
-| Events | `OnOpening`, `OnClosing`, `OnOpened`, `OnClosed` (who did it); `OpenSound`, `CloseSound`, `ShutSound`, `LockedSound`. |
+| Events | `OnOpening`, `OnClosing`, `OnOpened`, `OnClosed` (who did it); `OpenSound`, `CloseSound`, `ShutSound`, `LockedSound`. Unset (no door sets them), the soundscape's pools play instead: `OpenPool` (`sail_cleat_snap`, the latch), `ShutPool` (`sail_bump_wood`, the leaf meeting the frame), `LockedPool` (`sail_rudder_knock`); `ASwingDoor` takes `hatch_open` / `hatch_close`. |
 
 ## Sizes
 

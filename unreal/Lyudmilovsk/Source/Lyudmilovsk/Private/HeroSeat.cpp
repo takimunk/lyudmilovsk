@@ -10,6 +10,7 @@
 #include "InputCoreTypes.h"
 #include "DefaultLevelSequenceInstanceData.h"
 #include "Engine/World.h"
+#include "Camera/PlayerCameraManager.h"
 #include "LevelSequence.h"
 #include "LevelSequenceActor.h"
 #include "LevelSequencePlayer.h"
@@ -87,7 +88,8 @@ void AHeroSeat::OnInteract()
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
 	// a door in view takes E (the door listens for the same key): the chair steps aside
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(this);
-	if (!bInRange || bSitting || (UI && UI->IsOpen()) || (Doors && Doors->DoorInView()))
+	// (and only while the chair's line is the one showing: another line up over it, a talk's or a thing's, has the press)
+	if (!bInRange || bSitting || (UI && (UI->IsOpen() || !UI->PromptAllows(this))) || (Doors && Doors->DoorInView()))
 	{
 		return;
 	}
@@ -174,6 +176,12 @@ void AHeroSeat::StandUp(bool bKeepSequence)
 		}
 		SequenceActor->Destroy();
 		SequenceActor = nullptr;
+		// the view comes back from the screen to his eyes in one cut: it comes up out of a short dip to black instead
+		APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+		if (PC && PC->PlayerCameraManager)
+		{
+			PC->PlayerCameraManager->StartCameraFade(1.f, 0.f, 0.5f, FLinearColor::Black, false, false);
+		}
 	}
 }
 

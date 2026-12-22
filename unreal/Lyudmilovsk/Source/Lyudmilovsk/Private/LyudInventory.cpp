@@ -1278,6 +1278,12 @@ bool ULyudInventoryUI::CanOpen(bool bNeedHero) const
 void ULyudInventoryUI::Tick(float)
 {
 	UWorld* World = GetWorld();
+	// a line whose owner was destroyed without taking it away (an actor streamed out, a level's offer gone with the hero
+	// standing at it) stayed on the screen until some other offer happened to take the slot: it goes now
+	if (Prompt && PromptKey.IsStale())
+	{
+		SetPrompt(nullptr, FText::GetEmpty());
+	}
 	APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
 	if (!PC)
 	{

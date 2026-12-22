@@ -8,6 +8,9 @@ ASwingDoor::ASwingDoor()
 {
 	// the club's doors stood open by default before the shared door core
 	bStartOpen = true;
+	// the club's leaves are steel (the blast door) or heavy partitions: a hatch's sounds, not a flat's wooden door
+	OpenPool = TEXT("hatch_open");
+	ShutPool = TEXT("hatch_close");
 	Zone = CreateDefaultSubobject<UBoxComponent>(TEXT("Zone"));
 	Zone->SetBoxExtent(FVector(120.f, 150.f, 110.f));
 	Zone->SetCollisionEnabled(ECollisionEnabled::QueryOnly);

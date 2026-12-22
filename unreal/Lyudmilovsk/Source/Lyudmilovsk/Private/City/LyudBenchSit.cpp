@@ -1,5 +1,6 @@
 #include "City/LyudBenchSit.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "Books/LyudBooks.h"
 #include "City/LyudCityThings.h"
 #include "City/LyudPublicSpaces.h"
@@ -155,7 +156,16 @@ bool ULyudBenchSit::SitOn(int32 Seat, AHeroCharacter* Hero)
 	Hero->SetStandUpOffset(FVector(45.f, 0.f, 0.f));
 	if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
 	{
-		PC->SetControlRotation(FRotator(-6.f, S.Yaw, 0.f));
+		// the view turns onto the bench's facing as he sits (Tick), the short way round
+		SitViewPC = PC;
+		SitViewFrom = PC->GetControlRotation();
+		SitViewTo = FRotator(-6.f, S.Yaw, 0.f);
+		SitViewT = 0.f;
+	}
+	// the slats take his weight
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Sound->PlayEffect(TEXT("sail_bump_wood"), S.At, 0.3f);
 	}
 	SpotId = Spot;
 	SeatIndex = Place;
@@ -208,6 +218,10 @@ void ULyudBenchSit::SetPrompt(int32 What)
 	{
 		UI->SetPrompt(this, LyudText::Get(TEXT("ui.bench.read")));
 	}
+	else if (What == 3)
+	{
+		UI->SetPrompt(this, LyudText::Get(TEXT("ui.bench.up")));
+	}
 	else
 	{
 		UI->SetPrompt(this, FText::GetEmpty());
@@ -239,6 +253,22 @@ void ULyudBenchSit::Tick(float DeltaTime)
 	{
 		Release();
 	}
+	if (SitViewT >= 0.f)
+	{
+		APlayerController* ViewPC = SitViewPC.Get();
+		if (!ViewPC || !Hero || ViewPC->GetPawn() != Hero || SpotId.IsNone())
+		{
+			SitViewT = -1.f;     // up again before the turn was done
+		}
+		else
+		{
+			SitViewT = FMath::Min(1.f, SitViewT + DeltaTime / 0.5f);
+			const float A = FMath::SmoothStep(0.f, 1.f, SitViewT);
+			const FRotator Delta = (SitViewTo - SitViewFrom).GetNormalized();
+			ViewPC->SetControlRotation(FRotator(SitViewFrom.Pitch + Delta.Pitch * A, SitViewFrom.Yaw + Delta.Yaw * A, 0.0));
+			SitViewT = SitViewT >= 1.f ? -1.f : SitViewT;
+		}
+	}
 	if (!Hero || Hero->IsHidden() || Hero->IsOnBike() || Hero->IsLeadingBike() || UGameplayStatics::IsGamePaused(World))
 	{
 		SetPrompt(0);
@@ -261,7 +291,8 @@ void ULyudBenchSit::Tick(float DeltaTime)
 		// seated on our bench: a book, if he has one on loan
 		const ULyudBooks* Books = ULyudBooks::Get(World);
 		const bool bBook = Books && Books->Borrowed().Num() > 0;
-		SetPrompt(bBook ? 2 : 0);
+		// (without a book: how to get up, once he is down)
+		SetPrompt(bBook ? 2 : 3);
 		if (bBook && (!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 		{
 			SetPrompt(0);

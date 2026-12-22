@@ -32,6 +32,8 @@
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
+#include "World/LyudLadder.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Letters/LyudLetters.h"
@@ -947,14 +949,32 @@ bool ULyudCityThings::Sit(int32 Thing, AHeroCharacter* Hero, bool bLie)
 	Hero->SetStandUpOffset(StandOffset);
 	if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
 	{
-		PC->SetControlRotation(FRotator(-8.0, (double)SeatYaw, 0.0));
-		// seated he looks round within a cone about the seat's facing (lying, the pillow's camera has the view)
-		if (!bLie)
+		if (bLie)
 		{
-			SetLookCone(PC, SeatYaw, LyudCity::FModel::LookCone(T));
+			// (lying, the pillow's camera has the view: the hero's own is set at once, unseen)
+			PC->SetControlRotation(FRotator(-8.0, (double)SeatYaw, 0.0));
+			SitViewT = -1.f;
+		}
+		else
+		{
+			// the view turns onto the seat's facing as he sits (TickSitView); seated he looks round within a cone about it, set
+			// once the turn is done
+			ClearLookCone();
+			SitViewPC = PC;
+			SitViewFrom = PC->GetControlRotation();
+			SitViewTo = FRotator(-8.0, (double)SeatYaw, 0.0);
+			SitConeHalf = LyudCity::FModel::LookCone(T);
+			SitViewT = 0.f;
 		}
 	}
 	SeatedOn = Thing;
+	// a chair's wood takes his weight; a bed's or a sofa's cloth gives under it
+	if (ULyudSoundscapeSubsystem* SitSound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		const std::string SeatWhat = T.Prop("what");
+		const bool bSoft = bLie || T.Kind == "bed" || SeatWhat == "sofa" || SeatWhat == "armchair" || SeatWhat == "couch";
+		SitSound->PlayEffect(bSoft ? TEXT("sheets_rustle") : TEXT("sail_bump_wood"), At, bSoft ? 0.45f : 0.25f);
+	}
 	UE_LOG(LogLyudCity, Display, TEXT("CityThings: %s on %s (floor z %.0f, seat %.0f cm, stands up to %s): seated=%d"), bLie ? TEXT("lies") : TEXT("sits"),
 		*LyudCityThingsImpl::Str(T.Id), FloorZ, Height, *StandOffset.ToCompactString(), Hero->IsSeated() ? 1 : 0);
 	SeatScreen = bLie ? -1 : Model->ScreenFrom(Thing, LyudCityThingsImpl::ScreenRadius);
@@ -1303,6 +1323,39 @@ void ULyudCityThings::Greet(int32 Thing)
 	}
 }
 
+void ULyudCityThings::TouchThing(int32 Thing)
+{
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (!Model || !Hero || Hero->IsSeated() || Thing < 0 || Thing >= NumThings())
+	{
+		return;
+	}
+	const LyudCity::FThing& T = Model->Things[(size_t)Thing];
+	if (LyudCity::FModel::IsSeatThing(T))
+	{
+		return;     // a seat is sat on, not touched
+	}
+	// how the fingers close by what it is: a switch is pressed with them nearly straight, a latch, a tap or a handle is taken
+	const std::string What = T.Prop("what");
+	float TouchCurl = 0.45f;
+	if (What == "switch")
+	{
+		TouchCurl = 0.12f;
+	}
+	else if (What == "window" || What == "vent" || What == "balcony_door" || What == "tap" || What == "kettle")
+	{
+		TouchCurl = 0.62f;
+	}
+	else if (What == "photo" || What == "note")
+	{
+		TouchCurl = 0.7f;
+	}
+	if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
+	{
+		Reach->TouchToward(ThingLocation(Thing), TouchCurl, 0.55f, this);
+	}
+}
+
 void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 {
 	UWorld* World = GetWorld();
@@ -1326,6 +1379,10 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	if (!bShutWords && Model->IsWindowOpen(Thing))
 	{
 		ToggleWindow(Thing);
+		if (!bFromConsole)
+		{
+			TouchThing(Thing);
+		}
 		return;
 	}
 	// a procedure (docs/sanatorium_procedures.md): its scene first; the act runs when it is over (FinishProcedure runs it again
@@ -1481,6 +1538,11 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	if (!bFromConsole)
 	{
 		Greet(Thing);
+		// the hand goes to what he uses (not a counter he only talks across, a game, a show or a seat: they have their own)
+		if (!bFromSeat && TalkOffer.empty() && O.Game < 0 && O.Shop.empty() && O.Screen.empty() && O.Pose != "sit" && O.Pose != "lie")
+		{
+			TouchThing(Thing);
+		}
 	}
 	if (!O.bClosed && LyudCity::FModel::SwitchRadiusCm(T) > 0.0)
 	{
@@ -1955,6 +2017,7 @@ void ULyudCityThings::Tick(float DeltaTime)
 		RecoverFromSeat(Hero);
 		ClearLookCone();
 	}
+	TickSitView(Hero, DeltaTime);
 	// the thing in view, the plot round the hero and the talk, a few times a second; nothing at all outside the town's box
 	PickClock -= DeltaTime;
 	if (PickClock <= 0.f)
@@ -2121,8 +2184,11 @@ void ULyudCityThings::Tick(float DeltaTime)
 		return;
 	}
 	// nothing else on screen, not talking, the clock not running on, not on a bike
+	// (nor on a ladder's rungs: both hands are on them, and E there is no offer of the town's: the line stayed on the screen
+	// over the climb and E ran a cupboard or a switch beside the ladder)
+	const ULyudLadderClimber* Rungs = Hero ? Hero->FindClimber() : nullptr;
 	const bool bCalm = PC && UI && UI->CanOpen(true) && !bTalk && !Hero->IsOnBike() && !Hero->IsLeadingBike()
-		&& FadeMinutes == 0 && !bFadingIn && JumpLeft <= 0.0 && LyingOn < 0;
+		&& !(Rungs && Rungs->IsOnLadder()) && FadeMinutes == 0 && !bFadingIn && JumpLeft <= 0.0 && LyingOn < 0;
 	// seated on a seat of ours with a screen in front (a sofa and the TV): the screen is offered from there
 	const int32 Offer = bCalm && Hero->IsSeated() ? (SeatedOn >= 0 ? SeatScreen : -1) : (bCalm ? Picked : -1);
 	if (Offer < 0)
@@ -2135,7 +2201,9 @@ void ULyudCityThings::Tick(float DeltaTime)
 		return;
 	}
 	SetPrompted(Offer);
-	if (ANpcTalkDirector::UsePressed(PC, Hero->IsSeated()))
+	// (only while the thing's line is the one showing: a bench's, a ladder's or a talk's line up over it has that press, or
+	// one E did that and ran the thing unseen)
+	if (ANpcTalkDirector::UsePressed(PC, Hero->IsSeated()) && UI->PromptAllows(this))
 	{
 		Run(Offer, false, Hero->IsSeated());
 	}
@@ -2657,9 +2725,11 @@ void ULyudCityThings::ToggleWindow(int32 Thing)
 	}
 	const bool bOpen = Model->ToggleWindow(Thing);
 	ApplyOpenAir();
+	// opening: the latch turned and the sash let go; shutting: the sash meeting the frame (the restaurant's door played for
+	// both, its swing and its closing thud a second later, under a window that was opening)
 	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 	{
-		Sound->PlayEffect(TEXT("rest_door"), ThingLocation(Thing), 0.5f);
+		Sound->PlayEffect(bOpen ? TEXT("sail_cleat_snap") : TEXT("sail_bump_wood"), ThingLocation(Thing), bOpen ? 0.45f : 0.35f);
 	}
 	const LyudCity::FWhen Now = LyudCityThingsImpl::When(GetWorld());
 	UE_LOG(LogLyudCity, Display, TEXT("CityThings: window %s %s (open air %.2f)"), *LyudCityThingsImpl::Str(Model->Things[(size_t)Thing].Id),
@@ -3716,6 +3786,33 @@ void ULyudCityThings::SetLookCone(APlayerController* PC, float Yaw, float Half)
 	Cam->ViewYawMin = Yaw - Half;
 	Cam->ViewYawMax = Yaw + Half;
 	ConeBy = PC;
+}
+
+void ULyudCityThings::TickSitView(const AHeroCharacter* Hero, float DeltaTime)
+{
+	if (SitViewT < 0.f)
+	{
+		return;
+	}
+	APlayerController* PC = SitViewPC.Get();
+	// up again (or the seat gone, the controller on another pawn) before the turn was done: nothing more to turn
+	if (!PC || !Hero || !Hero->IsSeated() || SeatedOn < 0 || PC->GetPawn() != Hero)
+	{
+		SitViewT = -1.f;
+		SitViewPC.Reset();
+		return;
+	}
+	constexpr float SitViewSeconds = 0.5f;
+	SitViewT = FMath::Min(1.f, SitViewT + DeltaTime / SitViewSeconds);
+	const float A = FMath::SmoothStep(0.f, 1.f, SitViewT);
+	const FRotator Delta = (SitViewTo - SitViewFrom).GetNormalized();
+	PC->SetControlRotation(FRotator(SitViewFrom.Pitch + Delta.Pitch * A, SitViewFrom.Yaw + Delta.Yaw * A, 0.0));
+	if (SitViewT >= 1.f)
+	{
+		SitViewT = -1.f;
+		SitViewPC.Reset();
+		SetLookCone(PC, (float)SitViewTo.Yaw, SitConeHalf);
+	}
 }
 
 void ULyudCityThings::ClearLookCone()
