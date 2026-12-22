@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "North/LyudNorth.h"
 #include "World/LyudFireLight.h"
+#include "LyudSave.h"
 #include "LyudCampfire.generated.h"
 
 class AHeroCharacter;
@@ -20,7 +21,7 @@ class UStaticMeshComponent;
  * choice holds until the schedule itself changes. Sleeps with the rest of the North when the player is far.
  */
 UCLASS()
-class LYUDMILOVSK_API ALyudCampfire : public ALyudNorthThing
+class LYUDMILOVSK_API ALyudCampfire : public ALyudNorthThing, public ILyudSaveable
 {
 	GENERATED_BODY()
 
@@ -44,6 +45,10 @@ public:
 
 	virtual void SetAwake(bool bInAwake, bool bInNear) override;
 	virtual void Tick(float DeltaTime) override;
+
+	/** The hero's choice and the schedule it was made under are saved: a fire he lit before dusk (or put out at night) comes
+	 *  back as he left it, not as the schedule has it. Snapped on load (no catching, no dying down). */
+	virtual void OnGameLoaded_Implementation() override;
 
 protected:
 	virtual void BeginPlay() override;
@@ -95,9 +100,9 @@ private:
 	uint32 Rng = 77u;
 	int32 Forced = -1;
 	bool bLit = false;
-	bool bScheduled = false;
-	bool bHeroChose = false;
-	bool bHeroLit = false;
+	UPROPERTY(SaveGame) bool bScheduled = false;
+	UPROPERTY(SaveGame) bool bHeroChose = false;
+	UPROPERTY(SaveGame) bool bHeroLit = false;
 	bool bPrompt = false;
 	bool bPromptLit = false;
 	/** The language the prompt's words were put up in (a language switch rewrites them). */

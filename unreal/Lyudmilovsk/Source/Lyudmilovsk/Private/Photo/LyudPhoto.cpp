@@ -35,6 +35,7 @@
 #include "ImageCore.h"
 #include "ImageUtils.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kite/LyudKite.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
@@ -1099,7 +1100,8 @@ void ULyudPhoto::HoldCamera(AHeroCharacter* Hero)
 	// the right hand already has something on it (the rod, food or a cigarette riding on its bone would come up to the eye
 	// with it), or it is on the bars or the rungs: the camera is raised without the hands
 	const ULyudHandUse* InHand = ULyudHandUse::Get(this);
-	if (!Hero || Raise <= 0.f || Hero->IsHandTaken() || ULyudFishing::HasHand(this) || (InHand && InHand->IsHolding()))
+	// (or the kite's reel: its hold would be taken over by the camera's hands while the kite flies on from nothing)
+	if (!Hero || Raise <= 0.f || Hero->IsHandTaken() || ULyudFishing::HasHand(this) || ULyudKiteFlying::HasHand(this) || (InHand && InHand->IsHolding()))
 	{
 		ReleaseCamera();
 		return;
