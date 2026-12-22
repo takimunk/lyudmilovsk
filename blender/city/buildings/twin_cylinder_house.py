@@ -30,6 +30,7 @@ import interior_kit as kit
 from citykit import prism, triangulate, DOOR_W
 from _surrounds import add_surrounds
 import _homekit as hk
+import _homes3kit as h3
 
 INFO = {
     "name_ru": "Дом из двух цилиндров", "name_en": "Twin-Cylinder House",
@@ -705,10 +706,10 @@ def _interior(B, outline_cut):
     pr = hk.pram(B, 6.0, 5.6, 100.0, mat="CT_PlasterRed")
     hk.bike(B, 6.45, 6.7, 0.0)
     f(kit.plant, 5.25, 3.65, 0.0, kind="ficus", pot="CT_PlasterYellow", h=1.3, seed=4)
-    f(kit.plant, 1.2, 10.3, 0.0, kind="fern", pot="CT_PlasterRed", h=0.9, seed=6)
+    f(kit.plant, 1.49, 9.26, 0.0, kind="fern", pot="CT_PlasterRed", h=0.9, seed=6)      # 2026-12-22: off the partition
     # west pocket wall: pictures and a poster
-    x, y, yw = wall_l(190)
-    f(kit.picture, x, y, yw, name="painting_lighthouse", w=0.7, zc=1.75)
+    x, y, yw = wall_l(190, back=0.05)                  # 2026-12-22: clear of the curved wall (its thing stays)
+    f(kit.picture, x, y, yw, name="painting_lighthouse", w=0.6, zc=1.75)
     x, y, yw = wall_l(205)
     f(kit.poster, x, y, yw, name="poster_cons_2", w=0.6, zc=1.6)
     x, y, yw = wall_l(168)
@@ -847,6 +848,7 @@ def _interior(B, outline_cut):
     r = math.radians(kyw)
     hk.tap_thing(B, "studio_tap", kx - 0.3 * math.cos(r), ky - 0.3 * math.sin(r), kyw)
     hk.window_latch(B, "studio_vent", free_s(150, SR, 0)[:2], what="vent", room=lambda x_, y_: inside(x_, y_, 0.02))
+    _homes3_studio(B, f, ea, bed, wall_w, free_s, Yphi, S, TP)
     _dress(B, locals())
     H.check("twin")
 
@@ -935,6 +937,7 @@ def _living_drum(B, f, H, S, Y, Yphi, wall_s, free_s, cu, cv, SR, L, TP, up_poly
     g(kit.plant, *free_s(-28, 3.45, 0)[:2], 0.0, kind="monstera", pot="CT_PlasterBlue", h=1.0, seed=12)
     kit.pendant(B, dx_, dy_, UC, z=0.0, drop=0.55, light=True, lumens=500, colour="#FFE2B8")
     kit.pendant(B, *free_s(-90, 2.4, 0)[:2], UC, drop=0.45, light=True, lumens=450, colour="#FFE2B8")
+    _homes3_living(B, g, S, Y, free_s, wall_s, Z, TP, bx, by, byw, dx_, dy_, dyw, ttop, sx_, sy_, rx, ry, ryw)
     # ---- dressing: breakfast for two on weekday mornings, supper's plates in the evening
     with B.dress("living_breakfast", weekdays=(0, 1, 2, 3, 4), hours=(7.0, 10.0)):
         dk.plate_crumbs(B, *hk._local(dx_, dy_, dyw, -0.18, -0.17), ttop, dyw, seed=5)
@@ -976,7 +979,7 @@ def _dress(B, L):
         kp = L["kp"]
         with B.dress("studio_kiln_firing", weekdays=(5,), hours=(10.0, 23.5)):
             p = kit._P(B, kp[0], kp[1], 0.0, L["Yphi"](207), "kiln_glow")
-            p.kind = "prop"
+            p.kind = "wall"                     # the peephole's glow on the kiln's door, not a prop on a surface
             p.box("CT_Opal", -0.032, 0.032, -0.517, -0.513, 0.908, 0.962, f="y")
             p.done()
     per = 7 if ALT == "tank" else 9              # a different flower week in each variant's home
@@ -1004,6 +1007,54 @@ def _dress(B, L):
                              ("summer", (6, 7, 8), "sandals")):
         with B.dress("lobby_boots_" + nm, months=months):
             dk.boots(B, 4.0, 3.85, 0.01, 15.0, kind=kind, seed=5)
+
+
+# ================================================================================================ homes2 look pass (2026-12-22)
+# Who lives here at a glance. The studio: a paint-spattered sheet under the easel, canvases leaning on the waist wall, a
+# throw on the day bed, the potter's bin of clay by the wheel (P-T3H1). The living drum: a cloth on the dining table, a
+# throw and two pairs of slippers at the bed, cushions on the sofa, a doily under the radio, the family's photos, the
+# kitchen in use, Hamish's tackle box under his rods (P-T1H3). Looks only: no thing, spot or lamp added or moved.
+def _homes3_studio(B, f, ea, bed, wall_w, free_s, Yphi, S, TP):
+    h3.drop_cloth(B, ea["pos"][0], ea["pos"][1], 0.006, ea["yaw"], w=1.4, d=1.2, seed=SEED)
+    cx, cy, cyw = wall_w(-1.95)
+    vx, vy = S(-1.95, TP / 2 + 0.24)
+    h3.canvases(B, vx, vy, 0.0, cyw, n=3, seed=SEED + 4)
+    bx, by = hk._local(bed["pos"][0], bed["pos"][1], bed["yaw"], 0.0, -0.72)
+    h3.throw(B, bx, by, 0.53, bed["yaw"], w=1.04, d=0.42, mat="CT_PlasterGreen", stripe="CT_PlasterYellow")
+    x, y, _ = free_s(315, 2.45, 0)
+    if ALT == "wheel":
+        x2, y2, _ = free_s(-20, 3.95, 0)
+        h3.clay_bin(B, x2, y2, 0.0, Yphi(160))
+        # the drying table: the week's pots, bowls and jugs, two rows, unfired and glazed
+        wt = kit.table(B, x, y, 0.0, Yphi(135), w=1.3, d=0.6, h=0.8)
+        for k, dv in enumerate((-0.13, 0.14)):
+            px, py = hk._local(x, y, Yphi(135), 0.0, dv)
+            h3.pottery_row(B, px, py, wt["top"], Yphi(135), n=5, w=1.15, seed=SEED * 10 + k, glazed=0.3 + 0.3 * k)
+    else:
+        # the week's still life on a little table in the light of the hexagons
+        st = kit.table(B, x, y, 0.0, Yphi(135), w=0.6, d=0.6, h=0.72)
+        h3.still_life(B, x, y, st["top"], Yphi(135), cloth="CT_TileWhite", seed=SEED)
+
+
+def _homes3_living(B, g, S, Y, free_s, wall_s, Z, TP, bx, by, byw, dx_, dy_, dyw, ttop, sx_, sy_, rx, ry, ryw):
+    h3.tablecloth(B, dx_, dy_, ttop, dyw, w=1.0, d=0.7, drop=0.18, mat="CT_TileWhite",
+                  border="CT_PlasterBlue" if ALT == "tank" else "CT_PlasterRed")
+    tx, ty = hk._local(bx, by, byw, 0.0, -0.75)
+    h3.throw(B, tx, ty, Z + 0.53, byw, w=1.74, d=0.42, mat="CT_PlasterRed" if ALT == "tank" else "CT_ShipNavy",
+             stripe="CT_ShipCream")
+    for side, mat in ((1, "CT_Leather"), (-1, "CT_PlasterPink")):
+        px, py = hk._local(bx, by, byw, side * 1.08, 0.15)
+        h3.slippers(B, px, py, Z + 0.005, byw + side * 90.0, mat=mat)
+    cx, cy = hk._local(sx_, sy_, Y(0.0, 1.0), 0.0, 0.21)
+    h3.cushion_pair(B, cx, cy, Z + 0.45, Y(0.0, 1.0), gap=1.3, mats=("CT_PlasterYellow", "CT_PlasterRed"))
+    h3.doily(B, rx, ry, Z + 0.6, ryw, r=0.17)
+    px, py = S(1.6, TP / 2 + 0.002)
+    h3.photo_wall(B, px, py, Z, Y(0.0, 1.0), zc=1.6, n=5, w=0.6, seed=SEED + 40)
+    kx, ky, kyw = wall_s(90, back=0.2)
+    h3.kitchen_life(B, kx, ky, Z, kyw, "cupboard,stove,sink,fridge", board=True, towel_mat="CT_PlasterGreen", seed=SEED)
+    if ALT == "tank":
+        x, y, yw = free_s(181, 4.6, 1)
+        h3.fishing_tackle(B, x, y, Z, Y(-1.0, 0.0))
 
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)
