@@ -24,6 +24,7 @@
 #include "LyudMath.h"
 #include "LyudText.h"
 #include "StarlingMurmuration.h"
+#include "People/TownTalk.h"
 #include "Audio/LyudSoundscape.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudUIStyle.h"
@@ -619,6 +620,7 @@ void UBirdTameSubsystem::HandleEat(int32 BirdId)
 			bCalled = true;
 			PhaseTime = 0.f;
 			Say(TEXT("ui.tame.summon_arrived"), BirdId);
+			RemarkNear();
 		}
 		return;
 	}
@@ -631,6 +633,27 @@ void UBirdTameSubsystem::HandleEat(int32 BirdId)
 	PhaseTime = 0.f;
 	EatFeed = HeldFeed();
 	Say(TEXT("ui.tame.eat"), BirdId);
+	RemarkNear();
+}
+
+void UBirdTameSubsystem::RemarkNear()
+{
+	// somebody near who sees the bird on his hand says a word (the town talk's onlooker moment, "watch"): now and then, never
+	// a chorus, and nobody from across the square
+	const UWorld* World = GetWorld();
+	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+	ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this);
+	if (!World || !Pawn || !Talk || World->GetTimeSeconds() < NextRemarkAt)
+	{
+		return;
+	}
+	NextRemarkAt = World->GetTimeSeconds() + 12.0;
+	AActor* Speaker = nullptr;
+	const int32 Person = Talk->NearestSpeaker(Speaker);
+	if (Speaker && FVector::Dist2D(Speaker->GetActorLocation(), Pawn->GetActorLocation()) < 900.0 && Talk->SayEvent(Speaker, TEXT("watch"), Person))
+	{
+		NextRemarkAt = World->GetTimeSeconds() + 150.0;
+	}
 }
 
 void UBirdTameSubsystem::HandleFlee(int32 BirdId)

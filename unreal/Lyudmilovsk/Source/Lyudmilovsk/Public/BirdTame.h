@@ -113,6 +113,9 @@ private:
 	void UpdateThrow(AHeroCharacter* Hero, float DeltaTime);
 	/** The binoculars (ULyudGameScreen::BinocularsAmount) brought up to the eyes in both hands as the view narrows. */
 	void UpdateGlassHands(AHeroCharacter* Hero);
+	/** A resident near says a word as a bird comes onto the palm (the town talk's "watch" moment). */
+	void RemarkNear();
+	double NextRemarkAt = 0.0;
 	void ReleaseGlassHands();
 
 	UPROPERTY(Transient) TObjectPtr<ABirdFeedBag> Bag;
