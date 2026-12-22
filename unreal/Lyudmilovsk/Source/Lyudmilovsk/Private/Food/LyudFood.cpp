@@ -529,6 +529,12 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 			}
 			HandOver(Bought[I], Where);
 			HandOvers.Last().bOnTop = bOnTop;
+			// his hand puts the money over the sill first (ULyudCounterService, as the screen shuts): the first thing is
+			// reached for once that is done, not at once over it (the reach cut the payment off before it was seen)
+			if (I == 0)
+			{
+				HandOvers.Last().ReadyAt = World->GetTimeSeconds() + 0.5;
+			}
 		}
 		Bought.Reset();
 	}
@@ -570,6 +576,11 @@ void ULyudFoodSubsystem::Tick(float DeltaTime)
 			First.ReadyAt = World->GetTimeSeconds() + (bNear ? 0.45 : 0.0);
 		}
 		bStage = World->GetTimeSeconds() >= First.ReadyAt;
+	}
+	else if (bStage)
+	{
+		// (a handover with nobody serving waits only when told to: below 0 it is at once)
+		bStage = World->GetTimeSeconds() >= HandOvers[0].ReadyAt;
 	}
 	if (bStage)
 	{
