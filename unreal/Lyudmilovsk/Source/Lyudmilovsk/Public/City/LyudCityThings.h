@@ -634,6 +634,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AActor> SeatAnchor;
 	UPROPERTY(Transient) TObjectPtr<USceneComponent> SeatRoot;
 	int32 SeatedOn = -1;
+	/** The seat he is on gives softly (a bed, a sofa, an armchair: cloth) or is wood: its sound as he gets up again. */
+	bool bSeatSoft = false;
 	/** The screen a hero seated on SeatedOn may watch from there (-1 none). */
 	int32 SeatScreen = -1;
 

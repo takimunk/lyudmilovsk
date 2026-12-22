@@ -974,6 +974,7 @@ bool ULyudCityThings::Sit(int32 Thing, AHeroCharacter* Hero, bool bLie)
 		const std::string SeatWhat = T.Prop("what");
 		const bool bSoft = bLie || T.Kind == "bed" || SeatWhat == "sofa" || SeatWhat == "armchair" || SeatWhat == "couch";
 		SitSound->PlayEffect(bSoft ? TEXT("sheets_rustle") : TEXT("sail_bump_wood"), At, bSoft ? 0.45f : 0.25f);
+		bSeatSoft = bSoft;
 	}
 	UE_LOG(LogLyudCity, Display, TEXT("CityThings: %s on %s (floor z %.0f, seat %.0f cm, stands up to %s): seated=%d"), bLie ? TEXT("lies") : TEXT("sits"),
 		*LyudCityThingsImpl::Str(T.Id), FloorZ, Height, *StandOffset.ToCompactString(), Hero->IsSeated() ? 1 : 0);
@@ -2012,6 +2013,14 @@ void ULyudCityThings::Tick(float DeltaTime)
 		// keys first, while SeatedOn still says the seat is ours (the controller on another pawn, a bird: he is still seated, and
 		// hooks left on him would swallow every step)
 		UnhookSeatKeys();
+		// on his feet: the seat lets go of his weight, quieter than it took it (not when the pawn went: a bird, a load)
+		if (Hero && Hero->GetController() == PC)
+		{
+			if (ULyudSoundscapeSubsystem* UpSound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				UpSound->PlayEffect(bSeatSoft ? TEXT("sheets_rustle") : TEXT("sail_bump_wood"), ThingLocation(SeatedOn), bSeatSoft ? 0.25f : 0.14f);
+			}
+		}
 		SeatedOn = -1;
 		SeatScreen = -1;
 		RecoverFromSeat(Hero);
