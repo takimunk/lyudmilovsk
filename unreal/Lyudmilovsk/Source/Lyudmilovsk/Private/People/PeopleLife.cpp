@@ -4923,7 +4923,8 @@ void ANpcBody::PlayCalm(FName InRole, TConstArrayView<FName> Variants, float Rat
 	case 2: PlayVaried(InRole, { Have[0], Have[1] }, Rate); break;
 	case 3: PlayVaried(InRole, { Have[0], Have[1], Have[2] }, Rate); break;
 	case 4: PlayVaried(InRole, { Have[0], Have[1], Have[2], Have[3] }, Rate); break;
-	default: PlayVaried(InRole, { Have[0], Have[1], Have[2], Have[3], Have[4] }, Rate); break;
+	case 5: PlayVaried(InRole, { Have[0], Have[1], Have[2], Have[3], Have[4] }, Rate); break;
+	default: PlayVaried(InRole, { Have[0], Have[1], Have[2], Have[3], Have[4], Have[5] }, Rate); break;
 	}
 }
 
