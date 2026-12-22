@@ -42,7 +42,10 @@ tidal flat (`W.tidal_flat`: ~1:80 for 350 m with bars, runnels, channels and poo
 
 The macro shape (W.height) is smooth; natural detail on top of it, the ground surface and its
 collision are the terrain thread's (tools/terrain.py). W.keep_flat(x, y) says where the exact macro
-height must stay: the apron and forecourt, the path, the stations and towers, the promenade, the town.
+height must stay: the apron and forecourt, the path, the stations and towers, the promenade, the town, and the stairs
+laid on the ground: the cliff stair on the Aton coast (south.keep_flat) and the old club stair up the spur's north slope
+(W.CLUB_STAIR, 5 m each side of its line, fading over 4). There the built ground is `terrain.macro_z` exactly, on any
+machine, so a stair laid on it once stays on it after every terrain build (`tools/check_stairs.py`).
 
 ## Performance notes
 

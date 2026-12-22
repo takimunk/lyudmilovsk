@@ -759,6 +759,22 @@ def _ramp(d, r, soft):
 
 PROMENADE_Y = (450.0, 1250.0)
 
+# The old stair from the town's south end up the spur's north slope to the club's alley (city_plan L-CLUB-STAIR, drawn by
+# tools/public_spaces.py): bottom and top (x, y). keep_flat holds the macro height exactly in a corridor along it (the
+# zigzag keeps within ~3.3 m of this line), so no gully, knoll or erosion of the terrain build moves the ground under
+# a step: the stair is laid on that ground (terrain.macro_z) and stays above it on every build.
+CLUB_STAIR = ((20.0, 300.0), (10.0, 175.0))
+CLUB_STAIR_KEEP = 5.0             # full within this of the line, fading over CLUB_STAIR_FADE
+CLUB_STAIR_FADE = 4.0
+
+
+def club_stair_dist(x, y):
+    """Distance (m) from (x, y) to the club stair's line."""
+    (x0, y0), (x1, y1) = CLUB_STAIR
+    dx, dy = x1 - x0, y1 - y0
+    t = min(1.0, max(0.0, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(x - x0 - dx * t, y - y0 - dy * t)
+
 
 def keep_flat(x, y):
     """0..1: how much of the exact macro height must stay (1 = no natural detail on top), for the
@@ -788,6 +804,8 @@ def keep_flat(x, y):
         s_top = C.wall_s(len(C.WALLS) - 1, y) + C.WALL_DEPTH + C.TOP_KEEP
         k = max(k, C.city_mask(y) * _ramp(max(0.0, s - s_top), 0.0, 60.0))
     k = max(k, academ_flat(x, y))
+    if 160.0 < y < 315.0 and -10.0 < x < 40.0:
+        k = max(k, _ramp(club_stair_dist(x, y), CLUB_STAIR_KEEP, CLUB_STAIR_FADE))
     if y > 1450.0:
         k = max(k, _north().keep_flat(x, y))
     elif y < 380.0:
