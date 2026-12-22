@@ -121,6 +121,10 @@ private:
 	void TickVessel(float DeltaTime, AHeroCharacter* Hero, APlayerController* PC);
 	/** Y tended a step: the hand goes to the vessel for a moment. */
 	void StartStir(AHeroCharacter* Hero, APlayerController* PC);
+	/** Off the fire: the vessel lifted from the ring toward him, the hand on it, the view eased to it (false: no vessel). */
+	bool StartLift(AHeroCharacter* Hero, APlayerController* PC);
+	/** The lift is over (or there was none): the vessel goes, the plate's knock and the result line, the taste a moment later. */
+	void EndLift();
 	void SetPrompt(const FText& Text);
 	void Toast(const FText& Text) const;
 	int32 Today() const;
@@ -163,6 +167,15 @@ private:
 	float StirT = -1.f;
 	/** Seconds since the pot's second call or the smoke set the vessel rattling (below 0: still). */
 	float RattleT = -1.f;
+	/** Off the fire: seconds into the lift (below 0: none), from and to, whether it was a dish (not burnt), the result line
+	 *  told when it ends, and the taste told TasteIn seconds after (below 0: none waiting). */
+	float LiftT = -1.f;
+	FVector LiftFrom = FVector::ZeroVector;
+	FVector LiftTo = FVector::ZeroVector;
+	bool bLiftOk = false;
+	FText LiftResult;
+	FText TasteText;
+	float TasteIn = -1.f;
 	bool bStirHand = false;
 	FLyudLookEase StirLook;
 	bool bAwayWarned = false;

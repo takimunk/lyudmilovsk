@@ -220,6 +220,41 @@
   "en": "All of it burnt. I had to scrape the pan.",
   "ja": "全部焦げた。フライパンをこすって洗うはめになった。"
  },
+ "ui.cook.taste.3.1": {
+  "ru": "Попробовал первым, пока никто не видит. Вот это да.",
+  "en": "Tasted it first, while nobody was looking. Now that is something.",
+  "ja": "誰も見てないうちに一番に味見した。これはすごい。"
+ },
+ "ui.cook.taste.3.2": {
+  "ru": "Попробовал. Как у бабушки, честное слово.",
+  "en": "Had a taste. Like Grandma makes it, honestly.",
+  "ja": "味見した。本当に、おばあちゃんの味だ。"
+ },
+ "ui.cook.taste.3.3": {
+  "ru": "Попробовал — и ещё ложку, и ещё. Надо остановиться, это же на всех.",
+  "en": "Tasted it, then another spoonful, and another. I should stop: it is meant for everyone.",
+  "ja": "味見して、もうひと口、もうひと口。やめなきゃ、みんなの分なのに。"
+ },
+ "ui.cook.taste.2.1": {
+  "ru": "Попробовал. Хорошо! Соли бы чуть меньше, но кто считает.",
+  "en": "Had a taste. Good! A touch less salt next time, but who is counting.",
+  "ja": "味見した。うまい！塩がちょっと多いけど、まあいいか。"
+ },
+ "ui.cook.taste.2.2": {
+  "ru": "Попробовал. Вкусно. В следующий раз не буду зевать.",
+  "en": "Had a taste. Tasty. Next time I will not dawdle.",
+  "ja": "味見した。おいしい。次はぼんやりしないぞ。"
+ },
+ "ui.cook.taste.1.1": {
+  "ru": "Попробовал. Есть можно. Если не думать, каким оно могло быть.",
+  "en": "Had a taste. Edible. As long as I do not think about what it could have been.",
+  "ja": "味見した。食べられる。どうなるはずだったかを考えなければ。"
+ },
+ "ui.cook.taste.1.2": {
+  "ru": "Попробовал. Ну… сытно.",
+  "en": "Had a taste. Well… it is filling.",
+  "ja": "味見した。まあ……お腹はふくれる。"
+ },
  "ui.cook.jam_jar": {
   "ru": "Банка своего варенья. Такую не стыдно отнести на воскресный конкурс.",
   "en": "A jar of my own jam. One I need not be ashamed to take to the Sunday contest.",
