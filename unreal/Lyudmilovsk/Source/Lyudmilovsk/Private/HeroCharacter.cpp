@@ -21,6 +21,7 @@
 #include "HeroReachComponent.h"
 #include "HeroSeat.h"
 #include "HeroShadowMesh.h"
+#include "LyudMath.h"
 #include "LyudInventory.h"
 #include "Sailing/LyudDinghy.h"
 #include "Sea/LyudSwim.h"
@@ -358,6 +359,7 @@ void AHeroCharacter::Tick(float DeltaSeconds)
 	{
 		TurnBody(DeltaSeconds);
 	}
+	TickStandGlide(DeltaSeconds);
 	SitAlpha = FMath::FInterpConstantTo(SitAlpha, IsSeated() ? 1.f : 0.f, DeltaSeconds, 1.8f);
 	FeedAnimation(DeltaSeconds);
 	// a bicycle moves the body and bends it onto the saddle, pedals and bars (after the animation's state, before it runs)
@@ -607,6 +609,8 @@ void AHeroCharacter::StandUp()
 	}
 	// a step forward off the cushion (or out to the seat's exit), standing on the floor
 	const FVector At = GetStandUpSpot();
+	const FVector BodyWas = GetActorLocation();
+	USceneComponent* WasOn = SeatBase.Get();
 	SeatBase.Reset();
 	bSeatHeld = false;
 	SeatMove = nullptr;
@@ -618,10 +622,69 @@ void AHeroCharacter::StandUp()
 	const FVector EyeWas = EyeLocation();
 	SetActorLocationAndRotation(At, FRotator(0.f, BodyYaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-	// the view follows the body up off the seat over a moment (a step's worth or less: a far stand-up spot is a cut)
-	const FVector Jump = EyeWas - EyeLocation();
-	StandEyeJump = Jump.SizeSquared() < FMath::Square(120.f) ? Jump : FVector::ZeroVector;
-	StandEyeT = StandEyeJump.IsNearlyZero() ? 1.f : 0.f;
+	// within a stride the visible body rises and steps off the cushion over a moment behind the capsule, and the eyes with it
+	// (TickStandGlide); a far stand-up spot (an aisle's exit, a cabin's door) is a cut the eyes ease out of
+	EndStandGlide(true);
+	StandEyeJump = FVector::ZeroVector;
+	StandEyeT = 1.f;
+	if (FVector::DistSquared2D(BodyWas, At) < FMath::Square(120.f) && !IsOnBike())
+	{
+		const FTransform Frame = WasOn ? WasOn->GetComponentTransform() : FTransform::Identity;
+		StandGlideBase = WasOn;
+		StandGlideFrom = Frame.InverseTransformPosition(BodyWas);
+		StandGlideTo = Frame.InverseTransformPosition(At);
+		StandGlideMeshRest = GetMesh()->GetRelativeLocation();
+		StandGlideT = 0.f;
+		TickStandGlide(0.f);
+	}
+	else
+	{
+		const FVector Jump = EyeWas - EyeLocation();
+		StandEyeJump = Jump.SizeSquared() < FMath::Square(240.f) ? Jump : FVector::ZeroVector;
+		StandEyeT = StandEyeJump.IsNearlyZero() ? 1.f : 0.f;
+	}
+}
+
+void AHeroCharacter::EndStandGlide(bool bRestoreMesh)
+{
+	if (StandGlideT < 1.f && bRestoreMesh)
+	{
+		GetMesh()->SetRelativeLocation(StandGlideMeshRest);
+	}
+	StandGlideT = 1.f;
+	StandGlideBase.Reset();
+}
+
+void AHeroCharacter::TickStandGlide(float DeltaSeconds)
+{
+	if (StandGlideT >= 1.f)
+	{
+		return;
+	}
+	// a crouch (C) or a bicycle sets the mesh's offset itself: theirs from here on, nothing given back
+	if (bIsCrouched || IsOnBike())
+	{
+		EndStandGlide(false);
+		return;
+	}
+	const USceneComponent* B = StandGlideBase.Get();
+	const FTransform Frame = B ? B->GetComponentTransform() : FTransform::Identity;
+	const FVector To = Frame.TransformPosition(StandGlideTo);
+	// seated again, or something moved him off the stand spot by more than a stride (a teleport, a load, a door's link):
+	// the body is where the capsule is, now
+	StandGlideT = FMath::Min(1.f, StandGlideT + DeltaSeconds / 0.45f);
+	if (IsSeated() || StandGlideT >= 1.f || FVector::DistSquared(GetActorLocation(), To) > FMath::Square(160.f))
+	{
+		EndStandGlide(true);
+		return;
+	}
+	// what is left of the step: the hips come up off the cushion first (eased out), the feet carry the body forward after
+	// (eased in and out), so it reads as rising and stepping off rather than sliding
+	const FVector Left = Frame.TransformPosition(StandGlideFrom) - To;
+	const float Along = 1.f - LyudMath::Ease(StandGlideT);
+	const float Up = FMath::Square(1.f - FMath::Min(1.f, StandGlideT * 1.6f));
+	const FVector World(Left.X * Along, Left.Y * Along, Left.Z * Up);
+	GetMesh()->SetRelativeLocation(StandGlideMeshRest + GetActorQuat().UnrotateVector(World));
 }
 
 FVector AHeroCharacter::GetStandUpSpot() const

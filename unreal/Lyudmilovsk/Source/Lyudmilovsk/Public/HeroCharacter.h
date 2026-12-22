@@ -92,6 +92,9 @@ public:
 	void SetSeatTilt(float ViewShare) { SeatTiltView = FMath::Clamp(ViewShare, 0.f, 1.f); }
 	/** Gets up and steps off the seat, forward (or onto the seat's exit). */
 	void StandUp();
+	/** The visible body's step off the seat (a moment behind the capsule after StandUp) ends at once: it is where the
+	 *  capsule is. Anything that takes the mesh's relative transform as its rest (getting on a bike) calls this first. */
+	void SettleStandUp() { EndStandGlide(true); }
 	bool IsSeated() const { return SeatBase.IsValid(); }
 	/** Puts the body on the seat's frame as it is now. A seat that something moves after the hero's own tick (a dinghy:
 	 *  the yacht school ticks after the actors) calls this when it has moved it, so that he does not trail it by a frame. */
@@ -231,10 +234,21 @@ private:
 	FVector SitGlideFrom = FVector::ZeroVector;
 	float SitGlideYaw = 0.f;
 	float SitGlideT = 1.f;
-	/** Getting up the body is put on its feet off the seat at once (it has to walk and collide); the view comes after it
-	 *  over a moment instead: the eyes' jump, fading out (CalcCamera). */
+	/** Getting up the capsule is put on its feet off the seat at once (it has to walk and collide); the far case (a seat's
+	 *  exit more than a stride off) is a cut of the view instead: the eyes' jump, fading out (CalcCamera). */
 	FVector StandEyeJump = FVector::ZeroVector;
 	float StandEyeT = 1.f;
+	/** Within a stride the visible body (and with it the eyes and the shadow) lags behind the capsule instead and rises
+	 *  and steps off the cushion on an eased curve over StandGlideSeconds: the seat's body point and the stand spot, kept
+	 *  in the seat base's frame (a moving train or cabin leaves a world point behind), the mesh's rest offset, and how far
+	 *  the step is (1: done; nothing is written to the mesh then). TickStandGlide. */
+	void TickStandGlide(float DeltaSeconds);
+	void EndStandGlide(bool bRestoreMesh);
+	TWeakObjectPtr<USceneComponent> StandGlideBase;
+	FVector StandGlideFrom = FVector::ZeroVector;
+	FVector StandGlideTo = FVector::ZeroVector;
+	FVector StandGlideMeshRest = FVector::ZeroVector;
+	float StandGlideT = 1.f;
 	FVector StandOffset = FVector(38.f, 0.f, 0.f);
 	TEnumAsByte<ECollisionEnabled::Type> SeatedCollision = ECollisionEnabled::QueryAndPhysics;
 	/** Between SitOn and StandUp: the capsule's collision and the walking are off. SeatBase alone cannot tell (it is weak:
