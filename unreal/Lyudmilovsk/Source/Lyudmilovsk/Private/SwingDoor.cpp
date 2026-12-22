@@ -180,3 +180,28 @@ bool ASwingDoor::PlayerCanUse(const APawn* Pawn, const FVector& Eye, const FVect
 	OutDistance = Best;
 	return bHit;
 }
+
+FVector ASwingDoor::GetHandleLocation(const FVector& From) const
+{
+	// (asked on E only: a list of its own is fine here)
+	TArray<UPrimitiveComponent*> Prims;
+	GetLeafPrimitives(Prims);
+	const FVector Hand = From - FVector(0.f, 0.f, 55.f);
+	FVector Best = FVector::ZeroVector;
+	double BestD = TNumericLimits<double>::Max();
+	for (const UPrimitiveComponent* P : Prims)
+	{
+		if (!P || !P->IsVisible() || P->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+		{
+			continue;
+		}
+		const FVector On = P->Bounds.GetBox().GetClosestPointTo(Hand);
+		const double D = FVector::DistSquared(On, Hand);
+		if (D < BestD)
+		{
+			BestD = D;
+			Best = On;
+		}
+	}
+	return BestD < TNumericLimits<double>::Max() ? Best : Super::GetHandleLocation(From);
+}
