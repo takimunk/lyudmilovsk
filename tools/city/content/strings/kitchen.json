@@ -115,6 +115,11 @@
   "en": "Y — to the hot plate: cook from my own",
   "ja": "Y：電熱器へ（自分の材料で作る）"
  },
+ "ui.cook.hint_first": {
+  "ru": "Плита. Y — посмотреть, что можно сварить из своего: с грядки и из улова",
+  "en": "A stove. Y: see what I could cook from my own, from the bed and the catch",
+  "ja": "コンロだ。Y：畑や釣りでとった自分のもので、何が作れるか見る"
+ },
  "ui.cook.busy": {
   "ru": "Сначала сниму с огня то, что уже стоит.",
   "en": "First I take off what is on the fire already.",
@@ -174,6 +179,11 @@
   "ru": "Упустил момент…",
   "en": "Missed the moment…",
   "ja": "タイミングを逃した…"
+ },
+ "ui.cook.hint_slip": {
+  "ru": "Кастрюля ждёт секунд пять: позвала — сразу Y, пока не поздно.",
+  "en": "A pot waits about five seconds: when it calls, Y at once, before it is too late.",
+  "ja": "鍋が待ってくれるのは五秒くらい。呼ばれたら、手遅れになる前にすぐY。"
  },
  "ui.cook.ready": {
   "ru": "Готово!   Y — снять с огня",

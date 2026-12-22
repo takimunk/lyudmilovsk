@@ -146,6 +146,10 @@ namespace LyudKitchenImpl
 	constexpr float RattleDeg = 3.f;
 	constexpr float RattleHop = 0.6f;
 
+	/** ULyudKitchen::TaughtBits: the first stove's hint was said; the first slip's. */
+	constexpr int32 TaughtStove = 1;
+	constexpr int32 TaughtSlip = 2;
+
 	/** Off the fire: the vessel lifted from the ring toward the cook (s, cm up, cm toward him); the taste comes this long after. */
 	constexpr float LiftSeconds = 0.75f;
 	constexpr float LiftUp = 20.f;
@@ -223,7 +227,8 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 				*Pot = LyudKitchen::FPot();
 			}
 			HideVessel();
-			CookedBits = Dishes = Burnt = VegTaken = VegRoubles = 0;
+			TasteIn = -1.f;
+			CookedBits = Dishes = Burnt = VegTaken = VegRoubles = TaughtBits = 0;
 			VegDay = -1;
 			PotBackItems.Reset();
 			PotBackSpecies.Reset();
@@ -250,6 +255,7 @@ void ULyudKitchen::OnWorldBeginPlay(UWorld& InWorld)
 				*Pot = LyudKitchen::FPot();
 			}
 			HideVessel();
+			TasteIn = -1.f;
 			SetPrompt(FText::GetEmpty());
 		});
 		AfterLoadHandle = Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
@@ -469,7 +475,15 @@ void ULyudKitchen::Tick(float DeltaTime)
 				[Things = ULyudCityThings::Get(this)](const std::string& Stamp) { return Things && Things->HasStamp(LyudStr::Str(Stamp)); }))
 		{
 			bHinted = true;
+			TaughtBits |= TaughtStove;
 			Toast(LyudText::Get(Spots[NearSpot].Heat ? TEXT("ui.cook.hint") : TEXT("ui.cook.hint_plate")));
+		}
+		else if (NearSpot >= 0 && !bHinted && !(TaughtBits & TaughtStove) && Dishes == 0 && !Pot->Busy() && SpotOpen(Spots[NearSpot]))
+		{
+			// the first stove ever, with nothing to cook yet in the pockets: once, what Y does here and what it wants
+			bHinted = true;
+			TaughtBits |= TaughtStove;
+			Toast(LyudText::Get(TEXT("ui.cook.hint_first")));
 		}
 	}
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
@@ -838,6 +852,12 @@ void ULyudKitchen::TickPot(float DeltaTime, const AHeroCharacter* Hero)
 		break;
 	case LyudKitchen::EPotEvent::StepMissed:
 		Toast(LyudText::Get(TEXT("ui.cook.missed")));
+		if (!(TaughtBits & TaughtSlip))
+		{
+			// the first slip ever: how long a call waits, said once
+			TaughtBits |= TaughtSlip;
+			Toast(LyudText::Get(TEXT("ui.cook.hint_slip")));
+		}
 		SetPrompt(LyudText::Get(TEXT("ui.cook.cooking"), { FStringFormatArg(DishName()) }));
 		break;
 	case LyudKitchen::EPotEvent::Ready:

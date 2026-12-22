@@ -71,6 +71,8 @@ public:
 	UPROPERTY(SaveGame) int32 CookedBits = 0;
 	UPROPERTY(SaveGame) int32 Dishes = 0;
 	UPROPERTY(SaveGame) int32 Burnt = 0;
+	/** The once-ever hints said (a bit each: the first stove, the first slip; LyudKitchenImpl::Taught*). */
+	UPROPERTY(SaveGame) int32 TaughtBits = 0;
 	/** The restaurant's buying of vegetables: the day it counts (days since 2000), things taken that day, all it paid. */
 	UPROPERTY(SaveGame) int32 VegDay = -1;
 	UPROPERTY(SaveGame) int32 VegTaken = 0;
