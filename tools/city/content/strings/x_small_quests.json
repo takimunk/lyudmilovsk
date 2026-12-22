@@ -13,7 +13,7 @@
  "quest.room_settle.things.log": {
   "ru": "Начать с малого: поставить что-нибудь своё на полку или приколоть к доске. Открытку, билет, фотографию.",
   "en": "Start small: put something of my own on a shelf or pin it to the board. A postcard, a ticket, a photo.",
-  "ja": "小さなことから始めよう。自分のものを棚に置くか、ボードに留める。絵葉書でも、切符でも、写真でも。"
+  "ja": "小さなことから始めよう。自分のものを棚に置くか、ボードに留める。絵はがきでも、切符でも、写真でも。"
  },
  "quest.room_settle.warm.log": {
   "ru": "Уже лучше. Теперь чтобы тут пахло жильём: сварить что-нибудь на плитке и заглянуть к цветочному горшку.",
@@ -53,7 +53,7 @@
  "quest.room_settle.done": {
   "ru": "Хозяин заглянул в дверь, послушал пластинку и молча положил на стол открытку и десять рублей: «На новоселье. Повесь куда-нибудь».",
   "en": "The owner looked in at the door, listened to the record and silently put a postcard and ten rubles on the desk: \"For the housewarming. Hang it somewhere.\"",
-  "ja": "オーナーが戸口からのぞき、レコードを聴いて、黙って机に絵葉書と十ルーブルを置いた。「引っ越し祝いだ。どこかに飾れ」"
+  "ja": "オーナーが戸口からのぞき、レコードを聴いて、黙って机に絵はがきと十ルーブルを置いた。「引っ越し祝いだ。どこかに飾れ」"
  },
  "quest.soda_round.title": {
   "ru": "Сироп по расписанию",

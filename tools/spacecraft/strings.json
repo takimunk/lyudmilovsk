@@ -171,17 +171,17 @@
  },
  "ui.flight.look_big": {
   "ru": "E — наклониться к большому иллюминатору",
-  "en": "E — lean to the big porthole",
+  "en": "E — lean towards the big porthole",
   "ja": "E：大きな窓をのぞく"
  },
  "ui.flight.look_left": {
   "ru": "E — наклониться к левому иллюминатору",
-  "en": "E — lean to the left porthole",
+  "en": "E — lean towards the left porthole",
   "ja": "E：左の窓をのぞく"
  },
  "ui.flight.look_right": {
   "ru": "E — наклониться к правому иллюминатору",
-  "en": "E — lean to the right porthole",
+  "en": "E — lean towards the right porthole",
   "ja": "E：右の窓をのぞく"
  },
  "ui.flight.look_back": {

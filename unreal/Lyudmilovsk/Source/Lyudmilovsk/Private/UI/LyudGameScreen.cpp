@@ -22,6 +22,8 @@
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "Misc/PackageName.h"
+#include "NpcDialogue.h"
+#include "EngineUtils.h"
 #include "Audio/LyudSoundscape.h"
 #include "Animals/AnimalFriends.h"
 #include "Birds/BirdBook.h"
@@ -154,6 +156,7 @@ void ULyudGameScreen::OnWorldBeginPlay(UWorld& InWorld)
 	}
 	QuietFor = 2.f;
 	bAnnounced = false;
+	FirstStep = 0;
 	bWalked = false;
 	bWalkFromSet = false;
 	// what the diary's first opening loads (its handwriting, paper, page material, the maps): read in the background
@@ -605,31 +608,52 @@ void ULyudGameScreen::Toast(const FText& Text, bool bQuest)
 {
 	if (Hud)
 	{
-		ULyudSoundscapeSubsystem::PlayUI(this, bQuest ? ELyudUISound::Quest : ELyudUISound::Note);
+		// (the HUD plays the note's sound when it comes up: a burst of notes is heard one by one, as it is read)
 		Hud->Toast(Text, bQuest);
 	}
 }
 
+FText ULyudGameScreen::NextStepText(FName Quest) const
+{
+	// the first objective of the quest's stage that is not met yet: what the player is to do now
+	const ULyudQuests* Q = ULyudQuests::Get(GetWorld());
+	if (!Q)
+	{
+		return FText::GetEmpty();
+	}
+	for (const TPair<const FLyudQuestObjective*, int32>& O : Q->CurrentObjectives(Quest))
+	{
+		if (O.Key && O.Value < O.Key->Need)
+		{
+			return ULyudQuests::ObjectiveText(Quest, *O.Key, O.Value);
+		}
+	}
+	return FText::GetEmpty();
+}
+
 void ULyudGameScreen::OnNews(ELyudQuestNews What, FName Id)
 {
+	if (!Hud)
+	{
+		return;
+	}
 	const FString Title = ULyudQuests::QuestTitle(Id).ToString();
 	switch (What)
 	{
 	case ELyudQuestNews::Started:
 		if (QuietFor <= 0.f)
 		{
-			Toast(LyudText::Get(TEXT("ui.toast.quest_new"), { FStringFormatArg(Title) }), true);
+			Hud->NewQuestToast(Title, NextStepText(Id));
 		}
 		break;
 	case ELyudQuestNews::Stage:
-		Toast(LyudText::Get(TEXT("ui.toast.quest_stage"), { FStringFormatArg(Title) }), true);
+		Hud->QuestToast(ELyudToast::Quest, LyudText::Get(TEXT("ui.toast.quest_stage"), { FStringFormatArg(Title) }), NextStepText(Id));
 		break;
 	case ELyudQuestNews::Done:
-		ULyudSoundscapeSubsystem::PlayUI(this, ELyudUISound::Done);
-		Toast(LyudText::Get(TEXT("ui.toast.quest_done"), { FStringFormatArg(Title) }), true);
+		Hud->QuestToast(ELyudToast::QuestDone, LyudText::Get(TEXT("ui.toast.quest_done"), { FStringFormatArg(Title) }), FText::GetEmpty());
 		break;
 	case ELyudQuestNews::Place:
-		Toast(LyudText::Get(TEXT("ui.toast.place"), { FStringFormatArg(ULyudQuests::PlaceName(Id).ToString()) }));
+		Hud->Toast(LyudText::Get(TEXT("ui.toast.place"), { FStringFormatArg(ULyudQuests::PlaceName(Id).ToString()) }), false);
 		break;
 	default:
 		break;
@@ -638,13 +662,105 @@ void ULyudGameScreen::OnNews(ELyudQuestNews What, FName Id)
 
 void ULyudGameScreen::OnItemAdded(FName Id, int32 Count)
 {
-	if (QuietFor > 0.f)
+	if (QuietFor > 0.f || !Hud)
 	{
 		return;
 	}
-	const FString Name = ULyudInventory::ItemName(Id).ToString();
-	Toast(Count > 1 ? LyudText::Get(TEXT("ui.toast.items"), { FStringFormatArg(Name), FStringFormatArg(Count) })
-	                : LyudText::Get(TEXT("ui.toast.item"), { FStringFormatArg(Name) }));
+	Hud->ItemToast(Id, Count);
+}
+
+void ULyudGameScreen::UpdateFirstSteps(APlayerController* PC, float DeltaTime)
+{
+	// A new game's first minutes, one hint at a time and only when nothing else asks for the eyes: how to walk and look
+	// (until he walks), then the diary's keys (until it is opened), later where all the keys are listed (H). A load
+	// shows none (FirstStep stays 0).
+	if (FirstStep <= 0 || FirstStep >= 7 || !Hud || !PC)
+	{
+		return;
+	}
+	UWorld* World = GetWorld();
+	auto Busy = [this, World]()
+	{
+		const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
+		const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
+		if (IsOpen() || (Menu && Menu->IsOpen()) || (UI && UI->IsOpen()) || UGameplayStatics::IsGamePaused(World))
+		{
+			return true;
+		}
+		// (a talk's panel is where the hint would be read; the director is kept, not iterated for each frame a hint waits:
+		// TActorIterator gathers the class's objects into a new array each time)
+		if (!TalkDirector.IsValid() && TalkDirectorLookAt <= 0.f)
+		{
+			TalkDirectorLookAt = 2.f;
+			TActorIterator<ANpcTalkDirector> DirectorIt(World);
+			TalkDirector = DirectorIt ? *DirectorIt : nullptr;
+		}
+		const ANpcTalkDirector* Director = TalkDirector.Get();
+		return Director && Director->IsTalking();
+	};
+	auto Show = [this](std::initializer_list<const TCHAR*> Keys, float Seconds)
+	{
+		TArray<FText> Chips;
+		for (const TCHAR* Key : Keys)
+		{
+			Chips.Add(LyudText::Get(Key));
+		}
+		Hud->Hint(Chips, Seconds);
+	};
+	FirstStepAt -= DeltaTime;
+	TalkDirectorLookAt -= DeltaTime;
+	switch (FirstStep)
+	{
+	case 1:
+		if (bWalked)
+		{
+			FirstStep = 3;
+			FirstStepAt = 4.f;
+		}
+		else if (FirstStepAt <= 0.f && !Busy())
+		{
+			Show({ TEXT("ui.hint.walk"), TEXT("ui.hint.look") }, 14.f);
+			FirstStep = 2;
+		}
+		break;
+	case 2:
+		if (bWalked || !Hud->HasHint())
+		{
+			Hud->EndHint();
+			FirstStep = 3;
+			FirstStepAt = 4.f;
+		}
+		break;
+	case 3:
+		if (bWalked && FirstStepAt <= 0.f && !Busy())
+		{
+			Show({ TEXT("ui.hint.journal"), TEXT("ui.hint.map"), TEXT("ui.hint.things") }, 11.f);
+			FirstStep = 4;
+		}
+		break;
+	case 4:
+		if (IsOpen() || !Hud->HasHint())
+		{
+			Hud->EndHint();
+			FirstStep = 5;
+			FirstStepAt = 45.f;
+		}
+		break;
+	case 5:
+		if (FirstStepAt <= 0.f && !Busy())
+		{
+			Show({ TEXT("ui.hint.keys"), TEXT("ui.hint.menu") }, 9.f);
+			FirstStep = 6;
+		}
+		break;
+	default:
+		if (PC->WasInputKeyJustPressed(EKeys::H) || !Hud->HasHint())
+		{
+			Hud->EndHint();
+			FirstStep = 7;
+		}
+		break;
+	}
 }
 
 UTexture2D* ULyudGameScreen::MapTexture()
@@ -794,13 +910,17 @@ void ULyudGameScreen::Tick(float DeltaTime)
 	}
 	if (QuietFor > 0.f && (QuietFor -= DeltaTime) <= 0.f && !bAnnounced)
 	{
-		// a new game: name the quest it begins with
+		// a new game: name the quest it begins with, and what it asks first
 		bAnnounced = true;
-		if (const ULyudQuests* Q = ULyudQuests::Get(World); Q && !Q->ShownQuest().IsNone())
+		if (const ULyudQuests* Q = ULyudQuests::Get(World); Q && !Q->ShownQuest().IsNone() && Hud)
 		{
-			Toast(LyudText::Get(TEXT("ui.toast.quest_new"), { FStringFormatArg(ULyudQuests::QuestTitle(Q->ShownQuest()).ToString()) }), true);
+			Hud->NewQuestToast(ULyudQuests::QuestTitle(Q->ShownQuest()).ToString(), NextStepText(Q->ShownQuest()));
 		}
+		// ...and then, one at a time, the few keys the first minutes need (FirstSteps)
+		FirstStep = 1;
+		FirstStepAt = 3.f;
 	}
+	UpdateFirstSteps(PC, DeltaTime);
 
 	// the keys: a section's key takes the diary out on it, turns to it, or (on it) puts the diary away
 	ELyudScreenTab Want = Tab;

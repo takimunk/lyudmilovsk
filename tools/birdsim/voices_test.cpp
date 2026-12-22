@@ -181,6 +181,27 @@ namespace VoiceTest
 			Check(!bRainSong && Wet < Dawn * 0.3f, F("in the rain it does not sing and calls little (%.2f a minute)", Wet));
 			Check(Hot < Mild * 0.5f && !bHotSong, F("in the midday heat it is quiet: %.2f calls a minute at 30 C against %.2f at 18 C, and no song", Hot, Mild));
 			Check(bDuskSong && Dusk > 0.f && Dusk < Dawn, F("it sings again at dusk (%.1f a minute), less than at dawn", Dusk));
+			// the song eases in and out (it stepped: a species fell silent in one second at its chorus' end): minute by
+			// minute from before dawn to after dusk, no change over a sixth of the dawn's rate
+			W.Sites[W.Birds[Id].Site].Kind = EHabitat::Broadleaf;
+			float Step = 0.f, Prev = -1.f;
+			for (float H = W.Sunrise - 2.f; H < W.Sunset + 1.5f; H += 1.f / 60.f)
+			{
+				W.Hour = H;
+				const float Now = W.VoiceNow(W.Birds[Id], V);
+				if (Prev >= 0.f)
+				{
+					Step = std::max(Step, std::fabs(Now - Prev));
+				}
+				Prev = Now;
+			}
+			Check(Step < Dawn / 6.f, F("its song eases in and out through the day: at most %.2f a minute's change in a minute (dawn %.1f)", Step, Dawn));
+			// a strong wind quiets them
+			W.Hour = W.Sunrise - 0.5f;
+			W.Wind = V3(14.f, 0.f, 0.f);
+			const float Windy = W.VoiceNow(W.Birds[Id], V);
+			W.Wind = V3(0.f, 0.f, 0.f);
+			Check(Windy < Dawn * 0.4f, F("in a 14 m/s wind it sings little (%.2f a minute against %.1f)", Windy, Dawn));
 		}
 	}
 
