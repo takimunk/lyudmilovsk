@@ -618,6 +618,12 @@ void ULyudKitchen::OpenPage(int32 Spot, uint8 Heat)
 	{
 		Page = SNew(SLyudCityPage);
 		Viewport->AddViewportWidgetContent(Page.ToSharedRef(), 61);
+		// the recipes' page turned up (not on a rebuild after a language switch): its paper heard, as the restaurant's card
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			const APawn* Reader = UGameplayStatics::GetPlayerPawn(this, 0);
+			Scape->PlayEffect(TEXT("rest_menu"), Reader ? Reader->GetActorLocation() + FVector(0.f, 0.f, 120.f) : (Spots.IsValidIndex(Spot) ? Spots[Spot].At : FVector::ZeroVector), 0.45f);
+		}
 	}
 	Page->SetScreen(false);
 	Page->SetPage(LyudText::Get(Heat ? TEXT("ui.cook.title") : TEXT("ui.cook.title_plate")), FText::FromString(Body.TrimEnd()), LyudText::Get(TEXT("ui.cook.keys")));
