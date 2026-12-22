@@ -1212,6 +1212,13 @@ void ALyudRestaurant::UpdateState()
 	if (bWantLock != bLocked)
 	{
 		bLocked = bWantLock;
+		// closed for the night with him gone: his table is cleared and laid again with the rest (a paid dish of his left on
+		// it kept the table his, and every other table from him, for days)
+		if (bLocked && Tables.IsValidIndex(HeroTableIx) && HeroSeatIx < 0)
+		{
+			UE_LOG(LogTemp, Display, TEXT("RESTTEST table %s cleared at closing"), *Tables[HeroTableIx].Id.ToString());
+			ResetHeroTable();
+		}
 		for (const TWeakObjectPtr<ALyudDoorBase>& D : Doors)
 		{
 			if (ALyudDoorBase* Door = D.Get())
