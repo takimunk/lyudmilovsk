@@ -536,11 +536,13 @@ namespace CityKit
 				M.Quad(P(I, 0.f, -0.1f), P(I, 0.f, 0.36f), P(I + 1, 0.f, 0.36f), P(I + 1, 0.f, -0.1f), G);
 			}
 			M.Disc(FVector(0, 0, 0.03f), 0.f, Rx + 0.02f, N, Paint(48, 50, 36, 0.95f), Ry + 0.02f);
+			// the kerb's blocks end at its visible top (0.36 m, from -0.1 m): 0.45 m stood seated and walking people 9 cm
+			// above the granite
 			for (int32 I = 0; I < 24; I++)
 			{
 				const float A = 2.f * PI * I / 24;
-				M.Collide(FVector(FMath::Cos(A) * (Rx + 0.25f), FMath::Sin(A) * (Ry + 0.25f), 0.2f),
-					FVector(0.3f, FMath::Max(Rx, Ry) * PI / 24 + 0.2f, 0.25f), FMath::RadiansToDegrees(FMath::Atan2(FMath::Sin(A) * Rx, FMath::Cos(A) * Ry)));
+				M.Collide(FVector(FMath::Cos(A) * (Rx + 0.25f), FMath::Sin(A) * (Ry + 0.25f), 0.13f),
+					FVector(0.3f, FMath::Max(Rx, Ry) * PI / 24 + 0.2f, 0.23f), FMath::RadiansToDegrees(FMath::Atan2(FMath::Sin(A) * Rx, FMath::Cos(A) * Ry)));
 			}
 		}
 
