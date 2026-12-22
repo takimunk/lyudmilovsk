@@ -26,6 +26,8 @@ public:
 	bool Order();
 
 private:
+	/** The card has faded in once (Rebuild does not play it again). */
+	bool bFadedIn = false;
 	TWeakObjectPtr<ALyudRestaurant> Owner;
 	TMap<FName, int32> Counts;
 	FText Status;

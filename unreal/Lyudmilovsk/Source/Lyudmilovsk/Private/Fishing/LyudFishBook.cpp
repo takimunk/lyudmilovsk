@@ -1,4 +1,5 @@
 #include "Fishing/LyudFishBook.h"
+#include "UI/SLyudFade.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Engine/GameViewportClient.h"
@@ -98,49 +99,52 @@ public:
 		const int32 Kinds = State ? State->Log.Num() : 0;
 		ChildSlot
 		[
-			SNew(SOverlay)
-			+ SOverlay::Slot()[SNew(SImage).Image(LyudUI::ShadeBrush())]
-			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+			SNew(SLyudFade).Duration(0.2f).Offset(FVector2f(0.f, 0.f))
 			[
-				SNew(SBorder).BorderImage(&Paper).Padding(FMargin(30.f, 22.f))
+				SNew(SOverlay)
+				+ SOverlay::Slot()[SNew(SImage).Image(LyudUI::ShadeBrush())]
+				+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()
+					SNew(SBorder).BorderImage(&Paper).Padding(FMargin(30.f, 22.f))
 					[
-						SNew(STextBlock).Font(LyudUI::Font(30, "Bold")).ColorAndOpacity(BookInk).Text(LyudText::Get(TEXT("ui.fishbook.title")))
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 14)
-					[
-						SNew(STextBlock).Font(LyudUI::Font(16, "Italic")).ColorAndOpacity(BookInkSoft).Text(LyudText::Get(TEXT("ui.fishbook.subtitle")))
-					]
-					+ SVerticalBox::Slot().AutoHeight()
-					[
-						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().AutoWidth()
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(SBox).WidthOverride(380.f).HeightOverride(640.f)[SNew(SScrollBox) + SScrollBox::Slot()[List.ToSharedRef()]]
+							SNew(STextBlock).Font(LyudUI::Font(30, "Bold")).ColorAndOpacity(BookInk).Text(LyudText::Get(TEXT("ui.fishbook.title")))
 						]
-						+ SHorizontalBox::Slot().AutoWidth().Padding(18, 0)
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 14)
 						[
-							SNew(SBox).WidthOverride(2.f).HeightOverride(640.f)[SNew(SImage).Image(&Fold)]
+							SNew(STextBlock).Font(LyudUI::Font(16, "Italic")).ColorAndOpacity(BookInkSoft).Text(LyudText::Get(TEXT("ui.fishbook.subtitle")))
 						]
-						+ SHorizontalBox::Slot().AutoWidth()
+						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(SBox).HeightOverride(640.f)[Right.ToSharedRef()]
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().AutoWidth()
+							[
+								SNew(SBox).WidthOverride(380.f).HeightOverride(640.f)[SNew(SScrollBox) + SScrollBox::Slot()[List.ToSharedRef()]]
+							]
+							+ SHorizontalBox::Slot().AutoWidth().Padding(18, 0)
+							[
+								SNew(SBox).WidthOverride(2.f).HeightOverride(640.f)[SNew(SImage).Image(&Fold)]
+							]
+							+ SHorizontalBox::Slot().AutoWidth()
+							[
+								SNew(SBox).HeightOverride(640.f)[Right.ToSharedRef()]
+							]
 						]
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)
-					[
-						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().FillWidth(1.f)
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)
 						[
-							SNew(STextBlock).Font(LyudUI::Font(15, "Italic")).ColorAndOpacity(BookPencil)
-							.Text(LyudText::Get(TEXT("ui.fishbook.totals"), { FStringFormatArg(State ? State->Total : 0), FStringFormatArg(Kinds),
-								FStringFormatArg(LyudFishing::NumCatchable()), FStringFormatArg(State ? State->Cooked : 0) }))
-						]
-						+ SHorizontalBox::Slot().AutoWidth()
-						[
-							SNew(STextBlock).Font(LyudUI::Font(14)).ColorAndOpacity(BookInkSoft).Text(LyudText::Get(TEXT("ui.fishbook.hint")))
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().FillWidth(1.f)
+							[
+								SNew(STextBlock).Font(LyudUI::Font(15, "Italic")).ColorAndOpacity(BookPencil)
+								.Text(LyudText::Get(TEXT("ui.fishbook.totals"), { FStringFormatArg(State ? State->Total : 0), FStringFormatArg(Kinds),
+									FStringFormatArg(LyudFishing::NumCatchable()), FStringFormatArg(State ? State->Cooked : 0) }))
+							]
+							+ SHorizontalBox::Slot().AutoWidth()
+							[
+								SNew(STextBlock).Font(LyudUI::Font(14)).ColorAndOpacity(BookInkSoft).Text(LyudText::Get(TEXT("ui.fishbook.hint")))
+							]
 						]
 					]
 				]

@@ -1,4 +1,5 @@
 #include "Books/SLyudBook.h"
+#include "UI/SLyudFade.h"
 
 #include "Brushes/SlateColorBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -105,6 +106,7 @@ void SLyudBookReader::Construct(const FArguments& InArgs)
 	OnClose = InArgs._OnClose;
 	WantOffset = FMath::Max(0, InArgs._Bookmark);
 	SetCanTick(true);
+	SetRenderOpacity(0.f);
 	LoadingText = LyudText::Get(TEXT("ui.books.loading")).ToString();
 	MissingText = LyudText::Get(TEXT("ui.books.missing")).ToString();
 	KeysText = LyudText::Get(TEXT("reading.keys")).ToString();
@@ -353,6 +355,12 @@ void SLyudBookReader::StartLayout()
 void SLyudBookReader::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	Allotted = FVector2f(AllottedGeometry.GetLocalSize());
+	// the open book fades in over 0.2 s (it ticks anyway: no timer of its own)
+	if (OpenFade < 1.f)
+	{
+		OpenFade = FMath::Min(1.f, OpenFade + InDeltaTime / 0.2f);
+		SetRenderOpacity(1.f - FMath::Square(1.f - OpenFade));
+	}
 	if (bLoading && LoadTask.IsCompleted())
 	{
 		bLoading = false;
@@ -678,55 +686,58 @@ void SLyudBookCatalog::Construct(const FArguments& InArgs)
 	];
 	ChildSlot
 	[
-		SNew(SOverlay)
-		+ SOverlay::Slot()[SNew(SBorder).BorderImage(LyudUI::ShadeBrush())]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		SNew(SLyudFade).Duration(0.2f).Offset(FVector2f(0.f, 0.f))
 		[
-			SNew(SBox).WidthOverride(980.f).HeightOverride(720.f)
+			SNew(SOverlay)
+			+ SOverlay::Slot()[SNew(SBorder).BorderImage(LyudUI::ShadeBrush())]
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 			[
-				SNew(SBorder).BorderImage(LyudUI::PanelBrush()).Padding(26.f)
+				SNew(SBox).WidthOverride(980.f).HeightOverride(720.f)
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()
+					SNew(SBorder).BorderImage(LyudUI::PanelBrush()).Padding(26.f)
 					[
-						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(STextBlock).Font(Big).ColorAndOpacity(LyudUI::Bright)
-							.Text(LyudText::Get(bAtDesk ? TEXT("ui.books.catalog.title") : TEXT("ui.books.mine.title")))
-						]
-						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-						[
-							SNew(SButton).ButtonStyle(&LyudUI::Button()).ContentPadding(FMargin(14.f, 6.f))
-							.OnClicked_Lambda([WeakSelf] { if (TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin()) { S->OnClose.ExecuteIfBound(); } return FReply::Handled(); })
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 							[
-								SNew(STextBlock).Font(Normal).ColorAndOpacity(LyudUI::Text).Text(LyudText::Get(TEXT("ui.books.close")))
+								SNew(STextBlock).Font(Big).ColorAndOpacity(LyudUI::Bright)
+								.Text(LyudText::Get(bAtDesk ? TEXT("ui.books.catalog.title") : TEXT("ui.books.mine.title")))
+							]
+							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+							[
+								SNew(SButton).ButtonStyle(&LyudUI::Button()).ContentPadding(FMargin(14.f, 6.f))
+								.OnClicked_Lambda([WeakSelf] { if (TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin()) { S->OnClose.ExecuteIfBound(); } return FReply::Handled(); })
+								[
+									SNew(STextBlock).Font(Normal).ColorAndOpacity(LyudUI::Text).Text(LyudText::Get(TEXT("ui.books.close")))
+								]
 							]
 						]
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 12)
-					[
-						SAssignNew(Status, STextBlock).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Dim)
-						.Text_Lambda([WeakSelf] { TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin(); return S ? S->StatusText() : FText::GetEmpty(); })
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
-					[
-						SNew(STextBlock).Font(LyudUI::Font(14)).ColorAndOpacity(LyudUI::Good).AutoWrapText(true)
-						.Text_Lambda([WeakSelf] { TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin(); return S ? S->Note : FText::GetEmpty(); })
-						.Visibility_Lambda([WeakSelf] { TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin(); return S && !S->Note.IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed; })
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[Langs]
-					+ SVerticalBox::Slot().FillHeight(1.f)
-					[
-						SAssignNew(List, SListView<TSharedPtr<FString>>)
-						.ListItemsSource(&Rows)
-						.SelectionMode(ESelectionMode::None)
-						.OnGenerateRow(this, &SLyudBookCatalog::MakeRow)
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)
-					[
-						SNew(STextBlock).Font(LyudUI::Font(12)).ColorAndOpacity(LyudUI::Faint).AutoWrapText(true)
-						.Text(LyudText::Get(TEXT("ui.books.catalog.note")))
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 12)
+						[
+							SAssignNew(Status, STextBlock).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Dim)
+							.Text_Lambda([WeakSelf] { TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin(); return S ? S->StatusText() : FText::GetEmpty(); })
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
+						[
+							SNew(STextBlock).Font(LyudUI::Font(14)).ColorAndOpacity(LyudUI::Good).AutoWrapText(true)
+							.Text_Lambda([WeakSelf] { TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin(); return S ? S->Note : FText::GetEmpty(); })
+							.Visibility_Lambda([WeakSelf] { TSharedPtr<SLyudBookCatalog> S = WeakSelf.Pin(); return S && !S->Note.IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed; })
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[Langs]
+						+ SVerticalBox::Slot().FillHeight(1.f)
+						[
+							SAssignNew(List, SListView<TSharedPtr<FString>>)
+							.ListItemsSource(&Rows)
+							.SelectionMode(ESelectionMode::None)
+							.OnGenerateRow(this, &SLyudBookCatalog::MakeRow)
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)
+						[
+							SNew(STextBlock).Font(LyudUI::Font(12)).ColorAndOpacity(LyudUI::Faint).AutoWrapText(true)
+							.Text(LyudText::Get(TEXT("ui.books.catalog.note")))
+						]
 					]
 				]
 			]
