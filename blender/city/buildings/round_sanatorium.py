@@ -32,6 +32,7 @@ from furn_int2 import Furn
 import interior_kit
 import _homekit as hk
 import dress_kit as dk
+import _carekit as ck
 
 INFO = {
     "name_ru": "Санаторий «Корона»", "name_en": "Crown Sanatorium",
@@ -255,7 +256,7 @@ def _furnish_hall(B, hall, t):
     nx_, ny_ = _at(14.0, th_r, 0.55)
     kit.newspaper(B, nx_, ny_ - 0.0, 1.1, yaw=_yout(th_r) + 15, cellname=None, seed=3)
     B.thing("lobby_paper", "take", (nx_, ny_, 1.12), _yout(th_r), item="daily_paper")
-    kit.table_lamp(B, *_at(14.0, th_r, 0.0), z=1.1, yaw=_yout(th_r))
+    kit.table_lamp(B, *_at(14.0, th_r, 0.0), z=0.75, yaw=_yout(th_r))         # care: on the work top (it hung over it at the ledge's height)
     kit.chair(B, *_at(13.1, th_r, 0.0), yaw=_yout(th_r), kind="tube", mat="CT_PlasterRed")
     pt, yw, L = _edge_pt(q, 10, L_of(q, 10) / 2)
     kit.picture(B, pt[0], pt[1], yaw=yw, name="painting_sea_night", w=0.9, zc=4.12)
@@ -370,7 +371,7 @@ def _furnish_hall(B, hall, t):
         kit.radiator(B, pt[0], pt[1], yaw=yw, w=1.3, h=0.42)
     # planters along the courtyard windows
     for thp in (-120.2, -112.8, -98.0):     # -104.6: the library trolley now stands there
-        kit.plant(B, *pol(12.85, thp), kind=("fern", "ficus")[int(thp) % 2], pot="CT_TileWhite", h=1.1, seed=int(thp))
+        kit.plant(B, *pol(13.2, thp), kind=("fern", "ficus")[int(thp) % 2], pot="CT_TileWhite", h=1.1, seed=int(thp))
     # a dado of floor border
     _floor_sector(B, "CT_ConcreteDark", th_d0 + 0.4, th_d1 - 0.2, 12.45, 12.7, z=0.01)
 
@@ -398,13 +399,14 @@ def _furnish_hall(B, hall, t):
     # the plants: palms in the corners, ficus and monstera, ferns on the sill, cacti by the arch
     plan = [("palm", 12.9, th_g0 + 4.0, 2.5, "CT_PlasterRed"), ("palm", 17.0, th_g0 + 3.4, 2.6, "CT_PlasterGreen"),
             ("palm", 17.1, th_g1 - 3.8, 2.4, "CT_PlasterYellow"), ("palm", 12.95, th_g1 - 4.8, 2.3, "CT_PlasterBlue"),   # QA: leaves went through the walls
-            ("ficus", 13.4, th_g0 + 0.9, 2.0, "CT_TileWhite"), ("ficus", 16.4, th_g0 + 2.5, 1.9, "CT_PlasterRed"),
+            ("ficus", 13.4, th_g0 + 2.7, 2.0, "CT_TileWhite"), ("ficus", 16.3, th_g0 + 3.2, 1.9, "CT_PlasterRed"),
             ("monstera", 12.9, g + 0.2, 1.4, "CT_PlasterGreen"), ("monstera", 17.1, g - 0.4, 1.5, "CT_TileWhite"),
             ("fern", 13.0, g + 2.6, 0.9, "CT_PlasterYellow"), ("fern", 13.0, g - 2.6, 0.9, "CT_PlasterBlue"),
-            ("fern", 17.2, g + 2.2, 0.9, "CT_PlasterRed"), ("cactus", 13.8, th_g1 - 0.5, 0.7, "CT_PlasterPink"),
-            ("cactus", 16.3, th_g1 - 0.45, 0.7, "CT_PlasterYellow"), ("ficus", 12.9, g - 1.2, 1.7, "CT_PlasterPink"),
+            ("fern", 17.2, g + 2.2, 0.9, "CT_PlasterRed"), ("cactus", 13.8, th_g1 - 1.1, 0.7, "CT_PlasterPink"),
+            ("cactus", 16.3, th_g1 - 1.0, 0.7, "CT_PlasterYellow"), ("ficus", 12.9, g - 1.2, 1.7, "CT_PlasterPink"),
             ("fern", 15.2, g + 2.9, 0.9, "CT_TileWhite")]
     for k, (kind, R, th_, h, pot) in enumerate(plan):
+        R = min(max(R, 13.45 if kind in ("palm", "ficus", "monstera") else 13.2), 16.45 if kind == "palm" else 16.7)   # care: leaves off the walls
         kit.plant(B, *pol(R, th_), kind=kind, pot=pot, h=h, seed=k)
     B.thing("garden_plants", "board", (*pol(15.0, g + 1.0), 1.4), _yout(g), topic="garden")
     for R, nm, w_, zc_ in ((15.0, "painting_pines", 0.8, 2.3), (13.0, "poster_sun_1", 0.55, 1.7)):
@@ -461,7 +463,7 @@ def _furnish_hall(B, hall, t):
         B.thing("couch_" + who, "bed", (cx_, cy_, 0.7), tc, height=0.7, rest="nap")
     kit.screen_divider(B, *_at(15.6, tc, 0.0), yaw=tc, mat="fabric_2")
     # the instrument table, scales, glass cabinet and a sink along the courtyard wall
-    tb = kit.lab_bench(B, *_at(13.1, tc, 1.0), yaw=_yout(tc), w=1.4, d=0.6, seed=2)
+    tb = kit.lab_bench(B, *_at(13.1, tc, 0.42), yaw=_yout(tc), w=1.4, d=0.6, seed=2)      # care: its east half was in the end wall
     sc = kit.scales(B, *_at(13.1, tc, -0.7), yaw=_yout(tc))
     B.thing("treat_scales", "machine", (sc["pos"][0], sc["pos"][1], 1.1), _yout(tc), what="scales")
     dc = kit.display_case(B, *_at(16.9, tc, -1.15), yaw=_yin(tc), w=0.9, d=0.45, goods="pharmacy", seed=3)
@@ -613,7 +615,7 @@ def _depth(B, q, desk, th_r, dc):
     # the oxygen cocktail bar on the courtyard windows
     tho = -108.6
     ox, oy = pol(12.95, tho)
-    ob = kit.bar_counter(B, ox, oy, yaw=_yout(tho), w=1.0, d=0.5, taps=0, front="CT_PlasterPink", top="CT_Steel")
+    ob = kit.bar_counter(B, *pol(13.05, tho), yaw=_yout(tho), w=1.0, d=0.5, taps=0, front="CT_PlasterPink", top="CT_Steel")   # care: off the window wall
     _oxygen_unit(B, *_at(12.95, tho, -0.3), z=ob["top"], yaw=_yout(tho))
     for k in range(3):
         kit.glass(B, *_at(13.1, tho, 0.15 + 0.17 * k), z=ob["top"], yaw=0)
@@ -1157,7 +1159,7 @@ def _rail_curtain(B, x, y, yaw, length=1.9, drawn=1.0):
     """[prop] A curtain rail hung from the ceiling on two rods (z 2.4) along the local x axis, with a pleated curtain drawn
     over the first `drawn` metres, down to 0.3 m over the floor."""
     p = interior_kit._P(B, x, y, 0.0, yaw, "rail_curtain")
-    p.kind = "prop"
+    p.kind = "ceiling"                  # hung from the ceiling: its hem 0.3 m over the floor on purpose
     zr = 2.4
     p.rod("CT_Aluminium", (0.0, 0.0, zr), (length, 0.0, zr), 0.03, 6)
     for u in (0.08, length - 0.08):
@@ -1435,7 +1437,7 @@ def _hydro_wing(B):
     kit.wall_clock(B, cx_, cy_, yaw=P[1], zc=2.6, r=0.24)
     B.things.pop()                       # its kit_clock_<n> (the wing is built first: it must not shift the hall's clock numbers)
     B.thing("inhale_clock", "board", (cx_, cy_, 2.6), P[1], topic="clock")
-    kit.pendant(B, *_at(15.4, tm, 0.0), CEIL, drop=1.2, kind="opal", light=False)
+    kit.pendant(B, *_at(15.4, tm, 0.0), CEIL, drop=1.2, kind="opal", light=True, lumens=750, colour="#FFE6C8", radius=6.5)   # care: the room was dark
 
     # ============================================================================================ BAY 8: HYDRO ROOM
     tm = TM[1]
@@ -1489,6 +1491,61 @@ def _hydro_wing(B):
     kit.plant(B, *_at(13.0, tm, 0.65), kind="ficus", pot="CT_TileWhite", h=1.4, seed=21)
     kit.pendant(B, *_at(15.4, tm, -0.15), CEIL, drop=1.2, kind="opal", light=True, lumens=800, radius=7)
     kit.poster(B, *_at(RS, tm, 0.9), yaw=_yin(tm), name="poster_sun_1", w=0.55, zc=1.9)
+
+
+# ====================================================================================================== care pass
+def _care(B):
+    """Care pass (2026-12-22): the wing's procedure rooms dressed and lit (the inhalation room was dark and bare), a
+    blue rubber runner along the courtyard side through the wing's doors, a waiting bench at the inhalation room's
+    windows, the procedure timetable and the map of the health walks, a side table with mineral water between the
+    inhalation chairs, a towel basket by the robe bench, a bathrobe and slippers in the massage room, posters of the
+    coast; the treatment room's open vitrine got its glass top (the night radio, lamp, carafe and photo stood on air)."""
+    kit = interior_kit
+    P = PIERS_W
+    TM = [(P[i] + P[i + 1]) / 2 for i in range(3)]
+    # ---- the runner: from the inhalation room through both doors into the massage room (R 13.3, the doors' middle)
+    ck.arc_runner(B.detail, CX, CY, 13.3, P[0] + _dth(1.3, 13.3), P[2] + _dth(1.3, 13.3), w=0.84, z=0.016,
+                  mat="CT_Rubber", border="CT_PlasterBlue", bw=0.05, n=28)
+    # ---- bay 7, the inhalation room
+    tm = TM[0]
+    bn = kit.bench(B, *pol(12.72, tm - _dth(0.05, 12.7)), yaw=_yout(tm), w=1.2, kind="park")
+    kit.plant(B, *_at(13.3, P[0], 0.9), kind="fern", pot="CT_PlasterYellow", h=1.0, seed=41)
+    kit.poster(B, *_at(13.75, P[0], 0.4), yaw=_ytan(P[0]), name="travel_4", w=0.42, zc=1.75)
+    ck.timetable(B, *_at(14.85, P[1], -0.075), yaw=P[1], zc=1.55, w=1.0, h=0.78, cols=5, rows=6, head="CT_PlasterBlue",
+                 seed=7)
+    ck.route_map(B, *_at(16.25, P[1], -0.075), yaw=P[1], zc=1.5, w=0.78, h=0.56, seed=3)
+    tx_, ty_ = _at(16.8, tm, 0.05)
+    st = kit.table(B, tx_, ty_, yaw=_yin(tm), w=0.36, d=0.36, h=0.58, mat="CT_TileWhite", solid=False)
+    _carafe(B, tx_ - 0.05, ty_, st["top"], _yin(tm))
+    kit.glass(B, *_at(16.75, tm, 0.15), z=st["top"], yaw=0)
+    # ---- bay 8, the hydro room: towels by the robe bench, a poster
+    tm = TM[1]
+    ck.towel_basket(B, *_at(14.75, P[2], -0.33), yaw=P[2])
+    kit.poster(B, *_at(14.3, P[2], -0.075), yaw=P[2], name="travel_1", w=0.42, zc=1.7)
+    # ---- bay 9, the massage room: a bathrobe on a hook, slippers by the table, a towel basket, a poster
+    tm = TM[2]
+    ck.white_coat(B, *_at(13.55, P[3], -0.4), yaw=P[3], zc=1.78, mat="CT_PlasterBlue")
+    _slippers(B, *_at(14.55, tm, -0.5), z=0.012, yaw=_yin(tm))
+    ck.towel_basket(B, *_at(14.0, P[3], -0.75), yaw=P[3], mat="CT_Wood")
+    kit.poster(B, *_at(14.9, P[2], 0.075), yaw=_ytan(P[2]), name="travel_3", w=0.42, zc=1.75)
+    # ---- the hall: wooden wainscot on both faces of the garden | dining partition (round the archway), sconces on it
+    #      (decor, unlit) and on the lobby's tiled partition, plants hung from the winter garden's ceiling
+    P1h = PIERS[1]
+    ck.wainscot(B.detail, _at(12.42, P1h, 0.072), _at(17.55, P1h, 0.072), 0.0, h=1.05, gaps=[(1.5, 3.85)])
+    ck.wainscot(B.detail, _at(17.55, P1h, -0.072), _at(12.42, P1h, -0.072), 0.0, h=1.05, gaps=[(1.3, 3.65)])
+    for R in (13.55, 16.7):
+        ck.sconce(B, *_at(R, P1h, 0.07), yaw=_ytan(P1h), zc=2.55, kind="tulip")
+        ck.sconce(B, *_at(R, P1h, -0.07), yaw=P1h, zc=2.55, kind="tulip")
+    for R in (13.4, 16.6):
+        ck.sconce(B, *_at(R, PIERS[5], -0.07), yaw=PIERS[5], zc=2.6, kind="globe")
+    g = (PIERS[0] + PIERS[1]) / 2
+    for k, (R, da) in enumerate(((14.1, -2.6), (15.9, 1.9), (14.4, 3.4), (16.1, -3.3))):
+        ck.hanging_pot(B, *pol(R, g + da), CEIL, drop=1.5 + 0.25 * (k % 2), pot=("CT_PlasterRed", "CT_TileWhite", "CT_PlasterYellow",
+                                                                                   "CT_PlasterGreen")[k], seed=k)
+    # ---- the treatment room's night corner: the glass top on the open vitrine
+    th_t0, th_t1 = PIERS[6], PIERS[7]
+    tc = (th_t0 + th_t1) / 2 - 0.2
+    ck.glass_lid(B, *_at(16.9, tc, -1.15), z=1.0, yaw=_yin(tc), w=0.9, d=0.45)
 
 
 def build(B):
@@ -1608,6 +1665,7 @@ def build(B):
     B.entrance("main", (ex, ey, 0.0), 0.0, width=2.4, height=2.6, leaves=2, kind="street")
     _hydro_wing(B)                              # before the hall's furnishing: its kit.check covers the wing too
     _furnish_hall(B, hall, t)
+    _care(B)
     _dress(B)
     # ------------------------------------------------------------------ struts under some balcony tips
     for k in range(0, NB, 3):
