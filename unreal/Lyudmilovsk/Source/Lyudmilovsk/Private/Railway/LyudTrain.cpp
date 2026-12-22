@@ -52,7 +52,7 @@ USoundBase* RailSound(const TCHAR* Name)
 constexpr double JointM = 25.0;       // rail lengths: a joint every 25 m
 constexpr double BogieX = 5.6;        // bogie centres from a car's middle, m
 constexpr double AxleX = 1.05;        // axles from a bogie's centre
-constexpr double LeafX = 0.31;        // a shut door leaf's middle from the doorway's (the two meet edge to edge)
+constexpr double DoorLeafX = 0.31;        // a shut door leaf's middle from the doorway's (the two meet edge to edge)
 }
 
 ALyudTrain::ALyudTrain()
@@ -333,7 +333,7 @@ void ALyudTrain::BuildCar(int32 C)
 			D.Side = Side;
 			for (int32 E = -1; E <= 1; E += 2)
 			{
-				UStaticMeshComponent* Leaf = Piece(TEXT("SM_RL_DoorLeaf"), FVector((D.X + E * LeafX) * 100.0, Side * Hw * 100.0, 115.0),
+				UStaticMeshComponent* Leaf = Piece(TEXT("SM_RL_DoorLeaf"), FVector((D.X + E * DoorLeafX) * 100.0, Side * Hw * 100.0, 115.0),
 					FRotator(0.0, Side > 0 ? 180.0 : 0.0, 0.0), false);
 				(E < 0 ? D.LeafA : D.LeafB) = Leaf;
 				if (Leaf)
@@ -721,11 +721,11 @@ void ALyudTrain::UpdateDoors(float DeltaSeconds)
 		}
 		if (UStaticMeshComponent* A = D.LeafA.Get())
 		{
-			A->SetRelativeLocation(FVector((D.X - LeafX - 0.60 * Open) * 100.0, D.Side * Hw * 100.0, 115.0));
+			A->SetRelativeLocation(FVector((D.X - DoorLeafX - 0.60 * Open) * 100.0, D.Side * Hw * 100.0, 115.0));
 		}
 		if (UStaticMeshComponent* B = D.LeafB.Get())
 		{
-			B->SetRelativeLocation(FVector((D.X + LeafX + 0.60 * Open) * 100.0, D.Side * Hw * 100.0, 115.0));
+			B->SetRelativeLocation(FVector((D.X + DoorLeafX + 0.60 * Open) * 100.0, D.Side * Hw * 100.0, 115.0));
 		}
 	}
 	// the doorway's collision: the side wall boxes leave the openings free, each doorway's Gate (BuildCar) shuts it

@@ -234,6 +234,7 @@ namespace LyudPeople
 				W.Kind = 1;
 				P.Path.push_back(W);
 			}
+			EndAtStand(P, To, P.Path);
 			P.PathI = 0;
 			P.Pose = EPose::Walk;
 			P.Chore = As;

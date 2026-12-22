@@ -200,6 +200,8 @@ SEAT_H = 0.45
 FRONT = 0.55            # m: a seat is come up to from this far in front of it
 ENTER = 1.2             # m inside the street door: where every way begins
 TAKEN_NEAR = 0.5        # m: a spot this near another walked place's slot is that place's
+APART = 0.45            # m: two of the room's slots nearer than this put two people in one body (check_slot_spacing.py)
+OFF_SEAT = 0.4          # m: a seat's approach this near another seat walks into its sitter
 
 
 def load(path):
@@ -510,7 +512,9 @@ class Room:
             pre, rx = "s:", re.compile(pat)
         return [k for k in self.want if k.startswith(pre) and rx.match(k[2:])]
 
-    def slot(self, kind, key, seated=False, **more):
+    def slot(self, kind, key, seated=False, among=None, **more):
+        """The slot at a wanted key, on the way the tree reaches it; None when not reached, or (among: the room's slots so
+        far) when it would crowd one of them (Room.crowds)."""
         v, w = self.reached(key), self.want[key]
         if not v:
             self.left.append(key)
@@ -535,6 +539,8 @@ class Room:
                 spot = self.f.world([w["pos"][0], w["pos"][1], v["at"][2]])
                 if math.hypot(spot[0] - at[0], spot[1] - at[1]) > (0.05 if key.startswith("x:") else 0.25):
                     s["yaw"] = round(math.degrees(math.atan2(spot[1] - at[1], spot[0] - at[0])) % 360.0, 1)
+        if among is not None and self.crowds(s, among, key):
+            return None
         way = [self.f.world(p) for p in v["path"]]
         if way and way[-1] == at and not seated:
             way = way[:-1]          # the slot's own point ends its way (FWorld::LoadTownPlaces adds the approach)
@@ -553,6 +559,28 @@ class Room:
                 if tid in self.things:
                     return tid, float((t.get("props") or {}).get("height", SEAT_H))
         return None, SEAT_H
+
+    def crowds(self, s, slots, key=None):
+        """Whether slot s would put its person in somebody of the room's slots already there: its point nearer than APART to
+        another's (on one floor: the bodies' bottoms within 1 m), or a seat's approach on another's seat, or its seat on
+        another's approach. A post two roles share (the same key) is one post, held by day and by night."""
+        def body(t):
+            return t["pos"][2] + t.get("height", 0.0)
+
+        def near(a, b, d):
+            return math.hypot(a[0] - b[0], a[1] - b[1]) < d
+
+        for t in slots:
+            if t.get("back") or (key is not None and t.get("_key") == key):
+                continue
+            if abs(body(s) - body(t)) < 1.0 and near(s["pos"], t["pos"], APART):
+                return True
+            if s.get("height") and t.get("height"):
+                if "approach" in s and near(s["approach"], t["pos"], OFF_SEAT) and abs(s["approach"][2] - body(t)) < 1.0:
+                    return True
+                if "approach" in t and near(t["approach"], s["pos"], OFF_SEAT) and abs(t["approach"][2] - body(s)) < 1.0:
+                    return True
+        return False
 
     def build(self, base):
         cfg, kind = self.cfg, base["kind"]
@@ -595,8 +623,10 @@ class Room:
                         tid, more["height"] = self.seat_thing(key)
                         if tid:
                             more["thing"] = tid
-                    s = self.slot("staff", key, seated=bool(more.get("height")), **more)
+                    # (on another's post: none; the role's own count is made up in the back)
+                    s = self.slot("staff", key, seated=bool(more.get("height")), among=slots + mine, **more)
                     if s:
+                        s["_key"] = key
                         if key.startswith("t:"):
                             s["yaw"] = self.f.wyaw(self.want[key]["yaw"])
                         if cfg.get("post_capacity"):
@@ -622,7 +652,7 @@ class Room:
                 if not mine:
                     continue
                 # (a table is stood by, not sat at); the tag: the roles it is for
-                s = self.slot("chore", key, tag=",".join(mine), chore=what, face=True)
+                s = self.slot("chore", key, tag=",".join(mine), chore=what, face=True, among=slots)
                 if s:
                     slots.append(s)
                     chore_keys.add(key)
@@ -650,7 +680,7 @@ class Room:
                         more["height"] = h
                         if tid:
                             more["thing"] = tid
-                    s = self.slot(slot_kind, key, seated=seated, **more)
+                    s = self.slot(slot_kind, key, seated=seated, among=slots, **more)
                     if s:
                         slots.append(s)
         if cfg.get("crowd"):
@@ -661,6 +691,8 @@ class Room:
             have = sum(s.get("capacity", 1) for s in slots if s["kind"] == slot_kind)
             if have < MIN_VISITORS:
                 slots.append(back(slot_kind, MIN_VISITORS - have))
+        for s in slots:
+            s.pop("_key", None)
         pl = OD([("id", base["id"]), ("kind", kind), ("door", list(base["door"])), ("yaw", base["yaw"]), ("island", base.get("island", 0)),
                  ("slots", slots), ("roles", list(base["roles"])), ("building", base["building"]), ("path", [self.f.world(self.w["root"])]), ("ways", self.nodes)])
         CO.queues(pl)

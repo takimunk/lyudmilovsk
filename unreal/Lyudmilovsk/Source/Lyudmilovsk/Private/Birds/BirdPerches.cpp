@@ -18,10 +18,17 @@
 #include "Bikes/LyudBike.h"
 #include "Kite/LyudKite.h"
 #include "People/PeopleLife.h"
+#include "HAL/IConsoleManager.h"
+#include "Tasks/Task.h"
+
+static TAutoConsoleVariable<int32> CVarBirdsPerchAsync(TEXT("lyud.Birds.PerchAsync"), 1,
+	TEXT("A wild bird's perch on a tree whose branches are not built yet: built on a worker, the answer a frame or two later (1), or on the game thread, one tree a frame (0, as before)."), ECVF_Default);
 
 namespace
 {
 	constexpr float BirdPerchesCell = 2000.f;
+	/** Trees' branches being built on workers for FindNear at once (each a few ms of one worker). */
+	constexpr int32 BirdPerchesMaxBuilding = 2;
 	FIntPoint CellOf(const FVector& P) { return FIntPoint(FMath::FloorToInt(P.X / BirdPerchesCell), FMath::FloorToInt(P.Y / BirdPerchesCell)); }
 	/** A tree's base rounded to 10 cm: a forest tree and the live plant standing in for it share it. */
 	FIntVector BaseKey(const FVector& P) { return FIntVector(FMath::RoundToInt(P.X / 10.f), FMath::RoundToInt(P.Y / 10.f), FMath::RoundToInt(P.Z / 10.f)); }
@@ -70,8 +77,10 @@ void FBirdPerches::BuildCrowns(UWorld* World)
 	if (BuiltFor.Get() != World)
 	{
 		BranchCache.Reset();      // another world's trees
+		Building.Reset();         // (the workers' jobs finish on their own; nobody takes them)
 	}
 	bBuilt = true;
+	MaxCrownRadius = 0.f;
 	BuiltFor = World;
 	Trees.Reset();
 	Grid.Reset();
@@ -95,6 +104,7 @@ void FBirdPerches::BuildCrowns(UWorld* World)
 		T.Xf = Xf;
 		T.Centre = FVector3f(Base + FVector(0, 0, S.Height * Scale * 100.f - Half));
 		T.Radii = FVector2f(S.CrownRadius * Scale * 100.f, Half);
+		MaxCrownRadius = FMath::Max(MaxCrownRadius, T.Radii.X);
 		Grid.FindOrAdd(CellOf(Base)).Add(Trees.Add(T));
 	};
 	// the live plants first (they are what is drawn near the camera), then the forests' baked trees
@@ -148,11 +158,17 @@ const TArray<FBirdPerches::FSeg>& FBirdPerches::Branches(UWorld* World, const FT
 	{
 		return Out;
 	}
+	BuildSegs(*Sp, T, PlantModel::Season(*Sp, T.Seed, UGameCalendar::NowIn(World).GetDayOfYear()), Out);
+	return Out;
+}
+
+void FBirdPerches::BuildSegs(const FPlantSpecies& Sp, const FTree& T, const FPlantSeason& Season, TArray<FSeg>& Out)
+{
 	// the same skeleton, age and season the tree's wood is drawn from (AProceduralPlant, PlantMeshes::PrepareTreeBake)
 	FPlantSkeleton Skeleton;
-	Skeleton.Build(*Sp, T.Seed);
+	Skeleton.Build(Sp, T.Seed);
 	FPlantSkeleton::FInstances Inst;
-	Skeleton.Evaluate(T.Age, PlantModel::Season(*Sp, T.Seed, UGameCalendar::NowIn(World).GetDayOfYear()), Inst);
+	Skeleton.Evaluate(T.Age, Season, Inst);
 	const float RScale = 100.f * (float)T.Xf.GetScale3D().Z;
 	for (const FPlantSkeleton::FTube& Tube : Inst.Tubes)
 	{
@@ -169,7 +185,47 @@ const TArray<FBirdPerches::FSeg>& FBirdPerches::Branches(UWorld* World, const FT
 			Out.Add(S);
 		}
 	}
-	return Out;
+}
+
+void FBirdPerches::CollectBuilds()
+{
+	for (auto It = Building.CreateIterator(); It; ++It)
+	{
+		if (It.Value()->bDone.load(std::memory_order_acquire))
+		{
+			BranchCache.Add(It.Key(), MoveTemp(It.Value()->Segs));
+			BranchUsed.Add(It.Key(), ++Uses);
+			It.RemoveCurrent();
+		}
+	}
+}
+
+bool FBirdPerches::StartBuild(UWorld* World, const FTree& T, uint64 Key)
+{
+	if (Building.Contains(Key))
+	{
+		return true;
+	}
+	if (Building.Num() >= BirdPerchesMaxBuilding)
+	{
+		return false;
+	}
+	const FPlantSpecies* Sp = PlantSpeciesLibrary::Find(T.Species);
+	if (!Sp)
+	{
+		Branches(World, T);       // no species: no branches (an empty entry, as Branches makes it)
+		return true;
+	}
+	TSharedPtr<FBuildJob, ESPMode::ThreadSafe> Job = MakeShared<FBuildJob, ESPMode::ThreadSafe>();
+	Building.Add(Key, Job);
+	// the worker gets its own copies (the species as UTreeBakeCache's bake jobs copy it, the tree, the day's season): nothing
+	// of this object, which may be gone (a new month starts the birds over) before the job is done
+	UE::Tasks::Launch(UE_SOURCE_LOCATION, [Job, JobSpecies = *Sp, JobTree = T, JobSeason = PlantModel::Season(*Sp, T.Seed, UGameCalendar::NowIn(World).GetDayOfYear())]()
+	{
+		BuildSegs(JobSpecies, JobTree, JobSeason, Job->Segs);
+		Job->bDone.store(true, std::memory_order_release);
+	});
+	return true;
 }
 
 void FBirdPerches::ForEachBranch(UWorld* World, const FVector& At, float Radius, TFunctionRef<void(const FVector&, const FVector&, float, float)> Fn)
@@ -178,14 +234,35 @@ void FBirdPerches::ForEachBranch(UWorld* World, const FVector& At, float Radius,
 	{
 		BuildCrowns(World);
 	}
-	for (const FTree& T : Trees)
+	// only the grid's cells within reach of At (a tree is filed by its base, its crown's middle is over it): before, every
+	// tree of the world (~100 000) was looked at for each nest put up near the camera. The trees in reach are taken in
+	// their order in Trees, as the walk over all of them took them.
+	TArray<int32, TInlineAllocator<64>> InReach;
+	const float Reach = Radius + MaxCrownRadius + 1.f;
+	const FIntPoint C0 = CellOf(At - FVector(Reach, Reach, 0.f)), C1 = CellOf(At + FVector(Reach, Reach, 0.f));
+	for (int32 Y = C0.Y; Y <= C1.Y; Y++)
 	{
-		if (!T.bPoint && FVector::Dist2D(FVector(T.Centre), At) < Radius + T.Radii.X)
+		for (int32 X = C0.X; X <= C1.X; X++)
 		{
-			for (const FSeg& S : Branches(World, T))
+			if (const TArray<int32>* List = Grid.Find(FIntPoint(X, Y)))
 			{
-				Fn(FVector(S.A), FVector(S.B), S.RA, S.RB);
+				for (const int32 Ti : *List)
+				{
+					const FTree& T = Trees[Ti];
+					if (!T.bPoint && FVector::Dist2D(FVector(T.Centre), At) < Radius + T.Radii.X)
+					{
+						InReach.Add(Ti);
+					}
+				}
 			}
+		}
+	}
+	InReach.Sort();
+	for (const int32 Ti : InReach)
+	{
+		for (const FSeg& S : Branches(World, Trees[Ti]))
+		{
+			Fn(FVector(S.A), FVector(S.B), S.RA, S.RB);
 		}
 	}
 }
@@ -442,6 +519,7 @@ bool FBirdPerches::FindNear(UWorld* World, const FVector& At, float MaxDist, boo
 	{
 		BuildCrowns(World);
 	}
+	CollectBuilds();
 	float Best = MaxDist;
 	bool bFound = false;
 	if (bTrees)
@@ -477,14 +555,26 @@ bool FBirdPerches::FindNear(UWorld* World, const FVector& At, float MaxDist, boo
 					{
 						T.Age = *Age;
 					}
-					if (BuildBudget <= 0 && !BranchCache.Contains(KeyOf(T)))
+					if (!BranchCache.Contains(KeyOf(T)))
 					{
-						// its skeleton isn't built yet and this frame's builds are spent: can't say now
-						if (bUnknown)
+						// its skeleton isn't built yet: on a worker, for a caller that can wait (the answer a frame or two later;
+						// built here it was a few ms of the game thread, a tree a frame while birds came and went round the
+						// camera in a wood)
+						if (bUnknown && CVarBirdsPerchAsync.GetValueOnGameThread() != 0)
 						{
+							StartBuild(World, T, KeyOf(T));
 							*bUnknown = true;
+							return false;
 						}
-						return false;
+						// this frame's builds are spent: can't say now
+						if (BuildBudget <= 0)
+						{
+							if (bUnknown)
+							{
+								*bUnknown = true;
+							}
+							return false;
+						}
 					}
 					// the nearest limb or inner twig the feet can close round, near level, to the spot
 					const TArray<FSeg>& Segs = Branches(World, T);

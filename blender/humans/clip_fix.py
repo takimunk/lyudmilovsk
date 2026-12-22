@@ -242,6 +242,8 @@ def arm_pass(pose, names, parent_of, two_bone, proxy, s, allow, bend_local, iter
         if pr.startswith("hand") or t > 0.6:
             wr = pose["hand_" + s].translation + (d if pr.startswith("hand") else d / max(t, 0.6))
             solve(pose, names, parent_of, two_bone, ("upperarm_" + s, "lowerarm_" + s, "hand_" + s), wr)
+            if bend_local is not None:                       # the push may straighten the arm past its elbow
+                unbend_elbow(pose, names, parent_of, two_bone, s, bend_local)
         else:
             sh = pose["upperarm_" + s].translation
             q = (pt - sh).rotation_difference(pt + d - sh)
@@ -284,10 +286,48 @@ def smooth(vs, loop, hold=2, sigma=1.5):
     return out
 
 
-def clear_arms(poses, names, parent_of, two_bone, proxy, allow, loop, bend_local, rounds=3):
+class FitBody:
+    """Another body playing the clip as the game does (SK_Human_Skeleton: every bone's rotation is the clip's, the
+    translations are this body's own rest offsets, the pelvis's scaled by its length against the bake body's), so the
+    arms can be cleared of *its* torso and thighs too: the clips are shared by bodies from a child to a heavy pensioner,
+    and a clear fitted on the bake body alone left their hands in the belly and the hips."""
+
+    def __init__(self, name, arm, proxy, base_rest):
+        self.name, self.proxy = name, proxy
+        self.rl = {}
+        for b in arm.data.bones:
+            self.rl[b.name] = (b.parent.matrix_local.inverted() @ b.matrix_local).translation.copy() if b.parent else None
+        p0 = base_rest["pelvis"].translation - base_rest["root"].translation
+        p1 = arm.data.bones["pelvis"].head_local - arm.data.bones["root"].head_local
+        self.k = p1.length / max(1e-6, p0.length)
+
+    def pose_of(self, pose, names, parent_of):
+        out = {}
+        for b in names:
+            q = pose[b].to_quaternion().to_matrix().to_4x4()
+            if b == "root" or b not in self.rl:
+                loc = pose[b].translation.copy()
+            elif b == "pelvis":
+                loc = pose["root"] @ ((pose["root"].inverted() @ pose[b]).translation * self.k)
+            else:
+                loc = out[parent_of[b]] @ self.rl[b]
+            out[b] = Matrix.Translation(loc) @ q
+        return out
+
+
+def copy_arm(dst, src, tree, parent_of, base_rl):
+    """The arm's rotations from src (another body's pose) onto dst (the bake body's), dst's own offsets kept."""
+    for b in tree:
+        q = src[b].to_quaternion().to_matrix().to_4x4()
+        loc = dst[b].translation.copy() if b == tree[0] else dst[parent_of[b]] @ base_rl[b]
+        dst[b] = Matrix.Translation(loc) @ q
+
+
+def clear_arms(poses, names, parent_of, two_bone, proxy, allow, loop, bend_local, rounds=3, fits=(), base_rl=None):
     """Every frame's arms fixed (arm_pass), the corrections as rotations of the upper arm, forearm and hand in the
     clavicle's frame, smoothed over time and put back on the clip's own poses. A few rounds: what the smoothing gave
-    back is fixed again."""
+    back is fixed again. fits: FitBody's checked after the bake body, the arm's rotations they need carried back (twice
+    round, so a push for one body is checked on the others)."""
     n = len(poses)
     for rnd in range(rounds):
         worst = 0
@@ -299,6 +339,17 @@ def clear_arms(poses, names, parent_of, two_bone, proxy, allow, loop, bend_local
                 fixed = dict(pose)
                 worst = max(worst, arm_pass(fixed, names, parent_of, two_bone, proxy, s, allow,
                                             bend_local[s] if bend_local else None))
+                for sweep in range(2 if fits else 0):
+                    for fb in fits:
+                        bp = fb.pose_of(fixed, names, parent_of)
+                        it = arm_pass(bp, names, parent_of, two_bone, fb.proxy, s, allow,
+                                      bend_local[s] if bend_local else None)
+                        if it:
+                            worst = max(worst, it)
+                            copy_arm(fixed, bp, trees[0], parent_of, base_rl)
+                    if proxy is not None:
+                        arm_pass(fixed, names, parent_of, two_bone, proxy, s, allow,
+                                 bend_local[s] if bend_local else None)
                 C = pose["clavicle_" + s].to_quaternion()
                 acc = Quaternion()
                 row = []

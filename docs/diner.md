@@ -129,7 +129,7 @@ Before that they borrowed the club's models, so Nika the streamer also stood beh
 - `activities.json` `work_diner` (slots `counter`, `grill`). Townspeople also eat there (`eat_diner`, 8–21, the booth
   seats).
 - `people_map.py` `build_diner()`: the place `diner`. It is entered by the street door up the steps; the staff's spots
-  are behind the counter and at the grill, the customers' are the 24 booth seats. Its paths come from the car's own plan.
+  are behind the counter and at the grill, the customers' are the booth seats, one a bench side (12: a booth's bench is 0.82 m, too short for two side by side; `booth_benches`, check_slot_spacing.py). Its paths come from the car's own plan.
 
 ## Items, words, pictures
 

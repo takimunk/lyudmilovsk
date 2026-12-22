@@ -59,7 +59,10 @@ The diary's spreads, in the order they are in the book (each section's key opens
 ## HUD
 
 Top right: the date and time (`UGameCalendar`), the followed quest and its next step. Top left: short notes for a few seconds
-(new quest, quest updated or done, new place, an item got). Hidden while the diary, the menu or a trade is open; `lyud.Hud 0`
+(new quest, quest updated or done, new place, an item got): they queue and come up 0.55 s apart with their sound, a quest's note
+has its next step under it, quests begun together share a note, the same item again counts up in its note (`SLyudHud::Toast`,
+`QuestToast`, `NewQuestToast`, `ItemToast`). Bottom centre, on a new game only: the first keys, one plate at a time
+(`ULyudGameScreen::UpdateFirstSteps`: walk and look, then J / M / Tab, then H / Esc). H shows the keys card (`APlantDevTool`). Hidden while the diary, the menu or a trade is open; `lyud.Hud 0`
 hides it. Prompts ("[E] ...") go through `ULyudInventoryUI::SetPrompt`, never on-screen debug text.
 
 ## Settings

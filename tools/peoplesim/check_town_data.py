@@ -17,6 +17,7 @@ import json
 import math
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -362,6 +363,13 @@ if os.path.exists(SHIP_PEOPLE):
     over = ["%s: %d people, %d beds" % (h, n, sum(1 for sl in ship_pl[h].get("slots", []) if sl.get("kind") == "bed")) for h, n in beds.items()
             if n > sum(1 for sl in ship_pl[h].get("slots", []) if sl.get("kind") == "bed")]
     check(not over, "no cabin aboard holds more people than its berths (%d cabins; %d over)" % (len(beds), len(over)), *over)
+
+# nobody's slot on anybody else's (check_slot_spacing.py: every places file, the pairs nearer than a body)
+spacing = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "check_slot_spacing.py")],
+                         capture_output=True, text=True)
+lines = spacing.stdout.strip().splitlines()
+check(spacing.returncode == 0, "no two slots put two people in one body (%s)" % (lines[-1] if lines else spacing.stderr.strip()[-200:]),
+      *[ln.strip() for ln in lines[1:7]])
 
 print("all ok" if not fails else "%d FAILED" % fails)
 sys.exit(1 if fails else 0)

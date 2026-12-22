@@ -3,14 +3,17 @@
 #include "Sky/LyudSkyFind.h"
 
 #include "Animals/AnimalLife.h"
+#include "AssetRegistry/IAssetRegistry.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "Birds/BirdPawn.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/AssetManager.h"
 #include "Engine/Engine.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Framework/Application/SlateApplication.h"
@@ -18,11 +21,14 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "HAL/PlatformProperties.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudAmbienceSynth.h"
+#include "SoundscapeDay.h"
 #include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Plants/GameCalendar.h"
 #include "Plants/ProceduralForest.h"
@@ -57,6 +63,10 @@ namespace
 		TEXT("Force the weather voices' inputs (tests): \"Hail=0.8 Melt=1 Glaze=1 Drip=1 IceRate=-1.5 Puddles=1 FogSignal=1\"; empty = from the weather."));
 	TAutoConsoleVariable<int32> CVarRoomReverb(TEXT("lyud.Sound.Reverb"), 1, TEXT("1: indoors the effects ring in the room (a reverb by its floor: boards, tiles, linoleum, carpet); 0: dry (A/B)."));
 	TAutoConsoleVariable<int32> CVarBed(TEXT("lyud.Sound.Bed"), 1, TEXT("1: the procedural outdoor bed (wind, leaves, surf, rain, crickets, thunder); 0: off."));
+	TAutoConsoleVariable<int32> CVarPoolLoad(TEXT("lyud.Sound.PoolLoad"), 1,
+		TEXT("How the soundscape's pools load (read at a world's start; docs/sound.md \"Loading\"): 1 in the background, the first ")
+		TEXT("seconds' groups first, the town's after them, a place's or a pastime's on first use; 2 as 1 but the town's too on ")
+		TEXT("first use (less memory); 0 everything the old way, on the game thread at the start (A/B)."));
 
 	FAutoConsoleCommandWithWorld NextCommand(TEXT("lyud.Music.Next"), TEXT("Play a music cue for the current mood now."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
@@ -180,6 +190,38 @@ void ULyudSoundscapeSubsystem::Deinitialize()
 		Holder->Destroy();
 		Holder = nullptr;
 	}
+	// the background loads: one still running is called off (its callback never comes), the done ones let go of their
+	// sounds; what the pools and the cue lists held goes with them
+	auto LetGo = [](TSharedPtr<FStreamableHandle>& Handle)
+	{
+		if (Handle.IsValid())
+		{
+			if (Handle->IsLoadingInProgress())
+			{
+				Handle->CancelHandle();
+			}
+			else
+			{
+				Handle->ReleaseHandle();
+			}
+			Handle.Reset();
+		}
+	};
+	for (TPair<FName, FPool>& Entry : Pools)
+	{
+		LetGo(Entry.Value.Load);
+	}
+	LetGo(CueLoad);
+	LetGo(UILoad);
+	Pools.Reset();
+	Cues.Reset();
+	CueRefs.Reset();
+	LazyRefs.Reset();
+	UISounds.Reset();
+	ImportedAudio.Reset();
+	CuePaths.Reset();
+	UIPaths.Reset();
+	LazyGroupsAsked.Reset();
 	Super::Deinitialize();
 }
 
@@ -287,16 +329,33 @@ void ULyudSoundscapeSubsystem::Start(UWorld& World)
 
 void ULyudSoundscapeSubsystem::LoadSounds()
 {
-	auto Load = [this](const FString& Path) -> USoundBase*
-	{
-		USoundBase* S = LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
-		if (S)
-		{
-			CueRefs.Add(S);
-		}
-		return S;
-	};
 	LoadAliases();
+	// what is imported under /Game/Audio, from the asset registry once: every take, cue and interface sound below is
+	// looked up here, not with a LoadObject that fails (a pool of three takes was four loads, the fourth a miss; the
+	// music's 90 names a few dozen misses; nine interface sounds not made yet nine more)
+	if (IAssetRegistry* Registry = IAssetRegistry::Get())
+	{
+		TArray<FAssetData> AudioAssets;
+		Registry->GetAssetsByPath(FName(TEXT("/Game/Audio")), AudioAssets, true);
+		// an uncooked -game (bench, soak, offscreen tests) may start before the registry's background scan reached the
+		// folder: scan it once, as ULyudPrefetch does (a cooked game has the whole registry from the start)
+		bool bScanned = false;
+		if ((AudioAssets.IsEmpty() || Registry->IsLoadingAssets()) && !GIsEditor && !FPlatformProperties::RequiresCookedData())
+		{
+			bScanned = true;
+			Registry->ScanPathsSynchronous({ TEXT("/Game/Audio") });
+			AudioAssets.Reset();
+			Registry->GetAssetsByPath(FName(TEXT("/Game/Audio")), AudioAssets, true);
+		}
+		ImportedAudio.Reserve(AudioAssets.Num());
+		for (const FAssetData& Asset : AudioAssets)
+		{
+			ImportedAudio.Add(Asset.PackageName);
+		}
+		// (an editor still scanning at a play's start: not trusted, every name is tried as before)
+		bAudioIndexed = ImportedAudio.Num() > 0 && (bScanned || !Registry->IsLoadingAssets());
+		UE_LOG(LogTemp, Log, TEXT("Soundscape: %d sounds under /Game/Audio"), ImportedAudio.Num());
+	}
 	// pools: /Game/Audio/<group>/S_<id>_<nn>, the ids of audio/sounds.json
 	static const TCHAR* Groups[][2] = {
 		{ TEXT("Animals"), TEXT("dog_bark_big") }, { TEXT("Animals"), TEXT("dog_bark_medium") }, { TEXT("Animals"), TEXT("dog_bark_laika") },
@@ -441,67 +500,270 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("Ship"), TEXT("ship_rigging") }, { TEXT("Ship"), TEXT("ship_creak") }, { TEXT("Ship"), TEXT("ship_engine") },
 		{ TEXT("Ship"), TEXT("ship_telegraph") }, { TEXT("Ship"), TEXT("gulls_feed") },
 	};
-	// the groups of a place or a pastime (a few hundred takes the player may never hear in a game): only named here, each
-	// pool loaded by the first Pick that asks for it (LoadLazyPool). The town's own (animals, far sounds, the club, the
-	// cable car, the interiors, the radio, the fair, the diary, food, swimming...) load now, as before, so their first take
-	// never waits on a load; a lazy pool's first take waits for its load (a few small sounds) once.
+	// the groups of a place or a pastime (a few hundred takes the player may never hear in a game): each pool loaded by the
+	// first Pick that asks for it, its group's others after it (AskPool)
 	static const TCHAR* const LazyGroups[] = { TEXT("Sailing"), TEXT("Ship"), TEXT("Europa"), TEXT("Winter"), TEXT("North"),
 		TEXT("Topi"), TEXT("Restaurant"), TEXT("Fishing") };
+	// the groups heard in the first seconds of a game (the club's room and its people, the diary, the far sounds and the
+	// town's murmur, the cats and dogs, the cable car at the club's door): loaded first, ahead of everything else
+	static const TCHAR* const EarlyGroups[] = { TEXT("Club"), TEXT("Diary"), TEXT("Far"), TEXT("Animals"), TEXT("Transport") };
+	auto InList = [](const TCHAR* Group, TArrayView<const TCHAR* const> List)
+	{
+		for (const TCHAR* Name : List)
+		{
+			if (Group && FCString::Strcmp(Name, Group) == 0)
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+	const int32 LoadMode = CVarPoolLoad.GetValueOnGameThread();
 	for (const auto& G : Groups)
 	{
-		FPool& P = Pools.FindOrAdd(FName(G[1]));
-		bool bLazy = false;
-		for (const TCHAR* L : LazyGroups)
+		const FName Id(G[1]);
+		FPool& P = Pools.FindOrAdd(Id);
+		if (P.Group)
 		{
-			bLazy |= FCString::Strcmp(L, G[0]) == 0;
+			continue;   // (a pool listed twice: the first entry has it)
 		}
-		if (bLazy)
+		P.Group = G[0];
+		P.bLazy = InList(G[0], MakeArrayView(LazyGroups));
+		FindTakes(G[0], Id, P.TakePaths);
+		if (P.TakePaths.IsEmpty())
 		{
-			if (P.Sounds.Num() == 0)
-			{
-				P.LazyGroup = G[0];
-			}
-			continue;
-		}
-		for (int32 N = 1; N <= 12; N++)
-		{
-			USoundBase* S = Load(FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d.S_%s_%02d"), G[0], G[1], N, G[1], N));
-			if (!S)
-			{
-				break;
-			}
-			AddTake(P, FName(G[1]), N, S);
+			P.bLoaded = true;   // nothing imported: Pick goes to its stand-in at once, as before
 		}
 	}
-	// music: /Game/Audio/Music/MU_<mood>_<n>
+	// the first seconds' groups first and at the head of the queue, then (in the background, as the game runs) the town's
+	for (TPair<FName, FPool>& Entry : Pools)
+	{
+		if (!Entry.Value.bLazy && InList(Entry.Value.Group, MakeArrayView(EarlyGroups)))
+		{
+			RequestPool(Entry.Key, Entry.Value, FStreamableManager::AsyncLoadHighPriority);
+		}
+	}
+	if (LoadMode != 2)
+	{
+		for (TPair<FName, FPool>& Entry : Pools)
+		{
+			if (!Entry.Value.bLazy)
+			{
+				RequestPool(Entry.Key, Entry.Value, FStreamableManager::DefaultAsyncLoadPriority);
+			}
+		}
+	}
+	// music: /Game/Audio/Music/MU_<mood>_<n>, those that exist; the first cue is not due before SilenceUntil (8 s)
 	for (const TCHAR* M : Moods)
 	{
 		for (int32 N = 1; N <= 9; N++)
 		{
-			const FString Name = FString::Printf(TEXT("MU_%s_%d"), M, N);
-			if (USoundBase* S = Load(FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), *Name, *Name)))
+			const FString CuePath = FString::Printf(TEXT("/Game/Audio/Music/MU_%s_%d.MU_%s_%d"), M, N, M, N);
+			if (IsImported(CuePath))
 			{
-				FCue& C = Cues.AddDefaulted_GetRef();
-				C.Sound = S;
-				C.Name = FName(*Name);
-				C.Moods = { FName(M) };
-				C.Seconds = S->GetDuration();
+				CuePaths.Emplace(CuePath);
 			}
 		}
 	}
-	if (TownLoop)
+	if (CuePaths.Num() > 0 && UAssetManager::IsInitialized())
 	{
-		if (USoundBase* S = Pick(TEXT("town_far")))
+		const TWeakObjectPtr<ULyudSoundscapeSubsystem> WeakScape(this);
+		CueLoad = UAssetManager::GetStreamableManager().RequestAsyncLoad(CuePaths, FStreamableDelegate::CreateLambda([WeakScape]()
+		{
+			if (ULyudSoundscapeSubsystem* Scape = WeakScape.Get())
+			{
+				Scape->FinishCues();
+			}
+		}), FStreamableManager::DefaultAsyncLoadPriority);
+		if (CueLoad.IsValid() && LoadMode == 0)
+		{
+			CueLoad->WaitUntilComplete();
+		}
+	}
+	FinishCues();
+}
+
+bool ULyudSoundscapeSubsystem::IsImported(const FString& ObjectPath) const
+{
+	return !bAudioIndexed || ImportedAudio.Contains(FName(FPackageName::ObjectPathToPackageName(ObjectPath)));
+}
+
+void ULyudSoundscapeSubsystem::FindTakes(const TCHAR* Group, FName Id, TArray<FSoftObjectPath>& OutPaths) const
+{
+	OutPaths.Reset();
+	const FString Name = Id.ToString();
+	for (int32 N = 1; N <= 12; N++)
+	{
+		const FString TakePath = FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d.S_%s_%02d"), Group, *Name, N, *Name, N);
+		if (!IsImported(TakePath))
+		{
+			break;
+		}
+		OutPaths.Emplace(TakePath);
+	}
+}
+
+void ULyudSoundscapeSubsystem::RequestPool(FName Id, FPool& P, int32 Priority)
+{
+	if (P.bLoaded || P.Load.IsValid())
+	{
+		return;
+	}
+	if (P.TakePaths.IsEmpty() || !UAssetManager::IsInitialized())
+	{
+		P.bLoaded = true;
+		return;
+	}
+	const TWeakObjectPtr<ULyudSoundscapeSubsystem> WeakScape(this);
+	TSharedPtr<FStreamableHandle> Handle = UAssetManager::GetStreamableManager().RequestAsyncLoad(P.TakePaths,
+		FStreamableDelegate::CreateLambda([WeakScape, Id]()
+		{
+			if (ULyudSoundscapeSubsystem* Scape = WeakScape.Get())
+			{
+				Scape->FinishPool(Id);
+			}
+		}), Priority);
+	// (the callback may already have run, if every take was in memory: FinishPool looks the pool up again, never through P)
+	if (FPool* Again = Pools.Find(Id))
+	{
+		Again->Load = Handle;
+	}
+	if (Handle.IsValid() && CVarPoolLoad.GetValueOnGameThread() == 0)
+	{
+		Handle->WaitUntilComplete();
+	}
+	if (!Handle.IsValid() || Handle->HasLoadCompleted())
+	{
+		FinishPool(Id);   // (no-op when the callback ran)
+	}
+}
+
+void ULyudSoundscapeSubsystem::AskPool(FName Id, FPool& P)
+{
+	if (P.bLoaded || P.Load.IsValid())
+	{
+		return;
+	}
+	const TCHAR* Group = P.Group;
+	RequestPool(Id, P, FStreamableManager::AsyncLoadHighPriority);
+	// a place's pool: the place is being visited, its group's others follow in the background (not with
+	// lyud.Sound.PoolLoad 0, which waits for each: the old way loaded only the pool asked for)
+	const auto SameGroup = [Group](const TCHAR* Other) { return Other && FCString::Strcmp(Other, Group) == 0; };
+	if (!P.bLazy || !Group || CVarPoolLoad.GetValueOnGameThread() == 0 || LazyGroupsAsked.ContainsByPredicate(SameGroup))
+	{
+		return;
+	}
+	LazyGroupsAsked.Add(Group);
+	for (TPair<FName, FPool>& Entry : Pools)
+	{
+		if (SameGroup(Entry.Value.Group))
+		{
+			RequestPool(Entry.Key, Entry.Value, FStreamableManager::DefaultAsyncLoadPriority);
+		}
+	}
+}
+
+void ULyudSoundscapeSubsystem::RequirePool(FName Id, FPool& P)
+{
+	if (P.bLoaded)
+	{
+		return;
+	}
+	AskPool(Id, P);
+	FPool* Again = Pools.Find(Id);
+	if (Again && !Again->bLoaded)
+	{
+		if (Again->Load.IsValid())
+		{
+			Again->Load->WaitUntilComplete();   // (only this request's packages are flushed, not the whole queue)
+		}
+		if (!Again->Load.IsValid() || Again->Load->HasLoadCompleted())
+		{
+			FinishPool(Id);   // (no-op when the callback ran meanwhile)
+		}
+	}
+}
+
+void ULyudSoundscapeSubsystem::RequireTakes(FName Id)
+{
+	if (FPool* Mine = Pools.Find(Id))
+	{
+		RequirePool(Id, *Mine);
+	}
+	const FPool* Own = Pools.Find(Id);
+	if (!Own || Own->Sounds.Num() == 0)
+	{
+		const FName* StandIn = SoundAliases.Find(Id);
+		if (FPool* StandInPool = StandIn ? Pools.Find(*StandIn) : nullptr)
+		{
+			RequirePool(*StandIn, *StandInPool);
+		}
+	}
+}
+
+void ULyudSoundscapeSubsystem::FinishPool(FName Id)
+{
+	FPool* P = Pools.Find(Id);
+	if (!P || P->bLoaded)
+	{
+		return;
+	}
+	P->bLoaded = true;
+	for (int32 I = 0; I < P->TakePaths.Num(); I++)
+	{
+		USoundBase* S = Cast<USoundBase>(P->TakePaths[I].ResolveObject());
+		if (!S)
+		{
+			break;   // (a take that failed to load ends the pool, as a missing one always did)
+		}
+		AddTake(*P, Id, I + 1, S);
+		CueRefs.Add(S);
+	}
+	// the two loops of the soundscape's own (set when their pools come in; their updates wait for a sound)
+	static const FName TownPool(TEXT("town_far")), ClubTonePool(TEXT("club_room_tone"));
+	if (Id == TownPool && TownLoop && !TownLoop->GetSound())
+	{
+		if (USoundBase* S = Pick(TownPool))
 		{
 			TownLoop->SetSound(S);
 		}
 	}
-	if (RoomTone)
+	if (Id == ClubTonePool && RoomTone && !RoomTone->GetSound())
 	{
-		if (USoundBase* S = Pick(TEXT("club_room_tone")))
+		if (USoundBase* S = Pick(ClubTonePool))
 		{
 			RoomTone->SetSound(S);
 		}
+	}
+}
+
+void ULyudSoundscapeSubsystem::FinishCues()
+{
+	if (Cues.Num() > 0 || !CueLoad.IsValid() || !CueLoad->HasLoadCompleted())
+	{
+		return;
+	}
+	// in the old order (by mood, then number), as they were found at the start before
+	for (const FSoftObjectPath& CuePath : CuePaths)
+	{
+		USoundBase* S = Cast<USoundBase>(CuePath.ResolveObject());
+		if (!S)
+		{
+			continue;
+		}
+		CueRefs.Add(S);
+		const FString Name = CuePath.GetAssetName();
+		FString CueMood;
+		int32 Under = INDEX_NONE;
+		if (Name.FindLastChar(TCHAR('_'), Under) && Under > 3)
+		{
+			CueMood = Name.Mid(3, Under - 3);   // MU_<mood>_<n>
+		}
+		FCue& C = Cues.AddDefaulted_GetRef();
+		C.Sound = S;
+		C.Name = FName(*Name);
+		C.Moods = { FName(*CueMood) };
+		C.Seconds = S->GetDuration();
 	}
 }
 
@@ -525,17 +787,56 @@ void ULyudSoundscapeSubsystem::LoadUISounds()
 	static_assert(int32(UE_ARRAY_COUNT(Sources)) == int32(ELyudUISound::Num), "a sound for every ELyudUISound");
 	static_assert(int32(ELyudUISound::Num) <= 16, "UILast (16) holds every kind");
 	UISounds.SetNum(int32(ELyudUISound::Num));
+	UILimit = MakeLimit(3);
+	// which of each kind is there, from the registry (ImportedAudio): the kinds not made yet were nine failing loads at
+	// every start; then loaded in the background, at the head of the queue (silent until they are in, a moment)
+	UIPaths.Reset();
+	FString NotMade;
 	for (int32 I = 0; I < int32(ELyudUISound::Num); I++)
 	{
-		USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/UI/S_ui_%s_01.S_ui_%s_01"), Sources[I].Own, Sources[I].Own),
-			nullptr, LOAD_NoWarn | LOAD_Quiet);
-		if (!S)
+		const FString OwnPath = FString::Printf(TEXT("/Game/Audio/UI/S_ui_%s_01.S_ui_%s_01"), Sources[I].Own, Sources[I].Own);
+		const bool bOwn = bAudioIndexed && IsImported(OwnPath);
+		if (!bOwn)
 		{
-			S = LoadObject<USoundBase>(nullptr, Sources[I].StandIn, nullptr, LOAD_NoWarn | LOAD_Quiet);
+			NotMade.Appendf(TEXT(" %s"), Sources[I].Own);
 		}
-		UISounds[I] = S;
+		UIPaths.Emplace(bOwn ? OwnPath : FString(Sources[I].StandIn));
 	}
-	UILimit = MakeLimit(3);
+	if (!NotMade.IsEmpty())
+	{
+		UE_LOG(LogTemp, Verbose, TEXT("Soundscape: interface sounds not made yet (stand-ins play):%s"), *NotMade);
+	}
+	if (UAssetManager::IsInitialized())
+	{
+		const TWeakObjectPtr<ULyudSoundscapeSubsystem> WeakScape(this);
+		UILoad = UAssetManager::GetStreamableManager().RequestAsyncLoad(UIPaths, FStreamableDelegate::CreateLambda([WeakScape]()
+		{
+			if (ULyudSoundscapeSubsystem* Scape = WeakScape.Get())
+			{
+				Scape->FinishUISounds();
+			}
+		}), FStreamableManager::AsyncLoadHighPriority);
+		if (UILoad.IsValid() && CVarPoolLoad.GetValueOnGameThread() == 0)
+		{
+			UILoad->WaitUntilComplete();
+		}
+	}
+	FinishUISounds();
+}
+
+void ULyudSoundscapeSubsystem::FinishUISounds()
+{
+	if (UILoad.IsValid() && !UILoad->HasLoadCompleted())
+	{
+		return;
+	}
+	for (int32 I = 0; I < UIPaths.Num() && I < UISounds.Num(); I++)
+	{
+		if (!UISounds[I])
+		{
+			UISounds[I] = Cast<USoundBase>(UIPaths[I].ResolveObject());
+		}
+	}
 }
 
 void ULyudSoundscapeSubsystem::PlayUI(const UObject* WorldContext, ELyudUISound Kind, float Value)
@@ -572,7 +873,10 @@ void ULyudSoundscapeSubsystem::PlayUIKind(ELyudUISound Kind, float Value)
 	const FUISpec& Spec = Specs[K];
 	// real time: the pause menu stops the world's clock
 	const double Now = FPlatformTime::Seconds();
-	if (Now - UILast[K] < Spec.Cooldown || (Spec.bPress && Now - UIPressLast < 0.09) || (Spec.bToast && Now - UIToastLast < 0.3))
+	// (a focus tick right after a press is what the press led to: the menu opening, a page opened or gone back to puts the
+	// focus on its first item by navigation, which ticked over the click)
+	const bool bAfterPress = Spec.bPress || Kind == ELyudUISound::Tick;
+	if (Now - UILast[K] < Spec.Cooldown || (bAfterPress && Now - UIPressLast < 0.09) || (Spec.bToast && Now - UIToastLast < 0.3))
 	{
 		return;
 	}
@@ -731,7 +1035,9 @@ USoundConcurrency* ULyudSoundscapeSubsystem::MakeLimit(int32 MaxCount)
 
 USoundBase* ULyudSoundscapeSubsystem::LoadOrStandIn(const FString& Path)
 {
-	if (USoundBase* OwnSound = LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet))
+	// (a sound under /Game/Audio the registry doesn't have is not looked for on the disk: the stand-in is wanted then)
+	const bool bKnownMissing = Path.StartsWith(TEXT("/Game/Audio/")) && !IsImported(Path);
+	if (USoundBase* OwnSound = bKnownMissing ? nullptr : LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
 		return OwnSound;
 	}
@@ -747,8 +1053,10 @@ USoundBase* ULyudSoundscapeSubsystem::LoadOrStandIn(const FString& Path)
 	{
 		AssetId = AssetId.Mid(2);
 	}
-	// Pick plays the id's own pool, else its stand-in's
-	return Pick(FName(*AssetId));
+	// Pick plays the id's own pool, else its stand-in's (in now: the callers keep what this gives, once)
+	const FName Id(*AssetId);
+	RequireTakes(Id);
+	return Pick(Id);
 }
 
 void ULyudSoundscapeSubsystem::LoadPool(const TCHAR* Group, FName Id)
@@ -758,18 +1066,22 @@ void ULyudSoundscapeSubsystem::LoadPool(const TCHAR* Group, FName Id)
 	{
 		return;
 	}
-	// the same naming as LoadSounds' pools; held by the pool itself, not by CueRefs, so UnloadPool frees them
-	const FString Name = Id.ToString();
-	for (int32 N = 1; N <= 12; N++)
+	// the same naming as LoadSounds' pools (only the takes the registry has: no failing load for the one after the last);
+	// held by the pool itself, not by CueRefs, so UnloadPool frees them. On the spot, as before: the flight home asks for
+	// its set while its cabin is being made, behind the fade
+	TArray<FSoftObjectPath> Takes;
+	FindTakes(Group, Id, Takes);
+	for (int32 I = 0; I < Takes.Num(); I++)
 	{
-		USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d.S_%s_%02d"), Group, *Name, N, *Name, N), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		USoundBase* S = Cast<USoundBase>(Takes[I].TryLoad());
 		if (!S)
 		{
 			break;
 		}
-		AddTake(P, Id, N, S);
+		AddTake(P, Id, I + 1, S);
 		LazyRefs.Add(S);
 	}
+	P.bLoaded = true;
 }
 
 void ULyudSoundscapeSubsystem::UnloadPool(FName Id)
@@ -780,29 +1092,11 @@ void ULyudSoundscapeSubsystem::UnloadPool(FName Id)
 		{
 			LazyRefs.RemoveSwap(S, EAllowShrinking::No);
 		}
-		Pools.Remove(Id);
-	}
-}
-
-void ULyudSoundscapeSubsystem::LoadLazyPool(FName Id, FPool& P)
-{
-	const TCHAR* Group = P.LazyGroup;
-	// tried once: a pool whose sounds are not imported yet is not looked for again at every Pick
-	P.LazyGroup = nullptr;
-	if (!Group || P.Sounds.Num() > 0)
-	{
-		return;
-	}
-	const FString Name = Id.ToString();
-	for (int32 N = 1; N <= 12; N++)
-	{
-		USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d.S_%s_%02d"), Group, *Name, N, *Name, N), nullptr, LOAD_NoWarn | LOAD_Quiet);
-		if (!S)
+		if (P->Load.IsValid())
 		{
-			break;
+			P->Load->IsLoadingInProgress() ? P->Load->CancelHandle() : P->Load->ReleaseHandle();
 		}
-		AddTake(P, Id, N, S);
-		CueRefs.Add(S);
+		Pools.Remove(Id);
 	}
 }
 
@@ -823,20 +1117,28 @@ USoundBase* ULyudSoundscapeSubsystem::PickPool(FName Pool, float& OutGain, FPool
 	OutGain = 1.f;
 	OutPool = nullptr;
 	FPool* P = Pools.Find(Pool);
-	if (P && P->LazyGroup)
+	if (P && !P->bLoaded)
 	{
-		LoadLazyPool(Pool, *P);
+		// still coming in (or a place's pool asked for the first time: it and its group start loading now): nothing yet
+		AskPool(Pool, *P);
+		P = Pools.Find(Pool);
+		if (!P || !P->bLoaded)
+		{
+			return nullptr;
+		}
 	}
 	if (!P || P->Sounds.Num() == 0)
 	{
 		// a sound not made yet: the pool that stands in for it (Content/City/sound_alias.json; one step, never a chain)
 		const FName* StandIn = SoundAliases.Find(Pool);
-		P = StandIn ? Pools.Find(*StandIn) : nullptr;
-		if (P && P->LazyGroup)
+		const FName PoolId = StandIn ? *StandIn : NAME_None;
+		P = StandIn ? Pools.Find(PoolId) : nullptr;
+		if (P && !P->bLoaded)
 		{
-			LoadLazyPool(*StandIn, *P);
+			AskPool(PoolId, *P);
+			P = Pools.Find(PoolId);
 		}
-		if (!P || P->Sounds.Num() == 0)
+		if (!P || !P->bLoaded || P->Sounds.Num() == 0)
 		{
 			return nullptr;
 		}
@@ -899,9 +1201,16 @@ void ULyudSoundscapeSubsystem::PlayEffect(FName Pool, const FVector& Where, floa
 
 UAudioComponent* ULyudSoundscapeSubsystem::AttachLoop(FName Pool, USceneComponent* Parent, float Volume, bool bClose, float FadeInSeconds)
 {
+	if (!Parent)
+	{
+		return nullptr;
+	}
+	// a loop is started once and kept (a vent's hiss, a cabin's motor): its first start waits for its own pool's takes if
+	// they are not in yet (or its stand-in's), rather than leave a caller that does not ask again silent
+	RequireTakes(Pool);
 	float TakeGain = 1.f;
 	USoundBase* S = Pick(Pool, &TakeGain);
-	if (!S || !Parent)
+	if (!S)
 	{
 		return nullptr;
 	}
@@ -1164,8 +1473,8 @@ void ULyudSoundscapeSubsystem::UpdateTrees()
 	Conifer = FMath::Clamp(C / 6.f, 0.f, 1.f);
 	// the season: leaves open in May, dry from September, mostly down by mid-November
 	const float Doy = DayOfYear();
-	LeafSeason = LyudMath::SmoothRange(120.f, 145.f, Doy) * (1.f - 0.85f * LyudMath::SmoothRange(295.f, 320.f, Doy));
-	LeafDry = LyudMath::SmoothRange(240.f, 300.f, Doy);
+	LeafSeason = LyudAudio::Day::LeafSeason(Doy);
+	LeafDry = LyudAudio::Day::LeafDry(Doy);
 }
 
 void ULyudSoundscapeSubsystem::UpdateSurf()
@@ -1174,46 +1483,58 @@ void ULyudSoundscapeSubsystem::UpdateSurf()
 	if (!Sea)
 	{
 		bHaveShore = false;
+		bOverWater = false;
 		SurfHeight = 0.f;
 		return;
-	}
-	// the nearest water deeper than a hand: rings of points out to 2.5 km
-	static const float Rings[] = { 3.f, 6.f, 12.f, 24.f, 48.f, 96.f, 192.f, 384.f, 768.f, 1536.f, 2560.f };
-	float Best = 1e9f;
-	FVector BestAt = FVector::ZeroVector;
-	for (float R : Rings)
-	{
-		if (R * 100.f > Best)
-		{
-			break;
-		}
-		const int32 N = R < 50.f ? 16 : 32;
-		for (int32 K = 0; K < N; K++)
-		{
-			const float A = 2.f * PI * K / N;
-			const FVector P = Listener + FVector(FMath::Cos(A), FMath::Sin(A), 0.f) * R * 100.f;
-			if (Sea->DepthAt(P) > 20.f)
-			{
-				const float D = float(FVector::Dist2D(P, Listener));
-				if (D < Best)
-				{
-					Best = D;
-					BestAt = P;
-				}
-			}
-		}
-	}
-	bHaveShore = Best < 1e8f;
-	if (bHaveShore)
-	{
-		// the waves break a little further out than where the water starts
-		Shore = FVector(BestAt.X, BestAt.Y, Sea->SeaLevel());
 	}
 	// breakers on a gently shelving beach are about the open sea's significant height; the period grows with it
 	const float Hs = Sea->WaveHeight() / 100.f;
 	SurfHeight = Hs * 0.8f;
 	SurfPeriod = FMath::Clamp(2.f + 3.6f * FMath::Sqrt(Hs), 2.5f, 10.f);
+	// the nearest water deeper than a hand, out to 2.5 km, at the water's real edge (SoundscapeDay.h: FindShore). Standing
+	// over water (a pier's deck, a boat, swimming out) the waves pass under unbroken: they break toward the beach, where
+	// the water shoals under ~1.3 of their height (a swimmer in the breakers is already there)
+	const double Z = Listener.Z;
+	bOverWater = Sea->DepthAt(Listener) > 50.f;
+	const float BreakCm = FMath::Max(130.f * Hs, 40.f);
+	float ShoreX = 0.f, ShoreY = 0.f;
+	bHaveShore = bOverWater
+		? LyudAudio::Day::FindShore(float(Listener.X), float(Listener.Y), [Sea, Z, BreakCm](float Px, float Py) { return Sea->DepthAt(FVector(double(Px), double(Py), Z)) < BreakCm; }, ShoreX, ShoreY)
+		: LyudAudio::Day::FindShore(float(Listener.X), float(Listener.Y), [Sea, Z](float Px, float Py) { return Sea->DepthAt(FVector(double(Px), double(Py), Z)) > 20.f; }, ShoreX, ShoreY);
+	if (bHaveShore)
+	{
+		Shore = FVector(ShoreX, ShoreY, Sea->SeaLevel());
+	}
 }
+
+/** The day's rules' inputs from the soundscape's state (a friend of ULyudSoundscapeSubsystem: its header cannot name
+ *  LyudAudio::Day::FDayInput, see there). */
+struct FLyudSoundscapeDayFill
+{
+	static void Fill(const ULyudSoundscapeSubsystem& S, LyudAudio::Day::FDayInput& In)
+	{
+		const UWorld* World = S.GetWorld();
+		const FDateTime Now = UGameCalendar::NowIn(World);
+		In.Hour = float(Now.GetTimeOfDay().GetTotalHours());
+		In.DayOfYear = S.DayOfYear();
+		In.DayIndex = int32(FMath::FloorToDouble((Now - FDateTime(2000, 1, 1)).GetTotalDays()));
+		In.SunDeg = S.SunAltitude();
+		In.WindEar = S.LastWind;
+		if (const ULyudWeatherSubsystem* Weather = World ? World->GetSubsystem<ULyudWeatherSubsystem>() : nullptr)
+		{
+			const FLyudSkyWeather W = Weather->GetSky();
+			In.Rain = W.Rain;
+			In.Fog = W.Fog;
+			In.TempC = W.TempC;
+		}
+		In.Outdoors = S.Outdoors;
+		In.SeaDistM = S.bHaveShore ? float(FVector::Dist2D(S.Shore, S.Listener)) / 100.f : 1e9f;
+		In.SurfHeightM = S.SurfHeight;
+		In.OverWater = S.bOverWater ? 1.f : 0.f;
+		// the town's centre: map (-330, 900) m (docs/world_map.md; world cm = map x 100, map y x 100 + the portal's 790)
+		In.TownDistM = float(FVector::Dist2D(S.Listener, FVector(-33000.0, 90790.0, 0.0))) / 100.f;
+	}
+};
 
 void ULyudSoundscapeSubsystem::UpdateBed()
 {
@@ -1329,10 +1650,15 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 	}
 	// indoors the steps sound on the room's floor (linoleum where the room does not say), not on the weather's ground
 	P.Floor = Outdoors < 0.5f && !bBirdFlying ? (IndoorFloor > 0 ? IndoorFloor : 3) : 0;
-	// field crickets: summer nights (and late evenings) in the warm
-	const float Doy = DayOfYear();
-	const float Sun = SunAltitude();
-	P.Crickets = LyudMath::SmoothRange(155.f, 175.f, Doy) * (1.f - LyudMath::SmoothRange(245.f, 265.f, Doy)) * LyudMath::SmoothRange(2.f, -6.f, Sun) * (1.f - FMath::Clamp(P.Rain, 0.f, 1.f));
+	// field crickets: summer nights (and late evenings) in the warm, not in a strong wind nor at the water's edge; each
+	// night other singers (SoundscapeDay.h)
+	LyudAudio::Day::FDayInput DayIn;
+	FLyudSoundscapeDayFill::Fill(*this, DayIn);
+	DayIn.WindEar = P.WindSpeed;
+	P.Crickets = LyudAudio::Day::CricketChorus(DayIn);
+	P.Night = DayIn.DayIndex - (DayIn.Hour < 12.f ? 1 : 0);
+	// on a pier or a boat: the water slopping below
+	P.OverWater = bHaveShore && bOverWater && !bBirdFlying ? Outdoors : 0.f;
 
 	if (Bed)
 	{
@@ -1669,11 +1995,12 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 	}
 	FarTimer = 1.f;
 	const UWorld* World = GetWorld();
-	const ULyudWeatherSubsystem* Weather = World->GetSubsystem<ULyudWeatherSubsystem>();
-	const FLyudSkyWeather W = Weather ? Weather->GetSky() : FLyudSkyWeather();
-	const float Sun = SunAltitude();
 	const float SeaDist = bHaveShore ? float(FVector::Dist2D(Shore, Listener)) / 100.f : 1e9f;
 	const FVector SeaDir = bHaveShore ? (Shore - Listener).GetSafeNormal2D() : FVector::ForwardVector;
+	// how often each comes now, and the town's murmur: by the clock, the weather and where the listener is (SoundscapeDay.h)
+	LyudAudio::Day::FDayInput DayIn;
+	FLyudSoundscapeDayFill::Fill(*this, DayIn);
+	const LyudAudio::Day::FFarRates Rates = LyudAudio::Day::FarRates(DayIn);
 
 	// a Poisson clock per kind: Rate = expected per minute now
 	auto Due = [this](FName Kind, float PerMinute)
@@ -1703,33 +2030,42 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 	{
 		return Listener + Dir.RotateAngleAxis(FMath::FRandRange(-SwingDeg, SwingDeg), FVector::UpVector) * 30000.f + FVector(0, 0, 500.f);
 	};
-	if (bHaveShore && SeaDist < 2500.f && Due(TEXT("ship_horn_far"), 0.12f * LyudMath::SmoothRange(2500.f, 600.f, SeaDist)))
+	// (ships differ: each horn a little higher or lower)
+	if (bHaveShore && SeaDist < 2500.f && Due(TEXT("ship_horn_far"), Rates.ShipHorn))
 	{
-		PlayAt(TEXT("ship_horn_far"), FarPoint(SeaDir, 40.f), 0.55f * Vol, FarAttenuation, 0.03f);
+		PlayAt(TEXT("ship_horn_far"), FarPoint(SeaDir, 40.f), 0.55f * Vol, FarAttenuation, 0.05f);
 	}
-	if (bHaveShore && SeaDist < 3000.f && Due(TEXT("foghorn_far"), 0.5f * LyudMath::SmoothRange(0.4f, 0.8f, W.Fog)))
+	if (bHaveShore && Due(TEXT("foghorn_far"), Rates.Foghorn))
 	{
-		PlayAt(TEXT("foghorn_far"), FarPoint(SeaDir, 20.f), 0.6f * Vol, FarAttenuation, 0.f);
+		PlayAt(TEXT("foghorn_far"), FarPoint(SeaDir, 25.f), 0.6f * Vol, FarAttenuation, 0.05f);
 	}
-	if (bHaveShore && SeaDist < 400.f && Due(TEXT("buoy_bell"), 0.8f * LyudMath::SmoothRange(0.15f, 0.6f, SurfHeight) * LyudMath::SmoothRange(400.f, 80.f, SeaDist)))
+	if (bHaveShore && Due(TEXT("buoy_bell"), Rates.Buoy))
 	{
-		PlayAt(TEXT("buoy_bell"), FarPoint(SeaDir, 30.f), 0.35f * Vol, FarAttenuation, 0.02f);
+		PlayAt(TEXT("buoy_bell"), FarPoint(SeaDir, 30.f), 0.35f * Vol, FarAttenuation, 0.03f);
 	}
 	// dogs answering each other across the valley at night, away from the sea
 	const FVector Inland = bHaveShore ? -SeaDir : FVector(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f), 0.f).GetSafeNormal();
-	if (Due(TEXT("dog_bark_far"), 0.7f * LyudMath::SmoothRange(0.f, -8.f, Sun) * Out * (1.f - LyudMath::SmoothRange(1.f, 5.f, W.Rain))))
+	if (Due(TEXT("dog_bark_far"), Rates.DogFar))
 	{
 		PlayAt(TEXT("dog_bark_far"), FarPoint(Inland, 70.f), 0.4f, FarAttenuation, 0.06f);
 	}
-	// the town's murmur by day, outdoors, away from the surf
+	// the town's murmur: by the town's own clock, round the town, outdoors, stepping back by the surf (SoundscapeDay.h);
+	// one loop of 20 s heard all day, so its level wanders a little and each time it comes up it starts elsewhere in it
 	if (TownLoop && TownLoop->GetSound())
 	{
-		const float Day = LyudMath::SmoothRange(-4.f, 10.f, Sun);
-		const float Target = MasterVolume * AmbienceVolume * 0.18f * Day * Out * LyudMath::SmoothRange(80.f, 400.f, SeaDist) * (CVarSound.GetValueOnGameThread() > 0 ? 1.f : 0.f)
-			* (1.f - 0.25f * VoiceDuck);
+		if (PlayTime >= TownDriftNext)
+		{
+			TownDrift = FMath::FRandRange(0.8f, 1.12f);
+			TownDriftNext = PlayTime + FMath::FRandRange(5.f, 11.f);
+		}
+		const float Target = MasterVolume * AmbienceVolume * 0.18f * LyudAudio::Day::TownMurmur(DayIn) * TownDrift * (1.f - 0.25f * VoiceDuck);
 		if (Target > 0.01f && !TownLoop->IsPlaying())
 		{
-			TownLoop->FadeIn(4.f, Target);
+			// (a looping wave reports an endless duration: then the take's own ~20 s)
+			const float Len = TownLoop->GetSound()->GetDuration();
+			const float Span = Len > 1.f && Len < 600.f ? Len - 1.f : 18.f;
+			TownLoop->FadeIn(4.f, Target, FMath::FRandRange(0.f, Span));
+			TownFadeInEnds = PlayTime + 4.0;
 		}
 		else if (Target <= 0.01f && TownLoop->IsPlaying())
 		{
@@ -1739,9 +2075,11 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 				TownLoop->FadeOut(4.f, 0.f);
 			}
 		}
-		else if (TownLoop->IsPlaying())
+		else if (TownLoop->IsPlaying() && PlayTime >= TownFadeInEnds && TownLoop->GetPlayState() != EAudioComponentPlayState::FadingOut)
 		{
-			TownLoop->AdjustVolume(1.f, Target);
+			// (not during the fade-in: a new adjustment every second restarted it from where it had got to, so it came up
+			// in a second, not four; followed over 3 s each second, the level glides)
+			TownLoop->AdjustVolume(3.f, Target);
 		}
 	}
 	// a roof or a canopy right overhead (rain drums on it)
@@ -2097,13 +2435,16 @@ FString ULyudSoundscapeSubsystem::DebugReport() const
 	{
 		Bed->GetVoiceRms(Rms);
 	}
+	LyudAudio::Day::FDayInput DayIn;
+	FLyudSoundscapeDayFill::Fill(*this, DayIn);
 	return FString::Printf(TEXT("SOUND outdoors %.2f wind %.1f m/s gust %.2f leaves %.2f (season %.2f dry %.2f) needles %.2f surf %s %.0f m h %.2f T %.1f roof %.0f bird %d | ")
 		TEXT("rms wind %.3f leaves %.3f surf %.3f rain %.3f crickets %.3f thunder %.3f snow %.3f drips %.3f ice %.3f signal %.3f steps %.3f | ")
-		TEXT("lighthouse %s %.0f m air %+.2f C/h | music mood %s cue %s silence %.0f s | sounds %d cues %d"),
+		TEXT("lighthouse %s %.0f m air %+.2f C/h | day: town %.2f crickets %.2f dogs %.2f/min over water %d | music mood %s cue %s silence %.0f s | sounds %d cues %d"),
 		Outdoors, LastWind, LastGust, Leafy, LeafSeason, LeafDry, Conifer, bHaveShore ? TEXT("yes") : TEXT("no"),
 		bHaveShore ? FVector::Dist(Shore, Listener) / 100.f : -1.f, SurfHeight, SurfPeriod, Roof, bBirdFlying ? 1 : 0,
 		Rms[0], Rms[1], Rms[2], Rms[3], Rms[4], Rms[5], Rms[6], Rms[7], Rms[8], Rms[9], Rms[10],
 		bHaveLighthouse ? TEXT("yes") : TEXT("no"), bHaveLighthouse ? FVector::Dist(Lighthouse, Listener) / 100.f : -1.f, TempRate,
+		LyudAudio::Day::TownMurmur(DayIn), LyudAudio::Day::CricketChorus(DayIn), LyudAudio::Day::FarRates(DayIn).DogFar, bOverWater ? 1 : 0,
 		*Mood.ToString(), *CurrentCue.ToString(),
 		FMath::Max(SilenceUntil - PlayTime, 0.0), CueRefs.Num(), Cues.Num());
 }

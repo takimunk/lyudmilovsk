@@ -27,6 +27,7 @@
 #include "Sky/LyudSky.h"
 #include "Components/AudioComponent.h"
 #include "People/LyudBodyAnim.h"
+#include "People/TownTalk.h"
 #include "Sound/SoundBase.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
@@ -390,6 +391,10 @@ struct FNpcTalkView
 		FText Role;
 		bool bTarget = false;
 		float Alpha = 1.f;
+		/** From the camera, cm: the nearer label wins a place over the farther (SNpcLabels). */
+		float Dist = 0.f;
+		/** Always shown: the one in front of you or the one talked to (never left out for room or the cap). */
+		bool bKeep = false;
 	};
 
 	FVector2D ViewportSize = FVector2D(1, 1);
@@ -412,7 +417,13 @@ struct FNpcTalkView
 	FText Speaker;
 	bool bHeroSpeaks = false;
 	FText Text;
-	FText Hint;
+	/** "E — дальше" split for its key cap: the key, the words. */
+	FText HintKey;
+	FText HintWords;
+	/** "2 / 5": the line of the talk. */
+	FText Count;
+	/** When the talk ended (FPlatformTime): the panel fades out over PanelFadeOut with the last line on it. */
+	double ClosedAt = -1.0;
 	/** The panel's fade, played again on every new line. */
 	TWeakPtr<SLyudFade> LineFade;
 };
@@ -422,6 +433,22 @@ namespace
 	const FLinearColor NpcDialogueWarm(1.f, 0.78f, 0.45f);
 	const FLinearColor NpcDialoguePaper(0.96f, 0.94f, 0.9f);
 	const FLinearColor NpcDialogueShade(0.f, 0.f, 0.f, 0.62f);
+	/** The talk panel goes in this long when the talk ends, s. */
+	const double PanelFadeOut = 0.22;
+	/** At most this many name plates at once (the nearest; the one in front of you and the one you talk to always). */
+	const int32 MaxLabels = 5;
+
+	/** How much of the talk panel shows: all while talking, then fading out with its last line. */
+	float NpcPanelAlpha(const FNpcTalkView& V)
+	{
+		if (V.bTalking)
+		{
+			return 1.f;
+		}
+		const double Since = V.ClosedAt < 0.0 ? PanelFadeOut : FPlatformTime::Seconds() - V.ClosedAt;
+		const float T = FMath::Clamp(1.f - (float)(Since / PanelFadeOut), 0.f, 1.f);
+		return T * T * (3.f - 2.f * T);
+	}
 
 	/** Names over the heads: drawn where the director projected them. */
 	class SNpcLabels : public SLeafWidget
@@ -454,9 +481,46 @@ namespace
 			}
 			const FText& HintText = View->HintText;
 			const FVector2D Scale = Geometry.GetLocalSize() / View->ViewportSize;
-
-			for (const FNpcTalkView::FLabel& L : View->Labels)
+			// the labels come sorted far to near (the nearer drawn over): a plate that would lie on a nearer one's is left
+			// out (the one in front of you and the one talked to never are), so a crowd shows a few clear names
+			TArray<FSlateRect, TInlineAllocator<8>> Taken;
+			TArray<bool, TInlineAllocator<8>> Skip;
+			Skip.SetNumZeroed(View->Labels.Num());
+			for (int32 Pass = 0; Pass < 2; ++Pass)
 			{
+				// first the ones that always show, then the rest near to far
+				for (int32 Li = View->Labels.Num() - 1; Li >= 0; --Li)
+				{
+					const FNpcTalkView::FLabel& L = View->Labels[Li];
+					const bool bAlways = L.bKeep;
+					if ((Pass == 0) != bAlways)
+					{
+						continue;
+					}
+					const FVector2D NameSize = Measure->Measure(L.Name, NameFont);
+					const FVector2D At = L.Pixel * Scale;
+					const FSlateRect R((float)(At.X - NameSize.X * 0.5 - 11.0), (float)(At.Y - NameSize.Y * 2.2), (float)(At.X + NameSize.X * 0.5 + 11.0), (float)At.Y);
+					bool bHit = false;
+					for (const FSlateRect& T : Taken)
+					{
+						bHit = bHit || FSlateRect::DoRectanglesIntersect(R, T);
+					}
+					if (bHit && !bAlways)
+					{
+						Skip[Li] = true;
+						continue;
+					}
+					Taken.Add(R);
+				}
+			}
+
+			for (int32 Li = 0; Li < View->Labels.Num(); ++Li)
+			{
+				if (Skip[Li])
+				{
+					continue;
+				}
+				const FNpcTalkView::FLabel& L = View->Labels[Li];
 				// at most three rows (name, role, hint): kept on the stack, not allocated per label per frame
 				TArray<TTuple<FText, FSlateFontInfo, FLinearColor>, TInlineAllocator<3>> Rows;
 				Rows.Emplace(L.Name, NameFont, NpcDialogueWarm);
@@ -517,11 +581,14 @@ namespace
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 60)
 			[
 				SNew(SBox).WidthOverride(800)
-				.Visibility_Lambda([View] { return View->bTalking ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+				.Visibility_Lambda([View] { return NpcPanelAlpha(*View) > 0.f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 				[
 					SAssignNew(Fade, SLyudFade).Duration(0.16f).Offset(FVector2f(0.f, 8.f))
 					[
-						SNew(SBorder).BorderImage(LyudUI::RoundBrush()).BorderBackgroundColor(FLinearColor(0.02f, 0.017f, 0.014f, 0.8f))
+						// (when the talk ends the panel goes out with its last line instead of vanishing)
+						SNew(SBorder).BorderImage(LyudUI::RoundBrush())
+						.BorderBackgroundColor_Lambda([View] { return FSlateColor(FLinearColor(0.02f, 0.017f, 0.014f, 0.8f * NpcPanelAlpha(*View))); })
+						.ColorAndOpacity_Lambda([View] { return FLinearColor(1.f, 1.f, 1.f, NpcPanelAlpha(*View)); })
 						.Padding(FMargin(0, 14, 24, 14))
 						[
 							SNew(SHorizontalBox)
@@ -550,11 +617,29 @@ namespace
 									.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.45f))
 									.Text_Lambda([View] { return View->Text; })
 								]
-								+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 8, 0, 0)
+								// the line of the talk on the left, what E does on the right, its key as a cap like the use prompt's
+								+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
 								[
-									SNew(STextBlock).Font(LyudUI::Font(12))
-									.ColorAndOpacity(LyudUI::Dim)
-									.Text_Lambda([View] { return View->Hint; })
+									SNew(SHorizontalBox)
+									+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+									[
+										SNew(STextBlock).Font(LyudUI::Font(12)).ColorAndOpacity(LyudUI::Faint)
+										.Text_Lambda([View] { return View->Count; })
+									]
+									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 7, 0)
+									[
+										SNew(SBorder).BorderImage(LyudUI::KeyCapBrush()).Padding(FMargin(6.f, 0.f, 6.f, 1.f))
+										.Visibility_Lambda([View] { return View->HintKey.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+										[
+											SNew(STextBlock).Font(LyudUI::Font(12, "Bold")).ColorAndOpacity(LyudUI::Text)
+											.Text_Lambda([View] { return View->HintKey; })
+										]
+									]
+									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+									[
+										SNew(STextBlock).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Body)
+										.Text_Lambda([View] { return View->HintWords; })
+									]
 								]
 							]
 						]
@@ -843,6 +928,7 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 	int32 SizeX = 1, SizeY = 1;
 	PC->GetViewportSize(SizeX, SizeY);
 	View->ViewportSize = FVector2D(FMath::Max(SizeX, 1), FMath::Max(SizeY, 1));
+	const ULyudTownTalkSubsystem* TownTalk = ULyudTownTalkSubsystem::Get(this);
 	const FVector CamLoc = PC->PlayerCameraManager->GetCameraLocation();
 	const FVector CamDir = PC->PlayerCameraManager->GetCameraRotation().Vector();
 
@@ -947,10 +1033,39 @@ void ANpcTalkDirector::Tick(float DeltaSeconds)
 		L.Name = Words.Name;
 		L.Role = Words.Role;
 		L.bTarget = i == TargetIndex && TalkingIndex == INDEX_NONE;
-		L.Alpha = FMath::Clamp((LabelRange - Dist) / 120.f, 0.f, 1.f);
-		if (bTalking || L.bTarget)
+		L.Dist = Dist;
+		// full up to two thirds of the range, then fading out to its edge (not only in the last 1.2 m)
+		L.Alpha = FMath::Clamp((LabelRange - Dist) / (LabelRange * 0.35f), 0.f, 1.f);
+		// a talk going on: the others' names step back
+		if (TalkingIndex != INDEX_NONE && !bTalking)
+		{
+			L.Alpha *= 0.4f;
+		}
+		// a line over their head already names them (the town's talk, ULyudTownTalkSubsystem)
+		if (!bTalking && !L.bTarget && TownTalk && TownTalk->HasBubble(Npc.Actor.Get()))
+		{
+			View->Labels.Pop(EAllowShrinking::No);
+			continue;
+		}
+		L.bKeep = bTalking || L.bTarget;
+		if (L.bKeep)
 		{
 			L.Alpha = 1.f;
+		}
+	}
+	// the nearest few only (the target and the one talked to always), far to near so the nearer plate is drawn over
+	View->Labels.Sort([](const FNpcTalkView::FLabel& A, const FNpcTalkView::FLabel& B) { return A.Dist > B.Dist; });
+	int32 Spare = View->Labels.Num() - MaxLabels;
+	for (int32 Li = 0; Li < View->Labels.Num() && Spare > 0; )
+	{
+		if (!View->Labels[Li].bKeep)
+		{
+			View->Labels.RemoveAt(Li, 1, EAllowShrinking::No);
+			--Spare;
+		}
+		else
+		{
+			++Li;
 		}
 	}
 
@@ -1093,6 +1208,12 @@ void ANpcTalkDirector::Interact()
 		// this press is the talk's, also when it ends it (IsEngaged)
 		bTookPress = true;
 		TookPressAt = GFrameCounter;
+		// a second tap a moment after the line came up (a key bounced, E pressed twice) does not skip it unread
+		const double Real = GetWorld()->GetRealTimeSeconds();
+		if (Real - LineShownAt < 0.25 && Real >= LineShownAt)
+		{
+			return;
+		}
 		if (++LineIndex >= Lines.Num())
 		{
 			Close();
@@ -1158,12 +1279,25 @@ void ANpcTalkDirector::UpdateLineText()
 	View->bHeroSpeaks = Line.bHero;
 	View->Speaker = LyudText::Get(Line.bHero ? FString(TEXT("ui.talk.you")) : Info->NameKey);
 	View->Text = LyudText::Get(Line.Key);
-	View->Hint = LyudText::Get(LineIndex + 1 < Lines.Num() ? TEXT("ui.talk.next") : TEXT("ui.talk.end"));
+	const FString Hint = LyudText::Get(LineIndex + 1 < Lines.Num() ? TEXT("ui.talk.next") : TEXT("ui.talk.end")).ToString();
+	FString Key, Words;
+	if (Hint.Split(TEXT(" \u2014 "), &Key, &Words) || Hint.Split(TEXT("\uFF1A"), &Key, &Words))
+	{
+		View->HintKey = FText::FromString(Key);
+		View->HintWords = FText::FromString(Words);
+	}
+	else
+	{
+		View->HintKey = FText::GetEmpty();
+		View->HintWords = FText::FromString(Hint);
+	}
+	View->Count = Lines.Num() > 1 ? LyudText::Get(TEXT("ui.talk.count"), { FStringFormatArg(LineIndex + 1), FStringFormatArg(Lines.Num()) }) : FText::GetEmpty();
 }
 
 void ANpcTalkDirector::ShowLine()
 {
 	View->bTalking = true;
+	LineShownAt = GetWorld()->GetRealTimeSeconds();
 	UpdateLineText();
 	if (TSharedPtr<SLyudFade> LineFade = View->LineFade.Pin())
 	{
@@ -1220,9 +1354,11 @@ void ANpcTalkDirector::Close()
 	StopVoice(0.18f);
 	TalkingIndex = INDEX_NONE;
 	Lines.Reset();
-	if (View.IsValid())
+	if (View.IsValid() && View->bTalking)
 	{
+		// (Close runs every frame nobody is talked to: only a talk that was going on starts the panel's fade-out)
 		View->bTalking = false;
+		View->ClosedAt = FPlatformTime::Seconds();
 	}
 }
 

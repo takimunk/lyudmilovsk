@@ -10,6 +10,7 @@
 #include "People/PeopleLife.h"
 #include "People/LyudFriends.h"
 #include "People/LyudTownRumours.h"
+#include "NpcDialogue.h"
 #include "HeroCharacter.h"
 #include "Look/LyudLook.h"
 #include "LyudText.h"
@@ -76,9 +77,12 @@ struct FTownTalkView
 		FText Name;
 		FText Rows[MaxRows];
 		int32 NumRows = 0;
+		/** Lifted this far (Slate units) over the head: the one in front of the hero has his name plate there. */
+		double Lift = 0.0;
 	};
 	FVector2D ViewportSize = FVector2D(1, 1);
-	FItem Items[4];
+	static constexpr int32 MaxItems = 4;
+	FItem Items[MaxItems];
 };
 
 namespace TownTalkLocal
@@ -184,52 +188,98 @@ namespace TownTalkLocal
 			const FVector2D Size = Geometry.GetLocalSize();
 			const FVector2D Scale = Size / Shown->ViewportSize;
 			const FVector2D Pad(11.0, 6.0);
-			for (const FTownTalkView::FItem& It : Shown->Items)
+			// laid out first, then drawn: a bubble that would cover one already placed goes up above it (two neighbours
+			// talking stand one line over the other, not one on the other)
+			constexpr int32 N = FTownTalkView::MaxItems;
+			FVector2D NameSizes[N];
+			FVector2D RowSizes[N][FTownTalkView::MaxRows];
+			FVector2D Fulls[N];
+			FVector2D Tops[N];
+			bool bPlaced[N] = {};
+			for (int32 I = 0; I < N; ++I)
 			{
+				const FTownTalkView::FItem& It = Shown->Items[I];
 				if (!It.bShow || It.Alpha <= 0.01f)
 				{
 					continue;
 				}
 				FVector2D Box(0.0, 0.0);
-				FVector2D NameSize(0.0, 0.0);
+				NameSizes[I] = FVector2D(0.0, 0.0);
 				if (!It.Name.IsEmpty())
 				{
-					NameSize = Measure->Measure(It.Name, NameFont);
-					Box.X = NameSize.X;
-					Box.Y = NameSize.Y + 1.0;
+					NameSizes[I] = Measure->Measure(It.Name, NameFont);
+					Box.X = NameSizes[I].X;
+					Box.Y = NameSizes[I].Y + 1.0;
 				}
-				FVector2D RowSize[FTownTalkView::MaxRows];
 				for (int32 R = 0; R < It.NumRows; ++R)
 				{
-					RowSize[R] = Measure->Measure(It.Rows[R], Font);
-					Box.X = FMath::Max(Box.X, RowSize[R].X);
-					Box.Y += RowSize[R].Y;
+					RowSizes[I][R] = Measure->Measure(It.Rows[R], Font);
+					Box.X = FMath::Max(Box.X, RowSizes[I][R].X);
+					Box.Y += RowSizes[I][R].Y;
 				}
-				const FVector2D Full = Box + Pad * 2.0;
-				const FVector2D Anchor = It.Pixel * Scale;
+				Fulls[I] = Box + Pad * 2.0;
+				const FVector2D Anchor = It.Pixel * Scale - FVector2D(0.0, It.Lift);
 				// above the head, kept on the screen
-				FVector2D TopLeft(Anchor.X - Full.X * 0.5, Anchor.Y - Full.Y - 9.0);
-				TopLeft.X = FMath::Clamp(TopLeft.X, 8.0, FMath::Max(8.0, Size.X - Full.X - 8.0));
-				TopLeft.Y = FMath::Clamp(TopLeft.Y, 8.0, FMath::Max(8.0, Size.Y - Full.Y - 8.0));
+				FVector2D TopLeft(Anchor.X - Fulls[I].X * 0.5, Anchor.Y - Fulls[I].Y - 9.0);
+				TopLeft.X = FMath::Clamp(TopLeft.X, 8.0, FMath::Max(8.0, Size.X - Fulls[I].X - 8.0));
+				for (int32 Try = 0; Try < N; ++Try)
+				{
+					bool bMoved = false;
+					for (int32 J = 0; J < N; ++J)
+					{
+						if (!bPlaced[J])
+						{
+							continue;
+						}
+						const bool bOver = TopLeft.X < Tops[J].X + Fulls[J].X && Tops[J].X < TopLeft.X + Fulls[I].X
+							&& TopLeft.Y < Tops[J].Y + Fulls[J].Y + 4.0 && Tops[J].Y < TopLeft.Y + Fulls[I].Y + 4.0;
+						if (bOver)
+						{
+							TopLeft.Y = Tops[J].Y - Fulls[I].Y - 6.0;
+							bMoved = true;
+						}
+					}
+					if (!bMoved)
+					{
+						break;
+					}
+				}
+				TopLeft.Y = FMath::Clamp(TopLeft.Y, 8.0, FMath::Max(8.0, Size.Y - Fulls[I].Y - 8.0));
+				Tops[I] = TopLeft;
+				bPlaced[I] = true;
+			}
+			for (int32 I = 0; I < N; ++I)
+			{
+				if (!bPlaced[I])
+				{
+					continue;
+				}
+				const FTownTalkView::FItem& It = Shown->Items[I];
+				const FVector2D TopLeft = Tops[I];
+				const FVector2D Full = Fulls[I];
+				const FVector2D Anchor = It.Pixel * Scale - FVector2D(0.0, It.Lift);
 				const FLinearColor Fade(1.f, 1.f, 1.f, It.Alpha);
 				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Full, FSlateLayoutTransform(TopLeft)),
-					LyudSlate::Flat(), ESlateDrawEffect::None, BubbleShade * Fade);
-				// a small tail under it, toward the speaker
-				const double TailX = FMath::Clamp(Anchor.X, TopLeft.X + 10.0, TopLeft.X + Full.X - 10.0);
-				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2D(8.0, 7.0), FSlateLayoutTransform(FVector2D(TailX - 4.0, TopLeft.Y + Full.Y))),
-					LyudSlate::Flat(), ESlateDrawEffect::None, BubbleShade * Fade);
+					LyudUI::RoundBrush(), ESlateDrawEffect::None, BubbleShade * Fade);
+				// a small tail under it, toward the speaker (only when the bubble sits right over them)
+				if (TopLeft.Y + Full.Y < Anchor.Y)
+				{
+					const double TailX = FMath::Clamp(Anchor.X, TopLeft.X + 12.0, TopLeft.X + Full.X - 12.0);
+					FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2D(8.0, 6.0), FSlateLayoutTransform(FVector2D(TailX - 4.0, TopLeft.Y + Full.Y - 1.0))),
+						LyudSlate::Flat(), ESlateDrawEffect::None, BubbleShade * Fade);
+				}
 				double Y = TopLeft.Y + Pad.Y;
 				if (!It.Name.IsEmpty())
 				{
-					FSlateDrawElement::MakeText(Out, Layer + 1, Geometry.ToPaintGeometry(NameSize, FSlateLayoutTransform(FVector2D(TopLeft.X + Pad.X, Y))),
+					FSlateDrawElement::MakeText(Out, Layer + 1, Geometry.ToPaintGeometry(NameSizes[I], FSlateLayoutTransform(FVector2D(TopLeft.X + Pad.X, Y))),
 						It.Name, NameFont, ESlateDrawEffect::None, BubbleNameInk * Fade);
-					Y += NameSize.Y + 1.0;
+					Y += NameSizes[I].Y + 1.0;
 				}
 				for (int32 R = 0; R < It.NumRows; ++R)
 				{
-					FSlateDrawElement::MakeText(Out, Layer + 1, Geometry.ToPaintGeometry(RowSize[R], FSlateLayoutTransform(FVector2D(TopLeft.X + Pad.X, Y))),
+					FSlateDrawElement::MakeText(Out, Layer + 1, Geometry.ToPaintGeometry(RowSizes[I][R], FSlateLayoutTransform(FVector2D(TopLeft.X + Pad.X, Y))),
 						It.Rows[R], Font, ESlateDrawEffect::None, BubbleInk * Fade);
-					Y += RowSize[R].Y;
+					Y += RowSizes[I][R].Y;
 				}
 			}
 			return Layer + 1;
@@ -740,6 +790,18 @@ bool ULyudTownTalkSubsystem::Still(const AActor* Actor, int32 Person) const
 	return FVector::Dist2D(Actor->GetActorLocation(), TownTalkLocal::PersonAt(S->People[(size_t)Person])) < 300.0;
 }
 
+bool ULyudTownTalkSubsystem::HasBubble(const AActor* Actor) const
+{
+	for (const FBubble& B : Bubbles)
+	{
+		if (Actor && B.bActive && B.Actor.Get() == Actor)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 FVector ULyudTownTalkSubsystem::HeadOf(const FBubble& B) const
 {
 	static const FName HeadBone(TEXT("head"));
@@ -1247,6 +1309,17 @@ void ULyudTownTalkSubsystem::UpdateView(float DeltaTime)
 	View->ViewportSize = FVector2D((double)FMath::Max(SizeX, 1), (double)FMath::Max(SizeY, 1));
 	const FVector Cam = !bHide ? PC->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
 	const FVector Look = !bHide ? PC->PlayerCameraManager->GetCameraRotation().Vector() : FVector::ForwardVector;
+	// the talk director (found again every 2 s while there is none): the one the hero talks to says it in the talk's panel,
+	// not over the head as well; the one in front of him has his name plate where the bubble would be
+	if (!TalkDirector.IsValid() && (DirectorLookAt -= DeltaTime) <= 0.f)
+	{
+		DirectorLookAt = 2.f;
+		TActorIterator<ANpcTalkDirector> DirectorIt(GetWorld());
+		TalkDirector = DirectorIt ? *DirectorIt : nullptr;
+	}
+	const ANpcTalkDirector* Director = TalkDirector.Get();
+	const AActor* TalkedTo = Director ? Director->TalkingTo() : nullptr;
+	const AActor* InFront = Director ? Director->InFront() : nullptr;
 	for (int32 I = 0; I < MaxBubbles; ++I)
 	{
 		FBubble& B = Bubbles[I];
@@ -1282,7 +1355,8 @@ void ULyudTownTalkSubsystem::UpdateView(float DeltaTime)
 		// fades in, and out at the end, with the distance (all of it within 9 m, none past 18 m) and behind walls
 		const float Fade = FMath::Clamp(B.Age / 0.2f, 0.f, 1.f) * FMath::Clamp((B.Life - B.Age) / 0.35f, 0.f, 1.f)
 			* FMath::Clamp((1800.f - Dist) / 900.f, 0.f, 1.f);
-		B.Alpha = FMath::FInterpTo(B.Alpha, bOnScreen && B.bSeen ? Fade : 0.f, DeltaTime, 12.f);
+		B.Alpha = FMath::FInterpTo(B.Alpha, bOnScreen && B.bSeen && A != TalkedTo ? Fade : 0.f, DeltaTime, 12.f);
+		It.Lift = A == InFront ? 62.0 : 0.0;
 		It.bShow = bOnScreen && B.Alpha > 0.01f;
 		if (bOnScreen)
 		{

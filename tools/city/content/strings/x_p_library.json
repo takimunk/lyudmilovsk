@@ -217,7 +217,7 @@
  },
  "city.xpl.returned.3": {
   "ru": "Между страниц билет на канатную дорогу до станции «Маяк». Дата стёрлась, но штамп такой, какой бывает только у тех, кто дорожит билетами.",
-  "en": "Between the pages is a cable-car ticket to the Lighthouse station. The date has rubbed off, but the stamp is the kind only people who treasure tickets have.",
+  "en": "Between the pages is a cable-car ticket to Lighthouse station. The date has rubbed off, but the stamp is the kind only people who treasure tickets have.",
   "ja": "ページのあいだに、ロープウェイの「灯台」駅行きの切符。日付は消えていますが、切符を大事にする人のスタンプの押し方です。"
  },
  "city.xpl.returned.4": {
@@ -1047,7 +1047,7 @@
  },
  "quest.library_chess_note.title": {
   "ru": "Тетрадь партий",
-  "en": "The Game Notebook",
+  "en": "The game notebook",
   "ja": "棋譜帳"
  },
  "quest.library_chess_note.desc": {

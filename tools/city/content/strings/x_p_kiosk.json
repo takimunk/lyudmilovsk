@@ -391,7 +391,7 @@
  },
  "city.xk.5_diagram.1": {
   "ru": "Схема на стене: красная линия — Академгородок и Атон, синяя — Янтарный берег и Зенит, зелёная — Маяк. Пунктир подписан: «Пока только в мечтах».",
-  "en": "The diagram on the wall: the red line, Akademgorodok and Aton; the blue, Amber Shore and Zenith; the green, the Lighthouse. A dotted one is labelled: \"Only in dreams so far.\"",
+  "en": "The diagram on the wall: the red line, Academgorodok and Aton; the blue, Amber Shore and Zenith; the green, the Lighthouse. A dotted one is labelled: \"Only in dreams so far.\"",
   "ja": "壁の路線図。赤線はアカデムゴロドクとアトン、青線は琥珀海岸と天頂、緑線は灯台。点線には「今はまだ夢の中」。"
  },
  "city.xk.5_diagram.2": {
@@ -802,7 +802,7 @@
  "city.xk.stamp.rain": {
   "ru": "От дождя оттиск выходит чуть размытым, как печать на старой открытке. Так даже красивее.",
   "en": "In the rain the print comes out a little blurred, like a postmark on an old card. It looks better that way.",
-  "ja": "雨のせいでスタンプは少しにじみ、古い絵葉書の消印のようになる。かえっていい感じだ。"
+  "ja": "雨のせいでスタンプは少しにじみ、古い絵はがきの消印のようになる。かえっていい感じだ。"
  },
  "city.xk.stamp1.1": {
   "ru": "Печать «Газета»: развёрнутый лист с колонками. Оттиск выходит чуть косым, будто спешил в номер.",
@@ -866,7 +866,7 @@
  },
  "city.xk.stamp5.1": {
   "ru": "Печать «Кабина»: красная гондола на тросе. Чернила красные, как и положено линии «Академгородок — Атон».",
-  "en": "The \"Cabin\" stamp: a red gondola on a cable. The ink is red, as the Akademgorodok-Aton line should have it.",
+  "en": "The \"Cabin\" stamp: a red gondola on a cable. The ink is red, as the Academgorodok-Aton line should have it.",
   "ja": "「ゴンドラ」のスタンプ。ケーブルに下がる赤いゴンドラ。インクは赤。アカデムゴロドク―アトン線にふさわしい。"
  },
  "city.xk.stamp5.2": {
