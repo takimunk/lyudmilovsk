@@ -559,9 +559,10 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 	if (!Hero || Ladders.Num() == 0)
 	{
 		// not the hero any more (a bird's flight, a seat that takes the pawn): the prompt does not stay on the screen
-		if (bPrompt)
+		if (bPrompt || bClimbLine)
 		{
 			bPrompt = false;
+			bClimbLine = false;
 			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 			{
 				UI->SetPrompt(this, FText::GetEmpty());
@@ -578,15 +579,29 @@ void ULyudLadderSubsystem::Tick(float DeltaTime)
 		{
 			Climber->LetGo();
 		}
-		if (bPrompt)
+		// on the rungs the line says what the keys do (the grab's line is gone with the grab): taken when the climb begins,
+		// back once the slot is free, rewritten after a language switch while it is ours
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 		{
-			bPrompt = false;
-			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+			const UObject* ClimbOwner = UI->GetPromptOwner();
+			if (!bClimbLine || bPrompt || !ClimbOwner || (ClimbOwner == this && PromptLanguage != LyudText::Language()))
 			{
-				UI->SetPrompt(this, FText::GetEmpty());
+				UI->SetPrompt(this, LyudText::Get(TEXT("ui.ladder.on")));
+				PromptLanguage = LyudText::Language();
 			}
 		}
+		bClimbLine = true;
+		bPrompt = false;
 		return;
+	}
+	if (bClimbLine)
+	{
+		// off the ladder (let go, over the top, down on the floor): the keys' line goes
+		bClimbLine = false;
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+		}
 	}
 	// the interactive ladder the player stands at and looks toward
 	const FVector Eye = PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraLocation() : Hero->GetPawnViewLocation();
