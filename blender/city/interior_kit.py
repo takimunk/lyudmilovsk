@@ -279,6 +279,13 @@ class _P:
         self.m = Mesh()
         self.cores = []
         self.kind = "floor"
+        self.groups = {}           # name -> [(first face, end face)] of p.m: a part that can move (group(), make_part)
+
+    def group(self, name):
+        """with p.group("door_l"): ... - the faces drawn inside are a part that may move later (a wardrobe's leaf, a
+        cupboard's door, a drawer: make_part cuts them out of the detail mesh and exports them on their own). Drawing in
+        groups changes nothing in the piece until make_part is called on it."""
+        return _Group(self, name)
 
     # ---------------------------------------------------------------- world points
     def w(self, u, v, h=0.0):
@@ -463,23 +470,35 @@ class _P:
     def tris(self):
         return self.m.tri_count()
 
-    def done(self, solid=False, top=None, front=0.6, seats=(), footprint=None, pin=None, **extra):
-        """footprint=(x0, x1, y0, y1) local: report this as the footprint/size/front instead of the mesh bounds
-        (a plant's leaves do not block, only its pot does). pin=(x0, x1, y0, y1, z0, z1) local: report exactly these
-        bounds (a piece redrawn with finer geometry keeps the size/pos/foot its callers were built against)."""
+    def _finish_faces(self):
+        """Dima's rule and the metre UVs of done() on p.m in place (atlas cards and the room-side window pane keep theirs)."""
         m = self.m
         # Dima's rule (geom.coplanar_offsets): of overlapping faces in one plane facing the same way the smaller
         # goes 4 mm over the larger (a label on a drawer, a picture on its board), so nothing z-fights
         geom.separate_coplanar(m, 0.004)
         for k, (mat, idx, uv) in enumerate(m.faces):
-            if mat != ATLAS_SLOT:
+            if mat not in (ATLAS_SLOT, "CT_WindowIn"):
                 m.faces[k] = (mat, idx, _plane_uv([m.verts[i] for i in idx]))
+
+    def part_only(self):
+        """The piece as a part's mesh alone (nothing goes into the building): its local Mesh, finished like done()'s."""
+        self._finish_faces()
+        return self.m
+
+    def done(self, solid=False, top=None, front=0.6, seats=(), footprint=None, pin=None, **extra):
+        """footprint=(x0, x1, y0, y1) local: report this as the footprint/size/front instead of the mesh bounds
+        (a plant's leaves do not block, only its pot does). pin=(x0, x1, y0, y1, z0, z1) local: report exactly these
+        bounds (a piece redrawn with finer geometry keeps the size/pos/foot its callers were built against)."""
+        m = self.m
+        self._finish_faces()
         world = self.fr.apply(m)
-        self.B.detail.extend(world)
+        target = self.B.detail
+        start = len(target.faces)
+        target.extend(world)
+        cstart = len(self.B.m.faces)
         if solid:
             for (x0, x1, y0, y1, z0, z1) in self.cores:
-                poly = [self.fr((u, v, 0))[:2] for u, v in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-                geom.prism(self.B.m, "CT_Steel", poly, self.z + z0, self.z + z1, top=True, bottom=True)
+                add_core(self.B, self.fr, self.z, (x0, x1, y0, y1, z0, z1))
         xs = [p[0] for p in m.verts] or [0]
         ys = [p[1] for p in m.verts] or [0]
         zs = [p[2] for p in m.verts] or [0]
@@ -510,10 +529,42 @@ class _P:
         if items is None:
             items = []
             self.B.kit_items = items
-        items.append({"name": self.name, "foot": foot, "z0": self.z + z0, "z1": self.z + z1, "kind": self.kind,
-                      "solid": out["solid"], "pos": out["pos"], "yaw": self.yaw, "cell": extra.get("cell"),
-                      "dress": getattr(self.B, "_dressing", None)})     # cell, dress: the art and dress audits
+        item = {"name": self.name, "foot": foot, "z0": self.z + z0, "z1": self.z + z1, "kind": self.kind,
+                "solid": out["solid"], "pos": out["pos"], "yaw": self.yaw, "cell": extra.get("cell"),
+                "dress": getattr(self.B, "_dressing", None)}     # cell, dress: the art and dress audits
+        if self.groups:
+            # a piece with parts that may move (make_part): where it stands, its local faces and, per group, the very face
+            # records it put into the detail mesh (cut by identity at the end of the build, whatever came after it)
+            item["at"] = (self.x, self.y, self.z, self.yaw)
+            item["local"] = m
+            item["groups"] = {g: [(i, target.faces[start + i]) for (a, b) in rs for i in range(a, b)]
+                              for g, rs in self.groups.items()}
+            item["target"] = target
+            item["params"] = dict(extra)
+            item["core_faces"] = self.B.m.faces[cstart:]       # its collision boxes (a part that opens moves them back)
+            item["frame"] = self.fr
+        items.append(item)
         return out
+
+
+def add_core(B, fr, z, box):
+    """A hidden collision box (local (x0, x1, y0, y1, z0, z1) of the frame fr standing on z) into the shell B.m."""
+    x0, x1, y0, y1, z0, z1 = box
+    poly = [fr((u, v, 0))[:2] for u, v in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    geom.prism(B.m, "CT_Steel", poly, z + z0, z + z1, top=True, bottom=True)
+
+
+class _Group:
+    def __init__(self, p, name):
+        self.p, self.name = p, name
+
+    def __enter__(self):
+        self.i0 = len(self.p.m.faces)
+        return self
+
+    def __exit__(self, *exc):
+        self.p.groups.setdefault(self.name, []).append((self.i0, len(self.p.m.faces)))
+        return False
 
 
 def _span(ring):
@@ -1357,19 +1408,27 @@ def wardrobe(B, x, y, z=0.0, yaw=0.0, w=1.0, h=2.0, d=0.58, mat=WOOD, solid=True
     for sx in (-w / 2 + 0.05, w / 2 - 0.05):
         for sy in (-d + 0.05, -0.05):
             p.cyl(mat, sx, sy, 0.0, 0.1, 0.02, 4, r1=0.025, top=False)
-    p.box(mat, -w / 2, w / 2, -d, 0.0, 0.1, h - 0.06, f="xXyY")
+    p.box(mat, -w / 2, w / 2, -d, 0.0, 0.1, h - 0.06, f="xXY")
+    # the front of the carcass round the leaves (behind them a face of its own: group "front")
+    p.face(mat, [(-w / 2, -d, 0.1), (w / 2, -d, 0.1), (w / 2, -d, 0.13), (-w / 2, -d, 0.13)])
+    p.face(mat, [(-w / 2, -d, h - 0.09), (w / 2, -d, h - 0.09), (w / 2, -d, h - 0.06), (-w / 2, -d, h - 0.06)])
+    p.face(mat, [(-w / 2, -d, 0.13), (-w / 2 + 0.02, -d, 0.13), (-w / 2 + 0.02, -d, h - 0.09), (-w / 2, -d, h - 0.09)])
+    p.face(mat, [(w / 2 - 0.02, -d, 0.13), (w / 2, -d, 0.13), (w / 2, -d, h - 0.09), (w / 2 - 0.02, -d, h - 0.09)])
     p.bev(mat, -w / 2 - 0.03, w / 2 + 0.03, -d - 0.03, 0.0, h - 0.06, h, 0.02)
     p.box(mat, -w / 2, w / 2, -d, 0.0, 0.098, 0.1, f="z")
     for s in (-1, 1):
         a, b = (-w / 2 + 0.02, -0.005) if s < 0 else (0.005, w / 2 - 0.02)
-        p.box(mat, a, b, -d - 0.012, -d, 0.13, h - 0.09, f="xXyZz")
-        # two raised panels a door: a tall upper one, a low one under the handle
-        p.box(mat, a + 0.06, b - 0.06, -d - 0.017, -d - 0.012, 0.25, 0.85, f="xXyZz")
-        p.box(mat, a + 0.06, b - 0.06, -d - 0.017, -d - 0.012, 1.05, h - 0.25, f="xXyZz")
-        p.rod(BRASS, (s * 0.045, -d - 0.032, 0.93), (s * 0.045, -d - 0.032, 1.08), 0.016, 5)
-        p.rod(BRASS, (s * 0.045, -d - 0.028, 0.93), (s * 0.045, -d - 0.012, 0.93), 0.012, 3)
+        with p.group("door_l" if s < 0 else "door_r"):      # a leaf that opens (wardrobe_doors / _homekit.wardrobe_thing)
+            p.box(mat, a, b, -d - 0.012, -d, 0.13, h - 0.09, f="xXyZzY")
+            # two raised panels a door: a tall upper one, a low one under the handle
+            p.box(mat, a + 0.06, b - 0.06, -d - 0.017, -d - 0.012, 0.25, 0.85, f="xXyZz")
+            p.box(mat, a + 0.06, b - 0.06, -d - 0.017, -d - 0.012, 1.05, h - 0.25, f="xXyZz")
+            p.rod(BRASS, (s * 0.045, -d - 0.032, 0.93), (s * 0.045, -d - 0.032, 1.08), 0.016, 5)
+            p.rod(BRASS, (s * 0.045, -d - 0.028, 0.93), (s * 0.045, -d - 0.012, 0.93), 0.012, 3)
+    with p.group("front"):                                  # the carcass's face behind the leaves (the inside replaces it)
+        p.box(mat, -w / 2 + 0.02, w / 2 - 0.02, -d, -d + 0.001, 0.13, h - 0.09, f="y")
     p.core(-w / 2 + 0.02, w / 2 - 0.02, -d + 0.02, -0.02, 0.15, h - 0.1)
-    return p.done(solid=solid, top=h)
+    return p.done(solid=solid, top=h, size_w=w, size_h=h, size_d=d, mat=mat)
 
 
 def filing_cabinet(B, x, y, z=0.0, yaw=0.0, drawers=4, mat="CT_PlasterGreen", solid=True):
@@ -2027,7 +2086,17 @@ def kitchen_unit(B, x, y, z=0.0, yaw=0.0, modules="cupboard,stove,sink,cupboard,
             p.box("CT_PlasterGrey", a + 0.03, b - 0.03, -0.625, -0.62, 1.15, 1.16, f="y")
             continue
         p.box("CT_ConcreteDark", a, b, -0.55, -0.0, 0.0, 0.1, f="y")
-        p.box(mat, a, b, -0.58, 0.0, 0.1, 0.86, f="xXy" if k in (0, len(mods) - 1) else "y")
+        if k in (0, len(mods) - 1):
+            p.box(mat, a, b, -0.58, 0.0, 0.1, 0.86, f="xX")
+        if m == "cupboard":
+            # the carcass's front round the door, and behind it a face of its own (group front_<k>: an inside replaces it
+            # when the door opens, _homekit.cupboard_thing)
+            for q in ((a, b, 0.1, 0.14), (a, b, 0.82, 0.86), (a, a + 0.03, 0.14, 0.82), (b - 0.03, b, 0.14, 0.82)):
+                p.face(mat, [(q[0], -0.58, q[2]), (q[1], -0.58, q[2]), (q[1], -0.58, q[3]), (q[0], -0.58, q[3])])
+            with p.group("front_%d" % k):
+                p.face(mat, [(a + 0.03, -0.58, 0.14), (b - 0.03, -0.58, 0.14), (b - 0.03, -0.58, 0.82), (a + 0.03, -0.58, 0.82)])
+        else:
+            p.box(mat, a, b, -0.58, 0.0, 0.1, 0.86, f="y")
         p.box(top, a, b, -0.62, 0.0, 0.86, 0.9, f="xXy" if m == "sink" else "xXyZ")
         if m == "stove":
             p.box(LAQ, a + 0.04, b - 0.04, -0.585, -0.58, 0.18, 0.62, f="y")
@@ -2059,14 +2128,15 @@ def kitchen_unit(B, x, y, z=0.0, yaw=0.0, modules="cupboard,stove,sink,cupboard,
             p.box(mat, a + 0.03, b - 0.03, -0.592, -0.58, 0.14, 0.82, f="xXyZz")
             p.rod(ALU, (a + 0.1, -0.61, 0.72), (a + 0.1, -0.61, 0.8), 0.012, 4)
         else:
-            p.box(mat, a + 0.03, b - 0.03, -0.592, -0.58, 0.14, 0.82, f="xXyZz")
-            p.rod(ALU, (a + 0.1, -0.61, 0.72), (a + 0.1, -0.61, 0.8), 0.012, 4)
+            with p.group("door_%d" % k):                      # the door that opens (make_part)
+                p.box(mat, a + 0.03, b - 0.03, -0.592, -0.58, 0.14, 0.82, f="xXyZzY")
+                p.rod(ALU, (a + 0.1, -0.61, 0.72), (a + 0.1, -0.61, 0.8), 0.012, 4)
         if wall_cupboards:
             p.bev(mat, a, b, -0.33, 0.0, 1.45, 2.15, 0.01)
             p.box(mat, a + 0.03, b - 0.03, -0.342, -0.33, 1.48, 2.12, f="xXyZz")
             p.box(ALU, a + 0.25, b - 0.25, -0.357, -0.342, 1.5, 1.52, f="xXyZz")
     p.core(x0 + 0.02, -x0 - 0.02, -0.56, -0.02, 0.15, 0.84)
-    return p.done(solid=solid, top=0.9)
+    return p.done(solid=solid, top=0.9, mat=mat, modules=",".join(mods))
 
 
 def samovar(B, x, y, z=0.0, yaw=0.0, solid=False):
