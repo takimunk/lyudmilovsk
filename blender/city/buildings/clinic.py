@@ -88,7 +88,11 @@ def _furnish(B, cx):
     f.border(3.6, 13.7, 11.3, 15.7, w=0.25, mat="CT_ConcreteDark")
     box(d, "CT_PlasterGrey", -6.0, -3.5, 4.3, 5.2, 0.02, 0.032, faces="Z")          # doormat (over the floor slab's top)
     # ---- lamps: each doctor's room, the hall, the corridor
-    for c in cx:
+    for i, c in enumerate(cx):
+        if i < 2:                  # round 4: rooms 1 and 2 get an opal globe on a stem (the same lamp, softer, lower)
+            kit.pendant(B, c, 7.6, H1, drop=0.62, kind="opal", light=True, lumens=(560, 420)[i],
+                        colour=("#FFE6C8", "#F4ECE0")[i], radius=6.0)
+            continue
         B.lamp((c, 7.6, 3.1), lumens=800, colour=C, kind="public", radius=6)
     for x in (-11.0, -6.5, -2.0):
         for y in (7.0, 12.8):
@@ -106,6 +110,7 @@ def _furnish(B, cx):
     _depth3(B, cx)
     _care(B, cx)
     _leap(B, cx)
+    _r4(B, cx)
     # two more lamps: the pharmacy end and the aquarium nook
     B.lamp((12.0, 13.2, 2.3), lumens=500, colour="#E8F4F0", kind="public", radius=4)
     B.lamp((-0.7, 14.6, 2.5), lumens=450, colour="#CFE6FF", kind="public", radius=4)
@@ -925,3 +930,68 @@ def build(B):
     B.height = 9.9
     if os.environ.get("KIT_CHECK"):
         print("KITCHECK", kit.check(B))
+
+
+def _r4(B, cx):
+    """Round 4 (2026-12-22): the therapist's and the eye doctor's rooms and the corridor to the level of the hall and the
+    children's room (pieces in _schoolkit). Therapist (room 0): a light board floor, cream walls over the green dado
+    with a green frieze and a picture rail, a pelmet over the yellow curtains, two diplomas, a clock over the door, a
+    doctor's stool and a waste bin, a sconce over the couch, the desk lamp lit warm and the ceiling light softer with a
+    plaster rose. Eye doctor (room 1): a blue and white tiled floor, cream walls over the blue dado with a blue frieze, a
+    pelmet, a diploma, a clock, case cards on the desk, the desk lamp lit warm and the room dimmer (the lit chart
+    glows). Corridor: the hall's speckled lino in a dark frame, cream walls over the green dado with a green frieze, a fan palm by the pharmacy, a little table
+    with flowers and magazines between the queue rows, sconces between the doors, roses round its lamps, warmer light."""
+    import _schoolkit as sk
+    d = B.detail
+    zl = FZ + 0.002
+    wxs, exs = (3.6, 7.1), (6.8, 10.3)
+    frieze = ("CT_PlasterGreen", "CT_PlasterBlue")
+    pel = (("CT_PlasterYellow", "CT_PlasterGreen"), ("CT_PlasterBlue", "CT_TileWhite"))
+    for i in (0, 1):
+        c, wx, ex = cx[i], wxs[i], exs[i]
+        if i == 0:
+            sk.planks(d, (wx, 4.3, ex, 11.0), zl, w=0.14, lmin=0.9, lmax=1.8, mats=("CT_WoodLight", "CT_WoodLight", "CT_Wood"), along="y", seed=7)
+        else:
+            sk.checker(d, wx, ex, 4.3, 11.0, zl, s=0.4, mats=("CT_TileWhite", "CT_PlasterBlue"), border="CT_ConcreteDark", bw=0.12)
+        walls = (((wx, 4.3), (ex, 4.3), ((0.7, 2.5, 0.9, 2.6),)), ((ex, 4.3), (ex, 11.0), ()),
+                 ((ex, 11.0), (wx, 11.0), ((ex - c - 0.6, ex - c + 0.6, 0.0, 2.3),)), ((wx, 11.0), (wx, 4.3), ()))
+        for a, b, holes in walls:
+            sk.finish(d, a, b, H1, holes=holes, lower=None, dado=0.9, upper="CT_Paper", prail=3.02, frieze=frieze[i], B=B)
+        ck.pelmet(B, c, 4.3, 0.0, 180.0, w=2.1, zt=2.95, mat=pel[i][0], trim=pel[i][1], swags=3, drop=0.2)
+        ck.clock_only(B, c, 11.0, 0.0, 0.0, zc=2.7, r=0.16)
+        sk.diploma(B, wx, 4.95 if i == 0 else 5.3, 0.0, 90.0, zc=1.85, cell="paper_typed" if i == 0 else "paper_letter")
+        B.lamp((c + 0.55, 5.45, 1.15), lumens=240, colour="#FFC080", kind="public", radius=3.0, fixture=False)
+    # the therapist's things: a second diploma, a revolving stool by the couch, a waste bin, a sconce over the couch
+    sk.diploma(B, wxs[0], 5.4, 0.0, 90.0, zc=1.85, w=0.26, h=0.34, cell="notice_0", frame="CT_Wood", seal=False)
+    sk.enamel_stool(B, 4.3, 6.95, FZ, 0.0)
+    sk.waste_bin(B, 6.45, 4.68, FZ, 0.0)
+    ck.sconce(B, wxs[0], 9.35, 0.0, 90.0, zc=2.1, kind="tulip")
+    # the eye doctor's case cards and his bin by the door
+    sk.papers(B, cx[1] - 0.55, 5.2, 0.75, 8.0, seed=2)
+    sk.waste_bin(B, 7.4, 10.6, FZ, 0.0, mat="CT_PlasterBlue")
+    # ---------------------------------------------------------------- the corridor  x 3.6..10.6 (the pharmacy beyond)
+    G = "CT_PlasterGreen"
+    ck.atlas_floor(d, 3.6, 13.7, 11.3, 15.7, zl, cell="tile_7", tile=0.9)           # the hall's speckled lino goes on
+    zb = FZ + 0.0035
+    for (a, b, c_, e) in ((3.6, 13.7, 11.3, 11.55), (3.6, 13.7, 15.45, 15.7), (13.45, 13.7, 11.55, 15.45)):
+        box(d, "CT_ConcreteDark", a, b, c_, e, zb - 0.001, zb, faces="Z")
+    sk.finish(d, (10.6, 15.7), (3.6, 15.7), H1, holes=((1.7, 3.5, 0.9, 2.6), (5.2, 7.0, 0.9, 2.6)), lower=None, dado=1.45,
+              upper="CT_Paper", prail=3.02, frieze=G, B=B)
+    sk.finish(d, (3.6, 11.3), (11.55, 11.3), H1, holes=((1.0, 2.2, 0.0, 2.3), (4.5, 5.7, 0.0, 2.3)), lower=None, dado=1.45,
+              upper="CT_Paper", prail=3.02, frieze=G, B=B)
+    sk.finish(d, (3.6, 15.7), (3.6, 11.3), H1, holes=((2.1, 3.3, 0.0, 2.3),), lower=None, dado=1.45, upper="CT_Paper",
+              prail=3.02, frieze=G, B=B)
+    kit.plant(B, 10.3, 15.32, FZ, 20.0, kind="monstera", pot="CT_TileWhite", h=1.15, seed=4)
+    t = kit.table(B, 7.55, 15.38, FZ, 0.0, w=0.6, d=0.42, h=0.62, solid=False)
+    kit.vase(B, 7.42, 15.42, t["top"], 0.0, mat="CT_PlasterBlue", seed=11)
+    kit.newspaper(B, 7.7, 15.32, t["top"], 12.0, seed=9)
+    for x in (7.05, 10.0):
+        ck.sconce(B, x, 11.3, 0.0, 180.0, zc=2.3, kind="tulip")
+    # ---------------------------------------------------------------- light: rooms 0 and 1 and the corridor softer and warmer
+    for c in cx[:2]:                                     # plaster roses over the rooms' globes (_furnish)
+        ck.ceiling_rose(B, c, 7.6, H1 - 0.005, r=0.3, mat="CT_Paper")
+    for lp in B.lamps:
+        x, y, z = lp["pos"]
+        if z > 3.0 and abs(y - 13.5) < 0.1 and 3.6 < x < 11.5:
+            lp["lumens"], lp["colour"] = 600, "#FFE8CC"
+            ck.ceiling_rose(B, x, y, H1 - 0.005, r=0.36, mat="CT_Paper")
