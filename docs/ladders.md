@@ -26,7 +26,9 @@ where its skin meets the rung), the feet following on the rungs below. Code: `Pu
   every hand and foot on its rung. A hand or a boot meeting a rung plays the ladder's grip sound.
 - **`ULyudLadderSubsystem`**: the prompt and E for interactive ladders (`ui.ladder.climb`): close by and looking at one,
   E takes hold; W and S climb (`AHeroCharacter::OnMove` hands the input to the climber), Space lets go; at the top the
-  climb steps off onto `TopExit`, at the bottom onto the floor.
+  climb steps off onto `TopExit`, at the bottom onto the floor. While he climbs the line says the keys (`ui.ladder.on`).
+  No ladder is offered from a seat, the saddle or while he leads a bike (E is the bike's then). The pose's weight goes
+  through a smoothstep (taking hold and letting go ease in and out).
 
 ## Where it is used
 
