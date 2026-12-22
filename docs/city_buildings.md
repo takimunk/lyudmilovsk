@@ -54,6 +54,17 @@ it into texture row 63 - r (`TexelOf`).
 Console: `lyud.City 0|1`, `lyud.City.Lights 0|1|2` (auto / all on / all off), `lyud.City.LampBudget N`, `lyud.City.Report`
 (windows lit per building, lamps in reach, pool lights on).
 
+## Roof clutter (look/town-roofs-1222)
+
+`blender/city/roofkit.py`, called by build_city.py after a type's `build(B)`: what a flythrough sees on the flat roofs.
+Brick and concrete vent stacks with caps, aluminium mushroom vents, steel hatches on their kerbs and TV masts with
+crossbars, on the open CT_Roof / CT_Gravel faces over 2.5 m (6 m2 and more), 0.8 m in from their edges, clear of the
+life sim's spots, things, lamps, doors, skylights and of anything of the building standing over the spot up to 4 m
+(pergolas, canopies, higher wings, dressing sets). Into B.detail (no collision), seeded by the type/variant and the
+face, the budget shared over a building's roofs by area: at most 40 items (~4 k triangles) a building; 15 types get
+some (~23 k triangles over all of them, Nanite detail). `ROOF_CLUTTER = False` in a module (or a variant's
+VARIANTS entry) keeps its roofs bare. The lint prints `roof clutter: N items`.
+
 ## Unreal
 
 ```sh
