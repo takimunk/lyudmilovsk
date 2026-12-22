@@ -851,6 +851,7 @@ def _interior(B, outline_cut):
     hk.window_latch(B, "studio_vent", free_s(150, SR, 0)[:2], what="vent", room=lambda x_, y_: inside(x_, y_, 0.02))
     _homes3_studio(B, f, ea, bed, wall_w, free_s, Yphi, S, TP)
     _studio_leap(B, studio_poly, S, U, V, TP, dw, wall_w, free_s)
+    _living_leap(B, studio_poly, S, U, V, TP, free_s)
     _dress(B, locals())
     H.check("twin")
 
@@ -935,10 +936,10 @@ def _living_drum(B, f, H, S, Y, Yphi, wall_s, free_s, cu, cv, SR, L, TP, up_poly
         k1x, k1y = S(-2.2, TP / 2 + 0.002)
         g(kit.poster, k1x, k1y, Y(0.0, 1.0), name="kids_2", w=0.5, zc=1.5)
     g(kit.floor_lamp, *S(-1.55, TP / 2 + 0.35), 0.0, shade="CT_PlasterYellow")
-    g(kit.rug, *free_s(0, 0.6, 0)[:2], Y(0.0, 1.0), w=2.4, d=1.8, name="rug_6")
+    f(kit.rug, *free_s(0, 0.6, 0)[:2], Y(0.0, 1.0), z=Z + 0.006, w=2.4, d=1.8, name="rug_6")     # over the parquet
     g(kit.plant, *free_s(-28, 3.45, 0)[:2], 0.0, kind="monstera", pot="CT_PlasterBlue", h=1.0, seed=12)
-    kit.pendant(B, dx_, dy_, UC, z=0.0, drop=0.55, light=True, lumens=500, colour="#FFE2B8")
-    kit.pendant(B, *free_s(-90, 2.4, 0)[:2], UC, drop=0.45, light=True, lumens=450, colour="#FFE2B8")
+    # leap pass: the dining globe's lamp is the абажур over the table (_living_leap); the sofa's globe warmer and lower
+    kit.pendant(B, *free_s(-90, 2.4, 0)[:2], UC, drop=0.55, light=True, lumens=320, colour="#FFCF9A")
     _homes3_living(B, g, S, Y, free_s, wall_s, Z, TP, bx, by, byw, dx_, dy_, dyw, ttop, sx_, sy_, rx, ry, ryw)
     # ---- dressing: breakfast for two on weekday mornings, supper's plates in the evening
     with B.dress("living_breakfast", weekdays=(0, 1, 2, 3, 4), hours=(7.0, 10.0)):
@@ -1046,7 +1047,7 @@ def _homes3_living(B, g, S, Y, free_s, wall_s, Z, TP, bx, by, byw, dx_, dy_, dyw
              stripe="CT_ShipCream")
     for side, mat in ((1, "CT_Leather"), (-1, "CT_PlasterPink")):
         px, py = hk._local(bx, by, byw, side * 1.08, 0.15)
-        h3.slippers(B, px, py, Z + 0.005, byw + side * 90.0, mat=mat)
+        h3.slippers(B, px, py, Z + 0.012, byw + side * 90.0, mat=mat)
     cx, cy = hk._local(sx_, sy_, Y(0.0, 1.0), 0.0, 0.21)
     h3.cushion_pair(B, cx, cy, Z + 0.45, Y(0.0, 1.0), gap=1.3, mats=("CT_PlasterYellow", "CT_PlasterRed"))
     h3.doily(B, rx, ry, Z + 0.6, ryw, r=0.17)
@@ -1129,3 +1130,55 @@ def _convex(poly):
             hi.pop()
         hi.append(p)
     return lo[:-1] + hi[:-1]
+
+
+def _living_leap(B, studio_poly, S, U, V, TP, free_s):
+    """The living drum over the studio in the leap pass: herringbone round the stair's well (three convex pieces of one
+    pattern), the terracotta plinth under the hexagons, the waist wall papered over a painted dado behind the sofa, the
+    абажур low over the dining table (the old globe's lamp), a sideboard under the clock."""
+    m = B.detail
+    Z, UC = ST, 2 * ST - 0.15
+    hull = _convex(studio_poly if _area(studio_poly) > 0 else studio_poly[::-1])
+    xs, ys = [q[0] for q in hull], [q[1] for q in hull]
+    rect = (min(xs), min(ys), max(xs), max(ys))
+    F = h3.Fr()
+    _, ah, ae = _stair_angles()
+    Dir = lambda phi, r: (C2[0] + r * (math.cos(math.radians(phi)) * U[0] + math.sin(math.radians(phi)) * V[0]),
+                          C2[1] + r * (math.cos(math.radians(phi)) * U[1] + math.sin(math.radians(phi)) * V[1]))
+    R = 30.0
+    pieces = [[Dir(ae, R), Dir(ae + 90.0, R), Dir(ae + 180.0, R)],                       # ae .. ae + 180
+              [C2, Dir(ae + 180.0, R), Dir((ae + 180.0 + ah + 360.0) / 2, R), Dir(ah + 360.0, R)],   # .. round to ah
+              [C2] + [Dir(ah + (ae - ah) * k / 4, STAIR_RI - 0.02) for k in range(5)]]   # inside the well's parapet
+    for pc in pieces:
+        cl = h3._clip_convex(hull, pc if _area(pc) > 0 else pc[::-1])
+        if len(cl) >= 3:
+            h3.herringbone(m, F, rect, Z + 0.008, bl=0.6, bw=0.12, gap=0.005, bb=0.0, seed=SEED + 50, along="u",
+                           clip=cl if _area(cl) > 0 else cl[::-1])
+    M = S(0.0, 0.0)
+    poly = hull
+    for k in range(len(poly)):
+        a, b = poly[k], poly[(k + 1) % len(poly)]
+        if all(abs((q[0] - M[0]) * V[0] + (q[1] - M[1]) * V[1]) < 0.3 for q in (a, b)):
+            continue
+        mx, my = (a[0] + b[0]) / 2 - C2[0], (a[1] + b[1]) / 2 - C2[1]
+        phi = math.degrees(math.atan2(mx * V[0] + my * V[1], mx * U[0] + my * U[1]))
+        if STAIR_A0 - 6.0 < phi < STAIR_A0 + STAIR_N * STAIR_DA + 6.0:
+            continue
+        h3.wall_finish(m, F, a, b, Z, UC, lower="CT_PlasterRed", upper=None, frieze=None, dado=0.34, prail=None,
+                       rail="CT_Wood", skirt="CT_Wood", frames=None)
+    FW = h3.Fr(S(0.0, TP / 2), U, V)
+    h3.wall_finish(m, FW, (-3.15, 0.0), (3.15, 0.0), Z, UC, lower="CT_PlasterGreen", upper="fabric_4", frieze="CT_Paper",
+                   dado=0.9, prail=2.4, rail="CT_Wood", tile=0.6, frames=None)
+    # ---- the абажур low over the dining table: the flat's warm heart
+    dx_, dy_, dyw = free_s(90, 2.45, 0)
+    h3.abazhur(B, dx_, dy_, UC, drop=1.0, r=0.4, mat="CT_PlasterYellow" if ALT == "tank" else "CT_PlasterRed",
+               fringe="CT_PlasterRed" if ALT == "tank" else "CT_PlasterYellow", light=True, lumens=470, colour="#FFC285",
+               radius=5.5)
+    # ---- the sideboard under the clock: the good china out, a lamp, a jug of flowers
+    sx, sy = S(2.2, TP / 2 + 0.004)
+    yw = hk.yaw_facing(V[0], V[1])
+    sb = h3.sideboard(B, sx, sy, Z, yw, w=1.0, d=0.42, h=0.84, mat="CT_Wood", panel="CT_WoodLight", seed=SEED + 9)
+    t = sb["top"]
+    h3.cloth(B, *S(2.2, TP / 2 + 0.22), t, yw, w=0.7, d=0.28, drop=0.05, mat="CT_TileWhite", lace="CT_Paper")
+    kit.table_lamp(B, *S(1.88, TP / 2 + 0.22), t + 0.004, yw, shade="CT_PlasterYellow")
+    kit.vase(B, *S(2.45, TP / 2 + 0.22), t + 0.004, 0.0, flowers=True, seed=SEED + 3)

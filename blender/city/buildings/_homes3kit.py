@@ -1394,7 +1394,7 @@ def herringbone(m, F, rect, z, bl=0.42, bw=0.084, gap=0.004, mats=(WOOD, WOOD, W
                 if clip and len(cl) >= 3:
                     cl = [(q[1], q[0]) if along == "v" else q for q in
                           _clip_convex([(q[1], q[0]) if along == "v" else q for q in cl], clip)]
-                if len(cl) >= 3:
+                if len(cl) >= 3 and abs(sum(cl[i][0] * cl[i - 1][1] - cl[i - 1][0] * cl[i][1] for i in range(len(cl)))) > 2e-5:
                     mat = rnd.choice(mats)
                     pts = [W(*conv(p[0], p[1])) for p in cl]
                     _ft(m, mat, pts, up)
