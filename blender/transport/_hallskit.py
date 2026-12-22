@@ -496,3 +496,88 @@ def papers(B, x, y, z, yaw=0.0, n=3, seed=0, cells=("paper_typed", "paper_letter
         pts = [(du + u * c - v * s, dv + u * s + v * c, zz) for u, v in ((-0.105, -0.148), (0.105, -0.148), (0.105, 0.148), (-0.105, 0.148))]
         p.card(cells[k % len(cells)], *pts)
     return p.done()
+
+
+# ------------------------------------------------------------------------------------------------ round 5: the floor
+# and the walls of a hall a traveller remembers (terrazzo bays, a compass star, a mural with its picture light)
+def atlas_quad(m, cell, pts, rect=None, turn=0):
+    """One atlas cell (or a part of it: rect = (a0, b0, a1, b1) fractions) over the quad pts (CCW seen from its front),
+    straight into mesh m. turn: quarter turns of the picture on the quad."""
+    u0, v0, u1, v1 = kit._uvrect(cell)
+    if rect:
+        a0, b0, a1, b1 = rect
+        u0, u1, v0, v1 = u0 + (u1 - u0) * a0, u0 + (u1 - u0) * a1, v0 + (v1 - v0) * b0, v0 + (v1 - v0) * b1
+    uv = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+    k = turn % 4
+    uv = uv[k:] + uv[:k]
+    m.face(kit.ATLAS_SLOT, list(pts), uv)
+
+
+def compass_star(m, x, y, z, r, rot=0.0, ring="CT_ConcreteDark", field="CT_Stone", light="CT_Brass", dark="CT_Lacquer",
+                 short="CT_PlasterRed"):
+    """A compass rose set in the floor (flat, faces up): a dark ring, a pale field, eight points (the four long ones in
+    brass, lit and shaded halves; the four short ones coloured), a brass boss. ~60 triangles; three layers 1 mm apart."""
+    n = 16
+    for k in range(n):
+        a0, a1 = rot + 2 * math.pi * k / n, rot + 2 * math.pi * (k + 1) / n
+        c0, s0, c1, s1 = math.cos(a0), math.sin(a0), math.cos(a1), math.sin(a1)
+        m.face(ring, [(x + c0 * r * 0.86, y + s0 * r * 0.86, z), (x + c0 * r, y + s0 * r, z), (x + c1 * r, y + s1 * r, z),
+                      (x + c1 * r * 0.86, y + s1 * r * 0.86, z)])
+        m.face(field, [(x, y, z), (x + c0 * r * 0.86, y + s0 * r * 0.86, z), (x + c1 * r * 0.86, y + s1 * r * 0.86, z)])
+    # a thin brass line inside the ring
+    for k in range(n):
+        a0, a1 = rot + 2 * math.pi * k / n, rot + 2 * math.pi * (k + 1) / n
+        c0, s0, c1, s1 = math.cos(a0), math.sin(a0), math.cos(a1), math.sin(a1)
+        m.face(light, [(x + c0 * r * 0.8, y + s0 * r * 0.8, z + 0.001), (x + c0 * r * 0.83, y + s0 * r * 0.83, z + 0.001),
+                       (x + c1 * r * 0.83, y + s1 * r * 0.83, z + 0.001), (x + c1 * r * 0.8, y + s1 * r * 0.8, z + 0.001)])
+    zz = z + 0.002
+    for k in range(8):
+        a = rot + math.pi / 4 * k
+        L = r * (0.95 if k % 2 == 0 else 0.55)
+        wdt = r * (0.16 if k % 2 == 0 else 0.12)
+        tip = (x + math.cos(a) * L, y + math.sin(a) * L, zz + (0.0 if k % 2 == 0 else -0.0005))
+        lft = (x + math.cos(a + math.pi / 2) * wdt, y + math.sin(a + math.pi / 2) * wdt, tip[2])
+        rgt = (x + math.cos(a - math.pi / 2) * wdt, y + math.sin(a - math.pi / 2) * wdt, tip[2])
+        c = (x, y, tip[2])
+        if k % 2 == 0:
+            m.face(light, [c, rgt, tip])
+            m.face(dark, [c, tip, lft])
+        else:
+            m.face(short, [c, rgt, tip])
+            m.face(dark, [c, tip, lft])
+    bz = zz + 0.001
+    m.face(light, [(x + math.cos(rot + 2 * math.pi * k / 8) * r * 0.07, y + math.sin(rot + 2 * math.pi * k / 8) * r * 0.07, bz)
+                   for k in range(8)])
+
+
+def picture_light(B, x, y, z=0.0, yaw=0.0, w=1.2, zc=2.6, arm=0.32, solid=False):
+    """[wall] A gallery picture light over a mural: two brass arms out of the wall and a long brass hood with an opal
+    strip under it (decor: the hall's real lamp is a halls.json entry)."""
+    p = kit._P(B, x, y, z, yaw, "picture_light")
+    p.kind = "wall"
+    for u in (-w * 0.35, w * 0.35):
+        p.box(BRASS, u - 0.03, u + 0.03, -0.015, 0.0, zc - 0.05, zc + 0.05, f="xXyZz")
+        p.rod(BRASS, (u, -0.01, zc), (u, -arm + 0.04, zc - 0.05), 0.012, 3)
+    p.bev(BRASS, -w / 2, w / 2, -arm - 0.05, -arm + 0.05, zc - 0.09, zc - 0.03, b=0.01)
+    p.face("CT_Opal", [(-w / 2 + 0.03, -arm + 0.035, zc - 0.092), (w / 2 - 0.03, -arm + 0.035, zc - 0.092),
+                       (w / 2 - 0.03, -arm - 0.035, zc - 0.092), (-w / 2 + 0.03, -arm - 0.035, zc - 0.092)])
+    return p.done(pin=(-w / 2, w / 2, -arm - 0.05, 0.0, zc - 0.1, zc + 0.05))
+
+
+def bench_cushion(B, x, y, z, yaw=0.0, w=0.9, mat="CT_PlasterRed", solid=False):
+    """[prop] A long knitted seat pad left on a bench or a row of seats (somebody's own, brought from home)."""
+    p = kit._P(B, x, y, z, yaw, "bench_cushion")
+    p.kind = "prop"
+    p.bev(mat, -w / 2, w / 2, -0.17, 0.17, 0.0, 0.035, b=0.012)
+    return p.done()
+
+
+def sconce(B, x, y, z=0.0, yaw=0.0, zc=2.2, mat="CT_Opal", solid=False):
+    """[wall] A wall sconce on a pilaster: a brass back plate and arm, an opal tulip shade (decor: glows, no light)."""
+    p = kit._P(B, x, y, z, yaw, "sconce")
+    p.kind = "wall"
+    p.bev(BRASS, -0.045, 0.045, -0.018, 0.0, zc - 0.11, zc + 0.05, b=0.008)
+    p.rod(BRASS, (0.0, -0.015, zc - 0.06), (0.0, -0.13, zc - 0.02), 0.012, 3)
+    p.lathe(BRASS, 0.0, -0.15, [(0.025, zc - 0.03), (0.03, zc - 0.005)], 4, top=False)
+    p.lathe(mat, 0.0, -0.15, [(0.02, zc - 0.01), (0.07, zc + 0.06), (0.085, zc + 0.14)], 6, top=False)
+    return p.done(pin=(-0.09, 0.09, -0.24, 0.0, zc - 0.11, zc + 0.14))
