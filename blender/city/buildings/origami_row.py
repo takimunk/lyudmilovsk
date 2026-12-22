@@ -320,7 +320,7 @@ def _family(B, i):
         f(kit.floor_lamp, -3.12, 3.4, 0.0)
         sh = f(kit.bookshelf, EW, 6.45, 270.0, w=0.9, h=1.7, levels=4, topic="kids", seed=4)
         cr = f(kit.crate, -3.6, 6.9, 20.0, w=0.5, d=0.35, h=0.3, fill="CT_PlasterBlue", seed=1)
-        f(kit.poster, FW, -5.9, 180.0, name="kids_2", w=0.5, zc=1.6)
+        f(kit.picture, -5.9, FW, 180.0, name="painting_pines", w=0.45, zc=2.0)    # 2026-12-22: was (x, y) swapped -- out in the street; kids_2 is in the weekly drawings
         f(kit.plant, -4.9, 3.55, 0.0, kind="monstera", pot="CT_PlasterRed", h=0.8, seed=3)
         # dining kitchen: table with five chairs, kitchen run on the rear wall
         dt = f(kit.table, -4.3, 9.4, 90.0, w=1.5, d=0.85)
