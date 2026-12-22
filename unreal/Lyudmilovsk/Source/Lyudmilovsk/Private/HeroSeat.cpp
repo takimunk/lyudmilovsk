@@ -11,6 +11,8 @@
 #include "DefaultLevelSequenceInstanceData.h"
 #include "Engine/World.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "LevelSequence.h"
 #include "LevelSequenceActor.h"
 #include "LevelSequencePlayer.h"
@@ -169,6 +171,14 @@ void AHeroSeat::StandUp(bool bKeepSequence)
 	bSitting = false;
 	if (!bKeepSequence && IsValid(SequenceActor))
 	{
+		// the view the sequence ends on (the screen, close up), kept before Stop gives the view back to his eyes in a cut
+		APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+		FMinimalViewInfo Was;
+		const bool bHadView = PC && PC->PlayerCameraManager;
+		if (bHadView)
+		{
+			Was = PC->PlayerCameraManager->GetCameraCacheView();
+		}
 		if (ULevelSequencePlayer* Player = SequenceActor->GetSequencePlayer())
 		{
 			// Stop gives back what the playback settings took: the hidden player, the HUD, movement and look input, the view
@@ -176,10 +186,23 @@ void AHeroSeat::StandUp(bool bKeepSequence)
 		}
 		SequenceActor->Destroy();
 		SequenceActor = nullptr;
-		// the view comes back from the screen to his eyes in one cut: it comes up out of a short dip to black instead
-		APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-		if (PC && PC->PlayerCameraManager)
+		// the view leans back from the screen to his eyes over a moment: a still camera where the sequence left it, and a
+		// blend from it to the pawn (it goes by itself a little after the blend)
+		APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		ACameraActor* Hold = bHadView && Pawn ? GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), FTransform(Was.Rotation, Was.Location), Params) : nullptr;
+		if (Hold)
 		{
+			Hold->GetCameraComponent()->SetFieldOfView(Was.FOV);
+			Hold->GetCameraComponent()->bConstrainAspectRatio = false;
+			Hold->SetLifeSpan(1.5f);
+			PC->SetViewTarget(Hold);
+			PC->SetViewTargetWithBlend(Pawn, 0.7f, VTBlend_EaseInOut, 2.f);
+		}
+		else if (PC && PC->PlayerCameraManager)
+		{
+			// no view to lean back from: it comes up out of a short dip to black
 			PC->PlayerCameraManager->StartCameraFade(1.f, 0.f, 0.5f, FLinearColor::Black, false, false);
 		}
 	}
