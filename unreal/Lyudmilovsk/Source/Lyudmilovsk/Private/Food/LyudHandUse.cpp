@@ -4,6 +4,8 @@
 
 #include "Components/PrimitiveComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Food/LyudBite.h"
 #include "GameFramework/PlayerController.h"
@@ -21,6 +23,10 @@
 
 namespace
 {
+	/** The engine's basic shapes the goods are built of (ALyudGoodsItem::Part): closed on as what they are. */
+	const FName HandUseSphereMesh(TEXT("Sphere"));
+	const FName HandUseCylinderMesh(TEXT("Cylinder"));
+
 	/** The lips in the yaw frame from the eyes (forward, right, up), cm: where the reach component drinks (MouthPos) and a touch out. */
 	const FVector LipsPos(9.f, 1.5f, -8.5f);
 
@@ -134,6 +140,22 @@ bool ULyudHandUse::Hold(FLyudHandThing InThing)
 			Pr.Kind = FReachPrim::EKind::Box;
 			Pr.Xf = FTransform(CT.GetRotation(), CT.TransformPosition(L.GetCenter()));
 			Pr.Extent = L.GetExtent() * CT.GetScale3D().GetAbs();
+			// the goods' engine shapes as they are round: a ball (an apple, a tomato) and a cylinder (a cup, a can, a bottle's
+			// body) closed on as a sphere and a capsule, not as their bounding boxes, whose corners held the fingers up to 1.5
+			// cm off the curve
+			const UStaticMeshComponent* SMC = Cast<UStaticMeshComponent>(C);
+			const FName MeshName = SMC && SMC->GetStaticMesh() ? SMC->GetStaticMesh()->GetFName() : NAME_None;
+			if (MeshName == HandUseSphereMesh)
+			{
+				Pr.Kind = FReachPrim::EKind::Sphere;
+				Pr.Radius = (Pr.Extent.X + Pr.Extent.Y + Pr.Extent.Z) / 3.f;
+			}
+			else if (MeshName == HandUseCylinderMesh)
+			{
+				Pr.Kind = FReachPrim::EKind::Capsule;
+				Pr.Radius = FMath::Min(Pr.Extent.X, Pr.Extent.Y);
+				Pr.HalfLength = FMath::Max(Pr.Extent.Z - Pr.Radius, 0.f);
+			}
 			Thing.Shape.Prims.Add(Pr);
 		}
 	}
