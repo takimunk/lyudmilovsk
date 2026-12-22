@@ -192,6 +192,9 @@ private:
 	int32 BoatSwings = 0;
 	bool bBoatBell = false;
 	bool bWantOff = false;
+	/** The seat's base he sits on (HeroSeat, or the old fair's), and whether his hands hold on to the ride now. */
+	TWeakObjectPtr<USceneComponent> HeroBase;
+	bool bHeroHolds = false;
 
 	double ClockSeconds() const;
 	bool CondOn(const FString& Cond) const;
@@ -230,6 +233,12 @@ private:
 	void TickHero(double Now, float Dt);
 	void EndGo(bool bWhole);
 	void PlaceHeroSeat();
+	/** His hands on the ride while he is aboard: round the chair's chains, on the boat's rails (pulling with W and S),
+	 *  on the bar or the pole in front (the old fair's carousel and wheel); placed from the seat every frame. */
+	void HoldOn(AHeroCharacter& H, const FRide& R);
+	void LetGo(AHeroCharacter* H);
+	/** The fare heard: coins on the tray, or the ticket torn at the gate (and given back). */
+	void FareSound(const FRide& R) const;
 	void Toast(const FString& Key, const TArray<FStringFormatArg>& Args = TArray<FStringFormatArg>()) const;
 	AHeroCharacter* Hero() const;
 };
