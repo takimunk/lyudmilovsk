@@ -802,10 +802,14 @@ TSharedRef<SWidget> SLyudDiarySpread::QuestsLeft()
 					}
 				}
 			}
-			TSharedRef<SWidget> Entry = Step.IsEmpty() ? Label
-				: StaticCastSharedRef<SWidget>(SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()[Label]
-					+ SVerticalBox::Slot().AutoHeight().Padding(2, 0, 0, 2)[Words(Step, 24.f, LyudDiary::Pencil, false, true)]);
+			TSharedRef<SWidget> Entry = Label;
+			if (!Step.IsEmpty())
+			{
+				TSharedRef<SVerticalBox> TwoLines = SNew(SVerticalBox);
+				TwoLines->AddSlot().AutoHeight()[Label];
+				TwoLines->AddSlot().AutoHeight().Padding(2, 0, 0, 2)[Words(Step, 24.f, LyudDiary::Pencil, false, true)];
+				Entry = TwoLines;
+			}
 			List->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
 			[
 				SNew(SHorizontalBox)

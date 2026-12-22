@@ -291,7 +291,7 @@ void SLyudHud::ShowToast(FToast& T)
 			.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.4f))
 		];
 	}
-	T.Widget = SNew(SBox).Padding(FMargin(0, 0, 0, 6)).HAlign(HAlign_Left)
+	TSharedRef<SWidget> Plate = SNew(SBox).Padding(FMargin(0, 0, 0, 6)).HAlign(HAlign_Left)
 		[
 			// slides in from the left while it fades in; the toasts already up stay where they are
 			SAssignNew(T.Fade, SLyudFade).Duration(0.28f).Offset(FVector2f(-28.f, 0.f))
@@ -312,7 +312,8 @@ void SLyudHud::ShowToast(FToast& T)
 				]
 			]
 		];
-	ToastBox->AddSlot().AutoHeight()[T.Widget.ToSharedRef()];
+	T.Widget = Plate;
+	ToastBox->AddSlot().AutoHeight()[Plate];
 	ULyudGameScreen* O = Owner.Get();
 	if (T.Kind == ELyudToast::QuestDone)
 	{
@@ -362,13 +363,13 @@ void SLyudHud::Hint(const TArray<FText>& Chips, float Seconds)
 	}
 	// rises in softly; goes over its last 0.6 s (EndHint shortens its life to that)
 	auto FadeOut = [Life]() { return FLinearColor(1, 1, 1, FMath::Clamp(Life->Left(FPlatformTime::Seconds()) / 0.6, 0.0, 1.0)); };
-	HintBox->SetContent(
-		SNew(SLyudFade).Duration(0.45f).Offset(FVector2f(0.f, 10.f))
+	TSharedRef<SWidget> Plate = SNew(SLyudFade).Duration(0.45f).Offset(FVector2f(0.f, 10.f))
 		[
 			SNew(SBorder).BorderImage(LyudUI::HudBrush()).Padding(FMargin(16.f, 9.f, 18.f, 9.f))
 			.ColorAndOpacity_Lambda(FadeOut).BorderBackgroundColor_Lambda([FadeOut]() { return FSlateColor(FadeOut()); })
 			[Row]
-		]);
+		];
+	HintBox->SetContent(Plate);
 }
 
 void SLyudHud::EndHint()
