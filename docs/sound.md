@@ -62,12 +62,14 @@ interface's sounds, one `LoadObject` each and one more failing one per pool; the
   2. right after, at the normal priority: the rest of the town's groups (City, Funfair, Rounds, Nature, Food, Swim...);
      the music's cues with them (the first cue is not due before 8 s);
   3. on first use: the groups of a place or a pastime (Sailing, Ship, Europa, Winter, North, Topi, Restaurant, Fishing):
-     the first `Pick` of one of their pools asks for it at the head of the queue and for its group's other pools after it.
-- **Until a pool is in**, a one-shot of it (`PlayEffect`, the far sounds, the animals) plays nothing; a loop
+     the first `Pick` of one of their pools waits for that pool's takes (`RequirePool`, as the old lazy load did: such an
+     event often comes once, the Europa hatch) and asks for its group's other pools after it in the background.
+- **Until a town pool is in**, a one-shot of it (`PlayEffect`, the far sounds, the animals) plays nothing; a loop
   (`AttachLoop`) and `LoadOrStandIn` wait for that one pool's takes (or its stand-in's) instead (`RequirePool`: only that
   request is flushed, a few small sounds), since their callers start them once and keep them. Once in, everything plays
   as before: the takes in order with their `sound_gain.json` trims folded in (`FinishPool` -> `AddTake`), the pools'
-  concurrency and the 35 ms double-trigger guard, the interface's cooldowns.
+  concurrency and the 35 ms double-trigger guard, the interface's cooldowns. The club's people (`UpdateClub`) are given
+  their stations once their three pools are in.
 - `lyud.Sound.PoolLoad` (read at a world's start): 1 as above; 2 the town's groups too on first use (less memory, the
   first of each one-shot silent); 0 the old way, every pool and cue waited for at the start (A/B).
 - The flight home's Spacecraft set (`LoadPool` / `UnloadPool`) still loads on the spot, behind the cabin's fade, now
