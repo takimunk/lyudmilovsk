@@ -35,7 +35,7 @@ the Soviet seaside restaurants of the 1960s ("Поплавок", "Чайка") a
   wall's free stretches; a dark terrazzo border 13 mm proud along the glass with an amber line; an amber runner on every
   cloth (8 mm over it, between the plate places); the central column clad in amber tile fins with bronze collars
   (0.95 .. 3.25 m). The table pendants are bronze domes with an opal bowl (building.py
-  `lamps`; the lights themselves, at 2.15, are unchanged). Inside 5578 -> 11312 tris, Lamps 4034 -> 3674, the building
+  `lamps`; the lights themselves, at 2.15, are unchanged). Inside 5578 -> 11378 tris, Lamps 4034 -> 3674, the building
   23138 -> 28438; material slots per mesh unchanged.
 
 ## Where
