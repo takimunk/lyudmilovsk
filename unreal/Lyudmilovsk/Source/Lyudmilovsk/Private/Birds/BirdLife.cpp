@@ -1547,7 +1547,8 @@ void UBirdLifeSubsystem::PlayCall(int32 Id, uint8 Voice)
 	}
 	// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
 	const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-	UGameplayStatics::PlaySoundAtLocation(this, Sound, LyudSimUnits::ToUE(B.Pos), Loud * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f), FMath::FRandRange(PitchLo, PitchHi), 0.f, Attenuation);
+	// (and the call's own trim: the songs were made 15 LU over the clicks, sound_gain.json "assets")
+	UGameplayStatics::PlaySoundAtLocation(this, Sound, LyudSimUnits::ToUE(B.Pos), Loud * (Scape ? Scape->AssetGain(Sound) * Scape->MasterVolume * Scape->EffectsVolume : 1.f), FMath::FRandRange(PitchLo, PitchHi), 0.f, Attenuation);
 	SoundsThisSecond++;
 	CallsPlayed++;
 }

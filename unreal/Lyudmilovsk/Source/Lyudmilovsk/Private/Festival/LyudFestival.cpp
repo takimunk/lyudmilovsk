@@ -432,6 +432,36 @@ void ULyudFestivalSubsystem::Tick(float DeltaTime)
 	}
 	Timer = 2.f;
 	Update();
+	HoldAmbientMusic();
+}
+
+void ULyudFestivalSubsystem::HoldAmbientMusic()
+{
+	// a festival's tune and an ambient cue at once clashed (two keys, two tempos): near a tune the ambient music steps back
+	// (it fades and waits), and comes back a breath after the hero has walked away from it or the tune's phase ended
+	bool bNear = false;
+	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	{
+		const FVector Ear = Cam->GetCameraLocation();
+		const double Reach = bTuneHoldsMusic ? 13000.0 : 10000.0;
+		for (const TPair<FName, TObjectPtr<UAudioComponent>>& Tune : Music)
+		{
+			const UAudioComponent* TuneAudio = Tune.Value.Get();
+			if (IsValid(TuneAudio) && MusicSounds.Contains(TuneAudio->Sound) && FVector::DistSquared(TuneAudio->GetComponentLocation(), Ear) < Reach * Reach)
+			{
+				bNear = true;
+				break;
+			}
+		}
+	}
+	if (bNear != bTuneHoldsMusic)
+	{
+		bTuneHoldsMusic = bNear;
+		if (ULyudSoundscapeSubsystem* TuneScape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			TuneScape->SetMusicHold(this, bNear);
+		}
+	}
 }
 
 void ULyudFestivalSubsystem::LoadFired()

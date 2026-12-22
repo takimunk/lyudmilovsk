@@ -9,10 +9,26 @@ class UAudioComponent;
 class USoundAttenuation;
 class USoundBase;
 class USoundConcurrency;
+class UReverbEffect;
 class ULyudAmbienceSynth;
 class ALyudSea;
 namespace LyudAudio { struct FAmbienceParams; }
 namespace LyudWeather { struct FWeatherState; }
+
+/** The interface's sounds (ULyudSoundscapeSubsystem::PlayUI): short, soft, all at one low level. */
+enum class ELyudUISound : uint8
+{
+	Tick,       // the focus moves to another item (keys, d-pad, stick)
+	Click,      // a button pressed, a choice stepped
+	Back,       // a screen back (Esc, B)
+	Slider,     // a slider moved (Value: where it is now, 0..1)
+	Open,       // the pause menu comes up
+	Close,      // ... and goes
+	Note,       // a note on the HUD (an item, a place)
+	Quest,      // a quest's news (new, the next step)
+	Done,       // a quest done
+	Num
+};
 
 /**
  * Everything the world sounds like around the player, and the music (docs/sound.md):
@@ -88,6 +104,13 @@ public:
 	/** A spoken line (LyudText::LoadVoice) at Where, at the effects volume (the cable car's announcements); the music and
 	 *  the bed make room for it (NoteVoice). */
 	UFUNCTION(BlueprintCallable, Category = "Sound") void PlayVoiceAt(USoundBase* Voice, const FVector& Where, float Volume = 1.f);
+	/** The level trim of a spoken line's speaker (Content/City/sound_gain.json "voices", tools/audio_levels.py --voices: the
+	 *  speakers were made up to 10 LU apart), 1 for a line of nobody listed. Every player of a voice multiplies by it
+	 *  (PlayVoiceAt does). */
+	float VoiceGain(const USoundBase* Voice);
+	/** The level trim of a sound a feature loads itself, by its asset's name (sound_gain.json "assets", tools/audio_levels.py
+	 *  --birds: the birds' calls), 1 when it has none. PlaySoundAt applies it; the birds' own players multiply by it. */
+	float AssetGain(const USoundBase* Sound) const;
 	/** A voice line someone else plays (a talk's line, a quest's speech): while it plays the music dips ~6 dB and the
 	 *  bed and the room tone ~2 dB, easing back after it, so the words sit on top. Weak: the line's component goes as it likes. */
 	void NoteVoice(UAudioComponent* Voice);
@@ -97,6 +120,15 @@ public:
 	 *  under the menu a little lower and the outdoor bed is heard muffled, as through a window, instead of everything
 	 *  stopping dead; both come back when it closes. */
 	void SetMenuPause(bool bPaused);
+	/** An interface sound (the game menu's buttons and sliders, the HUD's notes and quest news): played as a UI sound, so it
+	 *  is heard under the paused menu, at the effects volume, at one low level for all of them. Each kind keeps a short
+	 *  cooldown (a held d-pad ticks, it does not rattle), and a press and what it leads to (a click, then the screen going
+	 *  back) are one sound. Silent when its sound is not imported. A slider ticks once a twentieth of its travel, its pitch
+	 *  rising with Value. The focus moving between items by keys or a pad ticks by itself (Slate's focus change). */
+	static void PlayUI(const UObject* WorldContext, ELyudUISound Kind, float Value = -1.f);
+	/** The floor of the room the player is in (ULyudCityThings, from its room tone): 1 wooden boards, 2 tiles or stone,
+	 *  3 linoleum, 4 carpet; 0 not known (indoors the steps then sound on linoleum). */
+	UFUNCTION(BlueprintCallable, Category = "Sound") void SetIndoorFloor(int32 Floor);
 	/** An umbrella over the player 0..1 (rain drums on it; equipment calls this). */
 	UFUNCTION(BlueprintCallable, Category = "Sound") void SetUmbrella(float Amount);
 	/** Windows near the player indoors 0..1 (rain ticks on the glass; a place that knows it has them calls this). */
@@ -174,6 +206,10 @@ private:
 	/** Content/City/sound_gain.json (tools/audio_levels.py): a level trim by pool id or by take (<id>_<nn>), read with the
 	 *  aliases; folded into FPool::Gains as the takes load. */
 	TMap<FName, float> SoundGains;
+	/** ... and its "voices": the asset name's start (V_line_<speaker>_) and the trim, the longest first. */
+	TArray<TPair<FString, float>> VoiceGains;
+	/** ... and its "assets": by the asset's name (S_Blackbird_song_fluty). */
+	TMap<FName, float> AssetGains;
 	bool bSoundAliasesRead = false;
 	void LoadAliases();
 	/** The pools' concurrency limits and PlaySoundAt's, for the GC. */
@@ -208,6 +244,8 @@ private:
 	float LastWeatherTemp = 0.f, TempRate = 0.f;
 	bool bLighthouseLooked = false, bHaveLighthouse = false;
 	FVector Lighthouse = FVector::ZeroVector;
+	/** SetIndoorFloor's (0 not known). */
+	int32 IndoorFloor = 0;
 	float StrideLeft = 0.3f;
 	bool bLeftFoot = false;
 	bool bBirdFlying = false;
@@ -222,6 +260,32 @@ private:
 	double MusicFadeInEnds = 0.0;
 	/** Every tenth of a second: the voice duck, and the music's level following the sliders, the duck and the menu. */
 	void UpdateMusicLevel(float DeltaTime);
+	/** The level the music is asked for now: the sliders, a voice's duck, the menu, under water. */
+	float MusicTarget() const;
+	/** The camera under water: the music comes through it low-passed and lower. */
+	bool bMusicUnder = false;
+	/** A mood the moment asks for but has not held long enough to change the music (a step through a door and back). */
+	FName PendingMood;
+	double PendingMoodSince = 0.0;
+	/** Some holder held the music off at the last update (SetMusicHold). */
+	bool bMusicWasHeld = false;
+	/** The interface's sounds by ELyudUISound (null: not imported, silent), loaded at the start; when each last played
+	 *  (real seconds: the menu pauses the world's clock), the last press, the slider's last twentieth. */
+	UPROPERTY(Transient) TArray<TObjectPtr<USoundBase>> UISounds;
+	UPROPERTY(Transient) TObjectPtr<USoundConcurrency> UILimit;
+	double UILast[16] = {};   // (16: room for every ELyudUISound, checked in LoadUISounds)
+	double UIPressLast = 0.0;
+	double UIToastLast = 0.0;
+	int32 UISliderStep = -1;
+	FDelegateHandle UIFocusHandle;
+	void LoadUISounds();
+	void PlayUIKind(ELyudUISound Kind, float Value);
+	/** The rooms' reverbs by floor (1 boards .. 4 carpet), made once; which is on (-1: none, outdoors; -2: not set yet, so
+	 *  the first update also clears one an earlier world left on the audio device). The effects played in a room (doors,
+	 *  its things, its one-shots) ring in it; the music, the bed and the interface are 2D and stay dry. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UReverbEffect>> RoomReverbs;
+	int32 RoomReverbOn = -2;
+	void UpdateRoomReverb();
 	/** SetMusicHold's holders. */
 	TArray<TWeakObjectPtr<const UObject>> MusicHolds;
 	TMap<FIntPoint, FTreeCell> TreeGrid;

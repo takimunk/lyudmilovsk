@@ -5466,6 +5466,8 @@ void ULyudCityThings::SetTone(int32 Tone)
 	if (ULyudSoundscapeSubsystem* Glass = ULyudSoundscapeSubsystem::Get(this))
 	{
 		Glass->SetNearWindows(T ? T->Windows : 0.f);
+		// and the hero's steps on its floor (boards, tiles, linoleum, carpet)
+		Glass->SetIndoorFloor(T ? T->Floor : 0);
 	}
 	{
 		LyudCity::FRng Rng;
