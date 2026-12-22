@@ -40,6 +40,8 @@ private:
 	TArray<FToast> Toasts;
 	TSharedPtr<FSlateBrush> MaskBrush;
 	FString Language;
+	/** What the quest box shows now (its title and steps), to rebuild it only when that changes. */
+	FString QuestShown;
 	mutable FText ClockCache;
 	mutable FString ClockLanguage;
 	mutable int64 ClockMinute = -1;

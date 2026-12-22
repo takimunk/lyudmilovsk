@@ -90,9 +90,31 @@ FText SLyudHud::ClockText() const
 
 void SLyudHud::RefreshQuest()
 {
-	QuestBox->ClearChildren();
 	const ULyudQuests* Q = ULyudQuests::Get(Owner.Get());
 	const FName Quest = Q ? Q->ShownQuest() : FName();
+	// what the box would show: rebuilt (and faded in) only when that changes, not on every quest event
+	FString Shown;
+	TArray<TPair<FText, bool>, TInlineAllocator<8>> Steps;
+	FText Title;
+	if (!Quest.IsNone())
+	{
+		Title = ULyudQuests::QuestTitle(Quest);
+		Shown = Title.ToString();
+		for (const TPair<const FLyudQuestObjective*, int32>& O : Q->CurrentObjectives(Quest))
+		{
+			const bool bMet = O.Value >= O.Key->Need;
+			Steps.Emplace(ULyudQuests::ObjectiveText(Quest, *O.Key, O.Value), bMet);
+			Shown += TEXT("\n");
+			Shown += Steps.Last().Key.ToString();
+			Shown += bMet ? TEXT("+") : TEXT("-");
+		}
+	}
+	if (Shown.Equals(QuestShown, ESearchCase::CaseSensitive) && QuestBox->NumSlots() == (Quest.IsNone() ? 0 : 1))
+	{
+		return;
+	}
+	QuestShown = Shown;
+	QuestBox->ClearChildren();
 	if (Quest.IsNone())
 	{
 		return;
@@ -100,18 +122,25 @@ void SLyudHud::RefreshQuest()
 	TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox);
 	Lines->AddSlot().AutoHeight().HAlign(HAlign_Right)
 	[
-		SNew(STextBlock).Text(ULyudQuests::QuestTitle(Quest)).Font(LyudUI::Font(15, "Bold")).ColorAndOpacity(LyudUI::Text).Justification(ETextJustify::Right).AutoWrapText(true)
+		SNew(STextBlock).Text(Title).Font(LyudUI::Font(15, "Bold")).ColorAndOpacity(LyudUI::Text).Justification(ETextJustify::Right).AutoWrapText(true)
+		.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.4f))
 	];
-	for (const TPair<const FLyudQuestObjective*, int32>& O : Q->CurrentObjectives(Quest))
+	for (const TPair<FText, bool>& Step : Steps)
 	{
-		const bool bMet = O.Value >= O.Key->Need;
 		Lines->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0, 2, 0, 0)
 		[
-			SNew(STextBlock).Text(ULyudQuests::ObjectiveText(Quest, *O.Key, O.Value)).Font(LyudUI::Font(14)).AutoWrapText(true).Justification(ETextJustify::Right)
-			.ColorAndOpacity(bMet ? LyudUI::Faint : LyudUI::Body)
+			SNew(STextBlock).Text(Step.Key).Font(LyudUI::Font(14)).AutoWrapText(true).Justification(ETextJustify::Right)
+			.ColorAndOpacity(Step.Value ? LyudUI::Faint : LyudUI::Body)
 		];
 	}
-	QuestBox->AddSlot().AutoHeight().HAlign(HAlign_Right)[SNew(SBorder).BorderImage(LyudUI::HudBrush()).Padding(FMargin(12, 7))[Lines]];
+	// a new step slides in from the right edge it sits against
+	QuestBox->AddSlot().AutoHeight().HAlign(HAlign_Right)
+	[
+		SNew(SLyudFade).Duration(0.3f).Offset(FVector2f(16.f, 0.f))
+		[
+			SNew(SBorder).BorderImage(LyudUI::HudBrush()).Padding(FMargin(12, 7))[Lines]
+		]
+	];
 }
 
 void SLyudHud::Toast(const FText& T, bool bQuest)
