@@ -29,6 +29,11 @@ It follows the promenade units (city_interiors.md): one building type with varia
 * **Blender**: `blender/city/buildings/wall_flat.py`, exports `blender/export/city/wall_flat__<variant>.json` (+ glb,
   built per machine). Hall, kitchen and living room below, a stair, bedroom and a nook above; things (`B.thing`), spots
   for the people at home, dress sets by hour, weather and season (city_dress.md).
+* **Look** (round 6): `LOOK` in the module gives each owner a palette (wall finish per storey and room, floor, kitchen
+  splashback, sofa, bedspread, throw, curtains, rug, the two lamps' fixture, colour and strength) and `LIFE` their traces
+  (worn paths, stains, salt by the fisherman's door, the keeper's boot marks, a carpet on the watchmaker's bedroom wall,
+  cables over the programmer's floor); `_wallflatkit.py` draws the finishes into `B.detail` with the materials each
+  variant already had (no new material slot), things, spots and ways untouched.
 * **Content**: `tools/city/content/x_wall_flats.json` and `strings/x_wall_flats.json` (ru, en, ja), compiled by
   `tools/city/interiors.py`; developer-mode teleports into every flat come out of the same run.
 * **People**: `tools/town/wall_flats.py` (a post-step of `town_life.py --addons`) turns the ten places of
