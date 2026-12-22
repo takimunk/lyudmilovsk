@@ -29,6 +29,8 @@
 #include "UObject/Package.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/ScopeExit.h"
+#include "Tasks/Task.h"
+#include <atomic>
 
 /**
  * A plant whose bake only shows from at least this far is baked without LOD 0. LOD 0 shows nearer than 15 m (to the naked
@@ -50,6 +52,30 @@ static TAutoConsoleVariable<float> CVarPlantFarOnlyBakeM(TEXT("lyud.Plants.FarOn
  */
 static TAutoConsoleVariable<int32> CVarPlantFarBakeFirstLod(TEXT("lyud.Plants.FarBakeFirstLod"), 1,
 	TEXT("A lone plant baked without its near LODs (lyud.Plants.FarOnlyBakeM) keeps LOD 1 (1) or starts at LOD 2 (2; less memory, no shadow beyond its summary distance). Graphics levels: Foliage."), ECVF_Scalability);
+
+static TAutoConsoleVariable<int32> CVarPlantAsyncShape(TEXT("lyud.Plants.AsyncShape"), 1,
+	TEXT("1: a live plant's full-detail re-shape (a lone tree turning from its bake to its full shape as the camera comes near, a day's step, its wood) evaluates its skeleton and builds its wood's vertices on a worker, then shows them on the game thread a few frames later (the same shape). 0: all of it on the game thread in one frame, as before (2-50 ms a tree)."), ECVF_Default);
+
+/**
+ * A lone tree's full-detail re-shape made on a worker: everything in it is an owned copy (the skeleton is shared, never
+ * changed in place), no UObject is touched there. The plant polls it from Tick; a plant gone meanwhile just drops its
+ * reference and the worker's finishes alone.
+ */
+struct FPlantShapeJob
+{
+	TSharedPtr<FPlantSkeleton, ESPMode::ThreadSafe> Skel;
+	FPlantSeason Season, Prev;
+	FPlantBark Bark;
+	float Age = 0.f, Day = 0.f;
+	uint32 Seed = 0;
+	/** AProceduralPlant::ShapeGen when launched: any Apply since outdates it. */
+	uint32 Gen = 0;
+	bool bPrev = false, bWood = false, bWoodDue = false;
+	FPlantSkeleton::FInstances Out;
+	TSharedPtr<PlantMeshes::FWoodPrep, ESPMode::ThreadSafe> Wood;
+	double WorkerMs = 0.0;
+	std::atomic<bool> bDone{ false };
+};
 
 static TAutoConsoleVariable<float> CVarPlantShapeBudget(TEXT("lyud.Plants.ShapeBudgetMs"), 3.f,
 	TEXT("Milliseconds a frame the live plants spend re-shaping (one always runs); the rest wait for the next frames. Running past a garden turned dozens from their bake to the full shape in one frame: a freeze of a minute. Graphics levels: Foliage."), ECVF_Scalability);
@@ -447,10 +473,12 @@ void AProceduralPlant::EnsureMeshes()
 		CrownMaterial->SetScalarParameterValue(TEXT("Roughness"), 0.85f);
 		SummaryCrown->SetMaterial(0, CrownMaterial);
 	}
-	if (BuiltSpecies != Species || BuiltSeed != Seed || !Skeleton.IsBuilt() || !LeafMesh)
+	if (BuiltSpecies != Species || BuiltSeed != Seed || !Skeleton->IsBuilt() || !LeafMesh)
 	{
 		const FPlantSpecies& S = GetSpecies();
-		Skeleton.Build(S, (uint32)Seed);
+		// a new object: a worker may still be evaluating the old one (ShapeJob)
+		Skeleton = MakeShared<FPlantSkeleton, ESPMode::ThreadSafe>();
+		Skeleton->Build(S, (uint32)Seed);
 		UTexture2D* Albedo = nullptr;
 		UTexture2D* Normal = nullptr;
 		UTexture2D* Detail = SharedLeafDetail;
@@ -590,7 +618,7 @@ void AProceduralPlant::ApplyHerb(float Age, float Day)
 		SetInstances(BloomComponent, {});
 		Falling.Reset();
 		PendingDrops.Reset();
-		Skeleton = FPlantSkeleton();
+		Skeleton = MakeShared<FPlantSkeleton, ESPMode::ThreadSafe>();
 		LeafMesh = nullptr;
 		// a herb's leaf texture and flower atlas depend on its species only: painted once and shared with every bed plant,
 		// grass patch and forest floor kind of the species (each plant's own UPROPERTY keeps them alive)
@@ -701,8 +729,14 @@ void AProceduralPlant::SetTrunkCapsule(float Radius, float HalfHeight)
 	TrunkCollision->SetRelativeLocation(FVector(0, 0, HalfHeight));
 }
 
-void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
+bool AProceduralPlant::FallsSinceLastSeason(float Age, float Day) const
 {
+	return Day > LastSeasonDay && Day - LastSeasonDay < 10.f && FMath::Abs(Age - ShownAge) < 1.f;
+}
+
+void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood, FPlantShapeJob* Ready)
+{
+	ShapeGen++;
 	ApplyPot();
 	if (IsHerb())
 	{
@@ -815,9 +849,18 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 	{
 		// in play, leaves that let go since the last re-shape fly down as falling leaves
 		const bool bGame = GetWorld() && GetWorld()->IsGameWorld();
-		const bool bSincePrev = bGame && Day > LastSeasonDay && Day - LastSeasonDay < 10.f && FMath::Abs(Age - ShownAge) < 1.f;
-		FPlantSkeleton::FInstances Out;
-		Skeleton.Evaluate(Age, Season, Out, bSincePrev ? &LastSeason : nullptr);
+		const bool bSincePrev = bGame && FallsSinceLastSeason(Age, Day);
+		// made on a worker from this same skeleton, age, day and previous season (StartShapeJob), or here
+		if (Ready && (Ready->Skel.Get() != &Skeleton.Get() || Ready->Age != Age || Ready->Day != Day || Ready->bPrev != bSincePrev))
+		{
+			Ready = nullptr;
+		}
+		FPlantSkeleton::FInstances Evaluated;
+		if (!Ready)
+		{
+			Skeleton->Evaluate(Age, Season, Evaluated, bSincePrev ? &LastSeason : nullptr);
+		}
+		const FPlantSkeleton::FInstances& Out = Ready ? Ready->Out : Evaluated;
 		LastSeason = Season;
 		LastSeasonDay = Day;
 		int32 NumLeaves = 0;
@@ -860,7 +903,8 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 		{
 			// the plant's mask so far: BuildWood refills it in place rather than making a new one
 			UTexture2D* Marks = ScarMask;
-			WoodMesh = PlantMeshes::BuildWood(this, WoodMesh, Out.Tubes, S.Bark, Age, (uint32)Seed, &Marks);
+			WoodMesh = Ready && Ready->Wood ? PlantMeshes::FinishWood(this, WoodMesh, *Ready->Wood, &Marks)
+				: PlantMeshes::BuildWood(this, WoodMesh, Out.Tubes, S.Bark, Age, (uint32)Seed, &Marks);
 			if (Marks)
 			{
 				ScarMask = Marks;
@@ -1484,6 +1528,8 @@ void AProceduralPlant::BeginPlay()
 
 void AProceduralPlant::EndPlay(const EEndPlayReason::Type Reason)
 {
+	// a re-shape still on a worker finishes there alone and is dropped
+	ShapeJob.Reset();
 	ClearFallenFruit();
 	// a plant gone while its "[E] pick" line was up (a garden re-sown, a pot emptied): the line goes with it
 	if (bPickPrompt)
@@ -1505,7 +1551,7 @@ void AProceduralPlant::UpdateTickRate()
 	}
 	// due but over the shared budget, or something in motion: next frame
 	bool bEveryFrame = UpdateInterval <= 0.f || SinceUpdate + 0.001f >= UpdateInterval || !Falling.IsEmpty() || !PendingDrops.IsEmpty()
-		|| !PendingFruit.IsEmpty() || bLandedChanged || bPickPrompt;
+		|| !PendingFruit.IsEmpty() || bLandedChanged || bPickPrompt || ShapeJob.IsValid();
 	if (!bEveryFrame && !GroundFruit.IsEmpty())
 	{
 		// the pick prompt follows the view every frame once the player is anywhere near the fruit
@@ -1680,6 +1726,23 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 	}
 	SinceUpdate += DeltaSeconds;
 	SinceWood += DeltaSeconds;
+	if (ShapeJob.IsValid())
+	{
+		// a re-shape being made on a worker (it ticks every frame meanwhile, UpdateTickRate): shown in the first frame it is
+		// ready and the shared budget allows; nothing else re-shapes it till then (it keeps showing what it showed)
+		if (!ShapeJob->bDone.load(std::memory_order_acquire))
+		{
+			return;
+		}
+		if (!ShapeBudgetLeft())
+		{
+			bShapeWaitingForBudget = true;
+			return;
+		}
+		bShapeWaitingForBudget = false;
+		FinishShapeJob();
+		return;
+	}
 	// ticking once per interval, the delta can come out a hair short of it
 	if (SinceUpdate + 0.001f < UpdateInterval)
 	{
@@ -1723,6 +1786,11 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 	// in the time-lapse the wood (~50 ms for a grown poplar) is rebuilt every 2 s, not every half second: a hitch a second
 	const float WoodEvery = bDemoGrowth && Age < DemoTargetAge ? FMath::Max(WoodUpdateInterval, 2.f) : WoodUpdateInterval;
 	const bool bWoodDue = !bSummary && !bFarWaiting && SinceWood >= WoodEvery && FMath::Abs(Age - WoodAge) > 0.001f;
+	if ((bChanged || bWoodDue) && !bSummary && !IsHerb() && CVarPlantAsyncShape.GetValueOnGameThread() != 0 && StartShapeJob(Age, Day, bWoodDue))
+	{
+		// its skeleton and wood are made on a worker: shown by FinishShapeJob in a later frame
+		return;
+	}
 	if (bChanged || bWoodDue)
 	{
 		// the state before Apply (it changes some), formatted only when the re-shape was slow
@@ -1744,6 +1812,73 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 	}
 }
 
+bool AProceduralPlant::StartShapeJob(float Age, float Day, bool bWoodDue)
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->IsGameWorld())
+	{
+		return false;
+	}
+	// what Apply's start would build now (nothing once built; a new species or seed builds a new skeleton)
+	EnsureMeshes();
+	if (!Skeleton->IsBuilt())
+	{
+		return false;
+	}
+	const FPlantSpecies& S = GetSpecies();
+	TSharedPtr<FPlantShapeJob, ESPMode::ThreadSafe> Job = MakeShared<FPlantShapeJob, ESPMode::ThreadSafe>();
+	Job->Skel = Skeleton;
+	Job->Season = PlantModel::Season(S, (uint32)Seed, Day);
+	Job->Prev = LastSeason;
+	Job->bPrev = FallsSinceLastSeason(Age, Day);
+	Job->Bark = S.Bark;
+	Job->Age = Age;
+	Job->Day = Day;
+	Job->Seed = (uint32)Seed;
+	Job->Gen = ShapeGen;
+	Job->bWood = bWoodDue || WoodAge < 0.f;
+	Job->bWoodDue = bWoodDue;
+	ShapeJob = Job;
+	UE::Tasks::Launch(UE_SOURCE_LOCATION, [Job]()
+	{
+		const double T0 = FPlatformTime::Seconds();
+		Job->Skel->Evaluate(Job->Age, Job->Season, Job->Out, Job->bPrev ? &Job->Prev : nullptr);
+		if (Job->bWood)
+		{
+			// (Apply always asks for the mark mask: it passes &ScarMask)
+			Job->Wood = PlantMeshes::PrepareWood(Job->Out.Tubes, Job->Bark, Job->Age, Job->Seed, true);
+		}
+		Job->WorkerMs = (FPlatformTime::Seconds() - T0) * 1000.0;
+		Job->bDone.store(true, std::memory_order_release);
+	});
+	return true;
+}
+
+void AProceduralPlant::FinishShapeJob()
+{
+	TSharedPtr<FPlantShapeJob, ESPMode::ThreadSafe> Job = MoveTemp(ShapeJob);
+	ShapeJob.Reset();
+	// outdated: re-shaped meanwhile (a load, a preview, a garden), a new skeleton, or gone back beyond its bake's distance
+	// while still showing the bake. The next tick decides again.
+	if (!Job.IsValid() || Job->Gen != ShapeGen || Job->Skel.Get() != &Skeleton.Get() || (bShownSummary && WantsSummary()))
+	{
+		SinceUpdate = UpdateInterval;
+		return;
+	}
+	const double T0 = FPlatformTime::Seconds();
+	Apply(Job->Age, Job->Day, false, Job->bWoodDue, Job.Get());
+	const double Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
+	SpendShapeBudget(Ms);
+	if (Ms > 50.0)
+	{
+		UE_LOG(LogTemp, Log, TEXT("Plant: re-shaping %s (%s) took %.0f ms on the game thread (%.0f ms on a worker before; wood %d)"), *GetName(), *GetSpecies().Name.ToString(), Ms, Job->WorkerMs, Job->bWood ? 1 : 0);
+	}
+	if (Job->bWoodDue)
+	{
+		SinceWood = 0.f;
+	}
+}
+
 FString AProceduralPlant::DebugReport(float Age, float DayOfYear)
 {
 	if (IsHerb())
@@ -1761,7 +1896,7 @@ FString AProceduralPlant::DebugReport(float Age, float DayOfYear)
 	const FPlantSummary Sum = PlantModel::Summary(S, (uint32)Seed, Age, DayOfYear);
 	FPlantSkeleton::FInstances Out;
 	const double T0 = FPlatformTime::Seconds();
-	Skeleton.Evaluate(Age, Season, Out);
+	Skeleton->Evaluate(Age, Season, Out);
 	const double T1 = FPlatformTime::Seconds();
 	WoodMesh = PlantMeshes::BuildWood(this, WoodMesh, Out.Tubes, S.Bark, Age, (uint32)Seed);
 	Wood->SetStaticMesh(WoodMesh);
@@ -1771,7 +1906,7 @@ FString AProceduralPlant::DebugReport(float Age, float DayOfYear)
 	const FStaticMeshRenderData* RD = WoodMesh ? WoodMesh->GetRenderData() : nullptr;
 	const int32 WoodUVs = RD && RD->LODResources.Num() ? RD->LODResources[0].GetNumTexCoords() : 0;
 	return FString::Printf(TEXT("%s seed %d age %.1f day %.0f: wood UVs %d, mask %s: %d/%d branches, %d rings, wood %d tris, %d leaf clusters x %d tris, %d fruit, %d bloom (%.2f out, %d tris each), drawn h %.2f reach %.2f | summary h %.2f crown r %.2f leaves %.2f | evaluate %.2f ms, wood mesh %.1f ms"),
-		*S.Name.ToString(), Seed, Age, DayOfYear, WoodUVs, ScarMask ? TEXT("yes") : TEXT("no"), Out.LiveBranches, Skeleton.GetBranches().Num(), Out.NumRings(), NumTriangles(WoodMesh),
+		*S.Name.ToString(), Seed, Age, DayOfYear, WoodUVs, ScarMask ? TEXT("yes") : TEXT("no"), Out.LiveBranches, Skeleton->GetBranches().Num(), Out.NumRings(), NumTriangles(WoodMesh),
 		Leaves, NumTriangles(LeafMesh), Out.Fruit.Num(), Out.Blossoms.Num(), Season.Bloom, NumTriangles(BloomMesh), Out.Height, Out.Reach, Sum.Height, Sum.CrownRadius, Sum.LeafAmount,
 		(T1 - T0) * 1000.0, (T2 - T1) * 1000.0);
 }

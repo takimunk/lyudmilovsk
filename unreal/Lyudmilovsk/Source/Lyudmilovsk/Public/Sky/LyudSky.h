@@ -369,6 +369,15 @@ private:
 	void UpdateEphemeris(const FDateTime& Utc);
 	bool bPlayerOutdoors = false;
 	float OutdoorsVote = 0.f;
+	/** lyud.Sky.CloudShadowIndoors 0: the camera is under a roof (UpdateCameraRoof, 4 Hz, two alike samples to change). */
+	bool bCameraUnderRoof = false;
+	bool bCameraRoofSample = false;
+	float CameraRoofClock = 0.f;
+	void UpdateCameraRoof(float DeltaSeconds);
+	/** lyud.Sky.CloudShadowRes / Samples / ExtentScale x the lights' own values (read once, before the first scaling). */
+	void ApplyCloudShadowQuality();
+	float BaseCloudShadowRes = 1.f, BaseCloudShadowSamples = 1.f, BaseCloudShadowExtent = -1.f;
+	float AppliedCloudShadowRes = -1.f, AppliedCloudShadowSamples = -1.f, AppliedCloudShadowExtent = -1.f;
 	/** Time gathered since the last roof trace: the trace runs at 10 Hz, the vote takes the whole step. */
 	float RoofSampleClock = 0.f;
 	float LastShift = 0.f;

@@ -218,7 +218,10 @@ What the game changes against the engine's levels (everything else is the engine
   them lit; a tile's shadows appear as the camera comes within the distance of its nearest tree (a tile is ~260 m
   across, so its far trees cast from up to ~350 m). A tile's components carry the engine's automatic
   `ShadowCacheInvalidationBehavior`: trees past the wind distance have no vertex motion and stay cached, nearer ones
-  sway and must re-draw, so a Static or Rigid setting would freeze swaying shadows. To measure: `stat initviews` and
+  sway and must re-draw, so a Static or Rigid setting would freeze swaying shadows. Since 2026-12-22 a tile out of the wind's reach (the
+  wind distance, at most the material's own 90 m fade, + 30 m) also turns `bEvaluateWorldPositionOffset` off on its
+  kinds (`lyud.Forest.StillTiles`, every level, nothing on screen changes), and `lyud.Forest.ShadowRigid` (proposed for
+  Low) freezes the near trees' shadows instead of redrawing them: see [perfhunt/render_forest_1222.md](perfhunt/render_forest_1222.md). To measure: `stat initviews` and
   `stat gpu` (ShadowDepths) at Low on the bench route, `tools/bench_gfx.sh fshadow0` with `PRESET=0`, and screenshots
   from the club's upland over the forest at dusk (long shadows show the line most).
 - Material quality stays High and detail mode Epic at every level: the game's materials have no quality switches,
@@ -292,7 +295,7 @@ What the game changes against the engine's levels (everything else is the engine
 - **Every key a level sets is set at all five levels** (here or in the engine's file). Scalability only sets the
   keys a level lists, so a key missing at one level keeps whatever the level before left there (Epic's shadows
   would stay on Low until a restart).
-- **The game's own knobs carry `ECVF_Scalability`** where Source defines them (all 36 `lyud.*` keys the levels set
+- **The game's own knobs carry `ECVF_Scalability`** where Source defines them (all 46 `lyud.*` keys the levels set
   do, 2026-12-22). The engine drops a scalability line
   for any variable without the flag (an ensure, and the value is ignored: `UE::ConfigUtilities::OnSetCVarFromIniEntry`);
   until 2026-11-07 eleven of the sixteen `lyud.*` knobs lacked it, so the birds, people, animals, forest floor, sea,
@@ -328,6 +331,7 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | ViewDistance | `lyud.People.EyeDistance` | 12 | 20 | 0 | 0 | 0 |
 | ViewDistance | `lyud.Transport.RopeSwayM` | 300 | 400 | 900 | 900 | 900 |
 | ViewDistance | `lyud.Anim.InterpRate` | 3 | 4 | 4 | 4 | 4 |
+| ViewDistance | `lyud.Door.InsideDrawCm` | 6000 | 6000 | 6000 | 6000 | 0 |
 | Shadow | `r.ShadowQuality` | 3 | - | - | - | - |
 | Shadow | `r.Shadow.Virtual.MaxPhysicalPages` | 1024 | 1024 | - | - | - |
 | Shadow | `r.Shadow.Virtual.ResolutionLodBiasDirectional` | 1 | 0.5 | - | - | - |
@@ -336,6 +340,13 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | Shadow | `lyud.Academ.LampShadowCm` | 800 | 1500 | 0 | 0 | 0 |
 | Shadow | `lyud.Forest.ShadowDistance` | 120 | 200 | 0 | 0 | 0 |
 | Shadow | `lyud.People.ShadowDistance` | 30 | 50 | 0 | 0 | 0 |
+| Shadow | `lyud.Door.HandleShadow` | 0 | 0 | 1 | 1 | 1 |
+| Shadow | `lyud.City.LampBudget` | 16 | 24 | 24 | 24 | 24 |
+| Shadow | `lyud.Forest.ShadowRigid` | 1 | 0 | 0 | 0 | 0 |
+| Shadow | `lyud.Sky.CloudShadowRes` | 0.5 | 1 | 1 | 1 | 1 |
+| Shadow | `lyud.Sky.CloudShadowExtentScale` | 0.5 | 1 | 1 | 1 | 1 |
+| Shadow | `lyud.Sky.CloudShadowSamples` | 0.5 | 1 | 1 | 1 | 1 |
+| Shadow | `lyud.Sky.CloudShadowIndoors` | 0 | 0 | 1 | 1 | 1 |
 | GlobalIllumination | `r.DistanceFieldAO` | 1 | - | - | 1 | - |
 | GlobalIllumination | `r.AOQuality` | 1 | - | - | 1 | - |
 | GlobalIllumination | `r.SkylightIntensityMultiplier` | 1.0 | - | - | 1.0 | - |
@@ -357,8 +368,8 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | Effects | `lyud.SeaLife.Motes` | 0 | 1 | 1 | 1 | 1 |
 | Effects | `lyud.Rain.RoofRefresh` | 0.25 | 0.5 | 1 | 1 | 1 |
 | Effects | `lyud.Winter.TraceMs` | 3 | 4 | 6 | 6 | 6 |
-| Effects | `lyud.Topi.Motes` | 0.5 | 0.75 | 1 | 1 | 1 |
 | Effects | `lyud.Winter.Flakes` | 0.5 | 0.75 | 1 | 1 | 1 |
+| Effects | `lyud.Topi.Motes` | 0.5 | 0.75 | 1 | 1 | 1 |
 | PostProcess | `r.LightShaftQuality` | - | 1 | - | - | - |
 | Foliage | `lyud.GrassDensity` | 0.4 | 0.65 | 0.85 | 1 | 1 |
 | Foliage | `lyud.ForestFloor.Density` | 0.5 | 0.75 | 1 | 1 | 1 |
@@ -373,6 +384,8 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | Foliage | `lyud.Forest.BakeFirstLod` | 1 | 0 | 0 | 0 | 0 |
 | Foliage | `lyud.Plants.BakeWorkers` | 1 | 2 | 3 | 3 | 3 |
 | Foliage | `lyud.Fluff.Lying` | 0 | 0.5 | 1 | 1 | 1 |
+| Foliage | `lyud.Forest.LodDistanceScale` | 0.75 | 1 | 1 | 1 | 1 |
+| Foliage | `lyud.Plants.WindVelocity` | 1 | 2 | 2 | 2 | 2 |
 
 ## Phones
 
