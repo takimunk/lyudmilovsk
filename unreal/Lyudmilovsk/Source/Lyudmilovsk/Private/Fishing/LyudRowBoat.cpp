@@ -619,7 +619,8 @@ void ALyudRowBoat::HandsOnOars(float DeltaTime)
 	// kite's handle in the fist), or the oar's grip pulled it off what it held
 	const UHeroReachComponent* Reach = H->FindReach();
 	const bool bRightBusy = Reach && (Reach->IsBusy() || Reach->IsHolding() || Reach->HasOverrideHold() || Reach->HoldWeight() > 0.f);
-	const bool bLeftBusy = Reach && Reach->GetPose().LeftFist > 0.f;
+	// (or the left hold: the rod's reel turned by the left hand)
+	const bool bLeftBusy = Reach && (Reach->GetPose().LeftFist > 0.f || Reach->LeftHoldWeight() > 0.f);
 	OarHand[0] = FMath::FInterpConstantTo(OarHand[0], bLeftBusy ? 0.f : 1.f, DeltaTime, bLeftBusy ? 4.f : 2.f);
 	OarHand[1] = FMath::FInterpConstantTo(OarHand[1], bRightBusy ? 0.f : 1.f, DeltaTime, bRightBusy ? 4.f : 2.f);
 

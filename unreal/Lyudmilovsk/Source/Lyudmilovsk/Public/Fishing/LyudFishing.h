@@ -184,6 +184,8 @@ public:
 	void PlaceFish(bool bShow, const FVector& Where, const FRotator& Rot, float Wriggle, float DeltaTime);
 	/** The reel's handle and spool turning (wound in: + ; line going out: -). */
 	void TurnReel(float Revs);
+	/** The middle of the reel handle's knob (world, as it turns) and the knob's axis, out from the reel (the other hand's side). */
+	FVector ReelKnob(FVector& OutAxis) const;
 	/** Put away: everything hidden and straight (the rod is kept for the next time, not rebuilt). */
 	void Park();
 
@@ -309,6 +311,8 @@ private:
 	void Caught();
 	FTransform LookFrame() const;
 	FHeroHoldPose PoseNow(float DeltaTime);
+	/** The left hand on the reel's knob while the line is out (it turns with the handle as the line is wound), off otherwise. */
+	void ReelHand(UHeroReachComponent* Reach);
 	void Sound(FName Pool, const FVector& Where, float Volume = 1.f);
 	void Say(const FText& Text, float Seconds);
 	void Prompt();
@@ -391,6 +395,9 @@ private:
 	bool bWasWinding = false;
 	/** "No rod" stays on the line until it runs out. */
 	float NeedRodLeft = 0.f;
+	/** The look frame of the last tick: the rod's parts are where last frame's bones put them, so they are read in it. */
+	FTransform PrevLook = FTransform::Identity;
+	bool bLeftOnReel = false;
 	/** The hand's pose now (look frame), following the state's. */
 	FVector PosePos = FVector(40.f, 20.f, -28.f);
 	float PoseElev = 30.f, PoseYaw = -4.f;

@@ -874,7 +874,9 @@ void ULyudFishing::PutAway()
 	if (UHeroReachComponent* Reach = Holder ? UHeroReachComponent::Get(Holder) : nullptr)
 	{
 		Reach->ClearOverrideHold(this);
+		Reach->ClearLeftHold(this);
 	}
+	bLeftOnReel = false;
 	HeldBy.Reset();
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
@@ -1159,6 +1161,44 @@ FHeroHoldPose ULyudFishing::PoseNow(float DeltaTime)
 	Elev = FMath::Lerp(Elev, TElev, A);
 	Yaw = FMath::Lerp(Yaw, TYaw, A);
 	return RodPose(Pos, Elev, Yaw);
+}
+
+void ULyudFishing::ReelHand(UHeroReachComponent* Reach)
+{
+	ALyudFishingRod* R = Rod.Get();
+	const LyudF::EState S = Session->State();
+	// on the knob from the cast's flight (the bail closed) to the line wound in; off for the swing and with a fish shown
+	const bool bWant = R && bAttached && !bHidden && ShowLeft <= 0.f && S != LyudF::EState::Idle && S != LyudF::EState::Charging
+		&& S != LyudF::EState::Swing;
+	if (!bWant)
+	{
+		if (bLeftOnReel)
+		{
+			Reach->ClearLeftHold(this);
+			bLeftOnReel = false;
+		}
+		return;
+	}
+	// the knob is where last frame's bones put the rod: read in last frame's look frame, set in this one's, so the hand stays on
+	// it however fast the view turns
+	FVector Axis;
+	const FVector Knob = R->ReelKnob(Axis);
+	const FVector KnobL = PrevLook.InverseTransformPosition(Knob);
+	const FVector AxisL = PrevLook.InverseTransformVectorNoScale(Axis).GetSafeNormal();
+	const FVector AlongL = PrevLook.InverseTransformVectorNoScale(R->GetActorForwardVector());
+	FHeroHoldPose P;
+	// a pinch on the knob's end: the palm toward the reel, the knob's 2.2 cm against the palm's skin (1.7), the fingers round it
+	P.PalmNormal = -AxisL;
+	P.Pos = KnobL + AxisL * (1.1f + 1.7f);
+	// the fingers forward along the rod and a little down, square to the palm
+	const FVector Rough = AlongL - FVector::UpVector * 0.4f;
+	P.FingerDir = (Rough - P.PalmNormal * FVector::DotProduct(Rough, P.PalmNormal)).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+	P.Curl = 0.8f;
+	P.PitchFollow = 0.f;
+	P.BlendTime = 0.3f;
+	P.Shape.AddCapsule(FVector(0.f, 0.f, 1.7f + 1.1f), FVector(0.f, 0.f, 1.f), 1.1f, 0.65f);
+	Reach->SetLeftHold(P, this);
+	bLeftOnReel = true;
 }
 
 void ULyudFishing::HandleEvents(int32 From)
@@ -1859,6 +1899,13 @@ void ULyudFishing::Tick(float DeltaTime)
 		{
 			Reach->ClearOverrideHold(this);
 		}
+		// the left hand off the reel too (the diary's own left hold, the bars, the rungs)
+		if (bLeftOnReel)
+		{
+			Reach->ClearLeftHold(this);
+			bLeftOnReel = false;
+		}
+		PrevLook = LookFrame();
 		HoldTime = 0.f;
 		bWaitUp = true;
 		return;
@@ -1977,6 +2024,8 @@ void ULyudFishing::Tick(float DeltaTime)
 	{
 		Draw(DeltaTime);
 	}
+	ReelHand(Reach);
+	PrevLook = LookFrame();
 	Prompt();
 }
 
