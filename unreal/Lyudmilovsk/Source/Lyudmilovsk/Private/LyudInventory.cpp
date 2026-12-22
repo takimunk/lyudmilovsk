@@ -1538,6 +1538,13 @@ void ULyudInventoryUI::Use(FName Id)
 	{
 		return;
 	}
+	if (Def->Kind == ELyudItemKind::Wear)
+	{
+		// a coat or a lamp is put on, not eaten (Inventory.Use with a worn thing brought it to the mouth three times and
+		// took it from the pocket as "eaten")
+		Inv->Wear(Id);
+		return;
+	}
 	if (Def->Kind == ELyudItemKind::Food)
 	{
 		// food comes into the hand and is eaten there with the mouse (ULyudFoodSubsystem, ULyudHandUse)
