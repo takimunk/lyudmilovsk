@@ -510,7 +510,9 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 	const bool bSwimming = Swim && Swim->IsSwimming();
 	ColdNow = bOutdoors && !bSwimming ? 1.f - FMath::SmoothStep(-6.f, 7.f, AirC) : 0.f;
 	const bool bOut = BreathPhase >= 0.4f;
-	if (bOut && !bBreathingOut && ColdNow > 0.03f)
+	// (not from a hidden body: lying down with the view on the lie's camera, the club chair's cutscene; the mist came out of
+	// the pillow or the empty chair in front of that view)
+	if (bOut && !bBreathingOut && ColdNow > 0.03f && !Hero->IsHidden())
 	{
 		BreatheOut(Hero, ColdNow);
 	}
