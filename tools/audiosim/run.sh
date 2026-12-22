@@ -6,6 +6,7 @@
 #   tools/audiosim/run.sh test               checks the voices (levels, loops, no clicks or NaNs) and the day's rules
 #   tools/audiosim/run.sh day [place [day]]  whole days at five places in every weather -> tables, Saved/AudioSim/day.csv
 #   tools/audiosim/run.sh walk               the surf from the club's cliff top down to the waterline
+#   tools/audiosim/run.sh places [place]     round 4: the outdoor places at 9, 13, 20 and 0:30 h through six kinds of day
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$ROOT/unreal/Lyudmilovsk/Source/Lyudmilovsk/Private"

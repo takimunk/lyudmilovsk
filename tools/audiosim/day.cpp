@@ -7,6 +7,9 @@
 //   run.sh day                   every place on every chosen day: tables, Saved/AudioSim/day.csv
 //   run.sh day <place> <day>     one (places: club_cliff promenade town_street pier_head forest_edge; days: below)
 //   run.sh walk                  from the club's cliff top down the stair to the waterline: the surf as it was and now
+//   run.sh places [place]        round 4 (docs/audits/sound_places_1222.md "Outdoors"): the promenade, the town's beach, the
+//                                pier, the market, the Aton coast, the wood at 9, 13, 20 and 0:30 h through six kinds of day:
+//                                the bed, its loudest layer, the murmur, crickets, crowds, the steps' ground, the music's mood
 // DayTest() (part of run.sh test) checks the rules over a whole year without rendering.
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Audio/AmbienceDSP.h"
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Audio/SoundscapeDay.h"

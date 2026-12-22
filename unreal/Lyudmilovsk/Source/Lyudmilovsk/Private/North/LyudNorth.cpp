@@ -421,6 +421,9 @@ void ULyudNorthSubsystem::SpawnBrook()
 	{
 		// a calm sheet: by the river's rule (narrow = fast) the whole brook was foam, white blotches over the bed; with none of it the thin sheet does not show at all
 		NewBrook->FoamScale = 0.4f;
+		// a brook two or three metres wide is heard from its banks, not 70 m off as the river is; its slow reaches freeze
+		NewBrook->HearScale = 0.5f;
+		NewBrook->bFreezes = true;
 		NewBrook->Setup(BrookWater);
 		NewBrook->SetActorHiddenInGame(!bShown);
 		NewBrook->Tags.Add(TEXT("South"));
