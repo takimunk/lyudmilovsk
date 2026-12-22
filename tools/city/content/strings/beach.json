@@ -2,7 +2,7 @@
  "_doc": "The beach at play (docs/beach.md, ULyudBeach): the prompts on the sand, the stones and the throw, the sandcastle, the swim to the buoy, the finds of the waterline (beach.*), the diary's lines (journal.beach.*), the collection \"beach\", the souvenir seller's talk about the shore (city.ask.souvenir.shore*) and the quest \"The amber shore\" (quest.amber_shore.*). The two items' words (item.seashell, item.amber_piece) are in the main tables.",
  "beach.prompt.find": {
   "ru": "E — подобрать: {0}",
-  "en": "E: pick up the {0}",
+  "en": "E — pick up the {0}",
   "ja": "E：拾う（{0}）"
  },
  "beach.prompt.post": {
@@ -17,13 +17,13 @@
  },
  "beach.prompt.sand": {
   "ru": "E — поискать плоский камень · держать E — строить замок из песка",
-  "en": "E: look for a flat stone · hold E: build a sandcastle",
-  "ja": "E：平たい石を探す · E長押し：砂の城をつくる"
+  "en": "E — look for a flat stone · hold E — build a sandcastle",
+  "ja": "E：平たい石を探す・E長押し：砂の城をつくる"
  },
  "beach.prompt.sand_throw": {
   "ru": "E — искать камень · держать E — строить замок · держать G и отпустить — бросить (камней: {0})",
-  "en": "E: look for a stone · hold E: build a castle · hold G and let go: throw (stones: {0})",
-  "ja": "E：石を探す · E長押し：城をつくる · Gを押して離す：投げる（石：{0}）"
+  "en": "E — look for a stone · hold E — build a castle · hold G and let go — throw (stones: {0})",
+  "ja": "E：石を探す・E長押し：城をつくる・Gを押して離す：投げる（石：{0}）"
  },
  "beach.prompt.throw": {
   "ru": "Держать G и отпустить — бросить камень (камней: {0})",
@@ -481,9 +481,9 @@
   "ja": "まだ"
  },
  "beach.prompt.sell": {
-  "ru": "Y — предложить продавщице находки с пляжа ({0} ₽)",
-  "en": "Y: offer the seller your finds from the beach ({0} ₽)",
-  "ja": "Y：浜で拾ったものをおばさんに売る（{0}₽）"
+  "ru": "Y — предложить продавщице находки с пляжа ({0} руб.)",
+  "en": "Y — offer the seller your finds from the beach ({0} rub.)",
+  "ja": "Y：浜で拾ったものをおばさんに売る（{0}ルーブル）"
  },
  "beach.sell.amber": {
   "ru": "Продавщица смотрит янтарь на свет. «Беру. {0} рублей, и не торгуйся».",

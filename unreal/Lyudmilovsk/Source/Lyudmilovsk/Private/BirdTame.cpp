@@ -23,6 +23,7 @@
 #include "StarlingMurmuration.h"
 #include "Audio/LyudSoundscape.h"
 #include "UI/LyudGameScreen.h"
+#include "UI/LyudUIStyle.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Notifications/SProgressBar.h"
@@ -166,8 +167,7 @@ public:
 			SNew(SBox).HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(36.f, 0.f, 0.f, 36.f)).Visibility(EVisibility::HitTestInvisible)
 			[
 				SNew(SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.45f))
+				.BorderImage(LyudUI::HudBrush())
 				.Padding(FMargin(10.f, 8.f, 16.f, 8.f))
 				[
 					SNew(SHorizontalBox)
@@ -183,26 +183,26 @@ public:
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SAssignNew(Title, STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 16)).ColorAndOpacity(FLinearColor(1.f, 0.9f, 0.7f))
+							SAssignNew(Title, STextBlock).Font(LyudUI::Font(16, "Bold")).ColorAndOpacity(LyudUI::Text)
 						]
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SAssignNew(Hint, STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 13)).ColorAndOpacity(FLinearColor(0.85f, 0.85f, 0.8f))
+							SAssignNew(Hint, STextBlock).Font(LyudUI::Font(13)).ColorAndOpacity(LyudUI::Body)
 						]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
 						[
 							SAssignNew(Meters, SVerticalBox).Visibility(EVisibility::Collapsed)
 							+ SVerticalBox::Slot().AutoHeight()
 							[
-								SAssignNew(BirdLabel, STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 13)).ColorAndOpacity(FLinearColor(1.f, 0.9f, 0.7f))
+								SAssignNew(BirdLabel, STextBlock).Font(LyudUI::Font(13, "Bold")).ColorAndOpacity(LyudUI::Text)
 							]
 							+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
 							[
-								Meter(AlertLabel, Alert, FLinearColor(0.9f, 0.3f, 0.2f))
+								Meter(AlertLabel, Alert, LyudUI::Bad)
 							]
 							+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
 							[
-								Meter(TrustLabel, Trust, FLinearColor(0.4f, 0.85f, 0.4f))
+								Meter(TrustLabel, Trust, LyudUI::Good)
 							]
 						]
 					]
@@ -216,8 +216,13 @@ public:
 	{
 		Meters->SetVisibility(Bird.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible);
 		BirdLabel->SetText(Bird);
-		AlertLabel->SetText(LyudText::Get(TEXT("ui.tame.alert")));
-		TrustLabel->SetText(LyudText::Get(TEXT("ui.tame.trust")));
+		// the meters' words: looked up again only when the language changes (this is handed over every frame)
+		if (const FString* Lang = &LyudText::Language(); Lang != MeterLanguage)
+		{
+			MeterLanguage = Lang;
+			AlertLabel->SetText(LyudText::Get(TEXT("ui.tame.alert")));
+			TrustLabel->SetText(LyudText::Get(TEXT("ui.tame.trust")));
+		}
 		Alert->SetPercent(FMath::Clamp(InAlert, 0.f, 1.f));
 		Trust->SetPercent(FMath::Clamp(InTrust, 0.f, 1.f));
 	}
@@ -230,6 +235,8 @@ public:
 	}
 
 private:
+	const FString* MeterLanguage = nullptr;
+
 	static TSharedRef<SWidget> Meter(TSharedPtr<STextBlock>& Label, TSharedPtr<SProgressBar>& Bar, const FLinearColor& Color)
 	{
 		return SNew(SHorizontalBox)
@@ -237,7 +244,7 @@ private:
 			[
 				SNew(SBox).WidthOverride(80.f)
 				[
-					SAssignNew(Label, STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 12)).ColorAndOpacity(FLinearColor(0.85f, 0.85f, 0.8f))
+					SAssignNew(Label, STextBlock).Font(LyudUI::Font(12)).ColorAndOpacity(LyudUI::Body)
 				]
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)

@@ -1584,7 +1584,7 @@ void ABirdPawn::PlayCall()
 	if (USoundBase* CallSound = Life ? Life->CallSound(Species, Call) : nullptr)
 	{
 		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-		UGameplayStatics::PlaySoundAtLocation(this, CallSound, Head->GetComponentLocation(), Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f);
+		UGameplayStatics::PlaySoundAtLocation(this, CallSound, Head->GetComponentLocation(), Scape ? Scape->AssetGain(CallSound) * Scape->MasterVolume * Scape->EffectsVolume : 1.f);
 	}
 }
 

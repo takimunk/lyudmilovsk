@@ -1,4 +1,6 @@
 #include "Photo/LyudPhoto.h"
+#include "UI/LyudUIStyle.h"
+#include "UI/SLyudFade.h"
 #include "LyudPlayer.h"
 
 #include "Animals/AnimalLife.h"
@@ -618,7 +620,7 @@ void ULyudPhoto::EnsureOverlay()
 		return;
 	}
 	TWeakObjectPtr<ULyudPhoto> Self(this);
-	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 15);
+	const FSlateFontInfo Font = LyudUI::Font(15);
 	Finder = SNew(SOverlay)
 		.Visibility_Lambda([Self] { return Self.IsValid() && (Self->RaiseAmount() > 0.02f || Self->InDarkroom()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 		+ SOverlay::Slot()
@@ -675,7 +677,7 @@ void ULyudPhoto::EnsureOverlay()
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
-					SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 26)).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f))
+					SNew(STextBlock).Font(LyudUI::Font(26, "Bold")).ColorAndOpacity(FLinearColor(1.f, 0.42f, 0.3f))
 					.Text_Lambda([Self, Cache = MakeShared<LyudPhotoDetail::FFinderTextCache>()]
 					{
 						if (!Self.IsValid() || !Self->InDarkroom())
@@ -1930,13 +1932,16 @@ void ULyudPhoto::ShowAlbumPage()
 	const TSharedRef<SWidget> Page = SNew(SOverlay)
 		+ SOverlay::Slot()
 		[
-			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.55f))
+			SNew(SImage).Image(LyudUI::ShadeBrush())
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
+			// each page comes in softly (a page is built anew when it turns)
+			SNew(SLyudFade).Duration(0.14f).Offset(FVector2f(0.f, 6.f))
+			[
 			SNew(SBox).WidthOverride(940).HeightOverride(790)
 			[
-				SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(LyudDiary::Paper).Padding(FMargin(26, 16))
+				SNew(SBorder).BorderImage(LyudUI::RoundBrush()).BorderBackgroundColor(LyudDiary::Paper).Padding(FMargin(26, 16))
 				[
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight()
@@ -1952,7 +1957,7 @@ void ULyudPhoto::ShowAlbumPage()
 						SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot().FillWidth(1)
 						[
-							SNew(STextBlock).Font(LyudDiary::Hand(18.f)).ColorAndOpacity(LyudDiary::Pencil).Text(LyudText::Get(AlbumMode == 1 ? TEXT("ui.photo.contest.pick.keys") : TEXT("ui.photo.album.keys")))
+							SNew(STextBlock).Font(LyudDiary::Hand(18.f)).ColorAndOpacity(LyudDiary::Pencil).AutoWrapText(true).Text(LyudText::Get(AlbumMode == 1 ? TEXT("ui.photo.contest.pick.keys") : TEXT("ui.photo.album.keys")))
 						]
 						+ SHorizontalBox::Slot().AutoWidth()
 						[
@@ -1961,6 +1966,7 @@ void ULyudPhoto::ShowAlbumPage()
 						]
 					]
 				]
+			]
 			]
 		];
 	Album = SNew(LyudPhotoDetail::SLyudAlbumPage, Page, MoveTemp(Brushes));

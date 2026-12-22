@@ -29,6 +29,7 @@
 #include "Sea/LyudSea.h"
 #include "Sound/SoundBase.h"
 #include "UI/LyudGameScreen.h"
+#include "UI/LyudUIStyle.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -1139,9 +1140,11 @@ void UBirdFlightSubsystem::SetHeroHint(const FText& Text)
 	{
 		HeroHint = SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0.f, 0.f, 0.f, 170.f)).Visibility(EVisibility::HitTestInvisible)
 		[
-			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.5f)).Padding(FMargin(18.f, 8.f))
+			// the HUD's plate and type, like every other hint line
+			SNew(SBorder).BorderImage(LyudUI::HudBrush()).Padding(FMargin(18.f, 8.f))
 			[
-				SAssignNew(HeroHintText, STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 20)).ColorAndOpacity(FLinearColor(1.f, 0.92f, 0.75f))
+				SAssignNew(HeroHintText, STextBlock).Font(LyudUI::Font(20)).ColorAndOpacity(LyudUI::Bright)
+				.ShadowOffset(FVector2D(1.f, 1.f)).ShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.6f))
 			]
 		];
 		GEngine->GameViewport->AddViewportWidgetContent(HeroHint.ToSharedRef(), 45);
@@ -1418,8 +1421,11 @@ void UBirdFlightSubsystem::TickEncounter(float Dt)
 			// cached in BirdLife: not a LoadObject per call
 			if (USoundBase* Snd = Life ? Life->CallSound(Meet.Species, Row->Calls[0]) : nullptr)
 			{
-				const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-				UGameplayStatics::PlaySoundAtLocation(this, Snd, Where, Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f);
+				// placed and fading with distance (played straight it had no attenuation: as loud from across the park)
+				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Scape->PlaySoundAt(Snd, Where);
+				}
 			}
 		}
 	};

@@ -1,4 +1,5 @@
 #include "BirdHud.h"
+#include "UI/LyudUIStyle.h"
 
 #include "Birds/BirdPawn.h"
 #include "Engine/Engine.h"
@@ -81,9 +82,9 @@ int32 SBirdHud::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRec
 		return Layer;
 	}
 	const FVector2D Size = FVector2D(Geo.GetLocalSize());
-	const FSlateFontInfo Title = FCoreStyle::GetDefaultFontStyle("Bold", 30);
-	const FSlateFontInfo Body = FCoreStyle::GetDefaultFontStyle("Regular", 22);
-	const FSlateFontInfo Small = FCoreStyle::GetDefaultFontStyle("Regular", 15);
+	const FSlateFontInfo Title = LyudUI::Font(30, "Bold");
+	const FSlateFontInfo Body = LyudUI::Font(22);
+	const FSlateFontInfo Small = LyudUI::Font(15);
 
 	// the controls, fading out after a while
 	const float Hold = CVarHints.GetValueOnGameThread();
@@ -143,8 +144,13 @@ int32 SBirdHud::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRec
 		const FVector2D BarSize(240.f, 6.f);
 		const FVector2D At((Size.X - BarSize.X) * 0.5f, Size.Y - 64.f);
 		const FLinearColor Col = FMath::Lerp(FLinearColor(1.f, 0.45f, 0.2f, 0.9f), FLinearColor(1.f, 1.f, 1.f, 0.75f), FMath::Clamp(E / 0.4f, 0.f, 1.f));
-		FSlateDrawElement::MakeBox(Out, Layer, Geo.ToPaintGeometry(FVector2f(BarSize), FSlateLayoutTransform(FVector2f(At))), FCoreStyle::Get().GetBrush("WhiteBrush"), ESlateDrawEffect::None, FLinearColor(0, 0, 0, 0.35f));
-		FSlateDrawElement::MakeBox(Out, Layer + 1, Geo.ToPaintGeometry(FVector2f(BarSize.X * E, BarSize.Y), FSlateLayoutTransform(FVector2f(At))), FCoreStyle::Get().GetBrush("WhiteBrush"), ESlateDrawEffect::None, Col);
+		// rounded ends, like the HUD's plates (the fill no shorter than its own ends)
+		FSlateDrawElement::MakeBox(Out, Layer, Geo.ToPaintGeometry(FVector2f(BarSize), FSlateLayoutTransform(FVector2f(At))), LyudUI::RoundBrush(), ESlateDrawEffect::None, FLinearColor(0, 0, 0, 0.35f));
+		if (E > 0.01f)
+		{
+			const float FillW = FMath::Max(BarSize.X * E, BarSize.Y);
+			FSlateDrawElement::MakeBox(Out, Layer + 1, Geo.ToPaintGeometry(FVector2f(FillW, BarSize.Y), FSlateLayoutTransform(FVector2f(At))), LyudUI::RoundBrush(), ESlateDrawEffect::None, Col);
+		}
 		BirdHudText(Out, Layer + 2, Geo, At + FVector2D(-70.f, -10.f), EnergyLabel, Small, FLinearColor(1, 1, 1, 0.7f));
 	}
 	// a note in the middle: what just happened (a fight, the sea, a cat...)

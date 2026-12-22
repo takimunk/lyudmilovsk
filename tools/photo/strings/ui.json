@@ -41,7 +41,7 @@
  },
  "ui.photo.album.keys": {
   "en": "A, D — turn pages   ·   P — close",
-  "ja": "A・D：ページをめくる   ·   P：閉じる",
+  "ja": "A・D：ページをめくる　P：閉じる",
   "ru": "A, D — листать   ·   P — закрыть"
  },
  "ui.photo.album.nowhere": {
@@ -81,7 +81,7 @@
  },
  "ui.photo.contest.pick.keys": {
   "en": "1–4 — hand in that print   ·   A, D — turn pages   ·   P — not now",
-  "ja": "1〜4：そのプリントを出す   ·   A・D：ページをめくる   ·   P：やめておく",
+  "ja": "1〜4：そのプリントを出す　A・D：ページをめくる　P：やめておく",
   "ru": "1–4 — отдать этот отпечаток   ·   A, D — листать   ·   P — не сейчас"
  },
  "ui.photo.contest.pick.title": {

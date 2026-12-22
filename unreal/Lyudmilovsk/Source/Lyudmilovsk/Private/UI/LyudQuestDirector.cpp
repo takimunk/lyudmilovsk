@@ -717,7 +717,7 @@ void ULyudQuestDirector::HandleBirdCall(FName Species, const FVector& At, bool b
 				{
 					if (Speeches[SI].Voice.IsValid())
 					{
-						Speeches[SI].Voice->Stop();
+						Speeches[SI].Voice->FadeOut(0.08f, 0.f);
 					}
 					EndSpeech(Speeches[SI], Speeches[SI].Next >= Speeches[SI].Keys.Num());
 					Speeches.RemoveAt(SI);
@@ -797,7 +797,7 @@ void ULyudQuestDirector::TickSpeech()
 		{
 			if (Cut.Voice.IsValid())
 			{
-				Cut.Voice->Stop();
+				Cut.Voice->FadeOut(0.08f, 0.f);
 			}
 			// (not the one the talk is with: their lips already move with the talk's first line)
 			AActor* Speaker = PersonActor(Cut.Person);
@@ -820,7 +820,7 @@ void ULyudQuestDirector::TickSpeech()
 		{
 			if (S.Voice.IsValid())
 			{
-				S.Voice->Stop();
+				S.Voice->FadeOut(0.08f, 0.f);
 			}
 			EndSpeech(S, S.Next >= S.Keys.Num());
 			Speeches.RemoveAt(I);
@@ -861,8 +861,21 @@ void ULyudQuestDirector::TickSpeech()
 		if (USoundBase* Sound = LyudText::LoadVoice(Key))
 		{
 			// at the player's volume sliders, as the soundscape plays a voice (PlayVoiceAt)
-			const ULyudSoundscapeSubsystem* VoiceScape = ULyudSoundscapeSubsystem::Get(this);
-			S.Voice = UGameplayStatics::SpawnSound2D(this, Sound, VoiceScape ? VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f);
+			ULyudSoundscapeSubsystem* VoiceScape = ULyudSoundscapeSubsystem::Get(this);
+			// made, then started as a world sound: SpawnSound2D makes a UI sound, which went on talking under the pause menu
+			UAudioComponent* Line = UGameplayStatics::CreateSound2D(this, Sound, VoiceScape ? VoiceScape->VoiceGain(Sound) * VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f,
+				1.f, 0.f, nullptr, false, true);
+			if (Line)
+			{
+				Line->bIsUISound = false;
+				Line->Play();
+			}
+			S.Voice = Line;
+			if (VoiceScape)
+			{
+				// the music and the bed make room for the words while they are said
+				VoiceScape->NoteVoice(S.Voice.Get());
+			}
 			// warmed ahead of the scene: the sound component holds it from here
 			LyudText::CoolVoice(this, Key);
 			// (a listener's line may be the one let go: they are warmed again at the next slow tick while he is a bird)

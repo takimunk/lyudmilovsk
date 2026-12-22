@@ -42,6 +42,8 @@
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/SBoxPanel.h"
 #include "Brushes/SlateColorBrush.h"
+#include "UI/LyudUIStyle.h"
+#include "UI/SLyudFade.h"
 
 // ---------------------------------------------------------------------------------------------------
 // The dialogue file
@@ -411,6 +413,8 @@ struct FNpcTalkView
 	bool bHeroSpeaks = false;
 	FText Text;
 	FText Hint;
+	/** The panel's fade, played again on every new line. */
+	TWeakPtr<SLyudFade> LineFade;
 };
 
 namespace
@@ -439,9 +443,9 @@ namespace
 				return Layer;
 			}
 			const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
-			const FSlateFontInfo NameFont = FCoreStyle::GetDefaultFontStyle("Bold", 15);
-			const FSlateFontInfo RoleFont = FCoreStyle::GetDefaultFontStyle("Regular", 11);
-			const FSlateFontInfo HintFont = FCoreStyle::GetDefaultFontStyle("Bold", 12);
+			const FSlateFontInfo NameFont = LyudUI::Font(15, "Bold");
+			const FSlateFontInfo RoleFont = LyudUI::Font(11);
+			const FSlateFontInfo HintFont = LyudUI::Font(12, "Bold");
 			const FString* Lang = &LyudText::Language();
 			if (View->HintLanguage != Lang)
 			{
@@ -472,12 +476,20 @@ namespace
 					Box.X = FMath::Max(Box.X, Sizes.Last().X);
 					Box.Y += Sizes.Last().Y;
 				}
-				const FVector2D Pad(10, 5);
+				const FVector2D Pad(11, 5);
 				const FVector2D Anchor = L.Pixel * Scale;
 				// the label sits above the head point
 				FVector2D TopLeft(Anchor.X - Box.X * 0.5f - Pad.X, Anchor.Y - Box.Y - Pad.Y * 2);
 				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Box + Pad * 2, FSlateLayoutTransform(TopLeft)),
-					LyudSlate::Flat(), ESlateDrawEffect::None, NpcDialogueShade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
+					LyudUI::RoundBrush(), ESlateDrawEffect::None, NpcDialogueShade * FLinearColor(1, 1, 1, L.Alpha * (L.bTarget ? 1.f : 0.7f)));
+				if (L.bTarget)
+				{
+					// the one E talks to: a warm rule under the plate
+					const FVector2D RuleSize(FMath::Max(12.0, Box.X * 0.5), 2.0);
+					const FVector2D RuleAt(Anchor.X - RuleSize.X * 0.5f, TopLeft.Y + Box.Y + Pad.Y * 2 - 3.0);
+					FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(RuleSize, FSlateLayoutTransform(RuleAt)),
+						LyudUI::RoundBrush(), ESlateDrawEffect::None, NpcDialogueWarm * FLinearColor(1, 1, 1, 0.8f * L.Alpha));
+				}
 				float Y = TopLeft.Y + Pad.Y;
 				for (int32 i = 0; i < Rows.Num(); ++i)
 				{
@@ -496,41 +508,61 @@ namespace
 
 	TSharedRef<SWidget> MakeOverlay(TSharedRef<FNpcTalkView> View)
 	{
-		return SNew(SOverlay).Visibility(EVisibility::HitTestInvisible)
+		TSharedPtr<SLyudFade> Fade;
+		TSharedRef<SWidget> Root = SNew(SOverlay).Visibility(EVisibility::HitTestInvisible)
 			+ SOverlay::Slot()
 			[
 				SNew(SNpcLabels, View)
 			]
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 60)
 			[
-				SNew(SBox).WidthOverride(780)
+				SNew(SBox).WidthOverride(800)
 				.Visibility_Lambda([View] { return View->bTalking ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 				[
-					SNew(SBorder).BorderImage(LyudSlate::Flat()).BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.025f, 0.78f))
-					.Padding(FMargin(22, 14))
+					SAssignNew(Fade, SLyudFade).Duration(0.16f).Offset(FVector2f(0.f, 8.f))
 					[
-						SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
+						SNew(SBorder).BorderImage(LyudUI::RoundBrush()).BorderBackgroundColor(FLinearColor(0.02f, 0.017f, 0.014f, 0.8f))
+						.Padding(FMargin(0, 14, 24, 14))
 						[
-							SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 16))
-							.Text_Lambda([View] { return View->Speaker; })
-							.ColorAndOpacity_Lambda([View] { return FSlateColor(View->bHeroSpeaks ? NpcDialoguePaper * 0.75f : NpcDialogueWarm); })
-						]
-						+ SVerticalBox::Slot().AutoHeight()
-						[
-							SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 17)).AutoWrapText(true)
-							.ColorAndOpacity(NpcDialoguePaper)
-							.Text_Lambda([View] { return View->Text; })
-						]
-						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 8, 0, 0)
-						[
-							SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 11))
-							.ColorAndOpacity(NpcDialoguePaper * FLinearColor(1, 1, 1, 0.55f))
-							.Text_Lambda([View] { return View->Hint; })
+							SNew(SHorizontalBox)
+							// who speaks: a warm bar for them, a pale one for the hero
+							+ SHorizontalBox::Slot().AutoWidth().Padding(14, 2, 16, 2)
+							[
+								SNew(SBox).WidthOverride(3)
+								[
+									SNew(SBorder).BorderImage(LyudUI::RoundBrush())
+									.BorderBackgroundColor_Lambda([View] { return FSlateColor(View->bHeroSpeaks ? LyudUI::Faint : NpcDialogueWarm); })
+								]
+							]
+							+ SHorizontalBox::Slot().FillWidth(1.f)
+							[
+								SNew(SVerticalBox)
+								+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
+								[
+									SNew(STextBlock).Font(LyudUI::Font(16, "Bold"))
+									.Text_Lambda([View] { return View->Speaker; })
+									.ColorAndOpacity_Lambda([View] { return FSlateColor(View->bHeroSpeaks ? LyudUI::Dim : NpcDialogueWarm); })
+								]
+								+ SVerticalBox::Slot().AutoHeight()
+								[
+									SNew(STextBlock).Font(LyudUI::Font(18)).AutoWrapText(true).LineHeightPercentage(1.08f)
+									.ColorAndOpacity(NpcDialoguePaper)
+									.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.45f))
+									.Text_Lambda([View] { return View->Text; })
+								]
+								+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 8, 0, 0)
+								[
+									SNew(STextBlock).Font(LyudUI::Font(12))
+									.ColorAndOpacity(LyudUI::Dim)
+									.Text_Lambda([View] { return View->Hint; })
+								]
+							]
 						]
 					]
 				]
 			];
+		View->LineFade = Fade;
+		return Root;
 	}
 }
 
@@ -1133,14 +1165,30 @@ void ANpcTalkDirector::ShowLine()
 {
 	View->bTalking = true;
 	UpdateLineText();
-	StopVoice();
+	if (TSharedPtr<SLyudFade> LineFade = View->LineFade.Pin())
+	{
+		LineFade->Restart();
+	}
+	StopVoice(0.08f);
 	UE_LOG(LogTemp, Log, TEXT("NpcDialogue: line %d/%d %s"), LineIndex + 1, Lines.Num(), *Lines[LineIndex].Key);
 	if (USoundBase* Sound = LyudText::LoadVoice(Lines[LineIndex].Key))
 	{
 		// at the player's volume sliders, as the soundscape plays a voice (PlayVoiceAt): spawned straight, the line was
 		// spoken at full level with the volume turned down
-		const ULyudSoundscapeSubsystem* VoiceScape = ULyudSoundscapeSubsystem::Get(this);
-		Voice = UGameplayStatics::SpawnSound2D(this, Sound, VoiceScape ? VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f);
+		ULyudSoundscapeSubsystem* VoiceScape = ULyudSoundscapeSubsystem::Get(this);
+		// made, then started as a world sound: SpawnSound2D makes a UI sound, which went on talking under the pause menu
+		Voice = UGameplayStatics::CreateSound2D(this, Sound, VoiceScape ? VoiceScape->VoiceGain(Sound) * VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f, 1.f, 0.f,
+			nullptr, false, true);
+		if (Voice)
+		{
+			Voice->bIsUISound = false;
+			Voice->Play();
+		}
+		if (VoiceScape)
+		{
+			// the music and the bed make room for the words while they are said
+			VoiceScape->NoteVoice(Voice);
+		}
 		// warmed when the talk began: the sound component holds it from here
 		LyudText::CoolVoice(this, Lines[LineIndex].Key);
 		// the person's lips move with the line (tools/lipsync.py curves, People/LyudBodyAnim.h)
@@ -1151,7 +1199,7 @@ void ANpcTalkDirector::ShowLine()
 	}
 }
 
-void ANpcTalkDirector::StopVoice()
+void ANpcTalkDirector::StopVoice(const float FadeSeconds)
 {
 	if (People.IsValidIndex(TalkingIndex))
 	{
@@ -1159,16 +1207,17 @@ void ANpcTalkDirector::StopVoice()
 	}
 	if (Voice)
 	{
-		// a fifth of a second down, not cut mid-word with a click (E on to the next line, walked off, Esc); the component
-		// is a one-shot's and goes by itself when the fade ends
-		Voice->FadeOut(0.18f, 0.f);
+		// not a cut mid-syllable with a click: a few hundredths of a second when the next line follows at once (E), so the
+		// two lines never overlap, a fifth of a second when the talk ends (walked off, Esc, the last line); spawned
+		// auto-destroying, the component goes by itself when the fade ends
+		Voice->FadeOut(FadeSeconds, 0.f);
 		Voice = nullptr;
 	}
 }
 
 void ANpcTalkDirector::Close()
 {
-	StopVoice();
+	StopVoice(0.18f);
 	TalkingIndex = INDEX_NONE;
 	Lines.Reset();
 	if (View.IsValid())

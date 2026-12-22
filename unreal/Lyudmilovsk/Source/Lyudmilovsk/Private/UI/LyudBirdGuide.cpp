@@ -1,4 +1,5 @@
 #include "UI/LyudBirdGuide.h"
+#include "UI/SLyudFade.h"
 
 #include "Birds/BirdLife.h"
 #include "Birds/BirdSpecies.h"
@@ -183,9 +184,57 @@ public:
 		}));
 	}
 
+	/** The keys' and the pad's cursor on the list: the next species up or down (the first press picks the top one); its
+	 *  birds are ringed on the map. */
+	void PadStep(int32 Step)
+	{
+		int32 At = RowSpecies.IndexOfByKey(Picked);
+		At = At == INDEX_NONE ? 0 : FMath::Clamp(At + Step, 0, RowSpecies.Num() - 1);
+		SetPicked(RowSpecies.IsValidIndex(At) ? RowSpecies[At] : FName());
+		if (RowWidgets.IsValidIndex(At) && LegendScroll)
+		{
+			LegendScroll->ScrollDescendantIntoView(RowWidgets[At], true, EDescendantScrollDestination::IntoView);
+		}
+	}
+
+	/** The triggers zoom the guide's map (wheel steps). */
+	void PadZoom(float Steps)
+	{
+		if (Map)
+		{
+			Map->PadNudge(FVector2D::ZeroVector, Steps);
+		}
+	}
+
+	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
+	{
+		// the mouse takes over from the keys: its hover names the birds
+		if (!Picked.IsNone() && MouseEvent.GetCursorDelta().SizeSquared() > 4.f)
+		{
+			SetPicked(FName());
+		}
+		return SCompoundWidget::OnMouseMove(MyGeometry, MouseEvent);
+	}
+
 private:
 	TWeakObjectPtr<ULyudGameScreen> Screen;
 	TSharedPtr<SVerticalBox> Legend;
+	TSharedPtr<SScrollBox> LegendScroll;
+	TSharedPtr<SLyudMapView> Map;
+	/** The legend's species in their order, and each row's widget (to scroll to it). */
+	TArray<FName> RowSpecies;
+	TArray<TSharedRef<SWidget>> RowWidgets;
+	/** The species under the keys' cursor (none: the mouse's hover rules). */
+	FName Picked;
+
+	void SetPicked(FName Species)
+	{
+		Picked = Species;
+		if (Map)
+		{
+			Map->SetPicked(Species);
+		}
+	}
 	/** What the legend shows now (language and rows), to rebuild it only when that changes. */
 	FString LegendShown;
 	bool bLegendBuilt = false;
@@ -201,54 +250,60 @@ private:
 		bLegendBuilt = false;
 		RebuildLegend();
 		const int32 R = FMath::RoundToInt(ULyudBirdGuide::Radius());
+		const FName WasPicked = Picked;
 		ChildSlot
 		[
-			SNew(SOverlay)
-			+ SOverlay::Slot()[SNew(SImage).Image(LyudUI::ShadeBrush())]
-			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+			SNew(SLyudFade).Duration(0.2f).Offset(FVector2f(0.f, 0.f))
 			[
-				SNew(SBorder).BorderImage(&Page).Padding(FMargin(30.f, 22.f))
+				SNew(SOverlay)
+				+ SOverlay::Slot()[SNew(SImage).Image(LyudUI::ShadeBrush())]
+				+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()
+					SNew(SBorder).BorderImage(&Page).Padding(FMargin(30.f, 22.f))
 					[
-						SNew(STextBlock).Font(LyudUI::Font(30, "Bold")).ColorAndOpacity(GuideInk).Text(LyudText::Get(TEXT("ui.guide.title")))
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 14)
-					[
-						SNew(STextBlock).Font(LyudUI::Font(16, "Italic")).ColorAndOpacity(GuideInkSoft)
-						.Text(LyudText::Get(TEXT("ui.guide.subtitle"), { FStringFormatArg(R) }))
-					]
-					+ SVerticalBox::Slot().AutoHeight()
-					[
-						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().AutoWidth()
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(SBorder).BorderImage(&Frame).Padding(2.f)
-							[
-								SNew(SBox).WidthOverride(700.f).HeightOverride(640.f)[SNew(SLyudMapView).Owner(Screen.Get()).bGuide(true)]
-							]
+							SNew(STextBlock).Font(LyudUI::Font(30, "Bold")).ColorAndOpacity(GuideInk).Text(LyudText::Get(TEXT("ui.guide.title")))
 						]
-						+ SHorizontalBox::Slot().AutoWidth().Padding(26, 0, 0, 0)
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 14)
 						[
-							SNew(SBox).WidthOverride(340.f).HeightOverride(644.f)
+							SNew(STextBlock).Font(LyudUI::Font(16, "Italic")).ColorAndOpacity(GuideInkSoft)
+							.Text(LyudText::Get(TEXT("ui.guide.subtitle"), { FStringFormatArg(R) }))
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().AutoWidth()
 							[
-								SNew(SVerticalBox)
-								+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
+								SNew(SBorder).BorderImage(&Frame).Padding(2.f)
 								[
-									SNew(STextBlock).Font(LyudUI::Font(20, "Bold")).ColorAndOpacity(GuideInk).Text(LyudText::Get(TEXT("ui.guide.near")))
+									SNew(SBox).WidthOverride(700.f).HeightOverride(640.f)[SAssignNew(Map, SLyudMapView).Owner(Screen.Get()).bGuide(true)]
 								]
-								+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[Legend.ToSharedRef()]]
+							]
+							+ SHorizontalBox::Slot().AutoWidth().Padding(26, 0, 0, 0)
+							[
+								SNew(SBox).WidthOverride(340.f).HeightOverride(644.f)
+								[
+									SNew(SVerticalBox)
+									+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
+									[
+										SNew(STextBlock).Font(LyudUI::Font(20, "Bold")).ColorAndOpacity(GuideInk).Text(LyudText::Get(TEXT("ui.guide.near")))
+									]
+									+ SVerticalBox::Slot().FillHeight(1.f)[SAssignNew(LegendScroll, SScrollBox) + SScrollBox::Slot()[Legend.ToSharedRef()]]
+								]
 							]
 						]
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)
-					[
-						SNew(STextBlock).Font(LyudUI::Font(14)).ColorAndOpacity(GuideInkSoft).Text(LyudText::Get(TEXT("ui.guide.hint")))
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)
+						[
+							SNew(STextBlock).Font(LyudUI::Font(14)).ColorAndOpacity(GuideInkSoft).AutoWrapText(true).Text(LyudText::Get(TEXT("ui.guide.hint")))
+						]
 					]
 				]
 			]
 		];
+		// (a new map on a language change: it rings the same species)
+		SetPicked(WasPicked);
 	}
 
 	void RebuildLegend()
@@ -290,6 +345,8 @@ private:
 		bLegendBuilt = true;
 		LegendShown = MoveTemp(Shown);
 		Legend->ClearChildren();
+		RowSpecies.Reset();
+		RowWidgets.Reset();
 		if (Rows.Num() == 0)
 		{
 			Legend->AddSlot().AutoHeight()
@@ -305,11 +362,13 @@ private:
 			const FText Latin = S ? FText::FromString(S->Latin) : FText::GetEmpty();
 			// the number level with the name, how many of them fly under it, level with the Latin
 			// a fixed wrap width: the rows are rebuilt twice a second, and an auto-wrapping text sizes itself a frame late
-			constexpr float NameWidth = 200.f;
+			constexpr float NameWidth = 190.f;
 			const FText Flying = Row.Flying > 0 ? LyudText::Get(TEXT("ui.guide.n_flying"), { FStringFormatArg(Row.Flying) }) : FText::GetEmpty();
 			const FText Voice = Row.Voice.IsNone() ? FText::GetEmpty() : LyudText::Get(*FString::Printf(TEXT("ui.guide.voice.%s"), *Row.Voice.ToString()));
-			Legend->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
-			[
+			const FName Species = Row.Species;
+			TSharedRef<SWidget> RowWidget = SNew(SBorder).Padding(FMargin(6.f, 3.f))
+				.BorderImage_Lambda([this, Species]() { return Picked == Species ? LyudUI::FocusRingBrush() : LyudUI::NoBrush(); })
+				[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 10, 0)
 				[
@@ -338,7 +397,10 @@ private:
 						SNew(STextBlock).Font(LyudUI::Font(12, "Italic")).ColorAndOpacity(GuideInkSoft).Text(Flying)
 					]
 				]
-			];
+				];
+			RowSpecies.Add(Species);
+			RowWidgets.Add(RowWidget);
+			Legend->AddSlot().AutoHeight().Padding(0, 0, 0, 2)[RowWidget];
 		}
 		Legend->AddSlot().AutoHeight().Padding(0, 6, 0, 0)
 		[
@@ -439,9 +501,26 @@ void ULyudBirdGuideScreen::Tick(float)
 		const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
 		const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(World);
 		const bool bOther = (Menu && Menu->IsOpen()) || (GameScreen && GameScreen->IsOpen());
-		if (OpenedFrame != GFrameCounter && (bB || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab) || bOther || !ULyudBirdGuide::IsOwned(World)))
+		// (the pad's B shuts it like the key B; its View is the diary's Tab)
+		const bool bShut = bB || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab)
+			|| PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right) || PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left);
+		if (OpenedFrame != GFrameCounter && (bShut || bOther || !ULyudBirdGuide::IsOwned(World)))
 		{
 			Close();
+			return;
+		}
+		// up and down (arrows, d-pad, stick) walk the list, its birds ringed on the map; the triggers zoom the map
+		const TSharedPtr<SLyudBirdGuidePage> Guide = StaticCastSharedPtr<SLyudBirdGuidePage>(Page);
+		const bool bDown = PC->WasInputKeyJustPressed(EKeys::Down) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down) || PC->WasInputKeyJustPressed(EKeys::Gamepad_LeftStick_Down);
+		const bool bUp = PC->WasInputKeyJustPressed(EKeys::Up) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Up) || PC->WasInputKeyJustPressed(EKeys::Gamepad_LeftStick_Up);
+		if (bDown || bUp)
+		{
+			Guide->PadStep(bDown ? 1 : -1);
+		}
+		const float ZoomIn = PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis) - PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis);
+		if (FMath::Abs(ZoomIn) > 0.1f)
+		{
+			Guide->PadZoom(ZoomIn * 4.f * World->GetDeltaSeconds());
 		}
 		return;
 	}

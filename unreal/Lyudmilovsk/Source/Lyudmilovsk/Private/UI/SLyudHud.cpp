@@ -7,6 +7,7 @@
 #include "UI/LyudQuests.h"
 #include "UI/LyudUIStyle.h"
 #include "UI/LyudUIText.h"
+#include "UI/SLyudFade.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -89,9 +90,31 @@ FText SLyudHud::ClockText() const
 
 void SLyudHud::RefreshQuest()
 {
-	QuestBox->ClearChildren();
 	const ULyudQuests* Q = ULyudQuests::Get(Owner.Get());
 	const FName Quest = Q ? Q->ShownQuest() : FName();
+	// what the box would show: rebuilt (and faded in) only when that changes, not on every quest event
+	FString Shown;
+	TArray<TPair<FText, bool>, TInlineAllocator<8>> Steps;
+	FText Title;
+	if (!Quest.IsNone())
+	{
+		Title = ULyudQuests::QuestTitle(Quest);
+		Shown = Title.ToString();
+		for (const TPair<const FLyudQuestObjective*, int32>& O : Q->CurrentObjectives(Quest))
+		{
+			const bool bMet = O.Value >= O.Key->Need;
+			Steps.Emplace(ULyudQuests::ObjectiveText(Quest, *O.Key, O.Value), bMet);
+			Shown += TEXT("\n");
+			Shown += Steps.Last().Key.ToString();
+			Shown += bMet ? TEXT("+") : TEXT("-");
+		}
+	}
+	if (Shown.Equals(QuestShown, ESearchCase::CaseSensitive) && QuestBox->NumSlots() == (Quest.IsNone() ? 0 : 1))
+	{
+		return;
+	}
+	QuestShown = Shown;
+	QuestBox->ClearChildren();
 	if (Quest.IsNone())
 	{
 		return;
@@ -99,61 +122,85 @@ void SLyudHud::RefreshQuest()
 	TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox);
 	Lines->AddSlot().AutoHeight().HAlign(HAlign_Right)
 	[
-		SNew(STextBlock).Text(ULyudQuests::QuestTitle(Quest)).Font(LyudUI::Font(15, "Bold")).ColorAndOpacity(LyudUI::Text).Justification(ETextJustify::Right).AutoWrapText(true)
+		SNew(STextBlock).Text(Title).Font(LyudUI::Font(15, "Bold")).ColorAndOpacity(LyudUI::Text).Justification(ETextJustify::Right).AutoWrapText(true)
+		.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.4f))
 	];
-	for (const TPair<const FLyudQuestObjective*, int32>& O : Q->CurrentObjectives(Quest))
+	for (const TPair<FText, bool>& Step : Steps)
 	{
-		const bool bMet = O.Value >= O.Key->Need;
 		Lines->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0, 2, 0, 0)
 		[
-			SNew(STextBlock).Text(ULyudQuests::ObjectiveText(Quest, *O.Key, O.Value)).Font(LyudUI::Font(14)).AutoWrapText(true).Justification(ETextJustify::Right)
-			.ColorAndOpacity(bMet ? LyudUI::Faint : LyudUI::Body)
+			SNew(STextBlock).Text(Step.Key).Font(LyudUI::Font(14)).AutoWrapText(true).Justification(ETextJustify::Right)
+			.ColorAndOpacity(Step.Value ? LyudUI::Faint : LyudUI::Body)
 		];
 	}
-	QuestBox->AddSlot().AutoHeight().HAlign(HAlign_Right)[SNew(SBorder).BorderImage(LyudUI::HudBrush()).Padding(FMargin(12, 7))[Lines]];
+	// a new step slides in from the right edge it sits against
+	QuestBox->AddSlot().AutoHeight().HAlign(HAlign_Right)
+	[
+		SNew(SLyudFade).Duration(0.3f).Offset(FVector2f(16.f, 0.f))
+		[
+			SNew(SBorder).BorderImage(LyudUI::HudBrush()).Padding(FMargin(12, 7))[Lines]
+		]
+	];
 }
 
 void SLyudHud::Toast(const FText& T, bool bQuest)
 {
-	Toasts.Add({ T, bQuest, FPlatformTime::Seconds() });
+	const double Born = FPlatformTime::Seconds();
+	const double Life = bQuest ? QuestToastLife : ToastLife;
+	// out over the last second (the way in is the slide's)
+	auto FadeOut = [Born, Life]() { const double Left = Life - (FPlatformTime::Seconds() - Born);
+		return FLinearColor(1, 1, 1, FMath::Clamp(Left / 1.0, 0.0, 1.0)); };
+	TSharedRef<SWidget> Widget = SNew(SBox).Padding(FMargin(0, 0, 0, 6)).HAlign(HAlign_Left)
+		[
+			// slides in from the left while it fades in; the toasts already up stay where they are
+			SNew(SLyudFade).Duration(0.28f).Offset(FVector2f(-28.f, 0.f))
+			[
+				SNew(SBorder).BorderImage(LyudUI::HudBrush()).Padding(FMargin(bQuest ? 0 : 12, 6, 14, 6))
+				.ColorAndOpacity_Lambda(FadeOut).BorderBackgroundColor_Lambda([FadeOut]() { return FSlateColor(FadeOut()); })
+				[
+					SNew(SHorizontalBox)
+					// a quest's news: a warm bar in front
+					+ SHorizontalBox::Slot().AutoWidth().Padding(8, 1, 10, 1)
+					[
+						SNew(SBox).WidthOverride(3).Visibility(bQuest ? EVisibility::Visible : EVisibility::Collapsed)
+						[
+							SNew(SBorder).BorderImage(LyudUI::RoundBrush()).BorderBackgroundColor(LyudUI::Text)
+						]
+					]
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						SNew(STextBlock).Text(T).Font(LyudUI::Font(bQuest ? 16 : 15, bQuest ? "Bold" : "Regular"))
+						.ColorAndOpacity(bQuest ? LyudUI::Text : LyudUI::Body).AutoWrapText(true)
+						.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.4f))
+					]
+				]
+			]
+		];
+	Toasts.Add({ T, bQuest, Born, Widget });
+	ToastBox->AddSlot().AutoHeight()[Widget];
 	while (Toasts.Num() > MaxToasts)
 	{
+		ToastBox->RemoveSlot(Toasts[0].Widget.ToSharedRef());
 		Toasts.RemoveAt(0);
 	}
-	bToastsDirty = true;
 }
 
 void SLyudHud::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
 	const double Now = FPlatformTime::Seconds();
-	bToastsDirty |= Toasts.RemoveAll([Now](const FToast& T) { return Now - T.Born > (T.bQuest ? QuestToastLife : ToastLife); }) > 0;
+	for (int32 I = Toasts.Num() - 1; I >= 0; --I)
+	{
+		const FToast& Old = Toasts[I];
+		if (Now - Old.Born > (Old.bQuest ? QuestToastLife : ToastLife))
+		{
+			ToastBox->RemoveSlot(Old.Widget.ToSharedRef());
+			Toasts.RemoveAt(I);
+		}
+	}
 	if (Language != LyudText::Language())
 	{
 		Language = LyudText::Language();
 		RefreshQuest();
-	}
-	if (!bToastsDirty)
-	{
-		return;
-	}
-	bToastsDirty = false;
-	ToastBox->ClearChildren();
-	for (const FToast& T : Toasts)
-	{
-		const double Born = T.Born;
-		const double Life = T.bQuest ? QuestToastLife : ToastLife;
-		const FLinearColor Color = T.bQuest ? LyudUI::Text : LyudUI::Body;
-		// fade in over 0.3 s, out over the last second
-		auto Fade = [Born, Life]() { const double A = FPlatformTime::Seconds() - Born;
-			return FLinearColor(1, 1, 1, FMath::Clamp(FMath::Min(A / 0.3, (Life - A) / 1.0), 0.0, 1.0)); };
-		ToastBox->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 6)
-		[
-			SNew(SBorder).BorderImage(LyudUI::HudBrush()).Padding(FMargin(12, 6))
-			.ColorAndOpacity_Lambda(Fade).BorderBackgroundColor_Lambda([Fade]() { return FSlateColor(Fade()); })
-			[
-				SNew(STextBlock).Text(T.Text).Font(LyudUI::Font(T.bQuest ? 16 : 15, T.bQuest ? "Bold" : "Regular")).ColorAndOpacity(Color).AutoWrapText(true)
-			]
-		];
 	}
 }

@@ -1,0 +1,122 @@
+# UI polish audit, 22 December 2026
+
+Branch `ui-polish-1222` (from main 1659d118). Scope: how the screens look and how they are driven by keyboard and gamepad;
+not what the interactives do in the world. Written before the fixes, ranked by how often a player sees the thing; the
+status column is filled in as the fixes land (see the commits on the branch).
+
+Notes on the ground rules every finding is checked against:
+
+* **Window sizes.** No DPI curve is set in Config, so UE's default applies: Slate scales by the window's shortest side,
+  1080 px = 1.0. Every screen is therefore 1080 units tall; only the width changes (1280x720 and 1920x1080: 1920 wide;
+  3440x1440: 2580 wide; 16:10 Mac windows: 1728; iPad 4:3: 1440). A layout that fits 1440 x 1080 fits everywhere;
+  very wide windows only push corner-anchored HUD pieces apart. Fixed-width panels (560-780 units) are fine everywhere.
+* **Japanese.** `LyudUI::Font` is the engine's default composite (Roboto), whose fallback font has kana and kanji, so no
+  tofu; it has one weight, so "Bold" Japanese is the same weight as Regular. The diary uses Yomogi (its own composite,
+  LyudDiaryStyle). M PLUS 1p (fonts/, OFL) is in the repo for the train posters and could become the UI's Japanese
+  subfont later (needs a font-face import on the Mac: not done here, see "Open").
+* **Performance.** Style objects are function-local statics; animation is done with widget render opacity and render
+  transforms driven by active timers that stop when done (no per-frame FText, no rebuilds).
+
+## Findings, most visible first
+
+| # | Screen | Finding | Status |
+|---|---|---|---|
+| 1 | Interaction prompt (every "E — ..." line in the world) | A hard-edged black rectangle in the engine's raw style (its own colours and font, not LyudUI's); pops on and off with no fade; the key is not set off from the words. Strings mix "[E] ...", "[E]  ..." (two spaces) and "E — ..." | Done: rounded HUD panel, the key as a keycap, 0.12 s fade in / out, all "[X] ..." prompts rewritten to the house "X — ..." / ja "X：..." |
+| 2 | NPC dialogue panel and name labels | Flat square boxes, ad-hoc colours and fonts (FCoreStyle sizes 11-17 next to LyudUI's), the panel pops in; the name labels are flat boxes; the talk hint duplicated "[E]  Поговорить" | Done: rounded panels in the LyudUI palette, speaker name in the warm accent, fade-in on every new line, labels on a rounded brush |
+| 3 | HUD toasts (top left) | Fade in place, then the stack jumps when one leaves | Done: slide in from the left while fading; quest toasts get a warm accent bar |
+| 4 | Game menu: keyboard and gamepad | Focus went to the whole menu, so arrows, Tab and the d-pad reached nothing: the menu was mouse-only; no visible focus; gamepad B did nothing; option rows needed two separate arrow buttons | Done: the first item takes focus on every page, a warm focus ring on the focused item, option rows are one focusable row (left/right steps the value), the arrow buttons are mouse-only, B steps back like Esc |
+| 5 | Game menu: look | Its own copy of the palette, panel and button styles (LyudMenuStyle) beside LyudUI; pages switch without any motion; the panel pops | Done: uses LyudUI's styles; panel and every page change fade and rise in |
+| 6 | Trader's screen (every shop) | Flat square panel and rows, grey/blue colours from no palette, raw FCoreStyle fonts, hard selection colour, the panel pops | Done: LyudUI panel, cells (selected cell framed), buttons, fonts and colours, fade-in |
+| 7 | Diary (inventory, journal, map, birds) | Gamepad cannot turn pages or put it away | Done: shoulders and d-pad left/right turn pages, B puts it away |
+| 8 | Restaurant card, book reader, city pages, transit screen, bird guide, fish book | All pop in. Their own looks (the printed card, the guide's paper) are deliberate and kept | Done: where they are built in one place: fade-in wrapper (see the commit list) |
+| 9 | Menu settings | Long Russian labels in option rows wrap (AutoWrapText was on the label only); the value column could not wrap in ja | Done: with #4 (both columns wrap) |
+| 10 | Mobile "Меню" button | Engine-default button style, raw font | Done: LyudUI button and font |
+| 10a | HUD quest box | Rebuilt on every quest event even when unchanged; no motion | Done: rebuilt only when its words change, slides in from the right |
+| 10b | Bird taming panel, animal name tags | Flat black square, grey text, FCoreStyle fonts; meter words looked up every frame | Done: HUD plate, LyudUI type and colours; words cached per language |
+| 10c | Money and key hints in the tables | "{0} ₽" in two lines drawn with Roboto (no ₽ glyph: a box); en "E: ..." and ja "E — ..." / "E:" variants | Done: руб. / ルーブル; every prompt "E — ..." / ja "E：..." (city sources changed with their tables) |
+| 11 | Japanese bold | One-weight fallback font: headings in ja are not bolder | Open: import M PLUS 1p as a subfont (Mac) |
+| 12 | Diary, bird guide, shop on a gamepad: item selection | The diary's things and the guide's list are mouse-driven | Done in round 2 (R2-1, R2-2) |
+| 13 | Other HUD bits (bird flight hints, sailing HUD, photo camera frame, level crossing, fishing) | Mostly LyudUI already; a few FCoreStyle fonts and WhiteBrush squares remain | Open, low visibility |
+
+## What to look at in the engine
+
+Nothing here was compiled (cloud box). On the Mac, check in ru, en and ja (`lyud.Language en|ja`), at 1280x720 and at a wide
+window (3440x1440 or the widest the display allows), with mouse and keyboard and with a gamepad:
+
+1. **Interaction prompt** (walk up to anything: a vending machine, a door, the bike, a person): the key cap and the words line
+   up on one baseline; the prompt fades in and out with no flash; a long one (the rowing help, the ladder) stays one line up
+   to ~1000 units and wraps beyond; ja "左クリック：..." gets a cap.
+2. **Dialogue** (talk to anyone): the rounded panel, the speaker bar (warm for them, pale for the hero), each line fades in;
+   name plates over heads are rounded with a warm rule under the one in front.
+3. **Toasts and quest box** (pick something up, finish a step): toasts slide in from the left without the others jumping,
+   the quest box slides in from the right only when its words change.
+4. **Game menu** (F10 / Esc / the pad's Menu): with the keyboard only and with the pad only, every page can be walked with
+   arrows / Tab / d-pad / stick; the focus ring shows; option rows step with left/right; volume sliders step 5% at a time
+   without pressing A first; Enter/A presses; B and Esc step back and focus returns to the item that opened the page; delete
+   a save twice and the keys still work. Language buttons switch and keep focus on the page.
+5. **Shop** (any trader), **restaurant card**, **book catalogue and reader**, **bird guide**, **fish book**, **route map**,
+   **city pages and cinema subtitles**: each fades in once (the restaurant card not again on +/-), the shop's chosen row is
+   framed, B closes the shop.
+6. **Diary on a pad**: View opens it, shoulders / d-pad turn pages, Y centres the map, B puts it away.
+
+Changes I am least sure compile (APIs used for the first time in this codebase):
+`SSlider::SetRequiresControllerLock` and `SetStepSize` (GameMenu/SLyudGameMenu.cpp, LyudSettingsPage::VolumeSlider);
+`SWidget::HasAnyUserFocus()` returning `TOptional<EFocusCause>` (LyudMenuFocus::ShowsRing);
+`SWidget::SetRenderTransform(TOptional<FSlateRenderTransform>)` and `FSlateRenderTransform(FVector2f)` (UI/SLyudFade.h);
+`SBoxPanel::NumSlots()` (UI/SLyudHud.cpp); `STextBlock::WrapTextAt` (LyudInventory.cpp, SLyudPrompt).
+
+## Open
+
+* Japanese bold: import M PLUS 1p (fonts/, OFL) as font faces on the Mac and add it as LyudUI::Font's Japanese subfont.
+* (Gamepad selection inside the diary and the guide, the newspaper's "4 ₽": done in round 2.)
+* Smaller HUD pieces still on FCoreStyle fonts: bird flight hints (Birds/BirdHud.cpp), photo camera frame, town chat bubbles,
+  the animal naming box (Animals/AnimalFriends.cpp).
+
+## Round 2 (branch `ui-polish2-1222`, on top of round 1)
+
+| # | Screen | Finding | Status |
+|---|---|---|---|
+| R2-1 | Diary pages on keys / a gamepad | Nothing on a page could be chosen without the mouse (pockets, worn things, actions, quests, links, the map's note); the map could not be moved | Done: a cursor (the menu's focus ring + the thing's hover mark) on the live spread's buttons; arrows / d-pad / stick move it by place on the screen, along lists and the pockets' grid by order (scrolled into sight); left / right turn the page past the last thing that way; Enter / A presses and the cursor keeps its place across the rebuild; the mouse hides it. Map: left stick moves, triggers zoom |
+| R2-2 | Bird guide | Mouse-only (hover names a bird, wheel zooms); the pad's B did not shut it | Done: up / down walk the species list (focus ring, scrolled into sight), the species' birds ringed on the map; triggers zoom; pad B and View shut it; hint names the arrows and wraps |
+| R2-3 | Restaurant card in ja (and en) | The price lines use a composite of the one file Roboto-Medium.ttf (for its ₽): no fallback face, so "ご注文：{0}ルーブル" had nothing to draw kana and kanji with | Done: only ru (the one language with ₽) uses that face; others LyudUI::Font Bold |
+| R2-4 | Diary handwriting, ru / en | Checked every string against fonts/Caveat and fonts/Yomogi: ♂ ♀ ★ (birds' friends) and the Vietnamese letters of townsfolk names (U+1EA0-1EFF) had no glyph | Done: Yomogi subfont takes U+2600-26FF; Roboto-Regular.ttf (engine Slate/Fonts) takes U+1EA0-1EFF |
+| R2-5 | Town paper | "4 ₽" for the fair ticket (the only ₽ outside the restaurant) | Done: "4 руб." / "4 rub." / "4ルーブル" in tools/paper/strings_src.py, paper.py rerun (clean) |
+| R2-6 | Bird flight hint, wing-strength bar, photo album, fish book | Black squares (WhiteBrush), the raw engine font, the engine's NoBorder buttons; album pops page to page; long fish names run under the count | Done: HUD plate and LyudUI type; rounded bar; album on the shared shade, rounded paper, each page fades in, keys wrap; fish rows on LyudUI's flat button and rounded selection, names wrap |
+| R2-7 | ja key hints | " · " between keys in the banya, beach, album and reader lines (house style is "・") | Done in their sources (winter_play, city beach, photo, reading), generators rerun |
+| R2-8 | Text fit (`tools/ui_text_fit.py`) | 23 fixed-width texts measured for their longest ru / en / ja string | One over (fish names, R2-6); the rest fit with room (closest: bird guide's "в полёте 12" 90/110, taming meter "Доверие" 65/80) |
+
+**Fonts and Japanese (R2-3/4 findings).** LyudUI::Font, AtonStyle::Font/Mono and every HUD piece use the engine's default
+composite, whose fallback (Droid Sans Fallback) has kana and kanji: no tofu, one weight. The diary uses its own composites:
+ja all Yomogi (only two rare kanji, 繡 and 蠟, are missing, and they are in city texts drawn in the UI font), ru / en Caveat with
+Yomogi for arrows, kana, kanji and now symbols, Roboto for Vietnamese. The restaurant's ₽ face had none (fixed). World signs
+(rail signs, the level crossing) and the photo counter's Mono use the default composite too. The transit screen's close
+button was "✕" (U+2715, not in Roboto): now "×" (U+00D7) on LyudUI's flat button.
+
+**Window sizes (R2 item 4).** Left the DPI curve at the engine's default (no [/Script/Engine.UserInterfaceSettings] in
+Config): it scales by the shortest side, linear, 1080 = 1.0, so every landscape window is 1080 units tall and 1280x720 lays out
+exactly like 1920x1080 (nothing can clip at 720p that does not at 1080p; type is 2/3 the pixels, the smallest HUD lines at
+12-13 pt become ~11 px). A flatter curve at the small end (720 -> 0.75) would make 720p 960 units tall: the transit diagram
+(~940 tall), the photo album (790 + shade) and the guide (~800) would just fit, the game menu scrolls, the restaurant card
+scales itself; worth trying on the Mac, not changed blind. 3440x1440 is 2580x1080 units: every panel is a fixed width
+(560-1280) centred, the prompt wraps at ~1000, toasts 460, dialogue 800; only corner HUD pieces move apart. 4:3 (1440 wide):
+the widest fixed panel is the transit screen at ~1390. A portrait window would scale by its width and clip the transit
+screen and the diary's tabs (the game is landscape on iOS).
+
+### What to look at in the engine (round 2)
+
+1. **Diary on a pad and on the keyboard** (Tab, then arrows / d-pad): the ring appears on the first up / down / A, moves to the
+   nearest thing, walks the pockets' grid by rows and scrolls it, leaves the grid to the actions; A selects a thing and the
+   ring stays on it after the page rebuilds; left past the left page turns back; the mouse moving hides the ring. Quests:
+   down the list, right to "follow" / "show on the map". Map: stick pans smoothly, triggers zoom, d-pad walks the note.
+   In ja and ru (wider buttons), at 1280x720 and 3440x1440.
+2. **Bird guide** (B): up / down rings a species row and its birds on the map; pad B closes; mouse move clears.
+3. **Restaurant card in ja**: the order, pocket and tab lines show kana and kanji; ru still shows ₽.
+4. **Diary in ru**: a bird friend's "♂ самец..." line, a Vietnamese name on the People pages.
+5. **Flying as a bird**: the hint plate and the rounded strength bar. **Photo album** (P): pages fade softly. **Fish book**:
+   long names wrap.
+
+APIs used for the first time here (least sure): `SWidget::GetTickSpaceGeometry()` with `FGeometry::GetAbsolutePosition()` /
+`GetAbsoluteSize()` converted to FVector2D (SLyudDiary.cpp PadMove); `SWidget::GetType()` compared with an FName and
+`StaticCastSharedPtr<SScrollBox>` on a parent found by `GetParentWidget()`; `SScrollBox::GetScrollOffset()`;
+`APlayerController::GetInputAnalogKeyState(EKeys::Gamepad_LeftX / _RightTriggerAxis)` and `GetMousePosition`;
+`FFontData(FString, EFontHinting, EFontLoadingPolicy)` (LyudDiaryStyle.cpp); `SBorder::BorderImage_Lambda`.

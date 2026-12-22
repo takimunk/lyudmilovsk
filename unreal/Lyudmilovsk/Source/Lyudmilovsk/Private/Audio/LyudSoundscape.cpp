@@ -13,6 +13,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -32,6 +33,8 @@
 #include "Sky/LyudSky.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
+#include "Sound/SoundConcurrency.h"
+#include "Sound/ReverbEffect.h"
 #include "South/LyudLighthouse.h"
 #include "Transport/LyudTransport.h"
 #include "Weather/LyudRainFog.h"
@@ -47,11 +50,12 @@ namespace
 	TAutoConsoleVariable<float> CVarMusicGap(TEXT("lyud.Music.Gap"), 1.f, TEXT("Scale on the silences between music cues (0.1 = almost back to back)."));
 	TAutoConsoleVariable<FString> CVarMusicMood(TEXT("lyud.Music.Mood"), TEXT(""), TEXT("Force the music's mood (club, dawn, day, dusk, night, rain, storm, snow, sea, flight); empty = by the moment."));
 	TAutoConsoleVariable<int32> CVarSoundscapeDebug(TEXT("lyud.Sound.Debug"), 0, TEXT("1: print what the soundscape hears on screen."));
-	TAutoConsoleVariable<int32> CVarSteps(TEXT("lyud.Sound.Steps"), 1, TEXT("1: the player's footsteps outdoors (snow, slush, puddles, ice, earth); 0: none."));
+	TAutoConsoleVariable<int32> CVarSteps(TEXT("lyud.Sound.Steps"), 1, TEXT("1: the player's footsteps (outdoors snow, slush, puddles, ice, earth; indoors the room's floor); 0: none."));
 	TAutoConsoleVariable<float> CVarUmbrella(TEXT("lyud.Sound.Umbrella"), -1.f, TEXT("Force an umbrella over the listener 0..1 (rain drums on it); -1 = as SetUmbrella says."));
 	TAutoConsoleVariable<float> CVarWindows(TEXT("lyud.Sound.Windows"), -1.f, TEXT("Force windows near the listener indoors 0..1 (rain ticks on the glass); -1 = as SetNearWindows says."));
 	TAutoConsoleVariable<FString> CVarForce(TEXT("lyud.Sound.Force"), TEXT(""),
 		TEXT("Force the weather voices' inputs (tests): \"Hail=0.8 Melt=1 Glaze=1 Drip=1 IceRate=-1.5 Puddles=1 FogSignal=1\"; empty = from the weather."));
+	TAutoConsoleVariable<int32> CVarRoomReverb(TEXT("lyud.Sound.Reverb"), 1, TEXT("1: indoors the effects ring in the room (a reverb by its floor: boards, tiles, linoleum, carpet); 0: dry (A/B)."));
 	TAutoConsoleVariable<int32> CVarBed(TEXT("lyud.Sound.Bed"), 1, TEXT("1: the procedural outdoor bed (wind, leaves, surf, rain, crickets, thunder); 0: off."));
 
 	FAutoConsoleCommandWithWorld NextCommand(TEXT("lyud.Music.Next"), TEXT("Play a music cue for the current mood now."),
@@ -160,6 +164,17 @@ void ULyudSoundscapeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 void ULyudSoundscapeSubsystem::Deinitialize()
 {
+	if (UIFocusHandle.IsValid() && FSlateApplication::IsInitialized())
+	{
+		FSlateApplication::Get().OnFocusChanging().Remove(UIFocusHandle);
+	}
+	UIFocusHandle.Reset();
+	// the reverb lives on the audio device, not in the world: let go of this world's (its effect objects go with it)
+	if (RoomReverbOn >= 0)
+	{
+		UGameplayStatics::DeactivateReverbEffect(this, TEXT("LyudRoom"));
+		RoomReverbOn = -1;
+	}
 	if (Holder)
 	{
 		Holder->Destroy();
@@ -184,6 +199,8 @@ void ULyudSoundscapeSubsystem::Start(UWorld& World)
 
 	Bed = NewObject<ULyudAmbienceSynth>(Holder, TEXT("Bed"));
 	Bed->SetupAttachment(Root);
+	// heard under the pause menu, muffled (SetMenuPause): paused with the world it stopped dead the moment Esc was pressed
+	Bed->bIsUISound = true;
 	Bed->RegisterComponent();
 	Bed->Start();
 
@@ -199,6 +216,9 @@ void ULyudSoundscapeSubsystem::Start(UWorld& World)
 	};
 	MusicA = Make2D(TEXT("MusicA"));
 	MusicB = Make2D(TEXT("MusicB"));
+	// the music goes on under the pause menu, lower (SetMenuPause), instead of freezing mid-phrase with the world
+	MusicA->bIsUISound = true;
+	MusicB->bIsUISound = true;
 	TownLoop = Make2D(TEXT("TownLoop"));
 	RoomTone = Make2D(TEXT("RoomTone"));
 
@@ -238,6 +258,22 @@ void ULyudSoundscapeSubsystem::Start(UWorld& World)
 	}
 
 	LoadSounds();
+	LoadUISounds();
+	// the focus moving between a screen's items by the keys or a pad ticks (a click's focus does not: the click sounds;
+	// nor the game putting the focus somewhere)
+	if (FSlateApplication::IsInitialized())
+	{
+		const TWeakObjectPtr<ULyudSoundscapeSubsystem> WeakScape(this);
+		UIFocusHandle = FSlateApplication::Get().OnFocusChanging().AddLambda(
+			[WeakScape](const FFocusEvent& FocusEvent, const FWeakWidgetPath&, const TSharedPtr<SWidget>& OldFocus, const FWidgetPath&, const TSharedPtr<SWidget>& NewFocus)
+			{
+				ULyudSoundscapeSubsystem* Scape = WeakScape.Get();
+				if (Scape && FocusEvent.GetCause() == EFocusCause::Navigation && NewFocus.IsValid() && NewFocus != OldFocus)
+				{
+					Scape->PlayUIKind(ELyudUISound::Tick, -1.f);
+				}
+			});
+	}
 
 	if (UAnimalLifeSubsystem* Animals = World.GetSubsystem<UAnimalLifeSubsystem>())
 	{
@@ -434,7 +470,7 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 			{
 				break;
 			}
-			P.Sounds.Add(S);
+			AddTake(P, FName(G[1]), N, S);
 		}
 	}
 	// music: /Game/Audio/Music/MU_<mood>_<n>
@@ -469,6 +505,102 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 	}
 }
 
+void ULyudSoundscapeSubsystem::LoadUISounds()
+{
+	// each kind: its own sound once one is made (/Game/Audio/UI/S_ui_<kind>_01), else the committed take that fits: the
+	// spacecraft panel's tick, toggle and relay (tools/spacecraft/sounds.py: dry, short, mechanical), the diary's page, the
+	// panel's chime of good news (sc_chime 02: three notes rising)
+	struct FUISource { const TCHAR* Own; const TCHAR* StandIn; };
+	static const FUISource Sources[] = {
+		{ TEXT("tick"), TEXT("/Game/Audio/Spacecraft/S_sc_lamp_tick_01.S_sc_lamp_tick_01") },
+		{ TEXT("click"), TEXT("/Game/Audio/Spacecraft/S_sc_toggle_01.S_sc_toggle_01") },
+		{ TEXT("back"), TEXT("/Game/Audio/Spacecraft/S_sc_relay_01.S_sc_relay_01") },
+		{ TEXT("slider"), TEXT("/Game/Audio/Spacecraft/S_sc_lamp_tick_02.S_sc_lamp_tick_02") },
+		{ TEXT("open"), TEXT("/Game/Audio/Spacecraft/S_sc_toggle_02.S_sc_toggle_02") },
+		{ TEXT("close"), TEXT("/Game/Audio/Spacecraft/S_sc_relay_01.S_sc_relay_01") },
+		{ TEXT("note"), TEXT("/Game/Audio/Spacecraft/S_sc_lamp_tick_01.S_sc_lamp_tick_01") },
+		{ TEXT("quest"), TEXT("/Game/Audio/Diary/S_diary_page_04.S_diary_page_04") },
+		{ TEXT("done"), TEXT("/Game/Audio/Spacecraft/S_sc_chime_02.S_sc_chime_02") },
+	};
+	static_assert(int32(UE_ARRAY_COUNT(Sources)) == int32(ELyudUISound::Num), "a sound for every ELyudUISound");
+	static_assert(int32(ELyudUISound::Num) <= 16, "UILast (16) holds every kind");
+	UISounds.SetNum(int32(ELyudUISound::Num));
+	for (int32 I = 0; I < int32(ELyudUISound::Num); I++)
+	{
+		USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/UI/S_ui_%s_01.S_ui_%s_01"), Sources[I].Own, Sources[I].Own),
+			nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!S)
+		{
+			S = LoadObject<USoundBase>(nullptr, Sources[I].StandIn, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		}
+		UISounds[I] = S;
+	}
+	UILimit = MakeLimit(3);
+}
+
+void ULyudSoundscapeSubsystem::PlayUI(const UObject* WorldContext, ELyudUISound Kind, float Value)
+{
+	if (ULyudSoundscapeSubsystem* Scape = Get(WorldContext))
+	{
+		Scape->PlayUIKind(Kind, Value);
+	}
+}
+
+void ULyudSoundscapeSubsystem::PlayUIKind(ELyudUISound Kind, float Value)
+{
+	const int32 K = int32(Kind);
+	USoundBase* S = UISounds.IsValidIndex(K) ? UISounds[K].Get() : nullptr;
+	if (!S || CVarSound.GetValueOnGameThread() <= 0)
+	{
+		return;
+	}
+	// how loud (the takes measured with tools/audio_levels.py: all of them about -30 LUFS, a tick a little under), the
+	// pitch, the least time between two of a kind, s, and whether it is a press (one sound for a press and what follows)
+	struct FUISpec { float Volume, Pitch, Cooldown; bool bPress, bToast; };
+	static const FUISpec Specs[] = {
+		{ 0.7f, 1.f, 0.07f, false, false },      // Tick: sc_lamp_tick -32 LUFS
+		{ 0.45f, 1.f, 0.07f, true, false },      // Click: sc_toggle -23
+		{ 0.5f, 0.94f, 0.1f, true, false },      // Back: sc_relay -25
+		{ 0.5f, 1.f, 0.04f, false, false },      // Slider: the pitch follows the value
+		{ 0.42f, 0.9f, 0.3f, true, false },      // Open: sc_toggle 02 -22
+		{ 0.45f, 0.88f, 0.3f, true, false },     // Close
+		{ 0.55f, 0.8f, 0.4f, false, true },      // Note: a lower, softer tick
+		{ 1.f, 1.f, 1.f, false, true },          // Quest: diary_page 04 -29
+		{ 0.32f, 1.f, 2.f, false, true },        // Done: sc_chime 02 -19
+	};
+	static_assert(int32(UE_ARRAY_COUNT(Specs)) == int32(ELyudUISound::Num), "a spec for every ELyudUISound");
+	const FUISpec& Spec = Specs[K];
+	// real time: the pause menu stops the world's clock
+	const double Now = FPlatformTime::Seconds();
+	if (Now - UILast[K] < Spec.Cooldown || (Spec.bPress && Now - UIPressLast < 0.09) || (Spec.bToast && Now - UIToastLast < 0.3))
+	{
+		return;
+	}
+	float Pitch = Spec.Pitch * FMath::FRandRange(0.985f, 1.015f);
+	if (Kind == ELyudUISound::Slider)
+	{
+		// a tick a twentieth of the travel, higher as it goes up (heard at the new level: dragging the effects slider is its preview)
+		const float At = FMath::Clamp(Value, 0.f, 1.f);
+		const int32 Step = FMath::RoundToInt(At * 20.f);
+		if (Step == UISliderStep)
+		{
+			return;
+		}
+		UISliderStep = Step;
+		Pitch = 0.85f + 0.35f * At;
+	}
+	const float Volume = Spec.Volume * MasterVolume * EffectsVolume;
+	if (Volume < 0.005f)
+	{
+		return;
+	}
+	UILast[K] = Now;
+	UIPressLast = Spec.bPress ? Now : UIPressLast;
+	UIToastLast = Spec.bToast ? Now : UIToastLast;
+	// a UI sound: heard under the paused menu, never placed
+	UGameplayStatics::PlaySound2D(this, S, Volume, Pitch, 0.f, UILimit);
+}
+
 void ULyudSoundscapeSubsystem::LoadAliases()
 {
 	if (bSoundAliasesRead)
@@ -494,6 +626,107 @@ void ULyudSoundscapeSubsystem::LoadAliases()
 			SoundAliases.Add(FName(*AliasPair.Key), FName(*AliasTo));
 		}
 	}
+	// the level trims of the sounds far from their kind's level (tools/audio_levels.py writes it from the committed wavs):
+	// {"gains": {"<pool>" or "<pool>_<nn>": linear}}; folded into each take as it loads (AddTake), never looked up per play
+	const FString GainFile = FPaths::ProjectContentDir() / TEXT("City/sound_gain.json");
+	FString GainText;
+	TSharedPtr<FJsonObject> GainRoot;
+	const TSharedPtr<FJsonObject>* GainTable = nullptr;
+	if (FFileHelper::LoadFileToString(GainText, *GainFile) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(GainText), GainRoot)
+		&& GainRoot.IsValid() && GainRoot->TryGetObjectField(TEXT("gains"), GainTable) && GainTable && GainTable->IsValid())
+	{
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& GainPair : (*GainTable)->Values)
+		{
+			double Linear = 1.0;
+			if (GainPair.Value.IsValid() && GainPair.Value->TryGetNumber(Linear))
+			{
+				SoundGains.Add(FName(*GainPair.Key), FMath::Clamp(float(Linear), 0.1f, 4.f));
+			}
+		}
+		// {"voices": {"<speaker>": linear}}: a line's asset is V_line_<speaker>_<line>_<n> (LyudText::LoadVoice)
+		const TSharedPtr<FJsonObject>* VoiceTable = nullptr;
+		if (GainRoot->TryGetObjectField(TEXT("voices"), VoiceTable) && VoiceTable && VoiceTable->IsValid())
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& VoicePair : (*VoiceTable)->Values)
+			{
+				double Linear = 1.0;
+				if (VoicePair.Value.IsValid() && VoicePair.Value->TryGetNumber(Linear))
+				{
+					VoiceGains.Emplace(FString::Printf(TEXT("V_line_%s_"), *VoicePair.Key), FMath::Clamp(float(Linear), 0.1f, 4.f));
+				}
+			}
+			// the longest first: a speaker whose id starts another's (sato_kei, sato_keiko) is found as itself
+			VoiceGains.Sort([](const TPair<FString, float>& A, const TPair<FString, float>& B) { return A.Key.Len() > B.Key.Len(); });
+		}
+		// {"assets": {"<asset name>": linear}}: the sounds features load by path (the birds' calls)
+		const TSharedPtr<FJsonObject>* AssetTable = nullptr;
+		if (GainRoot->TryGetObjectField(TEXT("assets"), AssetTable) && AssetTable && AssetTable->IsValid())
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& AssetPair : (*AssetTable)->Values)
+			{
+				double Linear = 1.0;
+				if (AssetPair.Value.IsValid() && AssetPair.Value->TryGetNumber(Linear))
+				{
+					AssetGains.Add(FName(*AssetPair.Key), FMath::Clamp(float(Linear), 0.1f, 4.f));
+				}
+			}
+		}
+	}
+}
+
+float ULyudSoundscapeSubsystem::AssetGain(const USoundBase* Sound) const
+{
+	const float* Trim = Sound && AssetGains.Num() > 0 ? AssetGains.Find(Sound->GetFName()) : nullptr;
+	return Trim ? *Trim : 1.f;
+}
+
+float ULyudSoundscapeSubsystem::VoiceGain(const USoundBase* Voice)
+{
+	LoadAliases();
+	if (!Voice || VoiceGains.Num() == 0)
+	{
+		return 1.f;
+	}
+	// (a line now and then, a few dozen prefixes: no table by asset needed)
+	const FString Name = Voice->GetName();
+	for (const TPair<FString, float>& Speaker : VoiceGains)
+	{
+		if (Name.StartsWith(Speaker.Key, ESearchCase::CaseSensitive))
+		{
+			return Speaker.Value;
+		}
+	}
+	return 1.f;
+}
+
+void ULyudSoundscapeSubsystem::AddTake(FPool& P, FName Id, int32 N, USoundBase* S)
+{
+	LoadAliases();
+	float TakeGain = 1.f;
+	if (const float* ForPool = SoundGains.Find(Id))
+	{
+		TakeGain *= *ForPool;
+	}
+	if (SoundGains.Num() > 0)
+	{
+		if (const float* ForTake = SoundGains.Find(FName(*FString::Printf(TEXT("%s_%02d"), *Id.ToString(), N))))
+		{
+			TakeGain *= *ForTake;
+		}
+	}
+	P.Sounds.Add(S);
+	P.Gains.Add(TakeGain);
+}
+
+USoundConcurrency* ULyudSoundscapeSubsystem::MakeLimit(int32 MaxCount)
+{
+	// a group of its own: the oldest of the farthest goes first when one more starts (forty identical one-shots fired at
+	// once by a crowd of acts stacked into one loud, phasey smear)
+	USoundConcurrency* C = NewObject<USoundConcurrency>(this);
+	C->Concurrency.MaxCount = MaxCount;
+	C->Concurrency.ResolutionRule = EMaxConcurrentResolutionRule::StopFarthestThenOldest;
+	PoolLimits.Add(C);
+	return C;
 }
 
 USoundBase* ULyudSoundscapeSubsystem::LoadOrStandIn(const FString& Path)
@@ -534,7 +767,7 @@ void ULyudSoundscapeSubsystem::LoadPool(const TCHAR* Group, FName Id)
 		{
 			break;
 		}
-		P.Sounds.Add(S);
+		AddTake(P, Id, N, S);
 		LazyRefs.Add(S);
 	}
 }
@@ -568,13 +801,27 @@ void ULyudSoundscapeSubsystem::LoadLazyPool(FName Id, FPool& P)
 		{
 			break;
 		}
-		P.Sounds.Add(S);
+		AddTake(P, Id, N, S);
 		CueRefs.Add(S);
 	}
 }
 
-USoundBase* ULyudSoundscapeSubsystem::Pick(FName Pool)
+USoundBase* ULyudSoundscapeSubsystem::Pick(FName Pool, float* OutGain)
 {
+	float PickedGain = 1.f;
+	FPool* Picked = nullptr;
+	USoundBase* S = PickPool(Pool, PickedGain, Picked);
+	if (OutGain)
+	{
+		*OutGain = PickedGain;
+	}
+	return S;
+}
+
+USoundBase* ULyudSoundscapeSubsystem::PickPool(FName Pool, float& OutGain, FPool*& OutPool)
+{
+	OutGain = 1.f;
+	OutPool = nullptr;
 	FPool* P = Pools.Find(Pool);
 	if (P && P->LazyGroup)
 	{
@@ -601,16 +848,48 @@ USoundBase* ULyudSoundscapeSubsystem::Pick(FName Pool)
 		I = (I + 1) % P->Sounds.Num();
 	}
 	P->Last = I;
+	OutPool = P;
+	OutGain = P->Gains.IsValidIndex(I) ? P->Gains[I] : 1.f;
 	return P->Sounds[I];
 }
 
 void ULyudSoundscapeSubsystem::PlayAt(FName Pool, const FVector& Where, float Volume, USoundAttenuation* Attenuation, float PitchJitter)
 {
-	if (USoundBase* S = Pick(Pool))
+	float TakeGain = 1.f;
+	FPool* P = nullptr;
+	USoundBase* S = PickPool(Pool, TakeGain, P);
+	if (!S || !P)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, S, Where, FRotator::ZeroRotator, Volume * MasterVolume * EffectsVolume,
-			FMath::FRandRange(1.f - PitchJitter, 1.f + PitchJitter), 0.f, Attenuation);
+		return;
 	}
+	// the same pool twice in the same instant at the same spot (an act and its echo through two paths, two triggers in
+	// one frame) is one sound: doubled it only came out louder and hollow (comb-filtered)
+	if (P->LastPlayed >= 0.0 && PlayTime - P->LastPlayed < 0.035 && FVector::DistSquared(P->LastAt, Where) < FMath::Square(150.0))
+	{
+		return;
+	}
+	P->LastPlayed = PlayTime;
+	P->LastAt = Where;
+	if (!P->Limit)
+	{
+		P->Limit = MakeLimit(6);
+	}
+	UGameplayStatics::PlaySoundAtLocation(this, S, Where, FRotator::ZeroRotator, Volume * TakeGain * MasterVolume * EffectsVolume,
+		FMath::FRandRange(1.f - PitchJitter, 1.f + PitchJitter), 0.f, Attenuation, P->Limit);
+}
+
+void ULyudSoundscapeSubsystem::PlaySoundAt(USoundBase* Sound, const FVector& Where, float Volume, float Pitch)
+{
+	if (!Sound)
+	{
+		return;
+	}
+	if (!LooseLimit)
+	{
+		LooseLimit = MakeLimit(12);
+	}
+	UGameplayStatics::PlaySoundAtLocation(this, Sound, Where, FRotator::ZeroRotator, Volume * AssetGain(Sound) * MasterVolume * EffectsVolume, Pitch, 0.f,
+		NearAttenuation, LooseLimit);
 }
 
 void ULyudSoundscapeSubsystem::PlayEffect(FName Pool, const FVector& Where, float Volume)
@@ -618,17 +897,25 @@ void ULyudSoundscapeSubsystem::PlayEffect(FName Pool, const FVector& Where, floa
 	PlayAt(Pool, Where, Volume, NearAttenuation, 0.03f);
 }
 
-UAudioComponent* ULyudSoundscapeSubsystem::AttachLoop(FName Pool, USceneComponent* Parent, float Volume, bool bClose)
+UAudioComponent* ULyudSoundscapeSubsystem::AttachLoop(FName Pool, USceneComponent* Parent, float Volume, bool bClose, float FadeInSeconds)
 {
-	USoundBase* S = Pick(Pool);
+	float TakeGain = 1.f;
+	USoundBase* S = Pick(Pool, &TakeGain);
 	if (!S || !Parent)
 	{
 		return nullptr;
 	}
+	// the take's level trim goes into what the caller asked, so the sliders' follow keeps it
+	Volume *= TakeGain;
 	// (never quite zero: a loop started with the sliders at nothing would not be there to turn up when they are moved)
 	const float Given = FMath::Max(Volume * MasterVolume * EffectsVolume, 0.001f);
 	UAudioComponent* A = UGameplayStatics::SpawnSoundAttached(S, Parent, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset,
 		true, Given, 1.f, 0.f, bClose ? RoomAttenuation.Get() : NearAttenuation.Get(), nullptr, false);
+	if (A && FadeInSeconds > 0.f)
+	{
+		// restarted at once as a fade from silence (the same frame: nothing of the hard start reaches the speakers)
+		A->FadeIn(FadeInSeconds, 1.f);
+	}
 	if (A)
 	{
 		// kept, so that a slider moved in the menu reaches a loop that is already playing (FollowLoopSliders): the projector's
@@ -696,8 +983,89 @@ void ULyudSoundscapeSubsystem::PlayVoiceAt(USoundBase* Voice, const FVector& Whe
 {
 	if (Voice)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, Voice, Where, FRotator::ZeroRotator, Volume * MasterVolume * EffectsVolume, 1.f, 0.f, NearAttenuation);
+		// (auto-destroyed when it ends, as PlaySoundAtLocation's was; kept weakly only to duck under it)
+		NoteVoice(UGameplayStatics::SpawnSoundAtLocation(this, Voice, Where, FRotator::ZeroRotator, Volume * VoiceGain(Voice) * MasterVolume * EffectsVolume, 1.f, 0.f,
+			NearAttenuation));
 	}
+}
+
+void ULyudSoundscapeSubsystem::NoteVoice(UAudioComponent* Voice)
+{
+	if (!Voice)
+	{
+		return;
+	}
+	// a handful at most: the lines that ended go before one is added
+	Voices.RemoveAllSwap([](const TWeakObjectPtr<UAudioComponent>& Line) { return !Line.IsValid() || !Line->IsPlaying(); }, EAllowShrinking::No);
+	Voices.Add(Voice);
+}
+
+void ULyudSoundscapeSubsystem::SetMenuPause(bool bPaused)
+{
+	if (bMenuPaused == bPaused)
+	{
+		return;
+	}
+	bMenuPaused = bPaused;
+	PlayUIKind(bPaused ? ELyudUISound::Open : ELyudUISound::Close, -1.f);
+	// the world's tick stands still under the menu: the music's level and the bed's muffling are set here, now
+	UpdateMusicLevel(0.f);
+	if (Holder)
+	{
+		UpdateBed();
+	}
+}
+
+void ULyudSoundscapeSubsystem::UpdateMusicLevel(float DeltaTime)
+{
+	bool bSpeaking = false;
+	for (const TWeakObjectPtr<UAudioComponent>& Line : Voices)
+	{
+		const UAudioComponent* A = Line.Get();
+		if (A && A->IsPlaying())
+		{
+			bSpeaking = true;
+			break;
+		}
+	}
+	if (!bSpeaking && Voices.Num() > 0)
+	{
+		Voices.Reset();
+	}
+	// down quickly with the first word, back slowly a breath after the last
+	VoiceDuck = FMath::FInterpConstantTo(VoiceDuck, bSpeaking ? 1.f : 0.f, DeltaTime, bSpeaking ? 4.f : 0.7f);
+	// under water the music is heard as through it: its highs gone (both components, the fading one too), lower
+	const ALyudSea* Sea = ALyudSea::Get(GetWorld());
+	const bool bUnder = Sea && Sea->IsCameraUnderwater() && !bMenuPaused;
+	if (bUnder != bMusicUnder && MusicA && MusicB)
+	{
+		bMusicUnder = bUnder;
+		for (UAudioComponent* M : { MusicA.Get(), MusicB.Get() })
+		{
+			M->SetLowPassFilterFrequency(650.f);
+			M->SetLowPassFilterEnabled(bUnder);
+		}
+	}
+	UAudioComponent* Cur = bMusicOnA ? MusicA : MusicB;
+	if (!Cur || CurrentCue.IsNone())
+	{
+		return;
+	}
+	const float Target = MusicTarget();
+	if (FMath::Abs(Target - MusicLevel) < 0.002f)
+	{
+		return;
+	}
+	// never cutting into the cue's fade-in (a new level asked half a second into it cut its 4 s to about 1.5): what is
+	// left of the fade carries the new level
+	const float Ramp = FMath::Max(bMenuPaused ? 0.6f : 0.3f, float(MusicFadeInEnds - PlayTime));
+	Cur->AdjustVolume(Ramp, Target);
+	MusicLevel = Target;
+}
+
+float ULyudSoundscapeSubsystem::MusicTarget() const
+{
+	return MasterVolume * MusicVolume * (1.f - 0.5f * VoiceDuck) * (bMenuPaused ? 0.55f : 1.f) * (bMusicUnder ? 0.5f : 1.f);
 }
 
 float ULyudSoundscapeSubsystem::PanOf(const FVector& Where) const
@@ -875,6 +1243,13 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 	{
 		P.Enclosure = 0.97f;
 	}
+	// a voice speaking: the bed steps back ~2 dB; under the pause menu it is heard as through a window, lower
+	P.Master *= 1.f - 0.2f * VoiceDuck;
+	if (bMenuPaused)
+	{
+		P.Enclosure = FMath::Max(P.Enclosure, 0.8f);
+		P.Master *= 0.7f;
+	}
 
 	// Wind at the ear: the local wind where the listener is (docs/wind.md), so it drops in the lee of the cliff, of a
 	// house or a wall and comes up on the open beach and the pier. Among trees what is heard is the wind in the crowns
@@ -952,6 +1327,8 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 		}
 		UpdateWeatherVoices(P, Weather->GetModelState(), Sea);
 	}
+	// indoors the steps sound on the room's floor (linoleum where the room does not say), not on the weather's ground
+	P.Floor = Outdoors < 0.5f && !bBirdFlying ? (IndoorFloor > 0 ? IndoorFloor : 3) : 0;
 	// field crickets: summer nights (and late evenings) in the warm
 	const float Doy = DayOfYear();
 	const float Sun = SunAltitude();
@@ -1083,12 +1460,13 @@ void ULyudSoundscapeSubsystem::UpdateWeatherVoices(LyudAudio::FAmbienceParams& P
 
 void ULyudSoundscapeSubsystem::UpdateSteps(float DeltaTime)
 {
-	// the player's feet outdoors: a step each stride on the ground (the weather decides what it sounds like)
+	// the player's feet: a step each stride on the ground (outdoors the weather decides what it sounds like, indoors the
+	// room's floor: UpdateBed's P.Floor)
 	const UWorld* World = GetWorld();
 	const APlayerController* PC = World->GetFirstPlayerController();
 	const ACharacter* Hero = PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
 	const UCharacterMovementComponent* Move = Hero ? Hero->GetCharacterMovement() : nullptr;
-	if (!Bed || !Move || bVacuum || !Move->IsMovingOnGround() || Outdoors < 0.5f || CVarSteps.GetValueOnGameThread() <= 0 || CVarSound.GetValueOnGameThread() <= 0)
+	if (!Bed || !Move || bVacuum || !Move->IsMovingOnGround() || CVarSteps.GetValueOnGameThread() <= 0 || CVarSound.GetValueOnGameThread() <= 0)
 	{
 		StrideLeft = 0.3f;
 		return;
@@ -1117,6 +1495,58 @@ void ULyudSoundscapeSubsystem::SetUmbrella(float Amount)
 void ULyudSoundscapeSubsystem::SetNearWindows(float Amount)
 {
 	NearWindows = FMath::Clamp(Amount, 0.f, 1.f);
+}
+
+void ULyudSoundscapeSubsystem::UpdateRoomReverb()
+{
+	static const FName RoomTag(TEXT("LyudRoom"));
+	const int32 Want = CVarRoomReverb.GetValueOnGameThread() > 0 && CVarSound.GetValueOnGameThread() > 0 && Outdoors < 0.5f && !bBirdFlying
+		&& !bVacuum && !bMusicUnder ? (IndoorFloor > 0 ? IndoorFloor : 3) : -1;
+	if (Want == RoomReverbOn)
+	{
+		return;
+	}
+	RoomReverbOn = Want;
+	if (Want < 0)
+	{
+		UGameplayStatics::DeactivateReverbEffect(this, RoomTag);
+		return;
+	}
+	if (RoomReverbs.Num() == 0)
+	{
+		// by what the room is made of: tiles ring longest and brightest, boards warmer, linoleum drier, a carpeted room
+		// hardly at all (a town's rooms are small: early reflections close, decays under a second and a bit)
+		struct FRoomSpace { float Decay, HFRatio, Gain, GainHF, Early, EarlyDelay, Late, LateDelay; };
+		static const FRoomSpace Spaces[4] = {
+			{ 0.75f, 0.7f, 0.32f, 0.7f, 0.5f, 0.008f, 1.f, 0.012f },       // boards
+			{ 1.1f, 0.9f, 0.35f, 0.85f, 0.8f, 0.006f, 1.2f, 0.011f },      // tiles, stone
+			{ 0.6f, 0.75f, 0.3f, 0.7f, 0.55f, 0.007f, 0.9f, 0.01f },       // linoleum
+			{ 0.4f, 0.5f, 0.25f, 0.5f, 0.3f, 0.007f, 0.6f, 0.01f },        // carpet
+		};
+		for (const FRoomSpace& Space : Spaces)
+		{
+			UReverbEffect* Room = NewObject<UReverbEffect>(this);
+			Room->Density = 0.8f;
+			Room->Diffusion = 0.9f;
+			Room->Gain = Space.Gain;
+			Room->GainHF = Space.GainHF;
+			Room->DecayTime = Space.Decay;
+			Room->DecayHFRatio = Space.HFRatio;
+			Room->ReflectionsGain = Space.Early;
+			Room->ReflectionsDelay = Space.EarlyDelay;
+			Room->LateGain = Space.Late;
+			Room->LateDelay = Space.LateDelay;
+			Room->AirAbsorptionGainHF = 0.994f;
+			RoomReverbs.Add(Room);
+		}
+	}
+	// the same tag: the next room's space fades in over the last one's
+	UGameplayStatics::ActivateReverbEffect(this, RoomReverbs[Want - 1], RoomTag, 1.f, 0.5f, 1.f);
+}
+
+void ULyudSoundscapeSubsystem::SetIndoorFloor(int32 Floor)
+{
+	IndoorFloor = FMath::Clamp(Floor, 0, 4);
 }
 
 void ULyudSoundscapeSubsystem::SetOpenAir(float Amount)
@@ -1208,9 +1638,10 @@ void ULyudSoundscapeSubsystem::OnAnimalEvent(int32 AnimalId, FName Event)
 	{
 		// a puppy or a kitten is higher
 		const float Pitch = A.bYoung ? 0.18f : 0.f;
-		if (USoundBase* S = Pick(Pool))
+		float TakeGain = 1.f;
+		if (USoundBase* S = Pick(Pool, &TakeGain))
 		{
-			UGameplayStatics::PlaySoundAtLocation(this, S, Mouth, FRotator::ZeroRotator, Volume * Muffle * MasterVolume * EffectsVolume,
+			UGameplayStatics::PlaySoundAtLocation(this, S, Mouth, FRotator::ZeroRotator, Volume * TakeGain * Muffle * MasterVolume * EffectsVolume,
 				FMath::FRandRange(0.95f, 1.05f) + Pitch, 0.f, NearAttenuation);
 		}
 	}
@@ -1294,7 +1725,8 @@ void ULyudSoundscapeSubsystem::UpdateFar(float DeltaTime)
 	if (TownLoop && TownLoop->GetSound())
 	{
 		const float Day = LyudMath::SmoothRange(-4.f, 10.f, Sun);
-		const float Target = MasterVolume * EffectsVolume * 0.18f * Day * Out * LyudMath::SmoothRange(80.f, 400.f, SeaDist) * (CVarSound.GetValueOnGameThread() > 0 ? 1.f : 0.f);
+		const float Target = MasterVolume * AmbienceVolume * 0.18f * Day * Out * LyudMath::SmoothRange(80.f, 400.f, SeaDist) * (CVarSound.GetValueOnGameThread() > 0 ? 1.f : 0.f)
+			* (1.f - 0.25f * VoiceDuck);
 		if (Target > 0.01f && !TownLoop->IsPlaying())
 		{
 			TownLoop->FadeIn(4.f, Target);
@@ -1396,7 +1828,7 @@ void ULyudSoundscapeSubsystem::UpdateClub()
 	// the club's room tone: fans and monitors, where its people are
 	if (RoomTone && RoomTone->GetSound())
 	{
-		const float Target = bOn ? MasterVolume * AmbienceVolume * 0.5f * Inside * LyudMath::SmoothRange(60.f, 15.f, Nearest) : 0.f;
+		const float Target = bOn ? MasterVolume * AmbienceVolume * 0.5f * Inside * LyudMath::SmoothRange(60.f, 15.f, Nearest) * (1.f - 0.25f * VoiceDuck) : 0.f;
 		if (Target > 0.01f && !RoomTone->IsPlaying())
 		{
 			RoomTone->FadeIn(2.f, Target);
@@ -1428,7 +1860,13 @@ FName ULyudSoundscapeSubsystem::ComputeMood() const
 	}
 	if (Outdoors < 0.4f)
 	{
-		return TEXT("club");
+		// a cable car's cabin, a carriage, a kiosk: a roof over the head but the open sky all round, so the outdoor moods go
+		// on (a ride is not a room); the club's mood is for the rooms inside buildings
+		const ULyudRainFogSubsystem* RainFog = ULyudRainFogSubsystem::Get(this);
+		if (!RainFog || RainFog->GetOpenSky() < 0.75f)
+		{
+			return TEXT("club");
+		}
 	}
 	const UWorld* World = GetWorld();
 	const ULyudWeatherSubsystem* Weather = World->GetSubsystem<ULyudWeatherSubsystem>();
@@ -1496,11 +1934,29 @@ void ULyudSoundscapeSubsystem::UpdateMusic()
 		return;
 	}
 	MusicHolds.RemoveAllSwap([](const TWeakObjectPtr<const UObject>& H) { return !H.IsValid(); });
-	const bool bOn = CVarSound.GetValueOnGameThread() > 0 && CVarMusic.GetValueOnGameThread() > 0 && Cues.Num() > 0 && !bVacuum && MusicHolds.Num() == 0;
+	const bool bHeld = MusicHolds.Num() > 0;
+	if (bMusicWasHeld && !bHeld)
+	{
+		// a record, a band, a festival's tune just stopped (or was walked away from): a breath of quiet before the ambient
+		// music comes back, not a cue fading in over the last bars
+		SilenceUntil = FMath::Max(SilenceUntil, PlayTime + 12.0);
+	}
+	bMusicWasHeld = bHeld;
+	const bool bOn = CVarSound.GetValueOnGameThread() > 0 && CVarMusic.GetValueOnGameThread() > 0 && Cues.Num() > 0 && !bVacuum && !bHeld;
 	UAudioComponent* Cur = bMusicOnA ? MusicA : MusicB;
+	// the mood changes once the moment has asked for it for a few seconds: a step through a door and back, a gust over
+	// the storm's line, does not end a cue and start another
 	const FName NewMood = ComputeMood();
-	const bool bMoodChanged = NewMood != Mood;
-	Mood = NewMood;
+	if (NewMood != PendingMood)
+	{
+		PendingMood = NewMood;
+		PendingMoodSince = PlayTime;
+	}
+	const bool bMoodChanged = NewMood != Mood && (Mood.IsNone() || PlayTime - PendingMoodSince >= 3.0);
+	if (bMoodChanged)
+	{
+		Mood = NewMood;
+	}
 	if (!bOn)
 	{
 		// once: restarted every half second the fade never ends, and the held cue never stops
@@ -1511,10 +1967,10 @@ void ULyudSoundscapeSubsystem::UpdateMusic()
 		CurrentCue = NAME_None;
 		return;
 	}
-	const float Volume = MasterVolume * MusicVolume;
+	// the level the cue comes in at; after that UpdateMusicLevel follows the sliders, the voices and the menu
+	const float Volume = MusicTarget();
 	if (!CurrentCue.IsNone())
 	{
-		Cur->AdjustVolume(1.f, Volume);
 		const FCue* Playing = Cues.FindByPredicate([this](const FCue& C) { return C.Name == CurrentCue; });
 		// a big change of place or state (into the club, into the air, a storm) ends the cue: the next one fits
 		const bool bClash = bMoodChanged && Playing && !Playing->Moods.Contains(Mood)
@@ -1577,6 +2033,8 @@ void ULyudSoundscapeSubsystem::UpdateMusic()
 	UAudioComponent* Next = bMusicOnA ? MusicA : MusicB;
 	Next->SetSound(C->Sound);
 	Next->FadeIn(4.f, Volume);
+	MusicLevel = Volume;
+	MusicFadeInEnds = PlayTime + 4.0;
 	CurrentCue = C->Name;
 	CueEnds = PlayTime + FMath::Max(C->Seconds, 10.f);
 	RecentCues.Add(C->Name);
@@ -1613,7 +2071,9 @@ void ULyudSoundscapeSubsystem::Tick(float DeltaTime)
 	if (ParamTimer <= 0.f)
 	{
 		ParamTimer = 0.1f;
+		UpdateMusicLevel(0.1f);
 		UpdateBed();
+		UpdateRoomReverb();
 	}
 	UpdateFar(DeltaTime);
 	UpdateSteps(DeltaTime);

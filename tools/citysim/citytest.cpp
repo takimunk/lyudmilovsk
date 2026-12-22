@@ -1113,6 +1113,14 @@ static void RealChecks(const std::string& Path)
 		CHECK(Cafe >= 0 && M.ToneNow(Cafe, Dry, true) == M.FindTone("cafe_room") && M.ToneNow(Cafe, Wet, true) == M.FindTone("cafe_full"),
 			"the cafe: its room dry, full in the rain");
 		CHECK(BadAlt == 0, "every weather tone is a tone, every window share in 0..1 (%d bad)", BadAlt);
+		// the hero's steps indoors: every room tone says its floor (1 boards .. 4 carpet), the reading room's are boards
+		int NoFloor = 0;
+		for (const FTone& T : M.Tones)
+		{
+			NoFloor += T.Floor < 1 || T.Floor > 4 ? 1 : 0;
+		}
+		const int Reading = M.FindTone("reading_room");
+		CHECK(NoFloor == 0 && Reading >= 0 && M.ToneAt(Reading)->Floor == 1, "every room tone has a floor underfoot (%d without), the reading room's boards", NoFloor);
 	}
 	int Lifts = 0, NoWayBack = 0;
 	std::string FirstOneWay;

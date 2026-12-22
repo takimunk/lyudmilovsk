@@ -37,6 +37,10 @@ public:
 	void CenterOnPlayer();
 	FVector2D GetCenter() const { return Center; }
 	float GetZoom() const { return Zoom; }
+	/** A gamepad's stick and triggers: Move in map-view units (the view goes that way, up is north), Zoom in wheel steps. */
+	void PadNudge(const FVector2D& Move, float ZoomSteps);
+	/** The guide's list picked a species by keys: its birds are ringed (none: only the mouse's hover). */
+	void SetPicked(FName Species) { Picked = Species; }
 	/** Called when the reader moves or zooms the map. */
 	TFunction<void(const FVector2D&, float)> OnMoved;
 
@@ -88,4 +92,5 @@ private:
 	/** The mouse over the map (local), for the guide's hover; negative when it is off. */
 	FVector2D Mouse = FVector2D(-1.0, -1.0);
 	FVector2D LastSize = FVector2D(900.f, 560.f);
+	FName Picked;
 };

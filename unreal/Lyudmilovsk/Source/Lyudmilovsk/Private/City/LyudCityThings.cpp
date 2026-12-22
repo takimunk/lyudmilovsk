@@ -5576,7 +5576,9 @@ float ULyudCityThings::ToneLevel(float Volume) const
 		return Volume;
 	}
 	const float Keep = FMath::Lerp(1.f, LyudCityThingsImpl::ToneOutdoorKeep, FMath::Clamp(Sound->GetOutdoors(), 0.f, 1.f));
-	return FMath::Clamp(Volume * Sound->MasterVolume * Sound->AmbienceVolume * Keep, 0.f, 1.f);
+	// a little lower while someone speaks (the soundscape's voice duck): the room makes way for the words
+	const float Duck = 1.f - 0.25f * Sound->GetVoiceDuck();
+	return FMath::Clamp(Volume * Sound->MasterVolume * Sound->AmbienceVolume * Keep * Duck, 0.f, 1.f);
 }
 
 void ULyudCityThings::SetTone(int32 Tone)
@@ -5591,6 +5593,8 @@ void ULyudCityThings::SetTone(int32 Tone)
 	if (ULyudSoundscapeSubsystem* Glass = ULyudSoundscapeSubsystem::Get(this))
 	{
 		Glass->SetNearWindows(T ? T->Windows : 0.f);
+		// and the hero's steps on its floor (boards, tiles, linoleum, carpet)
+		Glass->SetIndoorFloor(T ? T->Floor : 0);
 	}
 	{
 		LyudCity::FRng Rng;
@@ -5612,19 +5616,46 @@ void ULyudCityThings::SetTone(int32 Tone)
 	{
 		// made once and kept (never destroyed by itself): the next tones reuse it
 		ToneAudio = UGameplayStatics::CreateSound2D(World, Loop, 1.f, 1.f, 0.f, nullptr, false, false);
+		if (ToneAudio)
+		{
+			// a world sound, paused with the world under the menu (CreateSound2D makes a UI sound, which played on at full)
+			ToneAudio->bIsUISound = false;
+		}
 	}
 	if (!ToneAudio)
 	{
 		return;
 	}
-	if (PlayingLoop == Loop && ToneAudio->IsPlaying())
+	const bool bToneFading = ToneAudio->GetPlayState() == EAudioComponentPlayState::FadingOut;
+	if (PlayingLoop == Loop && ToneAudio->IsPlaying() && !bToneFading)
 	{
 		// the same loop in the next room (a cafe after a cafe): only the level moves
 		ToneAudio->AdjustVolume(LyudCityThingsImpl::ToneFadeIn, Level);
 	}
 	else
 	{
-		ToneAudio->Stop();
+		if (ToneAudio->IsPlaying() && World)
+		{
+			// another room's air: the old tone fades out by itself (and goes when it has) under the new one coming up. Cut
+			// dead, the step from the cafe into its kitchen dropped the room into silence for a moment first. At most two
+			// tones are ever alive: one leaving, one here.
+			ToneAudio->bAutoDestroy = true;
+			if (!bToneFading)
+			{
+				ToneAudio->FadeOut(LyudCityThingsImpl::ToneFadeOut, 0.f);
+			}
+			ToneAudio = UGameplayStatics::CreateSound2D(World, Loop, 1.f, 1.f, 0.f, nullptr, false, false);
+			if (!ToneAudio)
+			{
+				ToneLevelSet = -1.f;
+				return;
+			}
+			ToneAudio->bIsUISound = false;
+		}
+		else
+		{
+			ToneAudio->Stop();
+		}
 		ToneAudio->SetSound(Loop);
 		ToneAudio->FadeIn(LyudCityThingsImpl::ToneFadeIn, Level);
 	}

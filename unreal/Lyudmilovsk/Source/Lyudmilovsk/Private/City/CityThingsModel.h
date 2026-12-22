@@ -558,6 +558,9 @@ namespace LyudCity
 		std::vector<std::pair<uint8_t, int>> ByWeather;
 		/** How much of the rain on its windows is heard inside, 0..1 (the soundscape's glass voice, SetNearWindows). */
 		float Windows = 0.f;
+		/** What the hero's steps sound on in the room ("floor": wood, tile, lino, carpet): 1..4, 0 not said (the
+		 *  soundscape's indoor default; ULyudSoundscapeSubsystem::SetIndoorFloor). */
+		int Floor = 0;
 	};
 
 	/**
@@ -5109,6 +5112,10 @@ namespace LyudCity
 				T.EveryMax = std::min(600.f, std::max(T.EveryMin, Every[1].F(T.EveryMin)));
 				T.ShotVolume = std::min(1.f, std::max(0.f, V["shot_volume"].F(0.5f)));
 				T.Windows = std::min(1.f, std::max(0.f, V["windows"].F(0.f)));
+				{
+					const std::string ToneFloor = V["floor"].S();
+					T.Floor = ToneFloor == "wood" ? 1 : ToneFloor == "tile" ? 2 : ToneFloor == "lino" ? 3 : ToneFloor == "carpet" ? 4 : 0;
+				}
 				if (ToneIndex.count(T.Id) == 0)
 				{
 					ToneIndex[T.Id] = (int)Tones.size();

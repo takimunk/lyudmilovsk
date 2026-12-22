@@ -13,7 +13,7 @@ The recorded announcer's callouts are flight.auto.<id> (the subtitle). The same 
 line.flightauto.<id>.1, because tools/gen_voice.py voices only line.<speaker>.<scene>.<n> keys: speaker `flightauto`
 in localization/voice.json. Never edit the alias by hand.
 
-Checks: every key in ru, en and ja, no empty text, the same {n} placeholders, the same "[E] " prefix in every language,
+Checks: every key in ru, en and ja, no empty text, the same {n} placeholders, the same "E — " prefix in every language (ja "E："),
 no key that another table already owns, and the lengths below (panel captions must fit their plates; a subtitle must fit
 two lines). Length is counted in cells: a full-width character (kana, kanji, full-width punctuation) is 2, anything else 1.
 """
@@ -49,7 +49,7 @@ LIMITS = (
     ("flight.book.", 112),
     ("ui.flight.toast.", 64),
     ("ui.flight.no.", 64),
-    ("ui.flight.", 48),         # an [E] prompt
+    ("ui.flight.", 48),         # an "E — ..." prompt
     ("dev.", 48),
     ("place.", 28),
 )
@@ -104,8 +104,8 @@ def problems(strings):
                 bad.append("%s: %s placeholders differ from ru" % (key, l))
             if t != t.strip() or "  " in t:
                 bad.append("%s: %s has stray spaces" % (key, l))
-            if t.startswith("[E] ") != v.get("ru", "").startswith("[E] "):
-                bad.append("%s: %s and ru differ in the [E] prefix" % (key, l))
+            if bool(re.match(r"E( \u2014 |\uFF1A)", t)) != v.get("ru", "").startswith("E \u2014 "):
+                bad.append("%s: %s and ru differ in the \"E — \" prefix" % (key, l))
             n = limit_of(key)
             if n is not None and cells(t) > n:
                 bad.append("%s: %s is %d cells, the limit is %d: %s" % (key, l, cells(t), n, t))

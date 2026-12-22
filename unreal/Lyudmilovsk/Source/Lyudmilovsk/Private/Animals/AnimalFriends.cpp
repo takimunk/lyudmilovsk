@@ -1,4 +1,5 @@
 #include "Animals/AnimalFriends.h"
+#include "UI/LyudUIStyle.h"
 #include "LyudSimUnits.h"
 #include "LyudSlate.h"
 
@@ -305,16 +306,16 @@ namespace
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight()
 					[
-						SNew(STextBlock).Text(Args._Title).Font(FCoreStyle::GetDefaultFontStyle("Bold", 18)).ColorAndOpacity(Warm)
+						SNew(STextBlock).Text(Args._Title).Font(LyudUI::Font(18, "Bold")).ColorAndOpacity(Warm)
 					]
 					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 14.f)
 					[
-						SAssignNew(Box, SEditableTextBox).Text(Args._Initial).Font(FCoreStyle::GetDefaultFontStyle("Regular", 18))
+						SAssignNew(Box, SEditableTextBox).Text(Args._Initial).Font(LyudUI::Font(18))
 							.MinDesiredWidth(340.f).SelectAllTextWhenFocused(true).ClearKeyboardFocusOnCommit(false).OnTextCommitted(Args._OnDone)
 					]
 					+ SVerticalBox::Slot().AutoHeight()
 					[
-						SNew(STextBlock).Text(Args._Hint).Font(FCoreStyle::GetDefaultFontStyle("Regular", 12)).ColorAndOpacity(Paper)
+						SNew(STextBlock).Text(Args._Hint).Font(LyudUI::Font(12)).ColorAndOpacity(Paper)
 					]
 				]
 			];
