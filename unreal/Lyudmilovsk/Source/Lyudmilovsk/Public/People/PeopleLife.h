@@ -207,11 +207,11 @@ public:
 	 * feature's pick. Every model is one of the story's people's (ResolveModels), and the townsfolk borrow them; the
 	 * life never draws a borrowed look within lyud.People twin range (60 m) of its owner's body (PickTownBodies). A
 	 * feature's body can't be let go of and taken back as the life's are, so the look is chosen once, as it is made:
-	 * Model unless its owner (not Person) is shown within NearCm of At, else the look of another of the story's people
-	 * of the same sex and age (a child, an adult) none of whom is shown within NearCm, the same for the same person.
+	 * Model unless its owner (not Person) is shown within WithinCm of At, else the look of another of the story's people
+	 * of the same sex and age (a child, an adult) none of whom is shown within WithinCm, the same for the same person.
 	 * docs/audits/people-spacing/twin_body.md.
 	 */
-	FString FeatureLook(int32 Person, const FString& Model, const FVector& At, float NearCm) const;
+	FString FeatureLook(int32 Person, const FString& Model, const FVector& At, float WithinCm) const;
 	/** Tags a feature's body that shows Person (-1: nobody in the life) in a look that isn't theirs ("TownLook"):
 	 *  InstanceReport counts it as a lookalike, not as the look's owner seen twice. */
 	void MarkBorrowedLook(AActor* Body, int32 Person, const FString& Model) const;
