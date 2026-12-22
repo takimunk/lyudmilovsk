@@ -80,6 +80,9 @@ private:
 	float Clock = 0.f;
 	float ScheduleTimer = 0.f;
 	float SmokeDebt = 0.f;
+	/** Seconds left of the white-grey gush off the embers the hero has just put out (raked apart and smothered). */
+	float Smother = 0.f;
+	float SmotherDebt = 0.f;
 	uint32 Rng = 77u;
 	int32 Forced = -1;
 	bool bLit = false;

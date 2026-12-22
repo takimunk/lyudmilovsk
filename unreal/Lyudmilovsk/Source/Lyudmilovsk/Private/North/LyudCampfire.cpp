@@ -187,11 +187,19 @@ void ALyudCampfire::Toggle()
 	bHeroChose = true;
 	bHeroLit = !bLit;
 	bLit = bHeroLit;
-	// heard at once, before the flames catch or die down: the strike that lights it, the hiss of the embers smothered
+	// heard at once, before the flames catch or die down: the strike that lights it; the burning logs knocked apart and
+	// the hiss of the embers smothered (the hiss alone, a cigarette's, was too small for a fire)
 	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 	{
-		Scape->PlayEffect(bLit ? TEXT("lighter_flick") : TEXT("cig_putout"), GetActorLocation() + FVector(0.f, 0.f, 20.f), bLit ? 0.8f : 1.f);
+		const FVector At = GetActorLocation() + FVector(0.f, 0.f, 20.f);
+		Scape->PlayEffect(bLit ? TEXT("lighter_flick") : TEXT("cig_putout"), At, bLit ? 0.8f : 1.f);
+		if (!bLit && Burn > 0.2f)
+		{
+			Scape->PlayEffect(TEXT("sail_bump_wood"), At, 0.45f);
+		}
 	}
+	// put out while it burned: a gush of white-grey smoke off the smothered embers for a few seconds (it only thinned)
+	Smother = !bLit && Burn > 0.2f ? 4.f : 0.f;
 	UE_LOG(LogTemp, Display, TEXT("NORTH campfire %s by the hero"), bLit ? TEXT("lit") : TEXT("put out"));
 }
 
@@ -474,6 +482,23 @@ void ALyudCampfire::Tick(float DeltaTime)
 	// grey smoke into the North's steam pool
 	if (ULyudNorthSubsystem* N = ULyudNorthSubsystem::Get(this))
 	{
+		if (Smother > 0.f)
+		{
+			// the smothered embers' gush: thicker and whiter than the fire's own smoke, falling off over its seconds
+			SmotherDebt += DeltaTime * 7.f * (Smother / 4.f);
+			Smother = FMath::Max(0.f, Smother - DeltaTime);
+			while (SmotherDebt >= 1.f)
+			{
+				SmotherDebt -= 1.f;
+				if (ALyudNorthSteam* Fx = N->Steam())
+				{
+					const float A = LyudNorthModel::Rand01(Rng) * 2.f * PI;
+					const float R = 25.f * LyudNorthModel::Rand01(Rng);
+					Fx->Emit(GetActorLocation() + FVector(FMath::Cos(A) * R, FMath::Sin(A) * R, 25.f), FVector(FMath::Cos(A) * 20.f, FMath::Sin(A) * 20.f, 140.f),
+						45.f, 260.f + 100.f * LyudNorthModel::Rand01(Rng), 0.3f, 4.5f, 20.f, 0.9f, 0.3f, 0.8f);
+				}
+			}
+		}
 		SmokeDebt += DeltaTime * 2.5f * Burn;
 		while (SmokeDebt >= 1.f)
 		{
