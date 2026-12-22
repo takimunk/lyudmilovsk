@@ -11,7 +11,6 @@
 class SWidget;
 class SLyudBookReader;
 class FLyudHeldProp;
-class AHeroCharacter;
 
 /** A sentence copied from a book into the diary's «Цитаты» (docs/books.md "Quotes"). */
 USTRUCT()
