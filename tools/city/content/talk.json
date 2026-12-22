@@ -3077,7 +3077,8 @@
    "about": "a quiet public hall: soft room tone, a far murmur, a slow wall clock (the cable car station's hall loop)",
    "loop": "station_hall",
    "volume": 0.22,
-   "windows": 0.4
+   "windows": 0.4,
+   "floor": "lino"
   },
   "reading_room": {
    "about": "a library or a reading room: the hall's hush quieter, now and then a page (diary_page: the wav is in audio/sfx, plays once imported)",
@@ -3091,7 +3092,8 @@
     40
    ],
    "shot_volume": 0.35,
-   "windows": 0.7
+   "windows": 0.7,
+   "floor": "wood"
   },
   "cafe_room": {
    "about": "a café or a canteen: murmur, cutlery, now and then a cup or a plate",
@@ -3111,7 +3113,8 @@
    "weather": {
     "rain": "cafe_full"
    },
-   "windows": 0.5
+   "windows": 0.5,
+   "floor": "tile"
   },
   "bar_room": {
    "about": "a bar or a dumpling house: the room's murmur over a kitchen through the wall",
@@ -3131,7 +3134,8 @@
    "weather": {
     "rain": "bar_full"
    },
-   "windows": 0.4
+   "windows": 0.4,
+   "floor": "wood"
   },
   "kitchen_shop": {
    "about": "a bakery or a pasty bar: the kitchen through the wall, the till now and then",
@@ -3144,7 +3148,9 @@
     15,
     40
    ],
-   "shot_volume": 0.35
+   "shot_volume": 0.35,
+   "windows": 0.4,
+   "floor": "tile"
   },
   "shop_room": {
    "about": "a shop: quiet, the till's coins now and then",
@@ -3157,7 +3163,9 @@
     16,
     45
    ],
-   "shot_volume": 0.35
+   "shot_volume": 0.35,
+   "windows": 0.5,
+   "floor": "tile"
   },
   "cold_counter": {
    "about": "a fish shop or an ice-cream freezer: a compressor's hum",
@@ -3170,12 +3178,16 @@
     18,
     50
    ],
-   "shot_volume": 0.3
+   "shot_volume": 0.3,
+   "windows": 0.3,
+   "floor": "tile"
   },
   "empty_room": {
    "about": "a shut café at night: only the hall's hush, very low",
    "loop": "station_hall",
-   "volume": 0.06
+   "volume": 0.06,
+   "windows": 0.5,
+   "floor": "tile"
   },
   "sport_hall": {
    "about": "a sports hall: a ball bouncing (ball_bounce: tools/town_sounds.py, the stand-in plays until it is imported)",
@@ -3189,13 +3201,15 @@
     12
    ],
    "shot_volume": 0.4,
-   "windows": 0.3
+   "windows": 0.3,
+   "floor": "wood"
   },
   "clock_room": {
    "about": "a clockmaker's or a keeper's room: a wall clock ticking once a second (clock_tick: tools/town_sounds.py; the stopwatch stands in until it is imported)",
    "loop": "clock_tick",
    "volume": 0.18,
-   "windows": 0.3
+   "windows": 0.3,
+   "floor": "wood"
   },
   "cafe_full": {
    "about": "a cafe full in the rain (docs/indoor_weather.md): the murmur louder, cups and plates more often, the rain on the windows",
@@ -3213,7 +3227,8 @@
    ],
    "shot_volume": 0.45,
    "closed": "empty_room",
-   "windows": 0.6
+   "windows": 0.6,
+   "floor": "tile"
   },
   "bar_full": {
    "about": "a bar or a dumpling house full in the rain: louder, glasses and coins more often",
@@ -3230,7 +3245,8 @@
    ],
    "shot_volume": 0.45,
    "closed": "empty_room",
-   "windows": 0.5
+   "windows": 0.5,
+   "floor": "wood"
   },
   "store_floor": {
    "about": "the department store's floor: the hall's hush, the tills, now and then the tannoy's chime before an announcement (tannoy_chime: tools/town_sounds.py; the cable car's station chime stands in until it is imported)",
@@ -3247,13 +3263,15 @@
     40
    ],
    "shot_volume": 0.35,
-   "windows": 0.4
+   "windows": 0.4,
+   "floor": "tile"
   },
   "flat_radio": {
    "about": "a block of flats' stairs and rooms: a neighbour's radio through the wall, mostly its bass and beat (radio_wall: tools/town_sounds.py; silent until it is imported)",
    "loop": "radio_wall",
    "volume": 0.1,
-   "windows": 0.5
+   "windows": 0.5,
+   "floor": "lino"
   },
   "lighthouse_room": {
    "about": "the lighthouse keeper's room (P-PIER): a hush high over the sea, the keeper's cat purring, the buoy's bell and a far foghorn now and then, the wind at the glass",
@@ -3273,7 +3291,8 @@
    "windows": 1.0,
    "weather": {
     "rain": "lighthouse_storm"
-   }
+   },
+   "floor": "wood"
   },
   "lighthouse_storm": {
    "about": "the lighthouse in the rain and the storm: the keeper's radio crackles with ship talk (static, the dial, morse), the wind and the rain on every pane",
@@ -3293,7 +3312,8 @@
     14
    ],
    "shot_volume": 0.42,
-   "windows": 1.0
+   "windows": 1.0,
+   "floor": "wood"
   }
  },
  "tone_by": {
@@ -3380,6 +3400,16 @@
   "water_sip": "food_swallow",
   "whistle_short": "sail_whistle_short",
   "wood_creak": "sail_mast_creak",
-  "_doc_loops": "never a loop for an act (an act plays one-shots: PlayEffect, fire and forget; a looping asset there plays on with nothing to stop it), never a one-shot for a tone's loop; the ids taken out on 2026-12-22 for that (wind_soft, the hums, the hisses, waltz, pan_sizzle...) play nothing until their own sound is made: docs/audits/silent_sounds_1222.md"
+  "_doc_loops": "never a loop for an act (an act plays one-shots: PlayEffect, fire and forget; a looping asset there plays on with nothing to stop it), never a one-shot for a tone's loop; the ids taken out on 2026-12-22 for that (wind_soft, the hums, the hisses, waltz, pan_sizzle...) play nothing until their own sound is made: docs/audits/silent_sounds_1222.md",
+  "_doc_round2": "sound polish round 2 (docs/audits/sound_polish_1222.md): the acts that still played nothing get the nearest committed sound until their own is made",
+  "file_rasp": "skate_stop",
+  "tools_clank": "rest_tray",
+  "weights_clank": "rest_tray",
+  "bag_punch": "snowball_hit",
+  "pool_splash": "swim_dive",
+  "leaves_rustle": "venik_swish",
+  "brush_strokes": "venik_swish",
+  "plane_wood": "snow_scoop",
+  "foosball_rattle": "pingpong_ball"
  }
 }

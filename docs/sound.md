@@ -26,7 +26,9 @@ Starts by itself in every game world and spawns a transient holder actor with:
 | Far one-shots placed 300 m off in their direction: ship horn, foghorn (in mist), bell buoy (waves), dogs across the valley at night; the town's murmur by day | Poisson clocks per kind, by distance to the sea, fog, waves, the sun |
 | The computer club: room tone where its people are; typing, clicking, old consoles at the people | humans' `ASkeletalMeshActor`s (`/Characters/Humans/`) found once |
 
-Volumes for the settings menu: `SetVolumes(Master, Ambience, Music, Effects)`.
+Volumes for the settings menu: `SetVolumes(Master, Ambience, Music, Effects)`. The ambience slider takes the bed, the
+town's murmur, the club's room tone and the rooms' tones; the effects slider every placed sound, the voices and the
+interface.
 
 The mix around it (docs/audits/sound_polish_1222.md):
 
@@ -40,7 +42,34 @@ The mix around it (docs/audits/sound_polish_1222.md):
   music ~6 dB and the bed ~2 dB while it plays;
 - under the pause menu (`SetMenuPause`, from `ULyudGameMenuSubsystem`) the music goes on lower and the bed is heard
   muffled; the world's own sounds pause with it;
-- `AttachLoop(..., FadeInSeconds)` brings a loop up from silence (the cable car's drive, the lift).
+- `AttachLoop(..., FadeInSeconds)` brings a loop up from silence (the cable car's drive, the lift);
+- the voices are levelled by speaker (`VoiceGain`: sound_gain.json "voices", `tools/audio_levels.py --voices`, toward
+  -20 LUFS) and the birds' calls by call (`AssetGain`: "assets", `--birds`, toward -13 LUFS), at every player of them.
+
+## Indoors
+
+- **Steps on the floor**: indoors the player's steps sound on the room's floor instead of the weather's ground (the bed's
+  footstep voice, `FAmbienceParams::Floor`): boards (the plank's knock over its hollow, one step in six or so a creak),
+  tiles or stone (a hard click, the bare room's slap), linoleum (a soft slap, now and then a rubber squeak), carpet (a
+  pad). The room tone says which (`"floor"`, docs/city_interiors.md "Room tones"; `SetIndoorFloor`), linoleum where none.
+- **The room rings**: a reverb by the same floor (`UpdateRoomReverb`: four code-built `UReverbEffect`s through
+  `UGameplayStatics::ActivateReverbEffect`, tag `LyudRoom`; tiles 1.1 s and bright .. carpet 0.4 s), let go outdoors,
+  under water, on Europa and in flight. Only placed effects send to it; the music, the bed, 2D voices and the interface
+  stay dry. `lyud.Sound.Reverb 0` for A/B.
+- **Rain on the windows**: each room tone's `windows` share (`SetNearWindows`, the shops' windows too).
+- Not yet: no umbrella the hero holds exists (the only one is the store's lost umbrella, a quest thing in the pack), so
+  nothing calls `SetUmbrella` (`lyud.Sound.Umbrella` tests it).
+
+## The interface
+
+`ULyudSoundscapeSubsystem::PlayUI(Context, ELyudUISound, Value)`: UI sounds (heard under the paused menu) at the effects
+volume, about -30 LUFS, from committed takes until sounds of their own are made (`/Game/Audio/UI/S_ui_<kind>_01` wins when
+imported): the focus moving by keys or a pad (Slate's `OnFocusChanging`, cause Navigation) the spacecraft panel's lamp tick;
+a button or a choice stepped its toggle; a screen back and the menu closing its relay, the menu opening its other toggle; a
+volume slider a tick each twentieth, rising in pitch, at the new level; a HUD note a soft low tick, a quest's news a page
+of the diary, a quest done the panel's three rising notes (`sc_chime` 02). Each kind has a cooldown (a held d-pad ticks,
+not rattles), a press and what follows are one sound, a burst of toasts one. Callers: `SLyudGameMenu` (MakeButton,
+MakeCycler, Back), `LyudSettings::SetVolume`, `ULyudGameScreen::Toast` and its quest news, `SetMenuPause`.
 
 ## Weather (`Private/Audio/WeatherVoices.h`, `AmbienceWeather.cpp`)
 
@@ -66,7 +95,8 @@ turns the state into the bed's inputs.
 | Thunder's storm | strikes scatter round a centre that is ~11 km off as a thundery episode starts and ends and ~1 km in its middle | `RegimeProgress` in `ULyudWeatherSubsystem::Tick` |
 
 Footsteps take the snow underfoot from `ULyudWinterSubsystem::GetSnowDepthAt` (drifts; a cleared path keeps a thin
-crunching crust while the winter's snow lies) and walk on the sea ice where `IsIceWalkable`. Not yet: no umbrella item calls `SetUmbrella` and no place calls `SetNearWindows` yet; footsteps indoors.
+crunching crust while the winter's snow lies) and walk on the sea ice where `IsIceWalkable`. Indoors the steps are on
+the room's floor and the rain ticks on its windows ("Indoors" above).
 
 ## Sound points (data only, not played yet)
 
@@ -87,7 +117,11 @@ so moods meet without clashing). The mood: `flight` (a bird), `club` (indoors), 
 (`snow` in winter), `dawn`/`dusk` (sun under 10 degrees), `sea` (within 60 m of the surf), `day`. A cue plays once,
 then a silence of 50-160 s (15-40 s in the air); a big change of place (into the club, into the air, a storm) fades
 the cue out and the next fitting one comes after a breath. Cues aren't repeated within the last four; a mood without a
-fresh cue borrows from its neighbours (`MoodFallbacks`).
+fresh cue borrows from its neighbours (`MoodFallbacks`). The mood changes only after the moment has asked for it for 3 s
+(a step through a door and back cuts nothing); a cabin, a carriage or a kiosk with the open sky all round keeps the
+outdoor moods (`GetOpenSky` over 0.75). A record, a radio, the ship's band, Topi's place, the spaceflight and a
+festival's tune within 100 m (`ULyudFestivalSubsystem::HoldAmbientMusic`) hold the music off (`SetMusicHold`); when the
+last lets go it comes back after 12 s of quiet. Under water it is low-passed (650 Hz) and 6 dB lower.
 
 ## Wind for anything else: `ULyudWindAudioComponent` (`Public/Audio/LyudWindAudio.h`)
 
@@ -98,6 +132,7 @@ flight uses it for the wind round its head (airspeed rush and buffeting).
 
 `lyud.Sound 0` silence (A/B), `lyud.Sound.Bed 0` no procedural bed, `lyud.Music 0`, `lyud.Music.Next`,
 `lyud.Music.Mood <name>`, `lyud.Music.Gap <scale>`, `lyud.Sound.Debug 1`, `lyud.Sound.Steps 0` no footsteps,
+`lyud.Sound.Reverb 0` no rooms' reverb,
 `lyud.Sound.Umbrella 0..1`, `lyud.Sound.Windows 0..1`, `lyud.Sound.Force "Hail=0.8 Melt=1 Glaze=1 Drip=1 IceRate=-1.5
 Puddles=1 FogSignal=1"` (tests: forces those inputs). Weather: `lyud.Weather.*`
 (docs/sea_and_wind.md, "Clouds and rain").

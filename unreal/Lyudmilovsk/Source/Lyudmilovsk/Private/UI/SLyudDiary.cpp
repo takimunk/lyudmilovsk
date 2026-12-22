@@ -22,6 +22,7 @@
 #include "UI/LyudDayLog.h"
 #include "UI/LyudQuests.h"
 #include "UI/LyudUIText.h"
+#include "UI/LyudUIStyle.h"
 #include "UI/SLyudMapView.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBox.h"
@@ -35,8 +36,29 @@
 #include "Widgets/Text/STextBlock.h"
 
 
+/** The live spread's keyboard and gamepad targets while it is being built (null otherwise: the pictures of the pages). */
+static FLyudDiaryPad* GLyudDiaryPadCollect = nullptr;
+
 namespace
 {
+	/** How many targets the live spread has so far (where a list's run starts). */
+	int32 DiaryPadMark()
+	{
+		return GLyudDiaryPadCollect ? GLyudDiaryPadCollect->Targets.Num() : 0;
+	}
+
+	/** The targets made since First are one list (Columns 1) or grid. */
+	void DiaryPadRun(int32 First, int32 Columns)
+	{
+		if (GLyudDiaryPadCollect && GLyudDiaryPadCollect->Targets.Num() > First)
+		{
+			FLyudDiaryPad::FRun& R = GLyudDiaryPadCollect->Runs.AddDefaulted_GetRef();
+			R.First = First;
+			R.End = GLyudDiaryPadCollect->Targets.Num();
+			R.Columns = FMath::Max(1, Columns);
+		}
+	}
+
 	TAutoConsoleVariable<float> CVarPictureScale(TEXT("lyud.Diary.PictureScale"), 1.5f,
 		TEXT("The pictures of the diary's pages (the 3D book, a turning page): render-target pixels per design unit."));
 	TAutoConsoleVariable<int32> CVarPictureGamma(TEXT("lyud.Diary.PictureGamma"), 0,
@@ -131,6 +153,10 @@ namespace
 		{
 			Box->SetScrollOffset(*Was);
 		}
+		if (GLyudDiaryPadCollect)
+		{
+			GLyudDiaryPadCollect->Scrolls.Emplace(ScrollKey, Box);
+		}
 		return Box;
 	}
 
@@ -180,6 +206,26 @@ void SLyudInkButton::Construct(const FArguments& InArgs)
 	Inset = InArgs._Inset;
 	OnClicked = InArgs._OnClicked;
 	ChildSlot[InArgs._Content.Widget];
+	if (InArgs._PadTarget && GLyudDiaryPadCollect)
+	{
+		GLyudDiaryPadCollect->Targets.Add(StaticCastSharedRef<SLyudInkButton>(AsShared()));
+	}
+}
+
+void SLyudInkButton::SetPadCursor(bool bOn)
+{
+	if (bPadCursor != bOn)
+	{
+		bPadCursor = bOn;
+		Invalidate(EInvalidateWidgetReason::Paint);
+	}
+}
+
+void SLyudInkButton::Press()
+{
+	// a copy: the press may rebuild the page this button is on
+	FSimpleDelegate Do = OnClicked;
+	Do.ExecuteIfBound();
 }
 
 int32 SLyudInkButton::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlateRect& MyCullingRect, FSlateWindowElementList& Out,
@@ -200,11 +246,18 @@ int32 SLyudInkButton::OnPaint(const FPaintArgs& Args, const FGeometry& G, const 
 	{
 		LyudDiary::DrawMark(Out, Top + 1, G, SelectedMark, Pos, Size, SelectedColor * Tint, 2.6f, Seed);
 	}
-	if (IsHovered() && !(bSelected && SelectedMark == HoverMark))
+	if ((IsHovered() || bPadCursor) && !(bSelected && SelectedMark == HoverMark))
 	{
 		LyudDiary::DrawMark(Out, Top + 1, G, HoverMark, Pos, Size, MarkColor * Tint * FLinearColor(1, 1, 1, bPressed ? 1.f : 0.75f), 2.f, Seed + 11);
 	}
-	return Top + 2;
+	if (bPadCursor)
+	{
+		// the game menu's focus ring, a little outside the mark, so a key's cursor reads the same on every screen
+		const FVector2D RingPos = Pos - FVector2D(6.f, 4.f), RingSize = Size + FVector2D(12.f, 8.f);
+		FSlateDrawElement::MakeBox(Out, Top + 2, G.ToPaintGeometry(FVector2f(RingSize), FSlateLayoutTransform(FVector2f(RingPos))), LyudUI::FocusRingBrush(),
+			ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, Tint.A));
+	}
+	return Top + 3;
 }
 
 FReply SLyudInkButton::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& E)
@@ -625,6 +678,7 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsRight()
 			.WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping).Justification(ETextJustify::Center)
 		];
 	};
+	const int32 PadFirst = DiaryPadMark();
 	for (const TPair<FName, int32>& P : Held)
 	{
 		const FName Id = P.Key;
@@ -665,6 +719,8 @@ TSharedRef<SWidget> SLyudDiarySpread::ThingsRight()
 			]
 		];
 	}
+	// the cells a row (170 wide, 8 apart in the wrap box's width)
+	DiaryPadRun(PadFirst, FMath::FloorToInt((LyudDiary::PageW - 2 * LyudDiary::Margin - 28 + 8.f) / 178.f));
 	Box->AddSlot().FillHeight(1.f)[Scroll(Grid, State, TEXT("things"))];
 	return Box;
 }
@@ -742,8 +798,10 @@ TSharedRef<SWidget> SLyudDiarySpread::QuestsLeft()
 			];
 		}
 	};
+	const int32 PadFirst = DiaryPadMark();
 	AddQuests(Active, TEXT("ui.diary.active"), false);
 	AddQuests(Done, TEXT("ui.diary.done"), true);
+	DiaryPadRun(PadFirst, 1);
 	if (!Active.Num() && !Done.Num())
 	{
 		List->AddSlot().AutoHeight()[DiaryKey(TEXT("ui.journal.none"), 30.f, LyudDiary::PencilFaint)];
@@ -1813,6 +1871,7 @@ TSharedRef<SWidget> SLyudDiarySpread::MapNote()
 	}
 	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
 	int32 NFound = 0, NAll = 0;
+	const int32 PadFirst = DiaryPadMark();
 	for (const FLyudMapPlace& P : ULyudQuests::Places())
 	{
 		if (P.Kind == TEXT("water") || P.Kind == TEXT("land"))
@@ -1835,6 +1894,7 @@ TSharedRef<SWidget> SLyudDiarySpread::MapNote()
 			]
 		];
 	}
+	DiaryPadRun(PadFirst, 1);
 	Box->AddSlot().AutoHeight().Padding(0, 8, 0, 2)[DiaryKey(TEXT("ui.diary.places"), 30.f, LyudDiary::Ink, true)];
 	Box->AddSlot().AutoHeight()[SNew(SBox).MaxDesiredHeight(190.f)[Scroll(List, State, TEXT("places"))]];
 	Box->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[Words(LyudText::Get(TEXT("ui.map.found"), { FStringFormatArg(NFound), FStringFormatArg(NAll) }), 22.f, LyudDiary::Pencil)];
@@ -2488,9 +2548,189 @@ void SLyudDiaryScreen::Rebuild()
 
 void SLyudDiaryScreen::Refresh()
 {
+	// the live spread's buttons and lists, for the keys (the cursor stays on the same place in the list after a click)
+	Pad.Targets.Reset();
+	Pad.Scrolls.Reset();
+	Pad.Runs.Reset();
+	GLyudDiaryPadCollect = &Pad;
 	Live = MakeSpread(Current);
+	GLyudDiaryPadCollect = nullptr;
 	LiveBox->SetContent(Live.ToSharedRef());
 	TabsBox->SetContent(MakeTabs());
+	if (bPadShown)
+	{
+		const int32 Keep = Pad.Targets.IsValidIndex(PadIndex) ? PadIndex : PadDefault();
+		PadIndex = INDEX_NONE;
+		PadSet(Keep);
+	}
+}
+
+int32 SLyudDiaryScreen::PadDefault() const
+{
+	// the thing chosen on the page, else the first one
+	for (int32 I = 0; I < Pad.Targets.Num(); ++I)
+	{
+		const TSharedPtr<SLyudInkButton> B = Pad.Targets[I].Pin();
+		if (B.IsValid() && B->IsSelected())
+		{
+			return I;
+		}
+	}
+	return Pad.Targets.Num() ? 0 : INDEX_NONE;
+}
+
+void SLyudDiaryScreen::PadSet(int32 I)
+{
+	if (Pad.Targets.IsValidIndex(PadIndex))
+	{
+		if (const TSharedPtr<SLyudInkButton> Was = Pad.Targets[PadIndex].Pin())
+		{
+			Was->SetPadCursor(false);
+		}
+	}
+	PadIndex = Pad.Targets.IsValidIndex(I) ? I : INDEX_NONE;
+	TSharedPtr<SLyudInkButton> Now;
+	if (PadIndex != INDEX_NONE)
+	{
+		Now = Pad.Targets[PadIndex].Pin();
+	}
+	if (!Now.IsValid())
+	{
+		return;
+	}
+	Now->SetPadCursor(bPadShown);
+	if (!bPadShown)
+	{
+		return;
+	}
+	// a row of a list that scrolls is brought into sight
+	static const FName ScrollType(TEXT("SScrollBox"));
+	for (TSharedPtr<SWidget> Up = Now->GetParentWidget(); Up.IsValid(); Up = Up->GetParentWidget())
+	{
+		if (Up->GetType() == ScrollType)
+		{
+			StaticCastSharedPtr<SScrollBox>(Up)->ScrollDescendantIntoView(Now, true, EDescendantScrollDestination::IntoView);
+			break;
+		}
+	}
+}
+
+bool SLyudDiaryScreen::PadMove(int32 DX, int32 DY)
+{
+	if (!bPadShown || !Pad.Targets.IsValidIndex(PadIndex) || !Pad.Targets[PadIndex].IsValid())
+	{
+		// the first key shows the cursor where it would start
+		bPadShown = true;
+		PadIndex = INDEX_NONE;
+		PadSet(PadDefault());
+		return PadIndex != INDEX_NONE;
+	}
+	// in a list or a grid that scrolls: along it by its order while there is a row that way
+	const FLyudDiaryPad::FRun* Run = Pad.Runs.FindByPredicate([this](const FLyudDiaryPad::FRun& R) { return PadIndex >= R.First && PadIndex < R.End; });
+	if (Run)
+	{
+		const int32 InRun = PadIndex - Run->First;
+		int32 Next = INDEX_NONE;
+		if (DY != 0)
+		{
+			Next = PadIndex + DY * Run->Columns;
+		}
+		else if (Run->Columns > 1 && (DX > 0 ? InRun % Run->Columns < Run->Columns - 1 : InRun % Run->Columns > 0))
+		{
+			Next = PadIndex + DX;
+		}
+		if (Next >= Run->First && Next < Run->End && Pad.Targets[Next].IsValid())
+		{
+			PadSet(Next);
+			return true;
+		}
+	}
+	const TSharedPtr<SLyudInkButton> FromButton = Pad.Targets[PadIndex].Pin();
+	const FGeometry& From = FromButton->GetTickSpaceGeometry();
+	const FVector2D FromSize(From.GetAbsoluteSize());
+	const FVector2D C = FVector2D(From.GetAbsolutePosition()) + FromSize * 0.5;
+	const FVector2D Dir(static_cast<double>(DX), static_cast<double>(DY));
+	// how far a target has to be past this one's middle to count as "that way" (rows of one line side by side are not above)
+	const double Edge = FMath::Abs(Dir.X) * FromSize.X * 0.25 + FMath::Abs(Dir.Y) * FromSize.Y * 0.25;
+	int32 Best = INDEX_NONE;
+	double BestScore = TNumericLimits<double>::Max();
+	for (int32 I = 0; I < Pad.Targets.Num(); ++I)
+	{
+		// (leaving a list: not back into it by the places its rows had before it scrolled)
+		if (I == PadIndex || (Run && I >= Run->First && I < Run->End))
+		{
+			continue;
+		}
+		const TSharedPtr<SLyudInkButton> B = Pad.Targets[I].Pin();
+		if (!B.IsValid())
+		{
+			continue;
+		}
+		const FGeometry& G = B->GetTickSpaceGeometry();
+		const FVector2D Size(G.GetAbsoluteSize());
+		if (Size.X < 1.0 || Size.Y < 1.0)
+		{
+			// not drawn yet
+			continue;
+		}
+		const FVector2D D = FVector2D(G.GetAbsolutePosition()) + Size * 0.5 - C;
+		const double Along = D.X * Dir.X + D.Y * Dir.Y;
+		const double Across = FMath::Abs(D.X * Dir.Y - D.Y * Dir.X);
+		// within a wide cone that way (down from the foot of the left page is not the top of the right one)
+		if (Along <= Edge || Across > Along * 2.5 + 40.0)
+		{
+			continue;
+		}
+		const double Score = Along + Across * 2.5;
+		if (Score < BestScore)
+		{
+			BestScore = Score;
+			Best = I;
+		}
+	}
+	if (Best == INDEX_NONE)
+	{
+		return false;
+	}
+	PadSet(Best);
+	return true;
+}
+
+void SLyudDiaryScreen::PadUse()
+{
+	const TSharedPtr<SLyudInkButton> B = bPadShown && Pad.Targets.IsValidIndex(PadIndex) ? Pad.Targets[PadIndex].Pin() : TSharedPtr<SLyudInkButton>();
+	if (!B.IsValid())
+	{
+		PadMove(0, 0);
+		return;
+	}
+	// the lists keep their place across the rebuild a press may ask for
+	for (const TPair<FName, TWeakPtr<SScrollBox>>& S : Pad.Scrolls)
+	{
+		if (const TSharedPtr<SScrollBox> Box = S.Value.Pin())
+		{
+			State->Scrolls.Add(S.Key, Box->GetScrollOffset());
+		}
+	}
+	B->Press();
+}
+
+void SLyudDiaryScreen::PadHide()
+{
+	if (bPadShown)
+	{
+		bPadShown = false;
+		PadSet(PadIndex);
+	}
+}
+
+void SLyudDiaryScreen::PadMap(const FVector2D& Stick, float InZoom, float DeltaTime)
+{
+	if (Live && Live->GetMap())
+	{
+		// a full stick crosses about half the page in a second; a full trigger zooms one wheel step in a quarter second
+		Live->GetMap()->PadNudge(Stick * (520.0 * DeltaTime), InZoom * 4.f * DeltaTime);
+	}
 }
 
 TSharedRef<SLyudDiarySpread> SLyudDiaryScreen::MakeSpread(int32 I)
@@ -2530,6 +2770,8 @@ int32 SLyudDiaryScreen::SpreadFor(ELyudScreenTab Tab) const
 void SLyudDiaryScreen::SetSpread(int32 I)
 {
 	Current = FMath::Clamp(I, 0, Spreads.Num() - 1);
+	// a new spread: the cursor starts again on its chosen thing (or its first)
+	PadIndex = INDEX_NONE;
 	Refresh();
 	if (ULyudGameScreen* O = Owner.Get())
 	{
@@ -2634,7 +2876,7 @@ TSharedRef<SWidget> SLyudDiaryScreen::MakeTabs()
 		const bool bHere = Spreads.IsValidIndex(Current) && Spreads[Current].Section == S;
 		C->AddSlot().Position(FVector2D(X, Y)).Size(FVector2D(W, H))
 		[
-			SNew(SLyudInkButton).HoverMark(LyudDiary::EMark::Box).Selected(false).Seed(900 + K).MarkColor(LyudDiary::PencilFaint)
+			SNew(SLyudInkButton).HoverMark(LyudDiary::EMark::Box).Selected(false).Seed(900 + K).MarkColor(LyudDiary::PencilFaint).PadTarget(false)
 			.OnClicked_Lambda([this, S]()
 			{
 				for (int32 I = 0; I < Spreads.Num(); ++I)
@@ -2669,7 +2911,7 @@ TSharedRef<SWidget> SLyudDiaryScreen::MakeCorner(bool bRight)
 	// a dog-ear at the bottom corner: turns a page forward (right) or back (left)
 	return SNew(SBox).WidthOverride(120.f).HeightOverride(110.f)
 		[
-			SNew(SLyudInkButton).HoverMark(LyudDiary::EMark::Circle).Seed(bRight ? 501 : 502).MarkColor(LyudDiary::PencilFaint).Inset(FMargin(30.f, 30.f))
+			SNew(SLyudInkButton).HoverMark(LyudDiary::EMark::Circle).Seed(bRight ? 501 : 502).MarkColor(LyudDiary::PencilFaint).Inset(FMargin(30.f, 30.f)).PadTarget(false)
 			.OnClicked_Lambda([this, bRight]() { TurnTo(Current + (bRight ? 1 : -1)); })
 			[
 				SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)

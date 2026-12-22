@@ -5,6 +5,14 @@
 `ULyudSoundscapeSubsystem::PlayEffect` / `AttachLoop`, literal `/Game/Audio` paths, data JSON) and whether it plays.
 How an id plays: docs/sound.md; the town's `sound_alias`: docs/city_interiors.md "Room tones".
 
+Stand-ins added 2026-12-22 (docs/audits/sound_polish_1222.md, round 2; tools/city/content/talk.json `sound_alias`):
+`file_rasp` -> `skate_stop`, `tools_clank` and `weights_clank` -> `rest_tray`, `bag_punch` -> `snowball_hit`,
+`pool_splash` -> `swim_dive`, `leaves_rustle` and `brush_strokes` -> `venik_swish`, `plane_wood` -> `snow_scoop`,
+`foosball_rattle` -> `pingpong_ball`; the flats' tone loop `radio_wall` -> `rest_music` (Content/City/sound_alias.json).
+Still silent, nothing committed close enough: `birds_morning`, `choir_hum`, `piano_chord`, `footsteps_run` (and
+`bees_hive`, `frogs_reed`, which nothing plays yet). The interface's own sounds (`/Game/Audio/UI/S_ui_<kind>_01`) are
+not made: the spacecraft panel's and the diary's takes stand in (docs/sound.md "The interface").
+
 ## Made procedurally, waiting for the Mac's import
 
 `tools/festival_sounds.py` (numpy, pinned seeds, the same bytes every run, nothing paid) makes these; the wavs and their

@@ -219,6 +219,7 @@ void ULyudGameScreen::Open(ELyudScreenTab InTab)
 		return;
 	}
 	Tab = InTab;
+	bDiaryMouseSeen = false;
 	if (IsOpen())
 	{
 		if (Screen && Phase == EPhase::Reading)
@@ -604,6 +605,7 @@ void ULyudGameScreen::Toast(const FText& Text, bool bQuest)
 {
 	if (Hud)
 	{
+		ULyudSoundscapeSubsystem::PlayUI(this, bQuest ? ELyudUISound::Quest : ELyudUISound::Note);
 		Hud->Toast(Text, bQuest);
 	}
 }
@@ -623,6 +625,7 @@ void ULyudGameScreen::OnNews(ELyudQuestNews What, FName Id)
 		Toast(LyudText::Get(TEXT("ui.toast.quest_stage"), { FStringFormatArg(Title) }), true);
 		break;
 	case ELyudQuestNews::Done:
+		ULyudSoundscapeSubsystem::PlayUI(this, ELyudUISound::Done);
 		Toast(LyudText::Get(TEXT("ui.toast.quest_done"), { FStringFormatArg(Title) }), true);
 		break;
 	case ELyudQuestNews::Place:
@@ -895,15 +898,44 @@ void ULyudGameScreen::TurnBy(int32 N)
 
 bool ULyudGameScreen::KeysOnDiary(APlayerController* PC)
 {
-	// a page forward or back; C finds the hero on the map
-	// (on a gamepad: the shoulders or the d-pad)
-	const bool bNext = PC->WasInputKeyJustPressed(EKeys::D) || PC->WasInputKeyJustPressed(EKeys::Right) || PC->WasInputKeyJustPressed(EKeys::PageDown)
-		|| PC->WasInputKeyJustPressed(EKeys::Gamepad_RightShoulder) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right);
-	const bool bPrev = PC->WasInputKeyJustPressed(EKeys::A) || PC->WasInputKeyJustPressed(EKeys::Left) || PC->WasInputKeyJustPressed(EKeys::PageUp)
-		|| PC->WasInputKeyJustPressed(EKeys::Gamepad_LeftShoulder) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left);
-	if (bNext || bPrev)
+	// the mouse moved: its hover marks take over from the keys' cursor
+	float MouseX = 0.f, MouseY = 0.f;
+	if (PC->GetMousePosition(MouseX, MouseY))
 	{
-		const int32 To = Screen->CurrentSpread() + (bNext ? 1 : -1);
+		const FVector2D MouseNow(MouseX, MouseY);
+		if (bDiaryMouseSeen && FVector2D::DistSquared(MouseNow, DiaryMouse) > 9.0)
+		{
+			Screen->PadHide();
+		}
+		DiaryMouse = MouseNow;
+		bDiaryMouseSeen = true;
+	}
+	auto Pressed = [PC](std::initializer_list<FKey> Keys)
+	{
+		for (const FKey& K : Keys)
+		{
+			if (PC->WasInputKeyJustPressed(K))
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+	const bool bOnMap = Screen->SpreadAt(Screen->CurrentSpread()).Section == LyudDiary::ESection::Map;
+	// a page forward or back: A / D, PgUp / PgDn, the shoulders always; the arrows and the d-pad move the cursor on the
+	// page once it shows (up, down, Enter or the pad's A show it) and turn the page where there is nothing more that way
+	// (on the map the left stick moves the map, not the cursor)
+	int32 Turn = Pressed({ EKeys::D, EKeys::PageDown, EKeys::Gamepad_RightShoulder }) ? 1
+		: Pressed({ EKeys::A, EKeys::PageUp, EKeys::Gamepad_LeftShoulder }) ? -1 : 0;
+	const bool bSideNext = Pressed({ EKeys::Right, EKeys::Gamepad_DPad_Right }) || (!bOnMap && Pressed({ EKeys::Gamepad_LeftStick_Right }));
+	const bool bSidePrev = Pressed({ EKeys::Left, EKeys::Gamepad_DPad_Left }) || (!bOnMap && Pressed({ EKeys::Gamepad_LeftStick_Left }));
+	if (!Turn && (bSideNext || bSidePrev) && !(Screen->PadShown() && Screen->PadMove(bSideNext ? 1 : -1, 0)))
+	{
+		Turn = bSideNext ? 1 : -1;
+	}
+	if (Turn != 0)
+	{
+		const int32 To = Screen->CurrentSpread() + Turn;
 		if (Screen->TurnTo(To))
 		{
 			const LyudDiary::ESection S = Screen->SpreadAt(To).Section;
@@ -912,11 +944,37 @@ bool ULyudGameScreen::KeysOnDiary(APlayerController* PC)
 		}
 		return true;
 	}
-	if ((PC->WasInputKeyJustPressed(EKeys::C) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top))
-		&& Screen->SpreadAt(Screen->CurrentSpread()).Section == LyudDiary::ESection::Map)
+	const bool bDown = Pressed({ EKeys::Down, EKeys::Gamepad_DPad_Down }) || (!bOnMap && Pressed({ EKeys::Gamepad_LeftStick_Down }));
+	const bool bUp = Pressed({ EKeys::Up, EKeys::Gamepad_DPad_Up }) || (!bOnMap && Pressed({ EKeys::Gamepad_LeftStick_Up }));
+	if (bDown || bUp)
+	{
+		Screen->PadMove(0, bDown ? 1 : -1);
+		return true;
+	}
+	if (Pressed({ EKeys::Enter, EKeys::Gamepad_FaceButton_Bottom }))
+	{
+		Screen->PadUse();
+		return true;
+	}
+	if (Pressed({ EKeys::C, EKeys::Gamepad_FaceButton_Top }) && bOnMap)
 	{
 		Screen->CenterMapOnPlayer();
 		return true;
+	}
+	if (bOnMap)
+	{
+		// the left stick moves the map, the triggers zoom it (right in, left out)
+		FVector2D Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY));
+		const float ZoomIn = PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis) - PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis);
+		const double Tilt = Stick.Size();
+		if (Tilt > 0.2 || FMath::Abs(ZoomIn) > 0.1f)
+		{
+			// past the dead zone, eased in (small tilts move it slowly)
+			Stick = Tilt > 0.2 ? Stick / Tilt * FMath::Square((FMath::Min(Tilt, 1.0) - 0.2) / 0.8) : FVector2D::ZeroVector;
+			const float Dt = PC->GetWorld() ? PC->GetWorld()->GetDeltaSeconds() : 1.f / 60.f;
+			Screen->PadMap(Stick, FMath::Abs(ZoomIn) > 0.1f ? ZoomIn : 0.f, Dt);
+			return true;
+		}
 	}
 	return false;
 }

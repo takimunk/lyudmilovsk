@@ -31,9 +31,15 @@ namespace LyudRestMenu
 	const FLinearColor Rule(0.55f, 0.42f, 0.28f, 0.6f);
 	const FLinearColor Warn(0.62f, 0.14f, 0.08f);
 
-	/** Lines with a price: the engine's Roboto Regular and Bold have no ₽ (U+20BD), its Medium face has. */
+	/** Lines with a price: the engine's Roboto Regular and Bold have no ₽ (U+20BD), its Medium face has. Only Russian writes
+	 *  "₽" (en "rub.", ja "ルーブル"); the one-file Medium composite has no kana or kanji (no fallback face), so the other
+	 *  languages take the UI's own font, whose fallback has them. */
 	FSlateFontInfo MoneyFont(int32 Size)
 	{
+		if (LyudText::Language() != TEXT("ru"))
+		{
+			return LyudUI::Font(Size, "Bold");
+		}
 		// one composite font for the run (the path constructor of FSlateFontInfo is deprecated); file-backed, no UObjects in it
 		static const TSharedPtr<const FCompositeFont> Medium = MakeShared<FCompositeFont>(NAME_None,
 			FPaths::EngineContentDir() / TEXT("Slate/Fonts/Roboto-Medium.ttf"), EFontHinting::Default, EFontLoadingPolicy::LazyLoad);

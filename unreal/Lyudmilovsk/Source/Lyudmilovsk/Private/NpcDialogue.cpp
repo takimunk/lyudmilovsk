@@ -1064,7 +1064,7 @@ void ANpcTalkDirector::ShowLine()
 		// spoken at full level with the volume turned down
 		ULyudSoundscapeSubsystem* VoiceScape = ULyudSoundscapeSubsystem::Get(this);
 		// made, then started as a world sound: SpawnSound2D makes a UI sound, which went on talking under the pause menu
-		Voice = UGameplayStatics::CreateSound2D(this, Sound, VoiceScape ? VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f, 1.f, 0.f,
+		Voice = UGameplayStatics::CreateSound2D(this, Sound, VoiceScape ? VoiceScape->VoiceGain(Sound) * VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f, 1.f, 0.f,
 			nullptr, false, true);
 		if (Voice)
 		{

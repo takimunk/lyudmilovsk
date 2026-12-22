@@ -626,7 +626,7 @@ void SLyudTransitScreen::Construct(const FArguments& InArgs)
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 					[
-						SNew(SButton).ButtonColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.f))
+						SNew(SButton).ButtonStyle(&LyudUI::FlatButton()).ContentPadding(FMargin(10.f, 2.f))
 						.OnClicked_Lambda([]()
 						{
 							if (ULyudTransportSubsystem* T = Active())
@@ -636,7 +636,8 @@ void SLyudTransitScreen::Construct(const FArguments& InArgs)
 							return FReply::Handled();
 						})
 						[
-							SNew(STextBlock).Font(LyudUI::Font(22)).ColorAndOpacity(LyudUI::Text).Text(FText::FromString(TEXT("\u2715")))
+							// "×" (U+00D7, in Roboto itself; the dingbat ✕ is not)
+							SNew(STextBlock).Font(LyudUI::Font(26)).ColorAndOpacity(LyudUI::Text).Text(FText::FromString(TEXT("\u00D7")))
 						]
 					]
 					+ SVerticalBox::Slot().AutoHeight().Padding(8.f, 0.f, 8.f, 10.f)

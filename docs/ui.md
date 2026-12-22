@@ -19,9 +19,17 @@ One game screen, the hero's diary (an A4 planner he takes out of his bag: docs/d
 | V | raises and lowers the film camera (when the hero has one); while it is up: the mouse wheel focuses, the left mouse button takes the picture, R rewinds the film |
 | P | the photo album |
 
-On a gamepad: View (Back) is Tab, the shoulders or the d-pad turn the diary's pages, Y finds you on the map, B puts the diary
-away or shuts a shop; in the game menu (Menu button / F10) the d-pad or the stick moves between items, A presses, left and right
+On a gamepad: View (Back) is Tab, the shoulders turn the diary's pages, Y finds you on the map, B puts the diary away or shuts a
+shop or the bird guide; in the game menu (Menu button / F10) the d-pad or the stick moves between items, A presses, left and right
 step a row's value or a slider, B goes back a page. The item with keyboard or gamepad focus has a warm ring.
+
+Inside the diary the arrows and the d-pad (and the left stick, off the map) move a cursor over what can be pressed on the pages:
+the first up / down / Enter / A shows it on the chosen thing (or the first), it goes to the nearest button that way, along a list
+or the pockets' grid by their order (scrolling it), and left / right turn the page where there is nothing more that way; Enter
+or A presses, moving the mouse hides it. It is the menu's warm ring round the thing (`SLyudDiaryScreen::PadMove`, the buttons
+register while the live spread is built, `FLyudDiaryPad`). On the map spread the left stick moves the map and the triggers zoom.
+In the bird guide up / down (arrows, d-pad, stick) walk the species list and ring that species' birds on the map; the triggers
+zoom. There is no device detection: the hints name the keyboard's keys.
 
 ## Look
 

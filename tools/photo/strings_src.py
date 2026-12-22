@@ -45,7 +45,7 @@ t("ui.photo.dark.ruined", "Плёнка испорчена: на ней ниче
 
 t("ui.photo.album.title", "Альбом", "Album", "アルバム")
 t("ui.photo.album.empty", "Пока ни одного отпечатка.", "Not a single print yet.", "プリントはまだ一枚もない。")
-t("ui.photo.album.keys", "A, D — листать   ·   P — закрыть", "A, D — turn pages   ·   P — close", "A・D：ページをめくる   ·   P：閉じる")
+t("ui.photo.album.keys", "A, D — листать   ·   P — закрыть", "A, D — turn pages   ·   P — close", "A・D：ページをめくる　P：閉じる")
 t("ui.photo.album.page", "{0} / {1}", "{0} / {1}", "{0} / {1}")
 t("ui.photo.album.caption", "{0}, {1}", "{0}, {1}", "{0}　{1}")
 t("ui.photo.album.nowhere", "где-то в пути", "somewhere on the way", "どこかの道で")
@@ -61,7 +61,7 @@ t("ui.photo.contest.no_prints", "Тема месяца — {0}. Отпечатк
 t("ui.photo.contest.pick.title", "На конкурс: {0}", "For the contest: {0}", "コンテストに出す：{0}")
 t("ui.photo.contest.pick.caption", "[{0}]  {1}", "[{0}]  {1}", "[{0}]  {1}")
 t("ui.photo.contest.pick.keys", "1–4 — отдать этот отпечаток   ·   A, D — листать   ·   P — не сейчас",
-  "1–4 — hand in that print   ·   A, D — turn pages   ·   P — not now", "1〜4：そのプリントを出す   ·   A・D：ページをめくる   ·   P：やめておく")
+  "1–4 — hand in that print   ·   A, D — turn pages   ·   P — not now", "1〜4：そのプリントを出す　A・D：ページをめくる　P：やめておく")
 t("ui.photo.contest.entered", "Отпечаток опустили в ящик конкурса. Жюри соберётся {0}-го числа.",
   "The print is in the contest box. The jury sits on the {0}th.", "プリントをコンテストの箱に入れた。審査は{0}日。")
 t("ui.photo.contest.wait", "Отпечаток уже в ящике. Жюри соберётся {0}-го числа.", "The print is already in the box. The jury sits on the {0}th.",
