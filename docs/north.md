@@ -88,6 +88,15 @@ Everything north of Y 1450 is the North's (the east and south-east south of it a
   inside, pine-led (`ridge_pine`) on the dry rises, spruce-led (`ridge_spruce`) on the north falls and in the hollows
   (`_ridge_mix`, a 32 m lattice); stone birch in groves (`GROVE`) with open grass between; `WOOD_DENSITY` holds the
   trees to no more than before (`python3 tools/north_sim/wood_look.py out.png` counts them and draws the mixes).
+  No square anywhere (2026-12-22, round 8): north of the woods the cover draws the shrub belt too (`belt_cover`:
+  thickets of `BELT_CLUMP` with meadow between, thinning north and thicker in the wet hollows by the cover, not by the
+  belt's 130 x 120 m cells; the belt's tiles all stand `BELT_K` x 1.3 x its foot's density and are not carved into
+  world_map's 40 m cells: the cover leaves out snow, cinder, lava, steam and the pads with a frayed edge, `FRAY`; the
+  rhododendron's square frames read as rings, `_rhodo_round`); the belt's foot and the birch groves' end waver
+  (`_meadow_line`) instead of meeting on Y 2700; the glades are lobed, not circles; a lane along every track of the
+  North (`track_clear`, `TRACK_CLEAR`) keeps trees off the trail; the east's old forest gives out on a lobed edge
+  short of Y 1450 (`south_edge`) instead of ending on the tiles' line, and where the east's old and dune tiles overlap
+  (X -1160..-1040, `world_map.EAST_OLD` / `EAST_DUNE`) the cover thins them to the old forest's own density.
 - **Coast**: `north.shore_shift(y)` moves world_map's water line north of Y 1500: coves and points, a bay at the
   river's mouth between two headlands, the lava field's cape.
 - A look without Unreal: `bash tools/north_sim/run.sh ground -1000` (the whole map's ground).
@@ -313,13 +322,15 @@ import_world sets):
 | `rhodo` | GoldenRhododendron .85, SiberianDwarfPine .15 | a frame 45 m round each snowfield | 0.45 | 150 m |
 
 The belt is sorted into 130 x 120 m cells (`BELT_CELL`) and merged into runs along X, so it is a few long actors per
-row. `world_map` carves out snow, cinder, lava, steaming ground and the pads (`tree_free`). The macro shape has no small
+row (all of one density: the thinning north and the thickets are the cover's, `belt_cover`). The cover, not
+`world_map`'s 40 m carving, leaves out snow, cinder, lava, steaming ground and the pads (`tree_free`). The macro shape has no small
 gullies, so alder follows the big hollows only; TerrainGen's own runnels are not known to Python.
 
 Instances: the North had 5132 (stone birch 1813, shrub 3319); now 9634 (stone birch 1813, dwarf pine 3220, alder 1157,
 shrub 1142, rhodo 2302) in 103 actors. The woods between the town and the meadows (Y 1450..2700, `wood_look.py`'s
 estimate of the trees standing after the cover mask): 14 654 with the thin scatter, 13 713 in masses and groves
-(2026-12-22; within 150 m of the trail 4617 -> 3551). The ridge, the groves and the galleries spread their trees'
+(2026-12-22; within 150 m of the trail 4617 -> 3551; round 8: 12 249, 3326 near the trail, with the trail's lane and
+the groves giving out before the belt; the belt itself, Y 2700.., ~7770 -> ~7680 estimated, in 82 actors instead of 125). The ridge, the groves and the galleries spread their trees'
 sizes +-21 % (`FOREST_DETAIL` `scale_spread`, AProceduralForest `ScaleSpread`; 0.16 elsewhere): no extra bake. The whole map: 191 tiles / 110 715 trees before, 230 / 115 217 after
 (`python3 -c "import sys; sys.path.insert(0,'tools'); import world_map as W; f=W.forests(); print(len(f), sum(r[5] for r in f))"`).
 

@@ -246,8 +246,10 @@ def keep_flat(x, y):
     for (px, py), r, soft in PADS:
         k = max(k, _ramp(math.hypot(x - px, y - py), r * 0.7, soft))
     # the hot spring's pad stays exact out past its deck: its basin is a sink on a hillside, and where the pad was only
-    # partly protected the generator's rain drops pooled into it and dug a moat 1..3 m deep round the pool
-    return max(k, _ramp(math.hypot(x - SPRING[0], y - SPRING[1]), 7.0, 9.0))
+    # partly protected the generator's rain drops pooled into it and dug a moat 1..3 m deep round the pool; and out over
+    # the bank the pad is cut into uphill (south): that bank's steep macro slope seeded TerrainGen's bluff, whose
+    # gullies (up to 4 m, round every face within 25 m) ignore partial protection and gouged the pad's edge
+    return max(k, _ramp(math.hypot(x - SPRING[0], y - SPRING[1]), 12.0, 9.0))
 
 
 def shore_shift(y):
@@ -484,6 +486,8 @@ def wood(x, y):
         g = L.fbm(x, y, GROVE[0], 3, 73) + 0.35 * L.fbm(x, y, 420.0, 2, 77) + 0.08 * L.fbm(x, y, 18.0, 2, 78)
         c = _smooth((g - GROVE[1]) / 0.07)
         c *= 1.0 - 0.75 * _smooth((y - 2520.0) / 180.0)                  # groves get rarer toward the meadows
+        c *= _smooth((WOODS_Y[1] - 50.0 - 30.0 * L.fbm(x, 13.0, 160.0, 3, 86) - y) / 40.0)   # and give out on a
+        # wavering line before them, short of the tiles' end
     else:
         mix = _ridge_mix(x, y)
         edge = 1505.0 + 45.0 * L.fbm(x, 3.0, 260.0, 2, 74)               # the wood's wavering foot over the town
@@ -502,16 +506,130 @@ def wood(x, y):
                 c *= _smooth(e / 20.0)
     c *= 1.0 - _smooth((-1100.0 - x) / 100.0)                            # the Topi's dune: no trees by X -1200
     c *= _smooth((W.shore_x(y) - 70.0 - x) / 150.0)                      # open grass on the headlands over the sea
+    lobe = 1.1 + 0.3 * L.fbm(x, y, 24.0, 2, 90)                          # glades with lobed edges, not circles
     for (gx, gy), r, soft in _glades():
         d = math.hypot(x - gx, y - gy)
-        if d < r + soft:
-            c *= 1.0 - _ramp(d, r, soft)
+        if d < (r + soft) * 1.45:
+            c *= 1.0 - _ramp(d, r * lobe, soft)
     return (mix, c)
 
 
+def south_edge(x, y):
+    """0..1: how much of the east's woods (tools/east.py, south of HILLS_Y) stands here. Their tiles end on the
+    straight line Y 1450 where the North's begin, so their old forest gives out before it on a lobed, frayed edge
+    15..100 m short of the line (open grass between it and the ridge's own wavering foot). world_map.forest_cover."""
+    if y < HILLS_Y - 160.0 or x > -670.0:          # (the town's street trees east of X -670 are the town's)
+        return 1.0
+    line = HILLS_Y - 52.0 - 36.0 * L.fbm(x, 5.0, 150.0, 3, 87) - 12.0 * L.fbm(x, y, 30.0, 2, 88)
+    return _smooth((line - y) / 35.0)
+
+
 def cover(x, y):
-    """world_map.forest_cover's hook: 0..1, the share of a forest tile's trees that stand at (x, y)."""
-    return wood(x, y)[1]
+    """world_map.forest_cover's hook: 0..1, the share of a forest tile's trees that stand at (x, y): the woods (wood())
+    up to the meadows, the shrub belt's thickets (belt_cover) beyond; none on the trail (track_clear)."""
+    c = belt_cover(x, y) if y >= WOODS_Y[1] else wood(x, y)[1]
+    return c * track_clear(x, y) if c > 0.0 else 0.0
+
+
+# no tree or shrub on the trail the player walks: the cover opens a lane along every track of the North (TRACKS, routed
+# by tools/terrain.py, and the crossing), clear within TRACK_CLEAR[0] m of its middle (a little more or less by a
+# noise, so the lane's edge is not ruled), full again TRACK_CLEAR[1] m further. Wide enough that the mask's 8 m cells
+# (tools/forest_cover.py, read bilinear) never let a tree onto the track itself.
+TRACK_CLEAR = (5.5, 5.0)
+_TRACK_CELL = 32.0
+
+
+@functools.lru_cache(maxsize=1)
+def _track_segments():
+    """{(i, j): [(ax, ay, bx, by), ...]}: the North's tracks' segments by the _TRACK_CELL cells they pass."""
+    import terrain as T                              # (late: terrain imports world_map, which imports this module)
+    an = T._anchors()
+    lines = [T._route(an[a], an[b]) for a, b in TRACKS if a in an and b in an] + fixed_tracks()
+    cells = {}
+    for line in lines:
+        for (ax, ay), (bx, by) in zip(line, line[1:]):
+            if max(ay, by) < HILLS_Y - 30.0:
+                continue
+            for i in range(int(math.floor(min(ax, bx) / _TRACK_CELL)), int(math.floor(max(ax, bx) / _TRACK_CELL)) + 1):
+                for j in range(int(math.floor(min(ay, by) / _TRACK_CELL)), int(math.floor(max(ay, by) / _TRACK_CELL)) + 1):
+                    cells.setdefault((i, j), []).append((ax, ay, bx, by))
+    return cells
+
+
+def track_distance(x, y, far=_TRACK_CELL):
+    """Metres to the nearest of the North's tracks (up to far)."""
+    cells = _track_segments()
+    i0, j0 = int(math.floor(x / _TRACK_CELL)), int(math.floor(y / _TRACK_CELL))
+    best = far
+    for i in (i0 - 1, i0, i0 + 1):
+        for j in (j0 - 1, j0, j0 + 1):
+            for ax, ay, bx, by in cells.get((i, j), ()):
+                dx, dy = bx - ax, by - ay
+                t = min(1.0, max(0.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy or 1.0)))
+                best = min(best, math.hypot(x - ax - dx * t, y - ay - dy * t))
+    return best
+
+
+def track_clear(x, y):
+    """0 on the trail, 1 away from it (TRACK_CLEAR)."""
+    d = track_distance(x, y)
+    if d >= sum(TRACK_CLEAR) + 3.0:
+        return 1.0
+    return _smooth((d - TRACK_CLEAR[0] - 2.5 * L.fbm(x, y, 20.0, 2, 89)) / TRACK_CLEAR[1])
+
+
+def _meadow_line(x):
+    """Where the shrub belt's foot begins to thicken: it wavers 25..120 m north of the woods' edge (WOODS_Y), the
+    stone birch groves give out 20..80 m south of it, so neither ends on the tiles' straight line."""
+    return WOODS_Y[1] + 75.0 + 70.0 * L.fbm(x, 11.0, 210.0, 3, 85)
+
+
+# the shrub belt's thickets: dwarf pine and alder grow in patches with open meadow between, not as an even scatter in
+# the belt's 130 x 120 m cells (BELT_CLUMP: the patches' scale m, the noise's threshold and softness, the share left
+# between them). The belt's tiles are not carved into 40 m cells round the snow, cinder, lava and pads (the blocky holes
+# and staircase edges of before): the cover leaves those out itself, with a frayed edge (FRAY m). Its mean over the
+# belt is about 1 / BELT_K, the tiles' density is raised by BELT_K, so the belt stands no more shrubs than before
+# (tools/north_sim/wood_look.py; docs/north.md "Forests").
+BELT_CLUMP = (60.0, -0.06, 0.22, 0.1)
+BELT_K = 2.0
+FRAY = 22.0
+
+
+def _belt_free(x, y):
+    """0 where nothing woody grows (tree_free), its edge frayed by up to FRAY metres; 1 elsewhere."""
+    jx = FRAY * (L.fbm(x, y, 45.0, 2, 81) + 0.35 * L.fbm(x, y, 11.0, 1, 83))
+    jy = FRAY * (L.fbm(x, y, 45.0, 2, 82) + 0.35 * L.fbm(x, y, 11.0, 1, 84))
+    return 0.0 if tree_free(x, y) or tree_free(x + jx, y + jy) else 1.0
+
+
+def _rhodo_round(x, y):
+    """The rhododendron's frames (forests(): squares round the snowfields) read as frayed rings: outside the ring in a
+    frame's corners the cover falls to the belt's own share of the two tiles there, so the shrubs stand as thick as the
+    belt round it."""
+    k = 1.0
+    for f in snowfields()[:14]:
+        h = f["r"] + 30.0
+        dx, dy = x - f["x"], y - f["y"]
+        if abs(dx) < h and abs(dy) < h:
+            ring = f["r"] + 30.0 * (0.55 + 0.6 * L.fbm(x, y, 30.0, 2, 84))
+            if math.hypot(dx, dy) > ring:
+                b = _belt_density(y)
+                k *= b / (b + RHODO_DENSITY)
+    return k
+
+
+def belt_cover(x, y):
+    """0..1 north of the woods (WOODS_Y): the shrub belt's thickets (BELT_CLUMP) over the free ground (_belt_free)."""
+    if y > BELT[1] + 40.0:
+        return 1.0
+    n = L.fbm(x, y, BELT_CLUMP[0], 3, 79) + 0.3 * L.fbm(x, y, 340.0, 2, 80)
+    n -= 0.5 * (1.0 - _smooth((y - _meadow_line(x)) / 70.0)) * (1.0 - _near(x, y, OLD_CONE, 220.0, 80.0))   # the
+    # belt's foot: a wavering line, not Y 2700 (the Old Cone keeps its birches)
+    c = BELT_CLUMP[3] + (1.0 - BELT_CLUMP[3]) * _smooth((n - BELT_CLUMP[1]) / BELT_CLUMP[2])
+    if c <= 0.0:
+        return 0.0
+    c *= _belt_scale(y) * (1.3 if _wet_site(x, y) else 1.0)          # thinning north; thicker in the wet hollows
+    return c * _belt_free(x, y) * _rhodo_round(x, y)
 
 
 # the ridge's masses (MASS: the threshold of their wave, the thinnest a clump inside them gets) and the stone birch's
@@ -550,17 +668,34 @@ def forests(tiles):
             return "alder"
         return "dwarfpine" if y < 3150.0 or scoria(x, y) > 0.05 else "shrub"
 
+    # north of the woods the cover (belt_cover) makes the thickets and leaves the snow, cinder, lava and pads out:
+    # every tile here is raised by BELT_K for it
     for x, y, hx, hy, mix in _runs(W.X_MIN, x1, BELT[0], BELT[1], BELT_CELL, belt):
-        t = _smooth((y - BELT[0] - BELT_CELL[1] / 2) / (1100.0 - BELT_CELL[1]))
-        d = BELT_DENSITY[0] + (BELT_DENSITY[1] - BELT_DENSITY[0]) * t
-        out.append((x, y, hx, hy, mix, d * (1.3 if mix == "alder" else 1.0), -30.0, 200.0))
+        out.append((x, y, hx, hy, mix, BELT_K * 1.3 * BELT_DENSITY[0], -30.0, 200.0))
     # stone birches climb the Old Cone: it has been quiet long enough
     for x, y, hx, hy in tiles(OLD_CONE[0] - 300.0, OLD_CONE[0] + 300.0, BELT[0], OLD_CONE[1] + 240.0):
-        out.append((x, y, hx, hy, "stonebirch", 0.05, 20.0, 200.0))
-    # rhododendron round each snowfield: a frame round its outline (the snow itself is carved out)
+        out.append((x, y, hx, hy, "stonebirch", BELT_K * 0.05 / _belt_scale(y), 20.0, 200.0))
+    # rhododendron round each snowfield: a frame round its outline (the snow itself and the frame's corners are left
+    # out by the cover)
     for f in snowfields()[:14]:
-        out.append((f["x"], f["y"], f["r"] + 30.0, f["r"] + 30.0, "rhodo", 0.4, 15.0, 215.0))
+        out.append((f["x"], f["y"], f["r"] + 30.0, f["r"] + 30.0, "rhodo", BELT_K * RHODO_DENSITY / _belt_scale(f["y"]),
+                    15.0, 215.0))
     return out
+
+
+RHODO_DENSITY = 0.4
+
+
+def _belt_density(y):
+    """The belt's shrubs per 5 m cell (x 0.8) at this y: thick at its foot by the birches, thinning north."""
+    t = _smooth((y - BELT[0] - BELT_CELL[1] / 2) / (1100.0 - BELT_CELL[1]))
+    return BELT_DENSITY[0] + (BELT_DENSITY[1] - BELT_DENSITY[0]) * t
+
+
+def _belt_scale(y):
+    """belt_cover's share of a belt tile's shrubs on dry ground at this y (the tiles all stand BELT_K x 1.3 x the
+    belt's foot's density: no steps between the 130 x 120 m cells or between alder's and dwarf pine's)."""
+    return _belt_density(y) / (1.3 * BELT_DENSITY[0])
 
 
 def _grass_site(x, y):

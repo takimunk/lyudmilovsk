@@ -615,9 +615,18 @@ def forest_cover(x, y):
         if c is not None:
             return c
     east = _east()                                   # the east and south-east (tools/east.py)
-    if east.claims(x, y):
-        return east.wood(x, y)
+    if east.claims(x, y):                            # (giving out short of the North's edge: north.south_edge)
+        c = east.wood(x, y) * _north().south_edge(x, y)
+        if EAST_OLD[0] < x < EAST_DUNE[1] and y > 400.0:
+            # where the old forest's tiles and the dune pines' overlap, both stand: as thick there as the old forest
+            # beside it, not a 120 m band of double wood with ruled sides
+            c *= EAST_OLD[2] / (EAST_OLD[2] + EAST_DUNE[2])
+        return c
     return _north().cover(x, y) if y > 1450.0 else 1.0
+
+
+EAST_OLD = (-1160.0, -700.0, 0.75)    # the dune country's tiles (forests): x from, x to, density; they overlap
+EAST_DUNE = (X_MIN, -1040.0, 0.45)    # between X -1160 and -1040 (forest_cover thins the overlap)
 
 
 def forests():
@@ -627,7 +636,7 @@ def forests():
     out = []
     seed = [0]                                       # one per tile as laid out, however it is carved
 
-    def add(x, y, hx, hy, mix, z0, z1, density=1.0):
+    def add(x, y, hx, hy, mix, z0, z1, density=1.0, carve=True):
         # never in the sea or on the beach: the tile stops short of the beach on its seaward side, and
         # trees only stand above the beach's top
         land = min(shore_x(y - hy + k * hy / 4.0) for k in range(9)) - BEACH_W - 3.0
@@ -639,7 +648,7 @@ def forests():
             x, hx = (x0 + x1) / 2, (x1 - x0) / 2
         z0 = max(z0, BEACH_TOP + 1.0)
         seed[0] += 1
-        for cx, cy, chx, chy in _carve(x, y, hx, hy):
+        for cx, cy, chx, chy in (_carve(x, y, hx, hy) if carve else [(x, y, hx, hy)]):
             count = int(4 * chx * chy / FOREST_SPACING ** 2 * 0.8 * density)
             out.append((cx, cy, chx, chy, mix, count, FOREST_SPACING, z0, z1, seed[0]))
 
@@ -654,14 +663,15 @@ def forests():
     N = _north()
     FOREST_MIX.update(N.FOREST_MIX)
     for x, y, hx, hy, mix, density, z0, z1 in N.forests(_tiles):
-        add(x, y, hx, hy, mix, z0, z1, density)
+        # north of the woods the North's cover leaves out what _carve's 40 m cells did, with natural edges
+        add(x, y, hx, hy, mix, z0, z1, density, carve=y - hy < N.WOODS_Y[1] - 1.0)
     # the old dune country behind the town (tools/east.py): the tiles only say where trees may stand and of what
     # kind; east.wood() thins them into woods on the ridges, heath in the slacks and a front with no straight line
     # in it. Old forest toward the town, dune pines and juniper toward Topi's sand, mixed where the two overlap.
-    for x, y, hx, hy in _tiles(-1160.0, -700.0, 400.0, _east().Y_NORTH):
-        add(x, y, hx, hy, "old", LOW_Z + 4.0, 100.0, 0.75)
-    for x, y, hx, hy in _tiles(X_MIN, -1040.0, 400.0, _east().Y_NORTH):
-        add(x, y, hx, hy, "dune", LOW_Z + 4.0, 100.0, 0.45)
+    for x, y, hx, hy in _tiles(EAST_OLD[0], EAST_OLD[1], 400.0, _east().Y_NORTH):
+        add(x, y, hx, hy, "old", LOW_Z + 4.0, 100.0, EAST_OLD[2])
+    for x, y, hx, hy in _tiles(EAST_DUNE[0], EAST_DUNE[1], 400.0, _east().Y_NORTH):
+        add(x, y, hx, hy, "dune", LOW_Z + 4.0, 100.0, EAST_DUNE[2])
     # the dune bank along the valley's beach
     # the town's street trees: an irregular row along each terrace, 12 m in front of its wall (docs/city_plan.md)
     for x, y, hx, hy, z0, z1 in _city().tree_strips():

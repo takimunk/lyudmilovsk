@@ -53,6 +53,11 @@ finished".
    2..6 m from the pool, `tools/north_sim/run.sh ground`): `keep_flat` now holds the spring's pad exact to 7 m,
    fading over 9 m, and the pad is 6.5 m. Offline the pool's surroundings are now flat to ~7 m; one gouge ~3 m deep
    remains 7..8 m to the north-west (not the drops' erosion: open). Check the seated view again.
+   *2026-12-22 (look/r8-north-1222):* the gouge was TerrainGen's coastal bluff: the steep bank the pad is cut into
+   uphill (south, ~0.9 slope at ~11 m) seeded a "face", and the bluff's gullies (up to 4.8 m, every vertex within 25 m
+   of a face) skip only fully protected vertices, so they dug 2..4 m single-vertex pits all round the pad's partly
+   protected edge. `keep_flat` now holds the spring exact to 12 m (fading over 9): no face, no pits
+   (`river_window.py` on the spring: bluff 0 vertices shaped, was 1616; the deepest pit 6..10 m from the pool 3.2 m -> none).
 5. **Ranger's hut**: `hut` and `hut_interior` were never imported: a grey placeholder box stands there. Build or
    import the hut model and its interior (an enterable building is rebuilt by us in Blender, per the asset rule).
 6. **Woods**: the ridge forest round the Polar brow is thin and sparse, not broad masses; the valley's sides carry
@@ -64,6 +69,12 @@ finished".
    town's old forest's species and ages: shared bakes), 14 % deciduous (was 25 %); stone birch in groves with open
    grass between (`GROVE`); sizes spread +-21 % (`ScaleSpread`). Fewer trees than before (13 713 vs 14 654 in the
    woods, 3551 vs 4617 near the trail). Not seen in the engine yet.
+   *2026-12-22 (look/r8-north-1222):* the last squares: the shrub belt north of Y 2700 was 130 x 120 m cells of even
+   scatter at stepped densities with 40 m staircase holes round the snow, cinder, lava and the camp (a square clearing
+   round the fire ring); now thickets with meadow between, drawn by the cover with frayed edges (docs/north.md
+   "Woods"). The east's old forest ended on the ruled line Y 1450 over ~400 m (X -800..-1200) and stood double in a
+   120 m band X -1160..-1040 from Y 400 to 1450: now a lobed edge short of the line and one density. No tree on the
+   trail (a lane along every North track); the Polar glades are lobed, not two circles.
 7. **Far volcanoes**: the snow shows vertical white stripes (the snow mask's UVs on the cone, `tools/north_far.py`).
    *2026-12-22 (look/views-1222):* not UVs: the snow line followed the curvature of every fine flute of `shape()`
    (up to ~73 round the cone, finer than the mesh's 192 spokes). Now from the height blurred to the mesh's scale: a
