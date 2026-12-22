@@ -809,6 +809,12 @@ FVector AHeroCharacter::StandingEyeLocation() const
 void AHeroCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 {
 	Super::CalcCamera(DeltaTime, OutResult);
+	// up off a seat and moved on by somebody in the same frame (a station's arrival, a load): the body's step is let go
+	// before the eyes are read from it, not a frame later
+	if (StandGlideT < 1.f)
+	{
+		TickStandGlide(0.f);
+	}
 	OutResult.Location = EyeLocation();
 	if (UHeroBikeComponent* Bike = FindBike())
 	{
