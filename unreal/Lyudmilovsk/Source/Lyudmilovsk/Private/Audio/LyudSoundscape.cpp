@@ -2510,8 +2510,9 @@ FName ULyudSoundscapeSubsystem::ComputeMood() const
 	{
 		return Hour < 12.f ? TEXT("dawn") : TEXT("dusk");
 	}
-	// by the surf, or out over the water on the pier or a boat (the waves break far behind there, but it is the sea)
-	if (bHaveShore && (bOverWater || FVector::Dist2D(Shore, Listener) < 6000.f))
+	// by the surf, or out over the water on the pier or a boat (the waves break far behind there, but it is the sea; and on
+	// the motor ship's deck, out of sight of any breaking water, it is nothing else)
+	if (bOverWater || (bHaveShore && FVector::Dist2D(Shore, Listener) < 6000.f))
 	{
 		return TEXT("sea");
 	}
