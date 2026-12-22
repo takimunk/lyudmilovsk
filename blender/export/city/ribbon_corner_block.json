@@ -560,7 +560,7 @@
    "id": "sbench_laundry_39",
    "kind": "bench",
    "pos": [
-    -9.15,
+    -5.95,
     1.15,
     0.0
    ],
@@ -6912,8 +6912,8 @@
   }
  ],
  "tris": {
-  "shell": 14332,
-  "detail": 48343,
+  "shell": 14636,
+  "detail": 58467,
   "windows": 724,
   "dress": 1263
  }

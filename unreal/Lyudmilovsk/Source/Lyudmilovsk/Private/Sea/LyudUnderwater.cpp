@@ -442,6 +442,14 @@ void ULyudUnderwaterSubsystem::UpdateCollection(ALyudSea* Sea, const FVector& Ey
 	// the light fades with depth too (the water takes it in a few metres)
 	const float EyeDepthM = FMath::Max(Level - Eye.Z, 0.f) * 0.01f;
 	UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, EyeParamName, FLinearColor(bUnder ? 1.f : 0.f, EyeDepthM, Level, Light * FMath::Exp(-EyeDepthM * 0.12f)));
+	if (bUnder)
+	{
+		// the motes are lit by the same water as the fog round them (grey under cloud, yellower in the summer's bloom,
+		// blue at night); a little brighter than the water, as the old fixed tint was
+		static const FName WaterTintParam(TEXT("WaterTint"));
+		const FLinearColor Fog = Sea->UnderFogColor();
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Collection, WaterTintParam, FLinearColor(Fog.R * 1.07f, Fog.G * 1.2f, Fog.B * 1.09f, 1.f));
+	}
 }
 
 ALyudSky* ULyudUnderwaterSubsystem::FindSky()

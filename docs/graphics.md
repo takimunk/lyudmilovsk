@@ -78,10 +78,13 @@ What the game changes against the engine's levels (everything else is the engine
 | textures stream for a screen at most this tall (`r.Streaming.MaxEffectiveScreenSize`, 0 the window's) | 720 | 1080 | 0 | 0 | 0 |
 | Effects: material quality, detail mode (`r.MaterialQualityLevel`, `r.DetailMode`) | 1 (High), 3 (Epic) | 1, 3 | engine's 1, 3 set here | engine's | engine's |
 | clouds' ray-march samples (`lyud.Sky.CloudSamples`: the view, their shadow, the sky light's capture) | 0.5 | 0.7 | 0.85 | 1 | 1 |
+| scud under a raining deck (`lyud.Clouds.Scud`: a few ALU per cloud sample in a 0.6 km band under the base, only while it rains; phones off) | off | off | on | on | on |
 | sea (`lyud.Sea.Quality`: 0 phone, 1 medium, 2 desktop, -1 the platform's), fish (`lyud.SeaLife.Density`), motes in the water (`lyud.SeaLife.Motes`) | 0, 0.5, off | 1, 0.75, on | -1 (desktop: 2), 1, on | same | same |
+| the sun's shafts under the water (`lyud.Underwater.Shafts`: samples a pixel along the ray, only while the camera is under in clear daylight; phones 0) | 0 | 0 | 3 | 4 | 4 |
 | rain's roof map: share of its slow refresh re-traced a frame (`lyud.Rain.RoofRefresh`; 64 traces of 180 m at 1 while wet, 16 while dry) | 0.25 | 0.5 | 1 | 1 | 1 |
 | first snow of a session reads the world, game-thread ms a frame (`lyud.Winter.TraceMs`) | 3 | 4 | 6 | 6 | 6 |
 | the river Ural's motes of light drawn at night, share (`lyud.Topi.Motes`; additive sparks, the rest fold to a point in the material) | 0.5 | 0.75 | 1 | 1 | 1 |
+| the town's fake lamp pools on the ground at night (`lyud.CityWindows.Pools`: one additive quad a lamp, lane lamps and the squares' far lamps; no light) | off | on | on | on | on |
 | Post process | engine | light shafts on (`r.LightShaftQuality` 1) | engine | engine | engine |
 | Plants: grass tufts (`lyud.GrassDensity`), forest floor (`lyud.ForestFloor.Density`), live plants' shaping ms a frame (`lyud.Plants.ShapeBudgetMs`) | 0.4, 0.5, 1 | 0.65, 0.75, 1.5 | 0.85, 1, 3 | 1, 1, 3 | 1, 1, 3 |
 | forest floor's logs, stumps, boulders, branches, roots cast shadows (`lyud.ForestFloor.Shadows`) | no | yes | yes | yes | yes |
@@ -291,7 +294,7 @@ What the game changes against the engine's levels (everything else is the engine
 - **Every key a level sets is set at all five levels** (here or in the engine's file). Scalability only sets the
   keys a level lists, so a key missing at one level keeps whatever the level before left there (Epic's shadows
   would stay on Low until a restart).
-- **The game's own knobs carry `ECVF_Scalability`** where Source defines them (all 36 `lyud.*` keys the levels set
+- **The game's own knobs carry `ECVF_Scalability`** where Source defines them (all 37 `lyud.*` keys the levels set
   do, 2026-12-22). The engine drops a scalability line
   for any variable without the flag (an ensure, and the value is ignored: `UE::ConfigUtilities::OnSetCVarFromIniEntry`);
   until 2026-11-07 eleven of the sixteen `lyud.*` knobs lacked it, so the birds, people, animals, forest floor, sea,
@@ -343,19 +346,23 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | GlobalIllumination | `r.SkyLight.RealTimeReflectionCapture` | 1 | 1 | 1 | 1 | 1 |
 | Reflection | `r.SSR.Quality` | 1 | - | - | 2 | - |
 | Reflection | `r.SSR.HalfResSceneColor` | - | - | - | 1 | - |
+| Reflection | `lyud.Rain.Sheen` | 1 | 1 | 0 | 1 | 1 |
 | Texture | `r.Streaming.MipBias` | 1 | - | - | - | - |
 | Texture | `r.Streaming.PoolSize` | 300 | 500 | 600 | 700 | 1200 |
 | Texture | `r.Streaming.MaxEffectiveScreenSize` | 720 | 1080 | 0 | 0 | 0 |
 | Effects | `r.MaterialQualityLevel` | 1 | 1 | - | - | - |
 | Effects | `r.DetailMode` | 3 | 3 | 3 | - | - |
 | Effects | `lyud.Sky.CloudSamples` | 0.5 | 0.7 | 0.85 | 1 | 1 |
+| Effects | `lyud.Clouds.Scud` | 0 | 0 | 1 | 1 | 1 |
 | Effects | `lyud.Sea.Quality` | 0 | 1 | -1 | -1 | -1 |
 | Effects | `lyud.SeaLife.Density` | 0.5 | 0.75 | 1 | 1 | 1 |
 | Effects | `lyud.SeaLife.Motes` | 0 | 1 | 1 | 1 | 1 |
+| Effects | `lyud.Underwater.Shafts` | 0 | 0 | 3 | 4 | 4 |
 | Effects | `lyud.Rain.RoofRefresh` | 0.25 | 0.5 | 1 | 1 | 1 |
 | Effects | `lyud.Winter.TraceMs` | 3 | 4 | 6 | 6 | 6 |
 | Effects | `lyud.Topi.Motes` | 0.5 | 0.75 | 1 | 1 | 1 |
 | Effects | `lyud.Winter.Flakes` | 0.5 | 0.75 | 1 | 1 | 1 |
+| Effects | `lyud.CityWindows.Pools` | 0 | 1 | 1 | 1 | 1 |
 | PostProcess | `r.LightShaftQuality` | - | 1 | - | - | - |
 | Foliage | `lyud.GrassDensity` | 0.4 | 0.65 | 0.85 | 1 | 1 |
 | Foliage | `lyud.ForestFloor.Density` | 0.5 | 0.75 | 1 | 1 | 1 |
@@ -646,12 +653,12 @@ before any game code, so on such a machine add `-dx11` (Windows) or `-sm5` (Linu
 the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`, `lyud.Birds.DrawDistance`,
 `lyud.People.DrawDistance`, `lyud.People.TownBodies`, `lyud.People.TownDrawDistance`, `lyud.Animals.Bodies`,
 `lyud.Animals.DrawDistance`, `lyud.Sky.CloudSamples`, `lyud.Sea.Quality`, `lyud.SeaLife.Density`,
-`lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
+`lyud.SeaLife.Motes`, `lyud.Underwater.Shafts`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
 `lyud.Plants.ShapeBudgetMs`, `lyud.Plants.FarBakeFirstLod`, `lyud.Plants.BakeWorkers`, `lyud.Forest.MaxLive`,
 `lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.ShadowDistance`, `lyud.Forest.Variants`,
 `lyud.Forest.BakeFirstLod`,
 `lyud.Gfx.DistanceFieldAtlasDepth`, `lyud.Academ.LampShadowCm`, `lyud.Anim.RateScale`, `lyud.People.EyeDistance`, `lyud.People.ShadowDistance`, `lyud.Rain.RoofRefresh`,
-`lyud.Winter.TraceMs`, `lyud.Topi.Motes` (all 32, the same list as the table above). Not in the levels: `lyud.Winter.ReleaseSeconds`
+`lyud.Winter.TraceMs`, `lyud.Topi.Motes`, `lyud.Winter.Flakes`, `lyud.CityWindows.Pools` (all 37, the same list as the table above). Not in the levels: `lyud.Winter.ReleaseSeconds`
 (600; the winter's grids let go out of season, 0 keeps them) and the start queue's `lyud.Startup.Defer`, `.BudgetMs`,
 `.MenuBudgetMs`, `.NearM` ([startup.md](startup.md), Finding 2).
 

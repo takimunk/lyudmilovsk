@@ -62,6 +62,21 @@ Setup: `clang++`, `python3` (PIL for `underwater.bed`), and the two LFS worlds t
    (the cook sat on the air at the range), the station halls' seats have a seat's height and the stands none, an
    interior act taken for a radio only by a `*_radio` wildcard is a machine (the radio club's note), the life jacket's
    own Vest slot and every slot's name key.
+6. **`tools/city/check_bench_seats.py`**: the town buildings' benches and seats, built in memory (seconds per type): a
+   seat surface under every sitting point, a bench's board in the same mesh as its legs (the school's courtyard benches
+   had their board in the Detail mesh: two concrete legs and the pupils on air between them in the game), and no
+   sitting point in a door's way. Points already known go in `tools/city/bench_seats_known.json` with why.
+7. **`tools/check_stairs.py`**: every public stair walked by the hero's numbers (`PlayerMaxStepHeight`,
+   `PlayerWalkableFloorDeg` in `CharacterStandard.h`) on the ground the terrain gives (the built `terrain_out.bin` when
+   there is one, `--terrain DIR` for another, else `terrain.macro_z`): the old club stair (`public_spaces.json`: no tread
+   or landing under the ground, risers, its keep_flat corridor), the cliff stair on the Aton coast (the manifest's
+   flights and ramps against the ground), the square's stage steps (their colliders read from `CityKit.cpp` `Stage()`),
+   the town's stairs' pitch, and the dev teleports `cliff_stair` (the head of the first flight) and `city.p_pier`
+   (outside the tower). **`tools/city/check_harbour.py`**: the harbour's dressing on the pier (`_harbour.py`, built in
+   memory): a harbour lamp standard under every pier light of `public_spaces.json` and no kit lamp left there, the
+   deck's middle lane clear, no piece on a seat, standing slot, stroll path, kit bench or bin, nothing solid at the
+   rowing boat's landing, no dev teleport on a piece. **`tools/check_fire_light.py`**: the open fires' candelas and flame glow against the sky's sun,
+   the street lamps and the night's opened exposure (`Public/World/LyudFireLight.h`).
 
 ## Tonight's features together (tools/togethersim)
 

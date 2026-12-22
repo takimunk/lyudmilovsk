@@ -56,6 +56,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest", meta = (ClampMin = "50")) float Spacing = 450.f;
 	/** Trees of a kind are baked in this many seeds, so no two neighbours are twins. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest", meta = (ClampMin = "1", ClampMax = "8")) int32 Variants = 3;
+	/** How much the trees' sizes spread about their age's: each is scaled by 1 +- half of this (0.16: 0.92..1.08). A wood of
+	 *  uneven age (the North's ridge and groves) takes more, so its two baked ages read as many; no extra bake or instance. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest", meta = (ClampMin = "0", ClampMax = "0.8")) float ScaleSpread = 0.16f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest") bool bSnapToGround = true;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest", meta = (ClampMin = "0", ClampMax = "1")) float MinSlopeNormalZ = 0.75f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest") float MinWorldZ = -100000.f;

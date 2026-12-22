@@ -260,7 +260,7 @@ def material(slot, night=False):
         nt.links.new(lp.outputs["Is Camera Ray"], st.inputs[0])
         nt.links.new(st.outputs[0], bsdf.inputs["Emission Strength"])
         nt.links.new(_round_alpha(nt), bsdf.inputs["Alpha"])
-    if slot == "CT_Opal":
+    if slot in ("CT_Opal", "CT_OpalOut"):
         bsdf.inputs["Emission Color"].default_value = lin
         bsdf.inputs["Emission Strength"].default_value = 3.0
     if slot == "CT_Neon" and night:
@@ -296,7 +296,17 @@ def to_object(name, m, slots=None, lit=None, night=False):
             for li in p.loop_indices:
                 uv1.data[li].uv = t
             litattr.data[p.index].value = 1.0 if (lit and s in lit) else 0.0
+    nrm = getattr(m, "nrm", None)
+    loops = None
+    if nrm:     # smooth-shaded corners (geom.Mesh.face nrm): custom normals, every other corner keeps its face's normal
+        loops = [None] * len(me.loops)
+        for p, (_, idx, _) in zip(me.polygons, m.faces):
+            fn = tuple(p.normal)
+            for k, li in enumerate(p.loop_indices):
+                loops[li] = nrm.get(idx[k], fn)
     me.validate()
+    if loops and len(loops) == len(me.loops):      # validate dropped nothing (else the corners no longer line up: flat)
+        me.normals_split_custom_set(loops)
     me.update()
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
@@ -440,7 +450,13 @@ def build_one(type_id, variant=None):
         out_id = type_id
     B = citykit.Building(type_id)
     mod.build(B)
+    roofs = 0
+    if getattr(mod, "ROOF_CLUTTER", True):          # vents, hatches and TV masts on the flat roofs (roofkit.py)
+        import roofkit
+        roofs = roofkit.dress_roofs(B, out_id)
     report = lint(B)
+    if roofs:
+        report.append("roof clutter: %d items" % roofs)
     info = getattr(mod, "INFO", {})
     os.makedirs(EXPORT, exist_ok=True)
     with open(os.path.join(EXPORT, out_id + ".json"), "w") as f:

@@ -429,9 +429,11 @@ if (ground > -1.0e8)
     float roof = Cov.SampleLevel(View.SharedPointClampedSampler, cuv, 0).g;
     if (roof > 1.8 && wp.z < ground + roof * 100.0) return float3(0, 0, 0);
 }
+float dist = length(rel);
+// none within 30 cm of the camera (the pixel shader fades them out by there anyway): collapsed, no fill
+if (dist < 30.0) return float3(0, 0, 0);
 float3 Rv = ResolvedView.ViewToTranslatedWorld[0].xyz;
 float3 Uv = ResolvedView.ViewToTranslatedWorld[1].xyz;
-float dist = length(rel);
 // ~2 cm flakes (clumps); far ones kept at least ~a pixel and fainter (the pixel shader)
 float size = max(1.1, dist * 0.0022) * lerp(0.6, 1.4, R1.y) * Style.x;
 // a driven flake is a streak: drawn stretched along its motion across the view by what it covers in ~1/45 s (a
@@ -439,7 +441,9 @@ float size = max(1.1, dist * 0.0022) * lerp(0.6, 1.4, R1.y) * Style.x;
 float3 v = float3(Air.xy * gust, low ? 0.0 : -Air.w * fs);
 float2 vs = float2(dot(v, Rv), dot(v, Uv));
 float vl = length(vs);
-float streak = min(vl * 0.022, 70.0);
+// (capped by the distance: a near flake's streak would fill a wide stretch of the screen with translucent lit
+// overdraw; a twelfth of the way to it, ~the same few pixels' line it is from further off)
+float streak = min(min(vl * 0.022, 70.0), dist * 0.08);
 float2 dv = vl > 1.0 ? vs / vl : float2(0.0, 1.0);
 float3 along = Rv * dv.x + Uv * dv.y;
 float3 across = Uv * dv.x - Rv * dv.y;

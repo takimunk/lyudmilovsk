@@ -555,6 +555,9 @@ namespace CityKit
 				// six even steps from the ground up to the boards (1.04 m), each a block standing on the ground
 				const float Top = 1.04f * (6 - I) / 7.f;
 				M.Box(FVector(4.5f + 0.17f + I * 0.32f, 0, Top * 0.5f), FVector(0.17f, 3.f, Top * 0.5f), Granite());
+				// each step collides as drawn (0.15 m risers, under the hero's 45 cm step): with the platform's box alone the
+				// stage was a 1 m wall in front of the steps (tools/check_stairs.py walks them)
+				M.Collide(FVector(4.5f + 0.17f + I * 0.32f, 0, Top * 0.5f), FVector(0.17f, 3.f, Top * 0.5f));
 			}
 			// the shell: a quarter of an ellipsoid, open to the front
 			const int32 NA = 24, NB = 10;
@@ -575,7 +578,7 @@ namespace CityKit
 			{
 				M.Quad(S(I, 0, 0.f), S(I + 1, 0, 0.f), S(I + 1, 0, 0.25f), S(I, 0, 0.25f), Con);
 			}
-			M.Collide(FVector(0, 0, 0.5f), FVector(4.5f, 7.f, 0.5f));
+			M.Collide(FVector(0, 0, 0.52f), FVector(4.5f, 7.f, 0.52f));       // up to the boards' top (1.04 m), not 4 cm under it
 			M.Collide(FVector(-4.4f, 0, 3.5f), FVector(0.3f, 7.f, 2.5f));
 		}
 

@@ -541,3 +541,27 @@ float a = K * (1.0 - exp(-x / K)) * (1.0 - offd);
 return (lit - a * Iu) / max(Tu, 1.0 / 256.0);
 """
 FOG_DISK_HLSL = FOG_DISK_HLSL.replace("GLOW_HAZE", "%.3f, %.3f, Vc" % GLOW_HAZE)
+# The day sky's gradient (M_LyudSky, on the atmosphere's own luminance L). A red dwarf's light has little blue for the
+# air to scatter, so the engine's atmosphere gives a dim, deep navy zenith over a bright hazy horizon (zenith ~1/8 of
+# the horizon, a real clear sky ~1/3): the dome looked like dusk at noon and the sky light it captures left the
+# clouds' shadows a dark brown-grey. By day it is lifted, most at the zenith (D.y, x(1 + D.y) there, x(1 + 0.35 D.y) at
+# the horizon), and paled by D.z toward a clear northern blue, keeping its luminance. D = (day 0..1, lift, paleness,
+# the sky light capture's share of the change): D.x is 0 by night and through sunset (ALyudSky::UpdateSkyMaterial),
+# so dusk and dawn keep the atmosphere's own colours. Inputs: L (sky luminance), V (view direction), D.
+DAY_SKY_HLSL = r"""
+float k = saturate(D.x);
+if (k <= 0.0) return L;
+float3 v = normalize(V);
+float up = saturate(v.z);
+float3 b = L * (1.0 + D.y * k * (0.35 + 0.65 * sqrt(up)));
+float y = dot(b, float3(0.2126, 0.7152, 0.0722));
+// the hue it pales toward: a clear blue overhead, milky blue-white low down (luminance 1)
+float3 hue = lerp(float3(0.56, 1.0, 1.95), float3(0.88, 1.01, 1.16), pow(1.0 - up, 2.5));
+hue /= dot(hue, float3(0.2126, 0.7152, 0.0722));
+return lerp(b, hue * y, saturate(D.z * k) * step(0.0, v.z));
+"""
+# the sky light's capture: only D.w of the change (the clouds' shadows and the land's ambient a little bluer and
+# brighter, the exposure barely moved). Inputs: L (as above), Lift (DAY_SKY_HLSL's result), D.
+DAY_SKY_CAPTURE_HLSL = r"""
+return lerp(L, Lift, saturate(D.w));
+"""

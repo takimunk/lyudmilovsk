@@ -189,8 +189,12 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<ALyudNorthPlume>> Plumes;
 	UPROPERTY(Transient) TObjectPtr<ALyudNorthRiver> River;
 	UPROPERTY(Transient) TObjectPtr<ALyudNorthRiver> Brook;
+	/** The delta's branches (north.json river.branches): narrow sheets of the channels that run on past the river's sheet. */
+	UPROPERTY(Transient) TArray<TObjectPtr<ALyudNorthRiver>> Branches;
 	/** north.json river.water: world cm (X, Y, water Z), W half width cm; its threads (count) and mouth (world cm). */
 	TArray<FVector4> RiverWater;
+	/** north.json river.branches, each in RiverWater's form. */
+	TArray<TArray<FVector4>> RiverBranches;
 	int32 RiverThreads = 0;
 	FVector RiverMouth = FVector::ZeroVector;
 	FVector Valley = FVector::ZeroVector;

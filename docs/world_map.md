@@ -27,7 +27,7 @@ tidal flat (`W.tidal_flat`: ~1:80 for 350 m with bars, runnels, channels and poo
 |---|---|---|---|
 | Upland | the whole south of the map, its north slope just behind the door (W.escarpment_y), swinging north inland | 18 m over the club's floor (61 m over the sea), under a thick old pine and spruce forest; the club's corridor runs under it | paths, clearings |
 | Sea cliff | along the coast wherever the land is high | a steep clay and sand face (~53 degrees average, under 60) over a 25 m beach; W.cliff, W.cliff_top | stairs down, slumps (terrain) |
-| Club | 0, 0 | a door in the upland's north slope: forecourt cut into the hillside, concrete wing walls, a canopy | lamps, a sign |
+| Club | 0, 0 | a door in the upland's north slope: forecourt cut into the hillside, two cast wing walls whose coped tops fall with the earth (weep holes low on the forecourt face), a coping along the portal's top, a frame round the doorway, a cantilevered canopy with a deep fascia on two steel ties, the pour joints across the face (`tools/world_mesh.py` `portal`) | |
 | Spur | in front of the door, Y -30..180, open to the cliff in the west | a terrace at the club's floor level; falls ~37 m to the valley on its east and north sides | |
 | Alley | path from the door, 3..120 m north, bending right to the cable car | concrete slab path, 12 young poplars and maples (AProceduralPlant), a rowan and an aspen before the station | benches, a lamp post |
 | Cable car | upper station -15, 133 on the spur's brow, lower station -255, 520 in the valley | two stations, a tower on the brow, two ropes, red cabins | working cabins |
@@ -42,7 +42,10 @@ tidal flat (`W.tidal_flat`: ~1:80 for 350 m with bars, runnels, channels and poo
 
 The macro shape (W.height) is smooth; natural detail on top of it, the ground surface and its
 collision are the terrain thread's (tools/terrain.py). W.keep_flat(x, y) says where the exact macro
-height must stay: the apron and forecourt, the path, the stations and towers, the promenade, the town.
+height must stay: the apron and forecourt, the path, the stations and towers, the promenade, the town, and the stairs
+laid on the ground: the cliff stair on the Aton coast (south.keep_flat) and the old club stair up the spur's north slope
+(W.CLUB_STAIR, 5 m each side of its line, fading over 4). There the built ground is `terrain.macro_z` exactly, on any
+machine, so a stair laid on it once stays on it after every terrain build (`tools/check_stairs.py`).
 
 ## Performance notes
 

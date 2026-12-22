@@ -748,7 +748,9 @@ void ALyudTopi::GrowGrass(uint64 Key, int32 Q)
 		Patch->HalfExtent = FVector2D(Size * 25.0, Size * 25.0);
 		// the model's own marram at each tuft (high on the hummocks, low in the lanes, none in the blowouts), squared so the
 		// tufts crowd the mounds; sampled once on a 1 m grid over the patch (~4k samples, a few ms), then looked up
-		Patch->DensityScale = 2.6f;
+		// under half the tufts the beach's marram would have here, each a full tussock (TopiMarram: 34 leaves of four rows
+		// against 12 of five): the same triangles in clumps instead of a scatter of thin tufts, and half the instances to cull
+		Patch->DensityScale = 1.2f;
 		{
 			const TSharedPtr<FTopiShared> Shared = State->Shared;
 			const double FaceY = PortalFaceY;
@@ -1039,6 +1041,11 @@ void ALyudTopi::UpdateLook(float DeltaSeconds, const FVector& Eye)
 			{
 				Light->SetIntensity(Candelas);
 			}
+		}
+		// the props by the water: the same light given back by the sand round them
+		if (Props)
+		{
+			Props->SetNightFill(NightNow * (1.f + 5.f * Dissolve));
 		}
 	}
 	// the quality level's share of the motes, and the river's brightness: written only when they change

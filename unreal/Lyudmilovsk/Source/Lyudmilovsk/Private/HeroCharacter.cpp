@@ -92,6 +92,9 @@ AHeroCharacter::AHeroCharacter()
 	Move->MaxWalkSpeedCrouched = CrouchSpeed;
 	// leaving a crouch under a low ceiling waits (the engine's own check), it never pops through
 	Move->bCanWalkOffLedgesWhenCrouching = true;
+	// the step and the slope every public stair is checked against (CharacterStandard.h, tools/check_stairs.py)
+	Move->MaxStepHeight = LyudmilovskCharacter::PlayerMaxStepHeight;
+	Move->SetWalkableFloorAngle(LyudmilovskCharacter::PlayerWalkableFloorDeg);
 
 	USkeletalMeshComponent* Body = GetMesh();
 	Body->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -LyudmilovskCharacter::PlayerCapsuleHalfHeight + SoleDrop), FRotator(0.f, -90.f, 0.f));
