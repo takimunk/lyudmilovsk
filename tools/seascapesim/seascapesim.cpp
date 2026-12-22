@@ -55,6 +55,23 @@ static void Maths()
 		CHECK(Near(std::hypot(Far.X, Far.Y), std::hypot(45000.0 - 12000.0, 12000.0 - 7000.0), 1e-6), "distance kept");
 		CHECK(Near(YawToStage(S, 0.3), WrapAngle(0.3 + 1.2 + 2.0), 1e-12), "yaw");
 		CHECK(Near(WrapAngle(3.0 * Pi), Pi, 1e-9) || Near(WrapAngle(3.0 * Pi), -Pi, 1e-9), "wrap");
+		// the hero aboard on the M-map: his place on the stage ship (or on the Far Light's rock) back on the chart, his
+		// facing too (the map showed him at the stage itself, 26 km out in an empty sea, whatever the ship's place)
+		for (double H = -3.0; H <= 3.0; H += 0.41)
+		{
+			S.Heading = H;
+			for (const FVec2 P : { FVec2{ 12030.0, 6990.0 }, FVec2{ 11700.0, 7331.0 }, FVec2{ 12000.0, 7000.0 } })
+			{
+				const FVec2 Back = StageToChart(S, ChartToStage(S, P));
+				CHECK(Near(Back.X, P.X, 1e-6) && Near(Back.Y, P.Y, 1e-6), "stage -> chart at heading %.2f: %.3f %.3f for %.0f %.0f", H, Back.X, Back.Y, P.X, P.Y);
+			}
+			// the bow on the stage (its yaw) points along the heading on the chart, and the bow's tip is ahead of her place
+			CHECK(Near(WrapAngle(YawToChart(S, S.StageYaw) - H), 0.0, 1e-9), "the bow's yaw on the chart at heading %.2f", H);
+			CHECK(Near(WrapAngle(YawToChart(S, YawToStage(S, 0.9)) - 0.9), 0.0, 1e-9), "yaw round trip at heading %.2f", H);
+			const FVec2 Bow = StageToChart(S, { 31.0 * std::cos(S.StageYaw), 31.0 * std::sin(S.StageYaw) });
+			CHECK(Near(Bow.X, S.Chart.X + 31.0 * std::cos(H), 1e-6) && Near(Bow.Y, S.Chart.Y + 31.0 * std::sin(H), 1e-6), "the bow ahead on the chart at heading %.2f", H);
+		}
+		S.Heading = -2.0;
 		// the water goes straight aft of the stage ship at her speed
 		const FVec2 W = WaterVelocity(S, 3.0);
 		CHECK(Near(W.X, -3.0 * std::cos(1.2), 1e-12) && Near(W.Y, -3.0 * std::sin(1.2), 1e-12), "water velocity");

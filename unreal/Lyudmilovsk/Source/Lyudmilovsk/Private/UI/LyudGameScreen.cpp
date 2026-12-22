@@ -5,6 +5,8 @@
 #include "Dev/LyudDev.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "Cruise/LyudCruise.h"
+#include "Cruise/SeascapeMath.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/GameViewportClient.h"
@@ -938,8 +940,29 @@ bool ULyudGameScreen::PlayerOnMap(FVector2D& At, FVector2D& Facing) const
 	{
 		return false;
 	}
-	At = ULyudQuests::Frame().FromWorld(Pawn->GetActorLocation());
-	const FVector Dir = FRotator(0.f, PC->GetControlRotation().Yaw, 0.f).Vector();
+	const FVector Where = Pawn->GetActorLocation();
+	float Yaw = PC->GetControlRotation().Yaw;
+	At = ULyudQuests::Frame().FromWorld(Where);
+	// aboard the motor ship he stands on her standing copy at the cruise stage, 26 km out (docs/ship.md): on the map he is
+	// where the ship is on her chart (the map's own frame), his place on deck (or on the Far Light's rock) turned from the
+	// stage's axes into the chart's, not at the stage in an empty sea
+	if (const ULyudCruise* Cruise = ULyudCruise::Get(World); Cruise && Cruise->View().bHeroAboard)
+	{
+		const FTransform Stage = Cruise->StageTransform();
+		// the ship's chart place is her middle (ULyudCruiseSeascape::Place)
+		const FVector Pivot = Stage.TransformPosition(FVector(3100.0, 0.0, 0.0));
+		if (FVector::DistSquared2D(Where, Pivot) < FMath::Square(200000.0))
+		{
+			LyudSeascape::FShip Ship;
+			Ship.Chart = { Cruise->View().ChartPosM.X, Cruise->View().ChartPosM.Y };
+			Ship.Heading = Cruise->View().HeadingRad;
+			Ship.StageYaw = FMath::DegreesToRadians(Stage.GetRotation().Rotator().Yaw);
+			const LyudSeascape::FVec2 OnChart = LyudSeascape::StageToChart(Ship, { (Where.X - Pivot.X) / 100.0, (Where.Y - Pivot.Y) / 100.0 });
+			At = FVector2D(OnChart.X, OnChart.Y);
+			Yaw = float(FMath::RadiansToDegrees(LyudSeascape::YawToChart(Ship, FMath::DegreesToRadians(double(Yaw)))));
+		}
+	}
+	const FVector Dir = FRotator(0.f, Yaw, 0.f).Vector();
 	// the map frame's axes are Unreal's X and Y
 	Facing = FVector2D(Dir.X, Dir.Y).GetSafeNormal();
 	return true;
