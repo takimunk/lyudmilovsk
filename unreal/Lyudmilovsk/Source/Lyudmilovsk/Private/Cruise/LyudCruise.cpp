@@ -1399,7 +1399,9 @@ void ULyudCruise::TickMove()
 	}
 	if (Work->MoveStage == 2)
 	{
-		LyudDev::TeleportWorld(World, Work->MoveFallback, Work->MoveYaw, Work->bMoveGround);
+		// (the game's own move: LyudDev::TeleportWorld does nothing in Shipping without -dev, and he stayed where he was,
+		// counted ashore or left in the sea)
+		LyudDev::MoveHeroWorld(World, Work->MoveFallback, Work->MoveYaw, Work->bMoveGround);
 		if (PC->PlayerCameraManager)
 		{
 			PC->PlayerCameraManager->StartCameraFade(1.f, 0.f, 0.6f, FLinearColor::Black, false, false);
