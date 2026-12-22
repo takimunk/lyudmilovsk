@@ -282,6 +282,15 @@ private:
 	/** The frame a shop opened: its own T press must not shut it again (the traders' ticks and this one run in any order). */
 	uint64 ShopOpenedFrame = 0;
 	bool bUsing = false;
+	/** A drink from the pocket (Use): how much is left in it (OnLevel), the swallows heard so far, its "Tab — stop" line up
+	 *  (and the language it was written in), and Tab / Esc cutting it short (UHeroReachComponent::CutShort). */
+	bool bDrinking = false;
+	float DrinkLeft = 1.f;
+	int32 Gulps = 0;
+	bool bDrinkLine = false;
+	FString DrinkLineLang;
+	void OnSip(float Left);
+	void TickDrink(APlayerController* PC);
 
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UTexture2D>> Icons;

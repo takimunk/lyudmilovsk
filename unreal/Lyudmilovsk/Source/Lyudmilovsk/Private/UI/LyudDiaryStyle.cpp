@@ -4,6 +4,7 @@
 #include "Engine/Texture2D.h"
 #include "Fonts/CompositeFont.h"
 #include "LyudText.h"
+#include "Misc/Paths.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 
@@ -89,8 +90,18 @@ namespace LyudDiary
 				Sub.CharacterRanges.Add(FInt32Range(0x3000, 0x30FF + 1));
 				Sub.CharacterRanges.Add(FInt32Range(0x4E00, 0x9FFF + 1));
 				Sub.CharacterRanges.Add(FInt32Range(0xFF00, 0xFFEF + 1));
+				// and its signs: ♂ ♀ ★ on the birds' and the friends' pages (Caveat has none of them)
+				Sub.CharacterRanges.Add(FInt32Range(0x2600, 0x26FF + 1));
 				Sub.ScalingFactor = 0.85f;
 				Add(Sub.Typeface, TEXT("Regular"), Yomogi);
+				// Vietnamese names among the townsfolk (Nguyễn, Thảo): neither hand has these letters; the engine's Roboto
+				// writes them (a printed letter in a handwritten name, not a box)
+				FCompositeSubFont& Viet = C->SubTypefaces.AddDefaulted_GetRef();
+				Viet.CharacterRanges.Add(FInt32Range(0x1EA0, 0x1EFF + 1));
+				Viet.ScalingFactor = 0.9f;
+				FTypefaceEntry& VietFace = Viet.Typeface.Fonts.AddDefaulted_GetRef();
+				VietFace.Name = TEXT("Regular");
+				VietFace.Font = FFontData(FPaths::EngineContentDir() / TEXT("Slate/Fonts/Roboto-Regular.ttf"), EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
 			}
 			F.Font = C;
 			return F;

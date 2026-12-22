@@ -266,15 +266,19 @@ def build_atlas_materials():
 
 # ------------------------------------------------------------------------------------------------ the river's water
 # ALyudNorthRiver's sheet (docs/north.md "River water (game side)"): UV0 = (U across 0..1, V along: metres over the local
-# flow speed factor, restarting at multiples of RIVER_REPEAT in every mesh part), vertex colour R = how fast 0..1,
-# G = 1 at the sheet's two ends. Every noise below repeats along V every RIVER_REPEAT units (its cells per V unit are
-# whole numbers of a 64th), so the parts join without a seam; the pattern rides downstream at Flow V units a second.
+# flow speed factor, restarting at multiples of RIVER_REPEAT in every mesh part), UV1 = (metres across from the centre
+# line, the same V), vertex colour R = how fast 0..1, G = 1 at the sheet's two ends. The sheet spans the whole braid
+# plain (60..420 m wide), so the pattern runs on UV1 (metres both ways): on UV0's 0..1 across, a noise cell was tens of
+# metres across against two along, the radial streaks of the first frames. Every noise below repeats along V every
+# RIVER_REPEAT units (its cells per V unit are whole numbers of a 64th), so the parts join without a seam; the pattern
+# rides downstream at Flow V units a second.
 RIVER_REPEAT = 64.0
 RIVER_LIB = r"""
 const float R = %(rep).1f;
 struct FRiverNoise
 {
-    float H(float2 c) { return frac(sin(dot(c, float2(127.1, 311.7))) * 43758.5453); }
+    // a sin-free hash (no precision loss with cell numbers in the thousands)
+    float H(float2 c) { float3 p = frac(float3(c.xyx) * 0.1031); p += dot(p, p.yzx + 33.33); return frac((p.x + p.y) * p.z); }
     // value noise repeating every Py cells along y
     float N(float2 p, float Py)
     {
@@ -285,52 +289,57 @@ struct FRiverNoise
         return lerp(lerp(H(float2(i.x, y0)), H(float2(i.x + 1.0, y0)), f.x),
                     lerp(H(float2(i.x, y1)), H(float2(i.x + 1.0, y1)), f.x), f.y);
     }
-    // the surface: slow lumps, a cross-running layer and fine ripples (more of them where it is fast), all downstream
-    float Hgt(float2 uv, float T, float Flow, float Fast, float Rep)
+    // the surface (m = metres across, V along): slow swells a few metres long, a cross-running layer and fine ripples
+    // (more of them where it is fast), all riding downstream, a little longer along the flow than across
+    float Hgt(float2 m, float T, float Flow, float Fast, float Rep, float Fine)
     {
-        float v1 = uv.y - fmod(T * Flow, Rep);
-        float v2 = uv.y - fmod(T * Flow * 0.75, Rep);
-        float v3 = uv.y - fmod(T * Flow * 1.25, Rep);
-        return 0.55 * N(float2(uv.x * 5.0, v1 * 0.5), Rep * 0.5)
-             + 0.30 * N(float2(uv.x * 11.0 + 7.0, v2 * 1.5), Rep * 1.5)
-             + (0.15 + 0.3 * Fast) * N(float2(uv.x * 26.0 + 3.0, v3 * 4.0), Rep * 4.0);
+        float v1 = m.y - fmod(T * Flow, Rep);
+        float v2 = m.y - fmod(T * Flow * 0.75, Rep);
+        float v3 = m.y - fmod(T * Flow * 1.25, Rep);
+        return 0.55 * N(float2(m.x * 0.45, v1 * 0.25), Rep * 0.25)
+             + 0.30 * N(float2(m.x * 1.4 + 7.0, v2 * 1.0), Rep * 1.0)
+             + (0.15 + 0.3 * Fast) * Fine * N(float2(m.x * 4.5 + 3.0, v3 * 3.0), Rep * 3.0);
     }
 };
 FRiverNoise Rv;
 """ % {"rep": RIVER_REPEAT}
 
 RIVER_NORMAL = RIVER_LIB + r"""
-float e = 0.02;
-float hu = Rv.Hgt(UV + float2(e, 0.0), T, Flow, Fast, R) - Rv.Hgt(UV - float2(e, 0.0), T, Flow, Fast, R);
-float hv = Rv.Hgt(UV + float2(0.0, 0.08), T, Flow, Fast, R) - Rv.Hgt(UV - float2(0.0, 0.08), T, Flow, Fast, R);
-// fast water is rougher (the glints break up and sparkle), slow reaches nearly glassy
-float s = 0.3 + 0.9 * Fast;
-return normalize(float3(-hu * 5.0 * s, -hv * 2.0 * s, 1.0));
+float e = 0.06;
+// the fine ripples fade out where a pixel covers more than a few of them (no sparkling noise in the distance)
+float2 fw = fwidth(UVM);
+float fine = saturate(1.6 - 9.0 * max(fw.x, fw.y));
+float hu = Rv.Hgt(UVM + float2(e, 0.0), T, Flow, Fast, R, fine) - Rv.Hgt(UVM - float2(e, 0.0), T, Flow, Fast, R, fine);
+float hv = Rv.Hgt(UVM + float2(0.0, e), T, Flow, Fast, R, fine) - Rv.Hgt(UVM - float2(0.0, e), T, Flow, Fast, R, fine);
+// slopes per metre; slow reaches nearly glassy (only the swells bend the sky), fast water rough enough to sparkle
+float s = 0.05 + 0.16 * Fast;
+return normalize(float3(-hu / (2.0 * e) * s, -hv / (2.0 * e) * s, 1.0));
 """
 
 RIVER_FOAM = RIVER_LIB + r"""
-float v = UV.y - fmod(T * Flow * 1.1, R);
-float n = 0.65 * Rv.N(float2(UV.x * 18.0, v * 3.0), R * 3.0) + 0.35 * Rv.N(float2(UV.x * 40.0 + 5.0, v * 8.0), R * 8.0);
-// a broken line of foam along the banks and streaks in mid-stream, only where the water is fast
-float edge = 1.0 - smoothstep(0.0, 0.12, min(UV.x, 1.0 - UV.x));
-return saturate(smoothstep(0.62, 0.9, n + Fast * 0.3 + edge * 0.25) * Fast);
+float v = UVM.y - fmod(T * Flow * 1.1, R);
+float n = 0.65 * Rv.N(float2(UVM.x * 1.6, v * 1.0), R * 1.0) + 0.35 * Rv.N(float2(UVM.x * 4.0 + 5.0, v * 3.0), R * 3.0);
+// broken flecks of foam in mid-stream, only where the water is fast; a thin lace where it laps the gravel
+float lap = (1.0 - smoothstep(2.0, 14.0, max(Thick, 0.0))) * smoothstep(0.0, 1.5, max(Thick, 0.0));
+return saturate(smoothstep(0.68, 0.95, n + Fast * 0.1) * Fast * 0.8 + lap * smoothstep(0.45, 0.8, n) * 0.35);
 """
 
 RIVER_OPACITY = r"""
 // Thick: centimetres of water along the view (the scene behind minus this pixel)
 float th = max(Thick, 0.0);
-float op = lerp(0.1, 0.72, saturate(th / 150.0));      // clear over the gravel, darker where deep
-op = max(op, Foam * 0.9);
-op *= saturate(th / 12.0);                             // soft where it meets the bank
+float op = lerp(0.06, 0.7, saturate(th / 180.0));      // clear over the gravel, darker where deep
+op = max(op, Foam * 0.85);
+op *= smoothstep(0.0, 18.0, th);                       // soft where it meets the bank
 op *= smoothstep(0.0, 0.03, UV.x) * smoothstep(0.0, 0.03, 1.0 - UV.x);
 op *= 1.0 - Ends;                                      // the first point and the mouth fade
 return saturate(op);
 """
 
 RIVER_COLOR = r"""
-float m = saturate(max(Thick, 0.0) / 150.0);
-float3 c = lerp(Shallow.rgb, Deep.rgb, m);
-return lerp(c, float3(0.82, 0.85, 0.85), Foam);
+// clear and cold: brown-green over the shallows, slate-teal where deep, a wet darkening just past the edge
+float m = saturate(max(Thick, 0.0) / 180.0);
+float3 c = lerp(Shallow.rgb, Deep.rgb, m * m * (3.0 - 2.0 * m));
+return lerp(c, float3(0.8, 0.84, 0.85), Foam);
 """
 
 
@@ -351,13 +360,14 @@ def build_river(path=None):
         log("river: forward-shaded translucency unavailable (%s), per-pixel lighting" % e)
         m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     uv = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=0)
+    uvm = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=1)
     t = g.node(unreal.MaterialExpressionTime)
     vc = g.node(unreal.MaterialExpressionVertexColor)
     flow = g.param("Flow", 0.9)
     thick = g.op(unreal.MaterialExpressionSubtract, g.node(unreal.MaterialExpressionSceneDepth),
                  g.node(unreal.MaterialExpressionPixelDepth))
-    moving = [("UV", uv), ("T", t), ("Flow", flow), ("Fast", (vc, "R"))]
-    foam = g.custom(RIVER_FOAM, moving, desc="RiverFoam")
+    moving = [("UVM", uvm), ("T", t), ("Flow", flow), ("Fast", (vc, "R"))]
+    foam = g.custom(RIVER_FOAM, moving + [("Thick", thick)], desc="RiverFoam")
     g.out(g.custom(RIVER_NORMAL, moving, out=F3, desc="RiverNormal"), MP.MP_NORMAL)
     g.out(g.custom(RIVER_OPACITY, [("UV", uv), ("Thick", thick), ("Foam", foam), ("Ends", (vc, "G"))], desc="RiverOpacity"),
           MP.MP_OPACITY)

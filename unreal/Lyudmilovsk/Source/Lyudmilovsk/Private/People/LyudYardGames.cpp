@@ -19,6 +19,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
@@ -938,6 +939,16 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 			}
 			if (GS) GS->Toast(LyudText::Get(TEXT("yard.toast.you_found"), { FStringFormatArg(Life ? Life->GetDisplayName(Found).ToString() : FString()), FStringFormatArg(Left) }));
 			SayLine(Found, TEXT("line.yard.found"));
+			// "there you are!": his hand thrown out toward the one found, at arm's length (they hide a step or two away)
+			const FShown* Spotted = Shown.Find(Found);
+			const ANpcBody* Kid = Spotted ? Spotted->Body.Get() : nullptr;
+			UHeroReachComponent* Pointer = YardHero ? YardHero->FindReach() : nullptr;
+			if (Kid && Pointer)
+			{
+				const FVector Eye = YardHero->EyeLocation();
+				const FVector ToKid = (Kid->GetActorLocation() + FVector(0.0, 0.0, 80.0) - Eye).GetSafeNormal();
+				Pointer->TouchToward(Eye + ToKid * 70.0, 0.3f, 0.8f, this);
+			}
 		}
 	}
 }

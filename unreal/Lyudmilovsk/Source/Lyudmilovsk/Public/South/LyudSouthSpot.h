@@ -55,6 +55,8 @@ private:
 	bool bUsing = false;
 	/** The view turning to the spot's look as he sits or steps up to the viewer (Use starts it, Tick runs it). */
 	FLyudLookEase UseLook;
+	/** At the viewer: both hands up on its eyepieces (override and left holds of ours, set each frame while he looks). */
+	bool bViewHands = false;
 	int32 Prompted = 0;
 	FString PromptedLanguage;
 };

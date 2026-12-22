@@ -1,8 +1,10 @@
 #include "South/LyudLighthouse.h"
 #include "LyudMath.h"
+#include "Audio/LyudSoundscape.h"
 #include "LyudPlayer.h"
 #include "LyudJson.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "City/SLyudCityPage.h"
 #include "Dev/LyudDev.h"
 #include "Doors/LyudDoor.h"
@@ -19,6 +21,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "South/LighthouseModel.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
@@ -532,8 +535,25 @@ bool ALyudLighthouseStair::Go(AHeroCharacter* H, bool bForce)
 	{
 		return false;
 	}
+	// the tower's door: his hand on it (ahead of him at the step: the door is the thing in view); the gallery's hatch is
+	// under his feet, no hand for that
+	if (bUp && !bForce)
+	{
+		if (UHeroReachComponent* DoorHand = H->FindReach())
+		{
+			const APlayerController* LookPC = Cast<APlayerController>(H->GetController());
+			const FVector Ahead = FRotator(0.f, LookPC ? LookPC->GetControlRotation().Yaw : H->GetActorRotation().Yaw, 0.f).Vector();
+			DoorHand->TouchToward(H->EyeLocation() + Ahead * 58.f - FVector(0.f, 0.f, 45.f), 0.6f, 0.5f, this);
+		}
+	}
+	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
 	if (!bForce && !IsOpen())
 	{
+		// it rattles in its frame and stays shut
+		if (Sound)
+		{
+			Sound->PlayEffect(TEXT("sail_rudder_knock"), GetActorLocation() + FVector(0.f, 0.f, 100.f), 0.6f);
+		}
 		if (ULyudGameScreen* Screen = ULyudGameScreen::Get(this))
 		{
 			Screen->Toast(LyudText::Get(TEXT("lh.tower.locked")));
@@ -547,12 +567,18 @@ bool ALyudLighthouseStair::Go(AHeroCharacter* H, bool bForce)
 	}
 	Climber = H;
 	SetPrompt(nullptr);
+	// (the door heard opening as he goes through is played once, just before the fade below: not here as well)
 	APlayerController* PC = Cast<APlayerController>(H->GetController());
 	if (PC && PC->PlayerCameraManager)
 	{
 		PC->PlayerCameraManager->StartCameraFade(0.f, 1.f, LhFadeOut, FLinearColor::Black, false, true);
 	}
 	ArriveAt = World->GetTimeSeconds() + LhFadeOut;
+	// the tower's door as he goes in (or out onto the gallery) before the dark
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("rest_door"), GetActorLocation() + FVector(0.0, 0.0, 100.0), 0.5f);
+	}
 	FTimerHandle Handle;
 	World->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateUObject(this, &ALyudLighthouseStair::Arrive), LhFadeOut + 0.05f, false);
 	return true;
@@ -575,6 +601,11 @@ void ALyudLighthouseStair::Arrive()
 	}
 	const float Half = H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	H->TeleportTo(To + FVector(0.0, 0.0, Half + 3.0), FRotator(0.f, ToYaw, 0.f), false, true);
+	// the last of the iron stair's steps under his feet as the light comes back
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("ladder_step"), To + FVector(0.0, 0.0, 10.0), 0.6f);
+	}
 	if (APlayerController* PC = Cast<APlayerController>(H->GetController()))
 	{
 		PC->SetControlRotation(FRotator(bUp ? -4.f : 0.f, ToYaw, 0.f));
@@ -781,6 +812,11 @@ void ALyudLighthouseLog::ShowPage(int32 Index)
 	FText Title, Body;
 	PageText(Index, Title, Body);
 	Page->SetPage(Title, Body, LyudText::Get(Index + 1 < LhLogDays ? TEXT("city.page.next") : TEXT("city.page.close")));
+	// the log's page turned (the menu card's paper, the one paper take that is imported)
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Scape->PlayEffect(TEXT("rest_menu"), GetActorLocation() + FVector(0.0, 0.0, 100.0), 0.4f);
+	}
 	if (Index == 0)
 	{
 		ULyudQuests::Notify(this, TEXT("read"), TEXT("lighthouse_log"));
@@ -828,7 +864,7 @@ void ALyudLighthouseLog::Tick(float DeltaTime)
 		// (the log's own hold is not another screen; Esc shuts it too)
 		const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(this);
 		const bool bOther = (GameScreen && GameScreen->IsOpen()) || (UI && UI->IsShopOpen());
-		if (!bClose || bOther || PC->WasInputKeyJustPressed(EKeys::Escape))
+		if (!bClose || bOther || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
 			ClosePage();
 			return;

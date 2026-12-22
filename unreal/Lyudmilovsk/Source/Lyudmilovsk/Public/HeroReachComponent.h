@@ -103,6 +103,13 @@ public:
 	 */
 	bool Drink(const FReachItem& Item, float Seconds, TFunction<void(float)> OnLevel, TFunction<void()> OnDone);
 
+	/** A Drink cut short (Tab or Esc while it runs): the sip ends where it is (OnLevel is not called again), or, not at the
+	 *  lips yet, the bottle comes down unsipped once the fingers have it; OnDone still comes when the hand is back down.
+	 *  False when no drink runs or it is already on its way down. */
+	bool CutShort();
+	/** The drink running now (or the last one) was cut short. */
+	bool WasCut() const { return bCut; }
+
 	/** Bring a food item to the mouth and bite it Bites times (OnBite gets the share left). */
 	bool Eat(const FReachItem& Item, int32 Bites, TFunction<void(float)> OnBite, TFunction<void()> OnDone);
 
@@ -227,6 +234,10 @@ private:
 
 	TObjectPtr<AHeroCharacter> Hero;
 	TArray<FStep> Steps;
+	/** A Drink's steps: the first one up to the mouth and the sip itself (CutShort); INDEX_NONE for any other move. */
+	int32 MouthStep = INDEX_NONE;
+	int32 SipStep = INDEX_NONE;
+	bool bCut = false;
 	int32 Current = 0;
 	float StepTime = 0.f;
 	FKey From;

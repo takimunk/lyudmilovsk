@@ -870,7 +870,10 @@ the game traces down from 0.6 m over the arrival thing's point to 2.6 m under it
 0.5 m over that point (`FModel::LiftFloorOk`) and tests the hero's capsule standing on it (`OverlapBlockingTestByChannel`,
 `ECC_Pawn`); the first that fits wins, none: he stays where he is and the prompt line says `city.lift.blocked`. The act
 still runs first (its `sound`, quest events, stamps); the plot round the hero is asked again on the next tick (a `visit`
-when it changed). Not while seated. Townsfolk are not affected.
+when it changed). Not while seated. Townsfolk are not affected. A lift car's door (`FModel::IsLiftCar`: a chooser of two or more
+stops, or a door whose own id says `lift`; stairs, ladders, hatches and gangways are not) runs its doors and motor as the
+screen goes black (`lift_doors`, `lift_start`) and rings and opens at the other floor (`lift_ding`, `lift_doors`): the
+cable car's station lift one-shots, no loop. The stops' chooser is written again on a language switch while it is up.
 
 ```
 on a door thing (B.thing(..., to=..., floors=..., oneway=...)), on an id rule's props, or on its act:
@@ -996,7 +999,7 @@ loaded once when the file is adopted (`LoadObject`, a handful).
 ```
 "tones":   {"<id>": {"loop": "<sound id>", "volume": 0..1, "shots": ["<sound id>"], "every": [min, max] s (12..30, 2..600),
                      "shot_volume": 0..1, "closed": "<tone id>", "weather": {"<weather word>": "<tone id>"},
-                     "windows": 0..1, "about": "..."}}
+                     "windows": 0..1, "floor": "wood" | "tile" | "lino" | "carpet", "about": "..."}}
 "tone_by": {"<plot id>" | "unit:<variant>" | "<building type>" | "<plot kind>": "<tone id>"}     (first match in that order)
 "sound_alias": {"<id an act uses>": "<soundscape id>"}                                           (page_turn -> diary_page ...)
 ```
@@ -1007,7 +1010,9 @@ docs/sound_backlog.md, `tools/city/silent_sounds_audit.py`).
 
 `weather` and `windows` (docs/indoor_weather.md): while open and a weather word holds, that tone plays instead (a full cafe
 in the rain, the keeper's radio in the lighthouse); `windows` is how much of the rain on the glass is heard inside
-(`ULyudSoundscapeSubsystem::SetNearWindows`, set with each tone, 0 outside).
+(`ULyudSoundscapeSubsystem::SetNearWindows`, set with each tone, 0 outside). `floor` is what the hero's steps sound on in
+the room and how it rings (`SetIndoorFloor`: boards, tiles or stone, linoleum, carpet; docs/sound.md "Indoors"); a room
+that says none is linoleum. Every tone names one (citysim checks it).
 
 interiors.py writes `tones` (with the loop's asset path, `/Game/Audio/<Group>/S_<id>_01`) and `plot_tones`. Now: ten tones
 (`hall_quiet`, `reading_room`, `cafe_room`, `bar_room`, `kitchen_shop`, `shop_room`, `cold_counter`, `empty_room`,

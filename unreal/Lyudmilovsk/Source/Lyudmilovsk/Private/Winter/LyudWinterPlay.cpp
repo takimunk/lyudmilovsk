@@ -25,6 +25,7 @@
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
 #include "HeroReachComponent.h"
+#include "LyudMath.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
@@ -268,6 +269,11 @@ void ULyudWinterPlay::StartOver()
 void ULyudWinterPlay::Deinitialize()
 {
 	ShowHud(false);
+	if (UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(GetWorld()))
+	{
+		Reach->ClearOverrideHold(this);
+		Reach->ClearLeftHold(this);
+	}
 	if (UWorld* World = GetWorld())
 	{
 		if (AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)))
@@ -1638,6 +1644,7 @@ void ULyudWinterPlay::TickSnow(AHeroCharacter* Hero, float Dt)
 	ThrowCooldown = FMath::Max(0.f, ThrowCooldown - Dt);
 	// no snow in the town and nothing of it left (no ball in the air or in his hands, no crumbs, no fight, no snowman): the
 	// rest of the year this was a dozen lookups a frame for nothing. Its prompt line is let go once, as TickSnowman does.
+	SnowArm(Hero, Dt);
 	if (SnowCm <= 0.f && ScoopT < 0.f && Rolling < 0 && M->Balls.empty() && Puffs.Num() == 0 && !M->Fight.bOn
 		&& M->Save.Snowmen.empty())
 	{
@@ -1701,6 +1708,109 @@ void ULyudWinterPlay::TickSnow(AHeroCharacter* Hero, float Dt)
 	TickSnowman(Hero, Dt);
 }
 
+void ULyudWinterPlay::SnowArm(AHeroCharacter* Hero, float Dt)
+{
+	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+	if (!Reach)
+	{
+		return;
+	}
+	if (ArmThrowT >= 0.f)
+	{
+		ArmThrowT += Dt;
+		if (ArmThrowT > 0.3f)
+		{
+			ArmThrowT = -1.f;
+		}
+	}
+	const bool bRoll = ScoopT < 0.f && ArmThrowT < 0.f && Rolling >= 0 && RollPart && RollR > 0.f;
+	if (ScoopT < 0.f && ArmThrowT < 0.f && !bRoll)
+	{
+		if (Reach->OverrideIsFrom(this))
+		{
+			Reach->ClearOverrideHold(this);
+		}
+		Reach->ClearLeftHold(this);
+		if (bRollCrouch)
+		{
+			Hero->SetReachCrouch(0.f);
+			bRollCrouch = false;
+		}
+		return;
+	}
+	if (bRoll)
+	{
+		// both palms on the back of the ball he rolls ahead, low while it is small, up on it as it grows (he walked behind
+		// it with his arms at his sides)
+		const APlayerController* RollPC = Cast<APlayerController>(Hero->GetController());
+		const float Yaw = RollPC ? RollPC->GetControlRotation().Yaw : Hero->GetActorRotation().Yaw;
+		const FTransform Look(FRotator(0.f, Yaw, 0.f), Hero->EyeLocation());
+		const float Rcm = RollR * 100.f;
+		Hero->SetReachCrouch(FMath::GetMappedRangeValueClamped(FVector2f(0.15f, 0.5f), FVector2f(0.85f, 0.f), RollR));
+		bRollCrouch = true;
+		FHeroHoldPose Hands[2];
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			const float S = Side ? 1.f : -1.f;
+			const FVector Back = Look.InverseTransformPosition(RollAt) + FVector(-Rcm * 0.72f, S * Rcm * 0.42f, Rcm * 0.42f);
+			FHeroHoldPose& Hd = Hands[Side];
+			Hd.Pos = FVector(FMath::Clamp((float)Back.X, 28.f, 64.f), FMath::Clamp((float)Back.Y, -30.f, 30.f), FMath::Clamp((float)Back.Z, -95.f, -30.f));
+			// the palm against the snow, toward the ball's middle; the fingers up over it
+			const FVector Into = (Look.InverseTransformPosition(RollAt) - Hd.Pos).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+			const FVector Up(0.f, 0.f, 1.f);
+			Hd.PalmNormal = Into;
+			Hd.FingerDir = (Up - Into * FVector::DotProduct(Up, Into)).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+			Hd.Curl = 0.25f;
+			Hd.PitchFollow = 0.f;
+			Hd.BlendTime = 0.3f;
+		}
+		Reach->SetOverrideHold(Hands[1], this, EHeroHoldPriority::Grip);
+		Reach->SetLeftHold(Hands[0], this);
+		return;
+	}
+	Reach->ClearLeftHold(this);
+	// the look frame (forward, right, up from the eyes, level): the snow is low ahead of him as he crouches for it
+	const FVector Down(46.f, 14.f, -92.f), Shoulder(-4.f, 30.f, 4.f), Through(62.f, 6.f, -34.f);
+	FHeroHoldPose P;
+	FVector Fingers, Palm;
+	if (ScoopT >= 0.f)
+	{
+		const float S = FMath::Clamp(ScoopT / FMath::Max((float)M->P.ScoopS, 0.1f), 0.f, 1.f);
+		if (S < 0.6f)
+		{
+			// down into the snow, the palm cupped under a handful, packing it
+			const float W = LyudMath::Ease(S / 0.6f);
+			P.Pos = FMath::Lerp(FVector(40.f, 18.f, -50.f), Down, W);
+			Fingers = FVector(1.f, 0.f, -0.6f);
+			Palm = FVector(0.f, 0.f, -1.f);
+			P.Curl = FMath::Lerp(0.3f, 0.8f, W);
+		}
+		else
+		{
+			// up and back behind the shoulder with the ball
+			const float W = LyudMath::Ease((S - 0.6f) / 0.4f);
+			P.Pos = FMath::Lerp(Down, Shoulder, W);
+			Fingers = FMath::Lerp(FVector(1.f, 0.f, -0.6f), FVector(0.2f, 0.f, 1.f), W);
+			Palm = FMath::Lerp(FVector(0.f, 0.f, -1.f), FVector(1.f, 0.f, 0.f), W);
+			P.Curl = 0.8f;
+		}
+	}
+	else
+	{
+		// over and forward: the ball leaves early in the swing, the fingers open after it
+		const float W = LyudMath::Ease(ArmThrowT / 0.2f);
+		P.Pos = FMath::Lerp(Shoulder, Through, W);
+		Fingers = FMath::Lerp(FVector(0.2f, 0.f, 1.f), FVector(1.f, -0.1f, -0.3f), W);
+		Palm = FMath::Lerp(FVector(1.f, 0.f, 0.f), FVector(0.f, 0.f, -1.f), W);
+		P.Curl = FMath::Lerp(0.8f, 0.15f, LyudMath::Ease(ArmThrowT / 0.1f));
+	}
+	P.PalmNormal = Palm.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+	P.FingerDir = (Fingers - P.PalmNormal * FVector::DotProduct(Fingers, P.PalmNormal)).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+	P.PitchFollow = 0.f;
+	P.BlendTime = 0.15f;
+	Reach->SetOverrideHold(P, this, EHeroHoldPriority::Grip);
+}
+
 void ULyudWinterPlay::ThrowFromHero(AHeroCharacter* Hero)
 {
 	APlayerController* PC = Cast<APlayerController>(Hero->GetController());
@@ -1718,6 +1828,7 @@ void ULyudWinterPlay::ThrowFromHero(AHeroCharacter* Hero)
 	const FVector From = Eye + View.Vector() * 45.0 + Right * 22.0 - FVector(0.0, 0.0, 14.0);
 	Throw(From, Dir * M->P.BallSpeed * 100.0 + Hero->GetVelocity() * 0.5, -1);
 	PlaySfx(TEXT("snowball_throw"), From, 0.8f);
+	ArmThrowT = 0.f;
 	ThrowCooldown = (float)M->P.CooldownS;
 	M->Fight.HeroThrown++;
 	Event(TEXT("snowball"));

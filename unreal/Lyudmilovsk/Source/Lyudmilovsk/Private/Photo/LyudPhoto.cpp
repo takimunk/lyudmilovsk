@@ -1,5 +1,6 @@
 #include "Photo/LyudPhoto.h"
 #include "UI/LyudUIStyle.h"
+#include "UI/SLyudFade.h"
 #include "LyudPlayer.h"
 
 #include "Animals/AnimalLife.h"
@@ -22,7 +23,9 @@
 #include "EngineUtils.h"
 #include "Festival/LyudFestival.h"
 #include "Fishing/LyudFishing.h"
+#include "Food/LyudHandUse.h"
 #include "GameFramework/PlayerController.h"
+#include "Hand/LyudHeldProp.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
@@ -354,6 +357,7 @@ bool ULyudPhoto::IsUp(const UObject* WorldContext)
 void ULyudPhoto::DropCamera()
 {
 	bRaised = false;
+	ReleaseCamera();
 	if (Raise > 0.f)
 	{
 		Raise = 0.f;
@@ -458,6 +462,7 @@ void ULyudPhoto::Deinitialize()
 			}
 		}
 	}
+	ReleaseCamera();
 	Finder.Reset();
 	Album.Reset();
 	PagePrints.Reset();
@@ -759,6 +764,8 @@ void ULyudPhoto::SetRaised(bool bUp)
 		return;
 	}
 	bRaised = bUp;
+	// the strap's buckle as it comes up to the eye and goes down to the chest (it was raised and lowered in silence)
+	PlayPhotoSound(TEXT("sail_buckle"), bUp ? 0.25f : 0.18f);
 	if (!bUp)
 	{
 		return;
@@ -792,6 +799,11 @@ void ULyudPhoto::Tick(float DeltaTime)
 		return;
 	}
 
+	if (Album.IsValid() || Bath >= 0)
+	{
+		// (the camera was put down for these pages: its hands let go at once)
+		ReleaseCamera();
+	}
 	if (Album.IsValid())
 	{
 		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q)
@@ -879,6 +891,7 @@ void ULyudPhoto::Tick(float DeltaTime)
 
 	const float Before = Raise;
 	Raise = FMath::FInterpConstantTo(Raise, bRaised ? 1.f : 0.f, DeltaTime, LyudPhotoDetail::RaiseSpeed);
+	HoldCamera(Hero);
 	if (Raise <= 0.f && Before <= 0.f)
 	{
 		// the camera is down: nothing more to do
@@ -925,6 +938,57 @@ void ULyudPhoto::Tick(float DeltaTime)
 	else if (PC->WasInputKeyJustPressed(EKeys::R))
 	{
 		Rewind();
+	}
+}
+
+void ULyudPhoto::HoldCamera(AHeroCharacter* Hero)
+{
+	// the right hand already has something on it (the rod, food or a cigarette riding on its bone would come up to the eye
+	// with it), or it is on the bars or the rungs: the camera is raised without the hands
+	const ULyudHandUse* InHand = ULyudHandUse::Get(this);
+	if (!Hero || Raise <= 0.f || Hero->IsHandTaken() || ULyudFishing::HasHand(this) || (InHand && InHand->IsHolding()))
+	{
+		ReleaseCamera();
+		return;
+	}
+	if (!CameraHands.IsValid())
+	{
+		// what the fingers close on: the body between the ends (blender/humans/props.py camera(): 13.6 x 8.3 x 4 cm)
+		FReachShape Body;
+		FReachPrim Box;
+		Box.Kind = FReachPrim::EKind::Box;
+		Box.Xf = FTransform(FVector(0.f, 0.15f, 0.f));
+		Box.Extent = FVector(6.8f, 4.15f, 2.f);
+		Body.Prims.Add(Box);
+		CameraHands = MakePimpl<FLyudHeldProp>(TEXT("/Game/Characters/Humans/Props/SM_Prop_camera.SM_Prop_camera"), Body);
+	}
+	// from the chest up to just under the eye as the view narrows to the lens (at the eye it is out of the narrowed view):
+	// its length across between the hands (+X to his left), the eyepiece toward his face (+Z), the top up (+Y); low down it
+	// is tipped back toward the eyes as one looks down at a camera in the hands
+	const float K = FMath::SmoothStep(0.f, 1.f, Raise);
+	const FVector At = FMath::Lerp(FVector(30.f, 5.f, -30.f), FVector(17.f, 0.f, -8.5f), K);
+	const FVector Face = FMath::Lerp(FVector(-0.7f, 0.f, 0.7f), FVector(-1.f, 0.f, 0.05f), K).GetSafeNormal();
+	FLyudHeldPropPose Pose;
+	Pose.Prop = FTransform(FRotationMatrix::MakeFromXZ(FVector(0.f, -1.f, 0.f), Face).ToQuat(), At);
+	const FVector Left = Pose.Prop.GetUnitAxis(EAxis::X), Top = Pose.Prop.GetUnitAxis(EAxis::Y), Back = Pose.Prop.GetUnitAxis(EAxis::Z);
+	// each hand flat on an end of the body, the fingers up round its front (the right index by the shutter button), the
+	// thumbs behind: the right palm faces left into the camera, the left palm right
+	Pose.Right.Pos = Pose.Prop.TransformPosition(FVector(-7.6f, -0.5f, 0.f));
+	FLyudHeldProp::Square(Pose.Right, Top * 0.75f - Back * 0.65f, Left);
+	Pose.Right.Curl = 0.8f;
+	Pose.Right.BlendTime = 0.22f;
+	Pose.Left.Pos = Pose.Prop.TransformPosition(FVector(7.6f, -0.8f, 0.f));
+	FLyudHeldProp::Square(Pose.Left, Top * 0.6f - Back * 0.8f, -Left);
+	Pose.Left.Curl = 0.6f;
+	Pose.Left.BlendTime = 0.22f;
+	CameraHands->Hold(Hero, Pose, this, EHeroHoldPriority::Grip);
+}
+
+void ULyudPhoto::ReleaseCamera()
+{
+	if (CameraHands.IsValid())
+	{
+		CameraHands->Release(GetWorld(), this);
 	}
 }
 
@@ -1868,13 +1932,16 @@ void ULyudPhoto::ShowAlbumPage()
 	const TSharedRef<SWidget> Page = SNew(SOverlay)
 		+ SOverlay::Slot()
 		[
-			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.55f))
+			SNew(SImage).Image(LyudUI::ShadeBrush())
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
+			// each page comes in softly (a page is built anew when it turns)
+			SNew(SLyudFade).Duration(0.14f).Offset(FVector2f(0.f, 6.f))
+			[
 			SNew(SBox).WidthOverride(940).HeightOverride(790)
 			[
-				SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(LyudDiary::Paper).Padding(FMargin(26, 16))
+				SNew(SBorder).BorderImage(LyudUI::RoundBrush()).BorderBackgroundColor(LyudDiary::Paper).Padding(FMargin(26, 16))
 				[
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight()
@@ -1890,7 +1957,7 @@ void ULyudPhoto::ShowAlbumPage()
 						SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot().FillWidth(1)
 						[
-							SNew(STextBlock).Font(LyudDiary::Hand(18.f)).ColorAndOpacity(LyudDiary::Pencil).Text(LyudText::Get(AlbumMode == 1 ? TEXT("ui.photo.contest.pick.keys") : TEXT("ui.photo.album.keys")))
+							SNew(STextBlock).Font(LyudDiary::Hand(18.f)).ColorAndOpacity(LyudDiary::Pencil).AutoWrapText(true).Text(LyudText::Get(AlbumMode == 1 ? TEXT("ui.photo.contest.pick.keys") : TEXT("ui.photo.album.keys")))
 						]
 						+ SHorizontalBox::Slot().AutoWidth()
 						[
@@ -1899,6 +1966,7 @@ void ULyudPhoto::ShowAlbumPage()
 						]
 					]
 				]
+			]
 			]
 		];
 	Album = SNew(LyudPhotoDetail::SLyudAlbumPage, Page, MoveTemp(Brushes));

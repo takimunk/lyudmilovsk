@@ -147,7 +147,8 @@ special cases. Then `PlaceCabin`, `ApplyState`, `TickExterior` (`SetExterior`, c
 panel's glow), `TickSky`, `TickHero`, `TickSounds`, `TickRecord`, `TickCamera`, `UpdateAction` + the polled E.
 
 **Where the cabin is.**
-- Parked: on the stage, 60 m from Europa's hatch toward the planet's azimuth (the big porthole that way, yaw only). The
+- Parked: on the stage, 60 m from Europa's hatch, 120 degrees clockwise of the planet's azimuth (`stage.side_deg`: out
+  of the hatch's view of the planet), the big porthole toward the planet's azimuth all the same (yaw only). The
   four pads are traced onto the site's ground once it is built; the stage stands level at their mean height.
 - 0 s .. `SwapT` (the second the model's height reaches 3 km, about 20 s; found once from the profile): the REAL cabin
   climbs straight up over the REAL ice. The cabin is always drawn upright; the model's small nose tilt in the climb is

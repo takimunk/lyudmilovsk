@@ -53,6 +53,8 @@ private:
 	/** Where he sits: the spot reserved, its seat. */
 	FName SpotId;
 	int32 SeatIndex = -1;
+	/** The cushion's point of the seat he is on (its slats' sound as he gets up). */
+	FVector SeatAt = FVector::ZeroVector;
 	TWeakObjectPtr<AHeroCharacter> SeatedHero;
 	UPROPERTY(Transient)
 	TObjectPtr<AActor> Anchor;

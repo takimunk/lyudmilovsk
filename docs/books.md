@@ -65,6 +65,9 @@ the engine-free rules in `Private/Books/ReadingModel.h`.
   cabin's bench, the rowing boat (`AHeroCharacter::IsSeated`), with a library book on loan, `E — read` shows while no other
   prompt holds the line (`ULyudInventory::GetPromptOwner`). The train's and the cable car's seats keep their own stand-up line, so there the line says `R — read` with it (`ui.train.stand_read`, `transport.prompt.seat_up_read`) and R opens the book. Reading moves the clock as it always did, so a train ride passes
   in pages.
+- **In the hands.** While a book is open in the reader (any seat, a bench, standing) the book (`SM_Prop_book`) is in both
+  hands at the Book priority, up from the lap as it opens and down again as it shuts; let go when the diary takes the hand
+  and on a bike's bars or a ladder (`ULyudBookScreen::HoldBook`, `FLyudHeldProp`).
 - **The light** (`LyudReading::Judge`): under a roof (open sky below 0.3) always; outdoors by day; through the dusk (sun
   3° down to −6°) the page dims (an overlay on the reader); at night only with the headlamp (L) on or a lit street lamp
   within 6 m (dim to 11 m, `ALyudPublicSpaces::NearestLitLampCm`); never outdoors in rain (0.3 mm/h, snow doesn't count). It

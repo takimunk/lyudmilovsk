@@ -8,6 +8,7 @@
 #include "LyudFestival.generated.h"
 
 namespace LyudFest { class FCalendar; }
+class AHeroCharacter;
 class ALyudFireworks;
 class UAudioComponent;
 class UMaterialInstanceDynamic;
@@ -182,6 +183,10 @@ private:
 	/** Shows running, by festival.phase.show. */
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<AActor>> Shows;
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<UAudioComponent>> Music;
+	/** A festival tune is within hearing: the ambient music is held off (ULyudSoundscapeSubsystem::SetMusicHold). */
+	bool bTuneHoldsMusic = false;
+	/** Every update: holds the ambient music while the hero is near a tune playing, lets go farther off. */
+	void HoldAmbientMusic();
 	/** The calendar's seconds at the last update (0 before the first): a jump of the clock takes the old shows away. */
 	double LastCal = 0.0;
 
@@ -221,6 +226,12 @@ private:
 	/** Festivals whose quest was told to start today (the "festival" event, sent once when its day begins). */
 	TSet<FName> QuestStarted;
 	int32 PromptKind = 0;
+	/** The hand held out for a moment (a sky lantern let go, a floating one set on the water, a wish tied on a branch):
+	 *  seconds left, where it goes (world), whether the hold is ours now. */
+	float HandFor = 0.f;
+	FVector HandAt = FVector::ZeroVector;
+	bool bHandOut = false;
+	void TickHand(AHeroCharacter* Hero, float DeltaTime);
 	/** The language the shown prompt was built in (a switch rebuilds it). */
 	FString PromptLanguage;
 	TWeakObjectPtr<class ANpcTalkDirector> TalkDirector;

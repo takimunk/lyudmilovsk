@@ -130,6 +130,8 @@ private:
 	void NextHand();
 	/** The model's new events become lines of the log, the tell, the banner; returns the pause they ask for. */
 	float TakeEvents();
+	/** A one-shot at the table (the cards, the stakes): at the hero's place, in front of him. */
+	void TableSound(FName Pool, float Volume) const;
 	void HandOver();
 	void End(EWhy Why);
 	/** His stack goes back to his pocket, the purses to the night's count; once a sitting. */

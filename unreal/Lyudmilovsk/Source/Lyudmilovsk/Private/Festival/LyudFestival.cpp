@@ -22,6 +22,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "InputCoreTypes.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
@@ -432,6 +433,36 @@ void ULyudFestivalSubsystem::Tick(float DeltaTime)
 	}
 	Timer = 2.f;
 	Update();
+	HoldAmbientMusic();
+}
+
+void ULyudFestivalSubsystem::HoldAmbientMusic()
+{
+	// a festival's tune and an ambient cue at once clashed (two keys, two tempos): near a tune the ambient music steps back
+	// (it fades and waits), and comes back a breath after the hero has walked away from it or the tune's phase ended
+	bool bNear = false;
+	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	{
+		const FVector Ear = Cam->GetCameraLocation();
+		const double Reach = bTuneHoldsMusic ? 13000.0 : 10000.0;
+		for (const TPair<FName, TObjectPtr<UAudioComponent>>& Tune : Music)
+		{
+			const UAudioComponent* TuneAudio = Tune.Value.Get();
+			if (IsValid(TuneAudio) && MusicSounds.Contains(TuneAudio->Sound) && FVector::DistSquared(TuneAudio->GetComponentLocation(), Ear) < Reach * Reach)
+			{
+				bNear = true;
+				break;
+			}
+		}
+	}
+	if (bNear != bTuneHoldsMusic)
+	{
+		bTuneHoldsMusic = bNear;
+		if (ULyudSoundscapeSubsystem* TuneScape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			TuneScape->SetMusicHold(this, bNear);
+		}
+	}
 }
 
 void ULyudFestivalSubsystem::LoadFired()
@@ -1510,6 +1541,44 @@ void ULyudFestivalSubsystem::HeroEvent(const FString& Day, FName Event, const FS
 	UE_LOG(LogTemp, Display, TEXT("Festivals: the hero %s %s"), *Event.ToString(), *Target);
 }
 
+void ULyudFestivalSubsystem::TickHand(AHeroCharacter* Hero, float DeltaTime)
+{
+	if (HandFor <= 0.f && !bHandOut)
+	{
+		return;
+	}
+	HandFor -= DeltaTime;
+	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+	const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
+	const bool bFree = Reach && PC && !Hero->IsHandTaken() && !(Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this));
+	if (HandFor <= 0.f || !bFree)
+	{
+		HandFor = 0.f;
+		if (Reach && bHandOut)
+		{
+			Reach->ClearOverrideHold(this);
+		}
+		bHandOut = false;
+		return;
+	}
+	// the open hand out to it, in the eyes' frame (the look's yaw), as far as the arm goes
+	const FTransform Eyes(FRotator(0.f, PC->GetControlRotation().Yaw, 0.f), Hero->EyeLocation());
+	FVector Local = Eyes.InverseTransformPosition(HandAt);
+	if (Local.Size() > 60.f)
+	{
+		Local = Local.GetSafeNormal() * 60.f;
+	}
+	FHeroHoldPose H;
+	H.Pos = Local;
+	H.FingerDir = FVector(1.f, 0.f, Local.Z > -20.f ? 0.4f : -0.3f).GetSafeNormal();
+	H.PalmNormal = FVector(0.f, 0.f, Local.Z > -20.f ? 1.f : -1.f);
+	H.Curl = 0.25f;
+	H.PitchFollow = 0.f;
+	H.BlendTime = 0.3f;
+	Reach->SetOverrideHold(H, this, EHeroHoldPriority::Offer);
+	bHandOut = true;
+}
+
 void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 {
 	UWorld* World = GetWorld();
@@ -1532,6 +1601,7 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 		}
 		PromptKind = Kind;
 	};
+	TickHand(Hero, DeltaTime);
 	if (!Hero || Active.Num() == 0)
 	{
 		Prompt(0);
@@ -1688,6 +1758,13 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 		bSavedWished = true;
 		HeroEvent(HeroDay, TEXT("festival_wish"), TEXT("tanabata"));
 		if (Screen) Screen->Toast(LyudText::Get(TEXT("ui.festival.wish_tied")));
+		// the strip tied on: the hand up to the nearest branch, the paper heard
+		HandAt = Hero->EyeLocation() + Hero->GetActorForwardVector() * 45.f + FVector(0.f, 0.f, 15.f);
+		HandFor = 1.2f;
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Scape->PlayEffect(TEXT("rest_menu"), HandAt, 0.5f);
+		}
 		Prompt(0);
 		return;
 	}
@@ -1698,6 +1775,14 @@ void ULyudFestivalSubsystem::TickHero(float DeltaTime)
 	}
 	else if (Lanterns->Release(Hero->EyeLocation() + Hero->GetActorForwardVector() * 90.f - FVector(0.f, 0.f, 60.f), true))
 	{
+		// paid, the wick lit, and the lantern let go from the hands (up into the air, or down onto the water)
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Scape->PlayEffect(TEXT("rest_coins"), Hero->GetActorLocation(), 0.5f);
+			Scape->PlayEffect(TEXT("lighter_flick"), Hero->EyeLocation() + Hero->GetActorForwardVector() * 50.f, 0.7f);
+		}
+		HandAt = Hero->EyeLocation() + Hero->GetActorForwardVector() * 50.f + FVector(0.f, 0.f, bWaterLantern ? -70.f : 10.f);
+		HandFor = 1.4f;
 		HeroLanternsTonight++;
 		SavedLanternNight = LanternNight;
 		SavedLanterns = HeroLanternsTonight;

@@ -186,10 +186,10 @@ S = {
     # the reader's keys and the quote mode
     "reading.keys": ("A/D — листать · Q — оглавление · C — выписать цитату · +/− — шрифт · Esc — закрыть",
                      "A/D — turn pages · Q — contents · C — copy a quote · +/− — type size · Esc — close",
-                     "A/D：めくる · Q：目次 · C：引用を書き写す · +/−：文字サイズ · Esc：閉じる"),
+                     "A/D：めくる　Q：目次　C：引用を書き写す　+/−：文字サイズ　Esc：閉じる"),
     "reading.quote.keys": ("W/S — другое предложение · E — выписать в дневник · C — отмена",
                            "W/S — another sentence · E — copy into the diary · C — cancel",
-                           "W/S：別の文 · E：日記に書き写す · C：やめる"),
+                           "W/S：別の文　E：日記に書き写す　C：やめる"),
     "reading.quote.saved": ("Цитата выписана в дневник: «{0}»", "Quote copied into the diary: “{0}”", "日記に引用を書き写した：「{0}」"),
     "reading.quote.again": ("Эта цитата уже есть в дневнике.", "That quote is already in the diary.", "その引用はもう日記にある。"),
     "reading.quote.none": ("На этой странице нечего выписать.", "Nothing to copy on this page.", "このページには書き写せる文がない。"),

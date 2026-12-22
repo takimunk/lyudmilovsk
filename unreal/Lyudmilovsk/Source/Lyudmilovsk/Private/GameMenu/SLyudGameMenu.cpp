@@ -1,5 +1,6 @@
 #include "GameMenu/SLyudGameMenu.h"
 #include "UI/LyudUIStyle.h"
+#include "Audio/LyudSoundscape.h"
 
 #include "Brushes/SlateColorBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -302,7 +303,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeButton(const FText& Label, TFunction<void
 	TSharedRef<SButton> Item = SNew(SButton)
 		.ButtonStyle(&LyudMenuStyle::Button())
 		.HAlign(HAlign_Center)
-		.OnClicked_Lambda([OnClick] { OnClick(); return FReply::Handled(); })
+		.OnClicked_Lambda([OnClick, Menu = Owner] { ULyudSoundscapeSubsystem::PlayUI(Menu.Get(), ELyudUISound::Click); OnClick(); return FReply::Handled(); })
 		[
 			SNew(STextBlock).Text(Label).Font(LyudUI::Font(20)).ColorAndOpacity(LyudMenuStyle::Text)
 		];
@@ -560,6 +561,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeSettings()
 TSharedRef<SWidget> SLyudGameMenu::MakeCycler(const FText& Label, TFunction<int32()> State, TFunction<FText()> Value, TFunction<void(int32)> Step, TAttribute<EVisibility> Visible)
 {
 	using namespace LyudMenuStyle;
+	Step = [Inner = MoveTemp(Step), Menu = Owner](int32 Dir) { ULyudSoundscapeSubsystem::PlayUI(Menu.Get(), ELyudUISound::Click); Inner(Dir); };
 	auto ArrowButton = [Step](const TCHAR* Key, int32 Dir) -> TSharedRef<SWidget>
 	{
 		// for the mouse: the keys and the d-pad step the row itself
@@ -1122,6 +1124,7 @@ bool SLyudGameMenu::Back()
 		return false;
 	}
 	History.Pop();
+	ULyudSoundscapeSubsystem::PlayUI(Owner.Get(), ELyudUISound::Back);
 	Activate(History.Last());
 	return true;
 }

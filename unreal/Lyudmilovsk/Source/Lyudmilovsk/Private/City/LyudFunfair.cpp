@@ -19,6 +19,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
@@ -1287,7 +1288,8 @@ void ALyudFunfair::PlaceHeroSeat()
 void ALyudFunfair::Board(int32 Ride)
 {
 	AHeroCharacter* H = Hero();
-	if (!H || !Rides.IsValidIndex(Ride) || HeroRide != INDEX_NONE || H->IsSeated())
+	// (not from the saddle or with a bicycle led by hand: E there is the bike's)
+	if (!H || !Rides.IsValidIndex(Ride) || HeroRide != INDEX_NONE || H->IsSeated() || H->IsOnBike() || H->IsLeadingBike())
 	{
 		return;
 	}
@@ -1362,6 +1364,14 @@ void ALyudFunfair::Board(int32 Ride)
 		if (O && !bOurs) O->HoldHeroSeat(O->RideIndex(R.Kind), INDEX_NONE, R.SeatCm);
 		return;
 	}
+	// the fare heard as it is paid, and the seat taking his weight
+	FareSound(R);
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Sound->PlayEffect(FName(LyudFunfairImpl::CreakPool), Base->GetComponentLocation(), 0.5f);
+	}
+	HeroBase = Base;
+	bHeroHolds = false;
 	bHeroRan = false;
 	bWantOff = false;
 	bHeroPumpTold = false;
@@ -1384,6 +1394,86 @@ void ALyudFunfair::Board(int32 Ride)
 	SetActorTickInterval(0.f);
 }
 
+void ALyudFunfair::HoldOn(AHeroCharacter& H, const FRide& R)
+{
+	UHeroReachComponent* Reach = UHeroReachComponent::Get(&H);
+	const USceneComponent* Base = HeroBase.Get();
+	const APlayerController* PC = Cast<APlayerController>(H.GetController());
+	// (a hand taken by something of its own, the diary held up over the hold: he lets go meanwhile)
+	if (!Reach || !Base || !PC || H.IsHandTaken() || (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this)))
+	{
+		LetGo(&H);
+		return;
+	}
+	// the grips in the seat's frame (X the way he faces, Y to his right, Z up from under the cushion): the chair's chains
+	// at his sides, the boat's rails before him (forward and back with the pump), the old rides' bar or pole
+	const float Seat = R.SeatCm;
+	FVector GripR, GripL;
+	FVector Finger(1.f, 0.f, 0.f);
+	if (R.Kind == TEXT("chain"))
+	{
+		GripR = FVector(-4.f, 24.f, Seat + 34.f);
+		GripL = FVector(-4.f, -24.f, Seat + 34.f);
+	}
+	else if (R.Kind == TEXT("boats"))
+	{
+		const float Pull = 7.f * HeroInput;
+		GripR = FVector(30.f - Pull, 20.f, Seat + 26.f);
+		GripL = FVector(30.f - Pull, -20.f, Seat + 26.f);
+	}
+	else
+	{
+		GripR = FVector(28.f, 12.f, Seat + 24.f);
+		GripL = FVector(28.f, -12.f, Seat + 24.f);
+	}
+	const FTransform SeatFrame = Base->GetComponentTransform();
+	const FTransform Eyes(FRotator(0.f, PC->GetControlRotation().Yaw, 0.f), H.EyeLocation());
+	auto Pose = [&SeatFrame, &Eyes](const FVector& Grip, const FVector& InFinger, const FVector& InNormal)
+	{
+		FHeroHoldPose P;
+		P.Pos = Eyes.InverseTransformPosition(SeatFrame.TransformPosition(Grip));
+		P.FingerDir = Eyes.InverseTransformVectorNoScale(SeatFrame.TransformVectorNoScale(InFinger));
+		P.PalmNormal = Eyes.InverseTransformVectorNoScale(SeatFrame.TransformVectorNoScale(InNormal));
+		P.PitchFollow = 0.f;
+		P.Curl = 0.85f;
+		P.BlendTime = 0.35f;
+		// the chain, the rail or the bar in the fist (palm frame: X the fingers, Z out of the palm, Y along the grip)
+		P.Shape.AddCapsule(FVector(0.f, 0.f, 1.8f), FVector(0.f, 1.f, 0.f), 6.f, 1.4f);
+		return P;
+	};
+	// the chains hang down by his sides: the palms toward him, the fingers forward round them; the rails and the bar lie
+	// across: the palms down on them
+	const bool bSides = R.Kind == TEXT("chain");
+	Reach->SetOverrideHold(Pose(GripR, Finger, bSides ? FVector(0.f, -1.f, 0.f) : FVector(0.f, 0.f, -1.f)), this, EHeroHoldPriority::Grip);
+	Reach->SetLeftHold(Pose(GripL, Finger, bSides ? FVector(0.f, 1.f, 0.f) : FVector(0.f, 0.f, -1.f)), this);
+	bHeroHolds = true;
+}
+
+void ALyudFunfair::LetGo(AHeroCharacter* H)
+{
+	if (!bHeroHolds)
+	{
+		return;
+	}
+	bHeroHolds = false;
+	if (UHeroReachComponent* Reach = H ? UHeroReachComponent::Get(H) : nullptr)
+	{
+		Reach->ClearOverrideHold(this);
+		Reach->ClearLeftHold(this);
+	}
+}
+
+void ALyudFunfair::FareSound(const FRide& R) const
+{
+	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
+	if (!Sound || (R.Ticket.IsNone() && R.Price <= 0))
+	{
+		return;
+	}
+	// a ticket is paper (the menu card's rustle, the one paper take imported), the old rides' fare coins
+	Sound->PlayEffect(R.Ticket.IsNone() ? TEXT("rest_coins") : TEXT("rest_menu"), R.Gate + FVector(0.0, 0.0, 100.0), R.Ticket.IsNone() ? 0.6f : 0.5f);
+}
+
 void ALyudFunfair::EndGo(bool bWhole)
 {
 	if (!Rides.IsValidIndex(HeroRide))
@@ -1397,9 +1487,15 @@ void ALyudFunfair::EndGo(bool bWhole)
 	ALyudFairRides* O = OldRides();
 	if (H)
 	{
+		LetGo(H);
 		if (H->IsSeated())
 		{
 			H->StandUp();
+			// off the seat: its creak as his weight leaves it
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(FName(LyudFunfairImpl::CreakPool), H->GetActorLocation(), 0.4f);
+			}
 		}
 		if (AActor* Carrier = bOurs ? static_cast<AActor*>(this) : static_cast<AActor*>(O))
 		{
@@ -1414,6 +1510,7 @@ void ALyudFunfair::EndGo(bool bWhole)
 	R.bPosed = false;
 	HeroRide = INDEX_NONE;
 	HeroInput = 0.f;
+	HeroBase.Reset();
 	if (bWhole)
 	{
 		if (ULyudCityThings* Things = ULyudCityThings::Get(this))
@@ -1429,6 +1526,7 @@ void ALyudFunfair::EndGo(bool bWhole)
 		{
 			if (!R.Ticket.IsNone()) Inv->Add(R.Ticket, 1, false);
 			else if (R.Price > 0) Inv->Earn(R.Price);
+			FareSound(R);
 		}
 	}
 }
@@ -1493,6 +1591,7 @@ void ALyudFunfair::TickHero(double Now, float Dt)
 	{
 		PlaceHeroSeat();
 	}
+	HoldOn(*H, R);
 	if (bStands && bHeroRan)
 	{
 		// the go is over once the ride stands (his boat: once the board has stilled it, or a few seconds on)

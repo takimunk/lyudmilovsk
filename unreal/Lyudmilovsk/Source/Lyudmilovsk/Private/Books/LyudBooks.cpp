@@ -18,6 +18,8 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Hand/LyudHeldProp.h"
+#include "HeroCharacter.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
@@ -516,6 +518,10 @@ void ULyudBookScreen::Initialize(FSubsystemCollectionBase& Collection)
 void ULyudBookScreen::Deinitialize()
 {
 	Close();
+	if (BookHands.IsValid())
+	{
+		BookHands->Release(GetWorld(), this);
+	}
 	Super::Deinitialize();
 }
 
@@ -725,6 +731,56 @@ void ULyudBookScreen::Turn(int32 Spreads)
 	}
 }
 
+void ULyudBookScreen::HoldBook(float DeltaTime)
+{
+	UWorld* World = GetWorld();
+	APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
+	const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(World);
+	// the diary taking the hand (it holds its own book at the same priority) or the hands on the bars or the rungs: no book
+	const bool bDiary = GameScreen && GameScreen->IsOpen();
+	const bool bWant = Reader.IsValid() && Hero && !Hero->IsHandTaken() && !bDiary;
+	BookUp = bDiary || !Hero ? 0.f : FMath::FInterpConstantTo(BookUp, bWant ? 1.f : 0.f, DeltaTime, bWant ? 3.f : 2.6f);
+	if (BookUp <= 0.f)
+	{
+		if (BookHands.IsValid())
+		{
+			BookHands->Release(World, this);
+		}
+		return;
+	}
+	if (!BookHands.IsValid())
+	{
+		// what the fingers close on: the open book (blender/humans/props.py book(): 25 x 19 cm open, its halves leaning up
+		// toward the reader about the spine), as one slab where the halves are on average
+		FReachShape Open;
+		FReachPrim Slab;
+		Slab.Kind = FReachPrim::EKind::Box;
+		Slab.Xf = FTransform(FVector(0.f, 0.f, 0.2f));
+		Slab.Extent = FVector(12.5f, 9.5f, 1.f);
+		Open.Prims.Add(Slab);
+		BookHands = MakePimpl<FLyudHeldProp>(TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"), Open);
+	}
+	// from the lap up to before the chest, the pages toward the eyes (+Z), the top edge up (+Y), its width across (+X to
+	// his left); the page on the screen is over it while it is read, the book is what is seen coming up and going down
+	const float K = FMath::SmoothStep(0.f, 1.f, BookUp);
+	const FVector At = FMath::Lerp(FVector(26.f, 3.f, -62.f), FVector(36.f, 0.f, -27.f), K);
+	const FVector Face = FMath::Lerp(FVector(-0.25f, 0.f, 0.97f), FVector(-0.8f, 0.f, 0.6f), K).GetSafeNormal();
+	FLyudHeldPropPose Pose;
+	Pose.Prop = FTransform(FRotationMatrix::MakeFromXZ(FVector(0.f, -1.f, 0.f), Face).ToQuat(), At);
+	const FVector Across = Pose.Prop.GetUnitAxis(EAxis::X), Up = Pose.Prop.GetUnitAxis(EAxis::Y), Pages = Pose.Prop.GetUnitAxis(EAxis::Z);
+	// a palm under each half's back cover toward its outer edge, the fingers spread up behind it, the thumbs over the pages
+	Pose.Right.Pos = Pose.Prop.TransformPosition(FVector(-9.f, -3.5f, -1.2f));
+	FLyudHeldProp::Square(Pose.Right, Up * 0.8f - Across * 0.35f, Pages);
+	Pose.Right.Curl = 0.45f;
+	Pose.Right.BlendTime = 0.3f;
+	Pose.Left.Pos = Pose.Prop.TransformPosition(FVector(9.f, -3.5f, -1.2f));
+	FLyudHeldProp::Square(Pose.Left, Up * 0.8f + Across * 0.35f, Pages);
+	Pose.Left.Curl = 0.4f;
+	Pose.Left.BlendTime = 0.3f;
+	BookHands->Hold(Hero, Pose, this, EHeroHoldPriority::Book);
+}
+
 void ULyudBookScreen::SetPageBright(float Bright)
 {
 	if (Reader.IsValid())
@@ -792,6 +848,7 @@ void ULyudBookScreen::Tick(float DeltaTime)
 			PendingSeconds = 0.0;
 		}
 	}
+	HoldBook(DeltaTime);
 	if (!IsOpen() || OpenedFrame == GFrameCounter)
 	{
 		return;

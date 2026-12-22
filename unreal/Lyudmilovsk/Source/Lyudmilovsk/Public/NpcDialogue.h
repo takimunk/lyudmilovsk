@@ -203,7 +203,8 @@ private:
 	void Close();
 	void ShowLine();
 	void UpdateLineText();
-	void StopVoice();
+	/** Fades the line being said out over FadeSeconds (short before the next line, longer when the talk ends). */
+	void StopVoice(float FadeSeconds);
 	FVector HeadOf(const FNpc& Npc) const;
 	bool CanTalkTo(const FNpc& Npc, const FVector& Head, const FVector& CamLoc, const FVector& CamDir) const;
 	bool PlayerBusy() const;
@@ -223,6 +224,20 @@ private:
 	int32 LineIndex = 0;
 	/** The language the talk box's words were last looked up in (empty: look them up again). */
 	FString LineTextLanguage;
+
+	/** A talk begun: the view turns to the speaker's face over a moment (from, to, 0..1 along; 1 or more: not turning). */
+	FRotator TurnFrom = FRotator::ZeroRotator;
+	FRotator TurnTo = FRotator::ZeroRotator;
+	float TurnT = 1.f;
+	void StartTurn(APlayerController* PC);
+	void TickTurn(APlayerController* PC, float DeltaSeconds);
+	/** The shared prompt line: E is the talk's while somebody is in front of him or a talk goes on, so another system's
+	 *  line there (a bench's, a stall's) would name what E does not do. That line is taken over once, saying what E does
+	 *  here (talk / next / end: 1..3, 0 none of ours), in the language it was written in, and given back after. */
+	int32 PromptShown = 0;
+	FString PromptLang;
+	TWeakObjectPtr<const UObject> PromptTakenFrom;
+	void UpdatePrompt();
 
 	TSharedPtr<FNpcTalkView> View;
 	TSharedPtr<SWidget> Overlay;

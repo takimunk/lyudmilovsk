@@ -39,6 +39,9 @@ public:
 	/** Where the leaves move between closed and open, measured from them at BeginPlay. */
 	virtual FBox GetSweepLocalBox() const override { return SweepBox.IsValid ? SweepBox : GetDoorwayLocalBox(); }
 	virtual bool PlayerCanUse(const APawn* Pawn, const FVector& Eye, const FVector& Dir, float& OutDistance) const override;
+	/** The nearest point of a leaf where it stands now, at handle height under From (the Zone is far wider than a leaf:
+	 *  its edge, the base's handle, was out of an arm's reach and the hand never went out). */
+	virtual FVector GetHandleLocation(const FVector& From) const override;
 
 protected:
 	virtual void PrepareLeaves() override;

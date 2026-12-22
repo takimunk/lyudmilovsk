@@ -166,7 +166,7 @@ def _raw(x, y):
     return min(z, MAX_Z)
 
 
-PADS = [(HUT, 10.0, 8.0), (CAMP, CAMP_R, 14.0), (SPRING, 5.0, 6.0)]     # level ground: centre, radius, fade
+PADS = [(HUT, 10.0, 8.0), (CAMP, CAMP_R, 14.0), (SPRING, 6.5, 6.0)]     # level ground: centre, radius, fade
 
 
 def hills(x, y):
@@ -245,7 +245,9 @@ def keep_flat(x, y):
     k = R.protect(x, y)
     for (px, py), r, soft in PADS:
         k = max(k, _ramp(math.hypot(x - px, y - py), r * 0.7, soft))
-    return k
+    # the hot spring's pad stays exact out past its deck: its basin is a sink on a hillside, and where the pad was only
+    # partly protected the generator's rain drops pooled into it and dug a moat 1..3 m deep round the pool
+    return max(k, _ramp(math.hypot(x - SPRING[0], y - SPRING[1]), 7.0, 9.0))
 
 
 def shore_shift(y):
@@ -779,9 +781,8 @@ def _dressing():
     put("brow_bench", POLAR[0] - 10.0, POLAR[1] + 112.0, 90.0)
     put("brow_bench", HUT[0] + 2.0, HUT[1] - 8.6, 255.0)
     put("brow_bench", GATE[0] - 7.0, GATE[1] - 6.0, 270.0)
-    # the hot spring: steps down into the pool on the trail's side, between two seats; a bench with pegs for clothes
-    a = math.radians(335.0)
-    put("spring_steps", SPRING[0] + (SPRING_R + 0.15) * math.cos(a), SPRING[1] + (SPRING_R + 0.15) * math.sin(a), 155.0)
+    # the hot spring: one way in, the deck's own two steps (spring_deck); the split-log spring_steps stood inside the
+    # deck's footprint with their railings crossing it, so they are left out. A bench with pegs for clothes
     a = math.radians(248.0)
     put("spring_bench", SPRING[0] + 4.4 * math.cos(a), SPRING[1] + 4.4 * math.sin(a), 68.0)
     # the trail's marks: a peeled post with a red ring in a cairn, every couple of hundred metres

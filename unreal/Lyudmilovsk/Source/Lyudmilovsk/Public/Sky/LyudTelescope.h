@@ -136,6 +136,8 @@ private:
 	 *  StepBackSeconds before End; nothing of the tube answers meanwhile. */
 	bool bSteppingBack = false;
 	double SteppedBackAt = 0.0;
+	/** How long this step back takes: longer out of the sun's white, which fades off the eye as the view comes back. */
+	float StepBackLen = 0.3f;
 	void StepBack();
 	/** The sun came into the unfiltered field: the white-out's clock (>= 0 while it runs). */
 	float WhiteOut = -1.f;

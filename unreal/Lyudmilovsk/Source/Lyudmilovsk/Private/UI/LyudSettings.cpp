@@ -210,6 +210,8 @@ namespace LyudSettings
 		// a slider drag sets it every mouse move: keep it in memory, written to disk by FlushStored (drag end, menu close)
 		SettingsStore(VolumeKeys[static_cast<int32>(Which)], FString::SanitizeFloat(FMath::Clamp(Value, 0.f, 1.f)), false);
 		ApplyVolumes(World);
+		// a tick as it moves, at the new level
+		ULyudSoundscapeSubsystem::PlayUI(World, ELyudUISound::Slider, Value);
 	}
 
 	void FlushStored()

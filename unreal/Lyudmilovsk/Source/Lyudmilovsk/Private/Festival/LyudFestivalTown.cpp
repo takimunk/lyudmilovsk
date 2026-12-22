@@ -6,6 +6,7 @@
 #include "../Transport/LyudMeshKit.h"
 #include "../World/LyudJsonCache.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dev/LyudDev.h"
 #include "Dom/JsonObject.h"
@@ -30,6 +31,11 @@ static TAutoConsoleVariable<int32> CVarFluff(TEXT("lyud.Fluff"), 1,
 	TEXT("The poplars' fluff in early summer (ULyudPoplarFluffSubsystem): 1 on, 0 off."));
 static TAutoConsoleVariable<float> CVarFluffAmount(TEXT("lyud.Fluff.Amount"), -1.f,
 	TEXT("Forces how much poplar fluff is in the air, 0..1 (negative: by the season, the weather and the poplars near)."));
+static TAutoConsoleVariable<float> CVarFluffLying(TEXT("lyud.Fluff.Lying"), 1.f,
+	TEXT("How many of the poplar fluff's drifts along the kerbs and the walls' feet are laid in June, 0..1 (0: none; scalability: 0 at Low)."),
+	ECVF_Scalability);
+static TAutoConsoleVariable<float> CVarFluffLyingAmount(TEXT("lyud.Fluff.LyingAmount"), -1.f,
+	TEXT("Forces how much fluff lies in the drifts, 0..1 (negative: what has fallen this June and not been rained flat)."));
 static TAutoConsoleVariable<int32> CVarTownPoplars(TEXT("lyud.Fluff.Poplars"), 1,
 	TEXT("1: the town's own black poplars are planted when the map starts (Content/City/poplars.json); 0 not."));
 
@@ -41,6 +47,22 @@ namespace
 	// the fluff's box round the camera, cm (its side divides the 4096 m the wind's drift wraps at): 32 m keeps the tufts
 	// thick enough to read as a summer's fluff, not a stray speck now and then
 	constexpr float FluffBoxXY = 3200.f, FluffBoxZ = 1600.f;
+	// the fluff's own drift wraps at this many boxes (the material moves every tuft by it alike: a whole number of
+	// boxes is no move at all)
+	constexpr double FluffDriftWrapBoxes = 64.0;
+	const TCHAR* TownFluffLyingPath = TEXT("/Game/Festival/M_PoplarFluffLying.M_PoplarFluffLying");
+	// the drifts: laid on the lines within this reach of the camera, again once it has gone FluffLayAgainCm, a clump every
+	// FluffLyingStepCm along a line, at most FluffLyingMax
+	constexpr double FluffLyingReachCm = 5500.0, FluffLayAgainCm = 2500.0;
+	constexpr float FluffLyingStepCm = 34.f;
+	constexpr int32 FluffLyingMax = 2400;
+	/** A fixed random 0..1 for clump K of line L, draw D (the same clump every time it is laid). */
+	float FluffLyingRand(int32 L, int32 K, uint32 D)
+	{
+		uint32 H = uint32(L) * 0x9E3779B1u ^ uint32(K) * 0x85EBCA77u ^ (D + 1u) * 0xC2B2AE3Du;
+		H ^= H >> 16; H *= 0x7feb352du; H ^= H >> 15; H *= 0x846ca68bu; H ^= H >> 16;
+		return float(H & 0xffffffu) / 16777216.f;
+	}
 	// m/s: the least wind the kites get on the beach (a sea breeze, onshore when the day is calm)
 	constexpr float KiteBreeze = 3.5f;
 
@@ -604,6 +626,13 @@ void ULyudPoplarFluffSubsystem::Deinitialize()
 	{
 		TownPoplars->Destroy();
 	}
+	if (IsValid(LyingHolder))
+	{
+		LyingHolder->Destroy();
+	}
+	LyingHolder = nullptr;
+	Lying = nullptr;
+	LyingMat = nullptr;
 	Holder = nullptr;
 	Tufts = nullptr;
 	TuftMat = nullptr;
@@ -735,10 +764,15 @@ void ULyudPoplarFluffSubsystem::UpdateAmount()
 {
 	UWorld* World = GetWorld();
 	const float Forced = CVarFluffAmount.GetValueOnGameThread();
-	Season = SeasonAt(UGameCalendar::DayOfYear(UGameCalendar::NowIn(World)));
-	if (Forced < 0.f && Season <= 0.f)
+	const float ForcedLying = CVarFluffLyingAmount.GetValueOnGameThread();
+	const float Day = UGameCalendar::DayOfYear(UGameCalendar::NowIn(World));
+	Season = SeasonAt(Day);
+	// what has fallen: it gathers from the first days of the shedding and lies on a fortnight after the last tuft flew
+	const float LyingSeason = FMath::SmoothStep(149.f, 163.f, Day) * (1.f - FMath::SmoothStep(180.f, 195.f, Day));
+	if (Forced < 0.f && Season <= 0.f && ForcedLying < 0.f && LyingSeason <= 0.f)
 	{
 		Target = 0.f;
+		LyingTarget = 0.f;
 		return;
 	}
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(World, 0);
@@ -770,6 +804,192 @@ void ULyudPoplarFluffSubsystem::UpdateAmount()
 		bOutdoors = It->IsPlayerOutdoors();
 	}
 	Target = Forced >= 0.f ? FMath::Clamp(Forced, 0.f, 1.f) * (bOutdoors ? 1.f : 0.f) : (bOutdoors ? Season * Near * Dry * Blow : 0.f);
+	// the drifts: everywhere in town the wind takes it, thickest near the poplars; rain mats them flat (they come back
+	// as the lanes dry), a gale sweeps them on
+	float Gale = 1.f;
+	if (const ULyudWindSubsystem* Wind = ULyudWindSubsystem::Get(World))
+	{
+		Gale = 1.f - 0.5f * FMath::SmoothStep(8.f, 14.f, Wind->GetMeanSpeed());
+	}
+	LyingTarget = ForcedLying >= 0.f ? FMath::Clamp(ForcedLying, 0.f, 1.f) : LyingSeason * FMath::Lerp(0.35f, 1.f, Near) * (0.15f + 0.85f * Dry) * Gale;
+}
+
+void ULyudPoplarFluffSubsystem::ReadDriftLines()
+{
+	bLinesRead = true;
+	const TSharedPtr<FJsonObject> Doc = TownJson(TEXT("City/fluff_drifts.json"));
+	const TArray<TSharedPtr<FJsonValue>>* Lines = nullptr;
+	if (!Doc.IsValid() || !Doc->TryGetArrayField(TEXT("lines"), Lines))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Fluff: no Content/City/fluff_drifts.json (python3 tools/town_fluff.py), no drifts"));
+		return;
+	}
+	for (const TSharedPtr<FJsonValue>& V : *Lines)
+	{
+		const TSharedPtr<FJsonObject> O = V->AsObject();
+		const TArray<TSharedPtr<FJsonValue>>* OutDir = nullptr;
+		FDriftLine D;
+		if (O.IsValid() && TownPoint(O, TEXT("a"), D.A) && TownPoint(O, TEXT("b"), D.B) && O->TryGetArrayField(TEXT("out"), OutDir) && OutDir->Num() >= 2)
+		{
+			D.Out = FVector2D((*OutDir)[0]->AsNumber(), (*OutDir)[1]->AsNumber());
+			D.bWall = O->GetStringField(TEXT("kind")) == TEXT("wall");
+			DriftLines.Add(D);
+		}
+	}
+}
+
+void ULyudPoplarFluffSubsystem::MakeLying()
+{
+	bLyingTried = true;
+	if (!bLinesRead)
+	{
+		ReadDriftLines();
+	}
+	UMaterialInterface* Mat = LoadObject<UMaterialInterface>(nullptr, TownFluffLyingPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UStaticMesh* Card = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
+	if (!Mat || !Card || DriftLines.IsEmpty())
+	{
+		if (!Mat)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Fluff: %s is missing, no drifts (run make_festival_materials.py)"), TownFluffLyingPath);
+		}
+		return;
+	}
+	FActorSpawnParameters SP;
+	SP.ObjectFlags |= RF_Transient;
+	LyingHolder = GetWorld()->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, SP);
+	if (!LyingHolder)
+	{
+		return;
+	}
+	Lying = NewObject<UInstancedStaticMeshComponent>(LyingHolder, TEXT("PoplarFluffDrifts"));
+	LyingHolder->SetRootComponent(Lying);
+	Lying->SetStaticMesh(Card);
+	LyingMat = UMaterialInstanceDynamic::Create(Mat, LyingHolder);
+	Lying->SetMaterial(0, LyingMat);
+	Lying->SetMobility(EComponentMobility::Movable);
+	Lying->NumCustomDataFloats = 2;
+	LyudFestParts::ClothComponent(Lying, 0.f);
+	Lying->bReceivesDecals = false;
+	Lying->bUseAsOccluder = false;
+	Lying->LightingChannels.bChannel0 = true;
+	// small things on the ground: gone by ~60 m, thinning from 40
+	Lying->SetCullDistances(4000, 6000);
+	Lying->RegisterComponent();
+	Lying->SetVisibility(false);
+}
+
+void ULyudPoplarFluffSubsystem::LayLying(const FVector& Eye, float Share)
+{
+	// laid once for a stretch of the camera's way (not per frame): the clumps on every line within reach, each where its
+	// own fixed randoms put it, so a clump laid again stands where it stood
+	LaidAt = Eye;
+	LaidShare = Share;
+	Lying->ClearInstances();
+	TArray<FTransform> Xf;
+	TArray<float> Cd;
+	Xf.Reserve(1024);
+	Cd.Reserve(2048);
+	const FVector2D E(Eye);
+	for (int32 Li = 0; Li < DriftLines.Num() && Xf.Num() < FluffLyingMax; ++Li)
+	{
+		const FDriftLine& D = DriftLines[Li];
+		const FVector2D A(D.A), AB = FVector2D(D.B) - A;
+		const double Len = AB.Size();
+		if (Len < 1.0)
+		{
+			continue;
+		}
+		const FVector2D Dir = AB / Len;
+		const double Along = FVector2D::DotProduct(E - A, Dir);
+		const double Side = FVector2D::CrossProduct(Dir, E - A);
+		if (FMath::Abs(Side) >= FluffLyingReachCm)
+		{
+			continue;
+		}
+		const double Chord = FMath::Sqrt(FluffLyingReachCm * FluffLyingReachCm - Side * Side);
+		const double T0 = FMath::Max(Along - Chord, 0.0), T1 = FMath::Min(Along + Chord, Len);
+		const double Yaw = FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X));
+		for (int32 Ki = FMath::CeilToInt32(T0 / FluffLyingStepCm); Ki <= FMath::FloorToInt32(T1 / FluffLyingStepCm) && Xf.Num() < FluffLyingMax; ++Ki)
+		{
+			// the walls' corners hold a little less than the kerbs
+			if (FluffLyingRand(Li, Ki, 0) > Share * (D.bWall ? 0.7f : 0.92f))
+			{
+				continue;
+			}
+			const double At = FMath::Clamp(double(Ki) * FluffLyingStepCm + double(FluffLyingRand(Li, Ki, 1) - 0.5f) * FluffLyingStepCm * 0.7, 0.0, Len);
+			const float Long = 16.f + 42.f * FMath::Pow(FluffLyingRand(Li, Ki, 2), 1.5f);
+			const float Wide = 7.f + 13.f * FluffLyingRand(Li, Ki, 3);
+			// right against the step, a few strays further out
+			const float Spread = FluffLyingRand(Li, Ki, 4);
+			const float Off = Wide * 0.45f + 2.f + 26.f * Spread * Spread * Spread;
+			const FVector2D P = A + Dir * At + D.Out * Off;
+			// a hair's lift each, so the cards that overlap never fight for the same depth
+			const double Z = FMath::Lerp(D.A.Z, D.B.Z, At / Len) + 0.4 + 1.1 * FluffLyingRand(Li, Ki, 5);
+			Xf.Add(FTransform(FRotator(0.0, Yaw + (FluffLyingRand(Li, Ki, 6) - 0.5) * 34.0, 0.0), FVector(P.X, P.Y, Z), FVector(Long / 100.f, Wide / 100.f, 1.f)));
+			// which come first as the season goes on: the ones against the step
+			Cd.Add(FluffLyingRand(Li, Ki, 7) * (0.45f + 0.55f * Spread));
+			Cd.Add(FluffLyingRand(Li, Ki, 8));
+		}
+	}
+	if (Xf.IsEmpty())
+	{
+		return;
+	}
+	Lying->AddInstances(Xf, false, true);
+	for (int32 I = 0; I < Xf.Num(); ++I)
+	{
+		Lying->SetCustomDataValue(I, 0, Cd[I * 2], false);
+		Lying->SetCustomDataValue(I, 1, Cd[I * 2 + 1], false);
+	}
+	Lying->MarkRenderStateDirty();
+}
+
+void ULyudPoplarFluffSubsystem::StepLying(const FVector& Eye, float DeltaTime)
+{
+	// slow: the drifts fill over the days, a shower flattens them over minutes (forced values come in over ~20 s)
+	LyingAmount = FMath::FInterpConstantTo(LyingAmount, LyingTarget, DeltaTime, 0.05f);
+	const float Share = FMath::Clamp(CVarFluffLying.GetValueOnGameThread(), 0.f, 1.f);
+	if (LyingAmount <= 0.005f || Share <= 0.f)
+	{
+		if (Lying && Lying->IsVisible())
+		{
+			Lying->SetVisibility(false);
+		}
+		// out of the season for good: the clumps are let go (laid again next June)
+		if (Lying && LyingTarget <= 0.f && Lying->GetInstanceCount() > 0)
+		{
+			Lying->ClearInstances();
+			LaidAt = FVector(1e12);
+		}
+		return;
+	}
+	if (!Lying)
+	{
+		if (bLyingTried)
+		{
+			return;
+		}
+		MakeLying();
+		if (!Lying)
+		{
+			return;
+		}
+	}
+	if (FVector::DistSquared2D(Eye, LaidAt) > FluffLayAgainCm * FluffLayAgainCm || Share != LaidShare)
+	{
+		LayLying(Eye, Share);
+	}
+	if (!Lying->IsVisible())
+	{
+		Lying->SetVisibility(true);
+	}
+	if (FMath::Abs(LyingAmount - LyingSent) > 0.01f)
+	{
+		LyingSent = LyingAmount;
+		static const FName LyingName(TEXT("Lying"));
+		LyingMat->SetVectorParameterValue(LyingName, FLinearColor(LyingAmount, 0.f, 0.f, 0.f));
+	}
 }
 
 void ULyudPoplarFluffSubsystem::Tick(float DeltaTime)
@@ -796,6 +1016,13 @@ void ULyudPoplarFluffSubsystem::Tick(float DeltaTime)
 			MakeMesh();
 		}
 	}
+	if (LyingTarget > 0.f || LyingAmount > 0.f || (Lying && Lying->GetInstanceCount() > 0))
+	{
+		if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+		{
+			StepLying(Cam->GetCameraLocation(), DeltaTime);
+		}
+	}
 	if (!Tufts)
 	{
 		Amount = Target;
@@ -812,17 +1039,38 @@ void ULyudPoplarFluffSubsystem::Tick(float DeltaTime)
 		return;
 	}
 	// the box rides on the camera (only its bounds matter: the material puts every tuft where it belongs)
+	FVector Eye = FVector::ZeroVector;
 	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
 	{
-		Holder->SetActorLocation(Cam->GetCameraLocation());
+		Eye = Cam->GetCameraLocation();
+		Holder->SetActorLocation(Eye);
 	}
-	TuftMat->SetVectorParameterValue(TEXT("Fluff"), FLinearColor(FluffBoxXY, FluffBoxZ, Amount, 9.f));
+	// the air the fluff rides is the local wind where he stands (docs/wind.md): it hangs in a house's lee, hurries through
+	// a gap between the blocks, rises over a warm slope and tumbles in gusty air; eased over a second or two, integrated
+	// here (a change of the wind eases the tufts on, never jumps them) and wrapped at whole boxes
+	if (const ULyudWindSubsystem* Wind = ULyudWindSubsystem::Get(this))
+	{
+		const FLyudLocalWind Here = Wind->GetLocalWind(Eye);
+		const float Dt = FMath::Min(DeltaTime, 0.1f);
+		const float Ease = 1.f - FMath::Exp(-Dt / 1.5f);
+		AirWind += (FVector2D(Here.Velocity.X, Here.Velocity.Y) * Here.Gust - AirWind) * Ease;
+		AirUp += (FMath::Clamp(float(Here.Velocity.Z), -0.6f, 0.8f) - AirUp) * Ease;
+		AirTurb += (FMath::Clamp(Here.Turbulence / 1.5f, 0.f, 1.f) - AirTurb) * Ease;
+		const double WrapXY = FluffBoxXY * FluffDriftWrapBoxes, WrapZ = FluffBoxZ * FluffDriftWrapBoxes;
+		AirX = FMath::Fmod(AirX + AirWind.X * 100.0 * Dt + WrapXY, WrapXY);
+		AirY = FMath::Fmod(AirY + AirWind.Y * 100.0 * Dt + WrapXY, WrapXY);
+		AirZ = FMath::Fmod(AirZ + AirUp * 100.0 * Dt + WrapZ, WrapZ);
+	}
+	static const FName FluffName(TEXT("Fluff")), DriftName(TEXT("Drift"));
+	TuftMat->SetVectorParameterValue(FluffName, FLinearColor(FluffBoxXY, FluffBoxZ, Amount, 9.f));
+	TuftMat->SetVectorParameterValue(DriftName, FLinearColor(float(AirX), float(AirY), float(AirZ), AirTurb));
 }
 
 FString ULyudPoplarFluffSubsystem::Report() const
 {
-	return FString::Printf(TEXT("FLUFF amount %.2f (target %.2f) season %.2f near %.2f, %d poplars known, %d of the town's planted, mesh %s"),
-		Amount, Target, Season, Near, Poplars.Num(), TownPoplars ? TownPoplars->NumTrees() : 0, Tufts ? TEXT("made") : (bMeshTried ? TEXT("no material") : TEXT("not yet")));
+	return FString::Printf(TEXT("FLUFF amount %.2f (target %.2f) season %.2f near %.2f, %d poplars known, %d of the town's planted, mesh %s | air %.1f m/s up %.2f tumble %.2f | drifts %.2f (target %.2f) %d clumps on %d lines"),
+		Amount, Target, Season, Near, Poplars.Num(), TownPoplars ? TownPoplars->NumTrees() : 0, Tufts ? TEXT("made") : (bMeshTried ? TEXT("no material") : TEXT("not yet")),
+		float(AirWind.Size()), AirUp, AirTurb, LyingAmount, LyingTarget, Lying ? Lying->GetInstanceCount() : 0, DriftLines.Num());
 }
 
 static FAutoConsoleCommandWithWorld GFluffReport(TEXT("lyud.Fluff.Report"), TEXT("lyud.Fluff.Report: how much poplar fluff is in the air and why"),
@@ -840,7 +1088,13 @@ static LyudDev::FAutoAction GDevFluff(TEXT("weather.fluff"), TEXT("weather"), TE
 	{
 		if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Fluff.Amount")))
 		{
-			V->Set(V->GetFloat() >= 0.f ? -1.f : 1.f, ECVF_SetByConsole);
+			const float To = V->GetFloat() >= 0.f ? -1.f : 1.f;
+			V->Set(To, ECVF_SetByConsole);
+			// and the drifts along the kerbs filled, as at the season's height
+			if (IConsoleVariable* Lie = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.Fluff.LyingAmount")))
+			{
+				Lie->Set(To, ECVF_SetByConsole);
+			}
 		}
 	},
 	[](UWorld* W) { return CVarFluffAmount.GetValueOnGameThread() >= 0.f; });

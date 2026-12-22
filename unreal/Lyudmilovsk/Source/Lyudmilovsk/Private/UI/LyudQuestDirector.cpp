@@ -446,6 +446,12 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 			{
 				Pocket->Add(Item, 1);
 			}
+			// it goes into the pocket with a rustle, at his hip
+			const APawn* Pocketer = UGameplayStatics::GetPlayerPawn(Me, 0);
+			if (ULyudSoundscapeSubsystem* Sound = Pocketer ? ULyudSoundscapeSubsystem::Get(Me) : nullptr)
+			{
+				Sound->PlayEffect(TEXT("food_wrap"), Pocketer->GetActorLocation(), 0.45f);
+			}
 			for (FPickup& P : Me->Pickups)
 			{
 				if (P.Id == PickupId)
@@ -857,7 +863,7 @@ void ULyudQuestDirector::TickSpeech()
 			// at the player's volume sliders, as the soundscape plays a voice (PlayVoiceAt)
 			ULyudSoundscapeSubsystem* VoiceScape = ULyudSoundscapeSubsystem::Get(this);
 			// made, then started as a world sound: SpawnSound2D makes a UI sound, which went on talking under the pause menu
-			UAudioComponent* Line = UGameplayStatics::CreateSound2D(this, Sound, VoiceScape ? VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f,
+			UAudioComponent* Line = UGameplayStatics::CreateSound2D(this, Sound, VoiceScape ? VoiceScape->VoiceGain(Sound) * VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f,
 				1.f, 0.f, nullptr, false, true);
 			if (Line)
 			{
