@@ -2,6 +2,7 @@
 
 One-off audit, review and test-merge reports, newest first. Each is a record of one pass; it is not kept up to date.
 
+- [interactives_left_1222.md](interactives_left_1222.md): the day's leftovers, 2026-12-22 (branch `interact-1222-left`): the telescope's hands, the snowball and the postcard in the hand, the circles' doings, a half-drunk bottle's level, the lab terminal's Esc/Tab, no act naming a loop (and `--strict` failing on it).
 - [combined_ui_interactives_1222.md](combined_ui_interactives_1222.md): test-merge of the interactives (`trial-1222`) with the UI + sound polish (`polish2-combined-1222`), 2026-12-22 (branch `interact-ui-combined-1222`): what conflicted and how it was resolved, double effects looked for, suites, what to check in the engine.
 - [interactives_core_1222.md](interactives_core_1222.md): interactives pass, 2026-12-22 (branch `interact-1222-core`): doors, the town's things and seats, benches, the hero's chair, the hand, ladders, the strip curtain; what failed, the fixes, what to check in the engine.
 - [silent_sounds_1222.md](silent_sounds_1222.md): every sound id that reaches the soundscape with no imported asset (2026-12-22, branch `interact-1222-sounds`): the stand-ins added, the loops taken off one-shot acts, what stays silent and what each needs.

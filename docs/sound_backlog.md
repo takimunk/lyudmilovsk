@@ -125,7 +125,7 @@ Interactions people use; each plays nothing now (the **Made** ones until the Mac
 - `kettle_whistle`: a stovetop kettle coming to the boil, the whistle rising (10 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
 - `sewing_rattle`: a treadle or electric sewing machine running a seam, a fast rattle (6 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
 - `phone_dial`: a rotary dial turned and running back, a few digits (payphones: 3 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
-- `projector_whirr`: a 35 mm film projector running, the clatter of the gate and the fan (cinema: 5 acts; a loop). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
+- `projector_whirr`: a 35 mm film projector running, the clatter of the gate and the fan (cinema: 5 acts; a loop). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top). No act names it now (an act's sound is a one-shot: the cinema act played a loop that never stopped, 2026-12-22): it wants a caller that loops, the cinema hall's tone or the projector itself.
 - `music_box`: a small wind-up music box playing a few bars, slowing (carousels, fortune machines, a cot mobile: 10 acts). **Made** (`tools/festival_sounds.py`, wav committed; plays once imported, see the top).
 
 **Music and voices**
