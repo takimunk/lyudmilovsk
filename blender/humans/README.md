@@ -69,6 +69,37 @@ feet apart/crossed/tucked/stretched/wide, elbows, twist, gaze), so no two people
 prints `ANIM <rig> <loop>: clean` or the frames where forearms/hands come closer than 7-9 cm to each
 other or to the spine.
 
+## Townsfolk walks (`gait_clips.py`, `A_Human_Walk_*`)
+
+Seven walks of our own, posed procedurally on the clips' body like `run_clip.py` and carried over by
+`retarget_clips.py` (clips.json source `gait`, actions `Gait_<Clip>`, each clip `"walk": true` with its own `"belt"`).
+Numbers at Guy_a's size (the game scales by body size); belt = ground covered at rate 1:
+
+| Clip | Belt m/s | Steps/s | Frames | What |
+|---|---|---|---|---|
+| `Walk_Child` | 1.50 | 2.50 | 24 | quick and bouncy, arms free and a little wide, the head bobbing, little heel roll (bodies 0.55-0.8) |
+| `Walk_Old` | 0.70 | 1.58 | 38 | stooped ~15 deg, head up to look ahead, knees never past 12 deg, short low steps, side sway |
+| `Walk_Heavy` | 0.85 | 1.71 | 35 | wide track, 4.5 cm sway over each foot, arms held out 17 deg, heavier heel strike, trunk a touch back |
+| `Walk_Hurry` | 1.45 | 2.07 | 29 | brisk, leaning 5 deg, elbows 71-80 deg pumping, long stride, head carried forward |
+| `Walk_Pockets` | 0.85 | 1.71 | 35 | hands in the front pockets (riding on the pelvis and thighs), shoulders up as in the cold |
+| `Walk_Back` | 0.75 | 1.54 | 39 | a stroll, hands clasped at the small of the back (the left holds the right wrist), chest open |
+| `Walk_Bag` | 0.90 | 1.82 | 33 | a bag in the right hand: arm near straight (elbow 10 deg) 8 cm off the thigh, +-6 deg, trunk 3 deg left |
+
+Every walk: the left heel strikes at phase 0.156 (A_Human_Walk's, so walk<->run swap on the same foot), one cycle = two
+steps, a seamless loop (periodic in the phase; the swing joins the stance with its own velocity). The foot rolls
+heel -> flat -> ball, the contact point moving back at exactly the belt (no slide at rate 1). The pelvis height is
+solved per moment (as high as lets both legs keep the style's knee bend), smoothed into the arc over the standing leg;
+it sways, yaws and lists, the chest turns against it, the head is held on the gaze. Elbows are IK'd with the upper arm
+turned so they fold the natural way. Body surfaces (pockets, the small of the back, the thigh beside the bag) are
+ray-cast on the body mesh and lengths measured on the rig, so the script runs unchanged on Guy_a.
+
+    Blender -b -P blender/humans/gait_clips.py -- [--standin] [--only Walk_Old] [--preview DIR] [--no-export]
+    Blender -b -P blender/humans/audit_clips.py -- --standin --glb Saved/ClipSources/gaits.glb --prefix Gait_
+
+`--standin` poses on `standin_rig.py`'s body (the cloud; never import that bake); `audit_clips.py --standin` audits a
+source glb directly on the stand-in. Audit on the stand-in (2026-12-22): all seven clean but for angular "pops"
+(severity 1.6-3.8: 5-11 deg/frame^2 at the knee/thigh/toes at heel strike or toe-off, the leg's reversal there).
+
 ## Character editor (MakeHuman sliders + house rules)
 
 MPFB2 is the editor: Sims-style sliders (gender, age, weight, height, ethnicity) plus ~1000 face and
