@@ -164,3 +164,49 @@ GreyHeron, CommonBuzzard, BarnSwallow).
   Both stay `keep_old`.
 - Feathers through the body (`bird_anim_check` "inside", deepest point): see the report of the day; Sleep is the worst
   clip on every species (the head tucked into the scan's shoulder).
+
+## 2026-12-22 evening: wing coverts, feathers out of the body, takeoff/landing, signature motions (cloud, procedural bodies)
+
+Before/after: `renders/birds-1222/wings_before_after_<MuteSwan|GreyHeron|CommonBuzzard|FeralPigeon|HerringGull>.jpg`,
+`takeoff_land_before_after_FeralPigeon.jpg` (also in `/mnt/project-files/anim-1222/birds/`). New sheet:
+`build_bird.py --wing-sheet` (left wing from above and below, Flap from above, two 3/4 views).
+
+- **Coverts** (`build_wing`, `lay_card`, `covert_var`): each covert drapes (h = a + b t + c(t - t^2): down toward the row
+  it covers, bowed over it) instead of a straight shelf; per feather a little longer/shorter (+-7%), neighbours
+  staggered along their length (+-6%, tips zigzag), yawed +-3 deg; rows shorten toward the body (no square block end);
+  gcovert/pcovert/median/lesser cells in 2-3 variants a shade apart (`TONE`: x0.95, x1.045). Marginal underwing coverts
+  under the leading edge (from below the lesser coverts' bare underside read as a plank). Slotted hands: the outer five
+  primaries part further when spread (`SLOT`: the primaries' emargination; GreyHeron 0.3). Flight feathers' under
+  layer 3 columns instead of 5 pays for it: **tris down 3-5% in every species (e.g. MuteSwan 27440 -> 26136, buzzard
+  31132 -> 30012), atlas sizes unchanged (2048), atlas fill +2.2 points.**
+- **Feathers kept out of the body** (`body_collide*`): every pose of Takeoff, Flap, Glide, Bound, Land and Sleep is
+  tested against the body skin (linear-blend skinned, BVH, ray parity like the check); first the whole wing is shifted
+  off the skin along the pressed-in points' mean normal (at most 4% of the bird's length), then each flight feather
+  turns about its root, each by the smallest amount found by bisection (continuous: no frame-to-frame flicking).
+  Head/neck skin and the tail are left out, and the ground clips and Preen too: there the fixes jolted the wrist
+  feathers (pop metric 2-3x) more than the few mm they saved. Anim check (39 species, deepest wing/tail vertex inside
+  the body, mm, max / median over species): flight 35.3 / 8.9 -> 17.5 / 4.1 (tertials and greater coverts 35.3 ->
+  10.9; what is left is the tail root in the rump, ~1400 of the ~1850 remaining vertices), Sleep 35.5 / 11.1 -> 16.5 /
+  0.0 (23 species at 0), Preen 17.5 / 3.2 -> 8.0 / 2.1, ground clips unchanged (max 16.4, median 2.4). Inside vertices
+  in all: 6949 -> 1850. The check's rest set now counts the folded wrist tucked against the neck's base (a head turned
+  off it was reported as wing "pushed in").
+- **Takeoff** holds the climb (~32 deg body pitch) through the first downstrokes and levels only over the last 40%
+  (it dropped to level as the legs left: a nose-over). **Land** stays level on the approach and stands up into the
+  flare (to ~48 deg) only over the last metres (from 0.2 of the clip, i.e. ~2 m out; it used to hang near upright for
+  half the clip). `pitch_Takeoff` / `pitch_Land` in `<Id>_anim.json`. Joins Idle-Takeoff-Flap and Glide-Land-Idle
+  exact (0.000 cm in all 39).
+- **Signature motions**: the wagtail pumps its tail in Look, Alert, Hop, Walk, Peck and Eat (Idle had it), whole pumps
+  per clip; rooks, crows, jackdaws and the raven walk with a swagger (roll and yaw x1.8, the stepping side's wing
+  lifting off the flank); swan and cormorant fly with the neck straight (it kept the perched S); heron S-fold, swift
+  sickle glide and the long glides were there already. Preen turns the head round over 0.66 s and back over 0.5 s.
+
+Every loop still closes (seam kink <= 1.08, Flap of the corvids and eagles), feet slide 0.07 cm at most.
+
+**Rebuild on the Mac**: every species again (wing geometry, atlas cells and clips all changed): the 34 scan species with
+`tools/birds/morning_run.sh` + `night_run.sh`'s list, the five old-body species as in the section above, then
+`import_queue.sh` and commit `Content/Birds/<Id>`. Check the scan species' wing photos still land on the coverts
+(`wing_photo_key` gets the draped, yawed cards). Collision adds ~1-2 min per species.
+
+Still weak: tail roots in the rump in flight (left out of the collision on purpose); the albatross and golden eagle
+keep 15-17 mm in Sleep/flight; from below the inner secondaries/tertials still read as a panel; the ground clips keep
+their few mm; Preen's wrist up to 8 mm.
