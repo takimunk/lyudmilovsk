@@ -39,14 +39,27 @@ namespace DaySim
 		float X, Y, Z;          // map metres; Z over the high-water datum
 		float Exposure;         // the wind at the ear against open ground (the cliff's lift, a sheltered street)
 		float Leafy, Conifer;   // crowns round
+		// underfoot (SoundscapeDay.h GroundOf): something built and what (-1 paving), else the terrain's masks there
+		bool bBuilt = false;
+		int BuiltAs = -1;
+		float Forest = 0.f, Grass = 0.f, Dune = 0.f;
 	};
 
 	const FPlace Places[] = {
-		{ "club_cliff", 85.f, 30.f, 43.f, 1.15f, 0.15f, 0.35f },
-		{ "promenade", 125.f, 900.f, 3.f, 1.f, 0.15f, 0.f },
-		{ "town_street", -450.f, 1000.f, 6.f, 0.45f, 0.6f, 0.05f },
-		{ "pier_head", 300.f, 905.f, 4.f, 1.25f, 0.f, 0.f },
-		{ "forest_edge", -150.f, -120.f, 61.f, 0.55f, 0.35f, 0.9f },
+		{ "club_cliff", 85.f, 30.f, 43.f, 1.15f, 0.15f, 0.35f, false, -1, 0.f, 0.6f, 0.f },
+		{ "promenade", 125.f, 900.f, 3.f, 1.f, 0.15f, 0.f, true, GroundPaving },
+		{ "town_street", -450.f, 1000.f, 6.f, 0.45f, 0.6f, 0.05f, true, -1 },
+		{ "pier_head", 300.f, 905.f, 4.f, 1.25f, 0.f, 0.f, true, -1 },
+		{ "forest_edge", -150.f, -120.f, 61.f, 0.55f, 0.35f, 0.9f, false, -1, 0.6f, 0.1f, 0.f },
+		// round 4 (docs/audits/sound_places_1222.md "Outdoors"): the Aton coast, the market, deep in the upland's wood,
+		// the town's beach below the promenade
+		{ "brook_bridge", -207.f, 323.f, 6.8f, 0.6f, 0.7f, 0.f, true, GroundBoards },
+		{ "boardwalk", 10.f, 260.f, 4.8f, 0.9f, 0.1f, 0.f, true, GroundBoards },
+		{ "brook_mouth", 118.f, 247.f, 1.2f, 1.1f, 0.f, 0.05f, false, -1, 0.f, 0.05f, 0.f },
+		{ "belvedere", 27.f, 190.f, 12.f, 1.1f, 0.2f, 0.3f, false, -1, 0.f, 0.55f, 0.f },
+		{ "market", -65.f, 858.f, 7.f, 0.5f, 0.3f, 0.f, true, -1 },
+		{ "forest_deep", -350.f, -350.f, 61.f, 0.3f, 0.15f, 1.f, false, -1, 0.9f, 0.f, 0.f },
+		{ "town_beach", 150.f, 1000.f, 1.f, 1.1f, 0.f, 0.f, false, -1, 0.f, 0.f, 0.f },
 	};
 
 	/** The tide: the water's level against the datum, m (0 high .. -3 at an average low; 12.42 h). */
@@ -129,6 +142,7 @@ namespace DaySim
 		float Hour = 0.f, Doy = 0.f, Sun = 0.f, Wind10 = 0.f, WindEar = 0.f, Gusty = 0.25f, WindPan = 0.f, Hs = 0.f;
 		float SeaDist = 1e9f, SeaDist3 = 1e9f, SurfPan = 0.f, OldSeaDist = 1e9f, TownDist = 0.f;
 		Day::FDayInput In;
+		int Ground = GroundEarth;
 		float Murmur = 0.f, OldMurmur = 0.f, Crickets = 0.f, OldCrickets = 0.f;
 		Day::FFarRates Rates, OldRates;
 		FAmbienceParams P;
@@ -194,6 +208,7 @@ namespace DaySim
 		In.SurfHeightM = M.Hs * 0.8f;
 		In.OverWater = bOver ? 1.f : 0.f;
 		In.TownDistM = M.TownDist;
+		In.Canopy = std::min(Pl.Conifer + 0.5f * Pl.Leafy * Season, 1.f);
 		M.Murmur = Day::TownMurmur(In);
 		M.Crickets = Day::CricketChorus(In);
 		M.Rates = Day::FarRates(In);
@@ -242,6 +257,19 @@ namespace DaySim
 		P.FogSignalPan = PanOf(Pl.X, Pl.Y, MayakX, MayakY);
 		P.Crickets = M.Crickets;
 		P.Night = In.DayIndex - (In.Hour < 12.f ? 1 : 0);
+		// underfoot, as UpdateGround finds it: the wet line is the highest the water stood in the last hour
+		Day::FGroundInput G;
+		G.bBuilt = Pl.bBuilt;
+		G.BuiltAs = Pl.BuiltAs;
+		G.ForestFloor = Pl.Forest;
+		G.Grass = Pl.Grass;
+		G.DuneGrass = Pl.Dune;
+		G.OverHighWaterM = Pl.Z;
+		G.OverWetLineM = Pl.Z - std::max(Level, TideLevel(Hours - 1.0));
+		G.SeaDistM = bOver ? 1e9f : M.SeaDist;
+		M.Ground = Day::GroundOf(G);
+		P.Ground = M.Ground;
+		P.LeafDry = Day::LeafDry(M.Doy);
 		return M;
 	}
 
@@ -253,8 +281,9 @@ namespace DaySim
 		float Left = 0.f, Right = 0.f;
 	};
 
-	FLevels Listen(FAmbience& A, const FAmbienceParams& P, float Seconds, float MeasureFrom, float StrikesPerMin, uint32_t& Rng)
+	FLevels Listen(FAmbience& A, const FAmbienceParams& P, float Seconds, float MeasureFrom, float StrikesPerMin, uint32_t& Rng, bool bSteps = false)
 	{
+		float NextStep = MeasureFrom, Foot = 0.12f;
 		std::vector<float> L(Buf), R(Buf);
 		double E[NumVoices] = {}, El = 0, Er = 0;
 		int N = 0;
@@ -267,6 +296,13 @@ namespace DaySim
 			if (StrikesPerMin > 0.f && float(Rng >> 8) / 16777216.f < StrikesPerMin / 60.f * Buf / SR)
 			{
 				A.Strike(1500.f + float((Rng >> 4) % 9000), float(int((Rng >> 12) % 200) - 100) / 100.f);
+			}
+			if (bSteps && B * Buf >= NextStep * SR)
+			{
+				// walking: a step each 0.55 s
+				A.Footstep(1.f, Foot);
+				Foot = -Foot;
+				NextStep += 0.55f;
 			}
 			A.Render(L.data(), R.data(), Buf, P);
 			if (B * Buf >= MeasureFrom * SR)
@@ -398,6 +434,101 @@ namespace DaySim
 		}
 	}
 
+	const char* GroundName[NumGrounds] = { "earth", "boards", "paving", "gravel", "sand", "wet sand", "litter", "grass" };
+
+	/** What the steps sound like there and then, as the bed decides it (AmbienceWeather.cpp: snow and ice win, puddles on
+	 *  the hard grounds, rain soaks sand). */
+	std::string StepWord(const FAmbienceParams& P)
+	{
+		if (P.SnowDepthCm >= 1.5f)
+		{
+			return P.Melt > 0.3f || P.TempC > 0.5f ? "slush" : (P.TempC < -8.f ? "snow squeak" : "snow");
+		}
+		if (P.Glaze > 0.5f)
+		{
+			return "ice";
+		}
+		std::string W = GroundName[P.Ground];
+		if (P.Puddles > 0.3f && (P.Ground == GroundEarth || P.Ground == GroundPaving || P.Ground == GroundGravel))
+		{
+			W += "+puddles";
+		}
+		else if (P.Wet > 0.35f && P.Ground != GroundWetSand && P.Ground != GroundBoards)
+		{
+			W = (P.Ground == GroundSand ? std::string("wet sand") : "wet " + W);
+		}
+		return W;
+	}
+
+	/** The music's mood there (ULyudSoundscapeSubsystem::ComputeMood, outdoors). */
+	const char* MoodOf(const FMoment& M)
+	{
+		if (M.S.Thunder > 0.15f || M.WindEar > 14.f) return "storm";
+		if (M.S.PrecipRate > 0.3f) return M.S.SnowFraction > 0.5f ? "snow" : "rain";
+		if (M.Sun < -6.f) return M.Doy < 75.f || M.Doy > 335.f ? "snow" : "night";
+		if (M.Sun < 10.f) return M.Hour < 12.f ? "dawn" : "dusk";
+		if (M.In.OverWater > 0.5f || M.SeaDist < 60.f) return "sea";
+		return "day";
+	}
+
+	/** Round 4's table: each of the outdoor places at morning, noon, evening and night through the kinds of day: the bed's
+	 *  level, its loudest layer, the town's murmur, the crickets, the steps (what they sound on and how far over the bed),
+	 *  the music's mood. */
+	void PlacesTable(FWorld& W, const std::vector<FDayPick>& Days, const char* Only)
+	{
+		const char* Mine[] = { "promenade", "town_beach", "pier_head", "market", "brook_bridge", "boardwalk", "brook_mouth", "belvedere", "forest_edge", "forest_deep" };
+		const char* Kinds[] = { "clear_summer", "storm_summer", "rain_autumn", "fog_spring", "clear_winter", "snow_winter" };
+		const float Hours[] = { 9.f, 13.f, 20.f, 24.5f };
+		const char* VoiceName[NumVoices] = { "wind", "leaves", "surf", "rain", "crickets", "thunder", "snow", "drips", "ice", "signal", "steps" };
+		for (const char* Name : Mine)
+		{
+			if (Only && std::strcmp(Only, Name))
+			{
+				continue;
+			}
+			const FPlace* Pl = nullptr;
+			for (const FPlace& Q : Places) if (!std::strcmp(Q.Name, Name)) Pl = &Q;
+			if (!Pl) continue;
+			std::printf("\n== %s\n day           h  |  bed  loudest        | murmur crk  crowd | steps on        over bed | mood (old)\n", Name);
+			for (const char* Kind : Kinds)
+			{
+				const FDayPick* D = nullptr;
+				for (const FDayPick& Q : Days) if (!std::strcmp(Q.Name, Kind)) D = &Q;
+				if (!D) continue;
+				for (const float H : Hours)
+				{
+					FAmbience A;
+					A.Init(SR, 7);
+					uint32_t Rng = 777u;
+					const FMoment M = At(W, *Pl, D->Start + H);
+					const FLevels Lv = Listen(A, M.P, 6.f, 2.f, 2.f * M.S.Thunder, Rng, true);
+					const float Bed2 = std::max(Lv.Total * Lv.Total - Lv.Voice[Steps] * Lv.Voice[Steps], 1e-12f);
+					int Top = 0;
+					for (int V = 0; V < NumVoices; V++) if (V != Steps && Lv.Voice[V] > Lv.Voice[Top]) Top = V;
+					const float MurDb = M.Murmur > 1e-4f ? TownLufs + Db(TownGain * M.Murmur) : -99.f;
+					// the people out (UpdateCrowds): the market's morning; the promenade's summer evening (the street life's
+					// prom_evening: 15 May .. 15 September, 18:30-22:30, dry, 14 C and over)
+					float Crowd = 0.f;
+					if (!std::strcmp(Name, "market"))
+					{
+						Crowd = 0.32f * Day::MarketCrowd(M.In, (M.In.DayIndex + 5) % 7);     // 1 January 2000 was a Saturday
+					}
+					else if (!std::strcmp(Name, "promenade") && M.Doy >= 135.f && M.Doy <= 258.f && M.Hour >= 18.5f && M.Hour <= 22.5f
+						&& M.S.PrecipRate < 0.2f && M.S.TempC >= 14.f)
+					{
+						Crowd = 0.28f;
+					}
+					// the mood before round 4: over the water (the pier) only the breakers' distance counted
+					const char* Mood = MoodOf(M);
+					const bool bWasDay = !std::strcmp(Mood, "sea") && M.SeaDist >= 60.f;
+					std::printf(" %-12s %4.1f | %5.1f %-8s %5.1f | %6.1f %.2f  %.2f | %-15s %+5.1f   | %s%s\n", Kind, std::fmod(H, 24.f), 10.f * std::log10(Bed2),
+						VoiceName[Top], Db(Lv.Voice[Top]), MurDb, M.Crickets, Crowd, StepWord(M.P).c_str(), Db(Lv.Voice[Steps]) - 10.f * std::log10(Bed2), Mood,
+						bWasDay ? " (day)" : "");
+				}
+			}
+		}
+	}
+
 	/** From the club's cliff top (85 m from the high-water line) along the brow, down the stair to the beach and to the
 	 *  water at high water: the surf's distance and pan as the old search found them and as FindShore does, the level the
 	 *  bed gives that distance (the breakers' near factor), metre by metre. */
@@ -476,6 +607,11 @@ int DayMain(int Argc, char** Argv)
 		return Walk(true, A, B, C, D, E, F);
 	}
 	const std::vector<FDayPick> Days = PickDays(W);
+	if (Argc > 1 && !std::strcmp(Argv[1], "places"))
+	{
+		PlacesTable(W, Days, Argc > 2 ? Argv[2] : nullptr);
+		return 0;
+	}
 	FILE* Csv = std::fopen("Saved/AudioSim/day.csv", "w");
 	if (Csv)
 	{
@@ -647,6 +783,66 @@ int DayTest()
 		std::printf("each take an hour at most (old -> new): ship horn %.1f -> %.1f, foghorn %.1f -> %.1f, buoy %.1f -> %.1f, far dogs %.1f -> %.1f\n",
 			OldWorst[0], Worst[0], OldWorst[1], Worst[1], OldWorst[2], Worst[2], OldWorst[3], Worst[3]);
 		Check(*std::max_element(Worst, Worst + 4) <= 6.01f, "no far one-shot's take comes more than six times an hour", *std::max_element(OldWorst, OldWorst + 4), *std::max_element(Worst, Worst + 4));
+	}
+	{
+		// round 4: what the feet walk on at each place (it was the weather's earth everywhere outdoors)
+		auto GroundAt = [&W, H0](const char* Name, double Hour)
+		{
+			for (const FPlace& Pl : Places)
+			{
+				if (!std::strcmp(Pl.Name, Name))
+				{
+					return At(W, Pl, H0 + 340.0 * 24.0 + Hour).Ground;      // a calm August day
+				}
+			}
+			return -1;
+		};
+		const bool bOk = GroundAt("promenade", 13.0) == GroundPaving && GroundAt("pier_head", 13.0) == GroundPaving && GroundAt("market", 9.0) == GroundPaving
+			&& GroundAt("brook_bridge", 13.0) == GroundBoards && GroundAt("boardwalk", 13.0) == GroundBoards && GroundAt("brook_mouth", 13.0) == GroundSand
+			&& GroundAt("town_beach", 3.0) == GroundSand && GroundAt("town_beach", 13.0) == GroundSand && GroundAt("forest_deep", 13.0) == GroundLitter
+			&& GroundAt("belvedere", 13.0) == GroundGrass;
+		Day::FGroundInput Flat;
+		Flat.OverHighWaterM = -0.8f;
+		Flat.OverWetLineM = -0.6f;      // the flat left by the ebb: under the hour's wet line
+		Flat.SeaDistM = 40.f;
+		Day::FGroundInput Track;
+		Track.OverHighWaterM = 6.f;
+		Track.Grass = 0.05f;
+		Check(bOk && Day::GroundOf(Flat) == GroundWetSand && Day::GroundOf(Track) == GroundEarth,
+			"the feet walk on paving on the promenade, the pier and the market, planks on the brook's bridge and the boardwalk, sand on the beach (wet on the ebb's flat), litter in the wood, grass by the belvedere, earth on a track",
+			float(GroundAt("promenade", 13.0)), float(GroundAt("brook_bridge", 13.0)));
+	}
+	{
+		// field crickets: the meadows sing on a summer night, the deep wood under its crowns hardly
+		float Wood = 0.f, Meadow = 0.f;
+		for (int Dy = 290; Dy < 360; Dy++)       // mid-June .. August (the sim's year starts 1 September)
+		{
+			for (const FPlace& Pl : Places)
+			{
+				const FMoment M = At(W, Pl, H0 + Dy * 24.0 + 23.5);
+				if (!std::strcmp(Pl.Name, "forest_deep")) Wood = std::max(Wood, M.Crickets);
+				if (!std::strcmp(Pl.Name, "belvedere")) Meadow = std::max(Meadow, M.Crickets);
+			}
+		}
+		Check(Wood < 0.2f && Meadow > 0.5f, "crickets sing on the meadows' summer nights, hardly under a wood's crowns (most of the chorus: wood, meadow)", Wood, Meadow);
+	}
+	{
+		// the market's morning crowd: a Saturday's full at ten, none at night, a weekday's half; never a step
+		Day::FDayInput In;
+		In.DayOfYear = 200.f;
+		In.Hour = 10.f;
+		const float Sat = Day::MarketCrowd(In, 5), Tue = Day::MarketCrowd(In, 1);
+		In.Hour = 3.f;
+		const float Night = Day::MarketCrowd(In, 5);
+		float Step = 0.f, Prev = 0.f;
+		for (int K = 0; K < 24 * 12; K++)
+		{
+			In.Hour = K / 12.f;
+			const float V = Day::MarketCrowd(In, 5);
+			if (K) Step = std::max(Step, std::fabs(V - Prev));
+			Prev = V;
+		}
+		Check(Sat > 0.9f && Night == 0.f && Tue > 0.4f && Tue < 0.6f && Step < 0.12f, "the market's crowd: a Saturday morning full, a weekday's half, none at night, no steps (Sat, step)", Sat, Step);
 	}
 	{
 		float OldStep, NewStep, OldPan, NewPan, OldDist, NewDist;
