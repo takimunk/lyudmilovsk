@@ -171,9 +171,12 @@ BREEDS["Wolf"]["gen_top"] = 1.11
 # the mane is in the body's shape now (wolf_from_laika.py v2): shorter shell fur on the neck and cheeks, whose few
 # long shells stood off as stacked plates ("coarse neck fur" in the trailer); a slightly coarser shell proxy away from
 # the face keeps LOD0 under the first wolf's 51.6k triangles
-BREEDS["Wolf"]["fur"] = dict(BREEDS["Wolf"]["fur"], neck=4.4, cheek=2.0, body=4.6)
-BREEDS["Wolf"]["face_fade"] = 0.06    # m: the shell fur tapers to nothing over this, toward the bare face
+BREEDS["Wolf"]["fur"] = dict(BREEDS["Wolf"]["fur"], neck=4.4, cheek=2.0, body=4.6, tail=6.2)
+BREEDS["Wolf"]["face_fade"] = 0.08    # m: the shell fur tapers to nothing over this, toward the bare face
 BREEDS["Wolf"]["shell_proxy"] = (8600, 4000)
+for _b in ("Laika", "Mutt", "Shepherd"):
+    # the same taper toward the bare face for every generated dog (their shells stood round the face as plates too)
+    BREEDS[_b].setdefault("face_fade", 0.06)
 # her generated head's own painted eyes (iris, pupil, the dark lid rims) are better than any ball set into them
 # (2026-10-28: "no lids, scary"): build_animal keeps the paint, the face denser, the fur on it short and bare
 # further round the eyes (the shells hid half of each), the strands finer

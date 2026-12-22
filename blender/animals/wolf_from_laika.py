@@ -182,7 +182,9 @@ def rebuild_tail(P, sel):
     Q[:, 1] = y + (Y - y) * w
     Q[:, 2] = z + (Z - z) * w
     print("WOLF tail: old %.1f cm long, root slope %.0f deg, radius %.1f-%.1f cm" % (Ltot, a_root, r0.min(), r0.max()))
-    return Q, w
+    axis = dict(root=(float(C[0, 0]), float(C[0, 1])), root_y=float(Cy[0]), a_root=float(a_root), ss=ss, Nx=Nx, Nz=Nz,
+                length=L)
+    return Q, w, axis
 
 
 def smooth_tail(Q, P0, faces, it=6, w=None):
@@ -239,39 +241,108 @@ def lint(P0, Q, faces):
 
 
 def main():
-    global LEGC
+    global LEGC, TAILW
+    import wolf_coat
+    import wolf_tail
     src = sys.argv[1]
     os.makedirs(OUT, exist_ok=True)
     lines = open(os.path.join(src, "SK_Laika.obj")).read().split("\n")
     vi = [i for i, l in enumerate(lines) if l.startswith("v ")]
-    src_v = [lines[i] for i in vi]
     P0 = np.array([[float(t) for t in lines[i].split()[1:4]] for i in vi])
-    faces, mat = [], None
+    vt = [l for l in lines if l.startswith("vt ")]
+    faces, faces_uv, mat = [], [], None
     for l in lines:
         if l.startswith("usemtl"):
             mat = l.split()[1]
         elif l.startswith("f ") and mat == "Body":
-            faces.append([int(t.split("/")[0]) - 1 for t in l.split()[1:4]])
+            c = [t.split("/") for t in l.split()[1:4]]
+            faces.append([int(a[0]) - 1 for a in c])
+            faces_uv.append([int(a[1]) - 1 for a in c])
     LEGC = leg_centres(P0[np.unique(np.array(faces))])
-    global TAILW
     body = np.zeros(len(P0), bool)
     body[np.unique(np.array(faces))] = True
-    Pt, TAILW = rebuild_tail(P0, body)
-    Q = smooth_tail(warp(Pt), P0, faces, it=6)
-    lint(P0, Q, faces)
-    for i, p in zip(vi, Q):
-        lines[i] = "v %.5f %.5f %.5f" % tuple(p)
-    open(os.path.join(OUT, "SK_Wolf.obj"), "w").write("\n".join(lines))
-    h = json.load(open(os.path.join(HERE, "gen", "Laika", "head.json")))
+    Pt, TAILW, axis = rebuild_tail(P0, body)
+    # the coat first, on the laika's own faces and places
     tex = os.path.join(OUT, "T_Wolf_grey.png")
     shutil.copyfile(os.path.join(src, "T_Laika_wolf.png"), tex)
-    import wolf_coat
     eyes = wolf_coat.find_eyes(os.path.join(src, "T_Laika_wolf.png"))
     if "--no-coat" not in sys.argv:
         wolf_coat.recolour(lines, P0, faces, tex, eyes_uv=eyes)
-    # the laika's dark brown irises as a wolf's amber ones
     wolf_coat.paint_eyes(os.path.join(src, "T_Laika_wolf.png"), tex, eyes)
     shutil.copyfile(os.path.join(src, "T_Laika_Normal.png"), os.path.join(OUT, "T_Wolf_Normal.png"))
+    # the brush: the laika's tail cut away past the root (its faces wholly in the bent part), the openings closed, a
+    # clean tube laid along the bent centre line (wolf_tail.py)
+    n_old = len(P0)
+    kill = [TAILW[f].min() > 0.5 for f in faces]
+    F, FT, loops, uv_at = wolf_tail.cut(faces, faces_uv, kill)
+    VT = np.array([[float(t) for t in l.split()[1:3]] for l in vt])
+    newP, newVT = [], []
+    for loop in loops:
+        newP.append(Pt[loop].mean(0))
+        newVT.append(VT[[uv_at[v] for v in loop]].mean(0))
+        m, mt = n_old + len(newP) - 1, len(VT) + len(newVT) - 1
+        for k in range(len(loop)):
+            a, b = loop[k], loop[(k + 1) % len(loop)]
+            F.append([m, a, b])
+            FT.append([mt, uv_at[a], uv_at[b]])
+    pts, along = wolf_tail.centre_line(axis["root"], axis["root_y"], axis["a_root"], axis["ss"], axis["Nx"], axis["Nz"],
+                                       axis["length"])
+    TV, TF, TUV = wolf_tail.tube(pts, along)
+    # its coat strip in an empty part of the texture, coloured from the saddle and the belly
+    n = Image.open(tex).size[0]
+    pos, cov = wolf_coat.texel_positions(lines, P0, list(zip(faces, faces_uv)), n)
+    rect = wolf_tail.free_rect(cov, *wolf_tail.STRIP)
+    im = np.asarray(Image.open(tex).convert("RGB")).astype(np.float32) / 255.0
+    x, y, z = pos[..., 0], pos[..., 1], pos[..., 2]
+    saddle = cov & (x > -28) & (x < -12) & (np.abs(y) < 4) & (z > 52)
+    belly = cov & (x > -12) & (x < 8) & (np.abs(y) < 5) & (z < 36)
+    flank = cov & (x > -24) & (x < -4) & (np.abs(y) > 9) & (z > 38) & (z < 48)
+    # the brush's top: between the saddle's dark and the flank's grizzled grey (a wolf's tail is not black but at its tip)
+    top_c, under_c = 0.4 * np.median(im[saddle], 0) + 0.6 * np.median(im[flank], 0), np.median(im[belly], 0)
+    wolf_tail.paint(tex, rect, top_c, under_c)
+    base_v, base_t = n_old + len(newP), len(VT) + len(newVT)
+    for f in TF:
+        F.append([base_v + i for i in f])
+        FT.append([base_t + i for i in f])
+    tvt = wolf_tail.strip_uv(TUV, rect, n)
+    print("WOLF brush: %d openings closed, %d laika tail faces cut, tube %d verts, strip at %s, saddle %s belly %s" % (
+        len(loops), int(sum(kill)), len(TV), rect, np.round(top_c, 2), np.round(under_c, 2)))
+    Pall = np.vstack([Pt] + ([np.array(newP)] if newP else []) + [TV])
+    P0all = np.vstack([P0] + ([np.array(newP)] if newP else []) + [TV])
+    TAILW = np.concatenate([TAILW, np.zeros(len(Pall) - n_old)])
+    Q = smooth_tail(warp(Pall), P0all, F, it=6)
+    lint(P0all, Q, F)
+    # the OBJ again: every v moved, the new v after the old; the Body's faces (old and new) and the new vt go to the end
+    # (the source interleaves its vt with its faces: a face may only use a vt written before it)
+    out, k, mat = [], 0, None
+    last_v = max(vi)
+    for i, l in enumerate(lines):
+        if l.startswith("v "):
+            out.append("v %.5f %.5f %.5f" % tuple(Q[k]))
+            k += 1
+            if i == last_v:
+                for p in Q[n_old:]:
+                    out.append("v %.5f %.5f %.5f" % tuple(p))
+            continue
+        if l.startswith("usemtl"):
+            mat = l.split()[1]
+        if l.startswith("f ") and mat == "Body":
+            continue
+        out.append(l)
+    while out and out[-1] == "":
+        out.pop()
+    out.append("usemtl Body")
+    for t in newVT:
+        out.append("vt %.6f %.6f" % tuple(t))
+    for t in tvt:
+        out.append("vt %.6f %.6f" % tuple(t))
+    for f, ft in zip(F, FT):
+        out.append("f " + " ".join("%d/%d" % (a + 1, b + 1) for a, b in zip(f, ft)))
+    out.append("")
+    lines = out
+    open(os.path.join(OUT, "SK_Wolf.obj"), "w").write("\n".join(lines))
+    faces = F
+    h = json.load(open(os.path.join(HERE, "gen", "Laika", "head.json")))
     # gen_fit.orient's own scale and shift (feet on the ground, the head's top at the breed's gen_top, centred between
     # the paws)
     Qb = Q[np.unique(np.array(faces))]
@@ -286,7 +357,8 @@ def main():
         return [round(float((q[0] - x0) * s), 4), round(float((q[2] - z0) * s), 4)]
     out = {"note": "the laika's hand-read eye and mouth line (gen/Laika/head.json) through wolf_from_laika.py's warp; "
                    "read it anew by hand if a generated model.glb takes the body's place",
-           "eye": carry(h["eye"]), "mouth": [carry(p) for p in h["mouth"]]}
+           "eye": carry(h["eye"]), "mouth": [carry(p) for p in h["mouth"]],
+           "tail": [carry((p[0] / 100, p[2] / 100)) for p in pts[int(np.nonzero(along <= 0)[0].max()):]]}
     json.dump(out, open(os.path.join(HERE, "gen", "Wolf", "head.json"), "w"), indent=1)
     back = Qb[np.abs(Qb[:, 0] - 10) < 5]
     print("WOLF back %.1f cm, top %.1f cm, length %.1f cm, nose-eye %.1f cm" % (

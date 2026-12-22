@@ -197,7 +197,54 @@ def normals_np(ob):
 
 
 # ====================================================================== skin weights
-def weights_for(P, piece):
+def mesh_diffuse(W, ob, width):
+    """Blends weights along the mesh's own edges (heat diffusion), about `width` (m) wide: unlike a falloff in space it
+    does not leak across a gap, so the inner thigh and the belly an inch away keep their own bones."""
+    me = ob.data
+    E = np.zeros(len(me.edges) * 2, dtype=np.int64)
+    me.edges.foreach_get("vertices", E)
+    E = E.reshape(-1, 2)
+    P = verts_np(ob)
+    el = float(np.median(np.linalg.norm(P[E[:, 0]] - P[E[:, 1]], axis=1))) if len(E) else 1.0
+    its = int(np.clip(round(2.0 * (width / max(el, 1e-6)) ** 2), 1, 80))
+    deg = np.bincount(E.ravel(), minlength=len(P)).astype(np.float64)
+    names = list(W)
+    M = np.stack([W[n] for n in names], axis=1)
+    for _ in range(its):
+        acc = np.zeros_like(M)
+        np.add.at(acc, E[:, 0], M[E[:, 1]])
+        np.add.at(acc, E[:, 1], M[E[:, 0]])
+        nb = acc / np.maximum(deg, 1)[:, None]
+        M = np.where(deg[:, None] > 0, 0.5 * M + 0.5 * nb, M)
+    # back to at most 4 bones a vertex
+    if M.shape[1] > 4:
+        thr = -np.sort(-M, axis=1)[:, 3:4]
+        M = np.where(M >= thr, M, 0.0)
+    M /= np.maximum(M.sum(axis=1, keepdims=True), 1e-9)
+    log("weights diffused over the mesh: %d steps, edge %.1f cm" % (its, el * 100))
+    return {n: M[:, i] for i, n in enumerate(names)}
+
+
+def tail_only(W, P):
+    """The freed tail's skin follows only the tail's bones, and nothing else follows them."""
+    tail, free, _ = GF.tail_classes(B, P)
+    names = list(W)
+    for n in names:
+        if n.startswith("tail_"):
+            W[n] = np.where(tail, W[n], 0.0)
+        else:
+            W[n] = np.where(free, 0.0, W[n])
+    tot = sum(W[n] for n in names)
+    lone = tot < 1e-6
+    if lone.any():
+        # a freed vertex whose weights were all elsewhere: the nearest tail bone takes it
+        first = next(n for n in names if n.startswith("tail_"))
+        W[first] = np.where(lone, 1.0, W[first])
+        tot = sum(W[n] for n in names)
+    return {n: W[n] / tot for n in names}
+
+
+def weights_for(P, piece, ob=None):
     """bone -> weights (N) from the distance to each bone's primitives; the mouth's two lips are split by the slit."""
     d = piece.bone_distances(P)
     if GEN:
@@ -207,7 +254,23 @@ def weights_for(P, piece):
             if k.startswith("tail_"):
                 d[k] = d[k] + H * 0.035
     fall = B["voxel"] * (4.0 if CAT else 3.2)
-    W = sdf.skin_weights(d, falloff=fall, keep=4)
+    if GEN and ob is not None and not CAT:
+        # a generated skin is not the primitives' surface: it lies inside several of them at once (the flank inside
+        # the trunk and the thigh), where clamped distances tie and the thigh's skin was half the trunk's (a web of
+        # skin between the hind leg and the belly on the move). The deeper primitive wins here, with a short falloff,
+        # and the blend between bones is made along the mesh instead of across space.
+        names = list(d)
+        D = np.stack([d[n] for n in names], axis=1)
+        Wm = np.exp(-(D - D.min(axis=1, keepdims=True)) / (B["voxel"] * 1.2))
+        Wm /= Wm.sum(axis=1, keepdims=True)
+        W0 = {n: Wm[:, i] for i, n in enumerate(names)}
+        if B.get("_tail_cut"):
+            W0 = tail_only(W0, P)
+        W = mesh_diffuse(W0, ob, float(B["joints"]["chest"][2]) * 0.07)
+        if B.get("_tail_cut"):
+            W = tail_only(W, P)
+    else:
+        W = sdf.skin_weights(d, falloff=fall, keep=4)
     # the lips: above the slit -> head, below -> jaw (no blend across the mouth)
     corner, front = B["_mouth"]
     ax = front - corner
@@ -225,6 +288,11 @@ def weights_for(P, piece):
         hj = W["head"] + W["jaw"]
         lower = band & (h < 0)
         upper = band & (h >= 0)
+        if GEN:
+            # the nose and the upper lip in front of the slit belong to the skull however near the jaw's primitives
+            # come (an opening mouth pulled the nose's underside down with it)
+            nose = (t > 0.5 * L) & (t < 2.5 * L) & (h >= 0) & (np.abs(P[:, 1]) < B["muzzle"][1] * 2.0)
+            upper = upper | nose
         W["jaw"] = np.where(lower, hj, np.where(upper, 0.0, W["jaw"]))
         W["head"] = np.where(upper, hj, np.where(lower, 0.0, W["head"]))
     tot = sum(W[n] for n in names)
@@ -464,7 +532,15 @@ def build_body_gen():
     facts = GF.fit(B, Q)
     head_json = os.path.join(ROOT, "blender", "animals", "gen", BREED, "head.json")
     if os.path.exists(head_json):
-        facts.update(GF.fit_head(B, Q, json.load(open(head_json))))
+        spec = json.load(open(head_json))
+        facts.update(GF.fit_head(B, Q, spec))
+        if spec.get("tail"):
+            # the tail's own centre line, as its maker laid it (wolf_from_laika.py's new brush): the bones along it
+            T = np.array([[p[0], 0.0, p[1]] for p in spec["tail"]])
+            sl = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(T, axis=0), axis=1))])
+            k = np.linspace(0, sl[-1], len(B["joints"]["tail"]))
+            B["joints"]["tail"] = [np.array([np.interp(v, sl, T[:, 0]), 0.0, np.interp(v, sl, T[:, 2])]) for v in k]
+            facts["tail_from"] = "head.json"
     B["gen"] = True
     log("fitted", facts)
     # its own eyes (the template's place is only a guess on a generated head): bare of fur there, eyeballs set in them
@@ -481,6 +557,10 @@ def build_body_gen():
         B["eyes_at"] = [(np.array(cl), rl, np.array(nl)), (np.array(cr), rr, np.array(nr))]
     else:
         log("eyes not found in the generated texture: the template's place is used")
+    if B.get("kind") == "dog" and B.get("tail_cut", True):
+        # the tail pressed against the backs of the thighs is cut free of them (gen_fit.detach_tail)
+        log("tail freed from the thighs", GF.detach_tail(ob, B))
+        B["_tail_cut"] = True
     ob.name = "Body"
     high = copy_object(ob, "High")
     decimate(high, 400000)
@@ -660,6 +740,13 @@ def smooth01(x):
     return t * t * (3 - 2 * t)
 
 
+def lip_z(x):
+    """The mouth line's height at x (the line from the corner to the front, held level past either end)."""
+    corner, front = B["_mouth"]
+    t = np.clip((x - corner[0]) / max(front[0] - corner[0], 1e-6), 0, 1)
+    return corner[2] + (front[2] - corner[2]) * t
+
+
 def fur_field(A):
     """Fur length (m) and comb direction (unit, the way it lies) per point."""
     F = B["fur"]
@@ -673,11 +760,19 @@ def fur_field(A):
     L = L + cheek * (F["cheek"] - F["head"])
     L = L * (1 - A.nose) * (1 - A.pad * 0.8) * (1 - A.inner_ear * 0.5) * (1 - A.lips * 0.7)
     if B.get("face_fade") and B.get("head_fit"):
-        # the shells over the muzzle are cut away in front of the eyes (add_shells_from); taper the fur to nothing
-        # toward that cut, round the face and under the jaw, or the last shells stand there as a rim of plates
+        # The shells over the muzzle are cut away in front of the eyes, above the lips (add_shells_from). Toward that
+        # cut the fur tapers to nothing, or the last shells stand there as a rim of plates; under the lips it stays,
+        # short, down the chin and the throat (cut bare there too, the chin was a pale, jagged hole in the fur).
         ex = float(B["eye"][0]) - 0.01
+        lip = lip_z(A.P[:, 0]) - 0.01
         f = smooth01((ex - A.P[:, 0]) / B["face_fade"])
-        L = L * (0.08 + 0.92 * f)              # the head, the jaw and the throat under it alike
+        above = smooth01((A.P[:, 2] - lip) / 0.015)          # 1 above the lip line, 0 under it
+        front = A.P[:, 0] > ex - B["face_fade"]
+        L = np.where(front, L * (1 - above + above * f), L)
+        # under the lips: short on the chin, to nothing at the lip line, longer toward the throat
+        chin = smooth01((lip - A.P[:, 2]) / 0.03)
+        capL = np.minimum(L, B["fur"].get("chin", 0.9))
+        L = np.where(front & (above < 0.5), (capL + (L - capL) * f) * chin, L)
     # bare round the eyes: the lids
     e = B["eye"]
     for k, at in zip((1.0, -1.0), B.get("eyes_at") or [None, None]):
@@ -810,6 +905,22 @@ def strand_texture(size=256, seed=5):
 
 
 # ====================================================================== shells
+def snap_to(ob, target):
+    """Each vertex of a decimated copy onto the nearest point of the body's skin: where the copy stood a few mm off it,
+    the shells grown from it floated over the skin, and their cut edges round the face showed as a pale, jagged collar."""
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromObject(target, bpy.context.evaluated_depsgraph_get())
+    moved = []
+    for v in ob.data.vertices:
+        hit = tree.find_nearest(v.co)
+        if hit[0] is not None:
+            moved.append((hit[0] - v.co).length)
+            v.co = hit[0]
+    ob.data.update()
+    if moved:
+        log("shell proxy snapped to the skin: median %.1f mm, max %.1f mm" % (np.median(moved) * 1000, max(moved) * 1000))
+
+
 def add_shells(ob, n, L, C, W):
     """Appends n shells of ob's body faces (material 1, vertex colour FurH = height 0..1) and the skin weights for them."""
     me = ob.data
@@ -868,6 +979,7 @@ def add_shells_from(ob, src, n, L, C, W, Wsrc):
     for poly in tmp.data.polygons:
         poly.material_index = 0
     Ws = add_shells(tmp, n, L, C, Wsrc)
+    short = L < 0.002                      # fur this short is drawn by the coat: its shells would only show as plates
     # drop the copy's own body faces: keep only the shells (material 1)
     bm = bmesh.new()
     bm.from_mesh(tmp.data)
@@ -877,12 +989,20 @@ def add_shells_from(ob, src, n, L, C, W, Wsrc):
     for c, r, _n in B.get("eyes_at") or []:
         cv = mathutils.Vector(c)
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if (f.calc_center_median() - cv).length < r * (1.15 if B.get("eye_bare") else 1.9)], context="FACES_ONLY")
+    if B.get("face_fade"):
+        nsrc = len(src.data.vertices)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index == 1 and all(short[v.index % nsrc] for v in f.verts)], context="FACES_ONLY")
     if B.get("head_fit"):
         # and over the muzzle (in front of the eyes): the coarse copy's plates stood off the snout as flat slabs and,
         # crossing the lips, tore when the jaw opened; a dog's muzzle hair is short anyway
         ex = float(B["eye"][0]) - 0.01
-        mz = float(B["_mouth"][0][2]) - 0.08
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().x > ex and f.calc_center_median().z > mz], context="FACES_ONLY")
+        if B.get("face_fade"):
+            gone = [f for f in bm.faces if f.calc_center_median().x > ex and f.calc_center_median().z > lip_z(f.calc_center_median().x) - 0.01]
+        else:
+            mz = float(B["_mouth"][0][2]) - 0.08
+            gone = [f for f in bm.faces if f.calc_center_median().x > ex and f.calc_center_median().z > mz]
+        bmesh.ops.delete(bm, geom=gone, context="FACES_ONLY")
     bm.verts.ensure_lookup_table()
     loose = [v for v in bm.verts if not v.link_faces]
     keep_idx = [v.index for v in bm.verts if v.link_faces]
@@ -1193,7 +1313,7 @@ def main():
         if GEN and B.get("kind") == "dog":
             cut_mouth(o)
         Pv, Nv = verts_np(o), normals_np(o)
-        W = weights_for(Pv, piece)
+        W = weights_for(Pv, piece, o)
         WL.append(W)
         AL.append(attributes(Pv, Nv, W))
     if "--debug-attr" in FLAGS:
@@ -1263,8 +1383,9 @@ def main():
         # a face-dense proxy: LOD2's big triangles grew the shells over the head in flat, angular plates
         proxy = copy_object(lods[0], "ShellProxy")
         decimate_face(proxy, *B.get("shell_proxy", (9000, 4000)))
+        snap_to(proxy, lods[0])
         Pv, Nv = verts_np(proxy), normals_np(proxy)
-        proxy_W = weights_for(Pv, piece)
+        proxy_W = weights_for(Pv, piece, proxy)
         proxy_A = attributes(Pv, Nv, proxy_W)
     elif GEN:
         proxy = copy_object(lods[2], "ShellProxy")
