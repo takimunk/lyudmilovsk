@@ -377,6 +377,27 @@ void ULyudWinterPlay::OnGameLoaded_Implementation()
 	// through the fade) and whose walls are solid: out onto the porch, as when he leaves
 	UWorld* World = GetWorld();
 	AHeroCharacter* Hero = World ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
+	// on the ice when the save was loaded (down in a fall above all: TickRink keeps a fallen skater on the ice until he is
+	// up, so the loaded hero sat crouched and frozen wherever the load put him, driven by the old skate): off the ice with no
+	// summing up of a skate the load cut short; a loaded spot on the ice steps him on anew next tick
+	if (bOnIce && Hero)
+	{
+		LeaveIce(Hero);
+	}
+	SessionM = 0.f;
+	SessionBestGlide = 0.f;
+	// a handful being scooped or a ball leaving the hand when the save was loaded: dropped (the throw came out after the
+	// load, from wherever the loaded game stood him), and he stands up straight
+	if (ScoopT >= 0.f || bRollCrouch)
+	{
+		if (Hero)
+		{
+			Hero->SetReachCrouch(0.f);
+		}
+		bRollCrouch = false;
+	}
+	ScoopT = -1.f;
+	ArmThrowT = -1.f;
 	// a ball being rolled when the save was loaded: gone, and his slow walk with it
 	if (RollPart)
 	{
@@ -1818,7 +1839,15 @@ void ULyudWinterPlay::TickSnow(AHeroCharacter* Hero, float Dt)
 	const FVector Feet = Hero->GetActorLocation() - FVector(0.0, 0.0, Half);
 	const bool bFree = PC && !bInSteam && Pending == 0 && (!UI || !UI->IsOpen()) && !Hero->IsSeated() && !M->Skater.bDown;
 	// a scoop under way: down for the snow, then the throw
-	if (ScoopT >= 0.f)
+	if (ScoopT >= 0.f && (!bFree || Hero->IsHandTaken()))
+	{
+		// cut short while down for the snow (the inventory's screen came up, he sat, fell on the ice, a fade began, he got on
+		// a bike or into the water): the handful is let fall and he straightens up; no ball flies out from under a screen or
+		// from the saddle when the scoop's time is up
+		ScoopT = -1.f;
+		Hero->SetReachCrouch(0.f);
+	}
+	else if (ScoopT >= 0.f)
 	{
 		ScoopT += Dt;
 		if (ScoopT >= (float)M->P.ScoopS)
@@ -1919,6 +1948,26 @@ void ULyudWinterPlay::SnowArm(AHeroCharacter* Hero, float Dt)
 		{
 			ArmThrowT = -1.f;
 		}
+	}
+	// down on the ice in a fall: both hands go out and land flat on it ahead of him, quick as a reflex, and stay there until
+	// he is up (he went down with his arms hanging at his sides). The level look's frame: the fall's view tips, the palms
+	// stay on the ice. (No scoop or throw runs meanwhile: TickSnow's bFree.)
+	if (bOnIce && M->Skater.bDown && ScoopT < 0.f && ArmThrowT < 0.f && !Hero->IsHandTaken())
+	{
+		FHeroHoldPose Palms[2];
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			FHeroHoldPose& Pd = Palms[Side];
+			Pd.Pos = FVector(46.f, Side ? 24.f : -24.f, -62.f);
+			Pd.FingerDir = FVector(1.f, Side ? 0.15f : -0.15f, 0.f).GetSafeNormal();
+			Pd.PalmNormal = FVector(0.f, 0.f, -1.f);
+			Pd.Curl = 0.12f;
+			Pd.PitchFollow = 0.f;
+			Pd.BlendTime = 0.16f;
+		}
+		Reach->SetOverrideHold(Palms[1], this, EHeroHoldPriority::Offer);
+		Reach->SetLeftHold(Palms[0], this);
+		return;
 	}
 	const bool bRoll = ScoopT < 0.f && ArmThrowT < 0.f && Rolling >= 0 && RollPart && RollR > 0.f;
 	if (ScoopT < 0.f && ArmThrowT < 0.f && !bRoll)
@@ -2347,6 +2396,12 @@ void ULyudWinterPlay::TickFight(AHeroCharacter* Hero, float Dt)
 			Stamp(TEXT("snowball_fight"));
 		}
 		Event(TEXT("snowball_fight"));
+		// the children still in it close the fight where they stand: a clap for him if he gave as good as he got, else a
+		// wave (the fight used to stop with nobody so much as looking up)
+		for (const LyudWinterPlay::FFight::FKid& Kid : F.Kids)
+		{
+			People->ReactManner(Kid.Id, F.HeroHits >= F.KidHits ? TEXT("clap") : TEXT("wave"), 2.f);
+		}
 		F.End();
 		return;
 	}

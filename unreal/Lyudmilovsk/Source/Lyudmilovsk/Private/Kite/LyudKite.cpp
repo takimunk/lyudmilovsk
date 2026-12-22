@@ -1974,6 +1974,16 @@ void ULyudKiteFlying::TickHero(float DeltaTime)
 			KiteSound->PlayEffect(FName(SoundPool), SoundAt, SoundVolume);
 		}
 	}
+	if (Now == LyudKite::EState::Snagged || Now == LyudKite::EState::Broken)
+	{
+		// a kite of his lost is watched: somebody out with the kites (or watching them) within 15 m points up at the one
+		// caught in the tree, or shades their eyes after the one gone with the wind (they flew on as if nothing happened)
+		const int32 Watcher = FindHelper(HeroAt, 1500.f);
+		if (UPeopleLifeSubsystem* LostPeople = Watcher >= 0 ? UPeopleLifeSubsystem::Get(this) : nullptr)
+		{
+			LostPeople->ReactManner(Watcher, Now == LyudKite::EState::Snagged ? TEXT("point") : TEXT("shade_eyes"), 2.5f);
+		}
+	}
 	if (Now == LyudKite::EState::Snagged)
 	{
 		Lose(TEXT("ui.kite.snagged"));
