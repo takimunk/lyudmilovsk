@@ -44,6 +44,7 @@
 #include "UI/LyudQuests.h"
 #include "Weather/LyudWeather.h"
 #include "Winter/LyudWinter.h"
+#include "World/LyudFireLight.h"
 #include "World/LyudPrefetch.h"
 
 #include <type_traits>
@@ -3568,7 +3569,7 @@ void ALyudBonfire::Setup(const FVector& At, bool bEffigy, double InEndsAt)
 	// the flames: three tongues of different heights, each flickering by its own clock
 	FlameMat = UMaterialInstanceDynamic::Create(G, this);
 	FlameMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.f, 0.42f, 0.08f));
-	FlameMat->SetScalarParameterValue(TEXT("Intensity"), 22.f);
+	FlameMat->SetScalarParameterValue(TEXT("Intensity"), LyudFireLight::BonfireFlameEmissive);
 	for (int32 I = 0; I < 3; I++)
 	{
 		FLyudMeshKit F;
@@ -3591,8 +3592,8 @@ void ALyudBonfire::Setup(const FVector& At, bool bEffigy, double InEndsAt)
 		Ball(E, TEXT("straw"), FVector(0.f, 0.f, 375.f), 22.f, 46.f);
 		Effigy = Add(E.Build(this, TEXT("Effigy"), Slots), PaintMat(FLinearColor(0.62f, 0.5f, 0.24f)), false);
 	}
-	Light = MakeLight(this, RootComponent, FLinearColor(1.f, 0.55f, 0.25f), 2500.f);
-	Light->SetRelativeLocation(FVector(0.f, 0.f, 160.f));
+	Light = MakeLight(this, RootComponent, FLinearColor(1.f, 0.55f, 0.25f), LyudFireLight::BonfireRadiusCm);
+	Light->SetRelativeLocation(FVector(0.f, 0.f, LyudFireLight::BonfireLightZ));
 	if (USoundBase* Crackle = LyudFestLoadSound(this, TEXT("/Game/Audio/Festival/S_bonfire_loop_01.S_bonfire_loop_01")))
 	{
 		// with an attenuation of its own (the imported sound has none and would be heard all over the map)
@@ -3615,8 +3616,18 @@ void ALyudBonfire::Tick(float DeltaTime)
 		Flames[I]->SetRelativeScale3D(FVector(0.9f + 0.1f * F, 0.9f + 0.1f * F, F * (0.25f + 0.75f * Life)));
 	}
 	const float Flick = 0.75f + 0.25f * FMath::Sin(Clock * 11.f) * FMath::Sin(Clock * 4.3f);
-	Light->SetIntensity(5000.f * Flick * Life);
-	FlameMat->SetScalarParameterValue(TEXT("Intensity"), 22.f * (0.8f + 0.2f * Flick));
+	// a street lamp's pool where the people stand round it, the flames orange however far the night's exposure opens
+	// (5000 cd and an emissive of 22 burnt the frame out white round the fire: LyudFireLight.h)
+	Light->SetIntensity(LyudFireLight::BonfireCandelas * Flick * Life);
+	if (!bSkyLooked)
+	{
+		bSkyLooked = true;
+		TActorIterator<ALyudSky> SkyIt(GetWorld());
+		Sky = SkyIt ? *SkyIt : nullptr;
+	}
+	const float OpenEV = Sky.IsValid() ? Sky->GetExposureOpenEV() : 0.f;
+	FlameMat->SetScalarParameterValue(TEXT("Intensity"),
+		LyudFireLight::EmissiveFor(LyudFireLight::BonfireFlameEmissive, OpenEV) * (0.8f + 0.2f * Flick));
 	// the crackle follows the volume sliders while it burns
 	if (const float CrackleNow = LyudFestVolume(this); CrackleLoop && !FMath::IsNearlyEqual(CrackleNow, CrackleLevel, 0.005f))
 	{
