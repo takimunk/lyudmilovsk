@@ -761,6 +761,8 @@ void ULyudPhoto::SetRaised(bool bUp)
 		return;
 	}
 	bRaised = bUp;
+	// the strap's buckle as it comes up to the eye and goes down to the chest (it was raised and lowered in silence)
+	PlayPhotoSound(TEXT("sail_buckle"), bUp ? 0.25f : 0.18f);
 	if (!bUp)
 	{
 		return;
