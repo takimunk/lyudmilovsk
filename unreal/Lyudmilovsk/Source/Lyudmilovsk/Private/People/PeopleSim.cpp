@@ -6592,6 +6592,13 @@ namespace LyudPeople
 		{
 			return EPose::Stand;
 		}
+		// and the other way: a standing activity at a chair indoors (waiting out the rain in the hall, whose seats are its
+		// "visit" slots): they sit on it, not stand at its approach in the row behind, in whoever sits there (run.sh soak)
+		if (A.Pose == EPose::Stand && Slot >= 0 && Slot < (int)Slots.size() && Slots[(size_t)Slot].Height > 0.f
+			&& Slots[(size_t)Slot].Seat < 0 && Slots[(size_t)Slot].Kind != "bed" && Places[(size_t)Slots[(size_t)Slot].Place].bIndoor)
+		{
+			return EPose::Sit;
+		}
 		return A.Pose;
 	}
 
