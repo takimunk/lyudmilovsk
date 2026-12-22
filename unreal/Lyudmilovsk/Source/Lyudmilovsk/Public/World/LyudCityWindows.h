@@ -22,6 +22,13 @@ class UMaterialInstanceDynamic;
  * a schedule of its own from a hash of its id: lights on from dusk until a bedtime between 21:30 and 01:30, some again
  * from 06:00 before dawn; shops lit while open (9..21) in the dark; the street lamps whenever it is dark.
  *
+ * By night (docs/city_night.md "The town after dark"): the panes draw M_City_WindowGlow (make_city_materials.py), which
+ * shades each window as its own room from per-instance custom data set once at Build (kind: curtains, an open room,
+ * a kitchen's strip light, a TV's jumping blue, blinds, a shop, a lamp's lens; its hash; its lamp's strength; size and
+ * height); a lit lane lamp lays a fake pool of light on the lane under it (Pools: an additive quad, M_City_LampPool,
+ * lyud.CityWindows.Pools; no light component). Without those materials (the Mac has not run the script) the panes
+ * fall back to M_TR_Glow's flat tints and no pools.
+ *
  * Perf (perf checklist): nothing per frame. The state is checked every CheckSeconds of real time. Every window
  * owns one instance for good (unlit = scaled to nothing); a change updates only the changed instances (no proxy
  * rebuild). The panes cast no shadows, have no collision and stay out of Lumen's scene and the distance
@@ -66,11 +73,17 @@ private:
 		bool bLamp = false;        // a street lamp's head (city_plan.json "lamps"): lit in the dark, not the life's
 		bool bUpper = false;
 		bool bLit = false;
+		bool bShut = false;        // a shop after hours with its window display left on (custom data 2 < 0)
 		bool bNear = false;        // a shop window the viewer stands near: its pane is put away, the room shows (the glass is see-through)
 		int8 Tint = 0;            // which instanced mesh when lit
 		int8 External = -1;       // -1 = schedule, 0 / 1 = set from outside
 		bool bChanged = false;    // lit state changed since the instances were last updated
 		int32 Instance = -1;      // its instance in Panes[Tint] (kept for good; unlit = scaled to nothing)
+		int8 Kind = 0;            // M_City_WindowGlow's room kind (custom data 0)
+		float Level = 1.f;        // its lamp's strength (custom data 2)
+		FVector2f Size = FVector2f(1.f, 1.f);   // the opening less its frame, m (custom data 3, 4)
+		FTransform Pool;          // a lamp's pool of light on the lane under it
+		int32 PoolInstance = -1;  // its instance in Pools
 	};
 	TArray<FWindow> Windows;
 	/** The panes' glow over their own intensity now: up to ~1.7x in the twilight (the blue hour's sky is bright, the
@@ -83,8 +96,14 @@ private:
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> Panes;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Mids;
+	/** The lane lamps' fake pools of light (null without M_City_LampPool). */
+	UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> Pools;
+	bool bPoolsShown = true;
+	bool bGlowMaterial = false;   // M_City_WindowGlow found: the panes carry custom data
 
-	bool ScheduleLit(const FWindow& W, const FDateTime& Now, float SunAltitude) const;
+	bool ScheduleLit(const FWindow& W, const FDateTime& Now, float SunAltitude, bool& bOutShut) const;
+	/** Custom data 2 of a pane: its lamp's strength, negative for a shut shop's display. */
+	static float PaneLevel(const FWindow& W) { return W.bShut ? -0.4f : W.Level; }
 	void RebuildInstances();
 	void ApplyChanges();
 	static FTransform Hidden(const FTransform& Pane);
