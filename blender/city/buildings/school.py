@@ -1132,10 +1132,20 @@ def _r4(B):
     # nature corner: the aquarium under the world map, a stepped flower stand at the window end of the west wall
     kit.aquarium(B, -18.6 + 0.21, 13.1, 0.0, 90.0, w=0.9, seed=3)
     sk.plant_stand(B, -17.95, 6.3, 0.0, 180.0, w=0.74, steps=3, seed=5)        # before the west window
+    # round 9: the corner answers (tools/city/content/x_p_school.json): the fish fed, the stand watered; the pupils look
+    # at the fish, the teacher waters the stand (tools/town/town_rooms.py chores)
+    B.thing("class_aquarium", "machine", (-18.35, 13.1, 1.05), 90.0, what="aquarium")
+    B.spot("class_aquarium_stand", "stand", (-17.6, 13.1, 0.0), 270.0)
+    B.thing("class_plants", "craft", (-17.95, 6.55, 0.9), 180.0, what="watering")
+    B.spot("class_plants_stand", "stand", (-17.95, 7.2, 0.0), 0.0)
     # the teacher's desk: flowers, the green lamp lit warm
     kit.vase(B, -13.08, 13.14, 0.91, 0.0, mat="CT_TileWhite", seed=6)
     kit.lamp_green(B, -13.82, 13.16, 0.91, 200.0)
     B.lamp((-13.8, 13.0, 1.3), lumens=320, colour="#FFC27A", kind="public", radius=4.0, fixture=False)
+    # round 9: its pull switch (1 m: only this lamp, not the ceiling's) and the exercise books under it; the teacher marks
+    # them at the desk between lessons (the "rota" chore)
+    B.thing("class_lamp", "machine", (-13.82, 13.16, 1.15), 0.0, what="switch", switch="1")
+    B.spot("class_desk_marking", "stand", (-14.2, 13.7, 0.0), 0.0)
     # the pupils' things on the desks (the visit trace puts its own books on three others)
     for r, c, s in ((0, 1, 0.28), (1, 0, -0.28), (2, 1, -0.28), (2, 2, 0.28), (3, 0, 0.28), (1, 1, 0.28), (3, 2, -0.28)):
         cx, y = (-16.0, -13.1, -10.2)[c], (7.6, 8.9, 10.2, 11.5)[r]

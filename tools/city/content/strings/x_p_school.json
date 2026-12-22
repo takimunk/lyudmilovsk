@@ -1963,5 +1963,145 @@
   "ru": "Обход закончен: журнал, градусник, рисунки и козёл. Дежурные говорят, что новенького запишут в график на пятницу. Под «большую уборку».",
   "en": "The round is done: journal, thermometer, drawings and the horse. The duty pupils say the new kid will be put on Friday's rota, for the big clean.",
   "ja": "見回りは終わった。日誌、温度計、絵、そして跳び箱。当番の子たちは、新入りを金曜の当番表に入れるそうだ。大掃除の担当で。"
+ },
+ "city.sch.p.fish": {
+  "ru": "E — покормить рыбок",
+  "en": "E — feed the fish",
+  "ja": "E：魚にえさをやる"
+ },
+ "city.sch.p.stand": {
+  "ru": "E — полить цветы на подставке",
+  "en": "E — water the flower stand",
+  "ja": "E：花台の花に水をやる"
+ },
+ "city.sch.p.lamp": {
+  "ru": "E — щёлкнуть лампой на учительском столе",
+  "en": "E — click the lamp on the teacher's desk",
+  "ja": "E：先生の机のスタンドをつける・消す"
+ },
+ "city.sch.fish.first": {
+  "ru": "На крышке аквариума — жестянка с сухим кормом и записка дежурного: «Одну щепотку! Не больше!» Щепотка ложится на воду, и гуппи всплывают все разом.",
+  "en": "On the aquarium lid: a tin of dry food and the duty pupil's note: \"One pinch! No more!\" The pinch settles on the water and the guppies all come up at once.",
+  "ja": "水槽のふたに乾燥えさの缶と、当番の子のメモ。「ひとつまみだけ！それ以上はダメ！」ひとつまみ水面に落とすと、グッピーがいっせいに上がってくる。"
+ },
+ "city.sch.fish.1": {
+  "ru": "Хлопья тают на воде. Меченосец подплывает последним и, как всегда, достаётся ему больше всех.",
+  "en": "The flakes go soft on the water. The swordtail comes last and, as always, gets the most.",
+  "ja": "フレークが水面でふやける。ソードテールは最後に来て、いつものように一番たくさん食べる。"
+ },
+ "city.sch.fish.2": {
+  "ru": "Щепотка корма, пузырьки от компрессора. В тетради дежурного против сегодняшнего числа появляется галочка — моей рукой.",
+  "en": "A pinch of food, bubbles from the pump. In the duty book a tick appears against today's date: in my hand.",
+  "ja": "えさをひとつまみ、ポンプの泡。当番ノートの今日の日付の横にチェックが入る。僕の字で。"
+ },
+ "city.sch.fish.3": {
+  "ru": "Сомик со дна даже не шевелится: ждёт, пока корм опустится к нему сам. Мудрая рыба.",
+  "en": "The little catfish on the bottom doesn't even stir: it waits for the food to sink down to it. A wise fish.",
+  "ja": "底のナマズはぴくりともしない。えさが沈んでくるのを待っている。かしこい魚だ。"
+ },
+ "city.sch.fish.mon": {
+  "ru": "После выходных рыбки голодные и толкаются у стекла. На доске мелом: «Кто кормил в субботу?!»",
+  "en": "After the weekend the fish are hungry and jostle at the glass. On the board in chalk: \"Who fed them on Saturday?!\"",
+  "ja": "週末明けの魚はおなかをすかせて、ガラスに押し寄せる。黒板にチョークで「土曜日にえさをやったのはだれ？！」"
+ },
+ "city.sch.fish.cold": {
+  "ru": "От окна тянет холодом. Я трогаю стекло аквариума: тёплое, грелка работает. Рыбы и не знают, что на улице мороз.",
+  "en": "A chill comes off the window. I touch the aquarium glass: warm, the heater is on. The fish don't know it's freezing outside.",
+  "ja": "窓から冷気がくる。水槽のガラスにさわると温かい。ヒーターが動いている。魚たちは外が凍えているのを知らない。"
+ },
+ "city.sch.fish.known": {
+  "ru": "Стоит мне подойти к стеклу, полосатая гуппи уже ждёт у кормушки. Запомнила руку с кормом.",
+  "en": "The moment I come to the glass, the striped guppy is already waiting at the feeding ring. It knows the hand with the food.",
+  "ja": "ガラスに近づくと、しま模様のグッピーがもうえさ場で待っている。えさをくれる手を覚えたらしい。"
+ },
+ "city.sch.fish.all": {
+  "ru": "Дежурные приняли меня в свои: в тетради живого уголка на последней странице — «внештатный натуралист» и моя фамилия.",
+  "en": "The duty pupils have taken me in: on the last page of the nature corner's book, \"honorary naturalist\" and my name.",
+  "ja": "当番の子たちに仲間入りさせてもらった。生き物コーナーのノートの最後のページに「名誉ナチュラリスト」と僕の名前。"
+ },
+ "city.sch.stand.1": {
+  "ru": "Лейка на подоконнике, на подставке три ступеньки горшков. Земля в верхнем сухая — пьёт сразу, с шипением.",
+  "en": "The watering can on the sill, three steps of pots on the stand. The soil in the top one is dry: it drinks at once, with a hiss.",
+  "ja": "窓台にじょうろ、花台には三段の鉢。いちばん上の鉢の土はからからで、しゅっと音を立ててすぐに吸いこむ。"
+ },
+ "city.sch.stand.2": {
+  "ru": "Бальзамин («ванька мокрый») опять уронил капли с листьев. На горшке бумажка: «Поливать в понедельник и четверг. 6 «Б»».",
+  "en": "The busy lizzie has dripped from its leaves again. A slip on the pot: \"Water Monday and Thursday. Class 6B.\"",
+  "ja": "ホウセンカの葉からまたしずくが落ちている。鉢の紙には「月曜と木曜に水やり。6年B組」。"
+ },
+ "city.sch.stand.3": {
+  "ru": "Нижний горшок — чей-то опыт: фасоль на мокрой вате, подписано «Не трогать! Наблюдение». Поливаю вокруг.",
+  "en": "The bottom pot is somebody's experiment: a bean on wet cotton wool, labelled \"Do not touch! Observation.\" I water round it.",
+  "ja": "いちばん下の鉢はだれかの実験。ぬれた綿の上のインゲン豆に「さわるな！観察中」。まわりだけに水をやる。"
+ },
+ "city.sch.stand.sun": {
+  "ru": "Солнце бьёт в окно, листья у стекла поникли. Отодвигаю подставку на ладонь от стекла и поливаю как следует.",
+  "en": "The sun beats on the window and the leaves by the glass droop. I move the stand a hand's width from the glass and water it properly.",
+  "ja": "日ざしが窓に照りつけて、ガラスぎわの葉がしおれている。花台を手のひらひとつぶんガラスから離して、たっぷり水をやる。"
+ },
+ "city.sch.stand.known": {
+  "ru": "Земля в горшках ещё влажная после меня. Кто-то из дежурных приписал на бумажке: «Спасибо, кто поливал!»",
+  "en": "The soil is still damp from my last time. One of the duty pupils has added to the slip: \"Thanks, whoever watered!\"",
+  "ja": "鉢の土はこの前の水でまだしめっている。当番のだれかが紙に書き足していた。「水やりしてくれた人、ありがとう！」"
+ },
+ "city.sch.lamp.note": {
+  "ru": "Под лампой придавлена записка: «Нина Петровна! Лампу на ночь выключайте. Завхоз». Ниже, другим почерком: «Хорошо».",
+  "en": "A note held down under the lamp: \"Nina Petrovna! Switch the lamp off for the night. The caretaker.\" Below, in another hand: \"All right.\"",
+  "ja": "スタンドの下にメモがはさんである。「ニーナ・ペトロヴナ先生！夜はスタンドを消してください。管理係」。その下に別の字で「わかりました」。"
+ },
+ "city.sch.lamp.1": {
+  "ru": "Зелёный абажур кладёт круг света на стопку тетрадей. Верхняя раскрыта: «Как я провёл лето», красным — «Молодец, но где запятые?»",
+  "en": "The green shade lays a ring of light on a stack of exercise books. The top one is open: \"How I spent my summer\", in red: \"Well done, but where are the commas?\"",
+  "ja": "緑のかさが、ノートの山に光の輪を落とす。いちばん上は開いたまま。「僕の夏休み」、赤で「よくできました。でも読点はどこ？」"
+ },
+ "city.sch.lamp.2": {
+  "ru": "В круге лампы — классный журнал и красный карандаш, сточенный до половины. Пятёрки здесь ставят крупно, с хвостиком.",
+  "en": "In the lamp's ring: the class register and a red pencil worn down to half. The fives here are written big, with a flourish.",
+  "ja": "スタンドの光の中に、学級の出席簿と半分まですり減った赤えんぴつ。ここでは「5」が大きく、しっぽつきで書かれる。"
+ },
+ "city.sch.lamp.3": {
+  "ru": "Щелчок. Под лампой — тетрадь в клетку с задачей про два поезда. Решена неправильно, но поезда нарисованы отлично.",
+  "en": "Click. Under the lamp, a squared exercise book with the problem of the two trains. Solved wrong, but the trains are beautifully drawn.",
+  "ja": "カチッ。スタンドの下に方眼ノート、二つの列車の問題。答えはまちがいだけど、列車の絵はすばらしい。"
+ },
+ "city.sch.lamp.4": {
+  "ru": "Свет падает на дневник, забытый на столе. На последней странице кто-то нарисовал школу, а над ней — огромное солнце.",
+  "en": "The light falls on a pupil's record book left on the desk. On its last page someone has drawn the school, and over it an enormous sun.",
+  "ja": "机に忘れられた連絡帳に光が落ちる。最後のページにだれかが学校の絵をかいていて、その上に大きな太陽。"
+ },
+ "city.sch.lamp.eve": {
+  "ru": "Уроки кончились, класс пустой, только зелёный круг на столе. Так, наверное, и сидит учительница после уроков над нашими тетрадями.",
+  "en": "Lessons are over, the classroom empty, only the green ring on the desk. This is how the teacher must sit after school over our exercise books.",
+  "ja": "授業が終わって教室はからっぽ、机の上の緑の光の輪だけ。先生は放課後こうして、僕たちのノートに向かっているんだろう。"
+ },
+ "city.coll.school_nature.title": {
+  "ru": "Живой уголок",
+  "en": "The nature corner",
+  "ja": "生き物コーナー"
+ },
+ "city.coll.school_nature.fish": {
+  "ru": "Гуппи в классе",
+  "en": "The classroom guppies",
+  "ja": "教室のグッピー"
+ },
+ "city.coll.school_nature.plants": {
+  "ru": "Цветы на подставке",
+  "en": "The flower stand",
+  "ja": "花台の花"
+ },
+ "city.coll.school_nature.hamster": {
+  "ru": "Хомяк Пончик",
+  "en": "Doughnut the hamster",
+  "ja": "ハムスターのドーナツ"
+ },
+ "city.coll.reward.school_nature.name": {
+  "ru": "Значок «Юный натуралист»",
+  "en": "The \"Young Naturalist\" badge",
+  "ja": "「少年ナチュラリスト」バッジ"
+ },
+ "city.coll.reward.school_nature.note": {
+  "ru": "Покормил рыбок, полил цветы, навестил хомяка. Учительница биологии приколола мне значок «Юный натуралист» и дала двадцать рублей «на корм, если что».",
+  "en": "Fed the fish, watered the flowers, visited the hamster. The biology teacher pinned a \"Young Naturalist\" badge on me and gave me twenty roubles \"for fish food, just in case\".",
+  "ja": "魚にえさ、花に水、ハムスターにもあいさつ。生物の先生が「少年ナチュラリスト」のバッジをつけてくれて、「えさ代にでも」と20ルーブルくれた。"
  }
 }
