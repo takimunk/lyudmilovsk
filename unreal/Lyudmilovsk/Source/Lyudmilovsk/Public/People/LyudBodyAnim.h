@@ -153,6 +153,9 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 	int32 FeetIdx[4] = { INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE };
 	FQuat FeetRest[4] = { FQuat::Identity, FQuat::Identity, FQuat::Identity, FQuat::Identity };
 	bool bFeetRest = false;
+	/** This mesh's rest ankle height (foot_l in component space): a standing or walking clip's lower ankle is brought to
+	 *  it (lyud.Anim.Fix 128). The clips carry Guy_a's pelvis height; on other legs the soles hung 5-9 cm in the air. */
+	float RestAnkleZ = 0.f;
 
 private:
 	/** Breathing, lean, the head's turn and the feet on the ground, on top of the clip, in component space. */
