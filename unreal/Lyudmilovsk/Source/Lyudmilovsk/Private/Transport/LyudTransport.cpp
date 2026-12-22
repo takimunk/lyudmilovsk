@@ -687,7 +687,54 @@ bool ULyudTransportSubsystem::RiderPose(int32 Person, FVector& Location, float& 
 	if (Rd.State == LT::ERiderState::Waiting)
 	{
 		const LT::FLeg& G = Rd.Legs[Rd.LegI];
-		const FTransform T = Cableway->WaitSpot(G.From, G.Line, *R % 6);
+		// a spot of their own on the platform: the town's riders waiting there for this line take theirs in the order of their
+		// rider numbers, each its own spot of eight (the number's own if free, else the next free one). By the number mod 6
+		// alone two of them six numbers apart stood on one spot, one inside the other, for the whole wait. Only a collision
+		// moves anybody: the rest keep their own spot as others come and go. (The town's riders are a handful: no allocation.)
+		auto WaitsHereForLine = [this, &G](int32 RiderIndex)
+		{
+			if (!SimValid(Net->Riders, RiderIndex))
+			{
+				return false;
+			}
+			const LT::FRider& Other = Net->Riders[RiderIndex];
+			if (Other.State != LT::ERiderState::Waiting || !SimValid(Other.Legs, Other.LegI))
+			{
+				return false;
+			}
+			const LT::FLeg& OtherLeg = Other.Legs[Other.LegI];
+			return OtherLeg.From == G.From && OtherLeg.Line == G.Line;
+		};
+		uint32 SpotsTaken = 0;
+		int32 MySpot = *R % 8;
+		for (int32 After = -1;;)
+		{
+			int32 NextWaiter = MAX_int32;
+			for (const TPair<int32, int32>& Ride : PeopleRides)
+			{
+				if (Ride.Value > After && Ride.Value < NextWaiter && Ride.Value <= *R && WaitsHereForLine(Ride.Value))
+				{
+					NextWaiter = Ride.Value;
+				}
+			}
+			if (NextWaiter == MAX_int32)
+			{
+				break;
+			}
+			int32 Spot = NextWaiter % 8;
+			for (int32 Tries = 0; Tries < 8 && (SpotsTaken & (1u << Spot)); Tries++)
+			{
+				Spot = (Spot + 1) % 8;
+			}
+			SpotsTaken |= 1u << Spot;
+			if (NextWaiter == *R)
+			{
+				MySpot = Spot;
+				break;
+			}
+			After = NextWaiter;
+		}
+		const FTransform T = Cableway->WaitSpot(G.From, G.Line, MySpot);
 		Location = T.GetLocation();
 		Yaw = T.Rotator().Yaw;
 		bSeated = false;

@@ -21,6 +21,32 @@ static int FestCrowd()
 	}
 	W.AssignHomes();
 	AttachRail(W);
+	{
+		// one seat, one sitter (FWorld::MergeTwinSeats): no two open seats of a place a hand apart (the diner's booths had two
+		// seats 26 cm apart on each bench, so two sat in one another)
+		int Twins = 0;
+		for (const FPlace& Pl : W.Places)
+		{
+			for (size_t I = 0; I < Pl.Slots.size(); I++)
+			{
+				const FSlot& A = W.Slots[(size_t)Pl.Slots[I]];
+				// (a shell's seats are not drawn: the banya's shelves all stand at its door)
+				for (size_t J = I + 1; J < Pl.Slots.size() && !Pl.bShell && A.Height > 0.f && A.Capacity > 0 && A.Kind != "bed" && A.Seat < 0; J++)
+				{
+					const FSlot& B = W.Slots[(size_t)Pl.Slots[J]];
+					if (B.Height > 0.f && B.Capacity > 0 && B.Kind != "bed" && B.Seat < 0 && (B.Pos - A.Pos).Len2D() < 0.42f
+						&& std::fabs(B.Pos.Z - A.Pos.Z) <= 0.3f)
+					{
+						Twins++;
+						std::printf("    %s: %s (cap %d, owner %d) and %s (cap %d, owner %d) %.2f m apart\n", Pl.Id.c_str(), A.Kind.c_str(), A.Capacity,
+							A.Owner, B.Kind.c_str(), B.Capacity, B.Owner, (B.Pos - A.Pos).Len2D());
+					}
+				}
+			}
+		}
+		std::printf("seats closed as another's twin: %d; open seats still a hand apart: %d\n", W.TwinSeats, Twins);
+		CHECK(Twins == 0, "no two open seats on one spot (%d pairs)", Twins);
+	}
 	W.Opt.SettleBatch = 24;     // as the game (PeopleLife.cpp NewSimWorld)
 	const int GW = W.FindActivity("gather_watch");
 	const int Audience = W.FindPlace("S-SQUARE-AUDIENCE");
@@ -91,6 +117,31 @@ static int FestCrowd()
 					for (const FPerson& P : W.People)
 					{
 						Seen[K] += P.Activity == GW && P.State == EState::Doing && Places.count(P.Place) ? 1 : 0;
+					}
+					if (K == 2)
+					{
+						// nobody stands in anybody (FWorld::StandSpot): watchers on their feet a body's width apart
+						std::vector<const FPerson*> On;
+						for (const FPerson& P : W.People)
+						{
+							if (P.State == EState::Doing && Places.count(P.Place) && !IsSeated(P.Pose) && P.Pose != EPose::Hidden)
+							{
+								On.push_back(&P);
+							}
+						}
+						int Close = 0;
+						float Nearest = 99.f;
+						for (size_t A = 0; A < On.size(); A++)
+						{
+							for (size_t B = A + 1; B < On.size(); B++)
+							{
+								const float D = (On[A]->Pos - On[B]->Pos).Len2D();
+								Nearest = std::min(Nearest, D);
+								Close += D < 0.4f ? 1 : 0;
+							}
+						}
+						std::printf("    %d on their feet there, %d pairs nearer than 0.4 m (nearest %.2f m)\n", (int)On.size(), Close, Nearest);
+						CHECK(Close <= (int)On.size() / 50, "%s: nobody stands inside another (%d pairs of %d people nearer than 0.4 m)", Name, Close, (int)On.size());
 					}
 				}
 			}
