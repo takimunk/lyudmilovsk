@@ -19,6 +19,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
+#include "UI/LyudFonts.h"
 
 ALyudLevelCrossing::ALyudLevelCrossing()
 {
@@ -145,7 +146,7 @@ void ALyudLevelCrossing::Setup(ULyudRailwaySubsystem* InRailway, const TSharedPt
 				.HAlign(HAlign_Center)
 				.VAlign(VAlign_Center)
 				[
-					SNew(STextBlock).Text(LyudText::Get(TEXT("rail.sign.caution"))).Font(FCoreStyle::GetDefaultFontStyle("Bold", 28))
+					SNew(STextBlock).Text(LyudText::Get(TEXT("rail.sign.caution"))).Font(LyudFonts::Get("Bold", 28))
 						.ColorAndOpacity(FLinearColor(0.01f, 0.01f, 0.01f)).Justification(ETextJustify::Center).AutoWrapText(true)
 				];
 			UWidgetComponent* Wc = NewObject<UWidgetComponent>(this);

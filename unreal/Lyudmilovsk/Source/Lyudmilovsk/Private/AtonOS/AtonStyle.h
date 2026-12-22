@@ -5,6 +5,7 @@
 #include "Fonts/SlateFontInfo.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateTypes.h"
+#include "UI/LyudFonts.h"
 
 /** Colours, fonts and widget styles of ATON OS: the teal desktop and beige bars of the old screen image. */
 namespace AtonStyle
@@ -27,12 +28,12 @@ namespace AtonStyle
 
 	inline FSlateFontInfo Font(int32 Size, bool bBold = false)
 	{
-		return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size);
+		return LyudFonts::Get(bBold ? "Bold" : "Regular", Size);
 	}
 
 	inline FSlateFontInfo Mono(int32 Size)
 	{
-		return FCoreStyle::GetDefaultFontStyle("Mono", Size);
+		return LyudFonts::Get("Mono", Size);
 	}
 
 	/** A flat white brush; tint it with BorderBackgroundColor / ColorAndOpacity. */

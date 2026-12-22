@@ -4754,7 +4754,7 @@ void ULyudCityThings::ShowLiftChoice()
 	{
 		const LyudCity::FFloor& F = Floors[(size_t)I];
 		const FString Caption = F.Key.empty() ? LyudCityThingsImpl::Str(Model->Things[(size_t)F.To].Id) : LyudText::Get(LyudCityThingsImpl::Str(F.Key)).ToString();
-		Body += I == LiftSel ? TEXT("▸ ") : TEXT("   ");
+		Body += I == LiftSel ? TEXT("▶ ") : TEXT("   ");
 		Body += LyudText::Get(TEXT("city.lift.entry"), { FStringFormatArg(I + 1), FStringFormatArg(Caption) }).ToString();
 		Body += TEXT("\n");
 	}
