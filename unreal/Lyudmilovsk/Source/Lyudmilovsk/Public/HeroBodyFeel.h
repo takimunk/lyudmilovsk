@@ -29,6 +29,9 @@ class UHeroReachComponent;
  * on it and slides along it: the right one through UHeroReachComponent::Touch (renewed every frame, so it lapses a moment
  * after he leaves the rail), the left one through SetLeftHold. Only a free hand: nothing in it, no reach, no other hold.
  *
+ * Dazzled by the sun (ULyudSunGlare: a stare into the unadapted star, or a flash blind) the left hand comes up over the
+ * brow, the palm down over the eyes, and goes down a moment after he looks away or the eye adapts.
+ *
  * Nothing is allocated per frame and nothing is saved; the heavier looks (the air, the railings, the fires) run a few
  * times a second. lyud.Hero.Feel 0 turns it all off (the body as the clips and the holds alone make it).
  */
@@ -118,6 +121,10 @@ private:
 	float RailScan = 0.f;
 	float RailLost = 1.f;
 	bool bRailOn = false;
+
+	/** The left hand over the brow against the sun; seconds it stays up after the glare lets go. */
+	bool ShadeEyes(AHeroCharacter* Hero, UHeroReachComponent* Reach, bool bLeftFree, float Dt);
+	float SunKeep = 0.f;
 
 	IConsoleVariable* MotionVar = nullptr;
 	float MotionRetry = 0.f;

@@ -14,6 +14,7 @@
 #include "LyudInventory.h"
 #include "Sea/LyudSwim.h"
 #include "Sky/LyudSky.h"
+#include "Sky/LyudSunGlare.h"
 #include "Smoking/SmokingKit.h"
 #include "Weather/LyudWeather.h"
 
@@ -304,6 +305,35 @@ bool UHeroBodyFeelSubsystem::HandOnRail(AHeroCharacter* Hero, UHeroReachComponen
 	return bRailOn;
 }
 
+bool UHeroBodyFeelSubsystem::ShadeEyes(AHeroCharacter* Hero, UHeroReachComponent* Reach, bool bLeftFree, float Dt)
+{
+	// squinting into the star a second or more (its stare: seconds in the middle of the view, falling when he looks away or
+	// the eye adapts), or whited out by a sudden light
+	const ULyudSunGlare* Glare = ULyudSunGlare::Get(Hero);
+	const bool bDazzled = Glare && ((Glare->GetSunInEye() > 0.35f && Glare->GetStare() > 1.f) || Glare->GetFlash() > 0.3f);
+	SunKeep = bDazzled ? 1.5f : FMath::Max(0.f, SunKeep - Dt);
+	if (SunKeep <= 0.f || !bLeftFree)
+	{
+		return false;
+	}
+	// over the brow, ~21 degrees above the middle of the view, the fingers across to the right, the palm down over the eyes.
+	// The hold's frame pitches with the look only up to 20 degrees: looking higher (a sun up in the sky) the hand is raised
+	// by the rest, so it stays at the top of the view and never covers its middle
+	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
+	const float LookPitch = PC ? (float)FRotator::NormalizeAxis(PC->GetControlRotation().Pitch) : 0.f;
+	const FQuat Raise(FVector::YAxisVector, -FMath::DegreesToRadians(21.f + FMath::Max(LookPitch - 20.f, 0.f)));
+	FHeroHoldPose H;
+	H.Pos = Raise.RotateVector(FVector(22.f, 0.f, 0.f)) + FVector(0.f, 2.f, 0.f);
+	H.FingerDir = Raise.RotateVector(FVector(0.1f, 1.f, 0.15f).GetSafeNormal());
+	H.PalmNormal = Raise.RotateVector(FVector(-0.25f, 0.f, -1.f).GetSafeNormal());
+	H.Curl = 0.12f;
+	H.PitchFollow = 1.f;
+	H.BlendTime = 0.35f;
+	Reach->SetLeftHold(H, this);
+	bUsedLeft = true;
+	return true;
+}
+
 void UHeroBodyFeelSubsystem::ReleaseUnused(UHeroReachComponent* Reach)
 {
 	if (Reach)
@@ -427,6 +457,7 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 	const bool bRightFree = !bTaken && !bOthersHold && (!Inv || Inv->EquippedItem().IsNone());
 	const bool bLeftFree = !bTaken && !bOthersHold && (bLeftMine || Reach->LeftHoldWeight() <= 0.f);
 	HandOnRail(Hero, Reach, bRightFree, bLeftFree, Dt);
+	ShadeEyes(Hero, Reach, bLeftFree && !bUsedLeft, Dt);
 	ReleaseUnused(Reach);
 
 	FHeroBodyFeel& Feel = Anim->Feel;
@@ -445,6 +476,6 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 
 FString UHeroBodyFeelSubsystem::GetDebugLine() const
 {
-	return FString::Printf(TEXT("FEEL breath %.2f (x%.2f) swap %.1fs | air %.1fC wind %.1f outdoors %d cold %.2f | wet %.2f shiver %.2f | rails %d on %d side %+.0f"),
-		BreathPhase, 1.f + 1.6f * Exertion, SinceSwap, AirC, WindMs, bOutdoors ? 1 : 0, ColdNow, Wet, ShiverNow, Rails.Num(), bRailOn ? 1 : 0, RailSide);
+	return FString::Printf(TEXT("FEEL breath %.2f (x%.2f) swap %.1fs | air %.1fC wind %.1f outdoors %d cold %.2f | wet %.2f shiver %.2f | rails %d on %d side %+.0f | sun %.1f"),
+		BreathPhase, 1.f + 1.6f * Exertion, SinceSwap, AirC, WindMs, bOutdoors ? 1 : 0, ColdNow, Wet, ShiverNow, Rails.Num(), bRailOn ? 1 : 0, RailSide, SunKeep);
 }
