@@ -58,6 +58,9 @@ ACTIVITIES_ROWS = [
     '{"id": "post_round", "places": ["post_round"], "slots": ["stand"], "pose": "stand", "wander": 1, "round": 1, "wander_pause": [50, 130], "minutes": [60, 60], "meets": {"social": 0.4, "nature": 0.5, "sun": 0.3}, "costs": {"hunger": 0.05, "tired": 0.03}, "free": 0, "rain": "ok"}',
     # the soda-water automats of the plan's street_machines (docs/soda_machines.md): a glass on a hot day, in their season
     # (May-October: "temp" keeps them to warm days; the machines' own months and broken days are the city things', not the walkers')
+    # the dumpling bars of the promenade (Пельменная, promenade_unit__dumplings: no seats, tables to stand at): a plate eaten
+    # standing at a table (dumpling_tables: the room's standing places); before, nobody ever ate there (run.sh soakflow)
+    '{"id": "eat_standing", "places": ["cafe"], "slots": ["table_stand"], "pose": "stand", "minutes": [15, 30], "hours": [11, 21.5], "ages": [12, 200], "meets": {"hunger": 1.8, "social": 0.4, "fun": 0.2}, "base": -0.1, "trait": "social", "today_more": {"payday": 0.3}}',
     '{"id": "soda_drink", "places": ["soda_machine"], "slots": ["stand"], "pose": "stand", "minutes": [3, 6], "hours": [9, 21], "daylight": 1, "temp": [22, 40], "ages": [6, 200], "meets": {"hunger": 0.2, "fun": 0.3, "sun": 0.1}, "base": -0.45, "trait": ""}',
 ]
 ACT_IDS = [json.loads(r)["id"] for r in ACTIVITIES_ROWS]
@@ -308,6 +311,17 @@ def set_like(p, act, more):
     likes[act] = more
 
 
+def dumpling_tables(places):
+    """A cafe of the promenade with no seats (the dumpling bars: you eat standing): its standing places that are not a line at
+    the counter (tools/town/counters.py) are tables to eat at (eat_standing), not spots to wait at for nothing."""
+    for p in places:
+        if p["kind"] != "cafe" or p.get("shell") or any(s["kind"] == "seat" for s in p["slots"]):
+            continue
+        for s in p["slots"]:
+            if s["kind"] == "visit" and "queue" not in s and "pos" in s:
+                s["kind"] = "table_stand"
+
+
 def build():
     out = {}
     plan = load(PLAN)
@@ -325,6 +339,7 @@ def build():
     # each stays where it stands in the file (other add-ons put their places after ours); a new one goes to the end
     fresh = {p["id"]: p for p in new}
     pd["places"] = [fresh.get(p["id"], p) for p in pd["places"]] + [p for p in new if p["id"] not in was]
+    dumpling_tables(pd["places"])
     out[PLACES] = dump(pd)
 
     # the people: the beds' keepers, those who play, the postman
@@ -360,9 +375,15 @@ def build():
     text = open(ACTIVITIES, encoding="utf-8").read()
     lines = text.split("\n")
     have = {a: next((i for i, l in enumerate(lines) if '"id": "%s"' % a in l), -1) for a in ACT_IDS}
-    if all(i >= 0 for i in have.values()):
-        # each row stays where it stands in the file (other add-ons put their rows after ours), with its comma as it is
-        for a, r in zip(ACT_IDS, ACTIVITIES_ROWS):
+    if any(i >= 0 for i in have.values()):
+        # each row stays where it stands in the file (other add-ons put their rows after ours), with its comma as it is; a new
+        # one goes after the one before it in our list (the others' rows and the order of the rest as they were)
+        for k, (a, r) in enumerate(zip(ACT_IDS, ACTIVITIES_ROWS)):
+            if have[a] < 0:
+                after = max(have[b] for b in ACT_IDS[:k] if have[b] >= 0) if any(have[b] >= 0 for b in ACT_IDS[:k]) else min(i for i in have.values() if i >= 0) - 1
+                lines.insert(after + 1, "    " + r + ",")
+                have = {b: next((i for i, l in enumerate(lines) if '"id": "%s"' % b in l), -1) for b in ACT_IDS}
+                continue
             comma = "," if lines[have[a]].rstrip().endswith(",") else ""
             lines[have[a]] = "    " + r + comma
     else:
