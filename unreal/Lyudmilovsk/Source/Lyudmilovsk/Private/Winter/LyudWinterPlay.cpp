@@ -1949,6 +1949,26 @@ void ULyudWinterPlay::SnowArm(AHeroCharacter* Hero, float Dt)
 			ArmThrowT = -1.f;
 		}
 	}
+	// down on the ice in a fall: both hands go out and land flat on it ahead of him, quick as a reflex, and stay there until
+	// he is up (he went down with his arms hanging at his sides). The level look's frame: the fall's view tips, the palms
+	// stay on the ice. (No scoop or throw runs meanwhile: TickSnow's bFree.)
+	if (bOnIce && M->Skater.bDown && ScoopT < 0.f && ArmThrowT < 0.f && !Hero->IsHandTaken())
+	{
+		FHeroHoldPose Palms[2];
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			FHeroHoldPose& Pd = Palms[Side];
+			Pd.Pos = FVector(46.f, Side ? 24.f : -24.f, -62.f);
+			Pd.FingerDir = FVector(1.f, Side ? 0.15f : -0.15f, 0.f).GetSafeNormal();
+			Pd.PalmNormal = FVector(0.f, 0.f, -1.f);
+			Pd.Curl = 0.12f;
+			Pd.PitchFollow = 0.f;
+			Pd.BlendTime = 0.16f;
+		}
+		Reach->SetOverrideHold(Palms[1], this, EHeroHoldPriority::Offer);
+		Reach->SetLeftHold(Palms[0], this);
+		return;
+	}
 	const bool bRoll = ScoopT < 0.f && ArmThrowT < 0.f && Rolling >= 0 && RollPart && RollR > 0.f;
 	if (ScoopT < 0.f && ArmThrowT < 0.f && !bRoll)
 	{
