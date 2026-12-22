@@ -61,6 +61,8 @@ Blender -b -P blender/city/build_city.py -- all --no-render
 unreal/scripts/import_city.sh                 # import (/Game/City) then place on the plots of Lvl_Scene01
 ```
 
+Moving parts (wardrobe leaves, cupboard doors, sashes, drawers: docs/city_interiors.md "Doors, drawers and sashes that move") are written beside the buildings to `blender/export/city/parts/` and imported with them to `/Game/City/Parts`; a building rebuilt with its parts must be imported with them (its detail has the holes).
+
 `unreal/scripts/shoot_city_buildings.py` (quits on a Python error) takes offscreen day and night shots of a plot from the street.
 
 ## The types
