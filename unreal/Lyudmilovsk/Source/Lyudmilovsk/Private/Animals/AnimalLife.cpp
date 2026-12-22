@@ -1372,12 +1372,46 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const LyudAnimals::FWorld& W
 	// side, which is the sim's left. Passed as -Pitch, Roll the body tipped nose down going uphill, rolled its uphill side
 	// down, leaned away from the stroking hand and rolled its back to it
 	Body->Place(At, FMath::RadiansToDegrees(A.Yaw), Pitch, -Roll, A.Tier >= 2, Dt);
+	// Maru's moments have clips of their own over the activity's (gaits.py, 2026-12-22 pets): the whole-body wag running
+	// up to him (Welcome: was Sniff), sitting and looking up, the tail sweeping, by the thing she brought (Give), pressed
+	// against him (Comfort), the chin on her paws (Shelter, the long wait late, lying by him). Made once (FNames)
+	{
+		static const FName Wiggle(TEXT("Wiggle")), SitWag(TEXT("SitWag")), Nestle(TEXT("Nestle")), ChinRest(TEXT("ChinRest"));
+		FName Moment = NAME_None;
+		if (A.Kind == LyudAnimals::EKind::Dog)
+		{
+			using LyudAnimals::EAct;
+			using LyudAnimals::EMoment;
+			switch (A.Moment)
+			{
+			case EMoment::Welcome: Moment = A.Act == EAct::Greet ? Wiggle : NAME_None; break;
+			case EMoment::Give: Moment = A.Act == EAct::Sit ? SitWag : NAME_None; break;
+			case EMoment::Comfort: Moment = A.Act == EAct::Sit ? Nestle : (A.Act == EAct::Rest ? ChinRest : NAME_None); break;
+			case EMoment::Shelter: case EMoment::WaitLate: Moment = A.Act == EAct::Rest ? ChinRest : NAME_None; break;
+			default: break;
+			}
+		}
+		Body->SetMomentClip(Moment);
+	}
 	Body->SetActivity((EAnimalActivity)(uint8)A.Act, A.Speed * 100.f);
 	// (a dog out of the water after the player shakes itself: AnimalFriendSim.cpp leaves that to the body)
 	Body->SetWet(A.Kind == LyudAnimals::EKind::Dog && (A.Act == LyudAnimals::EAct::Swim || A.Friend == LyudAnimals::EFriend::SwimAfter));
-	if (A.bLook)
+	// an animal at ease close to the hero that is not looking at anything of its own glances at him now and then (four
+	// seconds in nine, out of step from one animal to the next): the head and the eyes only, the overlay's look
+	bool bGlance = false;
+	if (!A.bLook && World.Player.bPresent && A.Up <= 0.f && A.Pet != LyudAnimals::EPet::Sill)
 	{
-		Body->SetLookTarget(LyudSimUnits::ToUE(A.Look), true);
+		using LyudAnimals::EAct;
+		const bool bAtEase = A.Act == EAct::Stand || A.Act == EAct::Sit || A.Act == EAct::Rest || A.Act == EAct::Watch;
+		const float ToHero = (World.Player.Feet - P).Len2D();
+		if (bAtEase && ToHero < 4.5f && A.Fear < 0.5f && std::fmod(A.ActTime + 1.7f * (float)Id, 9.f) < 4.f)
+		{
+			bGlance = true;
+		}
+	}
+	if (A.bLook || bGlance)
+	{
+		Body->SetLookTarget(LyudSimUnits::ToUE(A.bLook ? A.Look : World.Player.Eye), true);
 	}
 	else
 	{

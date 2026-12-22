@@ -769,7 +769,12 @@ void ULyudPets::TickHedgehogs(const FVector& Camera)
 	{
 		HogWaddle.SetNumZeroed(N);
 	}
+	if (HogSniff.Num() < N)
+	{
+		HogSniff.SetNumZeroed(N);
+	}
 	const float Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f;
+	const float Clock = GetWorld() ? (float)FMath::Fmod(GetWorld()->GetTimeSeconds(), 3600.0) : 0.f;
 	for (int32 I = 0; I < N; I++)
 	{
 		UStaticMeshComponent* C = Hogs[I];
@@ -787,6 +792,7 @@ void ULyudPets::TickHedgehogs(const FVector& Camera)
 		if (!bShow)
 		{
 			HogWaddle[I] = 0.f;
+			HogSniff[I] = 0.f;
 			continue;
 		}
 		const bool bBall = H.Curl > 0.5f && HogBall;
@@ -815,7 +821,15 @@ void ULyudPets::TickHedgehogs(const FVector& Camera)
 		float& W = HogWaddle[I];
 		W = FMath::FInterpTo(W, H.State == LyudAnimals::EHog::Shuffle ? 1.f : 0.f, Dt, 6.f);
 		const float Waddle = FMath::Sin(H.Phase) * 5.f * W;
-		C->SetWorldTransform(FTransform(FRotator(Tuck, FMath::RadiansToDegrees(H.Yaw), Waddle), At, Scale));
+		// (2026-12-22 pets) its legs are hidden under the skirt of hair, so a scurry reads as a quick patter: the body
+		// bobs with every step (four to a waddle) and pitches a touch with it; stopped to sniff, the nose goes down and
+		// works at the ground
+		float& Sn = HogSniff[I];
+		Sn = FMath::FInterpTo(Sn, H.State == LyudAnimals::EHog::Sniff ? 1.f : 0.f, Dt, 4.f);
+		const float Patter = 0.5f - 0.5f * FMath::Cos(4.f * H.Phase);
+		const float Nose = -2.5f * Sn * (1.f + 0.5f * FMath::Sin(Clock * 11.f + (float)I)) - 1.2f * W * Patter;
+		const FVector Bob(0.0, 0.0, 0.35 * W * Patter);
+		C->SetWorldTransform(FTransform(FRotator(Tuck + Nose * (1.f - FMath::Clamp(H.Curl * 2.f, 0.f, 1.f)), FMath::RadiansToDegrees(H.Yaw), Waddle), At + Bob, Scale));
 	}
 }
 
