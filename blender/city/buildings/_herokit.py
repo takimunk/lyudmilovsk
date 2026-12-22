@@ -404,3 +404,415 @@ def plate_stack(B, x, y, z=0.0, yaw=0.0, n=2, mat="CT_TileWhite", r=0.11, solid=
     h = 0.016 * n
     p.lathe(mat, 0, 0, [(r * 0.55, 0.0), (r * 0.92, h - 0.01), (r, h), (r * 0.6, h - 0.006), (0.0, h - 0.006)], 8, top=False)
     return p.done()
+
+
+# ================================================================================================ leap pass (2026-12-22, round 5)
+# The room taken to trailer level: wallpaper over the blue dado, a cornice, a herringbone floor, a patchwork quilt and
+# pillows on the bed, soft drapes and a pelmet at the sea window, an orange silk «абажур» over the rug, a wall of his
+# things over the open shelves, small life on the desk and the bedside table. Finishes go straight into B.detail (not
+# kit pieces: the overlap audit must not see them); the rest are kit pieces. Only the room's own 26 detail materials
+# and atlas cells (no new draw call). Helpers copied from _homes2kit (never imported: branches merge independently).
+import random  # noqa: E402
+
+BRASS, STEEL = "CT_Brass", "CT_Steel"
+
+
+def _ft(m, mat, pts, want):
+    """A face turned so that its normal points along `want` (any winding given)."""
+    a, b, c = pts[0], pts[1], pts[2]
+    u = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    v = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+    n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    if n[0] * want[0] + n[1] * want[1] + n[2] * want[2] < 0:
+        pts = pts[::-1]
+    m.face(mat, list(pts))
+
+
+def _quad_uv(m, pts, uvs, want):
+    a, b, c = pts[0], pts[1], pts[2]
+    u = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    v = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+    nn = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    if nn[0] * want[0] + nn[1] * want[1] + nn[2] * want[2] < 0:
+        pts, uvs = pts[::-1], uvs[::-1]
+    m.face(kit.ATLAS_SLOT, list(pts), list(uvs))
+
+
+def wallpaper(B, runs, z0=1.05, z1=2.02, cell="fabric_3", tile=0.42, off=0.002):
+    """Papered upper walls: an atlas pattern repeated every `tile` m, continuous along each run, between the dado rail
+    (z0) and the picture rail (z1), `off` in front of the wall (under the posters' 4 mm). runs as for dado (room on the
+    LEFT of a -> b). ~2 tris a tile."""
+    m = B.detail
+    cu0, cv0, cu1, cv1 = kit._uvrect(cell)
+    for (ax, ay), (bx, by) in runs:
+        L = math.dist((ax, ay), (bx, by))
+        ex, ey = (bx - ax) / L, (by - ay) / L
+        nx, ny = -ey, ex
+
+        def P(s, z):
+            return (ax + ex * s + nx * off, ay + ey * s + ny * off, z)
+        i = 0
+        while i * tile < L - 1e-4:
+            sa, sb = i * tile, min(L, (i + 1) * tile)
+            j = 0
+            while z0 + j * tile < z1 - 1e-4:
+                za, zb = z0 + j * tile, min(z1, z0 + (j + 1) * tile)
+                fa, fb = 0.0, (sb - sa) / tile
+                ga, gb = 0.0, (zb - za) / tile
+                U = lambda f: cu1 - (cu1 - cu0) * f          # s grows to the viewer's left: mirror u
+                V = lambda g: cv0 + (cv1 - cv0) * g
+                _quad_uv(m, [P(sa, za), P(sb, za), P(sb, zb), P(sa, zb)],
+                         [(U(fa), V(ga)), (U(fb), V(ga)), (U(fb), V(gb)), (U(fa), V(gb))], (nx, ny, 0.0))
+                j += 1
+            i += 1
+
+
+def cornice(B, runs, ceiling, h=0.09, d=0.07, mat="CT_Paper", rect=None):
+    """A plain cove under the ceiling: a sloped strip from the wall (ceiling - h) to the ceiling (d out), per run;
+    rect=(x0, y0, x1, y1): also the ceiling painted (4 mm under the slab)."""
+    m = B.detail
+    if rect:
+        x0, y0, x1, y1 = rect
+        zc = ceiling - 0.004
+        _ft(m, mat, [(x0, y0, zc), (x1, y0, zc), (x1, y1, zc), (x0, y1, zc)], (0.0, 0.0, -1.0))
+    for (ax, ay), (bx, by) in runs:
+        L = math.dist((ax, ay), (bx, by))
+        ex, ey = (bx - ax) / L, (by - ay) / L
+        nx, ny = -ey, ex
+        q = [(ax + nx * 0.001, ay + ny * 0.001, ceiling - h), (bx + nx * 0.001, by + ny * 0.001, ceiling - h),
+             (bx + nx * d, by + ny * d, ceiling - 0.002), (ax + nx * d, ay + ny * d, ceiling - 0.002)]
+        _ft(m, mat, q, (nx, ny, -1.0))
+
+
+def _clip_poly(poly, x0, x1, y0, y1):
+    def clip(pts, inside, cut):
+        out = []
+        for i in range(len(pts)):
+            p, q = pts[i], pts[(i + 1) % len(pts)]
+            pi, qi = inside(p), inside(q)
+            if pi:
+                out.append(p)
+            if pi != qi:
+                out.append(cut(p, q))
+        return out
+    pts = list(poly)
+    for k, lim in ((0, x0), (0, x1), (1, y0), (1, y1)):
+        if not pts:
+            break
+        lo = lim in (x0, y0)
+        inside = (lambda p, k=k, lim=lim, lo=lo: p[k] >= lim if lo else p[k] <= lim)
+
+        def cut(p, q, k=k, lim=lim):
+            t = (lim - p[k]) / (q[k] - p[k])
+            return (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+        pts = clip(pts, inside, cut)
+    return pts
+
+
+def herringbone(B, rect, z=0.003, bl=0.46, bw=0.092, gap=0.004, mats=(WOOD, WOOD, WOODL, WOOD), border=WOOD, bb=0.12,
+                seed=0, hidden=()):
+    """A herringbone («ёлочка») parquet over the axis rectangle (x0, y0, x1, y1) at z: blocks bl x bw at 45 degrees in
+    rows along y, the screed showing in the gaps, a border frieze of long boards bb wide. Blocks wholly inside one of
+    the `hidden` rectangles (under a rug, a bed) are left out. Top faces only."""
+    m = B.detail
+    rnd = random.Random(seed)
+    x0, y0, x1, y1 = rect
+    up = (0.0, 0.0, 1.0)
+    ix0, iy0, ix1, iy1 = x0 + bb, y0 + bb, x1 - bb, y1 - bb
+    r2 = math.sqrt(0.5)
+    step = bw / r2
+    rowp = 2 * bl * r2
+    t = ix0 - rowp
+    row = 0
+    while t < ix1 + rowp:
+        s = iy0 - bl - (row % 2) * step * 0.5
+        while s < iy1 + bl:
+            for side in (-1, 1):
+                ds, dt = r2, side * r2
+                ns, nt = -r2 * side, r2
+                o = (s + step * 0.5, t) if side < 0 else (s, t)
+                g = gap / 2
+                c = [(o[0] + ns * g, o[1] + nt * g), (o[0] + ds * (bl - g) + ns * g, o[1] + dt * (bl - g) + nt * g),
+                     (o[0] + ds * (bl - g) + ns * (bw - g), o[1] + dt * (bl - g) + nt * (bw - g)),
+                     (o[0] + ns * (bw - g), o[1] + nt * (bw - g))]
+                c = [(q[1], q[0]) for q in c]                  # (s along y, t along x) -> (x, y)
+                cl = _clip_poly(c, ix0, ix1, iy0, iy1)
+                if len(cl) < 3:
+                    continue
+                if any(all(h[0] <= q[0] <= h[2] and h[1] <= q[1] <= h[3] for q in cl) for h in hidden):
+                    continue
+                mat = rnd.choice(mats)
+                _ft(m, mat, [(q[0], q[1], z) for q in cl], up)
+            s += step
+        t += rowp
+        row += 1
+    # the border: long boards round the field, mitred plainly (four strips)
+    for (a0, a1, b0, b1) in ((x0, x1, y0, iy0), (x0, x1, iy1, y1), (x0, ix0, iy0, iy1), (ix1, x1, iy0, iy1)):
+        _ft(m, border, [(a0, b0, z), (a1, b0, z), (a1, b1, z), (a0, b1, z)], up)
+    # a darker inner fillet between the border and the field
+    for (a0, a1, b0, b1) in ((ix0, ix1, iy0 - 0.012, iy0), (ix0, ix1, iy1, iy1 + 0.012), (ix0 - 0.012, ix0, iy0, iy1),
+                             (ix1, ix1 + 0.012, iy0, iy1)):
+        _ft(m, "CT_Lacquer", [(a0, b0, z + 0.0005), (a1, b0, z + 0.0005), (a1, b1, z + 0.0005), (a0, b1, z + 0.0005)], up)
+
+
+# ------------------------------------------------------------------------------------------------ the bed made cosy
+def quilt(B, x0, x1, y0, y1, z, cell="rug_5", drop=0.26, side=1, puff=0.02, tiles=2, edge="CT_PlasterRed", solid=False):
+    """[prop] A patchwork quilt over a made bed (building frame, no yaw): a softly domed top in three strips across x
+    (the pattern `tiles` times along y), its fall over the room's side (side=+1: over x1) in four loose folds, a turned
+    edge at the head end. Sits on the blanket (z = the blanket's top)."""
+    p = kit._P(B, 0.0, 0.0, 0.0, 0.0, "quilt")
+    p.kind = "hung"
+    xs = (x0, x0 + (x1 - x0) * 0.22, x0 + (x1 - x0) * 0.78, x1)
+    zs = (z, z + puff, z + puff, z)
+    W, D = x1 - x0, y1 - y0
+    for k in range(tiles):
+        ya, yb = y0 + D * k / tiles, y0 + D * (k + 1) / tiles
+        for i in range(3):
+            fa, fb = (xs[i] - x0) / W, (xs[i + 1] - x0) / W
+            p.card(cell, (xs[i], ya, zs[i]), (xs[i + 1], ya, zs[i + 1]), (xs[i + 1], yb, zs[i + 1]), (xs[i], yb, zs[i]),
+                   rect=(fa, 0.0, fb, 1.0))
+    xe = x1 if side > 0 else x0
+    nf = 4
+    for k in range(nf):
+        ya, yb = y0 + D * k / nf, y0 + D * (k + 1) / nf
+        oa = 0.03 + (0.02 if k % 2 else 0.0)
+        ob = 0.03 + (0.0 if k % 2 else 0.02)
+        za, zb_ = z - drop - (0.015 if k % 2 else 0.0), z - drop - (0.0 if k % 2 else 0.015)
+        q = [(xe, ya, z), (xe, yb, z), (xe + side * ob, yb, zb_), (xe + side * oa, ya, za)]
+        p.card(cell, q[3], q[2], q[1], q[0], rect=(0.0, 0.0, 1.0, 0.25)) if side > 0 else \
+            p.card(cell, q[2], q[3], q[0], q[1], rect=(0.0, 0.0, 1.0, 0.25))
+        _ft(p.m, edge, [(xe + side * 0.002, ya, z - 0.002), (xe + side * 0.002, yb, z - 0.002),
+                        (xe + side * (ob - 0.002), yb, zb_ + 0.002), (xe + side * (oa - 0.002), ya, za + 0.002)], (-side, 0, 0))
+    # the quilt's red binding at the head end
+    p.box(edge, x0, x1, y1 - 0.025, y1, z, z + puff + 0.004, f="yYZ")
+    return p.done(footprint=(x0, x1, y0, y1))
+
+
+def pillows(B, x, y, z, yaw=0.0, w=0.62, mat="CT_TileWhite", cushion="CT_PlasterRed", cell="fabric_3", solid=False):
+    """[prop] Pillows propped against a headboard ((x, y) = the middle of the headboard's face, z = the mattress top;
+    the bed runs toward -y local): a big square pillow standing up, a smaller embroidered cushion leaning in front."""
+    p = kit._P(B, x, y, z, yaw, "pillows")
+    p.kind = "prop"
+    kit._soft(p, mat, -w / 2, w / 2, -0.17, -0.04, 0.0, 0.5, puff=0.03, c=0.07, k=2, crown=0.5)
+    # the cushion: a soft square leaning back, its face a pattern cell
+    cw = 0.36
+    kit._soft(p, cushion, -0.14 - cw / 2, -0.14 + cw / 2, -0.3, -0.18, 0.0, 0.34, puff=0.025, c=0.06, k=2, crown=0.5)
+    p.card(cell, (-0.14 - cw / 2 + 0.05, -0.304, 0.05), (-0.14 + cw / 2 - 0.05, -0.304, 0.05),
+           (-0.14 + cw / 2 - 0.05, -0.304, 0.3), (-0.14 - cw / 2 + 0.05, -0.304, 0.3))
+    return p.done()
+
+
+# ------------------------------------------------------------------------------------------------ the window's drapes
+def drapes(B, x, y, yaw, w, z_rod, z_hem, mat="CT_PlasterRed", open_=0.55, tie=0.5, pleat=0.12, over=0.22,
+           tie_mat="CT_Brass", rod_mat="CT_Brass", pelmet=WOOD, depth=1.0, frame=None, solid=False):
+    """[wall] Soft drapes on a rod (after _homes2kit.soft_curtains, which hangs them to the floor): each drape a wave of
+    round pleats (four facets a pleat, deeper toward the hem), its inner edge sweeping from the rod to a tie-back at
+    `tie` of the drop and opening again to a hem at z_hem; finials on the rod; a wooden pelmet board over it.
+    Two-sided (3 mm apart). (x, y) = the wall point under the window's middle, yaw = the way the wall faces.
+    frame=(zc, fw, fh): also the window's frame, bars and sill round a picture fw x fh centred at zc (one piece)."""
+    p = kit._P(B, x, y, 0.0, yaw, "sea_window")
+    p.kind = "wall"
+    if frame:
+        window_frame(B, x, y, yaw, *frame, p=p)
+    h = z_rod
+    p.rod(rod_mat, (-w / 2 - over, -0.1, h), (w / 2 + over, -0.1, h), 0.022, 6)
+    for s in (-1, 1):
+        p.cyl(rod_mat, s * (w / 2 + over + 0.01), -0.1, h - 0.028, h + 0.028, 0.028, 6, bottom=True)
+        p.rod(rod_mat, (s * (w / 2 + over - 0.06), -0.1, h), (s * (w / 2 + over - 0.06), -0.004, h + 0.02), 0.012, 3)
+    if pelmet:
+        p.box(pelmet, -w / 2 - over - 0.05, w / 2 + over + 0.05, -0.16, -0.004, h + 0.04, h + 0.16, f="yxXZz")
+    drop = h - z_hem
+    dw = w * (1 - open_) / 2 + 0.12
+    zt = z_hem + drop * tie
+    seg = 4
+    n = max(3, int(round(dw / pleat)))
+    cols = n * seg
+    rows = [(h - 0.03, h - 0.03, 1.0, 0.02 * depth),
+            (zt + (h - zt) * 0.5, zt + (h - zt) * 0.5, 0.74, 0.032 * depth),
+            (zt, zt, 0.38, 0.04 * depth),
+            (z_hem + (zt - z_hem) * 0.45, z_hem + (zt - z_hem) * 0.5, 0.7, 0.045 * depth),
+            (z_hem, z_hem + min(0.1, drop * 0.06), 0.86, 0.05 * depth)]
+    for s in (-1, 1):
+        x_out = s * (w / 2 + over - 0.02)
+        rr = []
+        for zo, zi, share, amp in rows:
+            row = []
+            for k in range(cols + 1):
+                t = k / cols
+                xx = x_out - s * dw * share * t
+                zz = zo + (zi - zo) * t * t
+                yy = -0.1 - amp * (0.5 - 0.5 * math.cos(2 * math.pi * k / seg)) - 0.008 * t * depth
+                row.append((xx, yy, zz))
+            rr.append(row if s < 0 else row[::-1])
+        for upr, lo in zip(rr, rr[1:]):
+            for k in range(cols):
+                q = [lo[k], lo[k + 1], upr[k + 1], upr[k]]
+                p.face(mat, q)
+                p.face(mat, [(a, b + 0.003, c) for a, b, c in q][::-1])
+        tr = rr[2]
+        xa, xb = min(v[0] for v in tr), max(v[0] for v in tr)
+        p.box(tie_mat, xa - 0.015, xb + 0.015, -0.1 - rows[2][3] - 0.02, -0.088, zt - 0.022, zt + 0.022, f="xXyYZz")
+        p.box(tie_mat, x_out - 0.02, x_out + 0.02, -0.088, -0.002, zt - 0.015, zt + 0.015, f="xXyZz")
+    return p.done(solid=solid)
+
+
+def window_frame(B, x, y, yaw, zc, w, h, sill=WOODL, frame="CT_FrameWhite", p=None):
+    """[wall] The painted frame, glazing bars and sill round the map (sea_window without its cafe curtains); into the
+    piece p when given."""
+    own = p is None
+    if own:
+        p = kit._P(B, x, y, 0.0, yaw, "sea_window")
+        p.kind = "wall"
+    fw, fd = 0.05, 0.035
+    z0, z1, x0, x1 = zc - h / 2 - fw, zc + h / 2 + fw, -w / 2 - fw, w / 2 + fw
+    for (a, b, c, d) in ((x0, x1, z1 - fw, z1), (x0, x0 + fw, z0, z1 - fw), (x1 - fw, x1, z0, z1 - fw)):
+        p.box(frame, a, b, -fd, -0.004, c, d, f="yxXZz")
+    p.box(frame, -w / 2, w / 2, -fd * 0.6, -0.004, zc - 0.008, zc + 0.008, f="yZz")
+    p.box(frame, -0.008, 0.008, -fd * 0.6, -0.004, z0 + fw, z1 - fw, f="yxX")
+    p.bev(sill, x0 - 0.07, x1 + 0.07, -0.14, -0.002, z0 - 0.035, z0, 0.006)
+    p.box(sill, x0 - 0.03, x1 + 0.03, -0.03, -0.002, z0 - 0.09, z0 - 0.035, f="yxXz")         # the apron under it
+    return p.done() if own else None
+
+
+# ------------------------------------------------------------------------------------------------ light
+def abazhur(B, x, y, ceiling, drop=0.62, mat="CT_PlasterRed", fringe="CT_PlasterYellow", r=0.34, light=True, lumens=320,
+            colour="#FFB877", radius=5.0, kind="public"):
+    """[ceiling] The silk lampshade over the middle of the room («абажур»): a bell on a cord, its lining glowing
+    (CT_Opal), a fringe round the hem, a plaster rose on the ceiling. light=True: its real lamp (B.lamp)."""
+    p = kit._P(B, x, y, ceiling, 0.0, "abazhur")
+    p.kind = "ceiling"
+    zb = -drop
+    p.rod(STEEL, (0, 0, -0.03), (0, 0, zb + 0.34), 0.01, 3)
+    prof = [(r * 0.3, zb + 0.34), (r * 0.42, zb + 0.31), (r * 0.62, zb + 0.23), (r * 0.86, zb + 0.13), (r, zb + 0.05),
+            (r * 1.03, zb)]
+    p.lathe(mat, 0, 0, prof, 12, top=True, a0=0.0)
+    p.lathe("CT_Opal", 0, 0, [(q[0] - 0.008, q[1]) for q in prof[::-1]], 12, top=False, a0=0.0)
+    p.lathe(fringe, 0, 0, [(r * 1.03 + 0.004, zb + 0.004), (r * 1.05, zb - 0.055)], 12, top=False, a0=0.0)
+    p.lathe(fringe, 0, 0, [(r * 1.05 - 0.006, zb - 0.055), (r * 1.03 - 0.002, zb + 0.004)], 12, top=False, a0=0.0)
+    p.lathe("CT_Opal", 0, 0, [(0.0, zb + 0.07), (0.05, zb + 0.11), (0.04, zb + 0.17), (0.0, zb + 0.19)], 6, top=False)
+    out = p.done(pin=(-r, r, -r, r, zb - 0.08, 0.0))
+    q = kit._P(B, x, y, ceiling, 0.0, "ceiling_rose")
+    q.kind = "ceiling"
+    rr = 0.2
+    q.lathe("CT_Paper", 0, 0, [(rr, -0.004), (rr * 0.98, -0.014), (rr * 0.8, -0.02), (rr * 0.72, -0.03), (rr * 0.45, -0.034),
+                               (rr * 0.3, -0.046), (0.0, -0.05)], 12, top=False)
+    q.done()
+    if light:
+        B.lamp((x, y, ceiling - drop + 0.12), lumens=lumens, colour=colour, kind=kind, radius=radius, fixture=False)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ the wall of his things
+def upper_shelves(B, x, y, yaw, w=1.3, d=0.26, z0=1.26, tops=(1.7, 2.06), seed=3, solid=False):
+    """[wall] The open shelves carried up the wall: two uprights from the unit's top (z0) to the last board and two
+    boards (tops), the lower one full of his books and records, the top one with a fibre suitcase, a tin box and a
+    rolled chart. (x, y) = the wall point under the middle; yaw as the unit's (the front looks into the room)."""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, 0.0, yaw, "upper_shelves")
+    p.kind = "wall"
+    t = 0.025
+    top = tops[-1]
+    for s in (-1, 1):
+        a, b = sorted((s * (w / 2 - t), s * w / 2))
+        p.box(WOOD, a, b, -d, 0.0, z0, top, f="xXyZ")
+    p.box(WOODL, -w / 2 + t, w / 2 - t, -0.012, -0.002, tops[0], top, f="y")
+    for z in tops:
+        p.bev(WOOD, -w / 2 - (0.02 if z == top else 0.0), w / 2 + (0.02 if z == top else 0.0), -d - 0.01, 0.0, z - t, z, 0.005,
+              bottom=True)
+    # the books: a long run of spines from the left, a gap with records leaning, a few lying flat
+    zs = tops[0]
+    u = -w / 2 + t + 0.01
+    end = 0.12
+    k = 0
+    cols = ("CT_PlasterRed", "CT_ShipNavy", "CT_PlasterGreen", "CT_Leather", "CT_PlasterBlue", "CT_PlasterYellow", WOOD)
+    while u < end:
+        bw = rnd.uniform(0.024, 0.045)
+        bh = rnd.uniform(0.19, 0.27)
+        dd = rnd.uniform(0.15, 0.2)
+        p.box(rnd.choice(cols), u, u + bw, -dd - 0.02, -0.02, zs, zs + bh, f="xXyZ")
+        p.card_front("spine_%02d" % rnd.randrange(40), u + 0.002, u + bw - 0.002, zs + 0.008, zs + bh - 0.008, -dd - 0.0205)
+        u += bw + 0.002
+        k += 1
+    # a bookend (a brass anchor plate) and three records leaning right
+    p.box(BRASS, u + 0.004, u + 0.012, -0.17, -0.03, zs, zs + 0.16, f="xXyZ")
+    sx = u + 0.03
+    for j, c in enumerate(("sleeve_3", "sleeve_5", "sleeve_7")):
+        a = sx + j * 0.025
+        p.card(c, (a, -0.05 - 0.31, zs), (a, -0.05, zs), (a + 0.09, -0.05, zs + 0.29), (a + 0.09, -0.05 - 0.31, zs + 0.29))
+    # books lying flat at the right end, a little brass ship's bell on them
+    xb = w / 2 - t - 0.2
+    zz = zs
+    for j in range(3):
+        bh = rnd.uniform(0.03, 0.045)
+        p.box(rnd.choice(cols), xb - 0.01 * j, xb + 0.17 - 0.01 * j, -0.21, -0.03, zz, zz + bh, f="xXyZ")
+        zz += bh
+    p.lathe(BRASS, xb + 0.08, -0.12, [(0.045, zz), (0.04, zz + 0.03), (0.028, zz + 0.07), (0.012, zz + 0.085), (0.0, zz + 0.09)],
+            8, top=False)
+    # the top board: a fibre suitcase, a tin box, a rolled chart
+    zt = top
+    p.bev("CT_PlasterBlue", -w / 2 + 0.06, -w / 2 + 0.6, -0.24, -0.03, zt, zt + 0.17, 0.012)
+    p.box(BRASS, -w / 2 + 0.2, -w / 2 + 0.24, -0.245, -0.24, zt + 0.12, zt + 0.15, f="y")
+    p.box(BRASS, -w / 2 + 0.42, -w / 2 + 0.46, -0.245, -0.24, zt + 0.12, zt + 0.15, f="y")
+    p.box(WOODL, -w / 2 + 0.06, -w / 2 + 0.6, -0.245, -0.24, zt + 0.07, zt + 0.085, f="y")
+    p.bev("CT_SteelRed", -0.02, 0.2, -0.2, -0.05, zt, zt + 0.1, 0.008)
+    p.rod("CT_Paper", (0.28, -0.13, zt + 0.035), (0.58, -0.1, zt + 0.035), 0.07, 6, caps=True)
+    return p.done(pin=(-w / 2 - 0.02, w / 2 + 0.02, -d - 0.01, 0.0, z0, top + 0.2))
+
+
+# ------------------------------------------------------------------------------------------------ small life
+def alarm_clock(B, x, y, z, yaw=0.0, mat="CT_SteelRed", solid=False):
+    """[prop] A twin-bell wind-up alarm clock (face toward -y)."""
+    p = kit._P(B, x, y, z, yaw, "alarm_clock")
+    p.kind = "prop"
+    for s in (-1, 1):
+        p.rod(STEEL, (s * 0.03, 0.0, 0.0), (s * 0.02, 0.0, 0.02), 0.008, 3)
+    p.rod(mat, (0.0, 0.0, 0.065), (0.0, 0.03, 0.065), 0.1, 8, caps=True)
+    p.card("clock_1", (-0.038, -0.002, 0.027), (0.038, -0.002, 0.027), (0.038, -0.002, 0.103), (-0.038, -0.002, 0.103))
+    for s in (-1, 1):
+        p.lathe(BRASS, s * 0.03, 0.015, [(0.022, 0.11), (0.018, 0.125), (0.0, 0.13)], 6, top=False)
+    return p.done()
+
+
+def water_glass(B, x, y, z, yaw=0.0, solid=False):
+    p = kit._P(B, x, y, z, yaw, "glass")
+    p.kind = "prop"
+    p.lathe("CT_Aluminium", 0, 0, [(0.028, 0.0), (0.033, 0.11)], 6, top=False)
+    p.lathe("CT_Tile", 0, 0, [(0.031, 0.08), (0.0, 0.08)], 6, top=False)
+    return p.done()
+
+
+def desk_things(B, x, y, z, yaw=0.0, solid=False):
+    """[prop] What lies on his desk: an exercise book open with a letter half-written on it, a pencil, a jar of pens and
+    brushes (at local (0.24, 0.08))."""
+    p = kit._P(B, x, y, z, yaw, "desk_things")
+    p.kind = "prop"
+    p.box("CT_PlasterBlue", -0.17, 0.17, -0.12, 0.12, 0.0, 0.006, f="xXyYZ")
+    p.card("paper_letter", (-0.15, -0.105, 0.0075), (-0.005, -0.105, 0.0075), (-0.005, 0.105, 0.0075), (-0.15, 0.105, 0.0075))
+    p.card("paper_typed", (0.005, -0.105, 0.0075), (0.15, -0.105, 0.0075), (0.15, 0.105, 0.0075), (0.005, 0.105, 0.0075))
+    p.rod("CT_PlasterYellow", (0.02, -0.1, 0.012), (0.15, 0.0, 0.012), 0.008, 6)
+    p.lathe("CT_Lacquer", 0.24, 0.08, [(0.035, 0.0), (0.035, 0.1)], 6, top=False, bottom=False)
+    for k, (dx, dy, mat) in enumerate(((-0.01, 0.0, "CT_SteelRed"), (0.012, 0.008, "CT_ShipNavy"), (0.0, -0.012, "CT_PlasterYellow"))):
+        p.rod(mat, (0.24 + dx * 0.5, 0.08 + dy * 0.5, 0.02), (0.24 + dx * 3, 0.08 + dy * 3, 0.17), 0.008, 3)
+    return p.done()
+
+
+def veg_crate(B, x, y, z=0.0, yaw=0.0, seed=2, solid=False):
+    """[prop] A slatted crate of potatoes and onions under the cooking table (0.4 x 0.3 x 0.2)."""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, z, yaw, "veg_crate")
+    p.kind = "prop"
+    w, d, h = 0.4, 0.3, 0.2
+    for s in (-1, 1):
+        a, b = sorted((s * (w / 2 - 0.014), s * w / 2))
+        p.box(WOODL, a, b, -d / 2, d / 2, 0.0, h, f="xXZ")
+    for zz in (0.02, 0.11):
+        for yy, f in ((-d / 2, "yZz"), (d / 2 - 0.012, "YZz")):
+            p.box(WOODL, -w / 2 + 0.014, w / 2 - 0.014, yy, yy + 0.012, zz, zz + 0.07, f=f)
+    for k in range(9):
+        cx, cy = rnd.uniform(-0.15, 0.15), rnd.uniform(-0.1, 0.1)
+        r = rnd.uniform(0.03, 0.04)
+        mat = ("CT_PlasterYellow", "CT_Leather", "CT_PlasterYellow")[k % 3]
+        zb = h - 0.05 + rnd.uniform(-0.01, 0.01)
+        p.lathe(mat, cx, cy, [(r * 0.6, zb), (r, zb + r * 0.6), (r * 0.5, zb + r * 1.3), (0.0, zb + r * 1.5)], 5, top=False,
+                a0=rnd.uniform(0, 1))
+    return p.done()
