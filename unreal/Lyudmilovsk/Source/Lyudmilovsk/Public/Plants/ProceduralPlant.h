@@ -14,6 +14,8 @@ class UMaterialInterface;
 class UStaticMesh;
 class UStaticMeshComponent;
 class UTexture2D;
+/** A lone tree's re-shape being made on a worker (ProceduralPlant.cpp). */
+struct FPlantShapeJob;
 
 /**
  * One plant, entirely described by (Species, Seed, its age at the calendar's start). Its shape at
@@ -160,7 +162,14 @@ private:
 	void ApplyPot();
 	void ApplyHerb(float Age, float Day);
 	void EnsureMeshes();
-	void Apply(float Age, float Day, bool bSummary, bool bWood = true);
+	/** Ready: a re-shape made on a worker (StartShapeJob) for these Age and Day, shown instead of evaluating here. */
+	void Apply(float Age, float Day, bool bSummary, bool bWood = true, FPlantShapeJob* Ready = nullptr);
+	/** Leaves that let go since the last re-shape fall now (the season given to Evaluate as Prev). */
+	bool FallsSinceLastSeason(float Age, float Day) const;
+	/** lyud.Plants.AsyncShape: a full-detail re-shape's skeleton and wood are made on a worker; false when it cannot be. */
+	bool StartShapeJob(float Age, float Day, bool bWoodDue);
+	/** Shows ShapeJob once ready (Tick); a job outdated by another re-shape or a new skeleton is dropped and decided again. */
+	void FinishShapeJob();
 	bool WantsSummary() const;
 	/** The first of the four LODs its far bake is made with (UTreeBakeCache::Request): 1 when the bake only ever shows from far away. */
 	int32 FarBakeFirstLod() const;
@@ -297,7 +306,11 @@ private:
 	int32 GroundN = 0;
 	float GroundCell = 100.f;
 
-	FPlantSkeleton Skeleton;
+	/** Shared with a worker making a re-shape (ShapeJob): a new skeleton is a new object, never rebuilt in place. */
+	TSharedRef<FPlantSkeleton, ESPMode::ThreadSafe> Skeleton = MakeShared<FPlantSkeleton, ESPMode::ThreadSafe>();
+	/** The re-shape being made on a worker (lyud.Plants.AsyncShape), and a count of Apply calls to tell when it is outdated. */
+	TSharedPtr<FPlantShapeJob, ESPMode::ThreadSafe> ShapeJob;
+	uint32 ShapeGen = 0;
 	FName BuiltSpecies;
 	int32 BuiltSeed = 0;
 	float ShownAge = -1.f;
