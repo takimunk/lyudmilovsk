@@ -359,6 +359,11 @@ bool ULyudInstruments::Open(bool bGuitar)
 			Delay += LyudInstrImpl::Rate / 40;
 		}
 	}
+	else
+	{
+		// the piano's fallboard lifted off the keys (the act's own chord has no sound yet: it opened in silence)
+		FallboardKnock(0.2f);
+	}
 	UE_LOG(LogLyudInstr, Display, TEXT("Instruments: %s open%s, %d tunes known"), bGuitar ? TEXT("guitar") : TEXT("piano"),
 		bByFire ? TEXT(" by a bonfire") : TEXT(""), Learned.Num());
 	return true;
@@ -383,6 +388,21 @@ void ULyudInstruments::Close()
 		Synth->NoteOff(Off.Value);
 	}
 	NoteOffs.Reset();
+	if (bGuitarNow)
+	{
+		// put down, the strings brush his sleeve again: fainter than taking it up, ringing out on their own
+		int32 Delay = LyudInstrImpl::Rate / 8;
+		for (const int32 OpenString : { 50, 45, 40 })
+		{
+			Synth->NoteOn(OpenString, 0.08f, Delay);
+			Delay += LyudInstrImpl::Rate / 35;
+		}
+	}
+	else
+	{
+		// the fallboard let down over the keys
+		FallboardKnock(0.16f);
+	}
 	if (UWorld* World = GetWorld())
 	{
 		if (UGameViewportClient* Viewport = World->GetGameViewport())
@@ -399,6 +419,17 @@ void ULyudInstruments::Close()
 	Lock(false);
 	EaseLook(PitchBefore);
 	UE_LOG(LogLyudInstr, Display, TEXT("Instruments: closed"));
+}
+
+void ULyudInstruments::FallboardKnock(float Volume)
+{
+	ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+	if (Scape && Pawn)
+	{
+		// a soft knock of wood a little before him and below the eyes, where the keys are
+		Scape->PlayEffect(TEXT("sail_bump_wood"), Pawn->GetPawnViewLocation() + Pawn->GetActorForwardVector() * 40.f - FVector(0.f, 0.f, 45.f), Volume);
+	}
 }
 
 void ULyudInstruments::Lock(bool bLock)

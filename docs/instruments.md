@@ -27,7 +27,8 @@ left hand holds them softly. A tune with a star or more counts in `Played` and t
 the strings at every note or chord and the fretting hand sliding along the neck to the note's place; at the piano both palms
 are over the keys, each going to its note (the left below middle C) and dipping as it strikes. The view eases down to the hands
 (-42 degrees for the guitar, -34 for the piano) and back to where it was when he stops; a save meanwhile keeps the view as it
-was before. Taken up, the guitar's low open strings ring faintly. Code: `ULyudInstruments::HoldHands`, `Struck`, through
+was before. Taken up, the guitar's low open strings ring faintly, and fainter still as it is put down; the piano's fallboard is
+heard as a soft knock of wood when it opens and closes (`sail_bump_wood`; the act's own `piano_chord` has no sound yet). Code: `ULyudInstruments::HoldHands`, `Struck`, through
 `FLyudHeldProp` (`Public/Hand/LyudHeldProp.h`).
 
 
