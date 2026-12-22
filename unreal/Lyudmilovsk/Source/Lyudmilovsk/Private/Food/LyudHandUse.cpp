@@ -4,6 +4,8 @@
 
 #include "Components/PrimitiveComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Food/LyudBite.h"
 #include "GameFramework/PlayerController.h"
@@ -21,6 +23,11 @@
 
 namespace
 {
+	/** The engine's basic shapes the goods are built of (ALyudGoodsItem::Part): closed on as what they are. */
+	const FName HandUseSphereMesh(TEXT("Sphere"));
+	const FName HandUseCylinderMesh(TEXT("Cylinder"));
+	const FName HandUseCubeMesh(TEXT("Cube"));
+
 	/** The lips in the yaw frame from the eyes (forward, right, up), cm: where the reach component drinks (MouthPos) and a touch out. */
 	const FVector LipsPos(9.f, 1.5f, -8.5f);
 
@@ -46,6 +53,34 @@ namespace
 			P.OuterCurl = FMath::Lerp(A.OuterCurl >= 0.f ? A.OuterCurl : A.Curl, B.OuterCurl >= 0.f ? B.OuterCurl : B.Curl, T);
 		}
 		return P;
+	}
+
+	/**
+	 * How far a thing placed in the palm (InPalmShape, in the palm's frame) must be lifted along the palm's normal so that it sits on
+	 * the palm's skin instead of in the hand. The frame's origin is on the bone line (LyudAnimMath::RightPalmFromBones), the
+	 * skin 1.7 cm out of it (HandReach's PalmSkin): a pack, a corn cob, a sweet's stick authored against the bone line
+	 * (or "1 cm out") was sunk up to 1.5 cm into the palm, the fingers closing on the shape that far outside what is seen.
+	 * Measured under a few points of the palm's skin, heel to knuckles, thumb's side to the little finger's; a thing through
+	 * the fingers (a cigarette, beyond the knuckles) is not under any of them and is left where it is.
+	 */
+	float HandUseSkinLift(const FReachShape& InPalmShape)
+	{
+		constexpr float SkinCm = 1.7f, MaxLiftCm = 3.f, LiftStepCm = 0.1f;
+		float Lift = 0.f;
+		for (const float X : { -2.5f, -1.f, 0.f, 1.f, 2.f })
+		{
+			for (const float Y : { -2.5f, 0.f, 2.f })
+			{
+				const FVector P(X, Y, SkinCm);
+				float Down = 0.f;
+				while (Down < MaxLiftCm && InPalmShape.Distance(P - FVector(0.f, 0.f, Down)) < 0.f)
+				{
+					Down += LiftStepCm;
+				}
+				Lift = FMath::Max(Lift, Down);
+			}
+		}
+		return Lift;
 	}
 }
 
@@ -106,6 +141,40 @@ bool ULyudHandUse::Hold(FLyudHandThing InThing)
 			Pr.Kind = FReachPrim::EKind::Box;
 			Pr.Xf = FTransform(CT.GetRotation(), CT.TransformPosition(L.GetCenter()));
 			Pr.Extent = L.GetExtent() * CT.GetScale3D().GetAbs();
+			// the goods' engine shapes as they are round: a ball (an apple, a tomato) and a cylinder (a cup, a can, a bottle's
+			// body) closed on as a sphere and a capsule, not as their bounding boxes, whose corners held the fingers up to 1.5
+			// cm off the curve
+			const UStaticMeshComponent* SMC = Cast<UStaticMeshComponent>(C);
+			const FName MeshName = SMC && SMC->GetStaticMesh() ? SMC->GetStaticMesh()->GetFName() : NAME_None;
+			if (MeshName == HandUseSphereMesh)
+			{
+				Pr.Kind = FReachPrim::EKind::Sphere;
+				Pr.Radius = (float)(Pr.Extent.X + Pr.Extent.Y + Pr.Extent.Z) / 3.f;
+			}
+			else if (MeshName == HandUseCylinderMesh && Pr.Extent.Z >= FMath::Min(Pr.Extent.X, Pr.Extent.Y))
+			{
+				// (a flat one, a lid or a disc, stays a box: as a capsule it would be a ball as wide as the lid)
+				Pr.Kind = FReachPrim::EKind::Capsule;
+				Pr.Radius = (float)FMath::Min(Pr.Extent.X, Pr.Extent.Y);
+				Pr.HalfLength = FMath::Max((float)Pr.Extent.Z - Pr.Radius, 0.f);
+			}
+			else if (MeshName != HandUseCubeMesh && MeshName != HandUseCylinderMesh)
+			{
+				// a mesh of its own (a corn cob, a cheese braid: the bite stages) long one way and round across it: a capsule
+				// along its length, so the fingers wrap the round of it and not the box's corners a centimetre off it
+				const FVector E = Pr.Extent;
+				const int32 Long = E.X >= E.Y && E.X >= E.Z ? 0 : (E.Y >= E.Z ? 1 : 2);
+				const float Cross1 = (float)(Long == 0 ? E.Y : E.X), Cross2 = (float)(Long == 2 ? E.Y : E.Z), Along = (float)E[Long];
+				if (Along > 1.3f * FMath::Max(Cross1, Cross2) && FMath::Min(Cross1, Cross2) > 0.8f * FMath::Max(Cross1, Cross2))
+				{
+					const FVector Axis = Pr.Xf.GetRotation().RotateVector(Long == 0 ? FVector::XAxisVector : Long == 1 ? FVector::YAxisVector : FVector::ZAxisVector);
+					Pr.Kind = FReachPrim::EKind::Capsule;
+					Pr.Radius = 0.5f * (Cross1 + Cross2);
+					Pr.HalfLength = Along - Pr.Radius;
+					// a capsule runs along its frame's Z
+					Pr.Xf.SetRotation(FRotationMatrix::MakeFromZ(Axis).ToQuat());
+				}
+			}
 			Thing.Shape.Prims.Add(Pr);
 		}
 	}
@@ -206,7 +275,8 @@ FVector ULyudHandUse::MouthPoint() const
 
 FTransform ULyudHandUse::InPalmNow() const
 {
-	return FTransform(Thing.InPalm.GetRotation(), Thing.InPalm.GetTranslation() * ShapeScale, Thing.InPalm.GetScale3D() * ShapeScale);
+	return FTransform(Thing.InPalm.GetRotation(), Thing.InPalm.GetTranslation() * ShapeScale + FVector(0.f, 0.f, SkinLift),
+		Thing.InPalm.GetScale3D() * ShapeScale);
 }
 
 void ULyudHandUse::RefreshShape(const AActor* A)
@@ -220,6 +290,9 @@ void ULyudHandUse::RefreshShape(const AActor* A)
 		Pr.HalfLength *= ShapeScale;
 		Pr.Extent *= ShapeScale;
 	}
+	// onto the palm's skin, at the size it is now (a thing that shrinks as it is eaten comes down toward the palm with it)
+	SkinLift = 0.f;
+	SkinLift = HandUseSkinLift(Scaled.Transformed(InPalmNow()));
 	Thing.Carry.Shape = Scaled.Transformed(InPalmNow());
 	Thing.Mouth.Shape = Thing.Carry.Shape;
 }

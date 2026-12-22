@@ -33,7 +33,8 @@ namespace
 
 	constexpr int32 MaxButts = 10;
 
-	// ---- the hand's poses (look frame: forward, right, up from the eyes; the palm's frame: X the fingers, Z out of the palm, +Y the little finger)
+	// ---- the hand's poses (look frame: forward, right, up from the eyes; the palm's frame: X the fingers, Z out of the palm, Y = Z x X,
+	// which in Unreal's left-handed frame is the right hand's THUMB side: the index finger is at +2 cm, the ring finger at -2)
 
 	/** Down at the hip, out of sight: where things come from and go back to. */
 	FHeroHoldPose Pocket()
@@ -48,10 +49,11 @@ namespace
 	}
 
 	/** The cigarette between the index and middle fingers near the knuckles, the filter out of the palm's side, the burning end
-	 *  out of the back of the hand. */
+	 *  out of the back of the hand. (At -1.05, the little finger's side, it sat between the middle and the ring fingers, the
+	 *  ring one tucked away beside it: the smoker's V was the wrong two fingers.) */
 	FTransform CigInPalm()
 	{
-		return FTransform(FRotationMatrix::MakeFromXZ(FVector(0.f, 0.f, -1.f), FVector(1.f, 0.f, 0.f)).ToQuat(), FVector(5.2f, -1.05f, 1.7f));
+		return FTransform(FRotationMatrix::MakeFromXZ(FVector(0.f, 0.f, -1.f), FVector(1.f, 0.f, 0.f)).ToQuat(), FVector(5.2f, 1.05f, 1.7f));
 	}
 
 	/** Held low on the right, the fingers up, the palm turned in: the cigarette sticks out across, to the right and a little up (seen
@@ -111,11 +113,25 @@ namespace
 
 	/** The lighter upright in the left fist across the fingers, its hood out of the fist's top: the left palm's frame (X the
 	 *  fingers, Z out of the palm) has its -Y up when the hand holds it out to the right under the cigarette (the right hand's
-	 *  grip of it, mirrored). */
+	 *  grip of it, mirrored). Its broad face (the lighter's X is its thickness, LighterHalf.X) lies on the palm's skin (1.7 cm
+	 *  out of the bone line this frame is on), its width along the fingers: it stood on its narrow edge with that edge 1.45 cm
+	 *  inside the palm. */
 	FTransform LighterInLeftPalm()
 	{
-		return FTransform(FRotationMatrix::MakeFromZX(FVector(0.f, -1.f, 0.f), FVector(1.f, 0.f, 0.f)).ToQuat(),
-			FVector(2.5f, SmokingKit::LighterHalf.Z, 0.9f + SmokingKit::LighterHalf.X));
+		return FTransform(FRotationMatrix::MakeFromZX(FVector(0.f, -1.f, 0.f), FVector(0.f, 0.f, 1.f)).ToQuat(),
+			FVector(2.5f, SmokingKit::LighterHalf.Z, 1.7f + SmokingKit::LighterHalf.X));
+	}
+
+	/** What the left fingers close on: the lighter's body where LighterInLeftPalm puts it (its middle, a box). */
+	FReachShape LighterInLeftFist()
+	{
+		FReachShape S;
+		FReachPrim Box;
+		Box.Kind = FReachPrim::EKind::Box;
+		Box.Xf = FTransform(LighterInLeftPalm().TransformPosition(FVector(0.f, 0.f, SmokingKit::LighterHalf.Z)));
+		Box.Extent = FVector(SmokingKit::LighterHalf.Y, SmokingKit::LighterHalf.Z, SmokingKit::LighterHalf.X);
+		S.Prims.Add(Box);
+		return S;
 	}
 
 	/** The left palm's frame from the hand's bones (world): X the fingers, Z out of the palm (the side Normal asks for). */
@@ -643,6 +659,9 @@ FHeroHoldPose ULyudSmoking::LighterHandPose(float Rise) const
 	P.Curl = 0.85f;
 	P.PitchFollow = 0.f;
 	P.BlendTime = 0.45f;
+	// the fingers close on the lighter's body, each stopping on it (they folded by a fixed amount, through it)
+	static const FReachShape LighterFistShape = LighterInLeftFist();
+	P.Shape = LighterFistShape;
 	// the flame's top just under and beside the end of the cigarette the right fingers hold at the lips (not straight under it:
 	// from the eyes the cigarette itself would hide the flame); MouthInLook is where ULyudHandUse holds it there
 	const FTransform M = MouthInLook();
