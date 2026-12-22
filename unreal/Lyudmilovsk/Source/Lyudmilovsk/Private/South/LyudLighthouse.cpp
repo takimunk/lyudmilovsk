@@ -696,11 +696,6 @@ void ALyudLighthouseLog::SetPrompt(const TCHAR* Key)
 
 void ALyudLighthouseLog::Use()
 {
-	// the log's pages opened, turned or shut
-	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
-	{
-		Sound->PlayEffect(TEXT("rest_menu"), GetActorLocation() + FVector(0.f, 0.f, 90.f), 0.6f);
-	}
 	if (PageIndex + 1 < LhLogDays)
 	{
 		ShowPage(PageIndex + 1);
@@ -857,8 +852,7 @@ void ALyudLighthouseLog::Tick(float DeltaTime)
 		// (the log's own hold is not another screen; Esc shuts it too)
 		const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(this);
 		const bool bOther = (GameScreen && GameScreen->IsOpen()) || (UI && UI->IsShopOpen());
-		// (Tab too: the page holds the screen, so the diary's key did nothing under it)
-		if (!bClose || bOther || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab))
+		if (!bClose || bOther || PC->WasInputKeyJustPressed(EKeys::Escape))
 		{
 			ClosePage();
 			return;
