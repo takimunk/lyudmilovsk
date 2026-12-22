@@ -393,6 +393,30 @@ namespace PhotoModel
 		return Worst;
 	}
 
+	float TrayDensity(float DeveloperSeconds)
+	{
+		const float D = DeveloperSeconds / BathIdeal(0);
+		return D < 0.f ? 0.f : (D > 2.f ? 2.f : D);
+	}
+
+	int WorstBath(const float Seconds[Baths], bool& bOutLong)
+	{
+		int Worst = -1;
+		float WorstQ = 1.f;
+		bOutLong = false;
+		for (int I = 0; I < Baths; ++I)
+		{
+			const float Q = BathQuality(I, Seconds[I]);
+			if (Q < WorstQ)
+			{
+				WorstQ = Q;
+				Worst = I;
+				bOutLong = Seconds[I] > BathIdeal(I);
+			}
+		}
+		return Worst;
+	}
+
 	double StudioReadyAt(double NowHours)
 	{
 		const double Earliest = NowHours + 12.0;
@@ -564,6 +588,18 @@ namespace PhotoModel
 			}
 		}
 		return Out;
+	}
+
+	const FRoll* FState::NextToDevelop() const
+	{
+		for (const FRoll& Roll : AllRolls)
+		{
+			if (Roll.State == ERollState::Exposed)
+			{
+				return &Roll;
+			}
+		}
+		return nullptr;
 	}
 
 	FDeveloped FState::DevelopSelf(float Quality)

@@ -267,6 +267,29 @@ int main()
 		T[2] = 0.f;
 		Expect(DarkroomQuality(T) == 0.f, "a bath skipped: nothing");
 	}
+	// ---- the tray: the picture comes up, and the one tip after a poor film
+	{
+		Expect(TrayDensity(0.f) == 0.f && TrayDensity(-1.f) == 0.f, "a white sheet at first");
+		Expect(Near(TrayDensity(BathIdeal(0)), 1.0) && Near(TrayDensity(BathIdeal(0) * 0.5f), 0.5), "the print as it should be at the ideal time");
+		Expect(TrayDensity(BathIdeal(0) * 3.f) == 2.f && TrayDensity(BathIdeal(0) * 1.5f) > 1.f, "darker on, held at twice");
+		bool bMoreUp = true;
+		for (float Sec = 0.f; Sec < BathIdeal(0) * 2.f; Sec += 0.25f)
+		{
+			bMoreUp = bMoreUp && TrayDensity(Sec + 0.25f) >= TrayDensity(Sec);
+		}
+		Expect(bMoreUp, "it only ever comes up");
+		bool bLong = true;
+		float T[Baths] = { BathIdeal(0), BathIdeal(1), BathIdeal(2) };
+		Expect(WorstBath(T, bLong) == -1 && !bLong, "no tip after three good baths");
+		T[0] = BathIdeal(0) * 1.05f;
+		Expect(WorstBath(T, bLong) == -1, "within a tenth is no fault");
+		T[1] = BathIdeal(1) * 1.6f;
+		Expect(WorstBath(T, bLong) == 1 && bLong, "the stop bath ran long");
+		T[2] = BathIdeal(2) * 0.3f;
+		Expect(WorstBath(T, bLong) == 2 && !bLong, "the fixer was cut short, and it is the worse");
+		T[0] = 0.f;
+		Expect(WorstBath(T, bLong) == 0 && !bLong, "a skipped developer is the worst of all");
+	}
 
 	// ---- the studio's clock
 	Expect(StudioReadyAt(18.0) == 34.0, "handed in at 18:00: ready at 10:00 tomorrow");
@@ -293,6 +316,7 @@ int main()
 		Expect(!S.HasFilm() && S.FramesLeft() == 0 && S.Rolls().empty() && S.Album().empty() && S.Stamps().empty() && S.ShotsTaken() == 0, "a new camera is empty");
 		Expect(S.Shoot(Frame(1.0, "pier", 1.f)) == 0, "no film: no frame");
 		Expect(!S.Rewind(), "no film: nothing to rewind");
+		Expect(S.NextToDevelop() == nullptr, "nothing in the tray");
 		Expect(S.Exposed() == 0 && S.HandIn(5.0) == 0 && S.AtStudio() == 0 && S.Collect(100.0).Rolls.empty() && S.DevelopSelf(1.f).Rolls.empty(), "nothing to develop");
 		Expect(S.Save() == "v1", "an empty state saves as v1");
 		Expect(S.LoadFilm(), "a film goes in");
@@ -317,6 +341,7 @@ int main()
 		Expect(S.Rewind(), "the full film rewinds");
 		Expect(!S.HasFilm() && S.FramesLeft() == 0 && S.Exposed() == 1 && S.Rolls()[0].State == ERollState::Exposed, "and is in the pocket");
 		Expect(!S.Rewind() && S.Shoot(Frame(21.0, "", 1.f)) == 0, "the camera is empty again");
+		Expect(S.NextToDevelop() && S.NextToDevelop()->Id == 1 && S.NextToDevelop()->Shots.size() == (size_t)FramesPerFilm, "the full film is next for the tray");
 		Expect(S.LoadFilm() && S.Rolls().size() == 2 && S.Rolls()[1].Id == 2 && S.FramesLeft() == FramesPerFilm, "the second film is roll 2");
 		Expect(S.Shoot(Frame(22.0, "roof", 0.9f)) == 1 && S.Rolls()[1].Shots[0].Roll == 2, "its first frame");
 		Expect(S.Rewind() && S.Exposed() == 2 && S.ShotsTaken() == FramesPerFilm + 1, "a film with one frame rewinds too");
