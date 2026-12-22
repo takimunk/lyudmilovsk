@@ -48,6 +48,8 @@ namespace
 	/** Standing a led bike on its stand (R), and the hands easing off the bars after letting go. */
 	constexpr float StandSeconds = 0.4f;
 	constexpr float LetGoSeconds = 0.35f;
+	/** A paper thrown from the saddle: the right hand off the bar and back. */
+	constexpr float FlingSeconds = 0.5f;
 
 	/** A floor that goes away with whoever stands on it: a cable-car cabin, a station's lift, a train's car. The bike
 	 *  keeps its own place in the world (it isn't carried), so it is not ridden there: walked in by the bars only. */
@@ -265,6 +267,16 @@ void UHeroBikeComponent::LetGo()
 	}
 }
 
+bool UHeroBikeComponent::Fling()
+{
+	if (Act != ELyudBikeAct::Ride)
+	{
+		return false;
+	}
+	FlingLeft = FlingSeconds;
+	return true;
+}
+
 void UHeroBikeComponent::StandIt()
 {
 	// (where it may be parked: as LetGo)
@@ -462,6 +474,7 @@ void UHeroBikeComponent::HeroTick(float DeltaSeconds)
 		break;
 	case ELyudBikeAct::Ride:
 		RideHint = FMath::Max(0.f, RideHint - DeltaSeconds);
+		FlingLeft = FMath::Max(0.f, FlingLeft - DeltaSeconds);
 		Ride(DeltaSeconds);
 		break;
 	case ELyudBikeAct::Dismount:
@@ -776,6 +789,21 @@ void UHeroBikeComponent::FeedBody()
 	Ride.Scale = 1.04f;
 	Ride.HeadUp = 0.25f;
 	Bike->RiderPose(H->GetMesh(), Ride, Anim->Bike);
+	if (Act == ELyudBikeAct::Ride && FlingLeft > 0.f)
+	{
+		// a paper flung from the saddle: the right hand opens off the bar, out up and to the right with the palm forward, and
+		// back onto the bar (the left keeps it)
+		FBikeRiderPose::FHand& RH = Anim->Bike.Hands[1];
+		const FBikeRiderPose& BP = Anim->Bike;
+		const float T = 1.f - FlingLeft / FlingSeconds;
+		const float Out = FMath::Sin(PI * FMath::Clamp(T * 1.15f, 0.f, 1.f));
+		const FVector Flung = RH.Grip + BP.Up * 26.f - BP.Left * 30.f + BP.Fwd * 12.f;
+		RH.Grip = FMath::Lerp(RH.Grip, Flung, Out);
+		RH.Close = FMath::Lerp(1.f, 0.2f, Out);
+		RH.PalmNormal = FMath::Lerp(RH.PalmNormal, BP.Fwd, Out).GetSafeNormal(UE_SMALL_NUMBER, RH.PalmNormal);
+		const FVector Fingers = FMath::Lerp(RH.FingerDir, (BP.Up - BP.Left * 0.3f).GetSafeNormal(), Out);
+		RH.FingerDir = (Fingers - RH.PalmNormal * FVector::DotProduct(Fingers, RH.PalmNormal)).GetSafeNormal(UE_SMALL_NUMBER, RH.FingerDir);
+	}
 	if (Act == ELyudBikeAct::Ride && FootDown > 0.f)
 	{
 		// stopped: forward off the saddle onto the top tube, the left foot down on the ground

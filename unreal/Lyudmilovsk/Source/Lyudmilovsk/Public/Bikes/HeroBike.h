@@ -60,6 +60,9 @@ public:
 	/** R while leading: the stand kicked down and the bike leant onto it with the hands still on the bars (StandSeconds),
 	 *  then let go. */
 	void StandIt();
+	/** Riding: the right hand off the bar for a moment, flung out up and to the right and back (a paper thrown from the saddle,
+	 *  ULyudRounds). False unless riding. */
+	bool Fling();
 	/** Tests: ride with this input for a while (throttle -1..1, steer -1..1) as if the keys were held. */
 	void SetAutopilot(float Throttle, float SteerIn, float Seconds) { AutoThrottle = Throttle; AutoSteer = SteerIn; AutoUntil = Seconds; }
 
@@ -89,6 +92,8 @@ private:
 	/** After letting go (off the saddle, or a led bike stood): the hands ease off the bars of FadeBike (1 -> 0) instead of
 	 *  jumping to the sides in one frame. */
 	float LetGoFade = 0.f;
+	/** The right hand's fling from the bar (Fling): seconds left of FlingSeconds. */
+	float FlingLeft = 0.f;
 	TWeakObjectPtr<ALyudBike> FadeBike;
 	UPROPERTY(Transient) TObjectPtr<ALyudSea> Sea;
 	bool bSeaLooked = false;
