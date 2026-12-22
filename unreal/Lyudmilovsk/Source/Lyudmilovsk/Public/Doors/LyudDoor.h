@@ -175,6 +175,9 @@ public:
 	virtual FBox GetDoorwayLocalBox() const PURE_VIRTUAL(ALyudDoorBase::GetDoorwayLocalBox, return FBox(ForceInit););
 	/** Doorway plus where the leaves swing, actor space. */
 	virtual FBox GetSweepLocalBox() const { return GetDoorwayLocalBox(); }
+	/** Where a hand coming from From takes the door (world): its handle on From's side; by default the doorway's middle at
+	 *  handle height on that side. */
+	virtual FVector GetHandleLocation(const FVector& From) const;
 
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -349,6 +352,7 @@ public:
 	virtual float GetClearHeight() const override { return ActualClearHeight; }
 	virtual FBox GetDoorwayLocalBox() const override;
 	virtual FBox GetSweepLocalBox() const override;
+	virtual FVector GetHandleLocation(const FVector& From) const override;
 
 protected:
 	virtual void ApplyOpenness(float InOpenness) override;

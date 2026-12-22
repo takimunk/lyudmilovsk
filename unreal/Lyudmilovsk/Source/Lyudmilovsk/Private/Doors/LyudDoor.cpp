@@ -7,6 +7,7 @@
 #include "City/LyudCityThings.h"
 #include "Birds/BirdFlightSubsystem.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "World/LyudLadder.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -358,6 +359,14 @@ bool ALyudDoorBase::PlayerCanUse(const APawn* Pawn, const FVector& Eye, const FV
 	}
 	OutDistance = Best;
 	return bHit;
+}
+
+FVector ALyudDoorBase::GetHandleLocation(const FVector& From) const
+{
+	const FTransform& T = GetActorTransform();
+	const FBox Box = GetDoorwayLocalBox();
+	const bool bPlusSide = T.InverseTransformPosition(From).X > Box.GetCenter().X;
+	return T.TransformPosition(FVector(bPlusSide ? Box.Max.X + 4.f : Box.Min.X - 4.f, Box.GetCenter().Y, Box.Min.Z + 104.f));
 }
 
 void ALyudDoorBase::SetLeavesBlockPawns(bool bBlock)
@@ -806,6 +815,28 @@ FBox ALyudDoor::GetDoorwayLocalBox() const
 	return FBox(FVector(-Half, Y0, 0.f), FVector(Half, Y1, InnerH));
 }
 
+FVector ALyudDoor::GetHandleLocation(const FVector& From) const
+{
+	// the lever's rose on the face toward From (Rebuild's handles: near the free edge, 104 cm up), on the leaf nearer From
+	// (both leaves of a double door have one), where the leaf stands now
+	const float T = LyudmilovskCharacter::DoorLeafThickness;
+	const bool bDouble = NumLeaves() == 2;
+	const float HingeYSign = Hinge == ELyudDoorHinge::Left ? 1.f : -1.f;
+	const bool bPlusSide = GetActorTransform().InverseTransformPosition(From).X > 0.f;
+	const float X = bPlusSide ? 3.f : -T - 3.f;
+	auto HandleOf = [this, X](const USceneComponent* HingeC, float YSign)
+	{
+		return HingeC->GetComponentTransform().TransformPosition(FVector(X, -YSign * (DoorGap + LeafW - 7.f), 104.f));
+	};
+	const FVector A = HandleOf(HingeA, bDouble ? 1.f : HingeYSign);
+	if (!bDouble)
+	{
+		return A;
+	}
+	const FVector B = HandleOf(HingeB, -1.f);
+	return FVector::DistSquared(A, From) <= FVector::DistSquared(B, From) ? A : B;
+}
+
 FBox ALyudDoor::GetSweepLocalBox() const
 {
 	const float Half = WallThickness * 0.5f;
@@ -937,7 +968,17 @@ bool ULyudDoorSubsystem::PlayerInteract()
 	{
 		return false;
 	}
-	Door->Toggle(UGameplayStatics::GetPlayerPawn(this, 0));
+	APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+	Door->Toggle(Pawn);
+	// the hand takes the handle (a locked one too: tried, and it does not give); not when it is farther than an arm, or the
+	// hand holds something (Touch refuses then)
+	if (AHeroCharacter* Hero = Cast<AHeroCharacter>(Pawn))
+	{
+		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
+		{
+			Reach->TouchToward(Door->GetHandleLocation(Hero->EyeLocation()), 0.55f, 0.5f, Door, 78.f);
+		}
+	}
 	return true;
 }
 
