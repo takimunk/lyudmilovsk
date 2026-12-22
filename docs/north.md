@@ -306,7 +306,7 @@ All of it is the game's own plant system: eleven new species (six of the volcano
 | CottonGrass | *Eriophorum vaginatum* (пушица влагалищная) | a tussock of fine arching leaves, 0.2 m stalks with white cotton heads; russet in autumn | herb patches in the wettest hollows (the terrain's wetness decides inside the patch) | white heads, 175..228 | 0.7k..1k / lite 320..560, drawn to 25 m |
 
 Reused: stone birch, rowan and dwarf birch (the park woodland), juniper in the belt, MeadowGrass / RedFescue /
-WavyHairGrass round the places, Lingonberry (herb patches) and ReindeerLichen (grass patches) on the Cone's apron.
+WavyHairGrass in the sward along the trail, Lingonberry (herb patches) and ReindeerLichen (grass patches) on the Cone's apron.
 
 **Forests** (`FOREST_MIX`, baked by `AProceduralForest`; `world_map.forest_detail(mix)` gives the extra properties
 import_world sets):
@@ -333,6 +333,20 @@ estimate of the trees standing after the cover mask): 14 654 with the thin scatt
 the groves giving out before the belt; 12 023 / 3221 with the Polar bench's vista, `VISTA`; the belt itself, Y 2700.., ~7770 -> ~7680 estimated, in 82 actors instead of 125). The ridge, the groves and the galleries spread their trees'
 sizes +-21 % (`FOREST_DETAIL` `scale_spread`, AProceduralForest `ScaleSpread`; 0.16 elsewhere): no extra bake. The whole map: 191 tiles / 110 715 trees before, 230 / 115 217 after
 (`python3 -c "import sys; sys.path.insert(0,'tools'); import world_map as W; f=W.forests(); print(len(f), sum(r[5] for r in f))"`).
+
+**The sward along the trail** (`sward_patches`). Meadow grass follows the trail from the Polar station over the
+footbridges, the gate, the hut and the camp to the hot spring as one continuous verge, not squares: `sward_line()` is the
+routed track (as `tools/terrain.py` routes it, plus the straight crossing of the plain) every 5 m, cut into
+`SWARD_CHUNKS` (14) `AProceduralGrass` band patches, species MeadowGrass / RedFescue / WavyHairGrass in turn at
+`SWARD_DENSITY` 0.85. Each gets its piece of the line (`BandSpine`, cm about the patch, z = the sward's half width there:
+`sward_width`, 21 m in the open, 10 m under the ridge's old forest, 7 m on the river's gravel, wider round the hut, the
+camp, the spring and the gate) and the stretch it owns (`BandOwned`); C++ keeps a tuft by the distance to the line (bare on
+the trodden track to 1..2.2 m, full beside it, thinning from 0.45 x to 1 x an edge that wavers 0.7..1.3 x the half width
+by one world noise), by its share of the stretch (neighbours cross-fade over 40 m, so their species blend) and by a
+seedless clump noise; tufts shrink toward the edge. The rectangle only bounds the band. Before (60 m squares every 120 m
+from the gate, 16 actors): ~318k tufts nominal, ~271k on grass sites, 40 % of the ground 2..15 m off the trail between the
+gate and the spring grassed, none from the Polar station to the gate; after: 14 actors, ~273k / ~263k tufts, 97 % (80 %
+over the whole trail) (`python3 tools/north_grass_estimate.py [out_dir]`, maps of both).
 
 **Herb patches.** `AForestFloor` draws its herbs only in wild woods, so the meadow flowers come from `AProceduralGrass`:
 when its `Species` names a plant system herb instead of a grass it scatters that herb (as a drift: thinning toward the

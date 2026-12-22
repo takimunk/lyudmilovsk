@@ -814,22 +814,119 @@ def herb_patches(seed0=1400):
     return out
 
 
-def grass_patches(seed0=1200):
-    """Meadow grass where the hero walks and stops: round the hut, the camp, the spring and along the trail between
-    them, as world_map.grass_patches rows; then the herb patches (herb_patches)."""
-    out = []
+# The sward along the trail (Polar -> footbridges -> gate -> hut -> camp -> spring): not 60 m squares every 120 m (a
+# checkerboard of carpets and bare ground, ~44 % of the trail's surroundings) but one continuous verge with soft
+# irregular edges, cut into SWARD_CHUNKS AProceduralGrass "band" patches. Each patch gets a piece of the trail's line
+# (BandSpine: points with the sward's half width there) and the stretch of it it owns (BandOwned); C++ grows a tuft by
+# the distance to the line (bare on the trodden track, full beside it, thinning out to a noise-wavered edge) and by its
+# share of the stretch (neighbours cross-fade over 2 x SWARD_BLEND m, so their species blend, no seam). One world noise
+# for every patch: neighbours line up. Same actor count as the squares, fewer tufts (tools/north_grass_estimate.py).
+SWARD_CHUNKS = 14
+SWARD_STEP = 5.0                 # m between the spine's points
+SWARD_BLEND = 20.0               # m: half the cross-fade between neighbouring band patches
+SWARD_WIDTH = 21.0               # m: the sward's half width in the open (the noise makes it 0.7..1.3 x this)
+SWARD_WOODS = 10.0               # ... under the ridge's old forest (needles and moss there, a grassy verge only)
+SWARD_PLAIN = 7.0                # ... across the river's gravel plain (the bars' grass; the water and bridges stay bare)
+SWARD_DENSITY = 0.85             # x the species' tufts per m2 (a looser sward than the old carpets, over more ground)
+SWARD_PLACES = ((HUT, 22.0, 45.0), (CAMP, 30.0, 55.0), (SPRING, 16.0, 40.0), (GATE, 8.0, 30.0))  # + m, within ~m
+
+
+@functools.lru_cache(maxsize=1)
+def sward_line():
+    """The trail the sward follows, Polar station to the hot spring, as (x, y) every SWARD_STEP m (routed as
+    tools/terrain.py routes the tracks, plus the straight crossing of the river's plain)."""
+    import terrain as T                              # (late: terrain imports world_map, which imports this module)
+    an = T._anchors()
+    a, b, _ = _crossing()
+    legs = [T._route(an["polar"], an["river_south"]), [a, b], T._route(an["river_north"], an["north_gate"]),
+            T._route(an["north_gate"], an["north_meadow"]), T._route(an["north_meadow"], an["north_camp"]),
+            T._route(an["north_camp"], an["north_spring"])]
+    raw = []
+    for leg in legs:
+        for p in leg or ():
+            if not raw or math.hypot(p[0] - raw[-1][0], p[1] - raw[-1][1]) > 1e-3:
+                raw.append((float(p[0]), float(p[1])))
+    out, carry = [raw[0]], 0.0
+    for (ax, ay), (bx, by) in zip(raw, raw[1:]):
+        seg = math.hypot(bx - ax, by - ay)
+        t = SWARD_STEP - carry
+        while t <= seg:
+            out.append((ax + (bx - ax) * t / seg, ay + (by - ay) * t / seg))
+            t += SWARD_STEP
+        carry = seg - (t - SWARD_STEP)
+    if math.hypot(raw[-1][0] - out[-1][0], raw[-1][1] - out[-1][1]) > 0.5:
+        out.append(raw[-1])
+    return out
+
+
+def sward_width(x, y):
+    """The sward's half width (m) beside the trail at this point of it: narrow under the old forest and across the river's
+    gravel, wide in the open meadows, widest round the hut, the camp and the spring (where the hero stops and looks)."""
+    a, b, _ = _crossing()
+    if min(a[1], b[1]) - 4.0 < y < max(a[1], b[1]) + 4.0 and abs(x - a[0]) < 25.0:
+        w = SWARD_PLAIN
+    else:
+        mix, c = wood(x, y)
+        w = SWARD_WOODS if mix in ("old", "ridge_pine", "ridge_spruce") and c > 0.5 else SWARD_WIDTH
+    for (px, py), extra, reach in SWARD_PLACES:
+        d = math.hypot(x - px, y - py)
+        w += extra * max(0.0, 1.0 - (d / reach) ** 2)
+    return w
+
+
+def sward_patches(seed0=1200):
+    """The trail's sward as world_map.grass_patches rows with a tenth item, the band's settings for import_world:
+    {"band_spine": [(x, y, half width) cm about the patch's centre], "band_owned": (from, to) cm of arc along the
+    spine (beyond the trail's ends: no fade), "band_blend": cm, "trace_up"/"trace_down": cm}."""
+    import terrain as T
+    line = sward_line()
+    s = [0.0]
+    for (ax, ay), (bx, by) in zip(line, line[1:]):
+        s.append(s[-1] + math.hypot(bx - ax, by - ay))
+    width = [sward_width(x, y) for x, y in line]
+    total = s[-1]
     meadow = ("MeadowGrass", "RedFescue", "WavyHairGrass")
-    spots = [HUT, CAMP, (CAMP[0] + 60.0, CAMP[1]), (CAMP[0], CAMP[1] + 60.0), (CAMP[0] - 60.0, CAMP[1]),
-             (CAMP[0], CAMP[1] - 60.0), (SPRING[0] + 40.0, SPRING[1] - 50.0)]
-    spots += trail_points(120.0)
-    seen = []
-    for i, (x, y) in enumerate(spots):
-        cx, cy = round(x / 60.0) * 60.0, round(y / 60.0) * 60.0
-        if (cx, cy) in seen or tree_free(cx, cy) and sulfur(cx, cy) > 0.5:
-            continue
-        seen.append((cx, cy))
-        out.append((cx, cy, 30.0, 30.0, meadow[len(seen) % 3], seed0 + len(seen), 1.0, 0.0, 80.0))
-    return out + herb_patches()
+    out = []
+    for k in range(SWARD_CHUNKS):
+        s0, s1 = total * k / SWARD_CHUNKS, total * (k + 1) / SWARD_CHUNKS
+        wmax = max(w for w, sv in zip(width, s) if s0 - SWARD_BLEND - 60.0 <= sv <= s1 + SWARD_BLEND + 60.0)
+        margin = SWARD_BLEND + 1.3 * wmax + 25.0
+        idx = [i for i, sv in enumerate(s) if s0 - margin <= sv <= s1 + margin]
+        # the rectangle: what the patch may own (its stretch and the cross-fades), out to the widest noisy edge
+        own = [i for i in idx if s0 - SWARD_BLEND <= s[i] <= s1 + SWARD_BLEND]
+        ext = [1.3 * width[i] + 3.0 for i in own]
+        x0 = min(line[i][0] - e for i, e in zip(own, ext))
+        x1 = max(line[i][0] + e for i, e in zip(own, ext))
+        y0 = min(line[i][1] - e for i, e in zip(own, ext))
+        y1 = max(line[i][1] + e for i, e in zip(own, ext))
+        if k == 0 or k == SWARD_CHUNKS - 1:
+            # the trail's ends: the sward ends by its width round the last point, no cross-fade
+            for i in (0, len(line) - 1):
+                if i in idx:
+                    e = 1.3 * width[i] + 3.0
+                    x0, x1 = min(x0, line[i][0] - e), max(x1, line[i][0] + e)
+                    y0, y1 = min(y0, line[i][1] - e), max(y1, line[i][1] + e)
+        cx, cy = round((x0 + x1) / 2, 1), round((y0 + y1) / 2, 1)
+        hx, hy = round((x1 - x0) / 2 + 1.0, 1), round((y1 - y0) / 2 + 1.0, 1)
+        zs = [T.ground_z(line[i][0] + dx, line[i][1] + dy) for i in own[::3]
+              for dx, dy in ((0.0, 0.0), (width[i], 0.0), (-width[i], 0.0), (0.0, width[i]), (0.0, -width[i]))]
+        zc = T.ground_z(cx, cy)
+        z0, z1 = min(zs) - 12.0, max(zs) + 12.0
+        base = s[idx[0]]
+        band = {"band_spine": [(round((line[i][0] - cx) * 100.0), round((line[i][1] - cy) * 100.0), round(width[i] * 100.0))
+                               for i in idx],
+                "band_owned": (-1.0e7 if k == 0 else round((s0 - base) * 100.0), 1.0e7 if k == SWARD_CHUNKS - 1 else round((s1 - base) * 100.0)),
+                "band_blend": SWARD_BLEND * 100.0,
+                "trace_up": round(max(3000.0, (z1 - zc + 20.0) * 100.0)),
+                "trace_down": round(max(6000.0, (zc - z0 + 20.0) * 100.0))}
+        out.append((cx, cy, hx, hy, meadow[k % 3], seed0 + 1 + k, SWARD_DENSITY, round(z0, 1), round(z1, 1), band))
+    return out
+
+
+def grass_patches(seed0=1200):
+    """Meadow grass along the trail where the hero walks and stops (the hut, the camp and the spring on it), as
+    world_map.grass_patches rows (sward_patches); then the herb patches (herb_patches)."""
+    return sward_patches(seed0) + herb_patches()
 
 
 # --- the trail ----------------------------------------------------------------------------------------------------

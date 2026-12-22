@@ -435,10 +435,88 @@ void AProceduralGrass::Scatter()
 	const int32 X0 = FMath::FloorToInt(Reach.Min.X / Cell), X1 = FMath::CeilToInt(Reach.Max.X / Cell);
 	const int32 Y0 = FMath::FloorToInt(Reach.Min.Y / Cell), Y1 = FMath::CeilToInt(Reach.Max.Y / Cell);
 	const int32 MaxTufts = 400000;
+
+	// a band patch (the North's sward along its trail): the line in world cm (Z: the half width), its arc length, and for every
+	// BandNodeCm node of the rectangle the segment nearest to it (a tuft then measures only the few segments about that one)
+	const bool bBand = !Herb && !DensityAt && BandSpine.Num() >= 2;
+	static constexpr float BandNodeCm = 400.f;
+	static constexpr int32 BandWindow = 3;
+	TArray<FVector> BandPts;
+	TArray<float> BandArcs;
+	TArray<int32> BandNearest;
+	/** Per node: no tuft within BandNodeCm of it can be in the sward (further from the line than its widest edge). */
+	TBitArray<> BandNodeFar;
+	int32 BandNodesX = 0, BandNodesY = 0;
+	if (bBand)
+	{
+		BandPts.Reserve(BandSpine.Num());
+		BandArcs.Reserve(BandSpine.Num());
+		for (const FVector& SpinePoint : BandSpine)
+		{
+			const FVector SpineWorld = Xf.TransformPosition(FVector(SpinePoint.X, SpinePoint.Y, 0.0));
+			BandArcs.Add(BandPts.Num() ? BandArcs.Last() + (float)FVector2D::Distance(FVector2D(SpineWorld.X, SpineWorld.Y), FVector2D(BandPts.Last().X, BandPts.Last().Y)) : 0.f);
+			BandPts.Add(FVector(SpineWorld.X, SpineWorld.Y, SpinePoint.Z));
+		}
+		BandNodesX = FMath::CeilToInt(Reach.GetSize().X / BandNodeCm) + 1;
+		BandNodesY = FMath::CeilToInt(Reach.GetSize().Y / BandNodeCm) + 1;
+		BandNearest.SetNumUninitialized(BandNodesX * BandNodesY);
+		BandNodeFar.Init(false, BandNodesX * BandNodesY);
+		float BandWidest = 100.f;
+		for (const FVector& SpinePoint : BandPts) BandWidest = FMath::Max(BandWidest, (float)SpinePoint.Z);
+		// the edge wavers out to 1.3 x the half width; a tuft is at most ~0.71 x BandNodeCm from its node
+		const double BandReachSq = FMath::Square(1.3 * BandWidest + 0.75 * BandNodeCm);
+		for (int32 BandNy = 0; BandNy < BandNodesY; BandNy++)
+		{
+			for (int32 BandNx = 0; BandNx < BandNodesX; BandNx++)
+			{
+				const FVector2D BandNodeAt(Reach.Min.X + BandNx * BandNodeCm, Reach.Min.Y + BandNy * BandNodeCm);
+				double BandBestSq = TNumericLimits<double>::Max();
+				int32 BandBest = 0;
+				for (int32 BandSeg = 0; BandSeg + 1 < BandPts.Num(); BandSeg++)
+				{
+					const FVector2D BandSegA(BandPts[BandSeg].X, BandPts[BandSeg].Y), BandSegAB = FVector2D(BandPts[BandSeg + 1].X, BandPts[BandSeg + 1].Y) - BandSegA;
+					const double BandSegLenSq = BandSegAB.SizeSquared();
+					const double BandSegT = BandSegLenSq > 1.0 ? FMath::Clamp(FVector2D::DotProduct(BandNodeAt - BandSegA, BandSegAB) / BandSegLenSq, 0.0, 1.0) : 0.0;
+					const double BandDistSq = FVector2D::DistSquared(BandNodeAt, BandSegA + BandSegAB * BandSegT);
+					if (BandDistSq < BandBestSq)
+					{
+						BandBestSq = BandDistSq;
+						BandBest = BandSeg;
+					}
+				}
+				BandNearest[BandNy * BandNodesX + BandNx] = BandBest;
+				BandNodeFar[BandNy * BandNodesX + BandNx] = BandBestSq > BandReachSq;
+			}
+		}
+	}
+	// the band at a world point: distance to the line, cm, and the arc length and half width at its nearest point
+	auto BandMeasure = [&BandPts, &BandArcs, &BandNearest, BandNodesX, BandNodesY, &Reach](const FVector2D& BandAt, float& OutArc, float& OutHalf) -> float
+	{
+		const int32 BandNx = FMath::Clamp(FMath::RoundToInt((BandAt.X - Reach.Min.X) / BandNodeCm), 0, BandNodesX - 1);
+		const int32 BandNy = FMath::Clamp(FMath::RoundToInt((BandAt.Y - Reach.Min.Y) / BandNodeCm), 0, BandNodesY - 1);
+		const int32 BandMid = BandNearest[BandNy * BandNodesX + BandNx];
+		double BandBestSq = TNumericLimits<double>::Max();
+		for (int32 BandSeg = FMath::Max(BandMid - BandWindow, 0); BandSeg <= FMath::Min(BandMid + BandWindow, BandPts.Num() - 2); BandSeg++)
+		{
+			const FVector2D BandSegA(BandPts[BandSeg].X, BandPts[BandSeg].Y), BandSegAB = FVector2D(BandPts[BandSeg + 1].X, BandPts[BandSeg + 1].Y) - BandSegA;
+			const double BandSegLenSq = BandSegAB.SizeSquared();
+			const double BandSegT = BandSegLenSq > 1.0 ? FMath::Clamp(FVector2D::DotProduct(BandAt - BandSegA, BandSegAB) / BandSegLenSq, 0.0, 1.0) : 0.0;
+			const double BandDistSq = FVector2D::DistSquared(BandAt, BandSegA + BandSegAB * BandSegT);
+			if (BandDistSq < BandBestSq)
+			{
+				BandBestSq = BandDistSq;
+				OutArc = FMath::Lerp(BandArcs[BandSeg], BandArcs[BandSeg + 1], (float)BandSegT);
+				OutHalf = (float)FMath::Lerp(BandPts[BandSeg].Z, BandPts[BandSeg + 1].Z, BandSegT);
+			}
+		}
+		return (float)FMath::Sqrt(BandBestSq);
+	};
+
 	if (!Herb)
 	{
-		// at most one tuft a cell: no regrowing of the arrays through a 100k-tuft patch (they are freed at the end)
-		const int32 Cells = (int32)FMath::Min<int64>((int64)FMath::Max(X1 - X0, 0) * FMath::Max(Y1 - Y0, 0), MaxTufts);
+		// at most one tuft a cell: no regrowing of the arrays through a 100k-tuft patch (they are freed at the end); a band
+		// keeps a fraction of its rectangle's cells
+		const int32 Cells = (int32)FMath::Min<int64>((int64)FMath::Max(X1 - X0, 0) * FMath::Max(Y1 - Y0, 0) / (bBand ? 3 : 1), MaxTufts);
 		const int32 FarCells = Cells / FMath::Max(FarEvery, 2) + 1;
 		Near.Reserve(Cells);
 		NearDry.Reserve(Cells);
@@ -473,7 +551,34 @@ void AProceduralGrass::Scatter()
 			}
 			// a patchy sward: clumps and thin places on a scale of tens of metres
 			float Lush = 1.f;
-			if (DensityAt)
+			if (bBand)
+			{
+				// the sward along the trail: bare on the trodden track, full beside it, thinning to a wavering edge; this patch's
+				// share of its stretch (cross-fading with the neighbour's); clumps by one world noise (no seed: no seams)
+				const int32 BandNode = FMath::Clamp(FMath::RoundToInt((Y - Reach.Min.Y) / BandNodeCm), 0, BandNodesY - 1) * BandNodesX
+					+ FMath::Clamp(FMath::RoundToInt((X - Reach.Min.X) / BandNodeCm), 0, BandNodesX - 1);
+				if (BandNodeFar[BandNode])
+				{
+					continue;
+				}
+				float BandArc = 0.f, BandHalf = 0.f;
+				const float BandDist = BandMeasure(FVector2D(X, Y), BandArc, BandHalf);
+				const float BandNoise = 0.5f + 0.3f * FMath::Sin(X * 0.0021f + 0.9f * FMath::Sin(Y * 0.0013f)) + 0.2f * FMath::Sin(Y * 0.0029f - X * 0.0011f);
+				const float BandEdgeCm = FMath::Max(BandHalf, 100.f) * (0.7f + 0.6f * BandNoise);
+				const float BandEdge = 1.f - PlantModel::SmoothStep(0.45f * BandEdgeCm, BandEdgeCm, BandDist);
+				const float BandTrack = PlantModel::SmoothStep(100.f, 220.f, BandDist);
+				const float BandSpan = 2.f * FMath::Max(BandBlend, 100.f);
+				const float BandOwn = FMath::Clamp((BandArc - ((float)BandOwned.X - BandBlend)) / BandSpan, 0.f, 1.f)
+					* FMath::Clamp((((float)BandOwned.Y + BandBlend) - BandArc) / BandSpan, 0.f, 1.f);
+				const float BandClump = 0.5f + 0.25f * FMath::Sin(X * 0.0041f) + 0.25f * FMath::Sin(Y * 0.0033f + X * 0.0017f);
+				if (Hash01(U, (uint32)Cx, (uint32)Cy, 3) >= BandTrack * BandEdge * BandOwn * (0.55f + 0.45f * BandClump))
+				{
+					continue;
+				}
+				// shorter toward the edge and the track: the sward runs out, not cut off
+				Lush = BandEdge * BandTrack;
+			}
+			else if (DensityAt)
 			{
 				Lush = FMath::Clamp(DensityAt(FVector2D(X, Y)), 0.f, 1.f);
 				if (Hash01(U, (uint32)Cx, (uint32)Cy, 3) >= Lush)
@@ -537,7 +642,7 @@ void AProceduralGrass::Scatter()
 				}
 			}
 			const float Yaw = Hash01(U, (uint32)Cx, (uint32)Cy, 4) * 360.f;
-			const float Size = DensityAt ? 0.7f + 0.6f * Lush : 1.f;
+			const float Size = DensityAt ? 0.7f + 0.6f * Lush : (bBand ? 0.75f + 0.25f * Lush : 1.f);
 			const float Wide = (0.8f + 0.45f * Hash01(U, (uint32)Cx, (uint32)Cy, 5)) * Size;
 			const float Tall = (1.f + HeightVariation * (Hash01(U, (uint32)Cx, (uint32)Cy, 6) * 2.f - 1.f)) * Size;
 			if (Herb)
