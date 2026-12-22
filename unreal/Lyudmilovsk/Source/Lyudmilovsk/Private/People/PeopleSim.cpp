@@ -7182,14 +7182,23 @@ namespace LyudPeople
 						{
 							continue;
 						}
-						// (nor onto a seat of theirs: the promenade's kerb seats, a bench, a table's chairs)
+						// (nor onto a seat or a spot of their places that somebody may come to: the promenade's kerb seats, a
+						// gathering's spots, as JoinHuddle keeps off them; whoever comes to theirs would stand in them)
 						bool bSeat = false;
 						for (const int Pl : { P.Place, Q.Place })
 						{
 							for (size_t K = 0; Pl >= 0 && K < Places[(size_t)Pl].Slots.size() && !bSeat; K++)
 							{
 								const FSlot& Sl = Slots[(size_t)Places[(size_t)Pl].Slots[K]];
-								bSeat = Sl.Height > 0.f && (Sl.Pos - Cand).Len2D() < 0.45f && std::fabs(Sl.Pos.Z - Q.Pos.Z) < 1.f;
+								if (Sl.bBack || std::fabs(Sl.Pos.Z - Q.Pos.Z) > 1.f)
+								{
+									continue;
+								}
+								bSeat = (Sl.Pos - Cand).Len2D() < 0.45f;
+								for (size_t J = 0; J < Sl.Stands.size() && !bSeat; J++)
+								{
+									bSeat = (Sl.Stands[J] - Cand).Len2D() < 0.45f;
+								}
 							}
 						}
 						if (!bSeat && !TalkSpotTaken(Cand, P.Id, Q.Id))
