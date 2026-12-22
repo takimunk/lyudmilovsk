@@ -535,10 +535,10 @@ namespace SoakPeople
 						{
 							const FSlot* Rs = R->Reserved >= 0 ? &W.Slots[(size_t)R->Reserved] : nullptr;
 							const V3 At = !Rs ? R->Pos : R->StandI > 0 && R->StandI <= (int)Rs->Stands.size() ? Rs->Stands[(size_t)R->StandI - 1] : Rs->Approach;
-							std::printf("   %02d:%02d %-16s %s/%s %s slot %d res %d stand %d off its spot %.2f huddle %d partner %d meet %d walkwith %d why %s\n", (int)W.Hour,
+							std::printf("   %02d:%02d %-16s %s/%s %s slot %d res %d stand %d off its spot %.2f huddle %d partner %d meet %d walkwith %d why %s since %.0f rail %d-%d\n", (int)W.Hour,
 								(int)(std::fmod(W.Hour, 1.f) * 60.f), R->Key.c_str(), StateName(R->State), PoseName(R->Pose),
 								R->Activity >= 0 ? W.Activities[(size_t)R->Activity].Id.c_str() : "-", R->Slot, R->Reserved, (int)R->StandI, (R->Pos - At).Len2D(),
-								R->Huddle, R->Partner, R->MeetWith, R->WalkWith, R->Why.substr(0, 40).c_str());
+								R->Huddle, R->Partner, R->MeetWith, R->WalkWith, R->Why.substr(0, 40).c_str(), W.Time - R->StateStart, R->RailFrom, R->RailTo);
 						}
 						std::printf("     %.2f m apart\n", (Q.Pos - P.Pos).Len2D());
 					}

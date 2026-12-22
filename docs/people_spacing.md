@@ -124,3 +124,70 @@ aside.
 Known remainders (data, not the sim): the diner's booth seats (`people_places.json`, `diner`) come in pairs 0.26 m
 apart, two diners at a booth sit in each other (most of what is left: 1-8 pairs a look); P-MARKET's lines 2/3, 6/7 and
 10/11 have their third spots 0.2 m apart; P-SANATORIUM and P-CLUB3 have staff and visitor slots on one point indoors.
+
+## The soak: `tools/peoplesim/run.sh soak [part]`
+
+`soak_people.h`: the bodies over a long stretch of the game, not six chosen hours. A week of each season (January with
+the rink and the snow, April with the subbotnik, July's heat with the beach, October with the Sea Festival), each in two
+halves of 84 h, the festival days of `festivals.json` in 2027 (four parts), and a November storm (pouring, a gale) with
+the amber morning after it. Each day has its own weather (warmest, coldest, wind, cloud, a spell of rain or snow) and the
+game's conditions for it: `LyudStreet::Conditions` (the weekend fair Friday to Sunday, the promenade's evenings and dances,
+the hall's dances, the barrel), the winter's (rink, walrus, banya) and the festivals' gatherings as
+`ULyudFestivalSubsystem` sends them. Played at 1 s steps, looked at every 15 s after a second at 10 Hz:
+
+* **overlap**: two drawn bodies within 0.42 m on one floor (as `spacing`), a look; still pairs; the most in one look;
+* **furniture**: somebody on their feet within 0.25 m of a seat's, a bench's, a bed's point that is not theirs (the seat
+  clips stand 0.3 m in front of the seat, `SeatApproach`);
+* **two in one seat**: a seat for one with two sitting at it, or two sitting bodies within 0.4 m;
+* **crowds let out**: 10 ending what they did at one place within two minutes (a film at P-CLUB2-CINEMA, the dances at
+  P-HALL-DANCE, a class; a holiday's gathering over the places of its kind), or 6 off one train or cable car: the most
+  pairs with one of them in it over the next 5 minutes.
+
+Each part prints its worst places and kinds and ends with `SOAK <part> <metric> <value>` rows;
+`python3 tools/peoplesim/soak_table.py DIR [DIR2]` makes a table of a directory of outputs (two: before → after). A part
+takes 2-7 minutes; `SOAK_SPAN=2027-01-15,18,5 run.sh soak span` plays a span of one's own, `SOAK_PLACE=<id>` prints each
+pair at a place with where both stand against their spots.
+
+What it found and what was done at the source:
+
+* a standing slot for three off the walk grid (on a deck, on the ice) kept its capacity with no spots of its own laid:
+  three stood on one point (the bonfire's 29 spots, the ice hole's deck). `LayStands` holds such a slot to the spots it
+  has; the ice hole's deck has a spot a body (`tools/winter_play/winter_play.py`, three staggered rows);
+* a talk's partner walked up to a point a metre from the other, onto whoever stood there (a holiday's mingling crowd):
+  `TalkPairs` takes the first point round the other that nobody stands on, is going to, or sits at (`TalkSpotTaken`);
+* the promenade's kerb seats, the pond's, the yards' and the kiosks' benches had no approach: a walk's stop stood on the
+  seat's point. `SeatApproach` gives every outdoor bench the step in front;
+* one bench, two places (the sanatorium's lobby bench and the cure's waiting seat on it): `LinkSameSeats` links seats
+  of two places on one seat, one taken takes the other (`FSlot::SameSeat`, `Blocked`);
+* two passengers whose ids fell on one boarding point waited in each other: `ToFreeBoarding` sends the second along the
+  platform to a free point;
+* a standing activity at an indoor chair (sheltering from the rain in the hall, whose seats are its visit slots) stood at
+  its approach, in the row behind among the sitters: `PoseAt` sits them on it.
+* two waiting for a train at one door: the doors along the platform (`ToFreeBoarding`) are tried 0.7 m apart, not only
+  the halt's eight boarding points;
+* the talk's walk-up point also keeps off the seats' and the standing spots of both places, so a talker does not take
+  the spot somebody is about to come to;
+* a walk called off on the way left the partner talking to nobody, standing on the spot it had walked up to: the
+  partner is let go (`TalkEnd`), as `unique` expects.
+
+Left: walkers brushing past standers at the fair and in the square's audience (moving pairs, 0.3-1 a look on a holiday),
+skaters on the rink (~0.1), the diner's booth seats, the ship's bunks (one point for two berths, left out). The film and
+the dances end per person (a film's length is drawn for each), so the club lets nobody out as one crowd.
+
+origin/main → this branch (the same harness on both, per look):
+
+| part | overlap | overlap_still | overlap_max | furniture_stand | furniture_walk | seat_twin | seat_close | releases | release_max | release_mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| winter1 | 2.416 → 0.253 | 2.113 → 0.111 | 481 → 11 | 0.101 → 0.015 | 0.618 → 0.225 | 0.0000 → 0.0000 | 0.0014 → 0.0000 | 70 → 68 | 465 → 11 | 28.83 → 1.01 |
+| winter2 | 2.080 → 0.687 | 1.332 → 0.203 | 364 → 11 | 0.065 → 0.005 | 0.747 → 0.266 | 0.0000 → 0.0000 | 0.0001 → 0.0000 | 73 → 68 | 351 → 10 | 17.30 → 1.01 |
+| spring1 | 0.913 → 0.260 | 0.642 → 0.120 | 408 → 6 | 0.394 → 0.097 | 0.478 → 0.189 | 0.0000 → 0.0000 | 0.0528 → 0.0000 | 36 → 30 | 406 → 5 | 55.22 → 0.63 |
+| spring2 | 1.444 → 0.670 | 0.638 → 0.126 | 406 → 15 | 0.351 → 0.092 | 0.544 → 0.218 | 0.0000 → 0.0000 | 0.0075 → 0.0000 | 47 → 51 | 406 → 4 | 25.77 → 0.63 |
+| summer1 | 1.299 → 0.348 | 0.990 → 0.145 | 408 → 8 | 1.258 → 0.229 | 0.490 → 0.230 | 0.0000 → 0.0000 | 0.0653 → 0.0000 | 43 → 37 | 406 → 4 | 41.58 → 0.49 |
+| summer2 | 1.491 → 0.975 | 0.431 → 0.115 | 468 → 14 | 0.494 → 0.205 | 0.831 → 0.443 | 0.0000 → 0.0000 | 0.0076 → 0.0000 | 77 → 76 | 465 → 4 | 16.68 → 0.58 |
+| autumn1 | 1.295 → 0.309 | 1.008 → 0.174 | 437 → 7 | 0.328 → 0.076 | 0.435 → 0.177 | 0.0000 → 0.0000 | 0.0434 → 0.0000 | 45 → 41 | 435 → 3 | 44.07 → 0.63 |
+| autumn2 | 1.699 → 0.552 | 1.066 → 0.116 | 437 → 15 | 0.336 → 0.102 | 0.530 → 0.207 | 0.0000 → 0.0000 | 0.0000 → 0.0000 | 57 → 52 | 435 → 3 | 21.63 → 0.67 |
+| storm | 1.694 → 0.158 | 1.493 → 0.036 | 211 → 4 | 0.006 → 0.000 | 0.127 → 0.064 | 0.0000 → 0.0000 | 0.0000 → 0.0000 | 26 → 36 | 210 → 2 | 13.23 → 0.53 |
+| fest1 | 11.915 → 1.168 | 10.662 → 0.107 | 175 → 15 | 0.775 → 0.153 | 0.857 → 0.394 | 0.0000 → 0.0000 | 0.0000 → 0.0000 | 120 → 147 | 171 → 3 | 4.15 → 0.47 |
+| fest2 | 11.585 → 1.553 | 9.449 → 0.161 | 147 → 21 | 1.666 → 0.162 | 0.683 → 0.248 | 0.0000 → 0.0000 | 0.0225 → 0.0001 | 118 → 124 | 136 → 6 | 3.75 → 0.90 |
+| fest3 | 7.572 → 0.606 | 6.716 → 0.142 | 154 → 13 | 1.474 → 0.146 | 0.616 → 0.258 | 0.0000 → 0.0000 | 0.0000 → 0.0000 | 74 → 67 | 136 → 6 | 9.31 → 0.73 |
+| fest4 | 8.063 → 1.481 | 6.120 → 0.084 | 164 → 17 | 1.428 → 0.113 | 0.733 → 0.383 | 0.0000 → 0.0000 | 0.0057 → 0.0000 | 151 → 179 | 153 → 7 | 2.87 → 0.72 |
