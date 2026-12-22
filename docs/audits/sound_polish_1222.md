@@ -168,3 +168,106 @@ the floor DSP placed at the runner, a later job; the NPC talk lines are 2D, so t
   `UAudioComponent::SetLowPassFilterEnabled` / `SetLowPassFilterFrequency`; the plain `enum class ELyudUISound` in a UHT
   header. Behaviour risk: that the built-in reverb is heard at all depends on the project's reverb submix (UE5's audio
   mixer sends spatialized sounds by their attenuation's reverb send).
+
+## Round 3 (branch `polish3-snd-1222`): the town and the coast through a day and every weather
+
+How it was measured: `tools/audiosim/run.sh day` (new, `tools/audiosim/day.cpp`) plays whole days through the game's
+own rules of the day, moved for it into plain C++ (`Private/Audio/SoundscapeDay.h`: the town's murmur, the crickets,
+the far one-shots' rates, the shore search; `ULyudSoundscapeSubsystem` calls the same functions), and the bed
+(AmbienceDSP). Five places in map metres: the club's cliff top (85, 30, 43 m up, 55 m from the high-water line), the
+promenade (125, 900), a town street (-450, 1000, sheltered, street trees), the pier's head (300, 905, over the flat),
+the forest's edge on the upland over the club (-150, -120, 61 m up). Seven of the weather engine's own days (game seed,
+Sept 2026 .. Aug 2027): clear summer 3 Aug, clear winter 2 Feb, windy autumn 24 Nov, rain 22 Oct, thunderstorm 31 Jul,
+fog 5 Jun, snow 2 Jan. The wind at the ear from the wind model (2 m, the place's exposure, crowns among trees), the
+sea's Hs from the sea-state wind, a 3 m tide over the 1:80 flat (the waterline moves ~240 m), the sun from the weather
+model. Every half hour 4 s of the bed, each layer's level (dBFS), the stereo balance, the murmur's level (`town_far`
+-24.6 LUFS x its gain), the far one-shots' rates, old rules beside new. `run.sh walk`: the surf from the cliff top down
+the stair to the water. `DayTest` (in `run.sh test`) checks the rules hourly over the whole year at the five places.
+The bed's levels are dBFS RMS (about LUFS for these broadband sounds); nothing was heard in the engine.
+
+The day's headline (new rules; quiet = the bed's total RMS): a clear summer day on the cliff runs -54 dBFS at 6 h to
+-34 at 13 h (the sea breeze), the night -45..-49 with the crickets the loudest layer (~-46) over the far surf (-57..-68)
+and the town's murmur at -50..-67 until one; a still clear winter day in the town street is -55..-61 under the murmur's
+-39.5 from 8 to 21 h; a gale on the cliff -25..-36 (wind 48 of 48 half-hours); rain on the pier -22..-36 (the breakers
+behind, the slopping below). No place-day falls under -60 for more than an hour (the town street on a frosty February
+night: two half-hours at -61). The wind's swings between half-hours stay under 6 dB except where a fog signal's blast
+falls in the window.
+
+Findings, most audible first (old -> new; each fixed on this branch unless it says open):
+
+1. **The town's murmur kept the sun's clock, not the town's.** It rose at sun -4 deg and fell at +10: at 55 N that is
+   2:50 am in June (222 place-hours a year of murmur between 1:30 and 4:30) and gone by 16:40 in December (the
+   street's evening rush 17-19 h under 0.4 of full on 297 of 728 evenings). Now `Day::TownActivity`: up from 5:30,
+   full 8-20 h (21 h in high summer), a third by 23 h, gone by 1 h: 0 small-hour place-hours, 0 dark evenings, never
+   more than 0.05 of full in five minutes. It was also gated by the distance to the sea alone (80 -> 400 m): heard
+   in the North's volcano country and the upland's forest, not at all on the promenade, and at the club it breathed
+   with the tide (-99 at high water, -41 at low, the same afternoon). Now round the town (full within 700 m of its
+   centre, gone past 1.8 km; 0 in the North, 0.78 from the forest over the club), stepping back to 0.45 by the surf,
+   -45% in heavy rain, -30% in fog: the promenade's day -40..-46, the cliff's -41..-48.
+2. **The surf came nearer in jumps, from the wrong place.** The ring search took the radius of the first ring that
+   had water (3, 6, 12 .. 384 m) and whichever of its rays came first: walking from the cliff top to the water the
+   surf stood at 192 m, 96, 48, 24, 12 whatever the real distance (up to twice it), stepped by up to 5.0 dB at each
+   ring, and its pan was up to 45 deg off the nearest water. `Day::FindShore` halves along each hit ray to the edge:
+   0.2 dB a metre, 3%, 0 deg (`run.sh walk`).
+3. **The pier's head heard the waves breaking under its feet** (the nearest water 3 m below), at the beach's full
+   crash. Over water the surf is now where the waves break (the water shoaling under 1.3 Hs toward the beach, ~150 m
+   behind) and the bed's new `OverWater` voice slops round the piles (seeded slops by the sea's height): the pier's
+   surf voice 0.009 -> 0.017 with the slopping, under the beach's 0.038.
+4. **The fog signal drowned everything 1.5 km round.** -17 dBFS at the club's cliff (450 m), -23 in the town street
+   (1.5 km): over a near thunderclap and every spoken line (~-20 LUFS). 9 dB lower: -25 dBFS at 450 m, still the loudest
+   thing in a fog (the day tables' fog days: total max -17.2 -> -24.3 at the cliff, -23.2 -> -31.6 in the street).
+5. **Crickets.** The same ten singers every night of the game, leaning 2-6 dB to the left ear on every summer night
+   (the bed's seed put most of them left); now drawn anew each night while silent (`Night`), in pairs across the ears:
+   a dozen nights lean at most 2.4 dB, 0.05 dB on average, and differ 2x in loudness; 0.6..1 of the chorus by a seeded
+   night. They sang on the wet sand and on the pier (537 place-hours a year) and in any wind; now not at the water,
+   not over 9 m/s (the engine's summer nights are calm at these places, so a forced gale night is the check). Their
+   dark ramp moved 0.12 of the chorus in five minutes at midsummer: now over 10 deg of sun, 0.10.
+6. **Repetition of the far one-shots.** The buoy rang up to 16 times an hour per take (3 takes) on a breezy afternoon
+   at the cliff and the promenade, the ships' foghorn 15 (2 takes) in fog, the far dogs 10.5 (4 takes) every night all
+   night; now at most 6 of any take an hour (buoy 0.8 -> 0.3 a minute, foghorn 0.5 -> 0.2, the dogs 0.7 -> 0.3 and
+   mostly in the evening, half as often in the small hours, a seeded night 0.3..1.25: nights differ by 48%, lost in a
+   gale). Ships' horns and foghorns get 5% pitch apiece (other ships).
+7. **The murmur's fade-in was cut to a second** (as the music's in round 1, finding 3): `AdjustVolume(1 s)` every
+   second restarted the 4 s `FadeIn`. Now no adjustment until it ends, then a 3 s glide each second. Its one 20 s loop
+   heard all day now wanders 0.8..1.12 in level every 5-11 s and each fade-in starts at a random point of the take.
+8. **A change of what falls was a cut.** The weather's kinds are 0/1 at its type switches (drizzle, hail, showers), and
+   82% of the rain's change of colour came in the first quarter second at a drizzle-to-rain switch; eased over ~12 s
+   in the bed now: 4%.
+9. **The dawn chorus switched** (tools/birdsim, BirdVoice): each species' song came on at full at its turn, dropped to
+   a quarter in one second 1.75 h later, to 0.08 at sunrise + 4 h; the dusk song on and off; every bird's calls jumped
+   tenfold at first and last light. All eased now (a blackbird's rate changes at most 0.37 a minute in a minute, was
+   0.70; the order and the minutes from sunrise unchanged), a fading song hands over to the calls, and a wind over
+   8 m/s quiets them (0.21 a minute at 14 m/s against 3.0). The birdsim suite's 13 failures are the ones it had before.
+10. **Checked and fine.** No dead silences outdoors (above); the gale leaves headroom (-24.6 dBFS at worst); the
+    seasons' leaves and the far surf are continuous through the day; the ship horns' rate (2.4 a take an hour) and
+    the gulls (contact calls at a tenth at night, long calls only in the morning's first three hours) are right for the
+    hour.
+
+Open: the bed has no "room tones through windows" from the street (a lit window's radio or kitchen as you pass); the
+town has one murmur loop for every hour (morning traffic and an evening's voices would want takes of their own,
+Dima's); the far one-shots are not muffled indoors (only quieter); the tide in the sim is a plain 3 m cosine (the
+game's own tide has springs and neaps); the murmur's level is the take's measured LUFS, not heard.
+
+### What to hear in the engine (round 3)
+
+- The town's clock: `Dev.Tp town_road.square`, `Dev.Do time.dawn` (5:30): no murmur yet,
+  rising by eight; `Dev.Do time.night` (23:30): faint, gone by one. In December at 17:30 (dark): the town still hums.
+  `lyud.Sound.Debug 1` shows `day: town .. crickets .. dogs ..`.
+- The North (`Dev.Tp north_beach`) and the forest over the club: no town; the club's cliff: the town far below, faint.
+- The surf: from `Dev.Tp cliff_lookout` along the cliff walk, down `cliff_stair` to `beach_under_club`: it comes
+  nearer smoothly, from where the sea is (turn the head); no jumps when crossing ~48 m and ~24 m from the water.
+- The pier: `Dev.Tp wind_pier_head` (15:00): water slopping below, the breakers behind toward the beach, not under the
+  feet; walk back to the beach: the breakers come up.
+- Fog: `lyud.Weather.Preset fog` at the club's cliff: the diaphone loud, but a talk stays clear over it.
+- A summer night (July, `Dev.Do time.night`, `lyud.Weather.Preset clear`) in a meadow by the club: crickets both sides;
+  `Dev.Do time.plus_day`: another night, other crickets; on the pier and the wet sand: none; `lyud.Weather.Preset storm`:
+  they stop.
+- Drizzle to rain: `lyud.Weather.Preset drizzle`, then `lyud.Weather.Preset rain` (with `lyud.Weather.PresetBlend 0`):
+  the hiss changes over seconds.
+- Dawn in May in a garden: the chorus builds species by species, the robin first, and thins over half an hour, no
+  switch.
+- Compile risks (written blind): `UAudioComponent::FadeIn(Duration, Level, StartTime)` with a start time on a looping
+  wave (`USoundBase::GetDuration()` reports the endless loop's 10000 s, so the take's ~20 s is assumed then),
+  `FDateTime - FDateTime` -> `FTimespan::GetTotalDays()`, `FMath::FloorToDouble`, the forward declaration
+  `namespace LyudAudio { namespace Day { struct FDayInput; } }` in the UHT header, a templated `FindShore` taking a lambda
+  over `ALyudSea::DepthAt` (cast to double for `FVector`).
