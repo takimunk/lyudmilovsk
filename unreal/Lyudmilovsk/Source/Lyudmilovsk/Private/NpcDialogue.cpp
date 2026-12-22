@@ -24,6 +24,7 @@
 #include "LyudSave.h"
 #include "LyudText.h"
 #include "Sky/LyudSky.h"
+#include "Weather/LyudWeather.h"
 #include "Components/AudioComponent.h"
 #include "People/LyudBodyAnim.h"
 #include "People/TownTalk.h"
@@ -209,7 +210,9 @@ FName UNpcDialogueSubsystem::NpcSunState(const UWorld* World)
 	{
 		return TEXT("night");
 	}
-	if (CVarOvercast.GetValueOnGameThread() > 0)
+	// a grey sky by the weather, as the town's barks see it (LyudBarks::SunState: cloud over 0.75), or by the switch
+	const ULyudWeatherSubsystem* NpcWeather = ULyudWeatherSubsystem::Get(World);
+	if (CVarOvercast.GetValueOnGameThread() > 0 || (NpcWeather && NpcWeather->GetSky().Cloud > 0.75f))
 	{
 		return TEXT("cloudy");
 	}
