@@ -141,7 +141,9 @@ OPEN_SCREENS += ("barber", "clothes", "fitting")
 TOPIC_FIELDS = ("id", "k", "lines", "once", "gives", "everywhere")
 MAX_TOPICS = 8
 # room tones (docs/city_interiors.md "Room tones")
-TONE_FIELDS = ("loop", "volume", "shots", "every", "shot_volume", "closed", "weather", "windows", "about")
+TONE_FIELDS = ("loop", "volume", "shots", "every", "shot_volume", "closed", "weather", "windows", "floor", "about")
+# what the hero's steps sound on in a room of the tone (ULyudSoundscapeSubsystem::SetIndoorFloor; no floor: linoleum)
+TONE_FLOORS = ("wood", "tile", "lino", "carpet")
 # the reading view (docs/city_interiors.md "The reading page"): what a text is, how long a page takes, the kinds a reading act is for
 TEXT_KINDS = ("book", "notice", "ledger", "newspaper")
 TEXT_FIELDS = ("title", "kind", "minutes", "pages", "collect", "gen")
@@ -1463,6 +1465,12 @@ def build_tones(plan_places, reg):
             win = 0
         if win:
             rec["windows"] = float(win)
+        floor = t.get("floor")
+        if floor is not None:
+            if floor not in TONE_FLOORS:
+                err("%s: floor %s is not one of %s" % (where, floor, ", ".join(TONE_FLOORS)))
+            else:
+                rec["floor"] = floor
         out[tid] = rec
     by = {k: v for k, v in CONTENT_EXTRA["tone_by"].items() if not k.startswith("_")}
     for k, v in by.items():

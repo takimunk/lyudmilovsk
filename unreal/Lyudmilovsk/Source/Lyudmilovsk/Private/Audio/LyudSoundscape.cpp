@@ -48,7 +48,7 @@ namespace
 	TAutoConsoleVariable<float> CVarMusicGap(TEXT("lyud.Music.Gap"), 1.f, TEXT("Scale on the silences between music cues (0.1 = almost back to back)."));
 	TAutoConsoleVariable<FString> CVarMusicMood(TEXT("lyud.Music.Mood"), TEXT(""), TEXT("Force the music's mood (club, dawn, day, dusk, night, rain, storm, snow, sea, flight); empty = by the moment."));
 	TAutoConsoleVariable<int32> CVarSoundscapeDebug(TEXT("lyud.Sound.Debug"), 0, TEXT("1: print what the soundscape hears on screen."));
-	TAutoConsoleVariable<int32> CVarSteps(TEXT("lyud.Sound.Steps"), 1, TEXT("1: the player's footsteps outdoors (snow, slush, puddles, ice, earth); 0: none."));
+	TAutoConsoleVariable<int32> CVarSteps(TEXT("lyud.Sound.Steps"), 1, TEXT("1: the player's footsteps (outdoors snow, slush, puddles, ice, earth; indoors the room's floor); 0: none."));
 	TAutoConsoleVariable<float> CVarUmbrella(TEXT("lyud.Sound.Umbrella"), -1.f, TEXT("Force an umbrella over the listener 0..1 (rain drums on it); -1 = as SetUmbrella says."));
 	TAutoConsoleVariable<float> CVarWindows(TEXT("lyud.Sound.Windows"), -1.f, TEXT("Force windows near the listener indoors 0..1 (rain ticks on the glass); -1 = as SetNearWindows says."));
 	TAutoConsoleVariable<FString> CVarForce(TEXT("lyud.Sound.Force"), TEXT(""),
@@ -1130,6 +1130,8 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 		}
 		UpdateWeatherVoices(P, Weather->GetModelState(), Sea);
 	}
+	// indoors the steps sound on the room's floor (linoleum where the room does not say), not on the weather's ground
+	P.Floor = Outdoors < 0.5f && !bBirdFlying ? (IndoorFloor > 0 ? IndoorFloor : 3) : 0;
 	// field crickets: summer nights (and late evenings) in the warm
 	const float Doy = DayOfYear();
 	const float Sun = SunAltitude();
@@ -1261,12 +1263,13 @@ void ULyudSoundscapeSubsystem::UpdateWeatherVoices(LyudAudio::FAmbienceParams& P
 
 void ULyudSoundscapeSubsystem::UpdateSteps(float DeltaTime)
 {
-	// the player's feet outdoors: a step each stride on the ground (the weather decides what it sounds like)
+	// the player's feet: a step each stride on the ground (outdoors the weather decides what it sounds like, indoors the
+	// room's floor: UpdateBed's P.Floor)
 	const UWorld* World = GetWorld();
 	const APlayerController* PC = World->GetFirstPlayerController();
 	const ACharacter* Hero = PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
 	const UCharacterMovementComponent* Move = Hero ? Hero->GetCharacterMovement() : nullptr;
-	if (!Bed || !Move || bVacuum || !Move->IsMovingOnGround() || Outdoors < 0.5f || CVarSteps.GetValueOnGameThread() <= 0 || CVarSound.GetValueOnGameThread() <= 0)
+	if (!Bed || !Move || bVacuum || !Move->IsMovingOnGround() || CVarSteps.GetValueOnGameThread() <= 0 || CVarSound.GetValueOnGameThread() <= 0)
 	{
 		StrideLeft = 0.3f;
 		return;
@@ -1295,6 +1298,11 @@ void ULyudSoundscapeSubsystem::SetUmbrella(float Amount)
 void ULyudSoundscapeSubsystem::SetNearWindows(float Amount)
 {
 	NearWindows = FMath::Clamp(Amount, 0.f, 1.f);
+}
+
+void ULyudSoundscapeSubsystem::SetIndoorFloor(int32 Floor)
+{
+	IndoorFloor = FMath::Clamp(Floor, 0, 4);
 }
 
 void ULyudSoundscapeSubsystem::SetOpenAir(float Amount)

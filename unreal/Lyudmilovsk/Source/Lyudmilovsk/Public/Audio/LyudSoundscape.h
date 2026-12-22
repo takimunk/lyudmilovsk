@@ -97,6 +97,9 @@ public:
 	 *  under the menu a little lower and the outdoor bed is heard muffled, as through a window, instead of everything
 	 *  stopping dead; both come back when it closes. */
 	void SetMenuPause(bool bPaused);
+	/** The floor of the room the player is in (ULyudCityThings, from its room tone): 1 wooden boards, 2 tiles or stone,
+	 *  3 linoleum, 4 carpet; 0 not known (indoors the steps then sound on linoleum). */
+	UFUNCTION(BlueprintCallable, Category = "Sound") void SetIndoorFloor(int32 Floor);
 	/** An umbrella over the player 0..1 (rain drums on it; equipment calls this). */
 	UFUNCTION(BlueprintCallable, Category = "Sound") void SetUmbrella(float Amount);
 	/** Windows near the player indoors 0..1 (rain ticks on the glass; a place that knows it has them calls this). */
@@ -208,6 +211,8 @@ private:
 	float LastWeatherTemp = 0.f, TempRate = 0.f;
 	bool bLighthouseLooked = false, bHaveLighthouse = false;
 	FVector Lighthouse = FVector::ZeroVector;
+	/** SetIndoorFloor's (0 not known). */
+	int32 IndoorFloor = 0;
 	float StrideLeft = 0.3f;
 	bool bLeftFoot = false;
 	bool bBirdFlying = false;

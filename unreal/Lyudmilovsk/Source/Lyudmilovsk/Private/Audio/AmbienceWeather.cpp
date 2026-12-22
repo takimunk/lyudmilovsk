@@ -19,8 +19,13 @@ namespace LyudAudio
 		 *  (start, length) in seconds, every 30 s. */
 		constexpr float SignalPeriod = 30.f;
 		constexpr float Blasts[2][2] = { { 0.f, 2.5f }, { 5.f, 2.5f } };
+		/** The floors' step levels (tuned in tools/audiosim, "floor_steps": about the outdoor earth's, tiles the brightest). */
+		constexpr float WoodKnock = 0.025f, WoodHollow = 0.035f, WoodScuff = 0.45f, WoodCreak = 0.05f;
+		constexpr float TileClick = 0.02f, TileBody = 0.025f, TileScrape = 0.06f;
+		constexpr float LinoSlap = 0.16f, LinoBody = 0.1f, LinoSqueak = 0.03f;
+		constexpr float CarpetPile = 0.15f, CarpetBody = 0.2f;
 		/** Footstep kinds. */
-		enum EStep { DryEarth = 0, WetEarth, Puddle, Crunch, Fluff, Squeak, Slush, IceStep };
+		enum EStep { DryEarth = 0, WetEarth, Puddle, Crunch, Fluff, Squeak, Slush, IceStep, WoodFloor, TileFloor, LinoFloor, CarpetFloor };
 	}
 
 	void FWeatherVoices::Init(float SampleRate, uint32_t Seed)
@@ -553,7 +558,12 @@ namespace LyudAudio
 					Snow = 1.5f;
 					S.Strength *= 0.6f;
 				}
-				if (P.OnIce > 0.5f || (P.Glaze > 0.5f && Snow < 1.5f))
+				if (P.Floor >= 1 && P.Floor <= 4)
+				{
+					// indoors: the room's floor, whatever lies outside
+					S.Kind = WoodFloor + (P.Floor - 1);
+				}
+				else if (P.OnIce > 0.5f || (P.Glaze > 0.5f && Snow < 1.5f))
 				{
 					S.Kind = IceStep;
 				}
@@ -591,10 +601,24 @@ namespace LyudAudio
 				case Puddle: S.Len = 0.3f; S.Crunch.Set(1300.f + 500.f * R.Uniform(), 0.7f, Rate); break;
 				case IceStep: S.Len = 0.18f; S.Crunch.Set(3200.f + 900.f * R.Uniform(), 8.f, Rate); break;
 				case WetEarth: S.Len = 0.24f; S.Crunch.Set(700.f + 200.f * R.Uniform(), 0.7f, Rate); break;
+				// boards: the plank's knock and the hollow under it; one step in six or so a board creaks as the weight rolls on
+				case WoodFloor: S.Len = 0.22f; S.Crunch.Set(800.f + 300.f * R.Uniform(), 2.5f, Rate); S.Body.Set(105.f + 35.f * R.Uniform(), 4.f, Rate);
+					S.Creak = R.Uniform() < 0.17f ? 1.f : 0.f; S.CreakHz = 70.f + 60.f * R.Uniform(); S.Sq1.Set(480.f + 320.f * R.Uniform(), 18.f, Rate); break;
+				// tiles or stone: a hard heel click, the toe's, and the bare room throwing it back a few metres off
+				case TileFloor: S.Len = 0.14f; S.Crunch.Set(2600.f + 1000.f * R.Uniform(), 1.6f, Rate); S.Body.Set(300.f + 80.f * R.Uniform(), 1.2f, Rate);
+					S.SlapAt = 0.011f + 0.012f * R.Uniform(); break;
+				// linoleum: the sole's soft slap, a rubber squeak now and then
+				case LinoFloor: S.Len = 0.16f; S.Crunch.Set(1200.f + 400.f * R.Uniform(), 0.8f, Rate); S.Body.Set(210.f + 40.f * R.Uniform(), 1.f, Rate);
+					S.Creak = R.Uniform() < 0.1f ? 1.f : 0.f; S.CreakHz = 260.f + 120.f * R.Uniform(); S.Sq1.Set(1900.f + 700.f * R.Uniform(), 30.f, Rate); break;
+				// carpet: the weight's pad, nearly no highs
+				case CarpetFloor: S.Len = 0.2f; S.Crunch.Set(420.f + 120.f * R.Uniform(), 0.7f, Rate); S.Body.Set(110.f + 20.f * R.Uniform(), 0.8f, Rate); break;
 				default: S.Len = 0.2f; S.Crunch.Set(1100.f + 400.f * R.Uniform(), 0.7f, Rate); break;
 				}
-				// the thud of the weight: low on soft snow and mud, higher on hard ground
-				S.Body.Set(S.Kind == Fluff || S.Kind == Slush ? 160.f : (S.Kind == IceStep ? 600.f : 260.f), 0.8f, Rate);
+				// the thud of the weight: low on soft snow and mud, higher on hard ground (a floor has set its own)
+				if (S.Kind < WoodFloor)
+				{
+					S.Body.Set(S.Kind == Fluff || S.Kind == Slush ? 160.f : (S.Kind == IceStep ? 600.f : 260.f), 0.8f, Rate);
+				}
 				S.Hi.Set(4500.f, 0.6f, Rate);
 				SpawnStepGrains(S.Kind, S.Strength, S.Pan);
 			}
@@ -647,6 +671,60 @@ namespace LyudAudio
 					S.Crunch.Process(Click * 8.f);
 					S.Hi.Process(R.White());
 					V = 0.014f * S.Crunch.Band + 0.06f * Toe * S.Hi.High + 0.05f * Heel * S.Hi.High;
+					break;
+				}
+				case WoodFloor:
+				{
+					// the heel's and the toe's knocks ring the plank and boom the hollow under it
+					const float Knock = (T < 0.003f ? R.White() : 0.f) + (T >= 0.11f && T < 0.1125f ? 0.55f * R.White() : 0.f);
+					S.Crunch.Process(Knock * 10.f + WoodScuff * Env * R.White());
+					S.Body.Process(Knock * 12.f);
+					V = WoodKnock * S.Crunch.Band + WoodHollow * S.Body.Band;
+					if (S.Creak > 0.f && T > 0.05f && T < 0.24f)
+					{
+						// a board's creak: the nails' stick-slip, pulses at a slowly falling rate ringing the plank
+						S.CreakPhase += S.CreakHz * (1.f - 0.6f * (T - 0.05f)) / Rate;
+						const float Pulse = S.CreakPhase >= 1.f ? 1.f : 0.f;
+						S.CreakPhase -= Pulse;
+						S.Sq1.Process(Pulse * (0.6f + 0.4f * R.Uniform()));
+						const float Swell = std::sin(Pi * (T - 0.05f) / 0.19f);
+						V += WoodCreak * Swell * S.Sq1.Band;
+					}
+					break;
+				}
+				case TileFloor:
+				{
+					// the click of a hard heel, the toe's lighter one, and the bare walls' slap of it a moment later
+					const float Click = (T < 0.0015f ? R.White() : 0.f) + (T >= S.SlapAt && T < S.SlapAt + 0.0015f ? 0.28f * R.White() : 0.f)
+						+ (T >= 0.11f && T < 0.1115f ? 0.45f * R.White() : 0.f);
+					S.Crunch.Process(Click * 8.f);
+					S.Body.Process(Click * 5.f);
+					S.Hi.Process(R.White());
+					V = TileClick * S.Crunch.Band + TileBody * S.Body.Low + TileScrape * Toe * S.Hi.High;
+					break;
+				}
+				case LinoFloor:
+				{
+					// the sole meeting the floor flat: a soft slap, and a rubber squeak on some steps as the foot turns
+					S.Crunch.Process(R.White());
+					S.Body.Process(T < 0.004f ? 4.f * R.White() : 0.f);
+					V = Env * LinoSlap * S.Crunch.Band + LinoBody * S.Body.Low;
+					if (S.Creak > 0.f && T > 0.1f && T < 0.17f)
+					{
+						S.CreakPhase += S.CreakHz / Rate;
+						const float Pulse = S.CreakPhase >= 1.f ? 1.f : 0.f;
+						S.CreakPhase -= Pulse;
+						S.Sq1.Process(Pulse);
+						V += LinoSqueak * std::sin(Pi * (T - 0.1f) / 0.07f) * S.Sq1.Band;
+					}
+					break;
+				}
+				case CarpetFloor:
+				{
+					// the weight's pad through the pile: only the low of it
+					S.Crunch.Process(R.White());
+					S.Body.Process(R.White());
+					V = Env * (CarpetPile * S.Crunch.Low + CarpetBody * S.Body.Low);
 					break;
 				}
 				default:

@@ -182,6 +182,16 @@ namespace
 			case 7: P.TempC = -6.f; P.OnIce = 1.f; break;
 			}
 			if (T >= Next) { A.Footstep(1.f, Foot ? 0.12f : -0.12f); Foot ^= 1; Next += 0.55f; } } });
+		S.push_back({ "floor_steps", 40.f, [](float T, FAmbienceParams& P, FAmbience& A) {
+			// indoors, 8 s each: wooden boards, tiles, linoleum, carpet, then the weather's ground again (rain outside, the
+			// floor is dry: the room's floor wins over the weather's puddles)
+			static float Next = 0.f;
+			static int Foot = 0;
+			if (T < 0.02f) { Next = 0.5f; Foot = 0; }
+			const int G = int(T / 8.f);
+			P.WindSpeed = 1.5f; P.TempC = 8.f; P.Wet = 1.f; P.Puddles = 1.f; P.Enclosure = 1.f;
+			P.Floor = G < 4 ? G + 1 : 0;
+			if (T >= Next) { A.Footstep(1.f, Foot ? 0.12f : -0.12f); Foot ^= 1; Next += 0.55f; } } });
 		S.push_back({ "thunder_approach", 90.f, [](float T, FAmbienceParams& P, FAmbience& A) {
 			// a storm cell comes in from 12 km, passes 500 m off and moves away
 			P.WindSpeed = Lerp(4.f, 11.f, T / 40.f); P.WindGustiness = 0.45f; P.Leaves = 0.5f; P.Rain = T > 30.f && T < 70.f ? 10.f : 0.5f; P.Showery = 1.f;
@@ -401,6 +411,40 @@ namespace
 			Still.Set = [](float, FAmbienceParams& P, FAmbience&) { P.SnowDepthCm = 15.f; P.TempC = -3.f; P.SnowDensity = 200.f; };
 			const FResult S = Run(Still);
 			Check(MeanOf(S.VoiceRmsPerSecond[Steps], 0, 60) < 1e-5f, "no steps without walking", MeanOf(S.VoiceRmsPerSecond[Steps], 0, 60));
+		}
+		{
+			// each floor indoors is heard underfoot, about as loud as the earth outdoors; carpet the softest, tiles the brightest
+			const FResult R = Run(Find("floor_steps"));
+			const char* Floors[4] = { "wooden boards", "tiles", "linoleum", "carpet" };
+			float Lv[5];
+			for (int G = 0; G < 5; G++)
+			{
+				Lv[G] = MeanOf(R.VoiceRmsPerSecond[Steps], G * 8 + 1, G * 8 + 8);
+				if (G < 4)
+				{
+					char Line[96];
+					std::snprintf(Line, sizeof Line, "footsteps indoors on %s are heard", Floors[G]);
+					Check(Lv[G] > 0.003f && Lv[G] < 0.03f, Line, Lv[G]);
+				}
+			}
+			Check(Lv[3] < Lv[0] && Lv[3] < Lv[1] && Lv[3] < Lv[2], "carpet is the softest floor", Lv[3], std::fmin(Lv[0], std::fmin(Lv[1], Lv[2])));
+			Check(Lv[4] > 0.003f, "outdoors again the steps are the weather's", Lv[4]);
+			// brightness: the share of the steps' sound over 2 kHz, tiles over carpet (a one-pole split of the rendered mix)
+			auto Bright = [&R](float From, float To)
+			{
+				double Hi = 0, All = 0;
+				float Lp = 0.f;
+				const float A = 1.f - std::exp(-2.f * 3.14159265f * 2000.f / SR);
+				for (int I = int(From * SR); I < int(To * SR); I++)
+				{
+					Lp += A * (R.L[I] - Lp);
+					const double H = R.L[I] - Lp;
+					Hi += H * H;
+					All += double(R.L[I]) * R.L[I];
+				}
+				return float(Hi / std::fmax(All, 1e-12));
+			};
+			Check(Bright(9.f, 16.f) > 2.f * Bright(25.f, 32.f), "tiles click brighter than carpet pads", Bright(25.f, 32.f), Bright(9.f, 16.f));
 		}
 		{
 			// the storm coming: the far strikes only rumble low and late, the near one cracks at once
