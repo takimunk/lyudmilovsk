@@ -70,6 +70,48 @@ A round walk past spots that are taken (`Wander`, `bRound`) goes by each a step 
 * Two who stop for a word in the street (`StreetMeets`, `Move`) step up to about 1 m apart if they met further off and
   back if nearer.
 
+## 4. Groups that look natural (`LayStands`, `StandTurnOf`, `StandBy`, `EndAtStand`, `Separate`)
+
+Nobody stands on one point any more; this is how a group stands so it doesn't look like a ruled row.
+
+* **Spots are rolled, not ruled.** Each standing slot of more than one rolls its spots once from its own index (the same
+  at every load: nobody's spot moves), in one of three shapes:
+  * *a row* (the rail, a lookout, the square): across the way it faces, 0.68-1.05 m apart, a little in front of or
+    behind the line, then a looser row behind; the far ones turned 3-12 degrees to the middle;
+  * *an arc*: somebody who serves (a `staff` slot) faces back at the slot from 1-4.5 m in front (a stall's seller, a
+    ride's operator, a barker): the spots go round them at the slot's own distance, each turned to them, then an arc behind;
+  * *a walk's spot* (the next spot of its place is straight ahead or behind: the strolls, the evening round
+    `S-PROM-EVENING`, the fair's lane): the slot itself moves 0.8 m off the walk to one side, its people a loose line
+    along the walk beside it, turned 35-80 degrees out from it. Walkers go by, not through.
+  Every spot (and a one-person `stand` / `*_spot` slot, not a game's, a photo's or a staff post) has its own few degrees
+  (`FSlot::StandTurn`); `StandTurnOf` adds them and each person's own +-4 degrees on arrival (`Arrive`, `YawAt`, a walk's
+  pause). Looking at the sun or the sunset: only the person's own degrees. The facing is set as they arrive, never after.
+* **Into a group from behind.** `EndAtStand`: a way whose last stretch would cross another spot of the slot comes to
+  theirs from a step behind it (0.9 m back along its facing, if walkable and clear).
+* **Their own together.** `Reserve` gives one of a household (or the one they walk with, came to meet, were called by)
+  the free spot nearest theirs. A family's walk (`Wander`, outing / family / date / plan) goes to the leader's very slot
+  when it has room, and counts as "with them" only within 3 m (it was 25).
+* **Company stood** (`StandBy`, once as the leader stops, kept till they walk on: `FPerson::bStood`, `StoodAt`,
+  `StoodTurn`): a couple 0.5-0.6 m, a child 0.55-0.67 m by their grown-up and a hand behind, a friend 0.72-0.97 m; on the
+  side they walked on, else the other, else a little behind; never within 0.6 m of anybody else standing there or
+  walking to stand there. Turned 6-16 (a couple) or 12-30 degrees to the leader, the leader 3-8 to them; a word now and
+  then fully to them. Walking: 0.7 m beside, or one behind a little to the side where there is no ground beside.
+* **Gatherings' rings** (`JoinHuddle`) are jittered a hand's width per place.
+* **Round a group, not through it** (`Separate`): a walker more than 2.5 m from their end with two people standing
+  within 1.5 m of each other on either side of their line just ahead goes round the side the group leans less to, at
+  70 % pace.
+* Nobody sent somewhere by the game (`Why == "ordered"`) falls in with a walker or stops for a chat (`JoinWalk`,
+  `JoinHuddle`; `CanAsk` already kept them).
+
+### The check: `tools/peoplesim/run.sh groups [minutes]`
+
+The weekend fair at Saturday noon, Saturday evening (the fair lit, the evening walk, the dances) and Sunday's sea front,
+with the street's conditions on (`spacing_people.h`, `Spacing(..., bGroups)`); the same bar on bodies in each other, plus
+per scene for everybody standing at a promenade's or a fair's place: the share between two at one distance across, the
+busiest 4 cm of nearest-neighbour distances, how many neighbours face the very same way, the company's distances, the
+rings, the talk's facing, and walkers cutting through a group. `GROUPS_VERBOSE=1` lists who stands clustered where;
+`GROUPS_DUMP=file` writes the area, `python3 tools/peoplesim/groups_png.py file out [x0 y0 size] [scene]` draws it.
+
 ## The check: `tools/peoplesim/run.sh spacing [minutes] [verbose]`
 
 `spacing_people.h`: the town loaded as the game loads it, played at six hours a camera sees most people (Wednesday noon

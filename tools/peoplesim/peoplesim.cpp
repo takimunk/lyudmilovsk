@@ -2167,9 +2167,9 @@ int main(int Argc, char** Argv)
 	{
 		return BenchTown(Argc, Argv);
 	}
-	if (Mode == "spacing")
+	if (Mode == "spacing" || Mode == "groups")
 	{
-		const int R = Spacing(Argc - 2, Argv + 2);
+		const int R = Spacing(Argc - 2, Argv + 2, Mode == "groups");
 		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
 		return R || Failures ? 1 : 0;
 	}
