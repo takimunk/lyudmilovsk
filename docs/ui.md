@@ -40,6 +40,15 @@ in by itself. The interaction prompt draws a leading key ("E — ...", ja "E：.
 Пробел, 左クリック...) are listed per language in `ui.prompt.key_words`. Money in lines drawn with the UI font is "{0} руб." /
 "{0} rub." / "{0}ルーブル": its Roboto faces have no ₽.
 
+**Japanese line breaks.** Slate (ICU) breaks Japanese between any two characters, so a label in a box that is too narrow
+comes out as "目覚 / め" or "Tabまたは / I". Short texts therefore never rely on AutoWrapText in a box sized by its own words
+(it takes last frame's width): the HUD's quest box (420 wide) and notes (500) wrap at a fixed width (`WrapTextAt`) and a
+title or headline first shrinks a point or two to stay on one line (`LyudHudFit::Fit`); the keys card's key column is
+measured to its widest keys and never wraps (keys wider than 178 are not split off); a menu row's label takes 0.62 of the
+row in Japanese. No word joiners (U+2060) in the tables: not checked that Slate draws them as nothing. `python3
+tools/ui_text_fit.py --ja` wraps the Japanese of these boxes as Slate would and lists every word broken in two (run it after
+changing a ja string shown in one of them).
+
 The diary does not pause the game: walking and looking stop and the mouse shows (as the inventory always did). The to-do list and
 the map open as a bird too (no hands: the pages just fade in); the things need the hero. Keys are polled, so nothing else loses a key.
 
@@ -80,6 +89,12 @@ shown, a load brings its game's back, and a save from before they were kept (or 
 under way with all of them shown. Settings: "Hints: On/Off" (`lyud.Hints`). The birds are looked for once a second
 (`UBirdLifeSubsystem::FindBirdsNear`) and only while a bird's hint is still to come.
 
+The plate stands 226 over the screen's foot, and never on what is under it: the use prompt, the talk panel and the
+subtitles (Topi's, the radio's, spaceflight's) register as bottom-centre pieces (`LyudHudLayout::AddBottomPiece`, in
+`Private/UI/LyudHudLayout.h`) and while one is up the plate stands 26 over the highest (a wrapped prompt, a three-line
+subtitle), easing there if it comes up under a plate already shown. Toasts and the quest box are at the top corners and
+never meet it. Any new bottom-centre widget registers itself the same way (once, where it is made).
+
 ## Settings
 
 The game menu (Esc / F10) has a Settings page on the main and the pause menu: the language (Русский, English, 日本語; every menu
@@ -92,6 +107,20 @@ GameUserSettings.ini (`[Lyudmilovsk.Settings]`, `LyudSettings` in `Private/UI/Ly
 the stepped values are applied once per run, the volumes into every new world's soundscape. Console: `lyud.Menu
 settings|graphics|pause|main|close`, `lyud.Settings.Volume <which> <0..1>`, `lyud.Settings.Language ru|en|ja`; offscreen check
 `unreal/scripts/test_settings.py`.
+
+On Settings and Graphics the keys, the d-pad and the stick walk the rows in order (`SLyudGameMenu::OnNavigation`, not Slate's
+search of what is on screen): up / down to the next row, each scrolled into sight (the first to the page's top, the last to
+its foot), Tab every item, left / right between the language buttons; a volume row takes focus as a whole and left / right
+step it by 5 % (the slider inside is for the mouse). `lyud.Menu settings <row>` / `lyud.Menu graphics <row>` opens the page
+with that row focused (ringed) and scrolled to, for shots; an unknown id logs the page's ids. Row ids:
+
+* Settings: `language_ru`, `language_en`, `language_ja` (`language`: the current one), `volume_master`, `volume_ambience`,
+  `volume_music`, `volume_effects` (`volume`), `hud`, `sun_glare`, `hints`, `head_steer` (Mac only), `camera_motion` (`comfort`, `camera`; with PR #180's
+  view-motion row: a cycler row with no tag is found by its label's words, `ui.settings.<row>` / `ui.gfx.<row>`; without that
+  row the aliases fall back to `ship_sway`), `ship_sway`, `cabin_shake`, `diary_speed` (`play`), `bird_hints`, `sail_help`, `graphics`, `back`.
+* Graphics: `preset`, `resolution`, `fps`, `vsync`, `window`, `window_size` (the last two where the platform has them),
+  `power`, `motion_blur`, `brightness`, `fov`, `group_view_distance`, `group_shadow`, `group_gi`, `group_reflection`,
+  `group_foliage`, `group_effects`, `group_post_process`, `group_texture`, `group_shading`, `group_anti_aliasing`, `back`.
 
 ## Quests
 

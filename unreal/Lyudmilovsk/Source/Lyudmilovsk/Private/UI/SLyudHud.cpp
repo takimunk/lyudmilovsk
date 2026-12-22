@@ -1,10 +1,14 @@
 #include "UI/SLyudHud.h"
+#include "UI/LyudHudLayout.h"
 
 #include "Audio/LyudSoundscape.h"
 #include "Engine/Texture2D.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "Plants/GameCalendar.h"
+#include "Rendering/SlateRenderer.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #include "UI/LyudUIStyle.h"
@@ -26,6 +30,31 @@ namespace
 	const int32 MaxToasts = 5;
 	/** A burst of notes comes up one by one, this many seconds apart. */
 	const double ToastGap = 0.55;
+	/** The HUD's corner columns: the followed quest (top right), the notes (top left). */
+	constexpr float QuestColumn = 420.f;
+	constexpr float ToastColumn = 500.f;
+}
+
+// named: unity builds merge the anonymous namespaces of neighbouring files
+namespace LyudHudFit
+{
+	/** Face at Size, or a point or two smaller (down to MinSize) until T fits Width on one line: a title shrinks before
+	 *  it wraps (Japanese would break it anywhere, "水路 / 誌"). Measured once, when the box is built. */
+	FSlateFontInfo Fit(const FText& T, int32 Size, const char* Face, float Width, int32 MinSize)
+	{
+		FSlateFontInfo Out = LyudUI::Font(Size, Face);
+		if (!FSlateApplication::IsInitialized())
+		{
+			return Out;
+		}
+		const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+		const FString Line = T.ToString();
+		for (int32 Smaller = Size - 1; Smaller >= MinSize && Measure->Measure(Line, Out).X > Width; --Smaller)
+		{
+			Out = LyudUI::Font(Smaller, Face);
+		}
+		return Out;
+	}
 }
 
 void SLyudHud::Construct(const FArguments& InArgs)
@@ -55,7 +84,8 @@ void SLyudHud::Construct(const FArguments& InArgs)
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(FMargin(0, 22, 26, 0))
 		[
-			SNew(SBox).WidthOverride(360.f)
+			// (420: a quest's step in Japanese, which wraps anywhere, takes one line more seldom)
+			SNew(SBox).WidthOverride(QuestColumn)
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
@@ -71,12 +101,13 @@ void SLyudHud::Construct(const FArguments& InArgs)
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(FMargin(26, 22, 0, 0))
 		[
-			SNew(SBox).WidthOverride(460.f)[SAssignNew(ToastBox, SVerticalBox)]
+			SNew(SBox).WidthOverride(ToastColumn)[SAssignNew(ToastBox, SVerticalBox)]
 		]
-		// first steps' hints: bottom centre, over the use prompt (bottom 120) and the talk panel's top (about bottom 200)
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0, 0, 0, 226))
+		// first steps' hints: bottom centre, over the use prompt (bottom 120), the talk panel's top (about bottom 200) and
+		// subtitles; lifted higher while any of them stands taller (HintLift, LyudHudLayout)
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom)
 		[
-			SAssignNew(HintBox, SBox)
+			SAssignNew(HintBox, SBox).Padding(this, &SLyudHud::HintPadding)
 		]
 	];
 	RefreshQuest();
@@ -129,17 +160,21 @@ void SLyudHud::RefreshQuest()
 	{
 		return;
 	}
+	// The box is as wide as its words (right-aligned) up to the column's width: the lines wrap at a fixed width, not
+	// AutoWrapText, which in a box sized by its own words takes last frame's width and can break a short title
+	// ("目覚 / め") or a Japanese word in two.
+	const float WrapAt = QuestColumn - 24.f;
 	TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox);
 	Lines->AddSlot().AutoHeight().HAlign(HAlign_Right)
 	[
-		SNew(STextBlock).Text(Title).Font(LyudUI::Font(15, "Bold")).ColorAndOpacity(LyudUI::Text).Justification(ETextJustify::Right).AutoWrapText(true)
+		SNew(STextBlock).Text(Title).Font(LyudHudFit::Fit(Title, 15, "Bold", WrapAt, 12)).ColorAndOpacity(LyudUI::Text).Justification(ETextJustify::Right).WrapTextAt(WrapAt)
 		.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.4f))
 	];
 	for (const TPair<FText, bool>& Step : Steps)
 	{
 		Lines->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0, 2, 0, 0)
 		[
-			SNew(STextBlock).Text(Step.Key).Font(LyudUI::Font(14)).AutoWrapText(true).Justification(ETextJustify::Right)
+			SNew(STextBlock).Text(Step.Key).Font(LyudUI::Font(14)).WrapTextAt(WrapAt).Justification(ETextJustify::Right)
 			.ColorAndOpacity(Step.Value ? LyudUI::Faint : LyudUI::Body)
 		];
 	}
@@ -276,11 +311,14 @@ void SLyudHud::ShowToast(FToast& T)
 	TSharedRef<FLife> Life = T.Life.ToSharedRef();
 	// out over the last second (the way in is the slide's)
 	auto FadeOut = [Life]() { return FLinearColor(1, 1, 1, FMath::Clamp(Life->Left(FPlatformTime::Seconds()) / 1.0, 0.0, 1.0)); };
+	// a plate as wide as its words, up to the column's width (less the bar and padding): wrapped at a fixed width, not
+	// AutoWrapText (last frame's width in a box sized by its words: a short Japanese title could break in two)
+	const float WrapAt = ToastColumn - 40.f;
 	TSharedRef<SVerticalBox> Words = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()
 		[
-			SAssignNew(T.Line, STextBlock).Text(T.Headline).Font(LyudUI::Font(bQuest ? 16 : 15, bQuest ? "Bold" : "Regular"))
-			.ColorAndOpacity(bQuest ? LyudUI::Text : LyudUI::Body).AutoWrapText(true)
+			SAssignNew(T.Line, STextBlock).Text(T.Headline).Font(LyudHudFit::Fit(T.Headline, bQuest ? 16 : 15, bQuest ? "Bold" : "Regular", WrapAt, 13))
+			.ColorAndOpacity(bQuest ? LyudUI::Text : LyudUI::Body).WrapTextAt(WrapAt)
 			.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.4f))
 		];
 	if (!T.Step.IsEmpty())
@@ -288,7 +326,7 @@ void SLyudHud::ShowToast(FToast& T)
 		// what the quest waits for now: the note says it, not only that something changed
 		Words->AddSlot().AutoHeight().Padding(0, 2, 0, 0)
 		[
-			SNew(STextBlock).Text(T.Step).Font(LyudUI::Font(14)).ColorAndOpacity(LyudUI::Body).AutoWrapText(true)
+			SNew(STextBlock).Text(T.Step).Font(LyudUI::Font(14)).ColorAndOpacity(LyudUI::Body).WrapTextAt(WrapAt)
 			.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.4f))
 		];
 	}
@@ -329,6 +367,8 @@ void SLyudHud::Hint(const TArray<FText>& Chips, float Seconds)
 	{
 		return;
 	}
+	// a new plate comes up clear of what is under it (no slide from where the last one stood)
+	HintLift = FMath::Max(HintRest, LyudHudLayout::BottomTop() + HintMargin);
 	HintLife = MakeShared<FLife>();
 	HintLife->Born = FPlatformTime::Seconds();
 	HintLife->Seconds = FMath::Max(1.0, (double)Seconds);
@@ -382,10 +422,22 @@ void SLyudHud::EndHint()
 	}
 }
 
+FMargin SLyudHud::HintPadding() const
+{
+	return FMargin(0.f, 0.f, 0.f, HintLift);
+}
+
 void SLyudHud::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
 	const double Now = FPlatformTime::Seconds();
+	// the hint stands clear of the prompt, the talk panel and subtitles under it: above the highest one up, with a margin
+	// (eased, so a prompt coming up under a hint moves it, not jolts it); at rest where it always stood
+	if (HintLife.IsValid())
+	{
+		const float Wanted = FMath::Max(HintRest, LyudHudLayout::BottomTop() + HintMargin);
+		HintLift = FMath::FInterpTo(HintLift, Wanted, InDeltaTime, 14.f);
+	}
 	for (int32 I = Toasts.Num() - 1; I >= 0; --I)
 	{
 		if (Toasts[I].Life->Left(Now) <= 0.0)
@@ -420,5 +472,46 @@ void SLyudHud::Tick(const FGeometry& AllottedGeometry, const double InCurrentTim
 	{
 		Language = LyudText::Language();
 		RefreshQuest();
+	}
+}
+
+namespace LyudHudLayout
+{
+	struct FBottomPiece
+	{
+		TWeakPtr<SWidget> Piece;
+		float Bottom = 0.f;
+		TFunction<bool()> IsUp;
+	};
+
+	static TArray<FBottomPiece>& BottomPieces()
+	{
+		static TArray<FBottomPiece> Pieces;
+		return Pieces;
+	}
+
+	void AddBottomPiece(const TSharedRef<SWidget>& Piece, float Bottom, TFunction<bool()> IsUp)
+	{
+		TArray<FBottomPiece>& Pieces = BottomPieces();
+		Pieces.RemoveAll([](const FBottomPiece& P) { return !P.Piece.IsValid(); });
+		FBottomPiece& Added = Pieces.AddDefaulted_GetRef();
+		Added.Piece = Piece;
+		Added.Bottom = Bottom;
+		Added.IsUp = MoveTemp(IsUp);
+	}
+
+	float BottomTop()
+	{
+		float Top = 0.f;
+		for (const FBottomPiece& P : BottomPieces())
+		{
+			const TSharedPtr<SWidget> W = P.Piece.Pin();
+			if (!W || !(P.IsUp ? P.IsUp() : W->GetVisibility().IsVisible()))
+			{
+				continue;
+			}
+			Top = FMath::Max(Top, P.Bottom + static_cast<float>(W->GetDesiredSize().Y));
+		}
+		return Top;
 	}
 }

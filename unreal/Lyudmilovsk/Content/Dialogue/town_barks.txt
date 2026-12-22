@@ -104,6 +104,7 @@ hours = 9-20
 say = town.greet_new_day.1..5
 
 [greet_rain]
+at = outdoors
 to = hero
 age = adult elder
 hours = 6-23
@@ -118,6 +119,7 @@ weather = snow
 say = town.greet_snow.1..2
 
 [greet_cold]
+at = outdoors
 to = hero
 age = adult elder
 hours = 6-20
@@ -125,6 +127,7 @@ weather = cold
 say = town.greet_cold.1..4
 
 [greet_fog]
+at = outdoors
 to = hero
 age = adult elder
 weather = fog
@@ -138,6 +141,7 @@ weather = warm
 say = town.greet_warm.1..2
 
 [greet_windy]
+at = outdoors
 to = hero
 age = adult elder
 weather = windy
@@ -158,6 +162,7 @@ weekday = mon
 say = town.greet_monday.1..2
 
 [greet_sunset]
+at = outdoors
 to = hero
 age = adult elder
 hours = 15-22
@@ -215,18 +220,21 @@ doing = work
 say = town.greet_seller.1..2
 
 [greet_rain_b]
+at = outdoors
 to = hero
 age = adult elder
 weather = rain
 say = town.greet_rain_b.1..3
 
 [greet_cold_b]
+at = outdoors
 to = hero
 age = adult elder
 weather = cold snow
 say = town.greet_cold_b.1..2
 
 [greet_clear_morning]
+at = outdoors
 to = hero
 age = adult elder
 weather = clear
@@ -234,6 +242,7 @@ hours = 7-12
 say = town.greet_clear_morning.1
 
 [greet_sunset_b]
+at = outdoors
 to = hero
 sun = low
 hours = 15-20
@@ -274,6 +283,7 @@ hours = 7-9
 say = town.greet_kid_school.1..2
 
 [greet_kid_rain]
+at = outdoors
 to = hero
 age = kid
 weather = rain wet
@@ -413,6 +423,7 @@ say = town.greet_kid_weekend.1..2
 to = hero
 age = kid
 weather = clear
+sun = day low
 say = town.greet_kid_clear.1
 
 [greet_teen_weekend]
@@ -2221,12 +2232,14 @@ weight = 2
 say = town.counter_hello_vendor.1..2
 
 [counter_hello_rain]
+at = indoors
 on = counter_hello
 weather = rain
 weight = 2
 say = town.counter_hello_rain.1..3
 
 [counter_hello_cold]
+at = indoors
 on = counter_hello
 weather = cold snow
 weight = 2
@@ -2239,12 +2252,14 @@ weight = 2
 say = town.counter_hello_fog.1
 
 [counter_hello_windy]
+at = indoors
 on = counter_hello
 weather = windy
 weight = 2
 say = town.counter_hello_windy.1
 
 [counter_hello_low]
+at = indoors
 on = counter_hello
 sun = low
 hours = 15-20
@@ -2390,6 +2405,7 @@ weight = 2
 say = town.queue_join_kid.1
 
 [queue_join_rain]
+at = indoors
 on = queue_join
 weather = rain
 weight = 2
@@ -2525,6 +2541,7 @@ manner = phone_call
 say = town.manner_call.1..6
 
 [manner_phone_call_rain]
+at = outdoors
 manner = phone_call
 weather = rain
 say = town.manner_call_rain.1
@@ -2611,6 +2628,7 @@ say = town.manner_sky.1..3
 [manner_look_sky_night]
 manner = look_sky
 sun = night
+weather = clear
 say = town.manner_sky_night.1..2
 
 [manner_look_sky_rain]
@@ -2627,6 +2645,7 @@ manner = carry_bag
 say = town.manner_bag.1..4
 
 [manner_carry_bag_rain]
+at = outdoors
 manner = carry_bag
 weather = rain
 say = town.manner_bag_rain.1
@@ -2705,6 +2724,7 @@ hours = 17-23
 say = town.greet_seen_evening.1..2
 
 [greet_seen_rain]
+at = outdoors
 to = hero
 met = seen known
 age = adult elder
