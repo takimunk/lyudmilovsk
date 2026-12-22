@@ -320,6 +320,9 @@ suite check_engine_data       - python3 tools/check_engine_data.py
 suite check_bench_seats       - python3 tools/city/check_bench_seats.py
 # every public stair walkable by the hero's step and slope, none buried in the ground; the dev teleports to them
 suite check_stairs            - python3 tools/check_stairs.py
+# the harbour on the pier (blender/city/buildings/_harbour.py): lamp standards under the pier lights, the walk lane,
+# seats, the rowing boat's landing and the dev teleports kept clear
+suite check_harbour           - python3 tools/city/check_harbour.py
 # the open fires' light and flames on the sky's exposure scale (Public/World/LyudFireLight.h)
 suite check_fire_light        - python3 tools/check_fire_light.py
 

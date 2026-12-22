@@ -577,6 +577,49 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 			}
 		}
 	}
+	// the lamps' pools of light on the paving seen from afar (the cable car, the cliff, the far end of the promenade):
+	// an additive quad on the ground under each street and park lamp, faded in from 80 m to 140 m off the camera
+	// (nearer, the pooled point lights light the paving for real), its strength following the glass's Glow
+	if (UMaterialInterface* PoolMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/City/Materials/M_City_LampPool.M_City_LampPool"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		TArray<FTransform> PoolXf;
+		for (int32 I = 0; I < LampHeads.Num(); I++)
+		{
+			const bool bParkLamp = LampKinds[I] == TEXT("lamp_park");
+			if (!bParkLamp && LampKinds[I] != TEXT("lamp"))
+			{
+				continue;      // the stage and the carousel light themselves
+			}
+			// heads 4.7 m (promenade lamp) and 3.5 m (park lamp) over their feet (tools/public_spaces.py)
+			const float ReachM = bParkLamp ? 3.4f : 4.6f;
+			const FVector Under = LampHeads[I] - FVector(0.0, 0.0, bParkLamp ? 350.0 : 470.0) + FVector(0.0, 0.0, 4.0);
+			PoolXf.Add(FTransform(FRotator::ZeroRotator, Under, FVector(2.f * ReachM, 2.f * ReachM, 1.f)));
+		}
+		UStaticMesh* PoolPlane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
+		if (PoolXf.Num() && PoolPlane)
+		{
+			UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, TEXT("FakeLampPools"), RF_Transient | RF_DuplicateTransient);
+			C->SetStaticMesh(PoolPlane);
+			FakePoolMid = UMaterialInstanceDynamic::Create(PoolMat, this);
+			FakePoolMid->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.f, 0.72f, 0.43f));
+			FakePoolMid->SetScalarParameterValue(TEXT("Intensity"), 0.f);
+			FakePoolMid->SetScalarParameterValue(TEXT("FadeFrom"), 8000.f);
+			FakePoolMid->SetScalarParameterValue(TEXT("FadeTo"), 14000.f);
+			C->SetMaterial(0, FakePoolMid);
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->SetCastShadow(false);
+			C->SetAffectDistanceFieldLighting(false);
+			C->bAffectDynamicIndirectLighting = false;
+			C->bVisibleInRayTracing = false;
+			C->SetMobility(EComponentMobility::Movable);
+			C->SetCullDistances(0, 60000);
+			C->SetupAttachment(RootComponent);
+			C->RegisterComponent();
+			C->AddInstances(PoolXf, false, true);
+			C->SetVisibility(false);          // shown with the glass's Glow
+			FakePools = C;
+		}
+	}
 	// the pool is made once at its largest; lyud.City.StreetLights says how many of it are used (changeable in play)
 	const int32 PoolN = FMath::Clamp(FMath::Max(CVarCityStreetLights.GetValueOnGameThread(), 24), 0, 64);
 	for (int32 I = 0; I < PoolN; I++)
@@ -881,6 +924,14 @@ void ALyudPublicSpaces::Tick(float DeltaSeconds)
 		bool bRun = false;
 		for (const TObjectPtr<ALyudFountain>& F : Fountains) if (F && F->IsRunning()) bRun = true;
 		for (UStaticMeshComponent* C : Cascade) if (C) C->SetVisibility(bRun);
+		// the fake pools follow lyud.CityWindows.Pools (the effects level; ALyudCityWindows owns the variable)
+		static IConsoleVariable* const PoolsVar = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.CityWindows.Pools"));
+		const bool bPoolsWanted = !PoolsVar || PoolsVar->GetInt() != 0;
+		if (bPoolsWanted != bFakePoolsWanted)
+		{
+			bFakePoolsWanted = bPoolsWanted;
+			if (FakePools) FakePools->SetVisibility(bShown && bFakePoolsWanted && Glow > 0.001f);
+		}
 		const bool bShow = CVarCityShow.GetValueOnGameThread() != 0;
 		if (bShow != bShown)
 		{
@@ -891,6 +942,7 @@ void ALyudPublicSpaces::Tick(float DeltaSeconds)
 			if (ALyudFairRides* R = Rides.Get()) R->SetActorHiddenInGame(!bShow);
 			for (const TWeakObjectPtr<AProceduralPlant>& P : Plants) if (P.IsValid()) P->SetActorHiddenInGame(!bShow);
 			if (!bShow) for (UPointLightComponent* L : Pool) L->SetVisibility(false);
+			if (FakePools) FakePools->SetVisibility(bShown && bFakePoolsWanted && Glow > 0.001f);
 			LastPoolCam = FVector(1e9);
 			UpdateSeason(true);
 		}
@@ -909,6 +961,8 @@ void ALyudPublicSpaces::Tick(float DeltaSeconds)
 	{
 		Glow = FMath::FInterpConstantTo(Glow, Target, DeltaSeconds, 0.25f);
 		if (GlowMid) GlowMid->SetScalarParameterValue(TEXT("Glow"), Glow);
+		if (FakePoolMid) FakePoolMid->SetScalarParameterValue(TEXT("Intensity"), 0.55f * Glow);
+		if (FakePools) FakePools->SetVisibility(bShown && bFakePoolsWanted && Glow > 0.001f);
 		LastPoolCam = FVector(1e9);
 		if (Glow <= 0.001f) for (UPointLightComponent* L : Pool) L->SetVisibility(false);
 	}

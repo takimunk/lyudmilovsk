@@ -196,8 +196,11 @@ class Layout:
                   "height": 0.45} for o in (-0.58, 0.0, 0.58)]
         self.spot(sid, kind, x, y, z, yaw, seats=3, slots=slots, **extra)
 
-    def lamp(self, x, y, z, kind="lamp", area=""):
-        self.prop(kind, x, y, z, 0.0)
+    def lamp(self, x, y, z, kind="lamp", area="", standard=True):
+        """A lamp: the kit's standard (standard=False: only the light point, the standard is someone else's mesh, as
+        the pier's harbour lamps in blender/city/buildings/_harbour.py) and its head for the light pool."""
+        if standard:
+            self.prop(kind, x, y, z, 0.0)
         h = {"lamp": 4.7, "lamp_park": 3.5, "lamp_low": 1.1}[kind]
         self.d["lights"].append({"at": self.ue(x, y, z + h), "area": area, "kind": kind})
 
@@ -1131,7 +1134,8 @@ def pier(L):
     while d < head0 - 4.0:
         for side in (-1, 1):
             if k % 2 == 0:
-                L.lamp(*P(side * (PIER_W / 2 - 0.8), d), zd, area="pier")
+                # the harbour lamp standards are the lighthouse building's (_harbour.py, at harbour_layout.lamp_points)
+                L.lamp(*P(side * (PIER_W / 2 - 0.8), d), zd, area="pier", standard=False)
             else:
                 bx, by = P(side * (PIER_W / 2 - 1.1), d)
                 # back to the railing, facing across the deck
@@ -1140,7 +1144,7 @@ def pier(L):
         d += 14.0
         k += 1
     for cu, cd in ((-h + 1.5, hc - h + 1.5), (h - 1.5, hc - h + 1.5), (-h + 1.5, hc + h - 1.5), (h - 1.5, hc + h - 1.5)):
-        L.lamp(*P(cu, cd), z, area="pier")
+        L.lamp(*P(cu, cd), z, area="pier", standard=False)
     for side in (-1, 1):
         for o in (-6.0, 0.0, 6.0):
             bx, by = P(side * (h - 1.6), hc + o)
