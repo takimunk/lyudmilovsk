@@ -718,6 +718,8 @@ private:
 	bool bGameTellUp = false;
 	int32 GameLostRun = 0;
 	bool bGameCycle = false;
+	/** The opponent has been beaten before (their win stamp is there): which of the rematch greetings they say (0: none). */
+	int32 GameRematch = 0;
 	FText GameTitle;
 	FText GameOpponent;
 	/** The procedure being played (Def < 0: none; made once), its panel (made once, collapsed between scenes), where the hero

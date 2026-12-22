@@ -2860,6 +2860,17 @@ void ULyudCityThings::BeginGame(int32 Thing, int32 Minutes, bool bSeated, int32 
 	bGameCycle = D && D->Type == LyudCity::EGameType::Duel && Playing->Act >= 0 && Playing->Act < (int32)Model->Acts.size()
 		&& Model->TotalUses(Model->Acts[(size_t)Playing->Act].Id) <= 2;
 	const LyudCity::FRegular* R = Model->RegularOf(*Playing);
+	// a regular he has beaten before (the win's stamp of them is there) greets him as a rival, not as a stranger
+	GameRematch = 0;
+	if (R && D)
+	{
+		std::string Beaten = D->Collect;
+		const size_t At = Beaten.find("{opponent}");
+		if (At != std::string::npos && Model->HasStamp(Beaten.replace(At, 10, R->Id)))
+		{
+			GameRematch = (int32)(Playing->Seed % 3) + 1;
+		}
+	}
 	const FText Title = LyudText::Get(LyudCityThingsImpl::Str(D->Title));
 	GameOpponent = R ? LyudText::Get(LyudCityThingsImpl::Str(R->Name)) : FText::GetEmpty();
 	GameTitle = R ? LyudText::Get(TEXT("city.game.title_vs"), { FStringFormatArg(Title.ToString()), FStringFormatArg(GameOpponent.ToString()) }) : Title;
@@ -3054,6 +3065,10 @@ void ULyudCityThings::UpdateGamePanel(bool bTexts)
 	{
 		Hint = LyudText::Get(FString(TEXT("city.game.beat.")) + UTF8_TO_TCHAR(LyudCity::GameBeatName(G.Beat)),
 			{ FStringFormatArg(MoveName(G.HeroMove)), FStringFormatArg(MoveName(G.LastOpp)), FStringFormatArg(Opp) }).ToString();
+	}
+	else if (R && GameRematch > 0)
+	{
+		Hint = LyudText::Get(TEXT("city.game.says"), { FStringFormatArg(Opp), FStringFormatArg(LyudText::Get(FString::Printf(TEXT("city.game.rematch.%d"), GameRematch)).ToString()) }).ToString();
 	}
 	else if (R && !R->Hello.empty())
 	{
