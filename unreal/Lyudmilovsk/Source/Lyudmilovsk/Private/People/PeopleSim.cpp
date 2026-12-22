@@ -3,6 +3,8 @@
 
 #include <cstring>
 #include <algorithm>
+#include <iterator>
+#include <type_traits>
 #include <cmath>
 #include <limits>
 #include <cstdio>
@@ -223,6 +225,22 @@ namespace LyudPeople
 		{
 			return false;
 		}
+		// the tables are whole: what their doubling as they were read left over given back (~5 MB of the slots' rows, the
+		// places' and the activities'), a little room kept for the few added later (UpdateSnowSlots' place and its six)
+		auto Trim = [](auto& Rows, size_t More)
+		{
+			if (Rows.capacity() > Rows.size() + More)
+			{
+				std::remove_reference_t<decltype(Rows)> Kept;
+				Kept.reserve(Rows.size() + More);
+				Kept.insert(Kept.end(), std::make_move_iterator(Rows.begin()), std::make_move_iterator(Rows.end()));
+				Rows.swap(Kept);
+			}
+		};
+		Trim(Slots, 16);
+		Trim(Places, 4);
+		Trim(Activities, 0);
+		Trim(People, 0);
 		Index();
 		return true;
 	}
