@@ -432,6 +432,36 @@ void ULyudFestivalSubsystem::Tick(float DeltaTime)
 	}
 	Timer = 2.f;
 	Update();
+	HoldAmbientMusic();
+}
+
+void ULyudFestivalSubsystem::HoldAmbientMusic()
+{
+	// a festival's tune and an ambient cue at once clashed (two keys, two tempos): near a tune the ambient music steps back
+	// (it fades and waits), and comes back a breath after the hero has walked away from it or the tune's phase ended
+	bool bNear = false;
+	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	{
+		const FVector Ear = Cam->GetCameraLocation();
+		const double Reach = bTuneHoldsMusic ? 13000.0 : 10000.0;
+		for (const TPair<FName, TObjectPtr<UAudioComponent>>& Tune : Music)
+		{
+			const UAudioComponent* TuneAudio = Tune.Value.Get();
+			if (IsValid(TuneAudio) && MusicSounds.Contains(TuneAudio->Sound) && FVector::DistSquared(TuneAudio->GetComponentLocation(), Ear) < Reach * Reach)
+			{
+				bNear = true;
+				break;
+			}
+		}
+	}
+	if (bNear != bTuneHoldsMusic)
+	{
+		bTuneHoldsMusic = bNear;
+		if (ULyudSoundscapeSubsystem* TuneScape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			TuneScape->SetMusicHold(this, bNear);
+		}
+	}
 }
 
 void ULyudFestivalSubsystem::LoadFired()
@@ -3004,6 +3034,9 @@ void ALyudFireworks::Setup(const FVector& InLaunch, const FVector& SeaDir, doubl
 	LaunchSound = LyudFestLoadSound(this, TEXT("/Game/Audio/Festival/S_firework_launch_01.S_firework_launch_01"));
 	LaunchAtt = MakeAttenuation(this, 3000.f, 60000.f);
 	CheerAtt = MakeAttenuation(this, 2500.f, 20000.f);
+	// placed, not faded again: Boom's level already falls with the distance
+	BoomAtt = MakeAttenuation(this, 1000.f, 1000.f);
+	BoomAtt->Attenuation.bAttenuate = false;
 	CheerSound = LyudFestLoadSound(this, TEXT("/Game/Audio/Festival/S_cheer_01.S_cheer_01"));
 	for (int32 I = 1; I <= 3; I++)
 	{
@@ -3101,12 +3134,14 @@ void ALyudFireworks::Fire(bool bFinale)
 	}
 }
 
-void ALyudFireworks::Boom(float Vol)
+void ALyudFireworks::Boom(float Vol, const FVector& At)
 {
 	if (BoomSounds.Num() > 0)
 	{
 		USoundBase* B = BoomSounds[FMath::Min((int32)(Rand() * BoomSounds.Num()), BoomSounds.Num() - 1)];
-		UGameplayStatics::PlaySound2D(this, B, Vol * LyudFestVolume(this), 0.85f + Rand() * 0.3f);
+		// from the sky where it burst, not inside the head (2D it also went on booming under the pause menu: PlaySound2D
+		// makes a UI sound)
+		UGameplayStatics::PlaySoundAtLocation(this, B, At, FRotator::ZeroRotator, Vol * LyudFestVolume(this), 0.85f + Rand() * 0.3f, 0.f, BoomAtt);
 	}
 }
 
@@ -3154,7 +3189,7 @@ void ALyudFireworks::Tick(float DeltaTime)
 			{
 				// far off: the burst has faded and its boom is still on the way
 				const float Dist = FVector::Dist(S.Burst, Cam);
-				PendingBooms.Add({ Dist / 34300.f - T, FMath::Clamp(1.2f - Dist / 120000.f, 0.25f, 1.f) });
+				PendingBooms.Add({ Dist / 34300.f - T, FMath::Clamp(1.2f - Dist / 120000.f, 0.25f, 1.f), S.Burst });
 			}
 			Shells.RemoveAt(Si);
 			continue;
@@ -3184,7 +3219,7 @@ void ALyudFireworks::Tick(float DeltaTime)
 		if (!S.bBoom && T >= FVector::Dist(S.Burst, Cam) / 34300.f)
 		{
 			S.bBoom = true;
-			Boom(FMath::Clamp(1.2f - FVector::Dist(S.Burst, Cam) / 120000.f, 0.25f, 1.f));
+			Boom(FMath::Clamp(1.2f - FVector::Dist(S.Burst, Cam) / 120000.f, 0.25f, 1.f), S.Burst);
 		}
 	}
 	for (int32 Bi = PendingBooms.Num() - 1; Bi >= 0; Bi--)
@@ -3192,7 +3227,7 @@ void ALyudFireworks::Tick(float DeltaTime)
 		PendingBooms[Bi].In -= DeltaTime;
 		if (PendingBooms[Bi].In <= 0.f)
 		{
-			Boom(PendingBooms[Bi].Vol);
+			Boom(PendingBooms[Bi].Vol, PendingBooms[Bi].At);
 			PendingBooms.RemoveAtSwap(Bi);
 		}
 	}

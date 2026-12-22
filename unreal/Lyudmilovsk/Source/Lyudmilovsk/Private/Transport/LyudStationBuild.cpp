@@ -1981,10 +1981,10 @@ void ALyudStationLift::Tick(float DeltaTime)
 			Target = -1;
 			bRode = bRode || (bIn && Dwell > 0.f);
 			Dwell = 0.f;
-			// the motor's hum stops here too (it went on humming in the stopped cab until the next ride)
-			if (Hum && Hum->IsPlaying())
+			// the motor's hum stops here too (it went on humming in the stopped cab until the next ride), running down
+			if (Hum && Hum->IsPlaying() && Hum->GetPlayState() != EAudioComponentPlayState::FadingOut)
 			{
-				Hum->Stop();
+				Hum->FadeOut(0.5f, 0.f);
 			}
 		}
 		else if (bDoorsShut)
@@ -1998,11 +1998,12 @@ void ALyudStationLift::Tick(float DeltaTime)
 					// the motor's hum rides with the cab while it moves
 					if (!Hum)
 					{
-						Hum = Sound->AttachLoop(TEXT("lift_hum"), Cab, 0.55f);
+						Hum = Sound->AttachLoop(TEXT("lift_hum"), Cab, 0.55f, false, 0.4f);
 					}
 					else
 					{
-						Hum->Play();
+						// (kept between rides, not auto-destroyed: its fade-out at the stop leaves it here, stopped)
+						Hum->FadeIn(0.4f, 1.f);
 					}
 				}
 			}
@@ -2033,9 +2034,9 @@ void ALyudStationLift::Tick(float DeltaTime)
 					Sound->PlayEffect(TEXT("lift_ding"), Cab->GetComponentLocation() + FVector(0, 0, 200.f), 0.7f);
 					Sound->PlayEffect(TEXT("lift_doors"), Cab->GetComponentLocation() + FVector(0, 0, 110.f), 0.7f);
 				}
-				if (Hum)
+				if (Hum && Hum->IsPlaying() && Hum->GetPlayState() != EAudioComponentPlayState::FadingOut)
 				{
-					Hum->Stop();
+					Hum->FadeOut(0.5f, 0.f);
 				}
 			}
 			Cab->SetRelativeLocation(FVector(0, 0, Z));

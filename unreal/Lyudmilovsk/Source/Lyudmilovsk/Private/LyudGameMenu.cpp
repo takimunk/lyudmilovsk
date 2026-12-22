@@ -1,6 +1,7 @@
 #include "LyudGameMenu.h"
 
 #include "AtonComputer.h"
+#include "Audio/LyudSoundscape.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -173,6 +174,11 @@ void ULyudGameMenuSubsystem::Open(bool bMain)
 		UGameplayStatics::SetGamePaused(World, true);
 		// the world stands still behind the menu: fewer frames of it (power saving)
 		LyudGraphics::SetMenuOpen(true);
+		// its sounds pause with it; the music goes on lower and the outdoors is heard muffled, not cut dead
+		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(World))
+		{
+			Sound->SetMenuPause(true);
+		}
 	}
 	Menu->ShowRoot(bMain ? SLyudGameMenu::EScreen::Main : SLyudGameMenu::EScreen::Pause, bMain);
 	if (APlayerController* PC = World->GetFirstPlayerController())
@@ -202,6 +208,10 @@ void ULyudGameMenuSubsystem::Close()
 		Viewport->RemoveViewportWidgetContent(Menu.ToSharedRef());
 	}
 	UGameplayStatics::SetGamePaused(World, bWasPaused);
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(World))
+	{
+		Sound->SetMenuPause(false);
+	}
 	RestoreGameInput();
 }
 

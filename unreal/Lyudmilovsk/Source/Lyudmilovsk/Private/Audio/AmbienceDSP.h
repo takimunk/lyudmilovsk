@@ -143,6 +143,9 @@ namespace LyudAudio
 		/** The ground under the feet (Footstep): snow there, cm (-1: the level SnowDepthCm; drifts and cleared paths
 		 *  differ), wet 0..1, puddles 0..1, standing on ice 0..1. */
 		float UnderfootSnowCm = -1.f;
+		/** Indoors, the floor under the feet (Footstep) instead of the weather's ground: 0 none (outdoors), 1 wooden boards
+		 *  or parquet, 2 tiles or stone, 3 linoleum, 4 carpet. */
+		int Floor = 0;
 		float Wet = 0.f;
 		float Puddles = 0.f;
 		float OnIce = 0.f;
@@ -232,6 +235,8 @@ namespace LyudAudio
 		// enclosure (muffling through walls)
 		FSvf WallL, WallR;
 		FSmooth SEnc, SRain, SLeaves, SCrick, SSurfH, SSurfD, SSurfPan;
+		// the master level, per sample (Render's last loop)
+		FSmooth SMaster;
 		float Time = 0.f;
 		std::vector<float> Tmp;
 		// the output limiter: the peak it follows and its release per sample

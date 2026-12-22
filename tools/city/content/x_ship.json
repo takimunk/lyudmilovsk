@@ -125,7 +125,7 @@
   "poker": {"pay": 50}
  },
  "tones": {
-  "ship_room": {"about": "aboard the motor ship: the diesel felt through the deck (ship_hum: W5 makes it; silent until then), a creak or a far door now and then", "loop": "ship_hum", "volume": 0.2, "shots": ["ship_creak", "rest_door"], "every": [20, 60], "shot_volume": 0.3, "windows": 0.6}
+  "ship_room": {"about": "aboard the motor ship: the diesel felt through the deck (ship_hum: W5 makes it; silent until then), a creak or a far door now and then", "loop": "ship_hum", "volume": 0.2, "floor": "wood", "shots": ["ship_creak", "rest_door"], "every": [20, 60], "shot_volume": 0.3, "windows": 0.6}
  },
  "tone_by": {
   "P-SHIP": "ship_room"

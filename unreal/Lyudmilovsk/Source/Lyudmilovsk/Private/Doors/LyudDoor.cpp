@@ -394,9 +394,12 @@ void ALyudDoorBase::Play(USoundBase* Sound) const
 {
 	if (Sound)
 	{
-		// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
-		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-		UGameplayStatics::PlaySoundAtLocation(this, Sound, GetPassageCenter() + FVector(0.f, 0.f, 100.f), Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f);
+		// through the soundscape: at the sliders, placed and fading with distance (played straight with no attenuation, every
+		// door any townsman opened anywhere was heard at full level, unplaced, as if at the player's ear)
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Scape->PlaySoundAt(Sound, GetPassageCenter() + FVector(0.f, 0.f, 100.f), 1.f, FMath::FRandRange(0.97f, 1.03f));
+		}
 	}
 }
 

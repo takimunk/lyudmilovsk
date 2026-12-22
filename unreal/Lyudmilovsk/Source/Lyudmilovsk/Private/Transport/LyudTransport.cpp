@@ -1174,13 +1174,14 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		const bool bHum = C.State == LT::ECabinState::Moving && Dist < 15000.f;
 		if (bHum && !A->Hum && Sound)
 		{
-			A->Hum = Sound->AttachLoop(TEXT("cabin_motor"), A->GetRootComponent(), 0.6f);
+			// the drive spinning up as the cabin leaves the station, not a motor switched on at full
+			A->Hum = Sound->AttachLoop(TEXT("cabin_motor"), A->GetRootComponent(), 0.6f, false, 1.2f);
 			A->HumPitch = -1.f;
 		}
 		else if (!bHum && A->Hum)
 		{
-			A->Hum->Stop();
-			A->Hum->DestroyComponent();
+			// and running down as it comes in (cut dead, the arrival had a hole in it); the fade ends the component
+			ULyudSoundscapeSubsystem::ReleaseLoop(A->Hum, 1.5f);
 			A->Hum = nullptr;
 		}
 		// a command to the audio thread: only when the speed moved it (it runs at line speed between stations)

@@ -605,6 +605,7 @@ void ULyudGameScreen::Toast(const FText& Text, bool bQuest)
 {
 	if (Hud)
 	{
+		ULyudSoundscapeSubsystem::PlayUI(this, bQuest ? ELyudUISound::Quest : ELyudUISound::Note);
 		Hud->Toast(Text, bQuest);
 	}
 }
@@ -624,6 +625,7 @@ void ULyudGameScreen::OnNews(ELyudQuestNews What, FName Id)
 		Toast(LyudText::Get(TEXT("ui.toast.quest_stage"), { FStringFormatArg(Title) }), true);
 		break;
 	case ELyudQuestNews::Done:
+		ULyudSoundscapeSubsystem::PlayUI(this, ELyudUISound::Done);
 		Toast(LyudText::Get(TEXT("ui.toast.quest_done"), { FStringFormatArg(Title) }), true);
 		break;
 	case ELyudQuestNews::Place:

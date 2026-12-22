@@ -1062,8 +1062,20 @@ void ANpcTalkDirector::ShowLine()
 	{
 		// at the player's volume sliders, as the soundscape plays a voice (PlayVoiceAt): spawned straight, the line was
 		// spoken at full level with the volume turned down
-		const ULyudSoundscapeSubsystem* VoiceScape = ULyudSoundscapeSubsystem::Get(this);
-		Voice = UGameplayStatics::SpawnSound2D(this, Sound, VoiceScape ? VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f);
+		ULyudSoundscapeSubsystem* VoiceScape = ULyudSoundscapeSubsystem::Get(this);
+		// made, then started as a world sound: SpawnSound2D makes a UI sound, which went on talking under the pause menu
+		Voice = UGameplayStatics::CreateSound2D(this, Sound, VoiceScape ? VoiceScape->VoiceGain(Sound) * VoiceScape->MasterVolume * VoiceScape->EffectsVolume : 1.f, 1.f, 0.f,
+			nullptr, false, true);
+		if (Voice)
+		{
+			Voice->bIsUISound = false;
+			Voice->Play();
+		}
+		if (VoiceScape)
+		{
+			// the music and the bed make room for the words while they are said
+			VoiceScape->NoteVoice(Voice);
+		}
 		// warmed when the talk began: the sound component holds it from here
 		LyudText::CoolVoice(this, Lines[LineIndex].Key);
 		// the person's lips move with the line (tools/lipsync.py curves, People/LyudBodyAnim.h)
@@ -1082,7 +1094,9 @@ void ANpcTalkDirector::StopVoice()
 	}
 	if (Voice)
 	{
-		Voice->Stop();
+		// a few hundredths of a second, not a cut mid-syllable (a click when the next line was skipped to); spawned
+		// auto-destroying, the component goes when the fade ends
+		Voice->FadeOut(0.08f, 0.f);
 		Voice = nullptr;
 	}
 }
