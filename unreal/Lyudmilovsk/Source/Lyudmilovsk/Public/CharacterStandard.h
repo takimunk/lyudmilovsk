@@ -13,6 +13,12 @@ namespace LyudmilovskCharacter
 	constexpr float PlayerCapsuleRadius = 34.f;
 	constexpr float PlayerCapsuleHalfHeight = 96.f;
 
+	/** The hero's movement limits (UCharacterMovementComponent; these are the engine's defaults, set explicitly so the offline
+	 *  stair check, tools/check_stairs.py, walks every public stair by the same numbers): the tallest riser he steps up without
+	 *  a jump, and the steepest floor he walks on. */
+	constexpr float PlayerMaxStepHeight = 45.f;
+	constexpr float PlayerWalkableFloorDeg = 44.765f;
+
 	/** The tallest NPC we ever place (standing, head to floor). */
 	constexpr float MaxNpcHeight = 195.f;
 

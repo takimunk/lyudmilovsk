@@ -316,6 +316,10 @@ suite check_data              - python3 tools/check_data.py
 suite check_localization      - python3 tools/check_localization.py
 suite check_console_names     - python3 tools/check_console_names.py
 suite check_engine_data       - python3 tools/check_engine_data.py
+# every public stair walkable by the hero's step and slope, none buried in the ground; the dev teleports to them
+suite check_stairs            - python3 tools/check_stairs.py
+# the open fires' light and flames on the sky's exposure scale (Public/World/LyudFireLight.h)
+suite check_fire_light        - python3 tools/check_fire_light.py
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo
