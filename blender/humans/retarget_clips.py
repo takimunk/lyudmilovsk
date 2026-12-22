@@ -247,26 +247,56 @@ def two_bone(pose, upper, lower, end, target, bend=None):
             end: Matrix.Translation(H + u * d) @ pose[end].to_quaternion().to_matrix().to_4x4()}
 
 
-def plant_feet(pose, names, parent_of, stance):
+def foot_contact(pose, trest, s):
+    """How far (m) the foot's lowest point (the heel under the ankle, or the ball) is over the floor, against the rest
+    pose's (negative: under it)."""
+    return min(pose["foot_" + s].translation.z - trest["foot_" + s].translation.z,
+               pose["ball_" + s].translation.z - trest["ball_" + s].translation.z)
+
+
+def knee_reach(pose, s, knee_min):
+    """Hip-to-ankle distance of leg s with the knee bent knee_min deg (0: straight)."""
+    h, k, a = (pose[b + "_" + s].translation for b in ("thigh", "calf", "foot"))
+    t, c = (k - h).length, (a - k).length
+    return math.sqrt(t * t + c * c + 2 * t * c * math.cos(math.radians(knee_min)))
+
+
+def plant_feet(pose, names, parent_of, stance, trest=None, knee_min=None, knee_keep=1.0):
     """A standing clip's feet set to a calm stance (stance [across, along] m between the ankles), the body raised so the
     legs stay as straight as in the clip. UAL's idles all stand in a wide, staggered 'ready' stance (ankles 36 cm apart
-    across and 40 cm front to back): on a shop assistant or a pensioner it reads as a lunge, the legs broken."""
+    across and 40 cm front to back): on a shop assistant or a pensioner it reads as a lunge, the legs broken.
+    trest given: the feet go down onto the floor here, the body coming down with them (the floor pass after it lifted
+    the sunk feet by bending the knees: every standing idle stood in a 27 deg crouch). knee_min (deg): no leg straighter
+    than that (each leg's own limit: the mean of both let one leg lock straight or bend backward); knee_keep: the share
+    of the clip's own bend past knee_min the legs keep (UAL's Idle_Loop stands with its straighter knee 14-21 deg bent,
+    a 'ready' crouch; 0.3 leaves 8-10 deg and some of its sway)."""
     across, along = stance
     al, ar = pose["foot_l"].translation, pose["foot_r"].translation
     mid = (al + ar) * 0.5
     front = 1.0 if al.y < ar.y else -1.0                         # -Y is forward: which foot the clip has ahead
-    want = {"l": Vector((mid.x + across / 2, mid.y - front * along / 2, al.z)),
-            "r": Vector((mid.x - across / 2, mid.y + front * along / 2, ar.z))}
-    # the pelvis up by as much as keeps each leg's hip-to-ankle reach (mean of both, never past a straight leg)
-    rise = []
+    cz = {s: (foot_contact(pose, trest, s) if trest is not None else 0.0) for s in "lr"}
+    want = {"l": Vector((mid.x + across / 2, mid.y - front * along / 2, al.z - cz["l"])),
+            "r": Vector((mid.x - across / 2, mid.y + front * along / 2, ar.z - cz["r"]))}
+    # the pelvis up by as much as keeps each leg's hip-to-ankle reach (never past a straight leg)
+    rise, most = [], []
     for s in "lr":
         h, a = pose["thigh_" + s].translation, pose["foot_" + s].translation
         reach = (a - h).length
         horiz = (want[s] - h).to_2d().length
         full = (pose["calf_" + s].translation - h).length + (a - pose["calf_" + s].translation).length
-        r = math.sqrt(max(0.0, min(reach, full * 0.995) ** 2 - horiz ** 2)) - (h.z - want[s].z)
+        cap = knee_reach(pose, s, knee_min) if knee_min is not None else full * 0.995
+        if knee_min is not None and knee_keep < 1.0:
+            k_ = pose["calf_" + s].translation
+            bent = math.degrees((k_ - h).angle(a - k_)) if (k_ - h).length > 1e-6 and (a - k_).length > 1e-6 else 0.0
+            reach = knee_reach(pose, s, knee_min + knee_keep * max(0.0, bent - knee_min))
+        r = math.sqrt(max(0.0, min(reach, cap) ** 2 - horiz ** 2)) - (h.z - want[s].z)
         rise.append(r)
-    dz = max(0.0, sum(rise) / 2)
+        most.append(math.sqrt(max(0.0, cap ** 2 - horiz ** 2)) - (h.z - want[s].z))
+    if knee_min is not None:
+        # as high as the straighter leg keeps its stretch, never higher than either leg allows at knee_min
+        dz = min(max(rise), min(most))
+    else:
+        dz = max(0.0, sum(rise) / 2)
     lift = Matrix.Translation((0.0, 0.0, dz))
     for b in names:
         if b != "root":
@@ -491,7 +521,9 @@ def bake(target, src, name, spec):
                 loc = (pose[parent.name] @ rl[b]).translation
             pose[b] = Matrix.Translation(loc) @ q.to_matrix().to_4x4()
         if spec.get("stance"):
-            plant_feet(pose, names, parent_of, spec["stance"])
+            km = spec.get("knee_min")
+            plant_feet(pose, names, parent_of, spec["stance"], trest if km is not None else None, km,
+                       spec.get("knee_keep", 1.0))
         if spec.get("arms_out"):
             arms_out(pose, names, parent_of, spec["arms_out"])
         if spec.get("floor"):
@@ -506,11 +538,14 @@ def bake(target, src, name, spec):
                            edge=spec.get("pin_edge", 3))
     if spec.get("clear") is not None or spec.get("elbows"):
         bend = None
-        if spec.get("elbows"):                                   # the side the elbow folds to, in the upper arm's frame
+        if spec.get("elbows") or (spec.get("clear") is not None and spec.get("elbows") is not False):
+            # the side the elbow folds to, in the upper arm's frame (with clear always: its pushes by arm IK bent
+            # elbows backward 17 deg in SitDown)
             bend = {s_: (trest["upperarm_" + s_].to_3x3().inverted() @ Vector((0, -1, 0))).normalized() for s_ in "lr"}
         allow = spec["clear"] / 100.0 if spec.get("clear") is not None else None
+        fits = FIT_BODIES if (allow is not None and spec.get("fit", True)) else ()
         clip_fix.clear_arms(poses, names, parent_of, two_bone, body_proxy if allow is not None else None, allow, loop,
-                            bend)
+                            bend, fits=fits, base_rl={b: rl[b].translation.copy() for b in names})
     for pose in poses:
         for b in names:
             parent = tarm.data.bones[b].parent
@@ -611,6 +646,7 @@ def proxy(arm):
 target_hip = None
 GUY_HIP = None
 body_proxy = None
+FIT_BODIES = []                                                  # clip_fix.FitBody's: clips.json fit_bodies
 KNEE_FWD = {}                                                    # side -> the knees' forward in the pelvis's frame
 ONCE = {"SitDown", "StandUp", "LieDown", "GetUp"}               # not loops: the rest are
 
@@ -663,6 +699,24 @@ def main():
             body.name, len(body.data.vertices), tarm.matrix_world == Matrix()))
         trest0 = {b.name: b.matrix_local.copy() for b in tarm.data.bones}
         body_proxy = clip_fix.Proxy(audit_clips.Body(body, tarm), body, tarm, trest0)
+        # the other bodies the arms are cleared of (the clips are shared: the widest townsfolk and cast, not only
+        # the bake body). A missing file is skipped with a warning (they are git-ignored exports)
+        for fp in cfg.get("fit_bodies", []):
+            if not os.path.isfile(resolve(fp)):
+                log("WARNING fit body %s missing: skipped" % fp)
+                continue
+            farm, fobjs, _ = imp(resolve(fp))
+            if farm.animation_data:
+                farm.animation_data_clear()
+            for b in farm.pose.bones:
+                b.matrix_basis = Matrix()
+            for o in fobjs:
+                o.hide_render = True
+            fmesh = max((o for o in fobjs if o.type == "MESH"), key=lambda o: len(o.data.vertices))
+            ftrest = {b.name: b.matrix_local.copy() for b in farm.data.bones}
+            fprox = clip_fix.Proxy(audit_clips.Body(fmesh, farm), fmesh, farm, ftrest)
+            FIT_BODIES.append(clip_fix.FitBody(os.path.basename(fp), farm, fprox, trest0))
+            log("fit body %s: pelvis x%.3f, %d verts" % (fp, FIT_BODIES[-1].k, len(fmesh.data.vertices)))
     GUY_HIP = cfg.get("seat_hip", target_hip)
     log("target %s, hip %.3f" % (cfg["target"], target_hip))
     # only the sources the clips being made use (a hand-made source may not exist yet: push_clip.py makes its own)
@@ -700,7 +754,10 @@ def main():
     glb = os.path.join(OUT, out_name + ".glb")
     bpy.ops.export_scene.gltf(filepath=glb, use_selection=True, export_format="GLB", export_skins=True,
                               export_animations=True, export_animation_mode="NLA_TRACKS", export_force_sampling=True,
-                              export_frame_range=False, export_def_bones=False, export_yup=True, export_morph=False)
+                              export_frame_range=False, export_def_bones=False, export_yup=True, export_morph=False,
+                              # keys from t=0: written from frame 1 (t=1/30) Interchange held the first pose over 0..1/30
+                              # (A_Human_Walk 1.367 s for 41 frames), a frozen frame at every loop's start
+                              export_anim_slide_to_zero=cfg.get("slide_to_zero", True))
     json.dump(report, open(os.path.join(OUT, out_name + "_report.json"), "w"), indent=1)
     log("wrote %s (%d clips)" % (os.path.relpath(glb, ROOT), len(made)))
 

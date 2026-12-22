@@ -147,6 +147,13 @@ namespace
 		FVector Across = CS(Pose, FCompactPoseBoneIndex(B.ThumbBase[S])).GetLocation() - CS(Pose, FCompactPoseBoneIndex(B.PinkyBase[S])).GetLocation();
 		Across = (Across - Fd * FVector::DotProduct(Across, Fd)).GetSafeNormal();
 		Pn = FVector::CrossProduct(Across, Fd);
+		if (LyudAnimFixBits() & 32)
+		{
+			// out of the palm by the hand's side (the mesh's left +X): a relaxed thumb's tip lies nearly in the palm's
+			// plane, and its side flipped the palm and the fingers' curl from one frame to the next
+			Pn *= S == 0 ? 1.f : -1.f;
+			return true;
+		}
 		const int32 TipBone = B.ThumbTip[S] != INDEX_NONE ? B.ThumbTip[S] : B.ThumbBase[S];
 		const FVector Tip = CS(Pose, FCompactPoseBoneIndex(TipBone)).GetLocation();
 		if (FVector::DotProduct(Tip - (Wr + (Kn - Wr) * 0.6f), Pn) < 0.f)
@@ -154,6 +161,26 @@ namespace
 			Pn = -Pn;
 		}
 		return true;
+	}
+
+	/** P pushed out of the torso: a capsule from the pelvis to spine_03, 14 cm round for a grown-up (times Scale). */
+	FVector BodyGesturesOutOfTorso(const FCompactPose& Pose, const FLyudGestureBones& B, const FVector& P, float Scale)
+	{
+		if (B.Pelvis == INDEX_NONE || B.Spine[2] == INDEX_NONE)
+		{
+			return P;
+		}
+		const FVector A = CS(Pose, FCompactPoseBoneIndex(B.Pelvis)).GetLocation(), C = CS(Pose, FCompactPoseBoneIndex(B.Spine[2])).GetLocation();
+		const FVector Q = FMath::ClosestPointOnSegment(P, A, C);
+		const FVector D = P - Q;
+		const float R = 14.f * FMath::Clamp(Scale, 0.5f, 1.3f);
+		if (D.SizeSquared() >= R * R)
+		{
+			return P;
+		}
+		// (straight out from the spine; a hand right on it goes forward, the mesh's face +Y)
+		const FVector Dir = FVector(D.X, D.Y, 0.f).GetSafeNormal(UE_SMALL_NUMBER, FVector::YAxisVector);
+		return Q + FVector(0.f, 0.f, D.Z) + Dir * R;
 	}
 }
 
@@ -701,8 +728,13 @@ namespace LyudGesture
 		}
 	}
 
-	void Apply(FCompactPose& Pose, const FLyudGesturePose& G, FLyudGestureBones& B)
+	void Apply(FCompactPose& Pose, const FLyudGesturePose& G, FLyudGestureBones& B, float LookYawDeg, float ChestYawDeg)
 	{
+		const int32 Fix = LyudAnimFixBits();
+		if (!(Fix & 8))
+		{
+			LookYawDeg = ChestYawDeg = 0.f;
+		}
 		const FBoneContainer& Bones = Pose.GetBoneContainer();
 		if (B.For != &Bones || B.Serial != Bones.GetSerialNumber() || B.Serial == 0)
 		{
@@ -720,9 +752,11 @@ namespace LyudGesture
 			TurnDeg(Pose, B.Spine[I], X, -G.SpinePitch / 3.f);
 			TurnDeg(Pose, B.Spine[I], Y, G.SpineRoll / 3.f);
 		}
+		// (the neck's whole turn, the look's and this, within 75 deg: a glance on top of a look at the player went 85-110)
+		const float GestYaw = (Fix & 16) ? FMath::Clamp(G.HeadYaw, -75.f - LookYawDeg, 75.f - LookYawDeg) : G.HeadYaw;
 		for (const TPair<int32, float>& N : { TPair<int32, float>(B.Neck, 0.4f), TPair<int32, float>(B.Head, 0.6f) })
 		{
-			TurnDeg(Pose, N.Key, Z, -G.HeadYaw * N.Value);
+			TurnDeg(Pose, N.Key, Z, -GestYaw * N.Value);
 			TurnDeg(Pose, N.Key, X, G.HeadPitch * N.Value);
 			TurnDeg(Pose, N.Key, Y, G.HeadRoll * N.Value);
 		}
@@ -761,14 +795,33 @@ namespace LyudGesture
 			FTransform U = CS(Pose, Up), L = CS(Pose, Lo), H = CS(Pose, Ha);
 			const FVector Shoulder = U.GetLocation();
 			const float Len = (float)((L.GetLocation() - Shoulder).Size() + (H.GetLocation() - L.GetLocation()).Size());
+			// the goal in the anchor's own facing: a hand to the chin or the ear goes where the turned head has them, not where
+			// they would be with the head straight (the face turned into the hand, the phone through the cheek)
+			const float AnchorYaw = A.Anchor >= 2 ? LookYawDeg + GestYaw : (A.Anchor == 1 ? ChestYawDeg : 0.f);
+			const FQuat Face(Z, FMath::DegreesToRadians(-AnchorYaw));
+			const FVector Off = Face.RotateVector(A.Offset), Fing = Face.RotateVector(A.Fingers), PalmWant = Face.RotateVector(A.Palm);
 			// the wrist sits a palm short of where the hand is wanted, back along the fingers
-			FVector Goal = CS(Pose, FCompactPoseBoneIndex(AnchorBone)).GetLocation() + A.Offset * G.Scale - A.Fingers * (4.f * G.Scale);
+			FVector Goal = CS(Pose, FCompactPoseBoneIndex(AnchorBone)).GetLocation() + Off * G.Scale - Fing * (4.f * G.Scale);
 			// never at full stretch, never inside the chest
 			Goal = Shoulder + (Goal - Shoulder).GetClampedToSize(0.25f * Len, 0.96f * Len);
-			const FVector Want = FMath::Lerp(H.GetLocation(), Goal, W);
-			// the elbow out to the side and down, a little back
+			FVector Want;
+			if (Fix & 4)
+			{
+				// round the shoulder (the way slerped, the distance lerped), not the straight chord from the thigh through the
+				// chest or the hip; then out of the torso (a capsule from the pelvis to spine_03)
+				const FVector From = H.GetLocation() - Shoulder, To = Goal - Shoulder;
+				const FQuat Arc = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenVectors(From, To), W);
+				Want = Shoulder + Arc.RotateVector(From.GetSafeNormal()) * FMath::Lerp((float)From.Size(), (float)To.Size(), W);
+				Want = BodyGesturesOutOfTorso(Pose, B, Want, G.Scale);
+			}
+			else
+			{
+				Want = FMath::Lerp(H.GetLocation(), Goal, W);
+			}
+			// the elbow out to the side and down, a little back (turned with the chest)
 			const FVector Out = S == 0 ? X : -X;
-			const FVector Pole = Shoulder + (Out * 0.75f - Z * 0.9f - Y * 0.35f) * 50.f;
+			const FQuat ChestQ(Z, FMath::DegreesToRadians(-ChestYawDeg));
+			const FVector Pole = Shoulder + ChestQ.RotateVector(Out * 0.75f - Z * 0.9f - Y * 0.35f) * 50.f;
 			AnimationCore::SolveTwoBoneIK(U, L, H, Pole, Want, false, 1.0, 1.0);
 			SetCS(Pose, Up, U);
 			SetCS(Pose, Lo, L);
@@ -779,11 +832,11 @@ namespace LyudGesture
 			{
 				continue;
 			}
-			const FVector WantFd = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenNormals(Fd, A.Fingers), W).RotateVector(Fd).GetSafeNormal();
+			const FVector WantFd = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenNormals(Fd, Fing), W).RotateVector(Fd).GetSafeNormal();
 			const FQuat Q1 = FQuat::FindBetweenNormals(Fd, WantFd);
 			FVector PnTurned = Q1.RotateVector(Pn);
 			PnTurned = (PnTurned - WantFd * FVector::DotProduct(PnTurned, WantFd)).GetSafeNormal();
-			const FVector WantPn = (A.Palm - WantFd * FVector::DotProduct(A.Palm, WantFd)).GetSafeNormal(UE_SMALL_NUMBER, PnTurned);
+			const FVector WantPn = (PalmWant - WantFd * FVector::DotProduct(PalmWant, WantFd)).GetSafeNormal(UE_SMALL_NUMBER, PnTurned);
 			const float Roll = W * FMath::Atan2((float)FVector::DotProduct(FVector::CrossProduct(PnTurned, WantPn), WantFd), (float)FVector::DotProduct(PnTurned, WantPn));
 			TurnCS(Pose, Ha, FQuat(WantFd, Roll) * Q1);
 			CloseFingers(S, FMath::Max(A.Curl * W, Fist));
@@ -885,8 +938,9 @@ namespace LyudGesture
 		const float Left = Length - T;
 		const float Ramp = FMath::Clamp(Length * 0.3f, 0.3f, 0.6f);
 		const float E = Left <= 0.f ? 0.f : Envelope(T, Left, Ramp, Ramp);
-		// the hands go at 0.8 at most: a fidget is half done, never the manner's full gesture
-		const float H = 0.8f * E;
+		// the hands went at 0.8 at most ("a fidget is half done"): on the straight way from the thigh that left them in the
+		// chest or the hip for the whole fidget. Now all the way, round the shoulder (Apply)
+		const float H = (LyudAnimFixBits() & 4) ? E : 0.8f * E;
 		switch (Fidget)
 		{
 		case EFidget::WeightShift:
