@@ -662,6 +662,11 @@ void ULyudInventory::Equip(FName Id)
 	const FName New = Id.IsNone() || Count(Id) > 0 ? Id : FName();
 	if (New != Equipped)
 	{
+		// one thing in the hand for another (not out of an empty hand, not put away): the hand goes down and up with it
+		if (!New.IsNone() && !EquippedItem().IsNone())
+		{
+			++HandSwapCount;
+		}
 		Equipped = New;
 		OnChanged.Broadcast();
 		if (!New.IsNone())
