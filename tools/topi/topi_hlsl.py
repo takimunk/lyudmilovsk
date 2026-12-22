@@ -141,8 +141,10 @@ return float4(c, rough);
 # point lights by the path's end do the broad glow). Look: TopiLook of the sand; VC: vertex colour (g = the bed).
 SAND_EMISSIVE = r"""
 float night = Look.y, dissolve = Look.z;
-float2 p = Pos.xy * 0.01;
 float bed = VC.g * VC.a;
+// by day and off the bed (most of the dunes) it is exactly nothing: no noise for them
+if (night * bed == 0.0) return float3(0.0, 0.0, 0.0);
+float2 p = Pos.xy * 0.01;
 float wet = bed * (0.7 + 0.3 * Topi.Noise(p / 3.0 + T * 0.02, 15u));
 return float3(0.75, 0.86, 1.00) * wet * 0.025 * night * (1.0 + 4.0 * dissolve);
 """
