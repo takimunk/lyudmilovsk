@@ -174,8 +174,8 @@ S = {
     # reading wherever he sits, the light
     "reading.prompt.read": ("E — читать", "E — read", "E：読む"),
     "reading.dark": ("Слишком темно, чтобы читать. Включи фонарик (L) или сядь под фонарём.",
-                     "Too dark to read. Switch on the headlamp (L) or sit under a street lamp.",
-                     "暗くて読めない。ヘッドランプ(L)をつけるか、街灯の下へ。"),
+                     "Too dark to read. Switch on the head lamp (L) or sit under a street lamp.",
+                     "暗くて読めない。ヘッドランプ（L）をつけるか、街灯の下へ。"),
     "reading.rain": ("Под дождём страницы промокнут. Почитаю под крышей.", "The rain would soak the pages. I'll read under a roof.",
                      "雨でページが濡れる。屋根の下で読もう。"),
     "reading.dusk_close": ("Стемнело: строчки уже не разобрать.", "It's got dark: I can't make out the lines any more.",
