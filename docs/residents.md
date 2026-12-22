@@ -12,8 +12,11 @@ python3 tools/residents/mhdata_assets.py               # once: MakeHuman assets 
                                                        # package where the MakeHuman packs can't be downloaded)
 python3 blender/residents/looks.py [--ref origin/town-life] [--summary]   # looks.json + Content/PeopleData/town_looks.json
 Blender -b -P blender/residents/wardrobe_scan.py       # once per asset set: tint slots + masks of every garment
-Blender -b -P blender/residents/atlases.py -- [--tile 512]                # the four shared texture atlases
+python3 blender/residents/atlases.py [--tile 512] [--skin-tile 1024]  # the four shared texture atlases (python3
+                                                       # with Pillow: the Mac's Blender has none; Blender -b -P works too
+                                                       # where its python has Pillow)
 for i in 0 1 2 3; do Blender -b -P blender/residents/build_residents.py -- --shard $i/4 & done; wait
+python3 blender/residents/rest_fix.py                  # only for models built before BUILD_VERSION 5 (the build runs it)
 python3 blender/residents/check_export.py              # the models as the import expects them (no Blender needed)
 Blender -b -P blender/residents/preview_residents.py -- --limit 12 --faces    # renders/residents/*.png
 unreal/scripts/import_residents.sh                     # into /Game/Characters/Humans/Town/ (see "Unreal")
@@ -110,6 +113,12 @@ unreal/scripts/import_residents.sh --only khuazhev_aslan
    brows, lashes and beards take the nearest skin's motion, the lower teeth and the tongue ride the jaw rigidly.
 6. One skinned mesh with four material sections and the tint in UV channels, exported as glb (no images) with a
    sidecar JSON (triangles, height, morphs, hash).
+7. `rest_fix.py` on the glb (numpy, in place): the shared clips play with absolute local rotations, so every bone
+   whose rest is not SK_Guy_a's turns its skin by the difference. Eyes and jaw get the clips' local rest
+   (`face_rest.json`; MPFB's eye bones were 3-177 deg off: eyeballs rolled back, the skin's red-painted socket
+   showing), the feet Guy_a's (`blender/characters/feet_rest.json`, as the hi3d cast), and the model goes up (mesh and
+   every joint but `root`) until its shoes' soles stand on the floor (MPFB stands the body there: soles were up to
+   3.2 cm under it). Played UE-like, StandIdle soles went from -3.7 cm (mean, 60 people) to -0.4.
 
 ### Materials: four for everybody
 
@@ -186,8 +195,12 @@ segment for the `SK_` name and `PeopleModelOf` gives `Town/R_<key>` back (town-l
 
 ## Limits and next steps
 
-- The npm assets have 512 px textures: faces are soft up close. The MakeHuman packs on the Mac have larger skins;
-  `atlases.py --tile 1024` uses them (rebuild the models after changing the atlases: their UVs point into tiles).
+- The Skin atlas has 1024 px tiles (`--skin-tile`, 8192 x 4096, the Mac's MakeHuman skins are 2048 px), the other
+  three 512. A tile's pad scales with it, so the layout's rects (and the models' UVs) don't move: no rebuild. MakeHuman's
+  "brown" iris (378 people) is a saturated red and "deepblue" violet: `atlases.py` IRIS_FIX turns them brown and blue.
+- On the Mac `build_residents.py` needs Pillow in Blender's python for the accessories (hats, glasses, bags,
+  beards): without it every model fails (it used to be exported without them).
 - One outfit all year (autumn clothes); seasonal variants would be a second build per person.
 - The eyeballs are real geometry on the eye bones, but nothing turns those bones yet (the cast's gaze works through
-  their face material); the head still turns toward what they look at.
+  their face material); the head still turns toward what they look at. Since `rest_fix.py` every resident's eye
+  bones share the clips' rest, so one eye-aim in the AnimBP would work on all of them.

@@ -79,7 +79,8 @@ def tiles_of(layout):
     out = {}
     for s, sec in layout["sections"].items():
         w, h = sec["size"]
-        out[s] = (np.array(list(sec["tiles"].values()), dtype=np.float64), layout["pad"] / w, layout["pad"] / h)
+        pad = sec.get("pad", layout["pad"])            # per section since the Skin atlas has tiles of its own size
+        out[s] = (np.array(list(sec["tiles"].values()), dtype=np.float64), pad / w, pad / h)
     return out
 
 

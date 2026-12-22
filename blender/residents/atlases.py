@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Texture atlases of the residents: every skin, garment, hairstyle, eye and accessory texture in four shared maps.
 
-    Blender -b -P blender/residents/atlases.py -- [--tile 512] [--out blender/residents/atlases]
-    (needs the scan: wardrobe_scan.py; the accessories' tiles come from accessories.py, which needs bpy: Blender, or
-    a python with pip bpy. Without it this stops rather than write atlases with no accessory tiles)
+    Blender -b -P blender/residents/atlases.py -- [--tile 512] [--skin-tile 1024] [--out blender/residents/atlases]
+    python3 blender/residents/atlases.py [...]       (the Mac: Blender's python has no Pillow; accessories.py's tiles
+                                                     are numpy + Pillow, its Blender imports get stand-ins)
+    (needs the scan: wardrobe_scan.py; the accessories' tiles come from accessories.py.make_tiles. If accessories.py
+    doesn't import this stops rather than write atlases with no accessory tiles)
 
 All residents share four materials, one per atlas: Skin, Cloth, Hair (alpha-tested strands, beards, string bags) and
 Eyes (irises, teeth, tongue). Each source texture gets a tile (tile px square, pad px of its own colour around it); a
@@ -60,6 +62,51 @@ def hsv(rgb):
     dd = np.maximum(d, 1e-6)
     h = np.where(mx == r, (60 * (g - b) / dd) % 360, np.where(mx == g, 60 * (b - r) / dd + 120, 60 * (r - g) / dd + 240))
     return h, s, mx
+
+
+def from_hsv(h, s, v):
+    """hsv() back: h in degrees, s and v 0..1 -> rgb."""
+    h = (h % 360) / 60.0
+    i = np.floor(h).astype(int) % 6
+    f = h - np.floor(h)
+    p, q, t = v * (1 - s), v * (1 - s * f), v * (1 - s * (1 - f))
+    r = np.choose(i, [v, q, p, p, t, v])
+    g = np.choose(i, [t, v, v, q, p, p])
+    b = np.choose(i, [p, p, t, v, v, q])
+    return np.stack([r, g, b], -1)
+
+
+# irises whose MakeHuman colour reads wrong in the game: (hue the iris turns to, saturation x, value x). MakeHuman's
+# "brown" is a saturated red (hue 8, saturation 0.98): 378 of the 899 townsfolk had red, albino-like eyes in the
+# close-ups (2026-12-22, people-1222_tools/town); "deepblue" is violet (hue 251).
+IRIS_FIX = {"brown": (24.0, 0.72, 0.85), "deepblue": (222.0, 1.0, 1.0)}
+
+
+def iris_fix(tile, rule):
+    """Turns the iris (the saturated texels; the sclera has saturation ~0.03) of an eye tile to the rule's hue."""
+    hue, ks, kv = rule
+    rgb = tile[..., :3]
+    h, s, v = hsv(rgb)
+    w = np.clip((s - 0.2) / 0.15, 0.0, 1.0) * (v > 0.03)
+    if not (w > 0.5).any():
+        return tile
+    # rotate the iris's hues so their median lands on the rule's hue (keeps the fibres' variation)
+    hh = h[w > 0.5]
+    med = float(np.degrees(np.arctan2(np.sin(np.radians(hh)).mean(), np.cos(np.radians(hh)).mean())))
+    new = from_hsv(h + (hue - med), np.clip(s * ks, 0, 1), np.clip(v * kv, 0, 1))
+    out = tile.copy()
+    out[..., :3] = rgb * (1 - w[..., None]) + new * w[..., None]
+    return out
+
+
+def gutter_fill(tile, thresh=0.1):
+    """A plain tile's black background (teeth: islands on black) filled from its islands, so mips don't darken them."""
+    used = soft_blur((tile[..., :3].max(-1) > thresh).astype(np.float32), 1) > 0.5     # no lone dark specks
+    if used.all() or not used.any():
+        return tile
+    out = tile.copy()
+    out[..., :3] = fill_empty(tile[..., :3], grow(used, 1) & used)
+    return out
 
 
 def grey_detail(rgb, mask):
@@ -229,6 +276,32 @@ def accessory_tiles(size, tmp):
     """{tile: (rgba, section, tintable)} from accessories.py (bpy must import)."""
     try:
         import accessories as A
+    except ImportError as e:
+        if "bpy" not in str(e) and "mathutils" not in str(e) and "bmesh" not in str(e):
+            sys.exit("atlases: accessories.py doesn't import (%s)" % e)
+        # a python with Pillow but no bpy (the Mac: Blender's own python has no Pillow): make_tiles is numpy and
+        # Pillow only, so accessories.py is imported with stand-ins for the Blender modules it imports at the top
+        import types
+
+        class _Stub(types.ModuleType):
+            def __getattr__(self, n):
+                return _Stub(n)
+
+            def __call__(self, *a, **k):
+                return _Stub("call")
+        saved = {n: sys.modules.get(n) for n in ("bpy", "bmesh", "mathutils", "mathutils.bvhtree")}
+        for n in saved:
+            sys.modules[n] = _Stub(n)
+        try:
+            sys.modules.pop("accessories", None)
+            import accessories as A
+        finally:
+            for n, m in saved.items():
+                if m is None:
+                    sys.modules.pop(n, None)
+                else:
+                    sys.modules[n] = m
+            sys.modules.pop("accessories", None)        # never leave the stubbed module for a real bpy user
     except Exception as e:                                  # noqa: BLE001
         # atlases without them would drop the accessories' tiles and could move every other tile of a section
         sys.exit("atlases: accessories.py doesn't import (%s): run this with Blender (Blender -b -P atlases.py)" % e)
@@ -307,12 +380,16 @@ def scans(subdir):
     return out
 
 
-def build(size, pad, out_dir):
+def build(size, pad, out_dir, skin_size=None):
+    """skin_size: the Skin section's tile (default size): its pad scales with it, so every tile keeps its place in UV
+    (layout.json's rects, which the models' UVs point into, stay the same: no model needs rebuilding)."""
     import tempfile
     os.makedirs(out_dir, exist_ok=True)
     sections = {s: [] for s in SECTIONS}
     meta = {}
-    skins = {name: plain_tile(info["texture_abs"], size) for name, info in scans("skins").items()}
+    skin_size = skin_size or size
+    tile_px = {s: (skin_size if s == "Skin" else size) for s in SECTIONS}
+    skins = {name: plain_tile(info["texture_abs"], skin_size) for name, info in scans("skins").items()}
     for name, ref in SKIN_BALANCE.items():
         if name in skins and ref in skins:
             skins[name] = balance_to(skins[name], skins[ref])
@@ -331,27 +408,37 @@ def build(size, pad, out_dir):
             tex_dir = os.path.dirname(eyes["texture_abs"])
         else:
             # the original MakeHuman packs (the UE Mac): the eyes carry no .mhmat, their irises sit in eyes/materials
-            sys.path.insert(0, os.path.join(HERE, "..", "humans"))
-            import mpfb_pipeline as P
-            tex_dir = os.path.join(P.services()["LocationService"].get_user_data("eyes"), "materials")
+            try:
+                sys.path.insert(0, os.path.join(HERE, "..", "humans"))
+                import mpfb_pipeline as P
+                tex_dir = os.path.join(P.services()["LocationService"].get_user_data("eyes"), "materials")
+            except ImportError:
+                # no bpy (python3 atlases.py): MPFB's user data is the folder the skins' textures sit in
+                # (<data>/skins/<skin>/<texture>.png)
+                skin = next(iter(scans("skins").values()))["texture_abs"]
+                tex_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(skin))), "eyes", "materials")
         for iris in W.IRISES:
             p = os.path.join(tex_dir, "%s_eye.png" % iris)
             if os.path.isfile(p):
-                sections["Eyes"].append(("eyes/" + iris, plain_tile(p, size)))
+                tile = plain_tile(p, size)
+                if iris in IRIS_FIX:
+                    tile = iris_fix(tile, IRIS_FIX[iris])
+                sections["Eyes"].append(("eyes/" + iris, tile))
     for sub, name in (("teeth", "teeth_base"), ("tongue", "tongue01")):
         info = scans(sub).get(name)
         if info:
-            sections["Eyes"].append(("%s/%s" % (sub, name), plain_tile(info["texture_abs"], size)))
+            sections["Eyes"].append(("%s/%s" % (sub, name), gutter_fill(plain_tile(info["texture_abs"], size))))
     with tempfile.TemporaryDirectory() as tmp:
         for name, (rgba, section, tintable) in accessory_tiles(size, tmp).items():
             sections[section].append(("acc/" + name, rgba))
             meta["acc/" + name] = dict(tintable=tintable)
     layout = {"tile": size, "pad": pad, "sections": {}}
     for s in SECTIONS:
-        atlas, rects = pack(sections[s], size, pad)
+        k = tile_px[s] // size
+        atlas, rects = pack(sections[s], tile_px[s], pad * k)
         fn = "T_Resident_%s.png" % s
         Image.fromarray((np.clip(atlas, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(out_dir, fn), optimize=False)
-        layout["sections"][s] = dict(file=fn, size=[atlas.shape[1], atlas.shape[0]], tiles=rects)
+        layout["sections"][s] = dict(file=fn, size=[atlas.shape[1], atlas.shape[0]], tiles=rects, tile=tile_px[s], pad=pad * k)
         print("atlas %-5s %d tiles -> %s %dx%d" % (s, len(rects), fn, atlas.shape[1], atlas.shape[0]))
     layout["meta"] = meta
     with open(os.path.join(out_dir, "layout.json"), "w", encoding="utf-8") as f:
@@ -368,10 +455,14 @@ def main():
         argv = sys.argv[1:]
     ap = argparse.ArgumentParser()
     ap.add_argument("--tile", type=int, default=512)
+    ap.add_argument("--skin-tile", type=int, default=1024, help="the Skin atlas's tile (a multiple of --tile): faces "
+                    "are the closest thing anyone looks at; MakeHuman's skins are 2048 px")
     ap.add_argument("--pad", type=int, default=0, help="default: tile / 32")
     ap.add_argument("--out", default=os.path.join(HERE, "atlases"))
     a = ap.parse_args(argv)
-    build(a.tile, a.pad or max(4, a.tile // 32), a.out)
+    if a.skin_tile % a.tile:
+        sys.exit("atlases: --skin-tile must be a multiple of --tile")
+    build(a.tile, a.pad or max(4, a.tile // 32), a.out, a.skin_tile)
 
 
 if __name__ == "__main__":
