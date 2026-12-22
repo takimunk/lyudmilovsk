@@ -116,6 +116,10 @@ def start(w):
     log("stops %d: %s" % (r.num_stops(), ", ".join(str(r.get_stop_id(i)) for i in range(r.num_stops()))))
     t = r.get_train(0)
     check(t is not None and t.num_seats() > 30, "a train with seats (%d)" % (t.num_seats() if t else 0))
+    # the bank's rails are awash only near high water (railway.json rail_sea_below 0.3 m under spring high water, the
+    # datum; the tide follows the sky down to -4.5 m): pin spring high water so the wake, the spray and the gulls that
+    # come with them are checked whatever the test day's tide
+    cmd(w, "lyud.TideOverride 0")
     # the train's doors open at the beach halt, outbound, in 20 s
     cmd(w, "lyud.Railway.Next beach 1")
 
@@ -138,6 +142,7 @@ def summary(w):
     check(S["max_wet"] > 0.3, "the wheels ran in water (wet %.2f)" % S["max_wet"])
     check(S["max_drops"] > 20, "spray from the wheels (%d droplets at most)" % S["max_drops"])
     check(S["max_gulls"] >= 3, "gulls followed the train (%d)" % S["max_gulls"])
+    cmd(w, "lyud.TideOverride -999")
 
 
 DAY = [
