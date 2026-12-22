@@ -450,8 +450,7 @@ def _dress_lobby(B, k, lid, xa, xz):
     B.thing(pre + "armchair", "seat", (ax(sb, 0.8), 5.6, 0.47), fyw(sb), height=0.45)
     kit.floor_lamp(B, ax(sb, 0.4), 6.9, Z, 0.0)
     kit.poster(B, ax(sb, 0.0), 7.6, Z, fyw(sb), name=("poster_birds_0", "poster_cons_3")[k % 2], w=0.6, zc=1.8)
-    # homes pass: a mat inside the door, the concierge's thermos and her key board
-    h2.doormat(B, xm, 1.75, Z, 0.0, w=1.1, d=0.6)
+    # homes pass: the concierge's thermos and her key board (the lobby has its mat inside the door already)
     h2.thermos(B, ax(sa, 1.1), 7.0, d["top"], 0.0, mat=pal[3])
     h2.key_board(B, ax(sa, 0.0), 8.0, Z, fyw(sa), zc=1.6, n=3, seed=k + 3)
     # back wall: bench under a big mosaic and the clock
