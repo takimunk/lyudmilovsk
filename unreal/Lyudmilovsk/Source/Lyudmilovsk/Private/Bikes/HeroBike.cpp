@@ -4,6 +4,7 @@
 #include "Bikes/LyudBikeSubsystem.h"
 #include "CollisionQueryParams.h"
 #include "Doors/LyudDoor.h"
+#include "Fishing/LyudFishing.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
@@ -310,7 +311,11 @@ void UHeroBikeComponent::UpdateKeys()
 	// (nor with the film camera at the eye: R there winds the film on, ULyudPhoto)
 	// (on a ladder too: E at a bicycle standing by its foot put him in the saddle with the hands and boots still on the rungs)
 	const ULyudLadderClimber* OnLadder = H->FindClimber();
-	const bool bBusy = (Reach && Reach->IsBusy()) || H->IsSeated() || H->IsHidden() || ULyudPhoto::IsUp(PC) || (OnLadder && OnLadder->IsOnLadder());
+	// (nor with a fishing line out: the bars take the rod's hand, and E at a bike in the middle of a fight lost the fish without
+	// a word; the rod's own line keeps the slot until the line is wound in)
+	const ULyudFishing* Angler = ULyudFishing::Get(this);
+	const bool bBusy = (Reach && Reach->IsBusy()) || H->IsSeated() || H->IsHidden() || ULyudPhoto::IsUp(PC) || (OnLadder && OnLadder->IsOnLadder())
+		|| (Angler && Angler->IsLineOut());
 	// on his feet a person in front of him holds E (only a talk going on does once he rides), and a door in view takes it
 	const bool bE = bFree && ANpcTalkDirector::UsePressed(PC, IsOnBike());
 	const bool bR = bFree && PC->WasInputKeyJustPressed(EKeys::R);

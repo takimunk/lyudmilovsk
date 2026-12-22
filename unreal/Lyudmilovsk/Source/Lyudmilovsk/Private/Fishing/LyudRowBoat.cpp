@@ -654,7 +654,10 @@ static bool BoatUseBlocked(const UObject* WorldContext)
 	const ULyudInventoryUI* UI = ULyudInventoryUI::Get(WorldContext);
 	const ULyudGameScreen* Page = ULyudGameScreen::Get(WorldContext);
 	const ULyudDoorSubsystem* Doors = ULyudDoorSubsystem::Get(WorldContext);
-	return (UI && UI->IsOpen()) || (Page && Page->IsOpen()) || (Doors && Doors->DoorInView());
+	// a fishing line out from the pier: boarding mid-fight sat him down with the fish still pulling from where he stood (the
+	// rod's line keeps the slot; E boards once it is wound in)
+	const ULyudFishing* Angler = ULyudFishing::Get(WorldContext);
+	return (UI && UI->IsOpen()) || (Page && Page->IsOpen()) || (Doors && Doors->DoorInView()) || (Angler && Angler->IsLineOut());
 }
 
 void ALyudRowBoat::Prompt(AHeroCharacter* Hero)
