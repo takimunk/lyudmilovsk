@@ -809,3 +809,80 @@ def tiled_floor(B, x0, x1, y0, y1, z, cell="tile_7", tile=1.0, border=None, bw=0
         for (a0, a1, b0, b1) in ((x0, x1, y0, y0 + bw), (x0, x1, y1 - bw, y1), (x0, x0 + bw, y0 + bw, y1 - bw), (x1 - bw, x1, y0 + bw, y1 - bw)):
             p.face(border, [(a0, b0, zb), (a1, b0, zb), (a1, b1, zb), (a0, b1, zb)])
     return p.done()
+
+
+# ------------------------------------------------------------------------------------------------ floor zones (fix pass)
+def rects_minus(rect, holes):
+    """The axis rectangle (x0, x1, y0, y1) less the hole rectangles, as a list of rectangles."""
+    out = [rect]
+    for hx0, hx1, hy0, hy1 in holes:
+        nxt = []
+        for x0, x1, y0, y1 in out:
+            if hx1 <= x0 or hx0 >= x1 or hy1 <= y0 or hy0 >= y1:
+                nxt.append((x0, x1, y0, y1))
+                continue
+            cx0, cx1, cy0, cy1 = max(x0, hx0), min(x1, hx1), max(y0, hy0), min(y1, hy1)
+            for r in ((x0, cx0, y0, y1), (cx1, x1, y0, y1), (cx0, cx1, y0, cy0), (cx0, cx1, cy1, y1)):
+                if r[1] - r[0] > 1e-3 and r[3] - r[2] > 1e-3:
+                    nxt.append(r)
+        out = nxt
+    return out
+
+
+def _flat(m, mat, x0, x1, y0, y1, z):
+    m.face(mat, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)])
+
+
+def _frame(m, mat, rect, z, bw, holes=()):
+    x0, x1, y0, y1 = rect
+    for r in ((x0, x1, y0, y0 + bw), (x0, x1, y1 - bw, y1), (x0, x0 + bw, y0 + bw, y1 - bw), (x1 - bw, x1, y0 + bw, y1 - bw)):
+        for q in rects_minus(r, holes):
+            _flat(m, mat, *q, z)
+
+
+def panel_parquet(m, rect, z, holes=(), sq=1.2, a="CT_Wood", b="CT_WoodLight", border="CT_WoodLight", bw=0.14, inlay="CT_ConcreteDark"):
+    """[flat] Soviet panel parquet («щитовой паркет»): squares of two woods in a chequer, a light border frieze with a
+    thin dark inlay line inside it. One field face, one face per light square, the border: cheap (2 tris a square)."""
+    x0, x1, y0, y1 = rect
+    for q in rects_minus((x0 + bw, x1 - bw, y0 + bw, y1 - bw), holes):
+        _flat(m, a, *q, z)
+    ix0, iy0 = x0 + bw + 0.03, y0 + bw + 0.03
+    nx, ny = max(1, round((x1 - x0 - 2 * bw - 0.06) / sq)), max(1, round((y1 - y0 - 2 * bw - 0.06) / sq))
+    sx, sy = (x1 - x0 - 2 * bw - 0.06) / nx, (y1 - y0 - 2 * bw - 0.06) / ny
+    for i in range(nx):
+        for j in range(ny):
+            if (i + j) % 2:
+                continue
+            for q in rects_minus((ix0 + i * sx + 0.008, ix0 + (i + 1) * sx - 0.008, iy0 + j * sy + 0.008, iy0 + (j + 1) * sy - 0.008), holes):
+                _flat(m, b, *q, z + 0.0015)
+    _frame(m, border, rect, z + 0.0015, bw, holes)
+    if inlay:
+        _frame(m, inlay, (x0 + bw, x1 - bw, y0 + bw, y1 - bw), z + 0.0015, 0.025, holes)
+
+
+def plank_floor(m, rect, z, holes=(), pitch=0.6, along="y", mat="CT_Wood", seam="CT_ConcreteDark", border="CT_WoodLight", bw=0.12):
+    """[flat] A boarded floor: one field, dark seams every `pitch` along the boards, a border of light wood."""
+    x0, x1, y0, y1 = rect
+    for q in rects_minus((x0 + bw, x1 - bw, y0 + bw, y1 - bw), holes):
+        _flat(m, mat, *q, z)
+    if along == "y":
+        u = x0 + bw + pitch
+        while u < x1 - bw - 0.05:
+            for q in rects_minus((u - 0.006, u + 0.006, y0 + bw, y1 - bw), holes):
+                _flat(m, seam, *q, z + 0.0015)
+            u += pitch
+    else:
+        v = y0 + bw + pitch
+        while v < y1 - bw - 0.05:
+            for q in rects_minus((x0 + bw, x1 - bw, v - 0.006, v + 0.006), holes):
+                _flat(m, seam, *q, z + 0.0015)
+            v += pitch
+    _frame(m, border, rect, z + 0.0015, bw, holes)
+
+
+def terrazzo_band(B, rect, z, holes=(), cell="tile_7", tile=1.6, border="CT_ConcreteDark", bw=0.14):
+    """[flat] A terrazzo band (atlas cell tiles, square repeats about `tile` m) with a dark border strip."""
+    x0, x1, y0, y1 = rect
+    for q in rects_minus((x0 + bw, x1 - bw, y0 + bw, y1 - bw), holes):
+        tiled_floor(B, q[0], q[1], q[2], q[3], z, cell=cell, tile=tile)
+    _frame(B.detail, border, rect, z + 0.002, bw, holes)

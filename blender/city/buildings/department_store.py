@@ -261,6 +261,7 @@ def build(B):
     _stair_rails(B, n, g, r_, ya, yl, hole)
     _polish(B)
     _leap(B)
+    _floors_fix(B)
     # lamps: 4 x 3 per floor (one per 9.5 x 8.5 m), 0.3 m under each ceiling (none under the stair opening)
     for zc in (Z_SLAB0, Z_ROOF0):
         # the outer two columns of lights hang over the departments' counters (pools of warm light over the goods,
@@ -1593,3 +1594,27 @@ def _leap(B):
     st.rug_rack(B, 18.2, 22.35, zf, 90.0, cells=("rug_2", "rug_3", "rug_5", "rug_7"), w=1.3, h=1.95, gap=0.36)
     st.rugs_rolled(B, 21.25, 22.2, zf, 90.0, n=5, seed=34)
     st.dept_board(B, 17.0, 23.9, Z_ROOF0, zc=Z_ROOF0 - 1.25, w=2.4, cell="sign_souvenirs", mat="CT_PlasterYellow")
+
+
+def _floors_fix(B):
+    """Review fix 2026-12-22: the ground floor beyond the entrance star was still one flat brown sheet. Now every
+    department stands on its own floor: a terrazzo lobby band along the glass front and a terrazzo cross aisle between
+    the counters (the main aisle's tile and dark border), chequered panel parquet («щитовой паркет») under the shoes and
+    the household goods, long boards in the back halls round the stair. All flat floor cards a few millimetres high
+    (people walk over them); nothing stands up, no thing or spot touched."""
+    d = B.detail
+    z = 0.03 + 0.0025
+    aisle = (-3.2, 3.2, 1.75, 20.75)
+    # terrazzo: the lobby band inside the glass front, the cross aisle between the front and back counters
+    for r in ((-16.5, -3.2, 1.8, 3.7), (3.2, 15.8, 1.8, 3.7), (-15.0, -3.2, 15.35, 18.6), (3.2, 15.0, 15.35, 18.6)):
+        st.terrazzo_band(B, r, z, holes=(aisle,), tile=1.1)
+    # panel parquet: the shoes and the west front (dark squares on light), the household and perfume side (light on dark)
+    st.panel_parquet(d, (-22.0, -3.2, 3.7, 15.35), z, sq=1.2,
+                     holes=((-22.1, -16.55, 2.85, 10.15), (-15.05, -8.95, 10.7, 15.15), (-8.4, -6.8, 12.45, 13.45)))
+    st.panel_parquet(d, (3.2, 15.05, 3.7, 15.35), z, sq=1.2, a="CT_WoodLight", b="CT_Wood", border="CT_Wood",
+                     holes=((6.55, 10.65, 4.4, 8.0), (8.95, 15.1, 10.7, 15.15)))
+    # long boards in the back halls round the stair (sweets and grocery's back, notions and toys' approach)
+    st.plank_floor(d, (-22.0, -1.9, 18.6, 29.45), z, pitch=0.55, along="y",
+                   holes=(aisle, (-22.1, -15.0, 15.3, 23.45), (-15.05, -8.95, 20.7, 25.15)))
+    st.plank_floor(d, (1.9, 15.0, 18.6, 29.45), z, pitch=0.55, along="y",
+                   holes=(aisle, (8.95, 15.05, 20.7, 25.15)))
