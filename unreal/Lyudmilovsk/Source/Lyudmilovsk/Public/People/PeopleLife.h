@@ -452,7 +452,7 @@ private:
 	void PickTownBodies(const FVector& Cam, const FVector& CamFwd, float CamFov, float Draw);
 	void ReleaseBody(int32 Id);
 	/** Lights: every couple of seconds the flats that changed are told to the window lights (the buildings' and the walls'). */
-	float LightTimer = 0.f;
+	float LightTimer = 0.5f;
 	/** A clock jump asks for every flat to be told again; done once the townsfolk are placed. */
 	bool bLightsAll = false;
 	std::vector<int> LightChanged;
@@ -499,13 +499,15 @@ private:
 	int32 SunDay = -1;
 	/** The day the circles were last told the festivals' days (FWorld::SetFestivalDays; INT32_MIN not yet: no calendar). */
 	int32 CircleFestDay = INT32_MIN;
-	float SaveTimer = 0.f;
-	float DialogueTimer = 0.f;
+	/** The slow beats (ThingHold 1 s, Dialogue and Light 2 s, Sail 3 s, Save and Snow 5 s) start at their own phase: all at 0,
+	 *  they fell in the same frame every 10 s and all six every 30 s. Only the first fire of each is later (under a period). */
+	float SaveTimer = 1.25f;
+	float DialogueTimer = 0.9f;
 	/** The sailing school's rules (Content/City/sailing.json, loaded once; null: none) and the programmes they give the school's
 	 *  groups now (UpdateSailing, every few seconds and before a clock jump's resettle). */
 	TPimplPtr<LyudSail::FSchoolParams> SailParams;
 	bool bSailTried = false;
-	float SailTimer = 0.f;
+	float SailTimer = 1.75f;
 	void UpdateSailing();
 	/** The slots that hold a city thing (a slot's "thing": a sanatorium guest's chair), listed at Start, and whether this life
 	 *  holds it now: whoever sits there takes the chair from the hero (ULyudCityThings::ClaimThing), checked once a second. */
@@ -584,7 +586,7 @@ private:
 	void BindRailway();
 	/** The winter (ULyudWinterSubsystem): stretches of snowy path for the shovel activity, and how far they got. */
 	void BindWinter();
-	float SnowTimer = 0.f;
+	float SnowTimer = 3.1f;
 	void UpdateRailway();
 	/** A rider of the train: seated on a seat of the train they board while it is drawn, else hidden. */
 	void PresentTrainRider(int32 Id, const FVector& Cam, float Draw, float DeltaTime);
