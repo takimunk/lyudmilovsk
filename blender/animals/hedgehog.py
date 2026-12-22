@@ -29,7 +29,9 @@ PREVIEW = "--preview" in sys.argv
 COLOURS = {
     "HH_Spines": (0.16, 0.115, 0.075),      # dark brown with a paler tip (the tips are a second material)
     "HH_Tips": (0.62, 0.54, 0.40),
-    "HH_Fur": (0.50, 0.40, 0.29),           # the face, the belly, the legs
+    "HH_Fur": (0.34, 0.265, 0.19),           # the face's sides, the belly, the skirt of coarse hair along the flanks
+    "HH_Face": (0.235, 0.17, 0.12),         # the dark mask over the snout and round the eyes
+    "HH_Leg": (0.16, 0.115, 0.085),         # the short dark legs and feet
     "HH_Dark": (0.03, 0.025, 0.02),         # nose, eyes
     "HH_Ear": (0.36, 0.27, 0.21),
 }
@@ -70,8 +72,8 @@ class Build:
         for f in {f for v in made["verts"] for f in v.link_faces}:
             f.material_index = i
 
-    def spine(self, base, normal, length, radius):
-        """A three-sided spike: dark at the root, pale at the tip."""
+    def spine(self, base, normal, length, radius, mats=("HH_Spines", "HH_Tips")):
+        """A three-sided spike: dark at the root, pale at the tip (mats: root and tip materials)."""
         n = normal.normalized()
         a = n.orthogonal().normalized()
         b = n.cross(a)
@@ -84,7 +86,7 @@ class Build:
             ring0.append(self.bm.verts.new(base + d * radius))
             ring1.append(self.bm.verts.new(mid + d * radius * 0.45))
         top = self.bm.verts.new(tip)
-        dark, pale = self.mat("HH_Spines"), self.mat("HH_Tips")
+        dark, pale = self.mat(mats[0]), self.mat(mats[1])
         for k in range(3):
             f = self.bm.faces.new((ring0[k], ring0[(k + 1) % 3], ring1[(k + 1) % 3], ring1[k]))
             f.material_index = dark
@@ -107,7 +109,8 @@ class Build:
         return o
 
 
-def spines_over(b, centre, radii, count, seed, keep, length=(0.022, 0.034), lean=0.0):
+def spines_over(b, centre, radii, count, seed, keep, length=(0.022, 0.034), lean=0.0, radius=0.0052, jitter=0.12,
+                mats=("HH_Spines", "HH_Tips")):
     """Spikes over the part of an ellipsoid where keep(unit point) is true, by a golden-angle spiral (even, no clumps)."""
     rnd = random.Random(seed)
     n_made = 0
@@ -120,15 +123,19 @@ def spines_over(b, centre, radii, count, seed, keep, length=(0.022, 0.034), lean
             continue
         base = Vector((centre[0] + u.x * radii[0] * 0.97, centre[1] + u.y * radii[1] * 0.97, centre[2] + u.z * radii[2] * 0.97))
         normal = Vector((u.x / radii[0], u.y / radii[1], u.z / radii[2])).normalized()
-        normal = (normal + Vector((-lean, 0.0, 0.0)) + Vector((rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12)))).normalized()
-        b.spine(base, normal, rnd.uniform(*length), 0.0052)
+        normal = (normal + Vector((-lean, 0.0, 0.0)) + Vector((rnd.uniform(-jitter, jitter), rnd.uniform(-jitter, jitter), rnd.uniform(-jitter, jitter)))).normalized()
+        b.spine(base, normal, rnd.uniform(*length), radius, mats)
         n_made += 1
     return n_made
 
 
 def walking():
+    """(2026-12-22 pets: the body stood on four long pale stilts with a toy's pale face: a hedgehog's legs are short and
+    dark and hidden under a skirt of coarse hair, so it seems to glide as it scurries; the face is a brown mask with a long
+    pointed snout, the ears small and half hidden; the body is low, the spines finer and thicker set, a visor of them over
+    the brow)"""
     b = Build("hedgehog")
-    centre, radii = (-0.015, 0.0, 0.068), (0.105, 0.068, 0.058)
+    centre, radii = (-0.015, 0.0, 0.06), (0.108, 0.07, 0.055)
 
     def snouty(p):
         # the front of the body draws out into the face and drops a little
@@ -138,18 +145,23 @@ def walking():
         return p
 
     b.ellipsoid("HH_Fur", centre, radii, segs=14, rings=9, shape=snouty)
-    # the snout: a short cone of fur to the nose, the nose itself, eyes, ears
-    b.ellipsoid("HH_Fur", (0.098, 0.0, 0.046), (0.034, 0.022, 0.02), segs=8, rings=5)
-    b.ellipsoid("HH_Dark", (0.131, 0.0, 0.047), (0.008, 0.008, 0.007), segs=6, rings=4)
+    # the face: a dark mask drawn out into a long pointed snout, the wet black nose at its tip, bright eyes, small ears
+    b.ellipsoid("HH_Face", (0.088, 0.0, 0.043), (0.04, 0.027, 0.025), segs=8, rings=6)
+    b.ellipsoid("HH_Face", (0.122, 0.0, 0.036), (0.03, 0.0135, 0.0125), segs=8, rings=5)
+    b.ellipsoid("HH_Dark", (0.152, 0.0, 0.035), (0.0075, 0.0078, 0.0068), segs=6, rings=4)
     for s in (-1, 1):
-        b.ellipsoid("HH_Dark", (0.094, s * 0.021, 0.061), (0.0055, 0.0045, 0.0055), segs=6, rings=4)
-        b.ellipsoid("HH_Ear", (0.068, s * 0.036, 0.083), (0.011, 0.006, 0.013), segs=6, rings=4)
-        # four short legs with the feet turned out a little
-        for x in (0.045, -0.06):
-            b.ellipsoid("HH_Fur", (x, s * 0.036, 0.016), (0.013, 0.011, 0.018), segs=6, rings=4)
-            b.ellipsoid("HH_Fur", (x + 0.012, s * 0.04, 0.005), (0.017, 0.01, 0.006), segs=6, rings=3)
-    # the coat of spines: the back and the flanks down to a skirt, not the face, lying back a little
-    n = spines_over(b, centre, radii, 520, 11, lambda u: u.z > -0.22 and u.x < 0.5 + 0.25 * max(u.z, 0.0), lean=0.35)
+        b.ellipsoid("HH_Dark", (0.097, s * 0.0215, 0.055), (0.0058, 0.0048, 0.0058), segs=6, rings=4)
+        b.ellipsoid("HH_Ear", (0.07, s * 0.035, 0.072), (0.0085, 0.005, 0.0095), segs=6, rings=4)
+        # four short dark legs, only the feet showing under the skirt, turned out a little, with the claws' dark line
+        for x in (0.05, -0.062):
+            b.ellipsoid("HH_Leg", (x, s * 0.034, 0.013), (0.011, 0.01, 0.013), segs=6, rings=4)
+            b.ellipsoid("HH_Leg", (x + 0.011, s * 0.038, 0.004), (0.015, 0.0095, 0.0045), segs=6, rings=3)
+    # the coat of spines: the back and the flanks down to the skirt, a visor over the brow, lying back a little
+    n = spines_over(b, centre, radii, 640, 11, lambda u: u.z > -0.2 and u.x < 0.52 + 0.3 * max(u.z, 0.0), lean=0.42,
+                    length=(0.02, 0.033), radius=0.0043, jitter=0.16)
+    # the skirt: coarse hair hanging along the flanks and over the legs, under the spines' edge
+    n += spines_over(b, centre, radii, 300, 5, lambda u: -0.5 < u.z < -0.22 and u.x < 0.6, lean=-0.1,
+                     length=(0.011, 0.017), radius=0.0026, jitter=0.25, mats=("HH_Fur", "HH_Face"))
     return b.finish(), n
 
 
