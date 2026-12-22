@@ -207,7 +207,12 @@ def build():
             names[lang]["animal.pet.%s.name" % pid] = DOG_NAMES[k][i]
         rows.append(OD([("id", pid), ("owner", p["key"]), ("household", p["household"]), ("home", p["home"]), ("breed", (h >> 8) % 3),
                         ("coat", (h >> 12) % 3), ("female", 0), ("name", "animal.pet.%s.name" % pid), ("door", r2(homes[p["home"]]["door"]))]))
-        p["duties"] = p["duties"] + [OD([("activity", act), ("hours", [a, b])]) for act, (a, b) in zip(("walk_dog", "walk_dog_late"), WALKS)]
+        # each dog its own hour (all of them out on 7:00 sharp met at the square and all went in on one minute, peoplesim
+        # alive): the morning walk up to half an hour earlier (it ends before any work), the evening one -15..+45 min
+        am, pm = -0.05 * ((h >> 16) % 11), -0.25 + 0.05 * ((h >> 20) % 21)
+        am = max(am, min(0.0, math.ceil((p.get("wake", 6.5) + 0.1 - WALKS[0][0]) * 20.0) / 20.0))   # (up first)
+        p["duties"] = p["duties"] + [OD([("activity", act), ("hours", [round(a + d, 2), round(b + d, 2)])])
+                                     for act, (a, b), d in zip(("walk_dog", "walk_dog_late"), WALKS, (am, pm))]
     pets["dogs"] = rows
     rows = []
     used = set()

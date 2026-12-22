@@ -1677,7 +1677,13 @@ static int Town()
 					else if (Id == "walk_dog" || Id == "walk_dog_late")
 					{
 						DogWalkers.insert(P.Id);
-						DogOff += (W.Hour > 6.4f && W.Hour < 7.8f) || (W.Hour > 18.4f && W.Hour < 19.8f) ? 0 : 1;   // they set off a quarter of an hour ahead and are back on time
+						// each dog has its own hours (tools/town/town_pets.py): they set off up to half an hour ahead and are back on time
+						bool bOnHours = false;
+						for (const auto& D : P.Duties)
+						{
+							bOnHours |= D.Activity == Id && W.Hour > D.From - 0.5f && W.Hour < D.To + 0.05f;
+						}
+						DogOff += bOnHours ? 0 : 1;
 					}
 				}
 				if (P.Activity >= 0 && (P.State == EState::Doing || P.State == EState::Away))
