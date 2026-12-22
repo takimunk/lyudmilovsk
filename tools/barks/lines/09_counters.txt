@@ -118,10 +118,10 @@ say town.counter_hello_baker_early.2 | Утро. Бери с края, эти е
 on = counter_hello
 job = seller cashier
 weight = 2
-say town.counter_hello_seller.1 | Добрый день. Кефир свежий, спички сухие, газета вчерашняя. | Hello. Fresh kefir, dry matches, yesterday's paper. | こんにちは。ケフィアは新しいし、マッチは乾いてる。新聞はきのうのだけど。
+say town.counter_hello_seller.1 | Здравствуй. Кефир свежий, спички сухие, газета вчерашняя. | Hello. Fresh kefir, dry matches, yesterday's paper. | こんにちは。ケフィアは新しいし、マッチは乾いてる。新聞はきのうのだけど。
 say town.counter_hello_seller.2 | Слушаю. Только мелочь сразу приготовь, у меня с ней туго. | I'm listening. Have your coins ready, though, I'm short of change. | はいはい。小銭は先に出しといてね。こっちは足りないから。
 say town.counter_hello_seller.3 | Здравствуй. Чек нужен или на слово поверишь? | Hello. Do you want a receipt, or will you take my word? | こんにちは。レシートいる？それとも口約束でいい？
-say town.counter_hello_seller.4 | Подходи. Весы честные, сегодня с утра проверены. | Come up. The scales are honest, checked them this morning. | どうぞ。はかりは正確よ、今朝確かめたから。
+say town.counter_hello_seller.4 | Подходи. Весы честные, сегодня с утра проверены. | Come up. The scales are honest, checked them this morning. | どうぞ。はかりは正確だよ、今朝確かめたから。
 
 [counter_hello_cashier]
 on = counter_hello
@@ -185,14 +185,14 @@ weather = rain
 weight = 2
 say town.counter_hello_rain.1 | Заходи, отряхнись. Зонт вон в угол, пусть стечёт. | Come in, shake yourself off. Umbrella in the corner there, let it drip. | 入って、しずくを払って。傘はそこの隅に、水を切っておこう。
 say town.counter_hello_rain.2 | Промок? Пол мокрый, я не ругаюсь, сегодня все такие. | Soaked? The floor's wet, I'm not scolding, everyone's like that today. | ぬれちゃった？床がぬれてても怒らないよ。今日はみんなそうだから。
-say town.counter_hello_rain.3 | В дождь у меня всегда очередь: кто за хлебом, кто переждать. | When it rains I've always got a queue: some for bread, some to wait it out. | 雨の日はいつも行列なの。パンを買う人と、雨宿りの人とね。
+say town.counter_hello_rain.3 | В дождь у меня всегда очередь: кто за покупками, кто переждать. | When it rains I've always got a queue: some to shop, some to wait it out. | 雨の日はいつも行列なんだ。買い物の人と、雨宿りの人とね。
 
 [counter_hello_cold]
 at = indoors
 on = counter_hello
 weather = cold snow
 weight = 2
-say town.counter_hello_cold.1 | Холодно? Постой у батареи, пока выбираешь. | Cold? Stand by the radiator while you choose. | 寒い？選ぶあいだ、ストーブのそばにいなよ。
+say town.counter_hello_cold.1 | Холодно? Постой у батареи, пока выбираешь. | Cold? Stand by the radiator while you choose. | 寒い？選ぶあいだ、暖房のそばにいなよ。
 say town.counter_hello_cold.2 | Дверь прикрой, а то тепло убежит. Вот, теперь здравствуй. | Shut the door, or the warmth will run off. There, now: hello. | ドア閉めて、あったかいのが逃げちゃう。はい、あらためていらっしゃい。
 
 [counter_hello_fog]
@@ -234,8 +234,8 @@ say town.counter_hello_monday.1 | Понедельник. Товар тольк�
 on = counter_hello
 weekday = sat sun
 weight = 2
-say town.counter_hello_weekend.1 | Выходной, а ты с утра по делам? Хозяйственный. | A day off, and you're out on errands? A proper little householder. | 休みの日なのに用事？しっかりしてるね。
-say town.counter_hello_weekend.2 | В субботу все за пирогами. Если пирог, то скорее. | Saturdays everyone's after pies. If it's a pie, be quick. | 週末はみんなパイを買いに来るの。パイなら急いでね。
+say town.counter_hello_weekend.1 | Выходной, а ты по делам? Хозяйственный. | A day off, and you're out on errands? A proper little householder. | 休みの日なのに用事？しっかりしてるね。
+say town.counter_hello_weekend.2 | В выходные все за пирогами. Если пирог, то скорее. | At weekends everyone's after pies. If it's a pie, be quick. | 週末はみんなパイを買いに来るの。パイなら急いでね。
 
 ## the bond levels: somebody he sees often, the ones who have taken to him
 
@@ -369,7 +369,7 @@ on = queue_join
 age = elder
 weight = 2
 say town.queue_join_elder.1 | Кто крайний? Я за вами, только присяду на минутку. | Who's at the end? I'm after you, I'll just sit down a minute. | 最後はどなた？あなたの次ね、ちょっと座らせてもらうよ。
-say town.queue_join_elder.2 | Ой, очередь. Раньше длиннее стояли, и ничего. | Oh, a queue. We used to stand in longer ones, and we managed. | あら、行列。昔はもっと長く並んだものよ、平気平気。
+say town.queue_join_elder.2 | Ой, очередь. Раньше длиннее стояли, и ничего. | Oh, a queue. We used to stand in longer ones, and we managed. | おや、行列か。昔はもっと長く並んだもんだ。平気、平気。
 
 [queue_join_kid]
 on = queue_join
@@ -382,7 +382,7 @@ at = indoors
 on = queue_join
 weather = rain
 weight = 2
-say town.queue_join_rain.1 | Уф, хоть под крышей постою. Я за вами. | Phew, at least I'm under a roof. I'm after you. | ふう、屋根の下で待てるだけましね。あなたの次に並びます。
+say town.queue_join_rain.1 | Уф, хоть под крышей постою. Я за вами. | Phew, at least I'm under a roof. I'm after you. | ふう、屋根の下で待てるだけましだ。あなたの次に並びます。
 
 ## the server's own day (docs/town_life.md "The days")
 
@@ -397,7 +397,7 @@ on = counter_hello
 today = payday
 hours = 14-23
 weight = 2
-say town.counter_hello_today_payday.1 | Вечер получки: все заходят за тортом. Ты тоже за тортом? | Payday evening: everyone comes in for cake. You too? | 給料日の夕方はみんなケーキを買いに来るんだ。君もケーキ？
+say town.counter_hello_today_payday.1 | В день получки все заходят за тортом. Ты тоже за тортом? | Payday: everyone comes in for cake. You too? | 給料日はみんなケーキを買いに来るんだ。君もケーキ？
 
 [counter_hello_today_cold]
 on = counter_hello

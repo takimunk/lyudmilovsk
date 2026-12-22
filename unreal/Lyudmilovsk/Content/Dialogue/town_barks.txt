@@ -276,6 +276,7 @@ weight = 2
 say = town.greet_known_neighbour.1..3
 
 [greet_kid_school]
+months = 9-5
 to = hero
 age = kid
 weekday = mon tue wed thu fri
@@ -303,6 +304,7 @@ weight = 2
 say = town.greet_kid_known.1..2
 
 [greet_teen_school]
+months = 9-5
 to = hero
 age = teen
 weekday = mon tue wed thu fri
@@ -3542,6 +3544,7 @@ weight = 2
 say = town.friend_wave_close.1..2
 
 [friend_wave_kid_after_school]
+months = 9-5
 on = friend_wave
 bond = friend close
 age = kid teen
@@ -3863,6 +3866,7 @@ weight = 2
 say = town.friend_bench_sunrise.1
 
 [friend_bench_night]
+weather = !rain !snow !fog
 on = friend_bench
 bond = friend close
 sun = night

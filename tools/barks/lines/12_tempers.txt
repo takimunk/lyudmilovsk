@@ -11,10 +11,10 @@ age = adult elder
 say town.temper_warm.1 | Какой сегодня народ хороший на улице. Все здороваются. | Such nice people out today. Everyone says hello. | 今日は外にいい人ばかり。みんな挨拶してくれる。
 say town.temper_warm.2 | Заходи как-нибудь на чай. Я серьёзно, не из вежливости. | Come round for tea some time. I mean it, I'm not just being polite. | そのうちお茶に来てね。社交辞令じゃなくて、本気で。
 say town.temper_warm.3 | Люблю, когда на набережной людно. Город как будто дышит. | I love it when the promenade's busy. It's as if the town were breathing. | 遊歩道がにぎやかなのが好き。町が息をしてるみたいで。
-say town.temper_warm.4 | Ой, хорошо-то как! Всех бы обнять, да руки заняты. | Oh, isn't it lovely! I'd hug everyone if my hands weren't full. | あらあら、いいねえ。手がふさがってなきゃ、みんな抱きしめたいくらい。
+say town.temper_warm.4 | Ой, хорошо-то как! Всех бы обнять, да руки заняты. | Oh, isn't it lovely! I'd hug everyone if my hands weren't full. | おやおや、いいねえ。手がふさがってなきゃ、みんな抱きしめたいくらい。
 say town.temper_warm.5 | Соседке бы пирожков отнести. Она одна, ей приятно будет. | I ought to take the neighbour some pies. She's on her own, she'd like that. | お隣さんにピロシキ持っていこうかねえ。ひとりだから喜ぶよ。
 say town.temper_warm.6 | Улыбнись, золотко, — кто-нибудь да улыбнётся в ответ. | Smile, love, and somebody always smiles back. | 笑ってごらん。誰かがきっと笑い返してくれるからねえ。
-say town.temper_warm.7 | Ой, ребятишки бегут! Хорошо-то как, живой город. | Oh, look at the little ones running! Lovely, a town that's alive. | あらあら、子どもたちが走ってる。いいねえ、町が生きてる。
+say town.temper_warm.7 | Ой, ребятишки бегут! Хорошо-то как, живой город. | Oh, look at the little ones running! Lovely, a town that's alive. | おやおや、子どもたちが走ってる。いいねえ、町が生きてる。
 
 [temper_warm_hello]
 temper = warm
@@ -138,7 +138,7 @@ at = outdoors
 age = adult elder
 weather = rain
 weight = 0.5
-say town.temper_warm_rain.1 | Ой, промокнешь, золотко! Иди под мой зонт, тут на двоих хватит. | Oh, you'll get soaked, love! Come under my umbrella, there's room for two. | あらあら、濡れちゃうよ。傘に入りな、二人ぶんあるからねえ。
+say town.temper_warm_rain.1 | Ой, промокнешь, золотко! Иди под мой зонт, тут на двоих хватит. | Oh, you'll get soaked, love! Come under my umbrella, there's room for two. | おやおや、濡れちゃうよ。傘に入りな、二人ぶんあるからねえ。
 say town.temper_warm_rain.2 | Дождик — это ничего. Зато вечером чай будет вкуснее. | A drop of rain's nothing. The tea tastes better after, that's all. | 雨くらい平気。そのぶん夜のお茶がおいしくなるからねえ。
 say town.temper_warm_rain.3 | Все под козырьками жмутся, а мне нравится. Пахнет-то как хорошо! | Everyone's huddling under the awnings, but I like it. Doesn't it smell lovely! | みんな軒下で縮こまってるけど、雨っていい匂いだねえ。
 
@@ -148,7 +148,7 @@ at = outdoors
 age = adult elder
 weather = cold snow
 weight = 0.5
-say town.temper_warm_cold.1 | Ой, мороз! Дома чайник поставлю и всех позову. | Oh, it's freezing! I'll put the kettle on at home and call everyone round. | あらあら、冷えるねえ。帰ったらお湯を沸かして、みんなを呼ぼう。
+say town.temper_warm_cold.1 | Ой, мороз! Дома чайник поставлю и всех позову. | Oh, it's freezing! I'll put the kettle on at home and call everyone round. | おやおや、冷えるねえ。帰ったらお湯を沸かして、みんなを呼ぼう。
 say town.temper_warm_cold.2 | Холодно, а люди всё равно улыбаются. Вот за это я наш город и люблю. | It's cold and people still smile. That's what I love about this town. | 寒いのに、みんな笑ってる。だからこの町が好きなんだよねえ。
 say town.temper_warm_cold.3 | Шарф поправь, золотко, с моря тянет. | Fix your scarf, love, there's a draught off the sea. | マフラー、ちゃんと巻きなね。海から冷たい風が来るよ。
 say town.temper_warm_cold.4 | Иди сюда, золотко, у меня в кармане сушка. Погрызи. | Come here, love, I've a bread ring in my pocket. Have a nibble. | こっちおいで、ポケットにスーシカがあるよ。かじりな。
@@ -188,7 +188,7 @@ say town.temper_warm_evening.3 | Окна зажглись — значит, в�
 temper = warm
 to = hero
 met = seen known
-say town.temper_warm_hello_seen.1 | Ой, это опять ты! Хорошо-то как. Ну, как ты? | Oh, it's you again! Lovely. Well, how are you, love? | あらあら、また会えたねえ。元気にしてた？
+say town.temper_warm_hello_seen.1 | Ой, это опять ты! Хорошо-то как. Ну, как ты? | Oh, it's you again! Lovely. Well, how are you, love? | おやおや、また会えたねえ。元気にしてた？
 say town.temper_warm_hello_seen.2 | Золотко, здравствуй! Поел сегодня? Бледный ты какой-то. | Hello, love! Have you eaten today? You look a bit pale. | こんにちは！今日はちゃんと食べた？顔色が白いよ。
 say town.temper_warm_hello_seen.3 | Иди сюда, дай погляжу. Вырос, что ли? | Come here, let me look at you. Have you grown? | ちょっと見せてごらん。背、伸びたんじゃないかねえ。
 

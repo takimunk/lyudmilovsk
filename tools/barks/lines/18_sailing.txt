@@ -146,7 +146,7 @@ say town.sail_winter.3 | Внук уже узлы на шнурках вяжет
 say town.sail_winter.4 | Помнишь, как летом тут белые паруса стояли? Будто сон. | Remember the white sails here in summer? Like a dream. | 夏にここに白い帆が並んでたの、覚えてる？夢みたい。
 say town.sail_winter.5 | Зимой и лодкам море снится. | In winter even the boats dream of the sea. | 冬は船も海の夢を見る。
 say town.sail_winter.6 | Весной снова краска, канаты, паруса. Считаю дни. | Come spring it's paint, ropes and sails again. I'm counting the days. | 春になればまたペンキ、ロープ、帆。指折り数えてる。
-say town.sail_winter.7 | Мачты в эллинге стоят, как ёлки на складе. Ждут. | The masts in the boathouse stand like fir trees in a yard. Waiting. | 艇庫のマストが倉庫のモミの木みたいに並んでる。待ってるんだ。
+say town.sail_winter.7 | Мачты в эллинге стоят, как ёлки на складе. Ждут. | The masts in the boathouse stand like unsold Christmas trees. Waiting. | 艇庫のマストが、売れ残りのモミの木みたいに並んでる。待ってるんだ。
 
 [sail_spring]
 months = 4

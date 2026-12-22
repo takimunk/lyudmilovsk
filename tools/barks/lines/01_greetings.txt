@@ -33,7 +33,7 @@ say town.greet_day.2 | День добрый. Гуляешь? | Afternoon. Out f
 say town.greet_day.3 | Здравствуй. Хорошо сегодня у моря. | Hello. It's lovely by the sea today. | こんにちは。今日は海がいいね。
 say town.greet_day.4 | Привет-привет. Не заблудился? Тут лестниц много. | Hi there. Not lost? There are lots of stairs here. | やあ。迷ってない？ここは階段が多いから。
 say town.greet_day.5 | Добрый день. Все куда-то спешат, а ты гуляешь. Правильно. | Good afternoon. Everyone's rushing about, and you're strolling. Quite right. | こんにちは。みんな急いでるのに、君はのんびりだね。それでいい。
-say town.greet_day.6 | Здравствуй. Обедал уже? Самое время. | Hello. Had your lunch? It's about time. | こんにちは。お昼は食べた？ちょうどいい時間だよ。
+say town.greet_day.6 | Здравствуй. Обедал уже? Самое время. | Hello. Had your lunch? Now's the time for it. | こんにちは。お昼は食べた？ちょうどいい時間だよ。
 say town.greet_day.7 | Добрый день. Хорошего тебе дня — его ещё полно осталось. | Afternoon. Have a good one, there's plenty of it left. | こんにちは。いい午後を。まだたっぷり残ってるよ。
 
 [greet_evening]
@@ -62,8 +62,8 @@ to = hero
 age = adult elder
 hours = 18-22
 say town.greet_evening_train.1 | Добрый вечер. Завтра в семь глянь на море: из тоннеля выйдет «Жёлтая стрела». Красота. | Evening. Look at the sea at seven tomorrow: the Yellow Arrow comes out of the tunnel. Quite a sight. | こんばんは。明日の朝七時、海を見てごらん。トンネルから「黄色い矢」が出てくるよ。
-say town.greet_evening_train.2 | Вечер добрый. Хочешь на «Жёлтой стреле» прокатиться — к семи утра будь на «Пляже». Она не ждёт. | Evening. Want a ride on the Yellow Arrow? Be at the Beach halt by seven. It doesn't wait. | こんばんは。「黄色い矢」に乗りたいなら、朝七時までに海辺の停留所へ。待ってくれないよ。
-say town.greet_evening_train.3 | Добрый вечер. Завтра вставай пораньше: ровно в семь по морю пойдёт жёлтый поезд, ярче солнца. | Evening. Up early tomorrow: at seven a yellow train runs along the sea, brighter than the sun. | こんばんは。明日は早起きしな。七時ちょうどに黄色い列車が海の上を走る。お日さまより明るいよ。
+say town.greet_evening_train.2 | Вечер добрый. Хочешь на «Жёлтой стреле» прокатиться — к семи утра будь на «Пляже». Она не ждёт. | Evening. Want a ride on the Yellow Arrow? Be at the Beach halt by seven in the morning. It doesn't wait. | こんばんは。「黄色い矢」に乗りたいなら、朝七時までに海辺の停留所へ。待ってくれないよ。
+say town.greet_evening_train.3 | Добрый вечер. Завтра вставай пораньше: ровно в семь по морю пойдёт жёлтый поезд, ярче солнца. | Evening. Up early tomorrow: at seven a yellow train runs along the sea, brighter than the sun. | こんばんは。明日は早起きしな。七時ちょうどに黄色い列車が海沿いを走る。お日さまより明るいよ。
 
 [greet_night]
 to = hero
@@ -165,7 +165,7 @@ age = adult elder
 hours = 15-22
 sun = low
 say town.greet_sunset.1 | Здравствуй. Смотри, какой закат! Постой минутку. | Hello. Look at that sunset! Stop a minute. | こんにちは。見て、あの夕焼け！ちょっと止まって。
-say town.greet_sunset.2 | Добрый вечер. Солнце садится — самое красивое время. | Good evening. The sun's going down. Best time of day. | こんばんは。日が沈むよ。一番きれいな時間だ。
+say town.greet_sunset.2 | Здравствуй. Солнце садится — самое красивое время. | Hello. The sun's going down. Best time of day. | やあ。日が沈むよ。一日でいちばんきれいな時間だ。
 
 [greet_elder_morning]
 to = hero
@@ -242,7 +242,7 @@ age = adult elder
 weather = rain
 say town.greet_rain_b.1 | Здравствуй. Капюшон надень, льёт ведь. | Hello. Put your hood up, it's pouring. | こんにちは。フードかぶりなよ、どしゃ降りだよ。
 say town.greet_rain_b.2 | Привет. Мокро сегодня, да? Под балконами иди, там сухо. | Hi. Wet today, isn't it? Walk under the balconies, it's dry there. | やあ。今日はぬれるね。バルコニーの下を歩くと、ぬれないよ。
-say town.greet_rain_b.3 | Добрый день. В такой дождь только мы с тобой и гуляем. | Hello. In rain like this it's only you and me out walking. | こんにちは。こんな雨の中、出歩いてるのは君とこっちくらいだね。
+say town.greet_rain_b.3 | Здравствуй. В такой дождь только мы с тобой и гуляем. | Hello. In rain like this it's only you and me out walking. | こんにちは。こんな雨の中を歩いてるのは、君とわたしくらいだね。
 
 [greet_cold_b]
 at = outdoors
@@ -266,7 +266,7 @@ to = hero
 sun = low
 hours = 15-20
 weight = 2
-say town.greet_sunset_b.1 | Добрый вечер. Гляди, солнце в окнах горит. | Good evening. Look, the sun's burning in the windows. | こんばんは。見て、窓に夕日が燃えてる。
+say town.greet_sunset_b.1 | Здравствуй. Гляди, солнце в окнах горит. | Hello. Look, the sun's ablaze in the windows. | やあ。見て、窓に夕日が燃えてる。
 say town.greet_sunset_b.2 | Здравствуй. Ты к морю? Успеешь, солнце ещё не село. | Hello. Off to the sea? You'll make it, the sun isn't down yet. | こんにちは。海へ行くの？間に合うよ、まだ日は沈んでない。
 
 [greet_sunrise]
@@ -296,11 +296,12 @@ met = known
 weight = 2
 say town.greet_known_neighbour.1 | Привет. Ты теперь как часть улицы, честное слово. | Hi. You're part of the street now, honestly. | やあ。君はもうこの通りの一部だね、ほんとに。
 say town.greet_known_neighbour.2 | А, наш путешественник. Далеко сегодня? | Ah, our traveller. Going far today? | お、うちの旅人さん。今日は遠くまで？
-say town.greet_known_neighbour.3 | Здравствуй. Я уж привык, что ты тут каждый день. | Hello. I've got used to you being about every day. | こんにちは。君が毎日いるのに、もう慣れたよ。
+say town.greet_known_neighbour.3 | Здравствуй. Ты тут каждый день, мне уже и привычно. | Hello. You're here every day; I'm quite used to it now. | こんにちは。君が毎日いるのに、もう慣れたよ。
 
 ## the young: school days, the weather, knowing him
 
 [greet_kid_school]
+months = 9-5
 to = hero
 age = kid
 weekday = mon tue wed thu fri
@@ -331,6 +332,7 @@ say town.greet_kid_known.1 | Привет! Ты опять тут! Будешь 
 say town.greet_kid_known.2 | Привет! Я тебя каждый день вижу, ты как фонарь. | Hi! I see you every day, you're like a lamp post. | こんにちは！毎日見るね、街灯みたい。
 
 [greet_teen_school]
+months = 9-5
 to = hero
 age = teen
 weekday = mon tue wed thu fri
@@ -396,7 +398,7 @@ to = hero
 today = payday
 hours = 14-23
 weight = 2
-say town.greet_today_payday.1 | Добрый день! Сегодня получка, так что доброта сегодня двойная. | Afternoon! It's payday, so today I'm twice as nice. | こんにちは！今日は給料日、だからいつもの倍やさしいよ。
+say town.greet_today_payday.1 | Здравствуй! Сегодня получка, так что доброта сегодня двойная. | Hello! It's payday, so today I'm twice as nice. | やあ！今日は給料日、だからいつもの倍やさしいよ。
 
 [greet_today_pension]
 to = hero
@@ -465,7 +467,7 @@ to = hero
 age = kid
 weather = clear
 sun = day low
-say town.greet_kid_clear.1 | Привет! Смотри, у меня солнечный зайчик! Лови! | Hi! Look, I've got a sunbeam! Catch it! | こんにちは！見て、光の反射！つかまえて！
+say town.greet_kid_clear.1 | Привет! Смотри, у меня солнечный зайчик! Лови! | Hi! Look, I've got a sunbeam! Catch it! | こんにちは！見て、鏡で光を当ててるの！つかまえて！
 
 [greet_teen_weekend]
 to = hero

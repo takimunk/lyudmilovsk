@@ -122,7 +122,7 @@ say town.tc_hello_sit.1 | Здравствуй. Присаживайся, в н�
 [tc_hello_warm]
 on = tc_hello
 temper = warm
-say town.tc_hello_warm.1 | Ой, золотко, здравствуй! Хорошо-то как, что подошёл. | Oh, hello, love! How lovely of you to come over. | あらあら、こんにちは！来てくれてうれしいねえ。
+say town.tc_hello_warm.1 | Ой, золотко, здравствуй! Хорошо-то как, что подошёл. | Oh, hello, love! How lovely of you to come over. | おやおや、こんにちは！来てくれてうれしいねえ。
 say town.tc_hello_warm.2 | Здравствуй, здравствуй! Ну иди сюда, рассказывай всё. | Hello, hello! Come here, love, tell me everything. | こんにちは！さあこっちへ、なんでも話してごらん。
 
 [tc_hello_reserved]
@@ -153,7 +153,7 @@ say town.tc_hello_curious.2 | Здравствуй! А вот интересно
 on = tc_hello
 temper = tidy
 say town.tc_hello_tidy.1 | Здравствуй. Слушаю. По порядку, пожалуйста. | Hello. I'm listening. One thing at a time, please. | こんにちは。聞くよ。順番にね、きちんと。
-say town.tc_hello_tidy.2 | Добрый день. У меня ровно пять минут. Начинай. | Good day. I've exactly five minutes. Go on. | こんにちは。ちょうど五分ある。どうぞ。
+say town.tc_hello_tidy.2 | Здравствуй. У меня ровно пять минут. Начинай. | Hello. I've exactly five minutes. Go on. | こんにちは。ちょうど五分ある。どうぞ。
 
 [tc_hello_careless]
 on = tc_hello
@@ -649,7 +649,7 @@ say town.tc_weather.3 | У моря погоду не угадаешь. Выйд
 [tc_weather_warm_p]
 on = tc_weather
 temper = warm
-say town.tc_weather_warm_p.1 | Любая погода хороша, золотко, если есть с кем чаю попить. | Any weather's lovely, love, if there's someone to have tea with. | どんな天気でもいいのよ、一緒にお茶を飲む人がいればねえ。
+say town.tc_weather_warm_p.1 | Любая погода хороша, золотко, если есть с кем чаю попить. | Any weather's lovely, love, if there's someone to have tea with. | どんな天気でもいいもんだよ、一緒にお茶を飲む人がいればねえ。
 
 [tc_weather_reserved_p]
 on = tc_weather
