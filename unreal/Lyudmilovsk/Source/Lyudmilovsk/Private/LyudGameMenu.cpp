@@ -360,7 +360,9 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 			}
 			// Lying on a bed or a bench (the sleep's fade, the ceiling after it, a nap): Esc gets him up (TickLie reads it),
 			// as it does in the editor, where Esc never reaches the menu. F10 still opens the menu.
-			if (const ULyudCityThings* Things = ULyudCityThings::Get(World); Things && Things->IsLyingOnThing())
+			// A procedure (pouring, a breath, a sip: SLyudCityProc) holds no screen, but Esc ends it without a result
+			// (TickProcedure reads it), as in the editor; taken here it paused the game over the half-poured glass instead.
+			if (const ULyudCityThings* Things = ULyudCityThings::Get(World); Things && (Things->IsLyingOnThing() || Things->IsInProc()))
 			{
 				return false;
 			}

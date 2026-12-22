@@ -2358,6 +2358,8 @@
  "ui.books.catalog.note": "Больше пяти книг на руки не выдают. Тексты — из общественного достояния: Project Gutenberg, Aozora Bunko, Викитека.",
  "ui.books.loading": "Открываю книгу…",
  "ui.books.missing": "Текст этой книги не найден.",
+ "ui.books.shelf_empty": "Полки с классикой пока пусты: книги в библиотеку ещё не привезли.",
+ "ui.books.none_found": "Здесь нет ни одной книги.",
  "ui.books.keys": "A/D — листать · Q — оглавление · +/− — шрифт · Esc — закрыть",
  "ui.books.contents": "Оглавление",
  "ui.books.the_end": "Конец",

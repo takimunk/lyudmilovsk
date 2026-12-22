@@ -25,6 +25,11 @@ public:
 	/** What the helper last said (connected, disconnected, denied, unavailable...), for the debug line. */
 	const FString& State() const { return LastState; }
 
+	/** The helper can be started on this machine: it is in Saved/HeadTracker, or (not in Shipping) tools/headtracker is
+	 *  next to the project to build it from. A package has neither unless the helper was put there: the Settings page then
+	 *  leaves the head-tilt row out instead of offering a switch that does nothing. */
+	static bool HelperAvailable();
+
 	/** Developer stand-in for AirPods (Bird.Script, lyud.Bird.FakeHead): a pose to report as if tracked. */
 	void SetFake(const FRotator& FakePose, bool bOn) { Fake = FakePose; bFake = bOn; }
 
