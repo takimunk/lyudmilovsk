@@ -662,6 +662,11 @@ void ULyudInventory::Equip(FName Id)
 	const FName New = Id.IsNone() || Count(Id) > 0 ? Id : FName();
 	if (New != Equipped)
 	{
+		// one thing in the hand for another (not out of an empty hand, not put away): the hand goes down and up with it
+		if (!New.IsNone() && !EquippedItem().IsNone())
+		{
+			++HandSwapCount;
+		}
 		Equipped = New;
 		OnChanged.Broadcast();
 		if (!New.IsNone())
@@ -1722,10 +1727,12 @@ void ULyudInventoryUI::Use(FName Id)
 		return;
 	}
 
-	// the item appears in front of the hand and the hand takes it
+	// the item comes out of the pocket: it is made at the right hip, just ahead of the overshirt's side, below the view (the
+	// way the reach's Stow takes it back in, PocketWay), and the hand takes it there and brings it up. Made where the hand
+	// holds it up (38 cm in front of the eyes) it popped into being in mid-air and the hand went out to it.
 	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
 	const FRotator Yaw(0.f, PC ? PC->GetControlRotation().Yaw : Hero->GetActorRotation().Yaw, 0.f);
-	const FVector Pos = Hero->EyeLocation() + Yaw.RotateVector(FVector(38.f, 14.f, -17.f));
+	const FVector Pos = Hero->EyeLocation() + Yaw.RotateVector(FVector(16.f, 34.f, -46.f));
 	AActor* Held = SpawnHeld(Id, Pos);
 	if (!Held)
 	{
