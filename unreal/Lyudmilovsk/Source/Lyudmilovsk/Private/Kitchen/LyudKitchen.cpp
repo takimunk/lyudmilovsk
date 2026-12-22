@@ -155,6 +155,9 @@ namespace LyudKitchenImpl
 	constexpr float LiftUp = 20.f;
 	constexpr float LiftToward = 16.f;
 	constexpr float TasteAfter = 1.3f;
+	/** Then (the dish told, served out) it is set back on the ring (s), and taken away once he is this far from it (cm). */
+	constexpr float LowerSeconds = 0.45f;
+	constexpr float ColdGoneCm = 600.f;
 
 	/** The cook's fist at Target (world), as far as the arm reaches from the eyes: thumb up, the palm toward his middle, the
 	 *  fingers forward and down (a spoon's or a handle's grip). */
@@ -1030,6 +1033,53 @@ void ULyudKitchen::TickVessel(float DeltaTime, AHeroCharacter* Hero, APlayerCont
 		}
 		return;
 	}
+	if (LowerT >= 0.f)
+	{
+		// served out: back down onto the ring from where the lift left it, the hand still on it, then let go
+		LowerT += DeltaTime;
+		const float K = (float)LyudMath::Ease(FMath::Clamp(LowerT / LowerSeconds, 0.f, 1.f));
+		const FVector P = FMath::Lerp(LiftTo, VesselAt, K);
+		if (A)
+		{
+			A->SetActorLocation(P);
+		}
+		if (UHeroReachComponent* Reach = bStirHand && Hero ? UHeroReachComponent::Get(Hero) : nullptr)
+		{
+			if (!Hero->IsHandTaken() && PC && A && LowerT < LowerSeconds)
+			{
+				Reach->SetOverrideHold(CookHandAt(*Hero, *PC, P + FVector(0.f, 0.f, 9.f), 1.f), this, EHeroHoldPriority::Offer);
+			}
+			else
+			{
+				Reach->ClearOverrideHold(this);
+				bStirHand = false;
+			}
+		}
+		if (!A || LowerT >= LowerSeconds)
+		{
+			LowerT = -1.f;
+			if (A)
+			{
+				A->SetActorLocationAndRotation(VesselAt, FRotator(0.f, VesselYaw, 0.f));
+				bVesselCold = true;
+				// set back on the ring
+				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Scape->PlayEffect(TEXT("rest_plate"), VesselAt, 0.35f);
+				}
+			}
+		}
+		return;
+	}
+	if (bVesselCold)
+	{
+		// the empty pan or pot stays on the ring where he put it, and is gone once he has walked off (not under his eyes)
+		if (!A || !Hero || FVector::Dist2D(Hero->GetActorLocation(), VesselAt) > ColdGoneCm)
+		{
+			HideVessel();
+		}
+		return;
+	}
 	if (!A && bVesselWaiting)
 	{
 		// the mesh was still loading when the dish began: put it on once it is in (one FindObject a frame meanwhile)
@@ -1155,7 +1205,14 @@ void ULyudKitchen::EndLift()
 		return;
 	}
 	LiftT = -1.f;
-	if (bStirHand)
+	const FVector At = Vessel.IsValid() ? Vessel->GetActorLocation() : PotAt;
+	if (Vessel.IsValid())
+	{
+		// up and served out: it goes back down onto the ring (TickVessel), the hand on it till it is there; it vanished in the
+		// air in front of him here
+		LowerT = 0.f;
+	}
+	else if (bStirHand)
 	{
 		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0))))
 		{
@@ -1163,9 +1220,7 @@ void ULyudKitchen::EndLift()
 		}
 		bStirHand = false;
 	}
-	const FVector At = Vessel.IsValid() ? Vessel->GetActorLocation() : PotAt;
-	HideVessel();
-	// set down on the plate (or the burnt one hissing), and the result told: the dish's beat
+	// served onto the plate (or the burnt one hissing), and the result told: the dish's beat
 	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 	{
 		Scape->PlayEffect(bLiftOk ? TEXT("rest_plate") : TEXT("cig_putout"), At, bLiftOk ? 0.6f : 0.9f);
@@ -1265,7 +1320,18 @@ void ULyudKitchen::HideVessel()
 	StirT = -1.f;
 	RattleT = -1.f;
 	LiftT = -1.f;
+	LowerT = -1.f;
+	bVesselCold = false;
 	bVesselWaiting = false;
+	if (bStirHand)
+	{
+		// (taken away mid-stir or mid-lift: a load, a new game, the next dish's vessel)
+		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0))))
+		{
+			Reach->ClearOverrideHold(this);
+		}
+		bStirHand = false;
+	}
 }
 
 void ULyudKitchen::TakeOffNow()
