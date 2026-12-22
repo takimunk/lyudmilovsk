@@ -9,6 +9,7 @@ import furn_int3 as fu
 import interior_kit as kit
 import _homes3kit as h3
 import _homekit as hk
+import _homes6kit as h6
 from citykit import box, prism, ring, DOOR_W, DOOR_H
 from _surrounds import add_surrounds
 
@@ -367,7 +368,7 @@ def _capsule(B):
         f(kit.poster, ix1, 4.1, 270.0, name="chart_periodic", w=0.8, zc=1.65)
         f(kit.poster, ix1, 5.0, 270.0, name="poster_cons_3", w=0.45, zc=1.6)
         f(kit.poster, ix1, 3.5, 270.0, name="paper_drawing", w=0.35, zc=1.7)
-    f(kit.rug, 5.4, 4.2, 0.0, w=1.0, d=1.5, name="rug_3")
+    f(kit.rug, 5.4, 4.2, 0.0, z=0.031, w=1.0, d=1.5, name="rug_0" if radio_man else "rug_5")      # r6: his Bukhara, her bazaar rug
     f(kit.plant, 4.95, 5.2, 0.0, kind="cactus", pot="CT_PlasterRed", h=0.6, seed=9)
     # fixture without light; the room is lit by the lobby and the round window
     kit.pendant(B, 5.9, 3.7, 2.28, drop=0.2, light=True, lumens=260, colour="#FFE0B0", radius=3.5)
@@ -687,6 +688,7 @@ def _deepen(B, lob, cores):
     _lobby_more(B, lob, cores)
     _capsule_more(B)
     _homes3_capsule(B)
+    _r6_capsule(B)
     _stops(B, cores)
     _round3(B, lob)
     _dress(B, lob)
@@ -699,8 +701,8 @@ def _homes3_capsule(B):
     """The caretaker's capsule tells its man (or student) at a glance: a throw on the bed, slippers beside it, a mug and
     a thermos left on the desk, a pot on the shelf by the door. Looks only: no thing, spot or lamp added or moved."""
     radio = RESIDENT == "radio"
-    h3.throw(B, 6.43, 3.72, 0.53, 0.0, w=1.04, d=0.42, mat="CT_PlasterRed" if radio else "CT_PlasterBlue",
-             stripe="CT_ShipCream")
+    h3.throw(B, 6.43, 3.72, 0.56, 0.0, w=1.12, d=0.42, mat="CT_Leather" if radio else "CT_PlasterYellow",
+             stripe="CT_ShipCream" if radio else "CT_PlasterRed")
     h3.slippers(B, 5.85, 4.05, 0.03, 250.0, mat="CT_Leather" if radio else "CT_PlasterBlue")
     if radio:
         h3.thermos(B, 5.85, 2.62, 0.75, 0.0, mat="CT_PlasterGreen")
@@ -883,3 +885,38 @@ def _thermometer(B, x, y, z, yaw):
     p.cyl("CT_SteelRed", 0.0, -0.025, 1.33, 1.35, 0.012, 6)
     p.rod("CT_SteelRed", (0.0, -0.025, 1.35), (0.0, -0.025, 1.5), 0.004, 4)
     return p.done()
+
+
+# ================================================================================================ round 6 (2026-12-22)
+def _r6_capsule(B):
+    """The capsule's owner told by its surfaces (looks only: no thing, spot or lamp added or moved; the lamp retuned).
+    P-CAPSULE, Ilmar Singh, an old radio amateur who listens to the night air: ochre walls over a dark varnished dado,
+    a smoke-cream ceiling, dark herringbone worn pale where his chair rolls, a Caucasian carpet for a bedspread, one dim
+    amber lamp. P-T5H1, Nora Kravets, an oceanology student from the mountains: sea-blue paint, a wave-paper wall behind
+    her bed, cheap green-blue lino, a striped mountain kilim on the bed, a bazaar rug, a cool bright lamp to read by."""
+    radio = RESIDENT == "radio"
+    ix0, ix1, iy0, iy1 = 4.80, 6.92, 2.49, 5.41
+    F = h6.Fr()
+    m = B.detail
+    room = (4.76, 6.96, 2.45, 5.45, 0.0, 2.32)
+    if radio:
+        h6.reline(B, m, room, "CT_Plaster", "CT_PlasterYellow")
+        h6.reline(B, m, (4.76, 6.96, 2.45, 5.45, 2.26, 2.32), "CT_Interior", "CT_ShipCream")
+        h6.herringbone(m, F, (ix0, iy0, ix1, iy1), 0.034, mats=(h6.WOOD, h6.WOOD, h6.WOOD, "CT_Leather"), border="CT_Leather",
+                       bb=0.08, seed=81)
+        h6.blob(m, F, 5.35, 3.25, 0.037, 0.42, 0.3, mat="CT_WoodLight", seed=3)     # worn pale where the chair rolls
+        walls = dict(lower=h6.WOOD, upper=None, dado=1.05, rail="CT_Leather", skirt="CT_Leather", frames=None)
+        h6.room_walls(m, F, (ix0, iy0, ix1, iy1), 0.03, 2.28, holes={"W": [(0.41, 1.51, 0.0, 2.17)]}, **walls)
+        h6.quilt(B, 6.43, 4.4, 0.0, 0.0, cell="rug_1", side="CT_PlasterRed", fold="CT_ShipCream")
+        h6.relamp(B, (5.9, 3.7, 2.0), lumens=190, colour="#FFB96E", radius=3.2)
+        h6.cable(m, [(4.83, 2.7, 2.2), (4.83, 2.7, 0.9), (5.2, 2.55, 0.78)], mat="CT_Rubber", w=0.01)  # the aerial lead
+    else:
+        h6.reline(B, m, room, "CT_Plaster", "CT_PlasterBlue")
+        h6.reline(B, m, (4.76, 6.96, 2.45, 5.45, 2.26, 2.32), "CT_Interior", "CT_SteelWhite")
+        h6.floor_tiles(m, F, (ix0, iy0, ix1, iy1), 0.034, cell="tile_4", tile=0.6)
+        # the wall behind her bed papered with waves (the east wall, the bed's length), a white skirting all round
+        h6.wall_band(m, F, (ix1, iy0 + 0.6), (ix1, iy1), 0.03, 0.0, 2.25, "fabric_5", tile=0.6)
+        h6.room_walls(m, F, (ix0, iy0, ix1, iy1), 0.03, 2.28, holes={"W": [(0.41, 1.51, 0.0, 2.17)]}, lower=None, upper=None,
+                      rail=None, skirt="CT_SteelWhite", frames=None)
+        h6.quilt(B, 6.43, 4.4, 0.0, 0.0, cell="rug_2", side="CT_PlasterYellow", fold="CT_TileWhite")
+        h6.relamp(B, (5.9, 3.7, 2.0), lumens=320, colour="#EEF2FF", radius=3.8)

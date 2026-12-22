@@ -21,6 +21,7 @@ import interior_kit as kit
 from citykit import box, prism, triangulate, DOOR_H
 import _homekit as hk
 import _homes3kit as h3
+import _homes6kit as h6
 import _santos as sk
 from _cons_util import wall, win
 from _sheet import thick_sheet
@@ -316,7 +317,7 @@ def _family(B, i):
         f(kit.books_stack, -4.25, 4.95, 0.0, z=0.42, n=3, seed=2)
         f(kit.cup, -4.3, 5.5, 0.0, z=0.42)
         tv = f(kit.tv_set, EW - 0.25, 4.7, 270.0, screen="screen_tv_sea")
-        arm = f(kit.armchair, -3.8, 3.5, 180.0, mat="CT_PlasterGreen")
+        arm = f(kit.armchair, -3.8, 3.5, 180.0, mat="CT_PlasterBlue")                  # r6: not the house's mint
         f(kit.floor_lamp, -3.12, 3.4, 0.0)
         sh = f(kit.bookshelf, EW, 6.45, 270.0, w=0.9, h=1.7, levels=4, topic="kids", seed=4)
         cr = f(kit.crate, -3.6, 6.9, 20.0, w=0.5, d=0.35, h=0.3, fill="CT_PlasterBlue", seed=1)
@@ -466,10 +467,35 @@ def _family(B, i):
         B.thing("loft_trainlog", "board", (-7.09, 3.73, z + 0.47), 90.0, what="logbook")
         B.thing("loft_dollhouse", "play", (-7.6, 6.55, z + 0.62), 90.0, what="dollhouse")
     run(2, loft)
+    _r6_santos(B, i, IL, IR, XS)
     _garden(B, i)
     _dress(B, i)
     for w_ in kit.check(B):
         print("KIT origami", w_)
+
+
+def _r6_santos(B, i, IL, IR, XS):
+    """Round 6 (2026-12-22): the Santos family's ground floor told by colour, not one more white
+    house: sunflower walls, a blue-and-white painted-tile dado round the family table (her mother's azulejos) and a
+    sky-blue one in the living room scuffed by five pairs of feet, terracotta quarry tiles underfoot; the table lamp warmer, the living room's lower. Looks only: no thing, spot or lamp
+    added or moved (lumens / colour retuned)."""
+    m, F = B.detail, h6.Fr()
+    z1 = CEIL0
+    FY, RY = YF + TH, 12.3
+    up = dict(upper="CT_PlasterYellow", rail="CT_PlasterRed", skirt="CT_PlasterRed", frames=h6.WOOD)
+    liv = dict(lower="CT_PlasterBlue", dado=1.0, **up)
+    din = dict(lower="tile_0", dado=1.2, tile=0.3, **up)
+    gx0 = XE[i] + 0.7 - IL
+    h6.wall_finish(m, F, (IL, FY), (IR, FY), 0.0, z1, holes=[(gx0, gx0 + 1.2, 0.0, DOOR_H + 0.2), (2.55, 4.55, 0.9, 2.3)], **liv)
+    h6.wall_finish(m, F, (IR, FY), (IR, 7.3), 0.0, z1, **liv)
+    h6.wall_finish(m, F, (IL, 7.3), (IL, FY), 0.0, z1, **liv)
+    h6.wall_finish(m, F, (IR, 7.3), (IR, RY), 0.0, z1, **din)
+    h6.wall_finish(m, F, (IR, RY), (XS, RY), 0.0, z1, holes=[(IR + 4.25 - 0.72, IR + 4.25 + 0.72, 0.88, 2.32)], **din)
+    qm = ("CT_PlasterRed", "CT_PlasterRed", "CT_SteelRed")
+    h6.quarry_tiles(m, F, (IL, FY, IR, 7.3), 0.003, size=0.3, mats=qm, seed=31)
+    h6.quarry_tiles(m, F, (XS, 7.3, IR, RY), 0.003, size=0.3, mats=qm, seed=32)
+    h6.relamp(B, (-4.3, 9.4, 2.25), maxd=0.1, lumens=460, colour="#FFD196", radius=5.5)
+    h6.relamp(B, (-4.4, 5.0, 2.35), maxd=0.1, lumens=360, colour="#FFD8A8", radius=5.0)
 
 
 def _garden(B, i):
