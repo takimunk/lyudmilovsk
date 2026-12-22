@@ -23,6 +23,7 @@
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #include "UI/LyudUIStyle.h"
+#include "UI/SLyudFade.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateBrush.h"
@@ -971,57 +972,59 @@ public:
 		Inventory = InArgs._Inventory;
 		Title = InArgs._Title;
 		Goods = InArgs._Goods;
-		const FSlateFontInfo Body = FCoreStyle::GetDefaultFontStyle("Regular", 18);
-		const FSlateFontInfo Small = FCoreStyle::GetDefaultFontStyle("Regular", 14);
+		const FSlateFontInfo Body = LyudUI::Font(18);
+		const FSlateFontInfo Small = LyudUI::Font(14);
 		ChildSlot
 		[
 			SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)
 			[
-				SNew(SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor(FLinearColor(0.03f, 0.03f, 0.04f, 0.93f))
-				.Padding(24.f)
+				SNew(SLyudFade).Duration(0.18f).Offset(FVector2f(0.f, 12.f))
 				[
-					SNew(SBox).WidthOverride(700.f)
+					SNew(SBorder)
+					.BorderImage(LyudUI::PanelBrush())
+					.Padding(FMargin(28.f, 24.f))
 					[
-						SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 14)
+						SNew(SBox).WidthOverride(700.f)
 						[
-							SNew(SHorizontalBox)
-							+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 26)).Text(Title)]
-							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+							SNew(SVerticalBox)
+							+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 14)
 							[
-								SNew(STextBlock).Font(Body).ColorAndOpacity(FLinearColor(1.f, 0.85f, 0.45f))
-								.Text_Lambda([this]
-								{
-									// asked every frame: formatted only when the sum changes
-									const ULyudInventory* Inv = Inventory.Get();
-									const int32 Sum = Inv ? Inv->Rubles : 0;
-									if (Sum != MoneyShown)
+								SNew(SHorizontalBox)
+								+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(STextBlock).Font(LyudUI::Font(26, "Bold")).ColorAndOpacity(LyudUI::Bright).AutoWrapText(true).Text(Title)]
+								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+								[
+									SNew(STextBlock).Font(Body).ColorAndOpacity(LyudUI::Text)
+									.Text_Lambda([this]
 									{
-										MoneyShown = Sum;
-										MoneyText = LyudText::Get(TEXT("ui.inventory.money"), { FStringFormatArg(Sum) });
-									}
-									return MoneyText;
-								})
+										// asked every frame: formatted only when the sum changes
+										const ULyudInventory* Inv = Inventory.Get();
+										const int32 Sum = Inv ? Inv->Rubles : 0;
+										if (Sum != MoneyShown)
+										{
+											MoneyShown = Sum;
+											MoneyText = LyudText::Get(TEXT("ui.inventory.money"), { FStringFormatArg(Sum) });
+										}
+										return MoneyText;
+									})
+								]
 							]
-						]
-						// the list is as tall as the screen allows (header and footer take ~260 px of it)
-						+ SVerticalBox::Slot().AutoHeight()
-						[
-							SNew(SBox).MaxDesiredHeight_Lambda([this] { return FMath::Max(200.f, ViewHeight - 300.f); })
+							// the list is as tall as the screen allows (header and footer take ~260 px of it)
+							+ SVerticalBox::Slot().AutoHeight()
 							[
-								SAssignNew(Scroll, SScrollBox).ScrollBarAlwaysVisible(false).AnimateWheelScrolling(true)
+								SNew(SBox).MaxDesiredHeight_Lambda([this] { return FMath::Max(200.f, ViewHeight - 300.f); })
+								[
+									SAssignNew(Scroll, SScrollBox).ScrollBarAlwaysVisible(false).AnimateWheelScrolling(true)
+								]
 							]
-						]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
-						[
-							SNew(STextBlock).Font(Body).ColorAndOpacity(FLinearColor(0.6f, 0.9f, 0.6f)).Text_Lambda([this] { return Status; })
-						]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)
-						[
-							SNew(STextBlock).Font(Small).ColorAndOpacity(FLinearColor(0.6f, 0.6f, 0.6f)).AutoWrapText(true)
-							.Text(FText::FromString(LyudText::Get(TEXT("ui.shop.keys")).ToString() + TEXT("   ") + LyudText::Get(TEXT("ui.shop.close")).ToString()))
+							+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+							[
+								SNew(STextBlock).Font(Body).ColorAndOpacity(LyudUI::Good).AutoWrapText(true).Text_Lambda([this] { return Status; })
+							]
+							+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)
+							[
+								SNew(STextBlock).Font(Small).ColorAndOpacity(LyudUI::Dim).AutoWrapText(true)
+								.Text(FText::FromString(LyudText::Get(TEXT("ui.shop.keys")).ToString() + TEXT("   ") + LyudText::Get(TEXT("ui.shop.close")).ToString()))
+							]
 						]
 					]
 				]
@@ -1043,8 +1046,8 @@ public:
 		{
 			return;
 		}
-		const FSlateFontInfo Body = FCoreStyle::GetDefaultFontStyle("Regular", 18);
-		const FSlateFontInfo Small = FCoreStyle::GetDefaultFontStyle("Regular", 14);
+		const FSlateFontInfo Body = LyudUI::Font(18);
+		const FSlateFontInfo Small = LyudUI::Font(14);
 		Scroll->ClearChildren();
 		Rows.Reset();
 		for (int32 GoodIndex = 0; GoodIndex < Goods.Num(); ++GoodIndex)
@@ -1052,11 +1055,8 @@ public:
 			const FLyudShopGood G = Goods[GoodIndex];
 			const bool bCanPay = Inv->Rubles >= G.Price;
 			TSharedRef<SBorder> Row = SNew(SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor_Lambda([this, GoodIndex]
-				{
-					return GoodIndex == Selected ? FLinearColor(0.22f, 0.19f, 0.1f, 1.f) : FLinearColor(0.1f, 0.1f, 0.12f, 1.f);
-				})
+				// the chosen row framed in lamp light (LyudUI's cells, as in the other lists)
+				.BorderImage_Lambda([this, GoodIndex] { return LyudUI::CellBrush(GoodIndex == Selected); })
 				.OnMouseButtonDown_Lambda([this, GoodIndex](const FGeometry&, const FPointerEvent&)
 				{
 					Selected = GoodIndex;
@@ -1074,24 +1074,24 @@ public:
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 20)).AutoWrapText(true)
+							SNew(STextBlock).Font(LyudUI::Font(19, "Bold")).ColorAndOpacity(LyudUI::Bright).AutoWrapText(true)
 							.Text(G.Count > 1 ? FText::FromString(ULyudInventory::ItemName(G.Item).ToString() + TEXT("  ") + LyudText::Get(TEXT("ui.shop.count"), { FStringFormatArg(G.Count) }).ToString())
 							                  : ULyudInventory::ItemName(G.Item))
 						]
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(STextBlock).Font(Small).AutoWrapText(true).ColorAndOpacity(FLinearColor(0.8f, 0.8f, 0.75f)).Text(ULyudInventory::ItemDescription(G.Item))
+							SNew(STextBlock).Font(Small).AutoWrapText(true).ColorAndOpacity(LyudUI::Body).Text(ULyudInventory::ItemDescription(G.Item))
 						]
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 14, 0)
 					[
-						SNew(STextBlock).Font(Body).ColorAndOpacity(bCanPay ? FLinearColor(1.f, 0.85f, 0.45f) : FLinearColor(0.8f, 0.3f, 0.25f))
+						SNew(STextBlock).Font(Body).ColorAndOpacity(bCanPay ? LyudUI::Text : LyudUI::Bad)
 						.Text(LyudText::Get(TEXT("ui.shop.price"), { FStringFormatArg(G.Price) }))
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 					[
 						// not focusable: keyboard focus stays with the game so the arrows and Enter reach ULyudInventoryUI::Tick
-						SNew(SButton).IsEnabled(bCanPay).IsFocusable(false)
+						SNew(SButton).ButtonStyle(&LyudUI::Button()).IsEnabled(bCanPay).IsFocusable(false)
 						.OnClicked_Lambda([this, GoodIndex]()
 						{
 							Selected = GoodIndex;
@@ -1099,7 +1099,7 @@ public:
 							return FReply::Handled();
 						})
 						[
-							SNew(STextBlock).Font(Body).Text(FText::FromString(TEXT("  ") + LyudText::Get(TEXT("ui.shop.buy")).ToString() + TEXT("  ")))
+							SNew(STextBlock).Font(Body).ColorAndOpacity(bCanPay ? LyudUI::Text : LyudUI::Faint).Text(LyudText::Get(TEXT("ui.shop.buy")))
 						]
 					]
 				];
@@ -1288,7 +1288,8 @@ void ULyudInventoryUI::Tick(float)
 	{
 		const bool bToggle = PC->WasInputKeyJustPressed(EKeys::Tab) || PC->WasInputKeyJustPressed(EKeys::I);
 		const ULyudGameMenuSubsystem* Menu = World->GetSubsystem<ULyudGameMenuSubsystem>();
-		if (bToggle || PC->WasInputKeyJustPressed(EKeys::T) || PC->WasInputKeyJustPressed(EKeys::Escape) || (Menu && Menu->IsOpen()))
+		if (bToggle || PC->WasInputKeyJustPressed(EKeys::T) || PC->WasInputKeyJustPressed(EKeys::Escape)
+			|| PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right) || (Menu && Menu->IsOpen()))
 		{
 			CloseShop();
 		}
