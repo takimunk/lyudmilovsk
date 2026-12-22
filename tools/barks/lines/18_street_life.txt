@@ -63,6 +63,13 @@ say town.street_sweep.1 | Пока город спит, улица моя. | Whi
 say town.street_sweep.2 | Вчера опять семечки у скамеек. Каждый вечер семечки. | Sunflower husks by the benches again. Every evening, husks. | また昨日もベンチのそばにひまわりの種の殻。毎晩これだ。
 say town.street_sweep.3 | Метла берёзовая, своя. Покупные так не метут. | A birch broom, home made. Shop ones don't sweep like this. | 白樺のほうき、手作りさ。買ったのはこうは掃けない。
 say town.street_sweep.4 | Чайки за ночь натаскали, а мне убирай. | The gulls dragged it all here overnight, and I clean it up. | カモメが夜のうちに散らかして、片づけるのは私。
+say town.street_sweep.5 | Метла и я — старые друзья. Она молчит, и я молчу. | My broom and I are old friends. She says nothing, and neither do I. | ほうきとは古いなじみ。向こうも黙ってる、こっちも黙ってる。
+say town.street_sweep.6 | Окурки — в урну! Это я не вам, это я в воздух. | Butts in the bin! Not you, I'm telling the air. | 吸い殻はゴミ箱へ！あんたじゃなくて、空気に言ってるの。
+
+[street_sweep_wet]
+doing = sweep_street
+weather = rain wet
+say town.street_sweep_wet.1 | После дождя мести — только грязь гонять. Подожду. | Sweeping after rain just pushes the mud about. I'll wait. | 雨のあとに掃いても泥を動かすだけ。待とう。
 
 [street_sweep_near]
 doing = sweep_street
@@ -77,6 +84,8 @@ say town.street_milk.1 | Молоко, сметана, творог! Бидон�
 say town.street_milk.2 | Третий подъезд опять проспал. Оставлю у двери. | The third entrance overslept again. I'll leave it at the door. | 三番入口はまた寝坊。ドアの前に置いとこう。
 say town.street_milk.3 | Утреннее, ещё тёплое. Вечернее будет завтра. | This morning's, still warm. The evening's will be tomorrow. | けさの搾りたて、まだあったかい。夕方のは明日ね。
 say town.street_milk.4 | Бутылки пустые не забывайте, мне их сдавать. | Don't forget the empty bottles, I have to hand them in. | 空き瓶を忘れないで、返さなきゃならないの。
+say town.street_milk.5 | Свежее, утреннее! Кто проспит — тому вчерашнее. | Fresh, this morning's! Oversleep and you get yesterday's. | しぼりたて、今朝の分！寝坊したら昨日の分だよ。
+say town.street_milk.6 | Бидоны не забывайте возвращать! Они у меня наперечёт. | Don't forget to give the cans back! I've only so many. | 缶は返してね！数が決まってるんだから。
 
 [street_shutters]
 doing = open_shutters
@@ -90,6 +99,12 @@ say town.street_hang_laundry.1 | Солнце, ветерок, к обеду в�
 say town.street_hang_laundry.2 | Прищепки где? Опять дети унесли. | Where are the pegs? The children took them again. | 洗濯ばさみは？また子どもが持っていった。
 say town.street_hang_laundry.3 | Простыни на дальнюю верёвку, там солнце дольше. | The sheets on the far line, the sun stays longer there. | シーツは奥のロープに。あっちのほうが日が長い。
 say town.street_hang_laundry.4 | На море сушить, бельё морем пахнет. Лучше всякого порошка. | Dry it by the sea and it smells of the sea. Better than any powder. | 海風で干すと海のにおい。どんな洗剤よりいい。
+say town.street_hang_laundry.5 | Простыни на ветру — как паруса. Весь двор под парусами. | Sheets in the wind, like sails. The whole yard's under sail. | 風にシーツ、帆みたい。中庭じゅう帆を張ってる。
+
+[street_hang_laundry_wind]
+doing = hang_laundry
+weather = windy
+say town.street_hang_laundry_wind.1 | Ветрище! По две прищепки на угол, а то до маяка улетит. | What a wind! Two pegs a corner, or it'll fly off to the lighthouse. | すごい風！洗濯ばさみは角に二つずつ。でないと灯台まで飛んでく。
 
 [street_take_laundry]
 doing = take_laundry
@@ -97,6 +112,7 @@ say town.street_take_laundry.1 | Тучи с моря идут. Снимаем, 
 say town.street_take_laundry.2 | Ещё бы час, и было бы сухое. Ну ничего, дома досохнет. | One more hour and it'd be dry. Never mind, it'll finish at home. | あと一時間で乾いたのに。まあいい、家で乾かそう。
 say town.street_take_laundry.3 | Чьи носки? Опять ничьи. | Whose socks? Nobody's, again. | だれの靴下？またも持ち主なし。
 say town.street_take_laundry.4 | Пахнет солнцем. Вот за это и люблю сушить во дворе. | Smells of the sun. That's why I like drying it in the yard. | お日さまのにおい。だから庭で干すのが好きなの。
+say town.street_take_laundry.5 | Пахнет морем и солнцем. Лучше всякого порошка. | Smells of the sea and the sun. Better than any washing powder. | 海とお日さまのにおい。どんな洗剤よりいい。
 
 [street_grannies]
 doing = granny_bench
@@ -122,6 +138,8 @@ say town.street_yard_dominoes.2 | Не стучи так, весь двор сл
 say town.street_yard_dominoes.3 | Ещё партию, пока светло. | One more game while it's light. | 明るいうちにもう一局。
 say town.street_yard_dominoes.4 | Этот стол ещё мой дед сколачивал. И проигрывал за ним тоже. | My grandfather knocked this table together. And lost at it too. | このテーブルはじいさんが作ったんだ。そして負けてたのもじいさん。
 say town.street_yard_dominoes.5 | Дубль пусто. Ходи, если есть чем. | Double blank. Your go, if you've got anything. | ダブルゼロ。出せるものがあるならどうぞ。
+say town.street_yard_dominoes.6 | Дубль-пусто! Кто так ходит? | Double blank! Who plays like that? | ゼロのゾロ目！だれがそんな手を出すんだ。
+say town.street_yard_dominoes.7 | Ещё партию — и по домам. Как вчера. И позавчера. | One more game and home. Like yesterday. And the day before. | もう一局したら帰る。昨日も、おとといもそう言った。
 
 [street_rake_leaves]
 doing = rake_leaves
@@ -129,6 +147,7 @@ say town.street_rake_leaves.1 | Сгребёшь, а ветер обратно �
 say town.street_rake_leaves.2 | Клён в этом году рано облетел. Зима будет ранняя. | The maple shed early this year. Winter will come early. | 今年はカエデの葉が早く落ちた。冬が早いね。
 say town.street_rake_leaves.3 | Детвора, кучу не трогать! Ну ладно, одну можно. | Kids, leave the pile alone! Well, all right, you can have one. | ちびっこたち、山はさわるな！まあいい、ひとつだけな。
 say town.street_rake_leaves.4 | Листья пахнут осенью. Ничем больше так не пахнет. | Leaves smell of autumn. Nothing else smells like that. | 落ち葉は秋のにおい。ほかにこんなにおいはない。
+say town.street_rake_leaves.5 | Кучу соберёшь — дети прыгнут. Ну и пусть, для того и собираем. | Rake a pile and the kids jump in it. Let them, that's what it's for. | 山にすると子どもが飛びこむ。いいさ、そのために集めてるんだ。
 
 [street_subbotnik_paint]
 doing = subbotnik_paint

@@ -17,17 +17,67 @@ say town.gamer.9 | Глаза слипаются. Это не я сплю, эт�
 say town.gamer.10 | Я тут живу. Ну, почти. | I live here. Well, almost. | ここに住んでるようなもんだ。
 say town.gamer.11 | Если долго играть, кажется, что это игра играет в тебя. | Play long enough and it feels like the game is playing you. | ずっとやってると、ゲームのほうがこっちで遊んでる気がしてくる。
 say town.gamer.12 | Хозяин, ещё часик можно? | Boss, can I have another hour? | 店長、もう一時間いい？
+say town.gamer.13 | Минус один. Ой, это был я. | One down. Oh, that was me. | 一人倒した。…あ、自分だった。
+say town.gamer.14 | Подожди, подожди, загружается… Всё, грузится вечно. | Wait, wait, it's loading... That's it, it's loading forever. | 待って待って、ロード中…永遠にロード中。
+say town.gamer.15 | Кто мне мышь инвертировал?! | Who inverted my mouse?! | マウスの上下を逆にしたの誰？！
+say town.gamer.16 | Рекорд! Ну почти рекорд. Ну мой рекорд. | A record! Well, nearly. Well, my record. | 新記録！…ほぼ。…自己ベスト。
+say town.gamer.17 | Не смотри в мой экран, это нечестно. | Don't look at my screen, that's cheating. | 画面のぞかないで、ずるいから。
+say town.gamer.18 | Буква «W» уже стёрлась. Уважаю. | The letter's worn off the W key. Respect. | Wキーの文字が消えてる。尊敬するよ。
+say town.gamer.19 | Ещё пять минут. Нет, десять. Хорошо, до закрытия. | Five more minutes. No, ten. Fine, till closing. | あと五分。いや十分。わかった、閉店まで。
+say town.gamer.20 | Монитор мигнул — и мой герой пропал. Вот так и живём. | The screen flickered and my hero vanished. That's life. | 画面がちらついて、キャラが消えた。人生ってこんなもん。
+say town.gamer.21 | Кто-нибудь знает, как пройти болото? Только без подсказок. Ну, одну. | Anyone know how to get past the swamp? No hints. Well, one. | 沼の抜け方知ってる人いる？ヒントなしで。…いや、一個だけ。
+say town.gamer.22 | Звук выключите кто-нибудь, у меня там чайки. Ой, это настоящие. | Someone turn the sound down, I've got gulls in my game. Oh, those are real ones. | だれか音消して、ゲームのカモメがうるさい。…あ、本物だ。
+
+[gamer_rain]
+doing = play_club
+weather = rain
+say town.gamer_rain.1 | Дождь. Отлично, никто не уходит. | Rain. Great, nobody's leaving. | 雨か。よし、だれも帰らない。
+say town.gamer_rain.2 | Мама сказала переждать дождь. Пережидаю. Третий час. | Mum said wait out the rain. I'm waiting. Third hour now. | 雨がやむまで待てってママが。待ってる。もう三時間。
+
+[gamer_sunny]
+doing = play_club
+sun = day
+weather = clear warm
+say town.gamer_sunny.1 | На улице солнце, а мы тут. И правильно, там экран бликует. | It's sunny out and we're in here. Quite right, you'd get glare on the screen. | 外は晴れてるのに、ここにいる。正解、外だと画面がまぶしいし。
+say town.gamer_sunny.2 | Сейчас доиграю — и на море. Честно. Ну, ещё одну. | I'll finish this and go to the sea. Honest. Well, one more. | これ終わったら海行く。ほんとに。…あと一回。
+
+[gamer_evening]
+doing = play_club
+hours = 20-24
+say town.gamer_evening.1 | Хозяин уже на часы смотрит. Значит, ещё минут сорок. | The boss is looking at the clock. So, another forty minutes. | 店長が時計見てる。てことは、あと四十分はいける。
+say town.gamer_evening.2 | Вечером тут лучше всего: все свои, и свет только от мониторов. | Evenings are best here: just the regulars, and only the screens for light. | 夜がいちばん。常連だけで、明かりはモニターだけ。
+
+[gamer_night]
+doing = play_club
+hours = 0-4
+say town.gamer_night.1 | Тихо как. Только вентиляторы гудят. | So quiet. Just the fans humming. | 静かだな。ファンの音だけ。
+say town.gamer_night.2 | Если сейчас выйти, чайки решат, что я призрак. | Go out now and the gulls'll think I'm a ghost. | いま外に出たら、カモメに幽霊だと思われる。
+
+[gamer_weekend]
+doing = play_club
+weekday = sat sun
+say town.gamer_weekend.1 | Выходной! Сидим до закрытия. | Day off! We're here till closing. | 休みだ！閉店までいるぞ。
+say town.gamer_weekend.2 | В выходные тут очередь за компьютерами. Как за дефицитом. | At weekends there's a queue for the computers. Like for something scarce in the shops. | 週末はパソコン待ちの行列。品薄の店みたい。
+
+[gamer_winter]
+doing = play_club
+months = 11-2
+say town.gamer_winter.1 | Тут хоть тепло. От компьютеров. | At least it's warm in here. From the computers. | ここはあったかい。パソコンの熱で。
 
 [gamer_kid]
 doing = play_club
 age = kid teen
 say town.gamer_kid.1 | Мама звонит. Не слышу, не слышу... | Mum's calling. Can't hear, can't hear... | ママから電話だ。聞こえない、聞こえない…
 say town.gamer_kid.2 | Уроки потом. Сначала босс. | Homework later. Boss first. | 宿題はあと。まずはボス。
+say town.gamer_kid.3 | Ещё пять минут! Мам, ну пять! | Five more minutes! Mum, just five! | あと五分！ママ、五分だけ！
+say town.gamer_kid.4 | Этот уровень — сто попыток. Сто одна. | This level: a hundred tries. A hundred and one. | このステージ、百回目。百一回目。
 
 [gamer_adult]
 doing = play_club
 age = adult elder
 say town.gamer_adult.1 | Завтра на работу. Ну и что. | Work tomorrow. So what. | 明日は仕事。だから何だ。
+say town.gamer_adult.3 | Сын думает, я на работе. А я тут, тренируюсь его обыгрывать. | My son thinks I'm at work. I'm here, practising so I can beat him. | 息子は仕事中だと思ってる。実はここで、あいつに勝つ練習。
+say town.gamer_adult.4 | В моё время это называлось «автоматы». И стоило пятнадцать копеек. | In my day these were called arcade machines. And cost fifteen kopecks. | 昔はこういうのをゲーム機って言ってね。十五コペイカだった。
 
 [gamer_old]
 doing = play_club
@@ -43,6 +93,10 @@ say town.gamer_morning.1 | Уже утро? Как это — уже утро? |
 doing = snack_club eat_club
 say town.gamer_snack.1 | Автомат опять сдачу не дал. | The machine didn't give me change again. | 自販機、またおつりが出ない。
 say town.gamer_snack.2 | Чипсы и «Тархун». Ужин чемпиона. | Crisps and a Tarragon. The champion's dinner. | ポテチと「タルフン」。チャンピオンの夕食。
+say town.gamer_snack.3 | Последний «Байкал» в автомате — мой! | The last Baikal in the machine is mine! | 自販機の最後の「バイカル」はもらった！
+say town.gamer_snack.4 | Крошки в клавиатуре — это навсегда. | Crumbs in the keyboard are forever. | キーボードのパンくずは、永遠に取れない。
+say town.gamer_snack.5 | Сушки по пять копеек. Лучшая еда для победы. | Bread rings at five kopecks. The best food for winning. | 五コペイカのスーシカ。勝利の食べ物。
+say town.gamer_snack.6 | Сначала чипсы, потом клавиатура. Теперь она солёная. | Crisps first, keyboard after. Now it's salty. | ポテチの手でさわったから、キーボードがしょっぱい。
 
 [gamer_talk]
 doing = play_club

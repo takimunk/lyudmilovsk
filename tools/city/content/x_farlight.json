@@ -466,7 +466,14 @@
     "k": "city.ask.farlight.winters",
     "lines": [
      "city.ask.farlight.winters.1",
-     "city.ask.farlight.winters.2"
+     "city.ask.farlight.winters.2",
+     {
+      "k": "city.ask.farlight.winters.3",
+      "weather": [
+       "cold",
+       "snow"
+      ]
+     }
     ]
    },
    {
@@ -474,7 +481,14 @@
     "k": "city.ask.farlight.alone",
     "lines": [
      "city.ask.farlight.alone.1",
-     "city.ask.farlight.alone.2"
+     "city.ask.farlight.alone.2",
+     {
+      "k": "city.ask.farlight.alone.3",
+      "h": [
+       20,
+       6
+      ]
+     }
     ]
    },
    {
@@ -513,7 +527,14 @@
     "k": "city.ask.farlight.storm",
     "lines": [
      "city.ask.farlight.storm.1",
-     "city.ask.farlight.storm.2"
+     "city.ask.farlight.storm.2",
+     {
+      "k": "city.ask.farlight.storm.3",
+      "weather": [
+       "rain",
+       "wet"
+      ]
+     }
     ]
    },
    {

@@ -109,6 +109,8 @@ say town.days_stroll.1 | Вечером мы всегда доходим до п
 say town.days_stroll.2 | Смотри, какое небо. Ради такого и стоило выйти. | Look at that sky. Worth coming out for. | 見て、あの空。出てきたかいがあったね。
 say town.days_stroll.3 | Не спеши. Мы же гуляем, а не опаздываем. | Don't hurry. We're out for a walk, we're not late. | 急がないで。散歩なんだから。遅刻じゃないんだよ。
 say town.days_stroll.4 | Возьми меня под руку. Ветер с моря. | Take my arm. There's a wind off the sea. | 腕を組んで。海から風が来るから。
+say town.days_stroll.5 | Давай сегодня в другую сторону. Для разнообразия. | Let's go the other way today. For a change. | 今日は反対へ行ってみよう。たまにはね。
+say town.days_stroll.6 | Вон там мы в первый раз и поцеловались. Ну, почти там. | That's where we first kissed. Well, nearly there. | あそこで初めてキスしたんだよね。…だいたいあそこ。
 
 [days_stroll_talk]
 doing = couple_stroll

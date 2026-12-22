@@ -21,6 +21,8 @@ say town.greet_morning.2 | Утро доброе. В школу? Или кани
 say town.greet_morning.3 | Доброе! Хороший будет день, по небу видно. | Morning! It'll be a good day, you can tell by the sky. | おはよう！いい日になりそうだ、空を見ればわかる。
 say town.greet_morning.4 | С добрым утром. Позавтракать успел? | Good morning. Had time for breakfast? | おはよう。朝ごはん、ちゃんと食べた？
 say town.greet_morning.5 | Утро! Осторожно, ступеньки с утра скользкие. | Morning! Careful, the steps are slippery in the mornings. | おはよう！朝は階段がすべるから気をつけて。
+say town.greet_morning.6 | Доброе утро! Чуешь? Булочная уже печёт. | Morning! Smell that? The bakery's at it already. | おはよう！におう？パン屋さん、もう焼いてる。
+say town.greet_morning.7 | Утро доброе. Канатка уже ходит, если что. | Morning. The cable car's running already, if you need it. | おはよう。ロープウェイ、もう動いてるよ。
 
 [greet_day]
 to = hero
@@ -30,7 +32,9 @@ say town.greet_day.1 | Добрый день! | Good afternoon! | こんにち�
 say town.greet_day.2 | День добрый. Гуляешь? | Afternoon. Out for a walk? | こんにちは。散歩かい？
 say town.greet_day.3 | Здравствуй. Хорошо сегодня у моря. | Hello. It's lovely by the sea today. | こんにちは。今日は海がいいね。
 say town.greet_day.4 | Привет-привет. Не заблудился? Тут лестниц много. | Hi there. Not lost? There are lots of stairs here. | やあ。迷ってない？ここは階段が多いから。
-say town.greet_day.5 | Добрый день. Ты ведь не местный? Я тут всех знаю. | Good afternoon. You're not from here, are you? I know everyone here. | こんにちは。この辺の子じゃないよね？ここの人はみんな知ってるんだ。
+say town.greet_day.5 | Добрый день. Все куда-то спешат, а ты гуляешь. Правильно. | Good afternoon. Everyone's rushing about, and you're strolling. Quite right. | こんにちは。みんな急いでるのに、君はのんびりだね。それでいい。
+say town.greet_day.6 | Здравствуй. Обедал уже? Самое время. | Hello. Had your lunch? It's about time. | こんにちは。お昼は食べた？ちょうどいい時間だよ。
+say town.greet_day.7 | Добрый день. Хорошего тебе дня — его ещё полно осталось. | Afternoon. Have a good one, there's plenty of it left. | こんにちは。いい午後を。まだたっぷり残ってるよ。
 
 [greet_evening]
 to = hero
@@ -40,6 +44,9 @@ say town.greet_evening.1 | Добрый вечер. | Good evening. | こんば�
 say town.greet_evening.2 | Вечер добрый. Закат сегодня видел? | Evening. Did you see the sunset today? | こんばんは。今日の夕日、見た？
 say town.greet_evening.3 | Добрый вечер! Домой уже? | Good evening! Heading home? | こんばんは！もう帰り？
 say town.greet_evening.4 | Вечер. Фонари зажглись, красиво, да? | Evening. The street lamps are on, pretty, isn't it? | こんばんは。街灯がついた。きれいだね。
+say town.greet_evening.5 | Добрый вечер. Ужинать пора, а? | Good evening. Time for supper, eh? | こんばんは。そろそろ晩ごはんだね。
+say town.greet_evening.6 | Вечер добрый. На набережной сейчас лучше всего — сходи. | Evening. The promenade's at its best now, go and see. | こんばんは。今の遊歩道がいちばんきれいだよ。行ってごらん。
+say town.greet_evening.7 | Вечер. Не замёрзни, к ночи свежеет. | Evening. Don't get cold, it turns chilly at night. | こんばんは。夜は冷えるから、気をつけて。
 
 [greet_evening_dark]
 to = hero
@@ -47,6 +54,8 @@ age = adult
 hours = 17-22
 months = 10-3
 say town.greet_evening_dark.1 | Здравствуй. Темнеть стало рано. | Hello. It gets dark early now. | こんばんは。暗くなるのが早くなったね。
+say town.greet_evening_dark.2 | Добрый вечер. Под фонарями иди, там светлее. | Good evening. Keep under the street lamps, it's lighter there. | こんばんは。街灯の下を歩きな、明るいから。
+say town.greet_evening_dark.3 | Вечер добрый. Ещё не поздно, а уже ночь. Время года такое. | Evening. It's hardly late and it's night already. That's the season for you. | こんばんは。まだ早いのにもう夜。そういう季節だね。
 
 [greet_night]
 to = hero
@@ -57,6 +66,93 @@ say town.greet_night.2 | Не спится? Мне тоже. | Can't sleep? Me n
 say town.greet_night.3 | Поздно уже. Мама не заругает? | It's late. Won't your mum be cross? | もう遅いよ。お母さんに怒られない？
 say town.greet_night.4 | Ночью тут хорошо: только море и фонари. | It's nice here at night: just the sea and the lamps. | 夜はいいね。海と街灯だけ。
 say town.greet_night.5 | Тсс... Весь город спит. | Shh... The whole town's asleep. | しーっ…町じゅう眠ってるよ。
+
+[greet_new_day]
+to = hero
+age = adult
+met = new
+hours = 9-20
+say town.greet_new_day.1 | Здравствуй. Новое лицо! Ты к кому приехал? | Hello. A new face! Who've you come to stay with? | こんにちは。見ない顔だね！だれのところに来たの？
+say town.greet_new_day.2 | Добрый день. Ты ведь не местный? Я тут всех знаю. | Good afternoon. You're not from here, are you? I know everyone here. | こんにちは。この辺の子じゃないよね？ここの人はみんな知ってるんだ。
+say town.greet_new_day.3 | Здравствуй. Ты, наверное, тот мальчик из клуба? Наслышаны. | Hello. You must be the boy from the club? We've heard about you. | こんにちは。クラブに来た子だね？うわさは聞いてるよ。
+say town.greet_new_day.4 | Добрый день! Заблудишься — спрашивай, тут все подскажут. | Good afternoon! If you get lost, just ask. Everyone here will help. | こんにちは！迷ったら聞いてね、みんな教えてくれるから。
+say town.greet_new_day.5 | Здравствуй. Нравится у нас? Погоди, ещё не то увидишь. | Hello. Like it here? Wait, you haven't seen anything yet. | こんにちは。この町、気に入った？まだまだこれからだよ。
+
+[greet_rain]
+to = hero
+age = adult elder
+hours = 6-23
+weather = rain
+say town.greet_rain.1 | Здравствуй! Ты чего без зонта? Беги под навес. | Hello! No umbrella? Get under an awning. | こんにちは！傘なし？軒下に入りな。
+say town.greet_rain.2 | Мокро, да? Ничего, пройдёт. | Wet one, isn't it? It'll blow over. | よく降るね。そのうちやむさ。
+say town.greet_rain.3 | Здравствуй. Промок? Зайди погрейся куда-нибудь. | Hello. Soaked? Go and warm up somewhere. | やあ。びしょ濡れだね。どこかで温まっておいで。
+
+[greet_snow]
+to = hero
+age = adult elder
+hours = 6-23
+weather = snow
+say town.greet_snow.1 | Здравствуй! Видал, снегу сколько? | Hello! Seen all this snow? | こんにちは！見た？この雪。
+say town.greet_snow.2 | Привет! Отряхнись, ты весь белый. | Hi! Brush yourself off, you're white all over. | やあ！雪をはらいな、真っ白だよ。
+
+[greet_cold]
+to = hero
+age = adult elder
+hours = 6-20
+weather = cold
+say town.greet_cold.1 | Здравствуй! Мороз-то какой — щёки у тебя красные. | Hello! What a frost, your cheeks are bright red. | こんにちは！寒いねえ、ほっぺが真っ赤だよ。
+say town.greet_cold.2 | Привет. Шапку надень, уши отморозишь. | Hi. Put a hat on or your ears will freeze. | やあ。帽子かぶりな、耳が凍るよ。
+say town.greet_cold.3 | Здравствуй! Беги, беги, на ходу теплее. | Hello! Keep moving, it's warmer on the go. | こんにちは！走りな、動いてるほうがあったかいよ。
+say town.greet_cold.4 | Привет! Нос красный — как у снегиря. | Hi! Your nose is red as a bullfinch. | やあ！鼻がウソの胸みたいに真っ赤だ。
+
+[greet_fog]
+to = hero
+age = adult elder
+weather = fog
+say town.greet_fog.1 | Ой, здравствуй! В тумане и не узнать сразу. | Oh, hello! Couldn't tell who you were in this fog. | おっと、こんにちは！霧でだれだかわからなかった。
+say town.greet_fog.2 | Здравствуй. Осторожно, края набережной совсем не видно. | Hello. Careful, you can't see the edge of the promenade at all. | こんにちは。気をつけて、遊歩道の端が見えないから。
+say town.greet_fog.3 | Ой, напугал! Из тумана вынырнул. Здравствуй. | Oh, you made me jump! Popped out of the fog. Hello. | わっ、びっくりした！霧から急に出てきたね。こんにちは。
+say town.greet_fog.4 | Здравствуй. Держись перил, в тумане лестницы длиннее. | Hello. Hold the rail, stairs are longer in the fog. | こんにちは。手すりにつかまって。霧の日は階段が長くなるから。
+
+[greet_warm]
+to = hero
+age = adult elder
+hours = 9-20
+weather = warm
+say town.greet_warm.1 | Привет! На пляж? Правильно, такой день. | Hi! Off to the beach? Quite right, on a day like this. | やあ！海水浴？いいね、こんな日だもの。
+say town.greet_warm.2 | Здравствуй. Жарко, да? Воды попей. | Hello. Hot, isn't it? Have some water. | こんにちは。暑いね。水飲みなよ。
+
+[greet_windy]
+to = hero
+age = adult elder
+weather = windy
+say town.greet_windy.1 | Здравствуй! Держись, а то сдует! | Hello! Hold on, or you'll get blown away! | こんにちは！飛ばされないようにね！
+say town.greet_windy.2 | Привет. Ветрище сегодня — змеи сами летают. | Hi. What a wind today. The kites are flying by themselves. | やあ。すごい風だ。凧が勝手に飛んでくよ。
+say town.greet_windy.3 | Здравствуй! Держись крепче, а то унесёт к маяку. | Hello! Hold on tight, or it'll blow you to the lighthouse. | こんにちは！しっかりつかまって。灯台まで飛ばされちゃうよ。
+
+[greet_weekend]
+to = hero
+age = adult elder
+hours = 9-20
+weekday = sat sun
+say town.greet_weekend.1 | Здравствуй! Выходной — гуляй, пока гуляется. | Hello! It's the weekend, enjoy it while you can. | こんにちは！休みの日だ、いまのうちに遊んでおいで。
+say town.greet_weekend.2 | Привет. В выходные весь город на улице, да? | Hi. The whole town's out at the weekend, isn't it? | やあ。週末は町じゅう外に出てるね。
+
+[greet_monday]
+to = hero
+age = adult
+hours = 7-12
+weekday = mon
+say town.greet_monday.1 | Доброе утро. Понедельник… ничего, переживём. | Morning. Monday... never mind, we'll survive. | おはよう。月曜日か。まあ、なんとかなるさ。
+say town.greet_monday.2 | Утро понедельника. Держимся, держимся. | Monday morning. Hanging on, hanging on. | 月曜の朝だね。がんばろう、がんばろう。
+
+[greet_sunset]
+to = hero
+age = adult elder
+hours = 15-22
+sun = low
+say town.greet_sunset.1 | Здравствуй. Смотри, какой закат! Постой минутку. | Hello. Look at that sunset! Stop a minute. | こんにちは。見て、あの夕焼け！ちょっと止まって。
+say town.greet_sunset.2 | Добрый вечер. Солнце садится — самое красивое время. | Good evening. The sun's going down. Best time of day. | こんばんは。日が沈むよ。一番きれいな時間だ。
 
 [greet_elder_morning]
 to = hero
@@ -77,7 +173,7 @@ to = hero
 age = elder
 hours = 11-17
 say town.greet_elder_day.1 | Здравствуй, милый. | Hello, dear. | こんにちは、坊や。
-say town.greet_elder_day.2 | Добрый день. А ты чей будешь? | Good afternoon. And whose boy are you? | こんにちは。あんた、どこの子だい？
+say town.greet_elder_day.2 | Добрый день. Присядь, отдохни — лавочка свободная. | Good afternoon. Sit down and rest a bit, the bench is free. | こんにちは。座って休んでいきな、ベンチが空いてるよ。
 say town.greet_elder_day.3 | Здравствуй. Не беги так, всё успеешь. | Hello. Don't run like that, you'll make it. | こんにちは。そんなに急がなくても間に合うよ。
 
 [greet_elder_evening]
@@ -87,6 +183,14 @@ hours = 17-23
 say town.greet_elder_evening.1 | Добрый вечер, сынок. | Good evening, son. | こんばんは、坊や。
 say town.greet_elder_evening.2 | Вечер добрый. Ступай домой, поздно уже. | Evening. Off home with you, it's late. | こんばんは。もう遅いよ、お帰り。
 say town.greet_elder_evening.3 | Добрый вечер. Видал, как сегодня солнце садилось? | Evening. Did you see the sun go down today? | こんばんは。今日の夕日、見たかい？
+
+[greet_elder_new]
+to = hero
+age = elder
+met = new
+hours = 9-20
+say town.greet_elder_new.1 | Добрый день. А ты чей будешь? | Good afternoon. And whose boy are you? | こんにちは。あんた、どこの子だい？
+say town.greet_elder_new.2 | Здравствуй, внучек. Не здешний ты, сразу видно. | Hello, dear. You're not from round here, I can tell. | こんにちは、坊や。この辺の子じゃないね、すぐわかる。
 
 [greet_kid]
 to = hero
@@ -113,3 +217,246 @@ job = seller fishmonger butcher vendor
 doing = work
 say town.greet_seller.1 | Молодой человек, заходите, посмотрите! | Young man, come and have a look! | お兄さん、ちょっと見ていって！
 say town.greet_seller.2 | Здравствуйте! Для вас — со скидкой. | Hello! A discount, just for you. | いらっしゃい！お兄さんには特別価格だよ。
+
+## ---------------------------------------------------------------------------------------------------------------
+## Pass 1222: greetings that notice the sky, the sun, the day of the week and how well they know him
+## ---------------------------------------------------------------------------------------------------------------
+
+[greet_rain_b]
+to = hero
+age = adult elder
+weather = rain
+say town.greet_rain_b.1 | Здравствуй. Капюшон надень, льёт ведь. | Hello. Put your hood up, it's pouring. | こんにちは。フードかぶりなよ、どしゃ降りだよ。
+say town.greet_rain_b.2 | Привет. Мокро сегодня, да? Под балконами иди, там сухо. | Hi. Wet today, isn't it? Walk under the balconies, it's dry there. | やあ。今日はぬれるね。バルコニーの下を歩くと、ぬれないよ。
+say town.greet_rain_b.3 | Добрый день. В такой дождь только мы с тобой и гуляем. | Hello. In rain like this it's only you and me out walking. | こんにちは。こんな雨の中、出歩いてるのは君とこっちくらいだね。
+
+[greet_cold_b]
+to = hero
+age = adult elder
+weather = cold snow
+say town.greet_cold_b.1 | Брр, здравствуй. Нос не отморозь. | Brr, hello. Don't let your nose freeze. | ぶるる、こんにちは。鼻が凍らないようにね。
+say town.greet_cold_b.2 | Привет. Руки в карманы, и шагом марш домой греться. | Hi. Hands in your pockets and quick march home to warm up. | やあ。手はポケット、さっさと帰ってあったまりな。
+
+[greet_clear_morning]
+to = hero
+age = adult elder
+weather = clear
+hours = 7-12
+say town.greet_clear_morning.1 | Утро-то какое! Небо будто вымыли. Здравствуй. | What a morning! The sky looks freshly washed. Hello. | なんていい朝！空を洗ったみたいだ。おはよう。
+
+[greet_sunset_b]
+to = hero
+sun = low
+hours = 15-20
+weight = 2
+say town.greet_sunset_b.1 | Добрый вечер. Гляди, солнце в окнах горит. | Good evening. Look, the sun's burning in the windows. | こんばんは。見て、窓に夕日が燃えてる。
+say town.greet_sunset_b.2 | Здравствуй. Ты к морю? Успеешь, солнце ещё не село. | Hello. Off to the sea? You'll make it, the sun isn't down yet. | こんにちは。海へ行くの？間に合うよ、まだ日は沈んでない。
+
+[greet_sunrise]
+to = hero
+sun = low
+hours = 5-11
+weight = 2
+say town.greet_sunrise.1 | Доброе утро. Видал, какое сегодня солнце встало? Розовое. | Good morning. Did you see the sun come up today? Pink. | おはよう。今日の日の出、見た？ピンクだったよ。
+
+[greet_sunday]
+to = hero
+age = adult elder
+weekday = sun
+say town.greet_sunday.1 | Здравствуй. Воскресенье, никто не спешит. И ты не спеши. | Hello. It's Sunday, nobody's hurrying. Don't you hurry either. | こんにちは。日曜日だ、だれも急いでない。君も急がないで。
+
+[greet_seen_again]
+to = hero
+age = adult elder
+met = seen
+say town.greet_seen_again.1 | Здравствуй. Лицо знакомое! Ты с какой улицы? | Hello. I know that face! Which street are you from? | こんにちは。見たことある顔だね！どの通りの子？
+say town.greet_seen_again.2 | Здравствуй. Ты ведь вчера тут проходил? | Hello. Weren't you passing here yesterday? | こんにちは。きのうもここ通ったよね？
+
+[greet_known_neighbour]
+to = hero
+age = adult elder
+met = known
+weight = 2
+say town.greet_known_neighbour.1 | Привет. Ты теперь как часть улицы, честное слово. | Hi. You're part of the street now, honestly. | やあ。君はもうこの通りの一部だね、ほんとに。
+say town.greet_known_neighbour.2 | А, наш путешественник. Далеко сегодня? | Ah, our traveller. Going far today? | お、うちの旅人さん。今日は遠くまで？
+say town.greet_known_neighbour.3 | Здравствуй. Я уж привык, что ты тут каждый день. | Hello. I've got used to you being about every day. | こんにちは。君が毎日いるのに、もう慣れたよ。
+
+## the young: school days, the weather, knowing him
+
+[greet_kid_school]
+to = hero
+age = kid
+weekday = mon tue wed thu fri
+hours = 7-9
+say town.greet_kid_school.1 | Привет! Я в школу, у нас сегодня рисование! | Hi! I'm off to school, we've got art today! | おはよう！学校行くんだ、今日は図工があるの！
+say town.greet_kid_school.2 | Привет! Не говори маме, что я по лужам. | Hi! Don't tell Mum I went through the puddles. | おはよう！水たまり歩いたの、ママには内緒ね。
+
+[greet_kid_rain]
+to = hero
+age = kid
+weather = rain wet
+say town.greet_kid_rain.1 | Привет! Смотри, у меня сапоги новые, в них по лужам можно! | Hi! Look, new boots, you're allowed in puddles with them! | こんにちは！見て、新しい長ぐつ！これなら水たまりに入っていいの！
+say town.greet_kid_rain.2 | Привет! Червяки вылезли, все-все! | Hi! The worms have come out, all of them! | こんにちは！ミミズがみんな出てきたよ！
+
+[greet_kid_evening]
+to = hero
+age = kid
+hours = 17-21
+say town.greet_kid_evening.1 | Привет! Меня скоро домой позовут. Ещё чуть-чуть погуляю. | Hi! They'll call me in soon. Just a little longer. | こんにちは！もうすぐ呼ばれちゃう。もうちょっとだけ遊ぶの。
+
+[greet_kid_known]
+to = hero
+age = kid
+met = known
+weight = 2
+say town.greet_kid_known.1 | Привет! Ты опять тут! Будешь со мной дружить? | Hi! You're here again! Will you be my friend? | こんにちは！また来たね！友だちになってくれる？
+say town.greet_kid_known.2 | Привет! Я тебя каждый день вижу, ты как фонарь. | Hi! I see you every day, you're like a lamp post. | こんにちは！毎日見るね、街灯みたい。
+
+[greet_teen_school]
+to = hero
+age = teen
+weekday = mon tue wed thu fri
+hours = 13-17
+say town.greet_teen_school.1 | Привет. Наконец-то уроки всё. Ты куда? | Hi. School's finally done. Where are you off to? | よう。やっと授業終わった。どこ行くの？
+say town.greet_teen_school.2 | Здоров. Контрольную завалил, а настроение норм. | Hey. Flunked the test, but I'm in a decent mood. | よっ。テストはだめだったけど、気分は悪くない。
+
+[greet_teen_weather]
+to = hero
+age = teen
+weather = rain fog windy cold
+say town.greet_teen_weather.1 | Привет. Погода — ну такое. В клубе хоть сухо. | Hi. The weather's... meh. At least the club's dry. | よう。天気、微妙だね。クラブなら少なくともぬれない。
+
+[greet_teen_evening]
+to = hero
+age = teen
+hours = 19-23
+say town.greet_teen_evening.1 | Хай. Мы на пирс, там сегодня все. Подходи. | Hiya. We're going to the pier, everyone's there tonight. Come along. | ちわ。みんなで桟橋行くんだ、今夜はみんないる。来なよ。
+say town.greet_teen_evening.2 | О, привет. Тоже не хочешь домой? | Oh, hi. Don't want to go home either? | お、よう。君も帰りたくない感じ？
+
+[greet_teen_known]
+to = hero
+age = teen
+met = known
+weight = 2
+say town.greet_teen_known.1 | О, здоров! Слушай, ты где пропадаешь всё время? | Oh, hey! Listen, where do you keep disappearing to? | お、よっ！ねえ、いつもどこ行ってんの？
+say town.greet_teen_known.2 | Привет. Наши спрашивали, кто ты такой. Сказал, свой. | Hi. Our lot were asking who you are. I said you're one of us. | よう。みんなが君のこと聞いてきたから、仲間だって言っといた。
+
+[greet_elder_rain]
+to = hero
+age = elder
+weather = rain wet
+say town.greet_elder_rain.1 | Здравствуй, сынок. Ноги промочишь — сразу горячего чаю, слышишь? | Hello, son. If your feet get wet, hot tea straight away, all right? | こんにちは、坊や。足がぬれたらすぐ熱いお茶だよ、いいね？
+
+[greet_elder_known]
+to = hero
+age = elder
+met = known
+weight = 2
+say town.greet_elder_known.1 | А вот и наш молодой человек. Здравствуй, здравствуй. | And here's our young man. Hello, hello. | おや、うちの若いのが来た。こんにちは、こんにちは。
+say town.greet_elder_known.2 | Здравствуй, милый. Я тебя по шагам узнаю уже. | Hello, dear. I know you by your step now. | こんにちは。足音でもう君だとわかるよ。
+
+## what today is for them (docs/town_life.md "The days"): their birthday, payday, the pension, a cold, a short night;
+## what they carry (has) and how worn out they are (need). No first-person past tense.
+
+[greet_today_birthday]
+to = hero
+today = birthday
+age = teen adult elder
+weight = 2
+say town.greet_today_birthday.1 | Здравствуй! А у меня сегодня день рождения. Да-да, ещё один. | Hello! It's my birthday today. Yes, yes, another one. | こんにちは！今日はね、誕生日なんだ。そう、またひとつ。
+say town.greet_today_birthday.2 | Привет! Поздравлять не обязательно, но улыбнуться можно: у меня праздник. | Hi! No need to congratulate me, but you could smile: it's my special day. | やあ！お祝いはいいから、にっこりしてくれる？今日は特別な日なんだ。
+
+[greet_today_birthday_kid]
+to = hero
+today = birthday
+age = kid
+weight = 2
+say town.greet_today_birthday_kid.1 | Привет! Мне сегодня исполняется! Будет торт со свечками! | Hi! It's my birthday today! There'll be a cake with candles! | こんにちは！今日、誕生日なの！ろうそくのケーキがあるんだよ！
+
+[greet_today_payday]
+to = hero
+today = payday
+hours = 14-23
+weight = 2
+say town.greet_today_payday.1 | Добрый день! Сегодня получка, так что доброта сегодня двойная. | Afternoon! It's payday, so today I'm twice as nice. | こんにちは！今日は給料日、だからいつもの倍やさしいよ。
+
+[greet_today_pension]
+to = hero
+today = pension
+age = elder
+weight = 2
+say town.greet_today_pension.1 | Здравствуй, сынок. За пенсией иду. Первым делом внукам на гостинцы. | Hello, son. Off for my pension. First thing: treats for the grandchildren. | こんにちは、坊や。年金を受け取りに行くところ。まずは孫へのおみやげだね。
+
+[greet_today_cold]
+to = hero
+today = cold
+weight = 2
+say town.greet_today_cold.1 | Здра... апчхи! Не подходи близко, простуда. | Hel... atchoo! Don't come close, I've got a stinking cold. | こんにち…へっくしょん！近寄らないで、風邪ひいてるから。
+say town.greet_today_cold.2 | Привет. Голос сел, извини. Чай с малиной зовёт. | Hi. Lost my voice, sorry. Tea with raspberry jam is calling. | やあ。声がかれてて、ごめん。ラズベリーティーが呼んでる。
+
+[greet_today_sleepy]
+to = hero
+today = sleepy
+hours = 5-13
+weight = 2
+say town.greet_today_sleepy.1 | Доброе... утро... Если оно доброе. Ночь была короткая. | Good... morning... If it's good. Short night. | おは…よう…いい朝ならね。夜が短くて。
+
+[greet_has_flowers]
+to = hero
+has = flowers
+weight = 2
+say town.greet_has_flowers.1 | Здравствуй! Не смотри так, это не тебе. Но красивые, правда? | Hello! Don't look like that, they're not for you. But they're lovely, aren't they? | こんにちは！そんな目で見ないで、君にじゃないよ。でもきれいでしょ？
+
+[greet_has_bread]
+to = hero
+has = bread
+weight = 2
+say town.greet_has_bread.1 | Привет. Горбушку уже отъели, сознаюсь. По дороге не удержаться. | Hi. The crust's already been nibbled, I confess. Can't resist on the way. | やあ。耳はもうかじっちゃった、白状するよ。帰り道はがまんできない。
+
+[greet_has_catch]
+to = hero
+has = catch
+weight = 2
+say town.greet_has_catch.1 | Здорово! Глянь, какой улов. Не хвастаюсь, просто показываю. | Hi there! Look at this catch. Not bragging, just showing. | よう！この釣果見てよ。自慢じゃない、見せてるだけ。
+
+[greet_need_tired]
+to = hero
+need = tired
+age = adult elder
+weight = 2
+say town.greet_need_tired.1 | Здравствуй. Ноги гудят, как провода. Пора домой, на диван. | Hello. My legs are humming like wires. Time for home and the sofa. | こんにちは。足が電線みたいにうなってる。そろそろ帰って、ソファだ。
+
+## more for the young (pass 1222): the afternoon, the weekend, a clear day
+
+[greet_kid_afternoon]
+to = hero
+age = kid
+hours = 13-17
+say town.greet_kid_afternoon.1 | Привет! Хочешь, покажу, где живёт ёжик? Только тихо. | Hi! Want me to show you where the hedgehog lives? Quietly, though. | こんにちは！ハリネズミのおうち、教えてあげようか？しーっ、静かにね。
+say town.greet_kid_afternoon.2 | Привет! Мы в классики играем. Ты умеешь на одной ноге? | Hi! We're playing hopscotch. Can you hop on one leg? | こんにちは！石けりしてるの。片足でとべる？
+
+[greet_kid_weekend]
+to = hero
+age = kid
+weekday = sat sun
+say town.greet_kid_weekend.1 | Привет! Сегодня выходной, и уроков нет-нет-нет! | Hi! It's the weekend, and no lessons, no, no, no! | こんにちは！今日はお休み、勉強なし、なし、なし！
+say town.greet_kid_weekend.2 | Привет! Папа обещал змея запустить. Придёшь смотреть? | Hi! Dad promised to fly a kite. Will you come and watch? | こんにちは！パパが凧あげしてくれるって。見に来る？
+
+[greet_kid_clear]
+to = hero
+age = kid
+weather = clear
+say town.greet_kid_clear.1 | Привет! Смотри, у меня солнечный зайчик! Лови! | Hi! Look, I've got a sunbeam! Catch it! | こんにちは！見て、光の反射！つかまえて！
+
+[greet_teen_weekend]
+to = hero
+age = teen
+weekday = sat sun
+say town.greet_teen_weekend.1 | Здоров. Выходной, а заняться нечем. Ты чего делаешь? | Hey. Day off and nothing to do. What are you up to? | よっ。休みなのにすることない。何してんの？
+say town.greet_teen_weekend.2 | Привет. Наши в «Волну» собираются. Ты с нами? | Hi. Our lot are heading to the Wave. You coming? | よう。みんなで「ヴォルナ」行くんだ。来る？
+
+[greet_teen_morning]
+to = hero
+age = teen
+hours = 7-12
+say town.greet_teen_morning.1 | Утро... Не говори со мной, я ещё сплю. Привет. | Morning... Don't talk to me, I'm still asleep. Hi. | おはよ…話しかけないで、まだ寝てるから。よう。
