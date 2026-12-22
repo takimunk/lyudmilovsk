@@ -206,6 +206,12 @@ void ULyudSmoking::OnWorldBeginPlay(UWorld& InWorld)
 			if (ULyudSmokingState* Kept = ULyudSmokingState::Get(this))
 			{
 				Kept->bUnlitOut = !bLit && Step != EStep::None && Step != EStep::PackUp;
+				// between the fingers (or held at the lips for the lighter): kept as it is, to be held again after the load
+				// (it was lost: back in the pack unlit, gone lit, however much of it was left)
+				const bool bInFingers = Step == EStep::Held || Step == EStep::LighterUp || Step == EStep::Lighting || Step == EStep::LighterDown;
+				Kept->bCigInHand = bInFingers && Cig.IsValid();
+				Kept->bCigLit = bLit;
+				Kept->CigLeft = Left;
 			}
 		});
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame*)
@@ -216,8 +222,17 @@ void ULyudSmoking::OnWorldBeginPlay(UWorld& InWorld)
 				if (TerracePack.IsValid()) { TerracePack->Destroy(); }
 				if (TerraceLighter.IsValid()) { TerraceLighter->Destroy(); }
 			}
-			// the unlit cigarette he held when he saved: no hand holds it now, back into the pack (the inventory is restored
-			// before this)
+			// the cigarette he held between his fingers when he saved: in them again, as it was
+			if (Kept && Kept->bCigInHand)
+			{
+				Kept->bCigInHand = false;
+				if (RestoreCigarette(Kept->bCigLit, Kept->CigLeft))
+				{
+					Kept->bUnlitOut = false;
+				}
+			}
+			// the unlit cigarette he held when he saved (in the lips from the pack, or one the hand could not take again): no
+			// hand holds it now, back into the pack (the inventory is restored before this)
 			if (Kept && Kept->bUnlitOut)
 			{
 				Kept->bUnlitOut = false;
@@ -353,6 +368,28 @@ void ULyudSmoking::Go(EStep Next)
 	UE_LOG(LogTemp, Display, TEXT("SMOKE step %d -> %d (lit %d left %.2f)"), (int32)Step, (int32)Next, bLit ? 1 : 0, Left);
 	Step = Next;
 	StepTime = 0.f;
+}
+
+bool ULyudSmoking::RestoreCigarette(bool bWasLit, float WasLeft)
+{
+	UWorld* World = GetWorld();
+	const AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
+	const ULyudHandUse* Hand = ULyudHandUse::Get(World);
+	if (Step != EStep::None || !Hero || !Hand || Hero->IsHidden() || Hand->IsHolding())
+	{
+		return false;
+	}
+	bLit = bWasLit;
+	Left = FMath::Clamp(WasLeft, 0.03f, 1.f);
+	// a lit one smoulders on from its slow breathing glow (Smoke eases it from there), an unlit one is dark
+	Glow = bLit ? 0.3f : 0.f;
+	DragTime = 0.f;
+	bDrag = false;
+	ExhaleIn = -1.f;
+	CoughTime = -1.f;
+	HoldCigarette(false);
+	UE_LOG(LogTemp, Display, TEXT("SMOKE restored after a load: lit %d left %.2f, held %d"), bLit ? 1 : 0, Left, Step == EStep::Held ? 1 : 0);
+	return Step == EStep::Held;
 }
 
 // ------------------------------------------------------------------ taking one out
