@@ -14,14 +14,14 @@ CMD="$UE/Engine/Binaries/Mac/UnrealEditor-Cmd"
 EXPORT="$ROOT/blender/export/north"
 sh "${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200
 run() {
-    nice -n 19 taskpolicy -b "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_north.py $1" -unattended -nosplash -stdout 2>&1 \
+    nice -n 19 taskpolicy -b "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_north.py $1" -unattended -nosplash -stdout 2>&1 \
         | grep -E "NORTH|Python: Error|Error:|Traceback|  File" | grep -v LogInit || true
 }
 for step in ${STEPS:-sounds materials import place}; do
     case "$step" in
     sounds)
         python3 "$ROOT/tools/north_sounds.py"
-        IMPORT_ONLY=sfx/north "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_audio.py" -unattended -nosplash -stdout 2>&1 \
+        IMPORT_ONLY=sfx/north "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_audio.py" -unattended -nosplash -stdout 2>&1 \
             | grep -E "AUDIO|Error" | grep -v LogInit || true
         ;;
     import)

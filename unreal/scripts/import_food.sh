@@ -12,13 +12,13 @@ CMD="$UE/Engine/Binaries/Mac/UnrealEditor-Cmd"
 QUIET="-unattended -nosplash -nosound"
 for STEP in textures food stalls; do
 	"${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200
-	FOOD_STEP=$STEP "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_food.py" $QUIET -stdout | grep -E "FOOD|Error" | grep -v LogInit || true
+	FOOD_STEP=$STEP "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_food.py" $QUIET -stdout | grep -E "FOOD|Error" | grep -v LogInit || true
 done
 "${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200
-IMPORT_ONLY=sfx/food "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_audio.py" $QUIET -stdout | grep -E "AUDIO|Food|Error" | grep -v LogInit || true
+IMPORT_ONLY=sfx/food "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_audio.py" $QUIET -stdout | grep -E "AUDIO|Food|Error" | grep -v LogInit || true
 # the item icons and the diary's sketches (tools/food_icons.py, tools/ui_diary_icons.py); both re-save every icon: revert the
 # unchanged .uassets before committing
 for S in import_hall_assets.py import_diary_assets.py; do
 	"${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200
-	"$CMD" "$PROJ" -run=pythonscript -script="$HERE/$S" $QUIET -stdout | grep -E "Error" | grep -v LogInit || true
+	"$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/$S" $QUIET -stdout | grep -E "Error" | grep -v LogInit || true
 done

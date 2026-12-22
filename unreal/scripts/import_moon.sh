@@ -9,4 +9,4 @@ ROOT="$HERE/../.."
 PROJ="$ROOT/unreal/Lyudmilovsk/Lyudmilovsk.uproject"
 CMD="$UE/Engine/Binaries/Mac/UnrealEditor-Cmd"
 sh "${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200
-nice -n 19 taskpolicy -b "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_moon.py" -unattended -nosplash -stdout | grep -E "MOON|EUROPA|Error|error" | grep -v LogInit || true
+nice -n 19 taskpolicy -b "$HERE/../../tools/ue_run.sh" "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_moon.py" -unattended -nosplash -stdout | grep -E "MOON|EUROPA|Error|error" | grep -v LogInit || true
