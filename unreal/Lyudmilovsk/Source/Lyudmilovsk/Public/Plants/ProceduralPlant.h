@@ -177,6 +177,8 @@ private:
 	/** The fallen fruit of this tree the player looks at, within PickDistance; null if none. */
 	AFallenFruit* AimedFruit() const;
 	bool bPickPrompt = false;
+	/** The language the "[E] pick up" line was written in (rewritten after a switch only while the line is the plant's). */
+	FString PickPromptLanguage;
 
 	/** Everything that grows, raised to the pot's soil when it has one. */
 	UPROPERTY(VisibleAnywhere, Category = "Plant") TObjectPtr<USceneComponent> Body;

@@ -446,6 +446,12 @@ void ULyudQuestDirector::TickPickups(APlayerController* PC, bool bSlow)
 			{
 				Pocket->Add(Item, 1);
 			}
+			// it goes into the pocket with a rustle, at his hip
+			const APawn* Pocketer = UGameplayStatics::GetPlayerPawn(Me, 0);
+			if (ULyudSoundscapeSubsystem* Sound = Pocketer ? ULyudSoundscapeSubsystem::Get(Me) : nullptr)
+			{
+				Sound->PlayEffect(TEXT("food_wrap"), Pocketer->GetActorLocation(), 0.45f);
+			}
 			for (FPickup& P : Me->Pickups)
 			{
 				if (P.Id == PickupId)
