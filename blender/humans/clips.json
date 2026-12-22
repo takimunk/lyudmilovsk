@@ -1,5 +1,5 @@
 {
- "_doc": "Which clip comes from where (blender/humans/retarget_clips.py). target: the body the clips are baked on, whose SK_<Name> is every A_Human_* clip's retarget source. Sources: Quaternius Universal Animation Library 1 and 2 (CC0, fetched by blender/humans/fetch_clips.sh into Saved/ClipSources) our own older clips (life_anims.py) the side-sleeping set (sleep_clips.py) the computer loops (sit_pc.py) the run (run_clip.py), the townsfolk's walks (gait_clips.py), the calm standing idles (calm_idles.py) and the yacht school's (sail_clips.py), all posed on the target body. pelvis: scale (standing), seat (the house chair), abs (the bed layout as baked). stance: the standing idles' feet re-planted [across, along] m apart (UAL stands in a wide lunge). hands [left, right]: each hand's shape for the whole clip (retarget_clips.HAND_SHAPES: relax, book, pinch, phone, grip), the donor's fingers dropped (UAL's idles clench crumpled fists, the old clips bend fingers backward). arms_out: deg the arms swing out from the body (the idles hang the hands into the thighs). loop_blend: seconds at a loop's end eased onto its first frame (a loop that doesn't come back to its start). floor: each foot's lowest point put on the floor by leg IK (seated feet hovered 1.5-2 cm, the re-planted idles sank 2.4 cm). knee_min: deg a re-planted standing leg's knee stays bent at least (stance: the feet go down onto the floor with the body, instead of the floor pass bending the knees). clear cm: the forearms and hands pushed out of the torso/thighs of the bake body and of every fit_bodies body played as the game plays the clip (shared clips: the widest cast and townsfolk; git-ignored glbs in Saved/ClipBodies, a missing one is skipped). knee_keep: the share of the clip's own knee bend past knee_min kept (Idle_Loop's 'ready' crouch). fit false: clear on the bake body only (seated hands on the lap, folded arms and the phone's free arm meant to touch the body: cleared of the heavy fit bodies, every slim body's hands hovered 6-10 cm off it). belt: a walking clip's own speed (m/s at rate 1, at the bake body's size) for audit_clips.py; the clip is posed for it, so no stride scale.",
+ "_doc": "Which clip comes from where (blender/humans/retarget_clips.py). target: the body the clips are baked on, whose SK_<Name> is every A_Human_* clip's retarget source. Sources: Quaternius Universal Animation Library 1 and 2 (CC0, fetched by blender/humans/fetch_clips.sh into Saved/ClipSources) our own older clips (life_anims.py) the side-sleeping set (sleep_clips.py) the computer loops (sit_pc.py) the run (run_clip.py), the townsfolk's walks (gait_clips.py), the calm standing idles (calm_idles.py), the conversation clips (talk_clips.py) and the yacht school's (sail_clips.py), all posed on the target body. pelvis: scale (standing), seat (the house chair), abs (the bed layout as baked). stance: the standing idles' feet re-planted [across, along] m apart (UAL stands in a wide lunge). hands [left, right]: each hand's shape for the whole clip (retarget_clips.HAND_SHAPES: relax, book, pinch, phone, grip), the donor's fingers dropped (UAL's idles clench crumpled fists, the old clips bend fingers backward). arms_out: deg the arms swing out from the body (the idles hang the hands into the thighs). loop_blend: seconds at a loop's end eased onto its first frame (a loop that doesn't come back to its start). floor: each foot's lowest point put on the floor by leg IK (seated feet hovered 1.5-2 cm, the re-planted idles sank 2.4 cm). knee_min: deg a re-planted standing leg's knee stays bent at least (stance: the feet go down onto the floor with the body, instead of the floor pass bending the knees). clear cm: the forearms and hands pushed out of the torso/thighs of the bake body and of every fit_bodies body played as the game plays the clip (shared clips: the widest cast and townsfolk; git-ignored glbs in Saved/ClipBodies, a missing one is skipped). knee_keep: the share of the clip's own knee bend past knee_min kept (Idle_Loop's 'ready' crouch). fit false: clear on the bake body only (seated hands on the lap, folded arms and the phone's free arm meant to touch the body: cleared of the heavy fit bodies, every slim body's hands hovered 6-10 cm off it). belt: a walking clip's own speed (m/s at rate 1, at the bake body's size) for audit_clips.py; the clip is posed for it, so no stride scale.",
  "target": "blender/characters/guy_a/export/human_guy_a.glb",
  "fit_bodies": [
   "Saved/ClipBodies/guseva_valentina.glb",
@@ -45,6 +45,10 @@
   },
   "calm": {
    "file": "Saved/ClipSources/calm.glb",
+   "ref": "rest"
+  },
+  "talk": {
+   "file": "Saved/ClipSources/talk_clips.glb",
    "ref": "rest"
   }
  },
@@ -688,6 +692,74 @@
    "action": "Calm_Idle_Back",
    "floor": true,
    "clear": 3.0,
+   "fit": false
+  },
+  "Talk_Calm": {
+   "source": "talk",
+   "action": "Talk_Talk_Calm",
+   "floor": true,
+   "clear": 2.0
+  },
+  "Talk_Lively": {
+   "source": "talk",
+   "action": "Talk_Talk_Lively",
+   "floor": true,
+   "clear": 2.0
+  },
+  "Talk_Explain": {
+   "source": "talk",
+   "action": "Talk_Talk_Explain",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Talk_Explain_Heavy": {
+   "source": "talk",
+   "action": "Talk_Talk_Explain_Heavy",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Listen_Clasp": {
+   "source": "talk",
+   "action": "Talk_Listen_Clasp",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Listen_Clasp_Heavy": {
+   "source": "talk",
+   "action": "Talk_Listen_Clasp_Heavy",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Listen_Hip": {
+   "source": "talk",
+   "action": "Talk_Listen_Hip",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Listen_Hip_Heavy": {
+   "source": "talk",
+   "action": "Talk_Listen_Hip_Heavy",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Listen_Chin": {
+   "source": "talk",
+   "action": "Talk_Listen_Chin",
+   "floor": true,
+   "clear": 2.5,
+   "fit": false
+  },
+  "Listen_Chin_Heavy": {
+   "source": "talk",
+   "action": "Talk_Listen_Chin_Heavy",
+   "floor": true,
+   "clear": 2.5,
    "fit": false
   }
  }

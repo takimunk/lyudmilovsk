@@ -52,12 +52,17 @@ TRANSITIONS = {"SitDown", "StandUp", "LieDown", "GetUp"}
 MOVING = {"Walk": WALK, "Run": RUN, "Push": None}
 STANDING = {"StandIdle", "Talk", "Nod", "ShakeHead", "FoldArms", "Phone", "Idle_Shift", "Idle_Look", "Idle_Cold",
             "Idle_Back"}
+# the conversation clips (talk_clips.py), the _Heavy variants posed for a heavy build's surface
+TALKS = ("Talk_Calm", "Talk_Lively", "Talk_Explain", "Listen_Clasp", "Listen_Hip", "Listen_Chin")
+STANDING |= set(TALKS) | {n + "_Heavy" for n in TALKS}
 SEATED = {"SitIdle", "SitTalk", "Eat", "Read", "PC_Type", "PC_Game", "PC_Scroll", "PC_Read", "PC_LeanBack",
           "PC_Stretch", "PC_Gamepad"}
 NO_FLOOR = {"LieDown", "Sleep", "GetUp", "SwimIdle", "SwimFwd"}
 # hands meant to rest on the body: contact there isn't a defect below this depth (cm)
 TOUCH_OK = {"Idle_Back": 3.0, "Idle_Cold": 2.5, "Walk_Pockets": 2.5, "Walk_Back": 2.5, "FoldArms": 3.5, "Eat": 2.5, "Read": 2.5, "PC_LeanBack": 3.0, "Sleep": 4.0, "LieDown": 4.0, "GetUp": 4.0,
             "SitIdle": 2.5, "SitTalk": 2.5, "SitDown": 2.5, "StandUp": 2.5, "Phone": 2.5}
+for _n in ("Talk_Explain", "Listen_Clasp", "Listen_Hip", "Listen_Chin"):
+    TOUCH_OK[_n] = TOUCH_OK[_n + "_Heavy"] = 2.5
 
 
 def log(m):
