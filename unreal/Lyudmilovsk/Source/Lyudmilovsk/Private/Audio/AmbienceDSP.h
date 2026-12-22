@@ -232,6 +232,8 @@ namespace LyudAudio
 		// enclosure (muffling through walls)
 		FSvf WallL, WallR;
 		FSmooth SEnc, SRain, SLeaves, SCrick, SSurfH, SSurfD, SSurfPan;
+		// the master level, per sample (Render's last loop)
+		FSmooth SMaster;
 		float Time = 0.f;
 		std::vector<float> Tmp;
 		// the output limiter: the peak it follows and its release per sample
