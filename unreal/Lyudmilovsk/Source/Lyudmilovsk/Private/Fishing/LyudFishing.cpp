@@ -2125,7 +2125,13 @@ void ULyudFishing::Tick(float DeltaTime)
 	// walked off too far from the line (or the fish): it is wound in
 	if (IsLineOut() && !bFlying && FVector::Dist2D(Hero->GetActorLocation(), Origin) > 3000.f)
 	{
+		// said, and the reel heard (the float vanished without a word); a fish on the line is lost with it
+		const bool bFishOn = Session->State() == LyudF::EState::Fighting || Session->State() == LyudF::EState::Landing;
 		Session->Reset();
+		Say(LyudText::Get(bFishOn ? TEXT("ui.fish.escaped") : TEXT("ui.fish.walked_off")), 3.f);
+		Sound(TEXT("reel_click"), R->GetActorLocation(), 0.35f);
+		if (bFishOn) R->PlaceFish(false, FVector::ZeroVector, FRotator::ZeroRotator, 0.f, 0.f);
+		UE_LOG(LogTemp, Display, TEXT("FISHING walked off, line wound in%s"), bFishOn ? TEXT(", the fish lost") : TEXT(""));
 	}
 
 	// the hand: exactly in the look's frame each frame; the rod rides on the hand bone once it is up
