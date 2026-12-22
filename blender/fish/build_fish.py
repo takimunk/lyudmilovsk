@@ -56,7 +56,12 @@ def make_materials(png):
             bsdf.inputs["Roughness"].default_value = 0.38
         else:
             bsdf.inputs["Roughness"].default_value = 0.6
-            nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+            # the game masks at 0.3 (M_LyudFishFin): show exactly that, not a soft blend
+            cut = nt.nodes.new("ShaderNodeMath")
+            cut.operation = "GREATER_THAN"
+            cut.inputs[1].default_value = 0.3
+            nt.links.new(tex.outputs["Alpha"], cut.inputs[0])
+            nt.links.new(cut.outputs[0], bsdf.inputs["Alpha"])
             m.use_backface_culling = False
             try:
                 m.blend_method = "CLIP"
