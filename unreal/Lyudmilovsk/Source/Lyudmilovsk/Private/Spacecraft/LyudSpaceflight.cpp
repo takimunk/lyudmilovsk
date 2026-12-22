@@ -26,6 +26,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudGameMenu.h"
@@ -3274,7 +3275,22 @@ void ULyudSpaceflightSubsystem::Use()
 {
 	if (Impl && !Action.IsEmpty())
 	{
-		Impl->DoAction(*this, Action);
+		const FString Did = Action;
+		Impl->DoAction(*this, Did);
+		// the hand goes to what it works (a toggle, the cover, the button, the wheel, the hatch's handle, the record, the
+		// thermos, the log): to the very point looked at. Not while the cabin is climbing or coming down under the canopy:
+		// a touch holds a point in the world, and the cabin would leave the hand behind
+		const bool bByHand = Did.StartsWith(TEXT("sw_")) || Did.StartsWith(TEXT("chute_")) || Did == TEXT("cover") || Did == TEXT("launch")
+			|| Did == TEXT("hatch") || Did == TEXT("wheel") || Did == TEXT("player") || Did == TEXT("needle") || Did == TEXT("thermos")
+			|| Did == TEXT("book");
+		const bool bStill = !Impl->Flight.Flying() || (!bRealWorld && Impl->St.T >= Impl->SwapT);
+		if (bByHand && bStill && !ActionWhere.IsZero())
+		{
+			if (UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(this))
+			{
+				Reach->TouchToward(ActionWhere, Did == TEXT("wheel") || Did == TEXT("thermos") ? 0.75f : 0.5f, 0.45f, this, 85.f);
+			}
+		}
 	}
 }
 
