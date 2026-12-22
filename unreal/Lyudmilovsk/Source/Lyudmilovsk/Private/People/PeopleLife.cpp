@@ -4903,12 +4903,15 @@ void ANpcBody::PlayVaried(FName InRole, std::initializer_list<FName> Variants, f
 
 void ANpcBody::PlayCalm(FName InRole, TConstArrayView<FName> Variants, float Rate, FName Fallback)
 {
-	// the set as PlayVaried's list, its clips not imported yet left out (the shared StandIdle stands in for an empty set)
+	// the set as PlayVaried's list, its clips not imported yet left out (the shared StandIdle stands in for an empty set).
+	// Idle_Look turns the head itself (up to 66 deg over the shoulder), and the look layer adds its turn on top of the
+	// clip's: while somebody holds a look on them (LookAtPoint: a talk, the counter, a kite) it is left out too
+	const bool bLookHeld = bLookGiven && Clock < LookGivenUntil;
 	FName Have[8];
 	int32 N = 0;
 	for (const FName& V : Variants)
 	{
-		if (N < (int32)UE_ARRAY_COUNT(Have) && Clip(V))
+		if (N < (int32)UE_ARRAY_COUNT(Have) && !(bLookHeld && V == PeopleGait::IdleLook) && Clip(V))
 		{
 			Have[N++] = V;
 		}
