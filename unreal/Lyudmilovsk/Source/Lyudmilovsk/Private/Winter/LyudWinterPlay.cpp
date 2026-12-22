@@ -377,6 +377,15 @@ void ULyudWinterPlay::OnGameLoaded_Implementation()
 	// through the fade) and whose walls are solid: out onto the porch, as when he leaves
 	UWorld* World = GetWorld();
 	AHeroCharacter* Hero = World ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
+	// on the ice when the save was loaded (down in a fall above all: TickRink keeps a fallen skater on the ice until he is
+	// up, so the loaded hero sat crouched and frozen wherever the load put him, driven by the old skate): off the ice with no
+	// summing up of a skate the load cut short; a loaded spot on the ice steps him on anew next tick
+	if (bOnIce && Hero)
+	{
+		LeaveIce(Hero);
+	}
+	SessionM = 0.f;
+	SessionBestGlide = 0.f;
 	// a handful being scooped or a ball leaving the hand when the save was loaded: dropped (the throw came out after the
 	// load, from wherever the loaded game stood him), and he stands up straight
 	if (ScoopT >= 0.f || bRollCrouch)
