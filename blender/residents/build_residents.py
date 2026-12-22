@@ -1282,7 +1282,13 @@ def shape_hair(parts, body_tree):
                 co[i] = loc + nrm * 0.003
     if hair.get("res_name") in HAIR_SLIM:
         slim_hair(co, body_tree, *HAIR_SLIM[hair["res_name"]])
+    culled = None
+    if hair.get("res_name") in HAIR_ROUND and len(le) and len(re):
+        head_c = np.array([0.5 * (le[:, 0].mean() + re[:, 0].mean()), ey + 0.085, ez + 0.025])
+        culled = round_hair(hair, co, body_tree, head_c, *HAIR_ROUND[hair["res_name"]])
     gone = press_under_hat(parts, co)
+    if culled is not None and culled.any():
+        gone = culled if gone is None else (gone | culled)
     _set_world(hair, co)
     if gone is not None and gone.any():
         import bmesh
@@ -1302,7 +1308,7 @@ def shape_hair(parts, body_tree):
 
 
 # styles that stood off the head like a helmet: (share of their height over the scalp kept, irregularity)
-HAIR_SLIM = {"afro01": (0.72, 0.22), "short04": (0.85, 0.12)}
+HAIR_SLIM = {"afro01": (0.86, 0.22), "short04": (0.85, 0.12)}
 
 
 def slim_hair(co, body_tree, keep, rough):
@@ -1324,6 +1330,144 @@ def slim_hair(co, body_tree, keep, rough):
                 + 0.5 * math.sin(17.0 * d[0] - 13.0 * d[2] + 0.7) * math.sin(15.0 * d[1] + 1.9))
         k = keep * (1.0 + rough * lump / 1.5)
         co[i] = co[i] - (co[i] - loc) + (co[i] - loc) * 1.0 - nrm * h * (1.0 - k)
+
+
+# curly volumes that read as a box with a grid on it: (superellipse exponent of the outline, outline lumpiness,
+# share of the curl cards' root length kept, their lean off the scalp normal in degrees)
+HAIR_ROUND = {"afro01": (2.2, 0.05, 0.5, (10.0, 35.0))}
+
+
+def round_hair(hair, co, body_tree, c, power, rough, card_len, lean):
+    """afro01 after slim_hair: the slimmed volume kept its flat top and square shoulders (it had only been lowered
+    along the scalp normal), and its ~340 curl cards stood upright on it in rows, short fences that read as a grid
+    of lines from the front and from above. Here the volume is pulled radially (from the head centre c) inside a
+    soft superellipsoid fitted to its own extent (a dome, the top corners rounded off, a slow lumpy outline), and
+    every curl card (a one-quad island, root on its lowest UV row) is shortened along its root, turned about the
+    scalp normal at random and leant over it, its two tips jittered, so it shows its curls rather than its edge.
+    Cards that end up wholly inside the outer shell are culled. -> vertex mask of the culled cards."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    me = hair.data
+    n = len(co)
+    polys = [tuple(pp.vertices) for pp in me.polygons]
+    uvd = me.uv_layers[0].data if me.uv_layers else None
+    rng = np.random.default_rng(int(abs(float(co.sum())) * 1e4) % (2 ** 32))
+    # islands: one-quad cards and the shells
+    par = np.arange(n)
+
+    def find(x):
+        while par[x] != x:
+            par[x] = par[par[x]]
+            x = par[x]
+        return x
+    for vs in polys:
+        r0 = find(vs[0])
+        for v in vs[1:]:
+            par[find(v)] = r0
+    roots = np.array([find(i) for i in range(n)])
+    face_root = np.array([roots[vs[0]] for vs in polys])
+    _, inv, cnt = np.unique(face_root, return_inverse=True, return_counts=True)
+    card_faces = [i for i in range(len(polys)) if cnt[inv[i]] == 1 and len(polys[i]) == 4]
+    in_card = np.zeros(n, bool)
+    for i in card_faces:
+        in_card[list(polys[i])] = True
+
+    # 1. the outline: a superellipsoid round the shell (front/back and up/down half-axes apart, sides symmetric)
+    d = co - c
+    sh = d[~in_card] if (~in_card).any() else d
+    ax = max(float(np.percentile(np.abs(sh[:, 0]), 99.5)), 0.05)
+    ayf = max(float(np.percentile(-sh[:, 1], 99.5)), 0.05)
+    ayb = max(float(np.percentile(sh[:, 1], 99.5)), 0.05)
+    azu = max(float(np.percentile(sh[:, 2], 99.5)), 0.05)
+
+    def metric(dd):
+        ay = np.where(dd[:, 1] < 0, ayf, ayb)
+        zz = np.where(dd[:, 2] > 0, dd[:, 2] / azu, 0.0)
+        return (np.abs(dd[:, 0] / ax) ** power + np.abs(dd[:, 1] / ay) ** power + np.abs(zz) ** power) ** (1 / power)
+    u = d / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9)
+    lump = (np.sin(5.0 * u[:, 0] + 1.3) * np.sin(4.0 * u[:, 1] + 0.4) * np.sin(6.0 * u[:, 2] + 2.1)
+            + 0.6 * np.sin(9.0 * u[:, 0] - 7.0 * u[:, 2] + 0.7) * np.sin(8.0 * u[:, 1] + 1.9))
+    m = metric(d) / (1.0 + rough * lump / 1.6)
+    w = 0.12                                              # soft knee: inside 1 - w nothing moves
+    f = np.where(m < 1 - w, m, (1 - w) + w * (1 - np.exp(-(m - (1 - w)) / w)))
+    s = f / np.maximum(m, 1e-9)
+    new = c + d * s[:, None]
+    # never into the scalp: at least 3 mm off it (cards' roots may sit 1.5 mm in the volume)
+    for i in range(n):
+        loc, nrm, _, _ = body_tree.find_nearest(Vector(new[i]), 0.1)
+        if loc is None:
+            continue
+        loc, nrm = np.array(loc), np.array(nrm)
+        h = float(np.dot(new[i] - loc, nrm))
+        if h < 0.003 and float(np.dot(co[i] - loc, nrm)) > h:
+            new[i] = new[i] + nrm * (min(0.003, float(np.dot(co[i] - loc, nrm))) - h)
+    co[:] = new
+
+    # 2. the curl cards
+    culled = np.zeros(n, bool)
+    if not card_faces or uvd is None:
+        return culled
+    shell_polys = [polys[i] for i in range(len(polys)) if not in_card[polys[i][0]]]
+    shell_r = np.linalg.norm(co[~in_card] - c, axis=1) if (~in_card).any() else None
+    tree = BVHTree.FromPolygons(co.tolist(), shell_polys) if shell_polys else None
+    lo, hi = math.radians(lean[0]), math.radians(lean[1])
+    loops = {}
+    for i, pp in enumerate(me.polygons):
+        if cnt[inv[i]] == 1:
+            loops[i] = [uvd[li].uv[1] for li in pp.loop_indices]
+    for i in card_faces:
+        vs = np.array(polys[i])
+        v_uv = np.array(loops[i])
+        order = np.argsort(v_uv, kind="stable")
+        r_a, r_b = vs[order[0]], vs[order[1]]                 # root (lowest v: the dense band)
+        # tips: the vertex across the long edge from each root vertex
+        others = [v for v in vs if v not in (r_a, r_b)]
+        t_a = min(others, key=lambda v: np.linalg.norm(co[v] - co[r_a]))
+        t_b = others[1] if others[0] == t_a else others[0]
+        rm = 0.5 * (co[r_a] + co[r_b])
+        nrm = _unit3(rm - c)
+        tip = 0.5 * ((co[t_a] - co[r_a]) + (co[t_b] - co[r_b]))
+        hgt = max(float(np.linalg.norm(tip)), 0.004)
+        along = co[r_b] - co[r_a]
+        half = 0.5 * float(np.linalg.norm(along)) * card_len
+        # turn about the normal: a random heading for the root line in the tangent plane
+        t1 = _unit3(along - nrm * np.dot(along, nrm))
+        t2 = np.cross(nrm, t1)
+        ang = rng.uniform(-1.0, 1.0) * 1.1
+        e = t1 * math.cos(ang) + t2 * math.sin(ang)
+        side = np.cross(nrm, e)                               # the card leans this way (its face then looks out)
+        if rng.random() < 0.5:
+            side = -side
+        tl = rng.uniform(lo, hi)
+        tdir = nrm * math.cos(tl) + side * math.sin(tl)
+        rm2 = rm + nrm * 0.001                                # roots on the volume
+        co[r_a] = rm2 - e * half
+        co[r_b] = rm2 + e * half
+        for rv, tv, sgn in ((r_a, t_a, -1), (r_b, t_b, 1)):
+            j = rng.normal(0, 0.25, 3)
+            tdj = _unit3(tdir + j * 0.6)
+            co[tv] = co[rv] + e * sgn * half * rng.uniform(-0.15, 0.25) + tdj * hgt * rng.uniform(1.0, 1.5)
+        # culled when the whole card is inside the outer shell (rays from the centre)
+        if tree is not None:
+            inside = True
+            for v in (r_a, r_b, t_a, t_b):
+                dv = co[v] - c
+                rv = float(np.linalg.norm(dv))
+                hit = tree.ray_cast(Vector(c), Vector(dv / max(rv, 1e-9)), 0.5)
+                # the farthest shell surface along the ray: cast again from just past the first hit
+                far, k = None, 0
+                while hit[0] is not None and k < 8:
+                    k += 1
+                    far = hit[3] if far is None else far + hit[3]
+                    start = c + dv / max(rv, 1e-9) * (far + 1e-4)
+                    far += 1e-4
+                    hit = tree.ray_cast(Vector(start), Vector(dv / max(rv, 1e-9)), 0.5)
+                if far is None or rv > far - 0.004:
+                    inside = False
+                    break
+            if inside:
+                culled[list(vs)] = True
+    return culled
 
 
 def press_under_hat(parts, co):
