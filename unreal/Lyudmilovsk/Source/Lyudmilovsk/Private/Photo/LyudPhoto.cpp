@@ -22,6 +22,7 @@
 #include "Festival/LyudFestival.h"
 #include "Fishing/LyudFishing.h"
 #include "GameFramework/PlayerController.h"
+#include "Hand/LyudHeldProp.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
@@ -353,6 +354,7 @@ bool ULyudPhoto::IsUp(const UObject* WorldContext)
 void ULyudPhoto::DropCamera()
 {
 	bRaised = false;
+	ReleaseCamera();
 	if (Raise > 0.f)
 	{
 		Raise = 0.f;
@@ -457,6 +459,7 @@ void ULyudPhoto::Deinitialize()
 			}
 		}
 	}
+	ReleaseCamera();
 	Finder.Reset();
 	Album.Reset();
 	PagePrints.Reset();
@@ -791,6 +794,11 @@ void ULyudPhoto::Tick(float DeltaTime)
 		return;
 	}
 
+	if (Album.IsValid() || Bath >= 0)
+	{
+		// (the camera was put down for these pages: its hands let go at once)
+		ReleaseCamera();
+	}
 	if (Album.IsValid())
 	{
 		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q)
@@ -878,6 +886,7 @@ void ULyudPhoto::Tick(float DeltaTime)
 
 	const float Before = Raise;
 	Raise = FMath::FInterpConstantTo(Raise, bRaised ? 1.f : 0.f, DeltaTime, LyudPhotoDetail::RaiseSpeed);
+	HoldCamera(Hero);
 	if (Raise <= 0.f && Before <= 0.f)
 	{
 		// the camera is down: nothing more to do
@@ -924,6 +933,54 @@ void ULyudPhoto::Tick(float DeltaTime)
 	else if (PC->WasInputKeyJustPressed(EKeys::R))
 	{
 		Rewind();
+	}
+}
+
+void ULyudPhoto::HoldCamera(AHeroCharacter* Hero)
+{
+	if (!Hero || Raise <= 0.f)
+	{
+		ReleaseCamera();
+		return;
+	}
+	if (!CameraHands.IsValid())
+	{
+		// what the fingers close on: the body between the ends (blender/humans/props.py camera(): 13.6 x 8.3 x 4 cm)
+		FReachShape Body;
+		FReachPrim Box;
+		Box.Kind = FReachPrim::EKind::Box;
+		Box.Xf = FTransform(FVector(0.f, 0.15f, 0.f));
+		Box.Extent = FVector(6.8f, 4.15f, 2.f);
+		Body.Prims.Add(Box);
+		CameraHands = MakePimpl<FLyudHeldProp>(TEXT("/Game/Characters/Humans/Props/SM_Prop_camera.SM_Prop_camera"), Body);
+	}
+	// from the chest up to just under the eye as the view narrows to the lens (at the eye it is out of the narrowed view):
+	// its length across between the hands (+X to his left), the eyepiece toward his face (+Z), the top up (+Y); low down it
+	// is tipped back toward the eyes as one looks down at a camera in the hands
+	const float K = FMath::SmoothStep(0.f, 1.f, Raise);
+	const FVector At = FMath::Lerp(FVector(30.f, 5.f, -30.f), FVector(17.f, 0.f, -8.5f), K);
+	const FVector Face = FMath::Lerp(FVector(-0.7f, 0.f, 0.7f), FVector(-1.f, 0.f, 0.05f), K).GetSafeNormal();
+	FLyudHeldPropPose Pose;
+	Pose.Prop = FTransform(FRotationMatrix::MakeFromXZ(FVector(0.f, -1.f, 0.f), Face).ToQuat(), At);
+	const FVector Left = Pose.Prop.GetUnitAxis(EAxis::X), Top = Pose.Prop.GetUnitAxis(EAxis::Y), Back = Pose.Prop.GetUnitAxis(EAxis::Z);
+	// each hand flat on an end of the body, the fingers up round its front (the right index by the shutter button), the
+	// thumbs behind: the right palm faces left into the camera, the left palm right
+	Pose.Right.Pos = Pose.Prop.TransformPosition(FVector(-7.6f, -0.5f, 0.f));
+	FLyudHeldProp::Square(Pose.Right, Top * 0.75f - Back * 0.65f, Left);
+	Pose.Right.Curl = 0.8f;
+	Pose.Right.BlendTime = 0.22f;
+	Pose.Left.Pos = Pose.Prop.TransformPosition(FVector(7.6f, -0.8f, 0.f));
+	FLyudHeldProp::Square(Pose.Left, Top * 0.6f - Back * 0.8f, -Left);
+	Pose.Left.Curl = 0.6f;
+	Pose.Left.BlendTime = 0.22f;
+	CameraHands->Hold(Hero, Pose, this, EHeroHoldPriority::Grip);
+}
+
+void ULyudPhoto::ReleaseCamera()
+{
+	if (CameraHands.IsValid())
+	{
+		CameraHands->Release(GetWorld(), this);
 	}
 }
 

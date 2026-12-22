@@ -13,6 +13,7 @@ class USceneCaptureComponent2D;
 class UTexture2D;
 class UTextureRenderTarget2D;
 class SWidget;
+class FLyudHeldProp;
 namespace PhotoModel
 {
 	class FState;
@@ -161,6 +162,9 @@ private:
 	void DropCamera();
 	void EnsureOverlay();
 	float CaptureFov(const APlayerController& PC) const;
+	/** The camera in both hands while it is up or on its way (from the chest to under the eye as it rises); let go at 0. */
+	void HoldCamera(AHeroCharacter* Hero);
+	void ReleaseCamera();
 
 	UPROPERTY(SaveGame)
 	FString Saved;
@@ -184,6 +188,8 @@ private:
 
 	TPimplPtr<PhotoModel::FState> Model;
 	TPimplPtr<PhotoContest::FState> ContestModel;
+	/** The camera's body in his hands (SM_Prop_camera) while it is raised. */
+	TPimplPtr<FLyudHeldProp> CameraHands;
 	/** What the open pages are: 0 the album, 1 the album to pick the contest's print from, 2 the club's wall of winners. */
 	int32 AlbumMode = 0;
 	TSharedPtr<SWidget> Finder;
