@@ -26,7 +26,20 @@ friend, takes his own jar of jam to the market's contest and sells fresh vegetab
   calls while he is away gets a toast only.
 - **What comes of it:** not a slip: "splendid", and a portion more where the recipe has one; a slip or two: good or
   edible; left ten seconds after it is done: overdone (edible); fourteen more: burnt, nothing but a stamp and a diary line.
-- A stove's hint ("Y: to the stove") is a toast once an approach, and only when the pockets hold a whole recipe.
+- A stove's hint ("Y: to the stove") is a toast once an approach, and only when the pockets hold a whole recipe. The very
+  first stove (before any dish) says what Y does there even with empty pockets (`ui.cook.hint_first`), and the first slip
+  ever says how long a call waits (`ui.cook.hint_slip`); both once, saved in `TaughtBits`.
+- **The pot calls twice.** A step not tended calls again 2 s before it slips (`StepUrged`, `StepUrgeLeft`: "Quick!" before
+  the step's line, the hiss 1.3 x louder, the lid rattles on the ring); an overdone dish smokes 7 s before it burns
+  (`Scorching`, `ScorchLeft`: `ui.cook.scorching`, the same rattle). The windows (5 s, 10 s, 14 s) are what they were.
+  `tools/kitchensim` plays a cook who walks about (answers a call in 1-9 s, a second call in 0.5-2.5 s): steps slipped 53 %
+  without the second call, 21 % with it; dishes without a slip 48 % -> 79 %.
+- **Off the fire** the vessel is lifted toward him (0.75 s, the hand on it, the view eased to it), then the plate's knock
+  and the result line, and 1.3 s later a taste line by how it came out (`ui.cook.taste.<quality>.<n>`; the jam's jar line
+  instead). The dish is in the pocket from the press (a save during the lift keeps it).
+- **After:** the diary's topic `cook` writes the day's dish by name (event `cooked <dish item>`), and the first dish without
+  a slip (stamp `cook/fine`) is town talk (rumour kind `cook`, tools/rumours/rumours.py, remarks in
+  tools/barks/lines/15_rumours.txt).
 
 | Recipe | Takes | Gives | On the fire | Steps |
 |---|---|---|---|---|
@@ -130,6 +143,5 @@ without a slip; nothing on: cooks the first dish the pockets allow). Console: `l
 - The four icons: the 2×2 Higgsfield grid is generated and pinned (`localization/icon_grids_kitchen.json`); on the Mac run
   `python3 tools/garden/icons.py --plan localization/icon_grids_kitchen.json`, look at each cell, import, diary sketches.
 - A frying sound: `pan_sizzle` has no pool in the soundscape yet (frying is silent, the boil uses `steam_hiss`).
-- No pot or pan is shown on the stove and the hero's hands do not move: the cooking is the prompt line, the sounds and
-  the result. The pot is not saved (a load mid-cooking loses what was in it).
+- The pot itself is not saved (a load mid-cooking gives back what went into it, `PotBack*`).
 - No stove stands in the canteens' or the sanatorium's rooms: the counter is the way to the kitchen behind it.

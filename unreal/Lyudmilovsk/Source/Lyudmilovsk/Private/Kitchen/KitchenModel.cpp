@@ -142,10 +142,17 @@ namespace LyudKitchen
 				Pot.Missed++;
 				return EPotEvent::StepMissed;
 			}
+			// still waiting, and soon too late: the pot calls once more (louder; the game rattles the lid)
+			if (Pot.OpenStep >= 0 && !Pot.bUrged && Pot.T - Pot.OpenAt > StepWindow - StepUrgeLeft)
+			{
+				Pot.bUrged = true;
+				return EPotEvent::StepUrged;
+			}
 			if (Pot.OpenStep < 0 && Pot.NextStep < static_cast<int>(R.Steps.size()) && Pot.T >= R.Steps[static_cast<size_t>(Pot.NextStep)].At * R.Seconds)
 			{
 				Pot.OpenStep = Pot.NextStep++;
 				Pot.OpenAt = Pot.T;
+				Pot.bUrged = false;
 				return EPotEvent::StepOpened;
 			}
 			if (Pot.T >= R.Seconds && Pot.OpenStep < 0)
@@ -164,6 +171,12 @@ namespace LyudKitchen
 		{
 			Pot.State = EPot::Burnt;
 			return EPotEvent::Burnt;
+		}
+		// overdone and going on: it smokes a while before it is lost
+		if (Pot.State == EPot::Over && !Pot.bScorching && Pot.T >= R.Seconds + ReadyWindow + OverWindow - ScorchLeft)
+		{
+			Pot.bScorching = true;
+			return EPotEvent::Scorching;
 		}
 		return EPotEvent::None;
 	}
