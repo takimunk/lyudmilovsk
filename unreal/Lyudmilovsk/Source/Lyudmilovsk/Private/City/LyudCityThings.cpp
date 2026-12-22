@@ -2952,7 +2952,17 @@ void ULyudCityThings::TickGame(AHeroCharacter* Hero, APlayerController* PC, bool
 				: PC->WasInputKeyJustPressed(EKeys::Three) ? 2 : -1;
 			if (Choice >= 0)
 			{
+				const int32 SerialBefore = G.BeatSerial;
 				Model->PressGame(G, Choice);
+				// the move taken (not a press while the opponent still thinks): his hand goes to the board and sets a piece (a
+				// tile) down, as the number is pressed; the click of the piece is the beat's own sound below
+				if (G.BeatSerial != SerialBefore)
+				{
+					if (UHeroReachComponent* MoveHand = UHeroReachComponent::Get(Hero))
+					{
+						MoveHand->TouchToward(ThingLocation(G.Thing), 0.72f, 0.55f, this, 85.f);
+					}
+				}
 			}
 		}
 		else if (PC->WasInputKeyJustPressed(EKeys::E))
