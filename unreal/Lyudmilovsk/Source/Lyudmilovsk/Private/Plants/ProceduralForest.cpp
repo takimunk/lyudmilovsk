@@ -1,4 +1,5 @@
 #include "Plants/ProceduralForest.h"
+#include "Plants/LyudPlantInstances.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -54,6 +55,29 @@ static TAutoConsoleVariable<int32> CVarForestVariants(TEXT("lyud.Forest.Variants
 static TAutoConsoleVariable<float> CVarForestWindDistance(TEXT("lyud.Forest.WindDistance"), 0.f,
 	TEXT("Forest trees farther than this many metres stand still: no wind in their vertices, and the virtual shadow map keeps their shadows cached (0: wind everywhere; graphics levels: Foliage)."), ECVF_Scalability);
 /**
+ * The trees' wind (unreal/scripts/tree_wind.py, M_PlantBark / M_PlantLeaf / M_PlantNeedle) fades to nothing 40-90 m from
+ * the camera in the material itself, and from LOD 2 on (cards, ~100 m out at Epic) a tree has no motion left at all. Yet
+ * every kind whose material has a world position offset is, to the renderer, a primitive that moves every frame: drawn
+ * again for velocity, and drawn again into every virtual shadow map page it covers each frame (the cache keeps nothing of
+ * it), whatever the per-instance wind distance does for its far trees. So a tile whose nearest tree is out of the wind's
+ * reach (the wind distance as the engine applies it, at most the material's 90 m, + 30 m for a crown's height and reach)
+ * turns the world position offset off for its whole kinds (bEvaluateWorldPositionOffset): nothing there moved anyway, so
+ * nothing changes on screen, and the renderer may cache its shadows and skip its velocity. Back on within that reach, off
+ * past it + a quarter (at least 30 m); each change re-creates the tile's components' render state, so it shares the
+ * shadow distance's few tiles a frame. Also caps the per-instance wind distance where the level leaves it unlimited
+ * (Cinematic's 0) at 120 m: the material shows no sway past 90 m.
+ */
+static TAutoConsoleVariable<int32> CVarForestStillTiles(TEXT("lyud.Forest.StillTiles"), 1,
+	TEXT("Forest tiles out of the wind's reach (the wind distance, at most the material's 90 m, + 30 m) draw without world position offset: shadows cached, no velocity; nothing on screen changes (0: every tile evaluates the wind, as before)."), ECVF_Default);
+/**
+ * The forests' kinds near the camera sway, and the virtual shadow map draws every page under a swaying primitive again
+ * every frame: in a wood that is the camera's finest shadow pages, with everything in them, each frame. Rigid keeps their
+ * cached shadow pages unless a tree is moved: the trees still sway, their shadows stand still (and a page drawn later
+ * may catch the leaves at another phase than its neighbour: a small step in a leaf shadow). Low only (proposed).
+ */
+static TAutoConsoleVariable<int32> CVarForestShadowRigid(TEXT("lyud.Forest.ShadowRigid"), 0,
+	TEXT("Forest trees' shadows ignore their wind (1: the virtual shadow map keeps them cached, the shadows stand still while the trees sway; 0: they sway; graphics levels: Shadows)."), ECVF_Scalability);
+/**
  * Each forest tile (~260 x 240 m) is ~4-12 instanced components, every one of them drawn again into the sun's virtual
  * shadow map: the render thread's per-primitive work and the shadow pass's draws. A tile whose nearest tree is farther
  * than this from the camera stops casting (its trees still draw); far trees' shadows are small and soft at Low anyway.
@@ -75,6 +99,13 @@ namespace
 	constexpr double ShadowCheckMoveCm = 2000.0;
 	/** At most this many tiles turn their shadows on or off in one frame (each re-creates ~4-12 components' render state). */
 	constexpr int32 ShadowTilesPerFrame = 2;
+
+	/** The trees' material fades its wind out by this distance from the camera, cm (tree_wind.py, WIND_BODY's fade). */
+	constexpr double WindFadeCm = 9000.0;
+	/** lyud.Forest.StillTiles: a tile's reach is measured to its trees' feet; a crown stands up to ~30 m above and around one. */
+	constexpr double StillMarginCm = 3000.0;
+	/** lyud.Forest.StillTiles: the per-instance wind distance where the level leaves it unlimited, cm (the fade + the margin). */
+	constexpr int32 WindCapCm = 12000;
 
 	/** A benchmark knob (Bench/LyudBenchmark.cpp, registered with the module): -1 when unset or absent. */
 	float ForestBenchKnob(IConsoleVariable* const& Var)
@@ -135,7 +166,7 @@ int32 AProceduralForest::GroupFor(FName Species, uint32 BakeSeed, float Age)
 	const UWorld* World = GetWorld();
 	G.FirstLod = World && World->IsGameWorld() ? FMath::Clamp(CVarForestBakeFirstLod.GetValueOnGameThread(), 0, 2) : 0;
 	G.bInteractive = Interactive(Species);
-	UInstancedStaticMeshComponent* NewComp = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
+	UInstancedStaticMeshComponent* NewComp = NewObject<ULyudTreeInstances>(this, NAME_None, RF_Transient);
 	G.Comp = NewComp;
 	G.Comp->SetMobility(EComponentMobility::Movable);
 	G.Comp->SetupAttachment(RootComponent);
@@ -154,16 +185,22 @@ int32 AProceduralForest::GroupFor(FName Species, uint32 BakeSeed, float Age)
 	const float Draw = GetDrawDistance();
 	const int32 Shadows = QualityShadows() ? 1 : 0;
 	const int32 Wind = QualityWindDistance();
+	const int32 Rigid = QualityShadowRigid() ? 1 : 0;
 	if (Groups.IsEmpty())
 	{
+		const bool bGame = World && World->IsGameWorld();
 		// with a shadow distance a game's forest starts without shadows: the few near the camera turn theirs on in the
 		// first frames (UpdateShadowDistance), the hundreds of far ones never re-create their components for it
-		bShadowNear = !(World && World->IsGameWorld() && QualityShadowDistance() > 0.f);
+		bShadowNear = !(bGame && QualityShadowDistance() > 0.f);
+		// the same for the wind (lyud.Forest.StillTiles): a game's forest starts still, the near ones take the wind at once
+		bWindStill = bGame && StillReach(Wind) > 0.0;
 		LastShadowCheckTime = -1.0;
 	}
 	G.Comp->SetCullDistances(0, (int32)Draw);
 	G.Comp->CastShadow = Shadows != 0 && bShadowNear;
-	G.Comp->WorldPositionOffsetDisableDistance = Wind;
+	G.Comp->WorldPositionOffsetDisableDistance = InstanceWindDistance(Wind);
+	G.Comp->bEvaluateWorldPositionOffset = !bWindStill;
+	G.Comp->ShadowCacheInvalidationBehavior = Rigid != 0 ? EShadowCacheInvalidationBehavior::Rigid : EShadowCacheInvalidationBehavior::Auto;
 	G.Comp->RegisterComponent();
 	if (Groups.IsEmpty())
 	{
@@ -171,6 +208,7 @@ int32 AProceduralForest::GroupFor(FName Species, uint32 BakeSeed, float Age)
 		AppliedDraw = Draw;
 		AppliedShadows = Shadows;
 		AppliedWind = Wind;
+		AppliedRigid = Rigid;
 	}
 	return Groups.Add(MoveTemp(G));
 }
@@ -202,6 +240,30 @@ float AProceduralForest::QualityShadowDistance() const
 	return FMath::Max(0.f, CVarForestShadowDistance.GetValueOnGameThread() * 100.f);
 }
 
+bool AProceduralForest::QualityShadowRigid() const
+{
+	return CVarForestShadowRigid.GetValueOnGameThread() != 0;
+}
+
+int32 AProceduralForest::InstanceWindDistance(int32 WindCm) const
+{
+	// unlimited (0) sways nothing more than 120 m do: the material is still past 90 m
+	return WindCm <= 0 && CVarForestStillTiles.GetValueOnGameThread() != 0 ? WindCapCm : WindCm;
+}
+
+double AProceduralForest::StillReach(int32 WindCm) const
+{
+	if (CVarForestStillTiles.GetValueOnGameThread() == 0)
+	{
+		return 0.0;
+	}
+	// the engine scales the per-instance distance by r.ViewDistanceScale when it makes the render state (docs/graphics.md);
+	// the larger of the two keeps every tree that may sway on either reading, and none sways past the material's fade
+	const double Set = (double)WindCm;
+	const double Reach = Set > 0.0 ? FMath::Min(FMath::Max(Set, Set * (double)LyudDraw::ViewScale()), WindFadeCm) : WindFadeCm;
+	return Reach + StillMarginCm;
+}
+
 void AProceduralForest::UpdateShadowDistance(const FVector& Camera)
 {
 	bShadowWaiting = false;
@@ -216,16 +278,26 @@ void AProceduralForest::UpdateShadowDistance(const FVector& Camera)
 	{
 		return;
 	}
+	const double Dist2 = TreeBounds.ComputeSquaredDistanceToPoint(Camera);
 	const double D = QualityShadowDistance();
 	bool bWantNear = true;
 	if (D > 0.0)
 	{
-		const double Dist2 = TreeBounds.ComputeSquaredDistanceToPoint(Camera);
 		const double Off = D + FMath::Max(3000.0, D * 0.25);
 		// hysteresis: on within D, off past D + a quarter; between, it keeps what it has
 		bWantNear = bShadowNear ? Dist2 <= Off * Off : Dist2 < D * D;
 	}
-	if (bWantNear != bShadowNear && AppliedShadows != 0 && !Groups.IsEmpty())
+	// lyud.Forest.StillTiles: the wind on within the reach, off past it + a quarter (at least 30 m)
+	bool bWantStill = false;
+	const double Reach = StillReach(AppliedWind);
+	if (Reach > 0.0)
+	{
+		const double Off = Reach + FMath::Max(3000.0, Reach * 0.25);
+		bWantStill = bWindStill ? Dist2 >= Reach * Reach : Dist2 > Off * Off;
+	}
+	const bool bShadowChange = bWantNear != bShadowNear && AppliedShadows != 0;
+	const bool bWindChange = bWantStill != bWindStill;
+	if ((bShadowChange || bWindChange) && !Groups.IsEmpty())
 	{
 		// a few tiles a frame across the world: each change re-creates its kinds' render state
 		static uint64 ShadowFrame = 0;
@@ -247,11 +319,20 @@ void AProceduralForest::UpdateShadowDistance(const FVector& Camera)
 		}
 		ShadowTilesInFrame++;
 		bShadowNear = bWantNear;
+		bWindStill = bWantStill;
 		for (FGroup& G : Groups)
 		{
-			if (G.Comp.IsValid())
+			if (!G.Comp.IsValid())
+			{
+				continue;
+			}
+			if (bShadowChange)
 			{
 				G.Comp->SetCastShadow(bShadowNear);
+			}
+			if (bWindChange)
+			{
+				G.Comp->SetEvaluateWorldPositionOffset(!bWindStill);
 			}
 		}
 	}
@@ -259,6 +340,7 @@ void AProceduralForest::UpdateShadowDistance(const FVector& Camera)
 	{
 		// the level casts no forest shadow (or nothing built): only remember where the tile stands
 		bShadowNear = bWantNear;
+		bWindStill = bWantStill;
 	}
 	LastShadowCheckTime = Now;
 	LastShadowCheckCamera = Camera;
@@ -269,7 +351,8 @@ bool AProceduralForest::ApplyQuality(bool bForce)
 	const float Draw = GetDrawDistance();
 	const int32 Shadows = QualityShadows() ? 1 : 0;
 	const int32 Wind = QualityWindDistance();
-	const bool bChanged = Draw != AppliedDraw || Shadows != AppliedShadows || Wind != AppliedWind;
+	const int32 Rigid = QualityShadowRigid() ? 1 : 0;
+	const bool bChanged = Draw != AppliedDraw || Shadows != AppliedShadows || Wind != AppliedWind || Rigid != AppliedRigid;
 	// a change of level: one forest a frame across the world (each resends its kinds' components, all of them in one frame
 	// would stall it); a forest waiting for its frame ticks every frame until then, and does nothing else in those ticks.
 	// Forced (the benchmark's knobs), or nothing built yet: now.
@@ -289,9 +372,12 @@ bool AProceduralForest::ApplyQuality(bool bForce)
 	{
 		ForestQualityFrame = GFrameCounter;
 	}
+	const bool bRigidChanged = Rigid != AppliedRigid;
 	AppliedDraw = Draw;
 	AppliedShadows = Shadows;
 	AppliedWind = Wind;
+	AppliedRigid = Rigid;
+	const EShadowCacheInvalidationBehavior Invalidation = Rigid != 0 ? EShadowCacheInvalidationBehavior::Rigid : EShadowCacheInvalidationBehavior::Auto;
 	// each setter marks the render state dirty only when its value changes: once per change of level, never per frame
 	for (FGroup& G : Groups)
 	{
@@ -302,7 +388,13 @@ bool AProceduralForest::ApplyQuality(bool bForce)
 		G.Comp->SetCullDistances(0, (int32)Draw);
 		LyudDraw::FitInstanced(G.Comp.Get());
 		G.Comp->SetCastShadow(Shadows != 0 && bShadowNear);
-		G.Comp->SetWorldPositionOffsetDisableDistance(Wind);
+		G.Comp->SetWorldPositionOffsetDisableDistance(InstanceWindDistance(Wind));
+		if (bRigidChanged && G.Comp->ShadowCacheInvalidationBehavior != Invalidation)
+		{
+			// read when the render state is made (no setter): made again once, on the change of level
+			G.Comp->ShadowCacheInvalidationBehavior = Invalidation;
+			G.Comp->MarkRenderStateDirty();
+		}
 	}
 	return false;
 }

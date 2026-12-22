@@ -57,6 +57,8 @@ struct LYUDMILOVSK_API FLyudDressWhen
  * the people's life (UPeopleLifeSubsystem::OnPersonEvent Arrive / Leave): a matching visit's end is noted with its time and
  * the sets are looked at again at the next tick. Those times are not saved either (the trace comes with the next visit).
  *
+ * New components are made at most lyud.City.Dress.NewPerFrame a frame (the pass goes on in the next frames).
+ *
  * Console: lyud.City.Dress 1 (auto) | 0 (all hidden) | 2 (all shown); lyud.City.Dress.Report.
  */
 UCLASS()
@@ -129,4 +131,6 @@ private:
 	float Accum = 1e9f;
 	bool bDirty = true;
 	int32 Shown = 0;
+	/** A pass that ran out of new components (lyud.City.Dress.NewPerFrame) goes on from this building next frame (0: none). */
+	int32 ResumeAt = 0;
 };

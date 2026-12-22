@@ -365,6 +365,14 @@ ring like a real station hall with the town's interior kit (`blender/city/interi
 - Console: `Transport.Hall [station]`, `lyud.Transport.HallPeople 0|1`, `lyud.Transport.HallBodiesPerFrame N` (0: all in one frame), `lyud.Transport.HallWalk 0|1` (the walkers round the
   furniture and the people, or the old straight walks), `lyud.Transport.HallWalkDebug 1` (their routes drawn). The walkers:
   `Private/Transport/HallWalk.h`, `tools/hallwalk/run.sh`, docs/audits/people-spacing/station_hall.md.
+- **A station that lives (2026-12-22).** `Dresser.life()` (pieces in `blender/transport/_hallskit.py`) adds decor after
+  every gameplay place is fixed, so halls.json's staff, seats, stands and counter never move: the attendant's things
+  and coat, the KASSA sign, the cable and bus timetables, a lost property cubby (Aton keeps the game's own rack), tea
+  in glass holders, a cake and glass globes over the buffet with one warm lamp more (550 lm), luggage by the seats, the
+  porter's trolley, flower buckets, an umbrella bin, newspapers, a two-faced station clock, door mats, a painted frieze
+  and four posters more. Nothing is solid. The wall samples live in `blender/transport/hall_walls.json` (written by every
+  run with `HALL_VEST`; reconstructed from halls.json for the cloud, windows mostly unknown there), and without the
+  models the previews show a plain shell built from them.
 
 ## Station life: the stations by the town's day (2026-11-21, backlog item 41)
 

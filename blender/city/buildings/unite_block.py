@@ -31,6 +31,7 @@ import geom
 import interior_kit as kit
 import dress_kit as dk
 import _homekit as hk
+import _homes2kit as h2
 from citykit import box, prism, band, ribbon_wall, DOOR_W, DOOR_H
 
 INFO = {
@@ -449,6 +450,10 @@ def _dress_lobby(B, k, lid, xa, xz):
     B.thing(pre + "armchair", "seat", (ax(sb, 0.8), 5.6, 0.47), fyw(sb), height=0.45)
     kit.floor_lamp(B, ax(sb, 0.4), 6.9, Z, 0.0)
     kit.poster(B, ax(sb, 0.0), 7.6, Z, fyw(sb), name=("poster_birds_0", "poster_cons_3")[k % 2], w=0.6, zc=1.8)
+    # homes pass: a mat inside the door, the concierge's thermos and her key board
+    h2.doormat(B, xm, 1.75, Z, 0.0, w=1.1, d=0.6)
+    h2.thermos(B, ax(sa, 1.1), 7.0, d["top"], 0.0, mat=pal[3])
+    h2.key_board(B, ax(sa, 0.0), 8.0, Z, fyw(sa), zc=1.6, n=3, seed=k + 3)
     # back wall: bench under a big mosaic and the clock
     kit.bench(B, xm, yb - 0.3, Z, 0.0, w=2.0, kind="park")
     B.thing(pre + "bench_back", "seat", (xm, yb - 0.3, 0.47), 0.0, height=0.45)
@@ -816,7 +821,7 @@ def _u_game(B, u):
     B.thing("game_scores", "board", (u["x0"] + 0.15, 13.6, Z + 1.5), 90.0, topic="rules")
     kit.notice_board(B, u["x0"] + 0.1, 16.8, Z, 90.0, w=0.9, zc=1.6, seed=57)
     B.thing("game_rules", "board", (u["x0"] + 0.15, 16.8, Z + 1.6), 90.0, topic="club")
-    kit.bench(B, u["x1"] - 0.3, 18.2, Z, 270.0, w=1.6, kind="park")
+    kit.bench(B, u["x1"] - 0.42, 18.2, Z, 270.0, w=1.5, kind="park")        # homes pass: its back was in the wall
     B.thing("game_bench", "seat", (u["x1"] - 0.3, 18.2, Z + 0.47), 270.0, height=0.45)
     _stand(B, "game_bench_spot", "bench", u["x1"] - 0.9, 18.2, Z, 270.0)
     kit.wall_shelf(B, -3.6, YE, Z, 0.0, w=1.3, zt=1.8)
@@ -890,7 +895,7 @@ def _u_barber(B, u):
     kit.reception_desk(B, 19.9, 9.6, Z, 0.0, w=1.4)
     B.thing("barber_desk", "counter", (19.9, 9.6, Z + 1.0), 0.0, role="barber", service="reception")
     _stand(B, "barber_desk_staff", "work", 19.9, 10.5, Z, 0.0)
-    kit.bench(B, u["x1"] - 0.3, 12.2, Z, 270.0, w=1.6, kind="park")
+    kit.bench(B, u["x1"] - 0.42, 12.2, Z, 270.0, w=1.5, kind="park")        # homes pass: its back was in the wall
     B.thing("barber_bench", "seat", (u["x1"] - 0.3, 12.2, Z + 0.47), 270.0, height=0.45)
     kit.magazine_rack(B, u["x1"] - 0.1, 13.4, Z, 270.0, w=0.8)
     B.thing("barber_mags", "shelf", (u["x1"] - 0.3, 13.4, Z + 0.9), 270.0, topic="art")
@@ -920,7 +925,7 @@ def _flat(B):
     kit.newspaper(B, -9.2, 7.85, ct["top"], 15.0, seed=5)
     kit.rug(B, -9.0, 7.0, Zb + 0.01, 0.0, w=1.7, d=2.4, name="rug_4", seed=4)
     kit.floor_lamp(B, FX0 + 0.3, 6.3, Zb, 0.0)
-    kit.plant(B, FX0 + 0.4, 5.15, Zb, 0.0, kind="ficus", pot="CT_PlasterBlue", h=2.3, seed=12)
+    kit.plant(B, FX0 + 0.55, 5.5, Zb, 0.0, kind="ficus", pot="CT_PlasterBlue", h=1.8, seed=12)     # homes pass: off the wall and the drapes
     kit.picture(B, FX1, 5.6, Zb, 270.0, name="painting_lighthouse", w=0.8, zc=3.3)      # high on the double-height wall
     kit.notice_board(B, FX0, 9.3, Zb, 90.0, w=0.8, zc=1.6, seed=62)
     for k, nm in enumerate(("travel_0", "travel_2", "travel_3", "travel_4")):
@@ -958,7 +963,7 @@ def _flat(B):
     kit.chair(B, -9.3, 8.55, A, 0.0, kind="wood")
     B.thing("tul_desk", "board", (-9.3, 7.95, A + 0.8), 180.0, what="desk")
     B.thing("tul_window", "board", (-7.95, 7.75, A + 1.1), 180.0, topic="view")
-    kit.plant(B, FX0 + 0.3, 8.0, A, 0.0, kind="fern", pot="CT_PlasterBlue", h=0.9, seed=11)
+    kit.plant(B, FX0 + 0.48, 8.1, A, 0.0, kind="fern", pot="CT_PlasterBlue", h=0.8, seed=11)
     # the stair hall of level 2: pictures on the lanes' walls
     kit.picture(B, FX0, 10.6, A, 90.0, name="painting_dunes", w=0.6, zc=1.7)
     kit.picture(B, FX1, 11.2, A, 270.0, name="painting_pines", w=0.6, zc=1.7)
@@ -993,6 +998,7 @@ def _flat(B):
     kit.pendant(B, -9.0, 16.8, ZS - 0.3, drop=0.5, kind="cone", **FP)
     kit.pendant(B, -8.6, 11.6, FL2 - 0.3, drop=0.3, kind="opal", **FP)
     kit.pendant(B, -8.4, 15.6, FL2 - 0.3, drop=0.3, kind="opal", **FP)
+    _tul_homes(B, A, Zb, ct)
     # ---------------------------------------------------------------- townsfolk: Priya's places
     B.spot("tul_sofa_spot", "bench", (FX1 - 0.9, 7.5, Zb), 270.0)
     B.spot("tul_window_spot", "view", (-9.0, 5.5, Zb), 180.0)
@@ -1000,6 +1006,22 @@ def _flat(B):
     B.spot("tul_sewing_spot", "table", (-9.9, 12.05, Zb), 0.0)
     B.spot("tul_nook_spot", "bench", (-8.3, 18.2, Zb), 180.0)
     B.spot("tul_desk_spot", "table", (-9.3, 8.55, A), 0.0)
+
+
+def _tul_homes(B, A, Zb, ct):
+    """Homes pass (2026-12-22): Priya's flat lived in. Cushions and her cardigan on the chair that faces the sunrise,
+    the family over the sofa, a doily under the teapot, the throw and slippers by the bed, a basket of cloth by the
+    sewing table; on level 2 a pan on the hob, the towel on the oven, the bread board, her calendar."""
+    h2.cushion_pair(B, FX1 - 0.23, 7.5, Zb + 0.45, 270.0, gap=0.9, mats=("CT_PlasterYellow", "CT_PlasterGreen"))
+    h2.cardigan(B, -8.15, 5.95, Zb + 0.8, 0.0, mat="CT_PlasterPink", w=0.42)
+    h2.photo_wall(B, FX1, 7.5, Zb, 270.0, zc=1.55, n=6, w=0.95, seed=55)
+    h2.doily(B, -9.15, 7.3, ct["top"], 0.0, r=0.15)
+    h2.slippers(B, -8.15, 6.45, Zb, 160.0, mat="CT_PlasterRed")
+    h2.throw(B, FX1 - 0.55, 14.85, Zb + 0.53, 0.0, w=1.04, d=0.42, mat="CT_PlasterBlue", stripe="CT_PlasterYellow")
+    h2.slippers(B, FX1 - 1.25, 15.0, Zb, 270.0, mat="CT_PlasterPink")
+    h2.laundry_basket(B, -10.25, 10.85, Zb, 0.0, seed=4)
+    h2.kitchen_life(B, FX1 - 0.3, 16.6, A, 270.0, "cupboard,sink,stove,fridge", towel_mat="CT_PlasterYellow", seed=8)
+    h2.wall_calendar(B, FX1, 18.35, A, 270.0, zc=1.6)
 
 
 def _circle(cx, cy, r, n=16):
@@ -1147,6 +1169,7 @@ def _services(B):
     kit.cardboard_box(B, 19.25, 17.65, Z + 1.05 + 0.11, 0.0, w=0.3, d=0.22, h=0.16, seed=3)
     # parcels on a shelf between the back windows (x 17.0 .. 19.0), boxes on the floor beside it
     kit.wall_shelf(B, 18.0, YE, Z, 0.0, w=1.4, zt=1.6, props=False)
+    kit.wall_shelf(B, 18.05, YE, Z, 0.0, w=1.0, zt=1.12, props=False)     # homes pass: the lower parcels stood on air
     for k, (bx_, bz_) in enumerate(((17.6, 1.62), (18.05, 1.62), (18.45, 1.62), (17.8, 1.12), (18.3, 1.12))):
         kit.cardboard_box(B, bx_, YE - 0.17, Z + bz_, 0.0, w=0.34, d=0.24, h=0.2 + 0.04 * (k % 2), seed=10 + k)
     B.thing("post_parcels", "board", (18.0, YE - 0.3, Z + 1.4), 0.0, what="parcels")

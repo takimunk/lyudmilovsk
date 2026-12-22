@@ -1,4 +1,5 @@
 #include "Plants/ProceduralGrass.h"
+#include "Plants/LyudPlantInstances.h"
 #include "Winter/LyudWinter.h"
 
 #include "Camera/PlayerCameraManager.h"
@@ -63,7 +64,7 @@ namespace
 	UHierarchicalInstancedStaticMeshComponent* MakeHerbComp(AActor* Owner, int32 Index)
 	{
 		// made at run time in a game world only (never saved): see AProceduralGrass::Rebuild
-		UHierarchicalInstancedStaticMeshComponent* C = NewObject<UHierarchicalInstancedStaticMeshComponent>(Owner, *FString::Printf(TEXT("Herbs%d"), Index), RF_Transient);
+		UHierarchicalInstancedStaticMeshComponent* C = NewObject<ULyudHerbInstances>(Owner, *FString::Printf(TEXT("Herbs%d"), Index), RF_Transient);
 		C->SetupAttachment(Owner->GetRootComponent());
 		C->SetMobility(EComponentMobility::Movable);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);

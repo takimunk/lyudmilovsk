@@ -1399,7 +1399,7 @@ bool ULyudCityThings::IsThingOpen(int32 Thing) const
 	{
 		return false;
 	}
-	return Model->IsWindowOpen(Thing) || (Page.IsValid() && PageThing == Thing);
+	return Model->IsWindowOpen(Thing) || (Page.IsValid() && PageThing == Thing && bPageOpensThing);
 }
 
 void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
@@ -1834,6 +1834,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	if (!Line.IsEmpty())
 	{
 		PageThing = Thing;
+		// (a shut plot's words on the page: the wardrobe or the cupboard stays shut under them, ULyudCityParts)
+		bPageOpensThing = !O.bClosed;
 		// the music's words are one page: no turning through the act's other lines under them
 		PageLeft = bHooked ? 0 : FMath::Max(0, O.NumLines - 1);
 		PageTitle = Title;
@@ -4205,6 +4207,7 @@ void ULyudCityThings::ShowSleepChoice()
 	Page->SetPage(LyudText::Get(TEXT("city.sleep.title")),
 		LyudText::Get(TEXT("city.sleep.body"), { FStringFormatArg(LyudCityThingsImpl::HourText(SleepHour)), FStringFormatArg(Hours) }),
 		LyudText::Get(TEXT("city.sleep.keys")));
+	SleepChoiceLang = LyudText::Language();
 }
 
 void ULyudCityThings::TickSleepChoice(AHeroCharacter* Hero, APlayerController* PC, bool bTalk)
@@ -4237,6 +4240,11 @@ void ULyudCityThings::TickSleepChoice(AHeroCharacter* Hero, APlayerController* P
 	if (Delta != 0)
 	{
 		SleepHour = LyudCity::FModel::SleepStep(SleepHour, Delta, LyudCityThingsImpl::When(World, false).Hour);
+		ShowSleepChoice();
+	}
+	else if (SleepChoiceLang != LyudText::Language())
+	{
+		// the language switched in the menu while the chooser is up: its title, hour and keys in the new one at once
 		ShowSleepChoice();
 	}
 }

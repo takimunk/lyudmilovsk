@@ -115,6 +115,9 @@ KNOWN = [
     ("ship_places.json", r"P-SHIP-DECK", None, "rail+walk_spot", 0.0, "the export's rail and walk spots on the boat deck"),
     ("sailing_spots.json", r"S-SAIL-SCHOOL", None, "sail_bosun_park+staff", 0.0,
      "the bosun's own two duties at his place in the park (one person)"),
+    ("sailing_spots.json", r"S-SAIL-SCHOOL", None, "sail_lawn+sail_trestle", 0.0,
+     "the fitting-out's paint trestles (April, out of season: sailing.json timetable fitout) on the shore lesson's lawn spots "
+     "(in season): never used at once"),
     ("town_places.json", r"S-KERB-26|S-BEACH-STONES", r"S-SAIL-", None, 0.0,
      "a town bench or stone by the sailing school's spectators' or pupils' spots (sailing_people.py)"),
     ("town_places.json", r"P-LIBRARY", r"P-LIBRARY-CLEAN", "chore+mop", 0.0,

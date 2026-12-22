@@ -627,6 +627,8 @@ private:
 	int32 PageThing = -1;
 	/** PartsVersion: up by one at every AdoptLoaded. */
 	int32 PartsDataVersion = 0;
+	/** The page up is PageThing's own act (false: a shut plot's words), so its leaves open (IsThingOpen). */
+	bool bPageOpensThing = false;
 	int32 PageLeft = 0;
 	FVector PageFrom = FVector::ZeroVector;
 	FText PageTitle;
@@ -764,6 +766,8 @@ private:
 	int32 SleepThing = -1;
 	FString SleepLine;
 	FText SleepTitle;
+	/** The language the hour chooser was written in (a switch in the menu while it is up writes it again). */
+	FString SleepChoiceLang;
 	bool bSleeping = false;
 	/** A paid bed's act and the roubles it took (Run), given back with its day's use when the chooser is left without sleep. */
 	int32 SleepPaidAct = -1;

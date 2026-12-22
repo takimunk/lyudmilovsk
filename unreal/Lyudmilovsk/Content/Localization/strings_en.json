@@ -1012,7 +1012,7 @@
  "item.sneakers.desc": "Chunky sneakers that were white once.",
  "ui.inventory.badge_hand": "in hand",
  "ui.inventory.badge_on": "worn",
- "ui.inventory.drink_stop": "Tab — stop drinking",
+ "ui.inventory.drink_stop": "Tab, Esc — stop drinking",
  "ui.seat.prompt": "E — sit down at the computer",
  "ui.menu.settings": "Settings",
  "ui.settings.language": "Language",

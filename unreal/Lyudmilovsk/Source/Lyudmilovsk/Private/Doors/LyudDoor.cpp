@@ -12,8 +12,10 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -551,6 +553,87 @@ namespace
 	}
 }
 
+namespace LyudDoorDraw
+{
+	void ApplyAll();
+
+	// Every door is up to five primitives of the engine's cube (frame, two leaves, two handle sets): not Nanite, movable, each
+	// with its own draw commands in the depth, base and shadow passes, and none had a draw distance. The Academgorodok
+	// alone places 312 (288 of them inside the flats), the town 73 more.
+	//
+	// The Academgorodok's insides (its furnished flats and their clear glass) are drawn to 60 m (import_academgorodok.py
+	// NEAR_CM, with r.ViewDistanceScale); past that the opaque far panes close the windows, so a door inside a flat is not
+	// seen from farther away at any level. Its doors inside get the same distance.
+	TAutoConsoleVariable<float> CVarInsideDrawCm(TEXT("lyud.Door.InsideDrawCm"), 6000.f,
+		TEXT("Doors inside the Academgorodok's flats (leaf material MI_AC_ILeaf) are drawn within this many cm (x r.ViewDistanceScale), like the flats' insides (60 m). 0: no draw distance."),
+		FConsoleVariableDelegate::CreateLambda([](IConsoleVariable*) { ApplyAll(); }), ECVF_Scalability);
+	// graphics levels (Config/DefaultScalability.ini, View distance): every other door, the street doors included
+	TAutoConsoleVariable<float> CVarDrawCm(TEXT("lyud.Door.DrawCm"), 0.f,
+		TEXT("Every door is drawn within this many cm of the camera (x r.ViewDistanceScale). 0: no draw distance, as placed (graphics levels: View distance)."),
+		FConsoleVariableDelegate::CreateLambda([](IConsoleVariable*) { ApplyAll(); }), ECVF_Scalability);
+	// graphics levels (Shadows): a door's handles are a few cm of metal on the leaf; their shadow is a few pixels nearby
+	TAutoConsoleVariable<int32> CVarHandleShadow(TEXT("lyud.Door.HandleShadow"), 1,
+		TEXT("1: doors' handles cast shadows; 0: they do not (graphics levels: Shadows)."),
+		FConsoleVariableDelegate::CreateLambda([](IConsoleVariable*) { ApplyAll(); }), ECVF_Scalability);
+
+	bool IsInside(const ALyudDoor& D)
+	{
+		static const FName DoorAcademTag(TEXT("Academ"));
+		return D.ActorHasTag(DoorAcademTag) && D.LeafMaterial && D.LeafMaterial->GetName().EndsWith(TEXT("_ILeaf"));
+	}
+
+	/** The door's draw distance and handle shadows from the cvars; touches a component only when it changes. */
+	void Apply(ALyudDoor& D)
+	{
+		float Cm = FMath::Max(0.f, CVarDrawCm.GetValueOnGameThread());
+		const float InsideCm = IsInside(D) ? FMath::Max(0.f, CVarInsideDrawCm.GetValueOnGameThread()) : 0.f;
+		if (InsideCm > 0.f && (Cm <= 0.f || InsideCm < Cm))
+		{
+			Cm = InsideCm;
+		}
+		UPrimitiveComponent* const Parts[] = { D.Frame.Get(), D.LeafA.Get(), D.LeafB.Get(), D.HandlesA.Get(), D.HandlesB.Get() };
+		for (UPrimitiveComponent* P : Parts)
+		{
+			if (P && !FMath::IsNearlyEqual(P->LDMaxDrawDistance, Cm))
+			{
+				P->SetCullDistance(Cm);
+			}
+		}
+		const bool bHandleShadow = CVarHandleShadow.GetValueOnGameThread() != 0;
+		for (UInstancedStaticMeshComponent* P : { D.HandlesA.Get(), D.HandlesB.Get() })
+		{
+			if (P && P->CastShadow != bHandleShadow)
+			{
+				P->SetCastShadow(bHandleShadow);
+			}
+		}
+	}
+
+	/** A graphics level changed one of the cvars: every door of every game world again (once, not per frame). */
+	void ApplyAll()
+	{
+		if (!GEngine)
+		{
+			return;
+		}
+		for (const FWorldContext& Context : GEngine->GetWorldContexts())
+		{
+			UWorld* World = Context.World();
+			if (!World || !World->IsGameWorld())
+			{
+				continue;
+			}
+			for (TActorIterator<ALyudDoor> It(World); It; ++It)
+			{
+				if (It->HasActorBegunPlay())
+				{
+					Apply(**It);
+				}
+			}
+		}
+	}
+}
+
 ALyudDoor::ALyudDoor()
 {
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -625,6 +708,7 @@ void ALyudDoor::BeginPlay()
 	ApplyLooks();
 	MatchWallLighting(this);
 	Super::BeginPlay();
+	LyudDoorDraw::Apply(*this);
 }
 
 void ALyudDoor::ComputeSizes()

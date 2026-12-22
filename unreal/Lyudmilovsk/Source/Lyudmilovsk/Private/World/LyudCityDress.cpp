@@ -21,6 +21,12 @@ namespace
 		TEXT("The town buildings' swappable dressing (docs/city_dress.md): 1 = by the date and the weather, 0 = all hidden, 2 = all shown."),
 		FConsoleVariableDelegate::CreateLambda([](IConsoleVariable*) { ULyudCityDress::MarkAllDirty(); }), ECVF_Default);
 
+	TAutoConsoleVariable<int32> CVarCityDressNewPerFrame(TEXT("lyud.City.Dress.NewPerFrame"), 4,
+		TEXT("At most this many dressing sets get their component made in one frame (a set is made the first time it shows; a rain\n")
+		TEXT("start, a shop's opening hour or the first look after begin play made dozens in one frame, each a NewObject and a\n")
+		TEXT("RegisterComponent). The rest are made in the next frames, the pass going on from the building it stopped at. 0 = no limit (as before)."),
+		ECVF_Default);
+
 	FAutoConsoleCommandWithWorld CmdCityDressReport(TEXT("lyud.City.Dress.Report"),
 		TEXT("The town buildings' dressing sets and which are shown now."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
@@ -146,8 +152,10 @@ namespace
 		return H * 7ull + (uint64)Mode;
 	}
 
-	/** Shows or hides each set of B for the moment W; returns how many are shown. */
-	int32 ApplyTo(ALyudCityBuilding* B, int32 Mode, const LyudCity::FWhen& W, const ULyudCityDress& D)
+	/** Shows or hides each set of B for the moment W; returns how many are shown. A set to be shown that has no component yet
+	 *  gets one while NewLeft > 0 (each takes one); with none left it stays as it is and bOutOfNew is set (B is applied again
+	 *  in a later frame). */
+	int32 ApplyTo(ALyudCityBuilding* B, int32 Mode, const LyudCity::FWhen& W, const ULyudCityDress& D, int32& NewLeft, bool& bOutOfNew)
 	{
 		const double Now = CityDressHoursOf(W);
 		const int32 N = B->NumDress();
@@ -168,8 +176,13 @@ namespace
 				bShow = LyudCity::DressVisible(ToModel(When), W, Plot, std::string(TCHAR_TO_UTF8(*B->DressIds[I].ToString())), bOpen, Ago);
 			}
 			UStaticMeshComponent* C = B->DressComps[I];
-			if (bShow && !C && B->DressMeshes[I])
+			if (bShow && !C && B->DressMeshes[I] && NewLeft <= 0)
 			{
+				bOutOfNew = true;
+			}
+			else if (bShow && !C && B->DressMeshes[I])
+			{
+				--NewLeft;
 				// made on first show: in the building's frame like Detail (the same glb origin), no collision, never moved
 				C = NewObject<UStaticMeshComponent>(B, *FString::Printf(TEXT("Dress_%s"), *B->DressIds[I].ToString()), RF_Transient);
 				C->SetMobility(EComponentMobility::Static);
@@ -421,7 +434,7 @@ TStatId ULyudCityDress::GetStatId() const
 void ULyudCityDress::Tick(float DeltaTime)
 {
 	Accum += DeltaTime;
-	if (Accum < 2.f && !bDirty)
+	if (Accum < 2.f && !bDirty && ResumeAt == 0)
 	{
 		return;
 	}
@@ -435,17 +448,44 @@ void ULyudCityDress::Tick(float DeltaTime)
 	const LyudCity::FWhen W = Moment(GetWorld(), LastWeather);
 	LastWeather = W.Weather;
 	const uint64 Key = KeyOf(W, Mode);
-	if (Key == LastKey && !bDirty)
+	const bool bGoOn = ResumeAt > 0;
+	if (Key == LastKey && !bDirty && !bGoOn)
 	{
 		return;
 	}
+	// the last pass ran out of new components at building ResumeAt: it goes on from there, unless the moment changed or
+	// something asked for a fresh look (then from the first building)
+	int32 From = (Key == LastKey && !bDirty) ? ResumeAt : 0;
 	LastKey = Key;
 	bDirty = false;
-	Shown = 0;
+	ResumeAt = 0;
+	const int32 Before = Buildings.Num();
 	Buildings.RemoveAll([](const TWeakObjectPtr<ALyudCityBuilding>& B) { return !B.IsValid(); });
-	for (const TWeakObjectPtr<ALyudCityBuilding>& B : Buildings)
+	if (Buildings.Num() != Before)
 	{
-		Shown += ApplyTo(B.Get(), Mode, W, *this);
+		From = 0;      // (the indices moved)
+	}
+	if (From == 0)
+	{
+		Shown = 0;
+	}
+	const int32 PerFrame = CVarCityDressNewPerFrame.GetValueOnGameThread();
+	int32 NewLeft = PerFrame > 0 ? PerFrame : MAX_int32;
+	for (int32 I = From; I < Buildings.Num(); ++I)
+	{
+		bool bOutOfNew = false;
+		const int32 N = ApplyTo(Buildings[I].Get(), Mode, W, *this, NewLeft, bOutOfNew);
+		if (bOutOfNew)
+		{
+			// this building again next frame (what it already showed stays; its count is taken then)
+			ResumeAt = FMath::Max(I, 1);
+			if (I == 0)
+			{
+				bDirty = true;     // (ResumeAt 0 means "no pass going on": the first building is looked at afresh)
+			}
+			break;
+		}
+		Shown += N;
 	}
 }
 

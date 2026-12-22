@@ -272,6 +272,10 @@ one the console held before gets its old value:
 | sea1 | `lyud.Sea.Quality 1` |
 | birds8 | `lyud.Birds.Bodies 8; lyud.Birds.DrawDistance 550` (Medium's) |
 | shafts0 | `r.LightShaftQuality 0` |
+| still0 | `lyud.Forest.StillTiles 0`: every forest tile evaluates the wind again, as before 2026-12-22 (the tiles flip two a frame: give the pass ~6 s to settle) |
+| rigid1 | `lyud.Forest.ShadowRigid 1`: forest shadows ignore the wind (cached; proposed for Low) |
+| coarse0 | `r.Shadow.Virtual.NonNanite.IncludeInCoarsePages 0`: non-Nanite casters (all the trees) left out of the coarse VSM pages |
+| occl1 | `r.InstanceCulling.OcclusionCull 1`: GPU occlusion culling of non-Nanite instances (trees behind hills and trunks) |
 
 - **Results from cdeeade0 (2026-10-31) until branch gfx ran every preset at 75%**: `r.ScreenPercentage=75` in
   `DefaultEngine.ini` beats the scalability levels. The levels' own resolution came with the graphics settings; to
