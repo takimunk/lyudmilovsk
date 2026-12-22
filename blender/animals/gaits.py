@@ -340,9 +340,9 @@ def blend(a, b, t):
         elif k == "scale":
             out["scale"] = {n: lerp(a["scale"].get(n, 1.0), v.get(n, 1.0), t) for n in set(a["scale"]) | set(v)}
         elif isinstance(v, (int, float)):
-            out[k] = lerp(a[k], v, t)
+            out[k] = lerp(a.get(k, 0.0), v, t)
         else:
-            out[k] = tuple(lerp(np.asarray(a[k], float), np.asarray(v, float), t))
+            out[k] = tuple(lerp(np.asarray(a.get(k, np.zeros(len(v))), float), np.asarray(v, float), t))
     return out
 
 
@@ -395,6 +395,87 @@ class Library:
                       bob=0.03, gallop=1.0, track=0.25, side=0.02, flex=0.26, neck=-0.25 if wolf else -0.18, head=0.25,
                       tail_amp=(0.08, 0.22))
         self.statics()
+
+    def leg_local(self, pose, leg):
+        """The leg's joints (elbow/knee, wrist/hock, paw/toe joint, toes' end) as a "body" leg's points: in its parent's
+        frame from its top joint, cat-sized (Rig.leg_points), the left side's convention."""
+        r = self.r
+        D, Pp = r.solve(pose)
+        s = "l" if leg[0] == "L" else "r"
+        k = 1.0 if s == "l" else -1.0
+        front = leg[1] == "F"
+        names = [n + "_" + s for n in (("upperarm", "forearm", "hand", "paw") if front else ("thigh", "shin", "foot", "toe"))]
+        par = "chest" if front else "pelvis"
+        top = Pp[names[0]]
+        sb = self.H / 0.25
+        Dinv = D[par].T
+        out = []
+        for n in names:
+            q = Dinv @ (Pp[n] + D[n] @ r.dir0[n] - top) / sb
+            out.append(np.array([q[0], q[1] * k, q[2]]))
+        return out
+
+    def morph(self, pa, pb, e, local=(), legs_e=None, la=None, lb=None):
+        """A pose between pa and pb at e (0..1): the body's numbers eased across, each leg in `local` swung through its
+        joints' places in its parent's frame (between two different leg modes: a stand's IK and a sit's folded hind
+        leg), the rest blended as blend() does; legs_e: a leg's own progress (a paw stepping after the body)."""
+        p = blend(pa, pb, e)
+        legs_e = legs_e or {}
+        for leg in local:
+            el = legs_e.get(leg, e)
+            A = la[leg] if la else self.leg_local(pa, leg)
+            B = lb[leg] if lb else self.leg_local(pb, leg)
+            pts = [tuple(lerp(x, y, el)) for x, y in zip(A, B)]
+            sa, sb_ = pa["legs"][leg].get("scap", 0.0), pb["legs"][leg].get("scap", 0.0)
+            p["legs"][leg] = dict(body=pts, scap=lerp(sa, sb_, el)) if leg[1] == "F" else dict(body=pts)
+        for leg, el in legs_e.items():
+            if leg not in local:
+                la_, lb_ = pa["legs"][leg], pb["legs"][leg]
+                if set(la_) == set(lb_) and la_.get("mode") == lb_.get("mode"):
+                    p["legs"][leg] = {kk: (lb_[kk] if isinstance(lb_[kk], str) else
+                                           lerp(np.asarray(la_[kk], float), np.asarray(lb_[kk], float), el)) for kk in lb_}
+        return p
+
+    def leg_world(self, pose, leg):
+        """(the paw joint (front: the hand's end; hind: the metatarsus' end), the distal bone's direction (hand /
+        metatarsus), the toes' direction), in the world"""
+        r = self.r
+        D, Pp = r.solve(pose)
+        s = "l" if leg[0] == "L" else "r"
+        d, t = (("hand_", "paw_") if leg[1] == "F" else ("foot_", "toe_"))
+        d, t = d + s, t + s
+        dd = D[d] @ r.dir0[d]
+        td = D[t] @ r.dir0[t]
+        return Pp[t].copy(), dd / np.linalg.norm(dd), td / np.linalg.norm(td)
+
+    def ik_morph(self, body, legs_w, scaps=None):
+        """A pose with its legs solved onto world targets: body is the pose of the body (its legs ignored); legs_w:
+        leg -> (paw joint, distal direction, toes direction) in the world. Two-bone IK of the upper bones onto the
+        wrist / hock (the elbow back, the knee forward), given as "body" legs."""
+        r = self.r
+        p = copy_pose(body)
+        for leg in LEGS:
+            p["legs"][leg] = dict(body=[(0, 0, -0.1)] * 4, scap=(scaps or {}).get(leg, 0.0)) if leg[1] == "F" else dict(body=[(0, 0, -0.1)] * 4)
+        D, Pp = r.solve(p)
+        sb = self.H / 0.25
+        for leg, (paw, dd, td) in legs_w.items():
+            s = "l" if leg[0] == "L" else "r"
+            k = 1.0 if s == "l" else -1.0
+            front = leg[1] == "F"
+            names = [n + "_" + s for n in (("upperarm", "forearm", "hand", "paw") if front else ("thigh", "shin", "foot", "toe"))]
+            par = "chest" if front else "pelvis"
+            top = Pp[names[0]]
+            mid = paw - dd * r.len[names[2]]
+            pole = D[par] @ (np.array([-1.0, 0.15 * k, 0.0]) if front else np.array([1.0, 0.1 * k, 0.0]))
+            j1 = two_bone(top, mid, r.len[names[0]], r.len[names[1]], pole)
+            pts = [j1, mid, paw, paw + td * r.len[names[3]]]
+            Dinv = D[par].T
+            out = []
+            for q in pts:
+                q = Dinv @ (q - top) / sb
+                out.append((q[0], q[1] * k, q[2]))
+            p["legs"][leg] = dict(body=out, scap=(scaps or {}).get(leg, 0.0)) if front else dict(body=out)
+        return p
 
     def chain(self, front, dirs):
         """A leg's posed joints for a "body" leg (Rig.leg_points) from the directions of its four bones in the body's
@@ -839,6 +920,78 @@ class Library:
             p["tail_phase"] = TAU * 2 * t / 8.0
             return p
         loop("Rest", 8.0, restf)
+
+        # Transitions (one-shots the engine plays between a standing clip and Sit or Rest, AAnimalActor::UpdateClip):
+        # they start on the first frame of Idle and end on the first frame of Sit / Rest, so the hand-overs are short.
+        # The body moves between the two poses; each paw goes from where it stands to where it will be, on the ground,
+        # lifted only when it steps (IK onto it: no paw through the ground)
+        idle0, sit0, rest0 = idle(0.0), sitf(0.0), restf(0.0)
+        W = {nm: {leg: self.leg_world(q, leg) for leg in LEGS} for nm, q in (("idle", idle0), ("sit", sit0), ("rest", rest0))}
+
+        def window(u, a, b):
+            return smoothstep((u - a) / (b - a))
+
+        def nlerp(a, b, e):
+            v = lerp(a, b, e)
+            return v / np.linalg.norm(v)
+
+        def legs_between(A, B, prog, lift):
+            out = {}
+            for leg in LEGS:
+                e = prog[leg]
+                pa, da, ta = A[leg]
+                pb, db, tb = B[leg]
+                paw = lerp(pa, pb, e) + np.array([0, 0, lift.get(leg, 0.0) * H * math.sin(math.pi * e)])
+                out[leg] = (paw, nlerp(da, db, e), nlerp(ta, tb, e))
+            return out
+
+        def body_between(a, b, e, eh, et):
+            p = blend(a, b, e)
+            for k_ in ("neck_pitch", "head_pitch", "head_yaw", "neck_yaw"):
+                p[k_] = lerp(a[k_], b[k_], eh)
+            for k_ in ("tail_lift", "tail_curl", "tail_side"):
+                p[k_] = lerp(a[k_], b[k_], et)
+            return p
+
+        def scaps(a, b, e):
+            return {leg: lerp(a["legs"][leg].get("scap", 0.0), b["legs"][leg].get("scap", 0.0), e) for leg in ("LF", "RF")}
+
+        # SitDown: the haunches go down and back, the hind paws shuffling forward under them, the chest comes up, the
+        # fore paws step back under it one after the other, the head and the tail settle last
+        T_SD = 1.0
+
+        def sit_down(t):
+            u = t / T_SD
+            e = window(u, 0.0, 0.85)
+            p = body_between(idle0, sit0, e, window(u, 0.15, 1.0), window(u, 0.35, 1.0))
+            prog = {"LH": window(u, 0.05, 0.6), "RH": window(u, 0.2, 0.75), "LF": window(u, 0.5, 0.75), "RF": window(u, 0.68, 0.93)}
+            return self.ik_morph(p, legs_between(W["idle"], W["sit"], prog, {"LH": 0.06, "RH": 0.06, "LF": 0.06, "RF": 0.06}),
+                                 scaps(idle0, sit0, e))
+        once("SitDown", T_SD, sit_down)
+
+        # StandUp: the same back, quicker (the chest leans forward, the fore paws step out, the haunches rise)
+        T_SU = 0.75
+        once("StandUp", T_SU, lambda t: sit_down(T_SD * (1.0 - smoothstep(t / T_SU))))
+
+        # LieDown: down onto the haunches, then the fore paws walk out and the chest lowers onto the elbows, the hind
+        # legs folding in under the hip
+        T_LD = 1.8
+
+        def lie_down(t):
+            u = t / T_LD
+            if u < 0.45:
+                return sit_down(T_SD * u / 0.45)
+            v = (u - 0.45) / 0.55
+            e = window(v, 0.05, 1.0)
+            p = body_between(sit0, rest0, e, window(v, 0.3, 1.0), window(v, 0.2, 1.0))
+            prog = {"LF": window(v, 0.0, 0.55), "RF": window(v, 0.2, 0.75), "LH": window(v, 0.3, 1.0), "RH": window(v, 0.3, 1.0)}
+            return self.ik_morph(p, legs_between(W["sit"], W["rest"], prog, {"LF": 0.05, "RF": 0.05, "LH": 0.03, "RH": 0.03}),
+                                 scaps(sit0, rest0, e))
+        once("LieDown", T_LD, lie_down)
+
+        # GetUp: the same backwards, quicker: the fore legs push the chest up, then the haunches rise
+        T_GU = 1.1
+        once("GetUp", T_GU, lambda t: lie_down(T_LD * (1.0 - smoothstep(t / T_GU))))
 
         # Sleep: curled up on the side, nose to the tail: the body rolled onto its side, the back curled (flexed) round;
         # two slow breaths, an ear twitching in a dream
