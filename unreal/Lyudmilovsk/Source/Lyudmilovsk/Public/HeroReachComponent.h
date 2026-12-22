@@ -109,6 +109,8 @@ public:
 	bool CutShort();
 	/** The drink running now (or the last one) was cut short. */
 	bool WasCut() const { return bCut; }
+	/** CutShort would take now (a drink runs and is not on its way down yet). */
+	bool CanCutShort() const { return IsBusy() && !bCut && Steps.IsValidIndex(SipStep) && Steps.IsValidIndex(SipStep + 1) && Current <= SipStep; }
 
 	/** Bring a food item to the mouth and bite it Bites times (OnBite gets the share left). */
 	bool Eat(const FReachItem& Item, int32 Bites, TFunction<void(float)> OnBite, TFunction<void()> OnDone);
