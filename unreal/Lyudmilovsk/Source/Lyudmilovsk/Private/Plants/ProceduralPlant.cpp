@@ -1593,15 +1593,27 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 	if (!GroundFruit.IsEmpty() || bPickPrompt)
 	{
 		// (only the hero picks: a bird the player has become gets no "pick up" line it cannot use)
-		const bool bAimed = bAllowPick && !GetSpecies().FruitItem.IsNone() && UHeroReachComponent::GetForPlayer(this) && AimedFruit() != nullptr;
-		if (bAimed != bPickPrompt)
+		// (nor with the hands on a bicycle's bars, a ladder's rungs or in the water, nor while the hand is already taking
+		// something: OnInteract refuses there, so the line offered what E would not do)
+		const UHeroReachComponent* PickReach = UHeroReachComponent::GetForPlayer(this);
+		const AHeroCharacter* PickHero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+		const bool bAimed = bAllowPick && !GetSpecies().FruitItem.IsNone() && PickReach && !PickReach->IsBusy()
+			&& !(PickHero && PickHero->IsHandTaken()) && AimedFruit() != nullptr;
+		ULyudInventoryUI* PickUI = ULyudInventoryUI::Get(this);
+		// put up when it first shows; again once the one slot came free after a door or a bench took it (the line was gone
+		// for good while E still picked); rewritten after a language switch only while it is still the plant's
+		const UObject* PickLineOwner = PickUI ? PickUI->GetPromptOwner() : nullptr;
+		const bool bReshow = bAimed && bPickPrompt && PickUI
+			&& (!PickLineOwner || (PickLineOwner == this && PickPromptLanguage != LyudText::Language()));
+		if (bAimed != bPickPrompt || bReshow)
 		{
-			if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
+			if (PickUI)
 			{
 				const FLyudItemDef* Def = ULyudInventory::FindDef(GetSpecies().FruitItem);
-				UI->SetPrompt(this, bAimed && Def ? LyudText::Get(TEXT("ui.pick"), { FStringFormatArg(ULyudInventory::ItemName(Def->Id).ToString()) }) : FText::GetEmpty());
+				PickUI->SetPrompt(this, bAimed && Def ? LyudText::Get(TEXT("ui.pick"), { FStringFormatArg(ULyudInventory::ItemName(Def->Id).ToString()) }) : FText::GetEmpty());
 			}
 			bPickPrompt = bAimed;
+			PickPromptLanguage = LyudText::Language();
 		}
 	}
 	FruitReleaseAcc += FruitReleaseRate * DeltaSeconds;
