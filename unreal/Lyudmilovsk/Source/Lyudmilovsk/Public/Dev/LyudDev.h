@@ -89,6 +89,9 @@ namespace LyudDev
 	LYUDMILOVSK_API bool TeleportTo(UWorld* World, FName Id);
 	/** To a world location (cm, Z where the feet go); bGround: dropped onto whatever is solid below X, Y. */
 	LYUDMILOVSK_API bool TeleportWorld(UWorld* World, const FVector& At, float Yaw, bool bGround, float Pitch = 0.f);
+	/** As TeleportWorld, for the game's own moves (a fallback when no city thing takes him): not gated by Enabled(), so it
+	 *  works in a Shipping build without -dev. */
+	LYUDMILOVSK_API bool MoveHeroWorld(UWorld* World, const FVector& At, float Yaw, bool bGround, float Pitch = 0.f);
 
 	/** Makes Quest active at stage Stage (its index), as if the stages before were done, then sets the stage up ("dev" block, setups). */
 	LYUDMILOVSK_API bool JumpToStage(UWorld* World, FName Quest, int32 Stage);
