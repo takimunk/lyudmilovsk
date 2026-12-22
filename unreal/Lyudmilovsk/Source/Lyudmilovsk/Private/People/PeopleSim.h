@@ -1081,6 +1081,14 @@ namespace LyudPeople
 		/** The hero stands at P (Unreal metres; bOn false: nowhere near a counter): a queue spot under him counts as taken, so
 		 *  the townsfolk line up behind him (docs/counters.md). */
 		void SetHeroAt(const V3& P, bool bOn);
+		/** The hero sits on Slot (a seat of a public bench: ULyudBenchSit, the benches being the life's places of the same id,
+		 *  seat for seat), -1 up again: it counts as taken (bHeld), as a city thing's seat he sits on does
+		 *  (UPeopleLifeSubsystem::UpdateThingHolds), so nobody is sent or wanders to it to sit down in him. A queue's spot is
+		 *  never his seat (SetHeroAt holds those). */
+		void HoldHeroSlot(int Slot);
+		/** Somebody sits on Slot, sits down on it or is on the way to it (its place is reserved): not a seat for the hero. */
+		bool SlotTaken(int Slot) const;
+		int HeroSlot = -1;
 		/** A counter's lines (Slots indices, front first), and how often somebody moved up in one (checks). */
 		std::vector<std::vector<int>> Queues;
 		std::vector<std::string> QueueIds;   // their ids ("W1-U02/0", "P-MARKET/3")

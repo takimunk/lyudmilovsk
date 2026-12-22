@@ -1,6 +1,7 @@
 #include "People/PeopleLife.h"
 #include "LyudSimUnits.h"
 #include "LyudMath.h"
+#include "LyudStr.h"
 #include "Birds/BirdLife.h"
 #include "World/LyudPrefetch.h"
 #include "LyudMotion.h"
@@ -2687,6 +2688,33 @@ TArray<int32> UPeopleLifeSubsystem::StaffOnShift(FName PlaceId, FName Role) cons
 		Out.Add(Id);
 	}
 	return Out;
+}
+
+namespace PeopleLifeSeats
+{
+	/** The life's slot index of a place's Seat-th slot (-1: no such place or seat). */
+	int SlotOf(const LP::FWorld& S, FName PlaceId, int32 Seat)
+	{
+		if (PlaceId.IsNone() || Seat < 0)
+		{
+			return -1;
+		}
+		const int Place = S.FindPlace(LyudStr::Std(PlaceId.ToString()));
+		return Place >= 0 && Seat < (int32)S.Places[(size_t)Place].Slots.size() ? S.Places[(size_t)Place].Slots[(size_t)Seat] : -1;
+	}
+}
+
+void UPeopleLifeSubsystem::HoldHeroSeat(FName PlaceId, int32 Seat)
+{
+	if (Sim)
+	{
+		Sim->HoldHeroSlot(PeopleLifeSeats::SlotOf(*Sim, PlaceId, Seat));
+	}
+}
+
+bool UPeopleLifeSubsystem::IsSeatTaken(FName PlaceId, int32 Seat) const
+{
+	return Sim && Sim->SlotTaken(PeopleLifeSeats::SlotOf(*Sim, PlaceId, Seat));
 }
 
 void UPeopleLifeSubsystem::SetPresentedExternally(int32 Id, bool bExternal)
