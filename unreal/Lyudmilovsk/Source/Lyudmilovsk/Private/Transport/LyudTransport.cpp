@@ -712,8 +712,8 @@ bool ULyudTransportSubsystem::RiderPose(int32 Person, FVector& Location, float& 
 			for (const int32 RiderIndex : WaitOrder)
 			{
 				const LT::FLeg& Leg = Net->Riders[RiderIndex].Legs[Net->Riders[RiderIndex].LegI];
-				const int64 LineAt = ((int64)Leg.From << 32) | (uint32)Leg.Line;
-				uint32& Taken = WaitTaken.FindOrAdd(LineAt);
+				const int64 LineKey = ((int64)Leg.From << 32) | (uint32)Leg.Line;
+				uint32& Taken = WaitTaken.FindOrAdd(LineKey);
 				int32 Spot = RiderIndex % 8;
 				for (int32 Tries = 0; Tries < 8 && (Taken & (1u << Spot)); Tries++)
 				{
