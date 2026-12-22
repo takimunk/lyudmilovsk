@@ -25,6 +25,18 @@ Pieces:
   rocking_horse, teddy, ladder (a library ladder on a rail), podium_round (stepped round podium)
   medallion       [flat] a round floor inlay (brass rings, a red star)
   tiled_floor     [flat] a field of atlas pattern tiles (terrazzo tile_7, checker tile_2...) with an optional border
+  panel_parquet, plank_floor, terrazzo_band  [flat] floor zones (rects_minus cuts holes for zones already laid)
+Round 4 (the first floor's sports and café):
+  ski_rack        [wall] pairs of skis standing in a wall rack, poles between them
+  sledge          a child's sledge (steel runners, two-colour slats, back rail, rope)
+  ball_nets       [wall] balls hanging in string bags from a peg rail;  ball_bin  a wire bin of balls;  ball (helper)
+  racket_board    [wall] a pegboard of tennis and badminton rackets, shuttlecocks and a tin of balls
+  tent            a ridge tent pitched for show (door open on a sleeping bag), guy lines;  rucksack
+  pingpong_table  a table-tennis table with its net, bats and a ball
+  table_cloth     [flat] a round white cloth over a round table with a gingham napkin on it
+  cafe_curtain    [wall] a gathered half-curtain on a brass rod across the lower panes
+  cake_counter    a glass counter of tortes and pastries, a torte under a glass dome on top (cake_stand)
+  runner          [flat] a carpet runner of an atlas rug cell;  wall_cards / wall_band: wallpaper / bands on any wall
 """
 import math
 import random
@@ -886,3 +898,424 @@ def terrazzo_band(B, rect, z, holes=(), cell="tile_7", tile=1.6, border="CT_Conc
     for q in rects_minus((x0 + bw, x1 - bw, y0 + bw, y1 - bw), holes):
         tiled_floor(B, q[0], q[1], q[2], q[3], z, cell=cell, tile=tile)
     _frame(B.detail, border, rect, z + 0.002, bw, holes)
+
+
+# ------------------------------------------------------------------------------------------------ round 4: the first floor
+# The sports department as a real department and the café as a cosy corner (2026-12-22, round 4). All cheap: a ball is
+# a 6-sided lathe (36 tris), a ski a sheared slab, a racket a flat ring with a string face, cloths and curtains atlas
+# cards; nothing adds a material slot.
+def ball(p, mat, x, y, zc, r, segs=6, band=None):
+    """A low-poly ball into piece p (local), centre (x, y, zc); band: a second material round the equator."""
+    k = 0.72
+    if band:
+        p.lathe(mat, x, y, [(0.0, zc - r), (r * k, zc - r * k), (r, zc - r * 0.18)], segs, top=False)
+        p.lathe(band, x, y, [(r, zc - r * 0.18), (r, zc + r * 0.18)], segs, top=False)
+        p.lathe(mat, x, y, [(r, zc + r * 0.18), (r * k, zc + r * k), (0.0, zc + r)], segs, top=False)
+    else:
+        p.lathe(mat, x, y, [(0.0, zc - r), (r * k, zc - r * k), (r, zc), (r * k, zc + r * k), (0.0, zc + r)], segs, top=False)
+
+
+SKI_MATS = ["CT_PlasterRed", "CT_PlasterBlue", "CT_WoodLight", "CT_PlasterYellow", "CT_Wood", "CT_PlasterGreen"]
+
+
+def ski_rack(B, x, y, z=0.0, yaw=0.0, n=6, h=1.95, seed=0, solid=False):
+    """[wall] Pairs of wooden skis standing in a wall rack (two rails, a slot board at the foot), the tips curled up
+    and out, leather bindings, aluminium poles with their rings between the pairs; a price card on the foot board.
+    Width n * 0.42 m. (~70 tris a pair.)"""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, z, yaw, "ski_rack")
+    p.kind = "wall"
+    W = n * 0.42
+    a = -W / 2
+    for zr, dv in ((0.28, 0.32), (1.45, 0.12)):                       # the foot board stands out, the top rail is close
+        p.box(WOOD, a - 0.05, -a + 0.05, -dv, -dv + 0.05 if zr > 1 else -0.02, zr - (0.06 if zr > 1 else 0.28), zr, f="xXyZ")
+    for u in (a - 0.03, -a + 0.03):
+        p.box(WOOD, u - 0.025, u + 0.025, -0.34, -0.005, 0.0, 0.3, f="xXy")
+    p.card_front("price_0", -0.2, 0.2, 0.06, 0.24, -0.325)
+    for i in range(n):
+        u = a + 0.21 + i * 0.42
+        mat = SKI_MATS[(i + seed) % len(SKI_MATS)]
+        hh = h - rnd.uniform(0.0, 0.25)
+        for s in (-0.045, 0.045):
+            u0, u1 = u + s - 0.035, u + s + 0.035
+            vb, vt = -0.27, -0.09                                     # foot out in the slot, top leaning on the rail
+            zt = hh - 0.16
+            bot = [(u0, vb, 0.02), (u1, vb, 0.02), (u1, vb + 0.02, 0.02), (u0, vb + 0.02, 0.02)]
+            top = [(u0, vt, zt), (u1, vt, zt), (u1, vt + 0.02, zt), (u0, vt + 0.02, zt)]
+            p.hexa(mat, bot, top, f="Z")
+            tip = [(u0 + 0.008, vt - 0.07, hh), (u1 - 0.008, vt - 0.07, hh), (u1 - 0.008, vt - 0.05, hh), (u0 + 0.008, vt - 0.05, hh)]
+            p.hexa(mat, top, tip, f="Z")
+            zb_ = 0.78 + rnd.uniform(-0.02, 0.02)                     # the binding: a leather strap round the ski
+            t = zb_ / zt
+            vv = vb + (vt - vb) * t
+            p.box("CT_Leather", u0 - 0.006, u1 + 0.006, vv - 0.012, vv + 0.03, zb_, zb_ + 0.07, f="xXy")
+        if i < n - 1:                                                 # a pair of poles between the pairs of skis
+            for s in (-0.03, 0.03):
+                pu = u + 0.21 + s
+                p.rod("CT_Aluminium", (pu, -0.3, 0.02), (pu, -0.1, 1.32), 0.016, 3)
+                p.cyl("CT_Leather", pu, -0.27, 0.12, 0.14, 0.06, 5, top=True)
+            p.box("CT_Leather", u + 0.16, u + 0.26, -0.12, -0.08, 1.3, 1.42, f="xXy")
+    p.core(a, -a, -0.32, -0.02, 0.1, 1.2)
+    return p.done(solid=solid, footprint=(a - 0.05, -a + 0.05, -0.35, 0.0))
+
+
+def sledge(B, x, y, z=0.0, yaw=0.0, mat="CT_PlasterRed", back=True, rope=True):
+    """A child's sledge («санки»): two flat steel runners curled up at the front (-y), four posts, a seat of slats
+    in two colours, a bent back rail, a rope on the front. 0.4 x 0.85 x 0.3 m (~150 tris)."""
+    p = kit._P(B, x, y, z, yaw, "sledge")
+    for s in (-0.17, 0.17):
+        pts = [(s, 0.42, 0.012), (s, -0.3, 0.012), (s, -0.4, 0.05), (s, -0.42, 0.12), (s, -0.36, 0.2)]
+        for a_, b_ in zip(pts, pts[1:]):
+            p.rod("CT_Steel", a_, b_, 0.022, 4)
+        for v in (-0.24, 0.26):
+            p.rod("CT_Steel", (s, v, 0.02), (s * 0.9, v, 0.2), 0.02, 4)
+    for k in range(5):
+        v = -0.3 + k * 0.14
+        p.box(mat if k % 2 == 0 else "CT_PlasterYellow", -0.2, 0.2, v, v + 0.11, 0.2, 0.225, f="xXyYZ")
+    if back:
+        for s in (-0.16, 0.16):
+            p.rod("CT_Steel", (s, 0.33, 0.22), (s, 0.4, 0.42), 0.016, 3)
+        p.rod("CT_Steel", (-0.16, 0.4, 0.42), (0.16, 0.4, 0.42), 0.016, 3)
+        p.box(mat, -0.16, 0.16, 0.37, 0.39, 0.31, 0.38, f="yYZ")
+    if rope:
+        p.tube("CT_PlasterGrey", [(-0.17, -0.36, 0.2), (-0.05, -0.55, 0.012), (0.2, -0.62, 0.012), (0.35, -0.45, 0.012)], 0.012, 3)
+    return p.done(footprint=(-0.22, 0.22, -0.45, 0.44))
+
+
+def ball_nets(B, x, y, z=0.0, yaw=0.0, n=4, zt=2.15, seed=0, mats=None):
+    """[wall] A rail of pegs with balls hanging in string bags («авоська» nets): each a cord from the peg, three
+    strands round the ball, the ball. Width n * 0.42 m (~90 tris a bag)."""
+    rnd = random.Random(seed)
+    mats = mats or [("CT_PlasterRed", "CT_TileWhite"), ("CT_TileWhite", None), ("CT_Leather", None),
+                    ("CT_PlasterBlue", "CT_PlasterYellow"), ("CT_PlasterYellow", None), ("CT_PlasterGreen", "CT_TileWhite")]
+    p = kit._P(B, x, y, z, yaw, "ball_nets")
+    p.kind = "wall"
+    W = n * 0.42
+    p.box(WOOD, -W / 2, W / 2, -0.05, -0.002, zt - 0.05, zt + 0.05, f="xXyZz")
+    for i in range(n):
+        u = -W / 2 + 0.21 + i * 0.42
+        p.rod(WOODL, (u, -0.05, zt), (u, -0.11, zt + 0.02), 0.02, 4)
+        r = rnd.choice((0.11, 0.12, 0.13))
+        drop = rnd.uniform(0.28, 0.4)
+        zc = zt - drop - r
+        vc = -0.035 - r
+        knot = (u, -0.1, zt - drop + 0.06)
+        p.rod("CT_PlasterGrey", (u, -0.1, zt + 0.01), knot, 0.008, 3)
+        mt, band = mats[(i + seed) % len(mats)]
+        ball(p, mt, u, vc, zc, r, 6, band)
+        for k in range(3):                                            # the net's strands over the front of the ball
+            a = math.radians(-150 + k * 60)
+            mid = (u + math.cos(a) * r * 1.03, vc + math.sin(a) * r * 1.03, zc + 0.02)
+            bot = (u, vc, zc - r - 0.008)
+            p.rod("CT_PlasterGrey", knot, mid, 0.007, 3)
+            p.rod("CT_PlasterGrey", mid, bot, 0.007, 3)
+    return p.done(footprint=(-W / 2, W / 2, -0.33, 0.0))
+
+
+def ball_bin(B, x, y, z=0.0, yaw=0.0, r=0.32, h=0.6, n=6, seed=0, solid=False):
+    """A round wire bin full of balls (the top layer piled over the rim): steel slats, two hoops, the balls."""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, z, yaw, "ball_bin")
+    p.cyl("CT_Steel", 0, 0, 0.0, 0.03, r * 0.95, 8, r1=r, top=False)
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        p.rod("CT_Steel", (r * math.cos(a), r * math.sin(a), 0.02), (r * 1.05 * math.cos(a), r * 1.05 * math.sin(a), h), 0.014, 3)
+    for zz in (0.3, h):
+        p.lathe("CT_SteelRed", 0, 0, [(r * 1.04 + 0.005, zz - 0.02), (r * 1.04 + 0.005, zz)], 8, top=False)
+    p.cyl("CT_PlasterGrey", 0, 0, 0.02, h - 0.1, r * 0.98, 8, top=True)              # the balls under the top layer
+    pal = ["CT_PlasterRed", "CT_PlasterBlue", "CT_TileWhite", "CT_Leather", "CT_PlasterYellow", "CT_PlasterGreen"]
+    for k in range(n):
+        a = 2 * math.pi * k / max(1, n - 1)
+        rr = 0.0 if k == 0 else r * 0.55
+        br = rnd.uniform(0.1, 0.12)
+        ball(p, pal[(k + seed) % len(pal)], rr * math.cos(a), rr * math.sin(a), h - 0.06 + br * (0.9 if k == 0 else 0.5), br, 6)
+    return p.done(solid=solid, footprint=(-r, r, -r, r))
+
+
+def racket_board(B, x, y, z=0.0, yaw=0.0, w=1.6, h=1.1, zb=1.0, n=5, seed=0):
+    """[wall] A pegboard of rackets: tennis rackets (an oval wooden head with its strings, the throat, a leather
+    grip) and badminton ones (smaller, steel), a tube of shuttlecocks and a tin of balls on a little shelf."""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, z, yaw, "racket_board")
+    p.kind = "wall"
+    a, b = -w / 2, w / 2
+    p.box("CT_WoodLight", a, b, -0.02, -0.002, zb, zb + h, f="xXyZz")
+    for zz in (zb, zb + h - 0.04):
+        p.box(WOOD, a - 0.02, b + 0.02, -0.035, -0.002, zz - 0.0, zz + 0.04, f="xXyZz")
+    p.box(WOOD, a + 0.1, b - 0.1, -0.17, -0.02, zb + 0.12, zb + 0.14, f="xXyZz")             # the little shelf
+    for k in range(4):
+        p.cyl("CT_TileWhite", a + 0.2 + k * 0.08, -0.09, zb + 0.14, zb + 0.19, 0.032, 6)
+        p.cyl("CT_PlasterYellow", a + 0.2 + k * 0.08, -0.09, zb + 0.19, zb + 0.23, 0.032, 6, r1=0.012)
+    p.cyl("CT_PlasterRed", b - 0.3, -0.09, zb + 0.14, zb + 0.34, 0.04, 6)                  # a tin of tennis balls
+    p.cyl("CT_TileWhite", b - 0.2, -0.09, zb + 0.14, zb + 0.34, 0.04, 6)
+    for i in range(n):
+        u = a + (i + 0.5) * w / n
+        tennis = (i % 3) != 2
+        R = (0.13, 0.16) if tennis else (0.09, 0.11)
+        zc = zb + h - 0.08 - R[1] + rnd.uniform(-0.03, 0.02)
+        frame = rnd.choice(("CT_Wood", "CT_WoodLight", "CT_PlasterRed")) if tennis else rnd.choice(("CT_Steel", "CT_PlasterBlue"))
+        segs = 10
+        yf = -0.04
+        rim_o = [(u + R[0] * math.cos(2 * math.pi * k / segs), yf, zc + R[1] * math.sin(2 * math.pi * k / segs)) for k in range(segs)]
+        tw = 0.022
+        rim_i = [(u + (R[0] - tw) * math.cos(2 * math.pi * k / segs), yf, zc + (R[1] - tw) * math.sin(2 * math.pi * k / segs)) for k in range(segs)]
+        for k in range(segs):
+            j = (k + 1) % segs
+            p.face(frame, [rim_o[k], rim_i[k], rim_i[j], rim_o[j]])
+        p.face("CT_Paper", [(q[0], yf + 0.004, q[2]) for q in rim_i])                       # the strings
+        L = 0.3 if tennis else 0.26
+        p.rod(frame, (u - 0.03, yf + 0.006, zc - R[1] + 0.01), (u, yf + 0.006, zc - R[1] - 0.1), 0.016, 3)
+        p.rod(frame, (u + 0.03, yf + 0.006, zc - R[1] + 0.01), (u, yf + 0.006, zc - R[1] - 0.1), 0.016, 3)
+        p.box("CT_Leather" if tennis else "CT_TileWhite", u - 0.017, u + 0.017, yf - 0.006, yf + 0.03, zc - R[1] - L + 0.02,
+              zc - R[1] - 0.09, f="xXyz")
+        p.rod(STEEL, (u, -0.002, zc + R[1] + 0.03), (u, -0.05, zc + R[1] + 0.02), 0.01, 3)        # the peg
+    return p.done(footprint=(a, b, -0.18, 0.0))
+
+
+def tent(B, x, y, z=0.0, yaw=0.0, w=1.5, L=2.1, h=1.15, mat="CT_PlasterGreen", inner="CT_PlasterYellow", seed=0, solid=True):
+    """A ridge tent pitched for show: two slopes (outside mat, the inside lighter), the back gable, the front door
+    with one flap closed and the other tied back, a groundsheet, poles, guy lines to pegs, a sleeping bag inside. The
+    door faces -y. ~140 tris."""
+    p = kit._P(B, x, y, z, yaw, "tent")
+    a, b = -w / 2, w / 2
+    f0, f1 = -L / 2, L / 2
+    e = 0.004
+    p.face("CT_PlasterGrey", [(a - 0.05, f0 - 0.05, 0.004), (b + 0.05, f0 - 0.05, 0.004), (b + 0.05, f1 + 0.05, 0.004), (a - 0.05, f1 + 0.05, 0.004)])
+    for s in (-1, 1):                                                 # slopes: outside then inside
+        bx = s * w / 2
+        out = [(bx, f0, 0.01), (0.0, f0, h), (0.0, f1, h), (bx, f1, 0.01)]
+        if s > 0:
+            out = out[::-1]
+        p.face(mat, out)
+        p.face(inner, [(q[0] - s * e, q[1], q[2] - e) for q in out[::-1]])
+    p.face(mat, [(b, f1, 0.01), (0.0, f1, h), (a, f1, 0.01)][::-1])                 # back gable outside (+y)
+    p.face(inner, [(b, f1 - e, 0.01), (0.0, f1 - e, h), (a, f1 - e, 0.01)])
+    # front: the left flap closed (a triangle from the ridge to the middle), the right one tied back in a roll
+    p.face(mat, [(a, f0, 0.01), (0.0, f0, 0.01), (0.0, f0, h)])
+    p.face(inner, [(0.0, f0 + e, h), (0.0, f0 + e, 0.01), (a, f0 + e, 0.01)])
+    p.rod(mat, (b * 0.8, f0 - 0.02, 0.1), (b * 0.12, f0 - 0.02, h * 0.86), 0.07, 4)
+    p.face("CT_PlasterGrey", [(a + 0.06, f0 + 0.02, 0.006), (b - 0.06, f0 + 0.02, 0.006), (b - 0.06, f1 - 0.02, 0.006), (a + 0.06, f1 - 0.02, 0.006)])
+    for v in (f0 - 0.03, f1 + 0.03):                                  # poles and guy lines to pegs
+        p.rod("CT_Aluminium", (0.0, v, 0.0), (0.0, v, h + 0.08), 0.022, 4)
+        vv = v + (-0.5 if v < 0 else 0.5)
+        p.rod("CT_PlasterGrey", (0.0, v, h + 0.05), (0.0, vv, 0.0), 0.007, 3)
+        p.box("CT_Wood", -0.015, 0.015, vv - 0.015, vv + 0.015, 0.0, 0.08, f="xXyYZ")
+    for s in (-1, 1):
+        for v in (f0 + 0.3, f1 - 0.3):
+            p.rod("CT_PlasterGrey", (s * w / 4, v, h / 2), (s * (w / 2 + 0.4), v, 0.0), 0.006, 3)
+    p.cushion("CT_PlasterBlue", 0.0, b - 0.18, f0 + 0.12, f1 - 0.25, 0.006, 0.1, 0.02)      # the sleeping bag
+    p.box("CT_PlasterRed", 0.03, b - 0.22, f1 - 0.45, f1 - 0.25, 0.1, 0.16, f="xXyYZ")       # its pillow
+    p.core(-w * 0.3, -0.02, f0 + 0.1, f1 - 0.1, 0.03, 0.4)              # behind the closed flap, out of sight
+    p.core(0.03, b - 0.22, f0 + 0.15, f1 - 0.3, 0.01, 0.08)              # under the sleeping bag
+    return p.done(solid=solid, footprint=(a - 0.05, b + 0.05, f0 - 0.1, f1 + 0.1))
+
+
+def rucksack(B, x, y, z=0.0, yaw=0.0, mat="CT_PlasterGreen", seed=0):
+    """A canvas rucksack standing up, flap over the top, a side pocket, a rolled mat strapped on top (~60 tris)."""
+    p = kit._P(B, x, y, z, yaw, "rucksack")
+    p.cushion(mat, -0.17, 0.17, -0.1, 0.12, 0.0, 0.5, 0.02)
+    p.box(mat, -0.16, 0.16, -0.13, 0.08, 0.42, 0.52, f="xXyZ")
+    p.box("CT_Leather", -0.1, -0.06, -0.135, -0.12, 0.2, 0.45, f="yZ")
+    p.box("CT_Leather", 0.06, 0.1, -0.135, -0.12, 0.2, 0.45, f="yZ")
+    p.box(mat, -0.12, 0.12, -0.16, -0.1, 0.06, 0.25, f="xXyZ")
+    p.rod("CT_PlasterRed", (-0.22, 0.01, 0.6), (0.22, 0.01, 0.6), 0.13, 6)
+    return p.done(footprint=(-0.2, 0.2, -0.16, 0.12))
+
+
+def table_cloth(B, x, y, z, yaw=45.0, r=0.42, drop=0.16, cell="fabric_4", s=0.5, mat="CT_TileWhite"):
+    """[flat] A round white cloth laid over a round table top at z, falling in a flared skirt, with a square napkin of a
+    fabric cell laid diamond-wise on top (~32 tris)."""
+    p = kit._P(B, x, y, z, yaw, "table_cloth")
+    p.kind = "flat"                                   # it hangs over the table's edge: not a prop standing on something
+    p.lathe(mat, 0, 0, [(r + 0.07, -drop), (r + 0.025, -drop * 0.35), (r + 0.004, 0.0), (r * 0.9, 0.004)], 12, top=True,
+            a0=0.0)
+    h = s / 2
+    p.card_top(cell, -h, h, -h, h, 0.008)
+    return p.done(footprint=(-0.3, 0.3, -0.3, 0.3))
+
+
+def cafe_curtain(B, x, y, z=0.0, yaw=0.0, w=2.0, z0=0.75, z1=1.55, cell="fabric_4", rod=BRASS, folds=6):
+    """[wall] A café half-curtain on a brass rod across the lower half of a window: gathered (a zigzag of cards, so it
+    reads as folds), a frill strip on top. (x, y) = the middle of the window on the inner wall face."""
+    p = kit._P(B, x, y, z, yaw, "cafe_curtain")
+    p.kind = "wall"
+    p.rod(rod, (-w / 2 - 0.05, -0.07, z1 + 0.02), (w / 2 + 0.05, -0.07, z1 + 0.02), 0.018, 4)
+    for s in (-1, 1):
+        p.rod(rod, (s * (w / 2 + 0.03), -0.005, z1 + 0.02), (s * (w / 2 + 0.03), -0.07, z1 + 0.02), 0.014, 3)
+    k = folds * 2
+    T = max(z1 - z0, 0.45)                                            # one repeat of the cell is T m square
+    cw = w / k / T
+    for i in range(k):
+        xa, xb = -w / 2 + w * i / k, -w / 2 + w * (i + 1) / k
+        ya, yb = (-0.05, -0.09) if i % 2 == 0 else (-0.09, -0.05)
+        ua = (i * cw) % 1.0
+        ua = min(ua, 1.0 - cw)
+        p.card(cell, (xa, ya, z0), (xb, yb, z0), (xb, yb, z1), (xa, ya, z1), rect=(ua, 0.0, ua + cw, (z1 - z0) / T))
+    return p.done(footprint=(-w / 2, w / 2, -0.1, 0.0))
+
+
+def cake_stand(B, x, y, z, yaw=0.0, mat="CT_PlasterPink", glass=True):
+    """[prop] A torte on a footed glass stand under a glass dome (on a counter top at z)."""
+    p = kit._P(B, x, y, z, yaw, "cake_stand")
+    p.kind = "prop"
+    p.lathe("CT_Glass", 0, 0, [(0.07, 0.0), (0.03, 0.02), (0.025, 0.09), (0.15, 0.1)], 8, top=True)
+    p.cyl("CT_Wood", 0, 0, 0.1, 0.15, 0.12, 8)
+    p.cyl(mat, 0, 0, 0.15, 0.18, 0.12, 8, r1=0.115)
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        p.box("CT_PlasterRed", 0.08 * math.cos(a) - 0.01, 0.08 * math.cos(a) + 0.01, 0.08 * math.sin(a) - 0.01,
+              0.08 * math.sin(a) + 0.01, 0.18, 0.2, f="xXyYZ")
+    if glass:
+        p.lathe("CT_Glass", 0, 0, [(0.15, 0.1), (0.15, 0.24), (0.1, 0.31), (0.0, 0.33)], 8, top=False)
+        p.lathe(BRASS, 0, 0, [(0.02, 0.33), (0.015, 0.36)], 5, top=True)
+    return p.done()
+
+
+def _cake(p, rnd, u, v, z, r=None):
+    r = r or rnd.choice((0.09, 0.1, 0.11))
+    base = rnd.choice(("CT_Wood", "CT_WoodLight", "CT_PlasterYellow"))
+    top = rnd.choice(("CT_TileWhite", "CT_PlasterPink", "CT_Wood", "CT_PlasterYellow"))
+    p.cyl(base, u, v, z, z + 0.05, r, 8, top=False)
+    p.cyl(top, u, v, z + 0.05, z + 0.075, r, 8, r1=r * 0.95)
+    p.box("CT_PlasterRed", u - 0.012, u + 0.012, v - r * 0.55 - 0.012, v - r * 0.55 + 0.012, z + 0.075, z + 0.095, f="xXyYZ")
+
+
+def cake_counter(B, x, y, z=0.0, yaw=0.0, w=1.5, d=0.62, h=0.95, seed=0, solid=True):
+    """The café's cake counter (customer side -y): a light wooden counter with a pink front panel and a white top,
+    tortes along the front of the top, a two-tier open étagère behind them (tortes below, pastries above), a price
+    card on the front, a torte under a glass dome at one end and one being cut on a stand at the other."""
+    rnd = random.Random(seed)
+    p = kit._P(B, x, y, z, yaw, "cake_counter")
+    a, b = -w / 2, w / 2
+    p.box(WOODL, a, b, -d / 2, d / 2, 0.06, h - 0.04, f="xXyY")
+    p.box("CT_ConcreteDark", a + 0.03, b - 0.03, -d / 2 + 0.03, d / 2 - 0.03, 0.0, 0.06, f="xXyY")
+    p.face("CT_PlasterPink", [(a + 0.06, -d / 2 - 0.004, 0.14), (b - 0.06, -d / 2 - 0.004, 0.14), (b - 0.06, -d / 2 - 0.004, h - 0.12),
+                              (a + 0.06, -d / 2 - 0.004, h - 0.12)])
+    p.bev("CT_TileWhite", a - 0.03, b + 0.03, -d / 2 - 0.03, d / 2 + 0.01, h - 0.04, h, b=0.01)
+    p.card_front("price_1", -0.22, 0.22, h - 0.3, h - 0.16, -d / 2 - 0.008)
+    n = max(2, int((w - 0.5) / 0.3))
+    for i in range(n):                                                # tortes along the front of the top
+        u = a + 0.45 + i * (w - 0.9) / max(1, n - 1)
+        _cake(p, rnd, u, -d / 2 + 0.17, h)
+    for k, (zt, dv, ww) in enumerate(((h + 0.26, 0.24, w - 0.5), (h + 0.48, 0.18, w - 0.8))):     # the étagère
+        v0, v1 = d / 2 - 0.06 - dv, d / 2 - 0.06
+        p.box("CT_Glass", -ww / 2, ww / 2, v0, v1, zt - 0.012, zt, f="xXyYZz")
+        p.box(BRASS, -ww / 2, ww / 2, v0 - 0.006, v0, zt - 0.02, zt, f="yZ")
+        for u in (-ww / 2 + 0.02, ww / 2 - 0.02):
+            p.rod(BRASS, (u, (v0 + v1) / 2, h if k == 0 else h + 0.26), (u, (v0 + v1) / 2, zt - 0.012), 0.016, 4)
+        if k == 0:
+            for i in range(3):
+                _cake(p, rnd, -ww / 2 + 0.14 + i * (ww - 0.28) / 2, (v0 + v1) / 2, zt, r=0.085)
+        else:
+            u = -ww / 2 + 0.05
+            while u < ww / 2 - 0.1:                                   # pastries: eclairs and «картошка» in a row
+                p.box(rnd.choice(("CT_Wood", "CT_PlasterYellow", "CT_PlasterPink", "CT_TileWhite")), u, u + 0.08,
+                      v0 + 0.04, v1 - 0.04, zt, zt + 0.035, f="xXyYZ")
+                u += 0.11
+    p.core(a + 0.05, b - 0.05, -d / 2 + 0.05, d / 2 - 0.05, 0.1, h - 0.06)
+    r = p.done(solid=solid, top=h, front=0.6)
+    cake_stand(B, *_w(B, x, y, yaw, b - 0.17, -0.08), z + h, yaw, mat="CT_PlasterPink")
+    cake_stand(B, *_w(B, x, y, yaw, a + 0.17, -0.08), z + h, yaw, mat="CT_TileWhite", glass=False)    # the one being cut
+    return r
+
+
+def _w(B, x, y, yaw, u, v):
+    a = math.radians(yaw)
+    return (x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a))
+
+
+def runner(B, x0, x1, y0, y1, z, cell="rug_3", along="x", tile=None):
+    """[flat] A carpet runner («дорожка»): the cell repeated along its length (square repeats, the stripes along the
+    runner), a dark edge line each side."""
+    p = kit._P(B, 0.0, 0.0, z, 0.0, "runner")
+    p.kind = "flat"
+    if along == "x":
+        wd = y1 - y0
+        t = tile or wd
+        n = max(1, int(round((x1 - x0) / t)))
+        sx = (x1 - x0) / n
+        for i in range(n):
+            p.card_top(cell, x0 + i * sx, x0 + (i + 1) * sx, y0, y1, 0.0)
+    else:
+        wd = x1 - x0
+        t = tile or wd
+        n = max(1, int(round((y1 - y0) / t)))
+        sy = (y1 - y0) / n
+        for i in range(n):
+            p.card_top(cell, x0, x1, y0 + i * sy, y0 + (i + 1) * sy, 0.0, turn=1)
+    return p.done()
+
+
+def wall_cards(B, p0, p1, z0, z1, cell, tile=0.6, skip=None, off=0.006, name="wallpaper"):
+    """[wall] Wallpaper on any straight wall: an atlas cell per tile from world point p0 to p1 (seen from the room,
+    p0 on the left), `off` m in front of the wall face. skip(t, z) -> True leaves a tile out (t = 0..1 along the wall,
+    z over the floor): windows, doors, things on the wall."""
+    p = kit._P(B, 0.0, 0.0, 0.0, 0.0, name)
+    p.kind = "flat"
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    L = math.hypot(dx, dy)
+    ux, uy = dx / L, dy / L
+    nx, ny = uy, -ux                                       # the wall's normal into the room (p0 left, p1 right)
+    q0 = (p0[0] + nx * off, p0[1] + ny * off)
+    n = max(1, int(round(L / tile)))
+    m = max(1, int(round((z1 - z0) / tile)))
+    st_, sz = L / n, (z1 - z0) / m
+    for i in range(n):
+        for j in range(m):
+            a, b = i * st_, (i + 1) * st_
+            c, e = z0 + j * sz, z0 + (j + 1) * sz
+            if skip and skip((a + b) / 2 / L, (c + e) / 2):
+                continue
+            A = (q0[0] + ux * a, q0[1] + uy * a)
+            Bp = (q0[0] + ux * b, q0[1] + uy * b)
+            p.card(cell, (A[0], A[1], c), (Bp[0], Bp[1], c), (Bp[0], Bp[1], e), (A[0], A[1], e))
+    return p.done()
+
+
+def wall_band(B, p0, p1, z0, z1, mat, off=0.006, gaps=()):
+    """[flat] A flat band of a material on a wall from p0 to p1 (room seen with p0 left), z0..z1 over the floor's
+    z (absolute), `off` m out from the face; gaps: (t0, t1) fractions along the wall left out (windows)."""
+    m = B.detail
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    L = math.hypot(dx, dy)
+    ux, uy = dx / L, dy / L
+    nx, ny = uy, -ux
+    spans, t = [], 0.0
+    for g0, g1 in sorted(gaps):
+        if g0 > t:
+            spans.append((t, g0))
+        t = max(t, g1)
+    if t < 1.0:
+        spans.append((t, 1.0))
+    for t0, t1 in spans:
+        A = (p0[0] + dx * t0 + nx * off, p0[1] + dy * t0 + ny * off)
+        Bp = (p0[0] + dx * t1 + nx * off, p0[1] + dy * t1 + ny * off)
+        m.face(mat, [(A[0], A[1], z0), (Bp[0], Bp[1], z0), (Bp[0], Bp[1], z1), (A[0], A[1], z1)])
+
+
+def pingpong_table(B, x, y, z=0.0, yaw=0.0, L=2.74, W=1.525, h=0.76, top="CT_PlasterGreen", seed=0, solid=True):
+    """A table-tennis table for show: the green top with its white lines, the net on two clamps, folding legs, two bats
+    and a ball left on it (~130 tris). Long side along x."""
+    p = kit._P(B, x, y, z, yaw, "pingpong_table")
+    a, b = -L / 2, L / 2
+    p.box(top, a, b, -W / 2, W / 2, h - 0.03, h, f="xXyYZ")
+    zt = h + 0.002
+    for (x0, x1, y0, y1) in ((a, b, -W / 2, -W / 2 + 0.02), (a, b, W / 2 - 0.02, W / 2), (a, a + 0.02, -W / 2, W / 2),
+                             (b - 0.02, b, -W / 2, W / 2), (a, b, -0.0015, 0.0015)):
+        p.face("CT_TileWhite", [(x0, y0, zt), (x1, y0, zt), (x1, y1, zt), (x0, y1, zt)])
+    for u in (a + 0.25, b - 0.25):
+        for v in (-W / 2 + 0.15, W / 2 - 0.15):
+            p.box("CT_Steel", u - 0.02, u + 0.02, v - 0.02, v + 0.02, 0.0, h - 0.03, f="xXyY")
+        p.box("CT_Steel", u - 0.015, u + 0.015, -W / 2 + 0.15, W / 2 - 0.15, 0.12, 0.15, f="xXyYZ")
+    p.box("CT_PlasterGrey", -0.004, 0.004, -W / 2 - 0.15, W / 2 + 0.15, h, h + 0.15, f="xX")
+    p.box("CT_TileWhite", -0.006, 0.006, -W / 2 - 0.15, W / 2 + 0.15, h + 0.14, h + 0.155, f="xXZ")
+    for v in (-W / 2 - 0.15, W / 2 + 0.15):
+        p.box("CT_Steel", -0.015, 0.015, v - 0.015, v + 0.015, h - 0.05, h + 0.16, f="xXyYZ")
+    for (u, v, ang, mat) in ((a + 0.55, -0.25, 30.0, "CT_PlasterRed"), (b - 0.7, 0.3, 200.0, "CT_PlasterRed")):
+        c, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        p.cyl(mat, u, v, h + 0.003, h + 0.013, 0.075, 6)
+        p.box("CT_Wood", u + c * 0.07 - 0.02, u + c * 0.07 + 0.02 + c * 0.06, v + s_ * 0.07 - 0.015, v + s_ * 0.07 + 0.015,
+              h + 0.003, h + 0.02, f="xXyYZ")
+    ball(p, "CT_TileWhite", 0.4, 0.1, h + 0.022, 0.02, 4)
+    p.core(a + 0.3, b - 0.3, -W / 2 + 0.2, W / 2 - 0.2, h - 0.026, h - 0.006)        # inside the top
+    return p.done(solid=solid, top=h, footprint=(a, b, -W / 2 - 0.15, W / 2 + 0.15))
