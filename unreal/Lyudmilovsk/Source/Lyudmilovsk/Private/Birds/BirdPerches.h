@@ -2,10 +2,14 @@
 
 #include "CoreMinimal.h"
 
+#include <atomic>
+
 class AActor;
 class UWorld;
 struct FHitResult;
 struct FCollisionQueryParams;
+struct FPlantSeason;
+struct FPlantSpecies;
 
 /**
  * Where the player bird can land when it is pulled to a perch (hold Q, "the landing magnet"): a real branch of a
@@ -86,6 +90,22 @@ private:
 		float Along;   // 0 at the branch's base .. 1 at its tip (twigs sway toward their tips)
 	};
 	const TArray<FSeg>& Branches(UWorld* World, const FTree& T);
+	/** T's branch pieces in world space from its skeleton (any thread: the species is the caller's copy). */
+	static void BuildSegs(const FPlantSpecies& Sp, const FTree& T, const FPlantSeason& Season, TArray<FSeg>& Out);
+
+	/** A tree's branches built on a worker for FindNear (lyud.Birds.PerchAsync): the pieces, once bDone. */
+	struct FBuildJob
+	{
+		std::atomic<bool> bDone{ false };
+		TArray<FSeg> Segs;
+	};
+	TMap<uint64, TSharedPtr<FBuildJob, ESPMode::ThreadSafe>> Building;
+	/** Takes the worker builds that are done into BranchCache (game thread). */
+	void CollectBuilds();
+	/** Starts T's branches on a worker (at most a couple at a time); false when it can't now. */
+	bool StartBuild(UWorld* World, const FTree& T, uint64 Key);
+	/** The widest crown of Trees, cm (ForEachBranch looks this far round in the grid). */
+	float MaxCrownRadius = 0.f;
 
 	TArray<FTree> Trees;
 	TMap<FIntPoint, TArray<int32>> Grid;   // 20 m cells -> Trees
