@@ -62,7 +62,7 @@ to = hero
 age = adult elder
 hours = 18-22
 say town.greet_evening_train.1 | Добрый вечер. Завтра в семь глянь на море: из тоннеля выйдет «Жёлтая стрела». Красота. | Evening. Look at the sea at seven tomorrow: the Yellow Arrow comes out of the tunnel. Quite a sight. | こんばんは。明日の朝七時、海を見てごらん。トンネルから「黄色い矢」が出てくるよ。
-say town.greet_evening_train.2 | Вечер добрый. Хочешь на «Жёлтой стреле» прокатиться — к семи утра будь на «Пляже». Она не ждёт. | Evening. Want a ride on the Yellow Arrow? Be at the Beach halt by seven in the morning. It doesn't wait. | こんばんは。「黄色い矢」に乗りたいなら、朝七時までに海辺の停留所へ。待ってくれないよ。
+say town.greet_evening_train.2 | Вечер добрый. Хочешь на «Жёлтой стреле» прокатиться — к семи утра будь на «Пляже». Она не ждёт. | Evening. Want to ride the Yellow Arrow? Be at the Beach halt by seven a.m. It won't wait. | こんばんは。「黄色い矢」に乗りたいなら、朝七時までに海辺の停留所へ。待ってくれないよ。
 say town.greet_evening_train.3 | Добрый вечер. Завтра вставай пораньше: ровно в семь по морю пойдёт жёлтый поезд, ярче солнца. | Evening. Up early tomorrow: at seven a yellow train runs along the sea, brighter than the sun. | こんばんは。明日は早起きしな。七時ちょうどに黄色い列車が海沿いを走る。お日さまより明るいよ。
 
 [greet_night]
