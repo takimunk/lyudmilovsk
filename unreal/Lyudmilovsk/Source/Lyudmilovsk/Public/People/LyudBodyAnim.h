@@ -258,7 +258,10 @@ public:
 	/** The steps' length against the walk clip's (ANpcBody works it out from the speed; 1 = as the clip). Eased. */
 	void SetStride(float Scale) { StrideWant = Scale; }
 	/** Looks at the look candidate for Seconds from now (somebody noticed something), not when it happens to. */
-	void Attend(float Seconds) { bAttending = true; AttendUntil = Clock + Seconds; }
+	/** bWideLook: an over-the-shoulder look (a goodbye, an answer to a wave behind) may reach round past 70 deg, the back
+	 *  twisting; every other look stays within the head's own reach (people-1222: every noticing look twisted the chest
+	 *  over still legs, the hanging arms swung into the thighs). */
+	void Attend(float Seconds, bool bWideLook = false) { bAttending = true; AttendUntil = Clock + Seconds; bWideAsked = bWideLook; }
 	/** The body is given to somebody else (the town's body pool): no gesture, fist, desk hands, lean or breathlessness
 	 *  of the last person's carried over (an unseen body's update doesn't run, so they would ease out on the new one). */
 	void ResetForNewPerson();
@@ -329,6 +332,7 @@ private:
 	const APlayerCameraManager* PlayerCamera();
 	float CandidateUntil = -1.f;
 	bool bAttending = false;
+	bool bWideAsked = false;
 	float AttendUntil = 0.f;
 	float WanderAt = 0.f;
 	FVector2D Wander = FVector2D::ZeroVector;      // yaw, pitch (deg) of an idle look about

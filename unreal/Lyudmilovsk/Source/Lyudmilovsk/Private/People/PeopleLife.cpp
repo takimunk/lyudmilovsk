@@ -1790,7 +1790,8 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 					}
 					if (bTarget)
 					{
-						Body->LookAtPoint(Target, St.LookUntil - MNow.Clock);
+						// (a goodbye or an answer to someone behind may reach over the shoulder; LookAt >= 0 is a person)
+						Body->LookAtPoint(Target, St.LookUntil - MNow.Clock, St.LookAt >= 0);
 						if (St.bTurn)
 						{
 							Yaw = (float)(Target - At).Rotation().Yaw;
@@ -4055,13 +4056,13 @@ void ANpcBody::SetManner(uint8 InManner, uint8 InProp, float Since, float Left, 
 	}
 }
 
-void ANpcBody::LookAtPoint(const FVector& Where, float Seconds)
+void ANpcBody::LookAtPoint(const FVector& Where, float Seconds, bool bOverShoulder)
 {
 	if (ULyudBodyAnimInstance* Anim = Cast<ULyudBodyAnimInstance>(Mesh->GetAnimInstance()))
 	{
 		Anim->SetLookCandidate(Where, true);
 		Anim->HoldLookCandidate(Seconds);
-		Anim->Attend(Seconds);
+		Anim->Attend(Seconds, bOverShoulder);
 		bLookGiven = true;
 		LookGivenUntil = Clock + Seconds;
 	}
@@ -5600,6 +5601,28 @@ static FAutoConsoleCommandWithWorldAndArgs GPeopleOrder(TEXT("lyud.People.Order"
 			const bool bOk = People->Order(People->FindPerson(Args[0]), Args[1], Args.Num() > 2 ? Args[2] : FString());
 			UE_LOG(LogTemp, Warning, TEXT("People: order %s %s: %s"), *Args[0], *Args[1], bOk ? TEXT("going") : TEXT("can't"));
 		}
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GPeopleLookTest(TEXT("lyud.People.LookTest"),
+	TEXT("lyud.People.LookTest <key> <yaw deg> [seconds 8] [over shoulder 0|1]: the drawn body looks at a head-high point 2 m away, ")
+	TEXT("turned by yaw from its facing (+ = its left); tests of how far the neck, chest and back go (people_lineup.py LINEUP_LOOK)."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UPeopleLifeSubsystem* People = UPeopleLifeSubsystem::Get(World);
+		ANpcBody* Body = People && Args.Num() >= 2 ? Cast<ANpcBody>(People->GetShownBody(People->FindPerson(Args[0]))) : nullptr;
+		if (!Body)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("People: look test %s: not drawn"), Args.Num() ? *Args[0] : TEXT("?"));
+			return;
+		}
+		const float Yaw = FCString::Atof(*Args[1]);
+		const float Seconds = Args.Num() > 2 ? FCString::Atof(*Args[2]) : 8.f;
+		const bool bOver = Args.Num() > 3 ? FCString::Atoi(*Args[3]) != 0 : true;
+		// the mesh faces +Y in its own space, its left is +X: turn the facing by yaw about up (positive yaw = to its left)
+		const FVector Fwd = Body->GetActorForwardVector().RotateAngleAxis(-Yaw, FVector::UpVector);
+		const FVector Where = Body->GetActorLocation() + Fwd * 200.f + FVector(0.f, 0.f, 70.f);
+		Body->LookAtPoint(Where, Seconds, bOver);
+		UE_LOG(LogTemp, Warning, TEXT("People: look test %s yaw %.0f for %.0f s%s"), *Args[0], Yaw, Seconds, bOver ? TEXT(" over shoulder") : TEXT(""));
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GPeopleCondition(TEXT("lyud.People.Condition"),

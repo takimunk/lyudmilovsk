@@ -40,8 +40,20 @@ machine grows the same floor). What grows where comes from the stand round the c
 other broadleaf, and the light in the gaps) and patches over metres: lingonberry and heather under pines, wood sorrel
 and buckler fern under spruce in damp ground, bracken in light birch stands, bilberry under all conifers, lichen in dry
 open pine wood, feather moss carpets under the canopy. Three bands are laid out to their reach (near 18 m, mid 42 m,
-far 70 m) plus a 12 m margin; when the camera has moved 6 m the kinds are re-committed a couple per frame from the
-cells already laid. Kinds are hierarchical instances (HISM), each culled at its own distance with a fade.
+far 70 m) plus a 12 m margin; when the camera has moved 6 m the kinds are re-committed from the cells already laid.
+A commit is incremental (`lyud.ForestFloor.Incremental`, on by default): only the pieces that came into or left the
+kind's ring (cull + margin round the layout centre) change. A piece that went frees its instance, a piece that came
+takes a free instance (`UpdateInstanceTransform` + custom data) or is added on the end, and any left over are filled
+from the end and the end removed. A kind with no change sends nothing. Nothing makes the render state again
+(`MarkRenderStateDirty`), so the shadow-casting kinds no longer drop the virtual shadow map's cache over their whole
+bounds at every step. Each piece remembers its instance (`FCellItem::Slot`), each instance its piece
+(`FKind::Slots`), and a cell that is dropped or a near band that is laid again frees its pieces' instances first. The
+falling leaves are kept by a key per leaf (its tree and number). Up to 8 kinds are committed a frame while they stay
+within ~3000 instances touched (2 a frame for the full commit). `0` gives the old full commit (`ClearInstances` + all
+of it again + a new render state, a couple of kinds a frame). For the same camera position both show the same
+instances at the same transforms, with the same cull distances, density and seeds; only the instances' order differs.
+`tools/forestfloorsim/run.sh` checks this headless (below). Kinds are hierarchical instances (HISM), each culled at
+its own distance with a fade.
 
 ## Season and weather
 
@@ -66,7 +78,9 @@ Parameters (added to `/Game/Weather/MPC_LyudWeather`: a landscape material may r
 ## Console
 
 `lyud.ForestFloor 0` hides it all (and the ground's litter). `lyud.ForestFloor.Guard 0` drops the site guard, `-1` also ignores the terrain mask (the old placement on a ground built before its forest channel: any landscape among any trees); both lay out again, tests only. `lyud.ForestFloor.Density` (next layout),
-`lyud.ForestFloor.Shadows 0` (no piece casts a shadow; the graphics levels set it, off at Low, docs/graphics.md), `lyud.ForestFloor.Debug 1`, `lyud.ForestFloor.Wet / Rime / Dry` force the weather (negative:
+`lyud.ForestFloor.Shadows 0` (no piece casts a shadow; the graphics levels set it, off at Low, docs/graphics.md),
+`lyud.ForestFloor.Incremental 0` (the old full commit at every relayout, for an A/B), `lyud.ForestFloor.Debug 1` (also the
+commits so far, instances touched per commit and per kind), `lyud.ForestFloor.Wet / Rime / Dry` force the weather (negative:
 the weather's).
 
 ## Performance
@@ -90,7 +104,7 @@ shadow map; no WPO); moss and leaves culled at ~13-15 m, herbs at 26-42 m with a
   Shots in `Saved/forestfloor_shots/`. FLOORTEST lines list every kind's instances, triangles and its mesh lint.
 - Mesh lint (`ForestFloorMeshes::Lint`, in `DescribeState`): degenerate triangles, UV stretch (UVs in metres), coplanar
   overlapping faces of different parts, NaNs; every debris kind must read 0.
-- `tools/bench_forest.sh nofloor floorhalf`: one-process A/B.
+- `tools/bench_forest.sh nofloor floorhalf floorfull`: one-process A/B (`floorfull`: the old full commit, `lyud.ForestFloor.Incremental 0`).
 - `unreal/scripts/audit_forestfloor.sh` (offscreen `-game`, winter): the Academgorodok's square, yard and garden with
   the old placement (`lyud.ForestFloor.Guard -1`, `FLOOR_BEFORE=0` for the mask-only one) and the guarded one, a forest view, then `AForestFloor::AuditMap` lays
   out every cell of the map without showing it and counts pieces outside the woods or within 15 m of paving, a yard or a
@@ -98,6 +112,13 @@ shadow map; no WPO); moss and leaves culled at ~13-15 m, herbs at 26-42 m with a
   checks those files against `world_map.py`'s zones (Academgorodok, town, streets, club path, forecourt, promenade,
   stations, pylons, houses, beach, outside the old/wet tiles) independently of the walk grid.
 - Terrain relief without UE: build `TerrainGen.cpp` with a small clang++ driver (docs/terrain.md).
+- Commits without UE: `tools/forestfloorsim/run.sh [metres]` copies the commit functions out of `ForestFloor.cpp`
+  unchanged and builds them against a mock HISM (`mock.h`). It walks with the Tick's layout round it (58 kinds with the
+  real bands, culls and densities, cells dropped behind, the near band laid again, snow coming and going). After every
+  commit it checks that each kind shows exactly the full layout's instances and custom data, and it counts the
+  instances touched per 6 m step. 2026-12-22, a 1.2 km walk: full commit 226k instances touched a step (58 kinds
+  cleared and sent again, 14 shadow kinds with 597 instances re-sent); incremental 16k a step (the rings' edges; the
+  shadow kinds 33 instances), no render state made again, 0 mismatches, with in-order and swap removal both.
 
 ## Known gaps
 

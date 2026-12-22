@@ -116,6 +116,8 @@ private:
 		// what their hands do on their feet (DriveBody): LyudPeople::EManner as a number, since the hall's Clock
 		uint8 HallManner = 0;
 		float MannerFrom = 0.f;
+		// planned, the body not made yet (MakeWaitingBodies: one a frame, once its model is in memory); not presented yet
+		bool bPending = false;
 	};
 
 	UPROPERTY(Transient) TObjectPtr<ALyudCableway> Way;
@@ -161,6 +163,14 @@ private:
 	void SpawnPeople();
 	void ClearPeople();
 	bool SpawnPerson(FPerson& P);
+	/** P's body made now (SpawnPerson's work before the hall's bodies came one a frame). */
+	bool MakeBody(FPerson& P);
+	/** The waiting people's bodies (bPending), lyud.Transport.HallBodiesPerFrame a frame, each once its model is loaded. */
+	void MakeWaitingBodies();
+	/** The models the hall is about to show (the staff on shift, the riders in it, the hands' props) asked for in the
+	 *  background while the player is still far (a synchronous load when the people are made stalled the frame). */
+	void PrefetchPeople();
+	float PrefetchTimer = 0.f;
 	void Churn(const FVector& Cam, const FVector& Look);
 	int32 WantPassengers() const;
 	bool StaffOnDuty() const;

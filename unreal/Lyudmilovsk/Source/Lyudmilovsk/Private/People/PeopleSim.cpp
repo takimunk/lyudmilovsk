@@ -3,6 +3,8 @@
 
 #include <cstring>
 #include <algorithm>
+#include <iterator>
+#include <type_traits>
 #include <cmath>
 #include <limits>
 #include <cstdio>
@@ -223,6 +225,22 @@ namespace LyudPeople
 		{
 			return false;
 		}
+		// the tables are whole: what their doubling as they were read left over given back (~5 MB of the slots' rows, the
+		// places' and the activities'), a little room kept for the few added later (UpdateSnowSlots' place and its six)
+		auto Trim = [](auto& Rows, size_t More)
+		{
+			if (Rows.capacity() > Rows.size() + More)
+			{
+				std::remove_reference_t<decltype(Rows)> Kept;
+				Kept.reserve(Rows.size() + More);
+				Kept.insert(Kept.end(), std::make_move_iterator(Rows.begin()), std::make_move_iterator(Rows.end()));
+				Rows.swap(Kept);
+			}
+		};
+		Trim(Slots, 16);
+		Trim(Places, 4);
+		Trim(Activities, 0);
+		Trim(People, 0);
 		Index();
 		return true;
 	}
@@ -3500,8 +3518,18 @@ namespace LyudPeople
 					}
 				}
 			}
+			// the most the score below can be lowered from the walk to a slot of this place (the rest only adds; their own club
+			// seat aside): a slot whose walk alone, less all of that, is a metre over the best so far can't be chosen, and isn't
+			// looked at (SlotFits is the costly part; a kid to mind or a meeting here score otherwise, and are always looked at)
+			const bool bBound = Best >= 0 && MindKid < 0 && !(bOuting && PiIdx == MeetAt);
+			const float Off = Company + (bPull ? std::max(0.f, Pull * Opt.PullMeters) : 0.f) + (bFond ? std::max(0.f, Fondness) : 0.f);
 			for (const int S : Pl.Slots)
 			{
+				if (bBound && (Slots[S].Approach - From).Len2D() - Off > BestScore + 1.f
+					&& !(Slots[S].Kind == "club_seat" && Slots[S].Tag == P.ClubSeat))
+				{
+					continue;
+				}
 				if (!SlotFits(P, A, S))
 				{
 					continue;

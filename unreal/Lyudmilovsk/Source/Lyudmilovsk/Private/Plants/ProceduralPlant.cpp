@@ -1685,11 +1685,14 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 		// (only the hero picks: a bird the player has become gets no "pick up" line it cannot use)
 		// (nor with the hands on a bicycle's bars, a ladder's rungs or in the water, nor while the hand is already taking
 		// something: OnInteract refuses there, so the line offered what E would not do)
-		const UHeroReachComponent* PickReach = UHeroReachComponent::GetForPlayer(this);
-		const AHeroCharacter* PickHero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
-		const bool bAimed = bAllowPick && !GetSpecies().FruitItem.IsNone() && PickReach && !PickReach->IsBusy()
+		// (the lookups only for a plant whose fruit can be picked, the UI's only when the line changes or is up: every
+		// tree with fruit on the ground ticks this)
+		const bool bFruitPickable = bAllowPick && !GetSpecies().FruitItem.IsNone();
+		const UHeroReachComponent* PickReach = bFruitPickable ? UHeroReachComponent::GetForPlayer(this) : nullptr;
+		const AHeroCharacter* PickHero = bFruitPickable ? Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)) : nullptr;
+		const bool bAimed = bFruitPickable && PickReach && !PickReach->IsBusy()
 			&& !(PickHero && PickHero->IsHandTaken()) && AimedFruit() != nullptr;
-		ULyudInventoryUI* PickUI = ULyudInventoryUI::Get(this);
+		ULyudInventoryUI* PickUI = bAimed || bPickPrompt ? ULyudInventoryUI::Get(this) : nullptr;
 		// put up when it first shows; again once the one slot came free after a door or a bench took it (the line was gone
 		// for good while E still picked); rewritten after a language switch only while it is still the plant's
 		const UObject* PickLineOwner = PickUI ? PickUI->GetPromptOwner() : nullptr;

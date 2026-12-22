@@ -1030,6 +1030,9 @@ void ULyudYardGames::Present(float DeltaTime)
 	{
 		It.Value.bSeen = false;
 	}
+	// a game coming into view made all its kids' bodies in one frame (a few ms each): one a frame now, the rest in the next
+	// frames while the yard is still far off (drawn to 150 m)
+	int32 NewKidBodies = 0;
 	for (const LyudYard::FGame& G : Model->Games)
 	{
 		if (!Drawn.Contains(G.Uid))
@@ -1053,10 +1056,11 @@ void ULyudYardGames::Present(float DeltaTime)
 				// the model loaded in the background first (asked again next frame): Setup's load would stall the frame,
 				// once for every kid of a game coming into view (the name copied only once it is ready, not every frame of the wait)
 				const FString& WaitModel = Life->ShownModelRef(K.Id);
-				if (WaitModel.IsEmpty() || !ANpcBody::IsModelReady(this, WaitModel))
+				if (WaitModel.IsEmpty() || !ANpcBody::IsModelReady(this, WaitModel) || NewKidBodies >= 1)
 				{
 					continue;
 				}
+				NewKidBodies++;
 				const FString ModelName = WaitModel;
 				FActorSpawnParameters SP;
 				SP.ObjectFlags |= RF_Transient;

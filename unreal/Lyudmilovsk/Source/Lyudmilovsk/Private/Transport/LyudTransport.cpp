@@ -14,6 +14,7 @@
 #include "Festival/LyudFestival.h"
 #include "Plants/GameCalendar.h"
 #include "Weather/LyudWeather.h"
+#include "World/LyudPrefetch.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/WidgetComponent.h"
@@ -942,6 +943,9 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 		Mood.bRain = WS.PrecipRate > 0.1f;
 	}
 	bKidAtGlass = false;
+	// a cabin coming within reach made all its riders' bodies in one frame (spawn, mesh, anim instance: a few ms each, up to
+	// eight aboard); one a frame now, the rest in the next frames, while the cabin is still ~90 m off
+	int32 NewRiderBodies = 0;
 	for (int32 C = 0; C < Cabins.Num() && C < SimNum(Net->Cabins); C++)
 	{
 		ALyudCabin* A = Cabins[C];
@@ -1001,6 +1005,10 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				{
 					continue;       // no model to show them by: not tried again every frame
 				}
+				if (NewRiderBodies >= 1)
+				{
+					continue;       // made in a later frame
+				}
 				// their own face: the model the town shows them by, else their pool model
 				const FString Key = UTF8_TO_TCHAR(Life->Riders[Rider].Key.c_str());
 				const int32 Pid = People ? People->FindPerson(Key) : -1;
@@ -1018,6 +1026,7 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				SP.ObjectFlags |= RF_Transient;
 				SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 				Body = GetWorld()->SpawnActor<ANpcBody>(T.GetLocation(), T.Rotator(), SP);
+				NewRiderBodies++;
 				if (Body && !Body->Setup(Model, FString()))
 				{
 					Body->Destroy();
@@ -1032,14 +1041,12 @@ void ULyudTransportSubsystem::DrawLifeRiders(const FVector& View, float DeltaTim
 				Body->Tags.Add(TEXT("StationLife"));
 				// the book in the hands of those who read on the way (the Read clip held its two hands round nothing: only the
 				// town's life gives its bodies their book)
-				if (!bRiderBookLooked)
+				// (loaded in the background: the first rider's synchronous load of it stalled that frame; the riders made
+				// meanwhile go without it)
+				if (!bRiderBookLooked && ULyudPrefetch::Ready(this, TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book")))
 				{
 					bRiderBookLooked = true;
 					RiderBook = FindObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"));
-					if (!RiderBook)
-					{
-						RiderBook = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-					}
 				}
 				Body->SetPoseProps(RiderBook, nullptr);
 				// seated in a cabin seen mostly from the ground below or the next pylon: posed every frame only within ~20 m

@@ -668,7 +668,7 @@ public:
 	 *  made yet), StandMesh: what stands before them (a painter's easel). Drive does the gesture and holds the prop. */
 	void SetManner(uint8 Manner, uint8 Prop, float Since, float Left, bool bLeftHanded, class UStaticMesh* PropMesh, class UStaticMesh* StandMesh);
 	/** What they look at for the next Seconds (somebody passing, the player running by), then nothing in particular again. */
-	void LookAtPoint(const FVector& Where, float Seconds);
+	void LookAtPoint(const FVector& Where, float Seconds, bool bOverShoulder = false);
 	/** Drops a look given and not yet seen by the body's anim update. Seldom needed: a look lasts one anim update, so one not
 	 *  given again is gone by itself (give LookAtPoint every frame it should hold). The life itself never calls it: it would
 	 *  wipe other features' looks given the same frame. */

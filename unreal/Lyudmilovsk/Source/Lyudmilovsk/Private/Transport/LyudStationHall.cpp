@@ -20,6 +20,7 @@
 #include "People/TownTalk.h"
 #include "Plants/GameCalendar.h"
 #include "Weather/LyudWeather.h"
+#include "World/LyudPrefetch.h"
 #include "UI/LyudGameScreen.h"
 #include "HeroCharacter.h"
 #include "LyudInventory.h"
@@ -52,13 +53,26 @@ static TAutoConsoleVariable<int32> CVarHallWalk(TEXT("lyud.Transport.HallWalk"),
 	TEXT("1: the station halls' walkers go round the stairwell, the furniture and the people (HallWalk.h); 0: the old straight walks (compare)."));
 static TAutoConsoleVariable<int32> CVarHallWalkDebug(TEXT("lyud.Transport.HallWalkDebug"), 0,
 	TEXT("1: the station halls' walkers' routes drawn (green), held up: red; the bodies they keep off (circles, MinSep)."));
+static TAutoConsoleVariable<int32> CVarHallBodiesPerFrame(TEXT("lyud.Transport.HallBodiesPerFrame"), 1,
+	TEXT("How many of a station hall's people get their body in one frame, each once its model is loaded in the background ")
+	TEXT("(docs/perfhunt/hall_1222.md); 0: all at once with a synchronous load (the old way, A/B)."));
 
 namespace
 {
 	// how near the player must be (cm, to the hall's middle) for its lamps, and for its people (with a margin to let go)
 	constexpr float LightsOn = 4500.f;
-	constexpr float PeopleOn = 3500.f;
+	// (42 m, was 35: the bodies now come one a frame, each once its model is loaded, so they start a little farther off)
+	constexpr float PeopleOn = 4200.f;
 	constexpr float PeopleOff = 5000.f;
+	// the models of the staff on shift and the riders in the hall are asked for in the background from here on
+	constexpr float PrefetchOn = 9000.f;
+	// the props in the hands of the hall's readers, eaters and coffee drinkers (SpawnPerson's book, spoon, cup and paper)
+	const TCHAR* const HallPropPaths[] = {
+		TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"),
+		TEXT("/Game/Food/Meshes/SM_Spoon.SM_Spoon"),
+		TEXT("/Game/Characters/Humans/Props/SM_Prop_cup.SM_Prop_cup"),
+		TEXT("/Game/Characters/Humans/Props/SM_Prop_newspaper.SM_Prop_newspaper"),
+	};
 	// the hall's people only while the player is about level with it (the tower's stair below, the platforms beside)
 	constexpr float LevelBand = 1200.f;
 
@@ -685,7 +699,7 @@ FString ALyudStationHall::LifeModel(const FString& Key, const FString& Mesh, int
 
 void ALyudStationHall::Unpresent(FPerson& P)
 {
-	if (P.Pid >= 0)
+	if (P.Pid >= 0 && !P.bPending)      // a body still to come was never presented
 	{
 		// counted with the cabins' riders (the same person may sit in a cabin while their hall body waits to go unseen)
 		if (ULyudTransportSubsystem* Tr = ULyudTransportSubsystem::Get(this))
@@ -724,6 +738,100 @@ int32 ALyudStationHall::WantPassengers() const
 
 bool ALyudStationHall::SpawnPerson(FPerson& P)
 {
+	// the hall's people were all made in one frame as the player came near (a spawn, a mesh, an anim instance each, and a
+	// synchronous load of any model not in memory: 10-100 ms once an approach); now the body comes in a later frame, one a
+	// frame, each once its model is loaded in the background (MakeWaitingBodies), asked for here. The caller keeps P as
+	// before; P has no body until then (the town keeps showing a person of its life meanwhile)
+	if (CVarHallBodiesPerFrame.GetValueOnGameThread() <= 0)
+	{
+		return MakeBody(P);
+	}
+	P.Body = nullptr;
+	P.bPending = true;
+	ANpcBody::IsModelReady(this, P.Model);
+	return true;
+}
+
+void ALyudStationHall::MakeWaitingBodies()
+{
+	const int32 Budget = FMath::Max(1, CVarHallBodiesPerFrame.GetValueOnGameThread());
+	int32 NewBodies = 0;
+	for (int32 I = 0; I < People.Num() && NewBodies < Budget; I++)
+	{
+		FPerson& P = People[I];
+		if (!P.bPending || !ANpcBody::IsModelReady(this, P.Model))
+		{
+			continue;       // asked again next frame
+		}
+		P.bPending = false;
+		NewBodies++;
+		if (MakeBody(P))
+		{
+			ANpcBody::ReleaseModel(this, P.Model);      // the body holds it now
+		}
+		else
+		{
+			// no model to show them by (as a body that could not be made before: a staff role is held, a place freed)
+			P.Pid = -1;
+			if (Slots.IsValidIndex(P.Slot) && Slots[P.Slot].Who == I)
+			{
+				Slots[P.Slot].Who = -1;
+			}
+		}
+	}
+}
+
+void ALyudStationHall::PrefetchPeople()
+{
+	for (const TCHAR* const PropPath : HallPropPaths)
+	{
+		ULyudPrefetch::Ready(this, PropPath);
+	}
+	const ULyudTransportSubsystem* Tr = ULyudTransportSubsystem::Get(this);
+	const LyudTransport::FStationLife* Life = Tr ? Tr->GetLife() : nullptr;
+	int32 PrefetchPid = -1;
+	// the staff as SpawnPeople makes them (the rota's on shift, else the plan's own)
+	for (const FPerson& Plan : StaffPlan)
+	{
+		FString StaffModel = Plan.Model;
+		if (Life)
+		{
+			const int32 OnShift = Life->OnShift(Station, TCHAR_TO_UTF8(*Plan.Role.ToString()), Tr->LifeWeekday(), Tr->LifeHour());
+			if (OnShift < 0)
+			{
+				continue;
+			}
+			const LyudTransport::FLifeStaff& St = Life->Staff[OnShift];
+			const FString M = LifeModel(UTF8_TO_TCHAR(St.Key.c_str()), UTF8_TO_TCHAR(St.Mesh.c_str()), PrefetchPid);
+			if (!M.IsEmpty())
+			{
+				StaffModel = M;
+			}
+		}
+		if (!StaffModel.IsEmpty())
+		{
+			ANpcBody::IsModelReady(this, StaffModel);
+		}
+	}
+	// the riders waiting in the hall now (SyncLife's own faces; a filler's pool model is drawn only when the people are made)
+	if (Life)
+	{
+		std::vector<int> Here;
+		Life->InHall(Station, Here);
+		for (const int I : Here)
+		{
+			const LyudTransport::FLifeRider& Rd = Life->Riders[Life->Trips[Life->Today[I].Trip].Rider];
+			const FString M = LifeModel(UTF8_TO_TCHAR(Rd.Key.c_str()), UTF8_TO_TCHAR(Rd.Mesh.c_str()), PrefetchPid);
+			if (!M.IsEmpty())
+			{
+				ANpcBody::IsModelReady(this, M);
+			}
+		}
+	}
+}
+
+bool ALyudStationHall::MakeBody(FPerson& P)
+{
 	FActorSpawnParameters SP;
 	SP.ObjectFlags |= RF_Transient;
 	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -743,8 +851,8 @@ bool ALyudStationHall::SpawnPerson(FPerson& P)
 	if (!bPosePropsLooked)
 	{
 		bPosePropsLooked = true;
-		static const TCHAR* const HallBookPath = TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book");
-		static const TCHAR* const HallSpoonPath = TEXT("/Game/Food/Meshes/SM_Spoon.SM_Spoon");
+		static const TCHAR* const HallBookPath = HallPropPaths[0];
+		static const TCHAR* const HallSpoonPath = HallPropPaths[1];
 		HallBook = FindObject<UStaticMesh>(nullptr, HallBookPath);
 		if (!HallBook)
 		{
@@ -756,8 +864,8 @@ bool ALyudStationHall::SpawnPerson(FPerson& P)
 			HallSpoon = LoadObject<UStaticMesh>(nullptr, HallSpoonPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		}
 		// the manners' cup and paper (DriveBody: the barista serving, coffee and the paper on their feet)
-		static const TCHAR* const HallCupPath = TEXT("/Game/Characters/Humans/Props/SM_Prop_cup.SM_Prop_cup");
-		static const TCHAR* const HallPaperPath = TEXT("/Game/Characters/Humans/Props/SM_Prop_newspaper.SM_Prop_newspaper");
+		static const TCHAR* const HallCupPath = HallPropPaths[2];
+		static const TCHAR* const HallPaperPath = HallPropPaths[3];
 		HallCup = FindObject<UStaticMesh>(nullptr, HallCupPath);
 		if (!HallCup)
 		{
@@ -932,7 +1040,7 @@ void ALyudStationHall::Churn(const FVector& Cam, const FVector& Look)
 	int32 Have = 0;
 	for (const FPerson& P : People)
 	{
-		Have += P.Role == TEXT("passenger") && P.Run < 0 && P.Body.IsValid() ? 1 : 0;
+		Have += P.Role == TEXT("passenger") && P.Run < 0 && (P.Body.IsValid() || P.bPending) ? 1 : 0;
 	}
 	const int32 Want = WantPassengers();
 	FRandomStream R(Seed ^ (uint32)(Clock * 100.f));
@@ -986,7 +1094,7 @@ void ALyudStationHall::Churn(const FVector& Cam, const FVector& Look)
 		}
 		for (const FPerson& P : People)
 		{
-			if (P.Body.IsValid())
+			if (P.Body.IsValid() || P.bPending)
 			{
 				const int32 I = Kept.Add(P);
 				if (Slots.IsValidIndex(P.Slot))
@@ -1032,6 +1140,11 @@ void ALyudStationHall::SyncLife(const FVector& Cam, const FVector& Look)
 		const int32 Want = Life->OnShift(Station, TCHAR_TO_UTF8(*P.Role.ToString()), Tr->LifeWeekday(), Tr->LifeHour());
 		if (!P.Body.IsValid())
 		{
+			if (P.bPending && Want != P.StaffIndex)
+			{
+				P.bPending = false; // their shift ended before their body came: never shown
+				P.Pid = -1;
+			}
 			// a body that could not be made holds the role till their shift ends (then the plan below may bring the next)
 			P.StaffIndex = Want == P.StaffIndex ? P.StaffIndex : -1;
 			continue;
@@ -1108,7 +1221,7 @@ void ALyudStationHall::SyncLife(const FVector& Cam, const FVector& Look)
 	TSet<int32> Have;
 	for (FPerson& P : People)
 	{
-		if (P.Run < 0 || !P.Body.IsValid())
+		if (P.Run < 0 || (!P.Body.IsValid() && !P.bPending))
 		{
 			continue;
 		}
@@ -1122,6 +1235,17 @@ void ALyudStationHall::SyncLife(const FVector& Cam, const FVector& Look)
 		if (bSameRun && Want.Contains(P.Run))
 		{
 			P.GoneSince = -1.0;
+			continue;
+		}
+		if (P.bPending)
+		{
+			// gone before their body came (never shown): at once
+			P.bPending = false;
+			P.Pid = -1;
+			if (Slots.IsValidIndex(P.Slot))
+			{
+				Slots[P.Slot].Who = -1;
+			}
 			continue;
 		}
 		// gone to the platform, or out into the town: when the player doesn't see (or after a while anyway)
@@ -1566,6 +1690,13 @@ void ALyudStationHall::Tick(float DeltaTime)
 		TickFront(DeltaTime, Cam, PC->PlayerCameraManager->GetCameraRotation().Vector());
 	}
 	const bool bAllowed = CVarHallPeople.GetValueOnGameThread() != 0;
+	// coming near: the models the hall will show loaded in the background first (once a second at most)
+	PrefetchTimer -= DeltaTime;
+	if (!bPeopleOn && bAllowed && D < PrefetchOn && FMath::Abs(Cam.Z - Middle.Z) < LevelBand * 2.f && PrefetchTimer <= 0.f)
+	{
+		PrefetchTimer = 1.f;
+		PrefetchPeople();
+	}
 	if (!bPeopleOn && bAllowed && D < PeopleOn && bLevel)
 	{
 		SpawnPeople();
@@ -1594,6 +1725,8 @@ void ALyudStationHall::Tick(float DeltaTime)
 		SpawnPeople();
 		return;
 	}
+	// the bodies still to come, one a frame
+	MakeWaitingBodies();
 	// the station life: riders in and out, the next shift
 	LifeTimer -= DeltaTime;
 	if (LifeTimer <= 0.f)
@@ -1937,7 +2070,10 @@ void ALyudStationHall::LineState(TArray<int32>& Out) const
 	for (const int32 S : LineSlots)
 	{
 		const int32 W = PersonIndexAt(S);
-		Out.Add(W >= 0 ? W : HeroHolds(Slots[S].At) ? -2 : -1);
+		// one whose body is still to come holds their spot as the hero does (nobody steps into it or past it meanwhile)
+		const int32 Coming = Slots[S].Who;
+		const bool bComing = People.IsValidIndex(Coming) && People[Coming].bPending && People[Coming].Slot == S;
+		Out.Add(W >= 0 ? W : (bComing || HeroHolds(Slots[S].At)) ? -2 : -1);
 	}
 }
 

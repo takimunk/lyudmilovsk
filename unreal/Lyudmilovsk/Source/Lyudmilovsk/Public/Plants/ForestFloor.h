@@ -120,6 +120,14 @@ public:
 		/** Height of its top over the ground, cm (buried by deeper snow). */
 		float Top = 0.f;
 		uint16 Kind = 0;
+		/** Its instance in the kind's component while it is shown (lyud.ForestFloor.Incremental), else INDEX_NONE. */
+		int32 Slot = INDEX_NONE;
+	};
+	/** What a kind's instance shows: a cell's piece (Item INDEX_NONE: the piece is gone, the instance waits to be reused or removed). */
+	struct FSlotOwner
+	{
+		FIntPoint Cell = FIntPoint(0, 0);
+		int32 Item = INDEX_NONE;
 	};
 	struct FCell
 	{
@@ -127,6 +135,8 @@ public:
 		TArray<TArray<FCellItem>> ByKind;
 		/** Bands laid out so far (bit per band: near, mid, far). */
 		uint8 Bands = 0;
+		/** How many of its pieces of each kind are shown (index = kind; missing: none). */
+		TArray<int32> ShownByKind;
 		float Ground[9 * 9];
 		uint8 Floor[9 * 9];
 		bool bTraced = false;
@@ -142,7 +152,15 @@ private:
 	bool CameraLocation(FVector& Out) const;
 	void TraceCell(const FIntPoint& C, FCell& Cell);
 	void LayCell(const FIntPoint& C, FCell& Cell, int32 Band);
-	void CommitKind(int32 Index);
+	/** Puts a kind's instances on screen: CommitKindIncremental (lyud.ForestFloor.Incremental 1) or CommitKindFull. Returns the instances touched. */
+	int32 CommitKind(int32 Index);
+	int32 CommitKindFull(int32 Index);
+	int32 CommitKindIncremental(int32 Index);
+	int32 CommitFallingIncremental(int32 Index);
+	/** The falling leaves round Centre (CommitXfs, CommitCustom and, if OutKeys, one key per leaf). */
+	void GatherFalling(TArray<uint64>* OutKeys);
+	/** A cell's pieces of a kind stop being shown (they are about to be cleared or the cell dropped): their instances wait for the kind's next commit. */
+	bool ReleaseCellKind(FCell& Cell, int32 Index);
 	void UpdateSeason(float Day, bool bForce);
 	void UpdateWeather(float DeltaSeconds);
 	void UpdateLitterField(const FVector& Camera, float Day, bool bForce);
@@ -208,6 +226,15 @@ private:
 	/** CommitKind's instance transforms and custom data, kept between commits (a kind or two a frame after each relayout). */
 	TArray<FTransform> CommitXfs;
 	TArray<float> CommitCustom;
+	/** The incremental commit's scratch, kept between commits: free instances, pieces coming in, the falling leaves' keys. */
+	TArray<int32> CommitHoles;
+	TArray<FSlotOwner> CommitEnter;
+	TArray<uint64> CommitKeys;
+	TMap<uint64, int32> FallingWant;
+	TArray<bool> FallingKept;
+	/** Commits so far and the instances they touched (added, moved, removed or re-sent), for DescribeState. */
+	int32 CommitCount = 0;
+	int64 TouchedCount = 0;
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> Comps;
 	UPROPERTY(Transient) TArray<TObjectPtr<UObject>> KeepAlive;

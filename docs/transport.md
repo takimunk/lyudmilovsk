@@ -355,7 +355,8 @@ ring like a real station hall with the town's interior kit (`blender/city/interi
   `renders/transport/halls/<style>_<n>.jpg` with the vestibule.
 - Game: `ALyudStationHall` (`LyudStationHall.cpp`), spawned by `FurnishVestibule` when the hall's dressing is imported (else
   the old furniture stays): the dressing and its hidden collision cores, the lamps (lumens, shadowless, on only within 45 m),
-  live plants in the planters, and people only within 35 m: the barista and the station attendant 6:00..24:00, passengers by
+  live plants in the planters, and people only within 42 m (their models loaded in the background from 90 m, the bodies made
+  one a frame: docs/perfhunt/hall_1222.md): the barista and the station attendant 6:00..24:00, passengers by
   the hour (rush hours up to 9, at night 0..1) seated (some reading, eating at the tables) or standing at the railing, the
   windows, the diagram, the counter; one now and then leaves and another comes, never in sight. Bodies are townsfolk who are
   "away" (never met in town), each with its pool model as fallback. T at the barista: the buffet (`lobby.json` stock
@@ -364,6 +365,7 @@ ring like a real station hall with the town's interior kit (`blender/city/interi
 - Console: `Transport.Hall [station]`, `lyud.Transport.HallPeople 0|1`, `lyud.Transport.HallWalk 0|1` (the walkers round the
   furniture and the people, or the old straight walks), `lyud.Transport.HallWalkDebug 1` (their routes drawn). The walkers:
   `Private/Transport/HallWalk.h`, `tools/hallwalk/run.sh`, docs/audits/people-spacing/station_hall.md.
+- Console: `Transport.Hall [station]`, `lyud.Transport.HallPeople 0|1`, `lyud.Transport.HallBodiesPerFrame N` (0: all in one frame).
 
 ## Station life: the stations by the town's day (2026-11-21, backlog item 41)
 

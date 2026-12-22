@@ -9,6 +9,9 @@
 #include "People/LyudBodyAnim.h"
 #include "PeopleManners.h"
 
+/** lyud.Anim.Fix bits (LyudBodyAnim.cpp, people-1222). */
+int32 LyudAnimFixBits();
+
 namespace LyudGesture
 {
 	/** What somebody's body is doing under the gesture. */
@@ -36,7 +39,9 @@ namespace LyudGesture
 	bool ClipSeated(LyudPeople::EManner Manner);
 
 	/** In the animation worker, after the clip and the feet: the back, the head, the arms, the fingers. */
-	void Apply(FCompactPose& Pose, const FLyudGesturePose& G, FLyudGestureBones& Bones);
+	/** LookYawDeg / ChestYawDeg: the look's head (with the back) and back turns toward the left, applied before: hand goals
+	 *  on the head or chest turn with them (lyud.Anim.Fix 8) and the neck's total stays within 75 deg (16). */
+	void Apply(FCompactPose& Pose, const FLyudGesturePose& G, FLyudGestureBones& Bones, float LookYawDeg = 0.f, float ChestYawDeg = 0.f);
 
 	/** How a prop sits in the hands. */
 	enum class EHold : uint8
