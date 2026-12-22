@@ -278,6 +278,7 @@ suite winterplaysim.test          - bash tools/winterplaysim/run.sh
 # transport - give slightly other heights on a terrain built here than on the Mac's, so they are not judged here;
 # railway and transport have their own --check.)
 generator gen.city_plan       "$CONTENT/City/city_plan.json"                     python3 tools/city_plan.py
+generator gen.town_fluff      "$CONTENT/City/fluff_drifts.json"                  python3 tools/town_fluff.py
 generator gen.academ_fountain "$CONTENT/Academgorodok/fountain.json"             python3 tools/academ_fountain.py
 generator gen.academ_wires    "$CONTENT/BirdsData/wires.json"                    python3 tools/academ_wires.py
 generator gen.restaurant_seats "$CONTENT/Restaurant/seats.json"                  python3 tools/restaurant/seats.py

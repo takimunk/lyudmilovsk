@@ -90,6 +90,7 @@ What the game changes against the engine's levels (everything else is the engine
 | forest: seeds per species (`lyud.Forest.Variants`, 0 the forest's 3; baked kinds in memory, instanced components drawn), from the next start | 1 | 2 | 3 (the forest's) | 3 | 3 |
 | forest kinds bake from LOD (`lyud.Forest.BakeFirstLod`; 1 drops LOD 0, drawn within ~32 m at Low), from the next start | 1 | 0 | 0 | 0 | 0 |
 | threads preparing baked tree kinds (`lyud.Plants.BakeWorkers`; x2 after a calendar jump) | 1 | 2 | 3 | 3 | 3 |
+| poplar fluff's drifts along the kerbs in June (`lyud.Fluff.Lying`, share laid; docs/festivals.md) | 0 | 0.5 | 1 | 1 | 1 |
 | Auto resolution of a 1080p window | 50% | 58% | 67% | 75% | 100% |
 
 - **The CPU at Low and Medium** (2026-12-05, aim: 30 fps on a 4-core / 8-thread laptop at Low; static reading of
@@ -363,6 +364,7 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | Foliage | `lyud.Forest.Variants` | 1 | 2 | 0 | 0 | 0 |
 | Foliage | `lyud.Forest.BakeFirstLod` | 1 | 0 | 0 | 0 | 0 |
 | Foliage | `lyud.Plants.BakeWorkers` | 1 | 2 | 3 | 3 | 3 |
+| Foliage | `lyud.Fluff.Lying` | 0 | 0.5 | 1 | 1 | 1 |
 
 ## Phones
 

@@ -11,6 +11,7 @@ class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UStaticMesh;
 class UStaticMeshComponent;
+class UInstancedStaticMeshComponent;
 
 /**
  * The whole town dressed for a holiday (festivals.json decor kind "street_bunting", docs/festivals.md): strings of
@@ -84,9 +85,14 @@ private:
  * down, and on a dry day with a little wind the air is full of it: thickest by the poplars, a few tufts anywhere in town,
  * none in the rain. One mesh of tufts lives in a 32 m box round the camera and drifts with the wind's own drift in its
  * material (M_PoplarFluff); this subsystem only works out how much there is (every half second) and keeps the box on the
- * camera. It also plants the town's own black poplars (Content/City/poplars.json, tools/town_poplars.py) through the
- * procedural plant system, as one forest of hand-placed trees.
- * Console: lyud.Fluff 0 off; lyud.Fluff.Amount 0..1 forces the amount (negative: the season's); lyud.Fluff.Report.
+ * camera; the tufts drift with the local wind at the camera (GetLocalWind: hanging in a house's lee, hurried through a
+ * gap), its drift integrated here. It also plants the town's own black poplars (Content/City/poplars.json,
+ * tools/town_poplars.py) through the procedural plant system, as one forest of hand-placed trees.
+ * What has fallen lies in drifts along the lanes' kerbs and at the walls' feet (Content/City/fluff_drifts.json,
+ * tools/town_fluff.py): clumps laid on the lines within ~55 m of the camera (one instanced mesh, laid again only when
+ * the camera has gone ~25 m; how much shows is the material's, from how much has fallen and not been rained flat).
+ * Console: lyud.Fluff 0 off; lyud.Fluff.Amount 0..1 forces the amount (negative: the season's); lyud.Fluff.Lying
+ * (scalability: 0 at Low) how many drifts are laid; lyud.Fluff.LyingAmount forces how much lies; lyud.Fluff.Report.
  */
 UCLASS()
 class LYUDMILOVSK_API ULyudPoplarFluffSubsystem : public ULyudTownTickableSubsystem
@@ -122,8 +128,31 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> TuftMat;
 	UPROPERTY(Transient) TObjectPtr<AProceduralForest> TownPoplars;
 	bool bMeshTried = false;
+	/** How far the local air at the camera has carried the fluff (cm, wrapped at whole boxes) and lifted it; its tumbling. */
+	double AirX = 0.0, AirY = 0.0, AirZ = 0.0;
+	float AirTurb = 0.3f;
+	FVector2D AirWind = FVector2D::ZeroVector;
+	float AirUp = 0.f;
+
+	/** The lying drifts: the lines (kerbs, walls' feet), laid near the camera. */
+	struct FDriftLine { FVector A, B; FVector2D Out; bool bWall = false; };
+	TArray<FDriftLine> DriftLines;
+	bool bLinesRead = false;
+	float LyingAmount = 0.f, LyingTarget = 0.f, LyingSent = -1.f;
+	FVector LaidAt = FVector(1e12);
+	float LaidShare = -1.f;
+	UPROPERTY(Transient) TObjectPtr<AActor> LyingHolder;
+	UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> Lying;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> LyingMat;
+	bool bLyingTried = false;
+
 	void PlantTownPoplars(UWorld& World);
 	void FindPoplars();
 	void MakeMesh();
 	void UpdateAmount();
+	void ReadDriftLines();
+	void MakeLying();
+	/** Lays the clumps on the lines within reach of Eye (a share of them by lyud.Fluff.Lying). */
+	void LayLying(const FVector& Eye, float Share);
+	void StepLying(const FVector& Eye, float DeltaTime);
 };
