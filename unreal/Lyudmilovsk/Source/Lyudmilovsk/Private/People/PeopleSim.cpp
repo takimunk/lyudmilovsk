@@ -3500,14 +3500,25 @@ namespace LyudPeople
 					}
 				}
 			}
+			// the most the score below can come under the walk to a slot of this place: the company, the weather's pull and
+			// the fondness take off, everything else adds (their own club seat aside; a kid to mind, or a meeting here, score
+			// otherwise and are always looked at). A slot whose walk less all of that is over the best so far (by a metre, for
+			// the float sums' rounding) can't be chosen, and SlotFits (the costly part) isn't asked about it
+			const bool bBound = MindKid < 0 && !(bOuting && PiIdx == MeetAt);
+			const float Off = Company + (bPull ? std::max(0.f, Pull * Opt.PullMeters) : 0.f) + (bFond ? Fondness : 0.f);
 			for (const int S : Pl.Slots)
 			{
+				const FSlot& Sl = Slots[S];
+				const float Walk = (Sl.Approach - From).Len2D();
+				if (bBound && Walk - Off > BestScore + 1.f && !(Sl.Tag == P.ClubSeat && Sl.Kind == "club_seat"))
+				{
+					continue;
+				}
 				if (!SlotFits(P, A, S))
 				{
 					continue;
 				}
-				const FSlot& Sl = Slots[S];
-				float Score = (Sl.Approach - From).Len2D() - Company;
+				float Score = Walk - Company;
 				if (FriendAt)
 				{
 					// and of that place's seats, one by the friend (up to 15 m of walking's worth)
