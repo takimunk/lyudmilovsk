@@ -84,6 +84,36 @@ namespace PlantModel
 	/** Dead and gone (past its snag years). */
 	LYUDMILOVSK_API bool IsGone(const FPlantSpecies& S, uint32 Seed, float Age);
 	LYUDMILOVSK_API FPlantSummary Summary(const FPlantSpecies& S, uint32 Seed, float Age, float DayOfYear);
+
+	/**
+	 * How a baked kind (UTreeBakeCache) is coloured on a day, between rebakes of its geometry (made on BakeDay). A kind is
+	 * drawn for many trees of a forest: each picks its own place between Early (the crown FarSpreadDays behind) and Late
+	 * (as many ahead) by a hash of where it stands, and its own hue within Variety (M_PlantLeaf / M_PlantNeedle, PerTree).
+	 */
+	struct FFarColours
+	{
+		/** The leaves still on the crown, by bucket (bloom tint mixed in from afar). */
+		FLinearColor Crown = FLinearColor::Black, Early = FLinearColor::Black, Late = FLinearColor::Black;
+		FLinearColor Twig = FLinearColor::Black;
+		FLinearColor BloomTint = FLinearColor::White;
+		bool bBloom = false;
+		/** 0..1 per-tree hue variety: a little in summer, more as the leaves turn. */
+		float Variety = 0.f;
+		/** Share of the leaves baked on BakeDay that have fallen since (the cards' coverage cut), 0..1. */
+		float Thin = 0.f;
+		/** Snow on the branches, the calendar's guess (used where the winter subsystem does not run). */
+		float Snow = 0.f;
+	};
+	/**
+	 * How prone the ground at a world point (cm) is to dry out first, 0..1: value noise of ~9 m and ~3 m cells, the same for
+	 * every grass patch and species (neighbouring patches agree). AProceduralGrass's tufts carry it (with a little of their
+	 * own) to M_PlantGrass: a sward greens up and goes to straw in patches instead of all at once, and late summer's hay
+	 * spots lie on the same places.
+	 */
+	LYUDMILOVSK_API float GrassDryPatch(float X, float Y);
+	/** Days between a forest's earliest and latest trees of a kind, each side of the kind's own date. */
+	LYUDMILOVSK_API float FarSpreadDays(const FPlantSpecies& S);
+	LYUDMILOVSK_API FFarColours FarColours(const FPlantSpecies& S, uint32 Seed, float DayOfYear, float BakeDay);
 }
 
 /** One tree's branches as they will be at every age; built once from (species, seed). */

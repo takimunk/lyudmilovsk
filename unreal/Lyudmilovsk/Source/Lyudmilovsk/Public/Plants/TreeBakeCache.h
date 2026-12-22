@@ -31,6 +31,13 @@ struct FTreeBaked
 	/** The day of the year it was baked for. */
 	float Day = -1000.f;
 	/**
+	 * The day its materials' colours were last set for (UTreeBakeCache::ApplyColours): the leaves' colour, the trees' spread
+	 * round it and the thinning of the cards follow the date every quarter of a day, between the geometry's rebakes.
+	 */
+	float ColourDay = -1000.f;
+	/** Its trees each take their own place round the kind's colour (a forest's, the forest floor's); a lone plant's kind keeps the plant's own. */
+	bool bSpread = true;
+	/**
 	 * Changes every time the mesh is replaced by a newer bake; a user of it compares. Unique across kinds and evictions (a
 	 * kind dropped and baked again never repeats a number a user still holds).
 	 */
@@ -59,11 +66,13 @@ public:
 	/**
 	 * The bake of a kind for a day: null while it is still being made (it is queued by this call), else
 	 * the newest one. Asks for a new bake, keeping the old one, when it is more than RebakeDays away from Day.
+	 * bSpread (taken from the first request of a kind): the kind is drawn for many trees, each tinted a little apart by
+	 * where it stands; off for a lone plant's far tree (its seed already gives its own dates, and it swaps with its live self).
 	 * LodDistances (m) are taken from the first request of a kind.
 	 * FirstLod above 0 asks for a mesh without its nearest LODs (a kind of its own): for a tree that is drawn baked only
 	 * from beyond the distance where those would show; the rest switch at the same distances.
 	 */
-	const FTreeBaked* Request(FName Species, uint32 Seed, float Age, float Day, float RebakeDays, const FVector& LodDistances, int32 FirstLod = 0);
+	const FTreeBaked* Request(FName Species, uint32 Seed, float Age, float Day, float RebakeDays, const FVector& LodDistances, int32 FirstLod = 0, bool bSpread = true);
 	/** Marks a kind as still in use without asking for a newer bake (a user that only asks again when its date moves). */
 	void Touch(FName Species, uint32 Seed, float Age, int32 FirstLod = 0);
 	/**
@@ -117,10 +126,17 @@ private:
 		int32 Version = 0;
 		int32 Triangles[4] = {};
 		FVector Lods = FVector::ZeroVector;
+		bool bSpread = true;
 	};
 	/** The kind held now, else a let-go one that is still alive taken back into Baked; null when neither. */
 	FTreeBaked* FindOrRevive(const FTreeBakeKey& Key);
 	void Finish(FJob& Job);
+	/**
+	 * The season's colours onto a kind's materials for a day (no mesh is touched): the crown's colour, the colours of trees
+	 * a few days ahead and behind (each far tree picks its own place between them, M_PlantLeaf's PerTree), the per-tree hue
+	 * variety and, past the bake's day in the leaf fall, how much of the baked cards have let go since.
+	 */
+	void ApplyColours(FTreeBaked& Out, const FPlantSpecies& S, uint32 Seed, float Day);
 	void Launch(const TSharedPtr<FJob>& Job);
 
 	// not reflected: everything it points to is kept alive through KeepAlive (LetGo only weakly, on purpose)
@@ -141,6 +157,9 @@ private:
 	int32 Evicted = 0;
 	int32 Revived = 0;
 	int32 NextVersion = 1;
+	/** ApplyColours from Request: at most a few kinds a frame. */
+	uint64 ColourFrame = 0;
+	int32 ColoursThisFrame = 0;
 	double NextEvictCheck = 0.0;
 	void EvictUnused(double Now);
 	int64 TotalTris[4] = {};
