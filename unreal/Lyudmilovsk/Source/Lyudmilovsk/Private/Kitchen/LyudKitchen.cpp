@@ -815,6 +815,12 @@ bool ULyudKitchen::Start(int32 Recipe, uint8 Heat, int32, const FVector& At)
 	LyudKitchen::Begin(*Pot, Recipe, static_cast<LyudKitchen::EHeat>(Heat));
 	PotAt = At;
 	ShowVessel(At);
+	// the things go in: the hand to the vessel and the view to it as it is set on the ring, a stir to start it (the pockets
+	// emptied into a pot nobody touched); a vessel still loading gets it when it is shown (TickVessel)
+	{
+		APlayerController* CookPC = UGameplayStatics::GetPlayerController(this, 0);
+		StartStir(CookPC ? Cast<AHeroCharacter>(CookPC->GetPawn()) : nullptr, CookPC);
+	}
 	SoundIn = 0.f;
 	bAwayWarned = false;
 	const FString Name = RecipeName(R).ToString();
@@ -1032,6 +1038,11 @@ void ULyudKitchen::TickVessel(float DeltaTime, AHeroCharacter* Hero, APlayerCont
 			const FVector WaitAt = VesselWaitAt;
 			ShowVessel(WaitAt);
 			A = Vessel.Get();
+			if (A && Pot->T < 3.f)
+			{
+				// just begun: the things go in now that there is something to put them in (Start's stir had no vessel)
+				StartStir(Hero, PC);
+			}
 		}
 		else
 		{
