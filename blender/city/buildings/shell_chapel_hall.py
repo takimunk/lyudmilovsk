@@ -15,6 +15,9 @@ doorways through the shared walls. A free-form concrete canopy on four slim colu
 Walls are boxes (closed, no open ends); the floors are CT_Floor slabs; furniture goes to B.detail, counters and tables
 into the shell. Windows: public cards only (kind public), no flats. Lamps: 14 pendants hang from the vaults.
 Second pass: sound desk, spotlight bar, backstage, gallery lights, guest book, pennants, mirror ball.
+r4 pass (_leap): the main hall as the town's grand evening room (parquet, dado, frieze at the springing line, sconces,
+sputniks, proscenium drapes and pelmet, footlights, the town's arms and banners), foyer and dance room dressed to match;
+lamps: six sputniks over the stalls, the stage pair, footlights, the bar's dome (moved from the dance room).
 Spots: 60 "seat" in the hall, "work" on stage / bar / kitchen, "stand", "table" + "seat" in the dance room, "counter".
 Entrances: "main" (street, double leaves), "staff" (service).
 Open hours: 9..23 (HOURS in unreal/scripts/import_city.py; the caretaker starts at 9).
@@ -422,10 +425,10 @@ def hall_b(B, F):
     for y in (8.0, 12.0, 16.0):
         for s in (-1, 1):
             xx = xc + s * 2.7
-            ck.sputnik(B, xx, y, sof_z(v, xx), drop=sof_z(v, xx) - 4.7, arms=14, r=0.7, light=True, lumens=950,
-                       colour="#FFCF98", radius=6.5, seed=int(y) + s)
+            ck.sputnik(B, xx, y, sof_z(v, xx), drop=sof_z(v, xx) - 4.7, arms=14, r=0.7, light=True, lumens=700,
+                       colour="#FFCF98", radius=6.0, seed=int(y) + s)
     for s in (-1, 1):
-        hang(F, v, xc + s * 2.7, 21.0, 2.4, lumens=1900, radius=8.5)
+        hang(F, v, xc + s * 2.7, 21.0, 2.4, lumens=2000, radius=8.5)
 
 
 def hall_a(B, F):
@@ -552,7 +555,7 @@ def hall_c(B, F):
     kit.wall_clock(B, cr, 13.0, yaw=270.0, zc=2.6, r=0.22)
     kit.rug(B, 7.6, 12.6, w=0.01, d=0.01, name="rug") if False else None
     for y in (12.5, 17.0):          # r4: the third pendant (y 7.5) now hangs over the bar (_leap)
-        hang(F, v, 6.0, y, 1.8, lumens=1000, radius=7.5)
+        hang(F, v, 6.0, y, 1.8, lumens=850, radius=7.0)
     F.border(v["cl"], v["cr"], v["ym"] + 0.25, v["yb"] - 0.3, w=0.3, mat="CT_ConcreteDark")
 
 
@@ -1122,7 +1125,7 @@ def _leap(B):
     for yy in (7.7, 12.3, 15.7):
         ck.sconce(B, cr, yy, 0.0, 270.0, zc=1.55, kind="tulip")
     # ---------------------------------------------------------------- main hall: the stage dressed
-    ck.pelmet(B, xc, 18.70, 0.0, 0.0, w=9.8, zt=5.0, h=0.55, swags=7, dip=0.3, mat="CT_SteelRed")
+    ck.pelmet(B, xc, 18.70, 0.0, 0.0, w=9.8, zt=5.0, h=0.55, swags=7, dip=0.4, mat="CT_SteelRed")
     ck.soft_curtains(B, xc, 18.72, zs, 0.0, w=8.8, h=3.4, open_=0.77, mat="CT_SteelRed", tie=0.42, pleat=0.16, depth=1.4)
     ck.footlights(B, xc, 18.66, zs, 0.0, w=6.4, n=11)
     B.lamp((xc, 18.95, zs + 0.3), lumens=650, colour="#FFC88C", radius=5.0, fixture=False)          # new lamp 1 of 2
@@ -1131,11 +1134,17 @@ def _leap(B):
     ck.crest(B, xc, yr, 0.0, 0.0, zc=8.0, r=0.85, s=1.75)
     for sg in (-1, 1):
         ck.wall_banner(B, xc + sg * 2.9, yr, 0.0, 0.0, ztop=9.6, w=1.0, h=3.2, mat="CT_SteelRed")
+    for k, yy in enumerate((10.0, 14.2)):       # festival banners hung from the vault down the hall's sides
+        for sg in (-1, 1):
+            bx = xc + sg * 4.75
+            ck.wall_banner(B, bx, yy, 0.0, 90.0 if sg < 0 else 270.0, ztop=5.6, w=0.85, h=2.2,
+                           mat="CT_SteelRed", cords=sof_z(Bv, bx) + 0.05)
     # ---------------------------------------------------------------- foyer
     ck.wainscot(d, (A["cl"], A["yb"] - 0.3), (A["cl"], A["ym"] + 0.25), 0.0, h=0.85, pitch=0.8, **oak)
     ck.wainscot(d, (A["cr"], A["ym"] + 0.25), (A["cr"], A["yb"] - 0.3), 0.0, h=0.85, pitch=0.8,
                 gaps=((1.2, 3.3), (7.7, 9.8)), **oak)
     ck.wainscot(d, (A["cr"], A["yb"] - 0.3), (A["cl"], A["yb"] - 0.3), 0.0, h=0.85, pitch=0.8, **oak)
+    ck.terrazzo_field(d, (A["cl"] + 0.3, A["cr"] - 0.3, A["ym"] + 0.55, A["yb"] - 0.6), 0.002, cell="tile_7", tile=1.05)
     kit.rug(B, -13.3, 7.35, w=1.9, d=2.9, yaw=90.0, name="rug_4")
     kit.rug(B, -14.45, 15.35, w=2.1, name="rug_round_1", round=True)
     ck.poster_column(B, *_COLUMN, cells=("cinema_0", "cinema_2", "cinema_4", "poster_birds_1"))

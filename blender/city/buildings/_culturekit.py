@@ -1606,12 +1606,16 @@ def crest(B, x, y, z=0.0, yaw=0.0, zc=7.4, r=0.85, s=1.0, solid=False):
 
 
 def wall_banner(B, x, y, z=0.0, yaw=0.0, ztop=9.0, w=0.9, h=2.6, mat="CT_PlasterRed", trim="CT_PlasterYellow",
-                pole="CT_Brass", star=True, solid=False):
+                pole="CT_Brass", star=True, cords=None, solid=False):
     """[wall] A long hanging banner on a brass pole with finials: a cloth falling to a swallowtail, a yellow border
-    stripe down both edges and a star near the top. Hung 6 cm off the wall (local y 0), two-sided (3 mm)."""
+    stripe down both edges and a star near the top. Hung 6 cm off the wall (local y 0), two-sided (3 mm). cords=Z: hung
+    free instead, on two cords from the pole up to height Z (a vault), kind ceiling."""
     p = kit._P(B, x, y, z, yaw, "wall_banner")
-    p.kind = "wall"
+    p.kind = "wall" if cords is None else "ceiling"
     yy = -0.06
+    if cords is not None:                  # hung free from a vault: two cords from the pole's ends up to height cords
+        for s in (-1, 1):
+            p.rod(STEEL, (s * w / 2, yy, ztop), (s * w * 0.2, yy, cords), 0.008, 3)
     p.rod(pole, (-w / 2 - 0.08, yy, ztop), (w / 2 + 0.08, yy, ztop), 0.025, 5)
     for s in (-1, 1):
         p.cyl(pole, s * (w / 2 + 0.1), yy, ztop - 0.04, ztop + 0.04, 0.04, 6, top=True, bottom=True)
