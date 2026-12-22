@@ -63,8 +63,14 @@ private:
 	void ShowFire(bool bOn);
 	void SetPrompt(bool bOn);
 	/** E lit it or put it out: he crouches to it and his hand goes out over the logs for a moment (TickTend). */
-	void StartTend(AHeroCharacter* Hero);
+	bool StartTend(AHeroCharacter* Hero);
 	void TickTend(float DeltaTime);
+	/** What lighting it or putting it out sounds and looks like at once (the strike; the logs knocked apart, the hiss and
+	 *  the smothered embers' smoke): at the press, or when the tending hand reaches the logs (bTendSound). */
+	void ToggleHeard(bool bLitNow, float BurnWas);
+	bool bTendSound = false;
+	bool bTendSoundLit = false;
+	float TendSoundBurn = 0.f;
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Flames;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> EmberParts;
@@ -80,6 +86,9 @@ private:
 	float Clock = 0.f;
 	float ScheduleTimer = 0.f;
 	float SmokeDebt = 0.f;
+	/** Seconds left of the white-grey gush off the embers the hero has just put out (raked apart and smothered). */
+	float Smother = 0.f;
+	float SmotherDebt = 0.f;
 	uint32 Rng = 77u;
 	int32 Forced = -1;
 	bool bLit = false;

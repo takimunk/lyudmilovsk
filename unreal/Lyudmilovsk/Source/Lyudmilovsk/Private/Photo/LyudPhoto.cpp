@@ -39,6 +39,7 @@
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
+#include "NpcDialogue.h"
 #include "People/PeopleLife.h"
 #include "Photo/PhotoContestModel.h"
 #include "Photo/PhotoModel.h"
@@ -77,6 +78,8 @@ namespace LyudPhotoDetail
 	constexpr float RaiseSpeed = 4.f;
 	/** How long the finder stays dark after the shutter, seconds. */
 	constexpr float ShutterSeconds = 0.35f;
+	/** From the shutter to the next frame wound on: the finder opens again, then the thumb's stroke of the lever. */
+	constexpr float WindSeconds = 0.7f;
 	/** Subjects further than this are dots on a 50 mm frame, cm. */
 	constexpr float BirdReach = 2500.f, AnimalReach = 3000.f, PersonReach = 1500.f;
 	/** A bird fills the same share of the frame at a distance that grows with its wings: BirdReach holds for a
@@ -489,7 +492,12 @@ void ULyudPhoto::StartOver()
 	Contest() = PhotoContest::FState();
 	// a new life gets a folder of its own; the old pictures stay on the disk with their save
 	GameId.Reset();
-	bRaised = false;
+	DropCamera();
+	WindLeft = 0.f;
+	if (Album.IsValid())
+	{
+		CloseAlbum();
+	}
 	if (Bath >= 0)
 	{
 		LockHero(false);
@@ -507,6 +515,21 @@ void ULyudPhoto::OnGameSaving_Implementation()
 
 void ULyudPhoto::OnGameLoaded_Implementation()
 {
+	// a game loaded over the camera at the eye, the album or a bath (the pause menu's load): the loaded game starts with
+	// the camera down and the view's angle its own, no page up, no darkroom running on a film that may not be in it
+	DropCamera();
+	WindLeft = 0.f;
+	if (Album.IsValid())
+	{
+		CloseAlbum();
+	}
+	if (Bath >= 0)
+	{
+		Bath = -1;
+		DryingLeft = 0.f;
+		FreeTray();
+		LockHero(false);
+	}
 	PhotoModel::FState Loaded;
 	if (!Saved.IsEmpty() && Loaded.Restore(LyudPhotoDetail::Utf8(Saved)))
 	{
@@ -854,6 +877,8 @@ void ULyudPhoto::SetRaised(bool bUp)
 	if (Inv && !State().HasFilm() && Inv->Count(FilmId) > 0 && Inv->Remove(FilmId) && State().LoadFilm())
 	{
 		Say(TEXT("ui.photo.loaded"));
+		// the film's carton opened and the cassette clicked in (it went in in silence)
+		PlayPhotoSound(TEXT("pack_open"), 0.4f);
 	}
 }
 
@@ -888,6 +913,8 @@ void ULyudPhoto::Tick(float DeltaTime)
 		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q)
 			|| PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
+			// the album's cover shut (it opened and shut in silence while its leaves were heard)
+			PlayPhotoSound(TEXT("diary_close"), 0.45f);
 			CloseAlbum();
 		}
 		else
@@ -979,10 +1006,13 @@ void ULyudPhoto::Tick(float DeltaTime)
 	// on a bicycle or leading one (the hands on the bars), on a ladder's rungs or in the water the camera stays down (asked only
 	// while it is up or V goes); seated (a bench, a cabin, a boat) it works
 	const bool bAskBody = Hero && (bRaised || PC->WasInputKeyJustPressed(EKeys::V));
-	const bool bBodyBusy = bAskBody && Hero->IsHandTaken();
+	// a talk going on (E in front of somebody started one while the camera was up): it comes down for the talk, eased, and
+	// V does not raise it over one (the narrowed view and the frame lines stayed over the whole conversation)
+	const bool bBodyBusy = bAskBody && (Hero->IsHandTaken() || InTalk());
 	if (!bFree || bBodyBusy)
 	{
-		bRaised = false;
+		// down for whatever took him (the strap's buckle heard as it goes down, as V lowers it)
+		SetRaised(false);
 	}
 	else
 	{
@@ -998,6 +1028,17 @@ void ULyudPhoto::Tick(float DeltaTime)
 		}
 	}
 
+	if (WindLeft > 0.f)
+	{
+		// the film wound on to the next frame: the lever's ratchet as the finder opens again (the shot was followed by
+		// silence); wound whether or not the camera stays up
+		WindLeft = FMath::Max(0.f, WindLeft - DeltaTime);
+		if (!bWindHeard && WindLeft <= LyudPhotoDetail::WindSeconds - LyudPhotoDetail::ShutterSeconds)
+		{
+			bWindHeard = true;
+			PlayPhotoSound(TEXT("reel_click"), 0.32f);
+		}
+	}
 	const float Before = Raise;
 	Raise = FMath::FInterpConstantTo(Raise, bRaised ? 1.f : 0.f, DeltaTime, LyudPhotoDetail::RaiseSpeed);
 	HoldCamera(Hero);
@@ -1095,6 +1136,28 @@ void ULyudPhoto::HoldCamera(AHeroCharacter* Hero)
 	CameraHands->Hold(Hero, Pose, this, EHeroHoldPriority::Grip);
 }
 
+bool ULyudPhoto::InTalk()
+{
+	const UWorld* World = GetWorld();
+	if (!TalkDirector.IsValid())
+	{
+		// one director in the level: looked for only while the camera is asked about (raised, or V), then kept; a level
+		// without one is looked at again only every few seconds
+		if (!World || World->GetTimeSeconds() < TalkSearchAt)
+		{
+			return false;
+		}
+		TalkSearchAt = World->GetTimeSeconds() + 5.0;
+		TActorIterator<ANpcTalkDirector> It(World);
+		if (!It)
+		{
+			return false;
+		}
+		TalkDirector = *It;
+	}
+	return TalkDirector->IsTalking();
+}
+
 void ULyudPhoto::ReleaseCamera()
 {
 	if (CameraHands.IsValid())
@@ -1125,9 +1188,17 @@ bool ULyudPhoto::Rewind()
 	PlayPhotoSound(TEXT("reel_click"), 0.5f);
 	// the next film, if the pocket has one
 	ULyudInventory* Inv = ULyudInventory::Get(this);
-	if (Inv && Inv->Count(FilmId) > 0 && Inv->Remove(FilmId))
+	if (Inv && Inv->Count(FilmId) > 0 && Inv->Remove(FilmId) && State().LoadFilm())
 	{
-		State().LoadFilm();
+		// its carton opened and the cassette clicked in, once the crank has wound the old one back
+		if (UWorld* World = GetWorld())
+		{
+			FTimerHandle Loaded;
+			World->GetTimerManager().SetTimer(Loaded, FTimerDelegate::CreateWeakLambda(this, [this]()
+			{
+				PlayPhotoSound(TEXT("pack_open"), 0.4f);
+			}), 0.8f, false);
+		}
 	}
 	return true;
 }
@@ -1137,7 +1208,7 @@ bool ULyudPhoto::Shoot()
 	UWorld* World = GetWorld();
 	APlayerController* PC = nullptr;
 	AHeroCharacter* Hero = LyudPlayer::FirstHero(World, &PC);
-	if (!Hero || !PC || !PC->PlayerCameraManager || !bRaised || Raise < 0.9f || Dark > 0.f)
+	if (!Hero || !PC || !PC->PlayerCameraManager || !bRaised || Raise < 0.9f || Dark > 0.f || WindLeft > 0.f)
 	{
 		return false;
 	}
@@ -1177,7 +1248,13 @@ bool ULyudPhoto::Shoot()
 	UE_LOG(LogTemp, Display, TEXT("PHOTO frame %d: sharp %.2f, %d subjects, %d left"), Frame, Sharp, Subjects, S.FramesLeft());
 	if (S.FramesLeft() <= 0)
 	{
+		// the lever stops short at the film's end: nothing to wind
 		Say(TEXT("ui.photo.film_end"));
+	}
+	else
+	{
+		WindLeft = LyudPhotoDetail::WindSeconds;
+		bWindHeard = false;
 	}
 	return true;
 }
@@ -1855,6 +1932,7 @@ void ULyudPhoto::ToggleAlbum()
 {
 	if (Album.IsValid())
 	{
+		PlayPhotoSound(TEXT("diary_close"), 0.45f);
 		CloseAlbum();
 		return;
 	}
@@ -1870,6 +1948,8 @@ void ULyudPhoto::OpenPages(int32 Mode)
 	AlbumPage = MAX_int32 / 2;
 	LockHero(true);
 	ShowAlbumPage();
+	// the album's hard cover swung open
+	PlayPhotoSound(TEXT("diary_open"), 0.45f);
 }
 
 void ULyudPhoto::ShowWall()
@@ -1945,6 +2025,7 @@ void ULyudPhoto::PickPrint(int32 Index)
 	int32 Year = 0, Month = 0, Day = 0;
 	Today(Year, Month, Day);
 	const bool bEntered = Contest().Enter(Year, Month, Day, *Shots[(size_t)At]);
+	PlayPhotoSound(TEXT("diary_close"), 0.45f);
 	CloseAlbum();
 	if (bEntered)
 	{

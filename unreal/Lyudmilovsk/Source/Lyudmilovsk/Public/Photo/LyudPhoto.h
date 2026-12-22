@@ -15,6 +15,7 @@ class UTextureRenderTarget2D;
 class SWidget;
 struct FSlateBrush;
 class FLyudHeldProp;
+class ANpcTalkDirector;
 namespace PhotoModel
 {
 	class FState;
@@ -178,6 +179,8 @@ private:
 	/** The camera in both hands while it is up or on its way (from the chest to under the eye as it rises); let go at 0. */
 	void HoldCamera(AHeroCharacter* Hero);
 	void ReleaseCamera();
+	/** A talk with somebody is going on (the camera comes down for it: E started one while it was raised). */
+	bool InTalk();
 
 	UPROPERTY(SaveGame)
 	FString Saved;
@@ -216,6 +219,13 @@ private:
 	float Raise = 0.f;
 	float NormalFov = 0.f;
 	float Dark = 0.f;
+	/** After a shot with frames still on the film: seconds until the thumb has wound it on to the next one (the lever's
+	 *  ratchet heard as the finder opens again); the shutter waits for it. 0: wound. */
+	float WindLeft = 0.f;
+	bool bWindHeard = false;
+	/** The level's talk director, found the first time the camera is raised. */
+	TWeakObjectPtr<ANpcTalkDirector> TalkDirector;
+	double TalkSearchAt = 0.0;
 	int32 FocusIndex = 0;
 	int32 AlbumPage = 0;
 	/** The language the album page was last built in. */
