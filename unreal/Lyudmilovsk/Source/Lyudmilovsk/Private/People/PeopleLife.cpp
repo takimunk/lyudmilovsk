@@ -1845,6 +1845,8 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 					}
 					Body->SetTalkTurn(TalkTurnNow);
 				}
+				// a double bed's sleeper: the mattress's middle, so the blanket stops at it (two sleepers' blankets were one mound)
+				Body->SetBedShare(Sl && Sl->Kind == "bed" && Sl->Spots.size() > 1, Sl ? LyudSimUnits::ToUE(Sl->Pos) : FVector::ZeroVector);
 				Body->Drive(At, Yaw, (EPersonPose)(uint8)ShownPose, Transit, P.Speed * 100.f, SeatH, Owed, bWasHidden);
 				Owed = 0.f;
 			}
@@ -5418,6 +5420,21 @@ void ANpcBody::BuildBlanket()
 	const float U0 = Local(Mesh->GetBoneLocation(TEXT("neck_01"))).X + 4.f;
 	const float U1 = FMath::Max(UMax, UMin) + 22.f;
 	const float UStart = FMath::Min(U0, U1 - 40.f), VMid = VSum / (2.f * A.Num()), Half = 52.f * FMath::Max(BodyScale, 0.8f);
+	// a double bed shared: their own blanket reaches only to the mattress's middle on the side the other sleeps, so the two
+	// lie under two blankets side by side, not one mound over both (each blanket is built round its own sleeper's body)
+	float HalfLo = Half, HalfHi = Half;
+	if (bBedShared)
+	{
+		const float VShare = Local(BedShareMid).Y - VMid;
+		if (VShare > 1.f)
+		{
+			HalfHi = FMath::Clamp(VShare, 24.f, Half);
+		}
+		else if (VShare < -1.f)
+		{
+			HalfLo = FMath::Clamp(-VShare, 24.f, Half);
+		}
+	}
 	const int32 NU = 34, NV = 18;
 	TArray<float> H;
 	H.SetNumZeroed((NU + 1) * (NV + 1));
@@ -5425,7 +5442,7 @@ void ANpcBody::BuildBlanket()
 	{
 		for (int32 i = 0; i <= NU; i++)
 		{
-			const FVector2D P(FMath::Lerp(UStart, U1, i / (float)NU), VMid + FMath::Lerp(-Half, Half, j / (float)NV));
+			const FVector2D P(FMath::Lerp(UStart, U1, i / (float)NU), VMid + FMath::Lerp(-HalfLo, HalfHi, j / (float)NV));
 			float Z = 4.f;
 			for (int32 k = 0; k < A.Num(); k++)
 			{
@@ -5468,7 +5485,7 @@ void ANpcBody::BuildBlanket()
 	TVertexInstanceAttributesRef<FVector3f> Nrm = Attr.GetVertexInstanceNormals();
 	const FPolygonGroupID Group = MD.CreatePolygonGroup();
 	TArray<FVertexInstanceID> Inst;
-	auto At = [&](int32 i, int32 j) { return FVector(FMath::Lerp(UStart, U1, i / (float)NU), VMid + FMath::Lerp(-Half, Half, j / (float)NV), H[j * (NU + 1) + i]); };
+	auto At = [&](int32 i, int32 j) { return FVector(FMath::Lerp(UStart, U1, i / (float)NU), VMid + FMath::Lerp(-HalfLo, HalfHi, j / (float)NV), H[j * (NU + 1) + i]); };
 	for (int32 j = 0; j <= NV; j++)
 	{
 		for (int32 i = 0; i <= NU; i++)

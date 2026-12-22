@@ -807,6 +807,13 @@ private:
 	FVector BedCenter = FVector::ZeroVector;
 	float BedYaw = 0.f;
 	float BedTop = 50.f;
+	/** A double bed shared with somebody (UPeopleLifeSubsystem tells it each Drive): the mattress's middle, where this
+	 *  sleeper's blanket ends on the other's side (BuildBlanket). */
+	bool bBedShared = false;
+	FVector BedShareMid = FVector::ZeroVector;
+public:
+	void SetBedShare(bool bShared, const FVector& Mid) { bBedShared = bShared; BedShareMid = Mid; }
+private:
 	/** On skates (EPersonPose::Skate): how far into the glide's forward lean they are, 0..1 (eased in and out). */
 	float SkateLean = 0.f;
 	/** TiltNextDrive's turn and its pivot, used by the next Drive and then forgotten. */
