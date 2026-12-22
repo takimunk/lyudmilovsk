@@ -109,7 +109,7 @@ void ALyudCampfire::Build()
 	if (FlameMat)
 	{
 		FlameMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.f, 0.42f, 0.08f));
-		FlameMat->SetScalarParameterValue(TEXT("Intensity"), 18.f);
+		FlameMat->SetScalarParameterValue(TEXT("Intensity"), LyudFireLight::CampfireFlameEmissive);
 	}
 	for (int32 I = 0; I < 3; I++)
 	{
@@ -127,7 +127,7 @@ void ALyudCampfire::Build()
 	if (EmberMat)
 	{
 		EmberMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.f, 0.35f, 0.05f));
-		EmberMat->SetScalarParameterValue(TEXT("Intensity"), 40.f);
+		EmberMat->SetScalarParameterValue(TEXT("Intensity"), LyudFireLight::CampfireEmberEmissive);
 	}
 	FLyudMeshKit E;
 	E.Box(TEXT("glow"), FTransform::Identity, FVector(0.6f, 0.6f, 0.6f), false);
@@ -146,12 +146,12 @@ void ALyudCampfire::Build()
 	Light->SetIntensityUnits(ELightUnits::Candelas);
 	Light->SetIntensity(0.f);
 	Light->SetLightColor(FLinearColor(1.f, 0.55f, 0.25f));
-	Light->SetAttenuationRadius(1800.f);
+	Light->SetAttenuationRadius(LyudFireLight::CampfireRadiusCm);
 	Light->SetCastShadows(false);
 	// outdoors only, like the sun and the festival's fires: a shadowless light would shine through walls into rooms
 	Light->LightingChannels.bChannel0 = false;
 	Light->LightingChannels.bChannel1 = true;
-	Light->SetRelativeLocation(FVector(0.f, 0.f, 70.f));
+	Light->SetRelativeLocation(FVector(0.f, 0.f, LyudFireLight::CampfireLightZ));
 	Light->SetVisibility(false);
 	Light->RegisterComponent();
 	AddInstanceComponent(Light);
@@ -467,9 +467,17 @@ void ALyudCampfire::Tick(float DeltaTime)
 	{
 		Light->SetIntensity(LightCandelas * Flick * Burn);
 	}
+	// the flames and the embers keep their orange as the night's exposure opens (they blew out white with a halo)
+	const float OpenEV = Sky.IsValid() ? Sky->GetExposureOpenEV() : 0.f;
 	if (FlameMat)
 	{
-		FlameMat->SetScalarParameterValue(TEXT("Intensity"), 18.f * (0.8f + 0.2f * Flick));
+		FlameMat->SetScalarParameterValue(TEXT("Intensity"),
+			LyudFireLight::EmissiveFor(LyudFireLight::CampfireFlameEmissive, OpenEV) * (0.8f + 0.2f * Flick));
+	}
+	if (EmberMat && FMath::Abs(OpenEV - EmberOpenEV) > 0.05f)
+	{
+		EmberOpenEV = OpenEV;
+		EmberMat->SetScalarParameterValue(TEXT("Intensity"), LyudFireLight::EmissiveFor(LyudFireLight::CampfireEmberEmissive, OpenEV));
 	}
 	// grey smoke into the North's steam pool
 	if (ULyudNorthSubsystem* N = ULyudNorthSubsystem::Get(this))
