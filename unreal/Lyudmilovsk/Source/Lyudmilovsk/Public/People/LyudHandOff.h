@@ -39,8 +39,9 @@ public:
 	 *  bReachIfDropped: if the hand-off is given up before their hand came for it (he busy too long, no look for the thing),
 	 *  Body still puts a hand out toward him (ANpcBody::ReachToward). False: not taken (no item, too many queued). */
 	bool HeroGives(AActor* Body, FName Item, bool bReachIfDropped = false);
-	/** Coins (up to 3 shown) put on the counter at Where by Server's hand, a moment after he paid. */
-	void ShowChange(AActor* Server, const FVector& Where, int32 Count);
+	/** Coins (up to 3 shown) put on the counter at Where by Server's hand, a moment after he paid (After seconds; below 0
+	 *  the usual moment, after the first bought thing's hand-over). */
+	void ShowChange(AActor* Server, const FVector& Where, int32 Count, float After = -1.f);
 
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudHandOff, STATGROUP_Tickables); }

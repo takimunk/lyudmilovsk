@@ -172,7 +172,7 @@ bool ULyudHandOff::HeroGives(AActor* Body, FName Item, bool bReachIfDropped)
 	return true;
 }
 
-void ULyudHandOff::ShowChange(AActor* Server, const FVector& Where, int32 Count)
+void ULyudHandOff::ShowChange(AActor* Server, const FVector& Where, int32 Count, float After)
 {
 	if (Count <= 0)
 	{
@@ -183,7 +183,7 @@ void ULyudHandOff::ShowChange(AActor* Server, const FVector& Where, int32 Count)
 	CoinServer = Server;
 	CoinsAt = Where;
 	CoinCount = FMath::Min(Count, 3);
-	CoinsIn = LyudHandOffImpl::CoinsAfter;
+	CoinsIn = After >= 0.f ? FMath::Max(After, 0.5f) : LyudHandOffImpl::CoinsAfter;
 }
 
 AActor* ULyudHandOff::SpawnProp(FName Item, const FVector& At) const
