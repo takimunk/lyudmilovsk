@@ -58,19 +58,19 @@ say = town.greet_early.1..5
 to = hero
 age = adult
 hours = 7-11
-say = town.greet_morning.1..5
+say = town.greet_morning.1..7
 
 [greet_day]
 to = hero
 age = adult
 hours = 11-17
-say = town.greet_day.1..5
+say = town.greet_day.1..7
 
 [greet_evening]
 to = hero
 age = adult
 hours = 17-22
-say = town.greet_evening.1..4
+say = town.greet_evening.1..7
 
 [greet_evening_dark]
 to = hero
@@ -2771,7 +2771,7 @@ weather = !rain !snow !cold
 doing = stroll walk sea_air sun_watch night_walk
 age = teen adult elder
 weight = 2
-say = town.evening_front.1..6
+say = town.evening_front.1..8
 
 [evening_front_warm]
 at = promenade pier fountain square
@@ -3493,7 +3493,7 @@ to = hero
 heard_of = cup
 age = adult elder
 weight = 8
-say = town.rumour_cup_greet.1..3
+say = town.rumour_cup_greet.1..5
 
 [rumour_cup_greet_young]
 to = hero
@@ -3514,14 +3514,14 @@ near = hero
 heard_of = cup
 age = adult elder
 weight = 6
-say = town.rumour_cup_near.1..2
+say = town.rumour_cup_near.1..4
 
 [rumour_beat_greet]
 to = hero
 heard_of = beat
 age = adult elder
 weight = 8
-say = town.rumour_beat_greet.1..3
+say = town.rumour_beat_greet.1..4
 
 [rumour_beat_greet_young]
 to = hero
@@ -3542,7 +3542,7 @@ near = hero
 heard_of = beat
 age = adult elder
 weight = 6
-say = town.rumour_beat_near.1
+say = town.rumour_beat_near.1..2
 
 [rumour_garden_greet]
 to = hero
@@ -3570,7 +3570,7 @@ to = hero
 heard_of = job
 age = adult elder
 weight = 8
-say = town.rumour_job_greet.1..2
+say = town.rumour_job_greet.1..4
 
 [rumour_job_greet_young]
 to = hero
@@ -3584,14 +3584,14 @@ near = hero
 heard_of = job
 age = adult elder
 weight = 6
-say = town.rumour_job_near.1
+say = town.rumour_job_near.1..2
 
 [rumour_tamed_greet]
 to = hero
 heard_of = tamed
 age = adult elder
 weight = 8
-say = town.rumour_tamed_greet.1..2
+say = town.rumour_tamed_greet.1..3
 
 [rumour_tamed_greet_young]
 to = hero
@@ -3646,7 +3646,7 @@ to = hero
 heard_of = catch
 age = adult elder
 weight = 7
-say = town.rumour_catch_greet.1..2
+say = town.rumour_catch_greet.1..3
 
 [rumour_catch_near]
 near = hero
@@ -3693,6 +3693,7 @@ age = adult elder
 age2 = adult elder
 weight = 7
 talk = town.rumour_talk_cup.1 | town.rumour_talk_cup.2 | town.rumour_talk_cup.3
+talk = town.rumour_talk_cup2.1 | town.rumour_talk_cup2.2 | town.rumour_talk_cup2.3
 
 [rumour_talk_beat]
 heard_of = beat
@@ -3707,6 +3708,7 @@ age = adult elder
 age2 = adult elder
 weight = 7
 talk = town.rumour_talk_job.1 | town.rumour_talk_job.2 | town.rumour_talk_job.3
+talk = town.rumour_talk_job2.1 | town.rumour_talk_job2.2
 
 [rumour_talk_fine]
 heard_of = fine
@@ -5920,7 +5922,7 @@ say = town.days_family_kid.1..2
 
 [days_stroll]
 doing = couple_stroll
-say = town.days_stroll.1..4
+say = town.days_stroll.1..6
 
 [days_stroll_talk]
 doing = couple_stroll
@@ -7249,7 +7251,15 @@ has = book
 pose = walk
 at = outdoors
 weight = 0.4
-say = town.pursuit_carry_title.1..2
+say = town.pursuit_carry_title.1..3
+
+[pursuit_carry_title_rain]
+has = book
+pose = walk
+at = outdoors
+weather = rain
+weight = 0.4
+say = town.pursuit_carry_title_rain.1
 
 [pursuit_watch]
 on = watch
@@ -7771,6 +7781,24 @@ talk = town.room_cafe4.1 | town.room_cafe4.2 | town.room_cafe4.3 | town.room_caf
 talk = town.room_cafe5.1 | town.room_cafe5.2
 talk = town.room_cafe6.1 | town.room_cafe6.2 | town.room_cafe6.3
 talk = town.room_cafe7.1 | town.room_cafe7.2
+talk = town.room_cafe8.1 | town.room_cafe8.2 | town.room_cafe8.3 | town.room_cafe8.4
+talk = town.room_cafe9.1 | town.room_cafe9.2 | town.room_cafe9.3
+
+[room_cafe_morning]
+doing = coffee eat_out
+doing2 = coffee eat_out
+at = cafe
+hours = 7-11
+weight = 3
+talk = town.room_cafe_morning1.1 | town.room_cafe_morning1.2 | town.room_cafe_morning1.3
+
+[room_cafe_evening]
+doing = coffee eat_out
+doing2 = coffee eat_out
+at = cafe
+hours = 18-23
+weight = 3
+talk = town.room_cafe_evening1.1 | town.room_cafe_evening1.2 | town.room_cafe_evening1.3
 
 [room_cafe_table_rain]
 doing = coffee eat_out
@@ -7780,6 +7808,8 @@ weather = rain
 weight = 4
 talk = town.room_cafe_rain1.1 | town.room_cafe_rain1.2
 talk = town.room_cafe_rain2.1 | town.room_cafe_rain2.2
+talk = town.room_cafe_rain3.1 | town.room_cafe_rain3.2 | town.room_cafe_rain3.3
+talk = town.room_cafe_rain4.1 | town.room_cafe_rain4.2 | town.room_cafe_rain4.3
 
 [room_hall_seats]
 doing = culture_evening
@@ -7834,9 +7864,45 @@ doing2 = company
 age = teen adult elder
 age2 = teen adult elder
 weight = 5
-talk = town.company_talk1.1 | town.company_talk1.2
 talk = town.company_talk2.1 | town.company_talk2.2
 talk = town.company_talk3.1 | town.company_talk3.2 | town.company_talk3.3
+talk = town.company_talk4.1 | town.company_talk4.2 | town.company_talk4.3
+talk = town.company_talk5.1 | town.company_talk5.2
+
+[company_talk_sunset]
+doing = company
+doing2 = company
+age = teen adult elder
+age2 = teen adult elder
+sun = low
+weight = 5
+talk = town.company_talk1.1 | town.company_talk1.2
+
+[company_talk_elder]
+doing = company
+doing2 = company
+age = elder
+age2 = elder
+weight = 5
+talk = town.company_talk6.1 | town.company_talk6.2
+
+[company_talk_rain]
+doing = company
+doing2 = company
+age = teen adult elder
+age2 = teen adult elder
+weather = rain
+weight = 5
+talk = town.company_talk7.1 | town.company_talk7.2
+
+[company_talk_cold]
+doing = company
+doing2 = company
+age = teen adult elder
+age2 = teen adult elder
+weather = cold snow
+weight = 5
+talk = town.company_talk8.1 | town.company_talk8.2 | town.company_talk8.3
 
 [huddle]
 doing = huddle

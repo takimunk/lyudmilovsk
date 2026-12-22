@@ -472,6 +472,8 @@ say town.evening_front.3 | Фонари зажглись, а уходить не
 say town.evening_front.4 | Слышишь? Море сегодня шепчет, а не шумит. | Hear that? The sea's whispering tonight, not roaring. | 聞こえる？今夜の海は、ざわめくんじゃなくてささやいてる。
 say town.evening_front.5 | Здороваюсь уже десятый раз. Все тут, все. | That's the tenth hello I've said. Everybody's here, everybody. | 挨拶するの、もう十回目。みんな、みんな来てる。
 say town.evening_front.6 | Такие вечера надо складывать в банку и открывать в феврале. | Evenings like this should be put up in jars and opened in February. | こういう晩は瓶に詰めておいて、二月に開けたいね。
+say town.evening_front.7 | Мороженое в вафельном стаканчике и закат — вот и весь рецепт. | An ice cream in a wafer cup and a sunset: that's the whole recipe. | ワッフルカップのアイスと夕焼け。それで全部そろう。
+say town.evening_front.8 | Скамейки все заняты. Значит, вечер удался. | Every bench is taken. So the evening's a success. | ベンチが全部ふさがってる。いい晩ってことだ。
 
 [evening_front_warm]
 at = promenade pier fountain square

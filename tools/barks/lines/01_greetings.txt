@@ -21,6 +21,8 @@ say town.greet_morning.2 | Утро доброе. В школу? Или кани
 say town.greet_morning.3 | Доброе! Хороший будет день, по небу видно. | Morning! It'll be a good day, you can tell by the sky. | おはよう！いい日になりそうだ、空を見ればわかる。
 say town.greet_morning.4 | С добрым утром. Позавтракать успел? | Good morning. Had time for breakfast? | おはよう。朝ごはん、ちゃんと食べた？
 say town.greet_morning.5 | Утро! Осторожно, ступеньки с утра скользкие. | Morning! Careful, the steps are slippery in the mornings. | おはよう！朝は階段がすべるから気をつけて。
+say town.greet_morning.6 | Доброе утро! Чуешь? Булочная уже печёт. | Morning! Smell that? The bakery's at it already. | おはよう！におう？パン屋さん、もう焼いてる。
+say town.greet_morning.7 | Утро доброе. Канатка уже ходит, если что. | Morning. The cable car's running already, if you need it. | おはよう。ロープウェイ、もう動いてるよ。
 
 [greet_day]
 to = hero
@@ -31,6 +33,8 @@ say town.greet_day.2 | День добрый. Гуляешь? | Afternoon. Out f
 say town.greet_day.3 | Здравствуй. Хорошо сегодня у моря. | Hello. It's lovely by the sea today. | こんにちは。今日は海がいいね。
 say town.greet_day.4 | Привет-привет. Не заблудился? Тут лестниц много. | Hi there. Not lost? There are lots of stairs here. | やあ。迷ってない？ここは階段が多いから。
 say town.greet_day.5 | Добрый день. Все куда-то спешат, а ты гуляешь. Правильно. | Good afternoon. Everyone's rushing about, and you're strolling. Quite right. | こんにちは。みんな急いでるのに、君はのんびりだね。それでいい。
+say town.greet_day.6 | Здравствуй. Обедал уже? Самое время. | Hello. Had your lunch? It's about time. | こんにちは。お昼は食べた？ちょうどいい時間だよ。
+say town.greet_day.7 | Добрый день. Хорошего тебе дня — его ещё полно осталось. | Afternoon. Have a good one, there's plenty of it left. | こんにちは。いい午後を。まだたっぷり残ってるよ。
 
 [greet_evening]
 to = hero
@@ -40,6 +44,9 @@ say town.greet_evening.1 | Добрый вечер. | Good evening. | こんば�
 say town.greet_evening.2 | Вечер добрый. Закат сегодня видел? | Evening. Did you see the sunset today? | こんばんは。今日の夕日、見た？
 say town.greet_evening.3 | Добрый вечер! Домой уже? | Good evening! Heading home? | こんばんは！もう帰り？
 say town.greet_evening.4 | Вечер. Фонари зажглись, красиво, да? | Evening. The street lamps are on, pretty, isn't it? | こんばんは。街灯がついた。きれいだね。
+say town.greet_evening.5 | Добрый вечер. Ужинать пора, а? | Good evening. Time for supper, eh? | こんばんは。そろそろ晩ごはんだね。
+say town.greet_evening.6 | Вечер добрый. На набережной сейчас лучше всего — сходи. | Evening. The promenade's at its best now, go and see. | こんばんは。今の遊歩道がいちばんきれいだよ。行ってごらん。
+say town.greet_evening.7 | Вечер. Не замёрзни, к ночи свежеет. | Evening. Don't get cold, it turns chilly at night. | こんばんは。夜は冷えるから、気をつけて。
 
 [greet_evening_dark]
 to = hero
