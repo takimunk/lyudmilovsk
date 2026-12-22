@@ -48,7 +48,7 @@ certain, but how often it runs on the route is not measured.
 
 | # | suspect | where | est. cost | conf. | status |
 |---|---|---|---|---|---|
-| 1 | **Forest floor relayout commits.** Every 6 m of camera travel, every kind (~60) is re-committed, 2 per frame for ~30 frames. Each commit is `ClearInstances` + `AddInstances` of 2-8 k instances, per-instance custom data and a proxy rebuild. The 14 shadow-casting kinds (boulders, logs, stumps, branches, roots, cushions) also drop the virtual shadow map pages under their ~80 m bounds each time, so the forest's shadows are drawn again (GPU). | forest walk (and flight) | 2-6 ms GT on about half the walking frames, plus GPU VSM re-renders | medium | **not fixed** (see below) |
+| 1 | **Forest floor relayout commits.** Every 6 m of camera travel, every kind (~60) is re-committed, 2 per frame for ~30 frames. Each commit is `ClearInstances` + `AddInstances` of 2-8 k instances, per-instance custom data and a proxy rebuild. The 14 shadow-casting kinds (boulders, logs, stumps, branches, roots, cushions) also drop the virtual shadow map pages under their ~80 m bounds each time, so the forest's shadows are drawn again (GPU). | forest walk (and flight) | 2-6 ms GT on about half the walking frames, plus GPU VSM re-renders | medium | **fixed on perf-1222-floor** (incremental commit, see below) |
 | 2 | **Bird perch branch builds.** A wild bird's perch on a tree whose skeleton is not cached built it on the game thread, one tree per frame (`ResetBuildBudget(1)`). The cache is trimmed to 24 trees every 5 s. In a wood with birds coming and going around the camera, this runs on many frames. | forest, terrace (club trees) | 1-4 ms on the frames that build | medium | **fixed** (async) |
 | 3 | **New bird bodies in one frame.** A flock settling within 25 m (the door flock of pigeons on the terrace, a flock landing in a wood) made up to 12 `ABirdActor` in one frame. Each is a spawn, a skeletal mesh, an anim instance, clips, and three plumage passes (`SetSpecies` runs twice: from `BeginPlay` again). | terrace, forest | 0.5-1.5 ms a body, up to ~10-15 ms a frame | low-medium (how often flocks land is unknown) | **fixed** (2 a frame) |
 | 4 | **Station hall fill.** `ALyudStationHall::SpawnPeople` makes the staff and up to 9 passengers in one frame once the camera is within 35 m. `ANpcBody::Setup` does a **synchronous** `LoadObject<USkeletalMesh>` for any model not yet in memory (no prefetch here, unlike the town, the riders and the yard kids). | Aton hall by the club's door and terrace | 10-50 ms once per approach, 10-100 ms if a model must be read from disk | medium | **not fixed** (needs a prefetch on approach: who is spawned depends on the hall's random draw) |
@@ -95,16 +95,32 @@ The look and behaviour stay the same. These things can now arrive a little later
 
 ## Not fixed, and what it would take
 
-1. **Forest floor commits (#1).** This is the strongest remaining forest suspect, on both the game thread and the GPU
-   (VSM). The step that re-dirties a kind is capped at `Margin - Relayout` (6 m), so every kind re-commits at every
-   relayout. Each re-commit is also a full rebuild. Two options:
-   - Commit incrementally: remove the instances that left the ring and add the new ones, with no `ClearInstances` and no
-     `MarkRenderStateDirty`.
-   - Give the wide-ring shadow kinds a bigger margin, so they re-commit every ~15 m instead of 6 m.
+1. **Forest floor commits (#1): fixed on `perf-1222-floor`** (stacked on this branch). The commit is now
+   incremental (`lyud.ForestFloor.Incremental`, default 1; 0 gives the old full commit for an A/B):
+   - Only the pieces that came into or left a kind's ring change. A piece that left frees its instance. A piece that
+     came takes a free instance (`UpdateInstanceTransform` + `SetCustomData`, no dirty) or is added on the end. Any free
+     instances left over are filled from the end, and the end is removed.
+   - A kind with no change sends nothing. No `ClearInstances`, no `MarkRenderStateDirty`.
+   - Each piece knows its instance and each instance its piece. Dropped cells and a re-laid near band free their
+     instances first. The falling leaves are diffed by a key per leaf.
+   - Up to 8 kinds go in a frame while they stay under ~3000 instances touched.
+   - The same camera position gives the same instances at the same transforms. Cull distances, density, seeds and
+     margins are unchanged. The bigger margin for the wide shadow kinds was not needed: they now touch ~33 instances a
+     step instead of re-sending ~600, and no longer recreate their proxy.
+   - Headless proof, `tools/forestfloorsim/run.sh` (the real commit functions, copied out unchanged and built against a
+     mock HISM), on a 1.2 km walk with 58 kinds: after every commit the instances equal the full layout's, with 0
+     mismatches. That holds for ordered and swap removal, for a re-laid near band, and with snow coming and going.
 
-   Both change how the layout is laid out and sent, so they need an in-engine A/B for pop-in at the cull edges. Measure
-   first, with `bench_forest.sh base nofloor` and a pass with `lyud.ForestFloor.Shadows 0`. If no-shadows gets most of
-   nofloor's gain, the VSM invalidation is the cost.
+     | instances touched per 6 m step | full (before) | incremental |
+     |---|---|---|
+     | all kinds | 226k (113k cleared + 113k sent again) | 16k (the rings' edges) |
+     | 14 shadow kinds | 597 re-sent, 14 proxies remade | 33, no proxy remade |
+     | render states remade | 58 | 0 |
+
+   Mac: `tools/bench_forest.sh floorfull nofloor` (floorfull = `lyud.ForestFloor.Incremental 0`) against base, compared on
+   the forest median and p95. In Insights, `AForestFloor::Tick` frames should show no `CreateRenderState` /
+   proxy creation for the `Floor*` components. Look for pop-in at the cull edges while running (none expected: same
+   rings).
 2. **Station hall fill (#4).** Start `ANpcBody::IsModelReady` (a prefetch) for the hall's staff and pool models at about
    twice `PeopleOn`, and make the bodies over a few frames.
 3. **ABirdActor double setup.** `SetSpecies` runs at spawn and again in `BeginPlay`, and `ApplyPlumage` runs three times.
@@ -121,6 +137,7 @@ The look and behaviour stay the same. These things can now arrive a little later
    - `lyud.Birds.PerchAsync 0` vs 1;
    - `lyud.Birds.BodiesPerFrame 12` vs 2;
    - `lyud.ForestFloor.Shadows 0` (the cvar is `lyud.ForestFloor.Shadows`, see `CVarFloorShadows`).
+   - `lyud.ForestFloor.Incremental 0` vs 1 (perf-1222-floor: `tools/bench_forest.sh floorfull nofloor`, the old full floor commit against the incremental one).
 4. **An Insights trace of the forest and terrace segments** (`EXTRA="-trace=default -tracefile=..."`). Look at the slow
    frames for:
    - `AForestFloor::Tick` / `CommitKind`;
