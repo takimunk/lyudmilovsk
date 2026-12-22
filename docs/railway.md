@@ -101,7 +101,11 @@ fifty, ~0.45 a day), decided by a hash of the run's departure, so a run is the s
   write the diary's day pages (topics `yellow_arrow_seen` once ever, `yellow_arrow_ride`; tools/daylog/content.py).
 - Aboard, the announcer names it: `rail.announce.next_arrow` (tools/rail_passenger/passenger.py).
 - Test: `tools/railsim/run.sh test` (the 07:00 run every day, the rare others at about the chance over a year, NextYellowArrow, the beach stop).
-- Not yet: its own quest line (Dima: a unique quest later), a name board on the cars, residents talking about it.
+- Told before he sees it: the timetable boards (`look_timetable`, `city.look.timetable.6`, in turn with the others), the town
+  paper's line of the weekday on Tuesday to Thursday (`paper.rail.arrow.tue|wed|thu`, `tools/paper/strings_src.py` WEEKLY;
+  the first game day is a Tuesday, so the first issue has it) and the evening greetings 18-22
+  (`[greet_evening_train]`, tools/barks/lines/01_greetings.txt, text only).
+- Not yet: its own quest line (Dima: a unique quest later), a name board on the cars.
 
 ## The water and the gulls
 
