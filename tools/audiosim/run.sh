@@ -6,10 +6,11 @@
 #   tools/audiosim/run.sh test               checks the voices (levels, loops, no clicks or NaNs) and the day's rules
 #   tools/audiosim/run.sh day [place [day]]  whole days at five places in every weather -> tables, Saved/AudioSim/day.csv
 #   tools/audiosim/run.sh walk               the surf from the club's cliff top down to the waterline
+#   tools/audiosim/run.sh places             the indoor places: the bed inside each in every weather, steps, layers
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$ROOT/unreal/Lyudmilovsk/Source/Lyudmilovsk/Private"
 mkdir -p "$ROOT/Saved/AudioSim"
-clang++ -std=c++17 -O2 $EXTRA_CXXFLAGS -Wall -Wno-unused-function -o "$ROOT/Saved/AudioSim/audiosim" "$ROOT/tools/audiosim/audiosim.cpp" "$ROOT/tools/audiosim/weather.cpp" "$ROOT/tools/audiosim/day.cpp" \
+clang++ -std=c++17 -O2 $EXTRA_CXXFLAGS -Wall -Wno-unused-function -o "$ROOT/Saved/AudioSim/audiosim" "$ROOT/tools/audiosim/audiosim.cpp" "$ROOT/tools/audiosim/weather.cpp" "$ROOT/tools/audiosim/day.cpp" "$ROOT/tools/audiosim/places.cpp" \
 	"$SRC/Weather/RainModel.cpp" "$SRC/Weather/WindModel.cpp" "$SRC/Weather/WeatherModel.cpp" "$SRC/Audio/AmbienceDSP.cpp" "$SRC/Audio/AmbienceWeather.cpp" "$SRC/Audio/FountainDSP.cpp"
 cd "$ROOT" && exec "$ROOT/Saved/AudioSim/audiosim" "$@"

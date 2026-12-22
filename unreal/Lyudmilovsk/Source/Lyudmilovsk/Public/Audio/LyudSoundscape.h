@@ -131,6 +131,15 @@ public:
 	/** The floor of the room the player is in (ULyudCityThings, from its room tone): 1 wooden boards, 2 tiles or stone,
 	 *  3 linoleum, 4 carpet; 0 not known (indoors the steps then sound on linoleum). */
 	UFUNCTION(BlueprintCallable, Category = "Sound") void SetIndoorFloor(int32 Floor);
+	/** The place the player is in when it is not one of the town's rooms (the hero's room, a cable car station's hall, a
+	 *  cabin, the diner; docs/sound.md "Indoors"): Floor what the steps sound on (as SetIndoorFloor: 1 boards .. 4 carpet),
+	 *  Space how it rings (0 as its floor; 5 a small hard box: a cabin, a lift), Windows the glass round the player 0..1
+	 *  (rain ticks on it), Hush 0..1 how far the club's own room and people are behind a wall. A town room's tone
+	 *  (SetIndoorFloor) wins over it. Owner: the place, called while the player is in it; Floor 0 lets go (only Owner's own). */
+	void SetPlace(const UObject* Owner, int32 Floor, int32 Space = 0, float Windows = 0.f, float Hush = 0.f);
+	/** A place the player only passes through (a station's hall and lift, a cabin): while Owner holds it the music's mood
+	 *  stays as it was outside, so a walk through a hall to the platform neither ends the cue nor starts the club's. */
+	void SetPassage(const UObject* Owner, bool bOn);
 	/** An umbrella over the player 0..1 (rain drums on it; equipment calls this). */
 	UFUNCTION(BlueprintCallable, Category = "Sound") void SetUmbrella(float Amount);
 	/** Windows near the player indoors 0..1 (rain ticks on the glass; a place that knows it has them calls this). */
@@ -302,6 +311,22 @@ private:
 	FVector Lighthouse = FVector::ZeroVector;
 	/** SetIndoorFloor's (0 not known). */
 	int32 IndoorFloor = 0;
+	/** SetPlace's: whose it is (weak: a place gone lets go by itself), its floor, space, windows and hush. */
+	TWeakObjectPtr<const UObject> PlaceOwner;
+	int32 PlaceFloor = 0, PlaceSpace = 0;
+	float PlaceWindows = 0.f, PlaceHush = 0.f;
+	/** What the steps sound on indoors now (a town room's floor, else the place's, else linoleum) and the room's ring. */
+	int32 FloorNow() const;
+	int32 SpaceNow() const;
+	/** SetPassage's holders. */
+	TArray<TWeakObjectPtr<const UObject>> Passages;
+	/** The club's people: each one's pool (a new take every burst), when the next burst may start, its level; the room
+	 *  tone's slow wander and when its fade-in ends (no level change cuts into it). */
+	TArray<FName> ClubPools;
+	TArray<double> ClubNext;
+	double ClubToneFadeInEnds = 0.0;
+	float ClubToneDrift = 1.f;
+	double ClubToneDriftNext = 0.0;
 	float StrideLeft = 0.3f;
 	bool bLeftFoot = false;
 	bool bBirdFlying = false;

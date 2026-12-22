@@ -19,6 +19,8 @@ using namespace LyudAudio;
 int WeatherMain(int Argc, char** Argv);
 int DayMain(int Argc, char** Argv);
 int DayTest();
+int PlacesMain(int Argc, char** Argv);
+int PlacesTest();
 
 namespace
 {
@@ -547,6 +549,7 @@ namespace
 		}
 		// the soundscape's rules of the day over a year (day.cpp)
 		Failures += DayTest();
+		Failures += PlacesTest();
 		std::printf("%s (%d failed)\n", Failures ? "FAILED" : "all passed", Failures);
 		return Failures ? 1 : 0;
 	}
@@ -598,5 +601,6 @@ int main(int Argc, char** Argv)
 	if (!std::strcmp(Cmd, "fountain")) return Fountain();
 	if (!std::strcmp(Cmd, "day")) return DayMain(Argc, Argv);
 	if (!std::strcmp(Cmd, "walk")) return DayMain(Argc, Argv);
+	if (!std::strcmp(Cmd, "places")) return PlacesMain(Argc, Argv);
 	return Test();
 }

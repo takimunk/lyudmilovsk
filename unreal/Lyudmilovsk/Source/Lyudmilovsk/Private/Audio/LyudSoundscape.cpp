@@ -26,6 +26,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LyudAmbienceSynth.h"
 #include "SoundscapeDay.h"
+#include "SoundscapePlaces.h"
 #include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
@@ -1646,7 +1647,7 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 		UpdateWeatherVoices(P, Weather->GetModelState(), Sea);
 	}
 	// indoors the steps sound on the room's floor (linoleum where the room does not say), not on the weather's ground
-	P.Floor = Outdoors < 0.5f && !bBirdFlying ? (IndoorFloor > 0 ? IndoorFloor : 3) : 0;
+	P.Floor = Outdoors < 0.5f && !bBirdFlying ? FloorNow() : 0;
 	// field crickets: summer nights (and late evenings) in the warm, not in a strong wind nor at the water's edge; each
 	// night other singers (SoundscapeDay.h)
 	LyudAudio::Day::FDayInput DayIn;
@@ -1678,7 +1679,7 @@ void ULyudSoundscapeSubsystem::UpdateWeatherVoices(LyudAudio::FAmbienceParams& P
 	const float ForcedUmbrella = CVarUmbrella.GetValueOnGameThread();
 	P.Umbrella = ForcedUmbrella >= 0.f ? ForcedUmbrella : Umbrella;
 	const float ForcedWindows = CVarWindows.GetValueOnGameThread();
-	P.Windows = ForcedWindows >= 0.f ? ForcedWindows : NearWindows;
+	P.Windows = ForcedWindows >= 0.f ? ForcedWindows : FMath::Max(NearWindows, PlaceOwner.IsValid() ? PlaceWindows : 0.f);
 	// the ground and the air
 	P.SnowDepthCm = S.SnowDepthCm;
 	P.SnowDensity = S.SnowDensity;
@@ -1824,7 +1825,7 @@ void ULyudSoundscapeSubsystem::UpdateRoomReverb()
 {
 	static const FName RoomTag(TEXT("LyudRoom"));
 	const int32 Want = CVarRoomReverb.GetValueOnGameThread() > 0 && CVarSound.GetValueOnGameThread() > 0 && Outdoors < 0.5f && !bBirdFlying
-		&& !bVacuum && !bMusicUnder ? (IndoorFloor > 0 ? IndoorFloor : 3) : -1;
+		&& !bVacuum && !bMusicUnder ? SpaceNow() : -1;
 	if (Want == RoomReverbOn)
 	{
 		return;
@@ -1840,11 +1841,13 @@ void ULyudSoundscapeSubsystem::UpdateRoomReverb()
 		// by what the room is made of: tiles ring longest and brightest, boards warmer, linoleum drier, a carpeted room
 		// hardly at all (a town's rooms are small: early reflections close, decays under a second and a bit)
 		struct FRoomSpace { float Decay, HFRatio, Gain, GainHF, Early, EarlyDelay, Late, LateDelay; };
-		static const FRoomSpace Spaces[4] = {
+		static const FRoomSpace Spaces[5] = {
 			{ 0.75f, 0.7f, 0.32f, 0.7f, 0.5f, 0.008f, 1.f, 0.012f },       // boards
 			{ 1.1f, 0.9f, 0.35f, 0.85f, 0.8f, 0.006f, 1.2f, 0.011f },      // tiles, stone
 			{ 0.6f, 0.75f, 0.3f, 0.7f, 0.55f, 0.007f, 0.9f, 0.01f },       // linoleum
 			{ 0.4f, 0.5f, 0.25f, 0.5f, 0.3f, 0.007f, 0.6f, 0.01f },        // carpet
+			// a small hard box (a cabin's glass and enamel, a lift's cab): bright first reflections right away, hardly a tail
+			{ 0.28f, 0.85f, 0.28f, 0.8f, 0.9f, 0.002f, 0.4f, 0.004f },
 		};
 		for (const FRoomSpace& Space : Spaces)
 		{
@@ -1870,6 +1873,71 @@ void ULyudSoundscapeSubsystem::UpdateRoomReverb()
 void ULyudSoundscapeSubsystem::SetIndoorFloor(int32 Floor)
 {
 	IndoorFloor = FMath::Clamp(Floor, 0, 4);
+}
+
+void ULyudSoundscapeSubsystem::SetPlace(const UObject* Owner, int32 Floor, int32 Space, float Windows, float Hush)
+{
+	if (!Owner)
+	{
+		return;
+	}
+	if (Floor <= 0)
+	{
+		// letting go: only the place that holds it (the hero stepping from the diner's door into a cabin's call is not
+		// undone by the diner's late "out")
+		if (PlaceOwner.Get() == Owner)
+		{
+			PlaceOwner.Reset();
+			PlaceFloor = 0;
+			PlaceSpace = 0;
+			PlaceWindows = 0.f;
+			PlaceHush = 0.f;
+		}
+		return;
+	}
+	PlaceOwner = Owner;
+	PlaceFloor = FMath::Clamp(Floor, 1, 4);
+	PlaceSpace = FMath::Clamp(Space, 0, 5);
+	PlaceWindows = FMath::Clamp(Windows, 0.f, 1.f);
+	PlaceHush = FMath::Clamp(Hush, 0.f, 1.f);
+}
+
+void ULyudSoundscapeSubsystem::SetPassage(const UObject* Owner, bool bOn)
+{
+	if (!Owner)
+	{
+		return;
+	}
+	if (bOn)
+	{
+		Passages.AddUnique(TWeakObjectPtr<const UObject>(Owner));
+	}
+	else
+	{
+		Passages.Remove(TWeakObjectPtr<const UObject>(Owner));
+	}
+}
+
+int32 ULyudSoundscapeSubsystem::FloorNow() const
+{
+	if (IndoorFloor > 0)
+	{
+		return IndoorFloor;
+	}
+	return PlaceOwner.IsValid() && PlaceFloor > 0 ? PlaceFloor : 3;
+}
+
+int32 ULyudSoundscapeSubsystem::SpaceNow() const
+{
+	if (IndoorFloor > 0)
+	{
+		return IndoorFloor;
+	}
+	if (PlaceOwner.IsValid() && PlaceFloor > 0)
+	{
+		return PlaceSpace > 0 ? PlaceSpace : PlaceFloor;
+	}
+	return 3;
 }
 
 void ULyudSoundscapeSubsystem::SetOpenAir(float Amount)
@@ -2121,17 +2189,25 @@ void ULyudSoundscapeSubsystem::UpdateClub()
 			A->RegisterComponent();
 			ClubLoops.Add(A);
 			ClubPeople.Add(*It);
+			ClubPools.Add(Pool);
+			// (each starts at its own moment: the room does not begin typing in chorus)
+			ClubNext.Add(PlayTime + FMath::FRandRange(0.5f, 6.f));
 		}
 		if (ClubLoops.Num() == 0)
 		{
 			// nobody in this level: don't look again
 			ClubLoops.Add(nullptr);
 			ClubPeople.Add(nullptr);
+			ClubPools.Add(NAME_None);
+			ClubNext.Add(0.0);
 		}
 	}
 	const float Inside = 1.f - Outdoors;
 	const bool bOn = CVarSound.GetValueOnGameThread() > 0;
-	// people's sounds are short takes played now and then, not loops: one starts when its last one ended
+	// behind a wall (the hero's own room off the hall): the room and its people further off
+	const float Behind = 1.f - 0.6f * (PlaceOwner.IsValid() ? PlaceHush : 0.f);
+	// people's sounds are short takes played now and then, not loops: a burst, a breath or a longer stop, the next burst
+	// another take (SoundscapePlaces.h ClubPause): one take played again and again at one level was a loop with gaps
 	float Nearest = 1e9f;
 	for (int32 I = 0; I < ClubLoops.Num(); I++)
 	{
@@ -2147,26 +2223,48 @@ void ULyudSoundscapeSubsystem::UpdateClub()
 		const AActor* Who = ClubPeople.IsValidIndex(I) ? ClubPeople[I].Get() : nullptr;
 		if (!Who || Who->IsHidden())
 		{
-			if (A->IsPlaying())
+			if (A->IsPlaying() && A->GetPlayState() != EAudioComponentPlayState::FadingOut)
 			{
 				A->FadeOut(0.3f, 0.f);
 			}
 			continue;
 		}
-		if (bOn && D < 25.f && !A->IsPlaying() && FMath::FRand() < 0.15f)
+		if (!bOn || D >= 25.f || A->IsPlaying() || !ClubNext.IsValidIndex(I) || PlayTime < ClubNext[I])
 		{
-			A->SetVolumeMultiplier(0.5f * MasterVolume * EffectsVolume);
-			A->SetPitchMultiplier(FMath::FRandRange(0.96f, 1.04f));
-			A->Play(FMath::FRandRange(0.f, 2.f));
+			continue;
 		}
+		float TakeGain = 1.f;
+		if (USoundBase* S = ClubPools.IsValidIndex(I) ? Pick(ClubPools[I], &TakeGain) : nullptr)
+		{
+			A->SetSound(S);
+		}
+		A->SetVolumeMultiplier(0.6f * TakeGain * LyudAudio::Places::ClubBurstLevel(FMath::FRand()) * Behind * MasterVolume * EffectsVolume);
+		A->SetPitchMultiplier(FMath::FRandRange(0.96f, 1.04f));
+		A->Play(FMath::FRandRange(0.f, 2.f));
+		// the next burst after this one has played out (its length unknown here: the take's, ~5 s) and a pause
+		const float Len = A->GetSound() ? A->GetSound()->GetDuration() : 5.f;
+		ClubNext[I] = PlayTime + FMath::Clamp(Len > 1.f && Len < 60.f ? Len - 1.f : 5.f, 1.f, 10.f) + LyudAudio::Places::ClubPause(FMath::FRand());
 	}
-	// the club's room tone: fans and monitors, where its people are
+	// the club's room tone: fans and monitors, where its people are; one loop of 20 s heard for the first hour of the game,
+	// so it starts somewhere else in it each time it comes up and its level breathes a little, slowly
 	if (RoomTone && RoomTone->GetSound())
 	{
-		const float Target = bOn ? MasterVolume * AmbienceVolume * 0.5f * Inside * LyudMath::SmoothRange(60.f, 15.f, Nearest) * (1.f - 0.25f * VoiceDuck) : 0.f;
+		if (PlayTime >= ClubToneDriftNext)
+		{
+			float Next = 0.f;
+			LyudAudio::Places::Drift(FMath::FRand(), FMath::FRand(), 0.85f, 1.08f, 6.f, 14.f, ClubToneDrift, Next);
+			ClubToneDriftNext = PlayTime + Next;
+		}
+		// (0.38: under a person typing at the next desk, -38 against -36 LUFS; at 0.5 the fans stood over the people)
+		const float Target = bOn ? MasterVolume * AmbienceVolume * 0.38f * Inside * LyudMath::SmoothRange(60.f, 15.f, Nearest) * (1.f - 0.25f * VoiceDuck)
+			* ClubToneDrift * Behind : 0.f;
 		if (Target > 0.01f && !RoomTone->IsPlaying())
 		{
-			RoomTone->FadeIn(2.f, Target);
+			// (a looping wave reports an endless duration: then the take's own ~20 s)
+			const float Len = RoomTone->GetSound()->GetDuration();
+			const float Span = Len > 1.f && Len < 600.f ? Len - 1.f : 18.f;
+			RoomTone->FadeIn(2.f, Target, FMath::FRandRange(0.f, Span));
+			ClubToneFadeInEnds = PlayTime + 2.0;
 		}
 		else if (Target <= 0.01f && RoomTone->IsPlaying())
 		{
@@ -2175,9 +2273,10 @@ void ULyudSoundscapeSubsystem::UpdateClub()
 				RoomTone->FadeOut(2.f, 0.f);
 			}
 		}
-		else if (RoomTone->IsPlaying())
+		else if (RoomTone->IsPlaying() && PlayTime >= ClubToneFadeInEnds && RoomTone->GetPlayState() != EAudioComponentPlayState::FadingOut)
 		{
-			RoomTone->AdjustVolume(0.5f, Target);
+			// (not during the fade-in: an adjustment every half second restarted it, so it came up in half a second)
+			RoomTone->AdjustVolume(1.5f, Target);
 		}
 	}
 }
@@ -2192,6 +2291,17 @@ FName ULyudSoundscapeSubsystem::ComputeMood() const
 	if (bBirdFlying)
 	{
 		return TEXT("flight");
+	}
+	// a passage (a station's hall and its lift, a cabin): what was playing outside goes on through it
+	if (!Mood.IsNone() && Mood != TEXT("flight"))
+	{
+		for (const TWeakObjectPtr<const UObject>& Through : Passages)
+		{
+			if (Through.IsValid())
+			{
+				return Mood;
+			}
+		}
 	}
 	if (Outdoors < 0.4f)
 	{
@@ -2269,6 +2379,7 @@ void ULyudSoundscapeSubsystem::UpdateMusic()
 		return;
 	}
 	MusicHolds.RemoveAllSwap([](const TWeakObjectPtr<const UObject>& H) { return !H.IsValid(); });
+	Passages.RemoveAllSwap([](const TWeakObjectPtr<const UObject>& H) { return !H.IsValid(); });
 	const bool bHeld = MusicHolds.Num() > 0;
 	if (bMusicWasHeld && !bHeld)
 	{
@@ -2328,6 +2439,11 @@ void ULyudSoundscapeSubsystem::UpdateMusic()
 		return;
 	}
 	if (PlayTime < SilenceUntil)
+	{
+		return;
+	}
+	// not under somebody's words (a station's announcement, a talk): the cue waits for the line to end and swells after it
+	if (VoiceDuck > 0.3f)
 	{
 		return;
 	}
@@ -2443,5 +2559,8 @@ FString ULyudSoundscapeSubsystem::DebugReport() const
 		bHaveLighthouse ? TEXT("yes") : TEXT("no"), bHaveLighthouse ? FVector::Dist(Lighthouse, Listener) / 100.f : -1.f, TempRate,
 		LyudAudio::Day::TownMurmur(DayIn), LyudAudio::Day::CricketChorus(DayIn), LyudAudio::Day::FarRates(DayIn).DogFar, bOverWater ? 1 : 0,
 		*Mood.ToString(), *CurrentCue.ToString(),
-		FMath::Max(SilenceUntil - PlayTime, 0.0), CueRefs.Num(), Cues.Num());
+		FMath::Max(SilenceUntil - PlayTime, 0.0), CueRefs.Num(), Cues.Num())
+		+ FString::Printf(TEXT(" | indoors: floor %d space %d place %s windows %.2f hush %.2f passage %d"), FloorNow(), SpaceNow(),
+			PlaceOwner.IsValid() ? *PlaceOwner->GetName() : TEXT("-"), PlaceOwner.IsValid() ? PlaceWindows : 0.f, PlaceOwner.IsValid() ? PlaceHush : 0.f,
+			Passages.Num());
 }
