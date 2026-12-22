@@ -687,15 +687,16 @@ void ULyudGameScreen::UpdateFirstSteps(APlayerController* PC, float DeltaTime)
 		{
 			return true;
 		}
-		// (a talk's panel is where the hint would be read; looked for only when a hint is due, not every frame)
-		for (TActorIterator<ANpcTalkDirector> It(World); It; ++It)
+		// (a talk's panel is where the hint would be read; the director is kept, not iterated for each frame a hint waits:
+		// TActorIterator gathers the class's objects into a new array each time)
+		if (!TalkDirector.IsValid() && TalkDirectorLookAt <= 0.f)
 		{
-			if (It->IsTalking())
-			{
-				return true;
-			}
+			TalkDirectorLookAt = 2.f;
+			TActorIterator<ANpcTalkDirector> DirectorIt(World);
+			TalkDirector = DirectorIt ? *DirectorIt : nullptr;
 		}
-		return false;
+		const ANpcTalkDirector* Director = TalkDirector.Get();
+		return Director && Director->IsTalking();
 	};
 	auto Show = [this](std::initializer_list<const TCHAR*> Keys, float Seconds)
 	{
@@ -707,6 +708,7 @@ void ULyudGameScreen::UpdateFirstSteps(APlayerController* PC, float DeltaTime)
 		Hud->Hint(Chips, Seconds);
 	};
 	FirstStepAt -= DeltaTime;
+	TalkDirectorLookAt -= DeltaTime;
 	switch (FirstStep)
 	{
 	case 1:
