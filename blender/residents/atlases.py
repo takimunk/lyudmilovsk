@@ -673,6 +673,14 @@ def skin_paint(tile, name, pos, cov):
     mul(crease, 0.22 * kc, (0.80, 0.78, 0.80))
     mul(under, 0.18 * kc, (0.86, 0.80, 0.86) if not dark else (0.85, 0.82, 0.86))
     mul(inner, 0.25, (0.85, 0.75, 0.75))
+    # the lid margins (the skin that meets the eyeball, inside the lash line): MakeHuman paints them a raw orange-red
+    # that read as an orange rim round a dark socket; a muted rose-brown, a touch deeper than the lid
+    margin = (1 - _ss(0.55, 0.85, r)) * eyez
+    if margin.any():
+        lum_m = luminance(lin)[..., None]
+        muted = lum_m * np.array([1.12, 0.97, 0.93], np.float32)
+        lin = lin + (muted - lin) * (0.75 * margin)[..., None]
+        mul(margin, 0.12, (0.85, 0.82, 0.84))
 
     # ---- creases of the face (smile lines for every adult skin, deeper and more of them on old ones)
     young = band == "young"
@@ -789,6 +797,10 @@ def eye_geometry(tile):
     return out
 
 
+IRIS_SCALE = 0.9                  # eye_polish: iris radius on the eyeball
+SCLERA_MUL = (1.08, 1.05, 0.98)   # eye_polish: sclera colour multiplier (linear)
+
+
 def eye_polish(tile, geom):
     """Iris tile less glassy: smaller pupils, a dark limbal ring, more radial grain, an off-white warm sclera."""
     if not geom:
@@ -800,12 +812,17 @@ def eye_polish(tile, geom):
     ring_all = np.zeros((H, Wd), np.float32)
     in_iris = np.zeros((H, Wd), np.float32)
     not_iris = np.ones((H, Wd), np.float32)
-    for cy, cx, R, Rp in geom:
+    iris_body = np.zeros((H, Wd), np.float32)
+    for cy, cx, R0, Rp0 in geom:
         d = np.hypot(yy - cy, xx - cx)
-        Rn = Rp * 0.78                                         # the pupil 22 % smaller
-        # radial remap inside the iris: [0, Rn] <- [0, Rp], [Rn, R] <- [Rp, R]
-        src_r = np.where(d < Rn, d * Rp / max(Rn, 1e-3), Rp + (d - Rn) * (R - Rp) / max(R - Rn, 1e-3))
-        k = np.where(d < R, src_r / np.maximum(d, 1e-3), 1.0)
+        # MakeHuman's iris is wide for the eye's opening on these faces (it filled the lids, no white showed at a few
+        # metres): the iris 10 % smaller, the pupil 22 % smaller than that, the sclera stretched in to meet it
+        R, Rp, Rout = R0 * IRIS_SCALE, Rp0, R0 * 1.3
+        Rn = Rp0 * 0.78 * IRIS_SCALE
+        src_r = np.where(d < Rn, d * Rp / max(Rn, 1e-3),
+                         np.where(d < R, Rp + (d - Rn) * (R0 - Rp) / max(R - Rn, 1e-3),
+                                  R0 + (d - R) * (Rout - R0) / max(Rout - R, 1e-3)))
+        k = np.where(d < Rout, src_r / np.maximum(d, 1e-3), 1.0)
         sy = np.clip(cy + (yy - cy) * k, 0, H - 1)
         sx = np.clip(cx + (xx - cx) * k, 0, Wd - 1)
         y0, x0 = np.floor(sy).astype(int), np.floor(sx).astype(int)
@@ -813,19 +830,24 @@ def eye_polish(tile, geom):
         fy, fx = (sy - y0)[..., None], (sx - x0)[..., None]
         samp = (rgb[y0, x0] * (1 - fy) * (1 - fx) + rgb[y0, x1] * (1 - fy) * fx +
                 rgb[y1, x0] * fy * (1 - fx) + rgb[y1, x1] * fy * fx)
-        rgb = np.where((d < R)[..., None], samp, rgb)
+        rgb = np.where((d < Rout)[..., None], samp, rgb)
         ring_all = np.maximum(ring_all, _ss(0.80, 0.98, d / R) * (1 - _ss(1.0, 1.1, d / R)))
         # radial grain: fibres (angle noise) brighten and darken the iris, more towards the ring
         ang = np.arctan2(yy - cy, xx - cx)
         fib = (np.sin(ang * 37 + np.sin(ang * 5) * 2) * 0.5 + np.sin(ang * 71 + 1.3) * 0.5) * _ss(Rn, Rn * 1.6, d)
         in_iris = in_iris + (d < R * 0.95).astype(np.float32) * fib
+        iris_body = np.maximum(iris_body, _ss(Rn * 1.05, Rn * 1.4, d) * (1 - _ss(R * 0.85, R, d)))
         not_iris = not_iris * _ss(0.97, 1.08, d / R)
     lin = to_linear(rgb)
     lin = lin * (1 - 0.5 * ring_all)[..., None]                            # limbal ring
     lin = lin * (1 + 0.16 * in_iris)[..., None]
-    # sclera: off-white, a little warm, never the brightest thing in the face
-    scl = soft_blur(((s < 0.25) & (v > 0.3)).astype(np.float32), 2) * not_iris
-    lin = lin * (1 + (np.array([0.86, 0.82, 0.76], np.float32) - 1) * scl[..., None])
+    # a dark iris (brown) read as a black hole at a few metres: its body lifted where it is darkest
+    lum = luminance(lin)
+    lin = lin * (1 + 0.8 * iris_body * (1 - _ss(0.03, 0.12, lum)))[..., None]
+    # sclera: a clean warm white (the lids shade it; the old 0.8 grey-beige read as a dark socket)
+    h2, s2, v2 = hsv(to_srgb(np.clip(lin, 0, 1)))
+    scl = soft_blur(((s2 < 0.25) & (v2 > 0.3)).astype(np.float32), 2) * not_iris
+    lin = lin * (1 + (np.array(SCLERA_MUL, np.float32) - 1) * scl[..., None])
     out = tile.copy()
     out[..., :3] = to_srgb(np.clip(lin, 0, 1))
     return out

@@ -218,6 +218,15 @@ What changed in the generator after the faces were judged plastic, the hats helm
   wardrobe change no longer moves faces or hair.
 - **Bodies** (`looks.py` `body_type`): slim, average, athletic, stocky or round by age, a wider height spread (the
   1.88 m cap stays).
+- **Eyes and resting faces** (round 2): every look has an `expression` ({MakeHuman expression unit: weight}, looks.py
+  `resting_expression`, its own random stream) that `build_residents.add_expression` bakes into the base shape like
+  the modelling targets: upper lids lifted (`eye-*-opened-up` 0.2-0.55 and `eye-*-closure` run backwards a little,
+  elders less), a hint of a smile by warmth (social, sun, nature; kids more), soft, raised, relaxed or rarely firm
+  brows, now and then a tired mouth. The six morphs stay at 0 and play on top: the blinks take the expression's eye
+  units off the closure (a blink still shuts), and the eyelashes get their morphs through their .mhclo bindings
+  (`bound_morphs`) instead of the nearest skin vertex, which tore the lashes once the lids moved. `eye_polish`: iris
+  10 % smaller on the eyeball (it filled the opening; no white showed at a few metres), dark (brown) irises lifted,
+  a clean warm-white sclera (`SCLERA_MUL`); `skin_paint` mutes the orange-red lid margins to a rose-brown.
 
 Budgets, atlas sizes, sections, morphs and the skeleton are as before (24k triangles, check_export 0 problems).
 Open: the headscarf still reads as a bonnet; afro01 keeps a flat top; the long coat cut has a robe-like collar.

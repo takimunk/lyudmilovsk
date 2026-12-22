@@ -516,6 +516,39 @@ def fuller_brows(rnd, sex, age, drawn):
     return pick(rnd, [(b, w * (1.5 if b == drawn else 1.0)) for b, w in table])
 
 
+def resting_expression(rnd, age, temper, genes):
+    """{MakeHuman expression unit: weight} baked into the base face (build_residents.add_expression): lids a little
+    more open than MakeHuman's sleepy neutral, and a mood by temper and age (a hint of a smile, soft or raised brows,
+    now and then a firm or tired mouth). Small weights: the six morphs still play on top, and nobody grins."""
+    warmth = (0.5 * temper.get("social", 0.5) + 0.3 * temper.get("sun", 0.5) + 0.2 * temper.get("nature", 0.5)
+              + rnd.gauss(0.0, 0.15) + (0.15 if age < 13 else 0.0))
+    old = clamp((age - 55) / 30, 0, 1)
+    e = {}
+    # eyes: the upper lid lifted (opened-up) and a little of the closure run backwards; elders keep heavier lids
+    opened = rnd.uniform(0.3, 0.55) - 0.1 * old
+    wide = rnd.uniform(0.02, 0.07) - 0.02 * old
+    asym = rnd.uniform(-0.06, 0.06)
+    e["eye-left-opened-up"], e["eye-right-opened-up"] = opened * (1 + asym), opened * (1 - asym)
+    e["eye-left-closure"], e["eye-right-closure"] = -wide * (1 + asym), -wide * (1 - asym)
+    # mouth: a hint of a smile by warmth; a stern set of the mouth (genes: corners down) softened a little
+    smile = clamp(0.04 + 0.5 * (warmth - 0.3) + 0.15 * max(0.0, -genes.get("mouth_corners", 0.0)), 0.0, 0.4)
+    if smile > 0.02:
+        e["mouth-corner-puller"] = smile
+    if warmth < 0.3 and rnd.random() < 0.5:
+        e["mouth-depression"] = rnd.uniform(0.05, 0.14) * (0.6 + 0.6 * old)
+    # brows: soft (inner ends up: kind, a little wistful), raised (interested), relaxed or, rarely, firm
+    mode = pick(rnd, [("soft", 1.0 + temper.get("studious", 0.5) + old), ("raised", 0.6 + temper.get("social", 0.5)),
+                      ("relaxed", 1.2), ("firm", 0.35 if temper.get("social", 0.5) < 0.35 else 0.05)])
+    b = rnd.uniform(0.6, 1.0)
+    if mode == "soft":
+        e["eyebrows-left-inner-up"] = e["eyebrows-right-inner-up"] = 0.32 * b
+    elif mode == "raised":
+        e["eyebrows-left-up"] = e["eyebrows-right-up"] = 0.2 * b
+    elif mode == "firm":
+        e["eyebrows-left-down"] = e["eyebrows-right-down"] = 0.14 * b
+    return {k: round(v, 3) for k, v in sorted(e.items())}
+
+
 def make_look(person, seed, names, parents_looks=None, fixed=None):
     """fixed: a CAST entry; each value replaces its draw after the draw (the order of the draws stays)."""
     fixed = fixed or {}
@@ -728,6 +761,8 @@ def make_look(person, seed, names, parents_looks=None, fixed=None):
                 clothes=outfit, tints=tints, accessories=acc, accessory_tints=acc_tints)
     if cuts:
         look["cuts"] = cuts
+    # the resting expression: its own stream (nothing else in the look moves)
+    look["expression"] = fixed.get("expression", resting_expression(rng_for(seed, key, "expression"), age, temper, genes))
     if fixed.get("model"):
         look["model"] = fixed["model"]
     look["hash"] = hashlib.sha1(json.dumps({k: v for k, v in look.items() if k not in ("genes", "hash")},

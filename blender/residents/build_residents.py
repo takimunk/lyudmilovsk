@@ -175,6 +175,7 @@ def make_body(look, name):
         bm.name = name
         for rel, w in sorted(look["targets"].items()):
             s["TargetService"].load_target(bm, os.path.join(troot, rel + ".target.gz"), weight=float(w))
+        add_expression(bm, look, troot)
         h = body_height(bm)
         if h <= MAX_BODY_M or attempt == 3:
             return bm, h
@@ -183,6 +184,25 @@ def make_body(look, name):
         bpy.data.objects.remove(bm, do_unlink=True)
         bpy.data.meshes.remove(mesh)
     return bm, h
+
+
+def expression_units(look):
+    """[(unit, race, weight)] of the person's resting expression (looks.py `expression`, MakeHuman expression units in
+    their ancestry mix): baked into the base shape like the modelling targets, so the six morphs work on top of it."""
+    race = look["macro"]["race"]
+    return [(u, r, float(w) * rw) for u, w in sorted(look.get("expression", {}).items())
+            for r, rw in sorted(race.items()) if rw > 1e-3 and abs(float(w)) > 1e-4]
+
+
+def add_expression(bm, look, troot):
+    s = P().services()
+    for unit, r, w in expression_units(look):
+        name = "expr_%s_%s" % (unit, r)
+        s["TargetService"].load_target(bm, os.path.join(troot, "expression", "units", r, unit + ".target.gz"),
+                                       weight=0.0, name=name)
+        kb = bm.data.shape_keys.key_blocks[name]
+        kb.slider_min = -1.0             # a negative weight is the unit run backwards (a closure opens the lids)
+        kb.value = w
 
 
 def body_height(bm):
@@ -305,6 +325,12 @@ def body_morphs(data, bm, look):
                 part = data.unit_deltas(bm, unit, r) * (w * rw)
                 d = part if d is None else d + part
         out[morph] = d
+    # a blink closes the lids from where the resting expression put them: its eye units are taken off the closure
+    # (eye-left-closure lands where it lands on a neutral face), so a wider or narrower resting eye still shuts
+    for morph, side in (("eyeBlinkLeft", "eye-left-"), ("eyeBlinkRight", "eye-right-")):
+        for unit, r, w in expression_units(look):
+            if unit.startswith(side):
+                out[morph] = out[morph] - data.unit_deltas(bm, unit, r) * w
     return out
 
 
@@ -346,6 +372,59 @@ def transfer_morphs(src_co, src_morphs, obj, k=4, exact=False):
         key = obj.shape_key_add(name=name, from_mix=False)
         key.data.foreach_set("co", (co + dd).reshape(-1))
         key.value = 0.0
+
+
+def proxy_bindings(name, subdir):
+    """[(refs (3,), weights (3,))] per vertex of a proxy's .mhclo (basemesh vertex indices), in MPFB's load order."""
+    mhclo = P().find_mhclo(name, subdir)
+    refs, wts, on = [], [], False
+    for line in open(mhclo, encoding="utf-8", errors="replace"):
+        t = line.split()
+        if not t:
+            continue
+        if t[0] == "verts":
+            on = True
+            continue
+        if on:
+            if not t[0].lstrip("-").isdigit():
+                break
+            if len(t) == 1:
+                refs.append((int(t[0]),) * 3), wts.append((1.0, 0.0, 0.0))
+            else:
+                refs.append(tuple(int(x) for x in t[:3])), wts.append(tuple(float(x) for x in t[3:6]))
+    return np.array(refs, int), np.array(wts)
+
+
+def bound_morphs(obj, morphs_full, bm_full_co):
+    """The morphs of a proxy through its own .mhclo bindings (the basemesh vertices MPFB fitted it to, helpers
+    included): exact for the eyelashes, whose nearest skin vertex changes when the resting expression moves the lids.
+    False (nothing done) when the proxy's vertices don't match its bindings."""
+    try:
+        refs, w = proxy_bindings(obj["res_name"], obj["res_kind"])
+    except Exception:                                       # noqa: BLE001
+        return False
+    n = len(obj.data.vertices)
+    if len(refs) != n or refs.max() >= len(bm_full_co):
+        return False
+    co = np.empty(n * 3)
+    obj.data.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    fit = (bm_full_co[refs] * w[..., None]).sum(1)
+    if os.environ.get("RES_DEBUG"):
+        print("bound_morphs %s: fit error %.5f m" % (obj["res_name"], np.abs(world(obj, co) - fit).max()))
+    if np.abs(world(obj, co) - fit).max() > 0.008:        # offsets are tiny for lashes; anything else: not ours
+        return False
+    inv = np.linalg.inv(np.array(obj.matrix_world)[:3, :3])
+    if obj.data.shape_keys is None:
+        obj.shape_key_add(name="Basis", from_mix=False)
+    for name, d in morphs_full.items():
+        dd = (d[refs] * w[..., None]).sum(1) @ inv.T
+        if not np.any(np.abs(dd) > 1e-6):
+            continue
+        key = obj.shape_key_add(name=name, from_mix=False)
+        key.data.foreach_set("co", (co + dd).reshape(-1))
+        key.value = 0.0
+    return True
 
 
 def jaw_rigid(src_co, src_morphs, obj, lower_only=True, share=1.0):
@@ -480,7 +559,8 @@ def build_one(look, data, mats, out_dir):
     in_body = body_group_mask(bm)
     src_idx = np.nonzero(in_body)[0]
     src_co = full_co[src_idx]
-    src_morphs = {m: world_delta(bm, d)[src_idx] for m, d in morph_src.items()}
+    full_morphs = {m: world_delta(bm, d) for m, d in morph_src.items()}
+    src_morphs = {m: d[src_idx] for m, d in full_morphs.items()}
     from mathutils.bvhtree import BVHTree
     body_tree = BVHTree.FromPolygons(full_co.tolist(), [tuple(pp.vertices) for pp in bm.data.polygons
                                                         if all(in_body[v] for v in pp.vertices)])
@@ -573,6 +653,8 @@ def build_one(look, data, mats, out_dir):
         kind = k if k != "accessory" else ("facial_hair" if p.get("tint_slot") == "facial_hair" else "accessory")
         if kind in ("teeth", "tongue"):
             jaw_rigid(src_co, src_morphs, p, lower_only=(kind == "teeth"), share=1.0 if kind == "teeth" else 0.8)
+        elif kind == "eyelashes" and bound_morphs(p, full_morphs, full_co):
+            pass
         elif kind in MORPH_TO:
             transfer_morphs(src_co, src_morphs, p, k={"eyelashes": 1, "eyebrows": 2}.get(kind, 4))
 
@@ -1302,7 +1384,10 @@ def add_accessories(look, bm, arm):
         A._img_cache.clear()                               # its images went with the last person's scene
     hair_vol = W.HAIR.get(look.get("hair") or "", {}).get("volume", 0.0)
     ctx = dict(basemesh=bm, armature=arm, hair_volume=hair_vol, sex=look["sex"], age=look["age"])
-    seed = int(look["hash"][:6], 16)
+    # the accessories' seed: the look's hash without the resting expression (as it was before looks had one), so a
+    # change of expression doesn't recolour glasses or reshape hats
+    seed = int(hashlib.sha1(json.dumps({k: v for k, v in look.items() if k not in ("genes", "hash", "expression")},
+                                       sort_keys=True).encode()).hexdigest()[:6], 16)
     kinds, params = [], {}
     hands = ["r", "l"]                                     # a cane and a bag: one in each hand
     for a in acc:
