@@ -53,6 +53,10 @@ protected:
 private:
 	void SetPrompt(const TCHAR* Key);
 	void Drink(AHeroCharacter* Hero);
+	/** The hands of a drink: cupped down to the water and up to the mouth (or the fist round the bottle under the spout),
+	 *  T the share of the drink gone (0..1). EndDrinkHands lets go of both. */
+	void PoseDrinkHands(AHeroCharacter& Hero, float T);
+	void EndDrinkHands(AHeroCharacter* Hero);
 	void ShowPage(int32 Index);
 	void ClosePage();
 
@@ -64,6 +68,10 @@ private:
 	double StandAt = 0.0;
 	TWeakObjectPtr<AHeroCharacter> Drinker;
 	int32 Sip = 0;
+	/** This drink fills a bottle (the fist round it under the spout), its hands are ours, the swallow was heard. */
+	bool bFilling = false;
+	bool bDrinkHands = false;
+	bool bSwallowed = false;
 };
 
 /**

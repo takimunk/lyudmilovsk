@@ -14,7 +14,9 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "LyudInventory.h"
+#include "LyudMath.h"
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -33,8 +35,8 @@ namespace
 
 	/** A page shuts when the reader has stepped this far beyond the spot's reach, cm. */
 	constexpr float PageLetGo = 80.f;
-	/** How long he stays bent over the water, s. */
-	constexpr double DrinkSeconds = 1.6;
+	/** How long a drink takes (down to the water, up to the mouth, a mouthful, the hands down), s. */
+	constexpr double DrinkSeconds = 2.2;
 
 	const FName EmptyBottle(TEXT("empty_bottle"));
 	const FName WaterItem(TEXT("water"));
@@ -146,6 +148,7 @@ void ALyudSouthUse::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (AHeroCharacter* D = StandAt > 0.0 ? Drinker.Get() : nullptr)
 	{
 		D->SetReachCrouch(0.f);
+		EndDrinkHands(D);
 	}
 	Super::EndPlay(EndPlayReason);
 }
@@ -247,11 +250,88 @@ void ALyudSouthUse::Drink(AHeroCharacter* H)
 	{
 		Scape->PlayEffect(bFilled ? TEXT("rest_pour") : TEXT("swim_stroke"), GetActorLocation() + FVector(0.f, 0.f, 40.f), bFilled ? 0.6f : 0.35f);
 	}
-	// bent over the water for a moment (the reach's crouch, as for a snowball or a low shelf), then up again
+	// bent over the water for a moment (the reach's crouch, as for a snowball or a low shelf), then up again; the hands go
+	// down into it and come up cupped to the mouth (PoseDrinkHands), or hold the bottle under the spout
 	H->SetReachCrouch(0.85f);
 	Drinker = H;
+	bFilling = bFilled;
+	bSwallowed = bFilled;
+	bDrinkHands = !H->IsHandTaken();
 	StandAt = GetWorld()->GetTimeSeconds() + DrinkSeconds;
 	SetActorTickEnabled(true);
+}
+
+void ALyudSouthUse::PoseDrinkHands(AHeroCharacter& Hero, float T)
+{
+	UHeroReachComponent* Reach = bDrinkHands ? UHeroReachComponent::Get(&Hero) : nullptr;
+	if (!Reach || Hero.IsHandTaken())
+	{
+		EndDrinkHands(&Hero);
+		return;
+	}
+	// the eyes' frame turning with the look's yaw only (the poses are forward, right, up from the eyes, cm)
+	FHeroHoldPose R;
+	R.PitchFollow = 0.f;
+	R.BlendTime = 0.25f;
+	if (bFilling)
+	{
+		// the fist round the bottle, held under the spout while it fills: the palm toward his middle, the fingers forward
+		// round the glass, the bottle upright in it
+		R.Pos = FVector(42.f, 6.f, -48.f);
+		R.FingerDir = FVector(1.f, 0.f, 0.f);
+		R.PalmNormal = FVector(0.f, -1.f, 0.f);
+		R.Curl = 0.75f;
+		R.Shape.AddCapsule(FVector(0.f, 0.f, 3.6f), FVector(0.f, 1.f, 0.f), 9.f, 3.2f);
+		Reach->SetOverrideHold(R, this, EHeroHoldPriority::Offer);
+		return;
+	}
+	// both hands cupped side by side: down into the water (0 .. 0.35), up to the mouth (.. 0.55), the mouthful there
+	// (.. 0.9), then let go (the hold blends out)
+	const FVector DownPos(40.f, 4.f, -58.f), MouthPos(15.f, 2.5f, -11.f);
+	const FVector DownFinger(0.9f, 0.f, -0.45f), MouthFinger(0.85f, 0.f, 0.5f);
+	const FVector DownNormal(0.25f, 0.f, 0.95f), MouthNormal(-0.5f, 0.f, 0.85f);
+	const float Up = LyudMath::Ease(FMath::Clamp((T - 0.35f) / 0.2f, 0.f, 1.f));
+	const float In = LyudMath::Ease(FMath::Clamp(T / 0.2f, 0.f, 1.f));
+	if (T > 0.4f)
+	{
+		// straightening a little to bring the water up (still bent over the trough)
+		Hero.SetReachCrouch(0.3f);
+	}
+	if (T > 0.6f && !bSwallowed)
+	{
+		bSwallowed = true;
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Scape->PlayEffect(TEXT("food_swallow"), Hero.EyeLocation(), 0.5f);
+		}
+	}
+	if (T > 0.9f)
+	{
+		EndDrinkHands(&Hero);
+		return;
+	}
+	R.Pos = FMath::Lerp(DownPos + FVector(8.f, 0.f, 20.f) * (1.f - In), MouthPos, Up);
+	R.FingerDir = FMath::Lerp(DownFinger, MouthFinger, Up).GetSafeNormal();
+	R.PalmNormal = FMath::Lerp(DownNormal, MouthNormal, Up).GetSafeNormal();
+	R.Curl = 0.4f;
+	FHeroHoldPose L = R;
+	L.Pos.Y = -R.Pos.Y;
+	Reach->SetOverrideHold(R, this, EHeroHoldPriority::Offer);
+	Reach->SetLeftHold(L, this);
+}
+
+void ALyudSouthUse::EndDrinkHands(AHeroCharacter* Hero)
+{
+	if (!bDrinkHands)
+	{
+		return;
+	}
+	bDrinkHands = false;
+	if (UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr)
+	{
+		Reach->ClearOverrideHold(this);
+		Reach->ClearLeftHold(this);
+	}
 }
 
 void ALyudSouthUse::ShowPage(int32 Index)
@@ -323,12 +403,20 @@ void ALyudSouthUse::Tick(float DeltaTime)
 		if (AHeroCharacter* D = Drinker.Get())
 		{
 			D->SetReachCrouch(0.f);
+			EndDrinkHands(D);
 		}
 		Drinker.Reset();
 		if (!bNear)
 		{
 			SetActorTickEnabled(false);
 			return;
+		}
+	}
+	if (StandAt > 0.0 && World)
+	{
+		if (AHeroCharacter* D = Drinker.Get())
+		{
+			PoseDrinkHands(*D, FMath::Clamp(1.f - float((StandAt - World->GetTimeSeconds()) / DrinkSeconds), 0.f, 1.f));
 		}
 	}
 	APlayerController* PC = nullptr;
