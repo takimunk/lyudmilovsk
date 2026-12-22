@@ -557,7 +557,7 @@ def workshop(B):
     B.thing("workshop_manuals", "shelf", (XL + 0.25, 4.5, 1.3), 90.0, topic="engineering")
     kit.tv_set(B, 3.9, 5.85, 0.0, 0.0)
     kit.cardboard_box(B, 3.0, 6.05, 0.0, 0.0, seed=7)
-    kit.cardboard_box(B, 3.0, 6.05, 0.35, 10.0, seed=8)
+    kit.cardboard_box(B, 3.0, 6.05, 0.26, 10.0, seed=8)
     kit.poster(B, XR, 2.4, 0.0, 270.0, name="poster_safety", w=0.6, zc=1.7)
     B.thing("workshop_poster", "board", (XR - 0.04, 2.4, 1.7), 270.0, topic="rules")
     kit.fire_extinguisher(B, XR, 1.2, 0.0, 270.0)
@@ -1394,7 +1394,7 @@ def workshop_deep(B):
     _clock_thing(B, "workshop", 3.6, YB - 0.04, 0.0, 2.2)
     tube_tester(B, 3.1, 3.2, 1.05, 0.0)
     B.thing("workshop_tester", "machine", (3.1, 3.2, 1.18), 0.0, what="tester")
-    vise(B, -1.4, 5.72, 0.95, 0.0)
+    vise(B, -1.4, 5.72, 0.9, 0.0)
     B.thing("workshop_vise", "craft", (-1.4, 5.72, 1.05), 0.0, what="vise")
     ledger_book(B, 3.3, 3.58, 1.05, 8.0, cover="CT_PlasterGreen")
     B.thing("workshop_ledger", "board", (3.3, 3.58, 1.1), 0.0, topic="ledger")
@@ -1434,7 +1434,7 @@ def bakery_deep(B):
     B.thing("bakery_starter", "machine", (-0.5, 3.85, 1.2), 0.0, what="starter")
     ledger_book(B, 1.85, 3.85, 1.05, -6.0, cover="CT_PlasterYellow")
     B.thing("bakery_orders", "board", (1.85, 3.85, 1.1), 0.0, topic="orders")
-    cat(B, -1.5, 5.95, 0.4, 200.0, mat="CT_WoodLight")
+    cat(B, -1.5, 5.95, 0.3, 200.0, mat="CT_WoodLight")
     B.thing("bakery_cat", "board", (-1.5, 5.95, 0.6), 0.0, topic="cat")
     _stand_spot(B, "cat", -1.6, 5.25, 180.0)
 
@@ -1689,7 +1689,7 @@ def rental_more2(B):
 
 def workshop_more2(B):
     wire_spools(B, XR, 5.0, 0.0, 270.0, zc=1.55)
-    solder_stand(B, -0.55, 5.95, 0.95, 20.0)
+    solder_stand(B, -0.55, 5.95, 0.9, 20.0)
 
 
 def souvenirs_more2(B):

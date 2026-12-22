@@ -258,7 +258,7 @@ def _stand(B, x, y, name, w=0.6, zc=1.5):
 def _furnish(B, rnd):
     kx0, kx1, ky0, ky1 = 0.6, 2.8, 2.2, 4.2
     # ---- the bench under the roof (back to the wall) with a newspaper left on it, a pot, a notice board above
-    bn = kit.bench(B, -1.25, 3.95, 0.0, 0.0, w=2.0, kind="park")
+    bn = kit.bench(B, -1.25, 3.86, 0.0, 0.0, w=2.0, kind="park")       # its back clear of the wall
     B.thing("shelter_bench", "seat", (-1.25, 3.95, 0.45), 0.0, height=0.45)
     kit.newspaper(B, -0.55, 3.78, 0.45, 12, seed=3)
     kit.plant(B, -2.65, 3.7, 0.0, 0.0, h=0.9, kind="cactus", pot="CT_PlasterYellow")
@@ -294,7 +294,7 @@ def _furnish(B, rnd):
     # ---- crates of soda bottles by the front corner and a stool for the seller's friend
     if TRADE in ("news", "ice", "tobacco"):
         kit.crate(B, 0.3, 2.5, 0.0, 0.0, w=0.5, d=0.34, h=0.28, fill=None)
-        kit.bottles(B, 0.3, 2.5, 0.28, 0.0, n=3, seed=7)
+        kit.bottles(B, 0.3, 2.5, 0.01, 0.0, n=3, seed=7)            # standing in the open crate
         kit.crate(B, 0.3, 2.9, 0.0, 0.0, w=0.5, d=0.34, h=0.28, fill=None)
     kit.stool(B, 0.0, 3.4, 0.0, 90.0)
 
@@ -719,7 +719,7 @@ def _deeper(B, rnd):
         B.thing("k6_keycut", "craft", (1.07, ky0 - 0.16, sh + 0.12), 0.0, what="keycut")
         # the bench inside: a radio under repair with its back off, a shoe on a last, a jar of screws, a lens loupe
         kit.radio(B, 1.05, 3.45, 0.7, 90.0, solid=False)
-        kit.radio(B, 0.36, 3.65, 1.1, 270.0, mat="CT_PlasterRed", solid=False)
+        kit.radio(B, 0.36, 3.65, 0.78, 270.0, mat="CT_PlasterRed", solid=False)
         B.thing("k6_radios", "machine", (0.36, 3.65, 1.26), 270.0, what="radio")
         kit.radio(B, 1.05, 3.9, 0.7, 90.0, mat="CT_Lacquer", solid=False)
         cyl(d, "CT_Glass", 1.2, 3.15, 0.7, 0.78, 0.04, 6)
