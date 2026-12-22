@@ -967,6 +967,45 @@ void AHeroCharacter::FeelCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 	}
 	OutResult.Location.Z += FloorOffset;
 
+	// 3. weight: a landing dips the view by the fall's speed (about 2 cm after a jump on the flat, 5 off two metres, into
+	// water a little less) and a stop from a run settles it a centimetre; a critically damped spring, so it bottoms out
+	// quickly and comes back without a bounce
+	const float LandTime = FMath::Max(0.03f, CVarHeroCamLandTime.GetValueOnGameThread());
+	// the spring's kick whose dip bottoms out at 1 cm (x = v t e^(-2t/T): deepest v T / 2e)
+	const float Kick = 2.f / LandTime * 2.7182818f;
+	const float LandMax = FMath::Max(0.f, CVarHeroCamLandMax.GetValueOnGameThread());
+	if (!bFoot || bCut)
+	{
+		FeelDip = 0.f;
+		FeelDipVel = 0.f;
+		bFeelSettleArmed = false;
+		FeelRecentSpeed = Speed2D;
+	}
+	else
+	{
+		if (WasMode == MOVE_Falling && (NowMode == MOVE_Walking || NowMode == MOVE_Swimming))
+		{
+			const float Depth = FMath::Min(FMath::Max(0.f, (-WasVelZ - 250.f) / 80.f) * CVarHeroCamLand.GetValueOnGameThread(), LandMax);
+			FeelDipVel -= Depth * (NowMode == MOVE_Swimming ? 0.6f : 1.f) * Motion * Kick;
+			bFeelSettleArmed = false;
+		}
+		// the speed he had a moment ago (falls slower than he brakes)
+		FeelRecentSpeed = FMath::Max(Speed2D, FeelRecentSpeed - 900.f * Dt);
+		if (NowMode == MOVE_Walking && Speed2D > 150.f)
+		{
+			bFeelSettleArmed = true;
+		}
+		else if (bFeelSettleArmed && NowMode == MOVE_Walking && Speed2D < 15.f)
+		{
+			bFeelSettleArmed = false;
+			FeelDipVel -= CVarHeroCamSettle.GetValueOnGameThread() * FMath::Clamp((FeelRecentSpeed - 60.f) / 440.f, 0.f, 1.f) * Motion * Kick;
+		}
+		FeelDip = FMath::Max(LyudMotion::Damp(FeelDip, 0.f, FeelDipVel, LandTime, Dt), -(LandMax + 2.f));
+	}
+	OutResult.Location.Z += FeelDip;
+	// the head nods with it a little (0.6 degrees at 5 cm)
+	OutResult.Rotation.Pitch += FeelDip * 0.12f;
+
 	// 5. a low ceiling, a door's lintel: nothing above lifts the view out of the capsule's top
 	const double Top = GetActorLocation().Z + HalfH - 8.0;
 	if (OutResult.Location.Z > Eye.Z && OutResult.Location.Z > Top)
