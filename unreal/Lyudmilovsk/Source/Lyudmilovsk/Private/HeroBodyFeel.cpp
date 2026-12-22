@@ -534,7 +534,10 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 
 	// the hands' answers, one at a time: only a free hand (nothing in it, no reach, no other owner's hold or override, not on the
 	// bars, a rung, a seat or in the water)
-	const bool bTaken = Hero->IsHandTaken() || Hero->IsSeated() || Reach->IsBusy();
+	// (nor under a screen: a kiosk's trade opened with the hand left on the promenade's rail kept it there, and the hand that
+	// pays over the counter as the screen shuts, CounterService's touch, was refused; the rail is taken again only walking)
+	const ULyudInventoryUI* PromptUI = ULyudInventoryUI::Get(World);
+	const bool bTaken = Hero->IsHandTaken() || Hero->IsSeated() || Reach->IsBusy() || (PromptUI && PromptUI->IsOpen());
 	const bool bOthersHold = Reach->HoldTakenByOther(this) || (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this));
 	// the right hand is left to whatever may want it next: only once it has been free a moment (a bird called from the diary
 	// takes the hand the frame the book is down; set here first, this hold made the call give up at once)
@@ -543,7 +546,6 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 	const bool bRightFree = bRightOpen && RightFreeFor > 0.4f;
 	// and not on a railing while another line has the prompt slot (a cat to pet, a door): the rail's touch is an override
 	// renewed every frame, which AnimalFriends' StartHand (and others) refuse to take the hand from, and it never let go
-	const ULyudInventoryUI* PromptUI = ULyudInventoryUI::Get(World);
 	const bool bPromptUp = PromptUI && PromptUI->GetPromptOwner();
 	const bool bLeftFree = !bTaken && !bOthersHold && (bLeftMine || Reach->LeftHoldWeight() <= 0.f);
 	if (!WarmHands(Hero, Reach, bRightFree, bLeftFree, Dt))
