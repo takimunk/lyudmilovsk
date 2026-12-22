@@ -1414,6 +1414,13 @@ void ULyudFriends::TickMode(APlayerController* PC, float DeltaTime)
 	{
 		return;
 	}
+	// Tab shuts the page, whatever is on it (the page holds the screen, so the diary's key did nothing under it; the
+	// closing press opens nothing else this frame: SetExternalScreen)
+	if (PC->WasInputKeyJustPressed(EKeys::Tab))
+	{
+		EndMode();
+		return;
+	}
 	if (Mode == EMode::Talk)
 	{
 		TalkKeys(PC);
