@@ -530,7 +530,7 @@ int32 UBirdFeederSubsystem::FeederInReach() const
 		const FVector Foot = Actors[I]->GetActorLocation();
 		const float D = FVector::Dist2D(Eye, Foot);
 		// at arm's length and looking at it (anywhere from its foot to its roof)
-		const FVector Mid = (Tray + Foot) * 0.5f;
+		const FVector Mid = (TrayAt + Foot) * 0.5f;
 		if (D < BestD && FVector::DotProduct(Look, (Mid - Eye).GetSafeNormal()) > 0.55f)
 		{
 			BestD = D;
