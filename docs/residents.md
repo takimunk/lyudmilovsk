@@ -251,7 +251,12 @@ Budgets, atlas sizes, sections, morphs and the skeleton are as before (24k trian
 Round 2 (build 7): eyes open and readable, a resting expression per person, autumn coats and tights for everyone,
 even hems (see the bullets above and the Clothes section). The budget is now a hard cap (no 200-triangle slack).
 
-Open: afro01 keeps a flat top; the long coat cut has a robe-like collar; caps still have some dome height; the
+afro01 (`round_hair`, `HAIR_ROUND`): after `slim_hair` (now 86 % of the height) the volume is pulled radially from the
+head centre into a soft superellipsoid fitted to its own extent (a dome with a slow lumpy outline, no flat top or square
+shoulders), and its ~340 one-quad curl cards, which stood upright in rows like short fences (the grid), get half their
+root length, a random heading, a 10-35 degree lean off the scalp and jittered tips; cards wholly inside the outer shell go.
+
+Open: the long coat cut has a robe-like collar; caps still have some dome height; the
 jacket cut's hem is slightly ragged.
 
 ## Limits and next steps
