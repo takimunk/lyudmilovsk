@@ -5849,7 +5849,12 @@ say = town.street_icecream_grown.1..2
 
 [street_sweep]
 doing = sweep_street
-say = town.street_sweep.1..4
+say = town.street_sweep.1..6
+
+[street_sweep_wet]
+doing = sweep_street
+weather = rain wet
+say = town.street_sweep_wet.1
 
 [street_sweep_near]
 doing = sweep_street
@@ -5859,7 +5864,7 @@ say = town.street_sweep_near.1..2
 
 [street_milk]
 doing = deliver_milk
-say = town.street_milk.1..4
+say = town.street_milk.1..6
 
 [street_shutters]
 doing = open_shutters
@@ -5867,11 +5872,16 @@ say = town.street_shutters.1..3
 
 [street_hang_laundry]
 doing = hang_laundry
-say = town.street_hang_laundry.1..4
+say = town.street_hang_laundry.1..5
+
+[street_hang_laundry_wind]
+doing = hang_laundry
+weather = windy
+say = town.street_hang_laundry_wind.1
 
 [street_take_laundry]
 doing = take_laundry
-say = town.street_take_laundry.1..4
+say = town.street_take_laundry.1..5
 
 [street_grannies]
 doing = granny_bench
@@ -5885,11 +5895,11 @@ say = town.street_grannies_near.1..4
 
 [street_yard_dominoes]
 doing = yard_dominoes
-say = town.street_yard_dominoes.1..5
+say = town.street_yard_dominoes.1..7
 
 [street_rake_leaves]
 doing = rake_leaves
-say = town.street_rake_leaves.1..4
+say = town.street_rake_leaves.1..5
 
 [street_subbotnik_paint]
 doing = subbotnik_paint
