@@ -75,6 +75,9 @@ namespace LyudBirds
 		Num
 	};
 	const char* ActName(EAct A);
+	/** Takeoff's first seconds on the spot, crouching and springing (FWorld::Move): the Takeoff clip's legs leave the perch
+	 *  at 0.36 of its 0.5 s (blender/birds/build_bird.py T_OFF). ABirdActor::TakeoffSpringS mirrors it. */
+	constexpr float TakeoffSpring = 0.18f;
 	inline bool IsAirborne(EAct A)
 	{
 		return A == EAct::Takeoff || A == EAct::Fly || A == EAct::Land || A == EAct::Hawk || A == EAct::Soar || A == EAct::Flee

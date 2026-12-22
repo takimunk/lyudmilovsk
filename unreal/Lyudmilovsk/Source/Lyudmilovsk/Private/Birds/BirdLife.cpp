@@ -2938,8 +2938,17 @@ void ABirdLifeRenderer::DriveBody(AActor* Body, const LyudBirds::FWorld& World, 
 		}
 		else if (Bird->GetState() == EBirdState::Takeoff && Want == EBirdState::Fly)
 		{
-			// its life takes off in 0.3-0.65 s, the clip's spring is 0.5 s: it plays out and goes on to Fly by itself (ends
-			// on the first downstroke) instead of being cut in the crouch
+			// its life takes off in 0.3-0.65 s (the first 0.18 s on the spot, crouching and springing, near the camera), the
+			// clip is 0.5 s: it plays out and goes on to Fly by itself (ends on the first downstroke, Flap from its frame 0)
+			// instead of being cut in the crouch
+		}
+		else if (IsAirborne(B.Act) && (Want == EBirdState::Fly || Want == EBirdState::Glide || (Want == EBirdState::Takeoff && B.Tier > 1))
+			&& Bird->GetState() != EBirdState::Fly && Bird->GetState() != EBirdState::Glide && Bird->GetState() != EBirdState::Takeoff
+			&& Bird->GetState() != EBirdState::Land)
+		{
+			// off the ground with no crouch in its life (a flushed bird bursts up at once; a far one's Takeoff is not held):
+			// the takeoff from the legs' last push (it went from standing straight into the flapping clip, legs down)
+			Bird->Launch(0.3f);
 		}
 		else if (Bird->GetState() != Want || Want == EBirdState::Peck || Want == EBirdState::Eat || Want == EBirdState::Preen)
 		{

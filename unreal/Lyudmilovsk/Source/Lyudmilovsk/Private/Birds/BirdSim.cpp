@@ -3687,6 +3687,14 @@ namespace LyudBirds
 			break;
 		default:
 		{
+			if (B.Act == EAct::Takeoff && B.ActTime < TakeoffSpring && B.Tier <= 1)
+			{
+				// the crouch and the spring: the feet are still on the perch (the Takeoff clip's legs push off at 0.18 s;
+				// moved from the first frame, the body was 10-20 cm up while the clip still crouched on the spot). The
+				// launch velocity FlyTo gave it is kept for the moment it leaves. Only near the camera, where bodies are drawn
+				// (farther off nobody sees the crouch, and the flocks there keep their timing)
+				break;
+			}
 			// in the air: steer toward the goal over the obstacles, land on the spot
 			V3 Goal = B.Spot;
 			if (S.bClings && B.Site >= 0 && B.Act == EAct::Land && !IsGroundHabitat(Sites[B.Site].Kind))

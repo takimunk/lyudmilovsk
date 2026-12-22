@@ -210,3 +210,73 @@ Every loop still closes (seam kink <= 1.08, Flap of the corvids and eagles), fee
 Still weak: tail roots in the rump in flight (left out of the collision on purpose); the albatross and golden eagle
 keep 15-17 mm in Sleep/flight; from below the inner secondaries/tertials still read as a panel; the ground clips keep
 their few mm; Preen's wrist up to 8 mm.
+
+## 2026-12-22 night: round 3 (engine timing, tail and head out of the body, sleeping head)
+
+Before/after: `renders/birds-1222/r3_<GoldenEagle|BlackBrowedAlbatross|Rook|HerringGull|HouseSparrow>.jpg` (Sleep from
+behind, Glide from below and from the side; also in `/mnt/project-files/anim-1222/birds/`). Numbers: `bird_anim_check`
+on all 39 procedural bodies, round 2 (`origin/anim-birds-1222`) against now.
+
+**Engine** (`ABirdActor`, bird life; uncompiled here, see docs/birds.md "Unreal"):
+- **Takeoff**: the sim moved a bird off its perch on the first frame (launch velocity 2.5-3.5 m/s up) while the clip still
+  crouched for 0.18 s: the body was 10-20 cm up with its legs pushing on nothing. Now a near bird (tier 0-1) stays on the
+  spot for `LyudBirds::TakeoffSpring` = 0.18 s, the clip's feet leaving at 0.36 of its 0.5 s. A flushed bird (no crouch in
+  its life) went straight from standing to Flap with its legs down: it plays Takeoff from the legs' last push
+  (`ABirdActor::Launch(0.3)`).
+- **Land**: every landing starts 4 m out and its speed is min(cruise, max(1.2, 1.4 x distance)) m/s, ~1.75 s for the
+  last 4 m whatever the bird. The clip went by distance alone (flare full at 1 m, feet at 0 for every species), so the
+  0.175 s braking stroke crawled through the last metre at a quarter speed and a sparrow flared like a swan. Now by the
+  bird's size: glide from DStart = min(4, 3.2 DFull), full flare at DFull = clamp(0.45 + 1.6 L, 0.6, 2.2) m (sparrow 0.7,
+  pigeon 1.0, rook 1.2, swan 2.2), the stroke on the clip's own clock but held at the legs reaching forward (0.6) until
+  DTouch = clamp(0.12 + 0.25 L, 0.12, 0.5) m, then the feet onto the spot exactly as the body arrives (0.7). Played
+  against the sim's approach (offline): a sparrow is in the full flare 0.5 s before touchdown and holds its legs out
+  ~0.3 s, a swan 1.3 s and ~0.8 s.
+- **Joins**: Takeoff ends on Flap's frame 0 and Land on Idle's, but the next loop started at a random time (a 0.12 s
+  blend between two different wingbeats): now it starts at frame 0 after them.
+- **Flap / glide** (`TickFlight`): a Fly started with a pause (its first segment was 0 s long); climbing (> 0.9 m/s) or
+  slow (< 0.6 cruise: just up, braking, coming to the hand) it beats, 15% faster at most; going down (< -0.9 m/s) a
+  glider stops beating after a beat and a half and glides on, the steady flappers (corvids, starling, swan, cormorant)
+  set their wings on the way down too (before: never); tits and finches keep their burst-and-dip. No woodpeckers in
+  species.json.
+- **Ground turns** (`Place`): hoppers (gait Hop/Both) standing about turn in hops, up to 100 deg each in 0.1 + 0.0015 L s
+  with a lift of 0.35 x hip height, a short beat between, the toes letting go of the branch for it; walkers turn at
+  their size's pace (0.07 + 0.002 L s smoothing: a pigeon 0.13 s, a swan 0.37 s; it was 0.07 s for all).
+- **Looking**: a watched thing more than max(30 cm, 2.5 body lengths) away (the hero, a cat, a hawk) is looked at with
+  one eye, the bill turned 60 deg off it (pigeons 70, hawks and falcons 15), the eye nearer the target kept, switched at
+  a saccade now and then; food on the palm and the ground at its feet over the bill.
+
+**Models** (`build_bird.py`, same triangles and atlases in all 39):
+- **Tail roots** (`_tail_out`, every clip): the rump skin (fluffed, crouched, the legs tucked, the tail out of its
+  perched roof) closed over the central tail feathers' roots, up to 17.5 mm in the golden eagle and 16 mm in the
+  albatross. The whole fan slides back along each feather's own line by the deepest point's excess over its rest depth
+  (a max of continuous depths, three passes, at most 3% of the length; no turning, which flicked). Tail vertices pushed
+  in, flight: 420 -> 0.
+- **Sleep**: the head was turned back with the bill pointing down the flank and the head sunk 20-63 mm (median 20) into
+  the shoulder. The pose now lays the bill back along the shoulder (head -16 instead of -30, neck not drawn down) and
+  `_head_out` lifts the head out of the trunk's skin (allowing 2.5% of the length: the face tucked in the scapulars) and
+  then up off the folded wing it lies on, at most 10% of the length. Head in the trunk: 63.3 / 20.2 -> 26.7 / 8.9 mm
+  (max / median). The wing collision asleep keeps the wing off the trunk only (against the head too, or skipping
+  whatever was nearest the head, the feathers under it flicked from frame to frame: 1-2 cm one-frame jumps in the
+  small birds).
+- **Inner secondaries and tertials** (`sec_var`): each its own length (+-3.5%), louvre twist and droop, so from below
+  they catch the light a shade apart; subtle on the big raptors, whose inner wing still reads as a block from below
+  (the underwing coverts' straight rows).
+
+Anim check, all 39 (deepest wing/tail vertex inside the body, mm, max / median over species): flight 17.5 / 4.1 -> 4.2 /
+0.0, ground clips 16.4 / 2.4 -> 5.3 / 0.0, Preen 8.0 / 2.1 -> 6.6 / 0.0, Sleep 16.5 / 0.0 -> 22.1 / 4.8 (the head now
+lies on the folded wing: the check counts the coverts and outer secondaries under the face as inside; gulls the most).
+Inside vertices in all 1850 -> 1040. Pops: no clip worse than 1.6% of the length per frame; loops close (kink <= 1.08);
+joins exact; feet as before. `bird_anim_check` has `headin` (head into the trunk in Sleep/Preen/Idle) and the sheet views
+`qb` (behind, above) and `below` (the ground hidden).
+
+**Rebuild on the Mac**: every species (clips changed: tail in every clip, Sleep; wing cards changed: inner
+secondaries): as in the evening section (`morning_run.sh` + `night_run.sh`'s list, the five old-body species,
+`import_queue.sh`, commit `Content/Birds/<Id>`). Compile `BirdActor.cpp`, `BirdLife.cpp`, `BirdSim.cpp` (Mac clang,
+-Wshadow / -Woverloaded-virtual as errors). Look at, in game: a flushed sparrow and a pigeon taking off (crouch then
+launch, no legs-down flapping), a pigeon / gull / swan landing on a roof edge or the water (the flare distance, the
+legs reaching, feet on the spot), a sparrow on the feeder turning to face the hero (hops), a gull or crow watching the
+hero side-on with one eye, crows and starlings gliding down to land, a roosting bird asleep (head on the back).
+
+Still weak: Preen still buries the head in the shoulder (up to 66 mm on the albatross; moving it there put the head in
+the wing the bill works on and cost wrist jolts); asleep the face rests on the wing coverts with a few cm of them under
+it; from below a raptor's inner wing is still a block (needs curved / staggered underwing coverts).
