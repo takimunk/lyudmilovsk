@@ -1,6 +1,148 @@
 {
  "_doc": "What the town remembers of a finished quest (docs/city_interiors.md \"After a quest\"): a line at the quest's place, shown once the quest is done; hide = the act's lines the quest made untrue. Words in strings/x_quest_after.json.",
  "after": {
+  "home_aoki": [
+   {
+    "act": "aoki_machine",
+    "k": "city.after.home_aoki.1",
+    "hide": [
+     "city.home.aoki.machine.1"
+    ]
+   }
+  ],
+  "home_bauer": [
+   {
+    "act": "sp_b_dish",
+    "k": "city.after.home_bauer.1"
+   }
+  ],
+  "home_brandt": [
+   {
+    "act": "t3_gtap",
+    "k": "city.after.home_brandt.1"
+   }
+  ],
+  "home_cube_a": [
+   {
+    "act": "t1h1_water",
+    "k": "city.after.home_cube_a.1"
+   }
+  ],
+  "home_cube_b": [
+   {
+    "act": "t2h1_treasure",
+    "k": "city.after.home_cube_b.1",
+    "hide": [
+     "city.t2.treasure.2"
+    ]
+   }
+  ],
+  "home_cube_c": [
+   {
+    "act": "t1h1b_glock",
+    "k": "city.after.home_cube_c.1"
+   }
+  ],
+  "home_girma": [
+   {
+    "act": "girma_calendar",
+    "k": "city.after.home_girma.1",
+    "hide": [
+     "city.home.girma.calendar.3"
+    ]
+   }
+  ],
+  "home_hargreaves": [
+   {
+    "act": "bh_wind_gauge",
+    "k": "city.after.home_hargreaves.1"
+   }
+  ],
+  "home_holm": [
+   {
+    "act": "holm_write",
+    "k": "city.after.home_holm.1"
+   }
+  ],
+  "home_kravets": [
+   {
+    "act": "kravets_chart",
+    "k": "city.after.home_kravets.1",
+    "hide": [
+     "city.home.kravets.chart.1",
+     "city.home.kravets.chart.2"
+    ]
+   }
+  ],
+  "home_mansour": [
+   {
+    "act": "rcb_m_type",
+    "k": "city.after.home_mansour.1"
+   }
+  ],
+  "home_okada": [
+   {
+    "act": "okada_letter",
+    "k": "city.after.home_okada.1"
+   }
+  ],
+  "home_okafor": [
+   {
+    "act": "okafor_records",
+    "k": "city.after.home_okafor.1"
+   }
+  ],
+  "home_okafor_cq": [
+   {
+    "act": "t1h4_qsl",
+    "k": "city.after.home_okafor_cq.1"
+   }
+  ],
+  "home_okafor_dx": [
+   {
+    "act": "note_okafor",
+    "k": "city.after.home_okafor_dx.1"
+   }
+  ],
+  "home_okonkwo": [
+   {
+    "act": "okonkwo_wheel",
+    "k": "city.after.home_okonkwo.1"
+   }
+  ],
+  "home_pemberton": [
+   {
+    "act": "sp_p_bosun",
+    "k": "city.after.home_pemberton.1",
+    "hide": [
+     "city.sp.p.bosun.2"
+    ]
+   }
+  ],
+  "home_santos": [
+   {
+    "act": "santos_board",
+    "k": "city.after.home_santos.1"
+   }
+  ],
+  "home_singh": [
+   {
+    "act": "singh_map",
+    "k": "city.after.home_singh.1"
+   }
+  ],
+  "home_tadesse": [
+   {
+    "act": "tadesse_aquarium",
+    "k": "city.after.home_tadesse.1"
+   }
+  ],
+  "home_tadesse_sun": [
+   {
+    "act": "twin_sun_saved",
+    "k": "city.after.home_tadesse_sun.1"
+   }
+  ],
   "wf_bosun": [
    {
     "act": "wf_bosun_basket",
