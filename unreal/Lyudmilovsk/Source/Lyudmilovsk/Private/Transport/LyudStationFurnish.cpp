@@ -23,6 +23,9 @@
 #include "EngineUtils.h"
 #include "TransportKit.h"
 #include "../World/LyudDrawDistance.h"
+#include "StationLife.h"
+#include "CablewaySim.h"
+#include "../Audio/SoundscapePlaces.h"
 
 using namespace LyudTransportKit;
 
@@ -269,7 +272,17 @@ void ALyudCableway::UpdateHallSound(const FVector& Viewer, float DeltaTime)
 	}
 	HallTimer.SetNum(Built.Num());
 	CabinNear.SetNum(Built.Num());
-	// the rooms' loops have the near attenuation (full to 3 m, gone by ~83 m): started within 90 m, stopped past 100 m
+	// the halls keep the station life's hours (open 5:45 .. a quarter past midnight): shut, a hall says nothing and its
+	// room is only the building's hush (the murmur and the steps of its loop lower)
+	const LyudTransport::FStationLife* Life = Transport ? Transport->GetLife() : nullptr;
+	const float LifeH = Transport ? Transport->LifeHour() : 12.f;
+	const bool bOpen = !Life || Life->IsOpen(LifeH);
+	const float HallLevel = bOpen ? 1.f : 0.3f;
+	const bool bOpenChanged = HallOpenShown != (bOpen ? 1 : 0);
+	HallOpenShown = bOpen ? 1 : 0;
+	// the rooms' loops have the near attenuation (full to 3 m, gone by ~83 m): started within 90 m, stopped past 100 m;
+	// each start from somewhere else in the 20 s take, faded in (a hall reached from the platform does not begin on the
+	// loop's first second every time)
 	for (UAudioComponent* Loop : HallLoops)
 	{
 		if (!IsValid(Loop))
@@ -283,12 +296,18 @@ void ALyudCableway::UpdateHallSound(const FVector& Viewer, float DeltaTime)
 			{
 				Loop->Stop();
 			}
+			else if (bOpenChanged && Loop->GetPlayState() == EAudioComponentPlayState::Playing)
+			{
+				Loop->AdjustVolume(4.f, HallLevel);
+			}
 		}
 		else if (D2 < FMath::Square(9000.0))
 		{
-			Loop->Play();
+			const float Len = Loop->GetSound() ? Loop->GetSound()->GetDuration() : 0.f;
+			Loop->FadeIn(1.5f, HallLevel, FMath::FRandRange(0.f, Len > 1.f && Len < 600.f ? Len - 1.f : 18.f));
 		}
 	}
+	UpdateWheelSound(Viewer, bOpen);
 	// the announcements below were read synchronously the first time each was said (and again after a collection):
 	// loaded in the background now and held, like the coughs (they are said again and again)
 	// (again after a switch of language: WarmVoice loads the current language's voice; Language() hands out one interned
@@ -322,6 +341,35 @@ void ALyudCableway::UpdateHallSound(const FVector& Viewer, float DeltaTime)
 			}
 		}
 	}
+	// the words of an announcement come in as its chime rings out, not on top of it
+	if (HallVoiceIn >= 0.f)
+	{
+		HallVoiceIn -= DeltaTime;
+		if (HallVoiceIn < 0.f)
+		{
+			static const TCHAR* const Keys[] = { TEXT("line.transport.hall_cabin.1"), TEXT("line.transport.hall_lift.1"), TEXT("line.transport.hall_welcome.1") };
+			Sound->PlayVoiceAt(LyudText::LoadVoice(Keys[FMath::Clamp(HallVoiceKey, 0, 2)]), HallVoiceAt, HallVoiceKey == 0 ? 0.85f : 0.8f);
+		}
+	}
+	// the place the viewer is in (docs/sound.md "Indoors"): a hall's terrazzo and its ring, the platform under its crown;
+	// the whole station a passage for the music (what played outside goes on to the cabin). Aboard, the cabin says.
+	int32 InHall = -1, AtStation = -1;
+	for (int32 S = 0; S < Built.Num(); S++)
+	{
+		if (!Built[S].Room.Equals(FTransform::Identity) && FVector::Dist2D(Viewer, Built[S].Room.GetLocation()) < 900.f
+			&& FMath::Abs(Viewer.Z - Built[S].Room.GetLocation().Z) < 450.f)
+		{
+			InHall = S;
+		}
+		if (StationCentres.IsValidIndex(S) && FVector::Dist2D(Viewer, StationCentres[S]) < 2500.f)
+		{
+			AtStation = S;
+		}
+	}
+	const bool bAboard = Transport && Transport->PlayerCabin() >= 0;
+	Sound->SetPlace(this, bAboard ? 0 : (InHall >= 0 ? 2 : (AtStation >= 0 ? 2 : 0)), InHall >= 0 ? 2 : 3, InHall >= 0 ? 0.4f : 0.f);
+	Sound->SetPassage(this, !bAboard && (InHall >= 0 || (AtStation >= 0 && Sound->GetOutdoors() < 0.5f)));
+	const float Routine = LyudAudio::Places::HallAnnounceEvery(LifeH, bOpen, Life ? Life->OpenHour : 5.75f, Life ? Life->CloseHour : 24.25f);
 	for (int32 S = 0; S < Built.Num(); S++)
 	{
 		const FLyudBuiltStation& B = Built[S];
@@ -330,7 +378,7 @@ void ALyudCableway::UpdateHallSound(const FVector& Viewer, float DeltaTime)
 			continue;
 		}
 		const FVector Room = B.Room.GetLocation();
-		const bool bIn = FVector::Dist2D(Viewer, Room) < 900.f && FMath::Abs(Viewer.Z - Room.Z) < 450.f;
+		const bool bIn = S == InHall;
 		// a cabin comes in: within 90 m of the station and getting nearer (once until it has gone again)
 		bool bNear = false;
 		for (const FVector& At : CabinAt)
@@ -346,17 +394,84 @@ void ALyudCableway::UpdateHallSound(const FVector& Viewer, float DeltaTime)
 			continue;
 		}
 		const FVector Speaker = Room + FVector(0, 0, 150.f);
+		if (!bOpen || HallVoiceIn >= 0.f)
+		{
+			// a shut hall says nothing; one announcement at a time
+			HallTimer[S] = FMath::Max(HallTimer[S], 20.f);
+			continue;
+		}
 		if (bComing)
 		{
 			Sound->PlayEffect(TEXT("station_chime"), Speaker, 0.6f);
-			Sound->PlayVoiceAt(LyudText::LoadVoice(TEXT("line.transport.hall_cabin.1")), Speaker, 0.85f);
+			HallVoiceIn = LyudAudio::Places::ChimeToVoiceS;
+			HallVoiceKey = 0;
+			HallVoiceAt = Speaker;
 			HallTimer[S] = FMath::Max(HallTimer[S], 40.f);
 		}
-		else if (HallTimer[S] <= 0.f)
+		else if (HallTimer[S] <= 0.f && Routine > 0.f)
 		{
 			Sound->PlayEffect(TEXT("station_chime"), Speaker, 0.5f);
-			Sound->PlayVoiceAt(LyudText::LoadVoice(HallLine++ % 2 ? TEXT("line.transport.hall_lift.1") : TEXT("line.transport.hall_welcome.1")), Speaker, 0.8f);
-			HallTimer[S] = 150.f;
+			HallVoiceIn = LyudAudio::Places::ChimeToVoiceS;
+			HallVoiceKey = HallLine++ % 2 ? 1 : 2;
+			HallVoiceAt = Speaker;
+			HallTimer[S] = Routine;
 		}
+	}
+}
+
+void ALyudCableway::UpdateWheelSound(const FVector& Viewer, bool bRunning)
+{
+	// the end stations' turn wheels: a slow drone and a gear's tick under the crown while the line runs (station_wheel),
+	// one loop at the nearest wheel within 45 m, let go past 60 m or when the line stops for the night
+	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
+	const LyudTransport::FNetwork* Net = Transport ? Transport->GetNet() : nullptr;
+	if (!Sound || !Net)
+	{
+		return;
+	}
+	if (!bWheelsFound)
+	{
+		bWheelsFound = true;
+		for (const LyudTransport::FStation& St : Net->Stations)
+		{
+			for (const LyudTransport::FStationGeo& G : St.Geo)
+			{
+				if (G.bValid && G.bWheel)
+				{
+					WheelSpots.Add(W(G.Wheel.X, G.Wheel.Y, G.Wheel.Z));
+				}
+			}
+		}
+	}
+	int32 Nearest = -1;
+	double Best = FMath::Square(4500.0);
+	for (int32 K = 0; K < WheelSpots.Num(); K++)
+	{
+		const double D2 = FVector::DistSquared(Viewer, WheelSpots[K]);
+		if (D2 < Best)
+		{
+			Best = D2;
+			Nearest = K;
+		}
+	}
+	const bool bFar = WheelLoopAt < 0 || !WheelSpots.IsValidIndex(WheelLoopAt) || FVector::DistSquared(Viewer, WheelSpots[WheelLoopAt]) > FMath::Square(6000.0);
+	if (WheelLoop && (!bRunning || bFar))
+	{
+		ULyudSoundscapeSubsystem::ReleaseLoop(WheelLoop, 3.f);
+		WheelLoop = nullptr;
+		WheelLoopAt = -1;
+	}
+	if (!WheelLoop && bRunning && Nearest >= 0)
+	{
+		if (!WheelSpot)
+		{
+			WheelSpot = NewObject<USceneComponent>(this);
+			WheelSpot->SetupAttachment(RootComponent);
+			WheelSpot->RegisterComponent();
+		}
+		WheelSpot->SetWorldLocation(WheelSpots[Nearest]);
+		// spinning up over a few seconds as it is reached (heard from the platform's end and the deck below the wheel)
+		WheelLoop = Sound->AttachLoop(TEXT("station_wheel"), WheelSpot, 0.45f, false, 3.f);
+		WheelLoopAt = WheelLoop ? Nearest : -1;
 	}
 }

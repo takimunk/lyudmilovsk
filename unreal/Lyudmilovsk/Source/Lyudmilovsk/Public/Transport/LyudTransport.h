@@ -207,6 +207,12 @@ private:
 	TArray<float> CabinUndriven;
 	/** The depot slot each cabin was last put in (-1: not parked there): a parked cabin is placed once, not every frame. */
 	TArray<int32> CabinParked;
+	/** Each line's supports along its loop (m, sorted; one per sheave train) and each cabin's place on it last frame: a
+	 *  cabin near the view clacks over each it passes (LyudAudio::Places::SupportsCrossed). */
+	TArray<TArray<float>> SupportTrains;
+	TArray<float> CabinLastS;
+	/** Seconds until the player's cabin's drive changes its level again (its slow wander). */
+	float HumDriftIn = 0.f;
 	TSharedPtr<SLyudTransitScreen> Screen;
 	int32 ScreenStation = -1;
 	int32 RidingCabin = -1;

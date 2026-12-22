@@ -56,12 +56,6 @@ Blender -b -P blender/transport/lint_mesh.py -- design/diner/game/SM_Diner_*.glb
   (range and hood, sink, fridge, shelves, a worktable).
 - **Lint**: the building's meshes and every tableware mesh lint at 0 faces on faces. Signs, cupboard doors and flutes stand
   ≥ 12 mm off their faces.
-- **The lived-in layer** (`_diner_dress.py`, 2026-12-22, all in `SM_Diner_Small`, no collision, nothing in layout.json): a
-  ketchup or mustard bottle and salt and pepper on every booth table (window corners, clear of the jukebox and of the
-  places `table` where a seated hero is served), sugar, salt and pepper on the nose tables' aisle side, coats on two booth
-  hooks, a wall clock over the urns, the kitchen's order rail, calendar and aprons, a mat inside the street door.
-  In the cloud (no GPU): build with pip's bpy (`import bpy` before `bmesh`), `DINER_OUT=<dir>` keeps the trial out of the
-  repo; preview.py needs Eevee, so render it with Cycles CPU.
 
 ## Unreal: `unreal/scripts/import_diner.py`
 
@@ -87,8 +81,7 @@ Blender -b -P blender/transport/lint_mesh.py -- design/diner/game/SM_Diner_*.glb
 **Ordering.** The menu is sold over the counter by whichever waitress is on shift (`counters.json`, `T` near her, the
 usual trade screen). A bought dish is not handed over: the food thread's `ULyudFoodSubsystem` skips foods marked
 `"plated"` in `Content/Food/food.json`. It is taken out of the pocket and served 5–9 s later on the counter, at the
-free place nearest the hero, with a toast: set down from a few centimetres and heard landing (`rest_plate`, `rest_glass` for a
-cup), and the waitress on shift, near him, says a serving word (the town talk's `rest_serve` moment, once in 25 s).
+free place nearest the hero, with a toast.
 
 **ALyudDinerDish** is a plate, a bowl on a plate, a mug, or a tea glass in its holder, with its food or drink. When the
 hero is close and looks at it, **LMB eats it**:
@@ -98,9 +91,7 @@ hero is close and looks at it, **LMB eats it**:
   a big bite (a twirl, `FLyudMeal::LoadMeshBig`), and keeping it held goes on eating. The fingers close on the fork's
   handle. The food on the plate shrinks bite by bite.
 - **Cups** (tea, kompot, coffee) work the same way: the cup comes to the lips, a click is a sip, a hold is a gulp, and the
-  fill goes down. Between sips the cup goes back to its place. The cup is lifted from its place and set back there (Q, or
-  drunk up), the fork taken from beside the plate and laid back by it (`ULyudBiteSubsystem` Take and Lay).
-- **Seated**, "E — stand up" is on the line whenever no other line holds it (a dish looked at has its own).
+  fill goes down. Between sips the cup goes back to its place.
 - **The burger** is picked up into the hand: the food thread's hand system, `ULyudFoodSubsystem::HoldFromPocket`, with
   bite-stage meshes `SM_Food_diner_burger_<k>`. Click, hold, keep holding; `Q` puts it away and the rest stays in the
   pocket.
@@ -138,7 +129,7 @@ Before that they borrowed the club's models, so Nika the streamer also stood beh
 - `activities.json` `work_diner` (slots `counter`, `grill`). Townspeople also eat there (`eat_diner`, 8–21, the booth
   seats).
 - `people_map.py` `build_diner()`: the place `diner`. It is entered by the street door up the steps; the staff's spots
-  are behind the counter and at the grill, the customers' are the booth seats, one a bench side (12: a booth's bench is 0.82 m, too short for two side by side; `booth_benches`, check_slot_spacing.py). Its paths come from the car's own plan.
+  are behind the counter and at the grill, the customers' are the 24 booth seats. Its paths come from the car's own plan.
 
 ## Items, words, pictures
 
@@ -165,6 +156,10 @@ the burger in the hand all ran. The shots are in `shots/` of the worktree (not c
 ## Open
 
 - The fork's grip at the lips could look more natural.
-- The coffee pour sound (`S_diner_pour_01`) and the mug's clink (`S_clink_01`) are looked up but not generated yet: the
-  restaurant's `rest_pour` and `rest_clink` play instead. Bite sounds: the food pools (see the restaurant).
+- Sitting down on a stool or in a booth: the hero stands at the counter.
+- The coffee pour, the mug's clink and the plate have no takes of their own yet: `diner_pour`, `diner_clink`,
+  `diner_plate` play the restaurant's (`Content/City/sound_alias.json`) until they are made; bite sounds are the food
+  thread's. The car's room: the murmur (`rest_room`) and the grill (`rest_sizzle`) while open, the pie case's compressor
+  (`vending_hum`) always, cups and plates behind the counter every 6-16 s while the hero is in (`ALyudDiner::UpdateSound`;
+  docs/audits/sound_places_1222.md).
 - The benchmark A/B ran under heavy swap and is not usable yet: rerun `tools/bench_systems.sh nodiner` alone.

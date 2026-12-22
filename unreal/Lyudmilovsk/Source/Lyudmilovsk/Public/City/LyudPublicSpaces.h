@@ -11,6 +11,7 @@ class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UPointLightComponent;
+class UPrimitiveComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 class AProceduralForest;
@@ -52,6 +53,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "City") FString DebugReport() const;
 	/** Instances of a prop kind (tests). */
 	UFUNCTION(BlueprintCallable, Category = "City") int32 CountProps(const FString& Kind) const;
+	/** What a block of the paving is made of (its skin: "deck" the promenade's slabs, "square", "granite", "gravel",
+	 *  "basin", "rubber", "boards") from a hit on the blocks' collision (the hit's Item is the block); NAME_None for any
+	 *  other component. The soundscape's footsteps (ULyudSoundscapeSubsystem::BuiltGroundOf). */
+	FName GetBlockSkin(const UPrimitiveComponent* Comp, int32 Item) const;
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -65,6 +70,9 @@ private:
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Comp;      // held by Comps (UPROPERTY)
 	};
 	TArray<FGroup> Groups;
+	/** The blocks' collision (one instance a block, in the layout's order) and each block's skin (GetBlockSkin). */
+	TWeakObjectPtr<UInstancedStaticMeshComponent> BlocksColl;
+	TArray<FName> BlockSkins;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> Meshes;
 	UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> Comps;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Parts;
