@@ -409,6 +409,58 @@ FVector AVendingMachine::TrayRestFor(const AActor* Item) const
 		: TrayRest();
 }
 
+bool AVendingMachine::HeroAtTray(const AHeroCharacter* Hero) const
+{
+	if (!Hero || Hero->IsHidden() || Hero->IsHandTaken())
+	{
+		return false;
+	}
+	const FVector Flap = GetActorTransform().TransformPosition(FlapLocal);
+	const float Flat = FVector::Dist2D(Hero->GetActorLocation(), Flap);
+	const bool bFront = FVector::DotProduct(GetActorForwardVector(), (Hero->GetActorLocation() - GetActorLocation()).GetSafeNormal2D()) > 0.3f;
+	const UHeroReachComponent* Reach = Hero->FindReach();
+	return bFront && Flat < UseDistance + 20.f && FMath::Abs((Hero->GetActorLocation() - Flap).Z) < 130.f && !(Reach && Reach->IsBusy());
+}
+
+bool AVendingMachine::TakeFromTray(AHeroCharacter* Hero)
+{
+	State = EState::Taking;
+	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+	FReachItem Reachable;
+	if (const ABottleItem* B = Cast<ABottleItem>(Goods.Get()))
+	{
+		Reachable = B->MakeReachItem();
+	}
+	else if (const ALyudGoodsItem* G = Cast<ALyudGoodsItem>(Goods.Get()))
+	{
+		Reachable = G->MakeReachItem();
+	}
+	else if (const ABirdFeedBag* Bag = Cast<ABirdFeedBag>(Goods.Get()))
+	{
+		Reachable = Bag->MakeReachItem();
+	}
+	// the hand's steps outlive a machine torn down mid-reach (level end): hold it weakly
+	TWeakObjectPtr<AVendingMachine> Self(this);
+	// (the item is already in the pocket since Buy: the hand only carries it there)
+	if (!Goods || !Reach || !Reach->Take(Reachable, [Self]()
+	{
+		if (AVendingMachine* Me = Self.Get())
+		{
+			Me->State = EState::Idle;
+		}
+	}))
+	{
+		// the hand is busy: the bought thing is in the pocket already, just clear the tray
+		if (Goods)
+		{
+			Goods->Destroy();
+		}
+		State = EState::Idle;
+		return false;
+	}
+	return true;
+}
+
 void AVendingMachine::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -419,7 +471,8 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	// 10 m past that, look in only four times a second: the hero cannot run 10 m in a quarter second, so the per-frame
 	// tick is back before he can reach the machine (buying, which starts the dispense, also puts it back at once)
 	// (no hero at all, the player flying as a bird: as far, or every machine in town ticked every frame for the whole flight)
-	const float Want = State == EState::Idle && !bPromptShown && (!Hero || HeroDistSq > FMath::Square(UseDistance + 1100.f)) ? 0.25f : 0.f;
+	// (goods left on the tray wait the same way: they are only cleared once he is that far)
+	const float Want = (State == EState::Idle || State == EState::OnTray) && !bPromptShown && (!Hero || HeroDistSq > FMath::Square(UseDistance + 1100.f)) ? 0.25f : 0.f;
 	if (PrimaryActorTick.TickInterval != Want)
 	{
 		SetActorTickInterval(Want);
@@ -478,42 +531,46 @@ void AVendingMachine::Tick(float DeltaSeconds)
 		}
 		if (T >= 1.f)
 		{
-			State = EState::Taking;
-			UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
-			FReachItem Reachable;
-			if (const ABottleItem* B = Cast<ABottleItem>(Goods.Get()))
+			// he walked off while it dropped (or got on the bike, into the water): it waits on the tray for him, not taken
+			// by an arm thrown out across the hall
+			if (Goods && !HeroAtTray(Hero))
 			{
-				Reachable = B->MakeReachItem();
+				State = EState::OnTray;
+				UE_LOG(LogTemp, Display, TEXT("VENDING left on the tray"));
 			}
-			else if (const ALyudGoodsItem* G = Cast<ALyudGoodsItem>(Goods.Get()))
+			else
 			{
-				Reachable = G->MakeReachItem();
-			}
-			else if (const ABirdFeedBag* Bag = Cast<ABirdFeedBag>(Goods.Get()))
-			{
-				Reachable = Bag->MakeReachItem();
-			}
-			// the hand's steps outlive a machine torn down mid-reach (level end): hold it weakly
-			TWeakObjectPtr<AVendingMachine> Self(this);
-			// (the item is already in the pocket since Buy: the hand only carries it there)
-			if (!Goods || !Reach || !Reach->Take(Reachable, [Self]()
-			{
-				if (AVendingMachine* Me = Self.Get())
-				{
-					Me->State = EState::Idle;
-				}
-			}))
-			{
-				// the hand is busy: the bought thing is in the pocket already, just clear the tray
-				if (Goods)
-				{
-					Goods->Destroy();
-				}
-				State = EState::Idle;
+				TakeFromTray(Hero);
 			}
 		}
 		UI->SetPrompt(this, FText::GetEmpty());
 		bPromptShown = false;
+		return;
+	}
+	if (State == EState::OnTray)
+	{
+		// back at the machine: the hand takes it now; gone far, or the goods gone with the level, the tray is only cleared
+		// (it went into the pocket when it was paid for); meanwhile no new sale, the tray is full
+		if (!Goods)
+		{
+			State = EState::Idle;
+		}
+		else if (HeroDistSq > FMath::Square(UseDistance + 1100.f))
+		{
+			Goods->Destroy();
+			Goods = nullptr;
+			State = EState::Idle;
+		}
+		else if (HeroAtTray(Hero) && !UI->IsOpen())
+		{
+			Clock = DispenseTime;
+			TakeFromTray(Hero);
+		}
+		if (bPromptShown)
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+			bPromptShown = false;
+		}
 		return;
 	}
 	if (State == EState::Taking)
