@@ -5868,8 +5868,67 @@ namespace LyudPeople
 		}
 	}
 
+	bool FWorld::ToFreeBoarding(FPerson& P)
+	{
+		// somebody waits on this very boarding point already (two whose ids fell on one point, a crowd for the last train):
+		// along the platform to the nearest point nobody waits on, a boarding point or half way between two, and wait there
+		FPerson::FWay& W = P.Path[(size_t)P.PathI];
+		const int Halt = W.RailFrom;
+		if (Halt < 0 || Halt >= (int)Places.size())
+		{
+			return false;
+		}
+		auto Taken = [&](const V3& At)
+		{
+			for (const FPerson& Q : People)
+			{
+				if (Q.Id != P.Id && Q.State == EState::Waiting && Q.RailFrom == Halt && (Q.Pos - At).Len() < 0.5f)
+				{
+					return true;
+				}
+			}
+			return false;
+		};
+		if (!Taken(W.P))
+		{
+			return false;
+		}
+		const std::vector<int>& On = Places[(size_t)Halt].Slots;
+		V3 Best;
+		float BestD = 8.f;
+		for (size_t I = 0; I < On.size(); I++)
+		{
+			const V3 A = Slots[(size_t)On[I]].Pos;
+			for (size_t J = I; J < On.size(); J++)
+			{
+				const V3 B = Slots[(size_t)On[J]].Pos;
+				if (J != I && (B - A).Len() > 3.f)
+				{
+					continue;
+				}
+				const V3 C = J == I ? A : (A + B) * 0.5f;
+				const float D = (C - W.P).Len();
+				if (D > 0.05f && D < BestD && !Taken(C))
+				{
+					BestD = D;
+					Best = C;
+				}
+			}
+		}
+		if (BestD >= 8.f)
+		{
+			return false;       // (the platform full: they wait where they came up)
+		}
+		W.P = Best;
+		return true;
+	}
+
 	void FWorld::BoardTrain(FPerson& P)
 	{
+		if (ToFreeBoarding(P))
+		{
+			return;             // (on along the platform first: Move brings them to it)
+		}
 		const FPerson::FWay& W = P.Path[P.PathI];
 		P.bTrain = true;
 		P.RailFrom = W.RailFrom;

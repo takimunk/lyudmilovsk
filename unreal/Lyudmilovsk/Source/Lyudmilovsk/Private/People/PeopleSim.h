@@ -1333,6 +1333,8 @@ namespace LyudPeople
 		bool Hops(int From, int To, std::vector<FHop>& Out) const;
 		/** On the sea island: ends the activity in time for a train back (the walk to the halt and a minute to spare). */
 		void CatchTrainBack(FPerson& P);
+		/** At a boarding point somebody already waits on: on to a free one along the platform (true), else false. */
+		bool ToFreeBoarding(FPerson& P);
 		void BoardTrain(FPerson& P);
 		/** A step of a visitor standing at a spot of a walked room: on to another free spot now and then. */
 		void Browse(FPerson& P);
