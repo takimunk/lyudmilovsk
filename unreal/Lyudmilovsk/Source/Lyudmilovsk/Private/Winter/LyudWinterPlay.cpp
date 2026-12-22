@@ -102,7 +102,9 @@ bool ULyudIceFallCamera::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPO
 	const float ViewMotion = LyudMotion::CameraMotion();
 	if (WobbleEased > 0.005f || SpeedEased > 0.005f || Jolt > 0.f)
 	{
-		SwayT = FMath::Fmod(SwayT + DeltaTime, 100.f);
+		// wrapped at 20 pi s, a whole number of turns of both sways (8.5 x 20 pi = 85 turns x 2 pi, 12.7 x 20 pi = 127): at 100 s
+		// the roll and the pitch jumped (up to 6 deg in a wobble), once every 100 s of skating
+		SwayT = FMath::Fmod(SwayT + DeltaTime, 20.f * UE_PI);
 		const float W = WobbleEased * WobbleEased * ViewMotion;
 		InOutPOV.Rotation.Roll += W * 6.f * FMath::Sin(SwayT * 8.5f);
 		InOutPOV.Rotation.Pitch += W * 1.8f * FMath::Sin(SwayT * 12.7f) - 2.2f * Jolt * ViewMotion;
