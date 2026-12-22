@@ -1,6 +1,18 @@
 {
  "_doc": "What the town remembers of a finished quest (docs/city_interiors.md \"After a quest\"): a line at the quest's place, shown once the quest is done; hide = the act's lines the quest made untrue. Words in strings/x_quest_after.json.",
  "after": {
+  "alley_feeder": [
+   {
+    "topic": "alley.feeder",
+    "k": "city.after.alley_feeder.1"
+   }
+  ],
+  "amber_shore": [
+   {
+    "topic": "souvenir.shore",
+    "k": "city.after.amber_shore.1"
+   }
+  ],
   "cafe_guest": [
    {
     "act": "guest_book_sign",
@@ -57,10 +69,22 @@
     ]
    }
   ],
+  "checkup": [
+   {
+    "act": "checkup",
+    "k": "city.after.checkup.1"
+   }
+  ],
   "chess_ladder": [
    {
     "act": "look_chess_ladder",
     "k": "city.after.chess_ladder.1"
+   }
+  ],
+  "city_portrait": [
+   {
+    "topic": "photo.city",
+    "k": "city.after.city_portrait.1"
    }
   ],
   "clinic_card_book": [
@@ -141,6 +165,12 @@
     ]
    }
   ],
+  "commune_charter": [
+   {
+    "act": "cm_samovar",
+    "k": "city.after.commune_charter.1"
+   }
+  ],
   "commune_cloud": [
    {
     "act": "cm_board_a",
@@ -184,6 +214,12 @@
    {
     "act": "cog_lounge_notice",
     "k": "city.after.first_chess.1"
+   }
+  ],
+  "grandpa_portrait": [
+   {
+    "topic": "repair.grandpa",
+    "k": "city.after.grandpa_portrait.1"
    }
   ],
   "hall_dance_night": [
@@ -343,6 +379,12 @@
     "k": "city.after.home_tadesse_sun.1"
    }
   ],
+  "jupiter_moons": [
+   {
+    "topic": "market.sky",
+    "k": "city.after.jupiter_moons.1"
+   }
+  ],
   "kiosk_circuit": [
    {
     "act": "xk1_stamp",
@@ -366,6 +408,12 @@
     "hide": [
      "city.story.kiosk6.tray.3"
     ]
+   }
+  ],
+  "kvass_plombir": [
+   {
+    "topic": "street_kvass.float",
+    "k": "city.after.kvass_plombir.1"
    }
   ],
   "library_1968": [
@@ -404,6 +452,48 @@
     "k": "city.after.lifeguard_thesis.1"
    }
   ],
+  "maru_wall": [
+   {
+    "topic": "cog.cl.maru",
+    "k": "city.after.maru_wall.1"
+   }
+  ],
+  "mayak_sunset": [
+   {
+    "topic": "cable.sunset",
+    "k": "city.after.mayak_sunset.1"
+   }
+  ],
+  "old_pier": [
+   {
+    "topic": "keeper.pier",
+    "k": "city.after.old_pier.1"
+   }
+  ],
+  "prom_double_cream": [
+   {
+    "act": "pu_dumpling_chat",
+    "k": "city.after.prom_double_cream.1"
+   }
+  ],
+  "prom_good_news": [
+   {
+    "act": "pu_barber_chat",
+    "k": "city.after.prom_good_news.1"
+   }
+  ],
+  "prom_postcard": [
+   {
+    "act": "pu_souvenir_chat",
+    "k": "city.after.prom_postcard.1"
+   }
+  ],
+  "prom_recount": [
+   {
+    "act": "pu_beer_chat",
+    "k": "city.after.prom_recount.1"
+   }
+  ],
   "px_bottle": [
    {
     "act": "px_bottlepost",
@@ -432,6 +522,75 @@
    {
     "act": "look_rassvet",
     "k": "city.after.rassvet_reel.1"
+   }
+  ],
+  "rcb_mitten": [
+   {
+    "act": "rcb_l2_whose",
+    "k": "city.after.rcb_mitten.1"
+   }
+  ],
+  "rcb_roof": [
+   {
+    "act": "rcb_tea",
+    "k": "city.after.rcb_roof.1"
+   }
+  ],
+  "rcb_sheet": [
+   {
+    "act": "rcb_fold",
+    "k": "city.after.rcb_sheet.1"
+   }
+  ],
+  "rcb_socks": [
+   {
+    "act": "rcb_socks",
+    "k": "city.after.rcb_socks.1",
+    "hide": [
+     "city.rcb.socks.4"
+    ]
+   }
+  ],
+  "riser_sun_button": [
+   {
+    "act": "aoki_dressform",
+    "k": "city.after.riser_sun_button.1"
+   }
+  ],
+  "sail_bosun_boat": [
+   {
+    "act": "sail_old_hull",
+    "k": "city.after.sail_bosun_boat.1"
+   }
+  ],
+  "sail_brave": [
+   {
+    "act": "sail_coach_desk",
+    "k": "city.after.sail_brave.1"
+   }
+  ],
+  "sail_dry_kit": [
+   {
+    "act": "sail_hire",
+    "k": "city.after.sail_dry_kit.1"
+   }
+  ],
+  "sail_emblem": [
+   {
+    "act": "sail_photos",
+    "k": "city.after.sail_emblem.1"
+   }
+  ],
+  "sail_lost_mark": [
+   {
+    "act": "sail_mast",
+    "k": "city.after.sail_lost_mark.1"
+   }
+  ],
+  "sail_theory": [
+   {
+    "act": "sail_blackboard",
+    "k": "city.after.sail_theory.1"
    }
   ],
   "sanatorium_course": [
@@ -506,6 +665,18 @@
     "k": "city.after.school_rounds.1"
    }
   ],
+  "sea_hatch": [
+   {
+    "topic": "lifeguard.hatch",
+    "k": "city.after.sea_hatch.1"
+   }
+  ],
+  "soda_three_kopecks": [
+   {
+    "topic": "news.soda",
+    "k": "city.after.soda_three_kopecks.1"
+   }
+  ],
   "store_fitting": [
    {
     "act": "ps_booth",
@@ -519,6 +690,70 @@
     "show": [
      "city.ps.umbstand.y4"
     ]
+   }
+  ],
+  "t1h2_card": [
+   {
+    "act": "t1h2_post",
+    "k": "city.after.t1h2_card.1",
+    "hide": [
+     "city.t1h2.post.2",
+     "city.t1h2.post.3",
+     "city.t1h2.post.n"
+    ]
+   }
+  ],
+  "t1h2_watch": [
+   {
+    "act": "t1h2_chrono",
+    "k": "city.after.t1h2_watch.1"
+   }
+  ],
+  "t1h5_express": [
+   {
+    "act": "t1h5_trainlog",
+    "k": "city.after.t1h5_express.1"
+   }
+  ],
+  "t3_bowl": [
+   {
+    "act": "t3_ware",
+    "k": "city.after.t3_bowl.1"
+   }
+  ],
+  "t3_canyon": [
+   {
+    "act": "t3_swap",
+    "k": "city.after.t3_canyon.1"
+   }
+  ],
+  "t3_fifth": [
+   {
+    "act": "t3_coach",
+    "show": [
+     "city.t3.t3_coach.10"
+    ],
+    "hide": [
+     "city.t3.t3_coach.6"
+    ]
+   }
+  ],
+  "t3_tomato": [
+   {
+    "act": "t3_d304",
+    "k": "city.after.t3_tomato.1"
+   }
+  ],
+  "t4_toivo": [
+   {
+    "act": "t4_log",
+    "k": "city.after.t4_toivo.1"
+   }
+  ],
+  "topi_plates": [
+   {
+    "topic": "library.topi",
+    "k": "city.after.topi_plates.1"
    }
   ],
   "un_parcel": [
@@ -680,6 +915,18 @@
      "city.wf.writer.basket.1",
      "city.wf.writer.basket.2"
     ]
+   }
+  ],
+  "wfair_photos": [
+   {
+    "topic": "wfair.cash.photos",
+    "k": "city.after.wfair_photos.1"
+   }
+  ],
+  "yard_seasons": [
+   {
+    "act": "street_rake",
+    "k": "city.after.yard_seasons.1"
    }
   ]
  }
