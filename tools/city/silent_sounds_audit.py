@@ -19,10 +19,20 @@ Statuses:
   lazy      a pool its feature loads itself while it runs (ULyudSoundscapeSubsystem::LoadPool: the spacecraft)
   (literal /Game/Audio asset paths in C++ are checked against the files in git, listed after the table)
 
-Usage: python3 tools/city/silent_sounds_audit.py [--all]   (--all lists the ids that play too)
+Then the stand-ins themselves, as the game plays them (only an imported asset makes a sound: a wav in audio/sfx is not
+heard until unreal/scripts/import_audio.py has run): a stand-in with no imported asset plays nothing; and a loop never
+stands in for a one-shot, nor a one-shot for a loop (an act's sound and a tone's shot are one-shots, PlayEffect, fire and
+forget: a looping asset there plays on with nothing to stop it; a tone's loop, AttachLoop and a loop's LoadOrStandIn
+want a loop). A sound is a loop when its sidecar (audio/sfx/<group>/<id>_01.json) or audio/sounds.json says "loop".
+The act sounds and tone shots in Content/City/interiors.json that are loops are listed too (content to fix, not aliases).
+
+Usage: python3 tools/city/silent_sounds_audit.py [--all] [--strict]   (--all lists the ids that play too; --strict exits 1
+       when a stand-in, in either alias table, is a loop for a one-shot or a one-shot for a loop: of the kind of neither its
+       callers nor the id's own sound)
 """
 import collections
 import contextlib
+import glob
 import io
 import json
 import os
@@ -106,6 +116,7 @@ ARRAY = re.compile(r'\b\w*(?:Pools|PoolNames|SoundNames|LoopPools)\w*\s*\[[^\]]*
 LIT = re.compile(r'(?:TEXT\()?"([a-z][a-z0-9_]*)"')
 PATH = re.compile(r'"(/Game/Audio/[^"]+)"')
 LAZY_GROUPS = set()
+CPP_LOOPS = set()                                      # ids a C++ line hands to AttachLoop
 CPP_ALIAS_FILE = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content", "City", "sound_alias.json")
 
 
@@ -116,6 +127,19 @@ def cpp_aliases():
     except (OSError, ValueError):
         return {}
     return {k: v for k, v in d.items() if not k.startswith("_") and isinstance(v, str)}
+
+
+def loop_of(sid, manifest_loops={}):
+    """True / False when the sound's sidecar or audio/sounds.json says whether it loops, None when nothing says."""
+    for f in sorted(glob.glob(os.path.join(ROOT, "audio", "sfx", "*", "%s_01.json" % sid))):
+        try:
+            return bool(json.load(open(f, encoding="utf-8")).get("loop"))
+        except (OSError, ValueError):
+            pass
+    if not manifest_loops:
+        for e in json.load(open(os.path.join(ROOT, "audio", "sounds.json"), encoding="utf-8"))["sfx"]:
+            manifest_loops[e["id"]] = bool(e.get("loop"))
+    return manifest_loops.get(sid)
 
 
 def path_id(p):
@@ -157,6 +181,8 @@ def scan_cpp():
                     in_array = False
             for s in sorted(found):
                 ids.append((s, where))
+                if "AttachLoop(" in code:
+                    CPP_LOOPS.add(s)
             for p in PATH.findall(code):
                 paths.append((p, where))
     return ids, paths
@@ -287,6 +313,59 @@ def main():
     print("ids: %d referenced; %s; silent now: %d (%s)" % (
         len(rows), ", ".join("%s %d" % kv for kv in sorted(counts.items())), len(silent), " ".join(silent) or "none"))
     print("(the backlog of sounds to make: docs/sound_backlog.md)")
+
+    # the stand-ins as the game hears them: imported, and a loop for a loop, a one-shot for a one-shot
+    pooled = set(reg)
+    heard = lambda v: v in assets and (v in pooled or assets[v] in LAZY_GROUPS)
+    modes = collections.defaultdict(set)
+    for sid, where in city_refs:
+        modes[sid].add("loop" if where.endswith(" loop") else "one-shot")
+    for sid, where in cpp_ids:
+        modes[sid].add("loop" if sid in CPP_LOOPS else "one-shot")
+    for p, w in cpp_paths:
+        if "%" not in p and "." in p and loop_of(path_id(p)) is not None:
+            modes[path_id(p)].add("loop" if loop_of(path_id(p)) else "one-shot")
+    clash, unheard = [], []
+    for table, pairs in (("Content/City/sound_alias.json", calias), ("talk.json sound_alias", alias)):
+        for k, v in sorted(pairs.items()):
+            if table.startswith("talk"):
+                want = {"loop" if w.endswith(" loop") else "one-shot" for sid, w in city_refs if sid == k}
+            else:
+                want = modes.get(k, set())
+            lv, own = loop_of(v), loop_of(k)
+            bad = [m for m in sorted(want) if lv is not None and (m == "loop") != lv]
+            # a stand-in of the id's own kind is right even where the content plays that id the wrong way (clock_tick, a
+            # loop, as an act's one-shot: listed below as content); one of the callers' kind is right for an id whose own
+            # sound is the other kind (ship_creak: only the acts' one-shots reach the soundscape)
+            if bad and (own is None or own != lv):
+                clash.append("%s: %s -> %s (a %s, used as a %s)" % (table, k, v, "loop" if lv else "one-shot", "/".join(bad)))
+            # the town's alias is written into interiors.json and then goes through the C++ table like any id (one step)
+            if not heard(v) and not (table.startswith("talk") and (heard(k) or heard(calias.get(v, "")))):
+                unheard.append("%s: %s -> %s" % (table, k, v))
+    print("stand-ins of the wrong kind (a loop for a one-shot or the reverse): %d%s" % (len(clash), "".join("\n  " + x for x in clash)))
+    print("stand-ins with no imported asset (silent until imported): %d%s" % (len(unheard), "".join("\n  " + x for x in unheard)))
+    baked = []
+    try:
+        built = json.load(open(os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content", "City", "interiors.json"), encoding="utf-8"))
+        shots = collections.defaultdict(list)
+        for aid, a in sorted(built.get("acts", {}).items()):
+            for x in [a.get("sound")] + list(((a.get("game") or {}).get("sounds") or {}).values()):
+                if x:
+                    shots[x].append("act " + aid)
+        for tid, t in sorted(built.get("tones", {}).items()):
+            for x in t.get("shots") or []:
+                shots[x].append("tone %s shot" % tid)
+            if t.get("loop") and loop_of(t["loop"]) is False:
+                baked.append("%s: tone %s loop is a one-shot" % (t["loop"], tid))
+        for x, w in sorted(shots.items()):
+            if loop_of(x):
+                baked.append("%s (a loop) played as a one-shot by %d: %s%s" % (x, len(w), ", ".join(w[:4]), " +%d" % (len(w) - 4) if len(w) > 4 else ""))
+    except (OSError, ValueError):
+        pass
+    print("interiors.json one-shots that are loops (content to fix: an act or a tone's shot names a loop): %d%s" % (
+        len(baked), "".join("\n  " + x for x in baked)))
+    if "--strict" in sys.argv and clash:
+        return 1
     return 0
 
 
