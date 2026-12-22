@@ -250,11 +250,11 @@ game's own tide has springs and neaps); the murmur's level is the take's measure
 
 ### What to hear in the engine (round 3)
 
-- The town's clock: `Dev.Tp city.p_street_leaves` (or `town_road.square`), `Dev.Do time.dawn` (5:30): no murmur yet,
+- The town's clock: `Dev.Tp town_road.square`, `Dev.Do time.dawn` (5:30): no murmur yet,
   rising by eight; `Dev.Do time.night` (23:30): faint, gone by one. In December at 17:30 (dark): the town still hums.
   `lyud.Sound.Debug 1` shows `day: town .. crickets .. dogs ..`.
 - The North (`Dev.Tp north_beach`) and the forest over the club: no town; the club's cliff: the town far below, faint.
-- The surf: from `south.cliff_lookout` / the club's cliff walk down `cliff_stair` to `beach_under_club`: it comes
+- The surf: from `Dev.Tp cliff_lookout` along the cliff walk, down `cliff_stair` to `beach_under_club`: it comes
   nearer smoothly, from where the sea is (turn the head); no jumps when crossing ~48 m and ~24 m from the water.
 - The pier: `Dev.Tp wind_pier_head` (15:00): water slopping below, the breakers behind toward the beach, not under the
   feet; walk back to the beach: the breakers come up.
