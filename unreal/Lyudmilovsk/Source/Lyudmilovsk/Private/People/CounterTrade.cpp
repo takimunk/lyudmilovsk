@@ -1,6 +1,7 @@
 #include "People/CounterTrade.h"
 
 #include "HeroCharacter.h"
+#include "Audio/LyudSoundscape.h"
 #include "City/LyudCityThings.h"
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
@@ -295,6 +296,13 @@ void ULyudCounterTradeSubsystem::Tick(float)
 			if (ANpcBody* Seller = People && CachePerson.IsValidIndex(Best) ? Cast<ANpcBody>(People->GetShownBody(CachePerson[Best])) : nullptr)
 			{
 				Seller->ReachToward(Pawn->GetActorLocation(), 1.2f);
+			}
+			// money changed hands (the catch paid for, or the frying paid): coins on the counter between them
+			if (ULyudSoundscapeSubsystem* Sound = bFishTaken ? ULyudSoundscapeSubsystem::Get(this) : nullptr)
+			{
+				FVector SellerAt;
+				const FVector CoinsAt = IsOpen(Best, &SellerAt) ? FMath::Lerp(Pawn->GetActorLocation(), SellerAt, 0.5) : Pawn->GetActorLocation();
+				Sound->PlayEffect(TEXT("rest_coins"), CoinsAt + FVector(0.f, 0.f, 20.f), 0.5f);
 			}
 		}
 	}
