@@ -179,16 +179,32 @@ From the last days of May to the first of July the town's poplars shed their dow
 146–156, out over 172–184) × how near the nearest poplar is (full within 40 m, a few tufts a third of a kilometre off,
 none a kilometre away; every `*Poplar` of every `AProceduralForest` and `AProceduralPlant`) × dry (none in rain, less on
 wet ground) × a little wind; none indoors. The fluff is one mesh of 4200 tufts in a 32 × 32 × 16 m box that rides on the
-camera; `/Game/Festival/M_PoplarFluff` puts every tuft where it belongs (drifting with MPC_LyudWeather's WindDrift,
-sinking 9 cm/s, wandering, wrapped at the box's faces, faded near them), so nothing moves on the CPU; the subsystem only
-sets the amount twice a second. The town's own black poplars (17: behind the park avenue's maples, behind Sun Square's two
+camera; `/Game/Festival/M_PoplarFluff` puts every tuft where it belongs (drifting with the air, sinking 9 cm/s,
+wandering, wrapped at the box's faces, faded near them), so no tuft moves on the CPU. The air is the **local wind at
+the camera** (`GetLocalWind`, docs/wind.md): the subsystem integrates its velocity × gust (eased over 1.5 s) into the
+material's `Drift` (x, y and a rise, wrapped at 64 boxes), so the fluff hangs almost still in a house's lee, hurries
+through a gap between the blocks, rises over a warm slope and wanders wider in turbulent air (`Drift.w`). Two-sided
+foliage: the low sun shines through the down, and a tuft hanging between the eye and the sun glints
+(SkyAtmosphereLightDirection / Illuminance, only with the sun up).
+
+**Drifts.** What has fallen gathers along the lanes' kerbs (on the asphalt, against the 10 cm step) and in the corner
+where a lane meets its wall (not at stairs): `Content/City/fluff_drifts.json` (1150 lines, 8.6 km), made by
+`python3 tools/town_fluff.py` from the plan's own bays (`--check`; `run_all_suites.sh` row `gen.town_fluff`). One
+instanced mesh of flat cards (`M_PoplarFluffLying`: ragged two-sided-foliage clumps, cream to matted grey, trembling in
+the wind), laid on the lines within 55 m of the camera and laid again only when it has gone 25 m (up to 2400 clumps,
+each where its own fixed randoms put it; culled from 40..60 m; no shadows, out of Lumen); how much shows is the
+material's (per-clump thresholds, the ones against the step first): days 149..163 it gathers, from 180 it goes by 195,
+× near the poplars (a third anywhere in town) × dry (a shower mats it flat, it comes back as the lanes dry) × a gale
+sweeping it on. Out of season the clumps are let go. `lyud.Fluff.Lying` (scalability, FoliageQuality: 0 Low, 0.5
+Medium, 1 from High) is the share laid; `lyud.Fluff.LyingAmount` forces how much lies; F7's fluff action does both. The town's own black poplars (17: behind the park avenue's maples, behind Sun Square's two
 rows, by the pond) are `Content/City/poplars.json`, made by `python3 tools/town_poplars.py` (open ground only, from
 `public_spaces.json` and `city_plan.json`; `--check`) and planted through the procedural plant system as one forest.
-Console: `lyud.Fluff 0`, `lyud.Fluff.Amount 0..1` (negative: the season's), `lyud.Fluff.Poplars 0`, `lyud.Fluff.Report`.
+Console: `lyud.Fluff 0`, `lyud.Fluff.Amount 0..1` (negative: the season's), `lyud.Fluff.Lying 0..1`,
+`lyud.Fluff.LyingAmount 0..1`, `lyud.Fluff.Poplars 0`, `lyud.Fluff.Report`.
 Lines: `poplar_fluff*` (June, outdoors, no rain).
 
 Backlog (not done): smoked glass to look at the star through (an item, a view effect); amber to pick up on the amber
-morning (items, an icon each); fluff lying in drifts along the kerbs and burning with a match; a calmer wind on a held-fair
+morning (items, an icon each); the lying fluff burning with a match; a calmer wind on a held-fair
 day; people flying the kites by hand (the kites fly by themselves over the crowd now); the after_storm trigger also for
 the diary and the forecast.
 
