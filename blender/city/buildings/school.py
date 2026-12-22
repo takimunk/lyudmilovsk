@@ -1040,7 +1040,8 @@ def _free(B, x, y, r=0.25, z=0.0):
 def _dress(B, IY1):
     """Children's drawings that change weekly, satchels, wet-weather things at the door, winter coats and mittens."""
     # --- the drawings: four sets, a week each, round and round (north wall beside the board, west wall between shelf and map)
-    slots = [(-17.9, IY1, 0.0, 1.50), (-16.95, IY1, 0.0, 1.42), (-16.0, IY1, 0.0, 1.55),
+    # (-16.95: zc 1.52, its tall drawing clear of the blue dado band, 1.1 m, on the same plane: 2026-12-22)
+    slots = [(-17.9, IY1, 0.0, 1.50), (-16.95, IY1, 0.0, 1.52), (-16.0, IY1, 0.0, 1.55),
              (-10.85, IY1, 0.0, 1.45), (-9.9, IY1, 0.0, 1.55), (-8.95, IY1, 0.0, 1.42),
              (-18.6, 10.0, 90.0, 1.45), (-7.65, 9.3, 270.0, 1.5)]
     # the atlas holds five children's drawings (kids_0..3, paper_drawing): five go up each week, never one twice in the
