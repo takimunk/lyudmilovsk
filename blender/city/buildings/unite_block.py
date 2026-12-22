@@ -822,7 +822,7 @@ def _u_game(B, u):
     kit.notice_board(B, u["x0"] + 0.1, 16.8, Z, 90.0, w=0.9, zc=1.6, seed=57)
     B.thing("game_rules", "board", (u["x0"] + 0.15, 16.8, Z + 1.6), 90.0, topic="club")
     kit.bench(B, u["x1"] - 0.42, 18.2, Z, 270.0, w=1.5, kind="park")        # homes pass: its back was in the wall
-    B.thing("game_bench", "seat", (u["x1"] - 0.3, 18.2, Z + 0.47), 270.0, height=0.45)
+    B.thing("game_bench", "seat", (u["x1"] - 0.42, 18.2, Z + 0.47), 270.0, height=0.45)
     _stand(B, "game_bench_spot", "bench", u["x1"] - 0.9, 18.2, Z, 270.0)
     kit.wall_shelf(B, -3.6, YE, Z, 0.0, w=1.3, zt=1.8)
     B.thing("game_trophies", "board", (-3.6, YE - 0.1, Z + 2.0), 0.0, topic="exhibit")
@@ -896,7 +896,7 @@ def _u_barber(B, u):
     B.thing("barber_desk", "counter", (19.9, 9.6, Z + 1.0), 0.0, role="barber", service="reception")
     _stand(B, "barber_desk_staff", "work", 19.9, 10.5, Z, 0.0)
     kit.bench(B, u["x1"] - 0.42, 12.2, Z, 270.0, w=1.5, kind="park")        # homes pass: its back was in the wall
-    B.thing("barber_bench", "seat", (u["x1"] - 0.3, 12.2, Z + 0.47), 270.0, height=0.45)
+    B.thing("barber_bench", "seat", (u["x1"] - 0.42, 12.2, Z + 0.47), 270.0, height=0.45)
     kit.magazine_rack(B, u["x1"] - 0.1, 13.4, Z, 270.0, w=0.8)
     B.thing("barber_mags", "shelf", (u["x1"] - 0.3, 13.4, Z + 0.9), 270.0, topic="art")
     kit.pendant(B, 18.0, 11.5, Z_SH, drop=0.55, kind="opal", light=True, lumens=450, colour="#FFE0B0", lamp_kind="public", radius=4.5)
