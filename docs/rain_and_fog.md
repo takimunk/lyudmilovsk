@@ -14,7 +14,7 @@ with the HLSL in `tools/rainfog/rain_hlsl.py`. Test: `unreal/scripts/test_rainfo
 | Drops | one mesh of 24,000 quads (built at BeginPlay); the vertex shader places each streak in a 22 x 22 x 15 m box around the camera, wrapped in world space so drops stay put as you walk; slanted by the wind, stretched by speed, a camera-facing ribbon at least a pixel wide (fainter when thinner). Light rain shows fewer streaks; drizzle shows many fine slow ones. Unlit translucent, drawn after motion blur so TSR does not smear it. | 1 draw, ~48k triangles, small overdraw |
 | Splashes | 3,000 quads, each a ring born again every ~0.45 s at a new place within 12 m, laid on the roof map's height | 1 draw |
 | Roof map | 64 x 64 cells of 1.5 m around the camera (96 m): a downward trace per cell gives the topmost surface the rain meets (pawns ignored) and whether it is the sea; 256 traces a frame, edges first as the camera moves | ~0.1 ms CPU |
-| Wet ground | one deferred (DBuffer) decal over the roof map: darker and smoother where the sky rains on it (not under roofs, not in the club); puddles by noise on flat ground outside the grass meadows (AProceduralGrass patches soak it up: wet, no standing water), with rain rings while it rains | one decal pass |
+| Wet ground | one deferred (DBuffer) decal over the roof map: darker and much smoother where the sky rains on it (not under roofs, not in the club): a dark grey at a high opacity rather than black at a low one, since one opacity blends colour, roughness and normal (a mid ground darkens to ~0.45 as before, its roughness drops to ~0.34 on the flat from ~0.45; `rain_hlsl.py` `WET_LIB`); puddles by noise on flat ground outside the grass meadows (AProceduralGrass patches soak it up: wet, no standing water) with a soaked dark rim, their water level (normal straight up, not the terrain facet's) and nearly a mirror (roughness 0.02 in the middle), so Lumen / SSR reflect the sky, the houses and the lamps in them, with rain rings while it rains | one decal pass (a few ALU more) |
 | Sea rings | `M_LyudSea` adds rain rings to the waves' normal (`MPC_LyudWeather.Rain`) | a few ALU in the water |
 | Fog | the level's `ExponentialHeightFog`: haze from the visibility (Koschmieder, density = 39.12 / visibility m), a second layer lying on the sea level, as deep as the weather's fog top (sea fog fills the sea and the valley under the upland), coloured by the sky's light; over ALyudSky's star dome too, so the horizon sinks into it (the star is drawn behind it with its own transmittance, docs/sun.md) | free |
 | Sound | the soundscape's rain bed: more bubble plips and a brighter hiss when the listener is at the waterline or in the sea; drumming on a cabin's or a canopy's roof with open sky around | in the DSP |
@@ -22,6 +22,12 @@ with the HLSL in `tools/rainfog/rain_hlsl.py`. Test: `unreal/scripts/test_rainfo
 Indoors is decided by the roof map: the share of cells within 12 m whose top is below the eye ("open sky"). In the
 club and the tunnels it is 0, so no rain is drawn and the level's own fog comes back; in a cable-car cabin or the
 train under the sky, the cells around are open, so the fog stays and the rain falls outside the windows only.
+
+## Checks offline
+
+`python3 tools/rainfog/rain_view.py check` compiles the wet decal, the drops, the splashes, the sea's rings and the
+clouds' volume (with the scud) as C++ (tools/hlslcxx); `puddles out.png` draws main's wet ground beside this one,
+`scud out.png` a raining nimbostratus from the beach without and with the scud.
 
 ## Weather input
 

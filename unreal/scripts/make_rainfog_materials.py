@@ -113,7 +113,7 @@ def wet():
     c = g.custom(R.WET_HLSL, [("P", pos), ("V", view), ("T", t), ("Wet", wetp), ("RoofP", rp), ("Roof", roof)],
                  desc="WetGround")
     outs = []
-    for name, typ in (("Rough", F1), ("Nrm", F3)):
+    for name, typ in (("Rough", F1), ("Nrm", F3), ("Col", F3)):
         o = unreal.CustomOutput()
         o.set_editor_property("output_name", name)
         o.set_editor_property("output_type", typ)
@@ -122,7 +122,8 @@ def wet():
     g.out(c, MP.MP_OPACITY)
     g.out(c, MP.MP_ROUGHNESS, "Rough")
     g.out(c, MP.MP_NORMAL, "Nrm")
-    g.out(g.const((0.0, 0.0, 0.0)), MP.MP_BASE_COLOR)
+    # a dark grey wet tone at a high opacity, near black in a puddle (R.WET_LIB): shinier, not blacker
+    g.out(c, MP.MP_BASE_COLOR, "Col")
     return g.finish()
 
 

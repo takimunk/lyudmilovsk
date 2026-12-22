@@ -11,13 +11,13 @@ the rain shafts. Per layer L0 (low), L1 (middle):
   LxC = (erosion 0..1: cauliflower/wispy edges, stretch >= 1 along the wind (streets, rolls), ragged base km,
          cluster 0..1: isolated towers instead of an even field)
   LxD = (offset x km, offset y km: the drift with the wind, downwind unit vector x, y)
-  LxE = (rain shafts 0..1 under the base, darkness 0..1 of the base, boil speed, 0)
+  LxE = (rain shafts 0..1 under the base, darkness 0..1 of the base, boil speed, scud 0..1 under a raining deck)
   Lens = (amount 0..1, base km, top km, lens size km), LensDir = (downwind x, y, 0, 0) of the flow that makes them
   Misc = (time s, the tracing's max distance km (the clouds fade out before it), lightning flash 0.., 0)
   Cam = the camera, world cm
   Flash = (x km, y km, altitude km, radius km) of the strike lighting the clouds from inside
 Coordinates: world cm (x, y) -> km; the altitude is the volumetric cloud's own (above the planet's top = sea level).
-Returns float4(density 0..~1, sky-light occlusion 0..1, flash 0..1, 0).
+Returns float4(density 0..~1, sky-light occlusion 0..1, flash 0..1, share of the deck's glow 0..1 (1 but in scud)).
 
 HIGH (in the sky dome, M_LyudSky): cirrus, cirrocumulus and cirrostratus are drawn as a 2D layer at their altitude on
 the dome, behind the volumetric clouds (which the engine composites over it):
@@ -74,7 +74,7 @@ float far = saturate(length(P - Cam) * 1e-5 / 18.0);
 float3 pk = P * 1e-5;                                  // world km
 float h = MaterialExpressionCloudSampleAltitude(Parameters) * 1e-5;
 float t = Misc.x;
-float dens = 0.0, ao = 1.0, ext = 0.0;
+float dens = 0.0, ao = 1.0, ext = 0.0, scud = 0.0;
 
 for (int li = 0; li < 2; li++)
 {
@@ -177,6 +177,19 @@ for (int li = 0; li < 2; li++)
         float d = E.x * 0.02 * core * (0.6 + 0.4 * streak) * smoothstep(0.0, 0.4, h) * smoothstep(b2, b2 - 0.3, h - 0.3);
         dens += d * A.w;
         ao = min(ao, 0.5);
+        // scud (fractus, pannus): ragged dark-grey shreds 50-600 m under a raining deck, torn by the low wind and
+        // running a few m/s faster than the deck (E.w, ULyudCloudSubsystem::ShapeOf; off at Low and Medium,
+        // lyud.Clouds.Scud): no texture fetch, only in this band and only while it rains
+        if (E.w > 0.0 && h > b2 - 0.6 && h < b2 - 0.05)
+        {
+            float2 qf = float2(dot(q, w) * 0.5 - t * 0.002, dot(q, cw)) * 5.0 + 31.0;   // shreds ~200 m, drawn out along the wind, 4 m/s faster than the deck
+            float nf = K.Fbm2(qf, 2) * 0.75 + n3 * 0.25;
+            float band = smoothstep(b2 - 0.6, b2 - 0.4, h) * smoothstep(b2 - 0.05, b2 - 0.22, h);
+            float frag = K.Remap(nf, 0.62 - 0.14 * E.w, 0.8 - 0.14 * E.w) * band * E.w;
+            dens += frag * 0.55 * A.w;
+            scud += frag * 0.55 * A.w;
+            if (frag > 0.02) ao = min(ao, 0.6);
+        }
     }
 }
 
@@ -217,7 +230,10 @@ if (Misc.z > 0.0 && dens > 0.0)
     float3 dp = float3(pk.xy, h) - Flash.xyz;
     fl = Misc.z * exp(-dot(dp, dp) / max(Flash.w * Flash.w, 0.01));
 }
-return float4(dens, ao, fl, 0.0);
+// the deck's glow (DeckGlow, the light it lets through, emitted per extinction) is its own: the shreds under it are lit
+// only by what reaches their tops, so they show dark against the bright base, as scud does
+float glow = dens > 0.0 ? 1.0 - 0.7 * saturate(scud / dens) : 1.0;
+return float4(dens, ao, fl, glow);
 """
 
 # The high clouds on the dome: in front of the sky (and the sun and Europa, which they veil), behind the volumetric ones.
