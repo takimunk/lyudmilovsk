@@ -226,7 +226,8 @@ private:
 	FQuat SeatTilt() const;
 	float SitAlpha = 0.f;
 	/** Sitting down the body moves from where he stood onto the seat (and turns to face out of it) over SitGlideSeconds,
-	 *  eased with the sit pose, instead of jumping there: where it started and how far it is (1: on the seat). */
+	 *  eased with the sit pose, instead of jumping there: where it started (in the seat base's frame) and how far it is
+	 *  (1: on the seat). */
 	FVector SitGlideFrom = FVector::ZeroVector;
 	float SitGlideYaw = 0.f;
 	float SitGlideT = 1.f;
