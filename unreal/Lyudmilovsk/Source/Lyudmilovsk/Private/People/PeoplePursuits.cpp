@@ -1288,7 +1288,8 @@ namespace LyudPeople
 	{
 		// by them, free for an hour or more, at nothing that can't be left (a duty, a date, an errand, a gathering's chat)
 		if (Q.Id == P.Id || (Q.State != EState::Doing && Q.State != EState::Idle) || Q.WalkWith >= 0 || Q.CompanyCall >= 0 || Q.WalkMate[0] >= 0
-			|| Q.WalkMate[1] >= 0 || Q.Huddle >= 0 || Q.Island != P.Island || (Q.Pos - P.Pos).Len2D() > 25.f || (Q.Today & TodayCold))
+			|| Q.WalkMate[1] >= 0 || Q.Huddle >= 0 || Q.Island != P.Island || (Q.Pos - P.Pos).Len2D() > 25.f || (Q.Today & TodayCold)
+			|| Q.Why == "ordered")      // (sent to it by the game, a test, the console: kept till its time is up, as Interrupt keeps it)
 		{
 			return false;
 		}

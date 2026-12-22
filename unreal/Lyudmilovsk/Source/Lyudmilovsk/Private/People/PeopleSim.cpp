@@ -2298,7 +2298,8 @@ namespace LyudPeople
 		for (int S = 0; S < (int)Slots.size(); S++)
 		{
 			FSlot& Sl = Slots[(size_t)S];
-			if (Sl.Capacity < 2 || !Standing(Sl))
+			// (indoors the rooms' ways are walked to the very approach: a step off them is into a wall or a counter)
+			if (Sl.Capacity < 2 || !Standing(Sl) || Places[(size_t)Sl.Place].bIndoor)
 			{
 				continue;
 			}
