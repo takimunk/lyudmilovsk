@@ -60,6 +60,9 @@ Per species, all optional:
 | `centreline: medial` | scan_prep | ridge of the side section's distance map instead of chord middles (S-necks) |
 | `tail_cut`, `cut_margin`, `root_margin`, `tris0` | scan_prep | where the tail plate is cut (u), how far outside the cleaned body radius the cut lies (and at the wing roots), LOD0 budget |
 | `wing_paint` | build_bird | `art` (default: flight feathers painted from species_art.py, coverts from the photo), `photo` (all wing cards from the photo), `art_all` (no photo: two-tone wings where matching to the back goes wrong) |
+| `mantle` (`u`, `deg`, `detail`, `blend`) | build_bird | the scan texture over a back region (u along the body, deg round it: 90 = straight up) pulled toward the region's median colour, `detail` of the fine variation kept: one calm mantle instead of hi3d's pale and streaked islands |
+| `back_patch` (`u`, `deg`, `smooth`, `lift`, `sink`) | build_bird | a smooth sheet over the back region (radius from scan.npz, gaussian-smoothed, wing-root holes filled as a membrane), scan verts under it pressed in, the faces wholly under it dropped; painted in its own 256 px atlas cell from the colour map. For hollow or ragged wing roots |
+| `wing_match` (`dorsal`/`ventral`) | build_bird | how far the wing photo's colour is matched to the body (default 0.85; 0 = the photo's own colour, where the match came out wrong) |
 | `keep_old` | people | the reason a species stays on the old body (the build may run, but don't import it) |
 
 ## Adding a species or re-scanning one
@@ -139,3 +142,25 @@ CommonSwift BlueTit CommonBuzzard`, then commit `unreal/Lyudmilovsk/Content/Bird
 Still weak: the spread wing's covert rows read as flat blocks from above (big birds most); the gull's pale block and grey
 streak (scan wing photo) could not be checked without `scan_raw`; preening and sleeping still bury a few wing feathers
 under the lifted wing (up to 7 mm on a tit); legs procedural.
+
+## 2026-12-22 afternoon: scan bodies judged (renders/birds-1222/scan/)
+
+`<Id>_before_after.jpg` (morning S build left, now right), `<Id>_model.jpg`, `<Id>_clips_side.jpg`,
+`<Id>_clips_front.jpg` for the ten species (Rook, HerringGull, FeralPigeon, HouseSparrow, Starling, BlueTit, MuteSwan,
+GreyHeron, CommonBuzzard, BarnSwallow).
+
+- **HerringGull's back**: the pale block between the wing roots and the grey streak on the folded wing were hi3d's
+  texture islands over a scan back torn by the raised wing roots. `back_patch` lays a smooth sheet there and `mantle`
+  calms the colour: one grey mantle. Triangles 33449 -> 31940, atlas unchanged.
+- **BlueTit, CommonBuzzard** (old body kept for the hollow back / cards through it): same treatment. The blue tit's
+  back is one smooth olive mantle now (29k tris, was 30k), but its folded wing cards still stick out behind; the
+  buzzard's hollow crease is gone, but from above the back still reads as a dark striped box. Both stay `keep_old`.
+- **Spread wings from above**: the covert rows read as stacked flat blocks partly because every covert card carried the
+  painted feather's pale tip; the coverts now take the painted light only faintly (flight feathers keep it). Calmer,
+  but the rows are still flat steps (the cards are planar, one row over the next): a real fix wants curved covert cards
+  or a shaded covert sheet.
+- **MuteSwan / GreyHeron**: the scans hold the neck curled flat on the back; the body cannot be saved by the build
+  (a straight-neck sheet is needed, sheet 11). The heron's underwing coverts show as two dark slabs from below.
+  Both stay `keep_old`.
+- Feathers through the body (`bird_anim_check` "inside", deepest point): see the report of the day; Sleep is the worst
+  clip on every species (the head tucked into the scan's shoulder).

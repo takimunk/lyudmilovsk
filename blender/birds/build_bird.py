@@ -472,6 +472,8 @@ def bare_cells():
     bw = (2048 if HERO else 1024) if SCAN_B else 256
     if SCAN_S:
         ATL.request("scan", "scan", None, 2048, 2048, 0, {})
+        if SCAN_OVR.get("back_patch"):
+            ATL.request("scanback", "scanback", None, 256, 256, 0, {})
     for k, (w, h) in {"body": (bw, bw), "beak": (128, 128), "legs": (128, 64), "eye": (256, 256) if HERO else (128, 128), "eyering": (32, 32)}.items():
         ATL.request(k, k, None, w, h, 0, {})
 
@@ -490,6 +492,8 @@ def paint_atlas(variant=""):
         x0, y0, _, _ = ATL.cells[key]
         if kind == "scan":
             c, a, hh, r, ir = paint_scan_cell(w, h)
+        elif kind == "scanback":
+            c, a, hh, r, ir = paint_scan_back(w, h)
         elif kind == "body":
             c, a, hh, r, ir = paint_body(w, h)
         elif kind == "beak":
@@ -1035,6 +1039,9 @@ if SCAN_S:
         body each vertex lies (blend_w), the lower mandible on the jaw, uvs into the atlas' scan cell (Bare: opaque)."""
         L_ = min(lod, 3)
         Vn, F, UV = _BODY[f"v{L_}"], _BODY[f"f{L_}"], _BODY[f"uv{L_}"]
+        PV, PF, PUV = None, None, None
+        if SCAN_OVR.get("back_patch"):
+            Vn, F, UV, PV, PF, PUV = back_patch(Vn, F, UV, L_, SCAN_OVR["back_patch"])
         cu = _cl["cl_u"]
         P = np.stack([Vn[:, 2] * LT, CYB + Vn[:, 1] * LT + LEGLIFT, Z_END + Vn[:, 0] * LT], 1)
         # u of each vertex: nearest centreline point (in the sagittal plane)
@@ -1062,7 +1069,179 @@ if SCAN_S:
             sb.zt = float(zt_v[list(t)].mean())   # (the hero's Skull slot: the head round the camera)
             sb.f(tuple(ids[j] for j in t), [ATL.uv_rect("scan", float(a), float(b)) for a, b in uvs], BARE)
         sb.zt = None
-        return len(F)
+        if PV is not None:
+            sb.new_part("scanback")
+            Pp = np.stack([PV[:, 2] * LT, CYB + PV[:, 1] * LT + LEGLIFT, Z_END + PV[:, 0] * LT], 1)
+            pu = _vert_u(PV)[0]
+            pid = [sb.v(Pp[i], blend_w(min(Z_END + pu[i] * LT, Z_POLE))) for i in range(len(Pp))]
+            for t, uvs in zip(PF, PUV):
+                sb.f(tuple(pid[j] for j in t), [ATL.uv_rect("scanback", float(a), float(b)) for a, b in uvs], BARE)
+        return len(F) + (len(PF) if PF is not None else 0)
+
+    def _vert_u(Vn):
+        """u along the scan's centreline, the up offset and theta (degrees, 90 = straight up, 0 = +s side) of scan-unit
+        points (f, up, s), like scan_prep's sampling rays."""
+        cf, cup, cu = _cl["cl_f"], _cl["cl_up"], _cl["cl_u"]
+        k = np.argmin((Vn[:, None, 0] - cf[None]) ** 2 + (Vn[:, None, 1] - cup[None]) ** 2, 1)
+        tf, tu = _cl["cl_tf"][k], _cl["cl_tu"][k]
+        n = np.hypot(tf, tu) + 1e-9
+        up = ((Vn[:, 0] - cf[k]) * -tu + (Vn[:, 1] - cup[k]) * tf) / n
+        return cu[k], up, np.degrees(np.arctan2(up, Vn[:, 2])) % 360, k
+
+    def _region_w(u, th, cfg, grow=0.0):
+        u0, u1 = cfg.get("u", (0.2, 0.66))
+        a0, a1 = cfg.get("deg", (22, 158))
+        e, ea = cfg.get("soft", 0.06), cfg.get("soft_deg", 12)
+        u0, u1, a0, a1 = u0 - grow * e, u1 + grow * e, a0 - grow * ea, a1 + grow * ea
+        return (np.clip((u - u0) / e, 0, 1) * np.clip((u1 - u) / e, 0, 1) *
+                np.clip((th - a0) / ea, 0, 1) * np.clip((a1 - th) / ea, 0, 1))
+
+    def back_patch(Vn, F, UV, L_, cfg):
+        """The back over the wing roots made anew (overrides.json "back_patch"): scan_prep cuts the raised wings off
+        the scan and leaves the roots ragged (shelves, open holes, the old wings' undersides: a gull's pale block, a
+        buzzard's hollow back). A smooth sheet spanned from the clean skin round the region (_back_r) covers it: scan
+        faces wholly under it are dropped, the rest of the region's scan skin is pressed in under it, and the sheet's
+        edge sinks under the scan skin so the two meet without a step. Its own cell (paint_scan_back) colours it."""
+        from mathutils.bvhtree import BVHTree
+        u, up, th, k = _vert_u(Vn)
+        wv = _region_w(u, th, cfg)
+        cf, cup, cu = _cl["cl_f"], _cl["cl_up"], _cl["cl_u"]
+        lift, sink, gap = cfg.get("lift", 0.006), cfg.get("sink", 0.02), cfg.get("gap", 0.02)
+        # the sheet: a (u, theta) grid over the grown region, then smoothed in 3D (the centreline's frames wobble
+        # by +-15 degrees from station to station: rings laid in them fold)
+        nU, nT = {0: (22, 20), 1: (14, 12), 2: (8, 7), 3: (8, 7)}[L_]
+        (gu0, gu1), (gt0, gt1) = _back_grid(cfg)
+        gu = np.linspace(gu0, gu1, nU)
+        gt = np.linspace(gt0, gt1, nT)
+        o = np.argsort(cu)
+        PV, GW = [], []
+        for uu_ in gu:
+            f0 = float(np.interp(uu_, cu[o], cf[o]))
+            u0_ = float(np.interp(uu_, cu[o], cup[o]))
+            tf = float(np.interp(uu_, cu[o], _cl["cl_tf"][o]))
+            tu = float(np.interp(uu_, cu[o], _cl["cl_tu"][o]))
+            n = math.hypot(tf, tu) or 1.0
+            nf, nu = -tu / n, tf / n
+            for t in gt:
+                w = float(_region_w(np.array([uu_]), np.array([t]), cfg)[0])
+                rr = _back_r(uu_, t)
+                rr *= 1 + lift * w - sink * (1 - w)
+                st, ct = math.sin(math.radians(t)), math.cos(math.radians(t))
+                PV.append((f0 + nf * rr * st, u0_ + nu * rr * st, rr * ct))
+                GW.append(w)
+        PV, GW = np.array(PV).reshape(nU, nT, 3), np.array(GW).reshape(nU, nT)
+        lam = 0.5 * np.clip(GW * 2, 0, 1)[..., None]
+        for _ in range(cfg.get("relax", 40)):
+            avg = PV.copy()
+            avg[1:-1, 1:-1] = 0.25 * (PV[:-2, 1:-1] + PV[2:, 1:-1] + PV[1:-1, :-2] + PV[1:-1, 2:])
+            PV = PV + lam * (avg - PV)
+        PV = PV.reshape(-1, 3)
+        PF = []
+        for i in range(nU - 1):
+            for j in range(nT - 1):
+                a_, b_, c_, d_ = i * nT + j, (i + 1) * nT + j, (i + 1) * nT + j + 1, i * nT + j + 1
+                PF += [(a_, b_, c_), (a_, c_, d_)]
+        PF = np.array(PF)
+        # outward: a middle face's normal against its centre's radial direction
+        p0, p1, p2 = PV[PF[len(PF) // 2]]
+        nrm = np.cross(p1 - p0, p2 - p0)
+        cc = (p0 + p1 + p2) / 3
+        kc = _vert_u(cc[None])[3][0]
+        if float(nrm @ np.array([cc[0] - float(cf[kc]), cc[1] - float(cup[kc]), cc[2]])) < 0:
+            PF = PF[:, ::-1]
+        # the region's scan skin pressed in under the sheet (nearest point on it, along its normal)
+        bvh = BVHTree.FromPolygons([tuple(p) for p in PV], [tuple(int(x) for x in t) for t in PF])
+        Vn = Vn.copy()
+        npress = 0
+        wp = _region_w(u, th, cfg, grow=cfg.get("press_grow", 0.35))   # up to under the sheet's sunk edge
+        for i in np.nonzero(wp > 0)[0]:
+            loc, nor, fi, dist = bvh.find_nearest(tuple(Vn[i]))
+            if loc is None:
+                continue
+            q, nn = np.array(loc), np.array(nor)
+            gabs = gap * float(np.hypot(up[i], Vn[i, 2]))
+            if float((Vn[i] - q) @ nn) > -gabs:
+                Vn[i] = Vn[i] + min(1.0, 3.0 * float(wp[i])) * ((q - nn * gabs) - Vn[i])
+                npress += 1
+        keep = ~(wv[F].min(1) > 0.97)
+        F2, UV2 = F[keep], UV[keep]
+        # uvs: the sheet's own cell (paint_scan_back), theta across, u up
+        gT, gU = np.meshgrid((gt - gt0) / (gt1 - gt0), (gu - gu0) / (gu1 - gu0))
+        puv = np.stack([gT.reshape(-1), gU.reshape(-1)], 1) * 0.98 + 0.01
+        PUV = puv[PF]
+        if L_ == 0:
+            print("SCAN", SPECIES, "back patch: %d scan faces dropped, %d pressed in, sheet %d tris" %
+                  (int((~keep).sum()), npress, len(PF)))
+        return Vn, F2, UV2, PV, PF, PUV
+
+    _BR = {}
+
+    def _back_r(u, th_deg):
+        """The scan's cleaned radius, smoothed (gaussian over a few rays round and along): the sheet's surface."""
+        if not _BR:
+            R = SCAN["R"].astype(float)
+            sig = SCAN_OVR["back_patch"].get("smooth", 3.0)
+            k = np.arange(-int(3 * sig), int(3 * sig) + 1)
+            g = np.exp(-0.5 * (k / sig) ** 2)
+            g /= g.sum()
+            Rt = sum(gi * np.roll(R, ki, 1) for gi, ki in zip(g, k))              # round (periodic)
+            Rp = np.pad(Rt, ((len(k) // 2, len(k) // 2), (0, 0)), mode="edge")
+            Ru = sum(gi * Rp[i:i + len(R)] for i, gi in enumerate(g))             # along
+            # inside the region: a membrane spanned from the clean skin round it (Laplace fill over u x theta), so
+            # no lump, step or refit seam of the old wing roots survives under the sheet
+            cfg = SCAN_OVR["back_patch"]
+            UU, TT = np.meshgrid(SCAN["us"], np.degrees(SCAN["ths"]), indexing="ij")
+            M = _region_w(UU.reshape(-1), TT.reshape(-1), cfg, grow=0.5).reshape(UU.shape) > 0
+            Rm = Ru.copy()
+            for _ in range(1500):
+                nb = 0.25 * (np.roll(Rm, 1, 1) + np.roll(Rm, -1, 1) + np.vstack([Rm[:1], Rm[:-1]]) + np.vstack([Rm[1:], Rm[-1:]]))
+                Rm[M] = nb[M]
+            _BR["R"] = Rm
+        us, nt = SCAN["us"], SCAN["R"].shape[1]
+        R = _BR["R"]
+        fu = float(np.clip(np.interp(u, us, np.arange(len(us))), 0, len(us) - 1.001))
+        i, a = int(fu), fu - int(fu)
+        ft = (math.radians(th_deg) % (2 * math.pi)) / (2 * math.pi) * nt
+        j, b = int(ft) % nt, ft - int(ft)
+        j1 = (j + 1) % nt
+        return (R[i, j] * (1 - b) + R[i, j1] * b) * (1 - a) + (R[i + 1, j] * (1 - b) + R[i + 1, j1] * b) * a
+
+    def _back_grid(cfg):
+        g0, g1 = cfg.get("u", (0.2, 0.66))
+        a0, a1 = cfg.get("deg", (22, 158))
+        e, ea = cfg.get("soft", 0.06), cfg.get("soft_deg", 12)
+        return (g0 - 0.5 * e, g1 + 0.5 * e), (a0 - 0.5 * ea, a1 + 0.5 * ea)
+
+    def paint_scan_back(w, h):
+        """The back sheet's cell: the scan's colour on its (u, theta) rays (scan.npz COLH), with the mantle colour
+        (overrides "mantle") over the region where the rays hit the old wing roots, and a soft feather texture."""
+        cfg = SCAN_OVR["back_patch"]
+        (gu0, gu1), (gt0, gt1) = _back_grid(cfg)
+        col = _srgb_to_lin(SCAN["COLH"].astype(float) / 255.0)
+        nu, nt = col.shape[:2]
+        uh = np.linspace(SCAN["us"][0], SCAN["us"][-1], nu)
+        yy, xx = np.mgrid[0:h, 0:w] + 0.5
+        U = gu0 + (yy / h - 0.01) / 0.98 * (gu1 - gu0)
+        T = gt0 + (xx / w - 0.01) / 0.98 * (gt1 - gt0)
+        fi = np.clip(np.interp(U, uh, np.arange(nu)), 0, nu - 1.001)
+        ft = (np.radians(T) % (2 * math.pi)) / (2 * math.pi) * nt
+        i0, a = fi.astype(int), (fi - fi.astype(int))[..., None]
+        j0, b = ft.astype(int) % nt, (ft - ft.astype(int))[..., None]
+        j1 = (j0 + 1) % nt
+        c = (col[i0, j0] * (1 - b) + col[i0, j1] * b) * (1 - a) + (col[i0 + 1, j0] * (1 - b) + col[i0 + 1, j1] * b) * a
+        m = SCAN_OVR.get("mantle")
+        if m:
+            wv = _region_w(U.reshape(-1), T.reshape(-1), cfg).reshape(h, w)
+            lum = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
+            core = wv > 0.6
+            tgt = _srgb_to_lin(np.array(m["colour"], float)) if m.get("colour") else np.median(c[core], 0)
+            lm = float(np.median(lum[core])) + 1e-4
+            new = tgt[None, None] * (1 + m.get("detail", 0.35) * (lum / lm - 1))[..., None]
+            c = c + (m.get("blend", 0.9) * wv)[..., None] * (new - c)
+        nz = C.tile_noise(max(w, h), 57, 3.0)[:h, :w]
+        c = c * (1 + 0.06 * nz)[..., None]
+        lum = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
+        return np.clip(c, 0, 1), np.ones((h, w)), 2.0 * lum, np.full((h, w), 0.55), np.zeros((h, w))
 
     def paint_scan_cell(w, h):
         im = bpy.data.images.load(os.path.join(C.ROOT, "blender", "birds", "scan_raw", SPECIES, "body_tex.png"))
@@ -1072,8 +1251,68 @@ if SCAN_S:
         im.pixels.foreach_get(px)
         c = px.reshape(h, w, 4)[..., :3].astype(float)
         c = _srgb_to_lin(c)
+        if SCAN_OVR.get("mantle"):
+            c = repaint_mantle(c, w, h, SCAN_OVR["mantle"])
         lum = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
         return np.clip(c, 0, 1), np.ones((h, w)), 2.0 * lum, np.full((h, w), 0.55), np.zeros((h, w))
+
+    def repaint_mantle(c, w, h, cfg):
+        """The back and the upper flanks over the wing roots (overrides.json "mantle"): where scan_prep cut the raised
+        wings off, hi3d's texture there is the wings' own undersides and roots (a pale block between the roots on a
+        gull, a grey streak above the folded wing). For a bird whose upperparts are one even colour, those texels go
+        to the mantle's median colour, keeping cfg["detail"] of their own light and dark (feather texture)."""
+        Vn, F, UV = _BODY["v0"], _BODY["f0"], _BODY["uv0"]
+        cf, cup, cu = _cl["cl_f"], _cl["cl_up"], _cl["cl_u"]
+        d2 = (Vn[:, None, 0] - cf[None]) ** 2 + (Vn[:, None, 1] - cup[None]) ** 2
+        k = np.argmin(d2, 1)
+        u = cu[k]
+        tf, tu = _cl["cl_tf"][k], _cl["cl_tu"][k]
+        n = np.hypot(tf, tu) + 1e-9
+        up = ((Vn[:, 0] - cf[k]) * -tu + (Vn[:, 1] - cup[k]) * tf) / n
+        th = np.degrees(np.arctan2(up, Vn[:, 2])) % 360
+        u0, u1 = cfg.get("u", (0.2, 0.66))
+        a0, a1 = cfg.get("deg", (22, 158))
+        e = cfg.get("soft", 0.06)
+        wv = (np.clip((u - u0) / e, 0, 1) * np.clip((u1 - u) / e, 0, 1) *
+              np.clip((th - a0) / 12, 0, 1) * np.clip((a1 - th) / 12, 0, 1))
+        m = np.zeros((h, w))
+        for fi in np.nonzero(wv[F].max(1) > 0)[0]:
+            t = UV[fi] * [w, h]
+            x0, y0 = np.floor(t.min(0)).astype(int)
+            x1, y1 = np.ceil(t.max(0)).astype(int)
+            x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, w - 1), min(y1, h - 1)
+            if x1 < x0 or y1 < y0:
+                continue
+            yy, xx = np.mgrid[y0:y1 + 1, x0:x1 + 1] + 0.5
+            (ax, ay), (bx, by), (qx, qy) = t
+            den = (by - qy) * (ax - qx) + (qx - bx) * (ay - qy)
+            if abs(den) < 1e-12:
+                continue
+            l1 = ((by - qy) * (xx - qx) + (qx - bx) * (yy - qy)) / den
+            l2 = ((qy - ay) * (xx - qx) + (ax - qx) * (yy - qy)) / den
+            l3 = 1 - l1 - l2
+            ins = (l1 >= -0.02) & (l2 >= -0.02) & (l3 >= -0.02)
+            val = l1 * wv[F[fi, 0]] + l2 * wv[F[fi, 1]] + l3 * wv[F[fi, 2]]
+            sub = m[y0:y1 + 1, x0:x1 + 1]
+            sub[ins] = np.maximum(sub[ins], np.clip(val[ins], 0, 1))
+        for _ in range(4):   # into the islands' padding, so mip levels show no old edge
+            g = m.copy()
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                g = np.maximum(g, np.roll(m, (dy, dx), (0, 1)))
+            m = g
+        core = m > 0.6
+        if core.sum() < 50:
+            return c
+        lum = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
+        tgt = np.array(cfg["colour"], float) if cfg.get("colour") else np.median(c[core], 0)
+        if cfg.get("colour"):
+            tgt = _srgb_to_lin(tgt)
+        lm = float(np.median(lum[core])) + 1e-4
+        det = cfg.get("detail", 0.35)
+        new = tgt[None, None] * (1 + det * (lum / lm - 1))[..., None]
+        k = cfg.get("blend", 0.9) * m[..., None]
+        print("SCAN", SPECIES, "mantle repainted: %d texels, colour" % int(core.sum()), np.round(tgt, 3))
+        return c + k * (new - c)
 
 
 # ---------------------------------------------------------------- wing photo atlas (scan rig)
@@ -1082,6 +1321,8 @@ if SCAN_S:
 # atlas cell, painted from the place it covers in the spread wing: template planform -> (xi, chord fraction between
 # the template's own edges) -> the same spot between the photographed wing's edges. Spread, the cards show the photo;
 # folded they stack as before. The right wing is the mirror (same cells).
+_OVR_PATH = os.path.join(C.ROOT, "blender", "birds", "scans", "overrides.json")
+SCAN_OVR = json.load(open(_OVR_PATH)).get(SPECIES, {}) if os.path.exists(_OVR_PATH) else {}
 WPH = {}
 WCARD, WCOUNT, WPT = {}, {}, {}
 if SCAN_S and os.path.exists(os.path.join(C.ROOT, "blender", "birds", "scan_raw", SPECIES, "wing.npz")) and os.environ.get("BIRD_WING_PHOTO", "1") == "1":
@@ -1119,12 +1360,10 @@ if SCAN_S and os.path.exists(os.path.join(C.ROOT, "blender", "birds", "scan_raw"
                 continue
             ms, ss = src.mean(0), src.std(0) + 1e-4
             mr, sr = ref.mean(0), ref.std(0) + 1e-4
-            k = float(os.environ.get("BIRD_WING_MATCH", 0.85))
+            k = float(os.environ.get("BIRD_WING_MATCH", SCAN_OVR.get("wing_match", {}).get(_side, 0.85)))
             WPH[_side + "_f"] = np.clip(img + k * (((img - ms) / ss * sr + mr) - img), 0, 1)
             print("SCAN", SPECIES, "wing photo", _side, "matched: mean", np.round(ms, 3), "->", np.round(mr, 3))
 WING_BONES = ("p", "s", "humerus.L", "forearm.L", "hand.L")
-_OVR_PATH = os.path.join(C.ROOT, "blender", "birds", "scans", "overrides.json")
-SCAN_OVR = json.load(open(_OVR_PATH)).get(SPECIES, {}) if os.path.exists(_OVR_PATH) else {}
 # "photo": every wing card from the scan's photo; "art" (default): flight feathers keep their painted field-guide
 # pattern (the photo mapping smears tip patterns: gull mirrors, magpie windows, finch bars), coverts from the photo
 WING_PAINT = os.environ.get("BIRD_WING_PAINT", SCAN_OVR.get("wing_paint", "art"))
@@ -1247,7 +1486,11 @@ def wing_photo_cell(key, w, h, c, a):
     # keep the painted feather's own light detail (rachis, vane edges) over the photo's colour
     lum = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
     ref = float(np.median(lum[a > 0.5])) if (a > 0.5).any() else float(lum.mean())
-    k = np.clip(lum / max(ref, 1e-4), 0.6, 1.5) ** 0.5
+    if kind in ("primary", "secondary", "tertial"):
+        k = np.clip(lum / max(ref, 1e-4), 0.6, 1.5) ** 0.5
+    else:
+        # coverts: the painted edge's light only faintly (spread, each row's pale scalloped tip read as a row of blocks)
+        k = np.clip(lum / max(ref, 1e-4), 0.75, 1.2) ** 0.2
     return np.clip(photo * k[..., None], 0, 1)
 
 

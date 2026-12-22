@@ -44,7 +44,29 @@
  },
  "CommonBuzzard": {
   "wing_paint": "photo",
-  "keep_old": "huge wing-root cut leaves a hollow back, far wing sticks up. Old model kept."
+  "keep_old": "huge wing-root cut leaves a hollow back, far wing sticks up. Old model kept.",
+  "back_patch": {
+   "u": [
+    0.2,
+    0.8
+   ],
+   "deg": [
+    28,
+    154
+   ]
+  },
+  "mantle": {
+   "u": [
+    0.18,
+    0.82
+   ],
+   "deg": [
+    24,
+    158
+   ],
+   "detail": 0.5,
+   "blend": 0.8
+  }
  },
  "GoldenEagle": {
   "wing_paint": "photo"
@@ -60,7 +82,32 @@
   "keep_old": "S-neck like MuteSwan. Old model kept."
  },
  "BlueTit": {
-  "keep_old": "folded wing/scapular cards stick out of the scan body. Old model kept for now."
+  "keep_old": "folded wing/scapular cards stick out of the scan body. Old model kept for now.",
+  "back_patch": {
+   "u": [
+    0.08,
+    0.7
+   ],
+   "deg": [
+    16,
+    164
+   ]
+  },
+  "mantle": {
+   "u": [
+    0.06,
+    0.72
+   ],
+   "deg": [
+    12,
+    168
+   ],
+   "detail": 0.4,
+   "blend": 0.85
+  },
+  "wing_match": {
+   "ventral": 0.0
+  }
  },
  "GreatTit": {
   "wing_paint": "art_all"
@@ -79,5 +126,32 @@
  },
  "WhiteWagtail": {
   "wing_paint": "art_all"
+ },
+ "HerringGull": {
+  "mantle": {
+   "u": [
+    0.06,
+    0.68
+   ],
+   "deg": [
+    18,
+    162
+   ],
+   "detail": 0.25,
+   "blend": 0.9
+  },
+  "back_patch": {
+   "u": [
+    0.08,
+    0.66
+   ],
+   "deg": [
+    22,
+    158
+   ],
+   "smooth": 2.0,
+   "lift": 0.006,
+   "sink": 0.02
+  }
  }
 }
