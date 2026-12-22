@@ -5,6 +5,8 @@
 #include "Audio/LyudSoundscape.h"
 #include "BirdSim.h"
 #include "Birds/BirdLife.h"
+#include "BirdFeedItem.h"
+#include "BirdTame.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -391,6 +393,10 @@ void UBirdFeederSubsystem::OnGameSaving_Implementation()
 
 void UBirdFeederSubsystem::OnGameLoaded_Implementation()
 {
+	// a feeder being taken back as the save was loaded is not taken from the loaded ones (its index is the old list's; the
+	// pocket it went into is the loaded one too)
+	TakeIndex = -1;
+	TakeLeft = 0.f;
 	// a corrupt or hand-edited slot must not put a feeder at a NaN place or feed NaN handfuls to the bird life
 	States.RemoveAll([](const FBirdFeederState& F) { return F.Location.ContainsNaN(); });
 	for (FBirdFeederState& F : States)
@@ -506,6 +512,85 @@ void UBirdFeederSubsystem::Tick(float DeltaTime)
 		}
 	}
 	UpdatePrompt(World->GetFirstPlayerController());
+	TickPour(DeltaTime);
+	if (TakeLeft > 0.f && (TakeLeft -= DeltaTime) <= 0.f)
+	{
+		TakeLeft = 0.f;
+		if (States.IsValidIndex(TakeIndex))
+		{
+			TakeBack(TakeIndex);
+		}
+		TakeIndex = -1;
+	}
+}
+
+void UBirdFeederSubsystem::StartPour(const FVector& TrayAt)
+{
+	PourLeft = 0.85f;
+	PourAt = TrayAt;
+	const UBirdTameSubsystem* Tame = UBirdTameSubsystem::Get(this);
+	bPourPalm = Tame && Tame->IsOffering();
+}
+
+void UBirdFeederSubsystem::TickPour(float DeltaTime)
+{
+	if (PourLeft <= 0.f)
+	{
+		return;
+	}
+	PourLeft -= DeltaTime;
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	UHeroReachComponent* Reach = Hero ? Hero->FindReach() : nullptr;
+	const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
+	// over, or a reach, the bars, the rungs or another thing's override took the hand: let go (only this one's)
+	if (PourLeft <= 0.f || !Reach || !PC || Reach->IsBusy() || Hero->IsHandTaken() || Hero->IsHidden()
+		|| (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this)))
+	{
+		PourLeft = 0.f;
+		if (Reach)
+		{
+			Reach->ClearOverrideHold(this);
+		}
+		return;
+	}
+	// the hand reaches toward the tray as far as the arm goes (from the right shoulder, as the touch does), a hand's height
+	// over its floor, the bag lying in the palm turned up and out so its rolled top tips down over the tray; placed in the
+	// look's yaw frame from the eyes every frame, as the touches are, so it stays over the tray while he turns his head
+	const FTransform Frame(FRotator(0.0, PC->GetControlRotation().Yaw, 0.0), Hero->EyeLocation());
+	const FVector Shoulder = Frame.TransformPosition(FVector(0.0, 17.0, -19.0));
+	const FVector Over = PourAt + FVector(0.0, 0.0, 16.0);
+	const FVector To = Over - Shoulder;
+	const double Dist = To.Size();
+	const FVector Palm = Dist > 1.0 ? Shoulder + To / Dist * FMath::Min(Dist - 6.0, 66.0) : Over;
+	FHeroHoldPose Pose;
+	Pose.Pos = Frame.InverseTransformPositionNoScale(Palm);
+	Pose.FingerDir = FVector(1.0, 0.0, -0.2);
+	Pose.PalmNormal = FVector(0.0, 0.5, 0.87);
+	Pose.Curl = 1.f;
+	Pose.PitchFollow = 0.f;
+	Pose.BlendTime = 0.28f;
+	// the bag in the palm's frame, as it is carried (UBirdTameSubsystem's CarryPose): the fingers close on it
+	static const FReachShape BagShape = []()
+	{
+		FReachShape Shape;
+		FReachPrim Box;
+		Box.Kind = FReachPrim::EKind::Box;
+		Box.Xf = FTransform(FVector(1.5f, 0.f, ABirdFeedBag::HalfDepth + 1.7f));
+		Box.Extent = FVector(ABirdFeedBag::HalfWidth, ABirdFeedBag::HalfHeight, ABirdFeedBag::HalfDepth);
+		Shape.Prims.Add(Box);
+		return Shape;
+	}();
+	if (bPourPalm)
+	{
+		// the open palm turned over toward the tray (the seeds slide off it, UBirdTameSubsystem lets them fall)
+		Pose.PalmNormal = FVector(0.0, 0.7, 0.2);
+		Pose.Curl = 0.1f;
+	}
+	else
+	{
+		Pose.Shape = BagShape;
+	}
+	Reach->SetOverrideHold(Pose, this, EHeroHoldPriority::Offer);
 }
 
 int32 UBirdFeederSubsystem::FeederInReach() const
@@ -603,7 +688,8 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 	}
 	bPrompt = true;
 	// (only while the feeder's line is the one showing: the vending machine's or a talk offer's line up over it has the press)
-	if (UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
+	// (not again while the hand is still on its way to a feeder being taken back)
+	if (TakeLeft <= 0.f && UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 	{
 		// the hand goes to the tray: a handful poured in (the seeds rustle out of the bag), or the feeder lifted off its foot
 		const FVector TrayAt = Actors.IsValidIndex(At) && Actors[At] ? Actors[At]->TrayLocation()
@@ -611,14 +697,21 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 		const bool bDone = bFeed ? Fill(At, Held, 1) > 0 : true;
 		if (!bFeed)
 		{
-			TakeBack(At);
+			// taken once the hand is on it (it went in the frame of the press, before the hand had moved)
+			TakeIndex = At;
+			TakeLeft = 0.3f;
 		}
 		if (bDone)
 		{
 			AHeroCharacter* Hand = Cast<AHeroCharacter>(PC->GetPawn());
 			if (UHeroReachComponent* Reach = Hand ? Hand->FindReach() : nullptr)
 			{
-				Reach->TouchToward(TrayAt, bFeed ? 0.35f : 0.7f, bFeed ? 0.8f : 0.6f, this, 80.f);
+				// (the bag carried in it: the touch says no to a hand that holds something, so the bag itself is tipped over the tray)
+				if (!Reach->TouchToward(TrayAt, bFeed ? 0.35f : 0.7f, bFeed ? 0.8f : 0.6f, this, 80.f) && bFeed && Reach->IsHolding()
+					&& !Reach->IsBusy() && !Reach->HasOverrideHold() && !Hand->IsHandTaken())
+				{
+					StartPour(TrayAt);
+				}
 			}
 			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 			{

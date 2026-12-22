@@ -15,12 +15,16 @@
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
 #include "HeroReachComponent.h"
+#include "Hand/LyudHeldProp.h"
+#include "Food/LyudHandUse.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudGameMenu.h"
 #include "LyudInventory.h"
+#include "LyudMath.h"
 #include "LyudText.h"
 #include "StarlingMurmuration.h"
+#include "People/TownTalk.h"
 #include "Audio/LyudSoundscape.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudUIStyle.h"
@@ -153,6 +157,55 @@ namespace
 	}
 }
 
+namespace
+{
+	/** A handful flung from From to land at At (G): a seed heap that leaves the hand and spreads as it flies, gone as it lands. */
+	void BirdTameTossSeeds(UWorld* World, const FVector& From, const FVector& At)
+	{
+		if (!World)
+		{
+			return;
+		}
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Params.ObjectFlags |= RF_Transient;
+		ASeedHandful* Flung = World->SpawnActor<ASeedHandful>(From, FRotator::ZeroRotator, Params);
+		if (!Flung)
+		{
+			return;
+		}
+		// about a second in the air (the heap is gone 1.2 s after it leaves the hand), on a throw's arc
+		constexpr double Flight = 0.95;
+		const FVector Flat = FVector(At.X - From.X, At.Y - From.Y, 0.0);
+		const double Up = (At.Z - From.Z + 0.5 * 980.0 * Flight * Flight) / Flight;
+		Flung->Toss(Flat / Flight + FVector(0.0, 0.0, Up));
+	}
+}
+
+namespace
+{
+	/** The eyes turned to the palm a bird comes to, as the player would: at most 35 deg/s (a slow turn doesn't frighten it:
+	 *  the birds mind a view turning faster than 60), easing in over 0.4 s and out over the last degrees (it started and
+	 *  stopped at the full rate, a mechanical pan). The mouse moved: the player looks himself, and the turn starts over. */
+	void BirdTameEyesTo(APlayerController& PC, const FVector& Eye, const FVector& Target, float DeltaTime, float& Rate)
+	{
+		float MouseX = 0.f, MouseY = 0.f;
+		PC.GetInputMouseDelta(MouseX, MouseY);
+		if (FMath::Abs(MouseX) + FMath::Abs(MouseY) >= 0.01f)
+		{
+			Rate = 0.f;
+			return;
+		}
+		const FRotator Want = (Target - Eye).Rotation();
+		const FRotator Now = PC.GetControlRotation();
+		const FRotator Goal(FMath::Clamp(FRotator::NormalizeAxis(Want.Pitch), -70.f, 20.f), Want.Yaw, 0.f);
+		const FRotator Delta = (Goal - Now).GetNormalized();
+		const float Left = (float)FMath::Max(FMath::Abs(Delta.Pitch), FMath::Abs(Delta.Yaw));
+		Rate = FMath::Min3(35.f, Rate + 90.f * DeltaTime, FMath::Max(2.f, Left * 3.f));
+		PC.SetControlRotation(FMath::RInterpConstantTo(Now, Goal, DeltaTime, Rate));
+	}
+}
+
 /** Bottom left: what is in the hand, how much is left and what the keys do with it. */
 class SLyudHeldItem : public SCompoundWidget
 {
@@ -279,6 +332,10 @@ void UBirdTameSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 void UBirdTameSubsystem::Deinitialize()
 {
 	UnbindBirds();
+	if (GlassHands.IsValid())
+	{
+		GlassHands->Destroy(GetWorld(), this);
+	}
 	if (UWorld* World = GetWorld())
 	{
 		if (UGameViewportClient* Viewport = World->GetGameViewport(); Viewport && Hud)
@@ -300,6 +357,7 @@ void UBirdTameSubsystem::Reset()
 	Phase = EPhase::Idle;
 	PhaseTime = 0.f;
 	Focus = -1;
+	ThrowT = -1.f;
 	TellBirds(false);
 	if (Bag)
 	{
@@ -562,6 +620,7 @@ void UBirdTameSubsystem::HandleEat(int32 BirdId)
 			bCalled = true;
 			PhaseTime = 0.f;
 			Say(TEXT("ui.tame.summon_arrived"), BirdId);
+			RemarkNear();
 		}
 		return;
 	}
@@ -574,6 +633,27 @@ void UBirdTameSubsystem::HandleEat(int32 BirdId)
 	PhaseTime = 0.f;
 	EatFeed = HeldFeed();
 	Say(TEXT("ui.tame.eat"), BirdId);
+	RemarkNear();
+}
+
+void UBirdTameSubsystem::RemarkNear()
+{
+	// somebody near who sees the bird on his hand says a word (the town talk's onlooker moment, "watch"): now and then, never
+	// a chorus, and nobody from across the square
+	const UWorld* World = GetWorld();
+	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+	ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this);
+	if (!World || !Pawn || !Talk || World->GetTimeSeconds() < NextRemarkAt)
+	{
+		return;
+	}
+	NextRemarkAt = World->GetTimeSeconds() + 12.0;
+	AActor* Speaker = nullptr;
+	const int32 Person = Talk->NearestSpeaker(Speaker);
+	if (Speaker && FVector::Dist2D(Speaker->GetActorLocation(), Pawn->GetActorLocation()) < 900.0 && Talk->SayEvent(Speaker, TEXT("watch"), Person))
+	{
+		NextRemarkAt = World->GetTimeSeconds() + 150.0;
+	}
 }
 
 void UBirdTameSubsystem::HandleFlee(int32 BirdId)
@@ -756,7 +836,17 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 	// a move of the hand (buying a drink, drinking) takes it over; the feed waits in the pocket meanwhile (and while the hand is
 	// on a bike's bars, a ladder's rungs or swimming: the bag rode on the bar, the seeds sat on the rung)
 	// ... and while another system keeps the hand's hold (a snagged kite's line in the fist): one thing in the hand at a time
-	const bool bFree = !Reach->IsBusy() && !Reach->HasOverrideHold() && !Hero->IsHandTaken() && !Reach->HoldTakenByOther(this) && !Hero->IsHidden();
+	// ... save the feeder's own moment with the bag: tipped over its tray as a handful goes in (UBirdFeederSubsystem::TickPour),
+	// the bag stays in the hand and the hold under it
+#if LYUD_HAS_BIRDLIFE
+	const UBirdFeederSubsystem* Feeders = UBirdFeederSubsystem::Get(this);
+	const bool bPouring = Feeders && Reach->OverrideIsFrom(Feeders);
+#else
+	const bool bPouring = false;
+#endif
+	// (and its own swing of a throw, G: the bag stays in the hand that scatters from it)
+	const bool bThrowing = ThrowT >= 0.f && Reach->OverrideIsFrom(this);
+	const bool bFree = !Reach->IsBusy() && (!Reach->HasOverrideHold() || bPouring || bThrowing) && !Hero->IsHandTaken() && !Reach->HoldTakenByOther(this) && !Hero->IsHidden();
 	// in a cable-car cabin the bag may be carried, but no palm is held out to birds through its walls
 	const ULyudTransportSubsystem* Cable = ULyudTransportSubsystem::Get(GetWorld());
 	const bool bInCabin = Cable && Cable->IsSeated();
@@ -782,7 +872,7 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 
 	// what the hand shows: the bag while carried, the handful while held out
 	// (they are fixed on the hand where its palm is when they appear)
-	const bool bShowBag = bCarry && Reach->HoldIsFrom(this) && Reach->HoldWeight() > 0.95f;
+	const bool bShowBag = bCarry && (Reach->HoldIsFrom(this) || ((bPouring || bThrowing) && Bag)) && Reach->HoldWeight() > 0.95f;
 	// the seeds as soon as the palm, coming out, is turned up. The palm's bones are read only when that is the question:
 	// this runs every frame the hero is about, and the hand is held out with seeds only now and then
 	auto PalmUp = [&]()
@@ -812,7 +902,16 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 	}
 	else if (!bShowSeeds && Handful && Phase != EPhase::Eating)
 	{
-		Handful->Destroy();
+		// the palm tipped over the feeder's tray: what lay on it goes in (falls off the hand) instead of vanishing
+		if (bPouring && Handful->GetAttachParentActor())
+		{
+			Handful->Spill();
+			SpillCooldown = 0.6f;
+		}
+		else
+		{
+			Handful->Destroy();
+		}
 		Handful = nullptr;
 	}
 	if (!Handful)
@@ -870,19 +969,14 @@ void UBirdTameSubsystem::UpdateHand(AHeroCharacter* Hero, float DeltaTime)
 
 	// a bird coming to the palm: the eyes go to the palm, slowly (a slow turn doesn't frighten it), unless the player looks
 	// somewhere himself
-	if ((bApproaching || Phase == EPhase::Eating) && Handful)
+	APlayerController* EyesPC = Cast<APlayerController>(Hero->GetController());
+	if ((bApproaching || Phase == EPhase::Eating) && Handful && EyesPC)
 	{
-		if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
-		{
-			float MouseX = 0.f, MouseY = 0.f;
-			PC->GetInputMouseDelta(MouseX, MouseY);
-			if (FMath::Abs(MouseX) + FMath::Abs(MouseY) < 0.01f)
-			{
-				const FRotator Want = (OfferAt + FVector(0.f, 0.f, 6.f) - Hero->EyeLocation()).Rotation();
-				const FRotator Now = PC->GetControlRotation();
-				PC->SetControlRotation(FMath::RInterpConstantTo(Now, FRotator(FMath::Clamp(FRotator::NormalizeAxis(Want.Pitch), -70.f, 20.f), Want.Yaw, 0.f), DeltaTime, 35.f));
-			}
-		}
+		BirdTameEyesTo(*EyesPC, Hero->EyeLocation(), OfferAt + FVector(0.f, 0.f, 6.f), DeltaTime, EyesRate);
+	}
+	else
+	{
+		EyesRate = 0.f;
 	}
 	if (!IsOffering() && Phase != EPhase::Eating)
 	{
@@ -1027,9 +1121,11 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 				if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
 				{
 					Reach->ClearHold(this);
+					Reach->ClearOverrideHold(this);
 				}
 			}
 		}
+		ReleaseGlassHands();
 		UpdateHud(nullptr);
 		return;
 	}
@@ -1038,6 +1134,7 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 	if (!Hero || Hero->IsHidden())
 	{
 		// flying as the bird (or sitting at the computer): the hero's hand waits as it was
+		ReleaseGlassHands();
 		UpdateHud(nullptr);
 		// (but a word said to the hero does not stay on the screen: its countdown below is skipped here)
 		if (SayLeft > 0.f)
@@ -1068,7 +1165,9 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 		SetOffering(!bWantOffer);
 	}
 	UpdateBinoculars(DeltaTime);
+	UpdateGlassHands(Hero);
 	DriveDebugWalk(Hero, DeltaTime);
+	UpdateThrow(Hero, DeltaTime);
 	UpdateHand(Hero, DeltaTime);
 	UpdateHud(Hero);
 	if (SayLeft > 0.f)
@@ -1081,6 +1180,88 @@ void UBirdTameSubsystem::Tick(float DeltaTime)
 				UI2->SetPrompt(this, FText::GetEmpty());
 			}
 		}
+	}
+}
+
+// ------------------------------------------------------------------ a handful thrown (G)
+
+void UBirdTameSubsystem::OnFeedThrown(const FVector& At)
+{
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+	const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
+	if (!Reach || !PC)
+	{
+		return;
+	}
+	const FTransform Frame(FRotator(0.0, PC->GetControlRotation().Yaw, 0.0), Hero->EyeLocation());
+	// a fistful out of the bag: its paper's rustle (the throw went in silence, and nothing left the hand: a pile appeared
+	// three metres off)
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Sound->PlayEffect(TEXT("food_wrap"), Frame.TransformPosition(FVector(20.0, 22.0, -60.0)), 0.45f);
+	}
+	ThrowAt = At;
+	// the arm swings it from the bag carried at the hip; with the palm out to a bird (or one on it, or a friend called) the
+	// palm stays as it is and the seeds leave from beside it, as from the other hand
+	if (Phase == EPhase::Idle && !bWantOffer && bOwnHold && Reach->HoldIsFrom(this) && !Reach->IsBusy() && !Reach->HasOverrideHold()
+		&& !Hero->IsHandTaken())
+	{
+		ThrowT = 0.f;
+		bThrowLet = false;
+		return;
+	}
+	BirdTameTossSeeds(GetWorld(), Frame.TransformPosition(FVector(40.0, -18.0, -45.0)), At);
+}
+
+void UBirdTameSubsystem::UpdateThrow(AHeroCharacter* Hero, float DeltaTime)
+{
+	if (ThrowT < 0.f)
+	{
+		return;
+	}
+	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+	const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
+	ThrowT += DeltaTime;
+	// back by the hip, then forward and out, the bag's mouth tipping up as the seeds fly; over in 0.6 s
+	constexpr float Back = 0.16f, Let = 0.32f, End = 0.6f;
+	if (!Reach || !PC || ThrowT >= End || Reach->IsBusy() || Hero->IsHandTaken() || Hero->IsHidden()
+		|| (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this)))
+	{
+		ThrowT = -1.f;
+		if (Reach)
+		{
+			Reach->ClearOverrideHold(this);
+		}
+		return;
+	}
+	// the carry pose's place (CarryPose), the swing back and the end of the throw, in the look's yaw frame from the eyes
+	const FVector CarryAt(16.0, 25.0, -72.0), BackAt(2.0, 27.0, -66.0), OutAt(56.0, 12.0, -36.0);
+	const FVector CarryFingers(1.0, 0.0, -0.35), BackFingers(0.5, 0.0, -0.85), OutFingers(1.0, 0.0, 0.15);
+	const FVector CarryPalm(0.0, -1.0, 0.0), OutPalm(0.15, -0.55, 0.8);
+	static const FHeroHoldPose Carry = CarryPose();
+	FHeroHoldPose H = Carry;
+	if (ThrowT < Back)
+	{
+		const double K = LyudMath::Ease(ThrowT / Back);
+		H.Pos = FMath::Lerp(CarryAt, BackAt, K);
+		H.FingerDir = FMath::Lerp(CarryFingers, BackFingers, K).GetSafeNormal();
+		H.PalmNormal = CarryPalm;
+	}
+	else
+	{
+		const double K = LyudMath::Ease((ThrowT - Back) / (Let - Back));
+		H.Pos = FMath::Lerp(BackAt, OutAt, K);
+		H.FingerDir = FMath::Lerp(BackFingers, OutFingers, K).GetSafeNormal();
+		H.PalmNormal = FMath::Lerp(CarryPalm, OutPalm, K).GetSafeNormal();
+	}
+	H.PitchFollow = 0.f;
+	H.BlendTime = 0.12f;
+	Reach->SetOverrideHold(H, this, EHeroHoldPriority::Offer);
+	if (!bThrowLet && ThrowT >= Let)
+	{
+		bThrowLet = true;
+		BirdTameTossSeeds(GetWorld(), Reach->HoldPalm() + Reach->HoldNormal() * 6.0, ThrowAt);
 	}
 }
 
@@ -1228,14 +1409,11 @@ void UBirdTameSubsystem::UpdateCall(AHeroCharacter* Hero, float DeltaTime)
 	// the eyes follow it in the last metres (slowly; the mouse wins)
 	if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()); PC && (bNear || Phase == EPhase::Eating))
 	{
-		float MouseX = 0.f, MouseY = 0.f;
-		PC->GetInputMouseDelta(MouseX, MouseY);
-		if (FMath::Abs(MouseX) + FMath::Abs(MouseY) < 0.01f)
-		{
-			const FRotator Want = (OfferAt + FVector(0.f, 0.f, 6.f) - Hero->EyeLocation()).Rotation();
-			const FRotator Now = PC->GetControlRotation();
-			PC->SetControlRotation(FMath::RInterpConstantTo(Now, FRotator(FMath::Clamp(FRotator::NormalizeAxis(Want.Pitch), -70.f, 20.f), Want.Yaw, 0.f), DeltaTime, 35.f));
-		}
+		BirdTameEyesTo(*PC, Hero->EyeLocation(), OfferAt + FVector(0.f, 0.f, 6.f), DeltaTime, EyesRate);
+	}
+	else
+	{
+		EyesRate = 0.f;
 	}
 	if (Phase == EPhase::Eating)
 	{
@@ -1325,10 +1503,104 @@ void UBirdTameSubsystem::UpdateBinoculars(float DeltaTime)
 			&& Book->NoteSeen(this, Info.SpeciesId, Info.bFemale, TEXT("binoculars"), Info.Location))
 		{
 			Say(TEXT("ui.tame.seen"), GlassBird, 3.f);
+			// written into the bird book: the pencil heard under the line (a new species came in silence)
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("pencil_scratch"), Eye - FVector(0.0, 0.0, 30.0), 0.3f);
+			}
 		}
 		GlassTime = -1e6f;
 	}
 #endif
+}
+
+void UBirdTameSubsystem::ReleaseGlassHands()
+{
+	if (GlassHands.IsValid())
+	{
+		GlassHands->Release(GetWorld(), this);
+	}
+	bGlassHands = false;
+}
+
+void UBirdTameSubsystem::UpdateGlassHands(AHeroCharacter* Hero)
+{
+	const ULyudGameScreen* Screen = ULyudGameScreen::Get(this);
+	const float Amount = Screen ? Screen->BinocularsAmount() : 0.f;
+	const float Was = GlassWas;
+	GlassWas = Amount;
+	// a lookout's fixed viewer narrows the same view (ALyudSouthSpot holds its own hands on its eyepieces): no binoculars
+	// come out of the pocket, now or as that view lets go (Was follows the amount meanwhile, so no raise begins on the way down)
+	if (Screen && Screen->HasViewer())
+	{
+		if (bGlassHands)
+		{
+			ReleaseGlassHands();
+		}
+		return;
+	}
+	if (Amount <= 0.f)
+	{
+		if (Was > 0.f || bGlassHands)
+		{
+			ReleaseGlassHands();
+		}
+		return;
+	}
+	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+	if (Was <= 0.f)
+	{
+		// a raise begins: the hands take them up only when they are free (not the bag's palm held out to a bird, one on it or
+		// a friend called, a throw's swing, a bun or a cup in the hand, a stroke of a cat, the bars or the rungs); else the view
+		// narrows as before, without the hands
+		const ULyudHandUse* InHand = ULyudHandUse::Get(this);
+		bGlassHands = Reach && !Hero->IsHandTaken() && !Reach->IsBusy() && !Reach->HasOverrideHold() && Phase == EPhase::Idle && !bWantOffer
+			&& ThrowT < 0.f && !(InHand && InHand->IsHolding());
+		// the strap and the leather of the case: a soft handling sound as they come up
+		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Sound->PlayEffect(TEXT("diary_take"), Hero->EyeLocation() - FVector(0.0, 0.0, 25.0), 0.3f);
+		}
+	}
+	// something else took the hand meanwhile (a reach, the bars), or the hold was lost: the rest of this raise without the hands
+	if (bGlassHands && (!Reach || Reach->IsBusy() || Hero->IsHandTaken() || (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this))))
+	{
+		ReleaseGlassHands();
+	}
+	if (!bGlassHands)
+	{
+		return;
+	}
+	if (!GlassHands.IsValid())
+	{
+		// what the fingers close on: the two barrels (blender/humans/props.py binoculars(): 3.4 cm either side of the middle,
+		// their wide part 2.4..2.8 cm round from 1 to 8 cm before the eyepieces)
+		FReachShape Barrels;
+		Barrels.AddCapsule(FVector(3.4f, 0.f, -4.f), FVector(0.f, 0.f, 1.f), 3.f, 2.6f);
+		Barrels.AddCapsule(FVector(-3.4f, 0.f, -4.f), FVector(0.f, 0.f, 1.f), 3.f, 2.6f);
+		GlassHands = MakePimpl<FLyudHeldProp>(TEXT("/Game/Characters/Humans/Props/SM_Prop_binoculars.SM_Prop_binoculars"), Barrels);
+	}
+	// from before the chest (looked down at, the eyepieces tipped up toward the face) up to the eyes as the view narrows into
+	// them; in the last of it they are at the eye, where the round mask shows them, and the prop itself is not drawn (its
+	// eyepieces would come through the lens). The barrels across between the hands (+X to his left), the eyepieces toward the
+	// face (+Z), the top up (+Y), as the film camera is held (ULyudPhoto::HoldCamera)
+	const float K = FMath::SmoothStep(0.f, 1.f, Amount);
+	const FVector At = FMath::Lerp(FVector(30.f, 4.f, -34.f), FVector(14.f, 0.f, -3.f), K);
+	const FVector Face = FMath::Lerp(FVector(-0.6f, 0.f, 0.8f), FVector(-1.f, 0.f, 0.02f), K).GetSafeNormal();
+	FLyudHeldPropPose Pose;
+	Pose.Prop = FTransform(FRotationMatrix::MakeFromXZ(FVector(0.f, -1.f, 0.f), Face).ToQuat(), At);
+	Pose.bShowProp = Amount < 0.85f;
+	const FVector Left = Pose.Prop.GetUnitAxis(EAxis::X), Top = Pose.Prop.GetUnitAxis(EAxis::Y), Back = Pose.Prop.GetUnitAxis(EAxis::Z);
+	// a hand round each barrel from its outer side, the fingers over its top toward the far end, the thumbs under it
+	Pose.Right.Pos = Pose.Prop.TransformPosition(FVector(-6.4f, -0.6f, -4.f));
+	FLyudHeldProp::Square(Pose.Right, Top * 0.7f - Back * 0.7f, Left);
+	Pose.Right.Curl = 0.75f;
+	Pose.Right.BlendTime = 0.2f;
+	Pose.Left.Pos = Pose.Prop.TransformPosition(FVector(6.4f, -0.6f, -4.f));
+	FLyudHeldProp::Square(Pose.Left, Top * 0.7f - Back * 0.7f, -Left);
+	Pose.Left.Curl = 0.75f;
+	Pose.Left.BlendTime = 0.2f;
+	GlassHands->Hold(Hero, Pose, this, EHeroHoldPriority::Grip);
 }
 
 // ------------------------------------------------------------------ scripted approach (offscreen recordings, tests)

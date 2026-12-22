@@ -1,6 +1,7 @@
 #include "UI/LyudBirdGuide.h"
 #include "UI/SLyudFade.h"
 
+#include "Audio/LyudSoundscape.h"
 #include "Birds/BirdLife.h"
 #include "Birds/BirdSpecies.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -10,6 +11,8 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Hand/LyudHeldProp.h"
+#include "HeroCharacter.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
@@ -418,8 +421,87 @@ ULyudBirdGuideScreen* ULyudBirdGuideScreen::Get(const UObject* WorldContext)
 
 void ULyudBirdGuideScreen::Deinitialize()
 {
+	bGoing = true;
 	Close();
+	if (GuideHands.IsValid())
+	{
+		GuideHands->Destroy(GetWorld(), this);
+	}
 	Super::Deinitialize();
+}
+
+void ULyudBirdGuideScreen::PlayGuideSound(FName Pool) const
+{
+	// the cover and the pages, a little below and before the eyes where the book is (as the library's books, LyudBooks.cpp)
+	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
+	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+	if (Sound && Pawn)
+	{
+		Sound->PlayEffect(Pool, Pawn->GetPawnViewLocation() + Pawn->GetActorForwardVector() * 40.f - FVector(0.f, 0.f, 30.f), 0.7f);
+	}
+}
+
+void ULyudBirdGuideScreen::HoldGuide(float DeltaTime)
+{
+	UWorld* World = GetWorld();
+	APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	AHeroCharacter* Hero = PC ? Cast<AHeroCharacter>(PC->GetPawn()) : nullptr;
+	const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(World);
+	// the diary taking the hands (it holds its own book at the same priority) or the hands on the bars or the rungs: no guide
+	const bool bDiary = GameScreen && GameScreen->IsOpen();
+	const bool bWant = IsOpen() && Hero && !Hero->IsHandTaken() && !bDiary;
+	if (!bWant && GuideUp <= 0.f)
+	{
+		return;     // (nothing to do on every other frame of the game)
+	}
+	GuideUp = bDiary || !Hero ? 0.f : FMath::FInterpConstantTo(GuideUp, bWant ? 1.f : 0.f, DeltaTime, bWant ? 3.f : 2.6f);
+	if (GuideUp <= 0.f)
+	{
+		if (GuideHands.IsValid())
+		{
+			GuideHands->Release(World, this);
+		}
+		return;
+	}
+	// the open book's halves leaning up 12 degrees about the spine, as the library's book (blender/humans/props.py book())
+	constexpr float BirdGuideHalfCos = 0.97815f, BirdGuideHalfSin = 0.20791f;
+	if (!GuideHands.IsValid())
+	{
+		FReachShape GuideShape;
+		for (const float Side : { 1.f, -1.f })
+		{
+			const FVector Along(BirdGuideHalfCos, 0.f, Side * BirdGuideHalfSin);
+			const FVector Out(-Side * BirdGuideHalfSin, 0.f, BirdGuideHalfCos);
+			FReachPrim Half;
+			Half.Kind = FReachPrim::EKind::Box;
+			Half.Xf = FTransform(FRotationMatrix::MakeFromXZ(Along * Side, Out).ToQuat(), Along * (Side * 6.25f) - Out * 0.8f);
+			Half.Extent = FVector(6.25f, 9.5f, 0.8f);
+			GuideShape.Prims.Add(Half);
+		}
+		GuideHands = MakePimpl<FLyudHeldProp>(TEXT("/Game/Characters/Humans/Props/SM_Prop_book.SM_Prop_book"), GuideShape);
+	}
+	// from the right hip up to before the chest, the pages toward the eyes, as a book is read (ULyudBookScreen::HoldBook):
+	// under the guide's page on the screen its lower edge and the two hands frame the page from beneath; seated, off the
+	// thighs, a little lower and flatter
+	const bool bSeatedRead = Hero->IsSeated();
+	const float K = FMath::SmoothStep(0.f, 1.f, GuideUp);
+	const FVector At = bSeatedRead ? FMath::Lerp(FVector(34.f, 1.f, -60.f), FVector(42.f, 0.f, -16.f), K)
+		: FMath::Lerp(FVector(24.f, 9.f, -60.f), FVector(39.f, 0.f, -13.f), K);
+	const FVector ReadFace = bSeatedRead ? FVector(-0.848f, 0.f, 0.530f) : FVector(-0.883f, 0.f, 0.469f);
+	const FVector Face = FMath::Lerp(bSeatedRead ? FVector(-0.1f, 0.f, 1.f) : FVector(-0.25f, 0.f, 0.97f), ReadFace, K).GetSafeNormal();
+	FLyudHeldPropPose Pose;
+	Pose.Prop = FTransform(FRotationMatrix::MakeFromXZ(FVector(0.f, -1.f, 0.f), Face).ToQuat(), At);
+	const FVector Across = Pose.Prop.GetUnitAxis(EAxis::X), Up = Pose.Prop.GetUnitAxis(EAxis::Y), Pages = Pose.Prop.GetUnitAxis(EAxis::Z);
+	// a palm under each half's back cover toward its outer edge and lower corner, the fingers spread up behind it
+	Pose.Right.Pos = Pose.Prop.TransformPosition(FVector(-9.f, -5.5f, -1.2f));
+	FLyudHeldProp::Square(Pose.Right, Up * 0.8f - Across * 0.35f, Pages * BirdGuideHalfCos + Across * BirdGuideHalfSin);
+	Pose.Right.Curl = 0.45f;
+	Pose.Right.BlendTime = 0.3f;
+	Pose.Left.Pos = Pose.Prop.TransformPosition(FVector(9.f, -5.5f, -1.2f));
+	FLyudHeldProp::Square(Pose.Left, Up * 0.8f + Across * 0.35f, Pages * BirdGuideHalfCos - Across * BirdGuideHalfSin);
+	Pose.Left.Curl = 0.4f;
+	Pose.Left.BlendTime = 0.3f;
+	GuideHands->Hold(Hero, Pose, this, EHeroHoldPriority::Book);
 }
 
 void ULyudBirdGuideScreen::Lock(bool bLock)
@@ -458,6 +540,7 @@ void ULyudBirdGuideScreen::Open()
 	Page = SNew(SLyudBirdGuidePage).Screen(ULyudGameScreen::Get(World));
 	Viewport->AddViewportWidgetContent(Page.ToSharedRef(), 65);
 	OpenedFrame = GFrameCounter;
+	PlayGuideSound(TEXT("diary_open"));
 	Lock(true);
 	// the guide's keys are its own: E under it must not run the town's thing the hero stands at
 	if (ULyudInventoryUI* ScreenUI = ULyudInventoryUI::Get(World))
@@ -485,9 +568,13 @@ void ULyudBirdGuideScreen::Close()
 		ScreenUI->SetExternalScreen(nullptr);
 	}
 	Lock(false);
+	if (!bGoing)
+	{
+		PlayGuideSound(TEXT("diary_close"));
+	}
 }
 
-void ULyudBirdGuideScreen::Tick(float)
+void ULyudBirdGuideScreen::Tick(float DeltaTime)
 {
 	UWorld* World = GetWorld();
 	APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
@@ -495,6 +582,7 @@ void ULyudBirdGuideScreen::Tick(float)
 	{
 		return;
 	}
+	HoldGuide(DeltaTime);
 	const bool bB = PC->WasInputKeyJustPressed(EKeys::B);
 	if (IsOpen())
 	{

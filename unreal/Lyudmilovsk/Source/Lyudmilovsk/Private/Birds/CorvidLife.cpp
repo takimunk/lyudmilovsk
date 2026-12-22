@@ -1,4 +1,5 @@
 #include "Birds/CorvidLife.h"
+#include "BirdTame.h"
 #include "LyudSimUnits.h"
 
 #include "Cruise/LyudCruise.h"
@@ -526,6 +527,11 @@ bool UCorvidLifeSubsystem::ThrowFeed(bool bFromInventory)
 		Birds->AddFeedPile(At, Feed, 1.f);   // and every bird round about that eats it comes down to it
 	}
 	ULyudQuests::Notify(this, TEXT("corvid_feed_thrown"));
+	// the hero's side: the arm's swing and the seeds flying there (UBirdTameSubsystem)
+	if (UBirdTameSubsystem* Tame = bFromInventory ? UBirdTameSubsystem::Get(this) : nullptr)
+	{
+		Tame->OnFeedThrown(At);
+	}
 	return true;
 }
 

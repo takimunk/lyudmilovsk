@@ -119,6 +119,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Animals|Friends") void BeginNaming(int32 Id);
 	UFUNCTION(BlueprintCallable, Category = "Animals|Friends") void SetName(int32 Id, const FString& Name);
 	bool IsNaming() const { return NamePopup.IsValid(); }
+	/** The hand's short word to an animal (a call by name, "come along", "home"): bAway false, the palm up and the fingers
+	 *  beckoning low before him; true, the palm turned out, sending it off. Nothing when the hand is not free (a thing in it,
+	 *  the bars, the rungs, the water). */
+	void Beckon(bool bAway);
 	/** The nearest animal to the hero within Radius cm (-1 none); bFriendDog: only a dog that is a friend. */
 	int32 Nearest(float Radius, bool bFriendDog = false) const;
 

@@ -103,6 +103,8 @@ public:
 	void HoldViewer(const UObject* By) { Viewer = By; }
 	void ReleaseViewer(const UObject* By) { if (Viewer.Get() == By) { Viewer.Reset(); } }
 	bool IsViewerHeld(const UObject* By) const { return By && Viewer.Get() == By; }
+	/** A fixed viewer (a lookout's coin telescope) holds the narrowed view up: BinocularsAmount is not the worn binoculars. */
+	bool HasViewer() const { return Viewer.IsValid(); }
 
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override
