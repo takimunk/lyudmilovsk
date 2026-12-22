@@ -34,6 +34,7 @@
  "ui.menu.title": "ЛЮДМИЛОВСК",
  "ui.menu.button": "Меню",
  "ui.menu.continue": "Продолжить",
+ "ui.menu.continue_note": "{0}  ·  {1}",
  "ui.menu.new_game": "Новая игра",
  "ui.menu.load": "Загрузить",
  "ui.menu.quit": "Выйти из игры",

@@ -34,6 +34,7 @@
  "ui.menu.title": "LYUDMILOVSK",
  "ui.menu.button": "Menu",
  "ui.menu.continue": "Continue",
+ "ui.menu.continue_note": "{0}  ·  {1}",
  "ui.menu.new_game": "New game",
  "ui.menu.load": "Load",
  "ui.menu.quit": "Quit",

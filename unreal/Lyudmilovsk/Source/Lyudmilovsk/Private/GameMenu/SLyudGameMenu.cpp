@@ -315,6 +315,34 @@ TSharedRef<SWidget> SLyudGameMenu::MakeButton(const FText& Label, TFunction<void
 		];
 }
 
+TSharedRef<SWidget> SLyudGameMenu::MakeButtonWithNote(const FText& Label, const FText* Note, TFunction<void()> OnClick, TAttribute<EVisibility> Visible)
+{
+	TSharedRef<SButton> Item = SNew(SButton)
+		.ButtonStyle(&LyudMenuStyle::Button())
+		.HAlign(HAlign_Center)
+		.OnClicked_Lambda([OnClick, Menu = Owner] { ULyudSoundscapeSubsystem::PlayUI(Menu.Get(), ELyudUISound::Click); OnClick(); return FReply::Handled(); })
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+			[
+				SNew(STextBlock).Text(Label).Font(LyudUI::Font(20)).ColorAndOpacity(LyudMenuStyle::Text)
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 1.f, 0.f, 0.f)
+			[
+				// (the member is set when the main page comes up: read, not rebuilt, at paint)
+				SNew(STextBlock).Font(LyudUI::Font(12)).ColorAndOpacity(LyudMenuStyle::Dim).Justification(ETextJustify::Center)
+				.Text_Lambda([Note] { return *Note; })
+				.Visibility_Lambda([Note] { return Note->IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+			]
+		];
+	return SNew(SBox)
+		.Padding(0.f, 2.f)
+		.Visibility(Visible)
+		[
+			Focusable(Item, Visible)
+		];
+}
+
 TSharedRef<SWidget> SLyudGameMenu::MakeMain()
 {
 	TWeakObjectPtr<ULyudGameMenuSubsystem> O = Owner;
@@ -322,7 +350,7 @@ TSharedRef<SWidget> SLyudGameMenu::MakeMain()
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()
 		[
-			MakeButton(LyudText::Get(TEXT("ui.menu.continue")), [this]
+			MakeButtonWithNote(LyudText::Get(TEXT("ui.menu.continue")), &ContinueNote, [this]
 			{
 				const TArray<FLyudSlotInfo> Slots = Saves() ? Saves()->GetSlots() : TArray<FLyudSlotInfo>();
 				// the newest slot's file may be gone or unreadable (the list comes from the index): say so, as the slot list does
@@ -1069,7 +1097,11 @@ void SLyudGameMenu::Activate(EScreen NewScreen)
 	{
 		// Continue is offered by the saves there are now: the first save made from this pause menu, or the last one deleted
 		// on the Load page, was not seen (the count was taken once, when the menu opened)
-		bHasSaves = Saves() && Saves()->GetSlots().Num() > 0;
+		const TArray<FLyudSlotInfo> Slots = Saves() ? Saves()->GetSlots() : TArray<FLyudSlotInfo>();
+		bHasSaves = Slots.Num() > 0;
+		// which game Continue goes back to, said under it: "Before the ferry · 22.12.2026 14:03 · 2 h 05 min in game"
+		ContinueNote = bHasSaves ? LyudText::Get(TEXT("ui.menu.continue_note"), { FStringFormatArg(Slots[0].Title), FStringFormatArg(SlotSubtitle(Slots[0]).ToString()) })
+		                         : FText::GetEmpty();
 	}
 	if (NewScreen == EScreen::Save || NewScreen == EScreen::Load)
 	{
