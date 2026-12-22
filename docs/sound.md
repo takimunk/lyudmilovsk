@@ -28,6 +28,20 @@ Starts by itself in every game world and spawns a transient holder actor with:
 
 Volumes for the settings menu: `SetVolumes(Master, Ambience, Music, Effects)`.
 
+The mix around it (docs/audits/sound_polish_1222.md):
+
+- every pool's one-shots have a concurrency group of their own (6 at once, the farthest-then-oldest goes) and the same
+  pool twice within 35 ms at one spot plays once; a sound a feature loads itself (a door, the diner, a bird's call) plays
+  through `PlaySoundAt`: the sliders, the near attenuation (~80 m), a group of 12;
+- `Content/City/sound_gain.json` trims the level of a pool or one take (`<id>_<nn>`) that sits far from its kind, read
+  once with the stand-ins and folded into each take as it loads; `tools/audio_levels.py --write-gains` writes it from the
+  committed wavs (edit its `POOL_TRIMS_DB`), the wavs are never rewritten;
+- a voice line (`PlayVoiceAt`, or `NoteVoice` for a line played elsewhere: talks, remarks, quest speeches) ducks the
+  music ~6 dB and the bed ~2 dB while it plays;
+- under the pause menu (`SetMenuPause`, from `ULyudGameMenuSubsystem`) the music goes on lower and the bed is heard
+  muffled; the world's own sounds pause with it;
+- `AttachLoop(..., FadeInSeconds)` brings a loop up from silence (the cable car's drive, the lift).
+
 ## Weather (`Private/Audio/WeatherVoices.h`, `AmbienceWeather.cpp`)
 
 Everything here is synthesised in code from the weather engine's state (`docs/weather.md`), seeded, so the same weather
@@ -93,6 +107,9 @@ Puddles=1 FogSignal=1"` (tests: forces those inputs). Weather: `lyud.Weather.*`
 - `python3 tools/city/silent_sounds_audit.py` lists every sound id the game names and whether it plays; what is still
   silent, and the stand-ins the town's `sound_alias` uses meanwhile: docs/sound_backlog.md. The ids the C++ names have
   their own stand-ins, `Content/City/sound_alias.json` (`ULyudSoundscapeSubsystem::Pick` and `LoadOrStandIn`, read once).
+- `python3 tools/audio_levels.py` (numpy; reads the wavs through git-lfs, `git lfs fetch -I 'audio/sfx/**'`) measures
+  every committed effect: peak, RMS, integrated loudness per take, pool and group, the outliers and the loops' seams;
+  `--write-gains` rewrites `Content/City/sound_gain.json`.
 - `tools/audiosim/run.sh test` builds the DSP with clang and checks it in seconds (levels, silence, monotony,
   thunder delay, muffling); `run.sh render [scene]` writes `Saved/AudioSim/<scene>.wav`;
   `tools/audiosim/spectrogram.py <wav>` (Blender's python, numpy) draws a spectrogram PNG. Tune the voices there.

@@ -32,6 +32,7 @@
 #include "Sky/LyudSky.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
+#include "Sound/SoundConcurrency.h"
 #include "South/LyudLighthouse.h"
 #include "Transport/LyudTransport.h"
 #include "Weather/LyudRainFog.h"
@@ -184,6 +185,8 @@ void ULyudSoundscapeSubsystem::Start(UWorld& World)
 
 	Bed = NewObject<ULyudAmbienceSynth>(Holder, TEXT("Bed"));
 	Bed->SetupAttachment(Root);
+	// heard under the pause menu, muffled (SetMenuPause): paused with the world it stopped dead the moment Esc was pressed
+	Bed->bIsUISound = true;
 	Bed->RegisterComponent();
 	Bed->Start();
 
@@ -199,6 +202,9 @@ void ULyudSoundscapeSubsystem::Start(UWorld& World)
 	};
 	MusicA = Make2D(TEXT("MusicA"));
 	MusicB = Make2D(TEXT("MusicB"));
+	// the music goes on under the pause menu, lower (SetMenuPause), instead of freezing mid-phrase with the world
+	MusicA->bIsUISound = true;
+	MusicB->bIsUISound = true;
 	TownLoop = Make2D(TEXT("TownLoop"));
 	RoomTone = Make2D(TEXT("RoomTone"));
 
@@ -434,7 +440,7 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 			{
 				break;
 			}
-			P.Sounds.Add(S);
+			AddTake(P, FName(G[1]), N, S);
 		}
 	}
 	// music: /Game/Audio/Music/MU_<mood>_<n>
@@ -494,6 +500,54 @@ void ULyudSoundscapeSubsystem::LoadAliases()
 			SoundAliases.Add(FName(*AliasPair.Key), FName(*AliasTo));
 		}
 	}
+	// the level trims of the sounds far from their kind's level (tools/audio_levels.py writes it from the committed wavs):
+	// {"gains": {"<pool>" or "<pool>_<nn>": linear}}; folded into each take as it loads (AddTake), never looked up per play
+	const FString GainFile = FPaths::ProjectContentDir() / TEXT("City/sound_gain.json");
+	FString GainText;
+	TSharedPtr<FJsonObject> GainRoot;
+	const TSharedPtr<FJsonObject>* GainTable = nullptr;
+	if (FFileHelper::LoadFileToString(GainText, *GainFile) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(GainText), GainRoot)
+		&& GainRoot.IsValid() && GainRoot->TryGetObjectField(TEXT("gains"), GainTable) && GainTable && GainTable->IsValid())
+	{
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& GainPair : (*GainTable)->Values)
+		{
+			double Linear = 1.0;
+			if (GainPair.Value.IsValid() && GainPair.Value->TryGetNumber(Linear))
+			{
+				SoundGains.Add(FName(*GainPair.Key), FMath::Clamp(float(Linear), 0.1f, 4.f));
+			}
+		}
+	}
+}
+
+void ULyudSoundscapeSubsystem::AddTake(FPool& P, FName Id, int32 N, USoundBase* S)
+{
+	LoadAliases();
+	float TakeGain = 1.f;
+	if (const float* ForPool = SoundGains.Find(Id))
+	{
+		TakeGain *= *ForPool;
+	}
+	if (SoundGains.Num() > 0)
+	{
+		if (const float* ForTake = SoundGains.Find(FName(*FString::Printf(TEXT("%s_%02d"), *Id.ToString(), N))))
+		{
+			TakeGain *= *ForTake;
+		}
+	}
+	P.Sounds.Add(S);
+	P.Gains.Add(TakeGain);
+}
+
+USoundConcurrency* ULyudSoundscapeSubsystem::MakeLimit(int32 MaxCount)
+{
+	// a group of its own: the oldest of the farthest goes first when one more starts (forty identical one-shots fired at
+	// once by a crowd of acts stacked into one loud, phasey smear)
+	USoundConcurrency* C = NewObject<USoundConcurrency>(this);
+	C->Concurrency.MaxCount = MaxCount;
+	C->Concurrency.ResolutionRule = EMaxConcurrentResolutionRule::StopFarthestThenOldest;
+	PoolLimits.Add(C);
+	return C;
 }
 
 USoundBase* ULyudSoundscapeSubsystem::LoadOrStandIn(const FString& Path)
@@ -534,7 +588,7 @@ void ULyudSoundscapeSubsystem::LoadPool(const TCHAR* Group, FName Id)
 		{
 			break;
 		}
-		P.Sounds.Add(S);
+		AddTake(P, Id, N, S);
 		LazyRefs.Add(S);
 	}
 }
@@ -568,13 +622,27 @@ void ULyudSoundscapeSubsystem::LoadLazyPool(FName Id, FPool& P)
 		{
 			break;
 		}
-		P.Sounds.Add(S);
+		AddTake(P, Id, N, S);
 		CueRefs.Add(S);
 	}
 }
 
-USoundBase* ULyudSoundscapeSubsystem::Pick(FName Pool)
+USoundBase* ULyudSoundscapeSubsystem::Pick(FName Pool, float* OutGain)
 {
+	float PickedGain = 1.f;
+	FPool* Picked = nullptr;
+	USoundBase* S = PickPool(Pool, PickedGain, Picked);
+	if (OutGain)
+	{
+		*OutGain = PickedGain;
+	}
+	return S;
+}
+
+USoundBase* ULyudSoundscapeSubsystem::PickPool(FName Pool, float& OutGain, FPool*& OutPool)
+{
+	OutGain = 1.f;
+	OutPool = nullptr;
 	FPool* P = Pools.Find(Pool);
 	if (P && P->LazyGroup)
 	{
@@ -601,16 +669,48 @@ USoundBase* ULyudSoundscapeSubsystem::Pick(FName Pool)
 		I = (I + 1) % P->Sounds.Num();
 	}
 	P->Last = I;
+	OutPool = P;
+	OutGain = P->Gains.IsValidIndex(I) ? P->Gains[I] : 1.f;
 	return P->Sounds[I];
 }
 
 void ULyudSoundscapeSubsystem::PlayAt(FName Pool, const FVector& Where, float Volume, USoundAttenuation* Attenuation, float PitchJitter)
 {
-	if (USoundBase* S = Pick(Pool))
+	float TakeGain = 1.f;
+	FPool* P = nullptr;
+	USoundBase* S = PickPool(Pool, TakeGain, P);
+	if (!S || !P)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, S, Where, FRotator::ZeroRotator, Volume * MasterVolume * EffectsVolume,
-			FMath::FRandRange(1.f - PitchJitter, 1.f + PitchJitter), 0.f, Attenuation);
+		return;
 	}
+	// the same pool twice in the same instant at the same spot (an act and its echo through two paths, two triggers in
+	// one frame) is one sound: doubled it only came out louder and hollow (comb-filtered)
+	if (P->LastPlayed >= 0.0 && PlayTime - P->LastPlayed < 0.035 && FVector::DistSquared(P->LastAt, Where) < FMath::Square(150.0))
+	{
+		return;
+	}
+	P->LastPlayed = PlayTime;
+	P->LastAt = Where;
+	if (!P->Limit)
+	{
+		P->Limit = MakeLimit(6);
+	}
+	UGameplayStatics::PlaySoundAtLocation(this, S, Where, FRotator::ZeroRotator, Volume * TakeGain * MasterVolume * EffectsVolume,
+		FMath::FRandRange(1.f - PitchJitter, 1.f + PitchJitter), 0.f, Attenuation, P->Limit);
+}
+
+void ULyudSoundscapeSubsystem::PlaySoundAt(USoundBase* Sound, const FVector& Where, float Volume, float Pitch)
+{
+	if (!Sound)
+	{
+		return;
+	}
+	if (!LooseLimit)
+	{
+		LooseLimit = MakeLimit(12);
+	}
+	UGameplayStatics::PlaySoundAtLocation(this, Sound, Where, FRotator::ZeroRotator, Volume * MasterVolume * EffectsVolume, Pitch, 0.f,
+		NearAttenuation, LooseLimit);
 }
 
 void ULyudSoundscapeSubsystem::PlayEffect(FName Pool, const FVector& Where, float Volume)
@@ -618,17 +718,25 @@ void ULyudSoundscapeSubsystem::PlayEffect(FName Pool, const FVector& Where, floa
 	PlayAt(Pool, Where, Volume, NearAttenuation, 0.03f);
 }
 
-UAudioComponent* ULyudSoundscapeSubsystem::AttachLoop(FName Pool, USceneComponent* Parent, float Volume, bool bClose)
+UAudioComponent* ULyudSoundscapeSubsystem::AttachLoop(FName Pool, USceneComponent* Parent, float Volume, bool bClose, float FadeInSeconds)
 {
-	USoundBase* S = Pick(Pool);
+	float TakeGain = 1.f;
+	USoundBase* S = Pick(Pool, &TakeGain);
 	if (!S || !Parent)
 	{
 		return nullptr;
 	}
+	// the take's level trim goes into what the caller asked, so the sliders' follow keeps it
+	Volume *= TakeGain;
 	// (never quite zero: a loop started with the sliders at nothing would not be there to turn up when they are moved)
 	const float Given = FMath::Max(Volume * MasterVolume * EffectsVolume, 0.001f);
 	UAudioComponent* A = UGameplayStatics::SpawnSoundAttached(S, Parent, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset,
 		true, Given, 1.f, 0.f, bClose ? RoomAttenuation.Get() : NearAttenuation.Get(), nullptr, false);
+	if (A && FadeInSeconds > 0.f)
+	{
+		// restarted at once as a fade from silence (the same frame: nothing of the hard start reaches the speakers)
+		A->FadeIn(FadeInSeconds, 1.f);
+	}
 	if (A)
 	{
 		// kept, so that a slider moved in the menu reaches a loop that is already playing (FollowLoopSliders): the projector's
@@ -696,8 +804,71 @@ void ULyudSoundscapeSubsystem::PlayVoiceAt(USoundBase* Voice, const FVector& Whe
 {
 	if (Voice)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, Voice, Where, FRotator::ZeroRotator, Volume * MasterVolume * EffectsVolume, 1.f, 0.f, NearAttenuation);
+		// (auto-destroyed when it ends, as PlaySoundAtLocation's was; kept weakly only to duck under it)
+		NoteVoice(UGameplayStatics::SpawnSoundAtLocation(this, Voice, Where, FRotator::ZeroRotator, Volume * MasterVolume * EffectsVolume, 1.f, 0.f,
+			NearAttenuation));
 	}
+}
+
+void ULyudSoundscapeSubsystem::NoteVoice(UAudioComponent* Voice)
+{
+	if (!Voice)
+	{
+		return;
+	}
+	// a handful at most: the lines that ended go before one is added
+	Voices.RemoveAllSwap([](const TWeakObjectPtr<UAudioComponent>& Line) { return !Line.IsValid() || !Line->IsPlaying(); }, EAllowShrinking::No);
+	Voices.Add(Voice);
+}
+
+void ULyudSoundscapeSubsystem::SetMenuPause(bool bPaused)
+{
+	if (bMenuPaused == bPaused)
+	{
+		return;
+	}
+	bMenuPaused = bPaused;
+	// the world's tick stands still under the menu: the music's level and the bed's muffling are set here, now
+	UpdateMusicLevel(0.f);
+	if (Holder)
+	{
+		UpdateBed();
+	}
+}
+
+void ULyudSoundscapeSubsystem::UpdateMusicLevel(float DeltaTime)
+{
+	bool bSpeaking = false;
+	for (const TWeakObjectPtr<UAudioComponent>& Line : Voices)
+	{
+		const UAudioComponent* A = Line.Get();
+		if (A && A->IsPlaying())
+		{
+			bSpeaking = true;
+			break;
+		}
+	}
+	if (!bSpeaking && Voices.Num() > 0)
+	{
+		Voices.Reset();
+	}
+	// down quickly with the first word, back slowly a breath after the last
+	VoiceDuck = FMath::FInterpConstantTo(VoiceDuck, bSpeaking ? 1.f : 0.f, DeltaTime, bSpeaking ? 4.f : 0.7f);
+	UAudioComponent* Cur = bMusicOnA ? MusicA : MusicB;
+	if (!Cur || CurrentCue.IsNone())
+	{
+		return;
+	}
+	const float Target = MasterVolume * MusicVolume * (1.f - 0.5f * VoiceDuck) * (bMenuPaused ? 0.55f : 1.f);
+	if (FMath::Abs(Target - MusicLevel) < 0.002f)
+	{
+		return;
+	}
+	// never cutting into the cue's fade-in (a new level asked half a second into it cut its 4 s to about 1.5): what is
+	// left of the fade carries the new level
+	const float Ramp = FMath::Max(bMenuPaused ? 0.6f : 0.3f, float(MusicFadeInEnds - PlayTime));
+	Cur->AdjustVolume(Ramp, Target);
+	MusicLevel = Target;
 }
 
 float ULyudSoundscapeSubsystem::PanOf(const FVector& Where) const
@@ -874,6 +1045,13 @@ void ULyudSoundscapeSubsystem::UpdateBed()
 	if (Sea && Sea->IsCameraUnderwater())
 	{
 		P.Enclosure = 0.97f;
+	}
+	// a voice speaking: the bed steps back ~2 dB; under the pause menu it is heard as through a window, lower
+	P.Master *= 1.f - 0.2f * VoiceDuck;
+	if (bMenuPaused)
+	{
+		P.Enclosure = FMath::Max(P.Enclosure, 0.8f);
+		P.Master *= 0.7f;
 	}
 
 	// Wind at the ear: the local wind where the listener is (docs/wind.md), so it drops in the lee of the cliff, of a
@@ -1208,9 +1386,10 @@ void ULyudSoundscapeSubsystem::OnAnimalEvent(int32 AnimalId, FName Event)
 	{
 		// a puppy or a kitten is higher
 		const float Pitch = A.bYoung ? 0.18f : 0.f;
-		if (USoundBase* S = Pick(Pool))
+		float TakeGain = 1.f;
+		if (USoundBase* S = Pick(Pool, &TakeGain))
 		{
-			UGameplayStatics::PlaySoundAtLocation(this, S, Mouth, FRotator::ZeroRotator, Volume * Muffle * MasterVolume * EffectsVolume,
+			UGameplayStatics::PlaySoundAtLocation(this, S, Mouth, FRotator::ZeroRotator, Volume * TakeGain * Muffle * MasterVolume * EffectsVolume,
 				FMath::FRandRange(0.95f, 1.05f) + Pitch, 0.f, NearAttenuation);
 		}
 	}
@@ -1511,10 +1690,10 @@ void ULyudSoundscapeSubsystem::UpdateMusic()
 		CurrentCue = NAME_None;
 		return;
 	}
-	const float Volume = MasterVolume * MusicVolume;
+	// the level the cue comes in at; after that UpdateMusicLevel follows the sliders, the voices and the menu
+	const float Volume = MasterVolume * MusicVolume * (1.f - 0.5f * VoiceDuck) * (bMenuPaused ? 0.55f : 1.f);
 	if (!CurrentCue.IsNone())
 	{
-		Cur->AdjustVolume(1.f, Volume);
 		const FCue* Playing = Cues.FindByPredicate([this](const FCue& C) { return C.Name == CurrentCue; });
 		// a big change of place or state (into the club, into the air, a storm) ends the cue: the next one fits
 		const bool bClash = bMoodChanged && Playing && !Playing->Moods.Contains(Mood)
@@ -1577,6 +1756,8 @@ void ULyudSoundscapeSubsystem::UpdateMusic()
 	UAudioComponent* Next = bMusicOnA ? MusicA : MusicB;
 	Next->SetSound(C->Sound);
 	Next->FadeIn(4.f, Volume);
+	MusicLevel = Volume;
+	MusicFadeInEnds = PlayTime + 4.0;
 	CurrentCue = C->Name;
 	CueEnds = PlayTime + FMath::Max(C->Seconds, 10.f);
 	RecentCues.Add(C->Name);
@@ -1613,6 +1794,7 @@ void ULyudSoundscapeSubsystem::Tick(float DeltaTime)
 	if (ParamTimer <= 0.f)
 	{
 		ParamTimer = 0.1f;
+		UpdateMusicLevel(0.1f);
 		UpdateBed();
 	}
 	UpdateFar(DeltaTime);

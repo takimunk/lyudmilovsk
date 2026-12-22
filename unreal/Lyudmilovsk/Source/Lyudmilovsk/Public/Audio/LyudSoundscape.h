@@ -8,6 +8,7 @@
 class UAudioComponent;
 class USoundAttenuation;
 class USoundBase;
+class USoundConcurrency;
 class ULyudAmbienceSynth;
 class ALyudSea;
 namespace LyudAudio { struct FAmbienceParams; }
@@ -63,10 +64,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Sound") void PlayNextCue();
 	/** A one-shot of a pool (audio/sounds.json id) at Where, at the effects volume (the cable car, doors, lifts). */
 	UFUNCTION(BlueprintCallable, Category = "Sound") void PlayEffect(FName Pool, const FVector& Where, float Volume = 1.f);
+	/** A sound a feature loaded itself (a door's creak, the diner's plate, a bird's call) at Where, as PlayEffect plays a
+	 *  pool's: at the effects volume, fading with distance (~80 m) and placed, at most a few of the same at once. Played
+	 *  straight through UGameplayStatics with no attenuation such a sound was heard at full level all over the town. */
+	void PlaySoundAt(USoundBase* Sound, const FVector& Where, float Volume = 1.f, float Pitch = 1.f);
 	/** A looping sound of a pool attached to Parent at the effects volume (a cabin's motor); null if the pool is empty.
 	 *  bClose: heard only a few metres round (a room's thing, a stall's pan: gone at ~16 m), not across a street.
-	 *  The caller keeps it and stops it. */
-	UAudioComponent* AttachLoop(FName Pool, USceneComponent* Parent, float Volume = 1.f, bool bClose = false);
+	 *  FadeInSeconds > 0: it comes up from silence over that long instead of starting at full (a motor starting).
+	 *  The caller keeps it and stops it (ReleaseLoop). */
+	UAudioComponent* AttachLoop(FName Pool, USceneComponent* Parent, float Volume = 1.f, bool bClose = false, float FadeInSeconds = 0.f);
 	/** Lets go of a loop from AttachLoop: it fades over FadeSeconds (0: stops now) and its component is destroyed, not left
 	 *  attached to its parent as a stopped one. The caller clears its own pointer. */
 	static void ReleaseLoop(UAudioComponent* Loop, float FadeSeconds = 0.f);
@@ -79,8 +85,16 @@ public:
 	 *  asset isn't there, a take of the stand-in Content/City/sound_alias.json gives the id the path names (S_<id>_NN -> <id>,
 	 *  Music/MU_<name>_<n> -> MU_<name>), as PlayEffect does for a pool with no sound; null when neither is there. */
 	USoundBase* LoadOrStandIn(const FString& Path);
-	/** A spoken line (LyudText::LoadVoice) at Where, at the effects volume (the cable car's announcements). */
+	/** A spoken line (LyudText::LoadVoice) at Where, at the effects volume (the cable car's announcements); the music and
+	 *  the bed make room for it (NoteVoice). */
 	UFUNCTION(BlueprintCallable, Category = "Sound") void PlayVoiceAt(USoundBase* Voice, const FVector& Where, float Volume = 1.f);
+	/** A voice line someone else plays (a talk's line, a quest's speech): while it plays the music dips ~6 dB and the
+	 *  bed and the room tone ~2 dB, easing back after it, so the words sit on top. Weak: the line's component goes as it likes. */
+	void NoteVoice(UAudioComponent* Voice);
+	/** The pause menu is up (ULyudGameMenuSubsystem): the world is paused and its sounds with it, but the music goes on
+	 *  under the menu a little lower and the outdoor bed is heard muffled, as through a window, instead of everything
+	 *  stopping dead; both come back when it closes. */
+	void SetMenuPause(bool bPaused);
 	/** An umbrella over the player 0..1 (rain drums on it; equipment calls this). */
 	UFUNCTION(BlueprintCallable, Category = "Sound") void SetUmbrella(float Amount);
 	/** Windows near the player indoors 0..1 (rain ticks on the glass; a place that knows it has them calls this). */
@@ -114,7 +128,21 @@ private:
 	 * A pool's takes. A pool of a place or a pastime the player may never reach (the yacht school, the ship, Europa, winter
 	 * play...) is only named at the start (LazyGroup) and loaded by the first Pick that asks for it.
 	 */
-	struct FPool { TArray<TObjectPtr<USoundBase>> Sounds; int32 Last = -1; const TCHAR* LazyGroup = nullptr; };
+	struct FPool
+	{
+		TArray<TObjectPtr<USoundBase>> Sounds;
+		/** Each take's level trim (Content/City/sound_gain.json), parallel to Sounds. */
+		TArray<float> Gains;
+		int32 Last = -1;
+		const TCHAR* LazyGroup = nullptr;
+		/** At most a few of this pool's one-shots at once (made at the first PlayAt; kept by PoolLimits). */
+		USoundConcurrency* Limit = nullptr;
+		/** The last one-shot: the same pool again within a few hundredths of a second at the same spot is one sound. */
+		double LastPlayed = -1.0;
+		FVector LastAt = FVector::ZeroVector;
+	};
+	/** Adds a take to a pool with its trim from SoundGains (the pool's x the take's own). */
+	void AddTake(FPool& P, FName Id, int32 N, USoundBase* S);
 	/** Loads a pool named at the start but not loaded yet (its takes kept by CueRefs, as the start's are). */
 	void LoadLazyPool(FName Id, FPool& P);
 
@@ -141,8 +169,15 @@ private:
 	/** Content/City/sound_alias.json: a sound id the code names that has no pool or no sound yet -> the existing pool that
 	 *  stands in for it (Pick, LoadOrStandIn; docs/sound_backlog.md). Read once (LoadAliases), never per frame. */
 	TMap<FName, FName> SoundAliases;
+	/** Content/City/sound_gain.json (tools/audio_levels.py): a level trim by pool id or by take (<id>_<nn>), read with the
+	 *  aliases; folded into FPool::Gains as the takes load. */
+	TMap<FName, float> SoundGains;
 	bool bSoundAliasesRead = false;
 	void LoadAliases();
+	/** The pools' concurrency limits and PlaySoundAt's, for the GC. */
+	UPROPERTY(Transient) TArray<TObjectPtr<USoundConcurrency>> PoolLimits;
+	UPROPERTY(Transient) TObjectPtr<USoundConcurrency> LooseLimit;
+	USoundConcurrency* MakeLimit(int32 MaxCount);
 
 	/** The loops AttachLoop started that are still alive, each with the volume its caller asked for and the multiplier it
 	 *  was last given (asked volume x Master x Effects): when the sliders' product changes, every loop still at that
@@ -176,6 +211,15 @@ private:
 	bool bBirdFlying = false;
 	bool bVacuum = false;
 	bool bOpenSea = false;
+	/** NoteVoice's lines still playing (a handful at most) and how far the mix has made room for them, 0..1, eased. */
+	TArray<TWeakObjectPtr<UAudioComponent>> Voices;
+	float VoiceDuck = 0.f;
+	bool bMenuPaused = false;
+	/** The level the current music cue was last asked for, and when its fade-in ends (no level change cuts into it). */
+	float MusicLevel = -1.f;
+	double MusicFadeInEnds = 0.0;
+	/** Every tenth of a second: the voice duck, and the music's level following the sliders, the duck and the menu. */
+	void UpdateMusicLevel(float DeltaTime);
 	/** SetMusicHold's holders. */
 	TArray<TWeakObjectPtr<const UObject>> MusicHolds;
 	TMap<FIntPoint, FTreeCell> TreeGrid;
@@ -208,7 +252,10 @@ private:
 	void UpdateClub();
 	void UpdateMusic();
 	FName ComputeMood() const;
-	USoundBase* Pick(FName Pool);
+	/** A take of the pool (or of its stand-in), never the same twice running; OutGain: its level trim. */
+	USoundBase* Pick(FName Pool, float* OutGain = nullptr);
+	/** Pick for a one-shot: also the pool, for its limit and the double-trigger guard. */
+	USoundBase* PickPool(FName Pool, float& OutGain, FPool*& OutPool);
 	void PlayAt(FName Pool, const FVector& Where, float Volume, USoundAttenuation* Attenuation, float PitchJitter = 0.04f);
 	float PanOf(const FVector& Where) const;
 	float SunAltitude() const;
