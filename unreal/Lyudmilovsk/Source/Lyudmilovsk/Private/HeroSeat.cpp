@@ -1,4 +1,5 @@
 #include "HeroSeat.h"
+#include "Audio/LyudSoundscape.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 
@@ -169,6 +170,11 @@ void AHeroSeat::StandUp(bool bKeepSequence)
 		return;
 	}
 	bSitting = false;
+	// and lets go of it, more quietly
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Sound->PlayEffect(TEXT("sail_bump_wood"), Trigger->GetComponentLocation() - FVector(0.f, 0.f, 50.f), 0.14f);
+	}
 	if (!bKeepSequence && IsValid(SequenceActor))
 	{
 		// the view the sequence ends on (the screen, close up), kept before Stop gives the view back to his eyes in a cut
@@ -242,6 +248,14 @@ void AHeroSeat::StartSit(APlayerController* PC, bool bSkipToEnd)
 		Data->TransformOriginActor = this;
 	}
 	SequenceActor->FinishSpawning(FTransform::Identity);
+	// the chair takes his weight as the sit begins (not on a load, which sits him down unseen)
+	if (!bSkipToEnd)
+	{
+		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Sound->PlayEffect(TEXT("sail_bump_wood"), Trigger->GetComponentLocation() - FVector(0.f, 0.f, 50.f), 0.25f);
+		}
+	}
 	if (ULevelSequencePlayer* Player = SequenceActor->GetSequencePlayer())
 	{
 		Player->Play();
