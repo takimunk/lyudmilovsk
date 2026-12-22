@@ -202,6 +202,8 @@ namespace
 			if (T < 0.02f) Fired = 0;
 			const float At[7] = { 1.f, 12.f, 24.f, 34.f, 44.f, 56.f, 70.f }, Dist[7] = { 12000.f, 8000.f, 4500.f, 1800.f, 500.f, 2500.f, 7000.f }, Pan[7] = { 0.8f, 0.7f, 0.5f, 0.3f, 0.f, -0.5f, -0.8f };
 			for (int K = Fired; K < 7; K++) if (T >= At[K]) { A.Strike(Dist[K], Pan[K]); Fired = K + 1; } } });
+		// the weather switches from drizzle to rain at 10 s (the kind is 0/1 at the switch)
+		S.push_back({ "drizzle_switch", 45.f, [](float T, FAmbienceParams& P, FAmbience&) { P.Rain = 2.f; P.Drizzle = T < 10.f ? 1.f : 0.f; } });
 		// the pier's head: the beach's breakers 160 m behind, the water slopping round the piles below
 		S.push_back({ "pier_head", 30.f, [](float, FAmbienceParams& P, FAmbience&) {
 			P.WindSpeed = 5.f; P.SurfHeight = 0.6f; P.SurfPeriod = 4.8f; P.SurfDistance = 160.f; P.SurfPan = -0.8f; P.OverWater = 1.f; } });
@@ -472,6 +474,36 @@ namespace
 			// passed or failed by the noise's draw.)
 			const float Early = MeanOf(R.VoiceRmsPerSecond[Thunder], 2, 35), Rumble = MeanOf(R.VoiceRmsPerSecond[Thunder], 37, 44);
 			Check(Early < 1e-4f && Rumble > 0.01f, "the far storm rumbles before it arrives, not before its sound can", Early, Rumble);
+		}
+		{
+			// a change of what falls is a change of the sound, not a cut: drizzle's hiss is brighter (its share over 4 kHz)
+			// and rain louder; the quarter second after the switch has moved under a fifth of the way to where the rain
+			// settles half a minute later
+			const FResult R = Run(Find("drizzle_switch"));
+			auto At = [&R](float From, float To, float& OutRms, float& OutBright)
+			{
+				double E = 0, Hi = 0;
+				float Lp = 0.f;
+				const float A = 1.f - std::exp(-2.f * 3.14159265f * 4000.f / SR);
+				const int A0 = int(From * SR), A1 = int(To * SR);
+				for (int I = A0 - 2000; I < A1; I++)
+				{
+					Lp += A * (R.L[I] - Lp);
+					if (I >= A0)
+					{
+						E += double(R.L[I]) * R.L[I];
+						Hi += double(R.L[I] - Lp) * (R.L[I] - Lp);
+					}
+				}
+				OutRms = float(std::sqrt(E / std::max(A1 - A0, 1)));
+				OutBright = float(Hi / std::max(E, 1e-12));
+			};
+			float Rb, Bb, Rj, Bj, Rl, Bl;
+			At(9.f, 10.f, Rb, Bb);
+			At(10.f, 10.25f, Rj, Bj);
+			At(40.f, 45.f, Rl, Bl);
+			const float Moved = std::fabs(Bj - Bb) / std::max(std::fabs(Bl - Bb), 1e-6f);
+			Check(Moved < 0.2f && std::fabs(Bl - Bb) > 0.02f, "drizzle turning to rain eases over seconds, not in a buffer (share of the change at once, the change)", Moved, Bb - Bl);
 		}
 		{
 			// on the pier the breakers are far, but the water slops round the piles right under the feet

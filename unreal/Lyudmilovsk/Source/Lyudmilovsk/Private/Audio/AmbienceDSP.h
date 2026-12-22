@@ -245,6 +245,9 @@ namespace LyudAudio
 		FSmooth SEnc, SRain, SLeaves, SCrick, SSurfH, SSurfD, SSurfPan;
 		// the master level, per sample (Render's last loop)
 		FSmooth SMaster;
+		// the kind of what falls (drizzle, showers, hail), eased over ~12 s at the weather's switches (Render)
+		float KindDrizzle = 0.f, KindShowery = 0.f, KindHail = 0.f;
+		bool bKindSet = false;
 		float Time = 0.f;
 		std::vector<float> Tmp;
 		// the output limiter: the peak it follows and its release per sample

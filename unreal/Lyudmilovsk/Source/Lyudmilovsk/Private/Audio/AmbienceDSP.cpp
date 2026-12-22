@@ -180,6 +180,8 @@ namespace LyudAudio
 		SSurfD.Init(0.6f, SampleRate / Block, 1000.f);
 		SSurfPan.Init(0.4f, SampleRate / Block);
 		LimEnv = 0.f;
+		KindDrizzle = KindShowery = KindHail = 0.f;
+		bKindSet = false;
 		LimRelease = std::exp(-1.f / (0.25f * SampleRate));
 		Grains.reserve(256);
 		Breaks.resize(6);
@@ -594,8 +596,23 @@ namespace LyudAudio
 		}
 	}
 
-	void FAmbience::Render(float* L, float* R2, int Num, const FAmbienceParams& P)
+	void FAmbience::Render(float* L, float* R2, int Num, const FAmbienceParams& Given)
 	{
+		// what falls changes its kind at the weather's switches (drizzle to rain, showers, hail with a thunderstorm): the
+		// kinds are 0/1 there, and the rain's hiss, its ticks and the knocks stepped with them in one buffer. Eased
+		// here over ~12 s, so a change of the weather's type is a change of the sound, never a cut.
+		FAmbienceParams P = Given;
+		{
+			// (the first buffer takes the weather as it is: a game started in a drizzle does not ease into it)
+			const float K = bKindSet ? 1.f - std::exp(-float(Num) / (Rate * 12.f)) : 1.f;
+			bKindSet = true;
+			KindDrizzle += K * (Clamp(Given.Drizzle, 0.f, 1.f) - KindDrizzle);
+			KindShowery += K * (Clamp(Given.Showery, 0.f, 1.f) - KindShowery);
+			KindHail += K * (Clamp(Given.Hail, 0.f, 1.f) - KindHail);
+			P.Drizzle = KindDrizzle;
+			P.Showery = KindShowery;
+			P.Hail = KindHail;
+		}
 		// scratch kept between calls: no allocation on the audio thread once it has grown (the bed, then what came
 		// through the walls while the near voices are rendered)
 		if (Tmp.size() < size_t(Num) * 4)
