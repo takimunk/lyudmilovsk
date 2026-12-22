@@ -115,6 +115,10 @@ void ULyudGradeSubsystem::Tick(float DeltaTime)
 	const float Rain = LyudMath::SmoothRange(0.1f, 3.f, W.PrecipRate);
 
 	WinterNight = Winter * Dark;
+	// the winter's blue hour over snow (the sun 2 to 10 degrees down): the cosiest light of the year, the snow and the
+	// shade deep blue, the lit windows and the lamps orange against it; gone by full night, so the nights stay as they were
+	const float Snowy = LyudMath::SmoothRange(1.f, 8.f, W.SnowDepthCm);
+	BlueHour = Winter * (0.4f + 0.6f * Snowy) * LyudMath::SmoothRange(3.f, -2.f, SunAlt) * LyudMath::SmoothRange(-13.f, -7.f, SunAlt) * (1.f - 0.5f * Rain);
 	SummerDay = Summer * Day * (1.f - 0.6f * W.CloudCover);
 	Golden = Summer * GoldenSun * Clear;
 	Grey = FMath::Clamp(LyudMath::SmoothRange(0.6f, 1.f, W.CloudCover) * Day * 0.7f + Rain * 0.5f, 0.f, 1.f);
@@ -127,19 +131,20 @@ void ULyudGradeSubsystem::Tick(float DeltaTime)
 	const float G = 0.03f * Golden * K;        // low summer sun: warm highlights
 	const float M = 0.06f * Grey * K;          // grey and wet: muted colour
 	const float F = 0.06f * Haze * K;          // fog: flatter
+	const float U = 0.06f * BlueHour * K;      // the winter blue hour: the blue and the orange pulled apart
 
 	FPostProcessSettings& S = Grade->Settings;
-	S.ColorGainShadows = Tint(1.f - 0.55f * B - 0.25f * A, 1.f - 0.15f * B - 0.1f * A, 1.f + 0.45f * B + 0.35f * A);
+	S.ColorGainShadows = Tint(1.f - 0.55f * B - 0.25f * A - 0.6f * U, 1.f - 0.15f * B - 0.1f * A - 0.12f * U, 1.f + 0.45f * B + 0.35f * A + 0.35f * U);
 	// (an offset's W is a luminance offset, unlike the multipliers' W = 1)
 	S.ColorOffsetShadows = FVector4(0.f, 0.f, 0.004f * A + 0.003f * B, 0.f);
 	S.ColorSaturationShadows = Tint(1.f + 0.4f * B - M, 1.f + 0.4f * B - M, 1.f + 0.4f * B - M);
-	S.ColorGainMidtones = Tint(1.f - 0.25f * B + 0.1f * A + 0.15f * G, 1.f - 0.08f * B + 0.1f * A, 1.f + 0.2f * B + 0.2f * A - 0.1f * G);
+	S.ColorGainMidtones = Tint(1.f - 0.25f * B + 0.1f * A + 0.15f * G - 0.3f * U, 1.f - 0.08f * B + 0.1f * A - 0.05f * U, 1.f + 0.2f * B + 0.2f * A - 0.1f * G + 0.25f * U);
 	S.ColorGammaMidtones = Tint(1.f + 0.3f * A, 1.f + 0.3f * A, 1.f + 0.3f * A);
 	S.ColorContrastMidtones = Tint(1.f - 0.4f * A - F, 1.f - 0.4f * A - F, 1.f - 0.4f * A - F);
 	S.ColorSaturationMidtones = Tint(1.f + 0.4f * A - M, 1.f + 0.4f * A - M, 1.f + 0.4f * A - M);
 	// the lamps stay sodium-warm: the highlights get a touch more colour, never the blue
-	S.ColorSaturationHighlights = Tint(1.f + 0.6f * B - 0.5f * M, 1.f + 0.6f * B - 0.5f * M, 1.f + 0.6f * B - 0.5f * M);
-	S.ColorGainHighlights = Tint(1.f + 0.4f * G + 0.08f * B, 1.f + 0.15f * G + 0.02f * B, 1.f - 0.25f * G - 0.05f * B);
+	S.ColorSaturationHighlights = Tint(1.f + 0.6f * B + 1.2f * U - 0.5f * M, 1.f + 0.6f * B + 1.2f * U - 0.5f * M, 1.f + 0.6f * B + 1.2f * U - 0.5f * M);
+	S.ColorGainHighlights = Tint(1.f + 0.4f * G + 0.08f * B + 0.25f * U, 1.f + 0.15f * G + 0.02f * B + 0.06f * U, 1.f - 0.25f * G - 0.05f * B - 0.2f * U);
 	S.ColorContrast = Tint(1.f - 0.5f * F, 1.f - 0.5f * F, 1.f - 0.5f * F);
 
 	// indoors it eases out over a few seconds (the eye's own adaptation is ALyudSky's)
@@ -161,6 +166,6 @@ void ULyudGradeSubsystem::Tick(float DeltaTime)
 
 FString ULyudGradeSubsystem::DebugReport() const
 {
-	return FString::Printf(TEXT("GRADE outdoor %.2f winter-night %.2f summer-day %.2f golden %.2f grey %.2f haze %.2f sky haze x%.2f"),
-		Outdoor, WinterNight, SummerDay, Golden, Grey, Haze, HazeScale);
+	return FString::Printf(TEXT("GRADE outdoor %.2f winter-night %.2f blue-hour %.2f summer-day %.2f golden %.2f grey %.2f haze %.2f sky haze x%.2f"),
+		Outdoor, WinterNight, BlueHour, SummerDay, Golden, Grey, Haze, HazeScale);
 }

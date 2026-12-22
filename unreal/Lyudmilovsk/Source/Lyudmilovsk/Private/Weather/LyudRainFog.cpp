@@ -706,8 +706,13 @@ void ALyudRainFx::UpdateFog(const FLyudRainFogWeather& W, float DeltaSeconds)
 	}
 	// the haze's colour: the sky's light, a little blue in the clean air, grey in the wet
 	FLinearColor Tint = FMath::Lerp(FLinearColor(0.6f, 0.7f, 0.88f), FLinearColor(0.7f, 0.74f, 0.78f), FMath::Max(W.Cloud, W.Fog));
-	// thick snow in the air scatters white
-	Tint = FMath::Lerp(Tint, FLinearColor(0.86f, 0.88f, 0.9f), W.Snow * FMath::SmoothStep(400.f, 40.f, W.VisibilityM));
+	// thick snow in the air: a pale cold blue whiteout (the sky's blue light scattered round and round between the
+	// flakes; a blizzard reads blue-white, never grey), bluer as the light goes at dusk
+	// (RainFogSmooth: FMath::SmoothStep with its edges reversed answered 0 below the first, so the old white went on in
+	// clear air and off in the whiteout)
+	const float SnowAir = W.Snow * RainFogSmooth(600.f, 40.f, W.VisibilityM);
+	const float Dim = RainFogSmooth(0.6f, 0.05f, Light);
+	Tint = FMath::Lerp(Tint, FMath::Lerp(FLinearColor(0.8f, 0.86f, 0.95f), FLinearColor(0.62f, 0.73f, 0.94f), Dim), SnowAir);
 	const FLinearColor In = FMath::Lerp(FogBase.Inscatter, Tint * Light, A);
 	const FLinearColor& Was = C->FogInscatteringLuminance;
 	const float InTol = FMath::Max(FMath::Max3(In.R, In.G, In.B) * 1e-3f, 1e-6f);

@@ -73,6 +73,9 @@ private:
 		int32 Instance = -1;      // its instance in Panes[Tint] (kept for good; unlit = scaled to nothing)
 	};
 	TArray<FWindow> Windows;
+	/** The panes' glow over their own intensity now: up to ~1.7x in the twilight (the blue hour's sky is bright, the
+	 *  eye not yet adapted to the night: a lit window must still read warm against it), 1 by night and by day. */
+	float GlowBoost = 1.f;
 	TMap<FName, int32> ById;
 	TMap<FName, TArray<int32>> ByFlat;
 	bool bDirty = true;

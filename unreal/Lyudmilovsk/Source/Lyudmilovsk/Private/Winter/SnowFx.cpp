@@ -89,16 +89,26 @@ void ALyudSnowFx::BuildMesh()
 	}
 }
 
-void ALyudSnowFx::Drive(const FVector& Camera, float Density, const FVector& Wind, const FLinearColor& Style, float DeltaSeconds)
+void ALyudSnowFx::Drive(const FVector& Camera, float Density, const FVector& Wind, float Gustiness, const FLinearColor& Style, float DeltaSeconds, float FadeSeconds)
 {
 	if (!Flakes->GetStaticMesh())
 	{
 		BuildMesh();
 	}
 	// ease in and out (a shower's edge, a forced change)
-	const float K = 1.f - FMath::Exp(-DeltaSeconds / 3.f);
+	const float K = 1.f - FMath::Exp(-FadeSeconds / 3.f);
 	Shown += (Density - Shown) * K;
 	ShownStyle += (Style - ShownStyle) * K;
+	// the wind the flakes feel eases too (a gust takes them over a second, not in a frame)
+	const float Dt = FMath::Clamp(DeltaSeconds, 0.f, 0.1f);
+	ShownWind += (FVector2D(Wind.X, Wind.Y) - ShownWind) * (1.f - FMath::Exp(-Dt / 0.8f));
+	// how far the air has carried them and how far they have fallen: integrated, wrapped where every flake's own
+	// share of it (a twentieth step, winter_hlsl.py FLAKES_WPO) comes round whole
+	const float FallCmS = 100.f * ShownStyle.G;
+	const double WrapXY = BoxCm * DriftWrap, WrapZ = BoxHeightCm * DriftWrap;
+	DriftX = FMath::Fmod(DriftX + ShownWind.X * Dt + WrapXY, WrapXY);
+	DriftY = FMath::Fmod(DriftY + ShownWind.Y * Dt + WrapXY, WrapXY);
+	Fallen = FMath::Fmod(Fallen + FallCmS * Dt, WrapZ);
 	const bool bShow = Shown > 0.005f && MID;
 	Flakes->SetVisibility(bShow);
 	if (!bShow)
@@ -106,9 +116,10 @@ void ALyudSnowFx::Drive(const FVector& Camera, float Density, const FVector& Win
 		return;
 	}
 	SetActorLocation(Camera);
-	// every frame: the names made once, not looked up in the name table three times a frame
-	static const FName BoxName(TEXT("Box")), WindName(TEXT("Wind")), StyleName(TEXT("Style"));
+	// every frame: the names made once, not looked up in the name table four times a frame
+	static const FName BoxName(TEXT("Box")), DriftName(TEXT("Drift")), AirName(TEXT("Air")), StyleName(TEXT("Style"));
 	MID->SetVectorParameterValue(BoxName, FLinearColor(BoxCm, BoxCm, BoxHeightCm, Shown));
-	MID->SetVectorParameterValue(WindName, FLinearColor(float(Wind.X), float(Wind.Y), 0.f, 0.f));
+	MID->SetVectorParameterValue(DriftName, FLinearColor(float(DriftX), float(DriftY), float(Fallen), 0.f));
+	MID->SetVectorParameterValue(AirName, FLinearColor(float(ShownWind.X), float(ShownWind.Y), FMath::Clamp(Gustiness, 0.f, 1.f), FallCmS));
 	MID->SetVectorParameterValue(StyleName, ShownStyle);
 }

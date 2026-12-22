@@ -588,7 +588,8 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 		L->SetIntensity(1800.f);
 		L->SetAttenuationRadius(1500.f);
 		L->SetSourceRadius(20.f);
-		L->SetLightColor(FLinearColor(1.f, 0.78f, 0.52f));
+		// the lamp heads' own warm orange (ALyudCityWindows' lamp tint): orange pools on the snow under a blue dusk
+		L->SetLightColor(FLinearColor(1.f, 0.72f, 0.43f));
 		L->SetVisibility(false);
 		L->bAffectsWorld = true;
 		L->SetupAttachment(RootComponent);

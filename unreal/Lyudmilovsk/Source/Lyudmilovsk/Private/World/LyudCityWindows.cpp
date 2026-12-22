@@ -209,7 +209,9 @@ bool ALyudCityWindows::ScheduleLit(const FWindow& W, const FDateTime& Now, float
 		return false;
 	}
 	const float Bed = 21.5f + Frac(W.Hash, 200 + Evening) * 4.f;      // 21:30 .. 01:30
-	const float Home = 16.5f + Frac(W.Hash, 300 + Day) * 3.f;         // 16:30 .. 19:30 (only matters once it is dark)
+	// 16:30 .. 19:30 (only matters once it is dark); a third are in already (the old, the children back from school,
+	// the ones on the early shift), so a winter's dusk at four has its windows lit
+	const float Home = Frac(W.Hash, 350 + Day) < 0.33f ? 14.5f : 16.5f + Frac(W.Hash, 300 + Day) * 3.f;
 	const float Rise = 5.75f + Frac(W.Hash, 400 + Day) * 2.f;         // 05:45 .. 07:45
 	bool bAwake;
 	if (H >= 12.f)
@@ -243,6 +245,24 @@ void ALyudCityWindows::Refresh(bool bForceRebuild)
 		SunAlt = It->SunAltitude();
 	}
 	const bool bAll = CVarCityWindowsAll.GetValueOnGameThread() != 0;
+	// the twilight's glow (the sun 4 degrees up to 12 down, most round -3..-7): set on the few tints' materials only
+	// when it has moved by 2%
+	{
+		auto Ramp = [](float A, float B, float X) { const float T = FMath::Clamp((X - A) / (B - A), 0.f, 1.f); return T * T * (3.f - 2.f * T); };
+		const float Want = 1.f + 0.7f * Ramp(4.f, -1.f, SunAlt) * Ramp(-12.f, -6.f, SunAlt);
+		if (FMath::Abs(Want - GlowBoost) > 0.02f || (Want == 1.f && GlowBoost != 1.f))
+		{
+			GlowBoost = Want;
+			static const FName IntensityName(TEXT("Intensity"));
+			for (int32 Ti = 0; Ti < Mids.Num() && Ti < NumTints; Ti++)
+			{
+				if (Mids[Ti])
+				{
+					Mids[Ti]->SetScalarParameterValue(IntensityName, CityWindowsTints[Ti].Intensity * GlowBoost);
+				}
+			}
+		}
+	}
 	// the shop windows near the viewer: the pane steps aside so the lit room behind the glass is what he sees
 	// (checked here, every CheckSeconds, never per frame; 6 m of slack so a window on the edge does not flicker)
 	const float RoomCm = CVarCityWindowsRoom.GetValueOnGameThread() * 100.f;

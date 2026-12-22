@@ -47,8 +47,11 @@ namespace LyudWinter
 		std::vector<float> Ground; // cm (the landscape or the bed); NoGround where the trace found none
 		std::vector<float> Top;    // cm, the highest surface over the cell (Ground when nothing stands there)
 		std::vector<uint8_t> Kind; // ECell
-		/** 0 the wild (forest, fields) .. 255 the town (within ~50 m of a roof, fading out by ~110 m): its snow is kept low. */
-		std::vector<uint8_t> Urban;
+		/** The distance to the nearest roof, in RoofDistStepM steps (255: that far or more). The town (within ~50 m of a
+		 *  roof, fading out by ~110 m) keeps its snow low, but right at a wall's foot (within ~2-4 m) the lee drift may
+		 *  pile up deep (FSnowInputs::MaxWallM): FSnowField::CapAt reads both from it. */
+		std::vector<uint8_t> RoofDist;
+		static constexpr float RoofDistStepM = 0.5f;
 		static constexpr float NoGround = -1.0e9f;
 
 		void Init(int InW, int InH, double InX0, double InY0, float InCell);
@@ -56,7 +59,7 @@ namespace LyudWinter
 		int Index(int X, int Y) const { return Y * W + X; }
 		/** Kind from the heights: none (no ground or under SeaZ + 30 cm), roof, open; forest cells (marked before) stay. */
 		void Classify(float SeaZ);
-		/** Urban from the distance to the nearest roof. */
+		/** RoofDist: the distance to the nearest roof. */
 		void ComputeUrban(const FParallel& Par);
 		/** Drops lone roofs (lamp posts, tree trunks, a pole's cap): a roof cell needs 3 of its 8 neighbours roofed. */
 		void CleanRoofs();
@@ -97,6 +100,14 @@ namespace LyudWinter
 		/** The deepest snow in the wild (forest, lee slopes) and in the town (people walk there: no more than this). */
 		float MaxDepthM = 1.5f;
 		float MaxTownM = 0.15f;
+		/** Against a wall (its foot, ~2 m out, fading by ~4 m: off the paths, which are cut anyway) the lee drift may
+		 *  pile up this deep even in the town: the drifts that grow against the houses, sheds and fences. */
+		float MaxWallM = 0.6f;
+		/** How much of this snow pack has melted away since its peak, 0 .. 1 (1 - level / peak; 0 while it builds).
+		 *  The melt is patchy: south-facing slopes and open sunny ground go first, the shade of houses and hills, the
+		 *  forest and the deep drifts keep their snow longest (FSnowField::ComputeFactor folds it into Factor, so the
+		 *  depth still goes smoothly to nothing everywhere as the level does). */
+		float MeltOut = 0.f;
 		/** The forest keeps more of what falls (no wind takes it, the sun and the thaw reach it less). */
 		float ForestGain = 2.2f;
 	};
@@ -142,12 +153,14 @@ namespace LyudWinter
 		std::vector<uint8_t> Open;
 		/** Snow depth, m. */
 		std::vector<float> Depth;
-		/** The drift factor at 2 m (cover grid): how much of the level depth lies there once drifted (mean 1). */
+		/** The drift factor at 2 m (cover grid): how much of the level depth lies there once drifted (mean 1), times
+		 *  the patchy melt-out (FSnowInputs::MeltOut). */
 		std::vector<float> Factor;
 
 		/** Field grid over the cover (Cell cm), Open from the cover's roofs unless OpenFine (same size) is given. */
 		void Setup(const FCover& C, float InCell, const std::vector<uint8_t>* OpenFine = nullptr);
-		/** Weighs the basis by the inputs' rose into Factor (mean 1 over the open ground, Transport blended in). */
+		/** Weighs the basis by the inputs' rose into Factor (mean 1 over the open ground, Transport blended in; the
+		 *  melt-out's patches folded in). */
 		void UpdateFactor(const FCover& C, const FDriftBasis& B, const FSnowInputs& In, const FParallel& Par) { ComputeFactor(C, B, In, Par, Factor); }
 		/** The same into Out (a worker thread computes it while the field is in use). */
 		static void ComputeFactor(const FCover& C, const FDriftBasis& B, const FSnowInputs& In, const FParallel& Par, std::vector<float>& Out);
@@ -158,7 +171,8 @@ namespace LyudWinter
 		float DriftedM(const FCover& C, const FSnowInputs& In, int X, int Y) const;
 		float DepthAt(double X, double Y) const;
 		bool Valid() const { return W > 0 && (int)Depth.size() == W * H; }
-		/** The deepest the snow may lie at a world point: the wild's MaxDepthM, the town's MaxTownM, blended by Urban. */
+		/** The deepest the snow may lie at a world point: the wild's MaxDepthM, the town's MaxTownM, blended by the
+		 *  distance to the nearest roof, and MaxWallM right at a wall's foot. */
 		float CapAt(const FCover& C, const FSnowInputs& In, double WX, double WY) const;
 	private:
 		float FactorAt(const FCover& C, double WX, double WY) const;

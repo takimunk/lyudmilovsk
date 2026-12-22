@@ -74,6 +74,8 @@ namespace
 		{ TEXT("activestar"), TEXT("lyud.Sun.Activity"), 3.f, 1.f },
 		{ TEXT("snowcover"), TEXT("lyud.Weather.SnowDepth"), 30.f, -1.f },
 		{ TEXT("drifts"), TEXT("lyud.Winter.Drift"), 1.f, -1.f },
+		// the spring's patchy melt, 60% of the pack gone: the south slopes and the roofs bare, the shade and the drifts white
+		{ TEXT("meltout"), TEXT("lyud.Winter.MeltOut"), 0.6f, -1.f },
 		{ TEXT("canopy"), TEXT("lyud.Winter.Canopy"), 1.f, -1.f },
 		{ TEXT("seaice"), TEXT("lyud.Weather.SeaIce"), 30.f, -1.f },
 		{ TEXT("lowwater"), TEXT("lyud.Winter.LowWaterNow"), 1.f, -1.f },

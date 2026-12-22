@@ -60,6 +60,10 @@ namespace
 	TAutoConsoleVariable<float> CVarWinterIce(TEXT("lyud.Winter.Ice"), -1.f, TEXT("Force the sea ice cover 0..1 (negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarWinterIceCm(TEXT("lyud.Winter.IceCm"), -1.f, TEXT("Force the sea ice's thickness, cm (negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarWinterAge(TEXT("lyud.Winter.Age"), -1.f, TEXT("Force the snow's age, days since fresh snow (negative: the weather's)."));
+	/** Metres one cycle of the spindrift's flow runs (winter_hlsl.py FLOW_M: keep them equal). */
+	constexpr float WinterBlowFlowM = 24.f;
+	TAutoConsoleVariable<float> CVarWinterMeltOut(TEXT("lyud.Winter.MeltOut"), -1.f,
+		TEXT("Force how much of the snow pack has melted since its peak 0..0.98 (the spring's patchy melt: south slopes and roofs first; negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarWinterCanopy(TEXT("lyud.Winter.Canopy"), -1.f, TEXT("Force the snow on the branches 0..1 (negative: from the snowfall, wind and thaw)."));
 	TAutoConsoleVariable<float> CVarWinterAutoClear(TEXT("lyud.Winter.AutoClearHours"), 5.f, TEXT("Hours after snow begins to lie that a path far from the camera is cleared by somebody unseen."));
 	TAutoConsoleVariable<float> CVarWinterLowWater(TEXT("lyud.Winter.LowWater"), 70.f, TEXT("How far the sea goes down over the winter, cm (the island railway's rails 30 cm under high water stand dry)."));
@@ -230,6 +234,10 @@ namespace LyudWinter
 		double CanopyHours = -1.0;
 		float RoseHistory[8] = {};
 		float TransportSum = 0.f;
+		/** This snow pack's peak level, cm (the melt-out is measured from it; 0 when the ground is bare). */
+		float PeakCm = 0.f;
+		/** The melt-out the drift factor was last computed for. */
+		float FactorMelt = 0.f;
 		double LastWeatherHours = -1.0;
 		FString Note;
 
@@ -348,6 +356,20 @@ void ULyudWinterSubsystem::ReadWeather(float DeltaTime)
 	const double Hours = W.Hours;
 	auto Drift = [&S](const LyudWeather::FWeatherState& X, float DtH)
 	{
+		// the pack's peak: the melt-out (patchy, FSnowInputs::MeltOut) is how far below it the level has gone. Fresh
+		// snow on a half-melted pack whitens it again: the peak comes down toward the level as it falls
+		if (X.SnowDepthCm <= 0.5f)
+		{
+			S.PeakCm = 0.f;
+		}
+		else if (X.SnowDepthCm >= S.PeakCm)
+		{
+			S.PeakCm = X.SnowDepthCm;
+		}
+		else if (X.SnowfallCmPerHour > 0.05f && DtH > 0.f)
+		{
+			S.PeakCm = FMath::Max(X.SnowDepthCm, S.PeakCm - 3.f * X.SnowfallCmPerHour * DtH);
+		}
 		if (X.SnowDepthCm > 1.f && DtH > 0.f)
 		{
 			// fresh, dry snow drifts; old, crusted or wet snow hardly moves
@@ -378,6 +400,7 @@ void ULyudWinterSubsystem::ReadWeather(float DeltaTime)
 		{
 			S.TransportSum = 0.f;
 			FMemory::Memzero(S.RoseHistory);
+			S.PeakCm = 0.f;
 		}
 		// no snow lying now (summer, a thaw): the rose is zero, as the next Drift of this very state would make it, so
 		// the season's replay (thousands of weather steps in one frame) cannot matter
@@ -460,6 +483,14 @@ void ULyudWinterSubsystem::ReadWeather(float DeltaTime)
 
 	S.In.LevelCm = Now.LevelCm;
 	S.In.SnowfallCmPerHour = Now.SnowfallCmPerHour;
+	// the spring's patchy melt: how far below this pack's peak the level is now (the peak follows the weather's own
+	// pack; a forced depth counts as a peak of its own)
+	{
+		const float ForceMelt = CVarWinterMeltOut.GetValueOnGameThread();
+		const float Peak = ForceSnow >= 0.f ? Now.LevelCm : FMath::Max(S.PeakCm, Now.LevelCm);
+		Now.MeltOut = ForceMelt >= 0.f ? FMath::Clamp(ForceMelt, 0.f, 0.98f) : (Peak > 0.5f ? FMath::Clamp(1.f - Now.LevelCm / Peak, 0.f, 0.98f) : 0.f);
+		S.In.MeltOut = Now.MeltOut;
+	}
 	S.In.Transport = Now.Drift;
 	S.In.Density = W.SnowDensity;
 	// leads and floes belong to the freeze's start and its break-up: from ~60% of the weather's cover the open sea is
@@ -960,10 +991,13 @@ void ULyudWinterSubsystem::StepSnow(float DeltaTime)
 	{
 		RoseDiff += FMath::Abs((RoseSum > 0.f ? S.In.Rose[D] / RoseSum : 0.f) - S.FactorRose[D]);
 	}
-	if (!S.bFactorBusy && !S.bFactorReady && (S.FactorT < 0.f || FMath::Abs(S.In.Transport - S.FactorT) > 0.03f || RoseDiff > 0.08f))
+	// (and every 2% of the spring's melt-out: the patches go bare one by one, the field following within a second)
+	if (!S.bFactorBusy && !S.bFactorReady && (S.FactorT < 0.f || FMath::Abs(S.In.Transport - S.FactorT) > 0.03f || RoseDiff > 0.08f
+		|| FMath::Abs(S.In.MeltOut - S.FactorMelt) > 0.02f))
 	{
 		S.bFactorBusy = true;
 		S.FactorT = S.In.Transport;
+		S.FactorMelt = S.In.MeltOut;
 		for (int32 D = 0; D < 8; D++)
 		{
 			S.FactorRose[D] = RoseSum > 0.f ? S.In.Rose[D] / RoseSum : 0.f;
@@ -1296,6 +1330,8 @@ void ULyudWinterSubsystem::UpdateCollection()
 	Vec(TEXT("Ice"), WinterVec(S.IceP.OpenStripM, S.IceP.StripNoiseM, bIce ? S.IceP.Cover : 0.f, S.IceP.ThicknessCm));
 	Vec(TEXT("IceRail"), WinterVec(S.IceP.RailY, S.IceP.RailX0, S.IceP.RailX1, S.IceP.RailHalfWidthM));
 	Vec(TEXT("IceDrift"), WinterVec(S.IceP.DriftX, S.IceP.DriftY, S.IceP.SeaZ, float(S.IceP.Seed)));
+	Vec(TEXT("Blow"), WinterVec(bReady ? BlowAmount : 0.f, float(BlowDir.X), float(BlowDir.Y), BlowPhase));
+	Vec(TEXT("Spring"), WinterVec(Now.MeltOut, 0.f, 0.f, 0.f));
 }
 
 void ULyudWinterSubsystem::UpdateDecal()
@@ -1537,6 +1573,10 @@ void ULyudWinterSubsystem::StepFlakes(float DeltaTime)
 	}
 	const ULyudWindSubsystem* Wind = GetWorld()->GetSubsystem<ULyudWindSubsystem>();
 	const FVector W = Wind ? Wind->GetMeanWind() * 100.0 : FVector::ZeroVector;
+	// the gust passing the camera now: the flakes speed up and slacken with it (eased in ALyudSnowFx), and the
+	// gustier the air the more they swirl
+	const float GustNow = Wind ? FMath::Clamp(Wind->GetGustAhead(Cam, 0.f), 0.5f, 1.8f) : 1.f;
+	const float Gusty = Wind ? FMath::Clamp((Wind->GetGustiness() - 0.1f) / 0.3f, 0.f, 1.f) : 0.f;
 	// the snowfall's kind, blended (no switch): calm light snow = big slow flakes drifting down; heavier = more, smaller;
 	// a blizzard = small fast flakes driven along, much of it swept off the ground near it, the air white
 	const float Ms = float(W.Size2D()) * 0.01f;
@@ -1551,7 +1591,16 @@ void ULyudWinterSubsystem::StepFlakes(float DeltaTime)
 	Style.A = FMath::Clamp(0.55f * Bliz + 0.35f * Now.BlowingSnow, 0.f, 0.8f);      // swept along the ground
 	Now.SnowfallKind = Density <= 0.f ? FName(TEXT("none")) : Bliz > 0.5f ? FName(TEXT("blizzard")) : Calm > 0.5f ? FName(TEXT("calm"))
 		: Fall > 2.f ? FName(TEXT("heavy")) : Fall > 0.7f ? FName(TEXT("moderate")) : FName(TEXT("light"));
-	Flakes->Drive(Cam, Density, FVector(W.X, W.Y, 0.0), Style, bAboard ? 1000.f : DeltaTime);
+	Flakes->Drive(Cam, Density, FVector(W.X, W.Y, 0.0) * GustNow, Gusty, Style, DeltaTime, bAboard ? 1000.f : DeltaTime);
+	// the spindrift over the snow (M_SnowDecal, MPC Blow): as much as the wind lifts, snaking downwind at about half
+	// the wind's speed; its phase runs over WinterBlowFlowM and wraps (the decal cross-fades two layers)
+	const float Lift = FMath::Clamp(FMath::Max(Now.BlowingSnow, 0.7f * Bliz) * (1.f - Sm(0.3f, 0.7f, Now.Melt)), 0.f, 1.f);
+	BlowAmount += (Lift - BlowAmount) * (1.f - FMath::Exp(-DeltaTime / 3.f));
+	if (Ms > 0.3f)
+	{
+		BlowDir = FVector2D(W.X, W.Y).GetSafeNormal();
+	}
+	BlowPhase = FMath::Fmod(BlowPhase + 0.5f * GustNow * Ms * FMath::Min(DeltaTime, 0.1f) / WinterBlowFlowM, 1.f);
 }
 
 void ULyudWinterSubsystem::KeepOffDecals()
@@ -1858,8 +1907,8 @@ FString ULyudWinterSubsystem::DebugReport() const
 		Dirty += (P.FreshCm + P.FreshBefore) >= 2.f;
 		Claimed += P.Claimed >= 0;
 	}
-	FString R = FString::Printf(TEXT("winter %s: level %.1f cm, snowfall %.2f cm/h (%s, blowing %.2f), drift %.2f from %.0f, age %.1f d, melt %.2f, canopy %.2f | patches %d (%d snowy, %d being cleared) | ice cover %.2f %.0f cm, sea z %.0f, solid tiles %d"),
-		Phases[int32(S.Phase)], Now.LevelCm, Now.SnowfallCmPerHour, *Now.SnowfallKind.ToString(), Now.BlowingSnow, Now.Drift, Now.DriftFromDeg, Now.SnowAgeDays, Now.Melt, Now.CanopySnow,
+	FString R = FString::Printf(TEXT("winter %s: level %.1f cm, snowfall %.2f cm/h (%s, blowing %.2f), drift %.2f from %.0f, age %.1f d, melt %.2f (out %.2f of a %.0f cm peak), canopy %.2f | patches %d (%d snowy, %d being cleared) | ice cover %.2f %.0f cm, sea z %.0f, solid tiles %d"),
+		Phases[int32(S.Phase)], Now.LevelCm, Now.SnowfallCmPerHour, *Now.SnowfallKind.ToString(), Now.BlowingSnow, Now.Drift, Now.DriftFromDeg, Now.SnowAgeDays, Now.Melt, Now.MeltOut, S.PeakCm, Now.CanopySnow,
 		int32(S.Paths.Patches.size()), Dirty, Claimed, Now.IceCover, Now.IceCm, S.IceP.SeaZ, Ice ? Ice->NumSolid() : 0);
 	if (S.Phase == LyudWinter::EPhase::Tracing)
 	{

@@ -21,7 +21,19 @@ trees. Everything is driven by `ULyudWinterSubsystem` (`Public/Winter/LyudWinter
 4. **Field** (1 m): level depth x factor, none under roofs; paths cut out (below). Capped by place (Dima,
    2026-10-29): the town (within ~50 m of a roof, fading out by ~110 m) keeps at most ~15 cm so people walk freely;
    the wild up to 1.5 m, the forest keeping 2.2x what falls (no wind takes it, the sun reaches it less) with the
-   deepest drifts in its lee.
+   deepest drifts in its lee. Right at a wall's foot (the 2 m cell next to a house, a shed, a kiosk, fading out by
+   ~4 m: off the pavements, which are paths and cut anyway) the lee drift may pile up to `MaxWallM` (60 cm) even in
+   town: the drifts that visibly grow against the houses as a windy winter goes on (`FCover::RoofDist`, the distance
+   to the nearest roof in 0.5 m steps, gives both the town's cap and the wall's).
+5. **Melt-out** (the spring, and any thaw that eats a pack): the weather's level falls evenly, but the snow does not
+   go evenly. `FSnowInputs::MeltOut` = 1 - level / this pack's peak (the subsystem keeps the peak; fresh snow on a
+   half-melted pack brings it back down toward the level). Every 2 m cell has the point of the melt where it goes
+   bare: early on south-facing slopes and open sunny ground, late in the shade of houses and hills (the horizon to
+   the south: the basis's Sx toward the south), under the forest and in deep drifts, patchy (a 6 m noise); folded
+   into the factor (recomputed on a worker every 2% of the melt), so the depth always goes smoothly to nothing as the
+   level does. The berms melt with the pack. The decal bares roofs, rails and benches at ~35-60% of the melt (a warm
+   roof, a sun-warmed rail) the same way (MPC `Spring.x`). `tools/winter/run.sh test` checks: the south slope bares
+   before the north, the forest keeps it, patches at 60%, no cell jumps in a 2% step, nothing left at 2%.
 
 The field goes to `/Game/Winter/RT_SnowDepth`; `M_Ground` lifts the landscape by it (world position offset; the
 landscape's collision stays at the ground, so the player wades: deep snow off the paths slows them to 42%).
@@ -49,7 +61,23 @@ landscape, or a wide even surface over it (paving under 60 cm that lifts most ne
 `ALyudSnowFx`: 40k flakes in a 22 x 22 x 12 m box round the camera (`M_SnowFlakes`: a quad per flake, the fall
 ~1 m/s, the wind's drift, a sway, wrapped round the camera in the world position offset; ~2 cm, far ones kept a pixel
 and fainter; none under a roof or below the snow's surface), as many as the weather's snowfall asks, lit as
-translucency by the scene (warm under the lamps). Hidden indoors and underground. The rain's splashes, rings and
+translucency by the scene (warm under the lamps). Hidden indoors and underground.
+
+How far the air has carried the flakes and how far they have fallen are integrated on the CPU (`Drift`, wrapped at
+20 boxes; every flake's own speed is a twentieth step, so the wraps never show) and the wind they feel eases over
+~1 s: before, the material moved them by wind x time, so a change of the wind by a hair, or of the fall's speed
+between kinds of snowfall, jumped every flake by metres. The wind is the mean wind times the gust passing the camera
+(`GetGustAhead`), so the snow surges and slackens with the gusts, and swirls in eddies (a world-space field, so
+neighbouring flakes turn together; stronger the gustier and the harder it blows; the low sheet is tossed up too).
+Each flake is drawn stretched along its motion across the view by what it covers in ~1/45 s: a blizzard's flakes fly
+by as streaks, a calm snow's drift down as flecks (`Air`: the wind, the gustiness, the fall's speed).
+
+**Spindrift**: in a wind that lifts the snow (the weather's `BlowingSnow`, or a blizzard), wisps of snow snake over the
+ground's snow along the wind in the snow decal (MPC `Blow`: amount, downwind, the flow's phase; two layers of stretched
+meandering noise slid downwind at about half the wind's speed and cross-faded over 24 m, so it never jumps), bright
+and matt, smoothing over the footprints, together with the flakes' low sheet streaming a metre or two over it.
+None in a thaw. The whiteout's haze is a pale cold blue, bluer at dusk (LyudRainFog.cpp; its white tint had its
+smoothstep's edges reversed and went on in clear air, off in the whiteout). The rain's splashes, rings and
 puddles are off on snow-covered ground (`ULyudRainFogSubsystem` asks `SnowOnGround`).
 
 ### Kinds of snowfall
@@ -100,10 +128,20 @@ bank, the island; a 3 m exact distance transform redone when the water moves 10 
 of the weather's cover the open sea is shut. Snow lies on it in streaks. The waves die under it (`ALyudSea::WindScale`). Where it is
 solid and >= 8 cm thick, box tiles round the player hold them.
 
+## Winter evenings
+
+The blue hour over snow (the sun 2 to 10 degrees down, `ULyudGradeSubsystem::BlueHour`, stronger with snow on the
+ground): the grade pulls the blue and the orange apart a little further (shadows and middle tones bluer, the lamps'
+highlights warmer and more saturated), gone by full night, so nights stay as they were. The town's windows: a third of
+the flats are home from 14:30, so a December dusk at four has its windows lit (the rest come home 16:30..19:30 as
+before), and every pane glows up to 1.7x its own intensity in the twilight (the sky still bright, the eye not yet
+adapted: a lit window reads warm against it), back to 1x by full night (`ALyudCityWindows::GlowBoost`, set on the five
+tints' materials only when it moves by 2%). The street lamps' light is the lamp heads' own warm orange.
+
 ## Console
 
-`lyud.Winter 0` off. `lyud.Winter.Snow / Snowfall / Drift / DriftFrom / Age / Canopy / Ice / IceCm` force a value
-(negative = the weather's). `lyud.Winter.Debug 1` on screen, `lyud.Winter.Report` to the log.
+`lyud.Winter 0` off. `lyud.Winter.Snow / Snowfall / Drift / DriftFrom / Age / Canopy / MeltOut / Ice / IceCm` force a
+value (negative = the weather's); F7 Weather has "Spring melt" (MeltOut 0.6). `lyud.Winter.Debug 1` on screen, `lyud.Winter.Report` to the log.
 
 ## Building and checking
 

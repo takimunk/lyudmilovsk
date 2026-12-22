@@ -647,6 +647,7 @@
  "ui.dev.wx.ph.activestar": "Busy star",
  "ui.dev.wx.ph.snowcover": "Snow on the ground",
  "ui.dev.wx.ph.drifts": "Snow drifts",
+ "ui.dev.wx.ph.meltout": "Spring melt (patches)",
  "ui.dev.wx.ph.canopy": "Snow on branches",
  "ui.dev.wx.ph.seaice": "Sea ice",
  "ui.dev.wx.ph.lowwater": "Winter low water",
