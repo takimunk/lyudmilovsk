@@ -279,6 +279,14 @@ public:
 	void HoldHeroSeat(FName PlaceId, int32 Seat);
 	/** Somebody of the life sits on Seat of PlaceId, is sitting down or is on the way to it: no seat for the hero. */
 	bool IsSeatTaken(FName PlaceId, int32 Seat) const;
+	/**
+	 * Whatever seat the hero sits on (AHeroCharacter::SitOn: a booth, a cinema's row, a club's chair, a guest's chair, the
+	 * restaurant's...), the life's seat laid there is held while he sits (LyudPeople::FWorld::SeatSlotNear, by where it is:
+	 * no place's ids), so nobody is sent or wanders to it to sit down in him, and let go as he gets up. Every frame (cheap
+	 * while he sits still or stands); ULyudFriends calls it too just before asking a friend to sit beside him. A public
+	 * bench's seat held by HoldHeroSeat is left to it.
+	 */
+	void SyncHeroSeat();
 
 	/**
 	 * The sailing school's people (docs/yacht_school.md "People (part F)"): everybody bound to a school slot who is at a part of
@@ -523,6 +531,11 @@ private:
 	struct FThingHold { int32 Slot = -1; FString Thing; bool bHeld = false; };
 	TArray<FThingHold> ThingHolds;
 	float ThingHoldTimer = 0.f;
+	/** SyncHeroSeat: HoldHeroSeat holds a bench's seat (left as it is); the seat it held itself, and where his seat was. */
+	bool bHeroSeatPinned = false;
+	bool bHeroSeatAuto = false;
+	int32 HeroSeatSlot = -1;
+	FVector HeroSeatFront = FVector::ZeroVector;
 	void UpdateThingHolds(bool bReleaseAll);
 	/** The sanatorium's guests (a stay, a room at P-SANATORIUM/...) and the city things' flags that say which of them are in the
 	 *  town now: "guest_<name>" (t_gromov_pyotr: guest_gromov) while here, "guest_<name>_last" on the day they leave too, so the

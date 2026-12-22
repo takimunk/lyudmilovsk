@@ -242,6 +242,7 @@ void ULyudFriends::TickFair(AHeroCharacter* Hero)
 		if (!bFairTable)
 		{
 			bFairTable = true;
+			Life->SyncHeroSeat();       // (his own seat at the table held first: she sits beside him, not in him)
 			if (Dist < FairFollowNear && Life->SitBeside(FairPerson, HeroAt - FVector(0.0, 0.0, 45.0), 260.f, 12.f))
 			{
 				SayEvent(FairPerson, TEXT("friend_fair_table"));

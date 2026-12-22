@@ -3294,7 +3294,7 @@ namespace LyudPeople
 					}
 				}
 			}
-			return Pl.Island >= 0 && Sl.Free(P.Id);
+			return Pl.Island >= 0 && Sl.Free(P.Id) && !Sl.bHeld;     // (nor the seat the hero sits on)
 		}
 		else if (bK)
 		{
@@ -6960,6 +6960,32 @@ namespace LyudPeople
 	bool FWorld::SlotTaken(int Slot) const
 	{
 		return Slot >= 0 && Slot < (int)Slots.size() && !Slots[(size_t)Slot].Users.empty();
+	}
+
+	int FWorld::SeatSlotNear(const V3& Front) const
+	{
+		// (his frame is ahead of the cushion's middle, ~0.2 m: a seat's neighbour on a bench or in a row is 0.5 m or more
+		// off; no slot within 0.45 m is a seat of the game the life has none of: a booth of the diner's own, a cabin. A ride's
+		// seat is carried round (Seat): the rides keep his, seat 0, apart from the residents' own. A city thing's seat (Thing)
+		// is held by the thing he sits on (UPeopleLifeSubsystem::UpdateThingHolds), not by where it is)
+		int Best = -1;
+		float BestD2 = 0.45f * 0.45f;
+		for (int S = 0; S < (int)Slots.size(); S++)
+		{
+			const FSlot& Sl = Slots[(size_t)S];
+			if (Sl.Height <= 0.f || Sl.Queue >= 0 || Sl.Seat >= 0 || !Sl.Thing.empty() || std::fabs(Sl.Pos.Z - Front.Z) > 0.6f)
+			{
+				continue;
+			}
+			const float DX = Sl.Pos.X - Front.X, DY = Sl.Pos.Y - Front.Y;
+			const float D2 = DX * DX + DY * DY;
+			if (D2 < BestD2)
+			{
+				BestD2 = D2;
+				Best = S;
+			}
+		}
+		return Best;
 	}
 
 	void FWorld::SetHeroAt(const V3& P, bool bOn)
