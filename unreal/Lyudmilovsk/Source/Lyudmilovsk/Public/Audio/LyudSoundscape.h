@@ -91,6 +91,8 @@ public:
 	/** A voice line someone else plays (a talk's line, a quest's speech): while it plays the music dips ~6 dB and the
 	 *  bed and the room tone ~2 dB, easing back after it, so the words sit on top. Weak: the line's component goes as it likes. */
 	void NoteVoice(UAudioComponent* Voice);
+	/** 0..1: how far the mix is making room for a voice now (eased); a room's own tone follows it (ULyudCityThings). */
+	float GetVoiceDuck() const { return VoiceDuck; }
 	/** The pause menu is up (ULyudGameMenuSubsystem): the world is paused and its sounds with it, but the music goes on
 	 *  under the menu a little lower and the outdoor bed is heard muffled, as through a window, instead of everything
 	 *  stopping dead; both come back when it closes. */

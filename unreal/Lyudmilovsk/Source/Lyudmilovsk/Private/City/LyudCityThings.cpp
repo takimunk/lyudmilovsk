@@ -5449,7 +5449,9 @@ float ULyudCityThings::ToneLevel(float Volume) const
 		return Volume;
 	}
 	const float Keep = FMath::Lerp(1.f, LyudCityThingsImpl::ToneOutdoorKeep, FMath::Clamp(Sound->GetOutdoors(), 0.f, 1.f));
-	return FMath::Clamp(Volume * Sound->MasterVolume * Sound->AmbienceVolume * Keep, 0.f, 1.f);
+	// a little lower while someone speaks (the soundscape's voice duck): the room makes way for the words
+	const float Duck = 1.f - 0.25f * Sound->GetVoiceDuck();
+	return FMath::Clamp(Volume * Sound->MasterVolume * Sound->AmbienceVolume * Keep * Duck, 0.f, 1.f);
 }
 
 void ULyudCityThings::SetTone(int32 Tone)
