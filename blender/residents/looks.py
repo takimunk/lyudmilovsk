@@ -207,9 +207,12 @@ WORK_OUTFITS = {
     "waiter": ("waiter", {"acc": ["waist_apron"]}),
     "cook": ("cook", {"acc": ["chef_toque", "bib_apron"]}),
     "barista": ("casual", {"acc": ["waist_apron"]}),
-    "seller": ("casual", {"acc_p": [("bib_apron", 0.5)]}),
-    "cashier": ("casual", {"acc_p": [("bib_apron", 0.4)]}),
-    "vendor": ("casual", {"acc_p": [("bib_apron", 0.5)]}),
+    "station_barista": ("casual", {"acc_p": [("waist_apron", 0.5)]}),
+    "baker": ("casual", {"acc": ["bib_apron"], "apron": "white_coat"}),
+    "bartender": ("smart", {"acc_p": [("waist_apron", 0.5)]}),
+    # sellers, vendors and cashiers: an apron only where they sell food (apron_for: the market, a cafe, the ice-cream
+    # cart); somebody selling books, souvenirs or newspapers walks the town in their own clothes
+    "seller": ("casual", {}), "cashier": ("casual", {}), "vendor": ("casual", {}),
     "butcher": ("work", {"acc": ["bib_apron"]}),
     "fishmonger": ("work", {"acc": ["bib_apron"], "acc_p": [("knit_beanie", 0.5)]}),
     "fisherman": ("work", {"acc_p": [("knit_beanie", 0.4), ("flat_cap", 0.25), ("mindfront_fishing_hat_01", 0.2)], "boots": 0.7}),
@@ -294,9 +297,57 @@ def garments_of(kind, sex, age, styles):
     return [n for n, g in W.GARMENTS.items() if g["kind"] == kind and wearable(n, sex, age, styles)]
 
 
-def choose_outfit(rnd, sex, age, occupation, temper):
-    """-> (garment list, style name, extras dict)."""
+_PLACE_KINDS = None
+
+
+def place_kinds():
+    """place id -> kind (market, cafe, shop, kiosk...) from town_places.json; {} without it."""
+    global _PLACE_KINDS
+    if _PLACE_KINDS is None:
+        _PLACE_KINDS = {}
+        try:
+            with open(os.path.join(PEOPLE, "town_places.json"), encoding="utf-8") as f:
+                d = json.load(f)
+            for pl in (d.get("places", d) if isinstance(d, dict) else d):
+                if isinstance(pl, dict) and pl.get("id"):
+                    _PLACE_KINDS[pl["id"]] = pl.get("kind", "")
+        except (OSError, ValueError):
+            pass
+    return _PLACE_KINDS
+
+
+def apron_for(rnd, occupation, person):
+    """An apron for a seller, vendor or cashier only where the job is food: [(accessory, chance)]."""
+    if occupation not in ("seller", "vendor", "cashier"):
+        return []
+    kinds = place_kinds()
+    places = [d.get("place") or "" for d in person.get("duties", [])]
+    pk = [kinds.get(pl, "") for pl in places]
+    if any(pl == "P-MARKET" or k == "market" for pl, k in zip(places, pk)):
+        return [("bib_apron", 0.75)]
+    if any(k == "cafe" for k in pk) or any(x in pl for pl in places for x in ("ICECART", "KVASS")):
+        return [("waist_apron", 0.7)]
+    if occupation == "seller" and "P-STORE" in places:       # the grocery
+        return [("waist_apron", 0.3)]
+    return []
+
+
+# a coat's cut (wardrobe.CUTS) by style: (cut, weight)
+COAT_CUTS = {      # (the belted "trench" read as a bathrobe: only a CAST entry may ask for it)
+    "kid": [("jacket", 3), ("car", 1.5)],
+    "elder": [("long", 1.5), ("car", 3), ("jacket", 1)],
+    "smart": [("long", 1.5), ("car", 2.5), ("jacket", 1)],
+    "casual": [("jacket", 3), ("car", 2.5), ("long", 0.6)],
+    "work": [("jacket", 3), ("car", 1)],
+    "sport": [("jacket", 1)],
+}
+
+
+def choose_outfit(rnd, sex, age, occupation, temper, person=None):
+    """-> (garment list, style name, extras dict, cuts {garment: cut})."""
     style, extras = WORK_OUTFITS.get(occupation, (None, {}))
+    extras = dict(extras)
+    extras["acc_p"] = list(extras.get("acc_p", [])) + apron_for(rnd, occupation, person or {})
     if age < 12:
         style = "kid"
     elif style is None:
@@ -322,37 +373,85 @@ def choose_outfit(rnd, sex, age, occupation, temper):
         out.append("male_worksuit01")
     elif style == "waiter":
         out.append("male_casualsuit03" if sex == "m" else "female_elegantsuit01")
-    elif dresses and r < (0.45 if style in ("elder", "summer") else 0.25):
+    elif dresses and r < {"elder": 0.4, "summer": 0.45, "smart": 0.35, "kid": 0.2}.get(style, 0.18):
         out.append(rnd.choice(dresses))
     elif tops and bottoms and sex == "f" and r < 0.55:
         out += [rnd.choice(tops), rnd.choice(bottoms)]
     else:
-        out.append(rnd.choice(suits))
+        # October: a shirt or a jacket rather than a tee alone (the tees' weight goes down)
+        w = [(g, 0.5 if W.GARMENTS[g]["palettes"].get("top") == "tee" and style not in ("sport", "kid") else 1.0)
+             for g in suits]
+        out.append(pick(rnd, w))
     out = [AUTUMN_SWAP.get(g, g) for g in out]
-    # coat over it: the town is on the Baltic and the game begins in late October
-    p_coat = {"elder": 0.45, "smart": 0.3, "casual": 0.22, "work": 0.12, "kid": 0.08, "sport": 0.03}.get(style, 0.0)
-    bare = any(g in BARE_ARMS for g in out)
-    if bare:                                                  # straps or no sleeves in October: always a coat over it,
-        p_coat = 1.0                                          # children's sundresses too
+    # coat over it: the town is on the Baltic and the game begins on 20 October. Short sleeves, straps, a skirt or a
+    # dress: always a coat (children too). Long sleeves alone only now and then: a sporty young person, somebody
+    # with an indoor job popping out; a jacket (male_casualsuit05) or a suit jacket is an outer layer already.
+    if any(g in BARE_ARMS or g in SHORT_SLEEVES or g in BARE_LEGS for g in out) or style == "kid":
+        p_coat = 1.0
+    elif "male_casualsuit05" in out:
+        p_coat = 0.15
+    elif "male_elegantsuit01" in out:
+        p_coat = 0.7
+    else:
+        p_coat = 0.92
+        if style == "sport" and age < 40:
+            p_coat = 0.5
+        elif occupation in INDOOR_JOBS:
+            p_coat = 0.7
+    cuts = {}
     if extras.get("coat"):
         out.append("punkduck_coat")
-    elif (age >= 14 or bare) and rnd.random() < p_coat:
+        cuts["punkduck_coat"] = "long"                        # a doctor's white coat: unbelted, to the knee
+    elif rnd.random() < p_coat:
         out.append("punkduck_coat")
+        cuts["punkduck_coat"] = pick(rnd, COAT_CUTS.get(style, COAT_CUTS["casual"]))
     # shoes
-    boots = extras.get("boots", 0.15 if style in ("elder", "work") else 0.05)
+    boots = extras.get("boots", {"elder": 0.15, "work": 0.25}.get(style, 0.06))
     if rnd.random() < boots:
         out.append("punkduck_winter_boots")
+    elif any(g in BARE_LEGS for g in out):                    # tights under a skirt: boots or plain shoes, never the
+        out.append(pick(rnd, SKIRT_SHOES_KID if age < 12 else SKIRT_SHOES))    # white sport socks of the trainers
     else:
         shoes = garments_of("shoes", sex, age, styles) or garments_of("shoes", sex, age, ["casual"])
         out.append(rnd.choice(shoes))
-    return out, style, extras
+    return out, style, extras, cuts
 
 
 FRINGE_OVER_EYE = {"bob01", "bob02"}    # glasses would show through the hair over one eye
 BARE_ARMS = {"punkduck_sleeveless", "punkduck_vneck_top", "wolgade_female_top_01", "mindfront_tank_top_01",
              "mindfront_f_dress_02", "mindfront_f_beach_dress_01", "female_sportsuit01"}   # (its top shows the belly)
+# a tee's short sleeves (wardrobe: MakeHuman's sleeves end above the elbow)
+SHORT_SLEEVES = {"female_casualsuit01", "female_casualsuit02", "female_sportsuit01", "male_casualsuit04",
+                 "male_casualsuit06", "male_worksuit01", "drednicolson_short_tail_tee"}
+# a skirt or a dress: tights under it (look field "tights", build_residents.split_tights)
+BARE_LEGS = {"mindfront_f_dress_01", "mindfront_f_dress_02", "mindfront_f_beach_dress_01", "female_elegantsuit01",
+             "punkduck_miniskirt", "punkduck_jeans_skirt", "punkduck_short_jeans"}
+SKIRT_SHOES = [("punkduck_winter_boots", 4), ("shoes01", 3), ("shoes03", 2.5)]     # no light socks over the tights
+SKIRT_SHOES_KID = [("punkduck_winter_boots", 1)]
+# jobs under a roof: somebody among them may pop out without a coat
+INDOOR_JOBS = {"clerk", "manager", "director", "receptionist", "teacher", "programmer", "cashier", "barista",
+               "station_barista", "bartender", "waiter", "projectionist", "writer", "dance_teacher", "seller", "cook"}
+
+
+def tights_for(rnd, outfit, age, style):
+    """sRGB tights colour for a skirt or a dress, else None: dark and muted, children's brighter knit."""
+    if not any(g in BARE_LEGS for g in outfit):
+        return None
+    return jitter(rnd, palette(rnd, "kid_tights" if age < 13 else ("tights_elder" if style == "elder" else "tights")), 0.04)
+
+
 # summer clothes swapped for their autumn sibling after the draw (late October; the swap keeps everybody else's draws)
 AUTUMN_SWAP = {"female_casualsuit02": "female_casualsuit01"}      # a tee and denim shorts -> a tee and jeans
+
+
+def worn(rnd, rgb, style, age):
+    """Clothes that have been worn and washed: a little paler and greyer (workers and the elderly more)."""
+    f = rnd.uniform(0.0, 0.12) + {"work": 0.1, "elder": 0.08, "cook": 0.0, "waiter": 0.0}.get(style, 0.0) + \
+        (0.04 if age < 12 else 0.0)
+    if f <= 0.01:
+        return rgb
+    lum = 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2]
+    return [round(clamp(c + (lum - c) * f * 0.8 + (0.62 - c) * f * 0.25, 0.0, 1.0), 3) for c in rgb]
 
 
 def tint_for(rnd, garment, slot, style, extras, age):
@@ -361,18 +460,124 @@ def tint_for(rnd, garment, slot, style, extras, age):
         return None
     if garment == "punkduck_coat" and extras.get("coat"):
         pal = extras["coat"]
-    elif style == "elder" and slot in ("top", "outer") and pal in ("tee", "shirt", "blouse", "jacket", "dress", "coat") and rnd.random() < 0.7:
+    elif style == "kid" and slot == "outer":
+        pal = "kid_coat" if rnd.random() < 0.75 else "coat"
+    elif style == "elder" and slot == "outer":
+        pal = "coat_elder" if rnd.random() < 0.7 else "coat"
+    elif style == "elder" and slot == "top" and pal in ("tee", "shirt", "blouse", "jacket", "dress") and rnd.random() < 0.6:
         pal = "elder_top"
     elif style == "kid" and slot == "top" and pal in ("tee", "shirt", "dress"):
-        pal = "kid_top"
+        pal = "kid_top" if rnd.random() < 0.7 else pal
     elif style == "waiter":
         pal = {"top": "white_coat", "bottom": "suit"}.get(slot, pal)
     elif style == "cook":
         pal = "white_coat"
-    return jitter(rnd, palette(rnd, pal))
+    rgb = jitter(rnd, palette(rnd, pal), 0.08)
+    if pal not in ("white_coat",):
+        rgb = worn(rnd, rgb, style, age)
+    return rgb
+
+
+# body types over the drawn weight and muscle: (name, weight, muscle shift, weight shift); townsfolk, not models
+BODY_TYPES = {
+    "young": [("slim", 2.5, -0.03, -0.08), ("average", 4, 0.0, 0.0), ("athletic", 1.5, 0.12, 0.03),
+              ("stocky", 1.2, 0.08, 0.12), ("round", 0.7, -0.04, 0.22)],
+    "adult": [("slim", 1.8, -0.03, -0.07), ("average", 4, 0.0, 0.0), ("athletic", 1, 0.1, 0.03),
+              ("stocky", 1.8, 0.1, 0.12), ("round", 1.4, -0.06, 0.22)],
+    "old": [("slim", 1.6, -0.03, -0.06), ("average", 3.5, 0.0, 0.0), ("stocky", 1.3, 0.06, 0.1),
+            ("round", 1.8, -0.05, 0.2)],
+}
+
+
+def body_type(brnd, sex, age, weight, muscle, height):
+    """The drawn weight/muscle/height spread wider (some stocky, some round, tall and short), on a stream of its own.
+    -> weight, muscle, height, proportions shift (lower = more ordinary, less idealised)."""
+    if age < 13:
+        weight = clamp(weight + brnd.gauss(0.02, 0.06), 0.35, 0.78)
+        return weight, muscle, clamp(0.5 + (height - 0.5) * 1.2, 0.1, 0.9), 0.0
+    band = "young" if age < 30 else ("adult" if age < 60 else "old")
+    bt = pick(brnd, [((n, dm, dw), w) for n, w, dm, dw in BODY_TYPES[band]])
+    _, dm, dw = bt
+    weight = clamp(weight + dw + brnd.gauss(0, 0.03), 0.22, 0.98)
+    muscle = clamp(muscle + dm + (0.04 if sex == "m" else 0.0), 0.15, 0.85)
+    height = clamp(0.5 + (height - 0.5) * 1.35 + brnd.gauss(0, 0.03), 0.05, 0.95)
+    return weight, muscle, height, brnd.uniform(-0.14, 0.02)
 
 
 # ------------------------------------------------------------------------------------------------ a look
+
+def skin_undertone(rnd, anc, age):
+    """The person's own undertone: a multiplier of the skin's tone per channel (linear RGB), riding the skin tint, so
+    two people with one skin tile don't look the same: light skins warm (peach to olive), dark skins a little golden
+    or a little cool, kids and the old a touch rosier. Its own random stream: the look's other draws stay put."""
+    if anc == "african":
+        w, g = rnd.uniform(-0.03, 0.03), rnd.uniform(-0.01, 0.03)
+    elif anc == "asian":
+        w, g = rnd.uniform(0.0, 0.05), rnd.uniform(0.0, 0.035)
+    else:
+        w, g = rnd.uniform(0.025, 0.075), rnd.uniform(-0.01, 0.03)
+    if age < 12 or age >= 70:
+        w += 0.015
+    return [round(1 + w, 3), round(1 + g * 0.5, 3), round(1 - w * 1.1 - g * 0.6, 3)]
+
+
+# eyebrow proxies (wardrobe.EYEBROWS) by how full they are, after atlases.brow_fill: a man or an elder mostly gets a
+# full one (the drawn one stays one choice of several); young women and kids keep the draw.
+BROWS_FULL_M = [("eyebrow004", 3), ("eyebrow010", 3), ("eyebrow002", 2.5), ("eyebrow005", 2), ("eyebrow001", 2),
+                ("eyebrow011", 1), ("eyebrow007", 0.4), ("eyebrow006", 0.25)]
+BROWS_FULL_F = [("eyebrow008", 3), ("eyebrow012", 2), ("eyebrow002", 2), ("eyebrow003", 1.5), ("eyebrow009", 1),
+                ("eyebrow007", 0.5)]
+
+
+def brow_rgb(brow_color, hair_nat):
+    """Grey brows are salt and pepper: the grey mixed half and half with the natural colour (the tints are linear,
+    so a plain "grey" brow read chalk white on a face)."""
+    rgb = W.HAIR_COLORS[brow_color]
+    if brow_color in ("grey", "silver", "white") and hair_nat in W.HAIR_COLORS:
+        nat = W.HAIR_COLORS[hair_nat]
+        rgb = tuple(round(0.45 * a + 0.55 * b, 3) for a, b in zip(rgb, nat))
+    return list(rgb)
+
+
+def fuller_brows(rnd, sex, age, drawn):
+    if age < 13 or (sex == "f" and age < 55):
+        return drawn
+    table = BROWS_FULL_M if sex == "m" else BROWS_FULL_F
+    return pick(rnd, [(b, w * (1.5 if b == drawn else 1.0)) for b, w in table])
+
+
+def resting_expression(rnd, age, temper, genes):
+    """{MakeHuman expression unit: weight} baked into the base face (build_residents.add_expression): lids a little
+    more open than MakeHuman's sleepy neutral, and a mood by temper and age (a hint of a smile, soft or raised brows,
+    now and then a firm or tired mouth). Small weights: the six morphs still play on top, and nobody grins."""
+    warmth = (0.5 * temper.get("social", 0.5) + 0.3 * temper.get("sun", 0.5) + 0.2 * temper.get("nature", 0.5)
+              + rnd.gauss(0.0, 0.15) + (0.15 if age < 13 else 0.0))
+    old = clamp((age - 55) / 30, 0, 1)
+    e = {}
+    # eyes: the upper lid lifted (opened-up) and a little of the closure run backwards; elders keep heavier lids
+    opened = rnd.uniform(0.3, 0.55) - 0.1 * old
+    wide = rnd.uniform(0.02, 0.07) - 0.02 * old
+    asym = rnd.uniform(-0.06, 0.06)
+    e["eye-left-opened-up"], e["eye-right-opened-up"] = opened * (1 + asym), opened * (1 - asym)
+    e["eye-left-closure"], e["eye-right-closure"] = -wide * (1 + asym), -wide * (1 - asym)
+    # mouth: a hint of a smile by warmth; a stern set of the mouth (genes: corners down) softened a little
+    smile = clamp(0.04 + 0.5 * (warmth - 0.3) + 0.15 * max(0.0, -genes.get("mouth_corners", 0.0)), 0.0, 0.4)
+    if smile > 0.02:
+        e["mouth-corner-puller"] = smile
+    if warmth < 0.3 and rnd.random() < 0.5:
+        e["mouth-depression"] = rnd.uniform(0.05, 0.14) * (0.6 + 0.6 * old)
+    # brows: soft (inner ends up: kind, a little wistful), raised (interested), relaxed or, rarely, firm
+    mode = pick(rnd, [("soft", 1.0 + temper.get("studious", 0.5) + old), ("raised", 0.6 + temper.get("social", 0.5)),
+                      ("relaxed", 1.2), ("firm", 0.35 if temper.get("social", 0.5) < 0.35 else 0.05)])
+    b = rnd.uniform(0.6, 1.0)
+    if mode == "soft":
+        e["eyebrows-left-inner-up"] = e["eyebrows-right-inner-up"] = 0.32 * b
+    elif mode == "raised":
+        e["eyebrows-left-up"] = e["eyebrows-right-up"] = 0.2 * b
+    elif mode == "firm":
+        e["eyebrows-left-down"] = e["eyebrows-right-down"] = 0.14 * b
+    return {k: round(v, 3) for k, v in sorted(e.items())}
+
 
 def make_look(person, seed, names, parents_looks=None, fixed=None):
     """fixed: a CAST entry; each value replaces its draw after the draw (the order of the draws stays)."""
@@ -416,12 +621,14 @@ def make_look(person, seed, names, parents_looks=None, fixed=None):
     else:
         weight, muscle = gauss(rnd, 0.56, 0.11, 0.35, 0.85), gauss(rnd, 0.38, 0.07, 0.22, 0.55)
     height = gauss(rnd, 0.5, 0.13, 0.15, 0.85)
+    w_drawn = weight
+    weight, muscle, height, prop_shift = body_type(rng_for(seed, key, "body%d" % VERSION), sex, age, weight, muscle, height)
     weight, muscle, height = fixed.get("weight", weight), fixed.get("muscle", muscle), fixed.get("height", height)
     if age >= 70:
         height -= 0.06
     macro = dict(gender=round(rnd.uniform(0.0, 0.08) if sex == "f" else rnd.uniform(0.92, 1.0), 3),
                  age=round(mh_age(age), 4), muscle=round(muscle, 3), weight=round(weight, 3),
-                 height=round(clamp(height, 0.1, 0.9), 3), proportions=round(gauss(rnd, 0.5, 0.06, 0.38, 0.62), 3),
+                 height=round(clamp(height, 0.1, 0.9), 3), proportions=round(clamp(gauss(rnd, 0.5, 0.06, 0.38, 0.62) + prop_shift, 0.2, 0.7), 3),
                  cupsize=round(gauss(rnd, 0.5, 0.12, 0.25, 0.8) if sex == "f" and age >= 13 else 0.5, 3),
                  firmness=round(gauss(rnd, 0.5 if age < 45 else 0.35, 0.08, 0.2, 0.7), 3),
                  race=dict(african=mix[0], asian=mix[1], caucasian=mix[2]))
@@ -444,8 +651,12 @@ def make_look(person, seed, names, parents_looks=None, fixed=None):
             targets["eyes/%s-eye-bag-incr" % s] = round(0.2 + 0.5 * a, 3)
         if weight > 0.6:
             targets["neck/neck-double-incr"] = round(min(0.6, (weight - 0.6) * 2 + 0.2 * a), 3)
-    if sex == "m" and age >= 35 and weight > 0.55 and rnd.random() < 0.6:
+    # (the main stream draws as it did before body_type, so the skin and hair after it stay the same)
+    r_belly = rnd.random() if (sex == "m" and age >= 35 and w_drawn > 0.55) else rng_for(seed, key, "belly").random()
+    if sex == "m" and age >= 35 and weight > 0.55 and r_belly < 0.6:
         targets["stomach/stomach-pregnant-incr"] = round(min(0.5, (weight - 0.5) * 1.5), 3)
+    elif sex == "f" and age >= 45 and weight > 0.7 and r_belly < 0.5:
+        targets["stomach/stomach-pregnant-incr"] = round(min(0.3, (weight - 0.65) * 1.0), 3)
 
     # skin
     band = "young" if age < 33 else ("middleage" if age < 58 else "old")
@@ -453,7 +664,10 @@ def make_look(person, seed, names, parents_looks=None, fixed=None):
     skin = rnd.choice(W.SKINS[(band, anc, sex)])
     # darker for a caucasian or asian skin on a mixed body, lighter for an african one
     shade = tone * (1.0 - 0.45 * mix[0] if anc != "african" else 1.0 + 0.9 * (mix[1] + mix[2])) * rnd.uniform(0.94, 1.06)
-    skin_tint = round(clamp(shade, 0.5, 1.7 if anc == "african" else 1.12), 3)
+    if anc == "caucasian":                # MakeHuman's light skins brightened past 1 read white-grey, not fair
+        shade *= 0.95
+    skin_tint = round(clamp(shade, 0.5, 1.7 if anc == "african" else 1.08), 3)
+    skin_rgb = skin_undertone(rng_for(seed, key, "skin"), anc, age)
 
     # hair
     grey_p = 0.0 if age < 35 else clamp((age - 35) / 40, 0, 0.92)
@@ -474,8 +688,17 @@ def make_look(person, seed, names, parents_looks=None, fixed=None):
             w = 4.0
         if sex == "f" and age >= 60 and h in ("braid01", "ponytail01", "bob01"):
             w = 0.3
-        if sex == "m" and h == "short02":
-            w = 1.5
+        if sex == "m":
+            # by age and temper within the men's styles: young men the longer, messier tops (short02, short03),
+            # older men the short back and sides (short01) and the swept-back short04; afro by ancestry (above)
+            w *= {"short01": 0.6 + 0.9 * clamp((age - 30) / 35, 0, 1),
+                  "short02": 1.6 - 0.8 * clamp((age - 25) / 40, 0, 1),
+                  "short03": 1.4 - 0.9 * clamp((age - 30) / 30, 0, 1),
+                  "short04": 0.5 + 1.1 * clamp((age - 40) / 30, 0, 1)}.get(h, 1.0)
+            if h in ("short02", "short03"):              # the social and the gamers grow it out a bit
+                w *= 0.8 + 0.6 * max(temper.get("social", 0.5), temper.get("gamer", 0.5))
+            if h in ("short01", "short04"):              # the outdoor and the studious keep it short
+                w *= 0.8 + 0.6 * max(temper.get("active", 0.5), temper.get("studious", 0.5))
         weights.append((h, w))
     hair = pick(rnd, weights)
     bald_p = 0.0 if sex == "f" or age < 30 else clamp((age - 30) / 50, 0, 0.5)
@@ -483,16 +706,22 @@ def make_look(person, seed, names, parents_looks=None, fixed=None):
         hair = None
     hair_color, hair = fixed.get("hair_color", hair_color), fixed.get("hair", hair)
     # brows, lashes, eyes
-    brows = rnd.choice(W.EYEBROWS_F if sex == "f" else W.EYEBROWS_M)
+    brows = fuller_brows(rng_for(seed, key, "brows"), sex, age, rnd.choice(W.EYEBROWS_F if sex == "f" else W.EYEBROWS_M))
     lashes = rnd.choice(W.EYELASHES_F if sex == "f" else W.EYELASHES_M)
     brow_color = hair_nat if hair_color in ("dyed_purple", "dyed_blue", "dyed_pink", "platinum") else hair_color
-    if brow_color in ("white", "silver") and rnd.random() < 0.5:
-        brow_color = "grey"
+    if brow_color in ("white", "silver"):     # brows grey later than the hair: salt-and-pepper, never chalk white
+        brow_color = "grey" if rnd.random() < 0.6 else hair_nat
     brow_color = fixed.get("brow_color", brow_color)
 
-    # clothes and accessories
-    outfit, style, extras = choose_outfit(rnd, sex, age, person.get("occupation", ""), temper)
+    # clothes and accessories: their own random stream (the face, hair and body above don't move when the wardrobe
+    # changes, and the wardrobe doesn't move when they do)
+    rnd = rng_for(seed, key, "clothes%d" % VERSION)
+    outfit, style, extras, cuts = choose_outfit(rnd, sex, age, person.get("occupation", ""), temper, person)
     outfit = list(fixed.get("clothes", outfit))
+    cuts = {g: c for g, c in dict(fixed.get("cuts", cuts)).items() if g in outfit}
+    for g in outfit:                                          # a fixed outfit's coat gets a cut too
+        if g in W.CUTS and g not in cuts:
+            cuts[g] = pick(rnd, COAT_CUTS.get(style, COAT_CUTS["casual"]))
     tints = {}
     for g in outfit:
         for slot in sorted(set(s for _, s in W.GARMENTS[g]["slots"])):
@@ -539,23 +768,34 @@ def make_look(person, seed, names, parents_looks=None, fixed=None):
     for extra in heads[1:]:
         acc.remove(extra)
     acc = list(fixed.get("acc", acc))
+    if any(a in ("bib_apron", "waist_apron") for a in acc):     # an apron goes over a jacket, not over a long coat
+        for g in cuts:
+            if cuts[g] not in ("jacket",) and "cuts" not in fixed:
+                cuts[g] = "jacket"
     acc_tints = {}
     for a in acc:
         base = a.split(":")[0]
         if base in ("glasses", "mustache", "short_beard", "full_beard", "cane"):
             continue
         acc_tints[a] = jitter(rnd, palette(rnd, {"headscarf": "dress", "scarf": "kid_top" if age < 13 else "coat",
-                                                 "chef_toque": "white_coat", "bib_apron": "white_coat" if style == "cook" else "jacket",
+                                                 "chef_toque": "white_coat", "bib_apron": extras.get("apron", "white_coat" if style == "cook" else "jacket"),
                                                  "waist_apron": "suit" if style == "waiter" else "jacket",
                                                  "backpack": "kid_top" if age < 16 else "jacket"}.get(base, "coat")))
     acc_tints.update(fixed.get("acc_tints", {}))
 
     look = dict(key=key, model=model_name(key), sex=sex, age=age, occupation=person.get("occupation", ""),
                 style=style, ancestry=mix, tone=tone, genes=genes, macro=macro, targets=targets,
-                skin=skin, skin_tint=skin_tint, iris=iris, eyebrows=brows, eyelashes=lashes,
+                skin=skin, skin_tint=skin_tint, skin_rgb=skin_rgb, iris=iris, eyebrows=brows, eyelashes=lashes,
                 hair=hair, hair_natural=hair_nat, hair_color=hair_color, brow_color=brow_color,
-                hair_rgb=list(W.HAIR_COLORS[hair_color]), brow_rgb=list(W.HAIR_COLORS[brow_color]),
+                hair_rgb=list(W.HAIR_COLORS[hair_color]), brow_rgb=brow_rgb(brow_color, hair_nat),
                 clothes=outfit, tints=tints, accessories=acc, accessory_tints=acc_tints)
+    if cuts:
+        look["cuts"] = cuts
+    # the resting expression: its own stream (nothing else in the look moves)
+    look["expression"] = fixed.get("expression", resting_expression(rng_for(seed, key, "expression"), age, temper, genes))
+    tights = fixed.get("tights", tights_for(rng_for(seed, key, "tights"), outfit, age, style))
+    if tights:
+        look["tights"] = tights
     if fixed.get("model"):
         look["model"] = fixed["model"]
     look["hash"] = hashlib.sha1(json.dumps({k: v for k, v in look.items() if k not in ("genes", "hash")},
