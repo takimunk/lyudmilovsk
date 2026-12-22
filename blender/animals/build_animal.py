@@ -1046,6 +1046,123 @@ def show(arm, act, frame):
     bpy.context.scene.frame_set(int(frame))
 
 
+# ====================================================================== contact sheet (foot slide, loop seams)
+def grid_ground():
+    """A 10 cm grid on the ground (every 50 cm darker) for the clip sheets: a planted paw must stay on its spot."""
+    old = bpy.data.objects.get("PGround")
+    if old:
+        bpy.data.objects.remove(old)
+    bpy.ops.mesh.primitive_plane_add(size=40)
+    g = bpy.context.active_object
+    g.name = "PGround"
+    m = bpy.data.materials.new("PGrid")
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Roughness"].default_value = 0.9
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs[0])
+
+    def lines(axis, step, width):
+        a = nt.nodes.new("ShaderNodeMath")
+        a.operation = "DIVIDE"
+        nt.links.new(sep.outputs[axis], a.inputs[0])
+        a.inputs[1].default_value = step
+        b = nt.nodes.new("ShaderNodeMath")
+        b.operation = "PINGPONG"
+        nt.links.new(a.outputs[0], b.inputs[0])
+        b.inputs[1].default_value = 0.5
+        c = nt.nodes.new("ShaderNodeMath")
+        c.operation = "LESS_THAN"
+        nt.links.new(b.outputs[0], c.inputs[0])
+        c.inputs[1].default_value = width / step
+        return c
+
+    def mx(a, b):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = "MAXIMUM"
+        nt.links.new(a.outputs[0], n.inputs[0])
+        nt.links.new(b.outputs[0], n.inputs[1])
+        return n
+    fine = mx(lines(0, 0.1, 0.004), lines(1, 0.1, 0.004))
+    big = mx(lines(0, 0.5, 0.009), lines(1, 0.5, 0.009))
+    c1 = nt.nodes.new("ShaderNodeMix")
+    c1.data_type = "RGBA"
+    c1.inputs["A"].default_value = (0.42, 0.40, 0.35, 1)
+    c1.inputs["B"].default_value = (0.25, 0.24, 0.21, 1)
+    nt.links.new(fine.outputs[0], c1.inputs["Factor"])
+    c2 = nt.nodes.new("ShaderNodeMix")
+    c2.data_type = "RGBA"
+    nt.links.new(c1.outputs["Result"], c2.inputs["A"])
+    c2.inputs["B"].default_value = (0.08, 0.08, 0.07, 1)
+    nt.links.new(big.outputs[0], c2.inputs["Factor"])
+    nt.links.new(c2.outputs["Result"], bsdf.inputs["Base Color"])
+    g.data.materials.append(m)
+
+
+def sheet(arm, acts, lib, H):
+    """Every clip at 4 phases, from the side over a grid, the body carried forward at the clip's speed so a planted paw
+    stands still on the ground (the camera follows); and the foot slide in numbers: for each paw, how far it moves
+    over the ground while it is down (in centimetres), and the loop seam (the pose jump from the last frame to the
+    first). Writes previews/sheet_<Clip>_<n>.png and previews/sheet.json."""
+    grid_ground()
+    L = 2.6 * H
+    paws = [b.name for b in arm.data.bones if b.name.startswith(("paw_", "toe_")) and not b.name.endswith("_end")]
+    out = {}
+    for name, act in acts.items():
+        secs, loop = lib.clips[name][0], lib.clips[name][1]
+        v = float(lib.speeds.get(name, 0.0))
+        n = int(act.frame_range[1])
+        arm.animation_data.action = act
+        tracks = {p: [] for p in paws}
+        poses = []
+        for fr in range(n + 1):
+            bpy.context.scene.frame_set(fr)
+            dx = v * fr / FPS
+            for p in paws:
+                pb = arm.pose.bones[p]
+                w = arm.matrix_world @ pb.tail
+                tracks[p].append((w.x + dx, w.y, w.z))
+            poses.append(np.array([list(arm.matrix_world @ pb.head) for pb in arm.pose.bones]))
+        slide = {}
+        for p, t in tracks.items():
+            t = np.array(t)
+            # the stance's core: the paw's lowest quarter of the cycle (a height threshold mistook the low ends of
+            # a walk's swing for stance)
+            zq = np.quantile(t[:, 2], 0.25)
+            down = t[:, 2] <= zq + 0.003
+            worst, i = 0.0, 0
+            while i < len(t):
+                if down[i]:
+                    j = i
+                    while j + 1 < len(t) and down[j + 1]:
+                        j += 1
+                    seg = t[i:j + 1, :2]
+                    worst = max(worst, float(np.linalg.norm(seg.max(0) - seg.min(0))))
+                    i = j + 1
+                else:
+                    i += 1
+            slide[p] = round(worst * 100, 1)
+        seam = 0.0
+        if loop and len(poses) > 2:
+            step = np.median([np.abs(poses[k + 1] - poses[k]).max() for k in range(len(poses) - 1)])
+            seam = float(np.abs(poses[-1] - poses[0]).max() / max(step, 1e-6))
+        lift = {p: round(float(np.ptp(np.array(t)[:, 2])) * 100, 1) for p, t in tracks.items()}
+        seam_cm = float(np.abs(poses[-1] - poses[0]).max() * 100) if loop and len(poses) > 2 else 0.0
+        out[name] = {"seconds": secs, "loop": bool(loop), "speed_cms": round(v * 100, 1), "slide_cm": slide,
+                     "lift_cm": lift, "seam_steps": round(seam, 2), "seam_cm": round(seam_cm, 2)}
+        for k, fr in enumerate([0, n // 4, n // 2, 3 * n // 4] if n > 8 else [0, n]):
+            bpy.context.scene.frame_set(fr)
+            dx = v * fr / FPS
+            arm.location = (dx, 0, 0)
+            render("sheet_%s_%d" % (name, k), (dx - 0.05 * L, -L * 2.3, H * 1.1), (dx - 0.05 * L, 0.0, H * 0.75), lens=50,
+                   res=(640, 420))
+        arm.location = (0, 0, 0)
+        log("sheet", name, out[name])
+    json.dump(out, open(os.path.join(OUT, "previews", "sheet.json"), "w"), indent=1)
+
+
 def main():
     reset()
     bpy.context.scene.render.fps = FPS
@@ -1220,6 +1337,9 @@ def main():
                 render("pose_%s_%02d" % (name, fr), (-0.05 * L, -L * 2.3, H * 1.1), (-0.05 * L, 0.0, H * 0.75), lens=50, res=(640, 420))
                 if name in ("Sleep", "Rest", "Sit") and fr == (n // 4 if n > 8 else n // 2):
                     render("pose_%s_top" % name, (-0.05 * L, -0.4 * L, L * 2.2), (-0.05 * L, 0.0, 0.0), lens=50, res=(640, 420))
+
+    if "--sheet" in FLAGS:
+        sheet(arm, acts, lib, H)
 
     if "--no-export" in FLAGS:
         return

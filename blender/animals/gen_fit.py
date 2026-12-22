@@ -104,7 +104,8 @@ def orient(ob, B):
     if np.linalg.det(M) < 0:
         Q[:, 1] *= -1
     Q[:, 2] -= Q[:, 2].min()
-    target = float(B["joints"]["ear_end"][2])
+    # the top of the head where the breed's ears end, or the breed's own gen_top (the wolf's smaller ears)
+    target = float(B.get("gen_top", B["joints"]["ear_end"][2]))
     Q *= target / Q[:, 2].max()
     feet = Q[Q[:, 2] < target * 0.06]
     Q[:, 0] -= (feet[:, 0].min() + feet[:, 0].max()) / 2
