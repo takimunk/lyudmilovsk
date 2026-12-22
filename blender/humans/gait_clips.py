@@ -1,5 +1,5 @@
-"""Seven walks of our own for the townsfolk, posed on the clips' body (Guy_a) with poser.py like run_clip.py, carried
-over to A_Human_Walk_<Style> by retarget_clips.py (clips.json source "gait", actions Gait_<Clip>).
+"""Seven walks of our own (and two _Heavy variants) for the townsfolk, posed on the clips' body (Guy_a) with poser.py
+like run_clip.py, carried over to A_Human_Walk_<Style> by retarget_clips.py (clips.json source "gait", actions Gait_<Clip>).
 
     Blender -b -P blender/humans/gait_clips.py -- [--standin] [--only Walk_Old,Walk_Bag] [--preview DIR] [--no-export]
 
@@ -18,6 +18,9 @@ The game's contract (numbers at Guy_a's size; the game scales by body size; belt
     Walk_Back     0.75 m/s  ~1.55          a stroll with the hands clasped behind (the left holds the right wrist)
     Walk_Bag      0.90 m/s  ~1.8           a shopping bag in the right hand (arm near straight, 8 cm off the thigh), the
                                            trunk leaning ~3 deg left against it
+    Walk_Pockets_Heavy, Walk_Back_Heavy    the two for heavy builds (the same belt, cadence and phase): the hands in the
+                                           pockets of / behind a heavy body (standin_rig's heavy surface scaled to the
+                                           rig, as talk_clips.heavy_surface), the elbows out round it
 Every walk: the left heel strikes at phase 0.156 of the cycle (the shared Walk's, so walk<->run switch on the same foot),
 one cycle = two steps, a seamless loop (all of it periodic functions of the phase, the swing joined to the stance with
 the stance's own velocity). On the ground the foot rolls heel -> flat -> ball: the heel, then the ball, moves back at
@@ -78,6 +81,14 @@ STYLES = {
     "Walk_Back": dict(belt=0.75, frames=39, duty=0.63, p_hs=15.0, p_to=-36.0, lift=0.1, toe_out=9.0, dip=0.005,
                       sway=0.022, yaw=3.5, roll=3.0, lean=-1.5, retract=7.0, counter=0.45,
                       arm=dict(kind="back")),
+    # the same two walks on a heavy build: the hands on (in the pockets of / behind) standin_rig's heavy body's surface
+    # (scaled to the rig, as talk_clips.heavy_surface), the elbows out round its wider hips and belly
+    "Walk_Pockets_Heavy": dict(belt=0.85, frames=35, duty=0.62, p_hs=15.0, p_to=-38.0, lift=0.1, toe_out=8.0, dip=0.006,
+                               sway=0.022, yaw=4.0, roll=3.0, lean=4.0, head=2.0, shrug=7.0, counter=0.45,
+                               arm=dict(kind="pockets", build="heavy", pocket_x=1.2, elbow_out=1.6)),
+    "Walk_Back_Heavy": dict(belt=0.75, frames=39, duty=0.63, p_hs=15.0, p_to=-36.0, lift=0.1, toe_out=9.0, dip=0.005,
+                            sway=0.022, yaw=3.5, roll=3.0, lean=-1.5, retract=7.0, counter=0.45,
+                            arm=dict(kind="back", build="heavy", elbow_out=1.5)),
     "Walk_Bag": dict(belt=0.90, frames=33, duty=0.62, p_hs=15.0, p_to=-38.0, lift=0.11, toe_out=7.0, dip=0.012,
                      sway=0.022, yaw=4.0, roll=3.0, lean=2.0, side_lean=3.0, counter=0.45,
                      arm=dict(abd=12.0, amp=19.0, off=-3.0, elbow0=8.0, elbow1=18.0, lag=0.04, inward=0.0, wrist=12.0,
@@ -466,7 +477,7 @@ def pockets(p, b, st, ph):
         wr = tgt
         d = (wr - sh)
         mid = sh + d * (b.upper / (b.upper + b.fore))
-        el = mid + Vector((sign * 0.7, 1.0, 0.0)).normalized() * 0.1  # elbows a little out and back
+        el = mid + Vector((sign * 0.7 * st["arm"].get("elbow_out", 1.0), 1.0, 0.0)).normalized() * 0.1  # elbows a little out and back
         arm_ik(p, s, sh, el, wr)
         # the fingers down the front of the thigh as it swings, slanting in along the pocket's line, palm on it
         down = (p.head("calf_" + s) - p.head("thigh_" + s)).normalized()
@@ -484,7 +495,7 @@ def back_hands(p, b, st, ph):
         sh = p.head("upperarm_" + s)
         d = wr - sh
         mid = sh + d * (b.upper / (b.upper + b.fore))
-        el = mid + Vector((sign * 1.0, 0.35, 0.0)).normalized() * 0.16
+        el = mid + Vector((sign * 1.0, 0.35, 0.0)).normalized() * (0.16 * st["arm"].get("elbow_out", 1.0))
         arm_ik(p, s, sh, el, wr)
     pm = m_of(p, "pelvis").to_quaternion() @ b.rest_mats["pelvis"].to_quaternion().inverted()
     p.hand("r", pm @ Vector((0.75, 0.15, -0.65)), pm @ Vector((0.0, 1.0, 0.25)), 0.5)
@@ -495,19 +506,34 @@ def back_hands(p, b, st, ph):
     p.curl("l", c, thumb=t)
 
 
+def heavy_bvh(b):
+    """standin_rig's heavy body's surface scaled to the rig's pelvis height (talk_clips.heavy_surface), cached."""
+    if getattr(b, "_heavy", None) is None:
+        import talk_clips
+        b._heavy = talk_clips.heavy_surface(b)
+    return b._heavy
+
+
 def measure_hands(b, st, name):
-    """Where the hands that rest on the body go (rest coordinates), from the body's surface."""
+    """Where the hands that rest on the body go (rest coordinates), from the body's surface (st["arm"]["build"]
+    "heavy": a heavy build's)."""
+    surface = b.surface
+    if st["arm"].get("build") == "heavy":
+        bvh = heavy_bvh(b)
+
+        def surface(origin, direction):
+            return bvh.ray_cast(Vector(origin), Vector(direction).normalized(), 3.0)[0]
     if st["arm"].get("kind") == "pockets":
         for s, sign in (("l", 1.0), ("r", -1.0)):
-            x = sign * b.hip_x * 1.5
+            x = sign * b.hip_x * 1.5 * st["arm"].get("pocket_x", 1.0)
             z = b.pelvis.z - 0.01                             # the pocket's mouth, about the hip bone
-            hit = b.surface((x, -1.0, z), (0, 1, 0))
+            hit = surface((x, -1.0, z), (0, 1, 0))
             y = (hit.y if hit else b.hip.y - 0.12) - 0.062      # the palm's thickness out from the body
             st["pocket_" + s] = Vector((x, y, z))
             log("%s: %s pocket at (%.3f, %.3f, %.3f)" % (name, s, x, y, z))
     if st["arm"].get("kind") == "back":
         z = b.pelvis.z + 0.05
-        hit = b.surface((0.0, 1.0, z), (0, -1, 0))
+        hit = surface((0.0, 1.0, z), (0, -1, 0))
         yb = hit.y if hit else b.pelvis.y + 0.12
         st["back_r"] = Vector((-0.3 * b.hip_x, yb + 0.05, z))
         st["back_l"] = st["back_r"] + Vector((0.07, 0.035, 0.01))

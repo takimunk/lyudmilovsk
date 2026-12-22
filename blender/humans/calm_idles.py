@@ -1,5 +1,6 @@
-"""Calm standing idles for the townsfolk: four slow, small loops posed on the clips' body (Guy_a) with poser.py, carried
-over to A_Human_Idle_* by retarget_clips.py (clips.json source "calm"). Background people: nothing big, nothing quick.
+"""Calm standing idles for the townsfolk: four slow, small loops (and two _Heavy variants) posed on the clips' body
+(Guy_a) with poser.py, carried over to A_Human_Idle_* by retarget_clips.py (clips.json source "calm"). Background
+people: nothing big, nothing quick.
 
     Blender -b -P blender/humans/calm_idles.py -- [--only Idle_Shift,Idle_Look] [--preview DIR] [--standin] [--no-export]
 
@@ -19,6 +20,9 @@ over to A_Human_Idle_* by retarget_clips.py (clips.json source "calm"). Backgrou
                       with the heels lifting
     Idle_Back   10 s  an older man waiting: the hands behind the back (the right holds the left wrist at the small of
                       the back), the chest open, a slow weight shift, once a slight rise onto the toes
+    Idle_Cold_Heavy, Idle_Back_Heavy  the two for heavy builds: the rubbing hands as far out again as a heavy chest's
+                      front stands out of the posing body's, the elbows out; the hands on a heavy back, the elbows wide
+                      (build_dz: rays onto standin_rig's heavy body scaled to the rig and onto the rig's own mesh)
 
 Every motion is a periodic function of the loop's time (sines with whole cycles per loop, or pkeys: a smooth periodic
 curve through keys), so the last frame is the first frame's pose with the same velocity. The feet are planted: each
@@ -287,11 +291,53 @@ def reach_arm(p, s, wrist, fing, palm, pole, share=0.5):
 CLIPS = {}
 
 
-def clip(name, T):
+def clip(name, T, heavy=False):
+    """heavy: also a <name>_Heavy variant, posed for a heavy build's surface (b.dz: how much further out its front and
+    back are than the posing body's, measured; zero for the plain clip)."""
     def deco(fn):
-        CLIPS[name] = (fn, T)
+        CLIPS[name] = (fn, T, False)
+        if heavy:
+            CLIPS[name + "_Heavy"] = (fn, T, True)
         return fn
     return deco
+
+
+NO_DZ = {"front": 0.0, "front_hi": 0.0, "back": 0.0, "side": 0.0}
+
+
+def build_dz(p, b, kind="heavy"):
+    """How much further out a build's (standin_rig `kind`, scaled to the rig's pelvis height, as
+    talk_clips.heavy_surface) chest front (at the rubbing hands' height and at the armpits'), lower back (at the clasped
+    hands') and waist side are than the posing body's own: rays onto both rest meshes."""
+    import talk_clips
+    from mathutils.bvhtree import BVHTree
+    p.reset()                                         # the rest body (not the last clip's pose)
+    if p.arm.animation_data:
+        p.arm.animation_data.action = None
+    own_mesh = max((o for o in bpy.data.objects if o.type == "MESH" and o.parent == p.arm), key=lambda o: len(o.data.vertices))
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = own_mesh.evaluated_get(dg)
+    me = ev.to_mesh()
+    own = BVHTree.FromPolygons([own_mesh.matrix_world @ v.co for v in me.vertices], [tuple(pl.vertices) for pl in me.polygons])
+    ev.to_mesh_clear()
+    other = talk_clips.heavy_surface(b) if kind == "heavy" else None
+    z_rub = p.head("spine_03").z - 0.03
+    z_hi = p.head("spine_03").z + 0.08
+    z_back = p.head("spine_01").z + 0.02
+    z_side = p.head("spine_01").z + 0.02
+
+    def hit(bvh, o, d):
+        loc = bvh.ray_cast(Vector(o), Vector(d), 3.0)[0]
+        return loc
+
+    out = {}
+    for key, o, d, ax, sg in (("front", (0, -1.0, z_rub), (0, 1, 0), 1, -1), ("front_hi", (0, -1.0, z_hi), (0, 1, 0), 1, -1),
+                              ("back", (0.03, 1.0, z_back), (0, -1, 0), 1, 1), ("side", (1.0, 0.0, z_side), (-1, 0, 0), 0, 1)):
+        a, c = hit(own, o, d), hit(other, o, d)
+        out[key] = (c[ax] - a[ax]) * sg if (a is not None and c is not None) else 0.0
+    log("the %s build is out further than the posing body by: front %.3f, front (armpits) %.3f, back %.3f, side %.3f m"
+        % (kind, out["front"], out["front_hi"], out["back"], out["side"]))
+    return out
 
 
 @clip("Idle_Shift", 11.0)
@@ -343,7 +389,7 @@ def idle_look(p, b, t, T):
     hang(p, b, "r", fwd=1.5, out=7.5 - 1.0 * w, elbow=14.0, swing=lag)
 
 
-@clip("Idle_Cold", 9.0)
+@clip("Idle_Cold", 9.0, heavy=True)
 def idle_cold(p, b, t, T):
     st = Stance(b, across=0.20, along=0.02, toe=8.0)
     e = pkeys(t, T, [(0.0, 0.0), (2.9, 0.0), (3.8, 1.0), (5.6, 1.0), (6.5, 0.0)])            # 1: hands at the mouth
@@ -363,8 +409,10 @@ def idle_cold(p, b, t, T):
     up = Vector((0, 0, 1))
     chest = p.head("spine_03")
     face = (p.arm.matrix_world @ p.pb["head"].matrix).to_3x3() @ b.rest_q["head"].to_matrix().inverted() @ Vector((0, -1, 0))
-    c_rub = chest + F * 0.23 - up * 0.03
-    c_blow = p.head("head") + face * 0.19 - up * 0.01
+    dz = getattr(b, "dz", NO_DZ)
+    hv = 1.0 if dz["front"] > 0.01 else 0.0                   # _Heavy: before a heavy build's chest, elbows out
+    c_rub = chest + F * (0.23 + dz["front"]) - up * 0.03
+    c_blow = p.head("head") + face * (0.19 + 0.6 * dz["front_hi"]) - up * (0.01 + 0.02 * hv)
     centre = c_rub.lerp(c_blow, e)
     f_rub = (F * 0.6 + up * 0.8).normalized()
     f_blow = (up * 1.0 - face * 0.15).normalized()
@@ -376,7 +424,7 @@ def idle_cold(p, b, t, T):
         across = fing.cross(palm).normalized()
         gap = 0.026 + 0.017 * e
         wrist = centre - fing * 0.065 + L * (sign * gap) + fing * (sign * rub) + across * (sign * side)
-        pole = (L * (sign * (0.45 - 0.1 * e)) + F * (0.1 - 0.2 * e) - up * 1.0).normalized()
+        pole = (L * (sign * (0.45 - 0.1 * e + 0.5 * hv)) + F * (0.1 - 0.2 * e + 0.25 * hv) - up * 1.0).normalized()
         reach_arm(p, s, wrist, fing, palm, pole)
         th = fing * 0.6 - F * 0.8 + up * 0.1                  # the thumbs up along the index, not across the palms
         p.aim("thumb_01_" + s, "thumb_02_" + s, th - palm * (palm.dot(th) - 0.02))
@@ -384,7 +432,7 @@ def idle_cold(p, b, t, T):
                thumb=4.0 + 10 * e)
 
 
-@clip("Idle_Back", 10.0)
+@clip("Idle_Back", 10.0, heavy=True)
 def idle_back(p, b, t, T):
     st = Stance(b, across=0.22, along=0.0, toe=12.0)
     w = pkeys(t, T, [(0.0, 0.8), (2.2, 0.75), (4.2, -0.8), (5.9, -0.75), (6.9, 0.0), (8.6, 0.0)])
@@ -405,14 +453,16 @@ def idle_back(p, b, t, T):
     back = (pel @ Vector((0, 1, 0)))
     back.z = 0
     back.normalize()
-    lw = sp + back * 0.165 + L * 0.03 + up * 0.02
+    dz = getattr(b, "dz", NO_DZ)
+    hv = 1.0 if dz["back"] > 0.005 or dz["side"] > 0.01 else 0.0     # _Heavy: on a heavy build's back, elbows wide
+    lw = sp + back * (0.165 + dz["back"]) + L * 0.03 + up * (0.02 + 0.03 * hv)
     fl = (-up * 1.0 - L * 0.3 - back * 0.1).normalized()
-    reach_arm(p, "l", lw, fl, back, (L * 0.9 + back * 0.8 - up * 0.1).normalized())
+    reach_arm(p, "l", lw, fl, back, (L * (0.9 + 0.6 * hv) + back * 0.8 - up * 0.1).normalized())
     p.curl("l", {"index": 12.0, "middle": 16.0, "ring": 20.0, "pinky": 24.0}, thumb=24.0)
     fr = (L * 1.0 - up * 0.3).normalized()
     grip = p.head("hand_l") + back * 0.03 - (p.head("hand_l") - p.head("lowerarm_l")).normalized() * 0.04
     rw = grip - fr * 0.055 - back * 0.0
-    reach_arm(p, "r", rw, fr, -back, (-L * 0.9 + back * 0.8 - up * 0.1).normalized())
+    reach_arm(p, "r", rw, fr, -back, (-L * (0.9 + 0.6 * hv) + back * 0.8 - up * 0.1).normalized())
     p.curl("r", {"index": 48.0, "middle": 52.0, "ring": 55.0, "pinky": 58.0}, thumb=8.0)
 
 
@@ -548,9 +598,13 @@ def main():
     p = Poser(arm)
     b = Body(p)
     acts, sheets = [], []
-    for name, (fn, T) in CLIPS.items():
+    heavy_dz = None
+    for name, (fn, T, heavy) in CLIPS.items():
         if only and name not in only:
             continue
+        if heavy and heavy_dz is None:
+            heavy_dz = build_dz(p, b, "heavy")
+        b.dz = heavy_dz if heavy else NO_DZ
         n = int(round(T * FPS))
         frames, ms = [], []
         for i in range(n + 1):
