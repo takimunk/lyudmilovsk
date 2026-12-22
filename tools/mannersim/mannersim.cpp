@@ -4,6 +4,7 @@
 //   tools/mannersim/run.sh day        the mild day hour by hour
 //   tools/mannersim/run.sh who [key]  personas
 //   tools/mannersim/run.sh friends    the friends among the residents only (docs/friends.md)
+//   tools/mannersim/run.sh alive      what a watcher sees them do: repeats, synchrony, reactions (alive.h, docs/audits/people-alive/manners.md)
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/People/PeopleManners.h"
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/People/Friends.h"
 
@@ -1575,9 +1576,17 @@ static void FairFireworks()
 		"far more than the odd glance at the sky in the half hour before it (%.1f%%)", 100.0 * BeforeUp / std::max(1.0, Before));
 }
 
+#include "alive.h"
+
 int main(int Argc, char** Argv)
 {
 	const std::string Mode = Argc > 1 ? Argv[1] : "test";
+	if (Mode == "alive")
+	{
+		LyudAlive::Run();
+		std::printf(Failures ? "%d FAILED\n" : "all ok\n", Failures);
+		return Failures ? 1 : 0;
+	}
 	if (Mode == "friends")
 	{
 		Friends();
