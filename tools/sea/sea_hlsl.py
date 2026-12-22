@@ -402,7 +402,16 @@ float breakers = (front * 0.85 + trail * 0.5) * (0.3 + 0.7 * patchy) * sqrt(zone
 float perD = max(length(float2(ddx(Bed.x), ddy(Bed.x))) / foot, 0.002);  // depth per metre (the smooth depth map's)
 float off = max(Bed.x, 0.0) / perD;                                       // metres from the still-water edge
 float wash = smoothstep(0.1, 0.6, off) * (1.0 - smoothstep(0.8, 2.5, off)) * (0.15 + 0.45 * patchy) * saturate(hs * 4.0 + 0.3);
-return saturate(max(breakers, wash)) * smoothstep(0.005, 0.04, d) * Bed.y;
+// foam round what stands in the water (pier piles, boulders, the breakwater, a hull): the scene under the surface is
+// much nearer than the bed the depth map knows (it holds only the landscape), so something solid rises there. The
+// waves slap on it and leave a ring of foam that thins out ~0.5 m off it, more in a fresher sea, never at the
+// shore's own edge (there the depth map is as shallow as the scene) and never in a mirror calm. th is measured under
+// the moving surface and Bed.x from still water, so a trough over a shallow bar would read as "something standing":
+// the gap needed grows with the wave height
+float th = max(Depth * 0.01, 0.0);
+float stand = (1.0 - smoothstep(0.04, 0.7, th)) * smoothstep(0.5 + hs, 1.2 + 1.5 * hs, Bed.x - th) * smoothstep(0.0, 0.015, th);
+float contact = stand * (0.3 + 0.55 * patchy) * saturate(hs * 1.5 + 0.1);
+return saturate(max(max(breakers, wash) * smoothstep(0.005, 0.04, d), contact)) * Bed.y;
 """
 
 # Weed on the bed swaying with the passing waves: the dominant train's orbital motion at this depth
@@ -424,4 +433,160 @@ return float3(off, -0.4 * length(off) * R);
 FISH_HLSL = r"""
 float w = R * R * Wiggle;
 return Side * sin(T * 13.0 + Rnd * 6.2831853 - R * 5.0) * 1.1 * w;
+"""
+
+
+# The water's body (M_LyudSea's single-layer water and PP_LyudUnderwater), per metre: a Baltic sea, greenish
+# grey-blue. Red goes first (the water itself), blue well before green (the Baltic's yellow substance, CDOM), so
+# deep water is a dark grey-green that the sky's reflection turns grey-blue at a distance; the scattering is low
+# and nearly grey (silt, not plankton), so the deep stays dark and never glows aquamarine.
+ABSORPTION = (0.42, 0.12, 0.17)
+SCATTERING = (0.009, 0.014, 0.014)
+UNDER_WATER_COLOR = (0.15, 0.25, 0.23)   # the underwater fog's colour (PP_LyudUnderwater WaterColor)
+# Over the shallows the water thins to SHALLOW_CLARITY of the open sea's coefficients in the first SHALLOW_PALE_M,
+# its hue (grey at the very edge, so no green film on the wet sand) reaching the full yellow-green by SHALLOW_HUE_M,
+# and grows to the open sea's by SHALLOW_CLEAR_M: the sand shows through a sandy-green veil that deepens offshore.
+# The depth is the depth map's plus the tide (Lyud.Water), so the shallows move with the tide.
+SHALLOW_CLARITY = 0.12
+SHALLOW_PALE_M = 0.25
+SHALLOW_HUE_M = 1.0
+SHALLOW_CLEAR_M = 6.0
+SHALLOW_POW = 0.9
+
+
+def clear_hlsl():
+    """M_LyudSea's Absorption / Scattering Custom node: K (per metre, after the weather's SeaLook) by the depth B.x
+    (m) to the water output's per-centimetre coefficients"""
+    return ("float k = saturate((B.x - %g) / %g); float3 g = dot(K, 1.0 / 3.0);"
+            " return lerp(lerp(g, K, saturate(B.x / %g)) * %g, K, pow(k, %g)) * 0.01;"
+            % (SHALLOW_PALE_M, SHALLOW_CLEAR_M - SHALLOW_PALE_M, SHALLOW_HUE_M, SHALLOW_CLARITY, SHALLOW_POW))
+
+
+# ---- under the water: PP_LyudUnderwater (make_sea_materials.underwater_material) ----------------------------------
+# The light pattern the waves focus onto everything under them (caustics) and, blurred, into the water itself (the
+# shafts). Two sums of three plane waves 120 degrees apart over a twice domain-warped plane, one turned and finer: their
+# zero sets cross into a web of thin bright lines round darker cells, ~0.5-1 m across near the surface, drifting and
+# rearranging with the waves' clock.
+# Pasted at the head of PP_LyudUnderwater's Custom node; called as UW.Net(...).
+UNDERWATER_LIB = r"""
+struct FLyudCaustic
+{
+    // two wave sums at q (m on the surface plane, scaled), t the waves' clock (s): each is three plane waves 120 deg
+    // apart over one shared, twice warped plane; the caustic lines lie on their zero sets
+    float2 Warp(float2 q, float t)
+    {
+        q += 1.1 * float2(sin(q.y * 0.37 + t * 0.11), sin(q.x * 0.41 - t * 0.13));
+        return q + 0.55 * float2(sin(q.y * 1.31 + t * 0.83), sin(q.x * 1.17 - t * 0.71))
+                 + 0.25 * float2(sin(q.y * 2.9 - t * 1.3 + q.x * 0.7), sin(q.x * 2.7 + t * 1.1 - q.y * 0.6));
+    }
+    float First(float2 w, float t) { return cos(w.x * 2.0 + t * 0.9) + cos(-w.x + w.y * 1.732 - t * 0.7) + cos(-w.x - w.y * 1.732 + t * 0.5); }
+    float2 Net(float2 q, float t)
+    {
+        float2 w = Warp(q, t);
+        float a = First(w, t);
+        // the second: turned 30 deg, 1.27 times finer
+        float2 v = float2(w.x * 0.868 - w.y * 0.497, w.x * 0.497 + w.y * 0.868) * 1.27 + float2(1.7, -0.9);
+        float b = cos(v.x * 2.0 + t * 0.99 + 1.3) + cos(-v.x + v.y * 1.732 - t * 0.77 + 2.6) + cos(-v.x - v.y * 1.732 + t * 0.55 - 1.3);
+        return float2(a, b);
+    }
+    // a line's brightness 0..1 at a level offset (the colour fringes); Sharp 9 a crisp line .. 2 a broad glow
+    float Line(float a, float off, float sharp) { return pow(saturate(1.0 - abs(a + off) * 0.6), sharp); }
+    // (the web is both sets of lines: its mean is ~(1.3 + 0.15 Sharp) / Sharp)
+};
+"""
+
+# The water's look round the eye, everything it sees (the surface's underside included: the sea material shades it,
+# shading model 10) fading into the water's own light over the path. All per metre; P / Cam / Sea.x in world cm.
+#  - Downwelling: the light reaching a thing came down through the water over it, red first, then blue (yellow
+#    substance): the scene's own lighting (lit as if in air) is dimmed by its depth z (half the light's own dimming,
+#    a quarter of its hue). A bed 10 m down is green-grey and dim, a frond near the surface keeps its colour.
+#  - The water's light (in-scattering) along the ray, with the light at each depth on it, integrated in closed form:
+#    brighter looking up toward the surface, darker looking down into the deep, the same as before looking level.
+#  - Forward scattering round the sun's refracted direction: the water toward the sun glows.
+#  - Caustics on whatever faces the sun, projected along the refracted sun ray to the surface (they slide over slopes
+#    and stones as the sun moves), crisp and colour-fringed in the shallows, broad and faint deeper, weaker in a rough
+#    sea, none under an overcast sky (Tint.a: the direct sun's share) or at night. Cells redistribute the light
+#    (bright lines, darker cells), so the bed's mean brightness is kept.
+#  - Shafts (UK.y samples, 0 = off; lyud.Underwater.Shafts by graphics level): the same pattern blurred, sampled at a
+#    few jittered points along the ray as the light that comes down through each, so beams fan out from the sun's
+#    side and sway with the waves.
+#  - A diver's eye adapts: the whole picture is lifted by part of the eye depth's dimming (UK.w).
+# Inputs: Scene, N (world normal), SM (shading model id), P, Cam, Sea (MPC Sea: level cm, waves' clock s, Hs m, peak
+# wavelength m), WaterColor (ALyudSea::UnderFogColor: the weather, the season, the night), Bright, Light (the light
+# coming down 0..1), Tint (rgb: the sun's colour on caustics and shafts; a: the direct sun's share 0..1),
+# UK = (turbidity per metre, shaft samples, caustic gain, adaptation), Open (1 open water; 0 under the sea bed, the
+# flooded airlock: lit by its lamps, no downwelling, adaptation, caustics or shafts: Tint.a is 0 there too), Pix (pixel
+# position, for the shafts' jitter).
+UNDERWATER_HLSL = r"""
+FLyudCaustic UW;
+float3 dv = P - Cam;
+float dist = length(dv);
+float3 dir = dv / max(dist, 1e-3);
+float d = min(dist * 0.01, 400.0);
+float lev = Sea.x * 0.01;
+float z0 = max(lev - Cam.z * 0.01, 0.0);
+float zp = max(lev - P.z * 0.01, 0.0);
+float3 absorb = float3(%f, %f, %f);
+float turb = UK.x;
+float3 sigma = absorb + float3(%f, %f, %f) + turb;
+// the light's own dimming per metre of depth (a little more than the absorption: its paths slant)
+float3 kd = absorb * 1.1 + turb * 0.4;
+// the sun (or the moon: the view's directional light) refracted into the water
+float3 L = View.DirectionalLightDirection.xyz;
+float2 lh = L.xy / 1.33;
+float3 sw = float3(lh, -sqrt(saturate(1.0 - dot(lh, lh))));
+float sun = Tint.a * saturate(-L.z * 4.0);
+float cg = dot(dir, -sw);
+float hg = max((1.0 - 0.5625) / pow(1.5625 - 1.5 * cg, 1.5) - 0.11, 0.0);
+float3 fe = WaterColor.rgb * Bright * Light * exp(-kd * (z0 + 0.5));
+// in-scattering over the path, the light at each depth on it: depth z0 + a t
+float a = -dir.z;
+float3 x = max(sigma + kd * a, 0.02);
+float3 ins = fe * sigma * (1.0 - exp(-x * d)) / x * (1.0 + 0.35 * hg * sun);
+float3 T = exp(-sigma * d);
+float3 col = Scene.rgb;
+float t = Sea.y;
+if (abs(SM.x - 10.0) > 0.5)
+{
+    // (half the slant path's dimming and a quarter of its hue: the sky's light comes from all over the window, and the
+    // eye adapts to the hue: the sand stays a greenish grey, not a green)
+    col *= exp(-(0.5 * kd.g + 0.25 * (kd - kd.g)) * zp * Open);
+    // caustics: only where they would show (lit by the sun, not lost in the water)
+    float facing = saturate(dot(N.xyz, -sw));
+    // (fading out by 30 m from the eye, where their lines would shimmer on a few pixels)
+    float g = UK.z * sun * facing * exp(-0.1 * zp) / (1.0 + 0.6 * Sea.z) * saturate(1.5 - d / 20.0);
+    if (g * T.g > 0.004)
+    {
+        float2 q = (P.xy * 0.01 + sw.xy * (zp / sw.z)) * (4.0 / (1.0 + 0.06 * zp));
+        float2 n = UW.Net(q, t);
+        float sharp = lerp(8.0, 2.5, saturate(max(zp / 10.0, d / 25.0)));
+        float fr = 0.05 * saturate(1.0 - zp / 8.0);
+        // (the colour fringes on the first set of lines only: four pows, not six)
+        float3 c = float3(UW.Line(n.x, -fr, sharp), UW.Line(n.x, 0.0, sharp), UW.Line(n.x, fr, sharp)) + UW.Line(n.y, 0.0, sharp);
+        // over the web's mean: lines over 1, cells under it, the bed's mean light kept
+        col *= max(1.0 + g * (c * (sharp / (1.3 + 0.15 * sharp)) - 1.0) * 0.6 * Tint.rgb, 0.0);
+    }
+}
+float3 shafts = 0.0;
+if (UK.y > 0.5 && sun * Light > 0.02)
+{
+    int ns = (int)UK.y;
+    // interleaved gradient noise, moved every frame so the temporal AA blends the few samples into a smooth beam
+    float2 pj = Pix + 5.588238 * float(View.StateFrameIndexMod8);
+    float jit = frac(52.9829189 * frac(dot(pj, float2(0.06711056, 0.00583715))));
+    float tm = min(d, 22.0);
+    float acc = 0.0;
+    for (int i = 0; i < ns; ++i)
+    {
+        float s = tm * (i + jit) / ns;
+        float3 X = Cam * 0.01 + dir * s;
+        float zx = max(lev - X.z, 0.0);
+        float2 q = (X.xy + sw.xy * (zx / sw.z)) * 1.2;
+        float b = UW.Line(UW.First(UW.Warp(q, t * 0.6), t * 0.6), 0.0, 2.0);
+        acc += b * exp(-kd.g * (zx - z0) - sigma.g * s);
+    }
+    acc *= tm / ns;
+    shafts = fe * Tint.rgb * sigma * acc * sun * (0.15 + 1.2 * hg) * 0.6;
+}
+return (col * T + ins + shafts) * exp(UK.w * Open * kd.g * z0);
 """

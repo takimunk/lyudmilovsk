@@ -81,3 +81,36 @@ growth), and its Tick does nothing (it ticks every 5 s). `ClearGrowth()` hands i
 = false` keeps E and the pick prompt for the garden. A garden crop: `Pot = None`, `bSnapToGround`, `bAllowPick = false`,
 ideally `SetGrowth` before `FinishSpawning`. Placed on their own the crops live by the calendar: the annuals from their
 sowing day (115-140) to the frost (275-290), flowering in their weeks.
+
+## Seasons of the far trees, the grass and the rain (2026-12-22)
+
+**A wood turns tree by tree.** A forest draws all its trees of a kind (species, one of three seeds, one of two ages) with
+one baked mesh and one material instance (`UTreeBakeCache`), so a birch wood used to turn gold as one tree, in the step
+of a rebake every 14 days. Now `UTreeBakeCache::ApplyColours` (`PlantModel::FarColours`, pure) sets each kind's colours
+every quarter of a game day without touching the mesh (at most 8 kinds a frame): the crown's colour today (the leaves
+still on, by bucket), and the crowns of a tree `FarSpreadDays` (max(7, 1.5 x PhenologyJitter)) behind and ahead.
+`M_PlantLeaf` / `M_PlantNeedle` (`unreal/scripts/leaf_tint.py`) give every far tree its own place between them by a
+hash of where it stands (`PerTree`; the instance's position, so a lone plant's far mesh and a forest's agree; 0.5 m grid),
+and its own hue (`Variety`: a little in summer, lemon to orange as they turn). In the fall the cards (LOD2 on, masked)
+lose as much coverage as the kind's leaves have fallen since the bake (`Thin`; trees ahead in the season first), so a far
+wood thins day by day. A lone plant's far tree (`Request(..., bSpread = false)`) keeps its own colour (it swaps with its
+live self at `SummaryDistance`). Defaults of the new parameters give exactly the old look (live plants, vines, blossom).
+Check: `tools/plantsim/run.sh tint out.ppm` (the HLSL compiled as C++; left main, right now; fails if a tree's colour
+jumps in a quarter day).
+
+**Grass in patches.** `AProceduralGrass` gives each tuft its ground's dry-proneness (`PlantModel::GrassDryPatch`, ~9 m
+and ~3 m value noise, the same for every patch, 70% of the per-tuft data with 30% its own). `M_PlantGrass` spreads the
+spring green-up and the autumn yellowing into patches (most while turning), lays hay-coloured spots on the dry-prone
+ground in late July..early September (`Summer`, set by `ApplySeason`) and in a dry spell (`FloorWeather.z`), darkens and
+glosses it in rain (`.x`; grass draws no decals, so the rain's wet decal never reached it) and greys the upper blades
+in hoar frost (`.y`). Check: `tools/plantsim/run.sh grass out.ppm` (MeadowGrass from above through the year and weather).
+
+**Wet trees.** The bark (darker x0.6, roughness 0.92 -> 0.5) and leaves and needles (x0.8, 0.55 -> 0.3) darken and gloss
+by `MPC_LyudWeather.FloorWeather.x` (the wetness `AForestFloor` eases toward the rain's); `Outdoor` 0 keeps house plants dry.
+
+**Low herb mats under the snow** (lingonberry, mountain avens in a grass patch) flatten into it from 15% to 45% of the
+snow on the ground (`M_FloorPlant`'s `Sink`) and only then hide, instead of switching off at 30%.
+
+Mac: `make_plant_materials.py`, `make_needle_material.py`, `make_grass_material.py`, `make_forestfloor_materials.py`
+(all headless; `make_winter_materials.py` reruns the first two itself), then the C++ build. Cost: a few ALU per
+leaf/grass pixel; no new per-frame CPU work (the colours are set at most every quarter game day per kind).

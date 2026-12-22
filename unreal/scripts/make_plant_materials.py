@@ -18,6 +18,7 @@ import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import winter_snow  # noqa: E402
+import leaf_tint  # noqa: E402
 
 mel = unreal.MaterialEditingLibrary
 eal = unreal.EditorAssetLibrary
@@ -179,14 +180,15 @@ mask = node(m, unreal.MaterialExpressionMultiply, -180, 600)
 link(sat, "", mask, "A")
 link(winter_snow.branch_snow(m, snow), "", mask, "B")
 white = node(m, unreal.MaterialExpressionConstant3Vector, -400, -50, constant=unreal.LinearColor(0.85, 0.88, 0.92, 1))
+# wet in the rain: darker and smoother (leaf_tint.wet; the bark drinks the water, the snow on it stays white)
+wood_wet = leaf_tint.wet(m, node, link, wood, 0.6, 0.92, 0.5, -400, -350)
 lerp = node(m, unreal.MaterialExpressionLinearInterpolate, -150, -200)
-link(wood, "", lerp, "A")
+link(wood_wet, "", lerp, "A")
 link(white, "", lerp, "B")
 link(mask, "", lerp, "Alpha")
 mel.connect_material_property(lerp, "", MP.MP_BASE_COLOR)
 mel.connect_material_property(nrm_mix, "", MP.MP_NORMAL)
-rough = node(m, unreal.MaterialExpressionConstant, -300, 300, r=0.92)
-mel.connect_material_property(rough, "", MP.MP_ROUGHNESS)
+mel.connect_material_property(wood_wet, "Rough", MP.MP_ROUGHNESS)
 m.set_editor_property("used_with_instanced_static_meshes", True)
 mel.recompile_material(m)
 eal.save_asset(m.get_path_name())
@@ -195,29 +197,26 @@ eal.save_asset(m.get_path_name())
 m = new_material("/Game/Plants/M_PlantLeaf")
 m.set_editor_property("two_sided", True)
 m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
-color = node(m, unreal.MaterialExpressionVectorParameter, -900, -300, parameter_name="Color", default_value=unreal.LinearColor(0.1, 0.2, 0.04, 1))
 detail = node(m, unreal.MaterialExpressionTextureSampleParameter2D, -900, 0, parameter_name="LeafDetail",
               texture=unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
+# the colour per tree (leaf_tint.py: a forest's trees of one kind each a few days apart in the season, their own hue);
+# with its defaults Color, and each leaf cluster a little lighter or darker: 0.8 + 0.4 * PerInstanceRandom
+tintc = leaf_tint.tint(m, node, link, -1100, -300)
 leaf = node(m, unreal.MaterialExpressionMultiply, -600, -200)
-link(color, "", leaf, "A")
+link(tintc, "", leaf, "A")
 link(detail, "RGB", leaf, "B")
-# each leaf cluster a little lighter or darker: 0.8 + 0.4 * PerInstanceRandom
-rnd = node(m, unreal.MaterialExpressionPerInstanceRandom, -900, 300)
-shade = node(m, unreal.MaterialExpressionMultiply, -700, 300, const_b=0.4)
-link(rnd, "", shade, "A")
-shade1 = node(m, unreal.MaterialExpressionAdd, -550, 300, const_b=0.8)
-link(shade, "", shade1, "A")
-base = node(m, unreal.MaterialExpressionMultiply, -350, -100)
-link(leaf, "", base, "A")
-link(shade1, "", base, "B")
+shaded = node(m, unreal.MaterialExpressionMultiply, -450, -100)
+link(leaf, "", shaded, "A")
+link(tintc, "Shade", shaded, "B")
+# wet in the rain: a little darker, a sheen on the blades
+base = leaf_tint.wet(m, node, link, shaded, 0.8, 0.55, 0.3, -350, -100)
 # snow on the branches (MPC_LyudWinter, ULyudWinterSubsystem: fresh snow sticks, wind and thaw shake it off)
 mel.connect_material_property(winter_snow.leaf_snow(m, base), "", MP.MP_BASE_COLOR)
 # light through the blade: the leaf's own colour, a little deeper
 sss = node(m, unreal.MaterialExpressionMultiply, -350, 150, const_b=0.7)
 link(leaf, "", sss, "A")
 mel.connect_material_property(sss, "", MP.MP_SUBSURFACE_COLOR)
-rough = node(m, unreal.MaterialExpressionConstant, -300, 400, r=0.55)
-mel.connect_material_property(rough, "", MP.MP_ROUGHNESS)
+mel.connect_material_property(base, "Rough", MP.MP_ROUGHNESS)
 # swinging with the twig (per-instance data 0, set by the tree) and a little flutter of its own
 leaf_amp = node(m, unreal.MaterialExpressionScalarParameter, -1500, 800, parameter_name="SwayAmp", default_value=0.0)
 leaf_w = node(m, unreal.MaterialExpressionPerInstanceCustomData, -1300, 700, data_index=0)

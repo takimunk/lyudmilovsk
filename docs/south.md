@@ -53,7 +53,7 @@ trails replace them), and the brook's bed in the `gravel` mask (`south.gravel`: 
 | `old_orchard` | Старый сад | -372, 196 | old apple trees gone wild, hives, a wattle fence, a table, haystacks on the meadow before it |
 | `south_spring` | Родник | -541, 133 | a stone trough under an oak where the ravine opens |
 | `spring_ravine` | Родниковая балка | -590, 100 | the wooded ravine, the brook falling over stones |
-| `cliff_stair` | Лестница к морю | 73, 38 | the timber stair down the 41 m cliff |
+| `cliff_stair` | Лестница к морю | 73, 38 | the timber stair down the 41 m cliff; its dev teleport (`south.DEV_TP_AT`) is on the top landing at the head of the first flight, looking down it (`south.stair_head_tp`, from the mesh's walk path) |
 | `cliff_lookout` | Обрыв | 88, -236 | a bench and a lone pine on the cliff's edge |
 | `mayak_station` | Станция «Маяк» | 88, -384 | the Sea line's southern end |
 | `mayak_lighthouse` | Маяк | 105, -426 | the lighthouse past the Mayak station: white with two red bands, 24 m, a keeper's annex |

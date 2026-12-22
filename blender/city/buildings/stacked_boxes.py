@@ -390,7 +390,13 @@ def build(B):
               top=True, bottom=True)
         m.face("CT_Floor", [(xa + 0.3, 0.3, 0.03), (xb - 0.3, 0.3, 0.03), (xb - 0.3, Y0 - 0.3, 0.03), (xa + 0.3, Y0 - 0.3, 0.03)])
         B.entrance(ent_of_canyon[j], ((xa + xb) / 2, 0.0, 0.0), 0.0, width=2.2, height=2.45, kind="street", leaves=2)
-        B.spot("bench_%s" % ent_of_canyon[j], "bench", ((xa + xb) / 2 + 3.2, -0.6, 0.0), 0.0)
+        # the lobby's bench: in front of the next bay's planter, past the canyon (the spot alone stood on the pavement
+        # with no bench under it: its residents sat on air); board and concrete legs in the shell, one piece
+        bxx = xb + 1.2
+        box(m, "CT_Wood", bxx - 0.9, bxx + 0.9, 0.0, 0.4, 0.42, 0.47)
+        for lx in (bxx - 0.8, bxx + 0.6):
+            box(m, "CT_Concrete", lx, lx + 0.2, 0.05, 0.35, 0.0, 0.42)
+        B.spot("bench_%s" % ent_of_canyon[j], "bench", (bxx, 0.2, 0.0), 0.0)
         # lobby furnishing (floor z 0.03, inner walls 0.3 thick): letter boxes on the left wall, a mat, a plant, a lamp
         fu.doormat(B, fu.Fr((xa + xb) / 2, 0.3, 0.0, 0.03), 0.0, -0.45)
         _lobby(B, j, xa, xb)
@@ -404,7 +410,7 @@ def build(B):
         for tx in (x0 + 2.0, x1 - 2.2):
             tree(d, tx, 1.1, 0.5, 1.9)
         box(d, "CT_Wood", (x0 + x1) / 2 - 1.2, (x0 + x1) / 2 + 1.2, 0.0, 0.4, 0.0, 0.45)
-        B.spot("bench_front_%d" % c, "bench", ((x0 + x1) / 2, -0.3, 0.0), 0.0)
+        B.spot("bench_front_%d" % c, "bench", ((x0 + x1) / 2, 0.2, 0.0), 0.0)     # on the bench (at -0.3 off its edge)
 
     _street_life(B, O, TERR)
     _round2(B, O, TERR)

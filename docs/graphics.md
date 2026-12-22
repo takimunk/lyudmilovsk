@@ -78,7 +78,9 @@ What the game changes against the engine's levels (everything else is the engine
 | textures stream for a screen at most this tall (`r.Streaming.MaxEffectiveScreenSize`, 0 the window's) | 720 | 1080 | 0 | 0 | 0 |
 | Effects: material quality, detail mode (`r.MaterialQualityLevel`, `r.DetailMode`) | 1 (High), 3 (Epic) | 1, 3 | engine's 1, 3 set here | engine's | engine's |
 | clouds' ray-march samples (`lyud.Sky.CloudSamples`: the view, their shadow, the sky light's capture) | 0.5 | 0.7 | 0.85 | 1 | 1 |
+| scud under a raining deck (`lyud.Clouds.Scud`: a few ALU per cloud sample in a 0.6 km band under the base, only while it rains; phones off) | off | off | on | on | on |
 | sea (`lyud.Sea.Quality`: 0 phone, 1 medium, 2 desktop, -1 the platform's), fish (`lyud.SeaLife.Density`), motes in the water (`lyud.SeaLife.Motes`) | 0, 0.5, off | 1, 0.75, on | -1 (desktop: 2), 1, on | same | same |
+| the sun's shafts under the water (`lyud.Underwater.Shafts`: samples a pixel along the ray, only while the camera is under in clear daylight; phones 0) | 0 | 0 | 3 | 4 | 4 |
 | rain's roof map: share of its slow refresh re-traced a frame (`lyud.Rain.RoofRefresh`; 64 traces of 180 m at 1 while wet, 16 while dry) | 0.25 | 0.5 | 1 | 1 | 1 |
 | first snow of a session reads the world, game-thread ms a frame (`lyud.Winter.TraceMs`) | 3 | 4 | 6 | 6 | 6 |
 | the river Ural's motes of light drawn at night, share (`lyud.Topi.Motes`; additive sparks, the rest fold to a point in the material) | 0.5 | 0.75 | 1 | 1 | 1 |
@@ -343,15 +345,18 @@ Phones change some of these (see Phones). When the ini changes, change this tabl
 | GlobalIllumination | `r.SkyLight.RealTimeReflectionCapture` | 1 | 1 | 1 | 1 | 1 |
 | Reflection | `r.SSR.Quality` | 1 | - | - | 2 | - |
 | Reflection | `r.SSR.HalfResSceneColor` | - | - | - | 1 | - |
+| Reflection | `lyud.Rain.Sheen` | 1 | 1 | 0 | 1 | 1 |
 | Texture | `r.Streaming.MipBias` | 1 | - | - | - | - |
 | Texture | `r.Streaming.PoolSize` | 300 | 500 | 600 | 700 | 1200 |
 | Texture | `r.Streaming.MaxEffectiveScreenSize` | 720 | 1080 | 0 | 0 | 0 |
 | Effects | `r.MaterialQualityLevel` | 1 | 1 | - | - | - |
 | Effects | `r.DetailMode` | 3 | 3 | 3 | - | - |
 | Effects | `lyud.Sky.CloudSamples` | 0.5 | 0.7 | 0.85 | 1 | 1 |
+| Effects | `lyud.Clouds.Scud` | 0 | 0 | 1 | 1 | 1 |
 | Effects | `lyud.Sea.Quality` | 0 | 1 | -1 | -1 | -1 |
 | Effects | `lyud.SeaLife.Density` | 0.5 | 0.75 | 1 | 1 | 1 |
 | Effects | `lyud.SeaLife.Motes` | 0 | 1 | 1 | 1 | 1 |
+| Effects | `lyud.Underwater.Shafts` | 0 | 0 | 3 | 4 | 4 |
 | Effects | `lyud.Rain.RoofRefresh` | 0.25 | 0.5 | 1 | 1 | 1 |
 | Effects | `lyud.Winter.TraceMs` | 3 | 4 | 6 | 6 | 6 |
 | Effects | `lyud.Topi.Motes` | 0.5 | 0.75 | 1 | 1 | 1 |
@@ -646,7 +651,7 @@ before any game code, so on such a machine add `-dx11` (Windows) or `-sm5` (Linu
 the console does not change. The game's knobs in the levels: `lyud.Birds.Bodies`, `lyud.Birds.DrawDistance`,
 `lyud.People.DrawDistance`, `lyud.People.TownBodies`, `lyud.People.TownDrawDistance`, `lyud.Animals.Bodies`,
 `lyud.Animals.DrawDistance`, `lyud.Sky.CloudSamples`, `lyud.Sea.Quality`, `lyud.SeaLife.Density`,
-`lyud.SeaLife.Motes`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
+`lyud.SeaLife.Motes`, `lyud.Underwater.Shafts`, `lyud.GrassDensity`, `lyud.ForestFloor.Density`, `lyud.ForestFloor.Shadows`,
 `lyud.Plants.ShapeBudgetMs`, `lyud.Plants.FarBakeFirstLod`, `lyud.Plants.BakeWorkers`, `lyud.Forest.MaxLive`,
 `lyud.Forest.WindDistance`, `lyud.Forest.DistanceScale`, `lyud.Forest.Shadows`, `lyud.Forest.ShadowDistance`, `lyud.Forest.Variants`,
 `lyud.Forest.BakeFirstLod`,

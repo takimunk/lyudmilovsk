@@ -15,10 +15,12 @@ stairs, sixty furnished flats and the ground-floor «Гастроном № 7».
 | Side houses' street facade (portals with arched doors, balconies on consoles, pedimented windows, small gables, hooded ground-floor windows), the quoin and the "1947" cartouche | 1946 elevation `m24_2015_houses_06.jpg`, photos | drawing + photos |
 | Korpus II is the mirror of korpus I | the 1945/46 setting-out drawing `m24_2015_houses_05.jpg` | stated on the drawing |
 | Gates: scroll pylons and the arched wicket block | photos `..._gates`, `18563431703` | photos |
+| The gate wings' smooth S edge, raised white moulding and spiral volutes (`plan._gate_wing`) | the owner's photos `academ_photo_arch1/2` | photos |
+| Yard entrances: a concrete canopy on two iron brackets with an opal globe under it (`plan._yard_porch`, mesh only, no light) | none: typical of the period | inferred |
 | Courtyard facades, end facades | single photos | partly inferred |
 | Flat plans, stair cells | **inferred** (no plan is published): dog-leg stairs behind the entrances, a corridor across each flat, rooms between the window axes; sizes from listings | inferred |
 | Gastronom hall | museum photos (`gastronom.py`) | photos, early-1950s fittings inferred |
-| Grocery pavilion behind Novikova 1 (`grocery.py`: the Gastronom's hall in a one-storey ochre pavilion, hipped roof, enamel sign) | none: a game addition (the museum holds the old hall, which is the library in the game) | invented |
+| Grocery pavilion behind Novikova 1 (`grocery.py`: the Gastronom's hall in a one-storey ochre pavilion, hipped roof, enamel sign; eared architraves with keystones, sills, a hood on consoles over the hall door, corner lesenes, blind windows on the ends, after the owner's photo `academ_photo_shop`) | none: a game addition (the museum holds the old hall, which is the library in the game) | invented |
 | Furniture | the museum's flat of B. V. Kurchatov (`furniture.py`) | photos |
 
 The doors are wider than the period ones where needed: every doorway is at least 1.10 × 2.20 m (the game's

@@ -24,7 +24,8 @@ import world_map as W  # noqa: E402
 
 PX = 1.25          # metres per pixel
 MIX_CODE = {"old": 1, "dune": 2, "wet": 3, "stonebirch": 4, "dwarfpine": 5, "alder": 6, "shrub": 7, "rhodo": 8, "gallery": 9,
-            "riverbar": 10}
+            "riverbar": 10, "ridge_pine": 11, "ridge_spruce": 12}
+OLD_FOREST = ("old", "ridge_pine", "ridge_spruce")    # the old forest's mixes (the North's ridge splits it by site)
 CONTOUR = 5.0      # metres between contour lines
 LAYOUT = os.path.join(ROOT, "blender", "export", "scene01_layout.json")
 
@@ -117,7 +118,8 @@ def paint(out_jpg):
               # the North: park woodland and the shrub belt (tools/north.py FOREST_MIX)
               "stonebirch": (176, 198, 146), "dwarfpine": (150, 178, 128), "alder": (164, 196, 140),
               "shrub": (190, 206, 158), "rhodo": (204, 210, 160),
-              "gallery": (170, 198, 150), "riverbar": (190, 206, 158)}
+              "gallery": (170, 198, 150), "riverbar": (190, 206, 158),
+              "ridge_pine": (160, 190, 132), "ridge_spruce": (152, 184, 128)}
     img = Image.new("RGB", (w, h))
     pix = img.load()
     cover_img = Image.new("L", (w, h), 0)
@@ -182,14 +184,14 @@ def paint(out_jpg):
             mix = names[code]
             n = noise(x, y, 22.0) * 0.65 + noise(x, y, 7.0) * 0.35
             k = soft[i, j] / 255.0 + (n - 0.5) * 0.6
-            if mix != "old":
+            if mix not in OLD_FOREST:
                 k -= 0.25 * (1.0 - n)      # copses and dune scrub are patchy
             if k < 0.55:
                 continue
             c = lerp(forest[mix], (128, 164, 104), max(0.0, n - 0.5) * 1.2)
             sh = shades.get((i, j), 1.0)
             pix[i, j] = tuple(min(255, int(v * sh)) for v in c)
-            if rnd.random() < (0.004 if mix == "old" else 0.0025):
+            if rnd.random() < (0.004 if mix in OLD_FOREST else 0.0025):
                 trees.append((i, j, mix))
 
     # contours
@@ -216,7 +218,7 @@ def paint(out_jpg):
                 d.point((i, j), fill=(70, 110, 140))
     # trees as small rings
     for i, j, mix in trees:
-        col = (90, 128, 80) if mix == "old" else (110, 140, 90)
+        col = (90, 128, 80) if mix in OLD_FOREST else (110, 140, 90)
         d.ellipse((i - 3, j - 3, i + 3, j + 3), outline=col, width=1)
     # the promenade: a concrete strip along the valley beach
     pts = []

@@ -54,14 +54,68 @@ it into texture row 63 - r (`TexelOf`).
 Console: `lyud.City 0|1`, `lyud.City.Lights 0|1|2` (auto / all on / all off), `lyud.City.LampBudget N`, `lyud.City.Report`
 (windows lit per building, lamps in reach, pool lights on).
 
+## Roof clutter (look/town-roofs-1222)
+
+`blender/city/roofkit.py`, called by build_city.py after a type's `build(B)`: what a flythrough sees on the flat roofs.
+Brick and concrete vent stacks with caps, aluminium mushroom vents, steel hatches on their kerbs and TV masts with
+crossbars, on the open CT_Roof / CT_Gravel faces over 2.5 m (6 m2 and more), 0.8 m in from their edges, clear of the
+life sim's spots, things, lamps, doors, skylights and of anything of the building standing over the spot up to 4 m
+(pergolas, canopies, higher wings, dressing sets). Into B.detail (no collision), seeded by the type/variant and the
+face, the budget shared over a building's roofs by area: at most 40 items (~4 k triangles) a building; 15 types get
+some (~23 k triangles over all of them, Nanite detail). `ROOF_CLUTTER = False` in a module (or a variant's
+VARIANTS entry) keeps its roofs bare. The lint prints `roof clutter: N items`.
+
+## Street furniture at the doors (look/r4-cablecar-streets-1222)
+
+`buildings/_surrounds.py` (14 types call `add_surrounds`) dressed every street door with boxes: a three-slab bench, a
+grey box for a bin, green boxes for shrubs and hedges, a square pole with an orange lens glowing day and night. Now,
+from `blender/city/streetkit.py` (pure Python lathes, bent tubes, lofts and lumpy blobs with metre UVs; every face is
+turned away from its shape's axis, so the door frames' mirror cannot turn a part inside out):
+
+* the yard bench: cast-iron side frames (curved front leg, rear leg running up into the back stay, seat rail, armrest
+  on a post, cast feet), five rounded timber seat slats and three back slats on the stay's slope;
+* the lamp: a tapered concrete pole on a dark plinth ring, or a steel pole on a cast base with two rings; a steel swan
+  neck out over the street to a dished shade with an opal bowl (CT_Opal: warm white, as the B.lamp fixtures);
+* a cast-concrete tulip urn for litter, four bent-tube bike hoops on a sleeper, concrete flower vases with a clipped
+  shrub, clipped hedges (rounded section, gentle lumps, rounded ends) in the new flat slot `CT_Shrub` (#34502A);
+* the doorstep: the apron edged with a dark concrete kerb, a cast-stone sill across the doorway (flush with the apron,
+  so an outward leaf still clears it) and a steel foot grate set in the apron past the leaf's sweep;
+* the house number plate: navy enamel (CT_ShipNavy) with a white rim and the number in white strokes (digits only, no
+  words in a texture), a stable number per building and door.
+
+Every door's own way in (its width + 0.35 m each side, 2.2 m out) is reserved before anything is placed, so a bench
+or a vase no longer lands in front of the next door. Collision stays cheap: the shell (exact collision) gets only the
+poles and coarse cores inside each vase (six-sided) and hedge (octagonal); what is seen is in `B.detail` (Nanite).
+Shell +50..+400 triangles a type, detail +1..+21 k (twin_cylinder_house the most); 0 stretched UVs, 0 degenerate.
+
 ## Unreal
 
 ```sh
 Blender -b -P blender/city/build_city.py -- all --no-render
 unreal/scripts/import_city.sh                 # import (/Game/City) then place on the plots of Lvl_Scene01
+STEPS=materials unreal/scripts/import_city.sh # only the materials (M_City_Surface, MI_CT_*, the world's MI_CW_*)
 ```
 
 `unreal/scripts/shoot_city_buildings.py` (quits on a Python error) takes offscreen day and night shots of a plot from the street.
+
+## Weathering (look/town-views-1222)
+
+* **M_City_Surface** (`unreal/scripts/make_city_materials.py` `city_surface`, `SURFACE`): the master of every textured
+  `CT_*` slot (it replaces M_Academ_Master for the town; same parameters, so instances and meshes keep their paths).
+  On top of the texture and the old world-aligned streaks, all from the world position (nothing per frame, one Custom
+  node, one extra texture sample): a tiling breaker (the texture a second time, turned, faded in over ~3 m world
+  blotches); slow macro tones (~5 m, stretched down the walls like rain-washed bands, and ~20 m); a tone per building
+  (hash of the actor's position: one block a shade warmer, the next cooler); a damp splash band with a ragged top at
+  the foot of the walls (height over the actor = the plot's front point); on faces looking up, tar and fresh-concrete
+  repair patches and rings where puddles dried, lichen dots only on slots that are never indoors (Weather.y > 0.7:
+  CT_Roof, CT_Gravel); soffits a shade sooty; on CT_Tile a 15 cm grout grid with a tone per tile. Per slot:
+  `Weather` = (base band, top weathering, tile grid m, tones), table `SURFACE_WEATHER`. CT_Tile and CT_Louvre now carry
+  texture sets (citymats.py); CT_TileWhite and CT_Cobogo stay flat (sinks, baths, the ship's canvas use them).
+* **The terrace concrete** of `tools/city_mesh.py` (walls, stairs, seawall, lanes: glTF `City_Concrete`,
+  `City_ConcreteDark`, `City_Asphalt`) gets the same master (MI_CW_*, no base band, lichen on the tops):
+  `world_surfaces()`, run by import_world.py after the world's import and by `STEPS=materials import_city.sh`.
+* Offline look without the engine: `python3 tools/city/surface_preview.py OUT` (a numpy port of SURFACE and of
+  M_CityProp's paving; keep the constants in step).
 
 ## The types
 

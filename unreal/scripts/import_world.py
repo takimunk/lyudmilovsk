@@ -22,6 +22,7 @@ import world_map as W  # noqa: E402
 import world_mesh  # noqa: E402
 
 DEST = "/Game/Scene01/World"
+LAMP_DRAW_M = 220.0      # the lanes' street lamps (City_Lamps_*) are drawn within this many metres of the view
 # Shrubs and the low dune pines turn into their level-0 summary sooner than trees (cm): a sea buckthorn
 # is ~650k leaf triangles up close, and every leaf casts a (non-Nanite) shadow.
 SUMMARY_DISTANCE = {"SeaBuckthorn": 5000.0, "Juniper": 5000.0, "DunePine": 8000.0,
@@ -73,6 +74,13 @@ def build(face_y, textures_dir=None, plants=True, report=False):
         settings.enabled = False
         sm.set_editor_property("nanite_settings", settings)
     eal.save_directory(DEST)                         # meshes, their materials and textures
+    # the town's terrace walls, stairs, seawall and lanes: the weathered city master in place of the plain glTF
+    # materials (make_city_materials.world_surfaces; needs the Academgorodok's textures, else they stay as they are)
+    try:
+        import make_city_materials as MCM
+        MCM.world_surfaces(world=DEST)
+    except Exception as e:      # noqa: BLE001
+        _log("town concrete keeps its glTF materials: %s" % e)
 
     actors = [a for a in eas.get_all_level_actors() if a.get_name() not in before]
     for a in actors:
@@ -82,6 +90,11 @@ def build(face_y, textures_dir=None, plants=True, report=False):
             # the outdoor sun lights only channel 1; channel 0 keeps Lumen and the sky lighting it
             c.set_editor_property("lighting_channels", unreal.LightingChannels(True, True, False))
             a.tags = list(a.tags) + ["NoGrass", "NoTree"]   # nothing grows on slabs, roofs or stations
+            # the lanes' street lamps (tools/city_mesh.py lane_lamps) draw only near the viewer: a view over the town
+            # keeps the old lamps' triangle count, their glowing lenses (ALyudCityWindows) still mark them far off
+            sm = c.get_editor_property("static_mesh")
+            if sm and sm.get_name().startswith("City_Lamps"):
+                c.set_editor_property("ld_max_draw_distance", LAMP_DRAW_M * 100.0)
         a.set_folder_path("Outside/World")
     _log("imported %d actors" % len(actors))
 

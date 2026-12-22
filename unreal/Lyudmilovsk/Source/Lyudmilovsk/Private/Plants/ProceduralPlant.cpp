@@ -538,6 +538,11 @@ void AProceduralPlant::EnsureMeshes()
 		WoodMaterial->SetVectorParameterValue(TEXT("TwigColour"), S.Bark.TwigColour);
 		WoodMaterial->SetScalarParameterValue(TEXT("SwayAmp"), S.bIndoor ? 0.f : S.Sway);
 		WoodMaterial->SetScalarParameterValue(TEXT("Bend"), S.bIndoor ? 0.f : S.WindBend);
+		// indoors the rain does not wet it (the plant materials darken and gloss by MPC_LyudWeather.FloorWeather's wetness)
+		const float Outdoor = S.bIndoor ? 0.f : 1.f;
+		WoodMaterial->SetScalarParameterValue(TEXT("Outdoor"), Outdoor);
+		BloomMaterial->SetScalarParameterValue(TEXT("Outdoor"), Outdoor);
+		for (UMaterialInstanceDynamic* M : LeafMaterials) M->SetScalarParameterValue(TEXT("Outdoor"), Outdoor);
 		for (int32 K = 0; K < FPlantSeason::NumBuckets; K++)
 		{
 			// leaves on the tree swing with their twigs and flutter; the litter lies still
@@ -592,6 +597,7 @@ void AProceduralPlant::ApplyHerb(float Age, float Day)
 			// a herb outdoors stirs in the wind a little (the leaf material's own flutter); indoors it is still
 			M->SetScalarParameterValue(TEXT("SwayAmp"), 0.f);
 			M->SetScalarParameterValue(TEXT("Flutter"), S.bIndoor || S.Herb.Form == EPlantHerbForm::Column ? 0.f : 0.25f);
+			M->SetScalarParameterValue(TEXT("Outdoor"), S.bIndoor ? 0.f : 1.f);
 			HerbMaterials.Add(M);
 		}
 		UTexture2D* LeafVeins = HerbLeafTexture.Get();
@@ -723,11 +729,11 @@ void AProceduralPlant::Apply(float Age, float Day, bool bSummary, bool bWood)
 		{
 			const float BakeAge = FMath::Max(1.f, FMath::RoundToFloat(Age));
 			const int32 FirstLod = FarBakeFirstLod();
-			Far = Cache->Request(Species, (uint32)Seed, BakeAge, Day, 5.f, FarBakeLods, FirstLod);
+			Far = Cache->Request(Species, (uint32)Seed, BakeAge, Day, 5.f, FarBakeLods, FirstLod, false);
 			if (!Far && !GetWorld()->IsGameWorld())
 			{
 				Cache->BakeAllNow();
-				Far = Cache->Request(Species, (uint32)Seed, BakeAge, Day, 5.f, FarBakeLods, FirstLod);
+				Far = Cache->Request(Species, (uint32)Seed, BakeAge, Day, 5.f, FarBakeLods, FirstLod, false);
 			}
 		}
 		if (!Far || !Far->Mesh)
@@ -1672,7 +1678,7 @@ void AProceduralPlant::Tick(float DeltaSeconds)
 		// far, but its bake is not ready yet: stay as it is rather than re-shape in full every time; and when a newer bake
 		// (the season has moved on: blossom, leaves) is ready, take it over at once instead of at the next re-shape
 		UTreeBakeCache* Cache = GetWorld()->GetSubsystem<UTreeBakeCache>();
-		const FTreeBaked* Far = Cache ? Cache->Request(Species, (uint32)Seed, FMath::Max(1.f, FMath::RoundToFloat(Age)), Day, 5.f, FarBakeLods, FarBakeFirstLod()) : nullptr;
+		const FTreeBaked* Far = Cache ? Cache->Request(Species, (uint32)Seed, FMath::Max(1.f, FMath::RoundToFloat(Age)), Day, 5.f, FarBakeLods, FarBakeFirstLod(), false) : nullptr;
 		const bool bBakeReady = Far && Far->Mesh;
 		if (bShownSummary && !bBakeReady)
 		{

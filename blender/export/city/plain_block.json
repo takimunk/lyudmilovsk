@@ -3454,9 +3454,11 @@
  "notes": [
   "20 flats, 2 stairs, 2 lobbies; loggia pairs meet in the middle"
  ],
+ "dress": [],
  "tris": {
-  "shell": 6066,
-  "detail": 2736,
-  "windows": 560
+  "shell": 6492,
+  "detail": 10886,
+  "windows": 560,
+  "dress": 0
  }
 }

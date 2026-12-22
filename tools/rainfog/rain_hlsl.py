@@ -106,8 +106,47 @@ struct FRings
 FRings Rings;
 """
 
-# the wet ground decal: darker and smoother where the sky rains on it (the roof map), puddles on the flat with rings
-WET_HLSL = ROOF_LIB + RINGS_LIB + r"""
+# What the wet decal lays on the ground at one point (WET_HLSL; tools/rainfog/wet_view.py draws it): ground soaked by
+# the rain, the soaked rim round a puddle and the puddle's water. One opacity blends the decal's colour, roughness and
+# normal into the ground's (a DBuffer decal has no separate alphas), so the wet sheen comes from a high opacity with a
+# dark grey colour rather than black at a low one: a mid ground (albedo 0.25) darkens as before (to ~0.45), the
+# roughness drops much further (0.8 -> ~0.34 on the flat, was ~0.45), and dark asphalt keeps its tone. The puddle's
+# water is level: its normal is straight up whatever the terrain's facet under it (the facet normals from ddx/ddy made
+# each puddle a set of tilted mirrors) plus the rain rings, with a roughness of 0.02 at its middle: Lumen / SSR mirror
+# the sky, the houses and the lamps in it. Returns (colour rgb, opacity), roughness in r, the blend to level in up.
+WET_LIB = r"""
+struct FWet
+{
+    float4 Layer(float nz, float th, float flat, float wet, float puddles, float sea, float sheen, out float rough, out float up)
+    {
+        float on = step(0.01, puddles) * flat * step(sea, 1.5);
+        // the water inside, the soaked dark rim just outside its edge
+        float body = smoothstep(th + 0.015, th + 0.09, nz) * on;
+        float rim = smoothstep(th - 0.07, th + 0.015, nz) * on;
+        float ow = wet * lerp(0.5, 0.72, flat);
+        float3 cw = lerp(0.085, 0.06, flat) * float3(1.04, 1.0, 0.93);
+        // lyud.Rain.Sheen < 1 (a uniform: Wet.w): the soaked ground as main laid it, black at a low opacity, so its
+        // roughness stays over Lumen's 0.4 tracing limit (only the puddles and their rims are traced); 1 is the sheen
+        if (sheen < 1.0)
+        {
+            ow = lerp(wet * lerp(0.32, 0.55, flat), ow, sheen);
+            cw = cw * sheen;
+        }
+        float orim = lerp(ow, 0.88, rim);
+        float3 crim = lerp(cw, float3(0.035, 0.033, 0.03), rim);
+        float op = lerp(orim, 0.95, body);
+        float3 c = lerp(crim, float3(0.018, 0.017, 0.016), body);
+        rough = lerp(lerp(0.16, 0.08, rim), lerp(0.05, 0.02, smoothstep(0.1, 0.6, body)), body);
+        up = body;
+        return float4(c, op);
+    }
+};
+FWet WetLayer;
+"""
+
+# the wet ground decal: darker and shinier where the sky rains on it (the roof map), level puddles on the flat with
+# rings
+WET_HLSL = ROOF_LIB + RINGS_LIB + WET_LIB + r"""
 float3 dx = ddx(P), dy = ddy(P);
 float3 n = normalize(cross(dx, dy));
 if (dot(n, V) < 0.0) n = -n;
@@ -136,13 +175,14 @@ float k01 = frac(sin(dot(g2i + float2(0, 1), float2(269.5, 183.3))) * 43758.5453
 float k11 = frac(sin(dot(g2i + float2(1, 1), float2(269.5, 183.3))) * 43758.5453);
 nz = nz * 0.7 + 0.3 * lerp(lerp(k00, k10, g2f.x), lerp(k01, k11, g2f.x), g2f.y);
 float th = 1.0 - 0.3 * Wet.y;
-float puddle = smoothstep(th, th + 0.12, nz) * flat * step(0.01, Wet.y) * step(roof.g, 1.5);
-float2 tilt = Rings.Tilt(P.xy / 22.0, T, Wet.z) * 0.5 * Wet.z * puddle;
-float3 nn = normalize(n + float3(tilt, 0.0));
-float op = lerp(Wet.x * lerp(0.32, 0.55, flat), 0.93, puddle) * exposed;
-Rough = lerp(0.16, 0.04, puddle);
+float rough, up;
+float4 L = WetLayer.Layer(nz, th, flat, Wet.x, Wet.y, roof.g, Wet.w, rough, up);
+float2 tilt = Rings.Tilt(P.xy / 22.0, T, Wet.z) * 0.5 * Wet.z * up;
+float3 nn = normalize(lerp(n, float3(0.0, 0.0, 1.0), up) + float3(tilt, 0.0));
+Rough = rough;
 Nrm = nn;
-return op;
+Col = L.rgb;
+return L.a * exposed;
 """
 
 # the sea's rings: added to the waves' normal in M_LyudSea where it rains (MPC_LyudWeather.Rain: x amount, y drizzle)

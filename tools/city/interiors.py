@@ -70,6 +70,10 @@ SELLING = ("seller", "cashier", "barista", "waiter", "bartender", "bookseller", 
 SERVICE = ("cleaner", "janitor", "guard")
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 PUBLIC_KINDS_SKIP = ("residential", "square", "park", "pool")
+# places that are walked outdoors first (the pier and its lighthouse tower: the deck is the place, the tower a room on it):
+# their teleport is OUTSIDE_TP_M metres out in front of the street door, facing it, not inside it
+OUTSIDE_TP_KINDS = ("pier",)
+OUTSIDE_TP_M = 2.5
 QUEST_EVENTS = ("do", "win", "visit", "get", "use", "have", "wear", "reach", "talk", "bird", "walk", "leave_computer", "ask",
                "round_start", "round_done", "photo")  # round_*: the bicycle rounds (ULyudRounds, docs/rounds.md); photo: the film camera
 # (photo <map place | maru | resident key>: a sharp developed frame taken there, or of the dog, or of that resident)
@@ -2422,7 +2426,9 @@ def build_teleports(plan, things, strings, gen_strings):
             continue
         ent = next((e for e in ex.get("entrances", []) if e.get("kind") == "street" and e.get("id") == "main"), None) or \
             next((e for e in ex.get("entrances", []) if e.get("kind") == "street"), None)
-        if ent:
+        if ent and pl["kind"] in OUTSIDE_TP_KINDS:
+            local = [ent["pos"][0], ent["pos"][1] - OUTSIDE_TP_M, ent["pos"][2]]
+        elif ent:
             local = [ent["pos"][0], ent["pos"][1] + 1.5, ent["pos"][2]]
         else:  # an open hall or a kiosk: in front of it, facing it
             local = [0.0, -2.0, 0.0]

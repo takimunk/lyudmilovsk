@@ -440,7 +440,13 @@ def build_one(type_id, variant=None):
         out_id = type_id
     B = citykit.Building(type_id)
     mod.build(B)
+    roofs = 0
+    if getattr(mod, "ROOF_CLUTTER", True):          # vents, hatches and TV masts on the flat roofs (roofkit.py)
+        import roofkit
+        roofs = roofkit.dress_roofs(B, out_id)
     report = lint(B)
+    if roofs:
+        report.append("roof clutter: %d items" % roofs)
     info = getattr(mod, "INFO", {})
     os.makedirs(EXPORT, exist_ok=True)
     with open(os.path.join(EXPORT, out_id + ".json"), "w") as f:
