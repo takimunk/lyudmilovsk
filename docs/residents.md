@@ -150,6 +150,16 @@ tint), logos painted out (`clean`), texels that must stay as painted (a white sh
 alpha 0. The skin's tint is half its tone multiplier; hair, brows and beards are grey detail times the hair colour.
 `preview_residents.py` builds the same maths in Blender nodes for the QA renders.
 
+### Three sections (branch residents-3draws-1222, to be tested on the Mac)
+
+`atlases.py` puts the irises, teeth and tongue into the Skin atlas's free cells (20 skins + 11 = 31 of 32 at 1024 px,
+same 8192 x 4096) with alpha 0 there and 1 on the skins (`EYES_IN_SKIN`, layout.json `eyes_in_skin`). The build takes
+a tile's section from the layout, so eyes go into the Skin section: three sections and three draws per resident, and
+`T_Resident_Eyes` goes. `M_Resident_Opaque` (MASTER_VERSION 2) has the static switch `AlphaIsEyeMask`: on (only
+`MI_Resident_Skin`, when the layout says so) the alpha picks `EyeRoughness`/`EyeSpecular` (0.2/0.5) and turns the
+scatter off. Back to four: `atlases.py --eyes-apart`, then a rebuild of every model (the layout id changes) and
+`import_residents.sh --prepare`; `check_export.py` expects the sections that layout.json has.
+
 ## Unreal
 
 `unreal/scripts/import_residents.sh` imports the built residents into `/Game/Characters/Humans/Town`, with the editor

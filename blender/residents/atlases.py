@@ -861,9 +861,17 @@ def scans(subdir):
     return out
 
 
-def build(size, pad, out_dir, skin_size=None):
+EYES_IN_SKIN = True    # irises, teeth and tongue in the Skin atlas (alpha 0 = "eye" texel): three sections per resident
+#                        instead of four, one draw and one texture fewer. --eyes-apart goes back to four.
+
+
+def build(size, pad, out_dir, skin_size=None, eyes_in_skin=EYES_IN_SKIN):
     """skin_size: the Skin section's tile (default size): its pad scales with it, so every tile keeps its place in UV
-    (layout.json's rects, which the models' UVs point into, stay the same: no model needs rebuilding)."""
+    (layout.json's rects, which the models' UVs point into, stay the same: no model needs rebuilding).
+    eyes_in_skin: the Eyes tiles go into the Skin atlas's free cells (20 skins + 11 = 31 of its 32 cells, size
+    unchanged) with alpha 0 there and 1 on the skins: M_Resident_Opaque's static switch AlphaIsEyeMask reads it as
+    the Eyes material's roughness and no subsurface. layout.json then has no Eyes section and the build puts eyes,
+    teeth and tongue into Skin (set_uvs takes a tile's section from the layout)."""
     import tempfile
     os.makedirs(out_dir, exist_ok=True)
     sections = {s: [] for s in SECTIONS}
@@ -922,8 +930,18 @@ def build(size, pad, out_dir, skin_size=None):
         for name, (rgba, section, tintable) in accessory_tiles(size, tmp).items():
             sections[section].append(("acc/" + name, rgba))
             meta["acc/" + name] = dict(tintable=tintable)
-    layout = {"tile": size, "pad": pad, "sections": {}}
+    if eyes_in_skin:
+        for key, rgba in sections.pop("Eyes"):
+            rgba = rgba.copy()
+            rgba[..., 3] = 0.0
+            sections["Skin"].append((key, rgba))
+        for key, rgba in sections["Skin"]:
+            if not key.startswith(("eyes/", "teeth/", "tongue/")):
+                rgba[..., 3] = 1.0
+    layout = {"tile": size, "pad": pad, "sections": {}, "eyes_in_skin": bool(eyes_in_skin)}
     for s in SECTIONS:
+        if s not in sections:
+            continue
         k = tile_px[s] // size
         atlas, rects = pack(sections[s], tile_px[s], pad * k)
         fn = "T_Resident_%s.png" % s
@@ -949,10 +967,12 @@ def main():
                     "are the closest thing anyone looks at; MakeHuman's skins are 2048 px")
     ap.add_argument("--pad", type=int, default=0, help="default: tile / 32")
     ap.add_argument("--out", default=os.path.join(HERE, "atlases"))
+    ap.add_argument("--eyes-apart", action="store_true", help="the old four atlases: irises/teeth/tongue in their own "
+                    "Eyes atlas and section (a fourth draw per resident); every model rebuilds after a switch")
     a = ap.parse_args(argv)
     if a.skin_tile % a.tile:
         sys.exit("atlases: --skin-tile must be a multiple of --tile")
-    build(a.tile, a.pad or max(4, a.tile // 32), a.out, a.skin_tile)
+    build(a.tile, a.pad or max(4, a.tile // 32), a.out, a.skin_tile, eyes_in_skin=not a.eyes_apart)
 
 
 if __name__ == "__main__":

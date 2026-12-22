@@ -690,7 +690,7 @@ def build_one(look, data, mats, out_dir):
     stats = dict(key=look["key"], model=name, hash=look["hash"], build=BUILD_VERSION, atlas=data.layout_id,
                  height_m=round(height, 3),
                  tris=tris(mesh), verts=len(mesh.data.vertices),
-                 sections={s: 0 for s in SECTIONS},
+                 sections={s: 0 for s in SECTIONS if s in data.layout["sections"]},
                  morphs=[k.name for k in mesh.data.shape_keys.key_blocks[1:]] if mesh.data.shape_keys else [])
     for p in mesh.data.polygons:
         stats["sections"][mesh.data.materials[p.material_index].name] += len(p.vertices) - 2
