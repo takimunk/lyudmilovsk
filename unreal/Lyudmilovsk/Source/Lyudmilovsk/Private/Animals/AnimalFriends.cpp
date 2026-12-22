@@ -1084,6 +1084,16 @@ void UAnimalFriendSubsystem::Tick(float DeltaTime)
 	{
 		EAction = EKeyAction::None;
 	}
+	// the hands on the bars, a ladder's rungs or in the water: no line offers a hand or a treat (StartHand refused them, and
+	// "F — give it the fish" stayed up over the bars and did nothing)
+	if (Hero->IsHandTaken() || Hero->IsOnBike() || Hero->IsLeadingBike())
+	{
+		if (EAction == EKeyAction::Hand || EAction == EKeyAction::Stroke)
+		{
+			EAction = EKeyAction::None;
+		}
+		FAction = EKeyAction::None;
+	}
 	// only while the hand's line is the one showing (or none is up): another system's line over it (a bench, a fruit to pick
 	// up, a talk offer) has that press, or one E did that and held a hand out or stroked unseen; F is on the same line
 	const bool bLineOurs = !UI || UI->PromptAllows(this);
