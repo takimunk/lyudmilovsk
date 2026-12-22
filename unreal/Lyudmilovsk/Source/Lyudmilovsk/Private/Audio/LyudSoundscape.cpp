@@ -3,14 +3,17 @@
 #include "Sky/LyudSkyFind.h"
 
 #include "Animals/AnimalLife.h"
+#include "AssetRegistry/IAssetRegistry.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "Birds/BirdPawn.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/AssetManager.h"
 #include "Engine/Engine.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Framework/Application/SlateApplication.h"
@@ -18,12 +21,14 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "HAL/PlatformProperties.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Kismet/GameplayStatics.h"
 #include "LyudAmbienceSynth.h"
 #include "SoundscapeDay.h"
 #include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Plants/GameCalendar.h"
 #include "Plants/ProceduralForest.h"
@@ -58,6 +63,10 @@ namespace
 		TEXT("Force the weather voices' inputs (tests): \"Hail=0.8 Melt=1 Glaze=1 Drip=1 IceRate=-1.5 Puddles=1 FogSignal=1\"; empty = from the weather."));
 	TAutoConsoleVariable<int32> CVarRoomReverb(TEXT("lyud.Sound.Reverb"), 1, TEXT("1: indoors the effects ring in the room (a reverb by its floor: boards, tiles, linoleum, carpet); 0: dry (A/B)."));
 	TAutoConsoleVariable<int32> CVarBed(TEXT("lyud.Sound.Bed"), 1, TEXT("1: the procedural outdoor bed (wind, leaves, surf, rain, crickets, thunder); 0: off."));
+	TAutoConsoleVariable<int32> CVarPoolLoad(TEXT("lyud.Sound.PoolLoad"), 1,
+		TEXT("How the soundscape's pools load (read at a world's start; docs/sound.md \"Loading\"): 1 in the background, the first ")
+		TEXT("seconds' groups first, the town's after them, a place's or a pastime's on first use; 2 as 1 but the town's too on ")
+		TEXT("first use (less memory); 0 everything the old way, on the game thread at the start (A/B)."));
 
 	FAutoConsoleCommandWithWorld NextCommand(TEXT("lyud.Music.Next"), TEXT("Play a music cue for the current mood now."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
@@ -181,6 +190,38 @@ void ULyudSoundscapeSubsystem::Deinitialize()
 		Holder->Destroy();
 		Holder = nullptr;
 	}
+	// the background loads: one still running is called off (its callback never comes), the done ones let go of their
+	// sounds; what the pools and the cue lists held goes with them
+	auto LetGo = [](TSharedPtr<FStreamableHandle>& Handle)
+	{
+		if (Handle.IsValid())
+		{
+			if (Handle->IsLoadingInProgress())
+			{
+				Handle->CancelHandle();
+			}
+			else
+			{
+				Handle->ReleaseHandle();
+			}
+			Handle.Reset();
+		}
+	};
+	for (TPair<FName, FPool>& Entry : Pools)
+	{
+		LetGo(Entry.Value.Load);
+	}
+	LetGo(CueLoad);
+	LetGo(UILoad);
+	Pools.Reset();
+	Cues.Reset();
+	CueRefs.Reset();
+	LazyRefs.Reset();
+	UISounds.Reset();
+	ImportedAudio.Reset();
+	CuePaths.Reset();
+	UIPaths.Reset();
+	LazyGroupsAsked.Reset();
 	Super::Deinitialize();
 }
 
@@ -288,16 +329,33 @@ void ULyudSoundscapeSubsystem::Start(UWorld& World)
 
 void ULyudSoundscapeSubsystem::LoadSounds()
 {
-	auto Load = [this](const FString& Path) -> USoundBase*
-	{
-		USoundBase* S = LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
-		if (S)
-		{
-			CueRefs.Add(S);
-		}
-		return S;
-	};
 	LoadAliases();
+	// what is imported under /Game/Audio, from the asset registry once: every take, cue and interface sound below is
+	// looked up here, not with a LoadObject that fails (a pool of three takes was four loads, the fourth a miss; the
+	// music's 90 names a few dozen misses; nine interface sounds not made yet nine more)
+	if (IAssetRegistry* Registry = IAssetRegistry::Get())
+	{
+		TArray<FAssetData> AudioAssets;
+		Registry->GetAssetsByPath(FName(TEXT("/Game/Audio")), AudioAssets, true);
+		// an uncooked -game (bench, soak, offscreen tests) may start before the registry's background scan reached the
+		// folder: scan it once, as ULyudPrefetch does (a cooked game has the whole registry from the start)
+		bool bScanned = false;
+		if ((AudioAssets.IsEmpty() || Registry->IsLoadingAssets()) && !GIsEditor && !FPlatformProperties::RequiresCookedData())
+		{
+			bScanned = true;
+			Registry->ScanPathsSynchronous({ TEXT("/Game/Audio") });
+			AudioAssets.Reset();
+			Registry->GetAssetsByPath(FName(TEXT("/Game/Audio")), AudioAssets, true);
+		}
+		ImportedAudio.Reserve(AudioAssets.Num());
+		for (const FAssetData& Asset : AudioAssets)
+		{
+			ImportedAudio.Add(Asset.PackageName);
+		}
+		// (an editor still scanning at a play's start: not trusted, every name is tried as before)
+		bAudioIndexed = ImportedAudio.Num() > 0 && (bScanned || !Registry->IsLoadingAssets());
+		UE_LOG(LogTemp, Log, TEXT("Soundscape: %d sounds under /Game/Audio"), ImportedAudio.Num());
+	}
 	// pools: /Game/Audio/<group>/S_<id>_<nn>, the ids of audio/sounds.json
 	static const TCHAR* Groups[][2] = {
 		{ TEXT("Animals"), TEXT("dog_bark_big") }, { TEXT("Animals"), TEXT("dog_bark_medium") }, { TEXT("Animals"), TEXT("dog_bark_laika") },
@@ -442,67 +500,270 @@ void ULyudSoundscapeSubsystem::LoadSounds()
 		{ TEXT("Ship"), TEXT("ship_rigging") }, { TEXT("Ship"), TEXT("ship_creak") }, { TEXT("Ship"), TEXT("ship_engine") },
 		{ TEXT("Ship"), TEXT("ship_telegraph") }, { TEXT("Ship"), TEXT("gulls_feed") },
 	};
-	// the groups of a place or a pastime (a few hundred takes the player may never hear in a game): only named here, each
-	// pool loaded by the first Pick that asks for it (LoadLazyPool). The town's own (animals, far sounds, the club, the
-	// cable car, the interiors, the radio, the fair, the diary, food, swimming...) load now, as before, so their first take
-	// never waits on a load; a lazy pool's first take waits for its load (a few small sounds) once.
+	// the groups of a place or a pastime (a few hundred takes the player may never hear in a game): each pool loaded by the
+	// first Pick that asks for it, its group's others after it (AskPool)
 	static const TCHAR* const LazyGroups[] = { TEXT("Sailing"), TEXT("Ship"), TEXT("Europa"), TEXT("Winter"), TEXT("North"),
 		TEXT("Topi"), TEXT("Restaurant"), TEXT("Fishing") };
+	// the groups heard in the first seconds of a game (the club's room and its people, the diary, the far sounds and the
+	// town's murmur, the cats and dogs, the cable car at the club's door): loaded first, ahead of everything else
+	static const TCHAR* const EarlyGroups[] = { TEXT("Club"), TEXT("Diary"), TEXT("Far"), TEXT("Animals"), TEXT("Transport") };
+	auto InList = [](const TCHAR* Group, TArrayView<const TCHAR* const> List)
+	{
+		for (const TCHAR* Name : List)
+		{
+			if (Group && FCString::Strcmp(Name, Group) == 0)
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+	const int32 LoadMode = CVarPoolLoad.GetValueOnGameThread();
 	for (const auto& G : Groups)
 	{
-		FPool& P = Pools.FindOrAdd(FName(G[1]));
-		bool bLazy = false;
-		for (const TCHAR* L : LazyGroups)
+		const FName Id(G[1]);
+		FPool& P = Pools.FindOrAdd(Id);
+		if (P.Group)
 		{
-			bLazy |= FCString::Strcmp(L, G[0]) == 0;
+			continue;   // (a pool listed twice: the first entry has it)
 		}
-		if (bLazy)
+		P.Group = G[0];
+		P.bLazy = InList(G[0], MakeArrayView(LazyGroups));
+		FindTakes(G[0], Id, P.TakePaths);
+		if (P.TakePaths.IsEmpty())
 		{
-			if (P.Sounds.Num() == 0)
-			{
-				P.LazyGroup = G[0];
-			}
-			continue;
-		}
-		for (int32 N = 1; N <= 12; N++)
-		{
-			USoundBase* S = Load(FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d.S_%s_%02d"), G[0], G[1], N, G[1], N));
-			if (!S)
-			{
-				break;
-			}
-			AddTake(P, FName(G[1]), N, S);
+			P.bLoaded = true;   // nothing imported: Pick goes to its stand-in at once, as before
 		}
 	}
-	// music: /Game/Audio/Music/MU_<mood>_<n>
+	// the first seconds' groups first and at the head of the queue, then (in the background, as the game runs) the town's
+	for (TPair<FName, FPool>& Entry : Pools)
+	{
+		if (!Entry.Value.bLazy && InList(Entry.Value.Group, MakeArrayView(EarlyGroups)))
+		{
+			RequestPool(Entry.Key, Entry.Value, FStreamableManager::AsyncLoadHighPriority);
+		}
+	}
+	if (LoadMode != 2)
+	{
+		for (TPair<FName, FPool>& Entry : Pools)
+		{
+			if (!Entry.Value.bLazy)
+			{
+				RequestPool(Entry.Key, Entry.Value, FStreamableManager::DefaultAsyncLoadPriority);
+			}
+		}
+	}
+	// music: /Game/Audio/Music/MU_<mood>_<n>, those that exist; the first cue is not due before SilenceUntil (8 s)
 	for (const TCHAR* M : Moods)
 	{
 		for (int32 N = 1; N <= 9; N++)
 		{
-			const FString Name = FString::Printf(TEXT("MU_%s_%d"), M, N);
-			if (USoundBase* S = Load(FString::Printf(TEXT("/Game/Audio/Music/%s.%s"), *Name, *Name)))
+			const FString CuePath = FString::Printf(TEXT("/Game/Audio/Music/MU_%s_%d.MU_%s_%d"), M, N, M, N);
+			if (IsImported(CuePath))
 			{
-				FCue& C = Cues.AddDefaulted_GetRef();
-				C.Sound = S;
-				C.Name = FName(*Name);
-				C.Moods = { FName(M) };
-				C.Seconds = S->GetDuration();
+				CuePaths.Emplace(CuePath);
 			}
 		}
 	}
-	if (TownLoop)
+	if (CuePaths.Num() > 0 && UAssetManager::IsInitialized())
 	{
-		if (USoundBase* S = Pick(TEXT("town_far")))
+		const TWeakObjectPtr<ULyudSoundscapeSubsystem> WeakScape(this);
+		CueLoad = UAssetManager::GetStreamableManager().RequestAsyncLoad(CuePaths, FStreamableDelegate::CreateLambda([WeakScape]()
+		{
+			if (ULyudSoundscapeSubsystem* Scape = WeakScape.Get())
+			{
+				Scape->FinishCues();
+			}
+		}), FStreamableManager::DefaultAsyncLoadPriority);
+		if (CueLoad.IsValid() && LoadMode == 0)
+		{
+			CueLoad->WaitUntilComplete();
+		}
+	}
+	FinishCues();
+}
+
+bool ULyudSoundscapeSubsystem::IsImported(const FString& ObjectPath) const
+{
+	return !bAudioIndexed || ImportedAudio.Contains(FName(FPackageName::ObjectPathToPackageName(ObjectPath)));
+}
+
+void ULyudSoundscapeSubsystem::FindTakes(const TCHAR* Group, FName Id, TArray<FSoftObjectPath>& OutPaths) const
+{
+	OutPaths.Reset();
+	const FString Name = Id.ToString();
+	for (int32 N = 1; N <= 12; N++)
+	{
+		const FString TakePath = FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d.S_%s_%02d"), Group, *Name, N, *Name, N);
+		if (!IsImported(TakePath))
+		{
+			break;
+		}
+		OutPaths.Emplace(TakePath);
+	}
+}
+
+void ULyudSoundscapeSubsystem::RequestPool(FName Id, FPool& P, int32 Priority)
+{
+	if (P.bLoaded || P.Load.IsValid())
+	{
+		return;
+	}
+	if (P.TakePaths.IsEmpty() || !UAssetManager::IsInitialized())
+	{
+		P.bLoaded = true;
+		return;
+	}
+	const TWeakObjectPtr<ULyudSoundscapeSubsystem> WeakScape(this);
+	TSharedPtr<FStreamableHandle> Handle = UAssetManager::GetStreamableManager().RequestAsyncLoad(P.TakePaths,
+		FStreamableDelegate::CreateLambda([WeakScape, Id]()
+		{
+			if (ULyudSoundscapeSubsystem* Scape = WeakScape.Get())
+			{
+				Scape->FinishPool(Id);
+			}
+		}), Priority);
+	// (the callback may already have run, if every take was in memory: FinishPool looks the pool up again, never through P)
+	if (FPool* Again = Pools.Find(Id))
+	{
+		Again->Load = Handle;
+	}
+	if (Handle.IsValid() && CVarPoolLoad.GetValueOnGameThread() == 0)
+	{
+		Handle->WaitUntilComplete();
+	}
+	if (!Handle.IsValid() || Handle->HasLoadCompleted())
+	{
+		FinishPool(Id);   // (no-op when the callback ran)
+	}
+}
+
+void ULyudSoundscapeSubsystem::AskPool(FName Id, FPool& P)
+{
+	if (P.bLoaded || P.Load.IsValid())
+	{
+		return;
+	}
+	const TCHAR* Group = P.Group;
+	RequestPool(Id, P, FStreamableManager::AsyncLoadHighPriority);
+	// a place's pool: the place is being visited, its group's others follow in the background (not with
+	// lyud.Sound.PoolLoad 0, which waits for each: the old way loaded only the pool asked for)
+	const auto SameGroup = [Group](const TCHAR* Other) { return Other && FCString::Strcmp(Other, Group) == 0; };
+	if (!P.bLazy || !Group || CVarPoolLoad.GetValueOnGameThread() == 0 || LazyGroupsAsked.ContainsByPredicate(SameGroup))
+	{
+		return;
+	}
+	LazyGroupsAsked.Add(Group);
+	for (TPair<FName, FPool>& Entry : Pools)
+	{
+		if (SameGroup(Entry.Value.Group))
+		{
+			RequestPool(Entry.Key, Entry.Value, FStreamableManager::DefaultAsyncLoadPriority);
+		}
+	}
+}
+
+void ULyudSoundscapeSubsystem::RequirePool(FName Id, FPool& P)
+{
+	if (P.bLoaded)
+	{
+		return;
+	}
+	AskPool(Id, P);
+	FPool* Again = Pools.Find(Id);
+	if (Again && !Again->bLoaded)
+	{
+		if (Again->Load.IsValid())
+		{
+			Again->Load->WaitUntilComplete();   // (only this request's packages are flushed, not the whole queue)
+		}
+		if (!Again->Load.IsValid() || Again->Load->HasLoadCompleted())
+		{
+			FinishPool(Id);   // (no-op when the callback ran meanwhile)
+		}
+	}
+}
+
+void ULyudSoundscapeSubsystem::RequireTakes(FName Id)
+{
+	if (FPool* Mine = Pools.Find(Id))
+	{
+		RequirePool(Id, *Mine);
+	}
+	const FPool* Own = Pools.Find(Id);
+	if (!Own || Own->Sounds.Num() == 0)
+	{
+		const FName* StandIn = SoundAliases.Find(Id);
+		if (FPool* StandInPool = StandIn ? Pools.Find(*StandIn) : nullptr)
+		{
+			RequirePool(*StandIn, *StandInPool);
+		}
+	}
+}
+
+void ULyudSoundscapeSubsystem::FinishPool(FName Id)
+{
+	FPool* P = Pools.Find(Id);
+	if (!P || P->bLoaded)
+	{
+		return;
+	}
+	P->bLoaded = true;
+	for (int32 I = 0; I < P->TakePaths.Num(); I++)
+	{
+		USoundBase* S = Cast<USoundBase>(P->TakePaths[I].ResolveObject());
+		if (!S)
+		{
+			break;   // (a take that failed to load ends the pool, as a missing one always did)
+		}
+		AddTake(*P, Id, I + 1, S);
+		CueRefs.Add(S);
+	}
+	// the two loops of the soundscape's own (set when their pools come in; their updates wait for a sound)
+	static const FName TownPool(TEXT("town_far")), ClubTonePool(TEXT("club_room_tone"));
+	if (Id == TownPool && TownLoop && !TownLoop->GetSound())
+	{
+		if (USoundBase* S = Pick(TownPool))
 		{
 			TownLoop->SetSound(S);
 		}
 	}
-	if (RoomTone)
+	if (Id == ClubTonePool && RoomTone && !RoomTone->GetSound())
 	{
-		if (USoundBase* S = Pick(TEXT("club_room_tone")))
+		if (USoundBase* S = Pick(ClubTonePool))
 		{
 			RoomTone->SetSound(S);
 		}
+	}
+}
+
+void ULyudSoundscapeSubsystem::FinishCues()
+{
+	if (Cues.Num() > 0 || !CueLoad.IsValid() || !CueLoad->HasLoadCompleted())
+	{
+		return;
+	}
+	// in the old order (by mood, then number), as they were found at the start before
+	for (const FSoftObjectPath& CuePath : CuePaths)
+	{
+		USoundBase* S = Cast<USoundBase>(CuePath.ResolveObject());
+		if (!S)
+		{
+			continue;
+		}
+		CueRefs.Add(S);
+		const FString Name = CuePath.GetAssetName();
+		FString CueMood;
+		int32 Under = INDEX_NONE;
+		if (Name.FindLastChar(TCHAR('_'), Under) && Under > 3)
+		{
+			CueMood = Name.Mid(3, Under - 3);   // MU_<mood>_<n>
+		}
+		FCue& C = Cues.AddDefaulted_GetRef();
+		C.Sound = S;
+		C.Name = FName(*Name);
+		C.Moods = { FName(*CueMood) };
+		C.Seconds = S->GetDuration();
 	}
 }
 
@@ -526,17 +787,56 @@ void ULyudSoundscapeSubsystem::LoadUISounds()
 	static_assert(int32(UE_ARRAY_COUNT(Sources)) == int32(ELyudUISound::Num), "a sound for every ELyudUISound");
 	static_assert(int32(ELyudUISound::Num) <= 16, "UILast (16) holds every kind");
 	UISounds.SetNum(int32(ELyudUISound::Num));
+	UILimit = MakeLimit(3);
+	// which of each kind is there, from the registry (ImportedAudio): the kinds not made yet were nine failing loads at
+	// every start; then loaded in the background, at the head of the queue (silent until they are in, a moment)
+	UIPaths.Reset();
+	FString NotMade;
 	for (int32 I = 0; I < int32(ELyudUISound::Num); I++)
 	{
-		USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/UI/S_ui_%s_01.S_ui_%s_01"), Sources[I].Own, Sources[I].Own),
-			nullptr, LOAD_NoWarn | LOAD_Quiet);
-		if (!S)
+		const FString OwnPath = FString::Printf(TEXT("/Game/Audio/UI/S_ui_%s_01.S_ui_%s_01"), Sources[I].Own, Sources[I].Own);
+		const bool bOwn = bAudioIndexed && IsImported(OwnPath);
+		if (!bOwn)
 		{
-			S = LoadObject<USoundBase>(nullptr, Sources[I].StandIn, nullptr, LOAD_NoWarn | LOAD_Quiet);
+			NotMade.Appendf(TEXT(" %s"), Sources[I].Own);
 		}
-		UISounds[I] = S;
+		UIPaths.Emplace(bOwn ? OwnPath : FString(Sources[I].StandIn));
 	}
-	UILimit = MakeLimit(3);
+	if (!NotMade.IsEmpty())
+	{
+		UE_LOG(LogTemp, Verbose, TEXT("Soundscape: interface sounds not made yet (stand-ins play):%s"), *NotMade);
+	}
+	if (UAssetManager::IsInitialized())
+	{
+		const TWeakObjectPtr<ULyudSoundscapeSubsystem> WeakScape(this);
+		UILoad = UAssetManager::GetStreamableManager().RequestAsyncLoad(UIPaths, FStreamableDelegate::CreateLambda([WeakScape]()
+		{
+			if (ULyudSoundscapeSubsystem* Scape = WeakScape.Get())
+			{
+				Scape->FinishUISounds();
+			}
+		}), FStreamableManager::AsyncLoadHighPriority);
+		if (UILoad.IsValid() && CVarPoolLoad.GetValueOnGameThread() == 0)
+		{
+			UILoad->WaitUntilComplete();
+		}
+	}
+	FinishUISounds();
+}
+
+void ULyudSoundscapeSubsystem::FinishUISounds()
+{
+	if (UILoad.IsValid() && !UILoad->HasLoadCompleted())
+	{
+		return;
+	}
+	for (int32 I = 0; I < UIPaths.Num() && I < UISounds.Num(); I++)
+	{
+		if (!UISounds[I])
+		{
+			UISounds[I] = Cast<USoundBase>(UIPaths[I].ResolveObject());
+		}
+	}
 }
 
 void ULyudSoundscapeSubsystem::PlayUI(const UObject* WorldContext, ELyudUISound Kind, float Value)
@@ -732,7 +1032,9 @@ USoundConcurrency* ULyudSoundscapeSubsystem::MakeLimit(int32 MaxCount)
 
 USoundBase* ULyudSoundscapeSubsystem::LoadOrStandIn(const FString& Path)
 {
-	if (USoundBase* OwnSound = LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet))
+	// (a sound under /Game/Audio the registry doesn't have is not looked for on the disk: the stand-in is wanted then)
+	const bool bKnownMissing = Path.StartsWith(TEXT("/Game/Audio/")) && !IsImported(Path);
+	if (USoundBase* OwnSound = bKnownMissing ? nullptr : LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
 		return OwnSound;
 	}
@@ -748,8 +1050,10 @@ USoundBase* ULyudSoundscapeSubsystem::LoadOrStandIn(const FString& Path)
 	{
 		AssetId = AssetId.Mid(2);
 	}
-	// Pick plays the id's own pool, else its stand-in's
-	return Pick(FName(*AssetId));
+	// Pick plays the id's own pool, else its stand-in's (in now: the callers keep what this gives, once)
+	const FName Id(*AssetId);
+	RequireTakes(Id);
+	return Pick(Id);
 }
 
 void ULyudSoundscapeSubsystem::LoadPool(const TCHAR* Group, FName Id)
@@ -759,18 +1063,22 @@ void ULyudSoundscapeSubsystem::LoadPool(const TCHAR* Group, FName Id)
 	{
 		return;
 	}
-	// the same naming as LoadSounds' pools; held by the pool itself, not by CueRefs, so UnloadPool frees them
-	const FString Name = Id.ToString();
-	for (int32 N = 1; N <= 12; N++)
+	// the same naming as LoadSounds' pools (only the takes the registry has: no failing load for the one after the last);
+	// held by the pool itself, not by CueRefs, so UnloadPool frees them. On the spot, as before: the flight home asks for
+	// its set while its cabin is being made, behind the fade
+	TArray<FSoftObjectPath> Takes;
+	FindTakes(Group, Id, Takes);
+	for (int32 I = 0; I < Takes.Num(); I++)
 	{
-		USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d.S_%s_%02d"), Group, *Name, N, *Name, N), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		USoundBase* S = Cast<USoundBase>(Takes[I].TryLoad());
 		if (!S)
 		{
 			break;
 		}
-		AddTake(P, Id, N, S);
+		AddTake(P, Id, I + 1, S);
 		LazyRefs.Add(S);
 	}
+	P.bLoaded = true;
 }
 
 void ULyudSoundscapeSubsystem::UnloadPool(FName Id)
@@ -781,29 +1089,11 @@ void ULyudSoundscapeSubsystem::UnloadPool(FName Id)
 		{
 			LazyRefs.RemoveSwap(S, EAllowShrinking::No);
 		}
-		Pools.Remove(Id);
-	}
-}
-
-void ULyudSoundscapeSubsystem::LoadLazyPool(FName Id, FPool& P)
-{
-	const TCHAR* Group = P.LazyGroup;
-	// tried once: a pool whose sounds are not imported yet is not looked for again at every Pick
-	P.LazyGroup = nullptr;
-	if (!Group || P.Sounds.Num() > 0)
-	{
-		return;
-	}
-	const FString Name = Id.ToString();
-	for (int32 N = 1; N <= 12; N++)
-	{
-		USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/%s/S_%s_%02d.S_%s_%02d"), Group, *Name, N, *Name, N), nullptr, LOAD_NoWarn | LOAD_Quiet);
-		if (!S)
+		if (P->Load.IsValid())
 		{
-			break;
+			P->Load->IsLoadingInProgress() ? P->Load->CancelHandle() : P->Load->ReleaseHandle();
 		}
-		AddTake(P, Id, N, S);
-		CueRefs.Add(S);
+		Pools.Remove(Id);
 	}
 }
 
@@ -824,20 +1114,28 @@ USoundBase* ULyudSoundscapeSubsystem::PickPool(FName Pool, float& OutGain, FPool
 	OutGain = 1.f;
 	OutPool = nullptr;
 	FPool* P = Pools.Find(Pool);
-	if (P && P->LazyGroup)
+	if (P && !P->bLoaded)
 	{
-		LoadLazyPool(Pool, *P);
+		// still coming in (or a place's pool asked for the first time: it and its group start loading now): nothing yet
+		AskPool(Pool, *P);
+		P = Pools.Find(Pool);
+		if (!P || !P->bLoaded)
+		{
+			return nullptr;
+		}
 	}
 	if (!P || P->Sounds.Num() == 0)
 	{
 		// a sound not made yet: the pool that stands in for it (Content/City/sound_alias.json; one step, never a chain)
 		const FName* StandIn = SoundAliases.Find(Pool);
-		P = StandIn ? Pools.Find(*StandIn) : nullptr;
-		if (P && P->LazyGroup)
+		const FName PoolId = StandIn ? *StandIn : NAME_None;
+		P = StandIn ? Pools.Find(PoolId) : nullptr;
+		if (P && !P->bLoaded)
 		{
-			LoadLazyPool(*StandIn, *P);
+			AskPool(PoolId, *P);
+			P = Pools.Find(PoolId);
 		}
-		if (!P || P->Sounds.Num() == 0)
+		if (!P || !P->bLoaded || P->Sounds.Num() == 0)
 		{
 			return nullptr;
 		}
@@ -900,9 +1198,16 @@ void ULyudSoundscapeSubsystem::PlayEffect(FName Pool, const FVector& Where, floa
 
 UAudioComponent* ULyudSoundscapeSubsystem::AttachLoop(FName Pool, USceneComponent* Parent, float Volume, bool bClose, float FadeInSeconds)
 {
+	if (!Parent)
+	{
+		return nullptr;
+	}
+	// a loop is started once and kept (a vent's hiss, a cabin's motor): its first start waits for its own pool's takes if
+	// they are not in yet (or its stand-in's), rather than leave a caller that does not ask again silent
+	RequireTakes(Pool);
 	float TakeGain = 1.f;
 	USoundBase* S = Pick(Pool, &TakeGain);
-	if (!S || !Parent)
+	if (!S)
 	{
 		return nullptr;
 	}
