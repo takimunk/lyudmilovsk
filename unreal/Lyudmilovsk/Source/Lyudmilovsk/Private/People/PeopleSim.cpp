@@ -2469,6 +2469,8 @@ namespace LyudPeople
 					Sl.StandTurn.push_back((Roll(S, 50 + K) - 0.5f) * 12.f);
 					Add(C, S);
 				}
+				// (no room for all it was given here either: as many as stand apart, or two would stand on one point)
+				Sl.Capacity = std::min(Sl.Capacity, (int)Sl.Stands.size() + 1);
 				continue;
 			}
 			float A = Sl.Yaw / 57.29578f;
