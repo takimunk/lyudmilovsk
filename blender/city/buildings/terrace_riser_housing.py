@@ -25,6 +25,7 @@ from citykit import box, prism, extrude_profile, DOOR_W, DOOR_H
 from _surrounds import add_surrounds
 import _homekit as hk
 import _homes3kit as h3
+import _homes6kit as h6
 
 INFO = {
     "name_ru": "Террасный дом у лестницы", "name_en": "Terrace Riser Housing",
@@ -579,7 +580,7 @@ def _maisonette(B):
     f(kit.hat_stand, xi1 - 0.35, 14.3, 0.0, z=z)
     # ---- the living room
     f(kit.rug, 11.3, 15.4, 0.0, z=z + 0.002, w=3.0, d=2.3, name="rug_6")
-    sofa = f(kit.sofa, 11.3, yi1 - 0.55, 0.0, z=z, seats=3, mat="CT_PlasterGreen")
+    sofa = f(kit.sofa, 11.3, yi1 - 0.55, 0.0, z=z, seats=3, mat="CT_Baize" if seam else "CT_PlasterYellow")   # r6
     ct = f(kit.coffee_table, 11.3, 15.6, 0.0, z=z, w=1.0, d=0.55)
     f(kit.newspaper, 11.1, 15.6, 10.0, z=z + 0.42, cellname="news_1")
     f(kit.cup, 11.55, 15.55, 0.0, z=z + 0.42)
@@ -606,7 +607,7 @@ def _maisonette(B):
     sh1 = f(kit.bookshelf, 5.6, yi1, 0.0, z=z, w=1.0, h=1.9, levels=5, topic="art" if seam else "sun", seed=21)
     sh2 = f(kit.bookshelf, 4.5, yi1, 0.0, z=z, w=1.0, h=1.9, levels=5, topic="science", seed=22)
     f(kit.poster, 9.5, yi0, 180.0, z=z, name="poster_sun_1" if not seam else "fabric_2", w=0.42, zc=1.6)   # on the pier between two windows
-    f(kit.poster, 5.97, yi0, 180.0, z=z, name="chart_calendar" if not seam else "fabric_4", w=0.42, zc=1.6)
+    f(kit.poster, 5.97, yi0, 180.0, z=z, name="chart_calendar" if not seam else "fabric_3", w=0.42, zc=1.6)
     # ---- the bed at the west end, behind a wardrobe and a screen
     bd = f(kit.bed, xi0 + 1.1, 15.7, 90.0, z=z, size="double", blanket="CT_PlasterBlue")
     f(kit.bedside_table, xi0 + 0.3, 14.55, 90.0, z=z, lamp=True)
@@ -676,18 +677,62 @@ def _maisonette(B):
     _maisonette_touch(B, H, z, xi0, xi1, yi0, yi1, seam)
     # homes2 look pass (2026-12-22): the bed made with a throw at its foot and slippers both sides, cushions on the sofa,
     # the kitchen in use (a pan on the back burner, the towel on the oven, the bread board out), a mug left on the desk
-    f(h3.throw, 4.0, 15.7, 90.0, z=z + 0.53, w=1.72, d=0.45, mat="CT_PlasterGreen" if seam else "CT_PlasterRed",
-      stripe="CT_PlasterYellow")
+    f(h3.throw, 4.0, 15.7, 90.0, z=z + 0.56, w=1.8, d=0.45, mat="CT_PlasterPink" if seam else "CT_PlasterBlue",
+      stripe="CT_TileWhite" if seam else "CT_PlasterYellow")
     f(h3.slippers, 3.25, 14.62, 0.0, z=z, mat="CT_PlasterPink" if seam else "CT_Leather")
     f(h3.slippers, 3.25, 16.78, 180.0, z=z, mat="CT_Leather" if seam else "CT_PlasterBlue")
     f(h3.cushion_pair, 11.3, yi1 - 0.33, 0.0, z=z + 0.45, gap=1.45,
-      mats=("CT_PlasterRed", "CT_PlasterBlue") if seam else ("CT_PlasterYellow", "CT_PlasterRed"))
+      mats=("CT_PlasterPink", "CT_PlasterRed") if seam else ("CT_PlasterRed", "CT_PlasterBlue"))
     h3.kitchen_life(B, 15.8, yi1 - 0.02, z, 0.0, "fridge,cupboard,sink,stove", towel_mat="CT_PlasterBlue", seed=5)
     f(h3.mug, 7.8, yi1 - 0.72, 20.0, z=z + 0.75, mat="CT_PlasterBlue" if seam else "CT_TileWhite")
     if not seam:
         f(h3.ball, 9.35, 14.7, 0.0, z=z)
+    _r6_maisonette(B, z, xi0, xi1, yi0, yi1, seam)
     H.check("riser-maisonette", overlaps=False)
 
+
+
+# ================================================================================================ round 6 (2026-12-22)
+def _r6_maisonette(B, z, xi0, xi1, yi0, yi1, seam):
+    """The maisonette's owners told by its surfaces, not one more grey-concrete flat with a mint sofa. Looks only: no
+    thing, spot or lamp added or moved; the four pendants retuned (lumens / colour / radius).
+    P-RISER2, Rimma Aoki, a seamstress who works at home: a terracotta dado under a pink gingham paper, a linen ceiling,
+    pale scrubbed oak herringbone worn whiter on the way from the cutting table to the machine, a bottle-green velvet sofa, a red
+    patchwork spread; the light brightest and whitest over her work, low and warm at the bed.
+    P-RISER1, the Girmas, an amateur astronomer with a boy who draws: a night-blue dado and ceiling over warm white walls,
+    new speckled lino scuffed grey under the boy's stool, a chequered spread the boy chose, a mustard sofa; warm light at the
+    table, dim at the telescope so the eyes keep dark."""
+    m, F = B.detail, h6.Fr()
+    z1 = UPPER_Z1 - 0.25
+    holes = {"S": [(0.5, 3.525, 0.4, 2.0), (4.025, 7.05, 0.4, 2.0), (7.55, 10.575, 0.4, 2.0), (11.075, 14.1, 0.4, 2.0)],
+             "N": [(0.9, 2.7, 0.8, 1.9), (6.7, 8.5, 0.8, 1.9)],
+             "E": [(0.0, 0.92, 0.0, 2.2)]}
+    rect = (xi0, yi0, xi1, yi1)
+    if seam:
+        h6.room_walls(m, F, rect, z, z1, holes=holes, lower="CT_PlasterRed", upper="fabric_4", dado=0.92, rail=h6.WOODL,
+                      prail=2.12, frieze="CT_Paper", skirt=h6.WOODL, frames="CT_TileWhite", tile=0.6)
+        h6.ceiling_finish(m, F, rect, z1, mat="CT_Paper", cove=0.1, cove_mat="CT_TileWhite")
+        h6.herringbone(m, F, rect, z + 0.003, mats=("CT_PlasterYellow",) * 5 + (h6.WOODL,), border=h6.WOODL,
+                       bb=0.1, seed=62)
+        # worn pale on her path: the cutting table (8.5, 14.1) -> the machine (11.4, 13.75) -> the form (10.15, 13.6)
+        for k, (u, v, ru, rv) in enumerate(((8.55, 14.75, 0.5, 0.32), (10.0, 14.3, 0.75, 0.28), (11.4, 14.45, 0.42, 0.3))):
+            h6.blob(m, F, u, v, z + 0.006, ru, rv, mat="CT_Paper", seed=30 + k)
+        h6.quilt(B, xi0 + 1.1, 15.7, z, 90.0, size="double", cell="fabric_0", side="CT_PlasterRed", fold="CT_TileWhite")
+        h6.work_lamp(B, 11.82, 13.86, z + 0.75, 270.0)                 # its hard pool over the machine's needle
+        tune = {(15.2, 15.6): (380, "#FFE6C4", 5.5), (11.3, 15.4): (520, "#FFF4E6", 6.0), (8.4, 15.5): (420, "#FFEBD0", 5.5),
+                (4.2, 15.7): (200, "#FFC07E", 4.0)}
+    else:
+        h6.room_walls(m, F, rect, z, z1, holes=holes, lower="CT_PlasterBlue", upper="CT_Paper", dado=1.0, rail=h6.WOOD,
+                      skirt=h6.WOOD, frames=h6.WOOD)
+        h6.ceiling_finish(m, F, rect, z1, mat="CT_PlasterBlue", cove=0.12, cove_mat="CT_Paper")
+        h6.floor_tiles(m, F, rect, z + 0.003, cell="tile_7", tile=1.0)                          # speckled lino, new
+        h6.blob(m, F, 8.55, 14.75, z + 0.006, 0.45, 0.3, mat="CT_PlasterGrey", seed=41)        # the boy's stool scuffs
+        h6.quilt(B, xi0 + 1.1, 15.7, z, 90.0, size="double", cell="rug_5", side="CT_PlasterBlue", fold="CT_TileWhite")
+        tune = {(15.2, 15.6): (480, "#FFD8A0", 5.5), (11.3, 15.4): (300, "#FFCF96", 5.0), (8.4, 15.5): (360, "#FFDDB0", 5.0),
+                (4.2, 15.7): (240, "#FFC48A", 4.0)}
+    ceil = UPPER_Z1 - 0.25
+    for (x, y), (lm, col, rad) in tune.items():
+        h6.relamp(B, (x, y, ceil - 0.5), maxd=0.5, lumens=lm, colour=col, radius=rad)
 
 
 # ================================================================================================ life on the steps (2026-12-12)
