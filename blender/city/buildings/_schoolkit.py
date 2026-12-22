@@ -127,18 +127,40 @@ def wall_strip(m, a, b, h, t, d, mat, holes=(), bottom=True, z0=0.0):
                 _ft(m, mat, [P(s, 0.0, za), P(s, d, za), P(s, d, zb), P(s, 0.0, zb)], (we[0] * sg, we[1] * sg, 0.0))
 
 
+def piece_holes(B, a, b, near=0.08, pad=0.01):
+    """Holes [(s0, s1, h0, h1)] in a paint band on the wall a -> b for every wall piece of the kit hanging on it
+    (posters, boards, drawings of the dress sets...): a flat poster lies closer to the wall than the paint would, so
+    the paint leaves its place bare and the piece keeps showing."""
+    L, P, wn, we = _axes(a, b)
+    out = []
+    for it in getattr(B, "kit_items", []):
+        if it["kind"] != "wall" or it.get("dress"):        # a dress set's poster comes and goes: no bare patch
+            continue
+        ss, dd = [], []
+        for (px, py) in it["foot"]:
+            ss.append((px - a[0]) * we[0] + (py - a[1]) * we[1])
+            dd.append((px - a[0]) * wn[0] + (py - a[1]) * wn[1])
+        if min(dd) > near or max(dd) < -0.05 or max(ss) < 0 or min(ss) > L:
+            continue
+        out.append((min(ss) - pad, max(ss) + pad, it["z0"] - pad, it["z1"] + pad))
+    return out
+
+
 def finish(m, a, b, top, holes=(), lower=None, dado=1.3, upper="CT_Plaster", prail=None, frieze=None,
-           rail=WOOD, skirt=None, off=0.005):
+           rail=WOOD, skirt=None, off=0.0025, B=None):
     """A whole wall dressed: lower paint up to `dado` (None: keep what is there), upper paint from the dado (or 0 when no
     lower) to the picture rail `prail` (or the ceiling `top`), a frieze from prail to the top, a dado rail and a picture
-    rail in `rail`, an optional skirting. Holes (doors, windows) stay open."""
+    rail in `rail`, an optional skirting. Holes (doors, windows) stay open; with B, the paint also leaves the places of
+    the wall pieces already hung there (piece_holes), so flat posters are never painted over; the paint lies 2.5 mm
+    off the wall, under the 4 mm of a poster of the dress sets."""
     start = dado if lower is not None or dado else 0.0
+    ph = list(holes) + (piece_holes(B, a, b) if B is not None else [])
     if lower:
-        wall_band(m, a, b, 0.0, dado, lower, holes, off)
+        wall_band(m, a, b, 0.0, dado, lower, ph, off)
     if upper:
-        wall_band(m, a, b, start, prail or top, upper, holes, off)
+        wall_band(m, a, b, start, prail or top, upper, ph, off)
     if prail and frieze:
-        wall_band(m, a, b, prail, top, frieze, holes, off)
+        wall_band(m, a, b, prail, top, frieze, ph, off)
     if rail and lower:
         wall_strip(m, a, b, dado - 0.03, 0.05, 0.025, rail, holes)
     if prail and rail:

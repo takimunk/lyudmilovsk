@@ -1115,10 +1115,10 @@ def _r4(B):
     sk.planks(d, (-18.6, 6.3, -7.65, 14.3), Z, w=0.17, mats=("CT_Wood",) * 5 + ("CT_WoodLight",), seed=4)   # boards
     win = [(0.15, 3.3, 0.9, 3.0), (3.9, 7.05, 0.9, 3.0), (7.65, 10.8, 0.9, 3.0)]
     sk.finish(d, (-18.6, 6.3), (-7.65, 6.3), H1, holes=win, lower="CT_PlasterGreen", dado=0.86, upper="CT_Plaster",
-              prail=2.95, frieze="CT_PlasterYellow")
+              prail=2.95, frieze="CT_PlasterYellow", B=B)
     for a, b, holes in (((-18.6, 14.3), (-18.6, 6.3), ()), ((-7.65, 14.3), (-18.6, 14.3), ()),
                         ((-7.65, 6.3), (-7.65, 14.3), ((6.1, 7.3, 0.0, 2.3),))):
-        sk.finish(d, a, b, H1, holes=holes, lower=None, dado=1.28, upper="CT_Plaster", prail=2.95, frieze="CT_PlasterYellow")
+        sk.finish(d, a, b, H1, holes=holes, lower=None, dado=1.28, upper="CT_Plaster", prail=2.95, frieze="CT_PlasterYellow", B=B)
     for k, (x0, x1) in enumerate(((-18.45, -15.3), (-14.7, -11.55), (-10.95, -7.8))):
         cx = (x0 + x1) / 2
         kit.curtains(B, cx, 6.3, 0.0, 180.0, w=x1 - x0 + 0.24, h=3.05, mat="CT_PlasterYellow", open_=0.62)
@@ -1138,6 +1138,9 @@ def _r4(B):
     for r, c, s in ((0, 1, 0.28), (1, 0, -0.28), (2, 1, -0.28), (2, 2, 0.28), (3, 0, 0.28), (1, 1, 0.28), (3, 2, -0.28)):
         cx, y = (-16.0, -13.1, -10.2)[c], (7.6, 8.9, 10.2, 11.5)[r]
         sk.desk_kit(B, cx + s, y - 0.04, 0.76, 180.0 + (r * 7 - c * 5), seed=r * 3 + c, ink=(r + c) % 2 == 0)
+    for r, c in ((0, 2), (1, 0), (2, 0), (3, 2)):                          # satchels left against a desk's side all year
+        cx, y = (-16.0, -13.1, -10.2)[c], (7.6, 8.9, 10.2, 11.5)[r]
+        dk.school_bag(B, cx - 0.66, y - 0.1, 0.0, 95.0 + 20 * r, seed=50 + r)
     sk.waste_bin(B, -8.15, 13.95, 0.0, 0.0)
     sk.pointer(B, -11.3, 14.1, 0.0, 0.0, L=1.05, lean=0.15)
     # ============================================================ entrance hall  x -7.35..7.35, y 6.3..15.7
@@ -1145,13 +1148,13 @@ def _r4(B):
     ck.runner(d, (0.0, 7.15), (0.0, 15.3), w=1.6, z=Z + 0.004, mat="CT_PlasterRed", border="CT_PlasterYellow", wear=0.4)
     Y = "CT_PlasterYellow"
     sk.finish(d, (-7.35, 15.7), (-7.35, 6.3), H1, holes=((2.1, 3.3, 0.0, 2.3),), lower=None, dado=1.33, upper=Y,
-              prail=2.95, frieze="CT_Plaster")
+              prail=2.95, frieze="CT_Plaster", B=B)
     sk.finish(d, (7.35, 15.7), (-7.35, 15.7), H1, holes=((6.15, 8.55, 0.0, 2.4),), lower=None, dado=1.33, upper=Y,
-              prail=2.95, frieze="CT_Plaster")
+              prail=2.95, frieze="CT_Plaster", B=B)
     sk.finish(d, (7.35, 6.3), (7.35, 15.7), H1, holes=((6.1, 7.3, 0.0, 2.3),), lower=None, dado=1.33, upper=Y,
-              prail=2.95, frieze="CT_Plaster")
+              prail=2.95, frieze="CT_Plaster", B=B)
     sk.finish(d, (-7.35, 6.3), (7.35, 6.3), H1, holes=((0.35, 5.45, 0.3, 3.0), (6.15, 8.55, 0.0, 2.4), (9.25, 14.35, 0.3, 3.0)),
-              lower="CT_PlasterBlue", dado=0.28, upper=Y, prail=2.95, frieze="CT_Plaster", rail=ck.WOOD)
+              lower="CT_PlasterBlue", dado=0.28, upper=Y, prail=2.95, frieze="CT_Plaster", rail=ck.WOOD, B=B)
     ck.honour_board(B, 7.35, 14.65, 0.0, 270.0, w=1.6, h=1.2, zc=1.95, cols=5, rows=2, seed=2)
     ck.honour_board(B, -7.35, 14.65, 0.0, 90.0, w=1.6, h=1.2, zc=1.95, cols=4, rows=2, field="CT_PlasterBlue", seed=5)
     sk.plinth_bust(B, 2.85, 11.0, 0.0, 300.0)
@@ -1174,12 +1177,12 @@ def _r4(B):
     win_e = [(lo - 15.76, hi - 15.76, 0.9, 3.0) for lo, hi in _ribbon_bays_y(6.0, 50.0, 3.7) if hi > 15.76 and lo < 39.94]
     cyb = [(lo, hi) for lo, hi in _ribbon_bays_y(16.0, 40.0, GRID) if abs((lo + hi) / 2 - 26.0) >= 2.0]
     win_w = [(39.94 - hi, 39.94 - lo, 0.9, 3.0) for lo, hi in cyb] + [(39.94 - 27.0, 39.94 - 25.0, 0.0, 2.4)]
-    sk.finish(d, (29.7, 15.76), (29.7, 39.94), H1, holes=win_e, lower=None, dado=0.87, upper=P, prail=2.95, frieze="CT_PlasterYellow")
+    sk.finish(d, (29.7, 15.76), (29.7, 39.94), H1, holes=win_e, lower=None, dado=0.87, upper=P, prail=2.95, frieze="CT_PlasterYellow", B=B)
     sk.finish(d, (20.3, 39.94), (20.3, 15.76), H1, holes=win_w, lower=None, dado=0.87, upper=P, prail=2.95, frieze="CT_PlasterYellow",
-              off=0.026)
-    sk.finish(d, (20.3, 15.76), (29.7, 15.76), H1, lower=None, dado=1.53, upper=P, prail=2.95, frieze="CT_PlasterYellow")
+              off=0.026, B=B)
+    sk.finish(d, (20.3, 15.76), (29.7, 15.76), H1, lower=None, dado=1.53, upper=P, prail=2.95, frieze="CT_PlasterYellow", B=B)
     sk.finish(d, (29.7, 39.94), (20.3, 39.94), H1, lower="CT_Tile", dado=1.5, upper=P, prail=2.95, frieze="CT_PlasterYellow",
-              rail="CT_TileWhite")
+              rail="CT_TileWhite", B=B)
     for ci, cx in enumerate((22.9, 26.7)):
         for k, y in enumerate((17.8, 20.8, 29.0, 32.0)):
             sk.oilcloth(B, cx, y, 0.75, 90.0, w=2.4, d=0.8, cell=("fabric_4", "fabric_2")[(ci + k) % 2])
@@ -1193,6 +1196,7 @@ def _r4(B):
     sk.kompot(B, 25.15, 25.1, t["top"] + 0.004, 200.0, n=2)
     for x in (22.5, 27.6):
         sk.palm_tub(B, x, 24.9, 0.0, 30.0 * (x > 25), seed=int(x))
+    kit.picture(B, 27.4, 15.76, 0.0, 180.0, name="painting_still_life", w=0.9, zc=2.05)      # over the tiles, by the palm
     for x in (23.4, 25.0, 26.6):
         kit.pendant(B, x, 36.4, H1, drop=0.75, kind="cone")
     B.lamp((25.0, 36.3, 2.45), lumens=620, colour="#FFC58A", kind="public", radius=5.5, fixture=False)

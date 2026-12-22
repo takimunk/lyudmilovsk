@@ -952,7 +952,7 @@ def _r4(B, cx):
         walls = (((wx, 4.3), (ex, 4.3), ((0.7, 2.5, 0.9, 2.6),)), ((ex, 4.3), (ex, 11.0), ()),
                  ((ex, 11.0), (wx, 11.0), ((ex - c - 0.6, ex - c + 0.6, 0.0, 2.3),)), ((wx, 11.0), (wx, 4.3), ()))
         for a, b, holes in walls:
-            sk.finish(d, a, b, H1, holes=holes, lower=None, dado=0.9, upper="CT_Paper", prail=3.02, frieze=frieze[i])
+            sk.finish(d, a, b, H1, holes=holes, lower=None, dado=0.9, upper="CT_Paper", prail=3.02, frieze=frieze[i], B=B)
         ck.pelmet(B, c, 4.3, 0.0, 180.0, w=2.1, zt=2.95, mat=pel[i][0], trim=pel[i][1], swags=3, drop=0.2)
         ck.clock_only(B, c, 11.0, 0.0, 0.0, zc=2.7, r=0.16)
         sk.diploma(B, wx, 4.95 if i == 0 else 5.3, 0.0, 90.0, zc=1.85, cell="paper_typed" if i == 0 else "paper_letter")
@@ -972,11 +972,11 @@ def _r4(B, cx):
     for (a, b, c_, e) in ((3.6, 13.7, 11.3, 11.55), (3.6, 13.7, 15.45, 15.7), (13.45, 13.7, 11.55, 15.45)):
         box(d, "CT_ConcreteDark", a, b, c_, e, zb - 0.001, zb, faces="Z")
     sk.finish(d, (10.6, 15.7), (3.6, 15.7), H1, holes=((1.7, 3.5, 0.9, 2.6), (5.2, 7.0, 0.9, 2.6)), lower=None, dado=1.45,
-              upper="CT_Paper", prail=3.02, frieze=G)
+              upper="CT_Paper", prail=3.02, frieze=G, B=B)
     sk.finish(d, (3.6, 11.3), (11.55, 11.3), H1, holes=((1.0, 2.2, 0.0, 2.3), (4.5, 5.7, 0.0, 2.3)), lower=None, dado=1.45,
-              upper="CT_Paper", prail=3.02, frieze=G)
+              upper="CT_Paper", prail=3.02, frieze=G, B=B)
     sk.finish(d, (3.6, 15.7), (3.6, 11.3), H1, holes=((2.1, 3.3, 0.0, 2.3),), lower=None, dado=1.45, upper="CT_Paper",
-              prail=3.02, frieze=G)
+              prail=3.02, frieze=G, B=B)
     kit.plant(B, 10.3, 15.32, FZ, 20.0, kind="monstera", pot="CT_TileWhite", h=1.15, seed=4)
     t = kit.table(B, 7.55, 15.38, FZ, 0.0, w=0.6, d=0.42, h=0.62, solid=False)
     kit.vase(B, 7.42, 15.42, t["top"], 0.0, mat="CT_PlasterBlue", seed=11)
