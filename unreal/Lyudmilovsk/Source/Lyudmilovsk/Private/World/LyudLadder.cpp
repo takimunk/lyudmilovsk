@@ -357,7 +357,9 @@ void ULyudLadderClimber::Pose(float DeltaTime)
 
 	FBikeRiderPose& R = Anim->Ladder;
 	R = FBikeRiderPose();
-	R.Weight = Weight;
+	// the body takes to the rungs and leaves them on an eased curve (Weight itself runs at a steady rate: taking hold and
+	// letting go started and stopped dead)
+	R.Weight = FMath::SmoothStep(0.f, 1.f, Weight);
 	R.Fwd = Dir(Fwd);
 	R.Up = Dir(Up);
 	R.Left = Dir(Left);
