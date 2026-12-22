@@ -3411,6 +3411,16 @@
   "wheel_hum": "freewheel",
   "whistle_short": "sail_whistle_short",
   "wind_soft": "sail_flag_light",
-  "wood_creak": "sail_mast_creak"
+  "wood_creak": "sail_mast_creak",
+  "_doc_round2": "sound polish round 2 (docs/audits/sound_polish_1222.md): the acts that still played nothing get the nearest committed sound until their own is made",
+  "file_rasp": "skate_stop",
+  "tools_clank": "rest_tray",
+  "weights_clank": "rest_tray",
+  "bag_punch": "snowball_hit",
+  "pool_splash": "swim_dive",
+  "leaves_rustle": "venik_swish",
+  "brush_strokes": "venik_swish",
+  "plane_wood": "snow_scoop",
+  "foosball_rattle": "pingpong_ball"
  }
 }
