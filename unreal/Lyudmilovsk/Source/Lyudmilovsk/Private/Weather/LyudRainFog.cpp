@@ -46,6 +46,15 @@ namespace
 		TEXT("0.25 at Low: a full pass in ~8 s instead of ~2 s at 30 fps). Only what moved over the camera's ground (a cabin, a train) ")
 		TEXT("is noticed later; new ground at the map's edges is traced as before."),
 		ECVF_Scalability);
+	TAutoConsoleVariable<int32> CVarRoofTracesPerFrame(TEXT("lyud.Rain.RoofTracesPerFrame"), 256,
+		TEXT("Cells of a fresh roof map (a spawn, a teleport, a bench segment's start) traced a frame, each up to 4 downward traces of 180 m: ")
+		TEXT("the map's 4096 cells in 16 frames at 256 (~0.25 s at 60 fps, the rain and the wet ground hidden till it is whole, as before). ")
+		TEXT("0: 1024 as before (4 frames of 5-15 ms)."));
+	TAutoConsoleVariable<int32> CVarRoofRowFrames(TEXT("lyud.Rain.RoofRowFrames"), 4,
+		TEXT("Frames a new row or column of the roof map (64 cells, at its edge ~48 m off, each time the camera crosses a 1.5 m cell) is traced over, ")
+		TEXT("and those traces take the slow refresh's place in that frame, so a frame's trace count stays level. A backlog (flight) is still ")
+		TEXT("cleared within about as many frames. Cells not traced yet count as open sky, as they always did between the slide and the trace. ")
+		TEXT("1: the whole row in the next frame, on top of the refresh, as before."));
 
 	const TCHAR* DropMaterialPath = TEXT("/Game/Weather/M_RainDrops.M_RainDrops");
 	const TCHAR* SplashMaterialPath = TEXT("/Game/Weather/M_RainSplash.M_RainSplash");
@@ -464,16 +473,23 @@ void ALyudRainFx::UpdateRoofMap(const FVector& Camera)
 		bFilling = true;
 		bRoofUploaded = false;
 	}
-	int32 Budget = bFilling ? FMath::Min(N * N, 1024) : TracesPerFrame;
-	for (int32 K = 0; K < N * N && Budget > 0 && DirtyLeft > 0; ++K)
+	// (lyud.Rain.RoofTracesPerFrame: the fresh map's cells a frame; lyud.Rain.RoofRowFrames: a new edge row spread over frames,
+	// at least a 1/RowFrames share of what is left each frame, so a flight's backlog never grows)
+	const int32 FillCells = CVarRoofTracesPerFrame.GetValueOnGameThread();
+	const int32 RowFrames = FMath::Max(1, CVarRoofRowFrames.GetValueOnGameThread());
+	int32 Budget = bFilling ? FMath::Min(N * N, FillCells > 0 ? FillCells : 1024) : TracesPerFrame;
+	const int32 EdgeBudget = bFilling || RowFrames <= 1 ? Budget : FMath::Min(Budget, FMath::DivideAndRoundUp(FMath::Max(DirtyLeft, N), RowFrames));
+	int32 EdgeTraced = 0;
+	for (int32 K = 0; K < N * N && EdgeTraced < EdgeBudget && DirtyLeft > 0; ++K)
 	{
 		const int32 I = (Cursor + K) % (N * N);
 		if (Dirty[I])
 		{
 			TraceCell(I);
-			--Budget;
+			++EdgeTraced;
 		}
 	}
+	Budget -= EdgeTraced;
 	if (DirtyLeft <= 0)
 	{
 		bFilling = false;
@@ -485,7 +501,12 @@ void ALyudRainFx::UpdateRoofMap(const FVector& Camera)
 	const bool bWetShown = Smoothed[0] > 0.01f || Smoothed[2] > 0.01f || Drops->IsVisible() || Splashes->IsVisible() || WetDecal->IsVisible();
 	const int32 RefreshBase = bWetShown ? TracesPerFrame / 4 : FMath::Max(TracesPerFrame / 16, 1);
 	const float RefreshShare = FMath::Clamp(CVarRoofRefresh.GetValueOnGameThread(), 0.f, 1.f);
-	const int32 Refresh = RefreshShare > 0.f ? FMath::Max(1, FMath::RoundToInt(float(RefreshBase) * RefreshShare)) : 0;
+	int32 Refresh = RefreshShare > 0.f ? FMath::Max(1, FMath::RoundToInt(float(RefreshBase) * RefreshShare)) : 0;
+	if (RowFrames > 1 && !bFilling)
+	{
+		// a new row's traces stand in for the refresh's this frame (it goes on next frame)
+		Refresh = FMath::Max(0, Refresh - EdgeTraced);
+	}
 	for (int32 K = 0; K < FMath::Min(Budget, Refresh); ++K)
 	{
 		Cursor = (Cursor + 1) % (N * N);
