@@ -22,6 +22,7 @@ from citykit import box, prism, ring, DOOR_W, DOOR_H, Facade, Mesh, wall_with_ho
 import interior_kit as kit
 import dress_kit as dk
 import _homekit as hk
+import _homes2kit as h2
 
 INFO = {
     "name_ru": "Дом-мост (балочная башня)", "name_en": "Stacked Beam Tower",
@@ -491,6 +492,14 @@ def _flat_wing(B, Z):
     kit.plant(B, -0.1, 28.9, Z, 0.0, kind="fern", pot="CT_PlasterYellow", h=0.9, seed=29)
     for ly, lr in ((16.5, 8.0), (26.5, 8.0)):
         B.lamp((0.0, ly, zt - 0.3), lumens=520, colour="#FFE0B8", kind="public", radius=lr)
+        h2.ceiling_dome(B, 0.0, ly, zt - 0.002, r=0.15)
+    # the neighbours' doors (shut), each with its mat; a pram blanket of a life going on behind them
+    for k, (dx, dy, dyaw) in enumerate(((-0.55, 15.6, 90.0), (-0.55, 20.4, 90.0), (-0.55, 25.6, 90.0), (0.55, 14.6, 270.0),
+                                        (0.55, 19.8, 270.0))):
+        h2.door_leaf(B, dx, dy, Z, dyaw, w=0.86, mat=("CT_Door", "CT_Wood", "CT_PlasterGreen")[k % 3])
+    dk.boots(B, -0.3, 21.1, Z, 90.0, kind="rubber", seed=8)
+    h2.slippers(B, 0.32, 14.05, Z, 270.0, mat="CT_PlasterBlue")
+    h2.ball(B, -0.35, 15.0, Z, 0.0, r=0.09)
     _rohan_flat(B, Z)
 
 
@@ -500,33 +509,43 @@ def _rohan_flat(B, Z):
     with the road he never built, a wind log, an armchair at the window, a shelf of engineering books, letters, a kettle."""
     f = lambda fn, x, y, yaw=0.0, **kw: fn(B, x, y, Z, yaw, **kw)
     # the window side: armchair looking out, a floor lamp, a low table, a globe
-    f(kit.rug, 2.5, 25.8, 0.0, w=2.2, d=2.6, name="rug_3")
+    kit.rug(B, 2.5, 25.8, Z + 0.004, 0.0, w=2.2, d=2.6, name="rug_3")      # over the parquet overlay (Z + 6 mm)
     ar = f(kit.armchair, 3.55, 25.2, 90.0, mat="CT_PlasterGreen")
     f(kit.floor_lamp, 3.75, 24.3, 0.0)
     ctb = f(kit.coffee_table, 3.5, 26.2, 90.0)
     kit.cup(B, 3.45, 26.1, ctb["top"], 0.0)
+    kit.teapot(B, 3.5, 25.85, ctb["top"], 0.0)
     kit.books_stack(B, 3.55, 26.45, ctb["top"], 0.0, n=2, seed=6)
     gl = kit.globe(B, 3.75, 27.0, Z, 0.0, floor=True)
     # the west wall: the drafting table with a stool, the map above it, the bed under a painting
     dt = f(kit.drafting_table, 1.3, 25.7, 90.0)
     f(kit.stool, 2.15, 25.7, 90.0)
-    kit.lamp_green(B, 1.15, 25.2, Z + 0.92, 0.0)
-    kit.books_stack(B, 1.2, 26.25, Z + 0.92, 0.0, n=2, seed=7)
+    h2.arm_lamp(B, 1.0, 25.25, Z + 1.13, 270.0)          # clamped on the board's high edge, bent over the drawing
+    kit.books_stack(B, 1.1, 25.55, Z, 0.0, n=4, seed=7)  # the wind logs, piled under the board
+    h2.stacked_paper(B, 1.45, 25.95, Z, 90.0, n=5, cover=("CT_Paper", "CT_PlasterGrey"), seed=3)
     f(kit.wall_map, 0.66, 25.7, 90.0, w=1.3, h=0.9, zc=1.8, name="map_town")
-    f(kit.bed, 1.22, 27.35, 0.0, size="single", blanket="CT_PlasterBlue")
+    bd = f(kit.bed, 1.22, 27.35, 0.0, size="single", blanket="CT_PlasterBlue")
+    h2.throw(B, 1.22, 26.68, (bd["top"] or Z + 0.5) + 0.03, 0.0, w=1.04, d=0.42, mat="CT_PlasterRed", stripe="CT_ShipCream")
+    h2.slippers(B, 1.95, 26.85, Z, 95.0, mat="CT_Leather")
     bt = f(kit.bedside_table, 1.95, 28.1, 0.0, lamp=False)
-    kit.radio(B, 1.95, 28.15, bt["top"], 0.0)
-    f(kit.picture, 0.66, 27.4, 90.0, name="painting_sea_calm", w=0.8, zc=1.75)
+    h2.doily(B, 1.95, 28.13, bt["top"], 0.0, r=0.16)
+    kit.radio(B, 1.95, 28.15, bt["top"] + 0.005, 0.0)
+    h2.photo_wall(B, 0.66, 27.4, Z, 90.0, zc=1.7, n=6, w=1.0, seed=41)   # his wife, the road gangs, the son at sea
     # the south wall: shoes and coats by the door, a wardrobe, the bookshelf of engineering
     f(kit.hat_stand, 1.1, 23.95, 0.0)
-    f(kit.shoe_rack, 1.9, 23.63, 180.0, w=0.7)
-    f(kit.wardrobe, 2.7, 23.65, 180.0, w=1.0)
-    bs = f(kit.bookshelf, 3.55, 23.62, 180.0, w=1.1, h=1.9, levels=5, topic="engineering", seed=61)
-    f(kit.picture, 2.2, 23.6, 180.0, name="painting_dunes", w=0.5, zc=1.7)
+    dk.coats_on_stand(B, 1.1, 23.95, Z, 0.0, season="autumn", n=2, seed=12)
+    f(kit.shoe_rack, 1.75, 23.63, 180.0, w=0.6)
+    f(kit.wardrobe, 2.55, 23.65, 180.0, w=0.9)
+    h2.wardrobe_top(B, 2.55, 23.94, Z + 2.0, 180.0, w=0.85, seed=2)
+    bs = f(kit.bookshelf, 3.62, 23.62, 180.0, w=1.0, h=1.9, levels=5, topic="engineering", seed=61)
+    f(kit.picture, 1.75, 23.6, 180.0, name="painting_dunes", w=0.5, zc=1.65)
+    h2.key_board(B, 0.66, 23.85, Z, 90.0, zc=1.45, n=2, seed=4)
     # the north wall: a kitchenette under the small window
     ku = f(kit.kitchen_unit, 3.25, 28.1, 0.0, modules="cupboard,stove,sink", wall_cupboards=False)
-    kit.teapot(B, 2.7, 28.1, Z + 0.9, 0.0)
+    h2.kitchen_life(B, 3.25, 28.1, Z, 0.0, "cupboard,stove,sink", towel_mat="CT_PlasterBlue", seed=3)
     kit.plates(B, 3.7, 28.1, Z + 0.9, 0.0, n=2)
+    ws = f(kit.wall_shelf, 3.6, 28.4, 0.0, w=0.8, zt=1.55, props=False)
+    h2.jar_row(B, 3.6, 28.29, ws["top"], 0.0, n=5, seed=9)
     f(kit.wall_clock, 2.2, 28.4, 0.0, zc=2.0, face="clock_2")
     # light: a lamp in the room
     B.lamp((2.4, 26.0, Z + 2.1), lumens=480, colour="#FFD9A8", kind="lobby", radius=6.0)
