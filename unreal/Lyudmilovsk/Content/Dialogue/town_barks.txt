@@ -345,6 +345,7 @@ doing = free
 hours = 13-20
 months = 9-5
 weekday = mon tue wed thu fri
+weight = 0.7
 say = town.pupil.1..7
 
 [pupil_friday]
@@ -987,17 +988,49 @@ talk = town.grandpa_talk5.1 | town.grandpa_talk5.2 | town.grandpa_talk5.3
 [gamer]
 doing = play_club
 weight = 2
-say = town.gamer.1..12
+say = town.gamer.1..18
+
+[gamer_rain]
+doing = play_club
+weather = rain
+say = town.gamer_rain.1..2
+
+[gamer_sunny]
+doing = play_club
+sun = day
+weather = clear warm
+say = town.gamer_sunny.1..2
+
+[gamer_evening]
+doing = play_club
+hours = 20-24
+say = town.gamer_evening.1..2
+
+[gamer_night]
+doing = play_club
+hours = 0-4
+say = town.gamer_night.1..2
+
+[gamer_weekend]
+doing = play_club
+weekday = sat sun
+say = town.gamer_weekend.1..2
+
+[gamer_winter]
+doing = play_club
+months = 11-2
+say = town.gamer_winter.1
 
 [gamer_kid]
 doing = play_club
 age = kid teen
-say = town.gamer_kid.1..2
+say = town.gamer_kid.1..4
 
 [gamer_adult]
 doing = play_club
 age = adult elder
 say = town.gamer_adult.1
+say = town.gamer_adult.3
 
 [gamer_old]
 doing = play_club
@@ -1011,7 +1044,7 @@ say = town.gamer_morning.1
 
 [gamer_snack]
 doing = snack_club eat_club
-say = town.gamer_snack.1..2
+say = town.gamer_snack.1..4
 
 [gamer_talk]
 doing = play_club
@@ -5491,13 +5524,32 @@ talk = town.nh_nep_talk.1 | town.nh_nep_talk.2 | town.nh_nep_talk.3
 at = pier
 months = 5-10
 hours = 10-20
+weather = !rain !fog !snow
+weight = 0.85
 say = town.sail_watch_pier.1..8
 
 [sail_watch_promenade]
 at = promenade
 months = 5-10
 hours = 10-20
-say = town.sail_watch_promenade.1..5
+weather = !rain !fog !snow
+weight = 0.85
+say = town.sail_watch_promenade.1..8
+
+[sail_watch_evening]
+at = promenade pier
+months = 5-9
+hours = 18-21
+sun = low
+weather = !rain !fog
+say = town.sail_watch_evening.1..2
+
+[sail_watch_grey]
+at = promenade pier
+months = 5-10
+hours = 10-20
+weather = rain fog
+say = town.sail_watch_grey.1..2
 
 [sail_parents_beach]
 at = beach
@@ -5505,7 +5557,7 @@ age = adult
 months = 5-9
 hours = 10-18
 weight = 2
-say = town.sail_parents_beach.1..6
+say = town.sail_parents_beach.1..8
 
 [sail_kids_brag]
 age = kid teen
@@ -5534,7 +5586,7 @@ age = elder
 at = pier promenade bench
 months = 5-10
 hours = 9-20
-say = town.sail_old_men.1..6
+say = town.sail_old_men.1..9
 
 [sail_calm]
 weather = calm
@@ -5553,7 +5605,7 @@ say = town.sail_blow.1..5
 [sail_winter]
 months = 12-3
 at = pier promenade beach
-say = town.sail_winter.1..4
+say = town.sail_winter.1..6
 
 [sail_spring]
 months = 4

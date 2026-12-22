@@ -189,6 +189,7 @@ doing = free
 hours = 13-20
 months = 9-5
 weekday = mon tue wed thu fri
+weight = 0.7
 say town.pupil.1 | Завтра контрольная... Ну и ладно. | Test tomorrow... Oh well. | 明日テストだ…まあいいや。
 say town.pupil.2 | Нам задали сочинение про солнце. Странная тема, да? | We've got an essay to write about the sun. Weird topic, right? | 太陽についての作文が宿題なんだ。変なテーマだよね。
 say town.pupil.3 | Ура, домой! | Yay, home time! | やった、帰れる！
