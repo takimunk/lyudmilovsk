@@ -98,6 +98,8 @@ private:
 	std::vector<LyudReading::FSpan> QuoteSpans;
 	int32 QuoteIx = 0;
 	float Bright = 1.f;
+	/** A page just turned: the new spread settles in under a fading sheet of paper, 1 at the turn to 0 (Tick). */
+	float TurnFade = 0.f;
 	FString QuoteKeysText;
 	void PaintQuote(int32 Page, const FGeometry& G, FVector2f PageOrigin, FSlateWindowElementList& Out, int32 Layer) const;
 
