@@ -31,6 +31,7 @@
 #include "Topi/TopiModel.h"
 #include "UI/LyudQuests.h"
 #include "UI/LyudUIStyle.h"
+#include "UI/LyudHudLayout.h"
 #include "UI/LyudUIText.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SCompoundWidget.h"
@@ -158,12 +159,13 @@ public:
 		using namespace LyudUI;
 		TWeakObjectPtr<ULyudTopiMind> W = InArgs._Owner;
 		SetVisibility(EVisibility::HitTestInvisible);
+		TSharedPtr<SBox> SubtitleBox;
 		ChildSlot
 		[
 			SNew(SOverlay)
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0, 0, 0, 132))
 			[
-				SNew(SBox).WidthOverride(760.f)
+				SAssignNew(SubtitleBox, SBox).WidthOverride(760.f)
 				[
 					SNew(STextBlock).Font(Font(18)).Justification(ETextJustify::Center).AutoWrapText(true)
 					.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.7f))
@@ -172,6 +174,8 @@ public:
 				]
 			]
 		];
+		// the first-use hints stand above these words while they are up
+		LyudHudLayout::AddBottomPiece(SubtitleBox.ToSharedRef(), 132.f, [W]() { return W.IsValid() && W->GetSubtitleAlpha() > 0.01f; });
 	}
 };
 

@@ -19,6 +19,10 @@ struct FNpcLine
 {
 	bool bHero = false;
 	FString Key;
+	/** Who says it: <speaker> of the key (hero for the player's lines). */
+	FName Speaker;
+	/** Its voice's asset name, V_<key with dots as underscores> (LyudText::LoadVoice): looked up in the voice index. */
+	FName VoiceName;
 };
 
 /** What a character says while a quest is on one of its stages (npc_dialogue.txt quest.<quest>.<stage>[,<stage>...]). */
@@ -98,8 +102,32 @@ public:
 	 *  There is no weather yet: "cloudy" is the console variable lyud.Overcast (a weather system will set it). */
 	static FName NpcSunState(const UWorld* World);
 
+	/**
+	 * Notes which lines have a recording in the current language (/Game/Voice/<lang>, from the asset registry: nothing is
+	 * loaded), once per language and level start; StartTalk does it itself when the language changed. An everyday talk
+	 * (again, sun.<state>) of a speaker who has recordings in this language is not chosen while one of its lines has none:
+	 * a voiced person going silent every few talks broke the voice (the hero's lines count in talks with voiced people
+	 * only). Speakers with no recording keep all their lines, a line voiced later comes in by itself, and quest talk and
+	 * the first conversation are never held back (docs/localization.md).
+	 */
+	void IndexVoices();
+
 private:
 	TMap<FName, FNpcLines> Characters;
+
+	/** Would this exchange leave a voiced speaker silent: one of its lines is a voiced speaker's with no recording? The
+	 *  hero's lines count only in a talk with a voiced person (bVoicedPerson): with a text-only one they are text too. */
+	bool Unheard(const TArray<FNpcLine>& Exchange, bool bVoicedPerson) const;
+	/** The Turn-th exchange of Pool counted over the heard ones (all of them if none or all are heard). Pool is not empty. */
+	const TArray<FNpcLine>& HeardInTurn(const TArray<TArray<FNpcLine>>& Pool, int32 Turn, bool bVoicedPerson) const;
+
+	/** Everybody who speaks in npc_dialogue.txt (the hero too): an asset name is matched to the longest of them. */
+	TSet<FName> DialogueSpeakers;
+	/** The index of IndexVoices: for VoiceLanguage, trusted only when bVoicesIndexed. */
+	FString VoiceLanguage;
+	bool bVoicesIndexed = false;
+	TSet<FName> VoicedLines;
+	TSet<FName> VoicedSpeakers;
 };
 
 /**
