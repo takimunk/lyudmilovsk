@@ -171,6 +171,11 @@
    "topic": "place"
   },
   {
+   "event": "cooked",
+   "target": "",
+   "topic": "cook"
+  },
+  {
    "event": "eat",
    "target": "",
    "topic": "eat"
@@ -1396,6 +1401,17 @@
    "filler": false,
    "one": 0,
    "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "cook",
+   "rank": 58,
+   "slot": "item",
+   "doodle": "item",
+   "once": false,
+   "filler": false,
+   "one": 3,
+   "many": 2,
    "plain": 3
   },
   {

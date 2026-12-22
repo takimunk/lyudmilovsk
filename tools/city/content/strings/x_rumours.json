@@ -124,5 +124,10 @@
   "ru": "— Говорят, ты приз выиграл {detail}. Зазывала не расстроился? Ничего, у него их целый ящик.",
   "en": "\"They say you won a prize {detail}. Was the barker upset? Never mind, he has a whole box of them.\"",
   "ja": "「{detail}で景品を取ったって？呼びこみはがっかりしてた？大丈夫、箱いっぱい持ってるから。」"
+ },
+ "city.ask.town_talk.cook": {
+  "ru": "— Говорят, ты у плиты стоял, и вышло на славу. Повариха из столовой хвалила, а она хвалит редко.",
+  "en": "\"They say you stood at the stove and it came out splendid. The canteen cook praised it, and she rarely praises anything.\"",
+  "ja": "「コンロの前に立って、見事に仕上げたって話だよ。食堂の料理番がほめてた。めったにほめない人なのに。」"
  }
 }

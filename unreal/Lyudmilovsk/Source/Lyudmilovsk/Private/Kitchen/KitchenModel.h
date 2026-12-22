@@ -86,9 +86,14 @@ namespace LyudKitchen
 	/** A ready dish waits this long before it is overdone, then this long before it burns, s. */
 	constexpr double ReadyWindow = 10.0;
 	constexpr double OverWindow = 14.0;
+	/** The pot calls again this long before a waiting step slips, and an overdone dish starts to smoke this long before it
+	 *  burns (s): cues only, the windows above are the same with them. */
+	constexpr double StepUrgeLeft = 2.0;
+	constexpr double ScorchLeft = 7.0;
 
 	enum class EPot : uint8_t { Empty, Cooking, Ready, Over, Burnt };
-	enum class EPotEvent : uint8_t { None, StepOpened, StepMissed, Ready, Overdone, Burnt };
+	/** StepUrged: the waiting step is about to slip (once a step); Scorching: the overdone dish is about to burn (once). */
+	enum class EPotEvent : uint8_t { None, StepOpened, StepMissed, Ready, Overdone, Burnt, StepUrged, Scorching };
 
 	struct FPot
 	{
@@ -102,6 +107,9 @@ namespace LyudKitchen
 		double OpenAt = 0.0;
 		int Hit = 0;
 		int Missed = 0;
+		/** The waiting step has called again (StepUrged); the overdone dish smokes (Scorching). */
+		bool bUrged = false;
+		bool bScorching = false;
 
 		bool Busy() const { return State != EPot::Empty; }
 		/** 0 .. 1 of the cooking time. */

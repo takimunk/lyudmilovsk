@@ -2742,6 +2742,7 @@ say = town.fest_toys_skipping.1..2
 # --- fined on the train (the passengers told it)
 # --- the crows bring him presents
 # --- a catch (detail: the fish)
+# --- his first dish without a slip (the kitchen, docs/kitchen.md)
 # --- his kite seen over the cliff
 # --- a tune played on a piano or the guitar (detail: the tune)
 # --- songs to his guitar by the bonfire
@@ -2914,6 +2915,20 @@ heard_of = catch
 job = pensioner
 weight = 5
 say = town.rumour_catch_near.1
+
+[rumour_cook_greet]
+to = hero
+heard_of = cook
+age = adult elder
+weight = 6
+say = town.rumour_cook_greet.1..2
+
+[rumour_cook_near]
+near = hero
+heard_of = cook
+age = adult elder
+weight = 4
+say = town.rumour_cook_near.1
 
 [rumour_kite_greet]
 to = hero

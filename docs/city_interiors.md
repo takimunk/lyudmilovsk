@@ -411,10 +411,17 @@ the day, the uses), so citysim decides every rule. Three types:
   hero's end hits it back (a press in the first 40% of a flight is ignored; early or late loses the point). After each hit
   the window narrows (`shrink`) and the ball quickens (`pace`). Against a regular: first to `need` points; he returns with
   `0.55 + 0.4·skill − 0.05·hits` (0.25..0.96). Alone: `need` hits in a row wins, half of it a draw.
-* `duel` (chess, checkers, dominoes): `rounds` turns; keys 1/2/3 pick one of three `moves`, each beating the next
-  (`1 > 2 > 3 > 1`, the winner scores its `power`). The opponent leans to a move by his style (`bold` the first, `careful`
+* `duel` (chess, checkers, dominoes): `rounds` turns; keys 1/2/3 pick one of three `moves`, each beating the one before
+  it (`MoveBeats`: `1 > 3 > 2 > 1`, the winner scores its `power`). The opponent leans to a move by his style (`bold` the first, `careful`
   the second, `tricky` the third, `steady` none) and gives a tell (`tell`, `{0}` his name) that is honest with probability
-  `0.9 − 0.5·skill` (a tricky one 0.15 less; 0.35..0.85): reading it wins most games, guessing about a third.
+  `0.9 − 0.5·skill` (a tricky one 0.15 less; 0.35..0.85): reading it wins most games, guessing about a third. After a turn
+  the hero won, the regular expects the same move again and plays its counter with probability `0.4 + 0.4·skill`
+  (`DuelAdaptBase`, `DuelAdaptSkill`; the tell still betrays it), so pressing the same key every turn wins no more than
+  guessing (44 % of games on the town's tables, reading the tells 72 %). The panel says the opponent is thinking through the
+  pause after a turn and shows the tell when it ends; it spells out the cycle (`city.game.cycle`) on the first two games of an
+  act and whenever two turns in a row are lost, says `city.game.decider` when it is level before the last turn, and a
+  regular beaten before (their `collect` stamp) greets him with `city.game.rematch.1..3`. A lost or drawn duel ends on its
+  `hit` sound, softer; a win on its `end` sound.
 
 | game field | meaning |
 |---|---|

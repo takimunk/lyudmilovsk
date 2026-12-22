@@ -1225,6 +1225,7 @@ void ULyudFishing::HandleEvents(int32 From)
 		case LyudF::EEvent::Hooked:
 		{
 			Strike = 1.f;
+			StuckEarly = StuckLate = 0;
 			const LyudF::FFish& F = Session->Fish();
 			const FName Species = FishSpeciesName(F.Species);
 			if (R) R->SetFish(Species, F.Length);
@@ -1236,10 +1237,25 @@ void ULyudFishing::HandleEvents(int32 From)
 		}
 		case LyudF::EEvent::Missed:
 			Strike = 1.f;
+			// struck at a nibble (or at nothing) twice running with a float or the bottom rod: once a session, when to strike
+			if (++StuckEarly >= StuckAfter && !(StuckSaid & 1) && !(Session->GetBait() >= 0 && LyudFishing::Bait(Session->GetBait()).bLure))
+			{
+				StuckSaid |= 1;
+				Say(LyudText::Get(TEXT("ui.fish.stuck_early")), 6.f);
+			}
 			UE_LOG(LogTemp, Display, TEXT("FISHING missed"));
 			break;
 		case LyudF::EEvent::Gone:
-			Say(LyudText::Get(TEXT("ui.fish.gone")), 2.f);
+			// too late twice running: once a session, how quick the strike must be
+			if (++StuckLate >= StuckAfter && !(StuckSaid & 2))
+			{
+				StuckSaid |= 2;
+				Say(LyudText::Get(TEXT("ui.fish.stuck_late")), 5.f);
+			}
+			else
+			{
+				Say(LyudText::Get(TEXT("ui.fish.gone")), 2.f);
+			}
 			UE_LOG(LogTemp, Display, TEXT("FISHING gone"));
 			break;
 		case LyudF::EEvent::BaitStolen:
@@ -1261,7 +1277,16 @@ void ULyudFishing::HandleEvents(int32 From)
 				State->bBaited = false;
 			}
 			if (R) R->PlaceFish(false, FVector::ZeroVector, FRotator::ZeroRotator, 0.f, 0.f);
-			Say(LyudText::Get(TEXT("ui.fish.snapped")), 3.f);
+			// the line lost twice before a fish is landed: once a session, what the clutch is for
+			if (++StuckSnap >= StuckAfter && !(StuckSaid & 4))
+			{
+				StuckSaid |= 4;
+				Say(LyudText::Get(TEXT("ui.fish.stuck_snap")), 7.f);
+			}
+			else
+			{
+				Say(LyudText::Get(TEXT("ui.fish.snapped")), 3.f);
+			}
 			UE_LOG(LogTemp, Display, TEXT("FISHING snapped"));
 			break;
 		}
@@ -1275,6 +1300,7 @@ void ULyudFishing::HandleEvents(int32 From)
 			Sound(TEXT("fish_splash"), EndPos, 0.8f);
 			break;
 		case LyudF::EEvent::Caught:
+			StuckSnap = 0;
 			Caught();
 			break;
 		case LyudF::EEvent::Retrieved:

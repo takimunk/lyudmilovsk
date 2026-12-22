@@ -349,6 +349,13 @@ private:
 	FString KitchenLang;
 	FString FishPromptLang;
 	uint32 SayCount = 0;
+	/** Stuck: strikes too early, takes missed, lines snapped in a row (a hook-up, a fish landed start them over), and which
+	 *  hint was said this session (a bit each: early, late, snap). StuckAfter in a row says it. */
+	static constexpr int32 StuckAfter = 2;
+	int32 StuckEarly = 0;
+	int32 StuckLate = 0;
+	int32 StuckSnap = 0;
+	uint8 StuckSaid = 0;
 	/** Where the cast went from (world, at the water's height) and which way (unit, flat); the float or fish lies at Origin + Dir(Side) * Distance. */
 	FVector Origin = FVector::ZeroVector;
 	FVector Dir = FVector::ForwardVector;
