@@ -734,58 +734,69 @@
   },
   {
    "pos": [
-    16.282,
-    3.187,
-    5.55
+    15.5,
+    1.856,
+    4.92
    ],
-   "lumens": 520,
+   "lumens": 460,
+   "colour": "#FFC285",
+   "kind": "public",
+   "radius": 6.0
+  },
+  {
+   "pos": [
+    18.611,
+    6.382,
+    4.63
+   ],
+   "lumens": 230,
+   "colour": "#FFCF9A",
+   "kind": "public",
+   "radius": 3.6
+  },
+  {
+   "pos": [
+    11.967,
+    0.542,
+    4.63
+   ],
+   "lumens": 170,
+   "colour": "#FFD29E",
+   "kind": "public",
+   "radius": 2.8
+  },
+  {
+   "pos": [
+    13.127,
+    7.115,
+    4.11
+   ],
+   "lumens": 240,
+   "colour": "#FFC890",
+   "kind": "public",
+   "radius": 4.6
+  },
+  {
+   "pos": [
+    18.137,
+    9.544,
+    4.96
+   ],
+   "lumens": 400,
    "colour": "#FFD9A8",
    "kind": "public",
-   "radius": 8.0
+   "radius": 5.2
   },
   {
    "pos": [
-    15.328,
-    9.212,
-    5.55
+    13.185,
+    9.525,
+    5.43
    ],
-   "lumens": 440,
-   "colour": "#FFE8C8",
+   "lumens": 340,
+   "colour": "#FFE0B4",
    "kind": "public",
-   "radius": 5.5
-  },
-  {
-   "pos": [
-    32.246,
-    2.146,
-    5.55
-   ],
-   "lumens": 500,
-   "colour": "#FFD9A8",
-   "kind": "public",
-   "radius": 7.5
-  },
-  {
-   "pos": [
-    31.977,
-    9.053,
-    5.55
-   ],
-   "lumens": 420,
-   "colour": "#FFE8C8",
-   "kind": "public",
-   "radius": 5.5
-  },
-  {
-   "pos": [
-    27.956,
-    2.728,
-    5.55
-   ],
-   "lumens": 300,
-   "colour": "#FFD9A8",
-   "kind": "public",
-   "radius": 4.5
+   "radius": 4.2
   },
   {
    "pos": [
@@ -797,6 +808,39 @@
    "colour": "#BFE6FF",
    "kind": "public",
    "radius": 2.5
+  },
+  {
+   "pos": [
+    32.39,
+    1.844,
+    5.12
+   ],
+   "lumens": 470,
+   "colour": "#FFC285",
+   "kind": "public",
+   "radius": 6.5
+  },
+  {
+   "pos": [
+    27.09,
+    2.944,
+    4.16
+   ],
+   "lumens": 260,
+   "colour": "#FFC890",
+   "kind": "public",
+   "radius": 4.6
+  },
+  {
+   "pos": [
+    33.28,
+    9.228,
+    4.96
+   ],
+   "lumens": 400,
+   "colour": "#FFD9A8",
+   "kind": "public",
+   "radius": 5.2
   },
   {
    "pos": [
@@ -23609,7 +23653,7 @@
      12
     ]
    },
-   "tris": 604,
+   "tris": 468,
    "bounds": [
     [
      26.899,
@@ -23618,8 +23662,8 @@
     ],
     [
      28.178,
-     11.247,
-     5.23
+     11.122,
+     5.095
     ]
    ]
   },
@@ -23635,17 +23679,17 @@
      11
     ]
    },
-   "tris": 500,
+   "tris": 412,
    "bounds": [
     [
-     26.959,
+     26.954,
      9.443,
      3.21
     ],
     [
      28.168,
-     11.247,
-     5.17
+     11.122,
+     5.095
     ]
    ]
   },
@@ -23658,26 +23702,26 @@
      8
     ]
    },
-   "tris": 316,
+   "tris": 144,
    "bounds": [
     [
-     26.967,
+     27.003,
      9.455,
      3.21
     ],
     [
      28.158,
-     11.247,
-     5.185
+     11.122,
+     5.095
     ]
    ]
   }
  ],
  "tris": {
-  "shell": 31892,
-  "detail": 74760,
+  "shell": 31988,
+  "detail": 100200,
   "windows": 3324,
-  "dress": 5910
+  "dress": 5514
  },
  "parts": [
   {

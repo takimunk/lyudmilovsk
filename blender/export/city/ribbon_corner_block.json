@@ -811,17 +811,6 @@
   },
   {
    "pos": [
-    -16.0,
-    4.3,
-    11.5
-   ],
-   "lumens": 600,
-   "colour": "#FFD9A8",
-   "kind": "lobby",
-   "radius": 6.0
-  },
-  {
-   "pos": [
     -13.0,
     7.2,
     11.8
@@ -841,6 +830,28 @@
    "colour": "#FFD9A8",
    "kind": "stair",
    "radius": 9.0
+  },
+  {
+   "pos": [
+    -16.05,
+    4.3,
+    11.37
+   ],
+   "lumens": 480,
+   "colour": "#FFC285",
+   "kind": "lobby",
+   "radius": 5.5
+  },
+  {
+   "pos": [
+    -15.37,
+    2.38,
+    10.45
+   ],
+   "lumens": 180,
+   "colour": "#FFD29A",
+   "kind": "public",
+   "radius": 3.2
   },
   {
    "pos": [
@@ -6912,8 +6923,8 @@
   }
  ],
  "tris": {
-  "shell": 14672,
-  "detail": 58911,
+  "shell": 14684,
+  "detail": 64836,
   "windows": 724,
   "dress": 1263
  },
