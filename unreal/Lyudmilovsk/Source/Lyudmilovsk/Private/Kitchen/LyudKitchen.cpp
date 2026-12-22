@@ -27,6 +27,7 @@
 #include "LyudText.h"
 #include "Misc/PackageName.h"
 #include "Plants/GameCalendar.h"
+#include "World/LyudPrefetch.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #if __has_include("Dev/LyudDev.h")
@@ -100,6 +101,13 @@ namespace LyudKitchenImpl
 			return TEXT("/Game/Diner/Meshes/SM_Diner_Bowl");
 		}
 		return TEXT("/Game/Restaurant/Meshes/SM_RT_StockPot");
+	}
+
+	/** CookVesselPath's package as an object path (/Game/X/SM_X.SM_X), for ULyudPrefetch and FindObject. */
+	FString CookVesselObject(const TCHAR* Package)
+	{
+		const FString Path(Package);
+		return Path + TEXT(".") + FPackageName::GetShortName(Path);
 	}
 
 	/**
@@ -559,6 +567,11 @@ void ULyudKitchen::OpenPage(int32 Spot, uint8 Heat)
 	PageSpot = Spot;
 	PageHeat = Heat;
 	PageFrame = GFrameCounter;
+	// the pan, the pot and the bowl load in the background while he reads the page: ShowVessel finds them in memory
+	// instead of stopping the game thread for a package read when he picks a dish
+	ULyudPrefetch::Ready(this, CookVesselObject(CookVesselPath("pan_sizzle")));
+	ULyudPrefetch::Ready(this, CookVesselObject(CookVesselPath("steam_hiss")));
+	ULyudPrefetch::Ready(this, CookVesselObject(CookVesselPath(std::string())));
 	SetPrompt(FText::GetEmpty());
 	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
 	if (PC && !MoveBlockedBy.IsValid())
@@ -879,6 +892,20 @@ void ULyudKitchen::TickVessel(float DeltaTime, AHeroCharacter* Hero, APlayerCont
 {
 	StirLook.Tick(DeltaTime);
 	AStaticMeshActor* A = Vessel.Get();
+	if (!A && bVesselWaiting)
+	{
+		// the mesh was still loading when the dish began: put it on once it is in (one FindObject a frame meanwhile)
+		if (Pot && Pot->Busy())
+		{
+			const FVector WaitAt = VesselWaitAt;
+			ShowVessel(WaitAt);
+			A = Vessel.Get();
+		}
+		else
+		{
+			bVesselWaiting = false;
+		}
+	}
 	if (!A)
 	{
 		if (bStirHand)
@@ -961,15 +988,29 @@ void ULyudKitchen::ShowVessel(const FVector& At)
 	{
 		return;
 	}
-	const FString Path = CookVesselPath(LyudKitchen::Recipes()[(size_t)Pot->Recipe].Sound);
-	if (!FPackageName::DoesPackageExist(Path))
-	{
-		return;
-	}
-	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *(Path + TEXT(".") + FPackageName::GetShortName(Path)));
+	const TCHAR* Path = CookVesselPath(LyudKitchen::Recipes()[(size_t)Pot->Recipe].Sound);
+	const FString ObjectPath = CookVesselObject(Path);
+	// prefetched when the page opened (OpenPage); still on its way (a dish begun the moment the page came up, or from
+	// the dev panel), it is shown by TickVessel once it is in, not loaded here on the spot
+	UStaticMesh* Mesh = FindObject<UStaticMesh>(nullptr, *ObjectPath);
 	if (!Mesh)
 	{
-		return;
+		if (!ULyudPrefetch::Ready(this, ObjectPath))
+		{
+			bVesselWaiting = true;
+			VesselWaitAt = At;
+			return;
+		}
+		// Ready with nothing in memory: the package doesn't exist, or lyud.Prefetch 0 (the old load on the spot, A/B)
+		if (!FPackageName::DoesPackageExist(Path))
+		{
+			return;
+		}
+		Mesh = LoadObject<UStaticMesh>(nullptr, *ObjectPath);
+		if (!Mesh)
+		{
+			return;
+		}
 	}
 	// the stove's top under its point: a flat face from a little over the point down to a little under it (not the floor
 	// under a stove whose point is its middle, not a hood over it); none found, nothing is shown
@@ -1022,6 +1063,7 @@ void ULyudKitchen::HideVessel()
 	Vessel.Reset();
 	VesselT = -1.f;
 	StirT = -1.f;
+	bVesselWaiting = false;
 }
 
 void ULyudKitchen::TakeOffNow()
