@@ -556,13 +556,17 @@ void ULyudWindowLights::Tick(float DeltaTime)
 		FlushPending();
 	}
 	Accum += DeltaTime;
+	bool bAllNow = false;
 	if (Accum >= 1.f)
 	{
 		Accum = 0.f;
 		UpdateAll(false);
+		bAllNow = true;
 	}
+	// the lamps' half-second pass never in the frame of the windows' pass (both began on the first tick and kept in step,
+	// so every second one frame paid for both): it waits a frame
 	LampAccum += DeltaTime;
-	if (LampAccum >= 0.5f)
+	if (LampAccum >= 0.5f && !bAllNow)
 	{
 		LampAccum = 0.f;
 		UpdateLamps();
