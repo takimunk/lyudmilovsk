@@ -217,7 +217,9 @@ class Ship:
         plot = next((p for p in plan["plots"] if p["id"] == PLOT), None)
         self.planned = plot is not None
         if plot:
-            self.front, self.yaw = list(plot["front"]), plot["yaw"]
+            # the plan's front is in map metres: Unreal Y is map Y + the portal face (interiors.py ue_m), as for the stand-in
+            f = plot["front"]
+            self.front, self.yaw = [f[0], f[1] + plan["portal_face_y"] / 100.0, f[2]], plot["yaw"]
         else:
             f = STAND_IN_FRONT
             self.front, self.yaw = [f[0], f[1] + plan["portal_face_y"] / 100.0, f[2]], STAND_IN_YAW
@@ -238,10 +240,13 @@ class Rock:
     world, as Ship does for the ship."""
 
     def __init__(self):
-        plot = next((p for p in load(PLAN)["plots"] if p["id"] == ROCK_PLOT), None)
+        plan = load(PLAN)
+        plot = next((p for p in plan["plots"] if p["id"] == ROCK_PLOT), None)
         if plot is None:
             sys.exit("cruise_people: %s is not in city_plan.json" % ROCK_PLOT)
-        self.front, self.yaw = list(plot["front"]), plot["yaw"]
+        # map metres -> Unreal metres (interiors.py ue_m): without the portal face every slot sat 7.9 m short in Y
+        f = plot["front"]
+        self.front, self.yaw = [f[0], f[1] + plan["portal_face_y"] / 100.0, f[2]], plot["yaw"]
 
     def world(self, b):
         """Building point (x along the front, y into the plot, z up) -> Unreal metres (interiors.py local_to_world)."""
