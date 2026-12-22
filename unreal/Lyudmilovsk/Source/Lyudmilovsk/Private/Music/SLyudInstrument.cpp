@@ -60,23 +60,7 @@ void SLyudInstrument::Construct(const FArguments& InArgs)
 	Owner = InArgs._Owner;
 	const ULyudInstruments* I = Owner.Get();
 	bGuitar = I && I->IsGuitar();
-	Name = LyudText::Get(bGuitar ? TEXT("music.ui.guitar") : TEXT("music.ui.piano"));
-	HintFree = LyudText::Get(bGuitar ? TEXT("music.ui.hint_guitar") : TEXT("music.ui.hint_piano"));
-	HintTune = LyudText::Get(TEXT("music.ui.hint_tune"));
-	HintList = LyudText::Get(TEXT("music.ui.hint_list"));
-	ListTitle = LyudText::Get(TEXT("music.ui.list"));
-	ListEmpty = LyudText::Get(TEXT("music.ui.list_empty"));
-	Perfect = LyudText::Get(TEXT("music.ui.perfect"));
-	Good = LyudText::Get(TEXT("music.ui.good"));
-	Miss = LyudText::Get(TEXT("music.ui.miss"));
-	ByFire = LyudText::Get(TEXT("music.ui.by_fire"));
-	if (I)
-	{
-		for (int32 T = 0; T < I->NumTunes(); ++T)
-		{
-			Titles.Add(LyudText::Get(TEXT("music.tune.") + I->TuneId(T)));
-		}
-	}
+	SetWords();
 	for (int32 N = 1; N <= 9; ++N)
 	{
 		TuneNumbers.Add(FString::FromInt(N));
@@ -107,6 +91,29 @@ void SLyudInstrument::Construct(const FArguments& InArgs)
 	for (int32 K = 0; K < 4; ++K)
 	{
 		Count[K] = FString::FromInt(K + 1);
+	}
+}
+
+void SLyudInstrument::SetWords()
+{
+	const ULyudInstruments* I = Owner.Get();
+	Name = LyudText::Get(bGuitar ? TEXT("music.ui.guitar") : TEXT("music.ui.piano"));
+	HintFree = LyudText::Get(bGuitar ? TEXT("music.ui.hint_guitar") : TEXT("music.ui.hint_piano"));
+	HintTune = LyudText::Get(TEXT("music.ui.hint_tune"));
+	HintList = LyudText::Get(TEXT("music.ui.hint_list"));
+	ListTitle = LyudText::Get(TEXT("music.ui.list"));
+	ListEmpty = LyudText::Get(TEXT("music.ui.list_empty"));
+	Perfect = LyudText::Get(TEXT("music.ui.perfect"));
+	Good = LyudText::Get(TEXT("music.ui.good"));
+	Miss = LyudText::Get(TEXT("music.ui.miss"));
+	ByFire = LyudText::Get(TEXT("music.ui.by_fire"));
+	Titles.Reset();
+	if (I)
+	{
+		for (int32 T = 0; T < I->NumTunes(); ++T)
+		{
+			Titles.Add(LyudText::Get(TEXT("music.tune.") + I->TuneId(T)));
+		}
 	}
 }
 

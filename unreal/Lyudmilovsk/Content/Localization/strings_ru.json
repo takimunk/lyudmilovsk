@@ -1377,6 +1377,7 @@
  "sign.train.emergency": "Экстренная связь с машинистом",
  "ui.train.sit": "E — сесть",
  "ui.train.stand": "E — встать",
+ "ui.train.stand_read": "E — встать   R — читать",
  "transport.prompt.seat_sit": "E — сесть",
  "transport.prompt.seat_up": "E — встать",
  "item.bird_guide.name": "Орнитологический справочник",
@@ -1551,6 +1552,7 @@
  "ui.bike.prompt": "E — сесть на велосипед · R — вести за руль",
  "ui.bike.prompt_lead": "E — сесть · R — поставить на подножку",
  "ui.bike.prompt_off": "E — слезть",
+ "ui.bike.prompt_ride": "W — крутить педали (Shift — сильнее) · S — тормоз · A/D — руль · E — слезть",
  "bird.jay.name": "Сойка",
  "bird.nutcracker.name": "Кедровка",
  "bird.carrion_crow.name": "Чёрная ворона",
@@ -2554,5 +2556,6 @@
  "item.kite_dragon.name": "Змей-дракон",
  "item.kite_dragon.desc": "Расписная голова и очень длинный хвост из лёгкой ткани. Летает неторопливо, любит ровный ветер. Разматывать и сматывать его лучше вдвоём.",
  "dev.tp.kite_poplar": "Тополь со змеем (Солнечная площадь)",
- "ui.kite.rescue.tyoma": "Достал! Тёмин ромб. Отнесу ему в клуб."
+ "ui.kite.rescue.tyoma": "Достал! Тёмин ромб. Отнесу ему в клуб.",
+ "transport.prompt.seat_up_read": "E — встать   R — читать"
 }

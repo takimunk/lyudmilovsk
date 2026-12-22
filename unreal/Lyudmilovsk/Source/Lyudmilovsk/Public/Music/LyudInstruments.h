@@ -120,6 +120,8 @@ private:
 
 	TSharedPtr<SLyudInstrument> Screen;
 	uint64 OpenedFrame = 0;
+	/** The language the keyboard's words were looked up in (a switch in the pause menu over it looks them up again). */
+	FString WordsLang;
 	bool bGuitarNow = false;
 	bool bLocked = false;
 	void Lock(bool bLock);

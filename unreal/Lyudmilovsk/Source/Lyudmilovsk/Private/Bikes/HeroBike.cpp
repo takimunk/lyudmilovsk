@@ -344,7 +344,9 @@ void UHeroBikeComponent::UpdateKeys()
 		{
 			Prompt = TEXT("ui.bike.prompt_lead");
 			const ULyudDoorSubsystem* Doors = bE ? ULyudDoorSubsystem::Get(this) : nullptr;
-			if (bE && !(Doors && Doors->DoorInView()))
+			// (only while the bike's line, or none, is showing: walking it past a bench, a ticket box or a postbox whose line
+			// is up, one E did that thing and put him in the saddle unseen)
+			if (bE && !(Doors && Doors->DoorInView()) && (!UI || UI->PromptAllows(this)))
 			{
 				Mount(Bike.Get());
 			}
@@ -355,7 +357,13 @@ void UHeroBikeComponent::UpdateKeys()
 		}
 		break;
 	case ELyudBikeAct::Ride:
-		if (Speed < 60.f)
+		// the riding keys for the first seconds in the saddle (they were never told: W, Shift, S, A/D), then only the way off
+		// while slow
+		if (RideHint > 0.f)
+		{
+			Prompt = TEXT("ui.bike.prompt_ride");
+		}
+		else if (Speed < 60.f)
 		{
 			Prompt = TEXT("ui.bike.prompt_off");
 		}
@@ -419,9 +427,11 @@ void UHeroBikeComponent::HeroTick(float DeltaSeconds)
 		{
 			Act = ELyudBikeAct::Ride;
 			Phase = 0.f;
+			RideHint = 7.f;
 		}
 		break;
 	case ELyudBikeAct::Ride:
+		RideHint = FMath::Max(0.f, RideHint - DeltaSeconds);
 		Ride(DeltaSeconds);
 		break;
 	case ELyudBikeAct::Dismount:

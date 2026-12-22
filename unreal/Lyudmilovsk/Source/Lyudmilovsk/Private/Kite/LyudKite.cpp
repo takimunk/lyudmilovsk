@@ -2933,7 +2933,9 @@ void ULyudKiteFlying::TickRescue(float DeltaTime)
 				if (Near >= 0)
 				{
 					bRescuePrompt = true;
-					if (bUse || bTugQueued)
+					// (taken up only while its line, or none, is showing: a bench's or a talk offer's line up over it has that
+					// press, or one E did that and took the line's end as well, unseen)
+					if ((bUse || bTugQueued) && (!UI || UI->PromptAllows(this)))
 					{
 						HeldLine = Near;
 						TugIn = 0.45f;

@@ -7,6 +7,8 @@
 #include "HeroCharacter.h"
 
 #include "Audio/LyudSoundscape.h"
+#include "Books/LyudBooks.h"
+#include "Photo/LyudPhoto.h"
 #include "CablewaySim.h"
 #include "StationLife.h"
 #include "Festival/LyudFestival.h"
@@ -28,6 +30,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformProcess.h"
 #include "Misc/Paths.h"
@@ -1689,7 +1692,9 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	}
 	else if (SeatedCabin >= 0)
 	{
-		Want = FIntVector(PSeatUp, 0, 0);
+		// (with a library book on loan the line says R reads it: the seat's own line holds the prompt, so "E — read" never showed)
+		const ULyudBooks* Books = ULyudBooks::Get(World);
+		Want = FIntVector(PSeatUp, Books && Books->Borrowed().Num() > 0 ? 1 : 0, 0);
 	}
 	else if (SeatK >= 0)
 	{
@@ -1729,6 +1734,14 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 			bClubBoard = false;
 		}
 	}
+	// in the saddle E is the bike's (it gets him off): no panel, board or cabin door offered over it, or one press got him
+	// down and opened the route map (or shut a cabin's door) as well
+	if (bOnBike && Want.X != PNone)
+	{
+		Want = FIntVector(PNone, 0, 0);
+		DoorCabin = WhereCabin = PanelStation = SeatK = -1;
+		bClubBoard = false;
+	}
 	if (RidingCabin >= 0 && Want.X == PNone)
 	{
 		Want = FIntVector(PRide, RidingCabin, Net->Destination(RidingCabin));
@@ -1751,7 +1764,7 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 				PromptText = LyudText::Get(Want.Z ? TEXT("transport.prompt.cabin_shut") : TEXT("transport.prompt.cabin_open"),
 					{ FStringFormatArg(LyudText::Get(LyudStr::Str(Net->Cabins[Want.Y].Name)).ToString()) });
 				break;
-			case PSeatUp: PromptText = LyudText::Get(TEXT("transport.prompt.seat_up")); break;
+			case PSeatUp: PromptText = LyudText::Get(Want.Y ? TEXT("transport.prompt.seat_up_read") : TEXT("transport.prompt.seat_up")); break;
 			case PSeatSit: PromptText = LyudText::Get(TEXT("transport.prompt.seat_sit")); break;
 			case PWhere: PromptText = LyudText::Get(TEXT("transport.prompt.cabin_where")); break;
 			case PCall: PromptText = LyudText::Get(TEXT("transport.prompt.call")); break;
@@ -1768,7 +1781,9 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 		UI->SetPrompt(this, PromptText);
 		PromptRefresh = 0.25f;
 	}
-	const bool bE = PromptCooldown <= 0.f && ANpcTalkDirector::UsePressed(PC, true) && !UI->IsOpen();
+	// (only while the cable car's line, or none, is showing: another line up over it, a bench's, a ticket box's, the bike's
+	// own while it is led by the bars, has that press, or one E did that and opened the map or a cabin's door unseen)
+	const bool bE = PromptCooldown <= 0.f && ANpcTalkDirector::UsePressed(PC, true) && !UI->IsOpen() && UI->PromptAllows(this);
 	if (bE && DoorCabin >= 0)
 	{
 		LT::FCabin& C = Net->Cabins[DoorCabin];
@@ -1783,6 +1798,16 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	else if (bE && SeatedCabin >= 0)
 	{
 		StandUp();
+		PromptCooldown = 0.3f;
+	}
+	else if (SeatedCabin >= 0 && Want.X == PSeatUp && Want.Y && PromptCooldown <= 0.f && !UI->IsOpen() && UI->PromptAllows(this)
+		&& PC->WasInputKeyJustPressed(EKeys::R) && !ULyudPhoto::IsUp(World))
+	{
+		// R on the cabin's bench: the book on loan opens (the light is judged there)
+		if (ULyudBookScreen* BookScreen = ULyudBookScreen::Get(World))
+		{
+			BookScreen->OpenReader(FString());
+		}
 		PromptCooldown = 0.3f;
 	}
 	else if (bE && SeatK >= 0)

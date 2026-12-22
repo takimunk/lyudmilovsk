@@ -278,6 +278,7 @@ bool ULyudInstruments::Open(bool bGuitar)
 	bByFire = bGuitar && FindBonfire(Fire);
 
 	Screen = SNew(SLyudInstrument).Owner(this);
+	WordsLang = LyudText::Language();
 	Viewport->AddViewportWidgetContent(Screen.ToSharedRef(), 66);
 	OpenedFrame = GFrameCounter;
 	Lock(true);
@@ -448,6 +449,11 @@ void ULyudInstruments::Tick(float DeltaTime)
 	{
 		Close();
 		return;
+	}
+	if (WordsLang != LyudText::Language() && Screen.IsValid())
+	{
+		WordsLang = LyudText::Language();
+		Screen->SetWords();
 	}
 	if (OpenedFrame != GFrameCounter)
 	{

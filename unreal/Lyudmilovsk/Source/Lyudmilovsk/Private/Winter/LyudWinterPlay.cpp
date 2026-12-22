@@ -1283,7 +1283,9 @@ void ULyudWinterPlay::TickBanya(AHeroCharacter* Hero, float Dt)
 		UI->OpenShop(LyudText::Get(TEXT("winter.banya.shop")), Goods);
 		return;
 	}
-	if (ANpcTalkDirector::UsePressed(PC))
+	// (only while the door's line is the one showing: a talk offer's or a bench's line up over it has that press, or one E
+	// did that and paid for the steam room as well, unseen)
+	if ((!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC))
 	{
 		// no shelf (the banya was not built): no money taken for a seat that is not there
 		if (!ShelfSeat)
@@ -2099,7 +2101,8 @@ void ULyudWinterPlay::TickSnowman(AHeroCharacter* Hero, float Dt)
 	const float Half = Hero->GetCapsuleComponent() ? Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
 	const FVector Feet = Hero->GetActorLocation() - FVector(0.0, 0.0, Half);
 	const FVector Fwd = FRotator(0.f, Hero->GetActorRotation().Yaw, 0.f).Vector();
-	const bool bUse = ANpcTalkDirector::UsePressed(PC);
+	// (only while the snow's line, or none, is showing: another line up over it has that press)
+	const bool bUse = (!UI || UI->PromptAllows(this)) && ANpcTalkDirector::UsePressed(PC);
 	auto Ground = [Winter, this](const FVector& At)
 	{
 		float Z = 0.f;
