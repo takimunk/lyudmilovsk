@@ -86,7 +86,8 @@ struct FLyudMeal
  *
  * The right hand is posed through UHeroReachComponent's override hold (fingers closed on the fork or the cup); the hero can look
  * around meanwhile; walking more than LeaveDistance away ends the meal (the fork goes back on the plate). Sounds: /Game/Audio/Food/
- * S_<kind>_<nn> (kinds bite_small, bite_big, chew, sip, gulp, clink, scoop; S_<Item>_<kind>_<nn> wins when it exists), played softly.
+ * S_<kind>_<nn> (kinds bite_small, bite_big, chew, sip, gulp, clink, scoop; S_<Item>_<kind>_<nn> wins when it exists), played softly;
+ * while none of those is imported, the soundscape's food_bite_*, food_chew, food_swallow and rest_clink pools play instead.
  */
 UCLASS()
 class LYUDMILOVSK_API ULyudBiteSubsystem : public ULyudTownTickableSubsystem
@@ -150,6 +151,9 @@ private:
 	/** The hand's key poses in the yaw frame (forward, right, up from the eyes): where it starts a phase and where it goes. */
 	FTransform From, To;
 	FTransform Current;
+	/** The chewing heard a moment after the bite (below 0: none waiting), and how loud. */
+	float ChewSoundIn = -1.f;
+	float ChewVolume = 0.3f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<AActor> Utensil;

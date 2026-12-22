@@ -75,6 +75,7 @@ bool ULyudBiteSubsystem::BeginMeal(const FLyudMeal& InMeal)
 		if (O) MealAssets.Add(O);
 	}
 	bActive = true;
+	ChewSoundIn = -1.f;
 	bPressed = bQueued = false;
 	PressT = ChewLeft = 0.f;
 	BiteCount = 0;
@@ -236,6 +237,14 @@ void ULyudBiteSubsystem::Tick(float DeltaTime)
 	// (nor with the camera at the eye: the left button is its shutter)
 	const bool bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton) && !(UI && UI->IsOpen()) && !ULyudPhoto::IsUp(World);
 	ChewLeft = FMath::Max(0.f, ChewLeft - DeltaTime);
+	if (ChewSoundIn >= 0.f)
+	{
+		ChewSoundIn -= DeltaTime;
+		if (ChewSoundIn < 0.f)
+		{
+			Play(TEXT("chew"), ChewVolume);
+		}
+	}
 
 	PhaseT += DeltaTime;
 	const float Dur = PhaseSeconds(Phase);
@@ -357,7 +366,9 @@ void ULyudBiteSubsystem::ReachMouth()
 	else
 	{
 		Play(bBig ? TEXT("bite_big") : TEXT("bite_small"));
-		Play(TEXT("chew"), bBig ? 0.4f : 0.3f);
+		// the jaw a moment after the bite (both at once were one doubled sound)
+		ChewSoundIn = 0.3f;
+		ChewVolume = bBig ? 0.4f : 0.3f;
 		ChewLeft = bBig ? 1.4f : 0.7f;
 	}
 	if (Meal.OnBite)
@@ -613,11 +624,59 @@ void ULyudBiteSubsystem::Play(const TCHAR* Kind, float Volume)
 			S = FindSound(FString::Printf(TEXT("%s_%02d"), Kind, N));
 		}
 	}
+	ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
 	if (S)
 	{
 		// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
-		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
 		UGameplayStatics::PlaySound2D(this, S, Volume * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f), FMath::FRandRange(0.95f, 1.05f));
+		return;
+	}
+	// No take of its own under /Game/Audio/Food/S_<kind>_NN (none of these kinds was ever made: a meal at a table was eaten
+	// in silence): the imported one-shot pools the food in the hand and the restaurant's china use. A spoonful of soup is
+	// swallowed, not bitten or chewed; the fork on the plate and the cup set down are the restaurant's cutlery.
+	if (!Scape)
+	{
+		return;
+	}
+	const bool bSpoon = Meal.Utensil == ELyudUtensil::Spoon;
+	const FName K(Kind);
+	FName Pool;
+	float Gain = 1.f;
+	if (K == TEXT("bite_small"))
+	{
+		Pool = bSpoon ? FName(TEXT("food_swallow")) : FName(TEXT("food_bite_soft"));
+		Gain = bSpoon ? 0.7f : 0.8f;
+	}
+	else if (K == TEXT("bite_big"))
+	{
+		Pool = bSpoon ? FName(TEXT("food_swallow")) : FName(TEXT("food_bite_chewy"));
+	}
+	else if (K == TEXT("chew"))
+	{
+		Pool = bSpoon ? NAME_None : FName(TEXT("food_chew"));
+	}
+	else if (K == TEXT("sip") || K == TEXT("gulp"))
+	{
+		Pool = TEXT("food_swallow");
+		Gain = K == TEXT("sip") ? 0.7f : 1.f;
+	}
+	else if (K == TEXT("clink") || K == TEXT("scoop"))
+	{
+		Pool = TEXT("rest_clink");
+		Gain = K == TEXT("scoop") ? 0.6f : 1.f;
+	}
+	if (Pool.IsNone())
+	{
+		return;
+	}
+	// the mouth's sounds at the mouth, the cutlery's at the plate
+	const AHeroCharacter* Eater = MealHero.Get();
+	const bool bAtPlate = K == TEXT("clink") || K == TEXT("scoop");
+	const FVector At = bAtPlate && Meal.Dish.IsValid() ? Meal.Dish->GetActorLocation()
+		: (Eater ? Eater->EyeLocation() - FVector(0.f, 0.f, 8.f) : FVector::ZeroVector);
+	if (Eater || bAtPlate)
+	{
+		Scape->PlayEffect(Pool, At, Volume * Gain);
 	}
 }
 
