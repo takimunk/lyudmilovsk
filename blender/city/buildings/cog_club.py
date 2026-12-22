@@ -234,6 +234,7 @@ def build(B):
     _backboards(B)
     _dress(B)
     _polish(B)
+    _leap(B)
     if os.environ.get("KIT_CHECK"):
         print("KITCHECK", kit.check(B))
     # ------------------------------------------------------------ footprint, height, surrounds
@@ -1392,3 +1393,36 @@ def _polish(B):
         ck.pendant_saucer(B, x, y, 4.2, drop=1.35, style="saucer" if p_ < 0 else "dome",
                           mat="CT_PlasterYellow" if a < 10 else "CT_SteelWhite")
     c.put(kit.hat_stand, 6.7, 2.25)
+
+
+def _leap(B):
+    """Round 3 (2026-12-22): the rotunda as a room, not a ring of white facets. Every solid ground facet (the wings'
+    walls) gets a wood dado and its own panel of the mosaic frieze (sun, gear, waves, stars, the town's skyline) between
+    two tulip sconces; the floor between the red ring and the tile border becomes a terrazzo star of twenty pale and grey
+    rays with a brass line round it. All on the walls and flat on the floor: the townsfolk's ways stay as they are. No
+    things, no spots, no lamps."""
+    det = B.detail
+    rc = (R * math.cos(math.radians(9)) - WT) / math.cos(math.radians(9))      # the inner corners of the facets
+    solid = {0: False, 2: False, 4: False, 6: False, 8: False, 10: False, 12: False, 18: False,
+             3: True, 7: True, 11: True, 19: True}                              # facet: has the wing's door in the middle
+    for k, door in sorted(solid.items()):
+        a, b = P(18 * k - 9, rc), P(18 * k + 9, rc)
+        L = math.dist(a, b)
+        gaps = [(L / 2 - 0.7, L / 2 + 0.7)] if door else []
+        ck.wainscot(det, a, b, 0.0, h=0.95, mat=ck.WOOD, rail=ck.WOODL, pitch=0.95, gaps=gaps)
+        ck.frieze(det, a, b, 2.78, 3.72, seed=100 + k)
+        for u in (0.2, L - 0.2):                                                    # sconces at the facet's ends
+            x = a[0] + (b[0] - a[0]) * u / L
+            y = a[1] + (b[1] - a[1]) * u / L
+            ck.sconce(B, x, y, 0.0, yaw_at((x, y), (CX, CY)), zc=2.25, kind="tulip")
+    ck.annulus(det, "CT_TileWhite", CX, CY, 3.52, 5.28, 0.0, 360.0, 0.005, n=40)   # the terrazzo star: a pale field
+    for k in range(20):                                                             # and twenty rays out of the red ring
+        a = math.radians(18.0 * k)
+        h = math.radians(8.2)
+        r1 = 5.1 if k % 2 == 0 else 4.45
+        pts = [(CX + 3.55 * math.cos(a - h), CY + 3.55 * math.sin(a - h), 0.0058),
+               (CX + r1 * math.cos(a), CY + r1 * math.sin(a), 0.0058),
+               (CX + 3.55 * math.cos(a + h), CY + 3.55 * math.sin(a + h), 0.0058)]
+        ck._ft(det, "CT_PlasterRed" if k % 2 == 0 else "CT_ConcreteDark", pts, (0.0, 0.0, 1.0))
+    ck.annulus(det, "CT_Brass", CX, CY, 5.22, 5.28, 0.0, 360.0, 0.0065, n=40)
+

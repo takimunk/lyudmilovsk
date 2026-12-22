@@ -29,6 +29,7 @@ from building_util import oq, ybox  # noqa: E402,F401
 import seating  # noqa: E402
 import counter  # noqa: E402
 import kitchen  # noqa: E402
+import _diner_dress  # noqa: E402  (the lived-in layer: looks only)
 from shell_kit import face_uv, sweep, sweep_plan, mitre_normals, bead, rrect, Loop, pipe  # noqa: E402,F401
 
 sys.path.insert(0, os.path.join(C.ROOT, "tools"))
@@ -672,7 +673,7 @@ def main():
     extra = signs(sh)
     parts = {"inside": bmesh.new(), "stools": bmesh.new(), "small": bmesh.new()}
     got = {}
-    for mod in (seating, counter, kitchen):
+    for mod in (seating, counter, kitchen, _diner_dress):
         got.update(mod.build(parts))
     station, lights = got["coffee"], got["lights"]
     # the glass bits of the insides (sugar pourers, the pie case, gauges) go to their _Glass meshes

@@ -99,12 +99,13 @@ def _furnish(B, cx):
     kit.rug(B, -5.3, 8.1, FZ, 0.0, w=4.2, d=2.2, name="rug_2")
     kit.picture(B, -5.0, 15.7, 0.0, 0.0, name="painting_sea_calm", w=1.0, zc=1.68)     # care: clear of the clock
     kit.wall_clock(B, -0.8, 15.7, 0.0, 0.0, zc=2.4)
-    kit.plant(B, 1.4, 15.4, 0.0, 0.0, h=1.5, kind="palm")
+    kit.plant(B, 1.3, 15.1, 0.0, 0.0, h=1.5, kind="palm")         # leap: its fronds were in the back wall
     kit.hat_stand(B, -3.0, 5.0, 0.0, 0.0)
     _depth(B, cx)
     _depth2(B, cx)
     _depth3(B, cx)
     _care(B, cx)
+    _leap(B, cx)
     # two more lamps: the pharmacy end and the aquarium nook
     B.lamp((12.0, 13.2, 2.3), lumens=500, colour="#E8F4F0", kind="public", radius=4)
     B.lamp((-0.7, 14.6, 2.5), lumens=450, colour="#CFE6FF", kind="public", radius=4)
@@ -331,6 +332,65 @@ def _care(B, cx):
     ck.kids_drawings(B, 13.2, 11.0, 0.0, 0.0, zc=1.45, n=2, seed=3)
     ck.thermos(B, cx[2] + 0.55, 5.55, 0.75, 0.0, mat="CT_PlasterGreen")
 
+
+
+def _leap(B, cx):
+    """Leap pass (2026-12-22, round 3): the waiting hall and the registry become a calm, clean but human place, and the
+    children's doctor's room a room for the trailer. The hall gets a speckled linoleum (an atlas terrazzo cell) framed
+    by a dark border and a green inlay line, a worn grey path from the door to the registry, light curtains on the
+    west and back windows, a warm green-shaded lamp lit on the registry desk (the hall's ceiling lights turned down a
+    little and warmer), toys in the children's corner (a rocking horse, a teddy on the shelf, blocks and a ball on the
+    rug, a paper mobile over the little table, drawings). The children's room: a sea-green lino, curtains with a pelmet,
+    a teddy on the couch, a rocking horse, blocks, the doctor's lamp lit warm, the room's ceiling light softer."""
+    d = B.detail
+    zl = FZ + 0.002
+    # ---------------------------------------------------------------- the hall's linoleum, its border and inlay, the worn path
+    ck.atlas_floor(d, -13.7, 3.3, 4.3, 15.7, zl, cell="tile_7", tile=0.9)
+    zb = FZ + 0.004
+    for (a, b, c_, e) in ((-13.7, 3.3, 4.3, 4.6), (-13.7, 3.3, 15.4, 15.7), (-13.7, -13.4, 4.6, 15.4), (3.0, 3.3, 4.6, 15.4)):
+        box(d, "CT_ConcreteDark", a, b, c_, e, zb - 0.001, zb, faces="Z")
+    for (a, b, c_, e) in ((-13.25, 2.85, 4.75, 4.81), (-13.25, 2.85, 15.19, 15.25), (-13.25, -13.19, 4.81, 15.19), (2.79, 2.85, 4.81, 15.19)):
+        box(d, "CT_PlasterGreen", a, b, c_, e, zb - 0.001, zb, faces="Z")
+    box(d, "CT_PlasterGrey", -5.45, -4.55, 5.2, 10.55, zb - 0.0005, zb + 0.0005, faces="Z")       # the worn path to the registry
+    box(d, "CT_PlasterGrey", -5.75, -4.25, 9.6, 10.55, zb - 0.0004, zb + 0.0006, faces="Z")       # and its fan before the desk
+    # ---------------------------------------------------------------- curtains on the hall's west and back windows
+    kit.curtains(B, -13.7, 7.0, 0.0, 90.0, w=3.0, h=2.75, mat="CT_PlasterYellow", open_=0.6)
+    for x_ in (-11.0, -7.0):
+        kit.curtains(B, x_, 15.7, 0.0, 0.0, w=1.8, h=2.75, mat="CT_PlasterYellow", open_=0.6)
+    for (x_, y_, yw, w_) in ((-13.7, 12.0, 90.0, 3.2), (-3.0, 15.7, 0.0, 2.0)):      # the magazine rack, the cabinet: pelmets only
+        ck.pelmet(B, x_, y_, 0.0, yw, w=w_, zt=2.95, mat="CT_PlasterYellow", trim="CT_PlasterGreen", swags=3 if w_ > 3 else 2, drop=0.2)
+    for (x_, y_, yw, w_) in ((-13.7, 7.0, 90.0, 3.2), (-11.0, 15.7, 0.0, 2.0), (-7.0, 15.7, 0.0, 2.0)):
+        ck.pelmet(B, x_, y_, 0.0, yw, w=w_, zt=2.95, mat="CT_PlasterYellow", trim="CT_PlasterGreen", swags=3 if w_ > 3 else 2, drop=0.2)
+    # ---------------------------------------------------------------- the registry's warm lamp
+    kit.lamp_green(B, -5.25, 12.05, 0.75, 180.0)
+    B.lamp((-5.25, 11.95, 1.2), lumens=360, colour="#FFC080", kind="public", radius=3.6, fixture=False)
+    # ---------------------------------------------------------------- the children's corner: toys
+    ck.rocking_horse(B, -12.55, 11.15, FZ, 120.0, mat="CT_PlasterRed")
+    ck.teddy(B, -13.5, 14.2, 1.1, 90.0, mat="CT_WoodLight")
+    ck.toy_blocks(B, -11.45, 13.3, 0.5, 0.0, n=6, seed=4)
+    ck.ball(B, -13.22, 13.72, FZ, 0.0, r=0.11, mats=("CT_PlasterYellow", "CT_PlasterBlue"))
+    ck.mobile(B, -11.7, 13.4, H1 - 0.01, drop=0.85, seed=2)
+    ck.kids_drawings(B, -13.7, 14.4, 0.0, 90.0, zc=1.62, n=3, seed=7)
+    # ---------------------------------------------------------------- the children's doctor (room 2)
+    c, wx, ex = cx[2], 10.6, 13.7
+    ck.atlas_floor(d, wx, ex, 4.3, 11.3, zl, cell="tile_4", tile=0.6)
+    ck.pelmet(B, 12.2, 4.3, 0.0, 180.0, w=2.0, zt=2.95, mat="CT_PlasterPink", trim="CT_PlasterYellow", swags=3, drop=0.18)
+    kit.curtains(B, ex, 7.0, 0.0, 270.0, w=2.0, h=2.75, mat="CT_PlasterPink", open_=0.6)
+    ck.teddy(B, wx + 0.38, 7.55, 0.7, 90.0, mat="CT_Wood")
+    ck.rocking_horse(B, 13.2, 6.85, FZ, 200.0, mat="CT_PlasterBlue")
+    ck.toy_blocks(B, 11.6, 8.85, FZ + 0.008, 0.0, n=7, seed=9)
+    ck.ball(B, 11.75, 7.7, FZ, 0.0, r=0.1)
+    kit.poster(B, wx, 10.05, 0.0, 90.0, name="kids_0", w=0.45, zc=1.7)
+    # ---------------------------------------------------------------- light: warmer, softer, the lamps of the hall and room 2
+    for lp in B.lamps:
+        x, y, z = lp["pos"]
+        if z > 3.0 and -13.7 < x < 3.3 and 4.3 < y < 15.7 and lp["lumens"] == 900:
+            lp["lumens"], lp["colour"] = 720, "#FFE8CC"
+            ck.ceiling_rose(B, x, y, H1 - 0.005, r=0.42, mat="CT_Paper")          # a moulded ring round the globe
+            box(d, "CT_Steel", x - 0.012, x + 0.012, y - 0.012, y + 0.012, z + 0.08, H1 - 0.05)    # and its stem
+        if z > 3.0 and abs(x - c) < 0.1 and abs(y - 7.6) < 0.1:
+            lp["lumens"], lp["colour"] = 520, "#FFE2C0"
+    B.lamp((c + 0.55, 5.45, 1.15), lumens=260, colour="#FFC080", kind="public", radius=3.0, fixture=False)
 
 def _seg7(d, y, z, digit, sc=0.05, x_face=3.18, mat="CT_SteelRed"):
     """A red seven-segment digit on a board facing -x (u = y along the wall, v = z), `sc` the bar thickness."""

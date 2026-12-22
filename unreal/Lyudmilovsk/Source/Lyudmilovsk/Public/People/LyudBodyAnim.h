@@ -147,6 +147,12 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 	int32 BoneIdx[NumBones] = {};
 	const FBoneContainer* BonesFor = nullptr;
 	uint16 BonesSerial = 0;
+	/** foot_l, ball_l, foot_r, ball_r: compact indices and the turn from the clips' rest (SK_Guy_a's) to this mesh's own,
+	 *  in component space (lyud.Anim.Fix 64). A mesh whose feet were rigged with other bone axes (the hi3d cast's balls
+	 *  56-158 deg off) gets the clip's local turns about the wrong axes: toes hanging down, soles off the ground. */
+	int32 FeetIdx[4] = { INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE };
+	FQuat FeetRest[4] = { FQuat::Identity, FQuat::Identity, FQuat::Identity, FQuat::Identity };
+	bool bFeetRest = false;
 
 private:
 	/** Breathing, lean, the head's turn and the feet on the ground, on top of the clip, in component space. */
