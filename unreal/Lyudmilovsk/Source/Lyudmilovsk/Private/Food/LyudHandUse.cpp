@@ -26,6 +26,7 @@ namespace
 	/** The engine's basic shapes the goods are built of (ALyudGoodsItem::Part): closed on as what they are. */
 	const FName HandUseSphereMesh(TEXT("Sphere"));
 	const FName HandUseCylinderMesh(TEXT("Cylinder"));
+	const FName HandUseCubeMesh(TEXT("Cube"));
 
 	/** The lips in the yaw frame from the eyes (forward, right, up), cm: where the reach component drinks (MouthPos) and a touch out. */
 	const FVector LipsPos(9.f, 1.5f, -8.5f);
@@ -148,13 +149,31 @@ bool ULyudHandUse::Hold(FLyudHandThing InThing)
 			if (MeshName == HandUseSphereMesh)
 			{
 				Pr.Kind = FReachPrim::EKind::Sphere;
-				Pr.Radius = (Pr.Extent.X + Pr.Extent.Y + Pr.Extent.Z) / 3.f;
+				Pr.Radius = (float)(Pr.Extent.X + Pr.Extent.Y + Pr.Extent.Z) / 3.f;
 			}
-			else if (MeshName == HandUseCylinderMesh)
+			else if (MeshName == HandUseCylinderMesh && Pr.Extent.Z >= FMath::Min(Pr.Extent.X, Pr.Extent.Y))
 			{
+				// (a flat one, a lid or a disc, stays a box: as a capsule it would be a ball as wide as the lid)
 				Pr.Kind = FReachPrim::EKind::Capsule;
-				Pr.Radius = FMath::Min(Pr.Extent.X, Pr.Extent.Y);
-				Pr.HalfLength = FMath::Max(Pr.Extent.Z - Pr.Radius, 0.f);
+				Pr.Radius = (float)FMath::Min(Pr.Extent.X, Pr.Extent.Y);
+				Pr.HalfLength = FMath::Max((float)Pr.Extent.Z - Pr.Radius, 0.f);
+			}
+			else if (MeshName != HandUseCubeMesh && MeshName != HandUseCylinderMesh)
+			{
+				// a mesh of its own (a corn cob, a cheese braid: the bite stages) long one way and round across it: a capsule
+				// along its length, so the fingers wrap the round of it and not the box's corners a centimetre off it
+				const FVector E = Pr.Extent;
+				const int32 Long = E.X >= E.Y && E.X >= E.Z ? 0 : (E.Y >= E.Z ? 1 : 2);
+				const float Cross1 = (float)(Long == 0 ? E.Y : E.X), Cross2 = (float)(Long == 2 ? E.Y : E.Z), Along = (float)E[Long];
+				if (Along > 1.3f * FMath::Max(Cross1, Cross2) && FMath::Min(Cross1, Cross2) > 0.8f * FMath::Max(Cross1, Cross2))
+				{
+					const FVector Axis = Pr.Xf.GetRotation().RotateVector(Long == 0 ? FVector::XAxisVector : Long == 1 ? FVector::YAxisVector : FVector::ZAxisVector);
+					Pr.Kind = FReachPrim::EKind::Capsule;
+					Pr.Radius = 0.5f * (Cross1 + Cross2);
+					Pr.HalfLength = Along - Pr.Radius;
+					// a capsule runs along its frame's Z
+					Pr.Xf.SetRotation(FRotationMatrix::MakeFromZ(Axis).ToQuat());
+				}
 			}
 			Thing.Shape.Prims.Add(Pr);
 		}
