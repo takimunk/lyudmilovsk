@@ -88,6 +88,21 @@ or a vase no longer lands in front of the next door. Collision stays cheap: the 
 poles and coarse cores inside each vase (six-sided) and hedge (octagonal); what is seen is in `B.detail` (Nanite).
 Shell +50..+400 triangles a type, detail +1..+21 k (twin_cylinder_house the most); 0 stretched UVs, 0 degenerate.
 
+## Round things shaded round (look/r5-b-1222)
+
+The kit's meshes are flat-shaded (every face owns its corners), which made fruit, cheese and sacks read as cut gems.
+`geom.Mesh.face(mat, pts, uvs, nrm=[...])` now takes a normal per corner; `build_city.to_object` writes them as the
+mesh's custom normals (glTF NORMAL, imported as is), every other corner keeps its face's normal. Same vertices, same
+triangles: free at run time. `_sheet.thick_sheet(..., smooth=True)` does it for a curved sheet from its grid.
+First user, **the shell market** (`buildings/shell_market.py`): `_ball` (an ellipsoid: fruit, vegetables, cuts of meat,
+loaves, fish), `_lathe` / `_wheel` (cheese wheels with rounded rinds and a cut wedge, churns, milk bottles, sweet jars,
+bait tubs, seed sacks with a rolled mouth), `_heap` (a crate packed with potatoes, tomatoes, cabbages in their loose
+leaves, cucumbers or onions, heaped proud of the rim with a crown), raked fruit trays stacked in pyramids, fish lying
+on their sides with a forked tail and an eye, striped awnings that sag and end in a scalloped valance. The hypar
+umbrellas went from 8 x 8 flat to 5 x 5 smooth quads a quadrant (the edges of a hypar are straight, so the outline is
+exact): shell 15 168 -> 7 056 triangles, detail 41 661 -> 49 456, total 56 829 -> 56 512 (no more than before).
+Before/after: `/mnt/project-files/round4-1222/market/`.
+
 ## Unreal
 
 ```sh
