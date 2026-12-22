@@ -231,7 +231,7 @@ def _north_floor():
     for j in range(ny):
         for i in range(nx):
             mix, c = N.wood(W.X_MIN + i * st, y0 + j * st)
-            v.append({"old": 1.0, "gallery": 0.55}.get(mix, 0.0) * min(1.0, max(0.0, (c - 0.3) / 0.35)))
+            v.append({"old": 1.0, "ridge_pine": 1.0, "ridge_spruce": 1.0, "gallery": 0.55}.get(mix, 0.0) * min(1.0, max(0.0, (c - 0.3) / 0.35)))
     return L.Grid(W.X_MIN, y0, st, nx, ny, v)
 
 
@@ -324,6 +324,11 @@ def write_inputs(out_dir, log=print):
             setattr(W, n, fn)
 
 
+# the river's bars (tools/north_river.py info "above"): their height over the water sheet as a byte, 1 + 254 x
+# (above + BAR_RANGE[0]) / BAR_RANGE[1] (0 = not on the river's plain); TerrainGen.cpp decodes it (BarAbove)
+BAR_RANGE = (0.6, 2.4)
+
+
 def _write_inputs(out_dir, log):
     os.makedirs(out_dir, exist_ok=True)
     path = W.path_points()
@@ -338,6 +343,7 @@ def _write_inputs(out_dir, log):
     raise_ = bytearray()
     keep = bytearray()
     snow, scoria, lava, sulfur, gravel = bytearray(), bytearray(), bytearray(), bytearray(), bytearray()
+    bar, barsand = bytearray(), bytearray()               # the North's river: the bars' height over the water, their sand
     N = W._north()
     R = W._river()
     S = W._south()
@@ -391,6 +397,13 @@ def _write_inputs(out_dir, log):
                 gravel.append(int(round(255 * S.gravel(x, y))) if s > 0 else 0)
             else:
                 gravel.append(int(round(255 * R.gravel(x, y) * (0.55 + 0.45 * R.wet(x, y)))) if s > 0 else 0)
+            ri = R.info(x, y) if y >= 400.0 and s > 0 and R.near(x, y) else None
+            if ri is not None and ri["e"] <= 3.0:
+                bar.append(1 + int(round(254 * min(1.0, max(0.0, (ri["above"] + BAR_RANGE[0]) / BAR_RANGE[1])))))
+                barsand.append(int(round(255 * ri["sand"])))
+            else:
+                bar.append(0)
+                barsand.append(0)
             cliff.append(int(255 * min(1.0, max(0.0, W.cliff(x, y)))) if has_cliff and 0 < s < 250 else 0)
             raise_.append(int(round(255 * raise_only(x, y))) if abs(x) < 25 and y < -25 else 0)
             keep.append(int(round(255 * sea_keep(x, y, rail_y))) if s <= 0 else 0)
@@ -420,13 +433,13 @@ def _write_inputs(out_dir, log):
         for t in tr:
             f.write(struct.pack("<i", len(t)))
             f.write(struct.pack("<%df" % (2 * len(t)), *[c for p in t for c in p]))
-        for blob in (height, prot, kind, forest, hole, cliff, raise_, keep, snow, scoria, lava, sulfur, gravel):
+        for blob in (height, prot, kind, forest, hole, cliff, raise_, keep, snow, scoria, lava, sulfur, gravel, bar, barsand):
             f.write(blob)
     meta = {"nx": GRID_NX, "ny": GRID_NY, "x0": GRID_X0, "y0": GRID_Y0, "cell": 1.0, "seed": SEED,
             "sea_z": W.SEA_Z, "beach_w": W.BEACH_W, "tracks": [[list(p) for p in t] for t in tr],
             "components": list(COMPONENTS), "component_quads": COMPONENT_QUADS,
             "layout": ["height:f32", "protect:u8", "kind:u8", "forest:u8", "hole:u8", "cliff:u8", "raise_only:u8", "sea_keep:u8",
-                       "snow:u8", "scoria:u8", "lava:u8", "sulfur:u8", "gravel:u8"]}
+                       "snow:u8", "scoria:u8", "lava:u8", "sulfur:u8", "gravel:u8", "bar:u8", "barsand:u8"]}
     with open(os.path.join(out_dir, "terrain_in.json"), "w") as f:
         json.dump(meta, f)
     return meta

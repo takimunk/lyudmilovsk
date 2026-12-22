@@ -105,8 +105,9 @@ namespace LyudWinter
 		float MaxWallM = 0.6f;
 		/** How much of this snow pack has melted away since its peak, 0 .. 1 (1 - level / peak; 0 while it builds).
 		 *  The melt is patchy: south-facing slopes and open sunny ground go first, the shade of houses and hills, the
-		 *  forest and the deep drifts keep their snow longest (FSnowField::ComputeFactor folds it into Factor, so the
-		 *  depth still goes smoothly to nothing everywhere as the level does). */
+		 *  forest and the deep drifts keep their snow longest (each cell's point of going bare, FSnowField::MeltAt, is
+		 *  worked out once with the factor; the share is applied as the field is composed, so the depth still goes
+		 *  smoothly to nothing everywhere as the level does). */
 		float MeltOut = 0.f;
 		/** The forest keeps more of what falls (no wind takes it, the sun and the thaw reach it less). */
 		float ForestGain = 2.2f;
@@ -153,29 +154,40 @@ namespace LyudWinter
 		std::vector<uint8_t> Open;
 		/** Snow depth, m. */
 		std::vector<float> Depth;
-		/** The drift factor at 2 m (cover grid): how much of the level depth lies there once drifted (mean 1), times
-		 *  the patchy melt-out (FSnowInputs::MeltOut). */
+		/** The drift factor at 2 m (cover grid): how much of the level depth lies there once drifted (mean 1). */
 		std::vector<float> Factor;
+		/** Per cover cell, the spring's melt-out point (the share of the peak gone when it goes bare, 0..MeltOutMax in
+		 *  0..254), worked out with Factor; empty: no patchy melt (none yet: the snow lies as drifted). */
+		std::vector<uint8_t> MeltAt;
+		static constexpr float MeltOutMax = 0.85f;
+		/** Keep[q]: how much of Factor a cell with MeltAt q keeps with this much melt-out (divided by the rest of the
+		 *  pack, as Factor multiplies the level now). */
+		static void MeltKeepTable(float MeltOut, float Keep[256]);
+		bool MeltKeepFor(const FSnowInputs& In) const { return In.MeltOut > 0.f && MeltAt.size() == Factor.size() && !Factor.empty(); }
 
 		/** Field grid over the cover (Cell cm), Open from the cover's roofs unless OpenFine (same size) is given. */
 		void Setup(const FCover& C, float InCell, const std::vector<uint8_t>* OpenFine = nullptr);
-		/** Weighs the basis by the inputs' rose into Factor (mean 1 over the open ground, Transport blended in; the
-		 *  melt-out's patches folded in). */
-		void UpdateFactor(const FCover& C, const FDriftBasis& B, const FSnowInputs& In, const FParallel& Par) { ComputeFactor(C, B, In, Par, Factor); }
-		/** The same into Out (a worker thread computes it while the field is in use). */
-		static void ComputeFactor(const FCover& C, const FDriftBasis& B, const FSnowInputs& In, const FParallel& Par, std::vector<float>& Out);
+		/** Weighs the basis by the inputs' rose into Factor (mean 1 over the open ground, Transport blended in) and works
+		 *  out the melt-out points (MeltAt). */
+		void UpdateFactor(const FCover& C, const FDriftBasis& B, const FSnowInputs& In, const FParallel& Par) { ComputeFactor(C, B, In, Par, Factor, &MeltAt); }
+		/** The same into Out (a worker thread computes it while the field is in use); the melt-out points into MeltOutAt
+		 *  when given (the spring's: they cost a noise a cell). */
+		static void ComputeFactor(const FCover& C, const FDriftBasis& B, const FSnowInputs& In, const FParallel& Par, std::vector<float>& Out,
+		                          std::vector<uint8_t>* MeltOutAt = nullptr);
 		/** Writes Depth over the field's rectangle [X0..X1] x [Y0..Y1] (cells, inclusive), paths and berms included. */
 		void Compose(const FCover& C, const FSnowInputs& In, const FSnowPaths* P, int RX0, int RY0, int RX1, int RY1, const FParallel& Par);
 		void ComposeAll(const FCover& C, const FSnowInputs& In, const FSnowPaths* P, const FParallel& Par) { Compose(C, In, P, 0, 0, W - 1, H - 1, Par); }
 		/** The undisturbed (drifted, unshovelled) depth at a cell, m. */
 		float DriftedM(const FCover& C, const FSnowInputs& In, int X, int Y) const;
+		/** The same with the melt's table already made (MeltKeepTable; nullptr: no melt). */
+		float DriftedM(const FCover& C, const FSnowInputs& In, int X, int Y, const float* MeltKeep) const;
 		float DepthAt(double X, double Y) const;
 		bool Valid() const { return W > 0 && (int)Depth.size() == W * H; }
 		/** The deepest the snow may lie at a world point: the wild's MaxDepthM, the town's MaxTownM, blended by the
 		 *  distance to the nearest roof, and MaxWallM right at a wall's foot. */
 		float CapAt(const FCover& C, const FSnowInputs& In, double WX, double WY) const;
 	private:
-		float FactorAt(const FCover& C, double WX, double WY) const;
+		float FactorAt(const FCover& C, double WX, double WY, const float* MeltKeep) const;
 	};
 
 	/** Steps the paths' snow by Hours: fresh snow on them, compaction with the level depth, the auto-clear far from the

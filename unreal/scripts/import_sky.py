@@ -232,17 +232,20 @@ def cloud_material():
     flash = vparam("FlashColor", (0.75, 0.8, 1.0, 0.0))
     # under a closed deck the light it has scattered many times glows out of its underside (DeckGlow, the luminance
     # ULyudCloudSubsystem works out: the same diffuse light the fog under it takes); emitted per metre of extinction,
-    # so an opaque deck shows exactly that luminance
+    # so an opaque deck shows exactly that luminance; D.w is the share of it a sample keeps (scud under a raining deck
+    # keeps less: dark shreds against the bright base)
     glow = vparam("DeckGlow", (0.0, 0.0, 0.0, 0.0))
-    em = g.custom("return D.z * D.x * F.rgb + D.x * S * K * G.rgb;", [("D", d), ("F", rgba(flash)), ("S", sigma), ("K", glob),
+    em = g.custom("return D.z * D.x * F.rgb + D.x * S * K * G.rgb * D.w;", [("D", d), ("F", rgba(flash)), ("S", sigma), ("K", glob),
                                                                      ("G", rgba(glow))], out=unreal.CustomMaterialOutputType.CMOT_FLOAT3)
     g.out(em, unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     # two-lobe phase (a bright silver lining toward the sun, a softer back glow) and the multiple-scattering octaves
     # that make thick clouds white instead of grey
     adv = g.node(X.MaterialExpressionVolumetricAdvancedMaterialOutput)
+    # (the multiple scattering raised from 0.55 / 0.45: the light that wanders inside a cumulus brightens its body and
+    # softens its shadowed side to a luminous blue-grey instead of a dark brown; the same two octaves, no extra cost)
     for k, v in (("const_phase_g", 0.6), ("const_phase_g2", -0.25), ("const_phase_blend", 0.3),
-                 ("multi_scattering_approximation_octave_count", 2), ("const_multi_scattering_contribution", 0.55),
-                 ("const_multi_scattering_occlusion", 0.45), ("const_multi_scattering_eccentricity", 0.6),
+                 ("multi_scattering_approximation_octave_count", 2), ("const_multi_scattering_contribution", 0.7),
+                 ("const_multi_scattering_occlusion", 0.35), ("const_multi_scattering_eccentricity", 0.55),
                  ("gray_scale_material", True), ("ground_contribution", False)):
         adv.set_editor_property(k, v)
     return g.finish()
@@ -336,6 +339,14 @@ def sky_material():
     over = g.custom(SH.DISK_MASK_HLSL, [("V", view), ("S", rgba(sun_dir)), ("D", rgba(sun_disk)), ("M", rgba(moon_dir)),
                                         ("MD", rgba(moon_disk)), ("K", rgba(look2))])
     sky = g.op(X.MaterialExpressionMultiply, sky, over)
+    # the day sky lifted out of the red dwarf's navy toward a clear blue, paler low down (SH.DAY_SKY_HLSL; ALyudSky
+    # sets DaySky by the sun's height: nothing at night or round sunset); the sky light's capture takes only a share
+    day = vparam("DaySky", (0.0, 1.5, 0.3, 0.5))
+    lifted = g.custom(SH.DAY_SKY_HLSL, [("L", sky), ("V", view), ("D", rgba(day))], out=f3)
+    sky_sw = g.node(X.MaterialExpressionReflectionCapturePassSwitch)
+    g.link(lifted, sky_sw, "Default")
+    g.link(g.custom(SH.DAY_SKY_CAPTURE_HLSL, [("L", sky), ("Lift", lifted), ("D", rgba(day))], out=f3), sky_sw, "Reflection")
+    sky = sky_sw
     em = g.op(X.MaterialExpressionAdd, g.op(X.MaterialExpressionAdd, sky, sun),
               g.op(X.MaterialExpressionAdd, g.op(X.MaterialExpressionAdd, moon, st), ag))
     em = high_clouds(g, em, sky, view, sun_dir, moon_dir, vparam)

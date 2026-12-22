@@ -347,7 +347,7 @@ void ALyudNorthRiver::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void ALyudNorthRiver::StartLoop()
 {
-	if (Loop || Points.Num() < 2)
+	if (Loop || bSilent || Points.Num() < 2)
 	{
 		return;
 	}

@@ -1,0 +1,16 @@
+{
+ "_doc": "Made by blender/transport/exteriors.py: per vestibule style the dressing of its outside (mesh, triangles) and the station's name sign on it (at: UE cm in the vestibule's frame, yaw: the way the sign faces, w: its width in cm).",
+ "wing": {
+  "mesh": "SM_TR_Exterior_Wing",
+  "sign": {
+   "at": [
+    -503.2,
+    -13.0,
+    207.0
+   ],
+   "w": 310.0,
+   "yaw": -180.0
+  },
+  "tris": 1652
+ }
+}

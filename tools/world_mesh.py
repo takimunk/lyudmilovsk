@@ -173,20 +173,156 @@ def promenade(mesh):
         y += 10.0
 
 
-def portal(mesh):
-    """Makes the club's entrance read as a bunker door in the hillside (the scene's concrete portal
-    wall stays as it is): stepped retaining walls holding the mound on both sides, a concrete
-    canopy over the door, a kerb along the apron."""
-    conc = mesh.p("World_SlabConcrete")
-    n = 13
-    for side in (-1, 1):
+# the club's doorway in the portal (blender/scripts/build_scene01_corridor.py build_outside: the blast door's frame
+# opening dx0..dx1 x dh widened by 0.25 m each side for the leaf's swing; recomputed there from the character standard)
+PORTAL_OPEN = (W.DOOR_X - 1.20, W.DOOR_X + 1.21, 2.53)   # x0, x1, top
+PORTAL_TOP = 6.0                                          # the portal wall's top (the mound's crest over the door)
+
+
+def _uv_quad(prim, ps, n, uvs):
+    """A flat quad with given UVs (continuous texture across neighbouring quads)."""
+    ids = [prim.vert(p, n, uv) for p, uv in zip(ps, uvs)]
+    prim.tri(ids[0], ids[1], ids[2])
+    prim.tri(ids[0], ids[2], ids[3])
+
+
+def beam(prim, a, b, w, h, tile=1.0):
+    """A square bar w x h from point a to point b (its h side kept as vertical as the bar allows)."""
+    d = _norm(tuple(b[i] - a[i] for i in range(3)))
+    side = _norm(_cross(d, (0.0, 0.0, 1.0))) if abs(d[2]) < 0.99 else (1.0, 0.0, 0.0)
+    up = _cross(side, d)
+    L = math.sqrt(sum((b[i] - a[i]) ** 2 for i in range(3)))
+    corners = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
+    P = lambda o, cu, cv: tuple(o[i] + side[i] * cu + up[i] * cv for i in range(3))
+    for k in range(4):
+        (u0, v0), (u1, v1) = corners[k], corners[(k + 1) % 4]
+        n = _norm(tuple(side[i] * (u0 + u1) + up[i] * (v0 + v1) for i in range(3)))
+        _uv_quad(prim, [P(a, u0, v0), P(a, u1, v1), P(b, u1, v1), P(b, u0, v0)], n,
+                 [(0, 0), (w / tile, 0), (w / tile, L / tile), (0, L / tile)])
+    for o, sg in ((a, -1), (b, 1)):
+        q = [P(o, cu, cv) for cu, cv in corners]
+        _uv_quad(prim, q if sg > 0 else q[::-1], tuple(sg * c for c in d), [(0, 0), (w / tile, 0), (w / tile, h / tile), (0, h / tile)])
+
+
+def _wing_wall(conc, steel, side, tile=2.0):
+    """One wing wall in one cast piece: straight along the forecourt's splayed edge, its top falling with the earth it
+    holds in a smooth line (no steps), its foot below the ground on both faces, a coping on top and weep holes low on
+    the forecourt face. UVs in metres along the wall and up (one continuous texture, no stretching)."""
+    n = 18
+    L = W.FORECOURT_LEN + 0.6                       # a little past the forecourt's mouth, into the earth's slope
+    t = 0.45
+    ang = math.atan(W.WING_SPLAY)
+    dx, dy = side * math.sin(ang), math.cos(ang)    # along the wall, out from the portal
+    nx, ny = side * math.cos(ang), -math.sin(ang)   # across it, away from the forecourt
+    seg = L / math.cos(ang)                         # the wall's own length
+    x0 = side * (W.forecourt_half(0.0) + t / 2)
+    st, tops, bots = [], [], []
+    for i in range(n + 1):
+        s = seg * i / n
+        cx, cy = x0 + dx * s, dy * s
+        st.append((s, cx, cy))
+        tops.append(max(W.mound(cx + nx * 0.6, min(cy, W.FORECOURT_LEN)) + 0.25, 0.6))
+        g = min(T.ground_z(cx + nx * (t / 2 + 0.3), cy + ny * (t / 2 + 0.3)), T.ground_z(cx - nx * (t / 2 + 0.3), cy - ny * (t / 2 + 0.3)), 0.0)
+        bots.append(g - 0.45)
+    # the top as one smooth line: never rising toward the mouth, softened, then eased down to 0.6 m at the mouth
+    for i in range(1, n + 1):
+        tops[i] = min(tops[i], tops[i - 1])
+    tops = [tops[0]] + [(tops[i - 1] + 2 * tops[i] + tops[min(i + 1, n)]) / 4 for i in range(1, n + 1)]
+    for i in range(n + 1):
+        k = max(0.0, (st[i][0] - (seg - 1.6)) / 1.6)
+        tops[i] = max(0.6, tops[i] + (0.6 - tops[i]) * k * k)
+    for face, off in ((-1, -t / 2), (1, t / 2)):     # -1: the forecourt's face, 1: the earth's
+        nrm = (nx * face, ny * face, 0.0)
         for i in range(n):
-            d = (i + 0.5) / n * W.FORECOURT_LEN
-            x = side * (W.forecourt_half(d) + 0.22)
-            top = max(W.mound(x + side * 0.6, d) + 0.25, 0.6)   # a little over the earth it holds
-            box(conc, (x, d, -0.4), (0.45, W.FORECOURT_LEN / n / math.cos(math.atan(W.WING_SPLAY)) + 0.02,
-                                     top + 0.4), side * -math.atan(W.WING_SPLAY), tile=2.0)
-    box(conc, (W.DOOR_X, 0.95, 2.85), (3.6, 1.9, 0.22), 0.0, tile=2.0, bottom=True)
+            (s0, ax, ay), (s1, bx, by) = st[i], st[i + 1]
+            ps = [(ax + nx * off, ay + ny * off, bots[i]), (bx + nx * off, by + ny * off, bots[i + 1]),
+                  (bx + nx * off, by + ny * off, tops[i + 1]), (ax + nx * off, ay + ny * off, tops[i])]
+            uvs = [(s0 / tile, bots[i] / tile), (s1 / tile, bots[i + 1] / tile), (s1 / tile, tops[i + 1] / tile), (s0 / tile, tops[i] / tile)]
+            _uv_quad(conc, ps, nrm, uvs)
+    # the end at the mouth (the portal end is against the portal wall)
+    s, cx, cy = st[-1]
+    ps = [(cx - nx * t / 2, cy - ny * t / 2, bots[-1]), (cx + nx * t / 2, cy + ny * t / 2, bots[-1]),
+          (cx + nx * t / 2, cy + ny * t / 2, tops[-1]), (cx - nx * t / 2, cy - ny * t / 2, tops[-1])]
+    _uv_quad(conc, ps, (dx, dy, 0.0), [(0, bots[-1] / tile), (t / tile, bots[-1] / tile), (t / tile, tops[-1] / tile), (0, tops[-1] / tile)])
+    # the coping: 0.6 wide, 0.12 thick, over the wall's line, its ends square
+    cw, ch = 0.30, 0.12
+    for i in range(n):
+        (s0, ax, ay), (s1, bx, by) = st[i], st[i + 1]
+        za, zb = tops[i], tops[i + 1]
+        top = [(ax - nx * cw, ay - ny * cw, za + ch), (bx - nx * cw, by - ny * cw, zb + ch),
+               (bx + nx * cw, by + ny * cw, zb + ch), (ax + nx * cw, ay + ny * cw, za + ch)]
+        e = (bx - ax, by - ay, zb - za)
+        nt = _norm(_cross(e, (nx, ny, 0.0)))
+        if nt[2] < 0:
+            nt = tuple(-c for c in nt)
+        _uv_quad(conc, top, nt, [(s0 / tile, -cw / tile), (s1 / tile, -cw / tile), (s1 / tile, cw / tile), (s0 / tile, cw / tile)])
+        for face in (-1, 1):
+            o = cw * face
+            ps = [(ax + nx * o, ay + ny * o, za - 0.02), (bx + nx * o, by + ny * o, zb - 0.02),
+                  (bx + nx * o, by + ny * o, zb + ch), (ax + nx * o, ay + ny * o, za + ch)]
+            _uv_quad(conc, ps, (nx * face, ny * face, 0.0), [(s0 / tile, 0), (s1 / tile, 0), (s1 / tile, ch / tile), (s0 / tile, ch / tile)])
+            # its underside between the wall's face and the coping's edge
+            ui = t / 2 * face
+            ps = [(ax + nx * ui, ay + ny * ui, za - 0.02), (bx + nx * ui, by + ny * ui, zb - 0.02),
+                  (bx + nx * o, by + ny * o, zb - 0.02), (ax + nx * o, ay + ny * o, za - 0.02)]
+            _uv_quad(conc, ps, (0.0, 0.0, -1.0), [(s0 / tile, 0), (s1 / tile, 0), (s1 / tile, 0.08 / tile), (s0 / tile, 0.08 / tile)])
+    s, cx, cy = st[-1]
+    z = tops[-1]
+    ps = [(cx - nx * cw, cy - ny * cw, z - 0.02), (cx + nx * cw, cy + ny * cw, z - 0.02),
+          (cx + nx * cw, cy + ny * cw, z + ch), (cx - nx * cw, cy - ny * cw, z + ch)]
+    _uv_quad(conc, ps, (dx, dy, 0.0), [(0, 0), (2 * cw / tile, 0), (2 * cw / tile, ch / tile), (0, ch / tile)])
+    # weep holes: dark pipe ends flush in the forecourt's face every 1.6 m, 0.25 m over the floor
+    s = 0.9
+    while s < seg - 0.6:
+        cx, cy = x0 + dx * s, dy * s
+        fx, fy = cx - nx * (t / 2 + 0.004), cy - ny * (t / 2 + 0.004)
+        r = 0.045
+        ps = [(fx - dx * r, fy - dy * r, 0.25 - r), (fx + dx * r, fy + dy * r, 0.25 - r),
+              (fx + dx * r, fy + dy * r, 0.25 + r), (fx - dx * r, fy - dy * r, 0.25 + r)]
+        _uv_quad(steel, ps, (-nx, -ny, 0.0), [(0, 0), (1, 0), (1, 1), (0, 1)])
+        s += 1.6
+
+
+def portal(mesh):
+    """Makes the club's entrance read as a bunker door in the hillside (the scene's concrete portal wall stays as it
+    is; everything here stands on or in front of its face, y >= 0): two cast wing walls holding the mound, their tops
+    falling with the earth under a coping; a coping along the portal's top; a projecting frame round the doorway; a
+    cantilevered canopy with a deep fascia, hung on two steel ties; the cast lifts' joint lines across the face; a
+    kerb along each side of the apron."""
+    conc = mesh.p("World_SlabConcrete")
+    steel = mesh.p("World_Steel")
+    for side in (-1, 1):
+        _wing_wall(conc, steel, side)
+    hw = W.forecourt_half(0.0)
+    # the portal's coping, a little proud of the face, from wing wall to wing wall
+    box(conc, (0.0, -0.12, PORTAL_TOP - 0.06), (2 * hw + 0.9, 0.5, 0.2), 0.0, tile=2.0, bottom=True)
+    # the doorway's frame: jambs and a head 0.32 wide, 0.14 proud
+    x0, x1, top = PORTAL_OPEN
+    fw, fd = 0.32, 0.14
+    for xc in (x0 - fw / 2, x1 + fw / 2):
+        box(conc, (xc, fd / 2, -0.05), (fw, fd, top + 0.05), 0.0, tile=2.0, top=False)     # the head sits on them
+    box(conc, ((x0 + x1) / 2, fd / 2, top), (x1 - x0 + 2 * fw, fd, fw), 0.0, tile=2.0, bottom=True)
+    # the lifts' joints: thin proud lines across the face at the pour heights, broken by the doorway's frame
+    for z in (1.2, 3.6, 4.8):
+        spans = [(-hw, hw)] if z > top + fw else [(-hw, x0 - fw), (x1 + fw, hw)]
+        for a, b in spans:
+            box(conc, ((a + b) / 2, 0.012, z - 0.02), (b - a, 0.024, 0.04), 0.0, tile=2.0, bottom=True)
+    # the canopy: a slab cantilevered 1.9 m over the frame's head, a 0.34 m fascia round its free edges, a drip
+    # groove's lip under the front, and two steel ties from its front corners up into the wall
+    cx, cw_, cd, cz = W.DOOR_X, 3.9, 1.9, top + fw + 0.12
+    # (no two faces share a plane: the slab stops inside the fascia, which would flicker)
+    box(conc, (cx, (cd - 0.12) / 2, cz), (cw_ - 0.24, cd - 0.12, 0.16), 0.0, tile=2.0, bottom=True)
+    box(conc, (cx, cd - 0.06, cz - 0.18), (cw_, 0.12, 0.42), 0.0, tile=2.0, bottom=True)
+    for sx in (-1, 1):
+        box(conc, (cx + sx * (cw_ / 2 - 0.06), (cd - 0.12) / 2, cz - 0.18), (0.12, cd - 0.12, 0.42), 0.0, tile=2.0, bottom=True)
+    box(conc, (cx, cd - 0.15, cz - 0.24), (cw_ - 0.24, 0.04, 0.06), 0.0, tile=2.0, bottom=True)
+    for sx in (-1, 1):
+        a = (cx + sx * (cw_ / 2 - 0.35), cd - 0.25, cz + 0.2)
+        b = (cx + sx * (cw_ / 2 - 0.35), 0.0, cz + 1.55)
+        beam(steel, a, b, 0.05, 0.05)
+        box(steel, (b[0], 0.03, b[2] - 0.12), (0.18, 0.06, 0.24), 0.0)       # the anchor plate in the wall
+        box(steel, (a[0], a[1], cz + 0.16), (0.14, 0.14, 0.04), 0.0)         # the plate on the slab
+    # kerbs along the apron's sides
     for side in (-1, 1):
         box(conc, (W.DOOR_X + side * 3.15, 1.55, -0.2), (0.25, 3.1, 0.32), 0.0, tile=2.0)
 

@@ -51,11 +51,13 @@ namespace
 	// boxes is no move at all)
 	constexpr double FluffDriftWrapBoxes = 64.0;
 	const TCHAR* TownFluffLyingPath = TEXT("/Game/Festival/M_PoplarFluffLying.M_PoplarFluffLying");
-	// the drifts: laid on the lines within this reach of the camera, again once it has gone FluffLayAgainCm, a clump every
-	// FluffLyingStepCm along a line, at most FluffLyingMax
-	constexpr double FluffLyingReachCm = 5500.0, FluffLayAgainCm = 2500.0;
+	// the drifts: laid on the lines within this reach of the camera, looked at again once it has gone FluffLayAgainCm,
+	// a clump every FluffLyingStepCm along a line. A line is laid in blocks of FluffLyingBlockClumps clumps (~5.4 m)
+	// into a fixed pool of FluffLyingPoolBlocks blocks (the busiest spot in town wants ~90 within reach), only the
+	// blocks that came within reach written, FluffLyingBlocksPerFrame a frame
+	constexpr double FluffLyingReachCm = 5500.0, FluffLayAgainCm = 600.0;
 	constexpr float FluffLyingStepCm = 34.f;
-	constexpr int32 FluffLyingMax = 2400;
+	constexpr int32 FluffLyingBlockClumps = 16, FluffLyingPoolBlocks = 128, FluffLyingBlocksPerFrame = 6;
 	/** A fixed random 0..1 for clump K of line L, draw D (the same clump every time it is laid). */
 	float FluffLyingRand(int32 L, int32 K, uint32 D)
 	{
@@ -881,18 +883,28 @@ void ULyudPoplarFluffSubsystem::MakeLying()
 
 void ULyudPoplarFluffSubsystem::LayLying(const FVector& Eye, float Share)
 {
-	// laid once for a stretch of the camera's way (not per frame): the clumps on every line within reach, each where its
-	// own fixed randoms put it, so a clump laid again stands where it stood
+	// a pass for a stretch of the camera's way (not per frame): which blocks of the lines are within reach. Those laid
+	// already stay as they are; the new ones are queued into the slots let go (a few written a frame, WriteLyingBlocks),
+	// each clump where its own fixed randoms put it, so a block laid again stands as it stood. Never a rebuild.
 	LaidAt = Eye;
+	const int32 Slots = FluffLyingPoolBlocks * FluffLyingBlockClumps;
+	if (PoolBlock.Num() != FluffLyingPoolBlocks || Lying->GetInstanceCount() != Slots)
+	{
+		// the pool, once a season: every slot parked (a speck at the eye) until a block is written into it
+		Lying->ClearInstances();
+		TArray<FTransform> Parked;
+		Parked.Init(FTransform(FQuat::Identity, Eye, FVector(0.001)), Slots);
+		Lying->AddInstances(Parked, false, true);
+		PoolBlock.Init(-1, FluffLyingPoolBlocks);
+		PoolKeep.Init(false, FluffLyingPoolBlocks);
+		DriftPending.Reset();
+		LaidShare = Share;
+	}
+	const bool bAll = Share != LaidShare;
 	LaidShare = Share;
-	Lying->ClearInstances();
-	TArray<FTransform> Xf;
-	TArray<float> Cd;
-	// (the cap up front: a full lay grew both arrays twice more)
-	Xf.Reserve(FluffLyingMax);
-	Cd.Reserve(FluffLyingMax * 2);
+	DriftWant.Reset();
 	const FVector2D E(Eye);
-	for (int32 Li = 0; Li < DriftLines.Num() && Xf.Num() < FluffLyingMax; ++Li)
+	for (int32 Li = 0; Li < DriftLines.Num(); ++Li)
 	{
 		const FDriftLine& D = DriftLines[Li];
 		const FVector2D A(D.A), AB = FVector2D(D.B) - A;
@@ -910,12 +922,101 @@ void ULyudPoplarFluffSubsystem::LayLying(const FVector& Eye, float Share)
 		}
 		const double Chord = FMath::Sqrt(FluffLyingReachCm * FluffLyingReachCm - Side * Side);
 		const double T0 = FMath::Max(Along - Chord, 0.0), T1 = FMath::Min(Along + Chord, Len);
-		const double Yaw = FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X));
-		for (int32 Ki = FMath::CeilToInt32(T0 / FluffLyingStepCm); Ki <= FMath::FloorToInt32(T1 / FluffLyingStepCm) && Xf.Num() < FluffLyingMax; ++Ki)
+		const int32 K0 = FMath::CeilToInt32(T0 / FluffLyingStepCm), K1 = FMath::FloorToInt32(T1 / FluffLyingStepCm);
+		if (K1 < K0)
 		{
+			continue;
+		}
+		for (int32 Bi = K0 / FluffLyingBlockClumps; Bi <= K1 / FluffLyingBlockClumps; ++Bi)
+		{
+			const double Mid = FMath::Min((double(Bi) + 0.5) * FluffLyingBlockClumps * FluffLyingStepCm, Len);
+			DriftWant.Add({ (int64(Li) << 32) | int64(Bi), -1, FVector2D::DistSquared(A + Dir * Mid, E) });
+		}
+	}
+	// more than the pool holds (it holds the busiest corner of the town with room to spare): the nearest
+	if (DriftWant.Num() > FluffLyingPoolBlocks)
+	{
+		DriftWant.Sort([](const FDriftLay& X, const FDriftLay& Y) { return X.D2 < Y.D2; });
+		DriftWant.SetNum(FluffLyingPoolBlocks, EAllowShrinking::No);
+	}
+	for (int32 S = 0; S < FluffLyingPoolBlocks; ++S)
+	{
+		PoolKeep[S] = false;
+	}
+	DriftPending.Reset();
+	for (const FDriftLay& W : DriftWant)
+	{
+		const int32 At = bAll ? INDEX_NONE : PoolBlock.Find(W.Key);
+		if (At != INDEX_NONE)
+		{
+			PoolKeep[At] = true;
+		}
+		else
+		{
+			DriftPending.Add(W);
+		}
+	}
+	DriftFreeSlots.Reset();
+	for (int32 S = 0; S < FluffLyingPoolBlocks; ++S)
+	{
+		if (!PoolKeep[S])
+		{
+			DriftFreeSlots.Add(S);
+		}
+	}
+	// the nearest come first; the slots let go and not taken again are parked (the old block shows until then)
+	DriftPending.Sort([](const FDriftLay& X, const FDriftLay& Y) { return X.D2 < Y.D2; });
+	int32 Free = 0;
+	for (FDriftLay& W : DriftPending)
+	{
+		W.Slot = DriftFreeSlots[Free++];
+		PoolBlock[W.Slot] = W.Key;
+	}
+	for (; Free < DriftFreeSlots.Num(); ++Free)
+	{
+		const int32 S = DriftFreeSlots[Free];
+		if (PoolBlock[S] != -1 || bAll)
+		{
+			PoolBlock[S] = -1;
+			DriftPending.Add({ -1, S, 0.0 });
+		}
+	}
+}
+
+void ULyudPoplarFluffSubsystem::WriteLyingBlock(int64 Key, int32 Slot)
+{
+	// the two scratch arrays keep their room from block to block (no allocation after the first)
+	BlockXf.SetNumUninitialized(FluffLyingBlockClumps, EAllowShrinking::No);
+	BlockCd.SetNumUninitialized(FluffLyingBlockClumps * 2, EAllowShrinking::No);
+	const int32 Li = int32(Key >> 32), Bi = int32(Key & 0xffffffff);
+	const float Share = LaidShare;
+	if (Key < 0 || !DriftLines.IsValidIndex(Li))
+	{
+		// parked: a speck where it lay (the bounds stay near the town)
+		for (int32 J = 0; J < FluffLyingBlockClumps; ++J)
+		{
+			BlockXf[J] = FTransform(FQuat::Identity, LaidAt, FVector(0.001));
+			BlockCd[J * 2] = BlockCd[J * 2 + 1] = 0.f;
+		}
+	}
+	else
+	{
+		const FDriftLine& D = DriftLines[Li];
+		const FVector2D A(D.A), AB = FVector2D(D.B) - A;
+		const double Len = FMath::Max(AB.Size(), 1.0);
+		const FVector2D Dir = AB / Len;
+		const double Yaw = FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X));
+		const int32 KLast = FMath::FloorToInt32(Len / FluffLyingStepCm);
+		for (int32 J = 0; J < FluffLyingBlockClumps; ++J)
+		{
+			const int32 Ki = Bi * FluffLyingBlockClumps + J;
 			// the walls' corners hold a little less than the kerbs
-			if (FluffLyingRand(Li, Ki, 0) > Share * (D.bWall ? 0.7f : 0.92f))
+			if (Ki > KLast || FluffLyingRand(Li, Ki, 0) > Share * (D.bWall ? 0.7f : 0.92f))
 			{
+				const double At = FMath::Min(double(Ki) * FluffLyingStepCm, Len);
+				const FVector2D P = A + Dir * At;
+				BlockXf[J] = FTransform(FQuat::Identity, FVector(P.X, P.Y, FMath::Lerp(D.A.Z, D.B.Z, At / Len)), FVector(0.001));
+				BlockCd[J * 2] = BlockCd[J * 2 + 1] = 0.f;
 				continue;
 			}
 			const double At = FMath::Clamp(double(Ki) * FluffLyingStepCm + double(FluffLyingRand(Li, Ki, 1) - 0.5f) * FluffLyingStepCm * 0.7, 0.0, Len);
@@ -927,23 +1028,30 @@ void ULyudPoplarFluffSubsystem::LayLying(const FVector& Eye, float Share)
 			const FVector2D P = A + Dir * At + D.Out * Off;
 			// a hair's lift each, so the cards that overlap never fight for the same depth
 			const double Z = FMath::Lerp(D.A.Z, D.B.Z, At / Len) + 0.4 + 1.1 * FluffLyingRand(Li, Ki, 5);
-			Xf.Add(FTransform(FRotator(0.0, Yaw + (FluffLyingRand(Li, Ki, 6) - 0.5) * 34.0, 0.0), FVector(P.X, P.Y, Z), FVector(Long / 100.f, Wide / 100.f, 1.f)));
+			BlockXf[J] = FTransform(FRotator(0.0, Yaw + (FluffLyingRand(Li, Ki, 6) - 0.5) * 34.0, 0.0), FVector(P.X, P.Y, Z), FVector(Long / 100.f, Wide / 100.f, 1.f));
 			// which come first as the season goes on: the ones against the step
-			Cd.Add(FluffLyingRand(Li, Ki, 7) * (0.45f + 0.55f * Spread));
-			Cd.Add(FluffLyingRand(Li, Ki, 8));
+			BlockCd[J * 2] = FluffLyingRand(Li, Ki, 7) * (0.45f + 0.55f * Spread);
+			BlockCd[J * 2 + 1] = FluffLyingRand(Li, Ki, 8);
 		}
 	}
-	if (Xf.IsEmpty())
+	// in place (the instances' own update, no render state reset: the perf checklist); the custom data goes with it
+	const int32 First = Slot * FluffLyingBlockClumps;
+	Lying->BatchUpdateInstancesTransforms(First, BlockXf, true, false, true);
+	for (int32 J = 0; J < FluffLyingBlockClumps; ++J)
 	{
-		return;
+		Lying->SetCustomData(First + J, MakeArrayView(&BlockCd[J * 2], 2), false);
 	}
-	Lying->AddInstances(Xf, false, true);
-	for (int32 I = 0; I < Xf.Num(); ++I)
+}
+
+void ULyudPoplarFluffSubsystem::WriteLyingBlocks(int32 Budget)
+{
+	// in queue order: the nearest blocks first, the slots to park last
+	int32 Next = 0;
+	for (; Next < DriftPending.Num() && Budget > 0; ++Next, --Budget)
 	{
-		// (both floats in one call: half the per-instance bookkeeping of two SetCustomDataValue)
-		Lying->SetCustomData(I, TArrayView<const float>(Cd.GetData() + I * 2, 2), false);
+		WriteLyingBlock(DriftPending[Next].Key, DriftPending[Next].Slot);
 	}
-	Lying->MarkRenderStateDirty();
+	DriftPending.RemoveAt(0, Next, EAllowShrinking::No);
 }
 
 void ULyudPoplarFluffSubsystem::StepLying(const FVector& Eye, float DeltaTime)
@@ -962,6 +1070,11 @@ void ULyudPoplarFluffSubsystem::StepLying(const FVector& Eye, float DeltaTime)
 		{
 			Lying->ClearInstances();
 			LaidAt = FVector(1e12);
+			PoolBlock.Empty();
+			PoolKeep.Empty();
+			DriftWant.Empty();
+			DriftPending.Empty();
+			DriftFreeSlots.Empty();
 		}
 		return;
 	}
@@ -977,9 +1090,14 @@ void ULyudPoplarFluffSubsystem::StepLying(const FVector& Eye, float DeltaTime)
 			return;
 		}
 	}
-	if (FVector::DistSquared2D(Eye, LaidAt) > FluffLayAgainCm * FluffLayAgainCm || Share != LaidShare)
+	// a pass only once the last one is all written (a few blocks a frame)
+	if (DriftPending.IsEmpty() && (FVector::DistSquared2D(Eye, LaidAt) > FluffLayAgainCm * FluffLayAgainCm || Share != LaidShare))
 	{
 		LayLying(Eye, Share);
+	}
+	if (!DriftPending.IsEmpty())
+	{
+		WriteLyingBlocks(FluffLyingBlocksPerFrame);
 	}
 	if (!Lying->IsVisible())
 	{
@@ -1069,9 +1187,14 @@ void ULyudPoplarFluffSubsystem::Tick(float DeltaTime)
 
 FString ULyudPoplarFluffSubsystem::Report() const
 {
-	return FString::Printf(TEXT("FLUFF amount %.2f (target %.2f) season %.2f near %.2f, %d poplars known, %d of the town's planted, mesh %s | air %.1f m/s up %.2f tumble %.2f | drifts %.2f (target %.2f) %d clumps on %d lines"),
+	int32 Laid = 0;
+	for (const int64 Key : PoolBlock)
+	{
+		Laid += Key >= 0 ? 1 : 0;
+	}
+	return FString::Printf(TEXT("FLUFF amount %.2f (target %.2f) season %.2f near %.2f, %d poplars known, %d of the town's planted, mesh %s | air %.1f m/s up %.2f tumble %.2f | drifts %.2f (target %.2f) %d of %d blocks laid (%d queued) on %d lines"),
 		Amount, Target, Season, Near, Poplars.Num(), TownPoplars ? TownPoplars->NumTrees() : 0, Tufts ? TEXT("made") : (bMeshTried ? TEXT("no material") : TEXT("not yet")),
-		float(AirWind.Size()), AirUp, AirTurb, LyingAmount, LyingTarget, Lying ? Lying->GetInstanceCount() : 0, DriftLines.Num());
+		float(AirWind.Size()), AirUp, AirTurb, LyingAmount, LyingTarget, Laid, PoolBlock.Num(), DriftPending.Num(), DriftLines.Num());
 }
 
 static FAutoConsoleCommandWithWorld GFluffReport(TEXT("lyud.Fluff.Report"), TEXT("lyud.Fluff.Report: how much poplar fluff is in the air and why"),

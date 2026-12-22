@@ -9,6 +9,9 @@
 #   tools/plantsim/run.sh <Name> ...      those species
 #   tools/plantsim/run.sh render <out.png> <Name>:<age>:<day>[:<seed>] ...
 #                                         a picture of each (tools/plantsim/render.cpp), side by side at one scale
+#   tools/plantsim/run.sh grass [<out.ppm>] a meadow from above through the year and the weather (M_PlantGrass colour)
+#   tools/plantsim/run.sh tint [<out.ppm>]  a wood's far trees through the leaf fall: main's one colour per kind against the
+#                                         per-tree colours (tools/plantsim/tint.cpp runs unreal/scripts/leaf_tint.py's HLSL)
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$ROOT/unreal/Lyudmilovsk/Source/Lyudmilovsk"
@@ -20,10 +23,12 @@ for H in PlantSpecies.generated.h PlantModel.generated.h GrassSpecies.generated.
 	cp "$ROOT/tools/plantsim/shim/Empty.h" "$OUT/inc/$H"
 done
 # the herb builder without its meshes and textures (Unreal objects): PlantHerb.cpp down to its marker line
+# the leaves' per-tree colour (leaf_tint.py's HLSL), compiled as C++ by tint.cpp
+python3 "$ROOT/tools/plantsim/tint_extract.py" "$ROOT/unreal/scripts" "$OUT/inc"
 awk '/^\/\/ --- meshes and textures \(Unreal objects\)/ { exit } { print }' "$SRC/Private/Plants/PlantHerb.cpp" > "$OUT/PlantHerbModel.cpp"
 clang++ -std=c++20 -O2 -Wall -Wshadow -Wunreachable-code-loop-increment -Wno-unused-function -Wno-unused-variable \
 	-I "$OUT/inc" -I "$ROOT/tools/plantsim/shim" -I "$SRC/Public" -I "$SRC/Private" \
-	-o "$OUT/plantsim" "$ROOT/tools/plantsim/plantsim.cpp" "$ROOT/tools/plantsim/render.cpp" "$SRC/Private/Plants/PlantModel.cpp" \
-	"$SRC/Private/Plants/PlantSpecies.cpp" "$SRC/Private/Plants/PlantSpeciesHerbs.cpp" "$SRC/Private/Plants/PlantSpeciesFloor.cpp" \
+	-o "$OUT/plantsim" "$ROOT/tools/plantsim/plantsim.cpp" "$ROOT/tools/plantsim/render.cpp" "$ROOT/tools/plantsim/tint.cpp" "$SRC/Private/Plants/PlantModel.cpp" \
+	"$SRC/Private/Plants/PlantSpecies.cpp" "$SRC/Private/Plants/GrassSpecies.cpp" "$SRC/Private/Plants/PlantSpeciesHerbs.cpp" "$SRC/Private/Plants/PlantSpeciesFloor.cpp" \
 	"$SRC/Private/Plants/PlantSpeciesNorth.cpp" "$SRC/Private/Plants/PlantSpeciesGarden.cpp" "$SRC/Private/Plants/PlantAlga.cpp" "$OUT/PlantHerbModel.cpp"
 exec "$OUT/plantsim" "$@"

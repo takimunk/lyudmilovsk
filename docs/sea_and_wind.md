@@ -48,11 +48,14 @@ wind's weather comes from its synoptic chain (`FWindParams::bSynoptic`); `GetSky
 - The material gets the same trains through a 128×2 float texture, so `SampleSurface(Location)` (height, normal,
   water velocity, depth, immersion) is exactly what is on screen. Time loops every 1200 s (every frequency is a
   whole number of turns per loop).
-- **Look** (`/Game/Sea/M_LyudSea`, single-layer water): refraction, absorption and scattering of a sea-wave teal
-  (aquamarine) water turning dark teal-green with depth, a few metres of visibility (`make_sea_materials.py`
-  ABSORPTION / SCATTERING per metre, fed to the water output per centimetre, which is what the engine's shader takes).
-  In the first `SHALLOW_PALE_M` (0.25 m) the water is nearly clear and without hue (pale over the sand), then its
-  coefficients grow to the open sea's at `SHALLOW_CLEAR_M` (6 m); the sky shows in it by the water's own Fresnel, detail ripples scaled by the local gusts (cat's paws, glassy calms), whitecaps where
+- **Look** (`/Game/Sea/M_LyudSea`, single-layer water): refraction, absorption and scattering of a Baltic sea,
+  greenish grey-blue: blue is absorbed well before green (the Baltic's yellow substance) and the scattering is low and
+  nearly grey (silt), so the open water is a dark grey-green that the mirrored sky turns grey-blue toward the horizon,
+  never a glowing aquamarine; a few metres of visibility (`tools/sea/sea_hlsl.py` ABSORPTION / SCATTERING per metre,
+  fed to the water output per centimetre, which is what the engine's shader takes). Over the shallows the water thins
+  to `SHALLOW_CLARITY` (0.12) of the open sea's in the first `SHALLOW_PALE_M` (0.25 m, grey there: no green film on
+  the wet sand), its yellow-green hue full by `SHALLOW_HUE_M` (1 m), so the sand shows through a sandy-green veil, and
+  its coefficients grow to the open sea's at `SHALLOW_CLEAR_M` (6 m); the sky shows in it by the water's own Fresnel, detail ripples scaled by the local gusts (cat's paws, glassy calms), whitecaps where
   crests stand high or pinch (a few at 7 m/s, a white-flecked sea with grey old foam drawn out along the wind at gale
   force), breakers and wash over the shallows, whose widths are held in metres (over a flat, a band of depth or wave
   phase is tens of metres wide). **Foam** is computed as a soft amount (0..1, wide ramps, broken into patches by
@@ -62,7 +65,12 @@ wind's weather comes from its synoptic chain (`FWindParams::bSynoptic`); `GetSky
   cover (a soft haze). Opacity is the lace's, at most 0.9, colour a constant off-white: nothing is opaque or
   hard-edged. The wash band is measured on the smooth depth map (0.3-2.5 m off the still-water edge), never in the
   last few cm of water: the sea mesh's own edge, where it tucks under the sand, is jagged, and foam following the
-  scene's water thickness drew its teeth as white "noodles".
+  scene's water thickness drew its teeth as white "noodles". **Contact foam**: where the scene under the surface is
+  much nearer than the depth map's bed (pier piles, boulders, the breakwater, a hull: the depth map holds only the
+  landscape) the waves leave a ring of foam ~0.5 m wide round it, stronger in a fresher sea, none in a mirror calm
+  and none at the shore's edge (there both depths agree). `python3 tools/sea/hlsl_view.py check | shallows | contact`
+  compiles the sea's Custom nodes as C++ and previews the water by depth (main's water beside this one, low and high
+  tide) and the contact foam.
 - **Colour with the weather** (`ALyudSea::UpdateLook`, the material's `SeaLook`): the cloud cover (and rain), the sea
   state (Hs 1.6-3.5 m, thunder), the season (coldest late February, warmest early August) and the night, eased over
   `lyud.Sea.LookSeconds` (120 s; 0 = at once), bend the water's own absorption and scattering: under cloud and in a

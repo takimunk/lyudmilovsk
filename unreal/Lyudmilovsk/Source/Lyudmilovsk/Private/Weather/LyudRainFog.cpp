@@ -1,4 +1,5 @@
 #include "Weather/LyudRainFog.h"
+#include "Weather/FogHue.h"
 #include "LyudMath.h"
 #include "LyudPlayer.h"
 
@@ -27,6 +28,7 @@
 #include "Sea/LyudSea.h"
 #include "Sky/LyudClouds.h"
 #include "Sky/LyudSky.h"
+#include "Sky/LyudSunset.h"
 #include "Transport/LyudCableway.h"
 #include "Transport/LyudTransport.h"
 #include "Weather/LyudWeather.h"
@@ -45,6 +47,11 @@ namespace
 		TEXT("Scalability (Effects): share of the roof map's slow refresh a frame (at 1: 64 downward traces while wet, 16 while dry; ")
 		TEXT("0.25 at Low: a full pass in ~8 s instead of ~2 s at 30 fps). Only what moved over the camera's ground (a cabin, a train) ")
 		TEXT("is noticed later; new ground at the map's edges is traced as before."),
+		ECVF_Scalability);
+	TAutoConsoleVariable<float> CVarRainSheen(TEXT("lyud.Rain.Sheen"), 1.f,
+		TEXT("Scalability (Reflections): 1 the soaked ground's wet sheen (its roughness ~0.34 on the flat, under Lumen's 0.4 limit: ")
+		TEXT("Lumen traces reflections for most of the ground near the camera in a steady rain); 0 the soaked ground as before ")
+		TEXT("(roughness ~0.45, only the puddles and their rims traced). M_WetGround's Wet.w."),
 		ECVF_Scalability);
 
 	const TCHAR* DropMaterialPath = TEXT("/Game/Weather/M_RainDrops.M_RainDrops");
@@ -559,6 +566,20 @@ float ALyudRainFx::SkyLuminance(const FLyudRainFogWeather& W) const
 	return Diffuse * Day + 0.006f;
 }
 
+FLinearColor ALyudRainFx::DuskHue(const FLyudRainFogWeather& W, float SnowAir) const
+{
+	const ALyudSky* S = Sky.Get();
+	const ULyudSunset* Sunset = ULyudSunset::Get(this);
+	if (!S || !Sunset || Sunset->GetLook().Weight <= 0.f || S->IsSpaceView())
+	{
+		return FLinearColor::White;
+	}
+	const FLyudSunsetLook& L = Sunset->GetLook();
+	const LyudFogHue::FRGB3 H = LyudFogHue::DuskHue({ L.LightTint.R, L.LightTint.G, L.LightTint.B },
+		{ L.CloudAmbientTint.R, L.CloudAmbientTint.G, L.CloudAmbientTint.B }, L.Weight, S->SunAltitude(), FMath::Max(W.Cloud, W.Fog), SnowAir);
+	return FLinearColor(H.R, H.G, H.B, 1.f);
+}
+
 void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& Camera, float DeltaSeconds)
 {
 	const bool bOn = CVarRainFx.GetValueOnGameThread() > 0;
@@ -632,7 +653,8 @@ void ALyudRainFx::UpdateMaterials(const FLyudRainFogWeather& W, const FVector& C
 	if (WetMID && WetDecal->IsVisible())
 	{
 		// puddles come after the ground is soaked; rings on them while it rains
-		WetMID->SetVectorParameterValue(WetName, FLinearColor(Wet * Outside, RainFogSmooth(0.45f, 0.95f, Wet) * Outside, FMath::Clamp(Rate / 8.f, 0.f, 1.f) * (1.f - 0.7f * Drizzle) * Outside, 0.f));
+		WetMID->SetVectorParameterValue(WetName, FLinearColor(Wet * Outside, RainFogSmooth(0.45f, 0.95f, Wet) * Outside, FMath::Clamp(Rate / 8.f, 0.f, 1.f) * (1.f - 0.7f * Drizzle) * Outside,
+			FMath::Clamp(CVarRainSheen.GetValueOnGameThread(), 0.f, 1.f)));
 		WetMID->SetVectorParameterValue(RoofPName, RoofP);
 	}
 	// the sea draws its own rings (M_LyudSea reads Rain from the collection)
@@ -714,11 +736,14 @@ void ALyudRainFx::UpdateFog(const FLyudRainFogWeather& W, float DeltaSeconds)
 	const float Dim = RainFogSmooth(0.6f, 0.05f, Light);
 	Tint = FMath::Lerp(Tint, FMath::Lerp(FLinearColor(0.8f, 0.86f, 0.95f), FLinearColor(0.62f, 0.73f, 0.94f), Dim), SnowAir);
 	const FLinearColor In = FMath::Lerp(FogBase.Inscatter, Tint * Light, A);
+	// at dawn and dusk the haze takes the hue of the light that lights it (FogHue.h; neutral outside the sunset's band),
+	// less the whiteout's share: a blizzard stays blue at dusk, a clear winter sunset still warms the haze
+	const FLinearColor InHued = In * DuskHue(W, SnowAir);
 	const FLinearColor& Was = C->FogInscatteringLuminance;
 	const float InTol = FMath::Max(FMath::Max3(In.R, In.G, In.B) * 1e-3f, 1e-6f);
-	if (!FMath::IsNearlyEqual(Was.R, In.R, InTol) || !FMath::IsNearlyEqual(Was.G, In.G, InTol) || !FMath::IsNearlyEqual(Was.B, In.B, InTol))
+	if (!FMath::IsNearlyEqual(Was.R, InHued.R, InTol) || !FMath::IsNearlyEqual(Was.G, InHued.G, InTol) || !FMath::IsNearlyEqual(Was.B, InHued.B, InTol))
 	{
-		C->SetFogInscatteringColor(In);
+		C->SetFogInscatteringColor(InHued);
 	}
 	// the haze lies over the star dome too (the horizon sinks into it); ALyudSky draws the star behind it
 }

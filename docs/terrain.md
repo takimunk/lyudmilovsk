@@ -28,7 +28,13 @@ biting back into the top edge; slump benches in stretches of the coast; landslid
 away) with their debris lobe at the foot; fine rain rills; fans of scree and sand where each gully opens onto
 the beach. The face is bare clay (the Rock layer) wherever it is steep, grass holds on the gentler benches.
 Rock is projected from the sides as well as from above (triplanar, facing from the pixel's own slope) with wavy
-strata of pale sand and dark silt, so a 50-60 degree face is not stretched. The 1 m landscape and its collision
+strata of pale sand and dark silt, so a 50-60 degree face is not stretched. The face reads as a Baltic till cliff
+(`TRIPLANAR_MIX_HLSL`, measured from the datum, fading out over land higher than ~60 m): grey-brown boulder clay up to
+~15 m over the sea with cobbles and boulders set in it (granite grey, pink, dark), bedded ochre sands and thin pale
+laminae over it, a loamy brown toward the top, rain-wash streaks down the face (sand washed over the till), a damp dark
+foot where storms reach it with a trace of green at the very bottom, pebbles strewn where the rock lies gentle (scree,
+benches, fans). Stones only near the eye. All of it is skipped (a branch on the Rock weight) where there is no rock,
+which is most of the map: cheaper than before there. `TERRAIN_WET_ONLY=1` patches the node in place (`patch_triplanar`). The 1 m landscape and its collision
 take such faces fine; the map keeps W.height free of overhangs.
 
 Over the buried corridor (|X| < 12, Y -470..-30) the detail may raise the ground but never lower it
