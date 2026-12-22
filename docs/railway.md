@@ -68,7 +68,7 @@ the doors open there in 20 s), `lyud.Railway.Clock <s>`.
 Two 16 m cars (`rail_kit.py`): cream over deep green with an orange belt, a flat cab front with two round headlamps low,
 red tail lamps over them and a lit destination box, a diamond pantograph on car 1's roof, Showa lantern vents, two
 doorways a side (clear 1.20 x 2.15 m: the character standard's 1.08 x 2.10 at least), wine-red moquette benches along
-the walls (46 seats), stanchions, straps, a luggage rack, ceiling fans and round lamps; the cab's desk behind a
+the walls (46 seats), stanchions, straps, a luggage rack, ceiling fans and fluorescent lamps; the cab's desk behind a
 partition. The game swaps the glass and the lamps for its own materials: the cabin lamps glow warm from dusk (three
 point lights a car, brighter again in full dark so the lit windows read from out on the water), the leading cab's headlamps light and its beam reaches ahead in the dark, the trailing cab shows
 red. The doors on the platform side (south) slide open at the halts.
@@ -145,11 +145,28 @@ and through the windows) and come out at the beach halt by the crossing.
 ## The inside
 
 A Showa local of about 1958 (the car's plate: モハ 1958, Nippon Sharyo): oiled plank floor along the car with studded
-black rubber across each doorway and an aluminium sill plate; wine-red moquette long benches with rounded fronts and a
-backrest leaning 9 degrees, louvred heater grilles under them, varnished end screens with a bent chrome rail; mint
-melamine ("decora") walls, a cream riveted steel ceiling; varnished window sills and frames, beige roller blinds (some
-pulled part way); a luggage rack of chrome rods on brackets; straps on two rails; globe lamps on chrome collars; caged
-ceiling fans; the cab's partition with the line's map over its door.
+black rubber across each doorway and an aluminium sill plate; wine-red moquette long benches with rounded fronts, one
+cushion a seat with stitched seams between them and the backs in panels of two or three, a backrest leaning 9 degrees,
+louvred heater grilles under them, varnished end screens with a rounded cap, a padded armrest and a bent chrome rail;
+mint melamine ("decora") walls, a cream riveted steel ceiling; varnished window sills and frames, the two-part sash's
+meeting rail with its chrome latches, beige roller blinds (some pulled part way); a luggage rack of chrome rods on
+brackets with a few things left on it (a leather suitcase, a furoshiki bundle, a string bag of oranges, an umbrella,
+a hat box, a newspaper, a canvas rucksack, a rod case, a parcel tied with string); white straps on two rails hung from
+the ceiling on chrome hangers (a band round the rail, a clip, a ring in line with the car); fluorescent fittings in two
+rows following the ceiling's curve, opal prismatic diffusers, chrome end caps; caged ceiling fans, louvred vents along
+the crown, two loudspeakers; over each doorway the door engine's cover, aluminium angle round the opening, an
+emergency call box with a red pull by each door; coat hooks on the piers between the windows; the cab's partition up
+to the ceiling's curve with a window either side of its doorway (the passengers watch the line ahead; the desk with the
+controller, the brake valve and three gauges behind), the line's map over its door, the conductor's hook and a fire
+extinguisher on its bracket; the gangway end with a varnished door frame, two small end windows and the sliding
+gangway door (varnished wood, its own window) parked open against the wall.
+
+Shade: the train moves, so it is out of Lumen and its inside casts no shadows; `rail_kit.py`'s `bake_ao` bakes
+ambient occlusion (rays from every face corner against the car's own pieces) into the inside's vertex colour, and
+`M_TR_Surface` multiplies by it where `VertexAO` = 1 (`ALyudTrain` sets it on its own textured surfaces; every other
+mesh keeps 0). The floor's top is a 0.45 x 0.3 m grid so the shade can darken under the benches and along the walls.
+Preview without a GPU: `python3 -c` with pip `bpy` or Blender, `-- --preview <dir> --cycles --inside` (Cycles on the
+CPU; seated eye across, to the cab, to the gangway, a rack, the ceiling, the aisle).
 
 Textures: one Higgsfield grid of nine swatches (`design/railway/textures/gen/grid_b.png`, pinned in `grid_b.json`)
 through `tools/railway_textures.py` (the glossy ones deglared, laminate and sheet softened) -> `T_RL_<name>_{C,N,R}`;

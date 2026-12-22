@@ -90,7 +90,9 @@ def lint(objs, name="kit", limit=40):
             on2, mat2, pts2, n2, area2, _ = F[j]
             if n.dot(n2) < 0.999:
                 continue
-            d = abs((pts2[0] - pts[0]).dot(n))
+            # every corner of the other face near this one's plane (one corner alone let two slightly tilted faces
+            # centimetres apart pass as coplanar)
+            d = max(abs((q - pts[0]).dot(n)) for q in pts2)
             if d >= GAP - 1e-5:
                 continue
             seen.add((min(i, j), max(i, j)))
