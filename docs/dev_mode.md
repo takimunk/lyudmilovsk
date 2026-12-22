@@ -45,7 +45,7 @@ Developer mode is always there outside Shipping builds. A Shipping build has it 
 | `Dev.Quest <quest> forget` | the quest as if never begun |
 | `Dev.Do <action id>`, `Dev.List` | run an action, list them (`DEVACTION` lines) |
 | `Dev.QA quests [id prefix]` | every quest forgotten and played through by its real events (`DEVQA quest <id> done` or `STUCK at <stage>`, then a summary) |
-| `Dev.QA teleports [group\|all] [shots] [wait s] [quit]` | visits every teleport point (not bookmarks), waits (2 s), checks the hero is still there and stands on something: `DEVQA tp <id> ... ok`, `MOVED`, `NO GROUND`, `IN THE AIR`; a summary at the end; `shots` takes a screenshot at each, `quit` closes the game after |
+| `Dev.QA teleports [group\|all] [shots] [wait s] [quit]` | visits every teleport point (not bookmarks), waits (2 s), checks the hero is still there and stands on something that blocks his capsule (WorldStatic and WorldDynamic: the town's buildings, ships' decks, code-built floors; the sea by its level): `DEVQA tp <id> ... ok`, `MOVED`, `FELL` (a point with a z: his feet are 2.5 m or more under it, no floor there), `NO GROUND`, `IN THE AIR` (a point with no ground or in the air is looked at three more times, a wait apart, for ground that streams in or cooks late, as Topi's sand); a summary at the end; `shots` takes a screenshot at each, `quit` closes the game after |
 | `Dev.Reload` | re-read the teleport files, quests.json and map.json |
 | `Dev.Panel open/close/clickkey <key>` | the panel without a mouse (headless tests, `unreal/scripts/test_devpanel.sh`) |
 
