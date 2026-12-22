@@ -30,6 +30,8 @@ namespace LyudBookDraw
 	const FLinearColor Ink(0.13f, 0.11f, 0.09f);
 	const FLinearColor InkSoft(0.42f, 0.37f, 0.30f);
 	const FLinearColor Hint(0.86f, 0.80f, 0.70f, 0.85f);
+	/** Seconds a turned leaf takes to settle (the new spread comes up through it). */
+	constexpr float TurnSeconds = 0.22f;
 
 	const FSlateBrush* White()
 	{
@@ -169,6 +171,10 @@ int32 SLyudBookReader::Turn(int32 Spreads)
 	const int32 Was = PageIndex;
 	bQuote = false;
 	PageIndex = FMath::Clamp(PageIndex + Spreads * Per, 0, LastStart);
+	if (PageIndex != Was)
+	{
+		TurnFade = 1.f;      // the new text does not pop in: it comes up through the leaf turning over it
+	}
 	if (PageIndex <= Was)
 	{
 		return 0;
@@ -353,6 +359,11 @@ void SLyudBookReader::StartLayout()
 void SLyudBookReader::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	Allotted = FVector2f(AllottedGeometry.GetLocalSize());
+	if (TurnFade > 0.f)
+	{
+		TurnFade = FMath::Max(0.f, TurnFade - InDeltaTime / LyudBookDraw::TurnSeconds);
+		Invalidate(EInvalidateWidgetReason::Paint);
+	}
 	if (bLoading && LoadTask.IsCompleted())
 	{
 		bLoading = false;
@@ -583,6 +594,13 @@ int32 SLyudBookReader::OnPaint(const FPaintArgs& Args, const FGeometry& G, const
 	if (bContents)
 	{
 		PaintContents(G, Out, TextLayer + 1);
+	}
+	if (TurnFade > 0.f && !bContents)
+	{
+		// the leaf just turned over: a sheet of the paper over the new spread, gone in TurnSeconds
+		const float A = FMath::SmoothStep(0.f, 1.f, TurnFade) * 0.85f;
+		FSlateDrawElement::MakeBox(Out, TextLayer + 1, G.ToPaintGeometry(FVector2f(Spread.PageSize.X * Per, Spread.PageSize.Y), FSlateLayoutTransform(Spread.Origin)),
+			White(), ESlateDrawEffect::None, FLinearColor(LyudBookDraw::Paper.R, LyudBookDraw::Paper.G, LyudBookDraw::Paper.B, A));
 	}
 	if (Bright < 0.99f)
 	{

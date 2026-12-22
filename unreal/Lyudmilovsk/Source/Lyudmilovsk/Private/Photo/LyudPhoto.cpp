@@ -811,8 +811,14 @@ void ULyudPhoto::Tick(float DeltaTime)
 			if (Step != 0 || bLangChanged)
 			{
 				// ShowAlbumPage holds the page to what there is
+				const int32 PageWas = AlbumPage;
 				AlbumPage = FMath::Max(0, AlbumPage + Step);
 				ShowAlbumPage();
+				// the album's leaf turns over (it changed in silence; not at either end, where nothing turns)
+				if (Step != 0 && AlbumPage != PageWas)
+				{
+					PlayPhotoSound(TEXT("diary_page"), 0.6f);
+				}
 			}
 			else if (AlbumMode == 1)
 			{
@@ -903,7 +909,13 @@ void ULyudPhoto::Tick(float DeltaTime)
 	const int32 Ring = (PC->WasInputKeyJustPressed(EKeys::MouseScrollUp) ? 1 : 0) - (PC->WasInputKeyJustPressed(EKeys::MouseScrollDown) ? 1 : 0);
 	if (Ring != 0)
 	{
+		const int32 FocusWas = FocusIndex;
 		FocusIndex = FMath::Clamp(FocusIndex + Ring, 0, PhotoModel::FocusStops() - 1);
+		// the focus ring's detent under the fingers
+		if (FocusIndex != FocusWas)
+		{
+			PlayPhotoSound(TEXT("slide_click"), 0.3f);
+		}
 	}
 	if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
 	{
@@ -915,6 +927,16 @@ void ULyudPhoto::Tick(float DeltaTime)
 	}
 }
 
+void ULyudPhoto::PlayPhotoSound(FName Pool, float Volume)
+{
+	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
+	const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+	if (Sound && Pawn)
+	{
+		Sound->PlayEffect(Pool, Pawn->GetPawnViewLocation(), Volume);
+	}
+}
+
 bool ULyudPhoto::Rewind()
 {
 	if (!State().Rewind())
@@ -923,6 +945,8 @@ bool ULyudPhoto::Rewind()
 		return false;
 	}
 	Say(TEXT("ui.photo.rewound"), { FStringFormatArg(State().Exposed()) });
+	// the crank winds the film back into its cassette
+	PlayPhotoSound(TEXT("reel_click"), 0.5f);
 	// the next film, if the pocket has one
 	ULyudInventory* Inv = ULyudInventory::Get(this);
 	if (Inv && Inv->Count(FilmId) > 0 && Inv->Remove(FilmId))

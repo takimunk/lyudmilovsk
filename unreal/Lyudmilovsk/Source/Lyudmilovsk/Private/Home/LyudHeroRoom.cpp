@@ -1090,8 +1090,18 @@ void ULyudHeroRoom::ChoiceKey(int32 Delta, bool bConfirm, bool bCancel)
 	}
 	if (Delta != 0)
 	{
+		const int32 Was = ChoiceSel;
 		ChoiceSel = ((ChoiceSel + Delta) % Options.Num() + Options.Num()) % Options.Num();
 		ShowChoice();
+		// a soft click as the choice moves on (it changed in silence; one option alone does not move)
+		if (ChoiceSel != Was)
+		{
+			const APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+			if (ULyudSoundscapeSubsystem* Sound = Pawn ? ULyudSoundscapeSubsystem::Get(this) : nullptr)
+			{
+				Sound->PlayEffect(TEXT("slide_click"), Pawn->GetActorLocation(), 0.4f);
+			}
+		}
 	}
 	if (bConfirm || bCancel)
 	{
@@ -1119,8 +1129,9 @@ void ULyudHeroRoom::TickChoice()
 		EndChoice(true);
 		return;
 	}
+	// (Tab too: the chooser holds the screen, so the diary could not open over it and Tab did nothing)
 	if (PC->WasInputKeyJustPressed(EKeys::S) || PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::Escape)
-		|| PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Up) || PC->WasInputKeyJustPressed(EKeys::Down))
+		|| PC->WasInputKeyJustPressed(EKeys::Tab) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Up) || PC->WasInputKeyJustPressed(EKeys::Down))
 	{
 		EndChoice(false);
 		return;

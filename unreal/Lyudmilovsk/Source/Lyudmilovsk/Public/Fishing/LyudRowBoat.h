@@ -76,6 +76,8 @@ private:
 	uint64 InputFrame = 0;
 	float Speed = 0.f, Turn = 0.f, Yaw = 0.f, Phase = 0.f, Stroke = 0.f;
 	float HintLeft = 0.f;
+	/** Seconds before a knock against a pile or the sand is heard again. */
+	float BumpQuiet = 0.f;
 	FName Note;
 	float NoteLeft = 0.f;
 	FVector2D Pos = FVector2D::ZeroVector;

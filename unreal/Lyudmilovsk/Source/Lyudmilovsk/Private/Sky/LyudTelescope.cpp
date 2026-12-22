@@ -116,6 +116,8 @@ namespace LyudScopeImpl
 	const float TraceLength = 600000.f;     // 6 km
 	const int32 PictureSize = 192;
 	const int32 MaxStars = 320;
+	/** Seconds the field takes to close and the view to blend back to the eyes when he steps back. */
+	const float StepBackSeconds = 0.3f;
 
 	double Wrap180(double A)
 	{
@@ -714,6 +716,7 @@ void ULyudTelescope::End()
 		return;
 	}
 	bLooking = false;
+	bSteppingBack = false;
 	UWorld* World = GetWorld();
 	if (APlayerController* PC = LockedPC.Get())
 	{
@@ -753,6 +756,22 @@ void ULyudTelescope::End()
 	}
 	View.Reset();
 	UE_LOG(LogLyudScope, Display, TEXT("SCOPE end"));
+}
+
+void ULyudTelescope::StepBack()
+{
+	APlayerController* PC = LockedPC.Get();
+	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	const UWorld* World = GetWorld();
+	if (!bLooking || bSteppingBack || !Pawn || !World)
+	{
+		End();
+		return;
+	}
+	// the eye comes off the tube: the field closes and the view eases back to his own eyes (it snapped back in one frame)
+	bSteppingBack = true;
+	SteppedBackAt = World->GetTimeSeconds();
+	PC->SetViewTargetWithBlend(Pawn, LyudScopeImpl::StepBackSeconds, VTBlend_Cubic);
 }
 
 void ULyudTelescope::AimAt(double AltDeg, double AzDeg)
@@ -1306,6 +1325,16 @@ void ULyudTelescope::Tick(float DeltaTime)
 		End();
 		return;
 	}
+	if (bSteppingBack)
+	{
+		const float Back = static_cast<float>(World->GetTimeSeconds() - SteppedBackAt) / LyudScopeImpl::StepBackSeconds;
+		View->Open = FMath::Min(View->Open, FMath::Clamp(1.f - Back, 0.f, 1.f));
+		if (Back >= 1.f)
+		{
+			End();
+		}
+		return;
+	}
 	// the key line was resolved at Begin: a language switch in the pause menu over the eyepiece re-reads it
 	if (const FString* Lang = &LyudText::Language(); Lang != View->KeysLanguage)
 	{
@@ -1321,7 +1350,7 @@ void ULyudTelescope::Tick(float DeltaTime)
 	// E, Esc or Tab: step back (not the press that began the look)
 	if (GFrameCounter != BeginFrame && (PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab)))
 	{
-		End();
+		StepBack();
 		return;
 	}
 	View->Open = FMath::Clamp(static_cast<float>(World->GetTimeSeconds() - BeganAt) / 0.3f, 0.f, 1.f);
@@ -1359,6 +1388,7 @@ void ULyudTelescope::Tick(float DeltaTime)
 	AimAz = Aim.AzDeg;
 	AimVAlt = Aim.VAlt;
 	AimVAz = Aim.VAz;
+	const int32 EyepieceWas = EyepieceIndex;
 	if (PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::Up))
 	{
 		SetEyepiece(EyepieceIndex + 1);
@@ -1366,6 +1396,14 @@ void ULyudTelescope::Tick(float DeltaTime)
 	if (PC->WasInputKeyJustPressed(EKeys::S) || PC->WasInputKeyJustPressed(EKeys::Down))
 	{
 		SetEyepiece(EyepieceIndex - 1);
+	}
+	if (EyepieceIndex != EyepieceWas)
+	{
+		// the turret clicks round to the next eyepiece (not at either end, where nothing turns)
+		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Sound->PlayEffect(TEXT("slide_click"), Mount, 0.6f);
+		}
 	}
 	float Turn = 0.f;
 	Turn += PC->WasInputKeyJustPressed(EKeys::MouseScrollUp) ? 0.012f : 0.f;

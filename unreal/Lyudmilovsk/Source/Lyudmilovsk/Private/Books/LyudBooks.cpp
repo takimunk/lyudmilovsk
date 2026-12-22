@@ -1,6 +1,7 @@
 // The town library's classics: the catalogue, the books on loan, the reader and the lending desk's screen (docs/books.md).
 
 #include "Books/LyudBooks.h"
+#include "Audio/LyudSoundscape.h"
 
 #include "Books/BookLayout.h"
 #include "Books/LyudReading.h"
@@ -15,6 +16,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
@@ -37,6 +39,17 @@ const FName ULyudBooks::ItemId(TEXT("library_book"));
 
 namespace LyudBooksImpl
 {
+	/** A book's sound (diary_open, diary_close, diary_page: the paper of the diary's own) where the reader sits. */
+	void PlayBookSound(const UObject* WorldContext, FName Pool)
+	{
+		ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(WorldContext);
+		const APawn* Pawn = UGameplayStatics::GetPlayerPawn(WorldContext, 0);
+		if (Sound && Pawn)
+		{
+			Sound->PlayEffect(Pool, Pawn->GetPawnViewLocation() + Pawn->GetActorForwardVector() * 40.f - FVector(0.f, 0.f, 30.f), 0.7f);
+		}
+	}
+
 	const FString& Pick(const TMap<FString, FString>& M, const FString& Lang)
 	{
 		static const FString Empty;
@@ -621,6 +634,7 @@ void ULyudBookScreen::OpenReader(const FString& InKey)
 		.OnClose_Lambda([Self] { if (Self.IsValid()) { Self->Close(); } });
 	Reader->SetBright(Bright);
 	Show(Reader.ToSharedRef());
+	LyudBooksImpl::PlayBookSound(this, TEXT("diary_open"));
 	UE_LOG(LogLyudBooks, Display, TEXT("Books: reading %s from offset %d"), *Key, Books->Bookmark(Key));
 }
 
@@ -672,6 +686,10 @@ void ULyudBookScreen::Close()
 			UI->SetExternalScreen(nullptr);
 		}
 	}
+	if (Reader.IsValid())
+	{
+		LyudBooksImpl::PlayBookSound(this, TEXT("diary_close"));
+	}
 	Page.Reset();
 	Reader.Reset();
 	CatalogPage.Reset();
@@ -684,7 +702,13 @@ void ULyudBookScreen::Turn(int32 Spreads)
 	{
 		return;
 	}
+	const int32 Before = Reader->Offset();
 	const int32 Read = Reader->Turn(Spreads);
+	// the paper turns (only when a page really did: not at the first or the last spread)
+	if (Reader->Offset() != Before)
+	{
+		LyudBooksImpl::PlayBookSound(this, Spreads > 1 || Spreads < -1 ? TEXT("diary_pages") : TEXT("diary_page"));
+	}
 	if (Read > 0)
 	{
 		PassReadingTime(Read, Reader->Lang());

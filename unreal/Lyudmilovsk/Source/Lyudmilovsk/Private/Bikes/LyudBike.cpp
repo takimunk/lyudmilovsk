@@ -297,8 +297,18 @@ void ALyudBike::Place(const FVector& Ground, float Yaw, float Pitch, float RollD
 	Root->SetWorldLocationAndRotation(Ground, FRotator(0.f, Yaw, 0.f));
 	// nose up: about -Y; leaning right (its right side down): about -X
 	Lean->SetRelativeRotation(FQuat(FVector::YAxisVector, -FMath::DegreesToRadians(Pitch)) * FQuat(FVector::XAxisVector, -FMath::DegreesToRadians(RollDeg)));
+	const float StandWas = StandDownNow;
 	StandDownNow = FMath::Clamp(StandDown, 0.f, 1.f);
 	PoseParts();
+	// the stand's clack as it is kicked up (getting on, taking it by the bars) or comes down (getting off, let go): once,
+	// as it passes half way (stand_01 was loaded with the others but never played: the bike went on and off its stand
+	// without a sound)
+	if (StandSound && (StandWas < 0.5f) != (StandDownNow < 0.5f))
+	{
+		const ULyudSoundscapeSubsystem* StandScape = ULyudSoundscapeSubsystem::Get(this);
+		const float StandLevel = StandScape ? StandScape->MasterVolume * StandScape->EffectsVolume : 1.f;
+		UGameplayStatics::PlaySoundAtLocation(this, StandSound, Stand->GetComponentLocation(), 0.7f * StandLevel, FMath::FRandRange(0.95f, 1.05f), 0.f, Atten);
+	}
 }
 
 void ALyudBike::PoseParts()
