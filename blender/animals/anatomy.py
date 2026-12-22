@@ -159,6 +159,9 @@ _derive("Laika", "Mutt", scale=0.66, body=0.98, legs=0.8, head=1.18, muzzle=0.82
 # curled over the back; the generated body (gen/Maru) gives her shape and coat, this only the skeleton and the clips
 _derive("Laika", "Maru", scale=0.92, body=0.98, legs=1.04, head=0.96, muzzle=1.0,
         fur=dict(body=4.0, neck=5.2, tail=7.5, belly=3.0, head=0.6), shells=14)
+for _b in ("Laika", "Mutt", "Shepherd"):
+    # the same taper toward the bare face for every generated dog (their shells stood round the face as plates too)
+    BREEDS[_b].setdefault("face_fade", 0.06)
 # her generated head's own painted eyes (iris, pupil, the dark lid rims) are better than any ball set into them
 # (2026-10-28: "no lids, scary"): build_animal keeps the paint, the face denser, the fur on it short and bare
 # further round the eyes (the shells hid half of each), the strands finer
