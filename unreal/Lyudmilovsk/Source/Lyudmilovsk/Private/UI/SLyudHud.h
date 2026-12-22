@@ -76,6 +76,8 @@ private:
 
 	/** Puts a note up now (from the queue). */
 	void ShowToast(FToast& T);
+	/** A new entry at the end of Pending; a full queue lets its oldest plain note go first (a quest's news last). */
+	FToast& AddPending();
 	static bool IsQuestKind(ELyudToast Kind) { return Kind != ELyudToast::Note && Kind != ELyudToast::Item; }
 	static FText ItemWords(FName Id, int32 Count);
 	static FText NewQuestWords(const FToast& T);
