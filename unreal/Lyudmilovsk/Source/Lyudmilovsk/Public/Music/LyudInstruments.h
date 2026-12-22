@@ -8,6 +8,7 @@
 #include "LyudInstruments.generated.h"
 
 class SWidget;
+class FLyudHeldProp;
 class SLyudInstrument;
 class UAudioComponent;
 class USoundWaveProcedural;
@@ -131,6 +132,27 @@ private:
 	TSet<int32> Down;
 	void Keys();
 	void FreeKey(int32 Midi, bool bPressed);
+	/** The hands: the guitar held across him and strummed, or both hands over the piano's keys, each going to the note it
+	 *  plays (docs/instruments.md). Up as the instrument opens, down as it closes; the view eases down to the hands. */
+	TPimplPtr<FLyudHeldProp> Hands;
+	bool bHandsGuitar = false;
+	float HandsUp = 0.f;
+	/** Seconds since the strumming hand swept the strings, and since each piano hand (0 left, 1 right) struck a key. */
+	float StrumAge = 10.f;
+	float KeyAge[2] = { 10.f, 10.f };
+	/** Each hand's place along the keyboard or the fretting hand's along the neck (cm), and where it is going. */
+	float HandAlong[2] = { 0.f, 0.f };
+	float HandAlongTo[2] = { 0.f, 0.f };
+	/** The view's pitch eased toward the hands as it opens and back as it closes (added to the look, the mouse keeps its own). */
+	float LookFrom = 0.f;
+	float LookTo = 0.f;
+	float LookEased = 0.f;
+	float LookT = 1.f;
+	float PitchBefore = 0.f;
+	/** A note was played: Hand -1 the hand by the note (the piano: below middle C the left), else that hand. */
+	void Struck(int32 Midi, int32 Hand = -1);
+	void HoldHands(float DeltaTime);
+	void EaseLook(float ToPitch);
 	bool bList = false;
 	TArray<int32> ListBuf;
 	int32 Cursor = 0;
