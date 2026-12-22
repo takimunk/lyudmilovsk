@@ -1,4 +1,5 @@
 #include "People/LyudBodyAnim.h"
+#include <atomic>
 #include "People/LyudBodyBones.h"
 #include "BodyGestures.h"
 #include "LyudMotion.h"
@@ -272,15 +273,81 @@ static TAutoConsoleVariable<int32> CVarLyudFidgets(TEXT("lyud.Anim.Fidgets"), 1,
 	TEXT("1: people idle with no manner fidget now and then (BodyGestures' EvalFidget, docs/town_manners.md); 0: never."));
 // people-1222: the body layers' fixes, as bits, so each can be told from the old way in one run (A/B); and the layers
 // themselves, as bits, to see a body with one of them off
-static TAutoConsoleVariable<int32> CVarLyudAnimFix(TEXT("lyud.Anim.Fix"), 0x1F,
-	TEXT("Bits (1-16 on by default; 0: as before people-1222): 1 knees bend forward under the foot IK, 2 only an over-the-shoulder ")
+static TAutoConsoleVariable<int32> CVarLyudAnimFix(TEXT("lyud.Anim.Fix"), 0xDF,
+	TEXT("Bits (1-16, 64 and 128 on by default; 0: as before people-1222): 1 knees bend forward under the foot IK, 2 only an over-the-shoulder ")
 	TEXT("look twists the back (20 deg on the feet), 4 gesture/fidget hands go round the shoulder and out of the torso at full ")
 	TEXT("weight, 8 hand goals and the elbow turn with the head and chest, 16 the neck's total turn within 75 deg, ")
-	TEXT("32 the palm's side by the hand, not the thumb's tip."));
+	TEXT("32 the palm's side by the hand, not the thumb's tip, 64 feet and toes turned from the clips' rest (SK_Guy_a) to the ")
+	TEXT("mesh's own (meshes rigged with other foot/ball axes: toes hanging, soles off the ground), 128 a standing pelvis at ")
+	TEXT("the body's own leg length (the clips' is SK_Guy_a's: shorter legs stood in the air)."));
 static TAutoConsoleVariable<int32> CVarLyudAnimLayers(TEXT("lyud.Anim.Layers"), 0xFF,
 	TEXT("Bits (A/B, all on by default): 1 foot IK, 2 desk hands, 4 breathing and lean, 8 the head's look, 16 the back's twist, ")
 	TEXT("32 gestures and fidgets."));
 int32 LyudAnimFixBits() { return CVarLyudAnimFix.GetValueOnAnyThread(); }
+// the clips' rest: SK_Guy_a's foot and ball in component space (retarget_clips.py fits the clips on Guy_a's rig), read
+// once on the game thread (NativeInitializeAnimation) for the workers' Procedural
+static FQuat GFeetClipRest[4] = { FQuat::Identity, FQuat::Identity, FQuat::Identity, FQuat::Identity };
+static std::atomic<bool> GFeetClipRestReady{ false };
+static float GClipPelvisZ = 0.f;          // SK_Guy_a's rest pelvis height in component space
+static const FName& FeetBoneName(int32 I)
+{
+	static const FName Names[4] = { TEXT("foot_l"), TEXT("ball_l"), TEXT("foot_r"), TEXT("ball_r") };
+	return Names[I];
+}
+static float RefCSPelvisZ(const FReferenceSkeleton& Ref, const TCHAR* Name = TEXT("pelvis"))
+{
+	int32 I = Ref.FindBoneIndex(Name);
+	if (I == INDEX_NONE)
+	{
+		return 0.f;
+	}
+	FTransform T = FTransform::Identity;
+	for (; I != INDEX_NONE; I = Ref.GetParentIndex(I))
+	{
+		T = T * Ref.GetRefBonePose()[I];
+	}
+	return (float)T.GetLocation().Z;
+}
+static bool RefCSRotations(const FReferenceSkeleton& Ref, FQuat Out[4])
+{
+	const TArray<FTransform>& Pose = Ref.GetRefBonePose();
+	for (int32 K = 0; K < 4; K++)
+	{
+		int32 I = Ref.FindBoneIndex(FeetBoneName(K));
+		if (I == INDEX_NONE)
+		{
+			return false;
+		}
+		FQuat Q = FQuat::Identity;
+		for (; I != INDEX_NONE; I = Ref.GetParentIndex(I))
+		{
+			Q = Pose[I].GetRotation() * Q;
+		}
+		Out[K] = Q;
+	}
+	return true;
+}
+static void LoadFeetClipRest()
+{
+	if (GFeetClipRestReady.load())
+	{
+		return;
+	}
+	static bool bTried = false;
+	if (bTried)
+	{
+		return;
+	}
+	bTried = true;
+	if (const USkeletalMesh* Guy = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Humans/Guy_a/SK_Guy_a.SK_Guy_a")))
+	{
+		GClipPelvisZ = RefCSPelvisZ(Guy->GetRefSkeleton());
+		if (RefCSRotations(Guy->GetRefSkeleton(), GFeetClipRest))
+		{
+			GFeetClipRestReady.store(true);
+		}
+	}
+}
 static int32 LyudAnimLayerBits() { return CVarLyudAnimLayers.GetValueOnAnyThread(); }
 static TAutoConsoleVariable<int32> CVarEyesShut(TEXT("lyud.Face.Shut"), 0, TEXT("1: every face keeps its eyes shut (tests)."));
 
@@ -478,10 +545,78 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 			const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(BodyBoneName(I));
 			BoneIdx[I] = MeshIndex == INDEX_NONE ? INDEX_NONE : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex)).GetInt();
 		}
+		// the ankle's rest height of this mesh, for the standing pelvis
+		RestAnkleZ = RefCSPelvisZ(Bones.GetReferenceSkeleton(), TEXT("foot_l"));
+		// the feet's turn from the clips' rest to this mesh's: none (bFeetRest off) where they agree within 2 deg
+		bFeetRest = false;
+		FQuat Own[4];
+		if (GFeetClipRestReady.load() && RefCSRotations(Bones.GetReferenceSkeleton(), Own))
+		{
+			for (int32 K = 0; K < 4; K++)
+			{
+				const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(FeetBoneName(K));
+				FeetIdx[K] = MeshIndex == INDEX_NONE ? INDEX_NONE : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex)).GetInt();
+				FeetRest[K] = GFeetClipRest[K].Inverse() * Own[K];
+				bFeetRest |= FeetIdx[K] != INDEX_NONE && FMath::RadiansToDegrees(FeetRest[K].GetAngle()) > 2.f;
+			}
+		}
 	}
 	auto Bone = [this](int32 Which) { return FCompactPoseBoneIndex(BoneIdx[Which]); };
+	// the pelvis at this body's own standing height: the clips stand Guy_a's hips over the floor, so other legs hung in
+	// the air (or sank): the lower ankle goes to this mesh's rest ankle height. Only where the clip stands or walks (its
+	// pelvis near its standing height): a seated pelvis stays on the seat. Set in the local pose, before the component
+	// space pose is made (a pelvis set in component space leaves its already-read children where they were)
+	if (RestAnkleZ > 0.f && GClipPelvisZ > 10.f && (LyudAnimFixBits() & 128) && BoneIdx[BB_Pelvis] != INDEX_NONE
+		&& BoneIdx[BB_FootL] != INDEX_NONE && BoneIdx[BB_FootR] != INDEX_NONE)
+	{
+		FCSPose<FCompactPose> Read;
+		Read.InitPose(Output.Pose);
+		const FCompactPoseBoneIndex PelvisI(BoneIdx[BB_Pelvis]);
+		const FTransform T = Read.GetComponentSpaceTransform(PelvisI);
+		const float W = FMath::SmoothStep(0.62f, 0.85f, (float)T.GetLocation().Z / GClipPelvisZ);
+		if (W > 0.f)
+		{
+			const float Low = FMath::Min(Read.GetComponentSpaceTransform(FCompactPoseBoneIndex(BoneIdx[BB_FootL])).GetLocation().Z,
+				Read.GetComponentSpaceTransform(FCompactPoseBoneIndex(BoneIdx[BB_FootR])).GetLocation().Z);
+			// both feet well off the ground (a jump, a step up, the swing of a run) teach it nothing
+			const float Off = (float)Low - RestAnkleZ;
+			if (Off < 18.f)
+			{
+				HipDrop += (FMath::Clamp(Off, -6.f, 14.f) - HipDrop) * 0.05f;
+			}
+			const float Drop = HipDrop * W;
+			if (FMath::Abs(Drop) > 0.05f)
+			{
+				FTransform Want = T;
+				Want.AddToTranslation(FVector(0.f, 0.f, -Drop));
+				const FCompactPoseBoneIndex Parent = Output.Pose.GetParentBoneIndex(PelvisI);
+				Output.Pose[PelvisI] = Parent.IsValid() ? Want.GetRelativeTransform(Read.GetComponentSpaceTransform(Parent)) : Want;
+			}
+		}
+	}
 	FCSPose<FCompactPose> CS;
 	CS.InitPose(Output.Pose);
+	// the feet first of all: the clip's foot and toes onto this mesh's own bone axes (the skin follows bone * inverse bind:
+	// world = clip's * Guy_a's rest^-1 * own rest), read before any is set (setting the foot moves the ball with it)
+	if (bFeetRest && (LyudAnimFixBits() & 64))
+	{
+		FTransform Want[4];
+		for (int32 K = 0; K < 4; K++)
+		{
+			if (FeetIdx[K] != INDEX_NONE)
+			{
+				Want[K] = CS.GetComponentSpaceTransform(FCompactPoseBoneIndex(FeetIdx[K]));
+				Want[K].SetRotation((Want[K].GetRotation() * FeetRest[K]).GetNormalized());
+			}
+		}
+		for (int32 K = 0; K < 4; K++)
+		{
+			if (FeetIdx[K] != INDEX_NONE)
+			{
+				CS.SetComponentSpaceTransform(FCompactPoseBoneIndex(FeetIdx[K]), Want[K]);
+			}
+		}
+	}
 	// turns a bone (and so its children) about a component-space axis through its joint; the mesh faces +Y, its left
 	// is +X, up +Z
 	auto Turn = [&CS](FCompactPoseBoneIndex I, const FVector& Axis, float Deg)
@@ -868,6 +1003,7 @@ void ULyudBodyAnimInstance::NativeUninitializeAnimation()
 void ULyudBodyAnimInstance::NativeInitializeAnimation()
 {
 	Super::NativeInitializeAnimation();
+	LoadFeetClipRest();
 	DropProps();
 	USkeletalMeshComponent* Mesh = GetSkelMeshComponent();
 	Rng.Initialize((int32)GetTypeHash(GetOuter()->GetName()) ^ (int32)GetUniqueID());
