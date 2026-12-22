@@ -52,12 +52,6 @@ private:
 
 	TWeakObjectPtr<AHeroCharacter> User;
 	bool bUsing = false;
-	/** The view turned to the seat's or the viewer's heading over a moment (it snapped there): from, to, seconds left. */
-	void StartViewEase(const AHeroCharacter* Hero, const FRotator& To);
-	void TickViewEase(float DeltaTime);
-	FRotator ViewFrom = FRotator::ZeroRotator;
-	FRotator ViewTo = FRotator::ZeroRotator;
-	float ViewEaseLeft = 0.f;
 	int32 Prompted = 0;
 	FString PromptedLanguage;
 };
