@@ -80,9 +80,8 @@ float kind = K.x, t = max(K.y, 0.05);
 float2 cell = 0;
 float j = 0.0, tone = 0.0;
 float2 wp = WP.xy * 0.01;
-// moss and grass in the joints, in clusters along the slow world noise (shade, the edges of the walk); linear colours
-float life = smoothstep(0.42, 0.78, Nz.N(wp * 0.35 + 21.0));
-float3 moss = lerp(float3(0.045, 0.07, 0.02), float3(0.10, 0.12, 0.035), Nz.N(UV * 11.0));
+// moss and grass in the joints, in clusters along the slow world noise (shade, the edges of the walk); linear colours.
+// only in a joint (j > 0): a slab's or a sett's face, most of the pixels, skips the two noises
 if (kind > 0.5 && kind < 1.5)        // slabs: t x t, every other row half-offset when t >= 1
 {
     float2 f;
@@ -97,7 +96,12 @@ if (kind > 0.5 && kind < 1.5)        // slabs: t x t, every other row half-offse
     c *= 1.0 - 0.07 * smoothstep(0.55, 0.9, Nz.N(UV * 3.1 + 7.0));                      // stains
     c *= 1.0 + 0.10 * (1.0 - smoothstep(0.012, 0.035, e)) * smoothstep(0.62, 0.70, Nz.N(UV * 18.0));   // chipped arrises
     c *= 1.0 - 0.45 * Nz.Crack(f, float2(t, t), Nz.H(id + 2.7), Nz.H(id + 4.4));
-    c = lerp(c, lerp(c * 0.45, moss, life), j);
+    BRANCH if (j > 0.0)
+    {
+        float life = smoothstep(0.42, 0.78, Nz.N(wp * 0.35 + 21.0));
+        float3 moss = lerp(float3(0.045, 0.07, 0.02), float3(0.10, 0.12, 0.035), Nz.N(UV * 11.0));
+        c = lerp(c, lerp(c * 0.45, moss, life), j);
+    }
 }
 else if (kind > 1.5 && kind < 2.5)   // granite setts: t x 2t, rows offset by half
 {
@@ -106,7 +110,12 @@ else if (kind > 1.5 && kind < 2.5)   // granite setts: t x 2t, rows offset by ha
     c *= 1.0 + tone * 0.35;
     c *= lerp(float3(0.97, 1.0, 1.03), float3(1.05, 0.99, 0.96), Nz.H(cell + 3.3));     // grey and pinkish stones
     c *= 0.9 + 0.2 * Nz.N(UV * 41.0);                                                   // the granite's grain
-    c = lerp(c, lerp(c * 0.4, moss, life), j);
+    BRANCH if (j > 0.0)
+    {
+        float life = smoothstep(0.42, 0.78, Nz.N(wp * 0.35 + 21.0));
+        float3 moss = lerp(float3(0.045, 0.07, 0.02), float3(0.10, 0.12, 0.035), Nz.N(UV * 11.0));
+        c = lerp(c, lerp(c * 0.4, moss, life), j);
+    }
 }
 else if (kind > 2.5 && kind < 3.5)   // boards along x, t wide, butt joints every ~3 m staggered
 {
@@ -279,19 +288,26 @@ float top = smoothstep(0.6, 0.9, up);
 float under = smoothstep(0.5, 0.9, -up);
 float2 along = float2(w.x + w.y, w.z);             // on a wall: along it, up it
 float2 plane = lerp(along, w.xy, top);
+// Each block below is skipped (a coherent branch: one surface, one slot) exactly where it would add nothing: Weather's
+// zeros (the interiors' slots pay for none of it), walls skip the faces-up block, roofs and walls over ~1.6 m the foot's.
 // tiling breaker: a second look at the texture (turned, 0.73 x) faded in by a slow world noise
-float3 c = lerp(D, D2, smoothstep(0.35, 0.65, Sf.N(plane * 0.3 + 7.7)) * saturate(Wx.w)) * Tint.rgb;
+float3 c = D * Tint.rgb;
+BRANCH if (Wx.w > 0.0)
+    c = lerp(D, D2, smoothstep(0.35, 0.65, Sf.N(plane * 0.3 + 7.7)) * saturate(Wx.w)) * Tint.rgb;
 // streaks (the Academgorodok master's grime), walls only
 c = lerp(c, c * GC.rgb, saturate(G * wall * GA));
-// macro tone
-float m1 = Sf.F(plane * float2(0.18, lerp(0.07, 0.18, top)) + 2.0);   // on walls stretched down: rain-washed bands
-float m2 = Sf.N(plane * 0.045 + 5.3);
-c *= 1.0 + ((m1 - 0.5) * 0.22 + (m2 - 0.5) * 0.10) * Wx.w;
-r += (m1 - 0.5) * 0.10 * Wx.w;
-// house tone
-float2 hc = floor(AP.xy * 0.01) + 0.5;
-float hb = Sf.H(hc), hw = Sf.H(hc + 13.7);
-c *= (1.0 + (hb - 0.5) * 0.10 * Wx.w) * lerp(float3(1.0, 1.0, 1.0), lerp(float3(0.975, 1.0, 1.035), float3(1.035, 1.0, 0.955), hw), Wx.w);
+BRANCH if (Wx.w != 0.0)
+{
+    // macro tone
+    float m1 = Sf.F(plane * float2(0.18, lerp(0.07, 0.18, top)) + 2.0);   // on walls stretched down: rain-washed bands
+    float m2 = Sf.N(plane * 0.045 + 5.3);
+    c *= 1.0 + ((m1 - 0.5) * 0.22 + (m2 - 0.5) * 0.10) * Wx.w;
+    r += (m1 - 0.5) * 0.10 * Wx.w;
+    // house tone
+    float2 hc = floor(AP.xy * 0.01) + 0.5;
+    float hb = Sf.H(hc), hw = Sf.H(hc + 13.7);
+    c *= (1.0 + (hb - 0.5) * 0.10 * Wx.w) * lerp(float3(1.0, 1.0, 1.0), lerp(float3(0.975, 1.0, 1.035), float3(1.035, 1.0, 0.955), hw), Wx.w);
+}
 // glazed tiles
 if (Wx.z > 0.001)
 {
@@ -302,30 +318,39 @@ if (Wx.z > 0.001)
     c = lerp(c, float3(0.30, 0.29, 0.27), j * 0.85);
     r += j * 0.55;
 }
-// the foot of the wall: splash and damp
+// the foot of the wall: splash and damp (rag < 0.33: nothing of it from 1.63 m up, nor 0.6 m under the origin)
 float h = (WP.z - AP.z) * 0.01;
-float rag = Sf.N(float2((w.x + w.y) * 2.3, 0.5)) * 0.25 + Sf.N(float2((w.x + w.y) * 9.0, 4.5)) * 0.08;
-float band = (1.0 - smoothstep(0.22 + rag, 0.32 + rag, h)) * smoothstep(-0.6, -0.4, h) * wall * Wx.x;
-c = lerp(c, c * float3(0.64, 0.64, 0.59), band * 0.75);   // neutral: a ground-floor room reads it as a scuffed skirting
-float damp = (1.0 - smoothstep(0.6, 1.3 + rag, h)) * smoothstep(-0.6, -0.4, h) * wall * Wx.x;
-c *= 1.0 - 0.06 * damp;
-r += band * 0.06;
-// faces looking up: repair patches, dried puddles, lichen
+BRANCH if (Wx.x != 0.0 && wall != 0.0 && h > -0.6 && h < 1.63)
+{
+    float rag = Sf.N(float2((w.x + w.y) * 2.3, 0.5)) * 0.25 + Sf.N(float2((w.x + w.y) * 9.0, 4.5)) * 0.08;
+    float band = (1.0 - smoothstep(0.22 + rag, 0.32 + rag, h)) * smoothstep(-0.6, -0.4, h) * wall * Wx.x;
+    c = lerp(c, c * float3(0.64, 0.64, 0.59), band * 0.75);   // neutral: a ground-floor room reads it as a scuffed skirting
+    float damp = (1.0 - smoothstep(0.6, 1.3 + rag, h)) * smoothstep(-0.6, -0.4, h) * wall * Wx.x;
+    c *= 1.0 - 0.06 * damp;
+    r += band * 0.06;
+}
+// faces looking up: repair patches, dried puddles, lichen (none on a wall, none where Weather.y is 0)
 float t = top * Wx.y;
-float pn = Sf.F(w.xy * 0.33 + 11.0);
-float mend = smoothstep(0.615, 0.63, pn);
-float fresh = smoothstep(0.48, 0.52, Sf.N(w.xy * 0.06 + 61.0));     // tar (dark, smoother) or new concrete (paler), by district
-c = lerp(c, c * lerp(float3(0.55, 0.55, 0.56), float3(1.12, 1.11, 1.08), fresh), mend * t);
-r += mend * t * lerp(-0.18, -0.04, fresh);
-float st = Sf.F(w.xy * 0.7 + 3.0);
-float ring = smoothstep(0.50, 0.56, st) * (1.0 - smoothstep(0.58, 0.66, st));
-c *= 1.0 - 0.14 * ring * t;
-float clus = smoothstep(0.62, 0.86, Sf.N(w.xy * 0.22 + 40.0));
-float dots = smoothstep(0.74, 0.80, Sf.N(w.xy * 7.0 + 2.0));
-float3 lichen = lerp(float3(0.22, 0.23, 0.13), float3(0.07, 0.09, 0.035), Sf.H(floor(w.xy * 7.0 + 2.0)));
-float lk = clus * dots * top * saturate((Wx.y - 0.7) * 4.0);   // lichen only where Weather.y > 0.7 (outdoor-only slots)
-c = lerp(c, lichen, lk * 0.5);
-r += lk * 0.08;
+BRANCH if (t != 0.0)
+{
+    float pn = Sf.F(w.xy * 0.33 + 11.0);
+    float mend = smoothstep(0.615, 0.63, pn);
+    float fresh = smoothstep(0.48, 0.52, Sf.N(w.xy * 0.06 + 61.0));     // tar (dark, smoother) or new concrete (paler), by district
+    c = lerp(c, c * lerp(float3(0.55, 0.55, 0.56), float3(1.12, 1.11, 1.08), fresh), mend * t);
+    r += mend * t * lerp(-0.18, -0.04, fresh);
+    float st = Sf.F(w.xy * 0.7 + 3.0);
+    float ring = smoothstep(0.50, 0.56, st) * (1.0 - smoothstep(0.58, 0.66, st));
+    c *= 1.0 - 0.14 * ring * t;
+    BRANCH if (Wx.y > 0.7)                                          // lichen only where Weather.y > 0.7 (outdoor-only slots)
+    {
+        float clus = smoothstep(0.62, 0.86, Sf.N(w.xy * 0.22 + 40.0));
+        float dots = smoothstep(0.74, 0.80, Sf.N(w.xy * 7.0 + 2.0));
+        float3 lichen = lerp(float3(0.22, 0.23, 0.13), float3(0.07, 0.09, 0.035), Sf.H(floor(w.xy * 7.0 + 2.0)));
+        float lk = clus * dots * top * saturate((Wx.y - 0.7) * 4.0);
+        c = lerp(c, lichen, lk * 0.5);
+        r += lk * 0.08;
+    }
+}
 // undersides
 c *= 1.0 - 0.16 * under;
 return float4(max(c, 0.0), r);
