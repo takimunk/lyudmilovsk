@@ -24,6 +24,19 @@ float LyudMotion::AnimRateScale()
 	return FMath::Clamp(CVarAnimRateScale.GetValueOnGameThread(), 0.1f, 1.f);
 }
 
+static TAutoConsoleVariable<int32> CVarAnimInterpRate(TEXT("lyud.Anim.InterpRate"), 4,
+	TEXT("Scalability (View distance): a body posed every Nth frame by the update-rate bands (lyud.Anim.RateScale) has the ")
+	TEXT("frames between interpolated while N is below this (the engine's MaxEvalRateForInterpolation). 4: every band ")
+	TEXT("(every second and every third frame) interpolated, as always; 3: the every-third band (people past ~22 m at Low) ")
+	TEXT("holds its pose between evaluations, so those frames cost no bone refresh, no moved eyes and props and no bone ")
+	TEXT("upload. Taken with lyud.Anim.RateScale (a body made, or a change of that scale)."),
+	ECVF_Scalability);
+
+int32 LyudMotion::AnimInterpRate()
+{
+	return FMath::Clamp(CVarAnimInterpRate.GetValueOnGameThread(), 1, 8);
+}
+
 void LyudMotion::ApplyAnimRate(USkeletalMeshComponent* Mesh, bool bAlways)
 {
 	if (!Mesh)
@@ -55,5 +68,5 @@ void LyudMotion::ApplyAnimRate(USkeletalMeshComponent* Mesh, bool bAlways)
 	// the bands are screen sizes (larger is nearer): the townsfolk's 0.05 (~20 m) and 0.022 (~45 m) over the scale
 	// (the engine's own drop to every third frame from ~8 m: a street of people moving in jerks)
 	Rate->BaseVisibleDistanceFactorThesholds = { 0.05f / Scale, 0.022f / Scale };
-	Rate->MaxEvalRateForInterpolation = 4;
+	Rate->MaxEvalRateForInterpolation = AnimInterpRate();
 }
