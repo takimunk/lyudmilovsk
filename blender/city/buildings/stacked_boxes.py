@@ -653,15 +653,13 @@ def _agata_flat(B):
     jar.cyl("CT_Steel", 0, 0, 0.2, 0.22, 0.068, 8)
     jar.done()
     # --- the west zone: the guest sofa under the south wall, a low table, photographs
-    f(kit.rug, -27.9, 27.0, 0.0, w=1.8, d=1.3, name="rug_4")
+    f(kit.rug, -27.95, 26.95, 0.0, w=2.3, d=1.6, name="rug_4")      # leap: under the whole sofa group
     sf = f(kit.sofa, -28.0, 25.85, 180.0, seats=2, mat="CT_PlasterBlue")
     cf = f(kit.coffee_table, -28.0, 27.0, 0.0, w=0.9, d=0.5)
     kit.books_stack(B, -28.2, 27.0, cf["top"], 0.0, n=2, seed=5)
     f(kit.picture, -29.6 + 0.0, 25.72, 90.0, name="painting_sea_calm", w=0.4, zc=1.65)
     f(kit.picture, -29.6 + 0.0, 29.8, 90.0, name="painting_lighthouse", w=0.4, zc=1.65)
-    # --- light: two lamps in a 10 m room
-    B.lamp((-20.9, 27.0, CEIL - 0.28), lumens=420, colour="#FFE0B0", kind="public", radius=6.2)
-    B.lamp((-26.6, 27.7, CEIL - 0.28), lumens=380, colour="#FFD9A8", kind="public", radius=6.2)
+    # --- light: the leap pass (_agata_leap) hangs the room's lamps (the абажур over the table, the work lamp)
     # --- things (ids ag_*)
     T = B.thing
     T("ag_door", "door", (-18.95, 26.05, FL + 1.1), 270.0, to="flat")
@@ -1336,6 +1334,7 @@ def _door_life(B, side, xw, Y, z0, du, fid):
 
 def _homes3(B, O, TERR):
     _agata_home(B)
+    _agata_leap(B)
     _lobby_life(B)
     _roof_tools(B, TERR)
 
@@ -1374,9 +1373,7 @@ def _agata_home(B):
     h3.book_open(B, -19.62, 27.42, FL + 0.5, 70.0, cover="CT_PlasterRed")
     h3.doily(B, -20.45, 29.95, FL + 1.3 + 0.001, 0.0, r=0.15)
     # ---- the north wall: a calendar between the shelf and the desk; skirting round the room
-    h3.wall_calendar(B, -25.15, IY1, FL, 0.0, zc=1.6, head="CT_PlasterGreen")
-    h3.skirting(B.detail, [(-29.6, 25.4), (-20.0, 25.4)], FL)
-    h3.skirting(B.detail, [(-18.9, 26.6), (-18.9, 30.1), (-29.6, 30.1), (-29.6, 25.4)], FL)
+    h3.wall_calendar(B, -27.4, IY1, FL, 0.0, zc=1.6, head="CT_PlasterGreen")      # leap: off the sideboard's wall
 
 
 def _lobby_life(B):
@@ -1401,6 +1398,59 @@ def _lobby_life(B):
 def _roof_tools(B, TERR):
     """The roof garden: the spade, rake, pail and galoshes against the north wall by the barrel."""
     h3.garden_tools(B, -20.35, 30.45, ZT, 0.0)
+
+
+# ================================================================================================ leap pass (2026-12-22, round 3)
+# Agata's long room was a white box with furniture along the walls. Now: sage paint to a wooden dado, a cream paper of
+# red blossoms above to a picture rail and a cream frieze, skirting, architraves and window boards; herringbone parquet
+# with the kitchen run on star tiles; a cream ceiling with a cove; the warm heart is the red silk абажур low over the
+# round table by the door, the green enamel work lamp over her seed table, the bedside lamp a small pool at the west
+# end (the ceiling boxes are gone: the corners stay dusky); the сервант with the good china between the sofa and the
+# kitchen, her specimen sideboard under the bird chart with trays of seedlings and herbs drying over it; a runner in
+# from the door. No thing or spot moved.
+def _agata_leap(B):
+    m = B.detail
+    F = h3.Fr()
+    z1 = CEIL
+    win_h = (9.8 - FL, 11.5 - FL)
+    kw = dict(lower="CT_PlasterGreen", upper="fabric_3", frieze="CT_Paper", dado=0.9, prail=2.38, rail="CT_Wood", tile=0.6)
+    # south wall in three runs: the sofa end, the kitchen (white tiles to 1.5 m), the hall corner
+    h3.wall_finish(m, F, (IX0, IY0), (-25.55, IY0), FL, z1, **kw)
+    h3.wall_finish(m, F, (-25.55, IY0), (-22.4, IY0), FL, z1, **dict(kw, lower="CT_TileWhite", dado=1.5))
+    h3.wall_finish(m, F, (-22.4, IY0), (IX1, IY0), FL, z1, **kw)
+    # east: the door (y 25.5..26.6) and the window (27.1..30.0); north; west: the window (26.0..29.5)
+    h3.wall_finish(m, F, (IX1, IY0), (IX1, IY1), FL, z1, holes=[(25.5 - IY0, 26.6 - IY0, 0.0, Z0 + DOOR_OPEN[2] - FL),
+                                                             (27.1 - IY0, 30.0 - IY0, *win_h)], **kw)
+    h3.wall_finish(m, F, (IX1, IY1), (IX0, IY1), FL, z1, **kw)
+    h3.wall_finish(m, F, (IX0, IY1), (IX0, IY0), FL, z1, holes=[(IY1 - 29.5, IY1 - 26.0, *win_h)], **kw)
+    h3.ceiling_finish(m, F, (IX0, IY0, IX1, IY1), CEIL, mat="CT_Paper", cove=0.1)
+    h3.herringbone(m, F, (IX0, IY0, IX1, IY1), FL + 0.003, seed=11, along="u")
+    h3.floor_tiles(m, F, (-25.55, IY0, -22.4, 26.5), FL + 0.0045, cell="tile_5", tile=0.9)
+    # ---- the warm heart: the абажур low over the round table (the room's main light)
+    h3.abazhur(B, -21.8, 27.25, CEIL, drop=0.86, r=0.4, mat="CT_PlasterRed", fringe="CT_PlasterYellow", light=True,
+               lumens=470, colour="#FFC285", radius=6.5)
+    # her work lamp: green enamel low over the seed table (a second, smaller pool)
+    kit.pendant(B, -24.9, 27.95, CEIL, drop=1.15, kind="green")
+    h3.ceiling_rose(B, -24.9, 27.95, CEIL, r=0.16)
+    B.lamp((-24.9, 27.95, CEIL - 1.1), lumens=280, colour="#FFD7A0", kind="public", radius=4.2, fixture=False)
+    # the bedside lamp at the west end (a little pool by the bed and the sofa; the corners stay dusky)
+    B.lamp((-29.2, 28.85, FL + 0.85), lumens=190, colour="#FFC890", kind="public", radius=3.6, fixture=False)
+    # ---- the сервант between the sofa and the kitchen: the good china, her seed books below
+    h3.china_cabinet(B, -26.3, IY0, FL, 180.0, w=1.0, d=0.42, h=1.95, back="CT_PlasterYellow", seed=23)
+    # ---- the specimen sideboard on the north wall before the seed table: seedlings, a jar of seed, the bird chart
+    sb = h3.sideboard(B, -24.75, IY1, FL, 0.0, w=1.3, d=0.45, h=0.86, mat="CT_Wood", panel="CT_WoodLight", seed=9)
+    t = sb["top"]
+    h3.cloth(B, -24.75, IY1 - 0.23, t, 0.0, w=1.0, d=0.3, drop=0.06, mat="CT_TileWhite", lace="CT_Paper")
+    _tray(B, -25.15, IY1 - 0.24, t + 0.004, 0.0, 7)
+    h3.jar_row(B, -24.45, IY1 - 0.12, t + 0.004, 0.0, n=3, seed=33)
+    h3.pot_plant(B, -24.27, IY1 - 0.25, t + 0.004, 0.0, pot="CT_PlasterRed", kind="geranium", seed=41)
+    kit.picture(B, -24.75, IY1, FL, 0.0, name="chart_birds", w=0.6, zc=1.72, frame="CT_Wood")
+    h3.herb_bunches(B, (-25.35, IY1 - 0.12, FL + 2.3), (-24.15, IY1 - 0.12, FL + 2.3), FL + 2.3, n=4, seed=8)
+    # ---- in from the door: a mat, a runner to the table
+    h3.doormat(B, -19.35, 26.05, FL + 0.004, 90.0, w=0.8, d=0.5, mat="CT_PlasterRed")
+    # ---- the sofa corner: a bigger rug under the sofa and its table, a throw on its arm, a pot by the west window
+    h3.throw(B, -28.62, 25.85, FL + 0.6, 90.0, w=0.62, d=0.34, mat="CT_PlasterGreen", stripe="CT_ShipCream")
+    h3.pot_plant(B, -29.3, 26.35, FL, 0.0, pot="CT_PlasterYellow", kind="tuft", seed=44)
 
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)

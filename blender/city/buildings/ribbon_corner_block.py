@@ -1398,8 +1398,7 @@ def _flat_mansour(B):
     hk.note_left(B, "flat_note", -16.2, 4.45, rt["top"], 10.0)
     T("flat_tea_chair", "seat", (-15.45, 4.3, z + 0.45), 270.0, height=0.45)
     kit.vase(B, -16.12, 4.5, rt["top"], 0.0, seed=8)
-    kit.pendant(B, -16.0, 4.3, z + 2.8, drop=0.6, z=0.0, kind="cone", light=True, lumens=600, colour="#FFD9A8",
-                lamp_kind="lobby", radius=6.0)
+    # (the lamp over the tea table: the leap pass hangs the абажур there, _mansour_leap)
     # the door stands open into the flat (its leaf against the wall east of the doorway), the mat outside it
     xd = X0 + 0.5 * BAY
     box(B.detail, "CT_PlasterRed", xd + 0.48, xd + 0.52, yn - 0.98, yn - 0.02, z + 0.03, z + 2.18, faces="xXyYzZ")
@@ -1427,6 +1426,7 @@ def _house(B):
 # Looks only: no thing, spot or lamp is added, moved or removed.
 def _homes3(B):
     _mansour_home(B)
+    _mansour_leap(B)
     _corridor_mats(B)
 
 
@@ -1451,8 +1451,6 @@ def _mansour_home(B):
     h3.wall_calendar(B, xe, 5.55, z, 270.0, zc=1.65, head="CT_PlasterBlue")
     for k, (x, y) in enumerate(((xw + 0.2, 3.05), (-17.25, ys + 0.2))):
         h3.pot_plant(B, x, y, z + 0.47, 0.0, pot=("CT_PlasterRed", "CT_TileWhite")[k], kind=("geranium", "cactus")[k], seed=30 + k)
-    h3.skirting(B.detail, [(xw, ys), (xe, ys)], z)
-    h3.skirting(B.detail, [(xe, ys), (xe, yn)], z)
 
 
 def _corridor_mats(B):
@@ -1474,3 +1472,42 @@ def _corridor_mats(B):
                     h3.shoe_pair(B, xc + 0.68, yy, z, 0.0 if back else 180.0, mat="CT_Leather")
                 elif k == 3:
                     dk.boots(B, xc - 0.7, yy, z, 0.0 if back else 180.0, kind="rubber", seed=s + b)
+
+
+# ================================================================================================ leap pass (2026-12-22, round 3)
+# The Mansours' corner flat was white plaster over a grey floor with a cone lamp. Now: a cornflower dado to a wooden rail,
+# navy-and-cream ticking above to a picture rail at the ribbon's head and a cream frieze, skirting, architraves; the
+# kitchen wall tiled to 1.5 m over a black-and-white floor; herringbone parquet; a cream ceiling with a cove. The warm
+# heart is the yellow silk абажур low over their tea table (the old cone's lamp, warmer and lower); her desk lamp a
+# small pool under the ribbon for the evening (Soren's terminal glows beside it); curtains gathered at the ribbon's ends
+# and at the end window; a kitchen dresser of their china by his desk; her chapter spread over the window seat.
+def _mansour_leap(B):
+    z = ZF[3]
+    xw, xe, ys, yn = X0 + WT, X0 + BAY - 0.1, YF + WT, YC0
+    zc = ZF[4] - 0.3
+    m = B.detail
+    F = h3.Fr()
+    xd = X0 + 0.5 * BAY
+    kw = dict(lower="CT_PlasterBlue", upper="fabric_1", frieze="CT_Paper", dado=0.85, prail=2.34, rail="CT_Wood", tile=0.8)
+    h3.wall_finish(m, F, (xw, ys), (xe, ys), z, zc, holes=[(0.0, X0 + 5.7 - xw, 0.9, 2.3)], **kw)
+    h3.wall_finish(m, F, (xe, ys), (xe, yn), z, zc, **dict(kw, lower="CT_TileWhite", dado=1.5))
+    h3.wall_finish(m, F, (xe, yn), (xw, yn), z, zc, holes=[(xe - (xd + 0.5), xe - (xd - 0.5), 0.0, 2.2)], **kw)
+    h3.wall_finish(m, F, (xw, yn), (xw, ys), z, zc, holes=[(yn - 4.4, yn - 3.0, 0.9, 2.3)], **kw)
+    h3.ceiling_finish(m, F, (xw, ys, xe, yn), zc, mat="CT_Paper", cove=0.1)
+    h3.herringbone(m, F, (xw, ys, xe, yn), z + 0.003, seed=5, along="u")
+    h3.floor_tiles(m, F, (xe - 0.85, 3.2, xe, 5.85), z + 0.0045, cell="tile_2", tile=0.6)
+    # ---- the warm heart: the абажур low over the tea table (the old cone's lamp: same kind, warmer, lower)
+    h3.abazhur(B, -16.05, 4.3, zc, drop=0.85, r=0.38, mat="CT_PlasterYellow", fringe="CT_PlasterRed", light=True,
+               lumens=480, colour="#FFC285", radius=5.5, kind="lobby")
+    # her desk lamp: the evening pool under the ribbon (the kit's table lamp is only a shade)
+    B.lamp((-15.37, ys + 0.18, z + 1.15), lumens=180, colour="#FFD29A", kind="public", radius=3.2, fixture=False)
+    # ---- curtains gathered at the ends of the ribbon and at the end window
+    kit.curtains(B, (xw + X0 + 5.7) / 2, ys, z + 0.9, 180.0, w=X0 + 5.7 - xw, h=1.5, mat="CT_PlasterRed", open_=0.84)
+    kit.curtains(B, xw, 3.62, z + 0.9, 90.0, w=1.2, h=1.5, mat="CT_PlasterRed", open_=0.62)
+    # ---- the kitchen dresser by his desk: their china, cookery books below
+    h3.china_cabinet(B, xe, 2.78, z, 270.0, w=0.8, d=0.38, h=1.95, back="CT_PlasterYellow", seed=27)
+    # ---- the rug under the whole tea group; her chapter over the window seat; his manuals by the desk
+    h3.stacked_paper(B, -17.3, ys + 0.24, z + 0.47, 8.0, n=6, cover=("CT_Paper", "CT_Paper", "CT_PlasterRed"), seed=11)
+    h3.book_open(B, xw + 0.22, 3.55, z + 0.47, 95.0, cover="CT_PlasterGreen")
+    kit.books_stack(B, -13.45, ys + 1.05, z, 20.0, n=4, seed=13)
+    h3.pot_plant(B, -18.42, 5.85, z, 0.0, pot="CT_PlasterYellow", kind="fern", seed=52)
