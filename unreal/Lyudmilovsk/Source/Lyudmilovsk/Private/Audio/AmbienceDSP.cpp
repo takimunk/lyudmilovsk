@@ -172,6 +172,7 @@ namespace LyudAudio
 		RainBedL.Set(2600.f, 0.45f, Rate); RainBedR.Set(2800.f, 0.45f, Rate);
 		RainLowL.Set(500.f, 0.6f, Rate); RainLowR.Set(520.f, 0.6f, Rate);
 		SEnc.Init(0.6f, SampleRate / Block);
+		SMaster.Init(0.05f, SampleRate);
 		SRain.Init(4.f, SampleRate / Block);
 		SLeaves.Init(2.f, SampleRate / Block);
 		SCrick.Init(3.f, SampleRate / Block);
@@ -665,7 +666,8 @@ namespace LyudAudio
 			}
 			WallL.Process(TL[I]);
 			WallR.Process(TR[I]);
-			const float G = P.Master * (1.f - 0.9f * E);
+			// (the master level is applied with the rest below, eased)
+			const float G = 1.f - 0.9f * E;
 			WallOutL[I] = G * WallL.Low;
 			WallOutR[I] = G * WallR.Low;
 		}
@@ -678,8 +680,11 @@ namespace LyudAudio
 		// quarter of a second, so the peak stays under LimCeil whatever is added.
 		for (int I = 0; I < Num; I++)
 		{
-			const float OutL = WallOutL[I] + P.Master * TL[I];
-			const float OutR = WallOutR[I] + P.Master * TR[I];
+			// the master level eased over ~50 ms: set at 10 Hz from the game, a slider dragged, a voice's duck, a mute
+			// (lyud.Sound 0, Europa's vacuum) stepped the whole bed in audible stairs or cut it dead mid-wave
+			const float M = SMaster.Step(P.Master);
+			const float OutL = M * (WallOutL[I] + TL[I]);
+			const float OutR = M * (WallOutR[I] + TR[I]);
 			float Peak = std::max(std::fabs(OutL), std::fabs(OutR));
 			if (!(Peak < 1e6f))
 			{

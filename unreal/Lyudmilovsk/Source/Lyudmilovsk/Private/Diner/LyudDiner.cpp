@@ -812,9 +812,11 @@ ALyudDinerDish* ALyudDiner::Serve(FName Item)
 		}
 		if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_plate_01")))
 		{
-			// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
-			const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-			UGameplayStatics::PlaySoundAtLocation(this, S, D->GetActorLocation(), 0.6f * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
+			// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Scape->PlaySoundAt(S, D->GetActorLocation(), 0.6f);
+			}
 		}
 		UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *Item.ToString(), Spot);
 	}
@@ -1188,9 +1190,11 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			PourT = 0.f;
 			if (USoundBase* S = LyudDiner::Sound(TEXT("S_clink_01")))
 			{
-				// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
-				const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-				UGameplayStatics::PlaySoundAtLocation(this, S, TapC, 0.4f * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
+				// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
+				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Scape->PlaySoundAt(S, TapC, 0.4f);
+				}
 			}
 		}
 		break;
@@ -1207,9 +1211,11 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			PourT = 0.f;
 			if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_pour_01")))
 			{
-				// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
-				const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-				UGameplayStatics::PlaySoundAtLocation(this, S, TapC, 0.7f * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f));
+				// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
+				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Scape->PlaySoundAt(S, TapC, 0.7f);
+				}
 			}
 		}
 		if (Pour == EPour::Pour)

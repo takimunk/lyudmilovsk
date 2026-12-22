@@ -295,15 +295,17 @@ private:
 	struct FShell { int32 Comp = -1; float T = -1.f; float Rise = 1.6f; float Life = 2.8f; float Radius = 4000.f; FVector From, Burst; FLinearColor Color = FLinearColor::White; bool bBoom = false; };
 	TArray<FShell> Shells;
 	/** Booms still on their way (a shell far off has faded before its sound arrives): seconds to go, volume. */
-	struct FBoom { float In = 0.f; float Vol = 1.f; };
+	struct FBoom { float In = 0.f; float Vol = 1.f; FVector At = FVector::ZeroVector; };
 	TArray<FBoom> PendingBooms;
 	UPROPERTY(Transient) TObjectPtr<USoundBase> LaunchSound;
 	UPROPERTY(Transient) TArray<TObjectPtr<USoundBase>> BoomSounds;
 	UPROPERTY(Transient) TObjectPtr<USoundBase> CheerSound;
 	UPROPERTY(Transient) TObjectPtr<class USoundAttenuation> LaunchAtt;
 	UPROPERTY(Transient) TObjectPtr<class USoundAttenuation> CheerAtt;
+	/** A burst's boom: placed where it burst (heard from there), its level by the distance already (Boom's Vol). */
+	UPROPERTY(Transient) TObjectPtr<class USoundAttenuation> BoomAtt;
 	bool bCheered = false;
-	void Boom(float Vol);
+	void Boom(float Vol, const FVector& At);
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Bursts;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Trails;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> BurstMats;
