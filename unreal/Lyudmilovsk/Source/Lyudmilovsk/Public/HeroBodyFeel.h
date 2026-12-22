@@ -98,6 +98,8 @@ private:
 	float ShiverNow = 0.f;
 	bool bByFire = false;
 
+	/** Seconds the right hand has been free for these poses (no other owner, no reach, nothing equipped). */
+	float RightFreeFor = 0.f;
 	/** What this put into the hand this frame (Used*) and keeps now (*Mine): what is no longer used is let go at the end of
 	 *  the frame. */
 	bool bTouchMine = false;

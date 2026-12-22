@@ -534,11 +534,19 @@ void UHeroBodyFeelSubsystem::Tick(float DeltaTime)
 	// bars, a rung, a seat or in the water)
 	const bool bTaken = Hero->IsHandTaken() || Hero->IsSeated() || Reach->IsBusy();
 	const bool bOthersHold = Reach->HoldTakenByOther(this) || (Reach->HasOverrideHold() && !Reach->OverrideIsFrom(this));
-	const bool bRightFree = !bTaken && !bOthersHold && (!Inv || Inv->EquippedItem().IsNone());
+	// the right hand is left to whatever may want it next: only once it has been free a moment (a bird called from the diary
+	// takes the hand the frame the book is down; set here first, this hold made the call give up at once)
+	const bool bRightOpen = !bTaken && !bOthersHold && (!Inv || Inv->EquippedItem().IsNone());
+	RightFreeFor = bRightOpen ? FMath::Min(RightFreeFor + Dt, 1.f) : 0.f;
+	const bool bRightFree = bRightOpen && RightFreeFor > 0.4f;
+	// and not on a railing while another line has the prompt slot (a cat to pet, a door): the rail's touch is an override
+	// renewed every frame, which AnimalFriends' StartHand (and others) refuse to take the hand from, and it never let go
+	const ULyudInventoryUI* PromptUI = ULyudInventoryUI::Get(World);
+	const bool bPromptUp = PromptUI && PromptUI->GetPromptOwner();
 	const bool bLeftFree = !bTaken && !bOthersHold && (bLeftMine || Reach->LeftHoldWeight() <= 0.f);
 	if (!WarmHands(Hero, Reach, bRightFree, bLeftFree, Dt))
 	{
-		HandOnRail(Hero, Reach, bRightFree, bLeftFree, Dt);
+		HandOnRail(Hero, Reach, bRightFree && !bPromptUp, bLeftFree, Dt);
 	}
 	ShadeEyes(Hero, Reach, bLeftFree && !bUsedLeft, Dt);
 	ReleaseUnused(Reach);
