@@ -10,6 +10,7 @@
 #include "HAL/IConsoleManager.h"
 #include "HeroCharacter.h"
 #include "LyudInventory.h"
+#include "LyudMath.h"
 #include "LyudText.h"
 #include "NpcDialogue.h"
 #include "UI/LyudGameScreen.h"
@@ -29,6 +30,8 @@ namespace
 
 	/** A viewer lets go when the looker has stepped this far beyond its reach, cm. */
 	constexpr float ViewerLetGo = 70.f;
+	/** Seconds the view takes to turn to a seat's or a viewer's heading. */
+	constexpr float SouthSpotViewEase = 0.5f;
 
 	bool SouthSpotClaimNearest(const ALyudSouthSpot* Spot, float Dist)
 	{
@@ -172,10 +175,7 @@ bool ALyudSouthSpot::Use(AHeroCharacter* H)
 		{
 			return false;
 		}
-		if (APlayerController* PC = Cast<APlayerController>(H->GetController()))
-		{
-			PC->SetControlRotation(FRotator(-5.0, GetActorRotation().Yaw, 0.0));
-		}
+		StartViewEase(H, FRotator(-5.0, GetActorRotation().Yaw, 0.0));
 	}
 	else
 	{
@@ -185,16 +185,44 @@ bool ALyudSouthSpot::Use(AHeroCharacter* H)
 			return false;
 		}
 		Screen->HoldViewer(this);
-		if (APlayerController* PC = Cast<APlayerController>(H->GetController()))
-		{
-			PC->SetControlRotation(FRotator(-3.0, GetActorRotation().Yaw, 0.0));
-		}
+		StartViewEase(H, FRotator(-3.0, GetActorRotation().Yaw, 0.0));
 	}
 	User = H;
 	bUsing = true;
 	SetPrompt(0);
 	UE_LOG(LogTemp, Display, TEXT("SOUTH %s: taken at %s"), *Kind.ToString(), *GetActorLocation().ToCompactString());
 	return true;
+}
+
+void ALyudSouthSpot::StartViewEase(const AHeroCharacter* Hero, const FRotator& To)
+{
+	const APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
+	if (!PC)
+	{
+		return;
+	}
+	ViewFrom = PC->GetControlRotation().GetNormalized();
+	ViewTo = To.GetNormalized();
+	ViewEaseLeft = SouthSpotViewEase;
+}
+
+void ALyudSouthSpot::TickViewEase(float DeltaTime)
+{
+	if (ViewEaseLeft <= 0.f)
+	{
+		return;
+	}
+	ViewEaseLeft = FMath::Max(0.f, ViewEaseLeft - DeltaTime);
+	AHeroCharacter* H = User.Get();
+	APlayerController* PC = H ? Cast<APlayerController>(H->GetController()) : nullptr;
+	if (!PC || !bUsing)
+	{
+		ViewEaseLeft = 0.f;
+		return;
+	}
+	// the shortest way round, eased in and out
+	const float K = LyudMath::Ease(1.f - ViewEaseLeft / SouthSpotViewEase);
+	PC->SetControlRotation((ViewFrom + (ViewTo - ViewFrom).GetNormalized() * K).GetNormalized());
 }
 
 void ALyudSouthSpot::Leave()
@@ -261,6 +289,7 @@ void ALyudSouthSpot::Tick(float DeltaTime)
 			}
 			return;
 		}
+		TickViewEase(DeltaTime);
 		SetPrompt(bScreen ? 0 : 2);
 		if (!bScreen && ANpcTalkDirector::UsePressed(PC, true))
 		{
