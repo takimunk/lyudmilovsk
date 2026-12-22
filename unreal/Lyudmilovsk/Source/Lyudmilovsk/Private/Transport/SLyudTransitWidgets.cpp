@@ -18,6 +18,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
+#include "UI/LyudLeaveKey.h"
 
 namespace LyudTransit
 {
@@ -707,7 +708,7 @@ FText SLyudTransitScreen::Footer() const
 FReply SLyudTransitScreen::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
 {
 	const FKey K = InKeyEvent.GetKey();
-	if (K == EKeys::Escape || K == EKeys::E || K == EKeys::Tab || K == EKeys::M)
+	if (LyudLeave::IsKey(K) || K == EKeys::E || K == EKeys::Tab || K == EKeys::M)
 	{
 		if (ULyudTransportSubsystem* T = Active())
 		{

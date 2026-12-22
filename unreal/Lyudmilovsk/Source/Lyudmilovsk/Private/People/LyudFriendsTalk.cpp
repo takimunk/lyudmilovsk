@@ -20,6 +20,7 @@
 #include "People/PeopleLife.h"
 #include "People/TownTalk.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudLeaveKey.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudFriendsTalk, Log, All);
 
@@ -404,7 +405,7 @@ void ULyudFriends::TalkKeys(APlayerController* PC)
 	{
 		return;
 	}
-	const bool bEsc = PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::SpaceBar);
+	const bool bEsc = LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::SpaceBar);
 	const bool bUse = PC->WasInputKeyJustPressed(EKeys::E);
 	static const FKey Digits[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
 	switch (TalkStep)

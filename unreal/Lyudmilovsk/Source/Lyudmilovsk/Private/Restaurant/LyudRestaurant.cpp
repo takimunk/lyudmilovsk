@@ -42,6 +42,7 @@
 #include "Sky/LyudSky.h"
 #include "Sound/SoundBase.h"
 #include "UI/LyudGameScreen.h"
+#include "UI/LyudLeaveKey.h"
 
 namespace LyudRest
 {
@@ -1967,7 +1968,7 @@ void ALyudRestaurant::TickHero(float DeltaTime)
 	{
 		// Esc (the game menu opens over everything: the card goes down with it), Tab
 		const ULyudGameMenuSubsystem* GameMenu = World->GetSubsystem<ULyudGameMenuSubsystem>();
-		if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab) || (GameMenu && GameMenu->IsOpen()) || HeroSeatIx < 0)
+		if (LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Tab) || (GameMenu && GameMenu->IsOpen()) || HeroSeatIx < 0)
 		{
 			CloseMenu();
 		}

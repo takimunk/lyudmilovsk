@@ -35,6 +35,7 @@
 #include "Sound/SoundWaveProcedural.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
+#include "UI/LyudLeaveKey.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudInstr, Log, All);
 
@@ -601,7 +602,7 @@ void ULyudInstruments::Keys()
 {
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	auto Pressed = [PC](const FKey& K) { return PC->WasInputKeyJustPressed(K); };
-	if (Pressed(EKeys::Escape) || Pressed(EKeys::Tab))
+	if (LyudLeave::Pressed(PC) || Pressed(EKeys::Tab))
 	{
 		if (bList)
 		{

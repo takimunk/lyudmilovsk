@@ -13,6 +13,7 @@ Unreal). Each guards a bug found in the engine on the Mac (2026-12-11) so it doe
   python3 tools/check_engine_data.py        exit 1 on a problem
 """
 import fnmatch
+import glob
 import json
 import os
 import re
@@ -157,11 +158,25 @@ def check_vest():
     return len(slots)
 
 
+def check_leave_key():
+    """Every page or scene that closes on Esc reads "leave" through LyudLeave (UI/LyudLeaveKey.h): Esc, the gamepad's B and
+    Android's Back, so the three always do the same. A raw Esc poll here would leave B and Back doing nothing on it."""
+    n = 0
+    for path in glob.glob(os.path.join(SRC, "**", "*.cpp"), recursive=True):
+        rel = os.path.relpath(path, SRC)
+        text = open(path, encoding="utf-8", errors="replace").read()
+        n += text.count("LyudLeave::")
+        for m in re.finditer(r"WasInputKeyJustPressed\(\s*EKeys::Escape\s*\)|Pressed\(\s*EKeys::Escape\s*\)", text):
+            bad("%s:%d: polls Esc alone; use LyudLeave::Pressed(PC) (Esc, B, Back)" % (rel, text.count("\n", 0, m.start()) + 1))
+    return n
+
+
 def main():
     calls = check_poses()
     radios = check_radios()
     slots = check_vest()
-    print("%d Drive calls, %d radios, %d equip slots: %s" % (calls, radios, slots, "all ok" if not problems else "%d problems" % len(problems)))
+    leaves = check_leave_key()
+    print("%d Drive calls, %d radios, %d equip slots, %d leave-key reads: %s" % (calls, radios, slots, leaves, "all ok" if not problems else "%d problems" % len(problems)))
     return 1 if problems else 0
 
 

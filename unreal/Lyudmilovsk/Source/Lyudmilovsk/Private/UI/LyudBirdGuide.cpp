@@ -32,6 +32,7 @@
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
+#include "UI/LyudLeaveKey.h"
 
 namespace
 {
@@ -590,7 +591,7 @@ void ULyudBirdGuideScreen::Tick(float DeltaTime)
 		const ULyudGameScreen* GameScreen = ULyudGameScreen::Get(World);
 		const bool bOther = (Menu && Menu->IsOpen()) || (GameScreen && GameScreen->IsOpen());
 		// (the pad's B shuts it like the key B; its View is the diary's Tab)
-		const bool bShut = bB || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Tab)
+		const bool bShut = bB || LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Tab)
 			|| PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right) || PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left);
 		if (OpenedFrame != GFrameCounter && (bShut || bOther || !ULyudBirdGuide::IsOwned(World)))
 		{

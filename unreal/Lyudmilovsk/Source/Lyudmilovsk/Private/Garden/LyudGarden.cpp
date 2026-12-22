@@ -42,6 +42,7 @@
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudQuests.h"
 #include "Weather/LyudWeather.h"
+#include "UI/LyudLeaveKey.h"
 #if __has_include("Dev/LyudDev.h")
 #include "Dev/LyudDev.h"
 #define LYUD_GARDEN_DEV 1
@@ -1509,7 +1510,7 @@ void ULyudGarden::TickSow(APlayerController* PC)
 		return;
 	}
 	// Tab (the diary, which does not open over the page) leaves it at once, as the letters' page does
-	if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Tab)
+	if (LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::SpaceBar) || PC->WasInputKeyJustPressed(EKeys::Tab)
 		|| (SowCell < 0 && PC->WasInputKeyJustPressed(EKeys::E)))
 	{
 		CloseSow();
