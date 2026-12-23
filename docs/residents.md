@@ -367,6 +367,34 @@ folder residents-winter-1222/next/):
 - Everything else builds byte for byte as round 1 did (checked: the 14 of the 80 with neither a bob, a beard nor the
   fishing hat).
 
+Round 3, the LODs (same switch; previews in residents-winter-1222/lod/). On the Mac the silver bob02 drew right up
+close but read as a yellow knit hat with dark blotches a little further off. Reproduced in Blender: each section of a
+built model collapse-decimated to the LOD's share (45 / 18 / 6 %, LOD_GROUPS), the Hair texture swapped for the mip
+its texel density asks for at that distance (2x2 averages, alpha scaled per mip for coverage as the import's
+`do_scale_mips_for_alpha_coverage` does, clipped at 0.5), the head at its true pixel size (1080p, 90 degrees) at 4, 8
+and 15 m. The mips are not the problem (plain averaging loses at most 6 % of the tile's solid texels by mip 5, and
+the import already scales mip alpha for coverage); the geometry is: at 18 % and more at 6 % the cards shrink and part,
+and the scalp shows through them as skin, pink on fair skin and black on dark (the blotches), and through a
+decimated hat as well.
+- **Scalp in the hair's colour** (`hair_scalp`, after the budget): a ray along the skin's normal from every head
+  vertex (within 6 cm, up to four layers): where it meets a hair card at a solid texel, the vertex has hair over it;
+  where it meets the hat within 3.4 cm, square on (not a cap's brim over the brow), the hat. Body faces with hair over
+  every vertex move to the Hair section, tinted with the hair's colour, their UVs in the middle of the style's largest
+  solid patch (`opaque_spot`: solid in 8 px blocks, eroded to its centre, so it stays solid down to that mip); faces
+  under a hat move to the Cloth section with the hat's own UVs and tint where the ray met it (a face across the hat's
+  UV seam takes its centre's). About 1000-2500 faces on a bob or long hair, 300-650 on short styles and the afro,
+  300-400 under a hat. No triangle, section or draw more (the triangles only change section: Skin ~-2400, Hair
+  +2400 on a bob; the glb's order stays Skin, Hair, Cloth). Up close nothing changes (the faces sat under solid hair or
+  the hat; renders of 12 people at LOD 0 differ by < 0.2 % of pixels); at a distance the hair holds together.
+- **The reducer told to spare the hair** (import side, `RES_NEXT=1 import_residents.py`, untested): build 8's meshes
+  get their own `LOD_Resident8`, the same screen sizes and shares with `sections_to_prioritize` = section 1 (Hair) and
+  `weight_of_prioritization` 2 on LODs 1-3. Simulated as the hair keeping 1.8 times the LOD's share (the clothes and
+  skin give it up): fuller bobs and long hair at 15 m, the hats no worse now that the head under them is the hat's.
+  If UE 5.8's Python lacks those properties the import logs "LOD_Resident8: no section priority" and goes on.
+- Not done: our own LOD meshes (Interchange's glTF translator takes no LODs from a glb, so they would need
+  `import_lod` per mesh from separate files: a pipeline of its own), a fill under the clip value in the hair tiles
+  (it buys 1-2 % coverage at mip 2-3, nothing at mip 5, so not worth the wider strands it gives up close).
+
 To build it: `RES_NEXT=1` (or `--next`) for both `atlases.py` and `build_residents.py`; the sidecars say `build: 8`,
 so a build without the switch rebuilds those models back to 7, and the other way round. Check October first:
 `python3 blender/residents/looks.py` leaves `town_looks.json` unchanged and a default build of any person is the same

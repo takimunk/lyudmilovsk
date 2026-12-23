@@ -53,7 +53,8 @@ BUILD_VERSION = 8 if NEXT else 7   # bump when the build itself changes (forces 
 #                            skull, autumn coats and tights for everyone, even hems)
 #                            8 (NEXT only): close-up pass (resting lids, light brows and beards, lower lashes, wrists in
 #                            the cuffs; atlases.py --next: the lids round the eyes); round 2: bob01/bob02 hug the
-#                            head, finer beards, the fishing hat built (atlases.py --next: bob tiles, beard tile)
+#                            head, finer beards, the fishing hat built (atlases.py --next: bob tiles, beard tile);
+#                            round 3: the scalp under the hair / a hat in the hair's / the hat's section (the LODs)
 
 MAX_BODY_M = 1.88          # CharacterStandard.h MaxNpcHeight 195 cm with hair, shoes and headroom
 BUDGET = 24000             # docs/characters.md: 24k triangles for an adult (18k for a hi3d child; MakeHuman children
@@ -136,6 +137,7 @@ class Data:
     def __init__(self, atlases=ATLASES):
         with open(os.path.join(atlases, "layout.json"), encoding="utf-8") as f:
             self.layout = json.load(f)
+        self.dir = atlases
         # the layout's id: the tiles the UVs point into (an atlas repainted in place needs no rebuild, a moved tile does)
         tiles = {s: sec["tiles"] for s, sec in self.layout["sections"].items()}
         self.layout_id = hashlib.sha1(json.dumps(tiles, sort_keys=True).encode("utf-8")).hexdigest()[:10]
@@ -735,6 +737,9 @@ def build_one(look, data, mats, out_dir):
         print("budget %s: %d -> %d (budget %d)" % (name, total, tris(bm) + sum(tris(p) for p, _ in parts), budget))
     hide_under_layers(parts, body_tree, height, delete=False, covers=covers)   # decimation flattened the covers: again
     if NEXT:
+        scalp = hair_scalp(bm, parts, look, data, mats)
+        if os.environ.get("RES_DEBUG"):
+            print("scalp %s: %d faces to Hair, %d to Cloth" % ((name,) + scalp))
         hair_normals(parts)
 
     # face morphs: the body from its own (kept) vertices, the rest from the nearest body vertices
@@ -1525,6 +1530,200 @@ def hug_hair(co, body_tree, prm, ez, ex, ey):
 
 # NEXT: how far bob02's shading normals lean from their own towards the shell's outward direction (hair_normals;
 # bob01's fringe side went darker with it: not used there)
+_HAIR_ALPHA = {}
+
+
+def hair_alpha(data):
+    """The Hair atlas's alpha (rows from the bottom: row = v * height), read once per process."""
+    if data.dir not in _HAIR_ALPHA:
+        im = bpy.data.images.load(os.path.join(data.dir, data.layout["sections"]["Hair"]["file"]))
+        w, h = im.size
+        px = np.empty(w * h * 4, np.float32)
+        im.pixels.foreach_get(px)
+        _HAIR_ALPHA[data.dir] = px.reshape(h, w, 4)[..., 3].copy()
+        bpy.data.images.remove(im)
+    return _HAIR_ALPHA[data.dir]
+
+
+def opaque_spot(alpha, rect, block=8):
+    """The middle of the largest solid patch of a hair tile, solid at every mip down to the patch's size:
+    -> (u, v, radius in UV) or None."""
+    h, w = alpha.shape
+    x0, x1 = int(round(rect[0] * w)), int(round(rect[2] * w))
+    y0, y1 = int(round(rect[1] * h)), int(round(rect[3] * h))
+    a = alpha[y0:y1, x0:x1]
+    nb_y, nb_x = a.shape[0] // block, a.shape[1] // block
+    a = a[:nb_y * block, :nb_x * block].reshape(nb_y, block, nb_x, block)
+    m = (a.mean((1, 3)) > 0.985) & (a.min((1, 3)) > 0.6)
+    if not m.any():
+        return None
+    k = 0
+    while True:
+        e = m.copy()
+        e[1:] &= m[:-1]; e[:-1] &= m[1:]; e[:, 1:] &= m[:, :-1]; e[:, :-1] &= m[:, 1:]
+        e[0] = e[-1] = False; e[:, 0] = e[:, -1] = False
+        if not e.any():
+            break
+        m, k = e, k + 1
+    ys, xs = np.nonzero(m)
+    cy, cx = ys.mean(), xs.mean()
+    j = int(np.argmin((ys - cy) ** 2 + (xs - cx) ** 2))
+    u = (x0 + (xs[j] + 0.5) * block) / w
+    v = (y0 + (ys[j] + 0.5) * block) / h
+    return u, v, (k + 0.5) * block / w
+
+
+def _ray_layers(tree, o, n, left, test, depth=4):
+    """First hit along n (from o, within left m, up to depth layers) that test(loc, tri) accepts, or None."""
+    for _ in range(depth):
+        loc, _n, ti, dist = tree.ray_cast(o, n, left)
+        if loc is None:
+            return None
+        if test(loc, ti):
+            return loc, ti
+        left -= dist + 0.0005
+        o = loc + n * 0.0005
+        if left <= 0:
+            return None
+    return None
+
+
+class _Shell:
+    """A part's triangles (world), their loops' UVs and tints, as a BVH to cast rays at."""
+    def __init__(self, obj):
+        from mathutils.bvhtree import BVHTree
+        me = obj.data
+        co = np.empty(len(me.vertices) * 3)
+        me.vertices.foreach_get("co", co)
+        self.co = world(obj, co.reshape(-1, 3))
+        self.lay = {}
+        for name in ("UVMap", "TintRG", "TintBA"):
+            a = np.empty(len(me.loops) * 2)
+            me.uv_layers[name].data.foreach_get("uv", a)
+            self.lay[name] = a.reshape(-1, 2)
+        self.tris, self.loops = [], []
+        for p in me.polygons:
+            ls = list(range(p.loop_start, p.loop_start + p.loop_total))
+            for k in range(1, len(ls) - 1):
+                t = (ls[0], ls[k], ls[k + 1])
+                self.tris.append(tuple(me.loops[l].vertex_index for l in t))
+                self.loops.append(t)
+        self.tree = BVHTree.FromPolygons(self.co.tolist(), self.tris)
+
+    def at(self, loc, ti, name):
+        from mathutils import Vector
+        from mathutils.geometry import barycentric_transform
+        a_, b_, c_ = (Vector(self.co[v]) for v in self.tris[ti])
+        la, lb, lc = self.loops[ti]
+        L = self.lay[name]
+        r = barycentric_transform(loc, a_, b_, c_, Vector((*L[la], 0)), Vector((*L[lb], 0)), Vector((*L[lc], 0)))
+        return float(r[0]), float(r[1])
+
+
+def hair_scalp(bm, parts, look, data, mats):
+    """NEXT: the head skin under the hair reads as hair, under a hat as the hat. A ray along the skin's normal from
+    each head vertex (within 6 cm, up to four layers deep): a hat over it, or a hair card whose texel there is solid.
+    Body faces whose every vertex has the hair over it move to the Hair section with the hair's tint, their UVs in a
+    solid patch of the style's own tile (solid down to the patch's mip); under a hat, to the Cloth section with the
+    hat's UVs and tint where the ray met it (a face across one of the hat's UV seams takes its centre's). Up close
+    nothing changes (they sat under solid hair or the hat); at the engine's lower LODs, where the cards and the hat thin
+    out, the scalp no longer shows through as skin-coloured blotches. No triangle more, no section more.
+    -> (faces to Hair, faces to Cloth)"""
+    from mathutils import Vector
+    hair = next((p for p, k in parts if k == "hair"), None)
+    hat = next((p for p, k in parts if (k == "accessory" and p.get("kind") in HAT_KINDS) or
+                (k == "clothes" and p.get("kind") == "fishing_hat")), None)
+    hs = _Shell(hair) if hair is not None and len(hair.data.polygons) else None
+    ts = _Shell(hat) if hat is not None and len(hat.data.polygons) else None
+    spot = None
+    if hs is not None:
+        alpha = hair_alpha(data)
+        ah, aw = alpha.shape
+        spot = opaque_spot(alpha, data.tile["hair/" + hair["res_name"]][1])
+
+        def solid(loc, ti):
+            u, v = hs.at(loc, ti, "UVMap")
+            return alpha[min(ah - 1, max(0, int(v * ah))), min(aw - 1, max(0, int(u * aw)))] > 0.5
+    if spot is None:
+        hs = None
+    if hs is None and ts is None:
+        return 0, 0
+    me = bm.data
+    nv = len(me.vertices)
+    co = np.empty(nv * 3)
+    me.vertices.foreach_get("co", co)
+    co = world(bm, co.reshape(-1, 3))
+    vn = np.empty(nv * 3)
+    me.vertices.foreach_get("normal", vn)
+    vn = vn.reshape(-1, 3) @ np.array(bm.matrix_world)[:3, :3].T
+    vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9)
+    if ts is not None:
+        a_, b_, c_ = (ts.co[np.array(ts.tris)[:, k]] for k in range(3))
+        ts_n = np.cross(b_ - a_, c_ - a_)
+        ts_n /= np.maximum(np.linalg.norm(ts_n, axis=1, keepdims=True), 1e-12)
+    lo_z = min([s.co[:, 2].min() for s in (hs, ts) if s is not None]) - 0.01
+    by = np.zeros(nv, np.int8)              # 1 hair, 2 hat
+    hat_hit = {}
+    for i in np.nonzero(co[:, 2] > lo_z)[0]:
+        n = Vector(vn[i])
+        o = Vector(co[i]) - n * 0.004
+        if ts is not None:
+            # the hat only where it lies on the skull (a cap's brim over the brow is no cover)
+            h = _ray_layers(ts.tree, o, n, 0.034, lambda loc, ti: True, 1)
+            if h is not None and abs(Vector(ts_n[h[1]]).dot(n)) > 0.6:
+                by[i] = 2
+                hat_hit[i] = h
+                continue
+        if hs is not None and _ray_layers(hs.tree, o, n, 0.064, solid) is not None:
+            by[i] = 1
+    names = [m.name for m in me.materials]
+    for sec in ("Hair", "Cloth"):              # the section order stays Skin, Hair, Cloth after the join
+        if sec in mats and mats[sec].name not in names:
+            me.materials.append(mats[sec])
+            names.append(mats[sec].name)
+    uvl = me.uv_layers["UVMap"].data
+    rg, ba = me.uv_layers["TintRG"].data, me.uv_layers["TintBA"].data
+    nh = nc = 0
+    if hs is not None:
+        hi = names.index(mats["Hair"].name)
+        c = co[by == 1].mean(0) if (by == 1).any() else co.mean(0)
+        u0, v0, r = spot
+        hr = look["hair_rgb"]
+    ci = names.index(mats["Cloth"].name)
+    for p in me.polygons:
+        vs = list(p.vertices)
+        kinds = set(int(by[v]) for v in vs)
+        if kinds == {1}:
+            p.material_index = hi
+            for l in range(p.loop_start, p.loop_start + p.loop_total):
+                d = co[me.loops[l].vertex_index] - c
+                az = math.atan2(d[0], -d[1]) / math.pi                     # -1..1 round the head
+                el = max(-1.0, min(1.0, d[2] / 0.12))
+                uvl[l].uv = (u0 + 0.7 * r * az, v0 + 0.7 * r * (aw / ah) * el)
+                rg[l].uv = (hr[0], hr[1])
+                ba[l].uv = (hr[2], 1.0)
+            nh += 1
+        elif 0 not in kinds and 2 in kinds:
+            # under the hat (a hair vertex among them sits under the hat as well): the hat's own texels
+            hv = [v for v in vs if by[v] == 2]
+            got = {v: (ts.at(*hat_hit[v], "UVMap"), ts.at(*hat_hit[v], "TintRG"), ts.at(*hat_hit[v], "TintBA")) for v in hv}
+            uvs = np.array([g[0] for g in got.values()])
+            if np.ptp(uvs, 0).max() > 0.01 or len(hv) < len(vs):
+                ctr = Vector(co[vs].mean(0))
+                nn = Vector(vn[vs].mean(0)).normalized()
+                h = _ray_layers(ts.tree, ctr - nn * 0.004, nn, 0.034, lambda loc, ti: True, 1)
+                if h is None or abs(Vector(ts_n[h[1]]).dot(nn)) <= 0.6:
+                    continue
+                one = (ts.at(*h, "UVMap"), ts.at(*h, "TintRG"), ts.at(*h, "TintBA"))
+                got = {v: one for v in vs}
+            p.material_index = ci
+            for l in range(p.loop_start, p.loop_start + p.loop_total):
+                g = got[me.loops[l].vertex_index]
+                uvl[l].uv, rg[l].uv, ba[l].uv = g
+            nc += 1
+    return nh, nc
+
+
 HAIR_NORMAL_BLEND = {"bob02": 0.7}
 
 
