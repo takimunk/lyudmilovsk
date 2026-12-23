@@ -413,11 +413,11 @@ quest.crow_gift.done.if.done:magpie_key = sato_yuki.crow_magpie_uncle.1
 
 [Korneev_ivan]
 first = korneev_ivan.first.1
+again = korneev_ivan.kite_hint.1
 again = korneev_ivan.again1.1
 again = korneev_ivan.again2.1
 again = hero.korneev_ivan_again3.1 | korneev_ivan.again3.2
 again = korneev_ivan.again4.1
-again = korneev_ivan.kite_hint.1
 sun.low = korneev_ivan.sun_low.1
 sun.day = korneev_ivan.sun_day.1
 quest.hot_corn.carry = korneev_ivan.corn_handover.1 | korneev_ivan.corn_handover.2 | korneev_ivan.corn_handover.3
