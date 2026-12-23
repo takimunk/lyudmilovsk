@@ -50,5 +50,9 @@ private:
 	/** The icons asked for while they load, and the language they were written for. */
 	TArray<FString> IconPaths;
 	FString IconPathsLanguage;
+	/** Deinitialize: the book is shut without its cover's sound. */
+	bool bTearingDown = false;
 	void Lock(bool bLock);
+	/** The book's cover or a leaf (LyudFishFeel: an existing pool) at the hero's eyes. */
+	void PlayBookSound(const char* Pool) const;
 };
