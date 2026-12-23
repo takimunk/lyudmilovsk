@@ -2,6 +2,7 @@
 // headers (plain C++, no engine types): what is checked here is what the game plays.
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Doors/DoorFeelModel.h"
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Food/BiteBeatsModel.h"
+#include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/SitFeelModel.h"
 
 #include <cmath>
 #include <cstdio>
@@ -330,16 +331,79 @@ namespace
 	}
 }
 
+namespace
+{
+	// ---- sitting down (AHeroCharacter::Tick / KeepSeated, HandReach::ApplySit, ULyudBenchSit)
+
+	struct FSitFrame
+	{
+		float T, Turn, Step, Sit, Hands;
+		bool bLanded;
+	};
+
+	template <typename F>
+	void SitDown(F&& Visit)
+	{
+		using namespace LyudSitFeel;
+		float Glide = 0.f, SitAlpha = 0.f;
+		for (int I = 1; I <= 90; ++I)
+		{
+			Glide = std::min(1.f, Glide + Frame / GlideSeconds);
+			const float Target = MayLower(Glide) ? 1.f : SitAlpha;
+			SitAlpha = std::min(Target, SitAlpha + Frame * LowerRate);
+			const float Sit = Smooth(0.f, 1.f, SitAlpha);
+			Visit(FSitFrame{ I * Frame, TurnShare(Glide), StepShare(Glide), Sit, HandsShare(Sit), Landed(SitAlpha) });
+		}
+	}
+
+	void SitChecks()
+	{
+		float TurnedAt = -1.f, LowerAt = -1.f, StepAt = -1.f, HandsAt = -1.f, LandAt = -1.f, SeatedAt = -1.f;
+		float HandsWhenHalfDown = 0.f;
+		SitDown([&](const FSitFrame& F)
+		{
+			if (TurnedAt < 0.f && F.Turn >= 0.9f) TurnedAt = F.T;
+			if (StepAt < 0.f && F.Step > 0.01f) StepAt = F.T;
+			if (LowerAt < 0.f && F.Sit > 0.01f) LowerAt = F.T;
+			if (HandsAt < 0.f && F.Hands > 0.01f) HandsAt = F.T;
+			if (LandAt < 0.f && F.bLanded) LandAt = F.T;
+			if (SeatedAt < 0.f && F.Sit >= 0.999f) SeatedAt = F.T;
+			if (F.Sit >= 0.5f && HandsWhenHalfDown == 0.f) HandsWhenHalfDown = F.Hands + 1e-6f;
+		});
+		CHECK(StepAt > 0.f && StepAt > Frame * 2.f, "the step back starts after the turn has begun (%.2f s)", StepAt);
+		CHECK(LowerAt >= 0.f && TurnedAt >= 0.f && LowerAt >= TurnedAt * 0.5f, "the hips go down once the turn is well on (turned %.2f, lowering %.2f)", TurnedAt, LowerAt);
+		CHECK(HandsAt > LowerAt + 0.1f, "the hands come onto the thighs after the hips start down (%.2f after %.2f)", HandsAt, LowerAt);
+		CHECK(HandsWhenHalfDown < 0.35f, "half way down the hands are still mostly where the walk had them (%.2f)", HandsWhenHalfDown);
+		CHECK(LandAt > TurnedAt && LandAt < SeatedAt + 1e-4f, "the slats' creak lands as the hips land (%.2f s, seated %.2f)", LandAt, SeatedAt);
+		CHECK(SeatedAt > 0.f && SeatedAt <= 0.85f, "seated within a breath (%.2f s)", SeatedAt);
+	}
+
+	void SitTrace()
+	{
+		std::printf("\nsitting down on a bench\n  t      turn  step  hips  hands  slats\n");
+		int I = 0;
+		SitDown([&](const FSitFrame& F)
+		{
+			if (I++ % 3 == 0 && F.T < 0.8f)
+			{
+				std::printf("  %.3f  %.2f  %.2f  %.2f  %.2f   %s\n", F.T, F.Turn, F.Step, F.Sit, F.Hands, F.bLanded ? "creak" : "");
+			}
+		});
+	}
+}
+
 int main(int Argc, char** Argv)
 {
 	if (Argc > 1 && std::strcmp(Argv[1], "trace") == 0)
 	{
 		DoorTrace();
 		BiteTrace();
+		SitTrace();
 		return 0;
 	}
 	DoorChecks();
 	BiteChecks();
+	SitChecks();
 	std::printf("firsthourssim: %d checks, %d failed\n", Checks, Failed);
 	return Failed ? 1 : 0;
 }
