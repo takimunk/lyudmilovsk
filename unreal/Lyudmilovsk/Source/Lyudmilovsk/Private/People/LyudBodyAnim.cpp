@@ -30,6 +30,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Tasks/Task.h"
+#include "UObject/UObjectGlobals.h"
 #include <atomic>
 
 namespace
@@ -288,7 +289,7 @@ int32 LyudAnimFixBits() { return CVarLyudAnimFix.GetValueOnAnyThread(); }
 // once on the game thread (NativeInitializeAnimation) for the workers' Procedural
 static FQuat GFeetClipRest[4] = { FQuat::Identity, FQuat::Identity, FQuat::Identity, FQuat::Identity };
 static std::atomic<bool> GFeetClipRestReady{ false };
-static float GClipPelvisZ = 0.f;          // SK_Guy_a's rest pelvis height in component space
+static std::atomic<float> GClipPelvisZ{ 0.f };   // SK_Guy_a's rest pelvis height in component space (0: not read yet)
 static const FName& FeetBoneName(int32 I)
 {
 	static const FName Names[4] = { TEXT("foot_l"), TEXT("ball_l"), TEXT("foot_r"), TEXT("ball_r") };
@@ -327,26 +328,81 @@ static bool RefCSRotations(const FReferenceSkeleton& Ref, FQuat Out[4])
 	}
 	return true;
 }
-static void LoadFeetClipRest()
+// SK_Guy_a is read once, in the background (LoadPackageAsync, as ULyudPrefetch does): PeopleLife asks for it at world
+// start next to the lip-sync table, and every body's NativeInitializeAnimation asks again (a body with no PeopleLife).
+// Only the five numbers above are kept; the mesh is not held. Until they arrive a body plays as before Fix 64/128 (the
+// clips' own feet, Guy_a's pelvis height); its proxy works the feet out again once they are there. PeopleLife makes no
+// body before FeetClipRestSettled (with its model and clips), so the town's never show those frames.
+namespace FeetClipRestLocal
 {
-	if (GFeetClipRestReady.load())
+	const TCHAR* const GuyPackage = TEXT("/Game/Characters/Humans/Guy_a/SK_Guy_a");
+	const TCHAR* const GuyObject = TEXT("/Game/Characters/Humans/Guy_a/SK_Guy_a.SK_Guy_a");
+	enum class EState : uint8 { None, Loading, Done, Failed };
+	EState State = EState::None;   // game thread only
+
+	void ReadFrom(const USkeletalMesh* Guy)
 	{
-		return;
-	}
-	static bool bTried = false;
-	if (bTried)
-	{
-		return;
-	}
-	bTried = true;
-	if (const USkeletalMesh* Guy = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/Humans/Guy_a/SK_Guy_a.SK_Guy_a")))
-	{
-		GClipPelvisZ = RefCSPelvisZ(Guy->GetRefSkeleton());
+		GClipPelvisZ.store(RefCSPelvisZ(Guy->GetRefSkeleton()), std::memory_order_relaxed);
 		if (RefCSRotations(Guy->GetRefSkeleton(), GFeetClipRest))
 		{
-			GFeetClipRestReady.store(true);
+			GFeetClipRestReady.store(true);   // after the rotations: the workers read them only once this says so
 		}
+		State = EState::Done;
 	}
+}
+static void LoadFeetClipRest()
+{
+	namespace FL = FeetClipRestLocal;   // no using-directive: unity files bring other State/EState in through file-scope usings
+	if (FL::State == FL::EState::Done || FL::State == FL::EState::Loading || !IsInGameThread())
+	{
+		return;
+	}
+	if (FL::State == FL::EState::Failed)
+	{
+		// the background load came back without it: one synchronous try (a missing asset costs nothing), then never again
+		FL::State = FL::EState::Done;
+		UE_LOG(LogTemp, Warning, TEXT("LyudBody: the background load of SK_Guy_a failed, loading it synchronously (feet rest)"));
+		if (const USkeletalMesh* Guy = LoadObject<USkeletalMesh>(nullptr, FL::GuyObject, nullptr, LOAD_NoWarn | LOAD_Quiet))
+		{
+			FL::ReadFrom(Guy);
+		}
+		return;
+	}
+	// already in memory (Guy_a is also a townsperson's look): read on the spot
+	if (const USkeletalMesh* Guy = FindObject<USkeletalMesh>(nullptr, FL::GuyObject))
+	{
+		FL::ReadFrom(Guy);
+		return;
+	}
+	FL::State = FL::EState::Loading;
+	LoadPackageAsync(FL::GuyPackage, FLoadPackageAsyncDelegate::CreateLambda(
+		[](const FName&, UPackage* Loaded, EAsyncLoadingResult::Type Result)
+		{
+			// game thread; nothing has collected the package since it arrived
+			const USkeletalMesh* Guy = Loaded && Result == EAsyncLoadingResult::Succeeded
+				? FindObject<USkeletalMesh>(nullptr, FL::GuyObject) : nullptr;
+			if (Guy)
+			{
+				FL::ReadFrom(Guy);
+			}
+			else
+			{
+				FL::State = FL::EState::Failed;
+			}
+		}));
+}
+
+void ULyudBodyAnimInstance::PrefetchFeetClipRest()
+{
+	check(IsInGameThread());
+	LoadFeetClipRest();
+}
+
+bool ULyudBodyAnimInstance::FeetClipRestSettled()
+{
+	LoadFeetClipRest();
+	// a failed load is retried synchronously by the first body (it would only wait forever otherwise)
+	return FeetClipRestLocal::State != FeetClipRestLocal::EState::Loading;
 }
 static int32 LyudAnimLayerBits() { return CVarLyudAnimLayers.GetValueOnAnyThread(); }
 static TAutoConsoleVariable<int32> CVarEyesShut(TEXT("lyud.Face.Shut"), 0, TEXT("1: every face keeps its eyes shut (tests)."));
@@ -536,8 +592,11 @@ void FLyudBodyAnimProxy::AddReferencedObjects(UAnimInstance* InAnimInstance, FRe
 void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 {
 	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
-	if (BonesFor != &Bones || BonesSerial != Bones.GetSerialNumber() || BonesSerial == 0)
+	// (and once more when the clips' rest arrives from its background load, for a body made before it did)
+	const bool bClipRestReady = GFeetClipRestReady.load();
+	if (BonesFor != &Bones || BonesSerial != Bones.GetSerialNumber() || BonesSerial == 0 || bFeetRestRead != bClipRestReady)
 	{
+		bFeetRestRead = bClipRestReady;
 		BonesFor = &Bones;
 		BonesSerial = Bones.GetSerialNumber();
 		for (int32 I = 0; I < BB_Num; I++)
@@ -550,7 +609,7 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 		// the feet's turn from the clips' rest to this mesh's: none (bFeetRest off) where they agree within 2 deg
 		bFeetRest = false;
 		FQuat Own[4];
-		if (GFeetClipRestReady.load() && RefCSRotations(Bones.GetReferenceSkeleton(), Own))
+		if (bClipRestReady && RefCSRotations(Bones.GetReferenceSkeleton(), Own))
 		{
 			for (int32 K = 0; K < 4; K++)
 			{
@@ -566,18 +625,36 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 	// the air (or sank): the lower ankle goes to this mesh's rest ankle height. Only where the clip stands or walks (its
 	// pelvis near its standing height): a seated pelvis stays on the seat. Set in the local pose, before the component
 	// space pose is made (a pelvis set in component space leaves its already-read children where they were)
-	if (RestAnkleZ > 0.f && GClipPelvisZ > 10.f && (LyudAnimFixBits() & 128) && BoneIdx[BB_Pelvis] != INDEX_NONE
+	const float ClipPelvisZ = GClipPelvisZ.load(std::memory_order_relaxed);
+	if (RestAnkleZ > 0.f && ClipPelvisZ > 10.f && (LyudAnimFixBits() & 128) && BoneIdx[BB_Pelvis] != INDEX_NONE
 		&& BoneIdx[BB_FootL] != INDEX_NONE && BoneIdx[BB_FootR] != INDEX_NONE)
 	{
-		FCSPose<FCompactPose> Read;
-		Read.InitPose(Output.Pose);
+		// (only the pelvis, its parent and the two ankles are read: each worked out down its own chain from the root, in
+		// FCSPose's order and arithmetic, instead of a second copy of the whole pose per body per evaluation)
+		const FCompactPose& LocalPose = Output.Pose;
+		auto ReadCS = [&LocalPose](FCompactPoseBoneIndex Of)
+		{
+			constexpr int32 MaxChain = 48;
+			int32 Chain[MaxChain];
+			int32 Depth = 0;
+			for (FCompactPoseBoneIndex Up = Of; Up.IsValid() && Depth < MaxChain; Up = LocalPose.GetParentBoneIndex(Up))
+			{
+				Chain[Depth++] = Up.GetInt();
+			}
+			FTransform CST = LocalPose[FCompactPoseBoneIndex(Chain[Depth - 1])];
+			for (int32 Down = Depth - 2; Down >= 0; --Down)
+			{
+				CST = LocalPose[FCompactPoseBoneIndex(Chain[Down])] * CST;
+			}
+			return CST;
+		};
 		const FCompactPoseBoneIndex PelvisI(BoneIdx[BB_Pelvis]);
-		const FTransform T = Read.GetComponentSpaceTransform(PelvisI);
-		const float W = FMath::SmoothStep(0.62f, 0.85f, (float)T.GetLocation().Z / GClipPelvisZ);
+		const FTransform T = ReadCS(PelvisI);
+		const float W = FMath::SmoothStep(0.62f, 0.85f, (float)T.GetLocation().Z / ClipPelvisZ);
 		if (W > 0.f)
 		{
-			const float Low = FMath::Min(Read.GetComponentSpaceTransform(FCompactPoseBoneIndex(BoneIdx[BB_FootL])).GetLocation().Z,
-				Read.GetComponentSpaceTransform(FCompactPoseBoneIndex(BoneIdx[BB_FootR])).GetLocation().Z);
+			const float Low = FMath::Min(ReadCS(FCompactPoseBoneIndex(BoneIdx[BB_FootL])).GetLocation().Z,
+				ReadCS(FCompactPoseBoneIndex(BoneIdx[BB_FootR])).GetLocation().Z);
 			// both feet well off the ground (a jump, a step up, the swing of a run) teach it nothing
 			const float Off = (float)Low - RestAnkleZ;
 			if (Off < 18.f)
@@ -590,7 +667,7 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 				FTransform Want = T;
 				Want.AddToTranslation(FVector(0.f, 0.f, -Drop));
 				const FCompactPoseBoneIndex Parent = Output.Pose.GetParentBoneIndex(PelvisI);
-				Output.Pose[PelvisI] = Parent.IsValid() ? Want.GetRelativeTransform(Read.GetComponentSpaceTransform(Parent)) : Want;
+				Output.Pose[PelvisI] = Parent.IsValid() ? Want.GetRelativeTransform(ReadCS(Parent)) : Want;
 			}
 		}
 	}

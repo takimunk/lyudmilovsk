@@ -275,6 +275,8 @@ void UPeopleLifeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 	// and the voice lines' lip-sync table, used at the first spoken line (finding 5)
 	ULyudBodyAnimInstance::PrefetchLipSync();
+	// and the clips' rest (SK_Guy_a's feet and pelvis), read once by every body's feet and standing pelvis
+	ULyudBodyAnimInstance::PrefetchFeetClipRest();
 	// registered now so a load restores Homes and Memory before the life starts
 	if (ULyudSaveSubsystem* Save = ULyudSaveSubsystem::Get(&InWorld))
 	{
@@ -1260,7 +1262,7 @@ ANpcBody* UPeopleLifeSubsystem::BodyFor(int32 Id, bool bNear)
 		const bool bOwnLook = P.bTown && Model != UTF8_TO_TCHAR(P.Mesh.c_str());
 		const bool bModel = ULyudPrefetch::Ready(this, PeopleModelPath(Model), bOwnLook);
 		const bool bClips = ULyudPrefetch::FolderReady(this, TEXT("/Game/Characters/Humans/Anims"));
-		if (!bModel || !bClips)
+		if (!bModel || !bClips || !ULyudBodyAnimInstance::FeetClipRestSettled())
 		{
 			return nullptr;
 		}
@@ -4875,7 +4877,7 @@ bool ANpcBody::IsModelReady(const UObject* WorldContext, const FString& Model)
 	// (bLetGo: every caller releases it once its body holds it; one that never makes the body doesn't hold it forever)
 	const bool bModel = ULyudPrefetch::Ready(WorldContext, PeopleLifeLocal::PeopleModelPath(Model), true);
 	const bool bClips = ULyudPrefetch::FolderReady(WorldContext, TEXT("/Game/Characters/Humans/Anims"));
-	return bModel && bClips;
+	return bModel && bClips && ULyudBodyAnimInstance::FeetClipRestSettled();
 }
 
 void ANpcBody::ReleaseModel(const UObject* WorldContext, const FString& Model)

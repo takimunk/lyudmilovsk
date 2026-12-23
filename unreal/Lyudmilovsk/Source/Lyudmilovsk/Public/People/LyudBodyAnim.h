@@ -153,6 +153,8 @@ struct FLyudBodyAnimProxy : public FAnimInstanceProxy
 	int32 FeetIdx[4] = { INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE };
 	FQuat FeetRest[4] = { FQuat::Identity, FQuat::Identity, FQuat::Identity, FQuat::Identity };
 	bool bFeetRest = false;
+	/** Whether FeetRest was worked out with the clips' rest there (it loads in the background): again once it is. */
+	bool bFeetRestRead = false;
 	/** This mesh's rest ankle height (foot_l in component space): a standing or walking clip's lower ankle is brought to
 	 *  it (lyud.Anim.Fix 128). The clips carry Guy_a's pelvis height; on other legs the soles hung 5-9 cm in the air. */
 	float RestAnkleZ = 0.f;
@@ -225,6 +227,12 @@ public:
 	/** Starts parsing the current language's lip-sync table on a worker (game thread; at world start, from
 	 *  UPeopleLifeSubsystem::OnWorldBeginPlay): the first spoken line then takes it, waiting only if it is not done. */
 	static void PrefetchLipSync();
+	/** Starts the background load of the clips' rest (SK_Guy_a's feet and pelvis, lyud.Anim.Fix 64/128; game thread, at
+	 *  world start from UPeopleLifeSubsystem): read once into five numbers, the mesh not held. */
+	static void PrefetchFeetClipRest();
+	/** True once that load is over (read, or failed: then read synchronously here, once, logged); starts it if not yet.
+	 *  PeopleLife makes no body before it, so no body plays its first frames on the clips' own feet. Game thread. */
+	static bool FeetClipRestSettled();
 	/** Lip-sync for whatever shows a person: their mesh's instance if it is ours. */
 	static bool SpeakLine(USkeletalMeshComponent* Mesh, const FString& LineKey);
 	static void StopLine(USkeletalMeshComponent* Mesh);
