@@ -583,3 +583,27 @@ at the reference pose in `AnimalAnimInstance.cpp`) unless the body brings real l
 true}`), even when an older `animal_bodies.json` or an imported mesh still has weighted lid bones. The Cat keeps its
 lids and blinks. `lyud.Animals.Lids`: 0 none, 1 as the breeds say, 2 every body with lid bones (tests; new bodies).
 A generated head whose eyes were not found gets no lids either.
+
+### Real lids on the generated dog heads (`build_animal.lid_shells`, 2026-12-23)
+
+Laika, Mutt and Shepherd now have `"lids": "shells"`. Their heads still have no lid skin, so each eye gets its own lid
+geometry instead of turning the brow down:
+- **Shape.** Two strips per eye on spheres about the eyeball's middle (the lid bones' pivot), 1.035 and 1.06 eyeball
+  radii. The inner strip carries the lid's edge on `lid2_` (the whole turn); the outer one sits above it on `lid_` (half
+  the turn). At rest both lie under the skin above the eye. Shut, the inner strip covers the lower half of the eye and
+  the outer the upper half. A single strip the whole opening tall reached round the eyeball and out through the
+  forehead.
+- **Fit.** The opening is measured from the eyeball's middle with an inside/outside test (crossings of the skin), and
+  the turn (`lid_close`, at most 150 deg) is the widest opening plus a tuck. The brow does not move and nothing stretches.
+- **Coat.** The strips' UVs read the coat of a narrow band just above each latitude of the eye (2-20 deg over the rim),
+  so they match every coat, and the edge reads the painted rim.
+- **Cost.** 8 x 3 quads per strip: +192 triangles on LOD0 and LOD1. LOD2 and LOD3 keep the eye open.
+- **Engine.** The rig json says `"lids": {..., "geometry": true}`, which lifts the engine's lids-off guard for these
+  breeds. `lid_push` is 1.
+- **Safety.** No lids, and a log line saying why (the eyes not found, no opening at the eye's middle, more than 8% of
+  the strips' points outside the skin at rest or shut). The engine then holds the bones open as before.
+- **Tests.** Done on stand-in generated bodies: the procedural Laika and Shepherd built without brow ridge or eye
+  sockets, exported as `model.glb` with a `head.json`, then built with `--gen`
+  (`renders/animals-1223/lids/<Breed>_standin_lids.jpg`). The stand-in Mutt and the procedural bodies bail out (the
+  eyeball proud of the face): no lids.
+- **To switch off.** `anatomy.py` `"lids": False` per breed, then rebuild. In game, `lyud.Animals.Lids 0`.

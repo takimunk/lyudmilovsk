@@ -477,6 +477,8 @@ def measure_lids(ob):
     elevations there (rad, NaN where shut), the eye's frame, the look's elevation) and B["lid_close"]: the turn that brings the upper rim down onto the lower one in the middle of the eye, plus 6 deg so
     the shut lid tucks past it. Nothing for painted eyes (Maru: the eye is the skin itself, a lid would drag it)."""
     from mathutils.bvhtree import BVHTree
+    if B.get("lids") == "shells" and not B.get("painted_eyes") and not (GEN and B.get("eye_n") is None):
+        return lid_shells(ob)
     if B.get("painted_eyes") or not B.get("lids", True) or (GEN and B.get("eye_n") is None):
         # (painted eyes; a breed whose lids are switched off, anatomy.py "lids": the generated dog heads have no lid
         # skin, the turned brow drew a hard edge over the eye; a generated head whose eyes were not found: the
@@ -531,6 +533,174 @@ def measure_lids(ob):
     log("lids: opening %s deg, close %.1f deg, push %.2f" % ([round(math.degrees(m), 1) for m in mid],
                                                            math.degrees(B["lid_close"]), B["lid_push"]))
     return rims
+
+
+LID_SHELL_R = 1.035    # the lid's shell round the eyeball's middle, in eyeball radii (just clear of the eyeball)
+LID_COLS, LID_ROWS = 9, (0.0, 1 / 3, 2 / 3, 1.0)  # two strips of 8 x 3 quads an eye: +192 triangles on LOD0 and LOD1
+
+
+def lid_shells(ob):
+    """Real upper lids for a head with no lid skin of its own (the generated dogs: a painted eye on smooth skin, the
+    eyeball sunk into it; anatomy.py "lids": "shells"). Per eye a curved strip on a sphere of LID_SHELL_R eyeball radii
+    about the eyeball's middle (the lid bones' pivot), so turning about the lid axis slides it over the eyeball without
+    ever cutting it: at rest it lies tucked under the skin above the eye (the brow, farther from the middle than the
+    strip: hidden), its edge just inside the upper rim; shut, its edge has passed under the lower rim. Rigid on lid2
+    (the whole turn); the skin is not weighted, so the brow does not stretch. Its UVs read the coat of the brow just
+    above each latitude of the eye (its colour, the painted dark rim along its edge), so every coat matches. Joined
+    into LOD0 and LOD1 (export); the coarser LODs keep the eye open (too far to see a blink). Sets B["_lid_shells"]
+    (the objects), B["lid_close"] (the turn: the widest opening plus a tuck), B["lid_push"] 1. None (no lids, logged)
+    when the opening or the brow over it is not found, or the strip would show at rest or when shut."""
+    from mathutils.bvhtree import BVHTree
+    me = ob.data
+    bvh = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    uvd = me.uv_layers.active.data if me.uv_layers.active else None
+    if uvd is None:
+        log("lids: the body has no UVs, no lid shells")
+        return None
+    lats = np.radians(np.linspace(-84, 84, 29))
+    eyes_ = []
+    tuck = math.radians(5.0)
+    for s, c, r, look in AN.lid_eyes(B):
+        E = eye_frame(look)
+        e0 = math.atan2(look[2], math.hypot(look[0], look[1]))
+        R = LID_SHELL_R * r
+
+        def ray(lat, el, far=3.0):
+            de = np.array([math.cos(lat) * math.cos(e0 + el), math.sin(lat), math.cos(lat) * math.sin(e0 + el)])
+            return bvh.ray_cast(mathutils.Vector(c), mathutils.Vector(E @ de), far * r)
+
+        def inside(lat, el, at=R, c=c, E=E, e0=e0, r=r):
+            # (the strip's point at this latitude and elevation under the skin: inside the head, behind the nearest
+            # skin's face)
+            de = np.array([math.cos(lat) * math.cos(e0 + el), math.sin(lat), math.cos(lat) * math.sin(e0 + el)])
+            u = E @ de
+            q = c + u * at
+            # (crossings of the skin on the way out from it along the same line: odd, it is inside; and not just
+            # under the skin's surface, a little below it)
+            n, p0, far = 0, mathutils.Vector(q), 2.0
+            first = None
+            while n < 16:
+                h = bvh.ray_cast(p0, mathutils.Vector(u), far)
+                if h[0] is None:
+                    break
+                first = h[3] if first is None else first
+                n += 1
+                p0 = h[0] + mathutils.Vector(u) * 1e-5
+            return n % 2 == 1 and first > 0.006 * r
+        hidden = inside
+        up_, lo_ = [], []
+        for lat in lats:
+            if hidden(lat, 0.0):
+                up_.append(np.nan)
+                lo_.append(np.nan)
+                continue
+            eu = next((math.radians(a) for a in range(1, 120) if hidden(lat, math.radians(a))), None)
+            el = next((-math.radians(a) for a in range(1, 120) if hidden(lat, -math.radians(a))), None)
+            up_.append(eu if eu is not None and el is not None else np.nan)
+            lo_.append(el if eu is not None and el is not None else np.nan)
+        up_, lo_ = np.array(up_), np.array(lo_)
+        ok = np.isfinite(up_)
+        if not ok[len(lats) // 2]:
+            h = ray(0.0, 0.0)
+            log("lids: eye %s: no opening at the eye's middle (skin %s eyeball radii out along its look), no lid shells" % (
+                s, "-" if h[0] is None else "%.2f" % (h[3] / r)))
+            return None
+        eyes_.append((s, c, r, look, E, e0, R, up_, lo_, ok, ray, inside))
+    close = max(float(np.max((u - l)[k])) for *_a, u, l, k, _r, _h in eyes_) + 2 * tuck + math.radians(4.0)
+    close = min(close, math.radians(150.0))
+    # two strips an eye, one over the other at rest: the inner one (the lid's edge) on lid2, the whole turn; the outer
+    # one (the lid above it) on lid, half the turn. Shut, the inner covers the lower half of the eye and the outer the
+    # upper, overlapping in the middle: each need only be half the opening tall, so at rest they fit under the brow
+    # (one strip the whole opening tall reached round the top of the eyeball and out through the forehead)
+    H = 0.5 * close + math.radians(14.0)
+    strips = (("lid2_", 1.0, 0.0), ("lid_", 1.025, 0.3))      # bone, radius (x R), where on the brow its coat is read
+    objs = []
+    bad = 0
+    n_all = 0
+    for s, c, r, look, E, e0, R, up_, lo_, ok, ray, hidden in eyes_:
+        la, lb = lats[ok].min() - math.radians(4), lats[ok].max() + math.radians(4)
+        cols = np.linspace(la, lb, LID_COLS)
+        # the edge at rest, just under the upper rim (past the corners, where there is no rim, a little higher)
+        past = np.clip(np.maximum(lats[ok].min() - cols, cols - lats[ok].max()) / math.radians(4), 0, 1)
+        eu = np.interp(cols, lats[ok], up_[ok]) + tuck + past * math.radians(10)
+        verts, uvs, faces, groups = [], [], [], []
+        # (the strips' flat quads cut inside the sphere their corners are on, by the half steps across and down: the
+        # corners set out so far that the faces' middles still clear the eyeball)
+        dl = (cols[-1] - cols[0]) / (LID_COLS - 1)
+        dh = H / (len(LID_ROWS) - 1)
+        sag = 1.0 / (math.cos(dl / 2) * math.cos(dh / 2))
+        for bone, kr, uv0 in strips:
+            turn = close if bone == "lid2_" else 0.5 * close
+            base = len(verts)
+            for t in LID_ROWS:
+                for j, lat in enumerate(cols):
+                    el = eu[j] + t * H
+                    d = np.array([math.cos(lat) * math.cos(e0 + el), math.sin(lat), math.cos(lat) * math.sin(e0 + el)])
+                    verts.append(c + (E @ d) * R * kr * sag)
+                    groups.append(bone)
+                    # the brow's coat above this latitude, the skin met along the ray (the edge reads the eye's rim)
+                    # (a narrow band of it just above the rim, ~2-20 deg, the coat round the eye: the strip at rest
+                    # reaches far back over the eyeball, where the skin above it is the forehead's)
+                    uvs.append(skin_uv(me, uvd, ray(lat, eu[j] - tuck + math.radians(2.0 + 14.0 * (uv0 + t))), c))
+                    # under the skin at rest; shut, the inner strip's edge under the lower rim and the outer one's top
+                    # still under the brow (the inner one's top is under the outer one then)
+                    n_all += 1
+                    if not hidden(cols[j], el, R * kr * sag) or (t == (0.0 if bone == "lid2_" else 1.0)) and \
+                            not hidden(cols[j], el - turn, R * kr * sag):
+                        bad += 1
+                        if os.environ.get("LIDS_DEBUG"):
+                            h = ray(cols[j], el)
+                            log("lids debug: %s %s showing t %.2f lat %.0f el %.0f (skin at %s r)" % (
+                                s, bone, t, math.degrees(lat), math.degrees(el), "-" if h[0] is None else "%.2f" % (h[3] / r)))
+            for i in range(len(LID_ROWS) - 1):
+                for j in range(LID_COLS - 1):
+                    q = base + i * LID_COLS + j
+                    faces.append((q, q + 1, q + 1 + LID_COLS, q + LID_COLS))
+        if os.environ.get("LIDS_DEBUG"):
+            log("lids debug: %s upper %s lower %s" % (s, np.round(np.degrees(up_), 0).tolist(), np.round(np.degrees(lo_), 0).tolist()))
+        mesh = bpy.data.meshes.new("Lid_" + s)
+        mesh.from_pydata([tuple(map(float, v)) for v in verts], [], faces)
+        mesh.update()
+        # facing out, away from the eyeball's middle
+        for p in mesh.polygons:
+            if np.dot(np.array(p.normal), np.array(p.center) - c) < 0:
+                p.flip()
+        mesh.update()
+        uv = mesh.uv_layers.new(name=me.uv_layers.active.name)
+        for p in mesh.polygons:
+            p.use_smooth = True
+            for li in p.loop_indices:
+                uv.data[li].uv = uvs[mesh.loops[li].vertex_index]
+        o = link(bpy.data.objects.new("Lid_" + s, mesh))
+        g = np.array(groups)
+        objs.append((o, {b + s: (g == b).astype(float) for b, _k, _u in strips}))
+    B["_lid_shells"] = objs
+    B["lid_close"] = close
+    B["lid_push"] = 1.0
+    log("lids: shells, opening %s deg, close %.1f deg, %d tris an eye, %d of %d points showing" % (
+        [round(math.degrees(float(np.max((u - l)[k]))), 1) for *_a, u, l, k, _r, _h in eyes_], math.degrees(close),
+        2 * len(strips) * (LID_COLS - 1) * (len(LID_ROWS) - 1), bad, n_all))
+    return objs
+
+
+def skin_uv(me, uvd, hit, c):
+    """The skin's UV where a ray met it (BVHTree.ray_cast's result: location, normal, polygon index, distance); the
+    nearest corner's when nothing was met."""
+    loc, _n, pi, _d = hit
+    if loc is None:
+        return (0.0, 0.0)
+    p = me.polygons[pi]
+    vs = [np.array(me.vertices[me.loops[li].vertex_index].co) for li in p.loop_indices]
+    us = [np.array(uvd[li].uv) for li in p.loop_indices]
+    x = np.array(loc)
+    for k in range(1, len(vs) - 1):
+        w = mathutils.geometry.barycentric_transform(mathutils.Vector(x), mathutils.Vector(vs[0]), mathutils.Vector(vs[k]),
+                                                    mathutils.Vector(vs[k + 1]), mathutils.Vector((1, 0, 0)),
+                                                    mathutils.Vector((0, 1, 0)), mathutils.Vector((0, 0, 1)))
+        if min(w) > -1e-3 or k == len(vs) - 2:
+            uv = us[0] * w[0] + us[k] * w[1] + us[k + 1] * w[2]
+            return (float(uv[0]), float(uv[1]))
+    return tuple(us[0])
 
 
 def lid_scale(amount):
@@ -1726,6 +1896,10 @@ def main():
     for ob, bone in ([] if GEN and (B.get("eye_n") is None or B.get("painted_eyes")) else eyes()):
         ob.data.materials.append(eye_mat)
         skin_to(ob, arm, {bone: np.ones(len(ob.data.vertices))})
+    for ob, groups in B.get("_lid_shells") or []:
+        # the lids' shells: the body's own coat (their UVs read the brow's), rigid on lid2 (the edge) and lid
+        ob.data.materials.append(mat_body)
+        skin_to(ob, arm, groups)
     if B.get("kind") == "dog":
         for ob, bone in mouth_parts(skin):
             skin_to(ob, arm, bone if isinstance(bone, dict) else {bone: np.ones(len(ob.data.vertices))})
@@ -1741,7 +1915,7 @@ def main():
         hd = B["head_r"][1] * 9.0
         render("fur_head", tuple(hx + np.array([hd * 0.85, -hd * 0.55, hd * 0.12])), tuple(hx), lens=85, res=(700, 600))
         render("fur_head_front", tuple(hx + np.array([hd, 0.0, hd * 0.05])), tuple(hx), lens=85, res=(700, 600))
-        if B.get("_lid_rims"):
+        if B.get("_lid_rims") or B.get("_lid_shells"):
             # the lids half down and shut (the engine's blink, Rest's heavy lids, Sleep)
             for nm, amt in (("lids_half", 0.5), ("lids_shut", 1.0)):
                 pose_lids(arm, amt)
@@ -1803,10 +1977,12 @@ def export(arm, lods, acts, lib, eye_mat):
         pb.rotation_quaternion = (1, 0, 0, 0)
         pb.scale = (1, 1, 1)
     eyes_src = [o for o in bpy.data.objects if o.name.startswith(("Eye_", "Mouth_"))]
+    lids_src = [o for o in bpy.data.objects if o.name.startswith("Lid_")]
     for li, o in enumerate(lods):
         o.hide_render = False
         parts = [o]
-        for e in eyes_src:
+        # (the lids' shells only up close: LOD2 and LOD3 keep the eyes open)
+        for e in eyes_src + (lids_src if li <= 1 else []):
             c = copy_object(e, e.name + "_LOD%d" % li)
             if not c.data.uv_layers.get("FurUV"):
                 c.data.uv_layers.new(name="FurUV")
@@ -1820,7 +1996,7 @@ def export(arm, lods, acts, lib, eye_mat):
         if o.data.color_attributes.get("FurH"):
             o.data.color_attributes.active_color = o.data.color_attributes["FurH"]
         # the eye faces have no FurH value: 0
-    for e in eyes_src:
+    for e in eyes_src + lids_src:
         bpy.data.objects.remove(e)
     for o in bpy.data.objects:
         if o.name in ("PCam", "PSun", "PGround"):
@@ -1856,10 +2032,12 @@ def export(arm, lods, acts, lib, eye_mat):
            # the eyelid bones (lid_l, lid_r and their lid2_ children, half the turn each) and the turn that shuts them, for the engine's blinks; none when the skin
            # was not weighted to them (painted eyes, no opening found)
            "lids": {"close_deg": round(math.degrees(B["lid_close"]), 2), "push": round(B.get("lid_push", 1.0), 3),
-                    "out_deg": [round(AN.lid_out_deg(look), 2) for _s, _c, _r, look in AN.lid_eyes(B)]}
-           if B.get("_lid_rims") else None,
+                    "out_deg": [round(AN.lid_out_deg(look), 2) for _s, _c, _r, look in AN.lid_eyes(B)],
+                    # (real lid geometry, lid_shells: the engine lets a generated dog blink only with it)
+                    "geometry": bool(B.get("_lid_shells"))}
+           if B.get("_lid_rims") or B.get("_lid_shells") else None,
            # (the engine keeps a switched-off breed's lids open even on a body imported with weighted lid bones)
-           "lids_off": not B.get("_lid_rims")}
+           "lids_off": not (B.get("_lid_rims") or B.get("_lid_shells"))}
     json.dump(rig, open(os.path.join(OUT, BREED + "_rig.json"), "w"), indent=1)
     log("rig", rig["lod_tris"], rig["speeds_cms"])
 
