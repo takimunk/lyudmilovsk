@@ -292,10 +292,10 @@
     2.5,
     2.5
    ],
-   "lumens": 1100,
-   "colour": "#FFC27A",
+   "lumens": 700,
+   "colour": "#FFBC70",
    "kind": "public",
-   "radius": 7.0
+   "radius": 5.0
   },
   {
    "pos": [
@@ -303,10 +303,10 @@
     3.1,
     5.45
    ],
-   "lumens": 700,
-   "colour": "#FFD6A0",
-   "kind": "public",
-   "radius": 7.0
+   "lumens": 170,
+   "colour": "#FFC890",
+   "kind": "stair",
+   "radius": 3.8
   }
  ],
  "things": [

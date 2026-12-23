@@ -552,7 +552,8 @@ def _rohan_flat(B, Z):
     h2.jar_row(B, 3.6, 28.29, ws["top"], 0.0, n=5, seed=9)
     f(kit.wall_clock, 2.2, 28.4, 0.0, zc=2.0, face="clock_2")
     # light: a lamp in the room
-    B.lamp((2.4, 26.0, Z + 2.1), lumens=380, colour="#FFC386", kind="lobby", radius=5.2, fixture=False)   # r7: dimmer, older
+    B.lamp((2.4, 26.0, Z + 2.1), lumens=380, colour="#FFC386", kind="public", radius=4.6, fixture=False)   # r7: dimmer, older
+    # r9: the house's hours (was lobby r5.2: off on a dark morning, burning at 3 h over a 78-year-old's sleep)
     _r7_hargreaves(B, Z)
     # things
     B.thing("hg_armchair", "seat", (3.55, 25.2, Z + 0.45), 90.0, height=0.45)
