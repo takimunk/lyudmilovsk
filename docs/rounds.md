@@ -35,7 +35,12 @@ After a short wait, whoever lives there opens the door:
   (`WaitSeconds`).
 - **What they say.** One of five sets of lines, by the person's manner (`warmth`, `nerve`) and whether the bell woke them:
   sleepy, nervy, warm, reserved or usual (`AnswerSet`). They take the parcel, and the hero has met them (`NoteMet`).
-- **When nobody is in.** If the person is not at home (not within 25 m of the door, or hidden), a notice goes in the box.
+- **The door.** It is heard opening (`rest_door`) before the parcel goes over in it.
+- **When nobody is in.** If the person is not at home (not within 25 m of the door, or hidden), a notice goes in the box:
+  his hand to its flap, the slip's paper heard (`rest_menu`).
+- **Rung and walked off.** If he is no longer on the step when the wait is out (more than 4.5 m off, or another storey:
+  `StillAtDoor`), the door opens on an empty step behind him (`rounds.gone.*`), the parcel stays in the bag and the flat
+  waits to be rung again.
 
 **Pay.**
 
@@ -43,6 +48,8 @@ After a short wait, whoever lives there opens the door:
 | --- | --- | --- |
 | Paper | 4 ₽ a paper on the step, 3 ₽ near it | 15 ₽ for the whole round by the deadline with three in four papers well placed |
 | Post | 10 ₽ a parcel handed over, 2 ₽ a notice | 10 ₽ for the whole round in time |
+
+The pay is heard going into the pocket (`rest_coins`) with the round's last toast.
 
 **Stamps and the quest.** The collection «Разнос» has one piece for each terrace (`rounds/t1`..`t4`), earned by a paper
 round with three in four papers well placed, and a fifth piece (`rounds/post`) for a post round done to the end. The side
