@@ -373,7 +373,7 @@
  "quest.overdue_journal.desc": "Olya, the Academgorodok librarian, has waited half a year for one magazine. She is too shy to remind the reader.",
  "quest.overdue_journal.ask.log": "Olya from the club, the one who scrolls the forums, works at the Academgorodok library: Wednesday to Saturday, ten to three; in the evenings she is at the club. Something is bothering her, and for once it is not the forum.",
  "quest.overdue_journal.hear_olya.obj": "Talk to Olya",
- "quest.overdue_journal.visit.log": "Lev Zotov, a physicist from the Laboratory, borrowed the magazine \"Cosmos and Us\" in spring and never brought it back. Olya set out to remind him three times and said hello three times. I will ask. On weekdays he works until five; in the evening and at weekends he is around the Academgorodok yard.",
+ "quest.overdue_journal.visit.log": "Lev Zotov, a physicist from the Laboratory, borrowed the magazine \"Cosmos and Us\" in spring and never brought it back. Olya set out to remind him three times and said hello three times. I will ask. On weekdays he works until five; from half past five he sits in the Academgorodok's yard for an hour or so.",
  "quest.overdue_journal.ask_lev.obj": "Ask Lev Zotov about the magazine",
  "quest.overdue_journal.buy.log": "The magazine is found: since April it has been under the leg of an interferometer, holding up half a year of measurements. It is not coming back. Lev gave me forty roubles for a fresh issue. The vending machine at the Academgorodok cable car station, the one with the pendulum, sells \"Cosmos and Us\".",
  "quest.overdue_journal.get_issue.obj": "Buy the magazine \"Cosmos and Us\"",
