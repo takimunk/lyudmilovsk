@@ -1,0 +1,111 @@
+{
+  "run": "run_a",
+  "about": "PRs #286, #290, #294: their 'On the Mac, in order' lists and their audits' 'Must be seen in the engine' sections, as one engine run (docs/interact_run.md). unreal/scripts/test_interact_run.sh run_a",
+  "defaults": {"timeout": 12, "settle": 2.5, "wait": 0.5},
+  "setup": ["lyud.Language en", "lyud.Weather.Preset clear"],
+  "items": [
+    {
+      "id": "door_push",
+      "pr": 286,
+      "title": "A door from the push side: the hand lands on the lever, the lever goes down, the latch clicks, then the leaf swings",
+      "time": "12:00",
+      "tp": "sailing.school",
+      "aim": {"actor": "LyudDoor", "door": "shut", "side": "push", "stand": 140, "z": 100},
+      "act": ["E"],
+      "checks": [
+        {"kind": "hand", "what": "touch", "owner": "LyudDoor"},
+        {"kind": "sound", "id": "sail_cleat_snap"},
+        {"kind": "state", "cmd": "lyud.Door.List {actor}", "match": "open 1 openness 1\\.00"}
+      ],
+      "wait": 0.3,
+      "timeout": 6,
+      "shot": "hand"
+    },
+    {
+      "id": "door_swing_close",
+      "pr": 286,
+      "title": "The same door from the swing side at 60 cm: the leaf stops at his body, he steps back, the camera never passes the leaf",
+      "tp": "sailing.school",
+      "aim": {"actor": "LyudDoor", "door": "shut", "side": "swing", "stand": 60, "z": 100},
+      "act": ["E", {"wait": 2.5}],
+      "checks": [
+        {"kind": "hand", "what": "touch", "owner": "LyudDoor"},
+        {"kind": "state", "cmd": "lyud.Door.List {actor}", "match": "open 1 openness 1\\.00"}
+      ],
+      "wait": 2.5,
+      "timeout": 8
+    },
+    {
+      "id": "door_locked",
+      "pr": 286,
+      "title": "A locked door: the lever stops half way and rattles, the door stays shut",
+      "tp": "sailing.school",
+      "aim": {"actor": "LyudDoor", "door": "shut", "side": "push", "stand": 140, "z": 100},
+      "prep": ["lyud.Door.Lock {actor} 1"],
+      "act": ["E"],
+      "checks": [
+        {"kind": "sound", "id": "sail_rudder_knock"},
+        {"kind": "state", "cmd": "lyud.Door.List {actor}", "match": "open 0 openness 0\\.00 locked 1"}
+      ],
+      "wait": 1.0,
+      "timeout": 5,
+      "after": [{"cmd": "lyud.Door.Lock {actor} 0"}]
+    },
+    {
+      "id": "cakes_counter",
+      "pr": 286,
+      "title": "Store cafe cake counter on a Monday: the fingertip on the glass, 22 roubles, a slice (pastry), the Napoleon stamp",
+      "weekday": "mon",
+      "time": "10:30",
+      "money": 200,
+      "tp": "city.pt.ps_cakes",
+      "aim": {"thing": "P-STORE/f1_cakes"},
+      "act": ["E"],
+      "checks": [
+        {"kind": "hand", "what": "touch", "owner": "LyudCityThings"},
+        {"kind": "sound", "id": "rest_plate"},
+        {"kind": "money", "delta": -22},
+        {"kind": "item", "id": "pastry", "delta": 1},
+        {"kind": "stamp", "stamp": "store_tortes/napoleon"}
+      ],
+      "timeout": 10,
+      "shot": "hand",
+      "after": ["Escape"]
+    },
+    {
+      "id": "school_bust",
+      "pr": 286,
+      "title": "School hall bust: the fingertips rub its nose for 0.8 s, chalk under the finger, the stamp school_hall/bust",
+      "weekday": "tue",
+      "time": "09:30",
+      "tp": "city.pt.sch_hall",
+      "aim": {"thing": "P-SCHOOL/hall_bust"},
+      "act": ["E"],
+      "checks": [
+        {"kind": "hand", "what": "touch", "owner": "LyudCityThings"},
+        {"kind": "sound", "id": "chalk"},
+        {"kind": "stamp", "stamp": "school_hall/bust"}
+      ],
+      "timeout": 8,
+      "shot": "hand",
+      "after": ["Escape"]
+    },
+    {
+      "id": "clinic_eye_lamp",
+      "pr": 286,
+      "title": "Clinic, the eye doctor's desk lamp: pressed nearly straight, the click, only that lamp goes out",
+      "weekday": "tue",
+      "time": "09:30",
+      "tp": "city.pt.clinic_lamps",
+      "aim": {"thing": "P-CLINIC/eye_lamp"},
+      "act": ["E"],
+      "checks": [
+        {"kind": "hand", "what": "touch", "owner": "LyudCityThings"},
+        {"kind": "sound", "id": "mouse_clicks"}
+      ],
+      "timeout": 6,
+      "shot": "hand",
+      "after": ["Escape", {"wait": 0.3}, "E"]
+    }
+  ]
+}
