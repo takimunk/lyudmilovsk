@@ -555,6 +555,7 @@ private:
 	bool bHeroSeatAuto = false;
 	int32 HeroSeatSlot = -1;
 	FVector HeroSeatFront = FVector::ZeroVector;
+	double HeroSeatLookedAt = 0.0;
 	void UpdateThingHolds(bool bReleaseAll);
 	/** The sanatorium's guests (a stay, a room at P-SANATORIUM/...) and the city things' flags that say which of them are in the
 	 *  town now: "guest_<name>" (t_gromov_pyotr: guest_gromov) while here, "guest_<name>_last" on the day they leave too, so the
