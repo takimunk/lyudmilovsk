@@ -1121,8 +1121,11 @@ static void UPeopleLifeSubsystem_TownModels(const LP::FWorld& S, TArray<FString>
 		{
 			continue;
 		}
-		// in winter their winter look where it is imported (town_looks_winter.json), else as in October
-		if (Winter && CVarPeopleOwnBodies.GetValueOnGameThread() != 0)
+		// their own model (the residents generator's, town_looks.json -> "body") once imported, else the pool's look
+		const FString Own = P.Body != P.Mesh ? FString(UTF8_TO_TCHAR(P.Body.c_str())) : FString();
+		// in winter their winter look where it is imported (town_looks_winter.json), else as in October; only for those
+		// with a generated body of their own (the sanatorium's guests wear a story person's model: no W_ either)
+		if (Winter && !Own.IsEmpty() && CVarPeopleOwnBodies.GetValueOnGameThread() != 0)
 		{
 			const FString* Warm = Winter->Find(UTF8_TO_TCHAR(P.Key.c_str()));
 			if (Warm && OwnPackages.Contains(FName(*FPackageName::ObjectPathToPackageName(PeopleModelPath(*Warm)))))
@@ -1132,8 +1135,6 @@ static void UPeopleLifeSubsystem_TownModels(const LP::FWorld& S, TArray<FString>
 				continue;
 			}
 		}
-		// their own model (the residents generator's, town_looks.json -> "body") once imported, else the pool's look
-		const FString Own = P.Body != P.Mesh ? FString(UTF8_TO_TCHAR(P.Body.c_str())) : FString();
 		if (!Own.IsEmpty() && CVarPeopleOwnBodies.GetValueOnGameThread() != 0 && OwnPackages.Contains(FName(*FPackageName::ObjectPathToPackageName(PeopleModelPath(Own)))))
 		{
 			ShownModels[P.Id] = Own;
@@ -1472,14 +1473,20 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 	if (WinterCheckTimer <= 0.f && WinterModels.Num() > 0)
 	{
 		WinterCheckTimer = bSeasonSweep ? 1.f : 20.f;
-		const bool bWant = WinterDressWanted();
+		// (decided once a game day, at its first look: the frost of the edge weeks is the night's, and the afternoon's warmth
+		// the same day doesn't undress the town again)
 		const int32 Forced = CVarPeopleWinterDress.GetValueOnGameThread();
-		if (bWant != bWinterDress && (Forced != AppliedWinterForce || UGameCalendar::NowIn(GetWorld()).GetDate() != WinterDressDay))
+		const FDateTime Today = UGameCalendar::NowIn(GetWorld()).GetDate();
+		if (Forced != AppliedWinterForce || Today != WinterDressDay)
 		{
-			ResolveModels();
-			bSeasonSweep = true;
-			WinterCheckTimer = 1.f;
-			UE_LOG(LogTemp, Display, TEXT("PeopleLife: townsfolk in their %s looks"), bWinterDress ? TEXT("winter") : TEXT("October"));
+			WinterDressDay = Today;
+			if (WinterDressWanted() != bWinterDress)
+			{
+				ResolveModels();
+				bSeasonSweep = true;
+				WinterCheckTimer = 1.f;
+				UE_LOG(LogTemp, Display, TEXT("PeopleLife: townsfolk in their %s looks"), bWinterDress ? TEXT("winter") : TEXT("October"));
+			}
 		}
 		AppliedWinterForce = Forced;
 		if (bSeasonSweep)
