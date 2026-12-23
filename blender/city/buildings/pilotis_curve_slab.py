@@ -1140,7 +1140,7 @@ def _lev_leap(B, th):
     wx, wy = M.p(-1.6, 2.7)
     kit.pendant(B, wx, wy, z1, drop=0.8, kind="cone")
     h2.ceiling_rose(B, wx, wy, z1, r=0.14)
-    B.lamp((wx, wy, z1 - 0.75), lumens=520, colour="#F2F2FF", kind="lobby", radius=4.2, fixture=False)   # r7: a cold north light on the work
+    B.lamp((wx, wy, z1 - 0.75), lumens=420, colour="#F2F2FF", kind="lobby", radius=4.0, fixture=False)   # r7: a cold north light on the work
     B.lamp((*M.p(-1.4, 7.85), Z + 0.9), lumens=140, colour="#FFA860", kind="lobby", radius=3.0, fixture=False)
     # ---- the bed behind a folding screen; the sitting corner on a rug
     kit.screen_divider(B, *M.p(-0.75, 5.65), Z, into, mat="fabric_5")
@@ -1258,8 +1258,12 @@ def _r7_rooms(B, th):
     r7.clip_tiles(m, MF, (min(us), min(vs), max(us), max(vs)), 0.0125, tile=0.3, gap=0.008, clip=lp,
                   mats=("CT_PlasterRed",), seed=5)
     zw = 0.0145
-    r7.worn_path(m, "CT_Concrete", [M.p(-2.85, 8.0), M.p(-2.0, 6.4), M.p(-1.0, 4.2)], zw, w=0.42, seed=7)
-    r7.worn_path(m, "CT_Concrete", [M.p(-2.0, 6.4), M.p(-3.1, 6.9)], zw + 0.0005, w=0.36, seed=8)
+    # the glaze walked off the tiles in scuffs from the back door to the desk and to the bench
+    rnd = random.Random(77)
+    for k, (u, v) in enumerate(((-2.85, 7.9), (-2.6, 7.35), (-2.3, 6.85), (-2.0, 6.35), (-1.75, 5.8), (-1.5, 5.25),
+                                (-1.25, 4.7), (-2.45, 6.65), (-2.8, 6.8))):
+        r7.blot(m, "CT_Concrete", *M.p(u + rnd.uniform(-0.08, 0.08), v), zw + 0.0002 * k, rnd.uniform(0.1, 0.2),
+                rnd.uniform(0.07, 0.14), n=8, seed=60 + k, yaw=rnd.uniform(0, 180))
     for k, (dv, r) in enumerate(((7.72, 0.16), (7.55, 0.09), (7.95, 0.07))):
         r7.blot(m, "CT_ConcreteDark", *Lw.p(0.75 + 0.12 * k, dv), zw + 0.001, r, r * 0.7, n=8, seed=40 + k)
     # light: the two ceiling boxes go; a caged lamp hard over the bench, a green enamel shade over the repair book

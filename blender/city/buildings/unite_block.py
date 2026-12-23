@@ -1306,7 +1306,7 @@ def _services(B):
 # at the window, a worn path from the barber's back door to it.
 TRADES = {
     #       pier cladding, its height, band     shop floor (mats or atlas cell, tile)         worn          blade sign, plate
-    "bake": ("CT_TileWhite", 1.45, "CT_PlasterRed", (("CT_PlasterRed", "CT_PlasterRed", "CT_PlasterRed"), 0.3), "CT_PlasterPink", "sign_bread", "CT_PlasterRed", "CT_PlasterRed"),
+    "bake": ("CT_TileWhite", 1.45, "CT_PlasterRed", (("CT_PlasterRed", "CT_PlasterRed", "CT_PlasterRed"), 0.3), None, "sign_bread", "CT_PlasterRed", "CT_PlasterRed"),
     "fab": ("fabric_3", 2.5, "CT_FrameWhite", ("boards", ("CT_WoodLight", "CT_WoodLight", "CT_Wood")), "CT_Wood", "sign_fabric", "CT_PlasterPink", "CT_PlasterPink"),
     "game": ("boards", 1.3, "CT_PlasterYellow", ("boards", ("CT_Wood", "CT_Wood", "CT_WoodLight")), "CT_WoodLight", "sign_quiet", "CT_PlasterGreen", "CT_PlasterGreen"),
     "news": ("tile_0", 1.25, "CT_PlasterBlue", (("CT_PlasterBlue", "CT_TileWhite"), 0.4), None, "sign_books", "CT_PlasterBlue", "CT_PlasterBlue"),
@@ -1381,6 +1381,9 @@ def _r7_street(B):
     for k in range(11, 22):
         box(m, "CT_ConcreteDark", xb(k) - 0.03, xb(k) + 0.03, YC0 + 0.02, 6.95, zf_, zf_ + 0.002, faces="Z")
     box(m, "CT_ConcreteDark", SX0 + 0.3, SX1 - 0.3, 6.95, 7.0, zf_, zf_ + 0.002, faces="Z")
+    # the street's ceiling: a board-marked beam over every bay line, so the two-storey corridor has a rhythm overhead
+    for k in range(11, 22):
+        box(m, "CT_ConcreteWhite", xb(k) - 0.14, xb(k) + 0.14, YC0, YW, Z_CE - 0.38, Z_CE - 0.004, faces="xXz")
     for key, u in UN.items():
         if key == "tul":
             continue

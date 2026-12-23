@@ -388,10 +388,10 @@
     5.597,
     5.23
    ],
-   "lumens": 520,
+   "lumens": 420,
    "colour": "#F2F2FF",
    "kind": "lobby",
-   "radius": 4.2
+   "radius": 4.0
   },
   {
    "pos": [
@@ -3983,7 +3983,7 @@
  ],
  "tris": {
   "shell": 8898,
-  "detail": 41961,
+  "detail": 41993,
   "windows": 344,
   "dress": 4125
  }
