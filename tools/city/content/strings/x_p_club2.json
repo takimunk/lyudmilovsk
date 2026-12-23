@@ -893,5 +893,105 @@
   "ru": "E — повозиться с паяльником",
   "en": "E — tinker with the soldering iron",
   "ja": "E：はんだごてをいじる"
+ },
+ "city.rassvet.p.honours": {
+  "ru": "E — рассмотреть доску почёта",
+  "en": "E — look at the honour board",
+  "ja": "E：栄誉掲示板を見る"
+ },
+ "city.rassvet.p.photos": {
+  "ru": "E — рассмотреть снимки фотокружка",
+  "en": "E — look at the photo circle's prints",
+  "ja": "E：写真サークルの写真を見る"
+ },
+ "city.rassvet.hon.first": {
+  "ru": "«Лучшие люди «Рассвета»»: двенадцать портретов под фризом, у каждого — кружок или служба. Рамки одинаковые, а улыбки разные: у киномеханика — одними глазами.",
+  "en": "\"Rassvet's best people\": twelve portraits under the frieze, each with a circle or a job. The frames are all alike, the smiles are not: the projectionist smiles with his eyes alone.",
+  "ja": "「ラスヴェートの人びと」。フリーズの下に肖像が十二枚、それぞれにサークルや持ち場が書いてある。額はそろいだが笑顔はまちまちで、映写技師は目だけで笑っている。"
+ },
+ "city.rassvet.hon.1": {
+  "ru": "Киномеханик, тридцать лет у проектора: «ни одной порванной ленты». Кто-то приписал снизу: «кроме «Весёлых ребят» в семьдесят первом».",
+  "en": "The projectionist, thirty years at the projector: \"never a torn reel\". Someone has added underneath: \"except Jolly Fellows in seventy-one\".",
+  "ja": "映写技師、映写機の前で三十年。「フィルムを一度も切らさず」。下に誰かが書き足している。「71年の『陽気な連中』を除く」。"
+ },
+ "city.rassvet.hon.2": {
+  "ru": "Руководитель танцевального кружка: «научила вальсу четыреста человек». На фото она стоит в третьей позиции даже на паспортной карточке.",
+  "en": "The dance circle's teacher: \"taught four hundred people the waltz\". In the photo she stands in third position even for a passport picture.",
+  "ja": "ダンスサークルの先生。「四百人にワルツを教えた」。証明写真なのに、彼女は第三ポジションで立っている。"
+ },
+ "city.rassvet.hon.3": {
+  "ru": "Радиолюбитель Окафор: «связь с сорока странами». Под портретом приколота открытка-QSL из Вальпараисо с пингвином.",
+  "en": "Okafor the radio amateur: \"contacts in forty countries\". A QSL card from Valparaíso with a penguin is pinned under his portrait.",
+  "ja": "アマチュア無線家オカフォル。「四十か国と交信」。肖像の下にバルパライソからのペンギンのQSLカードが留めてある。"
+ },
+ "city.rassvet.hon.4": {
+  "ru": "Гардеробщица: «за сорок лет ни одного потерянного номерка». Это, говорят, рекорд области, и она им гордится больше, чем медалью.",
+  "en": "The cloakroom attendant: \"forty years, not one lost coat tag\". A record for the region, they say, and she is prouder of it than of her medal.",
+  "ja": "クロークの係。「四十年、番号札を一枚もなくさず」。州の記録だそうで、本人は勲章より誇りにしている。"
+ },
+ "city.rassvet.hon.fest": {
+  "ru": "К празднику доску обвили бумажной гирляндой, и портреты выглядывают из-под флажков, как из окон.",
+  "en": "For the holiday the board is wound with a paper garland; the portraits peer out from under the flags like faces at windows.",
+  "ja": "祝日のために掲示板は紙のガーランドで飾られ、肖像が旗の間から窓のようにのぞいている。"
+ },
+ "city.rassvet.hon.dance": {
+  "ru": "С краю, под кнопкой, — новая карточка без фотографии: «Самый вежливый кавалер танцевальных вечеров». Почерк руководительницы кружка. Это про тебя.",
+  "en": "At the edge, under a pin, a new card without a photograph: \"The politest partner of the dance evenings.\" The dance teacher's hand. It means you.",
+  "ja": "端に画びょうで写真のない新しいカード。「ダンスの夕べでいちばん礼儀正しいパートナー」。ダンスの先生の字。君のことだ。"
+ },
+ "city.rassvet.hon.chess": {
+  "ru": "Под доской повесили таблицу шахматной лестницы, и твоя фамилия в ней поднялась на три ступеньки. Карандашом приписано: «гроза завсегдатаев».",
+  "en": "The chess ladder's table hangs under the board now, and your name has climbed three rungs. Pencilled beside it: \"terror of the regulars\".",
+  "ja": "掲示板の下にチェスのはしご表が掛けられ、君の名前が三段上がっている。鉛筆で「常連たちの天敵」と書き添えてある。"
+ },
+ "city.rassvet.hon.films": {
+  "ru": "Киномеханик вписал на поля: «Самый верный зритель сезона — восемь картин!» Кажется, речь о тебе: билетёрша тебе подмигивает.",
+  "en": "The projectionist has written in the margin: \"The season's most faithful viewer: eight films!\" It seems to be you: the ticket clerk winks at you.",
+  "ja": "映写技師が余白に書いた。「今シーズン最も忠実な観客、八本！」君のことらしい。切符係がウインクする。"
+ },
+ "city.rassvet.ph.first": {
+  "ru": "Стенд фотокружка «Мой город»: снимки на кнопках, под каждым — имя и выдержка. Снизу листок: «Кружок собирается по четвергам в семь, проявитель свой».",
+  "en": "The photo circle's screen \"My town\": prints on pins, each with a name and the exposure. A sheet at the bottom: \"The circle meets on Thursdays at seven; bring your own developer.\"",
+  "ja": "写真サークルのスタンド「わたしの町」。写真は画びょうで留められ、それぞれに名前と露出が書いてある。下に紙。「サークルは毎週木曜七時。現像液は各自持参」。"
+ },
+ "city.rassvet.ph.1": {
+  "ru": "Канатная дорога в тумане: одни кабины, троса не видно, будто вагончики плывут сами. «1/60, f 8, рука дрогнула — и хорошо».",
+  "en": "The cable car in fog: cabins only, no rope to be seen, as if they float by themselves. \"1/60, f8, the hand shook, and just as well.\"",
+  "ja": "霧の中のロープウェイ。ゴンドラだけでケーブルが見えず、ひとりでに漂っているようだ。「1/60、f8、手がぶれた。それでよかった」。"
+ },
+ "city.rassvet.ph.2": {
+  "ru": "Рынок в шесть утра: рыбачка взвешивает камбалу, весы качаются. Снимок чуть смазан, а кажется — слышно, как кричат чайки.",
+  "en": "The market at six in the morning: a fishwife weighs a flounder, the scales swinging. A little blurred, yet you can almost hear the gulls.",
+  "ja": "朝六時の市場。魚売りがカレイを量り、はかりが揺れている。少しぶれているのに、カモメの声が聞こえてきそうだ。"
+ },
+ "city.rassvet.ph.3": {
+  "ru": "Портрет старика с голубями на крыше гаража. Подпись: «Мой дед. Голубей у него сорок, имён — сорок одно».",
+  "en": "A portrait of an old man with pigeons on a garage roof. Caption: \"My grandad. He has forty pigeons and forty-one names for them.\"",
+  "ja": "ガレージの屋根で鳩と並ぶ老人の肖像。説明：「祖父。鳩は四十羽、名前は四十一」。"
+ },
+ "city.rassvet.ph.thu": {
+  "ru": "Четверг: руководитель кружка перевешивает снимки, держа кнопки во рту. Кивает тебе, не разжимая губ.",
+  "en": "Thursday: the circle's leader is rehanging the prints with the pins in her mouth. She nods to you without opening her lips.",
+  "ja": "木曜日。サークルのリーダーが画びょうを口にくわえて写真を掛け替えている。口を閉じたまま君にうなずく。"
+ },
+ "city.rassvet.ph.snow": {
+  "ru": "Новый снимок: первый снег на набережной, следы одной собаки поперёк всего кадра.",
+  "en": "A new print: the first snow on the seafront, one dog's tracks right across the frame.",
+  "ja": "新しい一枚。海岸通りの初雪、画面を横切る一匹の犬の足跡。"
+ },
+ "city.rassvet.ph.birds": {
+  "ru": "Под снимками — записка: «Кто в городе снимает птиц — уже пять видов, говорят? Приходите в четверг, покажете негативы». Это про тебя.",
+  "en": "A note under the prints: \"Who is it photographing the town's birds, five kinds already, they say? Come on Thursday and show us the negatives.\" That means you.",
+  "ja": "写真の下にメモ。「町の鳥を撮っているのは誰？もう五種類だとか。木曜に来てネガを見せてください」。君のことだ。"
+ },
+ "city.rassvet.ph.sky": {
+  "ru": "В углу стенда — закат над морем, подписанный «аноним». Ты узнаёшь своё небо: тот вечер, когда облака шли полосами.",
+  "en": "In the screen's corner, a sunset over the sea signed \"anonymous\". You know that sky: your own, the evening the clouds came in bands.",
+  "ja": "スタンドの隅に「匿名」と書かれた海の夕焼け。見覚えのある空だ。雲が帯になって流れたあの晩、君が撮った空。"
+ },
+ "city.rassvet.dev.foyer": {
+  "ru": "«Рассвет»: доска почёта и стенд фотокружка",
+  "en": "Rassvet: the honour board and the photo circle's screen",
+  "ja": "ラスヴェート：栄誉掲示板と写真サークルのスタンド"
  }
 }

@@ -26,6 +26,7 @@
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NpcDialogue.h"
+#include "Sound/SoundBase.h"
 
 namespace
 {
@@ -92,6 +93,17 @@ namespace
 	}
 	/** Out of the flap, down onto the tray, one small bounce and a roll to rest (Tick's Dispensing). */
 	constexpr float DispenseTime = 0.9f;
+	/** Dispensing's shares: out of the flap by VendSlideEnd, on the tray by VendFallEnd, the bounce after. */
+	constexpr float VendSlideEnd = 0.4f;
+	constexpr float VendFallEnd = 0.68f;
+	/** Paying, seconds from E: the fingers at the slot and the coins heard going in; the motor starting (the drop's take); the
+	 *  goods set off so that they hit the tray as the take's thud does (~0.7 s into vending_drop_01). */
+	constexpr float VendCoinsAt = 0.3f;
+	constexpr float VendMotorAt = 0.6f;
+	constexpr float VendThudIn = 0.7f;
+	constexpr float VendPayTime = VendMotorAt + VendThudIn - VendFallEnd * DispenseTime;
+	/** The one take whose thud the goods are timed to (the pool's other take thuds at another moment). */
+	const TCHAR* const VendDropTakePath = TEXT("/Game/Audio/Club/S_vending_drop_01.S_vending_drop_01");
 }
 
 AVendingMachine::AVendingMachine()
@@ -127,6 +139,11 @@ void AVendingMachine::BeginPlay()
 	if (bStockShelves)
 	{
 		bClassic ? StockShelves() : StockShelvesUniversal();
+	}
+	// the drop as one known take (the Club group is in memory from the start: no load on the first buy)
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		DropTake = Sound->LoadOrStandIn(VendDropTakePath);
 	}
 	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 	if (Base)
@@ -290,6 +307,20 @@ FVector AVendingMachine::TrayRest() const
 	return GetActorTransform().TransformPosition(FVector(37.5f + 7.5f, 10.f, 13.f + ABottleItem::BodyRadius + 0.2f));
 }
 
+FVector AVendingMachine::CoinSlot() const
+{
+	// the classic hall machine (build_small.py: the red column on its right, slot at 1.32 m) and the lobbies' universal one
+	// (lobby_props.py: the panel right of the window, slot at 1.14 m); both fronts at x 37.5
+	return GetActorTransform().TransformPosition(bClassic ? FVector(38.6f, -35.f, 132.f) : FVector(38.7f, 39.f, 114.f));
+}
+
+FVector AVendingMachine::ButtonAt(int32 Index) const
+{
+	const int32 Row = Index / 3, Col = Index % 3;
+	return GetActorTransform().TransformPosition(bClassic ? FVector(38.7f, -30.5f - 4.5f * Col, 113.f - 4.2f * Row)
+		: FVector(38.9f, 32.5f + 6.5f * Col, 155.f - 7.5f * Row));
+}
+
 FText AVendingMachine::PromptFor(int32 Sel) const
 {
 	const ULyudInventory* Inv = ULyudInventory::Get(this);
@@ -383,15 +414,19 @@ void AVendingMachine::Buy()
 	{
 		GoodsRot0 = Goods->GetActorQuat();
 	}
-	// the coins go in and the machine drops what was chosen: its own clunk (audio/sounds.json vending_drop) at the flap
-	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+	// the fingers go to the coin slot and feed it (Tick's Paying: the coins heard as they get there, then the motor, then the
+	// goods come out timed to its thud); no hand (too far to the slot, the hand not free): the same beats without it
+	if (AHeroCharacter* Payer = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)))
 	{
-		const FVector Flap = GetActorTransform().TransformPosition(FlapLocal);
-		Sound->PlayEffect(TEXT("rest_coins"), Flap + FVector(0.f, 0.f, 80.f), 0.35f);
-		Sound->PlayEffect(TEXT("vending_drop"), Flap, 0.8f);
+		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Payer))
+		{
+			Reach->TouchToward(CoinSlot(), 0.6f, VendMotorAt + 0.05f, this, 85.f);
+		}
 	}
 	UE_LOG(LogTemp, Warning, TEXT("VENDING bought %s for %d, rubles left %d"), *Sold.ToString(), PriceOf(Flavor), Inv->Rubles);
-	State = EState::Dispensing;
+	State = EState::Paying;
+	bCoinsHeard = false;
+	bMotorOn = false;
 	Clock = 0.f;
 	// the slide out of the flap is animated per frame
 	SetActorTickInterval(0.f);
@@ -441,6 +476,45 @@ void AVendingMachine::Tick(float DeltaSeconds)
 		return;
 	}
 
+	if (State == EState::Paying)
+	{
+		Clock += DeltaSeconds;
+		ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
+		if (!bCoinsHeard && Clock >= VendCoinsAt)
+		{
+			// the coins drop in behind the slot as the fingers are there
+			bCoinsHeard = true;
+			if (Sound)
+			{
+				Sound->PlayEffect(TEXT("rest_coins"), CoinSlot(), 0.35f);
+			}
+		}
+		if (!bMotorOn && Clock >= VendMotorAt)
+		{
+			// the motor turns the spiral; its thud is the goods landing (Dispensing is started to meet it)
+			bMotorOn = true;
+			if (Sound)
+			{
+				const FVector Flap = GetActorTransform().TransformPosition(FlapLocal);
+				if (DropTake)
+				{
+					Sound->PlaySoundAt(DropTake, Flap, 0.8f);
+				}
+				else
+				{
+					Sound->PlayEffect(TEXT("vending_drop"), Flap, 0.8f);
+				}
+			}
+		}
+		if (Clock >= VendPayTime)
+		{
+			State = EState::Dispensing;
+			Clock = 0.f;
+		}
+		UI->SetPrompt(this, FText::GetEmpty());
+		bPromptShown = false;
+		return;
+	}
 	if (State == EState::Dispensing)
 	{
 		Clock += DeltaSeconds;
@@ -452,7 +526,7 @@ void AVendingMachine::Tick(float DeltaSeconds)
 			const FVector Start = GetActorTransform().TransformPosition(FlapLocal - FVector(10.f, 0.f, 0.f));
 			const FVector Mid = GetActorTransform().TransformPosition(FlapLocal + FVector(3.f, 0.f, 0.f));
 			const FVector End = TrayRestFor(Item);
-			constexpr float SlideEnd = 0.4f, FallEnd = 0.68f;
+			constexpr float SlideEnd = VendSlideEnd, FallEnd = VendFallEnd;
 			const bool bBottle = Item->IsA<ABottleItem>();
 			FVector P;
 			if (T < SlideEnd)
@@ -495,8 +569,10 @@ void AVendingMachine::Tick(float DeltaSeconds)
 			}
 			// the hand's steps outlive a machine torn down mid-reach (level end): hold it weakly
 			TWeakObjectPtr<AVendingMachine> Self(this);
-			// (the item is already in the pocket since Buy: the hand only carries it there)
-			if (!Goods || !Reach || !Reach->Take(Reachable, [Self]()
+			// (the item is already in the pocket since Buy: the hand only carries it there; walked off meanwhile, the hand would be
+			// sent across the hall for it: the tray is just cleared)
+			const bool bAtTray = FVector::Dist2D(Hero->GetActorLocation(), GetActorTransform().TransformPosition(FlapLocal)) < UseDistance + 40.f;
+			if (!Goods || !Reach || !bAtTray || !Reach->Take(Reachable, [Self]()
 			{
 				if (AVendingMachine* Me = Self.Get())
 				{
@@ -555,6 +631,15 @@ void AVendingMachine::Tick(float DeltaSeconds)
 			if (PC->WasInputKeyJustPressed(Keys[I]))
 			{
 				Flavor = I;
+				// a finger presses that button (a short touch, fingers curled to point) and it clicks; out of reach: the click alone
+				if (Reach)
+				{
+					Reach->TouchToward(ButtonAt(I), 0.8f, 0.4f, this, 85.f);
+				}
+				if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+				{
+					Sound->PlayEffect(TEXT("sail_block_click"), ButtonAt(I), 0.25f);
+				}
 			}
 		}
 		const ULyudInventory* Inv = ULyudInventory::Get(this);

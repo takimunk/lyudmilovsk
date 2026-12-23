@@ -23,6 +23,7 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Audio/LyudSoundscape.h"
+#include "SitFeelModel.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -79,12 +80,6 @@ namespace LyudDiner
 		if (Dish == TEXT("tea_glass")) { return { 4.2f, 5.25f, 1.3f, true }; }
 		if (Dish == TEXT("bowl")) { return { 8.0f, 3.25f, 1.2f, false }; }
 		return { 12.f, 0.7f, 1.4f, false };       // the plate: the food stands on its top (1.4 cm)
-	}
-
-	USoundBase* Sound(const TCHAR* Name)
-	{
-		const FString Pkg = FString::Printf(TEXT("/Game/Audio/Food/%s"), Name);
-		return FPackageName::DoesPackageExist(Pkg) ? LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("%s.%s"), *Pkg, Name)) : nullptr;
 	}
 
 	/** ALyudDiner::DinerMesh's lookups (weak: the dishes hold their meshes) and the names found to have no mesh (cleared at
@@ -810,13 +805,11 @@ ALyudDinerDish* ALyudDiner::Serve(FName Item)
 		{
 			Screen->Toast(LyudText::Get(TEXT("ui.diner.served"), { FStringFormatArg(ULyudInventory::ItemName(Item).ToString()) }));
 		}
-		if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_plate_01")))
+		// the plate set down on the counter (the soundscape's pool: /Game/Audio/Food/S_diner_plate_01 was never made, and
+		// the serving was silent)
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 		{
-			// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-			{
-				Scape->PlaySoundAt(S, D->GetActorLocation(), 0.6f);
-			}
+			Scape->PlayEffect(TEXT("rest_plate"), D->GetActorLocation(), 0.55f);
 		}
 		UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *Item.ToString(), Spot);
 	}
@@ -1194,13 +1187,10 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			Mug->SetActorLocation(TapC);
 			Pour = EPour::Lever;
 			PourT = 0.f;
-			if (USoundBase* S = LyudDiner::Sound(TEXT("S_clink_01")))
+			// the mug set under the tap (a pool: S_clink_01 was never made)
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 			{
-				// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-				{
-					Scape->PlaySoundAt(S, TapC, 0.4f);
-				}
+				Scape->PlayEffect(TEXT("rest_clink"), TapC, 0.4f);
 			}
 		}
 		break;
@@ -1215,13 +1205,10 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 		{
 			Pour = EPour::Pour;
 			PourT = 0.f;
-			if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_pour_01")))
+			// the coffee running (a pool, a one-shot of the pour's length: S_diner_pour_01 was never made)
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 			{
-				// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-				{
-					Scape->PlaySoundAt(S, TapC, 0.7f);
-				}
+				Scape->PlayEffect(TEXT("rest_pour"), TapC, 0.6f);
 			}
 		}
 		if (Pour == EPour::Pour)
@@ -1436,6 +1423,7 @@ bool ALyudDiner::SitHero(int32 Index)
 	}
 	Hero->SitOn(Base, Local, S.SeatZ * 100.f, ExitLocal);
 	HeroSeat = Index;
+	bSeatLandPending = true;
 	// the view sits down too: to the table (or the counter), a little down, turning there as he sits (it snapped there)
 	SeatLook.Start(PC, FRotator(-14.f, W.Rotator().Yaw, 0.f));
 	StandPromptFor = 3.f;
@@ -1483,7 +1471,22 @@ void ALyudDiner::TickSeats(float DeltaTime)
 		}
 		SeatLooked = -1;
 		StandPromptFor = 0.f;
+		bSeatLandPending = false;
 		return;
+	}
+	// the stool's or the booth's cushion takes his weight as his hips come down on it (silent before)
+	if (bSeatLandPending && (!Hero->IsSeated() || !Seats.IsValidIndex(HeroSeat)))
+	{
+		bSeatLandPending = false;
+	}
+	else if (bSeatLandPending && LyudSitFeel::Landed(Hero->GetSitAlpha()))
+	{
+		bSeatLandPending = false;
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			const FSeat& Sat = Seats[HeroSeat];
+			Scape->PlayEffect(Sat.Kind == TEXT("booth") ? TEXT("sail_bump_plastic") : TEXT("sail_bump_wood"), SeatCushionWorld(Sat), 0.2f);
+		}
 	}
 	// the view on its way to the table (only while he still sits: up again, the look is his)
 	if (SeatLook.IsRunning())

@@ -1,5 +1,5 @@
 {
- "_doc": "School No. 1, second and third pass (depth): the buffet and apples, the timetable by weekday, the bell and the hall clock, the wall newspaper's running stories (the lost bag, the escaped hamster) with weather and festival issues, the lessons of every room (school_subjects stamps), break games and clubs (school_games, school_clubs), staff talk, the watchman and the closed notes. Rules by thing id; words in strings/x_p_school.json. Round 9 (2026-12-22): the classroom's nature corner and desk answer: the fish fed once a day, the flower stand watered, the teacher's green lamp switched with the exercise books under it; the set school_nature (fish, plants, hamster: the young naturalist's badge); the pupils look at the fish and the teacher waters the stand and marks at the desk (tools/town/town_rooms.py chores).",
+ "_doc": "School No. 1, second and third pass (depth): the buffet and apples, the timetable by weekday, the bell and the hall clock, the wall newspaper's running stories (the lost bag, the escaped hamster) with weather and festival issues, the lessons of every room (school_subjects stamps), break games and clubs (school_games, school_clubs), staff talk, the watchman and the closed notes. Rules by thing id; words in strings/x_p_school.json. Round 9 (2026-12-22): the classroom's nature corner and desk answer: the fish fed once a day, the flower stand watered, the teacher's green lamp switched with the exercise books under it; the set school_nature (fish, plants, hamster: the young naturalist's badge); the pupils look at the fish and the teacher waters the stand and marks at the desk (tools/town/town_rooms.py chores). Round 10 (2026-12-22): the entrance hall's pieces answer: the two honour boards read day by day (a pencilled card for the hero once he has earned it), the bust's nose rubbed for luck once a day, the photo screen's school trips; the set school_hall (honours, bust, photos); a glass of kompot from the fruit table's jug at lunch; pupils rub the nose and look at the prints, the director goes round the boards, pupils drink their kompot (town_rooms chores).",
  "shops": {
   "school_canteen": {
    "role": "teacher",
@@ -1988,6 +1988,235 @@
      ]
     }
    ]
+  },
+  "school_hall_honours_e": {
+   "prompt": "city.sch.p.honours_hall",
+   "minutes": 2,
+   "sound": "diary_page",
+   "rotate": "daily",
+   "collect": "school_hall/honours",
+   "lines": [
+    {
+     "k": "city.sch.hon.first",
+     "once": true
+    },
+    {
+     "k": "city.sch.hon.1"
+    },
+    {
+     "k": "city.sch.hon.2"
+    },
+    {
+     "k": "city.sch.hon.3"
+    },
+    {
+     "k": "city.sch.hon.4"
+    },
+    {
+     "k": "city.sch.hon.sept",
+     "date": [
+      "09-01",
+      "09-07"
+     ]
+    },
+    {
+     "k": "city.sch.hon.may",
+     "date": [
+      "05-20",
+      "06-10"
+     ]
+    },
+    {
+     "k": "city.sch.hon.subjects",
+     "count": [
+      "school_subjects",
+      5
+     ]
+    },
+    {
+     "k": "city.sch.hon.nature",
+     "count": [
+      "school_nature",
+      3
+     ]
+    }
+   ]
+  },
+  "school_hall_honours_w": {
+   "like": "school_hall_honours_e",
+   "lines": [
+    {
+     "k": "city.sch.hon.w.first",
+     "once": true
+    },
+    {
+     "k": "city.sch.hon.w.1"
+    },
+    {
+     "k": "city.sch.hon.w.2"
+    },
+    {
+     "k": "city.sch.hon.w.3"
+    },
+    {
+     "k": "city.sch.hon.w.snow",
+     "weather": "snow"
+    },
+    {
+     "k": "city.sch.hon.w.games",
+     "count": [
+      "school_games",
+      3
+     ]
+    },
+    {
+     "k": "city.sch.hon.w.cup",
+     "have": "cups/tt_cup"
+    }
+   ]
+  },
+  "school_hall_bust": {
+   "prompt": "city.sch.p.bust",
+   "minutes": 1,
+   "sound": "chalk",
+   "daily": 1,
+   "collect": "school_hall/bust",
+   "lines": [
+    {
+     "k": "city.sch.bust.first",
+     "once": true
+    },
+    {
+     "k": "city.sch.bust.1",
+     "d": "tue-thu"
+    },
+    {
+     "k": "city.sch.bust.2",
+     "d": "tue-thu"
+    },
+    {
+     "k": "city.sch.bust.3",
+     "d": "tue-thu"
+    },
+    {
+     "k": "city.sch.bust.mon",
+     "d": "mon"
+    },
+    {
+     "k": "city.sch.bust.fri",
+     "d": "fri"
+    },
+    {
+     "k": "city.sch.bust.exams",
+     "date": [
+      "05-20",
+      "06-20"
+     ]
+    },
+    {
+     "k": "city.sch.bust.again",
+     "have": "school_hall/bust",
+     "d": "tue-thu"
+    },
+    {
+     "k": "city.sch.bust.rain",
+     "weather": "rain"
+    }
+   ]
+  },
+  "school_hall_photos": {
+   "prompt": "city.sch.p.photos",
+   "minutes": 3,
+   "sound": "diary_pages",
+   "rotate": "daily",
+   "collect": "school_hall/photos",
+   "lines": [
+    {
+     "k": "city.sch.ph.first",
+     "once": true
+    },
+    {
+     "k": "city.sch.ph.1"
+    },
+    {
+     "k": "city.sch.ph.2"
+    },
+    {
+     "k": "city.sch.ph.3"
+    },
+    {
+     "k": "city.sch.ph.4"
+    },
+    {
+     "k": "city.sch.ph.winter",
+     "festival": [
+      "first_snow",
+      "new_year"
+     ]
+    },
+    {
+     "k": "city.sch.ph.sea",
+     "festival": "sea_festival"
+    },
+    {
+     "k": "city.sch.ph.yours",
+     "count": [
+      "photo_life",
+      3
+     ]
+    }
+   ]
+  },
+  "school_kompot": {
+   "prompt": "city.sch.p.kompot",
+   "minutes": 2,
+   "sound": "rest_pour",
+   "pose": "stand",
+   "give": [
+    [
+     "diner_kompot",
+     1
+    ]
+   ],
+   "daily": 1,
+   "lines": [
+    {
+     "k": "city.sch.kompot.first",
+     "once": true
+    },
+    {
+     "k": "city.sch.kompot.am",
+     "h": [
+      0,
+      11
+     ]
+    },
+    {
+     "k": "city.sch.kompot.noon",
+     "h": [
+      11,
+      14
+     ]
+    },
+    {
+     "k": "city.sch.kompot.noon2",
+     "h": [
+      11,
+      14
+     ]
+    },
+    {
+     "k": "city.sch.kompot.pm",
+     "h": [
+      14,
+      24
+     ]
+    },
+    {
+     "k": "city.sch.kompot.hot",
+     "weather": "warm"
+    }
+   ]
   }
  },
  "rules": {
@@ -2292,6 +2521,21 @@
   },
   "school/class_lamp": {
    "act": "school_class_lamp"
+  },
+  "school/hall_honours_e": {
+   "act": "school_hall_honours_e"
+  },
+  "school/hall_honours_w": {
+   "act": "school_hall_honours_w"
+  },
+  "school/hall_bust": {
+   "act": "school_hall_bust"
+  },
+  "school/hall_photos": {
+   "act": "school_hall_photos"
+  },
+  "school/canteen_kompot": {
+   "act": "school_kompot"
   }
  },
  "quests": [
@@ -2569,6 +2813,14 @@
     "plants",
     "hamster"
    ]
+  },
+  "school_hall": {
+   "title": "city.coll.school_hall.title",
+   "pieces": [
+    "honours",
+    "bust",
+    "photos"
+   ]
   }
  },
  "closed_by": {
@@ -2620,12 +2872,24 @@
  "rewards": {
   "school_nature": {
    "pay": 20
+  },
+  "school_hall": {
+   "pay": 15
   }
  },
  "dev_points": {
   "sch_nature": {
    "thing": "P-SCHOOL/class_aquarium",
    "name": "city.sch.dev.nature"
+  },
+  "sch_hall": {
+   "thing": "P-SCHOOL/hall_bust",
+   "name": "city.sch.dev.hall"
+  },
+  "sch_kompot": {
+   "thing": "P-SCHOOL/canteen_kompot",
+   "name": "city.sch.dev.kompot",
+   "time": "12:00"
   }
  }
 }

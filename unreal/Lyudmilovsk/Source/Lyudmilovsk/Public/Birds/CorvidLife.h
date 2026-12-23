@@ -6,6 +6,7 @@
 #include "World/LyudFrontEnd.h"
 #include "CorvidLife.generated.h"
 
+class ASeedHandful;
 class UInstancedStaticMeshComponent;
 class UStaticMesh;
 namespace LyudBirds { class FWorld; class FCorvids; }
@@ -102,6 +103,20 @@ private:
 	void Dispatch();
 	void Take(int32 Item);
 	int32 Pickable() const;
+	/** A thrown handful down at At: into the corvids' and the birds' worlds (the pile), and its grains (Grains; null: made
+	 *  here, lying scattered) kept on the ground as long as the pile has food, thinning as it is eaten. */
+	void LandFeed(const FVector& At, FName Feed, ASeedHandful* Grains);
+	void TickThrown(float DeltaTime);
+	void ClearThrown();
+	struct FThrown
+	{
+		TWeakObjectPtr<ASeedHandful> Seeds;
+		int32 Pile = -1;
+		float Full = 1.f;
+		float Shown = 1.f;
+	};
+	TArray<FThrown> Thrown;
+	float ThrownClock = 0.f;
 };
 
 /** Draws the corvids' items: one instanced mesh per kind (/Game/Birds/Items/SM_CorvidItem_<Kind>, a placeholder shape until imported). */

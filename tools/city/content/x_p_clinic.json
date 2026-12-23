@@ -1610,6 +1610,64 @@
      "k": "city.xcl.closed_any.3"
     }
    ]
+  },
+  "clinic_desk_lamp_t": {
+   "like": "light_switch",
+   "prompt": "city.clinic.p.desk_lamp",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.clinic.dlamp.t.first",
+     "once": true
+    },
+    {
+     "k": "city.clinic.dlamp.t.1"
+    },
+    {
+     "k": "city.clinic.dlamp.t.2"
+    },
+    {
+     "k": "city.clinic.dlamp.t.3"
+    },
+    {
+     "k": "city.clinic.dlamp.eve",
+     "h": [
+      19,
+      8
+     ]
+    }
+   ]
+  },
+  "clinic_desk_lamp_e": {
+   "like": "light_switch",
+   "prompt": "city.clinic.p.desk_lamp",
+   "minutes": 1,
+   "lines": [
+    {
+     "k": "city.clinic.dlamp.e.first",
+     "once": true
+    },
+    {
+     "k": "city.clinic.dlamp.e.1"
+    },
+    {
+     "k": "city.clinic.dlamp.e.2"
+    },
+    {
+     "k": "city.clinic.dlamp.e.3"
+    },
+    {
+     "k": "city.clinic.dlamp.e.card",
+     "have": "clinic_card/eyes"
+    },
+    {
+     "k": "city.clinic.dlamp.eve",
+     "h": [
+      19,
+      8
+     ]
+    }
+   ]
   }
  },
  "rules": {
@@ -1790,6 +1848,12 @@
   },
   "P-CLINIC/sterilizer_*": {
    "act": "clinic_sterilizer"
+  },
+  "clinic/therapist_lamp": {
+   "act": "clinic_desk_lamp_t"
+  },
+  "clinic/eye_lamp": {
+   "act": "clinic_desk_lamp_e"
   }
  },
  "quests": [
@@ -2145,6 +2209,12 @@
      }
     ]
    ]
+  }
+ },
+ "dev_points": {
+  "clinic_lamps": {
+   "thing": "P-CLINIC/eye_lamp",
+   "name": "city.clinic.dev.lamps"
   }
  }
 }
