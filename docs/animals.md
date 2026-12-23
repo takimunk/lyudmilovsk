@@ -101,6 +101,16 @@ Shepherd and Mutt are lost (the hi3d links expired): `unreal/scripts/export_anim
 and normal map back out of Unreal into `gen/<Breed>/ue/` (local), and `--gen` builds from that when `model.glb` is
 missing (the normal map is reused, not baked). `ANIMTEST_PART=dogfaces` shoots each dog's head standing and barking.
 
+**No head.json, no build (2026-12-23, Maru on the Mac: the cut found 9 faces, the jaw stayed shut in `mouth_open` and the
+inside of the mouth poked through the muzzle).** A generated dog with no `gen/<Breed>/head.json`, or whose LOD0 lip cut
+finds fewer than 20 faces (26-43 on Laika, Mutt and Shepherd), stops the build with the steps to make one:
+`export_animal_source.py <Breed>` in Unreal, then `blender/animals/head_probe.py <Breed>`, which loads `gen/<Breed>/ue`
+the way `--gen` does and proposes `gen/<Breed>/head.proposed.json` (the lips from the muzzle's side profile and the
+texture's dark lip line, the eyes from the dark painted eye) with check renders `ue/head_probe_side.png` and
+`head_probe_front.png`; checked and nudged by hand, it is saved as `head.json`. `--shut-mouth` builds such a dog
+anyway with whole lips: no cut, no mouth parts, the jaw bone holds no skin and every clip's jaw is 0 (rig.json
+`"mouth": false`), so Wiggle, SitWag, Petted, Bark and the rest play with the mouth shut.
+
 
 Bodies are sculpted from signed-distance primitives over each breed's skeleton (a lofted trunk, a thigh mass, the
 shank, paws with four toes; the cat's round head with whisker pads; a dog's head as a lofted wedge; eyes in sockets,
