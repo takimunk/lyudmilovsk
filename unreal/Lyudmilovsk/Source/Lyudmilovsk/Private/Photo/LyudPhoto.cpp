@@ -1085,7 +1085,8 @@ void ULyudPhoto::PoseAtBoard()
 	AHeroCharacter* Hero = LyudPlayer::FirstHero(World, &PC);
 	const ALyudFunfair* Fair = LyudPhotoDetail::FunfairOf(this);
 	FTransform Board;
-	if (!World || !Hero || !PC || !Fair || !Fair->PhotoBoard(Board) || Dark > 0.f || IsAlbumOpen() || InDarkroom())
+	// (held still already: a pose going on, E pressed again in the hole, or a page that holds the keys)
+	if (!World || !Hero || !PC || !Fair || !Fair->PhotoBoard(Board) || Dark > 0.f || IsAlbumOpen() || InDarkroom() || PC->IsMoveInputIgnored())
 	{
 		return;
 	}
@@ -1116,14 +1117,23 @@ void ULyudPhoto::PoseAtBoard()
 	const UCapsuleComponent* Capsule = Hero->GetCapsuleComponent();
 	const float HalfHeight = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 96.f;
 	const FRotator Face(0.f, float(Board.Rotator().Yaw), 0.f);
-	Hero->SetActorLocationAndRotation(Board.TransformPosition(FVector(-LyudPhotoDetail::BoardBehind, HoleY, HalfHeight + 2.f)), Face, false, nullptr,
-		ETeleportType::TeleportPhysics);
+	const FVector InHole = Board.TransformPosition(FVector(-LyudPhotoDetail::BoardBehind, HoleY, HalfHeight + 2.f));
+	Hero->SetActorLocationAndRotation(InHole, Face, false, nullptr, ETeleportType::TeleportPhysics);
 	PC->SetControlRotation(Face);
+	// the step behind the board under a short fade from black (he was carried there in one frame), and he holds still in the
+	// hole until the passer-by's shutter has fallen (LyudPhotoFeel; he could walk off and still be "taken" in it)
+	if (PC->PlayerCameraManager)
+	{
+		PC->PlayerCameraManager->StartCameraFade(1.f, 0.f, LyudPhotoFeel::BoardFadeIn, FLinearColor::Black, false, false);
+	}
+	PC->SetIgnoreMoveInput(true);
+	PC->SetIgnoreLookInput(true);
 	Say(TEXT("ui.photo.pose.smile"));
 	// the first-person view hides the hero's head: shown for the capture (drawn a frame first), hidden again after it
 	TWeakObjectPtr<AHeroCharacter> WeakHero(Hero);
 	FTimerHandle ShowHead;
-	World->GetTimerManager().SetTimer(ShowHead, FTimerDelegate::CreateWeakLambda(this, [this, WeakHero, Board, HoleY]()
+	TWeakObjectPtr<APlayerController> WeakPC(PC);
+	World->GetTimerManager().SetTimer(ShowHead, FTimerDelegate::CreateWeakLambda(this, [this, WeakHero, WeakPC, Board, HoleY, InHole]()
 	{
 		const FName HeadBone(TEXT("head"));
 		AHeroCharacter* Posed = WeakHero.Get();
@@ -1139,9 +1149,23 @@ void ULyudPhoto::PoseAtBoard()
 			return;
 		}
 		FTimerHandle Shutter;
-		ShotWorld->GetTimerManager().SetTimer(Shutter, FTimerDelegate::CreateWeakLambda(this, [this, WeakHero, Board, HoleY, bWasHidden, HeadBone]()
+		ShotWorld->GetTimerManager().SetTimer(Shutter, FTimerDelegate::CreateWeakLambda(this, [this, WeakHero, WeakPC, Board, HoleY, InHole, bWasHidden, HeadBone]()
 		{
-			ShootBoard(Board, HoleY);
+			// he stood still for it; the frame only with him still in the hole (a load or a push carried him off: no frame)
+			if (APlayerController* Posing = WeakPC.Get())
+			{
+				Posing->SetIgnoreMoveInput(false);
+				Posing->SetIgnoreLookInput(false);
+			}
+			const AHeroCharacter* Stood = WeakHero.Get();
+			if (Stood && LyudPhotoFeel::InHole(float(FVector::Dist(Stood->GetActorLocation(), InHole))))
+			{
+				ShootBoard(Board, HoleY);
+			}
+			else
+			{
+				UE_LOG(LogTemp, Display, TEXT("PHOTO the photo board: the hero is no longer in the hole, no frame"));
+			}
 			AHeroCharacter* Again = WeakHero.Get();
 			USkeletalMeshComponent* Mesh = Again ? Again->GetMesh() : nullptr;
 			if (bWasHidden && Mesh)
@@ -1195,6 +1219,8 @@ void ULyudPhoto::ShootBoard(const FTransform& Board, float HoleY)
 	}
 	UE_LOG(LogTemp, Display, TEXT("PHOTO frame %d: the hero in the fair's photo board, sharp %.2f, %d left"), Frame, FaceSharp, S.FramesLeft());
 	Say(TEXT("ui.photo.pose.taken"), { FStringFormatArg(S.FramesLeft()) });
+	// the camera handed back: its strap's buckle
+	PlayPhotoSound(FName(LyudPhotoFeel::BoardBackPool), LyudPhotoFeel::BoardBackVolume);
 }
 
 void ULyudPhoto::LookThrough(const AHeroCharacter& Hero, const FVector& Eye, const FRotator& Look, PhotoModel::FShot& Shot)
