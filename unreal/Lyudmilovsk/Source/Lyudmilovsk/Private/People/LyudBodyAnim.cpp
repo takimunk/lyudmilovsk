@@ -352,42 +352,42 @@ namespace FeetClipRestLocal
 }
 static void LoadFeetClipRest()
 {
-	using namespace FeetClipRestLocal;
-	if (State == EState::Done || State == EState::Loading || !IsInGameThread())
+	namespace FL = FeetClipRestLocal;   // no using-directive: unity files bring other State/EState in through file-scope usings
+	if (FL::State == FL::EState::Done || FL::State == FL::EState::Loading || !IsInGameThread())
 	{
 		return;
 	}
-	if (State == EState::Failed)
+	if (FL::State == FL::EState::Failed)
 	{
 		// the background load came back without it: one synchronous try (a missing asset costs nothing), then never again
-		State = EState::Done;
+		FL::State = FL::EState::Done;
 		UE_LOG(LogTemp, Warning, TEXT("LyudBody: the background load of SK_Guy_a failed, loading it synchronously (feet rest)"));
-		if (const USkeletalMesh* Guy = LoadObject<USkeletalMesh>(nullptr, GuyObject, nullptr, LOAD_NoWarn | LOAD_Quiet))
+		if (const USkeletalMesh* Guy = LoadObject<USkeletalMesh>(nullptr, FL::GuyObject, nullptr, LOAD_NoWarn | LOAD_Quiet))
 		{
-			ReadFrom(Guy);
+			FL::ReadFrom(Guy);
 		}
 		return;
 	}
 	// already in memory (Guy_a is also a townsperson's look): read on the spot
-	if (const USkeletalMesh* Guy = FindObject<USkeletalMesh>(nullptr, GuyObject))
+	if (const USkeletalMesh* Guy = FindObject<USkeletalMesh>(nullptr, FL::GuyObject))
 	{
-		ReadFrom(Guy);
+		FL::ReadFrom(Guy);
 		return;
 	}
-	State = EState::Loading;
-	LoadPackageAsync(GuyPackage, FLoadPackageAsyncDelegate::CreateLambda(
+	FL::State = FL::EState::Loading;
+	LoadPackageAsync(FL::GuyPackage, FLoadPackageAsyncDelegate::CreateLambda(
 		[](const FName&, UPackage* Loaded, EAsyncLoadingResult::Type Result)
 		{
 			// game thread; nothing has collected the package since it arrived
 			const USkeletalMesh* Guy = Loaded && Result == EAsyncLoadingResult::Succeeded
-				? FindObject<USkeletalMesh>(nullptr, GuyObject) : nullptr;
+				? FindObject<USkeletalMesh>(nullptr, FL::GuyObject) : nullptr;
 			if (Guy)
 			{
-				ReadFrom(Guy);
+				FL::ReadFrom(Guy);
 			}
 			else
 			{
-				FeetClipRestLocal::State = EState::Failed;
+				FL::State = FL::EState::Failed;
 			}
 		}));
 }
