@@ -334,6 +334,14 @@ int main(int Argc, char** Argv)
 		{
 			Fail("the fair's look-out, its poster or another stamp counted as a visit to the fair");
 		}
+		// the W-district homes' things are wf_<home>_<thing> too: a look at the bosun's bed is no day at the fair
+		for (const char* Home : { "wf_bosun_bed", "wf_clocks_longcase", "wf_keeper_log", "wf_fisher_catch" })
+		{
+			if (const FTopic* T = M.Data.Match("do", Home); T && T->Id == "fair")
+			{
+				Fail(std::string(Home) + " (a W-district home) counted as a visit to the fair");
+			}
+		}
 		if (M.Data.Match("do", "mk_catch") || M.Data.Match("do", "pu_fish_catch"))
 		{
 			Fail("a fish catch counted as a cat");
