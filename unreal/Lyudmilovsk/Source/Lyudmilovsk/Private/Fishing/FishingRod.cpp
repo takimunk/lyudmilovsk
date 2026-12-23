@@ -2,6 +2,7 @@
 #include "LyudPrimitive.h"
 
 #include "../Sea/FishModel.h"
+#include "FishFeelModel.h"
 #include "../Sea/SeaLifeMeshes.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -25,6 +26,12 @@ namespace
 
 	FString RodFishMeshPath(const FString& Id) { return FString::Printf(TEXT("/Game/Sea/Fish/SM_%s.SM_%s"), *Id, *Id); }
 	FString RodFishSkinPath(const FString& Id) { return FString::Printf(TEXT("/Game/Sea/Fish/T_%s_D.T_%s_D"), *Id, *Id); }
+	/** The fish whose look a species shows while its own is not built (LyudFishFeel::LookAlike), "" for none. */
+	FString RodLookAlikeOf(const FString& Id)
+	{
+		const char* Like = LyudFishFeel::LookAlike(TCHAR_TO_ANSI(*Id));
+		return Like ? FString(ANSI_TO_TCHAR(Like)) : FString();
+	}
 	const TCHAR* RodFishBodyPath = TEXT("/Game/Sea/Underwater/M_LyudFish.M_LyudFish");
 	const TCHAR* RodFishFinPath = TEXT("/Game/Sea/Underwater/M_LyudFishFin.M_LyudFishFin");
 	const TCHAR* RodStandInPath = TEXT("/Game/Sea/M_SeaFish.M_SeaFish");
@@ -444,25 +451,44 @@ bool ALyudFishingRod::PrefetchFish(FName Species)
 	const bool bSkin = ULyudPrefetch::Ready(this, RodFishSkinPath(Id));
 	const bool bBody = ULyudPrefetch::Ready(this, RodFishBodyPath);
 	const bool bFin = ULyudPrefetch::Ready(this, RodFishFinPath);
-	return bMesh && bSkin && bBody && bFin;
+	// a fish not built yet shows its look-alike's: that one loads with it
+	const FString Like = RodLookAlikeOf(Id);
+	const bool bLikeMesh = Like.IsEmpty() || ULyudPrefetch::Ready(this, RodFishMeshPath(Like));
+	const bool bLikeSkin = Like.IsEmpty() || ULyudPrefetch::Ready(this, RodFishSkinPath(Like));
+	return bMesh && bSkin && bBody && bFin && bLikeMesh && bLikeSkin;
 }
 
 bool ALyudFishingRod::ApplyFishLook(FName Species)
 {
 	const FString Id = Species.ToString();
 	UStaticMesh* Mesh = RodFind<UStaticMesh>(RodFishMeshPath(Id));
+	// its own look, or (not built yet: blender/fish/species) its look-alike's mesh and skin together, never a grey sprat
+	// blown up to a salmon's length
+	FString LookId = Id;
+	if (!Mesh)
+	{
+		const FString Like = RodLookAlikeOf(Id);
+		if (!Like.IsEmpty())
+		{
+			Mesh = RodFind<UStaticMesh>(RodFishMeshPath(Like));
+			LookId = Like;
+		}
+	}
 	UMaterialInterface* Body = RodFind<UMaterialInterface>(RodFishBodyPath);
 	if (!Mesh || !Body)
 	{
 		return false;
 	}
+	// the mesh is built at its own species' length: SetFish scales it from that to the catch's
+	const int32 LookS = LyudFish::FindSpecies(TCHAR_TO_ANSI(*LookId));
+	LookLength = LookS >= 0 ? LyudFish::Species(LookS).Length : 0.2f;
 	Fish->SetStaticMesh(Mesh);
 	TArray<UMaterialInstanceDynamic*>* Made = FishMids.Find(Species);
 	if (!Made)
 	{
 		// the species' materials, made the first time it is hooked and kept
 		Made = &FishMids.Add(Species);
-		UTexture2D* Skin = RodFind<UTexture2D>(RodFishSkinPath(Id));
+		UTexture2D* Skin = RodFind<UTexture2D>(RodFishSkinPath(LookId));
 		UMaterialInterface* Fin = RodFind<UMaterialInterface>(RodFishFinPath);
 		const int32 S = LyudFish::FindSpecies(TCHAR_TO_ANSI(*Id));
 		for (int32 Slot = 0; Slot < Mesh->GetStaticMaterials().Num(); Slot++)
@@ -473,7 +499,8 @@ bool ALyudFishingRod::ApplyFishLook(FName Species)
 			if (S >= 0)
 			{
 				const LyudFish::FSpecies& Sp = LyudFish::Species(S);
-				M->SetScalarParameterValue(TEXT("BodyLength"), Sp.Length * 100.f);
+				// the wave runs along the mesh shown (a look-alike's is built at its own length); the rest is the fish's own
+				M->SetScalarParameterValue(TEXT("BodyLength"), LookLength * 100.f);
 				M->SetScalarParameterValue(TEXT("Waves"), Sp.Waves);
 				M->SetScalarParameterValue(TEXT("Eel"), Sp.Bend > 0.8f ? 1.f : 0.f);
 				M->SetScalarParameterValue(TEXT("Amp"), Sp.Bend > 0.8f ? 0.07f : 0.11f);
@@ -527,8 +554,7 @@ void ALyudFishingRod::SetFish(FName Species, float LengthM)
 		}
 	}
 	// every fish its own size, the same species or not: the mesh is built at its species' length (the stand-in at LyudSeaLife::FishLength)
-	const int32 S = LyudFish::FindSpecies(TCHAR_TO_ANSI(*Species.ToString()));
-	const float Built = bStandIn ? LyudSeaLife::FishLength : (S >= 0 ? LyudFish::Species(S).Length : 0.2f);
+	const float Built = bStandIn ? LyudSeaLife::FishLength : LookLength;
 	FTransform Was;
 	Fish->GetInstanceTransform(0, Was, true);
 	Was.SetScale3D(FVector(LengthM / FMath::Max(Built, 0.01f)));

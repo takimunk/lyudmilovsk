@@ -218,6 +218,8 @@ private:
 	TArray<FTransform> LineXf;
 	FName FishSpecies;
 	float FishLength = 0.f;
+	/** The length the shown fish mesh was built at, m: its species', or its look-alike's (LyudFishFeel::LookAlike). */
+	float LookLength = 0.2f;
 	/** The species whose look is still loading (the stand-in shows meanwhile). */
 	FName PendingLook;
 	float PendingCheck = 0.f;
