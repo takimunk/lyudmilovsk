@@ -1833,7 +1833,8 @@ def hair_scalp(bm, parts, look, data, mats):
 BEARD_SHADOW = 1.0         # NEXT: how far the skin under a beard goes toward the beard's colour (at full coverage)
 BEARD_SHADOW_FULL = 0.35   # smoothed coverage that counts as full
 BEARD_SHADOW_PASSES = 8    # smoothing passes over the skin's edges (it fades out ~1 cm past the shell)
-BEARD_SHADOW_RATIO = (0.30, 1.30)   # ... per channel, as a factor on the skin's tint
+BEARD_SHADOW_RATIO = (0.30, 1.00)   # ... per channel, as a factor on the skin's tint: never lighter (a grey or brown beard on
+# dark skin lifted the skin under it by up to 1.3: pale patches, and the tint past 1, out of TEXCOORD_1's range)
 
 
 def beard_shadow(bm, parts, look, data):
@@ -1919,8 +1920,8 @@ def beard_shadow(bm, parts, look, data):
             m = 1.0 + (ratio - 1.0) * a
             r, g = rg[l].uv
             b, amt = ba[l].uv
-            rg[l].uv = (r * m[0], g * m[1])
-            ba[l].uv = (b * m[2], amt)
+            rg[l].uv = (min(r * m[0], 0.998), min(g * m[1], 0.998))
+            ba[l].uv = (min(b * m[2], 0.998), amt)
             done.add(vi)
     return len(done)
 
