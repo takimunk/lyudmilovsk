@@ -31,6 +31,7 @@
    "prompt": "city.job.k1.prompt",
    "minutes": 40,
    "fade": true,
+   "sound": "rest_menu",
    "needs_staff": "seller",
    "daily": 1,
    "closed": "look_kiosk1_prices",
@@ -89,6 +90,7 @@
    "prompt": "city.job.mk.box.prompt",
    "minutes": 30,
    "fade": true,
+   "sound": "sail_bump_wood",
    "needs_staff": "seller",
    "daily": 1,
    "closed": "city.job.mk.closed.*",
@@ -215,7 +217,7 @@
      }
     ],
     "sounds": {
-     "hit": "wind_soft",
+     "hit": "sail_whistle_short",
      "miss": "",
      "end": "rest_bell"
     }
@@ -225,7 +227,7 @@
    "prompt": "city.job.lg.flag.prompt",
    "minutes": 5,
    "needs_staff": "lifeguard",
-   "sound": "wind_soft",
+   "sound": "sail_block_run",
    "daily": 1,
    "closed": "lg_halyard",
    "topics": [

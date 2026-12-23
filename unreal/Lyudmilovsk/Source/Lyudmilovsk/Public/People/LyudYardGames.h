@@ -110,6 +110,9 @@ private:
 	int32 HeroGameUid = -1;
 	float HeroCountShown = -1.f;
 	bool bHeroWasCounting = false;
+	/** He counts at the wall this frame (UpdateHero), and his hand is up over his eyes for it (HoldCountingHand). */
+	bool bHeroCountingNow = false;
+	bool bCountHand = false;
 	FText LastPrompt;
 	/** PromptByKey's last key (a literal's address: compared, never read) and number. */
 	const TCHAR* PromptKey = nullptr;
@@ -121,13 +124,21 @@ private:
 	/** The ground under the things that stay put while a game is drawn (a rope's middle, the goals' bags): traced when
 	 *  first drawn and once a second after, not every frame. */
 	TArray<FShown> RopeGround, PostGround;
+	/** Per ball drawn: whose game it was last frame, its speed and place then (m/s, m): a sudden turn is a kick, heard. */
+	TArray<int32> BallUidWas;
+	TArray<FVector2D> BallVelWas, BallPosWas;
 
 	bool Ensure();
+	/** A load or a new game: the hero is out of whatever game he was in, quietly (no toast, no prompt). */
+	void ForgetHero();
 	void BuildThings();
 	void PlantBushes();
 	void OfferChildren();
 	void UpdateHero(float DeltaTime);
+	void HoldCountingHand();
 	void HandleEvents();
+	/** His round of hide-and-seek is over (RoundEnd of his game; Left: hiders never found): kept as the town keeps deeds. */
+	void NoteHeroRound(const LyudYard::FGame& G, int32 Left);
 	void Present(float DeltaTime);
 	void DriveKid(const LyudYard::FGame& G, const LyudYard::FKid& K, FShown& S, float DeltaTime);
 	void DrawProps();

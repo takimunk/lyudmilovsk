@@ -121,6 +121,31 @@ int main(int Argc, char** Argv)
 		Check(W >= 1.0 && W <= 5.0 && Wn < W && Ws >= 5.0 && Ws <= 7.5, "the wait at the door " + std::to_string(S));
 	}
 
+	// rung and walked off halfway (docs/audits/long_activities_h_1222.md): the door opens on an empty step and the parcel stays
+	// in the bag; whoever waits on the step, or shifts a pace or two, is still there for it
+	{
+		FStop Door;
+		Door.X = 1000.0;
+		Door.Y = 2000.0;
+		Door.Z = 300.0;
+		int Stayed = 0, Rode = 0;
+		for (int S = 0; S < 50; ++S)
+		{
+			const double Wait = WaitSeconds(0.3, S % 5 == 0, S);
+			// waiting: up to 1.4 m/s of fidgeting toward the street for a second, then still
+			Stayed += StillAtDoor(Door, Door.X + 150.0 + std::min(Wait, 1.0) * 140.0, Door.Y, Door.Z + 90.0) ? 1 : 0;
+			// rung and away on the bike at 5 m/s
+			Rode += StillAtDoor(Door, Door.X + 150.0 + Wait * 500.0, Door.Y, Door.Z + 90.0) ? 0 : 1;
+		}
+		Check(Stayed == 50, "whoever waits at the door is there when it opens (" + std::to_string(Stayed) + " of 50)");
+		Check(Rode == 50, "rung and ridden off: the door opens on an empty step (" + std::to_string(Rode) + " of 50)");
+		Check(!StillAtDoor(Door, Door.X + 100.0, Door.Y, Door.Z + 400.0), "a storey up is not at the door");
+		FRound R;
+		R.Begin(EKind::Post, 0, {0, 1}, 0, 9.0, 12.0);
+		// (ULyudRounds::Answer sets nothing for an empty step: the entry is rung again later)
+		Check(R.Left() == 2 && !R.AllDone(), "an empty step leaves the parcel to hand over");
+	}
+
 	// a round's bookkeeping
 	{
 		FRound R;

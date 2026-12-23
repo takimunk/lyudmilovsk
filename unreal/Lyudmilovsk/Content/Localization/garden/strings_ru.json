@@ -73,6 +73,7 @@
  "garden.prompt.sell": "E — сдать урожай на весы ({0} шт.) за {1} руб.",
  "garden.prompt.scales_closed": "Весы закрыты. Откроются в {0}:00.",
  "garden.prompt.jam_wait": "Варенье ещё варится.",
+ "garden.prompt.jar": "E — взять банку варенья со скамейки",
  "garden.prompt.look": "{0}",
  "garden.sow.title": "Что посеять?",
  "garden.sow.keys": "1–9 — посеять   Esc — назад",
