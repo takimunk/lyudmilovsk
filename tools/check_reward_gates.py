@@ -89,7 +89,7 @@ def main():
                 if name in seen:
                     continue
                 # written here (a gate it sets), and not a local of the function
-                if not re.search(r"\b%s\s*(?:=[^=]|\+=|-=|\+\+|\.Add\(|\.Emplace\()" % name, body):
+                if not re.search(r"\b%s\s*(?:=[^=]|\+=|-=|\+\+|\.Add\(|\.Emplace\(|\.FindOrAdd\()" % name, body):
                     continue
                 if re.search(r"\b(?:const\s+)?(?:int32|int64|int|uint8|uint32|auto|bool|float|double|FString|FName|long long)\s+%s\b" % name, body):
                     continue
