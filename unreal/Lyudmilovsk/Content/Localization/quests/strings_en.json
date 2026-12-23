@@ -2003,5 +2003,19 @@
  "quest.yellow_arrow.desc": "This morning it wasn't our usual train that came out of the tunnel, but a bright yellow one. Looks like it only runs at seven in the morning.",
  "quest.yellow_arrow.catch.log": "I saw the Yellow Arrow: a train as yellow as an egg yolk that comes out of the tunnel at seven sharp. The usual one runs every hour; this one, once a day. I need to get up early, buy a ticket at the Beach halt and ride it.",
  "quest.yellow_arrow.ride.obj": "Ride the Yellow Arrow (7:00 from the Beach halt)",
- "quest.yellow_arrow.done": "I rode the Yellow Arrow. Inside it's just like the usual carriage, only the sea outside the window looks warmer. I have a feeling that's not the whole story."
+ "quest.yellow_arrow.done": "I rode the Yellow Arrow. Inside it's just like the usual carriage, only the sea outside the window looks warmer. I have a feeling that's not the whole story.",
+ "line.kid_boy.stars_slept.1": "Did you see them fall? I fell asleep at the window. Mum says I saw three in my sleep. Sleep counts too.",
+ "journal.heard.tyoma_stars_slept": "Tyoma slept through the falling stars at his window, but insists he saw three in his sleep. I didn't argue.",
+ "line.girl_a.sun_green_spot.1": "Did you look at it at noon? I did, through a floppy disk. Now there's a green spot on every line of my code.",
+ "journal.heard.vera_sun_green_spot": "Vera looked at the big sun through a floppy disk and now sees a green spot on her code. I squinted and looked away in time.",
+ "line.nao.town_day_wave.1": "My first Town Day here I thought the parade was waving at me. I waved back at all of them. This year I did it again, on purpose.",
+ "journal.heard.nao_town_day_wave": "Nao waves back at the whole parade every Town Day, on purpose now. Next year I'll stand next to her.",
+ "line.guy_a.sail_next_year.1": "Saw the sails go out? Next year I'm signing up for the Luch. I say that every year. This time I mean it. Like every year.",
+ "journal.heard.stas_sail_next_year": "Stas promises to join the sailing school next year. He promises it every year. I believe him a little.",
+ "line.guy_b.boats_smell_sea.1": "You carried the boats in? I carry boxes at the warehouse all week. Boats at least smell of the sea.",
+ "journal.heard.timur_boats_smell_sea": "Timur says carrying boats beats carrying boxes: boats at least smell of the sea. My arms agree with him.",
+ "line.nao.town_was_waiting.1": "You went up to the cable car? From up there the town looks as if it's been waiting for someone.",
+ "journal.heard.nao_town_was_waiting": "Nao says that from the cable car the town looks as if it had been waiting for someone. I didn't ask whom.",
+ "line.owner.spring_smell.1": "You smell of the spring. Iron and warm stone. Somebody's been drinking the water at the Druzhba.",
+ "journal.heard.owner_spring_smell": "From his booth the owner smelled the spring on me: iron and warm stone. I only drank one bottle."
 }
