@@ -34,6 +34,8 @@
 #include "Plants/ProceduralForest.h"
 #include "Plants/ProceduralPlant.h"
 #include "UI/LyudGameScreen.h"
+#include "People/LyudFriends.h"
+#include "UI/LyudQuests.h"
 
 // (named, not anonymous: unity builds put files of this folder together, and other files have helpers of these names)
 namespace LyudYardDraw
@@ -820,6 +822,10 @@ void ULyudYardGames::HandleEvents()
 					GS->Toast(LyudText::Get(TEXT("yard.toast.not_found")));
 				}
 			}
+			if (bHeros && HeroGi >= 0)
+			{
+				NoteHeroRound(Model->Games[(size_t)HeroGi], E.Other);
+			}
 			break;
 		case LyudYard::EEvent::Tagged:
 			SayLine(E.Other, TEXT("line.yard.tagged"));
@@ -849,6 +855,32 @@ void ULyudYardGames::HandleEvents()
 		}
 	}
 	Model->Events.clear();
+}
+
+void ULyudYardGames::NoteHeroRound(const LyudYard::FGame& G, int32 Left)
+{
+	// a round played with them stays: the diary's day (topics yard_hide / yard_seek), the town's news and circles hear of it
+	// (ULyudQuests::Notify "yard"), and every child in the round knows him a little better (once a day each, as a circle's
+	// meeting does). Waiting for the next round is no round played.
+	const LyudYard::FKid* Hero = G.Find(LyudYard::HeroId);
+	const bool bSeeker = G.Seeker == LyudYard::HeroId;
+	if (!Hero || (Hero->bPending && !bSeeker))
+	{
+		return;
+	}
+	const TCHAR* Outcome = bSeeker ? (Left == 0 ? TEXT("seek_all") : TEXT("seek")) : (bHeroFoundThisRound ? TEXT("hide_found") : TEXT("hide_won"));
+	ULyudQuests::Notify(this, TEXT("yard"), Outcome);
+	if (ULyudFriends* Friends = ULyudFriends::Get(this))
+	{
+		for (const LyudYard::FKid& K : G.Kids)
+		{
+			if (K.Id >= 0 && !K.bPending)
+			{
+				Friends->OnCircle(K.Id);
+			}
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("LyudYardGames: the hero's round of hide-and-seek: %s (%d still hidden)"), Outcome, Left);
 }
 
 void ULyudYardGames::UpdateHero(float DeltaTime)

@@ -69,7 +69,11 @@ In hide-and-seek only:
   and sees the hero if near enough or in the open. Found: «Тебя нашли!»; never found: «этот кон твой!».
 - When the hero is first found, the hero seeks next: count at the wall (15 s, counter on screen), then «E — Туки-туки!»
   near a hider finds them. Time out: the rest come out and somebody else (or the hero, if nobody was found) seeks.
-- Walking away (catch radius + 12 m) leaves the game.
+- Walking away (catch radius + 12 m) leaves the game. A load or a new game takes him out of it quietly (`ForgetHero`: the
+  games are not saved).
+- A round played stays (`NoteHeroRound`, at its `RoundEnd`): `ULyudQuests::Notify("yard", hide_won | hide_found | seek |
+  seek_all)` writes the diary's day (topics `yard_hide`, `yard_seek`, tools/daylog/content.py) and reaches the rumours and
+  circles; every child of the round knows him a little better (`ULyudFriends::OnCircle`, once a day each).
 
 ## Engine side (`Public/People/LyudYardGames.h`, `Private/People/LyudYardGames.cpp`)
 

@@ -265,7 +265,8 @@ static void RunHero(const std::string& Json)
 	int Far = 0;
 	for (int C = 0; C < (int)A.Cover.size(); C++) if ((A.Cover[(size_t)C].At - A.Wall).Len() > (A.Cover[(size_t)Far].At - A.Wall).Len()) Far = C;
 	Y.HeroPos = A.Cover[(size_t)Far].At;
-	bool bFound = false, bRoundEnd = false;
+	bool bFound = false, bRoundEnd = false, bFoundFirst = true;
+	int Mates = 0;
 	for (int K = 0; K < 3000 && !bRoundEnd; K++)
 	{
 		Y.Offer(Area, Kids);
@@ -273,11 +274,20 @@ static void RunHero(const std::string& Json)
 		for (const FEvent& E : Y.Events)
 		{
 			bFound = bFound || (E.Kind == EEvent::Found && E.Who == HeroId);
-			bRoundEnd = bRoundEnd || E.Kind == EEvent::RoundEnd;
+			if (E.Kind == EEvent::RoundEnd && !bRoundEnd)
+			{
+				bRoundEnd = true;
+				// what the game reads as the round ends (ULyudYardGames::NoteHeroRound): he is still in it, not waiting, the
+				// seeker is a child, and the children of the round are there to know him better
+				const FKid* H = Y.Games[0].Find(HeroId);
+				bFoundFirst = H && !H->bPending && Y.Games[0].Seeker >= 0;
+				for (const FKid& M : Y.Games[0].Kids) Mates += M.Id >= 0 && !M.bPending ? 1 : 0;
+			}
 		}
 		Y.Events.clear();
 	}
 	CHECK(bRoundEnd, "the round ends with the hero found or never found (%s)", bFound ? "found" : "not found");
+	CHECK(bFoundFirst && Mates == 4, "as it ends he is a hider of the round, with %d children who played it with him", Mates);
 	// now he seeks: walks up to each hider and says found
 	const bool bSeek = Y.HeroSeek(0);
 	for (int K = 0; K < 400 && Y.Games[0].Count > 0.f; K++) { Y.Offer(Area, Kids); Y.Step(0.1f); }

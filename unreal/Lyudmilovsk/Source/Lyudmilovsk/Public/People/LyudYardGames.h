@@ -130,6 +130,8 @@ private:
 	void OfferChildren();
 	void UpdateHero(float DeltaTime);
 	void HandleEvents();
+	/** His round of hide-and-seek is over (RoundEnd of his game; Left: hiders never found): kept as the town keeps deeds. */
+	void NoteHeroRound(const LyudYard::FGame& G, int32 Left);
 	void Present(float DeltaTime);
 	void DriveKid(const LyudYard::FGame& G, const LyudYard::FKid& K, FShown& S, float DeltaTime);
 	void DrawProps();
