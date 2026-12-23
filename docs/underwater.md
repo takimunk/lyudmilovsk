@@ -104,6 +104,26 @@ Each species is grown for the calendar's day in 3 seeds (the meshes regrow in pl
 eddies. Rocks: rounded erratics, split slabs and leaning pairs (`SeaLifeMeshes ReefRock`), cobble patches, blue mussels in
 the crevices, shells on the sand; moon jellyfish from mid-June to mid-November.
 
+## Round 11 (2026-12-23): the flat, the stones, the jellies
+
+- **The tidal flat** (`ULyudSeabedComponent::Rebuild`, `Scatter`): life was laid only where the water stays at the lowest spring
+  tide (4.5 m under the datum), so at high water a swimmer off the beach crossed some 300 m of bare sand. Now the bared
+  flat's tiles (within 22 m of the eye) get cockle and gaper shells in patches, thicker along drift lines, lags of pebbles
+  and cobbles where the sand thins, torn-off Furcellaria and wrack lying in the drift lines, and now and then an erratic with
+  mussels at its foot: laid only under the water at the time and 60 cm under the datum (clear of the strandline's band and
+  the beach's pickable finds). The open sand's first 6 m gets the same scatter (it had one patch of shells a tile).
+  `M_LyudSeaAlga` holds weed still above the water (the ebb bares it). The eelgrass ring past 16 m is 15% thinner (the water
+  has taken nine tenths of it there): it pays for the scatter, so the meadow's count (the bed's worst case) is lower.
+- **The stones** (`M_SeaRock`, `sea_hlsl.ROCK_HLSL`; was a speckle of 12 cm cubes, the same grey on every stone): each stone
+  (and each cobble of a patch) is one of the Baltic's erratics: grey granite, the pink rapakivi, black diabase, banded
+  gneiss, a pale sandstone, with its crystals faded to their mean under a pixel; under the sea a brown-green film on the
+  faces turned up, silt on the flattest tops, Hildenbrandia's red crust and bay barnacles on the shaded sides, darker
+  undersides and crevices. The meshes (`SeaLifeMeshes`) have flat fracture faces (`FBuilder::Cut`): not smooth blobs. Shells
+  are bigger and more (15 valves to 7.5 cm, sand gapers among the cockles): a scale to read the bed by. Parameters per kind
+  (`Stone`, `Film`, `Silt`, `Crust`) are set by the component. `python3 tools/sea/hlsl_view.py rocks out.png` (before | now).
+- **Moon jellies** came back in 8-11 m from the eye (still a quarter visible there): now they come in at 10.5-13 m and
+  `M_SeaJelly` fades them out between 6.6 and 10 m (`FadeNear`/`FadeFar`), so they drift out of the murk.
+
 ## Currents (`Private/Sea/SeaCurrent.cpp`, plain C++)
 
 `ULyudUnderwaterSubsystem::CurrentAt / MeanCurrentAt` (cm/s): the tidal stream along the coast (north with the flood, up to

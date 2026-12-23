@@ -590,3 +590,117 @@ if (UK.y > 0.5 && sun * Light > 0.02)
 }
 return (col * T + ins + shafts) * exp(UK.w * Open * kd.g * z0);
 """
+
+
+# ---- the seabed's stones, shells and mussels: M_SeaRock (make_sea_materials.rock_material) ------------------------------
+# Round 11 (2026-12-23): the stones were one flat grey with a speckle of 12 cm cubes (floor(P * 0.08): a voxel pattern,
+# the same on every stone) and a flat green on their tops. Now each stone is one of the Baltic's erratics, picked per
+# instance (and per cobble: the vertex colour's G is the cobble's own): grey granite with white feldspar and black mica,
+# the pink-red rapakivi granite of the Aland and Vyborg ice streams, black diabase, banded grey gneiss, a pale sandstone.
+# Over it the sea's growth: a brown-green film of diatoms and thread weed on the faces turned up (patchy, thinning down
+# the sides), a dusting of silt and sand on the flattest tops, the rust-red crust of Hildenbrandia on the shaded sides,
+# white specks of bay barnacles (Amphibalanus improvisus) on the sides in colonies, and the undersides darker (the light
+# comes from the window above). Detail finer than a pixel's footprint is faded to its mean (no shimmer, and skipped).
+# Stone 0 (shells, mussels) keeps only the tint with a little mottling and the film's faint tinge.
+# Inputs: P (world cm), N (vertex normal, world), Tint (rgb: the kind's colour; its brightness scales the stone's),
+# G (vertex colour: face shade / cobble key), Rnd (per instance), Film, Silt, Crust, Stone (0..1 each).
+ROCK_HLSL = r"""
+struct FLyudRock
+{
+    uint H(int3 c)
+    {
+        uint h = (uint)c.x * 73856093u ^ (uint)c.y * 19349663u ^ (uint)c.z * 83492791u;
+        h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+        return h;
+    }
+    float R(int3 c) { return (float)(H(c) & 0xffffu) / 65535.0; }
+    // value noise 0..1
+    float N(float3 p)
+    {
+        float3 i = floor(p);
+        float3 f = p - i;
+        f = f * f * (3.0 - 2.0 * f);
+        int3 c = int3(i);
+        float a = lerp(R(c), R(c + int3(1, 0, 0)), f.x), b = lerp(R(c + int3(0, 1, 0)), R(c + int3(1, 1, 0)), f.x);
+        float e = lerp(R(c + int3(0, 0, 1)), R(c + int3(1, 0, 1)), f.x), g = lerp(R(c + int3(0, 1, 1)), R(c + int3(1, 1, 1)), f.x);
+        return lerp(lerp(a, b, f.y), lerp(e, g, f.y), f.z);
+    }
+    // crystals: cells of a size, each one colour or not (a few % of the cells), soft by the footprint
+    float Cells(float3 p, float share, float fade)
+    {
+        float r = R(int3(floor(p)));
+        return lerp(step(1.0 - share, r), share, fade);
+    }
+};
+FLyudRock RK;
+float3 q = P;
+float foot = max(length(ddx(q)), length(ddy(q)));          // cm a pixel
+float fine = smoothstep(0.6, 2.5, foot);                    // 1: the crystals are under a pixel
+float mid = smoothstep(3.0, 10.0, foot);
+float3 n = normalize(N);
+float up = saturate(n.z);
+float key = frac(Rnd * 7.13 + G * 3.71);
+float bright = dot(Tint.rgb, float3(0.3, 0.59, 0.11)) / 0.2;
+// big weathering patches and the stone's own grain
+float wz = RK.N(q * 0.045 + key * 17.0);
+float w2 = RK.N(q * 0.17 + 5.0);
+float3 c;
+float lith = key * 5.0;
+if (Stone < 0.5)
+{
+    c = Tint.rgb * (0.6 + 0.8 * G) * (0.85 + 0.3 * Rnd) * (0.8 + 0.4 * lerp(w2, 0.5, mid));
+}
+else
+{
+    float3 base, sp1, sp2;
+    float s1, s2, band = 0.0;
+    if (lith < 1.6)      { base = float3(0.19, 0.185, 0.175); sp1 = float3(0.46, 0.44, 0.40); sp2 = float3(0.03, 0.03, 0.03); s1 = 0.22; s2 = 0.16; }  // grey granite
+    else if (lith < 2.7) { base = float3(0.30, 0.16, 0.12);   sp1 = float3(0.20, 0.20, 0.21); sp2 = float3(0.05, 0.04, 0.035); s1 = 0.30; s2 = 0.10; } // rapakivi
+    else if (lith < 3.4) { base = float3(0.055, 0.058, 0.06); sp1 = float3(0.14, 0.14, 0.13); sp2 = float3(0.02, 0.02, 0.02); s1 = 0.10; s2 = 0.2; }   // diabase
+    else if (lith < 4.4) { base = float3(0.17, 0.165, 0.16);  sp1 = float3(0.34, 0.33, 0.31); sp2 = float3(0.04, 0.04, 0.04); s1 = 0.12; s2 = 0.12; band = 1.0; } // gneiss
+    else                 { base = float3(0.30, 0.26, 0.20);   sp1 = float3(0.36, 0.31, 0.24); sp2 = float3(0.20, 0.17, 0.12); s1 = 0.2; s2 = 0.2; }    // sandstone
+    c = base;
+    if (band > 0.5)
+    {
+        // folded bands a few cm thick, wandering
+        float b = sin((q.z * 0.35 + q.x * 0.12 + (w2 - 0.5) * 9.0 + key * 40.0));
+        c = lerp(c, lerp(float3(0.05, 0.05, 0.05), sp1, step(0.0, b)), smoothstep(0.55, 0.9, abs(b)) * (1.0 - mid * 0.6) * 0.7);
+    }
+    if (fine < 0.999)
+    {
+        float3 k = q * 0.42 + key * 31.0;
+        c = lerp(c, sp1, RK.Cells(k, s1, fine) * 0.55);
+        c = lerp(c, sp2, RK.Cells(k * 1.9 + 3.3, s2, fine) * 0.6);
+    }
+    else
+    {
+        c = lerp(c, sp1, s1 * 0.55);
+        c = lerp(c, sp2, s2 * 0.6);
+    }
+    c *= (0.78 + 0.44 * wz) * (0.9 + 0.2 * Rnd) * (0.75 + 0.5 * G) * bright * 1.4;
+}
+// the undersides and the crevices darker: the light comes down from the window above
+float crev = smoothstep(0.62, 0.8, RK.N(q * 0.09 + 2.0)) * (1.0 - mid * 0.5);
+c *= lerp(0.55, 1.0, saturate(n.z * 0.6 + 0.6)) * (1.0 - 0.45 * crev);
+// the growth: a brown-green film on the faces turned up, patchy, thinning down the sides
+float patchF = smoothstep(0.3, 0.7, RK.N(q * 0.03 + 9.0) * 0.7 + w2 * 0.3);
+float film = smoothstep(0.05, 0.65, up) * Film * (0.35 + 0.65 * patchF);
+c = lerp(c, lerp(float3(0.11, 0.115, 0.045), float3(0.15, 0.11, 0.05), wz), film * 0.85);
+// Hildenbrandia's red crust on the sides in the shade, in patches
+float crust = Crust * smoothstep(0.55, 0.75, RK.N(q * 0.06 + key * 9.0)) * (1.0 - smoothstep(0.3, 0.8, up)) * (1.0 - film);
+c = lerp(c, float3(0.14, 0.035, 0.03), crust * 0.75);
+// bay barnacles: white specks a centimetre across on the sides, in colonies
+float colony = Crust * smoothstep(0.6, 0.8, RK.N(q * 0.05 + 21.0)) * (1.0 - smoothstep(0.55, 0.9, up));
+if (colony > 0.01 && fine < 0.999)
+{
+    float3 k = q * 0.9;
+    float3 f = frac(k) - 0.5;
+    float r = RK.R(int3(floor(k)) + int3(7, 3, 1));
+    float dot1 = step(0.55, r) * saturate(1.0 - length(f) * 3.2);
+    c = lerp(c, float3(0.52, 0.5, 0.44), lerp(dot1, 0.08, fine) * colony);
+}
+// silt and sand on the flattest tops
+float silt = Silt * smoothstep(0.6, 0.95, up) * smoothstep(0.3, 0.6, RK.N(q * 0.07 + 13.0) * 0.75 + wz * 0.25);
+c = lerp(c, float3(0.36, 0.31, 0.23), silt * 0.85);
+return max(c, 0.0);
+"""

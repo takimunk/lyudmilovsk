@@ -81,6 +81,8 @@ float lean = saturate(sp * sp * Flex * 8.0 + sp * Flex * 0.6);
 float t = Drift.w;
 float fl = sin(t * (1.6 + Rnd) + Rnd * 6.2831853 + P.x * 0.04 + P.y * 0.03 + r * 3.0) * (0.03 + Cur.w * (0.05 + sp));
 float2 off = (orb + dir * lean * HRef * 0.75 + float2(-dir.y, dir.x) * fl * HRef) * w * Sway;
+// out of the water (weed the ebb has bared on the flat) it lies still
+off *= saturate((Sea.x - P.z) / 30.0);
 // a frond bent over is lower: keep its length roughly
 return float3(off, -0.5 * length(off) * r);
 """
