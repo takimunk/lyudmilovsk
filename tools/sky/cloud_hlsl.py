@@ -230,7 +230,7 @@ if (Misc.z > 0.0 && dens > 0.0)
 _SCUD = r"""        // scud (fractus, pannus): ragged dark-grey shreds 50-600 m under a raining deck, torn by the low wind and
         // running a few m/s faster than the deck (E.w, ULyudCloudSubsystem::ShapeOf; off at Low and Medium,
         // lyud.Clouds.Scud): no texture fetch, only in this band and only while it rains
-        if (E.w > 0.0 && h > b2 - 0.6 && h < b2 - 0.05)
+        [branch] if (E.w > 0.0 && h > b2 - 0.6 && h < b2 - 0.05)
         {
             float2 qf = float2(dot(q, w) * 0.5 - t * 0.002, dot(q, cw)) * 5.0 + 31.0;   // shreds ~200 m, drawn out along the wind, 4 m/s faster than the deck
             float nf = K.Fbm2(qf, 2) * 0.75 + n3 * 0.25;

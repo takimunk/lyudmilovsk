@@ -126,6 +126,8 @@ struct Texture2D : HlslTex
 
 
 def cxx(code):
+    # flow-control attributes ([branch], [flatten], [unroll], [loop]) only steer the GPU compiler
+    code = re.sub(r"\[(branch|flatten|unroll|loop)\]\s*", "", code)
     code = re.sub(r"\b(float|int|uint)([234])\(", r"mk_\1\2(", code)
     code = re.sub(r"(?<![\w.])(\d+\.\d*(?:[eE][-+]?\d+)?|\d+[eE][-+]?\d+)(?![\w.])", r"\1f", code)
     return code

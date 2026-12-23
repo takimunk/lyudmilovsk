@@ -750,8 +750,9 @@ void ALyudSky::UpdateClouds()
 			CloudNoScudCompleteSince = 0.0;
 			if (R && R->IsCompilationFinished() && R->GetCompileErrors().Num() == 0 && !bCloudNoScudForced)
 			{
+				// (no CacheShaders here: UMaterialInterface has none; the instance's static permutation compiles on load
+				// in the editor and is cooked; until it is complete the full material simply stays on)
 				bCloudNoScudForced = true;
-				CloudMaterialNoScud->CacheShaders(EMaterialShaderPrecompileMode::Background);
 			}
 		}
 		else if (CloudNoScudCompleteSince <= 0.0)
