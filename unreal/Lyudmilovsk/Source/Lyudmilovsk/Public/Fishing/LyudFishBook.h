@@ -6,6 +6,8 @@
 #include "LyudFishBook.generated.h"
 
 class SWidget;
+class UGameViewportClient;
+class ULyudInventoryUI;
 
 /**
  * «Рыбы нашего берега», the angler's book (item fish_book, sold at the Gastronom with the tackle; docs/fishing.md): every fish one
@@ -50,5 +52,13 @@ private:
 	/** The icons asked for while they load, and the language they were written for. */
 	TArray<FString> IconPaths;
 	FString IconPathsLanguage;
+	/** The language the open book's words were set in. */
+	FString PageLanguage;
+	/** The book's two pages built (again) and put on the viewport, at the page last read. */
+	void PutUpPage(UGameViewportClient& Viewport, ULyudInventoryUI* UI);
+	/** Deinitialize: the book is shut without its cover's sound. */
+	bool bTearingDown = false;
 	void Lock(bool bLock);
+	/** The book's cover or a leaf (LyudFishFeel: an existing pool) at the hero's eyes. */
+	void PlayBookSound(const char* Pool) const;
 };

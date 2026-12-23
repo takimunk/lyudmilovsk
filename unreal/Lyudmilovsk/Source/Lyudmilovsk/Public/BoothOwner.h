@@ -127,6 +127,17 @@ private:
 	bool WalkTo(const FVector& Target, float DeltaSeconds);
 	void SetPose(const FVector& Loc, float Yaw);
 	void TickTrade();
+	/** A good bought on his trade screen (ULyudInventoryUI::OnShopBought): the coins go down on the window's ledge. */
+	void OnBought(FName Item, int32 Count);
+	/** Where the window's ledge is for the hero standing at it: a forearm ahead of him toward the owner, at the counter's height. */
+	FVector LedgeAt() const;
+
+	/** His trade screen is the one open (T at the window), what was bought on it, and the hero's hand taking it off the ledge
+	 *  once it shuts (the take's sound when the fingers get there). */
+	bool bShopHere = false;
+	bool bShopBound = false;
+	int32 BoughtHere = 0;
+	float TakeSoundIn = -1.f;
 
 	bool bTradePrompt = false;
 	/** The language the trade prompt was shown in. */

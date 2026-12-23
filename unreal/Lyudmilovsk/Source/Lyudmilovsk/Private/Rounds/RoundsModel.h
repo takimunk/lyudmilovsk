@@ -125,6 +125,17 @@ namespace LyudRounds
 		return W;
 	}
 
+	/** The door opens after the wait: the hero must still be on its step (within this of the door, on its storey). Rung and
+	 *  ridden off, the door opens on an empty step: the parcel stays in the bag, the stop waits (it was handed over from
+	 *  down the street). */
+	constexpr double AnswerReachCm = 450.0;
+	constexpr double AnswerRiseCm = 300.0;
+	inline bool StillAtDoor(const FStop& S, double X, double Y, double Z)
+	{
+		const double D = std::sqrt((X - S.X) * (X - S.X) + (Y - S.Y) * (Y - S.Y));
+		return D <= AnswerReachCm && std::fabs(Z - S.Z) < AnswerRiseCm;
+	}
+
 	/** One round under way. Times are game hours of the day (6.5 = 6:30). */
 	struct FRound
 	{

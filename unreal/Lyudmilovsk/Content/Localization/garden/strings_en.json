@@ -73,6 +73,7 @@
  "garden.prompt.sell": "E — hand in the harvest ({0} items) for {1} rub.",
  "garden.prompt.scales_closed": "The scales are closed. They open at {0}:00.",
  "garden.prompt.jam_wait": "The jam is still cooking.",
+ "garden.prompt.jar": "E — take the jar of jam off the bench",
  "garden.prompt.look": "{0}",
  "garden.sow.title": "What to sow?",
  "garden.sow.keys": "1–9 — sow   Esc — back",

@@ -2165,6 +2165,18 @@ static void JobChecks(const std::string& Path)
 	CHECK(End4.Result == EGameResult::Win && End4.Pay >= 20 + 2 * 8 && M.HasStamp("work_book/cinema"), "every ticket torn: paid (%d)", End4.Pay);
 	Earned += End4.Pay;
 	CHECK(M.CountStamps("work_book") == 6, "the work record book is full: %d of 6", M.CountStamps("work_book"));
+	// every shift without a game is heard at its first E, and a game's hit is (docs/audits/long_activities_h_1222.md: the flag and the
+	// watch named wind_soft, a loop taken out of the acts that plays nothing; the papers and the crates had no sound)
+	for (const FOutcome* O : { &K, &Bx, &FF, &L0 })
+	{
+		CHECK(!O->Sound.empty() && O->Sound != "wind_soft", "a shift's first E is heard (%s: '%s')", O->Target.c_str(), O->Sound.c_str());
+	}
+	for (const FOutcome* O : { &Sc, &Wt, &Ic, &Dr })
+	{
+		const bool bHeard = O->Game >= 0 && O->Game < (int)M.Games.size() && !M.Games[(size_t)O->Game].SoundHit.empty()
+			&& M.Games[(size_t)O->Game].SoundHit != "wind_soft";
+		CHECK(bHeard, "a job game's hit is heard (%s)", O->Target.c_str());
+	}
 	CHECK(Earned > 150 && Earned < 600, "a week of odd jobs earns %d roubles", Earned);
 }
 
@@ -2188,6 +2200,7 @@ static void JobChecks(const std::string& Path)
 #include "clusterchecks.h"
 #include "touch9checks.h"
 #include "touch10checks.h"
+#include "touch11checks.h"
 #include "pierchecks.h"
 #include "partchecks.h"
 #include "wavechecks.h"
@@ -2451,6 +2464,7 @@ int main(int Argc, char** Argv)
 	WaveHouseChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	Touch9Checks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	Touch10Checks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	Touch11Checks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	FairChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	PartChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	std::printf("%d passed, %d failed\n", Passed, Failures);

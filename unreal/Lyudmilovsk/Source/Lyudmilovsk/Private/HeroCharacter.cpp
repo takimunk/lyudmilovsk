@@ -368,7 +368,7 @@ void AHeroCharacter::Tick(float DeltaSeconds)
 	if (Bike && Bike->IsLeading() && Swim && Swim->IsSwimming())
 	{
 		// walked into deep water with a bicycle by the bars: it is let go (the arms kept to its bars through the strokes)
-		Bike->LetGo();
+		Bike->LetGo(true);
 	}
 	if (bSeatHeld && !IsSeated())
 	{
@@ -564,7 +564,7 @@ void AHeroCharacter::SitOn(USceneComponent* Base, const FTransform& InSeatLocal,
 	// a bicycle led by the bars is stood on its stand first: seated, his arms stayed out on its bars and it stood glued to the seat
 	if (UHeroBikeComponent* LedBike = FindBike(); LedBike && LedBike->IsLeading())
 	{
-		LedBike->LetGo();
+		LedBike->LetGo(true);
 	}
 	// a ladder lets go of him first (a seat taken from the rungs: the climb went on placing the body, and its end dropped him
 	// through the seat with the movement handed back)

@@ -26,6 +26,10 @@ namespace PhotoContest
 {
 	class FState;
 }
+namespace LyudPhotoFeel
+{
+	struct FCue;
+}
 
 /**
  * The hero's film camera (docs/photo.md, backlog item 2). V raises it to the eye when the pocket holds a `camera`:
@@ -160,6 +164,8 @@ private:
 	void ShowAlbumPage();
 	/** A sound of the camera or the album (an existing pool) at the hero's eyes. */
 	void PlayPhotoSound(FName Pool, float Volume);
+	/** A beat's sound (LyudPhotoFeel): now, or Cue.At seconds later; nothing for an empty cue. */
+	void PlayPhotoCue(const LyudPhotoFeel::FCue& Cue);
 	void OpenPages(int32 Mode);
 	/** The pick mode's choice: the print Index of the open page goes to the contest. */
 	void PickPrint(int32 Index);

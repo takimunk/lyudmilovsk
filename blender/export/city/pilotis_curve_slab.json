@@ -1384,6 +1384,19 @@
    "props": {
     "what": "clock"
    }
+  },
+  {
+   "id": "flat_still_life",
+   "kind": "board",
+   "pos": [
+    -23.07,
+    6.441,
+    4.245
+   ],
+   "yaw": 191.4,
+   "props": {
+    "topic": "still_life"
+   }
   }
  ],
  "flats": [
