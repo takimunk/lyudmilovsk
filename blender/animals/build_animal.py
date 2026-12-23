@@ -126,7 +126,34 @@ def decimate(ob, tris):
         poly.use_smooth = True
 
 
-def decimate_face(ob, tris, face_tris):
+def eye_mask(P):
+    """Points round the eyes (within 2.6 eye radii of each painted eye): the upper lids' skin and what they close over."""
+    m = np.zeros(len(P), bool)
+    for c, r, _n in B.get("eyes_at") or []:
+        m |= np.linalg.norm(P - np.array(c), axis=1) < r * 2.6
+    return m
+
+
+def subdivide_eyes(ob):
+    """Each triangle round the eyes (eye_mask, all corners in it) cut in four, flat (the UVs follow)."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    P = np.array([v.co[:] for v in bm.verts])
+    m = eye_mask(P)
+    faces = [f for f in bm.faces if all(m[v.index] for v in f.verts)]
+    edges = list({e for f in faces for e in f.edges})
+    if edges:
+        bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(ob.data)
+    bm.free()
+    for poly in ob.data.polygons:
+        poly.use_smooth = True
+    ob.data.update()
+    return len(faces)
+
+
+def decimate_face(ob, tris, face_tris, mask=None):
     """decimate(), but the face (the head forward of the ears, round the eyes and the muzzle) keeps ~face_tris of the
     budget: an even collapse left a generated head a few hundred triangles, the eyes in faceted pits."""
     J = B["joints"]
@@ -137,6 +164,8 @@ def decimate_face(ob, tris, face_tris):
     t = (P - head) @ fwd                                     # along the head, 0 at the skull's back
     d = np.linalg.norm((P - head) - t[:, None] * fwd, axis=1)  # off its axis
     face = (t > -L * 0.15) & (d < L * 0.75)
+    if mask is not None:
+        face = mask(P)
     n = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     nf = sum(len(p.vertices) - 2 for p in ob.data.polygons if face[list(p.vertices)].all())
     if n <= tris or nf == 0:
@@ -164,7 +193,7 @@ def decimate_face(ob, tris, face_tris):
         P = verts_np(ob)
         t = (P - head) @ fwd
         d = np.linalg.norm((P - head) - t[:, None] * fwd, axis=1)
-        face = (t > -L * 0.15) & (d < L * 0.75)
+        face = (t > -L * 0.15) & (d < L * 0.75) if mask is None else mask(P)
     bm.free()
     for poly in ob.data.polygons:
         poly.use_smooth = True
@@ -482,7 +511,8 @@ def measure_lids(ob):
         log("lids: no lid round the eyes (the eyeball proud of the face); the bones are left unweighted")
         return None
     B["_lid_rims"] = rims
-    B["lid_close"] = min(float(np.mean(mid)) + math.radians(6.0), math.radians(130.0))
+    # (lid_extra_deg: a generated head's lid, its skin coarse, comes down short of the lower rim: it turns further)
+    B["lid_close"] = min(float(np.mean(mid)) + math.radians(B.get("lid_extra_deg", 6.0)), math.radians(130.0))
     # the push: a lid's skin nearer the eyeball's middle than its radius (an eyeball set proud of the skin) would stay
     # under it, turned however far: the lid bones grow about the middle as they shut (lid_push at shut) till the
     # skin of the lid's edge clears the eyeball
@@ -492,7 +522,7 @@ def measure_lids(ob):
         cap = dist[rho > 0.8]
         if len(cap) > 4:
             push = max(push, 1.06 * r / max(float(np.percentile(cap, 10)), 1e-6))
-    B["lid_push"] = float(min(push, 1.5))
+    B["lid_push"] = float(min(max(push, B.get("lid_push_min", 1.0)), 1.5))
     log("lids: opening %s deg, close %.1f deg, push %.2f" % ([round(math.degrees(m), 1) for m in mid],
                                                            math.degrees(B["lid_close"]), B["lid_push"]))
     return rims
@@ -826,6 +856,12 @@ def build_body_gen():
     decimate(high, 400000)
     if B.get("face_tris"):
         decimate_face(ob, LOD_TRIS[0] + B["face_tris"], B["face_tris"])
+    elif B.get("eye_subdiv") and B.get("eyes_at") and not B.get("painted_eyes"):
+        # the upper lids close over the eyes (lid bones), and the source (Unreal's export) has only a handful of big
+        # triangles round each eye: the lid came down as one flat plate. LOD0 is collapsed a little further and the
+        # skin round the eyes cut in four (the triangles go back to the same count)
+        decimate(ob, LOD_TRIS[0] - 950)
+        log("round the eyes: %d triangles cut in four" % subdivide_eyes(ob))
     else:
         decimate(ob, LOD_TRIS[0])
     piece = AN.body_piece(B)          # only for the skin weights (and the mouth, nose and eye places)
