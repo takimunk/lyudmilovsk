@@ -18,6 +18,7 @@
 #include "LyudText.h"
 #include "Photo/LyudPhoto.h"
 #include "Railway/LyudTrain.h"
+#include "RideFeelModel.h"
 #include "Sea/LyudSea.h"
 #include "Transport/LyudCableway.h"
 #include "World/LyudLadder.h"
@@ -37,8 +38,8 @@ namespace
 	constexpr float MaxSteer = 32.f;
 	constexpr float HeroBikeGrip = 420.f;
 	constexpr float Wheelbase = 100.f;
-	constexpr float MountSeconds = 1.7f;
-	constexpr float DismountSeconds = 1.4f;
+	constexpr float MountSeconds = LyudRideFeel::MountSeconds;
+	constexpr float DismountSeconds = LyudRideFeel::DismountSeconds;
 	/** Getting on: the right pedal forward and up (the cranks go backwards to it freely). */
 	constexpr float MountCrank = -40.f;
 	/** Where the hero stands to get on or off, from the bike's ground point (its left side). */
@@ -481,11 +482,12 @@ void UHeroBikeComponent::HeroTick(float DeltaSeconds)
 		{
 			// being set down where it stands: the stand first (its clack as it passes half way, ALyudBike::Place), then
 			// the bike leans over onto it and the bars fall to the stand's side; the hands come off it in the second half
-			ParkT = FMath::Min(1.f, ParkT + DeltaSeconds / 0.45f);
-			StandDown = FMath::SmoothStep(0.f, 0.55f, ParkT);
-			LeanDeg = FMath::Lerp(ParkLeanFrom, -ALyudBike::Geom().ParkRoll, FMath::SmoothStep(0.3f, 1.f, ParkT));
-			Steer = FMath::Lerp(ParkSteerFrom, -12.f, FMath::SmoothStep(0.3f, 1.f, ParkT));
-			Weight = 1.f - FMath::SmoothStep(0.45f, 0.9f, ParkT);
+			// (RideFeelModel.h: the order is checked by tools/firsthourssim)
+			ParkT = FMath::Min(1.f, ParkT + DeltaSeconds / LyudRideFeel::ParkSeconds);
+			StandDown = LyudRideFeel::ParkStand(ParkT);
+			LeanDeg = FMath::Lerp(ParkLeanFrom, -ALyudBike::Geom().ParkRoll, LyudRideFeel::ParkLean(ParkT));
+			Steer = FMath::Lerp(ParkSteerFrom, -12.f, LyudRideFeel::ParkLean(ParkT));
+			Weight = LyudRideFeel::ParkHands(ParkT);
 			Speed = 0.f;
 			Bike->Place(Ground, Yaw, 0.f, LeanDeg, StandDown);
 			Bike->Roll(DeltaSeconds, 0.f, Steer, false, -1.f, bLoose, false);
@@ -753,21 +755,14 @@ void UHeroBikeComponent::FeedBody()
 	// getting on from his own feet the hands go out to the bars over the first quarter second and close round them as they
 	// get there (they were on the grips from the first frame, wherever the arms had been); getting off they open and come
 	// away in the last moments, as he stands. Led by the bars they are on them already.
-	float HandsOn = 1.f;
-	if (Act == ELyudBikeAct::Mount && bMountFromFoot)
-	{
-		HandsOn = FMath::SmoothStep(0.f, 0.16f, Phase);
-	}
-	else if (Act == ELyudBikeAct::Dismount)
-	{
-		HandsOn = 1.f - FMath::SmoothStep(0.86f, 1.f, Phase);
-	}
+	const float HandsOn = Act == ELyudBikeAct::Mount ? LyudRideFeel::MountHands(Phase, bMountFromFoot)
+		: (Act == ELyudBikeAct::Dismount ? LyudRideFeel::DismountHands(Phase) : 1.f);
 	if (HandsOn < 1.f)
 	{
 		for (FBikeRiderPose::FHand& Grip : Anim->Bike.Hands)
 		{
 			Grip.Weight *= HandsOn;
-			Grip.Close *= FMath::SmoothStep(0.6f, 1.f, HandsOn);
+			Grip.Close *= LyudRideFeel::GripClose(HandsOn);
 		}
 	}
 	if (Act == ELyudBikeAct::Ride && FootDown > 0.f)

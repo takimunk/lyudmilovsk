@@ -7,6 +7,7 @@
 #include "Books/LyudReading.h"
 #include "Books/ReadingModel.h"
 #include "Books/SLyudBook.h"
+#include "RideFeelModel.h"
 #include "City/LyudBenchSit.h"
 #include "City/LyudCityThings.h"
 #include "City/LyudPublicSpaces.h"
@@ -795,7 +796,7 @@ void ULyudBookScreen::HoldBook(float DeltaTime)
 	// the diary taking the hand (it holds its own book at the same priority) or the hands on the bars or the rungs: no book
 	const bool bDiary = GameScreen && GameScreen->IsOpen();
 	const bool bWant = Reader.IsValid() && Hero && !Hero->IsHandTaken() && !bDiary;
-	BookUp = bDiary || !Hero ? 0.f : FMath::FInterpConstantTo(BookUp, bWant ? 1.f : 0.f, DeltaTime, bWant ? 3.f : 2.6f);
+	BookUp = bDiary || !Hero ? 0.f : FMath::FInterpConstantTo(BookUp, bWant ? 1.f : 0.f, DeltaTime, bWant ? LyudRideFeel::BookUpRate : LyudRideFeel::BookDownRate);
 	if (BookUp <= 0.f)
 	{
 		if (BookHands.IsValid())

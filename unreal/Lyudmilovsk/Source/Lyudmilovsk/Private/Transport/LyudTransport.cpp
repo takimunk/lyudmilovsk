@@ -6,6 +6,7 @@
 #include "NpcDialogue.h"
 #include "HeroCharacter.h"
 #include "HeroReachComponent.h"
+#include "RideFeelModel.h"
 
 #include "Audio/LyudSoundscape.h"
 #include "Books/LyudBooks.h"
@@ -1253,17 +1254,16 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 			CabinDoorWay.Init(0, Cabins.Num());
 		}
 		{
-			const float DoorWas = CabinDoorWas[I];
-			const int8 Way = C.Door > DoorWas + 1e-4f ? 1 : (C.Door < DoorWas - 1e-4f ? -1 : 0);
-			if (DoorWas >= 0.f && Way != 0 && Way != CabinDoorWay[I] && FMath::Abs(C.Door - DoorWas) < 0.5f && Dist < 6000.f && Sound)
+			// (RideFeelModel.h: checked by tools/firsthourssim)
+			LyudRideFeel::FDoorBeat Beat;
+			Beat.Was = CabinDoorWas[I];
+			Beat.Way = CabinDoorWay[I];
+			if (Beat.Step(C.Door) && Dist < 6000.f && Sound)
 			{
-				Sound->PlayEffect(TEXT("cabin_door"), A->DoorPoint() + FVector(0, 0, 120.f), Way > 0 ? 0.8f : 0.7f);
+				Sound->PlayEffect(TEXT("cabin_door"), A->DoorPoint() + FVector(0, 0, 120.f), Beat.Way > 0 ? 0.8f : 0.7f);
 			}
-			if (Way != 0)
-			{
-				CabinDoorWay[I] = Way;
-			}
-			CabinDoorWas[I] = C.Door;
+			CabinDoorWas[I] = Beat.Was;
+			CabinDoorWay[I] = (int8)Beat.Way;
 		}
 		const bool bHum = C.State == LT::ECabinState::Moving && Dist < 15000.f;
 		if (bHum && !A->Hum && Sound)

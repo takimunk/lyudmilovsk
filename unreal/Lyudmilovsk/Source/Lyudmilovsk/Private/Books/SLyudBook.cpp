@@ -6,6 +6,7 @@
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Books/LyudReading.h"
+#include "RideFeelModel.h"
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
 #include "Rendering/DrawElements.h"
@@ -365,9 +366,9 @@ void SLyudBookReader::Tick(const FGeometry& AllottedGeometry, const double InCur
 	// render opacity never reached it: it came and went in one frame. Every colour goes through Faded (it ticks anyway)
 	if (OpenFade < 1.f || bClosing)
 	{
-		OpenFade = FMath::Min(1.f, OpenFade + InDeltaTime / 0.3f);
-		CloseFade = bClosing ? FMath::Max(0.f, CloseFade - InDeltaTime / 0.18f) : 1.f;
-		Alpha = (1.f - FMath::Square(1.f - OpenFade)) * FMath::SmoothStep(0.f, 1.f, CloseFade);
+		OpenFade = FMath::Min(1.f, OpenFade + InDeltaTime / LyudRideFeel::PageInSeconds);
+		CloseFade = bClosing ? FMath::Max(0.f, CloseFade - InDeltaTime / LyudRideFeel::PageOutSeconds) : 1.f;
+		Alpha = LyudRideFeel::PageAlpha(OpenFade, CloseFade);
 		Invalidate(EInvalidateWidgetReason::Paint);
 	}
 	if (TurnFade > 0.f)
