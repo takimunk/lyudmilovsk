@@ -81,7 +81,7 @@ namespace
 			}
 			if (Bike->IsLeading())
 			{
-				Bike->LetGo();
+				Bike->LetGo(true);
 			}
 		}
 		if (Hero.IsSeated())
