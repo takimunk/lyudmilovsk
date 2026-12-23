@@ -332,6 +332,9 @@ suite check_quest_walk        - python3 tools/check_quest_walk.py
 # the first three game days played by the quest follower, all offers taken and none (docs/audits/first_days_quests_1222.md)
 suite firstdays.quests        - python3 tools/firstdays/firstdays.py --player quests --check
 suite firstdays.quests_focused - python3 tools/firstdays/firstdays.py --player quests:Focused --check
+# the bird-only player over the same days in the game's bird life (docs/audits/first_days_birds_1222.md): locks today's
+# feed balance (first bird on the palm, friends, handfuls a day, shy species off the palm) and the bird hints; needs bird_world.bin
+suite firstdays.birds         slow python3 tools/firstdays/firstdays.py --player birds --check
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo
