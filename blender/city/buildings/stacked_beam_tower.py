@@ -764,3 +764,22 @@ def _r7_public(B, lh, gz):
     for rect in ((-4.18, 3.32, 4.18, 6.5), (-4.18, 11.5, 4.18, 29.68), (-4.18, 6.5, -2.5, 11.5), (2.5, 6.5, 4.18, 11.5)):
         ck.boards(m, rect, gz + 0.003, ("CT_WoodLight", "CT_WoodLight", "CT_Wood"), w=0.16, seg=(2.0, 3.2), seed=int(rect[1]),
                   along="y")
+
+
+# ------------------------------------------------------------------------------------------------ round 9: light by time of day
+# Only the lamps' lumens / colour / radius / kind change (no lamp added, moved or removed): see _r9lightkit.
+import _r9lightkit as _r9lk  # noqa: E402
+
+R9_LIGHT = [
+    # the porter's lobby: all six lights "public" (the open hours), so the residents came home at night through a black
+    # hall; the back one burns dusk to dawn instead, warmer and lower (a night light over the mailboxes and the stair)
+    (0.0, 13.2, 3.9, 480, "#FFC890", None, "lobby back: dusk to dawn", "lobby"),
+]
+
+
+_build_r8 = build
+
+
+def build(B):
+    _build_r8(B)
+    _r9lk.retune(B, R9_LIGHT)

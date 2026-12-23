@@ -1490,9 +1490,9 @@
     4.602,
     2.9
    ],
-   "lumens": 520,
-   "colour": "#FFE0B0",
-   "kind": "lobby",
+   "lumens": 600,
+   "colour": "#FFD2A0",
+   "kind": "public",
    "radius": 6.0
   },
   {

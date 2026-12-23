@@ -715,3 +715,26 @@ def _dress_hall(B, H):
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)
 build = hung(build)
+
+
+# ------------------------------------------------------------------------------------------------ round 9: light by time of day
+# Only the lamps' lumens / colour / radius change (no lamp added, moved or removed; kinds unchanged): see _r9lightkit.
+import _r9lightkit as _r9lk  # noqa: E402
+
+R9_LIGHT_W = [
+    # the canteen (P-T2H2 coordinates; mirrored for P-T3H3): six 820 lm grid lights + 1100 / 1000 over the serving side
+    # flattened the coral room into one bright sheet; the grid lower, the serving pools a little down
+    (x, y, 4.9, 480, None, None, "canteen grid") for x in (-32.0, -29.0, -26.0) for y in (5.0, 7.9)
+] + [
+    (-31.0, 10.0, 5.0, 900, None, None, "serving"),
+    (-26.5, 10.0, 5.0, 820, None, None, "serving"),
+]
+
+
+_build_r8 = build
+
+
+def build(B):
+    _build_r8(B)
+    s = -1.0 if MIRROR else 1.0
+    _r9lk.retune(B, [(s * x, y, z, lm, c, r, w) for x, y, z, lm, c, r, w in R9_LIGHT_W])

@@ -1535,3 +1535,24 @@ def _roof3(B, zr):
 
 from _wallhang import hung  # noqa: E402  (QA r9: nothing hangs over the glass)
 build = hung(build)
+
+
+# ------------------------------------------------------------------------------------------------ round 9: light by time of day
+# Only the lamps' lumens / colour / radius change (no lamp added, moved or removed; kinds unchanged): see _r9lightkit.
+import _r9lightkit as _r9lk  # noqa: E402
+
+R9_LIGHT = [
+    # the street in the sky's shops: the bakery and the news-stand are 3 m rooms lit like halls (two 560-620 lm lights
+    # each + the street's lamp at their door); lower, the street's lamps down a little too
+    (-18.4, 9.6, 26.45, 380, None, None, "bakery"),
+    (1.8, 10.2, 26.5, 340, None, None, "news"),
+    (5.4, 10.2, 26.5, 320, "#FFF2DC", None, "news"),
+] + [(x, 7.05, 27.05, 460, None, None, "street") for x in (-18.5, -12.6, -3.6, 3.6, 11.4)]
+
+
+_build_r8 = build
+
+
+def build(B):
+    _build_r8(B)
+    _r9lk.retune(B, R9_LIGHT)

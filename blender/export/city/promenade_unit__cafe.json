@@ -232,8 +232,8 @@
     3.0,
     2.45
    ],
-   "lumens": 1300,
-   "colour": "#FFD196",
+   "lumens": 950,
+   "colour": "#FFC888",
    "kind": "public",
    "radius": 8.0
   }

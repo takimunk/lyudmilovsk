@@ -703,8 +703,8 @@
     12.534,
     3.39
    ],
-   "lumens": 900,
-   "colour": "#FFD9A8",
+   "lumens": 480,
+   "colour": "#FFD2A0",
    "kind": "public",
    "radius": 7
   },
@@ -714,8 +714,8 @@
     14.083,
     3.29
    ],
-   "lumens": 900,
-   "colour": "#FFD9A8",
+   "lumens": 520,
+   "colour": "#FFD2A0",
    "kind": "public",
    "radius": 7
   },
@@ -736,8 +736,8 @@
     11.228,
     3.29
    ],
-   "lumens": 900,
-   "colour": "#FFD9A8",
+   "lumens": 420,
+   "colour": "#FFD2A0",
    "kind": "public",
    "radius": 8
   },

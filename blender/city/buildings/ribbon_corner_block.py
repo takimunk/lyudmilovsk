@@ -1576,3 +1576,22 @@ def _mansour_leap(B):
     h3.book_open(B, xw + 0.22, 3.55, z + 0.47, 95.0, cover="CT_PlasterGreen")
     kit.books_stack(B, -13.45, ys + 1.05, z, 20.0, n=4, seed=13)
     h3.pot_plant(B, -18.42, 5.85, z, 0.0, pot="CT_PlasterYellow", kind="fern", seed=52)
+
+
+# ------------------------------------------------------------------------------------------------ round 9: light by time of day
+# Only the lamps' lumens / colour / radius change (no lamp added, moved or removed; kinds unchanged): see _r9lightkit.
+import _r9lightkit as _r9lk  # noqa: E402
+
+R9_LIGHT = [
+    # the laundry: a 760 lm cold tube + 420 in a 3 m room blew the white machines and tiles out
+    (-4.0, 3.8, 2.3, 400, None, None, "laundry tube"),
+    (-2.0, 4.6, 2.3, 300, None, None, "laundry"),
+]
+
+
+_build_r8 = build
+
+
+def build(B):
+    _build_r8(B)
+    _r9lk.retune(B, R9_LIGHT)
