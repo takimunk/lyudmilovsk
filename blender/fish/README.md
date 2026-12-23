@@ -16,12 +16,19 @@ Files: `build_fish.py` (CLI, Blender objects, glb export, previews), `fish_geo.p
 - Two material slots: `Body` (opaque, single-sided; also eyes and extras) and `Fins` (alphaMode MASK cutoff 0.3, double-sided).
 - One texture per species `export/<Id>_D.png`, 1024x512 RGBA sRGB; A = fin membrane opacity (1 on body/eyes/rays, 0.35-0.8 on membranes, ragged edge to 0).
 - Vertex colour `Col` (exported as glTF COLOR_0, 16-bit normalised): R = t (0 nose .. 1 tail tip), G = flexibility (0 rigid head, rises toward the tail, 1 on fin edges;
-  fin vertices lerp from the body value at their base to 1 at the edge), B = 1 on paired fins (pectoral, pelvic), else 0, A = 1.
+  fin vertices lerp from the body value at their base to 1 at the edge), B on paired fins (pectoral, pelvic) = the stroke's weight, 0 at the fin's base .. 1 at its margin (the fin hinges, its root stays on the body), else 0, A = 1.
 - UVs: body halves mirrored onto the same texels (flatfish: eyed and blind sides in separate regions), paired-fin / eye copies mirrored; fins and eyes each in their own rect, 4 px apart.
 - LOD0 (`<Id>.glb`, object `<Id>`) and LOD1 (`<Id>_LOD1.glb`, object `<Id>_LOD1`, ~30 % of the triangles, same UVs, rebuilt from the same parameters).
 - Outputs in `export/`: `<Id>.glb`, `<Id>_LOD1.glb`, `<Id>_D.png`, `<Id>_preview.png` (left side, top, 3/4 front-left, belly or blind side, 10 cm scale bar),
   `<Id>_close.png` (head 3/4, head side, tail, head from below), `<Id>_uv.png` (UV layout, cyan real faces, magenta mirrored copies), `<Id>.build.log`.
 - Printed: `TRIS <Id> lod0 N lod1 M`, `SIZE <Id> L x H x W m`, `LINT <Id> ok|<problem> <count> ...` (see `lint_fish.py` for the checks).
+
+## Swim and model sheets (`swim_preview.py`)
+    python3 blender/fish/swim_preview.py <Id> [...] [--beat 0.6] [--phases 8] [--old]   # export/<Id>_swim.png: 8 phases, from above + left side
+    python3 blender/fish/swim_preview.py <Id> [...] --model                              # export/<Id>_sheet.png: side, top, front, 3/4, below
+Plays M_LyudFish's swimming wave (a numpy copy of FISH_WPO in `unreal/scripts/make_underwater_materials.py`, with the per-species
+numbers of `UnderwaterLookOf` in LyudUnderwater.cpp) on the exported glb, fins masked at 0.3 as in the game; `--old` is the shader
+before 2026-12-22. Works for the sea-life species too (same export folder). Keep the three in step.
 
 ## Adding a species
 Copy the closest `species/*.py` (Herring fusiform, Cod bottom fish with barbel, Flounder flatfish, Pipefish slender) to `species/<Id>.py`, set `id` to the file name, run
