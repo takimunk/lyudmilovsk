@@ -462,6 +462,32 @@ atlases): another 940, another ~25-30 minutes and their own import (`RES_SEASON=
 Not fixed (in faults.md): hair shells with hard edges (short03's fringe shelf, braid01, long01), afro01's curl cards,
 the baseball cap's flat brim, the wrist through the cuff (above).
 
+### Turning build 8 on (both seasons, one import)
+
+Everything runs on the Mac in the people checkout, with `RES_NEXT=1` on **every** step. Without it, a step quietly does build 7.
+
+1. **Atlases** (about 2 min): `RES_NEXT=1 python3 blender/residents/atlases.py --next`. This rewrites `blender/residents/atlases/` (lids, bob textures, the finer beard tile in `cache/acc_tiles_next`). The layout id `a57017bfda` stays the same.
+2. **October models**: `RES_NEXT=1 python3 tools/residents/bpyrun.py blender/residents/build_residents.py -- --next --shard i/4`, one per shard 0..3. About 30 min on 4 cores.
+3. **Winter models**: the same with `--looks blender/residents/cache/looks_winter.json`. If `cache/looks_winter.json` is missing, run `python3 blender/residents/looks.py --season winter` first. About 30 min.
+4. `python3 blender/residents/check_export.py` and `python3 blender/residents/check_export.py --looks unreal/Lyudmilovsk/Content/PeopleData/town_looks_winter.json` must both report 0 problems.
+5. **Import October**: `RES_NEXT=1 unreal/scripts/import_residents.sh`. The atlases are reimported by themselves, since their sha1 changed. Every model's tag changes from `…/7/…` to `…/8/…`, so all 940 are reimported without `--force`, and they get `LOD_Resident8`.
+6. **Import winter**: `RES_NEXT=1 RES_SEASON=winter unreal/scripts/import_residents.sh`.
+7. Copy `Content/Characters/Humans/Town/` into the checkouts as usual (PR #284).
+
+Order: the atlases first, then the builds, then the imports. Don't import a season whose build hasn't finished. Never run `--prune` with `RES_SEASON=winter` (it refuses anyway).
+
+**Resuming after an interruption:** just run the same command again.
+- `build_residents.py` skips every model whose sidecar already has this look's hash and build 8 ("up to date" in its last line).
+- `import_residents.sh` skips every model whose state and mesh tag already say `<hash>/8/<atlas>`, and retries what was cut off.
+- Don't add `--force` on a resume: it reimports everything imported before that run started. Use `--retry-failed` for models that failed three times.
+
+**Is a body build 8?**
+- On disk, `blender/residents/export/R_<key>.json` / `W_<key>.json` has `"build": 8`. To count them: `grep -l '"build": 8' blender/residents/export/*.json | wc -l`; the target is 1880 (940 R_ + 940 W_).
+- In Unreal, the skeletal mesh's metadata tag `ResidentLook` is `<hash>/8/a57017bfda`. For the tally without the engine: `RES_NEXT=1 python3 unreal/scripts/import_residents.py --report` (and the same with `RES_SEASON=winter`): "up to date" for all, 0 "check"/"import".
+- At a glance in the mesh editor: the LOD settings are `LOD_Resident8`, and the head under a headscarf has no skin seam.
+
+Going back to build 7: the same steps without `RES_NEXT` (atlases, both builds, both imports).
+
 ## Limits and next steps
 
 - The Skin atlas has 1024 px tiles (`--skin-tile`, 8192 x 4096, the Mac's MakeHuman skins are 2048 px), the other
