@@ -753,7 +753,6 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 			bTicketHeldOut = Body && !Body->IsHidden() && !bPunchedThisRide && HandOff && Pocket && Pocket->Count(LyudPassengerImpl::Ticket) > 0
 				&& HandOff->HeroGives(Body.Get(), LyudPassengerImpl::Ticket);
 		}
-		}
 		else
 		{
 			WalkD += WalkTo > WalkD ? Step : -Step;
