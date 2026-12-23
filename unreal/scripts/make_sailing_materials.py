@@ -19,7 +19,9 @@ the fly / tail.
 
   M_Sail_Cloth     sail: picture + numbers, WPO belly + flutter (two-sided faces are real geometry: one-sided material);
                    the picture's ALPHA = light through the cloth -> subsurface colour (scalar Translucency)
-  M_Sail_Hull      gelcoat + tint mask + cavity, roughness / metallic parameters
+  M_Sail_Hull      gelcoat + tint mask + cavity, roughness / metallic parameters; afloat (MPC Tide.x near the part's
+                   origin) a wet, glossy band under a lapping line over the waterline, a scum line, green-dark below
+  (M_Sail_Cloth's normal is worked out from its WPO sums: the belly and the luffing ripples shade, not only move)
   M_Sail_Flag      signal flags and the pin flag: picture (Image), WPO ripple growing with the wind (MPC Wind.z), the
                    engine yaws the flag actor downwind
   M_Sail_Windsock  bands by slot colour (Color), WPO droop in a calm and flutter in wind; the engine yaws it
@@ -47,7 +49,38 @@ float hfac = saturate(h * 6.0) * (1.0 - 0.35 * h);    // flat at the boom, flatt
 float depth = Camber * 0.10 * chord * shape * hfac;
 float w = sin(T * 9.0 - s * 7.0 + h * 3.0) + 0.5 * sin(T * 15.3 - s * 11.0 + h * 5.0);
 float flut = Luff * chord * 0.035 * w * sqrt(s);
-return normalize(Side) * (depth + flut);
+// a drawing sail's leech trembles a little in the breeze (the last 20 % of the chord)
+float s4 = s * s * s * s;
+float trem = abs(Camber) * chord * 0.004 * s4 * sin(T * 21.0 - s * 30.0 + h * 13.0);
+return normalize(Side) * (depth + flut + trem);
+"""
+
+# the same surface's normal, worked out from SAIL_WPO's sums (WPO moves the vertices but not the normals: without
+# this the belly and the luffing ripples are drawn flat). The offset f runs along the part's local +Y (Side) and
+# changes along the chord, which lies along the part's local -X (Fwd = local +X): s = (x_luff - x) / chord, so
+# df/dx = -df/ds / chord, and the surface's normal is Side - Fwd * df/dx (the up-the-sail slope is left out: small
+# but at the foot). VN = the face's own normal, VC = COLOR_0 (B: 1 starboard, 0 port, 0.5 edges): the port face gets +n, the starboard face -n.
+SAIL_NORMAL = r"""
+float s = saturate(UV1.x);
+float h = saturate(UV1.y);
+float hfac = saturate(h * 6.0) * (1.0 - 0.35 * h);
+float dshape = 4.0 * (1.0 - 2.7 * s + 1.05 * s * s);             // d shape / ds
+float a1 = T * 9.0 - s * 7.0 + h * 3.0;
+float a2 = T * 15.3 - s * 11.0 + h * 5.0;
+float w = sin(a1) + 0.5 * sin(a2);
+float dw = -7.0 * cos(a1) - 5.5 * cos(a2);
+float sq = sqrt(max(s, 0.02));
+float a3 = T * 21.0 - s * 30.0 + h * 13.0;
+float s3 = s * s * s;
+float dfds = Camber * 0.10 * hfac * dshape                       // all per cm of chord
+           + Luff * 0.035 * (dw * sq + 0.5 * w / sq)
+           + abs(Camber) * 0.004 * (4.0 * s3 * sin(a3) - 30.0 * s3 * s * cos(a3));
+float3 Y = normalize(Side);
+float3 X = normalize(Fwd);
+float3 n = normalize(Y + X * dfds);                              // = Side - Fwd * df/dx
+float k = dot(VN, Y);
+// the closed edges and the luch's sleeve round the mast (COLOR_0.B = 0.5) keep their own
+return (abs(VC.b - 0.5) < 0.25 || abs(k) < 0.3) ? normalize(VN) : (k > 0.0 ? n : -n);
 """
 
 SAIL_COLOUR = r"""
@@ -90,6 +123,27 @@ float3 tint = (Tint.r + Tint.g + Tint.b) > 0.0 ? Tint : Base;
 return lerp(Base, tint, VC.r) * lerp(0.55, 1.0, VC.g);
 """
 
+# the water's touch on the hull (outside skin only: COLOR_0.R, so the optimist's floor inside stays dry): afloat (the
+# part's origin, the waterline amidships, within 60 cm of the tide's water: MPC Tide.x) the skin below a lapping line
+# a few cm over the origin's level is wet (darker, glossy), with a thin scum line along it; under the water it goes
+# green-dark (seen through the sea). The origin's level is the waterline of the heeled boat too (world z, not local).
+# Ashore nothing changes. Out: rgb = colour factor, a = roughness factor (both 1 = dry).
+HULL_WET = r"""
+float afloat = (1.0 - smoothstep(40.0, 70.0, abs(Obj.z - Tide.x))) * saturate(VC.r * 2.0 - 1.0);
+float zr = Wp.z - Obj.z;                                        // cm over the waterline
+float lap = 3.0 + 2.0 * sin(Lp.x * 0.07 + T * 2.1) + 1.2 * sin(Lp.x * 0.19 - T * 3.3) + 0.6 * sin(Lp.x * 0.41 + T * 5.0);
+float wet = 1.0 - smoothstep(lap, lap + 2.5, zr);
+float dry = smoothstep(lap + 2.5, lap + 9.0, zr);               // above: drying, the gloss falls off
+float under = 1.0 - smoothstep(-6.0, 0.0, zr);
+float zs = (zr - 0.6) / 0.9;
+float scum = exp(-zs * zs) * 0.35;           // the still line at the waterline
+float3 f = lerp(float3(1.0, 1.0, 1.0), float3(0.86, 0.86, 0.85), wet);
+f = lerp(f, float3(0.38, 0.50, 0.48), under);
+f = f * (1.0 - scum * float3(0.45, 0.42, 0.30));
+float r = lerp(1.0, 0.25, wet * (1.0 - under * 0.5)) * lerp(1.0, 0.85, 1.0 - dry);
+return float4(lerp(float3(1.0, 1.0, 1.0), f, afloat), lerp(1.0, r, afloat));
+"""
+
 FLAG_WPO = r"""
 float u = saturate(UV1.x);
 float sp = Wind.z * Blow;
@@ -118,10 +172,10 @@ def _cpd_vec(g, name, index):
     return p
 
 
-def _side(g):
+def _side(g, axis=(0.0, 1.0, 0.0)):
     t = g.node(X.MaterialExpressionTransform, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
                transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
-    g.link(g.const((0.0, 1.0, 0.0)), t)
+    g.link(g.const(axis), t)
     return t
 
 
@@ -139,6 +193,12 @@ def cloth():
     wpo = g.custom(SAIL_WPO, [("UV1", _uv(g, 1)), ("UV2", _uv(g, 2)), ("Camber", _cpd(g, "Camber", 0)), ("Luff", _cpd(g, "Luff", 1)),
                               ("T", g.node(X.MaterialExpressionTime)), ("Side", _side(g))], out=F3, desc="SailBelly")
     g.out(wpo, MP.MP_WORLD_POSITION_OFFSET)
+    # the belly's and the ripples' shading (world-space normal from the same sums)
+    g.m.set_editor_property("tangent_space_normal", False)
+    nrm = g.custom(SAIL_NORMAL, [("UV1", _uv(g, 1)), ("Camber", _cpd(g, "Camber", 0)), ("Luff", _cpd(g, "Luff", 1)),
+                                 ("T", g.node(X.MaterialExpressionTime)), ("Side", _side(g)), ("Fwd", _side(g, (1.0, 0.0, 0.0))),
+                                 ("VN", g.node(X.MaterialExpressionVertexNormalWS)), ("VC", vc)], out=F3, desc="SailNormal")
+    g.out(nrm, MP.MP_NORMAL)
     # light through the cloth: the picture's alpha is the transmission (thin panels let light through, seams, tablings,
     # patches and print less, the window most); Translucency scales it
     try:
@@ -151,13 +211,21 @@ def cloth():
     return g.finish()
 
 
-def hull():
+def hull(coll=None):
     g = S.Graph("M_Sail_Hull", dest=DEST)
     vc = g.node(X.MaterialExpressionVertexColor)
     tint = _cpd_vec(g, "Tint", 3)
     col = g.custom(HULL_COLOUR, [("Base", g.vparam("Color", (0.85, 0.85, 0.82, 1.0))), ("Tint", tint), ("VC", vc)], out=F3, desc="HullTint")
+    rough = g.param("Roughness", 0.3)
+    if coll is not None:
+        wet = g.custom(HULL_WET, [("VC", vc), ("Wp", g.node(X.MaterialExpressionWorldPosition)),
+                                  ("Obj", g.node(X.MaterialExpressionObjectPositionWS)), ("Lp", g.node(X.MaterialExpressionLocalPosition)),
+                                  ("Tide", g.mpc(coll, "Tide")), ("T", g.node(X.MaterialExpressionTime))],
+                       out=unreal.CustomMaterialOutputType.CMOT_FLOAT4, desc="HullWetLine")
+        col = g.custom("return C * W.rgb;", [("C", col), ("W", wet)], out=F3, desc="HullWetColour")
+        rough = g.custom("return R * W.a;", [("R", rough), ("W", wet)], out=F1, desc="HullWetRough")
     g.out(col, MP.MP_BASE_COLOR)
-    g.out(g.param("Roughness", 0.3), MP.MP_ROUGHNESS)
+    g.out(rough, MP.MP_ROUGHNESS)
     g.out(g.param("Metallic", 0.0), MP.MP_METALLIC)
     return g.finish()
 
@@ -181,7 +249,7 @@ def build():
     if not S.eal.does_directory_exist(DEST):
         S.eal.make_directory(DEST)
     coll = S.collection()
-    out = {"cloth": cloth(), "hull": hull(), "flag": flag(coll), "windsock": flag(coll, "M_Sail_Windsock", picture=False)}
+    out = {"cloth": cloth(), "hull": hull(coll), "flag": flag(coll), "windsock": flag(coll, "M_Sail_Windsock", picture=False)}
     unreal.log_warning("SAILING materials: masters built")
     return out
 

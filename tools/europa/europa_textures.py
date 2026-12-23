@@ -297,8 +297,10 @@ def island_colour(x, y, deep_ocean):
     crest = np.exp(-((d - rw) / 0.022) ** 2) * (1.0 - passes)
     # the sea: shallows in the lagoon (sand near the shore, turquoise further out, darker coral heads), the reef's
     # white surf, the reef front falling to blue and then to the ocean's deep
-    out = smooth(rw, rw + 0.26, d)
-    reefblue = srgb((0.06, 0.30, 0.50))
+    # (the reef front falls steeply: deep water right off the narrow western reef, a wider blue apron only off the
+    # broad eastern lagoon; was one 0.26-degree halo all round, a soft cyan glow round the island seen from Europa)
+    out = smooth(rw, rw + 0.05 + 0.15 * east, d)
+    reefblue = srgb((0.05, 0.27, 0.47))
     sea = reefblue[None, :] * (1 - out[..., None]) + deep_ocean * out[..., None]
     lag_t = smooth(0.0, 1.0, d / np.maximum(rw, 1e-3))
     lagoon = srgb((0.50, 0.80, 0.74))[None, :] * (1 - lag_t[..., None]) + srgb((0.15, 0.56, 0.62))[None, :] * lag_t[..., None]
@@ -311,15 +313,24 @@ def island_colour(x, y, deep_ocean):
     # the land: cane fields on the lowlands, forest above, dark ridges, bare rock on the peaks; towns; rivers; relief
     hh = np.maximum(h, hi)
     fieldsn = _n2(x, y, 22.0, ISEED + 40, 2)
-    cane = srgb((0.40, 0.48, 0.22))[None, :] * (0.85 + 0.3 * fieldsn[..., None])
+    # cane: a patchwork of fresh green and cut (straw-brown) fields on the lowlands
+    cut = smooth(0.62, 0.70, _n2(x, y, 16.0, ISEED + 43, 2))
+    cane = srgb((0.36, 0.47, 0.19))[None, :] * (0.8 + 0.4 * fieldsn[..., None])
+    cane = cane * (1 - 0.6 * cut[..., None]) + srgb((0.52, 0.47, 0.30))[None, :] * (0.6 * cut[..., None])
     forest = srgb((0.15, 0.27, 0.10))
     ridge = srgb((0.08, 0.15, 0.07))
     rock = srgb((0.33, 0.30, 0.24))
     mix = smooth(0.3, 0.6, hh + 0.25 * (_n2(x, y, 6.0, ISEED + 42, 3) - 0.5))
     lc = cane * (1 - mix[..., None]) + forest[None, :] * mix[..., None]
+    # the gorges' forest: the south-west massif and its slopes dark and unbroken; the plateau olive and settled
+    gorge = np.clip(_bump(al, ac, -1.35, -0.85, 0.75) * 1.3, 0, 1) * smooth(0.05, 0.25, hh)
+    lc = lc * (1 - 0.8 * gorge[..., None]) + forest[None, :] * (0.8 * gorge[..., None])
+    plateau = smooth(0.30, 0.55, np.clip(1.0 - e, 0, 1)) * (1 - gorge) * (1 - smooth(0.5, 0.8, hh))
+    lc = lc * (1 - 0.55 * plateau[..., None]) + srgb((0.31, 0.37, 0.21))[None, :] * (0.55 * plateau[..., None])
     lc = lc * (1 - smooth(0.55, 0.85, hh)[..., None]) + ridge[None, :] * smooth(0.55, 0.85, hh)[..., None]
     lc = lc * (1 - smooth(1.0, 1.25, hh)[..., None]) + rock[None, :] * smooth(1.0, 1.25, hh)[..., None]
-    town = 0.65 * (_bump(al, ac, 1.0, -1.05, 0.22) + 0.7 * _bump(al, ac, -0.45, -0.35, 0.2)) * smooth(0.5, 0.8, _n2(x, y, 30.0, ISEED + 41, 2))
+    town = 0.65 * (_bump(al, ac, 1.0, -1.05, 0.22) + 0.7 * _bump(al, ac, -0.45, -0.35, 0.2) + 0.5 * plateau * smooth(0.55, 0.75, _n2(x, y, 9.0, ISEED + 44, 2))) \
+        * smooth(0.5, 0.8, _n2(x, y, 30.0, ISEED + 41, 2))
     lc = lc * (1 - town[..., None]) + srgb((0.50, 0.47, 0.42))[None, :] * town[..., None]
     lc = lc * (1 - 0.45 * valley[..., None]) + srgb((0.07, 0.15, 0.08))[None, :] * (0.45 * valley[..., None])
     beach = smooth(-0.03, -0.005, d) * (1 - smooth(0.25, 0.6, hh))
