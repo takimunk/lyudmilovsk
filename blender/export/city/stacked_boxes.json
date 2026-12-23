@@ -1742,6 +1742,19 @@
    "props": {
     "what": "cupboard"
    }
+  },
+  {
+   "id": "ag_seed_cabinet",
+   "kind": "machine",
+   "pos": [
+    -25.3,
+    27.93,
+    10.04
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "seed_drawer"
+   }
   }
  ],
  "flats": [

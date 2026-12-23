@@ -1022,6 +1022,10 @@ def _polish(B):
         K.rug(B, tx, ty, 0.0, 90.0, w=2.3, d=3.4, name=nm)
     # ---- periodicals: newspapers on their poles, saucer pendants over the long table
     ck.news_rack(B, 7.3, 4.05, 0.0, 0.0, n=4, w=1.0)
+    # round 11: today's paper is read on its pole (tools/city/content/x_touch_r11.json r11_lib_papers; from the hall's
+    # side, the upper tier's pole the look point)
+    B.thing("news_poles", "board", (7.3, 4.1, 1.3), 180.0, topic="newspapers")
+    B.spot("news_poles_stand", "stand", (7.3, 4.75, 0.0), 0.0)
     for x in (9.0, 10.2):
         ck.pendant_saucer(B, x, 5.0, HALL_H, drop=0.8, style="saucer", mat="CT_SteelWhite")
     # ---- the librarian's own things on the lending desk, her cardigan over her chair
@@ -1089,6 +1093,9 @@ def _leap(B):
     K.poster(B, sx, ye + 0.03, 0.0, 180.0, name="label_13", w=0.36, zc=1.62)
     ck.sconce(B, sx, sy0 - 0.03, 0.0, 0.0, zc=1.98, kind="globe")
     ck.rolling_ladder(B, sx + 0.35 + 0.42, 22.3, 0.0, 90.0, h=2.25, lean=0.42)
+    # round 11: up two rungs to the top shelf (x_touch_r11.json r11_lib_ladder; the look point on its rail at hand height)
+    B.thing("stack_ladder", "craft", (sx + 0.35 + 0.21, 22.3, 1.15), 90.0, what="ladder")
+    B.spot("stack_ladder_stand", "stand", (sx + 0.35 + 1.0, 22.3, 0.0), 270.0)
     # ---- the west alcoves: a short tall fin off the west glass between the two west tables
     for i, cx in enumerate((-12.3, -11.6)):
         K.bookshelf(B, cx, 22.25 - 0.012, 0.0, 0.0, w=0.7, h=2.0, levels=4, topic="old", seed=110 + i)
@@ -1112,3 +1119,6 @@ def _leap(B):
     K.books_stack(B, 2.4, 21.1, 1.19, -20.0, n=2, seed=42)
     ck.pot_plant(B, 3.35, 21.0, 1.19, 0.0, pot="CT_PlasterRed", kind="flower", seed=9)
     K.poster(B, 2.2, 20.64, 0.0, 0.0, name="label_20", w=0.5, zc=1.05)        # «new books» card on the island's front
+    # round 11: the week's new books are looked through (x_touch_r11.json r11_lib_new; the island's west bay, beside the card)
+    B.thing("new_books", "shelf", (1.45, 20.62, 0.85), 0.0, topic="new_books")
+    B.spot("new_books_stand", "stand", (1.45, 20.0, 0.0), 180.0)
