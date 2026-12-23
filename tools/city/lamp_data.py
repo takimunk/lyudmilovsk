@@ -20,7 +20,7 @@ Anything else (a hall, a shop, a stair, a flat nobody lives in) keeps the buildi
 2. A street pole's aim (LampAims; pole_aim): the export's "aim" (blender/city/buildings/_surrounds.py, from round 10),
 else for a pole of the older exports (kind "lobby", 1100 lm, radius 10: the surrounds' and ribbon_corner_block's posts)
 out of the door it stands by (its head 1.35 m out and 4.3 m over the door's sill, _surrounds' layout), else out of the
-building's front (-y), 37 degrees down. The game gives it a spot light, not a point light: no light behind the wall.
+building's front (-y), 54 degrees down. The game gives it a spot light, not a point light: no light behind the wall.
 
 3. The opal glass's slots (OpalSlots / OpalKinds; opal_kind): CT_OpalOpen follows the open-hours lamps (kind 0, and a
 home's lamps by their own hours), CT_OpalClosed the shut room's night lamp (kind 2), CT_Opal (the stair and hall
@@ -163,7 +163,10 @@ def unit_hours(unit_id, res):
 
 
 POLE = {"kind": "lobby", "lumens": 1100, "radius": 10}     # the street posts' lamp before exports carried "aim"
-POLE_DOWN = 0.75                                           # the aim's fall a metre out: ~37 degrees under the horizon
+POLE_DOWN = 1.38                                           # the aim's fall a metre out: ~54 degrees under the horizon
+# (with LampSpotInner 65 / LampSpotOuter 70 the cone's back edge meets the wall 2.3 m up, over the door's head, so the door
+# under the pole is lit as by the old point light while the rooms above and behind stay dark; round 10 had 0.75 / 55: the
+# door fell in the cone's dark rim)
 OPAL_KINDS = (("CT_OpalOpen", 0), ("CT_OpalClosed", 2), ("CT_Opal", 3))   # longest names first
 
 

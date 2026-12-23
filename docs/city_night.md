@@ -190,9 +190,13 @@ Round 10 (`tools/city/lamp_data.py`, run by `import_city.py` at import; `python3
   burns). Exports made before round 10 have every fixture in `CT_Opal`: such a building's glass is dark only when all its
   lamps are off (by day for stair-only blocks, at night in a home whose people sleep) until it is built again.
 - **Street poles.** The poles' lamps (`_surrounds` and ribbon_corner_block's posts, 1100 lm, radius 10) have an `aim`
-  (out of the wall, ~37 degrees down; for older exports guessed from the door they stand by, else the front) and get a
-  **spot light** of the shared lamp pool instead of a point light (inner 55, outer 70 degrees, no shadow, in candelas
+  (out of the wall, ~54 degrees down; for older exports guessed from the door they stand by, else the front) and get a
+  **spot light** of the shared lamp pool instead of a point light (inner 65, outer 70 degrees, no shadow, in candelas
   = lm / 4 pi so the pavement is as bright as before): nothing above and behind the head, so the rooms behind the wall
   stay dark. Lighting channels would not do it: a building's shell is one mesh, its rooms' walls and floors the same
   primitive as its facade, so a channel that kept the poles out of the rooms would keep them off the facade and the
-  apron too, and Lumen's indirect light ignores channels. Round 9's shorter radii (cube houses) stay.
+  apron too, and Lumen's indirect light ignores channels. Round 9's shorter radii (cube houses) stay. Review fix
+  (2026-12-23): at first the aim was ~37 degrees down with an inner cone of 55, which left the door under each pole in
+  the cone's dark rim; now the back edge meets the wall ~2.3 m up, over the door's head, and the door is in the full
+  cone (as bright as under the old point light, the same distance); the floors above stay dark, and past the wall only
+  the hall's floor just inside the door catches a little (the edge drops ~1.5 m a metre).
