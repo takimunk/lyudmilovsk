@@ -360,7 +360,7 @@ def inside(G, arm, ob, acts, phases=(0.0, 0.25, 0.5, 0.75)):
     return out
 
 
-def headin(G, arm, ob, acts, clips=("Sleep", "Preen", "Idle"), phases=(0.0, 0.25, 0.5, 0.75)):
+def headin(G, arm, ob, acts, clips=("Sleep", "Preen", "Idle"), phases=tuple(i / 16 for i in range(16))):
     """The head turned back (Sleep, Preen) pushed into the shoulders: vertices carried mostly by head / jaw / eye bones
     (skin, head feathers, bill) inside the body skin that is not the head's or the neck's own (ray parity up and down),
     beyond what Idle frame 0 has there. Deepest mm, count, phase."""
@@ -403,6 +403,13 @@ def headin(G, arm, ob, acts, clips=("Sleep", "Preen", "Idle"), phases=(0.0, 0.25
                 got[int(v)] = hit[3]
         return got
 
+    # the bill apart (preening, its tip works in the plumage at the skin): vertices ahead of the jaw bone's root
+    jb = arm.data.bones.get("jaw")
+    bill = set()
+    if jb is not None:
+        mw = ob.matrix_world.inverted() @ arm.matrix_world
+        jx = (mw @ jb.head_local).x
+        bill = {int(v) for v in headv if me.vertices[v].co.x > jx}
     rest = probe(acts["Idle"], _frames(acts["Idle"])[0])
     out = {"rest": len(rest)}
     for n in clips:
@@ -410,12 +417,23 @@ def headin(G, arm, ob, acts, clips=("Sleep", "Preen", "Idle"), phases=(0.0, 0.25
             continue
         f0, f1 = _frames(acts[n])
         worst = (0, 0.0, None)
+        skull = (0.0, None)
         for ph in phases:
             got = probe(acts[n], int(round(f0 + ph * (f1 - f0))))
-            extra = [d for v, d in got.items() if v not in rest and d > 0.002]
-            if extra and max(extra) > worst[1]:
-                worst = (len(extra), max(extra), ph)
-        out[n] = dict(verts=worst[0], deepest_mm=round(worst[1] * 1000, 2), phase=worst[2])
+            extra = {v: d for v, d in got.items() if v not in rest and d > 0.002}
+            if extra and max(extra.values()) > worst[1]:
+                worst = (len(extra), max(extra.values()), ph)
+            if os.environ.get("BB_HEADIN_DEBUG") == n and extra:
+                top = sorted(extra.items(), key=lambda x: -x[1])[:6]
+                hb = arm.pose.bones["head"]
+                print("HEADPOSE", n, int(round(f0 + ph * (f1 - f0))), tuple(round(c, 4) for c in arm.matrix_world @ hb.head),
+                      tuple(round(c, 4) for c in arm.matrix_world @ arm.pose.bones["jaw"].tail))
+                print("HEADIN", n, ph, [(v, dom[v], tuple(round(c, 3) for c in me.vertices[v].co), round(d * 1000, 1)) for v, d in top])
+            sk = [d for v, d in extra.items() if v not in bill]
+            if sk and max(sk) > skull[0]:
+                skull = (max(sk), ph)
+        out[n] = dict(verts=worst[0], deepest_mm=round(worst[1] * 1000, 2), phase=worst[2],
+                      skull_mm=round(skull[0] * 1000, 2), skull_phase=skull[1])
     return out
 
 
