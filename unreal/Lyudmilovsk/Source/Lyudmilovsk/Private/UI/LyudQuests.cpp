@@ -1050,6 +1050,8 @@ void ULyudQuests::UpdatePosition(const UObject* WorldContext, const FVector& P, 
 			OnChanged.Broadcast();
 		}
 		HandleEvent(TEXT("reach"), Place.Id.ToString(), 1);
+		// the diary's day hears of it too (topics place, lighthouse, brook, cablecar): Notify does that for every other event
+		ULyudDayLog::NoteEvent(WorldContext, TEXT("reach"), Place.Id.ToString(), 1);
 	}
 }
 

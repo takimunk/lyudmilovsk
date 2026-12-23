@@ -462,12 +462,53 @@
   },
   {
    "event": "do",
-   "target": "wf_*",
-   "topic": "fair",
-   "except": [
-    "wf_view",
-    "wf_poster"
-   ]
+   "target": "wf_apple_watch",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_boats",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_cans",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_chain",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_cotton_watch",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_luck",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_organ",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_photo_board",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_rings",
+   "topic": "fair"
+  },
+  {
+   "event": "do",
+   "target": "wf_table",
+   "topic": "fair"
   },
   {
    "event": "do",
@@ -506,8 +547,7 @@
    "except": [
     "mk_catch",
     "pu_fish_catch",
-    "look_catalogue",
-    "do_catalogue"
+    "look_catalogue"
    ]
   },
   {
