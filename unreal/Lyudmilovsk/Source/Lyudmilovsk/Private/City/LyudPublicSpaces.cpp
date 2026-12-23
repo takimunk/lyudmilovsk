@@ -1046,7 +1046,15 @@ void ALyudPublicSpaces::Tick(float DeltaSeconds)
 		for (UStaticMeshComponent* C : Cascade) if (C) C->SetVisibility(bRun);
 		// the fake pools follow lyud.CityWindows.Pools (the effects level; ALyudCityWindows owns the variable)
 		static IConsoleVariable* const PoolsVar = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.CityWindows.Pools"));
-		const bool bPoolsWanted = !PoolsVar || PoolsVar->GetInt() != 0;
+		bool bPoolsWanted = !PoolsVar || PoolsVar->GetInt() != 0;
+		// and only with the eye within their reach (their cull distance, 600 m): from the club, the North or out at sea
+		// the component leaves the view's translucency altogether (same look)
+		const APlayerController* FakePoolPC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+		if (bPoolsWanted && FakePools && FakePoolPC && FakePoolPC->PlayerCameraManager)
+		{
+			const double FakePoolReachCm = 61000.0;
+			bPoolsWanted = FakePools->Bounds.GetBox().ComputeSquaredDistanceToPoint(FakePoolPC->PlayerCameraManager->GetCameraLocation()) < FakePoolReachCm * FakePoolReachCm;
+		}
 		if (bPoolsWanted != bFakePoolsWanted)
 		{
 			bFakePoolsWanted = bPoolsWanted;

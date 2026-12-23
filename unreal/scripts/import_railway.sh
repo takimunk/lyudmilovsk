@@ -13,5 +13,8 @@ python3 "$ROOT/tools/railway.py" > /dev/null
 "${WAIT:-$ROOT/tools/wait_ue_queue.sh}" 7200
 # M_TR_Surface again first (its VertexAO switch: the car's inside multiplies by the kit's baked shade)
 TR_KIT=surface "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_transport.py" -unattended -nosplash -stdout | grep -E "TRANSPORT|Error" | grep -v LogInit || true
+# the halts' weathered masters M_RL_Weather / M_RL_WeatherTex (make_railway_materials.py; RailMaterials.cpp falls back to
+# the plain paints while they are missing)
+"$CMD" "$PROJ" -run=pythonscript -script="$HERE/make_railway_materials.py" -unattended -nosplash -stdout | grep -E "RAILWAY|SEA MATERIALS|Error" | grep -v LogInit || true
 "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_railway.py" -unattended -nosplash -stdout | grep -E "RAILWAY|Error" | grep -v LogInit || true
 IMPORT_ONLY=sfx/railway/ "$CMD" "$PROJ" -run=pythonscript -script="$HERE/import_audio.py" -unattended -nosplash -stdout | grep -E "AUDIO|Error" | grep -v LogInit || true

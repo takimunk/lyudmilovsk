@@ -17,6 +17,9 @@ const TCHAR* PaintPath = TEXT("/Game/Transport/Materials/M_TR_Paint.M_TR_Paint")
 const TCHAR* GlassPath = TEXT("/Game/Transport/Materials/M_TR_Glass.M_TR_Glass");
 const TCHAR* GlowPath = TEXT("/Game/Transport/Materials/M_TR_Glow.M_TR_Glow");
 const TCHAR* SurfacePath = TEXT("/Game/Transport/Materials/M_TR_Surface.M_TR_Surface");
+// the halts' weathered masters (unreal/scripts/make_railway_materials.py): "wx_<paint>" and "wxt_<surface>"
+const TCHAR* WeatherPath = TEXT("/Game/Railway/Materials/M_RL_Weather.M_RL_Weather");
+const TCHAR* WeatherTexPath = TEXT("/Game/Railway/Materials/M_RL_WeatherTex.M_RL_WeatherTex");
 
 struct FPaint { FLinearColor Color; float Rough; float Metal; };
 
@@ -43,8 +46,67 @@ const TMap<FName, FPaint>& Palette()
 		// the Yellow Arrow «Жёлтая стрела» (docs/railway.md): fresh glossy signal yellow all over, a deep blue band
 		{ TEXT("arrow_yellow"), { FLinearColor(0.96f, 0.62f, 0.0f), 0.32f, 0.f } },
 		{ TEXT("arrow_band"), { FLinearColor(0.004f, 0.016f, 0.07f), 0.35f, 0.f } },
+		// the kit's (rail_kit.py PALETTE, sRGB there) paints of the shelter and the nameboard, for their weathered slots
+		{ TEXT("RL_wood"), { FLinearColor(0.1706f, 0.0732f, 0.0272f), 0.8f, 0.f } },
+		{ TEXT("RL_wood_dark"), { FLinearColor(0.0397f, 0.0174f, 0.0085f), 0.85f, 0.f } },
+		{ TEXT("RL_tin"), { FLinearColor(0.2633f, 0.0331f, 0.0153f), 0.6f, 0.2f } },
+		{ TEXT("RL_white"), { FLinearColor(0.8689f, 0.8689f, 0.8276f), 0.5f, 0.f } },
+		{ TEXT("RL_black"), { FLinearColor(0.0023f, 0.0023f, 0.0023f), 0.6f, 0.f } },
 	};
 	return P;
+}
+
+/** What weathers on each paint (M_RL_Weather's Rust and Bare, Opt: x the tide's marks, y the deck's lanes, z the chips' cm). */
+struct FHaltWeather { FLinearColor Rust; FLinearColor Bare; FLinearColor Opt; };
+
+FHaltWeather HaltWeatherOf(const FString& Key)
+{
+	const FLinearColor Rust(0.20f, 0.085f, 0.04f);
+	if (Key == TEXT("pile"))
+	{
+		// iron in salt timber stains it dark, not orange
+		return { FLinearColor(0.05f, 0.03f, 0.02f), FLinearColor(0.20f, 0.18f, 0.15f), FLinearColor(1.f, 0.f, 3.f, 0.f) };
+	}
+	if (Key == TEXT("planks"))
+	{
+		return { FLinearColor(0.16f, 0.08f, 0.045f), FLinearColor(0.30f, 0.28f, 0.25f), FLinearColor(0.f, 1.f, 3.f, 0.f) };
+	}
+	if (Key == TEXT("wood") || Key == TEXT("RL_wood"))
+	{
+		// silvered bare timber where the stain is worn off
+		return { FLinearColor(0.06f, 0.035f, 0.02f), FLinearColor(0.30f, 0.28f, 0.25f), FLinearColor(0.f, 0.f, 3.f, 0.f) };
+	}
+	if (Key == TEXT("RL_wood_dark"))
+	{
+		return { FLinearColor(0.04f, 0.03f, 0.02f), FLinearColor(0.14f, 0.12f, 0.10f), FLinearColor(0.f, 0.f, 3.f, 0.f) };
+	}
+	if (Key == TEXT("white"))
+	{
+		// the edge line scuffed to the dark boards, the shades' enamel chipped to iron
+		return { FLinearColor(0.30f, 0.15f, 0.06f), FLinearColor(0.06f, 0.045f, 0.035f), FLinearColor(0.f, 0.f, 3.5f, 0.f) };
+	}
+	if (Key == TEXT("RL_white"))
+	{
+		return { FLinearColor(0.32f, 0.15f, 0.06f), FLinearColor(0.05f, 0.045f, 0.04f), FLinearColor(0.f, 0.f, 1.5f, 0.f) };
+	}
+	if (Key == TEXT("green"))
+	{
+		return { Rust, FLinearColor(0.02f, 0.018f, 0.016f), FLinearColor(0.f, 0.f, 1.2f, 0.f) };
+	}
+	if (Key == TEXT("RL_tin"))
+	{
+		return { FLinearColor(0.14f, 0.05f, 0.025f), FLinearColor(0.24f, 0.24f, 0.25f), FLinearColor(0.f, 0.f, 1.2f, 0.f) };
+	}
+	// black iron, the board's frame
+	return { FLinearColor(0.24f, 0.10f, 0.04f), FLinearColor(0.20f, 0.09f, 0.04f), FLinearColor(0.f, 0.f, 0.8f, 0.f) };
+}
+
+void SetHaltWeather(UMaterialInstanceDynamic* M, const FString& Key)
+{
+	const FHaltWeather Wx = HaltWeatherOf(Key);
+	M->SetVectorParameterValue(TEXT("Rust"), Wx.Rust);
+	M->SetVectorParameterValue(TEXT("Bare"), Wx.Bare);
+	M->SetVectorParameterValue(TEXT("Opt"), Wx.Opt);
 }
 }
 
@@ -83,10 +145,19 @@ UMaterialInterface* Get(UObject* Owner, FName Name, TMap<FName, TObjectPtr<UMate
 			: (S == TEXT("glow_white") ? FLinearColor(1.f, 0.95f, 0.85f) : FLinearColor(1.f, 0.72f, 0.38f));
 		Out = Glow(Owner, C, S == TEXT("glow_red") ? 20.f : 4.f);
 	}
-	else if (S.StartsWith(TEXT("tx_")))
+	else if (S.StartsWith(TEXT("tx_")) || S.StartsWith(TEXT("wxt_")))
 	{
-		const FString Key = S.Mid(3);
-		UMaterialInterface* Master = LoadObject<UMaterialInterface>(nullptr, SurfacePath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		const bool bWx = S.StartsWith(TEXT("wxt_"));
+		const FString Key = S.Mid(bWx ? 4 : 3);
+		// weathered: its own master if the Mac has made it, else the plain textured surface (as before)
+		UMaterialInterface* WxMaster = bWx ? LoadObject<UMaterialInterface>(nullptr, WeatherTexPath, nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+		if (bWx && !WxMaster)
+		{
+			UMaterialInterface* Plain = Get(Owner, FName(*(TEXT("tx_") + Key)), Cache);
+			Cache.Add(Name, Plain);
+			return Plain;
+		}
+		UMaterialInterface* Master = WxMaster ? WxMaster : LoadObject<UMaterialInterface>(nullptr, SurfacePath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		// the railway's own surfaces (tools/railway_textures.py -> /Game/Railway/Textures, metres per tile), else the
 		// cable car's (/Game/Transport/Textures)
 		static const TMap<FString, float> RailTiles = {
@@ -132,6 +203,10 @@ UMaterialInterface* Get(UObject* Owner, FName Name, TMap<FName, TObjectPtr<UMate
 			M->SetScalarParameterValue(TEXT("Tile"), bOwn ? *RailTile : (Key == TEXT("steel") ? 1.f : 2.4f));
 			M->SetScalarParameterValue(TEXT("Metallic"), Key == TEXT("steel") ? 0.8f : 0.f);
 			M->SetScalarParameterValue(TEXT("RoughMul"), 1.1f);
+			if (WxMaster)
+			{
+				SetHaltWeather(M, Key);
+			}
 			Out = M;
 		}
 		else
@@ -141,13 +216,27 @@ UMaterialInterface* Get(UObject* Owner, FName Name, TMap<FName, TObjectPtr<UMate
 	}
 	else
 	{
-		UMaterialInterface* P = LoadObject<UMaterialInterface>(nullptr, PaintPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		// "wx_<paint>": the palette's paint on the weathered master (or the plain paint before the Mac has made it)
+		const bool bWx = S.StartsWith(TEXT("wx_"));
+		const FName PaintName = bWx ? FName(*S.Mid(3)) : Name;
+		UMaterialInterface* WxMaster = bWx ? LoadObject<UMaterialInterface>(nullptr, WeatherPath, nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+		if (bWx && !WxMaster)
+		{
+			UMaterialInterface* Plain = Get(Owner, PaintName, Cache);
+			Cache.Add(Name, Plain);
+			return Plain;
+		}
+		UMaterialInterface* P = WxMaster ? WxMaster : LoadObject<UMaterialInterface>(nullptr, PaintPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(P ? P : Basic, Owner);
-		const FPaint* Found = Palette().Find(Name);
+		const FPaint* Found = Palette().Find(PaintName);
 		const FPaint Pt = Found ? *Found : FPaint{ FLinearColor(0.5f, 0.5f, 0.5f), 0.6f, 0.f };
 		M->SetVectorParameterValue(TEXT("Color"), Pt.Color);
 		M->SetScalarParameterValue(TEXT("Roughness"), Pt.Rough);
 		M->SetScalarParameterValue(TEXT("Metallic"), Pt.Metal);
+		if (WxMaster)
+		{
+			SetHaltWeather(M, PaintName.ToString());
+		}
 		Out = M;
 	}
 	Cache.Add(Name, Out);
@@ -195,6 +284,29 @@ void Dress(UObject* Owner, UStaticMeshComponent* Comp, TMap<FName, TObjectPtr<UM
 		else if (N.StartsWith(TEXT("ad_")))
 		{
 			Comp->SetMaterial(I, Print(Owner, Cache));
+		}
+	}
+}
+
+void Weather(UObject* Owner, UStaticMeshComponent* Comp, TMap<FName, TObjectPtr<UMaterialInterface>>& Cache)
+{
+	if (!Comp || !LoadObject<UMaterialInterface>(nullptr, WeatherPath, nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		return;
+	}
+	// the longer names first (RL_wood_dark holds RL_wood)
+	static const TCHAR* const KitPaints[] = { TEXT("RL_wood_dark"), TEXT("RL_wood"), TEXT("RL_tin"), TEXT("RL_white"), TEXT("RL_black") };
+	const TArray<FName> Names = Comp->GetMaterialSlotNames();
+	for (int32 I = 0; I < Names.Num(); I++)
+	{
+		const FString N = Names[I].ToString();
+		for (const TCHAR* KitPaint : KitPaints)
+		{
+			if (N.Contains(KitPaint))
+			{
+				Comp->SetMaterial(I, Get(Owner, FName(*(FString(TEXT("wx_")) + KitPaint)), Cache));
+				break;
+			}
 		}
 	}
 }

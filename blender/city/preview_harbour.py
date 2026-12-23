@@ -56,6 +56,11 @@ SHOTS = {
     "davit_boat": ((22.0, 168.0, -1.2), (14.5, 173.0, -0.6), 40, -4.0, False),
     "cradle_side": ((2.0, 84.0, 1.6), (-3.75, 89.0, 0.9), 30, -4.4, False),
     "dusk": ((-3.0, 104.0, 1.7), (1.0, 140.0, 2.5), 26, -4.4, True),
+    # round 10: the deck's wear, the gear up close, a pile's tide bands from the rowing boat
+    "bollard_close": ((-2.6, 19.6, 1.45), (-5.4, 23.2, 0.15), 32, -4.4, False),
+    "corner_close": ((7.9, 181.2, 1.55), (10.9, 185.4, 0.35), 34, -4.2, False),
+    "pile_close": ((8.6, 46.5, -3.0), (4.8, 50.0, -3.3), 30, -4.6, False),
+    "base_door": ((4.6, 187.6, 1.7), (-0.4, 180.6, 1.5), 30, -4.2, False),
 }
 
 

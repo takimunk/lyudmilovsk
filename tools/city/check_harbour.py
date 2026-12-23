@@ -73,7 +73,8 @@ def main():
 
     pieces = []
     linear = {"harbour_wale", "harbour_rings", "harbour_pile_weather", "harbour_deck_ropes", "harbour_ladder",
-              "harbour_davit_boat", "harbour_head_tyres"}           # on the edges, over the water or under the deck
+              "harbour_davit_boat", "harbour_head_tyres",
+              "harbour_deck_marks"}      # on the edges, over the water, under the deck, or flat paint and stains on it
     for it in B.kit_items:
         if it["name"] in linear:
             continue
