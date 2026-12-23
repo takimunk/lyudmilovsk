@@ -283,7 +283,8 @@ models (build 7) stay byte for byte what they are:
   and the ray test cut the forearm in a zigzag, and its torn skin edge showed just inside the cuff (side view, from
   below; 14 of the 120, mostly kids' and elders' jackets). On the forearms and hands the delete groups give back
   three edge rings, and the ray test keeps the body three rings deeper. About 380 more Skin triangles on average;
-  the budget loop takes them off the clothes (still 24k, three sections).
+  the budget loop takes them off the clothes (still 24k, three sections). Not fixed: on ~10 % of the coats a flap of
+  the wrist lies outside the sleeve near the hem (body through the garment); it needs the forearm pushed inside.
 
 To build it: `RES_NEXT=1` (or `--next`) for both `atlases.py` and `build_residents.py`; the sidecars say `build: 8`,
 so a build without the switch rebuilds those models back to 7, and the other way round. Check October first:
@@ -293,7 +294,7 @@ about 25-30 minutes, plus ~2 minutes for the atlases) and a re-import of the atl
 
 Not fixed (in faults.md): hair shells with hard edges and dark insides (bob01/bob02/short03/braid01), bob02's dark
 crown parting and the side lock by the eye, the beard tile's patchy coverage at any colour, the baseball cap's flat
-brim, the fishing hat dropped for its wearers (`add_accessories`).
+brim, the fishing hat dropped for its wearers (`add_accessories`), the wrist through the cuff (above).
 
 ## Limits and next steps
 
