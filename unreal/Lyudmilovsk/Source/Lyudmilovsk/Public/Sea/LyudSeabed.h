@@ -4,6 +4,7 @@
 #include "Components/SceneComponent.h"
 #include "LyudSeabed.generated.h"
 
+class ALyudSea;
 class ALyudSky;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
@@ -20,7 +21,9 @@ class UStaticMesh;
  * the current and sways them with the waves. The fish are ULyudUnderwaterSubsystem's.
  *
  * Everything is placed from a hash of the 8 m world tile it stands in (the same every time, nothing saved) within Radius of
- * the camera, and only while the camera is under or close over the water (the Baltic's water hides the rest).
+ * the camera's tile, and only while the camera is under or close over the water (the Baltic's water hides the rest).
+ * Crossing into another tile lays only the tiles new to the ring (and the few round the eye whose density band changed)
+ * and frees the instances of those that left it; the rest stay as they are (lyud.Seabed.Incremental 0: all again).
  * lyud.Seabed 0 turns it off; lyud.Seabed.Radius sets the radius (m); it follows lyud.Sea.Quality.
  */
 UCLASS(ClassGroup = (Lyudmilovsk), meta = (BlueprintSpawnableComponent))
@@ -75,10 +78,71 @@ private:
 		float Seed = 0.f;
 	};
 
+	/** What every tile's layout reads besides the tile itself (the same for all the tiles of one commit). */
+	struct FBedCtx
+	{
+		float SeaZ = 0.f;
+		float FlatRise = 0.f;
+		/** The tide's top for the tidal flat's finds, in 10 cm steps: only the flat's tiles read it (FBedTile::bTide). */
+		float FlatTop = 0.f;
+		float Dens = 1.f;
+		float Radius = 0.f;
+		float CladoNow = 1.f;
+		float LettuceNow = 1.f;
+		float EelNow = 1.f;
+		/** Which of the meshes (Kind * Variants + Variant) have a mesh: one without gets no instances. */
+		uint64 MeshMask = 0;
+		const void* MaskKey = nullptr;
+		/** The same for every tile (all but FlatTop: a tile reading it is laid again when it moves). */
+		bool SameBed(const FBedCtx& O) const
+		{
+			return SeaZ == O.SeaZ && FlatRise == O.FlatRise && Dens == O.Dens && Radius == O.Radius && CladoNow == O.CladoNow
+				&& LettuceNow == O.LettuceNow && EelNow == O.EelNow && MeshMask == O.MeshMask && MaskKey == O.MaskKey;
+		}
+	};
+	/** A thing a tile placed: its mesh (Kind * Variants + Variant) and the instance it is there (INDEX_NONE: none). */
+	struct FBedPiece
+	{
+		FTransform Xf;
+		int32 Mesh = 0;
+		int32 Slot = INDEX_NONE;
+	};
+	struct FBedTile
+	{
+		TArray<FBedPiece> Pieces;
+		/** TileNear when it was laid. */
+		float Near = -1.f;
+		/** Ctx.FlatTop when it was laid, and whether it read it (a tidal flat's tile). */
+		float FlatTop = 0.f;
+		bool bTide = false;
+		/** A trace found no ground (not there yet): laid again at every commit until it does. */
+		bool bIncomplete = false;
+		bool bInRing = false;
+	};
+	/** Who an instance is: the tile and the index of the piece in it (INDEX_NONE: free). */
+	struct FBedSlot
+	{
+		FIntPoint Tile = FIntPoint(0, 0);
+		int32 Piece = INDEX_NONE;
+	};
+
 	void EnsureComponents();
 	/** Grows the plant kinds' meshes for the calendar's day (again when their state changes). */
 	void UpdatePlants(bool bForce);
 	void Rebuild(const FVector& Eye);
+	/** A tile's place in the ring round the eye's tile DX, DY away: -2 out of it, -1 in it, else in the near band (the
+	 *  eelgrass, the shells and drift) with this density. */
+	static float TileNear(int32 DX, int32 DY, float Tile, float Rad);
+	/** The tidal flat's finds lie under this (world cm), by the tide now. */
+	static float FlatTopNow(const ALyudSea& Sea);
+	/** Lays tile X, Y (Out's pieces, none shown yet). */
+	void LayTile(const ALyudSea& Sea, int32 X, int32 Y, float Near, const FBedCtx& Ctx, FBedTile& Out) const;
+	/** Lays the ring round EyeTile and sends it: incrementally (only the tiles that came, went or changed) when the books
+	 *  hold and Ctx is the same bed, else in full. Returns the instances touched. */
+	int32 CommitBed(const ALyudSea& Sea, const FIntPoint& EyeTile, const FBedCtx& Ctx, bool bIncremental);
+	int32 CommitBedFull(const ALyudSea& Sea, const FIntPoint& EyeTile, const FBedCtx& Ctx);
+	/** Frees a tile's instances (into CommitHoles). */
+	void ReleaseTile(FBedTile& T);
 	void Clear();
 	void UpdateJellies(const FVector& Eye, float Dt);
 	float GroundZ(double X, double Y, bool& bOk) const;
@@ -94,6 +158,20 @@ private:
 	int32 BuiltQuality = -2;
 	float AppliedRadius = 0.f;
 	bool bBuilt = false;
+	/** The tiles laid round the eye's tile, and for each mesh who each of its instances is (the books). */
+	TMap<FIntPoint, FBedTile> BedTiles;
+	TArray<TArray<FBedSlot>> BedSlots;
+	FBedCtx BuiltCtx;
+	bool bBedBooks = false;
+	/** A commit's scratch (kept: not allocated at every crossing). */
+	TArray<TArray<int32>> CommitHoles;
+	TArray<TArray<FBedSlot>> CommitEnter;
+	TArray<FTransform> CommitXfs;
+	TArray<FIntPoint> CommitGone;
+	/** The last commit: instances touched, tiles laid, ms. */
+	int32 LastTouched = 0;
+	int32 LastRelaid = 0;
+	float LastCommitMs = 0.f;
 	/** The ground's height at the points already traced (world cm, the exact point): a rebuild places the same points again,
 	 *  so only the tiles new to the disc trace. Only hits are kept; pruned to round the eye after a rebuild. */
 	mutable TMap<FVector2D, float> BedCache;

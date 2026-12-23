@@ -19,6 +19,8 @@
 namespace
 {
 	TAutoConsoleVariable<int32> CVarSeabed(TEXT("lyud.Seabed"), 1, TEXT("0: no seabed life."));
+	TAutoConsoleVariable<int32> CVarSeabedIncremental(TEXT("lyud.Seabed.Incremental"), 1,
+		TEXT("1: crossing a tile lays only the seabed tiles that came into the ring or changed and frees those that left (tools/seabedsim). 0: every tile laid and every kind sent again."));
 	TAutoConsoleVariable<float> CVarSeabedRadius(TEXT("lyud.Seabed.Radius"), -1.f, TEXT("Seabed life radius around the camera, m (negative: by lyud.Sea.Quality)."));
 
 	uint32 TileHash(int32 X, int32 Y, uint32 K)
@@ -299,46 +301,55 @@ void ULyudSeabedComponent::Clear()
 	{
 		if (C && C->GetInstanceCount()) C->ClearInstances();
 	}
+	BedTiles.Reset();
+	for (TArray<FBedSlot>& S : BedSlots) S.Reset();
+	bBedBooks = false;
 	bBuilt = false;
 	bJelliesPlaced = false;
 	BuiltTile = FIntPoint(INT32_MAX, INT32_MAX);
 }
 
-void ULyudSeabedComponent::Rebuild(const FVector& Eye)
+float ULyudSeabedComponent::TileNear(int32 DX, int32 DY, float Tile, float Rad)
 {
-	ALyudSea* Sea = Cast<ALyudSea>(GetOwner());
-	if (!Sea)
+	// measured from the centre of the eye's tile, not from the eye: a tile is laid the same wherever in its tile the eye
+	// stands (the bed was only ever laid again when the eye crossed into another tile), so a tile can be kept
+	const float TileDist = float(FMath::Sqrt(double(DX) * double(DX) + double(DY) * double(DY))) * Tile;
+	if (TileDist > Rad + Tile * 0.71f)
 	{
-		return;
+		return -2.f;
 	}
-	// the bed's life stays where the water covers it even at the lowest spring tide (the flat above it dries)
-	const float SeaZ = Sea->LowWaterZ();
-	TArray<FTransform> Out[NumKinds][Variants];
-	const int32 TX = FMath::FloorToInt(Eye.X / TileSize), TY = FMath::FloorToInt(Eye.Y / TileSize);
-	const int32 Reach = FMath::CeilToInt(AppliedRadius / TileSize);
-	const float Dens = Density;
-	// the season thins what grows (the plant state's share of fronds)
-	auto Present = [&](int32 K)
+	if (TileDist >= FMath::Min(Rad, 2200.f) + Tile * 0.71f)
 	{
-		const FPlantSpecies* S = SeabedLooks[K].Species ? PlantSpeciesLibrary::Find(FName(SeabedLooks[K].Species)) : nullptr;
-		return S ? PlantHerbs::State(*S, 1u, 5.f, DayNow(GetWorld(), &SkyRef)).Present : 1.f;
-	};
-	const float CladoNow = Present(Cladophora), LettuceNow = Present(SeaLettuce), EelNow = Present(Eelgrass);
-	// what the tide uncovers (high water is the datum) and the water now: things on the flat lie under the water
-	// when laid, below the strandline's band (the beach's own finds are there, docs/beach.md)
-	const float FlatRise = Sea->DatumZ() - SeaZ;
-	const float FlatTop = FMath::Min(Sea->DatumZ() - 60.f, Sea->SeaLevel() - 20.f);
+		return -1.f;
+	}
+	// the eelgrass thick round the eye, thinner where the murk takes it anyway (the ring past 16 m, where the water has
+	// taken nine tenths of it, a little thinner: it pays for the tidal flat's shells and stones)
+	return 0.85f + 1.65f * (1.f - FMath::SmoothStep(800.f, 1600.f, TileDist));
+}
+
+void ULyudSeabedComponent::LayTile(const ALyudSea& Sea, int32 X, int32 Y, float Near, const FBedCtx& Ctx, FBedTile& Out) const
+{
+	// what a tile holds comes from the tile, Near (TileNear) and Ctx alone: the same inputs lay the same pieces
+	Out.Pieces.Reset();
+	Out.Near = Near;
+	Out.FlatTop = Ctx.FlatTop;
+	Out.bTide = false;
+	Out.bIncomplete = false;
+	const float SeaZ = Ctx.SeaZ, Dens = Ctx.Dens, FlatRise = Ctx.FlatRise, FlatTop = Ctx.FlatTop;
+	const bool bNearEye = Near >= 0.f;
+	auto Put = [&Out](int32 Kind, int32 Variant, const FTransform& Xf) { Out.Pieces.Add({ Xf, Kind * Variants + Variant, INDEX_NONE }); };
 	// shells, pebbles and drift weed on sand: on the tidal flat, and (more of them) on the open sand to 12 m (round the
 	// Europa hatch too, which stood on bare sand); the drift weed only in the first 6 m, fewer shells deeper
-	auto Scatter = [&](int32 X, int32 Y, bool bFlat, bool bDeep)
+	auto Scatter = [&](int32 TX, int32 TY, bool bFlat, bool bDeep)
 	{
-		FSeabedRng R2{ TileHash(X, Y, 91) };
-		const double X0 = X * TileSize, Y0 = Y * TileSize;
+		FSeabedRng R2{ TileHash(TX, TY, 91) };
+		const double X0 = TX * TileSize, Y0 = TY * TileSize;
 		auto Lay = [&](double PX, double PY, float& Z) -> bool
 		{
 			if (FVector2D::DistSquared(FVector2D(PX, PY), SeabedHatch) < FMath::Square(KeepClear + 150.0)) return false;
 			bool bOk;
 			Z = GroundZ(PX, PY, bOk);
+			if (!bOk) Out.bIncomplete = true;
 			return bOk && Z < (bFlat ? FlatTop : SeaZ - 15.f);
 		};
 		// cockle and gaper shells, in patches, more along the drift lines
@@ -349,7 +360,7 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 			const double PX = X0 + R2.F() * TileSize, PY = Y0 + R2.F() * TileSize;
 			const float Yaw = R2.R(0.f, 360.f), Sc = R2.R(0.8f, 1.4f);
 			float Z;
-			if (Lay(PX, PY, Z)) Out[Shells][0].Add(FTransform(FRotator(0.f, Yaw, 0.f), FVector(PX, PY, Z - 0.5f), FVector(Sc)));
+			if (Lay(PX, PY, Z)) Put(Shells, 0, FTransform(FRotator(0.f, Yaw, 0.f), FVector(PX, PY, Z - 0.5f), FVector(Sc)));
 		}
 		// a lag of pebbles and cobbles where the sand thins over the till
 		const float Lag = SeabedPatch(X0 * 0.01, Y0 * 0.01, 14.0, 37);
@@ -360,7 +371,7 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 			const float Yaw = R2.R(0.f, 360.f), Sc = R2.R(0.5f, 0.9f);
 			const int32 V = int32(R2.F() * Variants) % Variants;
 			float Z;
-			if (Lay(PX, PY, Z)) Out[Cobbles][V].Add(FTransform(FRotator(0.f, Yaw, 0.f), FVector(PX, PY, Z - 2.f), FVector(Sc, Sc, Sc * 0.8f)));
+			if (Lay(PX, PY, Z)) Put(Cobbles, V, FTransform(FRotator(0.f, Yaw, 0.f), FVector(PX, PY, Z - 2.f), FVector(Sc, Sc, Sc * 0.8f)));
 		}
 		// torn-off weed lying in the drift lines (the alga material holds it still out of the water)
 		const int32 NW = bDeep ? 0 : int32(Drift * R2.R(0.f, 3.f) * Dens);
@@ -371,7 +382,7 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 			const int32 Kind = R2.F() < 0.6f ? int32(Furcellaria) : int32(Bladderwrack);
 			const int32 V = int32(R2.F() * Variants) % Variants;
 			float Z;
-			if (Lay(PX, PY, Z)) Out[Kind][V].Add(FTransform(FRotator(Pitch, Yaw, 0.f), FVector(PX, PY, Z + 3.f), FVector(Sc)));
+			if (Lay(PX, PY, Z)) Put(Kind, V, FTransform(FRotator(Pitch, Yaw, 0.f), FVector(PX, PY, Z + 3.f), FVector(Sc)));
 		}
 		// now and then an erratic the sea has bared, blue mussels at its foot
 		if (bFlat && R2.F() < 0.07f * Dens)
@@ -381,176 +392,392 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 			float Z;
 			if (Lay(PX, PY, Z))
 			{
-				Out[Boulder][0].Add(FTransform(FRotator(Tilt, Yaw, 0.f), FVector(PX, PY, Z - 12.f * S), FVector(S, S * R2.R(0.85f, 1.15f), S * R2.R(0.65f, 1.f))));
+				Put(Boulder, 0, FTransform(FRotator(Tilt, Yaw, 0.f), FVector(PX, PY, Z - 12.f * S), FVector(S, S * R2.R(0.85f, 1.15f), S * R2.R(0.65f, 1.f))));
 				const int32 NM = int32(R2.R(0.f, 2.5f));
 				for (int32 Mi = 0; Mi < NM; Mi++)
 				{
 					const float A = R2.F() * 2.f * PI;
-					Out[Mussels][0].Add(FTransform(FRotator(0.f, R2.R(0.f, 360.f), 0.f), FVector(PX + FMath::Cos(A) * 46.f * S, PY + FMath::Sin(A) * 46.f * S, Z - 1.f), FVector(R2.R(0.7f, 1.3f))));
+					Put(Mussels, 0, FTransform(FRotator(0.f, R2.R(0.f, 360.f), 0.f), FVector(PX + FMath::Cos(A) * 46.f * S, PY + FMath::Sin(A) * 46.f * S, Z - 1.f), FVector(R2.R(0.7f, 1.3f))));
 				}
 			}
 		}
 	};
-	for (int32 Y = TY - Reach; Y <= TY + Reach; Y++)
+	const FVector Center((X + 0.5) * TileSize, (Y + 0.5) * TileSize, 0.0);
+	// only where there is water over some of the tile
+	float MaxDepth = -1e9f;
+	for (int32 K = 0; K < 4; K++)
 	{
-		for (int32 X = TX - Reach; X <= TX + Reach; X++)
-		{
-			const FVector Center((X + 0.5) * TileSize, (Y + 0.5) * TileSize, 0.0);
-			const float TileDist = FVector::Dist2D(Center, Eye);
-			if (TileDist > AppliedRadius + TileSize * 0.71f)
-			{
-				continue;
-			}
-			// only where there is water over some of the tile
-			float MaxDepth = -1e9f;
-			for (int32 K = 0; K < 4; K++)
-			{
-				MaxDepth = FMath::Max(MaxDepth, Sea->DepthAtLevel(Center + FVector((K & 1 ? 0.5 : -0.5) * TileSize, (K & 2 ? 0.5 : -0.5) * TileSize, 0.0), SeaZ));
-			}
-			if (MaxDepth < 10.f)
-			{
-				// the tidal flat, bared at low water: the swimmer over it at high water saw bare sand for some 300 m
-				if (MaxDepth + FlatRise > 70.f && TileDist < FMath::Min(AppliedRadius, 2200.f) + TileSize * 0.71f)
-				{
-					Scatter(X, Y, true, false);
-				}
-				continue;
-			}
-			FSeabedRng R{ TileHash(X, Y, 77) };
-			auto Place = [&](double PX, double PY, float& OutZ, float& OutDepth) -> bool
-			{
-				if (FVector2D::DistSquared(FVector2D(PX, PY), SeabedHatch) < FMath::Square(KeepClear + 150.0)) return false;
-				bool bOk;
-				OutZ = GroundZ(PX, PY, bOk);
-				OutDepth = (SeaZ - OutZ) * 0.01f;
-				return bOk && OutDepth > 0.15f;
-			};
-			const double X0 = X * TileSize, Y0 = Y * TileSize;
-			const bool bNearEye = TileDist < FMath::Min(AppliedRadius, 2200.f) + TileSize * 0.71f;
-			// the tile's stones: sampled at a few points (a reef's edge runs through tiles)
-			float Sand, Stone, Weed;
-			HabitatAt(Center.X, Center.Y, FMath::Max(MaxDepth * 0.01f, 0.f), Sand, Stone, Weed);
-			// rocks: a reef or boulder field is dense with blocks, the open sand has a stray erratic now and then
-			const int32 NB = int32((Stone * R.R(5.f, 11.f) + (R.F() < 0.1f ? 1.f : 0.f)) * Dens);
-			for (int32 B = 0; B < NB; B++)
-			{
-				const double PX = X0 + R.F() * TileSize, PY = Y0 + R.F() * TileSize;
-				float Z, D;
-				const float Big = R.F();
-				const int32 V = int32(R.F() * Variants) % Variants;
-				const float Yaw = R.R(0.f, 360.f), Tilt = R.R(-12.f, 12.f);
-				float S0, St, W0;
-				HabitatAt(PX, PY, 1.f, S0, St, W0);
-				if (St < 0.25f && Stone > 0.f && B > 0) continue;
-				if (!Place(PX, PY, Z, D))
-				{
-					continue;
-				}
-				// on a reef the blocks are big (0.6-2.5 m); in a field of cobbles mostly cobble patches, some boulders
-				const bool bReef = St > 0.6f;
-				const float S = bReef ? FMath::Lerp(0.6f, 2.4f, Big * Big) : FMath::Lerp(0.35f, 1.3f, Big * Big);
-				const int32 Kind = bReef ? (Big < 0.35f ? int32(Cobbles) : int32(ReefRock)) : (Big < 0.6f ? int32(Cobbles) : int32(Boulder));
-				const FVector At(PX, PY, Z - (Kind == Cobbles ? 2.f : 12.f * S));
-				const FVector Scale = Kind == Cobbles ? FVector(R.R(0.8f, 1.3f)) : FVector(S * R.R(0.85f, 1.15f), S * R.R(0.85f, 1.15f), S * R.R(0.65f, 1.f));
-				Out[Kind][Kind == Boulder ? 0 : V].Add(FTransform(FRotator(Tilt, Yaw, R.R(-10.f, 10.f)), At, Scale));
-				if (Kind == Cobbles)
-				{
-					continue;
-				}
-				// weed on its top by the depth: wrack (with green thread weed and sea lettuce in the first metres), the red
-				// Furcellaria from 4 m, a kelp on the deepest big blocks
-				const int32 NW = int32(R.R(2.f, 6.f) * S * Dens);
-				for (int32 W = 0; W < NW; W++)
-				{
-					const float A = R.F() * 2.f * PI, Rr = R.F() * 38.f * S;
-					const FVector P = At + FVector(Rr * FMath::Cos(A), Rr * FMath::Sin(A), (Kind == ReefRock ? 50.f : 52.f) * S * (1.f - 0.65f * (Rr / (38.f * S)) * (Rr / (38.f * S))));
-					if (P.Z > SeaZ - 25.f) continue;
-					const float Wd = (SeaZ - P.Z) * 0.01f;
-					int32 Grow;
-					const float Pick = R.F();
-					if (Wd > 9.f && S > 1.3f && Pick < 0.12f) Grow = Oarweed;
-					else if (Wd < 2.5f && Pick < 0.25f * LettuceNow) Grow = SeaLettuce;
-					else if (Wd < 3.5f && Pick < 0.45f * CladoNow) Grow = Cladophora;
-					else if (Wd < FMath::Lerp(3.5f, 6.f, R.F())) Grow = Bladderwrack;
-					else Grow = Furcellaria;
-					Out[Grow][int32(R.F() * Variants) % Variants].Add(FTransform(FRotator(R.R(-15.f, 15.f), R.R(0.f, 360.f), R.R(-15.f, 15.f)), P, FVector(R.R(0.7f, 1.3f))));
-				}
-				// blue mussels in the crevices at its foot (Mytilus trossulus covers the Baltic's stones)
-				const int32 NM = int32(R.R(0.f, 2.6f) * Dens);
-				for (int32 Mi = 0; Mi < NM; Mi++)
-				{
-					const float A = R.F() * 2.f * PI;
-					Out[Mussels][0].Add(FTransform(FRotator(0.f, R.R(0.f, 360.f), 0.f), FVector(PX + FMath::Cos(A) * 48.f * S, PY + FMath::Sin(A) * 48.f * S, Z - 1.f), FVector(R.R(0.7f, 1.5f))));
-				}
-			}
-			// eelgrass meadows on sand from 1.5 m down to ~7 m (dense, so only near the eye: the water hides it beyond ~20 m)
-			if (bNearEye && Weed > 0.05f && Stone < 0.5f)
-			{
-				// thick round the eye, thinner where the murk takes it anyway
-				// (the ring past 16 m, where the water has taken nine tenths of it, a little thinner: it pays for the tidal
-				// flat's shells and stones below)
-				const float Near = 0.85f + 1.65f * (1.f - FMath::SmoothStep(800.f, 1600.f, TileDist));
-				const int32 NE = int32(Weed * 150.f * Near * Dens * (0.4f + 0.6f * EelNow));
-				for (int32 E = 0; E < NE; E++)
-				{
-					const double PX = X0 + R.F() * TileSize, PY = Y0 + R.F() * TileSize;
-					float Z, D;
-					float S0, St, W0;
-					if (!Place(PX, PY, Z, D)) continue;
-					HabitatAt(PX, PY, D, S0, St, W0);
-					if (W0 * S0 < 0.12f + 0.25f * R.F() * (1.f - W0)) continue;
-					// shorter where the surf reaches down
-					const float H = FMath::Min(R.R(0.75f, 1.2f), D * 0.4f);
-					Out[Eelgrass][int32(R.F() * Variants) % Variants].Add(FTransform(FRotator(0.f, R.R(0.f, 360.f), 0.f), FVector(PX, PY, Z - 2.f), FVector(1.f, 1.f, H)));
-				}
-			}
-			// shells on the sand everywhere but the deepest; drifting loose mats of Furcellaria on the deep sand
-			if (R.F() < 0.7f * Dens)
-			{
-				const double PX = X0 + R.F() * TileSize, PY = Y0 + R.F() * TileSize;
-				float Z, D;
-				if (Place(PX, PY, Z, D) && D < 11.f)
-				{
-					Out[Shells][0].Add(FTransform(FRotator(0.f, R.R(0.f, 360.f), 0.f), FVector(PX, PY, Z - 0.5f), FVector(R.R(0.8f, 1.3f))));
-				}
-			}
-			if (bNearEye && MaxDepth < 1200.f && Stone < 0.5f)
-			{
-				Scatter(X, Y, false, MaxDepth > 600.f);
-			}
-			if (MaxDepth > 700.f && R.F() < 0.5f * Dens)
-			{
-				const int32 NL = int32(R.R(1.f, 5.f));
-				const double CX = X0 + R.F() * TileSize, CY = Y0 + R.F() * TileSize;
-				for (int32 L = 0; L < NL; L++)
-				{
-					const double PX = CX + R.R(-120.f, 120.f), PY = CY + R.R(-120.f, 120.f);
-					float Z, D;
-					if (Place(PX, PY, Z, D) && D > 6.f)
-					{
-						// lying over: the loose form tumbles along the bed
-						Out[Furcellaria][int32(R.F() * Variants) % Variants].Add(FTransform(FRotator(R.R(50.f, 80.f), R.R(0.f, 360.f), 0.f), FVector(PX, PY, Z + 4.f), FVector(R.R(0.6f, 1.f))));
-					}
-				}
-			}
-		}
+		MaxDepth = FMath::Max(MaxDepth, Sea.DepthAtLevel(Center + FVector((K & 1 ? 0.5 : -0.5) * TileSize, (K & 2 ? 0.5 : -0.5) * TileSize, 0.0), SeaZ));
 	}
-	for (int32 K = 0; K < NumKinds; K++)
+	if (MaxDepth < 10.f)
 	{
-		if (K == Jelly)
+		// the tidal flat, bared at low water: the swimmer over it at high water saw bare sand for some 300 m
+		if (MaxDepth + FlatRise > 70.f && bNearEye)
+		{
+			// (laid for the tide now: laid again when it has moved, CommitBed)
+			Out.bTide = true;
+			Scatter(X, Y, true, false);
+		}
+		return;
+	}
+	FSeabedRng R{ TileHash(X, Y, 77) };
+	auto Place = [&](double PX, double PY, float& OutZ, float& OutDepth) -> bool
+	{
+		if (FVector2D::DistSquared(FVector2D(PX, PY), SeabedHatch) < FMath::Square(KeepClear + 150.0)) return false;
+		bool bOk;
+		OutZ = GroundZ(PX, PY, bOk);
+		if (!bOk) Out.bIncomplete = true;
+		OutDepth = (SeaZ - OutZ) * 0.01f;
+		return bOk && OutDepth > 0.15f;
+	};
+	const double X0 = X * TileSize, Y0 = Y * TileSize;
+	// the tile's stones: sampled at a few points (a reef's edge runs through tiles)
+	float Sand, Stone, Weed;
+	HabitatAt(Center.X, Center.Y, FMath::Max(MaxDepth * 0.01f, 0.f), Sand, Stone, Weed);
+	// rocks: a reef or boulder field is dense with blocks, the open sand has a stray erratic now and then
+	const int32 NB = int32((Stone * R.R(5.f, 11.f) + (R.F() < 0.1f ? 1.f : 0.f)) * Dens);
+	for (int32 B = 0; B < NB; B++)
+	{
+		const double PX = X0 + R.F() * TileSize, PY = Y0 + R.F() * TileSize;
+		float Z, D;
+		const float Big = R.F();
+		const int32 V = int32(R.F() * Variants) % Variants;
+		const float Yaw = R.R(0.f, 360.f), Tilt = R.R(-12.f, 12.f);
+		float S0, St, W0;
+		HabitatAt(PX, PY, 1.f, S0, St, W0);
+		if (St < 0.25f && Stone > 0.f && B > 0) continue;
+		if (!Place(PX, PY, Z, D))
 		{
 			continue;
 		}
-		for (int32 V = 0; V < Variants; V++)
+		// on a reef the blocks are big (0.6-2.5 m); in a field of cobbles mostly cobble patches, some boulders
+		const bool bReef = St > 0.6f;
+		const float S = bReef ? FMath::Lerp(0.6f, 2.4f, Big * Big) : FMath::Lerp(0.35f, 1.3f, Big * Big);
+		const int32 Kind = bReef ? (Big < 0.35f ? int32(Cobbles) : int32(ReefRock)) : (Big < 0.6f ? int32(Cobbles) : int32(Boulder));
+		const FVector At(PX, PY, Z - (Kind == Cobbles ? 2.f : 12.f * S));
+		const FVector Scale = Kind == Cobbles ? FVector(R.R(0.8f, 1.3f)) : FVector(S * R.R(0.85f, 1.15f), S * R.R(0.85f, 1.15f), S * R.R(0.65f, 1.f));
+		Put(Kind, Kind == Boulder ? 0 : V, FTransform(FRotator(Tilt, Yaw, R.R(-10.f, 10.f)), At, Scale));
+		if (Kind == Cobbles)
 		{
-			UInstancedStaticMeshComponent* C = Mesh(K, V);
-			C->ClearInstances();
-			if (Out[K][V].Num() && C->GetStaticMesh())
+			continue;
+		}
+		// weed on its top by the depth: wrack (with green thread weed and sea lettuce in the first metres), the red
+		// Furcellaria from 4 m, a kelp on the deepest big blocks
+		const int32 NW = int32(R.R(2.f, 6.f) * S * Dens);
+		for (int32 W = 0; W < NW; W++)
+		{
+			const float A = R.F() * 2.f * PI, Rr = R.F() * 38.f * S;
+			const FVector P = At + FVector(Rr * FMath::Cos(A), Rr * FMath::Sin(A), (Kind == ReefRock ? 50.f : 52.f) * S * (1.f - 0.65f * (Rr / (38.f * S)) * (Rr / (38.f * S))));
+			if (P.Z > SeaZ - 25.f) continue;
+			const float Wd = (SeaZ - P.Z) * 0.01f;
+			int32 Grow;
+			const float Pick = R.F();
+			if (Wd > 9.f && S > 1.3f && Pick < 0.12f) Grow = Oarweed;
+			else if (Wd < 2.5f && Pick < 0.25f * Ctx.LettuceNow) Grow = SeaLettuce;
+			else if (Wd < 3.5f && Pick < 0.45f * Ctx.CladoNow) Grow = Cladophora;
+			else if (Wd < FMath::Lerp(3.5f, 6.f, R.F())) Grow = Bladderwrack;
+			else Grow = Furcellaria;
+			const int32 WV = int32(R.F() * Variants) % Variants;  // (drawn before the transform, as before)
+			Put(Grow, WV, FTransform(FRotator(R.R(-15.f, 15.f), R.R(0.f, 360.f), R.R(-15.f, 15.f)), P, FVector(R.R(0.7f, 1.3f))));
+		}
+		// blue mussels in the crevices at its foot (Mytilus trossulus covers the Baltic's stones)
+		const int32 NM = int32(R.R(0.f, 2.6f) * Dens);
+		for (int32 Mi = 0; Mi < NM; Mi++)
+		{
+			const float A = R.F() * 2.f * PI;
+			Put(Mussels, 0, FTransform(FRotator(0.f, R.R(0.f, 360.f), 0.f), FVector(PX + FMath::Cos(A) * 48.f * S, PY + FMath::Sin(A) * 48.f * S, Z - 1.f), FVector(R.R(0.7f, 1.5f))));
+		}
+	}
+	// eelgrass meadows on sand from 1.5 m down to ~7 m (dense, so only near the eye: the water hides it beyond ~20 m)
+	if (bNearEye && Weed > 0.05f && Stone < 0.5f)
+	{
+		// thick round the eye, thinner where the murk takes it anyway (Near: TileNear)
+		const int32 NE = int32(Weed * 150.f * Near * Dens * (0.4f + 0.6f * Ctx.EelNow));
+		for (int32 E = 0; E < NE; E++)
+		{
+			const double PX = X0 + R.F() * TileSize, PY = Y0 + R.F() * TileSize;
+			float Z, D;
+			float S0, St, W0;
+			if (!Place(PX, PY, Z, D)) continue;
+			HabitatAt(PX, PY, D, S0, St, W0);
+			if (W0 * S0 < 0.12f + 0.25f * R.F() * (1.f - W0)) continue;
+			// shorter where the surf reaches down
+			const float H = FMath::Min(R.R(0.75f, 1.2f), D * 0.4f);
+			const int32 EV = int32(R.F() * Variants) % Variants;  // (drawn before the transform, as before)
+			Put(Eelgrass, EV, FTransform(FRotator(0.f, R.R(0.f, 360.f), 0.f), FVector(PX, PY, Z - 2.f), FVector(1.f, 1.f, H)));
+		}
+	}
+	// shells on the sand everywhere but the deepest; drifting loose mats of Furcellaria on the deep sand
+	if (R.F() < 0.7f * Dens)
+	{
+		const double PX = X0 + R.F() * TileSize, PY = Y0 + R.F() * TileSize;
+		float Z, D;
+		if (Place(PX, PY, Z, D) && D < 11.f)
+		{
+			Put(Shells, 0, FTransform(FRotator(0.f, R.R(0.f, 360.f), 0.f), FVector(PX, PY, Z - 0.5f), FVector(R.R(0.8f, 1.3f))));
+		}
+	}
+	if (bNearEye && MaxDepth < 1200.f && Stone < 0.5f)
+	{
+		Scatter(X, Y, false, MaxDepth > 600.f);
+	}
+	if (MaxDepth > 700.f && R.F() < 0.5f * Dens)
+	{
+		const int32 NL = int32(R.R(1.f, 5.f));
+		const double CX = X0 + R.F() * TileSize, CY = Y0 + R.F() * TileSize;
+		for (int32 L = 0; L < NL; L++)
+		{
+			const double PX = CX + R.R(-120.f, 120.f), PY = CY + R.R(-120.f, 120.f);
+			float Z, D;
+			if (Place(PX, PY, Z, D) && D > 6.f)
 			{
-				C->AddInstances(Out[K][V], false, true, false);
+				// lying over: the loose form tumbles along the bed
+				const int32 LV = int32(R.F() * Variants) % Variants;  // (drawn before the transform, as before)
+				Put(Furcellaria, LV, FTransform(FRotator(R.R(50.f, 80.f), R.R(0.f, 360.f), 0.f), FVector(PX, PY, Z + 4.f), FVector(R.R(0.6f, 1.f))));
 			}
 		}
 	}
+}
+
+void ULyudSeabedComponent::ReleaseTile(FBedTile& T)
+{
+	for (FBedPiece& P : T.Pieces)
+	{
+		if (P.Slot == INDEX_NONE) continue;
+		if (BedSlots[P.Mesh].IsValidIndex(P.Slot)) BedSlots[P.Mesh][P.Slot].Piece = INDEX_NONE;
+		CommitHoles[P.Mesh].Add(P.Slot);
+		P.Slot = INDEX_NONE;
+	}
+}
+
+int32 ULyudSeabedComponent::CommitBedFull(const ALyudSea& Sea, const FIntPoint& EyeTile, const FBedCtx& Ctx)
+{
+	// every tile laid again and every kind sent again in full (lyud.Seabed.Incremental 0; else when what every tile reads
+	// has changed: the day, the density, the radius, a plant's mesh come or gone, the terrain's mask found)
+	const int32 NumMeshes = NumKinds * Variants;
+	BedTiles.Reset();
+	const int32 Reach = FMath::CeilToInt(Ctx.Radius / TileSize);
+	for (int32 Y = EyeTile.Y - Reach; Y <= EyeTile.Y + Reach; Y++)
+	{
+		for (int32 X = EyeTile.X - Reach; X <= EyeTile.X + Reach; X++)
+		{
+			const float Near = TileNear(X - EyeTile.X, Y - EyeTile.Y, TileSize, Ctx.Radius);
+			if (Near < -1.5f) continue;
+			LayTile(Sea, X, Y, Near, Ctx, BedTiles.Add(FIntPoint(X, Y)));
+		}
+	}
+	int32 Touched = 0;
+	for (int32 M = 0; M < NumMeshes; M++)
+	{
+		if (M / Variants == Jelly) continue;
+		UInstancedStaticMeshComponent* C = Kinds[M].Get();
+		TArray<FTransform>& Xfs = CommitXfs;
+		TArray<FBedSlot>& Slots = BedSlots[M];
+		Xfs.Reset();
+		Slots.Reset();
+		if (Ctx.MeshMask & (uint64(1) << M))
+		{
+			for (TPair<FIntPoint, FBedTile>& P : BedTiles)
+			{
+				TArray<FBedPiece>& Pieces = P.Value.Pieces;
+				for (int32 I = 0; I < Pieces.Num(); I++)
+				{
+					if (Pieces[I].Mesh != M) continue;
+					Pieces[I].Slot = Xfs.Num();
+					Slots.Add({ P.Key, I });
+					Xfs.Add(Pieces[I].Xf);
+				}
+			}
+		}
+		if (Xfs.Num() == 0 && C->GetInstanceCount() == 0) continue;
+		Touched += C->GetInstanceCount() + Xfs.Num();
+		C->ClearInstances();
+		if (Xfs.Num()) C->AddInstances(Xfs, false, true, false);
+	}
+	BuiltCtx = Ctx;
+	bBedBooks = true;
+	return Touched;
+}
+
+int32 ULyudSeabedComponent::CommitBed(const ALyudSea& Sea, const FIntPoint& EyeTile, const FBedCtx& Ctx, bool bIncremental)
+{
+	const int32 NumMeshes = NumKinds * Variants;
+	BedSlots.SetNum(NumMeshes);
+	CommitHoles.SetNum(NumMeshes);
+	CommitEnter.SetNum(NumMeshes);
+	LastRelaid = 0;
+	bool bBooks = bIncremental && bBedBooks && BuiltCtx.SameBed(Ctx);
+	// the books must say what the components hold, or it is all sent in full once and goes on from there
+	for (int32 M = 0; bBooks && M < NumMeshes; M++)
+	{
+		bBooks = M / Variants == Jelly || Kinds[M]->GetInstanceCount() == BedSlots[M].Num();
+	}
+	if (!bBooks)
+	{
+		const int32 Touched = CommitBedFull(Sea, EyeTile, Ctx);
+		LastRelaid = BedTiles.Num();
+		return Touched;
+	}
+	for (int32 M = 0; M < NumMeshes; M++)
+	{
+		CommitHoles[M].Reset();
+		CommitEnter[M].Reset();
+	}
+	// the ring's tiles: one still as it was laid is left alone; one whose Near has changed (the eye's tile has moved round
+	// it), on the tidal flat with the tide moved, or traced where the ground wasn't there is laid again; a new one is
+	// laid; one gone from the ring frees its instances
+	for (TPair<FIntPoint, FBedTile>& P : BedTiles) P.Value.bInRing = false;
+	const int32 Reach = FMath::CeilToInt(Ctx.Radius / TileSize);
+	for (int32 Y = EyeTile.Y - Reach; Y <= EyeTile.Y + Reach; Y++)
+	{
+		for (int32 X = EyeTile.X - Reach; X <= EyeTile.X + Reach; X++)
+		{
+			const float Near = TileNear(X - EyeTile.X, Y - EyeTile.Y, TileSize, Ctx.Radius);
+			if (Near < -1.5f) continue;
+			const FIntPoint Key(X, Y);
+			FBedTile* T = BedTiles.Find(Key);
+			if (T && T->Near == Near && !T->bIncomplete && !(T->bTide && T->FlatTop != Ctx.FlatTop))
+			{
+				T->bInRing = true;
+				continue;
+			}
+			if (T) ReleaseTile(*T);
+			else T = &BedTiles.Add(Key);
+			LayTile(Sea, X, Y, Near, Ctx, *T);
+			T->bInRing = true;
+			LastRelaid++;
+			for (int32 I = 0; I < T->Pieces.Num(); I++)
+			{
+				const int32 M = T->Pieces[I].Mesh;
+				if (Ctx.MeshMask & (uint64(1) << M)) CommitEnter[M].Add({ Key, I });
+			}
+		}
+	}
+	TArray<FIntPoint>& Gone = CommitGone;
+	Gone.Reset();
+	for (TPair<FIntPoint, FBedTile>& P : BedTiles)
+	{
+		if (P.Value.bInRing) continue;
+		ReleaseTile(P.Value);
+		Gone.Add(P.Key);
+	}
+	for (const FIntPoint& G : Gone) BedTiles.Remove(G);
+	BuiltCtx.FlatTop = Ctx.FlatTop;
+	int32 Touched = 0;
+	for (int32 M = 0; M < NumMeshes; M++)
+	{
+		TArray<int32>& Holes = CommitHoles[M];
+		TArray<FBedSlot>& Enter = CommitEnter[M];
+		if (Holes.Num() == 0 && Enter.Num() == 0) continue;
+		UInstancedStaticMeshComponent* C = Kinds[M].Get();
+		TArray<FBedSlot>& Slots = BedSlots[M];
+		auto PieceOf = [this](const FBedSlot& Who) -> FBedPiece*
+		{
+			FBedTile* T = BedTiles.Find(Who.Tile);
+			return T && T->Pieces.IsValidIndex(Who.Piece) ? &T->Pieces[Who.Piece] : nullptr;
+		};
+		// the lowest free instances take the pieces coming in first (moved there in world space, no render state made
+		// again), so that the free ones left over are the highest and come off the end without moving anything
+		Holes.Sort();
+		const int32 NumFill = FMath::Min(Holes.Num(), Enter.Num());
+		for (int32 E = 0; E < NumFill; E++)
+		{
+			FBedPiece* Pc = PieceOf(Enter[E]);
+			if (!Pc) continue;
+			C->UpdateInstanceTransform(Holes[E], Pc->Xf, true, false, true);
+			Pc->Slot = Holes[E];
+			Slots[Holes[E]] = Enter[E];
+			Touched++;
+		}
+		if (Enter.Num() > NumFill)
+		{
+			// the rest go on the end, in one call
+			TArray<FTransform>& Xfs = CommitXfs;
+			Xfs.Reset();
+			for (int32 E = NumFill; E < Enter.Num(); E++)
+			{
+				FBedPiece* Pc = PieceOf(Enter[E]);
+				if (!Pc) continue;
+				Pc->Slot = Slots.Num();
+				Slots.Add(Enter[E]);
+				Xfs.Add(Pc->Xf);
+			}
+			C->AddInstances(Xfs, false, true, false);
+			Touched += Xfs.Num();
+		}
+		else if (Holes.Num() > NumFill)
+		{
+			// more went than came: the last instances still shown move into the lowest free ones, then the end comes off
+			// (only ever the last instance removed: the same whether the component removes in order or by swapping)
+			int32 Lo = NumFill, Hi = Holes.Num() - 1;
+			int32 Count = Slots.Num();
+			while (Lo <= Hi)
+			{
+				const int32 Last = Count - 1;
+				if (Holes[Hi] == Last)
+				{
+					Hi--;
+					Count--;
+					continue;
+				}
+				const int32 Slot = Holes[Lo++];
+				const FBedSlot Who = Slots[Last];
+				if (FBedPiece* Pc = PieceOf(Who))
+				{
+					C->UpdateInstanceTransform(Slot, Pc->Xf, true, false, true);
+					Pc->Slot = Slot;
+				}
+				Slots[Slot] = Who;
+				Count--;
+				Touched++;
+			}
+			for (int32 I = Slots.Num() - 1; I >= Count; I--)
+			{
+				C->RemoveInstance(I);
+				Touched++;
+			}
+			Slots.SetNum(Count, EAllowShrinking::No);
+		}
+	}
+	return Touched;
+}
+
+void ULyudSeabedComponent::Rebuild(const FVector& Eye)
+{
+	ALyudSea* Sea = Cast<ALyudSea>(GetOwner());
+	if (!Sea)
+	{
+		return;
+	}
+	FBedCtx Ctx;
+	// the bed's life stays where the water covers it even at the lowest spring tide (the flat above it dries)
+	Ctx.SeaZ = Sea->LowWaterZ();
+	Ctx.Dens = Density;
+	Ctx.Radius = AppliedRadius;
+	// the season thins what grows (the plant state's share of fronds), by the calendar's whole day (a tile laid this
+	// morning is laid the same this evening; the next day lays the bed again once)
+	const float Day = FMath::FloorToFloat(DayNow(GetWorld(), &SkyRef));
+	auto Present = [Day](int32 K)
+	{
+		const FPlantSpecies* S = SeabedLooks[K].Species ? PlantSpeciesLibrary::Find(FName(SeabedLooks[K].Species)) : nullptr;
+		return S ? PlantHerbs::State(*S, 1u, 5.f, Day).Present : 1.f;
+	};
+	Ctx.CladoNow = Present(Cladophora);
+	Ctx.LettuceNow = Present(SeaLettuce);
+	Ctx.EelNow = Present(Eelgrass);
+	// what the tide uncovers (high water is the datum) and the water now: things on the flat lie under the water
+	// when laid, below the strandline's band (the beach's own finds are there, docs/beach.md); in steps of 10 cm of
+	// tide, down (the flat's tiles are laid again when it has moved a step)
+	Ctx.FlatRise = Sea->DatumZ() - Ctx.SeaZ;
+	Ctx.FlatTop = FlatTopNow(*Sea);
+	for (int32 M = 0; M < NumKinds * Variants; M++)
+	{
+		if (Kinds[M] && Kinds[M]->GetStaticMesh()) Ctx.MeshMask |= uint64(1) << M;
+	}
+	Ctx.MaskKey = Mask();
+	const double T0 = FPlatformTime::Seconds();
+	LastTouched = CommitBed(*Sea, BuiltTile, Ctx, CVarSeabedIncremental.GetValueOnGameThread() > 0);
+	LastCommitMs = float((FPlatformTime::Seconds() - T0) * 1000.0);
 	bBuilt = true;
 	// the remembered ground: only what is round the eye is kept once it has grown (the points further off are traced
 	// again if the eye comes back)
@@ -563,6 +790,11 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 			if (FVector2D::DistSquared(It.Key(), Eye2) > Keep) It.RemoveCurrent();
 		}
 	}
+}
+
+float ULyudSeabedComponent::FlatTopNow(const ALyudSea& Sea)
+{
+	return FMath::FloorToFloat(FMath::Min(Sea.DatumZ() - 60.f, Sea.SeaLevel() - 20.f) / 10.f) * 10.f;
 }
 
 void ULyudSeabedComponent::UpdateJellies(const FVector& Eye, float Dt)
@@ -717,18 +949,23 @@ void ULyudSeabedComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	const float Forced = CVarSeabedRadius.GetValueOnGameThread();
 	const float Rad = Forced >= 0.f ? Forced * 100.f : (Q == 0 ? 1500.f : Q == 1 ? 2500.f : Radius);
 	const FIntPoint Tile(FMath::FloorToInt(Eye.X / TileSize), FMath::FloorToInt(Eye.Y / TileSize));
-	if (Tile != BuiltTile || Q != BuiltQuality || Rad != AppliedRadius || !bBuilt)
+	// laid again on crossing into another tile, and for the tidal flat when the tide has moved a step
+	if (Tile != BuiltTile || Q != BuiltQuality || Rad != AppliedRadius || !bBuilt || (bBedBooks && FlatTopNow(*Sea) != BuiltCtx.FlatTop))
 	{
+		if (Q != BuiltQuality || Rad != AppliedRadius)
+		{
+			// (only when they change: not at every crossing)
+			for (int32 K = 0; K < NumKinds; K++)
+			{
+				for (int32 V = 0; V < Variants; V++)
+				{
+					Mesh(K, V)->SetCullDistances(0, int32(FMath::Min(SeabedLooks[K].Cull, Rad * 1.2f)));
+				}
+			}
+		}
 		BuiltTile = Tile;
 		BuiltQuality = Q;
 		AppliedRadius = Rad;
-		for (int32 K = 0; K < NumKinds; K++)
-		{
-			for (int32 V = 0; V < Variants; V++)
-			{
-				Mesh(K, V)->SetCullDistances(0, int32(FMath::Min(SeabedLooks[K].Cull, Rad * 1.2f)));
-			}
-		}
 		Rebuild(Eye);
 	}
 	UpdateJellies(Eye, DeltaTime);
@@ -777,5 +1014,7 @@ FString ULyudSeabedComponent::GetDebugReport() const
 		for (int32 V = 0; V < Variants; V++) N += Mesh(K, V) ? Mesh(K, V)->GetInstanceCount() : 0;
 		S += FString::Printf(TEXT(" %s %d"), SeabedLooks[K].Name, N);
 	}
+	S += FString::Printf(TEXT(" | %s commit: %d tiles laid, %d instances touched, %.2f ms"),
+		CVarSeabedIncremental.GetValueOnGameThread() > 0 ? TEXT("incremental") : TEXT("full"), LastRelaid, LastTouched, LastCommitMs);
 	return S;
 }
