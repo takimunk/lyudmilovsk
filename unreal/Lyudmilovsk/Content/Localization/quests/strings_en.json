@@ -1164,7 +1164,7 @@
  "quest.town_road.square.log": "The first terrace. Concrete underfoot, and stairs down to the sea along the edge. Every way here seems to lead to Sun Square. I'll go there.",
  "quest.town_road.see_square.obj": "Get to Sun Square",
  "quest.town_road.bread.log": "Sun Square. From here the headland with the club looks tiny. And there's a smell of bread from the market next door: it has a bakers' row. I'll buy some bread. My first errand in this town.",
- "quest.town_road.buy_bread.obj": "Buy bread (the market's bakers' row; after six, the department store next to it)",
+ "quest.town_road.buy_bread.obj": "Buy bread (the market; after six, the department store)",
  "quest.town_road.done": "The bread's still warm. I broke off the crust walking back across the square. Now I know the way to town on my own two feet.",
  "line.guy_b.road_on_foot.1": "Walking to town? Take the trail over the spur, five minutes.",
  "line.hero.road_on_foot.2": "Have you walked it?",

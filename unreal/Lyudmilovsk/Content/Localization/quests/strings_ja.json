@@ -1164,7 +1164,7 @@
  "quest.town_road.square.log": "最初のテラス。足もとはコンクリート。端には海へ下りる階段。ここではどの道も太陽広場へ続いているらしい。行ってみよう。",
  "quest.town_road.see_square.obj": "太陽広場まで行く",
  "quest.town_road.bread.log": "太陽広場。ここから見ると、クラブのある岬がとても小さい。隣の市場からパンのにおいがする。パン屋の並びがあるんだ。パンを買おう。この町での最初の用事だ。",
- "quest.town_road.buy_bread.obj": "パンを買う（市場のパン屋の並び。六時を過ぎたら隣の百貨店）",
+ "quest.town_road.buy_bread.obj": "パンを買う（市場。六時を過ぎたら隣の百貨店）",
  "quest.town_road.done": "パンはまだあたたかい。広場を戻りながら端っこをちぎって食べた。これで町への道を自分の足で覚えた。",
  "line.guy_b.road_on_foot.1": "町まで歩くのか？尾根の小道で五分だよ。",
  "line.hero.road_on_foot.2": "歩いたことあるの？",
