@@ -280,3 +280,96 @@ hero side-on with one eye, crows and starlings gliding down to land, a roosting 
 Still weak: Preen still buries the head in the shoulder (up to 66 mm on the albatross; moving it there put the head in
 the wing the bill works on and cost wrist jolts); asleep the face rests on the wing coverts with a few cm of them under
 it; from below a raptor's inner wing is still a block (needs curved / staggered underwing coverts).
+
+## 2026-12-23 night: round 4 (covert rows, the underwing from below, Preen's reaches, the sleeping face off the coverts)
+
+Before/after: `renders/birds-1223/r4_<CommonBuzzard|HerringGull|FeralPigeon|Rook|HouseSparrow>_<wing|preen|sleep>.jpg`
+(also in `/mnt/project-files/anim-1223/birds/`). Numbers: `bird_anim_check` on all 39 procedural bodies (the cloud has
+no `scan_raw`), round 3 (`origin/anim-birds3-1222`, checked with this round's `bird_anim_check.py`) against now.
+Triangles never above round 3 in any species and LOD0 (max 30536 -> 30400, median 25524 -> 25324; e.g. buzzard 30012 -> 29828, herring gull 27352 -> 27200), atlas sizes unchanged (2048), fill +1 to +4 points (median 0.15 -> 0.16).
+
+**Covert rows** (`build_wing`, `covert_var`, `covert_shade`): the spread wing's median and lesser coverts read as
+stepped shelves (also on the scan bodies: they share the wing cards).
+- Longer coverts on the same roots, so every row runs half way or more over the next: median 16 -> 18.5, lesser
+  10/8 -> 12.5/10.3, the primaries' lesser 11 -> 12.5 (template mm x the wing factor); rows closer (lesser 10.2/13.8 ->
+  9.8/13.0, median 6.6 -> 6.2).
+- No row edge is a straight line: each feather slides along its length by an alternating zigzag (3.5%), a random
+  amount (5%) and a slow wave along the row (6%), so the rows' spacing varies along the wing and they run into each
+  other.
+- Their cells are their own (`contour:<style>:c<n>`, `gcovert`, `pcovert`, `underwing`): `covert_shade` darkens each
+  toward its base where the row in front lies over it (a soft occlusion band brightening into the exposed tip, -38% at
+  most), a little along its sides (the neighbours' shingled edges), blurs the pattern's hard edges and eases its
+  contrast 45% toward the feather's median colour (a full-strength pale fringe outlined every covert: rows of scales).
+  On scan species it is applied after the wing photo (`wing_photo_cell`). Body contour feathers are unchanged.
+
+**The underwing from below** (raptors, heron, gulls, albatross; `species_art.UNDERWING`):
+- A new row of median underwing coverts between the greater and the marginal ones (LOD0), so from below the inner wing
+  is rows of feathers grading into each other instead of one plank; the marginal row moves forward a little.
+- New tracts with field-guide patterns: `uwmedian`, `uwmarginal`, `uwprimary` (under primary coverts: the buzzard's dark
+  carpal patch), `secondary_u` / `primary_u` (the flight feathers' undersides). Buzzard: buff coverts mottled and
+  chevroned brown, dark carpal, pale barred flight feathers with a broad dark trailing edge and dark fingers; golden and
+  white-tailed eagles dark coverts, barred grey (golden) or blackish flight feathers; sparrowhawk and peregrine barred
+  throughout; heron grey coverts, white at the bend of the wing, dark flight feathers; gulls white coverts, pale grey
+  flight feathers, black-tipped primaries (black-headed gull's dusky hand); albatross white centre, black margins.
+  Species without an entry keep `underwing` for every row (the rows' fallbacks).
+- The flight feathers' lower layer (LOD0) carries the underside cell (`card(key_under=...)`) and then spans the whole
+  vane (the upper side's colour round a middle strip read as stripes). Same triangles.
+- Long arms (9+ secondaries) vary the outer secondaries' lengths too (`sec_var`, +-1.9%): a trailing edge of separate
+  rounded tips.
+- Paid for by the humerals (hidden under the scapulars and tertials): plain 3-column cards without a lower layer.
+
+**Preen** (`preen_reaches`, 4 s instead of 3): the head was turned 145 deg back into the shoulder (up to 66 mm in the
+trunk). Now up to four reaches, solved per species at build time: the breast, the folded wing's coverts (the wing
+drooped a little), the flank under the lifted wing (wing raised 34 deg and opened), the back. For each, the body and
+wing are set and a patch of plumage is the target (a cone of the trunk's skin round a direction, lifted into the
+feathers, or the outer face of the folded wing); a random search plus Nelder-Mead finds the head's turn, the neck's own
+bend (`nyaw`, new in `solve_pose`), neck and head pitch, tilt and the neck drawn out a little (at most 4.5% of the length)
+so the bill tip lies on the plumage while no skull point is inside the trunk's skin (re-skinned each try: the shoulder
+is partly the neck's) or within 0.6% of it, the open bill doesn't go through the skin and no wing feather is inside the
+skull. A reach the neck can't make (bill more than 12% of the length off: a sparrow's back and under-wing) is left out
+and its time goes to the others. Between reaches the head swings on the least detour found that keeps it out all the
+way (an arc up, up-and-forward, forward or up-and-back, or up past the perched pose); it nibbles only while at a reach.
+`_head_out` guards Preen too (0.4% of the length allowed). The log prints `PREEN <Id> <reach> [...] {miss_mm,
+skull_in_mm}` and each swing.
+
+**Sleep**: round 3 lifted the head out of the shoulder and then up off the folded wing, at most 10% of the length in
+all: a gull's head needed 42 mm out of the shoulder and 55 more up, so its face stayed among the coverts (22 mm).
+Asleep the cap is 20% of the length and the lift is found again up to four times: the head lies on top of the wing.
+(A solved sleeping head, like Preen's, held the head up off the back and read as a bird looking round; not kept.)
+
+`bird_anim_check`: `headin` samples 16 phases (was 4) and reports `skull_mm` (the head without the bill, which may work
+in the plumage); `BB_HEADIN_DEBUG=<clip>` prints the deepest vertices. `build_bird`: `BB_ONLY=<clips>` builds the
+others as two-frame stubs (debugging), `BB_PREEN_DEBUG=1|exit`, `BB_HEAD_DEBUG=<clip>`, `BB_FRAME_DEBUG=<clip>:<frame>`.
+
+Anim check, all 39 (max / median over species, mm; round 3 -> now):
+
+| | round 3 | now |
+|---|---|---|
+| Sleep: wing feathers in the body | 22.1 / 4.8 | 9.1 / 0.0 (gull 22.1 -> 0, buzzard 15.3 -> 0, sparrow 10.1 -> 4.6) |
+| Sleep: head in the trunk (skull without the bill) | 26.7 / 9.0 (23.4 / 9.0) | 22.6 / 2.7 (19.3 / 2.7) |
+| Preen: head in the trunk (skull without the bill) | 67.8 / 19.1 (67.8 / 19.1) | 32.1 / 2.7 (32.1 / 0.0) |
+| Preen: wing feathers in the body | 6.6 / 0.0 | 8.2 / 0.0 (the wing lifted for the under-wing reach; Preen stays out of the wing collision) |
+| flight / ground clips: wing in the body | 4.2 / 0.0, 5.3 / 0.0 | 4.7 / 0.0, 5.3 / 0.0 |
+| wing / tail vertices inside, all clips, all species | 1040 | 194 |
+| loops (kink), joins, feet | 1.08, 0.000 cm, 0.07 cm | same |
+
+Preen's head in the trunk, per species: albatross 67.8 -> 6.6 (skull 0), herring gull 59.2 -> 28.6 (skull 0: the bill
+tip in the breast feathers), rook 35.6 -> 0, buzzard 22.5 -> 4.9 (skull 0); the one worse is the feral pigeon, 29.4 ->
+32.1: a single head-feather tip at the breast reach (11 vertices before). Preen's largest frame-to-frame acceleration
+(the open bill's jaw bone) rose from 23.7% to 28.5% of the length at most (median 17.0 -> 18.3%); no clip pops beyond
+round 3's 34.5%. `tools/birdsim/run.sh test`: 253 passed, 12 failed; nothing it builds or reads changed this round (only Python in blender/birds and tools/birds), so the failures are the base's.
+
+**Rebuild on the Mac**: every species (wing cards, atlas cells, Preen and Sleep in every glb): the 34 scan species with
+`tools/birds/morning_run.sh` followed by `night_run.sh`'s list, the five old-body species procedural (`for s in MuteSwan
+GreyHeron CommonSwift BlueTit CommonBuzzard; do /Applications/Blender.app/Contents/MacOS/Blender -b --python
+blender/birds/build_bird.py -- $s --previews --lint; done`), then `tools/birds/import_queue.sh` with all of them and
+commit `unreal/Lyudmilovsk/Content/Birds/<Id>`. Preen's solve adds ~1 min per species. No engine change (Preen is a
+one-shot: the 4 s clip ends in OnActionFinished as before). Look at: a gull, buzzard or heron overhead (the underwing:
+rows, the buzzard's carpal patch and dark trailing edge), the spread wing from above on a landing gull or pigeon (no
+stepped shelves), a pigeon or rook preening on a roof (four reaches, the head never inside the shoulder), a roosting
+gull or sparrow asleep (head on the back, not sunk in the wing). On the scan species check the coverts' shade over the
+wing photo.
+
+Still weak: Preen's bill misses its feathers by up to 35 mm (white-tailed eagle's back; median over all 154 reaches 0.7 mm, 6 over 20 mm) on short-necked birds (the one-bone neck: they lose
+the back reach); a few head feather tips still dip into the breast at the breast reach (single vertices); the scan
+species' wing photo under the new covert shading could not be checked in the cloud.
