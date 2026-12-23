@@ -833,7 +833,14 @@ def load_names(src):
             "sur": {s["id"]: s.get("origin") for s in d["surnames"]}}
 
 
+def wears_story_model(p):
+    """A townsperson in a story person's model with no body of their own (the sanatorium's guests,
+    tools/town/sanatorium_guests.py: mesh Korneev_ivan, Owner...): the generator makes nothing for them (check_data.py)."""
+    return p.get("town") and not p.get("body") and p.get("mesh") and not p["mesh"].startswith("Town/")
+
+
 def make_all(people, seed, names):
+    people = [p for p in people if not wears_story_model(p)]
     by_key = {p["key"]: p for p in people}
     households = {}
     for p in people:
