@@ -286,7 +286,7 @@
    ],
    "lumens": 230,
    "colour": "#E4ECFF",
-   "kind": "lobby",
+   "kind": "public",
    "radius": 3.6
   },
   {

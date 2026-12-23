@@ -116,9 +116,9 @@ def build(B):
         fu.mailboxes(B, fu.Fr((cx0_ + cx1_) / 2, y0, 0.0, 0.0), 0.0, 1.0, cols=6, rows=3)
     fu.doormat(B, fu.Fr(0.0, lob[2], 0.0, 0.0), 0.0, -0.6, size=(1.4, 0.7))
     for lx_ in (-3.0, 3.0):
-        # r9: radius 6.0 -> 4.0: the lobby's lamps (no shadows in the game) no longer light the caretaker's capsule
+        # r9: radius 6.0 -> 3.4: the lobby's lamps (no shadows in the game) no longer light the caretaker's capsule
         # through its wall all night
-        B.lamp((lx_, 3.6, 3.3), lumens=520, colour="#FFE0B0", kind="lobby", radius=4.0)
+        B.lamp((lx_, 3.6, 3.3), lumens=520, colour="#FFE0B0", kind="lobby", radius=3.4)
         box(B.detail, "CT_Steel", lx_ - 0.01, lx_ + 0.01, 3.59, 3.61, 3.38, 3.6, faces="xXyY")
     # capsules: on the outer faces of the cores, staggered, each a flat
     n_flat = 0
@@ -911,8 +911,7 @@ def _r6_capsule(B):
         walls = dict(lower=h6.WOOD, upper=None, dado=1.05, rail="CT_Leather", skirt="CT_Leather", frames=None)
         h6.room_walls(m, F, (ix0, iy0, ix1, iy1), 0.03, 2.28, holes={"W": [(0.41, 1.51, 0.0, 2.17)]}, **walls)
         h6.quilt(B, 6.43, 4.4, 0.0, 0.0, cell="rug_1", side="CT_PlasterRed", fold="CT_ShipCream")
-        h6.relamp(B, (5.9, 3.7, 2.0), lumens=190, colour="#FFB96E", radius=3.2,
-                  kind="lobby")   # r9: dusk to dawn (was public): Ilmar listens to the night air, lit at 3 h
+        h6.relamp(B, (5.9, 3.7, 2.0), lumens=190, colour="#FFB96E", radius=3.2)
         h6.cable(m, [(4.83, 2.7, 2.2), (4.83, 2.7, 0.9), (5.2, 2.55, 0.78)], mat="CT_Rubber", w=0.01)  # the aerial lead
     else:
         h6.reline(B, m, room, "CT_Plaster", "CT_PlasterBlue")

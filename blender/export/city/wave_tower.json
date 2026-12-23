@@ -1721,10 +1721,10 @@
     15.813,
     27.0
    ],
-   "lumens": 300,
-   "colour": "#FFDDB0",
+   "lumens": 220,
+   "colour": "#FFD8A6",
    "kind": "lobby",
-   "radius": 4.2
+   "radius": 3.6
   }
  ],
  "things": [

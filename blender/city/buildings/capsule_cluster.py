@@ -738,8 +738,7 @@ def _studio(B, rnd, fr, zf, off, mat, wmat, shape, fid):
     at(kit.picture, 0.0, WF, 180.0, name="painting_dunes", w=0.5, zc=1.5)
     at(kit.wall_clock, 0.0, WF, 180.0, zc=2.0, face="clock_2", r=0.13)
     at(kit.plant, 0.0, WF - 0.35, 0.0, kind="fern", pot="CT_PlasterGreen", h=0.8, seed=5)
-    kit.pendant(B, *fr.p(0.1, 1.5)[:2], CE, drop=0.2, light=True, lumens=230, colour="#E4ECFF", radius=3.6,
-                lamp_kind="lobby")   # r6: cold, low; r9: dusk to dawn (was public): the night DX after 22, on the air at 3 h
+    kit.pendant(B, *fr.p(0.1, 1.5)[:2], CE, drop=0.2, light=True, lumens=230, colour="#E4ECFF", radius=3.6)   # r6: cold, low
     # --- depth pass: Morse key, log book, tuner and headphones on the bed-head shelf, QSL cards, map pins, kettle, guest chair
     at(_morse_key, -1.4, WF - 0.4, 180.0, z=top)
     at(_logbook, -0.85, WF - 0.4, 180.0, z=top)

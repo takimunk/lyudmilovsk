@@ -145,7 +145,7 @@
    "lumens": 520,
    "colour": "#FFE0B0",
    "kind": "lobby",
-   "radius": 4.0
+   "radius": 3.4
   },
   {
    "pos": [
@@ -156,7 +156,7 @@
    "lumens": 520,
    "colour": "#FFE0B0",
    "kind": "lobby",
-   "radius": 4.0
+   "radius": 3.4
   },
   {
    "pos": [
@@ -166,7 +166,7 @@
    ],
    "lumens": 190,
    "colour": "#FFB96E",
-   "kind": "lobby",
+   "kind": "public",
    "radius": 3.2
   },
   {

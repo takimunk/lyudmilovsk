@@ -2636,6 +2636,6 @@ def _r6_flats(B):
     h6.wall_band(m, F, (xe, dy - 0.55), (xe, dy + 2.45), z, 1.27, 2.7, "fabric_0", off=0.003, tile=0.45)
     h6.quilt(B, xe - 1.03, dy + 1.6, z, 270.0, cell="rug_3", side="CT_PlasterRed", fold="CT_TileWhite")
     # r9: the room's light keeps the house's hours (was lobby 560 r6.0); the kitchen's stays on dusk to dawn, low and
-    # warmer (was 520 #F4F1EA r5.0): Rohan's tea before the boats at half past four
-    h6.relamp(B, (5.0, ybi(5.0) - 1.5, z + 2.4), maxd=0.1, lumens=300, colour="#FFDDB0", radius=4.2)
+    # warmer (was 520 #F4F1EA r5.0; now 220 #FFD8A6 r3.6): Rohan's tea before the boats at half past four
+    h6.relamp(B, (5.0, ybi(5.0) - 1.5, z + 2.4), maxd=0.1, lumens=220, colour="#FFD8A6", radius=3.6)
     h6.relamp(B, (5.2, yc(5.2), z + 2.1), maxd=0.6, lumens=480, colour="#FFF2DE", radius=5.0, kind="public")
