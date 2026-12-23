@@ -550,8 +550,10 @@ void ULyudCityThings::OnGameSaving_Implementation()
 	SavedSleepPaidAct = SavedSleepPaid > 0 ? (bSleeping ? SleepFadePaidAct : SleepPaidAct) : -1;
 	const bool bGameNotBegun = Playing.IsValid() && Playing->Def >= 0 && Playing->BeatSerial == 0 && !Playing->bOver;
 	SavedGamePaid = bGameNotBegun ? FMath::Max(GamePaid, 0) : 0;
-	// a free game (a job's shift) too: its try of the day was counted at the start, the load gives it back
-	SavedGamePaidAct = bGameNotBegun ? GamePaidAct : -1;
+	// a free game (a job's shift) too: its try of the day was counted at the start, the load gives it back (begun as well:
+	// its pay and stamps come only at its end, which the load does not have, so the day's shift is not lost)
+	const bool bFreeGameNotOver = Playing.IsValid() && Playing->Def >= 0 && !Playing->bOver && GamePaid <= 0;
+	SavedGamePaidAct = bGameNotBegun || bFreeGameNotOver ? GamePaidAct : -1;
 	// the cinema's newsreel with the session held behind it: the load has neither, the ticket and the day's use come back
 	SavedShowPaid = bShowHeld ? FMath::Max(HeldPaid, 0) : 0;
 	SavedShowPaidAct = bShowHeld && HeldPaid > 0 ? HeldPaidAct : -1;
@@ -2003,6 +2005,14 @@ void ULyudCityThings::Tick(float DeltaTime)
 				if (LoadedShowPaidAct >= 0)
 				{
 					Model->Uncount(LoadedShowPaidAct, LyudCityThingsImpl::When(World).Day);
+				}
+				// and what the till gave with the ticket (the stub) goes back with it: the load has no session
+				if (LoadedShowPaidAct >= 0 && LoadedShowPaidAct < (int32)Model->Acts.size())
+				{
+					for (const std::pair<std::string, int>& Stub : Model->Acts[(size_t)LoadedShowPaidAct].Give)
+					{
+						LoadedInv->Remove(LyudCityThingsImpl::Name(Stub.first), Stub.second);
+					}
 				}
 			}
 			UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded mid-choice: %d for the bed, %d for the game, %d for the cinema back"), LoadedSleepPaid,
