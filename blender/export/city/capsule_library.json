@@ -874,7 +874,37 @@
    "yaw": 270.0
   },
   {
-   "id": "sbench_main_81",
+   "id": "news_poles_stand",
+   "kind": "stand",
+   "pos": [
+    7.3,
+    4.75,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "id": "stack_ladder_stand",
+   "kind": "stand",
+   "pos": [
+    -4.15,
+    22.3,
+    0.0
+   ],
+   "yaw": 270.0
+  },
+  {
+   "id": "new_books_stand",
+   "kind": "stand",
+   "pos": [
+    1.45,
+    20.0,
+    0.0
+   ],
+   "yaw": 180.0
+  },
+  {
+   "id": "sbench_main_84",
    "kind": "bench",
    "pos": [
     -3.6,
@@ -2418,6 +2448,45 @@
    "yaw": 90.0,
    "props": {
     "what": "story_hour"
+   }
+  },
+  {
+   "id": "news_poles",
+   "kind": "board",
+   "pos": [
+    7.3,
+    4.1,
+    1.3
+   ],
+   "yaw": 180.0,
+   "props": {
+    "topic": "newspapers"
+   }
+  },
+  {
+   "id": "stack_ladder",
+   "kind": "craft",
+   "pos": [
+    -4.94,
+    22.3,
+    1.15
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "ladder"
+   }
+  },
+  {
+   "id": "new_books",
+   "kind": "shelf",
+   "pos": [
+    1.45,
+    20.62,
+    0.85
+   ],
+   "yaw": 0.0,
+   "props": {
+    "topic": "new_books"
    }
   }
  ],
