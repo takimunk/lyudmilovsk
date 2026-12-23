@@ -57,7 +57,7 @@ UMaterialInterface* ALyudRailTrack::Mat(FName Name)
 	return LyudRailMat::Get(this, Name, Mats);
 }
 
-UStaticMeshComponent* ALyudRailTrack::AddKit(const FLyudMeshKit& Kit, FName Name, const FVector& At, bool bSeaBed, bool bCollide)
+UStaticMeshComponent* ALyudRailTrack::AddKit(const FLyudMeshKit& Kit, FName Name, const FVector& At, bool bSeaBed, bool bCollide, FName OwnSlot, UMaterialInterface* OwnMat)
 {
 	if (Kit.IsEmpty())
 	{
@@ -71,7 +71,7 @@ UStaticMeshComponent* ALyudRailTrack::AddKit(const FLyudMeshKit& Kit, FName Name
 	C->SetStaticMesh(Mesh);
 	for (int32 I = 0; I < Slots.Num(); I++)
 	{
-		C->SetMaterial(I, Mat(Slots[I]));
+		C->SetMaterial(I, OwnMat && Slots[I] == OwnSlot ? OwnMat : Mat(Slots[I]));
 	}
 	C->SetCollisionEnabled(bCollide ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 	C->SetCollisionProfileName(bCollide ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
@@ -565,12 +565,16 @@ void ALyudRailTrack::BuildHalt(const TSharedPtr<FJsonObject>& St)
 			return FLinearColor(Cr, Cg, Cb, Ca);
 		};
 	}
-	AddKit(K, FName(*FString::Printf(TEXT("Halt_%s"), *Id)), O, false, true);
-	// the deck's worn lanes run along the line, measured from its centre
+	// the deck's worn lanes run along the line, measured from its centre: this halt's own, on an instance of its own over
+	// the shared planks (set on the shared one, the last halt built gave every deck its lanes), made once here
+	UMaterialInstanceDynamic* HaltDeck = nullptr;
 	if (UMaterialInstanceDynamic* Pm = Cast<UMaterialInstanceDynamic>(Mat(TEXT("wxt_planks"))))
 	{
-		Pm->SetVectorParameterValue(TEXT("Deck"), FLinearColor(float(O.Y), float(Edge), float(Wd), 0.f));
+		HaltDeck = UMaterialInstanceDynamic::Create(Pm, this);
+		HaltDeck->SetVectorParameterValue(TEXT("Deck"), FLinearColor(float(O.Y), float(Edge), float(Wd), 0.f));
+		DeckMats.Add(HaltDeck);
 	}
+	AddKit(K, FName(*FString::Printf(TEXT("Halt_%s"), *Id)), O, false, true, TEXT("wxt_planks"), HaltDeck);
 
 	// the shelter at the back of the deck, open to the track; the nameboard; two lamps
 	const double Mid = S + 3.5;

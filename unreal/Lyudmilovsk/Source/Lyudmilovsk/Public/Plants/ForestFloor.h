@@ -150,6 +150,8 @@ private:
 	void BuildTreeIndex();
 	void BuildKind(FKind& K);
 	bool CameraLocation(FVector& Out) const;
+	/** lyud.ForestFloor.IndoorHold: is the camera under a roof (a trace up at 10 Hz, two roofs running to say so). */
+	void UpdateRoof(const FVector& Camera, float DeltaSeconds);
 	void TraceCell(const FIntPoint& C, FCell& Cell);
 	void LayCell(const FIntPoint& C, FCell& Cell, int32 Band);
 	/** Puts a kind's instances on screen: CommitKindIncremental (lyud.ForestFloor.Incremental 1) or CommitKindFull. Returns the instances touched. */
@@ -197,6 +199,8 @@ private:
 	int32 ForestTreeSum = -1;
 	double NextTreeCheck = 0.0;
 	FVector Centre = FVector(1e12);
+	/** The far bands' (1, 2) ring centre: Centre, unless a roof holds it back (lyud.ForestFloor.IndoorHold). */
+	FVector FarCentre = FVector(1e12);
 	FVector2D GridOrigin = FVector2D::ZeroVector;
 	float LastSnowCm = -1.f;
 	float ShownDay = -1000.f;
@@ -208,6 +212,10 @@ private:
 	bool bHidden = false;
 	/** Every cell the layout needs round Centre is traced and laid: Tick's layout pass has nothing to do until Centre moves, a band is cleared or the layout is reset. */
 	bool bLayoutDone = false;
+	/** lyud.ForestFloor.IndoorHold: the camera is under a roof; the trace's clock and roofs running. */
+	bool bUnderRoof = false;
+	float RoofClock = 0.f;
+	int32 RoofVotes = 0;
 	/** The litter field's window: centre and the day it was computed for. */
 	FVector2D LitterCentre = FVector2D(1e12, 1e12);
 	float LitterDay = -1000.f;

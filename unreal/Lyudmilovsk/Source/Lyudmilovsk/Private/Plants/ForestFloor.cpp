@@ -59,6 +59,12 @@ static TAutoConsoleVariable<int32> CVarFloorGuard(TEXT("lyud.ForestFloor.Guard")
 static TAutoConsoleVariable<float> CVarFloorDry(TEXT("lyud.ForestFloor.Dry"), -1.f, TEXT("Force drought on the litter 0..1 (negative: the weather's)."));
 static TAutoConsoleVariable<int32> CVarFloorIncremental(TEXT("lyud.ForestFloor.Incremental"), 1,
 	TEXT("1: a relayout sends only the instances whose pieces came into or left a kind's ring (kinds with no change are left alone, no render state is made again). 0: every kind is cleared and sent again in full at every relayout, as before."));
+// a camera under a roof (the club, a house) sees little or none of the floor: there the far bands' ring (the shadow casting
+// wood and stones, most of the traces) follows the camera in longer steps, so fewer frames send instances and drop shadow
+// pages. Those kinds have the whole 12 m margin past their cull; the near band keeps its 6 m step
+static TAutoConsoleVariable<float> CVarFloorIndoorHold(TEXT("lyud.ForestFloor.IndoorHold"), 0.f,
+	TEXT("Metres: under a roof (a trace up from the camera, 10 Hz) the forest floor's far bands are laid out again only once the camera is this far from their ring's centre, not every 6 m (at most the margin less 2 m: 10 m); the near band keeps 6 m. 0: off, every 6 m everywhere, as before."),
+	ECVF_Scalability);
 
 namespace
 {
@@ -379,6 +385,37 @@ AForestFloor::AForestFloor()
 float AForestFloor::CurrentDay() const
 {
 	return DevDay >= 0.f ? DevDay : UGameCalendar::DayOfYear(UGameCalendar::NowIn(GetWorld()));
+}
+
+void AForestFloor::UpdateRoof(const FVector& Camera, float DeltaSeconds)
+{
+	if (CVarFloorIndoorHold.GetValueOnGameThread() <= 0.f)
+	{
+		bUnderRoof = false;
+		RoofVotes = 0;
+		return;
+	}
+	RoofClock += DeltaSeconds;
+	if (RoofClock < 0.1f) return;
+	RoofClock = 0.f;
+	// the sky's rule (ALyudSky::UpdatePlayerChannels), from the camera (the benchmark hides the hero and flies its own):
+	// a roof is anything over the head that is not an outdoor mesh (lighting channel 1: a tree, a porch, the cable car),
+	// or an outdoor mesh that is a building with rooms (tag "Roof")
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(LyudFloorRoof), false, this);
+	if (const APlayerController* PC = GetWorld()->GetFirstPlayerController())
+	{
+		if (PC->GetPawn()) Q.AddIgnoredActor(PC->GetPawn());
+	}
+	FHitResult RoofHit;
+	bool bRoof = false;
+	if (GetWorld()->LineTraceSingleByChannel(RoofHit, Camera, Camera + FVector(0.0, 0.0, 3000.0), ECC_Visibility, Q))
+	{
+		const UPrimitiveComponent* Over = RoofHit.GetComponent();
+		bRoof = Over && (!Over->LightingChannels.bChannel1 || (Over->GetOwner() && Over->GetOwner()->ActorHasTag(TEXT("Roof"))));
+	}
+	// in: two roofs running (a door frame overhead is not a room); out: the first open sky, so the ring catches up at once
+	RoofVotes = bRoof ? FMath::Min(RoofVotes + 1, 2) : 0;
+	bUnderRoof = RoofVotes >= 2;
 }
 
 bool AForestFloor::CameraLocation(FVector& Out) const
@@ -1328,7 +1365,12 @@ void AForestFloor::LayCell(const FIntPoint& C, FCell& Cell, int32 Band)
 
 int32 AForestFloor::CommitKind(int32 Index)
 {
+	// the far bands' kinds are laid out round their own centre (the same as Centre unless a roof holds it back,
+	// lyud.ForestFloor.IndoorHold): the commits read Centre, so it stands at the kind's centre for the commit
+	const FVector NearCentre = Centre;
+	if (Kinds[Index]->Band > 0) Centre = FarCentre;
 	const int32 Touched = CVarFloorIncremental.GetValueOnGameThread() > 0 ? CommitKindIncremental(Index) : CommitKindFull(Index);
+	Centre = NearCentre;
 	Kinds[Index]->LastTouched = Touched;
 	CommitCount++;
 	TouchedCount += Touched;
@@ -1734,6 +1776,7 @@ void AForestFloor::RebuildAround(FVector Location)
 	if (TreeCount == 0 || ForestTreeSum < 0) BuildTreeIndex();
 	EnsureKinds();
 	Centre = Location;
+	FarCentre = Location;
 	for (int32 B = 0; B < 3; B++)
 	{
 		const float R = BandReach[B] + Margin;
@@ -2034,6 +2077,7 @@ void AForestFloor::ResetLayout()
 	FallingWant.Empty();
 	FallingKept.Empty();
 	Centre = FVector(1e12);
+	FarCentre = FVector(1e12);
 	LitterCentre = FVector2D(1e12, 1e12);
 	LitterRow = -1;
 	bStarted = false;
@@ -2134,31 +2178,45 @@ void AForestFloor::Tick(float DeltaSeconds)
 			for (int32 I = 0; I < Kinds.Num(); I++) DirtyKinds.AddUnique(I);
 		}
 	}
-	// a new layout once the camera has moved on
-	if (FVector::DistSquared2D(Camera, Centre) > FMath::Square(Relayout))
+	// a new layout once the camera has moved on. Under a roof (lyud.ForestFloor.IndoorHold) the far bands' ring, the shadow
+	// casting wood and stones and the bulk of the traces, waits until the camera is the hold's distance from its centre:
+	// their kinds have the whole margin past their cull (12 m), so what is within a kind's cull of the camera is still
+	// shown. The near band keeps its 6 m step everywhere (its long grass reaches 6 m past the band). Not held, the two
+	// centres are one and move together, as before.
+	UpdateRoof(Camera, DeltaSeconds);
+	const float HoldCm = FMath::Min(CVarFloorIndoorHold.GetValueOnGameThread() * 100.f, Margin - 200.f);
+	const float FarRelayout = bUnderRoof && bStarted ? FMath::Max(Relayout, HoldCm) : Relayout;
+	const bool bNearStep = FVector::DistSquared2D(Camera, Centre) > FMath::Square(Relayout);
+	const bool bFarStep = FVector::DistSquared2D(Camera, FarCentre) > FMath::Square(FarRelayout);
+	if (bNearStep || bFarStep)
 	{
 		if (!bStarted)
 		{
 			RebuildAround(Camera);
 			return;
 		}
-		Centre = Camera;
+		if (bNearStep) Centre = Camera;
+		if (bFarStep) FarCentre = Camera;
 		bLayoutDone = false;
 		for (int32 I = 0; I < Kinds.Num(); I++)
 		{
 			// a kind is re-sent once the camera is a step on; relayouts come every Relayout metres and the commit can lag a few
 			// frames, so the step stays a relayout short of the margin (with today's 6 m / 12 m that is every relayout, as before;
 			// the gain is that a commit walks only its own kind's items). The falling leaves have no margin: every relayout.
+			const FVector& KindCentre = Kinds[I]->Band > 0 ? FarCentre : Centre;
 			const float Step = Kinds[I]->Type == EKindType::Falling ? Relayout
 				: FMath::Clamp(0.2f * Kinds[I]->Cull, Relayout, FMath::Max(Relayout, Margin - Relayout));
-			if (FVector::DistSquared2D(Centre, Kinds[I]->CommittedAt) > FMath::Square(Step)) DirtyKinds.AddUnique(I);
+			if ((Kinds[I]->Band > 0 ? bFarStep : bNearStep) && FVector::DistSquared2D(KindCentre, Kinds[I]->CommittedAt) > FMath::Square(Step))
+			{
+				DirtyKinds.AddUnique(I);
+			}
 		}
-		// drop the cells far behind
+		// drop the cells far behind (behind both centres: a held far ring still needs its cells)
 		const float Drop2 = FMath::Square(MaxReach + Margin + 2.f * CellSize);
 		for (auto It = Cells.CreateIterator(); It; ++It)
 		{
 			const FVector Mid(GridOrigin.X + (It.Key().X + 0.5) * CellSize, GridOrigin.Y + (It.Key().Y + 0.5) * CellSize, 0.0);
-			if (FVector::DistSquared2D(Mid, Camera) <= Drop2) continue;
+			if (FVector::DistSquared2D(Mid, Camera) <= Drop2 || FVector::DistSquared2D(Mid, FarCentre) <= Drop2) continue;
 			// (its pieces are long out of every kind's ring by now; any still shown free their instances at the kind's next commit)
 			for (int32 K = 0; K < It.Value().ByKind.Num(); K++) if (ReleaseCellKind(It.Value(), K)) DirtyKinds.AddUnique(K);
 			It.RemoveCurrent();
@@ -2173,14 +2231,15 @@ void AForestFloor::Tick(float DeltaSeconds)
 	{
 		const float R = BandReach[B] + Margin;
 		const int32 N = FMath::CeilToInt(R / CellSize);
-		const FIntPoint C0(FMath::FloorToInt((Centre.X - GridOrigin.X) / CellSize), FMath::FloorToInt((Centre.Y - GridOrigin.Y) / CellSize));
+		const FVector& BandCentre = B > 0 ? FarCentre : Centre;
+		const FIntPoint C0(FMath::FloorToInt((BandCentre.X - GridOrigin.X) / CellSize), FMath::FloorToInt((BandCentre.Y - GridOrigin.Y) / CellSize));
 		for (int32 Y = -N; Y <= N && Budget > 0; Y++)
 		{
 			for (int32 X = -N; X <= N && Budget > 0; X++)
 			{
 				const FIntPoint C(C0.X + X, C0.Y + Y);
 				const FVector Mid(GridOrigin.X + (C.X + 0.5) * CellSize, GridOrigin.Y + (C.Y + 0.5) * CellSize, 0.0);
-				if (FVector::DistSquared2D(Mid, Centre) > FMath::Square(R + CellSize)) continue;
+				if (FVector::DistSquared2D(Mid, BandCentre) > FMath::Square(R + CellSize)) continue;
 				FCell& Cell = Cells.FindOrAdd(C);
 				if (!Cell.bTraced)
 				{

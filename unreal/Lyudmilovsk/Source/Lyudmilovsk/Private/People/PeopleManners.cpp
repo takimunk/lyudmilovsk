@@ -703,10 +703,11 @@ namespace LyudPeople
 		// a standing date with a friend: everybody is paired with the first friend of theirs still free (in the order of
 		// the town's list), and the two meet one weekday a week at their hour, at the same thing at the same place between
 		// their homes: a talk, a bench, the cafe after work; the old in the daytime; children at the playground after school.
-		struct FDate { const char* Activity; float From, To; int MinAge, MaxAge; };
+		// (Place: the town's own meeting point instead of the nearest place of its kinds: "on Sun Square, by the fountain")
+		struct FDate { const char* Activity; float From, To; int MinAge, MaxAge; const char* Place = nullptr; };
 		static const FDate Dates[] = {
 			{ "chat", 17.5f, 20.f, 13, 200 }, { "coffee", 17.f, 19.5f, 16, 200 }, { "sit_bench", 17.f, 19.f, 13, 200 },
-			{ "stroll", 17.5f, 20.f, 13, 200 }, { "eat_out", 18.f, 20.5f, 18, 200 }, { "chat", 16.f, 18.5f, 13, 200 },
+			{ "stroll", 17.5f, 20.f, 13, 200 }, { "eat_out", 18.f, 20.5f, 18, 200 }, { "chat", 16.f, 18.5f, 13, 200, "S-SQUARE" },
 		};
 		static const FDate OldDates[] = {
 			{ "sit_bench", 10.f, 13.f, 60, 200 }, { "feed_birds", 9.f, 11.5f, 60, 200 }, { "coffee", 10.5f, 13.f, 60, 200 },
@@ -791,6 +792,15 @@ namespace LyudPeople
 				while (Count < 3 && Near[Count] >= 0)
 				{
 					Count++;
+				}
+				if (D->Place)
+				{
+					const int DatePi = W.FindPlace(D->Place);
+					if (DatePi >= 0 && W.Places[(size_t)DatePi].Island == W.Places[(size_t)P.Home].Island && Room(A, W.Places[(size_t)DatePi]) >= 2)
+					{
+						Near[0] = DatePi;
+						Count = 1;
+					}
 				}
 				if (Count == 0)
 				{
@@ -1497,6 +1507,23 @@ namespace LyudPeople
 					SA.LookAt = B;
 					SA.LookUntil = Now.Clock + 1.f + 1.5f * Personas[A].Curiosity;
 					SA.LookCool = SA.LookUntil + 4.f;
+				}
+				// and whoever sits or stands at something looks up at the one going by, now and then (the curious more often;
+				// not from a book, a meal, a doze; only those in front of them or to the side)
+				if (PB.Pose != EPose::Walk && PB.State == EState::Doing && PB.Pose != EPose::Read && PB.Pose != EPose::Eat
+					&& PB.Pose != EPose::Computer && SB.LookAt == -2 && SB.Cur != EManner::Doze && Now.Clock >= SB.LookCool
+					&& OffFacing(PB, PA.Pos) <= 80.f)
+				{
+					if (Rand(SB.Rng) < 0.25f + 0.45f * Personas[B].Curiosity)
+					{
+						SB.LookAt = A;
+						SB.LookUntil = Now.Clock + 1.2f + 1.6f * Personas[B].Curiosity;
+						SB.LookCool = SB.LookUntil + 6.f + 10.f * Rand(SB.Rng);
+					}
+					else
+					{
+						SB.LookCool = Now.Clock + 4.f + 6.f * Rand(SB.Rng);
+					}
 				}
 				// people who know each other: a wave or a nod, answered
 				bool bKnow = PA.Household == PB.Household || Among(PA.Friends, PB.Key) || Among(PB.Friends, PA.Key);
