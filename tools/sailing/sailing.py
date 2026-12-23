@@ -299,7 +299,7 @@ def build_school(content, site):
         got = expand_point(site, key, pt, floor_z, deck_z, prom_z)
         if key == "windsock":
             got[0]["pos"][2] = round(floor_z + bh["ridge_h"] + pt.get("z_over_ridge", 0.0), 3)
-        points[key] = {"pos": got[0]["pos"] if len(got) == 1 else r3([sum(g["pos"][i] for g in got) / len(got) for i in range(3)]),
+        points[key] = {"pos": got[0]["pos"] if len(got) == 1 else r3([math.fsum(g["pos"][i] for g in got) / len(got) for i in range(3)]),
                        "yaw": got[0]["yaw"]}
         if len(got) > 1:
             points[key]["slots"] = got
