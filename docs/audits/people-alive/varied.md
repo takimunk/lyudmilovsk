@@ -105,3 +105,52 @@ pairs; they are now 0.8 m clear of them.
 The bench (Saturday 16:00, 60 s, three runs alternated) is flat: 0.058-0.060 ms against 0.057-0.096 ms on #308.
 The mannersim cost row is 694 ns against 645 ns on #308; it is red in the cloud on every branch, and a mannersim run
 takes about 9 minutes on both.
+
+## Round 3: the sea benches, winter, evenings
+
+**What the sea benches look at** (game side, PeopleLife.cpp `RefreshSeaSights`). Once a second the game gathers what
+there is to see over the water near the camera, all from lists already loaded: the birds' simulation round the camera
+(`FindBirdsNear`, 90 m, the nearest twelve not perched), the sailing school's boats and launch that are out
+(`ULyudSailing::GetDinghies`, `GetLaunch`, new public getters) and the motor ship on the roads
+(`ULyudCruiseScenery::GetMotorShip`). Someone drawn who is outdoors, at something, still, with no manner and nothing
+else to look at turns their head to the nearest sight in front of them, from 3 m out to 90 m. That lasts 3-11 s, the
+curious longer, then 3-11 s of rest. The body loop does no searching: it only looks at that short list. The engine-free
+sims have no birds or boats, so `watch` cannot count this; it needs a look in the engine.
+
+**watch by date**: `run.sh watch 2027-01-20 9 9` runs that day's weather and the street's, winter's and festivals'
+conditions as `run.sh soak` plays them, and fires the first snow in winter.
+
+Winter, before the changes. On 2027-01-20 (-9 C, 09-18 h):
+- The street view was 27% people on benches and 22% chatting on the pavement.
+- Sun Square was 70% strolling, with stops as long as in summer.
+- At -13 C on a January evening the streets were 39% strolling and 15% chatting.
+
+Changes in the sim (Score, and the stroll stop):
+- **Sitting or standing about outdoors in the frost** is penalised harder: min(1.6, (2 - T) * 0.12), up from
+  min(0.8, (2 - T) * 0.06).
+- **A talk on the pavement** below 2 C is penalised by min(0.9, (2 - T) * 0.07).
+- **A stroll** below -2 C is penalised by min(0.7, (-2 - T) * 0.05).
+- **A stroll's stop** outdoors below 0 C is shorter: x max(0.35, 1 + 0.08 T).
+
+The cafes', clubs' and reading rooms' cold pull (WeatherPull) was already there. People are drawn indoors, not sent.
+
+After:
+
+| 2027-01-20, 09-18 h, -9 C | before | after |
+|---|---|---|
+| Sun Square person-hours | 99 | 58 |
+| streets: on benches / chatting | 27% / 22% | 6% / 0% |
+| standing for nothing: square, promenade, streets | 13 / 15 / 14% | 10 / 14 / 8% |
+
+On the January evening (17-23 h, -13 C), standing for nothing is 11 / 12 / 8%. People who are out are mostly walking.
+
+Children in the snow (snowballs, snowmen, sledges), the rink and the banya are ULyudWinterPlay's, on the game side,
+and are not in these views.
+
+**Summer evening** (2027-07-14, 20-24 h): standing for nothing is 22 / 22 / 17%. Watching the sun go down
+(sun_watch, watch_sunrise, prom_sunset_bench within an hour of sunset or sunrise) is now counted as a reason in
+`watch`. What remains are the stops on the evening walk after dark. The lit windows and open cafes are the city night's
+(lamp kinds, chairs up, the watchman); the sim already sends people to `eat_out` until 22:30 and to `culture_evening`
+and `cinema_evening`.
+
+Spacing (`run.sh spacing`) is unchanged from #328: its scenes are warm, and the winter code does not run there.

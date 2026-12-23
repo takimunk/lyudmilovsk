@@ -388,6 +388,15 @@ private:
 	/** Present's scratch: the people drawn this frame. */
 	TArray<int32> ShownIds;
 	float NoticeTimer = 0.f, PassingTimer = 0.f;
+	/** What there is to look at over the water near the camera (RefreshSeaSights, once a second, from what is loaded
+	 *  already: the birds' simulation round the camera, the sailing school's boats out, the motor ship on the roads), for
+	 *  whoever sits or stands by the sea at nothing in particular: their head goes to the nearest in front of them for a
+	 *  few seconds. SightUntil/SightAt/SightCool by person id: the look held (it must be given every frame), and when the
+	 *  next may come. */
+	void RefreshSeaSights(const FVector& Cam);
+	TArray<FVector> SeaSights;
+	TArray<float> SightUntil, SightCool;
+	TArray<FVector> SightAt;
 	float MannerClock = 0.f;
 	/** The sky's show now (RefreshSkyShow, once a second): what, how much of it draws the eye (people get used to a long
 	 *  one), since when; the one somebody set for a while (SetSkyShow). */
