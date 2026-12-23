@@ -165,6 +165,12 @@ for _b in ("Laika", "Mutt", "Shepherd"):
     BREEDS[_b].setdefault("eye_subdiv", True)  # the skin round the eyes cut finer for the lids (2026-12-23)
     BREEDS[_b].setdefault("lid_extra_deg", 16.0)   # and the lid turned past the measured opening (its edge fell short)
     BREEDS[_b].setdefault("lid_push_min", 1.1)
+for _b in ("Laika", "Mutt", "Shepherd", "Maru"):
+    # lids off (2026-12-23, the real bodies' renders: renders/animals-1223/dogs_r4_lids.jpg): a generated dog head has no
+    # lid skin of its own, and turning the skin above the eye down drew a hard edge with the brow's texture stretched
+    # over it (Shepherd), covered half the eye (Mutt) or hardly moved (Laika). No lid weights, no blinks (the engine
+    # holds them open too: AnimalActor.cpp Breeds); the Cat keeps hers
+    BREEDS[_b]["lids"] = False
 # her generated head's own painted eyes (iris, pupil, the dark lid rims) are better than any ball set into them
 # (2026-10-28: "no lids, scary"): build_animal keeps the paint, the face denser, the fur on it short and bare
 # further round the eyes (the shells hid half of each), the strands finer
