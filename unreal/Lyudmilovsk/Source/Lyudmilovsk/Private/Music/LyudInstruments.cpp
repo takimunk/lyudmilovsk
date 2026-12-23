@@ -1161,8 +1161,8 @@ bool ULyudInstruments::FindBonfire(FVector& Out) const
 		return false;
 	}
 	const FVector At = Pawn->GetActorLocation();
-	constexpr double FireReach = 900.0;
-	double BestD2 = FireReach * FireReach;
+	constexpr double BonfireFindReach = 900.0;
+	double BestD2 = BonfireFindReach * BonfireFindReach;
 	bool bFound = false;
 	for (TActorIterator<ALyudBonfire> It(World); It; ++It)
 	{
