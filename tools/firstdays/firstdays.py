@@ -687,6 +687,7 @@ class Game:
     # ---------------------------------------------------------------- the run
     def run(self, player):
         self.say('player: %s' % player.name)
+        self.player = player
         if hasattr(player, 'begin'):
             player.begin(self)
         guard = 0
@@ -749,6 +750,8 @@ class Game:
             p('-- steps the day-player cannot model')
             for (q, o), why in sorted(self.unmodelled.items()):
                 p('%s.%s: %s' % (q, o, why))
+        if hasattr(self, 'player') and hasattr(self.player, 'report'):
+            self.player.report(self, out)
         if self.found:
             p('-- findings')
             for k, t in self.found:
