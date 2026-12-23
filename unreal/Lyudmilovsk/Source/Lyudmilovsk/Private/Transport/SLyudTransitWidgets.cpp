@@ -676,6 +676,7 @@ void SLyudTransitScreen::OnPick(int32 Station)
 		if (T->CallCabin(From, Station))
 		{
 			Picked = Station;
+			T->CallHeard();
 		}
 	}
 }
