@@ -48,6 +48,13 @@ public:
 	bool IsEmpty() const { return Sections.Num() == 0; }
 	int32 NumTriangles() const;
 
+	/**
+	 * Optional vertex colour, worked out per vertex when the mesh is built (material name, position and normal in the
+	 * kit's frame). The value is what the material's VertexColor node reads (0..1 per channel; stored so the engine's
+	 * sRGB packing gives it back). Unset: no colours (as before; the engine's white).
+	 */
+	TFunction<FLinearColor(FName Mat, const FVector& P, const FVector& N)> VertexPaint;
+
 	/** The mesh (transient, never saved) with a material slot per used material name, in OutSlots' order. */
 	UStaticMesh* Build(UObject* Outer, FName Name, TArray<FName>& OutSlots) const;
 
