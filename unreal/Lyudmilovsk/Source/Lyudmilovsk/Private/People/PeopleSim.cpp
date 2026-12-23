@@ -3873,11 +3873,29 @@ namespace LyudPeople
 		const int House = Places[P.Home].HouseI;
 		const bool bMinding = P.Activity == MindAct && P.State != EState::Idle;
 		const V3 MyAt = bMinding && P.State == EState::Going && P.Reserved >= 0 ? Slots[(size_t)P.Reserved].Pos : P.Pos;
+		// who of the house is free for it: at home with nothing on (no guests over, not about to go out to a plan, a date, an
+		// outing, a circle), or already out of doors near the yard at something of their own; never from a visit or a plan
+		// (a grandmother left her friends at the tea table to stand by a neighbour's boy, review of #300)
+		bool bFreeHere = bMinding;
+		if (!bFreeHere)
+		{
+			const bool bPlanOn = P.PlanAct >= 0 && Hour > P.PlanHour - 1.f && Hour < P.PlanHour + 2.5f;
+			const bool bOnPlan = P.Activity >= 0 && (P.Activity == P.PlanAct || Activities[(size_t)P.Activity].bPlan || Activities[(size_t)P.Activity].bVisit);
+			const bool bAtHome = P.Place == P.Home && P.State != EState::Going;
+			const bool bOutNear = P.Place >= 0 && !Places[(size_t)P.Place].bIndoor && P.State == EState::Doing && P.Activity >= 0
+				&& Activities[(size_t)P.Activity].bFree;
+			bFreeHere = !bPlanOn && !bOnPlan && !AppointmentNear(P, 0.6f, false) && (bAtHome || bOutNear);
+		}
+		if (!bFreeHere)
+		{
+			return -1;
+		}
 		int Other = -1;
 		for (const int K : KidsAtPlay)
 		{
 			const FPerson& Q = People[(size_t)K];
-			if (Q.Home < 0 || Places[(size_t)Q.Home].HouseI != House || Q.Island != P.Island || (Q.Pos - P.Pos).Len2D() > 300.f
+			// (from out of doors only a child near enough to see: across the yard, not from the far end of the street)
+			if (Q.Home < 0 || Places[(size_t)Q.Home].HouseI != House || Q.Island != P.Island || (Q.Pos - P.Pos).Len2D() > (bMinding || P.Place == P.Home ? 300.f : 60.f)
 				|| (Q.Activity != PlayActs[0] && Q.Activity != PlayActs[1]) || Q.Household == P.Household)
 			{
 				continue;
