@@ -8,7 +8,10 @@
 #include "Kismet/GameplayStatics.h"
 #include "InputCoreTypes.h"
 #include "GameFramework/PlayerController.h"
+#include "Audio/LyudSoundscape.h"
+#include "Components/CapsuleComponent.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "People/LyudBodyAnim.h"
@@ -241,8 +244,34 @@ void ABoothOwner::EndPlay(const EEndPlayReason::Type Reason)
 	if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this))
 	{
 		UI->SetPrompt(this, FText::GetEmpty());
+		UI->OnShopBought.RemoveAll(this);
 	}
 	Super::EndPlay(Reason);
+}
+
+FVector ABoothOwner::LedgeAt() const
+{
+	const ACharacter* Hero = Cast<ACharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (!Hero)
+	{
+		return Pos + FVector(0.f, 0.f, 100.f);
+	}
+	const FVector Feet = Hero->GetActorLocation() - FVector(0.f, 0.f, Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	return Feet + (Pos - Feet).GetSafeNormal2D() * 48.f + FVector(0.f, 0.f, 102.f);
+}
+
+void ABoothOwner::OnBought(FName /*Item*/, int32 Count)
+{
+	if (!bShopHere)
+	{
+		return;
+	}
+	BoughtHere += Count;
+	// the money counted down onto the ledge as the sale is made (the shop screen is over the view: it is heard)
+	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+	{
+		Sound->PlayEffect(TEXT("rest_coins"), LedgeAt(), 0.45f);
+	}
 }
 
 void ABoothOwner::TickTrade()
@@ -253,6 +282,32 @@ void ABoothOwner::TickTrade()
 	if (!UI || !PC)
 	{
 		return;
+	}
+	if (TakeSoundIn >= 0.f)
+	{
+		TakeSoundIn -= GetWorld()->GetDeltaSeconds();
+		if (TakeSoundIn < 0.f)
+		{
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("diary_take"), LedgeAt(), 0.5f);
+			}
+		}
+	}
+	if (bShopHere && !UI->IsShopOpen())
+	{
+		// his screen shut: what was bought lies on the ledge, and the hand takes it off (a short reach, the fingers closing
+		// as they get there, heard then); out of reach (he stepped back) it is in the pocket all the same
+		bShopHere = false;
+		if (BoughtHere > 0)
+		{
+			UHeroReachComponent* Reach = UHeroReachComponent::GetForPlayer(this);
+			if (Reach && Reach->TouchToward(LedgeAt(), 0.75f, 0.55f, this, 85.f))
+			{
+				TakeSoundIn = 0.25f;
+			}
+		}
+		BoughtHere = 0;
 	}
 	// he trades when he stands at the window and the player at it looks at him
 	const FVector Eye = Pawn->GetPawnViewLocation();
@@ -287,6 +342,13 @@ void ABoothOwner::TickTrade()
 		bTradePrompt = false;
 		UI->OpenShop(LyudText::Get(TEXT("ui.shop.title"), { FStringFormatArg(LyudText::Get(TEXT("npc.owner.name")).ToString()) }),
 			Goods());
+		if (!bShopBound)
+		{
+			bShopBound = true;
+			UI->OnShopBought.AddUObject(this, &ABoothOwner::OnBought);
+		}
+		bShopHere = UI->IsShopOpen();
+		BoughtHere = 0;
 	}
 }
 
