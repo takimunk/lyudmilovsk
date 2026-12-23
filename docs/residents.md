@@ -116,7 +116,8 @@ unreal/scripts/import_residents.sh --only khuazhev_aslan
    collapse below that), then clothes and hair by their share.
 5. Six face morphs for `ULyudBodyAnimInstance` (blink, lip-sync, chatter): `eyeBlinkLeft`, `eyeBlinkRight`,
    `jawOpen`, `mouthFunnel`, `mouthSmile`, `browUp`, from MakeHuman's expression units in the person's ancestry mix;
-   brows, lashes and beards take the nearest skin's motion, the lower teeth and the tongue ride the jaw rigidly.
+   brows, lashes and beards take the nearest skin's motion, the lower teeth and the tongue ride the jaw rigidly (build 8:
+   they turn about the jaw's hinge, "Close-up pass" round 4).
 6. One skinned mesh with four material sections and the tint in UV channels, exported as glb (no images) with a
    sidecar JSON (triangles, height, morphs, hash).
 7. `rest_fix.py` on the glb (numpy, in place): the shared clips play with absolute local rotations, so every bone
@@ -339,15 +340,153 @@ models (build 7) stay byte for byte what they are:
   the budget loop takes them off the clothes (still 24k, three sections). Not fixed: on ~10 % of the coats a flap of
   the wrist lies outside the sleeve near the hem (body through the garment); it needs the forearm pushed inside.
 
+Round 2 (same switch, checked on 80 other residents and 20 of their winter models; the counts are in the previews
+folder residents-winter-1222/next/):
+
+- **bob02** (`hug_hair`, `HAIR_HUG`): its layers of strips stood apart, so in a low sun they cast ribs of shadow over
+  each other (from behind at a distance it read as a knit hat with dark blotches), the side wall's front edge hung as
+  a flat strip in front of the outer eye corner, and the strips' dark roots met in a dark seam along the crown parting.
+  Every hair vertex's height over the body h becomes 3 mm + (h - 3 mm) * keep (keep 0.62 over the crown and back, 0.5
+  low on the sides, 0.22 at the front edge by the face), moved along the direction away from the body smoothed over
+  2.5 cm, so the layers keep their order and only the gaps and the stand-off shrink; the side wall's front edge goes
+  back 3.5 cm behind the front of the eyes, along the temple. `atlases.py --next` evens out the tile's own shading
+  (`HAIR_EVEN`: the dark roots of the strips at the parting). Its shading normals lean 70 % towards the outward direction from the head's centre
+  (`hair_normals`, custom normals in the glb; tried on bob01 too, where its fringe side went darker: bob02 only).
+- **bob01**: the same (keep 0.8 / 0.32 / 0.15): the flaps that stood off the cheeks like a helmet's, their dark inside
+  a black slab in every 3/4 view, come in along the cheeks, the jaw and the nape. Its front edge is not moved back (the
+  fringe would notch). The slimming try of round 1 creased the shell because it moved each vertex along its own
+  nearest-point normal, which jumps where the jaw meets the neck; the smoothed direction doesn't.
+- **Beards** (accessories.py `NEXT`): the shells' cells (each takes one band of coverage) were 1-1.5 cm, so coverage
+  fell in blocks at the cheek line and the neck, and the tile's thick strands clumped into flakes at the masked alpha.
+  1.35 times the rows and columns (~150-700 more triangles a beard, the budget takes them off the clothes), the tile
+  mapped at 0.26 m instead of 0.36, and `atlases.py --next` packs a finer tile (`beard_tile_next`: thinner strands,
+  closer in tone, each band denser than the coverage asked of it, `BEARD_COVER_FINE`, so a beard's body is a mass of
+  hair and its edges thin out). Light beards: no lighter than 1.25 times the face (was 1.6).
+- **Fishing hat**: `add_accessories` left out `mindfront_fishing_hat_01` (an MPFB garment, not one of accessories.py's
+  kinds): its 4 wearers went bare-headed. Now built (Cloth section, its own tile, the look's accessory tint) and the
+  hair pressed under it like under the other hats. Winter looks drop it anyway.
+- Everything else builds byte for byte as round 1 did (checked: the 14 of the 80 with neither a bob, a beard nor the
+  fishing hat).
+
+Round 3, the LODs (same switch; previews in residents-winter-1222/lod/). On the Mac the silver bob02 drew right up
+close but read as a yellow knit hat with dark blotches a little further off. Reproduced in Blender: each section of a
+built model collapse-decimated to the LOD's share (45 / 18 / 6 %, LOD_GROUPS), the Hair texture swapped for the mip
+its texel density asks for at that distance (2x2 averages, alpha scaled per mip for coverage as the import's
+`do_scale_mips_for_alpha_coverage` does, clipped at 0.5), the head at its true pixel size (1080p, 90 degrees) at 4, 8
+and 15 m. The mips are not the problem (plain averaging loses at most 6 % of the tile's solid texels by mip 5, and
+the import already scales mip alpha for coverage); the geometry is: at 18 % and more at 6 % the cards shrink and part,
+and the scalp shows through them as skin, pink on fair skin and black on dark (the blotches), and through a
+decimated hat as well.
+- **Scalp in the hair's colour** (`hair_scalp`, after the budget): a ray along the skin's normal from every head
+  vertex (within 6 cm, up to four layers): where it meets a hair card at a solid texel, the vertex has hair over it;
+  where it meets the hat within 3.4 cm, square on (not a cap's brim over the brow), the hat. Body faces with hair over
+  every vertex move to the Hair section, tinted with the hair's colour, their UVs in the middle of the style's largest
+  solid patch (`opaque_spot`: solid in 8 px blocks, eroded to its centre, so it stays solid down to that mip); faces
+  under a hat move to the Cloth section with the hat's own UVs and tint where the ray met it (a face across the hat's
+  UV seam takes its centre's). By the sidecars about 2500-2800 triangles move on bobs and long hair, 100-900 on
+  short hair, the afro and a beanie (estimates: counted on a few builds). No triangle, section or draw more (the
+  triangles only change section; the glb's order stays Skin, Hair, Cloth). Up close nothing changes (the faces sat under solid hair or
+  the hat; renders of 12 people at LOD 0 differ by < 0.2 % of pixels); at a distance the hair holds together.
+- **The reducer told to spare the hair** (import side, `RES_NEXT=1 import_residents.py`, untested): build 8's meshes
+  get their own `LOD_Resident8`, the same screen sizes and shares with `sections_to_prioritize` = section 1 (Hair) and
+  `weight_of_prioritization` 2 on LODs 1-3. Simulated as the hair keeping 1.8 times the LOD's share (the clothes and
+  skin give it up): fuller bobs and long hair at 15 m, the hats no worse now that the head under them is the hat's.
+  If UE 5.8's Python lacks those properties the import logs "LOD_Resident8: no section priority" and goes on.
+- Not done: our own LOD meshes (Interchange's glTF translator takes no LODs from a glb, so they would need
+  `import_lod` per mesh from separate files: a pipeline of its own), a fill under the clip value in the hair tiles
+  (it buys 1-2 % coverage at mip 2-3, nothing at mip 5, so not worth the wider strands it gives up close).
+
+Round 4, the mouth, the beards' skin and bob02's strips (same switch; previews in residents-winter-1222/final/):
+
+- **The black bar between the lips** (reported from the Mac: a diner guest talking). Not the material: the teeth and
+  the tongue sit in the Skin atlas's own tiles (`teeth/teeth_base`, `tongue/tongue01`, alpha 0 there), 0 % of the
+  teeth's area and 1 % of the tongue's sample a dark texel, their normals agree with their winding, and alpha 0 only
+  gives them the Eyes look (roughness 0.2, specular 0.5, no scatter). The models: build 7's `jaw_rigid` moved every
+  connected piece of the teeth by its own mean of the nearest skin's jawOpen. MakeHuman's gums are one mesh, upper and
+  lower, so the whole gum (the upper one too) slid down with the jaw over the upper teeth, and each lower tooth dropped
+  by its own amount (3.6-10 mm at jawOpen 1), out of the gum; the teeth, decimated to 12 %, were shrunken lumps with
+  dark gaps. Talking (chatter drives jawOpen 0.08-0.4, voice lines and yawns more; no clip turns the jaw bone) the gap
+  showed the gum's inside and the cavity, which the engine lights hardly at all: a flat dark bar. Build 8
+  (`jaw_hinge`): jawOpen turns the lower set about the jaw bone's head, one angle (13-15 degrees at 1.0) fitted to what
+  the skin does at the lower teeth; a tooth below the bite turns whole, the gum per vertex below the bite (blended over
+  +-1.5 mm), the tongue by 0.8 of the angle; the teeth keep 20 % of their triangles (`TEETH_NEXT_RATIO`, ~570 more, the
+  budget takes them off the clothes and hair). Talking now shows the edges of both rows.
+  Models already imported as build 7 are not cured by a material change: the gum's and teeth's positions are in
+  the jawOpen morph, so the cure is the build 8 models' re-import (no new atlas needed for it). In the material
+  the most one could do is lift the teeth and tongue tiles (UV0 u 0.629-0.871, glTF v 0.758-0.992, alpha 0) with a
+  little emissive so the gap reads dark red rather than black; it would not put the teeth back.
+- **Beards' skin** (`beard_shadow`): up close the masked beard showed bare skin between its strands and where a shell
+  cell drops out, worst at the cheek line and under the mustache. A ray along each face vertex's normal (1.6 cm) meets
+  the beard's shell; the coverage band of the face it meets, smoothed over the skin (8 passes, so it fades ~1 cm past the
+  shell and blurs the cells), takes the skin's tint (per loop) toward the beard's colour (`BEARD_SHADOW`, the factor per
+  channel kept within 0.3-1.3): the gaps read as stubble, the beard's own shadow. ~450-1200 vertices per bearded model,
+  nothing else changes.
+- **bob02's ribs and parting seam** (`atlases.py --next`, `HAIR_DILATE`): its strips ended at the 0.5 clip a few
+  texels short of their polygons, so the gap between two strips showed the layer under them in their shadow, a dark
+  line along every strip edge (the ribs from behind in a low sun, and the seam along the crown where the strips meet).
+  The tile's solid area grows 4 px (at 512) into the strips' fringe, grey taken from the solid neighbours (solid share
+  of the tile 35 % -> 46 %; growing only into texels with some alpha left short dashes of the line). Only the Hair atlas's bob02
+  tile changes (layout and the Skin and Cloth atlases byte for byte the same).
+
+Round 5, the kerchief from above (same switch; previews in residents-winter-1222/crown/). Reported from the Mac:
+R_adeyemi_eleni's "auburn bob02" seen from above was a smooth cap, the texture swirled round the crown, with big dark
+blotches holding light spots. Not the hair: she wears the `headscarf` (40 October looks, 23 of them over bob02; 87
+winter looks as `headscarf:wool`), and the hair is all under it (no crown card above the cloth; in build 7 the crown
+cards sit 4-6 mm under it, 5-11 mm over the scalp on a bare bob02, median 8). The blotches are the cotton print's
+dark five-petal flowers with their light centres (the tile itself is a fine ditsy print, ~3 cm flowers), smeared
+by the scarf's UVs: planar on top, cylindrical on the sides, blended per vertex between 48 and 72 degrees of
+elevation. The two mappings point different ways, so the blend folds: anisotropy 30 on average and up to 600 at
+60-70 degrees, 7 (up to 120) at 70-80 (1.03 above 80); the flowers became rings of smeared chains round the crown,
+and the cylinder's wrap left a seam down the back of the head. No shadow in it (a shadows-off test changes nothing).
+- **The kerchief's print** (`_scarf_uv`, `b_headscarf`): laid on like a sheet of cloth, an azimuthal-equidistant map
+  round the middle of the cloth (tilted 36 degrees back from the crown, so it is at most 85 degrees from every edge),
+  arc lengths on the head's own radii. No seam, no fold: anisotropy 1.1-1.3 over the crown and the back, 1.6-1.8 low on
+  the sides (the cloth gathered round), 1.1-1.5 texels per mm (was 0.5-0.95 off the very top); 1.25 times finer as
+  long as the cloth fits 90 % of the tile (no face wraps). The look's accessory seed turns and mirrors the print, so
+  neighbours' kerchiefs don't share one layout. The woollen winter shawl (felt tile) gets the same map: its swirl and
+  back seam go too. Only the scarf's UVs change (and the scalp faces under it, which take the hat's UVs); every model
+  without a headscarf builds byte for byte as round 4 did (checked on 12).
+- Seen from above on bare heads (8 bob02, long01, ponytail01, short02, braid01): no crown problem of the kind; bob02
+  in build 8 is smoother than build 7 with a soft mottling, long01's shell steps and short02's pale crown patches are
+  the known shell faults (above).
+
 To build it: `RES_NEXT=1` (or `--next`) for both `atlases.py` and `build_residents.py`; the sidecars say `build: 8`,
 so a build without the switch rebuilds those models back to 7, and the other way round. Check October first:
 `python3 blender/residents/looks.py` leaves `town_looks.json` unchanged and a default build of any person is the same
 glb as before (BUILD_VERSION 7, same hash and atlas id). A full rebuild is every model (940 x ~6-9 s on four cores,
 about 25-30 minutes, plus ~2 minutes for the atlases) and a re-import of the atlases and all models in Unreal.
+The winter models are built with the same switch (`--looks blender/residents/cache/looks_winter.json --next`, same
+atlases): another 940, another ~25-30 minutes and their own import (`RES_SEASON=winter`). Build 8 needs its atlases
+(`atlases.py --next`): build-8 models on build-7 atlases show the old lids and the old beard tile.
 
-Not fixed (in faults.md): hair shells with hard edges and dark insides (bob01/bob02/short03/braid01), bob02's dark
-crown parting and the side lock by the eye, the beard tile's patchy coverage at any colour, the baseball cap's flat
-brim, the fishing hat dropped for its wearers (`add_accessories`), the wrist through the cuff (above).
+Not fixed (in faults.md): hair shells with hard edges (short03's fringe shelf, braid01, long01), afro01's curl cards,
+the baseball cap's flat brim, the wrist through the cuff (above).
+
+### Turning build 8 on (both seasons, one import)
+
+Everything runs on the Mac in the people checkout, with `RES_NEXT=1` on **every** step. Without it, a step quietly does build 7.
+
+1. **Atlases** (about 2 min): `RES_NEXT=1 python3 blender/residents/atlases.py --next`. This rewrites `blender/residents/atlases/` (lids, bob textures, the finer beard tile in `cache/acc_tiles_next`). The layout id `a57017bfda` stays the same.
+2. **October models**: `RES_NEXT=1 python3 tools/residents/bpyrun.py blender/residents/build_residents.py -- --next --shard i/4`, one per shard 0..3. About 30 min on 4 cores.
+3. **Winter models**: the same with `--looks blender/residents/cache/looks_winter.json`. If `cache/looks_winter.json` is missing, run `python3 blender/residents/looks.py --season winter` first. About 30 min.
+4. `python3 blender/residents/check_export.py` and `python3 blender/residents/check_export.py --looks unreal/Lyudmilovsk/Content/PeopleData/town_looks_winter.json` must both report 0 problems.
+5. **Import October**: `RES_NEXT=1 unreal/scripts/import_residents.sh`. The atlases are reimported by themselves, since their sha1 changed. Every model's tag changes from `…/7/…` to `…/8/…`, so all 940 are reimported without `--force`, and they get `LOD_Resident8`.
+6. **Import winter**: `RES_NEXT=1 RES_SEASON=winter unreal/scripts/import_residents.sh`.
+7. Copy `Content/Characters/Humans/Town/` into the checkouts as usual (PR #284).
+
+Order: the atlases first, then the builds, then the imports. Don't import a season whose build hasn't finished. Never run `--prune` with `RES_SEASON=winter` (it refuses anyway).
+
+**Resuming after an interruption:** just run the same command again.
+- `build_residents.py` skips every model whose sidecar already has this look's hash and build 8 ("up to date" in its last line).
+- `import_residents.sh` skips every model whose state and mesh tag already say `<hash>/8/<atlas>`, and retries what was cut off.
+- Don't add `--force` on a resume: it reimports everything imported before that run started. Use `--retry-failed` for models that failed three times.
+
+**Is a body build 8?**
+- On disk, `blender/residents/export/R_<key>.json` / `W_<key>.json` has `"build": 8`. To count them: `grep -l '"build": 8' blender/residents/export/*.json | wc -l`; the target is 1880 (940 R_ + 940 W_).
+- In Unreal, the skeletal mesh's metadata tag `ResidentLook` is `<hash>/8/a57017bfda`. For the tally without the engine: `RES_NEXT=1 python3 unreal/scripts/import_residents.py --report` (and the same with `RES_SEASON=winter`): "up to date" for all, 0 "check"/"import".
+- At a glance in the mesh editor: the LOD settings are `LOD_Resident8`, and the head under a headscarf has no skin seam.
+
+Going back to build 7: the same steps without `RES_NEXT` (atlases, both builds, both imports).
 
 ## Limits and next steps
 
