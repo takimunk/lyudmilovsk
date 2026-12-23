@@ -72,6 +72,8 @@ KNOWN = [
     ('Private/Dev/LyudDev.cpp', 'exec', '', 'dev actions: whatever a dev action names (dev mode only)'),
     ('Private/Dev/LyudDevPanel.cpp', 'exec', '', 'the F7 panel\'s console line (dev mode only)'),
     ('Private/BirdTame.cpp', 'exec', 'GEngine->Exec(T.World.Get(), Cmd)', 'a scripted taming test (lyud.* commands)'),
+    ('Private/Dev/LyudInteractRun.cpp', 'exec', 'GEngine->Exec(World, *Cmd',
+     'the engine runs of the Mac lists (lyud.Run.Interact, not in Shipping): the list\'s own setup, prep and query lines'),
 ]
 
 
