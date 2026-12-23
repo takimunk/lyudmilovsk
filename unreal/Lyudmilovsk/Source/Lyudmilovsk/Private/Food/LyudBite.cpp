@@ -1,6 +1,7 @@
 #include "Food/LyudBite.h"
 #include "LyudPlayer.h"
 
+#include "Food/BiteBeatsModel.h"
 #include "Food/LyudHandUse.h"
 
 #include "Components/StaticMeshComponent.h"
@@ -79,6 +80,11 @@ bool ULyudBiteSubsystem::BeginMeal(const FLyudMeal& InMeal)
 	PressT = ChewLeft = 0.f;
 	BiteCount = 0;
 	StartLocation = Hero->GetActorLocation();
+	DishHome = Meal.Dish->GetActorTransform();
+	bEatenAfterPutDown = false;
+	SipFrom = SipTo = Meal.Amount;
+	// the bite's sound: a piece taken with the fingers has a chew to it, the rest off a fork or a spoon is soft
+	BitePool = Meal.Utensil == ELyudUtensil::Fingers ? FName(TEXT("food_bite_chewy")) : FName(TEXT("food_bite_soft"));
 	SpawnUtensil();
 	Current = KeyFor(EPhase::Rest);
 	StartPhase(EPhase::Rest, 0.f);
@@ -148,6 +154,14 @@ FTransform ULyudBiteSubsystem::KeyFor(EPhase P) const
 	const bool bBig = Size == ELyudBiteSize::Big;
 	switch (P)
 	{
+	case EPhase::PutDown:
+	{
+		// where the dish stood before the meal, in the yaw frame (PoseHand sets the dish to the key's rotation turned by
+		// -90 pitch: the key's X is the dish's up)
+		const FTransform Yaw = YawFrame();
+		const FQuat DishRot = DishHome.GetRotation() * FQuat(FRotator(-90.f, 0.f, 0.f)).Inverse();
+		return FTransform(Yaw.GetRotation().Inverse() * DishRot, Yaw.InverseTransformPosition(DishHome.GetLocation()));
+	}
 	case EPhase::Down:
 	case EPhase::Scoop:
 		if (!bHeld)
@@ -200,6 +214,7 @@ float ULyudBiteSubsystem::PhaseSeconds(EPhase P) const
 	case EPhase::Up: return 0.5f;
 	case EPhase::Mouth: return Meal.Utensil == ELyudUtensil::Cup ? (bBig ? 1.3f : 0.7f) : 0.18f;
 	case EPhase::Back: return 0.45f;
+	case EPhase::PutDown: return 0.5f;
 	default: return 0.f;
 	}
 }
@@ -214,6 +229,11 @@ void ULyudBiteSubsystem::StartPhase(EPhase P, float)
 
 void ULyudBiteSubsystem::Tick(float DeltaTime)
 {
+	TickJaw(DeltaTime);
+	if (!bActive)
+	{
+		return;      // (the meal is over: only the last mouthful's jaw went on)
+	}
 	UWorld* World = GetWorld();
 	AHeroCharacter* Hero = LyudPlayer::PawnHero(World);
 	APlayerController* PC = Hero ? Cast<APlayerController>(Hero->GetController()) : nullptr;
@@ -225,6 +245,18 @@ void ULyudBiteSubsystem::Tick(float DeltaTime)
 	if (FVector::Dist2D(Hero->GetActorLocation(), StartLocation) > LeaveDistance)
 	{
 		Finish(false);
+		return;
+	}
+	if (Phase == EPhase::PutDown)
+	{
+		// carried back down onto the table: the meal ends once it stands there, with the saucer's (or the table's) touch
+		PhaseT += DeltaTime;
+		PoseHand(DeltaTime);
+		if (PhaseT >= PhaseSeconds(EPhase::PutDown))
+		{
+			Play(TEXT("rest_clink"), 0.22f, DishHome.GetLocation());
+			Finish(bEatenAfterPutDown, false);
+		}
 		return;
 	}
 	// the button, polled (never consumed); no eating while a screen is up
@@ -247,7 +279,7 @@ void ULyudBiteSubsystem::Tick(float DeltaTime)
 		if (PC->WasInputKeyJustPressed(EKeys::Q) && !(UI && UI->IsOpen()) && !ULyudPhoto::IsUp(World))
 		{
 			UE_LOG(LogTemp, Display, TEXT("Bite: put down %s, left %.2f"), *Meal.Item.ToString(), Meal.Amount);
-			Finish(false);
+			Finish(false, true);
 			return;
 		}
 		// a new bite: a press (held on from the last bite once the chewing allows it) or a queued one
@@ -278,9 +310,10 @@ void ULyudBiteSubsystem::Tick(float DeltaTime)
 		{
 			StartPhase(EPhase::Scoop, 0.f);
 			To = KeyFor(EPhase::Scoop);
-			if (LyudBite::HasLoad(Meal.Utensil) && Meal.Utensil != ELyudUtensil::Fingers)
+			if (LyudBite::HasLoad(Meal.Utensil) && Meal.Utensil != ELyudUtensil::Fingers && Meal.Dish.IsValid())
 			{
-				Play(TEXT("scoop"), 0.35f);
+				// the tines (the bowl of the spoon) touching the plate as they go into the food
+				Play(TEXT("rest_clink"), 0.14f, Meal.Dish->GetActorLocation());
 			}
 		}
 		break;
@@ -301,6 +334,17 @@ void ULyudBiteSubsystem::Tick(float DeltaTime)
 				LoadC->SetRelativeScale3D(FVector(Base * (bBigLoad ? 1.f : (Size == ELyudBiteSize::Big ? Big : Small))));
 				LoadC->SetVisibility(true);
 			}
+			// what the fork took is gone from the plate now, as it lifts (not later, while the fork is at the lips)
+			if (LyudBite::HasLoad(Meal.Utensil) && Meal.OnBite)
+			{
+				Meal.OnBite(AmountAfterBite(), Size);
+			}
+			{
+				// the jaw does not chew into the mouthful on its way up
+				LyudBiteBeats::FJaw Jaw{ JawChewNext, JawOwed, JawSwallowIn, JawAgain };
+				LyudBiteBeats::Expect(Jaw, PhaseSeconds(EPhase::Up));
+				JawChewNext = Jaw.ChewNext;
+			}
 			StartPhase(EPhase::Up, 0.f);
 		}
 		break;
@@ -312,6 +356,12 @@ void ULyudBiteSubsystem::Tick(float DeltaTime)
 		}
 		break;
 	case EPhase::Mouth:
+		if (Meal.Utensil == ELyudUtensil::Cup && Meal.OnBite)
+		{
+			// the level goes down while the cup is tipped, not all at once at the rim
+			const float A = Dur > 0.f ? FMath::SmoothStep(0.f, 1.f, FMath::Clamp(PhaseT / Dur, 0.f, 1.f)) : 1.f;
+			Meal.OnBite(FMath::Lerp(SipFrom, SipTo, A), Size);
+		}
 		if (PhaseT >= Dur)
 		{
 			StartPhase(EPhase::Back, 0.f);
@@ -324,43 +374,62 @@ void ULyudBiteSubsystem::Tick(float DeltaTime)
 			StartPhase(EPhase::Rest, 0.f);
 			if (Meal.Amount <= 0.f)
 			{
-				Finish(true);
+				Finish(true, true);
 				return;
 			}
 			// still held from the last bite: the next big one follows when the chewing allows
 			bPressed = bDown && bPressed;
 		}
 		break;
+	case EPhase::PutDown:
+		break;      // (handled above)
 	}
 	PoseHand(DeltaTime);
 }
 
-void ULyudBiteSubsystem::ReachMouth()
+float ULyudBiteSubsystem::AmountAfterBite() const
 {
 	const float Take = Size == ELyudBiteSize::Big ? Meal.BigBite : Meal.SmallBite;
-	Meal.Amount = FMath::Max(0.f, Meal.Amount - Take);
-	if (Meal.Amount < 0.02f)
-	{
-		Meal.Amount = 0.f;
-	}
+	const float After = FMath::Max(0.f, Meal.Amount - Take);
+	return After < 0.02f ? 0.f : After;
+}
+
+FVector ULyudBiteSubsystem::MouthAt() const
+{
+	return YawFrame().TransformPosition(LyudBite::MouthPos);
+}
+
+void ULyudBiteSubsystem::ReachMouth()
+{
+	const float Before = Meal.Amount;
+	Meal.Amount = AmountAfterBite();
 	++BiteCount;
 	if (LoadC)
 	{
 		LoadC->SetVisibility(false);
 	}
 	const bool bBig = Size == ELyudBiteSize::Big;
+	LyudBiteBeats::FJaw Jaw{ JawChewNext, JawOwed, JawSwallowIn, JawAgain };
 	if (Meal.Utensil == ELyudUtensil::Cup)
 	{
-		Play(bBig ? TEXT("gulp") : TEXT("sip"));
+		// nothing at the rim: the level goes down while it is tipped (Tick) and the swallow lands while it is (the jaw)
+		SipFrom = Before;
+		SipTo = Meal.Amount;
+		LyudBiteBeats::Sip(Jaw, bBig, PhaseSeconds(EPhase::Mouth));
 		ChewLeft = 0.2f;
 	}
 	else
 	{
-		Play(bBig ? TEXT("bite_big") : TEXT("bite_small"));
-		Play(TEXT("chew"), bBig ? 0.4f : 0.3f);
+		// the bite at the lips; the chewing comes after it (the jaw), never on it
+		Play(BitePool, bBig ? 0.75f : 0.55f, MouthAt());
+		LyudBiteBeats::Bite(Jaw, Before - Meal.Amount);
 		ChewLeft = bBig ? 1.4f : 0.7f;
 	}
-	if (Meal.OnBite)
+	JawChewNext = Jaw.ChewNext;
+	JawOwed = Jaw.Owed;
+	JawSwallowIn = Jaw.SwallowIn;
+	JawAgain = Jaw.Again;
+	if (Meal.OnBite && Meal.Utensil != ELyudUtensil::Cup)
 	{
 		Meal.OnBite(Meal.Amount, Size);
 	}
@@ -541,10 +610,45 @@ void ULyudBiteSubsystem::SpawnUtensil()
 	LoadC = L;
 }
 
-void ULyudBiteSubsystem::Finish(bool bEaten)
+void ULyudBiteSubsystem::TickJaw(float DeltaTime)
 {
-	if (!bActive)
+	if (JawChewNext < 0.f && JawSwallowIn < 0.f)
 	{
+		return;
+	}
+	LyudBiteBeats::FJaw Jaw{ JawChewNext, JawOwed, JawSwallowIn, JawAgain };
+	const LyudBiteBeats::EJaw Heard = LyudBiteBeats::Step(Jaw, DeltaTime);
+	JawChewNext = Jaw.ChewNext;
+	JawOwed = Jaw.Owed;
+	JawSwallowIn = Jaw.SwallowIn;
+	JawAgain = Jaw.Again;
+	if (Heard == LyudBiteBeats::EJaw::Chew)
+	{
+		Play(TEXT("food_chew"), 0.4f, MouthAt());
+	}
+	else if (Heard == LyudBiteBeats::EJaw::Swallow)
+	{
+		Play(TEXT("food_swallow"), 0.35f, MouthAt());
+	}
+}
+
+void ULyudBiteSubsystem::Finish(bool bEaten, bool bPutDown)
+{
+	if (!bActive || (Phase == EPhase::PutDown && bPutDown))
+	{
+		return;
+	}
+	const bool bHeldDish = Meal.Utensil == ELyudUtensil::Hand || Meal.Utensil == ELyudUtensil::Cup;
+	if (bPutDown && bHeldDish && Meal.Dish.IsValid() && MealHero.IsValid())
+	{
+		// a cup or a held dish is carried back down to where it stood (Tick), and the meal ends there: put back at once, it
+		// jumped from the hand onto the table
+		bEatenAfterPutDown = bEaten;
+		StartPhase(EPhase::PutDown, 0.f);
+		if (ULyudInventoryUI* UI = ULyudInventoryUI::Get(this); UI && UI->GetPromptOwner() == this)
+		{
+			UI->SetPrompt(this, FText::GetEmpty());
+		}
 		return;
 	}
 	bActive = false;
@@ -569,9 +673,10 @@ void ULyudBiteSubsystem::Finish(bool bEaten)
 	{
 		UI->SetPrompt(this, FText::GetEmpty());
 	}
-	if (Meal.Utensil == ELyudUtensil::Fork || Meal.Utensil == ELyudUtensil::Spoon)
+	if ((Meal.Utensil == ELyudUtensil::Fork || Meal.Utensil == ELyudUtensil::Spoon) && Meal.Dish.IsValid())
 	{
-		Play(TEXT("clink"), 0.3f);
+		// the fork (the spoon) laid down on the plate
+		Play(TEXT("rest_clink"), 0.3f, Meal.Dish->GetActorLocation());
 	}
 	TFunction<void(float)> Done = MoveTemp(Meal.OnEnd);
 	const float Left = bEaten ? 0.f : Meal.Amount;
@@ -583,41 +688,13 @@ void ULyudBiteSubsystem::Finish(bool bEaten)
 	}
 }
 
-USoundBase* ULyudBiteSubsystem::FindSound(const FString& Name)
+void ULyudBiteSubsystem::Play(FName Pool, float Volume, const FVector& Where) const
 {
-	const FName Key(*Name);
-	if (const TObjectPtr<USoundBase>* S = Sounds.Find(Key))
+	// the soundscape's pools (imported one-shots, at the sliders, placed): /Game/Audio/Food/S_<kind>_NN these used to load
+	// were never made, and every table meal was silent
+	if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 	{
-		return *S;
-	}
-	const FString Path = FString::Printf(TEXT("/Game/Audio/Food/S_%s.S_%s"), *Name, *Name);
-	USoundBase* S = FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Audio/Food/S_%s"), *Name)) ? LoadObject<USoundBase>(nullptr, *Path) : nullptr;
-	Sounds.Add(Key, S);
-	return S;
-}
-
-void ULyudBiteSubsystem::Play(const TCHAR* Kind, float Volume)
-{
-	// a few takes per kind (S_<kind>_01..04), the item's own before the common ones
-	const int32 Take = FMath::RandRange(1, 4);
-	USoundBase* S = nullptr;
-	for (int32 Try = 0; Try < 4 && !S; ++Try)
-	{
-		const int32 N = (Take + Try - 1) % 4 + 1;
-		if (!Meal.Item.IsNone())
-		{
-			S = FindSound(FString::Printf(TEXT("%s_%s_%02d"), *Meal.Item.ToString(), Kind, N));
-		}
-		if (!S)
-		{
-			S = FindSound(FString::Printf(TEXT("%s_%02d"), Kind, N));
-		}
-	}
-	if (S)
-	{
-		// at the player's volume sliders (played straight, not through the soundscape, so nothing else applies them)
-		const ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
-		UGameplayStatics::PlaySound2D(this, S, Volume * (Scape ? Scape->MasterVolume * Scape->EffectsVolume : 1.f), FMath::FRandRange(0.95f, 1.05f));
+		Scape->PlayEffect(Pool, Where, Volume);
 	}
 }
 

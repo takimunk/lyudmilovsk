@@ -1,6 +1,7 @@
 // The first hours' hand beats, checked outside the engine (docs/audits/first_hours_a_1222.md). The models are the game's own
 // headers (plain C++, no engine types): what is checked here is what the game plays.
 #include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Doors/DoorFeelModel.h"
+#include "../../unreal/Lyudmilovsk/Source/Lyudmilovsk/Private/Food/BiteBeatsModel.h"
 
 #include <cmath>
 #include <cstdio>
@@ -188,14 +189,157 @@ namespace
 	}
 }
 
+namespace
+{
+	// ---- a table meal's jaw
+
+	struct FHeard
+	{
+		int Chews = 0;
+		int Swallows = 0;
+		float FirstChew = -1.f;
+		float LastChew = -1.f;
+		float FirstSwallow = -1.f;
+		float SecondSwallow = -1.f;
+	};
+
+	FHeard Listen(LyudBiteBeats::FJaw& J, float Seconds, float Start = 0.f)
+	{
+		FHeard H;
+		for (float T = Start; T < Start + Seconds; T += Frame)
+		{
+			const LyudBiteBeats::EJaw S = LyudBiteBeats::Step(J, Frame);
+			if (S == LyudBiteBeats::EJaw::Chew)
+			{
+				++H.Chews;
+				H.LastChew = T;
+				if (H.FirstChew < 0.f)
+				{
+					H.FirstChew = T;
+				}
+			}
+			else if (S == LyudBiteBeats::EJaw::Swallow)
+			{
+				++H.Swallows;
+				(H.FirstSwallow < 0.f ? H.FirstSwallow : H.SecondSwallow) = T;
+			}
+		}
+		return H;
+	}
+
+	void BiteChecks()
+	{
+		using namespace LyudBiteBeats;
+		// a small bite (the diner's 0.07): the chew after the bite, never on it; then the swallow, after the last chew
+		{
+			FJaw J;
+			Bite(J, 0.07f);
+			const FHeard H = Listen(J, 8.f);
+			CHECK(H.FirstChew >= 0.25f && H.FirstChew <= 0.45f, "the first chew lands after the bite (%.2f s)", H.FirstChew);
+			CHECK(H.Chews >= 1 && H.Swallows == 1, "a small bite: %d chews and one swallow (%d)", H.Chews, H.Swallows);
+			CHECK(H.FirstSwallow > H.LastChew + 0.3f, "the swallow comes after the chewing (%.2f after %.2f)", H.FirstSwallow, H.LastChew);
+			CHECK(!Busy(J), "and the jaw is still after it");
+		}
+		// a big bite chews longer than a small one, but within reason
+		{
+			FJaw A, B;
+			Bite(A, 0.07f);
+			Bite(B, 0.18f);
+			const FHeard Small = Listen(A, 12.f), Big = Listen(B, 12.f);
+			CHECK(Big.Chews > Small.Chews, "a big bite is chewed longer (%d chews against %d)", Big.Chews, Small.Chews);
+			CHECK(Big.Chews <= 6, "but not for ever (%d chews)", Big.Chews);
+		}
+		// eating on and on (a held button: a big bite every ~2.1 s): no chew ever lands on a bite, one swallow at the end
+		{
+			FJaw J;
+			float NearestToBite = 9.f;
+			int Swallows = 0;
+			float T = 0.f;
+			for (int B = 0; B < 5; ++B)
+			{
+				Bite(J, 0.18f);
+				for (int F = 0; F < 126; ++F, T += Frame)
+				{
+					if (F == 126 - 30)
+					{
+						Expect(J, 0.5f);      // the fork comes up (EPhase::Up, 0.5 s) for the next bite
+					}
+					const EJaw S = Step(J, Frame);
+					const float SinceBite = (F + 1) * Frame;
+					if (S == EJaw::Chew)
+					{
+						NearestToBite = std::min(NearestToBite, std::min(SinceBite, 2.1f - SinceBite));
+					}
+					Swallows += S == EJaw::Swallow;
+				}
+			}
+			const FHeard Tail = Listen(J, 10.f, T);
+			CHECK(NearestToBite >= 0.2f, "eating on, no chew lands within 0.2 s of a bite (nearest %.2f s)", NearestToBite);
+			CHECK(Swallows == 0 && Tail.Swallows == 1, "eating on, the swallow waits for the end (%d during, %d after)", Swallows, Tail.Swallows);
+		}
+		// a cup: a sip's swallow while it is tipped, a gulp's two; none at the rim
+		{
+			FJaw J;
+			Sip(J, false, 0.7f);
+			const FHeard H = Listen(J, 3.f);
+			CHECK(H.Swallows == 1 && H.FirstSwallow > 0.2f && H.FirstSwallow < 0.7f, "a sip: one swallow while the cup is tipped (%.2f s of 0.70)", H.FirstSwallow);
+			FJaw G;
+			Sip(G, true, 1.3f);
+			const FHeard Gulp = Listen(G, 3.f);
+			CHECK(Gulp.Swallows == 2 && Gulp.SecondSwallow < 1.3f && Gulp.SecondSwallow - Gulp.FirstSwallow > 0.3f,
+				"a gulp: two swallows while it is tipped (%.2f, %.2f of 1.30)", Gulp.FirstSwallow, Gulp.SecondSwallow);
+			CHECK(H.Chews == 0 && Gulp.Chews == 0, "nobody chews tea");
+		}
+		// a sip with a mouthful still being chewed: it goes down with the mouthful's swallow (one, after the chewing)
+		{
+			FJaw J;
+			Bite(J, 0.07f);
+			Step(J, 0.1f);
+			Sip(J, false, 0.7f);
+			const FHeard H = Listen(J, 6.f);
+			CHECK(H.Swallows == 1 && H.FirstSwallow > H.LastChew, "a sip while chewing: one swallow, after the chewing");
+		}
+	}
+
+	void BiteTrace()
+	{
+		std::printf("\ntable meal: three small bites 2.1 s apart, then a gulp of tea\n  t      heard\n");
+		LyudBiteBeats::FJaw J;
+		float T = 0.f;
+		for (int B = 0; B < 4; ++B)
+		{
+			if (B < 3)
+			{
+				LyudBiteBeats::Bite(J, 0.07f);
+				std::printf("  %.2f   bite (at the lips)\n", T);
+			}
+			else
+			{
+				LyudBiteBeats::Sip(J, true, 1.3f);
+				std::printf("  %.2f   cup at the lips\n", T);
+			}
+			for (int F = 0; F < (B < 3 ? 126 : 300); ++F, T += Frame)
+			{
+				const LyudBiteBeats::EJaw S = LyudBiteBeats::Step(J, Frame);
+				if (S != LyudBiteBeats::EJaw::None)
+				{
+					std::printf("  %.2f   %s\n", T, S == LyudBiteBeats::EJaw::Chew ? "chew" : "swallow");
+				}
+			}
+		}
+	}
+}
+
 int main(int Argc, char** Argv)
 {
 	if (Argc > 1 && std::strcmp(Argv[1], "trace") == 0)
 	{
 		DoorTrace();
+		BiteTrace();
 		return 0;
 	}
 	DoorChecks();
+	BiteChecks();
 	std::printf("firsthourssim: %d checks, %d failed\n", Checks, Failed);
 	return Failed ? 1 : 0;
 }

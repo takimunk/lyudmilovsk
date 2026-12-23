@@ -81,12 +81,6 @@ namespace LyudDiner
 		return { 12.f, 0.7f, 1.4f, false };       // the plate: the food stands on its top (1.4 cm)
 	}
 
-	USoundBase* Sound(const TCHAR* Name)
-	{
-		const FString Pkg = FString::Printf(TEXT("/Game/Audio/Food/%s"), Name);
-		return FPackageName::DoesPackageExist(Pkg) ? LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("%s.%s"), *Pkg, Name)) : nullptr;
-	}
-
 	/** ALyudDiner::DinerMesh's lookups (weak: the dishes hold their meshes) and the names found to have no mesh (cleared at
 	 *  each play start: a mesh may have been imported since). */
 	TMap<FName, TWeakObjectPtr<UStaticMesh>> MeshCache;
@@ -810,13 +804,11 @@ ALyudDinerDish* ALyudDiner::Serve(FName Item)
 		{
 			Screen->Toast(LyudText::Get(TEXT("ui.diner.served"), { FStringFormatArg(ULyudInventory::ItemName(Item).ToString()) }));
 		}
-		if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_plate_01")))
+		// the plate set down on the counter (the soundscape's pool: /Game/Audio/Food/S_diner_plate_01 was never made, and
+		// the serving was silent)
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 		{
-			// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-			{
-				Scape->PlaySoundAt(S, D->GetActorLocation(), 0.6f);
-			}
+			Scape->PlayEffect(TEXT("rest_plate"), D->GetActorLocation(), 0.55f);
 		}
 		UE_LOG(LogTemp, Display, TEXT("DINERTEST served %s at spot %d"), *Item.ToString(), Spot);
 	}
@@ -1194,13 +1186,10 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 			Mug->SetActorLocation(TapC);
 			Pour = EPour::Lever;
 			PourT = 0.f;
-			if (USoundBase* S = LyudDiner::Sound(TEXT("S_clink_01")))
+			// the mug set under the tap (a pool: S_clink_01 was never made)
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 			{
-				// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-				{
-					Scape->PlaySoundAt(S, TapC, 0.4f);
-				}
+				Scape->PlayEffect(TEXT("rest_clink"), TapC, 0.4f);
 			}
 		}
 		break;
@@ -1215,13 +1204,10 @@ void ALyudDiner::TickCoffee(float DeltaTime)
 		{
 			Pour = EPour::Pour;
 			PourT = 0.f;
-			if (USoundBase* S = LyudDiner::Sound(TEXT("S_diner_pour_01")))
+			// the coffee running (a pool, a one-shot of the pour's length: S_diner_pour_01 was never made)
+			if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
 			{
-				// through the soundscape: at the sliders and placed (played straight it had no attenuation: heard from anywhere)
-				if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
-				{
-					Scape->PlaySoundAt(S, TapC, 0.7f);
-				}
+				Scape->PlayEffect(TEXT("rest_pour"), TapC, 0.6f);
 			}
 		}
 		if (Pour == EPour::Pour)
