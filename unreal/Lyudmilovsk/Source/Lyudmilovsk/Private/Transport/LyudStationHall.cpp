@@ -748,8 +748,36 @@ bool ALyudStationHall::SpawnPerson(FPerson& P)
 	}
 	P.Body = nullptr;
 	P.bPending = true;
-	ANpcBody::IsModelReady(this, P.Model);
+	AskModel(P.Model);
 	return true;
+}
+
+bool ALyudStationHall::AskModel(const FString& Model)
+{
+	if (Model.IsEmpty())
+	{
+		return true;
+	}
+	const bool bReady = ANpcBody::IsModelReady(this, Model);
+	if (!bReady)
+	{
+		AskedModels.Add(Model);
+	}
+	return bReady;
+}
+
+void ALyudStationHall::ReleaseAskedModels()
+{
+	for (auto It = AskedModels.CreateIterator(); It; ++It)
+	{
+		// (one still loading stays noted: a release now would be undone by its arrival, which holds it. Asking for one in
+		// memory starts no load)
+		if (ANpcBody::IsModelReady(this, *It))
+		{
+			ANpcBody::ReleaseModel(this, *It);
+			It.RemoveCurrent();
+		}
+	}
 }
 
 void ALyudStationHall::MakeWaitingBodies()
@@ -808,10 +836,7 @@ void ALyudStationHall::PrefetchPeople()
 				StaffModel = M;
 			}
 		}
-		if (!StaffModel.IsEmpty())
-		{
-			ANpcBody::IsModelReady(this, StaffModel);
-		}
+		AskModel(StaffModel);
 	}
 	// the riders waiting in the hall now (SyncLife's own faces; a filler's pool model is drawn only when the people are made)
 	if (Life)
@@ -822,10 +847,7 @@ void ALyudStationHall::PrefetchPeople()
 		{
 			const LyudTransport::FLifeRider& Rd = Life->Riders[Life->Trips[Life->Today[I].Trip].Rider];
 			const FString M = LifeModel(UTF8_TO_TCHAR(Rd.Key.c_str()), UTF8_TO_TCHAR(Rd.Mesh.c_str()), PrefetchPid);
-			if (!M.IsEmpty())
-			{
-				ANpcBody::IsModelReady(this, M);
-			}
+			AskModel(M);
 		}
 	}
 }
@@ -1025,6 +1047,9 @@ void ALyudStationHall::ClearPeople()
 		Nav->BeginMarks();
 		Nav->EndMarks();
 	}
+	// the models asked for and not made into a body (gone while pending, foreseen and never shown) were held for the
+	// world's lifetime; the bodies just destroyed held their own
+	ReleaseAskedModels();
 	for (FSlot& S : Slots)
 	{
 		S.Who = -1;
@@ -1711,6 +1736,11 @@ void ALyudStationHall::Tick(float DeltaTime)
 	if (!bPeopleOn && bAllowed && D < PeopleOn && bLevel)
 	{
 		SpawnPeople();
+	}
+	else if (!bPeopleOn && AskedModels.Num() > 0 && D > PrefetchOn * 1.5f)
+	{
+		// went past without coming in: what the prefetch foresaw is let go (the next approach asks again)
+		ReleaseAskedModels();
 	}
 	else if (bPeopleOn && (!bAllowed || D > PeopleOff || FMath::Abs(Cam.Z - Middle.Z) > LevelBand * 1.5f))
 	{
