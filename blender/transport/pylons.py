@@ -199,6 +199,11 @@ def line_pylon(H):
         # a dark shoe under each fin
         d = Vector((math.cos(a), math.sin(a), 0))
         box(bm, d * (out - 0.25) + Vector((0, 0, 0.36)), (0.7, 0.36, 0.12), DARK, Matrix.Rotation(a, 3, "Z"))
+    # the shaft's access door at its foot on +X (the ladder's on -X; the fins at the diagonals): a dark leaf in an amber
+    # frame, both flat slabs laid on the round (their edges sink into it)
+    rd = rad(1.2)
+    box(bm, Vector((rd - 0.04, 0, 1.3)), (0.16, 0.76, 1.86), AMBER)
+    box(bm, Vector((rd - 0.035, 0, 1.28)), (0.2, 0.64, 1.64), DARK)
     # bolted flange rings where the shaft's plate sections join (every ~8 m between the fins' bands and the head's)
     nf = max(0, int((collar0 - 3.4 - 7.4) // 8.0))
     for k in range(1, nf + 1):

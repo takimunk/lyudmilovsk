@@ -270,10 +270,10 @@ Round 9 (2026-12-23, the look from the cabin and the ground): the line pylon's c
 an end plate and amber edge strips; along it on the ladder's side a grated walkway on brackets with a toe board and an
 amber-railed handrail (it stops 1.3 m short of each rope: the cabins' roofs pass there); the sheave battery is a real
 one: a balance beam on a pin carrying two bogies of two sheaves between cheek plates, and an amber rope catcher with
-upturned ends on the inner side; the shaft has bolted flange rings every ~8 m, the ladder a safety cage from 2.6 m up
-(hoops every 1.8 m, three straps), the beacon a lightning rod. The corner pylon got a grated walkway with handrails on
+upturned ends on the inner side; the shaft has bolted flange rings every ~8 m, an access door in an amber frame at
+its foot (+X), the ladder a safety cage from 2.6 m up (hoops every 1.8 m, three straps), the beacon a lightning rod. The corner pylon got a grated walkway with handrails on
 its crossarm, gusset plates where the lattice's X bars cross, a cover plate with an amber lip over each shoe of
-sheaves. Same seven slots (no new draw); buried bar ends lost their caps, rungs are 4-sided: line 4.3k..9.3k triangles
+sheaves. Same seven slots (no new draw); buried bar ends lost their caps, rungs are 4-sided: line 4.3k..9.4k triangles
 (was 3.4k..6.8k), corner 3.5k..6.0k (was 3.1k..6.4k); the 27 pylons of the network 158k (was 125k), paid for by the
 rope's piece below.
 **The rope**: `SM_TR_Rope` (pylons.py `-- rope`, packed into transport_kit) is the haul rope's piece: a unit tube in
