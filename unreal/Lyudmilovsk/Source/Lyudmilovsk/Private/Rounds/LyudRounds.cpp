@@ -488,6 +488,11 @@ void ULyudRounds::Finish(bool bInTime)
 		{
 			Inv->Earn(Pay);
 		}
+		// the round's money into his pocket, heard (the toast below was all of it)
+		if (const APawn* Paid = UGameplayStatics::GetPlayerPawn(this, 0))
+		{
+			LyudRoundsImpl::Heard(this, TEXT("rest_coins"), Paid->GetActorLocation(), 0.45f);
+		}
 	}
 	if (ULyudGameScreen* GS = ULyudGameScreen::Get(this))
 	{
@@ -830,9 +835,29 @@ void ULyudRounds::Answer(int32 Entry)
 	const bool bIn = bKnown && FVector::Dist2D(Where, LyudRoundsImpl::At(S)) < 2500.0 && Pose != EPersonPose::Hidden;
 	const int32 Day = Today();
 	ULyudGameScreen* GS = ULyudGameScreen::Get(this);
+	const FVector DoorAt = LyudRoundsImpl::At(S);
+	// rung and walked or ridden off before the wait was out: the door opens on an empty step behind him (heard, if he is in
+	// earshot), the parcel stays in the bag and the flat waits to be rung again (it was handed over from down the street)
+	const APawn* Hero = UGameplayStatics::GetPlayerPawn(this, 0);
+	if (!Hero || !LyudRounds::StillAtDoor(S, Hero->GetActorLocation().X, Hero->GetActorLocation().Y, Hero->GetActorLocation().Z))
+	{
+		if (bIn)
+		{
+			LyudRoundsImpl::Heard(this, TEXT("rest_door"), DoorAt + FVector(0.0, 0.0, 100.0), 0.6f);
+			if (GS)
+			{
+				GS->Toast(LyudText::Get(FString::Printf(TEXT("rounds.gone.%d"), 1 + (Day + Entry) % 2)));
+			}
+		}
+		Prompted = -1;
+		return;
+	}
 	if (!bIn)
 	{
 		R.Set(Entry, LyudRounds::EResult::Missed);
+		// the notice pushed into the letterbox by the door: his hand at its flap, the slip's paper heard
+		LyudRoundsImpl::HandTo(this, DoorAt + FVector(0.0, 0.0, 95.0), 0.5f, 0.7f);
+		LyudRoundsImpl::Heard(this, TEXT("rest_menu"), DoorAt + FVector(0.0, 0.0, 95.0), 0.6f);
 		if (GS)
 		{
 			GS->Toast(LyudText::Get(FString::Printf(TEXT("rounds.nobody.%d"), 1 + (Day + Entry) % 3)));
@@ -845,9 +870,11 @@ void ULyudRounds::Answer(int32 Entry)
 		Pose == EPersonPose::Sleep || (Act == Sleep && Sleep >= 0));
 	R.Set(Entry, LyudRounds::EResult::Perfect);
 	Life->NoteMet(Id);
-	// the parcel handed over at the door: his hand goes out with it, its paper rustles
-	LyudRoundsImpl::HandTo(this, LyudRoundsImpl::At(S) + FVector(0.0, 0.0, 100.0), 0.65f, 0.9f);
-	LyudRoundsImpl::Heard(this, TEXT("food_wrap"), LyudRoundsImpl::At(S) + FVector(0.0, 0.0, 100.0), 0.7f);
+	// the door opens (it was a toast out of a shut door), and the parcel handed over in it: his hand goes out with it, its
+	// paper rustles
+	LyudRoundsImpl::Heard(this, TEXT("rest_door"), DoorAt + FVector(0.0, 0.0, 100.0), 0.6f);
+	LyudRoundsImpl::HandTo(this, DoorAt + FVector(0.0, 0.0, 100.0), 0.65f, 0.9f);
+	LyudRoundsImpl::Heard(this, TEXT("food_wrap"), DoorAt + FVector(0.0, 0.0, 100.0), 0.7f);
 	if (GS)
 	{
 		const FText Line = LyudText::Get(FString::Printf(TEXT("rounds.answer.%s.%d"), UTF8_TO_TCHAR(Set), 1 + (Day + Entry) % 3));
