@@ -1184,9 +1184,22 @@
    "minutes": 3,
    "sound": "aquarium_bubbles",
    "lines": [
-    "city.sp.p.bosun.1",
-    "city.sp.p.bosun.2",
-    "city.sp.p.bosun.3"
+    {
+     "k": "city.sp.p.bosun.1",
+     "quest": "!home_pemberton.bosun"
+    },
+    {
+     "k": "city.sp.p.bosun.2",
+     "quest": "!home_pemberton.bosun"
+    },
+    {
+     "k": "city.sp.p.bosun.3",
+     "quest": "!home_pemberton.bosun"
+    },
+    {
+     "k": "city.sp.p.bosun.fed",
+     "quest": "home_pemberton.bosun"
+    }
    ]
   },
   "sp_p_pump": {
@@ -1974,6 +1987,20 @@
     {
      "id": "food",
      "dev": {
+      "time": "10:00"
+     },
+     "objectives": [
+      {
+       "id": "mealworm",
+       "event": "have",
+       "target": "feed_mealworm"
+      }
+     ],
+     "no_skip": true
+    },
+    {
+     "id": "bosun",
+     "dev": {
       "tp": "city.pt.sp_pem",
       "time": "10:00",
       "give": {
@@ -1981,11 +2008,6 @@
       }
      },
      "objectives": [
-      {
-       "id": "mealworm",
-       "event": "have",
-       "target": "feed_mealworm"
-      },
       {
        "id": "bosun",
        "event": "do",

@@ -1173,7 +1173,8 @@
        "event": "do",
        "target": "fx_sandal"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "basket",
@@ -1229,7 +1230,8 @@
        "event": "win",
        "target": "fx_ring_toss"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "shelf",

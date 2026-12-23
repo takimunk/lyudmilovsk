@@ -409,14 +409,25 @@
    "daily": 1,
    "collect": "okafor_radio/tea",
    "lines": [
-    "city.t1h4.kettle.1",
-    "city.t1h4.kettle.2",
+    {
+     "k": "city.t1h4.kettle.1",
+     "quest": "!home_okafor_dx.tea"
+    },
+    {
+     "k": "city.t1h4.kettle.2",
+     "quest": "!home_okafor_dx.tea"
+    },
     {
      "k": "city.t1h4.kettle.m",
      "h": [
       5,
       10
-     ]
+     ],
+     "quest": "!home_okafor_dx.tea"
+    },
+    {
+     "k": "city.t1h4.kettle.watch",
+     "quest": "home_okafor_dx.tea"
     }
    ]
   },
@@ -963,7 +974,8 @@
        "event": "win",
        "target": "t1h4_morse"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "card",
@@ -996,7 +1008,8 @@
        "event": "do",
        "target": "t1h4_dx"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "note",

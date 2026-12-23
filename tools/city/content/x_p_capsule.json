@@ -726,7 +726,8 @@
        "event": "do",
        "target": "cap_reel"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "back",
