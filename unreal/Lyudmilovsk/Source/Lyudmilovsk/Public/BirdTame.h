@@ -62,6 +62,15 @@ public:
 	bool IsCalling() const { return Phase == EPhase::Calling || (Phase == EPhase::Eating && bCalled); }
 	int32 CalledBird() const { return IsCalling() ? CallId : -1; }
 
+	/**
+	 * A handful thrown down to At (G with feed in the hand: UCorvidLifeSubsystem::ThrowFeed): the hand dips for the seeds and
+	 * swings forward, the seeds leave the open palm in an arc, open out as they fly and come down scattered at At; OnLand then
+	 * gets them, lying there (it puts the feed down for the birds, from that moment). False when the hand can't (busy, a bird
+	 * on the palm, flying as a bird): the caller puts the feed down at once itself.
+	 */
+	bool Toss(const FVector& At, TFunction<void(ASeedHandful*)> OnLand);
+	bool IsTossing() const { return TossT >= 0.f; }
+
 	/** Dev/test: give the hero feed (handfuls) and put it in the hand. */
 	void DebugGiveFeed(int32 Handfuls);
 
@@ -91,6 +100,9 @@ private:
 	void BindBirds();
 	void UnbindBirds();
 	void UpdateHand(AHeroCharacter* Hero, float DeltaTime);
+	/** The throw's beats (Toss): the hand, the seeds on it, their flight, the landing. */
+	void UpdateToss(AHeroCharacter* Hero, class UHeroReachComponent* Reach, float DeltaTime);
+	void EndToss();
 	void UpdateHud(AHeroCharacter* Hero);
 	void TellBirds(bool bOn);
 	void Say(const TCHAR* Key, int32 BirdId, float Seconds = 3.f);
@@ -106,6 +118,14 @@ private:
 
 	UPROPERTY(Transient) TObjectPtr<ABirdFeedBag> Bag;
 	UPROPERTY(Transient) TObjectPtr<ASeedHandful> Handful;
+	/** The thrown handful, from the palm until it lies on the ground (handed to Toss's OnLand then). */
+	UPROPERTY(Transient) TObjectPtr<ASeedHandful> TossSeeds;
+	TFunction<void(ASeedHandful*)> TossLand;
+	FVector TossTarget = FVector::ZeroVector;
+	/** Seconds since G (-1: no throw); the seeds have left the palm; they are down. */
+	float TossT = -1.f;
+	bool bTossFlown = false;
+	bool bTossLanded = false;
 	TSharedPtr<SLyudHeldItem> Hud;
 	/** What the held-item line was last built from (rebuilt only when one of them changes, not every frame). */
 	FName HudItem;
