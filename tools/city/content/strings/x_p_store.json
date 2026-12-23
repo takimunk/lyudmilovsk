@@ -1699,5 +1699,100 @@
   "ru": "Универмаг: спорттовары (стол, велосипед, палатка)",
   "en": "Department store: sports (the table, the bicycle, the tent)",
   "ja": "百貨店：スポーツ用品（卓球台・自転車・テント）"
+ },
+ "city.ps.p.cakes": {
+  "ru": "E — кусок торта дня",
+  "en": "E — a slice of the torte of the day",
+  "ja": "E：本日のケーキをひと切れ"
+ },
+ "city.ps.cakes.mon": {
+  "ru": "Понедельник — «Наполеон». Продавщица режет его ножом, обмакнутым в кипяток, крошка сыплется на блюдце. Слоёв, говорит, двенадцать: «Считайте, если не верите».",
+  "en": "Monday is Napoleon. The seller cuts it with a knife dipped in hot water; crumbs fall on the saucer. Twelve layers, she says: \"Count them if you don't believe me.\"",
+  "ja": "月曜日は「ナポレオン」。店員さんが熱湯にひたしたナイフで切ると、かけらが小皿にこぼれる。「十二層よ。疑うなら数えてみて」。"
+ },
+ "city.ps.cakes.tue": {
+  "ru": "Вторник — «Медовик». Пахнет мёдом на весь отдел, у кассы оборачиваются. Кусок липнет к лопатке, и продавщица снимает его пальцем: «Ничего, свои».",
+  "en": "Tuesday is Medovik, the honey torte. The whole floor smells of honey; people at the till turn round. The slice sticks to the server and she pushes it off with a finger: \"Never mind, we're all friends here.\"",
+  "ja": "火曜日は「メドヴィク」。売り場じゅう蜂蜜の香りで、レジの客まで振り返る。ひと切れがへらにくっつき、店員さんが指で外す。「いいのよ、身内だもの」。"
+ },
+ "city.ps.cakes.wed": {
+  "ru": "Среда — «Птичье молоко». Суфле дрожит на тарелке, шоколад сверху треснул тонкой сеткой. «За ним в Москве очереди, а у нас — пожалуйста».",
+  "en": "Wednesday is Bird's Milk. The soufflé trembles on the plate; the chocolate on top has cracked into a fine net. \"In Moscow there are queues for it; here, help yourself.\"",
+  "ja": "水曜日は「鳥のミルク」。スフレが皿の上でふるえ、上のチョコに細かいひびが走る。「モスクワじゃ行列よ。ここではどうぞ」。"
+ },
+ "city.ps.cakes.thu": {
+  "ru": "Четверг — «Киевский». Безе хрустит под ножом, как наст. Продавщица отдаёт тебе кусок с орехом сверху: «Самый красивый — тому, кто первый спросил».",
+  "en": "Thursday is the Kiev torte. The meringue crunches under the knife like crusted snow. She gives you the slice with a hazelnut on top: \"The prettiest to whoever asked first.\"",
+  "ja": "木曜日は「キエフ」。メレンゲがナイフの下で雪の表面のようにさくさく鳴る。店員さんはナッツの乗ったひと切れをくれる。「いちばんきれいなのは最初に頼んだ人に」。"
+ },
+ "city.ps.cakes.fri": {
+  "ru": "Пятница — «Прага». Тёмный, тяжёлый, с абрикосовой прослойкой. Продавщица вздыхает: «Его муж любит. Я ему тоже отрежу, только вы не говорите».",
+  "en": "Friday is the Prague torte: dark, heavy, an apricot layer inside. The seller sighs: \"My husband loves it. I'll cut him a piece too; don't tell anyone.\"",
+  "ja": "金曜日は「プラハ」。黒くて重く、あんずの層が入っている。店員さんがため息。「夫の好物なの。あの人の分も切るけど、内緒ね」。"
+ },
+ "city.ps.cakes.sat": {
+  "ru": "Суббота — «Сказка», с розочками из крема. Дети в кафе следят за ножом, не дыша: кому достанется розочка. Тебе достаётся. Ребёнок за соседним столом смотрит с упрёком.",
+  "en": "Saturday is Fairy Tale, with cream roses. The children in the café watch the knife without breathing: who will get a rose? You do. The child at the next table gives you a reproachful look.",
+  "ja": "土曜日は「おとぎ話」、クリームのバラつき。カフェの子どもたちは息をのんでナイフを見つめる。バラは誰のものに？君だ。隣の席の子がうらめしそうに見ている。"
+ },
+ "city.ps.cakes.closed": {
+  "ru": "Торты накрыты на ночь марлей, под стеклянным колпаком один «Наполеон» в свете дежурной лампы.",
+  "en": "The tortes are covered with gauze for the night; under the glass dome, a single Napoleon in the light of the night lamp.",
+  "ja": "ケーキは夜のためにガーゼをかけられ、ガラスのドームの下に「ナポレオン」がひとつ、常夜灯に照らされている。"
+ },
+ "city.coll.store_tortes.title": {
+  "ru": "Торты «Универмага»",
+  "en": "The department store's tortes",
+  "ja": "百貨店のケーキ"
+ },
+ "city.coll.store_tortes.napoleon": {
+  "ru": "«Наполеон»",
+  "en": "Napoleon",
+  "ja": "ナポレオン"
+ },
+ "city.coll.store_tortes.medovik": {
+  "ru": "«Медовик»",
+  "en": "Medovik",
+  "ja": "メドヴィク"
+ },
+ "city.coll.store_tortes.ptichye": {
+  "ru": "«Птичье молоко»",
+  "en": "Bird's Milk",
+  "ja": "鳥のミルク"
+ },
+ "city.coll.store_tortes.kievsky": {
+  "ru": "«Киевский»",
+  "en": "The Kiev torte",
+  "ja": "キエフ"
+ },
+ "city.coll.store_tortes.praga": {
+  "ru": "«Прага»",
+  "en": "The Prague torte",
+  "ja": "プラハ"
+ },
+ "city.coll.store_tortes.skazka": {
+  "ru": "«Сказка»",
+  "en": "Fairy Tale",
+  "ja": "おとぎ話"
+ },
+ "city.coll.reward.store_tortes.name": {
+  "ru": "Открытка с рецептом «Наполеона»",
+  "en": "A card with the Napoleon recipe",
+  "ja": "「ナポレオン」のレシピカード"
+ },
+ "city.coll.reward.store_tortes.note": {
+  "ru": "Перепробовал все шесть тортов недели в кафе универмага. Продавщица переписала мне на открытку рецепт «Наполеона», «только никому», и не взяла денег за последний кусок.",
+  "en": "Tasted all six of the week's tortes at the department store's café. The seller copied the Napoleon recipe onto a postcard for me, \"just don't tell anyone\", and would not take money for the last slice.",
+  "ja": "百貨店のカフェで週替わりのケーキを六つ全部食べた。店員さんが「ナポレオン」のレシピをはがきに書き写してくれて（「誰にも内緒ね」）、最後のひと切れのお代は受け取らなかった。"
+ },
+ "city.ps.dev.cakes": {
+  "ru": "Универмаг: торт дня в кафе",
+  "en": "Department store: the café's torte of the day",
+  "ja": "百貨店：カフェの本日のケーキ"
+ },
+ "city.ps.cakes.sun": {
+  "ru": "Воскресенье: витрина с тортами пуста, на стекле записка: «Торты — с понедельника. Наполеон уже пропитывается».",
+  "en": "Sunday: the cake counter is empty; a note on the glass: \"Tortes from Monday. The Napoleon is already soaking.\"",
+  "ja": "日曜日。ケーキのショーケースは空で、ガラスに貼り紙。「ケーキは月曜から。ナポレオンはただいましみこみ中」。"
  }
 }
