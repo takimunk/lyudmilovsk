@@ -32,6 +32,7 @@ from _surrounds import add_surrounds
 import _homekit as hk
 import moving_parts as mp
 import _homes3kit as h3
+import _r10drumkit as dr
 
 INFO = {
     "name_ru": "Дом из двух цилиндров", "name_en": "Twin-Cylinder House",
@@ -65,6 +66,36 @@ VARIANTS = {
                "ALT": "tank", "SEED": 1},                                                             # 40 x 30, max 18 m
     "P-T3H1": {"RAIL": "CT_SteelWhite", "CAP": "CT_PlasterGreen", "DRUM2": "CT_PlasterPink",
                "ALT": "wheel", "SEED": 5},                                                            # 25 x 20, max 12 m
+}
+
+
+# ---- round 10 (2026-12-23): the two living drums told by their families (keyed by ALT: "tank" = the Tadesses in P-T1H3,
+# "wheel" = the Okonkwos in P-T3H1). Valentina (79) paints fish and the sea and Hamish (77) fishes at dawn: fifty years of
+# a sea-blue drum over a dark varnished dado, old ticking-stripe paper behind the sofa, worn dark parquet with a pale path
+# from the stair to the kettle, a patchwork quilt, a brown leather sofa, a faded green silk абажур and a brass picture
+# light on the rescued sun. The Okonkwos (Yasmin 37, a barber who comes home late; Mads 39, a potter away for two weeks;
+# Emiliano 8, whales): a sunny ochre drum over a terracotta dado, terracotta rings round the hexagons, Mads's blue hexagon
+# tiles behind the sofa under clay-pink paint, painted red floorboards worn to the wood, clay footprints, a whale on the bedspread, a mustard sofa, a yellow enamel lamp
+# over the table and a big paper lantern, Emiliano's drawings pegged on a string.
+LOOK = {
+    "tank": dict(drum="CT_PlasterBlue", dado="CT_Wood", dado_h=0.9, rail="CT_WoodLight", skirt="CT_Wood",
+                 ceil="CT_ShipCream", ceil_band=None, hex_ring="CT_Brass", hex_pane="CT_TileWhite",
+                 waist_lower="CT_Wood", waist_upper="fabric_5", waist_dado=0.95, waist_rail="CT_WoodLight",
+                 waist_frieze="CT_ShipCream", waist_prail=2.45, waist_tile=0.6,
+                 sofa="CT_Leather", arm="CT_PlasterRed", chairs="CT_Wood", blanket="CT_ShipCream",
+                 quilt=("rug_5", "CT_PlasterBlue", 0.55), rug=("rug_0", False, 2.3, 1.7), lampshade="CT_PlasterGreen",
+                 pot="CT_PlasterRed", cloth_border="CT_PlasterBlue", towel="CT_PlasterBlue",
+                 cushions=("CT_PlasterYellow", "CT_ShipNavy"),
+                 dine=dict(lumens=400, colour="#FFB874", radius=4.3), sofa_lamp=dict(lumens=260, colour="#FFC27A", radius=3.6)),
+    "wheel": dict(drum="CT_PlasterYellow", dado="CT_PlasterRed", dado_h=0.75, rail="CT_Wood", skirt="CT_Wood",
+                  ceil="CT_Paper", ceil_band="CT_PlasterYellow", hex_ring="CT_PlasterRed", hex_pane="CT_TileWhite",
+                  waist_lower="tile_8", waist_upper="CT_PlasterPink", waist_dado=1.15, waist_rail="CT_Wood",
+                  waist_frieze=None, waist_prail=None, waist_tile=0.45,
+                  sofa="CT_PlasterYellow", arm="CT_PlasterBlue", chairs="CT_PlasterRed", blanket="CT_ShipNavy",
+                  quilt=("fabric_1", "CT_ShipNavy", 0.7), rug=("rug_round_1", True, 2.2, 2.2), lampshade="CT_PlasterRed",
+                  pot="CT_PlasterYellow", cloth_border="CT_PlasterRed", towel="CT_PlasterYellow",
+                  cushions=("CT_PlasterRed", "CT_ShipNavy"),
+                  dine=dict(lumens=540, colour="#FFE4C0", radius=5.5), sofa_lamp=dict(lumens=360, colour="#FFE0B8", radius=5.0)),
 }
 
 
@@ -269,15 +300,18 @@ def _panel(B, p0, p1, z0, z1, centres, mat="CT_Plaster", flat_of=None, kind="fla
             Ho, Hg = _hex(uc, zc, 1.12), _hex(uc, zc, 0.97)
             dd = INNER + 0.006
             recs = []
+            ring, pane = "CT_FrameWhite", "CT_Paper"
+            if zc > ST and mat == DRUM2:           # r10: the living drum's hexagons in the family's own ring and pane
+                ring, pane = LOOK[ALT]["hex_ring"], LOOK[ALT]["hex_pane"]
             for i in range(6):
                 a, b = Ho[i], Ho[(i + 1) % 6]
                 a2, b2 = Hg[i], Hg[(i + 1) % 6]
-                B.detail.face("CT_FrameWhite", [W.w(b[0], b[1], dd), W.w(a[0], a[1], dd), W.w(a2[0], a2[1], dd),
+                B.detail.face(ring, [W.w(b[0], b[1], dd), W.w(a[0], a[1], dd), W.w(a2[0], a2[1], dd),
                                                 W.w(b2[0], b2[1], dd)])
                 recs.append(B.detail.faces[-1])
             # r9 (light by the hour): a frosted paper pane, no longer the glowing opal: CT_Opal is emissive day and night
             # (Unreal Emissive 3), so thirty hexagons shone like daylight into the room at 3 h
-            B.detail.face("CT_Paper", [W.w(p[0], p[1], dd + 0.002) for p in reversed(Hg)])
+            B.detail.face(pane, [W.w(p[0], p[1], dd + 0.002) for p in reversed(Hg)])
             recs.append(B.detail.faces[-1])
         card = [W.w(uc - HA, zc - HC), W.w(uc + HA, zc - HC), W.w(uc + HA, zc + HC), W.w(uc - HA, zc + HC)]
         fid = flat_of(zc) if flat_of else None
@@ -965,15 +999,20 @@ def _living_drum(B, f, H, S, Y, Yphi, wall_s, free_s, cu, cv, SR, L, TP, up_poly
     hk.tap_thing(B, "living_tap", tx, ty, kyw, z=Z)
     dx_, dy_, dyw = free_s(90, 2.45, 0)
     dt = g(kit.table, dx_, dy_, dyw, w=1.0, d=0.7)
-    chs = kit.around_table(B, dx_, dy_, 1.0, 0.7, dyw, z=Z, per_side=(1, 1, 0, 0), kind="wood", mat="CT_PlasterYellow")
+    LK = LOOK[ALT]
+    chs = kit.around_table(B, dx_, dy_, 1.0, 0.7, dyw, z=Z, per_side=(1, 1, 0, 0), kind="wood", mat=LK["chairs"])
     ttop = Z + 0.75
+    if ALT == "wheel":     # r10: Yasmin's cardigan over a chair back (she comes home late and drops it there)
+        c0 = chs[0]
+        h3.cardigan(B, *hk._local(c0["pos"][0], c0["pos"][1], c0["yaw"], 0.0, 0.215), Z + 0.865, c0["yaw"],
+                    mat="CT_PlasterGreen", w=0.36, hang=0.3)
     hk.note_left(B, "living_note", *hk._local(dx_, dy_, dyw, -0.3, 0.17), ttop)
     kit.teapot(B, *hk._local(dx_, dy_, dyw, 0.05, 0.2), ttop, 0.0)
     kit.cup(B, *hk._local(dx_, dy_, dyw, 0.4, 0.22), ttop, 0.0)
     kit.cup(B, *hk._local(dx_, dy_, dyw, -0.42, -0.25), ttop, 0.0)
     # ---- the bed (theirs: looked at, not lain on), bedside tables, the photo
     bx, by, byw = wall_s(145, back=1.25)
-    bd = g(kit.bed, bx, by, byw, size="double", blanket="CT_PlasterBlue" if ALT == "tank" else "CT_PlasterYellow")
+    bd = g(kit.bed, bx, by, byw, size="double", blanket=LK["blanket"])
     for phi, ph in ((126, False), (164, True)):
         x, y, yw = free_s(phi, SR - 0.32, phi + 180)
         g(kit.bedside_table, x, y, yw, lamp=True)
@@ -989,14 +1028,14 @@ def _living_drum(B, f, H, S, Y, Yphi, wall_s, free_s, cu, cv, SR, L, TP, up_poly
         B.thing("living_kids_shelf", "shelf", ksh["pos"][:2] + (Z + 1.0,), ksh["yaw"], topic="kids")
     # ---- an armchair by a hexagon, the radio on its table
     ax_, ay_, ayw = free_s(206, 3.85, 26)
-    arm = g(kit.armchair, ax_, ay_, ayw, mat="CT_PlasterGreen" if ALT == "tank" else "CT_PlasterRed")
+    arm = g(kit.armchair, ax_, ay_, ayw, mat=LK["arm"])
     rx, ry, ryw = free_s(222, 4.45, 42)
     rt = g(kit.table, rx, ry, ryw, w=0.5, d=0.4, h=0.6)
     kit.radio(B, rx, ry, Z + 0.6, ryw)
     B.thing("living_radio", "machine", (rx, ry, Z + 0.8), ryw, what="radio")
     # ---- the sofa against the waist wall, the painting over it, a clock, the lamp, the rug, a plant
     sx_, sy_ = S(0.0, TP / 2 + 0.5)
-    sofa = g(kit.sofa, sx_, sy_, Y(0.0, 1.0), seats=3, mat="CT_PlasterBlue" if ALT == "tank" else "CT_PlasterGreen")
+    sofa = g(kit.sofa, sx_, sy_, Y(0.0, 1.0), seats=3, mat=LK["sofa"])
     ctx, cty = S(0.0, TP / 2 + 2.0)
     g(kit.coffee_table, ctx, cty, Y(0.0, 1.0), w=1.0, d=0.5)
     px, py = S(0.0, TP / 2 + 0.002)
@@ -1010,11 +1049,18 @@ def _living_drum(B, f, H, S, Y, Yphi, wall_s, free_s, cu, cv, SR, L, TP, up_poly
     if ALT == "wheel":
         k1x, k1y = S(-2.2, TP / 2 + 0.002)
         g(kit.poster, k1x, k1y, Y(0.0, 1.0), name="kids_2", w=0.5, zc=1.5)
-    g(kit.floor_lamp, *S(-1.55, TP / 2 + 0.35), 0.0, shade="CT_PlasterYellow")
-    f(kit.rug, *free_s(0, 0.6, 0)[:2], Y(0.0, 1.0), z=Z + 0.006, w=2.4, d=1.8, name="rug_6")     # over the parquet
-    g(kit.plant, *free_s(-28, 3.45, 0)[:2], 0.0, kind="monstera", pot="CT_PlasterBlue", h=1.0, seed=12)
-    # leap pass: the dining globe's lamp is the абажур over the table (_living_leap); the sofa's globe warmer and lower
-    kit.pendant(B, *free_s(-90, 2.4, 0)[:2], UC, drop=0.55, light=True, lumens=320, colour="#FFCF9A")
+    g(kit.floor_lamp, *S(-1.55, TP / 2 + 0.35), 0.0, shade=LK["lampshade"])
+    rn, rround, rw, rd = LK["rug"]
+    f(kit.rug, *free_s(0, 0.6, 0)[:2], Y(0.0, 1.0), z=Z + 0.006, w=rw, d=rd, name=rn, round=rround)   # over the floor
+    g(kit.plant, *free_s(-28, 3.45, 0)[:2], 0.0, kind="monstera", pot=LK["pot"], h=1.0, seed=12)
+    # leap pass: the dining globe's lamp is the абажур over the table (_living_leap). r10: the sofa's globe is the
+    # family's own second light: the Tadesses' brass picture light on the rescued sun, the Okonkwos' paper lantern
+    if ALT == "tank":
+        plx, ply = S(0.0, TP / 2 + 0.003)
+        dr.picture_light(B, plx, ply, Z, Y(0.0, 1.0), zc=2.27, w=0.56, light=True, **LK["sofa_lamp"])
+    else:
+        lx_, ly_ = free_s(-90, 2.4, 0)[:2]
+        dr.paper_lantern(B, lx_, ly_, UC, drop=0.75, r=0.32, light=True, **LK["sofa_lamp"])
     _homes3_living(B, g, S, Y, free_s, wall_s, Z, TP, bx, by, byw, dx_, dy_, dyw, ttop, sx_, sy_, rx, ry, ryw)
     # ---- dressing: breakfast for two on weekday mornings, supper's plates in the evening
     with B.dress("living_breakfast", weekdays=(0, 1, 2, 3, 4), hours=(7.0, 10.0)):
@@ -1116,21 +1162,30 @@ def _homes3_studio(B, f, ea, bed, wall_w, free_s, Yphi, S, TP):
 
 
 def _homes3_living(B, g, S, Y, free_s, wall_s, Z, TP, bx, by, byw, dx_, dy_, dyw, ttop, sx_, sy_, rx, ry, ryw):
-    h3.tablecloth(B, dx_, dy_, ttop, dyw, w=1.0, d=0.7, drop=0.18, mat="CT_TileWhite",
-                  border="CT_PlasterBlue" if ALT == "tank" else "CT_PlasterRed")
-    tx, ty = hk._local(bx, by, byw, 0.0, -0.75)
-    h3.throw(B, tx, ty, Z + 0.53, byw, w=1.74, d=0.42, mat="CT_PlasterRed" if ALT == "tank" else "CT_ShipNavy",
-             stripe="CT_ShipCream")
+    LK = LOOK[ALT]
+    if ALT == "tank":       # Valentina's lace over a blue-bordered cloth
+        h3.tablecloth(B, dx_, dy_, ttop, dyw, w=1.0, d=0.7, drop=0.18, mat="CT_TileWhite", border=LK["cloth_border"])
+    else:                   # a flowered oilcloth that wipes clean of clay and felt-tip
+        h3.cloth(B, dx_, dy_, ttop, dyw, w=1.0, d=0.7, drop=0.16, mat="CT_TileWhite", cell="fabric_3")
+    # r10: the bedspread tells whose bed it is: the Tadesses' patchwork quilt, the Okonkwos' sea with Emiliano's whale
+    qc, qs, qt = LK["quilt"]
+    dr.quilt(B, bx, by, Z, byw, cell=qc, side=qs, fold="CT_TileWhite", tile=qt)
+    if ALT == "tank":      # a crocheted blanket folded over the foot of the patchwork
+        tx, ty = hk._local(bx, by, byw, 0.0, -0.78)
+        h3.throw(B, tx, ty, Z + 0.535, byw, w=1.78, d=0.4, mat="CT_ShipCream", stripe="CT_PlasterRed")
+    if ALT == "wheel":
+        wx, wy = hk._local(bx, by, byw, 0.1, -0.35)
+        dr.whale(B, wx, wy, Z + 0.525, byw + 90.0, L=0.95)
     for side, mat in ((1, "CT_Leather"), (-1, "CT_PlasterPink")):
         px, py = hk._local(bx, by, byw, side * 1.08, 0.15)
         h3.slippers(B, px, py, Z + 0.012, byw + side * 90.0, mat=mat)
     cx, cy = hk._local(sx_, sy_, Y(0.0, 1.0), 0.0, 0.21)
-    h3.cushion_pair(B, cx, cy, Z + 0.45, Y(0.0, 1.0), gap=1.3, mats=("CT_PlasterYellow", "CT_PlasterRed"))
+    h3.cushion_pair(B, cx, cy, Z + 0.45, Y(0.0, 1.0), gap=1.3, mats=LK["cushions"])
     h3.doily(B, rx, ry, Z + 0.6, ryw, r=0.17)
     px, py = S(1.6, TP / 2 + 0.002)
     h3.photo_wall(B, px, py, Z, Y(0.0, 1.0), zc=1.6, n=5, w=0.6, seed=SEED + 40)
     kx, ky, kyw = wall_s(90, back=0.2)
-    h3.kitchen_life(B, kx, ky, Z, kyw, "cupboard,stove,sink,fridge", board=True, towel_mat="CT_PlasterGreen", seed=SEED)
+    h3.kitchen_life(B, kx, ky, Z, kyw, "cupboard,stove,sink,fridge", board=True, towel_mat=LK["towel"], seed=SEED)
     if ALT == "tank":
         x, y, yw = free_s(181, 4.6, 1)
         h3.fishing_tackle(B, x, y, Z, Y(-1.0, 0.0))
@@ -1209,10 +1264,12 @@ def _convex(poly):
 
 
 def _living_leap(B, studio_poly, S, U, V, TP, free_s):
-    """The living drum over the studio in the leap pass: herringbone round the stair's well (three convex pieces of one
-    pattern), the terracotta plinth under the hexagons, the waist wall papered over a painted dado behind the sofa, the
-    абажур low over the dining table (the old globe's lamp), a sideboard under the clock."""
+    """The living drum over the studio: the leap pass laid the herringbone round the stair's well (three convex pieces of
+    one pattern), the абажур over the dining table and a sideboard under the clock; round 10 gives each family its own
+    drum (LOOK): paint on the drum's facets behind the hexagons, the waist wall's covering, the floor (the Tadesses' worn
+    dark parquet, the Okonkwos' painted boards), a ceiling, the dining lamp's fixture, and the wear of their days."""
     m = B.detail
+    LK = LOOK[ALT]
     Z, UC = ST, 2 * ST - 0.15
     hull = _convex(studio_poly if _area(studio_poly) > 0 else studio_poly[::-1])
     xs, ys = [q[0] for q in hull], [q[1] for q in hull]
@@ -1225,36 +1282,118 @@ def _living_leap(B, studio_poly, S, U, V, TP, free_s):
     pieces = [[Dir(ae, R), Dir(ae + 90.0, R), Dir(ae + 180.0, R)],                       # ae .. ae + 180
               [C2, Dir(ae + 180.0, R), Dir((ae + 180.0 + ah + 360.0) / 2, R), Dir(ah + 360.0, R)],   # .. round to ah
               [C2] + [Dir(ah + (ae - ah) * k / 4, STAIR_RI - 0.02) for k in range(5)]]   # inside the well's parapet
-    for pc in pieces:
+    for k, pc in enumerate(pieces):
         cl = h3._clip_convex(hull, pc if _area(pc) > 0 else pc[::-1])
-        if len(cl) >= 3:
-            h3.herringbone(m, F, rect, Z + 0.008, bl=0.6, bw=0.12, gap=0.005, bb=0.0, seed=SEED + 50, along="u",
-                           clip=cl if _area(cl) > 0 else cl[::-1])
-    M = S(0.0, 0.0)
-    poly = hull
-    for k in range(len(poly)):
-        a, b = poly[k], poly[(k + 1) % len(poly)]
-        if all(abs((q[0] - M[0]) * V[0] + (q[1] - M[1]) * V[1]) < 0.3 for q in (a, b)):
+        if len(cl) < 3:
             continue
-        mx, my = (a[0] + b[0]) / 2 - C2[0], (a[1] + b[1]) / 2 - C2[1]
-        phi = math.degrees(math.atan2(mx * V[0] + my * V[1], mx * U[0] + my * U[1]))
-        if STAIR_A0 - 6.0 < phi < STAIR_A0 + STAIR_N * STAIR_DA + 6.0:
+        cl = cl if _area(cl) > 0 else cl[::-1]
+        if ALT == "tank":      # fifty-year-old parquet: small staves, three tones of old varnish and a darker one
+            h3.herringbone(m, F, rect, Z + 0.008, bl=0.48, bw=0.096, gap=0.005, bb=0.0, seed=SEED + 50, along="u",
+                           mats=("CT_Wood", "CT_Wood", "CT_Leather", "CT_WoodLight"), clip=cl)
+        else:                  # painted floorboards (the brown-red of a rented flat), across the room
+            Fb = h3.Fr((0.0, 0.0), U, V)
+            us = [q[0] * U[0] + q[1] * U[1] for q in hull]
+            vs = [q[0] * V[0] + q[1] * V[1] for q in hull]
+            dr.boards(m, Fb, (min(us), min(vs), max(us), max(vs)), Z + 0.008, w=0.17,
+                      mats=("CT_PlasterRed",), gap=0.007, along="v", seed=SEED + 50,
+                      clip=cl)
+    # ---- the drum's own paint, behind the hexagons (their frame rings and panes stay in front of it)
+    facets, hexes = [], {}
+    for e in _ring_edges(True):
+        if e["tag"] != "c2":
             continue
-        h3.wall_finish(m, F, a, b, Z, UC, lower="CT_PlasterRed", upper=None, frieze=None, dado=0.34, prail=None,
-                       rail="CT_Wood", skirt="CT_Wood", frames=None)
+        i = len(facets)
+        facets.append((e["p0"], e["p1"]))
+        if e["full"]:
+            L_ = math.dist(e["p0"], e["p1"])
+            for r_, zc in ((2, ST + 0.92), (3, ST + 2.42)):
+                if (e["k"] + r_) % 2 == 0:
+                    hexes.setdefault(i, []).append((L_ / 2, zc, HA * 1.18, HC * 1.18))
+    dr.drum_lining(B, facets, Z, UC, upper=LK["drum"], lower=LK["dado"], dado=LK["dado_h"], rail=LK["rail"],
+                   skirt=LK["skirt"], depth=INNER + 0.003, hexes=hexes)
+    # ---- the ceiling (the shell's grey lining hidden): warm old cream, or white with a sunny band round the edge
+    dr.ceiling(m, hull, UC - 0.004, LK["ceil"])
+    if LK["ceil_band"]:
+        dr.ceiling_ring(m, hull, UC - 0.006, 0.28, LK["ceil_band"])
+    # ---- the waist wall behind the sofa
     FW = h3.Fr(S(0.0, TP / 2), U, V)
-    h3.wall_finish(m, FW, (-3.15, 0.0), (3.15, 0.0), Z, UC, lower="CT_PlasterGreen", upper="fabric_4", frieze="CT_Paper",
-                   dado=0.9, prail=2.4, rail="CT_Wood", tile=0.6, frames=None)
-    # ---- the абажур low over the dining table: the flat's warm heart
+    h3.wall_finish(m, FW, (-3.15, 0.0), (3.15, 0.0), Z, UC, lower=LK["waist_lower"], upper=LK["waist_upper"],
+                   frieze=LK["waist_frieze"], dado=LK["waist_dado"], prail=LK["waist_prail"], rail=LK["waist_rail"],
+                   tile=LK["waist_tile"], frames=None)
+    # ---- the dining lamp: the warm heart of the flat
     dx_, dy_, dyw = free_s(90, 2.45, 0)
-    h3.abazhur(B, dx_, dy_, UC, drop=1.0, r=0.4, mat="CT_PlasterYellow" if ALT == "tank" else "CT_PlasterRed",
-               fringe="CT_PlasterRed" if ALT == "tank" else "CT_PlasterYellow", light=True, lumens=470, colour="#FFC285",
-               radius=5.5)
-    # ---- the sideboard under the clock: the good china out, a lamp, a jug of flowers
+    if ALT == "tank":      # Valentina's mother's абажур: faded green silk, a cream fringe, an amber glow, hung low
+        h3.abazhur(B, dx_, dy_, UC, drop=0.95, r=0.42, mat="CT_PlasterGreen", fringe="CT_ShipCream", light=True,
+                   **LK["dine"])
+    else:                  # a yellow enamel cone ("Sunny", like the glaze), whiter light for homework and supper
+        dr.enamel_cone(B, dx_, dy_, UC, drop=0.85, r=0.28, mat="CT_PlasterYellow", rim="CT_ShipNavy", light=True,
+                       **LK["dine"])
+    # ---- the sideboard under the clock
     sx, sy = S(2.2, TP / 2 + 0.004)
     yw = hk.yaw_facing(V[0], V[1])
-    sb = h3.sideboard(B, sx, sy, Z, yw, w=1.0, d=0.42, h=0.84, mat="CT_Wood", panel="CT_WoodLight", seed=SEED + 9)
-    t = sb["top"]
-    h3.cloth(B, *S(2.2, TP / 2 + 0.22), t, yw, w=0.7, d=0.28, drop=0.05, mat="CT_TileWhite", lace="CT_Paper")
-    kit.table_lamp(B, *S(1.88, TP / 2 + 0.22), t + 0.004, yw, shade="CT_PlasterYellow")
-    kit.vase(B, *S(2.45, TP / 2 + 0.22), t + 0.004, 0.0, flowers=True, seed=SEED + 3)
+    if ALT == "tank":      # the good china, lace, a lamp, a jug of flowers
+        sb = h3.sideboard(B, sx, sy, Z, yw, w=1.0, d=0.42, h=0.84, mat="CT_Wood", panel="CT_WoodLight", seed=SEED + 9)
+        t = sb["top"]
+        h3.cloth(B, *S(2.2, TP / 2 + 0.22), t, yw, w=0.7, d=0.28, drop=0.05, mat="CT_TileWhite", lace="CT_Paper")
+        kit.table_lamp(B, *S(1.88, TP / 2 + 0.22), t + 0.004, yw, shade="CT_PlasterGreen")
+        kit.vase(B, *S(2.45, TP / 2 + 0.22), t + 0.004, 0.0, flowers=True, seed=SEED + 3)
+    else:                  # a cheap painted one: Mads's glazed pots on it, Yasmin's cape and scissors left out
+        sb = h3.sideboard(B, sx, sy, Z, yw, w=1.0, d=0.42, h=0.84, mat="CT_WoodLight", panel="CT_PlasterBlue",
+                          seed=SEED + 9)
+        t = sb["top"]
+        h3.pottery_row(B, *S(2.42, TP / 2 + 0.22), t, yw, n=3, w=0.45, seed=SEED + 17, glazed=0.9)
+        dr.barber_kit(B, *S(1.92, TP / 2 + 0.22), t, yw)
+    _living_wear(B, LK, S, Y_of(U, V), free_s, TP, Z)
+
+
+def Y_of(U, V):
+    return lambda fu, fv: hk.yaw_facing(fu * U[0] + fv * V[0], fu * U[1] + fv * V[1])
+
+
+def _living_wear(B, LK, S, Y, free_s, TP, Z):
+    """Round 10: wear and the family's own things on the living floor (looks only: no thing, spot or lamp)."""
+    m = B.detail
+    head = free_s(28, 4.3, 0)[:2]            # the stair's head (a spot: kept clear, the wear runs past it)
+    table = free_s(90, 1.5, 0)[:2]           # the standing place by the table (a spot)
+    sink = free_s(90, 3.6, 0)[:2]            # before the kitchen's sink
+    zf = Z + 0.0095
+    if ALT == "tank":
+        # fifty years of the same way, stair -> kettle -> table, the varnish worn pale; a faded runner over the middle
+        dr.worn_staves(m, [free_s(34, 3.9, 0)[:2], free_s(62, 3.2, 0)[:2], sink, table], Z + 0.008, 0.55,
+                       ("CT_Wood", "CT_Leather"), "CT_WoodLight", seed=3)
+        dr.worn_staves(m, [free_s(200, 3.0, 0)[:2], free_s(212, 3.5, 0)[:2]], Z + 0.008, 0.6,
+                       ("CT_Wood", "CT_Leather"), "CT_WoodLight", seed=7)     # before the armchair
+        rx, ry = free_s(52, 3.3, 0)[:2]
+        dr.runner(B, rx, ry, Z, _dir(free_s, 34, 3.9, 70, 2.75), w=0.7, d=1.5, cell="rug_3", border="CT_PlasterGreen")
+        # the Sunday suns carried up wet: red and yellow drops from the stair's head to the wall behind the sofa
+        dr.drips(m, [free_s(20, 3.7, 0)[:2], free_s(-20, 2.6, 0)[:2], S(0.6, TP / 2 + 1.25)], Z + 0.0125,
+                 ("CT_PlasterRed", "CT_PlasterYellow", "CT_PlasterRed"), seed=11)
+        # Hamish's oilskin on a peg by the wardrobe, his and her slippers are at the bed already; canvases on edge
+        x, y = S(-2.5, TP / 2 + 0.002)
+        dr.oilskin(B, x, y, Z + 1.9, Y(0.0, 1.0), mat="CT_PlasterYellow")
+        x, y, yw = free_s(60, R2 - INNER - 0.26, 240)
+        h3.canvases(B, x, y, Z, yw, n=4, seed=SEED + 61)
+    else:
+        # the paint scuffed to the dark undercoat where they stand: before the sink, at the stair's head
+        dr.worn_boards(m, [(sink, 0.3), (free_s(36, 3.95, 0)[:2], 0.24)], Z + 0.008, "CT_PlasterRed", "CT_Brick", seed=4)
+        # clay on small shoes: footprints from the stair up to the kitchen, fading
+        dr.footprints(m, [free_s(30, 3.9, 0)[:2], free_s(60, 3.0, 0)[:2], free_s(82, 2.9, 0)[:2]], Z + 0.0125,
+                      "CT_PlasterGrey", seed=9, stride=0.36, size=0.19, gauge=0.08)
+        # Emiliano's drawings pegged on a string over the dado, his clay whale and his satchel by the sofa
+        dx_, dy_ = S(-2.2, TP / 2 + 0.002)
+        dr.drawings_line(B, dx_, dy_, Z, Y(0.0, 1.0), 1.5, 2.25, ("kids_0", "kids_1", "kids_3"), seed=3)
+        x, y = S(1.25, TP / 2 + 0.42)
+        dr.satchel(B, x, y, Z, Y(0.0, 1.0) + 15.0)
+        x, y = S(0.0, TP / 2 + 2.0)
+        dr.toy_whale(B, x + 0.2, y, Z + 0.42, Y(1.0, 0.3), L=0.3)
+        # the rug at the bed's side: the sea (where the whale lives)
+        bx, by, byw = free_s(145, 2.45, 0)
+        kit.rug(B, bx, by, Z + 0.006, _dir(free_s, 145, 2.45, 55, 2.45), w=0.8, d=1.4, name="rug_7")
+
+
+def _dir(free_s, phi0, r0, phi1, r1):
+    """Local (u, v)-ish facing: the plan direction from one polar point to another, as (fu, fv) for Y()."""
+    a, b = free_s(phi0, r0, 0)[:2], free_s(phi1, r1, 0)[:2]
+    return hk.yaw_facing(b[0] - a[0], b[1] - a[1])
+
+

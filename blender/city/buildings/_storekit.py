@@ -763,7 +763,7 @@ def podium_round(B, x, y, z=0.0, r=1.4, steps=2, mat="CT_PlasterGrey", rim=BRASS
 
 
 # ------------------------------------------------------------------------------------------------ floors
-def medallion(m, cx, cy, z, r=1.4):
+def medallion(m, cx, cy, z, r=1.4, disc_mat="CT_TileWhite"):
     """[flat] A round floor inlay straight into mesh m: brass ring, red ring, a terrazzo disc (pale), a red five-point
     star with a brass ring round it. Rings lie 2 mm apart in height so nothing fights."""
     def ring(mat, r0, r1, zz, n=32):
@@ -773,7 +773,7 @@ def medallion(m, cx, cy, z, r=1.4):
                          (cx + r1 * math.cos(a1), cy + r1 * math.sin(a1), zz), (cx + r0 * math.cos(a1), cy + r0 * math.sin(a1), zz)])
     def disc(mat, rr, zz, n=24):
         m.face(mat, [(cx + rr * math.cos(2 * math.pi * i / n), cy + rr * math.sin(2 * math.pi * i / n), zz) for i in range(n)])
-    disc("CT_TileWhite", r, z)
+    disc(disc_mat, r, z)
     ring("CT_ConcreteDark", r - 0.12, r, z + 0.002)
     ring(BRASS, r - 0.16, r - 0.12, z + 0.002)
     ring("CT_PlasterRed", r * 0.55, r * 0.55 + 0.1, z + 0.002, 24)

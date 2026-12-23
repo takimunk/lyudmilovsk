@@ -1097,6 +1097,42 @@ def _dress(B, IY1):
 
 
 # ---------------------------------------------------------------- round 4 (2026-12-22): trailer-level classroom, hall, canteen
+# Round 10 (light by the hour): (x, y, z, lumens, colour, radius, why) for _r9lightkit.retune. Nothing added or moved.
+R10_LAMPS = [
+    # the entrance hall: six even 560 lm globes 0.6 m under the ceiling lit it flat and the ceiling hot. Now the middle
+    # pair is the warm pool on the runner and the photo screen, the four side globes are quieter: darker corners
+    (0.0, 8.8, 2.78, 540, "#FFD6A4", 6.0, "hall, middle globe by the street door"),
+    (0.0, 13.2, 2.78, 540, "#FFD6A4", 6.0, "hall, middle globe by the court door"),
+    (-4.0, 8.8, 2.78, 260, "#FFE0B8", 4.2, "hall, side globe"),
+    (-4.0, 13.2, 2.78, 260, "#FFE0B8", 4.2, "hall, side globe"),
+    (4.0, 8.8, 2.78, 260, "#FFE0B8", 4.2, "hall, side globe"),
+    (4.0, 13.2, 2.78, 260, "#FFE0B8", 4.2, "hall, side globe"),
+    # the gym: four 2400 lm cones with a 14 m reach lit the whole floor one grey; now warmer, stronger pools over the
+    # court with a shorter reach, the wall bars and the stage end left dimmer (the floor is maple now, _r10)
+    (-5.5, 44.5, 5.0, 3000, "#FFE4BC", 10.0, "gym cone"),
+    (5.5, 44.5, 5.0, 3000, "#FFE4BC", 10.0, "gym cone"),
+    (-5.5, 51.0, 5.0, 3000, "#FFE4BC", 10.0, "gym cone"),
+    (5.5, 51.0, 5.0, 3000, "#FFE4BC", 10.0, "gym cone"),
+]
+
+
+def _r10(B):
+    """Round 10 (light by the hour): the gym gets a sports floor of light boards in a darker frame (it was the grey
+    CT_Floor slab: the warm cones had nothing to warm), laid 2.5 mm over the slab and under the court's painted lines;
+    the lamps of the hall and the gym retuned (R10_LAMPS). Flat pieces only: nothing stands in a way."""
+    from _r9lightkit import retune
+    d = B.detail
+    X0, X1, Y0, Y1, z, bw = -13.7, 13.7, 40.3, 55.7, 0.0225, 0.45
+    box(d, "CT_WoodLight", X0 + bw, X1 - bw, Y0 + bw, Y1 - bw, z, z, faces="Z")
+    for (a, b, c, e) in ((X0, X1, Y0, Y0 + bw), (X0, X1, Y1 - bw, Y1), (X0, X0 + bw, Y0 + bw, Y1 - bw),
+                         (X1 - bw, X1, Y0 + bw, Y1 - bw)):
+        box(d, "CT_Wood", a, b, c, e, z, z, faces="Z")
+    # the hall's ceiling: the globes hang 0.6 m under it and the light-grey ceiling glared in a white band over the
+    # whole hall; a grey distemper over the hall only, 3 mm under the slab (the roses 5 mm under it stay in front)
+    box(d, "CT_PlasterGrey", -7.35, 7.35, 6.3, 15.7, H1 - 0.003, H1 - 0.003, faces="z")
+    retune(B, R10_LAMPS)
+
+
 def _r4(B):
     """Round 4 look pass: one classroom, the entrance hall and the canteen to trailer level (pieces in _schoolkit).
     Classroom: a floor of long boards, a green oil-paint dado under cream walls and an ochre frieze over a picture rail,
@@ -1428,6 +1464,7 @@ def build(B):
     _depth4(B)
     _care(B)
     _r4(B)
+    _r10(B)
     # saw-tooth roof: 4 teeth along y (each 4 m), ramps rise to +y, vertical faces glazed facing +y
     # build CCW polygon: bottom left->right (y 40->56), then back along the top from y=56 to 40
     top = [(56.0, HZ)]

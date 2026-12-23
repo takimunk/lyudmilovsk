@@ -2,6 +2,7 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Engine/Engine.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
@@ -59,6 +60,20 @@ namespace
 	constexpr float LampFade = 600.f;
 	/** A lamp that already has a pool light keeps it unless another is this much nearer (no blinking at the edge). */
 	constexpr float LampKeep = 400.f;
+	/** A street pole's spot (ALyudCityBuilding::LampAims, aimed out of the wall and ~37 degrees under the horizon): full
+	 * out to LampSpotInner round its aim, nothing past LampSpotOuter. Its back edge leans only ~17 degrees past the plumb
+	 * line, so from a head 4.3 m up and 1.35 m out it stays off the wall's other side (the rooms), and its front edge
+	 * goes ~33 degrees over the horizon (the street and the house opposite, within the lamp's radius). */
+	constexpr float LampSpotInner = 55.f;
+	constexpr float LampSpotOuter = 70.f;
+
+	/** A pool light's intensity for a building lamp: its lumens for a point light; for a street pole's spot (candelas) the
+	 * candelas of a point light of those lumens (lm / 4 pi), so what the cone lights is as bright as before. */
+	float PoolIntensity(const ALyudCityBuilding* B, int32 Lamp, bool bSpot)
+	{
+		const float Lm = B->LampLumens.IsValidIndex(Lamp) ? B->LampLumens[Lamp] : 900.f;
+		return bSpot ? Lm / (4.f * UE_PI) : Lm;
+	}
 
 	FAutoConsoleCommandWithWorld CmdCityReport(TEXT("lyud.City.Report"), TEXT("Town buildings and their lit windows."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
@@ -125,6 +140,7 @@ void ALyudCityBuilding::BeginPlay()
 {
 	Super::BeginPlay();
 	MakeLightTexture();
+	MakeOpalMaterials();
 	ClearOwned();
 	Seeds.SetNum(WindowIds.Num());
 	const FString Plot = PlotId.ToString();
@@ -227,6 +243,77 @@ void ALyudCityBuilding::SetLamps(uint8 Kind, bool bOn)
 		return;
 	}
 	LampState[Kind] = int8(bOn);
+}
+
+void ALyudCityBuilding::MakeOpalMaterials()
+{
+	// one material of its own per opal slot, so its glow follows this building's lamps (WindowMID's way); none without lamps
+	OpalMIDs.Reset();
+	OpalLit.Reset();
+	if (!Detail || LampPositions.Num() == 0)
+	{
+		return;
+	}
+	for (const int32 Slot : OpalSlots)
+	{
+		UMaterialInterface* Base = (Slot >= 0 && Slot < Detail->GetNumMaterials()) ? Detail->GetMaterial(Slot) : nullptr;
+		UMaterialInstanceDynamic* MID = Base ? UMaterialInstanceDynamic::Create(Base, this) : nullptr;
+		if (MID)
+		{
+			Detail->SetMaterial(Slot, MID);
+		}
+		OpalMIDs.Add(MID);
+		OpalLit.Add(-1);
+	}
+}
+
+void ALyudCityBuilding::SetLampHours(float Hour, int32 Mode)
+{
+	const int32 N = FMath::Min(LampFrom.Num(), LampTo.Num());
+	if (N == 0)
+	{
+		return;
+	}
+	if (LampOwn.Num() != N)
+	{
+		LampOwn.Init(-1, N);
+	}
+	for (int32 i = 0; i < N; ++i)
+	{
+		const uint8 K = LampKinds.IsValidIndex(i) ? LampKinds[i] : 0;
+		if (K != 0 || LampFrom[i] < 0.f)
+		{
+			LampOwn[i] = -1;                               // the building's hours
+			continue;
+		}
+		const bool bOn = Mode == 1 || (Mode != 2 && InHours(Hour, LampFrom[i], LampTo[i]));
+		LampOwn[i] = bOn ? 1 : 0;
+	}
+}
+
+void ALyudCityBuilding::UpdateOpal()
+{
+	for (int32 s = 0; s < OpalMIDs.Num() && s < OpalLit.Num(); ++s)
+	{
+		UMaterialInstanceDynamic* MID = OpalMIDs[s];
+		if (!MID)
+		{
+			continue;
+		}
+		const uint8 Want = OpalKinds.IsValidIndex(s) ? OpalKinds[s] : 3;
+		bool bLit = false;
+		for (int32 i = 0; i < LampPositions.Num() && !bLit; ++i)
+		{
+			const uint8 K = LampKinds.IsValidIndex(i) ? LampKinds[i] : 0;
+			bLit = (Want > 2 ? !IsLampAimed(i) : K == Want) && IsLampOn(i);
+		}
+		if (OpalLit[s] == int8(bLit))
+		{
+			continue;
+		}
+		OpalLit[s] = int8(bLit);
+		MID->SetScalarParameterValue(TEXT("Emissive"), bLit ? OpalGlow : 0.f);
+	}
 }
 
 void ALyudCityBuilding::SetLampSwitched(int32 Lamp, int8 State)
@@ -434,6 +521,7 @@ int32 ULyudWindowLights::SwitchLampsNear(const FVector& At, float RadiusCm, floa
 		if (Here > 0)
 		{
 			Switched.AddUnique(W);
+			B->UpdateOpal();                               // the switched room's opal glass at once
 			N += Here;
 		}
 	}
@@ -451,6 +539,7 @@ void ULyudWindowLights::ClearSwitched()
 		if (ALyudCityBuilding* B = W.Get())
 		{
 			B->ClearLampsSwitched();
+			B->UpdateOpal();
 		}
 	}
 	if (Switched.Num() > 0)
@@ -637,8 +726,20 @@ void ULyudWindowLights::UpdateLamps()
 	Cands.Sort([](const FCand& A, const FCand& C) { return A.D < C.D; });
 	Cands.SetNum(FMath::Min(Cands.Num(), Budget), EAllowShrinking::No);
 
-	// grow the pool lazily, up to what is needed now (never more than the budget)
-	if (LampPool.Num() < Cands.Num() && World)
+	// grow the pool lazily, up to what is needed now: point lights for the room lamps, spot lights for the street poles
+	// (LampAims); never more of either than the budget
+	int32 NeedSpots = 0;
+	for (const FCand& C : Cands)
+	{
+		NeedSpots += C.B->IsLampAimed(C.Lamp) ? 1 : 0;
+	}
+	int32 HaveSpots = 0;
+	for (const TObjectPtr<UPointLightComponent>& P : LampPool)
+	{
+		HaveSpots += (P && P->IsA<USpotLightComponent>()) ? 1 : 0;
+	}
+	const int32 NeedPoints = Cands.Num() - NeedSpots;
+	if ((LampPool.Num() - HaveSpots < NeedPoints || HaveSpots < NeedSpots) && World)
 	{
 		AActor* Owner = PoolOwner.Get();
 		if (!Owner)
@@ -657,20 +758,14 @@ void ULyudWindowLights::UpdateLamps()
 			}
 			PoolOwner = Owner;
 		}
-		while (Owner && LampPool.Num() < Cands.Num())
+		while (Owner && LampPool.Num() - HaveSpots < NeedPoints)
 		{
-			UPointLightComponent* P = NewObject<UPointLightComponent>(Owner);
-			P->SetMobility(EComponentMobility::Movable);
-			P->SetupAttachment(Owner->GetRootComponent());
-			P->SetIntensityUnits(ELightUnits::Lumens);
-			P->SetCastShadows(false);
-			P->bAffectTranslucentLighting = false;
-			P->MaxDrawDistance = LampReach;
-			P->MaxDistanceFadeRange = LampFade;
-			P->SetVisibility(false);
-			P->RegisterComponent();
-			LampPool.Add(P);
-			PoolLamp.Add(FLampRef());
+			AddPoolLight(Owner, false);
+		}
+		while (Owner && HaveSpots < NeedSpots)
+		{
+			AddPoolLight(Owner, true);
+			++HaveSpots;
 		}
 	}
 
@@ -681,7 +776,7 @@ void ULyudWindowLights::UpdateLamps()
 		const ALyudCityBuilding* RB = R.B.Get();
 		if (R.Ramp > 0 && RB && LampPool[p])
 		{
-			LampPool[p]->SetIntensity(RB->LampLumens.IsValidIndex(R.Lamp) ? RB->LampLumens[R.Lamp] : 900.f);
+			LampPool[p]->SetIntensity(PoolIntensity(RB, R.Lamp, LampPool[p]->IsA<USpotLightComponent>()));
 			R.Ramp = 0;
 		}
 	}
@@ -714,37 +809,76 @@ void ULyudWindowLights::UpdateLamps()
 			Free.Add(p);
 		}
 	}
-	int32 f = 0;
 	for (int32 c = 0; c < Cands.Num(); ++c)
 	{
-		if (Taken[c] || f >= Free.Num())
+		if (Taken[c])
 		{
 			continue;
 		}
-		const int32 p = Free[f++];
-		UPointLightComponent* P = LampPool[p];
 		ALyudCityBuilding* B = Cands[c].B;
 		const int32 i = Cands[c].Lamp;
-		if (!P)
+		const bool bSpot = B->IsLampAimed(i);
+		// a free light of the sort this lamp wants (the pool has grown to enough of each)
+		int32 k = 0;
+		while (k < Free.Num() && (!LampPool[Free[k]] || LampPool[Free[k]]->IsA<USpotLightComponent>() != bSpot))
+		{
+			++k;
+		}
+		if (k >= Free.Num())
 		{
 			continue;
 		}
-		P->SetWorldLocation(B->GetActorTransform().TransformPosition(B->LampPositions[i]));
-		P->SetIntensity(0.4f * (B->LampLumens.IsValidIndex(i) ? B->LampLumens[i] : 900.f));   // ramps up next update
+		const int32 p = Free[k];
+		Free.RemoveAt(k, 1, EAllowShrinking::No);
+		UPointLightComponent* P = LampPool[p];
+		const FTransform& X = B->GetActorTransform();
+		P->SetWorldLocation(X.TransformPosition(B->LampPositions[i]));
+		if (bSpot)
+		{
+			P->SetWorldRotation(FRotationMatrix::MakeFromX(X.TransformVectorNoScale(B->LampAims[i])).Rotator());
+		}
+		P->SetIntensity(0.4f * PoolIntensity(B, i, bSpot));   // ramps up next update
 		P->SetLightColor(B->LampColors.IsValidIndex(i) ? B->LampColors[i] : FLinearColor(1.f, 0.85f, 0.66f));
 		P->SetAttenuationRadius(B->LampRadii.IsValidIndex(i) ? B->LampRadii[i] : 700.f);
 		P->SetVisibility(true);
 		PoolLamp[p] = FLampRef{B, i, 1};
 	}
-	for (; f < Free.Num(); ++f)
+	for (const int32 p : Free)
 	{
-		const int32 p = Free[f];
 		if (PoolLamp[p].Lamp >= 0 && LampPool[p])
 		{
 			LampPool[p]->SetVisibility(false);
 		}
 		PoolLamp[p] = FLampRef();
 	}
+}
+
+void ULyudWindowLights::AddPoolLight(AActor* Owner, bool bSpot)
+{
+	UPointLightComponent* P = nullptr;
+	if (bSpot)
+	{
+		USpotLightComponent* S = NewObject<USpotLightComponent>(Owner);
+		S->SetInnerConeAngle(LampSpotInner);
+		S->SetOuterConeAngle(LampSpotOuter);
+		S->SetIntensityUnits(ELightUnits::Candelas);     // PoolIntensity: lm / 4 pi, whatever the cone
+		P = S;
+	}
+	else
+	{
+		P = NewObject<UPointLightComponent>(Owner);
+		P->SetIntensityUnits(ELightUnits::Lumens);
+	}
+	P->SetMobility(EComponentMobility::Movable);
+	P->SetupAttachment(Owner->GetRootComponent());
+	P->SetCastShadows(false);
+	P->bAffectTranslucentLighting = false;
+	P->MaxDrawDistance = LampReach;
+	P->MaxDistanceFadeRange = LampFade;
+	P->SetVisibility(false);
+	P->RegisterComponent();
+	LampPool.Add(P);
+	PoolLamp.Add(FLampRef());
 }
 
 void ULyudWindowLights::UpdateAll(bool bForce)
@@ -835,6 +969,8 @@ void ULyudWindowLights::UpdateAll(bool bForce)
 		B->SetLamps(0, Mode == 2 ? false : (Mode == 1 || bOpen));
 		B->SetLamps(1, Mode == 2 ? false : (Mode == 1 || bNight));
 		B->SetLamps(2, Mode == 2 ? false : (Mode == 1 || bNightLamp));
+		B->SetLampHours(Hour, Mode);
+		B->UpdateOpal();
 	}
 	LastMode = Mode;
 }

@@ -62,6 +62,7 @@ def build():
         slots.append({"id": t["id"], "type": kind, "ue": cm(local_to_world(front, yaw, t["pos"])), "yaw": world_yaw(yaw, t["yaw"])})
     if not any(s["type"] == "pot" for s in slots):
         problems.append("the room has no pot")
+    NIGHT_LUMENS = 14
     lamps = [{"ue": cm(local_to_world(front, yaw, l["pos"])), "lumens": l["lumens"], "colour": l["colour"], "radius": round(l["radius"] * 100.0, 1)}
              for l in ex["lamps"]]
     # the green desk lamp: the lamp nearest its switch (the thing desk_lamp) has a switch of its own (ULyudHeroRoom, saved
@@ -72,6 +73,9 @@ def build():
         if sum((a - b) ** 2 for a, b in zip(ex["lamps"][near]["pos"], desk["pos"])) > 0.5 ** 2:
             problems.append("no lamp within 0.5 m of the desk lamp's switch")
         lamps[near]["desk"] = True
+        # its night glow: with its switch off it is not dark but a faint warm glow a hand round its shade, so the room at
+        # night still shows where the desk and the door are (ULyudHeroRoom::ApplyLight; no third lamp)
+        lamps[near]["night"] = NIGHT_LUMENS
     else:
         problems.append("the room has no desk_lamp")
     # the room's box from its footprint, a little inside the walls' outer faces
