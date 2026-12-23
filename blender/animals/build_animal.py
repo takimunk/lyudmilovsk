@@ -295,6 +295,40 @@ def unbridge(ob, W):
     return len(kill)
 
 
+def limbs_only(W, W0, P):
+    """A forearm's bone only round the forearm. The generated dogs stand with the elbows tucked against the chest, and
+    the skin of the chest there took the forearm's weight (through the mesh diffusion and the forearm's primitive): as
+    the leg reached forward in a stride or a beg it dragged a streak of the white chest along (and a hind shin's weight
+    reached the sheath under the belly). Past ~1.5 times the limb's own skin's distance from its bone the forearm's
+    (shin's) weight fades out, and above the elbow (knee) it goes."""
+    J = B["joints"]
+    names = list(W)
+    for sd, (bn, j0, j1) in [(sd, x) for sd in ("l", "r") for x in (("forearm", "forearm", "hand"), ("shin", "shin", "foot"))]:
+        n = bn + "_" + sd
+        if n not in W:
+            continue
+        own = W0[n] > 0.5
+        if own.sum() < 10:
+            continue
+        sgn = np.sign(np.median(P[own, 1]))
+        a = np.array(J[j0], float)
+        b = np.array(J[j1], float)
+        a[1], b[1] = abs(a[1]) * sgn, abs(b[1]) * sgn
+        ab = b - a
+        t = ((P - a) @ ab) / (ab @ ab)
+        d = np.linalg.norm(P - (a + np.clip(t, 0, 1)[:, None] * ab), axis=1)
+        R = float(np.quantile(d[own], 0.9))
+        keep = np.clip((1.6 * R - d) / (0.5 * R), 0, 1) * np.clip((t + 0.15) / 0.15, 0, 1)
+        W[n] = W[n] * keep
+    tot = sum(W[n] for n in names)
+    lone = tot < 1e-6
+    if lone.any():
+        for n in names:
+            W[n] = np.where(lone, W0[n], W[n])
+        tot = sum(W[n] for n in names)
+    return {n: W[n] / tot for n in names}
+
+
 def one_side(W, W0, P):
     """A leg's bones only on its own side: the diffusion carried the left thigh onto the right one where the hi3d skin
     joins the backs of the thighs (and the armpits), and a stride tore a sheet of skin between them."""
@@ -344,6 +378,8 @@ def weights_for(P, piece, ob=None):
             W0 = tail_only(W0, P)
         W = mesh_diffuse(W0, ob, float(B["joints"]["chest"][2]) * 0.07)
         W = one_side(W, W0, P)
+        if not CAT:
+            W = limbs_only(W, W0, P)
         if B.get("_tail_cut"):
             W = tail_only(W, P)
     else:
