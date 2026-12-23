@@ -2155,6 +2155,7 @@ static void JobChecks(const std::string& Path)
 #include "clusterchecks.h"
 #include "touch9checks.h"
 #include "touch10checks.h"
+#include "touch11checks.h"
 #include "pierchecks.h"
 #include "wavechecks.h"
 #include "fairchecks.h"
@@ -2417,6 +2418,7 @@ int main(int Argc, char** Argv)
 	WaveHouseChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	Touch9Checks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	Touch10Checks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
+	Touch11Checks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	FairChecks(Argc > 1 ? Argv[1] : "unreal/Lyudmilovsk/Content/City/interiors.json");
 	std::printf("%d passed, %d failed\n", Passed, Failures);
 	return Failures ? 1 : 0;

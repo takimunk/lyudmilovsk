@@ -1343,18 +1343,23 @@ void ULyudCityThings::TouchThing(int32 Thing)
 	// how the fingers close by what it is: a switch is pressed with them nearly straight, a latch, a tap or a handle is taken
 	const std::string What = T.Prop("what");
 	float TouchCurl = 0.45f;
-	if (What == "switch")
+	if (What == "switch" || What == "hood_dryer")
 	{
-		TouchCurl = 0.12f;
+		TouchCurl = 0.12f;     // (round 11: the barber's hood dryer is a toggle on its column)
 	}
 	else if (What == "window" || What == "vent" || What == "balcony_door" || What == "tap" || What == "kettle" || What == "bicycle"
-		|| What == "watering")
+		|| What == "watering" || What == "samovar" || What == "bubliki" || What == "ladder")
 	{
-		TouchCurl = 0.62f;     // (a bicycle's grip, a watering can's handle)
+		TouchCurl = 0.62f;     // (a bicycle's grip, a watering can's handle; round 11: a samovar's tap key, a ring of the
+		                       // bubliki's string, a library ladder's rail)
 	}
-	else if (What == "photo" || What == "note" || What == "aquarium")
+	else if (What == "photo" || What == "note" || What == "aquarium" || What == "seed_drawer")
 	{
-		TouchCurl = 0.7f;      // (a pinch of the fish food)
+		TouchCurl = 0.7f;      // (a pinch of the fish food; round 11: a seed drawer's brass pull)
+	}
+	else if (T.Kind == "board" && T.Prop("topic") == "newspapers")
+	{
+		TouchCurl = 0.62f;     // (round 11: the library's newspaper taken by its wooden pole)
 	}
 	else if (T.Kind == "take" && T.Prop("item") == "diner_kompot")
 	{
@@ -1364,9 +1369,15 @@ void ULyudCityThings::TouchThing(int32 Thing)
 	// the cake counter's glass over the torte, the bust's nose rubbed (held a little longer: three rubs, they say)
 	float TouchSeconds = 0.55f;
 	const std::string Topic = T.Prop("topic");
-	if (What == "cakes" || (T.Kind == "board" && (Topic == "honours" || Topic == "photos")))
+	if (What == "cakes" || What == "cake_stand" || (T.Kind == "board" && (Topic == "honours" || Topic == "photos" || Topic == "still_life"))
+		|| (T.Kind == "shelf" && Topic == "new_books"))
 	{
-		TouchCurl = 0.28f;
+		TouchCurl = 0.28f;     // (round 11: the café's window cake, the apple of a still life nudged, a finger along new covers)
+	}
+	else if (What == "matryoshka")
+	{
+		TouchCurl = 0.5f;
+		TouchSeconds = 0.8f;      // (round 11: the big doll taken by the head and twisted open)
 	}
 	else if (What == "bust")
 	{

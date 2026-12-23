@@ -1,0 +1,402 @@
+{
+ "city.r11.p.cake": {
+  "ru": "E — кусок торта с витрины",
+  "en": "E — a slice of the window cake",
+  "ja": "E：ショーウィンドウのケーキを一切れ"
+ },
+ "city.r11.cake.first": {
+  "ru": "Бисквит «Чайка» стоит в витрине с утра, чтобы с набережной было видно: торт настоящий. Буфетчица отрезает тебе кусок с начатого края: «Витринный край самый вкусный, он на солнце стоял».",
+  "en": "The «Chaika» sponge stands in the window from the morning, so the promenade can see the cake is real. The barista cuts you a slice from the side already begun: \"The window edge is the best, it's been in the sun.\"",
+  "ja": "スポンジケーキ「チャイカ」は朝からショーウィンドウに置かれ、本物のケーキだと海岸通りから見えるようになっている。店員は切りかけの側から一切れ切ってくれる。「窓側がいちばんおいしいの。日に当たってたから」。"
+ },
+ "city.r11.cake.am": {
+  "ru": "Утренний кусок: крем ещё холодный, бисквит пахнет лимонной цедрой.",
+  "en": "A morning slice: the cream still cold, the sponge smelling of lemon zest.",
+  "ja": "朝の一切れ。クリームはまだ冷たく、スポンジはレモンの皮の香りがする。"
+ },
+ "city.r11.cake.pm": {
+  "ru": "К вечеру на витрине остаётся половина торта. Буфетчица поворачивает блюдо целой стороной к стеклу: «Чтоб не думали, что мы его съели».",
+  "en": "By evening half the cake is left in the window. The barista turns the stand so the whole side faces the glass: \"So they don't think we ate it.\"",
+  "ja": "夕方にはケーキは半分になっている。店員は欠けていない側をガラスに向ける。「私たちが食べたと思われないようにね」。"
+ },
+ "city.r11.cake.sun": {
+  "ru": "Воскресенье: вместо бисквита на витрине «Муравейник» горкой, с маком. Кусок отламывается как хочет.",
+  "en": "Sunday: instead of the sponge, an \"Anthill\" heaped with poppy seed. The piece breaks off however it likes.",
+  "ja": "日曜日。スポンジの代わりにケシの実をまぶした「アリ塚」ケーキが山になっている。一切れは好きなように崩れる。"
+ },
+ "city.r11.cake.warm": {
+  "ru": "В жару крем чуть поплыл. Буфетчица кладёт кусок на блюдце и даёт ложку: «Ешь сразу, пока он торт, а не коктейль».",
+  "en": "In the heat the cream has slipped a little. The barista puts the slice on a saucer with a spoon: \"Eat it now, while it's a cake and not a milkshake.\"",
+  "ja": "暑さでクリームが少し流れている。店員は皿にのせてスプーンを添える。「ケーキのうちに食べて。シェイクになる前に」。"
+ },
+ "city.r11.p.samovar": {
+  "ru": "E — стакан чая из самовара",
+  "en": "E — a glass of tea from the samovar",
+  "ja": "E：サモワールのお茶を一杯"
+ },
+ "city.r11.samovar.first": {
+  "ru": "Самовар в окне стоит не для красоты: продавщица подставляет гранёный стакан под кран, и чай бежит тёмный, с дымком. «Чебурек без чая — как набережная без моря».",
+  "en": "The samovar in the window is not for show: the seller holds a faceted glass under the tap and the tea runs dark, with a hint of smoke. \"A cheburek without tea is a promenade without the sea.\"",
+  "ja": "窓辺のサモワールは飾りではない。店員が切子のグラスを蛇口の下に置くと、煙の香りのする濃いお茶が流れ出る。「お茶のないチェブレクは、海のない海岸通りみたいなもの」。"
+ },
+ "city.r11.samovar.1": {
+  "ru": "Стакан в подстаканнике обжигает ровно настолько, чтобы держать его за ручку.",
+  "en": "The glass in its holder is hot just enough to make you hold it by the handle.",
+  "ja": "グラスホルダーに入ったグラスは、取っ手を持たずにはいられないくらいに熱い。"
+ },
+ "city.r11.samovar.2": {
+  "ru": "Продавщица доливает кипятку и опускает в стакан кусок рафинада щипчиками. Сам ты взял бы два.",
+  "en": "The seller tops it up with boiling water and drops in a lump of sugar with the tongs. You would have taken two.",
+  "ja": "店員はお湯を足し、トングで角砂糖をひとつ落とす。自分なら二つ取っただろう。"
+ },
+ "city.r11.samovar.cold": {
+  "ru": "С мороза стакан запотевает. Прохожие видят самовар в окне и заходят погреться.",
+  "en": "Coming in from the frost, the glass mists over. Passers-by see the samovar in the window and come in to warm up.",
+  "ja": "寒さの中から来るとグラスが曇る。通りがかりの人が窓のサモワールを見て、温まりに入ってくる。"
+ },
+ "city.r11.samovar.warm": {
+  "ru": "В жару чай всё равно горячий: «Горячее в жару холодит, это наука», — говорит продавщица.",
+  "en": "Even in the heat the tea is hot: \"Hot things cool you in the heat, it's science,\" says the seller.",
+  "ja": "暑い日でもお茶は熱い。「暑いときの熱いものは体を冷やすの。科学よ」と店員は言う。"
+ },
+ "city.r11.p.bubliki": {
+  "ru": "E — бублики со связки",
+  "en": "E — bubliki off the string",
+  "ja": "E：ひもからブーブリクを取る"
+ },
+ "city.r11.bubliki.first": {
+  "ru": "Связка бубликов в окне висит не для вида: продавщица выходит из-за прилавка, развязывает узел у края и снимает тебе три кольца. «Остальным висеть до вечера».",
+  "en": "The string of bubliki in the window is not just for looks: the seller comes round the counter, unties the knot at the end and slips off three rings for you. \"The rest hang till evening.\"",
+  "ja": "窓のブーブリクのひもは飾りではない。店員がカウンターから出てきて端の結び目をほどき、三つ外してくれる。「残りは夕方までぶら下がってるの」。"
+ },
+ "city.r11.bubliki.am": {
+  "ru": "Утренние бублики ещё тёплые, мак сыплется на ладонь.",
+  "en": "The morning bubliki are still warm; poppy seed spills into your palm.",
+  "ja": "朝のブーブリクはまだ温かく、ケシの実が手のひらにこぼれる。"
+ },
+ "city.r11.bubliki.pm": {
+  "ru": "К вечеру колец на связке меньше, и узел у края завязан уже бантиком.",
+  "en": "By evening there are fewer rings on the string, and the knot at the end is tied in a bow now.",
+  "ja": "夕方にはひもの輪は減り、端の結び目はもう蝶結びになっている。"
+ },
+ "city.r11.bubliki.rain": {
+  "ru": "В дождь бублики чуть мягче. Продавщица заворачивает их в бумагу вдвое.",
+  "en": "In the rain the bubliki are a little softer. The seller wraps them in paper twice over.",
+  "ja": "雨の日のブーブリクは少しやわらかい。店員は紙で二重に包んでくれる。"
+ },
+ "city.r11.p.matryoshka": {
+  "ru": "E — открыть матрёшку",
+  "en": "E — open the matryoshka",
+  "ja": "E：マトリョーシカを開ける"
+ },
+ "city.r11.mat.first": {
+  "ru": "Продавщица кивает: «Открывай, она для того и стоит». Большая красная матрёшка разнимается с деревянным щелчком.",
+  "en": "The seller nods: \"Go on, open her, that's what she's there for.\" The big red matryoshka comes apart with a wooden click.",
+  "ja": "店員がうなずく。「開けてみて。そのために置いてあるの」。大きな赤いマトリョーシカが木の音を立てて二つに分かれる。"
+ },
+ "city.r11.mat.1": {
+  "ru": "Внутри — жёлтая, поменьше, в платке с васильками. Улыбается чуть хитрее старшей.",
+  "en": "Inside is a smaller yellow one in a cornflower scarf. She smiles a little more slyly than her elder.",
+  "ja": "中には矢車菊のスカーフをした、ひと回り小さな黄色い人形。姉よりも少しいたずらっぽく笑っている。"
+ },
+ "city.r11.mat.2": {
+  "ru": "В жёлтой — зелёная, с корзинкой, нарисованной в три мазка.",
+  "en": "Inside the yellow one, a green one with a basket painted in three strokes.",
+  "ja": "黄色の中には、三筆で描いたかごを持つ緑の人形。"
+ },
+ "city.r11.mat.3": {
+  "ru": "В зелёной — последняя, с ноготь, неразъёмная. На донышке карандашом: «Люда, 1974».",
+  "en": "Inside the green one, the last, the size of a fingernail, solid. Pencilled underneath: \"Lyuda, 1974.\"",
+  "ja": "緑の中には爪ほどの、もう開かない最後の一体。底に鉛筆で「リューダ、1974」。"
+ },
+ "city.r11.mat.4": {
+  "ru": "Ты собираешь их обратно, младшую в старшую. Щелчок, и семья снова одна, на ступеньке витрины, лицом к морю.",
+  "en": "You put them back together, the youngest into the eldest. A click, and the family is one again, on the window's step, facing the sea.",
+  "ja": "末っ子から順に元に戻す。カチリと音がして、家族はまたひとつになり、ショーウィンドウの段の上で海の方を向く。"
+ },
+ "city.r11.p.dryer": {
+  "ru": "E — включить сушуар",
+  "en": "E — switch on the hood dryer",
+  "ja": "E：ドライヤーフードのスイッチを入れる"
+ },
+ "city.r11.dryer.first": {
+  "ru": "Сушуар «Ветерок» щёлкает тумблером и гудит под колпаком, как маленький самолёт. Парикмахер: «По четвергам у нас химия. Под ним сидят по сорок минут и узнают все новости набережной».",
+  "en": "The «Veterok» dryer clicks on and hums under its hood like a small aeroplane. The barber: \"Thursdays are perms. People sit under it forty minutes and hear all the promenade's news.\"",
+  "ja": "ドライヤー「ヴェテロク」はスイッチがカチリと入り、フードの下で小さな飛行機のようにうなる。理容師が言う。「木曜はパーマの日。この下に四十分座って、海岸通りのうわさを全部聞いていくのよ」。"
+ },
+ "city.r11.dryer.1": {
+  "ru": "Тёплый воздух из-под колпака пахнет лаком «Прелесть». Ты выключаешь, и колпак ещё минуту остывает с потрескиванием.",
+  "en": "The warm air from under the hood smells of «Prelest» hairspray. You switch it off, and the hood ticks as it cools for another minute.",
+  "ja": "フードの下の温かい風はヘアスプレー「プレレスチ」の匂いがする。スイッチを切っても、フードはしばらくパチパチと冷めていく。"
+ },
+ "city.r11.dryer.thu": {
+  "ru": "Четверг: под колпаком дама в бигуди с журналом. Сквозь гул она рассказывает парикмахеру, кто с кем танцевал на свадьбе.",
+  "en": "Thursday: a lady in curlers sits under the hood with a magazine. Over the hum she tells the barber who danced with whom at the wedding.",
+  "ja": "木曜日。フードの下にはカーラーを巻いた婦人が雑誌を手に座り、うなり声に負けじと、結婚式で誰と誰が踊ったかを理容師に話している。"
+ },
+ "city.r11.dryer.sat": {
+  "ru": "Суббота: очередь на укладку перед танцами. Сушуар с утра не выключали, колпак горячий.",
+  "en": "Saturday: a queue for sets before the dances. The dryer has been on since the morning; the hood is hot.",
+  "ja": "土曜日。ダンスの前にセットを待つ列。ドライヤーは朝からつけっぱなしで、フードは熱い。"
+ },
+ "city.r11.dryer.fest": {
+  "ru": "К празднику записались все. Парикмахер говорит, что «Ветерок» заслужил медаль.",
+  "en": "Everyone has booked for the holiday. The barber says «Veterok» has earned a medal.",
+  "ja": "祝日に向けて予約はいっぱい。理容師は「ヴェテロク」は勲章ものだと言う。"
+ },
+ "city.r11.p.ladder": {
+  "ru": "E — подняться на две ступеньки к верхней полке",
+  "en": "E — climb two rungs to the top shelf",
+  "ja": "E：はしごを二段のぼって最上段へ"
+ },
+ "city.r11.ladder.first": {
+  "ru": "Лесенка на колёсиках едет вдоль стеллажа с тихим скрипом. Библиотекарь, не поднимая головы: «Только до третьей ступеньки, молодой человек. Выше — мои полки».",
+  "en": "The ladder on its castors rolls along the stack with a quiet squeak. The librarian, without looking up: \"Only to the third rung, young man. Above that the shelves are mine.\"",
+  "ja": "キャスター付きのはしごが書架に沿って小さくきしみながら動く。司書が顔も上げずに言う。「三段目までですよ。その上は私の棚です」。"
+ },
+ "city.r11.ladder.1": {
+  "ru": "Верхняя полка — подшивки «Вокруг света» за шестидесятые. Пыль на корешках ровным слоем, кроме одного: его берут каждую неделю.",
+  "en": "The top shelf holds bound volumes of «Around the World» from the sixties. The dust lies even on the spines, except one: someone takes it every week.",
+  "ja": "最上段には六十年代の『世界一周』の合本。背表紙のほこりは均一だが、一冊だけ違う。誰かが毎週借りているのだ。"
+ },
+ "city.r11.ladder.2": {
+  "ru": "Здесь стоит «Лоция Балтийского моря» 1951 года с закладкой из трамвайного билета. Карандашом на полях — чьи-то промеры у мола.",
+  "en": "Here stands the 1951 «Baltic Sea Pilot» with a tram ticket for a bookmark. In pencil in the margin, someone's soundings by the mole.",
+  "ja": "ここには1951年の『バルト海水路誌』。しおりは路面電車の切符で、余白には誰かが鉛筆で防波堤の水深を書き込んでいる。"
+ },
+ "city.r11.ladder.3": {
+  "ru": "Энциклопедия в двенадцати томах, без седьмого. На его месте записка: «Седьмой у Маркыча — на «М», море. Верну. Л.».",
+  "en": "An encyclopaedia in twelve volumes, the seventh missing. In its place a note: \"Markych has the seventh: M, for the sea. Will return it. L.\"",
+  "ja": "十二巻の百科事典、第七巻だけがない。その場所にメモ。「第七巻はマルキチのところ。Мの巻、海の項。返します。Л」。"
+ },
+ "city.r11.ladder.4": {
+  "ru": "С верхней ступеньки виден весь читальный зал: лампы над столами, макушки читателей и библиотекарь, которая всё-таки на тебя смотрит.",
+  "en": "From the top rung you see the whole reading room: the lamps over the tables, the readers' crowns, and the librarian, who is looking at you after all.",
+  "ja": "いちばん上の段からは閲覧室が見渡せる。机の上のランプ、読書する人の頭のてっぺん、そして結局こちらを見ている司書。"
+ },
+ "city.r11.p.new": {
+  "ru": "E — посмотреть новинки",
+  "en": "E — look through the new books",
+  "ja": "E：新着本を見る"
+ },
+ "city.r11.new.first": {
+  "ru": "Остров новинок: книги стоят лицом к залу, у каждой закладка с датой. Кто взял первым, пишет на закладке своё имя.",
+  "en": "The island of new books: they stand cover out, each with a bookmark and a date. Whoever takes one first writes their name on the bookmark.",
+  "ja": "新着本の島。本は表紙を向けて並び、どれにも日付入りのしおりが挟まっている。最初に借りた人がしおりに名前を書く。"
+ },
+ "city.r11.new.1": {
+  "ru": "Новый детектив про портовую таможню. На закладке уже три имени, и все торопятся.",
+  "en": "A new detective story about the port's customs house. Three names on the bookmark already, all in a hurry.",
+  "ja": "港の税関を舞台にした新しい推理小説。しおりにはもう三人の名前があり、みな急いでいる。"
+ },
+ "city.r11.new.2": {
+  "ru": "Справочник «Балтийский огород». На закладке одно имя: «С. Фам». Наверное, для бабушкиных грядок на крыше.",
+  "en": "A handbook, «The Baltic Kitchen Garden». One name on its bookmark: \"S. Pham\". For her grandmother's beds on the roof, no doubt.",
+  "ja": "手引き書『バルトの家庭菜園』。しおりには「С・ファム」の名前がひとつ。きっと屋上の祖母の畑のためだ。"
+ },
+ "city.r11.new.3": {
+  "ru": "Стихи здешнего поэта с посвящением «Людмиловску, который ветрен». Закладка пока пустая.",
+  "en": "Poems by a local poet, dedicated \"To Lyudmilovsk, which is windy.\" The bookmark is still blank.",
+  "ja": "地元の詩人の詩集。献辞は「風の強いリュドミロフスクへ」。しおりはまだ白紙だ。"
+ },
+ "city.r11.new.4": {
+  "ru": "Атлас птиц побережья, новое издание. На обложке баклан, на закладке очередь из пяти школьников.",
+  "en": "An atlas of the coast's birds, the new edition. A cormorant on the cover, a queue of five schoolchildren on the bookmark.",
+  "ja": "海岸の鳥の図鑑、新版。表紙には鵜、しおりには小学生五人の順番待ち。"
+ },
+ "city.r11.new.thu": {
+  "ru": "Четверг: на острове ещё лежат книги в коричневой бумаге, перевязанные бечёвкой. Библиотекарь режет бечёвку и ставит их лицом к залу.",
+  "en": "Thursday: books in brown paper tied with string still lie on the island. The librarian cuts the string and stands them cover out.",
+  "ja": "木曜日。島にはまだひもで縛った茶色い紙包みの本が置いてある。司書がひもを切り、表紙を広間に向けて並べていく。"
+ },
+ "city.r11.p.papers": {
+  "ru": "E — почитать газету на палке",
+  "en": "E — read the paper on its pole",
+  "ja": "E：棒にかけた新聞を読む"
+ },
+ "city.r11.papers.first": {
+  "ru": "Газеты в библиотеке живут на деревянных палках, зажатые в прорезь, чтобы их не уносили. Читаешь стоя, держа палку, как древко флага.",
+  "en": "In the library the papers live on wooden poles, clamped in a slot so nobody walks off with them. You read standing, holding the pole like a flagstaff.",
+  "ja": "図書館の新聞は持ち去られないよう、木の棒の切れ込みにはさまれている。旗ざおのように棒を持って、立ったまま読む。"
+ },
+ "city.r11.papers.1": {
+  "ru": "«Людмиловская правда»: на первой полосе рыболовецкая артель перевыполнила план по салаке. На последней кроссворд, наполовину разгаданный кем-то карандашом.",
+  "en": "«Lyudmilovsk Pravda»: on the front page the fishing co-op has beaten its herring quota. On the back, a crossword half solved by someone in pencil.",
+  "ja": "『リュドミロフスク・プラウダ』。一面は漁業組合がニシンのノルマを超過達成した話。最終面のクロスワードは誰かが鉛筆で半分解いている。"
+ },
+ "city.r11.papers.2": {
+  "ru": "Сводка погоды на неделю и расписание канатной дороги на праздники. Кто-то обвёл в расписании последний рейс.",
+  "en": "The week's weather and the cable car's holiday timetable. Someone has circled the last run.",
+  "ja": "一週間の天気予報と、祝日のロープウェイの時刻表。誰かが最終便に丸をつけている。"
+ },
+ "city.r11.papers.3": {
+  "ru": "Заметка «Нашему маяку — сто лет» с фотографией смотрителя. Внизу объявление: «Найдены очки в футляре, спросить в библиотеке».",
+  "en": "A piece, \"Our lighthouse is a hundred\", with a photograph of the keeper. Below it a notice: \"Found: spectacles in a case. Ask at the library.\"",
+  "ja": "「わが灯台、百周年」という記事に灯台守の写真。その下に告知。「ケース入りの眼鏡を拾いました。図書館まで」。"
+ },
+ "city.r11.papers.4": {
+  "ru": "Шахматный этюд недели: белые начинают и выигрывают. На полях три решения тремя почерками, и все разные.",
+  "en": "The week's chess study: White to play and win. In the margin, three solutions in three hands, all different.",
+  "ja": "今週のチェス・スタディ。白先白勝ち。余白には三つの筆跡で三つの解答があり、どれも違う。"
+ },
+ "city.r11.papers.rain": {
+  "ru": "В дождь у газетной стойки тесно: читают все, кто зашёл переждать. Ты дожидаешься своей палки.",
+  "en": "In the rain it's crowded by the newspaper stand: everyone who came in to wait it out is reading. You wait your turn for a pole.",
+  "ja": "雨の日は新聞スタンドの前が混み合う。雨宿りに来た人がみな読んでいる。自分の番の棒を待つ。"
+ },
+ "city.r11.p.seeds": {
+  "ru": "E — выдвинуть ящичек с семенами",
+  "en": "E — pull out a seed drawer",
+  "ja": "E：種の引き出しを開ける"
+ },
+ "city.r11.seeds.first": {
+  "ru": "Ящички подписаны на машинке: «Укроп «Грибовский»», «Редис «Заря»», «Мак (Тарту)». В нижнем — пакетики, сложенные заранее, и записка: «Соседям: берите по одному. Посейте и расскажите, как взошло. Агата». Ниже другой ручкой: «Правило в силе. С.».",
+  "en": "The drawers are labelled on a typewriter: \"Dill «Gribovsky»\", \"Radish «Zarya»\", \"Poppy (Tartu)\". In the bottom one, packets folded ready and a note: \"For the neighbours: take one each. Sow it and tell me how it came up. Agata.\" Below, in another pen: \"The rule still stands. S.\"",
+  "ja": "引き出しにはタイプで「ディル『グリボフスキー』」「ラディッシュ『ザリャー』」「ケシ（タルトゥ）」と書いてある。いちばん下には折りたたんだ種袋と、メモ。「ご近所の方へ。ひとつずつどうぞ。まいて、芽が出たら教えてください。アガタ」。その下に別のペンで「この決まりはそのまま。С」。"
+ },
+ "city.r11.seeds.spring": {
+  "ru": "Весна: ящик с укропом почти пуст, значит, соседи сеют. Ты берёшь пакетик, на нём дата сбора прошлым летом.",
+  "en": "Spring: the dill drawer is nearly empty, so the neighbours are sowing. You take a packet dated last summer's harvest.",
+  "ja": "春。ディルの引き出しはほとんど空で、近所の人たちが種をまいているのだとわかる。去年の夏の採取日が書かれた袋をひとつ取る。"
+ },
+ "city.r11.seeds.summer": {
+  "ru": "Лето: в ящиках пахнет сухой травой. Сольвейг подписала новый: «Помидор «Розовое сердце», семена с крыши».",
+  "en": "Summer: the drawers smell of dry grass. Solveig has labelled a new one: \"Tomato «Pink Heart», seed from the roof.\"",
+  "ja": "夏。引き出しは干し草の匂いがする。ソルヴェイグが新しい引き出しに書いた。「トマト『ピンクハート』、屋上の種」。"
+ },
+ "city.r11.seeds.autumn": {
+  "ru": "Осень: на газете у ящиков сохнут семена подсолнуха, рядом пустые пакетики ждут, когда их наполнят.",
+  "en": "Autumn: sunflower seeds dry on a newspaper by the drawers; empty packets wait beside them to be filled.",
+  "ja": "秋。引き出しのそばの新聞の上でヒマワリの種が乾き、空の袋が詰められるのを待っている。"
+ },
+ "city.r11.seeds.winter": {
+  "ru": "Зима: ящики полны, сеять нечего, только читать подписи. Пакетик укропа ты берёшь до весны.",
+  "en": "Winter: the drawers are full, nothing to sow, only the labels to read. You take a packet of dill to keep till spring.",
+  "ja": "冬。引き出しはいっぱいで、まくものは何もない。ラベルを読むだけだ。春までとっておくディルの袋をひとつ取る。"
+ },
+ "city.r11.p.still": {
+  "ru": "E — рассмотреть натюрморт",
+  "en": "E — look at the still life",
+  "ja": "E：静物を眺める"
+ },
+ "city.r11.still.first": {
+  "ru": "Ты чуть трогаешь яблоко, и оно катится к краю. Возвращаешь его и только тут видишь на скатерти мелом обведённые кружки: у каждой вещи своё место. Маркыч всё измерил.",
+  "en": "You touch the apple and it rolls toward the edge. You put it back, and only then see the chalk rings on the cloth: everything has its place. Markych has measured it all.",
+  "ja": "リンゴに少し触れると、端の方へ転がっていく。元に戻して初めて、テーブルクロスにチョークの丸が描いてあるのに気づく。どの物にも決まった場所がある。マルキチは全部測っていたのだ。"
+ },
+ "city.r11.still.1": {
+  "ru": "Кувшин, миска яблок, бутылка тёмного стекла, лимон. Свет из окна ложится на лимон так, что он кажется тёплым.",
+  "en": "A jug, a bowl of apples, a dark glass bottle, a lemon. The light from the window falls on the lemon so that it looks warm.",
+  "ja": "水差し、リンゴの鉢、黒っぽいガラス瓶、レモン。窓の光がレモンに当たり、温かそうに見える。"
+ },
+ "city.r11.still.2": {
+  "ru": "Сегодня в миске на одно яблоко меньше: огрызок лежит на блюдце у мольберта. Натюрморт тоже кормит художника.",
+  "en": "Today there's one apple fewer in the bowl: the core lies on a saucer by the easel. The still life feeds the painter too.",
+  "ja": "今日は鉢のリンゴがひとつ少ない。芯がイーゼルのそばの小皿にのっている。静物も画家を養うのだ。"
+ },
+ "city.r11.still.3": {
+  "ru": "Складки скатерти уложены, как волны. Кажется, и натюрморт Маркыч пишет как море.",
+  "en": "The folds of the cloth are laid like waves. It seems Markych paints his still life like the sea too.",
+  "ja": "テーブルクロスのひだは波のように整えてある。マルキチは静物も海のように描くらしい。"
+ },
+ "city.r11.still.eve": {
+  "ru": "Вечером над натюрмортом горит рабочая лампа, и тени от бутылки ложатся на скатерть длинными полосами.",
+  "en": "In the evening the work lamp burns over the still life, and the bottle's shadows lie across the cloth in long stripes.",
+  "ja": "夕方には静物の上で作業灯がともり、瓶の影がテーブルクロスに長い縞となって落ちる。"
+ },
+ "city.coll.prom_touch.title": {
+  "ru": "Набережная на ощупь",
+  "en": "The promenade by hand",
+  "ja": "手でふれる海岸通り"
+ },
+ "city.coll.prom_touch.cake": {
+  "ru": "Торт с витрины «Чайки»",
+  "en": "The «Chaika»'s window cake",
+  "ja": "「チャイカ」の窓のケーキ"
+ },
+ "city.coll.prom_touch.samovar": {
+  "ru": "Чай из самовара чебуречной",
+  "en": "Tea from the pasty house's samovar",
+  "ja": "チェブレク店のサモワールのお茶"
+ },
+ "city.coll.prom_touch.bubliki": {
+  "ru": "Бублики со связки",
+  "en": "Bubliki off the string",
+  "ja": "ひもから取ったブーブリク"
+ },
+ "city.coll.prom_touch.matryoshka": {
+  "ru": "Матрёшка в витрине сувениров",
+  "en": "The souvenir window's matryoshka",
+  "ja": "土産物店の窓のマトリョーシカ"
+ },
+ "city.coll.prom_touch.dryer": {
+  "ru": "Сушуар «Ветерок»",
+  "en": "The «Veterok» hood dryer",
+  "ja": "ドライヤー「ヴェテロク」"
+ },
+ "city.coll.reward.prom_touch.name": {
+  "ru": "Бумажный кораблик из меню «Чайки»",
+  "en": "A paper boat folded from the «Chaika»'s menu",
+  "ja": "「チャイカ」のメニューで折った紙の船"
+ },
+ "city.coll.reward.prom_touch.note": {
+  "ru": "Набережная знает меня в лицо: буфетчица «Чайки» сложила кораблик из старого меню и сказала, что такой полагается тем, кто перепробовал всё на витринах.",
+  "en": "The promenade knows my face now: the «Chaika»'s barista folded a boat from an old menu and said it's what you get once you've tried everything in the windows.",
+  "ja": "海岸通りに顔を覚えられた。「チャイカ」の店員が古いメニューで船を折って、ショーウィンドウのものを全部試した人にはこれをあげるのだと言った。"
+ },
+ "city.coll.lib_corners.title": {
+  "ru": "Уголки библиотеки",
+  "en": "The library's corners",
+  "ja": "図書館の片すみ"
+ },
+ "city.coll.lib_corners.ladder": {
+  "ru": "Верхняя полка",
+  "en": "The top shelf",
+  "ja": "最上段の棚"
+ },
+ "city.coll.lib_corners.new": {
+  "ru": "Остров новинок",
+  "en": "The island of new books",
+  "ja": "新着本の島"
+ },
+ "city.coll.lib_corners.papers": {
+  "ru": "Газета на палке",
+  "en": "The paper on its pole",
+  "ja": "棒にかけた新聞"
+ },
+ "city.coll.reward.lib_corners.name": {
+  "ru": "Закладка с твоим именем",
+  "en": "A bookmark with your name on it",
+  "ja": "名前入りのしおり"
+ },
+ "city.coll.reward.lib_corners.note": {
+  "ru": "Библиотекарь выдала мне закладку с моим именем, напечатанным на машинке: «Чтобы на новинках расписывались аккуратно».",
+  "en": "The librarian gave me a bookmark with my name typed on it: \"So you sign the new books neatly.\"",
+  "ja": "司書がタイプで名前を打ったしおりをくれた。「新着本にきれいにサインできるように」。"
+ },
+ "city.r11.dev.prom": {
+  "ru": "Набережная: самовар чебуречной (раунд 11)",
+  "en": "Promenade: the pasty house's samovar (round 11)",
+  "ja": "海岸通り：チェブレク店のサモワール（第11ラウンド）"
+ },
+ "city.r11.dev.barber": {
+  "ru": "Набережная: сушуар парикмахерской",
+  "en": "Promenade: the barber's hood dryer",
+  "ja": "海岸通り：理容室のドライヤー"
+ },
+ "city.r11.dev.library": {
+  "ru": "Библиотека: лесенка, новинки, газеты",
+  "en": "Library: the ladder, the new books, the papers",
+  "ja": "図書館：はしご、新着本、新聞"
+ },
+ "city.r11.dev.seeds": {
+  "ru": "3-03: ящички с семенами Агаты",
+  "en": "3-03: Agata's seed drawers",
+  "ja": "3-03：アガタの種の引き出し"
+ },
+ "city.r11.dev.still": {
+  "ru": "Мастерская Маркыча: натюрморт",
+  "en": "Markych's studio: the still life",
+  "ja": "マルキチのアトリエ：静物"
+ }
+}
