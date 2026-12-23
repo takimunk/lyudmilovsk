@@ -41,6 +41,15 @@ struct FAnimalOverlay
 	float EarsBackDeg = 0.f;
 	/** Breathing / panting depth 0..1. */
 	float Pant = 0.f;
+	/** The upper lids: 0 open .. 1 shut (blinks, drowsy, asleep). A clip that already lowers them (Sleep, Rest:
+	 *  gaits.py "lid") is only added to up to Lid, never past it. */
+	float Lid = 0.f;
+	/** This body's lids (animal_bodies.json "lids", build_animal.py measure_lids): the turn that shuts them (degrees;
+	 *  0: the breed has no lid bones, nothing is done), how much the lid bones grow by shut (an eyeball set proud of
+	 *  the skin), and each eye's look turned outward (degrees; the lid turns about the eye's own level side axis). */
+	float LidCloseDeg = 0.f;
+	float LidPush = 1.f;
+	float LidOutDeg[2] = { 0.f, 0.f };
 	float Time = 0.f;
 };
 
@@ -63,9 +72,10 @@ struct FAnimalAnimProxy : public FAnimInstanceProxy
 	TArray<FAnimalClipLayer, TInlineAllocator<4>> Layers;
 	FAnimalOverlay Over;
 
-	/** Evaluate's bones (head, neck_01, neck_02, jaw, tail_01..09, ear_l, ear_r) as compact pose indices, worked out once per
-	 *  bone container (its serial number changes with the LOD's bones): no name lookups per frame. */
-	static constexpr int32 NumBones = 15;
+	/** Evaluate's bones (head, neck_01, neck_02, jaw, tail_01..09, ear_l, ear_r, lid_l, lid_r, lid2_l, lid2_r) as compact
+	 *  pose indices, worked out once per bone container (its serial number changes with the LOD's bones): no name
+	 *  lookups per frame. */
+	static constexpr int32 NumBones = 19;
 	int32 BoneIdx[NumBones] = {};
 	const FBoneContainer* BonesFor = nullptr;
 	uint16 BonesSerial = 0;

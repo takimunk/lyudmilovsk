@@ -126,7 +126,34 @@ def decimate(ob, tris):
         poly.use_smooth = True
 
 
-def decimate_face(ob, tris, face_tris):
+def eye_mask(P):
+    """Points round the eyes (within 2.6 eye radii of each painted eye): the upper lids' skin and what they close over."""
+    m = np.zeros(len(P), bool)
+    for c, r, _n in B.get("eyes_at") or []:
+        m |= np.linalg.norm(P - np.array(c), axis=1) < r * 2.6
+    return m
+
+
+def subdivide_eyes(ob):
+    """Each triangle round the eyes (eye_mask, all corners in it) cut in four, flat (the UVs follow)."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    P = np.array([v.co[:] for v in bm.verts])
+    m = eye_mask(P)
+    faces = [f for f in bm.faces if all(m[v.index] for v in f.verts)]
+    edges = list({e for f in faces for e in f.edges})
+    if edges:
+        bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(ob.data)
+    bm.free()
+    for poly in ob.data.polygons:
+        poly.use_smooth = True
+    ob.data.update()
+    return len(faces)
+
+
+def decimate_face(ob, tris, face_tris, mask=None):
     """decimate(), but the face (the head forward of the ears, round the eyes and the muzzle) keeps ~face_tris of the
     budget: an even collapse left a generated head a few hundred triangles, the eyes in faceted pits."""
     J = B["joints"]
@@ -137,6 +164,8 @@ def decimate_face(ob, tris, face_tris):
     t = (P - head) @ fwd                                     # along the head, 0 at the skull's back
     d = np.linalg.norm((P - head) - t[:, None] * fwd, axis=1)  # off its axis
     face = (t > -L * 0.15) & (d < L * 0.75)
+    if mask is not None:
+        face = mask(P)
     n = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     nf = sum(len(p.vertices) - 2 for p in ob.data.polygons if face[list(p.vertices)].all())
     if n <= tris or nf == 0:
@@ -164,7 +193,7 @@ def decimate_face(ob, tris, face_tris):
         P = verts_np(ob)
         t = (P - head) @ fwd
         d = np.linalg.norm((P - head) - t[:, None] * fwd, axis=1)
-        face = (t > -L * 0.15) & (d < L * 0.75)
+        face = (t > -L * 0.15) & (d < L * 0.75) if mask is None else mask(P)
     bm.free()
     for poly in ob.data.polygons:
         poly.use_smooth = True
@@ -253,6 +282,82 @@ def tail_only(W, P):
     return {n: W[n] / tot for n in names}
 
 
+def rear_from(P, W, P0, W0):
+    """A coarse mesh's weights behind the hips taken from the nearest vertex of LOD0. Decimated, the skin where the
+    hanging tail lay on the thighs moves a little, and its vertices fell to the tail or the thigh by a hair: thigh skin
+    weighted to the tail, which lifted it into a fan of fur. LOD0's finer skin was classed right."""
+    x = float(B["joints"]["tail"][0][0]) + float(B["joints"]["chest"][2]) * 0.1
+    rear = np.nonzero(P[:, 0] < x)[0]
+    if not len(rear):
+        return W
+    kd = mathutils.kdtree.KDTree(len(P0))
+    for i, p in enumerate(P0):
+        kd.insert(p, i)
+    kd.balance()
+    near = np.array([kd.find(P[i])[1] for i in rear])
+    W = {n: W[n].copy() for n in W}
+    for n in W:
+        W[n][rear] = W0[n][near] if n in W0 else 0.0
+    tot = sum(W[n] for n in W)
+    return {n: W[n] / np.maximum(tot, 1e-9) for n in W}
+
+
+def unbridge(ob, W):
+    """Deletes the faces that join the tail past its root to a hind leg. Where the hanging tail lay on a thigh the cut
+    (gen_fit.detach_tail, on the full mesh) leaves a few such faces, more after decimation: each stretched into a long
+    spike of skin from the back of the thigh up to the lifted tail. Only faces go (the vertices and their weights stay)."""
+    names = list(W)
+    M = np.stack([W[n] for n in names], 1)
+    dom = np.array(names, dtype=object)[np.argmax(M, 1)]
+    farw = sum((W[n] for n in names if n.startswith("tail_") and n not in ("tail_01", "tail_02")), np.zeros(len(dom)))
+    far = np.array([d.startswith("tail_") and d not in ("tail_01", "tail_02") for d in dom]) | (farw > 0.2)
+    leg = np.array([d.startswith(("thigh", "shin", "foot", "toe")) for d in dom])
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.verts.ensure_lookup_table()
+    kill = [f for f in bm.faces if any(far[v.index] for v in f.verts) and any(leg[v.index] for v in f.verts)]
+    if kill:
+        bmesh.ops.delete(bm, geom=kill, context="FACES_ONLY")
+        bm.to_mesh(ob.data)
+        ob.data.update()
+    bm.free()
+    return len(kill)
+
+
+def limbs_only(W, W0, P):
+    """A forearm's bone only round the forearm. The generated dogs stand with the elbows tucked against the chest, and
+    the skin of the chest there took the forearm's weight (through the mesh diffusion and the forearm's primitive): as
+    the leg reached forward in a stride or a beg it dragged a streak of the white chest along (and a hind shin's weight
+    reached the sheath under the belly). Past ~1.5 times the limb's own skin's distance from its bone the forearm's
+    (shin's) weight fades out, and above the elbow (knee) it goes."""
+    J = B["joints"]
+    names = list(W)
+    for sd, (bn, j0, j1) in [(sd, x) for sd in ("l", "r") for x in (("forearm", "forearm", "hand"), ("shin", "shin", "foot"))]:
+        n = bn + "_" + sd
+        if n not in W:
+            continue
+        own = W0[n] > 0.5
+        if own.sum() < 10:
+            continue
+        sgn = np.sign(np.median(P[own, 1]))
+        a = np.array(J[j0], float)
+        b = np.array(J[j1], float)
+        a[1], b[1] = abs(a[1]) * sgn, abs(b[1]) * sgn
+        ab = b - a
+        t = ((P - a) @ ab) / (ab @ ab)
+        d = np.linalg.norm(P - (a + np.clip(t, 0, 1)[:, None] * ab), axis=1)
+        R = float(np.quantile(d[own], 0.9))
+        keep = np.clip((1.6 * R - d) / (0.5 * R), 0, 1) * np.clip((t + 0.15) / 0.15, 0, 1)
+        W[n] = W[n] * keep
+    tot = sum(W[n] for n in names)
+    lone = tot < 1e-6
+    if lone.any():
+        for n in names:
+            W[n] = np.where(lone, W0[n], W[n])
+        tot = sum(W[n] for n in names)
+    return {n: W[n] / tot for n in names}
+
+
 def one_side(W, W0, P):
     """A leg's bones only on its own side: the diffusion carried the left thigh onto the right one where the hi3d skin
     joins the backs of the thighs (and the armpits), and a stride tore a sheet of skin between them."""
@@ -302,6 +407,8 @@ def weights_for(P, piece, ob=None):
             W0 = tail_only(W0, P)
         W = mesh_diffuse(W0, ob, float(B["joints"]["chest"][2]) * 0.07)
         W = one_side(W, W0, P)
+        if not CAT:
+            W = limbs_only(W, W0, P)
         if B.get("_tail_cut"):
             W = tail_only(W, P)
     else:
@@ -344,7 +451,7 @@ def weights_for(P, piece, ob=None):
                 W[n] = W[n] / np.maximum(hj, 1e-9) * new_hj
             else:
                 W[n] = W[n] / rest * (1 - new_hj)
-    return W
+    return lid_weights(W, P)
 
 
 def set_groups(ob, W):
@@ -353,6 +460,148 @@ def set_groups(ob, W):
         idx = np.nonzero(w > 2e-3)[0]
         for i in idx:
             g.add([int(i)], float(w[i]), "REPLACE")
+
+
+# ====================================================================== eyelids
+def eye_frame(look):
+    """Columns: the eye's level look, its lid axis (AN.lid_axis), up."""
+    f = np.array([look[0], look[1], 0.0])
+    f = f / np.linalg.norm(f)
+    return np.stack([f, AN.lid_axis(look), np.array([0.0, 0.0, 1.0])], axis=1)
+
+
+def measure_lids(ob):
+    """Where each eye's opening is, seen from the eyeball's middle (AN.lid_eyes): rays fanned out from it about the eye's
+    lid axis (AN.lid_axis, the axis the lid bones turn about) at a few latitudes across the eye, the first skin each
+    meets within two eye radii. Sets B["_lid_rims"] (per eye: the latitudes off the turn's plane, the upper and lower rims'
+    elevations there (rad, NaN where shut), the eye's frame, the look's elevation) and B["lid_close"]: the turn that brings the upper rim down onto the lower one in the middle of the eye, plus 6 deg so
+    the shut lid tucks past it. Nothing for painted eyes (Maru: the eye is the skin itself, a lid would drag it)."""
+    from mathutils.bvhtree import BVHTree
+    if B.get("painted_eyes"):
+        return None
+    me = ob.data
+    bvh = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    lats = np.radians(np.linspace(-50, 50, 11))
+    rims = []
+    for s, c, r, look in AN.lid_eyes(B):
+        E = eye_frame(look)
+        e0 = math.atan2(look[2], math.hypot(look[0], look[1]))
+        up_, lo_ = [], []
+        for lat in lats:
+            def covered(el):
+                de = np.array([math.cos(lat) * math.cos(e0 + el), math.sin(lat), math.cos(lat) * math.sin(e0 + el)])
+                hit = bvh.ray_cast(mathutils.Vector(c), mathutils.Vector(E @ de), 2.0 * r)
+                # (skin nearer than the eyeball's own surface is under it: the eyeball shows there, a marble set
+                # proud of the face)
+                return hit[0] is not None and hit[3] >= 0.95 * r
+            if covered(0.0):
+                up_.append(np.nan)
+                lo_.append(np.nan)
+                continue
+            el_u = next((math.radians(a) for a in range(1, 120) if covered(math.radians(a))), None)
+            el_l = next((-math.radians(a) for a in range(1, 120) if covered(-math.radians(a))), None)
+            # (no skin over the eyeball above or below within 120 deg: no lid to bring down there)
+            up_.append(el_u if el_u is not None and el_l is not None else np.nan)
+            lo_.append(el_l if el_u is not None and el_l is not None else np.nan)
+        rims.append((lats, np.array(up_), np.array(lo_), E, e0))
+    mid = [(u[5] - l[5]) for _y, u, l, _a, _b in rims if np.isfinite(u[5])]
+    if not mid:
+        # (the cloud's procedural dogs: the eyeball sits proud of the face like a marble, no skin round it to close;
+        # the generated bodies have their eyes set into the skin)
+        log("lids: no lid round the eyes (the eyeball proud of the face); the bones are left unweighted")
+        return None
+    B["_lid_rims"] = rims
+    # (lid_extra_deg: a generated head's lid, its skin coarse, comes down short of the lower rim: it turns further)
+    B["lid_close"] = min(float(np.mean(mid)) + math.radians(B.get("lid_extra_deg", 6.0)), math.radians(130.0))
+    # the push: a lid's skin nearer the eyeball's middle than its radius (an eyeball set proud of the skin) would stay
+    # under it, turned however far: the lid bones grow about the middle as they shut (lid_push at shut) till the
+    # skin of the lid's edge clears the eyeball
+    P = verts_np(ob)
+    push = 1.0
+    for (s, c, r, look), (rho, dist) in zip(AN.lid_eyes(B), lid_rho(P)):
+        cap = dist[rho > 0.8]
+        if len(cap) > 4:
+            push = max(push, 1.06 * r / max(float(np.percentile(cap, 10)), 1e-6))
+    B["lid_push"] = float(min(max(push, B.get("lid_push_min", 1.0)), 1.5))
+    log("lids: opening %s deg, close %.1f deg, push %.2f" % ([round(math.degrees(m), 1) for m in mid],
+                                                           math.degrees(B["lid_close"]), B["lid_push"]))
+    return rims
+
+
+def lid_scale(amount):
+    """Each lid bone's own scale at amount shut (the two together grow by lid_push at 1)."""
+    return (1.0 + (B.get("lid_push", 1.0) - 1.0) * min(max(amount, 0.0), 1.0)) ** 0.5
+
+
+def pose_lids(arm, amount):
+    """Both eyes' lid bones turned down by amount (0 open .. 1 shut) about the head's side axis, half each (lid2 rides
+    on lid), the rest of the pose as it is (previews; the clips key them through gaits.Rig)."""
+    for s, c, r, look in AN.lid_eyes(B):
+        a = amount * B.get("lid_close", 1.0) * 0.5
+        for bn, turn in (("lid_" + s, a), ("lid2_" + s, a)):
+            if bn not in arm.pose.bones:
+                continue
+            # (both bones' heads are at the eyeball's middle: each turns about it in its parent's frame)
+            rest = np.array(arm.data.bones[bn].matrix_local)
+            R = GA.axis_angle(AN.lid_axis(look), turn)
+            M = np.eye(4)
+            M[:3, :3] = R
+            M[:3, 3] = c - R @ c
+            basis = np.linalg.inv(rest) @ M @ rest
+            pb = arm.pose.bones[bn]
+            pb.rotation_mode = "QUATERNION"
+            pb.location, pb.rotation_quaternion, _ = mathutils.Matrix(basis.tolist()).decompose()
+            pb.scale = (lid_scale(amount),) * 3
+    bpy.context.view_layer.update()
+
+
+def lid_weights(W, P):
+    """The skin of each upper lid onto its two lid bones. Each vertex gets the share rho (0..1) of the closing turn it
+    should take: 1 from the upper rim (by yaw across the eye) up over the lid's edge (the edge comes down onto the lower
+    rim), then less and less up the brow (that skin stretches down after it), fading past ~2 eye radii from the
+    eyeball's middle and past the corners of the eye. rho up to 0.5 is lid's weight x 2, above it lid2 takes the rest:
+    a vertex blends between turns at most half the closing apart, so the blend's chord stays outside the eyeball.
+    Taken out of the head's weight only (the lid moves with the skull otherwise)."""
+    rims = B.get("_lid_rims")
+    if not rims or "head" not in W:
+        return W
+    head = W["head"]
+    for (s, c, r, look), (rho, _dist) in zip(AN.lid_eyes(B), lid_rho(P)):
+        w2 = np.clip(rho * 2 - 1, 0, 1)
+        w1 = np.where(rho <= 0.5, rho * 2, 1 - w2)
+        W["lid_" + s] = W.get("lid_" + s, 0) + head * w1
+        W["lid2_" + s] = W.get("lid2_" + s, 0) + head * w2
+        head = head * (1 - w1 - w2)
+    W["head"] = head
+    return W
+
+
+def lid_rho(P):
+    """[(rho, distance from the eyeball's middle)] per eye for points P: the share of the closing turn each takes
+    (lid_weights)."""
+    out = []
+    al = B.get("lid_close", 1.2)
+    for (s, c, r, look), (lats, up_, _lo, E, e0) in zip(AN.lid_eyes(B), B["_lid_rims"]):
+        d = (P - c) @ E                      # the eye's frame: look, lid axis, up
+        dist = np.linalg.norm(d, axis=1)
+        ok = np.isfinite(up_)
+        if not ok.any():
+            out.append((np.zeros(len(P)), dist))
+            continue
+        # (latitude off the plane the lid turns in, and the elevation in it: a turn about the axis keeps the first)
+        lat = np.arctan2(d[:, 1], np.hypot(d[:, 0], d[:, 2]))
+        el = np.arctan2(d[:, 2], d[:, 0]) - e0
+        el = (el + np.pi) % (2 * np.pi) - np.pi
+        tu = np.interp(lat, lats[ok], up_[ok])
+        a = el - tu
+        a1 = 0.3 * al
+        rho = np.clip((a + math.radians(5)) / math.radians(5), 0, 1) * (1 - smooth01((a - a1) / (1.3 * al)))
+        rho = rho * (1 - smooth01((dist - 1.7 * r) / (0.8 * r)))
+        # across: out to the corners of the opening, fading past them
+        la, lb = lats[ok].min(), lats[ok].max()
+        rho = rho * (1 - smooth01((lat - lb) / math.radians(25))) * (1 - smooth01((la - lat) / math.radians(25)))
+        out.append((rho, dist))
+    return out
 
 
 # ====================================================================== eyes, teeth, whiskers
@@ -580,6 +829,12 @@ def build_body_gen():
     log("fitted", facts)
     # its own eyes (the template's place is only a guess on a generated head): bare of fur there, eyeballs set in them
     found = GF.find_eyes(ob, img, B) if img is not None else None
+    hand = AN.gen_eyes_from_head(B, head_json) if os.path.exists(head_json) else None
+    if hand:
+        # (the eyes read by hand off the body, gen/<Breed>/head.json "eyes": they win over the texture's guess; the
+        # eyelid bones and their weights go by them too)
+        found = [(c, r, n, 0) for c, r, n in hand]
+        log("eyes from head.json")
     if found:
         (cl, rl, nl, ml), (cr, rr, nr, mr) = found
         log("eyes found: left %s r %.1f mm (%d texels), right %s r %.1f mm; template was %s" % (
@@ -601,6 +856,12 @@ def build_body_gen():
     decimate(high, 400000)
     if B.get("face_tris"):
         decimate_face(ob, LOD_TRIS[0] + B["face_tris"], B["face_tris"])
+    elif B.get("eye_subdiv") and B.get("eyes_at") and not B.get("painted_eyes"):
+        # the upper lids close over the eyes (lid bones), and the source (Unreal's export) has only a handful of big
+        # triangles round each eye: the lid came down as one flat plate. LOD0 is collapsed a little further and the
+        # skin round the eyes cut in four (the triangles go back to the same count)
+        decimate(ob, LOD_TRIS[0] - 950)
+        log("round the eyes: %d triangles cut in four" % subdivide_eyes(ob))
     else:
         decimate(ob, LOD_TRIS[0])
     piece = AN.body_piece(B)          # only for the skin weights (and the mouth, nose and eye places)
@@ -708,7 +969,7 @@ def render(name, cam, tgt, lens=50, res=(1000, 750)):
 def part_weights(W):
     def tot(prefixes):
         return sum((w for n, w in W.items() if any(n.startswith(p) for p in prefixes)), np.zeros(len(next(iter(W.values())))))
-    return dict(head=tot(["head", "jaw"]), ear=tot(["ear"]), tail=tot(["tail"]),
+    return dict(head=tot(["head", "jaw", "lid_", "lid2_"]), ear=tot(["ear"]), tail=tot(["tail"]),
                 body=tot(["pelvis", "spine", "chest", "neck", "scapula", "root"]),
                 leg=tot(["upperarm", "forearm", "hand", "thigh", "shin", "foot"]), paw=tot(["paw", "toe"]))
 
@@ -1192,7 +1453,7 @@ def make_actions(arm, lib, only=None):
                 rel = sc_ / psc if psc else 1.0
                 pb.location = loc
                 pb.rotation_quaternion = q
-                pb.scale = (rel, 1.0, rel)
+                pb.scale = (rel, 1.0, rel) if not bn.startswith("lid") else (lid_scale(pose.get("lid", 0.0)),) * 3
                 pb.keyframe_insert("location", frame=fi)
                 pb.keyframe_insert("rotation_quaternion", frame=fi)
                 pb.keyframe_insert("scale", frame=fi)
@@ -1342,6 +1603,8 @@ def main():
         o = copy_object(high if GEN else body, "LOD%d" % li)
         decimate(o, LOD_TRIS[li])
         lods.append(o)
+    # the eyelids' turn, from LOD0's eye openings (before the weights: they go by it)
+    measure_lids(body)
     # weights and attributes per LOD
     WL, AL = [], []
     for o in lods:
@@ -1349,6 +1612,14 @@ def main():
             cut_mouth(o)
         Pv, Nv = verts_np(o), normals_np(o)
         W = weights_for(Pv, piece, o)
+        if GEN and B.get("_tail_cut") and WL:
+            W = rear_from(Pv, W, P_lod0, WL[0])
+        if GEN and B.get("_tail_cut"):
+            if not WL:
+                P_lod0 = Pv
+            n = unbridge(o, W)
+            if n:
+                log("%s: %d faces joining the tail to a hind leg deleted" % (o.name, n))
         WL.append(W)
         AL.append(attributes(Pv, Nv, W))
     if "--debug-attr" in FLAGS:
@@ -1419,6 +1690,8 @@ def main():
         snap_to(proxy, lods[0])
         Pv, Nv = verts_np(proxy), normals_np(proxy)
         proxy_W = weights_for(Pv, piece, proxy)
+        if B.get("_tail_cut"):
+            proxy_W = rear_from(Pv, proxy_W, P_lod0, WL[0])
         proxy_A = attributes(Pv, Nv, proxy_W)
     elif GEN:
         proxy = copy_object(lods[2], "ShellProxy")
@@ -1463,6 +1736,13 @@ def main():
         hd = B["head_r"][1] * 9.0
         render("fur_head", tuple(hx + np.array([hd * 0.85, -hd * 0.55, hd * 0.12])), tuple(hx), lens=85, res=(700, 600))
         render("fur_head_front", tuple(hx + np.array([hd, 0.0, hd * 0.05])), tuple(hx), lens=85, res=(700, 600))
+        if B.get("_lid_rims"):
+            # the lids half down and shut (the engine's blink, Rest's heavy lids, Sleep)
+            for nm, amt in (("lids_half", 0.5), ("lids_shut", 1.0)):
+                pose_lids(arm, amt)
+                render(nm, tuple(hx + np.array([hd * 0.85, -hd * 0.55, hd * 0.12])), tuple(hx), lens=85, res=(700, 600))
+                render(nm + "_front", tuple(hx + np.array([hd, 0.0, hd * 0.05])), tuple(hx), lens=85, res=(700, 600))
+            pose_lids(arm, 0.0)
         if B.get("kind") == "dog":
             # the mouth open and the head turned: the skull must stay rigid, the teeth and tongue show
             pb = arm.pose.bones
@@ -1567,7 +1847,12 @@ def export(arm, lods, acts, lib, eye_mat):
            "clips": {n: {"seconds": lib.clips[n][0], "loop": lib.clips[n][1]} for n in acts},
            "speeds_cms": {k: round(float(v) * 100, 1) for k, v in lib.speeds.items()},
            "lod_tris": [sum(len(p.vertices) - 2 for p in o.data.polygons) for o in lods], "shells": LOD_SHELLS,
-           "tails": [n for n, *_ in AN.bones(B) if n.startswith("tail_")]}
+           "tails": [n for n, *_ in AN.bones(B) if n.startswith("tail_")],
+           # the eyelid bones (lid_l, lid_r and their lid2_ children, half the turn each) and the turn that shuts them, for the engine's blinks; none when the skin
+           # was not weighted to them (painted eyes, no opening found)
+           "lids": {"close_deg": round(math.degrees(B["lid_close"]), 2), "push": round(B.get("lid_push", 1.0), 3),
+                    "out_deg": [round(AN.lid_out_deg(look), 2) for _s, _c, _r, look in AN.lid_eyes(B)]}
+           if B.get("_lid_rims") else None}
     json.dump(rig, open(os.path.join(OUT, BREED + "_rig.json"), "w"), indent=1)
     log("rig", rig["lod_tris"], rig["speeds_cms"])
 
