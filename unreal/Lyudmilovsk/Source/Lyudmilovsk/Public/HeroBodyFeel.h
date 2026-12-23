@@ -7,7 +7,7 @@
 class AHeroCharacter;
 class ALyudSky;
 class ALyudSmokeFx;
-struct IConsoleVariable;
+class IConsoleVariable;
 class UHeroReachComponent;
 
 /**
