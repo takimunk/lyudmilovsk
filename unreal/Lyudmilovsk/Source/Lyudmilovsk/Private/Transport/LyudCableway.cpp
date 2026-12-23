@@ -351,7 +351,10 @@ void ALyudCableway::BuildRopes(const LyudTransport::FNetwork& Net, int32 L)
 	// its own movable instances: the spans near the viewer move with the network's rope motion
 	UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this);
 	C->SetMobility(EComponentMobility::Movable);
-	C->SetStaticMesh(BasicShape(TEXT("cyl")));
+	// the rope's own piece (blender/transport/pylons.py SM_TR_Rope: the engine cylinder's frame, 12 smooth sides and no
+	// end caps: 24 triangles, a fraction of the engine cylinder's with its caps; ~1360 pieces); the engine cylinder until the kit has it
+	UStaticMesh* TrRopeMesh = LyudTransportKit::LoadMesh(TEXT("SM_TR_Rope"));
+	C->SetStaticMesh(TrRopeMesh ? TrRopeMesh : BasicShape(TEXT("cyl")));
 	C->SetMaterial(0, Mat(TEXT("rope")));
 	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	// moved every frame near the viewer: out of the Lumen scene, or Lumen recaptures all its instances every frame

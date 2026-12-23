@@ -145,9 +145,28 @@ kept clear of the shelter). The posts and shades are part of the deck's mesh, bo
 halt's ramp comes down to the beach path by the crossing, the island halt's to the island's levelled ground; their
 railings carry the deck's down (square posts, a flat handrail, a mid rail).
 
-Look without the engine: `python3 blender/railway/halt_preview.py OUT [--old] [platform|shelter|from_sea|lamp]` (pip
-`bpy`, Cycles on the CPU): the kit's shelter and nameboard on a deck rebuilt there to `BuildHalt`'s measures (keep
-the two in step), and the shelter's glitch check.
+**Weathered** (2026-12-23): years of salt, gulls and feet, all in the material and the vertex colour (no textures, no
+geometry but each tall pile cut in two lengths). `BuildHalt` paints the deck's mesh (`FLyudMeshKit::VertexPaint`, once at
+build: R grime, G 1 - rust, B 1 - worn paint, A 1 - droppings; white = untouched) by where each vertex sits: the
+posts' feet dirty, the bolts of the headstocks and the railing weeping dark iron stains down the timber, the fascia's top
+edge kicked bare, the handrail and the lamp caps the gulls' (spots on top, runs down the sides), the lamp brackets rusty,
+the green enamel shades chipped to black iron with a rust halo, sooty inside, the white edge line scuffed. Its slots
+are `wx_<paint>` / `wxt_planks` (`RailMaterials.cpp`): the masters `M_RL_Weather` / `M_RL_WeatherTex`
+(`unreal/scripts/make_railway_materials.py`, the HLSL in `railway_weather_hlsl.py`, checked on the CPU by
+`tools/railsim/weather_check.py`) add from the world position the boards worn pale in a patchy lane 0.3..1.7 m in from
+the edge where people wait, grime along the railing's foot, and the piles' tide marks from `MPC_LyudWeather` Tide (a
+salt line over the splash zone, dark wet timber, green weed down to the water, mussel-dark under it; it follows the
+tide). The shelter and the nameboard carry the same channels from `rail_kit.py` (`weather_colours`: the baked shade,
+the tin roof's rust running to the gutter, the bench slats rubbed pale, the posts' feet, the board's frame chipped, gulls
+on the caps and the roof), their `RL_*` paints put on `M_RL_Weather` by `LyudRailMat::Weather`. The ticket box
+(`WeatherTicketBox`, its colours are its vertex colours) gets grime rising from the deck, a rusty foot, a sun-faded lid
+and hand-greyed face. The Low material quality draws the plain paints; before the masters exist the game falls back to
+the old ones.
+
+Look without the engine: `python3 blender/railway/halt_preview.py OUT [--old | --plain] [platform|shelter|from_sea|lamp|
+ticket|rail|shade|piles]` (pip `bpy`, Cycles on the CPU): the kit's shelter and nameboard on a deck rebuilt there to
+`BuildHalt`'s measures and paints (keep the two in step: `paint_deck` is `VertexPaint`), the weathering ported to
+Blender nodes (`--plain`: without it), and the shelter's glitch check.
 
 ## People on the train
 

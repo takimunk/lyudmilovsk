@@ -39,6 +39,8 @@ static TAutoConsoleVariable<int32> CVarCityShow(TEXT("lyud.City.Show"), 1,
 	TEXT("1 the public spaces drawn, 0 all hidden (props, paving, their trees and flowers, the lamps' lights): for A/B frame times in one process."));
 static TAutoConsoleVariable<int32> CVarCityHi3d(TEXT("lyud.City.Hi3d"), 1,
 	TEXT("1 the hi3d town props drawn (statues, sundial, chandeliers...), 0 hidden: for A/B frame times in one process."));
+static TAutoConsoleVariable<int32> CVarCityStreetKit(TEXT("lyud.City.StreetKit"), 1,
+	TEXT("1 the lanes' eye-level kit built at start (footway, gas main, downpipes, window bars, doorsteps, lamp fittings: Content/City/street_kit.json), 0 not (A/B at the next start)."));
 static TAutoConsoleVariable<int32> CVarCityRides(TEXT("lyud.City.Rides"), -1,
 	TEXT("The fair's carousel and Ferris wheel: -1 by the fair's hours, 0 standing, 1 running."));
 static TAutoConsoleVariable<int32> CVarCityIce(TEXT("lyud.City.Ice"), -1,
@@ -343,6 +345,124 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 	{
 		LyudDraw::FitInstanced(C);
 	}
+	// the lanes' eye level (tools/street_kit.py, docs/city_plan.md "At eye level"): the footway, the gas main, downpipes,
+	// window bars, doorsteps and the lamp poles' fittings, a few kit meshes given as vertex arrays in the CityKit's format
+	// (M_CityProp: the flags' joints are its slabs pattern), one instanced set each, no collision, no distance fields; they
+	// were copied bay by bay into the City_Lamps_* chunks before (round 9), ~6 MB more geometry and collision than this
+	if (CVarCityStreetKit.GetValueOnGameThread() != 0)
+	{
+		FString KitText;
+		TSharedPtr<FJsonObject> KitDoc;
+		const FString Path = FPaths::ProjectContentDir() / TEXT("City/street_kit.json");
+		const TArray<TSharedPtr<FJsonValue>>* KitSkins = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* KitMeshes = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* KitItems = nullptr;
+		if (FFileHelper::LoadFileToString(KitText, *Path) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(KitText), KitDoc) && KitDoc
+			&& KitDoc->TryGetArrayField(TEXT("skins"), KitSkins) && KitDoc->TryGetArrayField(TEXT("meshes"), KitMeshes)
+			&& KitDoc->TryGetArrayField(TEXT("items"), KitItems))
+		{
+			auto KitNum = [](const TArray<TSharedPtr<FJsonValue>>& Arr, int32 Slot) { return (float)Arr[Slot]->AsNumber(); };
+			TArray<UInstancedStaticMeshComponent*> KitSets;
+			TArray<TArray<FTransform>> KitXfs;
+			for (const TSharedPtr<FJsonValue>& MV : *KitMeshes)
+			{
+				KitSets.Add(nullptr);
+				KitXfs.AddDefaulted();
+				const TSharedPtr<FJsonObject> KM = MV->AsObject();
+				const TArray<TSharedPtr<FJsonValue>>* VP = nullptr;
+				const TArray<TSharedPtr<FJsonValue>>* VN = nullptr;
+				const TArray<TSharedPtr<FJsonValue>>* VS = nullptr;
+				const TArray<TSharedPtr<FJsonValue>>* VU = nullptr;
+				const TArray<TSharedPtr<FJsonValue>>* VI = nullptr;
+				if (!KM || !KM->TryGetArrayField(TEXT("p"), VP) || !KM->TryGetArrayField(TEXT("n"), VN) || !KM->TryGetArrayField(TEXT("s"), VS)
+					|| !KM->TryGetArrayField(TEXT("uv"), VU) || !KM->TryGetArrayField(TEXT("i"), VI))
+				{
+					continue;
+				}
+				const int32 NV = VP->Num() / 3;
+				const FString KitName = KM->GetStringField(TEXT("name"));
+				if (NV == 0 || VN->Num() != NV * 3 || VS->Num() != NV || VU->Num() != NV * 2 || VI->Num() % 3 != 0)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("LyudPublicSpaces: street kit '%s' is malformed (python3 tools/street_kit.py)"), *KitName);
+					continue;
+				}
+				CityKit::FMesh KitMesh;
+				bool bOk = true;
+				for (int32 V = 0; V < NV && bOk; V++)
+				{
+					const int32 Si = (int32)(*VS)[V]->AsNumber();
+					const TArray<TSharedPtr<FJsonValue>>* Sk = nullptr;
+					if (!KitSkins->IsValidIndex(Si) || !(*KitSkins)[Si]->TryGetArray(Sk) || Sk->Num() < 6)
+					{
+						bOk = false;
+						break;
+					}
+					KitMesh.Pos.Add(FVector3f(KitNum(*VP, 3 * V), KitNum(*VP, 3 * V + 1), KitNum(*VP, 3 * V + 2)));
+					KitMesh.Nrm.Add(FVector3f(KitNum(*VN, 3 * V), KitNum(*VN, 3 * V + 1), KitNum(*VN, 3 * V + 2)).GetSafeNormal());
+					KitMesh.Col.Add(FVector4f(KitNum(*Sk, 0), KitNum(*Sk, 1), KitNum(*Sk, 2), KitNum(*Sk, 3)));
+					KitMesh.UV0.Add(FVector2f(KitNum(*VU, 2 * V), KitNum(*VU, 2 * V + 1)));
+					KitMesh.UV1.Add(FVector2f(KitNum(*Sk, 4), KitNum(*Sk, 5)));
+					KitMesh.UV2.Add(FVector2f::ZeroVector);
+				}
+				for (int32 I = 0; I < VI->Num() && bOk; I++)
+				{
+					const int32 Ix = (int32)(*VI)[I]->AsNumber();
+					bOk = Ix >= 0 && Ix < NV;
+					KitMesh.Idx.Add(Ix);
+				}
+				if (!bOk)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("LyudPublicSpaces: street kit '%s' has a bad skin or index"), *KitName);
+					continue;
+				}
+				// the bays' footway flags and doorstep are walked on: their boxes ("col", m in the kit's frame) collide,
+				// so feet stand on the step; the pipes and fittings stay collision-free (no box, no collision)
+				const TArray<TSharedPtr<FJsonValue>>* KitCols = nullptr;
+				if (KM->TryGetArrayField(TEXT("col"), KitCols))
+				{
+					for (const TSharedPtr<FJsonValue>& ColV : *KitCols)
+					{
+						const TArray<TSharedPtr<FJsonValue>>* Cb = nullptr;
+						if (ColV.IsValid() && ColV->TryGetArray(Cb) && Cb->Num() >= 6)
+						{
+							KitMesh.Collide(FVector(KitNum(*Cb, 0), KitNum(*Cb, 1), KitNum(*Cb, 2)), FVector(KitNum(*Cb, 3), KitNum(*Cb, 4), KitNum(*Cb, 5)));
+						}
+					}
+				}
+				const bool bStreetKitWalked = KitMesh.Colliders.Num() > 0;
+				UStaticMesh* Mesh = KitMesh.Build(this, *(TEXT("SM_Street_") + KitName), bStreetKitWalked);
+				Meshes.Add(Mesh);
+				Tris += KitMesh.Idx.Num() / 3;
+				UInstancedStaticMeshComponent* C = MakeIsm(Mesh, TEXT("Street_") + KitName, bStreetKitWalked, PropMaterial,
+					(float)KM->GetNumberField(TEXT("cull")) * 100.f);
+				C->SetCastShadow(KM->GetBoolField(TEXT("shadow")));
+				C->bAffectDistanceFieldLighting = false;
+				C->bAffectDynamicIndirectLighting = false;
+				KitSets.Last() = C;
+			}
+			for (const TSharedPtr<FJsonValue>& IV : *KitItems)
+			{
+				const TArray<TSharedPtr<FJsonValue>>* It = nullptr;
+				if (!IV->TryGetArray(It) || It->Num() < 7) continue;
+				const int32 Ki = (int32)(*It)[0]->AsNumber();
+				if (!KitSets.IsValidIndex(Ki) || !KitSets[Ki]) continue;
+				const FVector At((*It)[1]->AsNumber(), (*It)[2]->AsNumber(), (*It)[3]->AsNumber());     // Unreal metres
+				KitXfs[Ki].Add(FTransform(FRotator(0.f, KitNum(*It, 4), 0.f), At * 100.0, FVector((*It)[5]->AsNumber(), 1.0, (*It)[6]->AsNumber())));
+			}
+			for (int32 Ki = 0; Ki < KitSets.Num(); Ki++)
+			{
+				if (!KitSets[Ki]) continue;
+				KitSets[Ki]->AddInstances(KitXfs[Ki], false, true);
+				NumProps += KitXfs[Ki].Num();
+				LyudDraw::FitInstanced(KitSets[Ki]);
+			}
+		}
+		else
+		{
+			UE_LOG(LogTemp, Log, TEXT("LyudPublicSpaces: no street kit (%s: python3 tools/street_kit.py)"), *Path);
+		}
+	}
+	Lap(TEXT("street kit"));
 	// fountain stones built from their profiles (the water is ALyudFountain's, from the same numbers)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Fs = nullptr;
@@ -934,7 +1054,15 @@ void ALyudPublicSpaces::Tick(float DeltaSeconds)
 		for (UStaticMeshComponent* C : Cascade) if (C) C->SetVisibility(bRun);
 		// the fake pools follow lyud.CityWindows.Pools (the effects level; ALyudCityWindows owns the variable)
 		static IConsoleVariable* const PoolsVar = IConsoleManager::Get().FindConsoleVariable(TEXT("lyud.CityWindows.Pools"));
-		const bool bPoolsWanted = !PoolsVar || PoolsVar->GetInt() != 0;
+		bool bPoolsWanted = !PoolsVar || PoolsVar->GetInt() != 0;
+		// and only with the eye within their reach (their cull distance, 600 m): from the club, the North or out at sea
+		// the component leaves the view's translucency altogether (same look)
+		const APlayerController* FakePoolPC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+		if (bPoolsWanted && FakePools && FakePoolPC && FakePoolPC->PlayerCameraManager)
+		{
+			const double FakePoolReachCm = 61000.0;
+			bPoolsWanted = FakePools->Bounds.GetBox().ComputeSquaredDistanceToPoint(FakePoolPC->PlayerCameraManager->GetCameraLocation()) < FakePoolReachCm * FakePoolReachCm;
+		}
 		if (bPoolsWanted != bFakePoolsWanted)
 		{
 			bFakePoolsWanted = bPoolsWanted;

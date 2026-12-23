@@ -361,45 +361,55 @@ void ALyudRailTrack::BuildHalt(const TSharedPtr<FJsonObject>& St)
 		const double Pitch = FMath::RadiansToDegrees(FMath::Atan2(Za - Zb, (Sb - Sa) * 100.0));
 		const double Sm = (Sa + Sb) * 0.5, Zm = (Za + Zb) * 0.5, Hl = (Sb - Sa) * 50.0;
 		const FRotator Rp(Pitch, 0.0, 0.0);
-		K.Box(TEXT("tx_planks"), FTransform(Rp, L(Sm, Ym, Zm - 6.0)), FVector(Hl - 1.0, Wd * 0.5, 6.0), true);
-		K.Box(TEXT("white"), FTransform(Rp, L(Sm, Side * (Edge + 12.0), Zm + 0.5)), FVector(Hl, 6.0, 0.6), false);
-		K.Box(TEXT("pile"), FTransform(Rp, L(Sm, Side * (Edge - 2.0), Zm - 16.0)), FVector(Hl, 2.0, 14.0), false);
-		K.Box(TEXT("pile"), FTransform(Rp, L(Sm, Side * (Edge + Wd + 2.0), Zm - 16.0)), FVector(Hl, 2.0, 14.0), false);
+		K.Box(TEXT("wxt_planks"), FTransform(Rp, L(Sm, Ym, Zm - 6.0)), FVector(Hl - 1.0, Wd * 0.5, 6.0), true);
+		K.Box(TEXT("wx_white"), FTransform(Rp, L(Sm, Side * (Edge + 12.0), Zm + 0.5)), FVector(Hl, 6.0, 0.6), false);
+		K.Box(TEXT("wx_pile"), FTransform(Rp, L(Sm, Side * (Edge - 2.0), Zm - 16.0)), FVector(Hl, 2.0, 14.0), false);
+		K.Box(TEXT("wx_pile"), FTransform(Rp, L(Sm, Side * (Edge + Wd + 2.0), Zm - 16.0)), FVector(Hl, 2.0, 14.0), false);
 		for (const double Yo : { Edge + 30.0, Edge + Wd - 30.0 })
 		{
-			K.Box(TEXT("pile"), FTransform(Rp, L(Sm, Side * Yo, Zm - 22.0)), FVector(Hl, 8.0, 10.0), false);
+			K.Box(TEXT("wx_pile"), FTransform(Rp, L(Sm, Side * Yo, Zm - 22.0)), FVector(Hl, 8.0, 10.0), false);
 		}
-		K.Box(TEXT("wood"), FTransform(Rp, L(Sm, Side * Yr, Zm + 108.0)), FVector(Hl + 0.5, 6.5, 2.25), false);
-		K.Box(TEXT("wood"), FTransform(Rp, L(Sm, Side * (Yr - 5.0), Zm + 58.0)), FVector(Hl, 1.75, 4.5), false);
-		K.Box(TEXT("pile"), FTransform(Rp, L(Sm, Side * (Yr - 5.0), Zm + 9.0)), FVector(Hl, 1.5, 8.0), false);
+		K.Box(TEXT("wx_wood"), FTransform(Rp, L(Sm, Side * Yr, Zm + 108.0)), FVector(Hl + 0.5, 6.5, 2.25), false);
+		K.Box(TEXT("wx_wood"), FTransform(Rp, L(Sm, Side * (Yr - 5.0), Zm + 58.0)), FVector(Hl, 1.75, 4.5), false);
+		K.Box(TEXT("wx_pile"), FTransform(Rp, L(Sm, Side * (Yr - 5.0), Zm + 9.0)), FVector(Hl, 1.5, 8.0), false);
 	}
 	// the deck's two ends boxed in
 	for (int32 E = 0; E < 2; E++)
 	{
 		const double Se = E ? P1 : P0;
-		K.Box(TEXT("pile"), FTransform(L(Se + (E ? 0.02 : -0.02), Side * (Edge + Wd * 0.5), Deck(Se) - 16.0)), FVector(2.0, Wd * 0.5 + 4.0, 14.0), false);
+		K.Box(TEXT("wx_pile"), FTransform(L(Se + (E ? 0.02 : -0.02), Side * (Edge + Wd * 0.5), Deck(Se) - 16.0)), FVector(2.0, Wd * 0.5 + 4.0, 14.0), false);
 	}
 	for (double Sx = P0 + 0.05; Sx <= P1 - 0.04; Sx += 1.5)
 	{
-		K.Box(TEXT("wood"), FTransform(L(Sx, Side * Yr, Deck(Sx) + 53.0)), FVector(4.5, 4.5, 53.0), false);
+		K.Box(TEXT("wx_wood"), FTransform(L(Sx, Side * Yr, Deck(Sx) + 53.0)), FVector(4.5, 4.5, 53.0), false);
 	}
 	for (double Sx = P0 + 0.5; Sx <= P1; Sx += 3.0)
 	{
-		K.Box(TEXT("pile"), FTransform(L(Sx, Side * (Edge + Wd * 0.5), Deck(Sx) - 42.0)), FVector(11.0, Wd * 0.5 - 5.0, 10.0), false);
+		K.Box(TEXT("wx_pile"), FTransform(L(Sx, Side * (Edge + Wd * 0.5), Deck(Sx) - 42.0)), FVector(11.0, Wd * 0.5 - 5.0, 10.0), false);
 		const double G = FMath::Max(R->GroundZ(Sx), SeaZcm - 1200.0);
 		if (Deck(Sx) - G > 30.0)
 		{
 			for (const double Yo : { Edge + 30.0, Edge + Wd - 30.0 })
 			{
-				K.Rod(TEXT("pile"), L(Sx, Side * Yo, Deck(Sx) - 52.0), L(Sx, Side * Yo, G - 50.0), 12.f, 8, false, false);
-				K.Rod(TEXT("pile"), L(Sx, Side * Yo, Deck(Sx) - 52.0), L(Sx, Side * Yo, Deck(Sx) - 62.0), 14.f, 8, false, false);
+				// in two lengths: the top 1.2 m carries the bolts' rust streaks in its vertex colour (VertexPaint below)
+				const double Knee = Deck(Sx) - 172.0;
+				if (Knee - (G - 50.0) > 40.0)
+				{
+					K.Rod(TEXT("wx_pile"), L(Sx, Side * Yo, Deck(Sx) - 52.0), L(Sx, Side * Yo, Knee), 12.f, 8, false, false);
+					K.Rod(TEXT("wx_pile"), L(Sx, Side * Yo, Knee), L(Sx, Side * Yo, G - 50.0), 12.f, 8, false, false);
+				}
+				else
+				{
+					K.Rod(TEXT("wx_pile"), L(Sx, Side * Yo, Deck(Sx) - 52.0), L(Sx, Side * Yo, G - 50.0), 12.f, 8, false, false);
+				}
+				K.Rod(TEXT("wx_pile"), L(Sx, Side * Yo, Deck(Sx) - 52.0), L(Sx, Side * Yo, Deck(Sx) - 62.0), 14.f, 8, false, false);
 			}
 			// cross braces between the pair, from under the headstock down to the water (or the sand)
 			const double Top = Deck(Sx) - 60.0, Bot = FMath::Max(G, SeaZcm - 20.0);
 			if (Top - Bot > 60.0)
 			{
-				K.Rod(TEXT("pile"), L(Sx + 0.15, Side * (Edge + 30.0), Top), L(Sx + 0.15, Side * (Edge + Wd - 30.0), Bot), 5.f, 6, false, false);
-				K.Rod(TEXT("pile"), L(Sx + 0.15, Side * (Edge + 30.0), Bot), L(Sx + 0.15, Side * (Edge + Wd - 30.0), Top), 5.f, 6, false, false);
+				K.Rod(TEXT("wx_pile"), L(Sx + 0.15, Side * (Edge + 30.0), Top), L(Sx + 0.15, Side * (Edge + Wd - 30.0), Bot), 5.f, 6, false, false);
+				K.Rod(TEXT("wx_pile"), L(Sx + 0.15, Side * (Edge + 30.0), Bot), L(Sx + 0.15, Side * (Edge + Wd - 30.0), Top), 5.f, 6, false, false);
 			}
 		}
 	}
@@ -417,21 +427,21 @@ void ALyudRailTrack::BuildHalt(const TSharedPtr<FJsonObject>& St)
 		const double Pitch = FMath::RadiansToDegrees(FMath::Atan2(D.Z, Len));
 		const FRotator Rot(Pitch, D.Rotation().Yaw, 0.0);
 		const FVector M = (A + B) * 0.5 - FVector(0, 0, 6.0);
-		K.Box(TEXT("tx_planks"), FTransform(Rot, M), FVector(Len * 0.5 + 10.0, 80.0, 6.0), true);
+		K.Box(TEXT("wxt_planks"), FTransform(Rot, M), FVector(Len * 0.5 + 10.0, 80.0, 6.0), true);
 		for (int32 Sd = -1; Sd <= 1; Sd += 2)
 		{
 			const FVector Off = FRotator(0.0, Rot.Yaw, 0.0).RotateVector(FVector(0, Sd * 78.0, 0));
 			// the deck's railing carried down: a flat handrail and a mid rail on square posts
-			K.Box(TEXT("wood"), FTransform(Rot, M + Off + FVector(0, 0, 103.0)), FVector(D.Size() * 0.5 + 4.0, 6.5, 2.25), false);
-			K.Box(TEXT("wood"), FTransform(Rot, M + Off * 0.94 + FVector(0, 0, 56.0)), FVector(D.Size() * 0.5, 1.75, 4.5), false);
+			K.Box(TEXT("wx_wood"), FTransform(Rot, M + Off + FVector(0, 0, 103.0)), FVector(D.Size() * 0.5 + 4.0, 6.5, 2.25), false);
+			K.Box(TEXT("wx_wood"), FTransform(Rot, M + Off * 0.94 + FVector(0, 0, 56.0)), FVector(D.Size() * 0.5, 1.75, 4.5), false);
 			for (double T = 0.0; T <= 1.0; T += 0.25)
 			{
 				const FVector Pp = FMath::Lerp(A, B, T) + Off;
-				K.Box(TEXT("wood"), FTransform(FRotator(0.0, Rot.Yaw, 0.0), Pp + FVector(0, 0, 48.5)), FVector(4.5, 4.5, 48.5), false);
+				K.Box(TEXT("wx_wood"), FTransform(FRotator(0.0, Rot.Yaw, 0.0), Pp + FVector(0, 0, 48.5)), FVector(4.5, 4.5, 48.5), false);
 				const double G = FMath::Max(R->GroundZ(FMath::Lerp(P0 - Len / 100.0, P0, 1.0 - T)), SeaZcm - 1200.0) - O.Z;
 				if (Pp.Z - G > 40.0)
 				{
-					K.Rod(TEXT("pile"), Pp - FVector(0, 0, 12.0), FVector(Pp.X, Pp.Y, G - 40.0), 10.f, 8, false, false);
+					K.Rod(TEXT("wx_pile"), Pp - FVector(0, 0, 12.0), FVector(Pp.X, Pp.Y, G - 40.0), 10.f, 8, false, false);
 				}
 			}
 		}
@@ -445,24 +455,131 @@ void ALyudRailTrack::BuildHalt(const TSharedPtr<FJsonObject>& St)
 	for (const double Ls : LampS)
 	{
 		const FVector B = L(Ls, Side * (Edge + Wd - 25.0), Deck(Ls));
-		K.Box(TEXT("wood"), FTransform(B + FVector(0, 0, 165.0)), FVector(6.5, 6.5, 165.0), false);
-		K.Box(TEXT("pile"), FTransform(B + FVector(0, 0, 333.0)), FVector(8.5, 8.5, 3.0), false);
-		K.Rod(TEXT("black"), B + FVector(0, Tk * 7.0, 315.0), B + FVector(0, Tk * 50.0, 315.0), 2.2f, 6, false, false);
-		K.Rod(TEXT("black"), B + FVector(0, Tk * 50.0, 315.0), B + FVector(0, Tk * 62.0, 305.0), 2.2f, 6, true, false);
-		K.Rod(TEXT("black"), B + FVector(0, Tk * 7.0, 280.0), B + FVector(0, Tk * 40.0, 315.0), 1.6f, 6, false, false);
+		K.Box(TEXT("wx_wood"), FTransform(B + FVector(0, 0, 165.0)), FVector(6.5, 6.5, 165.0), false);
+		K.Box(TEXT("wx_pile"), FTransform(B + FVector(0, 0, 333.0)), FVector(8.5, 8.5, 3.0), false);
+		K.Rod(TEXT("wx_black"), B + FVector(0, Tk * 7.0, 315.0), B + FVector(0, Tk * 50.0, 315.0), 2.2f, 6, false, false);
+		K.Rod(TEXT("wx_black"), B + FVector(0, Tk * 50.0, 315.0), B + FVector(0, Tk * 62.0, 305.0), 2.2f, 6, true, false);
+		K.Rod(TEXT("wx_black"), B + FVector(0, Tk * 7.0, 280.0), B + FVector(0, Tk * 40.0, 315.0), 1.6f, 6, false, false);
 		K.Lathe(FTransform(B + FVector(0, Tk * 62.0, 293.0)), { FVector2D(0.0, 0.0), FVector2D(23.0, 0.0), FVector2D(24.0, 1.5), FVector2D(6.0, 11.0), FVector2D(0.0, 12.0) },
-			{ TEXT("white"), TEXT("green"), TEXT("green"), TEXT("green") }, 14, false, false);
+			{ TEXT("wx_white"), TEXT("wx_green"), TEXT("wx_green"), TEXT("wx_green") }, 14, false, false);
+	}
+	// the weathering in the vertex colour (M_RL_Weather / M_RL_WeatherTex, unreal/scripts/railway_weather_hlsl.py; white =
+	// untouched): R grime, G 1 - rust streaks, B 1 - worn paint, A 1 - droppings on what looks up. Worked out once
+	// here from where each vertex sits on the halt (along it, out from the edge, over the deck); the material adds the
+	// deck's worn lanes and the piles' tide marks from the world position. blender/railway/halt_preview.py ports it.
+	{
+		const FName WxPile(TEXT("wx_pile")), WxWood(TEXT("wx_wood")), WxWhite(TEXT("wx_white")), WxGreen(TEXT("wx_green")),
+			WxBlack(TEXT("wx_black")), WxPlanks(TEXT("wxt_planks"));
+		K.VertexPaint = [&, WxPile, WxWood, WxWhite, WxGreen, WxBlack, WxPlanks](FName PaintMat, const FVector& VPos, const FVector& VNrm) -> FLinearColor
+		{
+			const FVector Wp = VPos + O;
+			const double Sv = Wp.X / 100.0 - R->X0;
+			const double OutCm = (Wp.Y - O.Y) * Side - Edge;                     // cm from the platform's edge, back to the railing
+			const double Hz = Wp.Z - Deck(FMath::Clamp(Sv, P0, P1));          // cm over the deck
+			const bool bOnDeck = Sv > P0 - 0.06 && Sv < P1 + 0.06;
+			const bool bUp = VNrm.Z > 0.5;
+			float Cr = 1.f, Cg = 1.f, Cb = 1.f, Ca = 1.f;
+			if (PaintMat == WxPlanks)
+			{
+				// the boards' sawn edges grimy, the bays at the deck's ends darker (nobody's feet there)
+				Cr = FMath::Abs(VNrm.Z) < 0.5 ? 0.72f : ((bOnDeck && (Sv - P0 < 0.7 || P1 - Sv < 0.7)) ? 0.84f : 1.f);
+			}
+			else if (PaintMat == WxWhite)
+			{
+				// the edge line scuffed through to the boards; the shades' enamel inside sooty and chipped
+				Cr = Hz > 200.0 ? 0.8f : 0.92f;
+				Cb = Hz > 200.0 ? 0.78f : 0.66f;
+			}
+			else if (PaintMat == WxGreen)
+			{
+				Cb = 0.62f;
+				Cg = Hz < 296.0 ? 0.55f : 0.85f;
+				Ca = VNrm.Z > 0.3 ? 0.5f : 1.f;
+			}
+			else if (PaintMat == WxBlack)
+			{
+				Cg = 0.45f;
+				Cb = 0.8f;
+				Ca = bUp ? 0.75f : 1.f;
+			}
+			else if (PaintMat == WxWood)
+			{
+				if (!bOnDeck)
+				{
+					// the ramp's railing
+					Ca = bUp ? 0.7f : 1.f;
+					Cb = bUp ? 0.75f : 1.f;
+					Cg = 0.85f;
+				}
+				else if (Hz < 15.0)
+				{
+					Cr = 0.6f;        // the posts' feet: dirt and wet
+					Cg = 0.62f;
+				}
+				else if (Hz > 290.0)
+				{
+					Cg = 0.5f;        // the lamp posts' heads under the brackets
+					Ca = bUp ? 0.4f : 1.f;
+				}
+				else if (Hz > 98.0 && Hz < 120.0)
+				{
+					// the handrail: gulls on it, polished pale by hands; the posts' heads where the rail is bolted
+					Ca = bUp ? 0.35f : 0.6f;          // the sides: the droppings' runs
+					Cb = bUp ? 0.62f : 0.85f;
+					Cg = 0.6f;
+				}
+				else if (Hz > 48.0 && Hz < 68.0)
+				{
+					Cg = 0.75f;       // the mid rail's fixings
+				}
+			}
+			else if (PaintMat == WxPile)
+			{
+				if (Hz > 320.0)
+				{
+					Ca = bUp ? 0.3f : 1.f;   // the lamps' caps: a gull's perch
+					Cg = 0.6f;
+				}
+				else if (Hz > 0.0)
+				{
+					Cr = Hz < 5.0 ? 0.6f : 0.85f;   // the kick board's foot
+				}
+				else if (Hz > -34.0)
+				{
+					// the fascia and the end boards: the top edge kicked bare, the nails' rust running down
+					const bool bFace = OutCm < 6.0 || OutCm > 314.0 || !bOnDeck || Sv - P0 < 0.1 || P1 - Sv < 0.1;
+					Cb = bFace && Hz > -8.0 ? 0.68f : 1.f;
+					Cg = bFace && Hz > -8.0 ? 0.6f : 0.9f;
+					Cr = bFace ? 0.92f : 0.7f;      // the stringers in the deck's shade
+				}
+				else if (Hz > -75.0)
+				{
+					Cr = 0.72f;       // the headstocks and the piles' heads, their bolts rusting
+					Cg = 0.45f;
+				}
+				else
+				{
+					Cr = 0.86f;
+				}
+			}
+			return FLinearColor(Cr, Cg, Cb, Ca);
+		};
 	}
 	AddKit(K, FName(*FString::Printf(TEXT("Halt_%s"), *Id)), O, false, true);
+	// the deck's worn lanes run along the line, measured from its centre
+	if (UMaterialInstanceDynamic* Pm = Cast<UMaterialInstanceDynamic>(Mat(TEXT("wxt_planks"))))
+	{
+		Pm->SetVectorParameterValue(TEXT("Deck"), FLinearColor(float(O.Y), float(Edge), float(Wd), 0.f));
+	}
 
 	// the shelter at the back of the deck, open to the track; the nameboard; two lamps
 	const double Mid = S + 3.5;
 	const FVector ShelterAt = R->LineToWorld(Mid, Side * (Edge + Wd - 160.0) / 100.0, 0.0);
-	AddPiece(TEXT("SM_RL_Shelter"), FTransform(FRotator(0.0, Side < 0 ? 180.0 : 0.0, 0.0), FVector(ShelterAt.X, ShelterAt.Y, Deck(Mid))));
+	LyudRailMat::Weather(this, AddPiece(TEXT("SM_RL_Shelter"), FTransform(FRotator(0.0, Side < 0 ? 180.0 : 0.0, 0.0), FVector(ShelterAt.X, ShelterAt.Y, Deck(Mid)))), Mats);
 	const double Nb = S - 9.0;
 	const FVector BoardAt = R->LineToWorld(Nb, Side * (Edge + Wd - 45.0) / 100.0, 0.0);
 	const FVector BoardBase(BoardAt.X, BoardAt.Y, Deck(Nb));
-	AddPiece(TEXT("SM_RL_NameBoard"), FTransform(FRotator(0.0, Side < 0 ? 180.0 : 0.0, 0.0), BoardBase));
+	LyudRailMat::Weather(this, AddPiece(TEXT("SM_RL_NameBoard"), FTransform(FRotator(0.0, Side < 0 ? 180.0 : 0.0, 0.0), BoardBase)), Mats);
 	// the board's words (rail.stop.<id> and the neighbours either way), a widget on each face
 	const TArray<TSharedPtr<FJsonValue>>* AllStops = nullptr;
 	FString Prev = TEXT("rail.stop.tunnel"), Next = TEXT("rail.stop.far");

@@ -59,6 +59,15 @@ public:
 	/** Optional, set before the patch is spawned: the grass's own density 0..1 at a world point (cm). When set it replaces the
 	 *  built-in clump noise: each tuft is kept with that chance and grows 0.7..1.3 by it (Topi's marram on its hummocks). */
 	TFunction<float(const FVector2D&)> DensityAt;
+	/** A band patch (the North's sward along its trail, tools/north.py sward_patches): a line about the actor, cm (X, Y; Z = the
+	 *  sward's half width there). With 2+ points (and no DensityAt) the tufts grow by the distance to it instead of filling the
+	 *  rectangle: none on the trodden track (1..2.2 m), full beside it, thinning out to an edge that wavers 0.7..1.3 x the
+	 *  half width by one world noise (the same for every band patch, so neighbours agree). The rectangle only bounds it. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Grass|Band") TArray<FVector> BandSpine;
+	/** The stretch of BandSpine this patch owns, cm of arc from its first point; past each end the patch's share falls to 0
+	 *  over 2 x BandBlend (the neighbour's rises as much: they cross-fade). Beyond +-1e6: no fade at that end. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Grass|Band") FVector2D BandOwned = FVector2D(-1.0e7, 1.0e7);
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Grass|Band", meta = (ClampMin = "100")) float BandBlend = 2000.f;
 	/** Thin and place the tufts by the outdoor terrain's grass, dune grass and wetness masks (ULyudTerrainMask), by the species' habitat; off, or with no mask built, the whole patch is grown. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Grass") bool bUseTerrainMask = true;
 	/** How far above and below the actor the ground is searched, cm. */

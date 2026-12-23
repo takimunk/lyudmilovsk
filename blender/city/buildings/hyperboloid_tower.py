@@ -127,6 +127,61 @@ def lattice(B):
         ring_beam(d, "CT_SteelWhite", r, z, 0.30, 0.30)
 
 
+def base_dress(B, outer):
+    """The lighthouse base's outside, in the detail mesh (no collision, no new slots): a dark plinth the spray and the
+    mop keep wet, cast-stone pilasters at the sixteen corners and a cornice under the deck's edge, weather streaks run
+    down from the cornice, a steel hood over the door on two tie rods. (round 10: the base was a bare drum)"""
+    N = len(outer)
+    rnd = lambda *v: (math.sin(sum(x * (12.9898 + 7.233 * k) for k, x in enumerate(v))) * 43758.5453) % 1.0
+    door = None
+    for i in range(N):
+        p0, p1 = outer[i], outer[(i + 1) % N]
+        F = Facade(p0, p1)
+        L = F.length
+        m = Mesh()
+        # the plinth, broken at the door
+        spans = [(0.0, L)]
+        if i == 0:
+            door = ((L - 1.25) / 2, (L + 1.25) / 2)
+            spans = [(0.0, door[0] - 0.04), (door[1] + 0.04, L)]
+        for u0, u1 in spans:
+            geom.box(m, "CT_ConcreteDark", u0, u1, 0.0, 0.035, 0.0, 0.42, faces="yYZxX" if i == 0 else "yYZ")
+            geom.box(m, "CT_Stone", u0, u1, 0.0, 0.05, 0.42, 0.47, faces="yYZz" + ("xX" if i == 0 else ""))
+        # the cornice: a cast-stone band and a drip under it
+        geom.box(m, "CT_Stone", 0.0, L, 0.0, 0.07, BASE_H - 0.24, BASE_H, faces="yYZz")
+        geom.box(m, "CT_Stone", 0.0, L, 0.07, 0.1, BASE_H - 0.3, BASE_H - 0.2, faces="yYZzxX")
+        # a pilaster on the corner at u 0 (the wall turns 22.5 deg there: a narrow strip each side of the corner)
+        for u0, u1 in ((0.0, 0.11), (L - 0.11, L)):
+            geom.box(m, "CT_Stone", u0, u1, 0.0, 0.03, 0.47, BASE_H - 0.24, faces="yYxX")
+        # weather streaks: grey runs down from the cornice where the rain drips off it, the door's hood shelters
+        for k in range(2):
+            if rnd(i, k) < 0.35:
+                continue
+            uc = 0.25 + (L - 0.5) * rnd(i, k, 2.0)
+            if door and i == 0 and door[0] - 0.1 < uc < door[1] + 0.1:
+                continue
+            w = 0.07 + 0.1 * rnd(i, k, 3.0)
+            ln = 0.25 + 0.6 * rnd(i, k, 4.0)
+            z1 = BASE_H - 0.3
+            # a soft run: wide under the drip, rounding off, never a spike
+            m.face("CT_ConcreteDark", [(uc - w, 0.004, z1), (uc - w * 0.85, 0.004, z1 - ln * 0.7), (uc - w * 0.4, 0.004, z1 - ln),
+                                       (uc + w * 0.4, 0.004, z1 - ln), (uc + w * 0.85, 0.004, z1 - ln * 0.7),
+                                       (uc + w, 0.004, z1)][::-1])
+        if i == 0:
+            # the hood over the door: a steel plate with a turned-down lip, two tie rods back to the wall
+            u0, u1 = door[0] - 0.25, door[1] + 0.25
+            geom.box(m, "CT_Steel", u0, u1, 0.0, 0.7, 2.55, 2.6, faces="all")
+            geom.box(m, "CT_Steel", u0, u1, 0.66, 0.7, 2.47, 2.55, faces="yYxXz")
+            for uu in (u0 + 0.1, u1 - 0.1):
+                geom.box(m, "CT_Steel", uu - 0.015, uu + 0.015, 0.0, 0.68, 2.6, 2.63, faces="xXZz")
+                geom.box(m, "CT_Steel", uu - 0.012, uu + 0.012, 0.0, 0.03, 2.6, 3.0 - 0.32, faces="xXyY")
+            # rust run under the hood's corners
+            for uu in (u0 + 0.02, u1 - 0.02):
+                m.face("CT_Leather", [(uu - 0.03, 0.004, 2.47), (uu - 0.006, 0.004, 1.9), (uu + 0.006, 0.004, 1.9),
+                                      (uu + 0.03, 0.004, 2.47)][::-1])
+        B.detail.extend(F.apply(m))
+
+
 def base(B):
     N = 16
     ang0 = -math.pi / 2 - math.pi / N          # a segment is centred on the -y direction (the door)
@@ -155,7 +210,7 @@ def base(B):
     B.entrance("door", (mid[0], mid[1], 0.0), 0.0, width=DOOR_W, height=DOOR_H, kind="street", leaves=1)
     # floor slab (inside and a 0.6 m apron out)
     ap = [(CX + (R_WALL + 0.6) * math.cos(ang0 + 2 * math.pi * k / N), CY + (R_WALL + 0.6) * math.sin(ang0 + 2 * math.pi * k / N)) for k in range(N)]
-    B.slab(ap, -0.3, 0.0, "CT_ConcreteDark")
+    B.slab(ap, -0.3, 0.012, "CT_ConcreteDark")   # 12 mm proud of the head's deck: at 0 the two fought (z-fight)
     inner_poly = [(CX + (R_WALL - WALL_T) * math.cos(ang0 + 2 * math.pi * k / N), CY + (R_WALL - WALL_T) * math.sin(ang0 + 2 * math.pi * k / N)) for k in range(N)]
     B.slab(inner_poly, 0.0, 0.03, "CT_Floor")
     # ceiling/deck slab with a round hole for the stair: annular sectors
@@ -177,6 +232,7 @@ def base(B):
         prism(B.m, "CT_Concrete", [a, b, (CX + (R_WALL - 0.05) * (b[0] - CX) / R_WALL, CY + (R_WALL - 0.05) * (b[1] - CY) / R_WALL),
                                    (CX + (R_WALL - 0.05) * (a[0] - CX) / R_WALL, CY + (R_WALL - 0.05) * (a[1] - CY) / R_WALL)],
               BASE_H - 0.4, BASE_H, top=True, bottom=True)
+    base_dress(B, outer)
     keeper_room(B)
     keeper_extras(B)
     keeper_dress(B)

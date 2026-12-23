@@ -61,6 +61,12 @@ scallops). Three more surface layers: **Snow**, **Scoria** (loose cinder; also i
 Sand, Dirt and Mud photos washed toward grey and tinted, so the material samples no more textures than before.
 `tools/north_sim/run.sh ground` builds the generator with clang++ and draws the result without Unreal.
 
+## Topi's foot
+
+East of X ~-1150 `tools/terrain.py` writes one more input byte, `drift` (tools/topi.py: the blown sand off Topi's dunes,
+1 under the dune's foot and thinning toward the town over 10..45 m); TerrainGen lays the Sand layer by it, shaped by
+the ground (hollows, lee, grass roots). Inputs without it build as before. See [topi.md](topi.md) "The dune's foot".
+
 ## Forest floor
 
 Inside the forest the generator adds mossy hummocks, hollows and windthrow pit-and-mound pairs (`ForestFloorRelief`), and

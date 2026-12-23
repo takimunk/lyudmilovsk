@@ -373,7 +373,7 @@ def _street_lamp(mesh, o, a, n, z):
     hood, its flat underside at LAMP_H - 0.08, where ALyudCityWindows puts the glowing lens of 0.4 x 0.55 m)."""
     s0 = C.LANE_W + 0.5
     H = C.LAMP_H
-    conc, dark, steel = mesh.p(CONC), mesh.p(CONC_DARK), mesh.p(DOOR)
+    conc, steel = mesh.p(CONC), mesh.p(DOOR)
     segs = 10
     # the pole: 0.27 m at the foot, 0.15 at the top, a little entasis; the collar over its foot
     rs, cs = [], []
@@ -387,7 +387,9 @@ def _street_lamp(mesh, o, a, n, z):
         ring, c = _ring(o, a, n, 0.0, s0, zz, r, 8)
         rs.append(ring)
         cs.append(c)
-    _smooth_loft(dark, rs, cs, 2.0, caps=(False, True))
+    # the collar painted the bracket's steel grey (round 9; since round 10 the lamp chunks have two materials, one
+    # draw fewer each than the old dark-concrete collar gave them)
+    _smooth_loft(steel, rs, cs, 2.0, caps=(False, True))
     # the bracket: up out of the pole's top, a quarter bend toward the wall, then a gentle run down to the head
     pts = [(s0, z + H - 0.6), (s0, z + H - 0.2)]
     for k in range(1, 5):
@@ -460,13 +462,82 @@ def lanes(mesh):
 
 def lane_lamps(mesh):
     """The street lamps of the lanes, a mesh of their own per chunk (City_Lamps_*): import_world.py gives these a
-    draw distance (LAMP_DRAW_M), so a view over the town draws only the near ones (the far ones' lenses still glow)."""
+    draw distance (LAMP_DRAW_M), so a view over the town draws only the near ones (the far ones' lenses still glow).
+    The lanes' eye-level detail by the lamps (the footway, the pipes on the wall, the poles' plates) is instanced kit
+    (tools/street_kit.py), not in these meshes."""
     for lp in C.lamps():
         b = next(x for x in C.wall_bays(int(lp["wall"][1]) - 1) if x["id"] == lp["bay"])
         if hasattr(mesh, "at"):
             mesh.at(b["mid"][1], b["wall"] + "L")
         o, a, n, l = _frame(b)
         _street_lamp(mesh, o, a, n, b["lower"])
+
+
+def _hash(text, salt=0):
+    """A steady small hash of an id (the walls' door colours use the same sum)."""
+    return sum(ord(c) * (j + 7 + salt) for j, c in enumerate(text))
+
+
+def _rand(text, salt):
+    """0..1, steady per id and salt."""
+    h = (_hash(text, salt) * 2654435761 + salt * 40503) & 0xFFFFFFFF
+    return ((h >> 8) & 0xFFFF) / 65535.0
+
+
+def _tube(prim, o, a, n, pts, r, segs=6, caps=(False, False), tile=1.0):
+    """A round pipe through the points [(u, s, z)] of the bay frame (bends by short straight runs)."""
+    rs, cs = [], []
+    for i, p in enumerate(pts):
+        q0 = pts[max(i - 1, 0)]
+        q1 = pts[min(i + 1, len(pts) - 1)]
+        d = (q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2])
+        ld = math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2) or 1.0
+        d = (d[0] / ld, d[1] / ld, d[2] / ld)          # _ring's frame wants a unit axis
+        ring, c = _ring(o, a, n, p[0], p[1], p[2], r, segs, axis=d)
+        rs.append(ring)
+        cs.append(c)
+    _smooth_loft(prim, rs, cs, tile, caps=caps)
+
+
+def _bend_path(path, rad=0.08, k=3):
+    """A polyline [(u, s, z)] with each inner corner rounded by k points on a circular-ish arc of radius rad."""
+    out = [path[0]]
+    for i in range(1, len(path) - 1):
+        p0, c, p1 = path[i - 1], path[i], path[i + 1]
+        d0 = [c[j] - p0[j] for j in range(3)]
+        d1 = [p1[j] - c[j] for j in range(3)]
+        l0 = math.sqrt(sum(x * x for x in d0)) or 1.0
+        l1 = math.sqrt(sum(x * x for x in d1)) or 1.0
+        rr = min(rad, l0 * 0.45, l1 * 0.45)
+        a0 = [c[j] - d0[j] / l0 * rr for j in range(3)]
+        a1 = [c[j] + d1[j] / l1 * rr for j in range(3)]
+        for t in range(k + 1):
+            f = t / k                                   # quadratic Bezier through the corner
+            out.append(tuple((1 - f) ** 2 * a0[j] + 2 * (1 - f) * f * c[j] + f * f * a1[j] for j in range(3)))
+    out.append(path[-1])
+    return out
+
+
+def _bar(prim, o, a, n, u0, u1, s0, s1, z0, z1, bottom=True, top=True):
+    """A thin bar in front of a face: its front and sides (no back: it stands against the wall or the glass; no
+    bottom for what stands on something or is only seen from above)."""
+    N = (n[0], n[1], 0.0)
+    A = (a[0], a[1], 0.0)
+    B = (-a[0], -a[1], 0.0)
+    _quad(prim, o, a, n, [(u0, s1, z0), (u1, s1, z0), (u1, s1, z1), (u0, s1, z1)], N, 1.0)
+    _quad(prim, o, a, n, [(u1, s1, z0), (u1, s0, z0), (u1, s0, z1), (u1, s1, z1)], A, 1.0)
+    _quad(prim, o, a, n, [(u0, s0, z0), (u0, s1, z0), (u0, s1, z1), (u0, s0, z1)], B, 1.0)
+    if top:
+        _quad(prim, o, a, n, [(u0, s0, z1), (u1, s0, z1), (u1, s1, z1), (u0, s1, z1)], (0, 0, 1), 1.0)
+    if bottom:
+        _quad(prim, o, a, n, [(u1, s0, z0), (u0, s0, z0), (u0, s1, z0), (u1, s1, z0)], (0, 0, -1), 1.0)
+
+
+# the lane's eye level (round 9: the footway, the gas main, downpipes, window bars, doorsteps, the lamp poles' fittings)
+# is tools/street_kit.py's since round 10: small kit meshes placed as instances (ALyudPublicSpaces, street_kit.json),
+# no longer copied into the City_Lamps_* chunks bay by bay. Its sizes:
+FLAG = 1.0              # flag length along the face
+EDGE_W = 0.12           # the footway's edging stone
 
 
 def seawall(mesh):

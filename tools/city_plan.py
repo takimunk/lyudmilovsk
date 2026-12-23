@@ -762,6 +762,8 @@ def cascade():
 
 
 LANE_W = 7.0          # the lane along the foot of W2..W5: asphalt from the face out to 7 m, a kerb on its outer edge
+FOOTWAY_W = 2.0       # the footway of precast flags along the wall's face (tools/city_mesh.py lane_detail), edging included
+FOOTWAY_TOP = 0.075   # its flags' top over the bay's lower level (the asphalt's is 0.05)
 LAMP_EVERY = 4        # a street lamp every fourth bay (~30 m) on the lane's outer edge
 LAMP_H = 5.4
 
