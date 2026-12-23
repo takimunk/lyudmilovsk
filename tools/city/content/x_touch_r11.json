@@ -4,7 +4,7 @@
   "r11_cafe_cake": {
    "prompt": "city.r11.p.cake",
    "minutes": 3,
-   "price": 15,
+   "price": 22,
    "sound": "rest_plate",
    "pose": "stand",
    "give": [
@@ -51,7 +51,7 @@
   "r11_pasty_samovar": {
    "prompt": "city.r11.p.samovar",
    "minutes": 3,
-   "price": 3,
+   "price": 12,
    "sound": "rest_pour",
    "pose": "stand",
    "give": [
@@ -88,7 +88,7 @@
   "r11_bakery_bubliki": {
    "prompt": "city.r11.p.bubliki",
    "minutes": 2,
-   "price": 6,
+   "price": 15,
    "sound": "food_wrap",
    "pose": "stand",
    "give": [

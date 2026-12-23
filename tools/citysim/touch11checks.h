@@ -1,7 +1,7 @@
 // Round 11 (2026-12-23, docs/audits/interior_touch_r11_1222.md): the promenade units' window cake (café), samovar (pasty
 // house), string of bubliki (bakery), matryoshka (souvenirs) and hood dryer (barber); the library's rolling ladder, island of
 // new books and newspapers on poles; Agata's seed cabinet in 3-03 (P-T3H2) and Markych's still life (P-T4H1), on the real
-// data: each has its act and words, the paid ones want their staff and the money and give once (the samovar twice) a day,
+// data: each has its act and words, the paid ones want their staff and the money and give once (the samovar twice) a day at their counters' prices,
 // the first look comes once, the matryoshka opens doll by doll, the shut hours say the unit's closed words, the seeds follow
 // the season, both sets complete and pay once, and a save keeps the stamps, the once-lines and today's counts.
 // Included by citytest.cpp (its CHECK, ReadFile, AtDate).
@@ -30,7 +30,7 @@ inline void Touch11Checks(const std::string& Path)
 	FAsk NoStaff = Ask;
 	NoStaff.StaffOnShift = [](const std::string&, const std::string&) { return false; };
 	FAsk Poor = Ask;
-	Poor.Money = 2;
+	Poor.Money = 10;
 	// weekdays count from Monday = 0; day 3000 is a Tuesday in October (the barber is shut on Mondays)
 	const FWhen Tue = AtDate(1, 11.f, 3000, 1013, 80);
 
@@ -53,11 +53,11 @@ inline void Touch11Checks(const std::string& Path)
 		CHECK(A && Has(A->Prompt) && !A->Sound.empty(), "%s: a prompt in three languages and a sound", M.Things[(size_t)T].Id.c_str());
 	}
 
-	// the café's window cake: 15 roubles, a pastry, the barista must be in, once a day; Sunday's anthill
+	// the café's window cake: 22 roubles (the bar's price), a pastry, the barista must be in, once a day; Sunday's anthill
 	CHECK(M.Check(Cake, Tue, NoStaff) == EVerdict::NoStaff, "no slice while the barista is away");
-	CHECK(M.Check(Cake, Tue, Poor) == EVerdict::NoMoney, "no slice without 15 roubles");
+	CHECK(M.Check(Cake, Tue, Poor) == EVerdict::NoMoney, "no slice without 22 roubles");
 	const FOutcome C1 = M.Run(Cake, Tue, Ask);
-	CHECK(C1.Verdict == EVerdict::Ok && C1.Price == 15 && C1.Give.size() == 1 && C1.Give[0].first == "pastry" && C1.Line == "city.r11.cake.first"
+	CHECK(C1.Verdict == EVerdict::Ok && C1.Price == 22 && C1.Give.size() == 1 && C1.Give[0].first == "pastry" && C1.Line == "city.r11.cake.first"
 		&& C1.Sound == "rest_plate" && M.HasStamp("prom_touch/cake"), "the window cake by the slice (%s, %d roubles)", C1.Line.c_str(), C1.Price);
 	CHECK(M.Check(Cake, Tue, Ask) == EVerdict::DailyDone, "one slice a day");
 	const FOutcome CSun = M.Run(Cake, AtDate(6, 15.f, 3005, 1018, 85), Ask);
@@ -67,17 +67,18 @@ inline void Touch11Checks(const std::string& Path)
 	const FOutcome CNight = M.Run(Cake, AtDate(2, 22.f, 3009, 1022, 89), Ask);
 	CHECK(CNight.bClosed && CNight.Give.empty() && Has(CNight.Line), "after closing the café's shut words, no cake (%s)", CNight.Line.c_str());
 
-	// the samovar: 3 roubles a glass of tea, two a day, poured; the seller must be in
+	// the samovar: 12 roubles a glass (the counter's price) of tea, two a day, poured; the seller must be in
 	CHECK(M.Check(Samovar, Tue, NoStaff) == EVerdict::NoStaff, "no tea while the seller is away");
+	CHECK(M.Check(Samovar, Tue, Poor) == EVerdict::NoMoney, "no tea without 12 roubles");
 	const FOutcome S1 = M.Run(Samovar, Tue, Ask), S2 = M.Run(Samovar, Tue, Ask);
-	CHECK(S1.Verdict == EVerdict::Ok && S1.Price == 3 && S1.Give.size() == 1 && S1.Give[0].first == "tea" && S1.Sound == "rest_pour"
+	CHECK(S1.Verdict == EVerdict::Ok && S1.Price == 12 && S1.Give.size() == 1 && S1.Give[0].first == "tea" && S1.Sound == "rest_pour"
 		&& S1.Line == "city.r11.samovar.first" && S2.Verdict == EVerdict::Ok && S2.Line != S1.Line && M.HasStamp("prom_touch/samovar"),
 		"two glasses from the samovar (%s, %s)", S1.Line.c_str(), S2.Line.c_str());
 	CHECK(M.Check(Samovar, Tue, Ask) == EVerdict::DailyDone, "two glasses a day");
 
-	// the bubliki: 6 roubles, untied off the string, once a day; morning and evening words; shut after 19
+	// the bubliki: 15 roubles (the counter's price), untied off the string, once a day; morning and evening words; shut after 19
 	const FOutcome B1 = M.Run(Bubliki, AtDate(1, 9.f, 3000, 1013, 80), Ask);
-	CHECK(B1.Verdict == EVerdict::Ok && B1.Price == 6 && B1.Give.size() == 1 && B1.Give[0].first == "bubliki" && B1.Sound == "food_wrap"
+	CHECK(B1.Verdict == EVerdict::Ok && B1.Price == 15 && B1.Give.size() == 1 && B1.Give[0].first == "bubliki" && B1.Sound == "food_wrap"
 		&& B1.Line == "city.r11.bubliki.first" && M.HasStamp("prom_touch/bubliki"), "bubliki off the string (%s)", B1.Line.c_str());
 	CHECK(M.Check(Bubliki, AtDate(1, 10.f, 3000, 1013, 80), Ask) == EVerdict::DailyDone, "one string's worth a day");
 	CHECK(M.Run(Bubliki, AtDate(2, 9.f, 3001, 1014, 81), Ask).Line == "city.r11.bubliki.am"
