@@ -812,6 +812,8 @@ void ULyudYardGames::HandleEvents()
 			{
 				bHeroFoundThisRound = true;
 				if (GS) GS->Toast(LyudText::Get(TEXT("yard.toast.found_you")));
+				// the child who found him says so over their head, as they do for each other (only a toast said it)
+				if (E.Other != LyudYard::HeroId) SayLine(E.Other, TEXT("line.yard.found"));
 			}
 			else if (E.Other != LyudYard::HeroId)
 			{
