@@ -479,7 +479,7 @@ static void Outings(bool bPrint)
 	std::map<std::string, int> Size, Best, Now;
 	std::map<std::string, int> ByAct, Half, Lead;
 	long WayMinutes = 0, WayNear = 0, HomeMinutes = 0, HomeNear = 0, KidHome = 0, KidHomeAll = 0, KidHomeWith = 0, KidOut = 0, KidOutWith = 0, Breaths = 0, OldWalk = 0;
-	long WalkPairs = 0, WalkNear = 0, PlayMinutes = 0, MindedMinutes = 0, MindAlone = 0, MindMinutes = 0;
+	long WalkPairs = 0, WalkNear = 0, PlayMinutes = 0, MindedMinutes = 0, ByNeighbour = 0, MindAlone = 0, MindMinutes = 0;
 	for (const FPerson& P : W.People)
 	{
 		if (P.OutingAct >= 0)
@@ -533,6 +533,12 @@ static void Outings(bool bPrint)
 					const FPerson& Q = W.People[(size_t)R];
 					bGrownUp |= Q.Age >= 18 && Q.Household == P.Household;
 					bBy |= Q.Activity == W.MindAct && Q.State == EState::Doing && Q.Household == P.Household && (Q.Pos - P.Pos).Len2D() < 80.f;
+				}
+				// (or a neighbour of their house standing by them in the yard: FWorld::Minded)
+				if (!bBy && W.Minded(P, 40.f))
+				{
+					bBy = true;
+					ByNeighbour += bGrownUp ? 1 : 0;
 				}
 				PlayMinutes += bGrownUp ? 1 : 0;
 				if (bPrint && !bBy)
@@ -690,8 +696,8 @@ static void Outings(bool bPrint)
 		"households keep their weekend outing (%d of %d with two and more of them there together, %d of those whole; %d with one alone)",
 		Kept, (int)Best.size(), Whole, Lone);
 	CHECK(PlayMinutes > 500 && MindedMinutes * 5 > PlayMinutes * 2 && MindAlone * 10 < MindMinutes + 10,
-		"a grown-up stands by while their child plays (%ld of %ld child-minutes; %ld of %ld minding minutes linger after the child has gone)",
-		MindedMinutes, PlayMinutes, MindAlone, MindMinutes);
+		"a grown-up stands by while their child plays (%ld of %ld child-minutes, %ld of them a neighbour; %ld of %ld minding minutes linger after the child has gone)",
+		MindedMinutes, PlayMinutes, ByNeighbour, MindAlone, MindMinutes);
 	CHECK(WalkPairs > 500 && WalkNear * 10 > WalkPairs * 7, "a household out walking keeps together (%ld of %ld person-minutes within 40 m of the first of them)",
 		WalkNear, WalkPairs);
 	CHECK(WayMinutes > 300, "a household sets out for its outing together (%ld of %ld person-minutes on the way with one of theirs within 10 m)",

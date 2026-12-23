@@ -175,6 +175,8 @@ namespace LyudPeople
 		bool bOpen = false;         // "open": entered by its gate and walked by its paths like a room, but out of doors (an allotment's
 		                            // fenced yard): the weather counts there
 		std::string Building;       // the plot / building id (T2-05)
+		int HouseI = -1;            // Building as a number (Index), -1 none
+		bool bYard = false;         // a yard or a playground (Index): where the neighbours keep an eye on the children
 		std::vector<std::string> Windows;   // window ids (T2-05/3-02/w1)
 		std::vector<std::string> Roles;     // a workplace's job roles (waiter, cook, seller, ...)
 		/** A closed loop to go round (the rink: 3 m in from the pond's kerb), anticlockwise seen from above, the first point
@@ -1158,6 +1160,14 @@ namespace LyudPeople
 		/** The household's child (under 12) out at play whom P could keep an eye on: nobody else of the household does
 		 *  already. -1 none. */
 		int ChildToMind(const FPerson& P) const;
+		/** Whether a grown-up keeps an eye on this child at play: one of their own household standing by (80 m), or a neighbour
+		 *  of their house who stands by in the yard within Within m (anybody but Except; Within 0: their own only). */
+		bool Minded(const FPerson& Kid, float Within, int Except = -1) const;
+		/** Those standing by children at play, and the children at play (or on the way to it) in a yard or at a playground (every 2 s,
+		 *  RefreshMinding): the neighbours' look-out (ChildToMind for a neighbour). */
+		std::vector<int> MindersNow, KidsAtPlay;
+		float MindTimer = 0.f;
+		void RefreshMinding();
 		/** The box of the slots of the places on the far islands (4 and beyond: the motor ship), with 30 m around; empty
 		 *  (bFarBox false) without such places (Index()). */
 		bool bFarBox = false;
