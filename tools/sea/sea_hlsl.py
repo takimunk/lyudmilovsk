@@ -682,25 +682,37 @@ else
 // the undersides and the crevices darker: the light comes down from the window above
 float crev = smoothstep(0.62, 0.8, RK.N(q * 0.09 + 2.0)) * (1.0 - mid * 0.5);
 c *= lerp(0.55, 1.0, saturate(n.z * 0.6 + 0.6)) * (1.0 - 0.45 * crev);
+// (each layer's noise only where its parameter is on: the mussels have none of them, the shells only the film; a layer
+// at 0 gives back exactly what it was given, so skipping it changes no pixel)
 // the growth: a brown-green film on the faces turned up, patchy, thinning down the sides
-float patchF = smoothstep(0.3, 0.7, RK.N(q * 0.03 + 9.0) * 0.7 + w2 * 0.3);
-float film = smoothstep(0.05, 0.65, up) * Film * (0.35 + 0.65 * patchF);
-c = lerp(c, lerp(float3(0.11, 0.115, 0.045), float3(0.15, 0.11, 0.05), wz), film * 0.85);
-// Hildenbrandia's red crust on the sides in the shade, in patches
-float crust = Crust * smoothstep(0.55, 0.75, RK.N(q * 0.06 + key * 9.0)) * (1.0 - smoothstep(0.3, 0.8, up)) * (1.0 - film);
-c = lerp(c, float3(0.14, 0.035, 0.03), crust * 0.75);
-// bay barnacles: white specks a centimetre across on the sides, in colonies
-float colony = Crust * smoothstep(0.6, 0.8, RK.N(q * 0.05 + 21.0)) * (1.0 - smoothstep(0.55, 0.9, up));
-if (colony > 0.01 && fine < 0.999)
+float film = 0.0;
+if (Film > 0.0)
 {
-    float3 k = q * 0.9;
-    float3 f = frac(k) - 0.5;
-    float r = RK.R(int3(floor(k)) + int3(7, 3, 1));
-    float dot1 = step(0.55, r) * saturate(1.0 - length(f) * 3.2);
-    c = lerp(c, float3(0.52, 0.5, 0.44), lerp(dot1, 0.08, fine) * colony);
+    float patchF = smoothstep(0.3, 0.7, RK.N(q * 0.03 + 9.0) * 0.7 + w2 * 0.3);
+    film = smoothstep(0.05, 0.65, up) * Film * (0.35 + 0.65 * patchF);
+    c = lerp(c, lerp(float3(0.11, 0.115, 0.045), float3(0.15, 0.11, 0.05), wz), film * 0.85);
 }
-// silt and sand on the flattest tops
-float silt = Silt * smoothstep(0.6, 0.95, up) * smoothstep(0.3, 0.6, RK.N(q * 0.07 + 13.0) * 0.75 + wz * 0.25);
-c = lerp(c, float3(0.36, 0.31, 0.23), silt * 0.85);
+if (Crust > 0.0)
+{
+    // Hildenbrandia's red crust on the sides in the shade, in patches
+    float crust = Crust * smoothstep(0.55, 0.75, RK.N(q * 0.06 + key * 9.0)) * (1.0 - smoothstep(0.3, 0.8, up)) * (1.0 - film);
+    c = lerp(c, float3(0.14, 0.035, 0.03), crust * 0.75);
+    // bay barnacles: white specks a centimetre across on the sides, in colonies
+    float colony = Crust * smoothstep(0.6, 0.8, RK.N(q * 0.05 + 21.0)) * (1.0 - smoothstep(0.55, 0.9, up));
+    if (colony > 0.01 && fine < 0.999)
+    {
+        float3 k = q * 0.9;
+        float3 f = frac(k) - 0.5;
+        float r = RK.R(int3(floor(k)) + int3(7, 3, 1));
+        float dot1 = step(0.55, r) * saturate(1.0 - length(f) * 3.2);
+        c = lerp(c, float3(0.52, 0.5, 0.44), lerp(dot1, 0.08, fine) * colony);
+    }
+}
+if (Silt > 0.0)
+{
+    // silt and sand on the flattest tops
+    float silt = Silt * smoothstep(0.6, 0.95, up) * smoothstep(0.3, 0.6, RK.N(q * 0.07 + 13.0) * 0.75 + wz * 0.25);
+    c = lerp(c, float3(0.36, 0.31, 0.23), silt * 0.85);
+}
 return max(c, 0.0);
 """
