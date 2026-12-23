@@ -167,6 +167,16 @@
   "en": "The Sections' Timetable and the Coach's Notes",
   "ja": "各部の時間割とコーチのメモ"
  },
+ "city.t3.t3_court.fifth": {
+  "ru": "Тренер свистнул и показал на меня: «Пятый, на площадку». Полный матч против «Чаек». Я забил три, один раз попал в собственную ногу, и мы проиграли два очка. Тренер назвал это вторым местом. На шкафчике №5 теперь полоска пластыря, и на ней моё имя.",
+  "en": "The coach blew his whistle and pointed at me: \"Number five, on the court.\" A full game against the Seagulls. I scored three, once hit my own foot, and we lost by two points. The coach called it second place. Locker No. 5 now has a strip of tape with my name on it.",
+  "ja": "コーチが笛を吹いて僕を指さした。「五番、コートへ」。カモメ団との本気の試合。僕は三本決め、一度は自分の足に当て、二点差で負けた。コーチはそれを二位と呼んだ。5番のロッカーには今、絆創膏が一枚、僕の名前つきで貼ってある。"
+ },
+ "city.t3.t3_ware.mine": {
+  "ru": "Вот она, №7, на краю полки, ещё тёплая от печи. Зелёная, как море в хмурый день, две синие крапинки, один бок чуть выше другого. Мастерица постучала по ней ногтем, послушала звон и сказала: «Она живая». Я завернул её в газету, как хлеб.",
+  "en": "There it is, No. 7, at the edge of the shelf, still warm from the kiln. Green as the sea on a grey day, two blue specks, one side a little higher than the other. The potter tapped it with a fingernail, listened to the ring and said: \"It's alive.\" I wrapped it in newspaper like a loaf.",
+  "ja": "あった、7番。棚の端で、まだ窯のぬくもりが残っている。曇りの日の海みたいな緑、青い点が二つ、片側がほんの少し高い。先生が爪で軽くたたいて音を聞き、「この子は生きてるわ」と言った。僕はパンみたいに新聞でくるんだ。"
+ },
  "city.xtx.t3_timetable.1": {
   "ru": "РАСПИСАНИЕ НА НЕДЕЛЮ. Понедельник, среда, пятница, с 15:00 до 19:00: баскетбол, мальчики («Прибой-мл.»). Вторник и четверг, в те же часы: гимнастика, девочки, группа Лидии Павловны. Суббота: до обеда штанга, после обеда игры. Воскресенье: зал на ваше усмотрение, тренера нет, мяч под ответственность того, кто его взял. С 7 до 15 зал свободный, в 11:00 урок физкультуры у 6-го «Б». Зал закрывается в 21:00.",
   "en": "TIMETABLE FOR THE WEEK. Monday, Wednesday, Friday, 15:00 to 19:00: basketball, boys (\"Surf Juniors\"). Tuesday and Thursday, same hours: gymnastics, girls, Lidiya Pavlovna's group. Saturday: weights before lunch, games after. Sunday: the hall is at your discretion, no coach, the ball is the responsibility of whoever took it. From 7 to 15 the hall is free; at 11:00 there is a PE lesson for class 6-B. The hall closes at 21:00.",

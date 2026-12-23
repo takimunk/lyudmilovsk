@@ -404,11 +404,17 @@
    "minutes": 3,
    "sound": "radio_tune",
    "lines": [
-    "city.ps.mic.1",
-    "city.ps.mic.2",
+    {
+     "k": "city.ps.mic.1",
+     "quest": "!store_umbrella.mic"
+    },
+    {
+     "k": "city.ps.mic.2",
+     "quest": "!store_umbrella.mic"
+    },
     {
      "k": "city.ps.mic.d10",
-     "after": 10
+     "quest": "store_umbrella.mic"
     }
    ]
   },

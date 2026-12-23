@@ -40,6 +40,11 @@
   "en": "At weekends the cat sleeps even harder. The keepers swear he's the only one in town who reads the timetable, and his day off is on it.",
   "ja": "週末の猫はいっそう熱心に眠る。町でダイヤを読むのはこの猫だけで、休日もちゃんとダイヤどおりだ、と灯台守たちは言い張る。"
  },
+ "city.px.cat.tea": {
+  "ru": "Я поставил перед корзиной блюдце с остывшим чаем, как полагается. Кот открыл один глаз, понюхал пар и медленно моргнул: одобрено. Под чашками на столе нашлась записка: «Спасибо, незнакомец. Ты заварил лучше Арама, только ему не говори». Рядом пятнадцать рублей.",
+  "en": "I set a saucer of cooled tea before the basket, as is proper. The cat opened one eye, sniffed the steam and blinked slowly: approved. Under the cups on the table there was a note: \"Thank you, stranger. You brew better than Aram, just don't tell him.\" Fifteen roubles beside it.",
+  "ja": "作法どおり、冷ましたお茶の受け皿をかごの前に置いた。猫は片目をあけて湯気をかぎ、ゆっくりまばたきした。合格だ。机のカップの下にメモがあった。「ありがとう、見知らぬ人。アラムよりおいしくいれたね。彼には内緒で」。横に十五ルーブル。"
+ },
  "city.px.keeper_cat.prompt": {
   "ru": "E — погладить кота",
   "en": "E — stroke the cat",

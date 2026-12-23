@@ -430,7 +430,8 @@
      "h": [
       13,
       19
-     ]
+     ],
+     "quest": "!t3_fifth.play"
     },
     {
      "k": "city.t3.t3_court.2",
@@ -438,7 +439,8 @@
      "h": [
       13,
       19
-     ]
+     ],
+     "quest": "!t3_fifth.play"
     },
     {
      "k": "city.t3.t3_court.3",
@@ -446,19 +448,27 @@
      "h": [
       19,
       13
-     ]
+     ],
+     "quest": "!t3_fifth.play"
     },
     {
      "k": "city.t3.t3_court.4",
-     "d": "mon-fri"
+     "d": "mon-fri",
+     "quest": "!t3_fifth.play"
     },
     {
      "k": "city.t3.t3_court.5",
-     "d": "mon-fri"
+     "d": "mon-fri",
+     "quest": "!t3_fifth.play"
     },
     {
      "k": "city.t3.t3_court.6",
-     "d": "sun"
+     "d": "sun",
+     "quest": "!t3_fifth.play"
+    },
+    {
+     "k": "city.t3.t3_court.fifth",
+     "quest": "t3_fifth.play"
     }
    ]
   },
@@ -825,31 +835,42 @@
    "lines": [
     {
      "k": "city.t3.t3_ware.1",
-     "d": "mon"
+     "d": "mon",
+     "quest": "!t3_bowl.take"
     },
     {
      "k": "city.t3.t3_ware.2",
-     "d": "tue"
+     "d": "tue",
+     "quest": "!t3_bowl.take"
     },
     {
      "k": "city.t3.t3_ware.3",
-     "d": "wed"
+     "d": "wed",
+     "quest": "!t3_bowl.take"
     },
     {
      "k": "city.t3.t3_ware.4",
-     "d": "thu"
+     "d": "thu",
+     "quest": "!t3_bowl.take"
     },
     {
      "k": "city.t3.t3_ware.5",
-     "d": "fri"
+     "d": "fri",
+     "quest": "!t3_bowl.take"
     },
     {
      "k": "city.t3.t3_ware.6",
-     "d": "sat"
+     "d": "sat",
+     "quest": "!t3_bowl.take"
     },
     {
      "k": "city.t3.t3_ware.7",
-     "d": "sun"
+     "d": "sun",
+     "quest": "!t3_bowl.take"
+    },
+    {
+     "k": "city.t3.t3_ware.mine",
+     "quest": "t3_bowl.take"
     }
    ]
   },
