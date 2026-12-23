@@ -160,7 +160,9 @@ class Player:
             g.advance(F.BIRD_FEEDER_VISIT_MIN)
             g.event('feeder_visit', SPECIES_FOR_ANY if o.target in ('*', '') else o.target, 0)
         elif w.kind == 'tame':
-            g.advance(F.BIRD_TAME_MIN)
+            # at a filled feeder the crude long wait; from the palm (the birds quest: bird_tamed * at the club door) the
+            # first bird comes within a minute or two (docs/audits/first_days_birds_1222.md)
+            g.advance(F.BIRD_TAME_MIN if low(o.place) in g.feeders else F.BIRD_PALM_TAME_MIN)
             g.tamed.add(low(o.target))
             g.event('bird_tamed', o.target, 0)
         elif w.kind == 'call':
