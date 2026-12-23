@@ -1682,8 +1682,22 @@ void ULyudGarden::TickNeighbour(float DeltaTime)
 		LastAdvice.Reset();
 		NeighbourSay(Pick(TEXT("line.garden.hello"), 3, LastAdvice, (uint32)Today()));
 	}
+	else if (bWant && NeighbourBody)
+	{
+		NeighbourStayClock = 0.f;
+	}
 	else if (!bWant && NeighbourBody)
 	{
+		// her hours over (or the rain come) while he is looking at her from close by: she stays at her bed until he looks
+		// away or walks off (she was gone between two frames in front of him), for two minutes at most
+		const APawn* Watcher = UGameplayStatics::GetPlayerPawn(this, 0);
+		NeighbourStayClock += DeltaTime;
+		if (bNear && Watcher && NeighbourStayClock < 120.f && NeighbourBody->WasRecentlyRendered(0.25f)
+			&& FVector::DistSquared2D(Watcher->GetActorLocation(), NeighbourBody->GetActorLocation()) < FMath::Square(2500.0))
+		{
+			return;
+		}
+		NeighbourStayClock = 0.f;
 		NeighbourBody->Destroy();
 		NeighbourBody = nullptr;
 		Life->SetPresentedExternally(NeighbourId, false);

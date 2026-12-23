@@ -209,7 +209,9 @@ private:
 	float NeighbourTaskEnd = 0.f;
 	int32 NeighbourTask = 0;
 	int32 NeighbourTaskCount = 0;
-	UPROPERTY(Transient) TObjectPtr<AActor> JarActor;
+	/** Her body kept while he is looking at her after her hours (or the rain) are over: gone when he looks away or walks
+	 *  off, not in front of him; the most it is kept (real seconds). */
+	float NeighbourStayClock = 0.f;
 	/** What each plant slot shows (re-shaped only when it moves this much). */
 	TArray<float> PlantGrowth;
 	TArray<FString> PlantSpecies;
