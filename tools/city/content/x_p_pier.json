@@ -47,21 +47,24 @@
      "h": [
       6,
       12
-     ]
+     ],
+     "quest": "!px_tea.cat"
     },
     {
      "k": "city.px.cat.2",
      "h": [
       12,
       19
-     ]
+     ],
+     "quest": "!px_tea.cat"
     },
     {
      "k": "city.px.cat.3",
      "h": [
       19,
       6
-     ]
+     ],
+     "quest": "!px_tea.cat"
     },
     {
      "k": "city.px.cat.4",
@@ -69,7 +72,12 @@
      "h": [
       6,
       21
-     ]
+     ],
+     "quest": "!px_tea.cat"
+    },
+    {
+     "k": "city.px.cat.tea",
+     "quest": "px_tea.cat"
     }
    ],
    "any_hour": true,
