@@ -8,7 +8,13 @@
 #   tools/audiosim/run.sh walk               the surf from the club's cliff top down to the waterline
 #   tools/audiosim/run.sh places             the indoor places: the bed inside each in every weather, steps, layers
 #   tools/audiosim/run.sh outdoor [place]     round 4: the outdoor places at 9, 13, 20 and 0:30 h through six kinds of day
+#   tools/audiosim/run.sh north              the North: the steaming cone's far grumble by place, the valley's vents in step or not
+#   tools/audiosim/run.sh map [--rev REV]    every room on the map by ear (map_ear.py): silent, one loop alone, alike, in step
 set -e
+if [ "$1" = "map" ]; then
+	shift
+	exec python3 "$(dirname "$0")/map_ear.py" "$@"
+fi
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$ROOT/unreal/Lyudmilovsk/Source/Lyudmilovsk/Private"
 mkdir -p "$ROOT/Saved/AudioSim"

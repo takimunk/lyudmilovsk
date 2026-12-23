@@ -740,7 +740,7 @@ void ALyudFunfair::SetLaneSounds(bool bPlay)
 			return;
 		}
 		// (a pool not imported yet gives nothing: asked again at the next check, a map lookup)
-		if (UAudioComponent* L = E.At.IsValid() ? Sound->AttachLoop(E.Pool, E.At.Get(), Top, E.bClose) : nullptr)
+		if (UAudioComponent* L = E.At.IsValid() ? Sound->AttachLoop(E.Pool, E.At.Get(), Top, E.bClose, 0.f, 0.03f) : nullptr)
 		{
 			// each from its own place in the loop (every loop is 4 s or longer), so the crowd's two takes over three
 			// points never speak in step

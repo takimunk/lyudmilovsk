@@ -63,6 +63,15 @@ namespace DaySim
 		{ "market", -65.f, 858.f, 7.f, 0.5f, 0.3f, 0.f, true, -1 },
 		{ "forest_deep", -350.f, -350.f, 61.f, 0.3f, 0.15f, 1.f, false, -1, 0.9f, 0.f, 0.f },
 		{ "town_beach", 150.f, 1000.f, 1.f, 1.1f, 0.f, 0.f, false, -1, 0.f, 0.f, 0.f },
+		// docs/audits/sound_places_1223.md: the places of the map (Content/UI/map.json) the rounds before did not walk:
+		// Akademgorodok's lanes, the Sun Square, the cliff's lookout and the Mayak lighthouse on the south coast, the old
+		// orchard and the spring's ravine in the upland's edge (heights over the datum from the club's door at 43 m)
+		{ "academ", -240.f, 625.f, 20.f, 0.5f, 0.5f, 0.15f, true, -1 },
+		{ "square", 16.3f, 905.f, 7.f, 0.6f, 0.25f, 0.f, true, GroundPaving },
+		{ "cliff_lookout", 83.8f, -236.f, 45.f, 1.25f, 0.f, 0.15f, false, -1, 0.f, 0.7f, 0.f },
+		{ "mayak", 105.f, -426.f, 58.f, 1.3f, 0.f, 0.f, true, GroundPaving },
+		{ "old_orchard", -372.f, 196.f, 10.f, 0.55f, 0.8f, 0.05f, false, -1, 0.f, 0.8f, 0.f },
+		{ "spring_ravine", -584.f, 104.f, 15.f, 0.35f, 0.5f, 0.5f, false, -1, 0.8f, 0.f, 0.f },
 	};
 
 	/** The tide: the water's level against the datum, m (0 high .. -3 at an average low; 12.42 h). */
@@ -211,6 +220,7 @@ namespace DaySim
 		In.SurfHeightM = M.Hs * 0.8f;
 		In.OverWater = bOver ? 1.f : 0.f;
 		In.TownDistM = M.TownDist;
+		In.AcademDistM = std::sqrt((Pl.X + 240.2f) * (Pl.X + 240.2f) + (Pl.Y - 625.f) * (Pl.Y - 625.f));
 		In.Canopy = std::min(Pl.Conifer + 0.5f * Pl.Leafy * Season, 1.f);
 		M.Murmur = Day::TownMurmur(In);
 		M.Crickets = Day::CricketChorus(In);
@@ -479,7 +489,8 @@ namespace DaySim
 	 *  the music's mood. */
 	void PlacesTable(FWorld& W, const std::vector<FDayPick>& Days, const char* Only)
 	{
-		const char* Mine[] = { "promenade", "town_beach", "pier_head", "market", "brook_bridge", "boardwalk", "brook_mouth", "belvedere", "forest_edge", "forest_deep" };
+		const char* Mine[] = { "promenade", "town_beach", "pier_head", "market", "brook_bridge", "boardwalk", "brook_mouth", "belvedere", "forest_edge", "forest_deep",
+			"academ", "square", "cliff_lookout", "mayak", "old_orchard", "spring_ravine" };
 		const char* Kinds[] = { "clear_summer", "storm_summer", "rain_autumn", "fog_spring", "clear_winter", "snow_winter" };
 		const float Hours[] = { 9.f, 13.f, 20.f, 24.5f };
 		const char* VoiceName[NumVoices] = { "wind", "leaves", "surf", "rain", "crickets", "thunder", "snow", "drips", "ice", "signal", "steps" };
@@ -708,6 +719,17 @@ int DayTest()
 		Far.TownDistM = 2400.f;
 		Far.SeaDistM = 2000.f;
 		Check(Day::TownMurmur(Far) == 0.f && FarTown < 0.9f, "no town murmur in the North 2.4 km off; less of it from the forest over the club", Day::TownMurmur(Far), FarTown);
+	}
+	{
+		// Akademgorodok: the town's murmur at half its level among the institutes, the town's own 160 m out (the market's)
+		Day::FDayInput Lanes, Market;
+		Lanes.SeaDistM = Market.SeaDistM = 900.f;
+		Lanes.TownDistM = 290.f;
+		Lanes.AcademDistM = 20.f;
+		Market.TownDistM = 240.f;
+		Market.AcademDistM = 280.f;
+		const float L = Day::TownMurmur(Lanes), Mk = Day::TownMurmur(Market);
+		Check(L > 0.45f * Mk && L < 0.55f * Mk && Day::CampusHush(160.f) == 1.f, "Akademgorodok: the town's murmur half as loud as at the market, all of it 160 m out", L, Mk);
 	}
 	{
 		// the murmur and the crickets never step: every five minutes of a year at the street, under an eighth of their

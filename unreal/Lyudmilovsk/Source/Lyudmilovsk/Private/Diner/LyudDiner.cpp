@@ -783,7 +783,7 @@ void ALyudDiner::UpdateSound()
 	{
 		if (bOn && !Loop)
 		{
-			Loop = Scape->AttachLoop(Pool, At, Volume, true, 2.5f);
+			Loop = Scape->AttachLoop(Pool, At, Volume, true, 2.5f, 0.03f);
 		}
 		else if (!bOn && Loop)
 		{

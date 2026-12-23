@@ -45,6 +45,7 @@
 #include "Sound/SoundBase.h"
 #include "UI/LyudGameScreen.h"
 #include "UI/LyudLeaveKey.h"
+#include "UI/SLyudFade.h"
 
 namespace LyudRest
 {
@@ -810,7 +811,7 @@ void ALyudRestaurant::BeginPlay()
 
 void ALyudRestaurant::EndPlay(const EEndPlayReason::Type Reason)
 {
-	CloseMenu();
+	CloseMenu(true);
 	ReleaseWaiter();
 	ReleaseCook();
 	for (FProp& Pr : Props)
@@ -1613,7 +1614,7 @@ void ALyudRestaurant::OpenMenu()
 	UE_LOG(LogTemp, Display, TEXT("RESTTEST menu open (%d dishes, festival %d)"), Menu().Num(), IsFestival(this) ? 1 : 0);
 }
 
-void ALyudRestaurant::CloseMenu()
+void ALyudRestaurant::CloseMenu(bool bAtOnce)
 {
 	if (!Menu_.IsValid())
 	{
@@ -1623,7 +1624,23 @@ void ALyudRestaurant::CloseMenu()
 	{
 		if (UGameViewportClient* Viewport = World->GetGameViewport())
 		{
-			Viewport->RemoveViewportWidgetContent(Menu_.ToSharedRef());
+			const TSharedRef<SWidget> Going = Menu_.ToSharedRef();
+			if (bAtOnce)
+			{
+				Viewport->RemoveViewportWidgetContent(Going);
+			}
+			else
+			{
+				// the card and its shade fade in place (no slide: the shade covers the screen) and leave the viewport then
+				SLyudFade::FadeAway(Going, [WeakViewport = TWeakObjectPtr<UGameViewportClient>(Viewport), WeakGoing = TWeakPtr<SWidget>(Going)]
+				{
+					UGameViewportClient* V = WeakViewport.Get();
+					if (const TSharedPtr<SWidget> G = WeakGoing.Pin(); V && G.IsValid())
+					{
+						V->RemoveViewportWidgetContent(G.ToSharedRef());
+					}
+				}, LyudFadeTime::Out, FVector2f(0.f, 0.f));
+			}
 		}
 	}
 	Menu_.Reset();

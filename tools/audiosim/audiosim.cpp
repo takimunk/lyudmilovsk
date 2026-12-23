@@ -650,6 +650,7 @@ int main(int Argc, char** Argv)
 	if (!std::strcmp(Cmd, "day")) return DayMain(Argc, Argv);
 	if (!std::strcmp(Cmd, "walk")) return DayMain(Argc, Argv);
 	if (!std::strcmp(Cmd, "places")) return PlacesMain(Argc, Argv);
+	if (!std::strcmp(Cmd, "north")) return PlacesMain(Argc, Argv);
 	if (!std::strcmp(Cmd, "outdoor")) return DayMain(Argc, Argv);
 	return Test();
 }

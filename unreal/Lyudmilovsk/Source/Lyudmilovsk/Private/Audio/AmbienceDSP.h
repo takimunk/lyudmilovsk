@@ -208,7 +208,8 @@ namespace LyudAudio
 		/** Adds Num stereo frames (separate channels) for these params. */
 		void Render(float* L, float* R, int Num, const FAmbienceParams& P);
 		/** A lightning strike DistanceM away (the crack and rumble arrive after the sound's travel), at Pan. */
-		void Strike(float DistanceM, float Pan);
+		/** A thunder clap DistanceM off (Pan -1..1); Gain < 1 a quieter roll (the North's cone grumbling, SoundscapePlaces.h). */
+		void Strike(float DistanceM, float Pan, float Gain = 1.f);
 		/** A footstep of the listener now (Strength ~1 a walk, ~1.4 a run): its sound comes from the ground in the
 		 *  params (snow, slush, puddles, ice, wet or dry earth). */
 		void Footstep(float Strength, float Pan) { WeatherV.Footstep(Strength, Pan); }
