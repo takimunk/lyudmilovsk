@@ -208,11 +208,21 @@ bool ALyudPublicSpaces::Build(const TSharedPtr<FJsonObject>& Doc)
 				const FString Skin = B->GetStringField(TEXT("skin"));
 				const FVector C = VecField(B, TEXT("c"), 1.0), S = VecField(B, TEXT("size"), 1.0);
 				const float Yaw = B->GetNumberField(TEXT("yaw"));
-				const FIntPoint CellXY(FMath::FloorToInt(C.X / 100.0), FMath::FloorToInt(C.Y / 100.0));
+				FIntPoint CellXY(FMath::FloorToInt(C.X / 100.0), FMath::FloorToInt(C.Y / 100.0));
+				// "cell": [x, y] merges a block into another cell's mesh (the Sun Square's paving rays go into the
+				// fountain's granite cell, no mesh of their own); "flush": stones lying a few mm proud take no collision
+				const TArray<TSharedPtr<FJsonValue>>* CellPick = nullptr;
+				if (B->TryGetArrayField(TEXT("cell"), CellPick) && CellPick->Num() == 2)
+				{
+					CellXY = FIntPoint((int32)(*CellPick)[0]->AsNumber(), (int32)(*CellPick)[1]->AsNumber());
+				}
 				FCell& Ce = Cells.FindOrAdd(FString::Printf(TEXT("%s_%d_%d"), *Skin, CellXY.X, CellXY.Y));
 				if (Ce.M.Pos.Num() == 0) Ce.Origin = FVector(CellXY.X * 100.0 + 50.0, CellXY.Y * 100.0 + 50.0, C.Z);
 				CityKit::AddBlock(Ce.M, C - Ce.Origin, Yaw, S, Skin, C.Z);
-				Coll->AddInstance(FTransform(FRotator(0.f, Yaw, 0.f), C * 100.0, S), true);
+				if (!B->HasField(TEXT("flush")))
+				{
+					Coll->AddInstance(FTransform(FRotator(0.f, Yaw, 0.f), C * 100.0, S), true);
+				}
 				NumBlocks++;
 			}
 		}
