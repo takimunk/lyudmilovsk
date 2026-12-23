@@ -167,9 +167,70 @@ void ASeedHandful::Toss(const FVector& Velocity)
 	SetActorTickEnabled(true);
 }
 
+void ASeedHandful::Fly(const FVector& Velocity, float Seconds, const FVector& Land)
+{
+	if (bFalling || bFlying || bLanded)
+	{
+		return;
+	}
+	bFlying = true;
+	FallTime = 0.f;
+	FallVelocity = Velocity;
+	FlyFrom = GetActorLocation();
+	FlyLand = Land;
+	FlyFor = FMath::Max(Seconds, 0.1f);
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	SetActorTickEnabled(true);
+}
+
+void ASeedHandful::LieScattered(const FVector& Where, float Radius)
+{
+	bFlying = false;
+	bFalling = false;
+	bLanded = true;
+	SetActorTickEnabled(false);
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	FRandomStream Rand((int32)(GetUniqueID() & 0x7fffffff));
+	SetActorLocationAndRotation(Where, FRotator(0.f, Rand.FRand() * 360.f, 0.f));
+	SetActorScale3D(FVector::OneVector);
+	// every grain flat on the ground (a seed on its side, millet a little ball), spread from the middle outward, most of them
+	// near it; the order kept (seeds first, as built) so pecking (SetLeft) takes them from all over
+	for (UInstancedStaticMeshComponent* C : { Seeds.Get(), Millet.Get() })
+	{
+		const bool bSeed = C == Seeds;
+		const int32 N = C->GetInstanceCount();
+		for (int32 I = 0; I < N; ++I)
+		{
+			const float R = Radius * FMath::Pow(Rand.FRand(), 0.8f);
+			const float A = Rand.FRand() * 2.f * PI;
+			const FVector P(R * FMath::Cos(A), R * FMath::Sin(A), bSeed ? 0.15f : 0.11f);
+			const FVector Scale = bSeed ? FVector(1.f, 0.5f, 0.3f) * 0.01f * Rand.FRandRange(0.85f, 1.15f) : FVector(0.0022f);
+			C->UpdateInstanceTransform(I, FTransform(FRotator(Rand.FRandRange(-8.f, 8.f), Rand.FRand() * 360.f, Rand.FRandRange(-8.f, 8.f)), P, Scale),
+				false, false, true);
+		}
+	}
+	SeedsShown = SeedCount;
+	MilletShown = MilletCount;
+}
+
 void ASeedHandful::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (bFlying)
+	{
+		// along the throw's arc, the heap opening into a loose cloud of grains as it flies (the actor's scale: no instance
+		// is touched in flight), then down on the ground, scattered
+		FallTime += DeltaSeconds;
+		const float T = FMath::Min(FallTime, FlyFor);
+		SetActorLocation(FlyFrom + FallVelocity * T + FVector(0.f, 0.f, -0.5f * 980.f * T * T));
+		const float Open = T / FlyFor;
+		SetActorScale3D(FVector(1.f + 2.2f * Open, 1.f + 2.2f * Open, FMath::Max(0.35f, 1.f - 0.65f * Open)));
+		if (FallTime >= FlyFor)
+		{
+			LieScattered(FlyLand, 14.f);
+		}
+		return;
+	}
 	if (!bFalling)
 	{
 		return;

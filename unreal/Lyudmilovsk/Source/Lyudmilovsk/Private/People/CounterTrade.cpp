@@ -16,6 +16,9 @@
 #include "LyudText.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "HeroReachComponent.h"
+#include "People/CounterService.h"
+#include "People/LyudHandOff.h"
 #include "People/PeopleLife.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -269,11 +272,13 @@ void ULyudCounterTradeSubsystem::Tick(float)
 		ULyudFishingState* State = ULyudFishingState::Get(this);
 		FText Said;
 		bool bFishTaken = false;      // the catch changed hands (not "no money"): the seller's hand goes out for it
+		int32 Paid = 0;               // roubles the seller paid for the catch
 		if (State && Deal == EFishDeal::Sell)
 		{
 			if (const int32 Got = State->SellAll(this); Got > 0)
 			{
 				Said = LyudText::Get(TEXT("ui.shop.sold_fish"), { FStringFormatArg(Got) });
+				Paid = Got;
 				bFishTaken = true;
 			}
 		}
@@ -304,12 +309,29 @@ void ULyudCounterTradeSubsystem::Tick(float)
 					Hand->TouchToward(Halfway, 0.55f, 0.6f, this, 80.f);
 				}
 			}
-			// money changed hands (the catch paid for, or the frying paid): coins on the counter between them
-			if (ULyudSoundscapeSubsystem* Sound = bFishTaken ? ULyudSoundscapeSubsystem::Get(this) : nullptr)
+			// money changed hands. The catch paid for: once the seller's hand is back with the fish, the money is counted out
+			// onto the counter coin by coin and his hand sweeps it up (ULyudHandOff::ShowChange); the frying paid: his own
+			// fingers put the coins down on the counter by the cook, heard as they get there
+			ANpcBody* Payer = bFishTaken && Deal == EFishDeal::Sell && People && CachePerson.IsValidIndex(Best)
+				? Cast<ANpcBody>(People->GetShownBody(CachePerson[Best])) : nullptr;
+			const ULyudCounterService* Service = ULyudCounterService::Get(this);
+			ULyudHandOff* HandOff = ULyudHandOff::Get(this);
+			FVector CounterAt;
+			if (Payer && Service && HandOff && Service->HandoverPointFrom(Payer, 3, CounterAt))
+			{
+				HandOff->ShowChange(Payer, CounterAt, FMath::Clamp((Paid + 9) / 10, 1, 3), 2.f);
+			}
+			else if (ULyudSoundscapeSubsystem* Sound = bFishTaken ? ULyudSoundscapeSubsystem::Get(this) : nullptr)
 			{
 				FVector SellerAt;
 				const FVector CoinsAt = IsOpen(Best, &SellerAt) ? FMath::Lerp(Pawn->GetActorLocation(), SellerAt, 0.5) : Pawn->GetActorLocation();
 				Sound->PlayEffect(TEXT("rest_coins"), CoinsAt + FVector(0.f, 0.f, 20.f), 0.5f);
+				AHeroCharacter* PayingHero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
+				UHeroReachComponent* PayReach = Deal == EFishDeal::Cook && PayingHero ? UHeroReachComponent::Get(PayingHero) : nullptr;
+				if (PayReach && !PayReach->IsBusy())
+				{
+					PayReach->TouchToward(CoinsAt + FVector(0.f, 0.f, 20.f), 0.5f, 0.6f, this, 80.f);
+				}
 			}
 		}
 	}

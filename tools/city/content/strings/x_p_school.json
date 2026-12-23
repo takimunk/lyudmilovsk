@@ -2108,5 +2108,260 @@
   "ru": "Школа: живой уголок и учительская лампа",
   "en": "School: the nature corner and the teacher's lamp",
   "ja": "学校：生き物コーナーと先生のスタンド"
+ },
+ "city.sch.p.honours_hall": {
+  "ru": "E — рассмотреть доску почёта",
+  "en": "E — look at the honour board",
+  "ja": "E：栄誉掲示板を見る"
+ },
+ "city.sch.p.bust": {
+  "ru": "E — потереть нос на удачу",
+  "en": "E — rub the nose for luck",
+  "ja": "E：幸運を願って鼻をなでる"
+ },
+ "city.sch.p.photos": {
+  "ru": "E — рассмотреть фотографии",
+  "en": "E — look at the photographs",
+  "ja": "E：写真を見る"
+ },
+ "city.sch.p.kompot": {
+  "ru": "E — налить стакан компота",
+  "en": "E — pour a glass of kompot",
+  "ja": "E：コンポートを一杯つぐ"
+ },
+ "city.sch.hon.first": {
+  "ru": "«Ими гордится школа». Десять фотографий на красном, под каждой — фамилия и класс аккуратным чертёжным шрифтом. Кто-то из младших пририсовал отличнице из 9 «А» усы карандашом — их стёрли, но след остался.",
+  "en": "\"The school is proud of them.\" Ten photographs on red, under each a surname and a form in neat draughtsman's lettering. One of the little ones gave the top girl of 9A a pencil moustache: it was rubbed out, but it still shows.",
+  "ja": "「学校の誇り」。赤い地に写真が十枚、それぞれの下に名前と学級が製図用の几帳面な字で書いてある。9年A組の優等生に誰かが鉛筆でひげを描いた跡が、消されてもうっすら残っている。"
+ },
+ "city.sch.hon.1": {
+  "ru": "Соколова Ира, 10 «Б»: олимпиада по физике, второе место в области. На фото она серьёзная, а коса не помещается в кадр.",
+  "en": "Ira Sokolova, 10B: second in the region's physics olympiad. Serious in the photo; her plait does not fit in the frame.",
+  "ja": "ソコロワ・イーラ、10年B組。州物理オリンピック2位。写真の顔は真剣で、三つ編みが枠からはみ出している。"
+ },
+ "city.sch.hon.2": {
+  "ru": "Мансур Тимур, 8 «А»: «за спасение утопающего на городском пляже». Подписано директором и почему-то спасателем со второй вышки.",
+  "en": "Timur Mansur, 8A: \"for saving a drowning bather on the town beach\". Signed by the director and, for some reason, by the lifeguard of the second tower.",
+  "ja": "マンスール・ティムール、8年A組。「町の浜辺で溺れた人を救助」。校長と、なぜか第二監視塔の監視員の署名入り。"
+ },
+ "city.sch.hon.3": {
+  "ru": "Берзиня Лайма, 7 «В»: лучший гербарий района. Рядом приколота засушенная ромашка — то ли из гербария, то ли от поклонника.",
+  "en": "Laima Berzina, 7C: the district's best herbarium. A pressed daisy is pinned beside it: from the herbarium, or from an admirer.",
+  "ja": "ベルジニャ・ライマ、7年V組。地区最優秀の植物標本。横に押し花のカモミールがピンで留めてある。標本からか、ファンからか。"
+ },
+ "city.sch.hon.4": {
+  "ru": "Пустая рамка в конце ряда с бумажкой: «Здесь можешь быть ты». Бумажку меняют каждый сентябрь, буквы каждый год круглее.",
+  "en": "An empty frame at the end of the row with a slip: \"You could be here.\" The slip is changed every September; the letters get rounder every year.",
+  "ja": "列の最後に空の額と紙きれ。「ここに君がいてもいい」。紙は毎年九月に替えられ、字は年ごとに丸くなっていく。"
+ },
+ "city.sch.hon.sept": {
+  "ru": "Первая неделя сентября: завуч перевешивает фотографии выпускников на «Ими гордится школа — выпуск» в коридоре, и на доске пусто и пахнет клеем.",
+  "en": "The first week of September: the deputy head moves the leavers' photos to the corridor's \"Class of...\" board; the board here is half empty and smells of glue.",
+  "ja": "九月の第一週。教頭が卒業生の写真を廊下の「卒業生」の掲示板に移していて、ここは半分空っぽで糊のにおいがする。"
+ },
+ "city.sch.hon.may": {
+  "ru": "Конец мая: под фотографиями выпускников кто-то из десятиклассников приклеил бумажные колокольчики. Последний звонок скоро.",
+  "en": "End of May: a tenth-former has stuck paper bells under the leavers' photographs. The last bell is near.",
+  "ja": "五月の終わり。卒業生の写真の下に、十年生の誰かが紙の鈴を貼った。もうすぐ「最後のベル」だ。"
+ },
+ "city.sch.hon.subjects": {
+  "ru": "В пустой рамке вместо «Здесь можешь быть ты» — карандашом: «Гость школы: посидел на пяти уроках и ни разу не зевнул». Почерк учительницы литературы.",
+  "en": "In the empty frame, instead of \"You could be here\", in pencil: \"The school's guest: sat through five lessons and never yawned.\" The literature teacher's hand.",
+  "ja": "空の額の「ここに君がいてもいい」の代わりに鉛筆で「学校のお客さま：五つの授業で一度もあくびをしなかった」。文学の先生の字だ。"
+ },
+ "city.sch.hon.nature": {
+  "ru": "Под нижним рядом — новая карточка: «Юный натуралист (вне конкурса): рыбы, цветы, хомяк». Без фотографии, но с нарисованной рыбкой.",
+  "en": "Under the bottom row, a new card: \"Young naturalist (hors concours): fish, flowers, hamster.\" No photograph, but a drawn fish.",
+  "ja": "下の列の下に新しいカード。「少年ナチュラリスト（選外）：魚、花、ハムスター」。写真はないが、魚の絵が描いてある。"
+ },
+ "city.sch.hon.w.first": {
+  "ru": "Синяя доска: «Спорт и олимпиады». Грамоты, вымпел с маяком, фото команды по волейболу — все в одинаковых трусах, и все щурятся на солнце.",
+  "en": "The blue board: \"Sport and olympiads.\" Certificates, a pennant with a lighthouse, the volleyball team's photo: all in the same shorts, all squinting at the sun.",
+  "ja": "青い掲示板「スポーツとオリンピアード」。賞状、灯台のペナント、バレーボール部の写真。全員同じ短パンで、全員まぶしそうに目を細めている。"
+ },
+ "city.sch.hon.w.1": {
+  "ru": "«Весёлые старты», первое место среди школ района. На фото завхоз с секундомером улыбается шире всех.",
+  "en": "\"Fun Starts\", first among the district's schools. In the photo the caretaker with the stopwatch smiles widest of all.",
+  "ja": "「楽しいスタート」地区の学校で1位。写真ではストップウォッチを持った用務員がいちばん大きく笑っている。"
+ },
+ "city.sch.hon.w.2": {
+  "ru": "Шахматы: Нури Р., 6 «Б», сыграл вничью с мастером на сеансе одновременной игры. Под фото — сама партия, записанная детской рукой, с кляксой на двадцатом ходу.",
+  "en": "Chess: R. Nuri, 6B, drew with a master at a simultaneous display. Under the photo, the game itself in a child's hand, with a blot on move twenty.",
+  "ja": "チェス：6年B組ヌーリ・R、同時対局で名人と引き分け。写真の下に子どもの字で棋譜、二十手目にインクのしみ。"
+ },
+ "city.sch.hon.w.3": {
+  "ru": "Лыжный кросс, три километра. Время победителя исправляли дважды, последняя цифра — красной ручкой физрука.",
+  "en": "Ski cross-country, three kilometres. The winner's time was corrected twice; the last figure is in the PE teacher's red pen.",
+  "ja": "スキー距離走3キロ。優勝者のタイムは二度直されていて、最後の数字は体育の先生の赤ペンだ。"
+ },
+ "city.sch.hon.w.snow": {
+  "ru": "Снег за окном, и кто-то приколол к доске объявление: «Лыжная секция: сбор в субботу у спортзала, кто без лыж — дадим».",
+  "en": "Snow outside, and someone has pinned a notice to the board: \"Ski section: meet Saturday by the gym; no skis? we'll lend you some.\"",
+  "ja": "外は雪。掲示板に貼り紙がある。「スキー部：土曜に体育館前集合。スキーがない人には貸します」。"
+ },
+ "city.sch.hon.w.games": {
+  "ru": "Внизу, на кнопке, — листок в клетку: «Рекордсмен перемен (неофиц.): шашки, пинг-понг, классики». Это про тебя. Кто-то из учеников видел.",
+  "en": "At the bottom, on a pin, a squared sheet: \"Break-time champion (unofficial): draughts, ping-pong, hopscotch.\" That is you. A pupil saw.",
+  "ja": "下のほうに画びょうで方眼紙が一枚。「休み時間チャンピオン（非公式）：チェッカー、卓球、石けり」。君のことだ。生徒の誰かが見ていた。"
+ },
+ "city.sch.hon.w.cup": {
+  "ru": "Вырезка из «Людмиловской правды» про городской кубок по настольному теннису. Твоя фамилия обведена синим карандашом.",
+  "en": "A cutting from the town paper about the table-tennis cup. Your surname is ringed in blue pencil.",
+  "ja": "町の新聞の切り抜き。卓球の町カップの記事で、君の名字が青鉛筆で丸く囲んである。"
+ },
+ "city.sch.bust.first": {
+  "ru": "Гипсовый Ломоносов смотрит поверх голов в окно. Весь он белый, а нос — серый и блестящий: его трут перед каждой контрольной. Нос под пальцем тёплый и гладкий, как камешек с пляжа.",
+  "en": "A plaster Lomonosov looks over everyone's heads out of the window. He is white all over but for the nose, grey and shiny: it is rubbed before every test. Under the finger it is warm and smooth, like a pebble off the beach.",
+  "ja": "石膏のロモノーソフが人々の頭越しに窓の外を見ている。全身真っ白なのに鼻だけ灰色でつやつやだ。テストの前に皆がなでるからだ。指の下の鼻は浜辺の小石のように温かくなめらか。"
+ },
+ "city.sch.bust.1": {
+  "ru": "Потёр нос. Ломоносов не возражает. Говорят, на удачу надо три раза и не оглядываться.",
+  "en": "Rubbed the nose. Lomonosov does not object. They say it takes three rubs and not looking back.",
+  "ja": "鼻をなでた。ロモノーソフは文句を言わない。三回なでて、振り返らないのがいいらしい。"
+ },
+ "city.sch.bust.2": {
+  "ru": "Мимо пробегает первоклассник, подпрыгивает, достаёт до носа кончиками пальцев и мчится дальше: «Диктант!»",
+  "en": "A first-former runs past, jumps, touches the nose with his fingertips and dashes on: \"Dictation!\"",
+  "ja": "一年生が走ってきて、跳び上がって指先で鼻にさわり、「書き取り！」と叫んで駆けていった。"
+ },
+ "city.sch.bust.3": {
+  "ru": "Сторож уверяет, что каждое лето нос подкрашивают белым, а к октябрю он опять серый. «Учёба — дело трения».",
+  "en": "The watchman swears the nose is painted white every summer and is grey again by October. \"Learning is a matter of friction.\"",
+  "ja": "用務員いわく、毎年夏に鼻を白く塗り直すのに、十月にはまた灰色だそうだ。「学問は摩擦のたまものさ」。"
+ },
+ "city.sch.bust.mon": {
+  "ru": "Понедельник — очередь к носу, как в столовую: контрольная по алгебре у всех седьмых.",
+  "en": "Monday: a queue for the nose as for the canteen. All the seventh forms have an algebra test.",
+  "ja": "月曜日。鼻の前に食堂みたいな行列。七年生全員に代数のテストがある。"
+ },
+ "city.sch.bust.fri": {
+  "ru": "Пятница: нос трут уже не на удачу, а «спасибо, пронесло».",
+  "en": "Friday: the nose is rubbed not for luck any more, but in thanks for getting through.",
+  "ja": "金曜日。もう幸運のためではなく、「おかげで乗り切れました」のお礼になでている。"
+ },
+ "city.sch.bust.exams": {
+  "ru": "Экзамены. На плече у бюста кто-то оставил шоколадную конфету — подношение. Нос блестит, как самовар.",
+  "en": "Exams. Someone has left a chocolate on the bust's shoulder: an offering. The nose shines like a samovar.",
+  "ja": "試験の季節。胸像の肩に誰かがチョコを一粒置いていった。お供えだ。鼻はサモワールのように光っている。"
+ },
+ "city.sch.bust.again": {
+  "ru": "Нос знакомо скользит под пальцем. Кажется, после тебя он стал блестеть чуть ярче.",
+  "en": "The nose slides under the finger as it always does. It seems to shine a little brighter since you started.",
+  "ja": "鼻はいつものように指の下ですべる。君が来るようになってから、少しだけ明るく光っている気がする。"
+ },
+ "city.sch.bust.rain": {
+  "ru": "Дождь: у бюста лужица от зонтиков, и нос трут осторожно, мокрыми пальцами.",
+  "en": "Rain: a puddle from the umbrellas round the bust, and the nose is rubbed carefully with wet fingers.",
+  "ja": "雨。胸像のまわりに傘のしずくの水たまり。鼻は濡れた指でそっとなでられる。"
+ },
+ "city.sch.ph.first": {
+  "ru": "Стенд «Наши походы и дела»: фотографии под скрепками, подписи от руки. С одной стороны — поездки, с другой — субботники. Углы у карточек загнуты: их снимают посмотреть и вешают обратно.",
+  "en": "The screen \"Our trips and deeds\": photographs under paper clips, captions by hand. Trips on one side, subbotniks on the other. The corners are dog-eared: they are taken down to look at and put back.",
+  "ja": "掲示スタンド「わたしたちの遠足と活動」。写真はクリップで留められ、手書きの説明つき。片面は遠足、もう片面は清掃奉仕。角が折れているのは、皆が外して眺めてはまた戻すからだ。"
+ },
+ "city.sch.ph.1": {
+  "ru": "«Поход к маяку, 7 «Б»»: весь класс на скалах, у учительницы географии на голове панама из газеты.",
+  "en": "\"Hike to the lighthouse, 7B\": the whole form on the rocks, the geography teacher in a hat folded from a newspaper.",
+  "ja": "「灯台への遠足、7年B組」。クラス全員が岩の上、地理の先生は新聞紙を折った帽子をかぶっている。"
+ },
+ "city.sch.ph.2": {
+  "ru": "«Субботник на набережной»: ребята с граблями, а на переднем плане — собака, которая явно считает себя главной.",
+  "en": "\"Subbotnik on the seafront\": children with rakes and, in front, a dog that plainly thinks it is in charge.",
+  "ja": "「海岸通りの清掃奉仕」。熊手を持った子どもたちと、手前に自分が主役だと思っているらしい犬。"
+ },
+ "city.sch.ph.3": {
+  "ru": "«Экскурсия на канатную дорогу»: лица в окне кабины, расплющенные носы о стекло. Подпись: «Высоко!»",
+  "en": "\"Excursion on the cable car\": faces at the cabin window, noses squashed on the glass. Caption: \"High!\"",
+  "ja": "「ロープウェイ見学」。ゴンドラの窓に顔、ガラスに押しつぶされた鼻。説明：「高い！」"
+ },
+ "city.sch.ph.4": {
+  "ru": "Старая карточка, жёлтая: выпуск шестьдесят второго года у того же крыльца. Крыльцо не изменилось, только ели стали выше.",
+  "en": "An old yellowed print: the class of sixty-two on the same front steps. The steps have not changed; only the firs are taller.",
+  "ja": "黄ばんだ古い写真。62年の卒業生が同じ玄関の前に並んでいる。玄関は変わらず、モミの木だけが高くなった。"
+ },
+ "city.sch.ph.winter": {
+  "ru": "Новые снимки под скрепкой: снежная крепость во дворе, у крепости флаг из красного шарфа.",
+  "en": "New prints under a clip: a snow fort in the yard with a flag made of a red scarf.",
+  "ja": "クリップの下に新しい写真。校庭の雪の砦、赤いマフラーの旗が立っている。"
+ },
+ "city.sch.ph.sea": {
+  "ru": "К празднику моря повесили снимки с прошлогодней регаты: школьная шлюпка вторая, и все мокрые до ушей.",
+  "en": "For the Sea Festival they have hung last year's regatta: the school's boat came second and everyone is wet to the ears.",
+  "ja": "海の祭りに合わせて去年のレガッタの写真。学校のボートは2位で、全員耳までずぶ濡れだ。"
+ },
+ "city.sch.ph.yours": {
+  "ru": "Учитель рисования останавливается рядом: «Видел ваши снимки в фотокружке. Дадите один для стенда? Место в правом углу как раз пустует».",
+  "en": "The art teacher stops beside you: \"I saw your prints at the photo club. Would you give one for the screen? There's a free place in the right-hand corner.\"",
+  "ja": "美術の先生が隣で立ち止まる。「写真部であなたの写真を見ましたよ。一枚スタンドにいただけますか？右の隅がちょうど空いているんです」。"
+ },
+ "city.sch.kompot.first": {
+  "ru": "Трёхлитровая банка-кувшин с компотом из сухофруктов: груши, изюм, яблочные дольки на дне. Наливаешь сам, из-за плеча кричат: «Изюм не вылавливать!»",
+  "en": "A three-litre jug of dried-fruit kompot: pears, raisins, apple slices at the bottom. You pour your own; a shout from behind: \"No fishing for raisins!\"",
+  "ja": "三リットルの壺に入ったドライフルーツのコンポート。底に梨、レーズン、りんごの薄切り。自分でつぐと、後ろから「レーズンをすくわないで！」と声が飛ぶ。"
+ },
+ "city.sch.kompot.am": {
+  "ru": "Компот ещё тёплый: его варили с утра. Стакан запотел.",
+  "en": "The kompot is still warm: it was made this morning. The glass has misted.",
+  "ja": "コンポートはまだ温かい。今朝煮たものだ。コップが曇った。"
+ },
+ "city.sch.kompot.noon": {
+  "ru": "Большая перемена: у кувшина очередь, каждый наливает до краёв и несёт двумя руками, не дыша.",
+  "en": "The long break: a queue at the jug; everyone fills to the brim and carries it in both hands, not breathing.",
+  "ja": "長い休み時間。壺の前に行列。皆なみなみとついで、息を止めて両手で運んでいく。"
+ },
+ "city.sch.kompot.noon2": {
+  "ru": "Повариха через окно раздачи: «По одному стакану! Кто второй нальёт — тому завтра кисель».",
+  "en": "The cook through the serving hatch: \"One glass each! Whoever pours a second gets kissel tomorrow.\"",
+  "ja": "配膳口から調理員さん。「ひとり一杯！二杯目をついだ人は、明日はキセーリよ」。"
+ },
+ "city.sch.kompot.pm": {
+  "ru": "На донышке остались одни груши и изюм. Стакан выходит густой и сладкий — лучший за день.",
+  "en": "Only pears and raisins left at the bottom. The glass comes out thick and sweet: the best of the day.",
+  "ja": "底には梨とレーズンだけ。とろりと甘い一杯になった。今日いちばんの一杯だ。"
+ },
+ "city.sch.kompot.hot": {
+  "ru": "Жарко, и компот поставили в таз с холодной водой. Стекло ледяное, пальцы липнут.",
+  "en": "It is hot, and the jug stands in a basin of cold water. The glass is icy; fingers stick to it.",
+  "ja": "暑いので壺は冷水のたらいに入れてある。ガラスは冷たく、指がくっつく。"
+ },
+ "city.coll.school_hall.title": {
+  "ru": "Школьный вестибюль",
+  "en": "The school's entrance hall",
+  "ja": "学校の玄関ホール"
+ },
+ "city.coll.school_hall.honours": {
+  "ru": "Доски почёта",
+  "en": "The honour boards",
+  "ja": "栄誉掲示板"
+ },
+ "city.coll.school_hall.bust": {
+  "ru": "Нос Ломоносова",
+  "en": "Lomonosov's nose",
+  "ja": "ロモノーソフの鼻"
+ },
+ "city.coll.school_hall.photos": {
+  "ru": "Стенд походов",
+  "en": "The trips screen",
+  "ja": "遠足のスタンド"
+ },
+ "city.coll.reward.school_hall.name": {
+  "ru": "Пропуск «Свой человек»",
+  "en": "An \"Old friend\" pass",
+  "ja": "「顔なじみ」通行証"
+ },
+ "city.coll.reward.school_hall.note": {
+  "ru": "Рассмотрел обе доски почёта, все фотографии похода и потёр нос Ломоносову. Сторож выписал мне пропуск «свой человек» и вернул пятнадцать рублей, «что за чай в буфете переплатил».",
+  "en": "Read both honour boards, every photograph on the trips screen, and rubbed Lomonosov's nose. The watchman wrote me an \"old friend\" pass and gave me fifteen roubles back \"for what you overpaid at the buffet\".",
+  "ja": "栄誉掲示板を二枚とも読み、遠足の写真を全部見て、ロモノーソフの鼻もなでた。用務員さんが「顔なじみ」の通行証を書いてくれて、「売店でお茶に払いすぎた分」と15ルーブル返してくれた。"
+ },
+ "city.sch.dev.hall": {
+  "ru": "Школа: вестибюль (бюст, доски почёта, стенд)",
+  "en": "School: the entrance hall (bust, honour boards, photo screen)",
+  "ja": "学校：玄関ホール（胸像、栄誉掲示板、写真スタンド）"
+ },
+ "city.sch.dev.kompot": {
+  "ru": "Школа: компот на фруктовом столе",
+  "en": "School: the kompot on the fruit table",
+  "ja": "学校：果物テーブルのコンポート"
  }
 }

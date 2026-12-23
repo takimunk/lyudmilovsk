@@ -1,5 +1,6 @@
 #include "HandReach.h"
 #include "LyudAnimMath.h"
+#include "SitFeelModel.h"
 
 #include "BonePose.h"
 
@@ -603,7 +604,9 @@ namespace HandReach
 			F.SetRotation(Feet[I].GetRotation());
 			SetComponentSpace(Pose, L.C, F);
 		}
-		// the hands rest on the thighs, two thirds of the way to the knees, the elbows out and back
+		// the hands rest on the thighs, two thirds of the way to the knees, the elbows out and back: they come there as the
+		// hips land (SitFeelModel.h), not on the way down, when they would reach for the knees of a body still in the air
+		const float HandsA = LyudSitFeel::HandsShare(A);
 		for (int32 I = 0; I < 2; ++I)
 		{
 			const FLimb& Arm = Arms[I];
@@ -614,7 +617,7 @@ namespace HandReach
 			const FVector Knee = Loc(Pose, Legs[I].B), Thigh = Loc(Pose, Legs[I].A);
 			const FVector Rest = FMath::Lerp(Thigh, Knee, 0.62f) + FVector(3.f * Arm.Side, 0.f, 11.f);
 			const FTransform Hand = LyudAnimMath::ComponentSpace(Pose, Arm.C);
-			TwoBoneIK(Pose, Arm.A, Arm.B, Arm.C, FMath::Lerp(Hand.GetLocation(), Rest, A), FVector(Arm.Side, -0.6f, -0.2f).GetSafeNormal());
+			TwoBoneIK(Pose, Arm.A, Arm.B, Arm.C, FMath::Lerp(Hand.GetLocation(), Rest, HandsA), FVector(Arm.Side, -0.6f, -0.2f).GetSafeNormal());
 		}
 	}
 

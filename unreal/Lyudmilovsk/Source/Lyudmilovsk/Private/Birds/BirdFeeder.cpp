@@ -706,7 +706,16 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 			AHeroCharacter* Hand = Cast<AHeroCharacter>(PC->GetPawn());
 			if (UHeroReachComponent* Reach = Hand ? Hand->FindReach() : nullptr)
 			{
-				// (the bag carried in it: the touch says no to a hand that holds something, so the bag itself is tipped over the tray)
+				// the feed bag carried at the hip is on that hand: lent to the pour, it goes to the tray in it (the carry's own
+				// hold refused the touch: the hand stayed at the hip while the seeds went in)
+				if (bFeed)
+				{
+					if (UBirdTameSubsystem* Tame = UBirdTameSubsystem::Get(this))
+					{
+						Tame->LendHand(0.85f);
+					}
+				}
+				// (still refused, the bag carried in it: the bag itself is tipped over the tray)
 				if (!Reach->TouchToward(TrayAt, bFeed ? 0.35f : 0.7f, bFeed ? 0.8f : 0.6f, this, 80.f) && bFeed && Reach->IsHolding()
 					&& !Reach->IsBusy() && !Reach->HasOverrideHold() && !Hand->IsHandTaken())
 				{

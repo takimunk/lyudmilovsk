@@ -7,6 +7,8 @@
 #include "Audio/LyudSoundscape.h"
 #include "Dev/LyudDev.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
+#include "LyudGoodsItem.h"
 #include "LyudInventory.h"
 #include "LyudSave.h"
 #include "LyudText.h"
@@ -84,6 +86,16 @@ namespace LyudPassengerImpl
 	constexpr double AnswerSeconds = 4.5;
 	constexpr float BoxBackCm = 45.f;        // the box against the platform's railing (as the nameboard)
 	constexpr double BoxAlongM = -4.5;       // metres along the line from the halt's middle (between the board and the shelter)
+	/** On the box (its frame, cm: BuildTicketBox's metres): the coin slot and the ticket's mouth, a little proud of the face. */
+	const FVector BoxSlotLocal(18.2f, 12.f, 136.f);
+	const FVector BoxMouthLocal(18.4f, -8.f, 102.f);
+	/** Buying, seconds from E: the fingers at the slot and the coins heard; the box clacks and the ticket comes out of the mouth
+	 *  over BuyPrintFor; the hand takes it then (gone, for good, after BuyGiveUp). */
+	constexpr float BuyCoinsAt = 0.3f;
+	constexpr float BuyPrintAt = 0.7f;
+	constexpr float BuyPrintFor = 0.4f;
+	constexpr float BuyGiveUp = 4.f;
+	constexpr float TicketHalfCm = 2.85f;    // half the ticket's length (LyudInventory: rail_ticket 3 x 5.7 cm)
 
 	FText Key(const std::string& S) { return LyudText::Get(LyudStr::Str(S)); }
 
@@ -163,6 +175,7 @@ void ULyudTrainPassenger::OnWorldBeginPlay(UWorld& InWorld)
 
 void ULyudTrainPassenger::Deinitialize()
 {
+	EndBuy();
 	EndConductor();
 	Unsay();
 	if (ULyudSaveSubsystem* Saves = ULyudSaveSubsystem::Get(this))
@@ -300,7 +313,8 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 	}
 	// a press that moves a talk on (somebody waiting on the platform) does not also buy a ticket; nor one while another line is
 	// up over the ticket line (a door, a talk offer, a bench): one E did that and paid a fare unseen
-	if (Near >= 0 && UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
+	// (nor while the last ticket is still coming out: one at a time)
+	if (Near >= 0 && BuyBox < 0 && UI->PromptAllows(this) && ANpcTalkDirector::UsePressed(PC))
 	{
 		ULyudGameScreen* Screen = ULyudGameScreen::Get(this);
 		if (!Inv->Spend(Fare))
@@ -312,7 +326,23 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 			return;
 		}
 		Inv->Add(LyudPassengerImpl::Ticket, 1);
-		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+		// the fingers to the coin slot (the coins heard as they get there), then the box prints the ticket and the hand takes
+		// it out of the mouth (TickBuy); out of the arm's reach: the same beats without the hand
+		BuyBox = BoxActors.IsValidIndex(Near) && IsValid(BoxActors[Near]) ? Near : -1;
+		BuyClock = 0.f;
+		bBuyCoins = false;
+		bBuyTaken = false;
+		if (BuyBox >= 0)
+		{
+			if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
+			{
+				if (!Reach->IsBusy())
+				{
+					Reach->TouchToward(BoxActors[BuyBox]->GetActorTransform().TransformPosition(LyudPassengerImpl::BoxSlotLocal), 0.6f, 0.55f, this, 85.f);
+				}
+			}
+		}
+		else if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 		{
 			Sound->PlayEffect(TEXT("rest_coins"), Boxes[Near].Front, 0.7f);
 		}
@@ -321,6 +351,109 @@ void ULyudTrainPassenger::TickBoxes(AHeroCharacter* Hero, APlayerController* PC)
 			Screen->Toast(LyudText::Get(TEXT("rail.ticket.bought"), { FStringFormatArg(Fare) }));
 		}
 		PromptBox = -2;      // the prompt is said again (now "you have a ticket")
+	}
+}
+
+void ULyudTrainPassenger::EndBuy()
+{
+	if (BuyTicket && !bBuyTaken)
+	{
+		BuyTicket->Destroy();
+	}
+	BuyTicket = nullptr;
+	BuyBox = -1;
+}
+
+void ULyudTrainPassenger::TickBuy(AHeroCharacter* Hero, float DeltaTime)
+{
+	if (BuyBox < 0)
+	{
+		return;
+	}
+	const AActor* Box = BoxActors.IsValidIndex(BuyBox) ? BoxActors[BuyBox].Get() : nullptr;
+	UWorld* World = GetWorld();
+	// (gone a bird, the box gone, or the hand never came for it: what came out goes; it is in his pocket already)
+	if (!Hero || !Box || !World || BuyClock > LyudPassengerImpl::BuyGiveUp)
+	{
+		EndBuy();
+		return;
+	}
+	BuyClock += DeltaTime;
+	const FTransform BoxXf = Box->GetActorTransform();
+	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
+	if (!bBuyCoins && BuyClock >= LyudPassengerImpl::BuyCoinsAt)
+	{
+		bBuyCoins = true;
+		if (Sound)
+		{
+			Sound->PlayEffect(TEXT("rest_coins"), BoxXf.TransformPosition(LyudPassengerImpl::BoxSlotLocal), 0.6f);
+		}
+	}
+	const FVector Out = BoxXf.GetUnitAxis(EAxis::X);
+	const FVector Mouth = BoxXf.TransformPosition(LyudPassengerImpl::BoxMouthLocal);
+	if (!BuyTicket && !bBuyTaken && BuyClock >= LyudPassengerImpl::BuyPrintAt)
+	{
+		// the box clacks and the card starts out of its mouth, lying flat, its top first
+		if (Sound)
+		{
+			Sound->PlayEffect(TEXT("sail_block_click"), Mouth, 0.5f);
+		}
+		ULyudInventoryUI* UI = ULyudInventoryUI::Get(this);
+		BuyTicket = UI ? UI->SpawnHeld(LyudPassengerImpl::Ticket, Mouth - Out * LyudPassengerImpl::TicketHalfCm) : nullptr;
+		if (ALyudGoodsItem* Card = Cast<ALyudGoodsItem>(BuyTicket.Get()))
+		{
+			Card->LieDown(Mouth - Out * LyudPassengerImpl::TicketHalfCm, Out);
+		}
+		else if (BuyTicket)
+		{
+			BuyTicket->Destroy();
+			BuyTicket = nullptr;
+		}
+		if (!BuyTicket)
+		{
+			bBuyTaken = true;     // no look for it: nothing to take
+		}
+	}
+	if (!BuyTicket || bBuyTaken)
+	{
+		if (bBuyTaken && (!BuyTicket || !IsValid(BuyTicket)))
+		{
+			BuyTicket = nullptr;
+			BuyBox = -1;
+		}
+		return;
+	}
+	const float A = FMath::Clamp((BuyClock - LyudPassengerImpl::BuyPrintAt) / LyudPassengerImpl::BuyPrintFor, 0.f, 1.f);
+	// pushed out in little jerks, as a ticket printer's rollers feed it (three steps), then it stops, most of it out
+	const float Steps = (FMath::Floor(A * 3.f) + FMath::SmoothStep(0.f, 1.f, FMath::Frac(A * 3.f))) / 3.f;
+	BuyTicket->SetActorLocation(Mouth + Out * FMath::Lerp(-LyudPassengerImpl::TicketHalfCm, LyudPassengerImpl::TicketHalfCm * 0.55f, Steps));
+	if (A < 1.f)
+	{
+		return;
+	}
+	// out: the fingers take it from the mouth into the pocket (a card's soft sound as it goes in); walked off, it waits
+	// (BuyGiveUp)
+	UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+	const ALyudGoodsItem* Card = Cast<ALyudGoodsItem>(BuyTicket.Get());
+	if (!Reach || !Card || Reach->IsBusy() || Hero->IsHandTaken()
+		|| FVector::Dist2D(Hero->GetActorLocation(), Mouth) > LyudPassengerImpl::BoxUseCm + 30.f)
+	{
+		return;
+	}
+	TWeakObjectPtr<ULyudTrainPassenger> Self(this);
+	const FVector At = Mouth;
+	if (Reach->Take(Card->MakeReachItem(), [Self, At]()
+		{
+			if (ULyudSoundscapeSubsystem* S = Self.IsValid() ? ULyudSoundscapeSubsystem::Get(Self.Get()) : nullptr)
+			{
+				S->PlayEffect(TEXT("diary_take"), At, 0.45f);
+			}
+		}))
+	{
+		// the reach owns it now (stowed and destroyed in the pocket)
+		bBuyTaken = true;
+		BuyTicket = nullptr;
+		BuyBox = -1;
 	}
 }
 
@@ -517,9 +650,18 @@ void ULyudTrainPassenger::StartConductor()
 		Conductor >= 0 ? *LyudStr::Str(Model->Conductors[(size_t)Conductor].Id) : TEXT("?"), WalkFrom, WalkTo, Body ? TEXT("") : TEXT(", no body (a voice)"));
 }
 
+bool ULyudTrainPassenger::TicketStillComing(double Now) const
+{
+	// on its way from his pocket to the conductor's palm (and not waited on for more than a few seconds past the question)
+	const ULyudHandOff* HandOff = ULyudHandOff::Get(this);
+	const int32 Stage = HandOff ? HandOff->HeroGiveStage(LyudPassengerImpl::Ticket) : -1;
+	return Stage >= 0 && Stage < 3 && Now < PhaseUntil + 3.5;
+}
+
 void ULyudTrainPassenger::EndConductor()
 {
 	Walk = EWalk::None;
+	bTicketHeldOut = false;
 	if (Body)
 	{
 		Body->Destroy();
@@ -557,6 +699,13 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 			{
 				Body->Chatter(2.f);
 			}
+			// "your ticket?": his hand brings it out of the pocket and holds it out, the conductor's comes for it (the verdict and
+			// the punch wait until it is in that hand)
+			const ULyudInventory* Pocket = ULyudInventory::Get(this);
+			ULyudHandOff* HandOff = ULyudHandOff::Get(this);
+			bTicketHeldOut = Body && !Body->IsHidden() && !bPunchedThisRide && HandOff && Pocket && Pocket->Count(LyudPassengerImpl::Ticket) > 0
+				&& HandOff->HeroGives(Body.Get(), LyudPassengerImpl::Ticket);
+		}
 		}
 		else
 		{
@@ -565,7 +714,7 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 			Pace = Speed;
 		}
 	}
-	else if (Walk == EWalk::Asking && Now >= PhaseUntil)
+	else if (Walk == EWalk::Asking && Now >= PhaseUntil && !(bTicketHeldOut && TicketStillComing(Now)))
 	{
 		ULyudInventory* Inv = ULyudInventory::Get(this);
 		const int32 Tickets = Inv ? Inv->Count(LyudPassengerImpl::Ticket) : 0;
@@ -590,16 +739,26 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 			bPunchedThisRide = true;
 			PunchedTrain = RideTrain;
 			++Punched;
-			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
-			{
-				Sound->PlayEffect(TEXT("ticket_punch"), Hero->GetActorLocation(), 0.8f);
-			}
-			// the conductor's hand goes out for the ticket as it is punched (the hands hung at his sides while the punch
-			// clicked), toward the hero at waist height, halfway between them but no further than his forearm (ReachToward:
-			// nothing past 2.6 m)
+			// the punch clicks in the conductor's hand, where the ticket is now (held out by the hero: ULyudHandOff), else
+			// between them
+			FVector PunchAt = Hero->GetActorLocation();
 			if (Body && !Body->IsHidden())
 			{
-				Body->ReachToward(Hero->GetActorLocation(), 1.3f);
+				PunchAt = FMath::Lerp(Hero->GetActorLocation(), Body->GetActorLocation(), 0.6) + FVector(0.0, 0.0, 15.0);
+			}
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("ticket_punch"), PunchAt, 0.8f);
+			}
+			// not held out (his hand was busy): the conductor's hand goes out for the ticket as it is punched (the hands hung at
+			// his sides while the punch clicked), toward the hero at waist height, halfway between them but no further than his
+			// forearm (ReachToward: nothing past 2.6 m)
+			if (Body && !Body->IsHidden())
+			{
+				if (!bTicketHeldOut || !ULyudHandOff::Get(this) || ULyudHandOff::Get(this)->HeroGiveStage(LyudPassengerImpl::Ticket) < 3)
+				{
+					Body->ReachToward(Hero->GetActorLocation(), 1.3f);
+				}
 				// the punched ticket in that hand, given back: his hand takes it (it is in his bag already)
 				if (ULyudHandOff* HandOff = ULyudHandOff::Get(this))
 				{
@@ -620,6 +779,7 @@ void ULyudTrainPassenger::TickConductor(AHeroCharacter* Hero, float DeltaTime)
 			bOffenceSettled = bSettledThisRide;
 		}
 		bCheckedThisRide = true;
+		bTicketHeldOut = false;
 		const FText Line = Res.Verdict == LyudTicket::EVerdict::Fine ? LyudText::Get(LyudStr::Str(Res.Line), { FStringFormatArg(Res.Fine) })
 			: LyudPassengerImpl::Key(Res.Line);
 		Say(LyudPassengerImpl::Key(C.Name), Line, (float)LyudPassengerImpl::AnswerSeconds);
@@ -734,6 +894,7 @@ void ULyudTrainPassenger::Tick(float DeltaTime)
 	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
 	TickBoxes(Hero, PC);
+	TickBuy(Hero, DeltaTime);
 	TickTrain(Hero, DeltaTime);
 	if (Page && Now >= PageUntil)
 	{

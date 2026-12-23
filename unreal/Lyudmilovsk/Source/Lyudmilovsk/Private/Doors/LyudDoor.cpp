@@ -1,5 +1,6 @@
 #include "Doors/LyudDoor.h"
 #include "Audio/LyudSoundscape.h"
+#include "Doors/DoorFeelModel.h"
 
 #include "NpcDialogue.h"
 #include "CharacterStandard.h"
@@ -36,7 +37,8 @@ namespace
 	 *  starts and stops dead. 0 and 1 are themselves (the rest poses and IsPassable are unchanged). */
 	float DoorSwingEase(float Openness01)
 	{
-		return FMath::InterpEaseInOut(0.f, 1.f, FMath::Clamp(Openness01, 0.f, 1.f), 1.7f);
+		// (FMath::InterpEaseInOut, exponent 1.7, written out in DoorFeelModel.h so the offline checks can invert it)
+		return LyudDoorFeel::SwingEase(Openness01);
 	}
 
 	/** Ray (Origin, unit Dir) against an axis-aligned box: entry distance in OutT (0 when Origin is inside). */
@@ -166,6 +168,13 @@ void ALyudDoorBase::OnGameLoaded_Implementation()
 	// want it (Tick drops a dead one); cleared here, the door shut in the face of an NPC still walking through, then
 	// opened again for him at once (a slam and an open sound)
 	bWaitingToClose = bOpen && bOpenedForPassage && bCloseBehindNpcs;
+	// a lever half turned, a latch about to click, a hand on the handle: all at rest again in the loaded world
+	LeverClock = -1.f;
+	bLatchWait = false;
+	bLockedRattle = false;
+	HandClock = -1.f;
+	HandHero.Reset();
+	ApplyLeverTurn(0.f);
 	ApplyOpenness(Openness);
 	SetLeavesBlockPawns(!bBodyInSweep);
 	UpdateTick();
@@ -199,8 +208,20 @@ bool ALyudDoorBase::SetOpen(bool bInOpen, AActor* By, bool bForPassage)
 	}
 	if (bInOpen && bLocked)
 	{
-		PlayOr(LockedSound, LockedPool, 0.7f);
 		UE_LOG(LogTemp, Log, TEXT("Door %s is locked"), *GetName());
+		if (!bLatchBeat)
+		{
+			PlayOr(LockedSound, LockedPool, 0.7f);
+			return false;
+		}
+		// the lever tried: it goes half down and stops, and the rattle lands on that stop (TickLever), not on the press
+		if (LeverClock < 0.f || !bLeverLocked || LeverClock > LyudDoorFeel::LockedStop)
+		{
+			LeverClock = 0.f;
+			bLeverLocked = true;
+			bLockedRattle = true;
+		}
+		UpdateTick();
 		return false;
 	}
 	bOpen = bInOpen;
@@ -208,13 +229,36 @@ bool ALyudDoorBase::SetOpen(bool bInOpen, AActor* By, bool bForPassage)
 	bWaitingToClose = false;
 	if (bOpen)
 	{
-		// the leaves let everyone through while they move: they never shove a body
-		SetLeavesBlockPawns(false);
-		PlayOr(OpenSound, OpenPool, 0.45f);
+		if (bLatchBeat && Openness <= 0.001f)
+		{
+			// from shut: the lever turns down first; the latch clicks and the leaf starts at LatchSeconds (Tick). The leaf
+			// still blocks meanwhile: it has not moved
+			LeverClock = 0.f;
+			bLeverLocked = false;
+			bLockedRattle = false;
+			bLatchWait = true;
+		}
+		else
+		{
+			// the leaves let everyone through while they move: they never shove a body
+			SetLeavesBlockPawns(false);
+			if (!bLatchBeat)
+			{
+				PlayOr(OpenSound, OpenPool, 0.45f);
+			}
+		}
 		OnOpening.Broadcast(this, By);
 	}
 	else
 	{
+		// shut again before the latch let go (E twice): the leaf never moved, nothing to swing back; the lever lets go from
+		// where it is, back up (not on down to the click)
+		if (bLatchWait && LeverClock >= 0.f && !bLeverLocked)
+		{
+			const float Turn = LyudDoorFeel::LeverOpening(LeverClock);
+			LeverClock = LyudDoorFeel::LatchSeconds + LyudDoorFeel::LeverHoldSeconds + LyudDoorFeel::LeverBackSeconds * (1.f - Turn);
+		}
+		bLatchWait = false;
 		Play(CloseSound);
 		OnClosing.Broadcast(this, By);
 	}
@@ -445,12 +489,115 @@ void ALyudDoorBase::UpdateTick()
 {
 	const float Target = bOpen ? 1.f : 0.f;
 	// (leaves at rest that don't block yet: somebody stood where they came to rest, Tick blocks them once he is out)
-	SetActorTickEnabled(!FMath::IsNearlyEqual(Openness, Target) || bWaitingToClose || !bLeavesBlock);
+	SetActorTickEnabled(!FMath::IsNearlyEqual(Openness, Target) || bWaitingToClose || !bLeavesBlock || LeverClock >= 0.f || HandClock >= 0.f);
+}
+
+void ALyudDoorBase::TakeHandle(AHeroCharacter* Hero, bool bShutting)
+{
+	if (!Hero)
+	{
+		return;
+	}
+	HandHero = Hero;
+	HandClock = 0.f;
+	HandFor = bShutting ? LyudDoorFeel::HandFollowShutSeconds : (bLocked ? LyudDoorFeel::LockedEnd : LyudDoorFeel::HandFollowSeconds);
+	if (!GripHandle())
+	{
+		// beyond his arm, behind him, or the hand is not free (something in it, the bars): no hand, the door works alone
+		HandClock = -1.f;
+		HandHero.Reset();
+	}
+	UpdateTick();
+}
+
+bool ALyudDoorBase::GripHandle()
+{
+	AHeroCharacter* Hero = HandHero.Get();
+	UHeroReachComponent* Reach = Hero ? Hero->FindReach() : nullptr;
+	if (!Reach)
+	{
+		return false;
+	}
+	const FVector Eye = Hero->EyeLocation();
+	FVector At, Face, Up;
+	if (GetLeverGrip(Eye, At, Face, Up))
+	{
+		// the palm on the lever from above, the fingers over it toward the leaf and closing under it: as the lever turns
+		// down the palm goes down with it (At and Up are the lever's as it is turned now), and as the leaf swings the hand
+		// rides it. Only within the arm (from the right shoulder, as TouchToward measures) and in front of him.
+		const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
+		const FRotator YawOnly(0.f, PC ? PC->GetControlRotation().Yaw : Hero->GetActorRotation().Yaw, 0.f);
+		const FVector Shoulder = Eye + YawOnly.RotateVector(FVector(0.f, 17.f, -19.f));
+		const FVector Palm = At + Up * 2.6f;
+		const FVector ToPalm = Palm - Shoulder;
+		const float Dist = (float)ToPalm.Size();
+		if (Dist > 10.f && Dist < 76.f && FVector::DotProduct(ToPalm / Dist, YawOnly.Vector()) > 0.15f)
+		{
+			return Reach->Touch(Palm, -Face, -Up, 0.62f, 0.2f, this);
+		}
+	}
+	return Reach->TouchToward(GetHandleLocation(Eye), 0.55f, 0.2f, this, 78.f);
+}
+
+void ALyudDoorBase::TickLever(float DeltaSeconds)
+{
+	if (LeverClock < 0.f)
+	{
+		return;
+	}
+	LeverClock += DeltaSeconds;
+	ApplyLeverTurn(bLeverLocked ? LyudDoorFeel::LeverLocked(LeverClock) : LyudDoorFeel::LeverOpening(LeverClock));
+	if (bLockedRattle && LeverClock >= LyudDoorFeel::LockedStop)
+	{
+		bLockedRattle = false;
+		PlayOr(LockedSound, LockedPool, 0.7f);
+	}
+	if (bLatchWait && LeverClock >= LyudDoorFeel::LatchSeconds)
+	{
+		// the latch is free: its click, and the leaf goes (the swing below, this same tick)
+		bLatchWait = false;
+		PlayOr(OpenSound, OpenPool, 0.45f);
+	}
+	if (LyudDoorFeel::LeverDone(LeverClock, bLeverLocked))
+	{
+		LeverClock = -1.f;
+		ApplyLeverTurn(0.f);
+	}
+}
+
+void ALyudDoorBase::TickHand(float DeltaSeconds)
+{
+	if (HandClock < 0.f)
+	{
+		return;
+	}
+	HandClock += DeltaSeconds;
+	// the palm kept on the handle where it is now (the lever turning, the leaf swinging away or toward him) until its time
+	// is up or the handle has left his reach; the touch then outlasts the last call a fifth of a second and blends out
+	if (HandClock > HandFor || !GripHandle())
+	{
+		HandClock = -1.f;
+		HandHero.Reset();
+	}
+}
+
+float ALyudDoorBase::PlayerOpenCap() const
+{
+	const APawn* Body = DoorPlayerBody(this);
+	if (!Body || Body->IsHidden())
+	{
+		return 1.f;
+	}
+	const FVector At = Body->GetActorLocation();
+	const float Radius = BodyRadius(Body);
+	return IsInSweep(At, Radius) ? GetOpenCapFor(At, Radius) : 1.f;
 }
 
 void ALyudDoorBase::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	TickLever(DeltaSeconds);
+	TickHand(DeltaSeconds);
 	if (bWaitingToClose)
 	{
 		PassageHolders.RemoveAll([](const TWeakObjectPtr<AActor>& A) { return !A.IsValid(); });
@@ -464,19 +611,41 @@ void ALyudDoorBase::Tick(float DeltaSeconds)
 		}
 	}
 	const float Target = bOpen ? 1.f : 0.f;
+	if (bLatchWait)
+	{
+		// the lever is still turning: the leaf has not let go of the frame
+		UpdateTick();
+		return;
+	}
 	if (!FMath::IsNearlyEqual(Openness, Target))
 	{
 		// a closing door waits for whoever stands where its leaves sweep
 		if (!bOpen && SomeoneInSweep())
 		{
+			UpdateTick();
 			return;
 		}
 		SetLeavesBlockPawns(false);
-		Openness = FMath::FInterpConstantTo(Openness, Target, DeltaSeconds, SwingSpeed / 90.f);
-		if (FMath::IsNearlyEqual(Openness, Target, 1e-4f))
+		float Next = FMath::FInterpConstantTo(Openness, Target, DeltaSeconds, SwingSpeed / 90.f);
+		if (FMath::IsNearlyEqual(Next, Target, 1e-4f))
 		{
-			Openness = Target;
+			Next = Target;
 		}
+		if (bOpen)
+		{
+			// pulled toward him: the leaf stops where it meets his body instead of swinging through him, and while his hand
+			// is on the handle he steps back with the pull (it goes on once he is out of its way)
+			const float Cap = PlayerOpenCap();
+			if (Cap < 1.f && DoorSwingEase(Next) > Cap)
+			{
+				Next = FMath::Max(Openness, LyudDoorFeel::SwingUnease(Cap));
+				if (AHeroCharacter* Puller = HandHero.Get(); Puller && HandClock >= 0.f)
+				{
+					Puller->AddMovementInput(GetPassageNormal(), 0.6f);
+				}
+			}
+		}
+		Openness = Next;
 		ApplyOpenness(DoorSwingEase(Openness));
 		if (Openness == Target)
 		{
@@ -490,6 +659,11 @@ void ALyudDoorBase::Tick(float DeltaSeconds)
 			else
 			{
 				PlayOr(ShutSound, ShutPool, 0.55f);
+				if (bLatchBeat && !ShutSound)
+				{
+					// the latch catching as the leaf meets the frame, under the knock
+					PlayOr(nullptr, OpenPool, 0.22f);
+				}
 				OnClosed.Broadcast(this, nullptr);
 			}
 		}
@@ -809,12 +983,14 @@ void ALyudDoor::Rebuild()
 		}
 		const FVector Scale = Box / MeshBox.GetSize().ComponentMax(FVector(0.01f));
 		Leaf->SetRelativeTransform(FTransform(FQuat::Identity, Center - Scale * MeshBox.GetCenter(), Scale));
-		// a lever handle on both faces near the free edge
+		// a lever handle on both faces near the free edge, on one spindle (ApplyLeverTurn turns the set about it): a small
+		// boss round the spindle (it turns with the lever, under the hand: a tall back plate turning read as a fault), the
+		// neck and the lever toward the hinge
 		const float Y = S * (Gap + LeafW - 7.f);
 		for (const float Face : { 1.f, -1.f })
 		{
 			const float X0 = Face > 0.f ? 0.f : -T;
-			Handles->AddInstance(Cube(FVector(X0 + Face * 0.6f, Y, 100.f), FVector(1.2f, 5.f, 16.f)));
+			Handles->AddInstance(Cube(FVector(X0 + Face * 0.6f, Y, 104.f), FVector(1.2f, 5.5f, 5.5f)));
 			Handles->AddInstance(Cube(FVector(X0 + Face * 3.f, Y, 104.f), FVector(4.f, 2.f, 2.f)));
 			Handles->AddInstance(Cube(FVector(X0 + Face * 5.5f, Y + YSign * 5.f, 104.f), FVector(2.f, 12.f, 2.2f)));
 		}
@@ -830,7 +1006,95 @@ void ALyudDoor::Rebuild()
 		Lay(HingeB, LeafB, HandlesB, -HingeYSign, false);
 	}
 	ApplyLooks();
+	ApplyLeverTurn(0.f);
 	ApplyOpenness(DoorSwingEase(Openness));
+}
+
+float ALyudDoor::LeafYSign(bool bLeafB) const
+{
+	if (NumLeaves() == 2)
+	{
+		return bLeafB ? -1.f : 1.f;
+	}
+	const float HingeYSign = Hinge == ELyudDoorHinge::Left ? 1.f : -1.f;
+	return bLeafB ? -HingeYSign : HingeYSign;
+}
+
+void ALyudDoor::ApplyLeverTurn(float Turn01)
+{
+	// the handle set of a leaf turns about its spindle (hinge space: through the leaf at the handles' height, Rebuild's
+	// Y), the lever toward the hinge going down: a relative transform of the component, no instance touched
+	const float T = LyudmilovskCharacter::DoorLeafThickness;
+	const float Deg = FMath::Clamp(Turn01, 0.f, 1.f) * LyudDoorFeel::LeverDownDeg;
+	auto TurnSet = [this, T, Deg](UInstancedStaticMeshComponent* Handles, float YSign)
+	{
+		if (!Handles)
+		{
+			return;
+		}
+		const FVector Pivot(-T * 0.5f, -YSign * (DoorGap + LeafW - 7.f), 104.f);
+		const FQuat Q(FVector::XAxisVector, FMath::DegreesToRadians(-YSign * Deg));
+		Handles->SetRelativeLocationAndRotation(Pivot - Q.RotateVector(Pivot), Q);
+	};
+	TurnSet(HandlesA, LeafYSign(false));
+	if (NumLeaves() == 2)
+	{
+		TurnSet(HandlesB, LeafYSign(true));
+	}
+}
+
+bool ALyudDoor::GetLeverGrip(const FVector& From, FVector& OutAt, FVector& OutFace, FVector& OutUp) const
+{
+	// the lever bar's middle on the face toward From (Rebuild: 5.5 cm out of the face, 5 cm from the spindle toward the
+	// hinge), through the handle set's transform (turned with the lever) and the hinge's (swung with the leaf)
+	const float T = LyudmilovskCharacter::DoorLeafThickness;
+	const bool bPlusSide = GetActorTransform().InverseTransformPosition(From).X > 0.f;
+	auto GripOf = [this, T, bPlusSide](const UInstancedStaticMeshComponent* Handles, float YSign, FVector& At, FVector& Face, FVector& Up)
+	{
+		const float Y = -YSign * (DoorGap + LeafW - 7.f);
+		const float X = bPlusSide ? 5.5f : -T - 5.5f;
+		const FTransform& W = Handles->GetComponentTransform();
+		At = W.TransformPosition(FVector(X, Y + YSign * 5.f, 104.f));
+		Face = W.TransformVectorNoScale(FVector(bPlusSide ? 1.f : -1.f, 0.f, 0.f)).GetSafeNormal();
+		Up = W.TransformVectorNoScale(FVector::UpVector).GetSafeNormal();
+	};
+	if (!HandlesA)
+	{
+		return false;
+	}
+	GripOf(HandlesA, LeafYSign(false), OutAt, OutFace, OutUp);
+	if (NumLeaves() == 2 && HandlesB)
+	{
+		FVector AtB, FaceB, UpB;
+		GripOf(HandlesB, LeafYSign(true), AtB, FaceB, UpB);
+		if (FVector::DistSquared(AtB, From) < FVector::DistSquared(OutAt, From))
+		{
+			OutAt = AtB;
+			OutFace = FaceB;
+			OutUp = UpB;
+		}
+	}
+	return true;
+}
+
+float ALyudDoor::GetOpenCapFor(const FVector& BodyWorld, float Radius) const
+{
+	// each leaf turns about its hinge on the swing face (Rebuild: X Half, Y YSign * InnerW / 2), shut along -YSign * Y
+	const FVector L = GetActorTransform().InverseTransformPosition(BodyWorld);
+	const float Half = WallThickness * 0.5f;
+	float Contact = 1e9f;
+	auto Leaf = [&L, &Contact, Half, Radius, this](float YSign)
+	{
+		const float Out = (float)L.X - Half;
+		const float Along = (YSign * InnerW * 0.5f - (float)L.Y) * YSign;
+		Contact = FMath::Min(Contact, LyudDoorFeel::LeafContactDeg(Out, Along, Radius, LeafW + DoorGap));
+	};
+	Leaf(LeafYSign(false));
+	if (NumLeaves() == 2)
+	{
+		Leaf(LeafYSign(true));
+	}
+	return LyudDoorFeel::OpenCap(Contact, OpenAngle * DoorSwingEase(Openness), OpenAngle);
 }
 
 void ALyudDoor::ApplyLooks()
@@ -1056,15 +1320,14 @@ bool ULyudDoorSubsystem::PlayerInteract()
 		return false;
 	}
 	APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+	const bool bWasOpen = Door->IsOpen();
 	Door->Toggle(Pawn);
-	// the hand takes the handle (a locked one too: tried, and it does not give); not when it is farther than an arm, or the
-	// hand holds something (Touch refuses then)
+	// the hand takes the handle (a locked one too: tried, and it does not give), turns the lever and goes with the leaf a
+	// moment (ALyudDoorBase::TakeHandle); not when it is farther than an arm, or the hand holds something (Touch refuses then)
 	if (AHeroCharacter* Hero = Cast<AHeroCharacter>(Pawn))
 	{
-		if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
-		{
-			Reach->TouchToward(Door->GetHandleLocation(Hero->EyeLocation()), 0.55f, 0.5f, Door, 78.f);
-		}
+		UHeroReachComponent::Get(Hero);      // (added on first use: TakeHandle finds it)
+		Door->TakeHandle(Hero, bWasOpen);
 	}
 	return true;
 }

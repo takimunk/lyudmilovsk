@@ -714,6 +714,9 @@ def _polish(B):
     ck.wall_newspaper(B, X0 + 0.4, 5.0, 0.0, 90.0, w=2.4, h=1.0, zc=2.75, seed=2,
                       cells=("paper_typed", "news_1", "notice_0", "paper_letter"))
     ck.honour_board(B, 15.7, yp, 0.0, 0.0, w=2.2, h=1.15, zc=2.3, cols=6, rows=2, seed=7)   # under the frieze
+    # round 10: the board is read (tools/city/content/x_p_club2.json club_honours; the look point at its lower row, 1.9 m)
+    B.thing("foyer_honours", "board", (15.7, yp - 0.05, 1.9), 0.0, topic="honours")
+    B.spot("foyer_honours_stand", "stand", (15.95, yp - 0.75, 0.0), 180.0)
     # ---- the ticket clerk's things: a cardigan on her chair, a flask and a mug, her photo
     ck.cardigan(B, -10.2, 11.95, 0.86, 0.0, mat="CT_PlasterGreen", w=0.38, hang=0.28)
     ck.thermos(B, -10.05, 11.3, 1.05, 0.0, mat="CT_PlasterRed")
@@ -835,6 +838,9 @@ def _leap(B):
     ck.vitrine(B, -11.09, 8.45, 0.0, 90.0, w=1.2, d=0.42, contents="medals", seed=12)
     ck.vitrine(B, -11.3, 9.62, 0.0, 270.0, w=0.95, d=0.55, contents="ship", seed=3)
     ck.exhibition_screen(B, 11.7, 10.0, 0.0, 0.0, w=1.4, mat="CT_PlasterBlue", seed=3)          # the photo circle's screen
+    # round 10: the photo circle's prints are looked at (x_p_club2.json club_photo_screen; its -y face, the prints' middle)
+    B.thing("photo_screen", "board", (11.7, 9.97, 1.3), 0.0, topic="photos")
+    B.spot("photo_screen_stand", "stand", (11.7, 9.3, 0.0), 180.0)
     # ---------------------------------------------------------------- the buffet: a warm island
     bz0, bz1 = 1.0, 1.98
     yb = yp - 0.006

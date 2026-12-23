@@ -101,7 +101,7 @@ ROOMS = OD([
         "staff": {"seller": [r"g_seller_\d$", r"f1_seller_\d$", r"g_shoes_seller$"], "cashier": [r"cashier_work_\d$", r"f1_cashier_work$"]},
         "skip": r"g_delivery_queue_|g_window_watch$",
         "chores": [("dress_window", ["seller"], r"g_window_dresser$"), ("stock", ["seller"], r"g_stand_\d$|f1_stand_\d$|g_toy_look$|f1_bike_look$|f1_tent_look$"),
-                   ("cloak", ["cashier"], r"g_cloak_work$"), ("lost", ["cashier"], r"f1_lost_work$"), ("cafe", ["seller"], r"f1_cafe_work$")],
+                   ("cloak", ["cashier"], r"g_cloak_work$"), ("lost", ["cashier"], r"f1_lost_work$"), ("cafe", ["seller"], r"f1_cafe_work$|f1_cakes_work$")],
     }),
     ("P-CLUB2", {
         "staff": {"clerk": [r"ticket_work$"]},
@@ -110,7 +110,7 @@ ROOMS = OD([
         "seats": 1.0,
         "crowd": ("visit", 60),
         "chores": [("cloak", ["clerk"], r"coat_work$"), ("buffet", ["clerk"], r"buffet_work$"), ("wipe", ["clerk"], r"buffet_table_\d$"),
-                   ("posters", ["clerk", "projectionist"], r"chess_ladder_stand$|rehearsal_listen$"), ("dance", ["dance_teacher"], r"dance_stand_\d$")],
+                   ("posters", ["clerk", "projectionist"], r"chess_ladder_stand$|rehearsal_listen$|foyer_honours_stand$|photo_screen_stand$"), ("dance", ["dance_teacher"], r"dance_stand_\d$")],
     }),
     ("P-CLUB3", {
         "staff": {"clerk": [r"cloak_staff$", r"buffet_staff$"]},
@@ -164,11 +164,12 @@ ROOMS = OD([
                    ("rota", ["teacher", "director"], r"staff_rota_stand$|staff_journal_stand$"),
                    ("rota", ["teacher"], r"class_desk_marking$"),
                    ("watch", ["teacher", "director"], r"yard_hop_stand$|canteen_return_stand$|gym_vault_run$"),
-                   ("rounds", ["director"], r"hall_lost_stand$|canteen_drawings_stand$|gym_records_stand$"),
+                   ("rounds", ["director"], r"hall_lost_stand$|canteen_drawings_stand$|gym_records_stand$|hall_honours_[ew]_stand$"),
                    ("cloak", ["janitor"], r"hall_cloak_work$"), ("mop", ["janitor"], r"canteen_tea_stand$|gym_lockers_stand$|canteen_queue_1$"),
                    ("tidy", ["janitor"], r"canteen_dishes_stand$|gym_balls_stand$|yard_bikes_stand$"),
                    ("look", ["pupil"], r"bio_hamster_stand$|bio_scope_stand$|class_pendulum_stand$|yard_weather_stand$|yard_feeder_stand$|music_glock_stand$"
-                                       r"|gym_pingpong_[ab]$|class_aquarium_stand$")],
+                                       r"|gym_pingpong_[ab]$|class_aquarium_stand$|hall_bust_stand$|hall_photos_stand$"),
+                   ("tea", ["pupil"], r"canteen_kompot_stand$")],
     }),
     ("P-BRIDGEHOUSE", {
         "staff": {"clerk": [r"lobby_clerk_post$", r"x:lobby_radio$"], "guard": [r"lobby_clerk_post$"]},

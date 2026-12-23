@@ -62,6 +62,12 @@ public:
 	void Spill();
 	/** Thrown off the hand (G: feed scattered on the ground ahead): the heap leaves at Velocity, spreading as it flies. */
 	void Toss(const FVector& Velocity);
+	/** Thrown (G): off the hand with Velocity, falling under gravity, the heap opening out as it flies, and Seconds later it
+	 *  lies scattered on the ground at Land (LieScattered). Ticks only while it flies. */
+	void Fly(const FVector& Velocity, float Seconds, const FVector& Land);
+	/** The grains lying on the ground about Where, thicker in the middle, over Radius cm (one rebuild of the instances). */
+	void LieScattered(const FVector& Where, float Radius);
+	bool HasLanded() const { return bLanded; }
 	virtual void Tick(float DeltaSeconds) override;
 
 	/** Radius of the heap on the palm, cm. */
@@ -80,4 +86,10 @@ private:
 	bool bFalling = false;
 	float FallTime = 0.f;
 	FVector FallVelocity = FVector::ZeroVector;
+	/** Fly: where it set off, for how long, where it comes down; on the ground now. */
+	bool bFlying = false;
+	bool bLanded = false;
+	FVector FlyFrom = FVector::ZeroVector;
+	FVector FlyLand = FVector::ZeroVector;
+	float FlyFor = 0.f;
 };

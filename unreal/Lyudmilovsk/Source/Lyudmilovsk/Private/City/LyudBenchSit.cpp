@@ -17,6 +17,7 @@
 #include "NpcDialogue.h"
 #include "People/LyudCircles.h"
 #include "People/PeopleLife.h"
+#include "SitFeelModel.h"
 #include "World/LyudLadder.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyudBench, Log, All);
@@ -158,11 +159,8 @@ bool ULyudBenchSit::SitOn(int32 Seat, AHeroCharacter* Hero)
 		SitViewTo = FRotator(-6.f, S.Yaw, 0.f);
 		SitViewT = 0.f;
 	}
-	// the slats take his weight
-	if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
-	{
-		Sound->PlayEffect(TEXT("sail_bump_wood"), S.At, 0.3f);
-	}
+	// the slats take his weight once his hips are down on them (Tick)
+	bLandPending = true;
 	SpotId = Spot;
 	SeatIndex = S.Index;
 	SeatAt = S.At;
@@ -195,6 +193,7 @@ void ULyudBenchSit::Release()
 	SpotId = NAME_None;
 	SeatIndex = -1;
 	SeatedHero.Reset();
+	bLandPending = false;
 }
 
 void ULyudBenchSit::SetPrompt(int32 What)
@@ -267,6 +266,14 @@ void ULyudBenchSit::Tick(float DeltaTime)
 			}
 		}
 		Release();
+	}
+	if (bLandPending && Hero && SeatedHero.Get() == Hero && LyudSitFeel::Landed(Hero->GetSitAlpha()))
+	{
+		bLandPending = false;
+		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+		{
+			Sound->PlayEffect(TEXT("sail_bump_wood"), SeatAt, 0.3f);
+		}
 	}
 	if (SitViewT >= 0.f)
 	{

@@ -68,6 +68,8 @@ public:
 
 	/** How far into the crouch the body is (0 standing, 1 down), eased toward bIsCrouched. */
 	float GetCrouchAlpha() const { return CrouchAlpha; }
+	/** How far the body has gone down onto a seat (0 standing .. 1 seated; LyudSitFeel::Landed: the hips are on it). */
+	float GetSitAlpha() const { return SitAlpha; }
 	/** Crouch or stand up as if C was pressed (tests, and the way back from being a bird). */
 	void SetCrouchToggled(bool bOn) { bCrouchToggled = bOn; }
 	bool IsCrouchToggled() const { return bCrouchToggled; }

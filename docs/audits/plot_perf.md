@@ -9,16 +9,16 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-WAVE | wave_tower | 50488 | 95709 | 3804 | 1955 (8) | arcade_umbrellas 429 | 151956 | 26 | 26 / 9 | 247 | 105 | shop_room | tris above the plots' fence 142983; things above the plots' fence 201; 26 lamps lit in reach > 24 |
 | P-SERPENTINE | serpentine_slab | 31988 | 100200 | 3324 | 3760 (19) | bauer_hall_winter 740 | 139272 | 23 | 17 / 11 | 111 | 25 | flat_radio |  |
 | P-UNITE | unite_block | 40824 | 82359 | 3740 | 1689 (10) | lobby1_stand_winter 440 | 128612 | 29 | 28 / 15 | 153 | 56 | flat_radio | 28 lamps lit in reach > 24 |
-| P-STORE | department_store | 4486 | 112738 | 216 | 7887 (16) | day_cafe 1840 | 125327 | 32 | 31 / 21 | 96 | 57 | store_floor | dress set day_cafe 1840 tris > 1500 (a day/night swap); 31 lamps lit in reach > 24 |
+| P-STORE | department_store | 4486 | 112738 | 216 | 7887 (16) | day_cafe 1840 | 125327 | 32 | 31 / 21 | 97 | 59 | store_floor | dress set day_cafe 1840 tris > 1500 (a day/night swap); 31 lamps lit in reach > 24 |
 | P-SHIP | motor_ship | 23255 | 81657 | 584 | 0 (0) |  | 105496 | 24 | 24 / 19 | 223 | 479 | ship_room | things above the plots' fence 201 |
 | P-T3H2 | stacked_boxes | 19032 | 66563 | 2032 | 2396 (15) | lobby_a_stand_winter 440 | 90023 | 14 | 14 / 7 | 95 | 27 | flat_radio |  |
 | P-LIBRARY | capsule_library | 7714 | 68132 | 228 | 6243 (16) | day_reading 2440 | 82317 | 31 | 30 / 16 | 91 | 82 | reading_room | dress set day_reading 2440 tris > 1500 (a day/night swap); 30 lamps lit in reach > 24 |
 | P-T4H2 | ribbon_corner_block | 14684 | 64836 | 724 | 734 (5) | shop_fan 386 | 80978 | 27 | 27 / 10 | 109 | 41 | shop_room | 27 lamps lit in reach > 24 |
 | P-SANATORIUM | round_sanatorium | 16500 | 51998 | 1996 | 3746 (18) | cloak_cold 1200 | 74240 | 14 | 14 / 14 | 93 | 42 | hall_quiet |  |
-| P-SCHOOL | school | 6782 | 62371 | 696 | 3749 (11) | door_rain 1051 | 73598 | 29 | 32 / 14 | 120 | 91 | hall_quiet | 32 lamps lit in reach > 24 |
+| P-SCHOOL | school | 6782 | 62371 | 696 | 3749 (11) | door_rain 1051 | 73598 | 29 | 32 / 15 | 125 | 96 | hall_quiet | 32 lamps lit in reach > 24 |
 | P-RISER2 | terrace_riser_housing | 4734 | 65116 | 248 | 2658 (19) | garden_breakfast 1120 | 72756 | 7 | 7 / 6 | 74 | 18 | flat_radio |  |
 | P-RISER1 | terrace_riser_housing | 4710 | 64763 | 248 | 2450 (15) | garden_breakfast 1120 | 72171 | 7 | 9 / 6 | 71 | 18 | flat_radio |  |
-| P-CLUB2 | workers_club | 2264 | 60887 | 136 | 5976 (16) | cloak_winter 1400 | 69263 | 32 | 31 / 13 | 60 | 384 | hall_quiet | 31 lamps lit in reach > 24 |
+| P-CLUB2 | workers_club | 2264 | 60887 | 136 | 5976 (16) | cloak_winter 1400 | 69263 | 32 | 31 / 13 | 62 | 386 | hall_quiet | 31 lamps lit in reach > 24 |
 | P-MARKET | shell_market | 7068 | 53446 | 0 | 1546 (6) | weekend_bunting 576 | 62060 | 22 | 22 / 17 | 94 | 74 | shop_room |  |
 | P-CLUB3 | cog_club | 6740 | 44307 | 380 | 7268 (16) | day_buffet 2440 | 58695 | 29 | 32 / 20 | 94 | 73 | hall_quiet | dress set day_buffet 2440 tris > 1500 (a day/night swap); 32 lamps lit in reach > 24 |
 | P-HALL | shell_chapel_hall | 4220 | 51603 | 100 | 2631 (8) | cloak_autumn 1560 | 58554 | 24 | 24 / 16 | 92 | 139 | hall_quiet | dress set cloak_autumn 1560 tris > 1500 |
@@ -33,7 +33,7 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-T3SPORT | culture_block | 10050 | 24795 | 460 | 1853 (6) | hooks_winter 852 | 37158 | 14 | 14 / 11 | 61 | 24 | sport_hall |  |
 | P-T1H5 | origami_row | 7416 | 25332 | 280 | 1863 (16) | santos_breakfast 570 | 34891 | 22 | 22 / 18 | 59 | 0 | flat_radio |  |
 | P-T1H1 | cube_houses | 2612 | 31256 | 148 | 794 (5) | hall_stand_winter 440 | 34810 | 12 | 14 / 5 | 110 | 20 | flat_radio |  |
-| P-CLINIC | clinic | 2024 | 30248 | 136 | 2238 (10) | hooks_winter 812 | 34646 | 19 | 19 / 19 | 95 | 51 | hall_quiet |  |
+| P-CLINIC | clinic | 2024 | 30248 | 136 | 2238 (10) | hooks_winter 812 | 34646 | 19 | 19 / 19 | 97 | 51 | hall_quiet |  |
 | P-T2H1 | cube_houses | 2696 | 31189 | 204 | 0 (0) |  | 34089 | 8 | 16 / 5 | 78 | 14 | flat_radio |  |
 | P-BRIDGEHOUSE | stacked_beam_tower | 6574 | 25079 | 768 | 1172 (5) | stand_winter 640 | 33593 | 15 | 15 / 6 | 79 | 25 |  |  |
 | P-T5H1 | capsule_tower | 2692 | 26542 | 772 | 1484 (11) | lobby_stand_winter 440 | 31490 | 7 | 7 / 5 | 71 | 9 | flat_radio |  |
@@ -127,6 +127,6 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-STREET-DOMINO | street_domino | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 1 / 0 | 1 | 0 |  |  |
 | S-SAIL-SCHOOL | sail_boathouse | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 2 / 0 | 31 | 0 |  |  |
 
-Totals: 120 places, 2497485 tris at the worst dressing, 695 lamps, 4060 things.
+Totals: 120 places, 2497485 tris at the worst dressing, 695 lamps, 4070 things.
 
 Exports on no place (the stations' halls, the wall dwellings' block, kit pieces): `plain_block` 17938 tris, 4 lamps, `tr_hall__arches` 5932 tris, `tr_hall__dome` 5642 tris, `tr_hall__folded` 5760 tris, `tr_hall__lantern` 4176 tris, `tr_hall__saucer` 6100 tris, `tr_hall__star` 5218 tris, `tr_hall__wing` 3604 tris

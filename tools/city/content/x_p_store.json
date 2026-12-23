@@ -1,5 +1,5 @@
 {
- "_doc": "Second pass on the department store (P-STORE): things to look at, try on, listen to and ask about (no new goods). Words: strings/x_p_store.json. Round 9 (2026-12-22): the sports department's show pieces answer: a rally at the table-tennis table (alone, the seller counting), the touring bicycle's grips and bell on its podium (the order book), a lie-down in the tent; the set store_sports (with the exercise bike, the barbell and the wall bars: the department's pennant); shoppers stop at the three (visit spots), the seller tidies them (stock chore).",
+ "_doc": "Second pass on the department store (P-STORE): things to look at, try on, listen to and ask about (no new goods). Words: strings/x_p_store.json. Round 9 (2026-12-22): the sports department's show pieces answer: a rally at the table-tennis table (alone, the seller counting), the touring bicycle's grips and bell on its podium (the order book), a lie-down in the tent; the set store_sports (with the exercise bike, the barbell and the wall bars: the department's pennant); shoppers stop at the three (visit spots), the seller tidies them (stock chore). Round 10 (2026-12-22): the café's cake counter sells the torte of the day by the slice (ps_cakes: a pastry, once a day, the seller on shift cuts it); every weekday its own torte and its own stamp, the set store_tortes pays when all six are tasted; shoppers stop before the counter, the seller cuts behind it (town_rooms chore cafe).",
  "acts": {
   "ps_window": {
    "like": "look_misc",
@@ -945,6 +945,58 @@
      "have": "store_sports/tent"
     }
    ]
+  },
+  "ps_cakes": {
+   "prompt": "city.ps.p.cakes",
+   "minutes": 3,
+   "price": 22,
+   "sound": "rest_plate",
+   "pose": "stand",
+   "give": [
+    [
+     "pastry",
+     1
+    ]
+   ],
+   "daily": 1,
+   "needs_staff": "seller",
+   "closed": "city.ps.cakes.closed",
+   "lines": [
+    {
+     "k": "city.ps.cakes.mon",
+     "d": "mon",
+     "collect": "store_tortes/napoleon"
+    },
+    {
+     "k": "city.ps.cakes.tue",
+     "d": "tue",
+     "collect": "store_tortes/medovik"
+    },
+    {
+     "k": "city.ps.cakes.wed",
+     "d": "wed",
+     "collect": "store_tortes/ptichye"
+    },
+    {
+     "k": "city.ps.cakes.thu",
+     "d": "thu",
+     "collect": "store_tortes/kievsky"
+    },
+    {
+     "k": "city.ps.cakes.fri",
+     "d": "fri",
+     "collect": "store_tortes/praga"
+    },
+    {
+     "k": "city.ps.cakes.sat",
+     "d": "sat",
+     "collect": "store_tortes/skazka"
+    },
+    {
+     "k": "city.ps.cakes.sun",
+     "d": "sun"
+    }
+   ]
   }
  },
  "rules": {
@@ -1132,6 +1184,9 @@
   },
   "department_store/f1_tent": {
    "act": "ps_tent"
+  },
+  "department_store/f1_cakes": {
+   "act": "ps_cakes"
   }
  },
  "quests": [
@@ -1809,17 +1864,35 @@
     "barbell",
     "wall_bars"
    ]
+  },
+  "store_tortes": {
+   "title": "city.coll.store_tortes.title",
+   "pieces": [
+    "napoleon",
+    "medovik",
+    "ptichye",
+    "kievsky",
+    "praga",
+    "skazka"
+   ]
   }
  },
  "rewards": {
   "store_sports": {
    "pay": 30
+  },
+  "store_tortes": {
+   "pay": 25
   }
  },
  "dev_points": {
   "ps_sports": {
    "thing": "P-STORE/f1_pingpong",
    "name": "city.ps.dev.sports"
+  },
+  "ps_cakes": {
+   "thing": "P-STORE/f1_cakes",
+   "name": "city.ps.dev.cakes"
   }
  }
 }

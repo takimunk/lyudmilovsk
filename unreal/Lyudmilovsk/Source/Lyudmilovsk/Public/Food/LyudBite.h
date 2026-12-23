@@ -44,7 +44,7 @@ enum class ELyudBiteSize : uint8
  */
 struct FLyudMeal
 {
-	/** The item eaten (LyudInventory.cpp id): the quests' "use" event and the sounds (S_<Item>_<kind> before the common S_<kind>). */
+	/** The item eaten (LyudInventory.cpp id): the quests' "use" event. */
 	FName Item;
 	/** The plate, bowl or cup in the world. Fork/Spoon: bites are taken from above its origin. Hand/Cup: it goes into the hand. */
 	TWeakObjectPtr<AActor> Dish;
@@ -71,7 +71,8 @@ struct FLyudMeal
 	 * already when it was ordered (the diner: ULyudInventory::Remove sent "use" then): "eat" alone, not a second "use".
 	 */
 	bool bReportUse = true;
-	/** Called as each bite reaches the mouth with the amount left (0 the last bite). */
+	/** The look of what is left (0 the last bite): as a load leaves the plate on the fork (the food goes down then), again as
+	 *  it reaches the mouth; a cup's, every frame while it is tipped at the lips (the level goes down as he drinks). */
 	TFunction<void(float /*Left*/, ELyudBiteSize)> OnBite;
 	/** The meal ended: eaten up (Left 0) or the hero walked off / EndMeal (Left > 0). Hand/Cup: the dish is let go of first. */
 	TFunction<void(float /*Left*/)> OnEnd;
@@ -87,9 +88,10 @@ struct FLyudMeal
  * The right hand is posed through UHeroReachComponent's override hold (fingers closed on the fork or the cup); the hero can look
  * around meanwhile. The meal begins by taking the thing up from the table (the cup from where it stands, the fork from beside
  * the plate, or from where it was laid last time) and ends by laying it back there (Q between bites, or the plate emptied):
- * the fork stays by the plate and goes with it. Walking more than LeaveDistance away, or EndMeal, ends it at once. Sounds: /Game/Audio/Food/
- * S_<kind>_<nn> (kinds bite_small, bite_big, chew, sip, gulp, clink, scoop; S_<Item>_<kind>_<nn> wins when it exists), played softly;
- * while none of those is imported, the soundscape's food_bite_*, food_chew, food_swallow and rest_clink pools play instead.
+ * the fork stays by the plate and goes with it. Walking more than LeaveDistance away, or EndMeal, ends it at once. Sounds:
+ * the soundscape's pools, timed against the hand (Private/Food/BiteBeatsModel.h): rest_clink as the fork goes into the food
+ * and is laid down, the bite (food_bite_*) at the lips, the jaw after it (food_chew, then food_swallow), a cup's swallows
+ * while it is tipped.
  */
 UCLASS()
 class LYUDMILOVSK_API ULyudBiteSubsystem : public ULyudTownTickableSubsystem
@@ -123,7 +125,8 @@ public:
 
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(ULyudBiteSubsystem, STATGROUP_Tickables); }
-	virtual bool IsTickable() const override { return bActive; }
+	/** (on a moment after the meal: the last mouthful's chewing and swallow) */
+	virtual bool IsTickable() const override { return bActive || JawChewNext >= 0.f || JawSwallowIn >= 0.f; }
 	virtual void Deinitialize() override;
 
 	/** A dish with a fork or a spoon left lying by it (the meal put down) is gone: the fork goes with it. */
@@ -137,8 +140,9 @@ protected:
 	}
 
 private:
-	/** Take: the fork (the spoon, the cup) from where it lies on the table up into the hand; Lay: back down there. */
-	enum class EPhase : uint8 { Rest, Down, Scoop, Up, Mouth, Back, Take, Lay };
+	/** Take: the fork (the spoon, the cup) from where it lies on the table up into the hand; Lay: back down there. PutDown: a
+	 *  held dish carried back to where it stood (Finish with bPutDown; the table meal's Q and last bite lay it down by Lay). */
+	enum class EPhase : uint8 { Rest, Down, Scoop, Up, Mouth, Back, Take, Lay, PutDown };
 
 	FLyudMeal Meal;
 	bool bActive = false;
@@ -165,8 +169,6 @@ private:
 	/** It was laid on the table (Lay ran to its end): the fork stays there by the plate. */
 	bool bLaid = false;
 	/** The chewing heard a moment after the bite (below 0: none waiting), and how loud. */
-	float ChewSoundIn = -1.f;
-	float ChewVolume = 0.3f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<AActor> Utensil;
@@ -174,9 +176,19 @@ private:
 	TObjectPtr<UStaticMeshComponent> UtensilMeshC;
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> LoadC;
-	/** Sounds by kind (kept here: unreferenced sounds get collected while they play). */
-	UPROPERTY(Transient)
-	TMap<FName, TObjectPtr<USoundBase>> Sounds;
+	/** The jaw after a mouthful (LyudBiteBeats::FJaw, kept as its fields). */
+	float JawChewNext = -1.f;
+	float JawOwed = 0.f;
+	float JawSwallowIn = -1.f;
+	float JawAgain = -1.f;
+	/** A cup's level from and to over the sip at the lips. */
+	float SipFrom = 1.f;
+	float SipTo = 1.f;
+	/** Where a cup or a held dish stood when the meal began (it is carried back there: PutDown), and how the meal ends after. */
+	FTransform DishHome;
+	bool bEatenAfterPutDown = false;
+	/** The bite's food sound pool (food_bite_<texture>) for this meal's utensil. */
+	FName BitePool;
 	/** The meal's meshes and material, held for the meal: FLyudMeal is a plain struct the GC doesn't see, and a caller may
 	 * pass assets nothing else references (they'd be collected mid-meal and the next load swap would use a freed mesh). */
 	UPROPERTY(Transient)
@@ -192,13 +204,16 @@ private:
 	float PhaseSeconds(EPhase P) const;
 	void PoseHand(float DeltaTime);
 	void ReachMouth();
-	void Finish(bool bEaten);
+	/** bPutDown: a cup or a held dish is carried back down first (PutDown), the meal ends after. */
+	void Finish(bool bEaten, bool bPutDown = false);
+	void TickJaw(float DeltaTime);
+	float AmountAfterBite() const;
+	FVector MouthAt() const;
 	/** The meal's line (the prompt rule): bForce puts it up as the meal starts; otherwise only into a free slot, or again in a
 	 *  new language while the line is still the meal's. */
 	void ShowMealPrompt(bool bForce);
 	/** The language the meal's line was written in. */
 	FString MealPromptLang;
 	void SpawnUtensil();
-	void Play(const TCHAR* Kind, float Volume = 0.55f);
-	USoundBase* FindSound(const FString& Kind);
+	void Play(FName Pool, float Volume, const FVector& Where) const;
 };

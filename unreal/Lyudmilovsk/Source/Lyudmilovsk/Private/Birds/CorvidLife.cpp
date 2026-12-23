@@ -9,6 +9,8 @@
 #include "Birds/BirdActor.h"
 #include "Birds/BirdLife.h"
 #include "Birds/BirdSpecies.h"
+#include "BirdFeedItem.h"
+#include "BirdTame.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -125,6 +127,7 @@ void UCorvidLifeSubsystem::Tick(float DeltaTime)
 			Renderer = nullptr;
 		}
 		SimStart = -1;
+		ClearThrown();
 		// the bird life went away under a find's offer: its line does not stay up
 		if (Prompted >= 0)
 		{
@@ -137,6 +140,7 @@ void UCorvidLifeSubsystem::Tick(float DeltaTime)
 	{
 		// the bird life (re)started: a fresh world, the saved feelings go back on
 		SimStart = Birds->GetStartCount();
+		ClearThrown();         // (the piles they lay for are gone with the old world)
 		W->Step(0.f);          // (the minds are made on a step)
 		SyncFeelings(false);
 		if (!Renderer)
@@ -149,6 +153,7 @@ void UCorvidLifeSubsystem::Tick(float DeltaTime)
 	}
 	Dispatch();
 	UpdatePlayer();
+	TickThrown(DeltaTime);
 	if (Renderer)
 	{
 		if (CVarCorvidItems.GetValueOnGameThread() != 0)
@@ -488,9 +493,13 @@ void UCorvidLifeSubsystem::Take(int32 Item)
 bool UCorvidLifeSubsystem::ThrowFeed(bool bFromInventory)
 {
 	LyudBirds::FWorld* W = Sim();
-	FCorvids* C = W ? W->Corvids() : nullptr;
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	if (!W || !PC)
+	{
+		return false;
+	}
+	// (one throw at a time: G again while the seeds are still in the air waits for them, it does not throw the next one unseen)
+	if (const UBirdTameSubsystem* Tossing = UBirdTameSubsystem::Get(this); Tossing && Tossing->IsTossing())
 	{
 		return false;
 	}
@@ -517,22 +526,131 @@ bool UCorvidLifeSubsystem::ThrowFeed(bool bFromInventory)
 	{
 		At = Hit.ImpactPoint;
 	}
-	if (C)
-	{
-		C->PlayerDrop(*W, EItem::FeedPile, LyudSimUnits::FromUE<LyudBirds::V3>(At));      // (the crows' own heap of it, which they find and take)
-	}
 	if (UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this))
 	{
 		Birds->AddPlayerThreat(0.25f);       // the throw itself makes them look up
-		Birds->AddFeedPile(At, Feed, 1.f);   // and every bird round about that eats it comes down to it
+	}
+	// the hand dips for the seeds and swings them out in an arc (UBirdTameSubsystem::Toss); they are the birds' food once
+	// they are down (a beat later than the key: the first bird comes to grains on the ground, not to a key press). No hand
+	// for it: down at once
+	TWeakObjectPtr<UCorvidLifeSubsystem> Self(this);
+	UBirdTameSubsystem* Tame = UBirdTameSubsystem::Get(this);
+	if (!(Tame && Tame->Toss(At, [Self, At, Feed](ASeedHandful* Grains)
+		{
+			if (UCorvidLifeSubsystem* Me = Self.Get())
+			{
+				Me->LandFeed(At, Feed, Grains);
+			}
+			else if (Grains)
+			{
+				Grains->Destroy();
+			}
+		})))
+	{
+		LandFeed(At, Feed, nullptr);
 	}
 	ULyudQuests::Notify(this, TEXT("corvid_feed_thrown"));
-	// the hero's side: the arm's swing and the seeds flying there (UBirdTameSubsystem)
-	if (UBirdTameSubsystem* Tame = bFromInventory ? UBirdTameSubsystem::Get(this) : nullptr)
-	{
-		Tame->OnFeedThrown(At);
-	}
 	return true;
+}
+
+void UCorvidLifeSubsystem::LandFeed(const FVector& At, FName Feed, ASeedHandful* Grains)
+{
+	LyudBirds::FWorld* W = Sim();
+	FCorvids* C = W ? W->Corvids() : nullptr;
+	if (W && C)
+	{
+		C->PlayerDrop(*W, EItem::FeedPile, LyudSimUnits::FromUE<LyudBirds::V3>(At));      // (the crows' own heap of it, which they find and take)
+	}
+	int32 Pile = -1;
+	if (UBirdLifeSubsystem* Birds = UBirdLifeSubsystem::Get(this))
+	{
+		Pile = Birds->AddFeedPile(At, Feed, 1.f);   // and every bird round about that eats it comes down to it
+	}
+	UWorld* World = GetWorld();
+	if (!Grains && World)
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Grains = World->SpawnActor<ASeedHandful>(At, FRotator::ZeroRotator, Params);
+		if (Grains)
+		{
+			Grains->LieScattered(At, 14.f);
+		}
+	}
+	if (!Grains)
+	{
+		return;
+	}
+	if (!W || Pile < 0 || Pile >= (int32)W->Piles.size())
+	{
+		Grains->SetLifeSpan(20.f);      // (no birds' world to eat them: they lie a while and go)
+		return;
+	}
+	// a few at most on the ground at once (the oldest goes: its pile is mostly eaten by then)
+	if (Thrown.Num() >= 6)
+	{
+		if (ASeedHandful* Old = Thrown[0].Seeds.Get())
+		{
+			Old->Destroy();
+		}
+		Thrown.RemoveAt(0);
+	}
+	FThrown& T = Thrown.AddDefaulted_GetRef();
+	T.Seeds = Grains;
+	T.Pile = Pile;
+	T.Full = FMath::Max(W->Piles[(size_t)Pile].Food, 0.05f);
+	T.Shown = 1.f;
+}
+
+void UCorvidLifeSubsystem::TickThrown(float DeltaTime)
+{
+	if (Thrown.Num() == 0)
+	{
+		return;
+	}
+	ThrownClock += DeltaTime;
+	if (ThrownClock < 0.5f)
+	{
+		return;
+	}
+	ThrownClock = 0.f;
+	const LyudBirds::FWorld* W = Sim();
+	for (int32 I = Thrown.Num() - 1; I >= 0; --I)
+	{
+		FThrown& T = Thrown[I];
+		ASeedHandful* Grains = T.Seeds.Get();
+		const bool bLive = W && T.Pile >= 0 && T.Pile < (int32)W->Piles.size() && W->Piles[(size_t)T.Pile].bActive
+			&& W->Piles[(size_t)T.Pile].Food > 0.01f;
+		if (!Grains || !bLive)
+		{
+			// eaten up (or blown away, trodden in): the last grains go
+			if (Grains)
+			{
+				Grains->Destroy();
+			}
+			Thrown.RemoveAt(I);
+			continue;
+		}
+		// thinner as the birds peck it (only ever fewer grains: SetLeft would rebuild a heap for more)
+		const float Left = FMath::Clamp(W->Piles[(size_t)T.Pile].Food / T.Full, 0.f, 1.f);
+		if (Left < T.Shown - 0.02f)
+		{
+			T.Shown = Left;
+			Grains->SetLeft(Left);
+		}
+	}
+}
+
+void UCorvidLifeSubsystem::ClearThrown()
+{
+	for (const FThrown& T : Thrown)
+	{
+		if (ASeedHandful* Grains = T.Seeds.Get())
+		{
+			Grains->Destroy();
+		}
+	}
+	Thrown.Reset();
 }
 
 int32 UCorvidLifeSubsystem::SpawnItem(FName Kind, FVector Location)

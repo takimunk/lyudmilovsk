@@ -68,6 +68,19 @@ public:
 	 *  of the bag and the seeds fly there. The feed, the pile and the birds are the corvids' and the bird life's business. */
 	void OnFeedThrown(const FVector& At);
 
+	/**
+	 * A handful thrown down to At (G with feed in the hand: UCorvidLifeSubsystem::ThrowFeed): the hand dips for the seeds and
+	 * swings forward, the seeds leave the open palm in an arc, open out as they fly and come down scattered at At; OnLand then
+	 * gets them, lying there (it puts the feed down for the birds, from that moment). False when the hand can't (busy, a bird
+	 * on the palm, flying as a bird): the caller puts the feed down at once itself.
+	 */
+	bool Toss(const FVector& At, TFunction<void(ASeedHandful*)> OnLand);
+	bool IsTossing() const { return TossT >= 0.f; }
+	/** The hand carrying the feed bag is lent for Seconds to a touch of somebody else's (the feeder's pour): the carry hold is
+	 *  let go now (so the touch can be had this frame) and the bag stays on the hand while it goes there. False when the hand
+	 *  is not this subsystem's to lend (nothing carried, the palm out, a throw). */
+	bool LendHand(float Seconds);
+
 	/** Dev/test: give the hero feed (handfuls) and put it in the hand. */
 	void DebugGiveFeed(int32 Handfuls);
 
@@ -97,6 +110,9 @@ private:
 	void BindBirds();
 	void UnbindBirds();
 	void UpdateHand(AHeroCharacter* Hero, float DeltaTime);
+	/** The throw's beats (Toss): the hand, the seeds on it, their flight, the landing. */
+	void UpdateToss(AHeroCharacter* Hero, class UHeroReachComponent* Reach, float DeltaTime);
+	void EndToss();
 	void UpdateHud(AHeroCharacter* Hero);
 	void TellBirds(bool bOn);
 	void Say(const TCHAR* Key, int32 BirdId, float Seconds = 3.f);
@@ -120,6 +136,16 @@ private:
 
 	UPROPERTY(Transient) TObjectPtr<ABirdFeedBag> Bag;
 	UPROPERTY(Transient) TObjectPtr<ASeedHandful> Handful;
+	/** The thrown handful, from the palm until it lies on the ground (handed to Toss's OnLand then). */
+	UPROPERTY(Transient) TObjectPtr<ASeedHandful> TossSeeds;
+	TFunction<void(ASeedHandful*)> TossLand;
+	FVector TossTarget = FVector::ZeroVector;
+	/** Seconds since G (-1: no throw); the seeds have left the palm; they are down. */
+	float TossT = -1.f;
+	bool bTossFlown = false;
+	/** Seconds the hand is still lent (LendHand). */
+	float LendLeft = 0.f;
+	bool bTossLanded = false;
 	TSharedPtr<SLyudHeldItem> Hud;
 	/** What the held-item line was last built from (rebuilt only when one of them changes, not every frame). */
 	FName HudItem;

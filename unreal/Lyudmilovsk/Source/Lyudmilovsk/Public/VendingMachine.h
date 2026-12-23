@@ -7,6 +7,7 @@
 class ABottleItem;
 class AHeroCharacter;
 class ALyudGoodsItem;
+class USoundBase;
 class UStaticMeshComponent;
 
 /** One selection button of a vending machine: Count units of Item (any item of the table) for Price roubles (0: the item's usual price). */
@@ -70,8 +71,10 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
-	/** OnTray: paid for and dropped while he walked off, it waits on the tray for his hand (TakeFromTray). */
-	enum class EState : uint8 { Idle, Dispensing, Taking, OnTray };
+	/** Paying: the hand at the coin slot, the coins heard going in, the motor starting; then the goods come out (Dispensing)
+	 *  and the hand takes them off the tray (Taking). OnTray: paid for and dropped while he walked off, it waits on the tray
+	 *  for his hand (TakeFromTray). */
+	enum class EState : uint8 { Idle, Paying, Dispensing, Taking, OnTray };
 
 	void Buy();
 	/** The hand takes Goods off the tray into the pocket (it is there since Buy): State Taking; false (the tray cleared, Idle)
@@ -89,6 +92,14 @@ private:
 	void ResolveSlots();
 	bool bClassic = true;
 	FVector TrayRestFor(const AActor* Item) const;
+	/** The coin slot and the Index-th selection button on the front (world): where the fingers go (the two models differ). */
+	FVector CoinSlot() const;
+	FVector ButtonAt(int32 Index) const;
+	/** Paying's beats: the coins heard (once), the motor started (once). */
+	bool bCoinsHeard = false;
+	bool bMotorOn = false;
+	/** The machine's drop as one take (its thud lands ~0.7 s in: the goods are timed to hit the tray with it); null: the pool. */
+	UPROPERTY(Transient) TObjectPtr<USoundBase> DropTake;
 
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Tray;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> TrayBack;

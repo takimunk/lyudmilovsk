@@ -1375,13 +1375,30 @@ void ULyudCityThings::TouchThing(int32 Thing)
 	{
 		TouchCurl = 0.7f;      // (a pinch of the fish food)
 	}
+	else if (T.Kind == "take" && T.Prop("item") == "diner_kompot")
+	{
+		TouchCurl = 0.62f;     // (round 10: the school canteen's jug, its handle taken to pour)
+	}
+	// round 10: fingertips, the hand nearly open: a finger along the names of an honour board or under a print, a finger on
+	// the cake counter's glass over the torte, the bust's nose rubbed (held a little longer: three rubs, they say)
+	float TouchSeconds = 0.55f;
+	const std::string Topic = T.Prop("topic");
+	if (What == "cakes" || (T.Kind == "board" && (Topic == "honours" || Topic == "photos")))
+	{
+		TouchCurl = 0.28f;
+	}
+	else if (What == "bust")
+	{
+		TouchCurl = 0.25f;
+		TouchSeconds = 0.8f;      // (the act's minute holds his moves for most of it: he is not walked off mid-rub)
+	}
 	// a thing with a moving part is taken by its handle (the wardrobe's leaf, the sash's lever, the drawer's pull), not its
 	// middle; the act's own point otherwise
 	LyudCity::FVec Grip;
 	const FVector Target = Model->PartGrip(Thing, Grip) ? FVector(Grip.X, Grip.Y, Grip.Z) : ThingLocation(Thing);
 	if (UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero))
 	{
-		Reach->TouchToward(Target, TouchCurl, 0.55f, this);
+		Reach->TouchToward(Target, TouchCurl, TouchSeconds, this);
 	}
 }
 

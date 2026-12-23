@@ -1727,6 +1727,12 @@ def _r4(B):
     sk.pendant_saucer(B, 15.2, 5.7, Z_ROOF0, drop=Z_ROOF0 - (zf + 2.6), style="saucer", mat="CT_PlasterYellow")
     # the cake counter extends the counter's line toward the window, a lamp over it
     st.cake_counter(B, 21.2, 7.95, zf, 270.0, w=1.5, d=0.6, h=0.95, seed=5)
+    # round 10: the torte of the day by the slice (tools/city/content/x_p_store.json ps_cakes: the seller cuts it, a
+    # stamp a torte); the look point is over the front row of tortes, the dome at its south end (21.12, 7.37), the one
+    # being cut at the north (21.12, 8.53); shoppers stop before it, the seller cuts behind it ("cafe" chore)
+    _thing(B, "f1_cakes", "machine", (20.95, 7.95, zf + 1.05), 270.0, what="cakes")
+    B.spot("f1_cakes_look", "stand", (20.3, 7.95, zf), 90.0)
+    B.spot("f1_cakes_work", "work", (21.95, 7.95, zf), 270.0)
     sk.pendant_saucer(B, 20.55, 7.4, Z_ROOF0, drop=Z_ROOF0 - (zf + 2.35), style="dome", mat="CT_PlasterRed", light=True,
                       lumens=650, colour="#FFC27A", radius=4.0)
     # walls: wood panelling to the rail, star paper over it, a picture rail (front piers and the east wall)

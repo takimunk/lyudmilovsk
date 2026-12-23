@@ -1841,6 +1841,10 @@ void ULyudInventoryUI::Use(FName Id)
 				{
 					B->SetLevel(Level);
 				}
+				else if (ALyudGoodsItem* G = Cast<ALyudGoodsItem>(WeakHeld.Get()))
+				{
+					G->SetLevel(Left);      // an open glass (tea, kvass, mors): its level goes down as he drinks
+				}
 				if (ULyudInventoryUI* UI = Self.Get())
 				{
 					UI->OnSip(Level);
