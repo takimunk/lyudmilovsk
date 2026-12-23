@@ -174,6 +174,10 @@ def pole_aim(lamp, entrances):
 
 def opal_kind(slot_name):
     """The lamp kind an opal material slot follows (ALyudCityBuilding::OpalKinds), or None for any other slot."""
+    # (CT_OpalOut, the street-door bowls and harbour lanterns on M_City_NightGlow, glows by the night itself, not by a
+    # building's lamps: a MID of it would drop that material's day dimming and go dark with the rooms)
+    if slot_name.startswith("CT_OpalOut"):
+        return None
     for name, kind in OPAL_KINDS:
         if slot_name.startswith(name):
             return kind
