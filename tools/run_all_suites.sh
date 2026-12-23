@@ -329,6 +329,9 @@ suite check_reward_gates      - python3 tools/check_reward_gates.py
 # every quest walked as a player: endings, steps before/out of order, save/load mid-quest, hints, calendar windows
 # (docs/audits/quest_walk_1222.md)
 suite check_quest_walk        - python3 tools/check_quest_walk.py
+# the first three game days played by one who wanders: every first-days activity pointed at by something he meets, no
+# crowded aim and no idle stretch over two hours (docs/audits/first_days_wander_1222.md, allow-list wander_allow.json)
+suite firstdays.wander        - python3 tools/firstdays/wander.py --check
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo
