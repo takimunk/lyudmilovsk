@@ -129,6 +129,7 @@ class World:
             self.plot_xy.setdefault(th['plot'], (th['ue'][0] / 100.0, th['ue'][1] / 100.0))
         self.load_people()
         self.load_booth()
+        self.load_counters()
         self.load_transport()
         self.strings = self.t.strings
 
@@ -165,13 +166,15 @@ class World:
                 if p.get('body'):
                     self.people.setdefault(low(p['body'].split('/')[-1]), spots)
 
-    def person_ways(self, key, dt):
+    def person_ways(self, key, dt, activity=None):
         """Where the person can be talked to at dt: the visible duties on that weekday and hour (the people sim's free time is
         not modelled: a person off duty is "somewhere")."""
         h = dt.hour + dt.minute / 60.0
         wd = dt.weekday()
         out = []
         for lab, xy, hours, days, visible, act in self.people.get(low(key), []):
+            if activity and act != activity:
+                continue
             # a duty past midnight belongs to the day it began on
             day = wd if not (float(hours[0]) > float(hours[1]) and h < float(hours[1])) else (wd - 1) % 7
             now = visible and day in days and in_hours(h, hours)
@@ -190,6 +193,59 @@ class World:
         self.booth = [('bird_feed', v('FeedPrice', 12)), ('head_lamp', v('HeadLampPrice', 40)), ('binoculars', v('BinocularsPrice', 60))]
         club = self.places['club']
         self.booth_xy = (club['x'], club['y'] + 40)
+
+    # ---------------------------------------------------------------- people who sell while at work, and the soda machines
+    def load_counters(self):
+        """PeopleData/counters.json (ULyudCounterTradeSubsystem: T while the person does that activity at its place) and the
+        soda machines (VendingMachine.cpp Drinks: four bottles at 25, bird feed at 15 for 5 handfuls): the club hall's
+        (owner_supper: "the machine in the hall") and the plan's street_machines of kind soda."""
+        c = read_json(self.t.content, 'PeopleData', 'counters.json')
+        self.counters = c['counters']
+        src = questsim.read(os.path.join(self.t.src, 'Private', 'VendingMachine.cpp'))
+        self.soda = [(m.group(1), int(m.group(2)), int(m.group(3))) for m in re.finditer(r'\{ TEXT\("(\w+)"\), [^,]+, (\d+), (\d+) \}', src)]
+        club = self.places['club']
+        self.machines = [('club hall machine', (club['x'], club['y'] + 30))]
+        # the station lobbies' machines (Transport/lobby.json: each vestibule style's Vending stock; price 0 = the item's own)
+        inv = questsim.read(os.path.join(self.t.src, 'Private', 'LyudInventory.cpp'))
+        own = {m.group(1): int(m.group(2)) for m in re.finditer(
+            r'Good\(TEXT\("(\w+)"\),\s*K::\w+,\s*L::\w+,\s*FVector\([^)]*\),\s*FLinearColor\([^)]*\),\s*(\d+)', inv)}
+        lobby = read_json(self.t.content, 'Transport', 'lobby.json')
+        net = read_json(self.t.content, 'Transport', 'network.json')
+        self.lobby_machines = []   # (station, xy, [(item, price, count)])
+        for st in net['stations']:
+            for r in lobby['layout'].get(st.get('style'), {}).get('replace', []):
+                if r.get('item') == 'Vending' and r.get('stock') in lobby['stock']:
+                    goods = [(g['item'], int(g.get('price') or own.get(g['item'], 0)), int(g.get('count', 1))) for g in lobby['stock'][r['stock']]]
+                    self.lobby_machines.append((st['id'], tuple(st['at']), goods))
+        plan = read_json(self.t.content, 'City', 'city_plan.json')
+        for m in plan.get('street_machines', []):
+            if m.get('kind') == 'soda':
+                xy = m.get('map') or m.get('front')
+                self.machines.append((m['id'], (xy[0], xy[1])))
+
+    def counter_ways(self, item, dt, pat=None):
+        out = []
+        for c in self.counters:
+            for g in c['goods']:
+                if low(g['item']) == low(item) or (pat is not None and low(g['item']).startswith(low(pat))):
+                    for x in self.person_ways(c['person'], dt, activity=c['activity']):
+                        out.append(Way('counter', x.xy, '%s from %s' % (g['item'], x.label), x.open_now, x.why, price=int(g['price']),
+                                       person=c['person'], item=g['item']))
+        return out
+
+    def machine_ways(self, item):
+        out = []
+        for it, price, count in self.soda:
+            if low(it) == low(item):
+                for mid, xy in self.machines:
+                    out.append(Way('machine', xy, '%s from the soda machine %s' % (it, mid), True, price=price, item=it))
+                    out[-1].count = count
+        for st, xy, goods in self.lobby_machines:
+            for it, price, count in goods:
+                if low(it) == low(item):
+                    out.append(Way('machine', xy, '%s from the machine in the %s station lobby' % (it, st), True, price=price, item=it))
+                    out[-1].count = count
+        return out
 
     # ---------------------------------------------------------------- the cable car (Transport/network.json)
     def load_transport(self):
@@ -303,6 +359,7 @@ class Game:
         self.feeder_visits = {}
         self.tamed = set()
         self.asleep = False
+        self.focus = None      # (QuestDef, Objective) the player works on: a player sets it, the hour row shows it
         self.plot_in = None
         self._hour_mark = self.now.replace(minute=0)
         self._hour_in = self._hour_out = 0
@@ -355,7 +412,7 @@ class Game:
         self.now = target
 
     def close_hour(self):
-        step = self.next_step()
+        step = self.focus if self.focus and self.sim.state(self.focus[0].id) == engine.ACTIVE else self.next_step()
         row = {'t': self._hour_mark.strftime('%a %d %H:00'), 'day': (self._hour_mark.date() - START.date()).days + 1,
                'hour': self._hour_mark.hour, 'in': self._hour_in, 'out': self._hour_out, 'purse': self.purse,
                'idle': round(self._hour_idle), 'asleep': self.asleep}
@@ -419,7 +476,14 @@ class Game:
         if ev in ('have', 'get'):
             if ev == 'have' and self.sim.count(tgt) >= o.need:
                 return [Way('here', self.xy, 'in the pocket', True)]
-            return self.item_ways(tgt, dt)
+            out = self.item_ways(tgt, dt)
+            if low(tgt) == 'water' and self.sim.count('empty_bottle') > 0:
+                # South/LyudSouthUses.cpp: the spring and the fountains fill an empty bottle (any soda drunk leaves one)
+                pl = w.places.get('south_spring')
+                out.insert(0, Way('spring', (pl['x'], pl['y']), 'fill a bottle at the spring', True, item='water'))
+            return out
+        if ev == 'do' and low(tgt).startswith('aton_'):
+            return [Way('unmodelled', None, tgt, False, 'the LAB-2 terminal (LyudAtonLab, code) is not modelled')]
         if ev in ('do', 'win'):
             for th in w.things:
                 a = w.acts.get(th.get('act'), {})
@@ -445,6 +509,19 @@ class Game:
             opened = [w.thing_way('visit', th, dt, 'visit %s' % tgt) for th in ths[:40]]
             opened.sort(key=lambda x: not x.open_now)
             return opened[:1] or [Way('unmodelled', None, tgt, False, 'plot %s has no things' % tgt)]
+        if ev in ('eat', 'use', 'wear'):
+            if self.sim.count(tgt) >= 1 or (tgt.endswith('*') and any(k.startswith(low(tgt[:-1])) for k in self.sim.inv)):
+                return [Way(ev, self.xy, '%s %s' % (ev, tgt), True, item=tgt)]
+            return self.item_ways(tgt, dt)
+        if ev == 'feeder_fill':
+            if self.sim.count('feeder') < 1:
+                return self.item_ways('feeder', dt)
+            feeds = [k for k in self.sim.inv if k.startswith('feed_') or k == 'bird_feed']
+            if not feeds:
+                return self.item_ways('bird_feed', dt)
+            pl = w.places.get(low(o.place))
+            xy = (pl['x'], pl['y']) if pl else self.xy
+            return [Way('feeder', xy, 'put up and fill a feeder at %s' % (o.place or 'here'), True, item=feeds[0])]
         if ev == 'feeder_fill_at':
             feed, _, place = tgt.partition('@')
             for need in ('feeder', feed):
@@ -464,8 +541,10 @@ class Game:
         if ev == 'bird_tamed':
             place = low(o.place)
             pl = w.places.get(place)
-            if place not in self.feeders or not pl:
-                return [Way('unmodelled', None, tgt, False, 'no feeder at %s' % place)]
+            if not pl:
+                return [Way('unmodelled', None, tgt, False, 'no place %s' % place)]
+            if place not in self.feeders and not any(k.startswith('feed_') or k == 'bird_feed' for k in self.sim.inv):
+                return self.item_ways('bird_feed', dt)   # tamed from the palm: any feed in the hand
             h = dt.hour + dt.minute / 60.0
             return [Way('tame', (pl['x'], pl['y']), 'tame a %s at %s' % (tgt, place), in_hours(h, BIRD_DAY), 'daylight %d-%d (crude)' % BIRD_DAY)]
         if ev == 'bird_call':
@@ -482,6 +561,9 @@ class Game:
             price = dict(w.booth)[low(item)]
             out.append(Way('booth', w.booth_xy, 'the owner\'s booth', in_hours(dt.hour + dt.minute / 60.0, [12, 2]), 'booth 12-2', price=price, item=item))
         pat = item[:-1] if item.endswith('*') else None
+        out += w.counter_ways(item, dt, pat)
+        if pat is None:
+            out += w.machine_ways(item)
         for th in w.things:
             a = w.acts.get(th.get('act'), {})
             for g in w.shops.get(a.get('shop', ''), {}).get('goods', []):
@@ -556,7 +638,8 @@ class Game:
             self.enter(way.thing['plot'])
         self.say('buy %s for %d (purse %d)' % (way.item, way.price, self.purse))
         self.advance(minutes)
-        self.sim.inv_add(way.item, 5 if way.kind == 'booth' and low(way.item) == 'bird_feed' else 1)
+        n = getattr(way, 'count', 0) or (5 if way.kind == 'booth' and low(way.item) == 'bird_feed' else 1)
+        self.sim.inv_add(way.item, n)
         self.sync_money()
         return True
 
@@ -673,9 +756,9 @@ class Game:
 
 
 def load_player(name):
-    """A strategy module tools/firstdays/<name>.py with a class Player (README.md)."""
-    mod = importlib.import_module({'quests': 'quests'}.get(name, name))
-    return mod.Player()
+    """A strategy module tools/firstdays/<name>.py with a class Player (README.md); 'module:Class' picks another class."""
+    mod, _, cls = name.partition(':')
+    return getattr(importlib.import_module(mod), cls or 'Player')()
 
 
 def main(argv):
