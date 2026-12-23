@@ -1,10 +1,6 @@
 {
  "_doc": "tools/check_quest_walk.py: findings that stand for now, one reason each. The check fails on a stale line.",
  "flat ship_sharp": "a choice point by design: its two follow-up quests carry the ending (docs/audits/quest_walk_n_1222.md)",
- "jump kite_lesson.launch": "map.json 'beach' (118.5, 60) is the valley beach by the rail halt; the dev jump kite_beach (150, 600) and the lesson as written are on the town beach (people_places beach_0..12, y 486..1206). Which one the marker means is M's (kite_*) call tonight: docs/audits/quest_walk_1222.md 'Hints'",
- "jump kite_lesson.climb": "map.json 'beach' (118.5, 60) is the valley beach by the rail halt; the dev jump kite_beach (150, 600) and the lesson as written are on the town beach (people_places beach_0..12, y 486..1206). Which one the marker means is M's (kite_*) call tonight: docs/audits/quest_walk_1222.md 'Hints'",
- "jump kite_lesson.land": "map.json 'beach' (118.5, 60) is the valley beach by the rail halt; the dev jump kite_beach (150, 600) and the lesson as written are on the town beach (people_places beach_0..12, y 486..1206). Which one the marker means is M's (kite_*) call tonight: docs/audits/quest_walk_1222.md 'Hints'",
- "jump kite_eight.fly": "map.json 'beach' (118.5, 60) is the valley beach by the rail halt; the dev jump kite_beach (150, 600) and the lesson as written are on the town beach (people_places beach_0..12, y 486..1206). Which one the marker means is M's (kite_*) call tonight: docs/audits/quest_walk_1222.md 'Hints'",
  "jump kite_poplar.rescue": "the poplar (kite_poplar, 24.1, 855) stands up the slope 50 m north of the square's centre (16.3, 905, r 24): the square is the nearest map place, the marker is right enough",
  "jump yellow_arrow.catch": "the train halt (yellow_arrow_halt, 134, -63) is the beach's stop 120 m south of map.json 'beach' (118.5, 60, r 25); there is no map place for the halt: the marker is the nearest"
 }
