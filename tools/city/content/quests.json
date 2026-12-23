@@ -32,7 +32,7 @@
    {"id": "doctor", "objectives": [{"id": "see_doctor", "event": "do", "target": "checkup"}], "reward": {"items": {"candy": 1}}}
   ]},
   {"id": "photo_strip", "kind": "side", "start_on": {"event": "reach", "target": "promenade"}, "stages": [
-   {"id": "photo", "objectives": [{"id": "booth", "event": "do", "target": "photo_booth"}]}
+   {"id": "photo", "objectives": [{"id": "booth", "event": "do", "target": "photo_booth"}], "reward": {"items": {"photo_film": 1}}}
   ]},
   {"id": "store_errand", "kind": "side", "start_on": {"event": "visit", "target": "P-STORE"}, "stages": [
    {"id": "buy", "objectives": [
@@ -47,7 +47,7 @@
   ]},
   {"id": "school_lesson", "kind": "side", "start_on": {"event": "visit", "target": "P-SCHOOL"}, "stages": [
    {"id": "lesson", "objectives": [{"id": "desk", "event": "do", "target": "school_desk"}]},
-   {"id": "board", "objectives": [{"id": "chalk", "event": "do", "target": "blackboard"}]}
+   {"id": "board", "objectives": [{"id": "chalk", "event": "do", "target": "blackboard"}], "reward": {"items": {"notebook": 1}}}
   ]},
   {"id": "home_holm", "kind": "side", "start_on": {"event": "visit", "target": "P-T1H2"}, "stages": [{"id": "read", "objectives": [{"id": "log", "event": "do", "target": "holm_log"}]}, {"id": "radio", "objectives": [{"id": "radio", "event": "do", "target": "holm_radio"}]}, {"id": "write", "objectives": [{"id": "write", "event": "do", "target": "holm_write"}], "reward": {"rubles": 40}}]},
   {"id": "home_okada", "kind": "side", "start_on": {"event": "visit", "target": "P-T4H1"}, "stages": [{"id": "canvas", "objectives": [{"id": "canvas", "event": "do", "target": "okada_easel"}]}, {"id": "wall", "objectives": [{"id": "wall", "event": "do", "target": "okada_paintings"}]}, {"id": "letter", "objectives": [{"id": "letter", "event": "do", "target": "okada_letter"}], "reward": {"items": {"tea": 1}}}]},
