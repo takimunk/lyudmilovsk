@@ -280,7 +280,7 @@ MANNERS_FIRST = [
 MANNERS_LAST = [
     '{"id": "fish", "poses": ["look"], "doing": ["circle_anglers"], "force": 1, "prop": "rod"' + MANNER_MARK,
     '{"id": "paint", "poses": ["look"], "doing": ["circle_paint"], "force": 1, "prop": "brush"' + MANNER_MARK,
-    '{"id": "guitar", "poses": ["stand"], "doing": ["circle_guitar"], "lead": 1, "force": 1, "prop": "guitar"' + MANNER_MARK,
+    '{"id": "guitar", "poses": ["stand"], "doing": ["circle_guitar", "busk"], "lead": 1, "force": 1, "prop": "guitar"' + MANNER_MARK,
     '{"id": "sway", "poses": ["stand"], "doing": ["circle_guitar"], "seconds": [20, 60], "weight": 6.0, "cooldown": 20' + MANNER_MARK,
     '{"id": "clap", "poses": ["stand"], "doing": ["circle_guitar"], "seconds": [6, 14], "weight": 2.0, "cooldown": 60' + MANNER_MARK,
     '{"id": "knit", "poses": ["sit"], "doing": ["circle_knit"], "rain": 0, "seconds": [240, 700], "weight": 9.0, "cooldown": 40, "prop": "knitting"' + MANNER_MARK,

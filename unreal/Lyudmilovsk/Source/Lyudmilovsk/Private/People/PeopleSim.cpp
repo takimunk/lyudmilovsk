@@ -8064,6 +8064,20 @@ namespace LyudPeople
 							P.Pose = EPose::Look;
 							P.Yaw = bSunUp && Rand(P.Rng) < 0.5f ? SunYaw + StandTurnOf(P, P.Slot, false) : Slots[P.Slot].Yaw + StandTurnOf(P, P.Slot);
 							P.WanderAt = Time + A.PauseMin + (A.PauseMax - A.PauseMin) * Rand(P.Rng);
+							// a stop on a walk is for something: by a busker, a game of chess, a painter, whoever feeds the pigeons
+							// they turn to it and stay to see it (a while longer). (Two thirds of those standing for nothing on Sun
+							// Square were a stroll's stops, peoplesim watch; shorter stops with nothing to see put more walkers through
+							// each other, run.sh spacing, so those stay as they were)
+							if (A.Pace <= 1.f && !P.bChild)
+							{
+								const int Sh = ShowNear(P.Pos, 15.f);
+								if (Sh >= 0 && Sh != P.Id)
+								{
+									P.Yaw = PeopleSimYawTo(P.Pos, People[(size_t)Sh].Pos);
+									P.WanderAt += 0.5 * (A.PauseMax - A.PauseMin) * (0.5 + P.Curiosity);
+								}
+
+							}
 						}
 						else if (P.Partner >= 0)
 						{

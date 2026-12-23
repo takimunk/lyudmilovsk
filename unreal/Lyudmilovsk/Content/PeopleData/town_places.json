@@ -155365,6 +155365,52 @@
      -14.0
     ]
    ]
+  },
+  {
+   "id": "S-SQUARE-BOARD",
+   "kind": "notice_board",
+   "pos": [
+    -31.5,
+    895.7,
+    -36.16
+   ],
+   "yaw": 90.0,
+   "island": 0,
+   "slots": [
+    {
+     "kind": "stand",
+     "yaw": 97.1,
+     "height": 0.0,
+     "pos": [
+      -31.4,
+      896.2,
+      -36.16
+     ],
+     "capacity": 1
+    },
+    {
+     "kind": "stand",
+     "yaw": 32.5,
+     "height": 0.0,
+     "pos": [
+      -32.6,
+      896.3,
+      -36.16
+     ],
+     "capacity": 1
+    },
+    {
+     "kind": "stand",
+     "yaw": 47.0,
+     "height": 0.0,
+     "pos": [
+      -32.9,
+      895.5,
+      -36.16
+     ],
+     "capacity": 1
+    }
+   ]
   }
  ],
  "ground_patches": [
