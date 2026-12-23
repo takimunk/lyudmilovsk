@@ -23,6 +23,7 @@ from geom import Mesh, Facade, wall_with_holes, reveal
 import furn_int3 as fu
 import interior_kit
 import dress_kit as dk
+import _r8wpkit as wk
 from furn_int3 import Fr, lbox, cyl, blob
 from interior_kit import _ring_rect
 
@@ -182,6 +183,7 @@ def base(B):
     keeper_dress(B)
     B.spot("door_bench", "bench", (CX + 2.2, CY - R_WALL - 1.8, 0.0), 180)
     keeper_work(B)
+    keeper_r8(B)
     pier_foot(B)
 
 
@@ -335,11 +337,13 @@ def keeper_room(B):
     ta = -math.pi / 2 + 0.4
     B.thing("tower_stair", "door", (CX + 1.15 * math.cos(ta), CY + 1.15 * math.sin(ta), z0 + 1.0), 0.0, to="roof")
     # ---- lamps: over the desk, over the cot and over the door side (fixtures: the old opal globes)
-    for a_deg in (90.0, 200.0, 330.0):
+    # r8: the opal boxes became brass-caged bulkhead lights on short conduits, and each lamp got its own job: a
+    # whiter working light over the desk and the charts, a low warm one over the cot, the door side in between
+    for a_deg, lm, col, rad in ((90.0, 720, "#FFEACB", 6.5), (200.0, 380, "#FFC283", 5.0), (330.0, 560, "#FFD6A2", 6.5)):
         a = math.radians(a_deg)
         x, y = CX + 3.0 * math.cos(a), CY + 3.0 * math.sin(a)
-        B.lamp((x, y, 2.3), lumens=640, colour="#FFD8A8", kind="public", radius=7.0)
-        lbox(d, "CT_Steel", Fr(x, y), -0.008, 0.008, -0.008, 0.008, 2.38, 2.6, faces="xXyY")
+        B.lamp((x, y, 2.3), lumens=lm, colour=col, kind="public", radius=rad, fixture=False)
+        wk.bulkhead(B, x, y, 2.6, drop=0.2)
 
 
 # ------------------------------------------------------------------------------------------------ depth pass 2
@@ -704,8 +708,8 @@ def keeper_extras(B):
     B.thing("keeper_cup", "board", (dx + 0.2, dy - 0.18, z0 + 0.8), _yin(ph), topic="cup")
     # a lamp over the stove corner
     lx, ly = _pol(3.2, 247.5)
-    B.lamp((lx, ly, 2.3), lumens=520, colour="#FFC890", kind="public", radius=6.0)
-    lbox(B.detail, "CT_Steel", Fr(lx, ly), -0.008, 0.008, -0.008, 0.008, 2.38, 2.6, faces="xXyY")
+    B.lamp((lx, ly, 2.3), lumens=430, colour="#FFB06A", kind="public", radius=5.0, fixture=False)     # r8: the stove's glow
+    wk.bulkhead(B, lx, ly, 2.6, drop=0.2)
     keeper_extras2(B)
 
 
@@ -954,8 +958,8 @@ def keeper_extras2(B):
         B.thing("keeper_chess_stool_%s" % "ab"[k], "seat", (sx, sy, z0 + 0.45), yws, height=0.45)
         B.spot("chess_seat_%s" % "ab"[k], "seat", (sx, sy, z0), yws)
     lx2, ly2 = _pol(3.15, 135.0)
-    B.lamp((lx2, ly2, 2.3), lumens=520, colour="#FFD8A8", kind="public", radius=6.0)
-    lbox(B.detail, "CT_Steel", Fr(lx2, ly2), -0.008, 0.008, -0.008, 0.008, 2.38, 2.6, faces="xXyY")
+    B.lamp((lx2, ly2, 2.3), lumens=460, colour="#FFD2A0", kind="public", radius=5.5, fixture=False)
+    wk.cone_pendant(B, lx2, ly2, 2.6, drop=0.42, r=0.2, mat="CT_PlasterGreen")                           # r8: over the board
 
 
 # ------------------------------------------------------------------------------------------------ depth pass 4 (2026-12-12)
@@ -1114,8 +1118,9 @@ def gallery_extras2(B, r_out):
     B.thing("gallery_switch", "machine", (spx, spy, z + 1.4), _yin(sa), what="switch", switch="room")
     # one more lamp over the morse key and the staff
     lx, ly = _pol(r_out - 0.2, 305.0)
-    B.lamp((lx, ly, z + 2.3), lumens=600, colour="#FFE2B8", kind="lobby", radius=8.0)
+    B.lamp((lx, ly, z + 2.3), lumens=600, colour="#FFE2B8", kind="lobby", radius=8.0, fixture=False)
     lbox(B.detail, "CT_Steel", Fr(lx, ly), -0.03, 0.03, -0.03, 0.03, z, z + 2.15, faces="xXyY")
+    wk.post_lantern(B, lx, ly, z + 2.15)
 
 
 def gallery_extras(B, r_out):
@@ -1143,8 +1148,9 @@ def gallery_extras(B, r_out):
     B.thing("gallery_ships", "board", (lx, ly, z + 1.12), _yout(la), topic="ships")
     B.spot("ships_watch", "view", _pol(r_out - 1.2, la) + (z,), _yout(la))
     gx, gy = _pol(r_out - 0.2, 190.0)
-    B.lamp((gx, gy, z + 2.3), lumens=600, colour="#FFE2B8", kind="lobby", radius=8.0)
+    B.lamp((gx, gy, z + 2.3), lumens=600, colour="#FFE2B8", kind="lobby", radius=8.0, fixture=False)
     lbox(B.detail, "CT_Steel", Fr(gx, gy), -0.03, 0.03, -0.03, 0.03, z, z + 2.15, faces="xXyY")
+    wk.post_lantern(B, gx, gy, z + 2.15)
     gallery_extras2(B, r_out)
 
 
@@ -1240,7 +1246,8 @@ def platform(B, th_end):
         px, py = CX + (r_out - 0.2) * math.cos(a), CY + (r_out - 0.2) * math.sin(a)
         lbox(d, "CT_Steel", Fr(px, py), -0.03, 0.03, -0.03, 0.03, PLAT_Z, PLAT_Z + 2.15, faces="xXyY")
         cyl(d, "CT_Steel", px, py, PLAT_Z, PLAT_Z + 0.12, 0.09, 6)
-        B.lamp((px, py, PLAT_Z + 2.3), lumens=700, colour="#FFE2B8", kind="lobby", radius=9.0)
+        B.lamp((px, py, PLAT_Z + 2.3), lumens=700, colour="#FFE2B8", kind="lobby", radius=9.0, fixture=False)
+        wk.post_lantern(B, px, py, PLAT_Z + 2.15)
     for j, a in enumerate((math.radians(30), math.radians(120), math.radians(210), math.radians(300))):
         p = (CX + (r_out - 0.9) * math.cos(a), CY + (r_out - 0.9) * math.sin(a), PLAT_Z)
         B.spot("view%d" % (j + 1), "view", p, math.degrees(math.atan2(math.cos(a), -math.sin(a))))
@@ -1258,6 +1265,7 @@ def platform(B, th_end):
         vx, vy = _pol(r_out - 0.45, ph_v)
         B.thing("gallery_view_%d" % (j + 1), "board", (vx, vy, PLAT_Z + 1.3), _yout(ph_v), topic="view")
     gallery_extras(B, r_out)
+    gallery_r8(B, r_out)
 
 
 def top(B):
@@ -1300,6 +1308,91 @@ def top(B):
     cap(ZL1, R + 0.25, "CT_Copper", up=False, n=12)
     cone(ZL1 + 1.4, ZL1 + 2.6, 0.04, 0.04, "CT_Steel", n=4)
     return ZL1 + 2.6
+
+
+# ------------------------------------------------------------------------------------------------ round 8 (wavepier)
+# 2026-12-23: the keeper's own surfaces. Two keepers share the drum: Arkady (53, the dawn watch, sociable, up for every
+# sunrise) and Aram (64, the night watch, a reader and a naturalist who keeps to himself). A ship's cabin ashore: a
+# varnished boarded dado, harbour grey-blue paint over it under a red boot-top line and a cream frieze, a deckhead of
+# radial beams, a deck of boards worn pale on the round from the door to the desk, oil under the clockwork, salt at
+# the door; a sailor-striped spread on the cot. On the gallery: teak boards over the concrete, a red toe board, salt
+# and the gulls' marks. Only materials the detail already carries; no thing, spot or lamp added or moved.
+R_CORNER = A_IN / math.cos(math.pi / 16)          # the drum's inner wall corners
+
+
+def _drum_corner(k):
+    return _pol(R_CORNER, -101.25 + 22.5 * k)
+
+
+def keeper_r8(B):
+    z0 = 0.03
+    d = B.detail
+    pts = [_drum_corner(k) for k in range(17)]              # counter-clockwise from the door facet's west end
+    L_out = 2 * R_WALL * math.sin(math.pi / 16)
+    s_off = WALL_T * math.tan(math.pi / 16)
+    door = ((L_out - 1.25) / 2 - s_off - 0.01, (L_out + 1.25) / 2 - s_off + 0.01, -0.1, 2.3 - z0 + 0.01)
+    hh = wk.hung_holes(B, pts) + [door]
+    wk.wall(d, pts, z0, board=(("CT_Wood", "CT_Wood", "CT_WoodLight"), 0.12), dado=1.15, rail="CT_Wood",
+            upper="CT_PlasterBlue", top=2.2, holes=[door], rail_holes=hh, seed=12)
+    wk.band(d, pts, z0, 2.2, 2.6 - z0 - 0.004, "CT_Paper", holes=[door], off=0.002)
+    wk.strip(d, pts, z0, 2.17, 0.035, 0.016, "CT_SteelRed", holes=hh)
+    # the deck: boards east-west, the round worn pale from the door past the tea corner to the desk, oil and salt
+    poly = [_drum_corner(k) for k in range(16)]
+    wk.planks_poly(d, poly, z0 + 0.003, ("CT_Wood", "CT_Wood", "CT_WoodLight", "CT_Wood"), w=0.14, seed=21, angle=0.0)
+    zw = z0 + 0.0048
+    wk.path(d, "CT_WoodLight", [(0.75, 3.4), (1.6, 3.85), (2.45, 5.1), (2.75, 7.4), (2.1, 9.4), (0.6, 10.35)], zw, w=0.62, seed=7)
+    wk.path(d, "CT_WoodLight", [(-0.75, 3.4), (-1.45, 3.65), (-2.3, 4.4)], zw, w=0.5, seed=8)
+    for k, (x, y, rx, ry, mat) in enumerate((
+            (0.0, 10.6, 0.5, 0.4, "CT_WoodLight"),            # under the keeper's chair
+            (-0.05, 7.6, 0.32, 0.22, "CT_ConcreteDark"),      # oil under the clockwork
+            (0.25, 7.85, 0.12, 0.1, "CT_ConcreteDark"),
+            (0.0, 2.26, 0.45, 0.11, "CT_PlasterGrey"),        # salt off the boots at the door (before the mat)
+            (-0.75, 2.3, 0.18, 0.1, "CT_PlasterGrey"),
+            (-1.75, 3.45, 0.35, 0.25, "CT_ConcreteDark"))):   # soot and ash at the stove
+        wk.blob(d, mat, x, y, zw + 0.0004 * k, rx, ry, seed=400 + k, rough=0.35, yaw=25.0 * k)
+    # the deckhead: cream between radial beams, the beams on the wall corners
+    for k in range(16):
+        a0, a1 = -101.25 + 22.5 * k, -101.25 + 22.5 * (k + 1)
+        inner = [_pol(2.42, a0 + (a1 - a0) * t / 3) for t in range(4)]
+        sec = inner + [_drum_corner(k + 1), _drum_corner(k)]
+        wk._ft(d, "CT_Paper", [(x, y, 2.6 - 0.004) for x, y in sec], (0.0, 0.0, -1.0))
+    wk.radial_beams(d, CX, CY, 2.45, R_CORNER - 0.06, 2.596, n=16, a0=-101.25, w=0.1, h=0.11, mat="CT_Wood")
+    # the cot: a sailor-striped spread, a red throw over its foot; a rag rug where the feet go down
+    pb = -90.0 + 22.5 * 12
+    bx, by = _pol(A_IN - 2.05 / 2 - 0.02, pb)
+    wk.quilt(B, bx, by, z0, _yin(pb), cell="fabric_1", side="CT_PlasterBlue", fold="CT_TileWhite")
+    ux, uy = (CX - bx) / math.hypot(CX - bx, CY - by), (CY - by) / math.hypot(CX - bx, CY - by)
+    wk.throw(B, bx + 0.72 * ux, by + 0.72 * uy, z0 + 0.53, _yin(pb), w=1.0, d=0.42, drop=0.24, mat="CT_PlasterRed",
+             stripe="CT_PlasterYellow")
+    wk.runner(B, *_pol(A_IN - 2.05 - 0.38, pb), z0, (_yin(pb) + 90.0) % 360.0, w=0.6, d=1.0, cell="rug_7", border="CT_PlasterBlue")
+
+
+def gallery_r8(B, r_out):
+    z = PLAT_Z
+    d = B.detail
+    wk.deck_ring(d, CX, CY, 2.05, r_out - 0.13, z + 0.004, ("CT_WoodLight", "CT_WoodLight", "CT_Wood"), n=72, rings=6, seed=8)
+    # a red toe board inside the rail
+    n = 72
+    ra, rb, h = r_out - 0.125, r_out - 0.1, 0.1
+    for k in range(n):
+        a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+        p0 = (CX + ra * math.cos(a0), CY + ra * math.sin(a0))
+        p1 = (CX + ra * math.cos(a1), CY + ra * math.sin(a1))
+        am = (a0 + a1) / 2
+        wk._ft(d, "CT_SteelRed", [(p0[0], p0[1], z), (p1[0], p1[1], z), (p1[0], p1[1], z + h), (p0[0], p0[1], z + h)],
+               (-math.cos(am), -math.sin(am), 0.0))
+        q0 = (CX + rb * math.cos(a0), CY + rb * math.sin(a0))
+        q1 = (CX + rb * math.cos(a1), CY + rb * math.sin(a1))
+        wk._ft(d, "CT_SteelRed", [(p0[0], p0[1], z + h), (p1[0], p1[1], z + h), (q1[0], q1[1], z + h), (q0[0], q0[1], z + h)],
+               (0.0, 0.0, 1.0))
+    zw = z + 0.0065
+    for k, (a, r, rx, ry, mat) in enumerate((
+            (70.0, 3.95, 0.4, 0.2, "CT_PlasterGrey"), (95.0, 4.0, 0.3, 0.16, "CT_PlasterGrey"),     # salt on the sea side
+            (122.0, 3.9, 0.35, 0.18, "CT_PlasterGrey"),
+            (20.0, 4.02, 0.1, 0.08, "CT_TileWhite"), (142.0, 4.03, 0.09, 0.07, "CT_TileWhite"),     # the gulls'
+            (262.0, 4.0, 0.11, 0.08, "CT_TileWhite"), (300.0, 4.04, 0.08, 0.06, "CT_TileWhite"))):
+        x, y = _pol(r, a)
+        wk.blob(d, mat, x, y, zw + 0.0003 * k, rx, ry, seed=430 + k, rough=0.4, yaw=a + 90.0)
 
 
 def _hull2d(pts):
