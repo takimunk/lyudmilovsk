@@ -19,7 +19,11 @@ popping.
   - Scud (fractus, pannus) under a raining low deck: dark ragged shreds 50-600 m under the base, torn by the low
     wind and running faster than the deck (`LxE.w`; a few ALU per sample in that band, only while it rains; off at Low
     and Medium and on phones, `lyud.Clouds.Scud`). They keep only 30 % of the deck's glow (`DeckGlow` x the volume's
-    `w`), so they show dark against the bright base.
+    `w`), so they show dark against the bright base. While no layer has scud (10 s after the last, and always where
+    `lyud.Clouds.Scud` is 0) ALyudSky draws `MI_LyudClouds_NoScud`, M_LyudClouds with its `Scud` static switch off: the
+    same clouds bit for bit (`tools/sky/scud_equiv.py`) without the scud code's registers in the view, the cloud
+    shadow map and the sky capture; back to the full one the frame scud starts (`lyud.Clouds.ScudSwitch 0`: always the
+    full one).
   - Altocumulus: small cloudlets in patches.
   - Altostratus: a thin sheet that shows a watery sun.
   - Lens clouds: smooth stacked saucers, fixed over the ground and long across the upper wind.

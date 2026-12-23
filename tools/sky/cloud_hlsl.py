@@ -66,7 +66,7 @@ struct FLyudCloudLib
 };
 """
 
-VOLUME_HLSL = LIB + r"""
+_VOLUME = LIB + r"""
 FLyudCloudLib K;
 // how far the sample is: fine detail and thin fringes that a far pixel can't resolve go (they read as bright noisy
 // specks against a low sun: "confetti")
@@ -177,20 +177,7 @@ for (int li = 0; li < 2; li++)
         float d = E.x * 0.02 * core * (0.6 + 0.4 * streak) * smoothstep(0.0, 0.4, h) * smoothstep(b2, b2 - 0.3, h - 0.3);
         dens += d * A.w;
         ao = min(ao, 0.5);
-        // scud (fractus, pannus): ragged dark-grey shreds 50-600 m under a raining deck, torn by the low wind and
-        // running a few m/s faster than the deck (E.w, ULyudCloudSubsystem::ShapeOf; off at Low and Medium,
-        // lyud.Clouds.Scud): no texture fetch, only in this band and only while it rains
-        if (E.w > 0.0 && h > b2 - 0.6 && h < b2 - 0.05)
-        {
-            float2 qf = float2(dot(q, w) * 0.5 - t * 0.002, dot(q, cw)) * 5.0 + 31.0;   // shreds ~200 m, drawn out along the wind, 4 m/s faster than the deck
-            float nf = K.Fbm2(qf, 2) * 0.75 + n3 * 0.25;
-            float band = smoothstep(b2 - 0.6, b2 - 0.4, h) * smoothstep(b2 - 0.05, b2 - 0.22, h);
-            float frag = K.Remap(nf, 0.62 - 0.14 * E.w, 0.8 - 0.14 * E.w) * band * E.w;
-            dens += frag * 0.55 * A.w;
-            scud += frag * 0.55 * A.w;
-            if (frag > 0.02) ao = min(ao, 0.6);
-        }
-    }
+%SCUD%    }
 }
 
 // lens clouds: smooth stacked plates fixed over the ground (standing waves in strong stable flow), long across the wind
@@ -232,9 +219,31 @@ if (Misc.z > 0.0 && dens > 0.0)
 }
 // the deck's glow (DeckGlow, the light it lets through, emitted per extinction) is its own: the shreds under it are lit
 // only by what reaches their tops, so they show dark against the bright base, as scud does
-float glow = dens > 0.0 ? 1.0 - 0.7 * saturate(scud / dens) : 1.0;
-return float4(dens, ao, fl, glow);
+%GLOW%return float4(dens, ao, fl, glow);
 """
+
+# The scud block and its glow share, spliced into the volume: M_LyudClouds has both variants behind its "Scud" static
+# switch (import_sky.py); MI_LyudClouds_NoScud (switch off) draws whenever no layer's scud weight E.w is above 0
+# (ALyudSky::SetCloudScudWanted), so the code costs no registers there. With E.w = 0 on both layers the full volume
+# returns exactly what the one without scud does (the block is skipped, scud stays 0, glow = 1 - 0.7 * 0 = 1):
+# tools/sky/scud_equiv.py proves it bit for bit.
+_SCUD = r"""        // scud (fractus, pannus): ragged dark-grey shreds 50-600 m under a raining deck, torn by the low wind and
+        // running a few m/s faster than the deck (E.w, ULyudCloudSubsystem::ShapeOf; off at Low and Medium,
+        // lyud.Clouds.Scud): no texture fetch, only in this band and only while it rains
+        if (E.w > 0.0 && h > b2 - 0.6 && h < b2 - 0.05)
+        {
+            float2 qf = float2(dot(q, w) * 0.5 - t * 0.002, dot(q, cw)) * 5.0 + 31.0;   // shreds ~200 m, drawn out along the wind, 4 m/s faster than the deck
+            float nf = K.Fbm2(qf, 2) * 0.75 + n3 * 0.25;
+            float band = smoothstep(b2 - 0.6, b2 - 0.4, h) * smoothstep(b2 - 0.05, b2 - 0.22, h);
+            float frag = K.Remap(nf, 0.62 - 0.14 * E.w, 0.8 - 0.14 * E.w) * band * E.w;
+            dens += frag * 0.55 * A.w;
+            scud += frag * 0.55 * A.w;
+            if (frag > 0.02) ao = min(ao, 0.6);
+        }
+"""
+VOLUME_HLSL = _VOLUME.replace("%SCUD%", _SCUD).replace("%GLOW%", """float glow = dens > 0.0 ? 1.0 - 0.7 * saturate(scud / dens) : 1.0;
+""")
+VOLUME_HLSL_NOSCUD = _VOLUME.replace("%SCUD%", "").replace("%GLOW%", "float glow = 1.0;\n")
 
 # The high clouds on the dome: in front of the sky (and the sun and Europa, which they veil), behind the volumetric ones.
 # In: Sky = the dome's colour so far (atmosphere, disks, stars), V = view direction, Cam = camera world cm,
