@@ -83,6 +83,19 @@ import_world.py draws only within `LAMP_DRAW_M` (220 m): a view over the town dr
 boxes did; their lenses glow at any distance. The landscape's ramp behind each wall
 starts 1.1 m behind the face (`RAMP_START`), so no 1 m landscape cell that touches the face lifts the ground in front.
 
+**At eye level** (round 9, `city_mesh.lane_detail`): along every dwelling and blank bay the lane has a footway of
+precast flags (`FOOTWAY_W` 2 m, flags 1 m long in two rows laid half a flag apart, their top `FOOTWAY_TOP` 2.5 cm over
+the asphalt, which shows in the 18 mm joints), a narrow edging stone on the lane's side and a turned-in end where a
+stair comes down; a few flags are sunk at one end, cracked across or lifted and never relaid (the tar shows). On the
+flats' face: the yellow gas main at 2.85 m on clips (it rises out of the ground with a stop valve at the start of
+each run of flats) and a riser with a tap into each flat beside its door; a downpipe from a hopper under the coping
+to a shoe and a splash block on three bays in four (alternating ends); window bars with a rising-sun fan on the
+ground-floor window of one shut flat in three; a precast doorstep under every shut door. Every lamp pole carries its
+painted number plate, a third of them a feeder box, a third a conduit up the side. All of it lives in the
+`City_Lamps_*` chunks (drawn within `LAMP_DRAW_M`, the same three materials as the lamps: City_Concrete, City_Door,
+City_Door_Ochre; the lamp's collar is painted steel now): no new mesh, actor or draw; a bay in a chunk without a lamp
+gets none of it.
+
 ## The axis
 
 The town's main axis is map **Y 905**: the pier and its lighthouse -> the promenade -> **Sun Square** with the
