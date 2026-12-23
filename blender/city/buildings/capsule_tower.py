@@ -116,7 +116,9 @@ def build(B):
         fu.mailboxes(B, fu.Fr((cx0_ + cx1_) / 2, y0, 0.0, 0.0), 0.0, 1.0, cols=6, rows=3)
     fu.doormat(B, fu.Fr(0.0, lob[2], 0.0, 0.0), 0.0, -0.6, size=(1.4, 0.7))
     for lx_ in (-3.0, 3.0):
-        B.lamp((lx_, 3.6, 3.3), lumens=520, colour="#FFE0B0", kind="lobby", radius=6.0)
+        # r9: radius 6.0 -> 3.4: the lobby's lamps (no shadows in the game) no longer light the caretaker's capsule
+        # through its wall all night
+        B.lamp((lx_, 3.6, 3.3), lumens=520, colour="#FFE0B0", kind="lobby", radius=3.4)
         box(B.detail, "CT_Steel", lx_ - 0.01, lx_ + 0.01, 3.59, 3.61, 3.38, 3.6, faces="xXyY")
     # capsules: on the outer faces of the cores, staggered, each a flat
     n_flat = 0
@@ -173,6 +175,7 @@ def build(B):
     _deepen(B, lob, cores)
     B.note("%d capsule flats on %d storeys; capsules jut %.1f m over the street line at the front" % (n_flat, STOREYS, CAP_D - y0 if CAP_D > y0 else 0))
     add_surrounds(B, seed=6)
+    _r9_poles(B, [(5.9, 3.7, 1.6)])                      # the caretaker's capsule
 
 
 # ================================================================================================ interiors
@@ -920,3 +923,13 @@ def _r6_capsule(B):
                       rail=None, skirt="CT_SteelWhite", frames=None)
         h6.quilt(B, 6.43, 4.4, 0.0, 0.0, cell="rug_2", side="CT_PlasterYellow", fold="CT_TileWhite")
         h6.relamp(B, (5.9, 3.7, 2.0), lumens=320, colour="#EEF2FF", radius=3.8)
+
+
+def _r9_poles(B, homes, reach=7.0, radius=6.0):
+    """Round 9: the street poles' lamps (_surrounds: 1100 lm, radius 10, dusk to dawn) within `reach` m of an open home's
+    room shine through its wall all night (the game's lamps cast no shadow): their radius comes down to `radius` (the
+    pavement under them keeps its pool). Lamp values only; no lamp added or moved."""
+    for l in B.lamps:
+        if l["kind"] == "lobby" and l["lumens"] == 1100 and l.get("radius") == 10 and \
+                any(math.dist(l["pos"], h) < reach for h in homes):
+            l["radius"] = radius

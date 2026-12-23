@@ -1119,3 +1119,32 @@ def _leap(B, zf):
         q0 = (p0[0] + nrm[0] * 0.08, p0[1] + nrm[1] * 0.08)
         q1 = (p1[0] + nrm[0] * 0.08, p1[1] + nrm[1] * 0.08)
         ck.dado(d, q0, q1, zf, nrm, h=0.95, upper="CT_PlasterGreen", top=2.88)
+
+
+# ------------------------------------------------------------------------------------------------ round 9: light by time of day
+# Only the lamps' lumens / colour / radius change (no lamp added, moved or removed; kinds unchanged): see _r9lightkit.
+import _r9lightkit as _r9lk  # noqa: E402
+
+R9_LIGHT = [
+    # the bar wall's two cool-white wash lights glared on the white ceiling band at every hour: warm and lower
+    (2.381, 21.887, 7.25, 300, "#FFD8A8", None, "bar wash"),
+    (-2.381, 21.887, 7.25, 300, "#FFD8A8", None, "bar wash"),
+    # the centre light over the hall lit the ceiling disc into one white sheet: half of it, the bar keeps its 1200 lm
+    (0.0, 13.0, 7.6, 300, "#FFC890", None, "hall centre"),
+    # the bar's amber light sat right under the ceiling and burnt a white disc into it: a little lower in lumens
+    (0.0, 19.5, 6.9, 1000, None, None, "bar"),
+] + [
+    # the ring of eleven 520 lm downlights made the floor one even field: each table now a softer pool, darker between
+    (x, y, z, 340, None, None, "table downlight") for x, y, z in (
+        (7.124, 8.549, 6.17), (8.38, 13.586, 6.17), (6.619, 18.172, 6.17), (-7.893, 15.873, 6.17), (-8.395, 13.293, 6.17),
+        (-6.964, 8.303, 6.17), (-2.873, 5.107, 6.17), (-4.157, 15.4, 6.27), (-4.636, 11.758, 6.27), (4.636, 11.758, 6.27),
+        (4.511, 14.642, 6.27))
+]
+
+
+_build_r8 = build
+
+
+def build(B):
+    _build_r8(B)
+    _r9lk.retune(B, R9_LIGHT)

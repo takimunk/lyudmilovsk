@@ -802,3 +802,26 @@ def _polish(B, hx0, hx1, hy0, hy1):
     # ---- art studio: the photo circle's screen between the table tennis and the cafe, canvases under the window
     ck.exhibition_screen(B, 10.7, 7.25, 0.0, 0.0, w=1.3, mat="CT_PlasterYellow", seed=6)
     ck.canvases(B, 13.7, fy0 + 0.22, 0.0, 180.0, n=4, seed=2)
+
+
+# ------------------------------------------------------------------------------------------------ round 9: light by time of day
+# Only the lamps' lumens / colour / radius change (no lamp added, moved or removed; kinds unchanged): see _r9lightkit.
+import _r9lightkit as _r9lk  # noqa: E402
+
+R9_LIGHT = [
+    # the sports hall: twelve equal 900 lm lights, an even flat field; the two middle rows keep 900 over the court, the
+    # ends fall off, so the hall has a centre; the café's own light warmer and up, its pool apart from the gym's
+    (-15.0, 4.0, 6.5, 420, None, None, "gym end"), (-15.0, 9.0, 4.7, 420, None, None, "gym end"),
+    (15.0, 4.0, 6.5, 420, None, None, "gym end"), (15.0, 9.0, 4.7, 420, None, None, "gym end"),
+    (-9.0, 4.0, 6.5, 600, None, None, "gym"), (-9.0, 9.0, 4.7, 600, None, None, "gym"),
+    (9.0, 4.0, 6.5, 600, None, None, "gym"), (9.0, 9.0, 4.7, 600, None, None, "gym"),
+    (13.5, 10.5, 4.2, 1000, "#FFC488", None, "café buffet"),
+]
+
+
+_build_r8 = build
+
+
+def build(B):
+    _build_r8(B)
+    _r9lk.retune(B, R9_LIGHT)

@@ -2614,7 +2614,10 @@ def _r6_flats(B):
         h6.blob(m, F, u, v, z + 0.0045, ru, rv, mat="CT_WoodLight", seed=70 + k)     # worn pale on her daily round
     yb_ = yc(7.4) + 0.4
     h6.quilt(B, xe - 1.03, yb_, z, 270.0, cell="rug_4", side="CT_PlasterRed", fold="CT_Paper")
-    h6.relamp(B, (5.0, ybi(5.0) - 1.5, z + 2.4), maxd=0.1, lumens=360, colour="#FFD7A6", radius=4.5)
+    h6.relamp(B, (5.0, ybi(5.0) - 1.5, z + 2.4), maxd=0.1, lumens=360, colour="#FFD7A6", radius=4.5, kind="public")
+    # r9: her abazhur and kitchen keep the house's hours (were lobby: dark on a winter morning, burning at 3 h over a
+    # 76-year-old lark's sleep)
+    h6.relamp(B, (4.6, yc(4.6) - 0.6, z + 2.1), maxd=0.1, lumens=460, colour="#FFB46E", radius=5.0, kind="public")
     # ---- 8-04
     z = _zs(8) + 0.1
     poly = _r6_room(B, z, dict(lower="CT_Rubber", upper="CT_PlasterBlue", dado=1.25, rail="CT_PlasterYellow",
@@ -2632,5 +2635,27 @@ def _r6_flats(B):
     dy = yc(7.4) + 1.3
     h6.wall_band(m, F, (xe, dy - 0.55), (xe, dy + 2.45), z, 1.27, 2.7, "fabric_0", off=0.003, tile=0.45)
     h6.quilt(B, xe - 1.03, dy + 1.6, z, 270.0, cell="rug_3", side="CT_PlasterRed", fold="CT_TileWhite")
-    h6.relamp(B, (5.0, ybi(5.0) - 1.5, z + 2.4), maxd=0.1, lumens=520, colour="#F4F1EA", radius=5.0)
-    h6.relamp(B, (5.2, yc(5.2), z + 2.1), maxd=0.6, lumens=560, colour="#FFF2DE", radius=6.0)
+    # r9: the room's light keeps the house's hours (was lobby 560 r6.0); the kitchen's stays on dusk to dawn, low and
+    # warmer (was 520 #F4F1EA r5.0; now 220 #FFD8A6 r3.6): Rohan's tea before the boats at half past four
+    h6.relamp(B, (5.0, ybi(5.0) - 1.5, z + 2.4), maxd=0.1, lumens=220, colour="#FFD8A6", radius=3.6)
+    h6.relamp(B, (5.2, yc(5.2), z + 2.1), maxd=0.6, lumens=480, colour="#FFF2DE", radius=5.0, kind="public")
+
+
+# ------------------------------------------------------------------------------------------------ round 9: light by time of day
+# Only the lamps' lumens / colour / radius / kind change (no lamp added, moved or removed): see _r9lightkit.
+import _r9lightkit as _r9lk  # noqa: E402
+
+R9_LIGHT = [
+    # the arcade (the slot machines, the pinball and the prize counter in the west lobby) had only the lobby's two
+    # dusk-to-dawn lamps: black all day, when it is played. The front one burns in the open hours now (the back one
+    # still dusk to dawn, so the residents' way in is lit at night), a little warmer and up for the machines
+    (-12.5, 4.602, 2.9, 600, "#FFD2A0", None, "arcade front: open hours", "public"),
+]
+
+
+_build_r8 = build
+
+
+def build(B):
+    _build_r8(B)
+    _r9lk.retune(B, R9_LIGHT)
