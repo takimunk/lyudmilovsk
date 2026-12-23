@@ -109,3 +109,27 @@ Mansour's desk lamp, the navigator Holm's bedside, Rohan Vinogradov's kitchen be
 and the keeper's landing in the wall flats); stair, hall and street-pole lamps next to an open home have a shorter
 radius so they do not light it all night. Previews in the three moods (morning 8:30 low sun, evening 20:00, night 3:00):
 `python3 blender/city/shoot_moods_homes.py -- wall_flat:keeper --mood night --hours 6,24 --cam 2.7,0.8,1.65,245,-10`.
+
+Round 10 (`tools/city/lamp_data.py`, run by `import_city.py` at import; `python3 tools/city/lamp_data.py --check`):
+
+- **The people's hours.** A home's room lamp (kind `"public"` in a building type without staff hours) that lights a flat
+  somebody lives in burns from the first of its household to get up to the last to go to bed (townsfolk.json `wake` /
+  `bed`, one arc of the clock: Colette Bauer's flat P-SERPENTINE/1-17 9:46..1:02, the Pembertons' larks 4:47..21:25), as
+  `ALyudCityBuilding::LampFrom` / `LampTo` instead of the house's 8..21. The export gives no lamp its flat: the lamp goes
+  to the flat whose window is nearest on its storey (within 4 m, the next flat's 0.5 m farther, no public room's window
+  nearer); halls, shops and flats nobody lives in keep the building's hours. A lived-in open wall flat takes its
+  household's arc as its hours (6..24 only when empty). 33 lamps in 11 plot homes and 10 wall flats today.
+- **Opal glass.** A building's opal fixtures glow only while their lamps burn: per opal material slot of its Detail mesh
+  (`OpalSlots` / `OpalKinds`) the building makes one material of its own and sets its `Emissive` (3.0 or 0) when that
+  changes (the 1 s pass, or at once at a light switch); never per frame. `B.lamp` puts a fixture's glass by its kind:
+  `CT_OpalOpen` (kind public: the open hours, or a home's own hours), `CT_OpalClosed` (the shut room's night lamp),
+  `CT_Opal` (stairs and halls, the kits' shades and lanterns: glows while any lamp of the building but the street poles
+  burns). Exports made before round 10 have every fixture in `CT_Opal`: such a building's glass is dark only when all its
+  lamps are off (by day for stair-only blocks, at night in a home whose people sleep) until it is built again.
+- **Street poles.** The poles' lamps (`_surrounds` and ribbon_corner_block's posts, 1100 lm, radius 10) have an `aim`
+  (out of the wall, ~37 degrees down; for older exports guessed from the door they stand by, else the front) and get a
+  **spot light** of the shared lamp pool instead of a point light (inner 55, outer 70 degrees, no shadow, in candelas
+  = lm / 4 pi so the pavement is as bright as before): nothing above and behind the head, so the rooms behind the wall
+  stay dark. Lighting channels would not do it: a building's shell is one mesh, its rooms' walls and floors the same
+  primitive as its facade, so a channel that kept the poles out of the rooms would keep them off the facade and the
+  apron too, and Lumen's indirect light ignores channels. Round 9's shorter radii (cube houses) stay.

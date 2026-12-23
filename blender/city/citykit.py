@@ -233,18 +233,24 @@ class Building:
         return _DressBlock(self, did, dress_when(when))
 
     # ---------------------------------------------------------------- lights
-    def lamp(self, pos, lumens=900.0, colour="#FFD9A8", kind="public", radius=7.0, fixture=True):
+    def lamp(self, pos, lumens=900.0, colour="#FFD9A8", kind="public", radius=7.0, fixture=True, aim=None):
         """A real light inside an enterable room (Unreal: a point light, no shadow, drawn within ~40 m). pos = the
         light's centre (put it ~0.3 m under the ceiling). kind "public": on in the building's open hours (all day
-        long: interiors need it), "stair"/"lobby": dusk to dawn, "closed": the one lamp left burning in a shut public room
+        long: interiors need it; a home's room lamp keeps its people's waking hours instead, tools/city/lamp_data.py),
+        "stair"/"lobby": dusk to dawn, "closed": the one lamp left burning in a shut public room
         (on from dusk to dawn while the building is closed; its public windows then glow faintly; see docs/city_night.md
-        and night_kit.night_lamp). fixture: a small opal globe/pendant into B.detail
-        (material CT_Opal, which glows)."""
+        and night_kit.night_lamp). fixture: a small opal globe/pendant into B.detail, its glass by the lamp's kind
+        (CT_OpalOpen for "public", CT_OpalClosed for "closed", CT_Opal for the rest), which the game lights only while
+        lamps of that kind burn. aim: a street pole's (x, y, z) the way its head shines (out of the wall and down): the
+        game gives it a spot light, so it does not light the rooms behind the wall it stands at."""
         self.lamps.append({"pos": [round(v, 3) for v in pos], "lumens": lumens, "colour": colour, "kind": kind,
                            "radius": radius})
+        if aim is not None:
+            self.lamps[-1]["aim"] = [round(float(v), 3) for v in aim]
         if fixture:
             x, y, z = pos
-            box(self.detail, "CT_Opal", x - 0.18, x + 0.18, y - 0.18, y + 0.18, z - 0.08, z + 0.08)
+            glass = {"public": "CT_OpalOpen", "closed": "CT_OpalClosed"}.get(kind, "CT_Opal")
+            box(self.detail, glass, x - 0.18, x + 0.18, y - 0.18, y + 0.18, z - 0.08, z + 0.08)
 
     # ---------------------------------------------------------------- solids
     def slab(self, poly, z0, z1, mat="CT_Concrete", m=None):
