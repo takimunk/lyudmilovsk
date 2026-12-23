@@ -743,7 +743,7 @@ def _u_bake(B, u):
     _fascia(B, "bake", "sign_bread", 2.4)
     kit.awning(B, -18.5, YW, Z, 0.0, w=3.8, proj=0.7, zt=2.95, mat="CT_PlasterRed", mat2="CT_TileWhite")
     kit.sandwich_board(B, -16.2, 7.15, Z, 15.0, name="menu_0")
-    _counter(B, "bake_counter", -17.8, 10.5, Z, 2.4, "bakery", "CT_PlasterRed", spots="bake")
+    _counter(B, "bake_counter", -17.8, 10.5, Z, 2.4, "bakery", "CT_WoodLight", spots="bake")   # r8: not one more coral counter
     kit.bread_rack(B, -20.95, 11.6, Z, 90.0)
     B.thing("bake_rack", "machine", (-20.95, 11.6, Z + 1.0), 90.0, what="bread_rack")
     kit.shop_shelf(B, -18.6, YU, Z, 0.0, w=1.6, goods="boxes", levels=3, seed=5)
