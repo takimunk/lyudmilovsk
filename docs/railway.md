@@ -154,7 +154,7 @@ the green enamel shades chipped to black iron with a rust halo, sooty inside, th
 are `wx_<paint>` / `wxt_planks` (`RailMaterials.cpp`): the masters `M_RL_Weather` / `M_RL_WeatherTex`
 (`unreal/scripts/make_railway_materials.py`, the HLSL in `railway_weather_hlsl.py`, checked on the CPU by
 `tools/railsim/weather_check.py`) add from the world position the boards worn pale in a patchy lane 0.3..1.7 m in from
-the edge where people wait, grime along the railing's foot, and the piles' tide marks from `MPC_LyudWeather` Tide (a
+the edge where people wait (each halt's deck its own instance over `wxt_planks` with its `Deck` line, `ALyudRailTrack::DeckMats`), grime along the railing's foot, and the piles' tide marks from `MPC_LyudWeather` Tide (a
 salt line over the splash zone, dark wet timber, green weed down to the water, mussel-dark under it; it follows the
 tide). The shelter and the nameboard carry the same channels from `rail_kit.py` (`weather_colours`: the baked shade,
 the tin roof's rust running to the gutter, the bench slats rubbed pale, the posts' feet, the board's frame chipped, gulls
