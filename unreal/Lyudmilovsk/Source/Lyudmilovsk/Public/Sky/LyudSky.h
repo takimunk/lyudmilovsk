@@ -199,6 +199,9 @@ public:
 	/** Unlit is-sky material on the dome: atmosphere luminance, sun and moon disks, stars (unreal/scripts/import_sky.py). Without one the atmosphere draws the sky itself. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Look") TObjectPtr<UMaterialInterface> SkyMaterial;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Look") TObjectPtr<UMaterialInterface> CloudMaterial;
+	/** CloudMaterial with its "Scud" static switch off (import_sky.py: MI_LyudClouds_NoScud): the same clouds without
+	 *  the scud code, drawn while no layer has scud (SetCloudScudWanted, lyud.Clouds.ScudSwitch). None: always CloudMaterial. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Look") TObjectPtr<UMaterialInterface> CloudMaterialNoScud;
 
 	/** How many stops the exposure opens outdoors at full night over the club's own (a day sky adds none). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Exposure") float NightExposureEV = 3.5f;
@@ -264,7 +267,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Sky") FString GetDebugReport() const { return DebugReport(); }
 	/** The dome's and the clouds' material instances (ULyudCloudSubsystem sets the clouds' parameters on them). */
 	UMaterialInstanceDynamic* GetSkyMID() const { return SkyMID; }
-	UMaterialInstanceDynamic* GetCloudMID() const { return CloudMID; }
+	/** The clouds' instance drawn now (the one without scud while it is swapped in). */
+	UMaterialInstanceDynamic* GetCloudMID() const { return bCloudNoScudOn ? CloudNoScudMID : CloudMID; }
+	/** ULyudCloudSubsystem, each tick before it sets the cloud parameters: whether a layer has scud now (its E.w > 0).
+	 *  Without scud for a while (10 s) the clouds take the instance without the scud code (CloudMaterialNoScud, once its
+	 *  shaders are ready), with scud they go back to the full one at once; both draw the same clouds without scud, the
+	 *  parameters are copied over, so the swap does not show. */
+	void SetCloudScudWanted(bool bScud);
 	/** How much of the direct sunlight gets through an overcast (ULyudCloudSubsystem sets it from the cloud decks): under
 	 * a thick grey deck the sun casts no crisp shadows, whatever the cloud shadow map makes of it. */
 	void SetOvercastSunScale(float Scale) { OvercastSunScale = FMath::Clamp(Scale, 0.f, 1.f); }
@@ -341,6 +350,14 @@ private:
 	double NextCloudLog = 0.0;
 	bool bCloudShadersForced = false;
 	double CloudCompleteSince = 0.0;
+	/** The instance of CloudMaterialNoScud, whether its shaders are ready, whether it is on the clouds now. */
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> CloudNoScudMID;
+	bool bCloudNoScudReady = false;
+	bool bCloudNoScudOn = false;
+	bool bCloudNoScudForced = false;
+	double CloudNoScudCompleteSince = 0.0;
+	/** When the scud last went (FPlatformTime seconds), -1 while there is scud. */
+	double ScudOffSince = -1.0;
 	void MakeInstances();
 	void UpdateClouds();
 

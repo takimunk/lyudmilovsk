@@ -409,6 +409,12 @@ void ULyudCloudSubsystem::Apply(ALyudSky* Sky, float Dt)
 		S.B = CloudsEase(S.B, T.B, KS);
 		S.C = CloudsEase(S.C, T.C, KS);
 		S.E = CloudsEase(S.E, T.E, KS);
+		// the scud ends instead of easing toward 0 for minutes (below 0.001 it is invisible): at 0 the shader skips it,
+		// and with no layer's scud ALyudSky draws the clouds without its code
+		if (T.E.W <= 0.f && S.E.W < 1e-3f)
+		{
+			S.E.W = 0.f;
+		}
 	}
 
 	// the high layer on the dome: fibres (Ci), grain (Cc), veil (Cs) and the halo in a veil
@@ -540,6 +546,7 @@ void ULyudCloudSubsystem::Apply(ALyudSky* Sky, float Dt)
 	}
 
 	auto Vec = [](const FVector4f& V) { return FLinearColor(V.X, V.Y, V.Z, V.W); };
+	Sky->SetCloudScudWanted(Shape[0].E.W > 0.f || Shape[1].E.W > 0.f);
 	if (UMaterialInstanceDynamic* CloudMid = Sky->GetCloudMID())
 	{
 		static const FName Names[2][5] = { { TEXT("L0A"), TEXT("L0B"), TEXT("L0C"), TEXT("L0D"), TEXT("L0E") },

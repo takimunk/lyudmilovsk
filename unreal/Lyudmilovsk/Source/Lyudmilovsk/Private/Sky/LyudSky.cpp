@@ -45,6 +45,8 @@ static TAutoConsoleVariable<float> CVarMoonDiskGain(TEXT("lyud.Sky.MoonDiskGain"
 static TAutoConsoleVariable<float> CVarSunSpecular(TEXT("lyud.Sky.SunSpecular"), 1.f, TEXT("Multiplies the sunlight's specular (tuning: the sea's glitter path)."));
 static TAutoConsoleVariable<float> CVarCloudDensity(TEXT("lyud.Sky.CloudDensity"), 1.f, TEXT("Multiplies the clouds' density (tuning)."));
 static TAutoConsoleVariable<float> CVarCloudOpaque(TEXT("lyud.Sky.CloudOpaque"), 1.f, TEXT("Multiplies the clouds' opaque cut-off CloudOpaqueBelow (0 = the engine's tracing to the end; tuning)."));
+static TAutoConsoleVariable<int32> CVarCloudScudSwitch(TEXT("lyud.Clouds.ScudSwitch"), 1,
+	TEXT("1: while no cloud layer has scud the clouds draw MI_LyudClouds_NoScud (the same clouds, no scud code in the shader); 0: always M_LyudClouds."));
 static TAutoConsoleVariable<float> CVarCloudSamples(TEXT("lyud.Sky.CloudSamples"), 1.f, TEXT("Multiplies the clouds' ray-march samples (graphics levels: Effects)."), ECVF_Scalability);
 static TAutoConsoleVariable<float> CVarNightMie(TEXT("lyud.Sky.NightMie"), -1.f, TEXT("Overrides NightMieShare when >= 0 (tuning: the haze round the moon)."));
 static TAutoConsoleVariable<float> CVarMoonSize(TEXT("lyud.Sky.MoonSizeDeg"), 0.f, TEXT("Europa's apparent size, degrees across, when > 0 (overrides ALyudSky::MoonSizeDeg)."));
@@ -318,6 +320,8 @@ void ALyudSky::OnConstruction(const FTransform& Transform)
 	OutdoorExposure->Settings.BloomIntensity = OutdoorBloom;
 	SkyMID = nullptr;
 	CloudMID = nullptr;
+	CloudNoScudMID = nullptr;
+	bCloudNoScudOn = false;
 	MakeInstances();
 	if (Dome->GetStaticMesh())
 	{
@@ -674,6 +678,15 @@ void ALyudSky::MakeInstances()
 			UE_LOG(LogTemp, Warning, TEXT("LyudSky: the cloud material has no \"Cloud_GlobalDensity\"; its scalars: %s"), *Names);
 		}
 	}
+	if (!CloudNoScudMID && CloudMaterialNoScud && CloudMID)
+	{
+		CloudNoScudMID = UMaterialInstanceDynamic::Create(CloudMaterialNoScud, this);
+		CloudNoScudMID->SetFlags(RF_Transient);
+		bCloudNoScudReady = false;
+		bCloudNoScudOn = false;
+		bCloudNoScudForced = false;
+		CloudNoScudCompleteSince = 0.0;
+	}
 	UpdateClouds();
 }
 
@@ -726,6 +739,32 @@ void ALyudSky::UpdateClouds()
 			}
 		}
 	}
+	if (CloudNoScudMID && !bCloudNoScudReady)
+	{
+		// the instance without scud: the same wait for complete shaders as the full one (never swapped in before)
+		const FMaterialResource* R = CloudNoScudMID->GetMaterialResource(GMaxRHIShaderPlatform);
+		const bool bComplete = R && R->IsGameThreadShaderMapComplete() && R->GetCompileErrors().Num() == 0;
+		const double Now0 = FPlatformTime::Seconds();
+		if (!bComplete)
+		{
+			CloudNoScudCompleteSince = 0.0;
+			if (R && R->IsCompilationFinished() && R->GetCompileErrors().Num() == 0 && !bCloudNoScudForced)
+			{
+				// (no CacheShaders here: UMaterialInterface has none; the instance's static permutation compiles on load
+				// in the editor and is cooked; until it is complete the full material simply stays on)
+				bCloudNoScudForced = true;
+			}
+		}
+		else if (CloudNoScudCompleteSince <= 0.0)
+		{
+			CloudNoScudCompleteSince = Now0;
+		}
+		else if (Now0 - CloudNoScudCompleteSince > 2.0 && CloudNoScudMID->GetMaterial()->MaterialDomain == MD_Volume)
+		{
+			bCloudNoScudReady = true;
+			UE_LOG(LogTemp, Display, TEXT("LyudSky: the cloud material without scud is ready"));
+		}
+	}
 	const float K = CVarCloudSamples.GetValueOnGameThread();
 	if (!FMath::IsNearlyEqual(Clouds->ViewSampleCountScale, CloudViewSamples * K))
 	{
@@ -741,14 +780,38 @@ void ALyudSky::UpdateClouds()
 	{
 		Clouds->SetStopTracingTransmittanceThreshold(Stop);
 	}
-	if (CloudMID && CloudBaseDensity >= 0.f)
+	if (UMaterialInstanceDynamic* Mid = GetCloudMID(); Mid && CloudBaseDensity >= 0.f)
 	{
 		const float D = CloudBaseDensity * CloudDensityScale * CVarCloudDensity.GetValueOnGameThread();
 		float Now = 0.f;
-		if (!CloudMID->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Cloud_GlobalDensity")), Now) || !FMath::IsNearlyEqual(Now, D))
+		if (!Mid->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Cloud_GlobalDensity")), Now) || !FMath::IsNearlyEqual(Now, D))
 		{
-			CloudMID->SetScalarParameterValue(LyudSkyNames().Cloud_GlobalDensity, D);
+			Mid->SetScalarParameterValue(LyudSkyNames().Cloud_GlobalDensity, D);
 		}
+	}
+}
+
+void ALyudSky::SetCloudScudWanted(bool bScud)
+{
+	const double Now = FPlatformTime::Seconds();
+	if (bScud)
+	{
+		ScudOffSince = -1.0;
+	}
+	else if (ScudOffSince < 0.0)
+	{
+		ScudOffSince = Now;
+	}
+	const bool bNoScud = !bScud && Now - ScudOffSince > 10.0 && CVarCloudScudSwitch.GetValueOnGameThread() > 0
+		&& bCloudMIDSet && bCloudNoScudReady && CloudNoScudMID && Clouds;
+	if (bNoScud != bCloudNoScudOn)
+	{
+		UMaterialInstanceDynamic* From = GetCloudMID();
+		bCloudNoScudOn = bNoScud;
+		UMaterialInstanceDynamic* To = GetCloudMID();
+		// the layers, the lenses, the glow and the density as they are now (ULyudCloudSubsystem sets them again next)
+		To->CopyParameterOverrides(From);
+		Clouds->SetMaterial(To);
 	}
 }
 
