@@ -223,6 +223,16 @@
     0.0
    ],
    "yaw": 0.0
+  },
+  {
+   "id": "window_cake",
+   "kind": "stand",
+   "pos": [
+    -0.55,
+    1.05,
+    0.0
+   ],
+   "yaw": 0.0
   }
  ],
  "lamps": [
@@ -489,6 +499,19 @@
    "props": {
     "topic": "regulars"
    }
+  },
+  {
+   "id": "cafe_window_cake",
+   "kind": "machine",
+   "pos": [
+    -0.55,
+    0.44,
+    0.675
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "cake_stand"
+   }
   }
  ],
  "flats": [],
@@ -601,7 +624,7 @@
  ],
  "tris": {
   "shell": 238,
-  "detail": 7918,
+  "detail": 7928,
   "windows": 0,
   "dress": 1071
  }
