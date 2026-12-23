@@ -30,6 +30,7 @@ import interior_kit as kit
 import dress_kit as dk
 import _homekit as hk
 import _homes6kit as h6
+import _r7pubkit as rk
 from citykit import box, prism, DOOR_W, DOOR_H
 import furn_int3 as fu
 from furn_int3 import Fr, lbox, cyl, blob
@@ -416,6 +417,16 @@ def _pyramid(B, S, u, v, rows=(4, 3, 2)):
         for j in range(n):
             px, py = S.P(u + (j - (n - 1) / 2) * 0.27, v)
             kit.paint_jars(B, px, py, lvl * 0.2, S.yw(u), n=1, seed=lvl * 5 + j)
+        if lvl:                                        # r7: a plank on two bricks under each upper row (it floated)
+            w_ = rows[lvl - 1] * 0.27 / 2 + 0.12           # wider than the row under it, bricks outside its jars
+            pa, pb = S.P(u - w_, v), S.P(u + w_, v)
+            z0 = (lvl - 1) * 0.2
+            p = kit._P(B, (pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, z0, S.yw(u), "jar_plank")
+            p.kind = "prop"
+            p.box(kit.WOOD, -w_, w_, -0.08, 0.08, 0.18, 0.2)
+            for sx in (-w_ + 0.06, w_ - 0.06):
+                p.box("CT_Brick", sx - 0.05, sx + 0.05, -0.06, 0.06, 0.0, 0.18, f="xXyYZ")
+            p.done()
 
 
 # ==================================================================================================== A bakery
@@ -661,7 +672,7 @@ def _salon(S):
     for k, u in enumerate((5.3, 7.1, 8.9)):
         x = S.xl + u
         th = _th(x)
-        y = yb(x) - 0.3 / math.cos(th) + 0.02
+        y = yb(x) - 0.3 / math.cos(th) - 0.015         # r7: stood 3.5 cm off the straight bay wall (was in it)
         yaw = math.degrees(th)
         kit.mirror(B, x, y, 0.0, yaw, zc=1.6, w=1.1, h=1.2)
         kit.wall_shelf(B, x, y, 0.0, yaw, w=1.3, zt=0.95, props=False)
@@ -1109,7 +1120,9 @@ def _bakery2(S):
     ck = S.f(_cat_basket, 5.2, 0.75, 0)
     B.thing("bakery_cat_basket", "machine", (ck["pos"][0], ck["pos"][1], 0.3), S.yw(5.2), what="cat_basket")
     S.spot("bakery_cat_stand", "stand", 5.2, 1.7, 0)
-    S.back(kit.menu_board, 3.75, name="sign_bread", w=0.8, zc=1.75)
+    xm_ = S.xl + 3.75                                  # r7: 2.5 cm off the straight bay wall (its corner was in it)
+    S.check(kit.menu_board(B, xm_, yb(xm_) - 0.3 / math.cos(_th(xm_)), 0.0, math.degrees(_th(xm_)), name="sign_bread",
+                           w=0.8, zc=1.75))
     x = S.xl + 3.75
     B.thing("bakery_menu", "board", (x, S.y_back(x) - 0.25, 1.75), S.yw(3.75), topic="prices")
     S.spot("bakery_menu_stand", "stand", 3.75, 6.9, 180)
@@ -1524,6 +1537,156 @@ def _bakery3(S):
     B.thing("bakery_clock", "board", (xb, S.y_back(xb) - 0.25, 2.6), S.yw(3.75), topic="clock")
 
 
+# ==================================================================================================== round 7 (public rooms)
+# 2026-12-23: the plainest shops of the arcade told by who keeps them. Finishes go straight into B.detail with materials
+# the detail already carries; the lamps keep their count (the one real lamp per shop is retuned); no things or spots.
+def _r7_room(S):
+    """The shop's walls as one polyline, the room on the left: up the right wall from the front, along the back wall to
+    the left, down the left wall to the front. The back wall is straight from bay to bay (as the shell builds it), so
+    the polyline takes its corners at the bay lines and stands 3 mm before the shell's face."""
+    def yb_(x):
+        return S.y_back(x) - 0.003
+    xs = [S.xl] + [XS[i] for i in range(S.a + 1, S.b)] + [S.xr]
+    back = [(x, yb_(x)) for x in reversed(xs)]
+    return [(S.xr, S.y_front(S.xr))] + back + [(S.xl, S.y_front(S.xl))]
+
+
+def _r7_part(pts, s0, s1):
+    """The piece of a polyline between arc lengths s0 and s1."""
+    out, s = [], 0.0
+    for a, b in zip(pts, pts[1:]):
+        L = math.dist(a, b)
+        for t in (s0, s1):
+            pass
+        ta, tb = max(s0, s), min(s1, s + L)
+        if tb > ta + 1e-6:
+            pa = (a[0] + (b[0] - a[0]) * (ta - s) / L, a[1] + (b[1] - a[1]) * (ta - s) / L)
+            pb = (a[0] + (b[0] - a[0]) * (tb - s) / L, a[1] + (b[1] - a[1]) * (tb - s) / L)
+            if not out or math.dist(out[-1], pa) > 1e-6:
+                out.append(pa)
+            out.append(pb)
+        s += L
+    return out
+
+
+def _r7_s_of_u(S, pts, u):
+    """Arc length along _r7_room's polyline of the back wall's point at u (from the left wall)."""
+    x = S.xl + u
+    s = 0.0
+    for a, b in zip(pts, pts[1:]):
+        L = math.dist(a, b)
+        if min(a[0], b[0]) - 1e-6 <= x <= max(a[0], b[0]) + 1e-6 and abs(a[0] - b[0]) > 1e-6:
+            return s + L * (a[0] - x) / (a[0] - b[0])
+        s += L
+    return s
+
+
+def _r7_ceiling(S, mat, n=16):
+    """Paint the shop's ceiling (4 mm under the shell's): quads slice by slice across the curved plan."""
+    xs = [S.xl + (S.xr - S.xl) * k / n for k in range(n + 1)]
+    for x0, x1 in zip(xs, xs[1:]):
+        rk.ceiling(S.B.detail, [(x0, S.y_front(x0) - 0.02), (x1, S.y_front(x1) - 0.02), (x1, S.y_back(x1) + 0.02),
+                                (x0, S.y_back(x0) + 0.02)], Z_CEIL, mat)
+
+
+def _r7_lamp(S, **kw):
+    ys = [(S.y_front(S.xm) + 1.7), (S.y_back(S.xm) - 2.2)]
+    rk.relamp(S.B, (S.xm, (ys[0] + ys[1]) / 2, 2.9), maxd=0.1, **kw)
+
+
+def _r7_bakery(S):
+    """The bakery with its café corner: the town's oldest shop, the baker's family, the queue in the morning and the
+    pensioners with a pastry at the window. Warm: a cream-yellow wall over the white-tiled dado, a frieze of orange
+    sun tiles under the ceiling, a terracotta quarry-tile floor walked dull from the door to the counter, a painted
+    ceiling, sacks of flour by the racks, the baker's white coat on a hook, one warm low light."""
+    B, d = S.B, S.B.detail
+    pts = _r7_room(S)
+    hh = rk.hung_holes(B, pts)
+    rk.band(d, pts, 0.0, 1.215, 2.86, "CT_PlasterYellow", off=0.002)
+    rk.band(d, pts, 0.0, 2.92, Z_CEIL - 0.004, "tile_5", holes=hh, off=0.002, tile=0.3)
+    rk.strip(d, pts, 0.0, 2.86, 0.06, 0.022, "CT_PlasterRed", holes=hh)
+    P = S.P
+    vmax = min(S.vback(S.W * k / 10.0) for k in range(11)) - 0.03
+    rk.cells(d, P, (0.02, 0.02, S.W - 0.02, vmax), 0.004, mats=("CT_Brick",), size=0.3, gap=0.012, seed=21,
+             under="CT_ConcreteDark")
+    for k, (u, v, ru, rv) in enumerate(((6.6, 5.25, 1.4, 0.32), (S.ud - 0.1, 0.9, 0.5, 0.6))):
+        x, y = P(u, v)
+        rk.blob(d, "CT_Concrete", x, y, 0.0052, ru, rv, seed=56 + k, rough=0.3, yaw=S.yw(u))   # walked dull
+    _r7_ceiling(S, "CT_Paper")
+    xs, ys = P(4.05, vmax - 0.32)
+    rk.flour_sacks(B, xs, ys, 0.0, S.yw(4.05) + 180.0, n=2, seed=3)
+    xh, yh = S.xr - 0.002, S.y_front(S.xr) + 8.45
+    rk.apron_hooks(B, xh, yh, 0.0, 270.0, zc=1.95, w=0.5, items=(("CT_TileWhite", 0.95), ("CT_PlasterRed", 0.55)))
+    S.on_top(rk.bread_loaves, 6.6, 6.0, -0.75, -0.05, n=4, seed=2)
+    S.on_top(rk.mug, 1.2, 3.1, 0.18, -0.1, z=0.75, mat="CT_PlasterRed")
+    _r7_lamp(S, lumens=1500, colour="#FFC487", radius=8.0)
+
+
+def _r7_hardware(S):
+    """Hardware and garden: a retired fitter's shop of nails by weight, paint and bird food. A workshop's grey-blue
+    paint over the steel dado, a concrete floor in big slabs with a yellow line round the customers' island, oil spots and the
+    dull track worn to the counter, the counter's floor in boards, a plain white ceiling and a cooler working light."""
+    B, d = S.B, S.B.detail
+    pts = _r7_room(S)
+    hh = rk.hung_holes(B, pts)
+    rk.band(d, pts, 0.0, 1.065, 2.78, "CT_PlasterBlue", off=0.002)
+    rk.band(d, pts, 0.0, 0.0, 1.065, "CT_PlasterGrey", off=0.002)             # where the steel dado stops (front)
+    rk.strip(d, pts, 0.0, 2.78, 0.05, 0.02, "CT_PlasterYellow", holes=hh)
+    P = S.P
+    vmax = min(S.vback(S.W * k / 10.0) for k in range(11)) - 0.03
+    rk.cells(d, P, (0.02, 0.02, S.W - 0.02, 5.25), 0.004, mats=("CT_Concrete",), size=1.2, gap=0.008,
+             under="CT_ConcreteDark")
+    rk.planks(d, P, (0.02, 5.25, S.W - 0.02, vmax), 0.003, ("CT_Wood", "CT_Wood", "CT_WoodLight"), w=0.14, seed=12,
+              along="u")
+    rk.border(d, P, (0.75, 2.95, 6.55, 4.75), 0.0055, 0.06, "CT_PlasterYellow")      # round the bins' island
+    for k, (u, v, r) in enumerate(((5.6, 1.3, 0.22), (8.6, 1.9, 0.16), (2.2, 3.0, 0.12), (7.6, 4.9, 0.3), (4.4, 2.2, 0.1))):
+        x, y = P(u, v)
+        rk.blob(d, "CT_ConcreteDark", x, y, 0.0058, r, r * 0.7, seed=90 + k, rough=0.4)           # oil and paint
+    x, y = P(7.0, 5.0)
+    rk.blob(d, "CT_PlasterGrey", x, y, 0.0056, 1.3, 0.3, seed=97, rough=0.3, yaw=S.yw(7.0))        # polished by the queue
+    _r7_ceiling(S, "CT_Plaster")
+    xh, yh = S.xl + 0.002, S.y_front(S.xl) + 2.75
+    rk.apron_hooks(B, xh, yh, 0.0, 90.0, zc=1.85, w=0.42, items=(("CT_PlasterBlue", 0.85),))       # the fitter's overall
+    _r7_lamp(S, lumens=1750, colour="#F6F2EA", radius=9.0)
+
+
+def _r7_salon(S):
+    """The savings bank (left) and the hairdresser (right) under one roof. The bank: a clerk's world of dark wood
+    panelling to the shoulder, bank green above, a parquet of boards where the queue waits, a brass rail. The salon:
+    the young stylist's pink and white: white tiles with grey joints behind the mirrors, a pink gingham paper on the
+    right wall, a black-and-white chequer under the chairs with cut hair round them, the light cooler and clean."""
+    B, d = S.B, S.B.detail
+    pts = _r7_room(S)
+    L = rk.wall_length(pts)
+    sb = _r7_s_of_u(S, pts, 3.2)                       # the aisle splits the back wall at u 3.2
+    hh = rk.hung_holes(B, pts)
+    right, back = _r7_part(pts, 0.0, sb), _r7_part(pts, sb, L)
+    # bank: from u 3.2 on the back wall round to the front of the left wall
+    rk.wall(d, back, 0.0, board=(("CT_Wood", "CT_Wood", "CT_Lacquer"), 0.13), dado=1.45, rail="CT_Brass",
+            upper="CT_PlasterGreen", top=Z_CEIL - 0.004, rail_holes=[h for h in hh], seed=4)
+    # salon: the back wall behind the mirrors tiled, then the right wall papered over the pink dado
+    s_wall = S.vback(S.W) + 0.0                         # length of the right wall
+    rk.band(d, right[:2], 0.0, 1.17, Z_CEIL - 0.004, "fabric_4", off=0.002, tile=0.45)
+    rk.band(d, right[:2], 0.0, 0.0, 1.17, "CT_PlasterPink", off=0.002)          # behind the old dado and on beyond it
+    tiles = _r7_part(pts, s_wall, sb)
+    rk.wall(d, tiles, 0.0, lower="CT_TileWhite", dado=2.35, rail="CT_PlasterPink", grout=(0.15, "CT_PlasterGrey"),
+            upper="CT_PlasterPink", top=Z_CEIL - 0.004, rail_holes=rk.hung_holes(B, tiles))
+    P = S.P
+    vmax = min(S.vback(S.W * k / 10.0) for k in range(11)) - 0.03
+    rk.planks(d, P, (0.02, 0.02, 3.2, vmax), 0.003, ("CT_Wood", "CT_WoodLight", "CT_Wood"), w=0.12, seed=8, along="v")
+    rk.cells(d, P, (4.4, 4.75, S.W - 0.02, vmax), 0.004, cell="tile_2", size=0.8)
+    for k, (u, v) in enumerate(((6.2, 6.85), (8.0, 6.85), (6.05, 7.2), (8.2, 7.25))):
+        x, y = P(u, v)
+        rk.blob(d, "CT_Wood", x, y, 0.0058, 0.16 + 0.04 * (k % 2), 0.1, seed=70 + k, rough=0.45)   # cut hair
+    for k, (u, v) in enumerate(((1.65, 4.25), (1.4, 3.2))):
+        x, y = P(u, v)
+        rk.blob(d, "CT_WoodLight", x, y, 0.0052, 0.7, 0.3, seed=80 + k, rough=0.3, yaw=S.yw(u))     # the queue's wear
+    xh, yh = S.xr - 0.002, S.y_front(S.xr) + 7.6
+    rk.apron_hooks(B, xh, yh, 0.0, 270.0, zc=1.9, w=0.45, items=(("CT_PlasterPink", 0.7), ("CT_TileWhite", 0.6)))
+    _r7_ceiling(S, "CT_Plaster")
+    _r7_lamp(S, lumens=1700, colour="#FFEBD2", radius=9.0)
+
+
 def furnish(B, rnd):
     done = []
     for a, b, name in UNITS:
@@ -1535,6 +1698,7 @@ def furnish(B, rnd):
             {"bakery": _bakery2, "records": _records2, "books": _books2, "hardware": _hardware2,
              "salon": _salon2, "toyfab": _toyfab2}[S.trade](S)
             {"bakery": _bakery3, "salon": _salon3, "toyfab": _toyfab3}.get(S.trade, lambda S: None)(S)
+            {"bakery": _r7_bakery, "salon": _r7_salon, "hardware": _r7_hardware}.get(S.trade, lambda S: None)(S)
             done.append(S)
         elif name.startswith("core"):
             _lobby(B, rnd, a, b, name)

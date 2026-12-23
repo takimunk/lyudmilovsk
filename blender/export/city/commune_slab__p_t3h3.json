@@ -306,10 +306,10 @@
     5.0,
     4.9
    ],
-   "lumens": 900,
-   "colour": "#FFD2A0",
+   "lumens": 820,
+   "colour": "#FFC890",
    "kind": "public",
-   "radius": 6.5
+   "radius": 5.0
   },
   {
    "pos": [
@@ -317,10 +317,10 @@
     5.0,
     4.9
    ],
-   "lumens": 900,
-   "colour": "#FFD2A0",
+   "lumens": 820,
+   "colour": "#FFC890",
    "kind": "public",
-   "radius": 6.5
+   "radius": 5.0
   },
   {
    "pos": [
@@ -328,10 +328,10 @@
     5.0,
     4.9
    ],
-   "lumens": 900,
-   "colour": "#FFD2A0",
+   "lumens": 820,
+   "colour": "#FFC890",
    "kind": "public",
-   "radius": 6.5
+   "radius": 5.0
   },
   {
    "pos": [
@@ -339,10 +339,10 @@
     7.9,
     4.9
    ],
-   "lumens": 900,
-   "colour": "#FFD2A0",
+   "lumens": 820,
+   "colour": "#FFC890",
    "kind": "public",
-   "radius": 6.5
+   "radius": 5.0
   },
   {
    "pos": [
@@ -350,10 +350,10 @@
     7.9,
     4.9
    ],
-   "lumens": 900,
-   "colour": "#FFD2A0",
+   "lumens": 820,
+   "colour": "#FFC890",
    "kind": "public",
-   "radius": 6.5
+   "radius": 5.0
   },
   {
    "pos": [
@@ -361,10 +361,10 @@
     7.9,
     4.9
    ],
-   "lumens": 900,
-   "colour": "#FFD2A0",
+   "lumens": 820,
+   "colour": "#FFC890",
    "kind": "public",
-   "radius": 6.5
+   "radius": 5.0
   },
   {
    "pos": [
@@ -405,10 +405,10 @@
     6.5,
     5.0
    ],
-   "lumens": 800,
-   "colour": "#FFD2A0",
+   "lumens": 620,
+   "colour": "#F2F0EA",
    "kind": "public",
-   "radius": 7
+   "radius": 7.0
   },
   {
    "pos": [
@@ -416,10 +416,10 @@
     3.0,
     5.0
    ],
-   "lumens": 800,
-   "colour": "#FFD2A0",
+   "lumens": 520,
+   "colour": "#FFE6C8",
    "kind": "public",
-   "radius": 7
+   "radius": 6.5
   },
   {
    "pos": [
@@ -427,10 +427,10 @@
     10.0,
     5.0
    ],
-   "lumens": 800,
-   "colour": "#FFD2A0",
+   "lumens": 1100,
+   "colour": "#FFCF94",
    "kind": "public",
-   "radius": 7
+   "radius": 7.0
   },
   {
    "pos": [
@@ -438,10 +438,10 @@
     10.0,
     5.0
    ],
-   "lumens": 800,
-   "colour": "#FFD2A0",
+   "lumens": 1000,
+   "colour": "#FFD7A2",
    "kind": "public",
-   "radius": 7
+   "radius": 7.0
   }
  ],
  "things": [
@@ -3747,7 +3747,7 @@
  ],
  "tris": {
   "shell": 2662,
-  "detail": 18108,
+  "detail": 20969,
   "windows": 408,
   "dress": 1609
  }
