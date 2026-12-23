@@ -48,6 +48,8 @@ ALLOW = {
     "sail.join.fee": SUPERSEDED + " (the act's own prompt in sailing.json)",
     "sail.join.offer": SUPERSEDED + " (sail.join.no_money names the fee)",
     "ui.books.keys": "the reader's keys are drawn as separate hints by SLyudBook; the one-line legend is the old one",
+    "ui.hint.map": SUPERSEDED + " (first-use hints, 0f73751ff5: M is hinted once a quest's step moves on, by "
+                   "ui.hint.map_quest; the diary's hint no longer names the map)",
     "ui.rest.bell": "the pass bell is a sound with no subtitle in the restaurant (sounds are another thread's kind)",
     "ui.sail.*": "the dinghy's HUD and the school's notes say these by ui.sail.hud.* / sail.* (LyudDinghy, LyudSailing): "
                  "the flat ui.sail.* words (but ui.sail.board) are their first draft",
