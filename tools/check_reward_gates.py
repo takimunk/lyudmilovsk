@@ -15,6 +15,13 @@ it both reads and writes whose name says it remembers a day or a once (...Day, .
 Otherwise the gate resets on every load while the inventory (saved) keeps what it gave: save after it, load, and it gives
 again (round 12's kind: daily limits that reset on load). A gate that is not a reward's (a note, a look) is allow-listed
 below with why. It reads source text only; it is a lint, so a hit is read by hand before it is fixed or listed.
+
+Second, a reward before the work (docs/audits/reward_after_work_1222.md): a function that passes game minutes itself
+(JumpMinutes, a calendar SetNow, a camera fade to black) and gives something (the gives above, AnnounceStamps, a quest
+Notify) before that jump must hold what it gives till the minutes have passed (ULyudCityThings: FModel::HoldRun, the
+Pending lists told by TellPendingPay), or a save made in between keeps the reward with the clock not moved. A job's pay
+(an Earn of a ...Pay) before the jump is a problem even with a hold in the function. JUMP_ALLOW lists the functions whose
+give before a jump is not a reward for those minutes, with why.
 """
 import glob
 import os
@@ -35,7 +42,22 @@ ALLOW = {
                                              "meeting's own stamp further down, gated by Books->ClubMonths (saved)",
 }
 
+# "<file under Private> <Class::Function>": why its give before a jump of the clock is not a reward for those minutes
+JUMP_ALLOW = {
+    "City/LyudCityThings.cpp ULyudCityThings::Tick": "the load's refunds (a bed's chooser, a game not played, a held "
+                                                     "session: money back for what the load does not bring back), not "
+                                                     "a reward; the fade further down is an act's, begun in Run",
+    "City/LyudCityThings.cpp ULyudCityThings::FinishGame": "a game's pay and stamps come at its end: the play (in real "
+                                                           "time) was the work; its minutes after only bring the clock up "
+                                                           "to it",
+}
+
 GIVES = re.compile(r"(?:Inv|Inventory|Pocket|Purse)\w*->(?:Add|Earn)\(|GiveStamp\(")
+JUMP = re.compile(r"\bJumpMinutes\(|->SetNow\(|StartCameraFade\(0\.f, 1\.f")
+EARLY_GIVES = re.compile(GIVES.pattern + r"|AnnounceStamps\(|ULyudQuests::Notify\(")
+PAY_EARN = re.compile(r"->Earn\([^)]*\bPay\b")
+HOLD = re.compile(r"\bHoldRun\(")
+FUNC = re.compile(r"^[A-Za-z_][\w:<>\*&, ]*?\b(\w+::~?\w+)\(", re.M)
 GATE = re.compile(r"\b([A-Z]\w*(?:Day|Days|Taken|Given|Gave|Paid|Claimed|Rewarded|Once|Told|Week|Today)\w*)\b")
 SAVE_FUNC = re.compile(r"::\w*(?:Sav|Store|Write|Persist)\w*\(")
 
@@ -73,7 +95,7 @@ def declarations(hdrs, name, cpp):
 
 def main():
     hdrs = headers()
-    problems, allowed, gates = [], [], 0
+    problems, allowed, gates, jumps = [], [], 0, 0
     for cpp in sorted(glob.glob(os.path.join(SRC, "Private", "**", "*.cpp"), recursive=True)):
         if re.search(r"Dev\w*\.cpp$", cpp):
             continue
@@ -112,12 +134,40 @@ def main():
                 else:
                     problems.append("%s gates a reward but is not saved (%s): UPROPERTY(SaveGame), or put it in the owner's save "
                                     "record, or allow-list it here with why" % (key, where))
+        # a reward before the work: the gives ahead of the function's own first jump of the clock
+        for body in bodies:
+            jump = JUMP.search(body)
+            if not jump:
+                continue
+            heads = list(FUNC.finditer(body, 0, jump.start()))
+            if not heads:
+                continue
+            name, start = heads[-1].group(1), heads[-1].start()
+            early = list(EARLY_GIVES.finditer(body, start, jump.start()))
+            if not early:
+                continue
+            jumps += 1
+            pay = [g for g in early if PAY_EARN.search(body[g.start():body.find("\n", g.start())])]
+            if not pay and HOLD.search(body, start):
+                if VERBOSE:
+                    print("held    %s %s" % (rel, name))
+                continue
+            key = "%s %s" % (rel, name)
+            line = text.count("\n", 0, text.find(body)) + body.count("\n", 0, (pay or early)[0].start()) + 1
+            if key in JUMP_ALLOW:
+                allowed.append("%s (Private/%s:%d): %s" % (key, rel, line, JUMP_ALLOW[key]))
+            else:
+                problems.append("%s gives at Private/%s:%d (%s) before its minutes pass (Private/%s:%d): hold it till they "
+                                "have (FModel::HoldRun and the Pending lists), or allow-list it in JUMP_ALLOW with why"
+                                % (key, rel, line, (pay or early)[0].group(0), rel,
+                                   text.count("\n", 0, text.find(body)) + body.count("\n", 0, jump.start()) + 1))
     for p in problems:
         print("PROBLEM " + p)
     if VERBOSE:
         for a in allowed:
             print("allowed " + a)
-    print("check_reward_gates: %d gates of rewards, %d allowed, %d problems" % (gates, len(allowed), len(problems)))
+    print("check_reward_gates: %d gates of rewards, %d gives before a jump of the clock, %d allowed, %d problems"
+          % (gates, jumps, len(allowed), len(problems)))
     return 1 if problems else 0
 
 

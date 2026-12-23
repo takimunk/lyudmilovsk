@@ -550,8 +550,10 @@ void ULyudCityThings::OnGameSaving_Implementation()
 	SavedSleepPaidAct = SavedSleepPaid > 0 ? (bSleeping ? SleepFadePaidAct : SleepPaidAct) : -1;
 	const bool bGameNotBegun = Playing.IsValid() && Playing->Def >= 0 && Playing->BeatSerial == 0 && !Playing->bOver;
 	SavedGamePaid = bGameNotBegun ? FMath::Max(GamePaid, 0) : 0;
-	// a free game (a job's shift) too: its try of the day was counted at the start, the load gives it back
-	SavedGamePaidAct = bGameNotBegun ? GamePaidAct : -1;
+	// a free game (a job's shift) too: its try of the day was counted at the start, the load gives it back (begun as well:
+	// its pay and stamps come only at its end, which the load does not have, so the day's shift is not lost)
+	const bool bFreeGameNotOver = Playing.IsValid() && Playing->Def >= 0 && !Playing->bOver && GamePaid <= 0;
+	SavedGamePaidAct = bGameNotBegun || bFreeGameNotOver ? GamePaidAct : -1;
 	// the cinema's newsreel with the session held behind it: the load has neither, the ticket and the day's use come back
 	SavedShowPaid = bShowHeld ? FMath::Max(HeldPaid, 0) : 0;
 	SavedShowPaidAct = bShowHeld && HeldPaid > 0 ? HeldPaidAct : -1;
@@ -1498,6 +1500,18 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		Refuse(LyudText::Get(TEXT("city.act.no_money"), { FStringFormatArg(O.Price) }));
 		return;
 	}
+	// a free act whose minutes this run passes itself (a fade's jump or a step's, below), and a small job's shift: what it
+	// gives comes when the minutes have passed (TellPendingPay), its use and stamps held in the model meanwhile, so a save in
+	// the middle keeps none of it (a bought one is had at the till: not held)
+	const bool bHoldTillDone = O.Price <= 0 && (O.Pay > 0 || (O.Minutes > 0 && !O.bClosed && !O.bSleep && O.Game < 0
+		&& O.Shop.empty() && O.Open.empty() && O.Screen.empty() && O.Text < 0 && !Model->IsLift(Thing)));
+	// a show's stamps and event wait for its first minutes (a cinema's session: for the feature, past the newsreel)
+	const bool bHoldShow = !bHoldTillDone && !O.Screen.empty() && O.Game < 0;
+	if (bHoldTillDone || bHoldShow)
+	{
+		// (a paid session's use comes back by SavedShowPaidAct: only its stamps here)
+		Model->HoldRun(bHoldShow && O.Price > 0 ? -1 : O.Act, Now.Day, O.NewStamps);
+	}
 	bool bGiven = false;
 	FName GivenItem;
 	for (const std::pair<std::string, int>& G : O.Give)
@@ -1505,7 +1519,14 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		const FName Item = LyudCityThingsImpl::Name(G.first);
 		if (Inv && ULyudInventory::FindDef(Item))
 		{
-			Inv->Add(Item, G.second);
+			if (bHoldTillDone)
+			{
+				PendingGive.Add(TPair<FName, int32>(Item, G.second));
+			}
+			else
+			{
+				Inv->Add(Item, G.second);
+			}
 			bGiven = true;
 			GivenItem = GivenItem.IsNone() ? Item : GivenItem;
 		}
@@ -1526,7 +1547,7 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 			if (Staff && !Staff->IsHidden() && FVector::Dist2D(Staff->GetActorLocation(), GiveTo->GetActorLocation()) < 260.0)
 			{
 				Staff->ReachToward(GiveTo->GetActorLocation(), 1.1f);
-				// and the thing itself in that hand, for his hand to take (only the look: it is in his bag already)
+				// and the thing itself in that hand, for his hand to take (only the look: it is in his bag, or goes in with the minutes)
 				if (ULyudHandOff* HandOff = ULyudHandOff::Get(this))
 				{
 					HandOff->NpcGives(Staff, GivenItem);
@@ -1537,9 +1558,8 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 	}
 	if (O.Pay > 0 && Inv)
 	{
-		Inv->Earn(O.Pay);
-		// told once the shift is over (TellPendingPay from the tick: after a fade's black, after the minutes have passed),
-		// not at the first E with the work still to come
+		// earned and told once the shift is over (TellPendingPay from the tick: after a fade's black, after the minutes have
+		// passed), not at the first E with the work still to come
 		PendingPay += O.Pay;
 		PendingPayThing = Thing;
 	}
@@ -1559,7 +1579,7 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		{
 			Fresh.Add(LyudCityThingsImpl::Str(Stamp));
 		}
-		if (O.Pay > 0)
+		if (O.Pay > 0 || bHoldTillDone || bHoldShow)
 		{
 			// a job's stamp in the work book with its pay, when the shift is done
 			PendingStamps.Append(Fresh);
@@ -1570,7 +1590,11 @@ void ULyudCityThings::Run(int32 Thing, bool bFromConsole, bool bFromSeat)
 		}
 	}
 	// (a mini-game's act is told when the game is played out: a small job's shift counted at the first E, before a scoop)
-	if (O.Game < 0)
+	if (O.Game < 0 && (bHoldTillDone || bHoldShow))
+	{
+		PendingEvents.Add(TPair<FName, FString>(LyudCityThingsImpl::Name(O.Event), LyudCityThingsImpl::Str(O.Target)));
+	}
+	else if (O.Game < 0)
 	{
 		ULyudQuests::Notify(this, LyudCityThingsImpl::Name(O.Event), LyudCityThingsImpl::Str(O.Target));
 	}
@@ -1982,6 +2006,14 @@ void ULyudCityThings::Tick(float DeltaTime)
 				{
 					Model->Uncount(LoadedShowPaidAct, LyudCityThingsImpl::When(World).Day);
 				}
+				// and what the till gave with the ticket (the stub) goes back with it: the load has no session
+				if (LoadedShowPaidAct >= 0 && LoadedShowPaidAct < (int32)Model->Acts.size())
+				{
+					for (const std::pair<std::string, int>& Stub : Model->Acts[(size_t)LoadedShowPaidAct].Give)
+					{
+						LoadedInv->Remove(LyudCityThingsImpl::Name(Stub.first), Stub.second);
+					}
+				}
 			}
 			UE_LOG(LogLyudCity, Display, TEXT("CityThings: loaded mid-choice: %d for the bed, %d for the game, %d for the cinema back"), LoadedSleepPaid,
 				LoadedGamePaid, LoadedShowPaid);
@@ -2021,7 +2053,8 @@ void ULyudCityThings::Tick(float DeltaTime)
 	}
 	TickJump(DeltaTime);
 	// a job's shift done (the black lifting, the minutes passed): its pay counted into his hand, its stamp
-	if ((PendingPay > 0 || PendingStamps.Num() > 0) && FadeMinutes == 0 && !bFadingIn && JumpLeft <= 0.0)
+	if ((PendingPay > 0 || PendingStamps.Num() > 0 || PendingGive.Num() > 0 || PendingEvents.Num() > 0 || Model->HasHeldRuns())
+		&& FadeMinutes == 0 && !bFadingIn && JumpLeft <= 0.0 && !bShowHeld)
 	{
 		TellPendingPay();
 	}
@@ -2327,8 +2360,23 @@ void ULyudCityThings::TellPendingPay()
 	const int32 Thing = PendingPayThing;
 	PendingPay = 0;
 	PendingPayThing = -1;
-	if (Rubles > 0)
+	// the minutes have passed: what the run counted and stamped is had now (a save from here on keeps it)
+	if (Model)
 	{
+		Model->RunsDone();
+	}
+	ULyudInventory* PendingInv = ULyudInventory::Get(this);
+	if (PendingInv)
+	{
+		for (const TPair<FName, int32>& Owed : PendingGive)
+		{
+			PendingInv->Add(Owed.Key, Owed.Value);
+		}
+	}
+	PendingGive.Reset();
+	if (Rubles > 0 && PendingInv)
+	{
+		PendingInv->Earn(Rubles);
 		AnnouncePay(Rubles, Thing);
 	}
 	if (PendingStamps.Num() > 0)
@@ -2336,6 +2384,15 @@ void ULyudCityThings::TellPendingPay()
 		const TArray<FString> Stamps = MoveTemp(PendingStamps);
 		PendingStamps.Reset();
 		AnnounceStamps(Stamps);
+	}
+	if (PendingEvents.Num() > 0)
+	{
+		const TArray<TPair<FName, FString>> Told = MoveTemp(PendingEvents);
+		PendingEvents.Reset();
+		for (const TPair<FName, FString>& Done : Told)
+		{
+			ULyudQuests::Notify(this, Done.Key, Done.Value);
+		}
 	}
 }
 
@@ -4176,6 +4233,8 @@ void ULyudCityThings::ResetHeroState()
 	PendingPay = 0;
 	PendingPayThing = -1;
 	PendingStamps.Reset();
+	PendingGive.Reset();
+	PendingEvents.Reset();
 	EndGame(false);
 	// a procedure's bed is let go below with the other seats (EndLie(false), then up where the save had him): EndProcedure's
 	// own EndLie(true) would stand him up beside the sanatorium's bed after a load elsewhere
