@@ -11,6 +11,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "FishFeelModel.h"
 #include "FishingModel.h"
 #include "FishingPlaces.h"
 #include "Fishing/LyudRowBoat.h"
@@ -676,6 +677,11 @@ void ULyudFishing::SetBait(FName Item)
 	}
 	State->Bait = Item;
 	State->bBaited = false;
+	// the bait tin's lid as the rig is changed (it changed in silence)
+	if (const APawn* Hero = UGameplayStatics::GetPlayerPawn(this, 0))
+	{
+		Sound(FName(LyudFishFeel::BaitPool), Hero->GetActorLocation(), LyudFishFeel::BaitVolume);
+	}
 	if (Session)
 	{
 		// the hook is bare now: SyncBait puts the new bait on from the pocket
@@ -1165,6 +1171,13 @@ void ULyudFishing::HandleEvents(int32 From)
 	for (int32 I = FMath::Max(From, 0); I < int32(Events.size()); I++)
 	{
 		const LyudF::EEvent E = Events[I];
+		// what an event adds to the sounds below: the strike's whip at the tip, a fish slipping the hook out there
+		// (LyudFishFeel::ExtraCue; tools/longsim plays every event of a session against it)
+		const LyudFishFeel::FCue Extra = LyudFishFeel::ExtraCue(E);
+		if (Extra.Pool && (Extra.At != LyudFishFeel::EAt::Tip || R))
+		{
+			Sound(FName(Extra.Pool), Extra.At == LyudFishFeel::EAt::Tip ? R->Tip() : EndPos, Extra.Volume);
+		}
 		switch (E)
 		{
 		case LyudF::EEvent::CastStart:
