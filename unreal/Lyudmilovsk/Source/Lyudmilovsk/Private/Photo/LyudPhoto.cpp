@@ -41,6 +41,7 @@
 #include "Modules/ModuleManager.h"
 #include "People/PeopleLife.h"
 #include "Photo/PhotoContestModel.h"
+#include "Photo/PhotoFeelModel.h"
 #include "Photo/PhotoModel.h"
 #include "Plants/GameCalendar.h"
 #include "Rendering/DrawElements.h"
@@ -64,6 +65,7 @@
 #include "Widgets/SLeafWidget.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
+#include "UI/LyudLeaveKey.h"
 
 const FName ULyudPhoto::CameraId(TEXT("camera"));
 const FName ULyudPhoto::FilmId(TEXT("photo_film"));
@@ -806,7 +808,7 @@ void ULyudPhoto::Tick(float DeltaTime)
 	}
 	if (Album.IsValid())
 	{
-		if (PC->WasInputKeyJustPressed(EKeys::P) || PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::Q)
+		if (PC->WasInputKeyJustPressed(EKeys::P) || LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Q)
 			|| PC->WasInputKeyJustPressed(EKeys::Tab))
 		{
 			CloseAlbum();
@@ -880,6 +882,11 @@ void ULyudPhoto::Tick(float DeltaTime)
 		if (PC->WasInputKeyJustPressed(EKeys::V))
 		{
 			SetRaised(!bRaised);
+		}
+		else if (bRaised && LyudLeave::Pressed(PC))
+		{
+			// "leave" (Esc, gamepad B, Android Back: LyudLeave) lowers the camera from the eye, as it closes everything else
+			SetRaised(false);
 		}
 		// (not over a page that holds the keys: a letter, the allotment's or the kitchen's page)
 		if (!bRaised && Raise <= 0.f && !PC->IsMoveInputIgnored() && PC->WasInputKeyJustPressed(EKeys::P))
@@ -1078,7 +1085,8 @@ void ULyudPhoto::PoseAtBoard()
 	AHeroCharacter* Hero = LyudPlayer::FirstHero(World, &PC);
 	const ALyudFunfair* Fair = LyudPhotoDetail::FunfairOf(this);
 	FTransform Board;
-	if (!World || !Hero || !PC || !Fair || !Fair->PhotoBoard(Board) || Dark > 0.f || IsAlbumOpen() || InDarkroom())
+	// (held still already: a pose going on, E pressed again in the hole, or a page that holds the keys)
+	if (!World || !Hero || !PC || !Fair || !Fair->PhotoBoard(Board) || Dark > 0.f || IsAlbumOpen() || InDarkroom() || PC->IsMoveInputIgnored())
 	{
 		return;
 	}
@@ -1109,14 +1117,23 @@ void ULyudPhoto::PoseAtBoard()
 	const UCapsuleComponent* Capsule = Hero->GetCapsuleComponent();
 	const float HalfHeight = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 96.f;
 	const FRotator Face(0.f, float(Board.Rotator().Yaw), 0.f);
-	Hero->SetActorLocationAndRotation(Board.TransformPosition(FVector(-LyudPhotoDetail::BoardBehind, HoleY, HalfHeight + 2.f)), Face, false, nullptr,
-		ETeleportType::TeleportPhysics);
+	const FVector InHole = Board.TransformPosition(FVector(-LyudPhotoDetail::BoardBehind, HoleY, HalfHeight + 2.f));
+	Hero->SetActorLocationAndRotation(InHole, Face, false, nullptr, ETeleportType::TeleportPhysics);
 	PC->SetControlRotation(Face);
+	// the step behind the board under a short fade from black (he was carried there in one frame), and he holds still in the
+	// hole until the passer-by's shutter has fallen (LyudPhotoFeel; he could walk off and still be "taken" in it)
+	if (PC->PlayerCameraManager)
+	{
+		PC->PlayerCameraManager->StartCameraFade(1.f, 0.f, LyudPhotoFeel::BoardFadeIn, FLinearColor::Black, false, false);
+	}
+	PC->SetIgnoreMoveInput(true);
+	PC->SetIgnoreLookInput(true);
 	Say(TEXT("ui.photo.pose.smile"));
 	// the first-person view hides the hero's head: shown for the capture (drawn a frame first), hidden again after it
 	TWeakObjectPtr<AHeroCharacter> WeakHero(Hero);
 	FTimerHandle ShowHead;
-	World->GetTimerManager().SetTimer(ShowHead, FTimerDelegate::CreateWeakLambda(this, [this, WeakHero, Board, HoleY]()
+	TWeakObjectPtr<APlayerController> WeakPC(PC);
+	World->GetTimerManager().SetTimer(ShowHead, FTimerDelegate::CreateWeakLambda(this, [this, WeakHero, WeakPC, Board, HoleY, InHole]()
 	{
 		const FName HeadBone(TEXT("head"));
 		AHeroCharacter* Posed = WeakHero.Get();
@@ -1132,9 +1149,23 @@ void ULyudPhoto::PoseAtBoard()
 			return;
 		}
 		FTimerHandle Shutter;
-		ShotWorld->GetTimerManager().SetTimer(Shutter, FTimerDelegate::CreateWeakLambda(this, [this, WeakHero, Board, HoleY, bWasHidden, HeadBone]()
+		ShotWorld->GetTimerManager().SetTimer(Shutter, FTimerDelegate::CreateWeakLambda(this, [this, WeakHero, WeakPC, Board, HoleY, InHole, bWasHidden, HeadBone]()
 		{
-			ShootBoard(Board, HoleY);
+			// he stood still for it; the frame only with him still in the hole (a load or a push carried him off: no frame)
+			if (APlayerController* Posing = WeakPC.Get())
+			{
+				Posing->SetIgnoreMoveInput(false);
+				Posing->SetIgnoreLookInput(false);
+			}
+			const AHeroCharacter* Stood = WeakHero.Get();
+			if (Stood && LyudPhotoFeel::InHole(float(FVector::Dist(Stood->GetActorLocation(), InHole))))
+			{
+				ShootBoard(Board, HoleY);
+			}
+			else
+			{
+				UE_LOG(LogTemp, Display, TEXT("PHOTO the photo board: the hero is no longer in the hole, no frame"));
+			}
 			AHeroCharacter* Again = WeakHero.Get();
 			USkeletalMeshComponent* Mesh = Again ? Again->GetMesh() : nullptr;
 			if (bWasHidden && Mesh)
@@ -1188,6 +1219,8 @@ void ULyudPhoto::ShootBoard(const FTransform& Board, float HoleY)
 	}
 	UE_LOG(LogTemp, Display, TEXT("PHOTO frame %d: the hero in the fair's photo board, sharp %.2f, %d left"), Frame, FaceSharp, S.FramesLeft());
 	Say(TEXT("ui.photo.pose.taken"), { FStringFormatArg(S.FramesLeft()) });
+	// the camera handed back: its strap's buckle
+	PlayPhotoSound(FName(LyudPhotoFeel::BoardBackPool), LyudPhotoFeel::BoardBackVolume);
 }
 
 void ULyudPhoto::LookThrough(const AHeroCharacter& Hero, const FVector& Eye, const FRotator& Look, PhotoModel::FShot& Shot)
@@ -1608,12 +1641,14 @@ void ULyudPhoto::UseStudio()
 	}
 	const int32 Films = S.Exposed();
 	ULyudInventory* Inv = ULyudInventory::Get(this);
+	bool bPaid = false;
 	if (Films > 0 && Inv)
 	{
 		const int32 Cost = Films * PhotoModel::StudioPrice;
 		if (Inv->Spend(Cost))
 		{
 			S.HandIn(Now);
+			bPaid = true;
 			Say(TEXT("ui.photo.studio.taken"), { FStringFormatArg(Films), FStringFormatArg(Cost) });
 		}
 		else
@@ -1624,6 +1659,55 @@ void ULyudPhoto::UseStudio()
 	else if (Got.Rolls.empty())
 	{
 		Say(S.AtStudio() > 0 ? TEXT("ui.photo.studio.wait") : TEXT("ui.photo.studio.nothing"));
+	}
+	// the counter's beat (LyudPhotoFeel::StudioBeats): the envelope's paper and the coins heard, and the new prints shown in
+	// the album a moment later (they went in as a line of text)
+	const LyudPhotoFeel::FStudio Beats = LyudPhotoFeel::StudioBeats(Got.Prints > 0, bPaid);
+	PlayPhotoCue(Beats.Paper);
+	PlayPhotoCue(Beats.Coins);
+	UWorld* World = GetWorld();
+	const APawn* AtCounter = World ? UGameplayStatics::GetPlayerPawn(World, 0) : nullptr;
+	if (Beats.AlbumAt >= 0.f && AtCounter)
+	{
+		FTimerHandle ShowPrints;
+		const FVector StoodAt = AtCounter->GetActorLocation();
+		World->GetTimerManager().SetTimer(ShowPrints, FTimerDelegate::CreateWeakLambda(this, [this, StoodAt]()
+		{
+			// not over anything that came up meanwhile (a screen, the pockets, the pause, a page that holds the keys), nor
+			// when he has walked off from the counter (the prints are in the album: P)
+			const UWorld* ShowWorld = GetWorld();
+			const ULyudGameScreen* ShowScreen = ULyudGameScreen::Get(this);
+			const ULyudInventoryUI* ShowUI = ULyudInventoryUI::Get(this);
+			const APlayerController* ShowPC = ShowWorld ? ShowWorld->GetFirstPlayerController() : nullptr;
+			const APawn* ShowPawn = ShowPC ? ShowPC->GetPawn() : nullptr;
+			if (!ShowWorld || !ShowPawn || Album.IsValid() || Bath >= 0 || (ShowScreen && ShowScreen->IsOpen()) || (ShowUI && ShowUI->IsOpen())
+				|| UGameplayStatics::IsGamePaused(ShowWorld) || ShowPC->IsMoveInputIgnored()
+				|| FVector::Dist2D(ShowPawn->GetActorLocation(), StoodAt) > LyudPhotoFeel::StudioWalkedOffCm)
+			{
+				return;
+			}
+			ToggleAlbum();
+		}), Beats.AlbumAt, false);
+	}
+}
+
+void ULyudPhoto::PlayPhotoCue(const LyudPhotoFeel::FCue& Cue)
+{
+	if (!Cue.Pool)
+	{
+		return;
+	}
+	if (Cue.At <= 0.f)
+	{
+		PlayPhotoSound(FName(Cue.Pool), Cue.Volume);
+		return;
+	}
+	if (UWorld* World = GetWorld())
+	{
+		FTimerHandle Later;
+		const FName Pool(Cue.Pool);
+		const float Volume = Cue.Volume;
+		World->GetTimerManager().SetTimer(Later, FTimerDelegate::CreateWeakLambda(this, [this, Pool, Volume]() { PlayPhotoSound(Pool, Volume); }), Cue.At, false);
 	}
 }
 
@@ -1730,6 +1814,9 @@ void ULyudPhoto::UseContest()
 			{
 				Inv->Earn(Prize);
 			}
+			// the prize counted out, a first place applauded by the club (it was a line of text)
+			PlayPhotoCue(LyudPhotoFeel::PrizeCoins(Prize));
+			PlayPhotoCue(LyudPhotoFeel::PrizeClaps(Place));
 			Say(Place == 1 ? TEXT("ui.photo.contest.won") : TEXT("ui.photo.contest.prize"),
 				{ FStringFormatArg(Was.ToString()), FStringFormatArg(Place), FStringFormatArg(Prize) });
 		}

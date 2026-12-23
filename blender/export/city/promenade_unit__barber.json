@@ -143,6 +143,16 @@
     0.0
    ],
    "yaw": 90.0
+  },
+  {
+   "id": "dryer_seat",
+   "kind": "seat",
+   "pos": [
+    -1.95,
+    5.75,
+    0.0
+   ],
+   "yaw": 0.0
   }
  ],
  "lamps": [
@@ -382,6 +392,19 @@
    "yaw": 90.0,
    "props": {
     "what": "cologne"
+   }
+  },
+  {
+   "id": "barber_dryer",
+   "kind": "machine",
+   "pos": [
+    -1.4,
+    5.92,
+    1.1
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "hood_dryer"
    }
   }
  ],

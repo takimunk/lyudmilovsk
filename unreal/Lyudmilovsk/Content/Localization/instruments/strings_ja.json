@@ -22,6 +22,7 @@
  "music.ui.miss": "はずれ",
  "music.ui.by_fire": "焚き火のまわりで歌っている",
  "music.toast.played": "「{0}」を弾いた：★{1}／3",
+ "music.toast.best": "「{0}」：自己ベスト！★{1}／3",
  "music.toast.stumbled": "「{0}」：つっかえた。もう一回？",
  "music.toast.learned": "新しい曲：「{0}」",
  "music.sheet.learned": "楽譜だ！「{0}」。メロディーを読みとった。これでピアノでもギターでも弾ける（弾くときに Q）。",

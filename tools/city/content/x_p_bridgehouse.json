@@ -1105,7 +1105,8 @@
        "event": "do",
        "target": "bh_wind_gauge"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "log",

@@ -353,6 +353,12 @@ void SLyudInstrument::PaintList(FSlateWindowElementList& Out, int32 Layer, const
 			LyudInstrUI::Text(Out, Layer + 2, Geo, At + FVector2f(22.f, Y + 1.f), TuneNumbers[Shown], Num, LyudUI::Dim);
 		}
 		LyudInstrUI::Text(Out, Layer + 2, Geo, At + FVector2f(48.f, Y), Titles[T], Font, bCursor ? LyudUI::Bright : LyudUI::Body);
+		// his best for it (kept with the save), dim beside the title: something to better
+		const int32 BestNow = I.BestStars(T);
+		if (BestNow > 0 && StarStrings.IsValidIndex(BestNow))
+		{
+			LyudInstrUI::Text(Out, Layer + 2, Geo, At + FVector2f(Size.X - 76.f, Y), StarStrings[BestNow], Font, bCursor ? LyudUI::Text : LyudUI::Dim);
+		}
 		++Shown;
 	}
 	if (Shown == 0)

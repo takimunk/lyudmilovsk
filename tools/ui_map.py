@@ -301,6 +301,9 @@ def places(out_json):
         ("town", W.TOWN_CENTER[0], W.TOWN_CENTER[1], 260.0, "town", False),
         ("promenade", W.shore_x(850.0) - W.BEACH_W + 5.0, 850.0, 40.0, "nature", False),
         ("beach", beach_x, 60.0, 25.0, "nature", False),
+        # the town beach's sand south of the promenade, where the kite lessons are flown (quests kite_lesson, kite_eight;
+        # the dev jump kite_beach at (150, 600)): "beach" above is the valley beach by the rail halt
+        ("town_beach", W.shore_x(600.0) - W.BEACH_W / 2, 600.0, 90.0, "nature", False),
         ("starlings", W.starlings()[0], W.starlings()[1], 150.0, "nature", False),
         ("valley", -620.0, 560.0, 0.0, "land", True),
         ("upland", -300.0, -450.0, 0.0, "land", True),
@@ -328,7 +331,7 @@ def places(out_json):
     # the Aton coast between the club and the town (tools/south.py, docs/south.md)
     P += [(p["id"], p["x"], p["y"], p["r"], p["kind"], False) for p in W._south().places()]
     icons = {p["id"]: p.get("icon", "") for p in W._south().places()}
-    icons.update({"square": "square", "market": "bread", "beach": "", "promenade": ""})
+    icons.update({"square": "square", "market": "bread", "beach": "", "town_beach": "", "promenade": ""})
     data = {
         "comment": "Written by tools/ui_map.py from tools/world_map.py: do not edit by hand. Metres in the map frame (docs/world_map.md).",
         "frame": {"x_min": W.X_MIN, "x_max": W.X_MAX, "y_min": W.Y_MIN, "y_max": W.SHEET_Y_MAX, "portal_face_y": portal_face_y,

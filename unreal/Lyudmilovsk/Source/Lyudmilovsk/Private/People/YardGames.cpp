@@ -86,7 +86,7 @@ namespace LyudYard
 
 	const char* EventName(EEvent E)
 	{
-		static const char* const Names[] = { "start", "join", "leave", "roles", "found", "saved", "tagged", "goal", "miss", "swap", "round_end", "end" };
+		static const char* const Names[] = { "start", "join", "leave", "roles", "found", "saved", "tagged", "goal", "miss", "swap", "round_end", "end", "go" };
 		return Names[(int)E];
 	}
 
@@ -1127,6 +1127,10 @@ namespace LyudYard
 		if (G.Count > -900.f)
 		{
 			G.Count -= Dt;
+		}
+		if (bCounting && G.Count <= 0.f)
+		{
+			Emit(G, EEvent::Go, G.Seeker);
 		}
 		const float SeekTime = 100.f;
 		// the round's state: counting (Count > 0), seeking (Count from 0 down to -SeekTime), between rounds (all found)

@@ -73,6 +73,7 @@
  "garden.prompt.sell": "E：収穫（{0}点）を検量はかりに出す：{1}ルーブル",
  "garden.prompt.scales_closed": "検量はかりは閉まっている。{0}時に開く。",
  "garden.prompt.jam_wait": "ジャムはまだ煮ているところ。",
+ "garden.prompt.jar": "E：ベンチのジャムのびんを取る",
  "garden.prompt.look": "{0}",
  "garden.sow.title": "何をまこう？",
  "garden.sow.keys": "1〜9：まく　Esc：もどる",

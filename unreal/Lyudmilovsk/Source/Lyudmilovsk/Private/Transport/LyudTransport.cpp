@@ -5,6 +5,8 @@
 
 #include "NpcDialogue.h"
 #include "HeroCharacter.h"
+#include "HeroReachComponent.h"
+#include "RideFeelModel.h"
 
 #include "Audio/LyudSoundscape.h"
 #include "Books/LyudBooks.h"
@@ -17,6 +19,7 @@
 #include "World/LyudPrefetch.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Components/WidgetComponent.h"
 #include "UI/LyudWidgetComponent.h"
 #include "Engine/GameViewportClient.h"
@@ -543,6 +546,22 @@ bool ULyudTransportSubsystem::CallCabin(int32 From, int32 To)
 	const int32 R = Net->Travel(LT::PlayerId, From, To);
 	UE_LOG(LogTemp, Display, TEXT("Transport: the player calls a cabin %s -> %s (rider %d)"), *StationName(From).ToString(), *StationName(To).ToString(), R);
 	return R >= 0;
+}
+
+void ULyudTransportSubsystem::CallHeard()
+{
+	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
+	const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (!Sound || !Pawn)
+	{
+		return;
+	}
+	// the panel he pressed (still by it: a map opened from the club's board or aboard has none) takes the call with its ding;
+	// a trip changed from inside the cabin is a click of the cabin's own panel
+	const bool bPanel = !CallPanelAt.IsZero() && FVector::Dist(CallPanelAt, Pawn->GetActorLocation()) < 400.f;
+	const FVector At = bPanel ? CallPanelAt : Pawn->GetPawnViewLocation() + Pawn->GetActorForwardVector() * 60.f - FVector(0.f, 0.f, 40.f);
+	Sound->PlayEffect(bPanel ? TEXT("lift_ding") : TEXT("sail_block_click"), At, bPanel ? 0.35f : 0.3f);
 }
 
 float ULyudTransportSubsystem::WaitAt(int32 Station, int32 Line, bool& bCalled) const
@@ -1228,6 +1247,25 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		}
 		// the motor's hum near the player while it moves
 		const float Dist = FVector::Dist(A->GetActorLocation(), View);
+		// the door's hiss and thump as its leaf sets off, opening or shutting (DoorTime 1.6 s, the take ~1.9 s: the thump
+		// lands as it gets there); not for a jump (a load, a cabin put back), and only within earshot
+		if (CabinDoorWas.Num() != Cabins.Num())
+		{
+			CabinDoorWas.Init(-1.f, Cabins.Num());
+			CabinDoorWay.Init(0, Cabins.Num());
+		}
+		{
+			// (RideFeelModel.h: checked by tools/firsthourssim)
+			LyudRideFeel::FDoorBeat Beat;
+			Beat.Was = CabinDoorWas[I];
+			Beat.Way = CabinDoorWay[I];
+			if (Beat.Step(C.Door) && Dist < 6000.f && Sound)
+			{
+				Sound->PlayEffect(TEXT("cabin_door"), A->DoorPoint() + FVector(0, 0, 120.f), Beat.Way > 0 ? 0.8f : 0.7f);
+			}
+			CabinDoorWas[I] = Beat.Was;
+			CabinDoorWay[I] = (int8)Beat.Way;
+		}
 		const bool bHum = C.State == LT::ECabinState::Moving && Dist < 15000.f;
 		if (bHum && !A->Hum && Sound)
 		{
@@ -1447,14 +1485,11 @@ void ULyudTransportSubsystem::HandleEvents()
 		ALyudCabin* A = Cabins.IsValidIndex(E.Cabin) ? Cabins[E.Cabin].Get() : nullptr;
 		if (A && Sound)
 		{
+			// (the door's own sound goes with its leaf, Tick: the departure's was heard after the doors had shut, and a door
+			// opened or shut by hand was silent)
 			if (E.Kind == LT::EEvent::Arrive)
 			{
-				Sound->PlayEffect(TEXT("cabin_door"), A->DoorPoint() + FVector(0, 0, 120.f), 0.8f);
 				Sound->PlayEffect(TEXT("station_chime"), A->DoorPoint() + FVector(0, 0, 300.f), 0.5f);
-			}
-			else if (E.Kind == LT::EEvent::Depart)
-			{
-				Sound->PlayEffect(TEXT("cabin_door"), A->DoorPoint() + FVector(0, 0, 120.f), 0.7f);
 			}
 		}
 		if (E.Cabin == RidingCabin && RidingCabin >= 0)
@@ -1706,6 +1741,7 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	}
 	FIntVector Want(PNone, 0, 0);
 	int32 PanelStation = -1;
+	int32 PanelIndex = -1;
 	bool bClubBoard = false;
 	// a cabin standing at a station: E at its door opens or shuts it, like any door (before the call panel there,
 	// which stands at the same spot); E inside, away from the door, asks where to go
@@ -1761,7 +1797,7 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	if (Cableway && Want.X == PNone)
 	{
 		const int32 S = Cableway->StationAt(P);
-		if (S >= 0 && Cableway->PanelNear(S, P, PanelReach) >= 0)
+		if (S >= 0 && (PanelIndex = Cableway->PanelNear(S, P, PanelReach)) >= 0)
 		{
 			PanelStation = S;
 			Want = FIntVector(PCall, 0, 0);
@@ -1839,10 +1875,20 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	// own while it is led by the bars, has that press, or one E did that and opened the map or a cabin's door unseen)
 	const bool bEAny = PromptCooldown <= 0.f && ANpcTalkDirector::UsePressed(PC, true) && !UI->IsOpen();
 	const bool bE = bEAny && UI->PromptAllows(this);
+	// the right hand goes to what E works (a short touch: the door's leaf at the height of its edge, the panel's call strip);
+	// out of reach (the line shows from two metres) the press is enough, no hand waved in the air
+	UHeroReachComponent* Reach = BodyHero ? UHeroReachComponent::Get(BodyHero) : nullptr;
 	if (bE && DoorCabin >= 0)
 	{
 		LT::FCabin& C = Net->Cabins[DoorCabin];
 		const bool bShut = C.Door > 0.5f;
+		if (ALyudCabin* Cab = Cabins[DoorCabin].Get(); Reach && Cab)
+		{
+			// shut, the leaf's middle; open, its edge by the jamb (the plug door's leaf is slid along the side by its own
+			// offset, LyudCableway Drive: the edge is about half the opening on from where the leaf is now)
+			const float Along = Cab->bRoom && Cab->DoorLeaf ? (float)Cab->DoorLeaf->GetRelativeLocation().X + (bShut ? 50.f : 0.f) : 0.f;
+			Reach->TouchToward(Cab->DoorPoint() + Cab->GetActorForwardVector() * Along + FVector(0.f, 0.f, 105.f), 0.55f, 0.35f, this, 85.f);
+		}
 		C.bShutReq = bShut;
 		if (!bShut && C.State == LT::ECabinState::Dwelling && Net->Time >= C.DwellUntil)
 		{
@@ -1875,10 +1921,26 @@ void ULyudTransportSubsystem::UpdatePlayer(float DeltaTime)
 	else if (bE && WhereCabin >= 0)
 	{
 		const LT::FCabin& C = Net->Cabins[WhereCabin];
+		CallPanelAt = FVector::ZeroVector;
 		OpenDiagram(Net->Lines[C.Line].Stops[C.AtStop].Station);
 	}
 	else if (bE && (PanelStation >= 0 || bClubBoard))
 	{
+		CallPanelAt = FVector::ZeroVector;
+		if (PanelIndex >= 0 && Cableway && Cableway->Built.IsValidIndex(PanelStation) && Cableway->Built[PanelStation].Panels.IsValidIndex(PanelIndex))
+		{
+			// a finger on the call strip under the panel's screen (LyudStationBuild: the screen at 100 cm, the amber strip at
+			// 72, on its +X face) and its click, as the map comes up over it
+			CallPanelAt = Cableway->Built[PanelStation].Panels[PanelIndex].TransformPosition(FVector(16.f, 0.f, 78.f));
+			if (Reach)
+			{
+				Reach->TouchToward(CallPanelAt, 0.8f, 0.4f, this, 85.f);
+			}
+			if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
+			{
+				Sound->PlayEffect(TEXT("sail_block_click"), CallPanelAt, 0.3f);
+			}
+		}
 		OpenDiagram(PanelStation);
 	}
 }

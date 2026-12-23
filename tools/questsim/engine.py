@@ -17,7 +17,7 @@ class Rules:
 
     def __init__(self, talk_no_skip=False, bring=False, star_any=False, chain_met=False, have_pocket=False, queued_rewards=False,
                  track_after_starts=False, side_talk_no_skip=False, waited_before=False, live_set=False, settle_queue=False,
-                 start_settle=False):
+                 start_settle=False, begin_wear=False, begin_stamp=False):
         self.talk_no_skip = talk_no_skip  # skip-ahead never on a talk event
         self.bring = bring                # "bring <item>@<Npc>" objectives, met by a talk with the item in the pocket
         self.star_any = star_any          # a bare "*" target matches anything (main: FString::StartsWith("") is false)
@@ -30,6 +30,8 @@ class Rules:
         self.live_set = live_set            # a quest begun by a reward while an event is handled does not hear that event
         self.settle_queue = settle_queue    # BeginStage queues "settle" for a stage met as it begins (any event finishes it)
         self.start_settle = start_settle    # Start finishes the stages met as they begin at once (Settle)
+        self.begin_wear = begin_wear        # BeginStage counts a wear objective whose item is worn already
+        self.begin_stamp = begin_stamp      # BeginStage counts a stamp objective whose stamp is in the collection already
 
     @staticmethod
     def detect(cpp_text):
@@ -46,11 +48,14 @@ class Rules:
             live_set=bool(re.search(r'!Live\.Contains\(', cpp_text)),
             settle_queue=bool(re.search(r'Queue\.Emplace\(FName\(TEXT\("settle"\)\)', cpp_text)),
             start_settle=bool(re.search(r'BeginStage\(P, \*Def\);\s*//[^\n]*\n\s*Settle\(Quest\);', cpp_text)),
+            begin_wear=bool(re.search(r'else if \(O\.Event == TEXT\("wear"\)\)', cpp_text)),
+            begin_stamp=bool(re.search(r'else if \(O\.Event == TEXT\("stamp"\)[^\n]*\n\s*\{[^}]*HasStamp\(O\.Target\)', cpp_text)),
         )
 
     def names(self):
         return [n for n in ('talk_no_skip', 'bring', 'star_any', 'chain_met', 'have_pocket', 'queued_rewards', 'track_after_starts',
-                            'side_talk_no_skip', 'waited_before', 'live_set', 'settle_queue', 'start_settle') if getattr(self, n)]
+                            'side_talk_no_skip', 'waited_before', 'live_set', 'settle_queue', 'start_settle', 'begin_wear',
+                            'begin_stamp') if getattr(self, n)]
 
 
 def low(s):
@@ -198,6 +203,8 @@ class Sim:
         self.trace = []
         self.tracked = ''
         self.inv = {low(k): v for k, v in self.start_items.items()}
+        self.worn = set()     # ULyudInventory IsWorn / EquippedItem
+        self.stamps = set()   # ULyudCityThings HasStamp (the collections' pieces held)
         for d in self.defs:
             if d.auto_start:
                 self.start(d.id)
@@ -245,6 +252,10 @@ class Sim:
             if o.event == 'have':
                 p.counts[i] = self.count(o.target)  # Inv->Count(*O.Target): literal, no '*' or '|'
             elif o.event == 'reach' and low(o.target) in self.inside:
+                p.counts[i] = o.need
+            elif o.event == 'wear' and self.rules.begin_wear and low(o.target) in self.worn:
+                p.counts[i] = o.need
+            elif o.event == 'stamp' and self.rules.begin_stamp and '*' not in o.target and low(o.target) in self.stamps:
                 p.counts[i] = o.need
         if self.rules.settle_queue and self.stage_met(p, d):
             self.queue.append(('settle', '', 0))
@@ -383,6 +394,66 @@ class Sim:
         d = self.find_def(quest)
         if p and d and p.state == ACTIVE and d.stages:
             self.finish_stage(p, d, 'advance')
+
+    # ------------------------------------------------------------- the save (LyudQuests.h UPROPERTY(SaveGame))
+    def save(self):
+        """What a save keeps: Progress (quest, state, stage, counts), Tracked; the pocket, the rubles, the stamps and what is
+        worn are other systems' saves. The queue and Inside are not saved."""
+        return {'progress': [(p.quest, p.state, p.stage, list(p.counts)) for p in self.progress], 'tracked': self.tracked,
+                'inv': dict(self.inv), 'rubles': self.rubles, 'stamps': set(self.stamps), 'worn': set(self.worn)}
+
+    def load(self, snap):
+        """A load into this Sim, then ULyudQuests' OnAfterLoad (LyudQuests.cpp Initialize: Inside cleared; each active quest
+        on a real stage with one count per objective; the quests a finished stage's reward owes and the auto-start ones begun)."""
+        self.progress = []
+        for quest, state, stage, counts in snap['progress']:
+            p = Progress(quest)
+            p.state, p.stage, p.counts = state, stage, list(counts)
+            self.progress.append(p)
+        self.tracked = snap['tracked']
+        self.inv = dict(snap['inv'])
+        self.rubles = snap['rubles']
+        self.stamps = set(snap['stamps'])
+        self.worn = set(snap['worn'])
+        self.queue = []
+        self.handling = False
+        self.inside = set()
+        for p in self.progress:
+            d = self.find_def(p.quest)
+            if not d or p.state != ACTIVE or not d.stages:
+                continue
+            p.stage = max(0, min(p.stage, len(d.stages) - 1))
+            n = len(d.stages[p.stage].objectives)
+            p.counts = (p.counts + [0] * n)[:n]   # SetNumZeroed keeps the counts there are
+        owed = []
+        for p in self.progress:
+            d = self.find_def(p.quest)
+            if not d or p.state == INACTIVE:
+                continue
+            finished = len(d.stages) if p.state == DONE else min(p.stage, len(d.stages))
+            for si in range(finished):
+                for q in d.stages[si].starts:
+                    if low(q) not in [low(x) for x in owed]:
+                        owed.append(q)
+        for q in owed:
+            if self.state(q) == INACTIVE:
+                self.start(q)
+        for d in self.defs:
+            if d.auto_start and self.state(d.id) == INACTIVE:
+                self.start(d.id)
+
+    def give_stamp(self, stamp):
+        # ULyudCityThings::GiveStamp / an act's line: a new stamp is kept, then told (AnnounceStamps); one held is not told
+        if low(stamp) in self.stamps:
+            return False
+        self.stamps.add(low(stamp))
+        self.handle_event('stamp', stamp, 1)
+        return True
+
+    def wear(self, item):
+        # ULyudInventory: "wear" is told when the item goes on
+        self.worn.add(low(item))
+        self.handle_event('wear', item, 1)
 
     def reach(self, place):
         # LyudQuests.cpp:597-627 UpdatePosition: in by the radius (the hero stands in one place at a time here)

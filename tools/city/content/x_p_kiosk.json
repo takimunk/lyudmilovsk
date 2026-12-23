@@ -573,7 +573,7 @@
    ],
    "like": "look_misc",
    "minutes": 2,
-   "sound": "clock_tick"
+   "sound": "clock_wind"
   },
   "xk6_shoes": {
    "prompt": "city.act.look.prompt",
@@ -608,7 +608,7 @@
     }
    ],
    "minutes": 2,
-   "sound": "clock_tick",
+   "sound": "clock_wind",
    "like": "use_misc"
   },
   "xk_timetable": {
@@ -1336,7 +1336,7 @@
    "pose": "sit",
    "any_hour": true,
    "minutes": 10,
-   "sound": "clock_tick",
+   "sound": "clock_wind",
    "lines": [
     {
      "k": "city.xk.6_stool.1",
@@ -1677,7 +1677,8 @@
        "event": "do",
        "target": "xk1_notices"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "watch",
@@ -1713,7 +1714,8 @@
        "event": "do",
        "target": "xk2_stamp"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "flowers",
@@ -1723,7 +1725,8 @@
        "event": "do",
        "target": "xk4_stamp"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "cable",
@@ -1733,7 +1736,8 @@
        "event": "do",
        "target": "xk5_stamp"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "news",

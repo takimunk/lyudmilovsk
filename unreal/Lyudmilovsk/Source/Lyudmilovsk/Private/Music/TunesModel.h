@@ -309,6 +309,21 @@ namespace LyudTunes
 	enum class EHit : uint8_t { None, Perfect, Good, Miss, Stray };
 
 	/**
+	 * The bonfire's song (docs/instruments.md): a sung tune's Lines lines spread over its Beats, the first as the melody
+	 * starts. How many lines are due at Beat (0 in the count-in, Lines from the last line's share on): the line to sing is
+	 * this minus one whenever it grows (ULyudInstruments::TickGame; tools/instrumentsim checks the pacing).
+	 */
+	inline int SungLinesDue(double Beat, double Beats, int Lines)
+	{
+		if (Lines <= 0 || Beats <= 0.0 || Beat < 0.0)
+		{
+			return 0;
+		}
+		const int Due = 1 + (int)(Beat * (double)Lines / Beats);
+		return Due < Lines ? Due : Lines;
+	}
+
+	/**
 	 * The rhythm game: the tune's notes come at their times (a lead-in of LeadBeats first); each press of the key plays the
 	 * note due if it is near enough in time. A note let pass is a miss (it stays silent). Times in seconds of the game's
 	 * real clock from Start.

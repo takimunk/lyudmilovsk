@@ -9,6 +9,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
 #include "HeroCharacter.h"
 #include "HeroReachComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -34,6 +35,12 @@ namespace LyudHandOffImpl
 	/** The coins: a moment after he paid (after the first thing's hand-over reach), for a few seconds. */
 	constexpr float CoinsAfter = 1.6f;
 	constexpr float CoinsStay = 3.5f;
+	/** Seconds between two coins put down; after the last, how long they lie before his hand goes for them. */
+	constexpr float CoinEvery = 0.24f;
+	constexpr float SweepAfter = 0.5f;
+	/** The sweep: the palm gets there in ~0.25 s (Touch's blend), the coins slide into it over SweepSlide, gone at the end. */
+	constexpr float SweepReach = 0.25f;
+	constexpr float SweepSlide = 0.3f;
 
 	USkeletalMeshComponent* SkelOf(AActor* Body)
 	{
@@ -165,7 +172,20 @@ bool ULyudHandOff::HeroGives(AActor* Body, FName Item, bool bReachIfDropped)
 	return true;
 }
 
-void ULyudHandOff::ShowChange(AActor* Server, const FVector& Where, int32 Count)
+int32 ULyudHandOff::HeroGiveStage(FName Item) const
+{
+	for (const FGive& G : Gives)
+	{
+		if (G.bHeroGives && G.Item == Item)
+		{
+			// (phase 1 lasts while the hand comes out and is held out: the thing on the palm only once it is up)
+			return G.Phase;
+		}
+	}
+	return -1;
+}
+
+void ULyudHandOff::ShowChange(AActor* Server, const FVector& Where, int32 Count, float After)
 {
 	if (Count <= 0)
 	{
@@ -176,7 +196,7 @@ void ULyudHandOff::ShowChange(AActor* Server, const FVector& Where, int32 Count)
 	CoinServer = Server;
 	CoinsAt = Where;
 	CoinCount = FMath::Min(Count, 3);
-	CoinsIn = LyudHandOffImpl::CoinsAfter;
+	CoinsIn = After >= 0.f ? FMath::Max(After, 0.5f) : LyudHandOffImpl::CoinsAfter;
 }
 
 AActor* ULyudHandOff::SpawnProp(FName Item, const FVector& At) const
@@ -500,8 +520,58 @@ void ULyudHandOff::TickHeroGives(FGive& G, AHeroCharacter* Hero, float DeltaTime
 	}
 }
 
+AActor* ULyudHandOff::LayCoin(int32 Index)
+{
+	UWorld* World = GetWorld();
+	const APawn* Hero = UGameplayStatics::GetPlayerPawn(this, 0);
+	if (!CoinMesh || !World || !Hero)
+	{
+		return nullptr;
+	}
+	const FVector To = (Hero->GetActorLocation() - CoinsAt).GetSafeNormal2D();
+	const FVector Side(-To.Y, To.X, 0.0);
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	// a little pile pushed toward him: side by side, the last one on the others
+	const FVector P = CoinsAt + Side * (3.2 * (Index % 2) - 1.6) + To * (2.0 * Index);
+	AStaticMeshActor* Coin = World->SpawnActor<AStaticMeshActor>(P, FRotator(0.f, 37.f * Index, 0.f), Params);
+	if (!Coin)
+	{
+		return nullptr;
+	}
+	Coin->SetMobility(EComponentMobility::Movable);
+	UStaticMeshComponent* C = Coin->GetStaticMeshComponent();
+	C->SetStaticMesh(CoinMesh);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetCastShadow(false);
+	C->bAffectDynamicIndirectLighting = false;
+	C->bAffectDistanceFieldLighting = false;
+	C->MarkRenderStateDirty();
+	// standing on the counter by its bottom
+	const FBox Box = Coin->GetComponentsBoundingBox(true);
+	if (Box.IsValid)
+	{
+		Coin->AddActorWorldOffset(FVector(0.0, 0.0, CoinsAt.Z - Box.Min.Z + 0.1 * Index));
+	}
+	return Coin;
+}
+
+void ULyudHandOff::ClearCoins()
+{
+	for (AActor* Coin : Coins)
+	{
+		if (IsValid(Coin))
+		{
+			Coin->Destroy();
+		}
+	}
+	Coins.Reset();
+	SweepT = -1.f;
+}
+
 void ULyudHandOff::TickCoins(float DeltaTime)
 {
+	ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this);
 	if (bCoinsPending)
 	{
 		CoinsIn -= DeltaTime;
@@ -509,9 +579,10 @@ void ULyudHandOff::TickCoins(float DeltaTime)
 		if (!bCoinReached && CoinsIn <= 0.45f)
 		{
 			bCoinReached = true;
+			// the hand goes down to the counter and stays over it while the coins are counted out
 			if (Server && !Server->IsHidden())
 			{
-				Server->ReachTo(CoinsAt, 1.1f);
+				Server->ReachTo(CoinsAt, 1.1f + LyudHandOffImpl::CoinEvery * (CoinCount - 1));
 			}
 		}
 		if (CoinsIn <= 0.f)
@@ -522,64 +593,105 @@ void ULyudHandOff::TickCoins(float DeltaTime)
 				bCoinMeshTried = true;
 				CoinMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Birds/Items/SM_CorvidItem_Coin.SM_CorvidItem_Coin"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 			}
-			UWorld* World = GetWorld();
-			const APawn* Hero = UGameplayStatics::GetPlayerPawn(this, 0);
-			if (CoinMesh && World && Hero)
+			ClearCoins();
+			CoinsLaid = 0;
+			// a coin now and the rest one by one (below): laid while the server's hand is over the spot
+			LayClock = LyudHandOffImpl::CoinEvery;
+			CoinsLeft = LyudHandOffImpl::CoinsStay;
+			if (!CoinMesh && Sound)
 			{
-				for (AActor* Old : Coins)
-				{
-					if (IsValid(Old))
-					{
-						Old->Destroy();
-					}
-				}
-				Coins.Reset();
-				const FVector To = (Hero->GetActorLocation() - CoinsAt).GetSafeNormal2D();
-				const FVector Side(-To.Y, To.X, 0.0);
-				FActorSpawnParameters Params;
-				Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-				for (int32 I = 0; I < CoinCount; I++)
-				{
-					// a little pile pushed toward him: side by side, the last one on the others
-					const FVector P = CoinsAt + Side * (3.2 * (I % 2) - 1.6) + To * (2.0 * I);
-					AStaticMeshActor* Coin = World->SpawnActor<AStaticMeshActor>(P, FRotator(0.f, 37.f * I, 0.f), Params);
-					if (!Coin)
-					{
-						continue;
-					}
-					Coin->SetMobility(EComponentMobility::Movable);
-					UStaticMeshComponent* C = Coin->GetStaticMeshComponent();
-					C->SetStaticMesh(CoinMesh);
-					C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-					C->SetCastShadow(false);
-					C->bAffectDynamicIndirectLighting = false;
-					C->bAffectDistanceFieldLighting = false;
-					C->MarkRenderStateDirty();
-					// standing on the counter by its bottom
-					const FBox Box = Coin->GetComponentsBoundingBox(true);
-					if (Box.IsValid)
-					{
-						Coin->AddActorWorldOffset(FVector(0.0, 0.0, CoinsAt.Z - Box.Min.Z + 0.1 * I));
-					}
-					Coins.Add(Coin);
-				}
-				CoinsLeft = LyudHandOffImpl::CoinsStay;
+				// (no look for the coins: the money is still heard on the counter)
+				Sound->PlayEffect(TEXT("rest_coins"), CoinsAt, 0.5f);
 			}
 		}
 	}
-	if (Coins.Num() > 0)
+	if (!bCoinsPending && CoinMesh && CoinsLaid < CoinCount && CoinsLeft > 0.f)
 	{
-		CoinsLeft -= DeltaTime;
-		if (CoinsLeft <= 0.f)
+		LayClock += DeltaTime;
+		if (LayClock >= LyudHandOffImpl::CoinEvery)
 		{
-			for (AActor* Coin : Coins)
+			LayClock = 0.f;
+			if (AActor* Coin = LayCoin(CoinsLaid))
 			{
-				if (IsValid(Coin))
+				Coins.Add(Coin);
+				// each coin heard as it meets the counter (louder for the last: a little pile)
+				if (Sound)
 				{
-					Coin->Destroy();
+					Sound->PlayEffect(TEXT("rest_clink"), Coin->GetActorLocation(), CoinsLaid + 1 == CoinCount ? 0.35f : 0.25f);
 				}
 			}
-			Coins.Reset();
+			++CoinsLaid;
+			if (CoinsLaid >= CoinCount)
+			{
+				LayClock = 0.f;
+			}
 		}
+		return;
+	}
+	if (Coins.Num() == 0)
+	{
+		return;
+	}
+	CoinsLeft -= DeltaTime;
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (SweepT < 0.f)
+	{
+		// they lie a moment, then his hand goes for them (when it is free: the bought thing's reach first). Not free in time,
+		// walked off, or out of reach: they are simply gone (the purse counted them already)
+		LayClock += DeltaTime;
+		UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+		// the palm flat over the coins, fingers away from him, a few cm on his side of them (it gathers them toward itself),
+		// only within an arm's length of the right shoulder (a hand waved short of them reads worse than none)
+		bool bSweep = false;
+		if (LayClock >= LyudHandOffImpl::SweepAfter && Reach && !Reach->IsBusy() && Gives.Num() == 0)
+		{
+			const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
+			const FRotator Yaw(0.f, PC ? PC->GetControlRotation().Yaw : Hero->GetActorRotation().Yaw, 0.f);
+			const FVector Shoulder = Hero->EyeLocation() + Yaw.RotateVector(FVector(0.f, 17.f, -19.f));
+			const FVector Away = (CoinsAt - Hero->GetActorLocation()).GetSafeNormal2D();
+			bSweep = FVector::Dist(Shoulder, CoinsAt) < 82.f && (Away | Yaw.Vector()) > 0.2
+				&& Reach->Touch(CoinsAt + FVector(0.0, 0.0, 3.5) - Away * 3.0, Away, -FVector::UpVector, 0.3f,
+					LyudHandOffImpl::SweepReach + LyudHandOffImpl::SweepSlide + 0.15f, this);
+		}
+		if (bSweep)
+		{
+			SweepT = 0.f;
+			for (int32 I = 0; I < Coins.Num() && I < 3; I++)
+			{
+				CoinFrom[I] = IsValid(Coins[I]) ? Coins[I]->GetActorLocation() : CoinsAt;
+			}
+		}
+		else if (CoinsLeft <= 0.f)
+		{
+			ClearCoins();
+		}
+		return;
+	}
+	SweepT += DeltaTime;
+	if (SweepT < LyudHandOffImpl::SweepReach || !Hero)
+	{
+		return;
+	}
+	// into the palm as it is (the touch holds it at the coins: they slide the last few cm to the heel of the hand)
+	const UHeroReachComponent* Reach = UHeroReachComponent::Get(Hero);
+	const FVector Palm = Reach && Reach->HasOverrideHold() ? Reach->HoldPalm() : CoinsAt;
+	const float A = FMath::SmoothStep(0.f, 1.f, FMath::Min((SweepT - LyudHandOffImpl::SweepReach) / LyudHandOffImpl::SweepSlide, 1.f));
+	for (int32 I = 0; I < Coins.Num() && I < 3; I++)
+	{
+		if (IsValid(Coins[I]))
+		{
+			FVector P = FMath::Lerp(CoinFrom[I], Palm, A);
+			P.Z = FMath::Max(P.Z, CoinFrom[I].Z);
+			Coins[I]->SetActorLocation(P);
+		}
+	}
+	if (A >= 1.f)
+	{
+		// in the hand and into the pocket: a jingle
+		if (Sound)
+		{
+			Sound->PlayEffect(TEXT("rest_coins"), Palm, 0.35f);
+		}
+		ClearCoins();
 	}
 }

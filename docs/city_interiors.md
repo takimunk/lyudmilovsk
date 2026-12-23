@@ -453,7 +453,10 @@ real loop of acts, at most once a day (or so many entries a day), with a residen
 `needs_staff`). No job block in the model: a job is an ordinary act whose lines carry `pay`, or a game with `pay` a point and
 paid result lines (`FOutcome::Pay`, `FGameEnd::Pay`; the game calls `ULyudInventory::Earn` and shows `city.job.paid`). A job
 thing gets its hours and days from its rule, and its old act becomes its `closed` words, so outside the job it says what it
-always said, unpaid. Every job's lines give the piece of the stamp set `work_book` («Трудовая книжка»).
+always said, unpaid. Every job's lines give the piece of the stamp set `work_book` («Трудовая книжка»). The pay and the
+stamp are earned at the first E but told when the shift is over (after a fade's black, after the minutes have passed:
+`ULyudCityThings::TellPendingPay`): the boss on shift within 2.6 m holds the money out, his hand meets hers, the coins are
+heard (`AnnouncePay`); a job game's pay the same at its end. Every shift is heard at its first E (citysim checks it).
 
 | job | thing | when | boss (role) | how it pays |
 |---|---|---|---|---|
@@ -728,7 +731,11 @@ What is a real pose and what is a stand-in:
   seat over 0.35 s (`CalcCamera`). A chair knocks (`sail_bump_wood`), a bed, sofa or armchair rustles (`sheets_rustle`).
 * **The hand.** Using a thing standing (a switch, a latch, a tap, a wardrobe, a mailbox, a photo, a lift's door...) sends
   the right hand to it and back (`TouchThing`: `UHeroReachComponent::TouchToward`, only within an arm and with the hand
-  free; not for seats, games, shows, counters he talks across or console runs). E runs the thing only while its own line is
+  free; not for seats, games, shows, counters he talks across or console runs). The fingers close by `what`: a switch
+  pressed nearly straight, a latch, tap, kettle, bicycle grip or watering can's handle taken, a photo, note or the fish food
+  at an aquarium pinched. A rally game at a `what=table_tennis` thing keeps a shake-hands bat grip low before
+  him while it is played (the override hold at Grip, a handle capsule made once), a hit of his pushes it forward over 0.3 s;
+  `EndGame` lets it go on every way out. No bat mesh is drawn yet (no prop of one). E runs the thing only while its own line is
   the one showing (`PromptAllows`), and nothing of the town's is offered on a ladder.
 * **Lying is a camera stand-in** (the hero has no lying pose; the townsfolk's lying clips are on another skeleton): he sits
   on the bed's edge, hidden, and the view settles over 1.6 s (ease in-out) onto a pooled camera at the pillow, looking toward

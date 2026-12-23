@@ -316,6 +316,28 @@ suite check_data              - python3 tools/check_data.py
 suite check_localization      - python3 tools/check_localization.py
 suite check_console_names     - python3 tools/check_console_names.py
 suite check_engine_data       - python3 tools/check_engine_data.py
+suite check_unconnected_sounds - python3 tools/check_unconnected_sounds.py
+suite check_dead_fades        - python3 tools/check_dead_fades.py
+suite silent_sounds.strict    - python3 tools/city/silent_sounds_audit.py --strict
+# what was written but never connected (docs/audits/unconnected_j_1222.md): events listened for that nobody sends, saved
+# values never read back or never cleared, words written and never said
+suite check_event_wiring      - python3 tools/check_event_wiring.py
+suite check_save_roundtrip    - python3 tools/check_save_roundtrip.py
+suite check_unused_lines      - python3 tools/check_unused_lines.py
+suite check_item_icons        - python3 tools/check_item_icons.py
+suite check_reward_gates      - python3 tools/check_reward_gates.py
+# every quest walked as a player: endings, steps before/out of order, save/load mid-quest, hints, calendar windows
+# (docs/audits/quest_walk_1222.md)
+suite check_quest_walk        - python3 tools/check_quest_walk.py
+# the first three game days played by the quest follower, all offers taken and none (docs/audits/first_days_quests_1222.md)
+suite firstdays.quests        - python3 tools/firstdays/firstdays.py --player quests --check
+suite firstdays.quests_focused - python3 tools/firstdays/firstdays.py --player quests:Focused --check
+# the bird-only player over the same days in the game's bird life (docs/audits/first_days_birds_1222.md): locks today's
+# feed balance (first bird on the palm, friends, handfuls a day, shy species off the palm) and the bird hints; needs bird_world.bin
+suite firstdays.birds         slow python3 tools/firstdays/firstdays.py --player birds --check
+# the first three game days played by one who wanders: every first-days activity pointed at by something he meets, no
+# crowded aim and no idle stretch over two hours (docs/audits/first_days_wander_1222.md, allow-list wander_allow.json)
+suite firstdays.wander        - python3 tools/firstdays/wander.py --check
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo

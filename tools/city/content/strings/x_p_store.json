@@ -1524,5 +1524,275 @@
   "ru": "E — подойти к контрольным весам",
   "en": "E — go to the check scales",
   "ja": "E：検量はかりのところへ行く"
+ },
+ "city.ps.p.pingpong": {
+  "ru": "E — попробовать стол: покидать мячик",
+  "en": "E — try the table: knock a ball about",
+  "ja": "E：台をためす（球を打ってみる）"
+ },
+ "city.ps.p.show_bike": {
+  "ru": "E — взяться за руль, звякнуть звонком",
+  "en": "E — take the handlebars, ring the bell",
+  "ja": "E：ハンドルをにぎって、ベルを鳴らす"
+ },
+ "city.ps.p.tent": {
+  "ru": "E — забраться в палатку, полежать",
+  "en": "E — crawl into the tent and lie down",
+  "ja": "E：テントにもぐりこんで寝ころぶ"
+ },
+ "city.ps.pp.title": {
+  "ru": "Настольный теннис: продавец подаёт",
+  "en": "Table tennis: the seller serves",
+  "ja": "卓球：店員さんがサーブ"
+ },
+ "city.ps.pp.1": {
+  "ru": "Ракетки лежат на столе с ценником «Набор: 2 ракетки, 3 мяча — 4 р. 50 к.». Стол звенит под мячом, как новый.",
+  "en": "The bats lie on the table with a tag: \"Set: 2 bats, 3 balls: 4 r. 50 k.\" The table rings under the ball like a new one.",
+  "ja": "ラケットに値札。「セット：ラケット2本、球3個、4ルーブル50コペイカ」。新品の台は球が当たるとよく響く。"
+ },
+ "city.ps.pp.2": {
+  "ru": "Мячик укатился под стеллаж с лыжами. Продавец достаёт его шваброй, не прерывая разговора с покупательницей.",
+  "en": "The ball has rolled under the ski rack. The seller fishes it out with a mop without breaking off his talk with a customer.",
+  "ja": "球がスキー台の下に転がった。店員さんはお客さんと話しながら、モップでかき出してくれる。"
+ },
+ "city.ps.pp.3": {
+  "ru": "Сетка натянута туго, ножки на резиновых пятках. «Складывается одной рукой», — говорит продавец и показывает двумя.",
+  "en": "The net is tight, the legs on rubber feet. \"Folds with one hand,\" says the seller, and shows with two.",
+  "ja": "ネットはぴんと張られ、脚にはゴムがついている。「片手でたためますよ」と店員さんは言って、両手でやってみせる。"
+ },
+ "city.ps.pp.win.1": {
+  "ru": "Шесть раз подряд через сетку! Продавец ловит мяч в ладонь: «Ну, стол проверен. Берёте или ещё проверим?»",
+  "en": "Six times over the net in a row! The seller catches the ball in his palm: \"Well, the table's tested. Buying, or testing some more?\"",
+  "ja": "6回続けてネットを越えた！店員さんが球を手のひらで受けとめる。「台の点検はすみましたね。買います？もう少し点検します？」"
+ },
+ "city.ps.pp.win.2": {
+  "ru": "Опять шесть подряд. Продавец уже не делает вид, что работает: «Вы бы в спортзал записались, в школе по субботам секция».",
+  "en": "Six in a row again. The seller no longer pretends to be working: \"You should join a club, the school has one on Saturdays.\"",
+  "ja": "また6回連続。店員さんはもう仕事のふりもしない。「クラブに入ったらどうです？学校で土曜に練習してますよ」"
+ },
+ "city.ps.pp.draw.1": {
+  "ru": "Три удара, потом мяч уходит в бортик. Продавец считает вслух и подаёт ещё раз: «Почти, почти».",
+  "en": "Three strokes, then the ball goes off the edge. The seller counts aloud and serves again: \"Nearly, nearly.\"",
+  "ja": "3回打って、球が台のふちに当たる。店員さんは声に出して数えて、もう一度サーブしてくれる。「おしい、おしい」"
+ },
+ "city.ps.pp.lose.1": {
+  "ru": "Мяч летит мимо стола, прыгает по полу отдела и замирает у ног строгой дамы с санками. Продавец извиняется за меня.",
+  "en": "The ball flies past the table, bounces across the department floor and stops at the feet of a stern lady with a sledge. The seller apologises for me.",
+  "ja": "球は台をそれて売り場の床をはね、そりを持ったきびしそうなご婦人の足もとで止まる。店員さんがかわりに謝ってくれる。"
+ },
+ "city.ps.pp.lose.2": {
+  "ru": "Мяч то в сетку, то мимо стола. «Ракетка новая, непривычная», — утешает продавец. Это правда, но не вся.",
+  "en": "The ball goes into the net, then past the table. \"New bat, not used to it,\" the seller consoles me. It's true, but not the whole truth.",
+  "ja": "球はネットにかかったり、台をそれたり。「新しいラケットは慣れないから」と店員さんがなぐさめてくれる。うそではないけど、それだけでもない。"
+ },
+ "city.ps.sbike.first": {
+  "ru": "Руль холодный, резиновые ручки ещё пахнут магазином. Звонок — дзынь! — и весь отдел оборачивается. На ценнике: «Турист», 145 р.",
+  "en": "The handlebars are cold, the rubber grips still smell of the shop. The bell, ding! and the whole department turns round. The tag says: \"Tourist\", 145 r.",
+  "ja": "ハンドルは冷たく、ゴムのグリップはまだお店のにおいがする。ベルを鳴らすと、チリン！売り場じゅうがふり向く。値札には「ツーリスト」145ルーブル。"
+ },
+ "city.ps.sbike.1": {
+  "ru": "Продавец: «С подиума не продаём, это образец. Под заказ — запишу в тетрадь, придёт с базы через месяц». Он пишет. Я теперь в очереди.",
+  "en": "The seller: \"We don't sell off the podium, it's the sample. To order: I'll put you in the book, it comes from the depot in a month.\" He writes. I'm on the list now.",
+  "ja": "店員さん「台の上のは見本で売れないんです。注文なら帳面に書いておきます、倉庫からひと月で届きますよ」。書いてくれた。これで順番待ちだ。"
+ },
+ "city.ps.sbike.2": {
+  "ru": "Три скорости, багажник, фара с динамо. Кручу педаль рукой — заднее колесо шуршит и долго не останавливается.",
+  "en": "Three gears, a carrier, a dynamo lamp. I turn the pedal by hand: the back wheel hisses round and takes a long time to stop.",
+  "ja": "変速3段、荷台、ダイナモ式ライト。手でペダルを回すと、後輪がしゃーっと鳴って、なかなか止まらない。"
+ },
+ "city.ps.sbike.3": {
+  "ru": "Мальчишка лет восьми стоит рядом и смотрит, как я держу руль. Звонок я уступаю ему. Дзынь-дзынь.",
+  "en": "A boy of about eight stands by and watches me hold the bars. I leave the bell to him. Ding-ding.",
+  "ja": "8歳くらいの男の子がとなりで、僕がハンドルをにぎるのを見ている。ベルはこの子にゆずる。チリンチリン。"
+ },
+ "city.ps.sbike.sat": {
+  "ru": "Суббота: у подиума очередь из пап. Каждый крутит педаль, щупает шины и говорит одно и то же: «Вещь».",
+  "en": "Saturday: a queue of fathers at the podium. Each turns the pedal, squeezes the tyres and says the same thing: \"Now that's a machine.\"",
+  "ja": "土曜日。台の前にお父さんたちの行列。みんなペダルを回して、タイヤを押して、同じことを言う。「いい品だ」"
+ },
+ "city.ps.sbike.rain": {
+  "ru": "За окном мокро, а здесь сухой новенький велосипед с блестящими спицами. Ручки у меня в руках, и кажется, что ветер в лицо.",
+  "en": "It's wet outside the window, and here is a dry new bicycle with shining spokes. The grips in my hands, and it feels like wind in the face.",
+  "ja": "窓の外はぬれているのに、ここには乾いた新品の自転車、スポークがぴかぴか。グリップをにぎると、顔に風を感じる気がする。"
+ },
+ "city.ps.sbike.listed": {
+  "ru": "Продавец узнаёт меня: «Вы у меня в тетради, номер четырнадцатый. Пока не пришёл, но звонить не забываю». Звоню звонком сам.",
+  "en": "The seller knows me: \"You're in my book, number fourteen. Not come yet, but I haven't forgotten.\" I ring the bell myself.",
+  "ja": "店員さんが覚えていた。「帳面に書いてありますよ、14番。まだ届かないけど忘れてません」。ベルは自分で鳴らす。"
+ },
+ "city.ps.tent.first": {
+  "ru": "Продавец придерживает полог: «Только обувь снимите». Внутри зелёный полумрак, спальник новый и скрипит. Магазин сразу далеко.",
+  "en": "The seller holds the flap: \"Shoes off, please.\" Inside is a green half-dark, the sleeping bag new and squeaky. The shop is suddenly far away.",
+  "ja": "店員さんが入口を押さえてくれる。「くつはぬいでくださいね」。中は緑のうす暗がりで、寝袋は新品できしきし鳴る。お店が急に遠くなる。"
+ },
+ "city.ps.tent.1": {
+  "ru": "Над головой жёлтая изнанка палатки, свет лампы сквозь неё — как солнце сквозь листья. Пахнет новой прорезиненной тканью.",
+  "en": "Over my head the tent's yellow lining, the lamp's light through it like sun through leaves. It smells of new rubberised cloth.",
+  "ja": "頭の上にテントの黄色い裏地。そこを通るランプの光が、葉ごしの日ざしのようだ。新しいゴム引きの布のにおい。"
+ },
+ "city.ps.tent.2": {
+  "ru": "Снаружи голоса: «Мама, там дядя в палатке лежит!» — «Не показывай пальцем, он примеряет». Примеряю.",
+  "en": "Voices outside: \"Mum, there's a man lying in the tent!\" \"Don't point, he's trying it on.\" I'm trying it on.",
+  "ja": "外で声がする。「ママ、テントにおじさんが寝てる！」「指さないの、ためしてるのよ」。そう、ためしている。"
+ },
+ "city.ps.tent.3": {
+  "ru": "Лежу и считаю швы на скате: двенадцать. Где-то в отделе звонит велосипедный звонок, по радио объявляют обед кафе.",
+  "en": "I lie and count the seams on the slope: twelve. Somewhere in the department a bicycle bell rings, and the tannoy announces lunch at the café.",
+  "ja": "寝ころんで、テントの斜面の縫い目を数える。12本。売り場のどこかで自転車のベルが鳴り、放送がカフェの昼食を知らせる。"
+ },
+ "city.ps.tent.rain": {
+  "ru": "За окнами дождь, по стёклам стучит. В палатке сухо, и кажется, что дождь идёт прямо по её крыше.",
+  "en": "Rain outside the windows, drumming on the glass. In the tent it's dry, and it feels as if the rain is falling right on its roof.",
+  "ja": "窓の外は雨で、ガラスをたたいている。テントの中は乾いていて、まるで雨がこの屋根に降っているみたいだ。"
+ },
+ "city.ps.tent.again": {
+  "ru": "Продавец, не глядя, придерживает полог: «Опять в поход? Палатка вас уже ждала». Спальник узнаёт мою спину.",
+  "en": "Without looking the seller holds the flap: \"Off camping again? The tent was waiting for you.\" The sleeping bag knows my back.",
+  "ja": "店員さんがこちらを見もせずに入口を押さえる。「またキャンプですか？テントが待ってましたよ」。寝袋が僕の背中を覚えている。"
+ },
+ "city.coll.store_sports.title": {
+  "ru": "Спорттовары: всё перепробовал",
+  "en": "Sports goods: tried them all",
+  "ja": "スポーツ用品：ぜんぶためした"
+ },
+ "city.coll.store_sports.pingpong": {
+  "ru": "Теннисный стол",
+  "en": "The table-tennis table",
+  "ja": "卓球台"
+ },
+ "city.coll.store_sports.bicycle": {
+  "ru": "Велосипед «Турист»",
+  "en": "The \"Tourist\" bicycle",
+  "ja": "自転車「ツーリスト」"
+ },
+ "city.coll.store_sports.tent": {
+  "ru": "Палатка",
+  "en": "The tent",
+  "ja": "テント"
+ },
+ "city.coll.store_sports.exercise_bike": {
+  "ru": "Велотренажёр",
+  "en": "The exercise bike",
+  "ja": "エアロバイク"
+ },
+ "city.coll.store_sports.barbell": {
+  "ru": "Штанга",
+  "en": "The barbell",
+  "ja": "バーベル"
+ },
+ "city.coll.store_sports.wall_bars": {
+  "ru": "Шведская стенка",
+  "en": "The wall bars",
+  "ja": "肋木"
+ },
+ "city.coll.reward.store_sports.name": {
+  "ru": "Вымпел отдела спорттоваров",
+  "en": "The sports department's pennant",
+  "ja": "スポーツ用品売り場のペナント"
+ },
+ "city.coll.reward.store_sports.note": {
+  "ru": "Перепробовал в отделе спорттоваров всё, что можно потрогать. Продавец снял со стены вымпел «Лучшему покупателю» и вернул тридцать рублей «за испытания».",
+  "en": "Tried everything in the sports department that can be touched. The seller took the \"Best customer\" pennant off the wall and gave me thirty roubles back \"for the testing\".",
+  "ja": "スポーツ用品売り場でさわれるものは全部ためした。店員さんが壁から「最優秀のお客さま」のペナントを外してくれて、「テスト代」と30ルーブルくれた。"
+ },
+ "city.ps.dev.sports": {
+  "ru": "Универмаг: спорттовары (стол, велосипед, палатка)",
+  "en": "Department store: sports (the table, the bicycle, the tent)",
+  "ja": "百貨店：スポーツ用品（卓球台・自転車・テント）"
+ },
+ "city.ps.p.cakes": {
+  "ru": "E — кусок торта дня",
+  "en": "E — a slice of the torte of the day",
+  "ja": "E：本日のケーキをひと切れ"
+ },
+ "city.ps.cakes.mon": {
+  "ru": "Понедельник — «Наполеон». Продавщица режет его ножом, обмакнутым в кипяток, крошка сыплется на блюдце. Слоёв, говорит, двенадцать: «Считайте, если не верите».",
+  "en": "Monday is Napoleon. The seller cuts it with a knife dipped in hot water; crumbs fall on the saucer. Twelve layers, she says: \"Count them if you don't believe me.\"",
+  "ja": "月曜日は「ナポレオン」。店員さんが熱湯にひたしたナイフで切ると、かけらが小皿にこぼれる。「十二層よ。疑うなら数えてみて」。"
+ },
+ "city.ps.cakes.tue": {
+  "ru": "Вторник — «Медовик». Пахнет мёдом на весь отдел, у кассы оборачиваются. Кусок липнет к лопатке, и продавщица снимает его пальцем: «Ничего, свои».",
+  "en": "Tuesday is Medovik, the honey torte. The whole floor smells of honey; people at the till turn round. The slice sticks to the server and she pushes it off with a finger: \"Never mind, we're all friends here.\"",
+  "ja": "火曜日は「メドヴィク」。売り場じゅう蜂蜜の香りで、レジの客まで振り返る。ひと切れがへらにくっつき、店員さんが指で外す。「いいのよ、身内だもの」。"
+ },
+ "city.ps.cakes.wed": {
+  "ru": "Среда — «Птичье молоко». Суфле дрожит на тарелке, шоколад сверху треснул тонкой сеткой. «За ним в Москве очереди, а у нас — пожалуйста».",
+  "en": "Wednesday is Bird's Milk. The soufflé trembles on the plate; the chocolate on top has cracked into a fine net. \"In Moscow there are queues for it; here, help yourself.\"",
+  "ja": "水曜日は「鳥のミルク」。スフレが皿の上でふるえ、上のチョコに細かいひびが走る。「モスクワじゃ行列よ。ここではどうぞ」。"
+ },
+ "city.ps.cakes.thu": {
+  "ru": "Четверг — «Киевский». Безе хрустит под ножом, как наст. Продавщица отдаёт тебе кусок с орехом сверху: «Самый красивый — тому, кто первый спросил».",
+  "en": "Thursday is the Kiev torte. The meringue crunches under the knife like crusted snow. She gives you the slice with a hazelnut on top: \"The prettiest to whoever asked first.\"",
+  "ja": "木曜日は「キエフ」。メレンゲがナイフの下で雪の表面のようにさくさく鳴る。店員さんはナッツの乗ったひと切れをくれる。「いちばんきれいなのは最初に頼んだ人に」。"
+ },
+ "city.ps.cakes.fri": {
+  "ru": "Пятница — «Прага». Тёмный, тяжёлый, с абрикосовой прослойкой. Продавщица вздыхает: «Его муж любит. Я ему тоже отрежу, только вы не говорите».",
+  "en": "Friday is the Prague torte: dark, heavy, an apricot layer inside. The seller sighs: \"My husband loves it. I'll cut him a piece too; don't tell anyone.\"",
+  "ja": "金曜日は「プラハ」。黒くて重く、あんずの層が入っている。店員さんがため息。「夫の好物なの。あの人の分も切るけど、内緒ね」。"
+ },
+ "city.ps.cakes.sat": {
+  "ru": "Суббота — «Сказка», с розочками из крема. Дети в кафе следят за ножом, не дыша: кому достанется розочка. Тебе достаётся. Ребёнок за соседним столом смотрит с упрёком.",
+  "en": "Saturday is Fairy Tale, with cream roses. The children in the café watch the knife without breathing: who will get a rose? You do. The child at the next table gives you a reproachful look.",
+  "ja": "土曜日は「おとぎ話」、クリームのバラつき。カフェの子どもたちは息をのんでナイフを見つめる。バラは誰のものに？君だ。隣の席の子がうらめしそうに見ている。"
+ },
+ "city.ps.cakes.closed": {
+  "ru": "Торты накрыты на ночь марлей, под стеклянным колпаком один «Наполеон» в свете дежурной лампы.",
+  "en": "The tortes are covered with gauze for the night; under the glass dome, a single Napoleon in the light of the night lamp.",
+  "ja": "ケーキは夜のためにガーゼをかけられ、ガラスのドームの下に「ナポレオン」がひとつ、常夜灯に照らされている。"
+ },
+ "city.coll.store_tortes.title": {
+  "ru": "Торты «Универмага»",
+  "en": "The department store's tortes",
+  "ja": "百貨店のケーキ"
+ },
+ "city.coll.store_tortes.napoleon": {
+  "ru": "«Наполеон»",
+  "en": "Napoleon",
+  "ja": "ナポレオン"
+ },
+ "city.coll.store_tortes.medovik": {
+  "ru": "«Медовик»",
+  "en": "Medovik",
+  "ja": "メドヴィク"
+ },
+ "city.coll.store_tortes.ptichye": {
+  "ru": "«Птичье молоко»",
+  "en": "Bird's Milk",
+  "ja": "鳥のミルク"
+ },
+ "city.coll.store_tortes.kievsky": {
+  "ru": "«Киевский»",
+  "en": "The Kiev torte",
+  "ja": "キエフ"
+ },
+ "city.coll.store_tortes.praga": {
+  "ru": "«Прага»",
+  "en": "The Prague torte",
+  "ja": "プラハ"
+ },
+ "city.coll.store_tortes.skazka": {
+  "ru": "«Сказка»",
+  "en": "Fairy Tale",
+  "ja": "おとぎ話"
+ },
+ "city.coll.reward.store_tortes.name": {
+  "ru": "Открытка с рецептом «Наполеона»",
+  "en": "A card with the Napoleon recipe",
+  "ja": "「ナポレオン」のレシピカード"
+ },
+ "city.coll.reward.store_tortes.note": {
+  "ru": "Перепробовал все шесть тортов недели в кафе универмага. Продавщица переписала мне на открытку рецепт «Наполеона», «только никому», и не взяла денег за последний кусок.",
+  "en": "Tasted all six of the week's tortes at the department store's café. The seller copied the Napoleon recipe onto a postcard for me, \"just don't tell anyone\", and would not take money for the last slice.",
+  "ja": "百貨店のカフェで週替わりのケーキを六つ全部食べた。店員さんが「ナポレオン」のレシピをはがきに書き写してくれて（「誰にも内緒ね」）、最後のひと切れのお代は受け取らなかった。"
+ },
+ "city.ps.dev.cakes": {
+  "ru": "Универмаг: торт дня в кафе",
+  "en": "Department store: the café's torte of the day",
+  "ja": "百貨店：カフェの本日のケーキ"
+ },
+ "city.ps.cakes.sun": {
+  "ru": "Воскресенье: витрина с тортами пуста, на стекле записка: «Торты — с понедельника. Наполеон уже пропитывается».",
+  "en": "Sunday: the cake counter is empty; a note on the glass: \"Tortes from Monday. The Napoleon is already soaking.\"",
+  "ja": "日曜日。ケーキのショーケースは空で、ガラスに貼り紙。「ケーキは月曜から。ナポレオンはただいましみこみ中」。"
  }
 }

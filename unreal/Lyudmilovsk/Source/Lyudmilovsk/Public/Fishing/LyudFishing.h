@@ -218,6 +218,8 @@ private:
 	TArray<FTransform> LineXf;
 	FName FishSpecies;
 	float FishLength = 0.f;
+	/** The length the shown fish mesh was built at, m: its species', or its look-alike's (LyudFishFeel::LookAlike). */
+	float LookLength = 0.2f;
 	/** The species whose look is still loading (the stand-in shows meanwhile). */
 	FName PendingLook;
 	float PendingCheck = 0.f;
@@ -321,6 +323,8 @@ private:
 	float KitchenIn = 0.f;
 	int32 KitchenNear = -1;
 	uint64 KitchenKey = 0;
+	/** A sale at the kitchen's door going on: seconds since Y (below 0: none; LyudFishFeel::StepSale). */
+	float KitchenSaleT = -1.f;
 	bool bBoatTried = false;
 	/** The food in each fish's reach from the web (Catchable index), refreshed now and then. */
 	TArray<float> HungerOf;

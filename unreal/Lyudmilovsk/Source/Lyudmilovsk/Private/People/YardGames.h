@@ -90,6 +90,7 @@ namespace LyudYard
 		Swap,       // the rope: Who takes a turn turning instead of Other
 		RoundEnd,   // hide-and-seek: the round is over (Who: the next seeker)
 		End,        // the game is over (Other: 0 its time was up, 1 too few left, 2 ended from outside)
+		Go,         // hide-and-seek: the seeker (Who) has counted and turns from the wall to look
 	};
 	const char* EventName(EEvent E);
 

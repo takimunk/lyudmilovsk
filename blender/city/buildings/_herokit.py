@@ -467,14 +467,14 @@ def wallpaper(B, runs, z0=1.05, z1=2.02, cell="fabric_3", tile=0.42, off=0.002):
             i += 1
 
 
-def cornice(B, runs, ceiling, h=0.09, d=0.07, mat="CT_Paper", rect=None):
+def cornice(B, runs, ceiling, h=0.09, d=0.07, mat="CT_Paper", rect=None, ceil_mat=None):
     """A plain cove under the ceiling: a sloped strip from the wall (ceiling - h) to the ceiling (d out), per run;
-    rect=(x0, y0, x1, y1): also the ceiling painted (4 mm under the slab)."""
+    rect=(x0, y0, x1, y1): also the ceiling painted (4 mm under the slab), in ceil_mat (default: the cove's mat)."""
     m = B.detail
     if rect:
         x0, y0, x1, y1 = rect
         zc = ceiling - 0.004
-        _ft(m, mat, [(x0, y0, zc), (x1, y0, zc), (x1, y1, zc), (x0, y1, zc)], (0.0, 0.0, -1.0))
+        _ft(m, ceil_mat or mat, [(x0, y0, zc), (x1, y0, zc), (x1, y1, zc), (x0, y1, zc)], (0.0, 0.0, -1.0))
     for (ax, ay), (bx, by) in runs:
         L = math.dist((ax, ay), (bx, by))
         ex, ey = (bx - ax) / L, (by - ay) / L
@@ -686,9 +686,11 @@ def window_frame(B, x, y, yaw, zc, w, h, sill=WOODL, frame="CT_FrameWhite", p=No
 
 # ------------------------------------------------------------------------------------------------ light
 def abazhur(B, x, y, ceiling, drop=0.62, mat="CT_PlasterRed", fringe="CT_PlasterYellow", r=0.34, light=True, lumens=320,
-            colour="#FFB877", radius=5.0, kind="public"):
+            colour="#FFB877", radius=5.0, kind="public", lining="CT_Opal", bulb="CT_Opal"):
     """[ceiling] The silk lampshade over the middle of the room («абажур»): a bell on a cord, its lining glowing
-    (CT_Opal), a fringe round the hem, a plaster rose on the ceiling. light=True: its real lamp (B.lamp)."""
+    (CT_Opal), a fringe round the hem, a plaster rose on the ceiling. light=True: its real lamp (B.lamp).
+    lining / bulb: CT_Opal glows always (Emissive 3 in Unreal, switched or not); a plain material instead is lit only
+    by the lamp inside the bell, so a lamp on a switch (the hero's room) reads as off when it is off."""
     p = kit._P(B, x, y, ceiling, 0.0, "abazhur")
     p.kind = "ceiling"
     zb = -drop
@@ -696,10 +698,10 @@ def abazhur(B, x, y, ceiling, drop=0.62, mat="CT_PlasterRed", fringe="CT_Plaster
     prof = [(r * 0.3, zb + 0.34), (r * 0.42, zb + 0.31), (r * 0.62, zb + 0.23), (r * 0.86, zb + 0.13), (r, zb + 0.05),
             (r * 1.03, zb)]
     p.lathe(mat, 0, 0, prof, 12, top=True, a0=0.0)
-    p.lathe("CT_Opal", 0, 0, [(q[0] - 0.008, q[1]) for q in prof[::-1]], 12, top=False, a0=0.0)
+    p.lathe(lining, 0, 0, [(q[0] - 0.008, q[1]) for q in prof[::-1]], 12, top=False, a0=0.0)
     p.lathe(fringe, 0, 0, [(r * 1.03 + 0.004, zb + 0.004), (r * 1.05, zb - 0.055)], 12, top=False, a0=0.0)
     p.lathe(fringe, 0, 0, [(r * 1.05 - 0.006, zb - 0.055), (r * 1.03 - 0.002, zb + 0.004)], 12, top=False, a0=0.0)
-    p.lathe("CT_Opal", 0, 0, [(0.0, zb + 0.07), (0.05, zb + 0.11), (0.04, zb + 0.17), (0.0, zb + 0.19)], 6, top=False)
+    p.lathe(bulb, 0, 0, [(0.0, zb + 0.07), (0.05, zb + 0.11), (0.04, zb + 0.17), (0.0, zb + 0.19)], 6, top=False)
     out = p.done(pin=(-r, r, -r, r, zb - 0.08, 0.0))
     q = kit._P(B, x, y, ceiling, 0.0, "ceiling_rose")
     q.kind = "ceiling"

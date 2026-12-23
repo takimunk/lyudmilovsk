@@ -34,6 +34,7 @@ from furn_int2 import Furn
 import interior_kit as kit
 import dress_kit as dk
 import _culturekit as ck
+from _r9lightkit import retune
 
 INFO = {
     "name_ru": "Дом собраний «Своды»", "name_en": "Shell Chapel Hall",
@@ -188,7 +189,11 @@ def shell(B, v):
     def th(u, w):
         x = v["xa"] + u * 2 * v["hs"]
         return VT * math.sqrt(1 + slope(v, x) ** 2)
-    thick_sheet(B.m, f, 28, 1, th, "CT_ConcreteWhite", "CT_ConcreteWhite", "CT_ConcreteWhite", edges="uUvV")
+    # round 10 (light by the hour): the main hall's soffit is bare board-marked concrete (CT_Concrete, a slot the shell has):
+    # white-painted concrete (#E3DFD6) under the low morning sun through the glazed front and the stage pair hanging
+    # close under it read hot; the outside, the arch edges and the other three vaults stay white
+    soffit = "CT_Concrete" if v["n"] == "B" else "CT_ConcreteWhite"
+    thick_sheet(B.m, f, 28, 1, th, "CT_ConcreteWhite", soffit, "CT_ConcreteWhite", edges="uUvV")
 
 
 # ---------------------------------------------------------------------------------------------- arch fills
@@ -1063,7 +1068,16 @@ def build(B):
     B.footprint = [(-16.9, 0.4), (16.9, 0.4), (16.9, 24.5), (-16.9, 24.5)]
     B.height = max(v["Hr"] for v in VAULTS) + ZW
     add_surrounds(B, bounds=(-16.9, 16.9, 0.35, 3.0), entrances=["main"], kinds=("street",), seed=3, max_lamps=3, hedges=False)
+    # round 10: light by the hour (the building shows 24 lamps, the game's most: none added, none moved)
+    retune(B, R10_LAMPS)
     B.note("4 parabolic vaults; hall B with stage, C dance room + bar, A foyer, D kitchen")
+
+
+# Round 10 (light by the hour): (x, y, z, lumens, colour, radius, why) for _r9lightkit.retune.
+R10_LAMPS = [
+    (-6.45, 21.0, 7.84, 1450, "#FFCC90", 7.5, "stage pair: 2000 lm 2.5 m under the crown lit the vault hot; warmer, the light kept on the stage"),
+    (-1.05, 21.0, 7.84, 1450, "#FFCC90", 7.5, "stage pair"),
+]
 
 
 def _polish(B):
@@ -1148,6 +1162,8 @@ def _leap(B):
     kit.rug(B, -13.3, 7.35, w=1.9, d=2.9, yaw=90.0, name="rug_4")
     kit.rug(B, -14.45, 15.35, w=2.1, name="rug_round_1", round=True)
     ck.poster_column(B, *_COLUMN, cells=("cinema_0", "cinema_2", "cinema_4", "poster_birds_1"))
+    # round 9: its bills are read (x_p_hall.json hall_bills: a new one pasted up every day), on the face toward the foyer
+    B.thing("bills_column", "board", (_COLUMN[0], _COLUMN[1] - 0.46, 1.55), 0.0, topic="bills")
     # ---------------------------------------------------------------- dance room: the bar as a warm island
     ck.wainscot(d, (C["cr"], 6.4), (C["cr"], 9.95), 0.0, h=2.3, pitch=0.6, **oak)
     ck.plank_floor(d, (C["cl"] + 0.3, C["cr"] - 0.3, C["ym"] + 0.55, 10.95), 0.003, w=0.16, seed=5)

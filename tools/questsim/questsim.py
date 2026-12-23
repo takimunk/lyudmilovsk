@@ -573,6 +573,11 @@ def feed_objective(sim, t, o, have_count):
         sim.inv_remove(tgt, 1)
     elif e == 'get':
         sim.inv_add(tgt, 1)
+    elif e == 'stamp' and '*' not in o.target:
+        if not sim.give_stamp(tgt):
+            sim.handle_event(ev, tgt, 1)   # held already: the game tells it no more; the copy still drives the step
+    elif e == 'wear':
+        sim.wear(tgt)
     elif e == 'reach':
         if (t.places.get(low(tgt)) or {}).get('r'):  # a place with radius 0 is never reached (LyudQuests.cpp:602)
             sim.inside = set()  # walks away first, then in
@@ -986,6 +991,18 @@ def engine_tests(t):
         warns.append('engine: when the tracked quest ends and its reward starts a main quest, the HUD follows a side quest '
                      'instead (FinishStage LyudQuests.cpp:440-444 picks ShownQuest before the Start loop :447-451; Start :366 '
                      'then sees an active tracked quest)')
+    # a stamp held before its stage began is counted when the stage begins (it is told only once); so is an item worn
+    s = engine.Sim(mk([{'id': 'st', 'kind': 'side', 'start_on': {'event': 'talk', 'target': 'owner'}, 'stages': [
+        {'id': 's0', 'objectives': [obj('o', 'stamp', 'set/piece')]},
+        {'id': 's1', 'objectives': [obj('o', 'wear', 'head_lamp')]}]}]), R)
+    s.give_stamp('set/piece')
+    s.wear('head_lamp')
+    s.handle_event('talk', 'owner')
+    if R.begin_stamp and R.begin_wear and s.state('st') != engine.DONE:
+        probs.append('BeginStage does not count a stamp held / an item worn before the stage began (state %s)' % s.state('st'))
+    if not R.begin_stamp:
+        warns.append('engine: a stamp got before its quest asked is never counted (BeginStage reads no stamps; AnnounceStamps '
+                     'tells a stamp once): the stage waits for ever')
     # 4. a bare "*" target
     if not R.star_any:
         warns.append('engine: a bare "*" target never matches (TargetMatches, LyudQuests.cpp:181-184: FString::StartsWith("") is false)')

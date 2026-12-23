@@ -294,6 +294,8 @@ private:
 	int32 HeroSeatIx = -1, HeroTableIx = -1;
 	/** The view turning down to the table as he sits (SitHero starts it, TickHero runs it). */
 	FLyudLookEase SeatLook;
+	/** The chair still to take his weight: its knock lands as his hips meet it (LyudSitFeel::Landed), not on E. */
+	bool bSeatLandPending = false;
 	float SatAt = 0.f;
 	bool bFreeBrought = false;
 	bool bBillAsked = false, bBillServed = false;

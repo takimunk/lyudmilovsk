@@ -14,6 +14,7 @@ before counters.py; after a building's export changed, run --ways and then it ag
                                                 (and the chores' rows of Content/PeopleData/manners.json)
     python3 tools/town/town_rooms.py --check    exit 1 when the file is not as this script makes it, or the ways are stale
     python3 tools/town/town_rooms.py --ways     work the ways out again from the buildings' collision shells
+                                                (--ways P-SCHOOL,P-STORE: only those rooms, the others kept)
                                                 (needs numpy and blender/export/city/<type>.glb:
                                                  python3 blender/city/build_city.py -- <types,comma> --no-render)
     python3 tools/town/town_rooms.py --summary  a table of the rooms
@@ -85,7 +86,7 @@ ROOMS = OD([
         "staff": {"librarian": [r"librarian(_2)?$"]},
         "back": "s:office_desk",
         "skip": r"office_tea$|stair_foot$",
-        "chores": [("shelve", ["librarian"], r"stack_\d+_[a-d]$|returned_shelf$"), ("cards", ["librarian"], r"catalogue"),
+        "chores": [("shelve", ["librarian"], r"stack_\d+_[a-d]$|returned_shelf$|stack_ladder_stand$|new_books_stand$"), ("cards", ["librarian"], r"catalogue"),
                    ("tidy", ["librarian"], r"returns_box$|kids_corner$"), ("notice", ["librarian"], r"notice_board_day$"),
                    ("tea", ["librarian"], r"office_tea$")],
     }),
@@ -99,8 +100,8 @@ ROOMS = OD([
     ("P-STORE", {
         "staff": {"seller": [r"g_seller_\d$", r"f1_seller_\d$", r"g_shoes_seller$"], "cashier": [r"cashier_work_\d$", r"f1_cashier_work$"]},
         "skip": r"g_delivery_queue_|g_window_watch$",
-        "chores": [("dress_window", ["seller"], r"g_window_dresser$"), ("stock", ["seller"], r"g_stand_\d$|f1_stand_\d$|g_toy_look$"),
-                   ("cloak", ["cashier"], r"g_cloak_work$"), ("lost", ["cashier"], r"f1_lost_work$"), ("cafe", ["seller"], r"f1_cafe_work$")],
+        "chores": [("dress_window", ["seller"], r"g_window_dresser$"), ("stock", ["seller"], r"g_stand_\d$|f1_stand_\d$|g_toy_look$|f1_bike_look$|f1_tent_look$"),
+                   ("cloak", ["cashier"], r"g_cloak_work$"), ("lost", ["cashier"], r"f1_lost_work$"), ("cafe", ["seller"], r"f1_cafe_work$|f1_cakes_work$")],
     }),
     ("P-CLUB2", {
         "staff": {"clerk": [r"ticket_work$"]},
@@ -109,7 +110,7 @@ ROOMS = OD([
         "seats": 1.0,
         "crowd": ("visit", 60),
         "chores": [("cloak", ["clerk"], r"coat_work$"), ("buffet", ["clerk"], r"buffet_work$"), ("wipe", ["clerk"], r"buffet_table_\d$"),
-                   ("posters", ["clerk", "projectionist"], r"chess_ladder_stand$|rehearsal_listen$"), ("dance", ["dance_teacher"], r"dance_stand_\d$")],
+                   ("posters", ["clerk", "projectionist"], r"chess_ladder_stand$|rehearsal_listen$|foyer_honours_stand$|photo_screen_stand$"), ("dance", ["dance_teacher"], r"dance_stand_\d$")],
     }),
     ("P-CLUB3", {
         "staff": {"clerk": [r"cloak_staff$", r"buffet_staff$"]},
@@ -159,14 +160,16 @@ ROOMS = OD([
         "seats": 0.8,
         "skip": r"hall_duty$",
         "things": {"teacher": 0.0, "bio_blackboard": 0.0, "music_blackboard": 0.0},
-        "chores": [("board", ["teacher"], r"x:(teacher|bio_blackboard|music_blackboard)$"), ("water", ["teacher"], r"bio_plants_stand$|yard_garden_stand$"),
+        "chores": [("board", ["teacher"], r"x:(teacher|bio_blackboard|music_blackboard)$"), ("water", ["teacher"], r"bio_plants_stand$|yard_garden_stand$|class_plants_stand$"),
                    ("rota", ["teacher", "director"], r"staff_rota_stand$|staff_journal_stand$"),
+                   ("rota", ["teacher"], r"class_desk_marking$"),
                    ("watch", ["teacher", "director"], r"yard_hop_stand$|canteen_return_stand$|gym_vault_run$"),
-                   ("rounds", ["director"], r"hall_lost_stand$|canteen_drawings_stand$|gym_records_stand$"),
+                   ("rounds", ["director"], r"hall_lost_stand$|canteen_drawings_stand$|gym_records_stand$|hall_honours_[ew]_stand$"),
                    ("cloak", ["janitor"], r"hall_cloak_work$"), ("mop", ["janitor"], r"canteen_tea_stand$|gym_lockers_stand$|canteen_queue_1$"),
                    ("tidy", ["janitor"], r"canteen_dishes_stand$|gym_balls_stand$|yard_bikes_stand$"),
                    ("look", ["pupil"], r"bio_hamster_stand$|bio_scope_stand$|class_pendulum_stand$|yard_weather_stand$|yard_feeder_stand$|music_glock_stand$"
-                                       r"|gym_pingpong_[ab]$")],
+                                       r"|gym_pingpong_[ab]$|class_aquarium_stand$|hall_bust_stand$|hall_photos_stand$"),
+                   ("tea", ["pupil"], r"canteen_kompot_stand$")],
     }),
     ("P-BRIDGEHOUSE", {
         "staff": {"clerk": [r"lobby_clerk_post$", r"x:lobby_radio$"], "guard": [r"lobby_clerk_post$"]},
@@ -247,7 +250,8 @@ def wanted(plot, export):
 
 # --- the ways (numpy, the shells' glb) -------------------------------------------------------------------------------
 
-def build_ways(plan):
+def build_ways(plan, only=None, keep=None):
+    """The ways of every room, or (only: plot ids) of those rooms alone, the others kept as they are in keep (the file)."""
     import numpy as np
     sys.path.insert(0, os.path.join(ROOT, "tools", "city"))
     import reach_audit as RA
@@ -257,6 +261,9 @@ def build_ways(plan):
                        "point (at) of a spot (s:), of the staff's side of a counter thing (t:), of an inner door (e:), with the way "
                        "to it from the root, or reach 0 when no way leads there on foot."), ("plots", OD())])
     for plot in PLOT_IDS:
+        if only and plot not in only:
+            out["plots"][plot] = keep["plots"][plot]
+            continue
         btype = TA.export_name(plot, next(p["building"] for p in plan["plots"] if p["id"] == plot))
         export = load(os.path.join(EXPORTS, btype + ".json"))
         glb = os.path.join(EXPORTS, btype + ".glb")
@@ -777,8 +784,15 @@ def summary(pd, rooms):
 
 def main():
     if "--ways" in sys.argv:
+        # --ways P-SCHOOL,P-STORE: only those rooms (their buildings' glb), the others' ways kept as they are
+        at = sys.argv.index("--ways") + 1
+        only = sys.argv[at].split(",") if at < len(sys.argv) and sys.argv[at].startswith("P-") else None
+        unknown = [p for p in only or () if p not in ROOMS]
+        if unknown:
+            sys.exit("town_rooms: no room %s" % ", ".join(unknown))
+        ways = build_ways(load(TA.PLAN), only, load(WAYS) if only else None)
         with open(WAYS, "w", encoding="utf-8") as f:
-            f.write(json.dumps(build_ways(load(TA.PLAN)), ensure_ascii=False, indent=None, separators=(",", ":")).replace('"P-', '\n"P-').replace('"s:', '\n "s:').replace('"t:', '\n "t:').replace('"e:', '\n "e:') + "\n")
+            f.write(json.dumps(ways, ensure_ascii=False, indent=None, separators=(",", ":")).replace('"P-', '\n"P-').replace('"s:', '\n "s:').replace('"t:', '\n "t:').replace('"e:', '\n "e:') + "\n")
         print("town_rooms: wrote %s" % os.path.relpath(WAYS, ROOT))
         return
     old = open(TA.PLACES, encoding="utf-8").read()

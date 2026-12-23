@@ -2049,6 +2049,10 @@ def cafe_window(B):
     for tx, ty in ((-3.6, 1.55), (-1.4, 1.55), (-3.6, 3.65), (-1.4, 3.65)):
         pk.tablecloth(B, tx, ty, 0.75, w=0.86, d=0.86, cell="fabric_4", drop=0.16)
     pk.cake_stand(B, -0.55, SILL_Y, SILL_Z, 0.0)
+    # round 11: the window's cake is sold by the slice (tools/city/content/x_touch_r11.json r11_cafe_cake; its top tier).
+    # The window pieces' things face the room (yaw 180): they are used from inside, and a teleport to one lands in front of it
+    B.thing("cafe_window_cake", "machine", (-0.55, SILL_Y + 0.02, SILL_Z + 0.22), 180.0, what="cake_stand")
+    _stand_spot(B, "window_cake", -0.55, 1.05, 0.0)
     pk.cake_stand(B, 2.45, 4.42, 1.05, 30.0, mats=("CT_Paper", "CT_PlasterPink", "CT_PlasterYellow"))   # and on the bar
     pk.pot_plant(B, -1.75, SILL_Y, SILL_Z, 0.0, pot="CT_TileWhite", kind="flower", seed=2)
     pk.window_card(B, 1.45, SILL_Y, SILL_Z, 0.0, cell="menu_1", h=0.34)
@@ -2089,12 +2093,18 @@ def dumplings_window(B):
 def souvenirs_window(B):
     r = pk.riser(B, -2.75, 0.72, 0.0, 0.0, w=2.2, d=0.5, skirt="fabric_5")
     lo, hi = r["low"], r["high"]
-    pk.model_boat(B, -3.35, hi[1], hi[2], 15.0, hull="CT_PlasterBlue")
+    # (the boats on the street-side low step, the red family on the high step toward the shop: seen from inside, where
+    # the high step hid them)
+    pk.model_boat(B, -3.35, lo[1], lo[2], 15.0, hull="CT_PlasterBlue")
     pk.model_boat(B, -2.25, hi[1], hi[2], -20.0, hull="CT_PlasterRed", L=0.3)
     for k, (u, h, m) in enumerate(((-3.6, 0.2, "CT_PlasterRed"), (-3.42, 0.16, "CT_PlasterYellow"), (-3.28, 0.12, "CT_PlasterGreen"))):
-        pk.matryoshka(B, u, lo[1], lo[2], 0.0, h=h, mat=m)
+        pk.matryoshka(B, u, hi[1], hi[2], 0.0, h=h, mat=m)
     pk.shell_heap(B, -2.6, lo[1], lo[2], 10.0)
     pk.matryoshka(B, -1.95, lo[1], lo[2], -10.0, h=0.18, mat="CT_PlasterBlue")
+    # round 11: the red family of three is opened (x_touch_r11.json r11_souvenir_matryoshka; the look point over the big
+    # doll's head on the high step, so the hand takes her by the head from the shop)
+    B.thing("souvenir_matryoshka", "machine", (-3.5, hi[1] + 0.05, hi[2] + 0.23), 180.0, what="matryoshka")
+    _stand_spot(B, "matryoshka", -3.45, 1.15, 0.0)
     pk.card_line(B, -3.9, -1.15, YF + 0.12, 2.28, ["travel_0", "painting_lighthouse", "travel_4", "painting_sea_night",
                                                     "travel_1", "painting_pines", "travel_3"], h=0.13)
 
@@ -2110,6 +2120,9 @@ def bakery_window(B):
     _loaf_row(_loaf_rack, -0.3, 0.3, -0.08, 0.08, 0.0, ["CT_PlasterYellow", "CT_WoodLight"], step=0.15, round_=True)
     _loaf_rack.done()
     pk.bublik_garland(B, -3.9, 1.0, YF + 0.14, 2.3, n=8)
+    # round 11: the seller unties bubliki off the string's room end (x_touch_r11.json r11_bakery_bubliki; the last ring,
+    # past the riser's end, where he can stand under it)
+    B.thing("bakery_bubliki", "machine", (0.69, YF + 0.14, 2.2), 180.0, what="bubliki")
     pk.apron(B, 2.4, YB, 0.0, 0.0, zc=1.8)
 
 
@@ -2140,6 +2153,11 @@ def barber_window(B):
     # the salon corner: a hood dryer behind a chair by the back wall, a towel rail by the sink, capes and swept hair
     kit.chair(B, -1.95, 5.75, 0.0, 0.0, kind="tube", mat="CT_PlasterPink")
     pk.hood_dryer(B, -1.4, 5.98, 0.0, 300.0)
+    # round 11: the dryer's switch on its column (x_touch_r11.json r11_barber_dryer); the customer's seat under the hood is a
+    # spot for when the units' walked places are made again from the exports (town_life.py unit_room; the committed town keeps
+    # the older spots), like the window pieces' stand spots
+    B.thing("barber_dryer", "machine", (-1.4, 5.92, 1.1), 0.0, what="hood_dryer")
+    _stand_spot(B, "dryer_seat", -1.95, 5.75, 0.0, kind="seat")
     rail = pk.wall_rail(B, -2.65, YB, 0.0, 0.0, zc=1.45, w=0.5)
     pk.towel_rail(B, rail["rail"][0], rail["rail"][1], rail["rail"][2], 0.0, w=0.3, hang=0.32)
     pk.cape(B, XL + 1.36, 4.3, 1.3, 90.0, mat="CT_PlasterBlue")
@@ -2170,6 +2188,9 @@ def beer_window(B):
 def pasty_window(B):
     pastries(B, -2.75, SILL_Y, SILL_Z, 0.0, n=5, mat="CT_WoodLight")
     kit.samovar(B, -3.4, SILL_Y + 0.02, SILL_Z, 0.0)
+    # round 11: a glass of tea from it (x_touch_r11.json r11_pasty_samovar; the look point at its tap)
+    B.thing("pasty_samovar", "machine", (-3.4, SILL_Y + 0.08, SILL_Z + 0.22), 180.0, what="samovar")
+    _stand_spot(B, "samovar", -3.2, 1.1, 0.0)
     for k, u in enumerate((-2.25, -2.1)):
         kit.glass(B, u, SILL_Y, SILL_Z, 0.0)
     pk.window_card(B, -0.95, SILL_Y, SILL_Z, 0.0, cell="menu_0", h=0.34)

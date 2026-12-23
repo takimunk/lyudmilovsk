@@ -1185,6 +1185,40 @@
      "k": "city.xh.closed.screen.*"
     }
    ]
+  },
+  "hall_bills": {
+   "like": "look_misc",
+   "prompt": "city.xh.bills.prompt",
+   "minutes": 1,
+   "sound": "paper_rustle",
+   "rotate": "daily",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.xh.bills.first",
+     "once": true
+    },
+    "city.xh.bills.1",
+    "city.xh.bills.2",
+    "city.xh.bills.3",
+    "city.xh.bills.4",
+    {
+     "k": "city.xh.bills.dance",
+     "d": "fri-sat"
+    },
+    {
+     "k": "city.xh.bills.premiere",
+     "have": "hall_evenings/premiere"
+    },
+    {
+     "k": "city.xh.bills.rain",
+     "weather": "rain"
+    },
+    {
+     "k": "city.xh.bills.fest",
+     "festival": "any"
+    }
+   ]
   }
  },
  "rules": {
@@ -1325,6 +1359,9 @@
   },
   "shell_chapel_hall/cook_pass": {
    "act": "hall_cook_talk"
+  },
+  "shell_chapel_hall/bills_column": {
+   "act": "hall_bills"
   }
  },
  "quests": [
@@ -1354,7 +1391,8 @@
        "event": "do",
        "target": "hall_props"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "show",

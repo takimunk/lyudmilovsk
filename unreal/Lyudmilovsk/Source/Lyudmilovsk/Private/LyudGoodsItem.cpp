@@ -124,7 +124,10 @@ void ALyudGoodsItem::Init(FName InItem)
 		PlateX = Half.X - 0.1f;
 		break;
 	case ELyudItemLook::Glass:
-		Part(Cyl, FVector::ZeroVector, S, FLinearColor(0.7f, 0.35f, 0.08f));
+		// the drink itself, in its own colour (tea amber, kvass dark, tomato juice red, a milkshake white: the item's tint;
+		// every glass was tea-coloured), its level going down as it is drunk (SetLevel)
+		Liquid = Part(Cyl, FVector::ZeroVector, S, C);
+		LiquidBase = Liquid ? Liquid->GetRelativeTransform() : FTransform::Identity;
 		Part(Cyl, FVector(0.f, 0.f, -0.6f), FVector(S.X + 0.9f, S.Y + 0.9f, S.Z * 0.7f), FLinearColor(0.75f, 0.75f, 0.78f));   // the metal holder
 		PlateSize = FVector(0.25f, S.Y * 0.4f, S.Z * 0.4f);
 		PlateX = Half.X + 0.35f;
@@ -222,6 +225,21 @@ bool ALyudGoodsItem::SetLeft(float Left)
 			C->SetRelativeScale3D(B.GetScale3D() * K);
 		}
 	}
+	return true;
+}
+
+bool ALyudGoodsItem::SetLevel(float Level)
+{
+	if (!Liquid)
+	{
+		return false;
+	}
+	// shorter from the top, its bottom where it was; the last of it a film at the bottom (the holder hides the rest)
+	const float K = FMath::Lerp(0.1f, 1.f, FMath::Clamp(Level, 0.f, 1.f));
+	const FVector Scale = LiquidBase.GetScale3D();
+	const float HalfH = (float)Scale.Z * 50.f;
+	Liquid->SetRelativeLocation(LiquidBase.GetLocation() - FVector(0.f, 0.f, HalfH * (1.f - K)));
+	Liquid->SetRelativeScale3D(FVector(Scale.X, Scale.Y, Scale.Z * K));
 	return true;
 }
 

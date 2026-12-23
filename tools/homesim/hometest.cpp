@@ -179,6 +179,36 @@ int main(int Argc, char** Argv)
 	Check(N.Load(Buf.str(), Error), "loads again");
 	N.LoadState(Saved);
 	Check(N.Placed == M.Placed && N.bLight == M.bLight, "the places and the lamp come back");
+	{
+		// the green desk lamp: its own switch, saved apart; one lamp of the data is it, the ceiling's goes with the door's switch
+		int Desks = 0;
+		const LyudHome::FLamp* Desk = nullptr;
+		const LyudHome::FLamp* Other = nullptr;
+		for (const LyudHome::FLamp& Lamp : M.Lamps)
+		{
+			Desks += Lamp.bDesk ? 1 : 0;
+			(Lamp.bDesk ? Desk : Other) = &Lamp;
+		}
+		Check(Desks == 1 && Other, "one lamp is the desk lamp, another the ceiling's");
+		Check(Desk && Desk->NightLumens > 0.0 && Desk->NightLumens < 40.0 && Other && Other->NightLumens == 0.0,
+			"the desk lamp keeps a faint night glow, the ceiling's goes dark");
+		LyudHome::FModel D;
+		Check(D.Load(Buf.str(), Error), "loads for the desk lamp");
+		D.bLight = false;
+		D.bDesk = true;
+		Check(Desk && Other && D.LampLit(*Desk) && !D.LampLit(*Other), "the desk lamp burns with the ceiling's off");
+		std::map<std::string, std::string> DeskSaved;
+		D.SaveState(DeskSaved);
+		LyudHome::FModel E;
+		Check(E.Load(Buf.str(), Error), "loads the desk lamp's save");
+		E.LoadState(DeskSaved);
+		Check(E.bDesk && !E.bLight, "the desk lamp and the ceiling's come back apart");
+		DeskSaved.erase("desk");
+		E.LoadState(DeskSaved);
+		Check(!E.bDesk && !E.bLight, "a save from before the desk lamp's switch: the desk lamp as the room's light was");
+		E.StartOver();
+		Check(E.bDesk && E.bLight, "a new game lights both");
+	}
 	Check(N.Plant.Species == M.Plant.Species && N.Plant.Day == M.Plant.Day && N.Plant.LastWater == M.Plant.LastWater && N.Plant.Watered == M.Plant.Watered,
 		"the plant comes back");
 	Check(N.Lost.empty(), "nothing lost");

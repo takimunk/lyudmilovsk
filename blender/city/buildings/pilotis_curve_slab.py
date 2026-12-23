@@ -976,6 +976,8 @@ def _flat_studio(B, th):
     sx, sy = M.p(-1.05, 3.45)
     sl = kit.table(B, sx, sy, Z, into, w=0.6, d=0.6, h=0.72)
     h2.still_life(B, sx, sy, sl["top"], into, cloth="CT_TileWhite", seed=6)
+    # round 11: the still life is looked at, and its apple nudged (tools/city/content/x_touch_r11.json r11_t4_still_life)
+    B.thing("flat_still_life", "board", (sx, sy, sl["top"] + 0.12), into, topic="still_life")
     kit.picture(B, *Lw.p(0.3, 1.05), Z, Lw.yaw(1, 0), name="painting_still_life", w=0.55, zc=1.75)
     h2.canvases(B, *M.p(0.0, 0.32), Z, into, n=4, seed=8)
     kit.picture(B, *Rw.p(-0.2, 2.9), Z, Rw.yaw(-1, 0), name="painting_lighthouse", w=0.5, zc=1.75)

@@ -55,7 +55,9 @@ public:
 	/** The same for any actor, when the caller has no component at hand: false unless it is a hero with a bike. */
 	static bool DropBike(AActor* OfHero);
 	bool Lead(ALyudBike* Which);
-	void LetGo();
+	/** Let go of a bike led by the bars: set down on its stand over half a second (the stand, the lean, the hands), or at once
+	 *  (bAtOnce: sat down, swimming). Not on a cabin's, a lift's or a car's floor. */
+	void LetGo(bool bAtOnce = false);
 	/** Tests: ride with this input for a while (throttle -1..1, steer -1..1) as if the keys were held. */
 	void SetAutopilot(float Throttle, float SteerIn, float Seconds) { AutoThrottle = Throttle; AutoSteer = SteerIn; AutoUntil = Seconds; }
 
@@ -105,6 +107,13 @@ private:
 	float CoastTime = 0.f;
 	/** Seconds the riding keys are still shown for after getting on (then only "get off", while slow). */
 	float RideHint = 0.f;
+	/** Getting on from his own feet (the hands go out to the bars), not from leading it by them (they are on them already). */
+	bool bMountFromFoot = false;
+	/** Letting go of a bike led by the bars: 0..1 while it is set down on its stand (the stand comes down, it leans onto it,
+	 *  the hands come off), -1 when not. */
+	float ParkT = -1.f;
+	float ParkLeanFrom = 0.f;
+	float ParkSteerFrom = 0.f;
 	// the eye
 	FVector LastEye = FVector::ZeroVector;
 	float EyeEase = 0.f;

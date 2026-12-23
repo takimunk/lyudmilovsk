@@ -205,6 +205,8 @@ static void RunScripted(const std::string& Json, EGame Kind, int N)
 		break;
 	case EGame::Hide:
 		CHECK(Ev[EEvent::Found] >= 3, "the seeker finds them (%d found, %d home free)", Ev[EEvent::Found], Ev[EEvent::Saved]);
+		// every count ends in the seeker's call (line.yard.go), once a round
+		CHECK(Ev[EEvent::Go] >= 1 && Ev[EEvent::Go] <= Ev[EEvent::Roles], "each count ends in the seeker's call (%d calls, %d rounds)", Ev[EEvent::Go], Ev[EEvent::Roles]);
 		CHECK(Ev[EEvent::RoundEnd] >= 2 && Seekers.size() >= 2, "rounds end and the first found seeks next (%d rounds, %zu seekers)", Ev[EEvent::RoundEnd], Seekers.size());
 		break;
 	case EGame::Football:
@@ -265,7 +267,8 @@ static void RunHero(const std::string& Json)
 	int Far = 0;
 	for (int C = 0; C < (int)A.Cover.size(); C++) if ((A.Cover[(size_t)C].At - A.Wall).Len() > (A.Cover[(size_t)Far].At - A.Wall).Len()) Far = C;
 	Y.HeroPos = A.Cover[(size_t)Far].At;
-	bool bFound = false, bRoundEnd = false;
+	bool bFound = false, bRoundEnd = false, bFoundFirst = true;
+	int Mates = 0;
 	for (int K = 0; K < 3000 && !bRoundEnd; K++)
 	{
 		Y.Offer(Area, Kids);
@@ -273,11 +276,20 @@ static void RunHero(const std::string& Json)
 		for (const FEvent& E : Y.Events)
 		{
 			bFound = bFound || (E.Kind == EEvent::Found && E.Who == HeroId);
-			bRoundEnd = bRoundEnd || E.Kind == EEvent::RoundEnd;
+			if (E.Kind == EEvent::RoundEnd && !bRoundEnd)
+			{
+				bRoundEnd = true;
+				// what the game reads as the round ends (ULyudYardGames::NoteHeroRound): he is still in it, not waiting, the
+				// seeker is a child, and the children of the round are there to know him better
+				const FKid* H = Y.Games[0].Find(HeroId);
+				bFoundFirst = H && !H->bPending && Y.Games[0].Seeker >= 0;
+				for (const FKid& M : Y.Games[0].Kids) Mates += M.Id >= 0 && !M.bPending ? 1 : 0;
+			}
 		}
 		Y.Events.clear();
 	}
 	CHECK(bRoundEnd, "the round ends with the hero found or never found (%s)", bFound ? "found" : "not found");
+	CHECK(bFoundFirst && Mates == 4, "as it ends he is a hider of the round, with %d children who played it with him", Mates);
 	// now he seeks: walks up to each hider and says found
 	const bool bSeek = Y.HeroSeek(0);
 	for (int K = 0; K < 400 && Y.Games[0].Count > 0.f; K++) { Y.Offer(Area, Kids); Y.Step(0.1f); }
@@ -303,6 +315,28 @@ static void RunHero(const std::string& Json)
 	Y.bHeroHere = false;
 	Y.Step(0.1f);
 	CHECK(!Y.Games.empty() && !Y.Games[0].Find(HeroId), "the hero walking off leaves the game, which goes on without him");
+
+	// a load (or a new game) while he counts at the wall: ULyudYardGames::ForgetHero takes him out (HeroLeave); the
+	// children's game goes on, one of them counting, and the hero is in no game
+	{
+		FYard Y2;
+		Y2.Load(Json);
+		Y2.Start(Area, EGame::Hide, Kids, 1500.f);
+		Y2.bHeroHere = true;
+		Y2.HeroPos = A.Wall;
+		for (int K = 0; K < 200 && Y2.Games[0].Phase != EPhase::Play; K++) Y2.Step(0.1f);
+		const bool bSeeks = Y2.HeroSeek(0);
+		for (int K = 0; K < 1500 && Y2.Games[0].Seeker != HeroId; K++) { Y2.Offer(Area, Kids); Y2.Step(0.1f); }
+		const bool bCounting = Y2.Games[0].Seeker == HeroId && Y2.Games[0].Count > 0.f;
+		for (int K = 0; K < 50; K++) { Y2.Offer(Area, Kids); Y2.Step(0.1f); }   // half way through his count
+		Y2.HeroLeave();
+		Y2.Events.clear();
+		bool bOn = true;
+		for (int K = 0; K < 300; K++) { Y2.Offer(Area, Kids); Y2.Step(0.1f); bOn = bOn && !Y2.Games.empty(); }
+		const bool bKidSeeks = bOn && Y2.Games[0].Seeker >= 0 && Y2.Games[0].Find(Y2.Games[0].Seeker);
+		CHECK(bSeeks && bCounting && bOn && bKidSeeks && Y2.HeroGame() < 0,
+			"a load while he counts: he is out, the game goes on with a child seeking (%s)", bCounting ? "he was counting" : "he never counted");
+	}
 }
 
 /** The game's clock over an afternoon, as tools/togethersim (the life's Time counts from 20 October 2026 16:00). */

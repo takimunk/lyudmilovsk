@@ -61,6 +61,9 @@ public:
 	bool ChosenQuote(FString& OutText, int32& OutOffset) const;
 	/** How bright the page is drawn (the dusk outdoors): 0.35..1. */
 	void SetBright(float B) { Bright = FMath::Clamp(B, 0.35f, 1.f); }
+	/** The book was shut: the page fades out (ULyudBookScreen takes it off the screen once IsGone). */
+	void BeginClose() { bClosing = true; }
+	bool IsGone() const { return bClosing && CloseFade <= 0.f; }
 
 private:
 	struct FLoaded
@@ -98,8 +101,13 @@ private:
 	std::vector<LyudReading::FSpan> QuoteSpans;
 	int32 QuoteIx = 0;
 	float Bright = 1.f;
-	/** 0 -> 1 while the book fades in after it opens. */
+	/** 0 -> 1 while the book fades in after it opens; 1 -> 0 while it fades out after it was shut (BeginClose). */
 	float OpenFade = 0.f;
+	float CloseFade = 1.f;
+	bool bClosing = false;
+	/** How much of the page is drawn this frame (both fades): every colour is painted through Faded. */
+	float Alpha = 0.f;
+	FLinearColor Faded(const FLinearColor& C) const { return FLinearColor(C.R, C.G, C.B, C.A * Alpha); }
 	/** A page just turned: the new spread settles in under a fading sheet of paper, 1 at the turn to 0 (Tick). */
 	float TurnFade = 0.f;
 	FString QuoteKeysText;

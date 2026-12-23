@@ -62,10 +62,10 @@
     3.22,
     1.08
    ],
-   "lumens": 400,
-   "colour": "#FFC98F",
+   "lumens": 260,
+   "colour": "#FFB878",
    "kind": "public",
-   "radius": 4.5
+   "radius": 2.6
   },
   {
    "pos": [
@@ -73,10 +73,10 @@
     2.05,
     2.1
    ],
-   "lumens": 300,
-   "colour": "#FFB070",
+   "lumens": 140,
+   "colour": "#FFA060",
    "kind": "public",
-   "radius": 5.0
+   "radius": 2.8
   }
  ],
  "things": [
@@ -118,6 +118,19 @@
    "yaw": 0.0,
    "props": {
     "what": "record_player"
+   }
+  },
+  {
+   "id": "desk_lamp",
+   "kind": "machine",
+   "pos": [
+    -1.0,
+    3.22,
+    0.9
+   ],
+   "yaw": 0.0,
+   "props": {
+    "what": "desk_lamp"
    }
   },
   {
@@ -316,6 +329,32 @@
    }
   },
   {
+   "id": "home_books",
+   "kind": "shelf",
+   "pos": [
+    -2.3,
+    0.68,
+    1.82
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "home_books"
+   }
+  },
+  {
+   "id": "ship_bell",
+   "kind": "machine",
+   "pos": [
+    -3.05,
+    0.68,
+    1.86
+   ],
+   "yaw": 180.0,
+   "props": {
+    "what": "hand_bell"
+   }
+  },
+  {
    "id": "basket",
    "kind": "board",
    "pos": [
@@ -381,6 +420,19 @@
    }
   },
   {
+   "id": "guitar",
+   "kind": "play",
+   "pos": [
+    -3.35,
+    1.12,
+    0.6
+   ],
+   "yaw": 90.0,
+   "props": {
+    "what": "home_guitar"
+   }
+  },
+  {
    "id": "coast_map",
    "kind": "board",
    "pos": [
@@ -429,7 +481,7 @@
  "dress": [],
  "tris": {
   "shell": 116,
-  "detail": 5974,
+  "detail": 6032,
   "windows": 0,
   "dress": 0
  }

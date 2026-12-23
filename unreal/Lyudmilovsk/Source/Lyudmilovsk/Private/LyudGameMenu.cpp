@@ -25,6 +25,7 @@
 #include "Widgets/SViewport.h"
 #include "Widgets/Text/STextBlock.h"
 #include "World/LyudFrontEnd.h"
+#include "UI/LyudLeaveKey.h"
 
 static TAutoConsoleVariable<int32> CVarMainMenuOnStart(
 	TEXT("lyud.MainMenuOnStart"), -1,
@@ -322,7 +323,9 @@ bool ULyudGameMenuSubsystem::HandleKey(const FKey& Key)
 	{
 		// A page is up (the game screen, a shop, the transit diagram, a book, the restaurant's card...): Esc is its "close",
 		// read by the page itself; taken here it opened the menu over the page instead. F10 still opens the menu.
-		if (Key == EKeys::Escape)
+		// Android's Back is the same key (LyudLeave): it closes the page, ends the talk, gets him up, and opens the menu
+		// only when nothing is up.
+		if (Key == EKeys::Escape || Key == EKeys::Android_Back)
 		{
 			if (const ULyudInventoryUI* UI = ULyudInventoryUI::Get(World); UI && UI->IsOpen())
 			{

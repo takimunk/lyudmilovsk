@@ -32,6 +32,7 @@ import interior_kit as kit
 import dress_kit as dk
 import night_kit as nk
 import _shopkit as sk
+from _r9lightkit import retune
 import _storekit as st
 
 INFO = {
@@ -95,6 +96,22 @@ def glyph(d, x, zc, digit, y):
         a, b, c, e = segs[k]
         box(d, "CT_Neon", a, b, y - 0.07, y, c, e, faces="y")
         box(d, "CT_Neon", a, b, y - 0.07, y, c, e, faces="xXzZ")
+
+
+# Round 10 (light by the hour), the ground floor: (x, y, z, lumens, colour, radius, why) for _r9lightkit.retune. The
+# hall was lit flat (650 lm aisle strips with an 8 m reach overlapping everywhere) and the entrance star blown out; now
+# the aisles are quieter so the counters' domes and the gifts read as pools, and the star sits in their spill.
+R10_LAMPS = [
+    (0.0, 8.4, 4.15, 1050, "#FFBE74", 4.8, "the gifts' pyramid: 1500 lm r 6 blew out the star 3 m in front; the pool kept on the pyramid"),
+    (-5.5, 7.5, 4.3, 440, "#FFE2C4", 6.0, "aisle strip by the door"),
+    (5.5, 7.5, 4.3, 440, "#FFE2C4", 6.0, "aisle strip by the door"),
+    (-5.5, 13.0, 4.3, 400, "#FFE2C4", 6.0, "aisle strip"),
+    (5.5, 13.0, 4.3, 400, "#FFE2C4", 6.0, "aisle strip"),
+    (-5.5, 23.0, 4.3, 400, "#FFE2C4", 6.0, "aisle strip"),
+    (5.5, 23.0, 4.3, 400, "#FFE2C4", 6.0, "aisle strip"),
+    (-13.0, 7.5, 4.3, 1300, "#FFC48A", 7.0, "front department (shoes / perfume side)"),
+    (13.0, 7.5, 4.3, 1300, "#FFC48A", 7.0, "front department"),
+]
 
 
 def build(B):
@@ -291,6 +308,7 @@ def build(B):
                 sk.strip_light(B, lx, ly, zc, 90.0 if mid else 0.0, L=1.5)     # a fluorescent fitting (was an opal box)
 
     _dress(B)
+    retune(B, R10_LAMPS)
     B.footprint = [(-HW, -1.0), (HW, -1.0), (HW, D), (-HW, D)]
     B.height = 14.0
     B.note("2 shop halls + roof sign; stair hole at x -1.8..1.8, y 21..27.3; entrances main/west/east")
@@ -1404,7 +1422,9 @@ def _leap(B):
     # ================================================================ ground floor
     # ---- floors: a terrazzo main aisle with a dark border, the star at the main door, the departments' own floors
     st.tiled_floor(B, -3.2, 3.2, 1.75, 20.75, zg + 0.002, cell="tile_7", tile=1.0, border="CT_ConcreteDark", bw=0.18)
-    st.medallion(d, 0.0, 5.2, zg + 0.005, r=1.55)
+    # round 10: the star's disc in grey terrazzo (was white glazed tile: glossy, it blew out under the gifts' lamp and
+    # the morning sun through the glass front)
+    st.medallion(d, 0.0, 5.2, zg + 0.005, r=1.55, disc_mat="CT_PlasterGrey")
     st.tiled_floor(B, -22.05, -15.1, 15.4, 23.4, zg + 0.002, cell="tile_2", tile=1.0, border="CT_ConcreteDark", bw=0.12)
     st.tiled_floor(B, 15.1, 22.05, 17.0, 29.55, zg + 0.002, cell="tile_1", tile=0.8, border="CT_PlasterBlue", bw=0.12,
                    skip=lambda x, y: (x - 18.8) ** 2 + (y - 24.0) ** 2 < 1.4 ** 2)
@@ -1701,6 +1721,15 @@ def _r4(B):
     # a table-tennis table set up in the front of the department, the bats and a ball left on it
     st.pingpong_table(B, -17.6, 21.95, zf, 0.0)
     sk.price_tag(B, -18.05, 23.55, zf, 90.0, cell="label_33", h=0.2, w=0.14)
+    # round 9: the three show pieces answer (tools/city/content/x_p_store.json): a rally at the table, the bell and the
+    # grips of the bicycle, a lie-down in the tent on its sleeping bag; shoppers stop at them (visit spots)
+    _thing(B, "f1_pingpong", "play", (-17.6, 21.95, zf + 0.82), 0.0, what="table_tennis")
+    B.spot("f1_pingpong_a", "stand", (-19.35, 21.95, zf), 90.0)
+    B.spot("f1_pingpong_b", "stand", (-15.85, 21.95, zf), 270.0)
+    _thing(B, "f1_show_bike", "machine", (-16.45, 24.4, zf + 1.0), 300.0, what="bicycle")
+    B.spot("f1_bike_look", "stand", (-15.6, 23.45, zf), 225.0)
+    _thing(B, "f1_tent", "bed", (-19.235, 24.285, zf + 0.1), 90.0, height=0.1)
+    B.spot("f1_tent_look", "stand", (-17.45, 23.75, zf), 270.0)
     # its own light: a green enamel shade over the tent and the bicycle (real), a second one dark over the skis
     sk.pendant_saucer(B, -18.0, 25.4, Z_ROOF0, drop=1.75, style="dome", mat="CT_PlasterGreen", light=True, lumens=900,
                       colour="#FFE4BE", radius=6.0)
@@ -1718,6 +1747,12 @@ def _r4(B):
     sk.pendant_saucer(B, 15.2, 5.7, Z_ROOF0, drop=Z_ROOF0 - (zf + 2.6), style="saucer", mat="CT_PlasterYellow")
     # the cake counter extends the counter's line toward the window, a lamp over it
     st.cake_counter(B, 21.2, 7.95, zf, 270.0, w=1.5, d=0.6, h=0.95, seed=5)
+    # round 10: the torte of the day by the slice (tools/city/content/x_p_store.json ps_cakes: the seller cuts it, a
+    # stamp a torte); the look point is over the front row of tortes, the dome at its south end (21.12, 7.37), the one
+    # being cut at the north (21.12, 8.53); shoppers stop before it, the seller cuts behind it ("cafe" chore)
+    _thing(B, "f1_cakes", "machine", (20.95, 7.95, zf + 1.05), 270.0, what="cakes")
+    B.spot("f1_cakes_look", "stand", (20.3, 7.95, zf), 90.0)
+    B.spot("f1_cakes_work", "work", (21.95, 7.95, zf), 270.0)
     sk.pendant_saucer(B, 20.55, 7.4, Z_ROOF0, drop=Z_ROOF0 - (zf + 2.35), style="dome", mat="CT_PlasterRed", light=True,
                       lumens=650, colour="#FFC27A", radius=4.0)
     # walls: wood panelling to the rail, star paper over it, a picture rail (front piers and the east wall)

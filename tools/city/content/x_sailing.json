@@ -52,42 +52,52 @@
      "date": [
       "11-01",
       "11-20"
-     ]
+     ],
+     "quest": "!sail_lost_mark.carry"
     },
     {
      "k": "city.sail.carry.in.2",
      "date": [
       "11-01",
       "11-20"
-     ]
+     ],
+     "quest": "!sail_lost_mark.carry"
     },
     {
      "k": "city.sail.carry.out.1",
      "date": [
       "04-11",
       "05-05"
-     ]
+     ],
+     "quest": "!sail_lost_mark.carry"
     },
     {
      "k": "city.sail.carry.out.2",
      "date": [
       "04-11",
       "05-05"
-     ]
+     ],
+     "quest": "!sail_lost_mark.carry"
     },
     {
      "k": "city.sail.carry.summer",
      "date": [
       "05-06",
       "10-31"
-     ]
+     ],
+     "quest": "!sail_lost_mark.carry"
     },
     {
      "k": "city.sail.carry.winter",
      "date": [
       "11-21",
       "04-10"
-     ]
+     ],
+     "quest": "!sail_lost_mark.carry"
+    },
+    {
+     "k": "city.sail.carry.mark",
+     "quest": "sail_lost_mark.carry"
     }
    ]
   },
@@ -95,7 +105,7 @@
    "prompt": "city.sail.wash.prompt",
    "minutes": 10,
    "any_hour": true,
-   "sound": "sail_hose",
+   "sound": "tap_water",
    "lines": "city.sail.wash"
   },
   "sail_knot": {
@@ -240,7 +250,20 @@
    "minutes": 1,
    "needs_staff": "coach",
    "closed": "city.sail.desk.closed",
-   "lines": "city.sail.desk"
+   "lines": [
+    {
+     "k": "city.sail.desk.1",
+     "quest": "!sail_brave.back"
+    },
+    {
+     "k": "city.sail.desk.2",
+     "quest": "!sail_brave.back"
+    },
+    {
+     "k": "city.sail.desk.whistle",
+     "quest": "sail_brave.back"
+    }
+   ]
   },
   "sail_radio": {
    "prompt": "city.sail.radio.prompt",
