@@ -23,6 +23,7 @@ docs/audits/unconnected_j_1222.md. What it checks, in the source text only (Sour
 5. A UGameInstanceSubsystem's SaveGame fields are each cleared somewhere a new game or a load passes: a function of the
    class called Reset/Clear/Forget/..., an OnBeforeLoad/OnNewGame lambda, an inline Reset in its header, or a world's
    OnWorldBeginPlay (the level a load reopens). ALLOW_KEEP lists the fields that are meant to outlive a load.
+6. A SaveGame field something reads and something sets (NEVER_READ lists those kept on purpose).
 """
 import glob
 import os
@@ -42,6 +43,11 @@ WRITE_ONLY = {
 }
 # (class, field) -> why a game-instance field outlives a load on purpose
 ALLOW_KEEP = {
+}
+# (class, field) -> why a SaveGame field is saved though nothing reads it
+NEVER_READ = {
+    ("ULyudBeachBook", "CastleBegun"): "the day the castle was begun is kept with it (set in LyudBeach StartCastle), "
+                                       "nothing shows the castle's age yet: a feature, not a wire",
 }
 
 
@@ -311,11 +317,46 @@ def check_fields(verbose):
             NOTES.append("%s %s: %d SaveGame fields" % (rel, name, len(fields)))
 
 
+# ------------------------------------------------------------------------------- 6. saved and never read, or never set
+def check_used(verbose):
+    """A UPROPERTY(SaveGame) field of a class nothing reads (only assigned: written to the save for nobody) or nothing
+    assigns (always its default: a load restores what no game ever set)."""
+    allsrc = "\n".join(sources().values())
+    at = {}
+    for m in re.finditer(r"\b[A-Za-z_]\w*\b", allsrc):
+        at.setdefault(m.group(0), []).append(m.start())
+    for rel, kind, name, bases, body in classes():
+        if kind != "UCLASS" or name == "ULyudSaveGame":
+            continue
+        for flags, decl in saved_fields(body):
+            if "SaveGame" not in flags:
+                continue
+            fld = field_name(decl)
+            reads = writes = 0
+            for p in at.get(fld, []):
+                after = allsrc[p + len(fld):p + len(fld) + 40]
+                before = allsrc[max(0, p - 80):p]
+                if re.search(r"UPROPERTY\([^)]*\)\s*[^;]*$", before):
+                    continue        # the declaration
+                if re.match(r"\s*(=[^=]|\.(Reset|Empty|Add|AddUnique|Emplace|Append)\()", after):
+                    writes += 1
+                else:
+                    reads += 1
+            if (name, fld) in NEVER_READ:
+                continue
+            if reads == 0:
+                ERRORS.append("%s %s.%s: saved, but nothing ever reads it" % (rel, name, fld))
+            elif writes == 0 and not re.search(r"[(&,]\s*%s\b|\b%s\s*(\+\+|--|\+=|-=|\[|\.(FindOrAdd|Remove|Pop|Insert|SetNum))"
+                                               % (re.escape(fld), re.escape(fld)), allsrc):
+                WARNINGS.append("%s %s.%s: saved, but nothing ever sets it (a load restores its default)" % (rel, name, fld))
+
+
 def main():
     verbose = "-v" in sys.argv
     check_models(verbose)
     check_records(verbose)
     check_fields(verbose)
+    check_used(verbose)
     for n in NOTES:
         print("info  ", n)
     for w in WARNINGS:
