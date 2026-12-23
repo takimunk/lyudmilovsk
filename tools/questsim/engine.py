@@ -395,6 +395,53 @@ class Sim:
         if p and d and p.state == ACTIVE and d.stages:
             self.finish_stage(p, d, 'advance')
 
+    # ------------------------------------------------------------- the save (LyudQuests.h UPROPERTY(SaveGame))
+    def save(self):
+        """What a save keeps: Progress (quest, state, stage, counts), Tracked; the pocket, the rubles, the stamps and what is
+        worn are other systems' saves. The queue and Inside are not saved."""
+        return {'progress': [(p.quest, p.state, p.stage, list(p.counts)) for p in self.progress], 'tracked': self.tracked,
+                'inv': dict(self.inv), 'rubles': self.rubles, 'stamps': set(self.stamps), 'worn': set(self.worn)}
+
+    def load(self, snap):
+        """A load into this Sim, then ULyudQuests' OnAfterLoad (LyudQuests.cpp Initialize: Inside cleared; each active quest
+        on a real stage with one count per objective; the quests a finished stage's reward owes and the auto-start ones begun)."""
+        self.progress = []
+        for quest, state, stage, counts in snap['progress']:
+            p = Progress(quest)
+            p.state, p.stage, p.counts = state, stage, list(counts)
+            self.progress.append(p)
+        self.tracked = snap['tracked']
+        self.inv = dict(snap['inv'])
+        self.rubles = snap['rubles']
+        self.stamps = set(snap['stamps'])
+        self.worn = set(snap['worn'])
+        self.queue = []
+        self.handling = False
+        self.inside = set()
+        for p in self.progress:
+            d = self.find_def(p.quest)
+            if not d or p.state != ACTIVE or not d.stages:
+                continue
+            p.stage = max(0, min(p.stage, len(d.stages) - 1))
+            n = len(d.stages[p.stage].objectives)
+            p.counts = (p.counts + [0] * n)[:n]   # SetNumZeroed keeps the counts there are
+        owed = []
+        for p in self.progress:
+            d = self.find_def(p.quest)
+            if not d or p.state == INACTIVE:
+                continue
+            finished = len(d.stages) if p.state == DONE else min(p.stage, len(d.stages))
+            for si in range(finished):
+                for q in d.stages[si].starts:
+                    if low(q) not in [low(x) for x in owed]:
+                        owed.append(q)
+        for q in owed:
+            if self.state(q) == INACTIVE:
+                self.start(q)
+        for d in self.defs:
+            if d.auto_start and self.state(d.id) == INACTIVE:
+                self.start(d.id)
+
     def give_stamp(self, stamp):
         # ULyudCityThings::GiveStamp / an act's line: a new stamp is kept, then told (AnnounceStamps); one held is not told
         if low(stamp) in self.stamps:

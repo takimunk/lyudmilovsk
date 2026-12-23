@@ -166,6 +166,196 @@ def check_endings(t, allow, used, verbose):
     return probs, info, flat
 
 
+# ------------------------------------------------------------------------------------------------------------ walks
+
+def first_alt(ev):
+    return [a for a in ev.split('|') if a][0]
+
+
+def feed(sim, t, o, count, consumed):
+    """The player does objective o's step. An event the game tells once is not told a second time (consumed)."""
+    ev = first_alt(o.event)
+    key = (low(ev), low(questsim.concrete_target(t, ev, o.target)))
+    if low(ev) in ONCE and o.target.endswith('*'):
+        # any piece of a set: the next one is another piece (tools/city/quest_audit.py proves the set has enough)
+        n = sum(1 for c in consumed if c[0] == low(ev) and c[1].startswith(low(o.target[:-1])))
+        o = engine.Objective({'id': o.id, 'event': ev, 'target': '%s%d' % (o.target[:-1], n + 1), 'need': o.need})
+        key = (low(ev), low(o.target))
+    if low(ev) in ONCE:
+        if key in consumed:
+            return
+        consumed.add(key)
+    questsim.feed_objective(sim, t, o, count)
+
+
+def take(sim, t, d):
+    """The quest is taken: its start_on happens (or, begun by another quest's reward, it is begun: questsim proves that
+    path); the starting event goes to the quests like any other."""
+    if sim.state(d.id) != engine.INACTIVE:
+        return
+    if d.start_event:
+        ev, tgt = questsim.start_event_of(t, d)
+        if low(ev) == 'reach':
+            sim.inside = set()
+            sim.reach(tgt)
+        elif low(ev) == 'stamp':
+            sim.give_stamp(tgt)
+        else:
+            sim.handle_event(ev, tgt, 1)
+    if sim.state(d.id) == engine.INACTIVE:
+        sim.start(d.id)
+
+
+def run(sim, t, d, consumed, until=None, snaps=None):
+    """Plays quest d onwards, one step at a time; 'done', 'stuck' (a step changes nothing), 'at' (reached stage `until`)."""
+    for _ in range(400):
+        p = sim.find_progress(d.id)
+        if not p or p.state == engine.DONE:
+            return 'done'
+        if p.state != engine.ACTIVE:
+            return 'inactive'
+        if until is not None and p.stage >= until:
+            return 'at'
+        if snaps is not None:
+            snaps.append((sim.save(), set(sim.inside), finishes(sim, d), set(consumed)))
+        if sim.stage_met(p, d):
+            sim.handle_event('__any_event__', '', 1)
+            continue
+        before = (p.state, p.stage, list(p.counts))
+        s = d.stages[p.stage]
+        for i, o in enumerate(s.objectives):
+            if p.counts[i] < o.need:
+                feed(sim, t, o, p.counts[i], consumed)
+                break
+        p = sim.find_progress(d.id)
+        if (p.state, p.stage, list(p.counts)) == before:
+            return 'stuck'
+    return 'loop'
+
+
+def finishes(sim, d):
+    return [x[2] for x in sim.trace if x[0] == 'finish' and low(x[1]) == low(d.id)]
+
+
+def new_sim(t):
+    return engine.Sim(t.defs, t.rules, t.start_items)
+
+
+def check_before(t, allow, used, verbose):
+    """Every step done before the quest is taken, then the quest played: counted, forgotten (done again), or stuck."""
+    probs, stats = [], {}
+    for d in t.defs:
+        for k, s in enumerate(d.stages):
+            for i, o in enumerate(s.objectives):
+                sim, consumed = new_sim(t), set()
+                feed(sim, t, o, 0, consumed)
+                took = sim.state(d.id) != engine.INACTIVE
+                take(sim, t, d)
+                st = run(sim, t, d, consumed)
+                if took:
+                    kind = 'starts the quest'
+                elif low(o.event) in STATEFUL or (low(o.event) == 'bring'):
+                    kind = 'counted when its stage begins'
+                else:
+                    kind = 'forgotten, done again'
+                stats[kind] = stats.get(kind, 0) + 1
+                if st != 'done':
+                    key = 'before %s.%s.%s' % (d.id, s.id, o.id)
+                    if key in allow:
+                        used.add(key)
+                        continue
+                    probs.append('%s.%s: %s %s done before the quest is taken leaves it %s (the game tells it once)'
+                                 % (d.id, s.id, o.event, o.target, st))
+    return probs, ['steps done before taking: ' + ', '.join('%s %d' % kv for kv in sorted(stats.items()))], None
+
+
+def check_order(t, allow, used, verbose):
+    """Every step of a later stage done while an earlier stage is on: skip-ahead counts it, or it is ignored and done
+    again; a once-only event ignored is a dead end."""
+    probs, stats = [], {}
+    for d in t.defs:
+        for j in range(len(d.stages)):
+            for k in range(j + 1, len(d.stages)):
+                for i, o in enumerate(d.stages[k].objectives):
+                    if low(o.event) == 'have':
+                        continue   # the pocket is read when its stage begins
+                    sim, consumed = new_sim(t), set()
+                    take(sim, t, d)
+                    if run(sim, t, d, consumed, until=j) != 'at' or sim.find_progress(d.id).stage != j:
+                        continue
+                    mark = len(sim.trace)
+                    feed(sim, t, o, 0, consumed)
+                    skipped = any(x[0] == 'skip' and low(x[1]) == low(d.id) for x in sim.trace[mark:])
+                    kind = 'counted (skip-ahead)' if skipped else 'ignored, done again'
+                    stats[kind] = stats.get(kind, 0) + 1
+                    st = run(sim, t, d, consumed)
+                    if st != 'done':
+                        key = 'order %s.%s.%s' % (d.id, d.stages[k].id, o.id)
+                        if key in allow:
+                            used.add(key)
+                            continue
+                        probs.append('%s: %s %s (stage %s) done while on stage %s leaves it %s'
+                                     % (d.id, o.event, o.target, d.stages[k].id, d.stages[j].id, st))
+    return probs, ['steps done early: ' + ', '.join('%s %d' % kv for kv in sorted(stats.items()))], None
+
+
+def saved_fields_problems(t):
+    """The fields the copy's save keeps are the C++ SaveGame ones."""
+    h = t.cpp.get(os.path.join('Public', 'UI', 'LyudQuests.h'), '')
+    out = []
+    for field in ('Quest', 'State', 'Stage', 'Counts'):
+        if not re.search(r'UPROPERTY\(SaveGame\)\s+[\w<>:, ]+\s%s\b' % field, h):
+            out.append('LyudQuests.h: FLyudQuestProgress.%s is not UPROPERTY(SaveGame): a load loses it' % field)
+    for field in ('Progress', 'Tracked'):
+        if not re.search(r'UPROPERTY\(SaveGame\)\s+[\w<>:, ]+\s%s;' % field, h):
+            out.append('LyudQuests.h: ULyudQuests.%s is not UPROPERTY(SaveGame)' % field)
+    cpp = t.quests_cpp
+    for what, pat in (('Inside cleared', r'Inside\.Reset\(\);'), ('counts kept per objective', r'P\.Counts\.SetNumZeroed'),
+                      ('owed quests begun', r'TArray<FName> Owed;'), ('auto-start ones begun', r'AutoOwed')):
+        if not re.search(pat, cpp.split('OnAfterLoad', 1)[-1].split('FDateTime ULyudQuests::Today', 1)[0]):
+            out.append('LyudQuests.cpp OnAfterLoad: no longer "%s" as the copy (engine.Sim.load) does' % what)
+    return out
+
+
+def check_saveload(t, allow, used, verbose):
+    """A save after every step of every quest and a load into a new game session: the same stage and counts come back,
+    and the rest of the quest finishes the same stages the same way. The hero loads where he saved: the place he stands
+    in is reported again (Inside is cleared on load)."""
+    probs = saved_fields_problems(t)
+    loads = 0
+    for d in t.defs:
+        ref, consumed = new_sim(t), set()
+        take(ref, t, d)
+        snaps = []
+        if run(ref, t, d, consumed, snaps=snaps) != 'done':
+            continue   # questsim reports a quest that does not play through
+        ref_fin = finishes(ref, d)
+        for n, (snap, inside, fin_before, told) in enumerate(snaps):
+            loads += 1
+            sim = new_sim(t)
+            sim.load(snap)
+            p = sim.find_progress(d.id)
+            q = [x for x in snap['progress'] if low(x[0]) == low(d.id)][0]
+            if (p.state, p.stage, p.counts) != (q[1], q[2], q[3]):
+                probs.append('%s: loaded at step %d the quest stands on %s %s %s, saved %s %s %s'
+                             % (d.id, n, p.state, p.stage, p.counts, q[1], q[2], q[3]))
+                continue
+            mark = len(sim.trace)
+            for place in sorted(inside):
+                sim.reach(place)
+            st = run(sim, t, d, set(told))
+            fin_after = [x[2] for x in sim.trace[mark:] if x[0] == 'finish' and low(x[1]) == low(d.id)]
+            if st != 'done' or fin_before + fin_after != ref_fin or sim.rubles != ref.rubles:
+                key = 'saveload %s' % d.id
+                if key in allow:
+                    used.add(key)
+                    break
+                probs.append('%s: a load at step %d (stage %s) ends %s, stages finished %s instead of %s, rubles %d/%d'
+                             % (d.id, n, d.stages[q[2]].id if q[2] < len(d.stages) else q[2], st,
+                                fin_before + fin_after, ref_fin, sim.rubles, ref.rubles))
+                break
+    return probs, ['loads walked: %d' % loads], None
+
 # ------------------------------------------------------------------------------------------------------------ main
 
 def main(argv):
@@ -179,7 +369,10 @@ def main(argv):
     used = set()
     print('check_quest_walk: %s: %d quests; engine rules: %s' % (root, len(t.defs), ', '.join(t.rules.names())))
     r = questsim.Report(verbose)
-    checks = [('endings: every quest ends with a response of its own', check_endings)]
+    checks = [('endings: every quest ends with a response of its own', check_endings),
+              ('before: a step done before the quest is taken never leaves it stuck', check_before),
+              ('order: a step done out of order is counted or can be done again', check_order),
+              ('saveload: a save and load after any step restores the stage and the quest ends the same', check_saveload)]
     for name, fn in checks:
         probs, info, _extra = fn(t, allow_all, used, verbose)
         r.check(name, probs)
