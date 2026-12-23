@@ -519,7 +519,7 @@ def _bend_path(path, rad=0.08, k=3):
     return out
 
 
-def _bar(prim, o, a, n, u0, u1, s0, s1, z0, z1, bottom=True):
+def _bar(prim, o, a, n, u0, u1, s0, s1, z0, z1, bottom=True, top=True):
     """A thin bar in front of a face: its front and sides (no back: it stands against the wall or the glass; no
     bottom for what stands on something or is only seen from above)."""
     N = (n[0], n[1], 0.0)
@@ -528,7 +528,8 @@ def _bar(prim, o, a, n, u0, u1, s0, s1, z0, z1, bottom=True):
     _quad(prim, o, a, n, [(u0, s1, z0), (u1, s1, z0), (u1, s1, z1), (u0, s1, z1)], N, 1.0)
     _quad(prim, o, a, n, [(u1, s1, z0), (u1, s0, z0), (u1, s0, z1), (u1, s1, z1)], A, 1.0)
     _quad(prim, o, a, n, [(u0, s0, z0), (u0, s1, z0), (u0, s1, z1), (u0, s0, z1)], B, 1.0)
-    _quad(prim, o, a, n, [(u0, s0, z1), (u1, s0, z1), (u1, s1, z1), (u0, s1, z1)], (0, 0, 1), 1.0)
+    if top:
+        _quad(prim, o, a, n, [(u0, s0, z1), (u1, s0, z1), (u1, s1, z1), (u0, s1, z1)], (0, 0, 1), 1.0)
     if bottom:
         _quad(prim, o, a, n, [(u1, s0, z0), (u0, s0, z0), (u0, s1, z0), (u1, s1, z0)], (0, 0, -1), 1.0)
 
@@ -658,25 +659,24 @@ def _wall_pipes(mesh, i, b, prev, nxt):
     if not p_dw:                                       # a stop valve on the riser at hand height
         _bar(gas, o, a, n, -half + 0.29, -half + 0.41, sg - 0.05, sg + 0.05, z + 1.15, z + 1.27)
         _bar(steel, o, a, n, -half + 0.2, -half + 0.5, sg - 0.012, sg + 0.012, z + 1.29, z + 1.31)
-    for u in (-half + 1.2, 0.0, half - 1.2):           # pipe clips on short brackets
+    for u in (-half + 1.6, half - 1.6):                # pipe clips on short brackets
         _bar(gas, o, a, n, u - 0.025, u + 0.025, 0.0, sg - rg + 0.004, zg - 0.035, zg + 0.035)
     # the riser into the flat: down from the main between the door and the window, a tap, then into the wall
     ur = -0.75 + 0.3 * _rand(b["id"], 11)
-    riser = _bend_path([(ur, sg, zg), (ur, sg, z + 2.35), (ur, 0.0, z + 2.35)], 0.07)
+    riser = _bend_path([(ur, sg, zg), (ur, sg, z + 2.35), (ur, 0.0, z + 2.35)], 0.07, 2)
     _tube(gas, o, a, n, riser, 0.016, 5)
     _bar(gas, o, a, n, ur - 0.03, ur + 0.03, sg - 0.03, sg + 0.03, z + 2.55, z + 2.62)
-    _bar(steel, o, a, n, ur - 0.002, ur + 0.1, sg - 0.008, sg + 0.008, z + 2.6, z + 2.615)
+    _bar(steel, o, a, n, ur - 0.002, ur + 0.1, sg - 0.008, sg + 0.008, z + 2.6, z + 2.615, bottom=False)
     # a downpipe at the bay's end, from a hopper under the coping to a shoe over the footway, on most bays
     up = b["upper"]
     if h % 4 != 3:
         ud = half - 0.16 if h % 2 else -half + 0.16
         sd, rd = 0.2, 0.05
-        _bar(steel, o, a, n, ud - 0.13, ud + 0.13, 0.02, 0.3, up - 0.42, up - 0.18)              # the hopper
-        _bar(steel, o, a, n, ud - 0.15, ud + 0.15, 0.02, 0.32, up - 0.18, up - 0.14)
+        _bar(steel, o, a, n, ud - 0.13, ud + 0.13, 0.02, 0.3, up - 0.42, up - 0.16)              # the hopper
         path = _bend_path([(ud, sd, up - 0.42), (ud, sd, z + 0.32), (ud, sd + 0.2, z + C.FOOTWAY_TOP + 0.08)], 0.1)
         _tube(steel, o, a, n, path, rd, 6, caps=(False, True))
-        for zc in [up - 1.0] + ([z + 3.95] if up - z > 5.0 else []) + [z + 1.6]:
-            _bar(steel, o, a, n, ud - 0.06, ud + 0.06, 0.0, sd - rd + 0.005, zc - 0.02, zc + 0.02)
+        for zc in ([z + 3.95] if up - z > 5.0 else []) + [z + 1.6]:
+            _bar(steel, o, a, n, ud - 0.06, ud + 0.06, 0.0, sd - rd + 0.005, zc - 0.02, zc + 0.02, top=False, bottom=False)
             _tube(steel, o, a, n, [(ud, sd, zc - 0.03), (ud, sd, zc + 0.03)], rd + 0.01, 6, caps=(True, False))
         # the splash block it spills on
         zt = z + C.FOOTWAY_TOP
@@ -692,18 +692,18 @@ def _wall_pipes(mesh, i, b, prev, nxt):
         _bar(steel, o, a, n, u0, u0 + 0.03, sb0, sb1, zb + 0.03, ztp - 0.03)
         _bar(steel, o, a, n, u1 - 0.03, u1, sb0, sb1, zb + 0.03, ztp - 0.03)
         zm = zb + (ztp - zb) * 0.62
-        _bar(steel, o, a, n, u0 + 0.03, u1 - 0.03, sb0, sb1 - 0.006, zm - 0.012, zm + 0.012)
-        nb = 10
+        _bar(steel, o, a, n, u0 + 0.03, u1 - 0.03, sb0, sb1 - 0.006, zm - 0.012, zm + 0.012, bottom=False)
+        nb = 8
         for j in range(1, nb):
             uu = u0 + (u1 - u0) * j / nb
-            _bar(steel, o, a, n, uu - 0.009, uu + 0.009, sb0 + 0.003, sb1 - 0.003, zb + 0.03, ztp - 0.03, bottom=False)
+            _bar(steel, o, a, n, uu - 0.009, uu + 0.009, sb0 + 0.003, sb1 - 0.003, zb + 0.03, ztp - 0.03, bottom=False, top=False)
         # a rising-sun fan in the upper panel: rays from the bottom middle of the panel
         for j in range(1, 6):
             t = math.pi * j / 6
             uc, zc = (u0 + u1) / 2, zm
             ex, ez = uc + math.cos(t) * 0.75, zc + math.sin(t) * (ztp - 0.03 - zc)
             pts = [(uc, sb1 - 0.004, zc), (ex, sb1 - 0.004, ez)]
-            _tube(steel, o, a, n, pts, 0.008, 4)
+            _tube(steel, o, a, n, pts, 0.008, 3)
     # a precast doorstep under the flat's shut door
     for kind, u, sill, ww, wh in C.DWELLING_OPENINGS:
         if kind == "door":
