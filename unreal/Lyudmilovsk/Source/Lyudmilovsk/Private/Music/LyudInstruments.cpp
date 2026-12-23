@@ -1162,14 +1162,14 @@ bool ULyudInstruments::FindBonfire(FVector& Out) const
 	}
 	const FVector At = Pawn->GetActorLocation();
 	constexpr double FireReach = 900.0;
-	double Best = FireReach * FireReach;
+	double BestD2 = FireReach * FireReach;
 	bool bFound = false;
 	for (TActorIterator<ALyudBonfire> It(World); It; ++It)
 	{
 		const double D = FVector::DistSquared(It->GetActorLocation(), At);
-		if (D < Best)
+		if (D < BestD2)
 		{
-			Best = D;
+			BestD2 = D;
 			Out = It->GetActorLocation();
 			bFound = true;
 		}
@@ -1177,9 +1177,9 @@ bool ULyudInstruments::FindBonfire(FVector& Out) const
 	for (TActorIterator<ALyudCampfire> It(World); It; ++It)
 	{
 		const double D = FVector::DistSquared(It->GetActorLocation(), At);
-		if (It->IsLit() && D < Best)
+		if (It->IsLit() && D < BestD2)
 		{
-			Best = D;
+			BestD2 = D;
 			Out = It->GetActorLocation();
 			bFound = true;
 		}
