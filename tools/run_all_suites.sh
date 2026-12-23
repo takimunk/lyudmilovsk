@@ -329,6 +329,9 @@ suite check_reward_gates      - python3 tools/check_reward_gates.py
 # every quest walked as a player: endings, steps before/out of order, save/load mid-quest, hints, calendar windows
 # (docs/audits/quest_walk_1222.md)
 suite check_quest_walk        - python3 tools/check_quest_walk.py
+# the first three game days played by the quest follower, all offers taken and none (docs/audits/first_days_quests_1222.md)
+suite firstdays.quests        - python3 tools/firstdays/firstdays.py --player quests --check
+suite firstdays.quests_focused - python3 tools/firstdays/firstdays.py --player quests:Focused --check
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo
