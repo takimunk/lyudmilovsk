@@ -35,6 +35,16 @@ centre line. Across it, between the kerb and the lower station's podium, the sta
 axis leading from the station over the zebra to the fountain, eight octagonal concrete bollards along the kerb and two
 benches (layout `benches`) facing the square. All in the Square part's own material slots (no new section).
 
+## The square's lamps (the evening)
+
+Ten park lamps of the 1950s (`plan.square_lamps`, `SQUARE_LAMPS`): a stepped cast-iron plinth, a tapering post, a collar
+and a cup under one opal globe, 3.8 m. A pair either side of the crossing on each kerb (clear of the zebra), a pair at
+the axis path's middle and four round the fountain's ring, flanking the paths. Mesh only, in the Square part's
+`AC_Iron` and `AC_LampGlobe` (the porches' material, already in the level): no light. At night (the sun under 0.5 deg,
+off again over 3 deg) every `AC_LampGlobe` slot of the ensemble glows, the yard porches' and the portals' globes too:
+`AcademToggle.cpp` gives them one shared MID and sets its `Emissive` only on a change (`lyud.Academ.GlobeGlow`,
+default 9; 0 keeps them dark). Before, the nearest street lamp stood 154 m away and the globes were dark glass.
+
 ## Files
 
 * `blender/academgorodok/` — the build (pure-Python geometry + Blender for details and export):
