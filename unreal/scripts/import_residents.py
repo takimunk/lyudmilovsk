@@ -54,7 +54,10 @@ EXPORT = os.path.join(ROOT, "blender", "residents", "export")
 ATLASES = os.path.join(ROOT, "blender", "residents", "atlases")
 PROJECT = os.path.join(ROOT, "unreal", "Lyudmilovsk")
 CONTENT = os.path.join(PROJECT, "Content")
-LOOKS = os.path.join(CONTENT, "PeopleData", "town_looks.json")
+# RES_SEASON=winter: the winter models (Town/W_<key>, town_looks_winter.json, docs/residents.md "Winter looks"),
+# imported beside the October ones with the same atlases and masters
+SEASON = os.environ.get("RES_SEASON", "")
+LOOKS = os.path.join(CONTENT, "PeopleData", "town_looks_winter.json" if SEASON == "winter" else "town_looks.json")
 STATE = os.path.join(PROJECT, "Saved", "ImportResidents")
 BASE = "/Game/Characters/Humans"
 SKELETON = BASE + "/SK_Human_Skeleton"
@@ -603,6 +606,10 @@ def prepare(force):
 
 
 def prune():
+    if SEASON:
+        # (the winter list holds only W_ names: measured against it every R_ folder would look gone)
+        log("prune: not with RES_SEASON=%s, nothing deleted" % SEASON)
+        return
     people, listed = town()
     if not listed:
         log("prune: no town_looks.json, nothing deleted")

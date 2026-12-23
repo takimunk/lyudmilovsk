@@ -21,7 +21,7 @@ import numpy as np
 
 KINDS = ["flat_cap", "knit_beanie", "baseball_cap", "sun_hat", "headscarf", "chef_toque", "backpack",
          "shoulder_bag", "string_bag", "shopping_bag", "scarf", "waist_apron", "bib_apron", "glasses",
-         "cane", "mustache", "short_beard", "full_beard"]
+         "cane", "mustache", "short_beard", "full_beard", "fur_hat"]
 
 PI = math.pi
 N = 512
@@ -921,15 +921,16 @@ DEFAULT_TINTS = {
     "mustache": [(0.14, 0.10, 0.07), (0.35, 0.22, 0.12), (0.55, 0.55, 0.55), (0.75, 0.70, 0.60)],
     "short_beard": [(0.14, 0.10, 0.07), (0.35, 0.22, 0.12), (0.55, 0.55, 0.55)],
     "full_beard": [(0.14, 0.10, 0.07), (0.35, 0.22, 0.12), (0.62, 0.62, 0.62), (0.78, 0.74, 0.68)],
+    "fur_hat": [(0.30, 0.20, 0.13), (0.17, 0.12, 0.09), (0.42, 0.40, 0.38), (0.09, 0.08, 0.08)],
 }
 TINT_SLOT = {"flat_cap": "hat", "knit_beanie": "hat", "baseball_cap": "hat", "sun_hat": "hat", "headscarf": "hat",
              "chef_toque": "hat", "backpack": "bag", "shoulder_bag": "bag", "string_bag": "bag",
              "shopping_bag": "bag", "scarf": "neck", "waist_apron": "apron", "bib_apron": "apron",
              "glasses": "glasses", "cane": "cane", "mustache": "facial_hair", "short_beard": "facial_hair",
-             "full_beard": "facial_hair"}
+             "full_beard": "facial_hair", "fur_hat": "hat"}
 
 _HEAD_KINDS = {"flat_cap", "knit_beanie", "baseball_cap", "sun_hat", "headscarf", "chef_toque", "glasses", "mustache",
-               "short_beard", "full_beard"}
+               "short_beard", "full_beard", "fur_hat"}
 _img_cache = {}
 _tile_dir = None
 _tiles_written = []
@@ -1275,10 +1276,87 @@ def b_knit_beanie(F, p):
     o = off(az, rim(az), 1.0)
     rows = np.concatenate([rows, F.HP(az, rim(az), o - cuff - 0.0015)[None], F.HP(az, rim(az) + D(9), o - cuff - 0.0025)[None]], 0)
     _dome_mesh(mb, F, rows, "knit")
-    if p.get("pompom", False):
+    if p.get("pompom", p.get("style") == "bobble"):        # (style "bobble": the winter looks' children)
         top = rows[0][0]
         _knob(mb, F, top + np.array([0, 0, 0.012 * hs]), (0.022 * hs,) * 3, "knit", n=(7, 12))
     return _hat_obj(mb, F, "knit_beanie", p, "knit", rough=0.95)
+
+
+def b_fur_hat(F, p):
+    """A winter fur hat (the winter looks): style "ushanka" (default) a crown close over the head with a thick fur
+    band of the flaps tied up all round it, the front flap turned up higher; style "round" a soft fur dome, thick
+    all over (women's). Felt tile, tinted in fur colours; the fur's bulk and its soft lumps are in the shape."""
+    hs = F.hs
+    mb = MB()
+    mb.tile = "felt"
+    r = np.random.default_rng(int(p.get("seed", 0)) + 29)
+    rnd_ph = r.uniform(0, 2 * PI, 4)
+    round_ = p.get("style") == "round"
+    side_rim = F.ear_el - D(6 if round_ else 11)
+
+    def rim(az):
+        a = np.abs(az)
+        return np.interp(a, [0, D(30), D(62), D(95), D(125), D(160), PI],
+                         [D(26), D(25), side_rim + D(5), side_rim, side_rim + D(1), D(-4), D(-6)])
+    base = 0.0022 + 0.0008 * hs
+    if round_:
+        bulk = float(r.uniform(0.010, 0.013)) * hs
+        band_h = D(30)
+    else:
+        bulk = float(r.uniform(0.016, 0.021)) * hs                           # the tied-up flaps' fur
+        band_h = D(float(r.uniform(34, 40)))                                # the flaps reach most of the way up
+    crown = (0.010 if round_ else 0.007) * hs                                 # the crown rounds up: no flat top
+
+    def band_height(az):
+        front = np.exp(-(az / D(38)) ** 2)
+        return band_h + (0 if round_ else D(3)) * front                       # the front flap turned up higher
+
+    def lumps(az, el):
+        return (0.0011 * np.sin(az * 11 + rnd_ph[0]) * np.sin(el * 7 + rnd_ph[1]) +
+                0.0007 * np.sin(az * 23 + rnd_ph[2]) * np.cos(el * 13 + rnd_ph[3]))
+
+    def off(az, el, t):
+        k = el - rim(az)
+        tt = np.clip(t, 0, 1)
+        dome = crown * (1 - tt) ** 1.3
+        if round_:
+            fur = bulk + dome
+            edge = 0.7 + 0.3 * _sm(D(-1), D(6), k)
+            return base + fur * edge + 1.6 * lumps(az, el)
+        return base + 0.003 * hs + dome + lumps(az, el)
+    rows, az = dome_rows(F, rim, off, 32, 14, lip=0.0, ease=0.85)
+    if not round_:
+        # the tied-up flaps make a fur wall: near upright from the rim to the band's top (the head narrows inside it,
+        # the fur gets thicker), then it rounds over into the crown; ushankas are drums, not domes
+        d = rows - F.c
+        hr = np.linalg.norm(d[..., :2], axis=-1)
+        el = np.arcsin(np.clip(d[..., 2] / np.maximum(np.linalg.norm(d, axis=-1), 1e-9), -1, 1))
+        k = el - rim(az)[None, :]
+        wall = hr[-1] + 0.85 * bulk                                           # the rim's radius plus the fur
+        bh = band_height(az)[None, :]
+        up = np.clip(k / np.maximum(bh, 1e-6), 0, 1)
+        wall_k = wall[None, :] * (1 - 0.03 * up ** 1.5)                       # leaning in a little
+        bl = 1 - _sm(bh - D(8), bh + D(6), k)
+        tgt = np.maximum(hr + 0.55 * bulk * bl, wall_k * bl + hr * (1 - bl))     # the band is the widest part
+        scale = tgt / np.maximum(hr, 1e-9)
+        rows = rows.copy()
+        rows[..., 0] = F.c[0] + d[..., 0] * scale
+        rows[..., 1] = F.c[1] + d[..., 1] * scale
+        rows[..., 2] += (0.004 * hs * bl * up)                                # the flaps' top edge stands a bit proud
+    o = off(az, rim(az), 1.0)
+    if round_:
+        lip1 = F.HP(az, rim(az) - D(1.5), o * 0.55)
+    else:                                                                       # the wall's rounded underside
+        last = rows[-1]
+        dd = last - F.c
+        lip1 = F.c + dd * np.array([0.93, 0.93, 1.0]) - np.array([0, 0, 0.005 * hs])
+    rows = np.concatenate([rows, lip1[None], F.HP(az, rim(az) + D(4), 0.0015 + 0 * o)[None]], 0)
+    _dome_mesh(mb, F, rows, "felt")
+    if not round_:
+        # the ties of the flaps on the crown: a little knot
+        top = rows[0][0]
+        _knob(mb, F, top + np.array([0, 0.004, -0.001]), (0.009 * hs, 0.006 * hs, 0.004 * hs), "felt", n=(5, 8))
+    return _hat_obj(mb, F, "fur_hat", p, "felt", rough=0.98)
 
 
 def b_sun_hat(F, p):
@@ -1344,7 +1422,8 @@ def b_headscarf(F, p):
     hs = F.hs
     base = 0.0025 + 0.0010 * hs
     mb = MB()
-    mb.tile = "cotton"
+    tile = "felt" if p.get("style") == "wool" else "cotton"     # a woollen shawl (the winter looks), else a cotton print
+    mb.tile = tile
     ear = F.ear_el
     nape = -D(30)
 
@@ -1360,7 +1439,7 @@ def b_headscarf(F, p):
         folds = 0.0016 * np.sin(az * 9.0 + 1.3) * tt ** 1.5 * (0.4 + 0.6 * back)
         return base + (0.0025 + 0.011 * back * tt ** 1.2) * hs * np.sin(PI * (0.15 + 0.7 * tt)) + folds
     rows, az = dome_rows(F, rim, off, 36, 10, lip=0.0035)
-    tile_m = TILE_M["cotton"]
+    tile_m = TILE_M[tile]
     P = rows
     # hybrid UVs (planar on top, cylindrical on the sides) so the print is not pinched at the crown
     R, C = P.shape[:2]
@@ -1392,7 +1471,7 @@ def b_headscarf(F, p):
         tn = np.tile(out, (len(tp), 1))
         Pt = sweep_grid(tp, tn, np.linspace(0.018, 0.026, len(tp)) * hs, 0.004, 4)
         mb.grid(Pt, sweep_uv(Pt, tile_m), W1("head"), out="ring")
-    return _finish(mb, F, "headscarf", "headscarf", "cotton", True, "Cloth", p, 0.9, push=0.002)
+    return _finish(mb, F, "headscarf", "headscarf", tile, True, "Cloth", p, 0.9, push=0.002)
 
 
 # ----------------------------------------------------------------------------------------------

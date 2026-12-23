@@ -157,6 +157,7 @@ def main():
     ap.add_argument("--only", default="", help="models (R_x,R_y)")
     ap.add_argument("--export", default=EXPORT)
     ap.add_argument("--atlases", default=ATLASES, help="where layout.json is (the UV0 tile check)")
+    ap.add_argument("--looks", default=LOOKS, help="the game's list of models (town_looks_winter.json: the winter ones)")
     a = ap.parse_args()
     tiles, note = None, ""
     lay = os.path.join(a.atlases, "layout.json")
@@ -165,7 +166,7 @@ def main():
             tiles = tiles_of(json.load(f))
     elif np is not None:
         note = " (no %s: UV0 checked against 0..1 only)" % lay
-    with open(LOOKS, encoding="utf-8") as f:
+    with open(a.looks, encoding="utf-8") as f:
         looks = json.load(f)["people"]
     want = {v["model"].split("/")[-1]: v["hash"] for v in looks.values()}
     only = {m.strip() for m in a.only.split(",") if m.strip()}
