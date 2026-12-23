@@ -1477,6 +1477,14 @@ def axis(L):
     def clear(x, y):
         return all(math.hypot(x - ox, y - oy) > 2.5 for ox, oy in near)
 
+    def off_wall(s, y):
+        # a run's first lamp at a grand stair's top lands in the terrace wall's block (check_plan): step past it inland
+        for i in range(len(C.WALLS)):
+            ws = C.wall_s(i, y)
+            if ws - 0.5 < s < ws + C.WALL_DEPTH + 0.5 and C.city_mask(y) > 0.99:
+                return ws + C.WALL_DEPTH + 0.8
+        return s
+
     for t, s0, s1 in axis_runs(P):
         z = P.tz[t]
         n = max(1, int(round((s1 - s0) / AXIS_STEP)))
@@ -1484,14 +1492,14 @@ def axis(L):
         for k in range(n + 1 if s1 - s0 > AXIS_STEP * 0.6 else 1):
             s = s0 + k * step if n > 0 else (s0 + s1) / 2
             for side in (-1.0, 1.0):
-                x, y = at(s, AXIS_Y + side * AXIS_DY)
+                x, y = at(off_wall(s, AXIS_Y + side * AXIS_DY), AXIS_Y + side * AXIS_DY)
                 if clear(x, y):
                     L.lamp(x, y, z, area="axis")
     w1 = P.d_stairs.get("ST-AXIS-W1")
     if w1:
         s = W.inland(*w1["top"][:2]) + 4.0
         for side in (-1.0, 1.0):
-            x, y = at(s, AXIS_Y + side * AXIS_W1_DY)
+            x, y = at(off_wall(s, AXIS_Y + side * AXIS_W1_DY), AXIS_Y + side * AXIS_W1_DY)
             if clear(x, y):
                 L.lamp(x, y, P.tz["T1"], area="axis")
 
