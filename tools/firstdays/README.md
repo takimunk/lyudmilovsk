@@ -58,7 +58,9 @@ ground position), `booth` (the owner's goods and prices from BoothOwner.h), `tex
 
 ## Owners (night of 2026-12-22/23)
 
-- `firstdays.py`, `quests.py` (the quest follower), this README: branch interact-1222-r16p.
+- `firstdays.py`, `quests.py` (the quest follower `Player`, and `Focused`: the same follower taking no offers,
+  `--player quests:Focused`; its findings must be explained in `quests_focused_allow.json`), this README: branch
+  interact-1222-r16p. Suite rows `firstdays.quests`, `firstdays.quests_focused` (tools/run_all_suites.sh).
 - `wander.py` (the wanderer: barks, boards, map markers) and `birds.py` (the bird player): their own agents, on top of
   `origin/interact-1222-r16p`. Extend the driver only by adding methods; keep the verbs' meaning.
 

@@ -445,11 +445,14 @@ class Game:
         return [o for i, o in enumerate(s.objectives) if i >= len(p.counts) or p.counts[i] < o.need]
 
     def next_step(self):
+        """The first open objective in the journal's order that the day-player can model (else the first at all)."""
+        first = None
         for d, p in self.active():
-            objs = self.open_objectives(d, p)
-            if objs:
-                return d, objs[0]
-        return None
+            for o in self.open_objectives(d, p):
+                first = first or (d, o)
+                if any(w.kind != 'unmodelled' for w in self.ways(o, self._hour_mark)):
+                    return d, o
+        return first
 
     # ---------------------------------------------------------------- where and when an objective can be done
     def ways(self, o, dt=None):
