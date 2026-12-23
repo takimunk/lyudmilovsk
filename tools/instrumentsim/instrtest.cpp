@@ -302,6 +302,72 @@ int main(int Argc, char** Argv)
 	CHECK(Starters >= 2);
 	CHECK(Guitar >= 6);
 	CHECK(Sing >= 4);
+	// the bonfire's song: every sung tune has its lines in all three languages (line.town.sing_<id>.<n>, the town talk's
+	// strings; the game counts them as the tune starts), sung in their order, each once, the first as the melody starts,
+	// far enough apart to be read (a bubble is up 2.5 to 7 s), and a fire found mid-tune joins at the line it has come to
+	{
+		std::string Lang[3];
+		const char* const Langs[3] = { "ru", "en", "ja" };
+		for (int L = 0; L < 3; ++L)
+		{
+			std::ifstream LF(std::string("../../unreal/Lyudmilovsk/Content/Localization/barks/strings_") + Langs[L] + ".json");
+			std::stringstream LB;
+			LB << LF.rdbuf();
+			Lang[L] = LB.str();
+		}
+		for (const FTune& T : Tunes)
+		{
+			if (!T.bSing)
+			{
+				continue;
+			}
+			CHECK(T.bGuitar);
+			int Lines = 0;
+			for (int N = 1; N <= 12; ++N)
+			{
+				const std::string Key = "\"line.town.sing_" + T.Id + "." + std::to_string(N) + "\"";
+				int In = 0;
+				for (const std::string& Words : Lang)
+				{
+					In += Words.find(Key) != std::string::npos ? 1 : 0;
+				}
+				CHECK(In == 0 || In == 3);
+				if (In == 0)
+				{
+					break;
+				}
+				Lines = N;
+			}
+			CHECK(Lines >= 2);
+			const double Spb = T.SecondsPerBeat();
+			std::vector<double> SungAt;
+			int Next = 0;
+			bool bOneByOne = true;
+			for (double Beat = -FRhythm::LeadBeats; Beat <= T.Beats + 1.0; Beat += 1.0 / (60.0 * Spb))
+			{
+				const int Due = SungLinesDue(Beat, T.Beats, Lines);
+				bOneByOne = bOneByOne && Due >= Next && Due <= Next + 1;
+				if (Due > Next)
+				{
+					SungAt.push_back(Beat * Spb);
+					Next = Due;
+				}
+			}
+			CHECK(bOneByOne);
+			CHECK((int)SungAt.size() == Lines);
+			CHECK(!SungAt.empty() && SungAt[0] >= 0.0 && SungAt[0] < 0.05);
+			double Gap = 1e9;
+			for (size_t I = 1; I < SungAt.size(); ++I)
+			{
+				Gap = std::min(Gap, SungAt[I] - SungAt[I - 1]);
+			}
+			std::printf("song %-15s %d lines, %.1f s apart\n", T.Id.c_str(), Lines, Gap);
+			CHECK(Gap >= 3.0);
+			// by the fire from half way: the line due there, not every one before it
+			CHECK(SungLinesDue(T.Beats * 0.5, T.Beats, Lines) >= 1 + Lines / 2 - 1);
+			CHECK(SungLinesDue(T.Beats * 2.0, T.Beats, Lines) == Lines);
+		}
+	}
 	// bad input is told, not swallowed
 	{
 		std::vector<std::string> E2;

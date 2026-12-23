@@ -290,7 +290,7 @@ bool ULyudInstruments::Open(bool bGuitar)
 	DoneIx = -1;
 	PlayingFor = 0.f;
 	PeopleTimer = 0.f;
-	SingTimer = 2.f;
+	SingLines = SingNext = 0;
 	FVector Fire;
 	bByFire = bGuitar && FindBonfire(Fire);
 
@@ -878,6 +878,22 @@ bool ULyudInstruments::StartTune(const FString& Id, bool bAuto)
 	DoneTune.Reset();
 	DoneIx = -1;
 	HitShown = 0;
+	// the bonfire's song for it: its lines are counted once here (the words the town talk has for them), sung in order
+	SingNext = 0;
+	SingLines = 0;
+	if (T.bSing && bGuitarNow)
+	{
+		for (int32 L = 1; L <= 12; ++L)
+		{
+			const FString Key = FString::Printf(TEXT("line.town.sing_%s.%d"), *Id, L);
+			const FString Words = LyudText::Get(Key).ToString();
+			if (Words.IsEmpty() || Words == Key)
+			{
+				break;
+			}
+			SingLines = L;
+		}
+	}
 	Game->Start(Book->Tunes[Ix], MusicClock());
 	UE_LOG(LogLyudInstr, Display, TEXT("Instruments: playing %s (%d notes, %.0f bpm)"), *Id, T.NumPlayed(), T.Bpm);
 	return true;
@@ -943,6 +959,21 @@ void ULyudInstruments::TickGame(double Now)
 		}
 	}
 	PlayingFor = FMath::Max(PlayingFor, 0.01f);
+	// by a bonfire the circle sings the tune's words with him: line by line in their order, each when its share of the tune
+	// comes (they were picked at random from the set, every 4.5 s whatever the tune: the third line before the first)
+	// (the lines due are counted on away from a fire too, so one found mid-tune joins at the line it has come to)
+	if (SingNext < SingLines)
+	{
+		const int32 Due = LyudTunes::SungLinesDue(Game->BeatAt(Now), T.Beats, SingLines);
+		if (Due > SingNext)
+		{
+			SingNext = Due;
+			if (bByFire)
+			{
+				Sing(Due - 1);
+			}
+		}
+	}
 	if (Game->bDone)
 	{
 		FinishTune();
@@ -1076,15 +1107,9 @@ void ULyudInstruments::TickPeople(float DeltaTime)
 	{
 		Life->OnPersonEvent.Broadcast(Noticer, TEXT("hero_plays"), -1);
 	}
-	// by a bonfire with the guitar, the circle sings the tune's words with him (a line every few seconds, one voice at a time)
-	if (bByFire && GameTune >= 0 && Book->Tunes[GameTune].bSing && (SingTimer -= 1.5f) <= 0.f)
-	{
-		SingTimer = 4.5f;
-		Sing();
-	}
 }
 
-void ULyudInstruments::Sing()
+void ULyudInstruments::Sing(int32 Line)
 {
 	UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
 	ULyudTownTalkSubsystem* Talk = ULyudTownTalkSubsystem::Get(this);
@@ -1093,7 +1118,8 @@ void ULyudInstruments::Sing()
 	{
 		return;
 	}
-	const FName Event(*(TEXT("hero_sing_") + TuneId(GameTune)));
+	// the line itself (town talk's set hero_sing_<tune>, line.town.sing_<tune>.<n>), one voice of the circle at a time
+	const FString LineKey = FString::Printf(TEXT("town.sing_%s.%d"), *TuneId(GameTune), Line + 1);
 	TArray<int32, TInlineAllocator<16>> Round;
 	const int32 N = Life->NumPeople();
 	for (int32 Id = 0; Id < N && Round.Num() < 16; ++Id)
@@ -1113,7 +1139,7 @@ void ULyudInstruments::Sing()
 		const int32 Id = Round[FMath::RandRange(0, Round.Num() - 1)];
 		FPersonInfo Info;
 		AActor* Actor = Life->GetPerson(Id, Info) ? Info.Actor.Get() : nullptr;
-		if (IsValid(Actor) && !Actor->IsHidden() && Talk->SayEvent(Actor, Event, Id))
+		if (IsValid(Actor) && !Actor->IsHidden() && Talk->SayLine(Actor, LineKey, Id))
 		{
 			Life->ReactManner(Id, TEXT("sway"), 3.f);
 			return;

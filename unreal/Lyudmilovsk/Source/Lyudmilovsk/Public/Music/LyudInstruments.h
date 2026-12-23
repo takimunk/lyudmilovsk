@@ -177,10 +177,13 @@ private:
 	bool bByFire = false;
 	float PeopleTimer = 0.f;
 	float PlayingFor = 0.f;
-	float SingTimer = 0.f;
+	/** The bonfire's song: how many lines the tune playing has (line.town.sing_<tune>.<n>, counted as it starts) and the next
+	 *  to be sung; the lines come in their order, spread over the tune (line i at beat i * Beats / lines). */
+	int32 SingLines = 0;
+	int32 SingNext = 0;
 	void TickPeople(float DeltaTime);
 	void Applause(int32 Stars);
-	void Sing();
+	void Sing(int32 Line);
 	bool FindBonfire(FVector& Out) const;
 
 	// the town: pianos open the keyboard, the sheet music teaches tunes
