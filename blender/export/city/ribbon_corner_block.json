@@ -862,7 +862,12 @@
    "lumens": 1100,
    "colour": "#FFD9A8",
    "kind": "lobby",
-   "radius": 10
+   "radius": 10,
+   "aim": [
+    0.0,
+    -1.0,
+    -0.75
+   ]
   },
   {
    "pos": [
@@ -873,7 +878,12 @@
    "lumens": 1100,
    "colour": "#FFD9A8",
    "kind": "lobby",
-   "radius": 10
+   "radius": 10,
+   "aim": [
+    0.0,
+    -1.0,
+    -0.75
+   ]
   }
  ],
  "things": [
