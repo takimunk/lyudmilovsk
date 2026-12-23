@@ -10,7 +10,9 @@
 #include "GameFramework/PlayerController.h"
 #include "Audio/LyudSoundscape.h"
 #include "Components/CapsuleComponent.h"
+#include "EngineUtils.h"
 #include "HeroCharacter.h"
+#include "NpcDialogue.h"
 #include "HeroReachComponent.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
@@ -340,7 +342,16 @@ void ABoothOwner::TickTrade()
 		PromptLanguage = LyudText::Language();
 	}
 	bTradePrompt = true;
+	// (not over a talk going on with him: the shop screen came up over the talk's panel with his voice still going; T after it)
+	bool bTalking = false;
 	if (PC->WasInputKeyJustPressed(EKeys::T))
+	{
+		for (TActorIterator<ANpcTalkDirector> It(GetWorld()); It; ++It)
+		{
+			bTalking = bTalking || It->IsTalking();
+		}
+	}
+	if (PC->WasInputKeyJustPressed(EKeys::T) && !bTalking)
 	{
 		UI->SetPrompt(this, FText::GetEmpty());
 		bTradePrompt = false;
