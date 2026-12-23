@@ -391,6 +391,16 @@
    "topic": "banya"
   },
   {
+   "event": "yard",
+   "target": "hide_*",
+   "topic": "yard_hide"
+  },
+  {
+   "event": "yard",
+   "target": "seek*",
+   "topic": "yard_seek"
+  },
+  {
    "event": "winter",
    "target": "swim",
    "topic": "walrus"
@@ -1213,6 +1223,28 @@
   },
   {
    "id": "snow_play",
+   "rank": 56,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "yard_hide",
+   "rank": 56,
+   "slot": "",
+   "doodle": "",
+   "once": false,
+   "filler": false,
+   "one": 0,
+   "many": 0,
+   "plain": 3
+  },
+  {
+   "id": "yard_seek",
    "rank": 56,
    "slot": "",
    "doodle": "",

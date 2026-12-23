@@ -1,5 +1,6 @@
 // Children's games in the yards: the game side (Public/People/LyudYardGames.h, docs/yard_games.md).
 #include "People/LyudYardGames.h"
+#include "Audio/LyudSoundscape.h"
 
 #include "YardGames.h"
 #include "PeopleSim.h"
@@ -34,6 +35,8 @@
 #include "Plants/ProceduralForest.h"
 #include "Plants/ProceduralPlant.h"
 #include "UI/LyudGameScreen.h"
+#include "People/LyudFriends.h"
+#include "UI/LyudQuests.h"
 
 // (named, not anonymous: unity builds put files of this folder together, and other files have helpers of these names)
 namespace LyudYardDraw
@@ -231,6 +234,8 @@ void ULyudYardGames::OnWorldBeginPlay(UWorld& InWorld)
 		// the bushes are planted one a tick near the camera, most of them after the load is applied: their records wait
 		Saves->OnAfterLoad.AddWeakLambda(this, [this](ULyudSaveGame* Save)
 		{
+			// the game he was in belongs to the game left (the children's games are not saved): out of it without a word
+			ForgetHero();
 			BushRecords.Reset();
 			if (!Save)
 			{
@@ -244,6 +249,7 @@ void ULyudYardGames::OnWorldBeginPlay(UWorld& InWorld)
 				}
 			}
 		});
+		Saves->OnNewGame.AddWeakLambda(this, [this]() { ForgetHero(); });
 		// after the actors were written: the bushes not planted yet keep what the loaded game had for them
 		Saves->OnBeforeSave.AddWeakLambda(this, [this](ULyudSaveGame* Save)
 		{
@@ -265,6 +271,16 @@ void ULyudYardGames::Deinitialize()
 		// the save subsystem outlives the level: its hooks to this one go with it
 		Saves->OnAfterLoad.RemoveAll(this);
 		Saves->OnBeforeSave.RemoveAll(this);
+		Saves->OnNewGame.RemoveAll(this);
+	}
+	if (bCountHand)
+	{
+		const AHeroCharacter* CountHero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+		if (UHeroReachComponent* CountReach = CountHero ? CountHero->FindReach() : nullptr)
+		{
+			CountReach->ClearHold(this);
+		}
+		bCountHand = false;
 	}
 	TArray<int32> Ids;
 	Shown.GetKeys(Ids);
@@ -278,6 +294,20 @@ void ULyudYardGames::Deinitialize()
 	}
 	Model.Reset();
 	Super::Deinitialize();
+}
+
+void ULyudYardGames::ForgetHero()
+{
+	// (his uid first: the leave and an end it brings are then nobody's he is told of)
+	HeroGameUid = -1;
+	bHeroFoundThisRound = false;
+	bHeroWasCounting = false;
+	bHeroCountingNow = false;
+	if (Model.IsValid() && Model->HeroGame() >= 0)
+	{
+		Model->HeroLeave();
+	}
+	PromptByKey(nullptr);
 }
 
 bool ULyudYardGames::Ensure()
@@ -742,6 +772,7 @@ void ULyudYardGames::Tick(float DeltaTime)
 	Model->Step(DeltaTime);
 	HandleEvents();
 	UpdateHero(DeltaTime);
+	HoldCountingHand();
 	Present(DeltaTime);
 	DrawProps();
 }
@@ -781,6 +812,8 @@ void ULyudYardGames::HandleEvents()
 			{
 				bHeroFoundThisRound = true;
 				if (GS) GS->Toast(LyudText::Get(TEXT("yard.toast.found_you")));
+				// the child who found him says so over their head, as they do for each other (only a toast said it)
+				if (E.Other != LyudYard::HeroId) SayLine(E.Other, TEXT("line.yard.found"));
 			}
 			else if (E.Other != LyudYard::HeroId)
 			{
@@ -803,6 +836,18 @@ void ULyudYardGames::HandleEvents()
 					GS->Toast(LyudText::Get(TEXT("yard.toast.not_found")));
 				}
 			}
+			if (bHeros && HeroGi >= 0)
+			{
+				NoteHeroRound(Model->Games[(size_t)HeroGi], E.Other);
+			}
+			break;
+		case LyudYard::EEvent::Go:
+			// the count done, the seeker calls it out as they turn from the wall (the line was written, never said)
+			if (E.Who != LyudYard::HeroId) SayLine(E.Who, TEXT("line.yard.go"));
+			break;
+		case LyudYard::EEvent::Saved:
+			// a hider who ran home before the seeker (it came and went without a word)
+			SayLine(E.Who, TEXT("line.yard.saved"));
 			break;
 		case LyudYard::EEvent::Tagged:
 			SayLine(E.Other, TEXT("line.yard.tagged"));
@@ -834,9 +879,68 @@ void ULyudYardGames::HandleEvents()
 	Model->Events.clear();
 }
 
+void ULyudYardGames::HoldCountingHand()
+{
+	// counting at the wall, his hand is up over his eyes, no peeking (the children count with their hands on their faces;
+	// he stood there with his arms down for the whole count): the palm toward his face, the fingers across the brow, the
+	// view looking out under it; it goes as the count ends, as he walks off or is taken out of the game
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	UHeroReachComponent* Reach = Hero ? Hero->FindReach() : nullptr;
+	if (!Reach)
+	{
+		bCountHand = false;
+		return;
+	}
+	const bool bWant = bHeroCountingNow && !Hero->IsHandTaken() && !Reach->HeldItem() && !UBirdFlightSubsystem::IsBird(this);
+	if (bWant)
+	{
+		FHeroHoldPose Eyes;
+		Eyes.Pos = FVector(26.f, 3.f, 3.f);
+		Eyes.FingerDir = FVector(-0.15f, -1.f, 0.35f).GetSafeNormal();
+		Eyes.PalmNormal = FVector(-1.f, 0.f, -0.15f).GetSafeNormal();
+		Eyes.Curl = 0.18f;
+		Eyes.PitchFollow = 1.f;
+		Eyes.BlendTime = 0.35f;
+		Reach->SetHold(Eyes, this, EHeroHoldPriority::Offer);
+		bCountHand = true;
+	}
+	else if (bCountHand)
+	{
+		Reach->ClearHold(this);
+		bCountHand = false;
+	}
+}
+
+void ULyudYardGames::NoteHeroRound(const LyudYard::FGame& G, int32 Left)
+{
+	// a round played with them stays: the diary's day (topics yard_hide / yard_seek), the town's news and circles hear of it
+	// (ULyudQuests::Notify "yard"), and every child in the round knows him a little better (once a day each, as a circle's
+	// meeting does). Waiting for the next round is no round played.
+	const LyudYard::FKid* Hero = G.Find(LyudYard::HeroId);
+	const bool bSeeker = G.Seeker == LyudYard::HeroId;
+	if (!Hero || (Hero->bPending && !bSeeker))
+	{
+		return;
+	}
+	const TCHAR* Outcome = bSeeker ? (Left == 0 ? TEXT("seek_all") : TEXT("seek")) : (bHeroFoundThisRound ? TEXT("hide_found") : TEXT("hide_won"));
+	ULyudQuests::Notify(this, TEXT("yard"), Outcome);
+	if (ULyudFriends* Friends = ULyudFriends::Get(this))
+	{
+		for (const LyudYard::FKid& K : G.Kids)
+		{
+			if (K.Id >= 0 && !K.bPending)
+			{
+				Friends->OnCircle(K.Id);
+			}
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("LyudYardGames: the hero's round of hide-and-seek: %s (%d still hidden)"), Outcome, Left);
+}
+
 void ULyudYardGames::UpdateHero(float DeltaTime)
 {
 	(void)DeltaTime;
+	bHeroCountingNow = false;
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	ULyudGameScreen* GS = ULyudGameScreen::Get(this);
 	UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
@@ -911,6 +1015,7 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 	if (G.Count > 0.f)
 	{
 		bHeroWasCounting = true;
+		bHeroCountingNow = true;
 		PromptByKey(TEXT("yard.toast.counting"), FMath::CeilToInt(G.Count));
 		return;
 	}
@@ -1119,6 +1224,11 @@ void ULyudYardGames::DrawProps()
 	// (the rope's middle and the bags stay where they are: their ground is kept, Tick drops it once a second)
 	RopeGround.SetNum(LyudYardDraw::MaxDrawn);
 	PostGround.SetNum(T->Posts.Num());
+	BallUidWas.SetNum(T->Balls.Num());
+	BallVelWas.SetNum(T->Balls.Num());
+	BallPosWas.SetNum(T->Balls.Num());
+	ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this);
+	const FVector Cam = CameraLocation();
 	for (const LyudYard::FGame& G : Model->Games)
 	{
 		if (!Drawn.Contains(G.Uid) || G.Phase != LyudYard::EPhase::Play)
@@ -1151,9 +1261,26 @@ void ULyudYardGames::DrawProps()
 			const LyudYard::FBall& B = G.Ball;
 			const float Z0 = GroundAt(Probe, FVector2D(B.Pos.X * 100.0, B.Pos.Y * 100.0), A.Z * 100.f);
 			const FVector Axis = FVector(-B.Vel.Y, B.Vel.X, 0.0).GetSafeNormal(UE_SMALL_NUMBER, FVector::YAxisVector);
+			const int32 Slot = BallUsed;
 			UStaticMeshComponent* C = T->Balls[BallUsed++];
-			C->SetWorldTransform(FTransform(FQuat(Axis, B.Spin), LyudYardDraw::ToUE(B.Pos, Z0 + 10.5f + B.Z * 100.f), FVector(0.21)));
+			const FVector BallAt = LyudYardDraw::ToUE(B.Pos, Z0 + 10.5f + B.Z * 100.f);
+			C->SetWorldTransform(FTransform(FQuat(Axis, B.Spin), BallAt, FVector(0.21)));
 			C->SetVisibility(true);
+			// a kick, a keeper's save, the ball off the field's edge: heard where it is (it flew about in silence). Its speed
+			// turned at once this frame, the same game's ball, not put back on the spot after a goal; near enough to hear.
+			const FVector2D BallVel(B.Vel.X, B.Vel.Y), BallPos(B.Pos.X, B.Pos.Y);
+			if (BallUidWas[Slot] == G.Uid && FVector2D::DistSquared(BallPos, BallPosWas[Slot]) < 1.5 * 1.5 && Scape
+				&& FVector::DistSquared(BallAt, Cam) < FMath::Square(4000.0))
+			{
+				const double Knock = FVector2D::Distance(BallVel, BallVelWas[Slot]);
+				if (Knock > 2.5)
+				{
+					Scape->PlayEffect(TEXT("sail_bump_plastic"), BallAt, FMath::Clamp(0.12f + 0.035f * (float)Knock, 0.12f, 0.5f));
+				}
+			}
+			BallUidWas[Slot] = G.Uid;
+			BallVelWas[Slot] = BallVel;
+			BallPosWas[Slot] = BallPos;
 			// the goals: two schoolbags a goal
 			const LyudYard::FV2 F = LyudYard::FV2::Dir(A.FieldYaw);
 			const LyudYard::FV2 L(-F.Y, F.X);
