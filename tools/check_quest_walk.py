@@ -477,7 +477,7 @@ def check_hints(t, allow, used, verbose):
                     who = low(o.target.split('@')[-1])
                     spots = [sp for sp in people.get(who, []) if sp[2] != 'home']
                     if who in people and not spots:
-                        stats['person free all day (home only)'] = stats.get('person free all day (home only)', 0) + 1
+                        stats['person without a duty spot (home only, the club)'] = stats.get('person without a duty spot (home only, the club)', 0) + 1
                         continue
                     if not spots:
                         seen_unknown.add(who)
