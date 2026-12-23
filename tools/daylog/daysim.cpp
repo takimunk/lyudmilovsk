@@ -317,6 +317,9 @@ int main(int Argc, char** Argv)
 			{ "yard", "seek_all", "yard_seek" },
 			{ "do", "pu_bakery_cat", "cat" }, { "reach", "beach", "place" }, { "do", "tch_call", "phone_call" }, { "do", "xk1_phone", "phone_call" },
 			{ "do", "xk3_weigh", "fortune" }, { "do", "tch_globe", "fortune" },
+			// the naked-eye sky is not the telescope; a radio amateur's set is not the broadcast radio (docs/audits/quest_walk_m_1222.md)
+			{ "observe", "meteor", "night_sky" }, { "observe", "satellite", "night_sky" }, { "observe", "shower_perseids", "night_sky" },
+			{ "do", "t1h4_dx", "ham" }, { "do", "singh_radio", "ham" }, { "do", "pump_room", "pump_room" },
 			// the weekend fair (docs/weekend_fair.md "In the town"): the tea tent is the fair's, not tea at home
 			{ "stamp", "wfair_rides/chain", "fair_chain" }, { "stamp", "wfair_rides/boats", "fair_boats" },
 			{ "stamp", "wfair_rides/carousel", "fair_carousel" }, { "stamp", "wfair_rides/wheel", "fair_wheel" },

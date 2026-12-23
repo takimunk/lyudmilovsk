@@ -1391,7 +1391,8 @@
        "event": "do",
        "target": "hall_props"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "show",

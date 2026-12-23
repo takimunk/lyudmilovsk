@@ -1083,6 +1083,7 @@
     },
     {
      "id": "find",
+     "no_skip": true,
      "objectives": [
       {
        "id": "clock",
