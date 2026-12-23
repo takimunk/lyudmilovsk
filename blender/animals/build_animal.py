@@ -439,6 +439,11 @@ def weights_for(P, piece, ob=None):
         W["head"] = np.where(upper, hj, np.where(lower, 0.0, W["head"]))
     tot = sum(W[n] for n in names)
     W = {n: W[n] / np.maximum(tot, 1e-9) for n in names}
+    if B.get("_shut_mouth") and "jaw" in W and "head" in W:
+        # no lip cut (--shut-mouth): the whole muzzle on the skull, so nothing (a clip, the engine's bark) can open
+        # the uncut lips and stretch the skin
+        W["head"] = W["head"] + W["jaw"]
+        W["jaw"] = np.zeros_like(W["jaw"])
     if B.get("kind") == "dog" and "head" in W:
         # the skull is rigid (Dima, 2026-10-29: a turning head bent the muzzle out of shape): where the head and the
         # jaw hold most of a vertex they take all of it, and the blend into the neck is kept to a short band
@@ -663,6 +668,27 @@ def eyes():
     return out
 
 
+MOUTH_MIN_FACES = 20      # LOD0's lip cut on a dog's head: 26-43 faces with a right head.json (Laika, Mutt, Shepherd)
+SHUT_MOUTH = "--shut-mouth" in FLAGS
+
+
+def no_head_json(why):
+    """The stop when a generated dog's head has no usable lip line: without one the mouth cut misses the lips (Maru
+    2026-12-23: 9 faces, the jaw stayed shut in mouth_open and the inside of the mouth poked through the muzzle)."""
+    hj = os.path.join("blender", "animals", "gen", BREED, "head.json")
+    return ("\n*** %s, --gen: %s.\n"
+            "A generated dog's mouth is cut along the head's real lip line, read off the body into %s\n"
+            "(\"mouth\": [[corner x, z], [front x, z]], \"eye\": [x, z], \"eyes\": [[x, y, z, r, nx, ny, nz] x2], metres,\n"
+            "the oriented body's frame; see gen/Laika/head.json). To make it:\n"
+            "  1. (only if gen/%s/model.glb is gone) in Unreal: UnrealEditor-Cmd Lyudmilovsk.uproject -run=pythonscript -script=\"export_animal_source.py %s\"\n"
+            "     (writes blender/animals/gen/%s/ue/)\n"
+            "  2. python3 blender/animals/head_probe.py %s   (or Blender -b --python blender/animals/head_probe.py -- %s)\n"
+            "     proposes gen/%s/head.proposed.json and renders gen/%s/ue/head_probe_*.png: check the red lip line lies\n"
+            "     on the lips and the green rings on the eyes, fix by hand if not, then save it as head.json\n"
+            "  3. rebuild. Or build with --shut-mouth to keep the lips whole and the jaw still (no barking mouth).\n"
+            % (BREED, why, hj, BREED, BREED, BREED, BREED, BREED, BREED, BREED))
+
+
 def mouth_frame():
     """The mouth line (corner -> front), its up and its side, from the template fitted onto the body."""
     corner, front = (np.array(v, float) for v in B["_mouth"])
@@ -702,10 +728,12 @@ def cut_mouth(ob):
     bm.to_mesh(ob.data)
     bm.free()
     log("mouth cut: %d faces" % len(cut))
+    n_cut = len(cut)
     if "--debug-mouth" in FLAGS:
         sel = (t > -0.05 * L) & (t < 1.08 * L) & (np.abs(P[:, 1]) < B["muzzle"][1] * 1.6)
         log("mouth corner", corner, "front", front, "L", L, "up", up, "muzzle", B["muzzle"], "in band x/y", int(sel.sum()),
             "h quantiles", np.quantile(h[sel], [0, 0.1, 0.5, 0.9, 1]) if sel.any() else None, "nose x", P[:, 0].max())
+    return n_cut
 
 
 def tuck(ob, body, margin):
@@ -807,6 +835,14 @@ def build_body_gen():
     """The generated body: cleaned, turned and scaled into the breed's frame, the skeleton fitted onto it; a ~400k copy
     kept for baking the normal map; LOD0 decimated to the budget (the generated UVs and texture kept)."""
     t0 = time.time()
+    # a dog's lip line first: without it the mouth cut misses the lips (checked before the long import)
+    if B.get("kind") == "dog" and not os.path.exists(os.path.join(ROOT, "blender", "animals", "gen", BREED, "head.json")):
+        if SHUT_MOUTH:
+            B["_shut_mouth"] = True
+            log("no gen/%s/head.json: --shut-mouth, the lips stay whole and the jaw still (no cut, no mouth parts, "
+                "every clip's jaw 0)" % BREED)
+        else:
+            raise SystemExit(no_head_json("no gen/%s/head.json" % BREED))
     if UE_SRC:
         ob = GF.import_ue(os.path.join(GEN_UE, "SK_%s.obj" % BREED), os.path.join(GEN_UE, "T_%s_%s.png" % (BREED, CO.COATS[BREED][0])))
         log("body from Unreal's export", GEN_UE)
@@ -1432,6 +1468,10 @@ def make_actions(arm, lib, only=None):
         if only and name not in only:
             continue
         frames = lib.sample(name, FPS)
+        if B.get("_shut_mouth"):
+            # a head with no lip cut keeps its mouth shut in every clip (Wiggle's and SitWag's pant, Bark, Play, ...)
+            for pose in frames:
+                pose["jaw"] = 0.0
         act = bpy.data.actions.new(name)
         act.use_fake_user = True
         arm.animation_data.action = act
@@ -1613,8 +1653,13 @@ def main():
     # weights and attributes per LOD
     WL, AL = [], []
     for o in lods:
-        if GEN and B.get("kind") == "dog":
-            cut_mouth(o)
+        if GEN and B.get("kind") == "dog" and not B.get("_shut_mouth"):
+            n_cut = cut_mouth(o)
+            if not WL and n_cut < MOUTH_MIN_FACES:
+                # LOD0's cut (the coarse LODs have fewer faces across the lips anyway): too few faces means the lip
+                # line is not on the lips, and the mouth would export broken
+                raise SystemExit(no_head_json("the mouth cut on LOD0 found only %d faces (fewer than %d): the lip line "
+                                              "in head.json misses the lips" % (n_cut, MOUTH_MIN_FACES)))
         Pv, Nv = verts_np(o), normals_np(o)
         W = weights_for(Pv, piece, o)
         if GEN and B.get("_tail_cut") and WL:
@@ -1726,11 +1771,11 @@ def main():
     for ob, bone in ([] if GEN and (B.get("eye_n") is None or B.get("painted_eyes")) else eyes()):
         ob.data.materials.append(eye_mat)
         skin_to(ob, arm, {bone: np.ones(len(ob.data.vertices))})
-    if B.get("kind") == "dog":
+    if B.get("kind") == "dog" and not B.get("_shut_mouth"):
         for ob, bone in mouth_parts(skin):
             skin_to(ob, arm, bone if isinstance(bone, dict) else {bone: np.ones(len(ob.data.vertices))})
-        if skin is not None:
-            bpy.data.objects.remove(skin)
+    if skin is not None:
+        bpy.data.objects.remove(skin)
     log("built %.1fs" % (time.time() - t0), "LOD0 with shells", sum(len(p.vertices) - 2 for p in lods[0].data.polygons), "tris")
     if "--previews" in FLAGS or (QUICK and not any(a.startswith("--blend=") for a in FLAGS)):
         L = 2.6 * H
@@ -1748,7 +1793,7 @@ def main():
                 render(nm, tuple(hx + np.array([hd * 0.85, -hd * 0.55, hd * 0.12])), tuple(hx), lens=85, res=(700, 600))
                 render(nm + "_front", tuple(hx + np.array([hd, 0.0, hd * 0.05])), tuple(hx), lens=85, res=(700, 600))
             pose_lids(arm, 0.0)
-        if B.get("kind") == "dog":
+        if B.get("kind") == "dog" and not B.get("_shut_mouth"):
             # the mouth open and the head turned: the skull must stay rigid, the teeth and tongue show
             pb = arm.pose.bones
             if "jaw" in pb:
@@ -1848,6 +1893,8 @@ def export(arm, lods, acts, lib, eye_mat):
            "eyes_at": [[c[0] * 100, -c[1] * 100, c[2] * 100, r * 100, n[0], -n[1], n[2]] for c, r, n in B.get("eyes_at") or []]
            if B.get("painted_eyes") else [],
            "fur": bool(LOD_SHELLS[0]),
+           # false for a dog built --shut-mouth (no lip cut, the jaw bone holds no skin): the jaw must stay still
+           "mouth": not B.get("_shut_mouth"),
            "coats": CO.COATS[BREED], "eyes": len(CO.EYES[BREED]), "strand_scale": B.get("strand_scale", 9.0 if CAT else 7.0),
            "clips": {n: {"seconds": lib.clips[n][0], "loop": lib.clips[n][1]} for n in acts},
            "speeds_cms": {k: round(float(v) * 100, 1) for k, v in lib.speeds.items()},

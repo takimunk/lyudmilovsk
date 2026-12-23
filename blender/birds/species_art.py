@@ -1063,3 +1063,80 @@ species("CarrionCrow", dict(get("HoodedCrow")["morph"], gloss_hue=0.68, bristles
     bare=dict(beak="#141416", beak_tip="#0e0e10", lower="#18181a", legs="#141416", iris="#120e0c", eyering="#141416", mouth="#5a4048",
               beak_rough=0.38),
 ))
+
+
+# ---------------------------------------------------------------- the underwing (2026-12-23), from below as a field guide shows it
+# tracts: uwmedian (median underwing coverts, the new middle row), uwmarginal (lesser / marginal coverts along the leading
+# edge), uwprimary (under primary coverts: the carpal patch), secondary_u / primary_u (the flight feathers' undersides, the
+# cards' lower layer; without them a feather's underside is its upper side's colour). A species without an entry keeps
+# "underwing" for every row and the upper colours under the flight feathers.
+UNDERWING = {
+    # Common buzzard: pale buff-white underwing coverts streaked and mottled brown, a dark brown carpal patch, the flight
+    # feathers pale grey-white below with fine dark bars and a broad dark trailing edge, dark finger tips
+    "CommonBuzzard": dict(styles={
+        "uw_cov": st("#d8c8aa", ("mottle", "#6a4e38", 0.6), ("arrow", "#7a5a40", 0.3, 0.72)),
+        "uw_marg": st("#a88a6a", ("mottle", "#5a3e2c", 0.5)),
+        "uw_carpal": st("#2e2018", ("fringe", "#4a3628", 0.2, "all")),
+        "uw_sec": st("#d6d2c8", ("bars", "#7a6e62", 6, 0.16), ("tip", "#2e241c", 0.13)),
+        "uw_prim": st("#dcd8ce", ("bars", "#7a6e62", 5, 0.14), ("tip", "#1e1812", 0.24)),
+    }, tracts={"underwing": "uw_cov", "uwmedian": "uw_cov", "uwmarginal": "uw_marg", "uwprimary": "uw_carpal",
+               "secondary_u": "uw_sec", "primary_u": "uw_prim"}),
+    # Golden eagle, adult: dark brown underwing coverts, greyer barred flight feathers with a dark trailing band
+    "GoldenEagle": dict(styles={
+        "uw_cov": st("#3a2a1c", ("mottle", "#5a4430", 0.35)),
+        "uw_marg": st("#2e2218", ("mottle", "#4a3826", 0.3)),
+        "uw_sec": st("#6a645c", ("bars", "#2e2822", 6, 0.3), ("tip", "#221a14", 0.16)),
+        "uw_prim": st("#5e5850", ("bars", "#2a241e", 5, 0.28), ("tip", "#16120e", 0.3)),
+    }, tracts={"underwing": "uw_cov", "uwmedian": "uw_cov", "uwmarginal": "uw_marg", "uwprimary": "uw_marg",
+               "secondary_u": "uw_sec", "primary_u": "uw_prim"}),
+    # White-tailed eagle, adult: dark brown underwing, the coverts a shade warmer and mottled, the flight feathers blackish
+    "WhiteTailedEagle": dict(styles={
+        "uw_cov": st("#4a3624", ("mottle", "#6a503a", 0.35)),
+        "uw_marg": st("#3a2a1e", ("mottle", "#5a4430", 0.3)),
+        "uw_sec": st("#2a221c", ("grad", "#1a1410", 0.4)),
+    }, tracts={"underwing": "uw_cov", "uwmedian": "uw_cov", "uwmarginal": "uw_marg", "uwprimary": "uw_marg", "secondary_u": "uw_sec"}),
+    # Sparrowhawk: underwing coverts white, densely barred rufous-brown; flight feathers pale grey below with 5-6 dark bars
+    "Sparrowhawk": dict(styles={
+        "uw_cov": st("#efe8dc", ("bars", "#8a5a40", 4, 0.36)),
+        "uw_marg": st("#e6dccc", ("bars", "#8a5a40", 3, 0.4)),
+        "uw_sec": st("#d8d8d4", ("bars", "#4a4c52", 5, 0.24)),
+        "uw_prim": st("#d4d4d0", ("bars", "#40424a", 6, 0.22), ("tip", "#3a3c42", 0.08)),
+    }, tracts={"underwing": "uw_cov", "uwmedian": "uw_cov", "uwmarginal": "uw_marg", "uwprimary": "uw_cov",
+               "secondary_u": "uw_sec", "primary_u": "uw_prim"}),
+    # Peregrine: the whole underwing finely barred grey, the coverts more densely than the flight feathers
+    "Peregrine": dict(styles={
+        "uw_cov": st("#d8d4cc", ("bars", "#3a3c44", 5, 0.4)),
+        "uw_marg": st("#cfcac0", ("bars", "#3a3c44", 4, 0.42)),
+        "uw_sec": st("#c8c8c4", ("bars", "#3e4048", 6, 0.3)),
+        "uw_prim": st("#c4c4c0", ("bars", "#3a3c44", 7, 0.28)),
+    }, tracts={"underwing": "uw_cov", "uwmedian": "uw_cov", "uwmarginal": "uw_marg", "uwprimary": "uw_cov",
+               "secondary_u": "uw_sec", "primary_u": "uw_prim"}),
+    # Grey heron: grey underwing coverts, a white patch at the bend of the wing, the flight feathers dark grey below
+    "GreyHeron": dict(styles={
+        "uw_cov": st("#8c929c", ("fringe", "#a4aab2", 0.2, "all")),
+        "uw_marg": st("#e8e8e8", ("down", "#c8c8c8")),
+        "uw_sec": st("#40444c", ("grad", "#30343a", 0.3)),
+        "uw_prim": st("#2e3036"),
+    }, tracts={"underwing": "uw_cov", "uwmedian": "uw_cov", "uwmarginal": "uw_marg", "uwprimary": "uw_cov",
+               "secondary_u": "uw_sec", "primary_u": "uw_prim"}),
+    # Black-browed albatross: a white underwing centre with broad black margins (leading edge and trailing edge)
+    "BlackBrowedAlbatross": dict(styles={
+        "uw_cov": st("#f2f2ee", ("fringe", "#dcdcd8", 0.2, "all")),
+        "uw_marg": st("#1e2024"),
+        "uw_sec": st("#2a2c30", ("base", "#8a8c90", 0.3)),
+    }, tracts={"underwing": "uw_cov", "uwmedian": "uw_cov", "uwmarginal": "uw_marg", "uwprimary": "uw_marg", "secondary_u": "uw_sec",
+               "primary_u": "uw_sec"}),
+}
+for _g in ("HerringGull", "CommonGull", "BlackHeadedGull"):
+    # gulls: white underwing coverts, the flight feathers pale grey below (a white trailing edge), the outer primaries'
+    # black tips showing through (the black-headed gull's dusky inner hand below)
+    UNDERWING[_g] = dict(styles={
+        "uw_cov": st("#f4f4f0", ("fringe", "#e2e4e4", 0.18, "all")),
+        "uw_sec": st("#d4d8dc", ("tip", "#f6f6f2", 0.14)),
+        "uw_prim": st("#d0d4d8", ("tip", "#2a2a2e", 0.3), ("tip", "#f6f6f2", 0.04)) if _g != "BlackHeadedGull"
+        else st("#7a7e84", ("tip", "#2a2a2e", 0.3), ("base", "#c8ccd0", 0.35)),
+    }, tracts={"underwing": "uw_cov", "uwmedian": "uw_cov", "uwmarginal": "uw_cov", "uwprimary": "uw_cov", "secondary_u": "uw_sec",
+               "primary_u": "uw_prim"})
+for _n, _u in UNDERWING.items():
+    SPECIES[_n]["plumage"]["styles"].update(_u["styles"])
+    SPECIES[_n]["plumage"].setdefault("tracts", {}).update(_u["tracts"])
