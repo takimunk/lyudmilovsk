@@ -67,7 +67,7 @@ In hide-and-seek only:
 - Within the area (radius + 8 m) a prompt «E — попроситься в прятки». E joins: as a hider while the seeker counts
   («Тебя взяли в прятки…»), or from the next round. The hero hides anywhere; the seeker looks at the hero's real position
   and sees the hero if near enough or in the open. Found: «Тебя нашли!»; never found: «этот кон твой!».
-- When the hero is first found, the hero seeks next: count at the wall (15 s, counter on screen), then «E — Туки-туки!»
+- When the hero is first found, the hero seeks next: count at the wall (15 s, counter on screen, his right hand up over his eyes: `HoldCountingHand`, a hold of priority Offer), then «E — Туки-туки!»
   near a hider finds them. Time out: the rest come out and somebody else (or the hero, if nobody was found) seeks.
 - Walking away (catch radius + 12 m) leaves the game. A load or a new game takes him out of it quietly (`ForgetHero`: the
   games are not saved).

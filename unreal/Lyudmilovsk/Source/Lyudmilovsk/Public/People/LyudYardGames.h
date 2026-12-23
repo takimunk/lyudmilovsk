@@ -110,6 +110,9 @@ private:
 	int32 HeroGameUid = -1;
 	float HeroCountShown = -1.f;
 	bool bHeroWasCounting = false;
+	/** He counts at the wall this frame (UpdateHero), and his hand is up over his eyes for it (HoldCountingHand). */
+	bool bHeroCountingNow = false;
+	bool bCountHand = false;
 	FText LastPrompt;
 	/** PromptByKey's last key (a literal's address: compared, never read) and number. */
 	const TCHAR* PromptKey = nullptr;
@@ -129,6 +132,7 @@ private:
 	void PlantBushes();
 	void OfferChildren();
 	void UpdateHero(float DeltaTime);
+	void HoldCountingHand();
 	void HandleEvents();
 	/** His round of hide-and-seek is over (RoundEnd of his game; Left: hiders never found): kept as the town keeps deeds. */
 	void NoteHeroRound(const LyudYard::FGame& G, int32 Left);

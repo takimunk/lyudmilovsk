@@ -272,6 +272,15 @@ void ULyudYardGames::Deinitialize()
 		Saves->OnBeforeSave.RemoveAll(this);
 		Saves->OnNewGame.RemoveAll(this);
 	}
+	if (bCountHand)
+	{
+		const AHeroCharacter* CountHero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+		if (UHeroReachComponent* CountReach = CountHero ? CountHero->FindReach() : nullptr)
+		{
+			CountReach->ClearHold(this);
+		}
+		bCountHand = false;
+	}
 	TArray<int32> Ids;
 	Shown.GetKeys(Ids);
 	for (int32 Id : Ids)
@@ -292,6 +301,7 @@ void ULyudYardGames::ForgetHero()
 	HeroGameUid = -1;
 	bHeroFoundThisRound = false;
 	bHeroWasCounting = false;
+	bHeroCountingNow = false;
 	if (Model.IsValid() && Model->HeroGame() >= 0)
 	{
 		Model->HeroLeave();
@@ -761,6 +771,7 @@ void ULyudYardGames::Tick(float DeltaTime)
 	Model->Step(DeltaTime);
 	HandleEvents();
 	UpdateHero(DeltaTime);
+	HoldCountingHand();
 	Present(DeltaTime);
 	DrawProps();
 }
@@ -857,6 +868,38 @@ void ULyudYardGames::HandleEvents()
 	Model->Events.clear();
 }
 
+void ULyudYardGames::HoldCountingHand()
+{
+	// counting at the wall, his hand is up over his eyes, no peeking (the children count with their hands on their faces;
+	// he stood there with his arms down for the whole count): the palm toward his face, the fingers across the brow, the
+	// view looking out under it; it goes as the count ends, as he walks off or is taken out of the game
+	AHeroCharacter* Hero = Cast<AHeroCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	UHeroReachComponent* Reach = Hero ? Hero->FindReach() : nullptr;
+	if (!Reach)
+	{
+		bCountHand = false;
+		return;
+	}
+	const bool bWant = bHeroCountingNow && !Hero->IsHandTaken() && !Reach->HeldItem() && !UBirdFlightSubsystem::IsBird(this);
+	if (bWant)
+	{
+		FHeroHoldPose Eyes;
+		Eyes.Pos = FVector(26.f, 3.f, 3.f);
+		Eyes.FingerDir = FVector(-0.15f, -1.f, 0.35f).GetSafeNormal();
+		Eyes.PalmNormal = FVector(-1.f, 0.f, -0.15f).GetSafeNormal();
+		Eyes.Curl = 0.18f;
+		Eyes.PitchFollow = 1.f;
+		Eyes.BlendTime = 0.35f;
+		Reach->SetHold(Eyes, this, EHeroHoldPriority::Offer);
+		bCountHand = true;
+	}
+	else if (bCountHand)
+	{
+		Reach->ClearHold(this);
+		bCountHand = false;
+	}
+}
+
 void ULyudYardGames::NoteHeroRound(const LyudYard::FGame& G, int32 Left)
 {
 	// a round played with them stays: the diary's day (topics yard_hide / yard_seek), the town's news and circles hear of it
@@ -886,6 +929,7 @@ void ULyudYardGames::NoteHeroRound(const LyudYard::FGame& G, int32 Left)
 void ULyudYardGames::UpdateHero(float DeltaTime)
 {
 	(void)DeltaTime;
+	bHeroCountingNow = false;
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	ULyudGameScreen* GS = ULyudGameScreen::Get(this);
 	UPeopleLifeSubsystem* Life = UPeopleLifeSubsystem::Get(this);
@@ -960,6 +1004,7 @@ void ULyudYardGames::UpdateHero(float DeltaTime)
 	if (G.Count > 0.f)
 	{
 		bHeroWasCounting = true;
+		bHeroCountingNow = true;
 		PromptByKey(TEXT("yard.toast.counting"), FMath::CeilToInt(G.Count));
 		return;
 	}
