@@ -206,12 +206,13 @@ float dist = length(P - Cam);
 float d = dist / (Box * 0.5);
 float fade = (1.0 - smoothstep(0.55, 1.0, d)) * smoothstep(0.02, 0.08, d);
 float dot2 = saturate(1.0 - dot(Corner, Corner));
+// (pixel stage: View, as sea_hlsl reads the sun; ResolvedView is only proven here in WPO code)
 // the light it gives is kept when MOTE_WPO grew it to a pixel and a half: dimmed by the area gained
 float size = Size * (0.4 + 1.2 * Rnd.x * Rnd.x);
-float pix = dist * 2.0 / max(ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y, 1.0);
+float pix = dist * 2.0 / max(View.ViewToClip[1][1] * View.ViewSizeAndInvSize.y, 1.0);
 float k = size / max(size, 0.7 * pix);
 // a fleck catches more of the sun looking toward it (the water's forward scattering)
-float3 L = ResolvedView.DirectionalLightDirection.xyz;
+float3 L = View.DirectionalLightDirection.xyz;
 float toward = pow(saturate(dot((P - Cam) / max(dist, 1.0), -L)), 6.0) * saturate(-L.z * 4.0);
 return Tint.rgb * Tint.a * Eye.w * Eye.x * fade * dot2 * dot2 * (0.4 + 1.2 * Rnd.x) * k * k * (1.0 + 1.2 * toward);
 """

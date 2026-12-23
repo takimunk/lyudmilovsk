@@ -119,14 +119,41 @@ mix: apple, maple, birch, rowan), eight single trees where one stands and looks 
 lookout, the oak over the spring, the black poplar by the footbridge, the lone pine on the cliff...) and two junipers on the
 shoulder's crest half way down, and reed and sedge along the brook's lower reach (`south.grass_patches()`).
 
+**The cable car's sight line** (2026-12-23): the 45 m sight line from the rope's half way down (`world_map.ACADEM_VIEW_FROM`)
+over the Akademgorodok's station to the middle house used to be cut by `forests()`' 40 m cells, which took three whole 48 m
+alder tiles off the brook under the rope (square ends to the gallery, x -96 and -240). Now it is drawn by the cover
+(`world_map.academ_view_cover`, multiplied into `forest_cover`): the brook tiles the line comes within `ACADEM_VIEW_OUT`
+(140 m) of are one tile (`_view_merged`, the first one's seed; three actors became one), and the cover thins them toward the
+line on a lobed edge (`ACADEM_VIEW_EDGE`: none within ~52..72 m, the wood's own ~68 m further out), with a lone alder here
+and there on the bank (`ACADEM_VIEW_LONE`, on the mask's 8 m lattice). No tree may reach a cabin: `cabin_clear` keeps
+the cover at 0 within 14 m (+6 m soft) of the rope wherever the cabin's belly is under 31 m over the ground (the strip's
+belly is 25.5..40 m up, so it only bites by the station, which the ensemble's ground keeps free anyway). As many trees as
+the square holes left (expected 56 against 58 round the strip). Nothing outside the 140 m strip changes (tiles, mask,
+heights, trails, plans): `tools/world_map_strip_compare.py` proves it against a base checkout.
+
 **The sward along the trails** (`south.sward_patches()`): not 60 m squares on a 60 m grid any more (straight edges across the
 shoulder and the valley, the species switching square by square, carpet over the trodden track, double grass at the brow)
 but the North's band patches (`AProceduralGrass` `BandSpine`/`BandOwned`, docs/north.md): one sward on each of the town,
 lookout, hide and spring trails, bare on the track, full beside it (half width `SWARD_WIDTH` 22 m, wider round the brow, the
 lookout, the last bend, the stele, the Devil's stone, the orchard and the spring), a wavering edge, neighbours cross-fading
 over 40 m. The town's and the lookout's fade in over the headland's own squares from Y 150, the hide's and the spring's
-over the town's at the shoulder's foot. 14 band patches for 19 squares, ~135k tufts for ~368k; ground 2..15 m off the trails
-grassed 96 % -> 99 %, 15..30 m 79 % -> 38 % (the hay meadow round the stacks reads mown). The headland's own 16 squares
+over the town's at the shoulder's foot. **Where the walker sees it** the sward is wider (`sward_extra`, round 12): each spine
+point gains up to `SWARD_SEEN_EXTRA` 15 m of half width by the share of the ground 15..30 m off it, both sides, that an eye
+1.7 m over the trail sees over `world_map.height` (from that point or the trail 20..40 m either way), eased along the trail;
+none over the headland's lawn and none where another sward's trail runs within 25..60 m (the hide's and the spring's start
+out of the town's: wider swards there would carpet each other's trodden track). The same wavering edge, the same bare
+track (ground under 1 m off the line grassed 5 % as before), the stopping places' widening on top. 14 band patches for
+19 squares. `python3 tools/south_grass_estimate.py --layout all [out_dir]` (numpy ports of the C++ keep rules, as the
+North's) gives, share of the ground grassed (>= 30 % of the tufts) by ring off the trails, and tufts:
+
+| layout | tufts | 2..15 m | 15..30 m (seen / not seen) | 30..45 m |
+|---|---|---|---|---|
+| the 60 m squares (before round 11) | ~361k | 96 % | 81 % (82 / 77) | 59 % |
+| round 11's bands (22 m) | ~134k | 98 % | 40 % (40 / 44) | 16 % |
+| round 12 (seen ring widened) | ~195k | 100 % | 79 % (78 / 89) | 24 % |
+
+(92 % of the 15..30 m ring is seen from the trails: the coast is open; what is not is mostly the brook's cut beside the
+spring trail and the shoulder's flank, and it lies next to seen ground, so the symmetric band grasses it too.) The headland's own 16 squares
 (`world_map.grass_patches`) are one species and one seed now (red fescue at 0.78, and the Turf under it): equal squares join
 without a line, so the lawn along the club's alley is no longer a checkerboard of three grasses going straw square by square.
 
