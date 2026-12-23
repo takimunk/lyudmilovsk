@@ -1334,6 +1334,7 @@ void AAnimalLifeRenderer::Draw(const LyudAnimals::FWorld& World, const FVector& 
 				}
 				Body->SetActorHiddenInGame(false);
 				Body->SetActorTickEnabled(true);
+				Body->SetBasking(A.Goal == LyudAnimals::EGoal::Bask);
 				Body->SetActivity((EAnimalActivity)(uint8)A.Act, A.Speed * 100.f);
 			}
 			Body->Body->SetRelativeScale3D(FVector(A.Size));
@@ -1433,6 +1434,7 @@ void AAnimalLifeRenderer::Drive(AAnimalActor* Body, const LyudAnimals::FWorld& W
 		}
 		Body->SetMomentClip(Moment);
 	}
+	Body->SetBasking(A.Goal == LyudAnimals::EGoal::Bask);
 	Body->SetActivity((EAnimalActivity)(uint8)A.Act, A.Speed * 100.f);
 	// (a dog out of the water after the player shakes itself: AnimalFriendSim.cpp leaves that to the body)
 	Body->SetWet(A.Kind == LyudAnimals::EKind::Dog && (A.Act == LyudAnimals::EAct::Swim || A.Friend == LyudAnimals::EFriend::SwimAfter));

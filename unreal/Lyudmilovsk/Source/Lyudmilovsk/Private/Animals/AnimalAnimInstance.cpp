@@ -143,14 +143,15 @@ namespace
 	}
 
 	// FAnimalAnimProxy::BoneIdx's order
-	enum EAnimalBone { AB_Head, AB_Neck1, AB_Neck2, AB_Jaw, AB_Tail1, AB_EarL = AB_Tail1 + 9, AB_EarR, AB_Num };
+	enum EAnimalBone { AB_Head, AB_Neck1, AB_Neck2, AB_Jaw, AB_Tail1, AB_EarL = AB_Tail1 + 9, AB_EarR, AB_LidL, AB_LidR, AB_Lid2L, AB_Lid2R, AB_Num };
 	static_assert(AB_Num == FAnimalAnimProxy::NumBones, "FAnimalAnimProxy::NumBones");
 
 	const FName& AnimalBoneName(int32 I)
 	{
 		static const FName Names[AB_Num] = { TEXT("head"), TEXT("neck_01"), TEXT("neck_02"), TEXT("jaw"),
 			TEXT("tail_01"), TEXT("tail_02"), TEXT("tail_03"), TEXT("tail_04"), TEXT("tail_05"), TEXT("tail_06"), TEXT("tail_07"),
-			TEXT("tail_08"), TEXT("tail_09"), TEXT("ear_l"), TEXT("ear_r") };
+			TEXT("tail_08"), TEXT("tail_09"), TEXT("ear_l"), TEXT("ear_r"), TEXT("lid_l"), TEXT("lid_r"),
+			TEXT("lid2_l"), TEXT("lid2_r") };
 		return Names[I];
 	}
 
@@ -230,6 +231,46 @@ bool FAnimalAnimProxy::Evaluate(FPoseContext& Output)
 	if (!Head.IsValid())
 	{
 		return true;
+	}
+	// the upper lids, in the local pose before the head turns (they ride on it): each eye's two lid bones (lid, and
+	// lid2 on it: blender/animals/anatomy.py bones) turn half the closing each about the eyeball's middle (their head),
+	// about the eye's own level side axis, and grow by the push as they shut. Only what the clip lacks is added (Sleep
+	// keys them shut, Rest a little down: lid's turn off its reference is half the clip's closing)
+	if (Over.LidCloseDeg > 1.f)
+	{
+		const float Want = FMath::Clamp(Over.Lid, 0.f, 1.f);
+		for (int32 S = 0; S < 2; S++)
+		{
+			const FCompactPoseBoneIndex L1(BoneIdx[AB_LidL + S]), L2(BoneIdx[AB_Lid2L + S]);
+			if (!L1.IsValid() || !L2.IsValid())
+			{
+				continue;
+			}
+			FTransform& T1 = Output.Pose[L1];
+			FTransform& T2 = Output.Pose[L2];
+			// (AngularDistance: whichever sign the clip's key came with)
+			const float ClipTurn = (float)Bones.GetRefPoseTransform(L1).GetRotation().AngularDistance(T1.GetRotation());
+			const float ClipShut = FMath::Clamp(2.f * FMath::RadiansToDegrees(ClipTurn) / Over.LidCloseDeg, 0.f, 1.f);
+			const float Shut = FMath::Max(Want, ClipShut);
+			const float AddRad = FMath::DegreesToRadians((Shut - ClipShut) * Over.LidCloseDeg * 0.5f);
+			if (AddRad < 1e-3f)
+			{
+				continue;
+			}
+			// (the eye's side axis in the head's frame: the side turned by the eye's outward look; the left eye, lid_l,
+			// looks out toward -Y here)
+			const float Out = FMath::DegreesToRadians(Over.LidOutDeg[S]) * (S == 0 ? 1.f : -1.f);
+			const FVector AxisHead = (HeadSide0 * FMath::Cos(Out) + HeadFwd0 * FMath::Sin(Out)).GetSafeNormal();
+			T1.SetRotation((FQuat(AxisHead, AddRad) * T1.GetRotation()).GetNormalized());
+			const FVector AxisLid = T1.GetRotation().Inverse().RotateVector(AxisHead);
+			T2.SetRotation((FQuat(AxisLid, AddRad) * T2.GetRotation()).GetNormalized());
+			if (Over.LidPush > 1.001f)
+			{
+				const FVector Grow(FMath::Sqrt(1.f + (Over.LidPush - 1.f) * Shut));
+				T1.SetScale3D(Grow);
+				T2.SetScale3D(Grow);
+			}
+		}
 	}
 	FCSPose<FCompactPose> CS;
 	CS.InitPose(Output.Pose);
