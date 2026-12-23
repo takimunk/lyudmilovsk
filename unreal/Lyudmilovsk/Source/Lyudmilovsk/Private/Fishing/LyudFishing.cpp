@@ -237,6 +237,9 @@ void ULyudFishingState::Reset()
 	bBoatSaved = false;
 	bBoatAboard = false;
 	BoatPaidDay = -1;
+	// (a save from before the mooring was kept must find it zero, not the game left's: the load then waits for the depth map)
+	BoatPos = BoatMooring = BoatLanding = FVector::ZeroVector;
+	BoatYaw = 0.f;
 	Total = 0;
 	Cooked = 0;
 	Journal.Reset();

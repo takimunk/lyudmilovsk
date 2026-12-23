@@ -1,0 +1,21 @@
+{
+ "_doc": "tools/check_unconnected_sounds.py: findings left as they are, one reason each (docs/audits/unconnected_i_1222.md). Drop a line when its id plays (the check fails on a stale line).",
+ "silent-data wind_soft": "docs/sound_backlog.md section 3: the act wants a one-shot; every existing sound of its kind is a loop (stand-in removed 2026-12-22, a loop through PlayEffect never stops) - silent until the sound is made (made by tools/town_sounds.py, wav not committed yet)",
+ "silent-data bike_whirr": "docs/sound_backlog.md section 3: the act wants a one-shot; every existing sound of its kind is a loop (stand-in removed 2026-12-22, a loop through PlayEffect never stops) - silent until the sound is made (freewheel is a loop)",
+ "silent-data wheel_hum": "docs/sound_backlog.md section 3: the act wants a one-shot; every existing sound of its kind is a loop (stand-in removed 2026-12-22, a loop through PlayEffect never stops) - silent until the sound is made (freewheel is a loop)",
+ "silent-data tv_hiss": "docs/sound_backlog.md section 3: the act wants a one-shot; every existing sound of its kind is a loop (stand-in removed 2026-12-22, a loop through PlayEffect never stops) - silent until the sound is made (radio_static is a loop)",
+ "silent-data tape_hiss": "docs/sound_backlog.md section 3: the act wants a one-shot; every existing sound of its kind is a loop (stand-in removed 2026-12-22, a loop through PlayEffect never stops) - silent until the sound is made (radio_static is a loop)",
+ "silent-data washer_hum": "docs/sound_backlog.md section 3: the act wants a one-shot; every existing sound of its kind is a loop (stand-in removed 2026-12-22, a loop through PlayEffect never stops) - silent until the sound is made (vending_hum is a loop)",
+ "silent-data fridge_hum": "docs/sound_backlog.md section 3: the act wants a one-shot; every existing sound of its kind is a loop (stand-in removed 2026-12-22, a loop through PlayEffect never stops) - silent until the sound is made (vending_hum is a loop; no pool yet)",
+ "silent-data dryer_hum": "docs/sound_backlog.md section 3: the act wants a one-shot; every existing sound of its kind is a loop (stand-in removed 2026-12-22, a loop through PlayEffect never stops) - silent until the sound is made (lift_hum is a loop)",
+ "silent-data waltz": "docs/sound_backlog.md section 3: the act wants a one-shot; every existing sound of its kind is a loop (stand-in removed 2026-12-22, a loop through PlayEffect never stops) - silent until the sound is made (rest_music is a loop)",
+ "silent-data dance_square": "docs/sound_backlog.md section 3: the act wants a one-shot; every existing sound of its kind is a loop (stand-in removed 2026-12-22, a loop through PlayEffect never stops) - silent until the sound is made (rest_music is a loop; no pool yet)",
+ "silent-data pan_sizzle": "docs/sound_backlog.md section 3: the act wants a one-shot; every existing sound of its kind is a loop (stand-in removed 2026-12-22, a loop through PlayEffect never stops) - silent until the sound is made (rest_sizzle and wfair_sizzle are loops; no pool yet; ULyudKitchen maps it to cig_drag itself)",
+ "silent-data fire_crackle": "docs/sound_backlog.md section 3: the act wants a one-shot; every existing sound of its kind is a loop (stand-in removed 2026-12-22, a loop through PlayEffect never stops) - silent until the sound is made (north_campfire is a loop and not imported)",
+ "silent-data choir_hum": "docs/sound_backlog.md: pooled, no sound made yet; no existing one-shot is a choir (a fanfare or music would be wrong under a rehearsal)",
+ "silent-data piano_chord": "docs/sound_backlog.md: pooled, no sound made yet; no piano one-shot exists (music_box would read as a toy)",
+ "silent-data footsteps_run": "docs/sound_backlog.md: pooled, no sound made yet; the hero's own footsteps already play while he runs the track",
+ "silent-data birds_morning": "docs/sound_backlog.md: pooled, no sound made yet; the town's bird calls already sing over the school yard by day",
+ "silent-data bees_hive": "docs/sound_backlog.md section 4: sound_points.json is data only, no C++ reads it yet (made: tools/nature_sounds.py)",
+ "silent-data frogs_reed": "docs/sound_backlog.md section 4: sound_points.json is data only, no C++ reads it yet (made: tools/nature_sounds.py)"
+}

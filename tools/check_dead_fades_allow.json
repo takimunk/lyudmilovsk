@@ -1,0 +1,5 @@
+{
+ "_doc": "tools/check_dead_fades.py: findings that are right as they are, one reason each (docs/audits/unconnected_i_1222.md). The check fails on a stale line.",
+ "param BaseColorFactor": "the glTF importer's own material instance parameter (the bike frame's imported MI), made by the engine's importer, not by a script here",
+ "param SlateUI": "the engine's widget-component material (Widget3DPassThrough) parameter, not built here"
+}

@@ -1635,23 +1635,46 @@ AActor* ULyudInventoryUI::SpawnHeld(FName Id, const FVector& Pos)
 		}
 		return Goods;
 	}
+	// a find of the crows' (a key, a coin, a ring, an acorn...) handed across: its own little mesh, the one the birds carry
+	// (ACorvidItemsRenderer's /Game/Birds/Items/SM_CorvidItem_<Kind>, at its own size; it was a grey ball)
+	UStaticMesh* FindMesh = nullptr;
+	{
+		static const TCHAR* const FindKinds[][2] = {
+			{ TEXT("find_acorn"), TEXT("Acorn") }, { TEXT("find_hazelnut"), TEXT("Hazelnut") }, { TEXT("find_walnut"), TEXT("Walnut") },
+			{ TEXT("find_pinecone"), TEXT("PineCone") }, { TEXT("find_mussel"), TEXT("Mussel") }, { TEXT("find_bottlecap"), TEXT("BottleCap") },
+			{ TEXT("find_foil"), TEXT("Foil") }, { TEXT("find_ring"), TEXT("Ring") }, { TEXT("find_button"), TEXT("Button") },
+			{ TEXT("find_coin"), TEXT("Coin") }, { TEXT("find_key"), TEXT("Key") }, { TEXT("find_seaglass"), TEXT("SeaGlass") } };
+		for (const auto& FindKind : FindKinds)
+		{
+			if (Def->Id == FindKind[0])
+			{
+				const FString MeshName = FString(TEXT("SM_CorvidItem_")) + FindKind[1];
+				FindMesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Birds/Items/%s.%s"), *MeshName, *MeshName), nullptr, LOAD_NoWarn | LOAD_Quiet);
+				break;
+			}
+		}
+	}
 	// a plain round item (the apple): an engine sphere
 	AStaticMeshActor* Ball = World->SpawnActor<AStaticMeshActor>(Pos, FRotator::ZeroRotator, Params);
 	if (Ball)
 	{
 		Ball->SetMobility(EComponentMobility::Movable);
 		UStaticMeshComponent* C = Ball->GetStaticMeshComponent();
-		C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere")));
-		C->SetWorldScale3D(FVector(Def->Radius * 2.f / 100.f));
+		C->SetStaticMesh(FindMesh ? FindMesh : LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere")));
+		C->SetWorldScale3D(FindMesh ? FVector::OneVector : FVector(Def->Radius * 2.f / 100.f));
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		// carried in the hand, it moves every frame: out of Lumen and distance-field lighting
 		C->bAffectDynamicIndirectLighting = false;
 		C->bAffectDistanceFieldLighting = false;
 		C->MarkRenderStateDirty();
-		if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
+		// (a find's mesh keeps its own material)
+		UMaterialInterface* Base = FindMesh ? nullptr : LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+		if (Base)
 		{
 			UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Base, Ball);
-			MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.55f, 0.12f, 0.04f));
+			// the apple's red only on the apple: a fish, a find, a cut key or a coat handed across (no look of their own) was an
+			// apple in the hand; they keep their own tint (the table's grey)
+			MID->SetVectorParameterValue(TEXT("Color"), Def->Id == TEXT("apple") ? FLinearColor(0.55f, 0.12f, 0.04f) : Def->Tint);
 			C->SetMaterial(0, MID);
 		}
 	}

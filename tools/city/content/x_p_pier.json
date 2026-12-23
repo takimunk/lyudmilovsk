@@ -374,7 +374,7 @@
    ],
    "any_hour": true,
    "minutes": 10,
-   "sound": "clock_tick"
+   "sound": "clock_wind"
   },
   "keeper_watch": {
    "like": "look_misc",
@@ -1489,7 +1489,7 @@
    "prompt": "city.px.lantern.prompt",
    "any_hour": true,
    "minutes": 15,
-   "sound": "ship_creak",
+   "sound": "wood_creak",
    "daily": 1,
    "closed": "px_lantern_day",
    "lines": [
@@ -1594,7 +1594,7 @@
    "prompt": "city.px.bollard.prompt",
    "any_hour": true,
    "minutes": 2,
-   "sound": "ship_creak",
+   "sound": "wood_creak",
    "lines": [
     {
      "k": "city.px.bollard.1"

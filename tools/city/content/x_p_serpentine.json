@@ -1192,7 +1192,7 @@
   "sp_p_pump": {
    "prompt": "city.sp.p.pump.prompt",
    "minutes": 2,
-   "sound": "vending_hum",
+   "sound": "lift_start",
    "lines": [
     "city.sp.p.pump.1",
     "city.sp.p.pump.2",

@@ -95,7 +95,7 @@
    "prompt": "city.sail.wash.prompt",
    "minutes": 10,
    "any_hour": true,
-   "sound": "sail_hose",
+   "sound": "tap_water",
    "lines": "city.sail.wash"
   },
   "sail_knot": {

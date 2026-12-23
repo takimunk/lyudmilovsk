@@ -311,7 +311,9 @@ void ULyudBeachBook::Reset()
 	BestSwim = 0.f;
 	Stones.Reset();
 	bCastle = false;
+	CastleAt = FVector::ZeroVector;
 	CastleWork = CastleWorn = 0.f;
+	CastleBegun = CastleSeen = FDateTime();
 	PickDay = 0;
 	Picked.Reset();
 	SearchDay = 0;

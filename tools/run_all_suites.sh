@@ -316,6 +316,16 @@ suite check_data              - python3 tools/check_data.py
 suite check_localization      - python3 tools/check_localization.py
 suite check_console_names     - python3 tools/check_console_names.py
 suite check_engine_data       - python3 tools/check_engine_data.py
+suite check_unconnected_sounds - python3 tools/check_unconnected_sounds.py
+suite check_dead_fades        - python3 tools/check_dead_fades.py
+suite silent_sounds.strict    - python3 tools/city/silent_sounds_audit.py --strict
+# what was written but never connected (docs/audits/unconnected_j_1222.md): events listened for that nobody sends, saved
+# values never read back or never cleared, words written and never said
+suite check_event_wiring      - python3 tools/check_event_wiring.py
+suite check_save_roundtrip    - python3 tools/check_save_roundtrip.py
+suite check_unused_lines      - python3 tools/check_unused_lines.py
+suite check_item_icons        - python3 tools/check_item_icons.py
+suite check_reward_gates      - python3 tools/check_reward_gates.py
 
 # --- the table ----------------------------------------------------------------------------------------------------------
 echo

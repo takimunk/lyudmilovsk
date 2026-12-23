@@ -2089,7 +2089,9 @@ namespace LyudCity
 			{
 				O.Line = TakeLine(Thing, *A, When, &O.NewStamps, IsWordsOnly(Thing, Index) ? nullptr : &O.Pay);
 			}
-			if (!O.bClosed)
+			// (a game's act stamps when the game is played out, FinishGame: E and Esc before the first move gave the try back
+			// and kept the corner's stamp)
+			if (!O.bClosed && O.Game < 0)
 			{
 				if (!IsLineStamp(A->Collect))
 				{
@@ -3469,6 +3471,12 @@ namespace LyudCity
 			}
 			const FAct* A = G.Act >= 0 && G.Act < (int)Acts.size() ? &Acts[(size_t)G.Act] : nullptr;
 			E.Target = A ? (A->Target.empty() ? A->Id : A->Target) : std::string();
+			// the act's own stamp and the thing's, held back by Run for a game: played out, whatever the result
+			if (A && !IsLineStamp(A->Collect))
+			{
+				GiveStamp(A->Collect, &E.NewStamps);
+			}
+			GiveStamp(Things[(size_t)G.Thing].Collect, &E.NewStamps);
 			G.Def = -1;     // given once
 			return E;
 		}
