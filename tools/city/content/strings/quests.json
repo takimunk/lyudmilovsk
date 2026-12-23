@@ -70,5 +70,5 @@
  "quest.school_lesson.desk.obj": {"ru": "Отсидеть урок в школе", "en": "Sit through a lesson at the school", "ja": "学校で授業を受ける"},
  "quest.school_lesson.board.log": {"ru": "Учительница сказала: «Новенький, к доске!» Что ж. Выйду к доске.", "en": "The teacher said: \"New boy, to the board!\" Well then. To the board.", "ja": "先生が言った。「転校生、黒板の前へ！」しかたない。前に出よう。"},
  "quest.school_lesson.chalk.obj": {"ru": "Выйти к доске", "en": "Go up to the blackboard", "ja": "黒板の前に出る"},
- "quest.school_lesson.done": {"ru": "Получил «четыре» за ответ, которого не помню. Учительница сказала: «Приходи ещё, тебе тут место всегда найдётся».", "en": "Got a B for an answer I don't remember giving. The teacher said: \"Come again, there'll always be a place for you here.\"", "ja": "覚えていない答えで「良」をもらった。先生は言った。「また来なさい。あなたの席はいつでもあるから」"}
+ "quest.school_lesson.done": {"ru": "Тихо сесть за последнюю парту не вышло: новеньких тут замечают сразу. В рюкзаке теперь тетрадь в клетку, и в ней пока ни строчки.", "en": "Quietly sitting at the back didn't work: they spot a new boy here at once. There's a squared exercise book in my bag now, without a single line in it yet.", "ja": "一番うしろの席にこっそり座る作戦は失敗だった。ここでは新入りはすぐ見つかる。かばんには方眼ノートが一冊。まだ一行も書いていない。"}
 }

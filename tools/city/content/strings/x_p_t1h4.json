@@ -461,9 +461,9 @@
   "ja": "朝、やかんは夜のぬくもりを残している。無線家は夜明けまで交信しながら飲んでいたらしい。"
  },
  "city.t1h4.kettle.watch": {
-  "ru": "Чай в чайнике настоялся до крепости дёгтя. Пью его у окна и вписываю в журнал Гуннара то, что поймал: время, позывной, слышимость. Чернилами, как он. Где-то за морем станция на прощание отстукивает «73».",
-  "en": "The tea in the kettle has stewed as strong as tar. I drink it by the window and write what I caught into Gunnar's log: the time, the call sign, the signal. In ink, the way he does. Somewhere across the sea a station taps out a parting \"73\".",
-  "ja": "やかんのお茶はタールみたいに濃く出ている。窓辺で飲みながら、捕まえたものをグンナルの記録に書きこむ。時刻、コールサイン、信号の強さ。彼と同じくインクで。海のむこうのどこかで、ある局が別れの「73」を打っている。"
+  "ru": "Чай в чайнике настоялся до крепости дёгтя. Пью его у окна и переписываю ночную связь в журнал Гуннара его же привязанным карандашом, буквами покрупнее, чтобы утром разобрал. В наушниках на столе ещё шуршит чужое утро.",
+  "en": "The tea in the kettle has stewed as strong as tar. I drink it by the window and copy the night's contact into Gunnar's log with his own pencil on its string, in big letters so he can read them in the morning. The headphones on the table still hiss with someone else's morning.",
+  "ja": "やかんのお茶はタールみたいに濃く出ている。窓辺で飲みながら、夜の交信をグンナルの日誌に写す。糸で結んである彼の鉛筆で、朝になっても読めるように大きな字で。机の上のヘッドホンでは、よその国の朝がまだざわざわいっている。"
  },
  "city.coll.okafor_radio.title": {
   "ru": "Станция Гуннара",
@@ -871,9 +871,9 @@
   "ja": "グンナルのやかんからお茶を注ぐ"
  },
  "quest.home_okafor_dx.done": {
-  "ru": "В журнале новая строчка моим почерком: время, позывной, слышимость. Кружку я поставил слева, где ей место. Утром Гуннар подчеркнёт строчку и допишет: «Молодец. 73».",
-  "en": "A new line in the log in my own hand: the time, the call sign, the signal. I put the mug back on the left, where it lives. In the morning Gunnar will underline the line and add: \"Well done. 73.\"",
-  "ja": "記録に、僕の字で新しい一行。時刻、コールサイン、信号の強さ。マグは左の、いつもの場所に戻した。朝になればグンナルが下線を引いて書き足すだろう。「よくやった。73」。"
+  "ru": "В журнале Гуннара новая строчка моим почерком, а кружка стоит слева, где ей место. Утром он подчеркнёт строчку красным: красным у него отмечено только самое важное.",
+  "en": "There's a new line in Gunnar's log in my own hand, and the mug is back on the left, where it lives. In the morning he'll underline the line in red: in his log, red is kept for what matters most.",
+  "ja": "グンナルの日誌に、僕の字で新しい一行。マグは左の、いつもの場所に戻した。朝になれば彼はその行に赤で線を引くだろう。彼の日誌で赤が使われるのは、いちばん大事なことだけだ。"
  },
  "city.coll.okafor_radio.dial": {
   "ru": "Шкала второго приёмника",

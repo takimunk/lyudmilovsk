@@ -150,7 +150,7 @@
  "quest.t3_fifth.train.obj": {"ru": "Побросать в кольцо у задней стенки", "en": "Shoot at the back-wall hoop", "ja": "奥の壁のリングにシュートする"},
  "quest.t3_fifth.play.log": {"ru": "Тая сказала, что я бросаю «почти страшно». Осталось выйти на площадку и сыграть по-настоящему.", "en": "Taya said I shoot \"almost scarily.\" All that's left is to step on the court and play for real.", "ja": "ターヤは、僕のシュートは「ほとんど怖い」と言った。あとはコートに出て、本気でプレーするだけだ。"},
  "quest.t3_fifth.play.obj": {"ru": "Сыграть на площадке", "en": "Play on the court", "ja": "コートでプレーする"},
- "quest.t3_fifth.done": {"ru": "Мы заняли второе место. На шкафчике №5 теперь моё имя, а у кассы мне оставили грамоту. Тренер сказал: «Ещё разок?». Кажется, я сказал «да».", "en": "We took second place. Locker No. 5 now has my name and a certificate is waiting for me at the till. The coach said: \"One more time?\" I think I said yes.", "ja": "僕たちは二位になった。5番のロッカーには僕の名前がついて、受付には賞状が待っている。コーチは「もう一回やるか？」と言った。たぶん僕は「はい」と答えた。"},
+ "quest.t3_fifth.done": {"ru": "Грамоту за второе место мне оставили у кассы: «Пятому номеру, „Прибой-мл.“». Тренер спросил: «Ещё разок?» Кажется, я сказал «да».", "en": "A certificate for second place was left for me at the till: \"To number five, Surf Juniors.\" The coach asked: \"One more time?\" I think I said yes.", "ja": "受付に二位の賞状が置いてあった。「『プリボイ・ジュニア』五番どのへ」。コーチは「もう一回やるか？」と聞いた。たぶん僕は「はい」と答えた。"},
  "quest.t3_bowl.title": {"ru": "Миска №7", "en": "Bowl No. 7", "ja": "7番の鉢"},
  "quest.t3_bowl.desc": {"ru": "В кирпичном зале гончарная студия. Мастерица обещала: за неделю из комка глины выйдет миска. Неделя — это много, но я никуда не спешу.", "en": "There's a pottery studio in the brick hall. The potter promised: in a week a lump of clay becomes a bowl. A week is a lot, but I'm in no hurry.", "ja": "レンガのホールには陶芸教室がある。先生は約束した。一週間で、粘土のかたまりが鉢になる。一週間は長いけど、急いではいない。"},
  "quest.t3_bowl.throw.log": {"ru": "Начну с круга: центровать, вытягивать стенки, не давить, а уговаривать.", "en": "I'll start at the wheel: centre, pull up the walls, not press but persuade.", "ja": "まずろくろから。中心を取って、壁を立ち上げる。押すんじゃなくて、説得する。"},
@@ -161,7 +161,7 @@
  "quest.t3_bowl.glaze.obj": {"ru": "Глазуровать миску на верстаке", "en": "Glaze the bowl at the bench", "ja": "作業台で鉢に釉薬をかける"},
  "quest.t3_bowl.take.log": {"ru": "Второй обжиг позади. Осталось найти свою миску на полке среди остальных.", "en": "The second firing is done. All that's left is to find my bowl on the shelf among the others.", "ja": "二度目の焼成も終わった。あとは棚の中から自分の鉢を見つけるだけだ。"},
  "quest.t3_bowl.take.obj": {"ru": "Осмотреть полку с готовой посудой", "en": "Look over the shelf of finished ware", "ja": "できあがった器の棚を見る"},
- "quest.t3_bowl.done": {"ru": "Зелёная, как море в хмурый день, с двумя синими крапинками, и один бок чуть выше другого. Мастерица сказала: «Она живая». Налью в неё чай.", "en": "Green as the sea on a grey day, with two blue specks and one side a little higher than the other. The potter said: \"It's alive.\" I'll pour tea into it.", "ja": "曇りの日の海みたいな緑で、青い点が二つ、片側がほんの少し高い。先生は言った。「この子は生きてるわ」。この鉢にお茶を注ごう。"},
+ "quest.t3_bowl.done": {"ru": "Налил в миску №7 первый чай. Пить из неё приходится двумя руками, и это, по-моему, правильно.", "en": "I poured the first tea into bowl No. 7. You have to drink from it with both hands, and that seems right to me.", "ja": "7番の鉢に最初のお茶を注いだ。両手で持たないと飲めない。それでいいんだと思う。"},
  "city.xtx.t3_timetable.title": {
   "ru": "Расписание секций и записки тренера",
   "en": "The Sections' Timetable and the Coach's Notes",

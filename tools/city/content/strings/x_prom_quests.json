@@ -136,9 +136,9 @@
   "ja": "バーテンに返事を伝える"
  },
  "quest.prom_recount.done": {
-  "ru": "Бармен понюхал воблу, хмыкнул и дописал мелом: «Суббота. Ответный матч. Судья нейтральный». Нейтральным, похоже, буду я. «Байкал» мне налили за счёт заведения.",
-  "en": "The bartender sniffed the roach, grunted and chalked underneath: \"Saturday. Return match. Neutral referee.\" The neutral one, it seems, will be me. My Baikal was on the house.",
-  "ja": "バーテンは干し魚のにおいをかいで鼻を鳴らし、チョークで書き足した。「土曜、再戦。審判は中立」中立なのはどうやら僕らしい。バイカルは店のおごりだった。"
+  "ru": "Вобла теперь висит над стойкой на гвоздике, рядом со счётом: бармен говорит, пусть все помнят вкус поражения. Чужого. В субботу сужу я.",
+  "en": "The roach now hangs over the counter on a nail, beside the score: the bartender says let everyone remember the taste of defeat. Somebody else's. On Saturday I referee.",
+  "ja": "干し魚はいま、カウンターの上の釘に、得点の横でぶらさがっている。敗北の味をみんな覚えておけ、とバーテンは言う。ほかのやつの敗北の、だそうだ。土曜は僕が審判だ。"
  },
  "quest.prom_postcard.title": {
   "ru": "Открытка на вертушку",
@@ -181,8 +181,8 @@
   "ja": "土産物屋の店主に渡す"
  },
  "quest.prom_postcard.done": {
-  "ru": "Хозяйка поставила мою открытку на вертушку между Ялтой и Байкалом. На обороте я написал: «Привет из Людмиловска! Здесь ветер». Теперь вертушка скрипит и нашим ветром тоже.",
-  "en": "The owner put my card on the rack between Yalta and Baikal. On the back I wrote: \"Greetings from Lyudmilovsk! There's wind here.\" Now the rack squeaks with our wind too.",
-  "ja": "店主は僕の絵はがきをヤルタとバイカルの間に挿した。裏には「リュドミロフスクより。ここは風が吹いています」と書いた。これでラックはこの町の風でもきしむ。"
+  "ru": "На обороте моей открытки написано: «Привет из Людмиловска! Здесь ветер». Теперь вертушка в сувенирной скрипит и нашим ветром тоже.",
+  "en": "On the back of my card it says: \"Greetings from Lyudmilovsk! There's wind here.\" Now the rack in the souvenir shop squeaks with our wind too.",
+  "ja": "僕の絵はがきの裏には「リュドミロフスクより。ここは風が吹いています」と書いてある。これでお土産屋のラックは、この町の風でもきしむ。"
  }
 }
