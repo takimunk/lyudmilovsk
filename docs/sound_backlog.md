@@ -201,7 +201,7 @@ in order of how often they are heard:
 | `chess_piece` (18) | `sail_block_click` | a wooden chess piece set down on the board |
 | `hanger_clink` (15) | `rest_clink` | wire hangers on a rail |
 | `clock_tick` (the `clock_room` tone's loop) | `sail_stopwatch` | a wall clock ticking once a second (the stopwatch ticks five times a second) |
-| `clock_wind` (17 acts: clocks, metronomes, chronometers, the clock repair; they named the `clock_tick` loop until 2026-12-23) | `sail_block_click` | a clock wound a few turns, or one tick: a one-shot |
+| `clock_wind` (15 acts: clocks, metronomes, chronometers, the clock repair; they named the `clock_tick` loop until 2026-12-23) | `sail_block_click` | a clock wound a few turns, or one tick: a one-shot |
 | `ball_bounce` (13, and the `sport_hall` tone) | `sail_bump_plastic` | a basketball bounced on a hall floor |
 | `wood_creak` (12) | `sail_mast_creak` | a wardrobe door or a stair creaking |
 | `waltz` (9), `dance_square` (2) | none since 2026-12-22 (`rest_music` is a loop) | a waltz on an old record, a few bars |
