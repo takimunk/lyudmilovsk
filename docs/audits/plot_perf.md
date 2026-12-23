@@ -16,7 +16,7 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-LIBRARY | capsule_library | 7714 | 68132 | 228 | 6243 (16) | day_reading 2440 | 82317 | 31 | 30 / 16 | 94 | 85 | reading_room | dress set day_reading 2440 tris > 1500 (a day/night swap); 30 lamps lit in reach > 24 |
 | P-PIER | hyperboloid_tower | 9738 | 71172 | 32 | 973 (5) | keeper_stand_winter 440 | 81915 | 9 | 9 / 5 | 61 | 22 | lighthouse_room |  |
 | P-RISER2 | terrace_riser_housing | 4734 | 70194 | 248 | 2658 (19) | garden_breakfast 1120 | 77834 | 7 | 7 / 6 | 74 | 18 | flat_radio |  |
-| P-SANATORIUM | round_sanatorium | 16500 | 51998 | 1996 | 3746 (18) | cloak_cold 1200 | 74240 | 14 | 14 / 14 | 93 | 42 | hall_quiet |  |
+| P-SANATORIUM | round_sanatorium | 16152 | 53054 | 1996 | 3746 (18) | cloak_cold 1200 | 74948 | 14 | 14 / 14 | 93 | 46 | hall_quiet |  |
 | P-SCHOOL | school | 6782 | 62371 | 696 | 3749 (11) | door_rain 1051 | 73598 | 29 | 32 / 15 | 125 | 96 | hall_quiet | 32 lamps lit in reach > 24 |
 | P-RISER1 | terrace_riser_housing | 4710 | 65331 | 248 | 2450 (15) | garden_breakfast 1120 | 72739 | 7 | 9 / 6 | 71 | 18 | flat_radio |  |
 | P-CLUB2 | workers_club | 2264 | 60887 | 136 | 5976 (16) | cloak_winter 1400 | 69263 | 32 | 31 / 13 | 62 | 386 | hall_quiet | 31 lamps lit in reach > 24 |
@@ -127,6 +127,6 @@ What each column is and how the budgets were chosen: the tool's docstring. Lamp 
 | P-STREET-DOMINO | street_domino | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 1 / 0 | 1 | 0 |  |  |
 | S-SAIL-SCHOOL | sail_boathouse | 0 | 0 | 0 | 0 (0) |  | 0 | 0 | 2 / 0 | 31 | 0 |  |  |
 
-Totals: 120 places, 2629892 tris at the worst dressing, 701 lamps, 4088 things.
+Totals: 120 places, 2630600 tris at the worst dressing, 701 lamps, 4088 things.
 
 Exports on no place (the stations' halls, the wall dwellings' block, kit pieces): `plain_block` 17938 tris, 4 lamps, `tr_hall__arches` 5932 tris, `tr_hall__dome` 5642 tris, `tr_hall__folded` 5760 tris, `tr_hall__lantern` 4176 tris, `tr_hall__saucer` 6100 tris, `tr_hall__star` 5218 tris, `tr_hall__wing` 3604 tris

@@ -36,6 +36,10 @@ BRAID = (190.0, 34.0, 4.2, 0.78)                # the braids: a bar's length and
 BRIDGE_DEPTH = 0.45                             # water deeper than this over the crossing gets a footbridge (m)
 BAR = (0.95, 9.0)                               # a bar's crest over the datum at its most, m; metres from a channel's
                                                 # edge to the crest (convex backs: steep at the water, broad on top)
+# the river's head under Topi's dune (map X ~-1225, docs/north.md "The river's head"): the dune's sand runs down onto
+# the plain and its banks from the foot (tools/topi.py foot_x), the seeps' beds dark wet sand: (metres it reaches at
+# least, more where it wanders, metres outside the plain's edge it covers the bank and terrace)
+FOOT_SAND = (75.0, 55.0, 15.0)
 # the delta (the last ~330 m: the plain sinks to the sea, its bars turn to sand, the water spreads into distributaries
 # fanning out to the bay's shore): the reach where it starts and where it is whole
 DELTA = (0.79, 0.95)
@@ -137,13 +141,14 @@ def floor(s):
 def half(s):
     """Half the gravel plain's width at s."""
     t = reach(s)
-    if t <= 0.0:
-        return 26.0 - 10.0 * min(1.0, -t * 8.0)
-    t = min(t, 1.0)
-    for (t0, h0), (t1, h1) in zip(HALF, HALF[1:]):
-        if t <= t1:
-            h = h0 + (h1 - h0) * _smooth((t - t0) / (t1 - t0))
-            break
+    if t <= 0.0:                                         # (the wander too: without it the plain's edge jumped
+        h = 26.0 - 10.0 * min(1.0, -t * 8.0)             # ~2.6 m on a ruled line across the valley at the source)
+    else:
+        t = min(t, 1.0)
+        for (t0, h0), (t1, h1) in zip(HALF, HALF[1:]):
+            if t <= t1:
+                h = h0 + (h1 - h0) * _smooth((t - t0) / (t1 - t0))
+                break
     return h * (1.0 + 0.1 * math.sin(s / 140.0 + 1.0) + 0.05 * math.sin(s / 53.0))
 
 
@@ -216,7 +221,8 @@ def _plain(s, v):
         d = abs(v - thread_v(k, s))
         dmin = min(dmin, d - w)
         edge_d = min(edge_d, d - w)
-        cut = max(cut, _cut(d, w * 1.25, depth * (0.35 + 0.65 * gather), 0.45 * w))
+        # (at the source the bed comes up to the sheet: the water starts in a tongue out of the seeps, not on a line)
+        cut = max(cut, _cut(d, w * 1.25, depth * (0.35 * _smooth(reach(s) / 0.035) + 0.65 * gather), 0.45 * w))
     for k, (_, _, _, w, depth) in enumerate(DISTRIB):
         dv = distrib_v(k, s)
         if dv is None:
@@ -266,6 +272,24 @@ def _plain(s, v):
     return relief, isle, _smooth((wl - relief + 0.02) / 0.12), depth, min(1.0, sand) * (1.0 - isle)
 
 
+def foot_sand(x, y):
+    """0..1: Topi's sand on the river's head: 1 at the dune's foot (where Topi's own sand comes up out of the map's
+    ground, the same colour: docs/topi.md Topi.FootBlend), thinning west down the plain over a lobed 75..130 m with
+    sand patches among the first cobbles, so the plain does not meet the dune on a ruled line."""
+    if x > SOURCE_X + 60.0:
+        return 0.0
+    import topi                                          # (lazily: topi imports world_map, which imports this)
+    d = x - topi.foot_x(y)                               # metres west of the foot, toward the town
+    if d <= 0.0:
+        return 1.0
+    # lobes across the plain, and tongues drawn out along the flow (~7 m across) down the beds and the bars' tails
+    reach = FOOT_SAND[0] + FOOT_SAND[1] * (0.5 + 0.5 * L.fbm(x, y, 45.0, 2, 62)) + 28.0 * L.vnoise(x / 38.0, y / 7.0, 65)
+    k = 1.0 - d / max(reach, 20.0)
+    if k <= 0.0:
+        return 0.0
+    return _smooth(1.25 * k + 0.45 * L.fbm(x, y, 8.0, 2, 63) - 0.1)
+
+
 @functools.lru_cache(maxsize=1)
 def _band():
     """Per 16 m of X: (lowest, highest Y) a point may have and still be within ~80 m of the gravel plain."""
@@ -298,7 +322,13 @@ def info(x, y):
     if e > 600.0:
         return None
     out = {"s": s, "v": v, "e": e, "half": h, "floor": floor(s), "relief": 0.0, "island": 0.0, "wet": 0.0,
-           "above": 1.0, "sand": 0.0}
+           "above": 1.0, "sand": 0.0, "footbank": 0.0}
+    fs = foot_sand(x, y) if e < FOOT_SAND[2] + 4.0 else 0.0
+    if fs > 0.0:                                          # the dune's sand on the head's bank and terrace
+        # on the banks a fan: widest at the foot, narrowing down the river, its edge in lobes
+        w = 3.0 + FOOT_SAND[2] * fs * (0.3 + 0.7 * (0.5 + 0.5 * L.fbm(x, y, 22.0, 2, 66))) + 5.0 * L.fbm(x, y, 9.0, 2, 67)
+        out["footbank"] = fs * _smooth((w - e) / 5.0 + 0.25 * L.fbm(x, y, 6.0, 2, 64)) if e > 3.0 else fs
+        out["sand"] = 1.0
     if e < 4.0:
         r, isle, wet, _, sand = _plain(s, v)
         edge = _smooth((-e - 0.0) / 10.0)                 # the plain's rim: a strip of dry gravel under the bank
@@ -306,7 +336,10 @@ def info(x, y):
         out["island"] = isle * edge
         out["wet"] = wet * edge
         out["above"] = out["relief"] - water_level(s)     # metres over the water sheet (< 0 under it)
-        out["sand"] = sand * edge
+        out["sand"] = max(sand * edge, fs)
+        # the seeps come up out on the sand's tail (wet beds there), the last tens of metres under the dune are dry
+        # (the tones only, not the height)
+        out["above"] += 0.6 * _smooth((fs - 0.3) / 0.45)
     return out
 
 
@@ -343,9 +376,10 @@ def gravel(x, y):
     if not near(x, y):
         return 0.0
     i = info(x, y)
-    if i is None or i["e"] > 3.0:
+    if i is None:
         return 0.0
-    return _smooth((3.0 - i["e"]) / 4.0) * (1.0 - 0.8 * i["island"])
+    g = _smooth((3.0 - i["e"]) / 4.0) * (1.0 - 0.8 * i["island"]) if i["e"] <= 3.0 else 0.0
+    return max(g, i["footbank"])
 
 
 def protect(x, y):

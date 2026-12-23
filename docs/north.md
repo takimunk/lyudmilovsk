@@ -74,6 +74,20 @@ Everything north of Y 1450 is the North's (the east and south-east south of it a
   masks (terrain.py `BAR_RANGE`): pale dry cobbles (the Rock layer) on the bars' backs, a dark wet band (Mud) a hand or
   two over the water's edge, silt among the cobbles under the water, sand on the tails and over the delta.
   `protect` keeps the plain's exact shape. It must not meet the Topi's river Ural: it starts as seeps west of X -1190.
+  **The river's head** (round 13, 2026-12-23): the plain runs into the Topi's dune at X ~-1225 (Y ~2005..2090). The
+  landscape's plain is protected, so the dune's blown sand (topi.drift) never lay on it and the gravel, two dark
+  square seep beds and the green banks met the pale sand on a ruled line. Now `foot_sand` (`FOOT_SAND`) lays the dune's
+  sand down the plain from the foot (tools/topi.py `foot_x`) over a lobed 75..130 m with tongues along the flow, and a
+  fan of it over the banks (`info()["footbank"]`, written as bar/gravel by terrain.py), the last tens of metres dry,
+  the seeps' beds wet sand on its tail; barsand over 0.86 is whole sand in TerrainGen (no cobbles). The threads' beds
+  come up to the sheet at the source, so the water starts in tongues, not on a line across; `half()` no longer jumps
+  ~2.6 m at the source. `python3 tools/north_sim/topi_seam.py WINDOW PREFIX` (after `river_window.py WINDOW -1300 -1020
+  1880 2220`) lays Topi's own ground over the window and counts the rows that meet the sand in another colour
+  (73 of 111 before, 6 after: the south bank's grass at Y ~2000).
+- **The river in winter**: fed by the seeps it never freezes over. M_North_River grows shelf ice (zaberegi) out from
+  every shallow edge when the sea's ice is in (MPC_LyudWinter `Ice`.z): where the water under the pixel is shallower
+  than a ragged 12..92 cm (less where it is fast), opaque grey-green ice, white under snow (`Snow`.x); the fast
+  threads stay open and dark. Material only: no new mesh, actor or tick.
   A look at eye level without Unreal: `python3 tools/north_sim/river_window.py OUT` (the generator on a window of the
   map, a minute) then `python3 tools/north_sim/river_view.py OUT prefix` (eye-level views and a map).
 - **For the game** (`north.json`): `river` {water [[x, y, z, half]] downstream, threads, mouth, branches}; `things` (the
