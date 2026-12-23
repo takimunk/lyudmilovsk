@@ -488,6 +488,9 @@ private:
 	/** Bodies still in the last season's look are being handed back as they leave the view (Tick). */
 	bool bSeasonSweep = false;
 	void LoadWinterLooks();
+	/** After a load or a jump of the clock (sleep, a journey): the season's looks put on at once, the bodies there
+	 *  re-dressed in place (ANpcBody::Setup on the same body), none made or handed back. */
+	void DressForSeasonNow();
 	/** December to February, and the frost at the edges of winter (lyud.People.WinterDress forces either way). */
 	bool WinterDressWanted() const;
 	/** Bodies and what is on them cast shadows only near the camera (lyud.People.ShadowDistance; with TownPickTimer, in
