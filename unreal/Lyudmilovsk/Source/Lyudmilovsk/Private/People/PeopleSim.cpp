@@ -3819,7 +3819,7 @@ namespace LyudPeople
 			return -1;
 		}
 		int Kid = -1;
-		bool bLittle = false;
+		bool bLittle = false, bTheirsMind = false;
 		for (const int R : Places[P.Home].Residents)
 		{
 			const FPerson& Q = People[R];
@@ -3829,10 +3829,7 @@ namespace LyudPeople
 			}
 			if (Q.Age >= 18)
 			{
-				if (Q.Activity == MindAct && MindAct >= 0 && Q.State != EState::Idle)
-				{
-					return -1;      // somebody of theirs is with the child already
-				}
+				bTheirsMind |= Q.Activity == MindAct && MindAct >= 0 && Q.State != EState::Idle;
 				continue;
 			}
 			bLittle |= Q.Age < 12;
@@ -3842,6 +3839,27 @@ namespace LyudPeople
 				&& (Q.Activity == PlayActs[0] || Q.Activity == PlayActs[1]) && (Q.Pos - P.Pos).Len2D() < 450.f)
 			{
 				Kid = R;
+			}
+		}
+		if (bTheirsMind)
+		{
+			// somebody of theirs is with the child already: on the way out with them, or standing by where the child plays
+			// (one of theirs who stands by a neighbour's child in a yard across the way is not: the child setting out
+			// from home goes with whoever else of theirs is by)
+			if (Kid < 0)
+			{
+				return -1;
+			}
+			const FPerson& K = People[(size_t)Kid];
+			const V3 KidAt = K.Reserved >= 0 ? Slots[(size_t)K.Reserved].Pos : K.Pos;
+			for (const int R : Places[P.Home].Residents)
+			{
+				const FPerson& Q = People[(size_t)R];
+				if (R != P.Id && Q.Household == P.Household && Q.Age >= 18 && Q.Activity == MindAct && Q.State != EState::Idle
+					&& (Q.State == EState::Going || (Q.Pos - K.Pos).Len2D() < 80.f || (Q.Pos - KidAt).Len2D() < 80.f))
+				{
+					return -1;
+				}
 			}
 		}
 		if (Kid >= 0 || !(P.Age >= 55 || bLittle) || Places[P.Home].HouseI < 0 || KidsAtPlay.empty())
