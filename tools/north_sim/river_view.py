@@ -88,7 +88,7 @@ def surface(h, wz, col):
     water = 0.55 * col * np.array([0.7, 0.8, 0.82]) * (1 - a) + a * np.array([0.38, 0.5, 0.58])
     c = np.where(wet[..., None], water, col)
     # a darker line where water meets gravel
-    edge = (depth > -0.06) & (depth < 0.02)
+    edge = (depth > -0.06) & (depth < 0.02) & ~np.isnan(wz)      # (not everywhere past the sheet's ends)
     c = np.where(edge[..., None], c * 0.72, c)
     return top, c, wet
 

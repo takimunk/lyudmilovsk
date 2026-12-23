@@ -922,6 +922,7 @@ def square_mesh():
     # its kerbs, the zebra on the square's axis and the station's forecourt across it (the first thing you step onto)
     m.extend(street_edges())
     m.extend(forecourt())
+    m.extend(square_lamps())
     # the garden: clipped privet along the paths (gaps where paths cross), loose spiraea along the
     # street, flowers round the fountain and along the facade (commons_Marshal_Novikov_str._1_1_.jpg,
     # _2_.jpg). All of it is AProceduralPlant (layout "plants"), the plants thread's species (Dima: every
@@ -1075,6 +1076,90 @@ def _bollard(m, x, y, z, r=0.2, h=0.55, n=8):
             k2 = (k + 1) % n
             m.face("AC_Concrete", [a[k], a[k2], b[k2], b[k]])
     m.face("AC_Concrete", cap)
+
+
+# --- the square's lamps (round 13: the evening) ----------------------------------------------------------------------
+# Before, nothing lit the ensemble's open ground after dusk: the nearest street lamp stood 154 m away, the yard porches'
+# globes were dark glass, so the arrival at night was a black forecourt and a black square under the lit windows.
+# Now the park lamps of the 1950s (a cast-iron post on a stepped plinth, a collar and a cup, one opal globe) frame the
+# crossing on both kerbs, stand at the axis path's middle and round the fountain's ring. Mesh only, in the Square part
+# (AC_Iron and AC_LampGlobe: the porches' material, already in the level); no light: at night every AC_LampGlobe of the
+# ensemble glows (AcademToggle.cpp, lyud.Academ.GlobeGlow), the porches' too.
+LAMP_GLOBE_R = 0.21
+SQUARE_LAMPS = []     # square_lamps(): (x, y, z) of each globe's centre (ensemble frame), for the docs and the checks
+
+
+def _lathe(m, mat, prof, x, y, z, n=12):
+    """A smooth solid of revolution about the vertical through (x, y): prof [(r, dz)] from the bottom up, r > 0 except
+    at a closed end. Smooth normals across each band (the profile's own corners stay sharp). UVs: metres round and up."""
+    ring = [(math.cos(2 * math.pi * k / n), math.sin(2 * math.pi * k / n)) for k in range(n + 1)]
+    for (r0, z0), (r1, z1) in zip(prof[:-1], prof[1:]):
+        if r0 < 1e-6 and r1 < 1e-6:
+            continue
+        dr, dz = r1 - r0, z1 - z0
+        ln = math.hypot(dr, dz) or 1.0
+        nr, nz = dz / ln, -dr / ln                       # the band's outward normal in (r, z)
+        s0, s1 = 0.0, ln
+        for k in range(n):
+            (c0, q0), (c1, q1) = ring[k], ring[k + 1]
+            pts = [(x + r0 * c0, y + r0 * q0, z + z0), (x + r0 * c1, y + r0 * q1, z + z0),
+                   (x + r1 * c1, y + r1 * q1, z + z1), (x + r1 * c0, y + r1 * q0, z + z1)]
+            nrm = [(nr * c0, nr * q0, nz), (nr * c1, nr * q1, nz), (nr * c1, nr * q1, nz), (nr * c0, nr * q0, nz)]
+            a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+            uvs = [(a0 * r0, s0), (a1 * r0, s0), (a1 * r1, s1), (a0 * r1, s1)]
+            if r0 < 1e-6:                                # a cone's point at the bottom
+                pts, nrm, uvs = pts[1:], nrm[1:], uvs[1:]
+            elif r1 < 1e-6:                              # at the top
+                pts, nrm, uvs = pts[:3], nrm[:3], uvs[:3]
+            m.face(mat, pts, uvs=uvs, nrm=nrm)
+
+
+def _sphere(m, mat, c, r, segs=16, rings=10):
+    """A smooth sphere (the opal globe), UVs in metres."""
+    def p(i, j):
+        th, ph = 2 * math.pi * i / segs, math.pi * j / rings
+        d = (math.sin(ph) * math.cos(th), math.sin(ph) * math.sin(th), -math.cos(ph))
+        return (c[0] + r * d[0], c[1] + r * d[1], c[2] + r * d[2]), d, (th * r, ph * r)
+    for j in range(rings):
+        for i in range(segs):
+            q = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)]
+            if j == 0:
+                q = [q[0], q[2], q[3]]
+            elif j == rings - 1:
+                q = [q[0], q[1], q[2]]
+            m.face(mat, [a[0] for a in q], uvs=[a[2] for a in q], nrm=[a[1] for a in q])
+
+
+def _park_lamp(m, x, y, z=0.0):
+    """A park lamp of the 1950s: 3.8 m, a stepped cast-iron plinth, a tapering post, a collar, a cup and an opal globe."""
+    iron = [(0.0, 0.0), (0.16, 0.0), (0.16, 0.2), (0.13, 0.24), (0.13, 0.36), (0.085, 0.42),      # the plinth
+            (0.07, 0.46), (0.05, 3.05),                                                            # the post
+            (0.07, 3.08), (0.07, 3.15), (0.045, 3.19),                                             # the collar
+            (0.05, 3.24), (0.1, 3.31), (0.095, 3.335), (0.0, 3.335)]                               # the cup
+    _lathe(m, "AC_Iron", iron, x, y, z)
+    gz = z + 3.335 + LAMP_GLOBE_R - 0.02
+    _sphere(m, "AC_LampGlobe", (x, y, gz), LAMP_GLOBE_R)
+    _lathe(m, "AC_Iron", [(0.0, -0.005), (0.035, -0.005), (0.035, 0.02), (0.012, 0.05), (0.008, 0.11), (0.0, 0.12)],
+           x, y, gz + LAMP_GLOBE_R - 0.01, n=8)                                                    # the finial
+    SQUARE_LAMPS.append((x, y, gz))
+
+
+def square_lamps():
+    """The square's park lamps (ensemble frame): a pair either side of the crossing (clear of the zebra) on each kerb, two at the axis path's
+    middle and four round the fountain's ring (clear of the benches at 50/90/130 deg and of the hedges)."""
+    del SQUARE_LAMPS[:]
+    m = Mesh()
+    fx, fy = SQUARE["fountain"]
+    xe = SQUARE["x_end"]
+    for side in (-1, 1):
+        _park_lamp(m, xe - 0.75, fy + side * 2.6)                                  # the square's kerb, past the hedges' ends
+        _park_lamp(m, FORECOURT["x"][0] + 1.1, fy + side * 2.4, FORECOURT["top"])   # the forecourt, just off the zebra
+        _park_lamp(m, (fx + xe) / 2, fy + side * 1.85)                             # the axis path's middle
+        for deg in (25, 155):                                                      # the ring, flanking the paths
+            t = math.radians(deg)
+            r = SQUARE["bed_r"] + 2.45
+            _park_lamp(m, fx + r * math.cos(t), fy + side * r * math.sin(t))
+    return m
 
 
 def square_trees():

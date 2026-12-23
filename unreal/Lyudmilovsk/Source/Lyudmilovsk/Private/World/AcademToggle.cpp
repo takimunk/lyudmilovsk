@@ -168,11 +168,21 @@ namespace
 		bool bLit = false;
 	};
 
+	// The opal globes (slot AC_LampGlobe on any Academ mesh: the square's park lamps, the yard porches, the portals'
+	// lamps; plan.square_lamps): mesh only, no light. One MID per world shared by every such slot, its Emissive set from
+	// dusk to dawn and only on a change, so they glow at night at no light's cost (round 13).
+	const FName GlobeSlot(TEXT("AC_LampGlobe"));
+	TAutoConsoleVariable<float> CVarAcademGlobeGlow(TEXT("lyud.Academ.GlobeGlow"), 9.f,
+		TEXT("Academgorodok opal lamp globes (the square's park lamps, the yard porches): their glow at night (the material's Emissive; 0 = dark)."),
+		ECVF_Default);
+
 	struct FLampCache
 	{
 		TWeakObjectPtr<UWorld> World;
 		TWeakObjectPtr<ALyudSky> Sky;
 		TArray<FLamp> Lamps;
+		TWeakObjectPtr<UMaterialInstanceDynamic> GlobeMID;
+		float GlobeGlowSet = -1.f;    // the Emissive last given to GlobeMID (-1: not yet)
 		double BuiltAt = -1.0;
 		bool bStale = false;          // a level came into a world since: its lamps may be new
 	};
@@ -206,6 +216,29 @@ namespace
 					if (ALyudSky* Sky = Cast<ALyudSky>(*It))
 					{
 						Cache->Sky = Sky;
+					}
+				}
+				if (It->ActorHasTag(AcademTag))
+				{
+					TInlineComponentArray<UStaticMeshComponent*> Meshes(*It);
+					for (UStaticMeshComponent* C : Meshes)
+					{
+						const int32 Index = C->GetMaterialIndex(GlobeSlot);
+						if (Index == INDEX_NONE)
+						{
+							continue;
+						}
+						UMaterialInterface* Base = C->GetMaterial(Index);
+						if (!Base || Base == Cache->GlobeMID.Get())
+						{
+							continue;
+						}
+						if (!Cache->GlobeMID.IsValid())
+						{
+							Cache->GlobeMID = UMaterialInstanceDynamic::Create(Base, World);
+						}
+						C->SetMaterial(Index, Cache->GlobeMID.Get());
+						Cache->GlobeGlowSet = -1.f;
 					}
 				}
 				if (!It->ActorHasTag(LampTag))
@@ -298,6 +331,15 @@ namespace
 			{
 				const float Alt = Sky->SunAltitude();
 				bAcademToggleNight = bAcademToggleNight ? Alt < 3.f : Alt < 0.5f;     // a little hysteresis round sunset
+			}
+			if (UMaterialInstanceDynamic* Globe = Cache.GlobeMID.Get())
+			{
+				const float Glow = IsOn() && bAcademToggleNight ? FMath::Max(0.f, CVarAcademGlobeGlow.GetValueOnGameThread()) : 0.f;
+				if (Glow != Cache.GlobeGlowSet)
+				{
+					Cache.GlobeGlowSet = Glow;
+					Globe->SetScalarParameterValue(TEXT("Emissive"), Glow);
+				}
 			}
 			const APlayerController* PC = World->GetFirstPlayerController();
 			const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
