@@ -156,3 +156,15 @@ and one of the squares' 143, both additive, no depth write, hidden by day and at
    promenade (`Dev.Tp promenade.evening`) at `lyud.Birds.Time 23` (shut shops' displays, the far lamps' pools), the
    town from the cable car or the cliff at 20:00 (pools on the lanes and squares), a street door at noon (no opal glow
    by day). `lyud.CityWindows.All 1` lights every window; `lyud.CityWindows.Pools 0` takes the pools off.
+
+## The homes' lamps by the hour
+
+A home has no staff: a plot building's lamps of kind `"public"` burn in the default hours 8..21 (`HOURS` in
+`import_city.py`), the open wall flats' 6..24; `"lobby"` / `"stair"` (kind 1) burn from dusk to dawn whatever the
+hour, `"closed"` only at night outside the hours. None casts a shadow, so a lamp's radius also reaches through walls
+and floors. Round 9 (the open flats) uses this as the owner's habit: the rooms keep the house's hours, and only a
+night person's one lamp is kind `"lobby"` (Lev Markovich's easel light, Gunnar's and Ilmar's radio desks, Soren
+Mansour's desk lamp, the navigator Holm's bedside, Rohan Vinogradov's kitchen before the boats, the fisherman's bulb
+and the keeper's landing in the wall flats); stair, hall and street-pole lamps next to an open home have a shorter
+radius so they do not light it all night. Previews in the three moods (morning 8:30 low sun, evening 20:00, night 3:00):
+`python3 blender/city/shoot_moods_homes.py -- wall_flat:keeper --mood night --hours 6,24 --cam 2.7,0.8,1.65,245,-10`.

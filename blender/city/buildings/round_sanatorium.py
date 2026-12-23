@@ -1786,3 +1786,24 @@ def build(B):
     B.height = ZT + 2.2
     B.note("120 flats (5 storeys x 24 bays); hall sector -135..-45 deg enterable + the hydrotherapy wing -45..-6.43 deg "
            "(inhalation room, hydro room, massage room; doorway from the treatment room); entrance at (0, 8)")
+
+
+# ------------------------------------------------------------------------------------------------ round 9: light by time of day
+# Only the lamps' lumens / colour / radius change (no lamp added, moved or removed; kinds unchanged): see _r9lightkit.
+import _r9lightkit as _r9lk  # noqa: E402
+
+R9_LIGHT = [
+    # the hall round the reception: three 900 lm lights blew the white walls and curtains out, and the sanatorium is
+    # open all night (they burn at 2 a.m. too): lower and a shade warmer
+    (2.605, 11.228, 3.29, 420, "#FFD2A0", None, "reception"),
+    (6.141, 12.534, 3.39, 480, "#FFD2A0", None, "hall"),
+    (9.436, 14.083, 3.29, 520, "#FFD2A0", None, "hall"),
+]
+
+
+_build_r8 = build
+
+
+def build(B):
+    _build_r8(B)
+    _r9lk.retune(B, R9_LIGHT)

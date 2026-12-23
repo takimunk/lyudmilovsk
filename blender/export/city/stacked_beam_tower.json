@@ -357,9 +357,9 @@
     13.2,
     3.9
    ],
-   "lumens": 560,
-   "colour": "#FFD6A6",
-   "kind": "public",
+   "lumens": 480,
+   "colour": "#FFC890",
+   "kind": "lobby",
    "radius": 7.0
   },
   {
@@ -458,8 +458,8 @@
    ],
    "lumens": 380,
    "colour": "#FFC386",
-   "kind": "lobby",
-   "radius": 5.2
+   "kind": "public",
+   "radius": 4.6
   }
  ],
  "things": [

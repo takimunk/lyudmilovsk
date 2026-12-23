@@ -1563,9 +1563,11 @@ def _mansour_leap(B):
     h3.floor_tiles(m, F, (xe - 0.85, 3.2, xe, 5.85), z + 0.0045, cell="tile_2", tile=0.6)
     # ---- the warm heart: the абажур low over the tea table (the old cone's lamp: same kind, warmer, lower)
     h3.abazhur(B, -16.05, 4.3, zc, drop=0.85, r=0.38, mat="CT_PlasterRed", fringe="CT_ShipCream", light=True,
-               lumens=480, colour="#FFC285", radius=5.5, kind="lobby")
+               lumens=440, colour="#FFC285", radius=5.0, kind="public")
     # her desk lamp: the evening pool under the ribbon (the kit's table lamp is only a shade)
-    B.lamp((-15.37, ys + 0.18, z + 1.15), lumens=180, colour="#FFD29A", kind="public", radius=3.2, fixture=False)
+    # r9 (light by the hour): they live at opposite hours, so the абажур keeps the house's hours (was lobby 480 r5.5:
+    # burning at 3 h) and the desk lamp by his terminal burns dusk to dawn instead (was public 180): Soren at 3 h
+    B.lamp((-15.37, ys + 0.18, z + 1.15), lumens=180, colour="#FFD29A", kind="lobby", radius=3.2, fixture=False)
     # ---- curtains gathered at the ends of the ribbon and at the end window
     kit.curtains(B, (xw + X0 + 5.7) / 2, ys, z + 0.9, 180.0, w=X0 + 5.7 - xw, h=1.5, mat="CT_PlasterRed", open_=0.84)
     kit.curtains(B, xw, 3.62, z + 0.9, 90.0, w=1.2, h=1.5, mat="CT_PlasterRed", open_=0.62)
@@ -1576,3 +1578,22 @@ def _mansour_leap(B):
     h3.book_open(B, xw + 0.22, 3.55, z + 0.47, 95.0, cover="CT_PlasterGreen")
     kit.books_stack(B, -13.45, ys + 1.05, z, 20.0, n=4, seed=13)
     h3.pot_plant(B, -18.42, 5.85, z, 0.0, pot="CT_PlasterYellow", kind="fern", seed=52)
+
+
+# ------------------------------------------------------------------------------------------------ round 9: light by time of day
+# Only the lamps' lumens / colour / radius change (no lamp added, moved or removed; kinds unchanged): see _r9lightkit.
+import _r9lightkit as _r9lk  # noqa: E402
+
+R9_LIGHT = [
+    # the laundry: a 760 lm cold tube + 420 in a 3 m room blew the white machines and tiles out
+    (-4.0, 3.8, 2.3, 400, None, None, "laundry tube"),
+    (-2.0, 4.6, 2.3, 300, None, None, "laundry"),
+]
+
+
+_build_r8 = build
+
+
+def build(B):
+    _build_r8(B)
+    _r9lk.retune(B, R9_LIGHT)

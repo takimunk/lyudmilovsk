@@ -867,7 +867,7 @@
     8.549,
     6.17
    ],
-   "lumens": 520,
+   "lumens": 340,
    "colour": "#FFCC94",
    "kind": "public",
    "radius": 3.4
@@ -878,7 +878,7 @@
     13.586,
     6.17
    ],
-   "lumens": 520,
+   "lumens": 340,
    "colour": "#FFC080",
    "kind": "public",
    "radius": 3.4
@@ -889,7 +889,7 @@
     18.172,
     6.17
    ],
-   "lumens": 520,
+   "lumens": 340,
    "colour": "#FFCC94",
    "kind": "public",
    "radius": 3.4
@@ -900,7 +900,7 @@
     15.873,
     6.17
    ],
-   "lumens": 520,
+   "lumens": 340,
    "colour": "#FFCC94",
    "kind": "public",
    "radius": 3.4
@@ -911,7 +911,7 @@
     13.293,
     6.17
    ],
-   "lumens": 520,
+   "lumens": 340,
    "colour": "#FFC080",
    "kind": "public",
    "radius": 3.4
@@ -922,7 +922,7 @@
     8.303,
     6.17
    ],
-   "lumens": 520,
+   "lumens": 340,
    "colour": "#FFCC94",
    "kind": "public",
    "radius": 3.4
@@ -933,7 +933,7 @@
     5.107,
     6.17
    ],
-   "lumens": 520,
+   "lumens": 340,
    "colour": "#FFCC94",
    "kind": "public",
    "radius": 3.4
@@ -944,7 +944,7 @@
     15.4,
     6.27
    ],
-   "lumens": 520,
+   "lumens": 340,
    "colour": "#FFC080",
    "kind": "public",
    "radius": 3.4
@@ -955,7 +955,7 @@
     11.758,
     6.27
    ],
-   "lumens": 520,
+   "lumens": 340,
    "colour": "#FFCC94",
    "kind": "public",
    "radius": 3.4
@@ -966,7 +966,7 @@
     11.758,
     6.27
    ],
-   "lumens": 520,
+   "lumens": 340,
    "colour": "#FFCC94",
    "kind": "public",
    "radius": 3.4
@@ -977,7 +977,7 @@
     14.642,
     6.27
    ],
-   "lumens": 520,
+   "lumens": 340,
    "colour": "#FFC080",
    "kind": "public",
    "radius": 3.4
@@ -1010,8 +1010,8 @@
     21.887,
     7.25
    ],
-   "lumens": 600,
-   "colour": "#FFF0DC",
+   "lumens": 300,
+   "colour": "#FFD8A8",
    "kind": "public",
    "radius": 5.0
   },
@@ -1021,8 +1021,8 @@
     21.887,
     7.25
    ],
-   "lumens": 600,
-   "colour": "#FFF0DC",
+   "lumens": 300,
+   "colour": "#FFD8A8",
    "kind": "public",
    "radius": 5.0
   },
@@ -1054,8 +1054,8 @@
     13.0,
     7.6
    ],
-   "lumens": 650,
-   "colour": "#FFD0A0",
+   "lumens": 300,
+   "colour": "#FFC890",
    "kind": "public",
    "radius": 7.0
   },
@@ -1065,7 +1065,7 @@
     19.5,
     6.9
    ],
-   "lumens": 1200,
+   "lumens": 1000,
    "colour": "#FFB070",
    "kind": "public",
    "radius": 5.5

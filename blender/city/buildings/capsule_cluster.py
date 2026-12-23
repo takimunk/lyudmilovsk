@@ -1026,7 +1026,9 @@ def build(B):
         fu.doormat(B, fu.Fr(x, y, 0.0), 0.0, -0.7, size=(1.0, 0.6))
         B.lamp((cx + 1.2, cy + 0.2, 2.7), lumens=420, colour="#FFE0B0", kind="lobby", radius=5.5)   # over the free lane beside the stair
         for lv in range(1, core["n"]):
-            B.lamp((cx - 0.5, cy - 1.95, lv * STOREY + 2.7), lumens=380, colour="#FFE8C0", kind="stair", radius=5.0)
+            # r9: radius 5.0 -> 3.4: the stair's own light (no shadows in the game) no longer floods the studio behind
+            # the wall all night
+            B.lamp((cx - 0.5, cy - 1.95, lv * STOREY + 2.7), lumens=380, colour="#FFE8C0", kind="stair", radius=3.4)
         _hall(B, core)
         if core["kind"] == "sq":                             # the house board beside the street door
             kit.notice_board(B, cx + 1.75, y, 0.0, 0.0, w=0.7, zc=1.6, seed=21 if core["id"] == "A" else 22)
@@ -1050,3 +1052,14 @@ def build(B):
     B.note("%d flats (%d paired); cores A/C 5 storeys, B 4; bridges at levels 1 and 3" % (
         n_flat, sum(1 for p in plan if len(p[4]) == 2)))
     add_surrounds(B, seed=11, bounds=(x0, x1, 0.3, 12.0))
+    _r9_poles(B, [(-11.7, 9.8, 8.6)])                    # Gunnar's studio
+
+
+def _r9_poles(B, homes, reach=7.0, radius=6.0):
+    """Round 9: the street poles' lamps (_surrounds: 1100 lm, radius 10, dusk to dawn) within `reach` m of an open home's
+    room shine through its wall all night (the game's lamps cast no shadow): their radius comes down to `radius` (the
+    pavement under them keeps its pool). Lamp values only; no lamp added or moved."""
+    for l in B.lamps:
+        if l["kind"] == "lobby" and l["lumens"] == 1100 and l.get("radius") == 10 and \
+                any(math.dist(l["pos"], h) < reach for h in homes):
+            l["radius"] = radius

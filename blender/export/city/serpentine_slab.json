@@ -738,10 +738,10 @@
     1.856,
     4.92
    ],
-   "lumens": 460,
-   "colour": "#FFC285",
+   "lumens": 360,
+   "colour": "#FFB877",
    "kind": "public",
-   "radius": 6.0
+   "radius": 4.8
   },
   {
    "pos": [

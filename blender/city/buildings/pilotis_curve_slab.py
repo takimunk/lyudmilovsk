@@ -1136,15 +1136,17 @@ def _lev_leap(B, th):
     # ---- light: the абажур over the round table (the room's lamp, on from dusk), the work lamp over the still life,
     # the bedside lamp
     tx, ty = M.p(0.9, 6.0)
-    h2.abazhur(B, tx, ty, z1, drop=1.0, r=0.38, mat="CT_PlasterRed", fringe="CT_PlasterYellow", light=True, lumens=950,
-               colour="#FFB066", radius=7.5, kind="lobby")       # r7: the room's one warm heart; the corners stay dusky
+    h2.abazhur(B, tx, ty, z1, drop=1.0, r=0.38, mat="CT_PlasterRed", fringe="CT_PlasterYellow", light=True, lumens=720,
+               colour="#FFB066", radius=5.5, kind="public")      # r7: the room's one warm heart; the corners stay dusky
+    # r9: "public" (the house's hours, 8..21), so the room is lit on a dark morning and dark at 3 h; was lobby 950 r7.5
     h2.tablecloth(B, tx, ty, z0 + 0.755, 0.0, w=0.9, d=0.9, drop=0.3, cell="fabric_3", mat="CT_ShipCream", round_=True,
                   lace="CT_TileWhite")
     wx, wy = M.p(-1.6, 2.7)
     kit.pendant(B, wx, wy, z1, drop=0.8, kind="cone")
     h2.ceiling_rose(B, wx, wy, z1, r=0.14)
-    B.lamp((wx, wy, z1 - 0.75), lumens=420, colour="#F2F2FF", kind="lobby", radius=4.0, fixture=False)   # r7: a cold north light on the work
-    B.lamp((*M.p(-1.4, 7.85), Z + 0.9), lumens=140, colour="#FFA860", kind="lobby", radius=3.0, fixture=False)
+    B.lamp((wx, wy, z1 - 0.75), lumens=360, colour="#EEF0FF", kind="lobby", radius=3.6, fixture=False)   # r7: a cold north light on the work
+    # r9: the one light left on at night (dusk to dawn): he paints the night sea; was 420 #F2F2FF r4.0
+    B.lamp((*M.p(-1.4, 7.85), Z + 0.9), lumens=140, colour="#FFA860", kind="public", radius=3.0, fixture=False)   # r9: was lobby
     # ---- the bed behind a folding screen; the sitting corner on a rug
     kit.screen_divider(B, *M.p(-0.75, 5.65), Z, into, mat="fabric_5")
     kit.rug(B, *Rw.p(-1.25, 4.8), Z + 0.004, Rw.yaw(-1, 0), w=2.4, d=2.0, name="rug_3", seed=3)

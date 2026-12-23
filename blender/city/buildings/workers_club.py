@@ -371,8 +371,10 @@ def _foyer(B):
     B.spot("coat_work", "work", (-15.8, 10.95, 0.0), 0.0)
     B.thing("coat_check", "counter", (-15.8, 10.2, 1.05), 0.0, role="clerk", service="cloakroom")
     # ---------------------------------------------------------------- buffet
+    # round 9: the club's own buffet, not the canteen's coral counter: a walnut body with dark buttoned-leather
+    # panels between its battens, a pale "marble" top (the white glazed slot, polished) edged in brass
     bar = kit.bar_counter(B, 0.0, 10.4, 0.0, 0.0, w=8.6, d=0.65, h=1.05, taps=0, back=True, seed=4,
-                          front="CT_PlasterRed", top="CT_WoodLight")
+                          mat="CT_Wood", front="CT_Leather", top="CT_TileWhite")
     kit.samovar(B, -3.6, 10.35, 1.05, 0.0)
     for k in range(4):
         kit.cup(B, -2.6 + 0.3 * k, 10.2, 1.05, 0.0)
@@ -844,7 +846,12 @@ def _leap(B):
     # ---------------------------------------------------------------- the buffet: a warm island
     bz0, bz1 = 1.0, 1.98
     yb = yp - 0.006
-    ck._ft(det, "CT_Opal", [(4.3, yb, bz0), (-4.3, yb, bz0), (-4.3, yb, bz1), (4.3, yb, bz1)], (0.0, -1.0, 0.0))   # lit back
+    # round 9: the bottle wall's back is a smoky mirror (aluminium) now, not a glowing opal sheet: the bottles and the
+    # globes double in it, and the cornice's lit underside still washes it from above
+    ck._ft(det, "CT_Aluminium", [(4.3, yb, bz0), (-4.3, yb, bz0), (-4.3, yb, bz1), (4.3, yb, bz1)], (0.0, -1.0, 0.0))   # mirrored back
+    for xm_ in (-2.15, 0.0, 2.15):                                                                   # the mirror's brass glazing bars
+        box(det, "CT_Brass", xm_ - 0.012, xm_ + 0.012, yb - 0.008, yb - 0.002, bz0, bz1)
+    box(det, "CT_Brass", -4.33, 4.33, 10.4 - 0.392, 10.4 - 0.378, 1.044, 1.064, faces="yZz")        # brass nosing on the top's edge
     for x0, x1 in ((-4.5, -4.3), (4.3, 4.5)):
         box(det, ck.WOOD, x0, x1, yp - 0.5, yp, 0.9, bz1 + 0.05)
     box(det, ck.WOOD, -4.55, 4.55, yp - 0.55, yp, bz1 + 0.05, bz1 + 0.2)                           # cornice
@@ -854,7 +861,7 @@ def _leap(B):
     for x in (-3.2, -1.6, 0.0, 1.6, 3.2):
         kit.pendant(B, x, 10.3, ZF, drop=2.0, kind="opal")
     for x in (-3.3, -2.45, -1.6, 1.6, 2.45):
-        kit.bar_stool(B, x, 9.64, 0.0, 0.0, mat="CT_PlasterRed")
+        kit.bar_stool(B, x, 9.64, 0.0, 0.0, mat="CT_Leather")
     ck.cloche(B, -0.15, 10.22, 1.05, 0.0, cake="CT_PlasterPink", icing="CT_TileWhite")
     ck.cloche(B, 1.65, 10.22, 1.05, 0.0, cake="CT_Wood", icing="CT_Paper", r=0.13)
     # ---------------------------------------------------------------- tonight: the poster wall's spot bar, a board in the lane
@@ -898,3 +905,26 @@ def _floor_fix(B):
     ck.runner(B, 0.0, (yw + 0.05 + sq[2]) / 2, 0.0, 0.0, w=1.5, d=sq[2] - yw - 0.1, cell="fabric_0", border="CT_SteelRed")
     ck.runner(B, -13.0, 10.55, 0.0, 0.0, w=1.1, d=2.0, cell="rug_2", border="CT_PlasterRed")
     ck.runner(B, 12.75, 10.55, 0.0, 0.0, w=1.0, d=2.0, cell="rug_2", border="CT_PlasterRed")
+
+
+# ------------------------------------------------------------------------------------------------ round 9: light by time of day
+# Only the lamps' lumens / colour / radius change (no lamp added, moved or removed; kinds unchanged): see _r9lightkit.
+import _r9lightkit as _r9lk  # noqa: E402
+
+R9_LIGHT = [
+    # the foyer: the light over the compass star washed the frieze wall cream-white by day and by night alike; lower and
+    # warmer, so the buffet's globes (now a touch warmer) and the bottle wall are the pool the eye goes to
+    (0.0, 7.9, 3.5, 360, "#FFC27A", None, "foyer centre"),
+    (-1.6, 10.3, 3.0, 640, "#FFB060", None, "buffet globe"),
+    (1.6, 10.3, 3.0, 640, "#FFB060", None, "buffet globe"),
+    # the mirrored back bar (round 9) has no glow of its own: the bottle-wall light a little up to light the shelves
+    (0.0, 11.5, 1.95, 380, None, None, "bottle wall"),
+]
+
+
+_build_r8 = build
+
+
+def build(B):
+    _build_r8(B)
+    _r9lk.retune(B, R9_LIGHT)

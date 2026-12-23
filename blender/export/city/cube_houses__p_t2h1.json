@@ -373,7 +373,7 @@
    "lumens": 1100,
    "colour": "#FFD9A8",
    "kind": "lobby",
-   "radius": 10
+   "radius": 6.0
   },
   {
    "pos": [

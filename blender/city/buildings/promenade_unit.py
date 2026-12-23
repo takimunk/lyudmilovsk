@@ -2428,3 +2428,31 @@ def build(B):
     B.note("promenade unit room, variant %s: placed at each W1 unit whose plan variant is %s" % (VARIANT, VARIANT))
     if os.environ.get("KIT_CHECK"):
         print("KITCHECK", VARIANT, kit.check(B))
+
+
+# ------------------------------------------------------------------------------------------------ round 9: light by time of day
+# Only the lamps' lumens / colour / radius change (no lamp added, moved or removed; kinds unchanged): see _r9lightkit.
+import _r9lightkit as _r9lk  # noqa: E402
+
+# one 1200-1900 lm light in a 6 x 4 m unit: every unit a white box at every hour. Lower, and each trade's own colour
+R9_LIGHT = {
+    "cafe": [(0.0, 3.0, 2.45, 950, "#FFC888", None, "cafe")],
+    "fish": [(0.5, 3.4, 2.45, 1000, None, None, "fish: cold, still the brightest")],
+    "rental": [(-0.8, 3.3, 2.45, 850, None, None, "hire")],
+    "workshop": [(0.6, 3.6, 2.45, 560, None, None, "workshop room; the bench lamp stays")],
+    "dumplings": [(-0.3, 3.2, 2.45, 950, None, None, "dumplings")],
+    "souvenirs": [(-0.8, 3.2, 2.45, 820, None, None, "souvenirs")],
+    "bakery": [(-0.4, 3.0, 2.45, 900, None, None, "bakery")],
+    "barber": [(-2.6, 3.2, 2.45, 950, "#FFE2BC", None, "barber")],
+    "books": [(-1.0, 3.6, 2.45, 820, "#FFCF94", None, "books: a warm reading light")],
+    "beer": [(-0.8, 3.2, 2.45, 720, "#FFC27A", None, "beer bar: dim and amber")],
+    "pasty": [(-0.4, 3.2, 2.45, 900, None, None, "pasty")],
+}
+
+
+_build_r8 = build
+
+
+def build(B):
+    _build_r8(B)
+    _r9lk.retune(B, R9_LIGHT.get(VARIANT, []))

@@ -98,6 +98,11 @@ STYLE = {
 # splash: the kitchen's splashback cell. Textiles: sofa, armchair, blanket, spread (an atlas cell over the bed), throw (a
 # blanket over the sofa's back), curtains, rug (the living room's). Light: lamp_g (the living room), lamp_u (upstairs),
 # kpend (the kitchen's unlit shade). Every material here is one the variant's detail already had (no new slot).
+# Round 9 (light by the hour): the game's lamps cast no shadow and the home's burn all day (6..24), so 1100-1500 lm at
+# radius 7 washed every wall white by morning and evening alike and lit the other storey through the floor: the lamps
+# are lower, warmer and shorter (radius 4-5: a pool, dusky corners, the low sun readable in the morning). when="stair"
+# (citykit.lamp kinds) burns a lamp from dusk to dawn instead of the home's hours: the fisherman's bulb (up at half past
+# three for the boats) and the keeper's landing lantern (he leaves at 23:30 for the light); off by day.
 LOOK = {
     # an old watchmaker and his knitting wife: olive check paper over dark boarding, a worn herringbone, a green silk
     # shade, a Persian carpet on the bedroom wall, his hard white bench lamp upstairs
@@ -108,7 +113,7 @@ LOOK = {
         uf=("boards", dict(mats=(WOOD, WOOD, WOODL), w=0.16)),
         splash="tile_4", sofa="CT_Leather", armchair="CT_PlasterRed", blanket="CT_PlasterRed", spread="rug_1",
         curtains="CT_PlasterGreen", rug="rug_0", wardrobe=("CT_Leather", 2.05),
-        lamp_g=("abazhur", dict(mat="CT_PlasterGreen", fringe="CT_PlasterYellow", lumens=750, colour="#FFB066", radius=5.5,
+        lamp_g=("abazhur", dict(mat="CT_PlasterGreen", fringe="CT_PlasterYellow", lumens=600, colour="#FFAA5C", radius=4.6,
                                 drop=1.0)),
         lamp_u=("opal", dict(light=False)), kpend="opal"),
     # a retired boatswain and his dog: a cabin's white-painted boarding, navy and cream ticking above, deck boards,
@@ -120,8 +125,8 @@ LOOK = {
         uf=("boards", dict(mats=(WOODL, WOOD), w=0.13, along="x", seg=(2.0, 3.5))),
         splash="tile_1", sofa="CT_PlasterGrey", armchair="CT_Leather", blanket="CT_PlasterBlue", spread="fabric_1",
         throw="fabric_1", curtains="CT_PlasterBlue", rug="rug_7", wardrobe=(WOODL, 1.9),
-        lamp_g=("bulkhead", dict(lumens=1100, colour="#FFD49A", radius=7.0, drop=0.45)),
-        lamp_u=("bulkhead", dict(lumens=900, colour="#FFE0B0", radius=7.0, drop=0.4)), kpend="cone"),
+        lamp_g=("bulkhead", dict(lumens=560, colour="#FFC98A", radius=4.8, drop=0.45)),
+        lamp_u=("bulkhead", dict(lumens=400, colour="#FFDDB0", radius=4.2, drop=0.4)), kpend="cone"),
     # a young doctor and his boy: clean sky-blue paint under white, a terrazzo lino, a cool opal globe; the boy's room
     # in blue spots with a red-spotted bedspread
     "doctor": dict(
@@ -130,8 +135,8 @@ LOOK = {
         gf=("lino", dict(cell="tile_7", tile=1.1)), uf=("boards", dict(mats=(WOODL, WOODL, WOOD), w=0.16)),
         splash="tile_2", sofa="CT_PlasterBlue", blanket="CT_PlasterGreen", spread=None, kid_spread="fabric_0",
         curtains="CT_TileWhite", rug="rug_6", wardrobe=("CT_TileWhite", 1.95),
-        lamp_g=("opal", dict(lumens=1500, colour="#F3F2FF", radius=7.5)),
-        lamp_u=("lantern", dict(lumens=1000, colour="#FFD6A0", radius=7.0, mat="CT_PlasterYellow")), kpend="cone"),
+        lamp_g=("opal", dict(lumens=620, colour="#EEF0FF", radius=4.8)),
+        lamp_u=("lantern", dict(lumens=420, colour="#FFD09A", radius=4.2, mat="CT_PlasterYellow")), kpend="cone"),
     # a young toymaker, up late: pink gingham paper, a painted pale floor strewn with scraps, a patchwork throw, a big
     # paper lantern; upstairs her workroom in red polka dots with the cutting table under an enamel shade
     "toys": dict(
@@ -141,8 +146,8 @@ LOOK = {
         uf=("boards", dict(mats=("CT_PlasterYellow", "CT_PlasterYellow", "CT_PlasterYellow", "CT_TileWhite"), w=0.15)),
         splash="tile_5", sofa="CT_PlasterRed", blanket="CT_PlasterPink", spread="fabric_3", throw="rug_5",
         curtains="CT_PlasterRed", rug="rug_5", wardrobe=("CT_PlasterYellow", 1.8),
-        lamp_g=("lantern", dict(lumens=1250, colour="#FFCFA8", radius=7.0, r=0.32)),
-        lamp_u=("cone", dict(lumens=1100, colour="#FFF0D8", radius=7.0, at=(1.9, 1.0), drop=0.9)), kpend="opal"),
+        lamp_g=("lantern", dict(lumens=700, colour="#FFC79E", radius=5.0, r=0.32)),
+        lamp_u=("cone", dict(lumens=650, colour="#FFF0D8", radius=4.0, at=(1.9, 1.0), drop=0.9)), kpend="opal"),
     # a photographer: a charcoal gallery wall, grey paint, pale boards, black frames, a neutral enamel cone, a red
     # safelight under the landing; upstairs bare white with a bare bulb
     "photo": dict(
@@ -152,8 +157,8 @@ LOOK = {
         uf=("boards", dict(mats=("CT_PlasterGrey", "CT_TileWhite", "CT_PlasterGrey"), w=0.2, seg=(2.0, 3.4))),
         splash="tile_2", sofa="CT_Steel", blanket="CT_TileWhite", spread=None, curtains="CT_Lacquer", rug="rug_3",
         wardrobe=("CT_TileWhite", 1.9),
-        lamp_g=("cone", dict(lumens=1300, colour="#F6F1EA", radius=7.5, drop=0.75)),
-        lamp_u=("bulb", dict(lumens=900, colour="#FFE8C8", radius=7.0)), kpend="bulb"),
+        lamp_g=("cone", dict(lumens=480, colour="#F6F1EA", radius=4.5, drop=0.75)),
+        lamp_u=("bulb", dict(lumens=320, colour="#FFE8C8", radius=4.0)), kpend="bulb"),
     # a fisherman: tarred boards to the shoulder, faded limewash above, worn grey boards salted by the door, a bare
     # bulb on a flex, the oilskin yellow
     "fisher": dict(
@@ -163,8 +168,8 @@ LOOK = {
         uf=("boards", dict(mats=(WOOD, WOOD, WOODL), w=0.2)),
         splash="fabric_5", sofa="CT_PlasterBlue", armchair="CT_PlasterYellow", blanket="CT_PlasterYellow", spread="rug_3",
         throw=None, curtains="CT_PlasterYellow", rug="rug_4", wardrobe=(WOOD, 1.9),
-        lamp_g=("bulb", dict(lumens=950, colour="#FFC983", radius=6.5, drop=0.9)),
-        lamp_u=("cone", dict(lumens=900, colour="#FFD9A8", radius=7.0)), kpend="bulb"),
+        lamp_g=("bulb", dict(lumens=520, colour="#FFBE72", radius=4.2, drop=0.9, when="stair")),
+        lamp_u=("cone", dict(lumens=450, colour="#FFD9A8", radius=4.5)), kpend="bulb"),
     # a columnist and her boy: cream floral paper over a green dado, ox-blood painted floorboards, a three-arm tulip
     # chandelier, books; upstairs she writes at night by the desk lamp (the upstairs light)
     "writer": dict(
@@ -174,7 +179,7 @@ LOOK = {
         uf=("boards", dict(mats=("CT_Leather", "CT_Leather", WOOD), w=0.13)),
         splash="tile_5", sofa="CT_PlasterYellow", blanket="CT_PlasterGreen", spread=None, throw="rug_3",
         curtains="CT_PlasterRed", rug="rug_0", wardrobe=(WOODL, 1.9),
-        lamp_g=("tulip", dict(lumens=1300, colour="#FFD49A", radius=7.5)),
+        lamp_g=("tulip", dict(lumens=750, colour="#FFCC90", radius=5.0)),
         lamp_u=("opal", dict(light=False)), kpend="cone"),
     # a music teacher: warm cream over a rose dado and a pale panelled rail, light herringbone, a rose silk shade, lace,
     # a rug under the piano worn where she sits
@@ -185,9 +190,9 @@ LOOK = {
         uf=("boards", dict(mats=(WOODL, WOODL, WOOD), w=0.14)),
         splash="tile_1", sofa="CT_PlasterGreen", blanket="CT_PlasterPink", spread="fabric_4", throw=None,
         curtains="CT_TileWhite", rug="rug_7", wardrobe=("CT_TileWhite", 1.9),
-        lamp_g=("abazhur", dict(mat="CT_PlasterRed", fringe="CT_Paper", lumens=1250, colour="#FFC994", radius=7.0,
+        lamp_g=("abazhur", dict(mat="CT_PlasterRed", fringe="CT_Paper", lumens=600, colour="#FFBF88", radius=4.6,
                                 drop=0.95)),
-        lamp_u=("tulip", dict(lumens=1000, colour="#FFD9A8", radius=7.0, arms=2)), kpend="opal"),
+        lamp_u=("tulip", dict(lumens=420, colour="#FFD9A8", radius=4.2, arms=2)), kpend="opal"),
     # an old programmer and a researcher: cold grey-blue paint, a 1970s hex paper in his machine room, grey lino, a
     # cheap bright zigzag rug, cold light, cables on the floor
     "coder": dict(
@@ -197,8 +202,8 @@ LOOK = {
                                                                        seg=(1.8, 2.4))),
         splash="tile_8", sofa="CT_PlasterGrey", armchair="CT_PlasterRed", blanket="CT_PlasterBlue", spread=None,
         throw="rug_2", curtains="CT_PlasterYellow", rug="rug_2", wardrobe=("CT_SteelWhite", 1.95),
-        lamp_g=("opal", dict(lumens=1300, colour="#E6EDFF", radius=7.5)),
-        lamp_u=("bulb", dict(lumens=850, colour="#DCE6FF", radius=7.0)), kpend="cone"),
+        lamp_g=("opal", dict(lumens=500, colour="#E0E8FF", radius=4.6)),
+        lamp_u=("bulb", dict(lumens=320, colour="#D8E2FF", radius=3.8)), kpend="cone"),
     # the lighthouse keeper (asleep by day) and a musician: lighthouse red under white below, a red-caged lantern,
     # pale scrubbed boards with boot marks; upstairs the dark blue night bedroom under a wave-patterned bedspread
     "keeper": dict(
@@ -208,8 +213,8 @@ LOOK = {
         uf=("boards", dict(mats=(WOOD, WOOD, WOODL), w=0.18)),
         splash="tile_3", sofa="CT_PlasterBlue", armchair="CT_PlasterYellow", blanket="CT_PlasterBlue", spread="fabric_5",
         throw="rug_7", curtains="CT_Lacquer", rug="rug_4", wardrobe=(WOOD, 1.9),
-        lamp_g=("bulkhead", dict(mat="CT_SteelRed", lumens=1100, colour="#FFC27A", radius=7.0, drop=0.6)),
-        lamp_u=("lantern", dict(lumens=700, colour="#FFD6A0", radius=7.0, mat="CT_Paper")), kpend="opal"),
+        lamp_g=("bulkhead", dict(mat="CT_SteelRed", lumens=700, colour="#FFBC70", radius=5.0, drop=0.6)),
+        lamp_u=("lantern", dict(lumens=170, colour="#FFC890", radius=3.8, mat="CT_Paper", when="stair")), kpend="opal"),
 }
 KITCHEN = "cupboard,sink,stove,fridge"      # along +y on the left wall (yaw 90): the fridge by the nook
 KITCHEN_Y = 2.80
@@ -359,12 +364,19 @@ def _hang(F, spec, x, y, ceiling, light=True):
     kw = dict(kw)
     kw.pop("at", None)
     light = kw.pop("light", light)
+    when = kw.pop("when", None)            # round 9: the lamp's hours (citykit.lamp kind), default "public"
+    n0 = len(F.B.lamps)
     lk = dict(lumens=kw.pop("lumens", 1100), colour=kw.pop("colour", "#FFD9A8"), radius=kw.pop("radius", 7.5))
     if kind in ("opal", "cone"):
-        return kit.pendant(F.B, x, y, ceiling, drop=kw.get("drop", 0.6), kind=kind, light=light, **lk)
-    fn = {"abazhur": wk.abazhur, "bulb": wk.bare_bulb, "lantern": wk.paper_lantern, "bulkhead": wk.bulkhead,
-          "tulip": wk.tulip_chandelier}[kind]
-    return fn(F.B, x, y, ceiling, light=light, **kw, **lk)
+        r = kit.pendant(F.B, x, y, ceiling, drop=kw.get("drop", 0.6), kind=kind, light=light, **lk)
+    else:
+        fn = {"abazhur": wk.abazhur, "bulb": wk.bare_bulb, "lantern": wk.paper_lantern, "bulkhead": wk.bulkhead,
+              "tulip": wk.tulip_chandelier}[kind]
+        r = fn(F.B, x, y, ceiling, light=light, **kw, **lk)
+    if when:
+        for l in F.B.lamps[n0:]:
+            l["kind"] = when
+    return r
 
 
 # ------------------------------------------------------------------------------------------------ helpers
@@ -874,7 +886,7 @@ def clocks(F):
     # upstairs: their bed, and his bench at the window: a desk with a lamp, tools, a clock in pieces
     _bedroom(F, "CT_PlasterRed", curtains="CT_PlasterYellow")
     d, _ = _desk_room(F, typewriter=False, papers=False, lamp=False)
-    wk.work_lamp(B, 2.45, 0.62, d["top"], 230.0, light=True, lumens=650, colour="#EEF2FF", radius=3.2)
+    wk.work_lamp(B, 2.45, 0.62, d["top"], 230.0, light=True, lumens=650, colour="#EEF2FF", radius=3.0)
     kit.tools(B, 1.55, 0.72, d["top"], 15.0)
     watch_parts(B, 2.15, 0.85, d["top"], 10.0)
     F.thing("bench", "craft", (1.9, 0.9, F2 + 0.85), 180.0, what="watch_bench")
@@ -1110,7 +1122,7 @@ def writer(F):
     # upstairs: two beds in the bedroom (hers and the boy's), the study: the typewriter at the window, drafts on the wall
     _bedroom(F, "CT_PlasterGreen", size="single", second="CT_PlasterRed", wardrobe=False, curtains="CT_PlasterGreen")
     d, c = _desk_room(F)
-    B.lamp((2.4, 0.92, d["top"] + 0.33), lumens=520, colour="#FFC27E", kind="public", radius=4.5, fixture=False)
+    B.lamp((2.4, 0.92, d["top"] + 0.33), lumens=520, colour="#FFC27E", kind="public", radius=3.8, fixture=False)
     F.thing("typewriter", "craft", (1.8, 0.95, F2 + 0.9), 180.0, what="typewriter")
     F.f(paper_basket, 2.9, 0.85, up=True)
     paper_ball(B, 2.6, 1.3, F2, 0.0)

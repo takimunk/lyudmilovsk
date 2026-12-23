@@ -692,7 +692,7 @@
     7.05,
     27.05
    ],
-   "lumens": 620,
+   "lumens": 460,
    "colour": "#FFD69C",
    "kind": "public",
    "radius": 7.0
@@ -703,7 +703,7 @@
     7.05,
     27.05
    ],
-   "lumens": 620,
+   "lumens": 460,
    "colour": "#FFD69C",
    "kind": "public",
    "radius": 7.0
@@ -714,7 +714,7 @@
     7.05,
     27.05
    ],
-   "lumens": 620,
+   "lumens": 460,
    "colour": "#FFD69C",
    "kind": "public",
    "radius": 7.0
@@ -725,7 +725,7 @@
     7.05,
     27.05
    ],
-   "lumens": 620,
+   "lumens": 460,
    "colour": "#FFD69C",
    "kind": "public",
    "radius": 7.0
@@ -736,7 +736,7 @@
     7.05,
     27.05
    ],
-   "lumens": 620,
+   "lumens": 460,
    "colour": "#FFD69C",
    "kind": "public",
    "radius": 7.0
@@ -747,7 +747,7 @@
     9.6,
     26.45
    ],
-   "lumens": 620,
+   "lumens": 380,
    "colour": "#FFC47E",
    "kind": "public",
    "radius": 5.5
@@ -791,7 +791,7 @@
     10.2,
     26.5
    ],
-   "lumens": 560,
+   "lumens": 340,
    "colour": "#FFEBD2",
    "kind": "public",
    "radius": 5.0
@@ -802,8 +802,8 @@
     10.2,
     26.5
    ],
-   "lumens": 600,
-   "colour": "#F4FFE6",
+   "lumens": 320,
+   "colour": "#FFF2DC",
    "kind": "public",
    "radius": 5.0
   },
@@ -857,10 +857,10 @@
     6.9,
     20.57
    ],
-   "lumens": 520,
-   "colour": "#FFC27F",
+   "lumens": 330,
+   "colour": "#FFBC78",
    "kind": "public",
-   "radius": 7.0
+   "radius": 5.0
   },
   {
    "pos": [
@@ -868,10 +868,10 @@
     6.3,
     19.42
    ],
-   "lumens": 200,
-   "colour": "#FFCF9A",
+   "lumens": 170,
+   "colour": "#FFC890",
    "kind": "public",
-   "radius": 3.4
+   "radius": 3.2
   },
   {
    "pos": [
@@ -879,10 +879,10 @@
     11.3,
     19.9
    ],
-   "lumens": 300,
+   "lumens": 240,
    "colour": "#FFE0B5",
    "kind": "public",
-   "radius": 4.2
+   "radius": 3.6
   },
   {
    "pos": [
@@ -912,10 +912,10 @@
     16.8,
     22.8
    ],
-   "lumens": 380,
+   "lumens": 320,
    "colour": "#FFD9A8",
    "kind": "public",
-   "radius": 5.0
+   "radius": 4.5
   },
   {
    "pos": [

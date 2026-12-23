@@ -999,9 +999,12 @@ def _r6_holm(B):
     # the bed: a green tartan spread over the house's blanket
     h6.quilt(B, -8.3, 4.85, 0.0, 180.0, cell="fabric_2", side="CT_ShipNavy", fold="CT_ShipCream")
     # light: warmer and lower in the rooms, whiter over the galley table
-    h6.relamp(B, (-11.8, 6.4, 2.85), lumens=400, colour="#FFC98C", radius=5.0)
-    h6.relamp(B, (-8.8, 6.0, 2.85), lumens=260, colour="#FFBE80", radius=4.0)
-    h6.relamp(B, (-9.4, 10.8, 2.85), lumens=520, colour="#FFF0DA", radius=5.5)
+    # round 9 (light by the hour): the three were "lobby" (dusk to dawn): black on a dark morning, all burning at 3 h.
+    # Now the rooms' lamps keep the house's hours ("public", 8..21) and only the bedroom's stays on low through the night
+    # (the old navigator's habit: up for the morning watch at four)
+    h6.relamp(B, (-11.8, 6.4, 2.85), lumens=380, colour="#FFC98C", radius=4.8, kind="public")
+    h6.relamp(B, (-8.8, 6.0, 2.85), lumens=150, colour="#FFB070", radius=3.2)
+    h6.relamp(B, (-9.4, 10.8, 2.85), lumens=460, colour="#FFF0DA", radius=5.0, kind="public")
 
 
 # ====================================================================== lived-in dressing (docs/city_dress.md)

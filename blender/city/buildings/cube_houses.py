@@ -530,6 +530,7 @@ def build(B):
     B.height = top
     B.note("%d cube houses on hexagonal pillars, deck at z %.1f, max height %.1f m" % (n, DECK_Z, top))
     add_surrounds(B, kinds=("street", "flat_door"), seed=5)
+    _r9_poles(B, [l["pos"] for l in B.lamps if l["kind"] == "public"])   # the open cubes' rooms
 
 
 def _flight(B, fr):
@@ -1868,8 +1869,8 @@ R7_OPEN = {
         "liv": dict(lower="CT_PlasterGrey", dado=0.9, upper="CT_PlasterBlue", rail="CT_SteelWhite"),
         "tip": dict(boards=("CT_WoodLight", "CT_WoodLight", "CT_Plaster"), dado=0.5, upper="CT_PlasterGreen", rail="CT_SteelWhite"),
         "lamps": {"hall": dict(lumens=230, colour="#FFF1E0"),
-                  "liv_a": dict(lumens=420, colour="#FFE7C8", radius=6.5),
-                  "liv_b": dict(lumens=380, colour="#F2F4FF", radius=5.0),
+                  "liv_a": dict(lumens=380, colour="#FFE7C8", radius=5.5),     # r9: was 420 r6.5
+                  "liv_b": dict(lumens=280, colour="#F2F4FF", radius=4.2),     # r9: was 380 r5.0 (white units blown out)
                   "tip": dict(lumens=360, colour="#FFE0B4", radius=6.0)},
     },
 }
@@ -1926,3 +1927,13 @@ def _r7_open(B, fr, th, zb, who):
         if k == 0:
             p.cyl("CT_SteelRed", uu + 0.04, vv, 0.68, 0.74, 0.012, 5, r1=0.004)
     p.done()
+
+
+def _r9_poles(B, homes, reach=7.0, radius=6.0):
+    """Round 9: the street poles' lamps (_surrounds: 1100 lm, radius 10, dusk to dawn) within `reach` m of an open home's
+    room shine through its wall all night (the game's lamps cast no shadow): their radius comes down to `radius` (the
+    pavement under them keeps its pool). Lamp values only; no lamp added or moved."""
+    for l in B.lamps:
+        if l["kind"] == "lobby" and l["lumens"] == 1100 and l.get("radius") == 10 and \
+                any(math.dist(l["pos"], h) < reach for h in homes):
+            l["radius"] = radius

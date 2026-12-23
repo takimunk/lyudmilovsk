@@ -334,10 +334,10 @@
     6.4,
     2.85
    ],
-   "lumens": 400,
+   "lumens": 380,
    "colour": "#FFC98C",
-   "kind": "lobby",
-   "radius": 5.0
+   "kind": "public",
+   "radius": 4.8
   },
   {
    "pos": [
@@ -345,10 +345,10 @@
     6.0,
     2.85
    ],
-   "lumens": 260,
-   "colour": "#FFBE80",
+   "lumens": 150,
+   "colour": "#FFB070",
    "kind": "lobby",
-   "radius": 4.0
+   "radius": 3.2
   },
   {
    "pos": [
@@ -356,10 +356,10 @@
     10.8,
     2.85
    ],
-   "lumens": 520,
+   "lumens": 460,
    "colour": "#FFF0DA",
-   "kind": "lobby",
-   "radius": 5.5
+   "kind": "public",
+   "radius": 5.0
   },
   {
    "pos": [

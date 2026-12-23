@@ -306,7 +306,7 @@
     5.0,
     4.9
    ],
-   "lumens": 820,
+   "lumens": 480,
    "colour": "#FFC890",
    "kind": "public",
    "radius": 5.0
@@ -317,7 +317,7 @@
     5.0,
     4.9
    ],
-   "lumens": 820,
+   "lumens": 480,
    "colour": "#FFC890",
    "kind": "public",
    "radius": 5.0
@@ -328,7 +328,7 @@
     5.0,
     4.9
    ],
-   "lumens": 820,
+   "lumens": 480,
    "colour": "#FFC890",
    "kind": "public",
    "radius": 5.0
@@ -339,7 +339,7 @@
     7.9,
     4.9
    ],
-   "lumens": 820,
+   "lumens": 480,
    "colour": "#FFC890",
    "kind": "public",
    "radius": 5.0
@@ -350,7 +350,7 @@
     7.9,
     4.9
    ],
-   "lumens": 820,
+   "lumens": 480,
    "colour": "#FFC890",
    "kind": "public",
    "radius": 5.0
@@ -361,7 +361,7 @@
     7.9,
     4.9
    ],
-   "lumens": 820,
+   "lumens": 480,
    "colour": "#FFC890",
    "kind": "public",
    "radius": 5.0
@@ -427,7 +427,7 @@
     10.0,
     5.0
    ],
-   "lumens": 1100,
+   "lumens": 900,
    "colour": "#FFCF94",
    "kind": "public",
    "radius": 7.0
@@ -438,7 +438,7 @@
     10.0,
     5.0
    ],
-   "lumens": 1000,
+   "lumens": 820,
    "colour": "#FFD7A2",
    "kind": "public",
    "radius": 7.0
