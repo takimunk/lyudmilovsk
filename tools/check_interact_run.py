@@ -31,7 +31,7 @@ CONTENT = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content")
 SRC = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Source", "Lyudmilovsk")
 
 ITEM_FIELDS = {"id", "pr", "title", "skip", "weekday", "time", "weather", "money", "give", "take", "quest", "setup", "tp",
-               "tp_at", "settle", "aim", "prep", "act", "checks", "wait", "timeout", "save", "shot", "after", "note"}
+               "tp_at", "settle", "aim", "prep", "act", "checks", "wait", "timeout", "save", "shot", "after", "note", "look"}
 AIM_FIELDS = {"thing", "actor", "at", "look", "pitch", "z", "stand", "side", "door", "radius"}
 CHECK_FIELDS = {"kind", "what", "owner", "id", "cmd", "match", "delta", "delta_min", "delta_max", "min", "max", "count", "stamp", "quest", "stage",
                 "not", "phase", "saved", "note"}
@@ -213,8 +213,8 @@ def check_item(where, it, K, defaults):
     t = check_steps(where + " act", it.get("act", []), K)
     t_after = check_steps(where + " after", it.get("after", []), K)
     checks = it.get("checks", [])
-    if not checks:
-        bad(where, "no checks")
+    if not checks and not it.get("look"):
+        bad(where, "no checks (a picture-only item needs \"look\": what a person must see in it)")
     for n, c in enumerate(checks):
         w = "%s check %d" % (where, n + 1)
         kind = c.get("kind")

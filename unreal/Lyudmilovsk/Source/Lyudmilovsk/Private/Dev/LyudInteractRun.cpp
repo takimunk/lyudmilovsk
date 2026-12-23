@@ -2,7 +2,7 @@
 // thing to thing, uses each with the same key the player presses (through the player controller), and the run checks the
 // hand (UHeroReachComponent's owners), the sound (Dev/LyudSoundLog.h), the state (a console line's log, the pocket, the
 // stamps, the quests) and the saved result (save, load, read back); one screenshot and one log line per item:
-//   InteractRun: <item> PASS|FAIL|SKIP <reason>
+//   InteractRun: <item> PASS|FAIL|SKIP|LOOK <reason>
 // Nothing here runs or ticks unless the command does; not in Shipping builds.
 
 #include "Dev/LyudDev.h"
@@ -1379,7 +1379,8 @@ namespace LyudInteractRunImpl
 				{
 					++R.Failed;
 				}
-				EndItem(R, I, bPass ? TEXT("PASS") : TEXT("FAIL"), Why);
+				// No checks: the item is a picture for a person to look at (its "look" says what to see).
+				EndItem(R, I, !bPass ? TEXT("FAIL") : (I.Checks.Num() == 0 ? TEXT("LOOK") : TEXT("PASS")), Why);
 				ToPhase(R, EPhase::Next, Now);
 			}
 			break;

@@ -83,7 +83,8 @@
         {
           "cmd": "lyud.Language en"
         }
-      ]
+      ],
+      "look": "F with no feed (en): 'Nothing to offer: bird feed is sold at the club owner's window, in the vending machines and at the grocery', on one prompt line, not cut off"
     },
     {
       "id": "no_feed_line_ru",
@@ -112,7 +113,8 @@
         {
           "cmd": "lyud.Language en"
         }
-      ]
+      ],
+      "look": "F with no feed (ru): 'Nothing to offer: bird feed is sold at the club owner's window, in the vending machines and at the grocery', on one prompt line, not cut off"
     },
     {
       "id": "no_feed_line_ja",
@@ -141,7 +143,8 @@
         {
           "cmd": "lyud.Language en"
         }
-      ]
+      ],
+      "look": "F with no feed (ja): 'Nothing to offer: bird feed is sold at the club owner's window, in the vending machines and at the grocery', on one prompt line, not cut off"
     },
     {
       "id": "library_guide_desk",
@@ -227,7 +230,6 @@
         {
           "kind": "sound",
           "id": [
-            "clock_wind",
             "sail_block_click"
           ]
         },
@@ -939,7 +941,8 @@
         {
           "cmd": "lyud.Language en"
         }
-      ]
+      ],
+      "look": "town_road's bread objective in the HUD tracker fits on one line (ru)"
     },
     {
       "id": "bread_tracker_ja",
@@ -963,7 +966,8 @@
         {
           "cmd": "lyud.Language en"
         }
-      ]
+      ],
+      "look": "town_road's bread objective in the HUD tracker fits on one line (ja)"
     },
     {
       "id": "photo_strip_reward",
@@ -1143,7 +1147,6 @@
         {
           "kind": "sound",
           "id": [
-            "clock_wind",
             "sail_block_click"
           ]
         },
@@ -1635,7 +1638,8 @@
       "shot": 0.1,
       "after": [
         "Escape"
-      ]
+      ],
+      "look": "The cable car's route map fades in with its panel over 0.2 s (no pop); the shot is taken mid-fade"
     },
     {
       "id": "bosun_flat_no_fair",

@@ -15,10 +15,10 @@ import os
 import re
 import sys
 
-ITEM = re.compile(r"InteractRun: (\S+) (PASS|FAIL|SKIP) ?(.*)$")
+ITEM = re.compile(r"InteractRun: (\S+) (PASS|FAIL|SKIP|LOOK) ?(.*)$")
 DETAIL = re.compile(r"InteractRun:\s+(\S+) check (\d+) (ok|FAILED) (.*)$")
 DONE = re.compile(r"InteractRun: done (.*)$")
-COLOURS = {"PASS": "#1f7a3a", "FAIL": "#b3261e", "SKIP": "#8a6d00", "NOT RUN": "#5f6368"}
+COLOURS = {"PASS": "#1f7a3a", "FAIL": "#b3261e", "SKIP": "#8a6d00", "LOOK": "#1a5fb4", "NOT RUN": "#5f6368"}
 
 
 def read_log(path):

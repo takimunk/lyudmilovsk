@@ -95,6 +95,7 @@ items the run never reached are listed as NOT RUN. It exits 1 on any FAIL or NOT
 | `wait` | | the least seconds after the act before the item may pass (a beat that must not come early) |
 | `timeout` | | seconds; past it the item FAILs with the checks still unmet and the run goes on |
 | `save` | | `true`: once the checks pass, the game is saved to the slot `InteractRun`, loaded, and the checks marked `"saved": true` (or every money/item/stamp/quest/state check when none is marked) are checked again |
+| `look` | | for a picture-only item with no `checks` (a text that must fit, a fade): what a person must see in its picture. It logs `LOOK`, not `PASS`, and the page marks it blue |
 | `shot` | | when the picture is taken: `"end"` (default: when the checks are met or at the timeout), `"hand"` (the moment the hand check is first met), or seconds after the act |
 | `note` | | a remark for whoever reads the list (a guess to confirm on the Mac); not used by the run |
 | `after` | | steps after the shot (the clean exit: `"Escape"`, `{"cmd": "lyud.City.Game quit"}`); errors here are logged, not judged |
