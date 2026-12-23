@@ -1,0 +1,440 @@
+{
+ "_doc": "Round 11 (2026-12-23, docs/audits/interior_touch_r11_1222.md): pieces the interiors' look passes of #205 added that did nothing now answer a touch: the promenade units' window cake (café), samovar (pasty house), string of bubliki (bakery), matryoshka (souvenirs) and hood dryer (barber); the library's rolling ladder, island of new books and newspapers on poles; Agata's seed cabinet in 3-03 (P-T3H2) and Markych's still life (P-T4H1). Words in strings/x_touch_r11.json.",
+ "acts": {
+  "r11_cafe_cake": {
+   "prompt": "city.r11.p.cake",
+   "minutes": 3,
+   "price": 15,
+   "sound": "rest_plate",
+   "pose": "stand",
+   "give": [
+    [
+     "pastry",
+     1
+    ]
+   ],
+   "daily": 1,
+   "needs_staff": "barista",
+   "closed": "city.pu.closed.cafe.*",
+   "collect": "prom_touch/cake",
+   "lines": [
+    {
+     "k": "city.r11.cake.first",
+     "once": true
+    },
+    {
+     "k": "city.r11.cake.am",
+     "h": [
+      0,
+      13
+     ],
+     "d": "mon-sat"
+    },
+    {
+     "k": "city.r11.cake.pm",
+     "h": [
+      13,
+      24
+     ],
+     "d": "mon-sat"
+    },
+    {
+     "k": "city.r11.cake.sun",
+     "d": "sun"
+    },
+    {
+     "k": "city.r11.cake.warm",
+     "weather": "warm"
+    }
+   ]
+  },
+  "r11_pasty_samovar": {
+   "prompt": "city.r11.p.samovar",
+   "minutes": 3,
+   "price": 3,
+   "sound": "rest_pour",
+   "pose": "stand",
+   "give": [
+    [
+     "tea",
+     1
+    ]
+   ],
+   "daily": 2,
+   "needs_staff": "seller",
+   "closed": "city.pu.closed.pasty.*",
+   "collect": "prom_touch/samovar",
+   "lines": [
+    {
+     "k": "city.r11.samovar.first",
+     "once": true
+    },
+    {
+     "k": "city.r11.samovar.1"
+    },
+    {
+     "k": "city.r11.samovar.2"
+    },
+    {
+     "k": "city.r11.samovar.cold",
+     "weather": "cold"
+    },
+    {
+     "k": "city.r11.samovar.warm",
+     "weather": "warm"
+    }
+   ]
+  },
+  "r11_bakery_bubliki": {
+   "prompt": "city.r11.p.bubliki",
+   "minutes": 2,
+   "price": 6,
+   "sound": "food_wrap",
+   "pose": "stand",
+   "give": [
+    [
+     "bubliki",
+     1
+    ]
+   ],
+   "daily": 1,
+   "needs_staff": "seller",
+   "closed": "city.pu.closed.bakery.*",
+   "collect": "prom_touch/bubliki",
+   "lines": [
+    {
+     "k": "city.r11.bubliki.first",
+     "once": true
+    },
+    {
+     "k": "city.r11.bubliki.am",
+     "h": [
+      0,
+      13
+     ]
+    },
+    {
+     "k": "city.r11.bubliki.pm",
+     "h": [
+      13,
+      24
+     ]
+    },
+    {
+     "k": "city.r11.bubliki.rain",
+     "weather": "rain"
+    }
+   ]
+  },
+  "r11_souvenir_matryoshka": {
+   "prompt": "city.r11.p.matryoshka",
+   "minutes": 2,
+   "sound": "sail_block_click",
+   "pose": "stand",
+   "closed": "city.pu.closed.souvenirs.*",
+   "collect": "prom_touch/matryoshka",
+   "lines": [
+    {
+     "k": "city.r11.mat.first",
+     "once": true
+    },
+    {
+     "k": "city.r11.mat.1"
+    },
+    {
+     "k": "city.r11.mat.2"
+    },
+    {
+     "k": "city.r11.mat.3"
+    },
+    {
+     "k": "city.r11.mat.4"
+    }
+   ]
+  },
+  "r11_barber_dryer": {
+   "prompt": "city.r11.p.dryer",
+   "minutes": 1,
+   "sound": "mouse_clicks",
+   "pose": "stand",
+   "closed": "city.pu.closed.barber.*",
+   "collect": "prom_touch/dryer",
+   "lines": [
+    {
+     "k": "city.r11.dryer.first",
+     "once": true
+    },
+    {
+     "k": "city.r11.dryer.1"
+    },
+    {
+     "k": "city.r11.dryer.thu",
+     "d": "thu"
+    },
+    {
+     "k": "city.r11.dryer.sat",
+     "d": "sat"
+    },
+    {
+     "k": "city.r11.dryer.fest",
+     "festival": "any"
+    }
+   ]
+  },
+  "r11_lib_ladder": {
+   "prompt": "city.r11.p.ladder",
+   "minutes": 3,
+   "sound": "sail_bump_wood",
+   "pose": "stand",
+   "collect": "lib_corners/ladder",
+   "lines": [
+    {
+     "k": "city.r11.ladder.first",
+     "once": true
+    },
+    {
+     "k": "city.r11.ladder.1"
+    },
+    {
+     "k": "city.r11.ladder.2"
+    },
+    {
+     "k": "city.r11.ladder.3"
+    },
+    {
+     "k": "city.r11.ladder.4"
+    }
+   ]
+  },
+  "r11_lib_new": {
+   "prompt": "city.r11.p.new",
+   "minutes": 5,
+   "sound": "diary_page",
+   "pose": "stand",
+   "rotate": "daily",
+   "collect": "lib_corners/new",
+   "lines": [
+    {
+     "k": "city.r11.new.first",
+     "once": true
+    },
+    {
+     "k": "city.r11.new.1"
+    },
+    {
+     "k": "city.r11.new.2"
+    },
+    {
+     "k": "city.r11.new.3"
+    },
+    {
+     "k": "city.r11.new.4"
+    },
+    {
+     "k": "city.r11.new.thu",
+     "d": "thu"
+    }
+   ]
+  },
+  "r11_lib_papers": {
+   "prompt": "city.r11.p.papers",
+   "minutes": 10,
+   "sound": "diary_pages",
+   "pose": "stand",
+   "rotate": "daily",
+   "collect": "lib_corners/papers",
+   "lines": [
+    {
+     "k": "city.r11.papers.first",
+     "once": true
+    },
+    {
+     "k": "city.r11.papers.1"
+    },
+    {
+     "k": "city.r11.papers.2"
+    },
+    {
+     "k": "city.r11.papers.3"
+    },
+    {
+     "k": "city.r11.papers.4"
+    },
+    {
+     "k": "city.r11.papers.rain",
+     "weather": "rain"
+    }
+   ]
+  },
+  "r11_t3_seeds": {
+   "prompt": "city.r11.p.seeds",
+   "minutes": 2,
+   "sound": "diary_pages",
+   "pose": "stand",
+   "give": [
+    [
+     "seeds_dill",
+     1
+    ]
+   ],
+   "daily": 1,
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.r11.seeds.first",
+     "once": true
+    },
+    {
+     "k": "city.r11.seeds.spring",
+     "date": [
+      "03-01",
+      "05-31"
+     ]
+    },
+    {
+     "k": "city.r11.seeds.summer",
+     "date": [
+      "06-01",
+      "08-31"
+     ]
+    },
+    {
+     "k": "city.r11.seeds.autumn",
+     "date": [
+      "09-01",
+      "11-30"
+     ]
+    },
+    {
+     "k": "city.r11.seeds.winter",
+     "date": [
+      "12-01",
+      "02-29"
+     ]
+    }
+   ]
+  },
+  "r11_t4_still_life": {
+   "prompt": "city.r11.p.still",
+   "minutes": 2,
+   "sound": "rest_clink",
+   "pose": "stand",
+   "rotate": "daily",
+   "any_hour": true,
+   "lines": [
+    {
+     "k": "city.r11.still.first",
+     "once": true
+    },
+    {
+     "k": "city.r11.still.1",
+     "h": [
+      6,
+      18
+     ]
+    },
+    {
+     "k": "city.r11.still.2",
+     "h": [
+      6,
+      18
+     ]
+    },
+    {
+     "k": "city.r11.still.3"
+    },
+    {
+     "k": "city.r11.still.eve",
+     "h": [
+      18,
+      6
+     ]
+    }
+   ]
+  }
+ },
+ "rules": {
+  "promenade_unit/cafe_window_cake": {
+   "act": "r11_cafe_cake"
+  },
+  "promenade_unit/pasty_samovar": {
+   "act": "r11_pasty_samovar"
+  },
+  "promenade_unit/bakery_bubliki": {
+   "act": "r11_bakery_bubliki"
+  },
+  "promenade_unit/souvenir_matryoshka": {
+   "act": "r11_souvenir_matryoshka"
+  },
+  "promenade_unit/barber_dryer": {
+   "act": "r11_barber_dryer"
+  },
+  "P-LIBRARY/stack_ladder": {
+   "act": "r11_lib_ladder"
+  },
+  "P-LIBRARY/new_books": {
+   "act": "r11_lib_new"
+  },
+  "P-LIBRARY/news_poles": {
+   "act": "r11_lib_papers"
+  },
+  "P-T3H2/ag_seed_cabinet": {
+   "act": "r11_t3_seeds"
+  },
+  "P-T4H1/flat_still_life": {
+   "act": "r11_t4_still_life"
+  }
+ },
+ "collections": {
+  "prom_touch": {
+   "title": "city.coll.prom_touch.title",
+   "pieces": [
+    "cake",
+    "samovar",
+    "bubliki",
+    "matryoshka",
+    "dryer"
+   ]
+  },
+  "lib_corners": {
+   "title": "city.coll.lib_corners.title",
+   "pieces": [
+    "ladder",
+    "new",
+    "papers"
+   ]
+  }
+ },
+ "rewards": {
+  "prom_touch": {
+   "pay": 20
+  },
+  "lib_corners": {
+   "pay": 15
+  }
+ },
+ "dev_points": {
+  "r11_samovar": {
+   "thing": "W1-U12/pasty_samovar",
+   "name": "city.r11.dev.prom"
+  },
+  "r11_dryer": {
+   "thing": "W1-U09/barber_dryer",
+   "name": "city.r11.dev.barber"
+  },
+  "r11_library": {
+   "thing": "P-LIBRARY/stack_ladder",
+   "name": "city.r11.dev.library"
+  },
+  "r11_seeds": {
+   "thing": "P-T3H2/ag_seed_cabinet",
+   "name": "city.r11.dev.seeds",
+   "time": "17:00"
+  },
+  "r11_still": {
+   "thing": "P-T4H1/flat_still_life",
+   "name": "city.r11.dev.still",
+   "time": "11:00"
+  }
+ }
+}
