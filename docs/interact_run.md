@@ -16,6 +16,8 @@ Lists: `Content/Dev/interact_run/*.json`. Runner: `unreal/scripts/test_interact_
     unreal/scripts/test_interact_run.sh run_a                 # the whole list, offscreen, through the UE queue
     unreal/scripts/test_interact_run.sh run_a door_push,bench_sit   # some items only
     open unreal/Lyudmilovsk/Saved/InteractRun/run_a/index.html
+    HAND=empty unreal/scripts/test_interact_run.sh run_a      # nothing in the hand before every item -> run_a_empty/
+    HAND=bag   unreal/scripts/test_interact_run.sh run_a      # the feed bag in the hand before every item -> run_a_bag/
 
 The script waits for a free slot (`tools/wait_ue_queue.sh`), starts `-game -RenderOffscreen` on `Lvl_Scene01` with the
 quiet args, lets the town come up (`WARMUP`, 45 s), runs `lyud.Run.Interact Dev/interact_run/run_a.json ... quit`,
@@ -24,8 +26,17 @@ on a run that did not finish). Env: `WARMUP` (s), `TIMEOUT` (s, default 1500), `
 args), `UE_ROOT`.
 
 In a game already running (the editor's PIE or a dev build): the console line `lyud.Run.Interact
-Dev/interact_run/run_a.json [only=a,b] [quit]`, `lyud.Run.Interact stop` stops it. `lyud.Run.Sounds` logs the sound ring
+Dev/interact_run/run_a.json [only=a,b] [hand=empty|bag] [quit]`, `lyud.Run.Interact stop` stops it. `lyud.Run.Sounds` logs the sound ring
 buffer, `lyud.Run.Hand` logs who has the hand now.
+
+**The hand at the start of each item.** A new game starts with the feed bag in the hand while `lyud.StartFeed` is on (5
+by default), and so does a real player. With no `hand=` the run leaves the hand as the game has it. `hand=empty` runs
+`Inventory.Equip none` before every item, and `hand=bag` gives feed when there is none and runs `Inventory.Equip
+bird_feed`, in both cases before the item's own `setup`, so an item that equips something itself still gets it. Items
+that `take` the feed get no bag. With the bag, every item with a `hand` `touch` check must also see the bag back in the
+hand (a hold owned by `BirdTameSubsystem`) within 4 s of its clean exit, or it FAILs with "the feed bag did not come
+back". A deliberate touch (a door, a lamp, a counter, a board) puts the carried bag away for the moment of the touch
+(`UHeroReachComponent::Touch`, `bOverCarry`); the railing's touch and the feeder's pour leave it in the hand.
 
 ## Output
 

@@ -293,7 +293,8 @@ bool UHeroBodyFeelSubsystem::HandOnRail(AHeroCharacter* Hero, UHeroReachComponen
 	constexpr float RailCurl = 0.5f;
 	if (RailSide > 0.f)
 	{
-		bRailOn = Reach->Touch(Palm, Across, Down, RailCurl, 0.3f, this);
+		// (not over the feed bag: a rail he only walks by does not send the bag to the pocket and back)
+		bRailOn = Reach->Touch(Palm, Across, Down, RailCurl, 0.3f, this, false);
 		bUsedTouch |= bRailOn;
 	}
 	else

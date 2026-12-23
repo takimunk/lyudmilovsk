@@ -165,12 +165,17 @@ public:
 	 * hand goes to the palm frame Palm / FingerDir / PalmNormal (world, cm; PalmNormal out of the palm, toward what it
 	 * touches) over a quarter second, its fingers closing by Curl, stays there Seconds in all and goes back to the animation.
 	 * Kept in place while the hero turns (an override in the look's frame, set every frame here, owned by Owner). False when
-	 * the hand is not free: a reach, a hold or another override (something already in the hand), the bars or the rungs.
+	 * the hand is not free: a reach, another override, a hold held out or gripped (the palm with seeds, a kite's line in the
+	 * fist), the bars or the rungs. A thing only carried (a Carry hold: the feed bag at the hip, a kite's reel) gives way when
+	 * bOverCarry: its owner sees the override and puts it away for the touch (HasOverrideHold), and takes it back after, so
+	 * the bare hand is what touches the door. A touch the player did not ask for (the hand on a railing) passes false: it
+	 * leaves the bag where it is.
 	 */
-	bool Touch(const FVector& Palm, const FVector& FingerDir, const FVector& PalmNormal, float Curl, float Seconds, const UObject* InOwner);
+	bool Touch(const FVector& Palm, const FVector& FingerDir, const FVector& PalmNormal, float Curl, float Seconds, const UObject* InOwner,
+		bool bOverCarry = true);
 	/** Touch toward a point: the palm faces Target from the right shoulder, fingers up, a few cm short of it. False (no
 	 *  touch: a hand waved in the air reads worse than none) when it is farther than MaxReach from the shoulder or behind him. */
-	bool TouchToward(const FVector& Target, float Curl, float Seconds, const UObject* InOwner, float MaxReach = 72.f);
+	bool TouchToward(const FVector& Target, float Curl, float Seconds, const UObject* InOwner, float MaxReach = 72.f, bool bOverCarry = true);
 	bool IsTouching() const { return TouchLeft > 0.f; }
 	/** Whose the hand is now, for the engine runs (lyud.Run.Interact, docs/interact_run.md): the touch's, the override's, the
 	 *  ordinary hold's and the left hand's owner; null when there is none of that (or it was set with no owner). */

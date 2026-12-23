@@ -716,7 +716,8 @@ void UBirdFeederSubsystem::UpdatePrompt(APlayerController* PC)
 					}
 				}
 				// (still refused, the bag carried in it: the bag itself is tipped over the tray)
-				if (!Reach->TouchToward(TrayAt, bFeed ? 0.35f : 0.7f, bFeed ? 0.8f : 0.6f, this, 80.f) && bFeed && Reach->IsHolding()
+				// (never over the carried bag: the pour wants it in the hand, tipped over the tray)
+				if (!Reach->TouchToward(TrayAt, bFeed ? 0.35f : 0.7f, bFeed ? 0.8f : 0.6f, this, 80.f, false) && bFeed && Reach->IsHolding()
 					&& !Reach->IsBusy() && !Reach->HasOverrideHold() && !Hand->IsHandTaken())
 				{
 					StartPour(TrayAt);

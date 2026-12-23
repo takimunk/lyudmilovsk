@@ -131,6 +131,10 @@ namespace LyudInteractRunImpl
 		TArray<FString> Setup;
 		TArray<FRunItem> Items;
 		bool bQuit = false;
+		/** hand=: 0 the hand as the game leaves it, 1 empty before every item, 2 the feed bag in it before every item (a new
+		 *  game starts with it while lyud.StartFeed is on): then a touch must also see the bag back in the hand after. */
+		int32 HandMode = 0;
+		double BagWaitFrom = -1.0;
 		int32 Index = -1;
 		int32 Passed = 0;
 		int32 Failed = 0;
@@ -1074,6 +1078,42 @@ namespace LyudInteractRunImpl
 		return R.Step >= List.Num() && Now >= R.StepUntil && R.ReleaseAt < 0.0;
 	}
 
+	FName RunFeedItem()
+	{
+		return FName(TEXT("bird_feed"));
+	}
+
+	/** The item empties the pocket of feed itself (an "F with no feed" case): no bag is put in the hand for it. */
+	bool BagTaken(const FRunItem& I)
+	{
+		return I.Take.Contains(RunFeedItem());
+	}
+
+	/** With the bag in the hand, an item that wants a touch must see the bag come back once the touch is over. */
+	bool WantsBagBack(const FRun& R, const FRunItem& I)
+	{
+		if (R.HandMode != 2 || BagTaken(I))
+		{
+			return false;
+		}
+		for (const FRunCheck& C : I.Checks)
+		{
+			if (C.Kind == TEXT("hand") && !C.bNot && C.What == TEXT("touch"))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool BagInHand(UWorld* World)
+	{
+		AHeroCharacter* Hero = HeroOf(World);
+		const UHeroReachComponent* Reach = Hero ? UHeroReachComponent::Get(Hero) : nullptr;
+		const UObject* Owner = Reach ? Reach->GetHoldOwner() : nullptr;
+		return Owner && Owner->GetClass()->GetName().Contains(TEXT("BirdTame"));
+	}
+
 	void BeginItem(UWorld* World, FRun& R, FRunItem& I, double Now)
 	{
 		R.AimedActor.Reset();
@@ -1084,6 +1124,7 @@ namespace LyudInteractRunImpl
 		R.bFailNow = false;
 		R.Reason.Reset();
 		R.HandSeen.Reset();
+		R.BagWaitFrom = -1.0;
 		for (FRunCheck& C : I.Checks)
 		{
 			C.bMet = false;
@@ -1126,6 +1167,20 @@ namespace LyudInteractRunImpl
 		if (!I.Quest.IsEmpty())
 		{
 			Exec(World, FString::Printf(TEXT("Dev.Quest %s %s"), *I.Quest, *I.Stage));
+		}
+		// the hand first, so that an item's own setup (Inventory.Equip ...) has the last word
+		if (R.HandMode == 2 && !BagTaken(I))
+		{
+			ULyudInventory* Inv = ULyudInventory::Get(World);
+			if (Inv && Inv->Count(RunFeedItem()) < 1)
+			{
+				Inv->Add(RunFeedItem(), 3, false);
+			}
+			Exec(World, TEXT("Inventory.Equip bird_feed"));
+		}
+		else if (R.HandMode != 0)
+		{
+			Exec(World, TEXT("Inventory.Equip none"));
 		}
 		for (const FString& Cmd : I.Setup)
 		{
@@ -1369,6 +1424,22 @@ namespace LyudInteractRunImpl
 		{
 			if (RunSteps(World, R, I.After, Now) || InPhase > 15.0)
 			{
+				// the bag put away for the touch comes back to the hand (4 s at most after the clean exit)
+				if (WantsBagBack(R, I) && !BagInHand(World))
+				{
+					if (R.BagWaitFrom < 0.0)
+					{
+						R.BagWaitFrom = Now;
+					}
+					if (Now - R.BagWaitFrom < 4.0)
+					{
+						break;
+					}
+					if (R.Reason.IsEmpty())
+					{
+						R.Reason = TEXT("the feed bag did not come back to the hand within 4 s of the touch");
+					}
+				}
 				bool bPass = false;
 				const FString Why = Verdict(R, I, bPass);
 				if (bPass)
@@ -1397,7 +1468,7 @@ namespace LyudInteractRunImpl
 	{
 		if (Args.Num() == 0)
 		{
-			RunLog(TEXT("usage: lyud.Run.Interact <Dev/interact_run/run_a.json> [only=a,b] [quit] | stop"));
+			RunLog(TEXT("usage: lyud.Run.Interact <Dev/interact_run/run_a.json> [only=a,b] [hand=empty|bag] [quit] | stop"));
 			return;
 		}
 		if (Args[0] == TEXT("stop"))
@@ -1434,10 +1505,18 @@ namespace LyudInteractRunImpl
 			{
 				Args[K].RightChop(5).ParseIntoArray(Only, TEXT(","));
 			}
+			else if (Args[K] == TEXT("hand=empty") || Args[K] == TEXT("hand=bag"))
+			{
+				R->HandMode = Args[K] == TEXT("hand=bag") ? 2 : 1;
+			}
 		}
 		if (Only.Num() > 0)
 		{
 			R->Items.RemoveAll([&Only](const FRunItem& I) { return !Only.Contains(I.Id); });
+		}
+		if (R->HandMode != 0)
+		{
+			R->Name += R->HandMode == 2 ? TEXT("_bag") : TEXT("_empty");
 		}
 		R->OutDir = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("InteractRun") / R->Name);
 		IFileManager::Get().MakeDirectory(*R->OutDir, true);
@@ -1454,7 +1533,7 @@ namespace LyudInteractRunImpl
 }
 
 static FAutoConsoleCommandWithWorldAndArgs GInteractRunCmd(TEXT("lyud.Run.Interact"),
-	TEXT("lyud.Run.Interact <list.json under Content/, e.g. Dev/interact_run/run_a.json> [only=id,id] [quit] | stop: walks the hero through the list's items, uses each, checks hand, sound, state and save; InteractRun lines, Saved/InteractRun/<run>/ (docs/interact_run.md)"),
+	TEXT("lyud.Run.Interact <list.json under Content/, e.g. Dev/interact_run/run_a.json> [only=id,id] [hand=empty|bag] [quit] | stop: walks the hero through the list's items, uses each, checks hand, sound, state and save; InteractRun lines, Saved/InteractRun/<run>/ (docs/interact_run.md)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		LyudInteractRunImpl::Start(World, Args);
