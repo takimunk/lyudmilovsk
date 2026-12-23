@@ -17,7 +17,7 @@ Each line below is added when its PRs pass review; the Mac runs the steps at the
 10. #300 yard minding + #309 fixes (review-1222/n10-mind-fix).
 11. Animals: #293 ONLY (the coordinator: #293 replaces #289); the animal files equal trial-night + #293.
 12. #307 interiors round 8 + #304 feet four bones + #306 halls release models (review-1222/n14-b10-merge; promenade/wave exports rebuilt so #290's things and batch10's moving parts survive; fix in the merge only: LyudStationHall releases every noted model at once, since batch10's ULyudPrefetch::Release handles a model still loading, and the IsModelReady check restarted 2-10 MB loads of freed models).
-13. #303 winter looks + #313 (review-1222/n13-winter-merge: town_looks_winter.json regenerated with #288's filter, 928 entries; fixes #318-guests and #318-daily below; conflict with #313 resolved: decided once a game day, swept two bodies a quarter second).
+13. #303 winter looks + #313 (review-1222/n13-winter-merge: town_looks_winter.json regenerated with #288's filter, 928 entries; fixes #318 (guests) and #319 (once a day); conflict with #313 resolved: decided once a game day, swept two bodies a quarter second).
 14. #312 speed fixes for batch 10 (halt and sea rock shaders, feet rest pose preload, unity name).
 
 ## Mac steps after the code merge, in order
