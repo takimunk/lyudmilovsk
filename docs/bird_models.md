@@ -60,6 +60,9 @@ Per species, all optional:
 | `centreline: medial` | scan_prep | ridge of the side section's distance map instead of chord middles (S-necks) |
 | `tail_cut`, `cut_margin`, `root_margin`, `tris0` | scan_prep | where the tail plate is cut (u), how far outside the cleaned body radius the cut lies (and at the wing roots), LOD0 budget |
 | `wing_paint` | build_bird | `art` (default: flight feathers painted from species_art.py, coverts from the photo), `photo` (all wing cards from the photo), `art_all` (no photo: two-tone wings where matching to the back goes wrong) |
+| `mantle` (`u`, `deg`, `detail`, `blend`) | build_bird | the scan texture over a back region (u along the body, deg round it: 90 = straight up) pulled toward the region's median colour, `detail` of the fine variation kept: one calm mantle instead of hi3d's pale and streaked islands |
+| `back_patch` (`u`, `deg`, `smooth`, `lift`, `sink`) | build_bird | a smooth sheet over the back region (radius from scan.npz, gaussian-smoothed, wing-root holes filled as a membrane), scan verts under it pressed in, the faces wholly under it dropped; painted in its own 256 px atlas cell from the colour map. For hollow or ragged wing roots |
+| `wing_match` (`dorsal`/`ventral`) | build_bird | how far the wing photo's colour is matched to the body (default 0.85; 0 = the photo's own colour, where the match came out wrong) |
 | `keep_old` | people | the reason a species stays on the old body (the build may run, but don't import it) |
 
 ## Adding a species or re-scanning one
@@ -94,3 +97,116 @@ overwritten, its sidecar keeps every run).
 - New species requested by the brook item: **Kingfisher** and **White-throated Dipper** (sheet + hi3d, ~90 points).
 - MuteSwan and GreyHeron from sheet 11.
 - Scan legs instead of procedural ones; scapular card row over the shoulder seam.
+
+## 2026-12-22: clips reworked, skin-weight fix, clip checks
+
+Done in the cloud (no scan data there: `scan_raw/` is local, so every check ran on the procedural bodies; the clips and
+the rig are the same in scan mode). Sheets: `renders/birds-1222/`.
+
+- **Skin weights after `separate()`** (`bake_mesh`): when lint's separate left a crowded body feather out it deleted its
+  vertices, and the weights, looked up by vertex position afterwards, slid onto the wrong bones for every later vertex:
+  BlueTit, GreatTit and TreeSparrow had coverts, underwing coverts and humerals standing up to 0.36 body lengths off the
+  folded wing (spikes over the head, sticks round the feet; spread wings looked fine). Each vertex now carries its builder
+  index through separate. BlueTit is one of the old-body species, so this was in the game.
+- **Legs** blend between standing (IK) and flying (tucked) instead of switching at perch 0.5: Hop, Takeoff and Land had a
+  one-frame leg pop.
+- **Walk**: a foot is planted 60% of the stride and moves back exactly strideCm per clip (Unreal plays Walk at speed /
+  strideCm); before it slid (grey heron 11.8 cm per step, herring gull 3.1, rook 1.7, sparrow 0.9; now 0). A stride too long
+  for the legs lowers the body (magpie). Head-bobbers (`head_bob`) hold the head still in the world while the body walks
+  under it (drift 0.001 cm per frame), then thrust.
+- **Takeoff** (0.5 s, ends on Flap's frame 0): crouch, the legs push while the wings sweep up fully open, then 1-2 whole
+  first downstrokes (by wingbeatHz, at most 7 Hz so they read at 30 fps), tail fanned, legs folding up.
+- **Land** (0.7 s, Unreal's distance mapping 0 / 0.45 / 0.7 kept): flare with the body pitched up, wings raised and the hands
+  cupped, tail fanned down, legs swinging forward; one backpedal stroke; touchdown on bending legs, wings held up, folded
+  with a quiver.
+- **Flap**: the arm sweeps forward on the downstroke and back on the upstroke (a figure-eight at the tip), pronated on
+  the downstroke, wrist flexed and hand swept back with the primaries parted on the upstroke; the body rises on the
+  downstroke, the head held level. Loops close (seam kink <= 1.02 of the clip's own largest velocity change).
+- **Glide** trims all the time (wing against wing, a little roll, hands, tail twist and fan, head), whole cycles over 2 s.
+- **Idle / Look / Alert**: head saccades by size (35 ms for small birds .. 160 ms for a swan), held between; breathing at a
+  size rate; tail flick; a wing settled into place; weight from foot to foot. **Preen** ends in a shake. Idle frame 0 is
+  still the plain perched pose (Unreal's fold reference).
+
+Tools: `tools/birds/bpy_run.py` runs build_bird.py on the pip `bpy` (Cycles CPU renders);
+`tools/birds/bird_anim_check.py` (build_bird `--anim-check`, `--anim-sheet`, `--model-sheet`): loop seams and kinks, pops,
+planted-foot slide, held head, clip joins (Idle-Takeoff-Flap, Glide-Land-Idle), cards standing off the folded bird,
+wing/tail vertices pushed into the body; clip contact sheets (`BB_CLIPS`, `BB_PHASES`, `BB_VIEWS=side,front,q,top`).
+
+**Rebuild on the Mac**: every species (the clips are in each species' glb). Scan species with their heroes:
+`tools/birds/morning_run.sh` followed by the 34 ids of `night_run.sh`'s SP list (species and hero imported and committed
+together). The five old-body species, procedural:
+`for s in MuteSwan GreyHeron CommonSwift BlueTit CommonBuzzard; do /Applications/Blender.app/Contents/MacOS/Blender -b
+--python blender/birds/build_bird.py -- $s --previews --lint; done; tools/birds/import_queue.sh MuteSwan GreyHeron
+CommonSwift BlueTit CommonBuzzard`, then commit `unreal/Lyudmilovsk/Content/Birds/<Id>`.
+
+Still weak: the spread wing's covert rows read as flat blocks from above (big birds most); the gull's pale block and grey
+streak (scan wing photo) could not be checked without `scan_raw`; preening and sleeping still bury a few wing feathers
+under the lifted wing (up to 7 mm on a tit); legs procedural.
+
+## 2026-12-22 afternoon: scan bodies judged (renders/birds-1222/scan/)
+
+`<Id>_before_after.jpg` (morning S build left, now right), `<Id>_model.jpg`, `<Id>_clips_side.jpg`,
+`<Id>_clips_front.jpg` for the ten species (Rook, HerringGull, FeralPigeon, HouseSparrow, Starling, BlueTit, MuteSwan,
+GreyHeron, CommonBuzzard, BarnSwallow).
+
+- **HerringGull's back**: the pale block between the wing roots and the grey streak on the folded wing were hi3d's
+  texture islands over a scan back torn by the raised wing roots. `back_patch` lays a smooth sheet there and `mantle`
+  calms the colour: one grey mantle. Triangles 33449 -> 31940, atlas unchanged.
+- **BlueTit, CommonBuzzard** (old body kept for the hollow back / cards through it): same treatment. The blue tit's
+  back is one smooth olive mantle now (29k tris, was 30k), but its folded wing cards still stick out behind; the
+  buzzard's hollow crease is gone, but from above the back still reads as a dark striped box. Both stay `keep_old`.
+- **Spread wings from above**: the covert rows read as stacked flat blocks partly because every covert card carried the
+  painted feather's pale tip; the coverts now take the painted light only faintly (flight feathers keep it). Calmer,
+  but the rows are still flat steps (the cards are planar, one row over the next): a real fix wants curved covert cards
+  or a shaded covert sheet.
+- **MuteSwan / GreyHeron**: the scans hold the neck curled flat on the back; the body cannot be saved by the build
+  (a straight-neck sheet is needed, sheet 11). The heron's underwing coverts show as two dark slabs from below.
+  Both stay `keep_old`.
+- Feathers through the body (`bird_anim_check` "inside", deepest point): see the report of the day; Sleep is the worst
+  clip on every species (the head tucked into the scan's shoulder).
+
+## 2026-12-22 evening: wing coverts, feathers out of the body, takeoff/landing, signature motions (cloud, procedural bodies)
+
+Before/after: `renders/birds-1222/wings_before_after_<MuteSwan|GreyHeron|CommonBuzzard|FeralPigeon|HerringGull>.jpg`,
+`takeoff_land_before_after_FeralPigeon.jpg` (also in `/mnt/project-files/anim-1222/birds/`). New sheet:
+`build_bird.py --wing-sheet` (left wing from above and below, Flap from above, two 3/4 views).
+
+- **Coverts** (`build_wing`, `lay_card`, `covert_var`): each covert drapes (h = a + b t + c(t - t^2): down toward the row
+  it covers, bowed over it) instead of a straight shelf; per feather a little longer/shorter (+-7%), neighbours
+  staggered along their length (+-6%, tips zigzag), yawed +-3 deg; rows shorten toward the body (no square block end);
+  gcovert/pcovert/median/lesser cells in 2-3 variants a shade apart (`TONE`: x0.95, x1.045). Marginal underwing coverts
+  under the leading edge (from below the lesser coverts' bare underside read as a plank). Slotted hands: the outer five
+  primaries part further when spread (`SLOT`: the primaries' emargination; GreyHeron 0.3). Flight feathers' under
+  layer 3 columns instead of 5 pays for it: **tris down 3-5% in every species (e.g. MuteSwan 27440 -> 26136, buzzard
+  31132 -> 30012), atlas sizes unchanged (2048), atlas fill +2.2 points.**
+- **Feathers kept out of the body** (`body_collide*`): every pose of Takeoff, Flap, Glide, Bound, Land and Sleep is
+  tested against the body skin (linear-blend skinned, BVH, ray parity like the check); first the whole wing is shifted
+  off the skin along the pressed-in points' mean normal (at most 4% of the bird's length), then each flight feather
+  turns about its root, each by the smallest amount found by bisection (continuous: no frame-to-frame flicking).
+  Head/neck skin and the tail are left out, and the ground clips and Preen too: there the fixes jolted the wrist
+  feathers (pop metric 2-3x) more than the few mm they saved. Anim check (39 species, deepest wing/tail vertex inside
+  the body, mm, max / median over species): flight 35.3 / 8.9 -> 17.5 / 4.1 (tertials and greater coverts 35.3 ->
+  10.9; what is left is the tail root in the rump, ~1400 of the ~1850 remaining vertices), Sleep 35.5 / 11.1 -> 16.5 /
+  0.0 (23 species at 0), Preen 17.5 / 3.2 -> 8.0 / 2.1, ground clips unchanged (max 16.4, median 2.4). Inside vertices
+  in all: 6949 -> 1850. The check's rest set now counts the folded wrist tucked against the neck's base (a head turned
+  off it was reported as wing "pushed in").
+- **Takeoff** holds the climb (~32 deg body pitch) through the first downstrokes and levels only over the last 40%
+  (it dropped to level as the legs left: a nose-over). **Land** stays level on the approach and stands up into the
+  flare (to ~48 deg) only over the last metres (from 0.2 of the clip, i.e. ~2 m out; it used to hang near upright for
+  half the clip). `pitch_Takeoff` / `pitch_Land` in `<Id>_anim.json`. Joins Idle-Takeoff-Flap and Glide-Land-Idle
+  exact (0.000 cm in all 39).
+- **Signature motions**: the wagtail pumps its tail in Look, Alert, Hop, Walk, Peck and Eat (Idle had it), whole pumps
+  per clip; rooks, crows, jackdaws and the raven walk with a swagger (roll and yaw x1.8, the stepping side's wing
+  lifting off the flank); swan and cormorant fly with the neck straight (it kept the perched S); heron S-fold, swift
+  sickle glide and the long glides were there already. Preen turns the head round over 0.66 s and back over 0.5 s.
+
+Every loop still closes (seam kink <= 1.08, Flap of the corvids and eagles), feet slide 0.07 cm at most.
+
+**Rebuild on the Mac**: every species again (wing geometry, atlas cells and clips all changed): the 34 scan species with
+`tools/birds/morning_run.sh` + `night_run.sh`'s list, the five old-body species as in the section above, then
+`import_queue.sh` and commit `Content/Birds/<Id>`. Check the scan species' wing photos still land on the coverts
+(`wing_photo_key` gets the draped, yawed cards). Collision adds ~1-2 min per species.
+
+Still weak: tail roots in the rump in flight (left out of the collision on purpose); the albatross and golden eagle
+keep 15-17 mm in Sleep/flight; from below the inner secondaries/tertials still read as a panel; the ground clips keep
+their few mm; Preen's wrist up to 8 mm.
