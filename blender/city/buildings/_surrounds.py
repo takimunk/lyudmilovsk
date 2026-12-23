@@ -139,7 +139,9 @@ def add_surrounds(B, bounds=None, kinds=("street", "shop"), entrances=None, seed
             box(B.detail, STEEL, min(x, hx) - 0.05, max(x, hx) + 0.05, min(y, hy) - 0.05, max(y, hy) + 0.05, fr.z + 4.4, fr.z + 4.48)
             box(B.detail, STEEL, hx - 0.28, hx + 0.28, hy - 0.2, hy + 0.2, fr.z + 4.48, fr.z + 4.58)
             box(B.detail, "CT_Neon", hx - 0.22, hx + 0.22, hy - 0.15, hy + 0.15, fr.z + 4.42, fr.z + 4.48)
-            B.lamp((hx, hy, fr.z + 4.3), lumens=1100, colour="#FFD9A8", kind="lobby", radius=10, fixture=False)
+            # aim: out of the wall and down (the game's spot light for it lights the street, not the rooms behind the wall)
+            B.lamp((hx, hy, fr.z + 4.3), lumens=1100, colour="#FFD9A8", kind="lobby", radius=10, fixture=False,
+                   aim=(ox, oy, -0.75))
             lamps[0] += 1
         if lamps[0] < max_lamps:
             place(0.5, 0.6, 1.2, [s * g for g in (gap, gap + 1.0, gap + 2.0, gap + 3.0) for s in reversed(sides)], lamp)

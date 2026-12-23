@@ -53,13 +53,40 @@ public:
 	UPROPERTY(EditAnywhere, Category = "City") TArray<FLinearColor> LampColors;
 	UPROPERTY(EditAnywhere, Category = "City") TArray<float> LampRadii;
 	UPROPERTY(EditAnywhere, Category = "City") TArray<uint8> LampKinds;
+	/** Per lamp (empty: none has them): a kind 0 lamp's own hours, LampFrom to LampTo (local time; LampTo may pass 24:
+	 * 25.03 is 1:03), instead of OpenHour..CloseHour; LampFrom < 0: the building's hours. A home's room lamp keeps its
+	 * household's day, up to bed (import_city.py from Content/PeopleData/townsfolk.json, tools/city/lamp_data.py). */
+	UPROPERTY(EditAnywhere, Category = "City") TArray<float> LampFrom;
+	UPROPERTY(EditAnywhere, Category = "City") TArray<float> LampTo;
+	/** Per lamp (empty: none has one): the way a street pole's head shines, in the actor's local space (zero: a room lamp,
+	 * lit all round). The pool gives such a lamp a spot light aimed that way (LampSpotOuter round it): it lights the
+	 * pavement and the street, and nothing behind and above its head, so not the rooms behind the wall it stands at
+	 * (no lamp casts a shadow). import_city.py from the export's "aim" (blender/city/buildings/_surrounds.py) or, for
+	 * older exports, tools/city/lamp_data.py's guess. */
+	UPROPERTY(EditAnywhere, Category = "City") TArray<FVector> LampAims;
+	bool IsLampAimed(int32 Lamp) const { return LampAims.IsValidIndex(Lamp) && !LampAims[Lamp].IsNearlyZero(); }
+	/** The lamps' opal glass (CT_Opal*, in Detail): per material slot of Detail, the lamp kind whose lamps light it (0 open
+	 * hours, 1 dusk to dawn, 2 a shut room's night lamp; 3 any lamp of the building but the street poles). The slot glows
+	 * (Emissive = OpalGlow) while one of those lamps is lit and is dark otherwise. import_city.py, by slot name. */
+	UPROPERTY(EditAnywhere, Category = "City") TArray<int32> OpalSlots;
+	UPROPERTY(EditAnywhere, Category = "City") TArray<uint8> OpalKinds;
+	UPROPERTY(EditAnywhere, Category = "City") float OpalGlow = 3.f;
 	/** Turns the lamps of one kind on or off (a flag only: the shared pool reads it). */
 	void SetLamps(uint8 Kind, bool bOn);
+	/** The lamps with their own hours (LampFrom / LampTo) on or off for this hour (Mode: lyud.City.Lights, 1 all on, 2 all
+	 * off). Flags only, like SetLamps. */
+	void SetLampHours(float Hour, int32 Mode);
+	/** The opal glass on or off as its lamps are now (a material parameter, set only when it changes). */
+	void UpdateOpal();
 	bool IsLampOn(int32 Lamp) const
 	{
 		if (LampSwitched.IsValidIndex(Lamp) && LampSwitched[Lamp] >= 0)
 		{
 			return LampSwitched[Lamp] == 1;     // the hero's light switch, for now
+		}
+		if (LampOwn.IsValidIndex(Lamp) && LampOwn[Lamp] >= 0)
+		{
+			return LampOwn[Lamp] == 1;          // its own hours (a home's lamp)
 		}
 		const uint8 K = LampKinds.IsValidIndex(Lamp) ? LampKinds[Lamp] : 0;
 		return K <= 2 && LampState[K] == 1;
@@ -108,11 +135,17 @@ protected:
 
 private:
 	void MakeLightTexture();
+	void MakeOpalMaterials();
 
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> LightTex;
 	int8 LampState[3] = {-1, -1, -1};
 	/** Per lamp, made on the first switch (empty: none switched): -1 as the hours say, 0 off, 1 on. */
 	TArray<int8> LampSwitched;
+	/** Per lamp, by SetLampHours (empty: no lamp has hours of its own): -1 its kind's, 0 off, 1 on. */
+	TArray<int8> LampOwn;
+	/** Per OpalSlots entry: its material (null: the slot had none) and whether it glows (-1 not set yet). */
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> OpalMIDs;
+	TArray<int8> OpalLit;
 	TBitArray<> Owned;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> WindowMID;
 	/** BGRA texels: R = light (the shader's red channel is B in memory order: we write [2]), G = warmth, B = curtain. */
@@ -132,7 +165,9 @@ private:
  *
  * Room lamps: a pool of at most lyud.City.LampBudget point lights (default 24, no shadows; one shared night budget with the street lamps) is handed every half
  * second to the lit lamps nearest the camera within 45 m (a held lamp keeps its light unless another is 4 m nearer;
- * a new one comes up over two updates); a building owns no light components.
+ * a new one comes up over two updates); a building owns no light components. A street pole's lamp (LampAims) gets a
+ * spot light of the pool aimed off the wall it stands at, a room lamp a point light. A building's opal glass glows only
+ * while its lamps are lit (UpdateOpal, at the same 1 s pass as the windows).
  *
  * Console: lyud.City 0|1 (hide/show every town building), lyud.City.Lights auto|on|off, lyud.City.LampBudget N,
  * lyud.City.Report.
@@ -182,6 +217,8 @@ private:
 	struct FLampRef { TWeakObjectPtr<ALyudCityBuilding> B; int32 Lamp = -1; int32 Ramp = 0; };
 	void Rebuild();
 	void UpdateLamps();
+	/** A new hidden light of the pool on Owner: a point light for room lamps, a spot light (bSpot) for street poles. */
+	void AddPoolLight(AActor* Owner, bool bSpot);
 	void FlushPending();
 	bool LifeAlive() const;
 	void UpdateAll(bool bForce);

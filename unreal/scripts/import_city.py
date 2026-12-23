@@ -240,7 +240,8 @@ def make_materials():
             AM._set(mi, "v", "Color", unreal.LinearColor(c[0], c[1], c[2], 1))
             AM._set(mi, "s", "Roughness", rough)
             AM._set(mi, "s", "Metallic", getattr(CM, "METALLIC", {}).get(slot, 0.3 if "Steel" in slot else 0.0))
-            AM._set(mi, "s", "Emissive", {"CT_Neon": 6.0, "CT_Opal": 3.0}.get(slot, 0.0))
+            # the opal glass's glow; the game darkens a building's own copy while its lamps are off (OpalSlots)
+            AM._set(mi, "s", "Emissive", {"CT_Neon": 6.0, "CT_Opal": 3.0, "CT_OpalOpen": 3.0, "CT_OpalClosed": 3.0}.get(slot, 0.0))
         mel.update_material_instance(mi)
         eal.save_loaded_asset(mi, False)
         out[slot] = mi
@@ -354,6 +355,46 @@ def set_dress(b, data, dest, t):
     return len(ids)
 
 
+# ------------------------------------------------------------------------------------------------ lamps
+_LD = []
+
+
+def lamp_data():
+    """tools/city/lamp_data.py (plain Python: the homes' lamp hours, the street poles' aims, the opal slots) and the
+    townsfolk by home, loaded once."""
+    if not _LD:
+        ld = _mod("lamp_data", os.path.join(REPO, "tools", "city", "lamp_data.py"))
+        _LD.extend([ld, ld.residents()])
+    return _LD[0], _LD[1]
+
+
+def set_lamp_extras(b, data, own=None):
+    """A building's lamps beyond positions, lumens, colours, radii and kinds (docs/city_night.md): each lamp's own hours
+    (`own`: per lamp (from, to) or None, from lamp_data.lamp_hours: a home's room lamp keeps its people's day), each street
+    pole's aim (a spot light of the game's lamp pool, nothing behind its head) and the Detail mesh's opal slots with the
+    lamp kind each follows (the glass is dark while those lamps are off). Call after the meshes are set. Returns how many
+    lamps have their own hours, how many poles are aimed, how many opal slots."""
+    ld, _ = lamp_data()
+    lamps = data.get("lamps", [])
+    own = own if own and any(own) else []
+    b.set_editor_property("lamp_from", [float(h[0]) if h else -1.0 for h in own])
+    b.set_editor_property("lamp_to", [float(h[1]) if h else -1.0 for h in own])
+    aims = [ld.pole_aim(l, data.get("entrances", [])) for l in lamps]
+    # Blender (x, y, z) -> the actor's frame (x, -y, z), as the lamp positions
+    b.set_editor_property("lamp_aims", [unreal.Vector(a[0], -a[1], a[2]) if a else unreal.Vector(0.0, 0.0, 0.0) for a in aims]
+                          if any(aims) else [])
+    sm = b.get_editor_property("detail").get_editor_property("static_mesh")
+    slots, kinds = [], []
+    for i, sl in enumerate(sm.get_editor_property("static_materials") if sm is not None and lamps else []):
+        k = ld.opal_kind(str(sl.material_slot_name))
+        if k is not None:
+            slots.append(i)
+            kinds.append(k)
+    b.set_editor_property("opal_slots", slots)
+    b.set_editor_property("opal_kinds", kinds)
+    return sum(1 for h in own if h), sum(1 for a in aims if a), len(slots)
+
+
 # ------------------------------------------------------------------------------------------------ place
 def plots():
     with open(PLAN) as f:
@@ -421,6 +462,12 @@ def place(face_y):
         oh = HOURS.get(t.split("__")[0], (8, 21))
         b.set_editor_property("open_hour", float(oh[0]))
         b.set_editor_property("close_hour", float(oh[1]))
+        ld, res = lamp_data()
+        # a home has no open hours: its room lamps keep its people's (a staffed type keeps HOURS)
+        own = ld.lamp_hours(p["id"], data, res) if t.split("__")[0] not in HOURS else None
+        n_own, n_aim, n_opal = set_lamp_extras(b, data, own)
+        if n_own or n_aim:
+            log("%s: %d lamps by their people's hours, %d street poles aimed, %d opal slots" % (p["id"], n_own, n_aim, n_opal))
         set_dress(b, data, dest, t)
         n += 1
         for e in data.get("entrances", []):
@@ -495,8 +542,12 @@ def place_units(face_y, eas, cls, kinds, key="promenade_units", unit_type=UNIT_T
         b.set_editor_property("lamp_kinds", [LAMP_KINDS.get(l["kind"], 1) for l in lamps])
         staff = [s for s in (u.get("staff") or []) if s[2][1] > s[2][0]]
         oh = hours or ((min(s[2][0] for s in staff), max(s[2][1] for s in staff)) if staff else (8, 21))
+        if unit_type == FLAT_TYPE:
+            ld, res = lamp_data()
+            oh = ld.unit_hours(u["id"], res) or oh             # a lived-in wall flat keeps its household's day
         b.set_editor_property("open_hour", float(oh[0]))
         b.set_editor_property("close_hour", float(oh[1]))
+        set_lamp_extras(b, data)
         set_dress(b, data, dest, t)
         n += 1
     return n
