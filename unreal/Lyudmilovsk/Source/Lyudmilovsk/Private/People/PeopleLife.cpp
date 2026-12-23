@@ -1471,10 +1471,12 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 	// first look after midnight, or after a sleep or a jump), at once when the console forces it. Nobody changes clothes
 	// in sight: the models are picked again (ShownModels) and each body still in its other look is handed back only once
 	// it is hidden or out of the view for a while (WasRecentlyRendered), up to 8 a second, then taken again in the new one
+	// (two each quarter second, not eight at once: a body within 30 m is made again at once, past lyud.People.SpawnsPerFrame,
+	// and eight bodies made in one frame hitch it)
 	WinterCheckTimer -= DeltaTime;
 	if (WinterCheckTimer <= 0.f && WinterModels.Num() > 0)
 	{
-		WinterCheckTimer = bSeasonSweep ? 1.f : 20.f;
+		WinterCheckTimer = bSeasonSweep ? 0.25f : 20.f;
 		// (decided once a game day, at its first look: the frost of the edge weeks is the night's, and the afternoon's warmth
 		// the same day doesn't undress the town again)
 		const int32 Forced = CVarPeopleWinterDress.GetValueOnGameThread();
@@ -1486,7 +1488,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			{
 				ResolveModels();
 				bSeasonSweep = true;
-				WinterCheckTimer = 1.f;
+				WinterCheckTimer = 0.25f;
 				UE_LOG(LogTemp, Display, TEXT("PeopleLife: townsfolk in their %s looks"), bWinterDress ? TEXT("winter") : TEXT("October"));
 			}
 		}
@@ -1501,7 +1503,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 				{
 					continue;
 				}
-				if (Swapped < 8 && (Worn->IsHidden() || !Worn->Mesh || !Worn->Mesh->WasRecentlyRendered(1.5f)))
+				if (Swapped < 2 && (Worn->IsHidden() || !Worn->Mesh || !Worn->Mesh->WasRecentlyRendered(1.5f)))
 				{
 					ReleaseBody(P.Id);
 					Swapped++;
@@ -1511,7 +1513,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 					Waiting++;
 				}
 			}
-			bSeasonSweep = Waiting > 0 || Swapped >= 8;
+			bSeasonSweep = Waiting > 0 || Swapped >= 2;
 		}
 	}
 	TownPickTimer -= DeltaTime;
