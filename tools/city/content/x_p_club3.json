@@ -508,7 +508,7 @@
    "like": "look_misc",
    "prompt": "city.cog.clock.prompt",
    "minutes": 2,
-   "sound": "clock_tick",
+   "sound": "clock_wind",
    "lines": [
     {
      "k": "city.cog.clock.1"
