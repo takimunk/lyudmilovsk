@@ -571,3 +571,15 @@ she looks at, up to a quarter of the eye's radius, with small saccades. The fur 
 shells cut 1.15 r round each eye (wider left angular bare patches).
 Runtime eyeballs (AAnimalActor::UpdateEyes, `blender/animals/gen/<Breed>/eyes.json` -> animal_bodies.json "eyeballs")
 remain for a breed without good painted eyes; Maru no longer has one.
+
+## Eyelids off on the generated dog heads (2026-12-23)
+
+The generated heads of Laika, Mutt and Shepherd have no lid skin of their own. Turning the skin above the eye down
+(#289/#293) drew a hard edge with the brow's texture stretched over it on the Shepherd, covered only half the eye on the
+Mutt and hardly moved on the Laika (`renders/animals-1223/dogs_r4_lids.jpg`). So their lids are off: `anatomy.py`
+`"lids": False` (also Maru, whose eyes are painted), so `build_animal.py` weights no skin to the lid bones and the rig
+says `"lids_off": true`. The engine also keeps those breeds' lids open (`AnimalActor.cpp Breeds`, the lid bones held
+at the reference pose in `AnimalAnimInstance.cpp`) unless the body brings real lid geometry (`"lids": {"geometry":
+true}`), even when an older `animal_bodies.json` or an imported mesh still has weighted lid bones. The Cat keeps its
+lids and blinks. `lyud.Animals.Lids`: 0 none, 1 as the breeds say, 2 every body with lid bones (tests; new bodies).
+A generated head whose eyes were not found gets no lids either.

@@ -271,6 +271,19 @@ bool FAnimalAnimProxy::Evaluate(FPoseContext& Output)
 			}
 		}
 	}
+	else
+	{
+		// lids off (AAnimalActor: a generated dog head with no lid skin, lyud.Animals.Lids 0): the clips' own lid keys
+		// (Sleep shut, Rest heavy) are held open too, on a body already imported with weighted lid bones
+		for (int32 I = AB_LidL; I <= AB_Lid2R; I++)
+		{
+			const FCompactPoseBoneIndex L(BoneIdx[I]);
+			if (L.IsValid())
+			{
+				Output.Pose[L] = Bones.GetRefPoseTransform(L);
+			}
+		}
+	}
 	FCSPose<FCompactPose> CS;
 	CS.InitPose(Output.Pose);
 	// the tail wags: each bone turns about the up axis, the wave running out to the tip
