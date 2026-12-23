@@ -795,10 +795,10 @@ namespace LyudPeople
 				}
 				if (D->Place)
 				{
-					const int Pi = W.FindPlace(D->Place);
-					if (Pi >= 0 && W.Places[(size_t)Pi].Island == W.Places[(size_t)P.Home].Island && Room(A, W.Places[(size_t)Pi]) >= 2)
+					const int DatePi = W.FindPlace(D->Place);
+					if (DatePi >= 0 && W.Places[(size_t)DatePi].Island == W.Places[(size_t)P.Home].Island && Room(A, W.Places[(size_t)DatePi]) >= 2)
 					{
-						Near[0] = Pi;
+						Near[0] = DatePi;
 						Count = 1;
 					}
 				}
