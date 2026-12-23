@@ -23,6 +23,7 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Audio/LyudSoundscape.h"
+#include "SitFeelModel.h"
 #include "LyudInventory.h"
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -1422,6 +1423,7 @@ bool ALyudDiner::SitHero(int32 Index)
 	}
 	Hero->SitOn(Base, Local, S.SeatZ * 100.f, ExitLocal);
 	HeroSeat = Index;
+	bSeatLandPending = true;
 	// the view sits down too: to the table (or the counter), a little down, turning there as he sits (it snapped there)
 	SeatLook.Start(PC, FRotator(-14.f, W.Rotator().Yaw, 0.f));
 	StandPromptFor = 3.f;
@@ -1469,7 +1471,22 @@ void ALyudDiner::TickSeats(float DeltaTime)
 		}
 		SeatLooked = -1;
 		StandPromptFor = 0.f;
+		bSeatLandPending = false;
 		return;
+	}
+	// the stool's or the booth's cushion takes his weight as his hips come down on it (silent before)
+	if (bSeatLandPending && (!Hero->IsSeated() || !Seats.IsValidIndex(HeroSeat)))
+	{
+		bSeatLandPending = false;
+	}
+	else if (bSeatLandPending && LyudSitFeel::Landed(Hero->GetSitAlpha()))
+	{
+		bSeatLandPending = false;
+		if (ULyudSoundscapeSubsystem* Scape = ULyudSoundscapeSubsystem::Get(this))
+		{
+			const FSeat& Sat = Seats[HeroSeat];
+			Scape->PlayEffect(Sat.Kind == TEXT("booth") ? TEXT("sail_bump_plastic") : TEXT("sail_bump_wood"), SeatCushionWorld(Sat), 0.2f);
+		}
 	}
 	// the view on its way to the table (only while he still sits: up again, the look is his)
 	if (SeatLook.IsRunning())
