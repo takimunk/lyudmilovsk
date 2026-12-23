@@ -1,0 +1,14 @@
+{
+ "_doc": "tools/check_quest_walk.py: findings that stand for now, one reason each. The check fails on a stale line.",
+ "flat awakening": "listed tonight in docs/audits/quest_walk_1222.md 'Flat endings' for the quest's owner (M: ids a..o, N: p..z) to give it a moment of its own; whoever does, deletes this line (a stale line fails)",
+ "flat fest_city_day": "listed tonight in docs/audits/quest_walk_1222.md 'Flat endings' for the quest's owner (M: ids a..o, N: p..z) to give it a moment of its own; whoever does, deletes this line (a stale line fails)",
+ "flat fest_perseids": "listed tonight in docs/audits/quest_walk_1222.md 'Flat endings' for the quest's owner (M: ids a..o, N: p..z) to give it a moment of its own; whoever does, deletes this line (a stale line fails)",
+ "flat fest_sail_closing": "listed tonight in docs/audits/quest_walk_1222.md 'Flat endings' for the quest's owner (M: ids a..o, N: p..z) to give it a moment of its own; whoever does, deletes this line (a stale line fails)",
+ "flat fest_sail_opening": "listed tonight in docs/audits/quest_walk_1222.md 'Flat endings' for the quest's owner (M: ids a..o, N: p..z) to give it a moment of its own; whoever does, deletes this line (a stale line fails)",
+ "flat fest_sun_day": "listed tonight in docs/audits/quest_walk_1222.md 'Flat endings' for the quest's owner (M: ids a..o, N: p..z) to give it a moment of its own; whoever does, deletes this line (a stale line fails)",
+ "flat maru_walk": "listed tonight in docs/audits/quest_walk_1222.md 'Flat endings' for the quest's owner (M: ids a..o, N: p..z) to give it a moment of its own; whoever does, deletes this line (a stale line fails)",
+ "flat mineral_water": "listed tonight in docs/audits/quest_walk_1222.md 'Flat endings' for the quest's owner (M: ids a..o, N: p..z) to give it a moment of its own; whoever does, deletes this line (a stale line fails)",
+ "flat photo_strip": "listed tonight in docs/audits/quest_walk_1222.md 'Flat endings' for the quest's owner (M: ids a..o, N: p..z) to give it a moment of its own; whoever does, deletes this line (a stale line fails)",
+ "flat school_lesson": "listed tonight in docs/audits/quest_walk_1222.md 'Flat endings' for the quest's owner (M: ids a..o, N: p..z) to give it a moment of its own; whoever does, deletes this line (a stale line fails)",
+ "flat ship_sharp": "listed tonight in docs/audits/quest_walk_1222.md 'Flat endings' for the quest's owner (M: ids a..o, N: p..z) to give it a moment of its own; whoever does, deletes this line (a stale line fails)"
+}
