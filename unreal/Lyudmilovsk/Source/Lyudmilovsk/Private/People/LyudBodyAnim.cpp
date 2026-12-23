@@ -569,15 +569,32 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 	if (RestAnkleZ > 0.f && GClipPelvisZ > 10.f && (LyudAnimFixBits() & 128) && BoneIdx[BB_Pelvis] != INDEX_NONE
 		&& BoneIdx[BB_FootL] != INDEX_NONE && BoneIdx[BB_FootR] != INDEX_NONE)
 	{
-		FCSPose<FCompactPose> Read;
-		Read.InitPose(Output.Pose);
+		// (only the pelvis, its parent and the two ankles are read: each worked out down its own chain from the root, in
+		// FCSPose's order and arithmetic, instead of a second copy of the whole pose per body per evaluation)
+		const FCompactPose& LocalPose = Output.Pose;
+		auto ReadCS = [&LocalPose](FCompactPoseBoneIndex Of)
+		{
+			constexpr int32 MaxChain = 48;
+			int32 Chain[MaxChain];
+			int32 Depth = 0;
+			for (FCompactPoseBoneIndex Up = Of; Up.IsValid() && Depth < MaxChain; Up = LocalPose.GetParentBoneIndex(Up))
+			{
+				Chain[Depth++] = Up.GetInt();
+			}
+			FTransform CST = LocalPose[FCompactPoseBoneIndex(Chain[Depth - 1])];
+			for (int32 Down = Depth - 2; Down >= 0; --Down)
+			{
+				CST = LocalPose[FCompactPoseBoneIndex(Chain[Down])] * CST;
+			}
+			return CST;
+		};
 		const FCompactPoseBoneIndex PelvisI(BoneIdx[BB_Pelvis]);
-		const FTransform T = Read.GetComponentSpaceTransform(PelvisI);
+		const FTransform T = ReadCS(PelvisI);
 		const float W = FMath::SmoothStep(0.62f, 0.85f, (float)T.GetLocation().Z / GClipPelvisZ);
 		if (W > 0.f)
 		{
-			const float Low = FMath::Min(Read.GetComponentSpaceTransform(FCompactPoseBoneIndex(BoneIdx[BB_FootL])).GetLocation().Z,
-				Read.GetComponentSpaceTransform(FCompactPoseBoneIndex(BoneIdx[BB_FootR])).GetLocation().Z);
+			const float Low = FMath::Min(ReadCS(FCompactPoseBoneIndex(BoneIdx[BB_FootL])).GetLocation().Z,
+				ReadCS(FCompactPoseBoneIndex(BoneIdx[BB_FootR])).GetLocation().Z);
 			// both feet well off the ground (a jump, a step up, the swing of a run) teach it nothing
 			const float Off = (float)Low - RestAnkleZ;
 			if (Off < 18.f)
@@ -590,7 +607,7 @@ void FLyudBodyAnimProxy::Procedural(FPoseContext& Output)
 				FTransform Want = T;
 				Want.AddToTranslation(FVector(0.f, 0.f, -Drop));
 				const FCompactPoseBoneIndex Parent = Output.Pose.GetParentBoneIndex(PelvisI);
-				Output.Pose[PelvisI] = Parent.IsValid() ? Want.GetRelativeTransform(Read.GetComponentSpaceTransform(Parent)) : Want;
+				Output.Pose[PelvisI] = Parent.IsValid() ? Want.GetRelativeTransform(ReadCS(Parent)) : Want;
 			}
 		}
 	}
