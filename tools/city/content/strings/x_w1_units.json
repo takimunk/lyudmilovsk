@@ -170,6 +170,11 @@
   "en": "\"I've got a rule here: a mug must have time to sweat before it's finished. So take your time, lad.\"",
   "ja": "「うちには決まりがある、ジョッキは飲み干される前に汗をかく時間が必要だってな。だから急がなくていいぞ、坊や」"
  },
+ "city.pu.pu_beer_chat.roach": {
+  "ru": "Бармен понюхал воблу, хмыкнул и взял мел. Под счётом на доске появилось: «Суббота. Ответный матч. Судья нейтральный». Он посмотрел на меня: «Нейтральный — это ты». И поставил на стойку «Байкал»: «За счёт заведения. Судей у нас кормят».",
+  "en": "The bartender sniffed the roach, grunted and took the chalk. Under the score on the board appeared: \"Saturday. Return match. Neutral referee.\" He looked at me: \"Neutral, that's you.\" And he set a Baikal on the counter: \"On the house. We feed our referees.\"",
+  "ja": "バーテンは干し魚のにおいをかいで鼻を鳴らし、チョークを手に取った。黒板の得点の下に書き足された。「土曜、再戦。審判は中立」。そして僕を見た。「中立ってのは、おまえだ」。カウンターにバイカルが置かれた。「店のおごりだ。審判にはご馳走するのがうちの決まりでね」"
+ },
  "city.pu.pu_beer_league.1": {
   "ru": "Мелом на доске: «Лига дартса. Вторник: Пивной бар — Рыбная лавка. Счёт 3:2 в нашу пользу. Рыбаки требуют перепроверить: бросал бармен».",
   "en": "In chalk on the blackboard: \"Darts league. Tuesday: Beer Bar v. Fish Shop. Score 3:2 to us. The fishermen demand a recheck: the bartender threw.\"",
@@ -530,6 +535,11 @@
   "en": "\"Off to the pier with a rod? Remember: fish bite on silence, not bait. The bait is just for manners.\"",
   "ja": "「釣り竿を持って桟橋へ？ 覚えておきな、魚は餌じゃなく静けさに食いつくんだ。餌は礼儀みたいなもんさ」"
  },
+ "city.pu.pu_fish_chat.shrimp": {
+  "ru": "Рыбник посмотрел на креветку у меня в ладони, потом на меня. Насадил её на крючок одним движением, хвостиком вверх, и вернул: «Вот так. Но тишина важнее. Завтра с утра на мол — и молчи». За прилавком он сунул мне двадцать пять рублей: «На леску. Старая у тебя, небось, гнилая».",
+  "en": "The fishmonger looked at the shrimp in my palm, then at me. He threaded it on the hook in one movement, tail up, and handed it back: \"Like that. But silence matters more. Tomorrow morning, onto the pier, and keep quiet.\" Over the counter he pushed twenty-five roubles at me: \"For line. Yours is rotten, I bet.\"",
+  "ja": "魚屋さんは僕の手のひらのエビを見て、それから僕を見た。ひと動きで尻尾を上にして針に刺し、返してくれた。「こうだ。でも静けさのほうが大事だ。明日の朝、桟橋で黙ってな」。カウンター越しに二十五ルーブル押しつけてきた。「釣り糸代だ。おまえのは腐ってるだろ」"
+ },
  "city.pu.pu_fish_knots.1": {
   "ru": "На доске пришпилены обрывки верёвки, каждый с узлом и подписью: «рыбацкий», «булинь», «штык», «беседочный». Я потрогал. Узлы настоящие.",
   "en": "Scraps of rope are pinned to the board, each with a knot and a label: fisherman's, bowline, clove hitch, sheet bend. I touched them. The knots are real.",
@@ -844,6 +854,11 @@
   "ru": "— Не торопитесь. Здесь всё лежит на своём месте, а если не на своём — значит, его купили и положили обратно.",
   "en": "\"Take your time. Everything lies in its place here, and if it doesn't, someone bought it and put it back.\"",
   "ja": "「ゆっくり見て。ここではすべてが決まった場所にあるの。そうでなければ、買った人が元に戻したってこと」"
+ },
+ "city.pu.pu_souvenir_chat.card": {
+  "ru": "Хозяйка повертела мою открытку, посмотрела штемпель «Спички» на свет и поставила её на вертушку между Ялтой и Байкалом. «Местная, — сказала она. — Первая за весь сезон». Вертушка скрипнула и повернулась к окну, к нашему ветру.",
+  "en": "The owner turned my postcard over, held the \"Matches\" postmark to the light and stood it on the rack between Yalta and Baikal. \"A local one,\" she said. \"The first all season.\" The rack creaked and turned to the window, to our wind.",
+  "ja": "店主は僕の絵はがきをひっくり返し、「マッチ」の消印を光にかざしてから、ラックのヤルタとバイカルの間に挿した。「地元のね」と彼女は言った。「今シーズン初めてよ」。ラックがきしんで、窓のほう、この町の風のほうへ回った。"
  },
  "city.pu.pu_souvenir_globe.1": {
   "ru": "Глобус на высокой ножке. Людмиловск на нём булавкой не отмечен, но если смотреть с правого бока, то где-то здесь. Море подписано мелко: «Балтийское».",

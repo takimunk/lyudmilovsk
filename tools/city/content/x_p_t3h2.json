@@ -1040,35 +1040,56 @@
    "minutes": 1,
    "lines": [
     {
-     "k": "city.t3.d304.1"
+     "k": "city.t3.d304.1",
+     "quest": "!t3_tomato.give"
     },
     {
      "k": "city.t3.d304.m",
      "h": [
       5,
       9
-     ]
+     ],
+     "quest": "!t3_tomato.give"
     },
     {
      "k": "city.t3.d304.d",
      "h": [
       9,
       18
-     ]
+     ],
+     "quest": "!t3_tomato.give"
     },
     {
      "k": "city.t3.d304.e",
      "h": [
       18,
       21
-     ]
+     ],
+     "quest": "!t3_tomato.give"
     },
     {
      "k": "city.t3.d304.n",
      "h": [
       21,
       5
-     ]
+     ],
+     "quest": "!t3_tomato.give"
+    },
+    {
+     "k": "city.t3.d304.tomato",
+     "h": [
+      18,
+      9
+     ],
+     "quest": "t3_tomato.give"
+    },
+    {
+     "k": "city.t3.d304.tomato_day",
+     "h": [
+      9,
+      18
+     ],
+     "quest": "t3_tomato.give"
     }
    ],
    "any_hour": true
