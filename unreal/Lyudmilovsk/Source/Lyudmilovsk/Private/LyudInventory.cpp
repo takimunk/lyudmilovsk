@@ -1651,7 +1651,9 @@ AActor* ULyudInventoryUI::SpawnHeld(FName Id, const FVector& Pos)
 		if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
 		{
 			UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Base, Ball);
-			MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.55f, 0.12f, 0.04f));
+			// the apple's red only on the apple: a fish, a find, a cut key or a coat handed across (no look of their own) was an
+			// apple in the hand; they keep their own tint (the table's grey)
+			MID->SetVectorParameterValue(TEXT("Color"), Def->Id == TEXT("apple") ? FLinearColor(0.55f, 0.12f, 0.04f) : Def->Tint);
 			C->SetMaterial(0, MID);
 		}
 	}
