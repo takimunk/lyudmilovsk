@@ -294,6 +294,11 @@ bool ULyudInstruments::Open(bool bGuitar)
 	Synth->SetSustain(false);
 	Base = 60;
 	Down.Reset();
+	// (a sheet's opening phrase still sounding lets go: its lengths are not looked at once this has reset them)
+	for (const TPair<double, int32>& Off : NoteOffs)
+	{
+		Synth->NoteOff(Off.Value);
+	}
 	NoteOffs.Reset();
 	bList = false;
 	Cursor = 0;
@@ -325,6 +330,26 @@ bool ULyudInstruments::Open(bool bGuitar)
 	{
 		MutableUI->SetExternalScreen(this);
 	}
+	EnsureVoice();
+	if (bGuitar)
+	{
+		// taken up, the open strings brush against his sleeve: a faint ring from the low ones (it came up in silence)
+		const double Now = MusicClock();
+		int32 Delay = LyudInstrImpl::Rate / 6;
+		for (const int32 OpenString : { 40, 45, 50 })
+		{
+			Synth->NoteOn(OpenString, 0.12f, Delay);
+			NoteOffs.Add(TPair<double, int32>(Now + 1.4, OpenString));
+			Delay += LyudInstrImpl::Rate / 40;
+		}
+	}
+	UE_LOG(LogLyudInstr, Display, TEXT("Instruments: %s open%s, %d tunes known"), bGuitar ? TEXT("guitar") : TEXT("piano"),
+		bByFire ? TEXT(" by a bonfire") : TEXT(""), Learned.Num());
+	return true;
+}
+
+void ULyudInstruments::EnsureVoice()
+{
 	// the sound: one procedural voice, rendered a little ahead of the device as he plays
 	if (!Wave)
 	{
@@ -351,21 +376,63 @@ bool ULyudInstruments::Open(bool bGuitar)
 			Voice->Play();
 		}
 	}
-	if (bGuitar)
+}
+
+void ULyudInstruments::PreviewTune(int32 Index)
+{
+	// the sheet music read: the opening of the tune he has just picked out, softly on a piano, in his head (the music stands'
+	// and the pianos' act sound piano_chord has no asset: the sheet was learned in silence). Not over an instrument open.
+	if (IsOpen() || !Book->Tunes.IsValidIndex(Index))
 	{
-		// taken up, the open strings brush against his sleeve: a faint ring from the low ones (it came up in silence)
-		const double Now = MusicClock();
-		int32 Delay = LyudInstrImpl::Rate / 6;
-		for (const int32 OpenString : { 40, 45, 50 })
+		return;
+	}
+	const LyudTunes::FTune& T = Book->Tunes[Index];
+	Synth->SetInstrument(LyudInstr::EInstrument::Piano);
+	Synth->SetSustain(false);
+	EnsureVoice();
+	const double Now = MusicClock();
+	const double Spb = T.SecondsPerBeat();
+	double First = -1.0;
+	int32 NotesIn = 0;
+	for (const LyudTunes::FNote& N : T.Notes)
+	{
+		if (N.Midi.empty())
 		{
-			Synth->NoteOn(OpenString, 0.12f, Delay);
-			NoteOffs.Add(TPair<double, int32>(Now + 1.4, OpenString));
-			Delay += LyudInstrImpl::Rate / 40;
+			continue;
+		}
+		if (First < 0.0)
+		{
+			First = N.Beat;
+		}
+		// the first bar or so: at most six notes, none later than three seconds in
+		const double At = 0.35 + (N.Beat - First) * Spb;
+		if (NotesIn >= 6 || At > 3.2)
+		{
+			break;
+		}
+		for (const int M : N.Midi)
+		{
+			Synth->NoteOn(M, 0.34f, (int32)(At * LyudInstrImpl::Rate));
+			NoteOffs.Add(TPair<double, int32>(Now + At + N.Len * Spb * 0.95, M));
+		}
+		++NotesIn;
+	}
+}
+
+void ULyudInstruments::ReleaseDue(double Now)
+{
+	// the held notes of a tune let go at their lengths
+	for (int32 I = NoteOffs.Num() - 1; I >= 0; --I)
+	{
+		if (NoteOffs[I].Key <= Now)
+		{
+			if (!Down.Contains(NoteOffs[I].Value))
+			{
+				Synth->NoteOff(NoteOffs[I].Value);
+			}
+			NoteOffs.RemoveAtSwap(I, EAllowShrinking::No);
 		}
 	}
-	UE_LOG(LogLyudInstr, Display, TEXT("Instruments: %s open%s, %d tunes known"), bGuitar ? TEXT("guitar") : TEXT("piano"),
-		bByFire ? TEXT(" by a bonfire") : TEXT(""), Learned.Num());
-	return true;
 }
 
 void ULyudInstruments::Close()
@@ -485,6 +552,11 @@ void ULyudInstruments::Tick(float DeltaTime)
 	HoldHands(DeltaTime);
 	if (!IsOpen())
 	{
+		// (a sheet's opening phrase plays with the keyboard shut: its notes let go at their lengths here)
+		if (NoteOffs.Num() > 0)
+		{
+			ReleaseDue(MusicClock());
+		}
 		return;
 	}
 	APlayerController* PC = World->GetFirstPlayerController();
@@ -521,18 +593,7 @@ void ULyudInstruments::Tick(float DeltaTime)
 	}
 	const double Now = MusicClock();
 	TickGame(Now);
-	// the held notes of a tune let go at their lengths
-	for (int32 I = NoteOffs.Num() - 1; I >= 0; --I)
-	{
-		if (NoteOffs[I].Key <= Now)
-		{
-			if (!Down.Contains(NoteOffs[I].Value))
-			{
-				Synth->NoteOff(NoteOffs[I].Value);
-			}
-			NoteOffs.RemoveAtSwap(I, EAllowShrinking::No);
-		}
-	}
+	ReleaseDue(Now);
 	TickPeople(DeltaTime);
 }
 
@@ -1253,6 +1314,7 @@ bool ULyudInstruments::OnCityAct(const FCityActInfo& Info, FText& Line)
 			continue;
 		}
 		Learn(Id);
+		PreviewTune(FindTune(Id));
 		const FText Title = LyudText::Get(TEXT("music.tune.") + Id);
 		Line = LyudText::Get(TEXT("music.sheet.learned"), { FStringFormatArg(Title.ToString()) });
 		if (ULyudGameScreen* GS = ULyudGameScreen::Get(this))

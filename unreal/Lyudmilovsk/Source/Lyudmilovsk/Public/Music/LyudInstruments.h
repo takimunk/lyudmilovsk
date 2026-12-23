@@ -123,6 +123,12 @@ private:
 	TArray<int16> Pcm;
 	TArray<float> Mix;
 	void Pump(float DeltaTime);
+	/** The procedural voice made and playing (at the menu's volume). */
+	void EnsureVoice();
+	/** The opening of tune Index softly on the piano, the keyboard shut (sheet music just read). */
+	void PreviewTune(int32 Index);
+	/** The notes whose lengths are up let go (a key still held down keeps its note). */
+	void ReleaseDue(double Now);
 
 	TSharedPtr<SLyudInstrument> Screen;
 	uint64 OpenedFrame = 0;

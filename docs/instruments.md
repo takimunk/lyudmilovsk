@@ -36,7 +36,7 @@ was before. Taken up, the guitar's low open strings ring faintly. Code: `ULyudIn
 Birthday); the rest are learned from sheet music in the town: the act ids listed in a tune's `sheet =`, today the school music
 room's blackboard (`school_music_board`), the hall's two music stands (`hall_sheet_stage`, `hall_sheet_dance`) and the library's
 music shelf (`rd_music_orchestra`). Using one of those things teaches the next tune there he doesn't know (the line says which,
-a toast too); when he knows them all the thing says its usual words. Titles: `music.tune.<id>`.
+a toast too, and its opening, up to six notes, sounds softly on the synth's piano as he reads it: `PreviewTune`; the acts' own `piano_chord` has no asset); when he knows them all the thing says its usual words. Titles: `music.tune.<id>`.
 
 ## The sound
 
