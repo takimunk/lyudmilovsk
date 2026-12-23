@@ -30,7 +30,7 @@ On top of round 12 (look/combined12-1222, PR #301). Nothing compiled. Rated at e
 ## Where to look
 - Academ at ~22:00: `Dev.TpMap -259.1 533.7`, `Dev.TpMap -253.5 541.5`; `Transport.Ride aton academ` at night. Tune GlobeGlow 6..14.
 - River head: `Dev.TpMap -1150 2046 180`, `Dev.TpMap -1200 2030` (14:00 and sunset). Winter: `Dev.Tp north_river`,
-  `lyud.Winter.Ice 1`, `lyud.Winter.Snow 0.3`; also `Dev.Tp north_mouth`.
+  `lyud.Winter.Ice 1`, `lyud.Winter.Snow 30` (cm; under 5 cm the ice shows clear, not white); also `Dev.Tp north_mouth`.
 - Sanatorium: `Dev.Tp city.p_sanatorium`, walk the allée to the edge walk and the heads of ST-W5-09/10; noon, 21:00, December.
 
 ## Perf
