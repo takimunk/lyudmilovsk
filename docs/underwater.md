@@ -196,10 +196,22 @@ Per-species numbers: `UnderwaterLookOf` (LyudUnderwater.cpp): Silver, Amp, Dorsa
 ## Cost
 
 Nothing runs or is drawn unless the eye is under the water or within 5 m over it (8 m for the bed's life); away from the sea
-the instances and the fish are freed. The weed and stones are rebuilt only when the eye crosses an 8 m tile; the fish move
+the instances and the fish are freed. The weed and stones are laid again only when the eye crosses an 8 m tile, and then
+only the tiles that came into the ring round the eye's tile, or changed in it (the near band's eelgrass density round the
+eye; the tidal flat's when the tide has moved a 10 cm step; a tile whose ground wasn't there yet), are laid: their pieces
+take the instances freed by the tiles that left (moved in place), the rest go on the end or come off it; no kind is
+cleared or sent again, no render state remade (`ULyudSeabedComponent::CommitBed`). A new day (the season's thinning), a
+plant's mesh come or gone, the density or the radius lay the whole ring again once. `lyud.Seabed.Incremental 0` lays and
+sends everything at every crossing as before. Each tile is laid from its tile, its band round the eye's tile and that
+context alone (the ring is centred on the eye's tile, no longer on the point where the eye crossed into it), so kept and
+re-laid tiles are the same: `tools/seabedsim/run.sh` builds the layout and commit code out of `LyudSeabed.cpp` against a
+mock and swims 600 crossings with the tide, the season, a mesh and the mask changing, removing in order and by swapping:
+0 mismatches against the full layout after every commit, instances touched per crossing ~2000 -> ~550, 0 clears and 0
+render states remade (the mock bed is sparser than the game's: the game's ratio is larger, its eelgrass lies near the
+eye). The last commit's numbers end `ULyudSeabedComponent::GetDebugReport`. The fish move
 their instances in place every frame (no render state rebuild), out of Lumen and the distance fields, without shadows.
 Console: `lyud.SeaLife 0`, `lyud.SeaLife.Fish 0`, `lyud.SeaLife.Motes 0`, `lyud.SeaLife.Density`, `lyud.SeaLife.Debug 1`,
-`lyud.Current.Speed <m/s>` (forced along the coast), `lyud.Seabed 0`, `lyud.Seabed.Radius <m>`, `lyud.Underwater.Shafts`,
+`lyud.Current.Speed <m/s>` (forced along the coast), `lyud.Seabed 0`, `lyud.Seabed.Radius <m>`, `lyud.Seabed.Incremental 0`, `lyud.Underwater.Shafts`,
 `lyud.Underwater.Caustics`.
 
 Measured 2026-11-01 (offscreen, the shared Mac under load, so absolute times are high): the bench route with
