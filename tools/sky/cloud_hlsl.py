@@ -227,13 +227,13 @@ if (Misc.z > 0.0 && dens > 0.0)
 # (ALyudSky::SetCloudScudWanted), so the code costs no registers there. With E.w = 0 on both layers the full volume
 # returns exactly what the one without scud does (the block is skipped, scud stays 0, glow = 1 - 0.7 * 0 = 1):
 # tools/sky/scud_equiv.py proves it bit for bit.
-_SCUD = r"""        // scud (fractus, pannus): ragged dark-grey shreds 50-600 m under a raining deck, torn by the low wind and
+_SCUD_T = r"""        // scud (fractus, pannus): ragged dark-grey shreds 50-600 m under a raining deck, torn by the low wind and
         // running a few m/s faster than the deck (E.w, ULyudCloudSubsystem::ShapeOf; off at Low and Medium,
         // lyud.Clouds.Scud): no texture fetch, only in this band and only while it rains
         [branch] if (E.w > 0.0 && h > b2 - 0.6 && h < b2 - 0.05)
         {
             float2 qf = float2(dot(q, w) * 0.5 - t * 0.002, dot(q, cw)) * 5.0 + 31.0;   // shreds ~200 m, drawn out along the wind, 4 m/s faster than the deck
-            float nf = K.Fbm2(qf, 2) * 0.75 + n3 * 0.25;
+            float nf = %SHRED% * 0.75 + n3 * 0.25;
             float band = smoothstep(b2 - 0.6, b2 - 0.4, h) * smoothstep(b2 - 0.05, b2 - 0.22, h);
             float frag = K.Remap(nf, 0.62 - 0.14 * E.w, 0.8 - 0.14 * E.w) * band * E.w;
             dens += frag * 0.55 * A.w;
@@ -241,9 +241,30 @@ _SCUD = r"""        // scud (fractus, pannus): ragged dark-grey shreds 50-600 m 
             if (frag > 0.02) ao = min(ao, 0.6);
         }
 """
-VOLUME_HLSL = _VOLUME.replace("%SCUD%", _SCUD).replace("%GLOW%", """float glow = dens > 0.0 ? 1.0 - 0.7 * saturate(scud / dens) : 1.0;
-""")
-VOLUME_HLSL_NOSCUD = _VOLUME.replace("%SCUD%", "").replace("%GLOW%", "float glow = 1.0;\n")
+# The shreds' noise: two octaves of value noise (the look since PR #129), or (the "ScudTex" static switch, A/B for the
+# Mac: MI_LyudClouds_ScudTex, lyud.Clouds.ScudTex) one fetch of the Shape volume that is bound anyway, a slice of it at
+# z = SCUD_TEX_Z scaled so its features are as big as the value noise's (SCUD_TEX_K tiles per unit of qf: the
+# correlation 0.84 / 0.57 / 0.33 / 0.15 at 0.25 / 0.5 / 0.75 / 1 units, the value noise's 0.86 / 0.57 / 0.32 / 0.15) and
+# remapped linearly to its mean and spread (0.500, 0.160; the slice has 0.517, 0.244). The tails differ a little:
+# 25.4 % above the light-scud threshold 0.62 against 24.3 %, 58.1 % above the heavy one 0.48 against 54.6 %. Measured by
+# tools/sky/scud_equiv.py on the committed textures/sky/cloud_shape128.png (its "stats" step; within 5 % or exit 1).
+# The volume tiles every 1 / SCUD_TEX_K = 10 units of qf: 2 km across the wind, 4 km along it.
+SCUD_FBM = "K.Fbm2(qf, 2)"
+SCUD_TEX_K, SCUD_TEX_Z, SCUD_TEX_A, SCUD_TEX_B = 0.1, 0.57, 0.654, 0.162
+SCUD_TEX = "(K.S(Shape.SampleLevel(ShapeSampler, float3(qf * %g, %g), 0).r) * %g + %g)" % (SCUD_TEX_K, SCUD_TEX_Z, SCUD_TEX_A, SCUD_TEX_B)
+_SCUD = _SCUD_T.replace("%SHRED%", SCUD_FBM)
+_SCUD_TEX = _SCUD_T.replace("%SHRED%", SCUD_TEX).replace("no texture fetch", "one fetch of the Shape volume")
+_GLOW = """float glow = dens > 0.0 ? 1.0 - 0.7 * saturate(scud / dens) : 1.0;
+"""
+_GLOW1 = "float glow = 1.0;\n"
+VOLUME_HLSL = _VOLUME.replace("%SCUD%", _SCUD).replace("%GLOW%", _GLOW)
+VOLUME_HLSL_NOSCUD = _VOLUME.replace("%SCUD%", "").replace("%GLOW%", _GLOW1)
+# The A/B permutations behind M_LyudClouds' "ScudTex" and "NoGlowW" static switches (both off: VOLUME_HLSL). NoGlowW:
+# the scud keeps the deck's whole glow (the volume's w = 1 and the emissive without "* D.w", the look before PR #129's
+# dark shreds), so the glow share's divide and the extra output go; it differs from the default only inside scud.
+VOLUME_HLSL_SCUDTEX = _VOLUME.replace("%SCUD%", _SCUD_TEX).replace("%GLOW%", _GLOW)
+VOLUME_HLSL_NOGLOWW = _VOLUME.replace("%SCUD%", _SCUD).replace("%GLOW%", _GLOW1)
+VOLUME_HLSL_SCUDTEX_NOGLOWW = _VOLUME.replace("%SCUD%", _SCUD_TEX).replace("%GLOW%", _GLOW1)
 
 # The high clouds on the dome: in front of the sky (and the sun and Europa, which they veil), behind the volumetric ones.
 # In: Sky = the dome's colour so far (atmosphere, disks, stars), V = view direction, Cam = camera world cm,

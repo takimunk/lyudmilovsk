@@ -202,6 +202,14 @@ public:
 	/** CloudMaterial with its "Scud" static switch off (import_sky.py: MI_LyudClouds_NoScud): the same clouds without
 	 *  the scud code, drawn while no layer has scud (SetCloudScudWanted, lyud.Clouds.ScudSwitch). None: always CloudMaterial. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Look") TObjectPtr<UMaterialInterface> CloudMaterialNoScud;
+	/** The A/B materials for the clouds' cost (import_sky.py, docs/clouds.md "A/B"), drawn instead of CloudMaterial only
+	 *  while a cvar asks and once their shaders are ready: MI_LyudClouds_OldMS (the multiple scattering before PR #128,
+	 *  lyud.Clouds.TestMaterial 1), MI_LyudClouds_NoGlowW (the scud keeping the deck's whole glow, before PR #129,
+	 *  lyud.Clouds.TestMaterial 2), MI_LyudClouds_ScudTex (the shreds' noise one fetch of the Shape volume,
+	 *  lyud.Clouds.ScudTex 1). None: that test draws CloudMaterial. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Look") TObjectPtr<UMaterialInterface> CloudMaterialOldMS;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Look") TObjectPtr<UMaterialInterface> CloudMaterialNoGlowW;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Look") TObjectPtr<UMaterialInterface> CloudMaterialScudTex;
 
 	/** How many stops the exposure opens outdoors at full night over the club's own (a day sky adds none). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky|Exposure") float NightExposureEV = 3.5f;
@@ -268,7 +276,7 @@ public:
 	/** The dome's and the clouds' material instances (ULyudCloudSubsystem sets the clouds' parameters on them). */
 	UMaterialInstanceDynamic* GetSkyMID() const { return SkyMID; }
 	/** The clouds' instance drawn now (the one without scud while it is swapped in). */
-	UMaterialInstanceDynamic* GetCloudMID() const { return bCloudNoScudOn ? CloudNoScudMID : CloudMID; }
+	UMaterialInstanceDynamic* GetCloudMID() const { return bCloudNoScudOn ? CloudNoScudMID.Get() : FullCloudMID(); }
 	/** ULyudCloudSubsystem, each tick before it sets the cloud parameters: whether a layer has scud now (its E.w > 0).
 	 *  Without scud for a while (10 s) the clouds take the instance without the scud code (CloudMaterialNoScud, once its
 	 *  shaders are ready), with scud they go back to the full one at once; both draw the same clouds without scud, the
@@ -278,6 +286,10 @@ public:
 	 * a thick grey deck the sun casts no crisp shadows, whatever the cloud shadow map makes of it. */
 	void SetOvercastSunScale(float Scale) { OvercastSunScale = FMath::Clamp(Scale, 0.f, 1.f); }
 	float GetOvercastSunScale() const { return OvercastSunScale; }
+	/** ULyudCloudSubsystem, each tick: whether a closed low deck is overhead and it rains from it (the view's cloud
+	 *  samples then scale by lyud.Clouds.OvercastSampleScale, 1 = off). */
+	void SetCloudOvercastRain(bool bOn) { bCloudOvercastRain = bOn; }
+	bool IsCloudOvercastRain() const { return bCloudOvercastRain; }
 	/** The clouds draw with their instance (its shaders are ready). */
 	bool IsCloudMaterialReady() const { return bCloudMIDSet; }
 
@@ -358,6 +370,26 @@ private:
 	double CloudNoScudCompleteSince = 0.0;
 	/** When the scud last went (FPlatformTime seconds), -1 while there is scud. */
 	double ScudOffSince = -1.0;
+	/** The A/B instances (CloudMaterialOldMS, CloudMaterialNoGlowW, CloudMaterialScudTex), made the first time a cvar
+	 *  asks for one; whether each one's shaders are ready and since when they are complete; which one stands in for
+	 *  CloudMID now (0: none, 1 + its index). */
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> CloudOldMSMID;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> CloudNoGlowWMID;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> CloudScudTexMID;
+	bool bCloudTestReady[3] = { false, false, false };
+	bool bCloudTestForced[3] = { false, false, false };
+	double CloudTestCompleteSince[3] = { 0.0, 0.0, 0.0 };
+	int32 CloudTestOn = 0;
+	/** OldMS's multiple-scattering parameters as last set from lyud.Clouds.TestMS* (-1: its own) and its defaults. */
+	float CloudTestMSSet[3] = { -1.f, -1.f, -1.f };
+	float CloudTestMSDefault[3] = { -1.f, -1.f, -1.f };
+	bool bCloudOvercastRain = false;
+	UMaterialInstanceDynamic* CloudTestMID(int32 I) const { return I == 0 ? CloudOldMSMID.Get() : I == 1 ? CloudNoGlowWMID.Get() : CloudScudTexMID.Get(); }
+	/** The full (scud) instance drawn now: CloudMID or the A/B one standing in for it. */
+	UMaterialInstanceDynamic* FullCloudMID() const { UMaterialInstanceDynamic* Test = CloudTestOn > 0 ? CloudTestMID(CloudTestOn - 1) : nullptr; return Test ? Test : CloudMID.Get(); }
+	/** Which A/B instance the cvars ask for and have ready (0: none), making it and waiting for its shaders. */
+	int32 WantedCloudTest();
+	void ApplyCloudTestMS();
 	void MakeInstances();
 	void UpdateClouds();
 

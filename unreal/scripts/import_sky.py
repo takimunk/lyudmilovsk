@@ -191,15 +191,44 @@ def high_clouds(g, em, sky, view, sun_dir, moon_dir, vparam):
 
 
 NO_SCUD = "MI_LyudClouds_NoScud"
+# the Mac's A/B instances (all off unless a cvar asks: ALyudSky, lyud.Clouds.TestMaterial / lyud.Clouds.ScudTex)
+OLD_MS = "MI_LyudClouds_OldMS"
+NO_GLOW_W = "MI_LyudClouds_NoGlowW"
+SCUD_TEX = "MI_LyudClouds_ScudTex"
 
 
-def cloud_material():
+# The multiple-scattering octaves (VolumetricAdvancedMaterialOutput): PR #128's (drawn) and the ones before it ("OldMS",
+# for the Mac's A/B), with the output node's input pin for each (its name in the editor, a few spellings tried).
+MS_NOW = {"contribution": 0.7, "occlusion": 0.35, "eccentricity": 0.55}
+MS_OLD = {"contribution": 0.55, "occlusion": 0.45, "eccentricity": 0.6}
+
+
+def _ms_pin(g, adv, src, key):
+    """Wires src into the output node's multiple-scattering pin for key; False if no spelling of it connects."""
+    names = []
+    if hasattr(mel, "get_material_expression_input_names"):
+        names = [str(n) for n in mel.get_material_expression_input_names(adv)
+                 if key in str(n).lower().replace(" ", "").replace("-", "") and "scattering" in str(n).lower()]
+    for k in ("MultiScattering", "Multi Scattering ", "Multi-Scattering ", "MultiScattering "):
+        names.append(k + key.capitalize())
+    for n in names:
+        if mel.connect_material_expressions(src, "", adv, n):
+            return True
+    return False
+
+
+def cloud_material(name="M_LyudClouds", ms=None, ms_pins=True):
     """The volumetric clouds: the low and middle layers, lens clouds and rain shafts (tools/sky/cloud_hlsl.py
-    VOLUME_HLSL; ULyudCloudSubsystem sets the layer parameters), on the engine's cloud noise volumes."""
-    # its instance goes first: the material is made anew
-    if eal.does_asset_exist(DEST + "/" + NO_SCUD):
-        eal.delete_asset(DEST + "/" + NO_SCUD)
-    g = Graph("M_LyudClouds")
+    VOLUME_HLSL; ULyudCloudSubsystem sets the layer parameters), on the engine's cloud noise volumes. Returns the
+    material and whether its "OldMS" switch is wired (False: the output node has no such pins; ms gives the constants,
+    so a separate material with MS_OLD stands in for the switch)."""
+    ms = ms or MS_NOW
+    # its instances go first: the material is made anew
+    if name == "M_LyudClouds":
+        for mi in (NO_SCUD, OLD_MS, NO_GLOW_W, SCUD_TEX):
+            if eal.does_asset_exist(DEST + "/" + mi):
+                eal.delete_asset(DEST + "/" + mi)
+    g = Graph(name)
     g.m.set_editor_property("material_domain", unreal.MaterialDomain.MD_VOLUME)
     g.m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
     g.m.set_editor_property("used_with_volumetric_cloud", True)
@@ -225,8 +254,20 @@ def cloud_material():
     # the volume with and without scud behind the "Scud" static switch: MI_LyudClouds_NoScud (off) compiles none of the
     # scud code (registers per sample in the view, the cloud shadow map and the sky capture); ALyudSky draws it while
     # no layer has scud (lyud.Clouds.ScudSwitch), the two give the same clouds then (tools/sky/scud_equiv.py)
-    d_scud = g.custom(CH.VOLUME_HLSL, ins, out=unreal.CustomMaterialOutputType.CMOT_FLOAT4)
-    d_none = g.custom(CH.VOLUME_HLSL_NOSCUD, ins, out=unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    # under it the Mac's A/B switches, both off by default (VOLUME_HLSL then): "ScudTex", the shreds' noise one fetch of
+    # the Shape volume instead of two octaves of value noise (MI_LyudClouds_ScudTex, lyud.Clouds.ScudTex), and
+    # "NoGlowW", the scud keeping the deck's whole glow (MI_LyudClouds_NoGlowW, lyud.Clouds.TestMaterial 2); a switch
+    # left out of a permutation compiles none of its other side's code
+    def switch(pname, on, off, default=False):
+        sw = g.node(X.MaterialExpressionStaticSwitchParameter, -300, parameter_name=pname, default_value=default)
+        g.link(on, sw, "True|A")
+        g.link(off, sw, "False|B")
+        return sw
+    f4 = unreal.CustomMaterialOutputType.CMOT_FLOAT4
+    vol_fbm = switch("NoGlowW", g.custom(CH.VOLUME_HLSL_NOGLOWW, ins, out=f4), g.custom(CH.VOLUME_HLSL, ins, out=f4))
+    vol_tex = switch("NoGlowW", g.custom(CH.VOLUME_HLSL_SCUDTEX_NOGLOWW, ins, out=f4), g.custom(CH.VOLUME_HLSL_SCUDTEX, ins, out=f4))
+    d_scud = switch("ScudTex", vol_tex, vol_fbm)
+    d_none = g.custom(CH.VOLUME_HLSL_NOSCUD, ins, out=f4)
     d = g.node(X.MaterialExpressionStaticSwitchParameter, -300, parameter_name="Scud", default_value=True)
     g.link(d_scud, d, "True|A")
     g.link(d_none, d, "False|B")
@@ -248,8 +289,11 @@ def cloud_material():
     # so an opaque deck shows exactly that luminance; D.w is the share of it a sample keeps (scud under a raining deck
     # keeps less: dark shreds against the bright base)
     glow = vparam("DeckGlow", (0.0, 0.0, 0.0, 0.0))
-    em = g.custom("return D.z * D.x * F.rgb + D.x * S * K * G.rgb * D.w;", [("D", d), ("F", rgba(flash)), ("S", sigma), ("K", glob),
-                                                                     ("G", rgba(glow))], out=unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    em_ins = [("D", d), ("F", rgba(flash)), ("S", sigma), ("K", glob), ("G", rgba(glow))]
+    f3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+    # ("NoGlowW": the whole glow, as before PR #129; the same wherever D.w is 1, i.e. everywhere but in scud)
+    em = switch("NoGlowW", g.custom("return D.z * D.x * F.rgb + D.x * S * K * G.rgb;", em_ins, out=f3),
+                g.custom("return D.z * D.x * F.rgb + D.x * S * K * G.rgb * D.w;", em_ins, out=f3))
     g.out(em, unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     # two-lobe phase (a bright silver lining toward the sun, a softer back glow) and the multiple-scattering octaves
     # that make thick clouds white instead of grey
@@ -257,25 +301,45 @@ def cloud_material():
     # (the multiple scattering raised from 0.55 / 0.45: the light that wanders inside a cumulus brightens its body and
     # softens its shadowed side to a luminous blue-grey instead of a dark brown; the same two octaves, no extra cost)
     for k, v in (("const_phase_g", 0.6), ("const_phase_g2", -0.25), ("const_phase_blend", 0.3),
-                 ("multi_scattering_approximation_octave_count", 2), ("const_multi_scattering_contribution", 0.7),
-                 ("const_multi_scattering_occlusion", 0.35), ("const_multi_scattering_eccentricity", 0.55),
+                 ("multi_scattering_approximation_octave_count", 2), ("const_multi_scattering_contribution", ms["contribution"]),
+                 ("const_multi_scattering_occlusion", ms["occlusion"]), ("const_multi_scattering_eccentricity", ms["eccentricity"]),
                  ("gray_scale_material", True), ("ground_contribution", False)):
         adv.set_editor_property(k, v)
-    return g.finish()
+    # "OldMS" (off by default: the same constants as the node's own, folded the same): the octaves before PR #128 as
+    # scalar parameters MS_Contribution / MS_Occlusion / MS_Eccentricity (defaults MS_OLD), so MI_LyudClouds_OldMS draws
+    # them and ALyudSky can set each one (lyud.Clouds.TestMS*); the octave count and so the cost stay
+    wired = False
+    if ms_pins:
+        wired = True
+        for key in ("contribution", "occlusion", "eccentricity"):
+            sw = switch("OldMS", g.param("MS_" + key.capitalize(), MS_OLD[key]), g.const(ms[key]))
+            if not _ms_pin(g, adv, sw, key):
+                wired = False
+                _log("clouds: the volumetric output has no multi-scattering %s pin: OldMS as its own material" % key)
+                break
+    return g.finish(), wired
+
+
+def cloud_instance(parent, name, switches):
+    """M_LyudClouds with some static switches set: MI_LyudClouds_NoScud (Scud off, ALyudSky::CloudMaterialNoScud) and
+    the Mac's A/B ones (CloudMaterialOldMS, CloudMaterialNoGlowW, CloudMaterialScudTex)."""
+    path = DEST + "/" + name
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    mi = tools.create_asset(name, DEST, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(mi, parent)
+    for k, v in switches.items():
+        mel.set_material_instance_static_switch_parameter_value(mi, k, v)   # returns False in 5.8 even when set
+    mel.update_material_instance(mi)
+    for k, v in switches.items():
+        if bool(mel.get_material_instance_static_switch_parameter_value(mi, k)) != v:
+            raise RuntimeError(path + ": the %s switch did not take" % k)
+    eal.save_loaded_asset(mi)
+    return mi
 
 
 def cloud_material_no_scud(parent):
-    """M_LyudClouds with its "Scud" switch off (ALyudSky::CloudMaterialNoScud)."""
-    path = DEST + "/" + NO_SCUD
-    tools = unreal.AssetToolsHelpers.get_asset_tools()
-    mi = tools.create_asset(NO_SCUD, DEST, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-    mel.set_material_instance_parent(mi, parent)
-    mel.set_material_instance_static_switch_parameter_value(mi, "Scud", False)   # returns False in 5.8 even when set
-    mel.update_material_instance(mi)
-    if mel.get_material_instance_static_switch_parameter_value(mi, "Scud"):
-        raise RuntimeError(path + ": the Scud switch did not take")
-    eal.save_loaded_asset(mi)
-    return mi
+    """M_LyudClouds with its "Scud" static switch off (ALyudSky::CloudMaterialNoScud)."""
+    return cloud_instance(parent, NO_SCUD, {"Scud": False})
 
 
 def sky_material():
@@ -449,9 +513,15 @@ def build(face_y, sea_z=W.SEA_Z * 100.0):
     sky.set_actor_label("Sky")
     sky.set_folder_path("Outside")
     sky.set_editor_property("sky_material", sky_material())
-    clouds = cloud_material()
+    clouds, ms_wired = cloud_material()
     sky.set_editor_property("cloud_material", clouds)
     sky.set_editor_property("cloud_material_no_scud", cloud_material_no_scud(clouds))
+    # the A/B ones: drawn only when a cvar asks (docs/clouds.md "A/B")
+    old_ms = cloud_instance(clouds, OLD_MS, {"OldMS": True}) if ms_wired else \
+        cloud_material("M_LyudClouds_OldMS", MS_OLD, ms_pins=False)[0]
+    sky.set_editor_property("cloud_material_old_ms", old_ms)
+    sky.set_editor_property("cloud_material_no_glow_w", cloud_instance(clouds, NO_GLOW_W, {"NoGlowW": True}))
+    sky.set_editor_property("cloud_material_scud_tex", cloud_instance(clouds, SCUD_TEX, {"Scud": True, "ScudTex": True}))
     # the rare sky's own materials: ALyudRareSky (spawned by its subsystem at play) loads them from DEST
     optics_material()
     lightning_material()

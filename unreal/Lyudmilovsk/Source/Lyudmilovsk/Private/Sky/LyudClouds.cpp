@@ -547,6 +547,14 @@ void ULyudCloudSubsystem::Apply(ALyudSky* Sky, float Dt)
 
 	auto Vec = [](const FVector4f& V) { return FLinearColor(V.X, V.Y, V.Z, V.W); };
 	Sky->SetCloudScudWanted(Shape[0].E.W > 0.f || Shape[1].E.W > 0.f);
+	{
+		// a closed low deck overhead that rains (cover, sheet, shafts; a little hysteresis so a deck at the edge does
+		// not flip the view's samples back and forth): lyud.Clouds.OvercastSampleScale applies under it
+		const FShape& Low = Shape[0];
+		const bool bWas = Sky->IsCloudOvercastRain();
+		const bool bClosedRain = Low.A.X > (bWas ? 0.93f : 0.95f) && Low.B.Y > (bWas ? 0.4f : 0.5f) && Low.E.X > 0.001f;
+		Sky->SetCloudOvercastRain(bClosedRain);
+	}
 	if (UMaterialInstanceDynamic* CloudMid = Sky->GetCloudMID())
 	{
 		static const FName Names[2][5] = { { TEXT("L0A"), TEXT("L0B"), TEXT("L0C"), TEXT("L0D"), TEXT("L0E") },

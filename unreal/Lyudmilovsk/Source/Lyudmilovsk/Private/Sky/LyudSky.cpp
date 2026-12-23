@@ -25,6 +25,7 @@
 #include "GameFramework/Pawn.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
+#include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Plants/GameCalendar.h"
 #include "HAL/IConsoleManager.h"
@@ -47,6 +48,16 @@ static TAutoConsoleVariable<float> CVarCloudDensity(TEXT("lyud.Sky.CloudDensity"
 static TAutoConsoleVariable<float> CVarCloudOpaque(TEXT("lyud.Sky.CloudOpaque"), 1.f, TEXT("Multiplies the clouds' opaque cut-off CloudOpaqueBelow (0 = the engine's tracing to the end; tuning)."));
 static TAutoConsoleVariable<int32> CVarCloudScudSwitch(TEXT("lyud.Clouds.ScudSwitch"), 1,
 	TEXT("1: while no cloud layer has scud the clouds draw MI_LyudClouds_NoScud (the same clouds, no scud code in the shader); 0: always M_LyudClouds."));
+// the Mac's A/B for the clouds' cost (docs/clouds.md "A/B"); all off by default
+static TAutoConsoleVariable<int32> CVarCloudTestMaterial(TEXT("lyud.Clouds.TestMaterial"), 0,
+	TEXT("0: the clouds as they are; 1: MI_LyudClouds_OldMS (the multiple scattering before PR #128, lyud.Clouds.TestMS* set its three values); 2: MI_LyudClouds_NoGlowW (the scud keeping the deck's whole glow, before PR #129)."));
+static TAutoConsoleVariable<int32> CVarCloudScudTex(TEXT("lyud.Clouds.ScudTex"), 0,
+	TEXT("1: the clouds draw MI_LyudClouds_ScudTex (the scud's noise one fetch of the Shape volume instead of two octaves of value noise; lyud.Clouds.TestMaterial wins); 0: M_LyudClouds."));
+static TAutoConsoleVariable<float> CVarCloudTestMSContribution(TEXT("lyud.Clouds.TestMSContribution"), -1.f, TEXT("With lyud.Clouds.TestMaterial 1: the multiple-scattering contribution when >= 0 (else MI_LyudClouds_OldMS's 0.55; PR #128's 0.7)."));
+static TAutoConsoleVariable<float> CVarCloudTestMSOcclusion(TEXT("lyud.Clouds.TestMSOcclusion"), -1.f, TEXT("With lyud.Clouds.TestMaterial 1: the multiple-scattering occlusion when >= 0 (else 0.45; PR #128's 0.35)."));
+static TAutoConsoleVariable<float> CVarCloudTestMSEccentricity(TEXT("lyud.Clouds.TestMSEccentricity"), -1.f, TEXT("With lyud.Clouds.TestMaterial 1: the multiple-scattering eccentricity when >= 0 (else 0.6; PR #128's 0.55)."));
+static TAutoConsoleVariable<float> CVarCloudOvercastSamples(TEXT("lyud.Clouds.OvercastSampleScale"), 1.f,
+	TEXT("Multiplies the clouds' view and sky-capture ray-march samples while a closed low deck is overhead and it rains (1 = off; e.g. 0.6 to test)."));
 static TAutoConsoleVariable<float> CVarCloudSamples(TEXT("lyud.Sky.CloudSamples"), 1.f, TEXT("Multiplies the clouds' ray-march samples (graphics levels: Effects)."), ECVF_Scalability);
 static TAutoConsoleVariable<float> CVarNightMie(TEXT("lyud.Sky.NightMie"), -1.f, TEXT("Overrides NightMieShare when >= 0 (tuning: the haze round the moon)."));
 static TAutoConsoleVariable<float> CVarMoonSize(TEXT("lyud.Sky.MoonSizeDeg"), 0.f, TEXT("Europa's apparent size, degrees across, when > 0 (overrides ALyudSky::MoonSizeDeg)."));
@@ -322,6 +333,10 @@ void ALyudSky::OnConstruction(const FTransform& Transform)
 	CloudMID = nullptr;
 	CloudNoScudMID = nullptr;
 	bCloudNoScudOn = false;
+	CloudOldMSMID = nullptr;
+	CloudNoGlowWMID = nullptr;
+	CloudScudTexMID = nullptr;
+	CloudTestOn = 0;
 	MakeInstances();
 	if (Dome->GetStaticMesh())
 	{
@@ -766,13 +781,16 @@ void ALyudSky::UpdateClouds()
 		}
 	}
 	const float K = CVarCloudSamples.GetValueOnGameThread();
-	if (!FMath::IsNearlyEqual(Clouds->ViewSampleCountScale, CloudViewSamples * K))
+	// under a closed raining deck (ULyudCloudSubsystem) the view and the capture may take fewer samples
+	// (lyud.Clouds.OvercastSampleScale; the shadow samples stay); set again only when a value changes
+	const float O = bCloudOvercastRain ? FMath::Clamp(CVarCloudOvercastSamples.GetValueOnGameThread(), 0.1f, 2.f) : 1.f;
+	if (!FMath::IsNearlyEqual(Clouds->ViewSampleCountScale, CloudViewSamples * K * O) || !FMath::IsNearlyEqual(Clouds->ReflectionViewSampleCountScaleValue, K * O))
 	{
-		Clouds->SetViewSampleCountScale(CloudViewSamples * K);
+		Clouds->SetViewSampleCountScale(CloudViewSamples * K * O);
 		Clouds->SetShadowViewSampleCountScale(CloudShadowSamples * K);
 		// and the sky light's real-time capture of them (on at every level, DefaultScalability.ini): the clouds are
 		// ray-marched into its cube too
-		Clouds->ReflectionViewSampleCountScaleValue = K;
+		Clouds->ReflectionViewSampleCountScaleValue = K * O;
 		Clouds->MarkRenderStateDirty();
 	}
 	const float Stop = FMath::Clamp(CVarCloudOpaque.GetValueOnGameThread() * CloudOpaqueBelow, 0.005f, 0.9f);
@@ -802,16 +820,119 @@ void ALyudSky::SetCloudScudWanted(bool bScud)
 	{
 		ScudOffSince = Now;
 	}
+	// the A/B instance standing in for the full one (0: none), only once the clouds have theirs
+	const int32 Test = bCloudMIDSet && Clouds ? WantedCloudTest() : 0;
+	// OldMS draws other light than the instance without scud: no swap to it then (NoGlowW and ScudTex draw the same
+	// clouds as it without scud, tools/sky/scud_equiv.py)
 	const bool bNoScud = !bScud && Now - ScudOffSince > 10.0 && CVarCloudScudSwitch.GetValueOnGameThread() > 0
-		&& bCloudMIDSet && bCloudNoScudReady && CloudNoScudMID && Clouds;
-	if (bNoScud != bCloudNoScudOn)
+		&& bCloudMIDSet && bCloudNoScudReady && CloudNoScudMID && Clouds && Test != 1;
+	if (bNoScud != bCloudNoScudOn || Test != CloudTestOn)
 	{
 		UMaterialInstanceDynamic* From = GetCloudMID();
 		bCloudNoScudOn = bNoScud;
+		const bool bTestChanged = Test != CloudTestOn;
+		CloudTestOn = Test;
 		UMaterialInstanceDynamic* To = GetCloudMID();
-		// the layers, the lenses, the glow and the density as they are now (ULyudCloudSubsystem sets them again next)
-		To->CopyParameterOverrides(From);
-		Clouds->SetMaterial(To);
+		if (To != From && To && From)
+		{
+			// the layers, the lenses, the glow and the density as they are now (ULyudCloudSubsystem sets them again next)
+			To->CopyParameterOverrides(From);
+			Clouds->SetMaterial(To);
+			CloudTestMSSet[0] = CloudTestMSSet[1] = CloudTestMSSet[2] = -2.f;
+		}
+		if (bTestChanged)
+		{
+			UE_LOG(LogTemp, Display, TEXT("LyudSky: the clouds' A/B instance %d (0: none, 1 OldMS, 2 NoGlowW, 3 ScudTex)"), CloudTestOn);
+		}
+	}
+	if (CloudTestOn == 1)
+	{
+		ApplyCloudTestMS();
+	}
+}
+
+int32 ALyudSky::WantedCloudTest()
+{
+	const int32 Cvar = CVarCloudTestMaterial.GetValueOnGameThread();
+	const int32 I = Cvar == 1 ? 0 : Cvar == 2 ? 1 : CVarCloudScudTex.GetValueOnGameThread() > 0 ? 2 : -1;
+	UMaterialInterface* const Mats[3] = { CloudMaterialOldMS, CloudMaterialNoGlowW, CloudMaterialScudTex };
+	if (I < 0 || !Mats[I])
+	{
+		return 0;
+	}
+	TObjectPtr<UMaterialInstanceDynamic>* const Slots[3] = { &CloudOldMSMID, &CloudNoGlowWMID, &CloudScudTexMID };
+	TObjectPtr<UMaterialInstanceDynamic>& Mid = *Slots[I];
+	if (!Mid)
+	{
+		Mid = UMaterialInstanceDynamic::Create(Mats[I], this);
+		Mid->SetFlags(RF_Transient);
+		bCloudTestReady[I] = false;
+		bCloudTestForced[I] = false;
+		CloudTestCompleteSince[I] = 0.0;
+		if (I == 0)
+		{
+			static const FName MS[3] = { TEXT("MS_Contribution"), TEXT("MS_Occlusion"), TEXT("MS_Eccentricity") };
+			for (int32 J = 0; J < 3; ++J)
+			{
+				float V = -1.f;
+				CloudTestMSDefault[J] = Mid->GetScalarParameterValue(FHashedMaterialParameterInfo(MS[J]), V) ? V : -1.f;
+			}
+		}
+	}
+	if (!bCloudTestReady[I])
+	{
+		// the same wait for complete shaders as the instance without scud (never drawn before)
+		const FMaterialResource* R = Mid->GetMaterialResource(GMaxRHIShaderPlatform);
+		const bool bComplete = R && R->IsGameThreadShaderMapComplete() && R->GetCompileErrors().Num() == 0;
+		const double Now = FPlatformTime::Seconds();
+		if (!bComplete)
+		{
+			CloudTestCompleteSince[I] = 0.0;
+			// a material of its own (import_sky.py's M_LyudClouds_OldMS where the output node has no pins for the
+			// octaves) can be asked for the rest of its shaders; an instance's static permutation cannot
+			UMaterial* Own = Cast<UMaterial>(Mats[I]);
+			if (Own && R && R->IsCompilationFinished() && R->GetCompileErrors().Num() == 0 && !bCloudTestForced[I])
+			{
+				bCloudTestForced[I] = true;
+				Own->CacheShaders(EMaterialShaderPrecompileMode::Background);
+			}
+		}
+		else if (CloudTestCompleteSince[I] <= 0.0)
+		{
+			CloudTestCompleteSince[I] = Now;
+		}
+		else if (Now - CloudTestCompleteSince[I] > 2.0 && Mid->GetMaterial()->MaterialDomain == MD_Volume)
+		{
+			bCloudTestReady[I] = true;
+			UE_LOG(LogTemp, Display, TEXT("LyudSky: the A/B cloud material %s is ready"), *Mats[I]->GetName());
+		}
+	}
+	return bCloudTestReady[I] ? I + 1 : 0;
+}
+
+void ALyudSky::ApplyCloudTestMS()
+{
+	UMaterialInstanceDynamic* Mid = CloudOldMSMID;
+	if (!Mid)
+	{
+		return;
+	}
+	static const FName MS[3] = { TEXT("MS_Contribution"), TEXT("MS_Occlusion"), TEXT("MS_Eccentricity") };
+	const float Want[3] = { CVarCloudTestMSContribution.GetValueOnGameThread(), CVarCloudTestMSOcclusion.GetValueOnGameThread(),
+		CVarCloudTestMSEccentricity.GetValueOnGameThread() };
+	for (int32 J = 0; J < 3; ++J)
+	{
+		// a cvar below 0: the instance's own value (set back only if one was set)
+		const float V = Want[J] >= 0.f ? Want[J] : -1.f;
+		if (V == CloudTestMSSet[J] || (V < 0.f && CloudTestMSSet[J] == -1.f))
+		{
+			continue;
+		}
+		CloudTestMSSet[J] = V;
+		if (V >= 0.f || CloudTestMSDefault[J] >= 0.f)
+		{
+			Mid->SetScalarParameterValue(MS[J], V >= 0.f ? V : CloudTestMSDefault[J]);
+		}
 	}
 }
 

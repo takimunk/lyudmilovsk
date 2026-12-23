@@ -96,6 +96,32 @@ luminance), whose captured sky light left the shadowed sides a dark brown-grey. 
 main's look beside this one (a cumulus heap ray-marched in the star's light, the dome's gradient as measured off an
 in-game shot).
 
+## A/B for the clouds' cost (all off by default)
+
+PRs #128 and #129 took the VolumetricCloud view pass at the club door at night (Epic, M5 Max) from 14.3 to 23.5 ms.
+These let the Mac find which part costs what, each without a rebuild between tests (`import_sky.py` makes them all):
+
+- `lyud.Clouds.TestMaterial 1`: `MI_LyudClouds_OldMS`, M_LyudClouds with its `OldMS` switch on: the multiple
+  scattering before #128 (contribution 0.55, occlusion 0.45, eccentricity 0.6) as scalar parameters wired into the
+  VolumetricAdvancedMaterialOutput's pins; `lyud.Clouds.TestMSContribution` / `TestMSOcclusion` /
+  `TestMSEccentricity` (>= 0) set each one alone. Off, the pins get constants equal to the node's own, which fold the
+  same. Where the node has no such pins `import_sky.py` logs it and builds `M_LyudClouds_OldMS`, a whole material with
+  the old constants, instead. No swap to `MI_LyudClouds_NoScud` while it is on (that draws #128's light).
+- `lyud.Clouds.TestMaterial 2`: `MI_LyudClouds_NoGlowW` (`NoGlowW` on): the scud keeps the deck's whole glow (the
+  volume's `w` = 1, the emissive without `* D.w`, as before #129); it differs only inside scud.
+- `lyud.Clouds.ScudTex 1`: `MI_LyudClouds_ScudTex` (`Scud` and `ScudTex` on): the shreds' noise one fetch of the Shape
+  volume (`cloud_hlsl.py` `SCUD_TEX`) instead of `K.Fbm2(qf, 2)`, the same size, mean and spread (`scud_equiv.py`'s
+  stats: mean 0.500 / 0.500, variance 0.0255 / 0.0256, correlation at 0.5 units 0.570 / 0.573). It tiles every 2 km
+  across the wind. `TestMaterial` wins over it.
+- `lyud.Clouds.OvercastSampleScale 0.6` (1 = off): the view's and the sky capture's ray-march samples x0.6 while a
+  closed low deck (cover > 0.95, sheet > 0.5) rains overhead (`ULyudCloudSubsystem` -> `ALyudSky::SetCloudOvercastRain`),
+  set back when it is not; the shadow samples stay. Set only on a change.
+
+Each test instance is made the first time its cvar asks and drawn once its shaders are complete (as
+`MI_LyudClouds_NoScud`), the parameters copied over; with the cvar back at 0 the clouds return to `M_LyudClouds`.
+Without scud, NoGlowW and ScudTex draw the same clouds as the instance without scud, bit for bit, so its swap stays on
+(`python3 tools/sky/scud_equiv.py old_cloud_hlsl.py` proves all of it, the defaults text-identical to a1f6bf25a's).
+
 ## Console
 
 - `lyud.Clouds.Preset <name|off>` forces a sky: clear, cu, cucon, cb, sc, st, ns, ac, as, lens, ci, cc, cs,
