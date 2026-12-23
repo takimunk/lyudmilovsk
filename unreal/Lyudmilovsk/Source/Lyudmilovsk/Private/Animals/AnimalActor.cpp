@@ -45,6 +45,10 @@ namespace
 		TArray<FVector4> PaintedAt;
 		TArray<FVector> PaintedN;
 		float EyeRadius = 1.f, EyePush = 0.f, IrisR = 0.85f, PupilR = 0.4f;
+		/** The eyelid bones (build_animal.py measure_lids): the shutting turn (degrees; 0: no lids on this body), their
+		 *  growth by shut, each eye's outward look (degrees, left first). */
+		float LidCloseDeg = 0.f, LidPush = 1.f;
+		float LidOutDeg[2] = { 0.f, 0.f };
 		FLinearColor Iris = FLinearColor(0.07f, 0.03f, 0.012f), Sclera = FLinearColor(0.1f, 0.06f, 0.045f);
 	};
 
@@ -111,6 +115,19 @@ namespace
 				if ((*Co)->TryGetNumberField(TEXT("chest_radius_cm"), V)) { D.Collar.ChestRadius = (float)V; }
 				if ((*Co)->TryGetNumberField(TEXT("com_cm"), V)) { D.Collar.TagLength = (float)V; }
 				D.bCollar = true;
+			}
+			const TSharedPtr<FJsonObject>* Li = nullptr;
+			if ((*O)->TryGetObjectField(TEXT("lids"), Li))
+			{
+				double V = 0.0;
+				if ((*Li)->TryGetNumberField(TEXT("close_deg"), V)) { D.LidCloseDeg = FMath::Clamp((float)V, 0.f, 150.f); }
+				if ((*Li)->TryGetNumberField(TEXT("push"), V)) { D.LidPush = FMath::Clamp((float)V, 1.f, 2.f); }
+				const TArray<TSharedPtr<FJsonValue>>* OutA = nullptr;
+				if ((*Li)->TryGetArrayField(TEXT("out_deg"), OutA) && OutA->Num() == 2)
+				{
+					D.LidOutDeg[0] = (float)(*OutA)[0]->AsNumber();
+					D.LidOutDeg[1] = (float)(*OutA)[1]->AsNumber();
+				}
 			}
 			const TArray<TSharedPtr<FJsonValue>>* Pe = nullptr;
 			if ((*O)->TryGetArrayField(TEXT("painted_eyes"), Pe))
@@ -363,10 +380,18 @@ bool AAnimalActor::SetBreed(FName InBreed, int32 InCoat)
 		}
 	}
 	ClipSpeeds.Reset();
+	LidCloseDeg = 0.f;
+	LidPush = 1.f;
 	if (const FBreedData* D = Breeds().Find(InBreed))
 	{
 		ClipSpeeds = D->Speeds;
+		LidCloseDeg = D->LidCloseDeg;
+		LidPush = D->LidPush;
+		LidOutDeg[0] = D->LidOutDeg[0];
+		LidOutDeg[1] = D->LidOutDeg[1];
 	}
+	BlinkT = -1.f;
+	BlinkWait = Rng.FRandRange(0.5f, 4.f);
 	// the highest play rate a gait may take: enough for the breed's run to cover the fastest flight its life drives a
 	// body of it at, per metre of its size: a young one's sprint (AnimalSim.cpp BodyOf/GaitSpeed: 8 m/s for a cat, 8.5 x
 	// the breed's 0.75 / 1 / 1.1 for a dog, x 0.8 young) on the smallest young body (0.6 x 0.92), never under the old 2.7.
@@ -562,6 +587,79 @@ void AAnimalActor::UpdateEyes()
 		Eyeballs.Add(C);
 		EyeMIDs.Add(M);
 	}
+}
+
+void AAnimalActor::TickLids(float DeltaSeconds)
+{
+	UAnimalAnimInstance* A = Anim();
+	if (!A)
+	{
+		return;
+	}
+	FAnimalOverlay& O = A->Over;
+	O.LidCloseDeg = LidCloseDeg;
+	O.LidPush = LidPush;
+	O.LidOutDeg[0] = LidOutDeg[0];
+	O.LidOutDeg[1] = LidOutDeg[1];
+	if (LidCloseDeg <= 0.f)
+	{
+		// (a body imported before the lid bones, or painted eyes: nothing to move)
+		O.Lid = 0.f;
+		return;
+	}
+	// where the lids rest: shut asleep (the Sleep clip keys them shut too, the overlay only adds what it lacks), heavy
+	// lying or sitting in the sun and being stroked, a little down lying at ease, wide open when afraid
+	const bool bAsleep = Act == EAnimalActivity::Sleep || Act == EAnimalActivity::Lap;
+	const bool bLying = Act == EAnimalActivity::Rest || Act == EAnimalActivity::Perch;
+	const bool bSunSitting = bBasking && (Act == EAnimalActivity::Sit || Act == EAnimalActivity::Groom);
+	float RestWant = bAsleep ? 1.f : Act == EAnimalActivity::Petted ? 0.55f : (bBasking && bLying) ? 0.6f : bSunSitting ? 0.45f
+		: bLying ? 0.12f : 0.f;
+	if (Fear > 0.4f)
+	{
+		RestWant = 0.f;
+	}
+	// (falling asleep the eyes close slowly; they open quicker, woken)
+	LidRest = FMath::FInterpTo(LidRest, RestWant, DeltaSeconds, RestWant > LidRest ? 1.2f : 4.f);
+	// blinks: a quick one every 2-6 s (one in six doubled); drowsy (in the sun, stroked, lying) a slow, long one less
+	// often; a cat at ease looking at someone it is not afraid of gives the slow blink, a cat's sign of trust
+	const bool bDrowsy = bBasking || Act == EAnimalActivity::Petted || bLying;
+	if (BlinkT >= 0.f)
+	{
+		BlinkT += DeltaSeconds;
+		if (BlinkT >= BlinkLen)
+		{
+			BlinkT = -1.f;
+			if (bBlinkAgain)
+			{
+				bBlinkAgain = false;
+				BlinkWait = 0.1f;
+			}
+		}
+	}
+	else if (!bAsleep && (BlinkWait -= DeltaSeconds) <= 0.f)
+	{
+		const bool bTrustBlink = IsCat() && bLookActive && Fear < 0.2f && Excite < 0.4f && Rng.FRand() < 0.35f;
+		BlinkT = 0.f;
+		if (bTrustBlink || (bDrowsy && Rng.FRand() < 0.6f))
+		{
+			BlinkLen = bTrustBlink ? Rng.FRandRange(0.9f, 1.3f) : Rng.FRandRange(0.45f, 0.75f);
+			BlinkWait = Rng.FRandRange(3.f, 7.f);
+		}
+		else
+		{
+			BlinkLen = Rng.FRandRange(0.15f, 0.22f);
+			BlinkWait = Rng.FRandRange(2.f, 6.f);
+			bBlinkAgain = Rng.FRand() < 0.17f;
+		}
+	}
+	// a blink: down fast (a third of it), held a moment, up slower
+	float Blink = 0.f;
+	if (BlinkT >= 0.f)
+	{
+		const float U = BlinkT / FMath::Max(BlinkLen, 0.05f);
+		Blink = U < 0.35f ? FMath::SmoothStep(0.f, 0.35f, U) : U < 0.45f ? 1.f : 1.f - FMath::SmoothStep(0.45f, 1.f, U);
+	}
+	O.Lid = FMath::Max(LidRest, Blink);
 }
 
 void AAnimalActor::TickEyes(float DeltaSeconds)
@@ -1084,6 +1182,10 @@ void AAnimalActor::ResetMotion()
 	JawPulse = JawHold = 0.f;
 	JawTrain = 0;
 	Pant = 0.f;
+	LidRest = 0.f;
+	BlinkT = -1.f;
+	bBlinkAgain = false;
+	bBasking = false;
 	bWet = false;
 	ShakeT = -1.f;
 	if (UAnimalAnimInstance* A = Anim())
@@ -1197,6 +1299,7 @@ void AAnimalActor::Tick(float DeltaSeconds)
 		O.Look = LookLocal;
 	}
 	TickEyes(DeltaSeconds);
+	TickLids(DeltaSeconds);
 	// the mouth
 	if (JawTrain > 0 && (JawTrainTimer -= DeltaSeconds) <= 0.f)
 	{
