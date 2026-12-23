@@ -613,14 +613,16 @@ def build_one(look, data, mats, out_dir):
         elif k == "clothes":
             sec = set_uvs(p, data, "clothes/" + p["res_name"], garment_tints(p, look, data))
         elif k == "tights":
-            sec = set_uvs(p, data, TIGHTS_TILE["kid" if look["age"] < 13 else "adult"],
+            sec = set_uvs(p, data, TIGHTS_TILE["kid" if look["age"] < 13 or look.get("tights_knit") else "adult"],
                           uniform(nf, lin(look["tights"]), 1.0))
         else:
             sec = accessory_uvs(p, look, data)
         assign(p, mats, sec)
 
     # garments under garments (after the tints: the slot scan counts the faces of the whole garment)
-    hide_under_layers(parts, body_tree, height)
+    # (winter looks: the scarf is the top layer, so the coat's collar never pokes through it)
+    covers = [p for p, k in parts if k == "accessory" and p.get("kind") == "scarf"] if look.get("season") == "winter" else []
+    hide_under_layers(parts, body_tree, height, covers=covers)
 
     # budget: teeth always, then caps per part, then the body away from the face and hands
     budget = int(os.environ.get("RES_BUDGET", KID_BUDGET if look["age"] < 13 else BUDGET))
@@ -663,7 +665,7 @@ def build_one(look, data, mats, out_dir):
             break
     if os.environ.get("RES_DEBUG"):
         print("budget %s: %d -> %d (budget %d)" % (name, total, tris(bm) + sum(tris(p) for p, _ in parts), budget))
-    hide_under_layers(parts, body_tree, height, delete=False)   # decimation flattened the covers: again
+    hide_under_layers(parts, body_tree, height, delete=False, covers=covers)   # decimation flattened the covers: again
 
     # face morphs: the body from its own (kept) vertices, the rest from the nearest body vertices
     bco = np.empty(len(bm.data.vertices) * 3)
@@ -706,6 +708,7 @@ def build_one(look, data, mats, out_dir):
     return stats
 
 
+SCARF_LAYER = 4      # the winter looks' scarf covers the coat's collar (October scarves are not a layer: unchanged)
 LAYER = {"shoes": 0.5, "bottom": 1, "suit": 1, "dress": 1, "top": 2, "outer": 3}
 LAYER_BY_NAME = {"punkduck_winter_boots": 1.5}    # tall boots go over the trousers (tucked in), shoes under them
 
@@ -714,7 +717,7 @@ def garment_layer(name):
     return LAYER_BY_NAME.get(name, LAYER.get(W.GARMENTS.get(name, {}).get("kind"), 0))
 
 
-def hide_under_layers(parts, body, height, delete=True):
+def hide_under_layers(parts, body, height, delete=True, covers=()):
     """Garments under other garments (shoes under trousers, trousers under tall boots, a shirt under a coat).
 
     MakeHuman's clothes are each fitted to the body, so a bulky shirt pokes out of a slim coat and a sock out of a
@@ -728,7 +731,7 @@ def hide_under_layers(parts, body, height, delete=True):
     from mathutils.bvhtree import BVHTree
     import bmesh
     cl = [(p, garment_layer(p["res_name"])) for p, k in parts if k == "clothes"]
-    cl = [(p, l) for p, l in cl if l > 0]
+    cl = [(p, l) for p, l in cl if l > 0] + [(p, SCARF_LAYER) for p in covers]
     sink = 0.005
     for inner, li in cl:
         outers = [p for p, l in cl if l > li]
@@ -1222,7 +1225,7 @@ def garment_tints(obj, look, data):
 
 # ---------------------------------------------------------------------------------------------- hair
 
-HAT_KINDS = ("flat_cap", "knit_beanie", "baseball_cap", "sun_hat", "headscarf", "chef_toque")
+HAT_KINDS = ("flat_cap", "knit_beanie", "baseball_cap", "sun_hat", "headscarf", "chef_toque", "fur_hat")
 
 
 def _smooth(a, b, x):
