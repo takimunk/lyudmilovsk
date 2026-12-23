@@ -125,8 +125,23 @@ but the North's band patches (`AProceduralGrass` `BandSpine`/`BandOwned`, docs/n
 lookout, hide and spring trails, bare on the track, full beside it (half width `SWARD_WIDTH` 22 m, wider round the brow, the
 lookout, the last bend, the stele, the Devil's stone, the orchard and the spring), a wavering edge, neighbours cross-fading
 over 40 m. The town's and the lookout's fade in over the headland's own squares from Y 150, the hide's and the spring's
-over the town's at the shoulder's foot. 14 band patches for 19 squares, ~135k tufts for ~368k; ground 2..15 m off the trails
-grassed 96 % -> 99 %, 15..30 m 79 % -> 38 % (the hay meadow round the stacks reads mown). The headland's own 16 squares
+over the town's at the shoulder's foot. **Where the walker sees it** the sward is wider (`sward_extra`, round 12): each spine
+point gains up to `SWARD_SEEN_EXTRA` 15 m of half width by the share of the ground 15..30 m off it, both sides, that an eye
+1.7 m over the trail sees over `world_map.height` (from that point or the trail 20..40 m either way), eased along the trail;
+none over the headland's lawn and none where another sward's trail runs within 25..60 m (the hide's and the spring's start
+out of the town's: wider swards there would carpet each other's trodden track). The same wavering edge, the same bare
+track (ground under 1 m off the line grassed 5 % as before), the stopping places' widening on top. 14 band patches for
+19 squares. `python3 tools/south_grass_estimate.py --layout all [out_dir]` (numpy ports of the C++ keep rules, as the
+North's) gives, share of the ground grassed (>= 30 % of the tufts) by ring off the trails, and tufts:
+
+| layout | tufts | 2..15 m | 15..30 m (seen / not seen) | 30..45 m |
+|---|---|---|---|---|
+| the 60 m squares (before round 11) | ~361k | 96 % | 81 % (82 / 77) | 59 % |
+| round 11's bands (22 m) | ~134k | 98 % | 40 % (40 / 44) | 16 % |
+| round 12 (seen ring widened) | ~195k | 100 % | 79 % (78 / 89) | 24 % |
+
+(92 % of the 15..30 m ring is seen from the trails: the coast is open; what is not is mostly the brook's cut beside the
+spring trail and the shoulder's flank, and it lies next to seen ground, so the symmetric band grasses it too.) The headland's own 16 squares
 (`world_map.grass_patches`) are one species and one seed now (red fescue at 0.78, and the Turf under it): equal squares join
 without a line, so the lawn along the club's alley is no longer a checkerboard of three grasses going straw square by square.
 

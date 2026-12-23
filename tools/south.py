@@ -691,14 +691,88 @@ def sward_line(name):
     return out
 
 
-def _sward_bands(line, fade_in, seed, k_species):
+# The sward's outer ring where the walker sees it: round 11's bands thinned out 15..30 m off the trails (38 % of that ground
+# grassed against the squares' 79 %: grass that runs out right beside the path). Each spine point is widened by
+# SWARD_SEEN_EXTRA x the share of the ground 15..30 m off it, on both sides, that an eye SWARD_EYE m over the trail sees (the
+# grass's tips, from this point or the trail's points up to SWARD_SEEN_EYES away; world_map.height as the height field),
+# eased along the trail: open ground gets ~75-80 % of that ring back, ground behind a crest or down in the brook's cut stays
+# at SWARD_WIDTH. The same wavering edge, the same bare track; ~195k tufts for the squares' ~361k (tools/south_grass_estimate.py).
+SWARD_SEEN_EXTRA = 15.0          # m of half width where all of the ring is seen
+SWARD_EYE = 1.7                  # m: the walker's eye over the trail
+SWARD_SEEN_RING = (15.0, 20.0, 25.0, 30.0)     # m off the trail, each side: the ground looked at
+SWARD_SEEN_EYES = (0, -4, 4, -8, 8)            # spine points (x SWARD_STEP m) the ground is looked at from
+SWARD_SEEN_EASE = 4              # spine points either side the share is eased over
+SWARD_SEEN_APART = (25.0, 60.0)  # m to another sward's trail: no widening .. full
+
+
+@functools.lru_cache(maxsize=None)
+def _sward_h(i, j):
+    """The height field on a 2 m lattice (the sight test's; cached: the rays of neighbouring points share it)."""
+    return W.height(i * 2.0, j * 2.0)
+
+
+def _sward_h_at(x, y):
+    i, j = int(math.floor(x / 2.0)), int(math.floor(y / 2.0))
+    u, v = x / 2.0 - i, y / 2.0 - j
+    return ((_sward_h(i, j) * (1.0 - u) + _sward_h(i + 1, j) * u) * (1.0 - v)
+            + (_sward_h(i, j + 1) * (1.0 - u) + _sward_h(i + 1, j + 1) * u) * v)
+
+
+def _sward_sees(ex, ey, tx, ty):
+    """Whether an eye over the trail at (ex, ey) sees the grass's tips (+0.3 m) at (tx, ty) over the height field."""
+    ez = _sward_h_at(ex, ey) + SWARD_EYE
+    tz = _sward_h_at(tx, ty) + 0.3
+    n = max(4, int(math.hypot(tx - ex, ty - ey) / 2.5))
+    for k in range(1, n):
+        t = k / n
+        if _sward_h_at(ex + (tx - ex) * t, ey + (ty - ey) * t) > ez + (tz - ez) * t - 0.02:
+            return False
+    return True
+
+
+@functools.lru_cache(maxsize=None)
+def _sward_extra(name):
+    line = sward_line(name)
+    n = len(line)
+    share = []
+    for i, (x, y) in enumerate(line):
+        a, b = line[max(i - 1, 0)], line[min(i + 1, n - 1)]
+        dl = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
+        nx, ny = -(b[1] - a[1]) / dl, (b[0] - a[0]) / dl
+        eyes = [line[i + k] for k in SWARD_SEEN_EYES if 0 <= i + k < n]
+        seen = 0
+        for side in (-1.0, 1.0):
+            for d in SWARD_SEEN_RING:
+                tx, ty = x + side * nx * d, y + side * ny * d
+                seen += any(_sward_sees(ex, ey, tx, ty) for ex, ey in eyes)
+        # none over the headland's own lawn (world_map.grass_patches' squares, -140..100 x -60..180): it is grassed already
+        share.append(0.0 if -140.0 < x < 100.0 and y < 180.0 else seen / (2.0 * len(SWARD_SEEN_RING)))
+    # none where another sward's trail runs near (the hide's and the spring's out of the town's at the shoulder's foot): in
+    # the wedge between them the two narrower swards grass it already, and wider ones would carpet each other's track
+    others = [p for other, _ in SWARD_LINES if other != name for p in sward_line(other)]
+    for i, (x, y) in enumerate(line):
+        d = min(math.hypot(x - ox, y - oy) for ox, oy in others)
+        share[i] *= min(max((d - SWARD_SEEN_APART[0]) / (SWARD_SEEN_APART[1] - SWARD_SEEN_APART[0]), 0.0), 1.0)
+    out = []
+    for i in range(n):
+        near = [(share[k], SWARD_SEEN_EASE + 1 - abs(k - i)) for k in range(max(i - SWARD_SEEN_EASE, 0), min(i + SWARD_SEEN_EASE + 1, n))]
+        out.append(round(SWARD_SEEN_EXTRA * sum(v * w for v, w in near) / sum(w for _, w in near), 2))
+    return tuple(out)
+
+
+def sward_extra(name, line):
+    """m of half width added at each of the trail's spine points where the ground beside it is seen from the trail."""
+    return list(_sward_extra(name))
+
+
+def _sward_bands(name, line, fade_in, seed, k_species):
     """One trail's band patches as world_map.grass_patches rows with the band's settings (see tools/north.py
     sward_patches): {"band_spine": [(x, y, half width) cm about the centre], "band_owned", "band_blend", "trace_*"}."""
     import terrain as T                              # (late: terrain imports world_map, which imports this module)
     s = [0.0]
     for (ax, ay), (bx, by) in zip(line, line[1:]):
         s.append(s[-1] + math.hypot(bx - ax, by - ay))
-    width = [sward_width(x, y) for x, y in line]
+    width = [sward_width(x, y) + e for (x, y), e in zip(line, sward_extra(name, line))]
     total = s[-1]
     n = max(1, int(round(total / SWARD_CHUNK)))
     meadow = ("RedFescue", "MeadowGrass", "WavyHairGrass")
@@ -744,7 +818,7 @@ def _sward_bands(line, fade_in, seed, k_species):
 def sward_patches(seed0=1700):
     out = []
     for j, (name, fade_in) in enumerate(SWARD_LINES):
-        out += _sward_bands(sward_line(name), fade_in, seed0 + 101 + 20 * j, j)
+        out += _sward_bands(name, sward_line(name), fade_in, seed0 + 101 + 20 * j, j)
     return out
 
 
