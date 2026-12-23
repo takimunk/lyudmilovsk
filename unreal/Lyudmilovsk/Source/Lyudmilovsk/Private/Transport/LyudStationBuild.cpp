@@ -1427,14 +1427,24 @@ void ALyudCableway::BuildRopeGear(FLyudMeshKit& K, const LyudTransport::FNetwork
 			const FVector Lw = Core.InverseTransformPosition(Wh);
 			const float Base = Core.InverseTransformPosition(FVector(Wh.X, Wh.Y, GroundAt(Wh) - 60.f)).Z;
 			const float R = 450.f;
-			TArray<FVector2D> Rim = { FVector2D(70.f, Lw.Z + 20.f), FVector2D(R - 20.f, Lw.Z + 12.f), FVector2D(R + 6.f, Lw.Z + 4.f), FVector2D(R + 6.f, Lw.Z - 4.f),
-				FVector2D(R - 20.f, Lw.Z - 12.f), FVector2D(70.f, Lw.Z - 22.f) };
-			K.Lathe(FTransform(FVector(Lw.X, Lw.Y, 0.f)), Rim, { TEXT("tx_steel"), TEXT("tx_dark"), TEXT("tx_dark"), TEXT("tx_dark"), TEXT("tx_steel") }, 48, false, false);
-			for (int32 Sp = 0; Sp < 6; Sp++)
+			// a spoked wheel (it was a solid disc that buried its own spokes): the rim with its dark grooved liner, a
+			// hub drum with an amber band, twelve spokes; round its axle a post carries a saucer canopy over the wheel
+			// (ivory, the amber fascia: the line's 1960s language), high over the grips' and hangers' way
+			TArray<FVector2D> Rim = { FVector2D(R - 30.f, Lw.Z - 12.f), FVector2D(R + 6.f, Lw.Z - 4.f), FVector2D(R + 6.f, Lw.Z + 4.f),
+				FVector2D(R - 30.f, Lw.Z + 12.f), FVector2D(R - 30.f, Lw.Z - 12.f) };
+			K.Lathe(FTransform(FVector(Lw.X, Lw.Y, 0.f)), Rim, { TEXT("tx_dark"), TEXT("tx_dark"), TEXT("tx_dark"), TEXT("tx_steel") }, 48, false, false);
+			TArray<FVector2D> Hub = { FVector2D(72.f, Lw.Z - 22.f), FVector2D(72.f, Lw.Z - 6.f), FVector2D(74.f, Lw.Z - 6.f), FVector2D(74.f, Lw.Z + 8.f),
+				FVector2D(72.f, Lw.Z + 8.f), FVector2D(72.f, Lw.Z + 20.f), FVector2D(32.f, Lw.Z + 24.f) };
+			K.Lathe(FTransform(FVector(Lw.X, Lw.Y, 0.f)), Hub, { TEXT("tx_steel"), TEXT("tx_amber"), TEXT("tx_amber"), TEXT("tx_amber"), TEXT("tx_steel"), TEXT("tx_steel") }, 20, false, false);
+			for (int32 Sp = 0; Sp < 12; Sp++)
 			{
-				const FVector D = FRotator(0.f, Sp * 60.f, 0.f).Vector();
-				K.Rod(TEXT("tx_steel"), FVector(Lw.X, Lw.Y, Lw.Z) + D * 70.f, FVector(Lw.X, Lw.Y, Lw.Z) + D * (R - 20.f), 6.f, 8, false);
+				const FVector D = FRotator(0.f, Sp * 30.f, 0.f).Vector();
+				K.Rod(TEXT("tx_steel"), FVector(Lw.X, Lw.Y, Lw.Z) + D * 66.f, FVector(Lw.X, Lw.Y, Lw.Z) + D * (R - 26.f), 6.f, 8, false);
 			}
+			const float CanR = R + 170.f;
+			TArray<FVector2D> Canopy = { FVector2D(30.f, Lw.Z + 22.f), FVector2D(30.f, Lw.Z + 150.f), FVector2D(CanR, Lw.Z + 126.f),
+				FVector2D(CanR, Lw.Z + 146.f), FVector2D(CanR - 30.f, Lw.Z + 158.f), FVector2D(70.f, Lw.Z + 196.f) };
+			K.Lathe(FTransform(FVector(Lw.X, Lw.Y, 0.f)), Canopy, { TEXT("tx_steel"), TEXT("tx_plate"), TEXT("tx_amber"), TEXT("tx_plate"), TEXT("tx_plate") }, 48, true, false);
 			// the mast comes up from under (the grips pass over the rim, the hangers outside it)
 			TArray<FVector2D> Mast = { FVector2D(90.f, Base), FVector2D(70.f, Lw.Z - 60.f), FVector2D(90.f, Lw.Z - 60.f), FVector2D(90.f, Lw.Z - 22.f) };
 			K.Lathe(FTransform(FVector(Lw.X, Lw.Y, 0.f)), Mast, { TEXT("tx_plate"), TEXT("tx_amber"), TEXT("tx_amber") }, 20, false, true);
