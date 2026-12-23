@@ -161,6 +161,14 @@ private:
 	 *  background while the player is still far (a synchronous load when the people are made stalled the frame). */
 	void PrefetchPeople();
 	float PrefetchTimer = 0.f;
+	/** Asks for a person's model in the background (ANpcBody::IsModelReady); one not in memory yet is noted in AskedModels. */
+	bool AskModel(const FString& Model);
+	/** Lets go of AskedModels (ANpcBody::ReleaseModel): a body made meanwhile holds its own mesh. ULyudPrefetch held each
+	 *  of them to the end of the world otherwise, for every rider and shift the hall foresaw as the player went past. */
+	void ReleaseAskedModels();
+	/** The models this hall had ULyudPrefetch load (not in memory when first asked for): released when its people go or
+	 *  the player is well past the prefetch ring. Plain names, no UObjects. */
+	TSet<FString> AskedModels;
 	void Churn(const FVector& Cam, const FVector& Look);
 	int32 WantPassengers() const;
 	bool StaffOnDuty() const;
