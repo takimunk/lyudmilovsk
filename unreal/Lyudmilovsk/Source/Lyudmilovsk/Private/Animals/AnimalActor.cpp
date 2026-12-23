@@ -49,6 +49,8 @@ namespace
 		 *  growth by shut, each eye's outward look (degrees, left first). */
 		float LidCloseDeg = 0.f, LidPush = 1.f;
 		float LidOutDeg[2] = { 0.f, 0.f };
+		/** The lids switched off for this breed (no lid skin on its head: Breeds()), and a body with real lid shells. */
+		bool bLidsOff = false, bLidGeometry = false;
 		FLinearColor Iris = FLinearColor(0.07f, 0.03f, 0.012f), Sclera = FLinearColor(0.1f, 0.06f, 0.045f);
 	};
 
@@ -128,6 +130,23 @@ namespace
 					D.LidOutDeg[0] = (float)(*OutA)[0]->AsNumber();
 					D.LidOutDeg[1] = (float)(*OutA)[1]->AsNumber();
 				}
+				(*Li)->TryGetBoolField(TEXT("geometry"), D.bLidGeometry);
+			}
+			// lids off (2026-12-23): the generated dog heads have no lid skin of their own, so turning the skin above
+			// the eye down drew a hard edge and stretched the brow (Shepherd), half covered the eye (Mutt) or hardly
+			// moved (Laika); Maru's eyes are painted. Their lids stay open unless the body brings real lid geometry
+			// ("lids": {"geometry": true}, build_animal.py lid_shells), whatever an older animal_bodies.json or an
+			// already imported mesh with lid bones says. A breed's rig can switch its own off too ("lids_off": true).
+			{
+				bool bOff = false;
+				(*O)->TryGetBoolField(TEXT("lids_off"), bOff);
+				static const FName NoLidSkin[] = { TEXT("Laika"), TEXT("Mutt"), TEXT("Shepherd"), TEXT("Maru") };
+				const FName Breed(*KV.Key);
+				for (const FName& N : NoLidSkin)
+				{
+					bOff |= Breed == N && !D.bLidGeometry;
+				}
+				D.bLidsOff = bOff;
 			}
 			const TArray<TSharedPtr<FJsonValue>>* Pe = nullptr;
 			if ((*O)->TryGetArrayField(TEXT("painted_eyes"), Pe))
@@ -267,6 +286,7 @@ static void SpawnAnimalCmd(const TArray<FString>& Args, UWorld* World)
 	A->FinishSpawning(T);
 }
 
+static TAutoConsoleVariable<int32> CVarAnimalLids(TEXT("lyud.Animals.Lids"), 1, TEXT("Eyelids and blinks: 0 off, 1 as each breed says (off on the generated dog heads with no lid skin), 2 every body with lid bones (tests; a new body)."));
 static TAutoConsoleVariable<int32> CVarAnimalEyes(TEXT("lyud.Animals.Eyes"), 1, TEXT("0: the eyeballs joined into the bodies, not the runtime ones (a new body)."));
 static TAutoConsoleVariable<float> CVarAnimalEyePush(TEXT("lyud.Animals.EyePush"), 0.f, TEXT("Extra cm the runtime eyeballs sit forward (tuning; a new body)."));
 static TAutoConsoleVariable<float> CVarAnimalEyeScale(TEXT("lyud.Animals.EyeScale"), 1.f, TEXT("Scales the runtime eyeballs (tuning; a new body)."));
@@ -385,7 +405,9 @@ bool AAnimalActor::SetBreed(FName InBreed, int32 InCoat)
 	if (const FBreedData* D = Breeds().Find(InBreed))
 	{
 		ClipSpeeds = D->Speeds;
-		LidCloseDeg = D->LidCloseDeg;
+		// (lyud.Animals.Lids: 0 none blink, 1 as the breeds say, 2 every body with lid bones, even those switched off)
+		const int32 LidMode = CVarAnimalLids.GetValueOnGameThread();
+		LidCloseDeg = LidMode == 0 || (D->bLidsOff && LidMode != 2) ? 0.f : D->LidCloseDeg;
 		LidPush = D->LidPush;
 		LidOutDeg[0] = D->LidOutDeg[0];
 		LidOutDeg[1] = D->LidOutDeg[1];

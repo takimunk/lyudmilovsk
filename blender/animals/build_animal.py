@@ -477,7 +477,12 @@ def measure_lids(ob):
     elevations there (rad, NaN where shut), the eye's frame, the look's elevation) and B["lid_close"]: the turn that brings the upper rim down onto the lower one in the middle of the eye, plus 6 deg so
     the shut lid tucks past it. Nothing for painted eyes (Maru: the eye is the skin itself, a lid would drag it)."""
     from mathutils.bvhtree import BVHTree
-    if B.get("painted_eyes"):
+    if B.get("painted_eyes") or not B.get("lids", True) or (GEN and B.get("eye_n") is None):
+        # (painted eyes; a breed whose lids are switched off, anatomy.py "lids": the generated dog heads have no lid
+        # skin, the turned brow drew a hard edge over the eye; a generated head whose eyes were not found: the
+        # template's eye place is only a guess there). The lid bones stay in the skeleton, unweighted
+        log("lids: none on this body (%s)" % ("painted eyes" if B.get("painted_eyes") else
+                                              "switched off" if not B.get("lids", True) else "its eyes not found"))
         return None
     me = ob.data
     bvh = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
@@ -1852,7 +1857,9 @@ def export(arm, lods, acts, lib, eye_mat):
            # was not weighted to them (painted eyes, no opening found)
            "lids": {"close_deg": round(math.degrees(B["lid_close"]), 2), "push": round(B.get("lid_push", 1.0), 3),
                     "out_deg": [round(AN.lid_out_deg(look), 2) for _s, _c, _r, look in AN.lid_eyes(B)]}
-           if B.get("_lid_rims") else None}
+           if B.get("_lid_rims") else None,
+           # (the engine keeps a switched-off breed's lids open even on a body imported with weighted lid bones)
+           "lids_off": not B.get("_lid_rims")}
     json.dump(rig, open(os.path.join(OUT, BREED + "_rig.json"), "w"), indent=1)
     log("rig", rig["lod_tris"], rig["speeds_cms"])
 
