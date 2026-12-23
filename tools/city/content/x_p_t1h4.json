@@ -974,7 +974,8 @@
        "event": "win",
        "target": "t1h4_morse"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "card",

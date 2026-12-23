@@ -1714,7 +1714,8 @@
        "event": "do",
        "target": "xk2_stamp"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "flowers",
@@ -1724,7 +1725,8 @@
        "event": "do",
        "target": "xk4_stamp"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "cable",
@@ -1734,7 +1736,8 @@
        "event": "do",
        "target": "xk5_stamp"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "news",

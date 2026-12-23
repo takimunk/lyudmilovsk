@@ -1705,7 +1705,8 @@
        "event": "do",
        "target": "t3_sunflowers"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "notebook",
