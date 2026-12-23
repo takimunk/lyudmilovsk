@@ -44,7 +44,8 @@ private:
 	void BuildTunnel(const TSharedPtr<FJsonObject>& Built);
 	void BuildHalt(const TSharedPtr<FJsonObject>& Stop);
 	void BuildIsland(const TSharedPtr<FJsonObject>& Built);
-	UStaticMeshComponent* AddKit(const FLyudMeshKit& Kit, FName Name, const FVector& At, bool bSeaBed, bool bCollide);
+	/** OwnMat (when set) goes on the slots named OwnSlot instead of the shared Mat(OwnSlot). */
+	UStaticMeshComponent* AddKit(const FLyudMeshKit& Kit, FName Name, const FVector& At, bool bSeaBed, bool bCollide, FName OwnSlot = NAME_None, UMaterialInterface* OwnMat = nullptr);
 	UStaticMeshComponent* AddPiece(const TCHAR* Kit, const FTransform& At, bool bCollide = true);
 	UMaterialInterface* Mat(FName Name);
 
@@ -55,6 +56,8 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> Lamps;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> LampGlows;
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<UMaterialInterface>> Mats;
+	/** Each halt's deck planks (their worn lanes' line, the Deck parameter), over the shared wxt_planks. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> DeckMats;
 	TWeakObjectPtr<AActor> Sky;
 	float LampOn = -1.f;
 	float CheckIn = 0.f;
