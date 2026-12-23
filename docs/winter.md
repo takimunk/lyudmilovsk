@@ -100,8 +100,14 @@ again): the island railway's rails (30 cm under high water) stand dry, the ice c
 
 ## Paths and shovelling
 
-The walk grid's paved cells (`Content/AnimalsData/animal_world.bin`) plus a 1.4 m way from every doorstep are the
-paths, cut into ~12 m patches. Fresh snow lies on them; residents clear them with a snow pusher (activity `shovel` in
+The walk grid's paved cells (`Content/AnimalsData/animal_world.bin`), the town's walkways
+(`Content/City/winter_walks.json`, `tools/winter/winter_walks.py`) and a 1.4 m way from every doorstep are the
+paths, cut into ~12 m patches. The walk grid still holds the old flat town's street grid (its wide cells keep their
+snow), so the terraced town's ways come from winter_walks (round 14): a swept way down the promenade's broad walk and
+one along the arcade, linked at every stair and sea step; Sun Square's ring round the fountain and its cross (the
+granite sun shows where it is swept, the rest of the square keeps its snow); the axis across T1..T4 between its lamps;
+the lanes' footways along the flats' doors on W2..W5; the park's paths. Rerun `python3 tools/winter/winter_walks.py`
+after the plan, the promenade, the square or the park change (`--check` tells). Fresh snow lies on them; residents clear them with a snow pusher (activity `shovel` in
 `activities.json`: free time, daylight, ages 15-76, "active" temper): the people's life asks the winter for dirty
 stretches near the camera (`SnowJobs`), takes one (`ClaimPatch`), pushes along it at 0.36 m/s
 (`SetPatchProgress` sweeps it clear as they go), then the next nearby. The snow goes into berms beside the path.
