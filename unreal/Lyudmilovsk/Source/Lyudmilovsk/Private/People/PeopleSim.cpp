@@ -3819,7 +3819,7 @@ namespace LyudPeople
 			return -1;
 		}
 		int Kid = -1;
-		bool bLittle = false;
+		bool bLittle = false, bLittleHome = false, bTheirsMind = false;
 		for (const int R : Places[P.Home].Residents)
 		{
 			const FPerson& Q = People[R];
@@ -3829,13 +3829,11 @@ namespace LyudPeople
 			}
 			if (Q.Age >= 18)
 			{
-				if (Q.Activity == MindAct && MindAct >= 0 && Q.State != EState::Idle)
-				{
-					return -1;      // somebody of theirs is with the child already
-				}
+				bTheirsMind |= Q.Activity == MindAct && MindAct >= 0 && Q.State != EState::Idle;
 				continue;
 			}
 			bLittle |= Q.Age < 12;
+			bLittleHome |= Q.Age < 12 && Q.Place == P.Home && Q.Place >= 0;
 			// (not from the other end of town: the child would be home again before they got there)
 			// (at play, or on the way out to it)
 			if (Kid < 0 && Q.Age < 12 && (Q.State == EState::Doing || Q.State == EState::Going) && Q.Place >= 0 && !Places[Q.Place].bIndoor && Q.Island == P.Island
@@ -3844,7 +3842,28 @@ namespace LyudPeople
 				Kid = R;
 			}
 		}
-		if (Kid >= 0 || !(P.Age >= 55 || bLittle) || Places[P.Home].HouseI < 0 || KidsAtPlay.empty())
+		if (bTheirsMind)
+		{
+			// somebody of theirs is with the child already: on the way out with them, or standing by where the child plays
+			// (one of theirs who stands by a neighbour's child in a yard across the way is not: the child setting out
+			// from home goes with whoever else of theirs is by)
+			if (Kid < 0)
+			{
+				return -1;
+			}
+			const FPerson& K = People[(size_t)Kid];
+			const V3 KidAt = K.Reserved >= 0 ? Slots[(size_t)K.Reserved].Pos : K.Pos;
+			for (const int R : Places[P.Home].Residents)
+			{
+				const FPerson& Q = People[(size_t)R];
+				if (R != P.Id && Q.Household == P.Household && Q.Age >= 18 && Q.Activity == MindAct && Q.State != EState::Idle
+					&& (Q.State == EState::Going || (Q.Pos - K.Pos).Len2D() < 80.f || (Q.Pos - KidAt).Len2D() < 80.f))
+				{
+					return -1;
+				}
+			}
+		}
+		if (Kid >= 0 || !(P.Age >= 55 || bLittle) || bLittleHome || Places[P.Home].HouseI < 0 || KidsAtPlay.empty())
 		{
 			return Kid;
 		}
@@ -3852,6 +3871,9 @@ namespace LyudPeople
 		// people at work across the town) is looked after by whoever of the house is by, a grandmother, a mother of
 		// little ones of her own; they go out, stand by, and go home with them
 		const int House = Places[P.Home].HouseI;
+		const bool bMinding = P.Activity == MindAct && P.State != EState::Idle;
+		const V3 MyAt = bMinding && P.State == EState::Going && P.Reserved >= 0 ? Slots[(size_t)P.Reserved].Pos : P.Pos;
+		int Other = -1;
 		for (const int K : KidsAtPlay)
 		{
 			const FPerson& Q = People[(size_t)K];
@@ -3860,16 +3882,32 @@ namespace LyudPeople
 			{
 				continue;
 			}
-			// (one who already stands by them stays while the child plays and none of theirs has come: another neighbour
-			// coming up doesn't send both off; whoever isn't by yet goes only to a child nobody minds)
-			const bool bMine = P.Activity == MindAct && P.State != EState::Idle && (Q.Pos - P.Pos).Len2D() < 40.f;
-			if (bMine ? Minded(Q, 0.f, P.Id) : Minded(Q, 40.f, P.Id))
+			// (one who already stands by them, or is on the way to them, stays while the child plays and none of theirs has
+			// come: another neighbour coming up doesn't send both off; whoever isn't by yet goes only to a child nobody minds
+			// and nobody of the house is already on the way to)
+			const bool bMine = bMinding && (Q.Pos - MyAt).Len2D() < 40.f;
+			if (bMine)
+			{
+				if (!Minded(Q, 0.f, P.Id))
+				{
+					return K;       // the child they stand by comes first: not one across the yard they'd stare at from here
+				}
+				continue;
+			}
+			if (Other >= 0 || Minded(Q, 40.f, P.Id))
 			{
 				continue;
 			}
-			return K;
+			bool bComing = false;
+			for (const int R : MindersNow)
+			{
+				const FPerson& M = People[(size_t)R];
+				bComing |= R != P.Id && M.State == EState::Going && M.Activity == MindAct && M.Reserved >= 0 && M.Home >= 0
+					&& Places[(size_t)M.Home].HouseI == House && (Slots[(size_t)M.Reserved].Pos - Q.Pos).Len2D() < 40.f;
+			}
+			Other = bComing ? -1 : K;
 		}
-		return -1;
+		return Other;
 	}
 
 	bool FWorld::Minded(const FPerson& Kid, float Within, int Except) const
