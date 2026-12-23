@@ -62,6 +62,15 @@ Setup: `clang++`, `python3` (PIL for `underwater.bed`), and the two LFS worlds t
    (the cook sat on the air at the range), the station halls' seats have a seat's height and the stands none, an
    interior act taken for a radio only by a `*_radio` wildcard is a machine (the radio club's note), the life jacket's
    own Vest slot and every slot's name key.
+   **`tools/check_braces.py`** and **`tools/check_member_shadow.py`** (seconds each, over every .cpp/.h of
+   `Source/`, tokenized by `tools/cpp_lex.py`: comments, strings incl. raw and `TEXT("…")`, preprocessor lines
+   skipped): the first finds a file whose `{ } ( ) [ ]` don't balance (a merge that kept both sides' `}`), with the
+   line where the count went wrong and the first `}` indented unlike its opener; the second finds what clang's
+   `-Wshadow` stops the Mac on most: in a member function (in the class or `Class::Func`), a parameter, local,
+   range-for variable, structured binding or a `[this]` lambda's parameter/local named like a field or a static
+   data member of its own class (or of a class it is nested in; static functions: static members only). Like clang it
+   leaves constructor parameters, base classes' fields and lambdas without `this` alone (`--with-bases` lists
+   inherited names as notes). Accepted exceptions go in its `KNOWN` with a reason.
 6. **`tools/city/check_bench_seats.py`**: the town buildings' benches and seats, built in memory (seconds per type): a
    seat surface under every sitting point, a bench's board in the same mesh as its legs (the school's courtyard benches
    had their board in the Detail mesh: two concrete legs and the pupils on air between them in the game), and no

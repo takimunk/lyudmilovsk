@@ -183,7 +183,7 @@ void ASeedHandful::Fly(const FVector& Velocity, float Seconds, const FVector& La
 	SetActorTickEnabled(true);
 }
 
-void ASeedHandful::LieScattered(const FVector& Where, float Radius)
+void ASeedHandful::LieScattered(const FVector& Where, float Spread)
 {
 	bFlying = false;
 	bFalling = false;
@@ -201,7 +201,7 @@ void ASeedHandful::LieScattered(const FVector& Where, float Radius)
 		const int32 N = C->GetInstanceCount();
 		for (int32 I = 0; I < N; ++I)
 		{
-			const float R = Radius * FMath::Pow(Rand.FRand(), 0.8f);
+			const float R = Spread * FMath::Pow(Rand.FRand(), 0.8f);
 			const float A = Rand.FRand() * 2.f * PI;
 			const FVector P(R * FMath::Cos(A), R * FMath::Sin(A), bSeed ? 0.15f : 0.11f);
 			const FVector Scale = bSeed ? FVector(1.f, 0.5f, 0.3f) * 0.01f * Rand.FRandRange(0.85f, 1.15f) : FVector(0.0022f);
