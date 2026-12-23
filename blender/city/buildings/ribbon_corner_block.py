@@ -41,6 +41,7 @@ import dress_kit as dk
 import _homekit as hk_  # noqa: F401
 import _homes3kit as h3
 import _homekit as hk
+import _r7pubkit as rk
 
 INFO = {
     "name_ru": "Дом с лентой (угловой конструктивистский дом)", "name_en": "Ribbon Corner Block",
@@ -245,6 +246,7 @@ def build(B):
     _depth2(B)
     _dress(B)
     _house(B)                                                         # round 6 (P2): the lived-in house
+    _r7_ground(B)                                                     # round 7: the grocery and the laundry told
     # ------------------------------------------------------------ footprint, surrounds
     fp = [(-25.0, TY0), (X0, TY0), (X0, 0.4), (X1, 0.4)]
     ch = [DP(11.25 + 22.5 * j + 180 + 22.5, RD) for j in range(ND - 1)]
@@ -256,6 +258,69 @@ def build(B):
     for x in (-4.0, 8.0):                                             # street lamps between the balcony bays
         _street_lamp(B, x, 1.0)
     B.note("48 flats (corridor type) in 6 bays x 4 floors, two stairs (drum and tower), shop and laundry below")
+
+
+def _r7_ground(B):
+    """2026-12-23 round 7 (public rooms). The corner grocery is an old shop kept by one shopkeeper with an abacus and a
+    credit ledger, for the neighbours who come down in slippers with a string bag: ochre walls above the shelving under a
+    dark wooden cornice, a black-and-white chequer lino on the customers' side worn grey in front of the counter, the
+    scales and the bread rack, plain boards behind the counter where the shopkeeper stands all day, the warm lamp over
+    the counter brightest and the far corner dimmer. The laundry next door is tiled to the shoulder in blue with white
+    joints (the house's wet room), a grey-and-white tile floor scuffed in front of the four machines, a cold strip light
+    over the machines and a warm lamp by the bench where people wait with a magazine. Finishes only (3-6 mm), the same
+    lamps retuned, decor fixtures with light=False; no things, spots or lamps added."""
+    d = B.detail
+    P = lambda u, v: (u, v)
+    YS0, YS1 = YF + WT, YC0                           # the ground rooms' front and back wall faces: y 2.2 .. 6.2
+    ZC = 2.8
+    # ---------------- grocery (x -18.7 .. -7.1)
+    sx0, sx1 = -18.7, -7.1
+    win_s = [(sx - sx0, ex - sx0, z0, z1) for (sx, ex, z0, z1) in ((-18.2, -15.0, 0.4, 2.5), (-14.5, -11.3, 0.4, 2.5),
+                                                                   (-10.7, -9.3, 0.0, 2.4))]
+    room = [(sx0, YS0), (sx1, YS0), (sx1, YS1), (sx0, YS1), (sx0, YS0)]       # CCW: the room on the left
+    L0 = sx1 - sx0
+    holes = win_s
+    rk.wall(d, room, 0.0, lower="CT_PlasterYellow", dado=ZC - 0.002, holes=holes, rail_holes=rk.hung_holes(B, room))
+    rk.strip(d, room, 0.0, 2.02, 0.07, 0.03, "CT_Wood", holes=holes + rk.hung_holes(B, room))    # cornice over the shelving
+    rk.strip(d, room, 0.0, ZC - 0.09, 0.08, 0.03, "CT_Wood", holes=holes)                         # and under the ceiling
+    rk.strip(d, room, 0.0, 0.0, 0.1, 0.022, "CT_ConcreteDark", holes=holes, bottom=False)          # skirting
+    # floor: a black-and-white chequer lino on the customers' side, plain boards behind the counter (x -16.2 .. -11.8)
+    bx0, bx1, by0 = -16.2, -11.8, 5.0
+    rk.cells(d, P, (sx0 + 0.02, YS0 + 0.02, sx1 - 0.02, YS1 - 0.02), 0.004, cell="tile_2", size=0.8,
+             skip=lambda u, v: bx0 < u < bx1 and v > by0)
+    rk.planks(d, P, (sx0 + 0.02 + 3 * 0.8, YS0 + 0.02 + 3 * 0.8, sx0 + 0.02 + 9 * 0.8, YS1 - 0.02), 0.003,  # skipped cells
+              ("CT_Wood", "CT_Wood", "CT_WoodLight"), w=0.13, seed=31,
+              along="u")
+    for k, (x, y, rx, ry) in enumerate(((-14.0, 3.65, 1.3, 0.38), (-16.8, 3.85, 0.45, 0.3), (-11.1, 3.95, 0.5, 0.18),
+                                        (-10.0, 2.55, 0.55, 0.32), (-9.6, 4.0, 0.3, 0.12))):
+        rk.blob(d, "CT_PlasterGrey", x, y, 0.0055, rx, ry, seed=40 + k, rough=0.3)
+    rk.path(d, "CT_PlasterGrey", [(-10.0, 2.45), (-11.6, 3.3), (-14.0, 3.55)], 0.0052, w=0.5, seed=4)
+    rk.blob(d, "CT_Wood", -14.0, 5.35, 0.0052, 0.6, 0.22, seed=46)          # the boards dark where she stands
+    rk.relamp(B, (-15.0, 3.8, 2.35), maxd=0.1, lumens=820, colour="#FFC98C", radius=5.0)   # over the counter
+    rk.relamp(B, (-10.5, 3.8, 2.35), maxd=0.1, lumens=560, colour="#FFDDB0", radius=5.0)   # the door, the deposit corner
+    rk.relamp(B, (-17.0, 4.2, 2.65), maxd=0.1, lumens=420, colour="#FFE6C4", radius=4.5)   # the scales' corner
+    rk.enamel_shade(B, -14.0, 4.55, ZC, drop=0.75, mat="CT_PlasterGreen", r=0.22)
+    rk.cardigan(B, -14.0, 5.73, 2.0, 0.0, mat="CT_PlasterRed", w=0.36, hang=0.3)    # her cardigan on the shelf's edge
+    rk.thermos(B, -13.0, 4.75, 1.05, 0.0, mat="CT_PlasterBlue")
+    rk.mug(B, -12.8, 4.8, 1.05, 200.0)
+    # ---------------- laundry (x -6.9 .. -1.1)
+    lx0, lx1 = -6.9, -1.1
+    lw = [(-6.3 - lx0, -3.7 - lx0, 0.4, 2.5), (-3.0 - lx0, -1.7 - lx0, 0.0, 2.4)]
+    room = [(lx0, YS0), (lx1, YS0), (lx1, YS1), (lx0, YS1), (lx0, YS0)]
+    hh = rk.hung_holes(B, room)
+    rk.wall(d, room, 0.0, lower="CT_Tile", dado=1.55, rail="CT_TileWhite", grout=(0.15, "CT_TileWhite"), holes=lw,
+            rail_holes=hh, upper="CT_ShipCream", top=ZC - 0.002)
+    rk.cells(d, P, (lx0 + 0.02, YS0 + 0.02, lx1 - 0.02, YS1 - 0.02), 0.004, mats=("CT_TileWhite", "CT_PlasterGrey"), size=0.3,
+             seed=-1)
+    for k in range(4):                                            # scuffed grey in front of each machine, a soap ring
+        x = -6.2 + k * 1.15
+        rk.blob(d, "CT_Concrete", x, 5.15, 0.0055, 0.42, 0.3, seed=60 + k, rough=0.3)
+    rk.blob(d, "CT_PlasterBlue", -4.0, 2.85, 0.0055, 0.9, 0.3, seed=66, rough=0.25)   # where the folding happens
+    rk.relamp(B, (-4.0, 3.8, 2.35), maxd=0.1, lumens=760, colour="#EEF3FF", radius=5.5)    # cold over the machines
+    rk.relamp(B, (-2.0, 4.6, 2.35), maxd=0.1, lumens=420, colour="#FFD9A6", radius=3.8)    # warm by the bench
+    for x in (-5.6, -3.3):
+        rk.tube_light(B, x, 5.2, ZC, yaw=0.0, L=1.25, drop=0.12)
+    rk.mug(B, -1.42, 3.35, 0.45, 40.0, mat="CT_PlasterYellow")          # tea left on the waiting bench
 
 
 def _dress(B):
