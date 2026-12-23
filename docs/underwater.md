@@ -111,7 +111,8 @@ the crevices, shells on the sand; moon jellyfish from mid-June to mid-November.
   flat's tiles (within 22 m of the eye) get cockle and gaper shells in patches, thicker along drift lines, lags of pebbles
   and cobbles where the sand thins, torn-off Furcellaria and wrack lying in the drift lines, and now and then an erratic with
   mussels at its foot: laid only under the water at the time and 60 cm under the datum (clear of the strandline's band and
-  the beach's pickable finds). The open sand's first 6 m gets the same scatter (it had one patch of shells a tile).
+  the beach's pickable finds). The open sand to 12 m gets the same scatter (it had one patch of shells a tile), drift weed
+  only in the first 6 m and fewer shells deeper: the Europa hatch no longer stands on bare sand (nothing within 5.5 m of it).
   `M_LyudSeaAlga` holds weed still above the water (the ebb bares it). The eelgrass ring past 16 m is 15% thinner (the water
   has taken nine tenths of it there): it pays for the scatter, so the meadow's count (the bed's worst case) is lower.
 - **The stones** (`M_SeaRock`, `sea_hlsl.ROCK_HLSL`; was a speckle of 12 cm cubes, the same grey on every stone): each stone
@@ -121,6 +122,11 @@ the crevices, shells on the sand; moon jellyfish from mid-June to mid-November.
   undersides and crevices. The meshes (`SeaLifeMeshes`) have flat fracture faces (`FBuilder::Cut`): not smooth blobs. Shells
   are bigger and more (15 valves to 7.5 cm, sand gapers among the cockles): a scale to read the bed by. Parameters per kind
   (`Stone`, `Film`, `Silt`, `Crust`) are set by the component. `python3 tools/sea/hlsl_view.py rocks out.png` (before | now).
+- **The motes** (`M_LyudSuspended`) were 2-11 mm quads: past 2-3 m under a pixel, so they flickered or were not drawn
+  and the water read empty. They are kept at least ~1.4 pixels across, dimmed by the area they gained (the far ones a
+  faint steady dust, the near ones as before), and the flecks toward the sun catch more of it (forward scattering).
+- **Roaming fish** came in from 13 m (a sixth of a silver flank still shows there): now from 17-24 m, spread over the
+  ring's area (`FishModel.h` `SpawnMin`).
 - **Moon jellies** came back in 8-11 m from the eye (still a quarter visible there): now they come in at 10.5-13 m and
   `M_SeaJelly` fades them out between 6.6 and 10 m (`FadeNear`/`FadeFar`), so they drift out of the murk.
 

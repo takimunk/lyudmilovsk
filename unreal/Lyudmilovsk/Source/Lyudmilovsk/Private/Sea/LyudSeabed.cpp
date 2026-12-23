@@ -328,8 +328,9 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 	// when laid, below the strandline's band (the beach's own finds are there, docs/beach.md)
 	const float FlatRise = Sea->DatumZ() - SeaZ;
 	const float FlatTop = FMath::Min(Sea->DatumZ() - 60.f, Sea->SeaLevel() - 20.f);
-	// shells, pebbles and drift weed on sand: on the tidal flat, and (more of them) on the open sand's first metres
-	auto Scatter = [&](int32 X, int32 Y, bool bFlat)
+	// shells, pebbles and drift weed on sand: on the tidal flat, and (more of them) on the open sand to 12 m (round the
+	// Europa hatch too, which stood on bare sand); the drift weed only in the first 6 m, fewer shells deeper
+	auto Scatter = [&](int32 X, int32 Y, bool bFlat, bool bDeep)
 	{
 		FSeabedRng R2{ TileHash(X, Y, 91) };
 		const double X0 = X * TileSize, Y0 = Y * TileSize;
@@ -342,7 +343,7 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 		};
 		// cockle and gaper shells, in patches, more along the drift lines
 		const float Drift = FMath::SmoothStep(0.5f, 0.75f, SeabedPatch(X0 * 0.01, Y0 * 0.01, 9.0, 31));
-		const int32 NS = int32(R2.R(1.f, 3.5f) * (1.f + Drift) * Dens);
+		const int32 NS = int32(R2.R(1.f, 3.5f) * (1.f + Drift) * (bDeep ? 0.6f : 1.f) * Dens);
 		for (int32 K = 0; K < NS; K++)
 		{
 			const double PX = X0 + R2.F() * TileSize, PY = Y0 + R2.F() * TileSize;
@@ -362,7 +363,7 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 			if (Lay(PX, PY, Z)) Out[Cobbles][V].Add(FTransform(FRotator(0.f, Yaw, 0.f), FVector(PX, PY, Z - 2.f), FVector(Sc, Sc, Sc * 0.8f)));
 		}
 		// torn-off weed lying in the drift lines (the alga material holds it still out of the water)
-		const int32 NW = int32(Drift * R2.R(0.f, 3.f) * Dens);
+		const int32 NW = bDeep ? 0 : int32(Drift * R2.R(0.f, 3.f) * Dens);
 		for (int32 K = 0; K < NW; K++)
 		{
 			const double PX = X0 + R2.F() * TileSize, PY = Y0 + R2.F() * TileSize;
@@ -411,7 +412,7 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 				// the tidal flat, bared at low water: the swimmer over it at high water saw bare sand for some 300 m
 				if (MaxDepth + FlatRise > 70.f && TileDist < FMath::Min(AppliedRadius, 2200.f) + TileSize * 0.71f)
 				{
-					Scatter(X, Y, true);
+					Scatter(X, Y, true, false);
 				}
 				continue;
 			}
@@ -513,9 +514,9 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 					Out[Shells][0].Add(FTransform(FRotator(0.f, R.R(0.f, 360.f), 0.f), FVector(PX, PY, Z - 0.5f), FVector(R.R(0.8f, 1.3f))));
 				}
 			}
-			if (bNearEye && MaxDepth < 600.f && Stone < 0.5f)
+			if (bNearEye && MaxDepth < 1200.f && Stone < 0.5f)
 			{
-				Scatter(X, Y, false);
+				Scatter(X, Y, false, MaxDepth > 600.f);
 			}
 			if (MaxDepth > 700.f && R.F() < 0.5f * Dens)
 			{

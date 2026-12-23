@@ -174,6 +174,10 @@ float3 w = float3(sin(T * 0.37 + Rnd.x * 40.0), cos(T * 0.29 + Rnd.x * 23.0), si
 float3 rel = frac((seed + Drift.xyz * 100.0 + w - Cam) / Box) - 0.5;
 float3 pos = Cam + rel * Box;
 float size = Size * (0.4 + 1.2 * Rnd.x * Rnd.x);
+// never under ~1.4 pixels across (MOTE_COLOUR dims it by the area it gained): beyond 2-3 m the motes were under a pixel,
+// so they flickered or were not drawn at all, and the water read empty of particulate
+float pix = length(pos - Cam) * 2.0 / max(ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y, 1.0);
+size = max(size, 0.7 * pix);
 float3 right = ResolvedView.ViewToTranslatedWorld[0].xyz;
 float3 up = ResolvedView.ViewToTranslatedWorld[1].xyz;
 pos += (right * Corner.x + up * Corner.y) * size;
@@ -181,10 +185,18 @@ return pos - P;
 """
 
 MOTE_COLOUR = r"""
-float d = length(P - Cam) / (Box * 0.5);
+float dist = length(P - Cam);
+float d = dist / (Box * 0.5);
 float fade = (1.0 - smoothstep(0.55, 1.0, d)) * smoothstep(0.02, 0.08, d);
 float dot2 = saturate(1.0 - dot(Corner, Corner));
-return Tint.rgb * Tint.a * Eye.w * Eye.x * fade * dot2 * dot2 * (0.4 + 1.2 * Rnd.x);
+// the light it gives is kept when MOTE_WPO grew it to a pixel and a half: dimmed by the area gained
+float size = Size * (0.4 + 1.2 * Rnd.x * Rnd.x);
+float pix = dist * 2.0 / max(ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y, 1.0);
+float k = size / max(size, 0.7 * pix);
+// a fleck catches more of the sun looking toward it (the water's forward scattering)
+float3 L = ResolvedView.DirectionalLightDirection.xyz;
+float toward = pow(saturate(dot((P - Cam) / max(dist, 1.0), -L)), 6.0) * saturate(-L.z * 4.0);
+return Tint.rgb * Tint.a * Eye.w * Eye.x * fade * dot2 * dot2 * (0.4 + 1.2 * Rnd.x) * k * k * (1.0 + 1.2 * toward);
 """
 
 
@@ -199,13 +211,14 @@ def mote_material(coll):
     lp = g.node(X.MaterialExpressionLocalPosition)
     pos = g.node(X.MaterialExpressionWorldPosition, world_position_shader_offset=EXCL)
     box = g.param("Box", 1400.0)
+    size = g.param("Size", 0.35)
     wpo = g.custom(MOTE_WPO, [("LP", lp), ("P", pos), ("Cam", cam), ("Corner", corner), ("Rnd", rnd), ("Box", box),
-                              ("Size", g.param("Size", 0.35)), ("Drift", g.mpc(coll, "CurrentDrift"))],
+                              ("Size", size), ("Drift", g.mpc(coll, "CurrentDrift"))],
                    out=F3, desc="Motes")
     g.out(wpo, MP.MP_WORLD_POSITION_OFFSET)
     pos2 = g.node(X.MaterialExpressionWorldPosition)
     em = g.custom(MOTE_COLOUR, [("P", pos2), ("Cam", cam), ("Corner", corner), ("Rnd", rnd), ("Box", box), ("Tint", g.mpc(coll, "WaterTint")),
-                                ("Eye", g.mpc(coll, "Eye"))], out=F3, desc="MoteColour")
+                                ("Eye", g.mpc(coll, "Eye")), ("Size", size)], out=F3, desc="MoteColour")
     g.out(em, MP.MP_EMISSIVE_COLOR)
     return g.finish()
 
