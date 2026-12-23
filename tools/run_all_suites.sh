@@ -322,6 +322,10 @@ suite check_console_names     - python3 tools/check_console_names.py
 # the engine runs' item lists (docs/interact_run.md): every teleport, thing, sound, stamp, quest, key and command exists
 suite check_interact_run      - python3 tools/check_interact_run.py
 suite check_engine_data       - python3 tools/check_engine_data.py
+# what the Mac's compile would stop on first (docs/testing.md): a merge's extra or lost brace, a local or a parameter named
+# like a field of its own class (clang -Wshadow)
+suite check_braces            - python3 tools/check_braces.py
+suite check_member_shadow     - python3 tools/check_member_shadow.py
 suite check_bench_seats       - python3 tools/city/check_bench_seats.py
 # every public stair walkable by the hero's step and slope, none buried in the ground; the dev teleports to them
 suite check_stairs            - python3 tools/check_stairs.py
