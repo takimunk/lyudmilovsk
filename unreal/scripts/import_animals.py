@@ -544,6 +544,8 @@ def do_bodies():
         r = json.load(open(p))
         out[breed] = {"kind": r["kind"], "coats": r["coats"], "eyes": r["eyes"], "speeds_cms": r["speeds_cms"],
                       "height_cm": r["height_cm"], "length_cm": r["length_cm"], "clips": sorted(r["clips"])}
+        if r.get("lids"):
+            out[breed]["lids"] = r["lids"]                     # {"close_deg"}: lid_l / lid_r shut the eyes (AAnimalActor blinks)
         if r.get("eyes_at"):
             out[breed]["painted_eyes"] = r["eyes_at"]          # [x, y, z, r, nx, ny, nz] cm, her frame: eyes that look about
         ey = os.path.join(ROOT, "blender", "animals", "gen", breed, "eyes.json")     # runtime eyeballs, set by hand

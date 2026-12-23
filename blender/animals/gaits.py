@@ -107,6 +107,8 @@ class Rig:
         # the body's middle: rotations of the body turn about it
         self.pivot = (J["pelvis"] + J["chest"]) * 0.5
         self.drop_ears = breed["ear"]["kind"] == "drop"
+        # each eye's lid axis (anatomy.lid_axis), for the bodies that have the lid bones
+        self.lid_axes = {s: AN.lid_axis(look) for s, c, r, look in AN.lid_eyes(breed) if "lid_" + s in self.head0}
 
     # ------------------------------------------------------------------ solve
     def solve(self, pose):
@@ -141,6 +143,13 @@ class Rig:
         rel("neck_02", rz(pose["neck_yaw"] * 0.5) @ ry(-pose["neck_pitch"] * 0.45))
         rel("head", rz(pose["head_yaw"]) @ ry(-pose["head_pitch"]) @ rx(pose["head_roll"]))
         rel("jaw", ry(pose["jaw"]))
+        # the upper lids: 0 open .. 1 shut, turned down about the head's side axis through the eyeball's middle, half
+        # by each of the two lid bones (anatomy.bones)
+        lid = pose.get("lid", 0.0) * b.get("lid_close", AN.LID_CLOSE["cat" if self.cat else "dog"])
+        for s, ax in self.lid_axes.items():
+            R = axis_angle(ax, lid * 0.5)
+            rel("lid_" + s, R)
+            rel("lid2_" + s, R)
         for s, k in AN.SIDES:
             e = pose["ears"][s]      # (back: + turns the ear back, flat: + lays it out sideways, droop)
             ear_R = rz(-k * e[0] * 0.9) @ rx(k * e[1]) @ ry(e[0] * 0.5)
@@ -346,7 +355,7 @@ class Rig:
             if leg[1] == "F":
                 legs[leg]["hand"] = self.rest_hand(leg)
         return dict(offset=(0.0, 0.0, 0.0), yaw=0.0, pitch=0.0, roll=0.0, spine_flex=0.0, spine_side=0.0, spine_twist=0.0,
-                    neck_pitch=0.0, neck_yaw=0.0, head_pitch=0.0, head_yaw=0.0, head_roll=0.0, jaw=0.0,
+                    neck_pitch=0.0, neck_yaw=0.0, head_pitch=0.0, head_yaw=0.0, head_roll=0.0, jaw=0.0, lid=0.0,
                     ears=dict(l=[0.0, 0.0, 0.0], r=[0.0, 0.0, 0.0]),
                     tail_lift=0.0, tail_curl=0.0, tail_side=0.0, tail_wave=0.0, tail_phase=0.0, tail_vwave=0.0,
                     tail_vphase=0.0, legs=legs, scale=dict())
@@ -493,10 +502,12 @@ class Library:
         td = D[t] @ r.dir0[t]
         return Pp[t].copy(), dd / np.linalg.norm(dd), td / np.linalg.norm(td)
 
-    def ik_morph(self, body, legs_w, scaps=None):
+    def ik_morph(self, body, legs_w, scaps=None, elbow_down=0.0):
         """A pose with its legs solved onto world targets: body is the pose of the body (its legs ignored); legs_w:
         leg -> (paw joint, distal direction, toes direction) in the world. Two-bone IK of the upper bones onto the
-        wrist / hock (the elbow back, the knee forward), given as "body" legs."""
+        wrist / hock (the elbow back, the knee forward), given as "body" legs. elbow_down: the elbows' pole tipped toward
+        the ground in the world (a chest pitched down onto its forelegs, lying down front first: the chest's own back
+        pointed up and folded the elbows the wrong way)."""
         r = self.r
         p = copy_pose(body)
         for leg in LEGS:
@@ -512,6 +523,8 @@ class Library:
             top = Pp[names[0]]
             mid = paw - dd * r.len[names[2]]
             pole = D[par] @ (np.array([-1.0, 0.15 * k, 0.0]) if front else np.array([1.0, 0.1 * k, 0.0]))
+            if front and elbow_down > 0.0:
+                pole = pole / np.linalg.norm(pole) + np.array([0.0, 0.0, -elbow_down])
             j1 = two_bone(top, mid, r.len[names[0]], r.len[names[1]], pole)
             pts = [j1, mid, paw, paw + td * r.len[names[3]]]
             Dinv = D[par].T
@@ -1047,6 +1060,8 @@ class Library:
             else:
                 p["tail_lift"], p["tail_curl"], p["tail_side"] = -0.5, 0.0, 0.8
                 p["spine_side"] = 0.15
+            # (lying at ease the lids hang a little: the engine blinks over it, slower lying)
+            p["lid"] = 0.15
             return p
         rest = rest_pose()
 
@@ -1110,42 +1125,136 @@ class Library:
         def scaps(a, b, e):
             return {leg: lerp(a["legs"][leg].get("scap", 0.0), b["legs"][leg].get("scap", 0.0), e) for leg in ("LF", "RF")}
 
-        # SitDown: the haunches go down and back, the hind paws shuffling forward under them, the chest comes up, the
-        # fore paws step back under it one after the other, the head and the tail settle last
-        T_SD = 1.0
+        # (2026-12-23) The body no longer blends linearly between the two poses: the hips' and the withers' heights each
+        # follow a curve of their own (body_arc solves the body's height and pitch onto them), so the haunches go down
+        # and back first while the front stays, then the chest settles; standing up the front pushes and the hind
+        # legs then extend; a dog lies down front first (the forelegs fold, the chest goes down, then the hips), a cat
+        # sinks as a loaf. Each ends with a slight overshoot and settle (ease_back), the head keeps its line through
+        # the body's pitch (counter-turned) and leads or lags it a little.
+        def ease_back(x, c=1.0):
+            """0..1 smooth in, overshooting by ~3.7% x c (c 1: 3.7%, 0.5: ~1%) and settling, still at both ends"""
+            t_ = smoothstep(x) - 1.0
+            return 1.0 + (c + 1.0) * t_ ** 3 + c * t_ ** 2
+
+        def bump(u, a, b):
+            """0 -> 1 -> 0 over u in a..b"""
+            x = min(max((u - a) / (b - a), 0.0), 1.0)
+            return math.sin(math.pi * x) ** 2
+
+        def heights(p):
+            _D, P_ = r.solve(p)
+            return np.array([P_["pelvis"][2], P_["neck_01"][2]])
+
+        HT = {nm: heights(q) for nm, q in (("idle", idle0), ("sit", sit0), ("rest", rest0))}
+
+        def body_arc(a, b, e, eh, et, hip, front, A, B_, dx=0.0, head=0.0):
+            """body_between(a, b, ...), then the body's height and pitch solved (Newton, two steps) so the hips are at
+            hip and the withers at front of the way from pose A's heights to pose B_'s; dx moves the body along (m),
+            head turns the head and neck (+ nose up) on top of keeping their line through the change of pitch"""
+            p = body_between(a, b, e, eh, et)
+            p["offset"] = (p["offset"][0] + dx, p["offset"][1], p["offset"][2])
+            want = np.array([lerp(HT[A][0], HT[B_][0], hip), lerp(HT[A][1], HT[B_][1], front)])
+            pitch_lin = p["pitch"]
+            h0 = heights(p)
+            for it in range(2):
+                if it == 0:
+                    q = copy_pose(p)
+                    q["offset"] = (q["offset"][0], q["offset"][1], q["offset"][2] + 0.01)
+                    jz = (heights(q) - h0) / 0.01
+                    q = copy_pose(p)
+                    q["pitch"] += 0.02
+                    jp = (heights(q) - h0) / 0.02
+                    Jm = np.stack([jz, jp], axis=1)
+                if abs(np.linalg.det(Jm)) < 1e-6:
+                    break
+                dz, dp = np.linalg.solve(Jm, want - h0)
+                p["offset"] = (p["offset"][0], p["offset"][1], p["offset"][2] + dz)
+                p["pitch"] += dp
+                h0 = heights(p)
+            # the head keeps most of its line while the body pitches off its plain blend (pitch + = nose down)
+            turn = p["pitch"] - pitch_lin
+            p["neck_pitch"] += 0.35 * turn + 0.4 * head
+            p["head_pitch"] += 0.35 * turn + 0.6 * head
+            return p
+
+        # SitDown: the haunches go down and back first, the hind paws shuffling forward under them, while the withers
+        # stay; then the chest settles back onto straightened forelegs, the fore paws stepping back under it, the hips
+        # sinking a touch past and settling; the head dips forward as the hips go back, then comes up
+        T_SD = 1.1
 
         def sit_down(t):
             u = t / T_SD
             e = window(u, 0.0, 0.85)
-            p = body_between(idle0, sit0, e, window(u, 0.15, 1.0), window(u, 0.35, 1.0))
-            prog = {"LH": window(u, 0.05, 0.6), "RH": window(u, 0.2, 0.75), "LF": window(u, 0.4, 0.66), "RF": window(u, 0.55, 0.81)}
+            hip = ease_back((u - 0.08) / 0.66, 0.6 if cat else 1.0)
+            front = ease_back((u - 0.28) / 0.64, 0.6)
+            p = body_arc(idle0, sit0, e, window(u, 0.2, 1.0), window(u, 0.3, 1.0), hip, front, "idle", "sit",
+                         dx=-0.035 * size * bump(u, 0.0, 0.75), head=-0.12 * bump(u, 0.05, 0.6))
+            prog = {"LH": window(u, 0.0, 0.42), "RH": window(u, 0.1, 0.52), "LF": window(u, 0.28, 0.56), "RF": window(u, 0.36, 0.66)}
             return self.ik_morph(p, legs_between(W["idle"], W["sit"], prog, {"LH": 0.06, "RH": 0.06, "LF": 0.06, "RF": 0.06}),
                                  scaps(idle0, sit0, e))
         once("SitDown", T_SD, sit_down)
 
-        # StandUp: the same back, quicker (the chest leans forward, the fore paws step out, the haunches rise)
-        T_SU = 0.75
-        once("StandUp", T_SU, lambda t: sit_down(T_SD * (1.0 - smoothstep(t / T_SU))))
+        # StandUp: the weight goes forward and the front pushes up (the fore paws step out), then the hind legs extend
+        # and the hips rise past and settle; the head goes forward and down with the push, then up
+        T_SU = 0.85
 
-        # LieDown: down onto the haunches, then the fore paws walk out and the chest lowers onto the elbows, the hind
-        # legs folding in under the hip
-        T_LD = 1.8
+        def stand_up(t):
+            u = t / T_SU
+            e = window(u, 0.0, 0.8)
+            front = ease_back((u - 0.06) / 0.5, 0.5)
+            hip = ease_back((u - 0.22) / 0.6, 1.0)
+            p = body_arc(sit0, idle0, e, window(u, 0.0, 0.9), window(u, 0.2, 1.0), hip, front, "sit", "idle",
+                         dx=0.03 * size * bump(u, 0.12, 0.85), head=-0.14 * bump(u, 0.0, 0.55))
+            prog = {"LF": window(u, 0.0, 0.3), "RF": window(u, 0.04, 0.36), "LH": window(u, 0.3, 0.75), "RH": window(u, 0.4, 0.85)}
+            return self.ik_morph(p, legs_between(W["sit"], W["idle"], prog, {"LH": 0.05, "RH": 0.05, "LF": 0.06, "RF": 0.06}),
+                                 scaps(sit0, idle0, e))
+        once("StandUp", T_SU, stand_up)
+
+        # LieDown: a dog goes down front first: the fore paws walk out, the forelegs fold and the chest goes down onto
+        # the elbows (a bow), then the hips lower and the hind legs fold in under them; a cat sinks as a loaf, the
+        # whole body at once (the hips a beat first), the paws drawn in under it. Both settle with a slight overshoot,
+        # the head lowering a little with the chest and coming back up
+        T_LD = 1.3 if cat else 1.7
+        ELB = 0.0 if cat else 1.0          # (the elbows kept down under a chest pitched onto them)
 
         def lie_down(t):
             u = t / T_LD
-            if u < 0.45:
-                return sit_down(T_SD * u / 0.45)
-            v = (u - 0.45) / 0.55
-            e = window(v, 0.05, 1.0)
-            p = body_between(sit0, rest0, e, window(v, 0.3, 1.0), window(v, 0.2, 1.0))
-            prog = {"LF": window(v, 0.0, 0.5), "RF": window(v, 0.08, 0.62), "LH": window(v, 0.3, 1.0), "RH": window(v, 0.3, 1.0)}
-            return self.ik_morph(p, legs_between(W["sit"], W["rest"], prog, {"LF": 0.05, "RF": 0.05, "LH": 0.03, "RH": 0.03}),
-                                 scaps(sit0, rest0, e))
+            e = window(u, 0.05, 0.9)
+            if cat:
+                front = ease_back((u - 0.08) / 0.8, 0.6)
+                hip = ease_back((u - 0.0) / 0.78, 0.6)
+                prog = {"LF": window(u, 0.1, 0.55), "RF": window(u, 0.18, 0.63), "LH": window(u, 0.08, 0.6), "RH": window(u, 0.16, 0.68)}
+                head = -0.06 * bump(u, 0.1, 0.8)
+            else:
+                front = ease_back((u - 0.1) / 0.52, 0.8)
+                hip = ease_back((u - 0.4) / 0.53, 1.0)
+                prog = {"LF": window(u, 0.04, 0.4), "RF": window(u, 0.12, 0.48), "LH": window(u, 0.42, 0.82), "RH": window(u, 0.5, 0.9)}
+                head = -0.1 * bump(u, 0.1, 0.7)
+            p = body_arc(idle0, rest0, e, window(u, 0.2, 1.0), window(u, 0.3, 1.0), hip, front, "idle", "rest", head=head)
+            return self.ik_morph(p, legs_between(W["idle"], W["rest"], prog, {"LF": 0.05, "RF": 0.05, "LH": 0.04, "RH": 0.04}),
+                                 scaps(idle0, rest0, e), elbow_down=ELB * bump(u, 0.0, 1.0))
         once("LieDown", T_LD, lie_down)
 
-        # GetUp: the same backwards, quicker: the fore legs push the chest up, then the haunches rise
-        T_GU = 1.1
-        once("GetUp", T_GU, lambda t: lie_down(T_LD * (1.0 - smoothstep(t / T_GU))))
+        # GetUp: the forelegs push the chest up first (the fore paws come back under it), then the hind legs extend and
+        # the hips rise; a cat rises from its loaf more evenly; the head comes up with the push
+        T_GU = 1.0 if cat else 1.1
+
+        def get_up(t):
+            u = t / T_GU
+            e = window(u, 0.0, 0.85)
+            if cat:
+                front = ease_back(u / 0.7, 0.5)
+                hip = ease_back((u - 0.1) / 0.7, 0.8)
+                prog = {"LF": window(u, 0.0, 0.45), "RF": window(u, 0.08, 0.53), "LH": window(u, 0.15, 0.65), "RH": window(u, 0.22, 0.72)}
+            else:
+                front = ease_back(u / 0.5, 0.6)
+                hip = ease_back((u - 0.28) / 0.58, 1.0)
+                prog = {"LF": window(u, 0.0, 0.35), "RF": window(u, 0.08, 0.43), "LH": window(u, 0.3, 0.75), "RH": window(u, 0.38, 0.83)}
+            p = body_arc(rest0, idle0, e, window(u, 0.0, 0.8), window(u, 0.2, 1.0), hip, front, "rest", "idle",
+                         head=0.08 * bump(u, 0.0, 0.5))
+            return self.ik_morph(p, legs_between(W["rest"], W["idle"], prog, {"LF": 0.05, "RF": 0.05, "LH": 0.05, "RH": 0.05}),
+                                 scaps(rest0, idle0, e), elbow_down=ELB * bump(u, 0.0, 1.0))
+        once("GetUp", T_GU, get_up)
 
         # Sleep: curled up nose to tail (round 2: rolled flat onto its side with the back flexed it read as a lump):
         # lying on the belly, the back bent round in a ring, the head turned
@@ -1176,6 +1285,7 @@ class Library:
             p["head_yaw"] = SL["head_yaw"]
             p["head_pitch"] = SL["head_pitch"] + 0.015 * math.sin(TAU * t / 3.0 - 0.6)
             p["head_roll"] = SL["head_roll"]
+            p["lid"] = 1.0
             p["ears"] = dict(l=[0.3, 0.2, 0.0], r=[0.3, 0.2, 0.0])
             flick(p, t, 6.0, 4.4, "l", 0.15)
             p["tail_lift"], p["tail_curl"], p["tail_side"] = -0.3, 0.0, SL["tail_side"]
@@ -1517,6 +1627,7 @@ class Library:
                 p["head_pitch"] = sit["head_pitch"] + 0.3 + 0.05 * math.sin(k)
                 p["head_roll"] = 0.25 * math.sin(k)
                 p["head_yaw"] = 0.08 * math.sin(k + 0.6)
+                p["lid"] = 0.5 + 0.1 * math.sin(k)
                 p["ears"] = dict(l=[0.25, 0.35, 0.0], r=[0.25, 0.35, 0.0])
                 for leg, ph in (("LF", 0.0), ("RF", math.pi)):
                     kn = max(0.0, math.sin(4 * k + ph))
@@ -1688,6 +1799,7 @@ class Library:
                 p["neck_pitch"] = sit["neck_pitch"] - 0.05
                 p["head_pitch"] = sit["head_pitch"] + 0.2
                 p["head_roll"] = -0.25
+                p["lid"] = 0.45
                 p["ears"] = dict(l=[0.4, 0.2, 0.2], r=[0.4, 0.2, 0.2])
                 flick(p, t, T_NE, 4.1, "l", 0.25)
                 breathe(p, 3 * t / T_NE, 1.2)
@@ -1710,6 +1822,7 @@ class Library:
                 p["scale"]["chest"] = p["scale"].get("chest", 1.0) * (1.0 + 0.03 * sigh)
                 p["neck_pitch"], p["head_pitch"] = CR["neck"] + 0.06 * sigh, CR["head"] + 0.05 * sigh
                 p["head_yaw"] = 0.05 * math.sin(k)
+                p["lid"] = 0.4 - 0.15 * sigh
                 p["ears"] = dict(l=[0.2, 0.15, 0.1], r=[0.2, 0.15, 0.1])
                 flick(p, t, T_CR, 2.3, "r", 0.3)
                 flick(p, t, T_CR, 6.6, "l", 0.25)
@@ -1736,6 +1849,7 @@ class Library:
                 p["head_roll"] = 0.2 * math.sin(k)
                 p["roll"] = 0.04 * math.sin(k)
                 p["jaw"] = 0.05
+                p["lid"] = 0.5 + 0.08 * math.sin(k)
                 p["ears"] = dict(l=[0.45, 0.25, 0.25], r=[0.45, 0.25, 0.25])
                 breathe(p, 2 * t / T_DP, 1.0)
                 p["tail_lift"], p["tail_curl"], p["tail_side"] = -0.4, 0.0, 0.0

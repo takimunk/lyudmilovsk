@@ -70,6 +70,10 @@ public:
 	 *  the activity's own. Only a still clip the breed has is taken (a body imported before it keeps the old one). */
 	void SetMomentClip(FName InClip) { MomentClip = InClip; }
 
+	/** Lying or sitting in the sun (its life's goal Bask; AAnimalLifeRenderer::Drive every frame): the lids hang half
+	 *  down and it blinks slowly. */
+	void SetBasking(bool bInBasking) { bBasking = bInBasking; }
+
 	/** A bark, a meow, a hiss, a growl: the mouth opens with it. */
 	UFUNCTION(BlueprintCallable, Category = "Animal")
 	void Vocalize(FName Sound);
@@ -180,6 +184,17 @@ private:
 	FVector SentShift[2] = { FVector(1e6), FVector(1e6) };
 	void UpdateEyes();
 	void TickEyes(float DeltaSeconds);
+	/** The eyelids (a body with lid_l / lid_r: animal_bodies.json "lids"): where they rest by what it does (shut asleep,
+	 *  heavy lying in the sun or stroked, wide when afraid), and the blinks on top: every 2-6 s, sometimes twice, slow
+	 *  and long when drowsy, a cat's slow blink at someone it trusts. A few floats a body, no allocation. */
+	void TickLids(float DeltaSeconds);
+	float LidCloseDeg = 0.f, LidPush = 1.f;
+	float LidOutDeg[2] = { 0.f, 0.f };
+	float LidRest = 0.f;
+	/** s into the blink playing (< 0: none), its length, the wait till the next, and a second one to follow. */
+	float BlinkT = -1.f, BlinkLen = 0.18f, BlinkWait = 2.f;
+	bool bBlinkAgain = false;
+	bool bBasking = false;
 
 	UAnimalAnimInstance* Anim() const;
 	UAnimSequence* Clip(FName Name) const;
