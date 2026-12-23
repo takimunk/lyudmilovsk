@@ -384,14 +384,14 @@
   },
   {
    "pos": [
-    -0.911,
-    10.575,
-    5.9
+    -0.242,
+    9.524,
+    5.57
    ],
-   "lumens": 320,
-   "colour": "#FFCF9A",
+   "lumens": 260,
+   "colour": "#FFC27A",
    "kind": "public",
-   "radius": 6.0
+   "radius": 3.6
   },
   {
    "pos": [
@@ -408,12 +408,12 @@
    "pos": [
     -3.515,
     14.667,
-    5.57
+    5.62
    ],
-   "lumens": 470,
-   "colour": "#FFC285",
+   "lumens": 400,
+   "colour": "#FFB874",
    "kind": "public",
-   "radius": 5.5
+   "radius": 4.3
   }
  ],
  "things": [
@@ -5415,7 +5415,7 @@
  ],
  "tris": {
   "shell": 5514,
-  "detail": 31937,
+  "detail": 33312,
   "windows": 696,
   "dress": 3020
  }
