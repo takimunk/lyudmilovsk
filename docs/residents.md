@@ -259,6 +259,96 @@ root length, a random heading, a 10-35 degree lean off the scalp and jittered ti
 Open: the long coat cut has a robe-like collar; caps still have some dome height; the
 jacket cut's hem is slightly ragged.
 
+## Winter looks
+
+Every person has a second model for December-February and frost, `W_<key>` next to the October `R_<key>` (a CAST
+person's too: `W_khuazhev_aslan` beside `Khuazhev_aslan`). Same person: body, face, hair, skin, eyes, glasses, beard,
+expression and story items are the October look's; only the clothes and the accessories change.
+
+```sh
+python3 blender/residents/looks.py --season winter      # cache/looks_winter.json + Content/PeopleData/town_looks_winter.json
+for i in 0 1 2 3; do Blender -b -P blender/residents/build_residents.py -- \
+    --looks blender/residents/cache/looks_winter.json --shard $i/4 & done; wait      # export/W_<key>.glb + .json
+python3 blender/residents/check_export.py --looks unreal/Lyudmilovsk/Content/PeopleData/town_looks_winter.json
+```
+
+`looks.py --season winter` draws every October look first (as always) and derives the winter one from it
+(`winter_look`, its own random stream `winter<WINTER_VERSION>`), so nothing October moves: `looks.json`,
+`town_looks.json`, their hashes and the October models stay byte for byte (the winter run doesn't even write the
+October files). Same atlases and layout (no new tile), same three sections, same 24k budget; the build only takes the
+other looks file and writes the models under their `W_` names, with their own sidecars and hashes, so both seasons
+live in one `export/` and build incrementally.
+
+- **Coat**: always `punkduck_coat`, closed; October's colour where they wore one (recognisable), else drawn like an
+  October coat; the doctors' and nurses' white coat becomes an ordinary one. Cut: October's long or car coat stays,
+  the rest draw long/car (children car, some jackets).
+- **Boots**: `punkduck_winter_boots` for everybody. **Legs**: shorts become jeans (`WINTER_SHORTS`); under a skirt or a
+  dress knitted tights (`tights_knit`: the ribbed `acc/knit` tile, October's tights colour).
+- **Hats** (`winter_hat`): children a beanie with a bobble (`knit_beanie:bobble`), young people beanies, grown men more
+  and more often a fur hat with the age (`fur_hat`: an ushanka with the flaps tied up, a fur drum round the head),
+  women a beanie, a round fur hat (`fur_hat:round`) or, older, a woollen headscarf (`headscarf:wool`: felt tile);
+  October's beanie stays, some older men keep their flat cap; ~94 % wear something on the head. Story hats stay
+  (the captain's white cap, the engineer's beanie: `CAST`/`SHIP_CAST` `acc`). Sun hats, baseball caps, the fishing hat,
+  chef's toques, sunglasses and aprons go (story aprons too: the bib apron's neck strap stood off the coat's collar; and no fur hats on children, they read as berets). Hair goes under every hat as in October
+  (`press_under_hat`; `fur_hat` is in `HAT_KINDS`).
+- **Scarf** for ~75 % (knitted, a colour that stands out from the coat; now and then the beanie matches it). In a
+  winter look the scarf is the top layer of `hide_under_layers` (`SCARF_LAYER`): the coat's collar under it is pushed
+  in or hidden and never pokes through (October scarves are left as they were).
+- Colours: `WINTER_PALETTES` in looks.py (wool, children's wool, elders' wool, fur).
+
+What the game reads: `Content/PeopleData/town_looks_winter.json`, `{key: {"model": "Town/W_<key>", "hash"}}` with
+the same keys as `town_looks.json`. The models belong in `/Game/Characters/Humans/Town/W_<key>/SK_W_<key>` (the
+October import's materials and atlases).
+
+Import (Mac, after the October one): `RES_SEASON=winter unreal/scripts/import_residents.sh` (same options; it reads
+`town_looks_winter.json`, the glbs `blender/residents/export/W_*.glb`; `--prune` does nothing in winter mode).
+
+In the game (`UPeopleLifeSubsystem::ResolveModels`, cvar `lyud.People.WinterDress`): -1 (default) townsfolk wear
+their winter model from December to February, from mid-November to 20 March below +1 C outdoors (back above +4), and
+in October/November/March/April below -4 C (back above -1); 0 always October, 1 always winter. Only where the `W_`
+model is imported, else their October one (the winter import may come later: until then nothing changes). A change of
+season is put on at most once a game day, at once when the cvar is switched, and never in sight: each body still in
+the other look is handed back only once it is hidden or hasn't been drawn for 1.5 s (up to 8 a second), then taken
+again in the new look. The story's people (not `bTown`) keep their own model for now.
+Memory and draws: one model per person drawn, as in October (3 sections); disk ~1.2 GB more for the 940.
+
+## Close-up pass 2026-12-23 (build 8, off by default)
+
+120 residents (every age band, sex, ancestry, hair style, beard, glasses and hat) were rendered at close range
+(Cycles, head front, 3/4 in daylight and in a low warm sun, both hands; `faults.md` in the previews folder
+residents-winter-1222/closeup/ has the ranked list). What build 8 changes, all behind one switch so the October
+models (build 7) stay byte for byte what they are:
+
+- **Lids** (`atlases.py --next`, `skin_paint`): MakeHuman paints the lids round the opening a pale blue-grey, and
+  build 7's open eyes show more of them: a light grey ring round every eye. The lid inside the opening takes the
+  colour of the lid skin round it, a little deeper and rosier. Only the Skin atlas's pixels change; the layout (and
+  the layout id the models point into) is the same.
+- **Lower lashes** (`shorten_lower_lashes`): they stood out of the lid and caught the sky as a white comb under the
+  eye; each vertex now keeps 40 % of its height over the lid skin, so they lie along the lid as a lash line.
+- **Light brows and beards** (`light_hair_tint`, used by `brow_tint` and `beard_rgb`): blond, grey and white brows
+  read as pale bars and light beards as white paint spatter, worst on dark skin (the strands are opaque in the masked
+  Hair material). Above a knee their tint keeps 30 % (brows) / 35 % (beards) of the rest and is capped at the face's
+  own colour (brows) or 1.6 times it (beards), from `SKIN_FACE_LUM` (each skin tile's face luminance) times the
+  look's `skin_tint` and `skin_rgb`. Grey is warmed a little. looks.py is untouched (`brow_rgb` stays the look's).
+- **Resting lids** (`next_lid`, `NEXT_LIDS`): the upper-lid lift of build 7 (`eye-*-opened-up`) is halved and the
+  backwards closure kept at 40 %: white showed above the iris all round, a stare, on about half the faces.
+- **Wrists in the cuffs** (`wrist_masks`, `hide_body_under`): the garments' delete groups (MPFB's MASK modifiers)
+  and the ray test cut the forearm in a zigzag, and its torn skin edge showed just inside the cuff (side view, from
+  below; 14 of the 120, mostly kids' and elders' jackets). On the forearms and hands the delete groups give back
+  three edge rings, and the ray test keeps the body three rings deeper. About 380 more Skin triangles on average;
+  the budget loop takes them off the clothes (still 24k, three sections). Not fixed: on ~10 % of the coats a flap of
+  the wrist lies outside the sleeve near the hem (body through the garment); it needs the forearm pushed inside.
+
+To build it: `RES_NEXT=1` (or `--next`) for both `atlases.py` and `build_residents.py`; the sidecars say `build: 8`,
+so a build without the switch rebuilds those models back to 7, and the other way round. Check October first:
+`python3 blender/residents/looks.py` leaves `town_looks.json` unchanged and a default build of any person is the same
+glb as before (BUILD_VERSION 7, same hash and atlas id). A full rebuild is every model (940 x ~6-9 s on four cores,
+about 25-30 minutes, plus ~2 minutes for the atlases) and a re-import of the atlases and all models in Unreal.
+
+Not fixed (in faults.md): hair shells with hard edges and dark insides (bob01/bob02/short03/braid01), bob02's dark
+crown parting and the side lock by the eye, the beard tile's patchy coverage at any colour, the baseball cap's flat
+brim, the fishing hat dropped for its wearers (`add_accessories`), the wrist through the cuff (above).
+
 ## Limits and next steps
 
 - The Skin atlas has 1024 px tiles (`--skin-tile`, 8192 x 4096, the Mac's MakeHuman skins are 2048 px), the other
@@ -266,7 +356,7 @@ jacket cut's hem is slightly ragged.
   "brown" iris (378 people) is a saturated red and "deepblue" violet: `atlases.py` IRIS_FIX turns them brown and blue.
 - On the Mac `build_residents.py` needs Pillow in Blender's python for the accessories (hats, glasses, bags,
   beards): without it every model fails (it used to be exported without them).
-- One outfit all year (autumn clothes); seasonal variants would be a second build per person.
+- Two outfits: October (`R_`) and winter (`W_`, "Winter looks"); spring/summer would be a third build per person.
 - The eyeballs are real geometry on the eye bones, but nothing turns those bones yet (the cast's gaze works through
   their face material); the head still turns toward what they look at. Since `rest_fix.py` every resident's eye
   bones share the clips' rest, so one eye-aim in the AnimBP would work on all of them.

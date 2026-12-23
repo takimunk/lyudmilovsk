@@ -903,6 +903,187 @@ def game_model(look):
     return look["model"] if look["key"] in CAST else "Town/" + look["model"]
 
 
+# ----------------------------------------------------------------------------------------------- winter
+
+# The winter look (`--season winter`): the same person (body, face, hair, skin, glasses, beard, story items) dressed
+# for December-February frost, derived from the October look with its own random stream, so October looks never move.
+# A second model per person, W_<key> (docs/residents.md "Winter looks").
+WINTER_VERSION = 1
+WINTER_PALETTES = {
+    # knitted hats and scarves: wool colours, a few brighter accents
+    "wool": [((0.80, 0.76, 0.68), 2), ((0.42, 0.42, 0.43), 2), ((0.16, 0.16, 0.18), 1.6), ((0.15, 0.20, 0.34), 1.6),
+             ((0.48, 0.12, 0.13), 1.4), ((0.62, 0.46, 0.14), 0.9), ((0.18, 0.32, 0.24), 1), ((0.70, 0.18, 0.12), 0.8),
+             ((0.46, 0.56, 0.66), 0.9), ((0.36, 0.24, 0.18), 1), ((0.55, 0.32, 0.42), 0.6), ((0.25, 0.40, 0.44), 0.6)],
+    "wool_kid": [((0.82, 0.20, 0.15), 2), ((0.16, 0.42, 0.78), 2), ((0.92, 0.74, 0.16), 1.5), ((0.26, 0.60, 0.30), 1.5),
+                 ((0.86, 0.46, 0.64), 1.5), ((0.92, 0.52, 0.16), 1), ((0.85, 0.84, 0.80), 1), ((0.18, 0.55, 0.58), 1)],
+    "wool_elder": [((0.40, 0.36, 0.32), 2), ((0.24, 0.24, 0.27), 2), ((0.50, 0.20, 0.20), 1.4), ((0.18, 0.22, 0.32), 1.6),
+                   ((0.62, 0.58, 0.52), 1.4), ((0.34, 0.24, 0.30), 0.8), ((0.30, 0.34, 0.26), 0.8)],
+    # fur hats: mink and rabbit browns, grey, black
+    "fur": [((0.30, 0.20, 0.13), 2.5), ((0.17, 0.12, 0.09), 2), ((0.42, 0.40, 0.38), 1.5), ((0.09, 0.08, 0.08), 1.5),
+            ((0.50, 0.38, 0.26), 1), ((0.62, 0.58, 0.52), 0.5)],
+}
+WINTER_DROP = {"baseball_cap", "sun_hat", "mindfront_fishing_hat_01", "chef_toque", "glasses:sun", "waist_apron",
+               "bib_apron"}
+WINTER_HEADS = ("flat_cap", "knit_beanie", "baseball_cap", "sun_hat", "headscarf", "chef_toque",
+                "mindfront_fishing_hat_01", "fur_hat")
+WINTER_SHORTS = {"punkduck_short_jeans": "punkduck_tight_jeans"}       # shorts never: jeans
+
+
+def wpal(rnd, name, amount=0.06):
+    return jitter(rnd, [round(c, 3) for c in pick(rnd, WINTER_PALETTES[name])], amount)
+
+
+def winter_hat(rnd, look, old_head):
+    hat = _winter_hat(rnd, look, old_head)
+    if hat == "fur_hat" and (look["sex"] == "f" and rnd.random() < 0.75):
+        hat = "fur_hat:round"                                   # a soft round fur hat rather than an ushanka
+    return hat
+
+
+def _winter_hat(rnd, look, old_head):
+    """The warm thing on the head (an accessory string) or None: kids a bobble beanie, young people a beanie, grown men
+    often a fur hat, older women a woollen headscarf, a knitted or a fur hat; October's beanie and some flat caps stay."""
+    sex, age, style = look["sex"], look["age"], look["style"]
+    bald = not look.get("hair")
+    if old_head == "knit_beanie":
+        return "knit_beanie:bobble" if age < 13 else "knit_beanie"
+    if old_head == "flat_cap" and sex == "m" and age >= 40 and rnd.random() < 0.45:
+        return "flat_cap"
+    if old_head == "headscarf":
+        return "headscarf:wool"
+    if age < 13:
+        return pick(rnd, [("knit_beanie:bobble", 8), ("knit_beanie", 1.5)])     # (a fur hat read as a beret on a child)
+    if age < 18:
+        return pick(rnd, [("knit_beanie", 6), ("knit_beanie:bobble", 1.5 if sex == "f" else 0.3), (None, 0.8)])
+    if sex == "m":
+        if age < 30:
+            return pick(rnd, [("knit_beanie", 7), ("fur_hat", 1), (None, 0.3 if bald else 1.2)])
+        k = clamp((age - 30) / 35, 0, 1)
+        return pick(rnd, [("knit_beanie", 4.5 - 2.5 * k), ("fur_hat", 3 + 3 * k), ("flat_cap", 0.4 + 0.8 * k),
+                          (None, 0.1 if bald else 0.7)])
+    if age < 30:
+        return pick(rnd, [("knit_beanie", 6), ("knit_beanie:bobble", 1.5), ("fur_hat", 0.8), (None, 1)])
+    if age < 58:
+        return pick(rnd, [("knit_beanie", 4), ("fur_hat", 3), ("headscarf:wool", 0.8), (None, 0.8)])
+    return pick(rnd, [("headscarf:wool", 4), ("knit_beanie", 2), ("fur_hat", 2.5), (None, 0.3)])
+
+
+def winter_look(look, seed):
+    """The winter look of a person from their October look (see WINTER_VERSION)."""
+    import copy
+    key = look["key"]
+    rnd = rng_for(seed, key, "winter%d" % WINTER_VERSION)
+    fixed = CAST.get(key) or SHIP_CAST.get(key) or {}
+    w = copy.deepcopy(look)
+    w["season"] = "winter"
+    w["model"] = "W_" + model_name(key)[2:]
+    age, style = look["age"], look["style"]
+    kid = age < 13
+    # clothes: the body garments stay (shorts become jeans), a closed warm coat over them, winter boots
+    body = [WINTER_SHORTS.get(g, g) for g in look["clothes"]
+            if W.GARMENTS[g]["kind"] not in ("shoes", "outer", "hat")]
+    old_cut = look.get("cuts", {}).get("punkduck_coat")
+    white = "punkduck_coat" in look["clothes"] and look["tints"].get("punkduck_coat:outer") == [0.93, 0.93, 0.92]
+    if old_cut in ("long", "car") and not white:
+        cut = old_cut
+    elif kid:
+        cut = pick(rnd, [("car", 3), ("jacket", 1)])
+    elif style in ("work", "sport"):
+        cut = pick(rnd, [("car", 3), ("long", 0.6), ("jacket", 1.2)])
+    elif style in ("elder", "smart"):
+        cut = pick(rnd, [("long", 2.5), ("car", 2.5)])
+    else:
+        cut = pick(rnd, [("long", 1.5), ("car", 3), ("jacket", 0.5)])
+    w["clothes"] = body + ["punkduck_coat", "punkduck_winter_boots"]
+    w["cuts"] = {"punkduck_coat": cut}
+    tints = {k: v for k, v in look["tints"].items() if k.split(":")[0] in body}
+    for g in body:                                            # a swapped garment (shorts -> jeans) keeps its colour
+        if g not in look["clothes"]:
+            src = next(o for o, n in WINTER_SHORTS.items() if n == g)
+            for k, v in look["tints"].items():
+                if k.startswith(src + ":"):
+                    tints[g + k[len(src):]] = v
+    coat = look["tints"].get("punkduck_coat:outer")
+    if coat is None or white:
+        pal = "kid_coat" if kid else ("coat_elder" if style == "elder" else "coat")
+        coat = worn(rnd, jitter(rnd, palette(rnd, pal), 0.08), style, age)
+    tints["punkduck_coat:outer"] = coat
+    tints["punkduck_winter_boots:shoes"] = look["tints"].get("punkduck_winter_boots:shoes") or \
+        worn(rnd, jitter(rnd, palette(rnd, "boots"), 0.08), style, age)
+    w["tints"] = tints
+    # no bare legs: a skirt or a dress gets warm knitted tights (October's colour where there were any)
+    if any(g in BARE_LEGS for g in body):
+        w["tights"] = look.get("tights") or tights_for(rnd, body, age, style)
+        w["tights_knit"] = True
+    else:
+        w.pop("tights", None)
+    # accessories: the story's stay; sun and work hats, sunglasses and aprons go; a warm hat and a scarf come
+    story = set(fixed.get("acc", [])) - {"bib_apron", "waist_apron"}     # (an apron's neck strap stood off the coat)
+    acc = [a for a in look["accessories"] if a in story or a not in WINTER_DROP]
+    old_head = next((a.split(":")[0] for a in look["accessories"] if a.split(":")[0] in WINTER_HEADS), None)
+    if not any(a.split(":")[0] in WINTER_HEADS for a in acc if a in story):
+        acc = [a for a in acc if a.split(":")[0] not in WINTER_HEADS]
+        hat = winter_hat(rnd, w, old_head)
+        if hat:
+            acc.append(hat)
+    apron = any(a.split(":")[0] in ("bib_apron", "waist_apron") for a in acc)     # its neck strap stood off a scarf
+    if "scarf" not in acc and not apron and rnd.random() < (0.7 if kid else (0.6 if style == "elder" else 0.8)):
+        acc.append("scarf")
+    if any(a in ("bib_apron", "waist_apron") for a in acc):    # a story apron goes over a short coat
+        w["cuts"]["punkduck_coat"] = "jacket"
+    acc_tints = {a: t for a, t in look["accessory_tints"].items() if a in acc}
+    coat_l = sum(coat) / 3
+    for a in acc:
+        base, _, st = a.partition(":")
+        if a in acc_tints or base in ("glasses", "mustache", "short_beard", "full_beard", "cane"):
+            continue
+        if base == "fur_hat":
+            acc_tints[a] = wpal(rnd, "fur", 0.05)
+        elif base in ("knit_beanie", "scarf", "headscarf"):
+            pal = "wool_kid" if kid else ("wool_elder" if style == "elder" else "wool")
+            t = wpal(rnd, pal)
+            for _ in range(3):                                 # a scarf that stands out from the coat a little
+                if base != "scarf" or abs(sum(t) / 3 - coat_l) > 0.08:
+                    break
+                t = wpal(rnd, pal)
+            acc_tints[a] = t
+        else:
+            acc_tints[a] = jitter(rnd, palette(rnd, "coat"))
+    if "scarf" in acc_tints and any(a.startswith("knit_beanie") for a in acc) and rnd.random() < 0.35:
+        hat = next(a for a in acc if a.startswith("knit_beanie"))   # a knitted set: the hat matches the scarf
+        acc_tints[hat] = list(acc_tints["scarf"])
+    w["accessories"] = acc
+    w["accessory_tints"] = acc_tints
+    w["hash"] = hashlib.sha1(json.dumps({k: v for k, v in w.items() if k not in ("genes", "hash")},
+                                        sort_keys=True).encode()).hexdigest()[:12]
+    return w
+
+
+def game_model_winter(look):
+    return "Town/" + look["model"]
+
+
+def write_winter(looks, a):
+    out = a.out if a.out != os.path.join(HERE, "cache", "looks.json") else os.path.join(HERE, "cache", "looks_winter.json")
+    game_out = a.game_out if a.game_out != os.path.join(PEOPLE, "town_looks.json") else \
+        os.path.join(PEOPLE, "town_looks_winter.json")
+    wl = {k: winter_look(lk, a.seed) for k, lk in looks.items()}
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump({"seed": a.seed, "version": VERSION, "winter_version": WINTER_VERSION, "season": "winter",
+                   "looks": wl}, f, indent=1, sort_keys=True)
+    game = {"_doc": "Each person's WINTER model (December-February, frost), made by blender/residents (docs/residents.md "
+                    "'Winter looks'): the same person as their October model in town_looks.json (same keys), in a warm "
+                    "coat, hat, scarf and winter boots. Imported into /Game/Characters/Humans/Town/W_<key>/SK_W_<key>.",
+            "seed": a.seed, "version": VERSION, "winter_version": WINTER_VERSION,
+            "people": {k: {"model": game_model_winter(lk), "hash": lk["hash"]} for k, lk in sorted(wl.items())}}
+    with open(game_out, "w", encoding="utf-8") as f:
+        json.dump(game, f, indent=1, sort_keys=True)
+    print("looks: %d winter looks -> %s, %s" % (len(wl), os.path.relpath(out, ROOT), os.path.relpath(game_out, ROOT)))
+    if a.summary:
+        summary(wl)
+
+
 def summary(looks):
     from collections import Counter
     c = Counter()
@@ -931,6 +1112,9 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "cache", "looks.json"))
     ap.add_argument("--game-out", default=os.path.join(PEOPLE, "town_looks.json"))
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--season", choices=("october", "winter"), default="october",
+                    help="winter: the winter looks (W_<key>) derived from the October ones, into looks_winter.json and "
+                         "town_looks_winter.json; the October files are not written")
     a = ap.parse_args()
     tf = a.townsfolk
     nm = a.names
@@ -943,6 +1127,9 @@ def main():
     looks.update(make_cast(load_json(a.people)["people"], a.seed, names))
     if os.path.isfile(a.ship):
         looks.update(make_ship(load_json(a.ship)["people"], a.seed, names))
+    if a.season == "winter":
+        write_winter(looks, a)
+        return
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump({"seed": a.seed, "version": VERSION, "looks": looks}, f, indent=1, sort_keys=True)
