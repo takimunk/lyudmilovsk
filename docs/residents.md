@@ -349,7 +349,8 @@ folder residents-winter-1222/next/):
   low on the sides, 0.22 at the front edge by the face), moved along the direction away from the body smoothed over
   2.5 cm, so the layers keep their order and only the gaps and the stand-off shrink; the side wall's front edge goes
   back 3.5 cm behind the front of the eyes, along the temple. `atlases.py --next` evens out the tile's own shading
-  (`HAIR_EVEN`: the dark roots of the strips at the parting).
+  (`HAIR_EVEN`: the dark roots of the strips at the parting). Its shading normals lean 70 % towards the outward direction from the head's centre
+  (`hair_normals`, custom normals in the glb; tried on bob01 too, where its fringe side went darker: bob02 only).
 - **bob01**: the same (keep 0.8 / 0.32 / 0.15): the flaps that stood off the cheeks like a helmet's, their dark inside
   a black slab in every 3/4 view, come in along the cheeks, the jaw and the nape. Its front edge is not moved back (the
   fringe would notch). The slimming try of round 1 creased the shell because it moved each vertex along its own
