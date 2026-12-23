@@ -12,6 +12,7 @@
 #include "ForestFloorMeshes.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Hash/CityHash.h"
 #include "Kismet/KismetMaterialLibrary.h"
 #include "LandscapeHeightfieldCollisionComponent.h"
 #include "LandscapeProxy.h"
@@ -56,6 +57,8 @@ static TAutoConsoleVariable<float> CVarFloorRime(TEXT("lyud.ForestFloor.Rime"), 
 static TAutoConsoleVariable<int32> CVarFloorGuard(TEXT("lyud.ForestFloor.Guard"), 1,
 	TEXT("1: the floor lies only on wild forest ground, 15 m from anything built, among enough trees. Tests: 0 anywhere the terrain mask allows, as before; -1 as before on a ground built without the mask's forest channel (any landscape among any trees)."));
 static TAutoConsoleVariable<float> CVarFloorDry(TEXT("lyud.ForestFloor.Dry"), -1.f, TEXT("Force drought on the litter 0..1 (negative: the weather's)."));
+static TAutoConsoleVariable<int32> CVarFloorIncremental(TEXT("lyud.ForestFloor.Incremental"), 1,
+	TEXT("1: a relayout sends only the instances whose pieces came into or left a kind's ring (kinds with no change are left alone, no render state is made again). 0: every kind is cleared and sent again in full at every relayout, as before."));
 
 namespace
 {
@@ -189,6 +192,17 @@ struct AForestFloor::FKind
 	float Sink = 0.f;
 	/** Logs, stumps, boulders, branches, roots: they need a real wood about them. */
 	bool bBig = false;
+	/** What LayCell knows it by (its species' name, else its own) and whether it is roots, made once (EnsureKinds): LayCell
+	 *  made both strings for every kind in every cell it laid, ~35 cells a frame while a relayout lays out. */
+	FString LayName;
+	bool bRoots = false;
+	/** The incremental commit's books: what each instance shows (a cell's piece; the falling leaves: a key per leaf),
+	 *  the instances whose piece is gone (waiting for the next commit) and whether the last commit had snow to bury by. */
+	TArray<FSlotOwner> Slots;
+	TArray<uint64> FallingKeys;
+	TArray<int32> FreeSlots;
+	bool bSnowAtCommit = false;
+	int32 LastTouched = 0;
 };
 
 namespace
@@ -827,6 +841,8 @@ void AForestFloor::EnsureKinds()
 	{
 		Kinds[I]->Comp = Comps.Add(MakeComp(this, I));
 		const FString Nm = Kinds[I]->Name.ToString();
+		Kinds[I]->LayName = Kinds[I]->Species.IsNone() ? Nm : Kinds[I]->Species.ToString();
+		Kinds[I]->bRoots = Nm.StartsWith(TEXT("Roots_"));
 		Kinds[I]->bBig = Kinds[I]->Type == EKindType::Debris && (Kinds[I]->bCollision || Nm.StartsWith(TEXT("Branch_")) || Nm.StartsWith(TEXT("Roots_")));
 		BuildKind(*Kinds[I]);
 		MaxReach = FMath::Max(MaxReach, Kinds[I]->Cull);
@@ -1186,7 +1202,7 @@ void AForestFloor::LayCell(const FIntPoint& C, FCell& Cell, int32 Band)
 		FKind& K = *Kinds[KI];
 		if (K.Band != Band || K.Type == EKindType::Falling) continue;
 		const uint32 KS = HashCombineFast(CellKey, GetTypeHash(K.Name));
-		if (K.Name.ToString().StartsWith(TEXT("Roots_")))
+		if (K.bRoots)
 		{
 			// roots round the feet of old trees standing in this cell, a kind per bark
 			ForTreesNear(Mid, CellSize * 0.75f, [&](const FTreeRef& T, float D)
@@ -1255,7 +1271,7 @@ void AForestFloor::LayCell(const FIntPoint& C, FCell& Cell, int32 Band)
 		}
 		// everything else: a density per m2 here from the stand, the light and patches over metres
 		const float Wet = Mask ? Mask->GetWetness(Mid) : 0.f;
-		const FString Nm = K.Species.IsNone() ? K.Name.ToString() : K.Species.ToString();
+		const FString& Nm = K.LayName;
 		// what the kind is, and its patch seed, found once per kind here, not per candidate piece (string compares and a hash)
 		enum class EWant : uint8 { Bilberry, Lingonberry, Heather, Bracken, BucklerFern, WoodSorrel, FeatherMoss, HaircapMoss, ReindeerLichen,
 			WavyHairGrass, Seedling, Cushion, Wood, Other };
@@ -1310,13 +1326,73 @@ void AForestFloor::LayCell(const FIntPoint& C, FCell& Cell, int32 Band)
 	Cell.Bands |= (uint8)(1 << Band);
 }
 
-void AForestFloor::CommitKind(int32 Index)
+int32 AForestFloor::CommitKind(int32 Index)
+{
+	const int32 Touched = CVarFloorIncremental.GetValueOnGameThread() > 0 ? CommitKindIncremental(Index) : CommitKindFull(Index);
+	Kinds[Index]->LastTouched = Touched;
+	CommitCount++;
+	TouchedCount += Touched;
+	return Touched;
+}
+
+void AForestFloor::GatherFalling(TArray<uint64>* OutKeys)
+{
+	// leaves falling under the deciduous crowns round the camera: the material moves them; here only where and how high
+	FKind* Falling = nullptr;
+	for (FKind* Kd : Kinds) if (Kd->Type == EKindType::Falling) Falling = Kd;
+	if (!Falling) return;
+	const float Day = CurrentDay();
+	const bool bGuard = CVarFloorGuard.GetValueOnGameThread() > 0;
+	int32 N = 0;
+	ForTreesNear(Centre, Falling->Cull, [&](const FTreeRef& T, float D)
+	{
+		const FTreeClass& Cl = GClasses[T.Class];
+		if (Cl.bConifer || N >= 600 || (bGuard && !T.bWild)) return;
+		const float Rate = SmoothStep(Cl.DropStart - 10.f, Cl.DropStart + 5.f, Day) * (1.f - SmoothStep(Cl.Bare - 5.f, Cl.Bare + 3.f, Day));
+		const int32 Count = FMath::RoundToInt(Rate * 14.f);
+		for (int32 I = 0; I < Count; I++)
+		{
+			const uint32 H = (uint32)(T.At.X * 7.f + T.At.Y * 13.f) + I * 7919;
+			const float A = Hash01(H, 1) * 2.f * PI, R = FMath::Sqrt(Hash01(H, 2)) * T.Crown;
+			const FVector At(T.At.X + FMath::Cos(A) * R, T.At.Y + FMath::Sin(A) * R, T.At.Z);
+			if (bGuard && SiteAt(At) <= 0.f) continue;
+			CommitXfs.Add(FTransform(FRotator(0.f, Hash01(H, 3) * 360.f, 0.f), At, FVector(1.f)));
+			CommitCustom.Add(T.Height * (0.45f + 0.4f * Hash01(H, 4)));   // the height it falls from
+			CommitCustom.Add(Hash01(H, 5));                                // its phase
+			if (OutKeys)
+			{
+				// a leaf is its tree (where it stands, exactly) and its number under it: the same leaf at the same place
+				// every time it is laid out, so a relayout keeps the leaves that stay
+				struct { float LeafX, LeafY, LeafZ; int32 LeafNo; } Id = { T.At.X, T.At.Y, T.At.Z, I };
+				OutKeys->Add(CityHash64((const char*)&Id, sizeof(Id)));
+			}
+			N++;
+		}
+	});
+}
+
+bool AForestFloor::ReleaseCellKind(FCell& Cell, int32 Index)
+{
+	if (!Cell.ByKind.IsValidIndex(Index) || !Cell.ShownByKind.IsValidIndex(Index) || Cell.ShownByKind[Index] == 0 || !Kinds.IsValidIndex(Index)) return false;
+	FKind& K = *Kinds[Index];
+	for (FCellItem& It : Cell.ByKind[Index])
+	{
+		if (It.Slot == INDEX_NONE) continue;
+		if (K.Slots.IsValidIndex(It.Slot)) K.Slots[It.Slot].Item = INDEX_NONE;
+		K.FreeSlots.Add(It.Slot);
+		It.Slot = INDEX_NONE;
+	}
+	Cell.ShownByKind[Index] = 0;
+	return true;
+}
+
+int32 AForestFloor::CommitKindFull(int32 Index)
 {
 	FKind& K = *Kinds[Index];
 	UHierarchicalInstancedStaticMeshComponent* C = Comps[K.Comp];
 	if (!K.Mesh)
 	{
-		return;
+		return 0;
 	}
 	const ULyudWinterSubsystem* Winter = ULyudWinterSubsystem::Get(this);
 	const bool bSnow = Winter && Winter->IsReady() && Winter->GetNow().LevelCm > 0.5f;
@@ -1325,46 +1401,39 @@ void AForestFloor::CommitKind(int32 Index)
 	TArray<float>& Custom = CommitCustom;
 	Xfs.Reset();
 	Custom.Reset();
+	// the incremental books start again from what this commit sends (instance I is the I-th piece added below)
+	K.Slots.Reset();
+	K.FallingKeys.Reset();
+	K.FreeSlots.Reset();
+	K.bSnowAtCommit = bSnow;
 	const float Reach2 = FMath::Square(K.Cull + Margin);
 	if (K.Type == EKindType::Falling)
 	{
-		// leaves falling under the deciduous crowns round the camera: the material moves them; here only where and how high
-		const float Day = CurrentDay();
-		const bool bGuard = CVarFloorGuard.GetValueOnGameThread() > 0;
-		int32 N = 0;
-		ForTreesNear(Centre, K.Cull, [&](const FTreeRef& T, float D)
-		{
-			const FTreeClass& Cl = GClasses[T.Class];
-			if (Cl.bConifer || N >= 600 || (bGuard && !T.bWild)) return;
-			const float Rate = SmoothStep(Cl.DropStart - 10.f, Cl.DropStart + 5.f, Day) * (1.f - SmoothStep(Cl.Bare - 5.f, Cl.Bare + 3.f, Day));
-			const int32 Count = FMath::RoundToInt(Rate * 14.f);
-			for (int32 I = 0; I < Count; I++)
-			{
-				const uint32 H = (uint32)(T.At.X * 7.f + T.At.Y * 13.f) + I * 7919;
-				const float A = Hash01(H, 1) * 2.f * PI, R = FMath::Sqrt(Hash01(H, 2)) * T.Crown;
-				const FVector At(T.At.X + FMath::Cos(A) * R, T.At.Y + FMath::Sin(A) * R, T.At.Z);
-				if (bGuard && SiteAt(At) <= 0.f) continue;
-				Xfs.Add(FTransform(FRotator(0.f, Hash01(H, 3) * 360.f, 0.f), At, FVector(1.f)));
-				Custom.Add(T.Height * (0.45f + 0.4f * Hash01(H, 4)));   // the height it falls from
-				Custom.Add(Hash01(H, 5));                                // its phase
-				N++;
-			}
-		});
+		GatherFalling(&K.FallingKeys);
 	}
 	else
 	{
-		for (const TPair<FIntPoint, FCell>& P : Cells)
+		for (TPair<FIntPoint, FCell>& P : Cells)
 		{
-			const FCell& Cell = P.Value;
-			if (!(Cell.Bands & (1 << K.Band)) || !Cell.ByKind.IsValidIndex(Index)) continue;
-			for (const FCellItem& It : Cell.ByKind[Index])
+			FCell& Cell = P.Value;
+			if (!Cell.ByKind.IsValidIndex(Index)) continue;
+			if (Cell.ShownByKind.IsValidIndex(Index)) Cell.ShownByKind[Index] = 0;
+			for (FCellItem& It : Cell.ByKind[Index]) It.Slot = INDEX_NONE;
+			if (!(Cell.Bands & (1 << K.Band))) continue;
+			TArray<FCellItem>& Items = Cell.ByKind[Index];
+			for (int32 I = 0; I < Items.Num(); I++)
 			{
+				FCellItem& It = Items[I];
 				const FVector At(It.Xf.GetLocation());
 				if (FVector::DistSquared2D(At, Centre) > Reach2) continue;
 				// buried: the snow lies deeper than it stands (a log or a stone a little sooner: its last sliver over the
 				// snow would read as a white plank, where a real one is a rounded hump of snow)
 				// (bSnow says the winter is there and ready: asked directly, not looked up again for every piece)
 				if (bSnow && Winter->GetSnowDepthAt(At) > It.Top * (K.Type == EKindType::Debris ? 0.7f : 0.9f)) continue;
+				It.Slot = Xfs.Num();
+				K.Slots.Add({ P.Key, I });
+				if (Cell.ShownByKind.Num() <= Index) Cell.ShownByKind.SetNumZeroed(Kinds.Num());
+				Cell.ShownByKind[Index]++;
 				Xfs.Add(FTransform(It.Xf));
 				Custom.Add(It.Custom0);
 				Custom.Add(It.Custom1);
@@ -1377,8 +1446,9 @@ void AForestFloor::CommitKind(int32 Index)
 		// snow): ClearInstances would resend the empty component's render state at every relayout
 		K.Instances = 0;
 		K.CommittedAt = Centre;
-		return;
+		return 0;
 	}
+	const int32 Touched = C->GetInstanceCount() + Xfs.Num();
 	C->ClearInstances();
 	if (!Xfs.IsEmpty())
 	{
@@ -1391,6 +1461,272 @@ void AForestFloor::CommitKind(int32 Index)
 	}
 	K.Instances = Xfs.Num();
 	K.CommittedAt = Centre;
+	return Touched;
+}
+
+int32 AForestFloor::CommitKindIncremental(int32 Index)
+{
+	FKind& K = *Kinds[Index];
+	UHierarchicalInstancedStaticMeshComponent* C = Comps[K.Comp];
+	if (!K.Mesh)
+	{
+		return 0;
+	}
+	if (K.Type == EKindType::Falling)
+	{
+		return CommitFallingIncremental(Index);
+	}
+	// the books must say what the component holds (a full commit, lyud.ForestFloor.Incremental 0, keeps them too); if they
+	// don't, send it in full once and go on from there
+	if (C->GetInstanceCount() != K.Slots.Num())
+	{
+		return CommitKindFull(Index);
+	}
+	const ULyudWinterSubsystem* Winter = ULyudWinterSubsystem::Get(this);
+	const bool bSnow = Winter && Winter->IsReady() && Winter->GetNow().LevelCm > 0.5f;
+	const float Reach2 = FMath::Square(K.Cull + Margin);
+	// with snow now or at the last commit every piece is asked again (how deep it lies where it stands); else a cell wholly
+	// inside the ring with all of its pieces shown, or wholly outside with none, is left alone without looking at its pieces
+	const bool bEveryPiece = bSnow || K.bSnowAtCommit;
+	TArray<int32>& Holes = CommitHoles;
+	TArray<FSlotOwner>& Enter = CommitEnter;
+	Holes.Reset();
+	Enter.Reset();
+	// the instances of pieces gone since (their cell dropped, the near band laid again)
+	Holes.Append(K.FreeSlots);
+	K.FreeSlots.Reset();
+	for (TPair<FIntPoint, FCell>& P : Cells)
+	{
+		FCell& Cell = P.Value;
+		if (!Cell.ByKind.IsValidIndex(Index) || Cell.ByKind[Index].IsEmpty()) continue;
+		const bool bLaid = (Cell.Bands & (1 << K.Band)) != 0;
+		const int32 Shown = Cell.ShownByKind.IsValidIndex(Index) ? Cell.ShownByKind[Index] : 0;
+		TArray<FCellItem>& Items = Cell.ByKind[Index];
+		if (!bLaid && Shown == 0) continue;
+		if (bLaid && !bEveryPiece)
+		{
+			// the cell's square (a centimetre over: a piece's place went through float), nearest and farthest from Centre
+			const double X0 = GridOrigin.X + P.Key.X * (double)CellSize - 1.0, Y0 = GridOrigin.Y + P.Key.Y * (double)CellSize - 1.0;
+			const double X1 = X0 + CellSize + 2.0, Y1 = Y0 + CellSize + 2.0;
+			const double Nx = FMath::Max3(X0 - Centre.X, 0.0, Centre.X - X1), Ny = FMath::Max3(Y0 - Centre.Y, 0.0, Centre.Y - Y1);
+			const double Fx = FMath::Max(FMath::Abs(Centre.X - X0), FMath::Abs(X1 - Centre.X)), Fy = FMath::Max(FMath::Abs(Centre.Y - Y0), FMath::Abs(Y1 - Centre.Y));
+			if (Fx * Fx + Fy * Fy <= Reach2 && Shown == Items.Num()) continue;
+			if (Nx * Nx + Ny * Ny > Reach2 && Shown == 0) continue;
+		}
+		if (Cell.ShownByKind.Num() <= Index) Cell.ShownByKind.SetNumZeroed(Kinds.Num());
+		for (int32 I = 0; I < Items.Num(); I++)
+		{
+			FCellItem& It = Items[I];
+			const FVector At(It.Xf.GetLocation());
+			// the full commit's test, piece by piece
+			const bool bWant = bLaid && FVector::DistSquared2D(At, Centre) <= Reach2
+				&& !(bSnow && Winter->GetSnowDepthAt(At) > It.Top * (K.Type == EKindType::Debris ? 0.7f : 0.9f));
+			const bool bHave = It.Slot != INDEX_NONE;
+			if (bWant == bHave) continue;
+			if (bHave)
+			{
+				if (K.Slots.IsValidIndex(It.Slot)) K.Slots[It.Slot].Item = INDEX_NONE;
+				Holes.Add(It.Slot);
+				It.Slot = INDEX_NONE;
+				Cell.ShownByKind[Index]--;
+			}
+			else
+			{
+				Enter.Add({ P.Key, I });
+			}
+		}
+	}
+	K.bSnowAtCommit = bSnow;
+	K.CommittedAt = Centre;
+	if (Holes.IsEmpty() && Enter.IsEmpty())
+	{
+		// the same pieces as before: nothing is sent, the render state and the shadows' cache stay as they are
+		return 0;
+	}
+	int32 Touched = 0;
+	auto PieceOf = [this, Index](const FSlotOwner& Who, FCell*& OutCell) -> FCellItem*
+	{
+		OutCell = Cells.Find(Who.Cell);
+		return OutCell && OutCell->ByKind.IsValidIndex(Index) && OutCell->ByKind[Index].IsValidIndex(Who.Item) ? &OutCell->ByKind[Index][Who.Item] : nullptr;
+	};
+	auto Put = [C](int32 Slot, const FCellItem& It)
+	{
+		// world space, no render state made again: the instance data manager sends only this instance
+		C->UpdateInstanceTransform(Slot, FTransform(It.Xf), true, false, true);
+		const float Data[2] = { It.Custom0, It.Custom1 };
+		C->SetCustomData(Slot, MakeArrayView(Data, 2), false);
+	};
+	// the lowest free instances take the pieces coming in first, so that the free ones left over are the highest and come
+	// off the end without moving anything
+	Holes.Sort();
+	const int32 NumFill = FMath::Min(Holes.Num(), Enter.Num());
+	for (int32 E = 0; E < NumFill; E++)
+	{
+		FCell* Cell = nullptr;
+		FCellItem* It = PieceOf(Enter[E], Cell);
+		if (!It) continue;
+		const int32 Slot = Holes[E];
+		Put(Slot, *It);
+		It->Slot = Slot;
+		K.Slots[Slot] = Enter[E];
+		Cell->ShownByKind[Index]++;
+		Touched++;
+	}
+	if (Enter.Num() > NumFill)
+	{
+		// the rest go on the end, in one call
+		TArray<FTransform>& Xfs = CommitXfs;
+		Xfs.Reset();
+		for (int32 E = NumFill; E < Enter.Num(); E++)
+		{
+			FCell* Cell = nullptr;
+			if (const FCellItem* It = PieceOf(Enter[E], Cell)) Xfs.Add(FTransform(It->Xf));
+		}
+		const int32 First = C->GetInstanceCount();
+		C->AddInstances(Xfs, false, true, false);
+		int32 Slot = First;
+		for (int32 E = NumFill; E < Enter.Num(); E++)
+		{
+			FCell* Cell = nullptr;
+			FCellItem* It = PieceOf(Enter[E], Cell);
+			if (!It) continue;
+			const float Data[2] = { It->Custom0, It->Custom1 };
+			C->SetCustomData(Slot, MakeArrayView(Data, 2), false);
+			It->Slot = Slot;
+			K.Slots.Add(Enter[E]);
+			Cell->ShownByKind[Index]++;
+			Slot++;
+			Touched++;
+		}
+	}
+	else if (Holes.Num() > NumFill)
+	{
+		// more went than came: the last shown instances move into the lowest free ones, then the end comes off (removing
+		// only the last instance means the same whether the component removes in order or by swapping with the last)
+		int32 Lo = NumFill, Hi = Holes.Num() - 1;
+		int32 Count = K.Slots.Num();
+		while (Lo <= Hi)
+		{
+			const int32 Last = Count - 1;
+			if (Holes[Hi] == Last)
+			{
+				Hi--;
+				Count--;
+				continue;
+			}
+			const int32 Slot = Holes[Lo++];
+			const FSlotOwner Who = K.Slots[Last];
+			FCell* Cell = nullptr;
+			FCellItem* It = PieceOf(Who, Cell);
+			if (It)
+			{
+				Put(Slot, *It);
+				It->Slot = Slot;
+			}
+			K.Slots[Slot] = Who;
+			Count--;
+			Touched++;
+		}
+		for (int32 I = K.Slots.Num() - 1; I >= Count; I--)
+		{
+			C->RemoveInstance(I);
+			Touched++;
+		}
+		K.Slots.SetNum(Count, EAllowShrinking::No);
+	}
+	K.Instances = K.Slots.Num();
+	return Touched;
+}
+
+int32 AForestFloor::CommitFallingIncremental(int32 Index)
+{
+	FKind& K = *Kinds[Index];
+	UHierarchicalInstancedStaticMeshComponent* C = Comps[K.Comp];
+	if (C->GetInstanceCount() != K.FallingKeys.Num())
+	{
+		return CommitKindFull(Index);
+	}
+	TArray<FTransform>& Xfs = CommitXfs;
+	TArray<float>& Custom = CommitCustom;
+	TArray<uint64>& Keys = CommitKeys;
+	Xfs.Reset();
+	Custom.Reset();
+	Keys.Reset();
+	GatherFalling(&Keys);
+	FallingWant.Reset();
+	for (int32 I = 0; I < Keys.Num(); I++)
+	{
+		if (FallingWant.Contains(Keys[I]))
+		{
+			// two leaves with one key (never seen): send them all as before
+			return CommitKindFull(Index);
+		}
+		FallingWant.Add(Keys[I], I);
+	}
+	FallingKept.Reset();
+	FallingKept.SetNumZeroed(Keys.Num());
+	TArray<int32>& Holes = CommitHoles;
+	Holes.Reset();
+	for (int32 S = 0; S < K.FallingKeys.Num(); S++)
+	{
+		if (const int32* I = FallingWant.Find(K.FallingKeys[S])) FallingKept[*I] = true;
+		else Holes.Add(S);
+	}
+	K.CommittedAt = Centre;
+	int32 Touched = 0;
+	auto Put = [C, &Xfs, &Custom](int32 Slot, int32 I)
+	{
+		C->UpdateInstanceTransform(Slot, Xfs[I], true, false, true);
+		C->SetCustomData(Slot, MakeArrayView(&Custom[I * 2], 2), false);
+	};
+	int32 NextHole = 0;
+	for (int32 I = 0; I < Keys.Num(); I++)
+	{
+		if (FallingKept[I]) continue;
+		if (NextHole < Holes.Num())
+		{
+			const int32 Slot = Holes[NextHole++];
+			Put(Slot, I);
+			K.FallingKeys[Slot] = Keys[I];
+		}
+		else
+		{
+			const int32 Slot = C->AddInstance(Xfs[I], true);
+			C->SetCustomData(Slot, MakeArrayView(&Custom[I * 2], 2), false);
+			K.FallingKeys.Add(Keys[I]);
+		}
+		Touched++;
+	}
+	if (NextHole < Holes.Num())
+	{
+		// fewer leaves than before: the last ones move into the free instances, then the end comes off
+		int32 Lo = NextHole, Hi = Holes.Num() - 1;
+		int32 Count = K.FallingKeys.Num();
+		while (Lo <= Hi)
+		{
+			const int32 Last = Count - 1;
+			if (Holes[Hi] == Last)
+			{
+				Hi--;
+				Count--;
+				continue;
+			}
+			const int32 Slot = Holes[Lo++];
+			const int32* I = FallingWant.Find(K.FallingKeys[Last]);
+			if (I) Put(Slot, *I);
+			K.FallingKeys[Slot] = K.FallingKeys[Last];
+			Count--;
+			Touched++;
+		}
+		for (int32 S = K.FallingKeys.Num() - 1; S >= Count; S--)
+		{
+			C->RemoveInstance(S);
+			Touched++;
+		}
+		K.FallingKeys.SetNum(Count, EAllowShrinking::No);
+	}
+	K.Instances = K.FallingKeys.Num();
+	return Touched;
 }
 
 void AForestFloor::RebuildAround(FVector Location)
@@ -1544,12 +1880,14 @@ FString AForestFloor::DescribeState() const
 {
 	FString S = FString::Printf(TEXT("forest floor: %d trees, %d cells, %d instances, day %.1f, wet %.2f rime %.2f dry %.2f rain %.2f snow %.2f fall %.2f\n"),
 		TreeCount, Cells.Num(), NumInstances(), ShownDay, Weather[0], Weather[1], Weather[2], Weather[3], Weather[4], Weather[5]);
+	S += FString::Printf(TEXT("  commits %d (%s), instances touched %lld (%.0f a commit)\n"), CommitCount,
+		CVarFloorIncremental.GetValueOnGameThread() > 0 ? TEXT("incremental") : TEXT("full"), TouchedCount, CommitCount ? (double)TouchedCount / CommitCount : 0.0);
 	int64 Tris = 0;
 	for (const FKind* K : Kinds)
 	{
 		Tris += (int64)K->Instances * K->Triangles;
-		S += FString::Printf(TEXT("  %-26s %6d inst x %5d tris, cull %4.0f m%s%s %s\n"), *K->Name.ToString(), K->Instances, K->Triangles, K->Cull / 100.f,
-			K->bShadow ? TEXT(", shadow") : TEXT(""), K->bCollision ? TEXT(", collision") : TEXT(""), *K->Lint);
+		S += FString::Printf(TEXT("  %-26s %6d inst x %5d tris, cull %4.0f m, last commit %d touched%s%s %s\n"), *K->Name.ToString(), K->Instances, K->Triangles, K->Cull / 100.f,
+			K->LastTouched, K->bShadow ? TEXT(", shadow") : TEXT(""), K->bCollision ? TEXT(", collision") : TEXT(""), *K->Lint);
 	}
 	S += FString::Printf(TEXT("  LOD0 triangles if all drawn: %.2f M"), Tris / 1e6);
 	if (const UTreeBakeCache* Cache = GetWorld() ? GetWorld()->GetSubsystem<UTreeBakeCache>() : nullptr)
@@ -1690,6 +2028,11 @@ void AForestFloor::ResetLayout()
 	KeepAlive.Reset();
 	CommitXfs.Empty();
 	CommitCustom.Empty();
+	CommitHoles.Empty();
+	CommitEnter.Empty();
+	CommitKeys.Empty();
+	FallingWant.Empty();
+	FallingKept.Empty();
 	Centre = FVector(1e12);
 	LitterCentre = FVector2D(1e12, 1e12);
 	LitterRow = -1;
@@ -1772,7 +2115,12 @@ void AForestFloor::Tick(float DeltaSeconds)
 			LaidDay = Day;
 			for (TPair<FIntPoint, FCell>& P : Cells)
 			{
-				for (int32 K = 0; K < P.Value.ByKind.Num() && K < Kinds.Num(); K++) if (Kinds[K]->Band == 0) P.Value.ByKind[K].Reset();
+				for (int32 K = 0; K < P.Value.ByKind.Num() && K < Kinds.Num(); K++)
+				{
+					if (Kinds[K]->Band != 0) continue;
+					ReleaseCellKind(P.Value, K);
+					P.Value.ByKind[K].Reset();
+				}
 				P.Value.Bands &= ~1;
 			}
 			bLayoutDone = false;
@@ -1810,7 +2158,10 @@ void AForestFloor::Tick(float DeltaSeconds)
 		for (auto It = Cells.CreateIterator(); It; ++It)
 		{
 			const FVector Mid(GridOrigin.X + (It.Key().X + 0.5) * CellSize, GridOrigin.Y + (It.Key().Y + 0.5) * CellSize, 0.0);
-			if (FVector::DistSquared2D(Mid, Camera) > Drop2) It.RemoveCurrent();
+			if (FVector::DistSquared2D(Mid, Camera) <= Drop2) continue;
+			// (its pieces are long out of every kind's ring by now; any still shown free their instances at the kind's next commit)
+			for (int32 K = 0; K < It.Value().ByKind.Num(); K++) if (ReleaseCellKind(It.Value(), K)) DirtyKinds.AddUnique(K);
+			It.RemoveCurrent();
 		}
 	}
 	// lay out the cells the new layout needs, nearest band first, within the frame's trace budget
@@ -1850,12 +2201,16 @@ void AForestFloor::Tick(float DeltaSeconds)
 	{
 		bLayoutDone = true;
 	}
-	// then put them on screen, a kind or two a frame
+	// then put them on screen, a kind or two a frame; an incremental commit touches only the edge of a kind's ring (or
+	// nothing), so up to 8 kinds go in a frame while they stay within a few thousand instances
 	if (!bPending)
 	{
-		for (int32 N = 0; N < 2 && !DirtyKinds.IsEmpty(); N++)
+		const bool bIncremental = CVarFloorIncremental.GetValueOnGameThread() > 0;
+		const int32 MaxKinds = bIncremental ? 8 : 2;
+		int32 FrameTouched = 0;
+		for (int32 N = 0; N < MaxKinds && !DirtyKinds.IsEmpty() && (N < 2 || FrameTouched < 3000); N++)
 		{
-			CommitKind(DirtyKinds[0]);
+			FrameTouched += CommitKind(DirtyKinds[0]);
 			DirtyKinds.RemoveAt(0);
 		}
 	}

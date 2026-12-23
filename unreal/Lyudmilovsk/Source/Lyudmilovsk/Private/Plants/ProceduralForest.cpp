@@ -802,6 +802,7 @@ void AProceduralForest::Tick(float DeltaSeconds)
 	// keep the quarter-second beat (a forest near the camera walks all its trees in UpdateLive)
 	const double Now = World->GetTimeSeconds();
 	const bool bBeat = !bWasShadowWaiting || LastBeatTime < 0.0 || Now - LastBeatTime >= ForestTickSeconds;
+	const bool bFirstBeat = bBeat && LastBeatTime < 0.0;
 	if (bBeat)
 	{
 		LastBeatTime = Now;
@@ -820,5 +821,12 @@ void AProceduralForest::Tick(float DeltaSeconds)
 	else
 	{
 		bShadowWaiting = false;
+	}
+	if (bFirstBeat && GetActorTickInterval() == ForestTickSeconds)
+	{
+		// the world's forests all begin in the same frame, and each beat walked every forest's bakes (and a near one's trees)
+		// in that one frame four times a second: after its first beat a forest waits a share of a beat of its own (by its
+		// name), and keeps the quarter-second beat from there (ApplyQuality puts the interval back at the next tick)
+		SetActorTickInterval(ForestTickSeconds * (0.1f + 0.9f * PlantModel::Hash01(GetTypeHash(GetFName()), 0x5714u)));
 	}
 }
