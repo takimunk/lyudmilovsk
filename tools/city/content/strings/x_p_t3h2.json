@@ -1140,6 +1140,16 @@
   "en": "Behind the door it is dark and quiet. Akosua goes to bed with the hens and gets up before them.",
   "ja": "ドアの向こうは暗く静か。アコスアは鶏と一緒に寝て、鶏より早く起きる。"
  },
+ "city.t3.d304.tomato": {
+  "ru": "Я постучал. Акосуа открыла не сразу, в фартуке, с полотенцем на плече. Понюхала помидор, как цветок: «Розовое сердце. Агата сказала бы, что поздновато». Ушла в кухню и вернулась со свёртком вяленой рыбы: «С мола. Внучке передай привет».",
+  "en": "I knocked. Akosua took a while to open, in an apron, a towel over her shoulder. She smelled the tomato like a flower: \"Pink Heart. Agata would have said it's a bit late.\" She went into the kitchen and came back with a packet of dried fish: \"From the mole. Give my love to the granddaughter.\"",
+  "ja": "ノックした。アコスアはなかなか出てこなかった。エプロン姿で、肩にタオル。トマトを花のように嗅いだ。「ピンクのハートね。アガタなら、ちょっと遅いって言うわ」。台所へ引っこみ、干し魚の包みを持って戻ってきた。「防波堤のよ。お孫さんによろしく」"
+ },
+ "city.t3.d304.tomato_day": {
+  "ru": "За дверью тихо, на ручке пустой садок. Я пошёл вниз и встретил Акосуа на лавке у подъезда, с удочкой. Она понюхала помидор, как цветок: «Розовое сердце. Агата сказала бы, что поздновато». И вытащила из сумки свёрток вяленой рыбы: «С мола. Внучке передай привет».",
+  "en": "Behind the door, quiet; an empty keep net on the handle. I went down and found Akosua on the bench by the entrance with her rod. She smelled the tomato like a flower: \"Pink Heart. Agata would have said it's a bit late.\" And she pulled a packet of dried fish out of her bag: \"From the mole. Give my love to the granddaughter.\"",
+  "ja": "ドアの向こうは静かで、取っ手に空の魚かごがかかっている。下へ降りると、入口のベンチに釣り竿を持ったアコスアがいた。トマトを花のように嗅いだ。「ピンクのハートね。アガタなら、ちょっと遅いって言うわ」。そして鞄から干し魚の包みを出した。「防波堤のよ。お孫さんによろしく」"
+ },
  "city.t3.d205.1": {
   "ru": "Табличка: «Ж. Жаксыбеков · Р. Каск». Под ней наклейка яхт-школы с облупленным парусом.",
   "en": "A plate: \"J. Zhaksybekov · R. Kask\". Under it a sailing-school sticker with a peeling sail.",

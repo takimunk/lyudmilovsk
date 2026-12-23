@@ -46,12 +46,6 @@
   ],
   "capsule_qsl": [
    {
-    "act": "cap3_qsl",
-    "hide": [
-     "city.cap3.qsl.3"
-    ]
-   },
-   {
     "act": "cap3_radiolog",
     "k": "city.after.capsule_qsl.2"
    }
@@ -349,10 +343,7 @@
   "home_pemberton": [
    {
     "act": "sp_p_bosun",
-    "k": "city.after.home_pemberton.1",
-    "hide": [
-     "city.sp.p.bosun.2"
-    ]
+    "k": "city.after.home_pemberton.1"
    }
   ],
   "home_santos": [

@@ -1070,6 +1070,11 @@
   "en": "The catfish slowly turns belly-up under the root: that's how he rests. Guests usually take fright. You don't any more.",
   "ja": "ナマズは流木の下でゆっくり腹を上に向ける。これが休み方なのだ。客はたいてい驚くが、君はもう驚かない。"
  },
+ "city.sp.p.bosun.fed": {
+  "ru": "Сыплю на воду щепотку мучника. Из-под коряги выстреливают два уса, вода вздрагивает, и щепотки как не бывало. Дариуш хлопает себя по колену: «Вот! Я же говорил: не грусть, а вахта».",
+  "en": "I drop a pinch of mealworms on the water. Two whiskers shoot out from under the root, the water jumps, and the pinch is gone. Dariush slaps his knee: \"There! I told you: not sad, on watch.\"",
+  "ja": "ミールワームをひとつまみ水に落とす。流木の下から二本のひげが飛び出し、水がはねて、ひとつまみは消えた。ダリウシュがひざを打つ。「ほらな！言っただろう、しょげてるんじゃない、見張りなんだ」。"
+ },
  "city.sp.p.pump.prompt": {
   "ru": "E — послушать компрессор",
   "en": "E — listen to the pump",
@@ -1414,6 +1419,11 @@
   "ru": "Купить мучник на рынке (птичий ряд)",
   "en": "Buy mealworms at the market (the bird row)",
   "ja": "市場（鳥の列）でミールワームを買う"
+ },
+ "quest.home_pemberton.bosun.log": {
+  "ru": "Мучник у меня в кармане. Теперь наверх, в 19-ю, к аквариуму: показать Боцману.",
+  "en": "The mealworms are in my pocket. Now up to no. 19, to the aquarium, to show Bosun.",
+  "ja": "ミールワームはポケットの中。さあ十九号室の水槽まで上がって、ボースンに見せよう。"
  },
  "quest.home_pemberton.bosun.obj": {
   "ru": "Отнести мучник Боцману в 19-ю",

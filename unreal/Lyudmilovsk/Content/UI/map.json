@@ -82,6 +82,14 @@
    "known": false
   },
   {
+   "id": "town_beach",
+   "x": 135.1,
+   "y": 600.0,
+   "r": 90.0,
+   "kind": "nature",
+   "known": false
+  },
+  {
    "id": "starlings",
    "x": 25.0,
    "y": 280.0,

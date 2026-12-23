@@ -1,4 +1,5 @@
 #include "UI/LyudQuests.h"
+#include "City/LyudCityThings.h"
 #include "People/LyudCircles.h"
 #include "People/LyudTownRumours.h"
 #include "People/LyudFriends.h"
@@ -583,6 +584,16 @@ void ULyudQuests::BeginStage(FLyudQuestProgress& P, const FLyudQuestDef& Def)
 			const ULyudInventory* WornInv = ULyudInventory::Get(GetGameInstance()->GetWorld());
 			const FName WornItem(*O.Target);
 			if (WornInv && (WornInv->IsWorn(WornItem) || WornInv->EquippedItem() == WornItem))
+			{
+				P.Counts[I] = O.Need;
+			}
+		}
+		// already in the collection: a stamp is told once, when it is new (AnnounceStamps), so one got before the quest asked
+		// (the band's stamp before the summer evening's poster was read) would never come again and the stage wait for ever
+		else if (O.Event == TEXT("stamp") && !O.Target.Contains(TEXT("*")))
+		{
+			const ULyudCityThings* StampThings = ULyudCityThings::Get(GetGameInstance()->GetWorld());
+			if (StampThings && StampThings->HasStamp(O.Target))
 			{
 				P.Counts[I] = O.Need;
 			}

@@ -262,12 +262,30 @@
    "any_hour": true,
    "rotate": "use",
    "lines": [
-    "city.cap3.qsl.1",
-    "city.cap3.qsl.2",
-    "city.cap3.qsl.3",
+    {
+     "k": "city.cap3.qsl.1",
+     "quest": "!capsule_qsl.pin"
+    },
+    {
+     "k": "city.cap3.qsl.2",
+     "quest": "!capsule_qsl.pin"
+    },
+    {
+     "k": "city.cap3.qsl.3",
+     "quest": "capsule_qsl.tune"
+    },
+    {
+     "k": "city.cap3.qsl.3",
+     "quest": "capsule_qsl.log"
+    },
     {
      "k": "city.cap3.qsl.new",
-     "have": "capsule_towers/singh_qsl"
+     "have": "capsule_towers/singh_qsl",
+     "quest": "!capsule_qsl.pin"
+    },
+    {
+     "k": "city.cap3.qsl.pinned",
+     "quest": "capsule_qsl.pin"
     }
    ]
   },
@@ -632,7 +650,8 @@
        "event": "do",
        "target": "cap3_tune"
       }
-     ]
+     ],
+     "no_skip": true
     },
     {
      "id": "log",
