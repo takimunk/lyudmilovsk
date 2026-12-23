@@ -2,6 +2,7 @@
 
     Blender -b -P blender/humans/audit_clips.py -- [--glb Saved/LifeAnims/life_anims.glb] [--out Saved/LifeAnims/audit]
                                                    [--only Walk,Talk] [--sheets fail|all|none] [--tag before]
+                                                   [--standin] [--prefix Life_]
 
 Reads the clips retarget_clips.py baked (actions Life_<Clip> in the glb), plays each on the target body of
 blender/humans/clips.json (its skinned mesh too) and measures, frame by frame:
@@ -18,6 +19,12 @@ blender/humans/clips.json (its skinned mesh too) and measures, frame by frame:
     stance     a standing clip's ankles apart (across/along, cm) and toe-out (deg)
     shrug      a clavicle raised against its rest in the chest's frame (deg)
     drift      an in-place clip's pelvis wandering over the floor (cm range) and a loop's start-to-end drift (cm)
+
+--standin audits a hand-made source glb directly on standin_rig.py's body (the cloud, where Guy_a's glb isn't): the
+stand-in is built instead of loading clips.json's target, and the actions taken are those named --prefix<Clip> (e.g.
+`--standin --glb Saved/ClipSources/gaits.glb --prefix Gait_`); the source must have been posed on the stand-in
+(the same bone rests). A walking clip's belt: Walk/Run/Push from MOVING; any other clips.json clip with "walk": true
+is judged against its own "belt" (m/s at rate 1; "stride" there is retarget_clips' step scale, not a speed).
 
 Writes <out>/audit_<tag>.json and .md (the clips sorted by severity) and, for clips with a defect, contact sheets
 (8 moments, front and side) <out>/sheets_<tag>/<Clip>.png. Blender character space: faces -Y, left +X, up +Z, m.
@@ -40,12 +47,13 @@ FINGERS = ("index", "middle", "ring", "pinky")
 # what each clip is: how it's judged
 TRANSITIONS = {"SitDown", "StandUp", "LieDown", "GetUp"}
 MOVING = {"Walk": WALK, "Run": RUN, "Push": None}
-STANDING = {"StandIdle", "Talk", "Nod", "ShakeHead", "FoldArms", "Phone"}
+STANDING = {"StandIdle", "Talk", "Nod", "ShakeHead", "FoldArms", "Phone", "Idle_Shift", "Idle_Look", "Idle_Cold",
+            "Idle_Back"}
 SEATED = {"SitIdle", "SitTalk", "Eat", "Read", "PC_Type", "PC_Game", "PC_Scroll", "PC_Read", "PC_LeanBack",
           "PC_Stretch", "PC_Gamepad"}
 NO_FLOOR = {"LieDown", "Sleep", "GetUp", "SwimIdle", "SwimFwd"}
 # hands meant to rest on the body: contact there isn't a defect below this depth (cm)
-TOUCH_OK = {"FoldArms": 3.5, "Eat": 2.5, "Read": 2.5, "PC_LeanBack": 3.0, "Sleep": 4.0, "LieDown": 4.0, "GetUp": 4.0,
+TOUCH_OK = {"Idle_Back": 3.0, "Idle_Cold": 2.5, "Walk_Pockets": 2.5, "Walk_Back": 2.5, "FoldArms": 3.5, "Eat": 2.5, "Read": 2.5, "PC_LeanBack": 3.0, "Sleep": 4.0, "LieDown": 4.0, "GetUp": 4.0,
             "SitIdle": 2.5, "SitTalk": 2.5, "SitDown": 2.5, "StandUp": 2.5, "Phone": 2.5}
 
 
@@ -66,10 +74,16 @@ def set_action(arm, act):
         arm.animation_data.action_slot = act.slots[0]
 
 
-def load(target, glb):
+def load(target, glb, prefix="Life_"):
+    """target None: standin_rig.py's body instead of a glb's."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
-    bpy.ops.import_scene.gltf(filepath=target, bone_heuristic="BLENDER")
+    if target is None:
+        sys.path.insert(0, HERE)
+        import standin_rig
+        standin_rig.build()
+    else:
+        bpy.ops.import_scene.gltf(filepath=target, bone_heuristic="BLENDER")
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     body = max((o for o in bpy.data.objects if o.type == "MESH"), key=lambda o: len(o.data.vertices))
     for o in bpy.data.objects:
@@ -93,8 +107,8 @@ def load(target, glb):
     acts = {}
     for a in bpy.data.actions:
         n = a.name.split("|")[-1]
-        if n.startswith("Life_"):
-            acts[n[5:]] = a
+        if n.startswith(prefix):
+            acts[n[len(prefix):]] = a
     return arm, body, clips_arm, acts
 
 
@@ -584,7 +598,13 @@ def main():
     only = opt("--only")
     only = set(only.split(",")) if only else None
     os.makedirs(out, exist_ok=True)
-    arm, body_obj, clips_arm, acts = load(resolve(cfg["target"]), glb)
+    # walking clips judged against their own belt (clips.json "walk": true with "belt" m/s)
+    for n, c in cfg["clips"].items():
+        if c.get("walk") and c.get("belt") and n not in MOVING:
+            MOVING[n] = float(c["belt"])
+    standin = "--standin" in argv
+    arm, body_obj, clips_arm, acts = load(None if standin else resolve(cfg["target"]), glb, opt("--prefix", "Life_"))
+    log("%s body, %d clips from %s" % ("stand-in" if standin else cfg["target"], len(acts), os.path.relpath(glb, ROOT)))
     rest = {}
     for b in ("foot_l", "foot_r", "ball_l", "ball_r"):
         rest[b] = arm.data.bones[b].head_local.z
