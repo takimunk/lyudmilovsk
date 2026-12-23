@@ -44,6 +44,31 @@ def shot_lineup(reg, out):
     P.render(os.path.join(out, "lineup.png"))
 
 
+def _afloat(reg, out, b, name, cam, target, look, camber, luff, t, heel=-6, sheet=20, lens=32, variant="new", sun_az=120):
+    """The engine's shading ported (engine_look.py): look = "before" (WPO without normals, a dry hull) or "after"."""
+    import engine_look as EL
+    P.clear_scene_keep(reg)
+    P.scene_setup(sea=True, sand=False, sun_elev=25, sun_az=sun_az)     # low sun across the cloth
+    for o in P.rigged(reg, b, Matrix.Identity(4), sheet_deg=sheet, heel=heel, variant=variant):
+        part = o.name.rsplit("_", 1)[-1]
+        if part in ("Main", "Jib"):
+            EL.sail(o, camber, luff if part == "Main" else luff * 0.8, t, normals=(look == "after"))
+        elif part == "Hull" and look == "after":
+            EL.hull_wet(o, t)
+    P.camera(cam, target, lens)
+    P.render(os.path.join(out, "%s_%s.png" % (name, look)))
+
+
+def shot_afloat(reg, out):
+    """Before / after of 2026-12-23 (round 9): the sails' belly and luffing shaded, the hull's wet line."""
+    for look in ("before", "after"):
+        _afloat(reg, out, "luch", "afloat_luch_drawing", (-1.8, 6.8, 1.6), (-0.2, 0, 1.9), look, 0.95, 0.0, 1.3)
+        _afloat(reg, out, "luch", "afloat_luch_luffing", (3.8, 6.2, 1.8), (-0.6, 0, 2.2), look, 0.35, 0.8, 2.1, heel=-2, sheet=8)
+        _afloat(reg, out, "cadet", "afloat_cadet_drawing", (2.2, 6.0, 1.5), (-0.3, 0, 1.6), look, 0.9, 0.05, 0.6, variant="old")
+        _afloat(reg, out, "optimist", "afloat_optimist_hull", (1.6, 3.3, 0.75), (-0.2, 0, 0.35), look, 0.8, 0.0, 0.9, heel=-4,
+                sheet=24, lens=35, variant="old", sun_az=140)
+
+
 def _put(reg, name, M):
     src = reg.objects.get(name)
     if src is None:
@@ -228,7 +253,8 @@ def shot_park_winter(reg, out):
 
 
 SHOTS = {"launch": shot_launch, "house": shot_house, "inside": shot_inside,
-         "winter": lambda reg, out: (shot_inside(reg, out, True), shot_park_winter(reg, out)),"luch": shot_luch, "optimist": shot_optimist, "cadet": shot_cadet, "lineup": shot_lineup}
+         "winter": lambda reg, out: (shot_inside(reg, out, True), shot_park_winter(reg, out)),"luch": shot_luch, "optimist": shot_optimist, "cadet": shot_cadet, "lineup": shot_lineup,
+         "afloat": shot_afloat}
 
 
 def run(reg, out, which=None):

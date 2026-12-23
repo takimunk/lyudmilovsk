@@ -133,6 +133,7 @@ namespace LyudSailKit
 	struct FPuff
 	{
 		FVector At = FVector::ZeroVector;
+		FVector Drift = FVector::ZeroVector;   // cm/s over the water (the diverging arms of the wake open outward)
 		float Yaw = 0.f, Age = 0.f, Life = 0.f, Size = 0.f, Rise = 0.f;
 	};
 	/** A ring of puffs drawn by one instanced component: Add as the boat moves, Tick once a frame (one batch). */
@@ -145,7 +146,7 @@ namespace LyudSailKit
 		int32 Alive = 0;
 		bool bParked = true;
 		void Init(UInstancedStaticMeshComponent* InIsm, int32 Count, const FVector& At);
-		void Add(const FVector& At, float Yaw, float Size, float Life, float Rise);
+		void Add(const FVector& At, float Yaw, float Size, float Life, float Rise, const FVector& Drift = FVector::ZeroVector);
 		void Tick(float DeltaTime, const FVector& Home);
 		void Hide(const FVector& Home);
 	};
@@ -215,6 +216,7 @@ struct ALyudDinghy::FImpl
 	float SentCamber = 99.f, SentFlutter = 99.f;
 	float Camber = 0.f;
 	float WakeRun = 0.f, SprayRun = 0.f;
+	uint32 BowRun = 0;      // the bow feather: one side a gap, by turns
 	double Clock = 0.0;
 	// where it is drawn
 	FVector2D DrawPos = FVector2D::ZeroVector;

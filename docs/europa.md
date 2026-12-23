@@ -107,7 +107,9 @@ six islets (rocks to the north-east with reefs of their own); the deep ocean a l
 and `M_EU_Planet` holds the cover still within 5..10 degrees of the island (cumulus on its mountains, a clear sky
 round it) while the rest drifts. Pictures without the engine: `python3 tools/europa/planet_preview.py [dir]` (the disc,
 the disc at its size on screen, the island's texels, the generator's island). The texture sizes are as before
-(2048 x 1024 each).
+(2048 x 1024 each). 2026-12-23: the reef front falls steeply (deep water right off the narrow western reef, a blue
+apron only off the wide eastern lagoon; was one soft 0.26-degree cyan halo all round); the lowlands a patchwork of green
+and cut cane, the south-western gorges' forest dark and unbroken, the plateau olive with its small towns.
 
 No air: no atmosphere, clouds (`ULyudCloudSubsystem` keeps them off, and the dome's high clouds), fog, grade or the dome's
 own stars. The stars are `M_EU_Space` on a 100 km sphere round the site (three procedural layers, the Milky Way band

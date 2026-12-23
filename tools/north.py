@@ -246,8 +246,10 @@ def keep_flat(x, y):
     for (px, py), r, soft in PADS:
         k = max(k, _ramp(math.hypot(x - px, y - py), r * 0.7, soft))
     # the hot spring's pad stays exact out past its deck: its basin is a sink on a hillside, and where the pad was only
-    # partly protected the generator's rain drops pooled into it and dug a moat 1..3 m deep round the pool
-    return max(k, _ramp(math.hypot(x - SPRING[0], y - SPRING[1]), 7.0, 9.0))
+    # partly protected the generator's rain drops pooled into it and dug a moat 1..3 m deep round the pool; and out over
+    # the bank the pad is cut into uphill (south): that bank's steep macro slope seeded TerrainGen's bluff, whose
+    # gullies (up to 4 m, round every face within 25 m) ignore partial protection and gouged the pad's edge
+    return max(k, _ramp(math.hypot(x - SPRING[0], y - SPRING[1]), 12.0, 9.0))
 
 
 def shore_shift(y):
@@ -433,6 +435,12 @@ def _majority(x, y, w, h, test):
 
 
 GLADES = [(POLAR, 34.0, 40.0), ((POLAR[0] - 10.0, POLAR[1] + 95.0), 45.0, 50.0)]   # open ground: centre, radius, fade
+POLAR_BENCH = (POLAR[0] - 10.0, POLAR[1] + 112.0)  # the brow bench over the valley, facing north (things())
+# its view: the bluff under it fell to the river in spruce 20..30 m tall, and from the seat the valley's floor and the
+# river were hidden behind their crowns (backlog item 8). A vista is thinned down the fall in front of it: out to
+# VISTA[0] m, VISTA[1] degrees either side of north (lobed), a few young trees left standing (VISTA[2] of the cover,
+# over forests()' 0.08 vote, so its tile stays and the scatter has no square hole)
+VISTA = (165.0, 24.0, 0.14)
 
 
 @functools.lru_cache(maxsize=1)
@@ -484,6 +492,8 @@ def wood(x, y):
         g = L.fbm(x, y, GROVE[0], 3, 73) + 0.35 * L.fbm(x, y, 420.0, 2, 77) + 0.08 * L.fbm(x, y, 18.0, 2, 78)
         c = _smooth((g - GROVE[1]) / 0.07)
         c *= 1.0 - 0.75 * _smooth((y - 2520.0) / 180.0)                  # groves get rarer toward the meadows
+        c *= _smooth((WOODS_Y[1] - 50.0 - 30.0 * L.fbm(x, 13.0, 160.0, 3, 86) - y) / 40.0)   # and give out on a
+        # wavering line before them, short of the tiles' end
     else:
         mix = _ridge_mix(x, y)
         edge = 1505.0 + 45.0 * L.fbm(x, 3.0, 260.0, 2, 74)               # the wood's wavering foot over the town
@@ -502,16 +512,136 @@ def wood(x, y):
                 c *= _smooth(e / 20.0)
     c *= 1.0 - _smooth((-1100.0 - x) / 100.0)                            # the Topi's dune: no trees by X -1200
     c *= _smooth((W.shore_x(y) - 70.0 - x) / 150.0)                      # open grass on the headlands over the sea
+    lobe = 1.1 + 0.3 * L.fbm(x, y, 24.0, 2, 90)                          # glades with lobed edges, not circles
     for (gx, gy), r, soft in _glades():
         d = math.hypot(x - gx, y - gy)
-        if d < r + soft:
-            c *= 1.0 - _ramp(d, r, soft)
+        if d < (r + soft) * 1.45:
+            c *= 1.0 - _ramp(d, r * lobe, soft)
+    dx, dy = x - POLAR_BENCH[0], y - POLAR_BENCH[1]
+    if 0.0 < dy < VISTA[0] + 40.0 and c > 0.0:
+        ang = math.degrees(math.atan2(abs(dx), dy))
+        k = (1.0 - _smooth((ang - VISTA[1] * (1.0 + 0.35 * L.fbm(x, y, 30.0, 2, 91))) / 8.0)) * \
+            (1.0 - _smooth((math.hypot(dx, dy) - VISTA[0]) / 40.0))
+        c *= 1.0 - (1.0 - VISTA[2]) * k
     return (mix, c)
 
 
+def south_edge(x, y):
+    """0..1: how much of the east's woods (tools/east.py, south of HILLS_Y) stands here. Their tiles end on the
+    straight line Y 1450 where the North's begin, so their old forest gives out before it on a lobed, frayed edge
+    15..100 m short of the line (open grass between it and the ridge's own wavering foot). world_map.forest_cover."""
+    if y < HILLS_Y - 160.0 or x > -670.0:          # (the town's street trees east of X -670 are the town's)
+        return 1.0
+    line = HILLS_Y - 52.0 - 36.0 * L.fbm(x, 5.0, 150.0, 3, 87) - 12.0 * L.fbm(x, y, 30.0, 2, 88)
+    return _smooth((line - y) / 35.0)
+
+
 def cover(x, y):
-    """world_map.forest_cover's hook: 0..1, the share of a forest tile's trees that stand at (x, y)."""
-    return wood(x, y)[1]
+    """world_map.forest_cover's hook: 0..1, the share of a forest tile's trees that stand at (x, y): the woods (wood())
+    up to the meadows, the shrub belt's thickets (belt_cover) beyond; none on the trail (track_clear)."""
+    c = belt_cover(x, y) if y >= WOODS_Y[1] else wood(x, y)[1]
+    return c * track_clear(x, y) if c > 0.0 else 0.0
+
+
+# no tree or shrub on the trail the player walks: the cover opens a lane along every track of the North (TRACKS, routed
+# by tools/terrain.py, and the crossing), clear within TRACK_CLEAR[0] m of its middle (a little more or less by a
+# noise, so the lane's edge is not ruled), full again TRACK_CLEAR[1] m further. Wide enough that the mask's 8 m cells
+# (tools/forest_cover.py, read bilinear) never let a tree onto the track itself.
+TRACK_CLEAR = (5.5, 5.0)
+_TRACK_CELL = 32.0
+
+
+@functools.lru_cache(maxsize=1)
+def _track_segments():
+    """{(i, j): [(ax, ay, bx, by), ...]}: the North's tracks' segments by the _TRACK_CELL cells they pass."""
+    import terrain as T                              # (late: terrain imports world_map, which imports this module)
+    an = T._anchors()
+    lines = [T._route(an[a], an[b]) for a, b in TRACKS if a in an and b in an] + fixed_tracks()
+    cells = {}
+    for line in lines:
+        for (ax, ay), (bx, by) in zip(line, line[1:]):
+            if max(ay, by) < HILLS_Y - 30.0:
+                continue
+            for i in range(int(math.floor(min(ax, bx) / _TRACK_CELL)), int(math.floor(max(ax, bx) / _TRACK_CELL)) + 1):
+                for j in range(int(math.floor(min(ay, by) / _TRACK_CELL)), int(math.floor(max(ay, by) / _TRACK_CELL)) + 1):
+                    cells.setdefault((i, j), []).append((ax, ay, bx, by))
+    return cells
+
+
+def track_distance(x, y, far=_TRACK_CELL):
+    """Metres to the nearest of the North's tracks (up to far)."""
+    cells = _track_segments()
+    i0, j0 = int(math.floor(x / _TRACK_CELL)), int(math.floor(y / _TRACK_CELL))
+    best = far
+    for i in (i0 - 1, i0, i0 + 1):
+        for j in (j0 - 1, j0, j0 + 1):
+            for ax, ay, bx, by in cells.get((i, j), ()):
+                dx, dy = bx - ax, by - ay
+                t = min(1.0, max(0.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy or 1.0)))
+                best = min(best, math.hypot(x - ax - dx * t, y - ay - dy * t))
+    return best
+
+
+def track_clear(x, y):
+    """0 on the trail, 1 away from it (TRACK_CLEAR)."""
+    d = track_distance(x, y)
+    if d >= sum(TRACK_CLEAR) + 3.0:
+        return 1.0
+    return _smooth((d - TRACK_CLEAR[0] - 2.5 * L.fbm(x, y, 20.0, 2, 89)) / TRACK_CLEAR[1])
+
+
+def _meadow_line(x):
+    """Where the shrub belt's foot begins to thicken: it wavers 25..120 m north of the woods' edge (WOODS_Y), the
+    stone birch groves give out 20..80 m south of it, so neither ends on the tiles' straight line."""
+    return WOODS_Y[1] + 75.0 + 70.0 * L.fbm(x, 11.0, 210.0, 3, 85)
+
+
+# the shrub belt's thickets: dwarf pine and alder grow in patches with open meadow between, not as an even scatter in
+# the belt's 130 x 120 m cells (BELT_CLUMP: the patches' scale m, the noise's threshold and softness, the share left
+# between them). The belt's tiles are not carved into 40 m cells round the snow, cinder, lava and pads (the blocky holes
+# and staircase edges of before): the cover leaves those out itself, with a frayed edge (FRAY m). Its mean over the
+# belt is about 1 / BELT_K, the tiles' density is raised by BELT_K, so the belt stands no more shrubs than before
+# (tools/north_sim/wood_look.py; docs/north.md "Forests").
+BELT_CLUMP = (60.0, -0.06, 0.22, 0.1)
+BELT_K = 2.0
+FRAY = 22.0
+
+
+def _belt_free(x, y):
+    """0 where nothing woody grows (tree_free), its edge frayed by up to FRAY metres; 1 elsewhere."""
+    jx = FRAY * (L.fbm(x, y, 45.0, 2, 81) + 0.35 * L.fbm(x, y, 11.0, 1, 83))
+    jy = FRAY * (L.fbm(x, y, 45.0, 2, 82) + 0.35 * L.fbm(x, y, 11.0, 1, 84))
+    return 0.0 if tree_free(x, y) or tree_free(x + jx, y + jy) else 1.0
+
+
+def _rhodo_round(x, y):
+    """The rhododendron's frames (forests(): squares round the snowfields) read as frayed rings: outside the ring in a
+    frame's corners the cover falls to the belt's own share of the two tiles there, so the shrubs stand as thick as the
+    belt round it."""
+    k = 1.0
+    for f in snowfields()[:14]:
+        h = f["r"] + 30.0
+        dx, dy = x - f["x"], y - f["y"]
+        if abs(dx) < h and abs(dy) < h:
+            ring = f["r"] + 30.0 * (0.55 + 0.6 * L.fbm(x, y, 30.0, 2, 84))
+            if math.hypot(dx, dy) > ring:
+                b = _belt_density(y)
+                k *= b / (b + RHODO_DENSITY)
+    return k
+
+
+def belt_cover(x, y):
+    """0..1 north of the woods (WOODS_Y): the shrub belt's thickets (BELT_CLUMP) over the free ground (_belt_free)."""
+    if y > BELT[1] + 40.0:
+        return 1.0
+    n = L.fbm(x, y, BELT_CLUMP[0], 3, 79) + 0.3 * L.fbm(x, y, 340.0, 2, 80)
+    n -= 0.5 * (1.0 - _smooth((y - _meadow_line(x)) / 70.0)) * (1.0 - _near(x, y, OLD_CONE, 220.0, 80.0))   # the
+    # belt's foot: a wavering line, not Y 2700 (the Old Cone keeps its birches)
+    c = BELT_CLUMP[3] + (1.0 - BELT_CLUMP[3]) * _smooth((n - BELT_CLUMP[1]) / BELT_CLUMP[2])
+    if c <= 0.0:
+        return 0.0
+    c *= _belt_scale(y) * (1.3 if _wet_site(x, y) else 1.0)          # thinning north; thicker in the wet hollows
+    return c * _belt_free(x, y) * _rhodo_round(x, y)
 
 
 # the ridge's masses (MASS: the threshold of their wave, the thinnest a clump inside them gets) and the stone birch's
@@ -550,17 +680,34 @@ def forests(tiles):
             return "alder"
         return "dwarfpine" if y < 3150.0 or scoria(x, y) > 0.05 else "shrub"
 
+    # north of the woods the cover (belt_cover) makes the thickets and leaves the snow, cinder, lava and pads out:
+    # every tile here is raised by BELT_K for it
     for x, y, hx, hy, mix in _runs(W.X_MIN, x1, BELT[0], BELT[1], BELT_CELL, belt):
-        t = _smooth((y - BELT[0] - BELT_CELL[1] / 2) / (1100.0 - BELT_CELL[1]))
-        d = BELT_DENSITY[0] + (BELT_DENSITY[1] - BELT_DENSITY[0]) * t
-        out.append((x, y, hx, hy, mix, d * (1.3 if mix == "alder" else 1.0), -30.0, 200.0))
+        out.append((x, y, hx, hy, mix, BELT_K * 1.3 * BELT_DENSITY[0], -30.0, 200.0))
     # stone birches climb the Old Cone: it has been quiet long enough
     for x, y, hx, hy in tiles(OLD_CONE[0] - 300.0, OLD_CONE[0] + 300.0, BELT[0], OLD_CONE[1] + 240.0):
-        out.append((x, y, hx, hy, "stonebirch", 0.05, 20.0, 200.0))
-    # rhododendron round each snowfield: a frame round its outline (the snow itself is carved out)
+        out.append((x, y, hx, hy, "stonebirch", BELT_K * 0.05 / _belt_scale(y), 20.0, 200.0))
+    # rhododendron round each snowfield: a frame round its outline (the snow itself and the frame's corners are left
+    # out by the cover)
     for f in snowfields()[:14]:
-        out.append((f["x"], f["y"], f["r"] + 30.0, f["r"] + 30.0, "rhodo", 0.4, 15.0, 215.0))
+        out.append((f["x"], f["y"], f["r"] + 30.0, f["r"] + 30.0, "rhodo", BELT_K * RHODO_DENSITY / _belt_scale(f["y"]),
+                    15.0, 215.0))
     return out
+
+
+RHODO_DENSITY = 0.4
+
+
+def _belt_density(y):
+    """The belt's shrubs per 5 m cell (x 0.8) at this y: thick at its foot by the birches, thinning north."""
+    t = _smooth((y - BELT[0] - BELT_CELL[1] / 2) / (1100.0 - BELT_CELL[1]))
+    return BELT_DENSITY[0] + (BELT_DENSITY[1] - BELT_DENSITY[0]) * t
+
+
+def _belt_scale(y):
+    """belt_cover's share of a belt tile's shrubs on dry ground at this y (the tiles all stand BELT_K x 1.3 x the
+    belt's foot's density: no steps between the 130 x 120 m cells or between alder's and dwarf pine's)."""
+    return _belt_density(y) / (1.3 * BELT_DENSITY[0])
 
 
 def _grass_site(x, y):
@@ -667,22 +814,119 @@ def herb_patches(seed0=1400):
     return out
 
 
-def grass_patches(seed0=1200):
-    """Meadow grass where the hero walks and stops: round the hut, the camp, the spring and along the trail between
-    them, as world_map.grass_patches rows; then the herb patches (herb_patches)."""
-    out = []
+# The sward along the trail (Polar -> footbridges -> gate -> hut -> camp -> spring): not 60 m squares every 120 m (a
+# checkerboard of carpets and bare ground, ~44 % of the trail's surroundings) but one continuous verge with soft
+# irregular edges, cut into SWARD_CHUNKS AProceduralGrass "band" patches. Each patch gets a piece of the trail's line
+# (BandSpine: points with the sward's half width there) and the stretch of it it owns (BandOwned); C++ grows a tuft by
+# the distance to the line (bare on the trodden track, full beside it, thinning out to a noise-wavered edge) and by its
+# share of the stretch (neighbours cross-fade over 2 x SWARD_BLEND m, so their species blend, no seam). One world noise
+# for every patch: neighbours line up. Same actor count as the squares, fewer tufts (tools/north_grass_estimate.py).
+SWARD_CHUNKS = 14
+SWARD_STEP = 5.0                 # m between the spine's points
+SWARD_BLEND = 20.0               # m: half the cross-fade between neighbouring band patches
+SWARD_WIDTH = 21.0               # m: the sward's half width in the open (the noise makes it 0.7..1.3 x this)
+SWARD_WOODS = 10.0               # ... under the ridge's old forest (needles and moss there, a grassy verge only)
+SWARD_PLAIN = 7.0                # ... across the river's gravel plain (the bars' grass; the water and bridges stay bare)
+SWARD_DENSITY = 0.85             # x the species' tufts per m2 (a looser sward than the old carpets, over more ground)
+SWARD_PLACES = ((HUT, 22.0, 45.0), (CAMP, 30.0, 55.0), (SPRING, 16.0, 40.0), (GATE, 8.0, 30.0))  # + m, within ~m
+
+
+@functools.lru_cache(maxsize=1)
+def sward_line():
+    """The trail the sward follows, Polar station to the hot spring, as (x, y) every SWARD_STEP m (routed as
+    tools/terrain.py routes the tracks, plus the straight crossing of the river's plain)."""
+    import terrain as T                              # (late: terrain imports world_map, which imports this module)
+    an = T._anchors()
+    a, b, _ = _crossing()
+    legs = [T._route(an["polar"], an["river_south"]), [a, b], T._route(an["river_north"], an["north_gate"]),
+            T._route(an["north_gate"], an["north_meadow"]), T._route(an["north_meadow"], an["north_camp"]),
+            T._route(an["north_camp"], an["north_spring"])]
+    raw = []
+    for leg in legs:
+        for p in leg or ():
+            if not raw or math.hypot(p[0] - raw[-1][0], p[1] - raw[-1][1]) > 1e-3:
+                raw.append((float(p[0]), float(p[1])))
+    out, carry = [raw[0]], 0.0
+    for (ax, ay), (bx, by) in zip(raw, raw[1:]):
+        seg = math.hypot(bx - ax, by - ay)
+        t = SWARD_STEP - carry
+        while t <= seg:
+            out.append((ax + (bx - ax) * t / seg, ay + (by - ay) * t / seg))
+            t += SWARD_STEP
+        carry = seg - (t - SWARD_STEP)
+    if math.hypot(raw[-1][0] - out[-1][0], raw[-1][1] - out[-1][1]) > 0.5:
+        out.append(raw[-1])
+    return out
+
+
+def sward_width(x, y):
+    """The sward's half width (m) beside the trail at this point of it: narrow under the old forest and across the river's
+    gravel, wide in the open meadows, widest round the hut, the camp and the spring (where the hero stops and looks)."""
+    a, b, _ = _crossing()
+    if min(a[1], b[1]) - 4.0 < y < max(a[1], b[1]) + 4.0 and abs(x - a[0]) < 25.0:
+        w = SWARD_PLAIN
+    else:
+        mix, c = wood(x, y)
+        w = SWARD_WOODS if mix in ("old", "ridge_pine", "ridge_spruce") and c > 0.5 else SWARD_WIDTH
+    for (px, py), extra, reach in SWARD_PLACES:
+        d = math.hypot(x - px, y - py)
+        w += extra * max(0.0, 1.0 - (d / reach) ** 2)
+    return w
+
+
+def sward_patches(seed0=1200):
+    """The trail's sward as world_map.grass_patches rows with a tenth item, the band's settings for import_world:
+    {"band_spine": [(x, y, half width) cm about the patch's centre], "band_owned": (from, to) cm of arc along the
+    spine (beyond the trail's ends: no fade), "band_blend": cm, "trace_up"/"trace_down": cm}."""
+    import terrain as T
+    line = sward_line()
+    s = [0.0]
+    for (ax, ay), (bx, by) in zip(line, line[1:]):
+        s.append(s[-1] + math.hypot(bx - ax, by - ay))
+    width = [sward_width(x, y) for x, y in line]
+    total = s[-1]
     meadow = ("MeadowGrass", "RedFescue", "WavyHairGrass")
-    spots = [HUT, CAMP, (CAMP[0] + 60.0, CAMP[1]), (CAMP[0], CAMP[1] + 60.0), (CAMP[0] - 60.0, CAMP[1]),
-             (CAMP[0], CAMP[1] - 60.0), (SPRING[0] + 40.0, SPRING[1] - 50.0)]
-    spots += trail_points(120.0)
-    seen = []
-    for i, (x, y) in enumerate(spots):
-        cx, cy = round(x / 60.0) * 60.0, round(y / 60.0) * 60.0
-        if (cx, cy) in seen or tree_free(cx, cy) and sulfur(cx, cy) > 0.5:
-            continue
-        seen.append((cx, cy))
-        out.append((cx, cy, 30.0, 30.0, meadow[len(seen) % 3], seed0 + len(seen), 1.0, 0.0, 80.0))
-    return out + herb_patches()
+    out = []
+    for k in range(SWARD_CHUNKS):
+        s0, s1 = total * k / SWARD_CHUNKS, total * (k + 1) / SWARD_CHUNKS
+        wmax = max(w for w, sv in zip(width, s) if s0 - SWARD_BLEND - 60.0 <= sv <= s1 + SWARD_BLEND + 60.0)
+        margin = SWARD_BLEND + 1.3 * wmax + 25.0
+        idx = [i for i, sv in enumerate(s) if s0 - margin <= sv <= s1 + margin]
+        # the rectangle: what the patch may own (its stretch and the cross-fades), out to the widest noisy edge
+        own = [i for i in idx if s0 - SWARD_BLEND <= s[i] <= s1 + SWARD_BLEND]
+        ext = [1.3 * width[i] + 3.0 for i in own]
+        x0 = min(line[i][0] - e for i, e in zip(own, ext))
+        x1 = max(line[i][0] + e for i, e in zip(own, ext))
+        y0 = min(line[i][1] - e for i, e in zip(own, ext))
+        y1 = max(line[i][1] + e for i, e in zip(own, ext))
+        if k == 0 or k == SWARD_CHUNKS - 1:
+            # the trail's ends: the sward ends by its width round the last point, no cross-fade
+            for i in (0, len(line) - 1):
+                if i in idx:
+                    e = 1.3 * width[i] + 3.0
+                    x0, x1 = min(x0, line[i][0] - e), max(x1, line[i][0] + e)
+                    y0, y1 = min(y0, line[i][1] - e), max(y1, line[i][1] + e)
+        cx, cy = round((x0 + x1) / 2, 1), round((y0 + y1) / 2, 1)
+        hx, hy = round((x1 - x0) / 2 + 1.0, 1), round((y1 - y0) / 2 + 1.0, 1)
+        zs = [T.ground_z(line[i][0] + dx, line[i][1] + dy) for i in own[::3]
+              for dx, dy in ((0.0, 0.0), (width[i], 0.0), (-width[i], 0.0), (0.0, width[i]), (0.0, -width[i]))]
+        zc = T.ground_z(cx, cy)
+        z0, z1 = min(zs) - 12.0, max(zs) + 12.0
+        base = s[idx[0]]
+        band = {"band_spine": [(round((line[i][0] - cx) * 100.0), round((line[i][1] - cy) * 100.0), round(width[i] * 100.0))
+                               for i in idx],
+                "band_owned": (-1.0e7 if k == 0 else round((s0 - base) * 100.0), 1.0e7 if k == SWARD_CHUNKS - 1 else round((s1 - base) * 100.0)),
+                "band_blend": SWARD_BLEND * 100.0,
+                "trace_up": round(max(3000.0, (z1 - zc + 20.0) * 100.0)),
+                "trace_down": round(max(6000.0, (zc - z0 + 20.0) * 100.0))}
+        out.append((cx, cy, hx, hy, meadow[k % 3], seed0 + 1 + k, SWARD_DENSITY, round(z0, 1), round(z1, 1), band))
+    return out
+
+
+def grass_patches(seed0=1200):
+    """Meadow grass along the trail where the hero walks and stops (the hut, the camp and the spring on it), as
+    world_map.grass_patches rows (sward_patches); then the herb patches (herb_patches)."""
+    return sward_patches(seed0) + herb_patches()
 
 
 # --- the trail ----------------------------------------------------------------------------------------------------
@@ -869,7 +1113,7 @@ def _dressing():
             put("rowboat", x, y, 100.0)
             break
     # benches: on the Polar brow over the valley, by the hut looking down the river, on the beach trail's end
-    put("brow_bench", POLAR[0] - 10.0, POLAR[1] + 112.0, 90.0)
+    put("brow_bench", POLAR_BENCH[0], POLAR_BENCH[1], 90.0)
     put("brow_bench", HUT[0] + 2.0, HUT[1] - 8.6, 255.0)
     put("brow_bench", GATE[0] - 7.0, GATE[1] - 6.0, 270.0)
     # the hot spring: one way in, the deck's own two steps (spring_deck); the split-log spring_steps stood inside the

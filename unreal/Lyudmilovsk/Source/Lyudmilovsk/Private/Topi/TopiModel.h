@@ -36,7 +36,7 @@ namespace LyudTopi
 	constexpr double WestX = -1300.0;
 	/** The level the dunes stand on at Topi's edge, m (the map's inland ridge stands ~30 m over it). */
 	constexpr double BaseZ = -30.0;
-	/** The river's water level, and how wide the water is (m). */
+	/** The river's water level, and how wide the water is (m: its mean half width; FModel::RiverEdges has it here). */
 	constexpr double RiverZ = BaseZ - 1.0;
 	constexpr double RiverHalfWidth = 20.0;
 	constexpr double RiverDeep = 2.6;
@@ -49,8 +49,11 @@ namespace LyudTopi
 		double Region = 0.0;
 		/** Marram grass density 0..1 (the fore dunes and Topi's edge; none in the deep). */
 		double Grass = 0.0;
-		/** 0..1: the river's bed and wet banks. */
+		/** 0..1: the river's bed and the wet sand at its edge (by how high over the water: wide on a point bar, a
+		 *  thin line under a cut bank). */
 		double River = 0.0;
+		/** 0..1: the strand line along the highest the water came (dead straw and bits, in clumps). */
+		double Strand = 0.0;
 		/** Metres into Topi (east of the line where it starts). */
 		double Depth = 0.0;
 	};
@@ -82,6 +85,10 @@ namespace LyudTopi
 		 *  unit direction there. */
 		static FVec2 RiverPoint(double S);
 		static FVec2 RiverDirection(double S);
+		/** The channel S metres downstream: metres from the middle line to the water's edge on the near side (toward
+		 *  the town) and on the far side, and where the deepest water runs (signed as RiverOffset). The river is not a
+		 *  band of one width: it swells and narrows, and in each bend a point bar shoals on the inside. */
+		static void RiverEdges(double S, double& Near, double& Far, double& Thalweg);
 		/** Signed metres from the river's middle line (positive: on the far side, deeper into Topi). */
 		static double RiverOffset(double X, double Y);
 		/** Water depth at a point at night, m (0 outside the water). */

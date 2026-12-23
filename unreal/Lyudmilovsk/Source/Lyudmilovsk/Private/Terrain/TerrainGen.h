@@ -41,6 +41,8 @@ namespace LyudTerrain
 		// the North's river (tools/north_river.py, terrain.py BAR_RANGE); empty in inputs written before them
 		std::vector<uint8_t> Bar;                // 0 = off the plain, else 1 + 254 x (m over the water sheet + 0.6) / 2.4
 		std::vector<uint8_t> BarSand;            // 255 = sand over the cobbles (the bars' tails, the delta)
+		// Topi's dune foot (tools/topi.py drift, docs/topi.md); empty in inputs written before it
+		std::vector<uint8_t> Drift;              // 255 = under the dune's foot, falling to 0 where blown sand stops reaching
 		std::vector<std::vector<std::pair<float, float>>> Tracks;   // dirt tracks, map metres
 	};
 

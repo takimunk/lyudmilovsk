@@ -154,6 +154,28 @@ def torus(p, mat, c, ax, R, r, n=14, m=6, mats=None, arc=1.0):
             oface(p, mt, [a0, a1, b1, b0], ("pt",) + cc)
 
 
+def _h(*v):
+    """A repeatable 0..1 from numbers (no random module: the build stays the same build to build)."""
+    s = 0.0
+    for k, x in enumerate(v):
+        s += x * (12.9898 + 7.233 * k)
+    return math.sin(s) * 43758.5453 % 1.0
+
+
+def blob(p, mat, cu, cd, z, rx, ry, seed=0.0, rot=0.0, n=10, rag=0.3):
+    """A flat ragged patch lying on z, up (a stain, a damp patch, a puddle): a fan from its middle, so a ragged
+    (star-shaped) outline still triangulates cleanly."""
+    c, s = math.cos(rot), math.sin(rot)
+    ring = []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        r = 1 + rag * math.sin(3 * a + seed * 2.3) + rag * 0.5 * math.cos(5 * a + seed * 1.7)
+        x, y = rx * r * math.cos(a), ry * r * math.sin(a)
+        ring.append((cu + x * c - y * s, cd + x * s + y * c, z))
+    for k in range(n):
+        oface(p, mat, [(cu, cd, z), ring[k], ring[(k + 1) % n]], (0.0, 0.0, 1.0))
+
+
 def coil(p, x, y, z, R=0.3, turns=4, r=0.022, mat=ROPE):
     """A rope coil lying flat: rings stacked and slightly inset, one tail."""
     for k in range(turns):
@@ -173,8 +195,13 @@ def bollard(B, P, u, d, z=0.0, eye=0.0):
     p.box(STEEL, -0.26, 0.26, -0.26, 0.26, 0.0, 0.04, f="xXyYZ")
     p.lathe(STEEL, 0.0, 0.0, [(0.2, 0.04), (0.17, 0.12), (0.14, 0.38), (0.15, 0.44), (0.22, 0.5), (0.22, 0.56),
                               (0.17, 0.6), (0.0, 0.62)], segs=10, top=False)
+    # wear: the waist polished bright by the lines, rust bleeding at the foot and down the plate's bolts
+    p.lathe("CT_Aluminium", 0.0, 0.0, [(0.152, 0.2), (0.146, 0.27), (0.142, 0.35)], segs=10, top=False)
+    p.lathe(TAR, 0.0, 0.0, [(0.205, 0.039), (0.192, 0.075), (0.176, 0.11)], segs=10, top=False)
+    p.lathe("CT_Aluminium", 0.0, 0.0, [(0.226, 0.5), (0.226, 0.53)], segs=10, top=False)
     for sx, sy in ((-0.2, -0.2), (0.2, -0.2), (0.2, 0.2), (-0.2, 0.2)):
         p.cyl(STEEL, sx, sy, 0.04, 0.07, 0.025, segs=4)
+        p.cyl(TAR, sx, sy, 0.04, 0.043, 0.042, segs=5)
     collider(B, P, u, d, z, z + 0.58, 0.13)
     return p.done()
 
@@ -283,6 +310,19 @@ def edges(B, P):
             h = T / 2
             wale.box(OLDWOOD, cu - h, cu + h, cd - h, cd + h, zb, -0.06, f="xXyYZ")
             weather(wale, cu, cd, h + 0.01, zb, light=True)
+            # a galvanised cap on the pile's head (seen over the rail), and the through-bolt holding it to the wale:
+            # a square washer and nut on the wale's face, a rust run under it
+            wale.box(STEEL, cu - h - 0.012, cu + h + 0.012, cd - h - 0.012, cd + h + 0.012, -0.06, -0.035, f="xXyYZ")
+            bu, bd = at(s, T + 0.2)
+            e = 0.045
+            u0, u1 = sorted((bu, bu + ou * 0.018)) if ou else (bu - e, bu + e)
+            d0, d1 = sorted((bd, bd + od * 0.018)) if od else (bd - e, bd + e)
+            wale.box(STEEL, u0, u1, d0, d1, -0.33, -0.24, f="xXyYZz")
+            ru, rd = bu + ou * 0.004, bd + od * 0.004
+            tu_, td_ = (0.0, 1.0) if ou else (1.0, 0.0)
+            oface(wale, TAR, [(ru - tu_ * 0.03, rd - td_ * 0.03, -0.33), (ru + tu_ * 0.03, rd + td_ * 0.03, -0.33),
+                              (ru + tu_ * 0.008, rd + td_ * 0.008, -0.41), (ru - tu_ * 0.008, rd - td_ * 0.008, -0.41)],
+                  (ou, od, 0.0))
         # the wale: a strake along the piles' outside at the top
         p0, p1 = at(0.0, T), at(L, T)
         p2, p3 = at(L, T + 0.2), at(0.0, T + 0.2)
@@ -309,49 +349,158 @@ def edges(B, P):
     while s < f["ln"]:
         for side in (-1, 1):
             u = side * (W2 - 1.2)
-            weather(piles, u, s, 0.35 + 0.012, P.bed(u, s) - 2.0)
+            weather(piles, u, s, 0.35 + 0.012, P.bed(u, s) - 2.0, rust=1 + int(_h(u, s) * 2.4))
         s += 7.0
     for du in (-1, 1):
         for ds in (-1, 1):
             u, d = du * (HH - 1.5), hc + ds * (HH - 1.5)
-            weather(piles, u, d, 0.5 + 0.012, P.bed(u, d) - 2.0)
+            weather(piles, u, d, 0.5 + 0.012, P.bed(u, d) - 2.0, rust=2)
     piles.done()
 
 
-def weather(p, cu, cd, h, zb, light=False):
-    """Bands round a square pile of half-side h centred (cu, cd): weed, algae, the black lichen at high water (a
-    ragged top). light: the timber fender piles, two bands and one step a face."""
+def weather(p, cu, cd, h, zb, light=False, rust=0):
+    """Bands round a square pile of half-side h centred (cu, cd): weed, algae, the black lichen at high water. Each
+    band's top is ragged (a tide's line, not a ruler's) and each lower band stands a few mm proud of the one over it
+    and runs up under it, so every visible edge between two bands is a ragged top. A pale barnacle crust follows the
+    algae's top. light: the timber fender piles, two bands, three steps a face. rust: streaks bled from the deck's
+    reinforcement down that many of the pile's faces, from its head under the deck."""
     hw = HL.HW_LOCAL
-    bands = ((WEED, hw - 3.2, hw - 1.6, 0.0), (ALGAE, hw - 1.6, hw - 0.45, 0.07), (WET, hw - 0.45, hw + 0.12, 0.1))
+    # (material, bottom, top, jag of the top, how far proud of the pile)
+    bands = ((WET, hw - 0.75, hw + 0.14, 0.09, 0.003), (ALGAE, hw - 1.95, hw - 0.42, 0.17, 0.007),
+             (WEED, hw - 3.2, hw - 1.55, 0.24, 0.011))
     if light:
-        bands = ((ALGAE, hw - 2.4, hw - 0.4, 0.0), (WET, hw - 0.4, hw + 0.1, 0.0))
-    seed = int(abs(cu * 13.1 + cd * 7.7)) % 97
-    for mat, z0, z1, jag in bands:
+        bands = ((WET, hw - 0.7, hw + 0.1, 0.1, 0.003), (ALGAE, hw - 2.4, hw - 0.38, 0.16, 0.007))
+    seed = (cu * 13.1 + cd * 7.7) % 97
+    ns = 3 if light else 6
+    for mat, z0, z1, jag, off in bands:
         z0 = max(z0, zb)
         if z1 <= z0 + 0.05:
             continue
-        hh = h + (0.004 if mat == WET else 0.0)
+        hh = h + off
         corners = [(cu - hh, cd - hh), (cu + hh, cd - hh), (cu + hh, cd + hh), (cu - hh, cd + hh)]
+        out = ("pt", cu, cd, (z0 + z1) / 2)
         for i in range(4):
             a, b = corners[i], corners[(i + 1) % 4]
-            # the face's top in 3 steps (a ragged line, not a ruler's)
-            pts = [a, b] if light else [a, ((a[0] * 2 + b[0]) / 3, (a[1] * 2 + b[1]) / 3), ((a[0] + b[0] * 2) / 3, (a[1] + b[1] * 2) / 3), b]
-            tops = [z1 - jag * (((seed + i * 5 + j * 3) % 7) / 6.0) for j in range(4)]
-            out = (("pt", cu, cd, (z0 + z1) / 2))
-            for j in range(len(pts) - 1):
-                q = [(*pts[j], z0), (*pts[j + 1], z0), (*pts[j + 1], tops[j + 1]), (*pts[j], tops[j])]
-                oface(p, mat, q, out)
-        # barnacle crust: a pale ring at the foot of the algae
-        if mat == ALGAE and not light:
-            for i in range(4):
-                a, b = corners[i], corners[(i + 1) % 4]
-                q = [(*a, z1 - 0.13), (*b, z1 - 0.13), (*b, z1 - 0.07), (*a, z1 - 0.07)]
-                q = [(cu + (x - cu) * (h + 0.008) / h, cd + (y - cd) * (h + 0.008) / h, z) for x, y, z in q]
-                oface(p, "CT_Stone", q, ("pt", cu, cd, z1 - 0.1))
+            pts = [(a[0] + (b[0] - a[0]) * j / ns, a[1] + (b[1] - a[1]) * j / ns) for j in range(ns + 1)]
+            # the corners' heights come from their place, so the band closes round the pile without a step
+            tops = [z1 - jag * _h(seed, off, round(x - cu, 2), round(y - cd, 2)) for x, y in pts]
+            for j in range(ns):
+                oface(p, mat, [(*pts[j], z0), (*pts[j + 1], z0), (*pts[j + 1], tops[j + 1]), (*pts[j], tops[j])], out)
+            if mat == ALGAE and not light:
+                # barnacle crust: a pale lace just under the algae's ragged top, 2 mm proud of it
+                pb = [(cu + (x - cu) * (hh + 0.002) / hh, cd + (y - cd) * (hh + 0.002) / hh) for x, y in pts]
+                for j in range(ns):
+                    if _h(seed, i, j, 4.4) < 0.45:
+                        continue                 # broken: crust in patches, not a painted line
+                    t0, t1 = tops[j] - 0.07, tops[j + 1] - 0.07
+                    oface(p, "CT_Stone", [(*pb[j], t0 - 0.035), (*pb[j + 1], t1 - 0.035), (*pb[j + 1], t1), (*pb[j], t0)],
+                          ("pt", cu, cd, t0))
+    # rust bled from the deck's steel down the pile's head: a tapering brown streak or two on a face
+    zt = -0.55
+    faces = (((cu - h, cd - h), (cu + h, cd - h), (0, -1)), ((cu + h, cd - h), (cu + h, cd + h), (1, 0)),
+             ((cu + h, cd + h), (cu - h, cd + h), (0, 1)), ((cu - h, cd + h), (cu - h, cd - h), (-1, 0)))
+    for k in range(rust):
+        fi = int(_h(seed, k, 3.1) * 4) % 4
+        (ax, ay), (bx, by), (ox, oy) = faces[fi]
+        t = 0.2 + 0.6 * _h(seed, k, 5.7)
+        L = 0.5 + 1.6 * _h(seed, k, 9.3)
+        w = 0.018 + 0.03 * _h(seed, k, 1.9)
+        cx, cy = ax + (bx - ax) * t - ox * 0.008, ay + (by - ay) * t - oy * 0.008      # h is 1.2 cm off the pile
+        tx, ty = (bx - ax) / (2 * h), (by - ay) / (2 * h)
+        pts = [(cx - tx * w, cy - ty * w, zt), (cx + tx * w, cy + ty * w, zt),
+               (cx + tx * w * 0.5, cy + ty * w * 0.5, zt - L * 0.6), (cx + tx * 0.006, cy + ty * 0.006, zt - L),
+               (cx - tx * 0.006, cy - ty * 0.006, zt - L), (cx - tx * w * 0.6, cy - ty * w * 0.6, zt - L * 0.55)]
+        oface(p, TAR, [pts[0], pts[5], pts[2], pts[1]], (ox, oy, 0.0))
+        oface(p, TAR, [pts[5], pts[4], pts[3], pts[2]], (ox, oy, 0.0))
+
+
+# ---------------------------------------------------------------------------------------------------------- the deck
+GRATE_D0, GRATE_STEP = 15.0, 14.0        # the deck's drain gratings by the kerb, sides alternating
+
+
+def deck_marks(B, P):
+    """What years of use leave on the deck (all flat, a few mm over it, no collision): the precast slabs' tarred
+    joints over every bent, the grime at the kerb's foot, drain gratings with their damp, hazard paint on the kerb at
+    each ladder, rust under the bollards, gull droppings under the lanterns, a puddle where the fish boxes drain,
+    antifouling drips under the boat on the cradle."""
+    f = P.f
+    W2, HH, head0, hc = HL.PIER_W / 2, HL.PIER_HEAD / 2, f["head0"], f["hc"]
+    zd = 0.015                                         # the deck between (the head is 0)
+    p = P.piece(B, 0.0, 0.0, 0.0, "harbour_deck_marks", kind="detail")
+    ui = W2 - 0.3                                      # the kerb's inner face
+    # the joints over the bents (the piles every 7 m from d 8), and where the deck meets the head
+    d = 8.0
+    while d < head0 - 1.0:
+        oface(p, RUBBER, [(-ui, d - 0.018, zd + 0.003), (ui, d - 0.018, zd + 0.003), (ui, d + 0.018, zd + 0.003),
+                          (-ui, d + 0.018, zd + 0.003)], (0.0, 0.0, 1.0))
+        d += 7.0
+    oface(p, RUBBER, [(-W2, head0 + 0.01, 0.003), (W2, head0 + 0.01, 0.003), (W2, head0 + 0.05, 0.003),
+                      (-W2, head0 + 0.05, 0.003)], (0.0, 0.0, 1.0))
+    # grime along the kerb's foot: a ragged damp band where the rain runs off and the dust lies
+    for side in (-1, 1):
+        d, step = 0.6, 0.9
+        while d < head0 - 0.5:
+            w0 = 0.14 + 0.36 * _h(side, d)
+            w1 = 0.14 + 0.36 * _h(side, d + step)
+            q = [(side * ui, d, zd + 0.002), (side * ui, d + step, zd + 0.002), (side * (ui - w1), d + step, zd + 0.002),
+                 (side * (ui - w0), d, zd + 0.002)]
+            oface(p, "CT_ConcreteDark", q, (0.0, 0.0, 1.0))
+            d += step
+    # drain gratings at the kerb, each in its own damp stain
+    k, d = 0, GRATE_D0
+    while d < head0 - 3.0:
+        side = -1 if k % 2 == 0 else 1
+        gu = side * (ui - 0.2)
+        blob(p, "CT_ConcreteDark", gu - side * 0.15, d, zd + 0.003, 0.55, 0.85, seed=d, rag=0.25)
+        oface(p, STEEL, [(gu - 0.16, d - 0.32, zd + 0.005), (gu + 0.16, d - 0.32, zd + 0.005),
+                         (gu + 0.16, d + 0.32, zd + 0.005), (gu - 0.16, d + 0.32, zd + 0.005)], (0.0, 0.0, 1.0))
+        for j in range(6):
+            dd = d - 0.25 + j * 0.1
+            oface(p, RUBBER, [(gu - 0.12, dd - 0.022, zd + 0.007), (gu + 0.12, dd - 0.022, zd + 0.007),
+                              (gu + 0.12, dd + 0.022, zd + 0.007), (gu - 0.12, dd + 0.022, zd + 0.007)], (0.0, 0.0, 1.0))
+        k += 1
+        d += GRATE_STEP
+    # hazard paint on the kerb at the ladders: yellow and black bands over its top and down its inner face
+    for side, d in HL.LADDERS:
+        for j in range(8):
+            d0, d1 = d - 1.2 + j * 0.3, d - 0.9 + j * 0.3
+            mat = "CT_PlasterYellow" if j % 2 == 0 else "CT_Lacquer"
+            oface(p, mat, [(side * ui, d0, 0.203), (side * W2, d0, 0.203), (side * W2, d1, 0.203), (side * ui, d1, 0.203)],
+                  (0.0, 0.0, 1.0))
+            uf = side * (ui - 0.003)
+            oface(p, mat, [(uf, d0, zd), (uf, d1, zd), (uf, d1, 0.2), (uf, d0, 0.2)], (-side, 0.0, 0.0))
+    # rust bled from the bollards' plates, run toward the edge
+    pts = [(side * (W2 - 0.75), d + 1.5, zd, side) for side, d in HL.LADDERS]
+    pts += [(side * (HH - 0.7), hc + 3.0, 0.0, side) for side in (-1, 1)]
+    for u, d, z, side in pts:
+        blob(p, TAR, u + side * 0.12, d, z + 0.003, 0.42, 0.33, seed=u + d, rag=0.22)
+    # under the lanterns: a dark foot ring and the gulls' droppings (they sit on the hoods)
+    for (u, d, z) in HL.lamp_points():
+        blob(p, "CT_ConcreteDark", u, d, z + 0.003, 0.5, 0.5, seed=d, rag=0.2)
+        for j in range(6):
+            a = 2 * math.pi * _h(u, d, j)
+            r = 0.4 + 0.8 * _h(d, j, u)
+            blob(p, "CT_TileWhite", u + r * math.cos(a), d + r * math.sin(a), z + 0.005, 0.025 + 0.04 * _h(j, u),
+                 0.02 + 0.035 * _h(j, d), seed=j + d, n=7, rag=0.35)
+    # the fishermen's corner drains its ice onto the head: a puddle in a damp stain (CT_Glass: dark, mirror-like)
+    for (u, d, rx, ry) in ((10.4, hc + 7.6, 1.3, 1.0), (-10.7, hc + 8.6, 0.8, 0.7)):
+        blob(p, "CT_ConcreteDark", u, d, 0.003, rx * 1.05, ry * 1.1, seed=d, rag=0.38, n=14)
+        blob(p, "CT_Glass", u - 0.3, d - 0.25, 0.006, rx * 0.42, ry * 0.38, seed=d + 1.0, rag=0.22, n=16)
+        blob(p, "CT_Glass", u + rx * 0.7, d - ry * 0.9, 0.006, rx * 0.2, ry * 0.16, seed=d + 2.0, rag=0.3, n=8)
+    # antifouling drips under the boat on the cradle, the damp the upturned one keeps
+    for kind, u, d in HL.BOATS_ON_DECK:
+        if kind == "cradle":
+            for j in range(9):
+                blob(p, "CT_SteelRed", u + 0.9 * (_h(j, 1.0) - 0.5), d + 4.4 * (_h(j, 2.0) - 0.5), zd + 0.004,
+                     0.03 + 0.05 * _h(j, 3.0), 0.03 + 0.04 * _h(j, 4.0), seed=j, n=7)
+            blob(p, "CT_ConcreteDark", u + 1.1, d - 1.0, zd + 0.003, 0.35, 0.3, seed=7.0)
+        else:
+            blob(p, "CT_ConcreteDark", u, d, zd + 0.003, 0.65, 1.6, seed=3.0, rag=0.2)   # the damp it shelters
+    p.done()
 
 
 # ---------------------------------------------------------------------------------------------------------- boats
-def hull(p, L, Bm, D, T, paint, trim="CT_TileWhite", bottom="CT_SteelRed", wheel=False, seats=True):
+def hull(p, L, Bm, D, T, paint, trim="CT_TileWhite", bottom="CT_SteelRed", wheel=False, seats=True, stern=0.58):
     """A small round-bilge boat built in p's frame with T(x, y, z) -> point: length L along y (bow +y), beam Bm,
     depth D amidships, keel at z 0. Clinker-like paint bands, a varnished inside, gunwale, thwarts, a transom."""
     NS, NF = 14, 8
@@ -359,7 +508,7 @@ def hull(p, L, Bm, D, T, paint, trim="CT_TileWhite", bottom="CT_SteelRed", wheel
     def half(t):
         if t > 0.42:
             return Bm / 2 * max(0.0, 1 - ((t - 0.42) / 0.58) ** 2) ** 0.55
-        return Bm / 2 * (0.58 + 0.42 * (1 - ((0.42 - t) / 0.42) ** 2) ** 0.7)
+        return Bm / 2 * (stern + (1 - stern) * (1 - ((0.42 - t) / 0.42) ** 2) ** 0.7)
 
     def sheer(t):
         return D + 0.13 * (2 * t - 1) ** 2 + 0.12 * t * t - 0.03
@@ -457,6 +606,10 @@ def hull(p, L, Bm, D, T, paint, trim="CT_TileWhite", bottom="CT_SteelRed", wheel
         # the deck forward and the engine-box aft
         box_t(p, WOOD, T, -half(0.7) + 0.05, half(0.7) - 0.05, 0.18 * L, 0.38 * L, sheer(0.8) - 0.12, sheer(0.8) - 0.06)
         box_t(p, "CT_PlasterGreen", T, -0.3, 0.3, -0.3 * L, -0.12 * L, 0.2, 0.55)
+        # the rudder hung on the narrow transom (pintles on a steel strap), its tiller over the stern
+        box_t(p, WOOD, T, -0.025, 0.025, -0.5 * L - 0.3, -0.5 * L - 0.05, 0.04, 0.46)
+        p.rod(STEEL, T(0.0, -0.5 * L - 0.05, 0.1), T(0.0, -0.5 * L - 0.05, sheer(0.0) + 0.06), w=0.035, sides=6)
+        p.rod(WOOD, T(0.0, -0.5 * L - 0.05, sheer(0.0) + 0.06), T(0.0, -0.5 * L + 0.6, sheer(0.0) + 0.16), w=0.04, sides=4)
 
 
 def box_t(p, mat, T, x0, x1, y0, y1, z0, z1):
@@ -539,14 +692,14 @@ def cradle_boat(B, P, u, d, yaw=0.0):
 
     def T(x, y, z):
         return (x, y, zc + z)
-    hull(p, L, Bm, D, T, "CT_ShipNavy", trim="CT_TileWhite", bottom="CT_SteelRed", wheel=True)
+    hull(p, L, Bm, D, T, "CT_ShipNavy", trim="CT_TileWhite", bottom="CT_SteelRed", wheel=True, stern=0.34)
     p.cyl("CT_Aluminium", 1.25, -1.0, 0.0, 0.2, 0.09, segs=8)
     p.rod(WOOD, (1.25, -1.0, 0.21), (1.33, -0.85, 0.24), w=0.025, sides=4)
     return shell(p)
 
 
 # ---------------------------------------------------------------------------------------------------------- gear
-def fish_box(p, x, y, z, yaw=0.0, full=True, mat=WOODL):
+def _fish_box(p, x, y, z, yaw=0.0, full=True, mat=WOODL):
     a = math.radians(yaw)
 
     def R(u, v, h):
@@ -573,39 +726,120 @@ def fish_box(p, x, y, z, yaw=0.0, full=True, mat=WOODL):
 
 
 def net_heap(p, x, y, z, r=0.75):
-    """A heap of green net, its float line of orange floats lying over it."""
+    """A heap of green net in folds (a lumpy, lobed loft), its float line of orange and yellow floats lying over
+    it on a rope, a loop of the line trailing onto the deck."""
+    NR = 16
+    prof = ((1.0, 0.0), (1.02, 0.05), (0.93, 0.14), (0.8, 0.23), (0.62, 0.31), (0.38, 0.37), (0.12, 0.4))
+
+    def rad(a, k):
+        return (1 + 0.13 * math.sin(3 * a + 0.7 * k) + 0.07 * math.cos(5 * a - k) + 0.05 * math.sin(8 * a + 2.1 * k))
+
     rings = []
-    for k, (rr, hh) in enumerate(((r, 0.0), (r * 0.95, 0.12), (r * 0.78, 0.26), (r * 0.5, 0.36), (r * 0.12, 0.4))):
+    for k, (rr, hh) in enumerate(prof):
         ring = []
-        for i in range(10):
-            a = 2 * math.pi * i / 10
-            wob = 1 + 0.12 * math.sin(3 * a + k) + 0.06 * math.cos(5 * a)
-            ring.append((x + rr * wob * math.cos(a) * 1.25, y + rr * wob * math.sin(a), z + hh))
+        for i in range(NR):
+            a = 2 * math.pi * i / NR
+            w = rad(a, k)
+            ring.append((x + r * rr * w * math.cos(a) * 1.25, y + r * rr * w * math.sin(a),
+                         z + hh * (1 + 0.18 * math.sin(2 * a + 1.3)) + 0.015 * (i % 2)))
         rings.append(ring)
     p.loft("CT_Baize", rings, top=True)
-    for i in range(7):
-        a = 2 * math.pi * i / 7 + 0.3
-        rr = r * (0.55 + 0.3 * (i % 2))
-        cx, cy = x + rr * math.cos(a) * 1.25, y + rr * math.sin(a)
-        hz = 0.36 * (1 - (rr / r) ** 2) + 0.06
-        p.lathe("CT_PlasterRed" if i % 3 else "CT_PlasterYellow", cx, cy,
-                [(0.0, z + hz), (0.06, z + hz + 0.02), (0.075, z + hz + 0.07), (0.06, z + hz + 0.12), (0.0, z + hz + 0.14)],
+    # the float line: a rope spiralling over the heap, the floats threaded on it
+    line = []
+    for i in range(13):
+        t = i / 12
+        a = 0.3 + t * 2 * math.pi * 1.1
+        rr = r * (0.88 - 0.55 * t)
+        k = min(len(prof) - 1, int((1 - rr / r) * 6))
+        hz = z + prof[k][1] * (1 + 0.18 * math.sin(2 * a + 1.3)) + 0.04 + 0.4 * (1 - (rr / r) ** 2) * 0.3
+        line.append((x + rr * rad(a, k) * math.cos(a) * 1.25, y + rr * rad(a, k) * math.sin(a), hz))
+    line.insert(0, (line[0][0] + 0.5, line[0][1] - 0.25, z + 0.02))
+    p.tube(ROPE, line, w=0.02, sides=4)
+    for i in range(2, len(line), 2):
+        cx, cy, hz = line[i]
+        p.lathe("CT_PlasterRed" if i % 4 else "CT_PlasterYellow", cx, cy,
+                [(0.0, hz - 0.05), (0.05, hz - 0.035), (0.07, hz), (0.05, hz + 0.035), (0.0, hz + 0.05)],
                 segs=6, top=False)
 
 
-def crate(p, x, y, z, s=0.5, yaw=0.0, mat=WOOD):
+def _rbox(p, mat, R, u0, u1, v0, v1, z0, z1, faces="xXyYZz"):
+    """A box in a turned local frame R(u, v, h) -> point; faces as geom.box (x/X = -u/+u, y/Y = -v/+v, z/Z)."""
+    c = R((u0 + u1) / 2, (v0 + v1) / 2, (z0 + z1) / 2)
+    q = {"x": [R(u0, v0, z0), R(u0, v1, z0), R(u0, v1, z1), R(u0, v0, z1)],
+         "X": [R(u1, v0, z0), R(u1, v1, z0), R(u1, v1, z1), R(u1, v0, z1)],
+         "y": [R(u0, v0, z0), R(u1, v0, z0), R(u1, v0, z1), R(u0, v0, z1)],
+         "Y": [R(u0, v1, z0), R(u1, v1, z0), R(u1, v1, z1), R(u0, v1, z1)],
+         "z": [R(u0, v0, z0), R(u1, v0, z0), R(u1, v1, z0), R(u0, v1, z0)],
+         "Z": [R(u0, v0, z1), R(u1, v0, z1), R(u1, v1, z1), R(u0, v1, z1)]}
+    for k in faces:
+        oface(p, mat, q[k], ("pt",) + c)
+
+
+def _frame_at(x, y, z, yaw):
     a = math.radians(yaw)
+    return lambda u, v, h: (x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a), z + h)
+
+
+def crate(p, x, y, z, s=0.5, yaw=0.0, mat=WOOD):
+    """A slatted timber crate: four corner posts, three boards a side with gaps that show its dark inside, a lid of
+    three boards on two battens."""
+    R = _frame_at(x, y, z, yaw)
+    h = s / 2
+    t = 0.018                                   # board thickness
+    # the dark inside, read through the gaps
+    _rbox(p, OLDWOOD, R, -h + t, h - t, -h + t, h - t, 0.01, s - 0.02, faces="xXyY")
+    _rbox(p, mat, R, -h + t, h - t, -h + t, h - t, 0.0, 0.012, faces="Z")
+    for cu in (-1, 1):
+        for cv in (-1, 1):
+            _rbox(p, mat, R, cu * h - (0.045 if cu > 0 else 0.0), cu * h + (0.045 if cu < 0 else 0.0),
+                  cv * h - (0.045 if cv > 0 else 0.0), cv * h + (0.045 if cv < 0 else 0.0), 0.0, s - 0.02,
+                  faces="xXyYZ")
+    gap = 0.022
+    bh = (s - 0.02 - 2 * gap) / 3
     for k in range(3):
-        h0 = z + k * s / 3
-        pts = [(-s / 2, -s / 2), (s / 2, -s / 2), (s / 2, s / 2), (-s / 2, s / 2)]
-        R = [(x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a)) for u, v in pts]
-        ins = 0.0 if k % 2 == 0 else 0.012
-        Ri = [(x + (u * (1 - ins * 4)) * math.cos(a) - (v * (1 - ins * 4)) * math.sin(a),
-               y + (u * (1 - ins * 4)) * math.sin(a) + (v * (1 - ins * 4)) * math.cos(a)) for u, v in pts]
-        for i in range(4):
-            q = [(*Ri[i], h0), (*Ri[(i + 1) % 4], h0), (*Ri[(i + 1) % 4], h0 + s / 3), (*Ri[i], h0 + s / 3)]
-            oface(p, mat, q, ("pt", x, y, h0 + s / 6))
-    oface(p, mat, [(*R[i], z + s) for i in range(4)], (0, 0, 1))
+        z0 = k * (bh + gap)
+        z1 = z0 + bh
+        _rbox(p, mat, R, -h + 0.04, h - 0.04, -h - 0.004, -h + t - 0.004, z0, z1, faces="yYZz")
+        _rbox(p, mat, R, -h + 0.04, h - 0.04, h - t + 0.004, h + 0.004, z0, z1, faces="yYZz")
+        _rbox(p, mat, R, -h - 0.004, -h + t - 0.004, -h + 0.04, h - 0.04, z0, z1, faces="xXZz")
+        _rbox(p, mat, R, h - t + 0.004, h + 0.004, -h + 0.04, h - 0.04, z0, z1, faces="xXZz")
+    lw = (s - 2 * 0.012) / 3
+    for k in range(3):
+        v0 = -h + k * (lw + 0.012)
+        _rbox(p, mat, R, -h, h, v0, v0 + lw, s - 0.02, s, faces="xXyYZ")
+
+
+def pallet(p, x, y, z, yaw=0.0, mat=WOOD):
+    """A 1.2 x 0.8 m timber pallet: three runners on nine blocks, five deck boards; returns its top z."""
+    R = _frame_at(x, y, z, yaw)
+    for bu in (-0.55, 0.0, 0.55):
+        _rbox(p, mat, R, bu - 0.05, bu + 0.05, -0.4, 0.4, 0.0, 0.022, faces="xXyYZ")
+        for bv in (-0.35, 0.0, 0.35):
+            _rbox(p, OLDWOOD, R, bu - 0.05, bu + 0.05, bv - 0.05, bv + 0.05, 0.022, 0.1, faces="xXyY")
+    for k in range(5):
+        v = -0.34 + k * 0.17
+        _rbox(p, mat, R, -0.6, 0.6, v - 0.05, v + 0.05, 0.1, 0.122, faces="xXyYZ")
+    return z + 0.122
+
+
+def drum(p, x, y, z, mat="CT_SteelRed"):
+    """A 200 l steel drum: two rolling hoops, the top's rim and bung, rust at the chime."""
+    r = 0.29
+    p.lathe(mat, x, y, [(r - 0.01, z), (r, z + 0.02), (r, z + 0.3), (r + 0.012, z + 0.31), (r + 0.012, z + 0.33),
+                        (r, z + 0.34), (r, z + 0.55), (r + 0.012, z + 0.56), (r + 0.012, z + 0.58), (r, z + 0.59),
+                        (r, z + 0.86), (r - 0.012, z + 0.88)], segs=12, top=False)
+    p.lathe(mat, x, y, [(r - 0.012, z + 0.88), (r - 0.02, z + 0.865), (0.0, z + 0.865)], segs=12, top=False)
+    p.lathe(TAR, x, y, [(r + 0.003, z + 0.0), (r + 0.003, z + 0.07)], segs=12, top=False)
+    p.cyl(STEEL, x + 0.15, y + 0.08, z + 0.865, z + 0.885, 0.035, segs=6)
+    p.cyl(STEEL, x - 0.17, y - 0.05, z + 0.865, z + 0.878, 0.022, segs=6)
+
+
+def fish_box(p, x, y, z, yaw=0.0, full=True, mat=WOODL):
+    """A fish box (timber or the blue plastic kind): walls with hand-holes at the ends, ice and fish if full."""
+    _fish_box(p, x, y, z, yaw, full, mat)
+    R = _frame_at(x, y, z, yaw)
+    for v in (-0.421, 0.421):
+        oface(p, RUBBER, [R(-0.1, v, 0.1), R(0.1, v, 0.1), R(0.1, v, 0.145), R(-0.1, v, 0.145)], geom.sub(R(0, v, 0), R(0, 0, 0)))
 
 
 def lobster_pot(p, x, y, z):
@@ -621,39 +855,75 @@ def lobster_pot(p, x, y, z):
 
 
 def fishermen_corner(B, P, side, d_lo):
-    """On the head's rim (u ~ side*10.5): fish boxes stacked and one full, crates, a net heap, a coil, a pot."""
+    """On the head's rim (u ~ side*10.5): fish boxes stacked and one full, crates on a pallet, a net heap, a coil, a
+    pot, a drum of diesel by the rail."""
     p = P.piece(B, 0.0, 0.0, 0.0, "harbour_fish_gear")
     u = side * 10.6
     fish_box(p, u, d_lo + 0.5, 0.0, 0.0, full=False)
     fish_box(p, u, d_lo + 0.5, 0.18, 3.0, full=False, mat="CT_PlasterBlue")
     fish_box(p, u, d_lo + 0.5, 0.36, -2.0, full=True)
     fish_box(p, u - side * 0.75, d_lo + 0.6, 0.0, 85.0, full=True, mat="CT_PlasterBlue")
-    crate(p, u + side * 0.55, d_lo + 1.55, 0.0, 0.5, 8.0)
-    crate(p, u + side * 0.55, d_lo + 1.55, 0.5, 0.42, -6.0, mat=WOODL)
-    net_heap(p, u - side * 0.3, d_lo + 2.7, 0.0, r=0.62)
-    coil(p, u + side * 0.7, d_lo + 2.95, 0.0, R=0.32, turns=5)
-    lobster_pot(p, u - side * 0.9, d_lo + 1.7, 0.0)
-    return p.done(footprint=None)
+    zt = pallet(p, u + side * 0.45, d_lo + 1.65, 0.0, yaw=90.0 + 4.0 * side)
+    crate(p, u + side * 0.45, d_lo + 1.35, zt, 0.5, 8.0)
+    crate(p, u + side * 0.48, d_lo + 1.93, zt, 0.44, -5.0, mat=WOODL)
+    crate(p, u + side * 0.42, d_lo + 1.4, zt + 0.5, 0.42, -12.0, mat=WOODL)
+    net_heap(p, u - side * 0.45, d_lo + 2.95, 0.0, r=0.62)
+    coil(p, u + side * 0.75, d_lo + 3.05, 0.0, R=0.32, turns=5)
+    lobster_pot(p, u - side * 1.05, d_lo + 1.65, 0.0)
+    out = p.done(footprint=None)
+    q = P.piece(B, 0.0, 0.0, 0.0, "harbour_drum")        # its own piece: its own footprint by the rail
+    drum(q, u + side * 1.55, d_lo + 4.0, 0.0, mat="CT_PlasterGreen")
+    q.done()
+    return out
 
 
 def net_over_rail(B, P, side, d0, d1):
-    """A net hung over the head's railing to dry: a sagging sheet down both sides of the top rail, floats on its edge."""
+    """A net hung over the head's railing to dry: bunched into a fat roll along the top rail, its meshes hanging open
+    down both sides in a sagging lattice of threads (one sees the sea through it), the float line along its foot on
+    the outside, the lead line inside; a tear patched with a bunch."""
     p = P.piece(B, 0.0, 0.0, 0.0, "harbour_net_rail", kind="detail")
     ur = side * (HL.PIER_HEAD / 2 - 0.1)
-    n = 6
+    zt = 1.07
+    n = 8
+    # the roll on the rail: lumpy, thicker in the middle
+    roll = []
+    for k in range(n + 1):
+        t = k / n
+        roll.append((ur + side * 0.01 * math.sin(7 * t), d0 + (d1 - d0) * t, zt + 0.03 + 0.015 * math.sin(5 * t + 1)))
     for k in range(n):
-        da, db = d0 + (d1 - d0) * k / n, d0 + (d1 - d0) * (k + 1) / n
-        sag = lambda t: 0.12 * math.sin(math.pi * t)
-        ta, tb = k / n, (k + 1) / n
-        for s_, depth in ((1, 0.55), (-1, 0.8)):
-            q = [(ur, da, 1.07), (ur, db, 1.07), (ur + s_ * side * 0.06, db, 1.07 - depth + sag(tb)),
-                 (ur + s_ * side * 0.06, da, 1.07 - depth + sag(ta))]
-            oface(p, "CT_Baize", q, (s_ * side, 0.0, 0.0))
-            oface(p, "CT_Baize", q, (-s_ * side, 0.0, 0.0))
-    for k in range(5):
-        dd = d0 + 0.3 + (d1 - d0 - 0.6) * k / 4
-        p.lathe("CT_PlasterRed" if k % 2 else "CT_PlasterYellow", ur - side * 0.08, dd,
-                [(0.0, 0.2), (0.05, 0.22), (0.06, 0.28), (0.05, 0.34), (0.0, 0.36)], segs=6, top=False)
+        w = 0.09 + 0.05 * math.sin(math.pi * (k + 0.5) / n)
+        p.rod("CT_Baize", roll[k], roll[k + 1], w=w, sides=6)
+    mesh = 0.11
+    for s_, depth in ((1, 0.62), (-1, 0.85)):
+        off = s_ * side * 0.05
+        nv = max(2, int((d1 - d0) / mesh))
+        nh = max(2, int(depth / mesh))
+
+        def pt(i, j):
+            t = i / nv
+            dd = d0 + 0.05 + (d1 - d0 - 0.1) * t
+            hang = depth * (0.82 + 0.18 * math.sin(math.pi * t)) * (0.9 + 0.1 * math.sin(11 * t + s_))
+            fz = j / nh
+            return (ur + off * (0.6 + fz) + s_ * side * 0.03 * math.sin(3 * t + fz * 2), dd + 0.015 * math.sin(fz * 6 + t * 9),
+                    zt - hang * fz)
+
+        for i in range(0, nv + 1):
+            p.tube("CT_Baize", [pt(i, j) for j in range(nh + 1)], w=0.009, sides=3)
+        for j in range(1, nh + 1):
+            p.tube("CT_Baize", [pt(i, j) for i in range(nv + 1)], w=0.009 if j < nh else 0.022, sides=3)
+        foot = [pt(i, nh) for i in range(nv + 1)]
+        if s_ == 1:
+            for k in range(5):
+                x, y, z = foot[int(round(k * nv / 4))]
+                p.lathe("CT_PlasterRed" if k % 2 else "CT_PlasterYellow", x, y,
+                        [(0.0, z - 0.06), (0.05, z - 0.045), (0.06, z), (0.05, z + 0.045), (0.0, z + 0.06)], segs=6, top=False)
+        else:
+            for k in range(0, nv + 1, 3):
+                x, y, z = foot[k]
+                p.cyl(STEEL, x, y, z - 0.03, z + 0.01, 0.018, segs=4)
+    # a bunched patch where a tear was cobbled
+    x, y, z = ur + side * 0.07, d0 + (d1 - d0) * 0.62, zt - 0.35
+    p.rod("CT_Baize", (x, y - 0.12, z + 0.06), (x, y + 0.1, z - 0.05), w=0.05, sides=5)
     return p.done()
 
 
@@ -682,6 +952,7 @@ def small_stack(B, P, side, d_lo):
     fish_box(p, u, d_lo, 0.18, -3.0, full=False)
     crate(p, u - side * 0.75, d_lo + 0.2, 0.0, 0.48, 12.0)
     coil(p, u, d_lo + 1.1, 0.0, R=0.28, turns=4, mat=TAR)
+    drum(p, u + side * 0.55, d_lo + 2.0, 0.0)
     return p.done()
 
 
@@ -691,6 +962,7 @@ def build(B):
     f = P.f
     hc, HH, W2 = f["hc"], HL.PIER_HEAD / 2, HL.PIER_W / 2
     edges(B, P)
+    deck_marks(B, P)
     # lamp standards where the public spaces put the pier's lamp lights
     for (u, d, z) in HL.lamp_points():
         lamp(B, P, u, d, z)

@@ -11,8 +11,8 @@
   "shoe_deg": 18.0,
   "skirt": 220.00000000000003,
   "tris": [
-   3120,
-   6384
+   3532,
+   6028
   ],
   "turn": "built for a left turn (+Y); mirror Y for a right one"
  },
@@ -26,8 +26,14 @@
   "rope_y": 450.0,
   "skirt": 220.00000000000003,
   "tris": [
-   3396,
-   6844
+   4284,
+   9352
   ]
+ },
+ "rope": {
+  "frame": "unit tube along Z, 1 m across and long, centred (the engine cylinder's frame)",
+  "mesh": "SM_TR_Rope",
+  "sides": 12,
+  "tris": 24
  }
 }
