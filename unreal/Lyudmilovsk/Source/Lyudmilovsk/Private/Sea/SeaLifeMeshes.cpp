@@ -77,6 +77,21 @@ namespace LyudSeaLife
 				}
 			}
 
+			/** A fracture face: the vertices From.. past the plane through Center + Normal x Dist (Normal unit) are pressed
+			 *  back onto it, all but a slight bulge, so the stone has a flat broken face with a rounded edge (call before
+			 *  FaceNormals). */
+			void Cut(int32 From, const FVector3f& Center, const FVector3f& Normal, float Dist)
+			{
+				for (int32 Vx = From; Vx < P.Num(); Vx++)
+				{
+					const float Over = FVector3f::DotProduct(P[Vx] - Center, Normal) - Dist;
+					if (Over > 0.f)
+					{
+						P[Vx] -= Normal * (Over * 0.9f);
+					}
+				}
+			}
+
 			/** Smooth normals from the faces for the vertices From.. (a lumpy closed shape). */
 			void FaceNormals(int32 From)
 			{
@@ -298,6 +313,9 @@ namespace LyudSeaLife
 		// a rounded glacial erratic, 1 m across, its lower third in the sand
 		FBuilder B;
 		B.Ellipsoid(FVector3f(0, 0, 25.f), FVector3f(50.f, 45.f, 40.f), FQuat4f::Identity, 24, 14, FLinearColor(0.f, 0.5f, 0.f), 0.28f, 5);
+		// broken by the ice on one side and worn flatter on top (was a smooth blob)
+		B.Cut(0, FVector3f(0, 0, 25.f), FVector3f(0.82f, 0.3f, 0.48f).GetSafeNormal(), 27.f);
+		B.Cut(0, FVector3f(0, 0, 25.f), FVector3f(-0.15f, 0.1f, 1.f).GetSafeNormal(), 24.f);
 		B.FaceNormals(0);
 		return Mesh = Build(TEXT("SM_SeaBoulder"), B);
 	}
@@ -313,19 +331,27 @@ namespace LyudSeaLife
 		if (Variant == 0)
 		{
 			B.Ellipsoid(FVector3f(0, 0, 20.f), FVector3f(55.f, 42.f, 36.f), FQuat4f(FVector3f::UpVector, 0.4f), 22, 12, FLinearColor(0.f, 0.55f, 0.f), 0.34f, 17);
+			// two fracture faces meeting in a blunt ridge
+			B.Cut(0, FVector3f(0, 0, 20.f), FVector3f(-0.7f, 0.55f, 0.45f).GetSafeNormal(), 24.f);
+			B.Cut(0, FVector3f(0, 0, 20.f), FVector3f(0.6f, -0.2f, 0.75f).GetSafeNormal(), 22.f);
 		}
 		else if (Variant == 1)
 		{
 			// a slab split along its grain, tilted
 			B.Ellipsoid(FVector3f(0, 0, 14.f), FVector3f(60.f, 38.f, 20.f), FQuat4f(FVector3f::XAxisVector, 0.18f), 22, 10, FLinearColor(0.f, 0.45f, 0.f), 0.3f, 29);
+			// its split face on top and a broken end
+			B.Cut(0, FVector3f(0, 0, 14.f), FVector3f(0.f, 0.18f, 1.f).GetSafeNormal(), 9.f);
+			B.Cut(0, FVector3f(0, 0, 14.f), FVector3f(1.f, 0.1f, 0.15f).GetSafeNormal(), 40.f);
 		}
 		else
 		{
 			// two blocks leaning together with a gap under them (a fish's hole)
 			B.Ellipsoid(FVector3f(-22.f, 0, 18.f), FVector3f(38.f, 33.f, 30.f), FQuat4f(FVector3f::YAxisVector, 0.25f), 18, 10, FLinearColor(0.f, 0.6f, 0.f), 0.3f, 41);
+			B.Cut(0, FVector3f(-22.f, 0, 18.f), FVector3f(-0.5f, -0.6f, 0.62f).GetSafeNormal(), 18.f);
 			B.FaceNormals(0);
 			const int32 From = B.P.Num();
 			B.Ellipsoid(FVector3f(30.f, 8.f, 22.f), FVector3f(34.f, 30.f, 28.f), FQuat4f(FVector3f::YAxisVector, -0.35f), 18, 10, FLinearColor(0.f, 0.4f, 0.f), 0.32f, 53);
+			B.Cut(From, FVector3f(30.f, 8.f, 22.f), FVector3f(0.55f, 0.5f, 0.67f).GetSafeNormal(), 16.f);
 			B.FaceNormals(From);
 			return Meshes[Variant] = Build(TEXT("SM_SeaReefRock2"), B);
 		}
@@ -376,13 +402,14 @@ namespace LyudSeaLife
 	{
 		static UStaticMesh* Mesh = nullptr;
 		if (Mesh) return Mesh;
-		// empty cockle and Baltic tellin valves lying on the sand
+		// empty cockle and Baltic tellin valves lying on the sand, and a few big sand gaper (Mya) valves: the scale a diver
+		// reads the bed by (round 11: was nine valves of 1-3 cm, lost from a couple of metres)
 		FBuilder B;
 		uint32 S = 505;
-		for (int32 K = 0; K < 9; K++)
+		for (int32 K = 0; K < 15; K++)
 		{
-			const float A = Rnd(S) * 2.f * PI, R = 22.f * FMath::Sqrt(Rnd(S));
-			const float L = 1.2f + 1.4f * Rnd(S);
+			const float A = Rnd(S) * 2.f * PI, R = 30.f * FMath::Sqrt(Rnd(S));
+			const float L = K < 3 ? 5.f + 2.5f * Rnd(S) : 1.4f + 2.2f * Rnd(S) * Rnd(S);
 			const FQuat4f Q = FQuat4f(FVector3f::UpVector, Rnd(S) * 2.f * PI) * FQuat4f(FVector3f::XAxisVector, (Rnd(S) - 0.5f) * 0.5f);
 			B.Ellipsoid(FVector3f(R * FMath::Cos(A), R * FMath::Sin(A), 0.1f), FVector3f(L * 0.55f, L * 0.5f, L * 0.18f), Q, 7, 3, FLinearColor(0.f, 0.4f + 0.6f * Rnd(S), 0.f));
 		}

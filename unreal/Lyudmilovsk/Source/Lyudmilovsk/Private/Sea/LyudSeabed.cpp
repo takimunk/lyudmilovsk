@@ -129,6 +129,9 @@ namespace
 	/** The traced ground kept (ULyudSeabedComponent::BedCache): pruned to round the eye over the first, never over the second
 	 *  (~28 bytes an entry: about 1 MB and 3 MB). */
 	constexpr int32 BedCacheMax = 40000;
+	/** The moon jellies' box round the eye, cm: they are recycled past 1.3 of it and come back in at 0.95..1.2 of it,
+	 *  beyond M_SeaJelly's fade (0.6..0.92 of it), so none appears out of nothing (they popped in at 8-11 m). */
+	constexpr float JellyBox = 1100.f;
 	constexpr int32 BedCacheHardMax = 120000;
 }
 
@@ -190,6 +193,22 @@ void ULyudSeabedComponent::EnsureComponents()
 					UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Base, C);
 					M->SetVectorParameterValue(TEXT("Tint"), SeabedLooks[K].Tint);
 					M->SetScalarParameterValue(TEXT("Roughness"), SeabedLooks[K].Roughness);
+					if (K == Jelly)
+					{
+						// fading into the murk before they are recycled (UpdateJellies brings them in past FadeFar: no pop)
+						M->SetScalarParameterValue(TEXT("FadeNear"), JellyBox * 0.6f);
+						M->SetScalarParameterValue(TEXT("FadeFar"), JellyBox * 0.92f);
+					}
+					else
+					{
+						// M_SeaRock (sea_hlsl.ROCK_HLSL): stones are erratics with the sea's growth on them; shells and
+						// mussels only their tint; cobbles roll, so less film and silt on them
+						const bool bStone = K == Boulder || K == ReefRock || K == Cobbles;
+						M->SetScalarParameterValue(TEXT("Stone"), bStone ? 1.f : 0.f);
+						M->SetScalarParameterValue(TEXT("Film"), K == Cobbles ? 0.6f : bStone ? 1.f : K == Shells ? 0.15f : 0.f);
+						M->SetScalarParameterValue(TEXT("Silt"), K == Cobbles ? 0.4f : bStone ? 1.f : 0.f);
+						M->SetScalarParameterValue(TEXT("Crust"), K == Cobbles ? 0.5f : bStone ? 1.f : 0.f);
+					}
 					C->SetMaterial(0, M);
 				}
 			}
@@ -305,6 +324,73 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 		return S ? PlantHerbs::State(*S, 1u, 5.f, DayNow(GetWorld(), &SkyRef)).Present : 1.f;
 	};
 	const float CladoNow = Present(Cladophora), LettuceNow = Present(SeaLettuce), EelNow = Present(Eelgrass);
+	// what the tide uncovers (high water is the datum) and the water now: things on the flat lie under the water
+	// when laid, below the strandline's band (the beach's own finds are there, docs/beach.md)
+	const float FlatRise = Sea->DatumZ() - SeaZ;
+	const float FlatTop = FMath::Min(Sea->DatumZ() - 60.f, Sea->SeaLevel() - 20.f);
+	// shells, pebbles and drift weed on sand: on the tidal flat, and (more of them) on the open sand to 12 m (round the
+	// Europa hatch too, which stood on bare sand); the drift weed only in the first 6 m, fewer shells deeper
+	auto Scatter = [&](int32 X, int32 Y, bool bFlat, bool bDeep)
+	{
+		FSeabedRng R2{ TileHash(X, Y, 91) };
+		const double X0 = X * TileSize, Y0 = Y * TileSize;
+		auto Lay = [&](double PX, double PY, float& Z) -> bool
+		{
+			if (FVector2D::DistSquared(FVector2D(PX, PY), SeabedHatch) < FMath::Square(KeepClear + 150.0)) return false;
+			bool bOk;
+			Z = GroundZ(PX, PY, bOk);
+			return bOk && Z < (bFlat ? FlatTop : SeaZ - 15.f);
+		};
+		// cockle and gaper shells, in patches, more along the drift lines
+		const float Drift = FMath::SmoothStep(0.5f, 0.75f, SeabedPatch(X0 * 0.01, Y0 * 0.01, 9.0, 31));
+		const int32 NS = int32(R2.R(1.f, 3.5f) * (1.f + Drift) * (bDeep ? 0.6f : 1.f) * Dens);
+		for (int32 K = 0; K < NS; K++)
+		{
+			const double PX = X0 + R2.F() * TileSize, PY = Y0 + R2.F() * TileSize;
+			const float Yaw = R2.R(0.f, 360.f), Sc = R2.R(0.8f, 1.4f);
+			float Z;
+			if (Lay(PX, PY, Z)) Out[Shells][0].Add(FTransform(FRotator(0.f, Yaw, 0.f), FVector(PX, PY, Z - 0.5f), FVector(Sc)));
+		}
+		// a lag of pebbles and cobbles where the sand thins over the till
+		const float Lag = SeabedPatch(X0 * 0.01, Y0 * 0.01, 14.0, 37);
+		const int32 NC = Lag > 0.55f ? 1 + int32(R2.F() * 2.4f * Dens) : 0;
+		for (int32 K = 0; K < NC; K++)
+		{
+			const double PX = X0 + R2.F() * TileSize, PY = Y0 + R2.F() * TileSize;
+			const float Yaw = R2.R(0.f, 360.f), Sc = R2.R(0.5f, 0.9f);
+			const int32 V = int32(R2.F() * Variants) % Variants;
+			float Z;
+			if (Lay(PX, PY, Z)) Out[Cobbles][V].Add(FTransform(FRotator(0.f, Yaw, 0.f), FVector(PX, PY, Z - 2.f), FVector(Sc, Sc, Sc * 0.8f)));
+		}
+		// torn-off weed lying in the drift lines (the alga material holds it still out of the water)
+		const int32 NW = bDeep ? 0 : int32(Drift * R2.R(0.f, 3.f) * Dens);
+		for (int32 K = 0; K < NW; K++)
+		{
+			const double PX = X0 + R2.F() * TileSize, PY = Y0 + R2.F() * TileSize;
+			const float Pitch = R2.R(70.f, 86.f), Yaw = R2.R(0.f, 360.f), Sc = R2.R(0.5f, 0.85f);
+			const int32 Kind = R2.F() < 0.6f ? int32(Furcellaria) : int32(Bladderwrack);
+			const int32 V = int32(R2.F() * Variants) % Variants;
+			float Z;
+			if (Lay(PX, PY, Z)) Out[Kind][V].Add(FTransform(FRotator(Pitch, Yaw, 0.f), FVector(PX, PY, Z + 3.f), FVector(Sc)));
+		}
+		// now and then an erratic the sea has bared, blue mussels at its foot
+		if (bFlat && R2.F() < 0.07f * Dens)
+		{
+			const double PX = X0 + R2.F() * TileSize, PY = Y0 + R2.F() * TileSize;
+			const float S = R2.R(0.4f, 1.1f), Yaw = R2.R(0.f, 360.f), Tilt = R2.R(-10.f, 10.f);
+			float Z;
+			if (Lay(PX, PY, Z))
+			{
+				Out[Boulder][0].Add(FTransform(FRotator(Tilt, Yaw, 0.f), FVector(PX, PY, Z - 12.f * S), FVector(S, S * R2.R(0.85f, 1.15f), S * R2.R(0.65f, 1.f))));
+				const int32 NM = int32(R2.R(0.f, 2.5f));
+				for (int32 Mi = 0; Mi < NM; Mi++)
+				{
+					const float A = R2.F() * 2.f * PI;
+					Out[Mussels][0].Add(FTransform(FRotator(0.f, R2.R(0.f, 360.f), 0.f), FVector(PX + FMath::Cos(A) * 46.f * S, PY + FMath::Sin(A) * 46.f * S, Z - 1.f), FVector(R2.R(0.7f, 1.3f))));
+				}
+			}
+		}
+	};
 	for (int32 Y = TY - Reach; Y <= TY + Reach; Y++)
 	{
 		for (int32 X = TX - Reach; X <= TX + Reach; X++)
@@ -323,6 +409,11 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 			}
 			if (MaxDepth < 10.f)
 			{
+				// the tidal flat, bared at low water: the swimmer over it at high water saw bare sand for some 300 m
+				if (MaxDepth + FlatRise > 70.f && TileDist < FMath::Min(AppliedRadius, 2200.f) + TileSize * 0.71f)
+				{
+					Scatter(X, Y, true, false);
+				}
 				continue;
 			}
 			FSeabedRng R{ TileHash(X, Y, 77) };
@@ -396,7 +487,9 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 			if (bNearEye && Weed > 0.05f && Stone < 0.5f)
 			{
 				// thick round the eye, thinner where the murk takes it anyway
-				const float Near = 1.f + 1.5f * (1.f - FMath::SmoothStep(800.f, 1600.f, TileDist));
+				// (the ring past 16 m, where the water has taken nine tenths of it, a little thinner: it pays for the tidal
+				// flat's shells and stones below)
+				const float Near = 0.85f + 1.65f * (1.f - FMath::SmoothStep(800.f, 1600.f, TileDist));
 				const int32 NE = int32(Weed * 150.f * Near * Dens * (0.4f + 0.6f * EelNow));
 				for (int32 E = 0; E < NE; E++)
 				{
@@ -420,6 +513,10 @@ void ULyudSeabedComponent::Rebuild(const FVector& Eye)
 				{
 					Out[Shells][0].Add(FTransform(FRotator(0.f, R.R(0.f, 360.f), 0.f), FVector(PX, PY, Z - 0.5f), FVector(R.R(0.8f, 1.3f))));
 				}
+			}
+			if (bNearEye && MaxDepth < 1200.f && Stone < 0.5f)
+			{
+				Scatter(X, Y, false, MaxDepth > 600.f);
 			}
 			if (MaxDepth > 700.f && R.F() < 0.5f * Dens)
 			{
@@ -476,7 +573,7 @@ void ULyudSeabedComponent::UpdateJellies(const FVector& Eye, float Dt)
 	const float Day = DayNow(GetWorld(), &SkyRef);
 	const int32 Want = (Day > 165.f && Day < 320.f) ? FMath::Max(Jellyfish, 0) : 0;
 	const float SeaZ = Sea->SeaLevel();
-	const float Box = FMath::Min(AppliedRadius, 1100.f);
+	const float Box = FMath::Min(AppliedRadius, JellyBox);
 	FSeabedRng R{ uint32(Clock * 1000.0) + 13u };
 	auto Column = [&](const FVector2D& XY, float& Lo, float& Hi) -> bool
 	{
@@ -509,7 +606,8 @@ void ULyudSeabedComponent::UpdateJellies(const FVector& Eye, float Dt)
 		if (FVector::Dist2D(S.Pos, Eye) > Box * 1.3f || S.Pos.Z < SeaZ - 5e5f)
 		{
 			const FVector2D Away = FVector2D(Eye - S.Pos).GetSafeNormal();
-			const FVector2D XY = FVector2D(Eye) + Away * Box * R.R(0.7f, 1.f) + FVector2D(-Away.Y, Away.X) * R.R(-Box, Box) * 0.6f;
+			const FVector2D Side = FVector2D(-Away.Y, Away.X) * R.R(-0.6f, 0.6f);
+			const FVector2D XY = FVector2D(Eye) + (Away + Side).GetSafeNormal() * Box * R.R(0.95f, 1.2f);
 			S.Pos = FVector(XY, Column(XY, Lo, Hi) ? R.R(Lo, Hi) : SeaZ - 9e5f);
 		}
 		S.Phase += Dt * (1.4f + 0.4f * S.Seed);

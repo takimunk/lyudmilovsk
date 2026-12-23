@@ -1551,6 +1551,51 @@
    "yaw": 0.0,
    "variant": 0,
    "set": "south"
+  },
+  {
+   "id": "brow_bench_shoulder",
+   "kind": "brow_bench",
+   "x": -85.6,
+   "y": 173.8,
+   "yaw": 80.0,
+   "variant": 0,
+   "set": "north"
+  },
+  {
+   "id": "river_boulder_brow_1",
+   "kind": "river_boulder",
+   "x": -84.0,
+   "y": 176.4,
+   "yaw": 35.0,
+   "variant": 0,
+   "set": "north"
+  },
+  {
+   "id": "river_boulder_brow_2",
+   "kind": "river_boulder",
+   "x": -94.3,
+   "y": 174.7,
+   "yaw": 160.0,
+   "variant": 1,
+   "set": "north"
+  },
+  {
+   "id": "river_boulder_crest",
+   "kind": "river_boulder",
+   "x": -137.6,
+   "y": 213.6,
+   "yaw": 250.0,
+   "variant": 2,
+   "set": "north"
+  },
+  {
+   "id": "river_boulder_station",
+   "kind": "river_boulder",
+   "x": -62.0,
+   "y": 136.9,
+   "yaw": 120.0,
+   "variant": 2,
+   "set": "north"
   }
  ],
  "brook": {

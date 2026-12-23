@@ -45,7 +45,7 @@ trails replace them), and the brook's bed in the `gravel` mask (`south.gravel`: 
 | id | Name | Where | What is there |
 |---|---|---|---|
 | `aton_belvedere` | Смотровая площадка | 27, 176 | a rotunda on the brow over the reedbed, the town and the sea; a coin viewer; an old oak |
-| `aton_descent` | Отрог | -139, 222 | the ridge walk; a bench under a birch on the last bend |
+| `aton_descent` | Отрог | -139, 222 | the ridge walk; a bench on the brow where the town first opens below (`BROW_BENCH`, boulders of the upland's till by it), junipers half way down, a bench under a birch on the last bend |
 | `brook_bridge` | Мостик через ручей | -203, 324 | a plank footbridge, a black poplar |
 | `south_stele` | Стела «Людмиловск» | -207, 356 | the town's name in concrete with a sun, poplars |
 | `bird_hide` | Скрадок у камышей | -47, 273 | a hide on stilts looking west over the starlings' roost; the boardwalk |
@@ -116,8 +116,19 @@ halt's shelter (open to the sea) with a lamp. The lamps do not shine yet (meshes
 All through the procedural plant system: alders, aspens and birches along the brook in broken runs (forest tiles of the
 `wet` mix strung along it, thinned by `south.cover`), the orchard and the copse under the headland's east flank (`town`
 mix: apple, maple, birch, rowan), eight single trees where one stands and looks (`south.plants()`: the oak by the
-lookout, the oak over the spring, the black poplar by the footbridge, the lone pine on the cliff...), meadow patches
-along every trail and reed and sedge along the brook's lower reach (`south.grass_patches()`).
+lookout, the oak over the spring, the black poplar by the footbridge, the lone pine on the cliff...) and two junipers on the
+shoulder's crest half way down, and reed and sedge along the brook's lower reach (`south.grass_patches()`).
+
+**The sward along the trails** (`south.sward_patches()`): not 60 m squares on a 60 m grid any more (straight edges across the
+shoulder and the valley, the species switching square by square, carpet over the trodden track, double grass at the brow)
+but the North's band patches (`AProceduralGrass` `BandSpine`/`BandOwned`, docs/north.md): one sward on each of the town,
+lookout, hide and spring trails, bare on the track, full beside it (half width `SWARD_WIDTH` 22 m, wider round the brow, the
+lookout, the last bend, the stele, the Devil's stone, the orchard and the spring), a wavering edge, neighbours cross-fading
+over 40 m. The town's and the lookout's fade in over the headland's own squares from Y 150, the hide's and the spring's
+over the town's at the shoulder's foot. 14 band patches for 19 squares, ~135k tufts for ~368k; ground 2..15 m off the trails
+grassed 96 % -> 99 %, 15..30 m 79 % -> 38 % (the hay meadow round the stacks reads mown). The headland's own 16 squares
+(`world_map.grass_patches`) are one species and one seed now (red fescue at 0.78, and the Turf under it): equal squares join
+without a line, so the lawn along the club's alley is no longer a checkerboard of three grasses going straw square by square.
 
 ## Game side
 

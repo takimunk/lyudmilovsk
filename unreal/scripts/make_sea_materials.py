@@ -357,21 +357,17 @@ def weed_material(coll):
 
 
 def rock_material():
+    """The seabed's stones, cobbles, shells and mussels (ULyudSeabedComponent): sea_hlsl.ROCK_HLSL (round 11: one of the
+    Baltic's erratics per stone, the sea's film, crust, barnacles and silt on it; was a 12 cm voxel speckle)."""
     g = Graph("M_SeaRock", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
     vc = g.node(X.MaterialExpressionVertexColor)
     rnd = g.node(X.MaterialExpressionPerInstanceRandom)
     pos = g.node(X.MaterialExpressionWorldPosition)
     nz = g.node(X.MaterialExpressionVertexNormalWS)
-    code = r"""
-// granite speckle and a film of growth on the upper faces
-float3 p = P * 0.08;
-float s = frac(sin(dot(floor(p), float3(12.9898, 78.233, 37.719))) * 43758.5453);
-float3 base = Tint.rgb * (0.6 + 0.8 * G) * (0.75 + 0.5 * s) * (0.85 + 0.3 * Rnd);
-float film = saturate(N.z) * 0.5 * Film;
-return lerp(base, float3(0.09, 0.11, 0.04), film);
-"""
-    col = g.custom(code, [("P", pos), ("Tint", g.vparam("Tint", (0.3, 0.3, 0.28, 1.0))), ("G", (vc, "G")), ("Rnd", rnd), ("N", nz),
-                          ("Film", g.param("Film", 1.0))], out=unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    col = g.custom(H.ROCK_HLSL, [("P", pos), ("N", nz), ("Tint", g.vparam("Tint", (0.3, 0.3, 0.28, 1.0))), ("G", (vc, "G")), ("Rnd", rnd),
+                                 ("Film", g.param("Film", 1.0)), ("Silt", g.param("Silt", 1.0)), ("Crust", g.param("Crust", 1.0)),
+                                 ("Stone", g.param("Stone", 1.0))],
+                   out=unreal.CustomMaterialOutputType.CMOT_FLOAT3, desc="SeaStone")
     g.out(col, MP.MP_BASE_COLOR)
     g.out(g.param("Roughness", 0.8), MP.MP_ROUGHNESS)
     g.m.set_editor_property("used_with_instanced_static_meshes", True)
@@ -393,11 +389,14 @@ def jelly_material():
     fres = g.node(X.MaterialExpressionFresnel)
     dither = g.custom("""
 float a = max(B, 0.22 + 0.5 * F);
+// fading into the murk before ULyudSeabedComponent recycles it round the eye (round 11: they popped in at 8-11 m)
+a *= 1.0 - smoothstep(FadeNear, FadeFar, length(P - Cam));
 // interleaved gradient noise, shifted every frame so the temporal upscaler blends it into a veil
 float2 p = Parameters.SvPosition.xy + float2(47.0, 17.0) * float(View.StateFrameIndexMod8);
 float r = frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715))));
 return a > r ? 1.0 : 0.0;
-""", [("B", (vc, "B")), ("F", fres)], desc="Dither")
+""", [("B", (vc, "B")), ("F", fres), ("P", g.node(X.MaterialExpressionWorldPosition)), ("Cam", g.node(X.MaterialExpressionCameraPositionWS)),
+      ("FadeNear", g.param("FadeNear", 1.0e5)), ("FadeFar", g.param("FadeFar", 1.1e5))], desc="Dither")
     g.out(dither, MP.MP_OPACITY_MASK)
     g.m.set_editor_property("used_with_instanced_static_meshes", True)
     return g.finish()

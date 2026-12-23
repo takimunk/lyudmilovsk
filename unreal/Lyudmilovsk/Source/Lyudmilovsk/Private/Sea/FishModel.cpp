@@ -312,7 +312,9 @@ void FSim::SpawnGroup(int S, const FEnv& Env, const FV& Eye, const FClock& Clock
 	const float Water = Env.SurfaceZ();
 	for (int Try = 0; Try < 6; ++Try)
 	{
-		const float A = Rand() * 6.2831853f, D = SpawnMin + (Radius - SpawnMin) * Rand();
+		// spread evenly over the ring's area (more of them far off): a school's members reach a few metres in from its
+		// centre, and the water at 13 m still shows a sixth of a silver flank
+		const float A = Rand() * 6.2831853f, D = SpawnMin + (Radius - SpawnMin) * std::sqrt(Rand());
 		const float X = Eye.X + std::cos(A) * D, Y = Eye.Y + std::sin(A) * D;
 		float Bz;
 		if (!Env.Bed(X, Y, Bz)) continue;
