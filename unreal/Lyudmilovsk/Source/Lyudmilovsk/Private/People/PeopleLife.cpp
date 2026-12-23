@@ -3,6 +3,10 @@
 #include "LyudMath.h"
 #include "LyudStr.h"
 #include "Birds/BirdLife.h"
+#include "Sailing/LyudSailing.h"
+#include "Sailing/LyudDinghy.h"
+#include "Cruise/LyudCruiseScenery.h"
+#include "Cruise/LyudMotorShip.h"
 #include "World/LyudPrefetch.h"
 #include "LyudMotion.h"
 #include "People/LyudBodyAnim.h"
@@ -1597,6 +1601,7 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 			RefreshSkyShow(MNow.Cloud, S.bSunUp);
 			RefreshMorsels(Cam);
 			RefreshCircleFire(Cam);
+			RefreshSeaSights(Cam);
 		}
 		MNow.SkyShow = SkyShow;
 	}
@@ -2056,6 +2061,49 @@ void UPeopleLifeSubsystem::Present(float DeltaTime)
 						{
 							Yaw = (float)(Target - At).Rotation().Yaw;
 						}
+					}
+				}
+				else if (St.LookAt == -2 && St.Cur == LP::EManner::None && !P.bIndoors && P.State == LP::EState::Doing
+					&& (P.Pose == LP::EPose::Sit || P.Pose == LP::EPose::Stand || P.Pose == LP::EPose::Look) && P.Partner < 0)
+				{
+					// nothing of the town's to look at: a gull over the water, a dinghy out, the ship on the roads (SeaSights)
+					if (SightUntil.Num() <= P.Id)
+					{
+						SightUntil.SetNumZeroed((int32)S.People.size());
+						SightCool.SetNumZeroed((int32)S.People.size());
+						SightAt.SetNumZeroed((int32)S.People.size());
+					}
+					if (MNow.Clock >= SightUntil[P.Id] && MNow.Clock >= SightCool[P.Id] && SeaSights.Num() > 0)
+					{
+						const FVector SeaFwd = FRotator(0.f, Yaw, 0.f).Vector();
+						float SeaBestD = 9000.f * 9000.f;
+						int32 SeaBest = INDEX_NONE;
+						for (int32 SeaK = 0; SeaK < SeaSights.Num(); SeaK++)
+						{
+							const FVector SeaTo = SeaSights[SeaK] - At;
+							const float SeaD2 = (float)SeaTo.SizeSquared2D();
+							// (in front, as far round as the head turns; not right on top of them)
+							if (SeaD2 < SeaBestD && SeaD2 > 300.f * 300.f && FVector::DotProduct(SeaTo.GetSafeNormal2D(), SeaFwd) > 0.5f)
+							{
+								SeaBestD = SeaD2;
+								SeaBest = SeaK;
+							}
+						}
+						const float SeaCur = P.Id < (int32)Mn->Personas.size() ? Mn->Personas[(size_t)P.Id].Curiosity : 0.5f;
+						if (SeaBest != INDEX_NONE && FMath::FRand() < 0.4f + 0.5f * SeaCur)
+						{
+							SightAt[P.Id] = SeaSights[SeaBest];
+							SightUntil[P.Id] = MNow.Clock + 3.f + 5.f * SeaCur + 3.f * FMath::FRand();
+							SightCool[P.Id] = SightUntil[P.Id] + 3.f + 8.f * FMath::FRand();
+						}
+						else
+						{
+							SightCool[P.Id] = MNow.Clock + 4.f + 6.f * FMath::FRand();
+						}
+					}
+					if (MNow.Clock < SightUntil[P.Id])
+					{
+						Body->LookAtPoint(SightAt[P.Id], SightUntil[P.Id] - MNow.Clock, false);
 					}
 				}
 				// (no LookAtNothing when there is none: a look candidate lasts one anim update (LyudBodyAnim consumes
@@ -3876,6 +3924,53 @@ void UPeopleLifeSubsystem::RefreshCircleFire(const FVector& Cam)
 			Fire->KeepUntil(Until);
 		}
 		return;
+	}
+}
+
+void UPeopleLifeSubsystem::RefreshSeaSights(const FVector& Cam)
+{
+	// (once a second, from lists that are there already: no actor search; a few dozen points at most)
+	SeaSights.Reset();
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	if (const UBirdLifeSubsystem* Birds = World->GetSubsystem<UBirdLifeSubsystem>())
+	{
+		// the birds in the air or on the water round the camera (the perched ones sit on the town's own things: the
+		// people round them see them anyway); the nearest twelve
+		const TArray<int32> Near = Birds->FindBirdsNear(Cam, 9000.f);
+		FBirdLifeInfo Info;
+		for (int32 K = 0, Took = 0; K < Near.Num() && Took < 12; K++)
+		{
+			if (Birds->GetBird(Near[K], Info) && Info.Activity != EBirdActivity::Perch)
+			{
+				SeaSights.Add(Info.Location);
+				Took++;
+			}
+		}
+	}
+	if (const ULyudSailing* Sail = ULyudSailing::Get(World))
+	{
+		for (const ALyudDinghy* D : Sail->GetDinghies())
+		{
+			if (D && !D->IsHidden() && FVector::DistSquared2D(D->GetActorLocation(), Cam) < 25000.f * 25000.f)
+			{
+				SeaSights.Add(D->GetActorLocation() + FVector(0.f, 0.f, 120.f));
+			}
+		}
+		if (const ALyudSailLaunch* L = Sail->GetLaunch(); L && !L->IsHidden())
+		{
+			SeaSights.Add(L->GetActorLocation() + FVector(0.f, 0.f, 120.f));
+		}
+	}
+	if (const ULyudCruiseScenery* Cruise = ULyudCruiseScenery::Get(World))
+	{
+		if (const ALyudMotorShip* Ship = Cruise->GetMotorShip(); Ship && !Ship->IsHidden())
+		{
+			SeaSights.Add(Ship->GetActorLocation() + FVector(0.f, 0.f, 600.f));
+		}
 	}
 }
 

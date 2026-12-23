@@ -4255,9 +4255,21 @@ namespace LyudPeople
 				const float Brolly = P.bUmbrella && Rain < 0.5f && (A.bWander || A.Pose == EPose::Stand || A.Pose == EPose::Look) ? 0.45f : 1.f;
 				Score -= (0.9f + 0.8f * Rain) * (1.f - 0.35f * P.NatureLove) * Brolly;
 			}
+			// (sitting or standing about out of doors in the frost: a cold bench at -9 C held a third of the street, peoplesim
+			// watch 2027-01-20; the cafes, the club, the reading room and home are where the winter sits. On the move a brisk
+			// walk stays, less of it the harder the frost)
 			if (TempC < 2.f && (IsSeated(A.Pose) || A.Pose == EPose::Look))
 			{
-				Score -= std::min(0.8f, (2.f - TempC) * 0.06f);
+				Score -= std::min(1.6f, (2.f - TempC) * 0.12f);
+			}
+			else if (TempC < 2.f && A.bTalk && (A.Pose == EPose::Stand || A.Pose == EPose::Talk))
+			{
+				// (a word on the corner, short in the frost: not half an hour on the pavement at -13 C)
+				Score -= std::min(0.9f, (2.f - TempC) * 0.07f);
+			}
+			else if (TempC < -2.f && A.bWander && A.Pace <= 1.f)
+			{
+				Score -= std::min(0.7f, (-2.f - TempC) * 0.05f);
 			}
 			if (TempC > 20.f && bSunUp && !bRain)
 			{
@@ -8075,6 +8087,11 @@ namespace LyudPeople
 								{
 									P.Yaw = PeopleSimYawTo(P.Pos, People[(size_t)Sh].Pos);
 									P.WanderAt += 0.5 * (A.PauseMax - A.PauseMin) * (0.5 + P.Curiosity);
+								}
+								// in the frost nobody stands long: a look round, then on to keep warm
+								if (TempC < 0.f && P.Place >= 0 && !Roofed(P.Place))
+								{
+									P.WanderAt = Time + (P.WanderAt - Time) * std::max(0.35, 1.0 + TempC * 0.08);
 								}
 
 							}
