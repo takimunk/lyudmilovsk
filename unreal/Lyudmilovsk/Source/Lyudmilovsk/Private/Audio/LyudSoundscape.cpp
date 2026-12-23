@@ -1,4 +1,5 @@
 #include "Audio/LyudSoundscape.h"
+#include "Dev/LyudSoundLog.h"
 #include "LyudMath.h"
 #include "Sky/LyudSkyFind.h"
 
@@ -1162,6 +1163,7 @@ void ULyudSoundscapeSubsystem::PlayAt(FName Pool, const FVector& Where, float Vo
 	USoundBase* S = PickPool(Pool, TakeGain, P);
 	if (!S || !P)
 	{
+		LyudSoundLog::Note(Pool, false);
 		return;
 	}
 	// the same pool twice in the same instant at the same spot (an act and its echo through two paths, two triggers in
@@ -1176,6 +1178,7 @@ void ULyudSoundscapeSubsystem::PlayAt(FName Pool, const FVector& Where, float Vo
 	{
 		P->Limit = MakeLimit(6);
 	}
+	LyudSoundLog::Note(Pool, true);
 	UGameplayStatics::PlaySoundAtLocation(this, S, Where, FRotator::ZeroRotator, Volume * TakeGain * MasterVolume * EffectsVolume,
 		FMath::FRandRange(1.f - PitchJitter, 1.f + PitchJitter), 0.f, Attenuation, P->Limit);
 }
@@ -1190,6 +1193,7 @@ void ULyudSoundscapeSubsystem::PlaySoundAt(USoundBase* Sound, const FVector& Whe
 	{
 		LooseLimit = MakeLimit(12);
 	}
+	LyudSoundLog::Note(Sound->GetFName(), true);
 	UGameplayStatics::PlaySoundAtLocation(this, Sound, Where, FRotator::ZeroRotator, Volume * AssetGain(Sound) * MasterVolume * EffectsVolume, Pitch, 0.f,
 		NearAttenuation, LooseLimit);
 }

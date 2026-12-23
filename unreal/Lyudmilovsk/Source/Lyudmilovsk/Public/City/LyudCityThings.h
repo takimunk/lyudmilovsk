@@ -375,6 +375,11 @@ public:
 	FString ActOfThing(const FString& Id) const;
 	/** The id of a thing by its index ("<plot>/<thing id>": what OnOpen hands over); empty when out of range. */
 	FString ThingId(int32 Thing) const;
+	/** A thing's point in the world (cm; what the look picks it by) by its id; false for an unknown id or while the data is
+	 *  being read (the engine runs, lyud.Run.Interact, aim at it). */
+	bool FindThingLocation(const FString& Id, FVector& OutAt) const;
+	/** The id of the thing in view with its prompt up now (empty: none). */
+	FString ThingInViewId() const { return Picked >= 0 ? ThingId(Picked) : FString(); }
 	/** Has the hero this stamp of a collection ("cups/cog_chess")? (docs/hero_room.md: the cups on his shelf.) */
 	bool HasStamp(const FString& Stamp) const;
 	/** Gives a stamp of a collection ("records/day_1") as an act's line would (the HUD note when it is new); false when it is

@@ -623,6 +623,17 @@ FVector ULyudCityThings::ThingLocation(int32 Thing) const
 	return FVector(P.X, P.Y, P.Z);
 }
 
+bool ULyudCityThings::FindThingLocation(const FString& Id, FVector& OutAt) const
+{
+	const int32 Thing = Model ? Model->FindThing(std::string(TCHAR_TO_UTF8(*Id))) : -1;
+	if (Thing < 0)
+	{
+		return false;
+	}
+	OutAt = ThingLocation(Thing);
+	return true;
+}
+
 int32 ULyudCityThings::PickInView(const AHeroCharacter* Hero, const APlayerController* PC) const
 {
 	UWorld* World = GetWorld();

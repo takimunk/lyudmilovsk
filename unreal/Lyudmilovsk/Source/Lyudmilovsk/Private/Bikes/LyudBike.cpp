@@ -1,6 +1,7 @@
 #include "Bikes/LyudBike.h"
 
 #include "Audio/LyudSoundscape.h"
+#include "Dev/LyudSoundLog.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -307,6 +308,7 @@ void ALyudBike::Place(const FVector& Ground, float Yaw, float Pitch, float RollD
 	{
 		const ULyudSoundscapeSubsystem* StandScape = ULyudSoundscapeSubsystem::Get(this);
 		const float StandLevel = StandScape ? StandScape->MasterVolume * StandScape->EffectsVolume : 1.f;
+		LyudSoundLog::Note(StandSound->GetFName(), true);
 		UGameplayStatics::PlaySoundAtLocation(this, StandSound, Stand->GetComponentLocation(), 0.7f * StandLevel, FMath::FRandRange(0.95f, 1.05f), 0.f, Atten);
 	}
 }
