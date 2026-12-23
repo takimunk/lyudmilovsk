@@ -226,6 +226,24 @@ int main(int Argc, char** Argv)
 	Check(BermD > Beside + 0.04f, "a berm of shovelled snow beside it", BermD, Beside);
 	Check(!P.Patches.empty() && P.Patches.size() < 40, "the paths cut into patches", double(P.Patches.size()));
 
+	// the game steps a minute in slices a frame (StepPathsRange): the same result as one step over all patches
+	{
+		FSnowPaths A = P, B = P;
+		FSnowInputs Sn = In;
+		Sn.SnowfallCmPerHour = 2.f;
+		std::vector<int> ChA, ChB;
+		StepPaths(A, Sn, Sn.LevelCm, 1.0, 3.f, -150.0 * 100.0, 12.0 * 100.0, 4.f, 60.f, ChA);
+		for (int At = 0; At < int(B.Patches.size()); At += 3)
+		{
+			StepPathsRange(B, Sn, Sn.LevelCm, 1.0, 3.f, -150.0 * 100.0, 12.0 * 100.0, 4.f, 60.f, At, At + 3, ChB);
+		}
+		int Diff = 0;
+		for (size_t I = 0; I < A.Patches.size(); I++)
+		{
+			Diff += A.Patches[I].FreshCm != B.Patches[I].FreshCm || A.Patches[I].RemovedCm != B.Patches[I].RemovedCm;
+		}
+		Check(Diff == 0 && ChA == ChB && !ChA.empty(), "a minute's path step in slices = in one go", Diff, double(ChB.size()));
+	}
 	// it snows on the cleared paths, then somebody clears one stretch halfway
 	std::vector<int> Changed;
 	In.SnowfallCmPerHour = 2.f;

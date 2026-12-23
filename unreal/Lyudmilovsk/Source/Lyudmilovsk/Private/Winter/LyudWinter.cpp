@@ -65,6 +65,10 @@ namespace
 	TAutoConsoleVariable<float> CVarWinterMeltOut(TEXT("lyud.Winter.MeltOut"), -1.f,
 		TEXT("Force how much of the snow pack has melted since its peak 0..0.98 (the spring's patchy melt: south slopes and roofs first; negative: the weather's)."));
 	TAutoConsoleVariable<float> CVarWinterCanopy(TEXT("lyud.Winter.Canopy"), -1.f, TEXT("Force the snow on the branches 0..1 (negative: from the snowfall, wind and thaw)."));
+	TAutoConsoleVariable<float> CVarWinterPathBudgetMs(TEXT("lyud.Winter.PathBudgetMs"), 0.4f,
+		TEXT("Game-thread time a frame may spend stepping the paths' snow and composing the patches that changed (ms); the game minute's step is spread over frames."));
+	TAutoConsoleVariable<int32> CVarWinterPathFullAt(TEXT("lyud.Winter.PathFullAt"), 160,
+		TEXT("Patches waiting to be composed past which the whole field is composed once instead (at most once a second)."));
 	TAutoConsoleVariable<float> CVarWinterAutoClear(TEXT("lyud.Winter.AutoClearHours"), 5.f, TEXT("Hours after snow begins to lie that a path far from the camera is cleared by somebody unseen."));
 	TAutoConsoleVariable<float> CVarWinterLowWater(TEXT("lyud.Winter.LowWater"), 70.f, TEXT("How far the sea goes down over the winter, cm (the island railway's rails 30 cm under high water stand dry)."));
 	TAutoConsoleVariable<float> CVarWinterLowWaterForce(TEXT("lyud.Winter.LowWaterNow"), -1.f, TEXT("Force how far into the winter's low water 0..1 (negative: by the calendar)."));
@@ -225,6 +229,15 @@ namespace LyudWinter
 		float PrevLevel = 0.f;
 		double PathHours = -1.0;
 		bool bPathsSettled = false;
+		/** The game minute's path step under way, a slice a frame, with the inputs it began with (SweepAt: next patch). */
+		bool bSweep = false;
+		int32 SweepAt = 0;
+		double SweepNow = 0.0, SweepCamX = 0.0, SweepCamY = 0.0;
+		float SweepHours = 0.f, SweepPrev = 0.f, SweepAutoClear = 0.f;
+		FSnowInputs SweepIn;
+		/** Patches whose snow changed and are still to be composed and uploaded (each once: PendingMark). */
+		TArray<int32> Pending;
+		std::vector<uint8_t> PendingMark;
 		TFuture<void> IceJob;
 		std::atomic<bool> bIceBusy { false };
 		std::atomic<bool> bIceReady { false };
@@ -1029,6 +1042,9 @@ void ULyudWinterSubsystem::FinishBuild()
 	S.ComposedLevel = -1.f;
 	S.ComposedMelt = -1.f;
 	S.bPathsSettled = false;
+	S.bSweep = false;
+	S.Pending.Reset();
+	S.PendingMark.clear();
 	S.Phase = LyudWinter::EPhase::Ready;
 	UE_LOG(LogTemp, Log, TEXT("LyudWinter: ready: field %dx%d, %s"), S.Field.W, S.Field.H, *S.Note);
 }
@@ -1101,30 +1117,74 @@ void ULyudWinterSubsystem::StepSnow(float DeltaTime)
 	CameraLocation(Cam);
 	if (!S.bPathsSettled || S.PathHours < 0.0 || FMath::Abs(Hours - S.PathHours) > 3.0)
 	{
+		// a jump of the clock or a load: the paths as people keep them, all at once (the whole field below)
 		LyudWinter::SettlePaths(S.Paths, S.In, Hours);
 		S.bPathsSettled = true;
 		S.PathHours = Hours;
 		S.PrevLevel = S.In.LevelCm;
+		S.bSweep = false;
 		bFull = true;
 	}
-	TArray<int32> Changed;
-	if (Hours - S.PathHours >= 1.0 / 60.0)
+	const int32 NumPatches = int32(S.Paths.Patches.size());
+	if (S.PendingMark.size() != size_t(NumPatches))
+	{
+		S.PendingMark.assign(size_t(NumPatches), 0);
+		S.Pending.Reset();
+	}
+	auto StepSlice = [&S, NumPatches](int32 Count)
 	{
 		std::vector<int> Ch;
-		LyudWinter::StepPaths(S.Paths, S.In, S.PrevLevel, Hours, float(Hours - S.PathHours), Cam.X, Cam.Y, CVarWinterAutoClear.GetValueOnGameThread(), 60.f, Ch);
-		S.PathHours = Hours;
-		S.PrevLevel = S.In.LevelCm;
+		const int32 End = FMath::Min(NumPatches, S.SweepAt + Count);
+		LyudWinter::StepPathsRange(S.Paths, S.SweepIn, S.SweepPrev, S.SweepNow, S.SweepHours, S.SweepCamX, S.SweepCamY,
+		                           S.SweepAutoClear, 60.f, S.SweepAt, End, Ch);
+		S.SweepAt = End;
+		S.bSweep = End < NumPatches;
 		for (int C : Ch)
 		{
-			Changed.Add(C);
+			if (!S.PendingMark[size_t(C)])
+			{
+				S.PendingMark[size_t(C)] = 1;
+				S.Pending.Add(C);
+			}
 		}
+	};
+	// one game minute's step of the paths' snow, begun with this minute's inputs and stepped a slice a frame within the
+	// budget (round 14 brought ~900 more patches: all in one frame it showed as a hitch each game minute); a minute
+	// still under way when the next is due is finished first, so every patch gets every minute's step
+	if (Hours - S.PathHours >= 1.0 / 60.0)
+	{
+		if (S.bSweep)
+		{
+			StepSlice(NumPatches);
+		}
+		S.bSweep = NumPatches > 0;
+		S.SweepAt = 0;
+		S.SweepIn = S.In;
+		S.SweepPrev = S.PrevLevel;
+		S.SweepNow = Hours;
+		S.SweepHours = float(Hours - S.PathHours);
+		S.SweepCamX = Cam.X;
+		S.SweepCamY = Cam.Y;
+		S.SweepAutoClear = CVarWinterAutoClear.GetValueOnGameThread();
+		S.PathHours = Hours;
+		S.PrevLevel = S.In.LevelCm;
+	}
+	const double TBudget = FPlatformTime::Seconds() + FMath::Max(0.05f, CVarWinterPathBudgetMs.GetValueOnGameThread()) * 1e-3;
+	while (S.bSweep && (bFull || FPlatformTime::Seconds() < TBudget))
+	{
+		StepSlice(128);
 	}
 	// (the melt-out alone moves only when forced: lyud.Winter.MeltOut; otherwise it goes with the level)
 	if ((FMath::Abs(S.In.LevelCm - S.ComposedLevel) > 0.3f || FMath::Abs(S.In.MeltOut - S.ComposedMelt) > 0.01f) && Real - S.LastComposeTime > 1.0)
 	{
 		bFull = true;
 	}
-	if (bFull || Changed.Num() > 24)
+	// a wave of changed patches (a snowfall begins or stops on every path): the whole field once, as with the level
+	if (S.Pending.Num() > FMath::Max(1, CVarWinterPathFullAt.GetValueOnGameThread()) && Real - S.LastComposeTime > 1.0)
+	{
+		bFull = true;
+	}
+	if (bFull)
 	{
 		const double T0 = FPlatformTime::Seconds();
 		S.Field.ComposeAll(S.Cover, S.In, &S.Paths, WinterParallelRows);
@@ -1132,15 +1192,28 @@ void ULyudWinterSubsystem::StepSnow(float DeltaTime)
 		S.ComposedLevel = S.In.LevelCm;
 		S.ComposedMelt = S.In.MeltOut;
 		S.LastComposeTime = Real;
+		for (int32 Pk : S.Pending)
+		{
+			S.PendingMark[size_t(Pk)] = 0;
+		}
+		S.Pending.Reset();
 		UE_LOG(LogTemp, Verbose, TEXT("LyudWinter: snow composed (level %.1f cm, drift %.2f) in %.1f ms"), S.In.LevelCm, S.In.Transport, (FPlatformTime::Seconds() - T0) * 1e3);
 		return;
 	}
+	// the patches that changed, composed and uploaded a few a frame (at least one) from the front of the queue
 	const int32 Pad = FMath::CeilToInt(LyudWinter::FSnowPaths::BermReachM * 100.f / S.Field.Cell) + 1;
-	for (int32 Pk : Changed)
+	int32 Done = 0;
+	while (Done < S.Pending.Num() && (Done == 0 || FPlatformTime::Seconds() < TBudget))
 	{
+		const int32 Pk = S.Pending[Done++];
+		S.PendingMark[size_t(Pk)] = 0;
 		const LyudWinter::FPatch& P = S.Paths.Patches[Pk];
 		S.Field.Compose(S.Cover, S.In, &S.Paths, P.MinX - Pad, P.MinY - Pad, P.MaxX + Pad, P.MaxY + Pad, LyudWinter::Serial);
 		UploadDepth(P.MinX - Pad, P.MinY - Pad, P.MaxX + Pad, P.MaxY + Pad);
+	}
+	if (Done > 0)
+	{
+		S.Pending.RemoveAt(0, Done, EAllowShrinking::No);
 	}
 }
 
@@ -1549,6 +1622,9 @@ void ULyudWinterSubsystem::ReleaseBuilt()
 	S.ComposedMelt = -1.f;
 	S.PathHours = -1.0;
 	S.bPathsSettled = false;
+	S.bSweep = false;
+	S.Pending.Reset();
+	S.PendingMark.clear();
 	S.Phase = LyudWinter::EPhase::Idle;
 	// the targets are assets the ground, decal and ice materials keep loaded all year; nothing samples them with the
 	// winter not ready (UpdateCollection's SnowB.y and Ice.z are 0), and FinishBuild sizes them again
