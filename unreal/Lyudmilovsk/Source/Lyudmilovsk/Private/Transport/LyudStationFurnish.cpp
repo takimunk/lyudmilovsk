@@ -145,7 +145,7 @@ void ALyudCableway::FurnishVestibule(int32 S, const TSharedPtr<FJsonObject>& V, 
 		Spot->RegisterComponent();
 		Spot->SetWorldLocation(C.TransformPosition(JsonVec(V->GetObjectField(TEXT("room")), TEXT("centre")) + FVector(0, 0, 220.f)));
 		AddInstanceComponent(Spot);
-		if (UAudioComponent* Loop = Sound->AttachLoop(TEXT("station_hall"), Spot, 0.5f))
+		if (UAudioComponent* Loop = Sound->AttachLoop(TEXT("station_hall"), Spot, 0.5f, false, 0.f, 0.03f))
 		{
 			// kept, so UpdateHallSound plays it only near: all seven played for good wherever the player was
 			if (HallLoops.Num() <= S)

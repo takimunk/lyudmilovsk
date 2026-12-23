@@ -95,7 +95,7 @@ namespace TownTalkLocal
 	constexpr float WrapWidthCJK = 270.f;
 
 	FSlateFontInfo BubbleFont() { return LyudUI::Font(13); }
-	FSlateFontInfo BubbleNameFont() { return LyudUI::Font(10, "Bold"); }
+	FSlateFontInfo BubbleNameFont() { return LyudUI::Font(12, "Bold"); }   // 12 (was 10: 9 px at 720p)
 
 	/** Splits a line into rows that fit the bubble: by words, or for Japanese by characters, never starting a row with a
 	 *  closing mark (kinsoku). Done once when the line goes up. */

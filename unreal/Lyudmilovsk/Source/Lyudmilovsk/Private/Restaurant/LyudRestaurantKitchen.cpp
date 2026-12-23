@@ -120,7 +120,7 @@ void ALyudRestaurant::SetLoops(bool bOpenNow, bool bCooking)
 	{
 		if (bOn && !A)
 		{
-			A = S->AttachLoop(Pool, SoundSpots[Spot], Volume);
+			A = S->AttachLoop(Pool, SoundSpots[Spot], Volume, false, 0.f, 0.03f);
 		}
 		else if (!bOn && A)
 		{

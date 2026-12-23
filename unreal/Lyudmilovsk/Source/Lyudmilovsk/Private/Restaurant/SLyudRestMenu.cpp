@@ -25,11 +25,11 @@ namespace LyudRestMenu
 {
 	// a printed card: brown-black ink, the restaurant's amber, a faded rule
 	const FLinearColor Ink(0.11f, 0.07f, 0.04f);
-	const FLinearColor InkSoft(0.3f, 0.22f, 0.15f);
+	const FLinearColor InkSoft(0.17f, 0.12f, 0.08f);   // 4.9:1 on the paper (was 0.3, 0.22, 0.15: 3.1 for 11-13 pt notes)
 	const FLinearColor Amber(0.72f, 0.36f, 0.04f);
 	const FLinearColor AmberDeep(0.42f, 0.17f, 0.02f);
 	const FLinearColor Rule(0.55f, 0.42f, 0.28f, 0.6f);
-	const FLinearColor Warn(0.62f, 0.14f, 0.08f);
+	const FLinearColor Warn(0.45f, 0.06f, 0.03f);      // 4.6:1 (was 0.62, 0.14, 0.08: 3.0)
 
 	/** Lines with a price: the engine's Roboto Regular and Bold have no ₽ (U+20BD), its Medium face has. Only Russian writes
 	 *  "₽" (en "rub.", ja "ルーブル"); the one-file Medium composite has no kana or kanji (no fallback face), so the other
@@ -251,7 +251,7 @@ void SLyudRestMenu::Rebuild()
 	bFadedIn = true;
 	ChildSlot
 	[
-		SNew(SLyudFade).PlayOnConstruct(bFadeNow).Duration(0.2f).Offset(FVector2f(0.f, 0.f))
+		SNew(SLyudFade).PlayOnConstruct(bFadeNow).Duration(LyudFadeTime::In).Offset(FVector2f(0.f, 0.f))
 		[
 		SNew(SOverlay)
 		+ SOverlay::Slot()[SNew(SImage).Image(LyudUI::ShadeBrush()).ColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, 0.58f))]

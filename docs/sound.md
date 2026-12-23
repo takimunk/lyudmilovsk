@@ -23,7 +23,7 @@ Starts by itself in every game world and spawns a transient holder actor with:
 | The weather's own voices: hail, umbrella, windows, blizzard, snow hush, drips, iced twigs, sea ice, fog signal, footsteps | `ULyudWeatherSubsystem::GetModelState()`, see "Weather" below |
 | Indoors: all of the above through walls (low-pass 18 kHz -> 280 Hz, -20 dB); under water nearly gone | `ALyudSky::IsPlayerOutdoors`, eased over ~1 s; `ALyudSea::IsCameraUnderwater` |
 | Cats and dogs: bark (by breed), growl, whine, meow, hiss, purr where the animal is | `UAnimalLifeSubsystem::OnAnimalEvent`; puppies and kittens pitched up; max 4 a second, none past 120 m |
-| Far one-shots placed 300 m off in their direction: ship horn, ships' foghorns (in mist), bell buoy (waves), dogs across the valley at night (most in the evening, half as often in the small hours, some nights restless, some quiet, none in a gale); at most six of any take an hour. The town's murmur by the town's clock (5:30 .. 1:00, a long summer evening), round the town (full within 700 m of its centre, gone past 1.8 km), less by the surf, in heavy rain and fog; its level wanders, each fade-in starts elsewhere in the loop | Poisson clocks per kind, `Day::FarRates` and `Day::TownMurmur` (Private/Audio/SoundscapeDay.h) from the clock, the sun, the weather, the distance to the sea and to the town |
+| Far one-shots placed 300 m off in their direction: ship horn, ships' foghorns (in mist), bell buoy (waves), dogs across the valley at night (most in the evening, half as often in the small hours, some nights restless, some quiet, none in a gale); at most six of any take an hour. The town's murmur by the town's clock (5:30 .. 1:00, a long summer evening), round the town (full in its streets within 350 m of its centre, half by 750 m: the Aton coast, the orchard, the club's hill; gone past 1.8 km), half as loud in Akademgorodok's lanes (`Day::CampusHush`), less by the surf, in heavy rain and fog; its level wanders, each fade-in starts elsewhere in the loop. The North's steaming cone grumbling under the Fumarole Valley: the bed's thunder voice at the cone's distance + 3 km and a sixth of a clap's level, a far low roll (`Places::VolcanoRumble`: within 1 km of it, every ~5 min at its foot, about one an hour at the meadows' edge, none at the gate or the hut, none in a gale) | Poisson clocks per kind, `Day::FarRates` and `Day::TownMurmur` (Private/Audio/SoundscapeDay.h) from the clock, the sun, the weather, the distance to the sea and to the town |
 | People out of doors: the promenade's summer evening stroll and the market's morning (the weekend fair's wordless crowd `wfair_crowd`, quieter), from the nearest point of the promenade's walk or at the market shell, gone ~80 m off | `UpdateCrowds`: the street life's `prom_evening`; `Day::MarketCrowd` (7-14 h, weekends full, weekdays half, thinner in winter and heavy rain) |
 | The computer club: room tone where its people are; typing, clicking, old consoles at the people | humans' `ASkeletalMeshActor`s (`/Characters/Humans/`) found once |
 
@@ -43,7 +43,10 @@ The mix around it (docs/audits/sound_polish_1222.md):
   music ~6 dB and the bed ~2 dB while it plays;
 - under the pause menu (`SetMenuPause`, from `ULyudGameMenuSubsystem`) the music goes on lower and the bed is heard
   muffled; the world's own sounds pause with it;
-- `AttachLoop(..., FadeInSeconds)` brings a loop up from silence (the cable car's drive, the lift);
+- `AttachLoop(..., FadeInSeconds)` brings a loop up from silence (the cable car's drive, the lift); `Vary` > 0 starts it at a
+  random point of its take and at a pitch of 1 +- Vary, for a take many things play at once (the valley's 25 vents and
+  steams on one `north_vent`, the vending machines and the diner's pie case on one `vending_hum`, the seven stations'
+  halls, the cabins, the lifts, the fair's stalls, the restaurant's kitchen; docs/audits/sound_places_1223.md);
 - the voices are levelled by speaker (`VoiceGain`: sound_gain.json "voices", `tools/audio_levels.py --voices`, toward
   -20 LUFS) and the birds' calls by call (`AssetGain`: "assets", `--birds`, toward -13 LUFS), at every player of them.
 
@@ -102,7 +105,14 @@ interface's sounds, one `LoadObject` each and one more failing one per pool; the
 - **The club's people**: each burst a new take (never the same twice running) at 0.8..1.1 of the level, then a breath
   or, one time in six, a longer stop (`Private/Audio/SoundscapePlaces.h`); the room tone under them (0.38), from a random
   point of its 20 s, wandering 0.85..1.08.
-- A block of flats at night (23..7): the neighbour's radio off, a fridge (`flat_night`; a room tone's `"night"`).
+- A block of flats at night (23..7): the neighbour's radio off, a fridge (`flat_night`; a room tone's `"night"`), now and then
+  the house settling or a tap upstairs.
+- **Every room its own air** (docs/audits/sound_places_1223.md; `tools/audiosim/run.sh map`): the school, the clinic, the
+  sanatorium, the clubs, the market hall, the barber's, the souvenir and photo shops, the kiosks, the lifeguard towers,
+  the Far Light, the bridge house's offices, the boathouse and the sea wall's flats each have a tone of their own (they
+  were one station-hall hush, or silence); public buildings after hours a wall clock (`hall_shut`). A room tone starts
+  from a random point of its loop (not its first second at every door) and wanders 0.88..1.06 of its level, a new one
+  every 7-16 s, glided over 4 s (`ULyudCityThings::TickTone`, `Places::ToneDrift*`).
 - The walk through each place by hour and weather, and what was fixed: docs/audits/sound_places_1222.md "Indoors";
   `tools/audiosim/run.sh places`.
 - Not yet: no umbrella the hero holds exists (the only one is the store's lost umbrella, a quest thing in the pack), so
@@ -214,6 +224,9 @@ Puddles=1 FogSignal=1"` (tests: forces those inputs). Weather: `lyud.Weather.*`
   promenade, the town's beach, the pier, the market, the Aton coast (its plank bridge, boardwalk, brook mouth, belvedere)
   and the upland wood at 9, 13, 20 and 0:30 h on six kinds of day, the hero walking: the bed and its loudest layer, the
   murmur, the crickets, the crowds, what the steps sound on and how far over the bed, the music's mood.
+- `tools/audiosim/run.sh map [--rev REV]` (`map_ear.py`) walks every room on the map by its data: what plays there by day,
+  at night, in the rain and shut, and which rooms are silent, a short loop alone, alike, or start shared loops in step;
+  `--rev HEAD` for before. `run.sh north`: the North's places, the cone's grumble and the valley's vents.
 - `tools/audiosim/run.sh test` builds the DSP with clang and checks it in seconds (levels, silence, monotony,
   thunder delay, muffling); `run.sh render [scene]` writes `Saved/AudioSim/<scene>.wav`;
   `tools/audiosim/spectrogram.py <wav>` (Blender's python, numpy) draws a spectrogram PNG. Tune the voices there.

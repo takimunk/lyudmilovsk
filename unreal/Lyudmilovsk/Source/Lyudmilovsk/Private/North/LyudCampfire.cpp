@@ -509,7 +509,7 @@ void ALyudCampfire::Tick(float DeltaTime)
 		{
 			// faded in as the flames catch (it came in at full volume in one frame); arriving at a fire already burning it
 			// fades in over a moment too
-			Crackle = S->AttachLoop(TEXT("north_campfire"), RootComponent, 0.7f, false, 2.f);
+			Crackle = S->AttachLoop(TEXT("north_campfire"), RootComponent, 0.7f, false, 2.f, 0.04f);
 		}
 	}
 	else if (Crackle && (!bNear || Burn < 0.1f))

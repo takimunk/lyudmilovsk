@@ -1312,7 +1312,7 @@ void ULyudTransportSubsystem::Tick(float DeltaTime)
 		if (bHum && !A->Hum && Sound)
 		{
 			// the drive spinning up as the cabin leaves the station, not a motor switched on at full
-			A->Hum = Sound->AttachLoop(TEXT("cabin_motor"), A->GetRootComponent(), 0.6f, false, 1.2f);
+			A->Hum = Sound->AttachLoop(TEXT("cabin_motor"), A->GetRootComponent(), 0.6f, false, 1.2f, 0.02f);
 			A->HumPitch = -1.f;
 		}
 		else if (!bHum && A->Hum)

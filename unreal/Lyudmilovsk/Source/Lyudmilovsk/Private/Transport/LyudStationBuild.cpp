@@ -2067,7 +2067,7 @@ void ALyudStationLift::Tick(float DeltaTime)
 					// the motor's hum rides with the cab while it moves
 					if (!Hum)
 					{
-						Hum = Sound->AttachLoop(TEXT("lift_hum"), Cab, 0.55f, false, 0.4f);
+						Hum = Sound->AttachLoop(TEXT("lift_hum"), Cab, 0.55f, false, 0.4f, 0.03f);
 					}
 					else
 					{

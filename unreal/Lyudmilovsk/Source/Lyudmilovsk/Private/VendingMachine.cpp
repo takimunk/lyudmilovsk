@@ -523,7 +523,7 @@ void AVendingMachine::Tick(float DeltaSeconds)
 	{
 		if (ULyudSoundscapeSubsystem* Sound = ULyudSoundscapeSubsystem::Get(this))
 		{
-			Hum = Sound->AttachLoop(TEXT("vending_hum"), GetRootComponent(), 0.3f, true, 1.5f);
+			Hum = Sound->AttachLoop(TEXT("vending_hum"), GetRootComponent(), 0.3f, true, 1.5f, 0.05f);
 		}
 	}
 	else if (!bHumNear && Hum)
