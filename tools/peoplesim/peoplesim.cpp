@@ -2200,10 +2200,10 @@ static int Day(int Argc, char** Argv, const char* TraceKey, bool bSummary = fals
 #include "bench_people.h"
 #include "spacing_people.h"
 #include "alive_people.h"
-#include "watch_people.h"
 #include "unique_people.h"
 #include "soakflow_people.h"
 #include "soak_people.h"
+#include "watch_people.h"
 
 int main(int Argc, char** Argv)
 {
