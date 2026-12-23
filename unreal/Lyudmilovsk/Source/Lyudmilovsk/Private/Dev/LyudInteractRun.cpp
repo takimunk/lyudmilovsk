@@ -10,6 +10,7 @@
 
 #if !UE_BUILD_SHIPPING
 
+#include "City/LyudBenchSit.h"
 #include "City/LyudCityThings.h"
 #include "Components/CapsuleComponent.h"
 #include "Containers/Ticker.h"
@@ -66,6 +67,8 @@ namespace LyudInteractRunImpl
 		TOptional<int32> Min;
 		TOptional<int32> Max;
 		TOptional<int32> Exactly;
+		TOptional<int32> DeltaMin;
+		TOptional<int32> DeltaMax;
 		bool bNot = false;
 		bool bBefore = false;
 		bool bSaved = false;
@@ -105,6 +108,7 @@ namespace LyudInteractRunImpl
 		FVector AimAt = FVector::ZeroVector;
 		bool bLook = false;
 		FVector2D Look = FVector2D::ZeroVector;
+		TOptional<float> Pitch;
 		float AimZ = 0.f;
 		float Stand = 0.f;
 		float Radius = 3000.f;
@@ -339,6 +343,8 @@ namespace LyudInteractRunImpl
 		C.Min = IntField(O, TEXT("min"));
 		C.Max = IntField(O, TEXT("max"));
 		C.Exactly = IntField(O, TEXT("count"));
+		C.DeltaMin = IntField(O, TEXT("delta_min"));
+		C.DeltaMax = IntField(O, TEXT("delta_max"));
 		O->TryGetBoolField(TEXT("not"), C.bNot);
 		O->TryGetBoolField(TEXT("saved"), C.bSaved);
 		FString Phase;
@@ -468,6 +474,10 @@ namespace LyudInteractRunImpl
 				{
 					I.bLook = true;
 					I.Look = FVector2D((*P)[0]->AsNumber(), (*P)[1]->AsNumber());
+				}
+				if (A->TryGetNumberField(TEXT("pitch"), N))
+				{
+					I.Pitch = static_cast<float>(N);
 				}
 				I.AimZ = A->TryGetNumberField(TEXT("z"), N) ? static_cast<float>(N) : 0.f;
 				I.Stand = A->TryGetNumberField(TEXT("stand"), N) ? static_cast<float>(N) : 0.f;
@@ -666,6 +676,13 @@ namespace LyudInteractRunImpl
 		}
 		if (!R.bHasTarget)
 		{
+			if (I.Pitch.IsSet())
+			{
+				// no target: the way he looks, only the pitch (down at a bench's seat, up at a board)
+				FRotator Keep = PC->GetControlRotation();
+				Keep.Pitch = I.Pitch.GetValue();
+				PC->SetControlRotation(Keep);
+			}
 			return;
 		}
 		FVector Eye;
@@ -818,6 +835,8 @@ namespace LyudInteractRunImpl
 			bOk &= !C.Min.IsSet() || Has >= C.Min.GetValue();
 			bOk &= !C.Max.IsSet() || Has <= C.Max.GetValue();
 			bOk &= !C.Exactly.IsSet() || Has == C.Exactly.GetValue();
+			bOk &= !C.DeltaMin.IsSet() || Has - Was >= C.DeltaMin.GetValue();
+			bOk &= !C.DeltaMax.IsSet() || Has - Was <= C.DeltaMax.GetValue();
 			return bOk;
 		}
 		if (C.Kind == TEXT("stamp"))
@@ -846,7 +865,8 @@ namespace LyudInteractRunImpl
 		}
 		if (C.Kind == TEXT("seated"))
 		{
-			return (Hero && Hero->IsSeated()) || (City && City->IsSittingOnThing());
+			const ULyudBenchSit* Bench = ULyudBenchSit::Get(World);
+			return (Hero && Hero->IsSeated()) || (City && City->IsSittingOnThing()) || (Bench && Bench->IsOnBench());
 		}
 		if (C.Kind == TEXT("bike"))
 		{

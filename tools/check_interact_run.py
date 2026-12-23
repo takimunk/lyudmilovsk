@@ -32,8 +32,8 @@ SRC = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Source", "Lyudmilovsk")
 
 ITEM_FIELDS = {"id", "pr", "title", "skip", "weekday", "time", "weather", "money", "give", "take", "quest", "setup", "tp",
                "tp_at", "settle", "aim", "prep", "act", "checks", "wait", "timeout", "save", "shot", "after", "note"}
-AIM_FIELDS = {"thing", "actor", "at", "look", "z", "stand", "side", "door", "radius"}
-CHECK_FIELDS = {"kind", "what", "owner", "id", "cmd", "match", "delta", "min", "max", "count", "stamp", "quest", "stage",
+AIM_FIELDS = {"thing", "actor", "at", "look", "pitch", "z", "stand", "side", "door", "radius"}
+CHECK_FIELDS = {"kind", "what", "owner", "id", "cmd", "match", "delta", "delta_min", "delta_max", "min", "max", "count", "stamp", "quest", "stage",
                 "not", "phase", "saved", "note"}
 KINDS = {"hand": set(), "sound": {"id"}, "state": {"cmd", "match"}, "money": set(), "item": {"id"}, "stamp": {"stamp"},
          "quest": {"quest", "stage"}, "prompt": set(), "thing": set(), "seated": set(), "bike": set()}
@@ -200,8 +200,8 @@ def check_item(where, it, K, defaults):
             if f not in AIM_FIELDS:
                 bad(where, "aim: unknown field %r" % f)
         targets = [k for k in ("thing", "actor", "at", "look") if k in aim]
-        if len(targets) != 1:
-            bad(where, "aim: exactly one of thing, actor, at, look")
+        if len(targets) > 1 or (not targets and "pitch" not in aim):
+            bad(where, "aim: one of thing, actor, at, look (or only a pitch)")
         if "thing" in aim and aim["thing"] not in K["things"]:
             bad(where, "aim: no thing %r in interiors.json" % aim["thing"])
         if "actor" in aim and not any(aim["actor"] in c for c in K["classes"]):
@@ -229,6 +229,8 @@ def check_item(where, it, K, defaults):
                 bad(w, "%s needs %s" % (kind, f))
         if kind == "hand" and c.get("what", "any") not in HAND_WHAT:
             bad(w, "hand what %r" % c.get("what"))
+        if kind in ("hand", "prompt") and c.get("owner") and not any(c["owner"] in k for k in K["classes"]):
+            bad(w, "owner %r is no part of a class name in Source/" % c["owner"])
         if kind == "sound":
             ids = c["id"] if isinstance(c.get("id"), list) else [c.get("id")]
             for s in ids:
@@ -236,7 +238,7 @@ def check_item(where, it, K, defaults):
                     bad(w, "sound %r: no imported S_%s_NN, no sound alias" % (s, s))
         if kind == "item" and c.get("id") not in K["items"]:
             bad(w, "item %r is not in LyudInventory.cpp" % c.get("id"))
-        if kind in ("money", "item") and not any(k in c for k in ("delta", "min", "max", "count")):
+        if kind in ("money", "item") and not any(k in c for k in ("delta", "delta_min", "delta_max", "min", "max", "count")):
             bad(w, "%s needs delta, min, max or count" % kind)
         if kind == "stamp" and c.get("stamp") not in K["stamps"]:
             bad(w, "stamp %r is not a set/piece of the interiors' collections" % c.get("stamp"))

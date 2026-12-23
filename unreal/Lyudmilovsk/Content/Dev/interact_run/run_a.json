@@ -1,8 +1,15 @@
 {
   "run": "run_a",
   "about": "PRs #286, #290, #294: their 'On the Mac, in order' lists and their audits' 'Must be seen in the engine' sections, as one engine run (docs/interact_run.md). unreal/scripts/test_interact_run.sh run_a",
-  "defaults": {"timeout": 12, "settle": 2.5, "wait": 0.5},
-  "setup": ["lyud.Language en", "lyud.Weather.Preset clear"],
+  "defaults": {
+    "timeout": 12,
+    "settle": 2.5,
+    "wait": 0.5
+  },
+  "setup": [
+    "lyud.Language en",
+    "lyud.Weather.Preset clear"
+  ],
   "items": [
     {
       "id": "door_push",
@@ -10,12 +17,31 @@
       "title": "A door from the push side: the hand lands on the lever, the lever goes down, the latch clicks, then the leaf swings",
       "time": "12:00",
       "tp": "sailing.school",
-      "aim": {"actor": "LyudDoor", "door": "shut", "side": "push", "stand": 140, "z": 100},
-      "act": ["E"],
+      "aim": {
+        "actor": "LyudDoor",
+        "door": "shut",
+        "side": "push",
+        "stand": 140,
+        "z": 100
+      },
+      "act": [
+        "E"
+      ],
       "checks": [
-        {"kind": "hand", "what": "touch", "owner": "LyudDoor"},
-        {"kind": "sound", "id": "sail_cleat_snap"},
-        {"kind": "state", "cmd": "lyud.Door.List {actor}", "match": "open 1 openness 1\\.00"}
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudDoor"
+        },
+        {
+          "kind": "sound",
+          "id": "sail_cleat_snap"
+        },
+        {
+          "kind": "state",
+          "cmd": "lyud.Door.List {actor}",
+          "match": "open 1 openness 1\\.00"
+        }
       ],
       "wait": 0.3,
       "timeout": 6,
@@ -26,11 +52,30 @@
       "pr": 286,
       "title": "The same door from the swing side at 60 cm: the leaf stops at his body, he steps back, the camera never passes the leaf",
       "tp": "sailing.school",
-      "aim": {"actor": "LyudDoor", "door": "shut", "side": "swing", "stand": 60, "z": 100},
-      "act": ["E", {"wait": 2.5}],
+      "aim": {
+        "actor": "LyudDoor",
+        "door": "shut",
+        "side": "swing",
+        "stand": 60,
+        "z": 100
+      },
+      "act": [
+        "E",
+        {
+          "wait": 2.5
+        }
+      ],
       "checks": [
-        {"kind": "hand", "what": "touch", "owner": "LyudDoor"},
-        {"kind": "state", "cmd": "lyud.Door.List {actor}", "match": "open 1 openness 1\\.00"}
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudDoor"
+        },
+        {
+          "kind": "state",
+          "cmd": "lyud.Door.List {actor}",
+          "match": "open 1 openness 1\\.00"
+        }
       ],
       "wait": 2.5,
       "timeout": 8
@@ -40,16 +85,37 @@
       "pr": 286,
       "title": "A locked door: the lever stops half way and rattles, the door stays shut",
       "tp": "sailing.school",
-      "aim": {"actor": "LyudDoor", "door": "shut", "side": "push", "stand": 140, "z": 100},
-      "prep": ["lyud.Door.Lock {actor} 1"],
-      "act": ["E"],
+      "aim": {
+        "actor": "LyudDoor",
+        "door": "shut",
+        "side": "push",
+        "stand": 140,
+        "z": 100
+      },
+      "prep": [
+        "lyud.Door.Lock {actor} 1"
+      ],
+      "act": [
+        "E"
+      ],
       "checks": [
-        {"kind": "sound", "id": "sail_rudder_knock"},
-        {"kind": "state", "cmd": "lyud.Door.List {actor}", "match": "open 0 openness 0\\.00 locked 1"}
+        {
+          "kind": "sound",
+          "id": "sail_rudder_knock"
+        },
+        {
+          "kind": "state",
+          "cmd": "lyud.Door.List {actor}",
+          "match": "open 0 openness 0\\.00 locked 1"
+        }
       ],
       "wait": 1.0,
       "timeout": 5,
-      "after": [{"cmd": "lyud.Door.Lock {actor} 0"}]
+      "after": [
+        {
+          "cmd": "lyud.Door.Lock {actor} 0"
+        }
+      ]
     },
     {
       "id": "cakes_counter",
@@ -59,18 +125,41 @@
       "time": "10:30",
       "money": 200,
       "tp": "city.pt.ps_cakes",
-      "aim": {"thing": "P-STORE/f1_cakes"},
-      "act": ["E"],
+      "aim": {
+        "thing": "P-STORE/f1_cakes"
+      },
+      "act": [
+        "E"
+      ],
       "checks": [
-        {"kind": "hand", "what": "touch", "owner": "LyudCityThings"},
-        {"kind": "sound", "id": "rest_plate"},
-        {"kind": "money", "delta": -22},
-        {"kind": "item", "id": "pastry", "delta": 1},
-        {"kind": "stamp", "stamp": "store_tortes/napoleon"}
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "rest_plate"
+        },
+        {
+          "kind": "money",
+          "delta": -22
+        },
+        {
+          "kind": "item",
+          "id": "pastry",
+          "delta": 1
+        },
+        {
+          "kind": "stamp",
+          "stamp": "store_tortes/napoleon"
+        }
       ],
       "timeout": 10,
       "shot": "hand",
-      "after": ["Escape"]
+      "after": [
+        "Escape"
+      ]
     },
     {
       "id": "school_bust",
@@ -79,16 +168,32 @@
       "weekday": "tue",
       "time": "09:30",
       "tp": "city.pt.sch_hall",
-      "aim": {"thing": "P-SCHOOL/hall_bust"},
-      "act": ["E"],
+      "aim": {
+        "thing": "P-SCHOOL/hall_bust"
+      },
+      "act": [
+        "E"
+      ],
       "checks": [
-        {"kind": "hand", "what": "touch", "owner": "LyudCityThings"},
-        {"kind": "sound", "id": "chalk"},
-        {"kind": "stamp", "stamp": "school_hall/bust"}
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "chalk"
+        },
+        {
+          "kind": "stamp",
+          "stamp": "school_hall/bust"
+        }
       ],
       "timeout": 8,
       "shot": "hand",
-      "after": ["Escape"]
+      "after": [
+        "Escape"
+      ]
     },
     {
       "id": "clinic_eye_lamp",
@@ -97,15 +202,1411 @@
       "weekday": "tue",
       "time": "09:30",
       "tp": "city.pt.clinic_lamps",
-      "aim": {"thing": "P-CLINIC/eye_lamp"},
-      "act": ["E"],
+      "aim": {
+        "thing": "P-CLINIC/eye_lamp"
+      },
+      "act": [
+        "E"
+      ],
       "checks": [
-        {"kind": "hand", "what": "touch", "owner": "LyudCityThings"},
-        {"kind": "sound", "id": "mouse_clicks"}
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "mouse_clicks"
+        }
       ],
       "timeout": 6,
       "shot": "hand",
-      "after": ["Escape", {"wait": 0.3}, "E"]
+      "after": [
+        "Escape",
+        {
+          "wait": 0.3
+        },
+        "E"
+      ]
+    },
+    {
+      "id": "school_honours_e",
+      "pr": 286,
+      "title": "School hall, the east honour board: a finger along the lower row of names, the paper's sound, the stamp school_hall/honours",
+      "weekday": "tue",
+      "time": "09:40",
+      "tp": "city.pt.sch_hall",
+      "aim": {
+        "thing": "P-SCHOOL/hall_honours_e",
+        "stand": 70
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "diary_page"
+        },
+        {
+          "kind": "stamp",
+          "stamp": "school_hall/honours"
+        }
+      ],
+      "timeout": 8,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "school_photos",
+      "pr": 286,
+      "title": "School hall photo screen: a finger under a print, the pages' sound, the stamp school_hall/photos",
+      "weekday": "tue",
+      "time": "09:45",
+      "tp": "city.pt.sch_hall",
+      "aim": {
+        "thing": "P-SCHOOL/hall_photos",
+        "stand": 70
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "diary_pages"
+        },
+        {
+          "kind": "stamp",
+          "stamp": "school_hall/photos"
+        }
+      ],
+      "timeout": 8,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "school_kompot",
+      "pr": 286,
+      "title": "School canteen at 12:00: the hand to the jug's handle, the pour, a glass of kompot in the pocket, still there after a save and a load",
+      "weekday": "wed",
+      "time": "12:00",
+      "tp": "city.pt.sch_kompot",
+      "aim": {
+        "thing": "P-SCHOOL/canteen_kompot",
+        "stand": 80
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "rest_pour"
+        },
+        {
+          "kind": "item",
+          "id": "diner_kompot",
+          "delta": 1
+        }
+      ],
+      "timeout": 10,
+      "save": true,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "clinic_therapist_lamp",
+      "pr": 286,
+      "title": "Clinic, the therapist's desk lamp: pressed nearly straight, the click (the room's globe stays lit)",
+      "weekday": "tue",
+      "time": "09:35",
+      "tp": "city.pt.clinic_lamps",
+      "aim": {
+        "thing": "P-CLINIC/therapist_lamp",
+        "stand": 70
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "mouse_clicks"
+        }
+      ],
+      "timeout": 8,
+      "shot": "hand",
+      "after": [
+        "Escape",
+        {
+          "wait": 0.3
+        },
+        "E"
+      ]
+    },
+    {
+      "id": "rassvet_honours",
+      "pr": 286,
+      "title": "Rassvet foyer honour board: from close under it a finger to the lower row, the page's sound, the prompt from below",
+      "time": "13:00",
+      "tp": "city.pt.rassvet_foyer",
+      "aim": {
+        "thing": "P-CLUB2/foyer_honours",
+        "stand": 60
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "diary_page"
+        },
+        {
+          "kind": "prompt",
+          "owner": "LyudCityThings"
+        }
+      ],
+      "timeout": 8,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "bench_sit",
+      "pr": 286,
+      "title": "Park bench: E, he turns, lowers, the hands settle on the thighs, the slats creak as he lands",
+      "time": "12:00",
+      "tp": "books.park_bench",
+      "aim": {
+        "pitch": -25
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "prompt",
+          "owner": "LyudBenchSit"
+        },
+        {
+          "kind": "seated"
+        },
+        {
+          "kind": "sound",
+          "id": "sail_bump_wood"
+        }
+      ],
+      "wait": 1.0,
+      "timeout": 6,
+      "shot": "end",
+      "after": [
+        "E",
+        {
+          "wait": 1.0
+        }
+      ]
+    },
+    {
+      "id": "diner_meal",
+      "pr": 286,
+      "title": "The diner: a dish on the counter, eaten with LMB: the clink as the fork goes in, the bite, the chews, the swallow",
+      "time": "12:30",
+      "money": 300,
+      "tp": "club_wake",
+      "setup": [
+        "lyud.Diner.Open 1",
+        "lyud.Diner.Sit 0",
+        "lyud.Diner.Serve diner_pancakes"
+      ],
+      "settle": 3.0,
+      "act": [
+        {
+          "key": "LeftMouseButton",
+          "hold": 0.1
+        },
+        {
+          "wait": 1.6
+        },
+        {
+          "key": "LeftMouseButton",
+          "hold": 0.1
+        },
+        {
+          "wait": 1.6
+        },
+        {
+          "key": "LeftMouseButton",
+          "hold": 0.1
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "any"
+        },
+        {
+          "kind": "sound",
+          "id": "rest_clink"
+        },
+        {
+          "kind": "sound",
+          "id": "food_chew"
+        },
+        {
+          "kind": "sound",
+          "id": "food_swallow"
+        }
+      ],
+      "timeout": 12,
+      "shot": "2.0",
+      "after": [
+        {
+          "cmd": "lyud.Hand.PutAway"
+        },
+        {
+          "cmd": "lyud.Diner.Sit -1"
+        }
+      ]
+    },
+    {
+      "id": "pocket_tea",
+      "pr": 286,
+      "title": "A glass of tea from the pocket: the hand brings it up, the level goes down in the drink's colour, a sip",
+      "give": {
+        "tea": 1
+      },
+      "tp": "club_wake",
+      "act": [
+        {
+          "cmd": "Inventory.Use tea"
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "reach"
+        },
+        {
+          "kind": "item",
+          "id": "tea",
+          "delta": -1
+        }
+      ],
+      "timeout": 10,
+      "shot": "1.5"
+    },
+    {
+      "id": "feed_throw",
+      "pr": 286,
+      "title": "G with feed in hand: the pinch at the hip, the underarm throw, the bag's paper, one portion of feed gone",
+      "time": "11:00",
+      "give": {
+        "bird_feed": 5
+      },
+      "tp": "street.yard",
+      "setup": [
+        "Inventory.Equip bird_feed"
+      ],
+      "aim": {
+        "pitch": -10
+      },
+      "act": [
+        "G"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "any",
+          "owner": "BirdTame"
+        },
+        {
+          "kind": "sound",
+          "id": "food_wrap"
+        },
+        {
+          "kind": "item",
+          "id": "bird_feed",
+          "delta": -1
+        }
+      ],
+      "wait": 1.2,
+      "timeout": 6,
+      "shot": "hand"
+    },
+    {
+      "id": "feeder_fill",
+      "pr": 286,
+      "title": "A feeder set up in front of him, feed at the hip, E: the hand takes the bag to the tray while the seeds go in",
+      "time": "11:00",
+      "give": {
+        "bird_feed": 5
+      },
+      "tp": "street.yard",
+      "setup": [
+        "lyud.Feeder.Place",
+        "Inventory.Equip bird_feed"
+      ],
+      "settle": 3.0,
+      "aim": {
+        "pitch": -20
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "BirdFeeder"
+        }
+      ],
+      "timeout": 6,
+      "shot": "hand"
+    },
+    {
+      "id": "vending_buy",
+      "pr": 286,
+      "title": "The club hall's machine: 5, then E: a finger on the button with a click, the fingers at the coin slot, coins, the goods on the drop's thud",
+      "money": 300,
+      "tp": "club_wake",
+      "aim": {
+        "actor": "VendingMachine",
+        "side": "front",
+        "stand": 85,
+        "z": 30,
+        "radius": 6000
+      },
+      "act": [
+        "Five",
+        {
+          "wait": 0.6
+        },
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "VendingMachine"
+        },
+        {
+          "kind": "sound",
+          "id": "sail_block_click"
+        },
+        {
+          "kind": "sound",
+          "id": "rest_coins"
+        },
+        {
+          "kind": "sound",
+          "id": "vending_drop"
+        },
+        {
+          "kind": "money",
+          "delta_max": -1
+        }
+      ],
+      "timeout": 10,
+      "shot": "hand"
+    },
+    {
+      "id": "ticket_box",
+      "pr": 286,
+      "title": "A halt's ticket box: the fingers to the slot, coins, a clack, the card fed out in three steps into the hand",
+      "skip": "the ticket boxes are plain AActor (LyudTrainPassenger.cpp SpawnActor<AActor>): no name or class to aim at; give them a name (LyudTicketBox_<n>) and add the item",
+      "tp": "yellow_arrow_halt",
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "rest_coins"
+        },
+        {
+          "kind": "sound",
+          "id": "sail_block_click"
+        }
+      ],
+      "timeout": 10
+    },
+    {
+      "id": "counter_change",
+      "pr": 286,
+      "title": "A staffed counter (bakery), buy for more than the sum: the seller's coins one by one, the palm sweeps them up with a jingle",
+      "skip": "the trade screen is chosen with the mouse (no key path to a goods row yet); a cmd that buys at the open counter would let this run",
+      "tp": "city.w1_u07",
+      "act": [
+        "T"
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "rest_coins"
+        }
+      ],
+      "timeout": 10
+    },
+    {
+      "id": "cabin_door_hand",
+      "pr": 290,
+      "title": "A cable-car cabin standing with its doors open: E by the door, the hand to the leaf's edge, the hiss-thump as it starts to move",
+      "time": "10:00",
+      "setup": [
+        "Transport.Goto academ platform"
+      ],
+      "settle": 4.0,
+      "aim": {
+        "actor": "LyudCabin",
+        "stand": 110,
+        "z": 120,
+        "radius": 2500
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudTransport"
+        },
+        {
+          "kind": "sound",
+          "id": "cabin_door"
+        }
+      ],
+      "timeout": 20,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "bike_mount",
+      "pr": 290,
+      "title": "A bike by the club: E, the hands go out to the bars in the first quarter second and close on them, he is on",
+      "time": "11:00",
+      "setup": [
+        "Bike.Goto club"
+      ],
+      "settle": 3.0,
+      "aim": {
+        "actor": "LyudBike",
+        "stand": 70,
+        "z": 60,
+        "radius": 1500
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "bike",
+          "what": "on"
+        }
+      ],
+      "wait": 0.6,
+      "timeout": 6,
+      "shot": "0.3",
+      "after": [
+        "E",
+        {
+          "wait": 1.2
+        }
+      ]
+    },
+    {
+      "id": "bike_lead_letgo",
+      "pr": 290,
+      "title": "Leading the bike, R: the stand comes down with its clack, the bike leans onto it, then the hands come off",
+      "time": "11:00",
+      "setup": [
+        "Bike.Goto club",
+        "Bike.Hero lead"
+      ],
+      "settle": 3.0,
+      "act": [
+        "R"
+      ],
+      "checks": [
+        {
+          "kind": "bike",
+          "what": "leading",
+          "phase": "before"
+        },
+        {
+          "kind": "sound",
+          "id": "stand"
+        }
+      ],
+      "wait": 0.8,
+      "timeout": 6,
+      "shot": "0.25"
+    },
+    {
+      "id": "book_reader",
+      "pr": 290,
+      "title": "A library book on a bench: the page comes up with the book, Esc fades it out while the book goes down",
+      "time": "12:00",
+      "tp": "books.park_bench",
+      "setup": [
+        "Dev.Do books.read"
+      ],
+      "act": [
+        {
+          "wait": 0.6
+        },
+        {
+          "key": "Escape"
+        },
+        {
+          "wait": 0.5
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "any"
+        }
+      ],
+      "timeout": 6,
+      "shot": "0.15"
+    },
+    {
+      "id": "library_desk",
+      "pr": 290,
+      "title": "The library's lending desk: take a book, a stamp knock, then the book's sound a third of a second later",
+      "weekday": "wed",
+      "time": "12:00",
+      "setup": [
+        "Dev.Do books.desk"
+      ],
+      "settle": 3.0,
+      "act": [
+        {
+          "key": "Enter",
+          "via": "slate"
+        }
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": [
+            "chalk",
+            "diary_take",
+            "diary_page",
+            "sail_bump_wood"
+          ]
+        }
+      ],
+      "timeout": 8,
+      "shot": "end",
+      "after": [
+        "Escape"
+      ],
+      "note": "the catalogue takes its choice by Slate keys; which sound the desk's stamp knock is was not traced (any of four)"
+    },
+    {
+      "id": "booth_buy",
+      "pr": 290,
+      "title": "The club's booth window: T, buy feed, Esc: coins on the ledge, then the hand reaches the ledge and takes it",
+      "money": 300,
+      "time": "12:00",
+      "tp": "club_wake",
+      "aim": {
+        "actor": "BoothOwner",
+        "stand": 110,
+        "z": 140,
+        "radius": 4000
+      },
+      "act": [
+        "T",
+        {
+          "wait": 0.8
+        },
+        {
+          "key": "One",
+          "via": "slate"
+        },
+        {
+          "wait": 0.8
+        },
+        "Escape",
+        {
+          "wait": 0.4
+        }
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "rest_coins"
+        },
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "BoothOwner"
+        },
+        {
+          "kind": "sound",
+          "id": "diary_take"
+        }
+      ],
+      "timeout": 10,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ],
+      "note": "the trade screen's row key is a guess (One through Slate)"
+    },
+    {
+      "id": "samovar",
+      "pr": 290,
+      "title": "Pasty house samovar at 11:00: the hand on its tap (not through the glass), the pour, 12 roubles, a glass of tea",
+      "time": "11:00",
+      "money": 200,
+      "tp": "city.pt.r11_samovar",
+      "aim": {
+        "thing": "W1-U12/pasty_samovar",
+        "stand": 60
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "rest_pour"
+        },
+        {
+          "kind": "money",
+          "delta": -12
+        },
+        {
+          "kind": "item",
+          "id": "tea",
+          "delta": 1
+        }
+      ],
+      "timeout": 10,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "bubliki",
+      "pr": 290,
+      "title": "Bakery in the morning: under the bubliki string, E: the hand up to a ring, the paper, 15 roubles, bubliki",
+      "time": "09:00",
+      "money": 200,
+      "tp": "city.w1_u07",
+      "aim": {
+        "thing": "W1-U07/bakery_bubliki",
+        "stand": 55
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "food_wrap"
+        },
+        {
+          "kind": "money",
+          "delta": -15
+        },
+        {
+          "kind": "item",
+          "id": "bubliki",
+          "delta": 1
+        }
+      ],
+      "timeout": 10,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "matryoshka",
+      "pr": 290,
+      "title": "Souvenir shop: E at the matryoshka family, the hand over the boats to the big doll's head for 0.8 s, the click, the stamp",
+      "time": "11:00",
+      "tp": "city.w1_u06",
+      "aim": {
+        "thing": "W1-U06/souvenir_matryoshka",
+        "stand": 60
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "sail_block_click"
+        },
+        {
+          "kind": "stamp",
+          "stamp": "prom_touch/matryoshka"
+        }
+      ],
+      "timeout": 8,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "hood_dryer",
+      "pr": 290,
+      "title": "Barber's hood dryer: a straight-fingered press at 1.1 m, the click, nothing hums; the stamp",
+      "weekday": "wed",
+      "time": "10:00",
+      "tp": "city.pt.r11_dryer",
+      "aim": {
+        "thing": "W1-U09/barber_dryer",
+        "stand": 60
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "mouse_clicks"
+        },
+        {
+          "kind": "stamp",
+          "stamp": "prom_touch/dryer"
+        }
+      ],
+      "timeout": 8,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "library_ladder",
+      "pr": 290,
+      "title": "Library rolling ladder: the grip on the rail at 1.15 m, the wood's knock, the stamp lib_corners/ladder",
+      "weekday": "wed",
+      "time": "11:00",
+      "tp": "city.pt.r11_library",
+      "aim": {
+        "thing": "P-LIBRARY/stack_ladder",
+        "stand": 60
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "sail_bump_wood"
+        },
+        {
+          "kind": "stamp",
+          "stamp": "lib_corners/ladder"
+        }
+      ],
+      "timeout": 8,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "library_new_books",
+      "pr": 290,
+      "title": "Library island of new books: a finger at the covers by the card, the page, the stamp lib_corners/new",
+      "weekday": "wed",
+      "time": "11:05",
+      "tp": "city.pt.r11_library",
+      "aim": {
+        "thing": "P-LIBRARY/new_books",
+        "stand": 60
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "diary_page"
+        },
+        {
+          "kind": "stamp",
+          "stamp": "lib_corners/new"
+        }
+      ],
+      "timeout": 8,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "library_papers",
+      "pr": 290,
+      "title": "Library newspaper poles: the pole taken from the hall's side, the pages, the stamp lib_corners/papers",
+      "weekday": "wed",
+      "time": "11:10",
+      "tp": "city.pt.r11_library",
+      "aim": {
+        "thing": "P-LIBRARY/news_poles",
+        "stand": 60
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "diary_pages"
+        },
+        {
+          "kind": "stamp",
+          "stamp": "lib_corners/papers"
+        }
+      ],
+      "timeout": 8,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "agata_seeds",
+      "pr": 290,
+      "title": "Agata's seed cabinet: the pinch at a drawer, the paper, a packet of seeds a day",
+      "time": "17:00",
+      "tp": "city.pt.r11_seeds",
+      "aim": {
+        "thing": "P-T3H2/ag_seed_cabinet",
+        "stand": 55
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "diary_pages"
+        },
+        {
+          "kind": "item",
+          "id": "seeds_dill",
+          "delta": 1
+        }
+      ],
+      "timeout": 8,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "still_life",
+      "pr": 290,
+      "title": "Markych's still life: the fingertips at the apple, the clink; the stool's and the easel's prompts not hidden",
+      "time": "11:00",
+      "tp": "city.pt.r11_still",
+      "aim": {
+        "thing": "P-T4H1/flat_still_life",
+        "stand": 55
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "touch",
+          "owner": "LyudCityThings"
+        },
+        {
+          "kind": "sound",
+          "id": "rest_clink"
+        }
+      ],
+      "timeout": 8,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "kiosk_papers_job",
+      "pr": 294,
+      "title": "Kiosk 1 papers (Wed-Sun 8-10): the rustle, the black, the jump, then +25 roubles with the seller's hand out and his to meet it, coins",
+      "weekday": "thu",
+      "time": "08:30",
+      "tp": "city.p_kiosk1",
+      "aim": {
+        "thing": "P-KIOSK1/price_board",
+        "stand": 80
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "rest_menu"
+        },
+        {
+          "kind": "sound",
+          "id": "rest_coins"
+        },
+        {
+          "kind": "money",
+          "delta_min": 1
+        },
+        {
+          "kind": "hand",
+          "what": "any",
+          "owner": "LyudCityThings"
+        }
+      ],
+      "timeout": 25,
+      "shot": "end",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "halyard_flag",
+      "pr": 294,
+      "title": "Lifeguard tower 1, the flag: the halyard heard running",
+      "weekday": "thu",
+      "time": "11:00",
+      "tp": "city.p_lifeguard1",
+      "aim": {
+        "thing": "P-LIFEGUARD1/flag_halyard",
+        "stand": 70
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "sail_block_run"
+        },
+        {
+          "kind": "hand",
+          "what": "any",
+          "owner": "LyudCityThings"
+        }
+      ],
+      "timeout": 10,
+      "shot": "hand",
+      "after": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "garden_dig",
+      "pr": 294,
+      "title": "The allotment bed with the kit: E with the spade, the bend, the spade in and the earth turned (two sounds)",
+      "time": "10:00",
+      "tp": "garden_bed",
+      "setup": [
+        "lyud.Garden.Kit"
+      ],
+      "settle": 3.0,
+      "aim": {
+        "pitch": -35
+      },
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "snow_scoop"
+        },
+        {
+          "kind": "sound",
+          "id": [
+            "snow_pat",
+            "food_wrap",
+            "snow_scoop"
+          ]
+        }
+      ],
+      "timeout": 10,
+      "shot": "1.0"
+    },
+    {
+      "id": "garden_jam_jar",
+      "pr": 294,
+      "title": "A jar of jam on the bench by the shed: the toast within 6 m, E takes it: a stoop, glass heard, jam in the pocket",
+      "skip": "no dev command sets JamJars (the neighbour's strawberries path or the contest); a Dev.Do garden.jar would let this run",
+      "tp": "garden_bed",
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "rest_glass"
+        }
+      ],
+      "timeout": 10
+    },
+    {
+      "id": "yard_hero_seeks",
+      "pr": 294,
+      "title": "Yard hide-and-seek, the hero seeks: his right hand up across the brow for the count, eased down as it ends",
+      "time": "16:00",
+      "weekday": "sat",
+      "tp": "yard.s-yard-01",
+      "setup": [
+        "Dev.Do yard.hero_seek"
+      ],
+      "settle": 2.0,
+      "act": [
+        {
+          "wait": 1.0
+        }
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "hold",
+          "owner": "LyudYardGames"
+        }
+      ],
+      "timeout": 12,
+      "shot": "hand",
+      "after": [
+        {
+          "cmd": "Dev.Do yard.end_all"
+        }
+      ]
+    },
+    {
+      "id": "fish_strike_nothing",
+      "pr": 294,
+      "title": "Fishing, a strike at nothing (LMB before a bite): a short whip at the rod's tip",
+      "time": "09:00",
+      "tp": "wind_pier_head",
+      "setup": [
+        "lyud.Fish.Give"
+      ],
+      "settle": 3.0,
+      "act": [
+        {
+          "key": "LeftMouseButton",
+          "hold": 0.6
+        },
+        {
+          "wait": 2.5
+        },
+        {
+          "key": "LeftMouseButton",
+          "hold": 0.05
+        }
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "rod_swish"
+        }
+      ],
+      "timeout": 10,
+      "shot": "end"
+    },
+    {
+      "id": "fish_slip",
+      "pr": 294,
+      "title": "A perch on the hook, never wound in: after a while it slips with a swirl where it was",
+      "time": "09:00",
+      "tp": "wind_pier_head",
+      "setup": [
+        "lyud.Fish.Give"
+      ],
+      "settle": 3.0,
+      "act": [
+        {
+          "key": "LeftMouseButton",
+          "hold": 0.6
+        },
+        {
+          "wait": 2.0
+        },
+        {
+          "cmd": "lyud.Fish.Hook Perch"
+        }
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "fish_splash"
+        }
+      ],
+      "timeout": 40,
+      "shot": "end"
+    },
+    {
+      "id": "fish_book",
+      "pr": 294,
+      "title": "The angler's book: N opens it (the cover), N shuts it",
+      "tp": "wind_pier_head",
+      "setup": [
+        "lyud.Fish.Give"
+      ],
+      "act": [
+        "N",
+        {
+          "wait": 1.2
+        },
+        "N"
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "diary_open"
+        },
+        {
+          "kind": "sound",
+          "id": "diary_close"
+        }
+      ],
+      "timeout": 6,
+      "shot": "1.0"
+    },
+    {
+      "id": "fish_bait_tin",
+      "pr": 294,
+      "title": "X with two baits in the pocket: the tin's lid, the line names the new bait",
+      "tp": "wind_pier_head",
+      "give": {
+        "bait_worm": 3,
+        "bait_maggot": 3
+      },
+      "setup": [
+        "lyud.Fish.Give"
+      ],
+      "act": [
+        "X"
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "pack_open"
+        }
+      ],
+      "timeout": 5,
+      "shot": "0.5"
+    },
+    {
+      "id": "fish_kitchen_sale",
+      "pr": 294,
+      "title": "The Yantar's back door in the evening with a cod, rod away, Y: the hand out palm up, the paper, then the coins",
+      "time": "19:30",
+      "setup": [
+        "lyud.Fish.Kitchen"
+      ],
+      "give": {
+        "fish_cod": 2
+      },
+      "settle": 3.0,
+      "act": [
+        "Y"
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "food_wrap"
+        },
+        {
+          "kind": "sound",
+          "id": "rest_coins"
+        },
+        {
+          "kind": "money",
+          "delta_min": 1
+        },
+        {
+          "kind": "hand",
+          "what": "any"
+        }
+      ],
+      "timeout": 8,
+      "shot": "hand"
+    },
+    {
+      "id": "photo_board",
+      "pr": 294,
+      "title": "The fair's photo board with a film: E, the view from black, held still until the shutter, the toast and a soft buckle",
+      "time": "14:00",
+      "tp": "wfair.photo",
+      "setup": [
+        "Dev.Do wfair.open",
+        "Dev.Do photo.give"
+      ],
+      "settle": 3.0,
+      "aim": {
+        "pitch": 0
+      },
+      "act": [
+        "E",
+        {
+          "wait": 0.4
+        },
+        {
+          "key": "W",
+          "hold": 0.6
+        }
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": [
+            "camera_flash",
+            "sail_block_click"
+          ]
+        }
+      ],
+      "timeout": 12,
+      "shot": "end"
+    },
+    {
+      "id": "sheet_music",
+      "pr": 294,
+      "title": "The school music room's blackboard: E, the opening of the new tune plays softly on the piano, the toast",
+      "weekday": "tue",
+      "time": "10:00",
+      "setup": [
+        "lyud.City.Go P-SCHOOL/music_board"
+      ],
+      "settle": 4.0,
+      "skip": "the thing id of the music room's board was not traced (audit: school_music_board); set aim.thing and drop this skip",
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "any"
+        }
+      ],
+      "timeout": 8
+    },
+    {
+      "id": "rounds_ring_ride_off",
+      "pr": 294,
+      "title": "The post round: ring and ride off at once: a door heard behind, the parcel still in the bag, the flat still circled",
+      "skip": "needs a bike under him at a flat's door with a parcel: no single dev step for it yet (rounds.post starts the round)",
+      "tp": "rounds.postman",
+      "act": [
+        "E"
+      ],
+      "checks": [
+        {
+          "kind": "sound",
+          "id": "sail_bump_wood"
+        }
+      ],
+      "timeout": 10
+    },
+    {
+      "id": "piano_bests_saved",
+      "pr": 294,
+      "title": "A piano's rhythm bests: played, the stars beside the title, still there after a save and a load",
+      "skip": "the rhythm game needs timed key presses to the notes (lyud.Instr auto plays it); add a state query of the bests (lyud.Instr bests) to check them",
+      "setup": [
+        "Dev.Do instruments.hall_piano"
+      ],
+      "act": [
+        "Q"
+      ],
+      "checks": [
+        {
+          "kind": "hand",
+          "what": "any"
+        }
+      ],
+      "timeout": 10
     }
   ]
 }

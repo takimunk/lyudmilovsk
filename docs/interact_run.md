@@ -96,6 +96,7 @@ items the run never reached are listed as NOT RUN. It exits 1 on any FAIL or NOT
 | `timeout` | | seconds; past it the item FAILs with the checks still unmet and the run goes on |
 | `save` | | `true`: once the checks pass, the game is saved to the slot `InteractRun`, loaded, and the checks marked `"saved": true` (or every money/item/stamp/quest/state check when none is marked) are checked again |
 | `shot` | | when the picture is taken: `"end"` (default: when the checks are met or at the timeout), `"hand"` (the moment the hand check is first met), or seconds after the act |
+| `note` | | a remark for whoever reads the list (a guess to confirm on the Mac); not used by the run |
 | `after` | | steps after the shot (the clean exit: `"Escape"`, `{"cmd": "lyud.City.Game quit"}`); errors here are logged, not judged |
 
 ### `aim`
@@ -108,6 +109,7 @@ One target, then where to stand and look:
 | `actor` | a class or actor name part (`LyudDoor`, `LyudBike`, `VendingMachine`): the nearest such actor to the hero (within `radius` cm, default 3000); a door's target is its passage centre, others their bounds' centre |
 | `at` | `[x, y, z]` world cm |
 | `look` | `[yaw, pitch]` degrees, no target: just turn |
+| `pitch` | degrees, with no target: keep the way he faces (the teleport's), only look up or down (a bench's seat) |
 | `door` | with `actor`: `shut` (only a shut, unlocked door), `open`, `any` (default) |
 | `radius` | with `actor`: cm round the hero to look in (default 3000) |
 | `z` | cm added to the target's height (a door's handle height: 100) |
@@ -124,7 +126,9 @@ A list; a plain string is a key. Each step one of:
 
 - `"E"` or `{"key": "E", "hold": 0.1}`: pressed through the player controller (`APlayerController::InputKey`, the path a
   real key takes), released after `hold` seconds (default one frame). Key names are UE's (`E`, `G`, `R`, `T`, `Y`, `Q`,
-  `X`, `N`, `P`, `K`, `F`, `Tab`, `Escape`, `SpaceBar`, `LeftMouseButton`, `One`..`Nine`).
+  `X`, `N`, `P`, `K`, `F`, `Tab`, `Escape`, `SpaceBar`, `LeftMouseButton`, `One`..`Nine`). `"via": "slate"` sends it
+  through Slate instead (`FSlateApplication::ProcessKeyDownEvent`, as the keyboard does: for a page or a screen that reads
+  its keys as a Slate widget, the trade screen's rows, the library catalogue).
 - `{"cmd": "lyud.City.Game press"}`: a console line (for what has no key, or a dev shortcut that stands in for minutes).
 - `{"wait": 1.5}`: seconds.
 
@@ -141,13 +145,13 @@ during the item (the item then always runs to its `wait`). `"phase": "before"` c
 | `hand` | `what`: `touch`, `override`, `hold`, `left`, `reach` (a Pick/Take/Drink/Eat runs), `any`; `owner`: a class or object name part (`LyudDoor`, `LyudCityThings`, `VendingMachine`; empty: anyone) | the hero's `UHeroReachComponent` has it from that owner |
 | `sound` | `id`: a pool id or a list of them (an asset name `S_<id>_NN` matches its id too) | the soundscape played it (`PlayEffect`/`PlayAt`/`PlaySoundAt`) since the act; a pool with no imported sound does not count |
 | `state` | `cmd`: a console line (`{actor}`/`{thing}` filled in), `match`: a regex | a line the command logs matches (asked twice a second, not every frame) |
-| `money` | `delta` (from before the setup's own changes: from just before the act), or `min`/`max` | the pocket's roubles |
-| `item` | `id`, `delta` / `min` / `max` / `count` | the pocket's count of the item |
+| `money` | `delta` (from just before the act, after the item's own `money`), `delta_min`/`delta_max` (a price not known: `delta_max: -1`), or `min`/`max` | the pocket's roubles |
+| `item` | `id`, `delta` / `delta_min` / `delta_max` / `min` / `max` / `count` | the pocket's count of the item |
 | `stamp` | `stamp`: `set/piece` | `ULyudCityThings::HasStamp` |
 | `quest` | `quest`, `stage` (a stage id or `done`) | `ULyudQuests::StageId` |
 | `prompt` | `owner` (as `hand`); `phase` before by default | the HUD's prompt is up and its owner matches |
 | `thing` | `id` (default the aimed thing); before by default | the city things have it in view |
-| `seated` | - | the hero is seated (`AHeroCharacter::IsSeated`) |
+| `seated` | - | the hero is seated (`AHeroCharacter::IsSeated`, a city thing's seat, a park bench) |
 | `bike` | `what`: `on` or `leading` | the hero rides or leads a bike |
 
 `money`, `item`, `stamp`, `quest`, `state` are rechecked after the load of a `save` item; `hand` and `sound` are not.
@@ -164,3 +168,12 @@ during the item (the item then always runs to its `wait`). `"phase": "before"` c
   stages, sound ids (an imported `S_<id>_NN`, a sound alias), key names and check kinds, and that each item has a
   timeout (its own or the default).
 - The driver is not a fix: an item that fails is a finding for the PR it came from.
+
+## The lists
+
+| List | Items | From |
+|---|---|---|
+| `run_a.json` | 48 (6 SKIP with the reason what is missing to run them) | #286, #290, #294: the "On the Mac, in order" lists and the audits `first_hours_{a,b,d}`, `interior_touch_r10/r11`, `long_activities_{f,g,h}` |
+| `run_b.json` | | #298-#327 |
+
+A SKIP item is a finding too: its reason names what the game lacks for a run to reach it (a name to aim at, a dev step).
