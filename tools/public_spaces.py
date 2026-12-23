@@ -1421,6 +1421,89 @@ def validate(doc, plan):
     return bad
 
 
+# The town's axis by night (round 14): the main way up from the promenade over Sun Square and the grand stairs to the
+# cable car's «zenit» and T4 crossed 110-140 m of each terrace with no lamp (the nearest was 30-44 m off the W1 stair's
+# top, the stage's back and every grand stair's foot): pairs of the promenade's standard flank the walk across T1..T4
+# (its cleared way in winter: tools/winter/winter_walks.py), and one pair stands at the top of the W1 flight where the
+# promenade's light ends. The kit's lamp instances and the fixed light pool: no new component, light or material.
+AXIS_Y = 905.0                    # map Y of the axis (city_plan GRAND_Y[0])
+AXIS_DY = 5.5                     # the lamps' offset from the axis (the grand stairs are 8 m wide; the walk 4 m)
+AXIS_STEP = 30.0                  # the spacing along the axis (the promenade's street lamps stand ~20-30 m apart)
+AXIS_W1_DY = 11.5                 # the pair at the 20 m wide W1 flight's top, just outside its width
+
+
+def axis_runs(P):
+    """(terrace, s0, s1) stretches of the axis between the grand stairs, clear of plots, the stage and «zenit»."""
+    st = {k: W.inland(*P.d_stairs[k]["bottom"][:2]) for k in P.d_stairs if k.startswith("ST-AXIS-")}
+    top = {k: W.inland(*P.d_stairs[k]["top"][:2]) for k in P.d_stairs if k.startswith("ST-AXIS-")}
+    sq = P.plot_rect("P-SQUARE")
+    runs = [("T1", sq[3] + 8.0, st["ST-AXIS-W2"] - 6.0),
+            ("T2", top["ST-AXIS-W2"] + 6.0, st["ST-AXIS-W3"] - 6.0),
+            ("T3", top["ST-AXIS-W3"] + 6.0, st["ST-AXIS-W4"] - 6.0),
+            ("T4", top["ST-AXIS-W4"] + 6.0, st["ST-AXIS-W5"] - 6.0)]
+    cuts = []
+    for pid, p in P.plots.items():
+        if pid == "P-SQUARE":
+            continue
+        y0, y1, s0, s1 = P.plot_rect(pid)
+        if y0 - 8.0 < AXIS_Y < y1 + 8.0:
+            cuts.append((s0 - 4.0, s1 + 4.0))
+    zen = P.links.get("L-CABLE-ZENIT")
+    if zen and "map" in zen:
+        zs = W.inland(zen["map"][0], zen["map"][1])
+        cuts.append((zs - 22.0, zs + 22.0))
+    out = []
+    for t, a, b in runs:
+        pieces = [(a, b)]
+        for c0, c1 in cuts:
+            nxt = []
+            for p0, p1 in pieces:
+                if c1 <= p0 or c0 >= p1:
+                    nxt.append((p0, p1))
+                    continue
+                if c0 > p0:
+                    nxt.append((p0, c0))
+                if c1 < p1:
+                    nxt.append((c1, p1))
+            pieces = nxt
+        out += [(t, p0, p1) for p0, p1 in pieces if p1 - p0 > 4.0]
+    return out
+
+
+def axis(L):
+    P = L.P
+    near = [(q["at"][0], q["at"][1] - P.face_y) for q in L.d["props"]]
+
+    def clear(x, y):
+        return all(math.hypot(x - ox, y - oy) > 2.5 for ox, oy in near)
+
+    def off_wall(s, y):
+        # a run's first lamp at a grand stair's top lands in the terrace wall's block (check_plan): step past it inland
+        for i in range(len(C.WALLS)):
+            ws = C.wall_s(i, y)
+            if ws - 0.5 < s < ws + C.WALL_DEPTH + 0.5 and C.city_mask(y) > 0.99:
+                return ws + C.WALL_DEPTH + 0.8
+        return s
+
+    for t, s0, s1 in axis_runs(P):
+        z = P.tz[t]
+        n = max(1, int(round((s1 - s0) / AXIS_STEP)))
+        step = (s1 - s0) / n
+        for k in range(n + 1 if s1 - s0 > AXIS_STEP * 0.6 else 1):
+            s = s0 + k * step if n > 0 else (s0 + s1) / 2
+            for side in (-1.0, 1.0):
+                x, y = at(off_wall(s, AXIS_Y + side * AXIS_DY), AXIS_Y + side * AXIS_DY)
+                if clear(x, y):
+                    L.lamp(x, y, z, area="axis")
+    w1 = P.d_stairs.get("ST-AXIS-W1")
+    if w1:
+        s = W.inland(*w1["top"][:2]) + 4.0
+        for side in (-1.0, 1.0):
+            x, y = at(off_wall(s, AXIS_Y + side * AXIS_W1_DY), AXIS_Y + side * AXIS_W1_DY)
+            if clear(x, y):
+                L.lamp(x, y, P.tz["T1"], area="axis")
+
+
 def build():
     plan = Plan()
     L = Layout(plan)
@@ -1434,6 +1517,7 @@ def build():
     cascade(L)
     club_stair(L)
     sanatorium_grounds(L)
+    axis(L)
     # the plan's other spots we don't furnish (cascade, lookouts, bonfire, pier head, the upper benches): passed on
     have = {s["id"] for s in L.d["spots"]}
     for sid, s in plan.spots.items():

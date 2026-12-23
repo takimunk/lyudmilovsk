@@ -20,6 +20,7 @@ sys.path.insert(0, HERE)
 import public_spaces as PS  # noqa: E402
 sys.path.insert(0, os.path.join(HERE, "town"))
 import town_life as TL  # noqa: E402
+import axis_lamps_patch as AX  # noqa: E402
 
 PLACES = os.path.join(PS.CONTENT, "PeopleData", "town_places.json")
 PREFIX = "S-BENCH-SAN"
@@ -51,9 +52,15 @@ def grounds():
 
 
 def patched(doc, new):
+    """The grounds' entries where build() puts them: at the end, but before the axis's lamps (made after the grounds,
+    tools/axis_lamps_patch.py), so the two patches agree whichever runs last."""
     out = dict(doc)
+    li, pi = AX.ours(doc)
+    tail = {"lights": {id(doc["lights"][i]) for i in li}, "props": {id(doc["props"][i]) for i in pi}}
     for k in KEYS:
-        out[k] = [e for e in doc.get(k, []) if not inside(e)] + new[k]
+        kept = [e for e in doc.get(k, []) if not inside(e)]
+        last = [e for e in kept if id(e) in tail.get(k, ())]
+        out[k] = [e for e in kept if id(e) not in tail.get(k, ())] + new[k] + last
     return out
 
 
