@@ -643,7 +643,11 @@ void ULyudHandOff::TickCoins(float DeltaTime)
 		// the palm flat over the coins, fingers away from him, a few cm on his side of them (it gathers them toward itself),
 		// only within an arm's length of the right shoulder (a hand waved short of them reads worse than none)
 		bool bSweep = false;
-		if (LayClock >= LyudHandOffImpl::SweepAfter && Reach && !Reach->IsBusy() && Gives.Num() == 0)
+		// (not under a screen opened meanwhile, the diary or the shop again: the touch would run under the page; nor for a
+		// hero not shown, flying as the bird)
+		const ULyudInventoryUI* SweepUI = ULyudInventoryUI::Get(this);
+		if (LayClock >= LyudHandOffImpl::SweepAfter && Reach && !Reach->IsBusy() && Gives.Num() == 0 && !Hero->IsHidden()
+			&& !(SweepUI && SweepUI->IsOpen()))
 		{
 			const APlayerController* PC = Cast<APlayerController>(Hero->GetController());
 			const FRotator Yaw(0.f, PC ? PC->GetControlRotation().Yaw : Hero->GetActorRotation().Yaw, 0.f);
