@@ -28,6 +28,7 @@ from furn_int3 import Fr, lbox, cyl
 import interior_kit as kit
 import dress_kit as dk
 import _shopkit as sk
+import _r8pakit as rk
 
 INFO = {
     "name_ru": "Рынок под оболочками", "name_en": "Shell Market",
@@ -1508,6 +1509,7 @@ def build(B):
     _corners(B, ums)
     _life(B)
     _dress(B)
+    _r8_tea(B)
     B.footprint = [(-hx, y_a), (hx, y_a), (hx, y_b), (-hx, y_b)]
     B.height = max(tops) + 0.2
     B.note("%d umbrellas, %d stalls, %d benches" % (NX * NY, n, k))
@@ -1527,7 +1529,7 @@ def _extras(B, hx):
     kit.scales(B, -8.7, 2.5, 0.0, 0.0)
     B.thing("market_scales", "machine", (-8.7, 2.5, 1.0), 0.0, what="scales")
     # tea stand (east): counter with samovars, a few round tables and stools
-    kit.shop_counter(B, 10.4, 3.2, 0.0, 0.0, w=2.6, d=0.7, h=1.05, mat=kit.WOODL, top="CT_TileWhite", front="CT_PlasterRed", till=True)
+    kit.shop_counter(B, 10.4, 3.2, 0.0, 0.0, w=2.6, d=0.7, h=1.05, mat=kit.WOODL, top="CT_TileWhite", front="CT_PlasterBlue", till=True)
     kit.samovar(B, 9.5, 3.3, 1.05, 0.0)
     kit.samovar(B, 10.2, 3.3, 1.05, 0.0)
     kit.teapot(B, 11.0, 3.2, 1.05, 0.0)
@@ -1691,3 +1693,24 @@ def _life(B):
     sk.shopping_trolley(B, -13.9, 8.4, 0.0, 200.0, mat="CT_PlasterRed")
     sk.shopping_trolley(B, 7.0, 18.6, 0.0, 160.0, mat="CT_PlasterGreen")
     sk.paper_bag(B, -9.75, 14.2, 0.45, 10.0, fill="CT_Leaf", seed=3)
+
+
+# ------------------------------------------------------------------ round 8 (2026-12-23): the tea stand's own corner
+def _r8_tea(B):
+    """Round 8: side by side with the clubs' buffets and the canteens the tea stand was one more coral counter. It is
+    the market's chaikhana, kept by Aunt Zarina from Samarkand for the stallholders and the porters: the counter faced
+    in blue majolica, a striped kilim laid on the paving under the three tea tables (worn through at the stools), a
+    tiled apron where the queue stands before the urns, and the lamp over the tables turned to a low amber glow."""
+    d = B.detail
+    rk.cells(d, lambda u, v: (u, v), (6.1, 5.3, 14.7, 7.9), 0.004, cell="rug_3", size=1.4)
+    rk.border(d, lambda u, v: (u, v), (6.1, 5.3, 14.7, 7.9), 0.0045, 0.08, "CT_PlasterRed")
+    for k, (tx, ty) in enumerate(((7.0, 6.2), (13.8, 6.2), (10.4, 7.0))):
+        for dx in (-0.6, 0.6):
+            rk.blob(d, "CT_ConcreteDark", tx + dx, ty, 0.0052 + 0.0002 * k, 0.24, 0.2,
+                    seed=70 + k + int(dx * 10), rough=0.4)
+    rk.cells(d, lambda u, v: (u, v), (8.9, 1.5, 11.9, 2.75), 0.004, cell="tile_8", size=0.6)
+    rk.border(d, lambda u, v: (u, v), (8.9, 1.5, 11.9, 2.75), 0.0045, 0.06, "CT_PlasterBlue")
+    # the counter's face clad in majolica (an atlas tile panel 5 mm before its blue paint)
+    rk.band(d, [(11.66, 2.8), (9.14, 2.8)], 0.0, 0.06, 0.98, "tile_0", (), off=0.005, tile=0.46)
+    rk.blob(d, "CT_PlasterGrey", 10.3, 2.1, 0.0055, 0.7, 0.3, seed=78, rough=0.35)
+    rk.relamp(B, (10.4, 6.5, 2.6), maxd=1.2, lumens=700, colour="#FFC17A", radius=6.5)

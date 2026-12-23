@@ -31,6 +31,7 @@ import dress_kit as dk
 import _homekit as hk
 import _homes6kit as h6
 import _r7pubkit as rk
+import _r8wpkit as wk
 from citykit import box, prism, DOOR_W, DOOR_H
 import furn_int3 as fu
 from furn_int3 import Fr, lbox, cyl, blob
@@ -280,7 +281,8 @@ class Shop:
         kit.sign_plate(self.B, x, y, 0.0, self.yw(u), name=name, w=w, zc=zc, hang=True)
 
     # ------------------------------------------------------------------ common
-    def lamps(self, colour, lumens=700, cols=2):
+    def lamps(self, colour, lumens=700, cols=2, deco=None):
+        """deco(B, x, y): the shop's own pendant fixture in place of the opal globe (r8: each trade its light)."""
         B = self.B
         ys = [(self.y_front(self.xm) + 1.7), (self.y_back(self.xm) - 2.2)]
         xs = [self.xm + (c - (cols - 1) / 2) * self.W / (cols + 0.0) for c in range(cols)]
@@ -290,6 +292,9 @@ class Shop:
                fixture=False)
         for y in ys:
             for x in xs:
+                if deco:
+                    deco(B, x, y)
+                    continue
                 box(B.detail, "CT_Steel", x - 0.01, x + 0.01, y - 0.01, y + 0.01, 2.98, Z_CEIL)
                 kit.pendant(B, x, y, Z_CEIL, drop=0.3, kind="opal")
 
@@ -532,7 +537,7 @@ def _records(S):
     S.left(kit.poster, 3.0, name="sleeve_0", w=0.55, zc=1.7)
     S.spot_w("shop_b_browse1", "stand", "l", 6.3)
     S.spot("shop_b_browse3", "stand", 3.1, 5.0, 180)
-    S.lamps(WARM, 720, cols=2)
+    S.lamps(WARM, 720, cols=2, deco=_r8_records_pendant)
 
 
 # ==================================================================================================== C books
@@ -578,7 +583,7 @@ def _books(S):
     S.spot_w("shop_c_browse2", "stand", "r", 5.0)
     S.spot("shop_c_browse3", "stand", 3.0, 5.4, 180)
     S.spot("shop_c_browse4", "stand", 1.0, 5.4, 180)
-    S.lamps(WARM, 720, cols=2)
+    S.lamps(WARM, 720, cols=2, deco=_r8_books_pendant)
 
 
 # ==================================================================================================== D hardware
@@ -752,7 +757,7 @@ def _toyfab(S):
     S.right(kit.poster, 2.4, name="kids_2", w=0.55, zc=1.7)
     S.spot_w("shop_f_browse1", "stand", "l", 6.4)
     S.spot_w("shop_f_browse2", "stand", "r", 5.2)
-    S.lamps("#FFC888", 780, cols=3)
+    S.lamps("#FFC888", 780, cols=3, deco=lambda B_, x, y: _r8_toyfab_pendant(B_, x, y, S.xl + 3.9))
 
 
 # ==================================================================================================== lobbies
@@ -1144,7 +1149,7 @@ def _records2(S):
 
 def _books2(S):
     B = S.B
-    _dado(S, "CT_PlasterGreen", "CT_WoodLight", zh=1.0)
+    # r8: the flat green band went; the bookshop's own boarded dado is drawn in _r8_books
     c = S.f(_book_cart, 3.6, 2.4, 0)
     B.thing("books_cart", "shelf", (c["pos"][0], c["pos"][1], 0.9), S.yw(3.6), topic="local")
     S.spot("books_cart_stand", "stand", 3.6, 3.1, 180)
@@ -1199,7 +1204,7 @@ def _salon2(S):
 
 def _toyfab2(S):
     B = S.B
-    _dado(S, "CT_PlasterYellow", "CT_PlasterRed", zh=0.9, front=0.2, side_to=3.4, back=False)
+    # r8: the yellow band went; each half's own dado is drawn in _r8_toyfab
     # fabrics: a dummy in the window, the pattern album on the counter
     S.f(_dress_form, 1.9, 3.0, 0)
     S.spot("fabric_dummy_stand", "stand", 1.9, 3.9, 180)
@@ -1687,6 +1692,143 @@ def _r7_salon(S):
     _r7_lamp(S, lumens=1700, colour="#FFEBD2", radius=9.0)
 
 
+# ==================================================================================================== round 8 (wavepier)
+# 2026-12-23: the arcade's other three shops told by who keeps them and who comes, the way round 7 told the bakery, the
+# bank and the hardware: wall finishes, floor zones, wear where people stand, the trade's light and its own fixtures.
+# Finishes go straight into B.detail with materials the detail already carries; the one real lamp per shop is retuned
+# (no lamp added); no thing or spot is added, moved or removed. Pieces from the private kit _r8wpkit.
+def _r8_floor_vmax(S):
+    return min(S.vback(S.W * k / 10.0) for k in range(11)) - 0.03
+
+
+def _r8_ceiling(S, mat, u0=0.0, u1=None, n=12):
+    """Paint the ceiling over u0..u1 (4 mm under the shell's) slice by slice across the curved plan."""
+    u1 = S.W if u1 is None else u1
+    xs = [S.xl + u0 + (u1 - u0) * k / n for k in range(n + 1)]
+    for x0, x1 in zip(xs, xs[1:]):
+        wk.ceiling(S.B.detail, [(x0, S.y_front(x0) - 0.02), (x1, S.y_front(x1) - 0.02), (x1, S.y_back(x1) + 0.02),
+                                (x0, S.y_back(x0) + 0.02)], Z_CEIL, mat)
+
+
+def _r8_records_pendant(B, x, y):
+    """The record shop's pendants: wide red enamel cones low on long black flexes (pools of light over the bins)."""
+    wk.cone_pendant(B, x, y, Z_CEIL, drop=0.62, r=0.22, mat="CT_PlasterRed", flex="CT_Rubber")
+
+
+def _r8_books_pendant(B, x, y):
+    """The bookshop's: green glass library shades."""
+    box(B.detail, "CT_Steel", x - 0.01, x + 0.01, y - 0.01, y + 0.01, 2.9, Z_CEIL)
+    kit.pendant(B, x, y, Z_CEIL, drop=0.5, kind="green")
+
+
+def _r8_toyfab_pendant(B, x, y, split_x):
+    """Fabrics (west of the split): a pink cone over the cutting side; toys: the opal globes stay, a bunch of balloons
+    tied to the flex."""
+    if x < split_x:
+        wk.cone_pendant(B, x, y, Z_CEIL, drop=0.55, r=0.17, mat="CT_PlasterPink")
+    else:
+        box(B.detail, "CT_Steel", x - 0.01, x + 0.01, y - 0.01, y + 0.01, 2.98, Z_CEIL)
+        kit.pendant(B, x, y, Z_CEIL, drop=0.3, kind="opal")
+
+
+def _r8_records(S):
+    """Records and radios: kept by a former ship's radio operator in his forties (the radios behind the counter are his
+    repairs), the school's teenagers come after lessons for the booth and the jukebox. A lacquered night blue over the padded
+    leather dado, a black frieze with an orange neon line over the counter, a black-and-mustard rubber chequer walked
+    grey at the counter, the bins and the jukebox, sleeves pinned high, low red cones and an amber, dimmer light."""
+    B, d = S.B, S.B.detail
+    pts = _r7_room(S)
+    wk.band(d, pts, 0.0, 0.0, 2.62, "CT_Tile", off=0.002)          # a lacquered night blue
+    wk.band(d, pts, 0.0, 2.68, Z_CEIL - 0.004, "CT_Lacquer", off=0.002)
+    # the sleeves he plays this week, high on the left wall over the posters
+    S.left(wk.sleeve_row, 2.0, zc=2.36, names=("sleeve_2", "sleeve_4", "sleeve_3", "sleeve_7", "sleeve_5"))
+    hh = wk.hung_holes(B, pts)
+    wk.strip(d, pts, 0.0, 2.62, 0.06, 0.02, "CT_PlasterYellow", holes=hh)
+    sa, sb = _r7_s_of_u(S, pts, 7.0), _r7_s_of_u(S, pts, 4.25)
+    wk.neon_line(d, _r7_part(pts, sa, sb), 2.84, w=0.032)
+    wk.neon_line(d, _r7_part(pts, sa + 0.4, sb - 0.4), 2.95, w=0.026)
+    P = S.P
+    vmax = _r8_floor_vmax(S)
+    wk.cells(d, P, (0.02, 0.02, S.W - 0.02, vmax), 0.004, mats=("CT_Rubber", "CT_PlasterYellow"), size=0.45, seed=-1)
+    for k, (u, v, ru, rv) in enumerate(((5.55, 5.2, 1.3, 0.34), (5.5, 2.45, 0.9, 0.28), (S.ud, 0.55, 0.55, 0.45),
+                                         (S.W - 1.05, 2.3, 0.32, 0.45), (3.7, 2.8, 0.5, 0.3))):
+        x, y = P(u, v)
+        wk.blob(d, "CT_ConcreteDark", x, y, 0.0056, ru, rv, seed=300 + k, rough=0.3, yaw=S.yw(u))   # rubber walked grey
+    _r8_ceiling(S, "CT_Lacquer")
+    S.on_top(wk.mug, 5.55, 6.0, -0.35, 0.12, mat="CT_PlasterRed")
+    _r7_lamp(S, lumens=1250, colour="#FFB574", radius=8.5)
+
+
+def _r8_books(S):
+    """The bookshop: an old bookseller (a retired teacher, past seventy) and the town's readers, pensioners and
+    schoolchildren after the library has shut. A varnished boarded dado with a leather-brown seam, library green above,
+    a cream frieze under a cream ceiling, an oak plank floor worn pale from the door to the counter and round the
+    reading corner, a striped runner at the door, green glass shades and a warm, low light."""
+    B, d = S.B, S.B.detail
+    pts = _r7_room(S)
+    hh = wk.hung_holes(B, pts)
+    wk.wall(d, pts, 0.0, board=(("CT_Wood", "CT_Wood", "CT_WoodLight"), 0.11), dado=1.05, rail="CT_Wood",
+            upper="CT_Baize", top=2.56, skirt="CT_Wood", rail_holes=hh, seed=5)
+    wk.band(d, pts, 0.0, 2.56, Z_CEIL - 0.004, "CT_Paper", off=0.002)
+    wk.strip(d, pts, 0.0, 2.54, 0.04, 0.022, "CT_Wood", holes=hh)
+    P = S.P
+    vmax = _r8_floor_vmax(S)
+    wk.planks(d, P, (0.02, 0.02, S.W - 0.02, vmax), 0.003, ("CT_Wood", "CT_Wood", "CT_Wood", "CT_WoodLight"), w=0.12,
+              seed=31, along="v")
+    wk.path(d, "CT_WoodLight", [P(S.ud, 0.2), P(S.ud + 0.6, 2.0), P(4.6, 3.6), P(5.55, 5.05)], 0.0048, w=0.7, seed=4)
+    for k, (u, v, ru, rv) in enumerate(((5.55, 5.15, 1.25, 0.3), (1.5, 2.25, 0.95, 0.7), (3.6, 3.15, 0.45, 0.3))):
+        x, y = P(u, v)
+        wk.blob(d, "CT_WoodLight", x, y, 0.0052, ru, rv, seed=320 + k, rough=0.3, yaw=S.yw(u))
+    S.f(wk.runner, S.ud, 1.0, 0, w=0.85, d=1.5, cell="rug_3", border="CT_PlasterRed")
+    _r8_ceiling(S, "CT_Paper")
+    S.on_top(wk.thermos, 5.55, 6.0, 0.95, 0.12, mat="CT_PlasterGreen")
+    S.on_top(wk.mug, 5.55, 6.0, -0.3, 0.12, mat="CT_TileWhite")
+    _r7_lamp(S, lumens=1350, colour="#FFC98E", radius=8.5)
+
+
+def _r8_toyfab(S):
+    """Fabrics (west) and toys (east) under one roof. Fabrics: a dressmaker in her fifties and the house's women who
+    come for a metre of cotton and the talk: pale boards to the dado, a cream paper with red flowers, pale planks with
+    chalk and thread round the cutting table, bolts stood on end, a tape on the counter, a pink cone. Toys: the
+    children's corner: a wipe-clean pale blue dado under a sunny yellow, a frieze of blue spots, a red-and-cream chequer
+    scuffed where children watch the railway and queue, balloons. One brighter, whiter light for colours."""
+    B, d = S.B, S.B.detail
+    pts = _r7_room(S)
+    L = wk.wall_length(pts)
+    usplit = 3.9
+    sb = _r7_s_of_u(S, pts, usplit)
+    S.left(wk.bolt_lean, 1.3, cells=("fabric_0", "fabric_2", "fabric_5"))
+    hh = wk.hung_holes(B, pts)
+    toys, fab = _r7_part(pts, 0.0, sb), _r7_part(pts, sb, L)
+    wk.wall(d, toys, 0.0, lower="CT_PlasterBlue", dado=0.95, rail="CT_PlasterRed", upper="CT_PlasterYellow", top=2.62,
+            frieze=(2.62, Z_CEIL - 0.004, "tile_0"), tile=0.29, rail_holes=wk.hung_holes(B, toys), skirt="CT_PlasterRed")
+    wk.wall(d, fab, 0.0, board=(("CT_WoodLight", "CT_WoodLight", "CT_Wood"), 0.1), dado=1.0, rail="CT_PlasterRed",
+            upper="fabric_3", top=2.7, tile=0.55, rail_holes=wk.hung_holes(B, fab), seed=9)
+    wk.band(d, fab, 0.0, 2.7, Z_CEIL - 0.004, "CT_Paper", off=0.002)
+    wk.strip(d, fab, 0.0, 2.68, 0.04, 0.022, "CT_WoodLight", holes=wk.hung_holes(B, fab))
+    P = S.P
+    vmax = _r8_floor_vmax(S)
+    wk.planks(d, P, (0.02, 0.02, usplit, vmax), 0.003, ("CT_WoodLight", "CT_WoodLight", "CT_Wood"), w=0.1, seed=41,
+              along="u")
+    wk.cells(d, P, (usplit, 0.02, S.W - 0.02, vmax), 0.004, mats=("CT_PlasterRed", "CT_Paper"), size=0.5, seed=-1)
+    wk.cells(d, P, (usplit - 0.03, 0.02, usplit + 0.03, vmax), 0.0055, mats=("CT_Brass",), size=20.0)   # brass edge strip
+    for k, (u, v, r) in enumerate(((3.2, 5.6, 0.12), (3.75, 5.75, 0.09), (2.9, 6.0, 0.07), (1.2, 4.3, 0.1), (2.0, 4.1, 0.08),
+                                   (3.5, 3.8, 0.1))):
+        x, y = P(u, v)
+        wk.blob(d, "CT_Paper", x, y, 0.0048, r, r * 0.6, seed=340 + k, rough=0.45, yaw=30 * k)      # chalk and threads
+    x, y = P(1.6, 4.2)
+    wk.blob(d, "CT_Wood", x, y, 0.0045, 0.8, 0.28, seed=349, rough=0.3, yaw=S.yw(1.6))             # worn at the counter
+    for k, (u, v, ru, rv) in enumerate(((6.6, 2.35, 1.0, 0.3), (7.0, 4.65, 1.1, 0.32), (S.ud + 0.6, 0.6, 0.5, 0.4))):
+        x, y = P(u, v)
+        wk.blob(d, "CT_PlasterPink", x, y, 0.0056, ru, rv, seed=350 + k, rough=0.3, yaw=S.yw(u))   # scuffed by small feet
+    _r8_ceiling(S, "CT_Paper", 0.0, usplit, n=6)
+    _r8_ceiling(S, "CT_Plaster", usplit, S.W, n=8)
+    S.on_top(wk.tape_measure, 1.6, 5.0, 0.05, -0.12, L=0.45)
+    x, y = P(8.85, 4.9)
+    wk.balloon_bunch(B, x, y, Z_CEIL, drop=0.85, seed=3)
+    _r7_lamp(S, lumens=1950, colour="#FFF0DC", radius=10.0)
+
+
 def furnish(B, rnd):
     done = []
     for a, b, name in UNITS:
@@ -1699,6 +1841,7 @@ def furnish(B, rnd):
              "salon": _salon2, "toyfab": _toyfab2}[S.trade](S)
             {"bakery": _bakery3, "salon": _salon3, "toyfab": _toyfab3}.get(S.trade, lambda S: None)(S)
             {"bakery": _r7_bakery, "salon": _r7_salon, "hardware": _r7_hardware}.get(S.trade, lambda S: None)(S)
+            {"records": _r8_records, "books": _r8_books, "toyfab": _r8_toyfab}.get(S.trade, lambda S: None)(S)
             done.append(S)
         elif name.startswith("core"):
             _lobby(B, rnd, a, b, name)

@@ -162,10 +162,10 @@
     3.4,
     2.45
    ],
-   "lumens": 1500,
-   "colour": "#FFD9A8",
+   "lumens": 1900,
+   "colour": "#E4F0FF",
    "kind": "public",
-   "radius": 8.0
+   "radius": 8.5
   }
  ],
  "things": [
@@ -427,7 +427,7 @@
  ],
  "tris": {
   "shell": 190,
-  "detail": 8338,
+  "detail": 10768,
   "windows": 0,
   "dress": 291
  }
