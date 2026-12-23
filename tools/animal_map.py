@@ -27,6 +27,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import world_map as W  # noqa: E402
 import terrain as T  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender", "academgorodok"))
+import plan as AP  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 OUT_DIR = os.path.join(ROOT, "unreal", "Lyudmilovsk", "Content", "AnimalsData")
@@ -173,7 +175,8 @@ def main():
                 c = PAVED                                 # the forecourt
             if W.academ_flat(x, y) >= 1.0:
                 lx, ly = W.academ_local(x, y)
-                c = PAVED if lx > 18 and (abs(ly) < 4 or abs(ly - 25.5) > 13 or lx > 78) else YARD
+                # paved: the walks that are cleared in winter (plan.winter_walk: the winter's paths are cut from them)
+                c = PAVED if AP.winter_walk(lx, ly) else YARD
             kind[k] = c
     # buildings: blocked, with a yard round them (the base of a wall is cover for a cat)
     for b in boxes:

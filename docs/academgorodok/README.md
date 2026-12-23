@@ -45,6 +45,24 @@ off again over 3 deg) every `AC_LampGlobe` slot of the ensemble glows, the yard 
 `AcademToggle.cpp` gives them one shared MID and sets its `Emissive` only on a change (`lyud.Academ.GlobeGlow`,
 default 9; 0 keeps them dark). Before, the nearest street lamp stood 154 m away and the globes were dark glass.
 
+## The winter: cleared walks
+
+After a snowfall the janitors clear the walks the square is laid with, and the snow goes into banks beside them
+(docs/winter.md "Paths and shovelling": the winter cuts its paths from the walk grid's paved cells). `plan.winter_walk`
+says which: a 4.5 m strip along Novikova 1's square front with a short spur to each of its square doors, the axis path
+from it past the fountain, over the zebra and along the forecourt's cast-stone band to the station, the ring round the
+fountain's bed (the benches stand on it), both drives through the gates into the yard and the grocery's forecourt;
+`tools/animal_map.py` marks exactly these paved inside the ensemble (the rest is yard). The yard doors' own paths
+(a doorstep's path to the nearest cleared walk) now end on the drives, a few metres away. The lawns, the beds, the
+street and the rest of the forecourt keep their snow; the hedges, the benches, the lamps' caps and the drained
+fountain take the map's snow as before. Before, the grid marked the square's whole south half paved (wide paving
+keeps its snow) and the apron, the ring's west half and the drives not: nothing on the square was cleared and the
+doorsteps' paths ran across the yards to the nearest cleared street, out in the town.
+
+`python3 tools/academ_winter_paths.py --grid DIR --png OUT.png --check` (DIR: `tools/animal_map.py --out DIR`) repeats
+the winter's path mask offline and draws it over the ensemble: 98% of the walks cleared, 4% of the rest (the 2 m
+grid's steps and the doorsteps' paths); 8% and 7% before.
+
 ## Files
 
 * `blender/academgorodok/` — the build (pure-Python geometry + Blender for details and export):

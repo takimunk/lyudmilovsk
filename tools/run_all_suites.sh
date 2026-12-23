@@ -309,6 +309,8 @@ suite railway.check           - python3 tools/railway.py --check
 suite transport.check         - python3 tools/transport.py --check
 suite sailing.check           - python3 tools/sailing/sailing.py --check
 suite sailing_people.check    - python3 tools/sailing/sailing_people.py --check
+suite axis_lamps.check        - python3 tools/axis_lamps_patch.py --check
+suite winter_walks.check      - python3 tools/winter/winter_walks.py --check
 suite weekend_fair.check      - python3 tools/town/weekend_fair.py --check
 suite circles.check           - python3 tools/circles/build_circles.py --check
 suite town_circles.check      - python3 tools/town/town_circles.py --check
