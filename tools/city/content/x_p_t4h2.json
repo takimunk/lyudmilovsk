@@ -179,9 +179,22 @@
   "rcb_fold": {
    "prompt": "city.rcb.fold.prompt",
    "lines": [
-    "city.rcb.fold.1",
-    "city.rcb.fold.2",
-    "city.rcb.fold.3"
+    {
+     "k": "city.rcb.fold.1",
+     "quest": "!rcb_sheet.fold"
+    },
+    {
+     "k": "city.rcb.fold.2",
+     "quest": "!rcb_sheet.fold"
+    },
+    {
+     "k": "city.rcb.fold.3",
+     "quest": "!rcb_sheet.fold"
+    },
+    {
+     "k": "city.rcb.fold.sheet",
+     "quest": "rcb_sheet.fold"
+    }
    ],
    "sound": "sheets_rustle",
    "minutes": 10
@@ -235,11 +248,17 @@
   "rcb_lost_box": {
    "prompt": "city.rcb.lost_box.prompt",
    "lines": [
-    "city.rcb.lost_box.1",
-    "city.rcb.lost_box.2",
+    {
+     "k": "city.rcb.lost_box.1",
+     "quest": "!rcb_socks.box"
+    },
+    {
+     "k": "city.rcb.lost_box.2",
+     "quest": "!rcb_socks.box"
+    },
     {
      "k": "city.rcb.lost_box.3",
-     "after": 3
+     "quest": "rcb_socks.box"
     }
    ],
    "sound": "paper_rustle",
@@ -1723,8 +1742,18 @@
    "sound": "paper_rustle",
    "any_hour": true,
    "lines": [
-    "city.rcb.slip.1",
-    "city.rcb.slip.2"
+    {
+     "k": "city.rcb.slip.1",
+     "quest": "!rcb_mitten.bring"
+    },
+    {
+     "k": "city.rcb.slip.2",
+     "quest": "!rcb_mitten.bring"
+    },
+    {
+     "k": "city.rcb.slip.pair",
+     "quest": "rcb_mitten.bring"
+    }
    ]
   }
  },
@@ -2302,12 +2331,23 @@
     },
     {
      "id": "pair",
+     "no_skip": true,
      "objectives": [
       {
        "id": "mitten",
        "event": "have",
        "target": "lost_mitten"
-      },
+      }
+     ],
+     "dev": {
+      "give": {
+       "lost_mitten": 1
+      }
+     }
+    },
+    {
+     "id": "bring",
+     "objectives": [
       {
        "id": "bring",
        "event": "do",
