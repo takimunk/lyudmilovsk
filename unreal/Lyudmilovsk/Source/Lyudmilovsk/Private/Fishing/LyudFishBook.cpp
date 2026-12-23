@@ -426,6 +426,24 @@ void ULyudFishBookScreen::Open(FName Species)
 		const int32 C = LyudFishing::FindCatchable(TCHAR_TO_ANSI(*Species.ToString()));
 		LastRead = C >= 0 ? C : (Species == FName(TEXT("journal")) ? -1 : LastRead);
 	}
+	PutUpPage(*Viewport, UI);
+	OpenedFrame = GFrameCounter;
+	Lock(true);
+	// the book's keys are its own: E under it must not run the town's thing the hero stands at
+	UI->SetExternalScreen(this);
+	// the cover heard as it opens (the book came up in silence)
+	PlayBookSound(LyudFishFeel::BookOpenPool);
+	UE_LOG(LogTemp, Display, TEXT("FISHING book open at %d"), LastRead);
+}
+
+void ULyudFishBookScreen::PutUpPage(UGameViewportClient& Viewport, ULyudInventoryUI* UI)
+{
+	if (Page.IsValid())
+	{
+		Viewport.RemoveViewportWidgetContent(Page.ToSharedRef());
+	}
+	// its words are set as it is built: a change of the language builds it again (Tick)
+	PageLanguage = LyudText::Language();
 	TWeakObjectPtr<ULyudFishBookScreen> WeakThis(this);
 	Page = SNew(SLyudFishBookPage).UI(UI).Selected(LastRead)
 		.OnSelected_Lambda([WeakThis](int32 C)
@@ -440,14 +458,7 @@ void ULyudFishBookScreen::Open(FName Species)
 				WeakThis->LastRead = C;
 			}
 		});
-	Viewport->AddViewportWidgetContent(Page.ToSharedRef(), 65);
-	OpenedFrame = GFrameCounter;
-	Lock(true);
-	// the book's keys are its own: E under it must not run the town's thing the hero stands at
-	UI->SetExternalScreen(this);
-	// the cover heard as it opens (the book came up in silence)
-	PlayBookSound(LyudFishFeel::BookOpenPool);
-	UE_LOG(LogTemp, Display, TEXT("FISHING book open at %d"), LastRead);
+	Viewport.AddViewportWidgetContent(Page.ToSharedRef(), 65);
 }
 
 void ULyudFishBookScreen::Close()
@@ -532,6 +543,17 @@ void ULyudFishBookScreen::Tick(float DeltaTime)
 		if (OpenedFrame != GFrameCounter && (bN || LyudLeave::Pressed(PC) || PC->WasInputKeyJustPressed(EKeys::Tab) || bOther || !IsOwned(World)))
 		{
 			Close();
+		}
+		else if (PageLanguage != LyudText::Language())
+		{
+			// the language switched under the open book (the settings over it): its pages again in the new words, at the
+			// same page (they stayed in the old language until it was shut and opened again)
+			UGameViewportClient* Viewport = World->GetGameViewport();
+			ULyudInventoryUI* UI = ULyudInventoryUI::Get(World);
+			if (Viewport && UI)
+			{
+				PutUpPage(*Viewport, UI);
+			}
 		}
 		return;
 	}
