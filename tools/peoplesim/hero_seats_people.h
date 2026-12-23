@@ -96,9 +96,15 @@ static int HeroSeats()
 			FWorld Pr = W;
 			int Sent = 0;
 			OutTried = 0;
-			for (int Id = 0; Id < (int)Pr.People.size(); Id += 3)
+			// (every third of the town, and all who live there: a flat's sofa is only ever ordered to its own people, and with
+			// only every third tried the one of them in the sample being out in town left nobody tried at all, "0 of 0")
+			for (int Id = 0; Id < (int)Pr.People.size(); Id++)
 			{
 				const FPerson& P = Pr.People[(size_t)Id];
+				if (Id % 3 != 0 && P.Home != Pl)
+				{
+					continue;
+				}
 				if (P.State == EState::Away || P.State == EState::Riding || P.Slot == Seat)
 				{
 					continue;
