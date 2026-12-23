@@ -315,7 +315,7 @@ float fine = saturate(1.6 - 9.0 * max(fw.x, fw.y));
 float hu = Rv.Hgt(UVM + float2(e, 0.0), T, Flow, Fast, R, fine) - Rv.Hgt(UVM - float2(e, 0.0), T, Flow, Fast, R, fine);
 float hv = Rv.Hgt(UVM + float2(0.0, e), T, Flow, Fast, R, fine) - Rv.Hgt(UVM - float2(0.0, e), T, Flow, Fast, R, fine);
 // slopes per metre; slow reaches nearly glassy (only the swells bend the sky), fast water rough enough to sparkle
-float s = 0.05 + 0.16 * Fast;
+float s = (0.05 + 0.16 * Fast) * (1.0 - Ice);             // the winter's shelf ice lies flat
 return normalize(float3(-hu / (2.0 * e) * s, -hv / (2.0 * e) * s, 1.0));
 """
 
@@ -333,6 +333,7 @@ float th = max(Thick, 0.0);
 float op = lerp(0.06, 0.7, saturate(th / 180.0));      // clear over the gravel, darker where deep
 op = max(op, Foam * 0.85);
 op *= smoothstep(0.0, 18.0, th);                       // soft where it meets the bank
+op = max(op, Ice * 0.97 * smoothstep(0.0, 2.0, th));   // the winter's shelf ice: opaque, frozen to the gravel
 op *= smoothstep(0.0, 0.03, UV.x) * smoothstep(0.0, 0.03, 1.0 - UV.x);
 op *= 1.0 - Ends;                                      // the first point and the mouth fade
 return saturate(op);
@@ -342,7 +343,30 @@ RIVER_COLOR = r"""
 // clear and cold: brown-green over the shallows, slate-teal where deep, a wet darkening just past the edge
 float m = saturate(max(Thick, 0.0) / 180.0);
 float3 c = lerp(Shallow.rgb, Deep.rgb, m * m * (3.0 - 2.0 * m));
-return lerp(c, float3(0.8, 0.84, 0.85), Foam);
+c = lerp(c, float3(0.8, 0.84, 0.85), Foam);
+// the winter's shelf ice: grey-green clear ice, white where snow lies on it (its broken rim stays clear)
+float3 ice = lerp(float3(0.30, 0.37, 0.39), float3(0.84, 0.87, 0.91), saturate(SnowW.x * 20.0) * smoothstep(0.35, 0.8, Ice));
+return lerp(c, ice, Ice);
+"""
+
+# Winter (docs/north.md "The river in winter"): the river is fed by the seeps under the dunes and never freezes over;
+# shelf ice (zabereg) grows out from every shallow edge over the slow water, ragged, and the fast threads stay open.
+# IceW = MPC_LyudWinter "Ice" (z: the sea ice's cover, the cold's measure, 0 out of winter); Cam = the camera vector
+# (Thick along the view times its steepness ~ the depth under this pixel, cm); Fast = vertex colour R.
+RIVER_ICE = RIVER_LIB + r"""
+float cold = saturate(IceW.z * 1.5);
+if (cold <= 0.0)
+    return 0.0;
+float dv = max(Thick, 0.0) * abs(Cam.z);
+float n = 0.75 * Rv.N(float2(UVM.x * 0.35, UVM.y * 0.5), R * 0.5) + 0.25 * Rv.N(float2(UVM.x * 0.9 + 4.0, UVM.y * 1.0), R * 1.0);
+float reach = (12.0 + 80.0 * n * n) * cold * (1.0 - 0.8 * Fast);
+return 1.0 - smoothstep(reach * 0.7, reach + 1.0, dv);
+"""
+
+RIVER_ROUGH = r"""
+// water glassy, foam rough; the shelf ice smooth where clear, matt under snow
+float snowy = saturate(SnowW.x * 20.0);
+return lerp(0.03 + 0.6 * Foam, lerp(0.12, 0.85, snowy), Ice);
 """
 
 
@@ -371,12 +395,22 @@ def build_river(path=None):
                  g.node(unreal.MaterialExpressionPixelDepth))
     moving = [("UVM", uvm), ("T", t), ("Flow", flow), ("Fast", (vc, "R"))]
     foam = g.custom(RIVER_FOAM, moving + [("Thick", thick)], desc="RiverFoam")
-    g.out(g.custom(RIVER_NORMAL, moving, out=F3, desc="RiverNormal"), MP.MP_NORMAL)
-    g.out(g.custom(RIVER_OPACITY, [("UV", uv), ("Thick", thick), ("Foam", foam), ("Ends", (vc, "G"))], desc="RiverOpacity"),
-          MP.MP_OPACITY)
+    # the winter's shelf ice (MPC_LyudWinter, winter_snow.py: no winter built yet = no ice, the nodes stay out)
+    mpc = unreal.load_asset("/Game/Winter/MPC_LyudWinter") if eal.does_asset_exist("/Game/Winter/MPC_LyudWinter") else None
+    if mpc is not None:
+        snow_w = g.mpc(mpc, "Snow")
+        ice = g.custom(RIVER_ICE, [("UVM", uvm), ("Fast", (vc, "R")), ("Thick", thick), ("IceW", g.mpc(mpc, "Ice")),
+                                   ("Cam", g.node(unreal.MaterialExpressionCameraVectorWS))], desc="RiverIce")
+    else:
+        log("river: no /Game/Winter/MPC_LyudWinter (winter_snow.py), no shelf ice")
+        snow_w, ice = g.const((0.0, 0.0, 0.0)), g.const(0.0)
+    g.out(g.custom(RIVER_NORMAL, moving + [("Ice", ice)], out=F3, desc="RiverNormal"), MP.MP_NORMAL)
+    g.out(g.custom(RIVER_OPACITY, [("UV", uv), ("Thick", thick), ("Foam", foam), ("Ends", (vc, "G")), ("Ice", ice)],
+                   desc="RiverOpacity"), MP.MP_OPACITY)
     g.out(g.custom(RIVER_COLOR, [("Thick", thick), ("Foam", foam), ("Shallow", g.vparam("Shallow", (0.16, 0.21, 0.18, 1.0))),
-                                 ("Deep", g.vparam("Deep", (0.02, 0.06, 0.07, 1.0)))], out=F3, desc="RiverColor"), MP.MP_BASE_COLOR)
-    g.out(g.add(g.const(0.03), g.mul(foam, g.const(0.6))), MP.MP_ROUGHNESS)
+                                 ("Deep", g.vparam("Deep", (0.02, 0.06, 0.07, 1.0))), ("Ice", ice), ("SnowW", snow_w)],
+                   out=F3, desc="RiverColor"), MP.MP_BASE_COLOR)
+    g.out(g.custom(RIVER_ROUGH, [("Foam", foam), ("Ice", ice), ("SnowW", snow_w)], desc="RiverRough"), MP.MP_ROUGHNESS)
     g.out(g.const(0.6), MP.MP_SPECULAR)
     mel.layout_material_expressions(m)
     return g.finish()
