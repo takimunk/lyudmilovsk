@@ -26,6 +26,7 @@
 #include "LyudText.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NpcDialogue.h"
+#include "Sound/SoundBase.h"
 
 namespace
 {
