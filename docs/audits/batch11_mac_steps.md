@@ -14,6 +14,7 @@ Built in the cloud by the review thread on top of batch 10 (f5cce92d95), never c
 9. #321, #330 (review-1222/n23-world-merge).
 10. #333 + lids stay off by default after the rebuild (n24-lids-default), #335 + CT_OpalOut street bowls not tied to room lamps (n24-opal-out) (review-1222/n24-merge).
 11. Mac compile fixes (review-1222/n25-compile), same names as merge10 where possible: LyudTrainPassenger.cpp extra brace; BirdFeedItem LieScattered Radius -> Spread; LyudInstruments FindBonfire local Best -> BestD2 (the field ULyudInstruments::Best was what clang hit) and its Reach -> BonfireFindReach (NOT FireReach: LyudCampfire.cpp has a file-scope FireReach, check_unity_names flags it; merge10's FireReach line will conflict on one line: take BonfireFindReach). New offline checks tools/check_braces.py and tools/check_member_shadow.py (in run_all_suites.sh): 0 on this branch. RestPelvisZ duplicate is merge10-only.
+12. Late: the Bergstroms moved to P-T1H3 1-01, studio 0-01 lamps on Valentina Tadesse's evening 17:00..23:00 (review-1222/n26-studio; data only, ids and household key unchanged); #343 street-pole spots aimed lower so the door under the pole is lit as before; #344 winter path step in 128-patch slices within lyud.Winter.PathBudgetMs 0.4, changed patches composed a few per frame, whole field only past lyud.Winter.PathFullAt 160 (at most once a second).
 
 ## Mac steps, in order
 1. Compile editor + game. Riskiest new C++: Dev/LyudInteractRun.cpp (#331, dev only), UI/SLyudFade.h (#324), LyudCityBuilding (#335 spots, RemoveAt EAllowShrinking), PeopleLife (#325 #332), LyudWinter (#321), PeopleManners (#308).
@@ -27,10 +28,10 @@ Built in the cloud by the review thread on top of batch 10 (f5cce92d95), never c
 
 ## Looks and runs owed in the engine
 - Dogs' lids stay open by default (`lyud.Animals.Lids 1`). With `lyud.Animals.Lids 2` set before they spawn: Laika, Mutt, Shepherd lids closing mid-blink and fully shut in Sleep on the real bodies (no edge through the brow, no cap look). Good -> `lid_shells_on: True` in anatomy.py, rebuild, import; bad -> `lids: False`. The cat's blink on her real body at Lids 1.
-- Winter frame time (#321): `lyud.Weather.Preset snow` (or `lyud.Winter.Snow 0.15`), `lyud.Winter.AutoClearHours 1`, stand at `Dev.TpAt 9500 57000` and `Dev.TpAt 3200 91290`; Insights/stat unit for spikes on game-minute boundaries; log "LyudWinter: snow composed ... in X ms" and "paths ... (N patches)". If more than 24 patches change in a step the whole field is composed (cloud 484 ms): if it hitches, it needs a per-frame queue.
+- Winter frame time (#321): `lyud.Weather.Preset snow` (or `lyud.Winter.Snow 0.15`), `lyud.Winter.AutoClearHours 1`, stand at `Dev.TpAt 9500 57000` and `Dev.TpAt 3200 91290`; Insights/stat unit for spikes on game-minute boundaries; log "LyudWinter: snow composed ... in X ms" and "paths ... (N patches)". With #344 the step and the composing are spread over frames: expect no spike over ~0.5 ms on game-minute boundaries; a whole-field compose only on waves over 160 patches, at most once a second.
 - #317 underwater shot: dive at the beach and the Europa hatch by day, still from one spot with `lyud.Seabed.Incremental 1` then `0` (identical); against batch10 only the ring's outer edge in the murk may differ, up to 5.6 m. Teleport into the water and look for a hitch.
 - #314: A/B `lyud.ForestFloor.IndoorHold 0/10` with `tools/bench_forest.sh floorhold` and `floornoshadow`.
-- #335 street poles are downward spots: at night check the pavement 3-5 m along the facade and the door/wall under the pole (expected darker than before: design question); a CT_OpalOut door bowl glows with the room lamps off; Serpentine 1-17 lit at 0:30, dark at 2:00; library fixtures dark at 23:00; hero's room desk glow at 20:00 with switches off; bench ~70 extra MIDs.
+- #335 street poles are downward spots: at night check the pavement 3-5 m along the facade and the door/wall under the pole (with #343 about as bright as under the old point light; floors above dark); a CT_OpalOut door bowl glows with the room lamps off; Serpentine 1-17 lit at 0:30, dark at 2:00; library fixtures dark at 23:00; hero's room desk glow at 20:00 with switches off; bench ~70 extra MIDs.
 - #330: open flats at 20:55-21:05: their lamps go off at once at 21:00 (no fade): looks?
 - #325: load a December save from an October start: log "townsfolk in their winter looks at once", no visible swap; sleep across 1 December.
 - #332: residents on the sea benches turn to gulls and dinghies.
@@ -43,6 +44,5 @@ Built in the cloud by the review thread on top of batch 10 (f5cce92d95), never c
 - mannersim "goes out with the child": fails at SIM_SEED=1 on the people merge (22/278), passes seeds 0 and 2 narrowly; from #323 with #328/#332 together.
 - peoplesim town "dogs' owners ... 1 off the hours": one owner ~4 min late off walk_dog (bMidBrowse/bMidSweep hold suspected), only with all people PRs.
 - #330/#335: lamps switch at once at hours (no fade).
-- #321: winter path step not spread over frames (see above).
 - yardsim Saturday, the W1-U19 bakery soft lamp flag (25), town_pursuits.py --check (later add-ons rewrite activities.json).
 - The Mac's booth-owner row did not reproduce in the cloud with railway_built.json: if it fails again, note the failing value (which break).
