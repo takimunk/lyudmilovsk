@@ -32,6 +32,7 @@ import interior_kit as kit
 import dress_kit as dk
 import night_kit as nk
 import _shopkit as sk
+from _r9lightkit import retune
 import _storekit as st
 
 INFO = {
@@ -95,6 +96,22 @@ def glyph(d, x, zc, digit, y):
         a, b, c, e = segs[k]
         box(d, "CT_Neon", a, b, y - 0.07, y, c, e, faces="y")
         box(d, "CT_Neon", a, b, y - 0.07, y, c, e, faces="xXzZ")
+
+
+# Round 10 (light by the hour), the ground floor: (x, y, z, lumens, colour, radius, why) for _r9lightkit.retune. The
+# hall was lit flat (650 lm aisle strips with an 8 m reach overlapping everywhere) and the entrance star blown out; now
+# the aisles are quieter so the counters' domes and the gifts read as pools, and the star sits in their spill.
+R10_LAMPS = [
+    (0.0, 8.4, 4.15, 1050, "#FFBE74", 4.8, "the gifts' pyramid: 1500 lm r 6 blew out the star 3 m in front; the pool kept on the pyramid"),
+    (-5.5, 7.5, 4.3, 440, "#FFE2C4", 6.0, "aisle strip by the door"),
+    (5.5, 7.5, 4.3, 440, "#FFE2C4", 6.0, "aisle strip by the door"),
+    (-5.5, 13.0, 4.3, 400, "#FFE2C4", 6.0, "aisle strip"),
+    (5.5, 13.0, 4.3, 400, "#FFE2C4", 6.0, "aisle strip"),
+    (-5.5, 23.0, 4.3, 400, "#FFE2C4", 6.0, "aisle strip"),
+    (5.5, 23.0, 4.3, 400, "#FFE2C4", 6.0, "aisle strip"),
+    (-13.0, 7.5, 4.3, 1300, "#FFC48A", 7.0, "front department (shoes / perfume side)"),
+    (13.0, 7.5, 4.3, 1300, "#FFC48A", 7.0, "front department"),
+]
 
 
 def build(B):
@@ -291,6 +308,7 @@ def build(B):
                 sk.strip_light(B, lx, ly, zc, 90.0 if mid else 0.0, L=1.5)     # a fluorescent fitting (was an opal box)
 
     _dress(B)
+    retune(B, R10_LAMPS)
     B.footprint = [(-HW, -1.0), (HW, -1.0), (HW, D), (-HW, D)]
     B.height = 14.0
     B.note("2 shop halls + roof sign; stair hole at x -1.8..1.8, y 21..27.3; entrances main/west/east")
@@ -1404,7 +1422,9 @@ def _leap(B):
     # ================================================================ ground floor
     # ---- floors: a terrazzo main aisle with a dark border, the star at the main door, the departments' own floors
     st.tiled_floor(B, -3.2, 3.2, 1.75, 20.75, zg + 0.002, cell="tile_7", tile=1.0, border="CT_ConcreteDark", bw=0.18)
-    st.medallion(d, 0.0, 5.2, zg + 0.005, r=1.55)
+    # round 10: the star's disc in grey terrazzo (was white glazed tile: glossy, it blew out under the gifts' lamp and
+    # the morning sun through the glass front)
+    st.medallion(d, 0.0, 5.2, zg + 0.005, r=1.55, disc_mat="CT_PlasterGrey")
     st.tiled_floor(B, -22.05, -15.1, 15.4, 23.4, zg + 0.002, cell="tile_2", tile=1.0, border="CT_ConcreteDark", bw=0.12)
     st.tiled_floor(B, 15.1, 22.05, 17.0, 29.55, zg + 0.002, cell="tile_1", tile=0.8, border="CT_PlasterBlue", bw=0.12,
                    skip=lambda x, y: (x - 18.8) ** 2 + (y - 24.0) ** 2 < 1.4 ** 2)

@@ -1527,10 +1527,10 @@
     21.0,
     7.845
    ],
-   "lumens": 2000,
-   "colour": "#FFD6A0",
+   "lumens": 1450,
+   "colour": "#FFCC90",
    "kind": "public",
-   "radius": 8.5
+   "radius": 7.5
   },
   {
    "pos": [
@@ -1538,10 +1538,10 @@
     21.0,
     7.845
    ],
-   "lumens": 2000,
-   "colour": "#FFD6A0",
+   "lumens": 1450,
+   "colour": "#FFCC90",
    "kind": "public",
-   "radius": 8.5
+   "radius": 7.5
   },
   {
    "pos": [

@@ -46,6 +46,9 @@ DOOR_HW, DOOR_H = 0.6, 2.2  # the hole in the hall's wall (ULyudHeroRoom cuts th
 CASE = 0.04                 # the casing's boards: clear opening 1.12 x 2.16 (the standard asks 1.08 x 2.10)
 
 WALL, FLOOR, CEIL = "CT_Interior", "CT_Floor", "CT_ConcreteWhite"
+# round 10 (light by the hour): the painted ceiling was paper white (CT_Paper), the brightest thing in the room under two
+# lamps a metre off it, so the evening read flat; a dusty terracotta distemper now (an existing slot of the detail)
+CEIL_PAINT = "CT_PlasterPink"
 
 
 def _shell(B):
@@ -147,6 +150,17 @@ def _hot_plate(B, x, y, z, yaw):
     return p.done(top=0.084)
 
 
+def _night_light(B, x, y, yaw, zc=0.3):
+    """Round 10 (light by the hour): a plug-in night light («ночник») low on the wall: a white socket plate and a small
+    frosted shell (CT_Opal, which glows in the game whatever the switches say: Emissive 3) - the room's light at night
+    when the player has put both lamps out. Decor, no lamp: the room keeps its two (Content/Home/home.json)."""
+    p = kit._P(B, x, y, 0.0, yaw, "night_light")
+    p.kind = "wall"
+    p.bev("CT_SteelWhite", -0.045, 0.045, -0.014, -0.006, zc - 0.055, zc + 0.065, 0.004)
+    p.bev("CT_Opal", -0.034, 0.034, -0.05, -0.014, zc - 0.035, zc + 0.05, 0.012, c=0.014)
+    return p.done()
+
+
 def build(B):
     _shell(B)
     R = kit.Room(B, (X0, Y0, X1, Y1), seed=19)
@@ -178,8 +192,10 @@ def build(B):
     kit.table_lamp(B, dx - 0.52, dy - 0.12, 0.75, 0.0, shade="CT_PlasterGreen")
     # round 9: its push switch on the base is a thing of its own (ULyudHeroRoom: the desk lamp on and off, saved)
     B.thing("desk_lamp", "machine", (dx - 0.52, dy - 0.12, 0.9), 0.0, what="desk_lamp")
-    # the evening's main light: the green desk lamp's pool on the desk (was the bedside lamp's 180 lm)
-    B.lamp((dx - 0.52, dy - 0.12, 0.75 + 0.33), lumens=400, colour="#FFC98F", kind="public", radius=4.5, fixture=False)
+    # the evening's main light: the green desk lamp's pool on the desk (was the bedside lamp's 180 lm). Round 10 (light
+    # by the hour): 400 lm #FFC98F r 4.5 m lit the whole 4.5 x 3.1 m room evenly; now a warmer, shorter pool on the desk
+    # and the pin board (Unreal fades it out by 2.6 m), the bed's corner and the door left in the dusk
+    B.lamp((dx - 0.52, dy - 0.12, 0.75 + 0.33), lumens=260, colour="#FFB878", kind="public", radius=2.6, fixture=False)
     hk.desk_things(B, dx - 0.18, dy - 0.04, 0.75, 4.0)
     hk.leaning_sleeve(B, dx + 0.48, Y1 - 0.02, 0.75, 0.0, cell="sleeve_1")
     hk.mug(B, dx + 0.13, dy - 0.2, 0.75, 200.0)
@@ -227,7 +243,11 @@ def build(B):
     sp.kind = "wall"
     sp.bev("CT_Paper", -0.04, 0.04, -0.012, 0.0, 1.26, 1.34, 0.004)
     sp.box("CT_Lacquer", -0.012, 0.012, -0.02, -0.012, 1.285, 1.315, f="xXyZz")
+    # round 10: the rocker's little glowing window, to find the switch in the dark (CT_Opal: glows, lights nothing)
+    sp.box("CT_Opal", -0.005, 0.005, -0.0215, -0.02, 1.302, 1.31, f="y")
     sp.done()
+    # round 10: the night light by the door, over Maru's basket and the threshold (decor; the room has no lamp at night)
+    _night_light(B, -0.8, Y0, 180.0, zc=0.32)
     B.thing("switch", "machine", (DOOR_HW + 0.19, Y0 + 0.02, 1.3), 180.0, what="home_switch")
 
     # ---- nails for frames: two over the bed, one on the right wall; the map of the coast beside it
@@ -271,11 +291,14 @@ def build(B):
     # above the rail: cream paper with red flowers to the picture rail; a plain cove and a painted ceiling
     hk.wallpaper(B, runs, 1.05, 2.02, cell="fabric_3", tile=0.42)
     hk.cornice(B, [((X1, Y1), (X0, Y1)), ((X0, Y1), (X0, Y0)), ((X0, Y0), (X1, Y0)), ((X1, Y0), (X1, Y1))], H,
-               rect=(X0, Y0, X1, Y1))
+               rect=(X0, Y0, X1, Y1), ceil_mat=CEIL_PAINT)
     # a herringbone floor with a border, left out where the rug and the bed cover it
     hk.herringbone(B, (X0, Y0, X1, Y1), hidden=((-2.3, 1.15, 0.0, 2.65), (bx - 0.33, by - 0.88, bx + 0.33, by + 0.88)))
-    # the second lamp: an orange silk abazhur over the rug, low and warm (was a cone pendant at 850 lm)
-    hk.abazhur(B, -1.3, 2.05, H, drop=0.62, lumens=300, colour="#FFB070", radius=5.0)
+    # the second lamp: an orange silk abazhur over the rug, low and warm (was a cone pendant at 850 lm). Round 10: 300 lm
+    # r 5 m -> 140 lm #FFA060 r 2.8 m, an orange pool on the rug under a dimmer ceiling; its lining is silk now (it glowed
+    # as CT_Opal, so the shade looked lit when its switch was off)
+    hk.abazhur(B, -1.3, 2.05, H, drop=0.62, lumens=140, colour="#FFA060", radius=2.8, lining="CT_PlasterYellow",
+               bulb="CT_Paper")
 
     B.entrance("door", (0.0, 0.0, 0.0), 0.0, width=2 * (DOOR_HW - CASE), height=DOOR_H - CASE, kind="street")
     B.spot("stand", "stand", (0.0, 1.4, 0.0), 180.0)

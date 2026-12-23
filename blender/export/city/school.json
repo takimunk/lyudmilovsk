@@ -1082,10 +1082,10 @@
     8.8,
     2.78
    ],
-   "lumens": 560,
+   "lumens": 260,
    "colour": "#FFE0B8",
    "kind": "public",
-   "radius": 7.0
+   "radius": 4.2
   },
   {
    "pos": [
@@ -1093,10 +1093,10 @@
     13.2,
     2.78
    ],
-   "lumens": 560,
+   "lumens": 260,
    "colour": "#FFE0B8",
    "kind": "public",
-   "radius": 7.0
+   "radius": 4.2
   },
   {
    "pos": [
@@ -1104,10 +1104,10 @@
     8.8,
     2.78
    ],
-   "lumens": 560,
-   "colour": "#FFE0B8",
+   "lumens": 540,
+   "colour": "#FFD6A4",
    "kind": "public",
-   "radius": 7.0
+   "radius": 6.0
   },
   {
    "pos": [
@@ -1115,10 +1115,10 @@
     13.2,
     2.78
    ],
-   "lumens": 560,
-   "colour": "#FFE0B8",
+   "lumens": 540,
+   "colour": "#FFD6A4",
    "kind": "public",
-   "radius": 7.0
+   "radius": 6.0
   },
   {
    "pos": [
@@ -1126,10 +1126,10 @@
     8.8,
     2.78
    ],
-   "lumens": 560,
+   "lumens": 260,
    "colour": "#FFE0B8",
    "kind": "public",
-   "radius": 7.0
+   "radius": 4.2
   },
   {
    "pos": [
@@ -1137,10 +1137,10 @@
     13.2,
     2.78
    ],
-   "lumens": 560,
+   "lumens": 260,
    "colour": "#FFE0B8",
    "kind": "public",
-   "radius": 7.0
+   "radius": 4.2
   },
   {
    "pos": [
@@ -1313,10 +1313,10 @@
     44.5,
     5.0
    ],
-   "lumens": 2400,
-   "colour": "#FFF0DC",
+   "lumens": 3000,
+   "colour": "#FFE4BC",
    "kind": "public",
-   "radius": 14.0
+   "radius": 10.0
   },
   {
    "pos": [
@@ -1324,10 +1324,10 @@
     44.5,
     5.0
    ],
-   "lumens": 2400,
-   "colour": "#FFF0DC",
+   "lumens": 3000,
+   "colour": "#FFE4BC",
    "kind": "public",
-   "radius": 14.0
+   "radius": 10.0
   },
   {
    "pos": [
@@ -1335,10 +1335,10 @@
     51.0,
     5.0
    ],
-   "lumens": 2400,
-   "colour": "#FFF0DC",
+   "lumens": 3000,
+   "colour": "#FFE4BC",
    "kind": "public",
-   "radius": 14.0
+   "radius": 10.0
   },
   {
    "pos": [
@@ -1346,10 +1346,10 @@
     51.0,
     5.0
    ],
-   "lumens": 2400,
-   "colour": "#FFF0DC",
+   "lumens": 3000,
+   "colour": "#FFE4BC",
    "kind": "public",
-   "radius": 14.0
+   "radius": 10.0
   },
   {
    "pos": [
@@ -7015,7 +7015,7 @@
  ],
  "tris": {
   "shell": 6710,
-  "detail": 62403,
+  "detail": 62415,
   "windows": 696,
   "dress": 3779
  }
