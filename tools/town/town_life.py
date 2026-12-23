@@ -1063,6 +1063,8 @@ def run_addons():
     # come from town_rooms.py --ways), then the street's life once more: the shutters of a shop that is a room now
     subprocess.run([sys.executable, os.path.join(here, "town_rooms.py")], check=True)
     subprocess.run([sys.executable, os.path.join(here, "street_life.py")], check=True)
+    # reasons to stop on Sun Square (a busker, the poster read): its rows the last of activities.json
+    subprocess.run([sys.executable, os.path.join(here, "town_stops.py")], check=True)
 
 
 def main():
