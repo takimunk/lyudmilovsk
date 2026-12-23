@@ -4,7 +4,7 @@
 // real dates of the first days (2026-10-20 on), with the sun's times of each day. Nothing of the balance is here: the
 // birds notice, wait, trust and come to the palm by FWorld alone; this file only stands the player about and counts.
 //
-//   birds_days <plan.txt>      -> JSON on stdout
+//   birds_days [--seed N] [--first-only] <plan.txt>   -> JSON on stdout (--first-only: one line at the first palm eat)
 //
 // Plan lines (hours are from 00:00 of the first day; # starts a comment):
 //   start <hour> <rubles> <handfuls>          the clock, the money and the feed in the hand at the start
@@ -164,15 +164,41 @@ namespace
 
 int main(int Argc, char** Argv)
 {
-	if (Argc < 2)
+	// options (the harness's own, nothing of the balance): --seed N for the bird life's seed (default the suite's
+	// 20261024), --first-only to stop at the first bird on the palm and print "<palm s> <species> <hour> <trust>"
+	// (with --palm-cap S it stops after S s of palm with no eat and prints "S+")
+	uint32_t Seed = 20261024u;
+	bool bFirstOnly = false;
+	float PalmCap = -1.f;           // --first-only --palm-cap S: give up once S s of palm passed with no eat (prints S+)
+	const char* PlanPath = nullptr;
+	for (int I = 1; I < Argc; I++)
 	{
-		std::fprintf(stderr, "usage: birds_days <plan.txt>\n");
+		if (std::strcmp(Argv[I], "--seed") == 0 && I + 1 < Argc)
+		{
+			Seed = (uint32_t)std::strtoul(Argv[++I], nullptr, 10);
+		}
+		else if (std::strcmp(Argv[I], "--palm-cap") == 0 && I + 1 < Argc)
+		{
+			PalmCap = (float)std::atof(Argv[++I]);
+		}
+		else if (std::strcmp(Argv[I], "--first-only") == 0)
+		{
+			bFirstOnly = true;
+		}
+		else
+		{
+			PlanPath = Argv[I];
+		}
+	}
+	if (!PlanPath)
+	{
+		std::fprintf(stderr, "usage: birds_days [--seed N] [--first-only [--palm-cap S]] <plan.txt>\n");
 		return 2;
 	}
-	std::ifstream In(Argv[1]);
+	std::ifstream In(PlanPath);
 	if (!In)
 	{
-		std::fprintf(stderr, "birds_days: no plan %s\n", Argv[1]);
+		std::fprintf(stderr, "birds_days: no plan %s\n", PlanPath);
 		return 2;
 	}
 	float Start = 16.f;
@@ -236,7 +262,7 @@ int main(int Argc, char** Argv)
 		std::fprintf(stderr, "birds_days: %s\n", W.LastError.c_str());
 		return 1;
 	}
-	W.Opt.Seed = 20261024u;
+	W.Opt.Seed = Seed;
 	W.Opt.bMigration = true;
 	int DayIndex = (int)(Start / 24.f);
 	auto Doy = [](int D) { return 293.f + (float)D; };   // 2026-10-20 is day 293
@@ -463,6 +489,11 @@ int main(int Argc, char** Argv)
 			{
 				PalmFor += Dt;
 				PalmTotal += Dt;
+				if (bFirstOnly && PalmCap > 0.f && PalmTotal >= PalmCap)
+				{
+					std::printf("%.0f+ none -1 0\n", PalmCap);   // censored: no eat within the cap
+					return 0;
+				}
 				if (PalmFor > 180.f)
 				{
 					bOffer = false;          // the arm is tired: down for a minute
@@ -546,6 +577,11 @@ int main(int Argc, char** Argv)
 					if (FirstTame.size() == 1)
 					{
 						PalmToFirst = PalmTotal;
+						if (bFirstOnly)
+						{
+							std::printf("%.0f %s %.2f %.3f\n", PalmToFirst, Sp.c_str(), T, W.Birds[E.Bird].Trust);
+							return 0;
+						}
 					}
 				}
 				char B[200];
@@ -709,6 +745,11 @@ int main(int Argc, char** Argv)
 		}
 		return O + "]";
 	};
+	if (bFirstOnly)
+	{
+		std::printf("-1 none -1 0\n");   // no bird ate from the palm in the three days
+		return 0;
+	}
 	std::printf("{\"days\": [\n");
 	const int Last = std::min(3, (int)((End - 0.01f) / 24.f));
 	for (int I = DayIndex; I <= Last; I++)
