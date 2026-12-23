@@ -43,34 +43,45 @@ float rough = Rough;
 // R: grime and shade
 col *= saturate(VC.r);
 // G: rust and salt running down from the fixings (thin streaks, patchy along the face)
+// (each channel's noise only where the vertex colour asks for it: white is most of the halt, and there each block
+// below gives exactly what it was given, so skipping it changes no pixel)
 float rust = 1.0 - VC.g;
-float st = W.vn(float2(u * 0.2, Wp.z * 0.01)) * 0.7 + W.vn(float2(u * 0.65, Wp.z * 0.03)) * 0.3;
-float patch = smoothstep(0.3, 0.7, W.vn(float2(u * 0.025, 7.0)));
-float streak = saturate(rust * (0.2 + 1.1 * smoothstep(0.45, 0.8, st) * patch) * (1.0 - up * 0.6));
-col = lerp(col, Rust, streak * 0.85);
-rough = lerp(rough, 0.9, streak * 0.6);
+if (rust > 0.0)
+{
+    float st = W.vn(float2(u * 0.2, Wp.z * 0.01)) * 0.7 + W.vn(float2(u * 0.65, Wp.z * 0.03)) * 0.3;
+    float patch = smoothstep(0.3, 0.7, W.vn(float2(u * 0.025, 7.0)));
+    float streak = saturate(rust * (0.2 + 1.1 * smoothstep(0.45, 0.8, st) * patch) * (1.0 - up * 0.6));
+    col = lerp(col, Rust, streak * 0.85);
+    rough = lerp(rough, 0.9, streak * 0.6);
+}
 // B: paint chipped to what is under it
 float wear = 1.0 - VC.b;
-float cs = max(Opt.z, 0.3);
-float cn = W.vn(pw / cs) * 0.6 + W.vn(pw / (cs * 0.37) + 17.0) * 0.4;
-float chip = smoothstep(1.03 - wear, 1.08 - wear, cn) * step(0.01, wear);
-float halo = smoothstep(0.98 - wear, 1.03 - wear, cn) * step(0.01, wear);
-col = lerp(col, Rust, halo * 0.45);
-col = lerp(col, Bare, chip);
-rough = lerp(rough, 0.88, chip);
+if (wear >= 0.01)
+{
+    float cs = max(Opt.z, 0.3);
+    float cn = W.vn(pw / cs) * 0.6 + W.vn(pw / (cs * 0.37) + 17.0) * 0.4;
+    float chip = smoothstep(1.03 - wear, 1.08 - wear, cn);
+    float halo = smoothstep(0.98 - wear, 1.03 - wear, cn);
+    col = lerp(col, Rust, halo * 0.45);
+    col = lerp(col, Bare, chip);
+    rough = lerp(rough, 0.88, chip);
+}
 // A: droppings and salt crust on what looks up
-float dep = (1.0 - VC.a) * up;
-float2 cell = floor(Wp.xy / 7.0);
-float2 cf = frac(Wp.xy / 7.0) - 0.5;
-float2 off = float2(W.h(cell + 3.1), W.h(cell + 7.7)) - 0.5;
-float rr = 0.15 + 0.27 * W.h(cell + 11.3);
-float spot = (1.0 - smoothstep(rr * 0.6, rr, length(cf - off * 0.5))) * step(1.0 - dep * 0.85, W.h(cell));
-float haze = dep * 0.22 * W.vn(Wp.xy * 0.08);
-// and their runs down the sides under a perch (thin, patchy)
-float drip = (1.0 - VC.a) * (1.0 - up) * (1.0 - an.z) * smoothstep(0.7, 0.85, W.vn(float2(u * 0.3, Wp.z * 0.02)))
-           * smoothstep(0.55, 0.75, W.vn(float2(u * 0.04, 3.0))) * 0.75;
-col = lerp(col, float3(0.80, 0.79, 0.74), saturate(spot + haze + drip));
-rough = lerp(rough, 0.7, spot);
+if (VC.a < 1.0)
+{
+    float dep = (1.0 - VC.a) * up;
+    float2 cell = floor(Wp.xy / 7.0);
+    float2 cf = frac(Wp.xy / 7.0) - 0.5;
+    float2 off = float2(W.h(cell + 3.1), W.h(cell + 7.7)) - 0.5;
+    float rr = 0.15 + 0.27 * W.h(cell + 11.3);
+    float spot = (1.0 - smoothstep(rr * 0.6, rr, length(cf - off * 0.5))) * step(1.0 - dep * 0.85, W.h(cell));
+    float haze = dep * 0.22 * W.vn(Wp.xy * 0.08);
+    // and their runs down the sides under a perch (thin, patchy)
+    float drip = (1.0 - VC.a) * (1.0 - up) * (1.0 - an.z) * smoothstep(0.7, 0.85, W.vn(float2(u * 0.3, Wp.z * 0.02)))
+               * smoothstep(0.55, 0.75, W.vn(float2(u * 0.04, 3.0))) * 0.75;
+    col = lerp(col, float3(0.80, 0.79, 0.74), saturate(spot + haze + drip));
+    rough = lerp(rough, 0.7, spot);
+}
 // the deck: worn lanes where people wait, the railing's foot grimy, the white line scuffed
 if (Opt.y > 0.5)
 {
