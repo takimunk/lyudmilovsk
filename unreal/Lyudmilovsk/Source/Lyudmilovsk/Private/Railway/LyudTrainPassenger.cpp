@@ -131,6 +131,52 @@ namespace LyudPassengerImpl
 		M.Tube(FVector(0, 0, 1.835), FVector(0, 0, 1.87), 0.07f, 0.015f, 10, Foot, true, true);
 		M.Collide(FVector(0, 0, 0.88), FVector(0.2, 0.3, 0.88));
 	}
+
+	/** Years by the sea on the box (its colour is in the vertex colour, so this is free): grime and splashes rising from the
+	 *  deck, the iron foot rusty, the green sun-faded on top and rubbed to dark primer at the front corners, the cream face
+	 *  greyed by hands round the buttons and the coin plate, a little unevenness from vertex to vertex. Glass left alone. */
+	void WeatherTicketBox(CityKit::FMesh& M)
+	{
+		const FVector4f RustCol(0.11f, 0.045f, 0.02f, 0.9f);
+		auto Mix = [](const FVector4f& A, const FVector4f& B, float T) { return A + (B - A) * T; };
+		for (int32 I = 0; I < M.Pos.Num(); I++)
+		{
+			if (M.UV2[I].X > 0.f)
+			{
+				continue;
+			}
+			const FVector3f Pm = M.Pos[I] / 100.f;
+			FVector4f& C = M.Col[I];
+			const float Lum = C.X * 0.3f + C.Y * 0.59f + C.Z * 0.11f;
+			const bool bGreen = C.Y > C.X * 1.3f && C.Y > C.Z;
+			const bool bCream = Lum > 0.5f && C.X > C.Z * 1.1f;
+			// unevenness: a hash of where the vertex is (the same on every build)
+			const uint32 Hh = HashCombine(GetTypeHash(FMath::RoundToInt(Pm.X * 400.f)), HashCombine(GetTypeHash(FMath::RoundToInt(Pm.Y * 400.f)), GetTypeHash(FMath::RoundToInt(Pm.Z * 400.f))));
+			const float Mottle = 0.93f + 0.1f * float(Hh % 1000u) / 1000.f;
+			float Shade = FMath::Lerp(0.55f, 1.f, FMath::SmoothStep(0.f, 1.1f, Pm.Z)) * Mottle;
+			if (bGreen && M.Nrm[I].Z > 0.5f)
+			{
+				// sun-faded lid and ledges
+				C = Mix(C, FVector4f(Lum * 1.25f + 0.04f, Lum * 1.35f + 0.05f, Lum * 1.2f + 0.04f, C.W), 0.3f);
+			}
+			if (bGreen && Pm.X > 0.13f && FMath::Abs(Pm.Y) > 0.24f)
+			{
+				C = Mix(C, FVector4f(0.075f, 0.075f, 0.07f, 0.8f), 0.4f);
+			}
+			if (bCream && Pm.X > 0.16f && Pm.Z > 1.0f && Pm.Z < 1.42f)
+			{
+				Shade *= 0.82f;      // hands
+			}
+			if (Pm.Z < 0.07f)
+			{
+				C = Mix(C, RustCol, 0.55f);
+			}
+			C.X *= Shade;
+			C.Y *= Shade;
+			C.Z *= Shade;
+			C.W = FMath::Min(1.f, C.W + (1.f - Shade) * 0.5f);
+		}
+	}
 }
 
 ULyudTrainPassenger::ULyudTrainPassenger() = default;
@@ -215,6 +261,7 @@ void ULyudTrainPassenger::BuildBoxes()
 	UMaterialInterface* Mat = LoadObject<UMaterialInterface>(nullptr, LyudPassengerImpl::PropMat, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	CityKit::FMesh Kit;
 	LyudPassengerImpl::BuildTicketBox(Kit);
+	LyudPassengerImpl::WeatherTicketBox(Kit);
 	UStaticMesh* Mesh = Kit.Build(this, TEXT("SM_RailTicketBox"), true);
 	const TArray<TSharedPtr<FJsonValue>>* Stops = nullptr;
 	if (!Root->TryGetArrayField(TEXT("stops"), Stops) || !Stops)

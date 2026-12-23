@@ -408,6 +408,7 @@ UStaticMesh* FLyudMeshKit::Build(UObject* Outer, FName Name, TArray<FName>& OutS
 	TVertexInstanceAttributesRef<float> VSign = Attr.GetVertexInstanceBinormalSigns();
 	TVertexInstanceAttributesRef<FVector2f> VUV = Attr.GetVertexInstanceUVs();
 	VUV.SetNumChannels(1);
+	TVertexInstanceAttributesRef<FVector4f> VCol = Attr.GetVertexInstanceColors();
 	UStaticMesh* Mesh = NewObject<UStaticMesh>(Outer, MakeUniqueObjectName(Outer, UStaticMesh::StaticClass(), Name), RF_Transient | RF_DuplicateTransient | RF_TextExportTransient);
 	OutSlots.Reset();
 	for (const auto& P : Sections)
@@ -432,6 +433,14 @@ UStaticMesh* FLyudMeshKit::Build(UObject* Outer, FName Name, TArray<FName>& OutS
 			VTan[VI] = S.Tan[I];
 			VSign[VI] = -1.f;
 			VUV.Set(VI, 0, S.UV[I]);
+			if (VertexPaint)
+			{
+				// the build packs the linear colour as sRGB bytes and the shader reads the bytes: store the colour whose
+				// packing is the value wanted
+				const FLinearColor Want = VertexPaint(P.Key, FVector(S.Pos[I]), FVector(S.Nrm[I]));
+				const FLinearColor Packed = FLinearColor::FromSRGBColor(Want.ToFColor(false));
+				VCol[VI] = FVector4f(Packed.R, Packed.G, Packed.B, Want.A);
+			}
 			Inst.Add(VI);
 		}
 		for (int32 I = 0; I + 2 < S.Idx.Num(); I += 3)

@@ -1422,6 +1422,86 @@ def bake_ao(o, occluders, reach=0.55, rays=24, skip=("RL_lamp", "ad_atlas", "RL_
     return attr
 
 
+def lin(v):
+    """A vertex-colour value as the game's material reads it (the bytes) -> what Blender's colour attribute takes (linear:
+    the glTF carries linear, the engine packs it back to sRGB bytes)."""
+    return srgb_to_lin(max(0.0, min(1.0, v)))
+
+
+def shelter_weather(mat, p, n):
+    """The shelter's weathering (unreal/scripts/railway_weather_hlsl.py channels, white = untouched): (shade factor,
+    1 - rust, 1 - wear, 1 - deposits) by where a corner sits (origin on the deck, the open front +Y, the back -1.5 m)."""
+    g = b = a = 1.0
+    r = 1.0
+    up = n.z > 0.5
+    if mat == "RL_tin":
+        # rust weeping down the corrugations to the gutter at the back, the paint worn to grey, the gulls on it
+        t = max(0.0, min(1.0, (0.40 - p.y) / 2.1))
+        g = 0.75 - 0.4 * t if p.z > 1.9 else 0.4
+        b = 0.72
+        a = 0.45 if up else 1.0
+        if p.z < 1.9:
+            r = 0.7 if p.z < 0.4 else 0.9          # the downpipe's foot
+    elif mat == "RL_wood":
+        if p.z < 0.32:
+            r, g = 0.68, 0.78                      # splashes off the deck along the bottom boards
+        if up and 0.40 < p.z < 0.47:
+            b = 0.55                               # the bench's slats rubbed pale where people sit
+        elif 0.68 < p.z < 0.92 and p.y < -1.2:
+            b = 0.7                                # the backrest rails
+        if up and p.z > 2.0:
+            a = 0.6
+    elif mat == "RL_wood_dark":
+        if p.z < 0.25:
+            r, g = 0.6, 0.6                        # the posts' feet
+        elif p.z > 2.0:
+            g = 0.62                               # the plates' and the braces' bolts
+        if up and 1.2 < p.z < 1.8:
+            a, g = 0.8, 0.7                        # the window sills
+        b = 0.92
+    elif mat == "RL_white":
+        b = 0.75
+        g = 0.7 if p.z < 1.45 else 0.9             # the timetable's pins rusting at its foot
+        r = 0.93
+    return r, g, b, a
+
+
+def nameboard_weather(mat, p, n):
+    """The nameboard's (the board's face is under the game's widget: the posts, the frame and the caps show)."""
+    g = b = a = 1.0
+    r = 1.0
+    up = n.z > 0.5
+    if mat == "RL_white":
+        if p.z < 0.35:
+            r, g = 0.66, 0.6                       # the posts' feet over the black band
+        elif p.z > 2.1:
+            g = 0.6                                # under the caps
+        b = 0.7 if abs(p.x) > 1.0 or p.z > 2.1 else 0.86
+        a = 0.4 if up and p.z > 2.15 else 1.0      # the caps: the gulls' perch
+    elif mat == "RL_black":
+        g, b = 0.5, 0.72
+        a = 0.55 if up else 1.0
+        if p.z < 0.2:
+            r = 0.7
+    return r, g, b, a
+
+
+def weather_colours(o, rule, ao_floor=0.5):
+    """The halt pieces' vertex colour: the baked shade (bake_ao) times the rule's grime in R, its G B A (M_RL_Weather
+    reads them; the game puts the piece's RL_* paints on that master, RailMaterials.cpp Weather)."""
+    attr = bake_ao(o, [o], reach=0.4, rays=16, skip=())
+    me = o.data
+    names = [m.name for m in me.materials]
+    for poly in me.polygons:
+        mat = names[poly.material_index]
+        for li in poly.loop_indices:
+            v = me.vertices[me.loops[li].vertex_index].co
+            ao = max(ao_floor, attr.data[li].color[0])
+            r, g, b, a = rule(mat, v, poly.normal)
+            attr.data[li].color = (lin(ao * r), lin(g), lin(b), a)
+    return attr
+
+
 def clear():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o, do_unlink=True)
@@ -1532,6 +1612,8 @@ def main():
     xgate = crossing_gate()
     shel = shelter()
     nb = nameboard()
+    weather_colours(shel, shelter_weather)
+    weather_colours(nb, nameboard_weather)
     ms = mast()
     sl = sleeper()
     isl = island()
