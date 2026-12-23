@@ -599,7 +599,10 @@ geometry instead of turning the brow down:
   so they match every coat, and the edge reads the painted rim.
 - **Cost.** 8 x 3 quads per strip: +192 triangles on LOD0 and LOD1. LOD2 and LOD3 keep the eye open.
 - **Engine.** The rig json says `"lids": {..., "geometry": true}`, which lifts the engine's lids-off guard for these
-  breeds. `lid_push` is 1.
+  breeds. `lid_push` is 1. **Held open by default** until the Mac has seen them on the real bodies: anatomy.py
+  `"lid_shells_on": False` makes the rig say `"lids_off": true` as well, so at `lyud.Animals.Lids 1` the dogs keep their
+  eyes open; `lyud.Animals.Lids 2` shows the blinks. Set `"lid_shells_on": True` for a breed, rebuild and import to
+  turn them on.
 - **Safety.** No lids, and a log line saying why (the eyes not found, no opening at the eye's middle, more than 8% of
   the strips' points outside the skin at rest or shut). The engine then holds the bones open as before.
 - **Tests.** Done on stand-in generated bodies: the procedural Laika and Shepherd built without brow ridge or eye
