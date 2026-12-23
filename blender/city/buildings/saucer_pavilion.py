@@ -939,7 +939,7 @@ def _third_layer(B, zf):
         rbox(d, "CT_PlasterRed", fp_[0], fp_[1], zf, zf + 2.15, 0.035, 0.17, math.radians(a_ + 90))
     rbox(d, "CT_PlasterRed", h[0], h[1] + 0.08, zf + 2.15, zf + 2.25, 0.6, 0.17, 0.0)
     rbox(d, "CT_PlasterRed", h[0], h[1] - 0.1, zf + 0.98, zf + 1.02, 0.6, 0.12, 0.0)
-    B.lamp((h[0], h[1] - 0.4, zf + 2.3), lumens=260, colour="#FFE2B0", radius=3.0, fixture=False)
+    # (no light of its own: the bar's glow, 1200 lm a metre off, lights the hatch; plot_perf's 24 lamps in reach)
     ang_k = math.radians(83)                                  # the kitchen's light switch, on the kitchen face by the gap
     kp_ = P(8.22, 83, zf)
     _switch(B, kp_[0], kp_[1], math.degrees(math.atan2(math.cos(ang_k), -math.sin(ang_k))), zf + 1.2, "light_switch_kitchen", "room")
