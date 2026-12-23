@@ -1431,9 +1431,9 @@
   "ja": "3-03の屋上庭園には決まりがある。最初に熟したトマトは3-04のアコスア・ヴィルタネンに届ける。昔、彼女がアガタおばあちゃんに最初の苗をくれたのだ。"
  },
  "quest.t3_tomato.done": {
-  "ru": "Акосуа открыла не сразу, понюхала помидор, как цветок, и сказала: «Розовое сердце. Агата сказала бы, что поздновато». Сунула мне свёрток вяленой рыбы: «С мола. Внучке передай привет».",
-  "en": "Akosua took a while to open, smelled the tomato like a flower and said: \"Pink Heart. Agata would have said it's a bit late.\" She pushed a packet of dried fish into my hands: \"From the mole. Give my love to the granddaughter.\"",
-  "ja": "アコスアはなかなか出てこなかった。トマトを花のように嗅いで言った。「ピンクのハートね。アガタなら、ちょっと遅いって言うわ」。そして干し魚の包みを押しつけた。「防波堤のよ。お孫さんによろしく」。"
+  "ru": "Первый помидор с крыши 3-03 отдан, как заведено. Свёрток вяленой рыбы пахнет молом, и я несу его наверх, в сад, вместе с приветом.",
+  "en": "The first tomato from the roof of 3-03 has gone where it should, as the custom says. The packet of dried fish smells of the mole, and I carry it up to the garden along with Akosua's love.",
+  "ja": "3-03の屋上の最初のトマトは、しきたりどおり届けた。干し魚の包みは防波堤の匂いがする。それを「よろしく」といっしょに、屋上の庭へ持って上がる。"
  },
  "quest.t3_tomato.pick.log": {
   "ru": "Полить помидоры на крыше над 3-03: спелый может остаться в руке.",

@@ -36,9 +36,9 @@
   "ja": "コーチに渡す"
  },
  "quest.sail_brave.done": {
-  "ru": "Тренер повесил свисток малышу на шею. Через полчаса тот уже свистел с воды так, что слышала вся бухта.",
-  "en": "The coach hung the whistle round the little one's neck. Half an hour later he was whistling from the water so the whole bay could hear.",
-  "ja": "コーチが笛を子どもの首にかけた。三十分後には、湾じゅうに聞こえるくらい水の上から吹いていた。"
+  "ru": "Петька теперь не снимает свисток даже на берегу. Тренер говорит, это первый «Оптимист», которого слышно раньше, чем видно.",
+  "en": "Petka doesn't take the whistle off even ashore now. The coach says he's the first Optimist you hear before you see.",
+  "ja": "ペーチカはもう陸でも笛を首から外さない。コーチに言わせると、姿より先に音が聞こえるオプティミストは初めてだそうだ。"
  },
  "quest.sail_bottle.title": {
   "ru": "Бутылка с письмом",
@@ -116,9 +116,9 @@
   "ja": "艇庫でボースンを手伝う"
  },
  "quest.sail_lost_mark.done": {
-  "ru": "Боцман подкачал буй, заклеил шов и сказал: «Вот это я понимаю — экипаж». В субботу знак номер три снова стоял у острова.",
-  "en": "The bosun pumped the mark up, patched the seam and said: \"Now that's what I call crew.\" On Saturday mark three stood by the island again.",
-  "ja": "ボースンはブイに空気を入れ、継ぎ目を貼り、「これぞクルーだ」と言った。土曜日、三番ブイはまた島のそばに立っていた。"
+  "ru": "В субботу знак номер три снова стоял у острова, и гонки начались вовремя. Заплатку на его боку видно, только если знать, куда смотреть.",
+  "en": "On Saturday mark three stood by the island again, and the races started on time. You can only see the patch on its side if you know where to look.",
+  "ja": "土曜日、三番ブイはまた島のそばに立ち、レースは時間どおりに始まった。脇腹の継ぎあては、どこを見ればいいか知っている人にしか見えない。"
  },
  "quest.sail_bosun_boat.title": {
   "ru": "Лодка боцмана",

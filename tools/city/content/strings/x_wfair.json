@@ -715,9 +715,9 @@
   "ja": "週末になると遊歩道に縁日がやって来る。ポスターには回転ブランコ、りんご飴、日没の電飾とある。行ってしまう前にぜんぶ試そう。"
  },
  "quest.wfair_weekend.done": {
-  "ru": "Билет, полёт над набережной, яблоко и огни над морем. Хорошие получились выходные.",
-  "en": "A ticket, a flight over the promenade, an apple and the lights over the sea. A good weekend.",
-  "ja": "切符、遊歩道の上を飛んだこと、りんご飴、海の上の灯り。いい週末になった。"
+  "ru": "Розовый билет я повесил на нитку: вот для чего была дырочка. Вертушка с ярмарки крутится у окна, а пальцы до сих пор пахнут карамелью.",
+  "en": "I hung the pink ticket on a thread: so that's what the hole was for. The pinwheel from the fair turns by the window, and my fingers still smell of caramel.",
+  "ja": "ピンクの切符に糸を通してつるした。あの穴はこのためだったんだ。縁日のかざぐるまが窓辺で回っていて、指にはまだカラメルの匂いが残っている。"
  },
  "quest.wfair_weekend.ticket.obj": {
   "ru": "Купить билет в кассе ярмарки",
@@ -726,7 +726,7 @@
  },
  "quest.wfair_weekend.ticket.log": {
   "ru": "Касса ярмарки — будка у входа, где висит афиша. Сначала билет: без него ни на одну карусель не пустят.",
-  "en": "The fair's ticket booth is by the entrance, under the poster. A ticket first: no ride lets you on without one.",
+  "en": "The fair's ticket office is the booth by the entrance, under the poster. A ticket first: no ride lets you on without one.",
   "ja": "縁日の切符売り場は入口のポスターの下にある。まずは切符。切符がないと、どの乗り物にも乗せてもらえない。"
  },
  "quest.wfair_weekend.ride.obj": {

@@ -172,7 +172,7 @@
  },
  "city.pu.pu_beer_chat.roach": {
   "ru": "Бармен понюхал воблу, хмыкнул и взял мел. Под счётом на доске появилось: «Суббота. Ответный матч. Судья нейтральный». Он посмотрел на меня: «Нейтральный — это ты». И поставил на стойку «Байкал»: «За счёт заведения. Судей у нас кормят».",
-  "en": "The bartender sniffed the roach, grunted and took the chalk. Under the score on the board appeared: \"Saturday. Return match. Neutral referee.\" He looked at me: \"Neutral, that's you.\" And he set a Baikal on the counter: \"On the house. We feed our referees.\"",
+  "en": "The bartender sniffed the roach, grunted and took the chalk. Under the score on the board he wrote: \"Saturday. Return match. Neutral referee.\" He looked at me: \"Neutral, that's you.\" And he set a Baikal on the counter: \"On the house. We feed our referees.\"",
   "ja": "バーテンは干し魚のにおいをかいで鼻を鳴らし、チョークを手に取った。黒板の得点の下に書き足された。「土曜、再戦。審判は中立」。そして僕を見た。「中立ってのは、おまえだ」。カウンターにバイカルが置かれた。「店のおごりだ。審判にはご馳走するのがうちの決まりでね」"
  },
  "city.pu.pu_beer_league.1": {
@@ -538,7 +538,7 @@
  "city.pu.pu_fish_chat.shrimp": {
   "ru": "Рыбник посмотрел на креветку у меня в ладони, потом на меня. Насадил её на крючок одним движением, хвостиком вверх, и вернул: «Вот так. Но тишина важнее. Завтра с утра на мол — и молчи». За прилавком он сунул мне двадцать пять рублей: «На леску. Старая у тебя, небось, гнилая».",
   "en": "The fishmonger looked at the shrimp in my palm, then at me. He threaded it on the hook in one movement, tail up, and handed it back: \"Like that. But silence matters more. Tomorrow morning, onto the pier, and keep quiet.\" Over the counter he pushed twenty-five roubles at me: \"For line. Yours is rotten, I bet.\"",
-  "ja": "魚屋さんは僕の手のひらのエビを見て、それから僕を見た。ひと動きで尻尾を上にして針に刺し、返してくれた。「こうだ。でも静けさのほうが大事だ。明日の朝、桟橋で黙ってな」。カウンター越しに二十五ルーブル押しつけてきた。「釣り糸代だ。おまえのは腐ってるだろ」"
+  "ja": "魚屋さんは僕の手のひらのエビを見て、それから僕を見た。手早く尻尾を上にして針に刺し、返してくれた。「こうだ。でも静けさのほうが大事だ。明日の朝、桟橋で黙ってな」。カウンター越しに二十五ルーブル押しつけてきた。「釣り糸代だ。おまえのは腐ってるだろ」"
  },
  "city.pu.pu_fish_knots.1": {
   "ru": "На доске пришпилены обрывки верёвки, каждый с узлом и подписью: «рыбацкий», «булинь», «штык», «беседочный». Я потрогал. Узлы настоящие.",
@@ -856,9 +856,9 @@
   "ja": "「ゆっくり見て。ここではすべてが決まった場所にあるの。そうでなければ、買った人が元に戻したってこと」"
  },
  "city.pu.pu_souvenir_chat.card": {
-  "ru": "Хозяйка повертела мою открытку, посмотрела штемпель «Спички» на свет и поставила её на вертушку между Ялтой и Байкалом. «Местная, — сказала она. — Первая за весь сезон». Вертушка скрипнула и повернулась к окну, к нашему ветру.",
-  "en": "The owner turned my postcard over, held the \"Matches\" postmark to the light and stood it on the rack between Yalta and Baikal. \"A local one,\" she said. \"The first all season.\" The rack creaked and turned to the window, to our wind.",
-  "ja": "店主は僕の絵はがきをひっくり返し、「マッチ」の消印を光にかざしてから、ラックのヤルタとバイカルの間に挿した。「地元のね」と彼女は言った。「今シーズン初めてよ」。ラックがきしんで、窓のほう、この町の風のほうへ回った。"
+  "ru": "Хозяйка повертела мою открытку, посмотрела штемпель «Спички» на свет и поставила её на вертушку между Ялтой и Байкалом. «Местная, — сказала она. — Первая за весь сезон». И приколола мне на куртку значок с красной кабинкой: «Это за первую местную».",
+  "en": "The owner turned my postcard over, held the \"Matches\" postmark to the light and stood it on the rack between Yalta and Baikal. \"A local one,\" she said. \"The first all season.\" And she pinned a badge with a red cabin on my jacket: \"That's for the first local one.\"",
+  "ja": "店主は僕の絵はがきをひっくり返し、「マッチ」の消印を光にかざしてから、ラックのヤルタとバイカルの間に挿した。「地元のね」と彼女は言った。「今シーズン初めてよ」。そして僕の上着に赤いゴンドラのバッジを留めてくれた。「初めての地元の一枚に」"
  },
  "city.pu.pu_souvenir_globe.1": {
   "ru": "Глобус на высокой ножке. Людмиловск на нём булавкой не отмечен, но если смотреть с правого бока, то где-то здесь. Море подписано мелко: «Балтийское».",
@@ -996,9 +996,9 @@
   "ja": "魚屋の潮見表のそばに、ニシンのニュースがチョークで書かれている。待ち時間がどう終わったか確かめよう。"
  },
  "quest.unit_herring.done": {
-  "ru": "Рыбник посмотрел на креветку, на меня и сказал: «Тишина важнее». На мол я пойду завтра, когда клюёт на тишину.",
-  "en": "The fishmonger looked at the shrimp, then at me, and said: \"Silence matters more.\" I'll go to the pier tomorrow, when they bite on silence.",
-  "ja": "魚屋さんはエビを見て、僕を見て、「静けさのほうが大事だ」と言った。桟橋には明日行こう、魚が静けさに食いつくときに。"
+  "ru": "Двадцать пять рублей рыбника лежат у меня отдельно, «на леску». Завтра с утра — на мол, и ни слова: сельдь, говорят, клюёт на тишину.",
+  "en": "The fishmonger's twenty-five roubles are in a pocket of their own, \"for line\". Tomorrow morning, onto the pier, and not a word: herring, they say, bite on silence.",
+  "ja": "魚屋さんの二十五ルーブルは「釣り糸代」として別のポケットに入れてある。明日の朝は桟橋へ。ひと言もしゃべらない。ニシンは静けさに食いつくそうだ。"
  },
  "quest.unit_herring.read_tides.obj": {
   "ru": "Прочитать таблицу приливов в рыбной лавке",
